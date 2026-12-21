@@ -96,7 +96,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 749 个、Linux x64 有 747 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 755 个、Linux x64 有 753 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -114,7 +114,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | FreeType | [2.23.0](../dev/release-materials/provenance/extlib-api-parity-freetype-drivers-20261221.json) | 57 | 57 |
 | GLAD | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-glad-inventory-20261221.json) | 24 | 24 |
 | ImGui | [2.15.0](../dev/release-materials/provenance/extlib-api-parity-imgui-font-stack-20261221.json) | 61 | 61 |
-| Jieba | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-jieba-idf-20261221.json) | 31 | 31 |
+| Jieba | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-jieba-prune-20261221.json) | 37 | 37 |
 | PDF | [2.15.0](../dev/release-materials/provenance/extlib-api-parity-pdf-samples-20261221.json) | 40 | 40 |
 | Sciter | [2.20.0](../dev/release-materials/provenance/extlib-api-parity-sciter-variables-20261219.json) | 58 | 58 |
 | 独立 WebView | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-webview-files-20261221.json) | 27 | 27 |
@@ -1880,6 +1880,14 @@ HMM 模型。最大概率、全模式和 HMM 分词器也可以单独构造。�
 C++ 分配失败点。Linux 同时启用 ASan、UBSan 和泄漏检测。尚未覆盖 limonp 的
 全部分配失败路径。原始节点指针、诊断流与平台文件辅助接口也没有逐项独立暴露。
 上游宽松的数字和 UTF-8 解码规则及 C 字符串对内嵌零字节的限制见[验收记录](../dev/release-materials/provenance/extlib-api-parity-jieba-segments-20261215.json)。
+
+### Jieba 2.13.0 前缀回退与词条回收
+
+[运输线路范例](../lib/bindings/jieba/examples/route_rules.xl)在冷链和南京专线依次下线时改用更短的前缀，苏州线路保持不变。前缀树在删除最后一个词条时回收空分支。插入失败会丢弃新建后缀，关闭时迭代释放节点。匹配、替换和删除按 SDK 解码后的字符序列识别键。
+
+[双端各 37 项验收](../dev/release-materials/provenance/extlib-api-parity-jieba-prune-20261221.json)覆盖 32,768 字符长键、共享前缀、分配失败和已复制的结果。Windows 另用上一版编译的 34 个独立程序核对新旧 DLL 输出。主词典缓存和用户词典的词值存储仍沿用 SDK 生命周期，未覆盖 limonp 全部内存分配点。
+
+本次验收还覆盖主词典和用户词频。这些用例在 2.13.0 的完整套件中运行，中间版本没有单独计入双平台验收。
 
 ### Jieba 2.11.0 关键词权重和错误文件
 

@@ -1,0 +1,1818 @@
+{
+  "schema": 1,
+  "date": "2026-12-21",
+  "package": "jieba",
+  "version": "2.13.0",
+  "status": "candidate",
+  "previousCandidate": "extlib-api-parity-jieba-idf-20261221.json",
+  "baseRevision": "5488e7997b68943f4c2f11d95b68ade497a75f3d",
+  "linuxBuildInputsSha256NormalizedLF": {
+    "lib/bindings/jieba/README.md": "9a83c6ff52ab926c5642f9a3a119fd8d93a4f1ee6b7b46f37c5f55e467d9abf0",
+    "lib/bindings/jieba/examples/cut.xl": "b16a643fda64ac65db85693e47dd9e358c945759c1bd1aa0b24d5a678f93c89a",
+    "lib/bindings/jieba/examples/dictionary.xl": "45425183bc53eb58a5f80d3e6ce8e9da589765dd31473e040366a0d4f2a392b8",
+    "lib/bindings/jieba/examples/dictionary_review.xl": "96d676cf2d25844aa92b977a13bd2581ad0ba268150949502713588bb51d42f5",
+    "lib/bindings/jieba/examples/highlights.xl": "b968a2b983ea2c586a98dbc4c316a16c3f327ad2e494229f3e40b9d1d3b3fd96",
+    "lib/bindings/jieba/examples/index_text.xl": "73abee4b161ab79b6004e7b425f53fa16b2dff021793da1cd179496e379dfedd",
+    "lib/bindings/jieba/examples/logistics.utf8": "70ea4147d5452c5cb5502d0029f3750b8b30ec88407b2a8f3a3abb3407755cff",
+    "lib/bindings/jieba/examples/route_rules.xl": "33175fd02fec988ffd699647f08122535325a2b6f177fd7b77c3b52355b75c67",
+    "lib/bindings/jieba/examples/route_terms.xl": "19aa68c749221d90bb50ae53bc4bc7140a9da17fea8a708bdb8c2b206e2d0bb1",
+    "lib/bindings/jieba/examples/search_trace.xl": "3f484e3b19735e8ba9f7d923ce8fe4d7cab4d0d67bf5c86c05ef94bb432cd4dd",
+    "lib/bindings/jieba/examples/segments.xl": "757b2da07317b71cc1218c18e116ec86c6366464d8f24e84931be3d0f6c87b8c",
+    "lib/bindings/jieba/examples/taxonomy.xl": "d86a8e27f21c66d144e3798d016669abe0e431c61a85f4bb9ac310b1b60e5895",
+    "lib/bindings/jieba/examples/ticket.idf": "07149fbaff84f8a0dc927179c22ce70111eb41ae6028e1c47f9c299f1b0f26db",
+    "lib/bindings/jieba/examples/ticket_keywords.xl": "1521f88d230cb0509005876e489e4a671b849494e215e5dbb9c09eaef86a7e6b",
+    "lib/bindings/jieba/examples/weight_update.xl": "8ca60ea32fd6e2e0ad7f4a827b86ff13c4fdb3010aa05e7e7e5fc4df60a62903",
+    "lib/bindings/jieba/include/jieba_binding_abi.h": "3e0f853387d95c17af8382a45d3fd85bfceed1311d2ad775b57faf665233a87a",
+    "lib/bindings/jieba/native/cppjieba-5.6.7-crlf.patch": "015599c698686d940dd0f9af759f23697ad5f1d80426b95d98d76ab38c735359",
+    "lib/bindings/jieba/native/cppjieba-5.6.7-frequency.patch": "2725b9e664de83e1e512752571e6fabcd42b10a78de589741db0b6f44b3ef028",
+    "lib/bindings/jieba/native/cppjieba-5.6.7-hmm.patch": "02196fed042513d1aee8b3c38f246cde8491a78724fde1cbc015a9a0810d2b2f",
+    "lib/bindings/jieba/native/cppjieba-5.6.7-idf.patch": "3aef4124138d3cbaa73eaec8c9686bdf6a5008ef50ed75e276ad3bb2b4acf6e1",
+    "lib/bindings/jieba/native/cppjieba-5.6.7-keywords.patch": "f647f12b9f7d6bd53b1abcb98813d5838962c433e69b1efb63f2c41256f3e7a9",
+    "lib/bindings/jieba/native/cppjieba-5.6.7-prune.patch": "eab0fbad80b28e90771545db8597238e1d8f3204773250afab85d54eb635e0ec",
+    "lib/bindings/jieba/native/cppjieba-5.6.7-runtime-dictionary.patch": "99a51fe468873db952fc7b9a8c164446cc7a18aa8841cf7ddcaf98fced26430e",
+    "lib/bindings/jieba/native/cppjieba-5.6.7-textrank.patch": "c4a9380af8a4c7f807a957434d464ebbb7139dbdcd033db29777ab9ac96aa048",
+    "lib/bindings/jieba/native/cppjieba-5.6.7-trie.patch": "566b8ed59eb8e5178106b125977f2b30c30833b1215527cfde012cbe8115ff21",
+    "lib/bindings/jieba/native/jieba_binding.cpp": "fa25fd23672f0d198d6d3b00cb6c0153f34edb39ece395ef806d29ea87151d1a",
+    "lib/bindings/jieba/native/jieba_dictionary.inc": "9959d607b14e4f67b13a8d4e052d4f36793f7b6ab1608e4b80dc0461aab7ec47",
+    "lib/bindings/jieba/native/jieba_input.inc": "783d4e696813dccb17f396b737843104927b5da5343417d6673108b4d2bfa1a9",
+    "lib/bindings/jieba/native/jieba_model.inc": "1978f8a73f9ebd9fee8ea03ba14fab29e495f5709db7d72df64bf1ec29451d67",
+    "lib/bindings/jieba/native/jieba_segments.inc": "c805d18b7c4100cc3abe2a01acabf77d652a6d8aa261e04cea7d200b7da3beed",
+    "lib/bindings/jieba/native/jieba_trie.inc": "2204f37cddff6add226fd9ffada84bc7ec2bfe4cd0eeecdec518eaf84a483e15",
+    "lib/bindings/jieba/native/jieba_unicode.inc": "f6361dc43840228eeeb3efbcd1e77e544ce89a64a6ba221c90dbc169cc55097e",
+    "lib/bindings/jieba/src/dictionary.xl": "f7adfbd2075ea334e1162ed01654a72a7e03072848caa0bb42e478011e2cef4d",
+    "lib/bindings/jieba/src/input.xl": "ea1b39e66fbbb8aa7de4f865f497d18978f85b8a6218a8df3ae059cf2ed88d82",
+    "lib/bindings/jieba/src/jieba.xl": "3fbb1df01d63fcc577becb31f1bc78c24195baebd781d071d74bf7d34ee7e5e1",
+    "lib/bindings/jieba/src/model.xl": "c8fb4afda2ed3536d2df5a26dfa97b4362541304dd7ffc86aaf658c15af12d8b",
+    "lib/bindings/jieba/src/segments.xl": "1553ab0b498bda41a4b765cbad5678ea66aa7493ec053dbc969f44a29c45619a",
+    "lib/bindings/jieba/src/trie.xl": "6d4eecfe1d75157efbd36d821f851025624053ef8cc4274ea5abbb0a8bdd05a7",
+    "lib/bindings/jieba/src/unicode.xl": "a1c4618c3a0e766b24fe5f86c378352a14755bcec55ab61136322aa5c852d5c0",
+    "lib/bindings/jieba/test/allocation_failure.hpp": "dbdf4e02d9035efc0676f7ca6c0db97b757903b5e2ee71c1356d062dd9306a3d",
+    "lib/bindings/jieba/test/bad-dict.utf8": "13517b86fcda4878ffda98e4c60cf6807efbd522a627db473636469c57e50b1c",
+    "lib/bindings/jieba/test/bad-emission.hmm": "e7c9a150ebf620e5ebacafbfea499a2cd375e882c2ad3f0e40f29c9d104be143",
+    "lib/bindings/jieba/test/bad-finite.idf": "b3a5fac5d109d2464449a5e46e9e4f934aa768c562f26445b2ab66d261a34246",
+    "lib/bindings/jieba/test/bad-hex.utf8": "0ee080ad25bb84334de8c7f948cdf599e3608f2377c49678409c826f2e40f405",
+    "lib/bindings/jieba/test/bad-range.idf": "047b04da016cdd362e2c1895d614d1b1d4f05fd21f8045e9e9e2f3e3597f95df",
+    "lib/bindings/jieba/test/bad-range.utf8": "4f593abebc4b65e0c74ccf15ce263f19a4bd72e04a138e99d8ef7dfdd39bf247",
+    "lib/bindings/jieba/test/bad-start.hmm": "d31fa065d53876510679b09ad05e7797c61009e8605ffc6955387df6d73a5ca4",
+    "lib/bindings/jieba/test/bad-suffix.idf": "207a03c9fbdee3da4a3d19c407913e0c77a0304382f1c438bcab39cd6411737e",
+    "lib/bindings/jieba/test/bad-sum.utf8": "d50a778ae9c87d263d5fa024fd6a5a82e5f9534363928f4aa33c8227b2710b02",
+    "lib/bindings/jieba/test/bad-transition.hmm": "a5dcdad332b14cd35f52dd1f8058977fbc7df7a629ed8a59e100c7f6edd0249b",
+    "lib/bindings/jieba/test/broken.hmm": "51c495c2b11936c247180b32af9acc6d822190d2a67990128d4919554c609fee",
+    "lib/bindings/jieba/test/counted_text.xl": "42488ad6022562cc8a1d615135129fa00f2b87ce7f26b1c79f8e8c44711f39c1",
+    "lib/bindings/jieba/test/diagnostics.xl": "fb39b3ee4ccede00b799dc85ffe59ce2f49d7b1749d8838ecab592e9d73457d3",
+    "lib/bindings/jieba/test/dictionary.xl": "4b9dc933c55b189b8fb6b5ba10fd3aa10720ba806b4ad6e52a7d372349128aee",
+    "lib/bindings/jieba/test/dictionary_errors.xl": "274ce7f63096f01bfa944782a406c02ceec5708e5d222bfda4b6b44e3c931176",
+    "lib/bindings/jieba/test/dictionary_native.cpp": "3eaca50f790fa88f7321898a773518b734b42c782e5a766325b8cb30e1a5653c",
+    "lib/bindings/jieba/test/dictionary_views.xl": "3cfeff7ca439c7fcbc617e94ffb044799404a6f55580e8596170f63a0fd5b6b8",
+    "lib/bindings/jieba/test/empty.utf8": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "lib/bindings/jieba/test/extra-user-dict.utf8": "3a4ee315cb8b0cca1a3b2e06bb1614aab38aa2679f2b2b0f8d7131b105b95eba",
+    "lib/bindings/jieba/test/extractors.xl": "30defdb8c35c1bdc1d442a4a272d1bb1b64e70f42ee6fe641d3e78c5a9511bf5",
+    "lib/bindings/jieba/test/frequency.utf8": "baf2e806932d9104e8d3a12ee9f9cbea66cf3ead973e2cf3aa9533f3849fc2bc",
+    "lib/bindings/jieba/test/frequency.xl": "5f434d07798223df657ef97e5e5dafa25af8de4a8c768ba36c27885828cf94d8",
+    "lib/bindings/jieba/test/frequency_errors.xl": "4433e924ed574e575b54b95a53d6f7c3014e733dbb5fbab7d49883c59ccb1500",
+    "lib/bindings/jieba/test/graph.xl": "3cac82afbf6daae6619155651e0bfb8c0f02c356319ad76152529c8720a14902",
+    "lib/bindings/jieba/test/idf-numbers.idf": "16d5702871db4f69f93ddf4b4751852538f0965ec23e14628c3fcc7fbbd67480",
+    "lib/bindings/jieba/test/idf_errors.xl": "86a95ce8aa44553c85506efbe25754ab94e11faad5039e68a090975b8406a533",
+    "lib/bindings/jieba/test/idf_weights.xl": "8a1bf179bcb2f1114723cd2ec4b56fa296b060dea599e5271a292385227cfd6a",
+    "lib/bindings/jieba/test/input.xl": "e28154f521c40649a3dbdcd0116a62b5c00c36a8483e0567b9eead4bb691e11f",
+    "lib/bindings/jieba/test/input_errors.xl": "a5668ca0b315538b6d3ebb53a2bf87ef095ad456b1be0685ac65de6d63926b98",
+    "lib/bindings/jieba/test/integration.xl": "1a67f57979d56dba94b5d74021c6da661afb6309e806b7fa63034e47a086b060",
+    "lib/bindings/jieba/test/model.xl": "0d164995f188a29abc85127cd0d0051ecee464ec37a7aa7e1143b2da75090bc7",
+    "lib/bindings/jieba/test/rune_bytes.xl": "6ce68ff8c8f1d2648d607ebd73482ebb63741050f7b874adf14626f1f867169c",
+    "lib/bindings/jieba/test/sample.hmm": "6704cb2d9b615b296c6eb5a2cde96e34751c78e9faa4f4d5a369fad5decd015b",
+    "lib/bindings/jieba/test/segment_errors.xl": "ed7a8ce35b435ea3fbcbe2f1ea3bfb674702c5b187b8d74e3892f818fdb7ae4d",
+    "lib/bindings/jieba/test/segments.xl": "c8ed27fbf566e445da50aaa197350b8dfea0013503f09fa8fae2cf91462a91dd",
+    "lib/bindings/jieba/test/segments_native.cpp": "555ba452b7aaa64f62f57f0831fbc616ed1888049df1e157b25f181311511a5c",
+    "lib/bindings/jieba/test/tiny-base.utf8": "302f6ef9fe57b1c0ee5d8bd61546cf3165ee4844f4d4c99a5552a22bd290bf2c",
+    "lib/bindings/jieba/test/trie.xl": "9bab92478d18f3622bc3cedfb1fb9bed27f966d851ff27171425a2914b160b44",
+    "lib/bindings/jieba/test/trie_depth.xl": "aa595d1aa2fc78bdd0c1cba37dba0541a3f4759cdc578146b51b858f49b60117",
+    "lib/bindings/jieba/test/trie_native.cpp": "706c0680e92d5a729cf98d5d436a318052727f2adc00da04584c161a84e9903a",
+    "lib/bindings/jieba/test/trie_prune.xl": "78dd461a8f522be743ef5df693275c686ec0410e455438657e7967c012c02fd9",
+    "lib/bindings/jieba/test/unicode.xl": "d589ff616069d4063a3060492b43b4a40fb6113b336cd407d3cf1864c303faf5",
+    "lib/bindings/jieba/test/weight_input.xl": "6b1c6456039ff50d61942d362863a95a6983ae2bf58a1d912415cf827cd5edce",
+    "lib/bindings/jieba/test/weight_reload.xl": "09ec0ede4d26f01db92c87995e368a204753d100f7c8439a7e95bb802dfc4e45",
+    "lib/bindings/jieba/test/word_ranges.xl": "d2d1e7afe06f771ad295b3dadd9f61db82d8a5ea05275b733a2cd999d4e28876",
+    "tools/check_jieba_api.py": "a1894cda878b8ba7734c87db32d26214cf2895812ada390c3cb3bff94eb2b409",
+    "tools/check_native_extlib.py": "6a2805db7b0e00743bd8fca1f38cf9dee590618030fec3c17f2138d712cae920",
+    "tools/prepare_jieba_sdk.py": "7b088e6e1b61d9c7bebf7728a9a8ccdfb21344239660d3702254175effca5ebc",
+    "tools/stage_service_extlib.py": "239737a9a4a509e0e5379c1a554125b3ab2930fb0bb4287a2456f96a2eb0fd5d"
+  },
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  },
+  "qualification": {
+    "win_x64": {
+      "receipt": {
+        "package": "jieba",
+        "platform": "win_x64",
+        "backend_version": "CppJieba 5.6.7 with runtime dictionary, TextRank, trie, keyword, CRLF, HMM, IDF, dictionary numeric fixes and trie pruning; limonp 1.0.2",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+          "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+          "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+        },
+        "manifest_sha256": "70060ace68e55f4796d97db488f82a07ef88ac51bb98268e8364390d3878ff89",
+        "native_sha256": {
+          "xlang_jieba.dll": "8f7459deb40bcf7ec4768e74aa21a6248dda8b56eb9116ebd506a20369c277fb"
+        },
+        "resource_sha256": {
+          "resources/hmm_model.utf8": "f17790586ac86dd048c8adffed052c4bd2b28ed0682972c1275e59040c0589a7",
+          "resources/idf.utf8": "dbd1e03d72b2263cc8d84a4304ed77677eed9e7deaf43a1a5133bbba9733b535",
+          "resources/jieba.dict.utf8": "6f7d4350e8861ef4139b2e3a6fad05430c19ae71f4b8378190edecac8aae2e6a",
+          "resources/stop_words.utf8": "b788b8a939d2e2fe079abd579ea98f12f9fb84370bfd0dddd81bb9381f7ab42c",
+          "resources/user.dict.utf8": "24e5caba06a8a0bf707b00ff6e1c78afa4d878517dc2cf8b7a88707b980512d3"
+        },
+        "fixture_sha256": {
+          "test/extra-user-dict.utf8": "6bb0a95bb44abc5a42f8d386d106aa99f52535b2bddd048b162611c33671446a",
+          "test/dictionary_native.cpp": "d8dd60cd57fb1d47ccb7057623d2bc36a2bf541ed2a16683830c8c037a21561d",
+          "test/bad-dict.utf8": "3099dd2dc9d0829ba17f9047e42134ad167d211b8395a682c049a84cefa4d293",
+          "test/词典-𠮷.utf8": "468540ebf61bbb6b51a8bbf17b0a0e55803541d6bd739364308b47703e895deb",
+          "test/crlf-words.utf8": "077d5bdd4f8bd32f07783bd9abc44127d1a44f066e5059d9b8a6b3aca7e18103",
+          "test/crlf-stop.utf8": "d243a83afbcfc19706f60e7d27c319e65398029a2dfdaf6e35e7e7677cc38438",
+          "test/sample.hmm": "27962623eb4d02d45d824c581ccd219a1975633f0477060b4939c3f58bc0dcd5",
+          "test/broken.hmm": "9f328240224e1f073896cedb0a32e685456fbb82e67fd6e326a2902772fce2ea",
+          "test/empty.utf8": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "test/segments_native.cpp": "57e62318d2e3f08b37ce1a27724e1a2d4465bc3565b6b6e4354e10b518e6c1dd",
+          "test/allocation_failure.hpp": "b116a1faf7a530cd448e269556fc2bff68fa3354eabed015785b22172be6063e",
+          "examples/logistics.utf8": "70ea4147d5452c5cb5502d0029f3750b8b30ec88407b2a8f3a3abb3407755cff",
+          "test/frequency.utf8": "baf2e806932d9104e8d3a12ee9f9cbea66cf3ead973e2cf3aa9533f3849fc2bc",
+          "test/tiny-base.utf8": "302f6ef9fe57b1c0ee5d8bd61546cf3165ee4844f4d4c99a5552a22bd290bf2c",
+          "test/bad-sum.utf8": "d50a778ae9c87d263d5fa024fd6a5a82e5f9534363928f4aa33c8227b2710b02",
+          "test/bad-range.utf8": "4f593abebc4b65e0c74ccf15ce263f19a4bd72e04a138e99d8ef7dfdd39bf247",
+          "test/bad-hex.utf8": "0ee080ad25bb84334de8c7f948cdf599e3608f2377c49678409c826f2e40f405",
+          "test/bad-user-number.utf8": "519d2a88207a83b74a0aab4c4769976d06ed2246fdfbeb7c29ea3ccb61cc199e",
+          "examples/ticket.idf": "07149fbaff84f8a0dc927179c22ce70111eb41ae6028e1c47f9c299f1b0f26db",
+          "test/idf-numbers.idf": "16d5702871db4f69f93ddf4b4751852538f0965ec23e14628c3fcc7fbbd67480",
+          "test/bad-suffix.idf": "207a03c9fbdee3da4a3d19c407913e0c77a0304382f1c438bcab39cd6411737e",
+          "test/bad-range.idf": "047b04da016cdd362e2c1895d614d1b1d4f05fd21f8045e9e9e2f3e3597f95df",
+          "test/bad-finite.idf": "b3a5fac5d109d2464449a5e46e9e4f934aa768c562f26445b2ab66d261a34246",
+          "test/embedded-zero.idf": "3fd3aa12a72b44dec3c7b62c118c97ae213ebad3d843d98bff45f2ce4efb1b69",
+          "test/bad-start.hmm": "d31fa065d53876510679b09ad05e7797c61009e8605ffc6955387df6d73a5ca4",
+          "test/bad-transition.hmm": "a5dcdad332b14cd35f52dd1f8058977fbc7df7a629ed8a59e100c7f6edd0249b",
+          "test/bad-emission.hmm": "e7c9a150ebf620e5ebacafbfea499a2cd375e882c2ad3f0e40f29c9d104be143"
+        },
+        "source_sha256": {
+          "src/dictionary.xl": "75469ba263e303d034d79f7c45d1ea0ae1a9d6fc08f35d95ad3882f284a59fb1",
+          "src/input.xl": "ea1b39e66fbbb8aa7de4f865f497d18978f85b8a6218a8df3ae059cf2ed88d82",
+          "src/jieba.xl": "56f6070c23947d8a8cbc964662614dbf193567e655d4cfc3a12616727e1e5c5e",
+          "src/model.xl": "37629fa3f3ab482bf4088df33ad24cc5489cd8e58d3a2e312da8f3d68c1ba60d",
+          "src/segments.xl": "5030a8fd38391d2e71195e98bc418984aca7a5d2ceb2630226963805e64db1e1",
+          "src/trie.xl": "86b2864fd7d1694f6d605e75e96a9f6f49816e806ef23a303b9ce95d5f37be98",
+          "src/unicode.xl": "f5e72a04f91af7d9e536345b9d1651e5c1d1c4047139b1f6923d9b179253db5a",
+          "examples/cut.xl": "adf31898a4e978789e7a9b78e7abf31715008665d3d32cf9d009cd0db84518c4",
+          "test/integration.xl": "3d2cc8a21b1a0a689a3ef5a48632afbc83f51a42a2e6fee61b8e229ca6fe1384",
+          "examples/dictionary.xl": "c1917854687965c1f10994756e4abf13335f5136eaebf415344560effd7a3ccd",
+          "test/dictionary.xl": "f1bad26acabcd3e35eb4d61da28806491fdd1b68286abee8665d5fbdf5fee6c2",
+          "test/graph.xl": "286522691b6ee463f10a273610e6e7decffe33003eb4fa1a030b49436616e84f",
+          "test/dictionary_errors.xl": "fc5a9301c7cd3bbdee17ffbd1f053ce6eaa1b32df251638205ad0d90b37b9f11",
+          "examples/segments.xl": "7963e8e7ca893a7b473c6dfc4383d980c5845a93d315441bcc659672dcebff30",
+          "test/model.xl": "67beb0c6e0e3c9228dc9255b15959e652d282fcd7c6a2a7ce021786253e7ac38",
+          "test/segments.xl": "cd17d78f248fa6ad9b40f3aa229e8fd00704160b6a697a9e9540c4045e7a1db8",
+          "test/unicode.xl": "fe604a7c24962f221d58b52249a2040b1b06f6783b35f1c0f2bd97fda47c4099",
+          "test/extractors.xl": "7fdf6df77804421c73ff37d87a9a45b58e4197e83d406db62e509e215c6fd663",
+          "test/segment_errors.xl": "70e0438e62eb59e8c24296ac538ffa98dba09126657b9c0dd181e5c6b04bc824",
+          "test/trie.xl": "85eb1b1e0b393c11d1581186eafc33abb8918f2c6c844a9d58ad79ed876f3f83",
+          "examples/index_text.xl": "73abee4b161ab79b6004e7b425f53fa16b2dff021793da1cd179496e379dfedd",
+          "test/counted_text.xl": "42488ad6022562cc8a1d615135129fa00f2b87ce7f26b1c79f8e8c44711f39c1",
+          "examples/taxonomy.xl": "d86a8e27f21c66d144e3798d016669abe0e431c61a85f4bb9ac310b1b60e5895",
+          "test/dictionary_views.xl": "3cfeff7ca439c7fcbc617e94ffb044799404a6f55580e8596170f63a0fd5b6b8",
+          "examples/dictionary_review.xl": "96d676cf2d25844aa92b977a13bd2581ad0ba268150949502713588bb51d42f5",
+          "test/input.xl": "e28154f521c40649a3dbdcd0116a62b5c00c36a8483e0567b9eead4bb691e11f",
+          "test/input_errors.xl": "a5668ca0b315538b6d3ebb53a2bf87ef095ad456b1be0685ac65de6d63926b98",
+          "examples/highlights.xl": "b968a2b983ea2c586a98dbc4c316a16c3f327ad2e494229f3e40b9d1d3b3fd96",
+          "test/rune_bytes.xl": "6ce68ff8c8f1d2648d607ebd73482ebb63741050f7b874adf14626f1f867169c",
+          "test/word_ranges.xl": "d2d1e7afe06f771ad295b3dadd9f61db82d8a5ea05275b733a2cd999d4e28876",
+          "examples/route_rules.xl": "33175fd02fec988ffd699647f08122535325a2b6f177fd7b77c3b52355b75c67",
+          "test/trie_prune.xl": "78dd461a8f522be743ef5df693275c686ec0410e455438657e7967c012c02fd9",
+          "test/trie_depth.xl": "aa595d1aa2fc78bdd0c1cba37dba0541a3f4759cdc578146b51b858f49b60117",
+          "examples/route_terms.xl": "19aa68c749221d90bb50ae53bc4bc7140a9da17fea8a708bdb8c2b206e2d0bb1",
+          "test/frequency.xl": "5f434d07798223df657ef97e5e5dafa25af8de4a8c768ba36c27885828cf94d8",
+          "test/frequency_errors.xl": "4433e924ed574e575b54b95a53d6f7c3014e733dbb5fbab7d49883c59ccb1500",
+          "examples/ticket_keywords.xl": "1521f88d230cb0509005876e489e4a671b849494e215e5dbb9c09eaef86a7e6b",
+          "test/idf_weights.xl": "8a1bf179bcb2f1114723cd2ec4b56fa296b060dea599e5271a292385227cfd6a",
+          "test/idf_errors.xl": "86a95ce8aa44553c85506efbe25754ab94e11faad5039e68a090975b8406a533",
+          "examples/weight_update.xl": "8ca60ea32fd6e2e0ad7f4a827b86ff13c4fdb3010aa05e7e7e5fc4df60a62903",
+          "test/weight_input.xl": "6b1c6456039ff50d61942d362863a95a6983ae2bf58a1d912415cf827cd5edce",
+          "test/weight_reload.xl": "09ec0ede4d26f01db92c87995e368a204753d100f7c8439a7e95bb802dfc4e45",
+          "examples/search_trace.xl": "a4565c45bd884a83f1578246a1b66ae5fb881f7e0ed279f706ce58dd16e6d13a",
+          "test/diagnostics.xl": "242c4cc16edb8d37515a882f195e05978cfba8bf7ace7f99d935d7f5476ab52b"
+        },
+        "results": [
+          {
+            "case": "examples/cut.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/dictionary.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/dictionary.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/graph.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/dictionary_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/segments.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/model.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/segments.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/unicode.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/extractors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/segment_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/trie.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/index_text.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/counted_text.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/taxonomy.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/dictionary_views.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/dictionary_review.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/input.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/input_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/highlights.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/rune_bytes.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/word_ranges.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/route_rules.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/trie_prune.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/trie_depth.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/route_terms.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/frequency.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/frequency_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/ticket_keywords.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/idf_weights.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/idf_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/weight_update.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/weight_input.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/weight_reload.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/search_trace.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/diagnostics.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/jieba_binding_abi.h": "79e405b13d78de0d50cd4ee3e9246beac5c7fde3a7f78774bc2643c7b369543c"
+        }
+      },
+      "api": {
+        "platform": "win_x64",
+        "cppjiebaHash": "ed20d3fc02e783743232810b69d80f58210c3a0269fa7964ce203e5b3db2b768",
+        "limonpHash": "1645fdb94108032c740c5865a9ecdaa42f062d23a599b813877d0489fd6fe6e4",
+        "bridgeSha256": "8f7459deb40bcf7ec4768e74aa21a6248dda8b56eb9116ebd506a20369c277fb",
+        "manifestSha256": "70060ace68e55f4796d97db488f82a07ef88ac51bb98268e8364390d3878ff89",
+        "cliSha256": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+        "compileProbeSha256": "adcb88eeed612bb2aa0a3867e3154a5644ed0b667eb3239b5ec8fa828b82bc9e",
+        "contracts": {
+          "std::is_same_v<decltype(static_cast<void (*)(ifstream&, const string&)>(&cppjieba::OpenInputFile)), void (*)(ifstream&, const string&)>": "DictionaryInput.create",
+          "std::is_same_v<decltype(static_cast<bool (*)(const string&, wstring&)>(&cppjieba::Utf8ToWidePath)), bool (*)(const string&, wstring&)>": "windowsPathUnits",
+          "std::is_constructible_v<Jieba, const string&, const string&, const string&, const string&, const string&>": "Segmenter.create",
+          "std::is_constructible_v<DictTrie, const string&, const string&, DictTrie::UserWordWeightOption>": "Dictionary.create",
+          "std::is_constructible_v<HMMModel, const string&>": "HMMModel.create",
+          "std::is_constructible_v<Trie, const vector<Unicode>&, const vector<const DictUnit*>&>": "Trie.create",
+          "std::is_constructible_v<PreFilter, const unordered_set<Rune>&, const string&>": "PreFilter.create",
+          "std::is_same_v<decltype(static_cast<bool (PreFilter::*)() const>(&PreFilter::HasNext)), bool (PreFilter::*)() const>": "PreFilter.hasNext",
+          "std::is_same_v<decltype(static_cast<PreFilter::Range (PreFilter::*)()>(&PreFilter::Next)), PreFilter::Range (PreFilter::*)()>": "PreFilter.next",
+          "std::is_constructible_v<MPSegment, const string&, const string&>": "MPSegment.create",
+          "std::is_constructible_v<MPSegment, const DictTrie*>": "MPSegment.create",
+          "std::is_same_v<decltype(static_cast<void (MPSegment::*)(const string&, vector<string>&) const>(&MPSegment::Cut)), void (MPSegment::*)(const string&, vector<string>&) const>": "MPSegment.cut",
+          "std::is_same_v<decltype(static_cast<void (MPSegment::*)(const string&, vector<Word>&, size_t) const>(&MPSegment::Cut)), void (MPSegment::*)(const string&, vector<Word>&, size_t) const>": "MPSegment.cut",
+          "std::is_same_v<decltype(static_cast<void (MPSegment::*)(const string&, vector<string>&, size_t) const>(&MPSegment::Cut)), void (MPSegment::*)(const string&, vector<string>&, size_t) const>": "MPSegment.cut",
+          "std::is_same_v<decltype(static_cast<void (MPSegment::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator, vector<WordRange>&, size_t) const>(&MPSegment::Cut)), void (MPSegment::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator, vector<WordRange>&, size_t) const>": "MPSegment.cutRange",
+          "std::is_constructible_v<FullSegment, const string&>": "FullSegment.create",
+          "std::is_constructible_v<FullSegment, const DictTrie*>": "FullSegment.create",
+          "std::is_same_v<decltype(static_cast<void (FullSegment::*)(const string&, vector<Word>&) const>(&FullSegment::Cut)), void (FullSegment::*)(const string&, vector<Word>&) const>": "FullSegment.cut",
+          "std::is_same_v<decltype(static_cast<void (FullSegment::*)(const string&, vector<string>&) const>(&FullSegment::Cut)), void (FullSegment::*)(const string&, vector<string>&) const>": "FullSegment.cut",
+          "std::is_same_v<decltype(static_cast<void (FullSegment::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator, vector<WordRange>&) const>(&FullSegment::Cut)), void (FullSegment::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator, vector<WordRange>&) const>": "FullSegment.cutRange",
+          "std::is_constructible_v<HMMSegment, const string&>": "HMMSegment.create",
+          "std::is_constructible_v<HMMSegment, const HMMModel*>": "HMMSegment.create",
+          "std::is_same_v<decltype(static_cast<void (HMMSegment::*)(const string&, vector<Word>&) const>(&HMMSegment::Cut)), void (HMMSegment::*)(const string&, vector<Word>&) const>": "HMMSegment.cut",
+          "std::is_same_v<decltype(static_cast<void (HMMSegment::*)(const string&, vector<string>&) const>(&HMMSegment::Cut)), void (HMMSegment::*)(const string&, vector<string>&) const>": "HMMSegment.cut",
+          "std::is_same_v<decltype(static_cast<void (HMMSegment::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator, vector<WordRange>&) const>(&HMMSegment::Cut)), void (HMMSegment::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator, vector<WordRange>&) const>": "HMMSegment.cutRange",
+          "std::is_constructible_v<MixSegment, const string&, const string&, const string&>": "MixSegment.create",
+          "std::is_constructible_v<MixSegment, const DictTrie*, const HMMModel*>": "MixSegment.create",
+          "std::is_same_v<decltype(static_cast<void (MixSegment::*)(const string&, vector<string>&) const>(&MixSegment::Cut)), void (MixSegment::*)(const string&, vector<string>&) const>": "MixSegment.cut",
+          "std::is_same_v<decltype(static_cast<void (MixSegment::*)(const string&, vector<Word>&, bool) const>(&MixSegment::Cut)), void (MixSegment::*)(const string&, vector<Word>&, bool) const>": "MixSegment.cut",
+          "std::is_same_v<decltype(static_cast<void (MixSegment::*)(const string&, vector<string>&, bool) const>(&MixSegment::Cut)), void (MixSegment::*)(const string&, vector<string>&, bool) const>": "MixSegment.cut",
+          "std::is_same_v<decltype(static_cast<void (MixSegment::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator, vector<WordRange>&, bool) const>(&MixSegment::Cut)), void (MixSegment::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator, vector<WordRange>&, bool) const>": "MixSegment.cutRange",
+          "std::is_constructible_v<QuerySegment, const string&, const string&, const string&>": "QuerySegment.create",
+          "std::is_constructible_v<QuerySegment, const DictTrie*, const HMMModel*>": "QuerySegment.create",
+          "std::is_same_v<decltype(static_cast<void (QuerySegment::*)(const string&, vector<string>&) const>(&QuerySegment::Cut)), void (QuerySegment::*)(const string&, vector<string>&) const>": "QuerySegment.cut",
+          "std::is_same_v<decltype(static_cast<void (QuerySegment::*)(const string&, vector<Word>&, bool) const>(&QuerySegment::Cut)), void (QuerySegment::*)(const string&, vector<Word>&, bool) const>": "QuerySegment.cut",
+          "std::is_same_v<decltype(static_cast<void (QuerySegment::*)(const string&, vector<string>&, bool) const>(&QuerySegment::Cut)), void (QuerySegment::*)(const string&, vector<string>&, bool) const>": "QuerySegment.cut",
+          "std::is_same_v<decltype(static_cast<void (QuerySegment::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator, vector<WordRange>&, bool) const>(&QuerySegment::Cut)), void (QuerySegment::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator, vector<WordRange>&, bool) const>": "QuerySegment.cutRange",
+          "std::is_same_v<decltype(static_cast<bool (SegmentBase::*)(const string&)>(&SegmentBase::ResetSeparators)), bool (SegmentBase::*)(const string&)>": "HMMSegment.resetSeparators",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const string&, vector<Word>&, bool) const>(&Jieba::Cut)), void (Jieba::*)(const string&, vector<Word>&, bool) const>": "Segmenter.cut",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const string&, vector<string>&, bool) const>(&Jieba::Cut)), void (Jieba::*)(const string&, vector<string>&, bool) const>": "Segmenter.cut",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const string&, vector<Word>&, bool) const>(&Jieba::CutForSearch)), void (Jieba::*)(const string&, vector<Word>&, bool) const>": "Segmenter.cutForSearch",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const string&, vector<string>&, bool) const>(&Jieba::CutForSearch)), void (Jieba::*)(const string&, vector<string>&, bool) const>": "Segmenter.cutForSearch",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const string&, vector<Word>&) const>(&Jieba::CutHMM)), void (Jieba::*)(const string&, vector<Word>&) const>": "Segmenter.cutHMM",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const string&, vector<string>&) const>(&Jieba::CutHMM)), void (Jieba::*)(const string&, vector<string>&) const>": "Segmenter.cutHMM",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const string&, vector<Word>&) const>(&Jieba::CutAll)), void (Jieba::*)(const string&, vector<Word>&) const>": "Segmenter.cutAll",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const string&, vector<string>&) const>(&Jieba::CutAll)), void (Jieba::*)(const string&, vector<string>&) const>": "Segmenter.cutAll",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const string&, vector<Word>&, size_t) const>(&Jieba::CutSmall)), void (Jieba::*)(const string&, vector<Word>&, size_t) const>": "Segmenter.cutSmall",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const string&, vector<string>&, size_t) const>(&Jieba::CutSmall)), void (Jieba::*)(const string&, vector<string>&, size_t) const>": "Segmenter.cutSmall",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const string&)>(&Jieba::ResetSeparators)), void (Jieba::*)(const string&)>": "Segmenter.resetSeparators",
+          "std::is_same_v<decltype(static_cast<const HMMModel* (Jieba::*)() const>(&Jieba::GetHMMModel)), const HMMModel* (Jieba::*)() const>": "Segmenter.copyModel",
+          "std::is_same_v<decltype(static_cast<const DictTrie* (Jieba::*)() const>(&Jieba::GetDictTrie)), const DictTrie* (Jieba::*)() const>": "Segmenter.lookup",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const string&, vector<pair<string,string>>&) const>(&Jieba::Tag)), void (Jieba::*)(const string&, vector<pair<string,string>>&) const>": "Segmenter.tag",
+          "std::is_same_v<decltype(static_cast<string (Jieba::*)(const string&) const>(&Jieba::LookupTag)), string (Jieba::*)(const string&) const>": "Segmenter.lookupTag",
+          "std::is_same_v<decltype(static_cast<const DictTrie* (MixSegment::*)() const>(&MixSegment::GetDictTrie)), const DictTrie* (MixSegment::*)() const>": "MixSegment.lookup",
+          "std::is_same_v<decltype(static_cast<bool (MixSegment::*)(const string&, vector<pair<string,string>>&) const>(&MixSegment::Tag)), bool (MixSegment::*)(const string&, vector<pair<string,string>>&) const>": "MixSegment.tag",
+          "std::is_same_v<decltype(static_cast<string (MixSegment::*)(const string&) const>(&MixSegment::LookupTag)), string (MixSegment::*)(const string&) const>": "MixSegment.lookupTag",
+          "std::is_same_v<decltype(static_cast<const DictTrie* (MPSegment::*)() const>(&MPSegment::GetDictTrie)), const DictTrie* (MPSegment::*)() const>": "MPSegment.lookup",
+          "std::is_same_v<decltype(static_cast<bool (MPSegment::*)(const string&, vector<pair<string,string>>&) const>(&MPSegment::Tag)), bool (MPSegment::*)(const string&, vector<pair<string,string>>&) const>": "MPSegment.tag",
+          "std::is_same_v<decltype(static_cast<bool (PosTagger::*)(const string&, vector<pair<string,string>>&, const SegmentTagged&) const>(&PosTagger::Tag)), bool (PosTagger::*)(const string&, vector<pair<string,string>>&, const SegmentTagged&) const>": "MPSegment.tag",
+          "std::is_same_v<decltype(static_cast<string (PosTagger::*)(const string&, const SegmentTagged&) const>(&PosTagger::LookupTag)), string (PosTagger::*)(const string&, const SegmentTagged&) const>": "MPSegment.lookupTag",
+          "std::is_same_v<decltype(static_cast<bool (Jieba::*)(const string&, const string&)>(&Jieba::InsertUserWord)), bool (Jieba::*)(const string&, const string&)>": "Segmenter.insertUserWord",
+          "std::is_same_v<decltype(static_cast<bool (Jieba::*)(const string&, int, const string&)>(&Jieba::InsertUserWord)), bool (Jieba::*)(const string&, int, const string&)>": "Segmenter.insertUserWord",
+          "std::is_same_v<decltype(static_cast<bool (Jieba::*)(const string&, const string&)>(&Jieba::DeleteUserWord)), bool (Jieba::*)(const string&, const string&)>": "Segmenter.deleteUserWord",
+          "std::is_same_v<decltype(static_cast<bool (Jieba::*)(const string&)>(&Jieba::Find)), bool (Jieba::*)(const string&)>": "Segmenter.find",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const string&)>(&Jieba::LoadUserDict)), void (Jieba::*)(const string&)>": "Segmenter.loadUserDictionary",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const vector<string>&)>(&Jieba::LoadUserDict)), void (Jieba::*)(const vector<string>&)>": "Segmenter.loadUserWords",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const set<string>&)>(&Jieba::LoadUserDict)), void (Jieba::*)(const set<string>&)>": "Segmenter.loadUserSet",
+          "std::is_same_v<decltype(static_cast<bool (DictTrie::*)(const string&, const string&)>(&DictTrie::InsertUserWord)), bool (DictTrie::*)(const string&, const string&)>": "Dictionary.insertUserWord",
+          "std::is_same_v<decltype(static_cast<bool (DictTrie::*)(const string&, int, const string&)>(&DictTrie::InsertUserWord)), bool (DictTrie::*)(const string&, int, const string&)>": "Dictionary.insertUserWord",
+          "std::is_same_v<decltype(static_cast<bool (DictTrie::*)(const string&, const string&)>(&DictTrie::DeleteUserWord)), bool (DictTrie::*)(const string&, const string&)>": "Dictionary.deleteUserWord",
+          "std::is_same_v<decltype(static_cast<bool (DictTrie::*)(const string&)>(&DictTrie::Find)), bool (DictTrie::*)(const string&)>": "Dictionary.find",
+          "std::is_same_v<decltype(static_cast<void (DictTrie::*)(const string&)>(&DictTrie::LoadUserDict)), void (DictTrie::*)(const string&)>": "Dictionary.loadUserDictionary",
+          "std::is_same_v<decltype(static_cast<void (DictTrie::*)(const vector<string>&)>(&DictTrie::LoadUserDict)), void (DictTrie::*)(const vector<string>&)>": "Dictionary.loadUserWords",
+          "std::is_same_v<decltype(static_cast<void (DictTrie::*)(const set<string>&)>(&DictTrie::LoadUserDict)), void (DictTrie::*)(const set<string>&)>": "Dictionary.loadUserSet",
+          "std::is_same_v<decltype(static_cast<void (DictTrie::*)(const string&)>(&DictTrie::InserUserDictNode)), void (DictTrie::*)(const string&)>": "Dictionary.loadUserLine",
+          "std::is_same_v<decltype(static_cast<double (DictTrie::*)() const>(&DictTrie::GetMinWeight)), double (DictTrie::*)() const>": "Dictionary.minimumWeight",
+          "std::is_same_v<decltype(static_cast<bool (MPSegment::*)(const Rune&) const>(&MPSegment::IsUserDictSingleChineseWord)), bool (MPSegment::*)(const Rune&) const>": "MPSegment.isUserScalar",
+          "std::is_same_v<decltype(static_cast<bool (DictTrie::*)(const Rune&) const>(&DictTrie::IsUserDictSingleChineseWord)), bool (DictTrie::*)(const Rune&) const>": "Dictionary.isUserScalar",
+          "std::is_same_v<decltype(static_cast<const DictUnit* (Trie::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator) const>(&Trie::Find)), const DictUnit* (Trie::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator) const>": "Trie.lookup",
+          "std::is_same_v<decltype(static_cast<void (Trie::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator, vector<Dag>&, size_t) const>(&Trie::Find)), void (Trie::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator, vector<Dag>&, size_t) const>": "Trie.graph",
+          "std::is_same_v<decltype(static_cast<const DictUnit* (DictTrie::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator) const>(&DictTrie::Find)), const DictUnit* (DictTrie::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator) const>": "Dictionary.lookup",
+          "std::is_same_v<decltype(static_cast<void (DictTrie::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator, vector<Dag>&, size_t) const>(&DictTrie::Find)), void (DictTrie::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator, vector<Dag>&, size_t) const>": "Dictionary.graph",
+          "std::is_same_v<decltype(static_cast<void (Trie::*)(const Unicode&, const DictUnit*)>(&Trie::InsertNode)), void (Trie::*)(const Unicode&, const DictUnit*)>": "Trie.insert",
+          "std::is_same_v<decltype(static_cast<void (Trie::*)(const Unicode&, const DictUnit*)>(&Trie::DeleteNode)), void (Trie::*)(const Unicode&, const DictUnit*)>": "Trie.remove",
+          "std::is_same_v<decltype(static_cast<void (HMMModel::*)(const string&)>(&HMMModel::LoadModel)), void (HMMModel::*)(const string&)>": "HMMModel.loadModel",
+          "std::is_same_v<decltype(static_cast<bool (HMMModel::*)(ifstream&, string&)>(&HMMModel::GetLine)), bool (HMMModel::*)(ifstream&, string&)>": "HMMModel.modelLines",
+          "std::is_same_v<decltype(static_cast<bool (HMMModel::*)(const string&, EmitProbMap&)>(&HMMModel::LoadEmitProb)), bool (HMMModel::*)(const string&, EmitProbMap&)>": "HMMModel.loadEmissions",
+          "std::is_same_v<decltype(static_cast<double (HMMModel::*)(const EmitProbMap*, Rune, double) const>(&HMMModel::GetEmitProb)), double (HMMModel::*)(const EmitProbMap*, Rune, double) const>": "HMMModel.emissionProbability",
+          "std::is_constructible_v<KeywordExtractor, const string&, const string&, const string&, const string&, const string&>": "KeywordExtractor.create",
+          "std::is_constructible_v<KeywordExtractor, const DictTrie*, const HMMModel*, const string&, const string&>": "KeywordExtractor.create",
+          "std::is_same_v<decltype(static_cast<void (KeywordExtractor::*)(const string&, vector<string>&, size_t) const>(&KeywordExtractor::Extract)), void (KeywordExtractor::*)(const string&, vector<string>&, size_t) const>": "KeywordExtractor.extract",
+          "std::is_same_v<decltype(static_cast<void (KeywordExtractor::*)(const string&, vector<pair<string,double>>&, size_t) const>(&KeywordExtractor::Extract)), void (KeywordExtractor::*)(const string&, vector<pair<string,double>>&, size_t) const>": "KeywordExtractor.extract",
+          "std::is_same_v<decltype(static_cast<void (KeywordExtractor::*)(const string&, vector<KeywordExtractor::Word>&, size_t) const>(&KeywordExtractor::Extract)), void (KeywordExtractor::*)(const string&, vector<KeywordExtractor::Word>&, size_t) const>": "KeywordExtractor.extract",
+          "std::is_same_v<decltype(KeywordExtractor::Word::word), string>": "Keyword.text",
+          "std::is_same_v<decltype(KeywordExtractor::Word::offsets), vector<size_t>>": "Keyword.byteOffsets",
+          "std::is_same_v<decltype(KeywordExtractor::Word::weight), double>": "Keyword.weight",
+          "std::is_constructible_v<TextRankExtractor, const string&, const string&, const string&, const string&>": "TextRank.create",
+          "std::is_constructible_v<TextRankExtractor, const DictTrie*, const HMMModel*, const string&>": "TextRank.create",
+          "std::is_same_v<decltype(static_cast<void (TextRankExtractor::*)(const string&, vector<string>&, size_t) const>(&TextRankExtractor::Extract)), void (TextRankExtractor::*)(const string&, vector<string>&, size_t) const>": "TextRank.extract",
+          "std::is_same_v<decltype(static_cast<void (TextRankExtractor::*)(const string&, vector<pair<string,double>>&, size_t) const>(&TextRankExtractor::Extract)), void (TextRankExtractor::*)(const string&, vector<pair<string,double>>&, size_t) const>": "TextRank.extract",
+          "std::is_same_v<decltype(static_cast<void (TextRankExtractor::*)(const string&, vector<TextRankExtractor::Word>&, size_t, size_t, size_t) const>(&TextRankExtractor::Extract)), void (TextRankExtractor::*)(const string&, vector<TextRankExtractor::Word>&, size_t, size_t, size_t) const>": "TextRank.extract",
+          "std::is_same_v<decltype(TextRankExtractor::Word::word), string>": "Keyword.text",
+          "std::is_same_v<decltype(TextRankExtractor::Word::offsets), vector<size_t>>": "Keyword.byteOffsets",
+          "std::is_same_v<decltype(TextRankExtractor::Word::weight), double>": "Keyword.weight",
+          "std::is_constructible_v<TextRankExtractor, const Jieba&, const string&>": "TextRank.create",
+          "std::is_same_v<decltype(Jieba::extractor), KeywordExtractor>": "Segmenter.extractKeywords",
+          "std::is_same_v<decltype(Jieba::LocWord::word), string>": "LocWord.word",
+          "std::is_same_v<decltype(Jieba::LocWord::begin), size_t>": "LocWord.first",
+          "std::is_same_v<decltype(Jieba::LocWord::end), size_t>": "LocWord.limit",
+          "std::is_same_v<decltype(HMMModel::emitProbB), EmitProbMap>": "HMMModel.emissions",
+          "std::is_same_v<decltype(HMMModel::emitProbE), EmitProbMap>": "HMMModel.emissions",
+          "std::is_same_v<decltype(HMMModel::emitProbM), EmitProbMap>": "HMMModel.emissions",
+          "std::is_same_v<decltype(HMMModel::emitProbS), EmitProbMap>": "HMMModel.emissions",
+          "std::is_same_v<decltype(HMMModel::emitProbVec), vector<EmitProbMap*>>": "HMMModel.emissions",
+          "std::is_same_v<decltype(HMMModel::statMap), char[4]>": "HMMModel.stateLabel",
+          "std::is_same_v<decltype(HMMModel::startProb), double[4]>": "HMMModel.startProbability",
+          "std::is_same_v<decltype(HMMModel::transProb), double[4][4]>": "HMMModel.transitionProbability",
+          "std::is_same_v<decltype(DictUnit::word), Unicode>": "DictionaryEntry.text",
+          "std::is_same_v<decltype(DictUnit::tag), string>": "DictionaryEntry.tag",
+          "std::is_same_v<decltype(DictUnit::weight), double>": "DictionaryEntry.weight",
+          "std::is_same_v<decltype(Dag::runestr), RuneStr>": "DictionaryNode.scalar",
+          "std::is_same_v<decltype(Dag::weight), double>": "DictionaryNode.weight",
+          "std::is_same_v<decltype(Dag::nexts), limonp::LocalVector<pair<size_t,const DictUnit*>>>": "DictionaryNode.edges",
+          "std::is_same_v<decltype(Dag::pInfo), const DictUnit*>": "DictionaryNode.selected",
+          "std::is_same_v<decltype(Dag::nextPos), size_t>": "DictionaryNode.nextPosition",
+          "std::is_same_v<decltype(Word::offset), uint32_t>": "Token.byteOffset",
+          "std::is_same_v<decltype(Word::unicode_offset), uint32_t>": "Token.runeOffset",
+          "std::is_same_v<decltype(Word::unicode_length), uint32_t>": "Token.runeLength",
+          "std::is_same_v<decltype(RuneStr::offset), uint32_t>": "Rune.byteOffset",
+          "std::is_same_v<decltype(RuneStr::unicode_offset), uint32_t>": "Rune.runeOffset",
+          "std::is_same_v<decltype(RuneStr::unicode_length), uint32_t>": "Rune.runeLength",
+          "std::is_same_v<decltype(Word::word), string>": "Token.text",
+          "std::is_same_v<decltype(RuneStr::rune), uint32_t>": "Rune.scalar",
+          "std::is_same_v<decltype(RuneStr::len), uint32_t>": "Rune.byteLength",
+          "std::is_same_v<decltype(RuneStrLite::rune), uint32_t>": "Rune.scalar",
+          "std::is_same_v<decltype(RuneStrLite::len), uint32_t>": "Rune.byteLength",
+          "std::is_same_v<decltype(PreFilter::Range::begin), RuneStrArray::const_iterator>": "PreFilter.next",
+          "std::is_same_v<decltype(PreFilter::Range::end), RuneStrArray::const_iterator>": "PreFilter.next",
+          "std::is_same_v<decltype(WordRange::left), RuneStrArray::const_iterator>": "WordRange.first",
+          "std::is_same_v<decltype(WordRange::right), RuneStrArray::const_iterator>": "WordRange.limit",
+          "std::is_same_v<decltype(static_cast<size_t (WordRange::*)() const>(&WordRange::Length)), size_t (WordRange::*)() const>": "WordRange.length",
+          "std::is_same_v<decltype(static_cast<bool (WordRange::*)() const>(&WordRange::IsAllAscii)), bool (WordRange::*)() const>": "RuneText.isAllAscii",
+          "std::is_same_v<decltype(static_cast<RuneStrLite (*)(const char*, size_t)>(&cppjieba::DecodeUTF8ToRune)), RuneStrLite (*)(const char*, size_t)>": "decodeRune",
+          "std::is_same_v<decltype(static_cast<bool (*)(const string&)>(&cppjieba::IsSingleWord)), bool (*)(const string&)>": "isSingleWord",
+          "std::is_same_v<decltype(static_cast<bool (*)(const string&, RuneStrArray&)>(&cppjieba::DecodeUTF8RunesInString)), bool (*)(const string&, RuneStrArray&)>": "RuneText.create",
+          "std::is_same_v<decltype(static_cast<bool (*)(const char*, size_t, RuneStrArray&)>(&cppjieba::DecodeUTF8RunesInString)), bool (*)(const char*, size_t, RuneStrArray&)>": "decodeRunes",
+          "std::is_same_v<decltype(static_cast<bool (*)(const string&, Unicode&)>(&cppjieba::DecodeUTF8RunesInString)), bool (*)(const string&, Unicode&)>": "RuneText.create",
+          "std::is_same_v<decltype(static_cast<bool (*)(const char*, size_t, Unicode&)>(&cppjieba::DecodeUTF8RunesInString)), bool (*)(const char*, size_t, Unicode&)>": "decodeRunes",
+          "std::is_same_v<decltype(static_cast<Unicode (*)(const string&)>(&cppjieba::DecodeUTF8RunesInString)), Unicode (*)(const string&)>": "RuneText.create",
+          "std::is_same_v<decltype(static_cast<Word (*)(const string&, RuneStrArray::const_iterator, RuneStrArray::const_iterator)>(&cppjieba::GetWordFromRunes)), Word (*)(const string&, RuneStrArray::const_iterator, RuneStrArray::const_iterator)>": "RuneText.word",
+          "std::is_same_v<decltype(static_cast<string (*)(const string&, RuneStrArray::const_iterator, RuneStrArray::const_iterator)>(&cppjieba::GetStringFromRunes)), string (*)(const string&, RuneStrArray::const_iterator, RuneStrArray::const_iterator)>": "RuneText.word",
+          "std::is_same_v<decltype(static_cast<void (*)(const string&, const vector<WordRange>&, vector<Word>&)>(&cppjieba::GetWordsFromWordRanges)), void (*)(const string&, const vector<WordRange>&, vector<Word>&)>": "RuneText.words",
+          "std::is_same_v<decltype(static_cast<vector<Word> (*)(const string&, const vector<WordRange>&)>(&cppjieba::GetWordsFromWordRanges)), vector<Word> (*)(const string&, const vector<WordRange>&)>": "RuneText.words",
+          "std::is_same_v<decltype(static_cast<void (*)(const vector<Word>&, vector<string>&)>(&cppjieba::GetStringsFromWords)), void (*)(const vector<Word>&, vector<string>&)>": "stringsFromWords",
+          "std::is_same_v<decltype(static_cast<std::ostream& (*)(std::ostream&, const Word&)>(&cppjieba::operator<<)), std::ostream& (*)(std::ostream&, const Word&)>": "Token.debugText",
+          "std::is_same_v<decltype(static_cast<std::ostream& (*)(std::ostream&, const RuneStr&)>(&cppjieba::operator<<)), std::ostream& (*)(std::ostream&, const RuneStr&)>": "Rune.debugText",
+          "std::is_same_v<decltype(static_cast<std::ostream& (*)(std::ostream&, const KeywordExtractor::Word&)>(&cppjieba::operator<<)), std::ostream& (*)(std::ostream&, const KeywordExtractor::Word&)>": "Keyword.debugText",
+          "std::is_same_v<decltype(static_cast<std::ostream& (*)(std::ostream&, const TextRankExtractor::Word&)>(&cppjieba::operator<<)), std::ostream& (*)(std::ostream&, const TextRankExtractor::Word&)>": "Keyword.debugText"
+        },
+        "standalone": {
+          "examples/cut.xl": {
+            "programSha256": "6b4d40bceae86434969bf9fc786285ee24b6ac5efa2e8b511cc64fc5fbdd8e24",
+            "importCount": 19
+          },
+          "test/integration.xl": {
+            "programSha256": "ed38a24ebc5f587bde0aba109b86a3185a083d239b82a774db8b81ffb804f471",
+            "importCount": 51
+          },
+          "examples/dictionary.xl": {
+            "programSha256": "fc6948cff7a2eae12aabd0cf2e2166418547eec77ec9db1265c26a3d6797a6e1",
+            "importCount": 24
+          },
+          "test/dictionary.xl": {
+            "programSha256": "715c5177362f25010e2865201c6a255cdad1d6c4e58b7f952de3ac714e502f23",
+            "importCount": 42
+          },
+          "test/graph.xl": {
+            "programSha256": "09f009ea2430b2ec6a96383389978329e5239c99d3c283f98b2902ccd6375333",
+            "importCount": 34
+          },
+          "test/dictionary_errors.xl": {
+            "programSha256": "fda6ea27230692d03c61823b197196e61e29663b21f2e4b08d9071cdca535ddd",
+            "importCount": 34
+          },
+          "examples/segments.xl": {
+            "programSha256": "7d8d8ba53858d89da356006a5e7a581445703c636b8b5425f9c0e8614e4ccae8",
+            "importCount": 27
+          },
+          "test/model.xl": {
+            "programSha256": "339013c361fd4b10fd094aa15dbccc35c58b1f1cdcfe1820a2e27aad23d3966e",
+            "importCount": 45
+          },
+          "test/segments.xl": {
+            "programSha256": "cedbc4e2665e995bc762d1982e7ed181903aabe16cb522510b2eb75fce485537",
+            "importCount": 87
+          },
+          "test/unicode.xl": {
+            "programSha256": "8c860349bc83f486c44cb905be639797f1130b5fcef3966fe87d8fe60c3effbc",
+            "importCount": 23
+          },
+          "test/extractors.xl": {
+            "programSha256": "c05be276d3194b8b4e57c791faa3f94d5fc0eca6b8d97efe1c3048f8fff69d93",
+            "importCount": 34
+          },
+          "test/segment_errors.xl": {
+            "programSha256": "1fef28df806c9cce4044ea829ca223a1d9f4596cc51dd2cbfa033d10a385bc8f",
+            "importCount": 38
+          },
+          "test/trie.xl": {
+            "programSha256": "fe5a2dac0d633cf28e6ceacda4bc1fb867c11ad863f619785b16119483184ad0",
+            "importCount": 27
+          },
+          "examples/index_text.xl": {
+            "programSha256": "62e0dd9ddccaa1d208904a0e0f766e53e893e7fcd352bb5a323b0320d662dd97",
+            "importCount": 19
+          },
+          "test/counted_text.xl": {
+            "programSha256": "861bda3135c63f95a078afaaac9c0a6b69f99366d507621c5a77d77a13c8ce8a",
+            "importCount": 69
+          },
+          "examples/taxonomy.xl": {
+            "programSha256": "c562c2f78ceb5cdb6c48f13785ada24a0056d63e63b3df0fe9535d998ff2277e",
+            "importCount": 17
+          },
+          "test/dictionary_views.xl": {
+            "programSha256": "61ab0d775360c8d470f3dbd8a27b93b42bf743e3cb13a46ce9ff8bab4af728e3",
+            "importCount": 61
+          },
+          "examples/dictionary_review.xl": {
+            "programSha256": "d7bb4e5903eb652cef783c2bd7a6a10940a0040d2c10400fb22f70c9c50d1476",
+            "importCount": 14
+          },
+          "test/input.xl": {
+            "programSha256": "fe45b6af897c0f0001646e13c56938f24d90144e1057eb6eada77704dd94b4da",
+            "importCount": 21
+          },
+          "test/input_errors.xl": {
+            "programSha256": "4010b02c17db5e35df8a068d765ff43e2aaedb869b6fca93021f8e1cdc83918c",
+            "importCount": 17
+          },
+          "examples/highlights.xl": {
+            "programSha256": "bd35b6792779632b5e7e617c5a6626a838ced29951956766d06060ca9a3f6797",
+            "importCount": 18
+          },
+          "test/rune_bytes.xl": {
+            "programSha256": "f64b02e5c8bb0fd0a7005f19562d769b4ef3ed8477cc979a6c9f74692eb6bfa5",
+            "importCount": 10
+          },
+          "test/word_ranges.xl": {
+            "programSha256": "ec0fdde42eda40596648203413d06116b503fa4f765d6270c25cdd263693a4fb",
+            "importCount": 18
+          },
+          "examples/search_trace.xl": {
+            "programSha256": "c21d7fbdb1bc13d55a484f361511fbbb8b282e3dfbe275dca6dacf65a40cc88d",
+            "importCount": 33
+          },
+          "test/diagnostics.xl": {
+            "programSha256": "234293498291b6bb9297a3ceaf70731642adaf32b04f817dce0a800b47ab4be3",
+            "importCount": 23
+          },
+          "examples/weight_update.xl": {
+            "programSha256": "15d71fa5daabee94d76a01d8339c6b190ad8abd4ed85c076986db5343e928412",
+            "importCount": 14
+          },
+          "test/weight_input.xl": {
+            "programSha256": "1b5089ed79c30a31f8ad34f479f9cbc862921c6fa74d54ed69b865c1f139e8f2",
+            "importCount": 14
+          },
+          "test/weight_reload.xl": {
+            "programSha256": "23510369f9a96be59cac67f0268282b736cfd868c46155e1fc4e2260ae125ef3",
+            "importCount": 27
+          },
+          "examples/ticket_keywords.xl": {
+            "programSha256": "2a0a2d20586bf0c73b6d14ef48cd219b41f4edd71fe6f1bdfa8e7292bb0b7ec7",
+            "importCount": 24
+          },
+          "test/idf_weights.xl": {
+            "programSha256": "e59a5f80d5536caaba81ddfe2a41fff1a01ee9f998b5a849e1e90dac40e06e91",
+            "importCount": 22
+          },
+          "test/idf_errors.xl": {
+            "programSha256": "6e43d6bcc50866cbeea9a74f5794374baa7769ab3e2472f19371fc9efa2134e9",
+            "importCount": 26
+          },
+          "examples/route_terms.xl": {
+            "programSha256": "f4a6df2e050c9d7da3b2b49c03e0c34a34100b5ae52382c46f19529624abc57f",
+            "importCount": 23
+          },
+          "test/frequency.xl": {
+            "programSha256": "c830c0adbb481a1715b1e433e3b710316ef4007207e85849c8bbb2bccc869ac7",
+            "importCount": 26
+          },
+          "test/frequency_errors.xl": {
+            "programSha256": "f0f238c00edf144d024aa07c8e800acb9a2e8d86fd87ea584cfc77f5d33451d0",
+            "importCount": 16
+          },
+          "examples/route_rules.xl": {
+            "programSha256": "90f95e1bb654e5901541f0fee675945dddf2b9ac0b1a51708e0babcc09d20a08",
+            "importCount": 26
+          },
+          "test/trie_prune.xl": {
+            "programSha256": "5240c1dc79657485476c5366cb40c2c016148b53726595002ac9dfae8d44184c",
+            "importCount": 27
+          },
+          "test/trie_depth.xl": {
+            "programSha256": "fe5ca234ce65cfb258d66790214518f08f84c3cc4774f3e4fddeb1ebf4ea8f73",
+            "importCount": 18
+          }
+        }
+      },
+      "nativeTests": {
+        "sanitizers": "none",
+        "dictionary": "Jieba native graph, deletion and 45 constructor failures ok",
+        "segments": "Jieba native comparison, 23 formatting, 16 trie and 33 sharing failures ok",
+        "trie": "Jieba trie pruning, aliases and 103 allocation failures ok"
+      }
+    },
+    "linux_x64": {
+      "receipt": {
+        "package": "jieba",
+        "platform": "linux_x64",
+        "backend_version": "CppJieba 5.6.7 with runtime dictionary, TextRank, trie, keyword, CRLF, HMM, IDF, dictionary numeric fixes and trie pruning; limonp 1.0.2",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl": "eab35312936d5cbede6e5d76ebac82f9fff7544588383dbe5fe566a8e451202f",
+          "libxl.so": "af1d78e2588a3a0965e8c1653bcfc5680605880f6c9e2d11cf8db79127b5bc65",
+          "libxlc.so": "c3ad48118adc8037be39f10b3d45e1b0af24ed4d241a26b9f70f342d715b1cb9"
+        },
+        "manifest_sha256": "23082cbb58cdeb9a1571001240bbed70b90604d420d3a2aa7d3d2ebe50b6aa1d",
+        "native_sha256": {
+          "libxlang_jieba.so": "132e75766ecbc710cb0846f12a4c8bde92432f2546c0ab82da1f0189e30cb540"
+        },
+        "resource_sha256": {
+          "resources/hmm_model.utf8": "f17790586ac86dd048c8adffed052c4bd2b28ed0682972c1275e59040c0589a7",
+          "resources/idf.utf8": "dbd1e03d72b2263cc8d84a4304ed77677eed9e7deaf43a1a5133bbba9733b535",
+          "resources/jieba.dict.utf8": "6f7d4350e8861ef4139b2e3a6fad05430c19ae71f4b8378190edecac8aae2e6a",
+          "resources/stop_words.utf8": "b788b8a939d2e2fe079abd579ea98f12f9fb84370bfd0dddd81bb9381f7ab42c",
+          "resources/user.dict.utf8": "24e5caba06a8a0bf707b00ff6e1c78afa4d878517dc2cf8b7a88707b980512d3"
+        },
+        "fixture_sha256": {
+          "test/extra-user-dict.utf8": "6bb0a95bb44abc5a42f8d386d106aa99f52535b2bddd048b162611c33671446a",
+          "test/dictionary_native.cpp": "d8dd60cd57fb1d47ccb7057623d2bc36a2bf541ed2a16683830c8c037a21561d",
+          "test/bad-dict.utf8": "3099dd2dc9d0829ba17f9047e42134ad167d211b8395a682c049a84cefa4d293",
+          "test/词典-𠮷.utf8": "468540ebf61bbb6b51a8bbf17b0a0e55803541d6bd739364308b47703e895deb",
+          "test/crlf-words.utf8": "077d5bdd4f8bd32f07783bd9abc44127d1a44f066e5059d9b8a6b3aca7e18103",
+          "test/crlf-stop.utf8": "d243a83afbcfc19706f60e7d27c319e65398029a2dfdaf6e35e7e7677cc38438",
+          "test/sample.hmm": "27962623eb4d02d45d824c581ccd219a1975633f0477060b4939c3f58bc0dcd5",
+          "test/broken.hmm": "9f328240224e1f073896cedb0a32e685456fbb82e67fd6e326a2902772fce2ea",
+          "test/empty.utf8": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "test/segments_native.cpp": "57e62318d2e3f08b37ce1a27724e1a2d4465bc3565b6b6e4354e10b518e6c1dd",
+          "test/allocation_failure.hpp": "b116a1faf7a530cd448e269556fc2bff68fa3354eabed015785b22172be6063e",
+          "examples/logistics.utf8": "70ea4147d5452c5cb5502d0029f3750b8b30ec88407b2a8f3a3abb3407755cff",
+          "test/frequency.utf8": "baf2e806932d9104e8d3a12ee9f9cbea66cf3ead973e2cf3aa9533f3849fc2bc",
+          "test/tiny-base.utf8": "302f6ef9fe57b1c0ee5d8bd61546cf3165ee4844f4d4c99a5552a22bd290bf2c",
+          "test/bad-sum.utf8": "d50a778ae9c87d263d5fa024fd6a5a82e5f9534363928f4aa33c8227b2710b02",
+          "test/bad-range.utf8": "4f593abebc4b65e0c74ccf15ce263f19a4bd72e04a138e99d8ef7dfdd39bf247",
+          "test/bad-hex.utf8": "0ee080ad25bb84334de8c7f948cdf599e3608f2377c49678409c826f2e40f405",
+          "test/bad-user-number.utf8": "519d2a88207a83b74a0aab4c4769976d06ed2246fdfbeb7c29ea3ccb61cc199e",
+          "examples/ticket.idf": "07149fbaff84f8a0dc927179c22ce70111eb41ae6028e1c47f9c299f1b0f26db",
+          "test/idf-numbers.idf": "16d5702871db4f69f93ddf4b4751852538f0965ec23e14628c3fcc7fbbd67480",
+          "test/bad-suffix.idf": "207a03c9fbdee3da4a3d19c407913e0c77a0304382f1c438bcab39cd6411737e",
+          "test/bad-range.idf": "047b04da016cdd362e2c1895d614d1b1d4f05fd21f8045e9e9e2f3e3597f95df",
+          "test/bad-finite.idf": "b3a5fac5d109d2464449a5e46e9e4f934aa768c562f26445b2ab66d261a34246",
+          "test/embedded-zero.idf": "3fd3aa12a72b44dec3c7b62c118c97ae213ebad3d843d98bff45f2ce4efb1b69",
+          "test/bad-start.hmm": "d31fa065d53876510679b09ad05e7797c61009e8605ffc6955387df6d73a5ca4",
+          "test/bad-transition.hmm": "a5dcdad332b14cd35f52dd1f8058977fbc7df7a629ed8a59e100c7f6edd0249b",
+          "test/bad-emission.hmm": "e7c9a150ebf620e5ebacafbfea499a2cd375e882c2ad3f0e40f29c9d104be143"
+        },
+        "source_sha256": {
+          "src/dictionary.xl": "75469ba263e303d034d79f7c45d1ea0ae1a9d6fc08f35d95ad3882f284a59fb1",
+          "src/input.xl": "ea1b39e66fbbb8aa7de4f865f497d18978f85b8a6218a8df3ae059cf2ed88d82",
+          "src/jieba.xl": "56f6070c23947d8a8cbc964662614dbf193567e655d4cfc3a12616727e1e5c5e",
+          "src/model.xl": "37629fa3f3ab482bf4088df33ad24cc5489cd8e58d3a2e312da8f3d68c1ba60d",
+          "src/segments.xl": "5030a8fd38391d2e71195e98bc418984aca7a5d2ceb2630226963805e64db1e1",
+          "src/trie.xl": "86b2864fd7d1694f6d605e75e96a9f6f49816e806ef23a303b9ce95d5f37be98",
+          "src/unicode.xl": "f5e72a04f91af7d9e536345b9d1651e5c1d1c4047139b1f6923d9b179253db5a",
+          "examples/cut.xl": "adf31898a4e978789e7a9b78e7abf31715008665d3d32cf9d009cd0db84518c4",
+          "test/integration.xl": "3d2cc8a21b1a0a689a3ef5a48632afbc83f51a42a2e6fee61b8e229ca6fe1384",
+          "examples/dictionary.xl": "c1917854687965c1f10994756e4abf13335f5136eaebf415344560effd7a3ccd",
+          "test/dictionary.xl": "f1bad26acabcd3e35eb4d61da28806491fdd1b68286abee8665d5fbdf5fee6c2",
+          "test/graph.xl": "286522691b6ee463f10a273610e6e7decffe33003eb4fa1a030b49436616e84f",
+          "test/dictionary_errors.xl": "fc5a9301c7cd3bbdee17ffbd1f053ce6eaa1b32df251638205ad0d90b37b9f11",
+          "examples/segments.xl": "7963e8e7ca893a7b473c6dfc4383d980c5845a93d315441bcc659672dcebff30",
+          "test/model.xl": "67beb0c6e0e3c9228dc9255b15959e652d282fcd7c6a2a7ce021786253e7ac38",
+          "test/segments.xl": "cd17d78f248fa6ad9b40f3aa229e8fd00704160b6a697a9e9540c4045e7a1db8",
+          "test/unicode.xl": "fe604a7c24962f221d58b52249a2040b1b06f6783b35f1c0f2bd97fda47c4099",
+          "test/extractors.xl": "7fdf6df77804421c73ff37d87a9a45b58e4197e83d406db62e509e215c6fd663",
+          "test/segment_errors.xl": "70e0438e62eb59e8c24296ac538ffa98dba09126657b9c0dd181e5c6b04bc824",
+          "test/trie.xl": "85eb1b1e0b393c11d1581186eafc33abb8918f2c6c844a9d58ad79ed876f3f83",
+          "examples/index_text.xl": "73abee4b161ab79b6004e7b425f53fa16b2dff021793da1cd179496e379dfedd",
+          "test/counted_text.xl": "42488ad6022562cc8a1d615135129fa00f2b87ce7f26b1c79f8e8c44711f39c1",
+          "examples/taxonomy.xl": "d86a8e27f21c66d144e3798d016669abe0e431c61a85f4bb9ac310b1b60e5895",
+          "test/dictionary_views.xl": "3cfeff7ca439c7fcbc617e94ffb044799404a6f55580e8596170f63a0fd5b6b8",
+          "examples/dictionary_review.xl": "96d676cf2d25844aa92b977a13bd2581ad0ba268150949502713588bb51d42f5",
+          "test/input.xl": "e28154f521c40649a3dbdcd0116a62b5c00c36a8483e0567b9eead4bb691e11f",
+          "test/input_errors.xl": "a5668ca0b315538b6d3ebb53a2bf87ef095ad456b1be0685ac65de6d63926b98",
+          "examples/highlights.xl": "b968a2b983ea2c586a98dbc4c316a16c3f327ad2e494229f3e40b9d1d3b3fd96",
+          "test/rune_bytes.xl": "6ce68ff8c8f1d2648d607ebd73482ebb63741050f7b874adf14626f1f867169c",
+          "test/word_ranges.xl": "d2d1e7afe06f771ad295b3dadd9f61db82d8a5ea05275b733a2cd999d4e28876",
+          "examples/route_rules.xl": "33175fd02fec988ffd699647f08122535325a2b6f177fd7b77c3b52355b75c67",
+          "test/trie_prune.xl": "78dd461a8f522be743ef5df693275c686ec0410e455438657e7967c012c02fd9",
+          "test/trie_depth.xl": "aa595d1aa2fc78bdd0c1cba37dba0541a3f4759cdc578146b51b858f49b60117",
+          "examples/route_terms.xl": "19aa68c749221d90bb50ae53bc4bc7140a9da17fea8a708bdb8c2b206e2d0bb1",
+          "test/frequency.xl": "5f434d07798223df657ef97e5e5dafa25af8de4a8c768ba36c27885828cf94d8",
+          "test/frequency_errors.xl": "4433e924ed574e575b54b95a53d6f7c3014e733dbb5fbab7d49883c59ccb1500",
+          "examples/ticket_keywords.xl": "1521f88d230cb0509005876e489e4a671b849494e215e5dbb9c09eaef86a7e6b",
+          "test/idf_weights.xl": "8a1bf179bcb2f1114723cd2ec4b56fa296b060dea599e5271a292385227cfd6a",
+          "test/idf_errors.xl": "86a95ce8aa44553c85506efbe25754ab94e11faad5039e68a090975b8406a533",
+          "examples/weight_update.xl": "8ca60ea32fd6e2e0ad7f4a827b86ff13c4fdb3010aa05e7e7e5fc4df60a62903",
+          "test/weight_input.xl": "6b1c6456039ff50d61942d362863a95a6983ae2bf58a1d912415cf827cd5edce",
+          "test/weight_reload.xl": "09ec0ede4d26f01db92c87995e368a204753d100f7c8439a7e95bb802dfc4e45",
+          "examples/search_trace.xl": "a4565c45bd884a83f1578246a1b66ae5fb881f7e0ed279f706ce58dd16e6d13a",
+          "test/diagnostics.xl": "242c4cc16edb8d37515a882f195e05978cfba8bf7ace7f99d935d7f5476ab52b"
+        },
+        "results": [
+          {
+            "case": "examples/cut.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/dictionary.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/dictionary.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/graph.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/dictionary_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/segments.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/model.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/segments.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/unicode.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/extractors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/segment_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/trie.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/index_text.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/counted_text.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/taxonomy.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/dictionary_views.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/dictionary_review.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/input.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/input_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/highlights.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/rune_bytes.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/word_ranges.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/route_rules.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/trie_prune.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/trie_depth.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/route_terms.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/frequency.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/frequency_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/ticket_keywords.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/idf_weights.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/idf_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/weight_update.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/weight_input.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/weight_reload.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/search_trace.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/diagnostics.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/jieba_binding_abi.h": "79e405b13d78de0d50cd4ee3e9246beac5c7fde3a7f78774bc2643c7b369543c"
+        }
+      },
+      "api": {
+        "platform": "linux_x64",
+        "cppjiebaHash": "ed20d3fc02e783743232810b69d80f58210c3a0269fa7964ce203e5b3db2b768",
+        "limonpHash": "1645fdb94108032c740c5865a9ecdaa42f062d23a599b813877d0489fd6fe6e4",
+        "bridgeSha256": "132e75766ecbc710cb0846f12a4c8bde92432f2546c0ab82da1f0189e30cb540",
+        "manifestSha256": "23082cbb58cdeb9a1571001240bbed70b90604d420d3a2aa7d3d2ebe50b6aa1d",
+        "cliSha256": "eab35312936d5cbede6e5d76ebac82f9fff7544588383dbe5fe566a8e451202f",
+        "compileProbeSha256": "0b8245dc76f9fb3c3bbf4792a136c9f2ddefe0516e9d81c2454e44aa942b4b95",
+        "contracts": {
+          "std::is_same_v<decltype(static_cast<void (*)(ifstream&, const string&)>(&cppjieba::OpenInputFile)), void (*)(ifstream&, const string&)>": "DictionaryInput.create",
+          "std::is_constructible_v<Jieba, const string&, const string&, const string&, const string&, const string&>": "Segmenter.create",
+          "std::is_constructible_v<DictTrie, const string&, const string&, DictTrie::UserWordWeightOption>": "Dictionary.create",
+          "std::is_constructible_v<HMMModel, const string&>": "HMMModel.create",
+          "std::is_constructible_v<Trie, const vector<Unicode>&, const vector<const DictUnit*>&>": "Trie.create",
+          "std::is_constructible_v<PreFilter, const unordered_set<Rune>&, const string&>": "PreFilter.create",
+          "std::is_same_v<decltype(static_cast<bool (PreFilter::*)() const>(&PreFilter::HasNext)), bool (PreFilter::*)() const>": "PreFilter.hasNext",
+          "std::is_same_v<decltype(static_cast<PreFilter::Range (PreFilter::*)()>(&PreFilter::Next)), PreFilter::Range (PreFilter::*)()>": "PreFilter.next",
+          "std::is_constructible_v<MPSegment, const string&, const string&>": "MPSegment.create",
+          "std::is_constructible_v<MPSegment, const DictTrie*>": "MPSegment.create",
+          "std::is_same_v<decltype(static_cast<void (MPSegment::*)(const string&, vector<string>&) const>(&MPSegment::Cut)), void (MPSegment::*)(const string&, vector<string>&) const>": "MPSegment.cut",
+          "std::is_same_v<decltype(static_cast<void (MPSegment::*)(const string&, vector<Word>&, size_t) const>(&MPSegment::Cut)), void (MPSegment::*)(const string&, vector<Word>&, size_t) const>": "MPSegment.cut",
+          "std::is_same_v<decltype(static_cast<void (MPSegment::*)(const string&, vector<string>&, size_t) const>(&MPSegment::Cut)), void (MPSegment::*)(const string&, vector<string>&, size_t) const>": "MPSegment.cut",
+          "std::is_same_v<decltype(static_cast<void (MPSegment::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator, vector<WordRange>&, size_t) const>(&MPSegment::Cut)), void (MPSegment::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator, vector<WordRange>&, size_t) const>": "MPSegment.cutRange",
+          "std::is_constructible_v<FullSegment, const string&>": "FullSegment.create",
+          "std::is_constructible_v<FullSegment, const DictTrie*>": "FullSegment.create",
+          "std::is_same_v<decltype(static_cast<void (FullSegment::*)(const string&, vector<Word>&) const>(&FullSegment::Cut)), void (FullSegment::*)(const string&, vector<Word>&) const>": "FullSegment.cut",
+          "std::is_same_v<decltype(static_cast<void (FullSegment::*)(const string&, vector<string>&) const>(&FullSegment::Cut)), void (FullSegment::*)(const string&, vector<string>&) const>": "FullSegment.cut",
+          "std::is_same_v<decltype(static_cast<void (FullSegment::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator, vector<WordRange>&) const>(&FullSegment::Cut)), void (FullSegment::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator, vector<WordRange>&) const>": "FullSegment.cutRange",
+          "std::is_constructible_v<HMMSegment, const string&>": "HMMSegment.create",
+          "std::is_constructible_v<HMMSegment, const HMMModel*>": "HMMSegment.create",
+          "std::is_same_v<decltype(static_cast<void (HMMSegment::*)(const string&, vector<Word>&) const>(&HMMSegment::Cut)), void (HMMSegment::*)(const string&, vector<Word>&) const>": "HMMSegment.cut",
+          "std::is_same_v<decltype(static_cast<void (HMMSegment::*)(const string&, vector<string>&) const>(&HMMSegment::Cut)), void (HMMSegment::*)(const string&, vector<string>&) const>": "HMMSegment.cut",
+          "std::is_same_v<decltype(static_cast<void (HMMSegment::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator, vector<WordRange>&) const>(&HMMSegment::Cut)), void (HMMSegment::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator, vector<WordRange>&) const>": "HMMSegment.cutRange",
+          "std::is_constructible_v<MixSegment, const string&, const string&, const string&>": "MixSegment.create",
+          "std::is_constructible_v<MixSegment, const DictTrie*, const HMMModel*>": "MixSegment.create",
+          "std::is_same_v<decltype(static_cast<void (MixSegment::*)(const string&, vector<string>&) const>(&MixSegment::Cut)), void (MixSegment::*)(const string&, vector<string>&) const>": "MixSegment.cut",
+          "std::is_same_v<decltype(static_cast<void (MixSegment::*)(const string&, vector<Word>&, bool) const>(&MixSegment::Cut)), void (MixSegment::*)(const string&, vector<Word>&, bool) const>": "MixSegment.cut",
+          "std::is_same_v<decltype(static_cast<void (MixSegment::*)(const string&, vector<string>&, bool) const>(&MixSegment::Cut)), void (MixSegment::*)(const string&, vector<string>&, bool) const>": "MixSegment.cut",
+          "std::is_same_v<decltype(static_cast<void (MixSegment::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator, vector<WordRange>&, bool) const>(&MixSegment::Cut)), void (MixSegment::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator, vector<WordRange>&, bool) const>": "MixSegment.cutRange",
+          "std::is_constructible_v<QuerySegment, const string&, const string&, const string&>": "QuerySegment.create",
+          "std::is_constructible_v<QuerySegment, const DictTrie*, const HMMModel*>": "QuerySegment.create",
+          "std::is_same_v<decltype(static_cast<void (QuerySegment::*)(const string&, vector<string>&) const>(&QuerySegment::Cut)), void (QuerySegment::*)(const string&, vector<string>&) const>": "QuerySegment.cut",
+          "std::is_same_v<decltype(static_cast<void (QuerySegment::*)(const string&, vector<Word>&, bool) const>(&QuerySegment::Cut)), void (QuerySegment::*)(const string&, vector<Word>&, bool) const>": "QuerySegment.cut",
+          "std::is_same_v<decltype(static_cast<void (QuerySegment::*)(const string&, vector<string>&, bool) const>(&QuerySegment::Cut)), void (QuerySegment::*)(const string&, vector<string>&, bool) const>": "QuerySegment.cut",
+          "std::is_same_v<decltype(static_cast<void (QuerySegment::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator, vector<WordRange>&, bool) const>(&QuerySegment::Cut)), void (QuerySegment::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator, vector<WordRange>&, bool) const>": "QuerySegment.cutRange",
+          "std::is_same_v<decltype(static_cast<bool (SegmentBase::*)(const string&)>(&SegmentBase::ResetSeparators)), bool (SegmentBase::*)(const string&)>": "HMMSegment.resetSeparators",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const string&, vector<Word>&, bool) const>(&Jieba::Cut)), void (Jieba::*)(const string&, vector<Word>&, bool) const>": "Segmenter.cut",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const string&, vector<string>&, bool) const>(&Jieba::Cut)), void (Jieba::*)(const string&, vector<string>&, bool) const>": "Segmenter.cut",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const string&, vector<Word>&, bool) const>(&Jieba::CutForSearch)), void (Jieba::*)(const string&, vector<Word>&, bool) const>": "Segmenter.cutForSearch",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const string&, vector<string>&, bool) const>(&Jieba::CutForSearch)), void (Jieba::*)(const string&, vector<string>&, bool) const>": "Segmenter.cutForSearch",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const string&, vector<Word>&) const>(&Jieba::CutHMM)), void (Jieba::*)(const string&, vector<Word>&) const>": "Segmenter.cutHMM",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const string&, vector<string>&) const>(&Jieba::CutHMM)), void (Jieba::*)(const string&, vector<string>&) const>": "Segmenter.cutHMM",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const string&, vector<Word>&) const>(&Jieba::CutAll)), void (Jieba::*)(const string&, vector<Word>&) const>": "Segmenter.cutAll",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const string&, vector<string>&) const>(&Jieba::CutAll)), void (Jieba::*)(const string&, vector<string>&) const>": "Segmenter.cutAll",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const string&, vector<Word>&, size_t) const>(&Jieba::CutSmall)), void (Jieba::*)(const string&, vector<Word>&, size_t) const>": "Segmenter.cutSmall",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const string&, vector<string>&, size_t) const>(&Jieba::CutSmall)), void (Jieba::*)(const string&, vector<string>&, size_t) const>": "Segmenter.cutSmall",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const string&)>(&Jieba::ResetSeparators)), void (Jieba::*)(const string&)>": "Segmenter.resetSeparators",
+          "std::is_same_v<decltype(static_cast<const HMMModel* (Jieba::*)() const>(&Jieba::GetHMMModel)), const HMMModel* (Jieba::*)() const>": "Segmenter.copyModel",
+          "std::is_same_v<decltype(static_cast<const DictTrie* (Jieba::*)() const>(&Jieba::GetDictTrie)), const DictTrie* (Jieba::*)() const>": "Segmenter.lookup",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const string&, vector<pair<string,string>>&) const>(&Jieba::Tag)), void (Jieba::*)(const string&, vector<pair<string,string>>&) const>": "Segmenter.tag",
+          "std::is_same_v<decltype(static_cast<string (Jieba::*)(const string&) const>(&Jieba::LookupTag)), string (Jieba::*)(const string&) const>": "Segmenter.lookupTag",
+          "std::is_same_v<decltype(static_cast<const DictTrie* (MixSegment::*)() const>(&MixSegment::GetDictTrie)), const DictTrie* (MixSegment::*)() const>": "MixSegment.lookup",
+          "std::is_same_v<decltype(static_cast<bool (MixSegment::*)(const string&, vector<pair<string,string>>&) const>(&MixSegment::Tag)), bool (MixSegment::*)(const string&, vector<pair<string,string>>&) const>": "MixSegment.tag",
+          "std::is_same_v<decltype(static_cast<string (MixSegment::*)(const string&) const>(&MixSegment::LookupTag)), string (MixSegment::*)(const string&) const>": "MixSegment.lookupTag",
+          "std::is_same_v<decltype(static_cast<const DictTrie* (MPSegment::*)() const>(&MPSegment::GetDictTrie)), const DictTrie* (MPSegment::*)() const>": "MPSegment.lookup",
+          "std::is_same_v<decltype(static_cast<bool (MPSegment::*)(const string&, vector<pair<string,string>>&) const>(&MPSegment::Tag)), bool (MPSegment::*)(const string&, vector<pair<string,string>>&) const>": "MPSegment.tag",
+          "std::is_same_v<decltype(static_cast<bool (PosTagger::*)(const string&, vector<pair<string,string>>&, const SegmentTagged&) const>(&PosTagger::Tag)), bool (PosTagger::*)(const string&, vector<pair<string,string>>&, const SegmentTagged&) const>": "MPSegment.tag",
+          "std::is_same_v<decltype(static_cast<string (PosTagger::*)(const string&, const SegmentTagged&) const>(&PosTagger::LookupTag)), string (PosTagger::*)(const string&, const SegmentTagged&) const>": "MPSegment.lookupTag",
+          "std::is_same_v<decltype(static_cast<bool (Jieba::*)(const string&, const string&)>(&Jieba::InsertUserWord)), bool (Jieba::*)(const string&, const string&)>": "Segmenter.insertUserWord",
+          "std::is_same_v<decltype(static_cast<bool (Jieba::*)(const string&, int, const string&)>(&Jieba::InsertUserWord)), bool (Jieba::*)(const string&, int, const string&)>": "Segmenter.insertUserWord",
+          "std::is_same_v<decltype(static_cast<bool (Jieba::*)(const string&, const string&)>(&Jieba::DeleteUserWord)), bool (Jieba::*)(const string&, const string&)>": "Segmenter.deleteUserWord",
+          "std::is_same_v<decltype(static_cast<bool (Jieba::*)(const string&)>(&Jieba::Find)), bool (Jieba::*)(const string&)>": "Segmenter.find",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const string&)>(&Jieba::LoadUserDict)), void (Jieba::*)(const string&)>": "Segmenter.loadUserDictionary",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const vector<string>&)>(&Jieba::LoadUserDict)), void (Jieba::*)(const vector<string>&)>": "Segmenter.loadUserWords",
+          "std::is_same_v<decltype(static_cast<void (Jieba::*)(const set<string>&)>(&Jieba::LoadUserDict)), void (Jieba::*)(const set<string>&)>": "Segmenter.loadUserSet",
+          "std::is_same_v<decltype(static_cast<bool (DictTrie::*)(const string&, const string&)>(&DictTrie::InsertUserWord)), bool (DictTrie::*)(const string&, const string&)>": "Dictionary.insertUserWord",
+          "std::is_same_v<decltype(static_cast<bool (DictTrie::*)(const string&, int, const string&)>(&DictTrie::InsertUserWord)), bool (DictTrie::*)(const string&, int, const string&)>": "Dictionary.insertUserWord",
+          "std::is_same_v<decltype(static_cast<bool (DictTrie::*)(const string&, const string&)>(&DictTrie::DeleteUserWord)), bool (DictTrie::*)(const string&, const string&)>": "Dictionary.deleteUserWord",
+          "std::is_same_v<decltype(static_cast<bool (DictTrie::*)(const string&)>(&DictTrie::Find)), bool (DictTrie::*)(const string&)>": "Dictionary.find",
+          "std::is_same_v<decltype(static_cast<void (DictTrie::*)(const string&)>(&DictTrie::LoadUserDict)), void (DictTrie::*)(const string&)>": "Dictionary.loadUserDictionary",
+          "std::is_same_v<decltype(static_cast<void (DictTrie::*)(const vector<string>&)>(&DictTrie::LoadUserDict)), void (DictTrie::*)(const vector<string>&)>": "Dictionary.loadUserWords",
+          "std::is_same_v<decltype(static_cast<void (DictTrie::*)(const set<string>&)>(&DictTrie::LoadUserDict)), void (DictTrie::*)(const set<string>&)>": "Dictionary.loadUserSet",
+          "std::is_same_v<decltype(static_cast<void (DictTrie::*)(const string&)>(&DictTrie::InserUserDictNode)), void (DictTrie::*)(const string&)>": "Dictionary.loadUserLine",
+          "std::is_same_v<decltype(static_cast<double (DictTrie::*)() const>(&DictTrie::GetMinWeight)), double (DictTrie::*)() const>": "Dictionary.minimumWeight",
+          "std::is_same_v<decltype(static_cast<bool (MPSegment::*)(const Rune&) const>(&MPSegment::IsUserDictSingleChineseWord)), bool (MPSegment::*)(const Rune&) const>": "MPSegment.isUserScalar",
+          "std::is_same_v<decltype(static_cast<bool (DictTrie::*)(const Rune&) const>(&DictTrie::IsUserDictSingleChineseWord)), bool (DictTrie::*)(const Rune&) const>": "Dictionary.isUserScalar",
+          "std::is_same_v<decltype(static_cast<const DictUnit* (Trie::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator) const>(&Trie::Find)), const DictUnit* (Trie::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator) const>": "Trie.lookup",
+          "std::is_same_v<decltype(static_cast<void (Trie::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator, vector<Dag>&, size_t) const>(&Trie::Find)), void (Trie::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator, vector<Dag>&, size_t) const>": "Trie.graph",
+          "std::is_same_v<decltype(static_cast<const DictUnit* (DictTrie::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator) const>(&DictTrie::Find)), const DictUnit* (DictTrie::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator) const>": "Dictionary.lookup",
+          "std::is_same_v<decltype(static_cast<void (DictTrie::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator, vector<Dag>&, size_t) const>(&DictTrie::Find)), void (DictTrie::*)(RuneStrArray::const_iterator, RuneStrArray::const_iterator, vector<Dag>&, size_t) const>": "Dictionary.graph",
+          "std::is_same_v<decltype(static_cast<void (Trie::*)(const Unicode&, const DictUnit*)>(&Trie::InsertNode)), void (Trie::*)(const Unicode&, const DictUnit*)>": "Trie.insert",
+          "std::is_same_v<decltype(static_cast<void (Trie::*)(const Unicode&, const DictUnit*)>(&Trie::DeleteNode)), void (Trie::*)(const Unicode&, const DictUnit*)>": "Trie.remove",
+          "std::is_same_v<decltype(static_cast<void (HMMModel::*)(const string&)>(&HMMModel::LoadModel)), void (HMMModel::*)(const string&)>": "HMMModel.loadModel",
+          "std::is_same_v<decltype(static_cast<bool (HMMModel::*)(ifstream&, string&)>(&HMMModel::GetLine)), bool (HMMModel::*)(ifstream&, string&)>": "HMMModel.modelLines",
+          "std::is_same_v<decltype(static_cast<bool (HMMModel::*)(const string&, EmitProbMap&)>(&HMMModel::LoadEmitProb)), bool (HMMModel::*)(const string&, EmitProbMap&)>": "HMMModel.loadEmissions",
+          "std::is_same_v<decltype(static_cast<double (HMMModel::*)(const EmitProbMap*, Rune, double) const>(&HMMModel::GetEmitProb)), double (HMMModel::*)(const EmitProbMap*, Rune, double) const>": "HMMModel.emissionProbability",
+          "std::is_constructible_v<KeywordExtractor, const string&, const string&, const string&, const string&, const string&>": "KeywordExtractor.create",
+          "std::is_constructible_v<KeywordExtractor, const DictTrie*, const HMMModel*, const string&, const string&>": "KeywordExtractor.create",
+          "std::is_same_v<decltype(static_cast<void (KeywordExtractor::*)(const string&, vector<string>&, size_t) const>(&KeywordExtractor::Extract)), void (KeywordExtractor::*)(const string&, vector<string>&, size_t) const>": "KeywordExtractor.extract",
+          "std::is_same_v<decltype(static_cast<void (KeywordExtractor::*)(const string&, vector<pair<string,double>>&, size_t) const>(&KeywordExtractor::Extract)), void (KeywordExtractor::*)(const string&, vector<pair<string,double>>&, size_t) const>": "KeywordExtractor.extract",
+          "std::is_same_v<decltype(static_cast<void (KeywordExtractor::*)(const string&, vector<KeywordExtractor::Word>&, size_t) const>(&KeywordExtractor::Extract)), void (KeywordExtractor::*)(const string&, vector<KeywordExtractor::Word>&, size_t) const>": "KeywordExtractor.extract",
+          "std::is_same_v<decltype(KeywordExtractor::Word::word), string>": "Keyword.text",
+          "std::is_same_v<decltype(KeywordExtractor::Word::offsets), vector<size_t>>": "Keyword.byteOffsets",
+          "std::is_same_v<decltype(KeywordExtractor::Word::weight), double>": "Keyword.weight",
+          "std::is_constructible_v<TextRankExtractor, const string&, const string&, const string&, const string&>": "TextRank.create",
+          "std::is_constructible_v<TextRankExtractor, const DictTrie*, const HMMModel*, const string&>": "TextRank.create",
+          "std::is_same_v<decltype(static_cast<void (TextRankExtractor::*)(const string&, vector<string>&, size_t) const>(&TextRankExtractor::Extract)), void (TextRankExtractor::*)(const string&, vector<string>&, size_t) const>": "TextRank.extract",
+          "std::is_same_v<decltype(static_cast<void (TextRankExtractor::*)(const string&, vector<pair<string,double>>&, size_t) const>(&TextRankExtractor::Extract)), void (TextRankExtractor::*)(const string&, vector<pair<string,double>>&, size_t) const>": "TextRank.extract",
+          "std::is_same_v<decltype(static_cast<void (TextRankExtractor::*)(const string&, vector<TextRankExtractor::Word>&, size_t, size_t, size_t) const>(&TextRankExtractor::Extract)), void (TextRankExtractor::*)(const string&, vector<TextRankExtractor::Word>&, size_t, size_t, size_t) const>": "TextRank.extract",
+          "std::is_same_v<decltype(TextRankExtractor::Word::word), string>": "Keyword.text",
+          "std::is_same_v<decltype(TextRankExtractor::Word::offsets), vector<size_t>>": "Keyword.byteOffsets",
+          "std::is_same_v<decltype(TextRankExtractor::Word::weight), double>": "Keyword.weight",
+          "std::is_constructible_v<TextRankExtractor, const Jieba&, const string&>": "TextRank.create",
+          "std::is_same_v<decltype(Jieba::extractor), KeywordExtractor>": "Segmenter.extractKeywords",
+          "std::is_same_v<decltype(Jieba::LocWord::word), string>": "LocWord.word",
+          "std::is_same_v<decltype(Jieba::LocWord::begin), size_t>": "LocWord.first",
+          "std::is_same_v<decltype(Jieba::LocWord::end), size_t>": "LocWord.limit",
+          "std::is_same_v<decltype(HMMModel::emitProbB), EmitProbMap>": "HMMModel.emissions",
+          "std::is_same_v<decltype(HMMModel::emitProbE), EmitProbMap>": "HMMModel.emissions",
+          "std::is_same_v<decltype(HMMModel::emitProbM), EmitProbMap>": "HMMModel.emissions",
+          "std::is_same_v<decltype(HMMModel::emitProbS), EmitProbMap>": "HMMModel.emissions",
+          "std::is_same_v<decltype(HMMModel::emitProbVec), vector<EmitProbMap*>>": "HMMModel.emissions",
+          "std::is_same_v<decltype(HMMModel::statMap), char[4]>": "HMMModel.stateLabel",
+          "std::is_same_v<decltype(HMMModel::startProb), double[4]>": "HMMModel.startProbability",
+          "std::is_same_v<decltype(HMMModel::transProb), double[4][4]>": "HMMModel.transitionProbability",
+          "std::is_same_v<decltype(DictUnit::word), Unicode>": "DictionaryEntry.text",
+          "std::is_same_v<decltype(DictUnit::tag), string>": "DictionaryEntry.tag",
+          "std::is_same_v<decltype(DictUnit::weight), double>": "DictionaryEntry.weight",
+          "std::is_same_v<decltype(Dag::runestr), RuneStr>": "DictionaryNode.scalar",
+          "std::is_same_v<decltype(Dag::weight), double>": "DictionaryNode.weight",
+          "std::is_same_v<decltype(Dag::nexts), limonp::LocalVector<pair<size_t,const DictUnit*>>>": "DictionaryNode.edges",
+          "std::is_same_v<decltype(Dag::pInfo), const DictUnit*>": "DictionaryNode.selected",
+          "std::is_same_v<decltype(Dag::nextPos), size_t>": "DictionaryNode.nextPosition",
+          "std::is_same_v<decltype(Word::offset), uint32_t>": "Token.byteOffset",
+          "std::is_same_v<decltype(Word::unicode_offset), uint32_t>": "Token.runeOffset",
+          "std::is_same_v<decltype(Word::unicode_length), uint32_t>": "Token.runeLength",
+          "std::is_same_v<decltype(RuneStr::offset), uint32_t>": "Rune.byteOffset",
+          "std::is_same_v<decltype(RuneStr::unicode_offset), uint32_t>": "Rune.runeOffset",
+          "std::is_same_v<decltype(RuneStr::unicode_length), uint32_t>": "Rune.runeLength",
+          "std::is_same_v<decltype(Word::word), string>": "Token.text",
+          "std::is_same_v<decltype(RuneStr::rune), uint32_t>": "Rune.scalar",
+          "std::is_same_v<decltype(RuneStr::len), uint32_t>": "Rune.byteLength",
+          "std::is_same_v<decltype(RuneStrLite::rune), uint32_t>": "Rune.scalar",
+          "std::is_same_v<decltype(RuneStrLite::len), uint32_t>": "Rune.byteLength",
+          "std::is_same_v<decltype(PreFilter::Range::begin), RuneStrArray::const_iterator>": "PreFilter.next",
+          "std::is_same_v<decltype(PreFilter::Range::end), RuneStrArray::const_iterator>": "PreFilter.next",
+          "std::is_same_v<decltype(WordRange::left), RuneStrArray::const_iterator>": "WordRange.first",
+          "std::is_same_v<decltype(WordRange::right), RuneStrArray::const_iterator>": "WordRange.limit",
+          "std::is_same_v<decltype(static_cast<size_t (WordRange::*)() const>(&WordRange::Length)), size_t (WordRange::*)() const>": "WordRange.length",
+          "std::is_same_v<decltype(static_cast<bool (WordRange::*)() const>(&WordRange::IsAllAscii)), bool (WordRange::*)() const>": "RuneText.isAllAscii",
+          "std::is_same_v<decltype(static_cast<RuneStrLite (*)(const char*, size_t)>(&cppjieba::DecodeUTF8ToRune)), RuneStrLite (*)(const char*, size_t)>": "decodeRune",
+          "std::is_same_v<decltype(static_cast<bool (*)(const string&)>(&cppjieba::IsSingleWord)), bool (*)(const string&)>": "isSingleWord",
+          "std::is_same_v<decltype(static_cast<bool (*)(const string&, RuneStrArray&)>(&cppjieba::DecodeUTF8RunesInString)), bool (*)(const string&, RuneStrArray&)>": "RuneText.create",
+          "std::is_same_v<decltype(static_cast<bool (*)(const char*, size_t, RuneStrArray&)>(&cppjieba::DecodeUTF8RunesInString)), bool (*)(const char*, size_t, RuneStrArray&)>": "decodeRunes",
+          "std::is_same_v<decltype(static_cast<bool (*)(const string&, Unicode&)>(&cppjieba::DecodeUTF8RunesInString)), bool (*)(const string&, Unicode&)>": "RuneText.create",
+          "std::is_same_v<decltype(static_cast<bool (*)(const char*, size_t, Unicode&)>(&cppjieba::DecodeUTF8RunesInString)), bool (*)(const char*, size_t, Unicode&)>": "decodeRunes",
+          "std::is_same_v<decltype(static_cast<Unicode (*)(const string&)>(&cppjieba::DecodeUTF8RunesInString)), Unicode (*)(const string&)>": "RuneText.create",
+          "std::is_same_v<decltype(static_cast<Word (*)(const string&, RuneStrArray::const_iterator, RuneStrArray::const_iterator)>(&cppjieba::GetWordFromRunes)), Word (*)(const string&, RuneStrArray::const_iterator, RuneStrArray::const_iterator)>": "RuneText.word",
+          "std::is_same_v<decltype(static_cast<string (*)(const string&, RuneStrArray::const_iterator, RuneStrArray::const_iterator)>(&cppjieba::GetStringFromRunes)), string (*)(const string&, RuneStrArray::const_iterator, RuneStrArray::const_iterator)>": "RuneText.word",
+          "std::is_same_v<decltype(static_cast<void (*)(const string&, const vector<WordRange>&, vector<Word>&)>(&cppjieba::GetWordsFromWordRanges)), void (*)(const string&, const vector<WordRange>&, vector<Word>&)>": "RuneText.words",
+          "std::is_same_v<decltype(static_cast<vector<Word> (*)(const string&, const vector<WordRange>&)>(&cppjieba::GetWordsFromWordRanges)), vector<Word> (*)(const string&, const vector<WordRange>&)>": "RuneText.words",
+          "std::is_same_v<decltype(static_cast<void (*)(const vector<Word>&, vector<string>&)>(&cppjieba::GetStringsFromWords)), void (*)(const vector<Word>&, vector<string>&)>": "stringsFromWords",
+          "std::is_same_v<decltype(static_cast<std::ostream& (*)(std::ostream&, const Word&)>(&cppjieba::operator<<)), std::ostream& (*)(std::ostream&, const Word&)>": "Token.debugText",
+          "std::is_same_v<decltype(static_cast<std::ostream& (*)(std::ostream&, const RuneStr&)>(&cppjieba::operator<<)), std::ostream& (*)(std::ostream&, const RuneStr&)>": "Rune.debugText",
+          "std::is_same_v<decltype(static_cast<std::ostream& (*)(std::ostream&, const KeywordExtractor::Word&)>(&cppjieba::operator<<)), std::ostream& (*)(std::ostream&, const KeywordExtractor::Word&)>": "Keyword.debugText",
+          "std::is_same_v<decltype(static_cast<std::ostream& (*)(std::ostream&, const TextRankExtractor::Word&)>(&cppjieba::operator<<)), std::ostream& (*)(std::ostream&, const TextRankExtractor::Word&)>": "Keyword.debugText"
+        },
+        "standalone": {
+          "examples/cut.xl": {
+            "programSha256": "f7d3873cd0fb732c0ac772e010eba1f06697b60150c423bf10767813a9f19d29",
+            "importCount": 19
+          },
+          "test/integration.xl": {
+            "programSha256": "16c8c4499587394da2ad0d1dc23975043e9dced2335d7b1de0869bd531476275",
+            "importCount": 51
+          },
+          "examples/dictionary.xl": {
+            "programSha256": "035547c52abe09aa9901218c41caef9182744e18c20eec331dc393d0ee3a8fca",
+            "importCount": 24
+          },
+          "test/dictionary.xl": {
+            "programSha256": "0fe63909b5b33140d0b0735aa768bf22ef676df87e6b50be4fdcb717e0416a9b",
+            "importCount": 42
+          },
+          "test/graph.xl": {
+            "programSha256": "e46a36f920698df2ae340ad82cc2c70f3dc75c987859328fd6c06b369fcdeb16",
+            "importCount": 34
+          },
+          "test/dictionary_errors.xl": {
+            "programSha256": "9bb255c9e8ddbbe6422f2c1ee43c2a18ecedb534d18a7b3817c58031a2f6573e",
+            "importCount": 34
+          },
+          "examples/segments.xl": {
+            "programSha256": "32a35665262365a9e5bd9fad9159f89d71491c839667e809bc4d2a3a7846e7f7",
+            "importCount": 27
+          },
+          "test/model.xl": {
+            "programSha256": "a6bc79af461d494e9b7faa0403467e6f22f8bf74e2e7da203e8a6b94c98f278e",
+            "importCount": 45
+          },
+          "test/segments.xl": {
+            "programSha256": "5d0398f122ae942aa107aa6f714c8704761583f530fa9d7d1aa90a59b99609cb",
+            "importCount": 87
+          },
+          "test/unicode.xl": {
+            "programSha256": "5294f57162a911a9cef8ce182b5377e42d2615d583dde50071c938e8aa7f13b6",
+            "importCount": 23
+          },
+          "test/extractors.xl": {
+            "programSha256": "ce73fda5c4c03e4a27602799f7a384ea0af83b2988c4b1f6fb52c62456bf1326",
+            "importCount": 34
+          },
+          "test/segment_errors.xl": {
+            "programSha256": "c0f015d3a66e92591e79180813dfa1ea442820711617bad0d1199d460c950366",
+            "importCount": 38
+          },
+          "test/trie.xl": {
+            "programSha256": "98c559916571ef1d825be638dce4b7b625c71c9d611d2799e204f1f9da302c69",
+            "importCount": 27
+          },
+          "examples/index_text.xl": {
+            "programSha256": "26a420560dafbbb1c1632c5a38d46f5c1b791f9a608e6ebde86db0f6b9cb94d9",
+            "importCount": 19
+          },
+          "test/counted_text.xl": {
+            "programSha256": "4017d691166c85a9fefc8cd67d0bbf9dcd075dd2add3e2f7642112f5c14063a4",
+            "importCount": 69
+          },
+          "examples/taxonomy.xl": {
+            "programSha256": "f04d5ce11bb9ff99e70b4121d079510e9fdabc18f920bd9c5e268b0b5fcd3772",
+            "importCount": 17
+          },
+          "test/dictionary_views.xl": {
+            "programSha256": "141073478ce893328d06ad18656753984fd553ef3415acb2698a0c4cfa191ac6",
+            "importCount": 61
+          },
+          "examples/dictionary_review.xl": {
+            "programSha256": "07e0cee6dca3228fadcc4f4702692caebf83193a2ec2a0127f00b55ae29cc506",
+            "importCount": 14
+          },
+          "test/input.xl": {
+            "programSha256": "dedb1e3c92a7c28aa77da6d889bec433e0efc1abf041d00bd7a4c479e9136ad6",
+            "importCount": 21
+          },
+          "test/input_errors.xl": {
+            "programSha256": "064bc4a1d60106620a12730b2d67775b6f8e7cf9b94c9f099abce433d19cb13f",
+            "importCount": 17
+          },
+          "examples/highlights.xl": {
+            "programSha256": "3f5caef9efdd39d4f560f8c76bb9d611fb73600cfd70c288ca74f3f6851593b9",
+            "importCount": 18
+          },
+          "test/rune_bytes.xl": {
+            "programSha256": "8b9a70a64205ca7cea81604c62d2558e30539494ec23a9d544351af829001968",
+            "importCount": 10
+          },
+          "test/word_ranges.xl": {
+            "programSha256": "e3192087837517b98f3e9fd48e57813f9398ac6ed86f9bc080cca15263b8983e",
+            "importCount": 18
+          },
+          "examples/search_trace.xl": {
+            "programSha256": "f1dea8917285d50f88bd97da7582dd3467955e6d9d6bbc776c394adccff48065",
+            "importCount": 33
+          },
+          "test/diagnostics.xl": {
+            "programSha256": "9e04f84d0e0866a8c1ec1ae535944c8bf7b57bbd30c30f21f57f09923b915267",
+            "importCount": 23
+          },
+          "examples/weight_update.xl": {
+            "programSha256": "339fee60edc8665812f82b4ac304805c6178abc2b1474a1c6618de7d758d15d0",
+            "importCount": 14
+          },
+          "test/weight_input.xl": {
+            "programSha256": "865d14c8e91b322d9f1055a1918177d4846ec08f7b3f6eeb27e31b1a367f98cc",
+            "importCount": 14
+          },
+          "test/weight_reload.xl": {
+            "programSha256": "fde9c54a8604a28ac765a70a1b985678f0c33dd2ae1b5a57cc72b61f6628f8fa",
+            "importCount": 27
+          },
+          "examples/ticket_keywords.xl": {
+            "programSha256": "56a4a5f642ee16671cd005a3fa5703e163f5b89486878ed999848c795d0d86b2",
+            "importCount": 24
+          },
+          "test/idf_weights.xl": {
+            "programSha256": "0d4a58fbe5843750e2f372441caf46a363c88d5fb94434fcd07883b5105ca8a8",
+            "importCount": 22
+          },
+          "test/idf_errors.xl": {
+            "programSha256": "373aee92b8fa7caa5210e40b1d223b08e0acc21c6ac8488bef9d2a442003069f",
+            "importCount": 26
+          },
+          "examples/route_terms.xl": {
+            "programSha256": "31af0d4c0abdd636394661a7061d745ec8ba2566d9afdfb8f2d2f58e0765770b",
+            "importCount": 23
+          },
+          "test/frequency.xl": {
+            "programSha256": "9765824935bc532347a925f6f985487535f6fb1211b6447d37ab242e5c81e17b",
+            "importCount": 26
+          },
+          "test/frequency_errors.xl": {
+            "programSha256": "5a6d187c924f19f844878f27f5e906113cff9e0b969020ee80bd59e3a2744d12",
+            "importCount": 16
+          },
+          "examples/route_rules.xl": {
+            "programSha256": "b91f1d9770f9be8f40fc556176aa63c72a8f813bcfc7e097d39a9dafdc74b056",
+            "importCount": 26
+          },
+          "test/trie_prune.xl": {
+            "programSha256": "09dacbbdeaf6aaaba04640c93f6914949d35289472dfdbdacb961c508dc8115d",
+            "importCount": 27
+          },
+          "test/trie_depth.xl": {
+            "programSha256": "0717a99f78db2fb03092b8883e14544d121d5a530958a8f221fbfb4ea0142518",
+            "importCount": 18
+          }
+        }
+      },
+      "nativeTests": {
+        "sanitizers": "ASan with leak detection and UBSan",
+        "dictionary": "Jieba native graph, deletion and 45 constructor failures ok",
+        "segments": "Jieba native comparison, 23 formatting, 16 trie and 33 sharing failures ok",
+        "trie": "Jieba trie pruning, aliases and 103 allocation failures ok"
+      }
+    }
+  },
+  "upstreamRecord": "desktop-extlibs-upstream-20261203.json",
+  "upstreamArchiveSha256": {
+    "cppjieba.tar.gz": "08322f7c2a06a88e52eb0fdbc286ec86a85abae5b2a33b1e1430dba50b71960e",
+    "limonp.tar.gz": "2fff67ade507900ab7acb3c630b7b91232ff882f1b6240990875056befaa731b"
+  },
+  "coverage": [
+    "Reclaim empty trie branches while retaining prefixes and sibling keys. Discard detached suffixes after allocation failures. Check C++ allocation balance, equivalent decoded keys, a 32768-rune exact key and route fallback. Cached base dictionaries and active DictTrie user values retain their original lifetimes.",
+    "Use finite decimal frequencies for the base dictionary including scientific notation. Skip malformed integer frequencies containing embedded NUL in user dictionaries. Reject zero, hex, out-of-range and overflowing totals before populating the cache. Fall back to the difference of logarithms for out-of-range quotients. Reweight a logistics term in the route catalog and compare segmentation before and after.",
+    "Parse IDF weights with the same finite decimal parser as the HMM. Reject trailing letters, underflow, NaN and embedded NUL in all three constructor paths. Check intact shared extractors and the duplicate, mean and term-frequency rules used in examples/ticket_keywords.xl.",
+    "Parse all HMM initial, transition and emission weights as finite decimal values with optional signs and exponents. Reject invalid fields, trailing bytes and range errors, including an embedded NUL suffix in a native row. This deliberately tightens the pinned atof behavior for malformed input. Numeric setters remain unchanged.",
+    "Reject malformed initial, transition and emission files on open and reload. Keep an existing segmenter on the previous data after each rejection, then accept a valid replacement and use the model after closing its original handle. examples/weight_update.xl retries a rejected cold-chain entry pair on a private copy of the standard model.",
+    "Windows replay of 34 independent 2.12.0 AOT executables on both DLLs without a package path. Check output equivalence. 170 current and 49 legacy exports."
+  ],
+  "howToReproduce": [
+    "Prepare the locked CppJieba headers with tools/prepare_jieba_sdk.py. Stage jieba with the patched headers and limonp includes using tools/stage_service_extlib.py --cxx and original notices and resource files.",
+    "Run tools/check_native_extlib.py jieba and tools/check_jieba_api.py with the fresh package root, CLI, separate receipt paths and both include roots for the API probe. Build and run trie_native.cpp, dictionary_native.cpp and segments_native.cpp with GCC C++17 as documented."
+  ],
+  "remaining": [
+    "File names and model parsing retain format restrictions. Reading NUL bytes does not imply they are valid model data. Malformed input beyond the decoder cases and numeric conversions, raw node pointers, arbitrary custom streams, concurrent use and complete limonp allocation failure coverage require further review. Legacy AOT replay for this version was Windows only."
+  ],
+  "windowsLegacy": {
+    "programs": {
+      "examples/cut.xl": {
+        "exeSha256": "7ea7ee0a955455cae7d502742e4db98b2b6beebb68203ef92aa814a81303d612",
+        "stdoutSha256": "c6f01f9feca31e4536431e50c8fe731afa09c6f32bddc75e9269f11c13dfd142"
+      },
+      "test/integration.xl": {
+        "exeSha256": "b5caf1a8a40624ad01b6c2c38a1bb7613bdc8d2890d32b00ac9cfbf4bd3a0b66",
+        "stdoutSha256": "24034b4f757c67ea9595d4b2daba983916b04ea35a2f319a7419e8e7c84db891"
+      },
+      "examples/dictionary.xl": {
+        "exeSha256": "a46f2c8b55a89fa234bc3609cb9577256ec1feb743598b11ece0561b61df7bb8",
+        "stdoutSha256": "c136536138d5ad57b1c47792f2b338a4ca0c341000e2d1fdcc3182972ca6e17c"
+      },
+      "test/dictionary.xl": {
+        "exeSha256": "7fa966feea41eb0824d8390200698164adffabd9bc8b81f77c3de7b434316256",
+        "stdoutSha256": "9b7d1a82c1a759913bbcbbe5e2fe559e2e584347c4be0042eb43c878605edb3b"
+      },
+      "test/graph.xl": {
+        "exeSha256": "0f4d4ff4d5be2328236dc0b9a882704b45922e7d9747f0a047f69d504572c0ab",
+        "stdoutSha256": "125bac88ab4e06280d504ee710fce6459e3bf4257bc05954efde3f43711f7144"
+      },
+      "test/dictionary_errors.xl": {
+        "exeSha256": "ac26c39cbf5c6fd7bc4ef0373c2ac5c4629b60e50a9d1b1d1c882360d87ea2a0",
+        "stdoutSha256": "9d396a377f57e70b4695651b27bb3d7d7f1587e4914331b937412afb24bd80ac"
+      },
+      "examples/segments.xl": {
+        "exeSha256": "45b9dc17713e4aea013485fb046ec733f15fddbdd75406db14ea69045c000d5c",
+        "stdoutSha256": "2daaab18e39bca47d8483360859330b95f6fd7a2ee6e753a4d40e08375f587ad"
+      },
+      "test/model.xl": {
+        "exeSha256": "f4162778319e6f21f20a16cdd670497e53d2af1187a17e9962f13b347c9d8a44",
+        "stdoutSha256": "2480c3e08a51a63267ea05db6cbedf889dd604076c534d6ae909b837c81a817c"
+      },
+      "test/segments.xl": {
+        "exeSha256": "d919db79fc71fe4af6684985d9658bf8252f57fd2a1eb8e3806b642fd4948a43",
+        "stdoutSha256": "534e7126b3404ae9b538881f3154fabe2acc74a19ec18f64b8f4a760f383bc8f"
+      },
+      "test/unicode.xl": {
+        "exeSha256": "7cdd5a7743768baa3086b2de00599ac9b033649bbdfd691c6650592c2040c8d3",
+        "stdoutSha256": "026368683d09312061dd37a84c8a2040af891a63f2bafeeca688ded7e17f6175"
+      },
+      "test/extractors.xl": {
+        "exeSha256": "4395f9e59d484d69e79196532bdb290ccec68c7fa2c6944ee677b9e634aecf9e",
+        "stdoutSha256": "a3ad322717f631894a55fcc3782b7ac07cc4ac213fce4679e99952a88136a523"
+      },
+      "test/segment_errors.xl": {
+        "exeSha256": "33202c10d3ef30b07f5a0b7dcdc79fe5074d4da2d562efa1666f803abb7c356e",
+        "stdoutSha256": "3e3b26ff2c3fefddac765305c6ff006a23410042be664396b082f69bb46a2ed4"
+      },
+      "test/trie.xl": {
+        "exeSha256": "473aab35f7a9137438a7e2cb24346c57ca72217b377f9d4a10e7d7991ab944c9",
+        "stdoutSha256": "415fa7394fa350ccddf67fe22ae92aa0638f587431add0e4295e12a32ea3f9f2"
+      },
+      "examples/index_text.xl": {
+        "exeSha256": "68c854547107275b7522bbd95745500cf6e4add047ce54c05bdec69711dbdf5b",
+        "stdoutSha256": "96cadbd151440015479f6c647cb6a543baffe6731ded37c83868430cc1b87497"
+      },
+      "test/counted_text.xl": {
+        "exeSha256": "f778eba6e44851d505cdf599b1dacd9d1d2b90d15a35361ea01d50989dc8c08b",
+        "stdoutSha256": "a05312590411c93539ae494e7a90a41ad2ffb82105450ce47933faed55b5ba43"
+      },
+      "examples/taxonomy.xl": {
+        "exeSha256": "3dffca99645d21481f9223b7bb2e8f97656ad1095394ee6f59f57d44486579ee",
+        "stdoutSha256": "332b4ebb2057a6900173b696844972a2c22f68e7b12b9fbb093def10d2956621"
+      },
+      "test/dictionary_views.xl": {
+        "exeSha256": "993ced7163037455ce2f567152fcca3bc86043745285be5e5608befdb8d7ab9c",
+        "stdoutSha256": "b1a2dc2bdd8cd089fbeee5506170ef255cb235e663c1c0a671d52bcf2a55d071"
+      },
+      "examples/dictionary_review.xl": {
+        "exeSha256": "85e6c62481ddb9d85ca1b7a4882c377d04e11923a53df63cea417440f76fbca6",
+        "stdoutSha256": "2962802989d572b0357a81ee0f35d2f2176e8d6c6a77ef95b5e96655606bfce2"
+      },
+      "test/input.xl": {
+        "exeSha256": "e6727f29f3946e58aec071fc9a39bb3429625c9329269b44c2be04ede2c1a5eb",
+        "stdoutSha256": "7e07e4334524fa415e42e189213e8b80d074495a203e87fcee836c82437e1489"
+      },
+      "test/input_errors.xl": {
+        "exeSha256": "709aa0a3f3135378ae6be12a3110b2c63b99adeea1ac8e01077b2645163a6cfc",
+        "stdoutSha256": "c623b570fe4490f9692bced3241f4bdde3b55230851924504748681549262753"
+      },
+      "examples/highlights.xl": {
+        "exeSha256": "2c6e321c5979e6e05d259997c66272e14227ac7caacff1d42f669a851ed6e9ae",
+        "stdoutSha256": "a35b36a045c6839002e13589d7ead2572d30e2e7ecfbad3895eec0142dd0d239"
+      },
+      "test/rune_bytes.xl": {
+        "exeSha256": "f1f3a129e01ebc4f7f8e5eed50e61da3e58e9a9dc89d310bd848473dc71eddda",
+        "stdoutSha256": "e083ae00c5620fbcbc22da6da12da298da69da883a9a7f5be575c2f775431aca"
+      },
+      "test/word_ranges.xl": {
+        "exeSha256": "6b6df71837349dd517f30853eda5d9eecab6e3a2ea7a4d661f0ec7c5c8debeca",
+        "stdoutSha256": "f2b8d1ac466e1d3490740dad640c29b96360db413ce4b53fd680d3dfa6bd52c3"
+      },
+      "examples/search_trace.xl": {
+        "exeSha256": "3106daca59a830276182a244728618e23f0c7e04491956d56f4c6cb449cbb948",
+        "stdoutSha256": "d1b189e41af66085a3d8320350fe26d5f9278ab69632855b8adaa10c3a020a73"
+      },
+      "test/diagnostics.xl": {
+        "exeSha256": "9ca1e510ca23a1e583984f6c114097a3cd87b9f4a6e5ce875da85b1060576e08",
+        "stdoutSha256": "51819b0a26de9305f68d33c639472b5bbd24d0c63b65bbff0be3faa1f48a4270"
+      },
+      "examples/weight_update.xl": {
+        "exeSha256": "24453df444aa61abbeaa68395574f543311255a4903b17afb4632a180059ab9b",
+        "stdoutSha256": "5c558ac21d04b1707b2479bf8c3a16fc4df522614ca19bf3fd2fb24c54aa4fc3"
+      },
+      "test/weight_input.xl": {
+        "exeSha256": "d5100fd091194609f0762c7cb287a36d06242acfa2b826fc91145d1361667758",
+        "stdoutSha256": "78a695faeacc8ca782c4fe5b80f3f4acdc4f03b10879596a01d9b4cbce068286"
+      },
+      "test/weight_reload.xl": {
+        "exeSha256": "e3faaf101a133e22c3448194a34f313aeb8fe8e9343e4ae52840bbf18678322f",
+        "stdoutSha256": "ebc60592010d0b36532b925e3f90bfc2bf2463862d701358a671444de0c49f64"
+      },
+      "examples/ticket_keywords.xl": {
+        "exeSha256": "b4bf7a465f395dbd3b68088dbe700d62adb49a14da4311ba17f85695bb2f5e63",
+        "stdoutSha256": "c1bd024f7ca35c0529c3d1a8a059dfa578fe660b81f9e11fbc67194c06c6faef"
+      },
+      "test/idf_weights.xl": {
+        "exeSha256": "e9af8668d9e8566a18c6a3e4116328149239c5ba3732a055301d1050fa9e4157",
+        "stdoutSha256": "3b088a6eacb0805627342e69668aaeed8ac918c6d505eae17ee682bf376a3a28"
+      },
+      "test/idf_errors.xl": {
+        "exeSha256": "d0dce6c1792cf1d62eedf896119114cc25e07c37604aa740c5ed021bebc172eb",
+        "stdoutSha256": "6dd534ea41f7ef99b7f66d48f1f8d895af7a5aa1238675e5e83820b5117dea71"
+      },
+      "examples/route_terms.xl": {
+        "exeSha256": "ffbbf5a65a295d33a5475d55e20804281974d6af1e2b08bbe9b82a653584bdff",
+        "stdoutSha256": "99a8fbf7a64f28b6d8b3937ef26b196daa1d5e837125ba572f02109d1b0b3aac"
+      },
+      "test/frequency.xl": {
+        "exeSha256": "ff24a02fe91a54353c6a606f70992b256c1c8549003f0cf253d302f3b121bff2",
+        "stdoutSha256": "e5e65b3dbb61ea5e7ab95b6b022aec36b8c3fa0db0b3032bccf3d1fb4dce1bff"
+      },
+      "test/frequency_errors.xl": {
+        "exeSha256": "03ef1714b9b54bfad591db3a625631439bc43e78c4681f84b0ed6719dedac794",
+        "stdoutSha256": "c1bf8ed1dbf3b68293e193a3ef4e8c24ca3db16e6be6f739ccc699ca78e9af20"
+      }
+    },
+    "dllSha256": {
+      "jb212b": "79679bd42195a8f143b62be62646eac9a395e3681212f473f3485ef721703bea",
+      "jb213b": "8f7459deb40bcf7ec4768e74aa21a6248dda8b56eb9116ebd506a20369c277fb"
+    },
+    "compilerSha256": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+    "previousManifestSha256": "e8ab3de710c6032af7d23c1587b64ec462e61bc4bd0569b2018311c8463681d8"
+  },
+  "constants": {
+    "HMM_BEGIN": "0",
+    "HMM_END": "1",
+    "HMM_MIDDLE": "2",
+    "HMM_SINGLE": "3",
+    "WEIGHT_MIN": "0",
+    "WEIGHT_MEDIAN": "1",
+    "WEIGHT_MAX": "2",
+    "MAX_WORD_LENGTH": "512",
+    "DICT_COLUMN_NUM": "3",
+    "MIN_DOUBLE": "-3.14e100",
+    "MAX_DOUBLE": "3.14e100",
+    "UNKNOWN_TAG": "\"\"",
+    "POS_M": "\"m\"",
+    "POS_ENG": "\"eng\"",
+    "POS_X": "\"x\"",
+    "HMM_STATE_COUNT": "4",
+    "SPECIAL_SEPARATORS": "\" \\t\\n，。\""
+  },
+  "declarations": [
+    "xl_jieba_close",
+    "xl_jieba_cut_all_view",
+    "xl_jieba_cut_hmm_view",
+    "xl_jieba_cut_precise_view",
+    "xl_jieba_cut_search_view",
+    "xl_jieba_cut_small_view",
+    "xl_jieba_debug_keyword",
+    "xl_jieba_debug_rune",
+    "xl_jieba_debug_word",
+    "xl_jieba_decode_rune",
+    "xl_jieba_decode_runes",
+    "xl_jieba_delete_view",
+    "xl_jieba_dict_close",
+    "xl_jieba_dict_cut_view",
+    "xl_jieba_dict_delete_view",
+    "xl_jieba_dict_find_view",
+    "xl_jieba_dict_full_view",
+    "xl_jieba_dict_insert_view",
+    "xl_jieba_dict_load_file",
+    "xl_jieba_dict_load_line",
+    "xl_jieba_dict_load_set",
+    "xl_jieba_dict_load_words",
+    "xl_jieba_dict_lookup_tag_view",
+    "xl_jieba_dict_open",
+    "xl_jieba_dict_separators_view",
+    "xl_jieba_dict_tag_view",
+    "xl_jieba_dict_trie",
+    "xl_jieba_emissions_close",
+    "xl_jieba_emissions_scalar",
+    "xl_jieba_emissions_size",
+    "xl_jieba_emissions_value",
+    "xl_jieba_emit_prob",
+    "xl_jieba_entry_tag_view",
+    "xl_jieba_entry_weight",
+    "xl_jieba_extract_view",
+    "xl_jieba_filter_close",
+    "xl_jieba_filter_has_next",
+    "xl_jieba_filter_next",
+    "xl_jieba_filter_open",
+    "xl_jieba_find_view",
+    "xl_jieba_full_close",
+    "xl_jieba_full_cut_view",
+    "xl_jieba_full_open",
+    "xl_jieba_full_range",
+    "xl_jieba_full_reset_view",
+    "xl_jieba_full_share",
+    "xl_jieba_graph_close",
+    "xl_jieba_graph_edge",
+    "xl_jieba_graph_next",
+    "xl_jieba_graph_node",
+    "xl_jieba_graph_selected",
+    "xl_jieba_graph_size",
+    "xl_jieba_graph_text",
+    "xl_jieba_graph_view",
+    "xl_jieba_graph_weight",
+    "xl_jieba_hmm_close",
+    "xl_jieba_hmm_cut_view",
+    "xl_jieba_hmm_open",
+    "xl_jieba_hmm_range",
+    "xl_jieba_hmm_reset_view",
+    "xl_jieba_hmm_share",
+    "xl_jieba_input_close",
+    "xl_jieba_input_next",
+    "xl_jieba_input_open",
+    "xl_jieba_input_reset",
+    "xl_jieba_input_value",
+    "xl_jieba_insert_view",
+    "xl_jieba_keyword_count",
+    "xl_jieba_keyword_offset",
+    "xl_jieba_keyword_view",
+    "xl_jieba_keyword_weight",
+    "xl_jieba_keywords_count",
+    "xl_jieba_keywords_free",
+    "xl_jieba_load_set",
+    "xl_jieba_load_user_dict",
+    "xl_jieba_load_words",
+    "xl_jieba_lookup_tag_view",
+    "xl_jieba_lookup_view",
+    "xl_jieba_min_weight",
+    "xl_jieba_mix_close",
+    "xl_jieba_mix_cut_view",
+    "xl_jieba_mix_lookup_view",
+    "xl_jieba_mix_open",
+    "xl_jieba_mix_range",
+    "xl_jieba_mix_reset_view",
+    "xl_jieba_mix_share",
+    "xl_jieba_mix_tag_view",
+    "xl_jieba_mix_trie",
+    "xl_jieba_model_clear_emissions",
+    "xl_jieba_model_close",
+    "xl_jieba_model_copy",
+    "xl_jieba_model_emission",
+    "xl_jieba_model_entries",
+    "xl_jieba_model_label",
+    "xl_jieba_model_lines",
+    "xl_jieba_model_load",
+    "xl_jieba_model_load_emissions",
+    "xl_jieba_model_open",
+    "xl_jieba_model_remove_emission",
+    "xl_jieba_model_set_emission",
+    "xl_jieba_model_set_label",
+    "xl_jieba_model_set_start",
+    "xl_jieba_model_set_transition",
+    "xl_jieba_model_start",
+    "xl_jieba_model_transition",
+    "xl_jieba_mp_close",
+    "xl_jieba_mp_cut_view",
+    "xl_jieba_mp_lookup_view",
+    "xl_jieba_mp_open",
+    "xl_jieba_mp_range",
+    "xl_jieba_mp_reset_view",
+    "xl_jieba_mp_share",
+    "xl_jieba_mp_tag_view",
+    "xl_jieba_mp_trie",
+    "xl_jieba_mp_user_scalar",
+    "xl_jieba_offset",
+    "xl_jieba_open",
+    "xl_jieba_open_files",
+    "xl_jieba_query_close",
+    "xl_jieba_query_cut_view",
+    "xl_jieba_query_open",
+    "xl_jieba_query_range",
+    "xl_jieba_query_reset_view",
+    "xl_jieba_query_share",
+    "xl_jieba_range_ascii",
+    "xl_jieba_range_word",
+    "xl_jieba_reset_separators_view",
+    "xl_jieba_rune_info",
+    "xl_jieba_rune_length",
+    "xl_jieba_rune_offset",
+    "xl_jieba_runes_close",
+    "xl_jieba_runes_open",
+    "xl_jieba_runes_size",
+    "xl_jieba_segmenter_trie",
+    "xl_jieba_single_word",
+    "xl_jieba_start_prob",
+    "xl_jieba_string_data_view",
+    "xl_jieba_string_free",
+    "xl_jieba_tag_name_view",
+    "xl_jieba_tag_text_view",
+    "xl_jieba_tag_view",
+    "xl_jieba_tags_count",
+    "xl_jieba_tags_free",
+    "xl_jieba_text_rank_close",
+    "xl_jieba_text_rank_extract_view",
+    "xl_jieba_text_rank_from_segmenter",
+    "xl_jieba_text_rank_open",
+    "xl_jieba_text_rank_share",
+    "xl_jieba_tfidf_close",
+    "xl_jieba_tfidf_extract_view",
+    "xl_jieba_tfidf_open",
+    "xl_jieba_tfidf_share",
+    "xl_jieba_trans_prob",
+    "xl_jieba_trie_close",
+    "xl_jieba_trie_create",
+    "xl_jieba_trie_delete_view",
+    "xl_jieba_trie_graph_view",
+    "xl_jieba_trie_insert_view",
+    "xl_jieba_trie_lookup_view",
+    "xl_jieba_trie_text_view",
+    "xl_jieba_user_scalar",
+    "xl_jieba_wide_count",
+    "xl_jieba_wide_free",
+    "xl_jieba_wide_path",
+    "xl_jieba_wide_unit",
+    "xl_jieba_word",
+    "xl_jieba_word_view",
+    "xl_jieba_words_count",
+    "xl_jieba_words_free",
+    "xl_jieba_words_in_ranges"
+  ],
+  "legacy": [
+    "xl_jieba_cut",
+    "xl_jieba_cut_all",
+    "xl_jieba_cut_hmm",
+    "xl_jieba_cut_precise",
+    "xl_jieba_cut_search",
+    "xl_jieba_cut_small",
+    "xl_jieba_delete",
+    "xl_jieba_dict_cut",
+    "xl_jieba_dict_delete",
+    "xl_jieba_dict_find",
+    "xl_jieba_dict_full",
+    "xl_jieba_dict_insert",
+    "xl_jieba_dict_lookup_tag",
+    "xl_jieba_dict_separators",
+    "xl_jieba_dict_tag",
+    "xl_jieba_entry_tag",
+    "xl_jieba_extract",
+    "xl_jieba_find",
+    "xl_jieba_full_cut",
+    "xl_jieba_full_reset",
+    "xl_jieba_graph",
+    "xl_jieba_hmm_cut",
+    "xl_jieba_hmm_reset",
+    "xl_jieba_insert",
+    "xl_jieba_keyword",
+    "xl_jieba_lookup",
+    "xl_jieba_lookup_tag",
+    "xl_jieba_mix_cut",
+    "xl_jieba_mix_lookup",
+    "xl_jieba_mix_reset",
+    "xl_jieba_mix_tag",
+    "xl_jieba_mp_cut",
+    "xl_jieba_mp_lookup",
+    "xl_jieba_mp_reset",
+    "xl_jieba_mp_tag",
+    "xl_jieba_query_cut",
+    "xl_jieba_query_reset",
+    "xl_jieba_reset_separators",
+    "xl_jieba_string_data",
+    "xl_jieba_tag",
+    "xl_jieba_tag_name",
+    "xl_jieba_tag_text",
+    "xl_jieba_text_rank_extract",
+    "xl_jieba_tfidf_extract",
+    "xl_jieba_trie_delete",
+    "xl_jieba_trie_graph",
+    "xl_jieba_trie_insert",
+    "xl_jieba_trie_lookup",
+    "xl_jieba_trie_text"
+  ],
+  "notes": [
+    "Use the checked CppJieba patch series and verify the resulting Trie.hpp and combined header hashes. The Linux guest used Debian GCC 12.2 under offline QEMU TCG. Allocation tests apply to the adapters and probes only."
+  ]
+}
