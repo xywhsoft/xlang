@@ -10,6 +10,7 @@ import subprocess
 from check_xrt_companions import check as compare_pairs
 from check_xrt_examples import stage_toolchain
 from check_xrt_http_apps import selected_packages, verify as verify_http
+from check_xrt_http_c import check as check_http_c
 from check_xrt_package_inputs import digest, member, read
 from eco_packages import XRT_BINDINGS, digest as tree_hash
 from stage_xrt_distribution import save
@@ -110,6 +111,7 @@ def verify(xl, upgrade, out, jobs, timeout):
     print(f"{passed}/{len(results)} lessons passed, skipped {len(skipped)} for this platform")
     compare_pairs(compiler, out / "pairs", timeout)
     verify_http(compiler, examples / "http_apps", out / "http", timeout)
+    check_http_c(compiler, out / "http-c", timeout)
     if tree_hash(packages) != tree_hash(source / "extlibs"):
         raise ValueError("packages changed during validation")
     return passed == len(results)

@@ -27,10 +27,24 @@ xl run examples/http_apps/stdlib_http_server_app.xl
 
 这组程序沿用旧版 `http_apps` 的脚本名，使用有类型的请求、路由和回调。旧脚本中的上传、压缩、取消、握手升级等场景有独立的包内范例，分别位于 `extlibs/xhttp-server/examples` 和 `extlibs/xhttp-client/examples`。完整的逐课练习从 [HTTP 扩展](../learn/extlibs/xhttp/README.md) 开始。
 
+## C 对照范例
+
+下面四个程序在配套 SDK 的根目录运行。把它们和同目录的 `http_example.h` 放在一起，保留 `examples/http_apps` 与 `extlibs` 的相对位置。
+
+```sh
+./xl run examples/http_apps/stdlib_url_c.c
+./xl run examples/http_apps/stdlib_query_c.c
+./xl run examples/http_apps/stdlib_http_client_c.c
+./xl run examples/http_apps/stdlib_http_server_c.c
+```
+
+前两个程序分别打印 `url=ok` 和 `query=ok`。后两个在回环地址启动服务，并逐项打印检查结果。客户端演示流式响应和取消，服务端演示路由、表单、分片上传等。最后一行 `engine_close=ok` 表示客户端、服务端和网络引擎都已退出。主线程在 `xrtNetEngineTryDestroy` 返回忙时保留引用，稍后重试。
+
 ## 回归检查
 
 在仓库中用以下命令逐个核对输出、编译依赖和独立程序的动态库导入。检查需要 `objdump` 和新的输出目录。将 `--xl` 的参数改成配套编译器路径。
 
 ```sh
 python tools/check_xrt_http_apps.py --xl release/win_x64/xl.exe --out build/http-apps
+python tools/check_xrt_http_c.py --xl release/win_x64/xl.exe --out build/http-c
 ```

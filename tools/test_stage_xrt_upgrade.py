@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from stage_xrt_distribution import save
-from stage_xrt_upgrade import check_graph, merge_catalog, upgrade
+from stage_xrt_upgrade import HTTP_C, check_graph, check_http_c, merge_catalog, upgrade
 
 
 class CatalogTests(unittest.TestCase):
@@ -53,6 +53,17 @@ class MigrationTests(unittest.TestCase):
         self.kit = self.root / "kit"
         self.legacy.mkdir()
         self.kit.mkdir()
+
+    def test_reject_overwriting_custom_http_c_example_or_helper(self):
+        for name in HTTP_C:
+            (self.kit / name).write_bytes(b"example\n")
+        check_http_c(self.legacy, self.kit)
+        for name in HTTP_C:
+            old = self.legacy / name
+            old.write_bytes(b"mine")
+            self.assertRaisesRegex(ValueError, "locally modified", check_http_c, self.legacy, self.kit)
+            old.write_bytes(b"example\r\n")
+            check_http_c(self.legacy, self.kit)
 
     def test_never_write_in_place(self):
         for target in (self.legacy, self.kit, self.kit / "new", self.legacy / "output"):

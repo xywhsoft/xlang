@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 
 import check_learning_examples as learning
 from check_xrt_http_apps import CASES as APPS
+from check_xrt_http_c import FILES as HTTP_C
 from check_xrt_package_inputs import BINDINGS, ROOT, audit, member
 from eco_packages import DEFAULT, XRT_BINDINGS, binding_bytes, digest
 from stage_xrt_examples import COMPANIONS, stage as migrate
@@ -49,7 +50,7 @@ def source_package(name, packages, spec):
 def copy_example(source, destination):
     destination.parent.mkdir(parents=True, exist_ok=True)
     data = source.read_bytes()
-    if source.suffix in (".xl", ".md", ".c"):
+    if source.suffix in (".xl", ".md", ".c", ".h"):
         data = data.replace(b"\r\n", b"\n")
     destination.write_bytes(data)
 
@@ -175,12 +176,13 @@ def assemble(xrt, out, legacy=None, *, mqtt_sdk=None, native_sdk=None, static_cl
             if digest(BINDINGS / "xmqtt", binding=True) != specs["xmqtt"]["sha256"]:
                 raise ValueError("MQTT inputs changed during native build")
         count = lessons(examples / "learn", specs)
-        for name in ["README.md", *(k + ".xl" for k in APPS)]:
+        for name in ["README.md", *(k + ".xl" for k in APPS), *HTTP_C]:
             copy_example(ROOT / "examples/http_apps" / name, examples / "http_apps" / name)
         converted = migrate(legacy, examples / "extlibs") if legacy else []
         write_guide(examples, products, converted)
         report = dict(revision=inputs["revision"], packages=products, lessons=count,
-                      apps=sorted(APPS), migrated=converted, companions=sorted(COMPANIONS) if converted else [],
+                      apps=sorted(APPS), httpC=sorted(HTTP_C), migrated=converted,
+                      companions=sorted(COMPANIONS) if converted else [],
                       runtimeSha256=digest(runtime))
         save(kit / "report.json", report)
         if out.exists() or out.is_symlink():

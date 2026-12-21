@@ -1,11 +1,13 @@
 """Stage a fresh global extlibs and examples replacement. Never install in place."""
 
 import argparse
+from hashlib import sha256
 from pathlib import Path
 import re
 import shutil
 from tempfile import TemporaryDirectory
 
+from check_xrt_http_c import FILES as HTTP_C
 from check_xrt_package_inputs import ROOT, member, read
 from eco_packages import XRT_BINDINGS, digest
 from stage_xrt_distribution import save
@@ -20,6 +22,27 @@ RETIRED = frozenset({
 })
 REPLACED = frozenset(XRT_BINDINGS) | RETIRED
 MANAGED = REPLACED | set(DEPENDENTS)
+
+
+# Known originals, after normalizing the line endings.
+LEGACY_HTTP_C = {
+    "stdlib_http_client_c.c": "e4af323ce3de4508029363bd904bf00c575f5482ab21b06190e55e7ce09b7081",
+    "stdlib_http_server_c.c": "d20da880f8a7ceec9725d211bd90aaee781f8bb89a7a90b3c69ff7608f02d678",
+    "stdlib_query_c.c": "890476abc4f3b5b1a77cb78808301ab82a49a697bd005a590413ddf0f32cdf5f",
+    "stdlib_url_c.c": "75af9a408452f24fb638817a4980b10a3d7db46f070149413a3dbb9f57a18947",
+}
+
+
+def check_http_c(legacy, incoming):
+    """Do not silently overwrite a locally adapted C example or helper."""
+    for name in HTTP_C:
+        new = member(incoming, name).read_text(encoding="utf-8-sig")
+        old = legacy / name
+        if not old.exists():
+            continue
+        text = member(legacy, name).read_text(encoding="utf-8-sig")
+        if text != new and sha256(text.encode("utf8")).hexdigest() != LEGACY_HTTP_C.get(name):
+            raise ValueError(f"review locally modified HTTP example {name}")
 
 
 def index(root):
@@ -77,6 +100,7 @@ def rewrite_index(path, text):
 def examples(kit, legacy, runtime, report):
     source = kit / "examples"
     target = runtime / "examples"
+    check_http_c(legacy / "examples/http_apps", source / "http_apps")
     shutil.copytree(legacy / "examples", target)
     catalog = Path("learn/catalog.json")
     merged = merge_catalog(read(target / catalog), read(source / catalog))
@@ -135,6 +159,7 @@ def upgrade(legacy, kit, out):
     source = kit / "runtime"
     if (report["packages"].keys() != set(XRT_BINDINGS)
             or set(report["migrated"]) != IMPORTS.keys() | REWRITES.keys()
+            or set(report.get("httpC", [])) != set(HTTP_C)
             or set(report["companions"]) != COMPANIONS.keys()
             or digest(source) != report["runtimeSha256"]):
         raise ValueError("use a complete XRT kit built with --legacy-sdk")

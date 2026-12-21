@@ -4572,3 +4572,9 @@ python tools/check_xrt_upgrade.py --xl <配套工具链>/xl.exe --upgrade build/
 - 单独验证原生包内 748 个范例源码文件（含辅助文件）的编译检查。每包一个起步程序通过动态 JIT 及静态和动态独立运行。50 个共享模块各调用两次，确认模块与所加载的扩展动态库均已卸载。XACME 由编译器常驻提供。
 
 可查阅[包清单、工具链及两种安装副本的验收记录](../dev/release-materials/provenance/xrt-global-upgrade-20261221.json)。本次演练未切换日常运行目录。
+
+## 2026-12-21 迁移 HTTP 的四个配套 C 范例
+
+新组装的 SDK 在 [HTTP 应用目录](../examples/http_apps/README.md) 同时提供六个 xlang 程序和四个 C 程序。C 范例通过包内公开头文件选择模块。组装完成后可运行 `./xl run examples/http_apps/stdlib_http_client_c.c`，核对最后一行 `engine_close=ok`。再次升级时如遇改动过的旧 C 范例或同名辅助头，工具会在生成输出前报出文件名。
+
+旧示例在客户端和服务端的关闭通知都到达后，立即销毁引擎仍可能失败。现在主线程保留创建者引用，在 `xrtNetEngineTryDestroy` 返回忙时限次重试。四个程序合计逐项核对 45 条输出，覆盖 URL、查询串、取消、分块响应、上传和关闭。Windows 直接复验 4 次 JIT、48 次独立运行，Linux x86_64 虚拟机复验 4 次 JIT、20 次独立运行。重新组装 Windows 源码版和原生版，两套全局升级副本各通过 55 个课程、8 个 MQTT 和 Redis 对照程序、6 个 HTTP 应用和 4 个新 C 范例。详见[构建及运行记录](../dev/release-materials/provenance/xrt-http-c-examples-20261221.json)。

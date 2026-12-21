@@ -1,0 +1,151 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "examples/http_apps/http_example.h": "fd86753a1d309434c5d86ce0708fed9b702428f946950acab8bca2250844d901",
+    "examples/http_apps/stdlib_http_client_c.c": "058c4aeb4025e01b42c65b746bd32918971c927d1752b1dc1e7353c30685e25e",
+    "examples/http_apps/stdlib_http_server_c.c": "5da728d756485032914660586c9a234c2f9e0d7333dec79288f3075342dc4ac6",
+    "examples/http_apps/stdlib_query_c.c": "4b2d4ac4a6e2ed8b6660bcba45a615c75b9140e8b3770ff1fc65ab8e696520cf",
+    "examples/http_apps/stdlib_url_c.c": "2e3952dbc624a15080a766cfa0314c37678f1c7c5146ed5fb09012827dd741e5",
+    "tools/check_xrt_http_c.py": "4937f4b4962dddb91e881bbd18382713878299c0c9d077f477dc62b0937f8cdb",
+    "examples/http_apps/README.md": "7a2f0eefa251f97b60b4b225fd0222c6d873ff2bece85365c5439276586172a2",
+    "tools/stage_xrt_upgrade.py": "eb7c9d98d3a2b254012f956bad0fe4d4144ad35037edc010c487e171fc804bbc",
+    "tools/test_stage_xrt_upgrade.py": "70b4928941d67f11c2e37c2ab4cf5edfbf63d49e1e60b3f23e2cf05f9d14789b",
+    "tools/check_xrt_upgrade.py": "88f3a761a6a1651870d925b9e2bc3f42c15546cd9bc0f8a99e4f460afacd758e",
+    "tools/stage_xrt_distribution.py": "6a75a885b874ff1546bacf62a08310faaa5db034615da6258b38de0ea8349d99"
+  },
+  "unitTests": 35,
+  "checksPerProgram": {
+    "stdlib_url_c": 1,
+    "stdlib_query_c": 1,
+    "stdlib_http_client_c": 23,
+    "stdlib_http_server_c": 20
+  },
+  "regression": "Both HTTP examples previously ended at engine_close=fail after client_close=ok and server_close=ok. Retry BUSY with creator ownership on the main thread.",
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "9f856b2947b23e26f52d220603883ec033c3c2e0ec66023f5453e088999193c2"
+    },
+    "direct": {
+      "jit": 4,
+      "standalone": 48
+    },
+    "upgrades": {
+      "plain": {
+        "kit": "f804baf57fcfb2edbe4dd06a8571949ae10ed77a2b13ef5cc59d22f4c7104862",
+        "upgraded": "58c83a087f2607b6bf96775affe4522ef714b53a319146bf78f1a41c55cd1077",
+        "lessons": 55,
+        "pairedPrograms": 8,
+        "httpXL": 6,
+        "httpC": 4,
+        "standaloneRepeats": 5
+      },
+      "native": {
+        "kit": "3b840add8cffdb3f61833b370042274ebd610dc5ed12eacb7edb869fdbb905f6",
+        "upgraded": "7900762954ff878509a9ccd99858805dc06b41f35aaaddd626db4882da312a7b",
+        "lessons": 55,
+        "pairedPrograms": 8,
+        "httpXL": 6,
+        "httpC": 4,
+        "standaloneRepeats": 5
+      }
+    }
+  },
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "cea88e77a99bbf6a0774102ee3fb0b50c92090acf0fe33293e7d73b38cbe33b2",
+      "libxl.so": "bb5637e56c462cf4bdc9fd1d5d3217a0a1860e799b6b4f60733c2e71ccfee518"
+    },
+    "programs": {
+      "stdlib_url_c": {
+        "source": "2e3952dbc624a15080a766cfa0314c37678f1c7c5146ed5fb09012827dd741e5",
+        "binary": "fbbc7a445fc7d569e562f77321a6243f4fa7311118a1fe9a5d11920fbb6a6dcc",
+        "inputs": "12dbca742b239789a0ca933cbf64e350ae73856aa4740c5d6ed13d38803b9562",
+        "headers": {
+          "xhttp.h": "2c56a6688361ca9c7eeb99b328fac5bf2e8aeaf074eae002c4cdebc5a6c046d6"
+        },
+        "assertions": 1,
+        "repeats": 5
+      },
+      "stdlib_query_c": {
+        "source": "4b2d4ac4a6e2ed8b6660bcba45a615c75b9140e8b3770ff1fc65ab8e696520cf",
+        "binary": "55f48f993e31c9979458a5afa206b62e86ecdfcc47a4078d42468502b16b0513",
+        "inputs": "5212c6fc7cd31f6e7a832ec0cdbacf7be69010ba342ef4609f7fd9bcaf1f41b2",
+        "headers": {
+          "xhttp.h": "2c56a6688361ca9c7eeb99b328fac5bf2e8aeaf074eae002c4cdebc5a6c046d6"
+        },
+        "assertions": 1,
+        "repeats": 5
+      },
+      "stdlib_http_client_c": {
+        "source": "058c4aeb4025e01b42c65b746bd32918971c927d1752b1dc1e7353c30685e25e",
+        "binary": "e6aa57c307b3fe7e6791c680423b3ccde5d87ee23d79cbb155292e04b437e064",
+        "inputs": "f8cffc6c8f16dfebd5cafa5d2c5c12834685f60bd8ad666235051e70c4c6d833",
+        "headers": {
+          "xhttp.h": "2c56a6688361ca9c7eeb99b328fac5bf2e8aeaf074eae002c4cdebc5a6c046d6",
+          "xhttp-policy.h": "651f031d51d4db1c29acd4cad798e015827392f2daa5973d0386841f32a4f40a",
+          "xhttp-client.h": "203d5bfd0ed6c3b4085df930b96712ff65a90b1656227957bf8a8fb11e3ed952",
+          "xhttp-server.h": "1bbdf5d8992f94165714c0e4a1e11fc12937fd830c3a1ab8c16a26c1300b3568"
+        },
+        "assertions": 23,
+        "repeats": 5
+      },
+      "stdlib_http_server_c": {
+        "source": "5da728d756485032914660586c9a234c2f9e0d7333dec79288f3075342dc4ac6",
+        "binary": "72d69a26884921b6fdb90a643fbb785bebc05730f45445b1b95a4a077070fd5a",
+        "inputs": "c7ec79ab632539b61c17ea8989694d4c1b9c9a9e06e13f4f2230c31fac5c2088",
+        "headers": {
+          "xhttp.h": "2c56a6688361ca9c7eeb99b328fac5bf2e8aeaf074eae002c4cdebc5a6c046d6",
+          "xhttp-policy.h": "651f031d51d4db1c29acd4cad798e015827392f2daa5973d0386841f32a4f40a",
+          "xhttp-client.h": "203d5bfd0ed6c3b4085df930b96712ff65a90b1656227957bf8a8fb11e3ed952",
+          "xhttp-server.h": "1bbdf5d8992f94165714c0e4a1e11fc12937fd830c3a1ab8c16a26c1300b3568"
+        },
+        "assertions": 20,
+        "repeats": 5
+      }
+    },
+    "jit": 4,
+    "standalone": 20
+  },
+  "scope": "Programs compile the bundled public headers, using only loopback peers. Linux x86_64 QEMU. No production traffic or SDK writes.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "guest190/boot.py": "ecf8e13348b6f3d78891c920b6fb125160f21db0063fd059777aac4aa7fdd9c1",
+    "guest190/image.log": "dd243445a118e5ad197bec9c53a300c8b0e9217a86f7f2a2600891b4ae2916d0",
+    "guest190/image.py": "af6d052cbe291a79fbca10fde6c85a0fc36829249e9c21ff0f45c4797014534b",
+    "guest190/qualify.py": "244531993bb6035b16e8c35989f26bb10b4902b2042f8bfc22a6dc9bc33161a0",
+    "guest190/vm.log": "a67a9a1980f70e68e65f7a0151d0de592ed88545fa4ac6f1efb7e4f97b9878a0",
+    "http189/build-native.log": "e17192d19fc78940994bf2a636b792b08c52ac8234ea1f9c5a43728072ed7181",
+    "http189/build-plain.log": "6fea10089cb3ff5b2ba6428364103dbf034ef6d5c43592049f2b74befbba69a0",
+    "http189/check-native/http/report.json": "617dcfe95ca22ea370b9344fa2444cef9b43cec6665388a2f9b5dc15d717a3fe",
+    "http189/check-native/http-c/results.json": "b7739c21dec19fb10e1ab8688218356a1f50f8d97f1a80b0bd4b41aedcd83ce4",
+    "http189/check-native/lessons.json": "31a864d6f69e4b1ee8a90dd0c7411256c37ddb9c45fbb3bb64f9bd72ed53e4a7",
+    "http189/check-native/pairs/results.json": "d5d69f3576106974c322bd267b3ae3aaad6ed0d3ccb592017676de413eadaba1",
+    "http189/check-native.log": "fa4582d53476d0d37ce731c4cece05f54dbd56e9eca1c229a7319789582d99ff",
+    "http189/check-plain/http/report.json": "c869bcf558ccea6543fba0938ae1302fd235f2b6d4e0f559f9a4b2a17cc3dcf7",
+    "http189/check-plain/http-c/results.json": "a08179d5c0925641cec88a7c2d77e2d137c441ca06e2901d86ed1055312358c3",
+    "http189/check-plain/lessons.json": "5dd15a2b43bb0b664bda0b93e5eb3d2ca04df79c774a71c81e1b96450f2cf7fd",
+    "http189/check-plain/pairs/results.json": "3d900c35104cfbd15f0be42f4517d8ad61ef5a4e1c2d25002af9792a93c7b7c6",
+    "http189/check-plain.log": "6843165fbb2f90434dad971b9c6a0a62e74628219b468eb3e9d552d1f9db08f3",
+    "http189/kit-native/report.json": "443cb4507e29dbd67f63ad7c5029a2e9a0f05f103e17d47728c8a23a6d8ca343",
+    "http189/kit-plain/report.json": "91a128cba4b2a298fadb70b8826d8473e739ff14d874a960392365f118490bd9",
+    "http189/stdlib_http_client_c-v1.log": "937ff75df449bcce4bfb989286eb223ce372690a3b1f86bda9fd181f052cf506",
+    "http189/stdlib_http_client_c-v2.log": "d9803010929260e18cb7378692d649bd68ff68b7c40ea4ac8077a378c15e310b",
+    "http189/stdlib_http_server_c-v1.log": "8e4cababdc5b1f02c81ce1fef6942e8548b10641d60ef6bdecb135bfc42be216",
+    "http189/stdlib_http_server_c-v2.log": "a2be51c8ef7384de1757ddd858b4ca91946d7a4517fb701034b10c83a7fafe4b",
+    "http189/units.log": "2afb3e4b8a3d93db2c76b9d5a4a902e57ec9b3c89028a7cdab10cbbb0f17f2c1",
+    "http189/upgrade-native/report.json": "974e32dd9db6ce79d8ee40a237e510f606809b216dfaa5a680312c8e2e41ef6b",
+    "http189/upgrade-native.log": "0042f4ae8d1ea2d08bcfb5897442f9a34d77ba798e08ccc55f2ea7d9a725e0c4",
+    "http189/upgrade-plain/report.json": "02e745206d67b87bcb07c4390de6cd021b0f27b54e7df1c14cd5bc664c19c8e8",
+    "http189/upgrade-plain.log": "0042f4ae8d1ea2d08bcfb5897442f9a34d77ba798e08ccc55f2ea7d9a725e0c4",
+    "http189/winproof/results.json": "61607057774c663b940de88f340af017e77f6dfad7347a62ea8bf74a706951e4",
+    "http189/winproof.log": "a63caea34a21b23a9dc251fc4d157a05d7cecede7a4420c05fea15a118358d4f"
+  }
+}
