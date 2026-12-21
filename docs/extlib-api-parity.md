@@ -110,7 +110,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 787 个、Linux x64 有 785 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 804 个、Linux x64 有 802 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -127,7 +127,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | RocksDB | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-events-20261220.json) | 70 | 68 |
 | FreeType | [2.23.0](../dev/release-materials/provenance/extlib-api-parity-freetype-drivers-20261221.json) | 57 | 57 |
 | GLAD | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-glad-inventory-20261221.json) | 24 | 24 |
-| ImGui | [2.15.0](../dev/release-materials/provenance/extlib-api-parity-imgui-font-stack-20261221.json) | 61 | 61 |
+| ImGui | [2.20.0](../dev/release-materials/provenance/extlib-api-parity-imgui-atlas-regions-20261222.json) | 78 | 78 |
 | Jieba | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-jieba-prune-20261221.json) | 37 | 37 |
 | PDF | [2.15.0](../dev/release-materials/provenance/extlib-api-parity-pdf-samples-20261221.json) | 40 | 40 |
 | Sciter | [2.29.1](../dev/release-materials/provenance/extlib-api-parity-sciter-children-20261221.json) | 88 | 88 |
@@ -476,6 +476,14 @@ Linux [原生测试](../lib/bindings/mongodb/native/ownership_test.c) 在 ASan�
 两端各 43 个静态检查、JIT 和独立 AOT 用例通过。新增 GZip、BZip2 和 LZW 压缩流，OpenType、GX 与经典字距表校验及结果复制，链表节点拆卸与复用、回调和终结处理、模块与渲染器配置。[字形合成范例](../lib/bindings/freetype/examples/synthesis.xl) 对比不同粗细与倾斜设置下的字形测量值。
 
 真实 PFR 字体、更多损坏字体表、任意外部分配器、调试回调和模块移除后的所有权组合仍需专项测试。原生入口的使用者需要遵守相应 SDK 的 ABI 和对象寿命约定。
+
+## ImGui 2.20.0 用图集制作带翻页按钮的装箱单
+
+[装箱单](../lib/bindings/imgui/examples/icon_strip.xl)在同一纹理内选择不同图标。`DesktopRegion` 支持水平或垂直翻转、乘色、底色和圆角覆盖。替换像素后区域继续使用，关闭图像后拒绝新提交。
+
+[双端桌面各 78 项验收](../dev/release-materials/provenance/extlib-api-parity-imgui-atlas-regions-20261222.json)覆盖 GLFW 和 OpenGL3 帧缓冲像素、共享同一图标的两个按钮、原图提前释放和关闭窗口后重开。点击通过 ImGuiIO 注入，未验证物理鼠标和所有显卡。Windows CPU 包另跑 60 项。
+
+本次验收还覆盖字体集合与字形来源、桌面图像与热力图、在下一帧回放点击、按文本选择字形。这些用例在 2.20.0 的完整套件中运行，中间版本没有单独计入双平台验收。
 
 ## ImGui 2.15.0 按字形合并字体
 
