@@ -1,0 +1,82 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {},
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "65abaae406073f07d474c3f545eb3d9c201e27475560462a5bcf973b56e31f4b"
+    },
+    "installed": {
+      "plain": {
+        "kit": "6fa774138f9a76ef74dc13d77803f42bd34317d5b84c1740369e90a0e0028632",
+        "packages": "06747af49073549217ba27fd59ebec08fd3456a12f7e10597c30bc83ced6e1ed",
+        "checked": 729
+      },
+      "native": {
+        "kit": "e2f5cf19641098d38fee308a482218b249409cb107890cf2eba4c6cce667ce91",
+        "packages": "801ab31027d7fbfc50c8a7d0445c6b96676c6d960e89460bf06efd5a25c45b3b",
+        "checked": 753
+      }
+    },
+    "packages": [
+      "xacme",
+      "xcron",
+      "xhttp",
+      "xhttp-client",
+      "xhttp-policy",
+      "xhttp-server",
+      "ximap",
+      "xjwt",
+      "xllm",
+      "xllm-session",
+      "xmail",
+      "xmqtt",
+      "xoauth2",
+      "xpop3",
+      "xredis",
+      "xrpc",
+      "xrudp",
+      "xsmtp",
+      "xssh",
+      "xtp",
+      "xwork",
+      "xws",
+      "xws-client",
+      "xws-group",
+      "xws-server"
+    ],
+    "autoJit": 50,
+    "autoStandalone": 50,
+    "dynamicJit": 25,
+    "dynamicStandalone": 25,
+    "staticStandalone": 25,
+    "sharedCalledTwiceAndUnloaded": 50,
+    "dllCopies": 47,
+    "server": {
+      "jit": 221,
+      "standalone": 220
+    }
+  },
+  "scope": "Windows x64 isolated installations. One selected starter per package, automatic source and native, explicit native linkage, both shared variants. Separate full XHTTP-Server pass on native package through direct request references. No credit for other installed examples at runtime.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "catalog220/auto-native/report.json": "2a0d49fe590511a4d1222086daa1ab39730d4039ce0774f9e9094131cb619588",
+    "catalog220/auto-native.log": "086aa7e0b220c121ae37fe4fa634e4d3d40f73626d3d1a7070b129bc0cfcc333",
+    "catalog220/auto-plain/report.json": "4fe148b8c025d22673535e98f01f482f3b7ddc960c31864af29669ecf4012855",
+    "catalog220/auto-plain.log": "d2719b3e9c30ba6f8f73c3f6f016810e3ad81feaf93d9d4115c924486caa4917",
+    "catalog220/explicit-native/report.json": "4fabae8a382a23aaa66fc2f27613edee80daa2cc8993e09d5c812e2218fbb508",
+    "catalog220/explicit-native.log": "ad6d3919cf98a1f22f9304c6019599f8e1e0e58db5426ab79d71a9f0daa43d59",
+    "catalog220/lessons-native/report.json": "6f0f9d6898fdc15ea2eb9bae5e8bd323b673305b6185a7a75c6a87f1dbc44925",
+    "catalog220/shared-native/report.json": "629dc954d40a334af47873ee88831cd7fd189ff2bb597d7ab3cc44a5757ccc3a",
+    "catalog220/shared-native.log": "22763094a808eebac48473b57e7d1346bb7be55e02c71ca73b5d28de6114e95b",
+    "combined218/lessons-plain/report.json": "014e32fe09878734ab43ddc801b59a263385d4aceb21b9c1d93da080eaa040ca",
+    "request216/full1/report.json": "f386b1303c4c28ada5d8526b319331f9fd4701746483814e5b3962426e223d7b",
+    "request216/full1.log": "bdeded3ac033d6f86a9bc6beb2698b7a121e2993f03ff696fc18a86ea04299ea"
+  }
+}
