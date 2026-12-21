@@ -72,14 +72,16 @@ xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 
 `HttpServer`、已冻结的路由表和虚拟主机都提供 `startMany` 和 `startManyTls`。HTTPS 版本对列表内的地址使用同一个 TLS 上下文。可以通过 `AcceptQueueLimit` 调整接受队列上限。`ReusePort` 选择原生端口复用模式，支持情况取决于系统。[监听测试](test/endpoints_contract.xl)验证五个端点共享端口，以及后续绑定失败后前面端点的释放。
 
-从 `HttpServer.defaults()` 取得配置，再调整 `config.Listen`。它是所有端点共用的值模板，启动时复制。保留默认地址选项可沿用 Windows 的独占绑定与 Linux 的地址复用。地址仍通过启动参数传入，不支持为列表中的某一项单独设置选项。
+从 `HttpServer.defaults()` 取得配置，再调整 `config.Listen`。传入单个地址或 `NetAddressList` 时，启动函数会把这份配置复制给每个地址。保留默认地址选项可沿用 Windows 的独占绑定与 Linux 的地址复用。
+
+需要逐个设置时，参照[按地址分配工作线程](examples/serve_worker_addresses.xl)。用 `HttpListenerList.open()` 创建列表，每次 `add(address, listener)` 都复制地址和当前的 `HttpListenConfig`。可从 `config.Listen` 取得初值。列表传给 `startMany`、`startManyTls`、`startManyEvents` 或 `startManyEventsTls` 时，逐项设置取代 `config.Listen`，服务级配置和 TLS 上下文仍然共用。空列表会抛错，启动完成后可以立即关闭列表。
 
 - `config.AcceptQueueLimit` 限制整个服务的接受队列。`config.Listen.AcceptQueueLimit`、`AcceptConcurrency`、`Backlog` 分别控制单个监听器的队列、并发接受数和系统监听队列。
 - 默认按 `XNET_ACCEPT_ROUND_ROBIN` 分发连接。设为 `XNET_ACCEPT_LOCAL` 时，由 `Affinity` 对工作线程总数取余选择线程。见[指定处理线程](examples/listener_options.xl)。
 - `config.Listen.ReusePort` 只设置监听器的端口选项。`config.ReusePort` 选择服务级端口复用模式，此时 XRT 为每个工作线程创建监听器，覆盖线程选择、分发、独占和端口复用设置。
 - `config.Listen.Stream` 控制读取模式、缓冲区、写入水位和 TCP 选项。内核收发缓冲区大小为 0 时继承引擎值。`KeepAlive` 控制 TCP 保活。HTTP 空闲超时使用 `config.IdleTimeout`。
 
-[参数测试](test/listener_options_contract.xl)覆盖默认值、无效选项和修正后重新启动。[配置性能对照](bench/listen_workload.xl)只测默认值构造与字段修改，不含网络和回调开销。
+[参数测试](test/listener_options_contract.xl)覆盖默认值、无效选项和修正后重新启动。[配置性能对照](bench/listen_workload.xl)使用 `tools/check_xhttp_server_bench.py --workload listen`，分别比较默认值构造与字段修改、两个监听器和五个监听器的配置。手写 C 使用栈数组，xlang 包含列表创建、扩容和关闭，不含网络和回调开销。
 
 - `HttpServer.start(engine, address, config, request, shutdown)` 启动一个明文端点。由 `HttpServer.defaults()` 取得原生 HTTP 配置和毫秒超时。`localPort()` 查询实际绑定端口，`stats()` 取得原生统计快照。
 - `HttpServer.startTls(engine, address, config, context, request, shutdown)` 启动 HTTPS 端点。第二个重载在 `context` 后接收 `TlsStreamOptions`，可设置握手和关闭超时。显式 ALPN 使用 `http/1.1`；空列表保留无 ALPN 的配置。

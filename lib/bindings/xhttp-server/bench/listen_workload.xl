@@ -9,6 +9,47 @@ extern "xhttpServiceBenchHeap" @header("server_reference.h") @no_raise @c_output
 extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
 extern "xhttpServiceBenchListen" @header("server_reference.h") @no_raise func cListen(c_int count) as uint64
 
+extern "xhttpServiceBenchPrepareList" @header("server_reference.h") @no_raise func prepareList() as bool
+extern "xhttpServiceBenchList" @header("server_reference.h") @no_raise func cList(c_int count, c_int width) as uint64
+
+// Both sides reuse prepared addresses. Include list ownership and growth,
+// but keep address parsing, socket binding and connection traffic outside.
+func measureList(bool native, int count, int width)
+    assert prepareList()
+    auto first = NetAddress.loopback(4, 1)
+    auto second = NetAddress.loopback(4, 2)
+    auto third = NetAddress.loopback(4, 3)
+    auto fourth = NetAddress.loopback(4, 4)
+    auto fifth = NetAddress.loopback(4, 5)
+    uint64 sum = 0
+    auto before = heap()
+    c_double start = now()
+    if native then
+        sum = cList(c_int(count), c_int(width))
+    else
+        for i in range(count)
+            auto list = server.HttpListenerList.open()
+            auto options = server.HttpServer.defaults().Listen
+            options.Distribution = server.XNET_ACCEPT_LOCAL
+            options.Affinity = uint64(i)
+            list.add(first, options)
+            options.Affinity = uint64(i + 1)
+            list.add(second, options)
+            if width == 5 then
+                list.add(third, options)
+                list.add(fourth, options)
+                list.add(fifth, options)
+            end
+            sum += uint64(list.count)
+            list.close()
+        end
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    assert sum == uint64(count * width)
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
 // Construct defaults and override only the listener. No sockets or callbacks are involved.
 func measure(bool native, int count)
     uint64 sum = 0
@@ -34,9 +75,16 @@ end
 
 func main(...) as int
     auto args = os.args()
-    assert args.length == 3 and (args[1] == "c" or args[1] == "xlang")
+    assert (args.length == 3 or args.length == 4) and (args[1] == "c" or args[1] == "xlang")
     bool native = args[1] == "c"
-    measure(native, 1)
-    measure(native, int(args[2]))
+    if args.length == 3 or args[3] == "defaults" then
+        measure(native, 1)
+        measure(native, int(args[2]))
+    else
+        assert args[3] == "pair" or args[3] == "five"
+        int width = args[3] == "pair" ? 2 : 5
+        measureList(native, 1, width)
+        measureList(native, int(args[2]), width)
+    end
     return 0
 end

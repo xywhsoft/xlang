@@ -361,23 +361,93 @@ static bool borrowHandle(xvalue* object, const XL6_NativeHandlePolicyV1* policy,
     return handle && xl6NativeHandleAccessBeginV1(handle, policy, XL6_NATIVE_HANDLE_ACCESS_CALL_V1, access);
 }
 
+static void configureListen(xnetlistenconfig* listen, const XL6HttpListenConfig* config)
+{
+    listen->Stream = config->Stream;
+    listen->Affinity = config->Affinity;
+    listen->AcceptConcurrency = config->AcceptConcurrency;
+    listen->AcceptQueueLimit = config->AcceptQueueLimit;
+    listen->Backlog = config->Backlog;
+    listen->Distribution = config->Distribution;
+    listen->ReuseAddress = config->ReuseAddress;
+    listen->ReusePort = config->ReusePort;
+    listen->ExclusiveAddress = config->ExclusiveAddress;
+    listen->IPv6Only = config->IPv6Only;
+}
+
+/* Small lists keep the endpoint snapshots in the handle itself. No address
+ * or configuration supplied by the application escapes add(). */
+struct XL6HttpListenerList {
+    size_t count, capacity;
+    xnetlistenconfig* entries;
+    xnetlistenconfig local[4];
+};
+
+int xl6HttpListenerListOpen(XL6HttpListenerList** output)
+{
+    XL6HttpListenerList* list = xrtCalloc(1, sizeof(*list));
+    *output = list;
+    if (!list) return -1;
+    list->entries = list->local;
+    list->capacity = sizeof(list->local) / sizeof(*list->local);
+    return 0;
+}
+
+void xl6HttpListenerListDrop(XL6HttpListenerList* list)
+{
+    if (!list) return;
+    if (list->entries != list->local) xrtFree(list->entries);
+    xrtFree(list);
+}
+
+static bool destroyListenerList(void* list)
+{
+    xl6HttpListenerListDrop(list);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6HttpListenerListPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xhttp-server.listeners", .watchAlignment = 1, .callAlignment = 1, .Destroy = destroyListenerList
+};
+
+size_t xl6HttpListenerListCount(const XL6HttpListenerList* list)
+{
+    return list->count;
+}
+
+bool xl6HttpListenerListAdd(XL6HttpListenerList* list, xvalue* address, const XL6HttpListenConfig* config)
+{
+    XL6_NativeHandleAccessV1 access = {0};
+    if (!borrowHandle(address, xl6NetAddressHandlePolicyV1Get(), &access)) return false;
+    xnetlistenconfig item = {0};
+    item.Address = *(const xnetaddr*)access.raw;
+    if (!xl6NativeHandleAccessEndV1(&access)) return false;
+    configureListen(&item, config);
+    if (list->count == list->capacity) {
+        if (list->capacity > SIZE_MAX / sizeof(item) / 2) {
+            xrtSetErrorKind(XERR_RANGE);
+            return false;
+        }
+        size_t capacity = list->capacity * 2;
+        bool local = list->entries == list->local;
+        xnetlistenconfig* grown = xrtRealloc(local ? NULL : list->entries, capacity * sizeof(item));
+        if (!grown) return false;
+        if (local) memcpy(grown, list->local, sizeof(list->local));
+        list->entries = grown;
+        list->capacity = capacity;
+    }
+    list->entries[list->count++] = item;
+    return true;
+}
+
 static void configureService(xhttpserverconfig* output, const XL6HttpServiceConfig* config)
 {
     xrtHttpServerConfigInit(output);
     output->Network.AcceptQueueLimit = config->AcceptQueueLimit;
     output->Network.SharedPort = config->SharedPort;
     output->Network.Mode = config->ReusePort ? XNET_SERVER_REUSE_PORT : XNET_SERVER_SHARED;
-    xnetlistenconfig* listen = &output->Network.Listen;
-    listen->Stream = config->Listen.Stream;
-    listen->Affinity = config->Listen.Affinity;
-    listen->AcceptConcurrency = config->Listen.AcceptConcurrency;
-    listen->AcceptQueueLimit = config->Listen.AcceptQueueLimit;
-    listen->Backlog = config->Listen.Backlog;
-    listen->Distribution = config->Listen.Distribution;
-    listen->ReuseAddress = config->Listen.ReuseAddress;
-    listen->ReusePort = config->Listen.ReusePort;
-    listen->ExclusiveAddress = config->Listen.ExclusiveAddress;
-    listen->IPv6Only = config->Listen.IPv6Only;
+    configureListen(&output->Network.Listen, &config->Listen);
     output->Http1 = config->Http1;
     output->WriteSize = config->WriteSize;
     output->HeaderTimeout = config->HeaderTimeout;
@@ -424,9 +494,29 @@ static bool startMany(ServiceStart* start, xvalue* engine, xvalue* addresses)
     return ok;
 }
 
-static bool launch(ServiceStart* start, xvalue* engine, xvalue* address, bool many)
+typedef struct ServiceEndpoints {
+    xvalue* address;
+    bool many;
+    const XL6HttpListenerList* listeners;
+} ServiceEndpoints;
+
+static bool launch(ServiceStart* start, xvalue* engine, ServiceEndpoints endpoints)
 {
-    if (many) return startMany(start, engine, address);
+    if (endpoints.listeners) {
+        const XL6HttpListenerList* list = endpoints.listeners;
+        if (!list->count) {
+            xrtSetErrorKind(XERR_RANGE);
+            return false;
+        }
+        /* The call pins the list until XRT has copied all descriptions. */
+        xnetserverconfig* group = &start->Config.Network;
+        group->Listen = list->entries[0];
+        group->AdditionalCount = list->count - 1;
+        group->Additional = group->AdditionalCount ? list->entries + 1 : NULL;
+        return xl6ForeignNetClientVisitV1(engine, NULL, startOnEngine, start);
+    }
+    xvalue* address = endpoints.address;
+    if (endpoints.many) return startMany(start, engine, address);
     XL6_NativeHandleAccessV1 access = {0};
     if (!borrowHandle(address, xl6NetAddressHandlePolicyV1Get(), &access)) return false;
     start->Config.Network.Listen.Address = *(const xnetaddr*)access.raw;
@@ -442,7 +532,7 @@ static void releaseRouterTls(xhttpserver* server, void* data)
     if (primary) xrtSetErrorTake(primary);
 }
 
-static int startRouter(bool many, xhttpserverrouter* router, xhttpservermux* mux, xvalue* engine, xvalue* address,
+static int startRouter(ServiceEndpoints endpoints, xhttpserverrouter* router, xhttpservermux* mux, xvalue* engine,
     const XL6HttpServiceConfig* config, const xhttpservertlsconfig* tls, xvalue* tlsOwner, xhttpserver** output)
 {
     *output = NULL;
@@ -456,7 +546,7 @@ static int startRouter(bool many, xhttpserverrouter* router, xhttpservermux* mux
         if (!start.Events.Data) return -1;
         start.Events.Shutdown = releaseRouterTls;
     }
-    bool started = launch(&start, handle, address, many);
+    bool started = launch(&start, handle, endpoints);
     if (!start.Native) {
         if (start.Events.Data) releaseRouterTls(NULL, start.Events.Data);
         return -1;
@@ -479,7 +569,7 @@ int xl6HttpRouterObserve(xhttpserverrouter* router, xvalue* engine, xvalue* addr
     ServiceStart start = {.Router = router, .Events = *observer};
     xvalue* handle = xrtValueObjectGet(engine, XRT_STR_LITERAL("handle"));
     configureService(&start.Config, config);
-    bool ok = handle && launch(&start, handle, address, false);
+    bool ok = handle && launch(&start, handle, (ServiceEndpoints){.address = address});
     if (!start.Native) {
         observer->Shutdown(NULL, observer->Data);
         return -1;
@@ -495,13 +585,13 @@ int xl6HttpRouterObserve(xhttpserverrouter* router, xvalue* engine, xvalue* addr
 int xl6HttpServerRouterStart(xhttpserverrouter* router, xvalue* engine, xvalue* address,
     const XL6HttpServiceConfig* config, xhttpserver** output)
 {
-    return startRouter(false, router, NULL, engine, address, config, NULL, NULL, output);
+    return startRouter((ServiceEndpoints){.address = address}, router, NULL, engine, config, NULL, NULL, output);
 }
 
 int xl6HttpServerRouterStartMany(xhttpserverrouter* router, xvalue* engine, xvalue* addresses,
     const XL6HttpServiceConfig* config, xhttpserver** output)
 {
-    return startRouter(true, router, NULL, engine, addresses, config, NULL, NULL, output);
+    return startRouter((ServiceEndpoints){.address = addresses, .many = true}, router, NULL, engine, config, NULL, NULL, output);
 }
 
 int xl6HttpEventSetOpen(const XL6HttpEventHandlers* handlers, const XL6HttpServiceOwner* owner,
@@ -538,7 +628,7 @@ const XL6_ForeignViewDescriptorV1 xl6HttpEventSetPolicy = {
     .family = "xhttp-server.events", .watchAlignment = 1, .callAlignment = 1, .Destroy = destroyEventSet
 };
 
-static int startService(bool many, xhttpserverrouter* router, xhttpservermux* mux, xvalue* engine, xvalue* address, const XL6HttpServiceConfig* config,
+static int startService(ServiceEndpoints endpoints, xhttpserverrouter* router, xhttpservermux* mux, xvalue* engine, const XL6HttpServiceConfig* config,
     const xhttpservertlsconfig* tls, xvalue* tlsOwner, const XL6HttpServiceHandlers* handlers,
     const XL6HttpServiceOwner* owner, const XL6HttpEventHandlers* events, xhttpserver** output)
 {
@@ -579,7 +669,7 @@ static int startService(bool many, xhttpserverrouter* router, xhttpservermux* mu
     start.Events.Request = request;
     start.Events.Shutdown = shutdownService;
     start.Events.Data = callbacks;
-    bool started = launch(&start, engineHandle, address, many);
+    bool started = launch(&start, engineHandle, endpoints);
     if (!start.Native) {
         releaseCallbacks(callbacks);
         return -1;
@@ -595,16 +685,16 @@ static int startService(bool many, xhttpserverrouter* router, xhttpservermux* mu
 int xl6HttpServiceStart(xvalue* engine, xvalue* address, const XL6HttpServiceConfig* config,
     const XL6HttpServiceHandlers* handlers, const XL6HttpServiceOwner* owner, xhttpserver** output)
 {
-    return startService(false, NULL, NULL, engine, address, config, NULL, NULL, handlers, owner, NULL, output);
+    return startService((ServiceEndpoints){.address = address}, NULL, NULL, engine, config, NULL, NULL, handlers, owner, NULL, output);
 }
 
 int xl6HttpServiceStartMany(xvalue* engine, xvalue* addresses, const XL6HttpServiceConfig* config,
     const XL6HttpServiceHandlers* handlers, const XL6HttpServiceOwner* owner, xhttpserver** output)
 {
-    return startService(true, NULL, NULL, engine, addresses, config, NULL, NULL, handlers, owner, NULL, output);
+    return startService((ServiceEndpoints){.address = addresses, .many = true}, NULL, NULL, engine, config, NULL, NULL, handlers, owner, NULL, output);
 }
 
-static int startTls(bool many, xhttpserverrouter* router, xhttpservermux* mux, xvalue* engine, xvalue* address, const XL6HttpServiceConfig* config,
+static int startTls(ServiceEndpoints endpoints, xhttpserverrouter* router, xhttpservermux* mux, xvalue* engine, const XL6HttpServiceConfig* config,
     xvalue* context, xvalue* options, const XL6HttpServiceHandlers* handlers,
     const XL6HttpServiceOwner* owner, const XL6HttpEventHandlers* events, xhttpserver** output)
 {
@@ -640,8 +730,8 @@ static int startTls(bool many, xhttpserverrouter* router, xhttpservermux* mux, x
        Only the optional callback userdata requires a lasting role owner. */
     xvalue* tlsOwner = role->selector.data || role->resumeLookup.data ? roleAccess.value : NULL;
     int result = (router || mux) && !events
-        ? startRouter(many, router, mux, engine, address, config, &tls, tlsOwner, output)
-        : startService(many, router, mux, engine, address, config, &tls, tlsOwner, handlers, owner, events, output);
+        ? startRouter(endpoints, router, mux, engine, config, &tls, tlsOwner, output)
+        : startService(endpoints, router, mux, engine, config, &tls, tlsOwner, handlers, owner, events, output);
     xerror* primary = result ? xrtTakeError() : NULL;
     if (!xl6NativeHandleAccessEndV1(&roleAccess) && !result) {
         xl6HttpServiceDropStartup(*output);
@@ -652,68 +742,90 @@ static int startTls(bool many, xhttpserverrouter* router, xhttpservermux* mux, x
     return result;
 }
 
-int xl6HttpStartWithEvents(xhttpserverrouter* router, xhttpservermux* mux, bool many,
-    xvalue* engine, xvalue* address, const XL6HttpServiceConfig* config, xvalue* context,
+static int startWithEvents(ServiceEndpoints endpoints, xhttpserverrouter* router, xhttpservermux* mux,
+    xvalue* engine, const XL6HttpServiceConfig* config, xvalue* context,
     xvalue* options, XL6HttpEventSet* set, xhttpserver** output)
 {
     const XL6HttpEventHandlers* events = &set->Handlers;
     XL6HttpServiceHandlers callbacks = {events->Request, events->Shutdown, events->Data};
     /* Take a separate owner for this server. Closing the public set or
      * starting another listener never invalidates a running callback. */
-    if (context) return startTls(many, router, mux, engine, address, config, context, options,
+    if (context) return startTls(endpoints, router, mux, engine, config, context, options,
         &callbacks, &set->Owner, events, output);
-    return startService(many, router, mux, engine, address, config, NULL, NULL,
+    return startService(endpoints, router, mux, engine, config, NULL, NULL,
         &callbacks, &set->Owner, events, output);
+}
+
+int xl6HttpStartWithEvents(xhttpserverrouter* router, xhttpservermux* mux, bool many,
+    xvalue* engine, xvalue* address, const XL6HttpServiceConfig* config, xvalue* context,
+    xvalue* options, XL6HttpEventSet* set, xhttpserver** output)
+{
+    return startWithEvents((ServiceEndpoints){.address = address, .many = many}, router, mux,
+        engine, config, context, options, set, output);
+}
+
+int xl6HttpStartListed(xhttpserverrouter* router, xhttpservermux* mux, xvalue* engine,
+    const XL6HttpListenerList* list, const XL6HttpServiceConfig* config, xvalue* context,
+    xvalue* options, const XL6HttpServiceHandlers* handlers, const XL6HttpServiceOwner* owner,
+    XL6HttpEventSet* events, xhttpserver** output)
+{
+    ServiceEndpoints endpoints = {.listeners = list};
+    if (events) return startWithEvents(endpoints, router, mux, engine, config, context, options, events, output);
+    if (context) return startTls(endpoints, router, mux, engine, config, context, options,
+        handlers, owner, NULL, output);
+    if (handlers) return startService(endpoints, router, mux, engine, config, NULL, NULL,
+        handlers, owner, NULL, output);
+    return startRouter(endpoints, router, mux, engine, config, NULL, NULL, output);
 }
 
 int xl6HttpServiceStartTls(xvalue* engine, xvalue* address, const XL6HttpServiceConfig* config,
     xvalue* context, xvalue* options, const XL6HttpServiceHandlers* handlers, const XL6HttpServiceOwner* owner,
     xhttpserver** output)
 {
-    return startTls(false, NULL, NULL, engine, address, config, context, options, handlers, owner, NULL, output);
+    return startTls((ServiceEndpoints){.address = address}, NULL, NULL, engine, config, context, options, handlers, owner, NULL, output);
 }
 
 int xl6HttpServiceStartManyTls(xvalue* engine, xvalue* addresses, const XL6HttpServiceConfig* config,
     xvalue* context, xvalue* options, const XL6HttpServiceHandlers* handlers, const XL6HttpServiceOwner* owner,
     xhttpserver** output)
 {
-    return startTls(true, NULL, NULL, engine, addresses, config, context, options, handlers, owner, NULL, output);
+    return startTls((ServiceEndpoints){.address = addresses, .many = true}, NULL, NULL, engine, config, context, options, handlers, owner, NULL, output);
 }
 
 int xl6HttpServerRouterStartTls(xhttpserverrouter* router, xvalue* engine, xvalue* address,
     const XL6HttpServiceConfig* config, xvalue* context, xvalue* options, xhttpserver** output)
 {
-    return startTls(false, router, NULL, engine, address, config, context, options, NULL, NULL, NULL, output);
+    return startTls((ServiceEndpoints){.address = address}, router, NULL, engine, config, context, options, NULL, NULL, NULL, output);
 }
 
 int xl6HttpServerRouterStartManyTls(xhttpserverrouter* router, xvalue* engine, xvalue* addresses,
     const XL6HttpServiceConfig* config, xvalue* context, xvalue* options, xhttpserver** output)
 {
-    return startTls(true, router, NULL, engine, addresses, config, context, options, NULL, NULL, NULL, output);
+    return startTls((ServiceEndpoints){.address = addresses, .many = true}, router, NULL, engine, config, context, options, NULL, NULL, NULL, output);
 }
 
 int xl6HttpServerMuxStart(xhttpservermux* mux, xvalue* engine, xvalue* address,
     const XL6HttpServiceConfig* config, xhttpserver** output)
 {
-    return startRouter(false, NULL, mux, engine, address, config, NULL, NULL, output);
+    return startRouter((ServiceEndpoints){.address = address}, NULL, mux, engine, config, NULL, NULL, output);
 }
 
 int xl6HttpServerMuxStartMany(xhttpservermux* mux, xvalue* engine, xvalue* addresses,
     const XL6HttpServiceConfig* config, xhttpserver** output)
 {
-    return startRouter(true, NULL, mux, engine, addresses, config, NULL, NULL, output);
+    return startRouter((ServiceEndpoints){.address = addresses, .many = true}, NULL, mux, engine, config, NULL, NULL, output);
 }
 
 int xl6HttpServerMuxStartTls(xhttpservermux* mux, xvalue* engine, xvalue* address,
     const XL6HttpServiceConfig* config, xvalue* context, xvalue* options, xhttpserver** output)
 {
-    return startTls(false, NULL, mux, engine, address, config, context, options, NULL, NULL, NULL, output);
+    return startTls((ServiceEndpoints){.address = address}, NULL, mux, engine, config, context, options, NULL, NULL, NULL, output);
 }
 
 int xl6HttpServerMuxStartManyTls(xhttpservermux* mux, xvalue* engine, xvalue* addresses,
     const XL6HttpServiceConfig* config, xvalue* context, xvalue* options, xhttpserver** output)
 {
-    return startTls(true, NULL, mux, engine, addresses, config, context, options, NULL, NULL, NULL, output);
+    return startTls((ServiceEndpoints){.address = addresses, .many = true}, NULL, mux, engine, config, context, options, NULL, NULL, NULL, output);
 }
 
 static bool destroyService(void* raw)

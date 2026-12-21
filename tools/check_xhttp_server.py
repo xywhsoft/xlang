@@ -119,6 +119,7 @@ def main():
                             "resume_upload": "200 resumed",
                             "stream_upload": "200 received 5", "default_route": "200 home\n404 missing",
                             "listener_options": "worker 1",
+                            "serve_worker_addresses": "127.0.0.1 worker-0\n127.0.0.2 worker-1",
                             "serve_two_addresses": "127.0.0.1 public\n127.0.0.2 staff",
                             "upgrade_echo": "101 hello", "upgrade_echo_tls": "101 secure hello",
                             "serve_static_site": "200 ready", "open_site_index": "206 ead",

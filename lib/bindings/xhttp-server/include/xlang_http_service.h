@@ -94,6 +94,115 @@ typedef struct XL6HttpEventSet XL6HttpEventSet;
 extern const XL6_ForeignViewDescriptorV1 xl6HttpEventSetPolicy;
 int xl6HttpEventSetOpen(const XL6HttpEventHandlers*, const XL6HttpServiceOwner*, XL6HttpEventSet**);
 void xl6HttpEventSetDrop(XL6HttpEventSet*);
+typedef struct XL6HttpListenerList XL6HttpListenerList;
+extern const XL6_ForeignViewDescriptorV1 xl6HttpListenerListPolicy;
+int xl6HttpListenerListOpen(XL6HttpListenerList**);
+void xl6HttpListenerListDrop(XL6HttpListenerList*);
+bool xl6HttpListenerListAdd(XL6HttpListenerList*, xvalue*, const XL6HttpListenConfig*);
+size_t xl6HttpListenerListCount(const XL6HttpListenerList*);
+
+int xl6HttpStartListed(xhttpserverrouter*, xhttpservermux*, xvalue*,
+    const XL6HttpListenerList*, const XL6HttpServiceConfig*, xvalue*, xvalue*,
+    const XL6HttpServiceHandlers*, const XL6HttpServiceOwner*, XL6HttpEventSet*, xhttpserver**);
+
+static inline int xl6HttpServiceStartListed(xvalue* engine,
+    const XL6HttpListenerList* list, const XL6HttpServiceConfig* config,
+    const XL6HttpServiceHandlers* handlers, const XL6HttpServiceOwner* owner, xhttpserver** output)
+{
+    return xl6HttpStartListed(NULL, NULL, engine, list, config, NULL, NULL,
+        handlers, owner, NULL, output);
+}
+
+static inline int xl6HttpServiceStartListedTls(xvalue* engine,
+    const XL6HttpListenerList* list, const XL6HttpServiceConfig* config, xvalue* context, xvalue* options,
+    const XL6HttpServiceHandlers* handlers, const XL6HttpServiceOwner* owner, xhttpserver** output)
+{
+    return xl6HttpStartListed(NULL, NULL, engine, list, config, context, options,
+        handlers, owner, NULL, output);
+}
+#define xl6HttpServiceStartListedTlsWithOptions xl6HttpServiceStartListedTls
+
+static inline int xl6HttpServiceStartListedEvents(xvalue* engine,
+    const XL6HttpListenerList* list, const XL6HttpServiceConfig* config,
+    XL6HttpEventSet* events, xhttpserver** output)
+{
+    return xl6HttpStartListed(NULL, NULL, engine, list, config, NULL, NULL,
+        NULL, NULL, events, output);
+}
+
+static inline int xl6HttpServiceStartListedEventsTls(xvalue* engine,
+    const XL6HttpListenerList* list, const XL6HttpServiceConfig* config, xvalue* context, xvalue* options,
+    XL6HttpEventSet* events, xhttpserver** output)
+{
+    return xl6HttpStartListed(NULL, NULL, engine, list, config, context, options,
+        NULL, NULL, events, output);
+}
+#define xl6HttpServiceStartListedEventsTlsWithOptions xl6HttpServiceStartListedEventsTls
+
+static inline int xl6HttpServerRouterStartListed(xhttpserverrouter* router, xvalue* engine,
+    const XL6HttpListenerList* list, const XL6HttpServiceConfig* config, xhttpserver** output)
+{
+    return xl6HttpStartListed(router, NULL, engine, list, config, NULL, NULL,
+        NULL, NULL, NULL, output);
+}
+
+static inline int xl6HttpServerRouterStartListedTls(xhttpserverrouter* router, xvalue* engine,
+    const XL6HttpListenerList* list, const XL6HttpServiceConfig* config, xvalue* context, xvalue* options, xhttpserver** output)
+{
+    return xl6HttpStartListed(router, NULL, engine, list, config, context, options,
+        NULL, NULL, NULL, output);
+}
+#define xl6HttpServerRouterStartListedTlsWithOptions xl6HttpServerRouterStartListedTls
+
+static inline int xl6HttpServerRouterStartListedEvents(xhttpserverrouter* router, xvalue* engine,
+    const XL6HttpListenerList* list, const XL6HttpServiceConfig* config,
+    XL6HttpEventSet* events, xhttpserver** output)
+{
+    return xl6HttpStartListed(router, NULL, engine, list, config, NULL, NULL,
+        NULL, NULL, events, output);
+}
+
+static inline int xl6HttpServerRouterStartListedEventsTls(xhttpserverrouter* router, xvalue* engine,
+    const XL6HttpListenerList* list, const XL6HttpServiceConfig* config, xvalue* context, xvalue* options,
+    XL6HttpEventSet* events, xhttpserver** output)
+{
+    return xl6HttpStartListed(router, NULL, engine, list, config, context, options,
+        NULL, NULL, events, output);
+}
+#define xl6HttpServerRouterStartListedEventsTlsWithOptions xl6HttpServerRouterStartListedEventsTls
+
+static inline int xl6HttpServerMuxStartListed(xhttpservermux* mux, xvalue* engine,
+    const XL6HttpListenerList* list, const XL6HttpServiceConfig* config, xhttpserver** output)
+{
+    return xl6HttpStartListed(NULL, mux, engine, list, config, NULL, NULL,
+        NULL, NULL, NULL, output);
+}
+
+static inline int xl6HttpServerMuxStartListedTls(xhttpservermux* mux, xvalue* engine,
+    const XL6HttpListenerList* list, const XL6HttpServiceConfig* config, xvalue* context, xvalue* options, xhttpserver** output)
+{
+    return xl6HttpStartListed(NULL, mux, engine, list, config, context, options,
+        NULL, NULL, NULL, output);
+}
+#define xl6HttpServerMuxStartListedTlsWithOptions xl6HttpServerMuxStartListedTls
+
+static inline int xl6HttpServerMuxStartListedEvents(xhttpservermux* mux, xvalue* engine,
+    const XL6HttpListenerList* list, const XL6HttpServiceConfig* config,
+    XL6HttpEventSet* events, xhttpserver** output)
+{
+    return xl6HttpStartListed(NULL, mux, engine, list, config, NULL, NULL,
+        NULL, NULL, events, output);
+}
+
+static inline int xl6HttpServerMuxStartListedEventsTls(xhttpservermux* mux, xvalue* engine,
+    const XL6HttpListenerList* list, const XL6HttpServiceConfig* config, xvalue* context, xvalue* options,
+    XL6HttpEventSet* events, xhttpserver** output)
+{
+    return xl6HttpStartListed(NULL, mux, engine, list, config, context, options,
+        NULL, NULL, events, output);
+}
+#define xl6HttpServerMuxStartListedEventsTlsWithOptions xl6HttpServerMuxStartListedEventsTls
+
 int xl6HttpStartWithEvents(xhttpserverrouter*, xhttpservermux*, bool,
     xvalue*, xvalue*, const XL6HttpServiceConfig*, xvalue*, xvalue*, XL6HttpEventSet*, xhttpserver**);
 

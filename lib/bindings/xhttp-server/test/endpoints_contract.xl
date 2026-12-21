@@ -1,6 +1,10 @@
 import "xhttp-server" as server
 from "../examples/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
 
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
 func finish(server.HttpServer service)
     assert service.drain()
     auto done = service.waitAsync()
@@ -70,8 +74,113 @@ func serve(NetEngine engine, int mode, bool secure) as server.HttpServer
     end
 end
 
-func probe(NetEngine engine, int mode, bool secure)
-    auto service = serve(engine, mode, secure)
+// Cover all three service owners with and without the event set. Every
+// caller releases the list and its event set before the first request.
+func startListed(NetEngine engine, server.HttpListenerList list, int mode, bool secure) as server.HttpServer
+    auto config = server.HttpServer.defaults()
+    config.SharedPort = true
+    auto events = server.HttpServerEvents.open(answer)
+    auto router = server.HttpServerRouter.open(server.HttpServerRouter.defaults())
+    auto sites = server.HttpServerMux.open(server.HttpServerMux.defaults())
+    try
+        router.get("/", route)
+        router.freeze()
+        sites.setHost("localhost", router)
+        if secure then
+            auto role = lessonServerContext()
+            if mode == 0 then
+                return server.HttpServer.startManyTls(engine, list, config, role, answer)
+            elseif mode == 1 then
+                return router.startManyTls(engine, list, config, role, TlsStreamOptions())
+            elseif mode == 2 then
+                return sites.startManyTls(engine, list, config, role)
+            elseif mode == 3 then
+                return server.HttpServer.startManyEventsTls(engine, list, config, role, TlsStreamOptions(), events)
+            elseif mode == 4 then
+                return router.startManyEventsTls(engine, list, config, role, events)
+            end
+            return sites.startManyEventsTls(engine, list, config, role, TlsStreamOptions(), events)
+        end
+        if mode == 0 then
+            return server.HttpServer.startMany(engine, list, config, answer)
+        elseif mode == 1 then
+            return router.startMany(engine, list, config)
+        elseif mode == 2 then
+            return sites.startMany(engine, list, config)
+        elseif mode == 3 then
+            return server.HttpServer.startManyEvents(engine, list, config, events)
+        elseif mode == 4 then
+            return router.startManyEvents(engine, list, config, events)
+        end
+        return sites.startManyEvents(engine, list, config, events)
+    finally
+        sites.close()
+        router.close()
+        events.close()
+    end
+end
+
+func serveListed(NetEngine engine, int mode, bool secure) as server.HttpServer
+    auto list = server.HttpListenerList.open()
+    try
+        auto config = server.HttpServer.defaults()
+        config.Listen.Distribution = server.XNET_ACCEPT_LOCAL
+        config.Listen.Affinity = uint64(0)
+        list.add(NetAddress("127.0.0.1", 0), config.Listen)
+        list.add(NetAddress("127.0.0.2", 0), config.Listen)
+        list.add(NetAddress("127.0.0.3", 0), config.Listen)
+        list.add(NetAddress("127.0.0.4", 0), config.Listen)
+        config.Listen.Affinity = uint64(1)
+        auto fifth = NetAddress("127.0.0.5", 0)
+        if mode == 0 and not secure then
+            bool refused = false
+            bool injected = false
+            assert failAfter(uint64(0))
+            try
+                list.add(fifth, config.Listen)
+            catch Error
+                refused = true
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            assert injected and refused and list.count == c_size(4)
+        end
+        list.add(fifth, config.Listen)
+        config.Listen.Affinity = uint64(0)
+        assert list.count == c_size(5)
+        return startListed(engine, list, mode, secure)
+    finally
+        list.close()
+    end
+end
+
+func listFailures(NetEngine engine)
+    auto config = server.HttpServer.defaults()
+    auto list = server.HttpListenerList.open()
+    auto alias = list
+    int rejected = 0
+    try
+        finish(server.HttpServer.startMany(engine, list, config, answer))
+    catch Error
+        rejected += 1
+    end
+    assert list.count == c_size(0)
+    list.close()
+    try
+        alias.add(NetAddress.loopback(4, 0), config.Listen)
+    catch Error
+        rejected += 1
+    end
+    try
+        finish(server.HttpServer.startMany(engine, alias, config, answer))
+    catch Error
+        rejected += 1
+    end
+    assert rejected == 3
+end
+
+func probe(NetEngine engine, server.HttpServer service, bool secure)
     try
         assert service.endpointCount == c_size(5) and service.listenerCount == c_size(5)
         int port = int(service.localPort())
@@ -145,8 +254,13 @@ func main(...) as int
     try
         rollback(engine)
         for mode in range(3)
-            probe(engine, int(mode), false)
-            probe(engine, int(mode), true)
+            probe(engine, serve(engine, int(mode), false), false)
+            probe(engine, serve(engine, int(mode), true), true)
+        end
+        listFailures(engine)
+        for mode in range(6)
+            probe(engine, serveListed(engine, int(mode), false), false)
+            probe(engine, serveListed(engine, int(mode), true), true)
         end
     finally
         engine.close()

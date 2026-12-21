@@ -9,7 +9,9 @@ typedef struct ServiceHeap {
 } ServiceHeap;
 
 void xhttpServiceBenchHeap(ServiceHeap* output);
+bool xhttpServiceBenchPrepareList(void);
 uint64 xhttpServiceBenchListen(int count);
+uint64 xhttpServiceBenchList(int count, int width);
 void* xhttpServiceBenchStart(xvalue* engine);
 void* xhttpServiceBenchStartRouter(xvalue* engine);
 void* xhttpServiceBenchStartStream(xvalue* engine, bool copy, bool pause);

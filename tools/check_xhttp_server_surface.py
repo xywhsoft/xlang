@@ -72,6 +72,7 @@ MAPPED = {
     "ServerStats": "HttpServer.stats HttpServerControl.stats",
     "ServerSecure": "HttpServer.secure",
     "ServerEndpointCount": "HttpServer.endpointCount",
+    "ServerConfigInit": "HttpServer.defaults HttpListenerList.open HttpListenerList.add HttpListenerList.count HttpListenerList.close",
     "ServerListenerCount": "HttpServer.listenerCount",
     "ServerDrain": "HttpServer.drain",
     "ServerAbort": "HttpServer.abort",
@@ -153,7 +154,6 @@ LIMITED = {
     "ConnError": ("HttpConnection.raiseCause HttpConnectionInfo.raiseCause", "Raises a copy of the error."),
     "ConnRef": ("HttpConnection.retainInto", "One retained connection per slot."),
     "ConnDestroy": ("HttpConnectionSlot.close", "Releases the slot reference only."),
-    "ServerConfigInit": ("HttpServer.defaults", "The listener template and stream options apply to every address. Per-endpoint overrides are not exposed."),
     "ServerStart": ("HttpServer.start HttpServer.startMany "
                      "HttpServer.startEvents HttpServer.startManyEvents",
                      "Request handler required. Additional events are optional."),
@@ -329,7 +329,22 @@ def network_aliases(sources):
         raise ValueError("check server address type")
 
 
+def listener_overloads(xl):
+    for target in ("Service", "ServerRouter", "ServerMux"):
+        for suffix in ("", "Tls", "TlsWithOptions", "Events", "EventsTls", "EventsTlsWithOptions"):
+            symbol = f"xl6Http{target}StartMany{suffix}"
+            original = re.findall(rf'^ +(?:static )?extern "{symbol}" .+$', xl, re.M)
+            if len(original) != 1 or "NetAddressList addresses" not in original[0]:
+                raise ValueError(f"missing address list overload for {symbol}")
+            listed = original[0].replace("StartMany", "StartListed").replace(
+                "NetAddressList addresses", "HttpListenerList listeners")
+            index = 1 if target == "Service" else 2
+            if listed.replace("@c_ref(2)", f"@c_const({index}) @c_ref(2)") not in xl.splitlines():
+                raise ValueError(f"missing listener list overload for {symbol}")
+
+
 def listener_fields(xl):
+    listener_overloads(xl)
     # These records come from the core SDK and the adapter, outside the extension inventory.
     records = {
         ("XL6HttpServerStreamConfig", "HttpStreamConfig"): (
@@ -373,7 +388,7 @@ def language_types(data, xl):
         if not re.search(rf"^export typedef {alias} = func\(", xl, re.M):
             raise ValueError(f"missing callback declaration {alias}")
     projections = {
-        "xhttpserverconfig": {"Network": "limited: NetAddress or NetAddressList, AcceptQueueLimit, SharedPort, ReusePort and one shared Listen template"},
+        "xhttpserverconfig": {"Network": "NetAddress or NetAddressList with Listen, or per-endpoint HttpListenerList, plus AcceptQueueLimit, SharedPort and ReusePort"},
         "xhttpstaticpathconfig": {"Mount": "decoded mount", "Flags": "raw flags"},
         "xhttpstaticpath": {"Path": "HttpStaticPath.path copies bytes", "Size": "HttpStaticPath.size",
                             "Matched": "HttpStaticPath.matched", "TrailingSlash": "HttpStaticPath.trailingSlash"},

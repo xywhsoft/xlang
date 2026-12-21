@@ -177,6 +177,14 @@ class ServiceSurfaceTests(unittest.TestCase):
             with self.subTest(header=header), self.assertRaisesRegex(ValueError, "network alias"):
                 network_aliases({**self.sources, path: self.sources[path].replace("typedef " + native, "typedef int")})
 
+    def test_listener_overloads(self):
+        xl = language_source(self.sources)
+        rows = language_functions(self.names, self.sources, self.implementation)
+        self.assertEqual(rows["xrtHttpServerConfigInit"]["status"], "mapped")
+        for symbol in ("ServiceStartListed", "ServerRouterStartManyTls", "ServerMuxStartListedEventsTlsWithOptions"):
+            with self.assertRaisesRegex(ValueError, "list overload"):
+                listener_fields(xl.replace(f'"xl6Http{symbol}"', '"missing"'))
+
     def test_listener_template_fields(self):
         xl = language_source(self.sources)
         fields = listener_fields(xl)

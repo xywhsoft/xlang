@@ -1,0 +1,286 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/native/server.c": "9346a7592c456c0c35de67c7440704b2490a44ca4ddc555cfb6e54eb6e20bb1a",
+    "lib/bindings/xhttp-server/include/xlang_http_service.h": "f38028f4a47573b9065679160476d24020c994d1efa88d75db08f724ef1d51c9",
+    "lib/bindings/xhttp-server/src/server.xl": "7e92a4625996c6a76a4cdcec6807549a1a1421c06035886e858f6c5276a803a8",
+    "lib/bindings/xhttp-server/src/mux.xl": "dcd4d931d008fbe3f27da9ea44f6fa424b2939d65ff592fa180774abaa6679c6",
+    "lib/bindings/xhttp-server/examples/serve_worker_addresses.xl": "0c79805187fdfd7c328a9d48d73efe7af34026b78628e8a5ef948e42acbc3713",
+    "lib/bindings/xhttp-server/test/endpoints_contract.xl": "bb0e5b1d0523d22ad110990cff0882aa49423353d55431f4cc99bee1b77aab61",
+    "lib/bindings/xhttp-server/README.md": "a25875040f49a718db905ff9355706cd65d726c66fe6ad91a9f4dd982bbaa770",
+    "lib/bindings/xhttp-server/bench/listen_workload.xl": "c0606a313ad84cf0100b7f40c3c9c686bc9c19061c7c38599b4c93f7ad751df9",
+    "lib/bindings/xhttp-server/bench/server_reference.c": "7485c2fe79ab876f841154cc88d238a77b91582967b0b8492385fc70daad7bc9",
+    "lib/bindings/xhttp-server/bench/server_reference.h": "4cfd6214e772b265cccdbd715433f8e04a39ab4ca53536409d0d75fa1764a084",
+    "tools/check_xhttp_server.py": "dcbbd7a2eebdcf5dd1864a7f796925f659ce29126a214e0247a7443ce83c946c",
+    "tools/check_xhttp_server_surface.py": "ddc27c5151428779b8b6229fc759bccbe2c0014a410e28e843fc92974fc06794",
+    "tools/test_check_xhttp_server_surface.py": "cf8e4e4f5fb81dce763c1d83bfa621acb15bb8112c69c8b13e06923809fccaf8",
+    "tools/check_xhttp_server_bench.py": "5f5159b444ecfe811c3cfa35d525cabaff600d584e26201782d4742f3560a4bc",
+    "dev/extlibs/portable.lock.json": "293a6d627f01a8886f5a229f08b8794ab6126b4263fe28b6f85a674f205481f4"
+  },
+  "surface": {
+    "summary": {
+      "equivalent": 8,
+      "internal": 3,
+      "limited": 42,
+      "mapped": 88
+    },
+    "negative": 17,
+    "unitTests": 24,
+    "config": {
+      "members": [
+        "HttpServer.defaults",
+        "HttpListenerList.open",
+        "HttpListenerList.add",
+        "HttpListenerList.count",
+        "HttpListenerList.close"
+      ],
+      "status": "mapped"
+    }
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "65abaae406073f07d474c3f545eb3d9c201e27475560462a5bcf973b56e31f4b"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "0a5a59bd5909c576beba4388307dd4b7f79f14baa47c0de9e487b4224887ba7d",
+          "static": "1080de2e48cc34b189b3c0734250804955c69be30cea98c477809c72b40655c3"
+        },
+        "xhttp-server": {
+          "dynamic": "295c57454fd0cbcfa9bd4ec9248a225d30322387f6efd23ff33d5d815e24f206",
+          "static": "0cc3c4234a0aea06bc9fa9f63fd6b57de01ecdb7fa236b5beb1e536b381d6584"
+        }
+      },
+      "plain": {}
+    },
+    "jit": 8,
+    "standalone": 8,
+    "pairs": 9,
+    "warmCalls": 1000,
+    "steady": {
+      "static": {
+        "defaults": {
+          "c": [
+            0.1227,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            1.447,
+            0.0,
+            0.0
+          ]
+        },
+        "pair": {
+          "c": [
+            0.1465,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            13.6381,
+            3.0,
+            0.0
+          ]
+        },
+        "five": {
+          "c": [
+            0.2098,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            22.476,
+            4.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "defaults": {
+          "c": [
+            0.1207,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            1.4099,
+            0.0,
+            0.0
+          ]
+        },
+        "pair": {
+          "c": [
+            0.1404,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            14.5774,
+            3.0,
+            0.0
+          ]
+        },
+        "five": {
+          "c": [
+            0.2111,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            22.322,
+            4.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "cde5f19a160995e5e8539dccc050582260a718edf846f7787cf1b26f7fb87425",
+      "libxl.so": "0295f6dacde5e818e50921d090d657541dbfb93abc25ecb48bdf06f2eb2ea31a"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+          "static": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+        },
+        "xhttp-server": {
+          "dynamic": "4a09113d80971bb363dfa32b97b783738ad255e60e36da0cd9e04434cb5bb0fe",
+          "static": "426eaee5259ba9ea433f57671dfd8d4faa4c505c64ce39a073fe8388fb6b9912"
+        }
+      },
+      "plain": {}
+    },
+    "jit": 8,
+    "standalone": 8,
+    "pairs": 5,
+    "warmCalls": 1000,
+    "steady": {
+      "static": {
+        "defaults": {
+          "c": [
+            1.2284,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            16.6242,
+            0.0,
+            0.0
+          ]
+        },
+        "pair": {
+          "c": [
+            1.8008,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            390.6182,
+            3.0,
+            0.0
+          ]
+        },
+        "five": {
+          "c": [
+            2.1124,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            451.058,
+            4.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "defaults": {
+          "c": [
+            1.601,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            20.3007,
+            0.0,
+            0.0
+          ]
+        },
+        "pair": {
+          "c": [
+            1.7831,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            346.9718,
+            3.0,
+            0.0
+          ]
+        },
+        "five": {
+          "c": [
+            2.3186,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            545.7621,
+            4.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "scope": "Independent per-address listener options across direct, router and mux, plain and TLS, with and without service events. Closed aliases, empty list, failed growth and retry, and two-worker demonstration. Benchmarks use prepared addresses without starting sockets, comparing native C stack configurations with owned xlang lists. Each warm row reports median microseconds, allocations and reallocations per operation. Linux x86_64 on QEMU.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "guest209/boot.py": "2b0ba01b0290fc50e0a0bb585cc0f982519bd8e541f9ff6d7a66b074845c238c",
+    "guest209/image.log": "440ebb9811715624b4667ad5e50c543a3fff98df1efd0fd07c6deff9e0dd9971",
+    "guest209/image.py": "7cb9b382597cc399761b55b5828e8cd98887cd311545c03f7a384bd0c6ee4c23",
+    "guest209/qualify.py": "9e64c1f1726c226a197910d5e30b6df4bd4b95de0bff855670b67093ef47cda8",
+    "guest209/vm.log": "456831c1100650e33c5b76f5405224310b16c47e2b38b649830b68154559e7af",
+    "guest210/boot.py": "b48fef018eff6015124e66756d2de1fcba7db06827a336ac8fc94add04645f2a",
+    "guest210/image.log": "61488dd8b5058e095b93234a1606a16800fc14eee1308ed24209c5618586c4c2",
+    "guest210/image.py": "7cb9b382597cc399761b55b5828e8cd98887cd311545c03f7a384bd0c6ee4c23",
+    "guest210/qualify.py": "624a93578d111161aabdac787396271b4b256a29b2aedee7a8c3d0ed9ef1322f",
+    "guest210/vm.log": "95c682869ced937c7331619aa1eca98014d6f702859c987a31950ffd6dbaeb22",
+    "guest211/boot.py": "c3dcdab8a9ed1080791cc71d2bb8cf95e0998a6901935b1be263c58925305e24",
+    "guest211/image.log": "040af84e5760f6cbe4afd16612c6b71b6919f6d5dd500219ec5b0e5959563d46",
+    "guest211/image.py": "7cb9b382597cc399761b55b5828e8cd98887cd311545c03f7a384bd0c6ee4c23",
+    "guest211/qualify.py": "7cce809d07f47e379ebfac16a1a531831faa1d5f86e3ff06f97431e0e949abcb",
+    "guest211/vm.log": "9eaca014d9d79cff87fa46b8c76dbc2026903abc57c383c14366461af50d3c01",
+    "listeners209/audit1/report.json": "fe52f79fbea278d1223bdf4d2fe03ab8ddeec95a8140f3a7746ad3a95ef3076a",
+    "listeners209/checks2/native/report.json": "983b62c80d81dbb6fb9611f7020c0facf7e9e2f69255ff60c0a4396a94fe9eeb",
+    "listeners209/checks2/plain/report.json": "a9046091063dc72296364f7955f0dd98d26ea521aa63c0d49a208ce89b34f0df",
+    "listeners209/checks2.log": "042155a9082ff6a5c14dd1208e658a765f804b5b7d87b6304027ce59e0f16da1",
+    "listeners209/listen1-dynamic/defaults/report.json": "2b9fcb8c073c78a9cc1e6f6af287eaac2debe441049221283200299211399601",
+    "listeners209/listen1-dynamic/defaults/samples.jsonl": "b0316a29fe53cb4769fc4520f0820f38f53d341e50f06335f19369a90373dc05",
+    "listeners209/listen1-dynamic/five/report.json": "bf1d5869440ad9a23a13668fe1e3e329fa476f453af26d998fd620c6baa8d408",
+    "listeners209/listen1-dynamic/five/samples.jsonl": "89bf64656f52f0c23b78f869edf38cbb4fe8d0b12964b554843afc91b698b36f",
+    "listeners209/listen1-dynamic/pair/report.json": "df65cdbf46880caf3ed4714dc7b353ea806153a31a01964a3ed2ff202bbe413a",
+    "listeners209/listen1-dynamic/pair/samples.jsonl": "b7d6b200e1728ea9277b56dcb712885f8a11991494328430e5e3851b614fe6ea",
+    "listeners209/listen1-static/defaults/report.json": "426740dd1b2ba56fce126692303112982796ac571c5f4fb40cde3b67a89f64ce",
+    "listeners209/listen1-static/defaults/samples.jsonl": "a70c3111181ae983c0d4ef6be594136c213612cefe90671e0ba46eeffbbb6cc5",
+    "listeners209/listen1-static/five/report.json": "17f6ed217b13a9deec84e4dd10af471ec5147bb56468c562ffea611a1e567ba0",
+    "listeners209/listen1-static/five/samples.jsonl": "ee23193ef4c307bab374f0c2f5bf716c933f206101bcf7532fa8a9696f979bc9",
+    "listeners209/listen1-static/pair/report.json": "d4dfb576e350f29f3f20f83631668a5799e907e37bb31a298aad221137226cc3",
+    "listeners209/listen1-static/pair/samples.jsonl": "39dd0ffdb09b16517ccfdd9fa61888d6d9c2a090beed4d7124df13a906ab7fc3",
+    "listeners209/run.py": "51aa5d678492012b9ebc5b58009701a4fe7a26eda106cbbfcebd9d6ec9ae6a8b",
+    "listeners209/unit1.log": "b11e431fa1784689c440c46841ca905bf6b6435f2e2d7a8c988051b42484d0e3"
+  }
+}

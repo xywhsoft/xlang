@@ -37,6 +37,46 @@ uint64 xhttpServiceBenchListen(int count)
     return sum;
 }
 
+/* Keep each prepared config observable even in optimized native builds. */
+static size_t countListeners(const xnetserverconfig* group)
+{
+    return group->AdditionalCount + 1;
+}
+
+static xnetaddr benchAddresses[5];
+
+bool xhttpServiceBenchPrepareList(void)
+{
+    for (int j = 0; j < 5; ++j)
+        if (!xrtNetAddrLoopback(&benchAddresses[j], XNET_FAMILY_IPV4, (uint16)(j + 1))) return false;
+    return true;
+}
+
+uint64 xhttpServiceBenchList(int count, int width)
+{
+    if (width != 2 && width != 5) return 0;
+    size_t (*volatile observe)(const xnetserverconfig*) = countListeners;
+    uint64 sum = 0;
+    for (int i = 0; i < count; ++i) {
+        xhttpserverconfig config;
+        xnetlistenconfig extra[4];
+        xrtHttpServerConfigInit(&config);
+        xnetserverconfig* group = &config.Network;
+        group->Listen.Distribution = XNET_ACCEPT_LOCAL;
+        group->Listen.Affinity = (uint64)i;
+        group->Listen.Address = benchAddresses[0];
+        for (int j = 1; j < width; ++j) {
+            extra[j - 1] = group->Listen;
+            extra[j - 1].Affinity = (uint64)i + 1;
+            extra[j - 1].Address = benchAddresses[j];
+        }
+        group->Additional = extra;
+        group->AdditionalCount = width - 1;
+        sum += observe(group);
+    }
+    return sum;
+}
+
 static void respond(xhttpserver* server, xhttpconn* connection, const xhttpserverrequest* request, void* data)
 {
     (void)server;
