@@ -1,3 +1,6 @@
+#if !defined(XL_KV_ROCKSDB) && !defined(_WIN32) && !defined(_GNU_SOURCE)
+#define _GNU_SOURCE
+#endif
 #include "kv_binding.h"
 
 #include <stdlib.h>
@@ -19,6 +22,9 @@ typedef rocksdb_t Database;
 #include <leveldb/c.h>
 #include "../include/leveldb_admin_abi.h"
 #include "leveldb_dependencies.h"
+#ifndef _WIN32
+#include <dlfcn.h>
+#endif
 #define ENGINE(name) XL_KV_JOIN(leveldb_, name)
 typedef leveldb_t Database;
 #endif
@@ -132,8 +138,35 @@ static void dispose_status(XlKvStatus *status)
 #endif
 }
 
+#ifndef XL_KV_ROCKSDB
+/* DB::Open and writes can schedule compactions without an explicit call to
+ * Env::Schedule from xlang. LevelDB 1.23 never joins its default worker, so
+ * unloading the last CLI bridge must not unmap the scheduler underneath it. */
+static int keep_leveldb_scheduler(void)
+{
+    static atomic_int resident;
+    if (atomic_load_explicit(&resident, memory_order_acquire)) return 1;
+#ifdef _WIN32
+    HMODULE module;
+    if (!GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
+                            (LPCSTR)&leveldb_open, &module)) return 0;
+#else
+    Dl_info info;
+    if (!dladdr((const void *)&leveldb_open, &info)) return 0;
+    void *module = dlopen(info.dli_fname, RTLD_NOW | RTLD_LOCAL | RTLD_NOLOAD | RTLD_NODELETE);
+    if (!module) return 0;
+    dlclose(module);
+#endif
+    atomic_store_explicit(&resident, 1, memory_order_release);
+    return 1;
+}
+#endif
+
 static XlKvDatabase *allocate_database(void)
 {
+#ifndef XL_KV_ROCKSDB
+    if (!keep_leveldb_scheduler()) return NULL;
+#endif
     XlKvDatabase *database = calloc(1, sizeof(*database));
     if (database) {
         atomic_init(&database->references, 1);

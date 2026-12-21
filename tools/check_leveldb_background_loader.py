@@ -7,6 +7,7 @@ import ctypes
 import json
 import os
 from pathlib import Path
+import tempfile
 import threading
 
 from check_native_extlib import sha256
@@ -31,10 +32,39 @@ def check_resident(bridge, windows):
         get_module.argtypes = [ctypes.c_wchar_p]
         get_module.restype = Pointer
         if not get_module(bridge.name):
-            raise RuntimeError('The background callback library was unloaded')
+            raise RuntimeError(f'LevelDB unloaded {bridge.name} while worker code must remain resident')
     else:
         resident = ctypes.CDLL(str(bridge), mode=os.RTLD_NOLOAD | os.RTLD_NOW)
         _ctypes.dlclose(resident._handle)
+
+
+def exercise_database(bridge, vendor, windows):
+    library = ctypes.CDLL(str(bridge))
+    pointer, text, size, integer = ctypes.c_void_p, ctypes.c_char_p, ctypes.c_size_t, ctypes.c_int
+
+    def method(name, result, *args):
+        call = getattr(library, 'xl_leveldb_' + name)
+        call.argtypes = list(args)
+        call.restype = result
+        return call
+
+    create = method('open', pointer, text, integer, integer, integer)
+    valid = method('valid', integer, pointer)
+    put = method('put', pointer, pointer, text, size, text, size)
+    compact = method('compact', None, pointer, text, size, text, size, integer, integer)
+    close = method('close', None, pointer)
+    with tempfile.TemporaryDirectory(prefix='leveldb-loader-') as directory:
+        db = create(str(Path(directory) / 'sample').encode(), 1, 1, 0)
+        try:
+            if not valid(db) or put(db, b'key', 3, b'value', 5):
+                raise RuntimeError('Unable to populate the scheduler fixture')
+            compact(db, b'', 0, b'', 0, 0, 0)
+        finally:
+            close(db)
+    check_resident(vendor, windows)
+    unload = _ctypes.FreeLibrary if windows else _ctypes.dlclose
+    unload(library._handle)
+    check_resident(vendor, windows)
 
 
 def exercise(bridge, windows):
@@ -114,10 +144,16 @@ def main():
     windows = os.name == 'nt'
     native = args.package_root.resolve(strict=True) / 'leveldb/native'
     bridge = native / ('xlang_leveldb_sst.dll' if windows else 'libxlang_leveldb_sst.so')
+    database = native / ('xlang_leveldb.dll' if windows else 'libxlang_leveldb.so')
+    vendor = native / ('libleveldb.dll' if windows else 'libleveldb.so.1d')
     with os.add_dll_directory(str(native)) if windows else nullcontext():
+        # Run this first. The explicit scheduling path also pins the vendor.
+        exercise_database(database, vendor, windows)
         exercise(bridge, windows)
     receipt = json.dumps({'bridge_sha256': sha256(bridge), 'schedule': True, 'start_thread': True,
-                          'retained_after_unload': True, 'owner_lifetime': True}, indent=2) + '\n'
+                          'retained_after_unload': True, 'owner_lifetime': True,
+                          'database_sha256': sha256(database), 'vendor_sha256': sha256(vendor),
+                          'database_scheduler_resident': True}, indent=2) + '\n'
     if args.receipt:
         args.receipt.write_text(receipt, encoding='utf-8')
     print(receipt, end='')

@@ -97,7 +97,7 @@ def main():
             # bridge link must match the C++ objects' allocator as well.
             options.extend(('-DXL_ROCKSDB_COLUMN_EXPORT', '-mcrtdll=ucrt', '-no-pthread'))
     with tempfile.TemporaryDirectory(prefix='xl-kv-') as directory:
-        runtime = []
+        runtime = ['-ldl'] if leveldb and not windows else []
         if not leveldb:
             # Workers stay inside the native bridge. Linux events additionally
             # require the exact C++ headers matching the installed runtime.

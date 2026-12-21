@@ -486,9 +486,11 @@ Set `XLANG_LEVELDB_REPORT=1` to print file and lock counts.
   callback error reaches xlang's pending callback error channel and can be
   delivered at a later checked call. Use an event or another synchronization
   primitive to observe completion of application work.
-- The first submission to LevelDB makes its native adapter and dependencies
-  resident until process exit. LevelDB 1.23 keeps the default scheduler thread
-  alive. If its native scheduler throws while allocating a queue entry or
+- Opening a database keeps the LevelDB runtime resident until process exit.
+  LevelDB 1.23 can start its permanent scheduler during a write or compaction
+  even when an application never schedules work explicitly. The first explicit
+  submission also keeps the callback adapter resident. Database, cache and
+  file handles still close normally. If its native scheduler throws while allocating a queue entry or
   starting its worker, the binding releases the rejected callback. The pinned
   implementation may leave the scheduler mutex locked after that failure.
 - `testDirectoryStatus()` returns the native status and optional directory
