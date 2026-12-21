@@ -264,7 +264,7 @@ static int start_statement(MysqlAsync *a, int command, const char *data, size_t 
         }
         a->parameter = index;
     } else if (command == ASYNC_STMT_BATCH) {
-        if (!bind_batch(s, a->result, a->client, &a->batch)) {
+        if (!bind_batch(s, a->result, a->client, &a->batch, index)) {
             async_copy_error(&a->status, a->result);
             return 1;
         }

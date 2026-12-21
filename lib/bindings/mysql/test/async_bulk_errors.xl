@@ -20,7 +20,15 @@ func settle(mysql.AsyncConnection db)
     end
 end
 
-func main(...)
+func sendBatch(mysql.AsyncConnection db, bool rowWise)
+    if rowWise then
+        db.executeRowBatch()
+    else
+        db.executeBatch()
+    end
+end
+
+func exercise(bool rowWise)
     auto db = connectDb()
     try
         finish(db)
@@ -32,7 +40,7 @@ func main(...)
         db.prepare("INSERT INTO xl_recover VALUES(?,?)")
         finish(db)
         assert not db.addBatch() and db.sqlState() == "07001"
-        db.executeBatch()
+        sendBatch(db, rowWise)
         settle(db)
         assert db.takeResult().sqlState == "07001"
         db.bindInt64(0, int64(1))
@@ -46,13 +54,13 @@ func main(...)
         db.sendLongData(1, b"stream")
         finish(db)
         assert not db.addBatch() and db.sqlState() == "HY010"
-        db.executeBatch()
+        sendBatch(db, rowWise)
         settle(db)
         assert db.takeResult().sqlState == "HY010"
         db.resetStatement()
         finish(db)
         assert db.batchSize() == 2
-        db.executeBatch()
+        sendBatch(db, rowWise)
         settle(db)
         auto failed = db.takeResult()
         if supported then
@@ -73,7 +81,7 @@ func main(...)
         db.bindInt64(1, int64(1))
         assert db.addBatch()
         if supported then
-            db.executeBatch()
+            sendBatch(db, rowWise)
             finish(db)
             assert db.takeResult().ok()
         end
@@ -83,7 +91,7 @@ func main(...)
         finish(db)
         db.bindInt64(0, int64(1))
         assert db.addBatch()
-        db.executeBatch()
+        sendBatch(db, rowWise)
         settle(db)
         assert db.takeResult().sqlState == "HYC00"
         db.execute()
@@ -93,5 +101,10 @@ func main(...)
     finally
         db.close()
     end
+end
+
+func main(...)
+    exercise(false)
+    exercise(true)
     println("MySQL async bulk recovery ok")
 end

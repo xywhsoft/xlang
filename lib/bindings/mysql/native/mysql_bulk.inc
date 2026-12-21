@@ -167,23 +167,91 @@ static my_bool batch_parameters(void *data, MYSQL_BIND *bindings, unsigned int i
 typedef struct {
     MYSQL_BIND *params;
     MysqlBatchCursor cursor;
+    unsigned char *rows;
+    size_t stride;
 } MysqlBatchBinding;
+
+/* Connector/C adds STMT_ATTR_ROW_SIZE to every indicator, length and
+ * buffer pointer. Variable-width values must be inline, not pointers.
+ * Use the longest value in each column and bound the padded allocation
+ * before making any changes to the statement. */
+static int pack_batch_rows(MysqlStatement *s, MysqlQuery *q, MysqlBatchBinding *binding,
+                           unsigned int max_bytes)
+{
+    const MysqlBatch *batch = &s->batch;
+    const size_t limit = max_bytes / batch->count;
+    size_t stride = s->count * sizeof(MysqlBatchCell);
+    if (stride > limit) goto too_large;
+    for (const MysqlBatchRow *row = batch->first; row; row = row->next) {
+        for (unsigned int i = 0; i < s->count; ++i) {
+            if (binding->params[i].buffer_length < row->cells[i].size)
+                binding->params[i].buffer_length = row->cells[i].size;
+        }
+    }
+    for (unsigned int i = 0; i < s->count; ++i) {
+        unsigned long width = binding->params[i].buffer_length;
+        if (width > limit - stride) goto too_large;
+        stride += width;
+    }
+    size_t alignment = _Alignof(MysqlBatchCell);
+    size_t padding = (alignment - stride % alignment) % alignment;
+    if (padding > limit - stride) goto too_large;
+    stride += padding;
+
+    binding->rows = calloc(batch->count, stride);
+    if (!binding->rows) {
+        copy_error(q, 1, "HY001", "Unable to allocate MySQL row-wise bindings");
+        return 0;
+    }
+    binding->stride = stride;
+    unsigned char *base = binding->rows;
+    for (const MysqlBatchRow *row = batch->first; row; row = row->next, base += stride) {
+        MysqlBatchCell *fields = (MysqlBatchCell *)base;
+        unsigned char *payload = base + s->count * sizeof(*fields);
+        for (unsigned int i = 0; i < s->count; ++i) {
+            MYSQL_BIND *param = &binding->params[i];
+            const MysqlBatchCell *src = &row->cells[i];
+            fields[i].parameter.indicator = src->parameter.indicator;
+            fields[i].size = src->size;
+            if (param->buffer_length) {
+                if (src->size) memcpy(payload, src->parameter.owned, src->size);
+            } else {
+                fields[i].parameter.data = src->parameter.data;
+            }
+            if (base == binding->rows) {
+                param->u.indicator = &fields[i].parameter.indicator;
+                param->length = &fields[i].size;
+                param->buffer = param->buffer_length ? (void *)payload : (void *)&fields[i].parameter.data;
+            }
+            payload += param->buffer_length;
+        }
+    }
+    return 1;
+
+too_large:
+    copy_error(q, 1, "22001", "MySQL row-wise bindings exceed the byte budget");
+    return 0;
+}
 
 static void restore_batch(MysqlStatement *s, MysqlQuery *q, MysqlBatchBinding *binding)
 {
     if (!binding->params) return;
     MYSQL_STMT *stmt = s->stmt;
     unsigned int zero = 0;
-    int failed = mysql_stmt_attr_set(stmt, STMT_ATTR_CB_PARAM, NULL);
+    size_t no_stride = 0;
+    int failed = mysql_stmt_attr_set(stmt, STMT_ATTR_ROW_SIZE, &no_stride);
+    failed |= mysql_stmt_attr_set(stmt, STMT_ATTR_CB_PARAM, NULL);
     failed |= mysql_stmt_attr_set(stmt, STMT_ATTR_CB_USER_DATA, NULL);
     failed |= mysql_stmt_attr_set(stmt, STMT_ATTR_ARRAY_SIZE, &zero);
     failed |= mysql_stmt_bind_param(stmt, s->bind);
     if (failed && !q->error_code) copy_error(q, 1, "HY010", "Unable to restore MySQL single-row bindings");
+    free(binding->rows);
     free(binding->params);
     memset(binding, 0, sizeof(*binding));
 }
 
-static int bind_batch(MysqlStatement *s, MysqlQuery *q, MYSQL *client, MysqlBatchBinding *binding)
+static int bind_batch(MysqlStatement *s, MysqlQuery *q, MYSQL *client, MysqlBatchBinding *binding,
+                      unsigned int row_budget)
 {
     MysqlBatch *batch = &s->batch;
     if (!s->stmt || s->sending || xl_mysql_statement_busy(s)) {
@@ -205,13 +273,22 @@ static int bind_batch(MysqlStatement *s, MysqlQuery *q, MYSQL *client, MysqlBatc
         memcpy(binding->params, batch->columns, s->count * sizeof(*binding->params));
         for (unsigned int i = 0; i < s->count; ++i)
             if (binding->params[i].buffer_type == MYSQL_TYPE_NULL) binding->params[i].buffer_type = MYSQL_TYPE_STRING;
-        binding->cursor = (MysqlBatchCursor){batch->first, 0, s->count};
+        if (row_budget) {
+            if (!pack_batch_rows(s, q, binding, row_budget)) {
+                free(binding->params);
+                memset(binding, 0, sizeof(*binding));
+                return 0;
+            }
+        } else {
+            binding->cursor = (MysqlBatchCursor){batch->first, 0, s->count};
+        }
         MYSQL_STMT *stmt = s->stmt;
         ps_param_callback supply = batch_parameters;
         if (mysql_stmt_bind_param(stmt, binding->params) ||
             mysql_stmt_attr_set(stmt, STMT_ATTR_ARRAY_SIZE, &batch->count) ||
-            mysql_stmt_attr_set(stmt, STMT_ATTR_CB_USER_DATA, &binding->cursor) ||
-            mysql_stmt_attr_set(stmt, STMT_ATTR_CB_PARAM, (void *)supply)) {
+            mysql_stmt_attr_set(stmt, STMT_ATTR_ROW_SIZE, &binding->stride) ||
+            (!row_budget && (mysql_stmt_attr_set(stmt, STMT_ATTR_CB_USER_DATA, &binding->cursor) ||
+                             mysql_stmt_attr_set(stmt, STMT_ATTR_CB_PARAM, (void *)supply)))) {
             statement_error(q, stmt);
             restore_batch(s, q, binding);
             return 0;
@@ -221,16 +298,21 @@ static int bind_batch(MysqlStatement *s, MysqlQuery *q, MYSQL *client, MysqlBatc
     return 0;
 }
 
-API void *xl_mysql_execute_batch(void *handle)
+API void *xl_mysql_execute_row_batch(void *handle, unsigned int row_budget)
 {
     MysqlStatement *s = handle;
     MysqlQuery *q = calloc(1, sizeof(*q));
     if (!q) return NULL;
     q->owner = s;
     MysqlBatchBinding binding = {0};
-    if (bind_batch(s, q, s->session ? s->session->client : NULL, &binding)) {
+    if (bind_batch(s, q, s->session ? s->session->client : NULL, &binding, row_budget)) {
         execute_bound(q, s->stmt);
         restore_batch(s, q, &binding);
     }
     return q;
+}
+
+API void *xl_mysql_execute_batch(void *handle)
+{
+    return xl_mysql_execute_row_batch(handle, 0);
 }

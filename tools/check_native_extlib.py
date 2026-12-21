@@ -497,6 +497,8 @@ def main():
                 bulk_cases.update({'examples/async_arrivals.xl': 'A 16\nB 4',
                                    'test/async_bulk.xl': 'MySQL async bulk parameters ok',
                                    'test/async_bulk_errors.xl': 'MySQL async bulk recovery ok'})
+            if 'examples/sensor_rows.xl' in metadata['coverage']['tests']:
+                bulk_cases['examples/sensor_rows.xl'] = 'A 22 2\nzone-2 14 0'
             cases.update(bulk_cases)
         if 'test/async_named.xl' in metadata['coverage']['tests']:
             cases.update({'test/async_named.xl': 'MySQL named statements ok',

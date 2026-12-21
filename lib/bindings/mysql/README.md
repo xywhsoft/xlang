@@ -241,6 +241,28 @@ stmt.close()
 4. 执行成功或失败后仍可查询 `batchSize()`。用 `clearBatch()` 清空行，或用 `execute()` 执行最后一次单行绑定。分块长数据需要先完成单行执行或 `resetStatement()`。
 5. 用事务保护多行写入。断开连接不会告知客户端服务器是否已经提交，不能凭通信错误自动重发。取消等待时关闭整个异步连接。
 
+## 按固定行距写入传感器读数
+
+[传感器范例](examples/sensor_rows.xl) 在临时表中保存设备名、整数读数和可空二进制标签。
+在测试库执行 `xl run examples/sensor_rows.xl`，输出每台设备的最高读数和非空标签数。
+
+```
+A 22 2
+zone-2 14 0
+```
+
+`Statement.executeRowBatch(maxBytes=67108864)` 和 `AsyncConnection.executeRowBatch(maxBytes=67108864)`
+使用和 `executeBatch()` 相同的输入队列、参数类型、指示值和服务器能力检查。
+同步调用返回 `Result`，异步调用完成后用 `takeResult()` 取结果。支持批量协议时，
+驱动使用 `STMT_ATTR_ARRAY_SIZE` 和 `STMT_ATTR_ROW_SIZE` 读取连续行。异步等待期间不能修改队列。
+范例会先检查 `supportsBatch()`，只在服务不支持批量协议时选择单行执行。
+
+每列按本批最长值预留空间，适合长度相近的记录。`maxBytes` 只限制临时行数组，
+含长度、指示值、对齐和跳过行的空间，默认 64 MiB。它不限制原队列、驱动分配和传输数据。
+参数范围为 1 到 4294967295 字节，越界抛出 `ValueError`。超过预算返回 SQLSTATE `22001`，
+分配失败返回 `HY001`。这两种准备错误发生在发送之前，原队列保留，可调整预算或改用
+`executeBatch()` 的回调方式。执行阶段发生错误时需先检查事务状态，避免重复入库。
+
 ## 批量入库
 
 [入库范例](examples/bulk_stock.xl) 使用临时 InnoDB 表，按货号汇总为 `clips 50` 和 `pens 18`。用本节前面的连接环境变量运行 `xl run examples/bulk_stock.xl`，账号需要在示例数据库中建临时表的权限。

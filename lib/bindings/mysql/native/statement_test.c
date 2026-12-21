@@ -207,7 +207,7 @@ static void test_async_statement(void)
     puts("MySQL async statement allocation and cancellation ok");
 }
 
-static void test_async_batch(int required)
+static void test_async_batch(int required, unsigned int row_budget)
 {
     size_t base = live;
     MysqlAsync *a = open_async();
@@ -236,22 +236,25 @@ static void test_async_batch(int required)
     assert(xl_mysql_async_add_batch(a, 0) && xl_mysql_async_add_batch(a, 0));
     size_t bound = live;
     fail_after = 1;
-    assert(xl_mysql_async_statement_start(a, ASYNC_STMT_BATCH, NULL, 0, 0) == -1);
+    assert(xl_mysql_async_statement_start(a, ASYNC_STMT_BATCH, NULL, 0, row_budget) == -1);
     assert(!fail_after && live == bound && !a->batch.params);
     if (available) {
-        fail_after = 2;
-        assert(xl_mysql_async_statement_start(a, ASYNC_STMT_BATCH, NULL, 0, 0) == 1);
-        assert(!fail_after && !a->batch.params && !xl_mysql_async_events(a));
-        q = xl_mysql_async_take(a);
-        assert(q && !strcmp(xl_mysql_state(q), "HY001"));
-        xl_mysql_dispose(q);
-        assert(live == bound);
+        for (unsigned int n = 2; n <= (row_budget ? 3u : 2u); ++n) {
+            fail_after = n;
+            assert(xl_mysql_async_statement_start(a, ASYNC_STMT_BATCH, NULL, 0, row_budget) == 1);
+            assert(!fail_after && !a->batch.params && !a->batch.rows && !xl_mysql_async_events(a));
+            q = xl_mysql_async_take(a);
+            assert(q && !strcmp(xl_mysql_state(q), "HY001"));
+            xl_mysql_dispose(q);
+            assert(live == bound);
+        }
     }
-    assert(xl_mysql_async_statement_start(a, ASYNC_STMT_BATCH, NULL, 0, 0) == 1);
+    assert(xl_mysql_async_statement_start(a, ASYNC_STMT_BATCH, NULL, 0, row_budget) == 1);
     assert(xl_mysql_async_add_batch(a, 0) == -1 && xl_mysql_async_supports_batch(a) == -1);
     settle_async(a);
     q = xl_mysql_async_take(a);
-    assert(q && !a->batch.params && !a->batch.cursor.next);
+    assert(q && !a->batch.params && !a->batch.cursor.next && !a->batch.rows);
+    assert(!s->stmt->row_size && !s->stmt->param_callback && !s->stmt->array_size);
     if (available) assert(!q->error_code && q->affected == 2);
     else assert(!strcmp(xl_mysql_state(q), "HYC00"));
     xl_mysql_dispose(q);
@@ -268,8 +271,16 @@ static void test_async_batch(int required)
         wait_async(a);
         assert(xl_mysql_bind_bytes(xl_mysql_async_statement(a), 0, "later", 5));
         assert(xl_mysql_async_add_batch(a, 0) && xl_mysql_async_add_batch(a, 0));
-        assert(xl_mysql_async_statement_start(a, ASYNC_STMT_BATCH, NULL, 0, 0) == 1);
+        assert(xl_mysql_async_statement_start(a, ASYNC_STMT_BATCH, NULL, 0, row_budget) == 1);
         assert(xl_mysql_async_events(a) && a->batch.params && !xl_mysql_async_statement(a));
+        if (row_budget) {
+            assert(a->batch.rows && a->batch.stride && !a->statement->stmt->param_callback);
+            assert(a->statement->stmt->row_size == a->batch.stride);
+            assert(a->batch.params->buffer_length == 5);
+            assert(!memcmp((char *)a->batch.params->buffer + a->batch.stride, "later", 5));
+        } else {
+            assert(!a->batch.rows && !a->batch.stride && a->statement->stmt->param_callback);
+        }
     }
     xl_mysql_async_destroy(a);
     assert(live == base);
@@ -481,6 +492,22 @@ static void test_bulk(void *db, int required)
         query = xl_mysql_execute_batch(s);
         assert(query && !fail_after && !strcmp(xl_mysql_state(query), "HY001"));
         xl_mysql_dispose(query);
+    }
+    if (xl_mysql_supports_batch(s)) {
+        size_t bound = live;
+        const unsigned int stride = sizeof(MysqlBatchCell) + _Alignof(MysqlBatchCell);
+        query = xl_mysql_execute_row_batch(s, stride - 1);
+        assert(query && !strcmp(xl_mysql_state(query), "22001") && !s->stmt->row_size);
+        xl_mysql_dispose(query);
+        fail_after = 3;
+        query = xl_mysql_execute_row_batch(s, stride);
+        assert(query && !fail_after && !strcmp(xl_mysql_state(query), "HY001"));
+        xl_mysql_dispose(query);
+        assert(live == bound && !s->stmt->row_size && !s->stmt->array_size);
+        query = xl_mysql_execute_row_batch(s, stride);
+        assert(query && !xl_mysql_code(query) && !s->stmt->row_size && !s->stmt->array_size);
+        xl_mysql_dispose(query);
+        assert(live == bound && s->stmt->params[0].buffer == s->bind[0].buffer);
     }
     query = xl_mysql_execute_batch(s);
     assert(query);
@@ -797,7 +824,8 @@ int main(int argc, char **argv)
     test_connection_attributes();
     test_local_input(db);
     test_bulk(db, bulk_only);
-    test_async_batch(bulk_only);
+    test_async_batch(bulk_only, 0);
+    test_async_batch(bulk_only, 65536);
     if (bulk_only) {
         assert(!((MysqlConnection *)db)->statements);
         xl_mysql_close(db);

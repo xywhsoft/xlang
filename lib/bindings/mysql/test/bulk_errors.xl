@@ -1,6 +1,11 @@
 import mysql
 
-func main(...) as int
+func sendBatch(mysql.Statement statement, bool rowWise) as mysql.Result
+    if rowWise then return statement.executeRowBatch() end
+    return statement.executeBatch()
+end
+
+func exercise(bool rowWise)
     mysql.Connection db = mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
         int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
         env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
@@ -20,9 +25,9 @@ func main(...) as int
     assert insert.addBatch() and insert.batchSize() == 2
     assert insert.sendLongData(2, b"temporary")
     assert not insert.addBatch() and insert.sqlState() == "HY010"
-    assert insert.executeBatch().sqlState == "HY010"
+    assert sendBatch(insert, rowWise).sqlState == "HY010"
     assert insert.reset() and insert.batchSize() == 2
-    auto failed = insert.executeBatch()
+    auto failed = sendBatch(insert, rowWise)
     assert not failed.ok() and insert.batchSize() == 2
     if insert.supportsBatch() then
         assert failed.sqlState == "23000" and insert.errorCode() == 1062
@@ -44,7 +49,7 @@ func main(...) as int
     change.bindInt64(2, int64(2))
     assert change.addBatch()
     if change.supportsBatch() then
-        auto updated = change.executeBatch()
+        auto updated = sendBatch(change, rowWise)
         assert updated.ok() and updated.affectedRows == uint64(2)
         auto rows = db.query("SELECT n,label FROM xl_limits ORDER BY id")
         assert rows.ok() and rows.rowCount == 2
@@ -53,14 +58,14 @@ func main(...) as int
     end
     auto read = db.prepare("SELECT ?")
     read.bindInt64(0, int64(1))
-    assert read.addBatch() and read.executeBatch().sqlState == "HYC00"
+    assert read.addBatch() and sendBatch(read, rowWise).sqlState == "HYC00"
     assert read.execute().ok()
     auto empty = db.prepare("SELECT 1")
     assert not empty.addBatch() and empty.sqlState() == "07001"
     db.close()
     bool blocked = false
     try
-        change.executeBatch()
+        sendBatch(change, rowWise)
     catch RuntimeError err
         blocked = true
     end
@@ -69,6 +74,11 @@ func main(...) as int
     change.close()
     read.close()
     empty.close()
+end
+
+func main(...) as int
+    exercise(false)
+    exercise(true)
     println("MySQL bulk recovery ok")
     return 0
 end

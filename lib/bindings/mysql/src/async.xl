@@ -301,6 +301,10 @@ export class AsyncConnection
         self.statementStart(23)
     end
 
+    func executeRowBatch(int maxBytes=67108864)
+        self.statementStart(23, b"", _rowBatchBudget(maxBytes))
+    end
+
     func execute(bool buffered=true)
         self.statementStart(15, b"", c_uint(int(not buffered)))
     end

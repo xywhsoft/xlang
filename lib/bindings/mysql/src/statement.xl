@@ -8,6 +8,7 @@ extern "xl_mysql_supports_batch" @no_raise func _supportsBatch(point statement) 
 extern "xl_mysql_add_batch" @no_raise func _addBatch(point statement, c_int skip) as c_int
 extern "xl_mysql_clear_batch" @no_raise func _clearBatch(point statement)
 extern "xl_mysql_batch_size" @no_raise func _batchSize(point statement) as c_uint
+extern "xl_mysql_execute_row_batch" @no_raise func _executeRowBatch(point statement, c_uint maxBytes) as point
 extern "xl_mysql_execute_batch" @no_raise func _executeBatch(point statement) as point
 extern "xl_mysql_bind_default" @no_raise func _bindDefault(point statement, c_uint index) as c_int
 extern "xl_mysql_bind_ignore" @no_raise func _bindIgnore(point statement, c_uint index) as c_int
@@ -51,6 +52,11 @@ func _checkTime(int hour, int minute, int second, int micros, int limit)
     if hour < 0 or hour > limit or minute < 0 or minute > 59 or second < 0 or second > 59 or micros < 0 or micros > 999999 then
         throw ValueError "Invalid MySQL time component"
     end
+end
+
+func _rowBatchBudget(int maxBytes) as c_uint
+    if maxBytes < 1 or maxBytes > 4294967295 then throw ValueError "MySQL row batch budget must fit a positive unsigned int" end
+    return c_uint(maxBytes)
 end
 
 export class Statement
@@ -239,6 +245,11 @@ export class Statement
     // Retain the batch on success and failure until clearBatch() or close().
     func executeBatch() as Result
         return _snapshot(_executeBatch(self.checked()))
+    end
+
+    // The byte budget covers the temporary fixed-stride row array only.
+    func executeRowBatch(int maxBytes=67108864) as Result
+        return _snapshot(_executeRowBatch(self.checked(), _rowBatchBudget(maxBytes)))
     end
 
     func sendLongData(int index, bytes data) as bool

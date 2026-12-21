@@ -6,7 +6,12 @@ func expect(mysql.Result rows, int row, int index, string text)
     assert (value ?? b"") == string.bytes(text)
 end
 
-func main(...) as int
+func sendBatch(mysql.Statement statement, bool rowWise) as mysql.Result
+    if rowWise then return statement.executeRowBatch() end
+    return statement.executeBatch()
+end
+
+func exercise(bool rowWise)
     mysql.Connection db = mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
         int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
         env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
@@ -16,7 +21,7 @@ func main(...) as int
     assert put.ready() and put.batchSize() == 0
     assert not put.addBatch() and put.sqlState() == "07001"
     assert put.addBatch(true)
-    assert put.executeBatch().sqlState == "07001"
+    assert sendBatch(put, rowWise).sqlState == "07001"
     put.bindInt64(0, int64(1))
     put.bindUInt64(1, uint64(18446744073709551615))
     put.bindDefault(2)
@@ -42,7 +47,12 @@ func main(...) as int
     put.bindInt64(0, int64(4))
     put.bindText(2, "next")
     put.bindNull(10)
-    auto result = put.executeBatch()
+    if rowWise and put.supportsBatch() then
+        // One 66 KB payload occurs only once, but four fixed-width rows need space.
+        assert put.executeRowBatch(100000).sqlState == "22001"
+        assert put.batchSize() == 4
+    end
+    auto result = sendBatch(put, rowWise)
     if put.supportsBatch() then
         assert result.ok() and result.affectedRows == uint64(3)
     else
@@ -77,6 +87,11 @@ func main(...) as int
     end
     put.close()
     db.close()
+end
+
+func main(...) as int
+    exercise(false)
+    exercise(true)
     println("MySQL bulk parameters ok")
     return 0
 end

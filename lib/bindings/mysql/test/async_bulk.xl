@@ -20,7 +20,15 @@ func settle(mysql.AsyncConnection db)
     end
 end
 
-func main(...)
+func sendBatch(mysql.AsyncConnection db, bool rowWise)
+    if rowWise then
+        db.executeRowBatch()
+    else
+        db.executeBatch()
+    end
+end
+
+func exercise(bool rowWise)
     auto db = connectDb()
     try
         finish(db)
@@ -47,7 +55,12 @@ func main(...)
         assert db.batchSize() == 0
         db.selectStatement("add")
         assert db.batchSize() == 3
-        db.executeBatch()
+        if rowWise and supported then
+            db.executeRowBatch(1)
+            settle(db)
+            assert db.takeResult().sqlState == "22001" and db.batchSize() == 3
+        end
+        sendBatch(db, rowWise)
         int blocked = 0
         try
             db.clearBatch()
@@ -95,5 +108,10 @@ func main(...)
     finally
         db.close()
     end
+end
+
+func main(...)
+    exercise(false)
+    exercise(true)
     println("MySQL async bulk parameters ok")
 end
