@@ -4699,3 +4699,9 @@ Windows x64 和 Linux x86_64 虚拟机各验证源码、静态和动态模式，
 [观察 413 响应](../lib/bindings/xhttp-server/examples/inspect_failure.xl)用本机服务区分客户端状态、连接错误和服务本身的错误。使用 `event.error`、回调中的 `error()` 或独立对象的 `withError` 检查错误域、操作、错误码和深层原因。离开各自的回调后，根错误和深层原因的视图都不可再用，可以保存已读出的值。原有 `raiseCause` 保留。
 
 Windows x64 和 Linux x86_64 虚拟机各通过 8 次 JIT 和 8 次独立运行，包括访问函数抛异常、访问中关闭连接、重新读取错误以及已经过期的视图。另通过 34 个单元测试与 17 个错误声明对照。[结构化错误验收](../dev/release-materials/provenance/xrt-http-service-errors-20261222.json)中，健康服务的空查询和失败连接的错误码、原因存在性查询均无额外 XRT 分配。Windows 静态链接下两项中位耗时分别为 2.22 和 3.76 微秒。计时不含文本复制。
+
+## 2026-12-22 一次读取 URL 的协议和端口信息
+
+[按值检查 URL](../lib/bindings/xhttp/examples/inspect_url.xl)用 `Url.inspect` 返回合法性、协议安全标志、有效端口、默认端口标志和原始标志位。不保留借用文本，无需关闭。端口为 0 时可通过 `PortKnown` 区分显式零与没有已知端口。无效转义或不完整的 IPv6 主机均返回无效。探测函数隔离底层主机解析可能写入的错误，保留调用前的错误。
+
+[URL 性能验收](../dev/release-materials/provenance/xrt-http-url-inspect-20261222.json)核对 719 个可追溯的上游声明。Windows x64 和 Linux x86_64 虚拟机各通过 12 次 JIT 与 12 次独立运行。只读取上述字段时，每次持有、查询和关闭 URL 有 3 次 XRT 分配，按值返回和手写 C 都没有分配。Windows 静态链接的中位耗时分别为 13.05、1.37 和 0.46 微秒。两端静态和动态对照均验证了调用前没有错误及已有错误两种状态。

@@ -61,6 +61,7 @@ def check(xl, out, timeout, selected=None):
         "override-field": (examples / "override_field.xl", [], "one request in blue"),
         "encode-reply": (examples / "encode_reply.xl", [], "encoded five body bytes"),
         "send-wire-chunks": (examples / "send_wire_chunks.xl", [], "sent two owned chunks"),
+        "inspect-url": (examples / "inspect_url.xl", [], "https 443\nrelative false\ninvalid false"),
         "parser-options-contract": (test / "parser_options_contract.xl", [], "xhttp URL, origin, multipart probes and SSE reconfiguration passed"),
         "response-snapshot-contract": (test / "response_snapshot_contract.xl", [], "xhttp response snapshots, delivery, bounded headers and allocation rollback passed"),
         "url-effective-port": (examples / "url_effective_port.xl", [], "same origin on port 443"),

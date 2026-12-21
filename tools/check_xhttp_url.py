@@ -264,6 +264,7 @@ def verify(xl, out, default_package, timeout=120):
         "compare_entity_tags.xl": "cache validator W/\"revision-7\"\nweak match only",
         "evaluate_conditional_request.xl": "GET 304\nPUT 412",
         "derive_origin_from_url.xl": "https://app.example",
+        "inspect_url.xl": "https 443\nrelative false\ninvalid false",
         "read_request_origin.xl": "same origin https://app.example",
         "apply_byte_range.xl": "206 Content-Range bytes 3-9/10",
         "build_multipart_ranges.xl": "multipart parts 2",

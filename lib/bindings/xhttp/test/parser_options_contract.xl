@@ -4,6 +4,39 @@ extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uin
 extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
 extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
 
+func inspectValues()
+    for text in ["", "/items", "urn:example:books", "//catalog.test:8", "https://catalog.test",
+                 "http://a:", "ws://a:0/", "WSS://a:443/#", "https://user@[::1]:00443/a/index?x=1&x=2#part"]
+        auto summary = xhttp.Url.inspect(text)
+        auto owned = xhttp.Url.parse(text)
+        try
+            auto known, number = owned.tryPort()
+            assert summary.Valid and summary.Flags == owned.flags
+            assert summary.Secure == owned.secure and summary.PortIsDefault == owned.portIsDefault
+            assert summary.PortKnown == known and summary.Port == number
+        finally
+            owned.close()
+        end
+    end
+    string text = "https://catalog.test:0"
+    auto zero = xhttp.Url.inspect(text)
+    assert zero.PortKnown and zero.Port == 0
+    string invalid = "http://[bad"
+    bool failed = false
+    assert failAfter(uint64(0))
+    try
+        auto ok = xhttp.Url.inspect(text)
+        auto bad = xhttp.Url.inspect(invalid)
+        assert ok.Valid and ok.PortKnown and ok.Secure
+        assert not bad.Valid and not bad.PortKnown and not bad.Secure and not bad.PortIsDefault
+        assert bad.Port == 0 and bad.Flags == 0
+    finally
+        failed = failureTriggered()
+        clearFailure()
+    end
+    assert not failed
+end
+
 func checkValues()
     assert not xhttp.Url.valid("http://[bad")
     assert xhttp.Url.valid("/items")
@@ -76,6 +109,7 @@ func checkParser()
 end
 
 func main(...) as int
+    inspectValues()
     checkValues()
     checkParser()
     println("xhttp URL, origin, multipart probes and SSE reconfiguration passed")

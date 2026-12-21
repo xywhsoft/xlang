@@ -1,0 +1,48 @@
+import xhttp
+
+extern "UrlHeap" struct Heap @header("url_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "urlHeap" @header("url_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "urlCheckState" @header("url_reference.h") @no_raise func preservesError() as bool
+extern "urlReference" @header("url_reference.h") @no_raise @c_text_view(0) func reference(string input, c_size count) as bool
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(string input, bool native, bool owned, int count)
+    auto before = heap()
+    auto start = now()
+    if native then
+        assert reference(input, c_size(count))
+    elseif owned then
+        for i in range(count)
+            auto url = xhttp.Url.parse(input)
+            auto known, port = url.tryPort()
+            assert url.flags == c_uint(571) and url.secure and known and port == 443 and url.portIsDefault
+            url.close()
+        end
+    else
+        for i in range(count)
+            auto info = xhttp.Url.inspect(input)
+            assert info.Valid and info.Flags == c_uint(571) and info.Secure
+            assert info.PortKnown and info.Port == 443 and info.PortIsDefault
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "inspect" or args[3] == "owned"
+    assert preservesError()
+    string input = "https://example.test:443/catalog?q=tea"
+    bool native = args[1] == "c"
+    bool owned = args[3] == "owned"
+    measure(input, native, owned, 1)
+    measure(input, native, owned, int(args[2]))
+    return 0
+end

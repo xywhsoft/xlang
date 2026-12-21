@@ -159,10 +159,46 @@ static inline int xl6XhttpExplicitPort(const xurl* url)
     return xl6XhttpHasPortValue(url) ? (int)url->Port : -1;
 }
 
+/* In this SDK the authority branch calls xrtHttpHostParse, which can
+   publish XERR_VALUE for malformed hosts. Both predicates must leave the
+   caller's error untouched, including a previously pending error. */
+static inline bool xl6XhttpTryParseValue(xstrview text, xurl* url)
+{
+    const xerror* pending = xrtGetError();
+    xerror* saved = pending ? xrtTakeError() : NULL;
+    bool valid = xrtHttpBridgeUrlParseValue(text, url);
+    if (saved) xrtSetErrorTake(saved);
+    else if (!valid) xrtClearError();
+    return valid;
+}
+
+/* Copy only scalar facts. A valid relative reference need not have a
+   port. An explicit zero port is distinct from an unknown default. */
+typedef struct XL6XhttpUrlInfo {
+    uint32 Flags;
+    uint16 Port;
+    bool Valid;
+    bool Secure;
+    bool PortKnown;
+    bool PortIsDefault;
+} XL6XhttpUrlInfo;
+
+static inline void xl6XhttpUrlInspect(xstrview text, XL6XhttpUrlInfo* output)
+{
+    xurl url;
+    *output = (XL6XhttpUrlInfo){0};
+    if (!xl6XhttpTryParseValue(text, &url)) return;
+    output->Valid = true;
+    output->Flags = url.Flags;
+    output->Secure = xrtUrlSecure(&url);
+    output->PortKnown = xrtHttpBridgeUrlPortValue(&url, &output->Port);
+    output->PortIsDefault = xrtUrlPortIsDefault(&url);
+}
+
 static inline bool xl6XhttpUrlValid(xstrview text)
 {
     xurl url;
-    return xrtHttpBridgeUrlParseValue(text, &url);
+    return xl6XhttpTryParseValue(text, &url);
 }
 
 static inline void xl6XhttpUrlTryPort(const xurl* url, bool* ok, uint16* port)

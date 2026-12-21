@@ -36,6 +36,10 @@
 
 ## 预检、解析器重配与响应快照
 
+[一次读取 URL 信息](examples/inspect_url.xl)用 `Url.inspect(text)` 取得按值返回的 `UrlInfo`，不持有输入文本，无需关闭。先检查 `Valid`。合法时可读取 `Flags`、`Secure`、`PortKnown`、`Port` 和 `PortIsDefault`。其中 `Secure` 表示 scheme 是 HTTPS 或 WSS，`PortIsDefault` 沿用原生语义，只在显式端口为空或等于默认值且 scheme 有默认端口时为真。省略 HTTPS 端口时 `Port` 为 443，`PortIsDefault` 为假。端口值为 0 时用 `PortKnown` 区分显式零和未知。需要主机名、路径等原文时继续使用 `Url.parse`，用完关闭。
+
+`tools/check_xhttp_url_bench.py` 对照持有 URL、按值查询和手写 C。计时前用错误的主机、路径和合法地址核对探测函数不改动已有错误。Windows x64 静态和动态链接下按值查询均未新增 XRT 分配。测试只覆盖读取上述标志和端口的路径。
+
 [地址的有效端口](examples/url_effective_port.xl) 演示 `Url.valid`、`tryPort` 和 `Origin.sameTuple`。合法的相对地址也可能没有端口，此时 `tryPort` 返回 false 和 0。没有三元组的 null Origin 与任何来源比较都返回 false。`MultipartRanges.tryLength` 返回是否能组成规范的分段响应及所需字节数，范围非法时返回 false 和 0。
 
 [重新配置 SSE](examples/sse_options.xl) 在原来的句柄上更换解析器。新的配置生效后从一条新事件流开始读取。配置无效或新解析器分配失败时会抛出异常，已读入的半条事件、上一条结果和诊断仍然有效。

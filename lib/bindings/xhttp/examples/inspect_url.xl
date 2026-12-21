@@ -1,0 +1,15 @@
+// 只查看协议和端口时，返回的记录按值保存，不需要 close。
+import xhttp
+
+auto remote = xhttp.Url.inspect("https://example.test/books")
+assert remote.Valid and remote.Secure and remote.PortKnown
+println("https", int(remote.Port))
+
+// 相对路径本身合法，需要结合基础地址才能知道连接端口。
+auto relative = xhttp.Url.inspect("/books/42")
+assert relative.Valid and not relative.PortKnown
+println("relative", relative.PortKnown)
+
+// 格式错误和缺少端口是两种不同结果。
+auto invalid = xhttp.Url.inspect("https://example.test/%zz")
+println("invalid", invalid.Valid)
