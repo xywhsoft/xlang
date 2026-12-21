@@ -41,7 +41,12 @@ CASES = {
 }
 
 
-def run_samples(stage, out, jobs):
+def run_samples(stage, out, jobs, *, timeout=240, packages=None):
+    if jobs < 1 or timeout < 1:
+        raise ValueError("jobs and timeout must be positive")
+    selection = list(CASES if packages is None else packages)
+    if not selection or len(set(selection)) != len(selection) or not set(selection) <= CASES.keys():
+        raise ValueError("select one or more distinct XRT package names")
     checks = json.loads((stage / "report.json").read_bytes())
     if checks["passed"] != checks["total"] or CASES.keys() != checks["packages"].keys():
         raise ValueError("stage all XRT packages with check_xrt_examples.py first")
@@ -56,7 +61,7 @@ def run_samples(stage, out, jobs):
     out.mkdir(parents=True, exist_ok=False)
 
     def invoke(command, directory):
-        result = subprocess.run(command, cwd=directory, env=env, timeout=240, capture_output=True)
+        result = subprocess.run(command, cwd=directory, env=env, timeout=timeout, capture_output=True)
         if result.returncode:
             raise ValueError(f"exit {result.returncode}: " + (result.stdout + result.stderr).decode("utf8", "replace")[-1200:])
         return result.stdout.decode("utf8").replace("\r\n", "\n").strip()
@@ -94,10 +99,11 @@ def run_samples(stage, out, jobs):
         return name, row
 
     with ThreadPoolExecutor(jobs) as pool:
-        cases = dict(pool.map(test, CASES))
+        cases = dict(pool.map(test, selection))
     passed = sum("error" not in row for row in cases.values())
     result = dict(stagingSha256=digest(stage / "report.json"), revision=checks["revision"],
-                  cases=cases, passed=passed, total=len(cases))
+                  cases=cases, passed=passed, total=len(cases),
+                  timeoutSeconds=timeout, allPackages=cases.keys() == CASES.keys())
     (out / "report.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
     print(f"{passed}/{len(cases)} packages passed JIT and standalone AOT")
     return passed == len(cases)
@@ -108,7 +114,14 @@ if __name__ == "__main__":
     parser.add_argument("--stage", type=Path, required=True, help="output of check_xrt_examples.py")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--jobs", type=int, default=3)
+    parser.add_argument("--package", action="append", choices=sorted(CASES), dest="packages",
+                        help="rerun only this package from the full stage, repeat for more packages")
+    parser.add_argument("--timeout", type=int, default=240, help="seconds per command (default 240)")
     args = parser.parse_args()
-    if args.jobs < 1:
-        parser.error("--jobs must be positive")
-    raise SystemExit(0 if run_samples(args.stage.resolve(), args.out.resolve(), args.jobs) else 1)
+    if args.jobs < 1 or args.timeout < 1:
+        parser.error("--jobs and --timeout must be positive")
+    if args.packages and len(set(args.packages)) != len(args.packages):
+        parser.error("duplicate --package")
+    ok = run_samples(args.stage.resolve(), args.out.resolve(), args.jobs,
+                     timeout=args.timeout, packages=args.packages)
+    raise SystemExit(0 if ok else 1)

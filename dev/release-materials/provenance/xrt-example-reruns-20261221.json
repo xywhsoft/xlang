@@ -1,0 +1,88 @@
+{
+  "status": "candidate",
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_sample_runs.py": "71745809afee39a5f8ef630c4718f0b36f2840548921a57474774a890d9ebd19",
+    "tools/test_check_xrt_sample_runs.py": "39f58a508cbb4fb9ab72c9d719cacb7544296be1897c69e9fd2d08e567f53830"
+  },
+  "unchangedInputs": {
+    "dev/extlibs/portable.lock.json": "fe766bb6b2ed4c83270be2ff2f6d6eb297464c5075d590a59383ef4ac76030e1",
+    "dev/extlibs/xrt-integration/upstream.json": "c3573ecc2dc2a3f84e40467b6d223c6ed950c0929fdf3ed07de39530b6cfa0e7",
+    "dev/release-materials/provenance/xrt-http-apps-20261221.json": "16c8640c8c20130fe8b3b5ccb327335f57d0e69a92333af587ca837c5b48b515",
+    "dev/release-materials/provenance/xrt-https-runtime-20261221.json": "b3e3f3a2c867d423b427615f5e951cccec0bd2ca84a261916c30b71f1dea227d",
+    "dev/release-materials/provenance/xrt-sdk-examples-20261221.json": "48d0e835e0f2ddca9bd60c865861fd738f84bb14154c02f4d77facf4a85e4e0d",
+    "tools/check_xrt_examples.py": "ac4a27c5fc256b13b4e189ab7809e3981663a4979604ea5090ae4ccd6da64b2e",
+    "tools/check_xrt_package_inputs.py": "287d8ecb6be7be7605f39c4a35c1b090adac141b11b674bc66349b2c9779b5f2"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "23ae2651f493a3400daa62adb66ffdedf28955cb713f2ef68ae147faf56ba0d4",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "unitTests": 5,
+    "packages": [
+      "xwork",
+      "xws-client",
+      "xws-server"
+    ],
+    "jit": 3,
+    "standalone": 3
+  },
+  "linuxQemu": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "6cd1ad1bc7aa211633c3cbc7def45cf4bc4cdcb1272c0ceb01f4b5475111d11f",
+      "libxl.so": "daf1fbb66dd2fdda5e611ff478a9ccf4be8f02a1d85c2526b1a6a3bf2a65e327"
+    },
+    "priorChecks": 722,
+    "priorJit": 25,
+    "priorStandaloneFirstRun": 23,
+    "buildTimeouts": [
+      "xwork",
+      "xws-client"
+    ],
+    "reruns": {
+      "packages": [
+        "xwork",
+        "xws-client",
+        "xws-server"
+      ],
+      "timeoutPerCommand": 1200,
+      "priorJit": 3,
+      "priorStandalone": 3,
+      "currentJit": 3,
+      "currentStandalone": 3
+    }
+  },
+  "scope": "The prior package set predates the standalone HTTPS module fix. Two builds hit the 240 second timeout during the parallel QEMU pass. The three explicitly selected examples reran serially on that snapshot and on the corrected tree. New full-tree coverage is tracked separately. Windows exercised the new options against the corrected tree.",
+  "evidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "evidenceSha256": {
+    "again159/checked/report.json": "523ccd4a19883fa556c580c7d70c1f55044ad3319f536c052bc1ea3a5c9adcf5",
+    "all154/all-packages/report.json": "fa651d50ab05c08f3713b4abec64fe9da94f408a27df9e4f40f21360a0d71e4e",
+    "guest154/boot.py": "14799ac2371fa748e9fa30d7fa53958ca21b73ffd3719c251ae8d1d5c3a150a4",
+    "guest154/image.log": "f1ec9d327c7641c320f12073c726a41bdf43fcf5f5525d02a0261e2e55583868",
+    "guest154/image.py": "4c94944d55fee900ced1929a3038f73edc435efcffe20ee70a3f889d46fd5fae",
+    "guest154/qualify.py": "a28cfa8f080caf845cb37f50ff9777f23fcdd8c13656c527551f42017a11b90c",
+    "guest154/vm.log": "a05d607770defe730b87e8840b309b714098a4083972027fadcc6fc05bb04424",
+    "guest160/boot.py": "c739fac90f1baab6e029f0433b95318324634a7c320e9f7263218d294ca06c5f",
+    "guest160/image.log": "089a083ab5f0f59166d39c67e590964a6b0b82a0c8833f988f3c2e2fce28b182",
+    "guest160/image.py": "b5131586b42b8402cfa7556dd41b9cefe0ceb0aa2014749cbbeeacf916dccbf9",
+    "guest160/qualify.py": "b515c1c833918869c2328dd694aeb9cee75f01b4f0768fb29dd56a35de4766d5",
+    "guest160/vm.log": "d0e32f0545266393feae63a8329445485b2fae315a1bd3d3093959a296b72607",
+    "rerun160/tests.log": "c19124b810ab364d49d5b33f1820a70f5797186b2a929c6d89cdc554e26312d7",
+    "rerun160/windows/report.json": "37ce2b9edfb5355533a299cfe7d22578ce0f7f1b1d62dea20470b0f91fa2e561",
+    "rerun160/windows/xwork/inputs.json": "4abecfd8b10954152fee1b817274e8f793bcffefdb5e7f32109e0cf682829295",
+    "rerun160/windows/xws-client/inputs.json": "ae2050b9c9682588f0ef81d78d1d6b8e02e52b86897a5ba280c1e3e62b335905",
+    "rerun160/windows/xws-server/inputs.json": "bd30b5a345564af8354812546cd67b1f9c7fe0b47d532d2e75a97b6fa565e247",
+    "rerun160/windows.log": "587e8a5fb939525b3ca2c60c62926055ef895268cd10a05aaa6645f155c1a5b4"
+  }
+}

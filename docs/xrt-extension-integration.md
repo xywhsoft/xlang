@@ -4412,3 +4412,13 @@ python tools/stage_xrt_volc.py --legacy-sdk release/win_x64 --out build/volc-tri
 将匹配的编译器、动态库和 SDK 头文件放在新 `extlibs` 旁，用 `python tools/check_xrt_volc_transport.py --xl build/volc-trial/xl.exe --out build/volc-check` 运行回环测试。可用 `--openssl` 指定生成临时测试证书的程序。只使用测试数据，不访问外部服务。Windows 在独立副本中使用临时验证器，Linux 在子进程中指定临时信任文件。两端都未改动系统信任库。
 
 [迁移验收记录](../dev/release-materials/provenance/xrt-volc-transport-20261221.json)包含 6 项工具测试、两端各 9 节离线课程的检查、JIT 和独立 AOT。TLS 1.3 回环测试在 Windows 完成 26 次请求，在 Linux x64 QEMU 完成 10 次请求。每轮检查请求字段、正文和 200、400 两种响应。真实云服务授权尚未验证。
+
+## 2026-12-21 复跑指定包的独立程序
+
+`check_xrt_sample_runs.py` 默认仍检查全部 25 个包，每条命令最多 240 秒。已有 `check_xrt_examples.py` 生成的完整安装目录后，可以指定包名复跑，重复传入 `--package` 可选择多个包。复跑报告单独记录实际包数和时限，`allPackages` 标明本次是否覆盖所有包。
+
+```powershell
+python tools/check_xrt_sample_runs.py --stage build/xrt-checked --out build/xrt-reruns --jobs 1 --timeout 1200 --package xwork --package xws-client --package xws-server
+```
+
+修复 HTTPS 清单前，Linux x64 QEMU 首轮通过 722 个文件检查和 25 个代表程序的 JIT。23 个独立程序通过，XWORK 与 XWS-Client 在构建时超过 240 秒。保留首次超时记录，在同一版本上串行复跑上述三包，JIT 和独立 AOT 全部通过。更新清单后，Windows 和 Linux 也各通过这三个包的专项复跑。详见[复跑结果](../dev/release-materials/provenance/xrt-example-reruns-20261221.json)。
