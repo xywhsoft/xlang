@@ -7,7 +7,7 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'build/ext15/joint19win47/extlibs').Path
+$packages = (Resolve-Path 'build/ext15/joint19win48/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
@@ -37,17 +37,17 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | --- | --- | --- |
 | YAML 2.34.0 | [按区域选择服务](../lib/bindings/yaml/examples/region.xl) | 内置三地配置，只构造 west 的文档。 |
 | LevelDB 2.18.0 | [客户备注](../lib/bindings/kv_native/examples/optional_note.xl) | 将 `XLANG_KV_PATH` 指向未使用的路径。依次验证继承、隐藏、自定义、重置。 |
-| RocksDB 2.27.0 | [读取成本](../lib/bindings/kv_native/examples/read_cost.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中分别读取十次，返回值合计为 330 和 80 字节。该指标不计磁盘实际读取量。 |
-| ImGui 2.16.0 | [预览窗口尺寸](../lib/bindings/imgui/examples/preview_size.xl) | 将初始宽度 493 对齐到 16 的倍数，按 16∶9 计算尺寸，输出 `Preview 480 x 270`。 |
-| ImGui 2.16.0 | [扫码粘贴订单](../lib/bindings/imgui/examples/paste_order.xl) | 模拟 Ctrl+V，得到 `Received 订单-2048`，不修改系统剪贴板。 |
-| ImGui 2.16.0 | [商品选择](../lib/bindings/imgui/examples/product_picker.xl) | 在 1 万条记录中按需生成可见行，输出 `Lighting-10042`。 |
-| ImGui 2.16.0 | [手柄监视器](../lib/bindings/imgui/examples/controller_monitor.xl) | 回放方向和扳机输入，显示 50% 转向与 75% 油门。无需实体手柄。 |
-| ImGui 2.16.0 | [运单打印预览](../lib/bindings/imgui/examples/shipping_labels.xl) | 批量选择订单，统计 3 张订单、6 个包裹。只绘制预览，无需连接打印机。 |
-| ImGui 2.16.0 | [标签裁剪](../lib/bindings/imgui/examples/label_clip.xl) | 按双倍帧缓冲区比例计算标签的像素范围，左上角位于 (24, 40)，宽 320 像素、高 90 像素。 |
-| ImGui 2.16.0 | [价签排版](../lib/bindings/imgui/examples/price_fit.xl) | 测量价格字符串，在 156 像素的可用宽度内选中 26 像素字号。 |
-| ImGui 2.16.0 | [货区标签](../lib/bindings/imgui/examples/zone_font.xl) | 将 `XLANG_IMGUI_FONT` 指向包内 `test/fixtures/metrics_fixture.ttf`。检查自定义字体能否显示 A、B、C、D，缺少的 D 改用默认字体提示。 |
-| ImGui 2.16.0 | [货架编号](../lib/bindings/imgui/examples/bin_label.xl) | 将 `XLANG_IMGUI_PRIMARY` 和 `XLANG_IMGUI_FONT` 分别指向包内 `test/fixtures/metadata_cid.otf` 和 `test/fixtures/metrics_fixture.ttf`。合并后备字体和内置字体，绘制 A-17 到 D-17 四行编号。 |
-| ImGui 2.16.0 | [分区标牌](../lib/bindings/imgui/examples/zone_sign.xl) | 将 `XLANG_IMGUI_COLLECTION` 指向包内 `test/fixtures/labels.ttc`，在一份集合中为 A 选择三角标识，保留 B 和 C 的常规字形，用内置字体补齐数字。 |
+| RocksDB 2.28.0 | [读取成本](../lib/bindings/kv_native/examples/read_cost.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中分别读取十次，返回值合计为 330 和 80 字节。该指标不计磁盘实际读取量。 |
+| ImGui 2.17.0 | [预览窗口尺寸](../lib/bindings/imgui/examples/preview_size.xl) | 将初始宽度 493 对齐到 16 的倍数，按 16∶9 计算尺寸，输出 `Preview 480 x 270`。 |
+| ImGui 2.17.0 | [扫码粘贴订单](../lib/bindings/imgui/examples/paste_order.xl) | 模拟 Ctrl+V，得到 `Received 订单-2048`，不修改系统剪贴板。 |
+| ImGui 2.17.0 | [商品选择](../lib/bindings/imgui/examples/product_picker.xl) | 在 1 万条记录中按需生成可见行，输出 `Lighting-10042`。 |
+| ImGui 2.17.0 | [手柄监视器](../lib/bindings/imgui/examples/controller_monitor.xl) | 回放方向和扳机输入，显示 50% 转向与 75% 油门。无需实体手柄。 |
+| ImGui 2.17.0 | [运单打印预览](../lib/bindings/imgui/examples/shipping_labels.xl) | 批量选择订单，统计 3 张订单、6 个包裹。只绘制预览，无需连接打印机。 |
+| ImGui 2.17.0 | [标签裁剪](../lib/bindings/imgui/examples/label_clip.xl) | 按双倍帧缓冲区比例计算标签的像素范围，左上角位于 (24, 40)，宽 320 像素、高 90 像素。 |
+| ImGui 2.17.0 | [价签排版](../lib/bindings/imgui/examples/price_fit.xl) | 测量价格字符串，在 156 像素的可用宽度内选中 26 像素字号。 |
+| ImGui 2.17.0 | [货区标签](../lib/bindings/imgui/examples/zone_font.xl) | 将 `XLANG_IMGUI_FONT` 指向包内 `test/fixtures/metrics_fixture.ttf`。检查自定义字体能否显示 A、B、C、D，缺少的 D 改用默认字体提示。 |
+| ImGui 2.17.0 | [货架编号](../lib/bindings/imgui/examples/bin_label.xl) | 将 `XLANG_IMGUI_PRIMARY` 和 `XLANG_IMGUI_FONT` 分别指向包内 `test/fixtures/metadata_cid.otf` 和 `test/fixtures/metrics_fixture.ttf`。合并后备字体和内置字体，绘制 A-17 到 D-17 四行编号。 |
+| ImGui 2.17.0 | [分区标牌](../lib/bindings/imgui/examples/zone_sign.xl) | 将 `XLANG_IMGUI_COLLECTION` 指向包内 `test/fixtures/labels.ttc`，在一份集合中为 A 选择三角标识，保留 B 和 C 的常规字形，用内置字体补齐数字。 |
 | libusb 2.19.0 | [多语言设备名](../lib/bindings/libusb/examples/languages.xl) | 解码内置描述符，得到 Sensor 和传感器，无需插入 USB 设备。 |
 | libusb 2.19.0 | [音频丢包统计](../lib/bindings/libusb/examples/audio_dropouts.xl) | 离线回放 3 个包。设备报告 400 字节，扣除失败包后可用 336 字节。 |
 | Jieba 2.12.0 | [审核用户词典](../lib/bindings/jieba/examples/dictionary_review.xl) | 将 `XLANG_JIEBA_DICT` 设为包内 `jieba/resources` 的绝对路径。随包词典有三条记录，其中两条带词性、一条指定频率。 |
@@ -66,20 +66,21 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | LevelDB 2.18.0 | [库存交接](../lib/bindings/kv_native/examples/stock_handoff.xl) | 将 `XLANG_KV_PATH` 指向新目录，检查两次开库的锁交接。设置 `XLANG_LEVELDB_REPORT=1` 可查看锁计数和文件操作。 |
 | LevelDB 2.18.0 | [货架索引分界](../lib/bindings/kv_native/examples/index_route.xl) | 将 `XLANG_KV_PATH` 指向新目录，按比较器计算分界键，检查输出 Separator aisle/B left 2 right 3。 |
 | LevelDB 2.18.0 | [库存复核](../lib/bindings/kv_native/examples/inventory_audit.xl) | 将 `XLANG_KV_PATH` 指向新目录。只读视图拒绝写入后，复核货位 A7 的原始数量 48。 |
-| RocksDB 2.27.0 | [复用读取缓冲区](../lib/bindings/kv_native/examples/label_buffer.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中重试过长的标签，区分空值和缺失。 |
-| RocksDB 2.27.0 | [查看后台任务](../lib/bindings/kv_native/examples/stock_events.xl) | 另设全新的 `XLANG_KV_PATH`。库存最后为 18，收到三次刷盘和至少一次压缩完成的通知。 |
-| RocksDB 2.27.0 | [整理商品目录](../lib/bindings/kv_native/examples/prune_catalog.xl) | 在新的 XLANG_KV_PATH 写入重叠记录，手动压缩时移除一条过期记录并更新一件商品的价格。过滤器会影响快照可见的数据。 |
-| RocksDB 2.27.0 | [日结库存](../lib/bindings/kv_native/examples/closing_stock.xl) | 同步刷盘后保存检查点。副本保留 24 件，原库剩余 21 件。使用全新的 XLANG_KV_PATH 和同级的 -reports 目录。 |
-| RocksDB 2.27.0 | [包裹轨迹](../lib/bindings/kv_native/examples/parcel_route.xl) | 对一个包裹追加三条记录，中间刷盘，再按原顺序读回收件、分拣和发货状态。 |
-| RocksDB 2.27.0 | [订单发货台账](../lib/bindings/kv_native/examples/dispatch_book.xl) | 同时创建订单和配送两个列族，再用一个写入批次保存 71 号订单的付款状态和配送城市。 |
-| RocksDB 2.27.0 | [分仓出货清单](../lib/bindings/kv_native/examples/warehouse_scan.xl) | 用分隔符扫描 west 仓库的两条记录，排除名字相近的 westlake 仓库。 |
-| RocksDB 2.27.0 | [库存压缩计划](../lib/bindings/kv_native/examples/compaction_plan.xl) | 刷盘三次后在本地压缩，确认库存为 18，再从队列读取手动压缩请求的输入字节数。 |
-| RocksDB 2.27.0 | [恢复库存副本](../lib/bindings/kv_native/examples/recover_stock.xl) | 将 `XLANG_KV_PATH` 指向新路径，另留出同名加 `-recovery` 后缀的检查点路径。恢复操作会永久删除副本中过晚的版本。核对副本为 18，原库仍为 81。 |
-| RocksDB 2.27.0 | [进程间压缩](../lib/bindings/kv_native/examples/compact_stock.xl) | 将 `XLANG_KV_PATH` 指向新库的绝对路径，允许启动本机子进程。父进程安装子进程生成的压缩结果，再核对两个货位的库存分别为 17 和 12。 |
-| RocksDB 2.27.0 | [分区路由](../lib/bindings/kv_native/examples/audit_compaction.xl) | 将 `XLANG_KV_PATH` 指向新库的绝对路径，核对工作端子任务的开始与完成事件，再读取 A:17 和 B:26 的装货口。 |
-| RocksDB 2.27.0 | [包裹跟踪](../lib/bindings/kv_native/examples/compact_tracking.xl) | 将 `XLANG_KV_PATH` 指向不存在的数据库，在工作端合并三次扫码结果、移除过期条目、更新分拣口，主库安装结果后读回。 |
-| RocksDB 2.27.0 | [检查导入日志](../lib/bindings/kv_native/examples/import_log.xl) | 另设全新的 `XLANG_KV_PATH`。导入 100 笔订单，检查日志队列中保留的错误。 |
-| RocksDB 2.27.0 | [核对写缓冲区](../lib/bindings/kv_native/examples/check_buffers.xl) | 另设全新的 `XLANG_KV_PATH`。每个列族取一个写缓冲区，合计配置值为 6 MiB。 |
+| RocksDB 2.28.0 | [复用读取缓冲区](../lib/bindings/kv_native/examples/label_buffer.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中重试过长的标签，区分空值和缺失。 |
+| RocksDB 2.28.0 | [查看后台任务](../lib/bindings/kv_native/examples/stock_events.xl) | 另设全新的 `XLANG_KV_PATH`。库存最后为 18，收到三次刷盘和至少一次压缩完成的通知。 |
+| RocksDB 2.28.0 | [整理商品目录](../lib/bindings/kv_native/examples/prune_catalog.xl) | 在新的 XLANG_KV_PATH 写入重叠记录，手动压缩时移除一条过期记录并更新一件商品的价格。过滤器会影响快照可见的数据。 |
+| RocksDB 2.28.0 | [日结库存](../lib/bindings/kv_native/examples/closing_stock.xl) | 同步刷盘后保存检查点。副本保留 24 件，原库剩余 21 件。使用全新的 XLANG_KV_PATH 和同级的 -reports 目录。 |
+| RocksDB 2.28.0 | [包裹轨迹](../lib/bindings/kv_native/examples/parcel_route.xl) | 对一个包裹追加三条记录，中间刷盘，再按原顺序读回收件、分拣和发货状态。 |
+| RocksDB 2.28.0 | [订单发货台账](../lib/bindings/kv_native/examples/dispatch_book.xl) | 同时创建订单和配送两个列族，再用一个写入批次保存 71 号订单的付款状态和配送城市。 |
+| RocksDB 2.28.0 | [分仓出货清单](../lib/bindings/kv_native/examples/warehouse_scan.xl) | 用分隔符扫描 west 仓库的两条记录，排除名字相近的 westlake 仓库。 |
+| RocksDB 2.28.0 | [库存压缩计划](../lib/bindings/kv_native/examples/compaction_plan.xl) | 刷盘三次后在本地压缩，确认库存为 18，再从队列读取手动压缩请求的输入字节数。 |
+| RocksDB 2.28.0 | [恢复库存副本](../lib/bindings/kv_native/examples/recover_stock.xl) | 将 `XLANG_KV_PATH` 指向新路径，另留出同名加 `-recovery` 后缀的检查点路径。恢复操作会永久删除副本中过晚的版本。核对副本为 18，原库仍为 81。 |
+| RocksDB 2.28.0 | [进程间压缩](../lib/bindings/kv_native/examples/compact_stock.xl) | 将 `XLANG_KV_PATH` 指向新库的绝对路径，允许启动本机子进程。父进程安装子进程生成的压缩结果，再核对两个货位的库存分别为 17 和 12。 |
+| RocksDB 2.28.0 | [分区路由](../lib/bindings/kv_native/examples/audit_compaction.xl) | 将 `XLANG_KV_PATH` 指向新库的绝对路径，核对工作端子任务的开始与完成事件，再读取 A:17 和 B:26 的装货口。 |
+| RocksDB 2.28.0 | [包裹跟踪](../lib/bindings/kv_native/examples/compact_tracking.xl) | 将 `XLANG_KV_PATH` 指向不存在的数据库，在工作端合并三次扫码结果、移除过期条目、更新分拣口，主库安装结果后读回。 |
+| RocksDB 2.28.0 | [归档线路](../lib/bindings/kv_native/examples/archive_routes.xl) | 将 `XLANG_KV_PATH` 指向不存在的目录。关闭环境和日志配置后运行压缩任务，核对 R-17 最终分配给 C 装货口。 |
+| RocksDB 2.28.0 | [检查导入日志](../lib/bindings/kv_native/examples/import_log.xl) | 另设全新的 `XLANG_KV_PATH`。导入 100 笔订单，检查日志队列中保留的错误。 |
+| RocksDB 2.28.0 | [核对写缓冲区](../lib/bindings/kv_native/examples/check_buffers.xl) | 另设全新的 `XLANG_KV_PATH`。每个列族取一个写缓冲区，合计配置值为 6 MiB。 |
 | Jieba 2.12.0 | [重叠命中高亮](../lib/bindings/jieba/examples/highlights.xl) | 无需外部词典，输出“长江大桥 / 南京市 / 长江”。 |
 | Jieba 2.12.0 | [检索跟踪](../lib/bindings/jieba/examples/search_trace.xl) | 使用随包词典，比较 TF-IDF 和 TextRank 返回的“南京市”在第 0 和第 23 字节的两处命中。 |
 | Jieba 2.12.0 | [冷链词权重更新](../lib/bindings/jieba/examples/weight_update.xl) | 使用随包模型，拒绝包含错误数字的更新，再以科学计数法写入新权重。只更新内存副本。 |
@@ -179,9 +180,10 @@ python "$packages/rabbitmq/test/update_peer.py" worker $xl run "$packages/rabbit
 | PostgreSQL 2.16.0 | [到货批次](../lib/bindings/postgresql/examples/order_batch.xl) | 用 `XLANG_PG_CONNINFO` 连接允许建临时表的数据库。一次发送两次入库和一次汇总，检查批次提交后输出 Received A-17 x 23。 |
 | RabbitMQ 2.17.0 | [队列健康检查](../lib/bindings/rabbitmq/examples/queue_health.xl) | 连接回环地址，配置 `XLANG_RABBIT_PORT`、`XLANG_RABBIT_USER` 和 `XLANG_RABBIT_PASSWORD`。指定 `XLANG_RABBIT_HEALTH_QUEUE` 时只在单独通道被动查询。留空时创建并删除临时队列。 |
 | RabbitMQ 2.17.0 | [连接交接](../lib/bindings/rabbitmq/examples/check_broker.xl) | 设置 XLANG_RABBIT_PORT。将本机的 TCP 连接交给 AMQP 读取器，核对频道 0 收到 connection.start。 |
-| ImGui 2.16.0 | [调色板](../lib/bindings/imgui/examples/palette.xl) | 需要 GLFW 和 OpenGL 3.3。默认核对三种布局和背景像素，设置 `XLANG_IMGUI_DEMO=1` 后可拖动右下角改变列数，单击颜色切换背景。 |
-| ImGui 2.16.0 | [分区发货](../lib/bindings/imgui/examples/dispatch.xl) | 需要 GLFW 和 OpenGL 3.3。默认验证三个画面的数量限制和背景像素。设置 `XLANG_IMGUI_DEMO=1` 可手动选择分区。 |
-| ImGui 2.16.0 | [拣货班次](../lib/bindings/imgui/examples/dispatch_board.xl) | 需要 GLFW 和 OpenGL 3.3。设置 XLANG_IMGUI_DEMO=1 后将包裹拖至目标班次，悬停时预览，松开后确认分配。默认检查隐藏窗口的渲染。 |
+| ImGui 2.17.0 | [调色板](../lib/bindings/imgui/examples/palette.xl) | 需要 GLFW 和 OpenGL 3.3。默认核对三种布局和背景像素，设置 `XLANG_IMGUI_DEMO=1` 后可拖动右下角改变列数，单击颜色切换背景。 |
+| ImGui 2.17.0 | [分区发货](../lib/bindings/imgui/examples/dispatch.xl) | 需要 GLFW 和 OpenGL 3.3。默认验证三个画面的数量限制和背景像素。设置 `XLANG_IMGUI_DEMO=1` 可手动选择分区。 |
+| ImGui 2.17.0 | [拣货班次](../lib/bindings/imgui/examples/dispatch_board.xl) | 需要 GLFW 和 OpenGL 3.3。设置 XLANG_IMGUI_DEMO=1 后将包裹拖至目标班次，悬停时预览，松开后确认分配。默认检查隐藏窗口的渲染。 |
+| ImGui 2.17.0 | [排队热力图](../lib/bindings/imgui/examples/route_heatmap.xl) | 需要 GLFW 和 OpenGL 3.3。逐帧更新 12 个分拣口的等待量，红色代表至少十件。设置 `XLANG_IMGUI_DEMO=1` 后点击图像切换班次。 |
 | GLAD 2.7.0 | [纹理预算](../lib/bindings/glad/examples/texture_budget.xl) | 需要可创建 OpenGL 上下文的桌面。在隐藏窗口中比较两种纹理，设 `XLANG_GLAD_REPORT=1` 输出驱动选择的存储字节数。 |
 | GLAD 2.7.0 | [货架占用图](../lib/bindings/glad/examples/shelf_map.xl) | 在工作线程生成图像，在创建窗口的线程上传纹理。需要支持 OpenGL 的桌面，核对 256 格中有 136 格已占用。 |
 | Sciter 2.29.0 | [订单图标集](../lib/bindings/sciter/examples/icon_catalog.xl) | 设置 `XLANG_SCITER_ENGINES` 为包内 `sciter/resources` 的绝对路径。可用 `XLANG_SCITER_ICONS` 指定新的 PNG 输出文件。 |
