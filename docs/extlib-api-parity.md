@@ -75,7 +75,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 678 个、Linux x64 有 676 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 690 个、Linux x64 有 688 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -90,7 +90,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | PostgreSQL | [2.16.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-pipeline-20261221.json) | 40 | 40 |
 | RabbitMQ | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-tcp-ownership-20261221.json) | 48 | 48 |
 | RocksDB | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-events-20261220.json) | 70 | 68 |
-| FreeType | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-freetype-pfr-20261219.json) | 45 | 45 |
+| FreeType | [2.23.0](../dev/release-materials/provenance/extlib-api-parity-freetype-drivers-20261221.json) | 57 | 57 |
 | GLAD | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-glad-inventory-20261221.json) | 24 | 24 |
 | ImGui | [2.15.0](../dev/release-materials/provenance/extlib-api-parity-imgui-font-stack-20261221.json) | 61 | 61 |
 | Jieba | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-jieba-idf-20261221.json) | 31 | 31 |
@@ -396,6 +396,14 @@ Linux [原生测试](../lib/bindings/mongodb/native/ownership_test.c) 在 ASan�
 
 仍需补齐批量写模型、读写策略、拓扑与监控回调、BSON 流式读写、自定义 GridFS ID 等。
 本轮未验证多节点故障转移、服务端 TLS、认证或 Windows 内存检测，未替换本地交付树。
+
+## FreeType 2.23.0 小字号标签与驱动属性
+
+[标签笔画](../lib/bindings/freetype/examples/label_weight.xl)对比两次字形渲染的灰度总和。`darkeningCurve` 通过八个整数传递四个控制点。可分别调整自动提示器、CFF、Type 1 和 CID 的加深曲线与开关，后三种驱动还提供提示引擎和种子设置。
+
+[双端各 57 项验收](../dev/release-materials/provenance/extlib-api-parity-freetype-drivers-20261221.json)核对原生属性值和错误码、实例隔离、曲线拒绝、关闭后访问，以及中英文字形回退和单色位图展开。首次 2.22.0 Linux 测试在旧版预处理器读取 Android 宏时中止，已优先判断 Windows 和 Linux。尚未运行 Android 或含随机指令的字体。
+
+本次验收还覆盖共享内存预算和分配失败恢复、自动提示与价签字号、字形距离场。这些用例在 2.23.0 的完整套件中运行，中间版本没有单独计入双平台验收。
 
 ## FreeType 2.19.0 PFR 字体度量与字距
 
