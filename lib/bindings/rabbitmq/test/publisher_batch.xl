@@ -1,0 +1,67 @@
+import rabbitmq
+
+func main(...) as int
+    int port = int(env.get("XLANG_RABBIT_PORT") ?? "5672")
+    auto connection = rabbitmq.connect("127.0.0.1", port, env.get("XLANG_RABBIT_USER") ?? "guest",
+        env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+    auto queue = connection.declareQueue("", false, false, true, true)
+    auto batch = rabbitmq.PublisherBatch(connection)
+    auto other = rabbitmq.PublisherBatch(connection)
+    try
+        assert batch.wait(0) and batch.pending() == 0
+        for timeout in [-1,2147483648]
+            bool refused = false
+            try
+                batch.wait(timeout)
+            catch ValueError
+                refused = true
+            end
+            assert refused
+        end
+        auto single = other.publish("", queue.name + ".other", b"A\0B", true)
+        for i in range(32)
+            assert batch.publish("", queue.name, b"item", true) == uint64(i+1)
+        end
+        bool complete = batch.wait(0)
+        assert complete == (batch.pending() == 0)
+        assert batch.wait(10000) and batch.rejected() == 0
+        assert other.pending() == 1 and other.wait(10000)
+        assert single == uint64(1) and batch.pollReturn() == null
+        auto returned = other.pollReturn(1000)
+        if returned == null then throw RuntimeError "Missing isolated return" end
+        assert returned.body == b"A\0B"
+        assert connection.declareQueue(queue.name, true).messageCount == 32
+        if (env.get("XLANG_RABBIT_CONFIRM_OVERFLOW") ?? "") == "1" then
+            string limited = "xlang-confirm-denied-" + queue.name
+            connection.declareQueue(limited, false, true)
+            try
+                batch.publish("", limited, b"keep")
+                assert batch.wait(10000)
+                auto denied = batch.publish("", limited, b"overflow")
+                assert batch.wait(10000) and batch.pending() == 0 and batch.rejected() == 1
+                auto nack = batch.confirmation(denied)
+                if nack == null then throw RuntimeError "Missing batch rejection" end
+                assert not nack.acknowledged
+            finally
+                connection.deleteQueue(limited)
+            end
+        end
+    finally
+        batch.close()
+        other.close()
+        connection.close()
+    end
+    batch.close()
+    auto first = batch.confirmation(uint64(1))
+    if first == null then throw RuntimeError "Lost confirmation after close" end
+    assert first.acknowledged
+    bool closed = false
+    try
+        batch.wait(0)
+    catch RuntimeError
+        closed = true
+    end
+    assert closed
+    println("RabbitMQ publisher batch and returned deliveries ok")
+    return 0
+end

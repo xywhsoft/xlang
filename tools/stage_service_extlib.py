@@ -355,7 +355,7 @@ def main():
 
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
-    default_versions = {'freetype': '2.23.0', 'libusb': '2.19.0', 'pdf': '2.15.0', 'rabbitmq': '2.17.0',
+    default_versions = {'freetype': '2.23.0', 'libusb': '2.19.0', 'pdf': '2.15.0', 'rabbitmq': '2.18.0',
                         'sciter': '2.29.1', 'webview': '2.12.0', 'mysql': '2.20.0', 'glad': '2.1.2',
                         'imgui': '2.18.0', 'mongodb': '2.27.0', 'jieba': '2.13.0'}
     if args.name == 'glad' and glad_version == '4.6':
@@ -638,6 +638,8 @@ def main():
                                               'examples/protocol_inbox.xl', 'test/protocol_delivery.xl',
                                               'test/protocol_errors.xl', 'test/protocol_envelope.xl',
                                               'test/handshake.xl', 'test/flow.xl',
+                                              'test/confirmations.xl', 'test/publisher_batch.xl',
+                                              'examples/dispatch_batch.xl',
                                               'test/tcp_ownership.xl', 'examples/check_broker.xl',
                                               'examples/header_batch.xl', 'test/table_reader.xl',
                                               'test/status.xl', 'test/terminal_failure.xl', 'examples/queue_health.xl',
@@ -645,7 +647,7 @@ def main():
         manifest['artifact']['xlSources'].extend(('src/fields.xl', 'src/properties.xl', 'src/consumer.xl',
                                                 'src/returns.xl', 'src/connection.xl', 'src/uri.xl', 'src/status.xl',
                                                 'src/wire_constants.xl', 'src/wire.xl', 'src/frames.xl',
-                                                'src/protocol.xl'))
+                                                'src/protocol.xl', 'src/confirmations.xl'))
         manifest['coverage']['tests'].extend(('examples/routing.xl', 'test/topology.xl',
                                               'examples/channels.xl', 'test/channels.xl',
                                               'examples/publisher.xl', 'test/publisher.xl',

@@ -1041,6 +1041,12 @@ static int monotonic_ms(uint64_t *ticks)
     return 1;
 }
 
+API int xl_rabbit_confirm_clock(uint64_t *ticks)
+{
+    *ticks = 0;
+    return monotonic_ms(ticks);
+}
+
 static int poll_confirmation(RabbitChannel *channel, int timeout_ms, RabbitConfirmation *out)
 {
     if (timeout_ms < 0) {

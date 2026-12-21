@@ -234,6 +234,26 @@ broker 关闭频道前已收到的完整退回仍可读取。RabbitMQ 4.0.5 对 
 [RabbitMQ 发布者](https://www.rabbitmq.com/docs/publishers) ·
 [RabbitMQ 发布者确认](https://www.rabbitmq.com/docs/confirms)
 
+## 一批消息的发布结果
+
+[配送批次](examples/dispatch_batch.xl) 创建独占临时队列，发送三单。第三单的路由键没有
+匹配的队列，设置 `mandatory=true` 后可从 `pollReturn` 取回正文。
+预计输出 `3 accepted, 1 returned`。发布确认和路由结果要分别检查。
+
+- `PublisherBatch(connection)` 打开专用频道并启用发布确认，调用方保留连接。
+  `publish(exchange, routingKey, payload, mandatory=false, properties=null)` 返回本频道的序号。
+  请为不同批次创建各自的对象，使用结束调用 `close()` 关闭频道。不要并发读写同一连接。
+- `wait(timeoutMs)` 共用一次等待预算，范围为 0 至 2147483647 毫秒。0 只轮询可用回复。
+  返回 `true` 说明所有序号都有回复，可能包含拒绝。超时后可查看 `pending()` 并继续等。
+  没有确认的消息结果未知，断线或超时后直接重发可能重复投递。
+- `rejected()` 统计被拒绝的消息数。`confirmation(sequence)` 返回第一条覆盖该序号的
+  回复副本，尚未确认时返回 `null`。批量确认的 `sequence` 仍是原始上界。
+  关闭后保留已记录的回复，未读退回消息应在关闭前取走。长时间运行时按批关闭并释放对象。
+- 已自行管理频道的程序可以用 `ConfirmationTracker`，先以 `track` 登记连续正序号，
+  再用 `apply` 处理同一频道的 `PublishConfirmation`。单条回复只结算对应序号，
+  `multiple` 结算上界内尚未处理的序号，零上界代表当前所有未决序号。
+  重复回复不会覆盖已有结论。越界或跳号会抛出 `ValueError`。
+
 ## 发布者确认与事务
 
 在频道上调用 `enablePublisherConfirms()` 后，`publishTracked(exchange, routingKey, body)`

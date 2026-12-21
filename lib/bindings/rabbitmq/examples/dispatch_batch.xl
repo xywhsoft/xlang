@@ -1,0 +1,30 @@
+import rabbitmq
+
+func main(...) as int
+    int port = int(env.get("XLANG_RABBIT_PORT") ?? "5672")
+    auto connection = rabbitmq.connect("127.0.0.1", port, env.get("XLANG_RABBIT_USER") ?? "guest",
+        env.get("XLANG_RABBIT_PASSWORD") ?? "guest")
+    try
+        auto inbox = connection.declareQueue("", false, false, true, true)
+        auto batch = rabbitmq.PublisherBatch(connection)
+        try
+            batch.publish("", inbox.name, b"order-101", true)
+            batch.publish("", inbox.name, b"order-102", true)
+            auto third = batch.publish("", inbox.name + ".missing", b"order-103", true)
+            if not batch.wait(10000) then throw RuntimeError "Pending dispatches remain" end
+            if batch.rejected() != 0 then throw RuntimeError "Broker rejected a dispatch" end
+            // Acceptance by the broker does not mean a queue matched the route.
+            auto reply = batch.confirmation(third)
+            if reply == null or not reply.acknowledged then throw RuntimeError "Missing confirm" end
+            auto returned = batch.pollReturn(1000)
+            if returned == null then throw RuntimeError "Missing returned dispatch" end
+            assert returned.body == b"order-103" and returned.routingKey == inbox.name + ".missing"
+            println("3 accepted, 1 returned")
+        finally
+            batch.close()
+        end
+    finally
+        connection.close()
+    end
+    return 0
+end

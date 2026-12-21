@@ -1,0 +1,160 @@
+extern "xl_rabbit_confirm_clock" @no_raise @c_outputs(-1,0) func _confirmClock() as (c_int,uint64)
+
+func confirmationTime() as uint64
+    auto ok, ticks = _confirmClock()
+    if ok == 0 then throw RuntimeError "Cannot read RabbitMQ confirmation clock" end
+    return ticks
+end
+
+func copyConfirmation(PublishConfirmation source) as PublishConfirmation
+    auto copy = PublishConfirmation()
+    copy.sequence = source.sequence
+    copy.multiple = source.multiple
+    copy.acknowledged = source.acknowledged
+    copy.requeue = source.requeue
+    return copy
+end
+
+// Track a contiguous run from one channel. Each entry references the first
+// broker response that settled it. Never retain a caller-owned mutable record.
+export class ConfirmationTracker
+    private uint64 first
+    private array<PublishConfirmation?> replies
+    private int cursor
+    private int outstanding
+    private int nacks
+
+    create()
+        self.replies = []
+    end
+
+    func track(uint64 sequence)
+        if sequence == uint64(0) then throw ValueError "Invalid RabbitMQ publish sequence" end
+        if self.replies.length == 0 then
+            self.first = sequence
+        elseif sequence < self.first or sequence - self.first != uint64(self.replies.length) then
+            throw ValueError "Expected consecutive RabbitMQ publish sequences"
+        end
+        self.replies.append(null)
+        self.outstanding += 1
+    end
+
+    private func offset(uint64 sequence) as int
+        if sequence < self.first or sequence - self.first >= uint64(self.replies.length) then
+            throw ValueError "RabbitMQ sequence outside this batch"
+        end
+        return int(sequence - self.first)
+    end
+
+    func pending() as int
+        return self.outstanding
+    end
+
+    func rejected() as int
+        return self.nacks
+    end
+
+    func confirmation(uint64 sequence) as PublishConfirmation?
+        auto item = self.replies[self.offset(sequence)]
+        if item == null then return null end
+        return copyConfirmation(item)
+    end
+
+    func apply(PublishConfirmation reply) as int
+        int last = self.replies.length - 1
+        if not reply.multiple or reply.sequence != uint64(0) then last = self.offset(reply.sequence) end
+        int index = last
+        if reply.multiple then index = self.cursor end
+        if index > last or last < self.cursor then return 0 end
+        auto saved = copyConfirmation(reply)
+        int count = 0
+        while index <= last
+            if self.replies[index] == null then
+                self.replies[index] = saved
+                self.outstanding -= 1
+                if not saved.acknowledged then self.nacks += 1 end
+                count += 1
+            end
+            index += 1
+        end
+        while self.cursor < self.replies.length and self.replies[self.cursor] != null
+            self.cursor += 1
+        end
+        return count
+    end
+end
+
+// A dedicated channel keeps this batch from consuming unrelated confirms.
+export class PublisherBatch
+    private Channel? publisher
+    private ConfirmationTracker results
+
+    create(Connection connection)
+        self.results = ConfirmationTracker()
+        auto channel = connection.openChannel()
+        try
+            channel.enablePublisherConfirms()
+            self.publisher = channel
+        finally
+            if self.publisher == null then channel.close() end
+        end
+    end
+
+    private func channel() as Channel
+        auto value = self.publisher
+        if value == null then throw RuntimeError "RabbitMQ publisher batch is closed" end
+        return value
+    end
+
+    func close()
+        auto channel = self.publisher
+        self.publisher = null
+        if channel != null then channel.close() end
+    end
+
+    func publish(string exchange, string routingKey, bytes payload,
+        bool mandatory = false, MessageProperties? properties = null) as uint64
+        auto sequence = self.channel().publishTrackedWithOptions(exchange, routingKey, payload, mandatory, false, properties)
+        self.results.track(sequence)
+        return sequence
+    end
+
+    func pollReturn(int timeoutMs = 0) as ReturnedMessage?
+        return self.channel().pollReturn(timeoutMs)
+    end
+
+    func pending() as int
+        return self.results.pending()
+    end
+
+    func rejected() as int
+        return self.results.rejected()
+    end
+
+    func confirmation(uint64 sequence) as PublishConfirmation?
+        return self.results.confirmation(sequence)
+    end
+
+    // Completion includes negative replies. A timeout leaves the batch intact.
+    func wait(int timeoutMs) as bool
+        if timeoutMs < 0 or timeoutMs > 2147483647 then throw ValueError "Invalid RabbitMQ batch timeout" end
+        auto channel = self.channel()
+        if self.pending() == 0 then return true end
+        auto start = confirmationTime()
+        int remaining = timeoutMs
+        while self.pending() != 0
+            auto reply = channel.pollConfirmation(remaining)
+            if reply == null then return false end
+            int changed = self.results.apply(reply)
+            if self.pending() == 0 then return true end
+            if timeoutMs == 0 then
+                if changed == 0 then return false end
+            else
+                auto elapsed = confirmationTime() - start
+                if elapsed >= uint64(timeoutMs) then return false end
+                remaining = timeoutMs - int(elapsed)
+            end
+        end
+        return true
+    end
+end

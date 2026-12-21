@@ -1,0 +1,60 @@
+import rabbitmq
+
+func reply(int tag, bool ack, bool multiple) as rabbitmq.PublishConfirmation
+    auto value = rabbitmq.PublishConfirmation()
+    value.sequence = uint64(tag)
+    value.acknowledged = ack
+    value.multiple = multiple
+    value.requeue = not ack
+    return value
+end
+
+func main(...)
+    auto items = rabbitmq.ConfirmationTracker()
+    assert items.apply(reply(0,true,true)) == 0
+    for i in range(6)
+        items.track(uint64(41+i))
+    end
+    assert items.pending() == 6 and items.confirmation(uint64(41)) == null
+    for invalid in [0,40,46,48]
+        bool bad = false
+        try
+            items.track(uint64(invalid))
+        catch ValueError
+            bad = true
+        end
+        assert bad
+    end
+    auto reject = reply(43,false,false)
+    assert items.apply(reject) == 1
+    reject.acknowledged = true
+    assert items.apply(reply(43,true,false)) == 0
+    assert items.apply(reply(44,true,true)) == 3
+    assert items.apply(reply(44,true,true)) == 0
+    assert items.pending() == 2 and items.rejected() == 1
+    auto original = items.confirmation(uint64(43))
+    if original == null then throw RuntimeError "Missing rejection" end
+    assert original.requeue and not original.acknowledged
+    auto grouped = items.confirmation(uint64(41))
+    if grouped == null then throw RuntimeError "Missing grouped confirmation" end
+    assert grouped.sequence == uint64(44) and grouped.multiple
+    grouped.acknowledged = false
+    auto copy = items.confirmation(uint64(42))
+    if copy == null then throw RuntimeError "Missing copied confirmation" end
+    assert copy.acknowledged
+    for invalid in [0,40,47]
+        bool bad = false
+        try
+            items.apply(reply(invalid,true,false))
+        catch ValueError
+            bad = true
+        end
+        assert bad and items.pending() == 2
+    end
+    assert items.apply(reply(0,false,true)) == 2
+    assert items.pending() == 0 and items.rejected() == 3
+    items.track(uint64(47))
+    assert items.pending() == 1 and items.apply(reply(47,true,false)) == 1
+    assert items.pending() == 0
+    println("RabbitMQ grouped and out-of-order confirms ok")
+end

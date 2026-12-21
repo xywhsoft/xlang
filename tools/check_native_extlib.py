@@ -642,6 +642,10 @@ def main():
                           'test/protocol_delivery.xl': 'RabbitMQ protocol delivery ok',
                           'test/protocol_errors.xl': 'RabbitMQ protocol error handling ok',
                           'test/protocol_envelope.xl': 'RabbitMQ protocol envelope ok'})
+        if 'test/confirmations.xl' in coverage:
+            cases.update({'test/confirmations.xl': 'RabbitMQ grouped and out-of-order confirms ok',
+                          'test/publisher_batch.xl': 'RabbitMQ publisher batch and returned deliveries ok',
+                          'examples/dispatch_batch.xl': '3 accepted, 1 returned'})
         if 'test/tcp_ownership.xl' in coverage:
             cases.update({'test/tcp_ownership.xl': 'RabbitMQ TCP ownership ok',
                           'examples/check_broker.xl': 'Broker sent connection.start on channel 0'})
