@@ -1,0 +1,44 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    if uri == "" or name == "" then throw ValueError "Set the MongoDB URI and test database" end
+    auto pool = mongodb.Pool(uri)
+    auto prefs = mongodb.ClientPolicy()
+    prefs.setReadMode(mongodb.MONGOC_READ_SECONDARY)
+    prefs.addTag(mongodb.Document("{\"zone\":\"absent-zone-739\"}"))
+    auto events = pool.monitor(mongodb.APM_TOPOLOGY, topologyPolicy=prefs)
+    prefs.clearTags()
+    prefs.close()
+    auto client = pool.tryAcquire()
+    if client == null then throw RuntimeError "No MongoDB client" end
+    pool.close()
+    assert events.attached()
+    assert client.command(name, "{\"ping\":1}").ok()
+    client.close()
+    assert not events.attached() and events.dropped() == 0
+    bool writable = false
+    while events.pending() > 0
+        auto event = events.next()
+        if event == null then throw RuntimeError "Missing topology event" end
+        if event.requireField("kind").asString() == "topologyChanged" then
+            auto state = event.requireField("current").asDocument()
+            assert state.requireField("readMode").asInt32() == mongodb.MONGOC_READ_SECONDARY
+            if state.requireField("writable").asBool() then
+                writable = true
+                string kind = state.requireField("type").asString()
+                if kind == "Single" then
+                    // Direct connections select the known server regardless of tags.
+                    assert state.requireField("readable").asBool()
+                elseif kind == "ReplicaSetWithPrimary" then
+                    // The isolated replica set has no matching secondary.
+                    assert not state.requireField("readable").asBool()
+                end
+            end
+        end
+    end
+    assert writable
+    events.close()
+    print("MongoDB pooled topology policy ok")
+end

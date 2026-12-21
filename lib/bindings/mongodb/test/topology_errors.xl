@@ -1,0 +1,50 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    if uri == "" or name == "" then throw ValueError "Set the MongoDB URI and test database" end
+    auto db = mongodb.connect(uri)
+    auto policy = mongodb.ClientPolicy()
+    int errors = 0
+    try
+        db.monitor(mongodb.APM_COMMANDS, topologyPolicy=policy)
+    catch ValueError
+        errors += 1
+    end
+    policy.addTag(mongodb.Document("{\"zone\":\"east\"}"))
+    try
+        db.monitor(mongodb.APM_TOPOLOGY, topologyPolicy=policy)
+    catch RuntimeError
+        errors += 1
+    end
+    policy.clearTags()
+    auto events = db.monitor(mongodb.APM_TOPOLOGY, maxBytes=8, topologyPolicy=policy)
+    policy.close()
+    try
+        db.monitor(mongodb.APM_ALL, topologyPolicy=policy)
+    catch RuntimeError
+        errors += 1
+    end
+    assert errors == 3 and events.attached()
+    assert db.command(name, "{\"ping\":1}").ok()
+    db.close()
+    assert events.dropped() > 0 and events.pending() == 0 and events.queuedBytes() == 0
+    events.close()
+
+    auto normal = mongodb.connect(uri)
+    auto snapshots = normal.monitor(mongodb.APM_TOPOLOGY)
+    assert normal.command(name, "{\"ping\":1}").ok()
+    normal.close()
+    int count = 0
+    snapshots.drain(func(mongodb.Document event)
+        if event.requireField("kind").asString() == "topologyChanged" then
+            auto state = event.requireField("current").asDocument()
+            assert not state.has("readable") and not state.has("writable") and not state.has("readMode")
+            count += 1
+        end
+    end)
+    assert count > 0
+    snapshots.close()
+    print("MongoDB topology guards and limits ok")
+end

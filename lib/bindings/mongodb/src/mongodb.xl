@@ -195,8 +195,8 @@ export class Pool
         return client
     end
 
-    func monitor(c_int events=APM_COMMANDS, int capacity=256, int maxBytes=4194304, bool documents=false) as Monitor
-        return Monitor(null, self, events, capacity, maxBytes, documents)
+    func monitor(c_int events=APM_COMMANDS, int capacity=256, int maxBytes=4194304, bool documents=false, ClientPolicy? topologyPolicy=null) as Monitor
+        return Monitor(null, self, events, capacity, maxBytes, documents, topologyPolicy)
     end
 
     func logs(LogOptions options, int capacity=256, int maxBytes=4194304, bool documents=false) as Monitor
@@ -287,8 +287,8 @@ export class Connection
         return self.handle
     end
 
-    func monitor(c_int events=APM_COMMANDS, int capacity=256, int maxBytes=4194304, bool documents=false) as Monitor
-        return Monitor(self, null, events, capacity, maxBytes, documents)
+    func monitor(c_int events=APM_COMMANDS, int capacity=256, int maxBytes=4194304, bool documents=false, ClientPolicy? topologyPolicy=null) as Monitor
+        return Monitor(self, null, events, capacity, maxBytes, documents, topologyPolicy)
     end
 
     func logs(LogOptions options, int capacity=256, int maxBytes=4194304, bool documents=false) as Monitor

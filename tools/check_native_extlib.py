@@ -242,6 +242,11 @@ def main():
                           'test/logs.xl': 'MongoDB log snapshots and independent queues ok',
                           'test/log_pool.xl': 'MongoDB pooled log ownership ok',
                           'examples/command_logs.xl': '2 command events, 0 dropped'})
+        if 'test/topology_policy.xl' in metadata['coverage']['tests']:
+            cases.update({'test/topology_policy.xl': 'MongoDB topology availability ok',
+                          'test/topology_pool.xl': 'MongoDB pooled topology policy ok',
+                          'test/topology_errors.xl': 'MongoDB topology guards and limits ok',
+                          'examples/dispatch_ready.xl': 'Dispatch database available'})
         if 'test/monitor.xl' in metadata['coverage']['tests']:
             cases.update({'examples/command_latency.xl': 'MongoDB command latency ok',
                           'test/monitor.xl': 'MongoDB command monitor ok',

@@ -1,0 +1,38 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    if uri == "" or name == "" then throw ValueError "Set the MongoDB URI and test database" end
+    auto db = mongodb.connect(uri)
+    try
+        auto policy = mongodb.ClientPolicy()
+        policy.setReadMode(mongodb.MONGOC_READ_PRIMARY)
+        auto events = db.monitor(mongodb.APM_TOPOLOGY, topologyPolicy=policy)
+        policy.close()
+        try
+            // Trigger discovery without writing any shipment data.
+            if not db.command(name, "{\"ping\":1}").ok() then
+                throw RuntimeError "Cannot contact the dispatch database"
+            end
+            bool ready = false
+            events.drain(func(mongodb.Document event)
+                if event.requireField("kind").asString() == "topologyChanged" then
+                    auto state = event.requireField("current").asDocument()
+                    ready = state.requireField("readable").asBool() and state.requireField("writable").asBool()
+                end
+            end)
+            if events.dropped() != 0 then
+                print("Dispatch status unknown")
+            elseif ready then
+                print("Dispatch database available")
+            else
+                print("Hold dispatch")
+            end
+        finally
+            events.close()
+        end
+    finally
+        db.close()
+    end
+end

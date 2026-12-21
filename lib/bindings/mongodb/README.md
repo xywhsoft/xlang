@@ -260,6 +260,22 @@ settings.close()
   同一客户端及其所有派生对象应在同一线程中使用。请在创建游标前设置策略。
   运行写入测试时应使用临时数据库和唯一的集合名称。
 
+## 观察发货数据库的读写状态
+
+[发货前检查](examples/dispatch_ready.xl)使用 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB`，
+执行一次 ping 触发服务发现。只要有事件丢失，就显示状态未知。示例不更新订单或库存。
+
+- 在订阅 `APM_TOPOLOGY` 或 `APM_ALL` 时，可给 `connection.monitor` 或
+  `pool.monitor` 传 `topologyPolicy=policy`。安装时复制 `ClientPolicy` 的读取偏好，
+  包括模式、标签和过期时间。之后修改或关闭原策略不会影响监视器。
+  连接池应在第一次取出客户端之前订阅。
+- `topologyChanged` 事件的 `previous` 和 `current` 子文档增加 `readMode`、
+  `readable` 和 `writable`。前者是 32 位整数，后两者为布尔值。未指定策略时保留原格式。
+  驱动在监控回调中查询独立的拓扑副本，销毁副本后只向队列提交 BSON。
+- 两项布尔值遵循驱动当时的服务器选择规则。单节点直连收到握手答复后可以同时为真，
+  即使指定了从节点读取。它们不能证明服务器角色、应用权限或下一次实际写入会成功。
+  监控策略不修改连接自身的读写配置。执行发货操作时仍需检查该操作的结果。
+
 ## 命令耗时和驱动事件
 
 设置 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB` 后，运行

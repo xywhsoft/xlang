@@ -1,0 +1,36 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    if uri == "" or name == "" then throw ValueError "Set the MongoDB URI and test database" end
+    auto db = mongodb.connect(uri)
+    auto policy = mongodb.ClientPolicy()
+    policy.setReadMode(mongodb.MONGOC_READ_PRIMARY)
+    auto events = db.monitor(mongodb.APM_TOPOLOGY, topologyPolicy=policy)
+    policy.setReadMode(mongodb.MONGOC_READ_SECONDARY)
+    policy.close()
+    assert db.command(name, "{\"ping\":1}").ok()
+    db.close()
+    assert not events.attached() and events.dropped() == 0
+    int changes = 0
+    bool ready = false
+    events.drain(func(mongodb.Document event)
+        if event.requireField("kind").asString() == "topologyChanged" then
+            auto before = event.requireField("previous").asDocument()
+            auto after = event.requireField("current").asDocument()
+            for state in [before, after]
+                assert state.requireField("readMode").asInt32() == mongodb.MONGOC_READ_PRIMARY
+                assert state.has("servers") and state.has("readable") and state.has("writable")
+            end
+            if after.requireField("writable").asBool() then
+                assert after.requireField("readable").asBool()
+                ready = true
+            end
+            changes += 1
+        end
+    end)
+    assert ready and changes > 0 and events.queuedBytes() == 0
+    events.close()
+    print("MongoDB topology availability ok")
+end

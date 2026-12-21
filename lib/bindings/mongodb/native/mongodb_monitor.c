@@ -20,6 +20,7 @@ typedef struct MongoMonitor {
     size_t capacity, start, count, bytes, limit;
     int64_t dropped;
     bool documents, attached, reading;
+    mongoc_read_prefs_t *topology_prefs;
 } Monitor;
 
 static void monitor_lock(Monitor *m)
@@ -84,6 +85,7 @@ static void monitor_release(Monitor *m, bool driver)
     bool done = !m->attached && !m->reading;
     monitor_unlock(m);
     if (done) {
+        if (m->topology_prefs) mongoc_read_prefs_destroy(m->topology_prefs);
 #ifndef _WIN32
         pthread_mutex_destroy(&m->lock);
 #endif
@@ -240,6 +242,21 @@ static bool event_server(const Monitor *m, bson_t *parent, const char *key, cons
     return ok;
 }
 
+// The driver restricts these queries to the monitoring callback. Selection
+// can advance the topology RNG, so query a private copy, then queue just BSON.
+static bool event_availability(const Monitor *m, bson_t *snapshot, const mongoc_topology_description_t *td)
+{
+    if (!m->topology_prefs) return true;
+    mongoc_topology_description_t *copy = mongoc_topology_description_new_copy(td);
+    if (!copy) return false;
+    bool readable = mongoc_topology_description_has_readable_server(copy, m->topology_prefs);
+    bool writable = mongoc_topology_description_has_writable_server(copy);
+    mongoc_topology_description_destroy(copy);
+    return BSON_APPEND_INT32(snapshot, "readMode", (int32_t)mongoc_read_prefs_get_mode(m->topology_prefs)) &&
+           BSON_APPEND_BOOL(snapshot, "readable", readable) &&
+           BSON_APPEND_BOOL(snapshot, "writable", writable);
+}
+
 static bool event_topology(const Monitor *m, bson_t *parent, const char *key, const mongoc_topology_description_t *td)
 {
     if (!td) return BSON_APPEND_NULL(parent, key);
@@ -257,6 +274,7 @@ static bool event_topology(const Monitor *m, bson_t *parent, const char *key, co
     mongoc_server_descriptions_destroy_all(servers, count);
     ok = ok && BSON_APPEND_UTF8(&snapshot, "type", mongoc_topology_description_type(td)) &&
          BSON_APPEND_ARRAY(&snapshot, "servers", &list) &&
+         event_availability(m, &snapshot, td) &&
          BSON_APPEND_DOCUMENT(parent, key, &snapshot);
     bson_destroy(&list);
     bson_destroy(&snapshot);
@@ -375,7 +393,8 @@ static void server_heartbeat_failed(const mongoc_apm_server_heartbeat_failed_t *
     monitor_send(m, &doc, ok);
 }
 
-API void *xl_mongo_monitor(void *client, void *pool_handle, int mask, int capacity, int limit, int documents)
+static Monitor *install_monitor(void *client, void *pool_handle, int mask, int capacity, int limit,
+                                int documents, const mongoc_read_prefs_t *prefs)
 {
     MongoConnection *c = client;
     MongoPool *pool = pool_handle;
@@ -384,6 +403,8 @@ API void *xl_mongo_monitor(void *client, void *pool_handle, int mask, int capaci
     if (pool && (!pool->pool || pool->monitor || pool->used)) return NULL;
     Monitor *m = monitor_create(capacity, limit, documents != 0);
     if (!m) return NULL;
+    // The caller may immediately change or destroy its policy.
+    if (prefs) m->topology_prefs = mongoc_read_prefs_copy(prefs);
     mongoc_apm_callbacks_t *callbacks = mongoc_apm_callbacks_new();
     if (mask & 1) {
         mongoc_apm_set_command_started_cb(callbacks, command_started);
@@ -418,6 +439,19 @@ API void *xl_mongo_monitor(void *client, void *pool_handle, int mask, int capaci
         c->monitor = m;
     }
     return m;
+}
+
+API void *xl_mongo_monitor(void *client, void *pool_handle, int mask, int capacity, int limit, int documents)
+{
+    return install_monitor(client, pool_handle, mask, capacity, limit, documents, NULL);
+}
+
+API void *xl_mongo_monitor_with_policy(void *client, void *pool_handle, int mask, int capacity, int limit,
+                                       int documents, void *policy)
+{
+    const mongoc_read_prefs_t *prefs = mongo_policy_prefs(policy);
+    if (!(mask & 2) || !prefs || !mongoc_read_prefs_is_valid(prefs)) return NULL;
+    return install_monitor(client, pool_handle, mask, capacity, limit, documents, prefs);
 }
 
 #include "mongodb_structured_log.inc"

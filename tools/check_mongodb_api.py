@@ -505,6 +505,13 @@ def main():
             raise ValueError(f'Monitoring imports differ: {sorted(expected ^ imports)}, '
                              f'missing installers: {sorted(installers - (names & driver))}')
         report['apmImports'] = sorted(imports | installers)
+    if 'xl_mongo_monitor_with_policy' in checked:
+        expected = {key for key in names if key.startswith('mongoc_topology_description_')}
+        actual = {key for key in driver if key.startswith('mongoc_topology_description_')}
+        if len(expected) != 6 or expected != actual:
+            raise ValueError(f'Topology description imports differ: {sorted(expected ^ actual)}')
+        report['topologyDescriptionImports'] = sorted(actual)
+        report['topologyHeaderSha256'] = sha(sdk / 'mongoc-2.5.10/mongoc/mongoc-topology-description.h')
     if 'xl_mongo_driver_setup' in checked:
         required = {f'mongoc_{scope}_{method}' for scope in ('client', 'client_pool')
                     for method in ('set_error_api', 'set_appname', 'append_metadata')}
