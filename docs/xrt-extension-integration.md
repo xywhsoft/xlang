@@ -2690,6 +2690,24 @@ foreach ($linkage in "static", "dynamic") {
 python -B -m unittest discover -s tools -p test_check_xwork.py
 ```
 
+## 2026-12-22 核对 25 个安装包的函数入口
+
+[安装目录核对表](../dev/release-materials/provenance/xrt-surface-audit-20261222.json)按包统计了 3,331 项公开函数声明。去掉 XLLM 和 XLLM-Session 共同声明的两个令牌估算函数后，共有 3,329 个函数名。每项只计入下表的一列。计数表示可以追溯到声明的依据，不能证明支持所有参数组合、平台、生命周期或零桥接开销。
+
+| Windows x64 安装方式 | 包内路径 | 其他包提供 | 等价实现 | 内置 XACME | 未追到 | 通过检查的程序和配套文件 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 源码 | 3126 | 4 | 8 | 43 | 150 | 726 + 8 |
+| 源码加 XMQTT 原生库 | 3275 | 4 | 9 | 43 | 0 | 748 + 10 |
+| 全部原生库及内置 XACME | 3275 | 4 | 9 | 43 | 0 | 748 + 10 |
+
+需要完整 XMQTT 时，组装工具选用 `--mqtt-sdk` 或 `--native-sdk`。源码套件中 XMQTT 只有 78 项可追溯，另两种套件能追到 227 项及 1 项会话重置的等价实现。四项跨包路径是两个令牌估算函数和 XWS-Client 提供的两种连接接管。XHTTP-Server 的八项等价实现使用带释放通知的注册入口。每个安装目录都从各包选了三个程序，75 个程序分别通过 JIT 和独立 AOT。
+
+在带有 GCC 的环境运行 [check_xrt_surfaces.py](../tools/check_xrt_surfaces.py)，把安装套件和 SDK 头目录指向同一平台。脚本核对锁定的声明清单，根据安装清单读取 xlang 源码和按需编译的 C 文件，逐个编译单元读取 GCC 优化前的调用及引用。提供者内部的适配函数使用对应的源码重新编译，内置 XACME 单独核对已审查的映射表。输出记录每条最短路径和未追到的名称。检查源码套件时可省略 `--require-all`。启用此选项后，有遗漏会在写出报告后返回失败。
+
+```powershell
+python tools/check_xrt_surfaces.py --xrt D:/git/xrt --sdk $sdkInclude --kit $kit --out $newReport --require-all
+```
+
 ## 验收
 
 每个产品沿用 [XGE3 验收状态](xge3-xui3-full-coverage-plan.md) 从合同审查、声明、ABI 和运行验证推进到实际交付。候选包和已有版本分别记录。只有更新到基线并通过适用验收的包计入交付。

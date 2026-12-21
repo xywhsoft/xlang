@@ -107,8 +107,13 @@ def entries(sources):
                 if line == "    end" and owner:
                     body = None
                 else:
-                    methods[body].update(re.findall(r"\b(\w+(?:\.\w+)?)\s*\(", QUOTED.sub(" ", line).split("//", 1)[0]))
+                    code = QUOTED.sub(" ", line).split("//", 1)[0]
+                    methods[body].update(re.findall(r"\b(\w+(?:\.\w+)?)\s*\(", code))
+                    # cstring.take adopts the allocation and calls the named drop later.
+                    methods[body].update(re.findall(r"\bcstring\.take\(\w+,\s*(\w+)\)", code))
                 continue
+            if owner and line.startswith("    create("):
+                line = line.replace("create(", "func create(", 1)
             decl = XL.search(line)
             if not decl:
                 continue

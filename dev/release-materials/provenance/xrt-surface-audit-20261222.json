@@ -1,0 +1,427 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_surfaces.py": "3cdb5b01b40d3c84b96d31cd585c501a0b2567a21b173c520639edaa17649d69",
+    "tools/test_check_xrt_surfaces.py": "a2d1c19cfbacacbb5bcda8e94fdca1d7014b0b014863aa9ec3dcbf3034863ddd",
+    "tools/check_xhttp_surface.py": "2fdce8a38f5ac3741f0454a6e44c8fb2971b120fb0851697523d13c487b37a7b"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "65abaae406073f07d474c3f545eb3d9c201e27475560462a5bcf973b56e31f4b"
+    },
+    "kits": {
+      "plain": {
+        "runtime": "fb99d0c6c035b5d48b010e0f14baad6a0c4db87864430f3fd671bfb7464a6600",
+        "extlibs": "88a6502bed2a4895f0777bd754e3f5b8e0ea1631d64151f4326c76eac007acde",
+        "programs": 726,
+        "helpers": 8,
+        "filesChecked": 734,
+        "jit": 75,
+        "standalone": 75
+      },
+      "native": {
+        "runtime": "7786ca1e1697f2a83285cb93ea806420895e3f2458201bf2e6f44aca208916d2",
+        "extlibs": "388f98292bbcf886ffb16f1d1c7fbd4565f6e582d58b2a8785709205e51b0e4c",
+        "programs": 748,
+        "helpers": 10,
+        "filesChecked": 758,
+        "jit": 75,
+        "standalone": 75
+      },
+      "mqtt": {
+        "runtime": "2e59df53f07d8f813b88f3b045b0104f2655f863ad1a3f237b302c847bca5313",
+        "extlibs": "c93ff8e3c374a3a0ca281fbaf53876978c703803cac8110e6f067f929ed8379d",
+        "programs": 748,
+        "helpers": 10,
+        "filesChecked": 758,
+        "jit": 75,
+        "standalone": 75
+      }
+    },
+    "unitTests": 93
+  },
+  "surface": {
+    "plain": {
+      "summary": {
+        "declared": 3331,
+        "equivalent": 8,
+        "paths": 3126,
+        "resident": 43,
+        "shared": 4,
+        "untraced": 150
+      },
+      "compiler": "gcc (GCC) 15.2.0",
+      "products": {
+        "xacme": {
+          "declared": 43,
+          "resident": 43
+        },
+        "xcron": {
+          "declared": 16,
+          "paths": 16
+        },
+        "xhttp": {
+          "declared": 719,
+          "paths": 719
+        },
+        "xhttp-client": {
+          "declared": 87,
+          "paths": 87
+        },
+        "xhttp-policy": {
+          "declared": 135,
+          "paths": 135
+        },
+        "xhttp-server": {
+          "declared": 141,
+          "paths": 133,
+          "equivalent": 8
+        },
+        "ximap": {
+          "declared": 101,
+          "paths": 101
+        },
+        "xjwt": {
+          "declared": 24,
+          "paths": 24
+        },
+        "xllm": {
+          "declared": 71,
+          "paths": 71
+        },
+        "xllm-session": {
+          "declared": 99,
+          "paths": 97,
+          "shared": 2
+        },
+        "xmail": {
+          "declared": 89,
+          "paths": 89
+        },
+        "xmqtt": {
+          "declared": 228,
+          "paths": 78,
+          "untraced": 150
+        },
+        "xoauth2": {
+          "declared": 27,
+          "paths": 27
+        },
+        "xpop3": {
+          "declared": 47,
+          "paths": 47
+        },
+        "xredis": {
+          "declared": 215,
+          "paths": 215
+        },
+        "xrpc": {
+          "declared": 63,
+          "paths": 63
+        },
+        "xrudp": {
+          "declared": 220,
+          "paths": 220
+        },
+        "xsmtp": {
+          "declared": 43,
+          "paths": 43
+        },
+        "xssh": {
+          "declared": 586,
+          "paths": 586
+        },
+        "xtp": {
+          "declared": 42,
+          "paths": 42
+        },
+        "xwork": {
+          "declared": 198,
+          "paths": 198
+        },
+        "xws": {
+          "declared": 68,
+          "paths": 66,
+          "shared": 2
+        },
+        "xws-client": {
+          "declared": 17,
+          "paths": 17
+        },
+        "xws-group": {
+          "declared": 38,
+          "paths": 38
+        },
+        "xws-server": {
+          "declared": 14,
+          "paths": 14
+        }
+      }
+    },
+    "native": {
+      "summary": {
+        "declared": 3331,
+        "equivalent": 9,
+        "paths": 3275,
+        "resident": 43,
+        "shared": 4,
+        "untraced": 0
+      },
+      "compiler": "gcc (GCC) 15.2.0",
+      "products": {
+        "xacme": {
+          "declared": 43,
+          "resident": 43
+        },
+        "xcron": {
+          "declared": 16,
+          "paths": 16
+        },
+        "xhttp": {
+          "declared": 719,
+          "paths": 719
+        },
+        "xhttp-client": {
+          "declared": 87,
+          "paths": 87
+        },
+        "xhttp-policy": {
+          "declared": 135,
+          "paths": 135
+        },
+        "xhttp-server": {
+          "declared": 141,
+          "paths": 133,
+          "equivalent": 8
+        },
+        "ximap": {
+          "declared": 101,
+          "paths": 101
+        },
+        "xjwt": {
+          "declared": 24,
+          "paths": 24
+        },
+        "xllm": {
+          "declared": 71,
+          "paths": 71
+        },
+        "xllm-session": {
+          "declared": 99,
+          "paths": 97,
+          "shared": 2
+        },
+        "xmail": {
+          "declared": 89,
+          "paths": 89
+        },
+        "xmqtt": {
+          "declared": 228,
+          "paths": 227,
+          "equivalent": 1
+        },
+        "xoauth2": {
+          "declared": 27,
+          "paths": 27
+        },
+        "xpop3": {
+          "declared": 47,
+          "paths": 47
+        },
+        "xredis": {
+          "declared": 215,
+          "paths": 215
+        },
+        "xrpc": {
+          "declared": 63,
+          "paths": 63
+        },
+        "xrudp": {
+          "declared": 220,
+          "paths": 220
+        },
+        "xsmtp": {
+          "declared": 43,
+          "paths": 43
+        },
+        "xssh": {
+          "declared": 586,
+          "paths": 586
+        },
+        "xtp": {
+          "declared": 42,
+          "paths": 42
+        },
+        "xwork": {
+          "declared": 198,
+          "paths": 198
+        },
+        "xws": {
+          "declared": 68,
+          "paths": 66,
+          "shared": 2
+        },
+        "xws-client": {
+          "declared": 17,
+          "paths": 17
+        },
+        "xws-group": {
+          "declared": 38,
+          "paths": 38
+        },
+        "xws-server": {
+          "declared": 14,
+          "paths": 14
+        }
+      }
+    },
+    "mqtt": {
+      "summary": {
+        "declared": 3331,
+        "equivalent": 9,
+        "paths": 3275,
+        "resident": 43,
+        "shared": 4,
+        "untraced": 0
+      },
+      "compiler": "gcc (GCC) 15.2.0",
+      "products": {
+        "xacme": {
+          "declared": 43,
+          "resident": 43
+        },
+        "xcron": {
+          "declared": 16,
+          "paths": 16
+        },
+        "xhttp": {
+          "declared": 719,
+          "paths": 719
+        },
+        "xhttp-client": {
+          "declared": 87,
+          "paths": 87
+        },
+        "xhttp-policy": {
+          "declared": 135,
+          "paths": 135
+        },
+        "xhttp-server": {
+          "declared": 141,
+          "paths": 133,
+          "equivalent": 8
+        },
+        "ximap": {
+          "declared": 101,
+          "paths": 101
+        },
+        "xjwt": {
+          "declared": 24,
+          "paths": 24
+        },
+        "xllm": {
+          "declared": 71,
+          "paths": 71
+        },
+        "xllm-session": {
+          "declared": 99,
+          "paths": 97,
+          "shared": 2
+        },
+        "xmail": {
+          "declared": 89,
+          "paths": 89
+        },
+        "xmqtt": {
+          "declared": 228,
+          "paths": 227,
+          "equivalent": 1
+        },
+        "xoauth2": {
+          "declared": 27,
+          "paths": 27
+        },
+        "xpop3": {
+          "declared": 47,
+          "paths": 47
+        },
+        "xredis": {
+          "declared": 215,
+          "paths": 215
+        },
+        "xrpc": {
+          "declared": 63,
+          "paths": 63
+        },
+        "xrudp": {
+          "declared": 220,
+          "paths": 220
+        },
+        "xsmtp": {
+          "declared": 43,
+          "paths": 43
+        },
+        "xssh": {
+          "declared": 586,
+          "paths": 586
+        },
+        "xtp": {
+          "declared": 42,
+          "paths": 42
+        },
+        "xwork": {
+          "declared": 198,
+          "paths": 198
+        },
+        "xws": {
+          "declared": 68,
+          "paths": 66,
+          "shared": 2
+        },
+        "xws-client": {
+          "declared": 17,
+          "paths": 17
+        },
+        "xws-group": {
+          "declared": 38,
+          "paths": 38
+        },
+        "xws-server": {
+          "declared": 14,
+          "paths": 14
+        }
+      }
+    }
+  },
+  "scope": "GCC initial graph calls and references, xlang names, reviewed owned replacements, cross-package paths and resident mappings. Each declaration counted once per product. Static evidence does not prove the parameter range, semantics, runtime behavior or overhead. Strict check rejects the source kit, missing 150 native MQTT paths. Each kit also ran three reviewed examples per package in JIT and standalone AOT.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "surface240/audit-mqtt3.log": "f1a5fc4444c769c5ff8fd22d3ab5c08e7c04174684e8060f59d806a54d80e29e",
+    "surface240/audit-native3.log": "f1a5fc4444c769c5ff8fd22d3ab5c08e7c04174684e8060f59d806a54d80e29e",
+    "surface240/audit-plain3.log": "7d28a60ea2e3b6abc3980c95d0c99b2cc75771441c91a12d3a64ce59fae3fb9a",
+    "surface240/kit-mqtt/report.json": "8d572837d94c061357ba1e8d571f5b66b2ce9e8c156a71abc1b1a6a7e1d54739",
+    "surface240/kit-native/report.json": "22eb95385e09e8eae865ab3a4a5545431b0674abf592fed21ae775b83217c7a5",
+    "surface240/kit-plain/report.json": "cce413ae521b66ae46cdc074099e3255c9625f8563d9e19672b4694809bf8f8c",
+    "surface240/lessons-mqtt/report.json": "df95e3d8c8f6cc34ace5b5ec2fe92262bf06e88fecf5e64dfbeab9086be893ab",
+    "surface240/lessons-native/report.json": "f47a233bb4d13b69ecd4ae22b32651692dff58f415432d62ebbcb36931abfc8d",
+    "surface240/lessons-plain/report.json": "f81e2879e893f43bc49f4960cdbd571b5e8395af5aa985b3cf37de87cd40075f",
+    "surface240/mqtt3.json": "0eb34356d0af06ddaf471c6b4cb747568998578d3fe5fd4108881a9b4e9f60b9",
+    "surface240/native3.json": "40c1ad5d195418cf5cd700b02d6416ca4dad8f791779e0151e8e0fe435dcb3f8",
+    "surface240/plain3.json": "634329ab092aaba14679766fece86edcaa1362d98f274f74bf0bd2714dcec031",
+    "surface240/samples-mqtt/report.json": "5c2b19267efc05e2651f4b83c55016be3a672813717a575a1e5a1fc4a4f80153",
+    "surface240/samples-mqtt.log": "df8d9b0cd0b06687e2675f573e9e1031bc140dd77d54e16f78166c70797e7884",
+    "surface240/samples-native/report.json": "00cb70bea8a128f0dc2d8de0ffb8cb6137bc04bcd7af5825e6a8a16188ea8f0a",
+    "surface240/samples-native.log": "bf57ad0503074bfe80e67574b7674c13bd91b2c303f4cbc92289d3d27f54252e",
+    "surface240/samples-plain/report.json": "a34325fe96127ef318b6cb09546845bc417868d0cab3df480245a6a0849c294f",
+    "surface240/samples-plain.log": "9206e807469682f675ac06f002c0a1e85bca28f770b5d63b283d7414facee108",
+    "surface240/unit2.log": "e7cf164ccf10e7ff0e4e9ce265ceb26de2c5901d63d23aceaf4f813f5ad374d9",
+    "surface240/units.log": "b9353f74cb4da275b7eb7eb0368ca160a5c8afcbfc8f34cac1de24a5229892a4"
+  }
+}
