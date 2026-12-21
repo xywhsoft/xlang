@@ -1,0 +1,41 @@
+import mongodb
+
+func badOffset(bytes input, int offset)
+    bool caught = false
+    try
+        auto code, width = mongodb.utf8At(input, offset)
+    catch ValueError
+        caught = true
+    end
+    assert caught
+end
+
+func main(...)
+    for input in [b"\x80", b"\xc0\x81", b"\xe4\xb8", b"\xed\xa0\x80", b"\xf0\x9f\x93", b"\xf4\x90\x80\x80"]
+        assert not mongodb.utf8Valid(input, true)
+        badOffset(input, 0)
+        bool caught = false
+        try
+            mongodb.escapeUtf8ForJson(input)
+        catch ValueError
+            caught = true
+        end
+        assert caught
+    end
+    for value in [-1, 55296, 57343, 1114112]
+        bool rejected = false
+        try
+            mongodb.utf8FromCodePoint(value)
+        catch ValueError
+            rejected = true
+        end
+        assert rejected
+    end
+    badOffset(b"", 0)
+    badOffset(b"A", -1)
+    badOffset(b"A", 1)
+    badOffset(string.bytes("库"), 1)
+    auto code, pos = mongodb.utf8At(b"A\x80")
+    assert code == 65 and pos == 1
+    print("BSON UTF-8 boundaries ok")
+end

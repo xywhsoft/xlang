@@ -1,0 +1,29 @@
+extern "xl_bson_utf8_validate" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(0) func _utf8Check(bytes input, bool allowNull) as bool
+extern "xl_bson_utf8_escape" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(0) func _utf8Escape(bytes input) as point
+extern "xl_bson_utf8_at" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(0) @c_outputs(2,3) func _utf8Read(bytes input, int64 offset) as (int64,int64)
+extern "xl_bson_utf8_encode" @header("mongodb_binding_abi.h") @no_raise @c_result("bytes_view") func _utf8Encode(int64 code) as bytes
+
+export func utf8Valid(bytes input, bool allowNull=false) as bool
+    return _utf8Check(input, allowNull)
+end
+
+// Returns the content between JSON string quotes.
+export func escapeUtf8ForJson(bytes input) as string
+    if not _utf8Check(input, true) then throw ValueError "Invalid BSON UTF-8 input" end
+    point result = _utf8Escape(input)
+    if result == null then throw RuntimeError "Unable to escape BSON UTF-8 input" end
+    return cstring.take(result, _free)
+end
+
+// Offset and nextOffset count bytes. Validate the entire field separately.
+export func utf8At(bytes input, int offset=0) as (int,int)
+    auto code, nextOffset = _utf8Read(input, int64(offset))
+    if code < 0 then throw ValueError "Invalid BSON UTF-8 character or offset" end
+    return int(code), int(nextOffset)
+end
+
+export func utf8FromCodePoint(int code) as bytes
+    bytes encoded = _utf8Encode(int64(code))
+    if encoded == b"" then throw ValueError "Expected a Unicode scalar value" end
+    return encoded
+end

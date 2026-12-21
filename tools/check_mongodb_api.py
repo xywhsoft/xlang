@@ -51,6 +51,9 @@ def signature(attributes, inputs, result):
     if '@c_outputs(-1,1)' in attributes and result == '(c_int,int64)':
         params.append('int64_t*')
         result = 'c_int'
+    if '@c_outputs(2,3)' in attributes and result == '(int64,int64)':
+        params.extend(['int64_t*', 'int64_t*'])
+        result = ''
     if '@c_outputs(1,2)' in attributes and result == '(int64,c_int)':
         params.extend(['int64_t*', 'int*'])
         result = ''
@@ -337,6 +340,13 @@ def main():
         if missing:
             raise ValueError(f'Missing BSON array builder imports: {sorted(missing)}')
         report['typedArrayImports'] = sorted(expected)
+    if 'xl_bson_utf8_at' in checked:
+        utf8 = {'bson_utf8_' + suffix for suffix in
+                ('validate', 'escape_for_json', 'get_char', 'next_char', 'from_unichar')}
+        imported = set(re.findall(r'\bbson_utf8_\w+', symbols.decode('utf-8', 'replace')))
+        if not utf8 <= (names & imported):
+            raise ValueError(f'Missing BSON UTF-8 imports: {sorted(utf8 - (names & imported))}')
+        report['utf8Imports'] = sorted(utf8)
     if 'xl_bson_append_time' in checked:
         dates = {f'bson_{prefix}append_{suffix}' for prefix in ('', 'array_builder_')
                  for suffix in ('time_t', 'timeval', 'now_utc')}

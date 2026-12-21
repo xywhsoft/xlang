@@ -1,0 +1,28 @@
+import mongodb
+
+func main(...)
+    assert mongodb.utf8Valid(b"") and mongodb.escapeUtf8ForJson(b"") == ""
+    bytes text = string.bytes("A仓📦\0")
+    assert not mongodb.utf8Valid(text)
+    assert mongodb.utf8Valid(text, true)
+    auto a, i = mongodb.utf8At(text)
+    auto second, j = mongodb.utf8At(text, i)
+    auto c, k = mongodb.utf8At(text, j)
+    auto d, last = mongodb.utf8At(text, k)
+    assert a == 65 and i == 1 and second == 20179 and j == 4
+    assert c == 128230 and k == 8 and d == 0 and last == text.length
+
+    auto saved = mongodb.utf8FromCodePoint(c)
+    for value in [0, 1, 127, 128, 2047, 2048, 55295, 57344, 65535, 65536, 1114111]
+        auto encoded = mongodb.utf8FromCodePoint(value)
+        auto code, count = mongodb.utf8At(encoded)
+        assert code == value and count == encoded.length
+    end
+    assert saved == b"\xf0\x9f\x93\xa6"
+    assert mongodb.escapeUtf8ForJson(b"a\0\"\\\n") == "a\\u0000\\\"\\\\\\n"
+    assert mongodb.utf8Valid(b"\xc0\x80", true)
+    assert not mongodb.utf8Valid(b"\xc0\x80")
+    auto zero, size = mongodb.utf8At(b"\xc0\x80")
+    assert zero == 0 and size == 2 and mongodb.utf8FromCodePoint(zero) == b"\0"
+    print("BSON UTF-8 values ok")
+end

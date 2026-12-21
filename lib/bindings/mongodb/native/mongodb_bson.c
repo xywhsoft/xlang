@@ -3,6 +3,43 @@
 #include <limits.h>
 #include <string.h>
 
+API bool xl_bson_utf8_validate(xbytesview input, bool allow_null)
+{
+    return !input.Size || (input.Data && bson_utf8_validate((const char *)input.Data, input.Size, allow_null));
+}
+
+API void *xl_bson_utf8_escape(xbytesview input)
+{
+    if ((!input.Data && input.Size) || input.Size >= UINT32_MAX) return NULL;
+    return bson_utf8_escape_for_json(input.Size ? (const char *)input.Data : "", (ssize_t)input.Size);
+}
+
+API void xl_bson_utf8_at(xbytesview input, int64_t index, int64_t *scalar, int64_t *next)
+{
+    *scalar = -1;
+    *next = -1;
+    if (!input.Data || index < 0 || (uint64_t)index >= input.Size || input.Size > INT64_MAX) return;
+    const char *text = (const char *)input.Data + index;
+    unsigned lead = (unsigned char)text[0];
+    size_t width = lead < 0x80 ? 1 : (lead & 0xe0) == 0xc0 ? 2 :
+                   (lead & 0xf0) == 0xe0 ? 3 : (lead & 0xf8) == 0xf0 ? 4 : 0;
+    // The two cursor helpers assume a complete character. Validate just
+    // that span so repeated calls over a label remain linear in its size.
+    if (!width || width > input.Size - (size_t)index || !bson_utf8_validate(text, width, true)) return;
+    *scalar = bson_utf8_get_char(text);
+    *next = index + (bson_utf8_next_char(text) - text);
+}
+
+API xbytesview xl_bson_utf8_encode(int64_t code)
+{
+    // @c_result("bytes_view") copies these bytes before returning to xlang.
+    static _Thread_local char scratch[6];
+    if (code < 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return (xbytesview){0};
+    uint32_t size = 0;
+    bson_utf8_from_unichar((bson_unichar_t)code, scratch, &size);
+    return (xbytesview){(const unsigned char *)scratch, size};
+}
+
 // Keep the driver timeval layout private. In 2.5.10 even append_time_t
 // passes through a 32-bit long on Windows. Never silently wrap a date.
 static bool bson_time_parts(int64_t seconds, int micros, int64_t *millis)

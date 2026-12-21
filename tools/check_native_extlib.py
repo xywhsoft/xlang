@@ -293,6 +293,10 @@ def main():
                           'test/uri_errors.xl': 'MongoDB URI invalid input and closed handles ok',
                           'test/uri_clients.xl': 'MongoDB URI clients, pool size and policy restoration ok',
                           'examples/warehouse_uri.xl': 'warehouse stock-check 1500'})
+        if 'test/utf8_values.xl' in metadata['coverage']['tests']:
+            cases.update({'test/utf8_values.xl': 'BSON UTF-8 values ok',
+                          'test/utf8_errors.xl': 'BSON UTF-8 boundaries ok',
+                          'examples/shelf_preview.xl': 'B17 shelf preview fits 8 bytes'})
         if 'test/time_parts.xl' in metadata['coverage']['tests']:
             cases.update({'test/time_parts.xl': 'MongoDB BSON seconds and timeval round trips ok',
                           'test/time_errors.xl': 'MongoDB BSON time range and recovery ok',

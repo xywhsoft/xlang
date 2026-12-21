@@ -5,6 +5,23 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 按字节预览货架标签
+
+[货架预览](examples/shelf_preview.xl)把扫描结果按显示设备的字节预算截取，再为 JSON
+转义。标签开头是 `B仓📦`，7 字节只够放下前两个字符，8 字节可保留整个包裹符号。
+预算按转义前的 UTF-8 字节数计算。范例无需连接数据库。
+
+- `utf8Valid(input, allowNull=false)` 使用 libbson 的规则校验字节串。默认拒绝内嵌
+  空字符。允许空字符时，锁定版本还接受双字节编码 `C0 80`。
+- `utf8At(input, offset=0)` 返回当前码点和下一字符的字节偏移。它只检查当前字符。
+  偏移越界、指向续字节或遇到截断字符时抛出 `ValueError`。按完整字符截断仍可能拆开
+  组合字符或多个码点构成的表情。
+- `utf8FromCodePoint(code)` 编码单个 Unicode 标量并返回独立的字节串。代理区码点和
+  超出范围的值会触发 `ValueError`。码点零编码为一个零字节。
+- `escapeUtf8ForJson(input)` 接受字节串，返回 JSON 字符串引号之内的内容。它校验
+  输入，并在复制结果后释放驱动分配的缓冲区。使用 `Document.appendString` 时直接
+  传原始字符串，避免重复转义。
+
 ## 计算交接延误
 
 [包裹交接](examples/handoff_delay.xl)把排班系统给出的 Unix 秒和扫码器返回的秒、微秒

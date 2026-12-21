@@ -1,0 +1,26 @@
+import mongodb
+
+// A shelf display has room for 8 UTF-8 bytes. Keep the longest complete prefix.
+func previewJson(bytes label, int budget) as string
+    if not mongodb.utf8Valid(label) then throw ValueError "Invalid shelf label" end
+    string result = ""
+    int offset = 0
+    while offset < label.length
+        auto code, nextOffset = mongodb.utf8At(label, offset)
+        if nextOffset > budget then break end
+        result += mongodb.escapeUtf8ForJson(mongodb.utf8FromCodePoint(code))
+        offset = nextOffset
+    end
+    return result
+end
+
+func main(...)
+    bytes input = string.bytes("B仓📦\"17\"")
+    auto shortLabel = previewJson(input, 7)
+    auto fullLabel = previewJson(input, 8)
+    assert shortLabel == "B仓"
+    assert fullLabel == "B仓📦"
+    string escaped = mongodb.escapeUtf8ForJson(input)
+    assert escaped == "B仓📦\\\"17\\\""
+    print("B17 shelf preview fits 8 bytes")
+end
