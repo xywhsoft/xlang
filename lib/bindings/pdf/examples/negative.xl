@@ -1,0 +1,52 @@
+import pdf
+
+// Make a contact sheet from an unchanged strip of ten film density samples.
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "negative.pdf"
+    auto writer = pdf.create(path, "Film density proof")
+    bytes film = b"\0\x1c\x39\x55\x71\x8e\xaa\xc6\xe3\xff"
+    auto inverted = writer.createArray()
+    inverted.appendNumber(1)
+    inverted.appendNumber(0)
+    auto scan = writer.createSampledImage(film, 10, 1, 1, 8)
+    auto proof = writer.createSampledImage(film, 10, 1, 1, 8, null, 8, false, inverted)
+    int id = proof.number()
+    auto sheet = writer.createDictionary()
+    sheet.setRectangle("MediaBox", pdf.Rectangle(0, 0, 420, 244))
+    sheet.addImage("Scan", scan)
+    sheet.addImage("Print", proof)
+    sheet.addFont("Title", writer.createBaseFont("Helvetica-Bold"))
+    sheet.addFont("Label", writer.createBaseFont("Courier"))
+    auto page = writer.createPage(sheet)
+    page.beginText()
+    page.setTextFont("Title", 18)
+    page.moveTextTo(30, 208)
+    page.showText("Film density proof")
+    page.endText()
+    page.drawImage("Scan", 30, 117, 360, 48)
+    page.drawImage("Print", 30, 30, 360, 48)
+    auto labels = ["01   Raw scan", "02   Positive   /   Decode [1 0]"]
+    for row in range(2)
+        int y = 117 - 87 * row
+        page.setStrokeColorDeviceRGB(0.3, 0.3, 0.3)
+        page.rectangle(30, c_double(y), 360, 48)
+        page.stroke()
+        page.beginText()
+        page.setTextFont("Label", 11)
+        page.moveTextTo(30, c_double(y + 57))
+        page.showText(labels[row])
+        page.endText()
+    end
+    page.close()
+    writer.close()
+    auto reader = pdf.open(path)
+    auto image = reader.findObject(id)
+    if image == null then throw RuntimeError "Missing film proof" end
+    auto pixels = image.readImageRgba8(40)
+    reader.close()
+    for i in range(10)
+        assert int(film[i]) + int(pixels[4 * i]) == 255
+        assert pixels[4 * i + 3] == 255
+    end
+    println("10 film samples inverted")
+end

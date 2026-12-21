@@ -690,23 +690,32 @@ export class Document
     end
 
     func createSampledImage(bytes samples, int width, int height, int components, int depth,
-                            bytes? alpha = null, int alphaDepth = 8, bool interpolate = false) as PdfObject
+                            bytes? alpha = null, int alphaDepth = 8, bool interpolate = false,
+                            PdfArray? decode = null, PdfArray? alphaDecode = null) as PdfObject
         self._writeHandle()
         if width < 1 or height < 1 or width > 2147483647 or height > 2147483647 then
             throw ValueError "Invalid PDF image dimensions"
         end
         if components != 1 and components != 3 then throw ValueError "Expected one or three PDF components" end
         self.checkSamplePlane(samples, width, height, components, depth)
+        if decode != null and not _validDecode(decode._linked(self), c_size(components)) then
+            throw ValueError "Invalid PDF image Decode array"
+        end
+        if alphaDecode != null then
+            if alpha == null or not _validDecode(alphaDecode._linked(self), c_size(1)) then
+                throw ValueError "Invalid PDF soft mask Decode array"
+            end
+        end
         PdfObject? mask = null
         if alpha != null then
             self.checkSamplePlane(alpha, width, height, 1, alphaDepth)
-            mask = self.writeSamplePlane(alpha, width, height, 1, alphaDepth, interpolate, null, null)
+            mask = self.writeSamplePlane(alpha, width, height, 1, alphaDepth, interpolate, null, null, alphaDecode)
         end
-        return self.writeSamplePlane(samples, width, height, components, depth, interpolate, null, mask)
+        return self.writeSamplePlane(samples, width, height, components, depth, interpolate, null, mask, decode)
     end
 
     private func writeSamplePlane(bytes packed, int width, int height, int components, int depth, bool interpolate,
-                                  PdfArray? palette, PdfObject? mask) as PdfObject
+                                  PdfArray? palette, PdfObject? mask, PdfArray? decode = null) as PdfObject
         auto info = self.createDictionary()
         info.setName("Type", "XObject")
         info.setName("Subtype", "Image")
@@ -720,6 +729,7 @@ export class Document
         else
             info.setName("ColorSpace", "DeviceRGB")
         end
+        if decode != null then info.setArray("Decode", decode) end
         if mask != null then info.setObject("SMask", mask) end
         info.setBoolean("Interpolate", interpolate)
         auto image = self.createObject(info)

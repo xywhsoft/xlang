@@ -1,0 +1,41 @@
+import pdf
+
+func pixels(pdf.Document reader, int id, int limit) as bytes
+    auto object = reader.findObject(id)
+    if object == null then throw RuntimeError "Missing mapped image" end
+    return object.readImageRgba8(limit)
+end
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "mapped.pdf"
+    auto writer = pdf.create(path)
+    auto invert = writer.createArray()
+    invert.appendNumber(1)
+    invert.appendNumber(0)
+    auto color = writer.createArray()
+    for value in [1.0, 0.0, -1.0, 2.0, 0.5, 0.5]
+        color.appendNumber(c_double(value))
+    end
+    auto contrast = writer.createArray()
+    contrast.appendNumber(-32767)
+    contrast.appendNumber(32768)
+    int mono = writer.createSampledImage(b"\x7f\xbf", 2, 2, 1, 1, null, 8, false, invert).number()
+    int full = writer.createSampledImage(b"\0\x40\x80\xff", 4, 1, 1, 8, null, 8, false, invert).number()
+    // Values on either side of 0.5 differ by just one step of the original 16-bit input.
+    int wide = writer.createSampledImage(b"\x7f\xff\x80\0", 2, 1, 1, 16, null, 8, false, contrast).number()
+    int rgb = writer.createSampledImage(b"\x00\x03\x3c", 4, 1, 3, 2, b"\x0f\x48", 4, false, color, invert).number()
+    int mask = writer.createSampledImage(b"\x40", 1, 1, 1, 8, b"\0\0", 16, false, null, invert).number()
+    writer.addTextPage("Decode")
+    writer.close()
+    auto reader = pdf.open(path)
+    bytes black = b"\0\0\0\xff"
+    bytes white = b"\xff\xff\xff\xff"
+    assert pixels(reader, mono, 16) == white + black + black + white
+    assert pixels(reader, full, 16) == white + b"\xbf\xbf\xbf\xff\x7f\x7f\x7f\xff" + black
+    assert pixels(reader, wide, 8) == black + white
+    assert pixels(reader, mask, 4) == b"\x40\x40\x40\xff"
+    auto saved = pixels(reader, rgb, 16)
+    reader.close()
+    assert saved == b"\xff\0\x80\xff\xff\0\x80\0\xff\xff\x80\xbb\0\xff\x80\x77"
+    println("PDF Decode gray RGB and alpha ok")
+end

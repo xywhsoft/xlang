@@ -1,0 +1,83 @@
+import pdf
+
+func image(pdf.Document writer, pdf.PdfArray? mapping, bool indirect) as int
+    auto info = writer.createDictionary()
+    info.setName("Type", "XObject")
+    info.setName("Subtype", "Image")
+    info.setName("ColorSpace", "DeviceGray")
+    info.setNumber("Width", 1)
+    info.setNumber("Height", 1)
+    info.setNumber("BitsPerComponent", 8)
+    if mapping == null then
+        info.setName("Decode", "invalid")
+    elseif indirect then
+        auto reference = writer.createArrayObject(mapping)
+        reference.finish()
+        info.setObject("Decode", reference)
+    else
+        info.setArray("Decode", mapping)
+    end
+    auto object = writer.createObject(info)
+    auto stream = object.createStream()
+    stream.write(b"\x44")
+    stream.close()
+    return object.number()
+end
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "decode-errors.pdf"
+    auto writer = pdf.create(path)
+    auto invalid = writer.createArray()
+    invalid.appendNumber(0)
+    invalid.appendName("wrong")
+    auto shortMap = writer.createArray()
+    shortMap.appendNumber(1)
+    auto invert = writer.createArray()
+    invert.appendNumber(1)
+    invert.appendNumber(0)
+    int rejected = 0
+    int before = writer.createNumberObject(1).number()
+    try
+        writer.createSampledImage(b"abc", 1, 1, 3, 8, b"x", 8, false, invert)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        writer.createSampledImage(b"x", 1, 1, 1, 8, null, 8, false, null, invert)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        writer.createSampledImage(b"x", 1, 1, 1, 8, b"x", 8, false, null, invalid)
+    catch ValueError
+        rejected += 1
+    end
+    assert rejected == 3 and writer.createNumberObject(2).number() == before + 1
+    int a = image(writer, invalid, false)
+    int b = image(writer, null, false)
+    int c = image(writer, shortMap, true)
+    int d = image(writer, invert, true)
+    writer.addTextPage("Recovered")
+    writer.close()
+    auto reader = pdf.open(path)
+    for id in [a, b, c]
+        auto bad = reader.findObject(id)
+        if bad == null then throw RuntimeError "Missing malformed object" end
+        try
+            bad.readImageRgba8(4)
+        catch ValueError
+            rejected += 1
+        end
+    end
+    auto good = reader.findObject(d)
+    if good == null then throw RuntimeError "Missing image" end
+    assert rejected == 6 and good.readImageRgba8(4) == b"\xbb\xbb\xbb\xff"
+    reader.close()
+    try
+        good.readImageRgba8(4)
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 7
+    println("PDF Decode validation and indirect arrays ok")
+end

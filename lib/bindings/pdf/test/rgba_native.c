@@ -83,6 +83,24 @@ static void sample_depths(void)
     for (unsigned n = 0; n <= 65535; ++n)
         assert(((unsigned char *)out)[n] == (n * 255 + 32767) / 65535);
     free(out);
+    const double inverted[] = {1, 0};
+    const double identity[] = {0, 1};
+    assert(sample_plane(plane, sizeof(plane), 256, 256, 16, 1, inverted, &out) == 1);
+    for (unsigned n = 0; n <= 65535; ++n) {
+        unsigned expected = ((65535 - n) * 255 + 32767) / 65535;
+        assert(((unsigned char *)out)[n] == expected);
+        assert(decode_byte(n, 65535, identity) == 255 - expected);
+    }
+    free(out);
+    assert(!xl_pdf_valid_decode(NULL, 1));
+    assert(xl_pdf_decoded_samples8("x", 1, 1, 1, 8, 1, NULL, &out) == -1 && !out);
+    assert(sample_plane("x", 1, 1, 1, 8, 3, inverted, &out) == -1 && !out);
+    assert(sample_plane("x", 1, 1, 1, 8, 0, inverted, &out) == -1 && !out);
+    refuse = 1;
+    assert(sample_plane("x", 1, 1, 1, 8, 1, inverted, &out) == 0 && !out);
+    refuse = 0;
+    puts("PDF Decode inversion and allocation rollback ok");
+
     for (unsigned bits = 1; bits <= 4; bits *= 2) {
         unsigned scale = (1u << bits) - 1u;
         for (unsigned count = 1; count <= 8 / bits; ++count) {

@@ -114,13 +114,21 @@ image streams that require row alignment.
 - `maxBytes` 限制最终像素数据大小，最大为 2147483647 字节。合并时还会暂存主图样本和蒙版。文档一次只打开一个流，读取时不要保留其他打开的流。只需检查主图时可使用逐行接口。
 - 过滤器、颜色空间、位深、尺寸或显式映射不受支持，解码后多出数据，或输出超过上限时会抛出 `ValueError`。样本截断或解码器报告错误时会抛出 `RuntimeError`。额外数据检查受 PDFio 解码结果限制，不检查压缩流内部被解码器忽略的字节。
 
+## 调整灰度、RGB 和透明度
+
+[底片校样](examples/negative.xl)用同一份样本画出原图和反相图。第二幅图传入含有 1 和 0 的 `PdfArray` 作为 `decode`，无需改写输入字节。
+
+- `createSampledImage` 的 `decode` 每个颜色通道使用两个有限数值，分别对应原始值 0 和该位深的最大值。灰度用一对，RGB 按红、绿、蓝顺序用三对。可在提供透明度样本时用 `alphaDecode` 单独指定一对映射值。数组须由同一文档创建。
+- `readImageRgba8` 支持直接或由对象引用指向的数值数组。按[PDF 参考手册的 Decode 数组规则](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/pdfreference1.6.pdf#page=337)对原始样本线性插值，再将结果限制到 0 至 1，换算为 0 至 255 的整数。两个端点相同时输出常量。`visitImageRows` 仍返回未映射的样本。
+- 索引图像暂不支持自定义映射。类型、长度或蒙版不匹配时抛出 `ValueError`，写入前会先检查两份数组。
+
 ## 写入和读回不同位深的图像
 
 [灰阶校样](examples/gray_strip.xl)写入五个 16 位灰度样本，画出由黑到白的色块，再打开文档核对每个通道。运行 `xl run examples/gray_strip.xl`，默认写入 `gray-strip.pdf`。可以用 `XLANG_PDF_FIXTURE` 指定输出文件，成功时输出 `Gray levels 0 64 128 191 255`。
 
-- `Document.createSampledImage(samples, width, height, components, depth, alpha=null, alphaDepth=8, interpolate=false)` 接收原始样本。`components` 为 1 或 3，分别表示灰度和按 RGB 顺序排列的颜色。位深是每个分量的位数，可选 1、2、4、8 或 16。
+- `Document.createSampledImage(samples, width, height, components, depth, alpha=null, alphaDepth=8, interpolate=false, decode=null, alphaDecode=null)` 接收原始样本。`components` 为 1 或 3，分别表示灰度和按 RGB 顺序排列的颜色。位深是每个分量的位数，可选 1、2、4、8 或 16。
 - 每行从一个新字节开始，先用高位，16 位值先写高字节。每行需要向上取整的 `width * components * depth / 8` 个字节。行尾未用的位在解码时忽略。提供 `alpha` 时，按单通道和 `alphaDepth` 单独计算行宽。输入均按完整行校验后再创建对象。
-- 写入使用 Flate 压缩。`visitImageRows` 可以读回原始行。`readImageRgba8` 把灰度、颜色和蒙版的分量按各自范围转换成 0 至 255 的整数，16 位值除以 257 后四舍五入。该操作不做颜色管理。输入平面和最终输出各自不得超过 2147483647 字节。
+- 写入使用 Flate 压缩。`visitImageRows` 可以读回原始行。`readImageRgba8` 把灰度、颜色和蒙版的分量按各自范围转换成 0 至 255 的整数，默认映射下，16 位值除以 257 后四舍五入。该操作不做颜色管理。输入平面和最终输出各自不得超过 2147483647 字节。
 
 ## 写入和读回调色板图像
 

@@ -1,6 +1,8 @@
 #include "../include/pdf_resource_abi.h"
 
 #include <limits.h>
+#include <math.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -130,41 +132,91 @@ XL_EXPORT int xl_pdf_indexed_rgba(const void *samples, size_t length, const void
     return 1;
 }
 
-// Rows are independently byte-aligned. For 16-bit input round each
-// big-endian sample to the nearest byte, including both endpoints.
-XL_EXPORT int xl_pdf_samples8(const void *samples, size_t length, size_t row_samples,
-                    size_t height, size_t bits, void **result)
+// Validate each pair before allocating a plane or creating an image object.
+static bool decode_pairs(pdfio_array_t *array, size_t colors, double values[6])
+{
+    if (!array || (colors != 1 && colors != 3) || pdfioArrayGetSize(array) != 2 * colors) return false;
+    for (size_t k = 0; k < 2 * colors; ++k) {
+        if (pdfioArrayGetType(array, k) != PDFIO_VALTYPE_NUMBER) return false;
+        values[k] = pdfioArrayGetNumber(array, k);
+        if (!isfinite(values[k])) return false;
+    }
+    return true;
+}
+
+XL_EXPORT bool xl_pdf_valid_decode(pdfio_array_t *array, size_t colors)
+{
+    double values[6];
+    return decode_pairs(array, colors, values);
+}
+
+// Interpolate the original sample before clipping and quantizing to RGBA8.
+// Form a weighted sum so that opposite-sign finite endpoints cannot overflow
+// in an intermediate subtraction.
+static unsigned char decode_byte(unsigned value, unsigned max, const double *pair)
+{
+    double mapped = pair[0] == pair[1] ? pair[0] :
+                    pair[0] * ((double)(max - value) / max) + pair[1] * ((double)value / max);
+    if (mapped <= 0) return 0;
+    if (mapped >= 1) return 255;
+    return (unsigned char)(mapped * 255.0 + 0.5);
+}
+
+static int sample_plane(const void *samples, size_t length, size_t row_samples,
+                        size_t height, size_t bits, size_t colors,
+                        const double *decode, void **result)
 {
     if (!result) return -1;
     *result = NULL;
     if (!samples || !height || !row_samples || row_samples > INT_MAX / height ||
-        (bits != 1 && bits != 2 && bits != 4 && bits != 16)) return -1;
+        (colors != 1 && colors != 3) || row_samples % colors ||
+        (bits != 1 && bits != 2 && bits != 4 && bits != 8 && bits != 16) ||
+        row_samples > (SIZE_MAX - 7) / bits) return -1;
     size_t stride = (row_samples * bits + 7) / 8;
     if (stride > INT_MAX / height || length != stride * height) return -1;
     unsigned char *bytes = malloc(row_samples * height);
     if (!bytes) return 0;
     const unsigned char *row = samples;
     unsigned char *dst = bytes;
+    unsigned max = (1u << bits) - 1u;
     for (size_t y = 0; y < height; ++y, row += stride) {
-        if (bits == 16) {
-            for (size_t x = 0; x < row_samples; ++x) {
-                unsigned value = (unsigned)row[x * 2] << 8 | row[x * 2 + 1];
-                *dst++ = (unsigned char)((value + 128) / 257);
-            }
-        } else {
-            unsigned mask = (1u << bits) - 1u;
-            for (size_t x = 0; x < row_samples; ++x) {
+        for (size_t x = 0; x < row_samples; ++x) {
+            unsigned value;
+            if (bits == 16) {
+                value = (unsigned)row[x * 2] << 8 | row[x * 2 + 1];
+            } else {
                 size_t bit = x * bits;
-                unsigned value = row[bit / 8] >> (8 - bits - bit % 8);
-                *dst++ = (unsigned char)((value & mask) * (255 / mask));
+                value = (row[bit / 8] >> (8 - bits - bit % 8)) & max;
             }
+            if (decode) *dst++ = decode_byte(value, max, decode + 2 * (x % colors));
+            else if (bits == 16) *dst++ = (unsigned char)((value + 128) / 257);
+            else *dst++ = (unsigned char)(value * (255 / max));
         }
     }
     *result = bytes;
     return 1;
 }
 
-// Expand grayscale or copy RGB while preserving unassociated color channels.
+XL_EXPORT int xl_pdf_samples8(const void *samples, size_t length, size_t row_samples,
+                    size_t height, size_t bits, void **result)
+{
+    if (bits == 8) {
+        if (result) *result = NULL;
+        return -1;  // The original unpacking ABI accepts packed and 16-bit inputs only.
+    }
+    return sample_plane(samples, length, row_samples, height, bits, 1, NULL, result);
+}
+
+XL_EXPORT int xl_pdf_decoded_samples8(const void *samples, size_t length, size_t row_samples,
+                    size_t height, size_t bits, size_t colors, pdfio_array_t *array, void **result)
+{
+    double values[6];
+    if (!result) return -1;
+    *result = NULL;
+    if (!decode_pairs(array, colors, values)) return -1;
+    return sample_plane(samples, length, row_samples, height, bits, colors, values, result);
+}
+
 XL_EXPORT void *xl_pdf_pack_rgba(const void *samples, size_t length, const void *mask, size_t mask_length,
                                  size_t colors)
 {

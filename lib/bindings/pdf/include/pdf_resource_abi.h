@@ -28,6 +28,9 @@ int xl_pdf_indexed_rgba(const void *samples, size_t length, const void *table, s
                         size_t bits, size_t components, void **result);
 int xl_pdf_samples8(const void *samples, size_t length, size_t row_samples,
                     size_t height, size_t bits, void **result);
+bool xl_pdf_valid_decode(pdfio_array_t *array, size_t colors);
+int xl_pdf_decoded_samples8(const void *samples, size_t length, size_t row_samples,
+                    size_t height, size_t bits, size_t colors, pdfio_array_t *array, void **result);
 void *xl_pdf_pack_rgba(const void *samples, size_t length, const void *mask, size_t mask_length,
                        size_t colors);
 size_t xl_pdf_image_row_bytes(pdfio_obj_t *image);

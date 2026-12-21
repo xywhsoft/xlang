@@ -927,6 +927,10 @@ def main():
         cases.update({'test/image_rgba.xl': 'PDF RGBA samples and soft masks ok',
                       'test/image_rgba_errors.xl': 'PDF malformed image planes rejected',
                       'examples/stamp_coverage.xl': 'Stamp opaque 7 translucent 8'})
+    if args.name == 'pdf' and 'test/decode_samples.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases.update({'test/decode_samples.xl': 'PDF Decode gray RGB and alpha ok',
+                      'test/decode_errors.xl': 'PDF Decode validation and indirect arrays ok',
+                      'examples/negative.xl': '10 film samples inverted'})
     if args.name == 'pdf' and 'test/sample_depths.xl' in metadata.get('coverage', {}).get('tests', []):
         cases.update({'test/sample_depths.xl': 'PDF sample depths and soft masks ok',
                       'test/sample_errors.xl': 'PDF sample sizes and recovery ok',

@@ -229,8 +229,15 @@ export class PdfObject
         end
     end
 
-    private func samples8(int rowSamples, int height, int stride, int bits) as bytes
+    private func samples8(int rowSamples, int height, int stride, int bits, int colors, PdfArray? mapping) as bytes
         auto samples = self.readPlane(stride, height)
+        if mapping != null then
+            auto status, output = _decodedSamples8(samples, c_size(rowSamples), c_size(height), c_size(bits),
+                                                    c_size(colors), mapping._linked(self.owner))
+            if status < 0 then throw ValueError "Invalid PDF sample mapping" end
+            if status == 0 then throw RuntimeError "Unable to allocate mapped PDF samples" end
+            return cbytes.take(output, rowSamples * height, _freePdfBytes)
+        end
         if bits == 8 then return samples end
         auto code, pixels = _samples8(samples, c_size(rowSamples), c_size(height), c_size(bits))
         if code < 0 then throw ValueError "Invalid PDF sample plane" end
@@ -238,12 +245,12 @@ export class PdfObject
         return cbytes.take(pixels, rowSamples * height, _freePdfBytes)
     end
 
-    private func imagePlane(bool mask) as (int,int,int,int,int,Dictionary,PdfArray?)
+    private func imagePlane(bool mask) as (int,int,int,int,int,Dictionary,PdfArray?,PdfArray?)
         auto width, height, info = self.imageHeader()
-        bool remapped = info.typeAt("Decode") != VALUE_NONE or info.typeAt("Matte") != VALUE_NONE
+        bool matte = info.typeAt("Matte") != VALUE_NONE
         bool stencil = info.typeAt("Mask") != VALUE_NONE
         if info.typeAt("ImageMask") != VALUE_NONE and (info.boolean("ImageMask") ?? true) then stencil = true end
-        if remapped or stencil or (mask and info.typeAt("SMask") != VALUE_NONE) then
+        if matte or stencil or (mask and info.typeAt("SMask") != VALUE_NONE) then
             throw ValueError "Unsupported PDF image mapping or mask"
         end
         string space = info.name("ColorSpace") ?? ""
@@ -266,6 +273,19 @@ export class PdfObject
         elseif space != "DeviceGray" then
             throw ValueError "Expected DeviceGray samples, DeviceRGB or an indexed image"
         end
+        PdfArray? mapping = null
+        if info.typeAt("Decode") != VALUE_NONE then
+            if palette != null then throw ValueError "Custom PDF index mapping is unsupported" end
+            if info.typeAt("Decode") == VALUE_INDIRECT then
+                auto ref = info.objectValue("Decode")
+                if ref != null then mapping = ref.arrayValue() end
+            else
+                mapping = info.arrayValue("Decode")
+            end
+            if mapping == null or not _validDecode(mapping._linked(self.owner), c_size(colors)) then
+                throw ValueError "Invalid PDF image Decode array"
+            end
+        end
         if info.typeAt("DecodeParms") != VALUE_NONE then
             auto params = info.dictionary("DecodeParms")
             if params == null then throw ValueError "Expected PDF image decode options" end
@@ -278,7 +298,7 @@ export class PdfObject
         end
         int stride = (width * colors * bits + 7) / 8
         if self.imageRowBytes() != c_size(stride) then throw ValueError "Inconsistent PDF image stride" end
-        return width, height, stride, bits, colors, info, palette
+        return width, height, stride, bits, colors, info, palette, mapping
     end
 
     private func imagePalette(PdfArray space) as (bytes,int)
@@ -311,7 +331,7 @@ export class PdfObject
 
     func readImageRgba8(int maxBytes) as cbytes
         self.owner._checkReadStream()
-        auto width, height, stride, bits, colors, info, indexed = self.imagePlane(false)
+        auto width, height, stride, bits, colors, info, indexed, mapping = self.imagePlane(false)
         int limit = maxBytes
         if limit > 2147483647 then limit = 2147483647 end
         if limit < 4 or width > limit / 4 / height then throw ValueError "PDF image exceeds RGBA output limit" end
@@ -320,9 +340,9 @@ export class PdfObject
         if info.typeAt("SMask") != VALUE_NONE then
             auto mask = info.objectValue("SMask")
             if mask == null then throw ValueError "Expected a PDF soft mask object" end
-            auto mw, mh, maskStride, maskDepth, maskColors, details, maskSpace = mask.imagePlane(true)
+            auto mw, mh, maskStride, maskDepth, maskColors, details, maskSpace, maskMap = mask.imagePlane(true)
             if mw != width or mh != height then throw ValueError "PDF soft mask dimensions differ" end
-            alpha = mask.samples8(width, height, maskStride, maskDepth)
+            alpha = mask.samples8(width, height, maskStride, maskDepth, maskColors, maskMap)
         end
         if indexed != null then
             auto palette, channels = self.imagePalette(indexed)
@@ -332,7 +352,7 @@ export class PdfObject
             if status == 0 then throw RuntimeError "Unable to allocate indexed PDF pixels" end
             return cbytes.take(pixels, count * 4, _freePdfBytes)
         end
-        auto samples = self.samples8(width * colors, height, stride, bits)
+        auto samples = self.samples8(width * colors, height, stride, bits, colors, mapping)
         point result = _packRgba(samples, alpha, c_size(colors))
         if result == null then throw RuntimeError "Unable to allocate PDF image pixels" end
         return cbytes.take(result, count * 4, _freePdfBytes)
