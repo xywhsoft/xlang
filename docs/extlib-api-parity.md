@@ -77,7 +77,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 690 个、Linux x64 有 688 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 741 个、Linux x64 有 739 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -85,7 +85,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 
 | 扩展库 | 候选版本与验收记录 | Windows x64 | Linux x64 |
 | --- | --- | ---: | ---: |
-| YAML | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-yaml-node-metadata-20261220.json) | 58 | 58 |
+| YAML | [2.34.0](../dev/release-materials/provenance/extlib-api-parity-yaml-tree-stream-20261221.json) | 109 | 109 |
 | LevelDB | [2.16.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-environment-wrapper-20261221.json) | 35 | 35 |
 | MongoDB | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-collection-bulk-20261221.json) | 51 | 51 |
 | MySQL | [2.19.1](../dev/release-materials/provenance/extlib-api-parity-mysql-charset-conversion-20261221.json) | 72 | 72 |
@@ -1632,6 +1632,14 @@ SDK 头文件核验。
 [复现、文件摘要和测试边界](../dev/release-materials/provenance/extlib-api-parity-yaml-integer-20261219.json)单列了两个未通过的编译器检查：
 窄整数转换数量与断言不符，以及文本分片读取操作的所有权目录与实现不一致。
 未覆盖现有发布编译器，范例仍使用显式字符串局部变量。这两组编译器用例不计入扩展库总数。
+
+## YAML 2.34.0 按文档写出整树和子树
+
+[分发托盘记录](../lib/bindings/yaml/examples/split_load.xl)从两份货车清单中各选一个托盘，使用相同的标签缩写和不同的标签前缀。`TreeWriter` 输出各自带有标记和换行的文档，`Node.emitDocument()` 可单独导出含原指令的子树。
+
+[双端各 109 项验收](../dev/release-materials/provenance/extlib-api-parity-yaml-tree-stream-20261221.json)覆盖标签切换、注释、JSON 输入、别名范围、回调短写和抛错、重入、所有权、关闭和分配失败。默认输出块式 YAML。别名指向选区外锚点时，导出会在写入前失败。
+
+本次验收还覆盖映射键改名和复合键替换、自定义比较与标量令牌、直接查询映射的键和值、清单边界和标签指令、配置检查日志、固定容量输出、记录长度与变长编码、线性分配器与拣货批次、批次扫码去重、流式预览和选单、共享诊断日志、文件输入与多文档读取、将文档写入文件、文档范围内的标签匹配与事件注释、用事件构建可编辑文档、在可编辑树上声明标签与版本。这些用例在 2.34.0 的完整套件中运行，中间版本没有单独计入双平台验收。
 
 ## YAML 2.17.0 节点元数据和清理回调
 
