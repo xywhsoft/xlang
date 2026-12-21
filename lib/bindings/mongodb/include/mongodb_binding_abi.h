@@ -7,6 +7,7 @@
 
 /* A self-contained declaration subset for JIT and standalone builds. The
  * bridge compiles these declarations together with the pinned C headers. */
+typedef struct _bson_array_builder_t bson_array_builder_t;
 typedef struct _bson_t bson_t;
 typedef struct bson_iter_t bson_iter_t;
 bson_t *bson_new(void);
@@ -57,6 +58,33 @@ int xl_bson_validate_document(const bson_t *, unsigned int, unsigned int *, unsi
 int xl_bson_validate_bytes(xbytesview, unsigned int, unsigned int *, unsigned int *, unsigned int *, void **);
 void *xl_bson_json(const bson_t *, bool);
 bool xl_bson_append_utf8(bson_t *, const char *, const char *, size_t);
+bson_array_builder_t *bson_array_builder_new(void);
+void bson_array_builder_destroy(bson_array_builder_t *);
+bool bson_array_builder_append_int32(bson_array_builder_t *, int32_t);
+bool bson_array_builder_append_int64(bson_array_builder_t *, int64_t);
+bool bson_array_builder_append_double(bson_array_builder_t *, double);
+bool bson_array_builder_append_bool(bson_array_builder_t *, bool);
+bool bson_array_builder_append_date_time(bson_array_builder_t *, int64_t);
+bool bson_array_builder_append_timestamp(bson_array_builder_t *, uint32_t, uint32_t);
+bool bson_array_builder_append_now_utc(bson_array_builder_t *);
+bool bson_array_builder_append_null(bson_array_builder_t *);
+bool bson_array_builder_append_minkey(bson_array_builder_t *);
+bool bson_array_builder_append_maxkey(bson_array_builder_t *);
+bool bson_array_builder_append_undefined(bson_array_builder_t *);
+bool bson_array_builder_append_code(bson_array_builder_t *, const char *);
+bool bson_array_builder_append_code_with_scope(bson_array_builder_t *, const char *, const bson_t *);
+bool bson_array_builder_append_regex(bson_array_builder_t *, const char *, const char *);
+bool bson_array_builder_append_document(bson_array_builder_t *, const bson_t *);
+bool bson_array_builder_append_iter(bson_array_builder_t *, const bson_iter_t *);
+bool xl_bson_push_array(bson_array_builder_t *, const bson_t *);
+bool xl_bson_push_binary(bson_array_builder_t *, unsigned int, xbytesview);
+bool xl_bson_push_utf8(bson_array_builder_t *, const char *, size_t);
+bool xl_bson_push_symbol(bson_array_builder_t *, const char *, size_t);
+bool xl_bson_push_oid(bson_array_builder_t *, void *);
+bool xl_bson_push_pointer(bson_array_builder_t *, const char *, void *);
+bool xl_bson_push_decimal(bson_array_builder_t *, const char *);
+bson_t *xl_bson_array_take(bson_array_builder_t *);
+
 bool xl_bson_append_binary(bson_t *, const char *, unsigned int, xbytesview);
 void *xl_bson_context_new(unsigned int flags);
 void xl_bson_context_close(void *context);

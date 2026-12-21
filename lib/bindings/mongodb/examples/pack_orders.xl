@@ -1,0 +1,41 @@
+import mongodb
+
+// Build a shipment from distinct item records, without spelling array indexes.
+func main(...)
+    auto parcels = mongodb.ArrayBuilder()
+    try
+        int pieces = 0
+        for sku in ["A-17", "B-26", "C-09"]
+            auto item = mongodb.Document()
+            try
+                pieces += 1
+                item.appendString("sku", sku)
+                item.appendInt32("pieces", c_int(pieces))
+                parcels.appendDocument(item)
+            finally
+                item.close()
+            end
+        end
+        auto shipment = mongodb.Document()
+        auto lines = parcels.build()
+        try
+            shipment.appendArray("lines", lines)
+            lines.close()
+            int total = 0
+            auto entries = shipment.requireField("lines").children()
+            while entries.next()
+                auto line = entries.asDocument()
+                total += int(line.requireField("pieces").asInt32())
+                line.close()
+            end
+            entries.close()
+            assert total == 6
+            println("3 parcels", total, "pieces")
+        finally
+            lines.close()
+            shipment.close()
+        end
+    finally
+        parcels.close()
+    end
+end

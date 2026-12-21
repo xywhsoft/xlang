@@ -1,0 +1,62 @@
+import mongodb
+
+func main(...)
+    auto batch = mongodb.ArrayBuilder()
+    batch.appendString("keep")
+    int rejected = 0
+    auto sparse = mongodb.Document()
+    sparse.appendBool("1", true)
+    try
+        batch.appendArray(sparse)
+    catch ValueError
+        rejected += 1
+    end
+    auto cursor = sparse.fields()
+    try
+        batch.appendField(cursor)
+    catch RuntimeError
+        rejected += 1
+    end
+    cursor.close()
+    sparse.close()
+    try
+        batch.appendDocument(sparse)
+    catch RuntimeError
+        rejected += 1
+    end
+    try
+        batch.appendBinary(b"data", 256)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        batch.appendDecimal128("1.2.3")
+    catch ValueError
+        rejected += 1
+    end
+    try
+        batch.appendRegex("x\0y")
+    catch ValueError
+        rejected += 1
+    end
+    batch.appendString("next")
+    auto result = batch.build()
+    batch.close()
+    batch.close()
+    try
+        batch.appendNull()
+    catch RuntimeError
+        rejected += 1
+    end
+    try
+        auto closed = batch.build()
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 8
+    assert result.requireField("0").asString() == "keep"
+    assert result.requireField("1").asString() == "next"
+    assert not result.has("2")
+    result.close()
+    println("BSON array failure and reuse guards ok")
+end

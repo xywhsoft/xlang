@@ -13,7 +13,7 @@ BINDING = ROOT / 'lib/bindings/mongodb'
 DECL = re.compile(r'^extern "(\w+)" (.*?)func \w+\(([^)]*)\)(?: as (.+))?$', re.M)
 TYPES = {'c_int': 'int', 'c_uint': 'unsigned int', 'int64': 'int64_t', 'c_double': 'double',
          'string': 'const char*', 'bool': 'bool', 'point': 'void*', '_Bson': 'bson_t*',
-         '_Iter': 'bson_iter_t*', 'bytes': 'xbytesview', '_BsonRead': 'XlBsonRead', '_GridWrite': 'XlGridWrite',
+         '_ArrayNative': 'bson_array_builder_t*', '_Iter': 'bson_iter_t*', 'bytes': 'xbytesview', '_BsonRead': 'XlBsonRead', '_GridWrite': 'XlGridWrite',
          '_BsonVisitor': 'XlBsonVisitor', '_TransactionBody': 'XlTransactionBody', '': 'void'}
 
 
@@ -204,6 +204,17 @@ def main():
             raise ValueError(f'ObjectId function mismatch: {sorted(actual ^ expected)}')
         report['objectIdImports'] = sorted(actual)
         report['contextFlags'] = context_flags
+    if 'src/array_builder.xl' in sources:
+        expected = {'bson_array_builder_new', 'bson_array_builder_destroy', 'bson_array_builder_build'}
+        expected.update('bson_array_builder_append_' + key for key in (
+            'int32', 'int64', 'double', 'bool', 'utf8', 'binary', 'date_time', 'timestamp', 'now_utc',
+            'null', 'undefined', 'minkey', 'maxkey', 'regex', 'code', 'code_with_scope', 'symbol',
+            'decimal128', 'oid', 'dbpointer', 'document', 'array', 'iter'))
+        linked = set(re.findall(r'\bbson_array_builder_\w+', symbols.decode('utf-8', 'replace')))
+        missing = expected - ((direct | linked) & names)
+        if missing:
+            raise ValueError(f'Missing BSON array builder imports: {sorted(missing)}')
+        report['typedArrayImports'] = sorted(expected)
     if 'xl_bson_visit' in checked:
         if 'bson_iter_visit_all' not in names or not re.search(rb'\bbson_iter_visit_all\b', symbols):
             raise ValueError('Missing BSON visitor in the catalog or the native bridge')

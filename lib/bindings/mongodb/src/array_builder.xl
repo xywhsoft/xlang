@@ -1,0 +1,166 @@
+extern "bson_array_builder_t*" class _ArrayNative @header("mongodb_binding_abi.h") @lifetime("caller")
+    native point handle
+end
+
+extern "bson_array_builder_new" @header("mongodb_binding_abi.h") @no_raise func _arrayNew() as _ArrayNative?
+extern "bson_array_builder_destroy" @header("mongodb_binding_abi.h") @no_raise func _arrayDestroy(_ArrayNative? builder)
+extern "xl_bson_array_take" @header("mongodb_binding_abi.h") @no_raise func _arrayBuild(_ArrayNative builder) as _Bson?
+extern "bson_array_builder_append_int32" @header("mongodb_binding_abi.h") @no_raise func _pushInt32(_ArrayNative builder, c_int value) as bool
+extern "bson_array_builder_append_int64" @header("mongodb_binding_abi.h") @no_raise func _pushInt64(_ArrayNative builder, int64 value) as bool
+extern "bson_array_builder_append_double" @header("mongodb_binding_abi.h") @no_raise func _pushDouble(_ArrayNative builder, c_double value) as bool
+extern "bson_array_builder_append_bool" @header("mongodb_binding_abi.h") @no_raise func _pushBool(_ArrayNative builder, bool value) as bool
+extern "bson_array_builder_append_date_time" @header("mongodb_binding_abi.h") @no_raise func _pushDateTime(_ArrayNative builder, int64 value) as bool
+extern "bson_array_builder_append_timestamp" @header("mongodb_binding_abi.h") @no_raise func _pushTimestamp(_ArrayNative builder, c_uint value, c_uint increment) as bool
+extern "bson_array_builder_append_now_utc" @header("mongodb_binding_abi.h") @no_raise func _pushNowUtc(_ArrayNative builder) as bool
+extern "bson_array_builder_append_null" @header("mongodb_binding_abi.h") @no_raise func _pushNull(_ArrayNative builder) as bool
+extern "bson_array_builder_append_undefined" @header("mongodb_binding_abi.h") @no_raise func _pushUndefined(_ArrayNative builder) as bool
+extern "bson_array_builder_append_minkey" @header("mongodb_binding_abi.h") @no_raise func _pushMinKey(_ArrayNative builder) as bool
+extern "bson_array_builder_append_maxkey" @header("mongodb_binding_abi.h") @no_raise func _pushMaxKey(_ArrayNative builder) as bool
+extern "bson_array_builder_append_regex" @header("mongodb_binding_abi.h") @no_raise func _pushRegex(_ArrayNative builder, string pattern, string options) as bool
+extern "bson_array_builder_append_document" @header("mongodb_binding_abi.h") @no_raise @c_const(1) func _pushDoc(_ArrayNative builder, _Bson doc) as bool
+extern "bson_array_builder_append_iter" @header("mongodb_binding_abi.h") @no_raise @c_const(1) func _pushIter(_ArrayNative builder, _Iter iter) as bool
+extern "bson_array_builder_append_code" @header("mongodb_binding_abi.h") @no_raise func _pushCode(_ArrayNative builder, string value) as bool
+extern "bson_array_builder_append_code_with_scope" @header("mongodb_binding_abi.h") @no_raise @c_const(2) func _pushScope(_ArrayNative builder, string value, _Bson scope) as bool
+extern "xl_bson_push_array" @header("mongodb_binding_abi.h") @no_raise @c_const(1) func _pushArray(_ArrayNative builder, _Bson doc) as bool
+extern "xl_bson_push_binary" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(2) func _pushBinary(_ArrayNative builder, c_uint subtype, bytes value) as bool
+extern "xl_bson_push_utf8" @header("mongodb_binding_abi.h") @no_raise @c_span(1,"const char*","size_t") func _pushString(_ArrayNative builder, string value) as bool
+extern "xl_bson_push_symbol" @header("mongodb_binding_abi.h") @no_raise @c_span(1,"const char*","size_t") func _pushSymbol(_ArrayNative builder, string value) as bool
+extern "xl_bson_push_decimal" @header("mongodb_binding_abi.h") @no_raise func _pushDecimal(_ArrayNative builder, string value) as bool
+extern "xl_bson_push_oid" @header("mongodb_binding_abi.h") @no_raise func _pushId(_ArrayNative builder, point oid) as bool
+extern "xl_bson_push_pointer" @header("mongodb_binding_abi.h") @no_raise func _pushPointer(_ArrayNative builder, string collection, point oid) as bool
+
+// build() transfers the current array to an independent document and resets
+// the numeric key sequence. The same builder may then be filled again.
+export class ArrayBuilder
+    private _ArrayNative? data
+
+    create()
+        self.data = _arrayNew()
+        if self.data == null then throw RuntimeError "Cannot allocate BSON array builder" end
+    end
+
+    destroy()
+        _arrayDestroy(self.data)
+    end
+
+    func close()
+        auto old = self.data
+        self.data = null
+        _arrayDestroy(old)
+    end
+
+    private func checked() as _ArrayNative
+        auto current = self.data
+        if current == null then throw RuntimeError "BSON array builder is closed" end
+        return current
+    end
+
+    func _takeArray() as _Bson
+        auto doc = _arrayBuild(self.checked())
+        if doc == null then throw RuntimeError "Cannot finish BSON array" end
+        return doc
+    end
+
+    func build() as Document
+        return Document(self)
+    end
+
+    func appendInt32(c_int value)
+        _appended(_pushInt32(self.checked(), value))
+    end
+
+    func appendInt64(int64 value)
+        _appended(_pushInt64(self.checked(), value))
+    end
+
+    func appendDouble(c_double value)
+        _appended(_pushDouble(self.checked(), value))
+    end
+
+    func appendBool(bool value)
+        _appended(_pushBool(self.checked(), value))
+    end
+
+    func appendDateTime(int64 value)
+        _appended(_pushDateTime(self.checked(), value))
+    end
+
+    func appendTimestamp(c_uint value, c_uint increment)
+        _appended(_pushTimestamp(self.checked(), value, increment))
+    end
+
+    func appendNowUtc()
+        _appended(_pushNowUtc(self.checked()))
+    end
+
+    func appendNull()
+        _appended(_pushNull(self.checked()))
+    end
+
+    func appendUndefined()
+        _appended(_pushUndefined(self.checked()))
+    end
+
+    func appendMinKey()
+        _appended(_pushMinKey(self.checked()))
+    end
+
+    func appendMaxKey()
+        _appended(_pushMaxKey(self.checked()))
+    end
+
+    func appendString(string value)
+        _appended(_pushString(self.checked(), value))
+    end
+
+    func appendSymbol(string value)
+        _appended(_pushSymbol(self.checked(), value))
+    end
+
+    func appendBinary(bytes value, int subtype=0)
+        if subtype < 0 or subtype > 255 then throw ValueError "BSON subtype must fit in a byte" end
+        _appended(_pushBinary(self.checked(), c_uint(subtype), value))
+    end
+
+    func appendDecimal128(string value)
+        _validate(value)
+        _appended(_pushDecimal(self.checked(), value))
+    end
+
+    func appendId(ObjectId value)
+        _appended(_pushId(self.checked(), value._handle()))
+    end
+
+    func appendDBPointer(string collection, ObjectId value)
+        _validate(collection)
+        _appended(_pushPointer(self.checked(), collection, value._handle()))
+    end
+
+    func appendRegex(string pattern, string options="")
+        _validate(pattern)
+        _validate(options)
+        _appended(_pushRegex(self.checked(), pattern, options))
+    end
+
+    func appendCode(string value)
+        _validate(value)
+        _appended(_pushCode(self.checked(), value))
+    end
+
+    func appendCodeWithScope(string value, Document scope)
+        _validate(value)
+        _appended(_pushScope(self.checked(), value, _Bson(scope.nativeHandle())))
+    end
+
+    func appendDocument(Document doc)
+        _appended(_pushDoc(self.checked(), _Bson(doc.nativeHandle())))
+    end
+
+    func appendArray(Document arrayDoc)
+        _appended(_pushArray(self.checked(), _Bson(arrayDoc.nativeHandle())))
+    end
+
+    func appendField(Fields source)
+        _appended(_pushIter(self.checked(), _Iter(source.nativeHandle())))
+    end
+end

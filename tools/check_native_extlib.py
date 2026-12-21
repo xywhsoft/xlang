@@ -248,6 +248,10 @@ def main():
         if 'test/session_options.xl' in metadata['coverage']['tests']:
             cases.update({'examples/checkout_policy.xl': 'Checkout snapshot, majority, commit budget 1500 ms',
                           'test/session_options.xl': 'MongoDB session defaults and copies ok'})
+        if 'test/array_builder.xl' in metadata['coverage']['tests']:
+            cases.update({'test/array_builder.xl': 'BSON typed arrays and nested copies ok',
+                          'test/array_builder_errors.xl': 'BSON array failure and reuse guards ok',
+                          'examples/pack_orders.xl': '3 parcels 6 pieces'})
         if 'test/visit.xl' in metadata['coverage']['tests']:
             cases.update({'test/visit.xl': 'MongoDB BSON visitor order and stop ok',
                           'test/visit_lifetime.xl': 'MongoDB BSON visitor lifetime and exceptions ok',

@@ -172,6 +172,35 @@ static int visit_quantity(void *data, void *cursor)
     return state->action;
 }
 
+static void test_typed_arrays(void)
+{
+    bson_array_builder_t *builder = bson_array_builder_new();
+    bson_t invalid = BSON_INITIALIZER;
+    assert(BSON_APPEND_INT32(&invalid, "0", 1));
+    assert(BSON_APPEND_INT32(&invalid, "2", 2));
+    assert(!xl_bson_push_array(builder, &invalid));
+    bson_destroy(&invalid);
+    char text[] = {'a', 0, 'b'};
+    assert(!xl_bson_push_utf8(builder, "\xff", 1));
+    assert(!xl_bson_push_decimal(builder, "not-a-decimal"));
+    assert(xl_bson_push_utf8(builder, text, sizeof(text)));
+    text[0] = 'z';
+    bson_t *first = xl_bson_array_take(builder);
+    assert(first && bson_count_keys(first) == 1);
+    assert(xl_bson_push_array(builder, first));
+    bson_destroy(first);
+    bson_t *second = xl_bson_array_take(builder);
+    bson_array_builder_destroy(builder);
+    bson_iter_t outer, inner;
+    assert(second && bson_iter_init_find(&outer, second, "0") && BSON_ITER_HOLDS_ARRAY(&outer));
+    assert(bson_iter_recurse(&outer, &inner) && bson_iter_next(&inner));
+    uint32_t length = 0;
+    const char *saved = bson_iter_utf8(&inner, &length);
+    assert(!strcmp(bson_iter_key(&inner), "0") && length == 3 && !memcmp(saved, "a\0b", 3));
+    assert(!bson_iter_next(&inner) && !bson_iter_next(&outer));
+    bson_destroy(second);
+}
+
 static void test_field_visits(void)
 {
     VisitTest state = {0, 0};
@@ -589,6 +618,7 @@ int mongo_test_ownership(void)
     test_cursor_ownership();
     test_session_defaults();
     test_event_lifetime();
+    test_typed_arrays();
     test_field_visits();
     test_object_ids();
     test_validation_and_json();

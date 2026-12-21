@@ -224,7 +224,7 @@ API bool xl_bson_append_symbol(bson_t *doc, const char *key, const char *text, s
            bson_append_symbol(doc, key, -1, text, (int)size);
 }
 
-API bool xl_bson_append_array(bson_t *doc, const char *key, const bson_t *array)
+static bool array_indexes(const bson_t *array)
 {
     bson_iter_t iter;
     if (!bson_iter_init(&iter, array)) return false;
@@ -235,7 +235,63 @@ API bool xl_bson_append_array(bson_t *doc, const char *key, const bson_t *array)
         bson_uint32_to_string(i++, &index, buf, sizeof(buf));
         if (strcmp(index, bson_iter_key(&iter)) != 0) return false;
     }
-    return bson_append_array(doc, key, -1, array);
+    return true;
+}
+
+API bool xl_bson_append_array(bson_t *doc, const char *key, const bson_t *array)
+{
+    return array_indexes(array) && bson_append_array(doc, key, -1, array);
+}
+
+API bool xl_bson_push_array(bson_array_builder_t *builder, const bson_t *array)
+{
+    return array_indexes(array) && bson_array_builder_append_array(builder, array);
+}
+
+API bool xl_bson_push_binary(bson_array_builder_t *builder, unsigned int subtype, xbytesview bytes)
+{
+    return subtype <= UINT8_MAX && bytes.Size <= INT_MAX &&
+           bson_array_builder_append_binary(builder, (bson_subtype_t)subtype, bytes.Data, (uint32_t)bytes.Size);
+}
+
+API bool xl_bson_push_utf8(bson_array_builder_t *builder, const char *text, size_t size)
+{
+    return size <= INT_MAX && bson_utf8_validate(text, size, true) &&
+           bson_array_builder_append_utf8(builder, text, (int)size);
+}
+
+API bool xl_bson_push_symbol(bson_array_builder_t *builder, const char *text, size_t size)
+{
+    return size <= INT_MAX && bson_utf8_validate(text, size, true) &&
+           bson_array_builder_append_symbol(builder, text, (int)size);
+}
+
+API bool xl_bson_push_oid(bson_array_builder_t *builder, void *id)
+{
+    return id && bson_array_builder_append_oid(builder, &((XlObjectId *)id)->value);
+}
+
+API bool xl_bson_push_pointer(bson_array_builder_t *builder, const char *collection, void *id)
+{
+    return id && bson_array_builder_append_dbpointer(builder, collection, &((XlObjectId *)id)->value);
+}
+
+API bool xl_bson_push_decimal(bson_array_builder_t *builder, const char *value)
+{
+    bson_decimal128_t decimal;
+    return bson_decimal128_from_string(value, &decimal) &&
+           bson_array_builder_append_decimal128(builder, &decimal);
+}
+
+API bson_t *xl_bson_array_take(bson_array_builder_t *builder)
+{
+    // build steals the current storage into a caller-provided bson_t and
+    // resets the builder. The xlang document needs a separately owned handle.
+    bson_t array;
+    if (!bson_array_builder_build(builder, &array)) return NULL;
+    bson_t *copy = bson_copy(&array);
+    bson_destroy(&array);
+    return copy;
 }
 
 /* A snapshot allows independent iteration after a document is mutated or

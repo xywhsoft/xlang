@@ -170,6 +170,10 @@ export class Document
         if self.data == null then throw ValueError "Cannot construct BSON document from input" end
     end
 
+    create(ArrayBuilder builder)
+        self.data = builder._takeArray()
+    end
+
     static func fromBytes(bytes wire) as Document
         return Document(null, wire)
     end

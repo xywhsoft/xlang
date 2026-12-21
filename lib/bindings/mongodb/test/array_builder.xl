@@ -1,0 +1,76 @@
+import mongodb
+
+func main(...)
+    auto batch = mongodb.ArrayBuilder()
+    auto blank = batch.build()
+    assert blank.size() == 0 and blank.toBytes().length == 5
+    blank.close()
+    batch.appendInt32(42)
+    batch.appendInt64(9223372036854775806)
+    batch.appendDouble(3.5)
+    batch.appendBool(true)
+    batch.appendString("A\0库")
+    batch.appendBinary(b"a\0b", 128)
+    batch.appendDateTime(-1000)
+    batch.appendTimestamp(123, 456)
+    batch.appendNull()
+    batch.appendMinKey()
+    batch.appendMaxKey()
+    batch.appendUndefined()
+    batch.appendNowUtc()
+    batch.appendDecimal128("12.50")
+    batch.appendRegex("^x", "im")
+    batch.appendCode("return 7")
+    batch.appendSymbol("city")
+    auto id = mongodb.ObjectId("0123456789abcdef12345678")
+    batch.appendId(id)
+    batch.appendDBPointer("bins", id)
+    id.close()
+    auto row = mongodb.Document()
+    row.appendInt32("count", 9)
+    batch.appendDocument(row)
+    batch.appendCodeWithScope("return count", row)
+    auto field = row.requireField("count")
+    batch.appendField(field)
+    field.close()
+    row.close()
+    auto first = batch.build()
+    batch.appendArray(first)
+    batch.appendBinary(b"")
+    auto last = batch.build()
+    batch.close()
+    assert first.requireField("0").asInt32() == 42
+    assert first.requireField("1").asInt64() == 9223372036854775806
+    assert first.requireField("2").asDouble() == 3.5
+    assert first.requireField("3").asBool()
+    assert first.requireField("4").asString() == "A\0库"
+    assert first.requireField("5").asBinary() == b"a\0b"
+    assert first.requireField("5").subtype() == 128
+    assert first.requireField("6").asDateTime() == -1000
+    auto seconds, step = first.requireField("7").asTimestamp()
+    assert seconds == 123 and step == 456
+    assert first.requireField("8").kind() == mongodb.BSON_TYPE_NULL
+    assert first.requireField("9").kind() == mongodb.BSON_TYPE_MINKEY
+    assert first.requireField("10").kind() == mongodb.BSON_TYPE_MAXKEY
+    assert first.requireField("11").kind() == mongodb.BSON_TYPE_UNDEFINED
+    assert first.requireField("12").asDateTime() > 0
+    assert first.requireField("13").asDecimal128() == "12.50"
+    auto pattern, options = first.requireField("14").asRegex()
+    assert pattern == "^x" and options == "im"
+    assert first.requireField("15").asCode() == "return 7"
+    assert first.requireField("16").asSymbol() == "city"
+    assert first.requireField("17").asObjectId() == "0123456789abcdef12345678"
+    auto collection, key = first.requireField("18").asDBPointer()
+    assert collection == "bins" and key == "0123456789abcdef12345678"
+    assert first.requireField("19").asDocument().requireField("count").asInt32() == 9
+    assert first.requireField("20").scope().requireField("count").asInt32() == 9
+    assert first.requireField("21").asInt32() == 9
+    assert not first.has("count") and not first.has("22")
+    first.close()
+    assert last.requireField("0").kind() == mongodb.BSON_TYPE_ARRAY
+    assert last.requireField("0").asDocument().requireField("21").asInt32() == 9
+    assert last.requireField("1").asBinary() == b""
+    assert not last.has("2")
+    last.close()
+    println("BSON typed arrays and nested copies ok")
+end

@@ -10,6 +10,10 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 [检查装箱单](examples/inspect_carton.xl)离线处理重复货号。两条 A-17 共 7 件，
 遇到 B-48 的负数就停止，输出 `Review B-48` 和 `Units before review 7`。
 
+- [打包订单](examples/pack_orders.xl) 用 `ArrayBuilder` 收集三件包裹的明细，再从发货单读回数量并汇总。这个范例可离线运行。
+- `ArrayBuilder` 从索引 0 开始追加值。整数、浮点数、字符串、二进制、日期、时间戳、Decimal128、ObjectId、正则表达式、文档和数组都有对应的方法。用 `appendField(field)` 复制当前字段的值，忽略原来的键名。
+- `builder.build()` 返回独立的 `Document`，其键为连续的十进制索引。用 `doc.appendArray("lines", result)` 把结果嵌入父文档，或用 `result.toJsonWithOptions(arrayRoot=true)` 输出 JSON 数组。构建器随即从 0 开始下一批。调用 `close()` 后不能再追加或构建。
+- `appendDocument` 和 `appendArray` 都复制内容，输入可立即关闭。后者会拒绝缺号、重复或乱序的索引。无效的 Decimal128、含零字节的正则表达式和超出一个字节的二进制子类型不会占用索引。
 - `Document.visit(visitor)` 同步遍历一份独立快照的顶层字段。回调收到一个 `Fields`，
   返回 `true` 立即停止，返回 `false` 继续。`visit` 本身只在主动停止时返回 `true`。
   空文档返回 `false`。回调抛出的异常会传给调用方。
