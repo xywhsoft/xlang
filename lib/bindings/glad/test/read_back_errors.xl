@@ -1,0 +1,47 @@
+import glad
+
+func invalid(glad.Context window, int x, int y, int width, int height, int limit)
+    bool caught = false
+    try
+        window.readBackRgba8(x, y, width, height, limit)
+    catch ValueError
+        caught = true
+    end
+    assert caught
+end
+
+func main(...)
+    auto window = glad.Context(16, 16, "Capture limits", false)
+    auto width, height = window.framebufferSize()
+    invalid(window, 0, 0, 2, 2, 15)
+    invalid(window, -1, 0, 1, 1, 4)
+    invalid(window, 0, 0, 0, 1, 4)
+    invalid(window, 0, 0, 1, 2147483649, 2147483649)
+    invalid(window, 2147483648, 0, 1, 1, 4)
+    invalid(window, width, 0, 1, 1, 4)
+    invalid(window, 0, height - 1, 1, 2, 8)
+    auto gl = window.api()
+    gl.glPixelStorei(glad.GL_PACK_ALIGNMENT, 3)
+    int rejected = 0
+    try
+        window.readBackRgba8(0, 0, 1, 1, 4)
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 1 and gl.glGetError() == glad.GL_NO_ERROR
+    window.clear(1, 1, 1)
+    assert window.readBackRgba8(width - 1, height - 1, 1, 1, 4) == b"\xff\xff\xff\xff"
+    window.close()
+    try
+        window.framebufferSize()
+    catch RuntimeError
+        rejected += 1
+    end
+    try
+        window.readBackRgba8(0, 0, 1, 1, 4)
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 3
+    println("GLAD capture validation and recovery ok")
+end

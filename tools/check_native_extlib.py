@@ -459,6 +459,10 @@ def main():
                  'test/resolver.xl': 'GLAD resolver ok',
                  'test/memory.xl': 'GLAD client memory ok',
                  'test/lifetime.xl': 'GLAD dispatch lifetime ok'}
+        if 'test/read_back.xl' in metadata['coverage']['tests']:
+            cases.update({'test/read_back.xl': 'GLAD capture and pack state ok',
+                          'test/read_back_errors.xl': 'GLAD capture validation and recovery ok',
+                          'examples/label_preview.xl': 'Label verified 40 dark pixels'})
         if 'test/command_inventory.xl' in metadata['coverage']['tests']:
             cases.update({'examples/renderer_plan.xl': 'Renderer SDK inventory ready',
                           'test/command_inventory.xl': 'GLAD command inventory ok'})

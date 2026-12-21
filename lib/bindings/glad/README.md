@@ -118,6 +118,15 @@ a selected extension that supplies the command, and a valid address. `gl.hasExte
 `window.procedure(name)` for a raw address with a separately declared ABI.
 Keep that window alive and current while using the address.
 
+## 读取窗口图像
+
+[标签预览](examples/label_preview.xl)先画出十段黑白条纹，再截取一行，逐像素核对扫描结果。窗口可以隐藏，仍需要可用的 OpenGL 显示环境。
+
+- `window.framebufferSize()` 返回实际像素宽高。高密度显示器的帧缓冲尺寸可能与窗口尺寸不同。
+- 在 `present()` 前调用 `window.readBackRgba8(x, y, width, height, maxBytes, topDown=true)`。坐标原点在左下角。默认先返回最上面的一行，传入 `false` 保留 OpenGL 原生行序。结果为紧密排列的 RGBA 字节，窗口关闭后仍然有效。
+- 只读取窗口默认帧缓冲的后缓冲区。临时切换读取目标，恢复原先的读取帧缓冲、窗口读取源、像素打包缓冲、行宽、对齐和跳过的位置。支持 Mesa 的行倒置状态。兼容模式的颜色变换仍由当前驱动应用。
+- 矩形必须在窗口内，输出不得超过调用者指定的字节数和 2147483647 字节。无效参数抛出 `ValueError`。该方法同步等待像素，使用 `glGetError` 检查错误。遇到已有错误时取出一个错误并抛出 `RuntimeError`，需要自行管理错误状态时可使用原始 GL 命令。请在窗口所属线程调用，避开 `glBegin` 与 `glEnd` 之间的绘制过程。
+
 ## 工作线程与窗口释放
 
 运行 [货架占用图](examples/shelf_map.xl)，工作线程在 CPU 上生成 64×64 像素的图像。

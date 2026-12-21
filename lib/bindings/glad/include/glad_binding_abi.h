@@ -10,6 +10,9 @@ int xl_gl_load(void *handle, xl_gl_resolver resolver, void *user);
 void xl_gl_shader_source(void *table, unsigned int shader, const char *text, size_t length);
 void xl_gl_write(void *destination, const char *bytes, size_t length);
 
+void xl_gl_framebuffer_size(void *handle, int *width, int *height);
+int xl_gl_back_rgba(void *handle, int x, int y, int width, int height, int top_down, void **pixels);
+
 int xl_gl_debug_start(void *handle, int capacity, int width, int synchronous);
 void xl_gl_debug_stop(void *handle);
 uint64_t xl_gl_debug_count(void *handle, int dropped);

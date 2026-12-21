@@ -5,6 +5,8 @@ extern "xl_gl_version" @no_raise func _version(point context) as c_int
 extern "xl_gl_procedure" @no_raise func _procedure(point context, string name) as point
 extern "xl_gl_renderer" @no_raise func _renderer(point context) as string
 extern "xl_gl_clear" @no_raise func _clear(point context, c_float red, c_float green, c_float blue, c_float alpha)
+extern "xl_gl_framebuffer_size" @header("glad_binding_abi.h") @no_raise @c_outputs(1,2) func _framebufferSize(point context) as (c_int,c_int)
+extern "xl_gl_back_rgba" @header("glad_binding_abi.h") @no_raise @c_outputs(-1,6) func _backRgba(point context, c_int x, c_int y, c_int width, c_int height, c_int topDown) as (c_int,point)
 extern "xl_gl_pixel" @no_raise func _pixel(point context, c_int x, c_int y) as c_int
 extern "xl_gl_swap" @no_raise func _swap(point context)
 extern "xl_gl_poll" @no_raise func _poll()
@@ -256,6 +258,28 @@ export class Context
         int value = int(_pixel(self.checked(), c_int(x), c_int(y)))
         if value < 0 then throw ValueError "Pixel is outside the framebuffer" end
         return value
+    end
+
+    func framebufferSize() as (int,int)
+        auto width, height = _framebufferSize(self.checked())
+        return int(width), int(height)
+    end
+
+    // Input coordinates use the GL origin. The returned copy survives close().
+    func readBackRgba8(int x, int y, int width, int height, int maxBytes, bool topDown=true) as cbytes
+        point context = self.checked()
+        if x < 0 or x > 2147483647 or y < 0 or y > 2147483647 or width < 1 or height < 1 then
+            throw ValueError "Invalid OpenGL capture rectangle"
+        end
+        int budget = maxBytes
+        if budget > 2147483647 then budget = 2147483647 end
+        if budget < 4 or width > budget / 4 / height then throw ValueError "OpenGL capture exceeds byte limit" end
+        auto code, data = _backRgba(context, c_int(x), c_int(y), c_int(width), c_int(height), c_int(int(topDown)))
+        if code == -1 then throw ValueError "OpenGL capture is outside the framebuffer" end
+        if code == -2 then throw RuntimeError "Resolve the pending OpenGL error before capture" end
+        if code == -3 then throw RuntimeError "OpenGL back buffer read failed" end
+        if code != 1 then throw RuntimeError "Unable to allocate OpenGL capture" end
+        return cbytes.take(data, width * height * 4, _free)
     end
 
     func present()

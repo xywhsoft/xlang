@@ -1,0 +1,60 @@
+import glad
+
+func main(...)
+    auto window = glad.Context(32, 32, "Pack state", false)
+    auto width, height = window.framebufferSize()
+    assert width >= 8 and height >= 8
+    auto gl = window.api()
+    window.clear(0, 0, 1)
+    gl.glEnable(glad.GL_SCISSOR_TEST)
+    gl.glScissor(2, 3, 3, 1)
+    window.clear(1, 0, 0)
+    gl.glDisable(glad.GL_SCISSOR_TEST)
+    gl.glReadBuffer(glad.GL_FRONT)
+    auto id = glad.Memory(4)
+    auto value = glad.Memory(4)
+    gl.glGenFramebuffers(1, id.pointer())
+    auto fbo = id.readUInt()
+    gl.glBindFramebuffer(glad.GL_READ_FRAMEBUFFER, fbo)
+    gl.glReadBuffer(glad.GL_NONE)
+    auto pbo = glad.Memory(4)
+    gl.glGenBuffers(1, pbo.pointer())
+    gl.glBindBuffer(glad.GL_PIXEL_PACK_BUFFER, pbo.readUInt())
+    gl.glPixelStorei(glad.GL_PACK_ALIGNMENT, 8)
+    gl.glPixelStorei(glad.GL_PACK_ROW_LENGTH, 13)
+    gl.glPixelStorei(glad.GL_PACK_SKIP_ROWS, 2)
+    gl.glPixelStorei(glad.GL_PACK_SKIP_PIXELS, 5)
+    assert gl.glGetError() == glad.GL_NO_ERROR
+    auto other = glad.Context(16, 16, "Other target", false)
+    other.clear(0, 1, 0)
+    auto top = window.readBackRgba8(2, 3, 3, 3, 36)
+    auto bottom = window.readBackRgba8(2, 3, 3, 3, 36, false)
+    gl.glGetIntegerv(glad.GL_READ_FRAMEBUFFER_BINDING, value.pointer())
+    assert value.readUInt() == fbo
+    gl.glGetIntegerv(glad.GL_READ_BUFFER, value.pointer())
+    assert value.readUInt() == glad.GL_NONE
+    gl.glGetIntegerv(glad.GL_PIXEL_PACK_BUFFER_BINDING, value.pointer())
+    assert value.readUInt() == pbo.readUInt()
+    gl.glGetIntegerv(glad.GL_PACK_ALIGNMENT, value.pointer())
+    assert value.readInt() == 8
+    gl.glGetIntegerv(glad.GL_PACK_ROW_LENGTH, value.pointer())
+    assert value.readInt() == 13
+    gl.glGetIntegerv(glad.GL_PACK_SKIP_PIXELS, value.pointer())
+    assert value.readInt() == 5
+    gl.glGetIntegerv(glad.GL_PACK_SKIP_ROWS, value.pointer())
+    assert value.readInt() == 2
+    gl.glBindFramebuffer(glad.GL_READ_FRAMEBUFFER, 0)
+    gl.glGetIntegerv(glad.GL_READ_BUFFER, value.pointer())
+    assert value.readUInt() == glad.GL_FRONT
+    gl.glDeleteFramebuffers(1, id.pointer())
+    gl.glDeleteBuffers(1, pbo.pointer())
+    assert gl.glGetError() == glad.GL_NO_ERROR
+    window.close()
+    assert other.readBackRgba8(0, 0, 1, 1, 4) == b"\0\xff\0\xff"
+    other.close()
+    bytes red = b"\xff\0\0\xff\xff\0\0\xff\xff\0\0\xff"
+    bytes blue = b"\0\0\xff\xff\0\0\xff\xff\0\0\xff\xff"
+    assert top == blue + blue + red
+    assert bottom == red + blue + blue
+    println("GLAD capture and pack state ok")
+end

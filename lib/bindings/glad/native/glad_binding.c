@@ -299,6 +299,8 @@ XL_EXPORT int xl_gl_pixel(xl_gl_context *context, int x, int y)
     return (pixel[0] << 16) | (pixel[1] << 8) | pixel[2];
 }
 
+#include "glad_capture.inc"
+
 XL_EXPORT void xl_gl_swap(xl_gl_context *context)
 {
     current(context);

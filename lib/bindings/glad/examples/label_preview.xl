@@ -1,0 +1,26 @@
+import glad
+
+// Verify a ten-module shipping label from a rendered scan line before presenting.
+func main(...)
+    auto window = glad.Context(80, 24, "Label inspection", false)
+    auto gl = window.api()
+    window.clear(1, 1, 1)
+    auto bars = [1, 0, 1, 1, 0, 0, 1, 0, 0, 1]
+    gl.glEnable(glad.GL_SCISSOR_TEST)
+    for i in range(bars.length)
+        if bars[i] == 1 then
+            gl.glScissor(c_int(i * 8), 0, 8, 24)
+            window.clear(0, 0, 0)
+        end
+    end
+    gl.glDisable(glad.GL_SCISSOR_TEST)
+    auto line = window.readBackRgba8(0, 12, 80, 1, 320)
+    window.close()
+    int black = 0
+    for i in range(80)
+        bool dark = line[4 * i] < 128
+        if dark then black += 1 end
+        assert dark == (bars[i / 8] == 1)
+    end
+    println("Label verified", black, "dark pixels")
+end
