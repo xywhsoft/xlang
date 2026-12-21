@@ -4398,3 +4398,17 @@ python tools/stage_xrt_distribution.py --xrt D:/git/xrt --out build/xrt-kit --le
 在 HTTPS 修复后的源码包上，Windows 重新通过 722 个文件检查、25 个起步范例的 JIT 和独立 AOT。再从试用目录按指南中的相对路径运行 25 个起步范例，输出与说明逐项一致。另有 46 节课、6 个 HTTP 应用和 7 个迁移脚本通过编译检查、JIT 和独立 AOT。Redis 联机脚本仍用本机 RESP 测试端。
 
 [验收记录](../dev/release-materials/provenance/xrt-example-guides-20261221.json)保存了两个源码目录组装结果的对比与运行输入。练习目录中的 1,046 个本地链接均能解析，覆盖 722 个包内范例文件。原包的 README 保留开发仓库引用，独立使用时请从练习目录进入。XMQTT 源码版只包含报文、会话和日志等功能，联网范例属于原生版。
+
+## 2026-12-21 把旧版 Volc 三包迁到 XHTTP-Client
+
+以下命令从已有 SDK 读取 `volc.core`、`volc.phone` 和 `volc.sts`，并在新目录中一同放入 XHTTP、XHTTP-Policy 和 XHTTP-Client。输出目录必须不存在。原包里的开发测试仍保留在原 SDK 中。
+
+```powershell
+python tools/stage_xrt_volc.py --legacy-sdk release/win_x64 --out build/volc-trial/extlibs
+```
+
+同步请求返回后，网络线程可能仍在释放连接。旧代码立即停止引擎，在本机测试中报告引擎仍有活跃对象。现在等待最后的网络对象退出，随后完成引擎销毁。迁移工具同时核对包版本和 ABI，遇到自行修改过的 HTTP 引用或清理代码会停止。
+
+将匹配的编译器、动态库和 SDK 头文件放在新 `extlibs` 旁，用 `python tools/check_xrt_volc_transport.py --xl build/volc-trial/xl.exe --out build/volc-check` 运行回环测试。可用 `--openssl` 指定生成临时测试证书的程序。只使用测试数据，不访问外部服务。Windows 在独立副本中使用临时验证器，Linux 在子进程中指定临时信任文件。两端都未改动系统信任库。
+
+[迁移验收记录](../dev/release-materials/provenance/xrt-volc-transport-20261221.json)包含 6 项工具测试、两端各 9 节离线课程的检查、JIT 和独立 AOT。TLS 1.3 回环测试在 Windows 完成 26 次请求，在 Linux x64 QEMU 完成 10 次请求。每轮检查请求字段、正文和 200、400 两种响应。真实云服务授权尚未验证。

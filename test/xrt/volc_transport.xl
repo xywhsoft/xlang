@@ -1,0 +1,26 @@
+// Only the loopback peer in check_xrt_volc_transport.py receives these synthetic fields.
+import volc.core
+
+func issue(string host, string action) as string
+    return volc.core.request("POST", host, "/demo", "sample", "test-region", action,
+        "2020-01-01", "fixture-id", "fixture-key", "", "application/json", "",
+        `{"value":7}`, 60000)
+end
+
+func main(...) as int
+    assert arg.length == 2
+    int port = int(arg[1])
+    assert port > 0 and port <= 65535
+    string host = "127.0.0.1:" + string(port)
+    string body = issue(host, "Read")
+    if volc.core.last_status() != 200 then
+        println(volc.core.last_status(), volc.core.last_error())
+        return 1
+    end
+    assert body == "ok" and volc.core.last_error() == ""
+    assert issue(host, "Reject") == "bad"
+    assert volc.core.last_status() == 400
+    assert volc.core.last_error() == "HTTP returned status 400"
+    println("volc.core loopback 200 400")
+    return 0
+end

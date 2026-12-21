@@ -1,0 +1,111 @@
+{
+  "status": "candidate",
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "test/xrt/volc_test_client.h": "b531bf13fbc5065d3b6faa51c108c817bdfffb2d4af9db17ec40772b71a9c401",
+    "test/xrt/volc_transport.xl": "ed4ac2471e6597122bf3f7d77cf225f761d3067a2a723275dcc64a9eae4f5bcc",
+    "tools/check_xrt_volc_transport.py": "bfa8fe227c8d2ab06467e741a99dbc86684dfa955d357322b976f5c8e6108ef9",
+    "tools/stage_xrt_volc.py": "200267867fa1103a0f00cfdef21592c6197b7290651851709d65c6052c20c4e3",
+    "tools/test_stage_xrt_volc.py": "19a4ff154480bed34ef021d6e3f43c80de649ff0d146de302525fa79250d2f83"
+  },
+  "unchangedInputs": {
+    "dev/extlibs/portable.lock.json": "fe766bb6b2ed4c83270be2ff2f6d6eb297464c5075d590a59383ef4ac76030e1",
+    "dev/extlibs/xrt-integration/upstream.json": "c3573ecc2dc2a3f84e40467b6d223c6ed950c0929fdf3ed07de39530b6cfa0e7",
+    "dev/release-materials/provenance/xrt-http-apps-20261221.json": "16c8640c8c20130fe8b3b5ccb327335f57d0e69a92333af587ca837c5b48b515",
+    "dev/release-materials/provenance/xrt-https-runtime-20261221.json": "b3e3f3a2c867d423b427615f5e951cccec0bd2ca84a261916c30b71f1dea227d",
+    "examples/learn/catalog.json": "216a45315ae1386bd978758c7ff96a31c061ac9cbfcef8c202c4580b97873e97",
+    "tools/check_learning_examples.py": "9d03960703059fc374bf0f872246de5a50a4f036db8cbb5d097344af322376c3",
+    "tools/check_xjwt.py": "703751980bdf003e05d22e42fb5b9977132bb6a0c6a6ae8d3e876cb02870c56b",
+    "tools/check_xrt_examples.py": "ac4a27c5fc256b13b4e189ab7809e3981663a4979604ea5090ae4ccd6da64b2e",
+    "tools/check_xrt_package_inputs.py": "287d8ecb6be7be7605f39c4a35c1b090adac141b11b674bc66349b2c9779b5f2",
+    "tools/stage_xrt_source_package.py": "ba2257d90d7b7923723abdc2b1c2bd40127a277e371eff36593dcd9b42db4ec2"
+  },
+  "legacySha256": {
+    "volc.core": "de9831c5554a416227ffa8dc70e09ec4f7041df386f07f1f5e22ccab503b9601",
+    "volc.phone": "a0b0ebf0880628def93df712f042e620fe482243600fb4181d2d580db7c6492a",
+    "volc.sts": "6597fa55e94035b71ce234594412e9d4bedeae4794dceb00a8ec7da66e8ff9b2"
+  },
+  "stagedSha256": {
+    "volc.core": "e3647ceb07673577379680f0eea72088eb384251229b35734498086a9dd2160d",
+    "volc.phone": "06e31db7ec413380b76854b52ca130e948faabf6f5c76aece8732eb326cdbfe7",
+    "volc.sts": "2199ea95415c3c0a95f2fcb6ec65c3610e90432ee7ad16ee91e1c35eb86b5018",
+    "xhttp": "a18ef48325ff3c450f740a1a8040421d771aff7695518d10d822231bbf9f7190",
+    "xhttp-client": "fc864a093cf249edb018673e46833688c76be4ab52abbcf3e858de6dc64d24a4",
+    "xhttp-policy": "0f872c830a503a28e329265e62afc91b3c1cd90d36d0bc9807a300de6db70124"
+  },
+  "lessons": {
+    "extlibs/volc-core/01_sort_and_encode_the_canonical_query.xl": "5c23acb4bf4b79a2d3e4997112c4c18554be9be4e3a3febc843356846a1000fe",
+    "extlibs/volc-core/02_inspect_a_signature_previews_body_digest.xl": "19b16781865855fb284e51074664aef0a5f97c55cf4add8701162eba835cbe96",
+    "extlibs/volc-core/03_handle_an_invalid_signing_date.xl": "5fe33196ec2d6527329cbf70b82392874d63f2371d9e489e4d7c2403954d8a39",
+    "extlibs/volc-phone/01_build_a_request_body_for_a_named_instance.xl": "77d4937639a2982e95fa5b8fd9af21b65d06a80320b1fa0fa30048a0a33782b5",
+    "extlibs/volc-phone/02_distinguish_success_and_service_error_responses.xl": "93e4d2b03f8389c5e3e980cdc6b5db0e4a556ef74ae4109ee58e8d96247fe0c6",
+    "extlibs/volc-phone/03_compare_running_and_finished_task_states.xl": "cb36f922ed657758635f0d79b0eabfe97b75e4eb66db7b6bd52f7a52001d5ed9",
+    "extlibs/volc-sts/01_read_the_duration_from_an_assume_role_preview.xl": "8a9537e7ec8a932d05ca6951a9771b9e2ce57585ffa56511d871aae5de157163",
+    "extlibs/volc-sts/02_read_expiry_from_a_fixture_response.xl": "73973a33a1976b1aef2de6d8658dec663ac8aba13569e8a0e9099496b08f5c6f",
+    "extlibs/volc-sts/03_reject_a_missing_session_token.xl": "3d1c7ff12993517ff2244939710f2a3939cc8eefde50b05d958df24a472a3c46"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "23ae2651f493a3400daa62adb66ffdedf28955cb713f2ef68ae147faf56ba0d4",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "unitTests": 6,
+    "lessonsJit": 9,
+    "lessonsAot": 9,
+    "transport": {
+      "jit": 1,
+      "standalone": 12,
+      "requests": 26,
+      "inputsSha256": "74b60c6ceaaaeb6ebcec279c205feee515b144f6906793faef8ea7edda74f661",
+      "imageSha256": "7f288121d3dfb1d3e947abd1939f01069516eef92057891127495bd227626af7",
+      "nativeSha256": "4a08c2d7e870890ceb1ccc72ec81147bb4403264ebbc31bc7af0df1094df7964",
+      "privateWindowsVerifier": true
+    }
+  },
+  "linuxQemu": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "6cd1ad1bc7aa211633c3cbc7def45cf4bc4cdcb1272c0ceb01f4b5475111d11f",
+      "libxl.so": "daf1fbb66dd2fdda5e611ff478a9ccf4be8f02a1d85c2526b1a6a3bf2a65e327"
+    },
+    "lessonsJit": 9,
+    "lessonsAot": 9,
+    "transport": {
+      "jit": 1,
+      "standalone": 4,
+      "requests": 10,
+      "inputsSha256": "9545ec3b543232bbf4394c034a0cc4df96a06c1dda8f0dae6355fe8490d70c29",
+      "imageSha256": "1c08728ea3a01abd1d2f43df132d851470f7e0f2b899e9a0f73b47547bfc2e2b",
+      "nativeSha256": "aad727c19adadf0dab20147fff39c87d73431ba756b62bcb988661ef1a19deba",
+      "privateWindowsVerifier": false
+    }
+  },
+  "scope": "Staged copies of three SDK dependents with XRT HTTP source packages. Nine offline lessons per platform. The local TLS 1.3 peer checked request framing, selected headers and body, then returned 200 and 400. Only the private Windows fixture copy injects a verifier. Linux uses the migrated source with a temporary trust file. The pre-fix Linux run ends in an expected assertion after the HTTPS failure and nine offline lessons. No external service, account or remote authorization test.",
+  "evidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "evidenceSha256": {
+    "guest157/vm.log": "dcb961a2039e24d886ca14c34d90df1918e5f559ffe0bd3018fc776cb96fbcfa",
+    "guest158/boot.py": "aab18f272c2c4004efcbbffcb07b27178d6bfa98986d263065a952ab83ea48e6",
+    "guest158/image.log": "71dac54ed3dd738ef03580099c7c61cc01ce9f682cd8f3b73a17db8045c7c0c6",
+    "guest158/image.py": "15b42a9b6e014e90efe0901ff93f9a89c4746f1f7fd24bc1d8ddcaab57b6b00f",
+    "guest158/qualify.py": "00a033060c996f5edf31d66ebd6237f1cee5f3b0ab78a13931f790cb04f5492d",
+    "guest158/vm.log": "a9e60cbbb54f54a7b980fc892ff83b3689fac3b1dbd85a2788d30b3d0bcabddf",
+    "volc157/final.log": "741b26c5e29ecf752f8b3ad78bdd2826193763964f71ccc7547b873268ae5f80",
+    "volc157/lessons4.json": "3311eaf086b43608aac7e7a57c7ed58324653bf4ddf2846dc7d41097d45876b2",
+    "volc157/lessons4.log": "5582260de5411079d76d475f8abd2964581845acd743733d88c8fb44bb447939",
+    "volc157/probe3.log": "f07cae3f947afe4f63a80c44442df8610cf8ab70c8aa380ef041bdbfb2137022",
+    "volc157/probe4.log": "f3e3625b40794e2e0059da247f376321ad431dcb4a0876077b620b8069b52c02",
+    "volc157/transport4.log": "520df7d6a9e86fbc056c6c15f3742fc3db8fbd200b3e787d6f8fb0ca4418adfb",
+    "volc157/unit6.log": "dd115e8cc6b839b429015b39062682bd029f41b6af1eb85dcc5d1be293d58422",
+    "volc157/windows4/inputs.json": "74b60c6ceaaaeb6ebcec279c205feee515b144f6906793faef8ea7edda74f661",
+    "volc157/windows4/report.json": "2b6c9c55def6887f47d73a45175e04a91b8bede597cfcdc0730e29737a7054dd"
+  }
+}
