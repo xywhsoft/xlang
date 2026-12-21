@@ -1,0 +1,212 @@
+"""Stage a fresh global extlibs and examples replacement. Never install in place."""
+
+import argparse
+from pathlib import Path
+import re
+import shutil
+from tempfile import TemporaryDirectory
+
+from check_xrt_package_inputs import ROOT, member, read
+from eco_packages import XRT_BINDINGS, digest
+from stage_xrt_distribution import save
+from stage_xrt_examples import COMPANIONS, IMPORTS, REWRITES, stage as stage_examples
+from stage_xrt_volc import DEPENDENTS, migrate as migrate_volc
+
+
+RETIRED = frozenset({
+    "crontab", "mqtt", "redis", "xhttp.body", "xhttp.body_async", "xhttp.body_codec",
+    "xhttp.body_decode", "xhttp.body_file", "xhttp.body_stream", "xhttp.client",
+    "xhttp.form_data", "xhttp.multipart", "xhttp.protocol",
+})
+REPLACED = frozenset(XRT_BINDINGS) | RETIRED
+MANAGED = REPLACED | set(DEPENDENTS)
+
+
+def index(root):
+    entries = {}
+    for file in sorted(root.glob("*/xlang.package.json")):
+        record = read(file)
+        if record["name"] != file.parent.name:
+            raise ValueError(f"package name differs from directory: {file}")
+        entries[record["name"]] = record
+    return entries
+
+
+def mismatches(packages):
+    """Keep pre-existing issues visible even when unrelated to the XRT changes."""
+    result = []
+    for name, entry in packages.items():
+        for spec in entry.get("dependencies", []):
+            peer = packages.get(spec["name"])
+            if not peer or any(peer[key] != spec[key] for key in ("version", "abiVersion")):
+                actual = {k: peer[k] for k in ("version", "abiVersion")} if peer else None
+                result.append(dict(package=name, required=spec, actual=actual))
+    return result
+
+
+def check_graph(before, after):
+    pending = mismatches(after)
+    previous = mismatches(before)
+    for issue in pending:
+        if (issue not in previous or issue["package"] in MANAGED
+                or issue["required"]["name"] in MANAGED):
+            raise ValueError(f"unresolved dependency after migration: {issue}")
+    return pending
+
+
+def merge_catalog(old, updates):
+    """Match existing paths, retaining order, metadata and non-XRT lessons."""
+    if old["schema"] != updates["schema"]:
+        raise ValueError("incompatible lesson catalog schema")
+    rows = {r["path"]: r for r in updates["lessons"]}
+    paths = {r["path"] for r in old["lessons"]}
+    if len(paths) != len(old["lessons"]) or len(rows) != len(updates["lessons"]):
+        raise ValueError("duplicate lesson path")
+    targets = {r["path"] for r in old["lessons"] if r.get("extension", {}).get("name") in REPLACED}
+    if targets != rows.keys():
+        raise ValueError(f"review changed XRT lessons: {sorted(targets ^ rows.keys())}")
+    if any(row["extension"]["name"] not in XRT_BINDINGS for row in rows.values()):
+        raise ValueError("unknown migrated lesson package")
+    return {**old, "lessons": [rows.get(row["path"], row) for row in old["lessons"]]}
+
+
+def rewrite_index(path, text):
+    path.write_text(text.rstrip() + "\n", encoding="utf8", newline="\n")
+
+
+def examples(kit, legacy, runtime, report):
+    source = kit / "examples"
+    target = runtime / "examples"
+    shutil.copytree(legacy / "examples", target)
+    catalog = Path("learn/catalog.json")
+    merged = merge_catalog(read(target / catalog), read(source / catalog))
+    save(target / catalog, merged)
+    # The input SDK may have changed since the kit was assembled.
+    with TemporaryDirectory(dir=runtime.parent) as scratch:
+        staged = Path(scratch) / "extlibs"
+        stage_examples(legacy, staged)
+        for item in report["migrated"] + report["companions"]:
+            if member(source / "extlibs", item).read_bytes() != member(staged, item).read_bytes():
+                raise ValueError(f"kit example differs from the current migration of {item}")
+    for row in read(source / catalog)["lessons"]:
+        member(source / "learn", row["path"])
+        spec = row["extension"]
+        package = read(runtime / "extlibs" / spec["name"] / "xlang.package.json")
+        if (spec["name"] != package["name"] or spec["version"] != package["version"]
+                or spec.get("abiVersion", package["abiVersion"]) != package["abiVersion"]):
+            raise ValueError(f"lesson dependency changed for {row['path']}")
+    for path in source.rglob("*"):
+        key = path.relative_to(source)
+        if not path.is_file() or key == catalog:
+            continue
+        if key in (Path("README.md"), Path("learn/README.md")):
+            key = key.with_name("XRT.md")
+        dest = target / key
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if key == Path("XRT.md"):
+            rewrite_index(dest, path.read_text(encoding="utf8").replace("(learn/README.md)", "(learn/XRT.md)"))
+        elif key.parent == Path("packages") and key.suffix == ".md":
+            rewrite_index(dest, path.read_text(encoding="utf8").replace("(../README.md)", "(../XRT.md)"))
+        else:
+            shutil.copyfile(path, dest)
+    for folder in (target, target / "learn"):
+        path = folder / "README.md"
+        text = path.read_text(encoding="utf-8-sig")
+        if folder == target:
+            text = re.sub(r"\d+ 个扩展库的一包一例", "按类别组织的扩展库范例", text)
+        if "](XRT.md)" not in text:
+            text += "\n\n[查看 XRT 扩展范例](XRT.md)\n"
+        rewrite_index(path, text)
+    runner = target / "extlibs/run_extlibs.bat"
+    if runner.is_file():
+        data = runner.read_bytes()
+        runner.write_bytes(data.replace(b"redis.xl redis xr_encode", b"redis.xl redis xl6RedisEncode"))
+    return len(merged["lessons"])
+
+
+def upgrade(legacy, kit, out):
+    """Build an isolated replacement for the two global directories only."""
+    legacy, kit = legacy.resolve(), kit.resolve()
+    if out.exists() or out.is_symlink():
+        raise ValueError("choose a fresh output directory")
+    if any(out.resolve().is_relative_to(path) for path in (legacy, kit, ROOT / "release")):
+        raise ValueError("stage outside the input SDK, kit and release tree")
+    report = read(kit / "report.json")
+    source = kit / "runtime"
+    if (report["packages"].keys() != set(XRT_BINDINGS)
+            or set(report["migrated"]) != IMPORTS.keys() | REWRITES.keys()
+            or set(report["companions"]) != COMPANIONS.keys()
+            or digest(source) != report["runtimeSha256"]):
+        raise ValueError("use a complete XRT kit built with --legacy-sdk")
+    old_root = legacy / "extlibs"
+    previous = index(old_root)
+    source_hashes = {name: digest(legacy / name) for name in ("examples", "extlibs")}
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=out.parent, prefix=".xrt-upgrade-") as scratch:
+        result = Path(scratch) / "upgrade"
+        runtime = result / "runtime"
+        root = runtime / "extlibs"
+        root.mkdir(parents=True)
+        kept = {}
+        for entry in old_root.iterdir():
+            if entry.name in MANAGED:
+                if entry.name not in previous:
+                    raise ValueError(f"unrecognized directory in package slot {entry.name}")
+                continue
+            dest = root / entry.name
+            if entry.is_dir():
+                shutil.copytree(entry, dest)
+            else:
+                shutil.copy2(entry, dest)
+            if entry.name in previous:
+                kept[entry.name] = digest(entry)
+        for name, row in report["packages"].items():
+            shutil.copytree(member(source / "extlibs", name, True), root / name)
+            if digest(root / name) != row["sha256"]:
+                raise ValueError(f"changed kit package {name}")
+        migrate_volc(legacy, root)
+        current = index(root)
+        if current.keys() != kept.keys() | set(XRT_BINDINGS) | set(DEPENDENTS):
+            raise ValueError("unexpected package set after migration")
+        pending = check_graph(previous, current)
+        count = examples(source, legacy, runtime, report)
+        path = root / "README.md"
+        if path.is_file():
+            lines = path.read_text(encoding="utf-8-sig").splitlines()
+            old = tuple(f"- `{k}`" for k in set(XRT_BINDINGS) | RETIRED)
+            text = "\n".join(line for line in lines if not line.startswith(old))
+            if "](../examples/XRT.md)" not in text:
+                text += "\n\n[25 个 XRT 扩展包及范例](../examples/XRT.md)\n"
+            rewrite_index(path, text)
+        if any(digest(root / k) != h for k, h in kept.items()):
+            raise ValueError("unrelated package changed")
+        if (any(digest(legacy / k) != h for k, h in source_hashes.items())
+                or digest(source) != report["runtimeSha256"]):
+            raise ValueError("inputs changed during upgrade")
+        summary = dict(revision=report["revision"], kitSha256=report["runtimeSha256"],
+                       oldTreeSha256=source_hashes, runtimeSha256=digest(runtime),
+                       original=len(previous), total=len(current), lessons=count,
+                       retired=sorted(previous.keys() & RETIRED),
+                       replaced=sorted(previous.keys() & set(XRT_BINDINGS)),
+                       added=sorted(current.keys() - previous.keys()),
+                       migrated=list(DEPENDENTS), preservedSha256=kept,
+                       unrelatedDependencyIssues=pending)
+        save(result / "report.json", summary)
+        if out.exists() or out.is_symlink():
+            raise FileExistsError(out)
+        result.rename(out)
+    return summary
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--legacy-sdk", required=True, type=Path)
+    parser.add_argument("--kit", required=True, type=Path)
+    parser.add_argument("--out", required=True, type=Path)
+    args = parser.parse_args()
+    try:
+        result = upgrade(args.legacy_sdk, args.kit, args.out)
+    except (KeyError, OSError, ValueError) as error:
+        parser.exit(1, f"XRT migration failed: {error}\n")
+    print(f"{result['original']} -> {result['total']} global packages, {result['lessons']} lessons, "
+          f"{len(result['unrelatedDependencyIssues'])} pre-existing dependency issues")

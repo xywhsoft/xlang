@@ -4556,3 +4556,19 @@ python tools/check_xjwt_bench.py --reuse --xl release/win_x64/xl.exe --out build
 旧版 Volc 只在清单中声明 HTTP 依赖。迁移后的静态程序能发请求，默认和动态 JIT 却在请求抵达前以 `0xC0000005` 退出。编译输入缺少三个 HTTP 包的初始化源码。现在 [迁移工具](../tools/stage_xrt_volc.py) 会在 `volc.core` 显式导入 `xhttp-client`，触发客户端、策略和基础包的初始化。重复迁移不会重复导入，遇到自定义导入时会要求检查。
 
 `python tools/check_xrt_volc_transport.py --xl <已迁移的编译器> --out <新目录>` 在本机临时端口验证成功与拒绝两种响应。在 Windows 上使用隔离副本和一次性测试证书。源码版覆盖 JIT 和 5 次独立运行。原生版覆盖默认、静态、动态 JIT 和两种链接各 5 次独立运行。共 38 个 TLS 1.3 请求，逐次检查 200 和 400、请求内容和响应体。脚本还检查实际载入的初始化源码、清单和库文件摘要。13 项工具测试通过，详见[Windows 回归记录](../dev/release-materials/provenance/xrt-volc-initialization-20261221.json)。
+
+## 2026-12-21 全局扩展包升级演练
+
+先用 `stage_xrt_distribution.py` 和 `--legacy-sdk` 组装完整包。下面两步把旧 SDK 的全局扩展包和范例移到新目录，再用与 XRT 核心匹配的编译器验证独立安装副本。各个输出目录需事先不存在。
+
+```powershell
+python tools/stage_xrt_upgrade.py --legacy-sdk release/win_x64 --kit build/xrt-kit --out build/xrt-upgrade
+python tools/check_xrt_upgrade.py --xl <配套工具链>/xl.exe --upgrade build/xrt-upgrade --out build/xrt-check
+```
+
+本次 Windows 副本从 218 个全局包升级到 224 个。退役 13 个旧包，6 个同名包替换，新增 19 个，迁移 3 个 Volc 包，另有 196 个包按目录摘要核对保持一致。工具会拒绝新增的依赖缺口和涉及迁移包的依赖冲突。本机原有 `xge_shape_ex` 依赖 `_xge_native` 2.0.0 ABI 1，现有包是 3.0.0 ABI 2，此项保留在报告中。未修改原 SDK、工具链公共包或项目私有锁定版本。
+
+- 源码版和原生版各保留 1,805 条课程记录，涉及本轮包的 46 课及 Volc 的 9 课全部通过检查、JIT 和独立运行。原生版逐项核对 73 次静态库选择。两套副本各通过 MQTT 和 Redis 四组 C 与 xlang 对照以及六个 HTTP 应用。旧 HTTP 配套 C 程序另行验证。
+- 单独验证原生包内 748 个范例源码文件（含辅助文件）的编译检查。每包一个起步程序通过动态 JIT 及静态和动态独立运行。50 个共享模块各调用两次，确认模块与所加载的扩展动态库均已卸载。XACME 由编译器常驻提供。
+
+可查阅[包清单、工具链及两种安装副本的验收记录](../dev/release-materials/provenance/xrt-global-upgrade-20261221.json)。本次演练未切换日常运行目录。

@@ -1,0 +1,150 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "tools/stage_xrt_upgrade.py": "719890ef8d8e4076ec98bd696ebf0449dab78782002ed27a7766cdd134926841",
+    "tools/test_stage_xrt_upgrade.py": "1b02593fef008869a0ad2832396ef6143f931288aa005f5b7030f0f52612a129",
+    "tools/check_xrt_upgrade.py": "3e0780da27d75ca59cb54b0d58104a16d5b89f3ff93706fb95a7636efa36946e"
+  },
+  "unitTests": 6,
+  "previous": {
+    "examples": "42939d900d56529f53e2bd1ecbc5ddbb7e2bd84636643730173f8dc07c68f746",
+    "extlibs": "93cc0454c45571559aeff3f4bde1a8a3dcc6021ebcf180aa217400d993e657c1"
+  },
+  "packagesBefore": 218,
+  "packagesAfter": 224,
+  "unchanged": 196,
+  "lessons": 1805,
+  "retired": [
+    "crontab",
+    "mqtt",
+    "redis",
+    "xhttp.body",
+    "xhttp.body_async",
+    "xhttp.body_codec",
+    "xhttp.body_decode",
+    "xhttp.body_file",
+    "xhttp.body_stream",
+    "xhttp.client",
+    "xhttp.form_data",
+    "xhttp.multipart",
+    "xhttp.protocol"
+  ],
+  "added": [
+    "xcron",
+    "xhttp-client",
+    "xhttp-policy",
+    "ximap",
+    "xjwt",
+    "xllm",
+    "xllm-session",
+    "xmqtt",
+    "xoauth2",
+    "xpop3",
+    "xredis",
+    "xrpc",
+    "xrudp",
+    "xsmtp",
+    "xtp",
+    "xwork",
+    "xws-client",
+    "xws-group",
+    "xws-server"
+  ],
+  "replaced": [
+    "xacme",
+    "xhttp",
+    "xhttp-server",
+    "xmail",
+    "xssh",
+    "xws"
+  ],
+  "migrated": [
+    "volc.core",
+    "volc.phone",
+    "volc.sts"
+  ],
+  "unrelatedDependencyIssues": [
+    {
+      "actual": {
+        "abiVersion": "2",
+        "version": "3.0.0"
+      },
+      "package": "xge_shape_ex",
+      "required": {
+        "abiVersion": "1",
+        "name": "_xge_native",
+        "version": "2.0.0"
+      }
+    }
+  ],
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "9f856b2947b23e26f52d220603883ec033c3c2e0ec66023f5453e088999193c2",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "freshNativeKit": {
+      "checks": 748,
+      "providers": 24,
+      "startersJit": 25,
+      "startersAot": 50,
+      "modules": 50,
+      "physicalUnloads": 50
+    },
+    "upgrades": {
+      "native": {
+        "kit": "84c658adf131a185deb42eab57b4766e537d945cc083e620f6b3530bf6f9da7e",
+        "upgraded": "540a39d8c481c3c1c0ca3a9be0a8095012b37d86b78f33cb6673642483cd3811",
+        "lessonsChecked": 55,
+        "lessonsJit": 55,
+        "lessonsAot": 55,
+        "lessonArchiveSelections": 73,
+        "pairedPrograms": 8,
+        "httpApps": 6
+      },
+      "plain": {
+        "kit": "fcae6ff7adb6e4e660ecc5df4ee4c407bd1b624cf48146092144c6b2958cad24",
+        "upgraded": "f89244baf99454956669a5cea7adc5917452e82738a6579a3c2257299bda87e2",
+        "lessonsChecked": 55,
+        "lessonsJit": 55,
+        "lessonsAot": 55,
+        "lessonArchiveSelections": 0,
+        "pairedPrograms": 8,
+        "httpApps": 6
+      }
+    }
+  },
+  "scope": "Fresh Windows copies of global extlibs and examples only. Separate toolchains, private project locks and live release untouched. HTTP C apps tracked separately.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "full185/executables/report.json": "2bbedb9a45c4735e2e2558afd27d8d59ccb460dd62609319760c0ec47a5236fc",
+    "full185/executables.log": "5a6c5e2fe5a91e5877686792c41754991ecf897704d28b498c3ef94cc53ce245",
+    "full185/installed/report.json": "8fe800abf85ae7926f21f2f0232d9e5dec1f7c14b9ff394cecdfced3bcce7448",
+    "full185/kit/report.json": "84d404b1f66860adf1e691d2bfc7cd42fd635d1e6de0e118e856540b681bca3d",
+    "full185/modules/report.json": "5c81f58155b2d11c3dab3b800e4555babbe9b3332d3a1bea687da746cf6c0835",
+    "full185/modules.log": "f14e6281409a0297b12f7583cf0e410420259f8f11abb9b5de6880569e9ad998",
+    "lessons182/plain/report.json": "a71d334aa14155076fad0ed270f889581a183ad14395fec62d8dfef8b9da4ead",
+    "upgrade186/native-v3/report.json": "55079ca880cdc7e73730e06a151d3cd7c3f12a2d1e0bad4bd4d227bc71335d0b",
+    "upgrade186/native-v3.log": "0042f4ae8d1ea2d08bcfb5897442f9a34d77ba798e08ccc55f2ea7d9a725e0c4",
+    "upgrade186/plain-v3/report.json": "97d672c3d47d88ca03b69d971187c63f726a5b440a607e9e35dae2d336998d82",
+    "upgrade186/plain-v3.log": "0042f4ae8d1ea2d08bcfb5897442f9a34d77ba798e08ccc55f2ea7d9a725e0c4",
+    "upgrade186/run-native-v3/http/report.json": "3082d9b7f155cc9ec5a60943eacc651ae30e214ceabf8f6a69bbe50a27d3e5ce",
+    "upgrade186/run-native-v3/lessons.json": "54ff8be12ea5bb6edaa2f7243c80f1e166c81aa838752a37461f8a002a54778d",
+    "upgrade186/run-native-v3/pairs/results.json": "29023c26279eb6538719751500cd3cf66a4a1486edca8eb7e612c50158e843a6",
+    "upgrade186/run-native-v3.log": "7cf5780696f3071ef1b83bdcd66106f8e2435d371e0109d478f17cc86850920f",
+    "upgrade186/run-plain-v3/http/report.json": "97d9471528a3743f41d14a2dee4b3600a103254f96b8b7c32dbd213bfbdbc370",
+    "upgrade186/run-plain-v3/lessons.json": "58492118c4384d44c8f57115fb831d7308dedd00f9e1beebf88c81930d793d38",
+    "upgrade186/run-plain-v3/pairs/results.json": "0042f0959f2b12518d49522a2ac8baeb5ac86233ef3e71a1bc41d6aef8225ae6",
+    "upgrade186/run-plain-v3.log": "b71c88a4927151d25af415d4af503e12d73f45e4caa87b61036b8b8f94b4dc43",
+    "upgrade186/sample.c": "751954c0b1502a2135adfa7f73e4df9f21654a0137131d5a7cab967489915469",
+    "upgrade186/tests3.log": "e1936176d1302be627fcf3d0dd34188030a90fc8a0c0347d68716eb5320ece0e"
+  }
+}
