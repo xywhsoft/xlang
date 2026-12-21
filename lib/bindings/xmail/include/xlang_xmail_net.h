@@ -3,6 +3,11 @@
 
 #include "xlang_xmail.h"
 
+/* Package-local XLIR identities with the original XRT layout. */
+typedef xnetstreamconfig XL6MailStreamConfig;
+typedef xnetdialconfig XL6MailDialConfig;
+typedef xtlsstreamconfig XL6MailTlsStreamConfig;
+
 /* A transferable value. None of the borrowed addresses in xmailnetconfig
  * can be retained in the xlang configuration record. */
 typedef struct XL6MailNetConfig {

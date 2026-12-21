@@ -3,6 +3,9 @@
 
 #include "xlang_http_service.h"
 
+/* Package-local XLIR identities with the original XRT layout. */
+typedef xnetaddr XL6HttpServerAddress;
+
 static inline const xnetworker* xl6HttpWorker(const xhttpconn* connection)
 {
     return xrtHttpConnWorker(connection);

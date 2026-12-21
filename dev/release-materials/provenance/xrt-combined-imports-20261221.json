@@ -1,0 +1,158 @@
+{
+  "status": "candidate",
+  "revision": "c9c871d6130675a355031f05a961fd0224ddd7fd",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "beforeLock": "e9aeae783bccbb87c40503aeca1b691a89a6cf7f37789e8d9e11941756d60432",
+  "changedPackages": [
+    "xhttp",
+    "xhttp-server",
+    "xmail",
+    "xmqtt",
+    "xredis"
+  ],
+  "sourceSha256": {
+    "dev/extlibs/portable.lock.json": "718f62efc52a0089ffb5d2ae2892e222b9353c204fbcfe2ccedfd0d4320bda6d",
+    "lib/bindings/xhttp/include/xlang_xhttp_body.h": "86da966a9ed8e7e049ffb411f0fac9ca12d4010ff2c2f5e203498dea0def575f",
+    "lib/bindings/xhttp/src/body.xl": "8f05154939d3e64bdd8f77288c99ec29659028937241001ecd1a57392a06994e",
+    "lib/bindings/xhttp-server/include/xlang_http_service.h": "904d9c29cab17dff0515d403c2edcaa568b5cfae38f53319161ccc0b4f4f5b58",
+    "lib/bindings/xhttp-server/include/xlang_http_wire.h": "87858bf278baffd56fa41b1738eb29afa8a1957ea4006b371abb8730afdfaa4d",
+    "lib/bindings/xhttp-server/src/server.xl": "82b0eabf747c4f1d41b48fde7930f015d604d3ba2c17e47d979fe048a5a23142",
+    "lib/bindings/xhttp-server/src/wire.xl": "ce6ce0728658c1c07ef26db3721278a2784604d1d675b2b8d60519f33c14a43f",
+    "lib/bindings/xmail/include/xlang_xmail_net.h": "74e601f9c37b077a0b9799c50c23e0c7d5b4a1d2a93c150b26be872824f6ab67",
+    "lib/bindings/xmail/src/network.xl": "bbfb10c088a6f7e23745f870ed8b25d7bc279951ab6cd35448f0e7ba8ec0f87f",
+    "lib/bindings/xmqtt/include/xlang_xmqtt_client.h": "0c8afde7cb59666ef5c4ba6cf7c7cf9437e2e06cc8361dabb6b6404872e16b8d",
+    "lib/bindings/xmqtt/src/client.xl": "ed159f6d7f15178e29401bf5f49514f732f8ba8bb5d28b28f7d84c1fcfb3c907",
+    "lib/bindings/xredis/include/xlang_xredis_client.h": "ec238151d95b370ffc307dea2a698a2e1aca1257cef50f2397e2de62ea8d78bc",
+    "lib/bindings/xredis/src/client.xl": "38c3683484e6f0b695fc6becd2b36fec970570fc035ff735203c18a60420f346",
+    "test/cases/xlir_extlib_xrt25_imports.xl": "f94af9c2c4800c0e5f7434238061bfac06ff34917c26243ffb1b3fe5194c23f0",
+    "tools/check_xhttp_server_surface.py": "e7714337f7eae48d6b7f9333790ef7a85d414842463afeba995c1935fc16afec",
+    "tools/check_xmail_products.py": "e505b1acd6df3fa337605b86fcb7e261e4ca9fb9a5f1822cd183ed6dccf2569b",
+    "tools/check_xredis.py": "8d2b5b0aea71b58814ece1d4fa9b3d0fd08de965315a1e171711b6bfd48fe83e",
+    "tools/test_check_xhttp_server_surface.py": "353f84999b6e44a0aa35fe1050366ed841161a59afe45612fbfc923cdc51eb87",
+    "tools/test_check_xmail_products.py": "7c31eb03cea0c2f4d90de7802dd638165a8316d3271ac5decd3b70fe6ba1d101",
+    "tools/test_check_xredis.py": "df6f2a90b5a9b4aa660e0213531b8991c4a39a031947f46e13b32c080aafe276"
+  },
+  "unchangedInputs": {
+    "dev/release-materials/provenance/xrt-release-catalog-20261221.json": "d23c5dd2373318b511754c0218e5d3beb838ff1fd70371cb8d0076df93538b06",
+    "dev/extlibs/xrt-integration/upstream.json": "175cf615513c2a9226a8312a9f974142285027e69423ebcb2085068f75f1211a",
+    "dev/release-materials/provenance/xrt-xhttp-request-text-20261221.json": "3b4ae22c393fa78f1b414a9c5426098cba42daa5b0310b65ee1e0c154522cfa7",
+    "tools/check_xhttp_surface.py": "39848c9219cf98b16dfd236fa8ce1d5e8cd11a9e77251309a36653ad98b746fc",
+    "tools/check_xmqtt_surface.py": "cffc58f5ffbf0a92189425eac70daecc3e06010bbb1f00ddf86815967c849c3f",
+    "tools/stage_xmqtt_native.py": "f26230fe123ca2f34f5621016ad9e6eb971084b2294bfeba0e393b6150f7ae23"
+  },
+  "reproduced": {
+    "futureConflicts": 8,
+    "recordPairFailures": 5
+  },
+  "sourcePackageTrees": {
+    "xacme": "ab5c4061f7110fc2d9437bfa43a491fbb8066531c6d835aaaec87cb8a91f9ed0",
+    "xcron": "78428bb4e9b04c41b23b2ae93ea564ad40d353972240328760e78d9f64593d98",
+    "xhttp": "f89453d394fb61525ebeb4726c3d271a1cb21e4f83a8b2d4516586dbed116cbe",
+    "xhttp-client": "1ae24ad1d5c14fee5812a4cf24bd2ee68321d2e077b6958adbebdb31584ada28",
+    "xhttp-policy": "a1d11a0b26e7be16f96f81b54b173945b5e844adc6da17ed02094b58985fb309",
+    "xhttp-server": "b11cb34ba6dc018e51c8414faea9934d0897136cb6904983e67c3ac778f2bea3",
+    "ximap": "795f59f3de9efa22d4ed1ab23f18f2d012d91dda028161f67d2091edfe8e8466",
+    "xjwt": "66da7c245371fce418f11222a3888df27a059c542ca44f779be37e06a176c878",
+    "xllm": "1e689039436ced0706641cfa9346a8e0c9662490dd8393ea56f0680d1dbc0e67",
+    "xllm-session": "3cb1c8600cc800b4470fb2c806748647a55a9557bf567d7a267fb81715551a63",
+    "xmail": "e70ca6416fc8706481884237766d88143fbd6f08f53720cb5e4b631ee64f76b2",
+    "xmqtt": "aef8742c6700bb7537fe510595dfccc7f6ab6bdc42b2fb4fcaa078406f2c1266",
+    "xoauth2": "6e12c8dbc98a237a1d60cae73a9bbcc77214413c24e8c5aac2711c1187a5e8f4",
+    "xpop3": "81e6cbb2b6c664039a246ffb8f1fe565fd0059eacf713f916c07c47b057ca18e",
+    "xredis": "fbfb3dc59e88a7ee2e286be3104842be22eb4b082adc75d5d3af2a237ec9df4a",
+    "xrpc": "fa75a1ff767ca231f7bd267084c370855ca56ac48e7eb57f81ea66728a238545",
+    "xrudp": "e07eb90a363bc62adc92b679c0081288b2f07171fac58ea32abb4c54e53b725c",
+    "xsmtp": "84e62d4a6f15929c79948d6f9eedb360ab89a7e34a8aee261ab7fb67bb91fc1d",
+    "xssh": "45fc1b6cf938fd7a5087d93336d9adf6b521ebfca0547456bdba8c36153aa8ba",
+    "xtp": "aae05c642311fef2c80bb8945c0ab39a68d4b0d96b7c615af3834179b9c70350",
+    "xwork": "dcba48a78300bd8456fe81a2b5082114497efaa57de4351b100255d77871f405",
+    "xws": "9e731adf6ea3a96c1379c81b5806c22ec3fe5237dddf2e7fc17af4e47b457fa6",
+    "xws-client": "99839ce2a51252461778f3001cd0a63a20c56b6a9d176b02aa97b2493c090154",
+    "xws-group": "db63df6b45ffb68745544e8bc61412950c458c7308b67565e3f6936c5e416515",
+    "xws-server": "fa25d6d3d27b66603dd245dc1db7ab35ebf3da8eeb49a7a7a9ac9af35f0e23e2"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "23ae2651f493a3400daa62adb66ffdedf28955cb713f2ef68ae147faf56ba0d4"
+    },
+    "source": {
+      "check": 1,
+      "jit": 1,
+      "standalone": 1,
+      "exeSha256": "6dc1cc28c7752650ac4871975c705579f53893a501f651fa4a26cfe0e89219c9"
+    },
+    "hostedMQTT": {
+      "check": 1,
+      "jit": 1,
+      "standalone": 1,
+      "exeSha256": "5586041bc02dbb8a79c308554b4c7d71cdb34ff584656cf7c13982557807d8b6",
+      "dllSha256": "c21dbf4f142212487e7b5b93e425f3d29805fb0dc0a6f8193b634224e0f5e814"
+    },
+    "unitTests": 258,
+    "staticAudit": {
+      "xhttpReachable": 719,
+      "server": {
+        "equivalent": 8,
+        "internal": 3,
+        "limited": 45,
+        "mapped": 85
+      },
+      "redis": 215,
+      "xmail": 89,
+      "xmqttReachable": 227,
+      "xmqttEquivalent": 1
+    }
+  },
+  "linuxQemu": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "6cd1ad1bc7aa211633c3cbc7def45cf4bc4cdcb1272c0ceb01f4b5475111d11f",
+      "libxl.so": "daf1fbb66dd2fdda5e611ff478a9ccf4be8f02a1d85c2526b1a6a3bf2a65e327"
+    },
+    "source": {
+      "check": 1,
+      "jit": 1,
+      "standalone": 1,
+      "exeSha256": "b95e58db161cc4aea792a2f903916c24d6c1256d02b4fbc078fd37a5e126f0cb"
+    }
+  },
+  "scope": "All 25 source packages in a single program. Windows also covers a hosted MQTT client. The aliases retain XRT types at compile time. This test does not exercise every function or certify the full release.",
+  "evidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "evidenceSha256": {
+    "guest149/boot.py": "4d605217530aec746d3bc38390b85566f09285c9252f6ef81d45aab09cdcd53a",
+    "guest149/image.log": "8d4adb371c9bbcae1ddbee7f934658b5339bcc1377bc0d5679ffd9f42327b6ad",
+    "guest149/image.py": "2ba975dc9733f530055639e6564ba476c07aa9fd310a6ac79c2ff5ced4f52150",
+    "guest149/qualify.py": "2442a6f12be9af7c7a98a978c704979c006f19a037bc11e31c8b8ed13fdb2b1b",
+    "guest149/vm.log": "e70fd820623131c92d5ab49660985182aee27c588c03446b7ec63cae83b91774",
+    "mixed149/build5.log": "2095d5302e465922147e220c0389f7a923ea0c1509a23097f04b3c220798aef8",
+    "mixed149/check1.log": "289ffabb888309aac648240517b6a91fb2d8a9a05c18810bbbf4a26db2713b9e",
+    "mixed149/check5.log": "01c16dfb1dfba6c9d5575eb21f4d21de97ba27aff3bec6dc8554386a5b23bd3a",
+    "mixed149/hosted2/build.log": "19eaf43821a7660ec323a87c8457bf74823beb296c39f5e01aa8a683aa50f061",
+    "mixed149/hosted2/check.log": "51d6f15a41b3d5951b52edd5531dcc36a810932787d6d3f447402e593f630724",
+    "mixed149/hosted2/combined.xl": "83a81c46bb641aae19be48972bd7f8fb3609adda7db1881f60cdd33d6c398fc4",
+    "mixed149/hosted2/jit.log": "8b0e86e4025fbb707de5d288625d263b117b13a6e312e460a0534e717568e386",
+    "mixed149/hosted2/run.log": "8b0e86e4025fbb707de5d288625d263b117b13a6e312e460a0534e717568e386",
+    "mixed149/hosted2/stage/build.json": "2f8bbaba2b38fde36d0eb8a5b0c3e123aa4f34efd11259ee6cdfd56c53c50774",
+    "mixed149/http.json": "38c92497b2cadf325fe2a4e47e2a3bc057e050456feb31b804f70a8927d0a689",
+    "mixed149/jit5.log": "dae2252efcbeb78e7db0d666283f0216e55a5bc5b75a7f8b35df9334b2a2f8e2",
+    "mixed149/mail1/report.json": "e1af52105042e70262e6950409d88a31b625fd83008f604a4409c19c06cacf13",
+    "mixed149/mqtt.json": "e535cf71d9767a5905ff023cd18b0316106ab0f1421f8ed7c91ec8827464b9d1",
+    "mixed149/redis1/report.json": "784057df5d61ed6d22ebb79d24799e6fbe6f9b4ea19965a22f669b931e7888fd",
+    "mixed149/run5.log": "dae2252efcbeb78e7db0d666283f0216e55a5bc5b75a7f8b35df9334b2a2f8e2",
+    "mixed149/server3.json/report.json": "263c3efcccba9a55e16a83ed202b1bc429810993c0fdbbf8a7a43777fd263edf",
+    "mixed149/unit1.log": "ab5cc5dbdaa874bcfa69d90ae6928bc1e591cb1b7e47818cc38b2dbe24de4f66",
+    "mixed149/xhttp-client+xmail.log": "2e172152432c9178018aefb4a81b570d18f9e9d45770a328e5164eb34e7e53d6",
+    "mixed149/xhttp-server+xmail.log": "47c9fddd77c576ea565ba4af81f18fb69343f0b478c0f5f7b1817a39eb7d7eb3",
+    "mixed149/xmail+xredis.log": "1f3bcdf8556cbc489e753077132cf9e6212222cba6a83007bdaa117e1b8b1ca5",
+    "mixed149/xredis+xmail.log": "b6eb726c931c8bd26d9c91c7c2c1eb446c431ca40469a3eefb715f8193fb3d9f",
+    "mixed149/xssh+xredis.log": "6a167db84b877fa270ae18182093dc7f33afae8a25465c4fe20ec68bb4281429",
+    "release147/imports.log": "e987f2e136094ea4da4ebcac14094cb263f97ede995889b206835472850e3b96",
+    "release147/imports.xl": "c82b58e467652b8d6255587a54bf68b179b2a4fb81f77de1aef8ac0c61a303d3"
+  }
+}

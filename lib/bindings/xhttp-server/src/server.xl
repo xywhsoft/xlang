@@ -68,7 +68,7 @@ export const c_uint XNET_STREAM_READ_ADAPTIVE = 0
 export const c_uint XNET_STREAM_READ_DIRECT = 1
 export const c_uint XNET_STREAM_READ_PROBE = 2
 
-export extern "xnetstreamconfig" struct HttpStreamConfig @header("xlang_http_service.h")
+export extern "XL6HttpServerStreamConfig" struct HttpStreamConfig @header("xlang_http_service.h")
     c_size ReadSize
     c_size ReadLimit
     c_size WriteHighWater

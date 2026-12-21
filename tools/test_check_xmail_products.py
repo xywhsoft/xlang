@@ -86,6 +86,11 @@ class MailSurfaceTests(unittest.TestCase):
                               ("ParamFind", "Param.findWrite"), ("MultipartMark", "multipartMarkWrite")):
             self.assertIn(method, mapping["xrtMail" + entry + "Write"]["members"])
 
+    def test_network_alias_preserves_dial_type(self):
+        self.mutate("include/xlang_xmail_net.h", "typedef xnetdialconfig", "typedef int")
+        with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "network alias"):
+            mail.language_mapping(self.table)
+
     def test_network_projection_preserves_dial_and_tls_limits(self):
         self.mutate("native/network.c", "cfg.TlsStream = options->TlsStream;", "")
         with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "field projection"):

@@ -2,7 +2,7 @@ import unittest
 
 from check_xhttp_server_surface import (
     ADAPTERS, BINDINGS, INTERNAL, LIMITED, MAPPED, PRODUCT, constant_probe, field_name, language_functions,
-    language_source, listener_fields, probe,
+    language_source, listener_fields, network_aliases, probe,
 )
 from inventory_xrt_extlibs import inventory
 
@@ -166,6 +166,13 @@ class ServiceSurfaceTests(unittest.TestCase):
         self.sources["src/static.xl"] = self.sources["src/static.xl"].replace("func fieldAt(", "func other(")
         with self.assertRaisesRegex(ValueError, "HttpStaticResponse.fieldAt"):
             language_functions(self.names, self.sources, self.implementation)
+
+    def test_network_aliases_preserve_native_types(self):
+        network_aliases(self.sources)
+        for header, native in (("service", "xnetstreamconfig"), ("wire", "xnetaddr")):
+            path = f"include/xlang_http_{header}.h"
+            with self.subTest(header=header), self.assertRaisesRegex(ValueError, "network alias"):
+                network_aliases({**self.sources, path: self.sources[path].replace("typedef " + native, "typedef int")})
 
     def test_listener_template_fields(self):
         xl = language_source(self.sources)

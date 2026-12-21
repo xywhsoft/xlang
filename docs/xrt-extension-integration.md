@@ -4332,3 +4332,11 @@ python tools/check_learning_examples.py --runtime ./sdk/win_x64 --aot --chapter 
 [隔离验收](../dev/release-materials/provenance/xrt-release-catalog-20261221.json)使用配套编译器和 31 个包，包括 25 个 XRT 包与 6 个旧格式包。检查通过 734 个包内范例文件和 8 个分类范例，其中 719 个包内文件属于 XRT。IDE 实际导出的 14,467 条 XRT 记录有唯一 ID，198 个源码或清单文件都存在，记录的行号均在文件范围内。方法重载分别保留。此处统计目录和静态检查结果，未启动 IDE 界面。
 
 同一快照用 IDE 生成的 25 条导入语句做组合编译，发现 XHTTP 与 XREDIS 对 `xrtFutureDestroy` 的类型声明冲突。现有运行目录另有 15 条诊断，涉及路径样本、图形库依赖和 IDE 前端快照。该目录未被覆盖，不能据此认定安装验收通过。
+
+## 2026-12-21 在同一程序里导入全部 25 个包
+
+[组合回归程序](../test/cases/xlir_extlib_xrt25_imports.xl)沿用 IDE 导出的 25 条导入语句。在装有相应源码包的 SDK 下执行 `xl run test/cases/xlir_extlib_xrt25_imports.xl`。程序会读取不同模块的网络配置，检查 MQTT 帧、RUDP 本机地址、HTTP 正文和资源关闭，成功时输出 `xrt import check`。
+
+XHTTP 的就绪通知使用独立的释放函数名，C 预处理后仍直接调用 `xrtFutureDestroy`。XMAIL、XREDIS、XHTTP-Server 和原生版 XMQTT 对共享的 XRT 配置或地址使用各自的 C 类型别名。这样同一个 XLIR 类型池能区分不同模块的记录，底层沿用原布局，公开 xlang 类型和调用方法保持不变。编译器的类型检查未改动。
+
+[组合验收](../dev/release-materials/provenance/xrt-combined-imports-20261221.json)在 Windows 与 Linux x64 虚拟机上分别通过源码检查、JIT 与独立 AOT。Windows 又用带原生客户端的 XMQTT 运行一轮，读取了客户端流配置。HTTP、HTTP Server、MQTT、邮件和 Redis 的静态检查通过，另有 258 项检查工具测试通过。此项验证覆盖包共存和选定调用，逐接口行为与开销仍按各包记录判定。

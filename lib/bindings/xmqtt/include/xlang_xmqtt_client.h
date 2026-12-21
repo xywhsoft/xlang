@@ -5,6 +5,9 @@
 #include "xlang_xmqtt_worker.h"
 #include "xlang_xmqtt_ws.h"
 
+/* Package-local XLIR identities with the original XRT layout. */
+typedef xnetstreamconfig XL6XmqttStreamConfig;
+
 typedef struct XL6XmqttClient XL6XmqttClient;
 typedef struct XL6XmqttCommit XL6XmqttClientResult;
 typedef struct XL6XmqttClientCallbackOwner {

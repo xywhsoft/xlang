@@ -173,16 +173,20 @@ def composition_mapping(table, source, adapter):
 
 
 NET_RECORDS = {
-    "xnetstreamconfig": ("StreamConfig", "ReadSize ReadLimit WriteHighWater WriteLowWater WriteLimit "
+    "XL6MailStreamConfig": ("StreamConfig", "ReadSize ReadLimit WriteHighWater WriteLowWater WriteLimit "
                          "ConnectTimeout ReadMode NoDelay KeepAlive SendBuffer ReceiveBuffer"),
-    "xnetdialconfig": ("DialConfig", "Stream Family Affinity Timeout FallbackDelay MaxAttempts"),
-    "xtlsstreamconfig": ("TlsStreamConfig", "HandshakeTimeout CloseTimeout AsyncBytesLimit AsyncCountLimit AsyncBatch"),
+    "XL6MailDialConfig": ("DialConfig", "Stream Family Affinity Timeout FallbackDelay MaxAttempts"),
+    "XL6MailTlsStreamConfig": ("TlsStreamConfig", "HandshakeTimeout CloseTimeout AsyncBytesLimit AsyncCountLimit AsyncBatch"),
     "XL6MailNetConfig": ("NetConfig", "Security LineLimit ReadChunk WriteChunk Dial TlsStream TlsTimeout"),
 }
 
 
 def network_mapping(table, source, adapter, artifact):
     """Check both overloads, nested values, managed borrows and the upstream projection."""
+    for native, record in (("xnetstreamconfig", "XL6MailStreamConfig"), ("xnetdialconfig", "XL6MailDialConfig"),
+                           ("xtlsstreamconfig", "XL6MailTlsStreamConfig")):
+        if f"typedef {native} {record};" not in adapter.splitlines():
+            raise ValueError(f"invalid mail network alias {record}")
     for native, (alias, names) in NET_RECORDS.items():
         body = re.findall(rf'export extern "{native}" struct {alias} @header\("xlang_xmail_net.h"\)\n(.*?)^end$',
                           source, re.S | re.M)

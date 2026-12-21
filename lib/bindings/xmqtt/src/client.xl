@@ -174,7 +174,7 @@ export extern "xmqttclientdialconfig" struct ClientDialConfig @header("xlang_xmq
     c_size MaxHostBytes
 end
 
-export extern "xnetstreamconfig" struct ClientStreamConfig @header("xlang_xmqtt_client.h")
+export extern "XL6XmqttStreamConfig" struct ClientStreamConfig @header("xlang_xmqtt_client.h")
     c_size ReadSize
     c_size ReadLimit
     c_size WriteHighWater

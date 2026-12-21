@@ -12,7 +12,7 @@ export const c_int XHTTP_BODY_ERROR_LENGTH = 4
 
 extern "xrtHttpBodyDestroy" @header("xlang_xhttp_body.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpBody(HttpBody body)
 extern "xrtHttpBodyReaderDestroy" @header("xlang_xhttp_body.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpBodyReader(HttpBodyReader reader)
-extern "xrtFutureDestroy" @header("xlang_xhttp_body.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpBodyReady(HttpBodyReady ready)
+extern "xl6XhttpBodyReadyDrop" @header("xlang_xhttp_body.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpBodyReady(HttpBodyReady ready)
 extern "xl6XhttpBodyChunkDrop" @header("xlang_xhttp_body.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpBodyChunk(HttpBodyChunk chunk)
 extern "xl6XhttpBodyPartsDrop" @header("xlang_xhttp_body.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpBodyParts(HttpBodyParts parts)
 extern "xl6XhttpBodyBorrowBytes" @header("xlang_xhttp_body.h") @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHttpBody) func _borrowHttpBodyBytes(var data) as HttpBody

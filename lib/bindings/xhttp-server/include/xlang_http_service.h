@@ -3,6 +3,9 @@
 
 #include "xlang_xhttp_server_runtime.h"
 
+/* Package-local XLIR identities with the original XRT layout. */
+typedef xnetstreamconfig XL6HttpServerStreamConfig;
+
 /* Public event numbers shared with the binding ABI check. */
 enum XL6HttpTunnelKind {
     HTTP_TUNNEL_OPEN, HTTP_TUNNEL_READ, HTTP_TUNNEL_END, HTTP_TUNNEL_HIGH_WATER,

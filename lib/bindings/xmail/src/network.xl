@@ -5,7 +5,7 @@ export const c_uint XMAIL_NET_HOST_MAX = 253
 export const c_uint XMAIL_NET_READ_CHUNK_DEFAULT = 4096
 export const c_uint XMAIL_NET_WRITE_CHUNK_DEFAULT = 16384
 
-export extern "xnetstreamconfig" struct StreamConfig @header("xlang_xmail_net.h")
+export extern "XL6MailStreamConfig" struct StreamConfig @header("xlang_xmail_net.h")
     c_size ReadSize
     c_size ReadLimit
     c_size WriteHighWater
@@ -19,7 +19,7 @@ export extern "xnetstreamconfig" struct StreamConfig @header("xlang_xmail_net.h"
     c_int ReceiveBuffer
 end
 
-export extern "xnetdialconfig" struct DialConfig @header("xlang_xmail_net.h")
+export extern "XL6MailDialConfig" struct DialConfig @header("xlang_xmail_net.h")
     StreamConfig Stream
     c_uint Family
     uint64 Affinity
@@ -28,7 +28,7 @@ export extern "xnetdialconfig" struct DialConfig @header("xlang_xmail_net.h")
     c_uint MaxAttempts
 end
 
-export extern "xtlsstreamconfig" struct TlsStreamConfig @header("xlang_xmail_net.h")
+export extern "XL6MailTlsStreamConfig" struct TlsStreamConfig @header("xlang_xmail_net.h")
     int64 HandshakeTimeout
     int64 CloseTimeout
     c_size AsyncBytesLimit

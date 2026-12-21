@@ -229,7 +229,7 @@ def tls_contract(language, adapter):
         if token not in adapter:
             raise ValueError(f"review Redis TLS lifetime or configuration: {token}")
     for record, names in {
-            "xtlsstreamconfig": "HandshakeTimeout CloseTimeout AsyncBytesLimit AsyncCountLimit AsyncBatch",
+            "XL6RedisTlsStreamConfig": "HandshakeTimeout CloseTimeout AsyncBytesLimit AsyncCountLimit AsyncBatch",
             "XL6RedisClientTlsAuthConfigV1": "Size MaxCertificates MaxCertificateBytes MaxTranscriptBytes RequireCertificate"
     }.items():
         fields, = re.findall(rf'^export extern "{record}" struct [^\n]+\n(.*?)^end$', language, re.M | re.S)
@@ -274,6 +274,9 @@ def tls_contract(language, adapter):
 
 
 def client_contract(language, adapter):
+    for native, record in (("xnetstreamconfig", "XL6RedisStreamConfig"), ("xtlsstreamconfig", "XL6RedisTlsStreamConfig")):
+        if f"typedef {native} {record};" not in adapter.splitlines():
+            raise ValueError(f"review Redis network alias {record}")
     tls_contract(language, adapter)
     dial_contract(language, adapter)
     transaction_contract(language, adapter)
@@ -297,7 +300,7 @@ def client_contract(language, adapter):
             or language.count('@factory(4,0,_releaseClient)') != 4
             or language.count('@factory(8,0,_releaseClient)') != 6):
         raise ValueError("review Redis client factories and arrays")
-    block, = re.findall(r'^export extern "xnetstreamconfig" struct StreamConfig [^\n]+\n(.*?)^end$', language, re.M | re.S)
+    block, = re.findall(r'^export extern "XL6RedisStreamConfig" struct StreamConfig [^\n]+\n(.*?)^end$', language, re.M | re.S)
     if tuple(re.findall(r"^    \w+ (\w+)$", block, re.M)) != STREAM_FIELDS:
         raise ValueError("review Redis stream settings")
     wait = re.findall(r"^export const c_int (XWAIT_\w+) = (-?\d+)$", language, re.M)

@@ -319,10 +319,20 @@ def language_functions(functions, sources, implementation):
     return {name: used.get(name, {"status": "unmapped"}) for name in functions}
 
 
+def network_aliases(sources):
+    for header, native, record in (
+            ("service", "xnetstreamconfig", "XL6HttpServerStreamConfig"),
+            ("wire", "xnetaddr", "XL6HttpServerAddress")):
+        if f"typedef {native} {record};" not in sources[f"include/xlang_http_{header}.h"].splitlines():
+            raise ValueError(f"check server network alias {record}")
+    if 'extern "XL6HttpServerAddress" struct HttpAddress ' not in sources["src/wire.xl"]:
+        raise ValueError("check server address type")
+
+
 def listener_fields(xl):
     # These records come from the core SDK and the adapter, outside the extension inventory.
     records = {
-        ("xnetstreamconfig", "HttpStreamConfig"): (
+        ("XL6HttpServerStreamConfig", "HttpStreamConfig"): (
             "c_size ReadSize", "c_size ReadLimit", "c_size WriteHighWater", "c_size WriteLowWater",
             "c_size WriteLimit", "int64 ConnectTimeout", "c_uint ReadMode", "bool NoDelay",
             "bool KeepAlive", "c_int SendBuffer", "c_int ReceiveBuffer"),
@@ -470,6 +480,7 @@ def run(xrt, sdk, packages, out):
             raise ValueError(f"restage {PRODUCT}/{relative}")
     implementation = (package / "vendor/xhttp-server.h").read_text(encoding="utf-8")
     functions = language_functions(data["functions"], sources, implementation)
+    network_aliases(sources)
     xl = language_source(sources)
     types = language_types(data, xl)
     constants = {k: v for k, v in exported_constants(xl).items() if k.startswith("XHTTP_")}

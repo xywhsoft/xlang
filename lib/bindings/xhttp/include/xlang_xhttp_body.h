@@ -26,6 +26,9 @@ extern const XL6_ForeignViewDescriptorV1 xl6XhttpBodyChunkPolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6XhttpBodyReadyPolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6XhttpBodyPartsPolicy;
 
+/* Distinguish this owned xfuture view from other packages during ABI checks. */
+#define xl6XhttpBodyReadyDrop xrtFutureDestroy
+
 void xl6XhttpReleasePinnedBodyBytes(void*, cbytes, size_t);
 
 static inline int xl6XhttpBodyEmpty(xhttpbody** output)

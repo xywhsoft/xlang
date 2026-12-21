@@ -76,7 +76,7 @@ export extern "xredisclientdialconfig" struct ClientDialConfig @header("xlang_xr
     c_size MaxHostBytes
 end
 
-export extern "xtlsstreamconfig" struct ClientTlsStreamConfig @header("xlang_xredis_client.h")
+export extern "XL6RedisTlsStreamConfig" struct ClientTlsStreamConfig @header("xlang_xredis_client.h")
     int64 HandshakeTimeout
     int64 CloseTimeout
     c_size AsyncBytesLimit
@@ -101,7 +101,7 @@ export extern "XL6RedisClientTlsAuthConfigV1" struct ClientTlsAuthConfigV1 @head
     bool RequireCertificate
 end
 
-export extern "xnetstreamconfig" struct StreamConfig @header("xlang_xredis_client.h")
+export extern "XL6RedisStreamConfig" struct StreamConfig @header("xlang_xredis_client.h")
     c_size ReadSize
     c_size ReadLimit
     c_size WriteHighWater

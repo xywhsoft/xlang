@@ -828,6 +828,9 @@ class RedisMappingTests(unittest.TestCase):
     def test_credential_view_order(self):
         self.reject("native/client.c", "username, password,", "password, username,")
 
+    def test_stream_alias(self):
+        self.reject("include/xlang_xredis_client.h", "typedef xnetstreamconfig", "typedef int")
+
     def test_stream_fields(self):
         self.reject("src/client.xl", "bool NoDelay", "bool Delay")
 

@@ -3,6 +3,10 @@
 
 #include "xlang_xredis_reply.h"
 
+/* Package-local XLIR identities with the original XRT layout. */
+typedef xtlsstreamconfig XL6RedisTlsStreamConfig;
+typedef xnetstreamconfig XL6RedisStreamConfig;
+
 typedef struct XL6RedisClient XL6RedisClient;
 typedef struct XL6RedisRequest XL6RedisRequest;
 

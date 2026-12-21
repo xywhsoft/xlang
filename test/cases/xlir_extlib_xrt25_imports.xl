@@ -1,0 +1,53 @@
+import xacme
+import xcron
+import xhttp
+import "xhttp-client" as xhttp_client
+import "xhttp-policy" as xhttp_policy
+import "xhttp-server" as xhttp_server
+import ximap
+import xjwt
+import xllm
+import "xllm-session" as xllm_session
+import xmail
+import xmqtt
+import xoauth2
+import xpop3
+import xredis
+import xrpc
+import xrudp
+import xsmtp
+import xssh
+import xtp
+import xwork
+import xws
+import "xws-client" as xws_client
+import "xws-group" as xws_group
+import "xws-server" as xws_server
+
+// These packages expose distinct language records backed by shared XRT types.
+// Read several nested values in one translation unit to catch ABI collisions.
+func main(...) as int
+    auto mail = xmail.netConfigInit()
+    auto ssh = xssh.Client.dialConfigInit()
+    auto redis = xredis.Client.configInit()
+    auto ping = xmqtt.pingreqFrame()
+    auto server = xhttp_server.HttpServer.defaults()
+    auto tls = xhttp_client.HttpClient.tlsStreamDefaults()
+    auto redisTls = xredis.Client.tlsConfigInit()
+    assert mail.Dial.Stream.WriteLimit >= mail.WriteChunk and ssh.MaxAttempts > 0
+    assert redis.Stream.WriteLimit > 0 and xmqtt.frameToHex(ping) == "c000"
+    assert server.Listen.Stream.WriteLimit > 0
+    assert mail.TlsStream.AsyncBytesLimit > 0 and tls.AsyncBytesLimit > 0
+    assert redisTls.Stream.AsyncBytesLimit > 0
+
+    auto local = xrudp.Endpoint.loopback()
+    assert local.Family == 4 and local.Address[0] == 127
+    auto body = xhttp.HttpBody.fromText("ready")
+    try
+        assert body.length == 5
+    finally
+        body.close()
+    end
+    println("xrt import check")
+    return 0
+end
