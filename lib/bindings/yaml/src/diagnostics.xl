@@ -173,6 +173,8 @@ func _reportReader(point reader, int part, string message, DiagnosticOutput outp
     return status != 0
 end
 
+extern "xl_yaml_node_diagnostic" @header("yaml_tree_abi.h") @no_raise @c_outputs(-1,8,9) func _nodeDiagnostic(_NativeNode node, c_int severity, string message, c_size size, string filename, c_size length, c_int line, c_int column) as (c_int,point,point)
+extern "xl_yaml_diagnostic_close" @header("yaml_tree_abi.h") @no_raise func _diagnosticClose(point owner)
 extern "xl_yaml_node_report" @header("yaml_tree_abi.h") @no_raise @c_sync_callback(9,-1,-1,"last","yaml_tree_abi.h") @c_callback_span(9,0,"const char*","size_t") func _nodeReport(_NativeNode node, c_int severity, string message, c_size size, string filename, c_size length, c_int line, c_int column, c_int color, DiagnosticOutput output) as c_int
 extern "xl_yaml_diag_name" @header("yaml_tree_abi.h") @no_raise @c_result("cstring") func _diagName(c_int moduleId, c_int value) as string?
 extern "xl_yaml_diag_number" @header("yaml_tree_abi.h") @no_raise func _diagNumber(c_int moduleId, string text, c_size size) as c_int

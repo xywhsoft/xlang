@@ -464,6 +464,68 @@ static void diagnostic_output(struct fy_diag *diag, void *opaque, const char *da
     if (sink->status > 0 && length) sink->status = sink->output(data, length, sink->user);
 }
 
+/* The SDK formats reports on the stack. Keep percent signs literal and
+ * limit both user-supplied strings before entering either reporting path. */
+static bool report_arguments(int severity, const char *message, size_t size,
+                             const char *filename, size_t length, int line, int column)
+{
+    return severity >= 0 && severity < FYET_MAX && message && size && size <= 4096 &&
+           !memchr(message, 0, size) && length <= 1024 &&
+           (length ? filename && !memchr(filename, 0, length) && line > 0 && column > 0
+                   : !line && !column);
+}
+
+/* Isolate an application diagnostic from the document's parse and edit
+ * diagnostics. The node report is synchronous and never calls xlang. */
+XL_YAML_API int xl_yaml_node_diagnostic(struct fy_node *node, int severity,
+                                        const char *message, size_t size, const char *filename,
+                                        size_t length, int line, int column, void **owner, void **record)
+{
+    *owner = NULL;
+    *record = NULL;
+    if (!node || !report_arguments(severity, message, size, filename, length, line, column)) return -2;
+
+    struct fy_document *tree = fy_node_document(node);
+    struct fy_diag *previous = fy_document_get_diag(tree);
+    if (!previous) return -1;
+    struct fy_diag *capture = fy_diag_create(NULL);
+    if (!capture) {
+        fy_diag_unref(previous);
+        return -1;
+    }
+    fy_diag_set_collect_errors(capture, true);
+    if (!fy_diag_get_collect_errors(capture) || fy_document_set_diag(tree, capture)) {
+        fy_diag_unref(previous);
+        fy_diag_destroy(capture);
+        return -1;
+    }
+    if (length) {
+        char file[1025];
+        memcpy(file, filename, length);
+        file[length] = '\0';
+        fy_node_override_report(node, severity, file, line, column, "%.*s", (int)size, message);
+    } else {
+        fy_node_report(node, severity, "%.*s", (int)size, message);
+    }
+    /* In 0.9.6, restoring a non-null reference is allocation-free. */
+    fy_document_set_diag(tree, previous);
+    fy_diag_unref(previous);
+
+    void *cursor = NULL;
+    *record = fy_diag_errors_iterate(capture, &cursor);
+    if (!*record) {
+        fy_diag_destroy(capture);
+        return -1;
+    }
+    *owner = capture;
+    return 0;
+}
+
+XL_YAML_API void xl_yaml_diagnostic_close(void *owner)
+{
+    fy_diag_destroy(owner);
+}
+
 XL_YAML_API int xl_yaml_node_report(struct fy_node *node, int severity, const char *message, size_t size,
                                     const char *filename, size_t length, int line, int column, int color,
                                     XlYamlDiagnosticOutput output, void *user)
@@ -479,12 +541,7 @@ int xl_yaml_diagnostic(struct fy_node *node, struct fy_token **scanned, struct f
                        int severity, const char *message, size_t size, const char *filename, size_t length,
                        int line, int column, int color, XlYamlDiagnosticOutput output, void *user)
 {
-    // The SDK formats reports on the stack. Limit individual user-supplied
-    // strings and always use a literal format, including for percent signs.
-    if (!output || severity < 0 || severity >= FYET_MAX || !message || !size ||
-        size > 4096 || memchr(message, 0, size) || length > 1024 ||
-        (length && (!filename || memchr(filename, 0, length) || line < 1 || column < 1)) ||
-        (!length && (line || column))) return -2;
+    if (!output || !report_arguments(severity, message, size, filename, length, line, column)) return -2;
     struct fy_token *token = NULL;
     if (event) {
         switch (part) {

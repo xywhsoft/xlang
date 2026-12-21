@@ -77,6 +77,10 @@ typedef int (*XlYamlDiagnosticOutput)(const char *data, size_t length, void *use
 int xl_yaml_reader_report(void *reader, int part, int severity, const char *message, size_t size,
                           const char *filename, size_t length, int line, int column, int color,
                           XlYamlDiagnosticOutput output, void *user);
+int xl_yaml_node_diagnostic(struct fy_node *node, int severity, const char *message, size_t size,
+                            const char *filename, size_t length, int line, int column,
+                            void **owner, void **record);
+void xl_yaml_diagnostic_close(void *owner);
 int xl_yaml_node_report(struct fy_node *node, int severity, const char *message, size_t size,
                         const char *filename, size_t length, int line, int column, int color,
                         XlYamlDiagnosticOutput output, void *user);

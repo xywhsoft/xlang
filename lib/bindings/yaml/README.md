@@ -2,6 +2,21 @@
 
 `yaml` 使用 [libfyaml 0.9.6](https://github.com/pantoniou/libfyaml/releases/tag/v0.9.6) 的 YAML 1.2 文档解析器和输出器。`tools/stage_yaml_extlib.py` 固定源码归档的 SHA-256，并保留上游 MIT 许可。
 
+## 在编辑器中定位校验错误
+
+[校验订货数量](examples/check_quantity.xl)读取订单，在数量为零时生成一条 `Diagnostic`。
+该例显示 `2,11 Quantity must be positive`，即第二行第十一列。`doc.diagnostic(node, message)`
+以节点为定位依据，默认级别是 `FYET_ERROR`。返回值可在编辑或关闭文档后继续使用。
+
+- 显示用的 `line` 和 `column` 从 1 开始。`startMark`、`endMark` 的行列和字节偏移从 0 开始。
+  新建或修改过的节点可能只有上游重新生成的文本位置，请在编辑前采集原始范围。
+- 可指定严重程度，或同时给出文件名与正数行列来重定位显示信息，比如
+  `doc.diagnostic(field, "库位已满", yaml.FYET_WARNING, "orders.yaml", 40, 6)`。
+  位置覆盖不改变节点标记。内存输入默认使用上游生成的名字，面向读者的文件名应显式指定。
+- 消息长度为 1 到 4096 字节，文件名最多 1024 字节，都不能含零字节。百分号按字面保留，
+  上游会去除消息末尾的换行。该方法不会向 `doc.diagnostics()` 的原始解析结果追加条目。
+  如需带原文和指示符的格式化输出，可调用 `doc.report(...)`。
+
 ## 从文本开头读取内嵌 YAML
 
 [调度记录](examples/dispatch_record.xl)读取记录开头的 `{dock: 东区, pallets: 6}`。

@@ -1,0 +1,16 @@
+import yaml
+
+// Use the parsed value as the editor selection for a business rule.
+func main(...)
+    auto order = yaml.parse("sku: R-17\nquantity: 0\n")
+    auto amount = order.requireNode("/quantity")
+    if (amount.scalar() ?? "") == "0" then
+        auto issue = order.diagnostic(amount, "Quantity must be positive")
+        order.close()
+        assert issue.severity == yaml.FYET_ERROR
+        assert issue.line == 2 and issue.column == 11
+        println(string(issue.line) + "," + string(issue.column) + " " + (issue.message ?? ""))
+    else
+        order.close()
+    end
+end

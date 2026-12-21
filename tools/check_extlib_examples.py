@@ -195,6 +195,7 @@ OFFLINE = {
         'document': 'YAML document ok',
         'lengths': '6 scalars, longest 9 bytes',
         'check_headers': 'Connection changed to close',
+        'check_quantity': '2,11 Quantity must be positive',
         'shipment_manifest': 'B17 East West 10',
         'dispatch_record': '东区 6 LOAD 09:30',
         'intake_formats': '30 units, review terminal.json',

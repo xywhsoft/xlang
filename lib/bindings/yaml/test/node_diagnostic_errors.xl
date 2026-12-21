@@ -1,0 +1,59 @@
+import yaml
+
+func main(...)
+    auto doc = yaml.parse("batch: A")
+    auto field = doc.requireNode("/batch")
+    auto other = yaml.parse("batch: B")
+    int count = 0
+    for message in ["", "x\0y"]
+        try
+            doc.diagnostic(field, message)
+        catch ValueError
+            count += 1
+        end
+    end
+    try
+        doc.diagnostic(field, "wrong severity", yaml.FYET_MAX)
+    catch ValueError
+        count += 1
+    end
+    try
+        doc.diagnostic(field, "missing file", yaml.FYET_INFO, "", 1, 1)
+    catch ValueError
+        count += 1
+    end
+    try
+        doc.diagnostic(field, "bad location", yaml.FYET_INFO, "orders.yaml", 3, 0)
+    catch ValueError
+        count += 1
+    end
+    try
+        doc.diagnostic(field, "bad file", yaml.FYET_INFO, "a\0b", 3, 1)
+    catch ValueError
+        count += 1
+    end
+    try
+        other.diagnostic(field, "foreign")
+    catch ValueError
+        count += 1
+    end
+    assert count == 7
+    other.close()
+    auto recovered = doc.diagnostic(field, "Recovered")
+    assert recovered.column == 8
+    doc.setEntry("", "batch", "B")
+    try
+        doc.diagnostic(field, "stale")
+    catch RuntimeError
+        count += 1
+    end
+    auto current = doc.requireNode("/batch")
+    doc.close()
+    try
+        doc.diagnostic(current, "closed")
+    catch RuntimeError
+        count += 1
+    end
+    assert count == 9 and (recovered.message ?? "") == "Recovered"
+    println("YAML validation argument guards ok")
+end

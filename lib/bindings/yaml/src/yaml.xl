@@ -220,13 +220,32 @@ export class Document
         return snapshots
     end
 
-    func report(Node node, string message, DiagnosticOutput output, int severity=FYET_ERROR,
-        string filename="", int line=0, int column=0, bool colorize=false) as bool
+    private func reportSource(Node node, int severity, int line, int column) as _NativeNode
         if node._document() != self then throw ValueError "Different YAML documents" end
         if severity < 0 or severity >= FYET_MAX or line < 0 or line > 2147483647 or column < 0 or column > 2147483647 then
             throw ValueError "Invalid YAML diagnostic location or severity"
         end
-        auto source = node._sourceNode()
+        return node._sourceNode()
+    end
+
+    // A validation result owns its message and positions independently of the tree.
+    func diagnostic(Node node, string message, int severity=FYET_ERROR,
+        string filename="", int line=0, int column=0) as Diagnostic
+        auto source = self.reportSource(node, severity, line, column)
+        auto status, owner, record = _nodeDiagnostic(source, c_int(severity), message, c_size(string.byteLen(message)),
+            filename, c_size(string.byteLen(filename)), c_int(line), c_int(column))
+        if status == -2 then throw ValueError "Invalid YAML diagnostic message or location" end
+        if status < 0 then throw RuntimeError "Unable to collect YAML diagnostic" end
+        try
+            return readDiagnostic(record)
+        finally
+            _diagnosticClose(owner)
+        end
+    end
+
+    func report(Node node, string message, DiagnosticOutput output, int severity=FYET_ERROR,
+        string filename="", int line=0, int column=0, bool colorize=false) as bool
+        auto source = self.reportSource(node, severity, line, column)
         self.walks += 1
         try
             c_int status = _nodeReport(source, c_int(severity), message, c_size(string.byteLen(message)),

@@ -1,0 +1,30 @@
+import yaml
+
+func main(...)
+    auto doc = yaml.parse("id: R-17\nbin: east\n")
+    auto field = doc.requireNode("/bin")
+    auto issue = doc.diagnostic(field, "容量 100% %s\n", yaml.FYET_WARNING)
+    assert issue.severity == yaml.FYET_WARNING and issue.moduleId == yaml.FYEM_UNKNOWN
+    assert not issue.fromAdapter and (issue.message ?? "") == "容量 100% %s"
+    assert issue.line == 2 and issue.column == 6
+    auto begin = issue.startMark
+    auto finish = issue.endMark
+    if begin == null or finish == null then throw RuntimeError "Missing YAML selection" end
+    assert begin.line == 1 and begin.column == 5 and begin.byteOffset == 14
+    assert finish.line == 1 and finish.column == 9 and finish.byteOffset == 18
+    auto custom = doc.diagnostic(field, "移到备用库位", yaml.FYET_ERROR, "incoming.yaml", 40, 6)
+    assert custom.line == 40 and custom.column == 6 and (custom.filename ?? "") == "incoming.yaml"
+    auto token = custom.startMark
+    if token == null then throw RuntimeError "Lost source location" end
+    assert token.line == 1 and token.byteOffset == 14
+    for n in range(16)
+        auto copy = doc.diagnostic(field, "Check " + string(n))
+        assert copy.column == 6 and copy.severity == yaml.FYET_ERROR
+    end
+    assert doc.valid() and doc.diagnostics().length == 0
+    doc.setEntry("", "bin", "west")
+    doc.close()
+    assert (custom.message ?? "") == "移到备用库位" and (custom.filename ?? "") == "incoming.yaml"
+    assert (issue.message ?? "") == "容量 100% %s" and finish.byteOffset == 18
+    println("YAML structured validation locations ok")
+end
