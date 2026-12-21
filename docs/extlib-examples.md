@@ -7,7 +7,7 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'build/ext15/joint19win49/extlibs').Path
+$packages = (Resolve-Path 'build/ext15/joint19win50/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
@@ -111,7 +111,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | YAML 2.35.0 | [分发托盘](../lib/bindings/yaml/examples/split_load.xl) | 从两份清单各取一棵子树，合成多文档流。重读时核对同名标签的不同前缀。 |
 | YAML 2.35.0 | [并行检查入库单](../lib/bindings/yaml/examples/inspect_manifests.xl) | 用两个工作线程并行解析三份清单，找出需要复核的西区记录，另外两份合计 19 件。 |
 | GLAD 2.7.0 | [渲染模块预检](../lib/bindings/glad/examples/renderer_plan.xl) | 读取包内的命令和扩展，不创建窗口。设置 `XLANG_GLAD_REPORT=1` 可查看编译选项。 |
-| 独立 WebView 2.11.0 | [按重量报价](../lib/bindings/webview/examples/shipping_fee.xl) | 直接调用页面使用的 JSON 处理函数，核对续重边界和 1750 克包裹的 840 分运费。 |
+| 独立 WebView 2.12.0 | [按重量报价](../lib/bindings/webview/examples/shipping_fee.xl) | 直接调用页面使用的 JSON 处理函数，核对续重边界和 1750 克包裹的 840 分运费。 |
 | MongoDB 2.27.0 | [分批读取 BSON](../lib/bindings/mongodb/examples/bson_batches.xl) | 在内存里把五条记录分成三批。 |
 | MongoDB 2.27.0 | [入库单汇总](../lib/bindings/mongodb/examples/receiving.xl) | 逐份读取 Extended JSON，输出 `3 receipts, 20 units`。 |
 | MongoDB 2.27.0 | [一周库存预测](../lib/bindings/mongodb/examples/demand_vector.xl) | 用浮点和压缩位向量查得一周内有 3 个缺货日。 |
@@ -130,7 +130,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | RabbitMQ 2.17.0 | [统计重试帧](../lib/bindings/rabbitmq/examples/header_batch.xl) | 逐帧解析本地输入，报告两个需要重试的路由及字节位置。 |
 | RabbitMQ 2.17.0 | [部署前检查](../lib/bindings/rabbitmq/examples/tls_preflight.xl) | 使用支持 TLS 的包，离线检查两个服务的虚拟主机和证书策略。 |
 | PostgreSQL 2.16.0 | [构造查询结果](../lib/bindings/postgresql/examples/result_construction.xl) | 本地构造结果集并核对字段和行数据，无需连接服务器。 |
-| MySQL 2.19.1 | [标签批次预算](../lib/bindings/mysql/examples/label_payload.xl) | 用 utf8mb4 的最大宽度估算 4096 字节能存下 32 条标签，十六进制显示以零开头的标记。无需服务端。 |
+| MySQL 2.20.0 | [标签批次预算](../lib/bindings/mysql/examples/label_payload.xl) | 用 utf8mb4 的最大宽度估算 4096 字节能存下 32 条标签，十六进制显示以零开头的标记。无需服务端。 |
 
 上表选取了常用入口。批量运行还包括其他离线范例，完整清单见[检查工具](../tools/check_extlib_examples.py)中的 `OFFLINE`。较早版本的候选目录只运行其中存在的范例。
 
@@ -166,16 +166,18 @@ python "$packages/rabbitmq/test/update_peer.py" worker $xl run "$packages/rabbit
 | 库与版本 | 范例 | 前提和行为 |
 | --- | --- | --- |
 | MongoDB 2.27.0 | [低库存清单](../lib/bindings/mongodb/examples/stock_audit.xl) | 配置 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB`。按 majority 读取 inventory 中 quantity 小于 5 的记录，显示总数和前十项。 |
-| MySQL 2.19.1 | [整批到货](../lib/bindings/mysql/examples/bulk_stock.xl) | 配置 `XLANG_MYSQL_HOST`、`XLANG_MYSQL_PORT`、`XLANG_MYSQL_USER`、`XLANG_MYSQL_PASSWORD`，可选 `XLANG_MYSQL_SOCKET`。需在 mysql 库建 InnoDB 临时表的权限。写入前探测批量能力，失败时不重复导入。 |
-| MySQL 2.19.1 | [报价比较](../lib/bindings/mysql/examples/compare_offers.xl) | 在测试连接上用参数限制最高报价，定位末行核对入选上限 16，再通过书签回到备选供应商 West。只查询内联数据。 |
-| MySQL 2.19.1 | [运费报价](../lib/bindings/mysql/examples/freight_quote.xl) | 在测试连接上绑定目的地和包裹数，查询内联费率表，核对西区四件包裹运费为 19。 |
-| MySQL 2.19.1 | [清空发货批次](../lib/bindings/mysql/examples/dispatch_session.xl) | 在单独的测试连接上设置配送区域，重置后确认会话变量已清空，不需要建表。 |
-| MySQL 2.19.1 | [库存汇总](../lib/bindings/mysql/examples/warehouse_totals.xl) | 在两条连接上发送只读查询，反向取回结果。北仓 19 件，南仓 23 件，合计 42 件。 |
-| MySQL 2.19.1 | [可发货数量](../lib/bindings/mysql/examples/async_warehouse.xl) | 分别异步读取库存和预留量，得到可发货数量 42。 |
-| MySQL 2.19.1 | [送货单导入检查](../lib/bindings/mysql/examples/delivery_columns.xl) | 在会话临时表上异步核对商品编号、数量和装卸区的列名及顺序。 |
-| MySQL 2.19.1 | [到货单 CSV](../lib/bindings/mysql/examples/inbound_csv.xl) | 连接允许本地导入的测试库，用内存中的三行 CSV 填充临时表，汇总 AV-10 和 AV-12 的数量，分别为 13 和 4。 |
-| MySQL 2.19.1 | [批次标记](../lib/bindings/mysql/examples/batch_tags.xl) | 离线复用连接属性，输出 `Receiving B-14` 和 `Packing B-15`。 |
-| MySQL 2.19.1 | [回读标签](../lib/bindings/mysql/examples/print_label.xl) | 连接测试库，对带单引号、反斜杠和中文的机架标签做会话转义，再读回并核对原文。 |
+| MySQL 2.20.0 | [整批到货](../lib/bindings/mysql/examples/bulk_stock.xl) | 配置 `XLANG_MYSQL_HOST`、`XLANG_MYSQL_PORT`、`XLANG_MYSQL_USER`、`XLANG_MYSQL_PASSWORD`，可选 `XLANG_MYSQL_SOCKET`。需在 mysql 库建 InnoDB 临时表的权限。写入前探测批量能力，失败时不重复导入。 |
+| MySQL 2.20.0 | [报价比较](../lib/bindings/mysql/examples/compare_offers.xl) | 在测试连接上用参数限制最高报价，定位末行核对入选上限 16，再通过书签回到备选供应商 West。只查询内联数据。 |
+| MySQL 2.20.0 | [运费报价](../lib/bindings/mysql/examples/freight_quote.xl) | 在测试连接上绑定目的地和包裹数，查询内联费率表，核对西区四件包裹运费为 19。 |
+| MySQL 2.20.0 | [清空发货批次](../lib/bindings/mysql/examples/dispatch_session.xl) | 在单独的测试连接上设置配送区域，重置后确认会话变量已清空，不需要建表。 |
+| MySQL 2.20.0 | [库存汇总](../lib/bindings/mysql/examples/warehouse_totals.xl) | 在两条连接上发送只读查询，反向取回结果。北仓 19 件，南仓 23 件，合计 42 件。 |
+| MySQL 2.20.0 | [可发货数量](../lib/bindings/mysql/examples/async_warehouse.xl) | 分别异步读取库存和预留量，得到可发货数量 42。 |
+| MySQL 2.20.0 | [送货单导入检查](../lib/bindings/mysql/examples/delivery_columns.xl) | 在会话临时表上异步核对商品编号、数量和装卸区的列名及顺序。 |
+| MySQL 2.20.0 | [到货单 CSV](../lib/bindings/mysql/examples/inbound_csv.xl) | 连接允许本地导入的测试库，用内存中的三行 CSV 填充临时表，汇总 AV-10 和 AV-12 的数量，分别为 13 和 4。 |
+| MySQL 2.20.0 | [批次标记](../lib/bindings/mysql/examples/batch_tags.xl) | 离线复用连接属性，输出 `Receiving B-14` 和 `Packing B-15`。 |
+| MySQL 2.20.0 | [回读标签](../lib/bindings/mysql/examples/print_label.xl) | 连接测试库，对带单引号、反斜杠和中文的机架标签做会话转义，再读回并核对原文。 |
+| MySQL 2.20.0 | [标签批量估算](../lib/bindings/mysql/examples/driver_profile.xl) | 离线读取客户端缓冲区和最大包限制，估算一次能否发送 64 张标签。 |
+| MySQL 2.20.0 | [装箱单查询流量](../lib/bindings/mysql/examples/query_budget.xl) | 对比读取 8 KiB 全文和只取字节数的流量，检查汇总请求与回复是否合计在 1 KiB 内。 |
 | PostgreSQL 2.16.0 | [整单预留](../lib/bindings/postgresql/examples/transactions.xl) | 设置 `XLANG_PG_CONNINFO`，需可创建临时表。第二单缺货时验证前一项的扣减也已撤销。 |
 | PostgreSQL 2.16.0 | [收货汇总](../lib/bindings/postgresql/examples/receipts_csv.xl) | 设置 XLANG_PG_CONNINFO，需可创建临时表。用 COPY 导入分段 CSV 并导出汇总，核对两种商品共 11 件。 |
 | PostgreSQL 2.16.0 | [订单发货](../lib/bindings/postgresql/examples/dispatch_notice.xl) | 设置 `XLANG_PG_CONNINFO`，用两个连接订阅、发送并接收订单提交后的通知，无需建表。 |
@@ -195,9 +197,10 @@ python "$packages/rabbitmq/test/update_peer.py" worker $xl run "$packages/rabbit
 | Sciter 2.29.0 | [库存选择](../lib/bindings/sciter/examples/stock_selection.xl) | 在值列表中保存选中的行，恢复元素并显示商品编号 P-42。 |
 | Sciter 2.29.0 | [零件资料](../lib/bindings/sciter/examples/parts_link.xl) | 按目录页地址解析零件文档链接，输出 app://warehouse/files/P-42.pdf，无需联网。 |
 | Sciter 2.29.0 | [库位提示](../lib/bindings/sciter/examples/bin_hint.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内 `resources` 目录。在商品行右侧显示提示后自动关闭，输出 P-42 Bin B-07。 |
-| 独立 WebView 2.11.0 | [交接班](../lib/bindings/webview/examples/shift_handover.xl) | 需要配套浏览器后端。在同一页面重新绑定处理函数，完成后自动退出并报告第 17 批共 84 件。 |
-| 独立 WebView 2.11.0 | [拣货单](../lib/bindings/webview/examples/pick_list.xl) | 使用系统浏览器后端，核对两条逆序回复。笔已预留 3 支，笔记本缺 2 本。 |
-| 独立 WebView 2.11.0 | [出库复核单](../lib/bindings/webview/examples/dispatch_manual.xl) | 将 `XLANG_WEBVIEW_MANUAL` 指向同目录 `dispatch_manual.html` 的绝对路径，页面报告 4 号工位和三项复核内容。 |
+| 独立 WebView 2.12.0 | [交接班](../lib/bindings/webview/examples/shift_handover.xl) | 需要配套浏览器后端。在同一页面重新绑定处理函数，完成后自动退出并报告第 17 批共 84 件。 |
+| 独立 WebView 2.12.0 | [拣货单](../lib/bindings/webview/examples/pick_list.xl) | 使用系统浏览器后端，核对两条逆序回复。笔已预留 3 支，笔记本缺 2 本。 |
+| 独立 WebView 2.12.0 | [出库复核单](../lib/bindings/webview/examples/dispatch_manual.xl) | 将 `XLANG_WEBVIEW_MANUAL` 指向同目录 `dispatch_manual.html` 的绝对路径，页面报告 4 号工位和三项复核内容。 |
+| 独立 WebView 2.12.0 | [装箱预览](../lib/bindings/webview/examples/packing_preview.xl) | 页面提交 17 件货物，工作线程计算箱数。消息循环退出后在创建线程回收窗口。 |
 
 ## 在 Linux 来宾查询虚拟磁盘
 
