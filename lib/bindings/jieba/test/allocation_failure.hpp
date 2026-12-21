@@ -8,6 +8,7 @@
 // Fail one C++ allocation at a time. Keep the SDK's own C allocations separate.
 static size_t fail_at;
 static bool injected;
+static size_t live_blocks;
 
 void *operator new(size_t n)
 {
@@ -15,9 +16,15 @@ void *operator new(size_t n)
         injected = true;
         throw std::bad_alloc();
     }
-    if (void *p = std::malloc(n ? n : 1)) return p;
+    if (void *p = std::malloc(n ? n : 1)) {
+        ++live_blocks;
+        return p;
+    }
     throw std::bad_alloc();
 }
 
-void operator delete(void *p) noexcept { std::free(p); }
-void operator delete(void *p, size_t) noexcept { std::free(p); }
+void operator delete(void *p) noexcept {
+    if (p) --live_blocks;
+    std::free(p);
+}
+void operator delete(void *p, size_t) noexcept { ::operator delete(p); }

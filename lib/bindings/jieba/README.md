@@ -11,9 +11,7 @@ normal and search modes.
 
 Segmentation, part-of-speech tagging, tag lookup, TF-IDF and TextRank now
 pass the complete UTF-8 string to the SDK, including embedded NUL. Each
-byte offset is relative to the start of the original input. Paths, word
-dictionary operations, word graphs and separator configuration retain their
-C-string restrictions. The old native exports still accept NUL-terminated
+byte offset is relative to the start of the original input. Paths and dictionary record lines still require NUL-free strings. The old native exports still accept NUL-terminated
 text for existing binaries. Use the counted declarations for new programs.
 
 With `XLANG_JIEBA_DICT` set, run `examples/index_text.xl` to build a search
@@ -44,6 +42,20 @@ Set `XLANG_JIEBA_DICT` to the staged resource directory to run
 `examples/cut.xl` and `test/integration.xl`. The integration fixture also
 uses `XLANG_JIEBA_USER_DICT_FIXTURE` to load `test/extra-user-dict.utf8`
 after constructing the dictionary.
+
+## 临时线路下线后如何重新选路
+
+运行 [route_rules.xl](examples/route_rules.xl) 即可，无需词典文件。
+范例用 `Trie.graph` 只查看起点为零的边，按最长匹配选出线路。
+按顺序撤销冷链专线和南京市规则，输出 `冷链专线 -> 华东干线 -> 全国干线`。
+苏州的同级规则照常命中。图查询的默认词长上限为 512 个字符，
+若前缀可能更长，请传入合适的 `maxWordLength`。精确查找没有这个限制。
+
+同一组解码字符对应一个键。覆盖或删除后，以前复制出的词条和词图仍然可用。
+移除最后一个后缀时，释放不再使用的树节点。关闭时迭代释放剩余节点，
+不随词长增加调用栈深度。主词典缓存和 `Dictionary` 的用户词存储分别按
+SDK 的进程和实例生命周期保留，删除索引也不会强制归还这些存储。
+这里的字符解码沿用 CppJieba 行为，不提供严格 UTF-8 校验。
 
 ## 为物流目录调整分词
 

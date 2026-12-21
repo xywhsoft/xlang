@@ -1,0 +1,36 @@
+import jieba
+
+// Select the longest active origin prefix for a shipping label.
+func route(jieba.Trie rules, string origin) as string
+    string line = "未覆盖"
+    int last = -1
+    auto matches = rules.graph(origin)
+    if matches.length == 0 then return line end
+    for edge in matches[0].edges
+        auto entry = edge.entry
+        if entry != null and edge.last > last
+            line = entry.text
+            last = edge.last
+        end
+    end
+    return line
+end
+
+func main(...)
+    auto rules = jieba.Trie()
+    rules.insert("江苏", 0, "省", "全国干线")
+    rules.insert("江苏南京", 0, "市", "华东干线")
+    rules.insert("江苏南京冷链", 0, "专线", "冷链专线")
+    rules.insert("江苏苏州", 0, "市", "苏南干线")
+    string origin = "江苏南京冷链仓"
+    auto dedicated = route(rules, origin)
+    assert rules.remove("江苏南京冷链")
+    auto regional = route(rules, origin)
+    assert rules.remove("江苏南京")
+    auto national = route(rules, origin)
+    assert route(rules, "江苏苏州配送站") == "苏南干线"
+    assert route(rules, "上海仓") == "未覆盖"
+    rules.close()
+    assert dedicated == "冷链专线" and regional == "华东干线" and national == "全国干线"
+    println(dedicated + " -> " + regional + " -> " + national)
+end

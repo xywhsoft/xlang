@@ -22,6 +22,7 @@ PATCHES = {
     'cppjieba-5.6.7-crlf.patch': ('DictTrie.hpp', 'KeywordExtractor.hpp', 'TextRankExtractor.hpp'),
     'cppjieba-5.6.7-idf.patch': ('HMMModel.hpp', 'KeywordExtractor.hpp'),
     'cppjieba-5.6.7-frequency.patch': ('DictTrie.hpp',),
+    'cppjieba-5.6.7-prune.patch': ('Trie.hpp',),
 }
 
 

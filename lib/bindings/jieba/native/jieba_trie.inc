@@ -5,7 +5,10 @@ struct TrieEntry : cppjieba::DictUnit {
 };
 
 struct UserTrie {
-    std::unordered_map<std::string, std::unique_ptr<TrieEntry>> entries;
+    // The SDK identifies keys by decoded runes, even when its permissive
+    // decoder accepts multiple byte sequences for the same key.
+    using Key = std::vector<cppjieba::Rune>;
+    std::map<Key, std::unique_ptr<TrieEntry>> entries;
     cppjieba::Trie trie{{}, {}};
 };
 
@@ -26,7 +29,7 @@ XL_EXPORT int xl_jieba_trie_insert_view(void *handle, xstrview key_view, xstrvie
         entry->text = text;
         entry->weight = weight;
         entry->tag = tag;
-        auto slot = owner->entries.try_emplace(key);
+        auto slot = owner->entries.try_emplace(UserTrie::Key(runes.begin(), runes.end()));
         try {
             owner->trie.InsertNode(runes, entry.get());
         } catch (...) {
@@ -49,10 +52,10 @@ XL_EXPORT int xl_jieba_trie_delete_view(void *handle, xstrview key_view)
     auto owner = static_cast<UserTrie *>(handle);
     return change_dictionary([&] {
         auto key = counted_text(key_view);
-        auto slot = owner->entries.find(key);
-        if (slot == owner->entries.end()) return 0;
         cppjieba::Unicode runes;
-        if (!cppjieba::DecodeUTF8RunesInString(key, runes)) return -1;
+        if (!cppjieba::DecodeUTF8RunesInString(key, runes) || runes.empty()) return 0;
+        auto slot = owner->entries.find(UserTrie::Key(runes.begin(), runes.end()));
+        if (slot == owner->entries.end()) return 0;
         owner->trie.DeleteNode(runes, slot->second.get());
         owner->entries.erase(slot);
         return 1;

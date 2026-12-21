@@ -686,6 +686,10 @@ def main():
             cases.update({'examples/highlights.xl': '长江大桥 / 南京市 / 长江',
                           'test/rune_bytes.xl': 'Jieba counted byte decoding ok',
                           'test/word_ranges.xl': 'Jieba range conversion ok'})
+        if 'test/trie_prune.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/route_rules.xl': '冷链专线 -> 华东干线 -> 全国干线',
+                          'test/trie_prune.xl': 'Jieba prefix and sibling pruning ok',
+                          'test/trie_depth.xl': 'Jieba deep trie release ok'})
         if 'test/frequency_errors.xl' in metadata['coverage']['tests']:
             cases.update({'examples/route_terms.xl': '冷链 / 配送 -> 冷链配送',
                           'test/frequency.xl': 'Jieba finite dictionary log weights ok',

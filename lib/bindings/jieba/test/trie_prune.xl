@@ -1,0 +1,31 @@
+import jieba
+
+func main(...)
+    auto trie = jieba.Trie()
+    trie.insert("南", 0, "省")
+    trie.insert("南城", 1)
+    trie.insert("南城东", 2)
+    trie.insert("南城西", 3)
+    trie.insert("南\0城", 4)
+    trie.insert("北城", 5)
+    auto saved = trie.graph("南城西站")
+    for i in range(32)
+        assert trie.remove("南城")
+        assert trie.lookup("南城") == null and not trie.remove("南城")
+        assert trie.lookup("南城东") != null and trie.lookup("南城西") != null
+        assert trie.remove("南城东") and trie.lookup("南城西") != null
+        assert trie.remove("南城西")
+        assert trie.lookup("南") != null and trie.lookup("南\0城") != null
+        assert trie.lookup("北城") != null and trie.graph("南城西站")[0].edges.length == 1
+        trie.insert("南城西", 3)
+        trie.insert("南城", 1)
+        trie.insert("南城东", 2)
+    end
+    assert trie.remove("南") and not trie.remove("南城南")
+    assert trie.lookup("南城") != null
+    trie.close()
+    auto entry = saved[0].edges[2].entry
+    if entry == null then throw RuntimeError "Missing saved route" end
+    assert entry.text == "南城西" and entry.weight == 3
+    println("Jieba prefix and sibling pruning ok")
+end

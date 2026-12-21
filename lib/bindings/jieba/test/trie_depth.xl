@@ -1,0 +1,20 @@
+import jieba
+
+func main(...)
+    string key = "A"
+    for i in range(15)
+        key = key + key
+    end
+    auto trie = jieba.Trie()
+    trie.insert("A", 1)
+    trie.insert(key, 2, "long", "hit")
+    auto hit = trie.lookup(key)
+    assert trie.remove(key) and trie.lookup("A") != null
+    assert trie.lookup(key) == null
+    trie.insert(key, 3)
+    trie.close()
+    trie.close()
+    if hit == null then throw RuntimeError "Expected exact long key" end
+    assert hit.text == "hit"
+    println("Jieba deep trie release ok")
+end

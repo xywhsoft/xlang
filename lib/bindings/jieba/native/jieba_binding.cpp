@@ -1,5 +1,6 @@
 #include <limonp/Logging.hpp>
 #include <cstring>
+#include <map>
 #include <memory>
 #include <sstream>
 #include <locale>

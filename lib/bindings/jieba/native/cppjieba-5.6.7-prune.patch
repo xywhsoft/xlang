@@ -1,0 +1,117 @@
+--- a/include/cppjieba/Trie.hpp
++++ b/include/cppjieba/Trie.hpp
+@@ -49 +49,6 @@
+-  const DictUnit *ptValue;
++  // During teardown the value is no longer observable. Reuse its slot
++  // for the pending list so destruction needs neither recursion nor new.
++  union {
++    const DictUnit *ptValue;
++    TrieNode *pending;
++  };
+@@ -131,18 +136,38 @@
+-    TrieNode::NextMap::const_iterator kmIter;
+-    TrieNode *ptNode = root_;
+-    for (Unicode::const_iterator citer = key.begin(); citer != key.end(); ++citer) {
+-      if (NULL == ptNode->next) {
+-        ptNode->next = new TrieNode::NextMap;
+-      }
+-      kmIter = ptNode->next->find(*citer);
+-      if (ptNode->next->end() == kmIter) {
+-        std::unique_ptr<TrieNode> nextNode(new TrieNode);
+-        ptNode->next->insert(make_pair(*citer, nextNode.get()));
+-        ptNode = nextNode.release();
+-      } else {
+-        ptNode = kmIter->second;
+-      }
+-    }
+-    assert(ptNode != NULL);
+-    ptNode->ptValue = ptValue;
+-  }
++    TrieNode* node = root_;
++    for (Unicode::const_iterator it = key.begin(); it != key.end(); ++it) {
++      if (node->next) {
++        TrieNode::NextMap::iterator child = node->next->find(*it);
++        if (child != node->next->end()) {
++          node = child->second;
++          continue;
++        }
++      }
++
++      // Build the missing suffix off-tree. On failure, discard it without
++      // changing any previously published word or leaving a partial branch.
++      TrieNode* suffix = new TrieNode;
++      try {
++        TrieNode* tail = suffix;
++        for (Unicode::const_iterator next = it + 1; next != key.end(); ++next) {
++          tail->next = new TrieNode::NextMap;
++          std::unique_ptr<TrieNode> child(new TrieNode);
++          tail->next->insert(make_pair(*next, child.get()));
++          tail = child.release();
++        }
++        tail->ptValue = ptValue;
++        if (node->next) {
++          node->next->insert(make_pair(*it, suffix));
++        } else {
++          std::unique_ptr<TrieNode::NextMap> edges(new TrieNode::NextMap);
++          edges->insert(make_pair(*it, suffix));
++          node->next = edges.release();
++        }
++      } catch (...) {
++        DeleteNode(suffix);
++        throw;
++      }
++      return;
++    }
++    node->ptValue = ptValue;
++  }
++
+@@ -150,0 +176,2 @@
++    TrieNode* branch = NULL;
++    TrieNode::NextMap::iterator edge;
+@@ -153 +180 @@
+-      TrieNode::NextMap::const_iterator child = node->next->find(*it);
++      TrieNode::NextMap::iterator child = node->next->find(*it);
+@@ -154,0 +182,4 @@
++      if (node == root_ || node->ptValue || node->next->size() > 1) {
++        branch = node;
++        edge = child;
++      }
+@@ -157 +187,0 @@
+-    // Keep the shared prefix and longer words. The trie owns the nodes.
+@@ -158,0 +189,9 @@
++    if (node->next || !branch) return;
++    // Only the suffix below the last shared prefix can be discarded.
++    TrieNode* suffix = edge->second;
++    branch->next->erase(edge);
++    if (branch->next->empty()) {
++      delete branch->next;
++      branch->next = NULL;
++    }
++    DeleteNode(suffix);
+@@ -172,11 +211,15 @@
+-  void DeleteNode(TrieNode* node) {
+-    if (NULL == node) {
+-      return;
+-    }
+-    if (NULL != node->next) {
+-      for (TrieNode::NextMap::iterator it = node->next->begin(); it != node->next->end(); ++it) {
+-        DeleteNode(it->second);
+-      }
+-      delete node->next;
+-    }
+-    delete node;
++  void DeleteNode(TrieNode* node) noexcept {
++    if (!node) return;
++    node->pending = NULL;
++    while (node) {
++      TrieNode* pending = node->pending;
++      if (node->next) {
++        for (const auto& item : *node->next) {
++          item.second->pending = pending;
++          pending = item.second;
++        }
++        delete node->next;
++      }
++      delete node;
++      node = pending;
++    }
