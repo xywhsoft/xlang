@@ -114,7 +114,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 804 个、Linux x64 有 802 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 806 个、Linux x64 有 804 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -135,7 +135,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | Jieba | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-jieba-prune-20261221.json) | 37 | 37 |
 | PDF | [2.15.0](../dev/release-materials/provenance/extlib-api-parity-pdf-samples-20261221.json) | 40 | 40 |
 | Sciter | [2.29.2](../dev/release-materials/provenance/extlib-api-parity-sciter-gtk-loop-20261222.json) | 88 | 88 |
-| 独立 WebView | [2.12.0](../dev/release-materials/provenance/extlib-api-parity-webview-owner-cleanup-20261221.json) | 29 | 29 |
+| 独立 WebView | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-webview-native-layout-20261222.json) | 31 | 31 |
 | libusb | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-libusb-isochronous-20261220.json) | 21 | 21 |
 
 运行 [`python tools/check_extlib_parity_progress.py`](../tools/check_extlib_parity_progress.py)
@@ -1194,6 +1194,12 @@ Windows x64 和 Linux x64 各通过 25 个静态检查、JIT 和独立 AOT 用�
 沿用 C API 常量。状态宏对应 `succeeded()` 和 `failed()`。
 绑定和调度持有各自闭包，原生排队回调保存标识。窗口销毁时清理注册和
 等待调度的闭包。解绑时正在执行的回调持有独立的调用期引用。
+
+### 独立 WebView 2.13.0 从包裹编号展开配送详情
+
+[展开包裹标签](../lib/bindings/webview/examples/expand_label.xl)先显示固定宽度的编号，页面请求加宽窗口后，读取实际宽度并检查 CSS 中的配送详情已经显示。
+
+[双端各 31 项验收](../dev/release-materials/provenance/extlib-api-parity-webview-native-layout-20261222.json)从原生窗口读回中文标题和缩放开关。Windows 检查最小和最大跟踪尺寸，GTK 3 检查固定和恢复可调整状态后的最小尺寸请求。未验证 GTK 窗口管理器对最大尺寸的执行、物理拖动及跨屏切换。Windows 另测原版运行库 31 项。
 
 ### 独立 WebView 2.12.0 GUI 线程回收遗留窗口
 

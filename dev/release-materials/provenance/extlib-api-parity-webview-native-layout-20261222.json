@@ -1,0 +1,1577 @@
+{
+  "schema": 1,
+  "date": "2026-12-22",
+  "package": "webview",
+  "version": "2.13.0",
+  "status": "candidate",
+  "previousCandidate": "extlib-api-parity-webview-owner-cleanup-20261221.json",
+  "baseRevision": "22ae6206038a7053528515821c22c719b4a064f3",
+  "linuxBuildInputsSha256NormalizedLF": {
+    "lib/bindings/webview/README.md": "69635091693d9f46ac62f087e2db82c70ad125861ef1ae062118ad2a1172114d",
+    "lib/bindings/webview/examples/dispatch_manual.html": "c72f879af3b2ba3fd1034fe24c42b41aebbbaba622e122418cbc52b6d936a29e",
+    "lib/bindings/webview/examples/dispatch_manual.xl": "a93f5d2b43fa803cf390e4dd3fa7030aced3bf5b127bffdca40351c20bb0c3a8",
+    "lib/bindings/webview/examples/expand_label.xl": "d825304f595c286c1040ac4e365933a395060376bff0fb3842126d4b84ab7bb0",
+    "lib/bindings/webview/examples/order_preview.xl": "195c39f7f38b83a9d2f49672b7f41e142126c3813817fb49656de356fbbd3229",
+    "lib/bindings/webview/examples/packing_preview.xl": "e9bb6afb923c0c309d0b813964d5bc3a0a89540469cea3ac05db22ce1a874f65",
+    "lib/bindings/webview/examples/pick_list.xl": "c28707e92ac41c4f4d62fcf8cbff079f71998a4ea3e4eadb36b9f2795deaeed9",
+    "lib/bindings/webview/examples/shift_handover.xl": "d0dff9c1b24166921f44bf4cb75cbf27a571dacf6ddc8d0a28e167a1b4990800",
+    "lib/bindings/webview/examples/shipping_fee.xl": "efeb3b53990a44d577ca0541b802b21889eb9be3f6f42fbbc0f1b768362eff86",
+    "lib/bindings/webview/examples/startup.xl": "0c469fb81975b4482ae5978e90e371e5147ea62b05a0056f017a137436e8d2db",
+    "lib/bindings/webview/examples/stock_report.xl": "ade45c743d1bf32b4f177844812c9aae86b1a4efc6e5ce8a130108020a0dde8d",
+    "lib/bindings/webview/examples/synchronous.xl": "cd22912fa1cc9d1bc41969f3ad5a48bda4d5365affcc9ced22e827e625cea166",
+    "lib/bindings/webview/examples/window.xl": "4deeae36dc4b33b0b257362050c471776ffcdeb06a0ea5cd6df64a82ffb95dcd",
+    "lib/bindings/webview/include/webview_binding_abi.h": "578f777631da3a465212d5521800b1285d8c823f311f004fe9649614954d8315",
+    "lib/bindings/webview/native/webview-0.12.0-gtk-size.patch": "3c745e6183ee1c3d4a68014be8beb68c0c53b0b88d9031e3b0419e27ea148505",
+    "lib/bindings/webview/native/webview_binding.c": "6178c8c9ea322ffd5e6cbeab57545ec94774bfde8a2dd75737773459bd8ef090",
+    "lib/bindings/webview/native/webview_diagnostics.h": "77309676b78e804489a12a13767069d805c6eccab66a062c33132eabf7e15adb",
+    "lib/bindings/webview/native/webview_runtime.cc": "69d6953edfd141db19f82d5cebb29464094f510420f0cfd82571a45dcbb557a4",
+    "lib/bindings/webview/src/webview.xl": "e83f1bdc9dbd2fe6586f733f1a9e599bafc833e16dc4da54418b71568dd41921",
+    "lib/bindings/webview/test/binding_scope.xl": "b8e56aad5ae268d6fea185d05b9d335ed0d6295e5513c291b1c00c51f01d85b5",
+    "lib/bindings/webview/test/callback_errors.xl": "7fb6a741e14d6ad1fd76b6ba3190f073236bfa5406aeed6375f9e099be123ac5",
+    "lib/bindings/webview/test/creation.xl": "3fa99e9dcdfa1e82339600b6ab58de82992dd61e3b49cda7594f1a2082a2d93d",
+    "lib/bindings/webview/test/diagnostics.cc": "daafb0a74bd8899d8d80a3865e45a3f7a4a38fac53566f9dcf4540e6dba1e45a",
+    "lib/bindings/webview/test/embedding.c": "b15332598da579f733ac7c96eb48210f8f4dfc65e3787341438fc25436efa7a2",
+    "lib/bindings/webview/test/file_navigation.xl": "60208feafd509e0668804364a72e6bf8fa1481ea5311a56bec593ae48bc5aa71",
+    "lib/bindings/webview/test/file_url.xl": "bb891d497cbba58773f9abe0c65b62bcfa396836238dd0e8425bbc9c14251504",
+    "lib/bindings/webview/test/host_fixture.c": "75c5205f54d13edfe6344e9a2854cf508fa8e2ee220872ff9d08de5fd249784d",
+    "lib/bindings/webview/test/host_fixture.xl": "434ddf76c0d97ec5f86b749ed0f8392138487a211ee2dacda74854ffe8156142",
+    "lib/bindings/webview/test/hosted.xl": "daa2223fab86850f7c215e4a2b1d02a7ffba41f31957ef383cc5455ea98cd5ae",
+    "lib/bindings/webview/test/integration.xl": "32801e5d52fbe6d8fcc13b828c7abacebf3dbb2db9cf407d4840537af86126ab",
+    "lib/bindings/webview/test/json_bridge.xl": "ecbd64db49d66f8c41101ff3fa839259bd8c6542188b428def203671a7599edb",
+    "lib/bindings/webview/test/json_handler.xl": "4187a819cabb7ca9cd22a7f6a5c6323ebb029396376ef1151e4d5efae581733c",
+    "lib/bindings/webview/test/native_close.xl": "451251ad5e69186fcf2f6d5747d27bc13be310500ad0c5b06161e312477969ce",
+    "lib/bindings/webview/test/owner_cleanup.xl": "35c6ee9c440547a917bcbf641db2a583bd4e8fc01f02574ff069aff514951ac6",
+    "lib/bindings/webview/test/reply_values.xl": "519c7e5a07b684b19e42f3a6d47a5ba7a870d073063e4347d764e990b56ee6f5",
+    "lib/bindings/webview/test/sibling_errors.xl": "ad501f0014d93eae1a680b0bd2e51faa2e1a2e73a12f3e5b8bc8eca309fb29de",
+    "lib/bindings/webview/test/siblings.xl": "2de788db2f71023f35054688c5854381996e3c419bde112d1fb601cb27e9c6b7",
+    "lib/bindings/webview/test/slot_lifetime.c": "a63476f56cee0f16130da1327ed14343bd4b6611e886ce656d1f382b3c56708a",
+    "lib/bindings/webview/test/status.xl": "0a4592c188dd12843eab784a59fd439f01e5a4af434c9f113525fdc5dd92cde6",
+    "lib/bindings/webview/test/synchronous.xl": "99a4b5d36de5f82648154d561dbd14be358cd2b2ce5cff054c3f73ce907800e5",
+    "lib/bindings/webview/test/unavailable.xl": "28e33725ca95f8636524b04edf2d3e4551004a5880d6c9043f2de8b8ea222c3b",
+    "lib/bindings/webview/test/window_layout.xl": "d88cfafb748ec7bf4cb6aadac04849b3858c4370eed9b6ce9362bb517cf2a728",
+    "lib/bindings/webview/test/worker.xl": "ad699b074da9f932906513ee235ea6bcb520ae87909524690ebd2249861bcbaf",
+    "lib/bindings/webview/test/worker_close.xl": "910c7d7b5cf76a51c0f21307087d52488410dfbf3d986e2809928199993a7ad2",
+    "tools/build_webview_runtime.py": "da0bbef3d1b62e65db41d65ce03f04ab556920249555410d7bb7124565279d9f",
+    "tools/check_native_extlib.py": "269f3bd48a3813ea8393795b097cfa4849094b394c7d8c27c8a640ec0443ba25",
+    "tools/check_webview_api.py": "f6a2092039ccca5635d44118d78631987edf6f37c7d317fc3229ecc952d8a7b7",
+    "tools/check_webview_host.py": "383ef0eb04f700623952eb4e001fc2cecdd11e1cacfddb7df5282233e32e311b",
+    "tools/stage_service_extlib.py": "b9a8869dfd5d6ba95136aede575ecf91231dc65e38c76e9c2987763a859839ff",
+    "tools/test_check_webview_api.py": "e204aab5256c1d445d9d05fae9c1deb6fdc82cf18ca8b93ab3e6296c678b7edf"
+  },
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  },
+  "sdk": {
+    "version": "0.12.0",
+    "header": "https://raw.githubusercontent.com/webview/webview/0.12.0/core/include/webview/webview.h",
+    "headerSha256": "b1ff6e11431d031e5f7917e5301f4bcdf3910a2763a0720abfd291994eee7f7b",
+    "linuxGtkPatch": "lib/bindings/webview/native/webview-0.12.0-gtk-size.patch",
+    "patchSha256": "3c745e6183ee1c3d4a68014be8beb68c0c53b0b88d9031e3b0419e27ea148505",
+    "webview2NugetSha256": "921c004bd1764b585496b2eb3eec0a59a9a98e698246f1d9a3f1c08d1d84ebd5",
+    "webview2HeaderSha256": "557d5c751148732242b6ced2dbf99d35bed4c4cb471fa50ccf2069a342244cf4",
+    "sourceSha256": "e2c8d0bed3fcd13e624074448b7d3b1d0b0d03546a15839f17ee0013f2cba1db"
+  },
+  "qualification": {
+    "win_x64": {
+      "host": {
+        "platform": "win_x64",
+        "manifest_sha256": "40ec139c8142a896c8e4f2f2be9d22c6399e0280cc2eb361f4369f3712b499f6",
+        "cli_sha256": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+        "runtime_sha256": {
+          "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+          "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+          "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+        },
+        "binding_sha256": "0e49287c0c51067f9f056a90b49036c069ab8507a198d7e6a8cbe23f99eea72e",
+        "sdk_header_sha256": "b1ff6e11431d031e5f7917e5301f4bcdf3910a2763a0720abfd291994eee7f7b",
+        "nativeEmbedding": true,
+        "slotLifetime": true,
+        "results": [
+          {
+            "case": "test/hosted.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/unavailable.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/native_close.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/window_layout.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "failureCondition": "COM MTA instead of STA",
+        "inputs": {
+          "xlang.package.json": "40ec139c8142a896c8e4f2f2be9d22c6399e0280cc2eb361f4369f3712b499f6",
+          "native/libwebview-0.12.dll": "ce788fbd2d6473fc2d6d564167aec30e91944217b04c9c13c2022d1632aaa7c7",
+          "native/xlang_webview.dll": "b94a36838313d36e3651ba07ca93aa717c71d0c959c2449908d2c94c08234108",
+          "include/webview_binding_abi.h": "02b034350819cb72fed09a17f3f208df7a33e63b7eb2667b2af80d8fe301a203",
+          "src/webview.xl": "8b3b173f52113b846a10d834b09f05aa0043592b4f8525c8233d9f8b8e9147cf",
+          "test/hosted.xl": "00948535f555bcda75c682b8a1fbd3be88167b174026b9281d9f9938b424c328",
+          "test/unavailable.xl": "ee7073bec36da77abb674b524db73207e38b6ac3c4f8317d67827331c68b16a3",
+          "test/native_close.xl": "451251ad5e69186fcf2f6d5747d27bc13be310500ad0c5b06161e312477969ce",
+          "test/window_layout.xl": "d88cfafb748ec7bf4cb6aadac04849b3858c4370eed9b6ce9362bb517cf2a728",
+          "test/host_fixture.c": "0975d503e4db908d3ef267713ff7ab9c26cff8b940377ae19e117c65cdb96e92",
+          "test/host_fixture.xl": "bed5dc2ef83691859df6398da55917943a66ab30d94ed80ab3ffcdf5d4b0a7aa",
+          "test/embedding.c": "d95c3f45bad8642c7f2c14dd5c4558fb50fb6debd3e1ac0689cb873667633bea",
+          "test/slot_lifetime.c": "eacd48b3319e6b17bd5e40f62738320f0084b68c5e4e67110c591fa16325d974"
+        },
+        "creationDiagnostics": true,
+        "diagnosticsHeaderSha256": "77309676b78e804489a12a13767069d805c6eccab66a062c33132eabf7e15adb"
+      },
+      "results": [
+        {
+          "case": "examples/window.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/status.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/synchronous.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/synchronous.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/binding_scope.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/callback_errors.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/worker.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/startup.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/creation.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/expand_label.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/owner_cleanup.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/packing_preview.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/stock_report.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/worker_close.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/shift_handover.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/json_handler.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/shipping_fee.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/json_bridge.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/file_url.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/file_navigation.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/dispatch_manual.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/pick_list.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/reply_values.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/order_preview.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/siblings.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/sibling_errors.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/hosted.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/unavailable.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/native_close.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/window_layout.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ],
+      "standard": {
+        "package": "webview",
+        "platform": "win_x64",
+        "backend_version": "webview 0.12.0",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+          "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+          "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+        },
+        "manifest_sha256": "40ec139c8142a896c8e4f2f2be9d22c6399e0280cc2eb361f4369f3712b499f6",
+        "native_sha256": {
+          "libwebview-0.12.dll": "ce788fbd2d6473fc2d6d564167aec30e91944217b04c9c13c2022d1632aaa7c7",
+          "xlang_webview.dll": "b94a36838313d36e3651ba07ca93aa717c71d0c959c2449908d2c94c08234108"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {
+          "examples/dispatch_manual.html": "c72f879af3b2ba3fd1034fe24c42b41aebbbaba622e122418cbc52b6d936a29e",
+          "test/embedding.c": "d95c3f45bad8642c7f2c14dd5c4558fb50fb6debd3e1ac0689cb873667633bea",
+          "test/unavailable.xl": "ee7073bec36da77abb674b524db73207e38b6ac3c4f8317d67827331c68b16a3"
+        },
+        "source_sha256": {
+          "src/webview.xl": "8b3b173f52113b846a10d834b09f05aa0043592b4f8525c8233d9f8b8e9147cf",
+          "test/unavailable.xl": "ee7073bec36da77abb674b524db73207e38b6ac3c4f8317d67827331c68b16a3",
+          "examples/window.xl": "effcd089b12807451dae85ec4a5b5e439e332ceda858767f3ad4535fe3d08867",
+          "test/integration.xl": "bb791e39fbd40fb4cb30dd309b3ed97b14f6d30e80b57104ce88c435438bed48",
+          "test/status.xl": "b14f4295ecf4659077e540c7bfabda14d6b552202aea6d2a27ae278c1521c2b3",
+          "examples/synchronous.xl": "627e092e218d6e2b17fc3311408650c255b4a978cdf24e3debb03af099cf2e21",
+          "test/synchronous.xl": "c51a8c5a0871cf77e0ed034ad9ebc259ffdb2932a8669f197b9860fe139167f4",
+          "test/binding_scope.xl": "236720c2f0079a15fdebb52e88fc648cc1d410cd564d251e49ef38248f21cf23",
+          "test/callback_errors.xl": "9887d68cd61ae20482d7982a55905af5109b47737825072b74f3eb5607afb3cb",
+          "test/worker.xl": "7b5633cea2a84f994f6dd60d49a354a2bffaeb3d89be7c209df507a27af501f7",
+          "examples/startup.xl": "0c469fb81975b4482ae5978e90e371e5147ea62b05a0056f017a137436e8d2db",
+          "test/creation.xl": "3fa99e9dcdfa1e82339600b6ab58de82992dd61e3b49cda7594f1a2082a2d93d",
+          "examples/expand_label.xl": "d825304f595c286c1040ac4e365933a395060376bff0fb3842126d4b84ab7bb0",
+          "test/owner_cleanup.xl": "35c6ee9c440547a917bcbf641db2a583bd4e8fc01f02574ff069aff514951ac6",
+          "examples/packing_preview.xl": "e9bb6afb923c0c309d0b813964d5bc3a0a89540469cea3ac05db22ce1a874f65",
+          "examples/stock_report.xl": "ade45c743d1bf32b4f177844812c9aae86b1a4efc6e5ce8a130108020a0dde8d",
+          "test/worker_close.xl": "910c7d7b5cf76a51c0f21307087d52488410dfbf3d986e2809928199993a7ad2",
+          "examples/shift_handover.xl": "d0dff9c1b24166921f44bf4cb75cbf27a571dacf6ddc8d0a28e167a1b4990800",
+          "test/json_handler.xl": "4187a819cabb7ca9cd22a7f6a5c6323ebb029396376ef1151e4d5efae581733c",
+          "examples/shipping_fee.xl": "efeb3b53990a44d577ca0541b802b21889eb9be3f6f42fbbc0f1b768362eff86",
+          "test/json_bridge.xl": "ecbd64db49d66f8c41101ff3fa839259bd8c6542188b428def203671a7599edb",
+          "test/file_url.xl": "bb891d497cbba58773f9abe0c65b62bcfa396836238dd0e8425bbc9c14251504",
+          "test/file_navigation.xl": "60208feafd509e0668804364a72e6bf8fa1481ea5311a56bec593ae48bc5aa71",
+          "examples/dispatch_manual.xl": "a93f5d2b43fa803cf390e4dd3fa7030aced3bf5b127bffdca40351c20bb0c3a8",
+          "examples/pick_list.xl": "c28707e92ac41c4f4d62fcf8cbff079f71998a4ea3e4eadb36b9f2795deaeed9",
+          "test/reply_values.xl": "519c7e5a07b684b19e42f3a6d47a5ba7a870d073063e4347d764e990b56ee6f5",
+          "examples/order_preview.xl": "195c39f7f38b83a9d2f49672b7f41e142126c3813817fb49656de356fbbd3229",
+          "test/siblings.xl": "2de788db2f71023f35054688c5854381996e3c419bde112d1fb601cb27e9c6b7",
+          "test/sibling_errors.xl": "ad501f0014d93eae1a680b0bd2e51faa2e1a2e73a12f3e5b8bc8eca309fb29de"
+        },
+        "results": [
+          {
+            "case": "examples/window.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/status.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/synchronous.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/synchronous.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/binding_scope.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/callback_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/worker.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/startup.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/creation.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/expand_label.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/owner_cleanup.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/packing_preview.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/stock_report.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/worker_close.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/shift_handover.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/json_handler.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/shipping_fee.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/json_bridge.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/file_url.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/file_navigation.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/dispatch_manual.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/pick_list.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/reply_values.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/order_preview.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/siblings.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/sibling_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/webview_binding_abi.h": "02b034350819cb72fed09a17f3f208df7a33e63b7eb2667b2af80d8fe301a203"
+        }
+      },
+      "backend": "WebView2 on a private Win32 desktop"
+    },
+    "linux_x64": {
+      "host": {
+        "platform": "linux_x64",
+        "manifest_sha256": "4b24e33a81a18d7d351295c5beb3a4032cf1e9b9bda58dea4418b1cfe2fb7236",
+        "cli_sha256": "eab35312936d5cbede6e5d76ebac82f9fff7544588383dbe5fe566a8e451202f",
+        "runtime_sha256": {
+          "xl": "eab35312936d5cbede6e5d76ebac82f9fff7544588383dbe5fe566a8e451202f",
+          "libxl.so": "af1d78e2588a3a0965e8c1653bcfc5680605880f6c9e2d11cf8db79127b5bc65",
+          "libxlc.so": "c3ad48118adc8037be39f10b3d45e1b0af24ed4d241a26b9f70f342d715b1cb9"
+        },
+        "binding_sha256": "0e49287c0c51067f9f056a90b49036c069ab8507a198d7e6a8cbe23f99eea72e",
+        "sdk_header_sha256": "b7ee9f1d01a136d7cb58865cb6154d54cbe0e40392a949ce802268db7ba67d7e",
+        "nativeEmbedding": true,
+        "slotLifetime": true,
+        "results": [
+          {
+            "case": "test/hosted.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/unavailable.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/native_close.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/window_layout.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "failureCondition": "no GTK display",
+        "inputs": {
+          "xlang.package.json": "4b24e33a81a18d7d351295c5beb3a4032cf1e9b9bda58dea4418b1cfe2fb7236",
+          "native/libxlang_webview.so": "6214a7e55a682e8344c4231336ce63645d447ecc2a865cf056664931d53ae431",
+          "native/libwebview.so": "c788970c91122851396cbda2c03e79d4476accce1b046c9d421dad1c72be6723",
+          "include/webview_binding_abi.h": "02b034350819cb72fed09a17f3f208df7a33e63b7eb2667b2af80d8fe301a203",
+          "src/webview.xl": "8b3b173f52113b846a10d834b09f05aa0043592b4f8525c8233d9f8b8e9147cf",
+          "test/hosted.xl": "00948535f555bcda75c682b8a1fbd3be88167b174026b9281d9f9938b424c328",
+          "test/unavailable.xl": "ee7073bec36da77abb674b524db73207e38b6ac3c4f8317d67827331c68b16a3",
+          "test/native_close.xl": "451251ad5e69186fcf2f6d5747d27bc13be310500ad0c5b06161e312477969ce",
+          "test/window_layout.xl": "d88cfafb748ec7bf4cb6aadac04849b3858c4370eed9b6ce9362bb517cf2a728",
+          "test/host_fixture.c": "0975d503e4db908d3ef267713ff7ab9c26cff8b940377ae19e117c65cdb96e92",
+          "test/host_fixture.xl": "bed5dc2ef83691859df6398da55917943a66ab30d94ed80ab3ffcdf5d4b0a7aa",
+          "test/embedding.c": "d95c3f45bad8642c7f2c14dd5c4558fb50fb6debd3e1ac0689cb873667633bea",
+          "test/slot_lifetime.c": "eacd48b3319e6b17bd5e40f62738320f0084b68c5e4e67110c591fa16325d974"
+        },
+        "creationDiagnostics": true,
+        "diagnosticsHeaderSha256": "77309676b78e804489a12a13767069d805c6eccab66a062c33132eabf7e15adb"
+      },
+      "results": [
+        {
+          "case": "examples/window.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/integration.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/status.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/synchronous.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/synchronous.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/binding_scope.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/callback_errors.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/worker.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/startup.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/creation.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/expand_label.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/owner_cleanup.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/packing_preview.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/stock_report.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/worker_close.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/shift_handover.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/json_handler.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/shipping_fee.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/json_bridge.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/file_url.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/file_navigation.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/dispatch_manual.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/pick_list.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/reply_values.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/order_preview.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/siblings.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/sibling_errors.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/hosted.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/unavailable.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/native_close.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/window_layout.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ],
+      "standard": {
+        "package": "webview",
+        "platform": "linux_x64",
+        "backend_version": "webview 0.12.0",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl": "eab35312936d5cbede6e5d76ebac82f9fff7544588383dbe5fe566a8e451202f",
+          "libxl.so": "af1d78e2588a3a0965e8c1653bcfc5680605880f6c9e2d11cf8db79127b5bc65",
+          "libxlc.so": "c3ad48118adc8037be39f10b3d45e1b0af24ed4d241a26b9f70f342d715b1cb9"
+        },
+        "manifest_sha256": "4b24e33a81a18d7d351295c5beb3a4032cf1e9b9bda58dea4418b1cfe2fb7236",
+        "native_sha256": {
+          "libwebview.so": "c788970c91122851396cbda2c03e79d4476accce1b046c9d421dad1c72be6723",
+          "libxlang_webview.so": "6214a7e55a682e8344c4231336ce63645d447ecc2a865cf056664931d53ae431"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {
+          "examples/dispatch_manual.html": "c72f879af3b2ba3fd1034fe24c42b41aebbbaba622e122418cbc52b6d936a29e",
+          "test/embedding.c": "d95c3f45bad8642c7f2c14dd5c4558fb50fb6debd3e1ac0689cb873667633bea",
+          "test/unavailable.xl": "ee7073bec36da77abb674b524db73207e38b6ac3c4f8317d67827331c68b16a3"
+        },
+        "source_sha256": {
+          "src/webview.xl": "8b3b173f52113b846a10d834b09f05aa0043592b4f8525c8233d9f8b8e9147cf",
+          "test/unavailable.xl": "ee7073bec36da77abb674b524db73207e38b6ac3c4f8317d67827331c68b16a3",
+          "examples/window.xl": "effcd089b12807451dae85ec4a5b5e439e332ceda858767f3ad4535fe3d08867",
+          "test/integration.xl": "bb791e39fbd40fb4cb30dd309b3ed97b14f6d30e80b57104ce88c435438bed48",
+          "test/status.xl": "b14f4295ecf4659077e540c7bfabda14d6b552202aea6d2a27ae278c1521c2b3",
+          "examples/synchronous.xl": "627e092e218d6e2b17fc3311408650c255b4a978cdf24e3debb03af099cf2e21",
+          "test/synchronous.xl": "c51a8c5a0871cf77e0ed034ad9ebc259ffdb2932a8669f197b9860fe139167f4",
+          "test/binding_scope.xl": "236720c2f0079a15fdebb52e88fc648cc1d410cd564d251e49ef38248f21cf23",
+          "test/callback_errors.xl": "9887d68cd61ae20482d7982a55905af5109b47737825072b74f3eb5607afb3cb",
+          "test/worker.xl": "7b5633cea2a84f994f6dd60d49a354a2bffaeb3d89be7c209df507a27af501f7",
+          "examples/startup.xl": "0c469fb81975b4482ae5978e90e371e5147ea62b05a0056f017a137436e8d2db",
+          "test/creation.xl": "3fa99e9dcdfa1e82339600b6ab58de82992dd61e3b49cda7594f1a2082a2d93d",
+          "examples/expand_label.xl": "d825304f595c286c1040ac4e365933a395060376bff0fb3842126d4b84ab7bb0",
+          "test/owner_cleanup.xl": "35c6ee9c440547a917bcbf641db2a583bd4e8fc01f02574ff069aff514951ac6",
+          "examples/packing_preview.xl": "e9bb6afb923c0c309d0b813964d5bc3a0a89540469cea3ac05db22ce1a874f65",
+          "examples/stock_report.xl": "ade45c743d1bf32b4f177844812c9aae86b1a4efc6e5ce8a130108020a0dde8d",
+          "test/worker_close.xl": "910c7d7b5cf76a51c0f21307087d52488410dfbf3d986e2809928199993a7ad2",
+          "examples/shift_handover.xl": "d0dff9c1b24166921f44bf4cb75cbf27a571dacf6ddc8d0a28e167a1b4990800",
+          "test/json_handler.xl": "4187a819cabb7ca9cd22a7f6a5c6323ebb029396376ef1151e4d5efae581733c",
+          "examples/shipping_fee.xl": "efeb3b53990a44d577ca0541b802b21889eb9be3f6f42fbbc0f1b768362eff86",
+          "test/json_bridge.xl": "ecbd64db49d66f8c41101ff3fa839259bd8c6542188b428def203671a7599edb",
+          "test/file_url.xl": "bb891d497cbba58773f9abe0c65b62bcfa396836238dd0e8425bbc9c14251504",
+          "test/file_navigation.xl": "60208feafd509e0668804364a72e6bf8fa1481ea5311a56bec593ae48bc5aa71",
+          "examples/dispatch_manual.xl": "a93f5d2b43fa803cf390e4dd3fa7030aced3bf5b127bffdca40351c20bb0c3a8",
+          "examples/pick_list.xl": "c28707e92ac41c4f4d62fcf8cbff079f71998a4ea3e4eadb36b9f2795deaeed9",
+          "test/reply_values.xl": "519c7e5a07b684b19e42f3a6d47a5ba7a870d073063e4347d764e990b56ee6f5",
+          "examples/order_preview.xl": "195c39f7f38b83a9d2f49672b7f41e142126c3813817fb49656de356fbbd3229",
+          "test/siblings.xl": "2de788db2f71023f35054688c5854381996e3c419bde112d1fb601cb27e9c6b7",
+          "test/sibling_errors.xl": "ad501f0014d93eae1a680b0bd2e51faa2e1a2e73a12f3e5b8bc8eca309fb29de"
+        },
+        "results": [
+          {
+            "case": "examples/window.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/status.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/synchronous.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/synchronous.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/binding_scope.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/callback_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/worker.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/startup.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/creation.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/expand_label.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/owner_cleanup.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/packing_preview.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/stock_report.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/worker_close.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/shift_handover.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/json_handler.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/shipping_fee.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/json_bridge.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/file_url.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/file_navigation.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/dispatch_manual.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/pick_list.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/reply_values.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/order_preview.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/siblings.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/sibling_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/webview_binding_abi.h": "02b034350819cb72fed09a17f3f208df7a33e63b7eb2667b2af80d8fe301a203"
+        }
+      },
+      "backend": "WebKitGTK 2.50.6, GTK 3.24.38, Xvfb on isolated Linux x86_64 QEMU TCG"
+    }
+  },
+  "linuxFileSetup": {
+    "before": "application/octet-stream",
+    "after": "text/html",
+    "command": "update-mime-database /usr/share/mime"
+  },
+  "slotFixture": {
+    "linux": "GCC 12.2 ASan, leak detection, UBSan halt_on_error. No diagnostics.",
+    "windows": "MinGW GCC, private desktop. Same gate and reuse assertions."
+  },
+  "windowsStockBackendRegression": {
+    "passedCases": 31,
+    "nativeSha256": {
+      "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+      "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+      "libwebview-0.12.dll": "a13223bb4aa6019c26bba4c15f5883c3d08fd0cb9f5b3953c6a408c98cbb34fc",
+      "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+      "xlang_webview.dll": "58edded4d3ad32e5efc75e0383b71faa3ac58d20dc721db998647935fb84ceb2"
+    },
+    "manifestSha256": "56227cffd49ee5e9d80bbd3ad7870a2d9a37948afd89216fda53ee7b5ae494de",
+    "detail": "Same new binding on the original 0.12.0 DLL, generic creation error as expected. Excluded from totals."
+  },
+  "tests": [
+    "Read UTF-8 titles, frame resizing state, Win32 min/max tracking sizes and GTK 3 size requests from the native window. Confirm that expanding a parcel label changes actual DOM width and reveals the CSS detail section. The GTK getter does not verify enforcement of maximum geometry. Physical dragging and display migration are outside this test.",
+    "Release the last window reference from another thread with the GUI loop stopped and collect on the creator. Check address reuse, delayed notifications, a race with dispatch, out-of-memory callback teardown, rejected dispatch, transient destroy failure and retry in a native fixture. Render a live packing list and collect after the calculation thread exits.",
+    "Convert local absolute file paths to UTF-8 percent-encoded URLs. Visit a trusted file with Unicode, space, hash and percent escapes in its name. Check the protocol, station, list length, fragment, query and retained bindings after replacing an inline page.",
+    "The shipping example runs the same JSON argument mapping as the page bridge and checks UTF-8 and NUL in the address, the base price and both sides of a weight step. Live pages check null, arrays, objects, control characters, nonzero promise status, duplicate bindings, after-close status and propagating a handler exception through the run loop.",
+    "The stock 0.12 resolve schedules work which retains the engine pointer. Managed synchronous, worker and error replies copy the escaped arguments to one cancellable dispatch. Delivery uses the pinned onReply protocol through webview_eval. The raw C compatibility entry point still forwards webview_return.",
+    "The page in pick_list handles out-of-order fulfillment and rejection by request ID. reply_values verifies non-ASCII, escaped delimiters, whitespace and invalid JSON. worker_close posts a reply without pumping before close. hosted reuses the same external host and pumps the replacement.",
+    "Native slot fixture injects allocation and dispatch errors, mutates inputs after submission, checks minimum signed status, repeated delivery, script deferral, cancellation after native close and stale tokens after address reuse."
+  ],
+  "backendInputs": {
+    "wv213s": {
+      "notices/libgcc-COPYING.RUNTIME": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+      "notices/libgcc-COPYING3": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+      "notices/libstdc++-COPYING.RUNTIME": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+      "notices/libstdc++-COPYING3": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+      "notices/libwinpthread-COPYING": "63263614cdd29f2f93cba85e992f041b31f9fc7b4033692f31269489a8a1b177",
+      "notices/webview-LICENSE": "22c4c38a605ae5362bdbd795b4358f3599c7a7e58d4824c4ed55e3be192386e0",
+      "native/libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+      "native/libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+      "native/libwebview-0.12.dll": "a13223bb4aa6019c26bba4c15f5883c3d08fd0cb9f5b3953c6a408c98cbb34fc",
+      "native/libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca"
+    },
+    "wv213b": {
+      "notices/libgcc-COPYING.RUNTIME": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+      "notices/libgcc-COPYING3": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+      "notices/libstdc++-COPYING.RUNTIME": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+      "notices/libstdc++-COPYING3": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+      "notices/libwinpthread-COPYING": "63263614cdd29f2f93cba85e992f041b31f9fc7b4033692f31269489a8a1b177",
+      "notices/LICENSE.txt": "0af8f1b807512aae39c2ac1aa4d0cae65cabecb6fd554b8439a5162a0d6eca55",
+      "notices/webview-LICENSE": "22c4c38a605ae5362bdbd795b4358f3599c7a7e58d4824c4ed55e3be192386e0",
+      "native/libwebview-0.12.dll": "ce788fbd2d6473fc2d6d564167aec30e91944217b04c9c13c2022d1632aaa7c7"
+    }
+  },
+  "apiComparison": {
+    "wv213b": {
+      "package": "webview",
+      "version": "2.13.0",
+      "platform": "win_x64",
+      "headerSha256": "b1ff6e11431d031e5f7917e5301f4bcdf3910a2763a0720abfd291994eee7f7b",
+      "receiptSha256": "b697f83b3209814214c99cf96de5b4ed03deaeab9381a728918b5a5f2c74cc47",
+      "manifestSha256": "40ec139c8142a896c8e4f2f2be9d22c6399e0280cc2eb361f4369f3712b499f6",
+      "runtimeSha256": "ce788fbd2d6473fc2d6d564167aec30e91944217b04c9c13c2022d1632aaa7c7",
+      "bridgeSha256": "b94a36838313d36e3651ba07ca93aa717c71d0c959c2449908d2c94c08234108",
+      "versionFields": {
+        "version.major": [
+          0,
+          4
+        ],
+        "version.minor": [
+          4,
+          4
+        ],
+        "version.patch": [
+          8,
+          4
+        ],
+        "version_number": [
+          12,
+          32
+        ],
+        "pre_release": [
+          44,
+          48
+        ],
+        "build_metadata": [
+          92,
+          48
+        ]
+      },
+      "constants": {
+        "WEBVIEW_VERSION_MAJOR": 0,
+        "WEBVIEW_VERSION_MINOR": 12,
+        "WEBVIEW_VERSION_PATCH": 0,
+        "WEBVIEW_VERSION_NUMBER": "0.12.0",
+        "WEBVIEW_VERSION_PRE_RELEASE": "",
+        "WEBVIEW_VERSION_BUILD_METADATA": "",
+        "WEBVIEW_HINT_NONE": 0,
+        "WEBVIEW_HINT_MIN": 1,
+        "WEBVIEW_HINT_MAX": 2,
+        "WEBVIEW_HINT_FIXED": 3,
+        "WEBVIEW_NATIVE_HANDLE_KIND_UI_WINDOW": 0,
+        "WEBVIEW_NATIVE_HANDLE_KIND_UI_WIDGET": 1,
+        "WEBVIEW_NATIVE_HANDLE_KIND_BROWSER_CONTROLLER": 2,
+        "WEBVIEW_ERROR_MISSING_DEPENDENCY": -5,
+        "WEBVIEW_ERROR_CANCELED": -4,
+        "WEBVIEW_ERROR_INVALID_STATE": -3,
+        "WEBVIEW_ERROR_INVALID_ARGUMENT": -2,
+        "WEBVIEW_ERROR_UNSPECIFIED": -1,
+        "WEBVIEW_ERROR_OK": 0,
+        "WEBVIEW_ERROR_DUPLICATE": 1,
+        "WEBVIEW_ERROR_NOT_FOUND": 2
+      },
+      "functions": {
+        "webview_create": {
+          "bridge": "xl_webview_session_create",
+          "alias": "_create",
+          "method": "tryCreate",
+          "case": "test/status.xl"
+        },
+        "webview_destroy": {
+          "bridge": "xl_webview_session_close",
+          "alias": "_closeSession",
+          "method": "closeStatus",
+          "case": "test/status.xl"
+        },
+        "webview_run": {
+          "bridge": "xl_webview_run",
+          "alias": "_run",
+          "method": "run",
+          "case": "test/integration.xl"
+        },
+        "webview_terminate": {
+          "bridge": "xl_webview_session_stop",
+          "alias": "_stop",
+          "method": "stop",
+          "case": "test/integration.xl"
+        },
+        "webview_dispatch": {
+          "bridge": "xl_webview_session_dispatch",
+          "alias": "_dispatch",
+          "method": "dispatch",
+          "case": "test/integration.xl"
+        },
+        "webview_get_window": {
+          "bridge": "xl_webview_window",
+          "alias": "_window",
+          "method": "nativeWindow",
+          "case": "test/integration.xl"
+        },
+        "webview_get_native_handle": {
+          "bridge": "xl_webview_native_handle",
+          "alias": "_handle",
+          "method": "nativeHandle",
+          "case": "test/integration.xl"
+        },
+        "webview_set_title": {
+          "bridge": "xl_webview_title",
+          "alias": "_title",
+          "method": "title",
+          "case": "test/integration.xl"
+        },
+        "webview_set_size": {
+          "bridge": "xl_webview_size",
+          "alias": "_size",
+          "method": "size",
+          "case": "test/integration.xl"
+        },
+        "webview_navigate": {
+          "bridge": "xl_webview_url",
+          "alias": "_url",
+          "method": "navigateStatus",
+          "case": "test/status.xl"
+        },
+        "webview_set_html": {
+          "bridge": "xl_webview_html",
+          "alias": "_html",
+          "method": "html",
+          "case": "test/integration.xl"
+        },
+        "webview_init": {
+          "bridge": "xl_webview_init",
+          "alias": "_init",
+          "method": "init",
+          "case": "test/integration.xl"
+        },
+        "webview_eval": {
+          "bridge": "xl_webview_eval",
+          "alias": "_eval",
+          "method": "evalStatus",
+          "case": "test/status.xl"
+        },
+        "webview_bind": {
+          "bridge": "xl_webview_bind",
+          "alias": "_bind",
+          "method": "bind",
+          "case": "test/integration.xl"
+        },
+        "webview_unbind": {
+          "bridge": "xl_webview_unbind",
+          "alias": "_unbind",
+          "method": "unbind",
+          "case": "test/integration.xl"
+        },
+        "webview_return": {
+          "bridge": "xl_webview_session_return",
+          "alias": "_sessionReply",
+          "method": "returnStatus",
+          "case": "test/status.xl",
+          "nativeWrapper": "xl_webview_return",
+          "managedAdapter": "Cancellable GUI dispatch and evaluation of the copied reply"
+        },
+        "webview_version": {
+          "bridge": "xl_webview_version",
+          "alias": "_version",
+          "method": "version",
+          "case": "test/integration.xl"
+        }
+      },
+      "scope": "Pinned C signatures, version layout, constants, linked symbols, xlang declarations and representative passing tests. No inference of exhaustive runtime branch coverage."
+    },
+    "wv213s": {
+      "package": "webview",
+      "version": "2.13.0",
+      "platform": "win_x64",
+      "headerSha256": "b1ff6e11431d031e5f7917e5301f4bcdf3910a2763a0720abfd291994eee7f7b",
+      "receiptSha256": "2c1e54ae5cbf92b29ca2d06ca7d359778a213e0d2fb10073211a6cfd9ef68bc1",
+      "manifestSha256": "56227cffd49ee5e9d80bbd3ad7870a2d9a37948afd89216fda53ee7b5ae494de",
+      "runtimeSha256": "a13223bb4aa6019c26bba4c15f5883c3d08fd0cb9f5b3953c6a408c98cbb34fc",
+      "bridgeSha256": "58edded4d3ad32e5efc75e0383b71faa3ac58d20dc721db998647935fb84ceb2",
+      "versionFields": {
+        "version.major": [
+          0,
+          4
+        ],
+        "version.minor": [
+          4,
+          4
+        ],
+        "version.patch": [
+          8,
+          4
+        ],
+        "version_number": [
+          12,
+          32
+        ],
+        "pre_release": [
+          44,
+          48
+        ],
+        "build_metadata": [
+          92,
+          48
+        ]
+      },
+      "constants": {
+        "WEBVIEW_VERSION_MAJOR": 0,
+        "WEBVIEW_VERSION_MINOR": 12,
+        "WEBVIEW_VERSION_PATCH": 0,
+        "WEBVIEW_VERSION_NUMBER": "0.12.0",
+        "WEBVIEW_VERSION_PRE_RELEASE": "",
+        "WEBVIEW_VERSION_BUILD_METADATA": "",
+        "WEBVIEW_HINT_NONE": 0,
+        "WEBVIEW_HINT_MIN": 1,
+        "WEBVIEW_HINT_MAX": 2,
+        "WEBVIEW_HINT_FIXED": 3,
+        "WEBVIEW_NATIVE_HANDLE_KIND_UI_WINDOW": 0,
+        "WEBVIEW_NATIVE_HANDLE_KIND_UI_WIDGET": 1,
+        "WEBVIEW_NATIVE_HANDLE_KIND_BROWSER_CONTROLLER": 2,
+        "WEBVIEW_ERROR_MISSING_DEPENDENCY": -5,
+        "WEBVIEW_ERROR_CANCELED": -4,
+        "WEBVIEW_ERROR_INVALID_STATE": -3,
+        "WEBVIEW_ERROR_INVALID_ARGUMENT": -2,
+        "WEBVIEW_ERROR_UNSPECIFIED": -1,
+        "WEBVIEW_ERROR_OK": 0,
+        "WEBVIEW_ERROR_DUPLICATE": 1,
+        "WEBVIEW_ERROR_NOT_FOUND": 2
+      },
+      "functions": {
+        "webview_create": {
+          "bridge": "xl_webview_session_create",
+          "alias": "_create",
+          "method": "tryCreate",
+          "case": "test/status.xl"
+        },
+        "webview_destroy": {
+          "bridge": "xl_webview_session_close",
+          "alias": "_closeSession",
+          "method": "closeStatus",
+          "case": "test/status.xl"
+        },
+        "webview_run": {
+          "bridge": "xl_webview_run",
+          "alias": "_run",
+          "method": "run",
+          "case": "test/integration.xl"
+        },
+        "webview_terminate": {
+          "bridge": "xl_webview_session_stop",
+          "alias": "_stop",
+          "method": "stop",
+          "case": "test/integration.xl"
+        },
+        "webview_dispatch": {
+          "bridge": "xl_webview_session_dispatch",
+          "alias": "_dispatch",
+          "method": "dispatch",
+          "case": "test/integration.xl"
+        },
+        "webview_get_window": {
+          "bridge": "xl_webview_window",
+          "alias": "_window",
+          "method": "nativeWindow",
+          "case": "test/integration.xl"
+        },
+        "webview_get_native_handle": {
+          "bridge": "xl_webview_native_handle",
+          "alias": "_handle",
+          "method": "nativeHandle",
+          "case": "test/integration.xl"
+        },
+        "webview_set_title": {
+          "bridge": "xl_webview_title",
+          "alias": "_title",
+          "method": "title",
+          "case": "test/integration.xl"
+        },
+        "webview_set_size": {
+          "bridge": "xl_webview_size",
+          "alias": "_size",
+          "method": "size",
+          "case": "test/integration.xl"
+        },
+        "webview_navigate": {
+          "bridge": "xl_webview_url",
+          "alias": "_url",
+          "method": "navigateStatus",
+          "case": "test/status.xl"
+        },
+        "webview_set_html": {
+          "bridge": "xl_webview_html",
+          "alias": "_html",
+          "method": "html",
+          "case": "test/integration.xl"
+        },
+        "webview_init": {
+          "bridge": "xl_webview_init",
+          "alias": "_init",
+          "method": "init",
+          "case": "test/integration.xl"
+        },
+        "webview_eval": {
+          "bridge": "xl_webview_eval",
+          "alias": "_eval",
+          "method": "evalStatus",
+          "case": "test/status.xl"
+        },
+        "webview_bind": {
+          "bridge": "xl_webview_bind",
+          "alias": "_bind",
+          "method": "bind",
+          "case": "test/integration.xl"
+        },
+        "webview_unbind": {
+          "bridge": "xl_webview_unbind",
+          "alias": "_unbind",
+          "method": "unbind",
+          "case": "test/integration.xl"
+        },
+        "webview_return": {
+          "bridge": "xl_webview_session_return",
+          "alias": "_sessionReply",
+          "method": "returnStatus",
+          "case": "test/status.xl",
+          "nativeWrapper": "xl_webview_return",
+          "managedAdapter": "Cancellable GUI dispatch and evaluation of the copied reply"
+        },
+        "webview_version": {
+          "bridge": "xl_webview_version",
+          "alias": "_version",
+          "method": "version",
+          "case": "test/integration.xl"
+        }
+      },
+      "scope": "Pinned C signatures, version layout, constants, linked symbols, xlang declarations and representative passing tests. No inference of exhaustive runtime branch coverage."
+    },
+    "linux_x64": {
+      "package": "webview",
+      "version": "2.13.0",
+      "platform": "linux_x64",
+      "headerSha256": "b7ee9f1d01a136d7cb58865cb6154d54cbe0e40392a949ce802268db7ba67d7e",
+      "receiptSha256": "81389834d8548f824e5cf4d66f38d148fb552aa8683ea9f0db46736f75bca90d",
+      "manifestSha256": "4b24e33a81a18d7d351295c5beb3a4032cf1e9b9bda58dea4418b1cfe2fb7236",
+      "runtimeSha256": "c788970c91122851396cbda2c03e79d4476accce1b046c9d421dad1c72be6723",
+      "bridgeSha256": "6214a7e55a682e8344c4231336ce63645d447ecc2a865cf056664931d53ae431",
+      "versionFields": {
+        "version.major": [
+          0,
+          4
+        ],
+        "version.minor": [
+          4,
+          4
+        ],
+        "version.patch": [
+          8,
+          4
+        ],
+        "version_number": [
+          12,
+          32
+        ],
+        "pre_release": [
+          44,
+          48
+        ],
+        "build_metadata": [
+          92,
+          48
+        ]
+      },
+      "constants": {
+        "WEBVIEW_VERSION_MAJOR": 0,
+        "WEBVIEW_VERSION_MINOR": 12,
+        "WEBVIEW_VERSION_PATCH": 0,
+        "WEBVIEW_VERSION_NUMBER": "0.12.0",
+        "WEBVIEW_VERSION_PRE_RELEASE": "",
+        "WEBVIEW_VERSION_BUILD_METADATA": "",
+        "WEBVIEW_HINT_NONE": 0,
+        "WEBVIEW_HINT_MIN": 1,
+        "WEBVIEW_HINT_MAX": 2,
+        "WEBVIEW_HINT_FIXED": 3,
+        "WEBVIEW_NATIVE_HANDLE_KIND_UI_WINDOW": 0,
+        "WEBVIEW_NATIVE_HANDLE_KIND_UI_WIDGET": 1,
+        "WEBVIEW_NATIVE_HANDLE_KIND_BROWSER_CONTROLLER": 2,
+        "WEBVIEW_ERROR_MISSING_DEPENDENCY": -5,
+        "WEBVIEW_ERROR_CANCELED": -4,
+        "WEBVIEW_ERROR_INVALID_STATE": -3,
+        "WEBVIEW_ERROR_INVALID_ARGUMENT": -2,
+        "WEBVIEW_ERROR_UNSPECIFIED": -1,
+        "WEBVIEW_ERROR_OK": 0,
+        "WEBVIEW_ERROR_DUPLICATE": 1,
+        "WEBVIEW_ERROR_NOT_FOUND": 2
+      },
+      "functions": {
+        "webview_create": {
+          "bridge": "xl_webview_session_create",
+          "alias": "_create",
+          "method": "tryCreate",
+          "case": "test/status.xl"
+        },
+        "webview_destroy": {
+          "bridge": "xl_webview_session_close",
+          "alias": "_closeSession",
+          "method": "closeStatus",
+          "case": "test/status.xl"
+        },
+        "webview_run": {
+          "bridge": "xl_webview_run",
+          "alias": "_run",
+          "method": "run",
+          "case": "test/integration.xl"
+        },
+        "webview_terminate": {
+          "bridge": "xl_webview_session_stop",
+          "alias": "_stop",
+          "method": "stop",
+          "case": "test/integration.xl"
+        },
+        "webview_dispatch": {
+          "bridge": "xl_webview_session_dispatch",
+          "alias": "_dispatch",
+          "method": "dispatch",
+          "case": "test/integration.xl"
+        },
+        "webview_get_window": {
+          "bridge": "xl_webview_window",
+          "alias": "_window",
+          "method": "nativeWindow",
+          "case": "test/integration.xl"
+        },
+        "webview_get_native_handle": {
+          "bridge": "xl_webview_native_handle",
+          "alias": "_handle",
+          "method": "nativeHandle",
+          "case": "test/integration.xl"
+        },
+        "webview_set_title": {
+          "bridge": "xl_webview_title",
+          "alias": "_title",
+          "method": "title",
+          "case": "test/integration.xl"
+        },
+        "webview_set_size": {
+          "bridge": "xl_webview_size",
+          "alias": "_size",
+          "method": "size",
+          "case": "test/integration.xl"
+        },
+        "webview_navigate": {
+          "bridge": "xl_webview_url",
+          "alias": "_url",
+          "method": "navigateStatus",
+          "case": "test/status.xl"
+        },
+        "webview_set_html": {
+          "bridge": "xl_webview_html",
+          "alias": "_html",
+          "method": "html",
+          "case": "test/integration.xl"
+        },
+        "webview_init": {
+          "bridge": "xl_webview_init",
+          "alias": "_init",
+          "method": "init",
+          "case": "test/integration.xl"
+        },
+        "webview_eval": {
+          "bridge": "xl_webview_eval",
+          "alias": "_eval",
+          "method": "evalStatus",
+          "case": "test/status.xl"
+        },
+        "webview_bind": {
+          "bridge": "xl_webview_bind",
+          "alias": "_bind",
+          "method": "bind",
+          "case": "test/integration.xl"
+        },
+        "webview_unbind": {
+          "bridge": "xl_webview_unbind",
+          "alias": "_unbind",
+          "method": "unbind",
+          "case": "test/integration.xl"
+        },
+        "webview_return": {
+          "bridge": "xl_webview_session_return",
+          "alias": "_sessionReply",
+          "method": "returnStatus",
+          "case": "test/status.xl",
+          "nativeWrapper": "xl_webview_return",
+          "managedAdapter": "Cancellable GUI dispatch and evaluation of the copied reply"
+        },
+        "webview_version": {
+          "bridge": "xl_webview_version",
+          "alias": "_version",
+          "method": "version",
+          "case": "test/integration.xl"
+        }
+      },
+      "scope": "Pinned C signatures, version layout, constants, linked symbols, xlang declarations and representative passing tests. No inference of exhaustive runtime branch coverage."
+    }
+  },
+  "reproduction": [
+    "Use the pinned SDK include tree, applying the GTK size patch only for Linux. Run tools/build_webview_runtime.py --check and stage with tools/stage_service_extlib.py webview --webview-diagnostics. Include the WebView2 SDK headers on Windows.",
+    "Run tools/check_webview_host.py and tools/check_native_extlib.py webview on that fresh root. Combined results include both disjoint suites exactly once.",
+    "Use tools/check_webview_api.py on each staged package, its matching --headers tree and its --qualification main receipt."
+  ],
+  "remaining": [
+    "No genuinely absent WebView2 installation or interactive manual usability test. C++ exception chains are copied on construction only. Application code must coordinate external host and worker lifetimes. If the loop has exited, the creator must drain outstanding cleanup after joining workers and before exiting its own thread. Arbitrary termination of the creator is not covered. Direct callers of the original raw C ABI must manage lifetime themselves. Concurrent independent GUI threads, user input outside the test harness, native window-manager destruction during script operations and exhaustive allocator failure injection remain open."
+  ]
+}
