@@ -1,0 +1,72 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_native_runs.py": "a6c719e0177792b6f55d26cf0198080a54710dab0af759496d7569b4911539dc",
+    "tools/check_xrt_shared_consumer.py": "54cf67d2ef0592920228fc81c418dcf6e5d7a69016a0a3d213403fb83955e4e0",
+    "tools/stage_xrt_providers.py": "ee552af37ec8522e5b79bb4cebc4db45ee5d48d93ef17c104b204facfe9976b3",
+    "tools/test_check_xrt_native_runs.py": "115ed5bff0023b838a65737cd8de998ccb22407aabe925370d102dcd44401472",
+    "tools/test_stage_xrt_providers.py": "11ef3b885fc725e3b4e656c5ee339472a01dd4a028e2a9bf45c1db7bc08aa1a5"
+  },
+  "unitTests": 42,
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "23ae2651f493a3400daa62adb66ffdedf28955cb713f2ef68ae147faf56ba0d4",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "extlibsSha256": "42847535438b013026acd3d2643b50730b50f95662fbf4581723d77a674636e8",
+    "packages": [
+      "xacme",
+      "xcron",
+      "xhttp",
+      "xhttp-client",
+      "xhttp-policy",
+      "xhttp-server",
+      "ximap",
+      "xjwt",
+      "xllm",
+      "xllm-session",
+      "xmail",
+      "xmqtt",
+      "xoauth2",
+      "xpop3",
+      "xredis",
+      "xrpc",
+      "xrudp",
+      "xsmtp",
+      "xssh",
+      "xtp",
+      "xwork",
+      "xws",
+      "xws-client",
+      "xws-group",
+      "xws-server"
+    ],
+    "modulesPerLinkage": 25,
+    "invocations": 100,
+    "physicalUnloads": 50,
+    "privateProviderCopies": 47,
+    "scope": "Windows installed native kit with 747 examples. Each standalone consumer calls one adapted starter twice, shuts down and verifies that the consumer and all its loaded providers leave the process."
+  },
+  "linux": {
+    "firstRun": "Rejected XWORK loadlibs after building its providers. The original verifier required exactly one element.",
+    "change": "Check ordered preloads against declared sibling versions, registered shared images and build hashes. Synthetic dependency-order checks only here. Linux native kit rebuild reported separately."
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "checks170/native/report.json": "58f359d1d20993a9cd4da064f468d6f017c5956150a9ba32fe38d08b7bcec027",
+    "guest169/vm.log": "6aaee99640b35887e17387ba69d64be3ad9fa9dd1d04a860880b4daabc6ef4bc",
+    "shared184/alltests2.log": "a0303d240dbe9fc0907fd241b304f7a8e262963f20bfeabb0e2ec53e300836f9",
+    "shared184/run/report.json": "656d966d2b32c8563470b71e9b5c6ccd7361c66015264aa99ba1f5c7ac6b94a6",
+    "shared184/run2/report.json": "5afafeef06edbc227aecd994fc7e6fd697442c2f7f865f316b21ffd487871eb3",
+    "shared184/run2.log": "773913957f77c3433a8cb9238766c6caa7aa17593e074b8909b6de9e7e0c1704"
+  }
+}

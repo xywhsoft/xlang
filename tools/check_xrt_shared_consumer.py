@@ -87,8 +87,13 @@ def exercise_module(image, deps, env, expected, timeout=180):
         code, stdout, stderr = None, exc.stdout or b"", exc.stderr or b""
     output = stdout.decode("utf8", errors="replace").strip()
     complete = "shared consumer and selected providers physically unloaded"
-    if code == 0 and sorted(output.splitlines()) == sorted([expected, expected, complete]):
-        return output
+    # The loader and the consumer buffer stdout separately. The completion
+    # line can precede the program output. Preserve the program's line order.
+    lines = output.splitlines()
+    if code == 0 and lines.count(complete) == 1:
+        lines.remove(complete)
+        if lines == expected.splitlines() * 2:
+            return output
 
     status = None if code is None else f"0x{code & 0xffffffff:08X}"
     failure = dict(exitCode=code, statusHex=status, timedOut=code is None, timeoutSeconds=timeout,

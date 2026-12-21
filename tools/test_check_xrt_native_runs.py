@@ -3,8 +3,37 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
-from check_xrt_native_runs import check_inputs, closure, digest
+from check_xrt_native_runs import check_inputs, closure, digest, exercise_module, starter_module
+
+
+class SharedStarters(unittest.TestCase):
+    def test_scheduler_helper_stays_outside_entry(self):
+        text = ("import xcron\nfunc notify() as bool\n    return true\nend\n"
+                "auto scheduler = open()\nscheduler.close()\n")
+        adapted = starter_module("xcron", text)
+        self.assertLess(adapted.index("func notify()"), adapted.index('export "exercise_xrt"'))
+        self.assertIn("    auto scheduler = open()\n    scheduler.close()\n", adapted)
+
+    def test_do_not_guess_a_new_entry(self):
+        for text in ("import xjwt\nprintln(1)", "import xjwt\nstring secret = value\nimport later"):
+            with self.subTest(), self.assertRaises(ValueError):
+                starter_module("xjwt", text)
+
+    def test_multiline_consumer_keeps_order_across_both_calls(self):
+        marker = "shared consumer and selected providers physically unloaded"
+        with TemporaryDirectory() as folder, patch("check_xrt_shared_consumer.subprocess.run") as run:
+            image = Path(folder) / "consumer.so"
+            image.write_bytes(b"fixture")
+            run.return_value.returncode = 0
+            run.return_value.stderr = b""
+            for text in (marker + "\na\nb\na\nb", "a\nb\na\nb\n" + marker):
+                run.return_value.stdout = text.encode()
+                self.assertEqual(exercise_module(image, [], {}, "a\nb"), text)
+            run.return_value.stdout = ("a\na\nb\nb\n" + marker).encode()
+            with self.assertRaisesRegex(RuntimeError, "unexpected output"):
+                exercise_module(image, [], {}, "a\nb")
 
 
 class NativeInputs(unittest.TestCase):
@@ -37,6 +66,20 @@ class NativeInputs(unittest.TestCase):
 
     def check(self, mode, report):
         return check_inputs(self.root, self.src, self.selected, self.variants, mode, report)
+
+    def test_shared_helper_must_be_an_unchanged_input(self):
+        helper = self.file("app/examples/loopback_peer.xl")
+        report = self.report("dynamic")
+
+        def check():
+            return check_inputs(self.root, self.src, self.selected, self.variants,
+                                "dynamic", report, helpers=[helper])
+
+        self.assertRaisesRegex(ValueError, "input mismatch", check)
+        report["files"].append(dict(path=str(helper), sha256=digest(helper)))
+        check()
+        helper.write_bytes(b"new content")
+        self.assertRaisesRegex(ValueError, "input mismatch", check)
 
     def test_transitive_provider_appears_once(self):
         self.assertEqual(self.selected, self.graph.keys())

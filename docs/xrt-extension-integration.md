@@ -4520,3 +4520,15 @@ python tools/check_xrt_companions.py --xl build/xrt-native-checked/win_x64/xl.ex
 ```
 
 Windows 原生版和 Linux x86_64 源码版各完成 8 次 JIT 和 8 次独立 AOT。四组程序分别演示 MQTT 编解码、TCP 回环、Redis 二进制与增量解码、Redis 单连接命令。归一换行后，所有输出均与原 xlang 范例一致。详见[双方源码、程序及输入报告记录](../dev/release-materials/provenance/xrt-example-pairs-20261221.json)。
+
+## 2026-12-21 复验 25 个包的共享模块卸载
+
+在经过 `check_xrt_examples.py --kit` 检查的原生安装目录上执行以下命令。测试把起步程序改写为导出入口，保留原来的辅助函数与相对导入。编译后核对实际使用的归档、动态库和程序导入表，再在独立进程中调用入口两次。只有两次输出顺序正确、清理成功且模块和对应的提供库都已卸载才算通过。
+
+```powershell
+python tools/check_xrt_native_runs.py --stage build/xrt-native-checked --shared --out build/xrt-shared --jobs 3 --timeout 1200
+```
+
+Windows 首轮漏复制了 XWS-Client 的回环辅助文件，24 包通过。补齐文件并核对输入摘要后，复跑全部 25 包，静态和动态两种链接共 50 个模块、100 次调用、50 次卸载通过。此结果覆盖起步程序，跨线程的长期任务和异步回调仍需专项检查。
+
+Linux 首次组装原生包时，校验器在 XWORK 构建完成后拒绝了包含依赖预加载的清单。Linux 生成器会把需要先加载的依赖放在自身动态库之前。校验器现在从已声明的同级包推导路径，检查版本、平台、顺序和构建记录里的动态库摘要。本批 42 项工具测试通过，Linux 全量组装另行复验。详见[共享模块和清单校验记录](../dev/release-materials/provenance/xrt-shared-starters-20261221.json)。

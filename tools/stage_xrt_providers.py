@@ -2,6 +2,7 @@
 
 from graphlib import TopologicalSorter
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -45,6 +46,55 @@ def build_hashes(name, report):
             report["variantManifestSha256"], report["archiveSha256"])
 
 
+def provider_image(package, manifest, platform, *, linked=None):
+    """Resolve the package's own image, checking any Linux dependency preloads.
+
+    stage_xrt_native emits deferred peers first and the local image last.
+    Derive all permitted sibling paths from the declared dependencies. Never
+    resolve an arbitrary ../ path from loadlibs. At build time linkedImages
+    also identifies the exact set of peers with a direct native dependency.
+    """
+    loads = manifest["loadlibs"]
+    if not isinstance(loads, list) or not loads:
+        raise ValueError(f"missing {package.name} load list")
+    image = member(package, loads[-1].removeprefix("./"))
+    if image.name != manifest["native"]["loadName"] or (manifest["links"] and manifest["links"] != loads):
+        raise ValueError(f"{package.name} native link and load paths differ")
+    if platform != "linux_x64" or (not loads[:-1] and not linked):
+        if len(loads) != 1:
+            raise ValueError(f"unexpected {package.name} dependency preloads")
+        return image
+
+    expected = []
+    for spec in manifest["dependencies"]:
+        name = spec["name"]
+        if not re.fullmatch(r"x[a-z0-9]+(?:-[a-z0-9]+)*", name):
+            raise ValueError(f"invalid provider name {name}")
+        peer = member(package.parent, name, directory=True)
+        data = read(member(peer, "xlang.package.json"))
+        if any(data[key] != spec[key] for key in ("name", "version", "abiVersion")):
+            raise ValueError(f"mismatched dependency {name}")
+        native = data.get("native")
+        if not native or data["links"]:
+            continue
+        if linked is not None and native["loadName"] not in linked:
+            continue
+        if (native["platform"] != platform or native["linkage"] != "dynamic"
+                or not native["singleton"] or not data["loadlibs"]):
+            raise ValueError(f"invalid deferred dependency {name}")
+        entry = member(peer, data["loadlibs"][-1].removeprefix("./"))
+        preload = f"../{name}/{entry.relative_to(peer).as_posix()}"
+        if linked is None and preload not in loads[:-1]:
+            continue
+        if (entry.name != native["loadName"] or digest(entry) != native["sha256"]
+                or linked is not None and linked[entry.name] != native["sha256"]):
+            raise ValueError(f"deferred dependency image mismatch for {name}")
+        expected.append(preload)
+    if expected != loads[:-1] or (expected and manifest["links"]):
+        raise ValueError(f"unexpected {package.name} dependency preloads")
+    return image
+
+
 def verify(package, source, sdk_hash, report):
     """Verify both variants against the audited source and the same builder run."""
     name = package.name
@@ -62,13 +112,10 @@ def verify(package, source, sdk_hash, report):
                    for n in (shared, static))):
         raise ValueError(f"{name} package identity, dependencies or platform changed")
     if (shared["linkage"] != "dynamic" or not shared["singleton"] or static["linkage"] != "static"
-            or len(manifest["loadlibs"]) != 1 or len(variant["links"]) != 1):
+            or len(variant["links"]) != 1):
         raise ValueError(f"invalid {name} native providers")
-    image = member(package, manifest["loadlibs"][0].removeprefix("./"))
+    image = provider_image(package, manifest, platform, linked=report.get("linkedImages", {}))
     archive = member(alternate.parent, variant["links"][0].removeprefix("./"))
-    if (image.name != shared["loadName"]
-            or manifest["links"] and manifest["links"] != manifest["loadlibs"]):
-        raise ValueError(f"{name} native link and load paths differ")
     actual = (sdk_hash, digest(main), digest(image), digest(alternate), digest(archive))
     if (actual != build_hashes(name, report) or actual[2] != shared["sha256"]
             or actual[4] != static["sha256"]):

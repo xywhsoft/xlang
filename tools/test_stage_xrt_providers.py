@@ -73,6 +73,40 @@ class ProviderTests(unittest.TestCase):
                 self.build["variantManifestSha256"] = kit.digest(self.variant)
                 self.verify()
 
+    def test_linux_deferred_preloads_follow_verified_siblings_in_order(self):
+        self.fixture()
+        data = native.read(self.main)
+        paths, linked = [], {}
+        for name in ("xllm-session", "xclient"):
+            peer = self.root / name
+            image = peer / "native" / (name + ".so")
+            image.parent.mkdir(parents=True)
+            image.write_bytes(name.encode())
+            spec = dict(name=name, version="1", abiVersion="1")
+            data["dependencies"].append(spec)
+            lib = "native/" + image.name
+            paths.append("../" + name + "/" + lib)
+            linked[image.name] = kit.digest(image)
+            info = dict(platform="linux_x64", linkage="dynamic", singleton=True,
+                        loadName=image.name, sha256=linked[image.name])
+            kit.save(peer / "xlang.package.json", dict(spec, links=[], loadlibs=[lib], native=info))
+
+        def check(prefix, platform="linux_x64", hashes=linked):
+            row = dict(data, loadlibs=[*prefix, "native/work.so"])
+            return native.provider_image(self.package, row, platform, linked=hashes)
+
+        self.assertEqual(check(paths), self.image)
+        self.assertEqual(check(paths, hashes=None), self.image)
+        for prefix in ([], paths[:1], paths[::-1], paths * 2, ["../other/x.so"],
+                       ["../xclient/../native/work.so"]):
+            with self.subTest(prefix=prefix), self.assertRaises(ValueError):
+                check(prefix)
+        self.assertRaises(ValueError, check, paths, "win_x64")
+        self.assertRaises(ValueError, check, paths, hashes={})
+        self.assertRaises(ValueError, check, paths, hashes=dict.fromkeys(linked, "wrong"))
+        image.write_bytes(b"stale")
+        self.assertRaisesRegex(ValueError, "image mismatch", check, paths)
+
     def test_specialized_builders(self):
         def command(name):
             return [str(arg) for arg in native.builder(name, "xrt", self.sdk, "packages", "out", "clang")]
