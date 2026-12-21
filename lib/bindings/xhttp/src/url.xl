@@ -52,6 +52,7 @@ export extern "xurl*" class Url @header("xlang_xhttp_url.h") @lifetime("owned") 
     extern "xrtUrlSchemeIs" @no_raise @c_const(0) @c_text_view(0) func schemeIs(string value) as bool
 
     extern "xl6XhttpUrlText" @no_raise @c_const(0) @c_result("text_view") func text() as string
+    extern "xl6XhttpUrlText" @no_raise @c_const(0) @c_result("text_view") func toString() as string
     extern "xl6XhttpScheme" @no_raise @c_const(0) @c_result("text_view") func scheme() as string
     extern "xl6XhttpAuthority" @no_raise @c_const(0) @c_result("text_view") func authority() as string
     extern "xl6XhttpUserInfo" @no_raise @c_const(0) @c_result("text_view") func userInfo() as string

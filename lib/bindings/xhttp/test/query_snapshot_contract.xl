@@ -75,10 +75,62 @@ func checkBytes()
     q.close()
 end
 
+func checkFields()
+    auto q = xhttp.QueryParams.parse("fruit=apple&flag&tag=&fruit=pear&=blank&%E8%8C%B6=A%00B")
+    assert(q.length == 6 and q.toString() == q.build())
+    assert(q.nameAt(0) == "fruit" and q.hasValueAt(0) and (q.valueAt(0) ?? "") == "apple")
+    assert(q.nameAt(1) == "flag" and not q.hasValueAt(1) and q.valueAt(1) == null)
+    assert(q.nameAt(2) == "tag" and q.hasValueAt(2) and (q.valueAt(2) ?? "-") == "")
+    assert(q.nameAt(4) == "" and (q.valueAt(4) ?? "") == "blank")
+    int failures = 0
+    try
+        q.nameAt(-1)
+    catch IndexError
+        failures += 1
+    end
+    try
+        q.hasValueAt(6)
+    catch IndexError
+        failures += 1
+    end
+    try
+        q.valueAt(100)
+    catch IndexError
+        failures += 1
+    end
+    assert(failures == 3)
+    string savedName = q.nameAt(5)
+    string? savedValue = q.valueAt(5)
+    q.clear()
+    assert(q.length == 0 and q.toString() == "")
+    q.close()
+    assert(savedName == "茶" and (savedValue ?? "") == "A\0B")
+
+    auto binary = xhttp.QueryParams.parse("%FF=valid&key=%FF")
+    assert((binary.valueAt(0) ?? "") == "valid" and binary.nameAt(1) == "key")
+    assert(binary.hasValueAt(0) and binary.hasValueAt(1))
+    try
+        binary.nameAt(0)
+    catch ValueError
+        failures += 1
+    end
+    try
+        binary.valueAt(1)
+    catch ValueError
+        failures += 1
+    end
+    binary.close()
+    assert(failures == 5)
+    auto url = xhttp.Url.parse("https://example.test/page?item=1#here")
+    assert(url.toString() == url.text())
+    url.close()
+end
+
 func main(...) as int
     checkLifetime()
     checkBounds()
     checkBytes()
+    checkFields()
     println("xhttp query snapshot checks passed")
     return 0
 end

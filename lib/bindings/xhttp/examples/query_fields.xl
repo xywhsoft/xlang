@@ -1,0 +1,16 @@
+import xhttp
+
+func main(...) as int
+    // 只筛选没有等号的开关，跳过普通键值，按需复制名称。
+    auto q = xhttp.QueryParams.parse("sort=name&compact&format=&reverse")
+    try
+        for i in range(q.length)
+            if not q.hasValueAt(i) then println(q.nameAt(i)) end
+        end
+        // format= 有等号，保存的值是空字符串。
+        println("format=[" + (q.valueAt(2) ?? "missing") + "]")
+    finally
+        q.close()
+    end
+    return 0
+end

@@ -37,6 +37,54 @@ static inline int xl6XhttpQueryParamsTextAt(const xqueryparams* params, size_t i
     return 0;
 }
 
+static inline bool xl6XhttpRequirePair(const xqueryparams* params, int64 index,
+    xquerypair* pair)
+{
+    if (index >= 0 && (uint64)index <= SIZE_MAX &&
+            xrtQueryParamsAt(params, (size_t)index, pair)) return true;
+    const xerrordescview desc = {XERR_RANGE, 0, 0, XRT_STR_LITERAL("xlang"),
+        XRT_STR_LITERAL("QueryParams"), XRT_STR_LITERAL("Query parameter index is out of range"),
+        XRT_STR_LITERAL("IndexError"), NULL};
+    xerror* error = xrtErrorBuildView(&desc);
+    if (error) xrtSetErrorTake(error);
+    return false;
+}
+
+static inline xstrview xl6XhttpQueryField(xstrview text)
+{
+    if (text.Size && !xrtUtf8Valid(text, NULL)) {
+        xrtSetErrorKind(XERR_ARGUMENT);
+        return (xstrview){0};
+    }
+    return text.Data ? text : (xstrview){"", 0};
+}
+
+static inline xstrview xl6XhttpQueryNameAt(const xqueryparams* params, int64 index)
+{
+    xquerypair pair;
+    if (!xl6XhttpRequirePair(params, index, &pair)) return (xstrview){0};
+    return xl6XhttpQueryField(pair.Key);
+}
+
+static inline bool xl6XhttpQueryHasValueAt(const xqueryparams* params, int64 index)
+{
+    xquerypair pair;
+    return xl6XhttpRequirePair(params, index, &pair) && (pair.Flags & XQUERY_HAS_VALUE);
+}
+
+static inline xstrview xl6XhttpQueryValueAt(const xqueryparams* params, int64 index)
+{
+    xquerypair pair;
+    if (!xl6XhttpRequirePair(params, index, &pair) || !(pair.Flags & XQUERY_HAS_VALUE))
+        return (xstrview){0};
+    return xl6XhttpQueryField(pair.Value);
+}
+
+static inline int64 xl6XhttpQueryLength(const xqueryparams* params)
+{
+    return (int64)xrtQueryParamsCount(params);
+}
+
 int xl6XhttpQueryParamsGet(const xqueryparams* params, xstrview search, int* state,
     xbytesview* name, xbytesview* value);
 xstrview xl6XhttpQueryParamsValue(const xqueryparams* params, xstrview search, int64 occurrence);

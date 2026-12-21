@@ -1,0 +1,323 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp/include/xlang_xhttp_query_params.h": "c52d7723e4ca6cc3fb11a7b2df9ad268c5cea912360e213f60ec184b01e395e4",
+    "lib/bindings/xhttp/src/query_params.xl": "e4fe11d39b2d44c4358090ac9c32e375e4601f5811ba36fec1950af0970ca3aa",
+    "lib/bindings/xhttp/src/url.xl": "cf53b4d8586a4a5ac7d46e09eca3240defc0bad5bb50d00b5f867486652fa8b6",
+    "lib/bindings/xhttp/examples/query_fields.xl": "931bfe33321a2583422cedc220ad2ace249ebb5a72650ef04e7d8f27674865aa",
+    "lib/bindings/xhttp/README.md": "94dbc58617adc7f613bf45f63f972c5b4a450104c38bac5150b751d08f17f384",
+    "lib/bindings/xhttp/test/query_snapshot_contract.xl": "00e88bc892961cc3183485ce6617fb4fef606de1d5f17f916d07fba04b593976",
+    "lib/bindings/xhttp/test/url_allocation_failures.xl": "9103fcffdb6416d16e11496d73f96468e6392f774f2786a855d3fb1897d87237",
+    "lib/bindings/xhttp/bench/query_reference.c": "704e5827f944fe7ae81e4778eb0aa5460712692b9f0209497a6e31c6cdad776c",
+    "lib/bindings/xhttp/bench/query_reference.h": "73dc8a97eaebf6519e4b76313fd3137ba3f15ae072462b57b11fb24993363b75",
+    "lib/bindings/xhttp/bench/query.xl": "d4c4a16e8a29fed285fb81ad0d815bc889f3d4de99b8c6509990f59d6820d9a3",
+    "tools/check_xhttp_url.py": "92459f1a01b000fb08a33dd23c61b1f4b8262ffc615b0b1b155010df1b6f5664",
+    "tools/check_xhttp_native.py": "5b38c5a856638b19e3b21db808e255e148363e4c4d986e888448de7083071783",
+    "tools/check_xhttp_query_bench.py": "a7204b577e131c5fd18be5e782eb2c7496f666c1f5d14bd60a6bea176cc468b7",
+    "dev/extlibs/portable.lock.json": "42f36df717c139273cfb9531e591e8fdef579c5511efd122e28ccaf24e2532fb"
+  },
+  "surface": {
+    "staticReachability": 719,
+    "functions": {
+      "xrtQueryParamsAt": [
+        "QueryParams.at",
+        "xl6XhttpQueryParamsAt",
+        "xrtQueryParamsAt"
+      ],
+      "xrtQueryParamsClone": [
+        "QueryParams.clone",
+        "xl6XhttpCloneParams",
+        "xrtQueryParamsClone"
+      ],
+      "xrtQueryParamsDestroy": [
+        "HttpServerRequest.form",
+        "_dropQueryParams",
+        "xrtQueryParamsDestroy"
+      ]
+    }
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "65abaae406073f07d474c3f545eb3d9c201e27475560462a5bcf973b56e31f4b"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "0a5a59bd5909c576beba4388307dd4b7f79f14baa47c0de9e487b4224887ba7d",
+          "static": "1080de2e48cc34b189b3c0734250804955c69be30cea98c477809c72b40655c3"
+        }
+      },
+      "plain": {}
+    },
+    "jit": 20,
+    "standalone": 20,
+    "pairs": 9,
+    "warmCalls": 1000,
+    "steady": {
+      "static": {
+        "direct": {
+          "c": [
+            0.2608,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            23.2139,
+            21.0,
+            0.0
+          ]
+        },
+        "snapshot": {
+          "c": [
+            4.2017,
+            3.0,
+            0.0
+          ],
+          "xlang": [
+            357.0048,
+            123.0,
+            0.0
+          ]
+        },
+        "flags_text": {
+          "c": [
+            0.0399,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            12.232,
+            7.0,
+            0.0
+          ]
+        },
+        "flags": {
+          "c": [
+            0.039,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            2.0707,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "direct": {
+          "c": [
+            0.2591,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            24.5119,
+            21.0,
+            0.0
+          ]
+        },
+        "snapshot": {
+          "c": [
+            4.1599,
+            3.0,
+            0.0
+          ],
+          "xlang": [
+            350.0642,
+            123.0,
+            0.0
+          ]
+        },
+        "flags_text": {
+          "c": [
+            0.0451,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            13.2662,
+            7.0,
+            0.0
+          ]
+        },
+        "flags": {
+          "c": [
+            0.0442,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            2.2228,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "cde5f19a160995e5e8539dccc050582260a718edf846f7787cf1b26f7fb87425",
+      "libxl.so": "0295f6dacde5e818e50921d090d657541dbfb93abc25ecb48bdf06f2eb2ea31a"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+          "static": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+        }
+      },
+      "plain": {}
+    },
+    "jit": 20,
+    "standalone": 20,
+    "pairs": 5,
+    "warmCalls": 1000,
+    "steady": {
+      "static": {
+        "direct": {
+          "c": [
+            4.3407,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            507.1677,
+            21.0,
+            0.0
+          ]
+        },
+        "snapshot": {
+          "c": [
+            63.5656,
+            3.0,
+            0.0
+          ],
+          "xlang": [
+            4739.385,
+            123.0,
+            0.0
+          ]
+        },
+        "flags_text": {
+          "c": [
+            0.5499,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            219.6611,
+            7.0,
+            0.0
+          ]
+        },
+        "flags": {
+          "c": [
+            0.5414,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            37.2746,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "direct": {
+          "c": [
+            4.5317,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            566.396,
+            21.0,
+            0.0
+          ]
+        },
+        "snapshot": {
+          "c": [
+            76.2268,
+            3.0,
+            0.0
+          ],
+          "xlang": [
+            5466.6174,
+            123.0,
+            0.0
+          ]
+        },
+        "flags_text": {
+          "c": [
+            0.5337,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            326.9947,
+            7.0,
+            0.0
+          ]
+        },
+        "flags": {
+          "c": [
+            0.549,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            61.6222,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "scope": "Flags and flags_text count pairs with no equals sign using only the flag versus copying both fields in xlang. The C control inspects the flags in both cases. Four decoded pairs with repeated name, absent value and empty string. Direct textAt versus cloning and iterating a managed snapshot. C checks borrowed bytes and UTF-8, and clones and destroys the container in the snapshot scenario. xlang copies text and creates managed entries on the snapshot path. Median microseconds, allocations and reallocations per four pairs. Linux x86_64 under QEMU.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "alloc234/audit1.json": "a2cd8d4560c9a928612aac813821d7ae125f8beac7674ce5553c1e49df06948c",
+    "alloc234/checks1/native/report.json": "218f4a50808a374be996beea55bcbbcfdb2eb15a01ccb37f82f5b88d75235cea",
+    "alloc234/checks1/plain/report.json": "029a4498f2acaec3ac12c7214d447672baaab29ef0380ee9a443764bb30384b5",
+    "alloc234/checks1.log": "08ed6f966981630b26ec9cf794676cf3919513ec2d63a8630f1dffa6183828c6",
+    "alloc234/query1-dynamic/direct/report.json": "72226c7d0bf92c723511fd38929d5d0215c1e630baaa518236afd560d77b26f5",
+    "alloc234/query1-dynamic/direct/samples.jsonl": "35af6e0ad49b88a4dc7678828856bfa7861e7d61129ed4cfcb4ef2297bd1717f",
+    "alloc234/query1-dynamic/flags/report.json": "81376d0e0b4770202b81e967d1e7be553d52cbe8a54c4a95056a0b26ada1ff5b",
+    "alloc234/query1-dynamic/flags/samples.jsonl": "7a2c9719cfe2bd618be7e9d120f5967741a949d84aaa6c9e33f5e48841247fd5",
+    "alloc234/query1-dynamic/flags_text/report.json": "eb51c3c05fe5129bd908fcbde954ed7620837dd4e40c3ce248f3f4c57f5f629a",
+    "alloc234/query1-dynamic/flags_text/samples.jsonl": "8615805e998605925895e2518ffb6c46a28ab618bb533175b6f4860bb1d8ba99",
+    "alloc234/query1-dynamic/snapshot/report.json": "c71efa1c870bb41120a48a0a8a744439a97319a51ec20e5d713509d3de747197",
+    "alloc234/query1-dynamic/snapshot/samples.jsonl": "e78c8733375ffbdd5185d28278b3fea751dcbdd780edab1ce0224d1238cede35",
+    "alloc234/query1-static/direct/report.json": "c4ace30c57cd1ae8117dc30578da28f5b2a2f936234d7e5232df465d29acc54d",
+    "alloc234/query1-static/direct/samples.jsonl": "a6435c6d93ab6179c1c0f149ba721ba9bc51cdce96ee914a0d55c77f0d262eab",
+    "alloc234/query1-static/flags/report.json": "3a74e365d70f70e5bae56b8edd2a92ef7149692a28f9367a04e77be2d621b1f3",
+    "alloc234/query1-static/flags/samples.jsonl": "47011b743ac03f9dfcaf028b4827608829f057dc774feff606a4f2df295bd857",
+    "alloc234/query1-static/flags_text/report.json": "cf262248227819ceb2e943bfeda10b1adb725182afa3ef6ba9ea4b2ee2df7c5e",
+    "alloc234/query1-static/flags_text/samples.jsonl": "5bb22e179f71fd4a1e8d77061663c81cb2ca61d6647dbcaae3d35377028fdfd1",
+    "alloc234/query1-static/snapshot/report.json": "fefb3980a500c76c7eb5ad3edb6530524dc2b2a5e45a7f53b8538824e2efc02d",
+    "alloc234/query1-static/snapshot/samples.jsonl": "530501d8784bedd099dd7a5404367db3dfc4bbd8a3d2aed1372ff2d127eed5b6",
+    "alloc234/run.py": "f4cdedd5a34c6e97335c891004c120ddedf2dfb9ebdb7a185cc3e5583672492c",
+    "guest234/boot.py": "4cfe185ee30b79c3876d6a859130096e79007690a51e425ab20961a3328046d7",
+    "guest234/image.log": "98d30f4240d1e1df966034d3fe59fdd699e15275d56ff1dcefcadb93102b9113",
+    "guest234/image.py": "9460a0d23afc734678f4685fe70b94e93416550b296b6cc90a15516cd08810bc",
+    "guest234/qualify.py": "2cdafa3ff5b12d299f1689782a1094b1186d1e203b25ffaa9c89dd9ea4110d9d",
+    "guest234/vm.log": "bdf132d046a19513488a12dbe9e63f2be096f3f2a8283d574622b697cc468f58",
+    "guest235/boot.py": "1ce12c9016208c0a46b3f16da00bc22fb12f2ee41e4f2fccb5bb5c7dfbc1a88b",
+    "guest235/image.log": "003db68fa17345966eee058e3079ae30c83bc9503e3380adcf20dce758538ded",
+    "guest235/image.py": "9460a0d23afc734678f4685fe70b94e93416550b296b6cc90a15516cd08810bc",
+    "guest235/qualify.py": "dc3a9ba8fb8ff843d1d42297db13c627e8dce88c300ff2a352dc32c64c336b46",
+    "guest235/vm.log": "d939ff57ef13a209400f5192a3785de9130850710e4e33d4cbc579337d97c8bd"
+  }
+}

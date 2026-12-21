@@ -61,6 +61,7 @@ def check(xl, out, timeout, selected=None):
         "override-field": (examples / "override_field.xl", [], "one request in blue"),
         "encode-reply": (examples / "encode_reply.xl", [], "encoded five body bytes"),
         "send-wire-chunks": (examples / "send_wire_chunks.xl", [], "sent two owned chunks"),
+        "query-fields": (examples / "query_fields.xl", [], "compact\nreverse\nformat=[]"),
         "query-snapshot": (examples / "query_snapshot.xl", [], "fruit=apple\nflag\ntag=\nfruit=pear"),
         "query-snapshot-contract": (test / "query_snapshot_contract.xl", [], "xhttp query snapshot checks passed"),
         "inspect-url": (examples / "inspect_url.xl", [], "https 443\nrelative false\ninvalid false"),

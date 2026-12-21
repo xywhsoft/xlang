@@ -79,6 +79,23 @@ func checkQueryParams()
             auto state, name, value = query.textAt(c_size(0))
             assert(state == xhttp.XQUERY_NEXT_ITEM and (value ?? "") == "tea")
         end)
+        check(func()
+            string key = query.nameAt(0)
+            assert(key == "tag")
+        end)
+        check(func()
+            string? data = query.valueAt(0)
+            assert((data ?? "") == "tea")
+        end)
+        bool unexpected = false
+        assert(failAfter(uint64(0)))
+        try
+            assert(query.length == 4 and query.hasValueAt(0) and not query.hasValueAt(2))
+        finally
+            unexpected = failureTriggered()
+            clearFailure()
+        end
+        assert(not unexpected)
         // A failed conversion must leave the next item available for retry.
         auto snap = xhttp.QueryParamsIter(query)
         bool failed = false

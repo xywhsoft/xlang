@@ -36,6 +36,10 @@
 
 ## 预检、解析器重配与响应快照
 
+[只读需要的字段](examples/query_fields.xl)演示按下标筛选无等号项。保留旧包的 `query.length`、`nameAt(i)`、`hasValueAt(i)` 和 `valueAt(i)`。指定下标必须在 0 到 `length - 1` 之间，越界抛出 `IndexError`。名称和值分别校验 UTF-8，只有实际读取的字段会复制。检查是否有等号不会解码或复制键值。Windows 下对四个参数计数，读取两个文本字段会产生 7 次 XRT 分配，只读 `hasValueAt` 无分配。读取期间如需修改容器，先创建一份快照。
+
+`query.toString()` 与 `query.build()` 都返回序列化参数，`url.toString()` 与 `url.text()` 都返回原始 URL。旧代码里的 `string(query)`、`string(url)` 改用这些显式方法。需要单个参数对象时将 `query[i]` 改为 `xhttp.QueryParam.read(query, i)`。
+
 [查询参数快照](examples/query_snapshot.xl)保留原顺序和重复键。旧包的 `for field in query` 改为 `for field in xhttp.QueryParamsIter(query)`。快照深复制一次，原容器随后可以改写或关闭。迭代器有自己的游标，提前跳出后再次遍历会从下一项继续，随机读取 `entries.at(index)` 不影响游标。需要及时释放快照时采用示例中的 `try` 和 `finally`。
 
 旧包按索引返回对象的调用改用 `xhttp.QueryParam.read(query, index)`。返回值保留 `name`、`value` 和 `hasValue`，下标越界抛出 `IndexError`。无等号的 `flag` 对应空引用，带等号的 `tag=` 对应空字符串。只读一项也可以用 `query.textAt(c_size(index))` 直接取得状态、名称和可空值。文本接口要求 UTF-8，遇到任意字节请用 `query.at` 保留原始内容。两种读取方式都会复制返回的字段。

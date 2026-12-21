@@ -4717,3 +4717,9 @@ Windows x64 和 Linux x86_64 虚拟机各通过 8 次 JIT 和 8 次独立运行�
 [遍历独立快照](../lib/bindings/xhttp/examples/query_snapshot.xl)使用 `for field in xhttp.QueryParamsIter(query)`。建立快照后可以继续改写或关闭原容器。提前跳出后继续同一个迭代器会从下一项开始。旧包的 `query[i]` 改为 `xhttp.QueryParam.read(query, i)`。文本接口校验 UTF-8，任意字节仍使用 `query.at`。测试区分重复键、无等号项、空字符串、空键和内嵌零字节。
 
 [快照验收](../dev/release-materials/provenance/xrt-http-query-snapshot-20261222.json)在 Windows x64 和 Linux x86_64 虚拟机各通过 16 次 JIT 和 16 次独立运行，包含克隆、文本复制的分配失败和失败后重试。四个参数的快照遍历每轮分配 123 次，手写 C 克隆后访问借用字段为 3 次。直接使用 `textAt` 读取并校验同一批字段为 21 次，C 为 0 次。这两条路径仍有额外开销。
+
+## 2026-12-22 按需读取 HTTP 参数字段
+
+[筛选没有等号的参数](../lib/bindings/xhttp/examples/query_fields.xl)恢复旧包的 `length`、`nameAt`、`valueAt` 和 `hasValueAt`。下标越界仍抛出 `IndexError`。名称和值分别校验 UTF-8，未读字段可含任意字节。需要文本表示时调用 `url.toString()` 或 `query.toString()`。
+
+[字段验收](../dev/release-materials/provenance/xrt-http-query-fields-20261222.json)在 Windows x64 和 Linux x86_64 虚拟机各通过 20 次 JIT 和 20 次独立运行。对四项参数中的无值项计数，Windows 静态链接下读取文本的每轮中位耗时为 12.23 微秒，改用 `hasValueAt` 是 2.07 微秒，XRT 分配由 7 次降至 0 次。手写 C 为 0.04 微秒。

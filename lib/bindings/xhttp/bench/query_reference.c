@@ -38,3 +38,18 @@ bool queryReference(const xqueryparams* params, bool snapshot, size_t count)
     }
     return true;
 }
+
+bool queryFlagsReference(const xqueryparams* params, size_t count)
+{
+    for (size_t i = 0; i < count; ++i) {
+        size_t bare = 0;
+        size_t size = xrtQueryParamsCount(params);
+        for (size_t index = 0; index < size; ++index) {
+            xquerypair pair;
+            if (!xrtQueryParamsAt(params, index, &pair)) return false;
+            if (!(pair.Flags & XQUERY_HAS_VALUE)) ++bare;
+        }
+        if (bare != 1) return false;
+    }
+    return true;
+}
