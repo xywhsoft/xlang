@@ -14,6 +14,7 @@ export const c_int STALL_NORMAL = 2
 
 extern "xl_rocksdb_listener_new" @header("rocksdb_events_abi.h") @no_raise func _listenerNew(c_size capacity, c_size maxBytes) as point
 extern "xl_rocksdb_listener_close" @header("rocksdb_events_abi.h") @no_raise func _listenerClose(point listener)
+extern "xl_rocksdb_listener_attach_worker" @header("rocksdb_events_abi.h") @no_raise func _listenerAttachWorker(point listener, point config) as c_int
 extern "xl_rocksdb_listener_attach" @header("rocksdb_events_abi.h") @no_raise func _listenerAttach(point listener, _OptionsNative options) as c_int
 extern "xl_rocksdb_listener_stats" @header("rocksdb_events_abi.h") @no_raise @c_outputs(1,2) func _listenerStats(point listener) as (c_size,uint64)
 extern "xl_rocksdb_listener_take" @header("rocksdb_events_abi.h") @no_raise func _listenerTake(point listener) as point
@@ -136,6 +137,12 @@ export class EventListener
     private func checked() as point
         if self.native == null then throw RuntimeError "RocksDB event listener is closed" end
         return self.native
+    end
+
+    func _attachWorker(CompactionWorker worker)
+        auto status = _listenerAttachWorker(self.checked(), worker._config())
+        if status == 0 then throw RuntimeError "RocksDB listener can only be attached once" end
+        if status < 0 then throw RuntimeError "Could not attach RocksDB worker listener" end
     end
 
     func _attach(_OptionsNative options)

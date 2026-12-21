@@ -1,0 +1,93 @@
+import rocksdb
+
+func main(...)
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    if root == "" then throw ValueError "Provide a new database path" end
+    auto options = rocksdb.Options()
+    options.setCreateIfMissing(true)
+    options.setErrorIfExists(true)
+    auto first = rocksdb.CompactionWorker()
+    auto second = rocksdb.CompactionWorker(options)
+    auto listener = rocksdb.EventListener()
+    auto nextListener = rocksdb.EventListener()
+    int refused = 0
+    try
+        first.setFixedPrefix(3)
+        first.setIdentityPrefix()
+        first.setFixedPrefix(2)
+        for size in [-1, 0]
+            try
+                first.setFixedPrefix(size)
+            catch ValueError
+                refused += 1
+            end
+        end
+        first.addEventListener(listener)
+        try
+            second.addEventListener(listener)
+        catch RuntimeError
+            refused += 1
+        end
+        try
+            options.addEventListener(listener)
+        catch RuntimeError
+            refused += 1
+        end
+        first.close()
+        assert listener.take() == null
+        try
+            first.addEventListener(nextListener)
+        catch RuntimeError
+            refused += 1
+        end
+        second.addEventListener(nextListener)
+        nextListener.close()
+        nextListener.close()
+        try
+            second.addEventListener(nextListener)
+        catch RuntimeError
+            refused += 1
+        end
+        auto other = rocksdb.EventListener()
+        options.addEventListener(other)
+        try
+            second.addEventListener(other)
+        catch RuntimeError
+            refused += 1
+        end
+        // Refusing a second attachment must leave the original DB listener live.
+        auto db = rocksdb.openWith(root, options)
+        try
+            db.put(b"sku", b"dock-2")
+            db.flush()
+            bool flushed = false
+            while true
+                auto event = other.take()
+                if event == null then break end
+                if event.kind == rocksdb.EVENT_FLUSH_COMPLETED then flushed = true end
+            end
+            assert flushed
+            other.close()
+            db.put(b"sku", b"dock-5")
+            db.flush()
+            assert (db.get(b"sku") ?? b"") == b"dock-5"
+        finally
+            other.close()
+            db.close()
+        end
+        second.close()
+        try
+            second.setIdentityPrefix()
+        catch RuntimeError
+            refused += 1
+        end
+        assert refused == 8
+    finally
+        listener.close()
+        nextListener.close()
+        first.close()
+        second.close()
+        options.close()
+    end
+    println("RocksDB worker listener ownership ok")
+end

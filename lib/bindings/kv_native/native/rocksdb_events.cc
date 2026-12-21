@@ -399,6 +399,25 @@ void *xl_rocksdb_listener_new(size_t capacity, size_t max_bytes) {
 
 void xl_rocksdb_listener_close(void *listener) { delete static_cast<Subscription *>(listener); }
 
+int xl_rocksdb_listener_attach_worker(void *listener, void *config) {
+    if (!listener || !config) return 0;
+    auto &pending = static_cast<Subscription *>(listener)->pending;
+    if (!pending) return 0;
+    try {
+#ifdef _WIN32
+        // As with Options, the C wrapper takes ownership exactly once.
+        rocksdb_compaction_service_options_override_add_event_listener(
+            static_cast<rocksdb_compaction_service_options_override_t *>(config),
+            std::exchange(pending, nullptr));
+#else
+        auto *settings = static_cast<ROCKSDB_NAMESPACE::CompactionServiceOptionsOverride *>(config);
+        settings->listeners.push_back(pending);
+        pending.reset();
+#endif
+        return 1;
+    } catch (...) { return -1; }
+}
+
 int xl_rocksdb_listener_attach(void *listener, rocksdb_options_t *options) {
     try { return static_cast<Subscription *>(listener)->attach(options); }
     catch (...) { return -1; }

@@ -1,0 +1,82 @@
+import rocksdb
+import concurrent
+
+// Check worker-side subcompaction events after compacting two routing zones.
+func main(...)
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    if root == "" then throw ValueError "Provide a new database path" end
+    auto service = rocksdb.CompactionService(8, 1048576, 120000)
+    auto options = rocksdb.Options()
+    options.setCreateIfMissing(true)
+    options.setErrorIfExists(true)
+    options.setDisableAutoCompactions(true)
+    options.setFixedPrefix(1)
+    options.setCompactionService(service)
+    auto db = rocksdb.openWith(root, options)
+    options.close()
+    auto done = Event()
+    try
+        for destination in ["dock-1", "dock-3", "dock-5"]
+            db.put(b"A:17", string.bytes(destination))
+            db.put(b"B:26", b"dock-2")
+            db.flush()
+        end
+        auto dispatcher = thread(func() as int
+            auto storage = rocksdb.Environment()
+            int count = 0
+            try
+                while not done.wait(2)
+                    auto job = service.take()
+                    if job == null then continue end
+                    auto worker = rocksdb.CompactionWorker()
+                    auto events = rocksdb.EventListener()
+                    try
+                        worker.setFixedPrefix(1)
+                        worker.addEventListener(events)
+                        string folder = root + "-routes-" + string(count)
+                        storage.createDirIfMissing(folder)
+                        bytes result = worker.openAndCompact(root, folder, job.input)
+                        worker.close()
+                        int started = 0
+                        int finished = 0
+                        while true
+                            auto event = events.take()
+                            if event == null then break end
+                            if event.kind == rocksdb.EVENT_SUBCOMPACTION_BEGIN then started += 1 end
+                            if event.kind == rocksdb.EVENT_SUBCOMPACTION_COMPLETED then
+                                if event.errorText.length != 0 then return 1 end
+                                finished += 1
+                            end
+                        end
+                        auto queued, dropped = events.stats()
+                        if started == 0 or started != finished or dropped != 0 or queued != 0 then return 2 end
+                        if not job.complete(result) then return 3 end
+                        count += 1
+                    finally
+                        worker.close()
+                        events.close()
+                        job.close()
+                    end
+                end
+            finally
+                storage.close()
+            end
+            if count == 0 then return 4 end
+            return 0
+        end)
+        try
+            db.compact()
+        finally
+            done.set()
+            assert dispatcher.wait() and dispatcher.exitCode() == 0
+        end
+        auto report = service.stats()
+        assert report.installed > 0 and report.failedInstallations == 0 and report.timedOut == 0
+        assert (db.get(b"A:17") ?? b"") == b"dock-5"
+        assert (db.get(b"B:26") ?? b"") == b"dock-2"
+        println("Routes A:17 dock-5 and B:26 dock-2 verified")
+    finally
+        db.close()
+        service.close()
+    end
+end

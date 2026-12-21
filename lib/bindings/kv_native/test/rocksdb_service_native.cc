@@ -158,7 +158,25 @@ static void test_compaction(const char *path, bool process) {
     rocksdb_close(db);
 }
 
+static void test_worker_defaults() {
+    assert(!xl_rocksdb_worker_config(nullptr));
+    assert(!xl_rocksdb_worker_prefix(nullptr, 1));
+    void *worker = xl_rocksdb_worker_default();
+    assert(worker && xl_rocksdb_worker_config(worker));
+    assert(xl_rocksdb_worker_prefix(worker, 1));
+    assert(xl_rocksdb_worker_prefix(worker, 0));
+    assert(xl_rocksdb_worker_prefix(worker, 3));
+#ifndef _WIN32
+    auto *config = static_cast<ROCKSDB_NAMESPACE::CompactionServiceOptionsOverride *>(
+        xl_rocksdb_worker_config(worker));
+    assert(config->table_factory && config->prefix_extractor);
+    assert(config->prefix_extractor->Transform("ABCD").ToString() == "ABC");
+#endif
+    xl_rocksdb_worker_close(worker);
+}
+
 int main() {
+    test_worker_defaults();
     test_queue();
     const char *path = std::getenv("XLANG_KV_PATH");
     assert(path && *path);

@@ -10,6 +10,9 @@ extern "xl_rocksdb_task_error" @header("rocksdb_service_abi.h") @no_raise @c_out
 extern "xl_rocksdb_task_compact" @header("rocksdb_service_abi.h") @no_raise func _taskCompact(point task, _OptionsNative options, string directory, c_int resume) as c_int
 extern "xl_rocksdb_task_reply" @header("rocksdb_service_abi.h") @no_raise @c_span(2,"const char*","size_t") func _taskReply(point task, c_int decision, bytes data) as c_int
 
+extern "xl_rocksdb_worker_default" @header("rocksdb_service_abi.h") @no_raise func _workerDefault() as point
+extern "xl_rocksdb_worker_config" @header("rocksdb_service_abi.h") @no_raise func _workerConfig(point worker) as point
+extern "xl_rocksdb_worker_prefix" @header("rocksdb_service_abi.h") @no_raise func _workerPrefix(point worker, c_size size) as c_int
 extern "xl_rocksdb_worker_new" @header("rocksdb_service_abi.h") @no_raise func _workerNew(_OptionsNative options) as point
 extern "xl_rocksdb_worker_close" @header("rocksdb_service_abi.h") @no_raise func _workerClose(point worker)
 extern "xl_rocksdb_worker_statistics" @header("rocksdb_service_abi.h") @no_raise func _workerStatistics(point worker, _OptionsNative options) as c_int
@@ -25,6 +28,11 @@ export class CompactionWorker
     private point native
     private Options? saved
     bytes lastError = b""
+
+    create()
+        self.native = _workerDefault()
+        if self.native == null then throw RuntimeError "Cannot allocate empty RocksDB worker options" end
+    end
 
     create(Options options)
         auto copy = options.copy()
@@ -46,6 +54,27 @@ export class CompactionWorker
     private func checked() as point
         if self.native == null then throw RuntimeError "Compaction worker is closed" end
         return self.native
+    end
+
+    func _config() as point
+        return _workerConfig(self.checked())
+    end
+
+    func addEventListener(EventListener listener)
+        listener._attachWorker(self)
+    end
+
+    func setFixedPrefix(int size)
+        if size < 1 then throw ValueError "RocksDB prefix length must be positive" end
+        if _workerPrefix(self.checked(), c_size(size)) == 0 then
+            throw RuntimeError "Cannot create fixed RocksDB worker prefix"
+        end
+    end
+
+    func setIdentityPrefix()
+        if _workerPrefix(self.checked(), 0) == 0 then
+            throw RuntimeError "Cannot create RocksDB worker identity prefix"
+        end
     end
 
     func setStatistics(Options source)

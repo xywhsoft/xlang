@@ -696,6 +696,9 @@ def main():
             cases.update({'examples/prune_catalog.xl': 'Catalog 2 active, 1 expired, 1 price updated',
                           'test/rocksdb_filter.xl': 'RocksDB compaction filter rules ok',
                           'test/rocksdb_filter_lifetime.xl': 'RocksDB compaction filter ownership ok'})
+        if 'test/rocksdb_worker_listener.xl' in metadata['coverage']['tests']:
+            cases.update({'test/rocksdb_worker_listener.xl': 'RocksDB worker listener ownership ok',
+                          'examples/audit_compaction.xl': 'Routes A:17 dock-5 and B:26 dock-2 verified'})
         if 'test/rocksdb_worker_settings.xl' in metadata['coverage']['tests']:
             cases.update({'examples/compact_stock.xl': 'Stock 17 and 12 verified after child compaction',
                           'test/rocksdb_worker_settings.xl': 'RocksDB worker overrides and retained response ok',

@@ -155,6 +155,7 @@ OFFLINE = {
         'parcel_route': 'Parcel 17 received > sorted > shipped',
         'closing_stock': 'Closing stock 24, current stock 21',
         'prune_catalog': 'Catalog 2 active, 1 expired, 1 price updated',
+        'audit_compaction': 'Routes A:17 dock-5 and B:26 dock-2 verified',
         'compact_stock': 'Stock 17 and 12 verified after child compaction',
         'recover_stock': 'Stock checkpoint restored 18, original 81',
         'compaction_plan': 'Local compaction retained stock 18',

@@ -25,6 +25,8 @@
 
 #ifndef _WIN32
 #include <rocksdb/db.h>
+#include <rocksdb/table.h>
+#include <rocksdb/slice_transform.h>
 #include <rocksdb/options.h>
 #include <rocksdb/version.h>
 static_assert(ROCKSDB_MAJOR == 9 && ROCKSDB_MINOR == 11 && ROCKSDB_PATCH == 2,
@@ -372,6 +374,18 @@ struct Worker {
 #ifdef _WIN32
     using Config = rocksdb_compaction_service_options_override_t;
     std::unique_ptr<Config, decltype(&rocksdb_compaction_service_options_override_destroy)> config;
+    Worker()
+        : config(rocksdb_compaction_service_options_override_create(),
+                 rocksdb_compaction_service_options_override_destroy) {
+        if (!config) throw std::bad_alloc();
+        // The empty override has no table factory. OpenAndCompact needs one
+        // to build its output, even for a database using default block tables.
+        auto drop = rocksdb_block_based_options_destroy;
+        std::unique_ptr<rocksdb_block_based_table_options_t, decltype(drop)> table(
+            rocksdb_block_based_options_create(), drop);
+        if (!table) throw std::bad_alloc();
+        rocksdb_compaction_service_options_override_set_block_based_table_factory(config.get(), table.get());
+    }
     explicit Worker(rocksdb_options_t *options)
         : config(rocksdb_compaction_service_options_override_create_from_options(options),
                  rocksdb_compaction_service_options_override_destroy) {
@@ -379,6 +393,10 @@ struct Worker {
     }
 #else
     CompactionServiceOptionsOverride config;
+    Worker() {
+        config.table_factory.reset(ROCKSDB_NAMESPACE::NewBlockBasedTableFactory());
+        if (!config.table_factory) throw std::bad_alloc();
+    }
     explicit Worker(rocksdb_options_t *options) {
         const auto &src = options->rep;
         config.env = src.env;
@@ -434,6 +452,41 @@ static xbytesview view(const std::string &s) {
     return {reinterpret_cast<const unsigned char *>(s.c_str()), s.size()};
 }
 }  // namespace
+
+void *xl_rocksdb_worker_default(void) {
+    try { return new Worker(); } catch (...) { return nullptr; }
+}
+
+// Borrowed only for the duration of a synchronous listener attachment.
+void *xl_rocksdb_worker_config(void *opaque) {
+    if (!opaque) return nullptr;
+    auto &config = static_cast<Worker *>(opaque)->config;
+#ifdef _WIN32
+    return config.get();
+#else
+    return &config;
+#endif
+}
+
+int xl_rocksdb_worker_prefix(void *opaque, size_t size) {
+    if (!opaque) return 0;
+    auto &config = static_cast<Worker *>(opaque)->config;
+    try {
+#ifdef _WIN32
+        auto *prefix = size ? rocksdb_slicetransform_create_fixed_prefix(size)
+                            : rocksdb_slicetransform_create_noop();
+        if (!prefix) return 0;
+        // The upstream override adopts the transform into a shared_ptr.
+        rocksdb_compaction_service_options_override_set_prefix_extractor(config.get(), prefix);
+#else
+        auto *prefix = size ? ROCKSDB_NAMESPACE::NewFixedPrefixTransform(size)
+                            : ROCKSDB_NAMESPACE::NewNoopTransform();
+        if (!prefix) return 0;
+        config.prefix_extractor.reset(prefix);
+#endif
+        return 1;
+    } catch (...) { return 0; }
+}
 
 void *xl_rocksdb_worker_new(rocksdb_options_t *options) {
     if (!options) return nullptr;

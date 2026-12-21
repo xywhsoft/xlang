@@ -1,4 +1,21 @@
 
+## 核对压缩工作进程的子任务
+
+[分区路由](examples/audit_compaction.xl)使用一个尚不存在的绝对路径作为 `XLANG_KV_PATH`。
+两个分区各保留一条最新的装货口记录。工作线程完成压缩后先核对子任务事件，主线程安装结果，
+检查 A:17 和 B:26 分别指向 dock-5 和 dock-2。
+
+- `CompactionWorker()` 从上游空白覆盖配置开始，补上生成输出文件需要的默认块表工厂。
+  使用其他表格式、自定义比较器或合并规则时，请用与原库匹配的配置构造工作对象。
+- `worker.setFixedPrefix(size)` 取正数个字节作为前缀，`worker.setIdentityPrefix()` 使用完整键。
+  新规则替换工作对象上的旧规则。读取已有数据时必须与原库使用相同的规则。
+- 在开始压缩前调用 `worker.addEventListener(listener)`。一个监听器只能交给一个工作对象
+  或一份数据库配置。要分别统计两边的事件，请建立两个监听器。
+  工作端可观察 `EVENT_SUBCOMPACTION_BEGIN` 和 `EVENT_SUBCOMPACTION_COMPLETED`。
+  整次压缩的开始和完成事件在主库侧报告。
+- 可以在关闭工作对象后通过 `listener.take()` 继续读取已复制的事件，最后关闭监听器。
+  先关闭监听器会停止收集。统计前请核对 `stats()` 的丢弃数。
+
 ## 把压缩交给独立进程
 
 [库存范例](examples/compact_stock.xl)把一份压缩请求写到新库里的私有工作目录，启动同一个脚本或独立程序作为子进程。给 `XLANG_KV_PATH` 设置一个尚不存在的绝对路径，并确保子进程有权读写工作目录。父进程收到响应后调用 `job.complete(result)`，等原库完成安装，再核对两个货位的库存。工作目录会保留，便于复查。

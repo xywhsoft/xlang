@@ -7,6 +7,9 @@
 extern "C" {
 #endif
 
+XL_ROCKS_API void *xl_rocksdb_worker_default(void);
+XL_ROCKS_API void *xl_rocksdb_worker_config(void *opaque);
+XL_ROCKS_API int xl_rocksdb_worker_prefix(void *opaque, size_t size);
 XL_ROCKS_API void *xl_rocksdb_worker_new(rocksdb_options_t *options);
 XL_ROCKS_API void xl_rocksdb_worker_close(void *opaque);
 XL_ROCKS_API int xl_rocksdb_worker_statistics(void *opaque, rocksdb_options_t *options);

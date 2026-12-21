@@ -9,6 +9,7 @@ extern "C" {
 
 XL_ROCKS_API void *xl_rocksdb_listener_new(size_t capacity, size_t max_bytes);
 XL_ROCKS_API void xl_rocksdb_listener_close(void *listener);
+XL_ROCKS_API int xl_rocksdb_listener_attach_worker(void *listener, void *config);
 XL_ROCKS_API int xl_rocksdb_listener_attach(void *listener, rocksdb_options_t *options);
 XL_ROCKS_API void xl_rocksdb_listener_stats(void *listener, size_t *count, uint64_t *dropped);
 XL_ROCKS_API void *xl_rocksdb_listener_take(void *listener);
