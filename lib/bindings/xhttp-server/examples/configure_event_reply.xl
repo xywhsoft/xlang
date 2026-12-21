@@ -1,0 +1,45 @@
+// xl run lib/bindings/xhttp-server/examples/configure_event_reply.xl
+// 为事件流添加响应头并限制队列长度，预期输出 200 sensors 和 ready。
+import xhttp
+import "xhttp-server" as server
+
+func main(...) as int
+    auto config = xhttp.HttpBodyStream.defaults()
+    config.MaxChunks = c_size(1)
+    auto reply, producer = server.openEventReply(config)
+    try
+        // 提交给连接前仍可设置应用自己的字段。
+        assert reply.setHeader(b"X-Feed", b"sensors")
+        println(int(reply.status), encoding.decodeUtf8(reply.header("X-Feed") ?? b""))
+        assert server.sendEvent(producer, "ready") == xhttp.XHTTP_BODY_STREAM_OK
+        assert server.sendComment(producer, "tick") == xhttp.XHTTP_BODY_STREAM_AGAIN
+        producer.finish()
+
+        // 这里直接从响应读取正文，不需要启动服务器。
+        auto body = reply.body()
+        if body == null then throw RuntimeError "missing event body" end
+        auto reader = body.open()
+        auto chunk = xhttp.HttpBodyChunk.allocate()
+        try
+            assert reader.nextInto(c_size(64), chunk) == xhttp.XHTTP_BODY_DATA
+            auto parser = xhttp.SseParser.open()
+            try
+                auto parsed = parser.read(chunk.copy() ?? b"")
+                assert parsed.Status == xhttp.XHTTP_SSE_PARSE_ITEM
+                auto event, data, id, comment, retry = parser.item()
+                println(encoding.decodeUtf8(data ?? b""))
+            finally
+                parser.close()
+            end
+            chunk.release()
+        finally
+            chunk.close()
+            reader.close()
+            body.close()
+        end
+    finally
+        producer.close()
+        reply.close()
+    end
+    return 0
+end

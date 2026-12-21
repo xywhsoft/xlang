@@ -337,12 +337,48 @@ export typedef HttpServerShutdownHandler = func(HttpServerControl)
 
 extern "xrtHttpBodyStreamDestroy" @header("xlang_http_service.h") @no_raise @nonblocking @c_result("local_drop") func _dropSseStream(xhttp.HttpBodyStream producer)
 export extern "xrtHttpSseSend" @header("xlang_http_service.h") @no_raise @c_text_view(1) func sendEvent(xhttp.HttpBodyStream producer, string text) as c_int
+extern "xl6EventPairDrop" @header("xlang_http_service.h") @no_raise @nonblocking @c_result("local_drop") func _dropEventPair(_EventPair pair)
+
+extern "XL6EventPair*" class _EventPair @header("xlang_http_service.h") @lifetime("owned") @policy("xl6EventPairPolicy")
+    native point handle
+    static extern "xl6EventPairCreate" @no_raise @c_null(0,"const xhttpbodystreamconfig*") @c_result("owned_view") @factory(1,0,_dropEventPair) func open() as _EventPair
+    static extern "xl6EventPairCreate" @no_raise @c_ref(0) @c_result("owned_view") @factory(1,0,_dropEventPair) func open(xhttp.HttpBodyStreamConfig config) as _EventPair
+    extern "xl6EventPairReply" @no_raise @c_result("owned_view") @factory(1,0,_dropPreparedReply) func takeReply() as xhttp.HttpReply
+    extern "xl6EventPairProducer" @no_raise @c_result("owned_view") @factory(1,0,_dropSseStream) func takeProducer() as xhttp.HttpBodyStream
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+func _takeEventPair(_EventPair pair) as (xhttp.HttpReply,xhttp.HttpBodyStream)
+    try
+        auto reply = pair.takeReply()
+        bool paired = false
+        try
+            auto producer = pair.takeProducer()
+            paired = true
+            return reply, producer
+        finally
+            if not paired then reply.close() end
+        end
+    finally
+        pair.close()
+    end
+end
+
+export "xl6HttpOpenEventReplyDefault" func openEventReply() as (xhttp.HttpReply,xhttp.HttpBodyStream)
+    return _takeEventPair(_EventPair.open())
+end
+
+export "xl6HttpOpenEventReplyConfig" func openEventReply(xhttp.HttpBodyStreamConfig config) as (xhttp.HttpReply,xhttp.HttpBodyStream)
+    return _takeEventPair(_EventPair.open(config))
+end
+
 extern "xl6JobDrop" @header("xlang_http_service.h") @no_raise @nonblocking @c_result("local_drop") func _dropJob(ReplyJob job)
 extern "xl6QueueDrop" @header("xlang_http_service.h") @no_raise @nonblocking @c_result("local_drop") func _dropQueue(ReplyQueue queue)
 
 export extern "XL6ReplyJob*" class ReplyJob @header("xlang_http_service.h") @lifetime("owned") @policy("xl6JobPolicy")
     native point handle
     extern "xl6JobStream" @no_raise @c_result("owned_view") @factory(1,0,_dropSseStream) func events() as xhttp.HttpBodyStream
+    extern "xl6JobStreamWithConfig" @no_raise @c_ref(0) @c_result("owned_view") @factory(2,0,_dropSseStream) func events(xhttp.HttpBodyStreamConfig config) as xhttp.HttpBodyStream
     extern "xl6JobText" @no_raise @c_const(0) @c_result("text_view") func data() as string
     extern "xl6JobCancelled" @no_raise @c_const(0) get cancelled() as bool
     extern "xl6JobReply" @no_raise @c_text_view(1) @c_bytes_view(2) @c_text_view(3) func reply(c_ushort status, string media, bytes body, string headers="") as bool

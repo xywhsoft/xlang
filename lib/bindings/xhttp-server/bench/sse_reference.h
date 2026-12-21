@@ -8,6 +8,7 @@ typedef struct SseHeap {
 } SseHeap;
 
 void sseBenchHeap(SseHeap*);
+bool sseBenchOpen(const xhttpbodystreamconfig*, int);
 bool sseBenchSend(xhttpbodystream*, int, int);
 
 #endif

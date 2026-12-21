@@ -2,7 +2,7 @@
 
 import unittest
 
-from check_xhttp_surface import trace
+from check_xhttp_surface import server_paths, trace
 
 
 def check(language, native, names):
@@ -158,6 +158,34 @@ end
         with self.assertRaisesRegex(ValueError, "xrtMissing"):
             check('export extern "first" func entry()',
                   "void first() { second(); } void second() { first(); }", {"xrtMissing"})
+
+    def test_server_paths_check_each_reviewed_entry(self):
+        language = """export extern "open" func begin()
+export extern "wrapped" func also()
+"""
+        review = {"xrtHttpServerStart": {"status": "limited", "members": ["begin", "also"]}}
+        code = "void open() { xrtHttpServerStart(); } void wrapped() { open(); }"
+        paths, equivalents = server_paths({"api": language}, code, review)
+        self.assertFalse(equivalents)
+        self.assertIn(["also", "wrapped", "open", "xrtHttpServerStart"], paths["xrtHttpServerStart"])
+        with self.assertRaisesRegex(ValueError, "unreachable.*also"):
+            server_paths({"api": language}, code.replace("open();", "other();"), review)
+
+    def test_server_shortcuts_end_at_the_owned_registration(self):
+        language = """export extern "adapter" func get()
+export extern "useMiddleware" func use()
+"""
+        review = {"xrtHttpServerGet": {"status": "equivalent", "members": ["get"]},
+                  "xrtHttpServerUse": {"status": "equivalent", "members": ["use"]},
+                  "xrtHttpServerRouteEvents": {"status": "mapped", "members": ["get"]},
+                  "xrtHttpServerUseOwned": {"status": "limited", "members": ["use"]}}
+        code = "void adapter(){xrtHttpServerRouteEvents();} void useMiddleware(){xrtHttpServerUseOwned();}"
+        direct, equivalents = server_paths({"api": language}, code, review)
+        self.assertNotIn("xrtHttpServerGet", direct)
+        self.assertEqual(equivalents["xrtHttpServerGet"], [["get", "adapter", "xrtHttpServerRouteEvents"]])
+        self.assertEqual(equivalents["xrtHttpServerUse"], [["use", "useMiddleware", "xrtHttpServerUseOwned"]])
+        with self.assertRaisesRegex(ValueError, "unreachable"):
+            server_paths({"api": language}, code.replace("RouteEvents", "UseOwned"), review)
 
     def test_incomplete_native_body(self):
         with self.assertRaisesRegex(ValueError, "incomplete"):

@@ -81,6 +81,7 @@ MAPPED = {
     "ConnReplyBody": "HttpConnection.replyBody",
     "ConnRespondRaw": "HttpConnection.respondRaw",
     "ConnRespondRawBody": "HttpConnection.respondRawBody",
+    "SseReplyCreate": "openEventReply ReplyJob.events",
     "SseSend": "sendEvent",
     "SseSendEvent": "sendEvent",
     "SseSendComment": "sendComment",
@@ -139,7 +140,6 @@ LIMITED = {
     "ServerUseOwned": ("HttpServerRouter.use", "The router keeps the closure and invokes an optional release."),
     "ServerRouterDispatch": ("HttpServerRouter.dispatch", "Complete request on the current connection Worker."),
     "ConnRespondFuture": ("ReplyQueue.submit", "The queue owns the promise and the request job."),
-    "SseReplyCreate": ("ReplyJob.events", "Creates a stream for an accepted job with native defaults."),
     "ConnRespondRawRef": ("HttpConnection.respondRawRef", "Retains immutable nonempty bytes, with rollback on rejection."),
     "ConnRespondRawRefs": ("respondRawRefs", "One reference per nonempty array entry, with rollback on rejection."),
     "ConnRespondRawTake": ("HttpConnection.respondRawTake", "Transfers a Buffer allocation only on acceptance."),
@@ -238,10 +238,14 @@ def owned_shortcuts(header, sources, members):
     """Report borrowed-data helpers separately from direct C references.
     Compare their pinned definitions with the owning registration paths.
     """
-    actual = re.sub(r"\s+", "", header)
-    bridge = re.sub(r"\s+", "", sources["include/xlang_http_mux.h"])
-    service = re.sub(r"\s+", "", sources["native/server.c"])
-    middleware = re.sub(r"\s+", "", sources["native/mux.c"])
+    def compact(code):
+        # Keep whitespace inside HTTP method literals significant.
+        return re.sub(r'"(?:\\.|[^"\\])*"|\s+', lambda m: m[0] if m[0].startswith('"') else "", code)
+
+    actual = compact(header)
+    bridge = compact(sources["include/xlang_http_mux.h"])
+    service = compact(sources["native/server.c"])
+    middleware = compact(sources["native/mux.c"])
     if ("boolxrtHttpServerRoute(xhttpserverrouter*pRouter,xstrviewMethod,xstrviewPattern,"
         "xhttpserverrouteprocpHandler,ptrpData){"
         "xhttpserverrouteeventsEvents;xrtHttpServerRouteEventsInit(&Events);"
@@ -286,7 +290,7 @@ def language_functions(functions, sources, implementation):
     for owner, body in re.findall(r'^export (?:extern "[^"]+" )?class (\w+)[^\n]*\n(.*?)^end$', xl, re.M | re.S):
         for name in re.findall(r'^\s*(?:static )?extern [^\n]*? (?:get|func) (\w+)\(', body, re.M):
             members.add(owner + "." + name)
-    members.update(re.findall(r'^export (?:extern "[^"]+" [^\n]*?)?func (\w+)\(', xl, re.M))
+    members.update(re.findall(r'^export (?:extern "[^"]+" [^\n]*?|"[\w]+" )?func (\w+)\(', xl, re.M))
     refs = set()
     for path, source in sources.items():
         if path.endswith(".xl"):

@@ -1,0 +1,99 @@
+import xhttp
+import "xhttp-server" as server
+
+func awaitJob(server.ReplyQueue queue) as server.ReplyJob
+    for i in range(1000)
+        auto job = queue.take()
+        if job != null then return job end
+        time.sleep(10)
+    end
+    throw RuntimeError "event queue timeout"
+end
+
+func publish(server.ReplyJob job)
+    assert not job.cancelled
+    auto config = xhttp.HttpBodyStream.defaults()
+    config.MaxChunks = c_size(0)
+    bool invalid = false
+    try
+        job.events(config)
+    catch failure
+        invalid = failure.code == xhttp.XHTTP_BODY_STREAM_ERROR_CONFIG
+    end
+    assert invalid and not job.cancelled
+    config.MaxChunks = c_size(2)
+    config.MaxBytes = c_size(128)
+    auto stream = job.events(config)
+    try
+        bool limited = false
+        try
+            server.sendEvent(stream, string.repeat("x", 128))
+        catch failure
+            limited = failure.code == xhttp.XHTTP_BODY_STREAM_ERROR_LIMIT
+        end
+        assert limited and stream.info().WrittenBytes == 0
+        assert server.sendComment(stream, "heartbeat") == xhttp.XHTTP_BODY_STREAM_OK
+        // flags 决定哪些字段会写入事件，重连等待时间以毫秒为单位。
+        auto flags = xhttp.XHTTP_SSE_EVENT_TYPE | xhttp.XHTTP_SSE_EVENT_ID | xhttp.XHTTP_SSE_EVENT_DATA | xhttp.XHTTP_SSE_EVENT_RETRY
+        assert server.sendEvent(stream, flags, b"update", b"ready", b"17", uint64(1500)) == xhttp.XHTTP_BODY_STREAM_OK
+        stream.finish()
+    finally
+        stream.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto queue = server.ReplyQueue.open(1)
+    try
+        auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(),
+            func(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+                // 把响应权交给队列，Worker 立即返回，不等待生产端。
+                assert request.target() == b"/events"
+                if not queue.submit(connection, "events") then
+                    assert connection.reply(503, "text/plain", b"busy") == server.XNET_RESULT_OK
+                end
+            end)
+        try
+            auto client = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+            try
+                assert client.send(b"GET /events HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n") == NetStatus.ok
+                auto job = awaitJob(queue)
+                try
+                    publish(job)
+                finally
+                    job.close()
+                end
+                auto response = Buffer()
+                while not string.contains(response.text(), "\r\n0\r\n\r\n")
+                    auto part = client.recv(256, 10000)
+                    assert part.length > 0 and response.append(part)
+                end
+                auto text = response.text()
+                assert string.startsWith(text, "HTTP/1.1 200 ")
+                assert string.contains(text, "text/event-stream") and string.contains(text, "heartbeat")
+                assert string.contains(text, "update") and string.contains(text, "ready")
+                assert string.contains(text, "17") and string.contains(text, "1500")
+                println("xhttp-server deferred event stream limits and configuration retry passed")
+            finally
+                client.close()
+            end
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(10000) == server.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        queue.close()
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

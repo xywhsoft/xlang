@@ -142,12 +142,12 @@ size_t xl6QueueCount(XL6ReplyQueue *q)
 }
 
 /* Publish the headers immediately; the producer remains independently owned. */
-int xl6JobStream(XL6ReplyJob *job, xhttpbodystream **output)
+int xl6JobStreamWithConfig(XL6ReplyJob *job, const xhttpbodystreamconfig *config, xhttpbodystream **output)
 {
     *output = NULL;
     if (xl6JobCancelled(job)) return -1;
     xhttpbodystream *stream = NULL;
-    xhttpreply *reply = xrtHttpSseReplyCreate(NULL, &stream);
+    xhttpreply *reply = xrtHttpSseReplyCreate(config, &stream);
     if (!reply) return -1;
     if (!xrtPromiseResolveOwned(job->promise, reply, freeReply, NULL)) {
         xrtHttpReplyDestroy(reply);
@@ -156,4 +156,63 @@ int xl6JobStream(XL6ReplyJob *job, xhttpbodystream **output)
     }
     *output = stream;
     return 0;
+}
+
+int xl6JobStream(XL6ReplyJob *job, xhttpbodystream **output)
+{
+    return xl6JobStreamWithConfig(job, NULL, output);
+}
+
+/* Hold both ends until their language handles take over, one at a time. */
+struct XL6EventPair {
+    xhttpreply *reply;
+    xhttpbodystream *producer;
+};
+
+void xl6EventPairDrop(XL6EventPair *pair)
+{
+    if (!pair) return;
+    xrtHttpReplyDestroy(pair->reply);
+    xrtHttpBodyStreamDestroy(pair->producer);
+    xrtFree(pair);
+}
+
+static bool closeEventPair(void *data)
+{
+    xl6EventPairDrop(data);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6EventPairPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xhttp-server.event-pair", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = closeEventPair
+};
+
+int xl6EventPairCreate(const xhttpbodystreamconfig *config, XL6EventPair **output)
+{
+    *output = NULL;
+    XL6EventPair *pair = xrtCalloc(1, sizeof(*pair));
+    if (!pair) return -1;
+    pair->reply = xrtHttpSseReplyCreate(config, &pair->producer);
+    if (!pair->reply) {
+        xrtFree(pair);
+        return -1;
+    }
+    *output = pair;
+    return 0;
+}
+
+int xl6EventPairReply(XL6EventPair *pair, xhttpreply **output)
+{
+    *output = pair->reply;
+    pair->reply = NULL;
+    return *output ? 0 : -1;
+}
+
+int xl6EventPairProducer(XL6EventPair *pair, xhttpbodystream **output)
+{
+    *output = pair->producer;
+    pair->producer = NULL;
+    return *output ? 0 : -1;
 }

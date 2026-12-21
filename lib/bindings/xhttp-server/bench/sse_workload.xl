@@ -10,6 +10,27 @@ extern "sseBenchHeap" @header("sse_reference.h") @no_raise @c_output(0) func hea
 extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
 extern "sseBenchSend" @header("sse_reference.h") @no_raise func sendC(xhttp.HttpBodyStream stream, c_int task, c_int n) as bool
 
+extern "sseBenchOpen" @header("sse_reference.h") @no_raise @c_ref(0) func openC(xhttp.HttpBodyStreamConfig config, c_int n) as bool
+
+func measureCreation(bool native, int n)
+    auto config = xhttp.HttpBodyStream.defaults()
+    config.MaxChunks = c_size(2)
+    auto before = heap()
+    c_double start = now()
+    if native then
+        assert openC(config, c_int(n))
+    else
+        for i in range(n)
+            auto reply, producer = server.openEventReply(config)
+            producer.close()
+            reply.close()
+        end
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    println(n, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
 func measure(int task, bool native, int n)
     auto config = xhttp.HttpBodyStream.defaults()
     config.MaxChunks = c_size(n)
@@ -78,7 +99,11 @@ func main(...) as int
     assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
     bool native = args[1] == "c"
     int task = 0
-    if args[3] == "simple" then
+    if args[3] == "open" then
+        measureCreation(native, 1)
+        measureCreation(native, int(args[2]))
+        return 0
+    elseif args[3] == "simple" then
         task = 1
     elseif args[3] == "event" then
         task = 2

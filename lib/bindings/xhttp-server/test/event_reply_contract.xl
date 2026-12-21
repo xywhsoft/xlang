@@ -1,0 +1,60 @@
+import xhttp
+import "xhttp-server" as server
+
+func checkConfigured()
+    auto config = xhttp.HttpBodyStream.defaults()
+    config.MaxChunks = c_size(0)
+    bool rejected = false
+    try
+        server.openEventReply(config)
+    catch failure
+        rejected = failure.code == xhttp.XHTTP_BODY_STREAM_ERROR_CONFIG
+    end
+    assert rejected
+    config.MaxChunks = c_size(1)
+    auto reply, producer = server.openEventReply(config)
+    config.MaxChunks = c_size(3)
+    assert reply.status == 200
+    assert string.contains(encoding.decodeUtf8(reply.header("Content-Type") ?? b""), "text/event-stream")
+    assert reply.addHeader(b"X-Topic", b"changes") and (reply.header("x-topic") ?? b"") == b"changes"
+    auto body = reply.body()
+    if body == null then throw RuntimeError "no body" end
+    auto reader = body.open()
+    auto slot = xhttp.HttpBodyChunk.allocate()
+    reply.close()
+    body.close()
+    try
+        assert server.sendEvent(producer, "first") == xhttp.XHTTP_BODY_STREAM_OK
+        assert server.sendEvent(producer, "second") == xhttp.XHTTP_BODY_STREAM_AGAIN
+        assert reader.nextInto(c_size(256), slot) == xhttp.XHTTP_BODY_DATA
+        assert (slot.copy() ?? b"") == xhttp.Sse.buildEvent(xhttp.XHTTP_SSE_EVENT_DATA, b"", b"first")
+        slot.release()
+        assert server.sendEvent(producer, "second") == xhttp.XHTTP_BODY_STREAM_OK
+        producer.finish()
+        assert reader.nextInto(c_size(256), slot) == xhttp.XHTTP_BODY_DATA
+        assert (slot.copy() ?? b"") == xhttp.Sse.buildEvent(xhttp.XHTTP_SSE_EVENT_DATA, b"", b"second")
+        slot.release()
+        assert reader.nextInto(c_size(256), slot) == xhttp.XHTTP_BODY_EOF
+    finally
+        slot.close()
+        reader.close()
+        producer.close()
+    end
+end
+
+func checkDroppedReply()
+    auto reply, producer = server.openEventReply()
+    reply.close()
+    try
+        assert server.sendEvent(producer, "late") == xhttp.XHTTP_BODY_STREAM_CLOSED
+    finally
+        producer.close()
+    end
+end
+
+func main(...) as int
+    checkConfigured()
+    checkDroppedReply()
+    println("xhttp-server SSE reply fields, independent ownership and queue snapshot passed")
+    return 0
+end

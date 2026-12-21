@@ -34,6 +34,21 @@ class ServiceSurfaceTests(unittest.TestCase):
         self.assertEqual(rows["xrtHttpServerRouteEvents"]["status"], "mapped")
         self.assertEqual(rows["xrtHttpConnResumeRequestBody"]["status"], "mapped")
 
+    def test_configurable_event_reply(self):
+        rows = language_functions(self.names, self.sources, self.implementation)
+        self.assertEqual(rows["xrtHttpSseReplyCreate"],
+                         {"status": "mapped", "members": ["openEventReply", "ReplyJob.events"]})
+        name = "src/server.xl"
+        self.sources[name] = self.sources[name].replace("func openEventReply(", "func other(")
+        with self.assertRaisesRegex(ValueError, "openEventReply"):
+            language_functions(self.names, self.sources, self.implementation)
+
+    def test_verb_whitespace_is_not_ignored(self):
+        name = "include/xlang_http_mux.h"
+        self.sources[name] = self.sources[name].replace('XRT_STR_LITERAL("GET")', 'XRT_STR_LITERAL("GET ")')
+        with self.assertRaisesRegex(ValueError, "owned Get registration"):
+            language_functions(self.names, self.sources, self.implementation)
+
     def test_retained_controls_and_listener_address(self):
         rows = language_functions(self.names, self.sources, self.implementation)
         for suffix, method in (("RequestBodyPaused", "requestBodyPaused"), ("ResumeRequestBody", "resumeRequestBody"),

@@ -17,6 +17,14 @@ void xl6JobDrop(XL6ReplyJob*);
 void xl6QueueDrop(XL6ReplyQueue*);
 size_t xl6QueueCount(XL6ReplyQueue*);
 int xl6JobStream(XL6ReplyJob*, xhttpbodystream**);
+int xl6JobStreamWithConfig(XL6ReplyJob*, const xhttpbodystreamconfig*, xhttpbodystream**);
+
+typedef struct XL6EventPair XL6EventPair;
+extern const XL6_ForeignViewDescriptorV1 xl6EventPairPolicy;
+int xl6EventPairCreate(const xhttpbodystreamconfig*, XL6EventPair**);
+int xl6EventPairReply(XL6EventPair*, xhttpreply**);
+int xl6EventPairProducer(XL6EventPair*, xhttpbodystream**);
+void xl6EventPairDrop(XL6EventPair*);
 int xl6QueueOpen(size_t, XL6ReplyQueue**);
 bool xl6QueueSubmit(XL6ReplyQueue*, xhttpconn*, xstrview);
 int xl6QueueTake(XL6ReplyQueue*, XL6ReplyJob**);

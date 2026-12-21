@@ -7,6 +7,18 @@ void sseBenchHeap(SseHeap* result)
     *result = (SseHeap){heap.AllocCount, heap.ReallocCount};
 }
 
+bool sseBenchOpen(const xhttpbodystreamconfig* config, int count)
+{
+    for (int i = 0; i < count; ++i) {
+        xhttpbodystream* stream = NULL;
+        xhttpreply* reply = xrtHttpSseReplyCreate(config, &stream);
+        if (!reply) return false;
+        xrtHttpBodyStreamDestroy(stream);
+        xrtHttpReplyDestroy(reply);
+    }
+    return true;
+}
+
 bool sseBenchSend(xhttpbodystream* stream, int task, int count)
 {
     if (task == 0) {

@@ -143,7 +143,11 @@ xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 
 ## 发送服务端事件
 
-[本机 SSE 范例](examples/send_server_events.xl) 将连接的回复权交给 `ReplyQueue`。主线程从任务取得生产端，发送一条心跳注释和一条带类型、编号、数据及重连间隔的事件。预期输出 `update 17 ready`。
+[配置事件响应](examples/configure_event_reply.xl)从 `openEventReply(config)` 取得状态码为 200 的 `HttpReply` 和独立的 `HttpBodyStream`。可在 `connection.respond(reply)` 前编辑响应头。返回的两个对象由调用方分别关闭。需要默认队列时调用 `openEventReply()`。
+
+从 `xhttp.HttpBodyStream.defaults()` 开始，按需要调整 `MaxBytes` 和 `MaxChunks`。创建事件流时会保存配置快照。如果单条事件编码后超过字节上限，会抛出限制错误。暂时没有剩余容量时返回 `XHTTP_BODY_STREAM_AGAIN`，等队列释放空间后重试。可参考[配置快照与分块读取](test/event_reply_contract.xl)。
+
+[本机 SSE 范例](examples/send_server_events.xl) 将连接的回复权交给 `ReplyQueue`。主线程从任务取得生产端，发送一条心跳注释和一条带类型、编号、数据及重连间隔的事件。预期输出 `update 17 ready`。使用 `job.events(config)` 可更改队列上限。该方法立即提交响应，需要自定义响应头时可选择前面的 `openEventReply`。[延迟响应测试](test/event_reply_job.xl)验证配置无效时原任务仍可重试。
 
 `sendComment(stream, text)` 写入注释。`sendEvent(stream, text)` 只发送数据。带标志的重载使用 `xhttp.XHTTP_SSE_EVENT_*` 位掩码选择字段，重连间隔以毫秒为单位。队列满时会返回 `xhttp.XHTTP_BODY_STREAM_AGAIN`，待消费端释放空间后重试。结束生产时先 `finish()` 再 `close()`。[离线测试](test/sse_contract.xl) 验证换行、背压和关闭结果。
 
@@ -226,3 +230,9 @@ xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 [TCP 测试](test/upgrade_contract.xl)覆盖普通请求拒绝升级、预读数据、重复中止和关闭通知。[TLS 测试](test/upgrade_tls_contract.xl)在 HTTP 服务排空后继续收发。用 `tools/check_xhttp_server_bench.py --workload tunnel` 比较已升级空闲 TCP 连接的可读字节查询和空读取，计时不包含握手与协议切换。
 
 用 `tools/check_xhttp_server_bench.py --workload retained` 测量连接关闭后保留引用上的暂停状态查询，以及服务排空后的监听地址访问。建立连接、传输和排空都在计时区间外。
+
+## 检查语言入口到原生调用的路径
+
+运行 `python tools/check_xhttp_surface.py --package lib/bindings/xhttp-server --sdk <匹配的头文件目录>`。检查结果使用 `tools/check_xhttp_server_surface.py` 的接口清单，追踪每个登记的入口，读取返回值的辅助方法单独处理。
+
+141 个函数中，85 个列为已映射，45 个仅支持部分调用方式，3 个由绑定内部负责初始化，另有 8 个等价入口。路由快捷方法和中间件需要保留 xlang 闭包，因此通过带释放通知的注册入口调用。输出中的 `paths` 保留实际路径，`equivalent` 单独记录这些替代路径。运行行为需结合[路由分发](test/dispatch_contract.xl)和[中间件生命周期](test/mux_contract.xl)验证。

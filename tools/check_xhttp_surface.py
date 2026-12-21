@@ -240,6 +240,47 @@ def trace(sources, code, expected, required=None, adapters=None):
     return dict(sorted(mapping.items()))
 
 
+# The reviewed table also names accessors on returned values. Calling them
+# does not repeat the original native lookup.
+SERVER_RESULTS = {
+    "xrtHttpStaticPathMap": {"HttpStaticPath.path"},
+    "xrtHttpServerMuxMatch": {"HttpMatchedRouter.retain"},
+    "xrtHttpStaticResponseBuild": {"HttpStaticResponse.fieldAt"},
+    "xrtHttpRouteMatch": {"HttpRouteParams.nameAt", "HttpRouteParams.valueAt"},
+    "xrtHttpRouterMethods": {"HttpRouteMethods.at"},
+}
+
+
+def server_paths(sources, code, reviewed):
+    """Trace reviewed entry points, keeping calls and owned equivalents separate."""
+    graph = native_graph(code)
+    public, methods = entries(sources)
+    graph.update(methods)
+    expected = set(reviewed)
+    direct, equivalent, paths = {}, {}, {}
+    for symbol, item in sorted(reviewed.items()):
+        if item["status"] == "unmapped":
+            raise ValueError(f"missing HTTP server review for {symbol}")
+        target = symbol
+        if item["status"] == "equivalent":
+            target = "xrtHttpServerUseOwned" if symbol == "xrtHttpServerUse" else "xrtHttpServerRouteEvents"
+        calls = set(item["members"]) - SERVER_RESULTS.get(symbol, set())
+        if not calls:
+            raise ValueError(f"no direct entry point for {symbol}")
+        routes = []
+        for entry in sorted(calls):
+            if entry not in public:
+                raise ValueError(f"missing public route for {symbol} through {entry}")
+            if entry not in paths:
+                paths[entry] = shortest_paths(graph, {entry}, expected)
+            route = paths[entry].get(target)
+            if not route:
+                raise ValueError(f"unreachable {symbol} through {entry} to {target}")
+            routes.append(route)
+        (direct if symbol == target else equivalent)[symbol] = routes
+    return direct, equivalent
+
+
 def audit(package, sdk, baseline=BASELINE):
     package = package.resolve()
     manifest = json.loads((package / "xlang.package.json").read_bytes())
@@ -250,6 +291,8 @@ def audit(package, sdk, baseline=BASELINE):
         count, peers = 719, ()
     elif name == "xhttp-policy":
         count, peers = 134, (package.parent / "xhttp",)
+    elif name == "xhttp-server":
+        count, peers = 141, (package.parent / "xhttp",)
     elif name == "xhttp-client":
         count, peers = 87, (package.parent / "xhttp", package.parent / "xhttp-policy")
     elif name == "xws":
@@ -270,7 +313,7 @@ def audit(package, sdk, baseline=BASELINE):
     if hashlib.sha256(header).hexdigest() != spec["implementationHeader"]["sha256"]:
         raise ValueError(f"mismatched {name} upstream header")
     macro = module.upper() + "_IMPLEMENTATION"
-    public, marker, _ = header.decode().partition(f"#if defined({macro}) && !defined({macro}_ONCE)")
+    public, marker, implementation = header.decode().partition(f"#if defined({macro}) && !defined({macro}_ONCE)")
     expected = set(inventory(public)["functions"])
     if not marker or len(expected) != count:
         raise ValueError(f"unexpected {name} declaration boundary or count")
@@ -281,6 +324,16 @@ def audit(package, sdk, baseline=BASELINE):
                 "xws-server": {"xrtWsServerReply": "RequestHandshakeView.reply"}}
     adapters = {"xrtWsConnect": "xl6XwsClientConnect",
                 "xrtWsConnectRequest": "xl6XwsClientConnectRequest"} if name == "xws-client" else None
+    if name == "xhttp-server":
+        from check_xhttp_server_surface import ADAPTERS, language_functions
+        adapters = {path: (package / path).read_text(encoding="utf8") for path in ADAPTERS}
+        reviewed = language_functions(dict.fromkeys(expected), adapters, implementation)
+        paths, equivalent = server_paths(sources, code, reviewed)
+        return dict(revision=lock["revision"], mapping={key: rows[0] for key, rows in paths.items()},
+                    functions=len(paths), equivalent=equivalent, declarations=len(expected), paths=paths,
+                    status={key: reviewed[key]["status"] for key in sorted(reviewed)},
+                    scope="Static paths for the reviewed server members, excluding result accessors. "
+                          "Owned replacements have separate paths. This does not prove runtime behavior.")
     if name == "xws":
         # Only the client can consume an HTTP Upgrade slot. Audit those
         # two routes independently so its other uses of xws cannot hide
@@ -316,7 +369,8 @@ def main():
             args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf8")
     except (ValueError, OSError, KeyError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"XHTTP API audit failed: {error}\n")
-    print(f"{args.package.name}: traced {report['functions']} native declarations")
+    extra = f", {len(report['equivalent'])} equivalent shortcuts" if "equivalent" in report else ""
+    print(f"{args.package.name}: traced {report['functions']} native declarations{extra}")
 
 
 if __name__ == "__main__":
