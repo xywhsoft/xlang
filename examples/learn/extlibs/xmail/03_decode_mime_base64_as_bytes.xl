@@ -1,13 +1,17 @@
 // xl run examples/learn/extlibs/xmail/03_decode_mime_base64_as_bytes.xl
-// 需要 Windows 发行目录的 xmail 1.0.0。
+// 需要 XRT 版 xmail 1.0.0。
 // 预期输出 true；0001ff。
 // 试着把 Base64 文本改成 AAEC，比较解码后的十六进制。
 
 import xmail
 
-string source = "Content-Type: application/octet-stream\r\nContent-Transfer-Encoding: base64\r\n\r\nAAH/\r\n"
-var part = xmail.parse(source)["root"]
-
-// data 是解码后的字节，可包含零字节和非 UTF-8 数据。
-println(bool(part["decoded"]))
-println(codec.hexEncode(bytes(part["data"])))
+bytes source = b"Content-Type: application/octet-stream\r\nContent-Transfer-Encoding: base64\r\n\r\nAAH/\r\n"
+auto tree = xmail.Tree.parse(source)
+try
+    // 数据包含零字节和非 UTF-8 字节，直接显示十六进制。
+    auto part = tree.root()
+    println(part.decoded)
+    println(codec.hexEncode(part.data() ?? b""))
+finally
+    tree.close()
+end

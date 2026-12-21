@@ -1,40 +1,40 @@
 // 回环邮件课共用的本地对端。仅接受短小、按请求应答的课堂报文。
 export func startMailEngine() as NetEngine
-    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
     engine.start()
     return engine
 end
 
-export func openMailListener(NetEngine engine) as TcpServer
-    return TcpServer(engine, TcpServerOptions(TcpListenOptions(NetAddress.loopback(4, 0))))
+export func openMailListener(NetEngine engine) as TcpListener
+    return TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
 end
 
-export func readMailRequest(TcpStream stream, string marker = "\r\n") as string
+export func readMailRequest(TcpStream peer, string marker = "\r\n") as string
     auto input = Buffer()
     while input.len() < 4096
-        bytes next = stream.recv(4096 - input.len(), 5000)
+        bytes next = peer.recv(4096 - input.len(), 15000)
         assert next.length > 0 and input.append(next)
         // 教学对端的请求和结束标记都是 ASCII。
         string received = input.text()
-        if string.contains(received, marker) then
-            return received
-        end
+        if received.contains(marker) then return received end
     end
     throw RuntimeError "mail fixture request exceeds 4096 bytes"
 end
 
-export func closeMailListener(TcpServer listener)
-    listener.close()
-    for attempt in range(500)
-        if listener.state == TcpServerState.closed then
-            return
-        end
-        time.sleep(1)
-    end
-    throw RuntimeError "mail fixture listener did not close"
+export func respond(TcpStream peer, string reply)
+    assert peer.send(reply + "\r\n") == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 15000) == NetStatus.ok
 end
 
-export func stopMailEngine(NetEngine engine)
+export func exchange(TcpStream peer, string request, string reply)
+    assert readMailRequest(peer) == request + "\r\n"
+    respond(peer, reply)
+end
+
+export func stopMailEngine(NetEngine engine, TcpListener listener, NetResolver resolver)
+    listener.close()
+    resolver.close()
+    assert resolver.wait(15000)
     engine.close()
-    assert engine.wait(5000)
+    assert engine.wait(15000)
 end

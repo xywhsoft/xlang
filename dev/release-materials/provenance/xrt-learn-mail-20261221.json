@@ -1,0 +1,128 @@
+{
+  "packages": [
+    "ximap",
+    "xmail",
+    "xpop3",
+    "xsmtp"
+  ],
+  "status": "candidate",
+  "revision": "c9c871d6130675a355031f05a961fd0224ddd7fd",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "unchangedInputs": {
+    "dev/extlibs/portable.lock.json": "e9aeae783bccbb87c40503aeca1b691a89a6cf7f37789e8d9e11941756d60432",
+    "dev/extlibs/xrt-integration/upstream.json": "175cf615513c2a9226a8312a9f974142285027e69423ebcb2085068f75f1211a",
+    "dev/release-materials/provenance/xrt-xhttp-request-text-20261221.json": "3b4ae22c393fa78f1b414a9c5426098cba42daa5b0310b65ee1e0c154522cfa7",
+    "tools/check_learning_examples.py": "4845f0dba27e3acfc5dc9523ccf69e016a34ca263eb88b62688a068d818ed080",
+    "tools/runtime_layout.py": "1a2a6bb2de3e447d67d908c79e479ac52c535e1a34a26276b206c41da8f112b9"
+  },
+  "sourceSha256": {
+    "examples/learn/catalog.json": "3806cbf08802e878664e57905f403cc458fb90273ac201a67306c4cf36530eb5",
+    "examples/learn/extlibs/README.md": "26eb5d4ca633b71bd623f5b4ed5e6811d33e12e7b81a6d5d8cfecdec3858b334",
+    "examples/learn/extlibs/xmail/01_validate_the_sender_address.xl": "4cf0dea5c8b0beed22c36e03ae50bf18464c680ef689166878e3e8e3a0d0d443",
+    "examples/learn/extlibs/xmail/02_compose_and_read_a_message.xl": "a4c8ae1cf35e128765a5da300bd665345af56976891f6f10862248658bd592c7",
+    "examples/learn/extlibs/xmail/03_decode_mime_base64_as_bytes.xl": "20baae22c86f86e7af283b5ce60750ef5d58839cfd3485d67298d0108e685d31",
+    "examples/learn/extlibs/xmail/04_round_trip_a_binary_attachment.xl": "5c6e813d3fc878afef438545b16bf2b2cc19ecea96f8f3d88e30faa7b0051c23",
+    "examples/learn/extlibs/xmail/05_set_a_mime_source_size_limit.xl": "d37b27384f738f4ce16d7fc2ef38fd6b9f303de6b3c83ed15248b09dd95a3733",
+    "examples/learn/extlibs/xmail/06_submit_dot_prefixed_text_over_smtp.xl": "8a3797ca52519e122f8d38e1f104bdb993cd7ad225ef6eebb6aa036e8b7b3e13",
+    "examples/learn/extlibs/xmail/07_distinguish_pop3_empty_line_from_end.xl": "3622d27b1c07e4d7a90fa93310b7624d662d2b2aaf6b55d19e39ce0bb9a957c4",
+    "examples/learn/extlibs/xmail/08_read_an_imap_literal_in_two_chunks.xl": "4849793e788042c7df71bc8c4f81d9de9eca56f7804346de48dbef27a2262e9c",
+    "examples/learn/extlibs/xmail/README.md": "6b2ff27d0537641ea9aed7df2a9c3d6d0595e51f8c838b29145efc019497d5f9",
+    "examples/learn/extlibs/xmail/loopback_fixture.xl": "b34aceb319600056656ccf6f4213059b7d0e9bf3b7fb0fff92b7932bc607b454"
+  },
+  "priorCatalogSha256": "243a25a2dc36f7a6c8a993fb32b2577874f03483347f539d2728c0dd087165b1",
+  "examples": {
+    "extlibs/xmail/01_validate_the_sender_address.xl": {
+      "package": "xmail",
+      "sha256": "4cf0dea5c8b0beed22c36e03ae50bf18464c680ef689166878e3e8e3a0d0d443",
+      "expected": "true\nfalse\n"
+    },
+    "extlibs/xmail/02_compose_and_read_a_message.xl": {
+      "package": "xmail",
+      "sha256": "a4c8ae1cf35e128765a5da300bd665345af56976891f6f10862248658bd592c7",
+      "expected": "true\nplain\ntrue\n"
+    },
+    "extlibs/xmail/03_decode_mime_base64_as_bytes.xl": {
+      "package": "xmail",
+      "sha256": "20baae22c86f86e7af283b5ce60750ef5d58839cfd3485d67298d0108e685d31",
+      "expected": "true\n0001ff\n"
+    },
+    "extlibs/xmail/04_round_trip_a_binary_attachment.xl": {
+      "package": "xmail",
+      "sha256": "5c6e813d3fc878afef438545b16bf2b2cc19ecea96f8f3d88e30faa7b0051c23",
+      "expected": "reading.bin\ntrue\n410042\n"
+    },
+    "extlibs/xmail/05_set_a_mime_source_size_limit.xl": {
+      "package": "xmail",
+      "sha256": "d37b27384f738f4ce16d7fc2ef38fd6b9f303de6b3c83ed15248b09dd95a3733",
+      "expected": "true\n1\n"
+    },
+    "extlibs/xmail/06_submit_dot_prefixed_text_over_smtp.xl": {
+      "package": "xsmtp",
+      "sha256": "8a3797ca52519e122f8d38e1f104bdb993cd7ad225ef6eebb6aa036e8b7b3e13",
+      "expected": "250\ntrue\n"
+    },
+    "extlibs/xmail/07_distinguish_pop3_empty_line_from_end.xl": {
+      "package": "xpop3",
+      "sha256": "3622d27b1c07e4d7a90fa93310b7624d662d2b2aaf6b55d19e39ce0bb9a957c4",
+      "expected": "true\n.tea\ntrue\n"
+    },
+    "extlibs/xmail/08_read_an_imap_literal_in_two_chunks.xl": {
+      "package": "ximap",
+      "sha256": "4849793e788042c7df71bc8c4f81d9de9eca56f7804346de48dbef27a2262e9c",
+      "expected": "6\ntea\npot\ntrue\n"
+    }
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "23ae2651f493a3400daa62adb66ffdedf28955cb713f2ef68ae147faf56ba0d4"
+    },
+    "checked": 8,
+    "jit": 8,
+    "standalone": 8
+  },
+  "linuxQemu": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "6cd1ad1bc7aa211633c3cbc7def45cf4bc4cdcb1272c0ceb01f4b5475111d11f",
+      "libxl.so": "daf1fbb66dd2fdda5e611ff478a9ccf4be8f02a1d85c2526b1a6a3bf2a65e327"
+    },
+    "checked": 8,
+    "jit": 8,
+    "standalone": 8
+  },
+  "limits": [
+    "The course runner used an isolated subset of the learning catalog and the corresponding lesson files. Each selected path, original expected output, companion and package manifest is checked independently.",
+    "The full unrelated learning catalog and the default installed runtime are outside this check. No external services were used."
+  ],
+  "evidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "evidenceSha256": {
+    "guest141/boot.py": "4d605217530aec746d3bc38390b85566f09285c9252f6ef81d45aab09cdcd53a",
+    "guest141/image.log": "800dce49fbf39f15000ef8b5559511e52fc7f024fe26ecc354b45e77834605c8",
+    "guest141/image.py": "561effa59932db7a6b0cfb10cbd9c2083d5a21b519cd099cffe18b1b170c0483",
+    "guest141/qualify.py": "3619eec13d17a29bf22a19083dfc3a2581c2c36dee6fc5dfe68e883b2a1c66bd",
+    "guest141/vm.log": "ba1ab158add80557d869755bf21914a55ba90cc0e60bad316c06aa5bb49b5edc",
+    "mail140/lessons.json": "50bf2830a2a2ad4c3c0070247e4f05ef32d1ce128510f534f56398b67faba4f7",
+    "mail140/mail2.json": "b5bacc1667e1cf1ab4ab1b71166099bb8ea7e897bf0bd0418c91acec1ee325f5",
+    "mail140/mail2.log": "b7fba4abd00179a472f14568e67b5ebba61eeb9937dbcb300da13c79833e8ae8",
+    "mail140/paths.json": "a6066d2e7769dac5e3b521cf9645e0b720f8d0c8851bc037ce9819bef7db4b67",
+    "mail140/previous.json": "243a25a2dc36f7a6c8a993fb32b2577874f03483347f539d2728c0dd087165b1",
+    "mail140/selected/examples/learn/catalog.json": "2109c2a568ab13909f9ce57e3da6ccf379a33170a3104d259cfbc5feb6b96dee",
+    "mail140/selected/examples/learn/extlibs/xmail/01_validate_the_sender_address.xl": "4cf0dea5c8b0beed22c36e03ae50bf18464c680ef689166878e3e8e3a0d0d443",
+    "mail140/selected/examples/learn/extlibs/xmail/02_compose_and_read_a_message.xl": "a4c8ae1cf35e128765a5da300bd665345af56976891f6f10862248658bd592c7",
+    "mail140/selected/examples/learn/extlibs/xmail/03_decode_mime_base64_as_bytes.xl": "20baae22c86f86e7af283b5ce60750ef5d58839cfd3485d67298d0108e685d31",
+    "mail140/selected/examples/learn/extlibs/xmail/04_round_trip_a_binary_attachment.xl": "5c6e813d3fc878afef438545b16bf2b2cc19ecea96f8f3d88e30faa7b0051c23",
+    "mail140/selected/examples/learn/extlibs/xmail/05_set_a_mime_source_size_limit.xl": "d37b27384f738f4ce16d7fc2ef38fd6b9f303de6b3c83ed15248b09dd95a3733",
+    "mail140/selected/examples/learn/extlibs/xmail/06_submit_dot_prefixed_text_over_smtp.xl": "8a3797ca52519e122f8d38e1f104bdb993cd7ad225ef6eebb6aa036e8b7b3e13",
+    "mail140/selected/examples/learn/extlibs/xmail/07_distinguish_pop3_empty_line_from_end.xl": "3622d27b1c07e4d7a90fa93310b7624d662d2b2aaf6b55d19e39ce0bb9a957c4",
+    "mail140/selected/examples/learn/extlibs/xmail/08_read_an_imap_literal_in_two_chunks.xl": "4849793e788042c7df71bc8c4f81d9de9eca56f7804346de48dbef27a2262e9c",
+    "mail140/selected/examples/learn/extlibs/xmail/loopback_fixture.xl": "b34aceb319600056656ccf6f4213059b7d0e9bf3b7fb0fff92b7932bc607b454",
+    "mail140/selected/tools/check_learning_examples.py": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+    "mail140/selected/tools/runtime_layout.py": "89837c7bfc791aeff85bb924dc52deb193bcc40a4d495b6f4cb99f82bc17105e"
+  }
+}

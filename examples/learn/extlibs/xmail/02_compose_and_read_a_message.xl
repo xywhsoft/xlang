@@ -1,22 +1,27 @@
 // xl run examples/learn/extlibs/xmail/02_compose_and_read_a_message.xl
-// 需要 Windows 发行目录的 xmail 1.0.0。
+// 需要 XRT 版 xmail 1.0.0。
 // 预期输出 true；plain；true。
 // 试着把自定义头的值由 draft 改为 ready，再检查解析得到的头。
 
 import xmail
 
 string stage = "draft"
-var fields = {
-    "from": xmail.address("sender@example.test"),
-    "to": [xmail.address("reader@example.test")],
-    "subject": "Inventory",
-    "text": "tea",
-    "headers": [{"name": "X-Report-Stage", "value": stage}]
-}
-string wire = xmail.compose(fields)
-var root = xmail.parse(wire)["root"]
+auto message = xmail.Message()
+message.fromAddress = "sender@example.test"
+message.toNames = [""]
+message.toAddresses = ["reader@example.test"]
+message.subject = "Inventory"
+message.text = "tea"
+message.headerNames = ["X-Report-Stage"]
+message.headerValues = [stage]
 
-// headers 是头字段文本，mediaSubtype 和 body 来自解析结果。
-println(string.contains(string(root["headers"]), "X-Report-Stage: " + stage))
-println(string(root["mediaSubtype"]))
-println(string.contains(string(root["body"]), "tea"))
+// 头字段保留原文。data() 读取传输解码后的正文。
+auto tree = xmail.Tree.parse(message.compose())
+try
+    auto root = tree.root()
+    println(encoding.decodeUtf8(root.headers()).contains("X-Report-Stage: " + stage))
+    println(encoding.decodeUtf8(root.mediaSubtype() ?? b""))
+    println(encoding.decodeUtf8(root.data() ?? b"").contains("tea"))
+finally
+    tree.close()
+end

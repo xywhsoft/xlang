@@ -1,23 +1,18 @@
 // xl run examples/learn/extlibs/xmail/01_validate_the_sender_address.xl
-// 需要 Windows 发行目录的 xmail 1.0.0。
+// 需要 XRT 版 xmail 1.0.0。
 // 预期输出 true；false。
 // 试着把第二个发件人改为 backup@example.test，比较验证结果。
 
 import xmail
 
-var fields = {
-    "from": xmail.address("sender@example.test"),
-    "to": [xmail.address("reader@example.test")],
-    "subject": "Inventory",
-    "text": "tea"
-}
-println(xmail.valid(fields))
+auto message = xmail.Message()
+message.fromAddress = "sender@example.test"
+message.toNames = [""]
+message.toAddresses = ["reader@example.test"]
+message.subject = "Inventory"
+message.text = "tea"
+println(message.valid())
 
-// 这里只构造和检查邮件字段。地址检查不会建立连接。
-fields["from"] = xmail.address("bad address")
-try
-    println(xmail.valid(fields))
-catch IOError error
-    // 发行包通过异常报告原生地址检查失败。
-    println(false)
-end
+// 检查字段时不会连接邮件服务器。
+message.fromAddress = "bad address"
+println(message.valid())

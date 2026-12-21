@@ -387,7 +387,7 @@ Whisper 1.0.0 从语音片段的显示时间以及识别任务的选项入手。
 
 [云 API 查询、签名预览与响应](volc-core/README.md)从查询编码推进到云手机响应和 STS 临时凭证字段。课例使用固定占位值与响应样本。
 
-### xmail 1.0.0（Windows）
+### xmail、xsmtp、xpop3 和 ximap 1.0.0
 
 [邮件正文与本机协议](xmail/README.md)先构造和解析 MIME，再用课堂对端练习 SMTP 点号转义、POP3 多行响应和 IMAP 分块读取。
 
