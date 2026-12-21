@@ -45,6 +45,7 @@ typedef struct MongoConnection {
 } MongoConnection;
 
 void mongo_monitor_detach(struct MongoMonitor *monitor);
+const mongoc_read_prefs_t *mongo_policy_prefs(void *policy);
 const mongoc_write_concern_t *mongo_policy_write(void *policy);
 void mongo_restore_policy(MongoConnection *connection);
 void xl_mongo_close(void *handle);

@@ -1,0 +1,44 @@
+import mongodb
+
+func body(mongodb.Reply reply) as mongodb.Document
+    if not reply.ok() then throw RuntimeError reply.errorMessage end
+    return mongodb.Document(reply.document ?? "{}")
+end
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Expected isolated MongoDB settings" end
+    auto client = mongodb.connect(uri)
+    auto server = client.selectServer(true)
+    auto prefs = client.policy()
+    prefs.setReadMode(mongodb.MONGOC_READ_PRIMARY_PREFERRED)
+    string ping = "{\"ping\":1}"
+    assert client.command("admin", ping, policy=prefs).ok()
+    assert client.simpleCommand("admin", ping, prefs).ok()
+    assert client.simpleCommandAt(server.id, "admin", ping).ok()
+    assert client.simpleCommandAt(server.id, "admin", ping, prefs).ok()
+    string insert = "{\"insert\":\"" + table + "\",\"documents\":[{\"_id\":1,\"qty\":7}]}"
+    string count = "{\"count\":\"" + table + "\"}"
+    string reserve = "{\"findAndModify\":\"" + table + "\",\"query\":{\"_id\":1},\"update\":{\"$inc\":{\"qty\":-2}},\"new\":true}"
+    auto inserted = body(client.writeCommand(name, insert, "{\"writeConcern\":{\"w\":1}}"))
+    try
+        assert inserted.requireField("n").coerceInt64() == 1
+        auto total = body(client.readCommand(name, count, "{\"readConcern\":{\"level\":\"local\"}}", prefs))
+        assert total.requireField("n").coerceInt64() == 1
+        total.close()
+        auto result = body(client.readWriteCommand(name, reserve))
+        auto value = result.requireField("value").asDocument()
+        result.close()
+        assert value.requireField("qty").coerceInt64() == 5
+        value.close()
+    finally
+        assert client.writeCommand(name, "{\"drop\":\"" + table + "\"}").ok()
+        prefs.close()
+        client.close()
+    end
+    assert inserted.requireField("n").coerceInt64() == 1
+    inserted.close()
+    println("MongoDB client command routes ok")
+end

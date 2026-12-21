@@ -347,23 +347,61 @@ void *mongo_result(MongoConnection *c, bool ok, const bson_t *reply)
     return NULL;
 }
 
-API void *xl_mongo_command_opts(void *handle, const char *database, const char *text, const char *options)
+API void *xl_mongo_client_command(void *handle, int mode, const char *database, const char *text,
+                                  const char *options, void *policy, uint32_t server_id)
 {
     MongoConnection *c = handle;
     mongo_clear(c);
+    if (mode < 0 || mode > 5 || (mode == 5) != (server_id != 0) ||
+        ((mode == 2 || mode == 3) && policy)) {
+        mongo_report(c, "Invalid MongoDB command mode or server selection");
+        return NULL;
+    }
+    // The simple APIs cannot carry a session or an options document.
+    if (mode >= 4 && (c->session || strcmp(options, "{}") != 0)) {
+        mongo_report(c, "Use command with a session or options");
+        return NULL;
+    }
+    const mongoc_read_prefs_t *prefs = mongo_policy_prefs(policy);
     bson_t *command = mongo_parse(c, text);
     if (!command) return NULL;
     bson_t *opts = mongo_options(c, options);
     void *json = NULL;
     if (opts) {
         bson_t reply = BSON_INITIALIZER;
-        bool ok = mongoc_client_command_with_opts(c->client, database, command, NULL, opts, &reply, &c->error);
+        bool ok = false;
+        switch (mode) {
+        case 0:
+            ok = mongoc_client_command_with_opts(c->client, database, command, prefs, opts, &reply, &c->error);
+            break;
+        case 1:
+            ok = mongoc_client_read_command_with_opts(c->client, database, command, prefs, opts, &reply, &c->error);
+            break;
+        case 2:
+            ok = mongoc_client_write_command_with_opts(c->client, database, command, opts, &reply, &c->error);
+            break;
+        case 3:
+            ok = mongoc_client_read_write_command_with_opts(c->client, database, command, NULL, opts, &reply, &c->error);
+            break;
+        case 4:
+            ok = mongoc_client_command_simple(c->client, database, command, prefs, &reply, &c->error);
+            break;
+        case 5:
+            ok = mongoc_client_command_simple_with_server_id(c->client, database, command, prefs,
+                                                              server_id, &reply, &c->error);
+            break;
+        }
         json = mongo_result(c, ok, &reply);
         bson_destroy(&reply);
         bson_destroy(opts);
     }
     bson_destroy(command);
     return json;
+}
+
+API void *xl_mongo_command_opts(void *handle, const char *database, const char *text, const char *options)
+{
+    return xl_mongo_client_command(handle, 0, database, text, options, NULL, 0);
 }
 
 /* Keep the original entry points for standalone clients built with 2.0. */

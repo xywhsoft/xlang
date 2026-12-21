@@ -1,0 +1,45 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Expected isolated MongoDB settings" end
+    auto client = mongodb.connect(uri)
+    string ping = "{\"ping\":1}"
+    int rejected = 0
+    for id in [0, -1, 4294967296]
+        try
+            client.simpleCommandAt(id, "admin", ping)
+        catch ValueError
+            rejected += 1
+        end
+    end
+    try
+        client.readCommand("", ping)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        client.writeCommand("admin", ping, "{}\0")
+    catch ValueError
+        rejected += 1
+    end
+    assert rejected == 5
+    assert not client.writeCommand(name, "{").ok()
+    assert not client.readCommand(name, ping, "[").ok()
+    assert not client.readWriteCommand(name, ping, "{\"sessionId\":0}").ok()
+    auto failure = client.simpleCommand("admin", "{\"xlangNoSuchCommand\":1}")
+    assert not failure.ok() and failure.errorCode != 0
+    assert client.readCommand("admin", ping).ok()
+    auto policy = client.policy()
+    policy.close()
+    try
+        client.simpleCommand("admin", ping, policy)
+    catch RuntimeError
+        rejected += 1
+    end
+    client.close()
+    assert rejected == 6 and failure.errorMessage != "" and failure.errorDocument != null
+    println("MongoDB client command errors and retained replies ok")
+end

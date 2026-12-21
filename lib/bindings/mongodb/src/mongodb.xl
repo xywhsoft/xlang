@@ -16,6 +16,7 @@ extern "xl_mongo_begin" @no_raise func _begin(point connection) as point
 extern "xl_mongo_commit" @no_raise func _commit(point connection) as point
 extern "xl_mongo_abort" @no_raise func _abort(point connection) as point
 extern "xl_mongo_in_transaction" @no_raise func _inTransaction(point connection) as c_int
+extern "xl_mongo_client_command" @no_raise func _clientCommand(point connection, c_int mode, string database, string document, string options, point policy, c_uint serverId) as point
 extern "xl_mongo_command_opts" @no_raise func _command(point connection, string database, string document, string options) as point
 extern "xl_mongo_insert_opts" @no_raise func _insert(point connection, string database, string collection, string document, string options) as point
 extern "xl_mongo_insert_document" @no_raise func _insertDocument(point connection, string database, string collection, point document, string options) as point
@@ -290,14 +291,44 @@ export class Connection
         return Database.open(self, name)
     end
 
-    func command(string database, string document, string options="{}") as Reply
+    private func runCommand(c_int mode, string database, string document, string options, ClientPolicy? policy, int serverId) as Reply
         _validate(database)
         if database == "" then throw ValueError "Empty MongoDB database name" end
         _validate(document)
         _validate(options)
         point connection = self.nativeHandle()
+        point prefs = null
+        if policy != null then prefs = policy.nativeHandle() end
         Reply result = Reply()
-        return _reply(result, connection, _command(connection, database, document, options))
+        if mode == 0 and prefs == null then
+            return _reply(result, connection, _command(connection, database, document, options))
+        end
+        return _reply(result, connection, _clientCommand(connection, mode, database, document, options, prefs, c_uint(serverId)))
+    end
+
+    func command(string database, string document, string options="{}", ClientPolicy? policy=null) as Reply
+        return self.runCommand(0, database, document, options, policy, 0)
+    end
+
+    func readCommand(string database, string document, string options="{}", ClientPolicy? policy=null) as Reply
+        return self.runCommand(1, database, document, options, policy, 0)
+    end
+
+    func writeCommand(string database, string document, string options="{}") as Reply
+        return self.runCommand(2, database, document, options, null, 0)
+    end
+
+    func readWriteCommand(string database, string document, string options="{}") as Reply
+        return self.runCommand(3, database, document, options, null, 0)
+    end
+
+    func simpleCommand(string database, string document, ClientPolicy? policy=null) as Reply
+        return self.runCommand(4, database, document, "{}", policy, 0)
+    end
+
+    func simpleCommandAt(int serverId, string database, string document, ClientPolicy? policy=null) as Reply
+        if serverId < 1 or serverId > 4294967295 then throw ValueError "Invalid MongoDB server ID" end
+        return self.runCommand(5, database, document, "{}", policy, serverId)
     end
 
     func insertOne(string database, string collection, string document, string options="{}") as Reply

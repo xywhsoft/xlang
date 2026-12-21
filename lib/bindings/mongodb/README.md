@@ -5,6 +5,28 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 按操作类型执行客户端命令
+
+[探测选定的读取服务器](examples/server_probe.xl)从 `XLANG_MONGODB_URI` 创建连接，用
+`selectServer()` 选出一个可读节点，再调用 `simpleCommandAt` 向该节点发送 `ping`。
+运行 `xl run examples/server_probe.xl` 只检查所选节点能否响应，不会写入数据库，也不输出连接地址。
+
+| Connection 方法 | 适用情况 |
+| --- | --- |
+| `command(database, document, options, policy)` | 保留驱动通用命令语义，不自动套用读写命令的默认关注级别。 |
+| `readCommand(database, document, options, policy)` | 读命令，例如 `find`。可按次指定读偏好。 |
+| `writeCommand(database, document, options)` | 写命令，例如 `insert`。 |
+| `readWriteCommand(database, document, options)` | 读写命令，例如 `findAndModify`。 |
+| `simpleCommand(database, document, policy)` | 无附加选项的单条命令。 |
+| `simpleCommandAt(serverId, database, document, policy)` | 指定当前客户端的服务器 ID。有效范围为 1 至 4294967295，拓扑变化后需重新选取。 |
+
+命令和选项均为 Extended JSON 字符串。选项默认 `{}`，`policy` 默认为 `null`，
+传入 `ClientPolicy` 时只借用其中的读偏好。带选项的命令会附加当前会话。
+两种简单命令无法携带会话，在会话连接上会返回失败的 `Reply`。
+先检查 `reply.ok()`，再读取 `document` 或 `errorMessage` 和可选的 `errorDocument`。
+空数据库名、内嵌 NUL 和越界的服务器 ID 会抛出 `ValueError`。
+重复使用或关闭连接不会改变已返回的结果。
+
 ## 只记录需要的驱动日志
 
 [命令日志范例](examples/command_logs.xl) 使用测试服务，发送一次 `ping` 后输出

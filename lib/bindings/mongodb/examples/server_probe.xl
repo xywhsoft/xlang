@@ -1,0 +1,21 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    if uri == "" then throw ValueError "Set the MongoDB URI" end
+    auto client = mongodb.connect(uri)
+    try
+        auto target = client.selectServer()
+        auto reply = client.simpleCommandAt(target.id, "admin", "{\"ping\":1}")
+        if not reply.ok() then throw RuntimeError reply.errorMessage end
+        auto result = mongodb.Document(reply.document ?? "{}")
+        try
+            assert result.has("ok")
+            println("Selected reader answered ping")
+        finally
+            result.close()
+        end
+    finally
+        client.close()
+    end
+end

@@ -289,6 +289,11 @@ API int64_t xl_mongo_policy_timeout(void *handle)
     return mongoc_write_concern_get_wtimeout_int64(((MongoPolicy *)handle)->write);
 }
 
+const mongoc_read_prefs_t *mongo_policy_prefs(void *policy)
+{
+    return policy ? ((MongoPolicy *)policy)->prefs : NULL;
+}
+
 const mongoc_write_concern_t *mongo_policy_write(void *policy)
 {
     return policy ? ((MongoPolicy *)policy)->write : NULL;

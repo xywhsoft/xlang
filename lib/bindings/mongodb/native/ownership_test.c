@@ -680,6 +680,14 @@ int mongo_test_ownership(void)
 
         fail_next = 1;
         assert(!xl_mongo_database(c, "scope_test") && c->references == 1);
+        // Reject unusable routes before a server can be selected.
+        assert(!xl_mongo_client_command(c, -1, "admin", "{}", "{}", NULL, 0) && c->error.code);
+        assert(!xl_mongo_client_command(c, 5, "admin", "{}", "{}", NULL, 0) && c->error.code);
+        assert(!xl_mongo_client_command(c, 1, "admin", "{}", "{}", NULL, 1) && c->error.code);
+        assert(!xl_mongo_client_command(c, 4, "admin", "{}", "{\"x\":1}", NULL, 0) && c->error.code);
+        assert(!xl_mongo_client_command(c, 3, "admin", "{", "{}", NULL, 0) && c->error.code);
+        assert(!xl_mongo_client_command(c, 2, "admin", "{\"ping\":1}", "[", NULL, 0) && c->error.code);
+        assert(c->references == 1);
         MongoConnection *scope_database = xl_mongo_database(c, "scope_test");
         assert(scope_database && c->references == 2);
         fail_next = 1;

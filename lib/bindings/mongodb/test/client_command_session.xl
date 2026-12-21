@@ -1,0 +1,43 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Expected isolated MongoDB settings" end
+    auto client = mongodb.connect(uri)
+    auto server = client.selectServer(true)
+    auto session = client.startSession()
+    string ping = "{\"ping\":1}"
+    string insert = "{\"insert\":\"" + table + "\",\"documents\":[{\"_id\":1,\"qty\":7}]}"
+    string find = "{\"find\":\"" + table + "\",\"filter\":{\"_id\":1}}"
+    assert client.writeCommand(name, "{\"create\":\"" + table + "\"}").ok()
+    try
+        assert not session.simpleCommand("admin", ping).ok()
+        assert not session.simpleCommandAt(server.id, "admin", ping).ok()
+        assert session.startTransaction().ok()
+        assert session.writeCommand(name, insert).ok()
+        auto check = session.readCommand(name, find)
+        assert check.ok()
+        auto reply = mongodb.Document(check.document ?? "{}")
+        auto cursor = reply.requireField("cursor").asDocument()
+        auto batch = cursor.requireField("firstBatch").asDocument()
+        assert batch.has("0")
+        batch.close()
+        cursor.close()
+        reply.close()
+        assert session.readWriteCommand(name, "{\"findAndModify\":\"" + table + "\",\"query\":{\"_id\":1},\"remove\":true}").ok()
+        assert session.writeCommand(name, insert).ok()
+        assert session.abortTransaction().ok()
+        auto total = client.readCommand(name, "{\"count\":\"" + table + "\"}")
+        assert total.ok()
+        auto after = mongodb.Document(total.document ?? "{}")
+        assert after.requireField("n").coerceInt64() == 0
+        after.close()
+    finally
+        session.close()
+        assert client.writeCommand(name, "{\"drop\":\"" + table + "\"}").ok()
+        client.close()
+    end
+    println("MongoDB client command transaction rollback ok")
+end

@@ -357,6 +357,14 @@ def main():
             raise ValueError(f'Monitoring imports differ: {sorted(expected ^ imports)}, '
                              f'missing installers: {sorted(installers - (names & driver))}')
         report['apmImports'] = sorted(imports | installers)
+    if 'xl_mongo_client_command' in checked:
+        commands = {'mongoc_client_' + name for name in (
+            'command_with_opts', 'read_command_with_opts', 'write_command_with_opts',
+            'read_write_command_with_opts', 'command_simple', 'command_simple_with_server_id')}
+        missing = commands - (driver & names)
+        if missing:
+            raise ValueError(f'Missing MongoDB client command imports: {sorted(missing)}')
+        report['clientCommandImports'] = sorted(commands)
     if 'xl_mongo_database_names' in checked:
         client_catalog = {'mongoc_client_' + name for name in (
             'get_uri', 'get_default_database', 'get_database_names_with_opts',

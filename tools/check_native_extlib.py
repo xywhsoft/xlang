@@ -231,6 +231,12 @@ def main():
             cases.update({'examples/bson_batches.xl': '5 records in 3 batches',
                           'test/bson_streams.xl': 'MongoDB BSON streams ok',
                           'test/bson_stream_errors.xl': 'MongoDB BSON stream errors ok'})
+        if 'test/client_commands.xl' in metadata['coverage']['tests']:
+            cases.update({'test/client_commands.xl': 'MongoDB client command routes ok',
+                          'test/client_command_errors.xl': 'MongoDB client command errors and retained replies ok',
+                          'examples/server_probe.xl': 'Selected reader answered ping'})
+            if os.environ.get('XLANG_MONGODB_REPLICA_SET') == '1':
+                cases['test/client_command_session.xl'] = 'MongoDB client command transaction rollback ok'
         if 'test/log_options.xl' in metadata['coverage']['tests']:
             cases.update({'test/log_options.xl': 'MongoDB structured log options ok',
                           'test/logs.xl': 'MongoDB log snapshots and independent queues ok',
