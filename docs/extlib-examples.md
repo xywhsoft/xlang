@@ -7,7 +7,7 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'build/ext15/joint19win56/extlibs').Path
+$packages = (Resolve-Path 'build/ext15/joint19win57/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
@@ -132,8 +132,8 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | MongoDB 2.27.0 | [合并订单](../lib/bindings/mongodb/examples/pack_orders.xl) | 离线构造三个包裹的 BSON 数组，关闭原始文档后核对六件货物。 |
 | MongoDB 2.27.0 | [合并扫码结果](../lib/bindings/mongodb/examples/scan_labels.xl) | 离线核对含零字节的条码和二进制子类型，汇总 int32 和 int64 两种数量，接收 15 件并拒绝一次错误扫码。 |
 | MongoDB 2.27.0 | [清点数据库](../lib/bindings/mongodb/examples/database_inventory.xl) | 使用 `XLANG_MONGODB_URI`，按名称清单和详情游标统计数据库，区分空结果和读取错误，只打印数量。 |
-| RabbitMQ 2.17.0 | [统计重试帧](../lib/bindings/rabbitmq/examples/header_batch.xl) | 逐帧解析本地输入，报告两个需要重试的路由及字节位置。 |
-| RabbitMQ 2.17.0 | [部署前检查](../lib/bindings/rabbitmq/examples/tls_preflight.xl) | 使用支持 TLS 的包，离线检查两个服务的虚拟主机和证书策略。 |
+| RabbitMQ 2.18.0 | [统计重试帧](../lib/bindings/rabbitmq/examples/header_batch.xl) | 逐帧解析本地输入，报告两个需要重试的路由及字节位置。 |
+| RabbitMQ 2.18.0 | [部署前检查](../lib/bindings/rabbitmq/examples/tls_preflight.xl) | 使用支持 TLS 的包，离线检查两个服务的虚拟主机和证书策略。 |
 | PostgreSQL 2.17.0 | [构造查询结果](../lib/bindings/postgresql/examples/result_construction.xl) | 本地构造结果集并核对字段和行数据，无需连接服务器。 |
 | MySQL 2.20.0 | [标签批次预算](../lib/bindings/mysql/examples/label_payload.xl) | 用 utf8mb4 的最大宽度估算 4096 字节能存下 32 条标签，十六进制显示以零开头的标记。无需服务端。 |
 
@@ -158,7 +158,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## 在本机模拟连接续期
 
-[RabbitMQ 2.17.0 续期范例](../lib/bindings/rabbitmq/examples/renew_worker.xl)使用独立的回环协议端和固定示例数据，无需 RabbitMQ 服务。确认续期后查询队列，预期输出 `Worker renewed, 3 jobs pending`。此范例需要 Python 和临时本机监听端口，单独执行。
+[RabbitMQ 2.18.0 续期范例](../lib/bindings/rabbitmq/examples/renew_worker.xl)使用独立的回环协议端和固定示例数据，无需 RabbitMQ 服务。确认续期后查询队列，预期输出 `Worker renewed, 3 jobs pending`。此范例需要 Python 和临时本机监听端口，单独执行。
 
 ```powershell
 python "$packages/rabbitmq/test/update_peer.py" worker $xl run "$packages/rabbitmq/examples/renew_worker.xl"
@@ -188,8 +188,9 @@ python "$packages/rabbitmq/test/update_peer.py" worker $xl run "$packages/rabbit
 | PostgreSQL 2.17.0 | [订单发货](../lib/bindings/postgresql/examples/dispatch_notice.xl) | 设置 `XLANG_PG_CONNINFO`，用两个连接订阅、发送并接收订单提交后的通知，无需建表。 |
 | PostgreSQL 2.17.0 | [到货批次](../lib/bindings/postgresql/examples/order_batch.xl) | 用 `XLANG_PG_CONNINFO` 连接允许建临时表的数据库。一次发送两次入库和一次汇总，检查批次提交后输出 Received A-17 x 23。 |
 | PostgreSQL 2.17.0 | [限时查询可售库存](../lib/bindings/postgresql/examples/stock_deadline.xl) | 用 `XLANG_PG_CONNINFO` 连接允许建临时表的数据库。等待上限 5 秒，正常输出 Available A-17 x 22。取消时保留服务端查询状态。 |
-| RabbitMQ 2.17.0 | [队列健康检查](../lib/bindings/rabbitmq/examples/queue_health.xl) | 连接回环地址，配置 `XLANG_RABBIT_PORT`、`XLANG_RABBIT_USER` 和 `XLANG_RABBIT_PASSWORD`。指定 `XLANG_RABBIT_HEALTH_QUEUE` 时只在单独通道被动查询。留空时创建并删除临时队列。 |
-| RabbitMQ 2.17.0 | [连接交接](../lib/bindings/rabbitmq/examples/check_broker.xl) | 设置 XLANG_RABBIT_PORT。将本机的 TCP 连接交给 AMQP 读取器，核对频道 0 收到 connection.start。 |
+| RabbitMQ 2.18.0 | [队列健康检查](../lib/bindings/rabbitmq/examples/queue_health.xl) | 连接回环地址，配置 `XLANG_RABBIT_PORT`、`XLANG_RABBIT_USER` 和 `XLANG_RABBIT_PASSWORD`。指定 `XLANG_RABBIT_HEALTH_QUEUE` 时只在单独通道被动查询。留空时创建并删除临时队列。 |
+| RabbitMQ 2.18.0 | [连接交接](../lib/bindings/rabbitmq/examples/check_broker.xl) | 设置 XLANG_RABBIT_PORT。将本机的 TCP 连接交给 AMQP 读取器，核对频道 0 收到 connection.start。 |
+| RabbitMQ 2.18.0 | [批量派单](../lib/bindings/rabbitmq/examples/dispatch_batch.xl) | 在测试服务上发送 3 条订单。查看每批的确认结果，单独核对其中 1 条无法路由的退回消息。 |
 | ImGui 2.18.0 | [调色板](../lib/bindings/imgui/examples/palette.xl) | 需要 GLFW 和 OpenGL 3.3。默认核对三种布局和背景像素，设置 `XLANG_IMGUI_DEMO=1` 后可拖动右下角改变列数，单击颜色切换背景。 |
 | ImGui 2.18.0 | [分区发货](../lib/bindings/imgui/examples/dispatch.xl) | 需要 GLFW 和 OpenGL 3.3。默认验证三个画面的数量限制和背景像素。设置 `XLANG_IMGUI_DEMO=1` 可手动选择分区。 |
 | ImGui 2.18.0 | [拣货班次](../lib/bindings/imgui/examples/dispatch_board.xl) | 需要 GLFW 和 OpenGL 3.3。设置 XLANG_IMGUI_DEMO=1 后将包裹拖至目标班次，悬停时预览，松开后确认分配。默认检查隐藏窗口的渲染。 |
