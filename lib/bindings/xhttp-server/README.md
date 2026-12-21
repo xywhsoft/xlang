@@ -225,6 +225,10 @@ xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 
 ## 在目录根内提供静态站点
 
+[配置静态站点](examples/static_defaults.xl)从 `HttpStaticServeConfig()` 读取原生默认值。可修改 `prefix`、`flags`、`plan`、`contentType`、`cacheControl`、`boundary` 和有序的 `indexes`。在启动前调用 `config.apply(mount)`。成功后挂载对象独立保存文本和首页列表。随后修改配置对象不会影响已经应用的配置，重新应用失败时保留原配置。传入空首页数组会停用目录首页查找。
+
+需要直接读取默认值时，`HttpStaticMount.defaults()` 依次返回挂载路径、标志、范围策略、可空的媒体类型、缓存策略、分隔符和首页数。用 `HttpStaticMount.defaultIndex(i)` 读取第 i 个首页文件名的字节副本，越界返回 `null`。只使用原生默认值的站点直接调用 `open` 即可。
+
 [回环首页](examples/serve_static_site.xl)用标准库 `FileRoot` 创建 `HttpStaticMount`。挂载对象独立打开根目录，调用者随后可以关闭原目录。默认从 `/` 提供文件，目录请求查找 `index.html`。若需指定前缀、范围策略、内容类型、缓存策略、多范围边界或首页顺序，请在启动前调用 `configure`。[自定义首页](examples/open_site_index.xl)从第二个候选文件读取 3 个字节。配置文本和文件名在调用时复制，传空数组即可关闭首页查找。
 
 调用 `start` 后，挂载对象持有专用任务池。`site()` 返回可交给回调的入口。它提供以下操作。
@@ -265,4 +269,4 @@ xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 
 运行 `python tools/check_xhttp_surface.py --package lib/bindings/xhttp-server --sdk <匹配的头文件目录>`。检查结果使用 `tools/check_xhttp_server_surface.py` 的接口清单，追踪每个登记的入口，读取返回值的辅助方法单独处理。
 
-141 个函数中，105 个列为已映射，25 个仅支持部分调用方式，3 个由绑定内部负责初始化，另有 8 个等价入口。路由快捷方法和中间件需要保留 xlang 闭包，因此通过带释放通知的注册入口调用。输出中的 `paths` 保留实际路径，`equivalent` 单独记录这些替代路径。运行行为需结合[路由分发](test/dispatch_contract.xl)和[中间件生命周期](test/mux_contract.xl)验证。
+141 个函数中，106 个列为已映射，24 个仅支持部分调用方式，3 个由绑定内部负责初始化，另有 8 个等价入口。路由快捷方法和中间件需要保留 xlang 闭包，因此通过带释放通知的注册入口调用。输出中的 `paths` 保留实际路径，`equivalent` 单独记录这些替代路径。运行行为需结合[路由分发](test/dispatch_contract.xl)和[中间件生命周期](test/mux_contract.xl)验证。

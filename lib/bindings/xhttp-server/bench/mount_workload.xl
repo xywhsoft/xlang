@@ -10,6 +10,38 @@ extern "mountBenchHeap" @header("mount_reference.h") @no_raise @c_output(0) func
 extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
 extern "mountBenchRead" @header("mount_reference.h") @no_raise func readC(server.HttpStaticFileFuture resource, c_int task, c_int count) as bool
 
+extern "mountBenchDefaults" @header("mount_reference.h") @no_raise func defaultsC(c_int count) as bool
+
+func measureDefaults(bool native, bool managed, int n)
+    bytes expected = b"index.html"
+    auto before = heap()
+    c_double start = now()
+    if native then
+        assert defaultsC(c_int(n))
+    elseif managed then
+        for i in range(n)
+            auto config = server.HttpStaticServeConfig()
+            assert config.prefix == "/" and config.flags == server.XHTTP_STATIC_PATH_PORTABLE
+            assert config.plan.MaxRanges == c_size(16) and config.plan.MergeGap == uint64(0)
+            assert config.contentType == "" and config.cacheControl == "" and config.boundary == ""
+            assert config.indexes.length == 1 and config.indexes[0] == expected
+        end
+    else
+        for i in range(n)
+            auto prefix, flags, plan, mime, cache, boundary, count = server.HttpStaticMount.defaults()
+            assert prefix == "/" and flags == server.XHTTP_STATIC_PATH_PORTABLE
+            assert plan.MaxRanges == c_size(16) and plan.MergeGap == uint64(0)
+            assert mime == null and cache == null and boundary == null
+            auto name = server.HttpStaticMount.defaultIndex(c_size(0))
+            if name == null then throw RuntimeError "Missing index" end
+            assert count == c_size(1) and name == expected
+        end
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    println(n, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
 func measure(server.HttpStaticFileFuture resource, bool native, int task, int n)
     auto before = heap()
     c_double start = now()
@@ -38,6 +70,12 @@ func main(...) as int
     auto args = os.args()
     assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
     bool native = args[1] == "c"
+    if args[3] == "defaults" or args[3] == "settings" then
+        bool managed = args[3] == "settings"
+        measureDefaults(native, managed, 1)
+        measureDefaults(native, managed, int(args[2]))
+        return 0
+    end
     int task = 0
     if args[3] == "wait" then
         task = 1

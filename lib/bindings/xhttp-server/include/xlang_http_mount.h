@@ -10,6 +10,32 @@ extern const XL6_ForeignViewDescriptorV1 xl6HttpMountPolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6HttpSitePolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6HttpOpenFuturePolicy;
 
+/* Borrow the provider defaults only until the language has copied each
+   result. No pointer into the temporary configuration leaves this call. */
+static inline void xl6HttpMountDefaults(xstrview* prefix, uint32* flags,
+    xhttpstaticplanconfig* plan, xstrview* type, xstrview* cache, xstrview* boundary,
+    size_t* count)
+{
+    xhttpstaticserveconfig config;
+    xrtHttpStaticServeConfigInit(&config);
+    *prefix = config.Path.Mount;
+    *flags = config.Path.Flags;
+    *plan = config.Reply.Plan;
+    *type = config.Reply.ContentType;
+    *cache = config.Reply.CacheControl;
+    *boundary = config.Reply.Boundary;
+    *count = config.IndexCount;
+}
+
+static inline xbytesview xl6HttpMountDefaultIndex(size_t index)
+{
+    xhttpstaticserveconfig config;
+    xrtHttpStaticServeConfigInit(&config);
+    if (index >= config.IndexCount) return (xbytesview){0};
+    xstrview name = config.Indexes[index];
+    return (xbytesview){(const uint8*)name.Data, name.Size};
+}
+
 int xl6HttpMountOpen(xvalue*, XL6HttpMount**);
 void xl6HttpMountDrop(XL6HttpMount*);
 bool xl6HttpMountConfigure(XL6HttpMount*, xstrview, uint32, const xhttpstaticplanconfig*,

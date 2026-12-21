@@ -2,6 +2,10 @@ import xhttp
 import "xhttp-server" as server
 from "../examples/read_file_body.xl" import readBody
 
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
 func storedRequest(string target) as xhttp.HttpServerRequest
     auto exchange = xhttp.Http1ServerExchange.open()
     try
@@ -109,11 +113,88 @@ func verify(server.HttpStaticMount mount, bool useIndex)
     end
 end
 
+func checkFailedDefaults()
+    for step in range(2)
+        bool raised = false
+        bool fault = false
+        assert failAfter(uint64(0))
+        try
+            if step == 0 then
+                auto pathName, flags, plan, mime, cache, boundary, n = server.HttpStaticMount.defaults()
+            else
+                auto name = server.HttpStaticMount.defaultIndex(c_size(0))
+            end
+        catch Error
+            raised = true
+        finally
+            fault = failureTriggered()
+            clearFailure()
+        end
+        assert fault and raised
+    end
+end
+
+func defaults(string temp)
+    auto pathName, flags, plan, mime, cache, boundary, count = server.HttpStaticMount.defaults()
+    assert pathName == "/" and flags == server.XHTTP_STATIC_PATH_PORTABLE
+    assert plan.MaxRanges == c_size(16) and plan.MergeGap == uint64(0)
+    assert mime == null and cache == null and boundary == null
+    assert count == c_size(1) and server.HttpStaticMount.defaultIndex(count) == null
+    assert (server.HttpStaticMount.defaultIndex(c_size(0)) ?? b"") == b"index.html"
+
+    auto config = server.HttpStaticServeConfig()
+    auto other = server.HttpStaticServeConfig()
+    config.prefix = "/files"
+    config.indexes[0] = b"home.txt"
+    config.contentType = "text/plain"
+    config.cacheControl = "private"
+    assert other.prefix == "/" and other.indexes[0] == b"index.html"
+    auto mount = buildSite(temp)
+    try
+        config.apply(mount)
+        config.indexes[0] = b"other.txt"
+        config.prefix = "/unrelated"
+        config.cacheControl = "no-store"
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(0))
+        try
+            config.apply(mount)
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert failed and injected
+        mount.start(1, c_size(8))
+        auto site = mount.site()
+        try
+            status(site, "/files/", 200)
+            status(site, "/unrelated/", 404)
+            bool rejected = false
+            try
+                config.apply(mount)
+            catch Error
+                rejected = true
+            end
+            assert rejected
+            status(site, "/files/", 200)
+        finally
+            site.close()
+        end
+    finally
+        mount.close()
+    end
+end
+
 func main(...) as int
     auto temp = dir.temp(prefix="xl-static-options-")
     try
         assert file.writeBytes(path.join(temp, "home.txt"), b"ready")
         assert file.writeBytes(path.join(temp, "other.txt"), b"wrong")
+        checkFailedDefaults()
+        defaults(temp)
         auto mount = buildSite(temp)
         try
             verify(mount, true)

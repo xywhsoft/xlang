@@ -1,0 +1,30 @@
+import "xhttp-server" as http
+
+func main(...) as int
+    // 读取上游默认值，无需先创建站点。
+    auto config = http.HttpStaticServeConfig()
+    println(config.prefix, int(config.plan.MaxRanges), encoding.decodeUtf8(config.indexes[0]))
+
+    // 只替换自定义项目。若 home.html 不存在，仍能回退到原首页。
+    config.prefix = "/docs"
+    config.cacheControl = "private"
+    config.indexes = [b"home.html", config.indexes[0]]
+    auto temp = dir.temp(prefix="xl-site-config-")
+    try
+        auto root = file.root(temp)
+        try
+            auto mount = http.HttpStaticMount.open(root)
+            try
+                config.apply(mount)
+                println(config.prefix, config.indexes.length)
+            finally
+                mount.close()
+            end
+        finally
+            root.close()
+        end
+    finally
+        assert dir.delete(temp)
+    end
+    return 0
+end

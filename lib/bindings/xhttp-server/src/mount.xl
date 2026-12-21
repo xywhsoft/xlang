@@ -15,6 +15,8 @@ extern "xl6HttpOpenFutureDrop" @header("xlang_http_mount.h") @no_raise @nonblock
 
 export extern "XL6HttpMount*" class HttpStaticMount @header("xlang_http_mount.h") @lifetime("owned") @policy("xl6HttpMountPolicy")
     native point handle
+    static extern "xl6HttpMountDefaults" @no_raise @c_outputs(0,1,2,3,4,5,6) @c_output_view(0,"text") @c_output_view(3,"text") @c_output_view(4,"text") @c_output_view(5,"text") func defaults() as (string,c_uint,HttpStaticPlanConfig,string?,string?,string?,c_size)
+    static extern "xl6HttpMountDefaultIndex" @no_raise @c_result("bytes_view") func defaultIndex(c_size index) as bytes?
     static extern "xl6HttpMountOpen" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpMount) func open(FileRoot directory) as HttpStaticMount
     extern "xl6HttpMountConfigure" @no_raise @c_text_view(0) @c_ref(2) @c_text_view(3) @c_text_view(4) @c_text_view(5) @c_array_group(7,6,1,"size_t",7) @c_array_record(7,"xstrview") @c_array_span_field(7,"Data","Size",0,"const char*","size_t") @c_result("bool_status") func configure(string prefix, c_uint flags, HttpStaticPlanConfig plan, string contentType, string cacheControl, string boundary, array<bytes> indexes, int count=-1)
     extern "xl6HttpMountStart" @no_raise @c_result("bool_status") func start(c_uint threads=2, c_size limit=128)
@@ -40,4 +42,36 @@ export extern "xfuture*" class HttpStaticFileFuture @header("xlang_http_mount.h"
     extern "xl6HttpOpenFutureError" @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
     extern "xl6HttpOpenFutureResult" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropStaticFile) func result() as HttpStaticFile
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+// Copy all native defaults before making individual changes. apply() installs
+// an independent mount snapshot, so the same settings can be reused.
+export class HttpStaticServeConfig
+    string prefix
+    c_uint flags
+    HttpStaticPlanConfig plan
+    string contentType
+    string cacheControl
+    string boundary
+    array<bytes> indexes = []
+
+    create()
+        auto mount, options, ranges, mime, cache, separator, count = HttpStaticMount.defaults()
+        self.prefix = mount
+        self.flags = options
+        self.plan = ranges
+        self.contentType = mime ?? ""
+        self.cacheControl = cache ?? ""
+        self.boundary = separator ?? ""
+        for i in range(int(count))
+            auto name = HttpStaticMount.defaultIndex(c_size(i))
+            if name == null then throw RuntimeError "Missing default static index" end
+            self.indexes.append(name)
+        end
+    end
+
+    func apply(HttpStaticMount mount)
+        mount.configure(self.prefix, self.flags, self.plan, self.contentType,
+            self.cacheControl, self.boundary, self.indexes)
+    end
 end

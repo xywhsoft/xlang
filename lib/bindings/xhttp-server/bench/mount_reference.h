@@ -8,6 +8,7 @@ typedef struct MountHeap {
 } MountHeap;
 
 void mountBenchHeap(MountHeap*);
+bool mountBenchDefaults(int);
 bool mountBenchRead(xfuture*, int, int);
 
 #endif

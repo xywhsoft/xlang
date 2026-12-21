@@ -24,3 +24,18 @@ bool mountBenchRead(xfuture* future, int task, int count)
     }
     return true;
 }
+
+bool mountBenchDefaults(int count)
+{
+    for (int i = 0; i < count; ++i) {
+        xhttpstaticserveconfig config;
+        xrtHttpStaticServeConfigInit(&config);
+        if (!xrtStrEqual(config.Path.Mount, XRT_STR_LITERAL("/")) ||
+            config.Path.Flags != XHTTP_STATIC_PATH_PORTABLE ||
+            config.Reply.Plan.MaxRanges != 16 || config.Reply.Plan.MergeGap ||
+            config.Reply.ContentType.Size || config.Reply.CacheControl.Size || config.Reply.Boundary.Size ||
+            config.IndexCount != 1 || !xrtStrEqual(config.Indexes[0], XRT_STR_LITERAL("index.html")))
+            return false;
+    }
+    return true;
+}

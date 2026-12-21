@@ -20,7 +20,7 @@ PEERS = ("xhttp", "xhttp-server")
 WORKLOADS = {"request": ("direct", "slot"),
              "cause": ("healthy", "error"),
              "retained": ("paused", "local", "value", "state", "retain"), "tunnel": ("available", "empty"),
-             "mount": ("state", "wait", "result"),
+             "mount": ("state", "wait", "result", "defaults", "settings"),
              "future": ("state", "wait", "result"), "submit": ("handoff", "direct", "handoff_reuse", "direct_reuse"),
              "file": ("size", "info", "validators", "retain"),
              "compress": ("skip", "identity", "gzip", "gzip_pair"),

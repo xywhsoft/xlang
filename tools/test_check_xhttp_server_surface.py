@@ -141,6 +141,13 @@ class ServiceSurfaceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "HttpTunnelEvent.abort"):
             language_functions(self.names, self.sources, self.implementation)
 
+    def test_static_defaults_include_indexes(self):
+        rows = language_functions(self.names, self.sources, self.implementation)
+        self.assertEqual(rows["xrtHttpStaticServeConfigInit"]["status"], "mapped")
+        self.sources["src/mount.xl"] = self.sources["src/mount.xl"].replace("func defaultIndex(", "func hidden(")
+        with self.assertRaisesRegex(ValueError, "HttpStaticMount.defaultIndex"):
+            language_functions(self.names, self.sources, self.implementation)
+
     def test_static_site_gate(self):
         rows = language_functions(self.names, self.sources, self.implementation)
         self.assertEqual(rows["xrtHttpStaticFileFuture"]["members"], ["HttpStaticSite.openFile"])

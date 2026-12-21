@@ -125,6 +125,7 @@ def main():
                             "serve_worker_addresses": "127.0.0.1 worker-0\n127.0.0.2 worker-1",
                             "serve_two_addresses": "127.0.0.1 public\n127.0.0.2 staff",
                             "upgrade_echo": "101 hello", "upgrade_echo_tls": "101 secure hello",
+                            "static_defaults": "/ 16 index.html\n/docs 2",
                             "serve_static_site": "200 ready", "open_site_index": "206 ead",
                             "read_file_future": "bcd", "send_file_over_loopback": "200 ready",
                             "submit_file_reply": "200 ready",
