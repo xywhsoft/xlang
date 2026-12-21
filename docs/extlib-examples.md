@@ -7,7 +7,7 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win81r/extlibs').Path
+$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win82r/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
@@ -138,7 +138,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | GLAD 2.11.0 | [标签预览](../lib/bindings/glad/examples/label_preview.xl) | 需要图形环境。绘制黑白条纹并回读像素，检查 80 个像素中有 40 个深色像素。 |
 | GLAD 2.11.0 | [状态灯着色器热重载](../lib/bindings/glad/examples/program_reload.xl) | 需要图形环境。尝试替换着色器，检验编译失败时原程序仍显示绿色，并回读中心像素。 |
 | GLAD 2.11.0 | [拣货格](../lib/bindings/glad/examples/pick_grid.xl) | 需要图形环境。上传带行填充的四格图，核对 2 格可拣、1 格暂缓和 1 格空闲。 |
-| 独立 WebView 2.13.0 | [按重量报价](../lib/bindings/webview/examples/shipping_fee.xl) | 直接调用页面使用的 JSON 处理函数，核对续重边界和 1750 克包裹的 840 分运费。 |
+| 独立 WebView 2.14.0 | [按重量报价](../lib/bindings/webview/examples/shipping_fee.xl) | 直接调用页面使用的 JSON 处理函数，核对续重边界和 1750 克包裹的 840 分运费。 |
 | MongoDB 2.32.0 | [分批读取 BSON](../lib/bindings/mongodb/examples/bson_batches.xl) | 在内存里把五条记录分成三批。 |
 | MongoDB 2.32.0 | [入库单汇总](../lib/bindings/mongodb/examples/receiving.xl) | 逐份读取 Extended JSON，输出 `3 receipts, 20 units`。 |
 | MongoDB 2.32.0 | [一周库存预测](../lib/bindings/mongodb/examples/demand_vector.xl) | 用浮点和压缩位向量查得一周内有 3 个缺货日。 |
@@ -236,11 +236,12 @@ python "$packages/rabbitmq/test/update_peer.py" worker $xl run "$packages/rabbit
 | Sciter 2.29.2 | [库存选择](../lib/bindings/sciter/examples/stock_selection.xl) | 在值列表中保存选中的行，恢复元素并显示商品编号 P-42。 |
 | Sciter 2.29.2 | [零件资料](../lib/bindings/sciter/examples/parts_link.xl) | 按目录页地址解析零件文档链接，输出 app://warehouse/files/P-42.pdf，无需联网。 |
 | Sciter 2.29.2 | [库位提示](../lib/bindings/sciter/examples/bin_hint.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内 `resources` 目录。在商品行右侧显示提示后自动关闭，输出 P-42 Bin B-07。 |
-| 独立 WebView 2.13.0 | [交接班](../lib/bindings/webview/examples/shift_handover.xl) | 需要配套浏览器后端。在同一页面重新绑定处理函数，完成后自动退出并报告第 17 批共 84 件。 |
-| 独立 WebView 2.13.0 | [拣货单](../lib/bindings/webview/examples/pick_list.xl) | 使用系统浏览器后端，核对两条逆序回复。笔已预留 3 支，笔记本缺 2 本。 |
-| 独立 WebView 2.13.0 | [出库复核单](../lib/bindings/webview/examples/dispatch_manual.xl) | 将 `XLANG_WEBVIEW_MANUAL` 指向同目录 `dispatch_manual.html` 的绝对路径，页面报告 4 号工位和三项复核内容。 |
-| 独立 WebView 2.13.0 | [装箱预览](../lib/bindings/webview/examples/packing_preview.xl) | 页面提交 17 件货物，工作线程计算箱数。消息循环退出后在创建线程回收窗口。 |
-| 独立 WebView 2.13.0 | [展开包裹标签](../lib/bindings/webview/examples/expand_label.xl) | 在系统浏览器后端显示包裹编号，页面调用 xlang 加宽窗口，确认配送详情出现后自动退出。 |
+| 独立 WebView 2.14.0 | [交接班](../lib/bindings/webview/examples/shift_handover.xl) | 需要配套浏览器后端。在同一页面重新绑定处理函数，完成后自动退出并报告第 17 批共 84 件。 |
+| 独立 WebView 2.14.0 | [拣货单](../lib/bindings/webview/examples/pick_list.xl) | 使用系统浏览器后端，核对两条逆序回复。笔已预留 3 支，笔记本缺 2 本。 |
+| 独立 WebView 2.14.0 | [出库复核单](../lib/bindings/webview/examples/dispatch_manual.xl) | 将 `XLANG_WEBVIEW_MANUAL` 指向同目录 `dispatch_manual.html` 的绝对路径，页面报告 4 号工位和三项复核内容。 |
+| 独立 WebView 2.14.0 | [装箱预览](../lib/bindings/webview/examples/packing_preview.xl) | 页面提交 17 件货物，工作线程计算箱数。消息循环退出后在创建线程回收窗口。 |
+| 独立 WebView 2.14.0 | [展开包裹标签](../lib/bindings/webview/examples/expand_label.xl) | 在系统浏览器后端显示包裹编号，页面调用 xlang 加宽窗口，确认配送详情出现后自动退出。 |
+| 独立 WebView 2.14.0 | [装箱复核](../lib/bindings/webview/examples/batch_signoff.xl) | 首次扫码 22 件，补扫 2 件后页面显示复核结果，通知主线程结束循环并关窗。 |
 
 ## 在 Linux 来宾查询虚拟磁盘
 

@@ -1,6 +1,6 @@
 # 十五个扩展库的范例索引
 
-[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261222-81.json)覆盖 346 个范例。其中 196 个在合并目录中离线运行，另有 142 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
+[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261222-82.json)覆盖 347 个范例。其中 196 个在合并目录中离线运行，另有 143 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
 
 按包名和范例名查找源码。[运行指南](extlib-examples.md)说明如何准备候选目录与测试环境。Linux 版本和验收范围见[双平台进度](extlib-api-parity.md)。
 
@@ -144,15 +144,15 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## 独立 WebView
 
-版本 2.13.0，共 11 个范例。
+版本 2.14.0，共 12 个范例。
 
 **合并目录离线运行（1）**
 
 [shipping_fee](../lib/bindings/webview/examples/shipping_fee.xl)
 
-**逐包运行（10）**
+**逐包运行（11）**
 
-[dispatch_manual](../lib/bindings/webview/examples/dispatch_manual.xl)、[expand_label](../lib/bindings/webview/examples/expand_label.xl)、[order_preview](../lib/bindings/webview/examples/order_preview.xl)、[packing_preview](../lib/bindings/webview/examples/packing_preview.xl)、[pick_list](../lib/bindings/webview/examples/pick_list.xl)、[shift_handover](../lib/bindings/webview/examples/shift_handover.xl)、[startup](../lib/bindings/webview/examples/startup.xl)、[stock_report](../lib/bindings/webview/examples/stock_report.xl)、[synchronous](../lib/bindings/webview/examples/synchronous.xl)、[window](../lib/bindings/webview/examples/window.xl)
+[batch_signoff](../lib/bindings/webview/examples/batch_signoff.xl)、[dispatch_manual](../lib/bindings/webview/examples/dispatch_manual.xl)、[expand_label](../lib/bindings/webview/examples/expand_label.xl)、[order_preview](../lib/bindings/webview/examples/order_preview.xl)、[packing_preview](../lib/bindings/webview/examples/packing_preview.xl)、[pick_list](../lib/bindings/webview/examples/pick_list.xl)、[shift_handover](../lib/bindings/webview/examples/shift_handover.xl)、[startup](../lib/bindings/webview/examples/startup.xl)、[stock_report](../lib/bindings/webview/examples/stock_report.xl)、[synchronous](../lib/bindings/webview/examples/synchronous.xl)、[window](../lib/bindings/webview/examples/window.xl)
 
 ## libusb
 
