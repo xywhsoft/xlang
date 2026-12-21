@@ -315,6 +315,11 @@ remote delivery, redirects, proxies or TLS.
 
 ## 在商品旁显示库位
 
+通过 `root.childByTag("body")` 查找正文，避免依赖空 `head` 的位置。
+`Element.childByTag(name)` 只遍历直接子元素，按文档顺序返回第一个标签名完全匹配的元素。
+名称以引擎 `tag()` 的返回值为准，不自动转换大小写。找不到时返回 `(SCDOM_OK, null)`，
+已关闭的元素或已被替换的文档返回 `(CLOSED, null)`。
+
 把 `XLANG_SCITER_ENGINES` 指向包内 `resources` 目录，运行 `xl run examples/bin_hint.xl`。
 [库位提示](examples/bin_hint.xl)读取选中行的库位属性，把它作为纯文本显示在该行右侧，
 读取提示内容后关闭弹出层，预期输出 `P-42 Bin B-07`。范例自动结束，无需手动点击。

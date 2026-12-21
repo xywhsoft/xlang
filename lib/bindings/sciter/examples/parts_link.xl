@@ -10,7 +10,7 @@ func main(...)
         end
         auto init, root = ui.rootElement()
         if init != 0 or root == null then throw RuntimeError "Missing page" end
-        auto read, body = root.child(1)
+        auto read, body = root.childByTag("body")
         if read != 0 or body == null then throw RuntimeError "Missing body" end
         auto found, link = body.child(0)
         if found != 0 or link == null then throw RuntimeError "Missing parts link" end

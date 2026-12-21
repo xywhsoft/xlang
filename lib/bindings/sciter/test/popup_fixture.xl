@@ -38,6 +38,17 @@ export func checkPopup(bool legacy)
         auto body = bodyOf(ui)
         auto anchor = child(body, 0)
         auto popup = child(body, 1)
+        auto matchStatus, found = body.childByTag("div")
+        auto first = required(matchStatus, found)
+        auto firstStatus, firstText = first.text()
+        assert firstStatus == sciter.SCDOM_OK and (firstText ?? "") == "P-42"
+        auto missingStatus, nested = body.childByTag("span")
+        assert missingStatus == sciter.SCDOM_OK and nested == null
+        auto nameStatus, wrongCase = body.childByTag("DIV")
+        assert nameStatus == sciter.SCDOM_OK and wrongCase == null
+        first.close()
+        auto closedStatus, closedChild = first.childByTag("div")
+        assert closedStatus == sciter.CLOSED and closedChild == null
         auto label = child(popup, 0)
         assert popup.showPopup(popup) == sciter.SCDOM_INVALID_PARAMETER
         assert popup.showPopup(bodyOf(peer)) == sciter.SCDOM_INVALID_PARAMETER
@@ -58,6 +69,8 @@ export func checkPopup(bool legacy)
         ui.html("<html><body>Replacement</body></html>")
         assert popup.showPopupAt(0, 0) == sciter.CLOSED
         assert label.hidePopup() == sciter.CLOSED
+        auto staleStatus, old = body.childByTag("div")
+        assert staleStatus == sciter.CLOSED and old == null
         popup.close()
         assert popup.hidePopup() == sciter.CLOSED
     finally

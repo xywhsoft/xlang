@@ -7,7 +7,7 @@ func main(...)
         ui.html("<html><head></head><body><input type='text' name='route' value='NW-01'></body></html>")
         auto rootStatus, root = ui.rootElement()
         if rootStatus != 0 or root == null then throw RuntimeError "No document" end
-        auto bodyStatus, body = root.child(1)
+        auto bodyStatus, body = root.childByTag("body")
         if bodyStatus != 0 or body == null then throw RuntimeError "No form" end
         auto routeStatus, route = body.child(0)
         if routeStatus != 0 or route == null then throw RuntimeError "No route field" end

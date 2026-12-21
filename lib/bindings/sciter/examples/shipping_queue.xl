@@ -13,7 +13,7 @@ func main(...)
         ui.html("<html><head></head><body><div>Service</div><div data-priority='3'>Road</div><div data-priority='1'>Air</div><div data-priority='2'>Rail</div><div>Total 3</div></body></html>")
         auto rootStatus, root = ui.rootElement()
         if rootStatus != 0 or root == null then throw RuntimeError "Missing document" end
-        auto read, rows = root.child(1)
+        auto read, rows = root.childByTag("body")
         if read != 0 or rows == null then throw RuntimeError "Missing rows" end
         // Keep the heading and total in place. Only sort the three services.
         auto status = rows.sortChildren(1, 4, func(sciter.ElementView a, sciter.ElementView b) as c_int

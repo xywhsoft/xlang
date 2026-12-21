@@ -469,6 +469,22 @@ export class Element
         return _domElementCount(self.handle)
     end
 
+    // Find a direct child by the tag returned by this engine, in document order.
+    func childByTag(string name) as (c_int,Element?)
+        auto status, count = self.childCount()
+        if status != SCDOM_OK then return status, null end
+        c_uint index = 0
+        while index < count
+            auto read, item = self.child(index)
+            if read != SCDOM_OK or item == null then return read, null end
+            auto result, tag = item.tag()
+            if result != SCDOM_OK then return result, null end
+            if tag != null and tag == name then return result, item end
+            index += 1
+        end
+        return SCDOM_OK, null
+    end
+
     func uid() as (c_int,c_uint)
         return _domElementUid(self.handle)
     end

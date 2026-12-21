@@ -7,7 +7,7 @@ func main(...)
         ui.html("<html><head></head><body><div data-sku='P-42'>Parcel</div></body></html>")
         auto rootStatus, root = ui.rootElement()
         if rootStatus != 0 or root == null then throw RuntimeError "No page" end
-        auto listStatus, list = root.child(1)
+        auto listStatus, list = root.childByTag("body")
         if listStatus != 0 or list == null then throw RuntimeError "No list" end
         auto itemStatus, item = list.child(0)
         if itemStatus != 0 or item == null then throw RuntimeError "No stock item" end
