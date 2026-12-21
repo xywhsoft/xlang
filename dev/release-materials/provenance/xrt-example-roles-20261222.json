@@ -1,0 +1,348 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "tools/xrt_example_guide.py": "fa17f5d54f78039ba54fc723ab009f3c6f2e7fa251750108d92689f7223104fe",
+    "tools/test_xrt_example_guide.py": "076f99f43aae950f76c6ecf6a9068fa86720b35a706a0a96ab1f616dee3489b7",
+    "tools/check_xrt_examples.py": "d71c05a979459ed263ebbecce1df3dd67edfd92fe0e07083cd5ace7d75500ed9",
+    "tools/stage_xrt_distribution.py": "26c2d6f8578c28f93668e82b3e9a31c8b1e41f7ea12460bb8a7095e302685326"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "65abaae406073f07d474c3f545eb3d9c201e27475560462a5bcf973b56e31f4b"
+    },
+    "kits": {
+      "plain": {
+        "previousKitSha256": "6fa774138f9a76ef74dc13d77803f42bd34317d5b84c1740369e90a0e0028632",
+        "kitSha256": "d30e00a4196092685dcc0809ecde4fad101c761b3daf6c6c663e4048f6e6ba26",
+        "programs": 721,
+        "support": 8,
+        "packages": {
+          "xacme": {
+            "programs": 8,
+            "support": 0
+          },
+          "xcron": {
+            "programs": 11,
+            "support": 0
+          },
+          "xhttp": {
+            "programs": 86,
+            "support": 0
+          },
+          "xhttp-client": {
+            "programs": 13,
+            "support": 0
+          },
+          "xhttp-policy": {
+            "programs": 19,
+            "support": 0
+          },
+          "xhttp-server": {
+            "programs": 37,
+            "support": 2
+          },
+          "ximap": {
+            "programs": 17,
+            "support": 0
+          },
+          "xjwt": {
+            "programs": 7,
+            "support": 0
+          },
+          "xllm": {
+            "programs": 46,
+            "support": 0
+          },
+          "xllm-session": {
+            "programs": 57,
+            "support": 0
+          },
+          "xmail": {
+            "programs": 22,
+            "support": 0
+          },
+          "xmqtt": {
+            "programs": 22,
+            "support": 0
+          },
+          "xoauth2": {
+            "programs": 8,
+            "support": 0
+          },
+          "xpop3": {
+            "programs": 8,
+            "support": 0
+          },
+          "xredis": {
+            "programs": 40,
+            "support": 1
+          },
+          "xrpc": {
+            "programs": 18,
+            "support": 0
+          },
+          "xrudp": {
+            "programs": 35,
+            "support": 2
+          },
+          "xsmtp": {
+            "programs": 8,
+            "support": 0
+          },
+          "xssh": {
+            "programs": 146,
+            "support": 0
+          },
+          "xtp": {
+            "programs": 26,
+            "support": 0
+          },
+          "xwork": {
+            "programs": 66,
+            "support": 0
+          },
+          "xws": {
+            "programs": 6,
+            "support": 0
+          },
+          "xws-client": {
+            "programs": 6,
+            "support": 1
+          },
+          "xws-group": {
+            "programs": 3,
+            "support": 1
+          },
+          "xws-server": {
+            "programs": 6,
+            "support": 1
+          }
+        },
+        "supportPaths": [
+          "xhttp-server/examples/read_file_body.xl",
+          "xhttp-server/examples/tls_lesson_identity.xl",
+          "xredis/examples/fixtures/tls_lesson_identity.xl",
+          "xrudp/examples/fixtures/loopback.xl",
+          "xrudp/examples/fixtures/session_pair.xl",
+          "xws-client/examples/loopback_peer.xl",
+          "xws-group/examples/loopback_members.xl",
+          "xws-server/examples/loopback_wire.xl"
+        ],
+        "treeSha256": "06747af49073549217ba27fd59ebec08fd3456a12f7e10597c30bc83ced6e1ed",
+        "updatedGuides": 26,
+        "upgradeBeforeGuideRefresh": {
+          "runtimeSha256": "45ecf16e8ca4ae9890ca3f20419cac009d4c639cc77b020161a2d690a1562b6e",
+          "before": 218,
+          "after": 224,
+          "lessons": 1805,
+          "lessonsRun": 55,
+          "matchedPairs": 4,
+          "httpApps": 6,
+          "httpC": 4,
+          "unrelatedDependencyIssues": [
+            {
+              "actual": {
+                "abiVersion": "2",
+                "version": "3.0.0"
+              },
+              "package": "xge_shape_ex",
+              "required": {
+                "abiVersion": "1",
+                "name": "_xge_native",
+                "version": "2.0.0"
+              }
+            }
+          ]
+        },
+        "checked": 729,
+        "checkedKitSha256": "6fa774138f9a76ef74dc13d77803f42bd34317d5b84c1740369e90a0e0028632"
+      },
+      "native": {
+        "previousKitSha256": "b4e4c2bd5bc9dae4fa6745f90cb9b60adf8be25bb5c8bee8b628fb8eaf8688e9",
+        "kitSha256": "e2f5cf19641098d38fee308a482218b249409cb107890cf2eba4c6cce667ce91",
+        "programs": 743,
+        "support": 10,
+        "packages": {
+          "xacme": {
+            "programs": 8,
+            "support": 0
+          },
+          "xcron": {
+            "programs": 11,
+            "support": 0
+          },
+          "xhttp": {
+            "programs": 86,
+            "support": 0
+          },
+          "xhttp-client": {
+            "programs": 13,
+            "support": 0
+          },
+          "xhttp-policy": {
+            "programs": 19,
+            "support": 0
+          },
+          "xhttp-server": {
+            "programs": 37,
+            "support": 2
+          },
+          "ximap": {
+            "programs": 17,
+            "support": 0
+          },
+          "xjwt": {
+            "programs": 7,
+            "support": 0
+          },
+          "xllm": {
+            "programs": 46,
+            "support": 0
+          },
+          "xllm-session": {
+            "programs": 57,
+            "support": 0
+          },
+          "xmail": {
+            "programs": 22,
+            "support": 0
+          },
+          "xmqtt": {
+            "programs": 44,
+            "support": 2
+          },
+          "xoauth2": {
+            "programs": 8,
+            "support": 0
+          },
+          "xpop3": {
+            "programs": 8,
+            "support": 0
+          },
+          "xredis": {
+            "programs": 40,
+            "support": 1
+          },
+          "xrpc": {
+            "programs": 18,
+            "support": 0
+          },
+          "xrudp": {
+            "programs": 35,
+            "support": 2
+          },
+          "xsmtp": {
+            "programs": 8,
+            "support": 0
+          },
+          "xssh": {
+            "programs": 146,
+            "support": 0
+          },
+          "xtp": {
+            "programs": 26,
+            "support": 0
+          },
+          "xwork": {
+            "programs": 66,
+            "support": 0
+          },
+          "xws": {
+            "programs": 6,
+            "support": 0
+          },
+          "xws-client": {
+            "programs": 6,
+            "support": 1
+          },
+          "xws-group": {
+            "programs": 3,
+            "support": 1
+          },
+          "xws-server": {
+            "programs": 6,
+            "support": 1
+          }
+        },
+        "supportPaths": [
+          "xhttp-server/examples/read_file_body.xl",
+          "xhttp-server/examples/tls_lesson_identity.xl",
+          "xmqtt/examples/tls_lesson_identity.xl",
+          "xmqtt/examples/ws_loopback_peer.xl",
+          "xredis/examples/fixtures/tls_lesson_identity.xl",
+          "xrudp/examples/fixtures/loopback.xl",
+          "xrudp/examples/fixtures/session_pair.xl",
+          "xws-client/examples/loopback_peer.xl",
+          "xws-group/examples/loopback_members.xl",
+          "xws-server/examples/loopback_wire.xl"
+        ],
+        "treeSha256": "801ab31027d7fbfc50c8a7d0445c6b96676c6d960e89460bf06efd5a25c45b3b",
+        "updatedGuides": 26,
+        "upgradeBeforeGuideRefresh": {
+          "runtimeSha256": "03fc39e0e3e166c42844c697d082f9bf3feaa4a311127f0571057c0b9751e350",
+          "before": 218,
+          "after": 224,
+          "lessons": 1805,
+          "lessonsRun": 55,
+          "matchedPairs": 4,
+          "httpApps": 6,
+          "httpC": 4,
+          "unrelatedDependencyIssues": [
+            {
+              "actual": {
+                "abiVersion": "2",
+                "version": "3.0.0"
+              },
+              "package": "xge_shape_ex",
+              "required": {
+                "abiVersion": "1",
+                "name": "_xge_native",
+                "version": "2.0.0"
+              }
+            }
+          ]
+        },
+        "checked": 753,
+        "checkedKitSha256": "e2f5cf19641098d38fee308a482218b249409cb107890cf2eba4c6cce667ce91"
+      }
+    }
+  },
+  "scope": "All files under installed package examples, including support code. Program and helper classifications come from the reviewed guide list and its validated import graph. Windows xl check only. Plain package checks preceded the guide refresh. All extension bytes match. Native package checks include the refreshed guides and per-file roles. 21 focused tests and 35 staging tests on the preceding build. Upgrade exercises used pre-refresh kits with the same extension bytes. Checking the full corpus is distinct from running the migration lessons. No timing inference.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "catalog220/kit-native1/report.json": "4e8dd8ae9192bace2c4966e596e1b6a0798e2a2886da9020da50b11d3b273cfc",
+    "catalog220/kit-plain1/report.json": "ff72f816d483461bb5d67aa179426ff2f277ae34128b38be4c3f65bab7fe50d5",
+    "catalog220/lessons-native/report.json": "6f0f9d6898fdc15ea2eb9bae5e8bd323b673305b6185a7a75c6a87f1dbc44925",
+    "catalog220/lessons-native.log": "80599a3fa3cc7541b71893178a3545dc3ce0351a183a2ee0e585a4f249767896",
+    "catalog220/stage1.log": "f25e5052a1085327f957105306be7735225ec1bdbda6d0cd078ce8d46d163c5b",
+    "catalog220/units4.log": "b46b1a7b4094708083811d94d67e8d81701aa987a10d1f99920c871c9acfee22",
+    "combined218/build-native.log": "02f6c97d321e03ae79282f90c460ed7a2a2edc6a535e1217e28b3fec72a1c93b",
+    "combined218/build-plain.log": "e8e1b7796ce29c5a8e6b24b310c63e33fc48248267b6866d387f469899208289",
+    "combined218/check-native/http/report.json": "147936f448514ef1c87ae7afe489a3af56db228130a63384dad98748957bc7a0",
+    "combined218/check-native/http-c/results.json": "89a0e8230a42afeae7abde58875676f36efa84a902b623fd7d09e6b08e2d9c46",
+    "combined218/check-native/lessons.json": "c76bd8b4e0078a9e6163a5704080f3b93defe986abeca8d7859460f78b8c3cf2",
+    "combined218/check-native/pairs/results.json": "11923a8b2b1d8ccc53706eedd767e8af71b88812764626af9eb9829a240dc591",
+    "combined218/check-native.log": "f1a808cc1aa245f9d1750d7ea5b9f3eeb0572215da13dfdf5a91536681021b2c",
+    "combined218/check-plain/http/report.json": "d877a9edda4039044fe72e622776058effd16abb0098eea9d506903be35306dc",
+    "combined218/check-plain/http-c/results.json": "e867c44d74fbacfedae2cca50248af3b3dd3d27a902fac1bed77dece9777de1c",
+    "combined218/check-plain/lessons.json": "4d75f44023fae1188a2c1429648da1759dcd39709890cd0bf99b8c5c39b2ecec",
+    "combined218/check-plain/pairs/results.json": "9c9b67cad513d7e90e3dc218e0866a41810ac816002d0a2d47b12afb929c48c1",
+    "combined218/check-plain.log": "8911161316d4c32626b4694c4e3138e23638f30a6cc55bdcd82f8db97924a719",
+    "combined218/kit-native/report.json": "ea5e4ff21e1182e05887366df707c1e45191c8806fdac1982596ef0a59d30ec6",
+    "combined218/kit-plain/report.json": "9ccd2405feb76fdfa899230c3d6d03870e8cf0b8feaa912e2e15ad230862157e",
+    "combined218/lessons-plain/report.json": "014e32fe09878734ab43ddc801b59a263385d4aceb21b9c1d93da080eaa040ca",
+    "combined218/lessons-plain.log": "73b824e8da3f4e6fdae7add05b5c9503c5e826a4d9611646340917b8dab155b6",
+    "combined218/units.log": "b8c7fab6b55b719b92175ae4b1820315bf9ba71a3c5ec8f8b790bd12b0d10d2c",
+    "combined218/upgrade-native/report.json": "3217f8f53f9372624ca52f05df2e45c2696d68a68a85d86c77fa3640121882bd",
+    "combined218/upgrade-native.log": "0042f4ae8d1ea2d08bcfb5897442f9a34d77ba798e08ccc55f2ea7d9a725e0c4",
+    "combined218/upgrade-plain/report.json": "abe370683999772ddf3abe8124b7d7f13c6dc6527ec53d0befc829302ac6b931",
+    "combined218/upgrade-plain.log": "0042f4ae8d1ea2d08bcfb5897442f9a34d77ba798e08ccc55f2ea7d9a725e0c4"
+  }
+}

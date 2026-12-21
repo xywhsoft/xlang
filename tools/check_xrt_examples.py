@@ -10,6 +10,7 @@ from pathlib import Path
 
 from check_xrt_package_inputs import BINDINGS, ROOT, audit, digest, member
 from stage_xrt_source_package import stage
+from xrt_example_guide import example_layout
 
 
 def stage_toolchain(xl, runtime):
@@ -117,13 +118,22 @@ def check(xl, xrt, out, jobs, stamp=None, *, kit=None, timeout=120):
             raise ValueError(f"stale package or lesson: {name}")
         examples.extend(lessons)
 
+    products = installed["packages"] if installed else {
+        name: {"examples": row["count"]} for name, row in packages.items()
+    }
+    root = runtime / "extlibs"
+    _, _, helpers, counts = example_layout(root, products)
+    if installed and "exampleCounts" in installed and installed["exampleCounts"] != counts:
+        raise ValueError("program and support file counts differ from the staged guide")
+
     env = dict(os.environ)
     env.pop("XLANG_PACKAGE_PATH", None)
     env.pop("XLANG_SDK_ROOT", None)
 
     def verify(path):
         key = path.relative_to(runtime).as_posix()
-        record = {"sha256": digest(path)}
+        role = "support" if path.relative_to(root).as_posix() in helpers else "program"
+        record = {"sha256": digest(path), "role": role}
         try:
             result = subprocess.run([compiler, "check", path], cwd=runtime, env=env,
                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
@@ -141,7 +151,7 @@ def check(xl, xrt, out, jobs, stamp=None, *, kit=None, timeout=120):
         results = dict(pool.map(verify, examples))
     passed = sum(item["passed"] for item in results.values())
     data = dict(revision=inputs["revision"], scope="xl check only", packages=packages,
-                toolchain=tools,
+                toolchain=tools, exampleCounts=counts,
                 examples=results, passed=passed, total=len(results))
     if installed:
         from eco_packages import digest as tree_hash
@@ -150,7 +160,9 @@ def check(xl, xrt, out, jobs, stamp=None, *, kit=None, timeout=120):
         if data["extlibsSha256"] != tree_hash(kit / "runtime/extlibs"):
             raise ValueError("installed package changed during checks")
     (out / "report.json").write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf8")
-    print(f"{len(packages)} packages, {passed}/{len(results)} lessons passed xl check")
+    programs = sum(row["programs"] for row in counts.values())
+    print(f"{len(packages)} packages, {passed}/{len(results)} files passed xl check "
+          f"(programs {programs}, support files {len(helpers)})")
     return passed == len(results)
 
 

@@ -90,7 +90,9 @@ def lessons(destination, specs):
 
 
 def write_guide(examples, products, converted):
-    write_guides(examples, products)
+    counts = write_guides(examples, products)
+    programs = sum(row["programs"] for row in counts.values())
+    support = sum(row["support"] for row in counts.values())
     lines = [
         "# XRT 扩展范例", "",
         "请在配套 xlang SDK 的根目录运行。下面的命令只解析本地地址文本。", "",
@@ -98,10 +100,13 @@ def write_guide(examples, products, converted):
         "从 [分步练习](learn/README.md) 开始，再试试 [HTTP 应用](http_apps/README.md)。",
         "在下表选择一个包，按指南运行第一个范例并核对输出。起步范例只使用本地数据或回环地址。", "",
         "## 扩展包", "",
-        "| 使用指南 | 范例目录下的 .xl 文件（含配套源码） |", "| --- | ---: |",
+        f"共 {programs} 个范例入口和 {support} 个供其他范例导入的配套源码文件。"
+        "目录中也有可供导入的完整程序，每个文件只计一次。", "",
+        "| 使用指南 | 范例入口 | 配套源码 | 目录内全部 .xl 文件 |", "| --- | ---: | ---: | ---: |",
     ]
     for name, product in products.items():
         lines.append(f"| [{name}](packages/{name}.md) | "
+                     f"{counts[name]['programs']} | {counts[name]['support']} | "
                      f"[{product['examples']}](../extlibs/{name}/examples/) |")
     if converted:
         lines.extend(["", "## 旧版范例迁移", "",
@@ -118,6 +123,7 @@ def write_guide(examples, products, converted):
                 line += f" · [`{counterpart}`](extlibs/{counterpart})"
             lines.append(line)
     (examples / "README.md").write_text("\n".join(lines) + "\n", encoding="utf8", newline="\n")
+    return counts
 
 
 def install_mqtt_variants(package, sdk, work, clang):
@@ -179,8 +185,8 @@ def assemble(xrt, out, legacy=None, *, mqtt_sdk=None, native_sdk=None, static_cl
         for name in ["README.md", *(k + ".xl" for k in APPS), *HTTP_C]:
             copy_example(ROOT / "examples/http_apps" / name, examples / "http_apps" / name)
         converted = migrate(legacy, examples / "extlibs") if legacy else []
-        write_guide(examples, products, converted)
-        report = dict(revision=inputs["revision"], packages=products, lessons=count,
+        counts = write_guide(examples, products, converted)
+        report = dict(revision=inputs["revision"], packages=products, lessons=count, exampleCounts=counts,
                       apps=sorted(APPS), httpC=sorted(HTTP_C), migrated=converted,
                       companions=sorted(COMPANIONS) if converted else [],
                       runtimeSha256=digest(runtime))
@@ -209,8 +215,11 @@ def main():
                           native_sdk=args.native_sdk, static_clang=args.static_clang)
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"XRT kit staging failed: {error}\n")
-    total = sum(row["examples"] for row in report["packages"].values())
-    print(f"{len(report['packages'])} packages, {total} package examples, {report['lessons']} lessons, "
+    counts = report["exampleCounts"].values()
+    programs = sum(row["programs"] for row in counts)
+    helpers = sum(row["support"] for row in counts)
+    print(f"{len(report['packages'])} packages, {programs} programs, {helpers} support files, "
+          f"{report['lessons']} lessons, "
           f"{len(report['apps'])} HTTP apps, {len(report['migrated'])} migrated scripts")
 
 

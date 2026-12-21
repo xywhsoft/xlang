@@ -73,19 +73,44 @@ def examples_by_package(root, products):
     return files, includes
 
 
+def example_layout(root, products):
+    """Count entry points and support sources using the reviewed guide roles.
+
+    A program may export helpers or run at top level, so imports and the
+    presence of a main function alone cannot determine its role.
+    """
+    files, includes = examples_by_package(root.resolve(), products)
+    helpers = SUPPORT
+    if products.get("xmqtt", {}).get("native"):
+        helpers = helpers | MQTT_SUPPORT
+        if MQTT_FORWARD not in files:
+            raise ValueError("missing MQTT forwarding example")
+
+    # A helper must be reachable from a real program. An isolated cycle of
+    # helpers can pass a simple check that each file has an incoming import.
+    pending = list(files.keys() - helpers)
+    reached = set(pending)
+    while pending:
+        for key in includes.get(pending.pop(), ()):
+            if key not in reached:
+                reached.add(key)
+                pending.append(key)
+    if missing := helpers - reached:
+        raise ValueError(f"unreachable XRT example support files: {sorted(missing)}")
+
+    counts = {name: {"programs": 0, "support": 0} for name in products}
+    for key in files:
+        name = key.split("/", 1)[0]
+        counts[name]["support" if key in helpers else "programs"] += 1
+    return files, includes, helpers, counts
+
+
 def write_guides(examples, products):
     if products.keys() != FIRST.keys() or products.keys() != CASES.keys():
         raise ValueError("expected a first program for every XRT package")
     root = (examples.parent / "extlibs").resolve()
-    files, includes = examples_by_package(root, products)
+    files, includes, helpers, counts = example_layout(root, products)
     native = products.get("xmqtt", {}).get("native")
-    helpers = SUPPORT
-    if native:
-        helpers = helpers | MQTT_SUPPORT
-        if MQTT_FORWARD not in files:
-            raise ValueError("missing MQTT forwarding example")
-    if not helpers <= {key for keys in includes.values() for key in keys}:
-        raise ValueError("review the XRT example support file list")
     catalog = json.loads((examples / "learn/catalog.json").read_bytes())["lessons"]
     guides = examples / "packages"
     guides.mkdir()
@@ -119,7 +144,9 @@ def write_guides(examples, products):
             for row in lessons:
                 lines.append(f"- [{row['title']}](../learn/{row['path']})")
             lines.append("")
-        lines.extend(["## 范例源码", "", "其余范例可能需要外部服务、文件或环境变量。请先阅读源码中的运行条件。", ""])
+        lines.extend(["## 范例源码", "",
+                      f"本包有 {counts[name]['programs']} 个范例入口和 {counts[name]['support']} 个配套源码文件。"
+                      "部分范例需要外部服务、文件或环境变量。请先阅读源码中的运行条件。", ""])
         sources = [key for key in files if key.startswith(name + "/")]
         for key in sources:
             if key in helpers:
@@ -133,3 +160,4 @@ def write_guides(examples, products):
             lines.extend(["", "## 供其他范例导入的文件", ""])
             lines.extend("- " + source_link(key) for key in support)
         (guides / f"{name}.md").write_text("\n".join(lines) + "\n", encoding="utf8", newline="\n")
+    return counts

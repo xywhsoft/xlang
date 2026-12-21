@@ -6,6 +6,9 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
+import check_xrt_examples as runner
+import stage_xrt_distribution as kit
+from eco_packages import digest as tree_hash
 import xrt_example_guide as guide
 
 
@@ -13,7 +16,7 @@ class GuideTests(unittest.TestCase):
     def setUp(self):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        root = Path(temp.name).resolve()
+        root = Path(temp.name).resolve() / "kit/runtime"
         self.extlibs = root / "extlibs"
         self.examples = root / "examples"
         (self.examples / "learn").mkdir(parents=True)
@@ -37,7 +40,11 @@ class GuideTests(unittest.TestCase):
         self.addCleanup(overrides.stop)
 
     def test_top_level_program_with_a_shared_helper(self):
-        guide.write_guides(self.examples, self.products)
+        counts = kit.write_guide(self.examples, self.products, [])
+        self.assertEqual(counts, {"a": dict(programs=1, support=1), "b": dict(programs=1, support=0)})
+        index = (self.examples / "README.md").read_text(encoding="utf8")
+        self.assertIn("共 2 个范例入口和 1 个", index)
+        self.assertIn("| [a](packages/a.md) | 1 | 1 | [2]", index)
         text = (self.examples / "packages/b.md").read_text(encoding="utf8")
         self.assertIn("./xl run extlibs/b/examples/run.xl", text)
         self.assertIn("[Learn](../learn/extlibs/b/lesson.xl)", text)
@@ -58,12 +65,64 @@ class GuideTests(unittest.TestCase):
             (self.extlibs / key).write_text("export class Helper")
         self.products["xmqtt"] = dict(examples=4, native=dict(platform="linux_x64"))
         with patch.dict(guide.FIRST, xmqtt="MQTT"), patch.dict(guide.CASES, xmqtt=("first", "1")):
-            guide.write_guides(self.examples, self.products)
+            counts = guide.write_guides(self.examples, self.products)
+        self.assertEqual(counts["xmqtt"], dict(programs=2, support=2))
         text = (self.examples / "packages/xmqtt.md").read_text(encoding="utf8")
         self.assertIn("linux_x64", text)
         self.assertIn("./xl run extlibs/" + guide.MQTT_FORWARD, text)
         for key in guide.MQTT_SUPPORT:
             self.assertEqual(text.count("../../extlibs/" + key), 2)
+
+    def test_imported_program_remains_an_entry(self):
+        entry = self.extlibs / "a/examples/run.xl"
+        entry.write_text("export func value() as int\n    return 1\nend\nprintln(value())\n")
+        self.source.write_text(self.source.read_text() + 'import "../../a/examples/run.xl" as program\n')
+        counts = guide.write_guides(self.examples, self.products)
+        self.assertEqual(counts["a"], dict(programs=1, support=1))
+
+    def test_helper_can_import_another_helper(self):
+        second = "a/examples/second.xl"
+        (self.extlibs / second).write_text("export func value() as int\n    return 1\nend\n")
+        (self.extlibs / self.helper).write_text('import "./second.xl" as inner\n')
+        self.products["a"]["examples"] += 1
+        with patch.object(guide, "SUPPORT", {self.helper, second}):
+            counts = guide.write_guides(self.examples, self.products)
+            self.assertEqual(counts["a"], dict(programs=1, support=2))
+
+    def test_unreachable_support_cycle_rejected(self):
+        second = "a/examples/second.xl"
+        (self.extlibs / second).write_text('import "./part.xl" as part\n')
+        (self.extlibs / self.helper).write_text('import "./second.xl" as inner\n')
+        self.products["a"]["examples"] += 1
+        self.source.write_text("println(1)")
+        with patch.object(guide, "SUPPORT", {self.helper, second}):
+            with self.assertRaisesRegex(ValueError, "unreachable"):
+                guide.write_guides(self.examples, self.products)
+
+    def test_checker_roles_and_stale_report(self):
+        src = self.extlibs.parent
+        root = src.parent
+        counts = kit.write_guide(self.examples, self.products, [])
+        packages = {name: dict(row, sha256=tree_hash(self.extlibs / name))
+                    for name, row in self.products.items()}
+        report = dict(revision="1", packages=packages, exampleCounts=counts, runtimeSha256=tree_hash(src))
+        kit.save(root / "report.json", report)
+        inputs = dict(revision="1", products=self.products)
+        with patch.object(runner, "BINDINGS", self.extlibs), patch.object(runner, "audit", return_value=inputs), \
+                patch.object(runner, "stage_toolchain", return_value={}), patch.object(runner.subprocess, "run") as run:
+            run.return_value.returncode = 0
+            run.return_value.stdout = b"ok"
+            output = root.parent / "checks"
+            self.assertTrue(runner.check(root / "xl", root, output, 1, kit=root))
+            results = json.loads((output / "report.json").read_bytes())
+            self.assertEqual(results["exampleCounts"], counts)
+            self.assertEqual(results["examples"]["extlibs/" + self.helper]["role"], "support")
+            self.assertEqual(results["examples"]["extlibs/a/examples/run.xl"]["role"], "program")
+            counts["a"].update(programs=2, support=0)
+            kit.save(root / "report.json", report)
+            with self.assertRaisesRegex(ValueError, "program and support"):
+                runner.check(root / "xl", root, root.parent / "stale", 1, kit=root)
+            self.assertEqual(run.call_count, 3)
 
     def test_unresolved_relative_import(self):
         self.source.write_text('import "./unknown.xl" as other')
