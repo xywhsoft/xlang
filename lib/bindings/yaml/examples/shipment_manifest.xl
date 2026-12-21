@@ -1,0 +1,32 @@
+import yaml
+
+// Reuse only the public section of each order, without copying private notes.
+func appendOrder(yaml.Writer writer, string order)
+    auto doc = yaml.parse(order)
+    try
+        writer.writeNode(doc, doc.requireNode("/shipping"))
+    finally
+        doc.close()
+    end
+end
+
+func main(...)
+    auto writer = yaml.Writer()
+    writer.startDocument()
+    writer.startMapping()
+    writer.scalar("batch")
+    writer.scalar("B17")
+    writer.scalar("stops")
+    writer.startSequence()
+    appendOrder(writer, "shipping: {dock: East, crates: 6}\ninternal: check label\n")
+    appendOrder(writer, "shipping: {dock: West, crates: 4}\ninternal: phone first\n")
+    writer.endSequence()
+    writer.endMapping()
+    writer.endDocument()
+    string manifest = writer.finish()
+    assert string.indexOf(manifest, "internal") == -1
+    auto check = yaml.parse(manifest)
+    int total = int.parse(check.scalar("/stops/0/crates") ?? "0") + int.parse(check.scalar("/stops/1/crates") ?? "0")
+    println(check.scalar("/batch") ?? "", check.scalar("/stops/0/dock") ?? "", check.scalar("/stops/1/dock") ?? "", total)
+    check.close()
+end

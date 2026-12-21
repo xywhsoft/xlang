@@ -1,0 +1,41 @@
+import yaml
+
+func main(...)
+    auto writer = yaml.Writer(yaml.EMIT_DEFAULT | yaml.EMIT_MODE_BLOCK | yaml.EMIT_OUTPUT_COMMENTS)
+    writer.startDocument(false, tags=[yaml.TagDirective("!s!", "tag:example.org,2026:s/")])
+    writer.startMapping()
+    auto key = yaml.parse("slot")
+    writer.writeNode(key)
+    key.close()
+    auto source = yaml.parse("%TAG !s! tag:example.org,2026:s/\n---\npart: !s!bin {area: &a 北, fallback: *a}\n")
+    writer.writeNode(source, source.requireNode("/part"))
+    source.close()
+    writer.scalar("priority", topComment="load first")
+    writer.scalar("high", rightComment="urgent")
+    writer.endMapping()
+    writer.endDocument(false)
+    writer.startDocument(false)
+    auto full = yaml.parse("[!!str 23, {}, []]")
+    writer.writeNode(full)
+    full.close()
+    writer.endDocument()
+    string text = writer.finish()
+    assert string.indexOf(text, "# load first") >= 0
+    assert string.indexOf(text, "# urgent") >= 0
+    auto reader = yaml.Reader(text)
+    auto first = reader.nextDocument()
+    auto second = reader.nextDocument()
+    if first == null or second == null then throw RuntimeError "Expected two records" end
+    assert reader.nextDocument() == null
+    reader.close()
+    assert (first.tag("/slot") ?? "") == "tag:example.org,2026:s/bin"
+    assert first.aliasPath("/slot/fallback") != null
+    first.resolve()
+    assert (first.scalar("/slot/fallback") ?? "") == "北"
+    assert (first.scalar("/priority") ?? "") == "high"
+    assert (second.tag("/0") ?? "") == "tag:yaml.org,2002:str"
+    assert second.node("/1") != null and second.node("/2") != null
+    first.close()
+    second.close()
+    println("YAML embedded tree events ok")
+end

@@ -46,9 +46,35 @@ static bool tree_format(unsigned flags)
     }
 }
 
+/* Only the tag handles actually emitted with this fragment must agree.
+ * Look up the originating definition before the source document can close. */
+static bool matching_directive(struct fy_document_state *state, struct fy_node *node, unsigned flags)
+{
+    struct fy_token *token = fy_node_get_tag_token(node);
+    if (!token || (flags & FYECF_STRIP_TAGS)) return true;
+    const struct fy_tag *tag = fy_tag_token_tag(token);
+    if (!tag || !tag->handle) return false;
+    if (!*tag->handle) return true; /* verbatim !<...> */
+    struct fy_token *definition = fy_document_tag_directive_lookup(fy_node_document(node), tag->handle);
+    const struct fy_tag *source = fy_tag_directive_token_tag(definition);
+    if (!source || !source->prefix) return false;
+    void *cursor = NULL;
+    const struct fy_tag *dest;
+    while ((dest = fy_document_state_tag_directive_iterate(state, &cursor))) {
+        if (!dest->handle || !dest->prefix) return false;
+        if (strcmp(tag->handle, dest->handle)) continue;
+        if (strcmp(source->prefix, dest->prefix)) return false;
+        if (!(flags & FYECF_STRIP_DOC) &&
+            (flags & FYECF_TAG_DIR(FYECF_TAG_DIR_MASK)) != FYECF_TAG_DIR_OFF) return true;
+        return (!strcmp(tag->handle, "!") && !strcmp(dest->prefix, "!")) ||
+               (!strcmp(tag->handle, "!!") && !strcmp(dest->prefix, "tag:yaml.org,2002:"));
+    }
+    return false;
+}
+
 /* Resolve one edge at a time without expanding a cycle. An exported child
  * must not refer to an anchor which will be left behind in its parent. */
-static int check_tree_aliases(struct fy_node *root, unsigned flags)
+static int check_tree_fragment(struct fy_node *root, unsigned flags, struct fy_document_state *state)
 {
     struct fy_document_iterator *it = fy_document_iterator_create();
     if (!it) return -1;
@@ -56,6 +82,10 @@ static int check_tree_aliases(struct fy_node *root, unsigned flags)
     fy_document_iterator_node_start(it, root);
     struct fy_node *node;
     while ((node = fy_document_iterator_node_next(it))) {
+        if (state && !matching_directive(state, node, flags)) {
+            rc = -4;
+            break;
+        }
         if (!fy_node_is_alias(node)) continue;
         struct fy_node *target = fy_node_dereference(node);
         while (target && target != root) target = fy_node_get_document_parent(target);
@@ -80,7 +110,7 @@ static int emit_selected(struct fy_emitter *emitter, struct fy_document *doc,
 
 XL_YAML_API void *xl_yaml_node_document_text(struct fy_node *root, unsigned flags)
 {
-    if (!root || !tree_format(flags) || check_tree_aliases(root, flags)) return NULL;
+    if (!root || !tree_format(flags) || check_tree_fragment(root, flags, NULL)) return NULL;
     struct fy_emitter *emitter = fy_emit_to_string(flags ? flags : FYECF_DEFAULT);
     if (!emitter) return NULL;
     size_t size;
@@ -149,7 +179,7 @@ XL_YAML_API int xl_yaml_trees_write(void *handle, struct fy_document *doc, struc
     XlYamlTrees *writer = handle;
     if (!writer || writer->sink.busy || writer->sink.failed || !doc ||
         (root ? fy_node_document(root) != doc : !fy_document_root(doc))) return -1;
-    int status = check_tree_aliases(root ? root : fy_document_root(doc), writer->flags);
+    int status = check_tree_fragment(root ? root : fy_document_root(doc), writer->flags, NULL);
     if (status) return status;
     struct fy_emitter *emitter = create_output(&writer->sink, writer->flags, writer->extra);
     if (!emitter) return -1;

@@ -456,12 +456,13 @@ export class Document
         end
     end
 
-    func _writeRecord(point writer, Node? start) as c_int
+    func _writeRecord(point writer, Node? start, bool body=false) as c_int
         auto doc = self.tree()
         auto root = self.walkRoot(start)
         if root == null and _root(doc) == null then throw ValueError "Empty YAML tree has no document root" end
         self.walks += 1
         try
+            if body then return _writeBody(writer, doc, root) end
             return _writeTree(writer, doc, root)
         finally
             self.walks -= 1

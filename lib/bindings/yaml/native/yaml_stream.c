@@ -995,6 +995,37 @@ static int emit_event(struct fy_emitter *emitter, struct fy_event *event)
     return sink && sink->failed ? -2 : rc;
 }
 
+XL_YAML_API int xl_yaml_writer_body(void *writer, struct fy_document *doc, struct fy_node *root)
+{
+    struct fy_emitter *emitter = writer;
+    if (!emitter || !doc || (root && fy_node_document(root) != doc)) return -1;
+    const struct fy_emitter_cfg *cfg = fy_emitter_get_cfg(emitter);
+    struct fy_document_state *state = fy_emitter_get_document_state(emitter);
+    if (!state || !cfg || !tree_format(cfg->flags & ~FYECF_EXTENDED_CFG)) return -5;
+    if (!root) root = fy_document_root(doc);
+    if (!root) return -1;
+    XlYamlSink *sink = writer_sink(emitter);
+    if (sink && (sink->busy || sink->failed)) return -2;
+    int rc = check_tree_fragment(root, cfg->flags, state);
+    if (rc) return rc;
+
+    /* Like fy_emit_body_node, but 0.9.6 treats iterator failure as EOF and
+     * keeps emitting after a short write. Check both before accepting it. */
+    const struct fy_document_iterator_cfg options = {
+        .flags = FYDICF_WANT_BODY_EVENTS, .fyd = doc, .iterate_root = root
+    };
+    struct fy_document_iterator *it = fy_document_iterator_create_cfg(&options);
+    if (!it) return -1;
+    struct fy_event *event;
+    while ((event = fy_document_iterator_generate_next(it))) {
+        rc = emit_event(emitter, event);
+        if (rc) break;
+    }
+    if (!rc && fy_document_iterator_get_error(it)) rc = -1;
+    fy_document_iterator_destroy(it);
+    return rc;
+}
+
 static const char *optional_symbol(const char *symbol) { return symbol && *symbol ? symbol : NULL; }
 
 XL_YAML_API struct fy_emitter *xl_yaml_writer_open(unsigned flags)

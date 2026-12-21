@@ -1,0 +1,136 @@
+import yaml
+
+class Context
+    yaml.Writer? writer
+    int calls
+    int guards
+    int bytesWritten
+end
+
+func expectFailure(bool throwing)
+    auto doc = yaml.parse("bin: East")
+    int calls = 0
+    auto writer = yaml.Writer(output=func(c_int kind, yaml.OutputChunk chunk) as c_int
+        calls += 1
+        if throwing then throw RuntimeError "sink offline" end
+        return c_int(chunk.length) - 1
+    end)
+    writer.startDocument()
+    bool rejected = false
+    try
+        writer.writeNode(doc)
+    catch RuntimeError err
+        rejected = throwing
+    catch ValueError err
+        rejected = not throwing
+    end
+    assert rejected and calls == 1
+    doc.setEntry("", "bin", "West")
+    int guards = 0
+    try
+        writer.writeNode(doc)
+    catch RuntimeError
+        guards += 1
+    end
+    try
+        writer.finishOutput()
+    catch RuntimeError
+        guards += 1
+    end
+    assert guards == 2 and calls == 1
+    writer.close()
+    writer.close()
+    doc.close()
+end
+
+func invalid(yaml.Writer writer, yaml.Document doc, yaml.Node? node=null)
+    bool rejected = false
+    try
+        writer.writeNode(doc, node)
+    catch ValueError
+        rejected = true
+    end
+    assert rejected
+end
+
+func main(...)
+    expectFailure(false)
+    expectFailure(true)
+    auto source = yaml.parse("outside: &a East\npart: {copy: *a}\nok: West\n")
+    auto tagged = yaml.parse("%TAG !s! tag:example.org,2026:s/\n---\n!s!bin East")
+    auto writer = yaml.Writer()
+    invalid(writer, source)
+    writer.startDocument(false, tags=[yaml.TagDirective("!s!", "tag:other.org,2026:")])
+    invalid(writer, source, source.requireNode("/part"))
+    invalid(writer, tagged)
+    invalid(writer, source, tagged.requireNode())
+    invalid(writer, yaml.Document())
+    writer.writeNode(source, source.requireNode("/ok"))
+    writer.endDocument()
+    writer.startDocument(false)
+    invalid(writer, tagged)
+    writer.scalar("fallback")
+    writer.endDocument()
+    auto suppressed = yaml.Writer(yaml.EMIT_DEFAULT | yaml.EMIT_TAG_DIR_OFF)
+    suppressed.startDocument(false, tags=[yaml.TagDirective("!s!", "tag:example.org,2026:s/")])
+    invalid(suppressed, tagged)
+    suppressed.close()
+    auto noTags = yaml.Writer(yaml.EMIT_DEFAULT | yaml.EMIT_STRIP_TAGS)
+    noTags.startDocument()
+    noTags.writeNode(tagged)
+    noTags.endDocument()
+    string plain = noTags.finish()
+    assert string.indexOf(plain, "!s!") == -1 and string.indexOf(plain, "East") >= 0
+    auto noLabels = yaml.Writer(yaml.EMIT_DEFAULT | yaml.EMIT_STRIP_LABELS)
+    noLabels.startDocument()
+    invalid(noLabels, source)
+    noLabels.close()
+    tagged.close()
+    source.close()
+    string text = writer.finish()
+    assert string.indexOf(text, "West") >= 0 and string.indexOf(text, "fallback") >= 0
+
+    auto context = Context()
+    auto child = yaml.parse("area: East\ncapacity: 18")
+    bytes output = b""
+    auto stream = yaml.Writer(output=func(c_int kind, yaml.OutputChunk chunk) as c_int
+        context.calls += 1
+        output = output + chunk.copy
+        auto current = context.writer
+        if current != null and context.guards == 0 then
+            try
+                current.close()
+            catch RuntimeError
+                context.guards += 1
+            end
+            try
+                current.writeNode(child)
+            catch RuntimeError
+                context.guards += 1
+            end
+            try
+                child.close()
+            catch RuntimeError
+                context.guards += 1
+            end
+            try
+                child.setEntry("", "area", "wrong")
+            catch RuntimeError
+                context.guards += 1
+            end
+        end
+        return c_int(chunk.length)
+    end)
+    stream.startDocument()
+    context.writer = stream
+    stream.writeNode(child)
+    context.writer = null
+    assert context.guards == 4
+    child.close()
+    stream.endDocument()
+    stream.finishOutput()
+    auto check = yaml.parse(encoding.decodeUtf8(output))
+    assert (check.scalar("/area") ?? "") == "East"
+    check.close()
+    println("YAML embedded tree output guards ok")
+end

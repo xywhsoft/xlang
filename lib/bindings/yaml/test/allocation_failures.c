@@ -57,6 +57,59 @@ static int complete_output(int kind, const char *text, size_t length, void *cont
 }
 
 #ifdef XL_YAML_TEST_FILE_FAILURES
+static int fail_body, emitted_events;
+static struct fy_document_iterator *failed_iterator;
+
+struct fy_document_iterator *xl_yaml_test_iterator_create(const struct fy_document_iterator_cfg *cfg)
+{
+    if (fail_body == 1) return NULL;
+    return fy_document_iterator_create_cfg(cfg);
+}
+
+struct fy_event *xl_yaml_test_iterator_next(struct fy_document_iterator *it)
+{
+    if (fail_body == 2 && emitted_events == 2) {
+        failed_iterator = it;
+        return NULL;
+    }
+    struct fy_event *event = fy_document_iterator_generate_next(it);
+    if (event) ++emitted_events;
+    return event;
+}
+
+bool xl_yaml_test_iterator_error(struct fy_document_iterator *it)
+{
+    if (failed_iterator && failed_iterator == it) {
+        failed_iterator = NULL;
+        return true;
+    }
+    return fy_document_iterator_get_error(it);
+}
+
+static void check_body_failures(void)
+{
+    const char source[] = "[one, two, three]";
+    void *doc = xl_yaml_open(source, sizeof(source) - 1);
+    assert(doc && xl_yaml_valid(doc));
+    XlYamlOwner owner = {.reference = {.Data = &references}, .Hold = hold, .Drop = drop};
+    can_hold = true;
+    for (int pass = 1; pass <= 3; ++pass) {
+        assert(!references);
+        void *writer = xl_yaml_writer_output(0, 0, complete_output, &references, &owner);
+        assert(writer && references == 1);
+        assert(!xl_yaml_writer_document(writer, 1, 0, 0, NULL, NULL, 0));
+        fail_body = pass < 3 ? pass : 0;
+        emitted_events = 0;
+        int status = xl_yaml_writer_body(writer, xl_yaml_tree(doc), NULL);
+        assert(status == (fail_body ? -1 : 0));
+        assert(emitted_events == (pass == 1 ? 0 : pass == 2 ? 2 : 5));
+        assert(!failed_iterator);
+        xl_yaml_writer_close(writer);
+        assert(!references);
+    }
+    xl_yaml_close(doc);
+}
+
 static int fail_io, flushes, closes;
 
 int xl_yaml_test_flush(FILE *file)
@@ -1444,6 +1497,9 @@ int main(void)
     check_builder_preview();
     check_prefix();
     check_pool();
+#ifdef XL_YAML_TEST_FILE_FAILURES
+    check_body_failures();
+#endif
     check_tree_stream();
     check_custom_directives();
     check_custom_events();

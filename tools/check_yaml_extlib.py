@@ -198,6 +198,8 @@ def main():
                 'test/mixed_pool_errors.xl': 'YAML mixed pool validation and reservations ok',
                 'test/pool.xl': 'YAML parallel results in order ok',
                 'test/pool_jobs.xl': 'YAML reserved workers and close ordering ok',
+                'test/writer_body.xl': 'YAML embedded tree events ok',
+                'test/writer_body_errors.xl': 'YAML embedded tree output guards ok',
                 'test/tree_writer.xl': 'YAML tree stream document boundaries ok',
                 'test/tree_writer_errors.xl': 'YAML tree stream output guards ok',
                 'test/tree_directives.xl': 'YAML editable tree directive isolation ok',
@@ -236,6 +238,7 @@ def main():
              ('examples/manifests.xl', 'api app:2\napi metrics:1\nworker jobs:3\n2 services, 3 images'),
              ('examples/validate_stock.xl', 'YAML stock validation ok'),
              ('examples/lint_port.xl', 'service.yml:2:7: error: Expected port 1 to 65535\nport: 70000\n      ^~~~~'),
+             ('examples/shipment_manifest.xl', 'B17 East West 10'),
              ('examples/dispatch_record.xl', '东区 6 LOAD 09:30'),
              ('examples/intake_formats.xl', '30 units, review terminal.json'),
              ('examples/inspect_manifests.xl', '19 pieces, review west'),
@@ -374,7 +377,7 @@ def main():
                             'custom_tree_builder_faults': True,
                             'tree_directive_faults': True, 'tree_stream_faults': True,
                             'pool_input_faults': True, 'pool_join_lifetime': True,
-                            'prefix_input_faults': True})
+                            'prefix_input_faults': True, 'writer_body_faults': True})
         version = run([cli, '--version'], cli.parent, compiler_env)
 
     for path, before in input_hashes.items():

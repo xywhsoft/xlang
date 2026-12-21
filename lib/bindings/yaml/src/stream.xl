@@ -1017,6 +1017,16 @@ export class Writer
         end
     end
 
+    // Append just the selected node, preserving the surrounding event stream.
+    func writeNode(Document document, Node? start=null)
+        auto rc = document._writeRecord(self.checked(), start, true)
+        if rc == -3 then throw ValueError "An alias needs an anchor inside the emitted YAML tree" end
+        if rc == -4 then throw ValueError "A YAML tag needs a matching directive in the output document" end
+        if rc == -5 then throw ValueError "Start a YAML document before writing a tree fragment" end
+        self.status(rc)
+        if self.commentMode then self.completedNode() end
+    end
+
     private func completedCollection()
         if self.parents.length > 0 then self.parents.pop() end
         self.completedNode()
