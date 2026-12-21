@@ -1,0 +1,49 @@
+import jieba
+
+func main(...)
+    string path = env.get("XLANG_JIEBA_CACHE_FIXTURE") ?? ""
+    if path == "" or file.exists(path) then throw ValueError "Choose a fresh dictionary test file" end
+    assert not jieba.evictDictionary(path)
+    assert file.writeBytes(path, string.bytes("新站 5 first\n北站 2 station\n"))
+    auto old = jieba.Dictionary(path)
+    auto route = jieba.MPSegment(old)
+    old.close()
+    assert file.writeBytes(path, string.bytes("新站 1 second\n南站 10 depot\n"))
+    auto cached = jieba.Dictionary(path)
+    assert cached.find("北站") and not cached.find("南站")
+    jieba.refreshDictionary(path)
+    auto fresh = jieba.Dictionary(path)
+    assert fresh.find("南站") and not fresh.find("北站")
+    assert fresh.lookupTag("新站") == "second"
+    assert route.lookupTag("新站") == "first"
+    assert cached.minimumWeight() != fresh.minimumWeight()
+    assert file.writeBytes(path, string.bytes("破损 0 bad\n"))
+    int rejected = 0
+    try
+        jieba.refreshDictionary(path)
+    catch RuntimeError
+        rejected += 1
+    end
+    auto stillValid = jieba.Dictionary(path)
+    assert stillValid.lookupTag("新站") == "second"
+    assert jieba.evictDictionary(path) and not jieba.evictDictionary(path)
+    try
+        auto bad = jieba.Dictionary(path)
+        bad.close()
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 2 and fresh.find("南站") and cached.find("北站")
+    assert file.writeBytes(path, string.bytes("北站 3 third\n"))
+    jieba.refreshDictionary(path)
+    auto next = jieba.Dictionary(path)
+    assert next.lookupTag("北站") == "third" and not next.find("新站")
+    assert jieba.evictDictionary(path)
+    next.close()
+    cached.close()
+    stillValid.close()
+    fresh.close()
+    assert route.lookupTag("新站") == "first"
+    route.close()
+    println("Jieba dictionary refresh and rollback ok")
+end

@@ -1,0 +1,39 @@
+import jieba
+
+func main(...)
+    string directory = env.get("XLANG_JIEBA_FIXTURES") ?? ""
+    string path = directory + "/extra-user-dict.utf8"
+    int rejected = 0
+    for invalid in ["", path + "\0"]
+        try
+            jieba.refreshDictionary(invalid)
+        catch ValueError
+            rejected += 1
+        end
+        try
+            jieba.evictDictionary(invalid)
+        catch ValueError
+            rejected += 1
+        end
+    end
+    assert rejected == 4
+    jieba.refreshDictionary(path)
+    auto pinned = jieba.Dictionary(path)
+    auto worker = thread(func() as int
+        for i in range(64)
+            auto copy = jieba.Dictionary(path)
+            if not copy.find("紫晶航星站") then return 1 end
+            copy.close()
+        end
+        return 0
+    end)
+    for i in range(64)
+        jieba.evictDictionary(path)
+        jieba.refreshDictionary(path)
+        assert pinned.lookupTag("紫晶航星站") == "custom"
+    end
+    assert worker.wait() and worker.exitCode() == 0
+    assert jieba.evictDictionary(path)
+    pinned.close()
+    println("Jieba cache path and simultaneous opens ok")
+end

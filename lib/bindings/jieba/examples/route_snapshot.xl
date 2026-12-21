@@ -1,0 +1,19 @@
+import jieba
+
+// An active dispatch keeps its temporary term while the next shift reloads the catalog.
+func main(...)
+    string directory = env.get("XLANG_JIEBA_DICT") ?? ""
+    string catalog = directory + "/../examples/logistics.utf8"
+    auto shift = jieba.Dictionary(catalog)
+    assert shift.insertUserWord("临时加急车", 20, "rush")
+    auto running = jieba.MPSegment(shift)
+    shift.close()
+    jieba.refreshDictionary(catalog)
+    auto next = jieba.Dictionary(catalog)
+    assert next.find("冷链配送") and not next.find("临时加急车")
+    assert running.lookupTag("临时加急车") == "rush"
+    next.close()
+    running.close()
+    assert jieba.evictDictionary(catalog)
+    println("Active shift kept rush orders, next shift reloaded")
+end

@@ -192,6 +192,12 @@ def check_surface(sources, includes, work, *, ranges=True, diagnostics=False):
     code = ['#include <type_traits>', '#include <cppjieba/Jieba.hpp>', '#include <cppjieba/TextRankExtractor.hpp>',
             'using namespace std;', 'using namespace cppjieba;']
     code.extend(f'static_assert({test});' for test in table)
+    if 'xl_jieba_refresh_dictionary' in sources:
+        # Extension methods are distinct from the pinned upstream API count.
+        code.extend((
+            'static_assert(std::is_same_v<decltype(&DictTrie::XlangRefreshDictionary), void (*)(const string&)>);',
+            'static_assert(std::is_same_v<decltype(&DictTrie::XlangEvictDictionary), bool (*)(const string&)>);',
+        ))
     code.append('int main() {')
     constants = dict(re.findall(r'^export const (?:int|string|c_double) (\w+) = (.+)$', sources, re.M))
     expected = {'WEIGHT_MIN': 'DictTrie::WordWeightMin', 'WEIGHT_MEDIAN': 'DictTrie::WordWeightMedian',
@@ -275,7 +281,9 @@ def main():
         raise ValueError(f'Jieba bridge exports differ: {sorted(exports ^ (names | legacy))}')
     cases = ['examples/cut.xl', *meta['coverage']['tests']]
     # Match the exact parser used by each generation of the package.
-    if 'test/trie_prune.xl' in cases:
+    if 'test/dictionary_refresh.xl' in cases:
+        sdk_digest = 'd4ba3fc15fef83af6d86b9d4b525370c907701ca46b826a448c59bdd1ed579ca'
+    elif 'test/trie_prune.xl' in cases:
         sdk_digest = 'ed20d3fc02e783743232810b69d80f58210c3a0269fa7964ce203e5b3db2b768'
     elif 'test/frequency_errors.xl' in cases:
         sdk_digest = '4237c82bbd85947748c906c5ab03cd198977e9e13ff5d7abc61e53681a89c4b8'

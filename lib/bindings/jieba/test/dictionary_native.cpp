@@ -6,7 +6,46 @@ int main(int argc, char **argv)
     assert(argc == 3);
     assert(!xl_jieba_dict_open(argv[1], "", -1));
     assert(!xl_jieba_dict_open(argv[2], "", 0));
+    // The last record grows the line buffer past the small-string limit.
+    // Even a stream that converts bad_alloc into badbit must not publish
+    // only the preceding records. Check that a failed refresh retains all.
+    const std::string primary(argv[1]);
+    const auto pos = primary.find_last_of("/\\");
+    const auto path = primary.substr(0, pos + 1) + "../examples/logistics.utf8";
+    assert(xl_jieba_refresh_dictionary(path.c_str()) == 1);
+    size_t rejected = 0;
+    for (size_t i = 1; i < 512; ++i) {
+        injected = false;
+        fail_at = i;
+        int status = xl_jieba_refresh_dictionary(path.c_str());
+        fail_at = 0;
+        bool hit = injected;
+        auto *snapshot = xl_jieba_dict_open(path.c_str(), "", 1);
+        assert(snapshot && xl_jieba_dict_find(snapshot, u8"冷链配送"));
+        xl_jieba_dict_close(snapshot);
+        if (!hit) {
+            assert(status == 1);
+            break;
+        }
+        if (status < 0) ++rejected;
+    }
+    assert(rejected > 8 && rejected < 511);
+    assert(xl_jieba_evict_dictionary(path.c_str()) == 1);
+    std::cout << "Jieba dictionary refresh failures checked " << rejected << '\n';
+
     // Populate the upstream per-path base cache before testing instance allocation.
+    assert(xl_jieba_refresh_dictionary(nullptr) == -1);
+    assert(xl_jieba_evict_dictionary("") == -1);
+    assert(xl_jieba_refresh_dictionary(argv[1]) == 1);
+    auto *first = xl_jieba_dict_open(argv[1], "", 1);
+    assert(first && xl_jieba_dict_find(first, u8"紫晶航星站"));
+    fail_at = 1;
+    assert(xl_jieba_refresh_dictionary(argv[1]) == -1 && !fail_at);
+    assert(xl_jieba_evict_dictionary(argv[1]) == 1);
+    assert(xl_jieba_evict_dictionary(argv[1]) == 0);
+    assert(xl_jieba_dict_find(first, u8"紫晶航星站"));
+    xl_jieba_dict_close(first);
+    std::cout << "Jieba dictionary cache allocation rollback ok\n";
     auto *dict = xl_jieba_dict_open(argv[1], "", 1);
     assert(dict);
     const auto *trie = xl_jieba_dict_trie(dict);

@@ -23,6 +23,7 @@ PATCHES = {
     'cppjieba-5.6.7-idf.patch': ('HMMModel.hpp', 'KeywordExtractor.hpp'),
     'cppjieba-5.6.7-frequency.patch': ('DictTrie.hpp',),
     'cppjieba-5.6.7-prune.patch': ('Trie.hpp',),
+    'cppjieba-5.6.7-cache.patch': ('DictTrie.hpp',),
 }
 
 

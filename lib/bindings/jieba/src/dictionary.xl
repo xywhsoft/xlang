@@ -1,3 +1,5 @@
+extern "xl_jieba_refresh_dictionary" @header("jieba_binding_abi.h") @no_raise func _refreshDictionary(string path) as c_int
+extern "xl_jieba_evict_dictionary" @header("jieba_binding_abi.h") @no_raise func _evictDictionary(string path) as c_int
 extern "xl_jieba_dict_open" @no_raise func _dictOpen(string path, string user, c_int option) as point
 extern "xl_jieba_dict_close" @no_raise func _dictClose(point handle)
 extern "xl_jieba_dict_trie" @no_raise func _dictTrie(point handle) as point
@@ -129,6 +131,16 @@ func copyGraph(point graph, string text, bool storedText) as array<DictionaryNod
     finally
         _graphClose(graph)
     end
+end
+
+// Rebuild only the base dictionary shared by future opens.
+export func refreshDictionary(string path)
+    checkedDictionary(_refreshDictionary(checkedPath(path)))
+end
+
+// Existing dictionaries and their segmenters keep their own shared snapshot.
+export func evictDictionary(string path) as bool
+    return checkedDictionary(_evictDictionary(checkedPath(path)))
 end
 
 export class Dictionary

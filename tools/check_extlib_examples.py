@@ -82,6 +82,7 @@ OFFLINE = {
         'weight_update': 'Cold chain weights updated',
         'ticket_keywords': '超温报警 / 配送站点',
         'route_rules': '冷链专线 -> 华东干线 -> 全国干线',
+        'route_snapshot': 'Active shift kept rush orders, next shift reloaded',
         'route_terms': '冷链 / 配送 -> 冷链配送',
         'segments': 'Jieba shared segments example ok',
         'taxonomy': '鲜苹果\nApple\n台式机',

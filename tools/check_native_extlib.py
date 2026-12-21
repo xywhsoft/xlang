@@ -720,6 +720,10 @@ def main():
             cases.update({'examples/highlights.xl': '长江大桥 / 南京市 / 长江',
                           'test/rune_bytes.xl': 'Jieba counted byte decoding ok',
                           'test/word_ranges.xl': 'Jieba range conversion ok'})
+        if 'test/dictionary_refresh.xl' in metadata['coverage']['tests']:
+            cases.update({'test/dictionary_refresh.xl': 'Jieba dictionary refresh and rollback ok',
+                          'test/dictionary_cache.xl': 'Jieba cache path and simultaneous opens ok',
+                          'examples/route_snapshot.xl': 'Active shift kept rush orders, next shift reloaded'})
         if 'test/trie_prune.xl' in metadata['coverage']['tests']:
             cases.update({'examples/route_rules.xl': '冷链专线 -> 华东干线 -> 全国干线',
                           'test/trie_prune.xl': 'Jieba prefix and sibling pruning ok',
@@ -1690,6 +1694,9 @@ def main():
                     child['XLANG_MONGODB_TEST_DB'] = 'xlang_users_' + uuid.uuid4().hex
                     if case == 'test/isolated_users.xl':
                         child['XLANG_MONGODB_FIXTURE_VALUE'] = uuid.uuid4().hex
+            if args.name == 'jieba' and case == 'test/dictionary_refresh.xl':
+                run_env['XLANG_JIEBA_CACHE_FIXTURE'] = str(work / 'dictionary-jit.utf8')
+                program_env['XLANG_JIEBA_CACHE_FIXTURE'] = str(work / 'dictionary-aot.utf8')
             if args.name in KV_NAMES:
                 run_env['XLANG_KV_PATH'] = str(work / f'{path_prefix}{source.stem}-jit-db')
                 program_env['XLANG_KV_PATH'] = str(work / f'{path_prefix}{source.stem}-aot-db')

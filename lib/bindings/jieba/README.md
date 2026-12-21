@@ -43,6 +43,16 @@ Set `XLANG_JIEBA_DICT` to the staged resource directory to run
 uses `XLANG_JIEBA_USER_DICT_FIXTURE` to load `test/extra-user-dict.utf8`
 after constructing the dictionary.
 
+## 交班时更新主词典
+
+[两班配送](examples/route_snapshot.xl)给当前班次增加临时用词。交班时刷新磁盘主词典，新建的词典只含主词条。原班次的分词器仍能使用临时用词，即使创建它的词典句柄已经关闭。
+
+- CppJieba 默认按文件路径缓存主词典。只替换文件不会改变已缓存的数据。以下两个入口为 xlang 扩展，使用和打开时完全相同的路径字符串，推荐使用绝对路径。
+- `jieba.refreshDictionary(path)` 先加载、检查并计算整份词典的权重，再替换缓存。也可用于预加载。文件缺失、解析失败或分配失败时抛出 `RuntimeError`，已有缓存保持可用。建议在写好新文件后再替换并刷新。
+- `jieba.evictDictionary(path)` 移除指定缓存项并返回是否找到该项。下一次打开会重新读盘。两种操作都不会修改现有实例、用户词条、分隔符或 HMM 模型。最后一个使用旧数据的对象关闭后才能回收旧词表。
+- 不同实例可以在缓存更新时打开。刷新使用临时副本，期间需要同时容纳新旧数据。调用方仍需协调对同一分词器或同一文件的并发修改。
+- [刷新与回滚测试](test/dictionary_refresh.xl)需要 `XLANG_JIEBA_CACHE_FIXTURE` 指向尚不存在的临时文件。仓库检查工具为 JIT 和独立程序分别指定路径。
+
 ## 临时线路下线后如何重新选路
 
 运行 [route_rules.xl](examples/route_rules.xl) 即可，无需词典文件。

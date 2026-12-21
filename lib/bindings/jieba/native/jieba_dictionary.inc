@@ -12,6 +12,22 @@ static_assert(cppjieba::DictTrie::WordWeightMin == 0 &&
               cppjieba::DictTrie::WordWeightMedian == 1 &&
               cppjieba::DictTrie::WordWeightMax == 2 && cppjieba::MAX_WORD_LENGTH == 512);
 
+// The SDK cache holds only the base dictionary. User words stay per instance.
+XL_EXPORT int xl_jieba_refresh_dictionary(const char *path)
+{
+    if (!path || !*path) return -1;
+    return change_dictionary([&] {
+        cppjieba::DictTrie::XlangRefreshDictionary(path);
+        return 1;
+    });
+}
+
+XL_EXPORT int xl_jieba_evict_dictionary(const char *path)
+{
+    if (!path || !*path) return -1;
+    return change_dictionary([&] { return cppjieba::DictTrie::XlangEvictDictionary(path); });
+}
+
 XL_EXPORT Dictionary *xl_jieba_dict_open(const char *base, const char *user, int option)
 {
     if (option < 0 || option > 2) return nullptr;

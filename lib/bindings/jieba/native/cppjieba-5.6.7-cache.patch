@@ -1,0 +1,70 @@
+--- a/include/cppjieba/DictTrie.hpp
++++ b/include/cppjieba/DictTrie.hpp
+@@ -194 +194 @@
+-    const DictCacheEntry& cache = GetDictCache(dict_path);
++    const DictCacheEntry cache = GetDictCache(dict_path);
+@@ -270,0 +271,2 @@
++    // A short read or failed allocation must not publish a partial dictionary.
++    XCHECK(ifs.eof() && !ifs.bad()) << "dict read failed: " << filePath;
+@@ -286,8 +288,17 @@
+-  static const DictCacheEntry& GetDictCache(const std::string& filePath) {
+-    static std::unordered_map<std::string, DictCacheEntry> cache;
+-    static std::mutex cache_mutex;
+-    std::lock_guard<std::mutex> lock(cache_mutex);
+-    std::unordered_map<std::string, DictCacheEntry>::const_iterator it = cache.find(filePath);
+-    if (it != cache.end()) {
+-      return it->second;
+-    }
++  struct DictionaryCache {
++    std::mutex mutex;
++    std::unordered_map<std::string, DictCacheEntry> items;
++  };
++
++  static DictionaryCache& Cache() {
++    static DictionaryCache cache;
++    return cache;
++  }
++
++  // Copy the shared owner and all four weights while holding the lock.
++  // Returning a map reference would race an explicit refresh or eviction.
++  static DictCacheEntry GetDictCache(const std::string& filePath) {
++    DictionaryCache& cache = Cache();
++    std::lock_guard<std::mutex> lock(cache.mutex);
++    auto it = cache.items.find(filePath);
++    if (it != cache.items.end()) return it->second;
+@@ -295,5 +306,30 @@
+-    std::pair<std::unordered_map<std::string, DictCacheEntry>::iterator, bool> result =
+-      cache.insert(std::make_pair(filePath, entry));
+-    return result.first->second;
+-  }
+-
++    return cache.items.insert(std::make_pair(filePath, entry)).first->second;
++  }
++
++ public:
++  // Binding extensions. No existing DictTrie is modified. Parse a replacement
++  // completely before publishing it and drop the old owner outside the lock.
++  static void XlangRefreshDictionary(const std::string& filePath) {
++    DictCacheEntry entry = BuildDictCacheEntry(filePath);
++    DictionaryCache& cache = Cache();
++    std::lock_guard<std::mutex> lock(cache.mutex);
++    auto it = cache.items.find(filePath);
++    if (it == cache.items.end()) {
++      cache.items.insert(std::make_pair(filePath, entry));
++    } else {
++      std::swap(it->second, entry);
++    }
++  }
++
++  static bool XlangEvictDictionary(const std::string& filePath) {
++    DictCacheEntry old = {};
++    DictionaryCache& cache = Cache();
++    std::lock_guard<std::mutex> lock(cache.mutex);
++    auto it = cache.items.find(filePath);
++    if (it == cache.items.end()) return false;
++    std::swap(old, it->second);
++    cache.items.erase(it);
++    return true;
++  }
++
++ private:

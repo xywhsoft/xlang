@@ -42,6 +42,8 @@ int xl_jieba_delete_view(void *handle, xstrview word_view, xstrview tag_view);
 int xl_jieba_reset_separators_view(void *handle, xstrview symbols_view);
 xstrview xl_jieba_tag_name_view(void *handle, size_t index);
 xstrview xl_jieba_string_data_view(void *handle);
+int xl_jieba_refresh_dictionary(const char *path);
+int xl_jieba_evict_dictionary(const char *path);
 int xl_jieba_dict_find_view(void *handle, xstrview word_view);
 int xl_jieba_dict_insert_view(void *handle, xstrview word_view, int frequency, xstrview tag_view);
 int xl_jieba_dict_delete_view(void *handle, xstrview word_view, xstrview tag_view);
