@@ -6,6 +6,7 @@
 
 #include <cassert>
 #include <cstdio>
+#include <cstring>
 
 thread_local size_t sciter_active_callbacks = 0;
 
@@ -72,6 +73,36 @@ void boundaries()
     assert(releases == 2 && !window.dom_calls && !window.dom_handles);
 }
 
+void SC_CALLBACK check_body(LPCSTR tag, UINT length, LPVOID result)
+{
+    *static_cast<bool *>(result) = length == 4 && std::memcmp(tag, "body", 4) == 0;
+}
+
+// Identify the document body by tag, as the xlang fixture does. The engine
+// may insert other nodes. Keep borrowed elements active across DOM calls.
+HELEMENT find_body(const ISciterAPI *api, HELEMENT root)
+{
+    assert(api->Sciter_UseElement(root) == SCDOM_OK);
+    UINT count = 0;
+    assert(api->SciterGetChildrenCount(root, &count) == SCDOM_OK);
+    HELEMENT body = nullptr;
+    for (UINT index = 0; index < count; ++index) {
+        HELEMENT child = nullptr;
+        assert(api->SciterGetNthChild(root, index, &child) == SCDOM_OK && child);
+        assert(api->Sciter_UseElement(child) == SCDOM_OK);
+        bool found = false;
+        assert(api->SciterGetElementTypeCB(child, check_body, &found) == SCDOM_OK);
+        if (found) {
+            body = child;
+            break;
+        }
+        assert(api->Sciter_UnuseElement(child) == SCDOM_OK);
+    }
+    assert(api->Sciter_UnuseElement(root) == SCDOM_OK);
+    assert(body);
+    return body;
+}
+
 // Compare the engine's own state changes to the wrapped sequence. A successful
 // hide does not synchronously clear STATE_POPUP in every engine.
 unsigned exercise(const char *path, bool wrapped)
@@ -83,12 +114,15 @@ unsigned exercise(const char *path, bool wrapped)
     const auto *api = window->api;
     HELEMENT root, body, anchor, panel, item;
     assert(!api->SciterGetRootElement(window->handle, &root));
-    assert(!api->SciterGetNthChild(root, 1, &body));
-    assert(!api->SciterGetNthChild(body, 0, &anchor));
-    assert(!api->SciterGetNthChild(body, 1, &panel));
-    assert(!api->SciterGetNthChild(panel, 0, &item));
+    body = find_body(api, root);
     void *a = nullptr, *p = nullptr, *child = nullptr;
-    assert(!hold_dom(window, anchor, &a) && !hold_dom(window, panel, &p) && !hold_dom(window, item, &child));
+    assert(!api->SciterGetNthChild(body, 0, &anchor));
+    assert(!hold_dom(window, anchor, &a));
+    assert(!api->SciterGetNthChild(body, 1, &panel));
+    assert(!hold_dom(window, panel, &p));
+    assert(api->Sciter_UnuseElement(body) == SCDOM_OK);
+    assert(!api->SciterGetNthChild(panel, 0, &item));
+    assert(!hold_dom(window, item, &child));
     unsigned states = 0;
     auto observe = [&](int status) {
         assert(status == SCDOM_OK);
