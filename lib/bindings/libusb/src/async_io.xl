@@ -301,18 +301,28 @@ export class AsyncTransfer
     end
 
     func result() as AsyncResult?
-        point current = self.checked()
-        if _asyncCompleted(current) == 0 then return null end
-        auto status, actual, data, size, failure = _asyncResult(current)
+        if not self.completed() then return null end
+        auto failure, snapshot = self.tryResult()
         check(failure)
+        return snapshot
+    end
+
+    func tryResult() as (c_int,AsyncResult?)
+        point current = self.checked()
+        if _asyncCompleted(current) == 0 then
+            if _asyncPending(current) != 0 then return ERROR_BUSY, null end
+            return ERROR_NOT_FOUND, null
+        end
+        auto status, actual, data, size, failure = _asyncResult(current)
+        if failure != SUCCESS then return failure, null end
         bytes payload = _asyncBytes(data, size)
         array<IsoPacketResult> packets = []
         for index in range(int(_asyncPacketCount(current)))
             auto length, received, packetStatus, contents, count, packetError = _asyncPacket(current, c_int(index))
-            check(packetError)
+            if packetError != SUCCESS then return packetError, null end
             packets.append(IsoPacketResult(length, received, packetStatus, _asyncBytes(contents, count)))
         end
-        return AsyncResult(status, actual, payload, packets)
+        return SUCCESS, AsyncResult(status, actual, payload, packets)
     end
 
     func handleEvents(int timeoutMs = -1) as c_int

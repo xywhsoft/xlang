@@ -18,7 +18,8 @@ func receive(libusb.Device device, int interfaceNumber)
             throw RuntimeError libusb.errorName(int(events))
         end
     end
-    auto result = request.result()
+    auto copyStatus, result = request.tryResult()
+    if copyStatus != libusb.SUCCESS then throw RuntimeError libusb.errorName(int(copyStatus)) end
     if result == null then throw RuntimeError "Missing USB stream completion" end
     println("USB stream " + string(request.streamId()) + " status " + string(result.status) +
             ", received " + string(result.transferred) + " bytes")

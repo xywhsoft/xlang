@@ -90,6 +90,63 @@ func exerciseMemory(libusb.Device device, libusb.Device other)
     assert memory.close() == libusb.SUCCESS
 end
 
+func exerciseSlices(libusb.Device device)
+    auto memory = device.allocateMemory(64)
+    if memory == null then throw RuntimeError "Missing shared memory" end
+    auto first = device.asyncBulkRead(131, 8, 123)
+    auto next = device.asyncBulkRead(131, 8, 123)
+    auto cross = device.asyncBulkRead(131, 8, 123)
+    assert first.useDeviceMemory(memory, 0) == libusb.SUCCESS
+    assert next.useDeviceMemory(memory, 8) == libusb.SUCCESS
+    assert cross.useDeviceMemory(memory, 7) == libusb.SUCCESS
+    auto absent, empty = first.tryResult()
+    assert absent == libusb.ERROR_NOT_FOUND and empty == null
+    assert first.submit() == libusb.SUCCESS and next.submit() == libusb.SUCCESS
+    assert cross.submit() == libusb.ERROR_BUSY and not cross.pending()
+    auto pending, blocked = first.tryResult()
+    assert pending == libusb.ERROR_BUSY and blocked == null
+    assert first.handleEvents(0) == libusb.SUCCESS
+    auto copied, saved = first.tryResult()
+    if saved == null then throw RuntimeError "Missing disjoint input" end
+    assert copied == libusb.SUCCESS and saved.data == b"P\0"
+    assert cross.submit() == libusb.ERROR_BUSY
+    assert finish(next).transferred == 2
+    assert cross.submit() == libusb.SUCCESS
+    auto overlap, missing = first.tryResult()
+    assert overlap == libusb.ERROR_BUSY and missing == null
+    assert first.submit() == libusb.ERROR_BUSY and first.completed()
+    assert cross.cancel() == libusb.SUCCESS
+    assert first.submit() == libusb.ERROR_BUSY
+    assert finish(cross).status == libusb.TRANSFER_CANCELLED
+    assert first.submit() == libusb.SUCCESS and finish(first).transferred == 2
+
+    // The setup header participates in the reservation, even before the data.
+    auto control = device.asyncControlRead(193, 77, 65535, 32769, 8)
+    array<c_int> lengths = [c_int(2), c_int(5)]
+    auto iso = device.asyncIsoRead(131, lengths)
+    assert control.useDeviceMemory(memory, 32) == libusb.SUCCESS
+    auto setupCode, original = control.controlSetup()
+    assert setupCode == libusb.SUCCESS
+    assert iso.useDeviceMemory(memory, 28) == libusb.SUCCESS
+    assert iso.submit() == libusb.SUCCESS and control.submit() == libusb.ERROR_BUSY
+    assert iso.handleEvents(0) == libusb.SUCCESS
+    auto ok, frames = iso.tryResult()
+    if frames == null then throw RuntimeError "Missing DMA packets" end
+    assert ok == libusb.SUCCESS and frames.packets[0].data == b"Q"
+    assert memory.write(32, b"\0") == libusb.SUCCESS
+    assert control.submit() == libusb.ERROR_INVALID_PARAM
+    assert control.prepareControl(original) == libusb.SUCCESS
+    assert memory.write(38, b"\0\0") == libusb.SUCCESS
+    assert control.submit() == libusb.ERROR_INVALID_PARAM
+    assert control.prepareControl(original) == libusb.SUCCESS
+    assert control.submit() == libusb.SUCCESS
+    auto unavailable, packets = iso.tryResult()
+    assert unavailable == libusb.ERROR_BUSY and packets == null
+    assert finish(control).transferred == 3
+    assert iso.close() == libusb.SUCCESS and memory.close() == libusb.SUCCESS
+    assert saved.data == b"P\0" and frames.packets[1].data == b"S\0\xff"
+end
+
 func exerciseRawIo(libusb.Device device)
     if libusb.nativeApiVersion() < c_uint(16777484) then
         assert device.endpointSupportsRawIo(131) == libusb.ERROR_NOT_SUPPORTED
@@ -135,6 +192,7 @@ func main(...)
     end
     exerciseStreams(device)
     exerciseMemory(device, other)
+    exerciseSlices(device)
     exerciseRawIo(device)
     other.close()
     auto retained = startRetained(device)

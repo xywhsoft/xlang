@@ -24,10 +24,22 @@ typedef struct {
     unsigned char endpoints[];
 } BulkStreams;
 
+typedef struct MemorySlice {
+    const unsigned char *start;
+    const unsigned char *end;
+    struct MemorySlice *next;
+} MemorySlice;
+
 typedef struct {
     Device *device;
     atomic_uint refs;
-    atomic_int access;
+#ifdef _WIN32
+    SRWLOCK lock;
+#else
+    pthread_mutex_t lock;
+#endif
+    MemorySlice *active;
+    bool copying;
     unsigned char *buffer;
     size_t size;
 } DeviceMemory;
@@ -37,6 +49,7 @@ typedef struct {
     struct libusb_transfer *native;
     BulkStreams *streams;
     DeviceMemory *memory;
+    MemorySlice slice;
     unsigned char *buffer;
     unsigned char *payload;
     size_t capacity;
@@ -85,6 +98,9 @@ static int free_memory(DeviceMemory *memory)
 
 static void destroy_memory(DeviceMemory *memory)
 {
+#ifndef _WIN32
+    pthread_mutex_destroy(&memory->lock);
+#endif
     xl_usb_device_close(memory->device);
     free(memory);
 }
@@ -96,33 +112,69 @@ static void release_memory(DeviceMemory *memory)
     destroy_memory(memory);
 }
 
-/* -1 reserves the allocation for a CPU copy, otherwise count submitted transfers. */
+/* The lock only protects the list. Never hold it while allocating,
+ * calling libusb or invoking a user callback. Reservations live in a
+ * transfer or on the stack of the function taking a result snapshot. */
+static void lock_memory(DeviceMemory *memory)
+{
+#ifdef _WIN32
+    AcquireSRWLockExclusive(&memory->lock);
+#else
+    pthread_mutex_lock(&memory->lock);
+#endif
+}
+
+static void unlock_memory(DeviceMemory *memory)
+{
+#ifdef _WIN32
+    ReleaseSRWLockExclusive(&memory->lock);
+#else
+    pthread_mutex_unlock(&memory->lock);
+#endif
+}
+
 static int begin_memory_copy(DeviceMemory *memory)
 {
-    int idle = 0;
-    return atomic_compare_exchange_strong_explicit(&memory->access, &idle, -1,
-                                                    memory_order_acquire, memory_order_relaxed);
+    lock_memory(memory);
+    int idle = !memory->copying && !memory->active;
+    if (idle) memory->copying = true;
+    unlock_memory(memory);
+    return idle;
 }
 
 static void end_memory_copy(DeviceMemory *memory)
 {
-    atomic_store_explicit(&memory->access, 0, memory_order_release);
+    lock_memory(memory);
+    memory->copying = false;
+    unlock_memory(memory);
 }
 
-static int begin_memory_transfer(DeviceMemory *memory)
+static int reserve_slice(AsyncTransfer *transfer, MemorySlice *slice)
 {
-    int active = atomic_load_explicit(&memory->access, memory_order_relaxed);
-    while (active >= 0 && active < INT_MAX) {
-        if (atomic_compare_exchange_weak_explicit(&memory->access, &active, active + 1,
-                                                  memory_order_acq_rel, memory_order_relaxed))
-            return 1;
+    DeviceMemory *memory = transfer->memory;
+    const unsigned char *start = transfer->buffer;
+    const unsigned char *end = transfer->payload + transfer->capacity;
+    lock_memory(memory);
+    int available = !memory->copying;
+    for (MemorySlice *p = memory->active; p && available; p = p->next) {
+        if (start != end && p->start != p->end && start < p->end && p->start < end)
+            available = 0;
     }
-    return 0;
+    if (available) {
+        *slice = (MemorySlice){start, end, memory->active};
+        memory->active = slice;
+    }
+    unlock_memory(memory);
+    return available;
 }
 
-static void end_memory_transfer(DeviceMemory *memory)
+static void release_slice(DeviceMemory *memory, MemorySlice *slice)
 {
-    atomic_fetch_sub_explicit(&memory->access, 1, memory_order_acq_rel);
+    lock_memory(memory);
+    MemorySlice **link = &memory->active;
+    while (*link && *link != slice) link = &(*link)->next;
+    if (*link) *link = slice->next;
+    unlock_memory(memory);
 }
 
 static void release_transfer(AsyncTransfer *transfer)
@@ -146,7 +198,7 @@ static void LIBUSB_CALL completed(struct libusb_transfer *native)
     transfer->wait_done = 1;
     const int status = native->status;
     const int actual = native->actual_length;
-    if (transfer->memory) end_memory_transfer(transfer->memory);
+    if (transfer->memory) release_slice(transfer->memory, &transfer->slice);
     atomic_store_explicit(&transfer->state, USB_COMPLETE, memory_order_release);
     const Usb *previous = xl_usb_transfer_callback_context;
     xl_usb_transfer_callback_context = transfer->device->owner;
@@ -429,8 +481,19 @@ XL_USB_API void *xl_usb_alloc_device_memory(void *handle, size_t size)
     Device *device = handle;
     DeviceMemory *memory = malloc(sizeof(*memory));
     if (!memory) return NULL;
+#ifdef _WIN32
+    InitializeSRWLock(&memory->lock);
+#else
+    if (pthread_mutex_init(&memory->lock, NULL)) {
+        free(memory);
+        return NULL;
+    }
+#endif
     memory->buffer = libusb_dev_mem_alloc(device->native, size);
     if (!memory->buffer) {
+#ifndef _WIN32
+        pthread_mutex_destroy(&memory->lock);
+#endif
         free(memory);
         return NULL;
     }
@@ -438,7 +501,8 @@ XL_USB_API void *xl_usb_alloc_device_memory(void *handle, size_t size)
     memory->device = device;
     memory->size = size;
     atomic_init(&memory->refs, 1);
-    atomic_init(&memory->access, 0);
+    memory->active = NULL;
+    memory->copying = false;
     return memory;
 }
 
@@ -543,13 +607,25 @@ XL_USB_API int xl_usb_async_submit(void *handle, XlUsbCompletion callback, void 
     const int previous = atomic_exchange_explicit(&transfer->state, USB_PENDING, memory_order_acq_rel);
     if (previous == USB_PENDING) return LIBUSB_ERROR_BUSY;
     DeviceMemory *memory = transfer->memory;
-    if (memory && !begin_memory_transfer(memory)) {
+    if (memory && !reserve_slice(transfer, &transfer->slice)) {
         atomic_store_explicit(&transfer->state, previous, memory_order_release);
         return LIBUSB_ERROR_BUSY;
     }
+    // The same allocation may have been reused after control preparation.
+    // Do not submit a stale direction or size with a different buffer layout.
+    if (memory && transfer->native->type == LIBUSB_TRANSFER_TYPE_CONTROL) {
+        const struct libusb_control_setup *setup = libusb_control_transfer_get_setup(transfer->native);
+        int input = (setup->bmRequestType & LIBUSB_ENDPOINT_IN) != 0;
+        if (input != transfer->input ||
+            (size_t)transfer->native->length != LIBUSB_CONTROL_SETUP_SIZE + libusb_le16_to_cpu(setup->wLength)) {
+            release_slice(memory, &transfer->slice);
+            atomic_store_explicit(&transfer->state, previous, memory_order_release);
+            return LIBUSB_ERROR_INVALID_PARAM;
+        }
+    }
     if (callback) {
         if (!owner->Hold(owner->reference.Data)) {
-            if (memory) end_memory_transfer(memory);
+            if (memory) release_slice(memory, &transfer->slice);
             atomic_store_explicit(&transfer->state, previous, memory_order_release);
             return LIBUSB_ERROR_OTHER;
         }
@@ -560,7 +636,7 @@ XL_USB_API int xl_usb_async_submit(void *handle, XlUsbCompletion callback, void 
     if (result) {
         Notification notification = transfer->notification;
         transfer->notification = (Notification){0};
-        if (memory) end_memory_transfer(memory);
+        if (memory) release_slice(memory, &transfer->slice);
         atomic_store_explicit(&transfer->state, USB_IDLE, memory_order_release);
         drop_notification(&notification);
         release_transfer(transfer);
@@ -915,6 +991,17 @@ XL_USB_API void xl_usb_device_memory_read(void *handle, size_t offset, size_t le
     end_memory_copy(memory);
 }
 
+static int copy_input(AsyncTransfer *transfer, const unsigned char *from,
+                      size_t length, void **data, size_t *size)
+{
+    DeviceMemory *memory = transfer->memory;
+    MemorySlice snapshot;
+    if (memory && !reserve_slice(transfer, &snapshot)) return LIBUSB_ERROR_BUSY;
+    int status = copy_payload(from, length, data, size);
+    if (memory) release_slice(memory, &snapshot);
+    return status;
+}
+
 XL_USB_API void xl_usb_async_result(void *handle, int *status, int *actual, void **data,
                                     size_t *size, int *error)
 {
@@ -932,7 +1019,7 @@ XL_USB_API void xl_usb_async_result(void *handle, int *status, int *actual, void
     if (transfer->input && native->num_iso_packets == 0) {
         const int setup = native->type == LIBUSB_TRANSFER_TYPE_CONTROL ? LIBUSB_CONTROL_SETUP_SIZE : 0;
         if (*actual < 0 || *actual > native->length - setup) *error = LIBUSB_ERROR_OVERFLOW;
-        else *error = copy_payload(transfer->payload, (size_t)*actual, data, size);
+        else *error = copy_input(transfer, transfer->payload, (size_t)*actual, data, size);
     }
 }
 
@@ -965,7 +1052,7 @@ XL_USB_API void xl_usb_async_packet(void *handle, int index, unsigned *length, u
     *error = 0;
     if (transfer->input) {
         if (*actual > *length) *error = LIBUSB_ERROR_OVERFLOW;
-        else *error = copy_payload(transfer->payload + transfer->packet_offsets[index], *actual, data, size);
+        else *error = copy_input(transfer, transfer->payload + transfer->packet_offsets[index], *actual, data, size);
     }
 }
 

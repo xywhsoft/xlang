@@ -305,9 +305,21 @@ allocated transfer without submitting it to a USB device.
   Outbound data is copied into the allocation by default. Pass
   `copyOutbound=false` if the outbound payload is already in the slice.
   Initialize outbound bytes before submission and choose disjoint slices for
-  simultaneous transfers. Device-memory `read()` and `write()` return
-  `ERROR_BUSY` during a submission using that allocation. `result()` keeps
-  its existing snapshot behavior.
+  simultaneous transfers. Each submission reserves its original capacity
+  plus any control header. Adjacent slices can run together. Overlap
+  returns `ERROR_BUSY` until completion, including after requesting
+  cancellation. Restore a reused control header with `prepareControl()`
+  before resubmitting. The adapter rejects a direction or byte count
+  inconsistent with the prepared request. Device-memory `read()` and `write()` still require the
+  entire allocation to be idle.
+- `tryResult()` returns a copy status and an optional owning snapshot.
+  Idle transfers return `ERROR_NOT_FOUND`. Pending transfers and input
+  snapshots overlapping active DMA return `ERROR_BUSY`. Check the transfer
+  and packet statuses separately after a successful copy. `result()`
+  returns null before completion and raises on copy errors. Save the
+  result **before** reusing its bytes. A later submission may overwrite
+  the slice. See [bulk streams](examples/bulk_streams.xl) and the
+  [shared memory tests](test/advanced_io_fixture.xl).
 - Both owners retain the device and return `ERROR_BUSY` from `close()` while
   transfers still reference them. Explicit close preserves native release
   errors so that you can retry. Dropping an owner defers native release
