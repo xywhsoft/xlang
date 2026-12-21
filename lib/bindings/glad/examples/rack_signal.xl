@@ -1,0 +1,36 @@
+import glad
+
+// Render two warehouse indicators for a legacy fixed-function display.
+func signal(glad.GL gl, c_float left, c_float right, int stock, int reorder)
+    if stock < reorder then
+        gl.glColor3f(1, 0, 0)
+    else
+        gl.glColor3f(0, 1, 0)
+    end
+    gl.glBegin(glad.GL_QUADS)
+    gl.glVertex2f(left, -1)
+    gl.glVertex2f(right, -1)
+    gl.glVertex2f(right, 1)
+    gl.glVertex2f(left, 1)
+    gl.glEnd()
+end
+
+func main(...)
+    auto window = glad.Context(64, 32, "Rack 7 and 8", false, null, 3, 3, false, true)
+    try
+        auto gl = window.api()
+        gl.glViewport(0, 0, 64, 32)
+        gl.glClearColor(0, 0, 0, 1)
+        gl.glClear(glad.GL_COLOR_BUFFER_BIT)
+        signal(gl, -1, 0, 3, 5)
+        signal(gl, 0, 1, 12, 5)
+        assert window.pixel(16, 16) == 16711680
+        assert window.pixel(48, 16) == 65280
+        assert gl.glGetError() == glad.GL_NO_ERROR
+        window.present()
+        gl.close()
+    finally
+        window.close()
+    end
+    print("Rack 7 needs replenishment")
+end

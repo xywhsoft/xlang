@@ -35,10 +35,10 @@ end
 """
 
 
-def expected_rows(package, source):
+def expected_rows(package, source, core_reference=None):
     # Verify the pinned header/source pair, then use actual resolver strings
     # (not the MX field names) to reconstruct the available feature routes.
-    commands = read_sdk(package / 'include', source)[0]
+    commands = read_sdk(package / 'include', source, core_reference)[0]
     providers = {'gl' + cmd.name: [] for cmd in commands}
     feature = None
     for line in source.read_text(encoding='utf-8').splitlines():
@@ -91,12 +91,13 @@ def expected_rows(package, source):
     return rows
 
 
-def check(cli, package, source, timeout):
+def check(cli, package, source, timeout, core_reference=None):
     inputs = [package / 'xlang.package.json', *sorted((package / 'src').glob('*.xl')),
               *sorted((package / 'native').iterdir())]
     hashes = {path: sha256(path) for path in inputs}
     sdk_hash = sha256(source)
-    rows = expected_rows(package, source)
+    reference_hash = sha256(core_reference) if core_reference else None
+    rows = expected_rows(package, source, core_reference)
 
     def verify(output, mode):
         given = output.splitlines()
@@ -120,11 +121,13 @@ def check(cli, package, source, timeout):
         env.pop('XLANG_PACKAGE_PATH')
         env['PATH' if os.name == 'nt' else 'LD_LIBRARY_PATH'] = str(deploy)
         verify(run([exe], env, deploy, timeout), 'aot')
-    if any(sha256(p) != h for p, h in hashes.items()) or sha256(source) != sdk_hash:
+    if (any(sha256(p) != h for p, h in hashes.items()) or sha256(source) != sdk_hash or
+            (core_reference and sha256(core_reference) != reference_hash)):
         raise RuntimeError('GLAD candidate changed during the test')
     return {'commands': len(rows), 'optional': sum(';|' in r for r in rows),
             'multiple_providers': sum(r.split(';')[0].count('|') > 1 for r in rows),
             'rows_sha256': hashlib.sha256('\n'.join(rows).encode()).hexdigest(),
+            'core_reference_sha256': reference_hash,
             'gl_c_sha256': sdk_hash, 'check': True, 'jit': True, 'standalone_aot': True,
             'inputs': {p.relative_to(package).as_posix(): h for p, h in hashes.items()}}
 
@@ -134,10 +137,12 @@ def main():
     parser.add_argument('--cli', type=Path, required=True)
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--source', type=Path, required=True, help='Matching GLAD gl.c')
+    parser.add_argument('--glad-core-reference', type=Path, help='Pinned full core gl.h for compatibility')
     parser.add_argument('--receipt', type=Path, required=True)
     parser.add_argument('--timeout', type=int, default=180)
     args = parser.parse_args()
-    receipt = check(args.cli.resolve(), args.package_root.resolve() / 'glad', args.source, args.timeout)
+    receipt = check(args.cli.resolve(), args.package_root.resolve() / 'glad', args.source, args.timeout,
+                    args.glad_core_reference)
     args.receipt.write_text(json.dumps(receipt, indent=2) + '\n', encoding='utf-8')
     print('GLAD inventory ok', receipt['commands'], receipt['optional'], receipt['multiple_providers'])
 

@@ -41,6 +41,7 @@ typedef struct xl_gl_context {
     GLFWwindow *window;
     GladGLContext gl;
     int version;
+    int compatibility;
     struct xl_debug_queue *debug;
 } xl_gl_context;
 
@@ -106,9 +107,11 @@ XL_EXPORT int xl_gl_collect(void)
     return count;
 }
 
-XL_EXPORT xl_gl_context *xl_gl_create_version(int width, int height, const char *title, int visible,
-                                              xl_gl_context *shared, int major, int minor, int debug)
+XL_EXPORT xl_gl_context *xl_gl_create_profile(int width, int height, const char *title, int visible,
+                                              xl_gl_context *shared, int major, int minor, int debug,
+                                              int compatibility)
 {
+    if (compatibility && !XL_GL_COMPATIBILITY) return NULL;
     xl_gl_context *context = calloc(1, sizeof(*context));
     if (!context) return NULL;
     if (!claim_windows()) {
@@ -123,7 +126,7 @@ XL_EXPORT xl_gl_context *xl_gl_create_version(int width, int height, const char 
     glfwDefaultWindowHints();
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, major);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, minor);
-    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, compatibility ? GLFW_OPENGL_COMPAT_PROFILE : GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, debug ? GLFW_TRUE : GLFW_FALSE);
     glfwWindowHint(GLFW_VISIBLE, visible ? GLFW_TRUE : GLFW_FALSE);
     GLFWwindow *previous = glfwGetCurrentContext();
@@ -140,12 +143,21 @@ XL_EXPORT xl_gl_context *xl_gl_create_version(int width, int height, const char 
     glfwMakeContextCurrent(context->window);
     if (glfwGetCurrentContext() == context->window)
         context->version = gladLoadGLContext(&context->gl, glfwGetProcAddress);
-    if (context->version < GLAD_MAKE_VERSION(major, minor) || !context->gl.VERSION_3_3 || missing_command(&context->gl)) {
+    if (context->gl.VERSION_3_3) context->compatibility = filter_profile(&context->gl);
+    if (context->version < GLAD_MAKE_VERSION(major, minor) || !context->gl.VERSION_3_3 ||
+        context->compatibility != !!compatibility || missing_command(&context->gl, context->compatibility)) {
         xl_gl_destroy(context);
         if (previous && gui_thread) glfwMakeContextCurrent(previous);
         return NULL;
     }
     return context;
+}
+
+/* Preserve the original core-only entry for existing AOT callers. */
+XL_EXPORT xl_gl_context *xl_gl_create_version(int width, int height, const char *title, int visible,
+                                              xl_gl_context *shared, int major, int minor, int debug)
+{
+    return xl_gl_create_profile(width, height, title, visible, shared, major, minor, debug, 0);
 }
 
 XL_EXPORT xl_gl_context *xl_gl_create_shared(int width, int height, const char *title, int visible,
@@ -176,7 +188,9 @@ static GLADapiproc resolve(void *opaque, const char *name)
 
 static int validate(xl_gl_context *context, int version)
 {
-    if (!version || !context->gl.VERSION_3_3 || missing_command(&context->gl)) return 0;
+    if (!version || !context->gl.VERSION_3_3) return 0;
+    context->compatibility = filter_profile(&context->gl);
+    if (missing_command(&context->gl, context->compatibility)) return 0;
     context->version = version;
     return 1;
 }
@@ -200,7 +214,7 @@ XL_EXPORT int xl_gl_load_native_user(xl_gl_context *context, GLADuserptrloadfunc
 
 XL_EXPORT const char *xl_gl_missing(xl_gl_context *context)
 {
-    const char *name = missing_command(&context->gl);
+    const char *name = missing_command(&context->gl, context->compatibility);
     return name ? name : "OpenGL 3.3";
 }
 

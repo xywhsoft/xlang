@@ -73,6 +73,10 @@ API unsigned int probe_finish(void) { active = 0; return failure ? 0 : called; }
         if cmd.name == 'GetString':
             c.append('    if (!active) return (const GLubyte *)driver;')
         if cmd.name == 'GetIntegerv':
+            if any(item.name == 'Begin' for item in commands):
+                c.append('    if (!active && v0 == GL_CONTEXT_PROFILE_MASK) {')
+                c.append('        *v1 = incomplete == 2 ? GL_CONTEXT_COMPATIBILITY_PROFILE_BIT : GL_CONTEXT_CORE_PROFILE_BIT;')
+                c.append('        return; }')
             c.append(f'    if (!active) {{ *v1 = incomplete >= 2 ? {len(extensions)} : 0; return; }}')
         if cmd.name == 'GetStringi' and extensions:
             c.append(f'    if (!active) return v1 < {len(extensions)} ? (const GLubyte *)extensions[v1] : NULL;')
@@ -169,6 +173,12 @@ API void *probe_user_loader(void) { return (void *)load_user; }
                    '    refused = false', '    try', '        partial.glCreateBuffers(0, null)',
                    '    catch RuntimeError error', '        refused = true', '    end',
                    '    assert refused', '    partial.close()'])
+    if any(item.name == 'Begin' for item in commands):
+        xl.extend(['    probeSet(7, 0)', '    auto restricted = glad.loadGLNative(probeLoader())',
+                   '    assert not restricted.hasCommand("glBegin") and restricted.hasCommand("glClear")',
+                   '    bool blocked = false', '    try', '        restricted.glBegin(glad.GL_QUADS)',
+                   '    catch RuntimeError error', '        blocked = true', '    end',
+                   '    assert blocked', '    restricted.close()'])
     xl.extend([f'    probeSet({len(flags) - 12}, {2 if extensions else 0})', '    verify(glad.loadGLNative(probeLoader()))',
                '    verify(glad.loadGLUserPtr(probeUserLoader(), probeAddress(15)))',
                '    print("GLAD dispatch ABI ok")', 'end'])
@@ -183,6 +193,9 @@ def check(cli, package, timeout):
     commands, flags, constants = parse(text)
     extensions = extension_flags(text)
     config = json.loads((package / 'xlang.package.json').read_text(encoding='utf-8'))['native']['glad']
+    kind = 'compatibility' if any(cmd.name == 'Begin' for cmd in commands) else 'core'
+    if config['api'] != f'gl:{kind}={profile(flags)}':
+        raise ValueError('GLAD profile disagrees with the staged manifest')
     if config['extensions'] != ['GL_' + flag for flag in extensions]:
         raise ValueError('GLAD extension flags do not match the staged manifest')
     c, xl = fixture(commands, flags, constants, extensions)
@@ -231,7 +244,7 @@ def check(cli, package, timeout):
         raise RuntimeError('GLAD candidate changed during the test')
     return {'commands': len(commands), 'argument_slots': sum(len(cmd.args) for cmd in commands),
             'constants': len(constants), 'version_fields': len(flags),
-            'extensions': config['extensions'],
+            'api': config['api'], 'extensions': config['extensions'],
             'loaders': ['GLADloadfunc', 'GLADuserptrloadfunc'],
             'fixture': 'typed test entry points, no real driver',
             'tested_versions': [profile(flags[:n]) for n in range(12, len(flags) + 1)],

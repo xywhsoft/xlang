@@ -29,6 +29,12 @@ ALL_46_LF = {
     'gl.c': '7c165cb014d1bc16056fd6ad54801071e74204a70869509fc6a0e4d4e812650c',
     'khrplatform.h': CORE_46['khrplatform.h'],
 }
+# Generated with --api=gl:compatibility=4.6, all extensions, --reproducible c --mx.
+COMPAT_46_LF = {
+    'gl.h': '13def02cf34d539cc386e64af5b6f826d5870d9a37296d96fd2f3ce785a8f34a',
+    'gl.c': 'c58199d4a2ba5b7f5ba34287fab28be3552da6b4be1927126688c70f5d9fdbc1',
+    'khrplatform.h': CORE_46['khrplatform.h'],
+}
 # The small 4.6 profile remains source-compatible without extra defines.
 DEFAULT_EXTENSIONS = frozenset("""
     ARB_bindless_texture ARB_buffer_storage ARB_compute_shader ARB_direct_state_access
@@ -68,6 +74,7 @@ class Command:
     pfn: str
     since: str = ''
     extensions: tuple = ()
+    compatibility_only: bool = False
 
 
 def extension_flags(header):
@@ -104,21 +111,38 @@ def parse(header):
     flags = re.findall(r'^    int (VERSION_\d+_\d+);$', table, re.M)
     constants = re.findall(r'^#define (GL_\w+) (0x[\dA-Fa-f]+|-?\d+)$', header, re.M)
     counts = (len(commands), len(flags), len(dict(constants)))
-    if types or counts not in ((344, 12, 830), (657, 19, 1386), (676, 19, 1408), (2533, 19, 5138)):
-        raise ValueError(f'Unsupported GLAD core MX input: {counts}')
+    if types or counts not in ((344, 12, 830), (657, 19, 1386), (676, 19, 1408), (2533, 19, 5138),
+                                (2975, 19, 5636)):
+        raise ValueError(f'Unsupported GLAD desktop MX input: {counts}')
     return commands, flags, constants
 
 
-def read_sdk(include, source):
+def read_sdk(include, source, core_reference=None):
     record = json.loads(BASELINE.read_text(encoding='utf-8'))['generatedInputs']['GLAD']
     paths = [include / 'glad/gl.h', include / 'KHR/khrplatform.h', source]
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
     if hashes not in (record['files'], CORE_46):
         lf = {p.name: hashlib.sha256(p.read_bytes().replace(b'\r\n', b'\n')).hexdigest() for p in paths}
-        if lf not in (EXTENDED_46_LF, ALL_46_LF):
+        if lf not in (EXTENDED_46_LF, ALL_46_LF, COMPAT_46_LF):
             raise ValueError(f'Unexpected GLAD 2.0.8 generated input: {hashes}')
     header = paths[0].read_text(encoding='utf-8')
     commands, flags, constants = parse(header)
+    # Some drivers resolve deprecated entries even for a core context. Derive
+    # the exact difference from the separately pinned full core registry.
+    if any(cmd.name == 'Begin' for cmd in commands):
+        if not core_reference:
+            raise ValueError('Compatibility MX requires --glad-core-reference <4.6 core all-extensions gl.h>')
+        data = core_reference.read_bytes().replace(b'\r\n', b'\n')
+        if hashlib.sha256(data).hexdigest() != ALL_46_LF['gl.h']:
+            raise ValueError('Unexpected GLAD core reference header')
+        core, core_flags, core_constants = parse(data.decode('utf-8'))
+        if (not set(core) <= set(commands) or core_flags != flags or
+                not set(core_constants) <= set(constants)):
+            raise ValueError('GLAD compatibility SDK disagrees with core API')
+        names = {cmd.name for cmd in core}
+        commands = [replace(cmd, compatibility_only=cmd.name not in names) for cmd in commands]
+    elif core_reference:
+        raise ValueError('--glad-core-reference only applies to GLAD compatibility')
     extensions = extension_flags(header)
     text = source.read_text(encoding='utf-8')
     assignments = re.findall(r'context->(\w+) = glad_gl_has_extension\([^\n]+, "GL_(\w+)"\);', text)
@@ -168,12 +192,29 @@ def profile(flags):
 def generate(sdk, template):
     commands, flags, constants, extensions = sdk
     version = profile(flags)
-    c = [f'/* Generated from glad/gl.h, OpenGL {version} core MX. */',
+    legacy = [cmd for cmd in commands if cmd.compatibility_only]
+    kind = 'compatibility' if legacy else 'core'
+    c = [f'/* Generated from glad/gl.h, OpenGL {version} {kind} MX. */',
+         f'#define XL_GL_COMPATIBILITY {int(bool(legacy))}',
          '_Static_assert(sizeof(GLintptr) == sizeof(intptr_t), "GLintptr");',
          '_Static_assert(sizeof(GLsizeiptr) == sizeof(ptrdiff_t), "GLsizeiptr");',
          '_Static_assert(sizeof(GLuint64) == 8, "GLuint64");',
-         'static const char *missing_command(const GladGLContext *gl)', '{']
-    c.extend(f'    if (gl->{cmd.since} && !gl->{cmd.name}) return "gl{cmd.name}";' for cmd in commands if cmd.since)
+         'static int filter_profile(GladGLContext *gl)', '{']
+    if legacy:
+        c.extend(['    GLint mask = 0;',
+                  '    if (gl->GetIntegerv) gl->GetIntegerv(GL_CONTEXT_PROFILE_MASK, &mask);',
+                  '    if (mask & GL_CONTEXT_COMPATIBILITY_PROFILE_BIT) return 1;'])
+        c.extend(f'    gl->{cmd.name} = NULL;' for cmd in legacy)
+    else:
+        c.append('    (void)gl;')
+    c.extend(['    return 0;', '}', '',
+              'static const char *missing_command(const GladGLContext *gl, int compatibility)', '{'])
+    if not legacy:
+        c.append('    (void)compatibility;')
+    for cmd in commands:
+        if cmd.since:
+            gate = 'compatibility && ' if cmd.compatibility_only else ''
+            c.append(f'    if ({gate}gl->{cmd.since} && !gl->{cmd.name}) return "gl{cmd.name}";')
     c.extend(['    return NULL;', '}', '', 'XL_EXPORT int xl_gl_feature(void *table, int version)', '{',
               '    const GladGLContext *gl = table;', '    switch (version) {'])
     for flag in flags:
@@ -219,7 +260,8 @@ def generate(sdk, template):
     c.extend(f'    case {i}: return {command_available(cmd)};' for i, cmd in enumerate(commands))
     c.extend(['    default: return 0;', '    }', '}', ''])
     major, minor = version.split('.')
-    xl = [f'// Generated from GLAD 2.0.8 gl:core={version} --mx.',
+    xl = [f'// Generated from GLAD 2.0.8 gl:{kind}={version} --mx.',
+          f'export const bool GLAD_COMPATIBILITY = {str(bool(legacy)).lower()}',
           f'export const int GLAD_CORE_VERSION = {major}000{minor}']
     if len(extensions) == 619:
         c.extend(['_Static_assert(sizeof(GLhandleARB) == 4, "GLhandleARB requires non-Apple GL");',
@@ -264,8 +306,8 @@ def generate(sdk, template):
         _, major, minor = (cmd.since or 'VERSION_0_0').split('_')
         checked = 'self.checked()'
         c.extend([f'XL_EXPORT {c_ret} xl_gl_call_{cmd.name}({params})', '{'])
-        if cmd.extensions or int(major) >= 4:
-            if cmd.extensions:
+        if cmd.compatibility_only or cmd.extensions or int(major) >= 4:
+            if cmd.compatibility_only or cmd.extensions:
                 checked = f'self.requireCommand("gl{cmd.name}")'
             else:
                 checked = f'self.requireVersion({major}000{minor}, "gl{cmd.name} requires OpenGL {major}.{minor}")'

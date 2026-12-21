@@ -442,7 +442,10 @@ def main():
             cases.update({'examples/shelf_map.xl': 'Shelf map ready, 136 occupied tiles of 256',
                           'test/owner_thread.xl': 'GLAD owner thread ok',
                           'test/retire.xl': 'GLAD deferred destruction ok'})
-        if metadata['native']['glad']['api'] == 'gl:core=4.6':
+        if metadata['native']['glad']['api'] == 'gl:compatibility=4.6':
+            cases.update({'test/compatibility.xl': 'GLAD profile isolation ok',
+                          'examples/rack_signal.xl': 'Rack 7 needs replenishment'})
+        if metadata['native']['glad']['api'] in ('gl:core=4.6', 'gl:compatibility=4.6'):
             cases.update({'examples/compute.xl': 'GLAD compute ok', 'examples/debug_log.xl': 'GLAD debug log ok',
                           'test/core4.xl': 'GLAD core versions ok'})
             if 'test/debug_queue.xl' in metadata['coverage']['tests']:

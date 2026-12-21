@@ -1,4 +1,4 @@
-extern "xl_gl_create_version" @no_raise func _create(c_int width, c_int height, string title, c_int visible, point shared, c_int major, c_int minor, c_int debug) as point
+extern "xl_gl_create_profile" @no_raise func _create(c_int width, c_int height, string title, c_int visible, point shared, c_int major, c_int minor, c_int debug, c_int compatibility) as point
 extern "xl_gl_destroy" @no_raise func _destroy(point context)
 extern "xl_gl_current" @no_raise func _current(point context)
 extern "xl_gl_version" @no_raise func _version(point context) as c_int
@@ -141,18 +141,21 @@ export typedef DebugHandler = func(DebugMessage)
 export class Context
     private _State state
 
-    create(int width, int height, string title="OpenGL", bool visible=true, Context? shared=null, int major=3, int minor=3, bool debug=false)
+    create(int width, int height, string title="OpenGL", bool visible=true, Context? shared=null, int major=3, int minor=3, bool debug=false, bool compatibility=false)
         if width < 1 or width > 2147483647 or height < 1 or height > 2147483647 or string.indexOf(title, "\0", false, string.byteLen(title), 1) >= 0 then
             throw ValueError "Invalid OpenGL window dimensions or title"
         end
         if not ((major == 3 and minor == 3) or (major == 4 and minor >= 0 and minor <= 6)) or major * 10000 + minor > GLAD_CORE_VERSION then
-            throw ValueError "Unsupported OpenGL core version"
+            throw ValueError "Unsupported OpenGL version"
+        end
+        if compatibility and not GLAD_COMPATIBILITY then
+            throw ValueError "This GLAD package does not include compatibility commands"
         end
         requireWindowThread()
         point other = null
         if shared != null then other = shared.checked() end
-        point window = _create(c_int(width), c_int(height), title, c_int(int(visible)), other, c_int(major), c_int(minor), c_int(int(debug)))
-        if window == null then throw RuntimeError "Unable to load requested OpenGL core context" end
+        point window = _create(c_int(width), c_int(height), title, c_int(int(visible)), other, c_int(major), c_int(minor), c_int(int(debug)), c_int(int(compatibility)))
+        if window == null then throw RuntimeError "Unable to load requested OpenGL context" end
         try
             self.state = _State()
             self.state.managed = true

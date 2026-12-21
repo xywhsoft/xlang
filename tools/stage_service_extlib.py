@@ -74,6 +74,8 @@ def main():
     parser.add_argument('--headers', type=Path, action='append', required=True)
     parser.add_argument('--runtime-include', type=Path, help='matching xlang runtime include directory')
     parser.add_argument('--library', type=Path, action='append', default=[])
+    parser.add_argument('--glad-core-reference', type=Path,
+                        help='Pinned full core gl.h for comparison with a compatibility profile')
     parser.add_argument('--source', type=Path, action='append', default=[])
     parser.add_argument('--resource', type=Path, action='append', default=[])
     parser.add_argument('--system-library', action='append', default=[])
@@ -91,6 +93,8 @@ def main():
     parser.add_argument('--native-version', required=True)
     parser.add_argument('--package-version')
     args = parser.parse_args()
+    if args.glad_core_reference and args.name != 'glad':
+        parser.error('--glad-core-reference applies to glad')
     if args.plugin and args.name != 'mysql':
         parser.error('--plugin applies to mysql')
     if args.name == 'mysql' and len(args.library) != 1:
@@ -150,7 +154,7 @@ def main():
         if not glad_headers or len(native_sources) != 1 or len(args.library) != 1 or args.cxx:
             parser.error('Supply GLAD 2.0.8 MX headers, its gl.c source and one GLFW runtime library')
         try:
-            glad_sdk = read_sdk(glad_headers, native_sources[0])
+            glad_sdk = read_sdk(glad_headers, native_sources[0], args.glad_core_reference)
             glad_c, glad_api, glad_module = generate(glad_sdk, (source / 'src/glad.xl').read_text(encoding='utf-8'))
         except (ValueError, OSError) as error:
             parser.error(str(error))
@@ -313,6 +317,10 @@ def main():
         (package / 'src/glad.xl').write_text(glad_module, encoding='utf-8', newline='\n')
         (package / 'src/core.xl').write_text(glad_api, encoding='utf-8', newline='\n')
         glad_version = profile(glad_sdk[1])
+        glad_profile = 'compatibility' if args.glad_core_reference else 'core'
+        if glad_profile == 'core':
+            for path in ('examples/rack_signal.xl', 'test/compatibility.xl'):
+                (package / path).unlink()
         glad_extensions = ['GL_' + flag for flag in glad_sdk[3]]
         if 'GL_EXT_texture_compression_s3tc' not in glad_extensions:
             for path in ('examples/texture_budget.xl', 'examples/driver_features.xl', 'test/catalog.xl'):
@@ -351,7 +359,8 @@ def main():
                         'sciter': '2.29.0', 'webview': '2.12.0', 'mysql': '2.20.0', 'glad': '2.1.2',
                         'imgui': '2.17.0', 'mongodb': '2.27.0', 'jieba': '2.12.0'}
     if args.name == 'glad' and glad_version == '4.6':
-        default_versions['glad'] = ('2.7.0' if len(glad_extensions) == 619 else
+        default_versions['glad'] = ('2.8.0' if glad_profile == 'compatibility' else
+                                    '2.7.0' if len(glad_extensions) == 619 else
                                     '2.4.2' if glad_extensions else '2.3.2')
     package_version = args.package_version or default_versions.get(args.name, '2.0.0')
     manifest = {
@@ -497,7 +506,10 @@ def main():
         if 'GL_EXT_texture_compression_s3tc' in glad_extensions:
             manifest['coverage']['tests'].extend(('examples/texture_budget.xl', 'examples/driver_features.xl',
                                                    'test/catalog.xl'))
-        manifest['native']['glad'] = {'api': f'gl:core={glad_version}', 'extensions': glad_extensions, 'mx': True,
+        if glad_profile == 'compatibility':
+            manifest['coverage']['tests'].extend(('examples/rack_signal.xl', 'test/compatibility.xl'))
+        manifest['native']['glad'] = {'api': f'gl:{glad_profile}={glad_version}',
+                                      'extensions': glad_extensions, 'mx': True,
                                       'commands': len(glad_sdk[0]), 'constants': len(glad_sdk[2])}
     if args.name == 'mysql':
         vendor_link = f'native/{args.library[0].name}'

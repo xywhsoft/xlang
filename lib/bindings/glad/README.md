@@ -1,11 +1,26 @@
 # glad
 
-锁定 GLAD 2.0.8。每个 OpenGL 上下文都有自己的 MX 函数表。完整桌面配置基于 OpenGL 4.6 core，
-加载器包含 619 项扩展和 2533 个命令。Windows 和 Linux 使用各自的 GLFW。包清单记录具体配置。
+锁定 GLAD 2.0.8。每个 OpenGL 上下文都有自己的 MX 函数表。Windows 和 Linux 使用各自的 GLFW。包清单记录具体配置。
+
+## 兼容模式与核心模式
+
+| OpenGL 4.6 配置 | 扩展 | 命令 | 常量 | 默认声明 | 按需声明 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| core 全扩展 | 619 | 2533 | 5138 | 676 | 1857 |
+| compatibility 全扩展 | 619 | 2975 | 5636 | 1067 | 1908 |
+
+`glad.GLAD_COMPATIBILITY` 表示包包含兼容模式的旧命令。新建窗口默认使用核心模式。
+[货架信号灯](examples/rack_signal.xl)给 `Context` 的最后一个参数 `compatibility` 传入 `true`，
+用固定管线画出红色和绿色的库存指示灯，再核对像素。仅兼容包附带该范例，驱动需支持 3.3 或更高的兼容上下文。
+
+加载时读取当前上下文的 `GL_CONTEXT_PROFILE_MASK`。核心上下文排除 442 个兼容模式专用入口，
+即使地址解析器返回非空指针，`gl.hasCommand("glBegin")` 仍返回假，调用会抛出 `RuntimeError`。
+已加载的兼容上下文可以与核心窗口交替使用。两次绘图之间可以切换窗口，`glBegin` 到 `glEnd` 之间须保持同一上下文。
+在只含核心模式的包中请求兼容窗口会抛出 `ValueError`。缺少所请求的驱动模式或必需命令会导致创建失败。
 
 ## 选择命令和检查驱动
 
-完整配置直接提供 5138 个常量及原 2.4.0 配置的 676 个命令。其余 1857 个命令按需编译，减少导入时间。
+完整配置直接提供表中所有常量和默认命令。其余命令按需编译，减少导入时间。
 用驱动扩展名去掉前缀 `GL_` 后加 `XL_GLAD_` 作为编译宏，也可一次启用全部。请向编译器传入选项，
 入口文件的局部宏不会传给导入包。以下命令分别检查单个扩展和全部扩展。
 
@@ -34,6 +49,14 @@
 
     python -m glad --reproducible --api gl:core=4.6 --out-path gl46all c --mx
 
+生成兼容模式时，保留上一步的核心模式头文件用于逐项比对。
+
+    python -m glad --reproducible --api gl:compatibility=4.6 --out-path gl46compat c --mx
+
+打包时使用 `gl46compat/include` 与 `gl46compat/src/gl.c`，为 `tools/stage_service_extlib.py glad` 和
+`tools/check_glad_inventory.py` 增加 `--glad-core-reference gl46all/include/glad/gl.h`。
+工具核对两个锁定输入的哈希和声明，运行时只需兼容包自己的加载器。
+
 ## 选择扩展
 
 `gl.hasExtension(name)` 查询驱动报告的完整扩展列表。
@@ -51,7 +74,7 @@
 设置 `XLANG_GLAD_REPORT=1` 可显示这些程序实际运行的分支。
 
 使用锁定的 GLAD 2.0.8 生成带 13 个扩展的 MX 配置。以下参数作为一条命令运行。
-核心配置不包含依赖扩展的范例。生成器只接受已核对的四组头文件和加载器。
+核心配置不包含依赖扩展的范例。生成器只接受已核对的五组头文件和加载器。
 
 ```sh
 python -m glad --reproducible --api gl:core=4.6 --extensions GL_ARB_bindless_texture,GL_ARB_buffer_storage,GL_ARB_compute_shader,GL_ARB_direct_state_access,GL_ARB_gl_spirv,GL_ARB_multi_draw_indirect,GL_ARB_parallel_shader_compile,GL_ARB_shader_storage_buffer_object,GL_ARB_texture_filter_anisotropic,GL_ARB_texture_storage,GL_EXT_texture_filter_anisotropic,GL_KHR_debug,GL_KHR_parallel_shader_compile --out-path gl46ext c --mx

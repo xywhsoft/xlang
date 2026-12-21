@@ -45,7 +45,14 @@ func main(...)
 
     auto extensions = glad.configuredExtensions()
     if extensions.length == 619 then
-        assert commands.length == 2533 and optional == 1857
+        if glad.GLAD_COMPATIBILITY then
+            assert commands.length == 2975 and optional == 1908
+            assert glad.commandProviders("glBegin")[0] == "GL_VERSION_1_0"
+            assert glad.commandDefines("glBegin").length == 0
+        else
+            assert commands.length == 2533 and optional == 1857
+            assert glad.commandProviders("glBegin").length == 0
+        end
         auto routes = glad.commandProviders("glCreateBuffers")
         assert routes.length == 2
         assert routes[0] == "GL_VERSION_4_5" and routes[1] == "GL_ARB_direct_state_access"

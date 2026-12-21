@@ -11,6 +11,15 @@ func invalid(int major, int minor)
 end
 
 func main(...)
+    if not glad.GLAD_COMPATIBILITY then
+        bool unsupported = false
+        try
+            glad.Context(8, 8, "Unavailable", false, null, 3, 3, false, true)
+        catch ValueError error
+            unsupported = true
+        end
+        assert unsupported
+    end
     invalid(3, 2)
     invalid(3, 4)
     invalid(4, -1)

@@ -1,0 +1,58 @@
+import glad
+
+func checkCore(glad.GL gl)
+    assert gl.hasCommand("glClear") and not gl.hasCommand("glBegin")
+    bool rejected = false
+    try
+        gl.glBegin(glad.GL_QUADS)
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected and gl.glGetError() == glad.GL_NO_ERROR
+end
+
+func main(...)
+    assert glad.GLAD_COMPATIBILITY
+    auto core = glad.Context(32, 32, "Core", false)
+    try
+        auto first = core.api()
+        checkCore(first)
+        glad.Resolver resolveCore = func(string name) as point
+            if name == "glBegin" then return null end
+            return core.procedure(name)
+        end
+        auto external = glad.loadGL(resolveCore)
+        checkCore(external)
+        external.close()
+
+        auto legacy = glad.Context(32, 32, "Legacy", false, null, 3, 3, false, true)
+        try
+            auto second = legacy.api()
+            assert second.hasCommand("glBegin") and second.hasCommand("glEnd")
+            glad.Resolver incomplete = func(string name) as point
+                if name == "glBegin" then return null end
+                return legacy.procedure(name)
+            end
+            bool missing = false
+            try
+                glad.loadGL(incomplete)
+            catch RuntimeError error
+                missing = true
+            end
+            assert missing
+            checkCore(first)
+            second.glColor3f(1, 0, 0)
+            second.glRectf(-1, -1, 1, 1)
+            assert legacy.pixel(12, 12) == 16711680
+            assert second.glGetError() == glad.GL_NO_ERROR
+            second.close()
+        finally
+            legacy.close()
+        end
+        checkCore(first)
+        first.close()
+    finally
+        core.close()
+    end
+    print("GLAD profile isolation ok")
+end
