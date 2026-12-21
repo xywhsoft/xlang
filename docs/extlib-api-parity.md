@@ -142,6 +142,13 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 可从表中链接的历史记录复核候选版本、逐项结果和总数。加上 `--json` 可查看每个库的
 用例数及各平台独有的用例路径。此命令只读取验收记录，未重新执行测试。
 
+## 2026-12-22 第二十二批本地候选包
+
+[第二十二批归档记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261222-22.json)对应 Windows 804 项、Linux 802 项。此次纳入 ImGui 2.20.0 和 Sciter 2.29.2。
+两个 ZIP 和各自的 `EXAMPLES.md` 位于 `E:/xlang-ext15-20261221/candidates-20261222-22/`，每端 281 个范例和 296 个链接均已核对。Windows 归档目录中的 281 个范例已通过静态检查，154 个离线范例通过 JIT 和独立 AOT。首次并行复测在 RocksDB 的 `check_buffers.xl` 上报告编译器存储分配失败，使用同一批文件串行重跑全部通过。运行后复核了归档和解压目录。安装目录保持原样。
+
+USB 只读存储范例在 Linux 使用 QEMU 设备，在 Windows 仅检查未指定环境时提示退出。模拟设备及虚拟音频的记录不能替代实体硬件验收。
+
 ## 2026-12-22 第二十一批本地候选包
 
 [第二十一批归档记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261222-21.json)对应 Windows 787 项、Linux 785 项。此次纳入 Sciter 2.29.1 和独立 WebView 2.12.0。
