@@ -472,6 +472,10 @@ def main():
                  'test/resolver.xl': 'GLAD resolver ok',
                  'test/memory.xl': 'GLAD client memory ok',
                  'test/lifetime.xl': 'GLAD dispatch lifetime ok'}
+        if 'test/program_build.xl' in metadata['coverage']['tests']:
+            cases.update({'test/program_build.xl': 'GLAD linked program ownership ok',
+                          'test/program_errors.xl': 'GLAD shader diagnostics and link recovery ok',
+                          'examples/program_reload.xl': 'Previous shader retained, status light green'})
         if 'test/read_back.xl' in metadata['coverage']['tests']:
             cases.update({'test/read_back.xl': 'GLAD capture and pack state ok',
                           'test/read_back_errors.xl': 'GLAD capture validation and recovery ok',

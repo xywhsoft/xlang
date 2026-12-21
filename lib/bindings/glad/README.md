@@ -118,6 +118,23 @@ a selected extension that supplies the command, and a valid address. `gl.hasExte
 `window.procedure(name)` for a raw address with a separately declared ABI.
 Keep that window alive and current while using the address.
 
+## 更换着色器前检查编译和链接
+
+[信号灯预览](examples/program_reload.xl)先用有效程序绘制绿色指示灯，在替换片元着色器时故意引入编译错误。
+检查第二次构建失败后继续使用原程序，将窗口中心的像素读回并验证为绿色。需要能创建 OpenGL 3.3 上下文的图形环境。
+
+- `gl.buildProgram(vertexSource, fragmentSource, maxLogBytes=65536)` 先后编译顶点和片元着色器，
+  然后链接程序。各阶段的 `vertex`、`fragment`、`link` 分别记录 `attempted`、`passed`、
+  `truncated` 和 `data`。失败后跳过后续步骤。驱动的诊断可能为空，也可能在成功时包含警告。
+- 日志按阶段分别限制字节数。`data` 是独立字节串，去掉结尾零字节，保留驱动原始编码。
+  截断可能发生在多字节字符中间。限制取零可跳过日志复制。上下文或对象创建出错会抛异常。
+- `result.ok()` 为真时，`result.program` 是调用者拥有的程序编号。
+  构建不会切换当前程序，应用确认后可用 `gl.glUseProgram(result.program)` 启用。
+  在可访问它的上下文关闭前调用 `gl.glDeleteProgram`，不再使用时解绑。
+  返回的编号不会自动归零。失败返回零，所有中间着色器和失败的程序由封装清理。
+- [生命周期测试](test/program_build.xl)核对成功后没有附着的着色器、当前程序保持不变和延迟删除。
+  [诊断测试](test/program_errors.xl)检查两个编译阶段、接口不匹配、日志限额及错误后的重新构建。
+
 ## 读取窗口图像
 
 [标签预览](examples/label_preview.xl)先画出十段黑白条纹，再截取一行，逐像素核对扫描结果。窗口可以隐藏，仍需要可用的 OpenGL 显示环境。

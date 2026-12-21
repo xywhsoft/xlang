@@ -361,9 +361,9 @@ def main():
                         'sciter': '2.29.1', 'webview': '2.12.0', 'mysql': '2.22.0', 'glad': '2.1.3',
                         'imgui': '2.21.0', 'mongodb': '2.31.0', 'jieba': '2.14.0'}
     if args.name == 'glad' and glad_version == '4.6':
-        default_versions['glad'] = ('2.9.0' if glad_profile == 'compatibility' else
-                                    '2.7.1' if len(glad_extensions) == 619 else
-                                    '2.4.3' if glad_extensions else '2.3.3')
+        default_versions['glad'] = ('2.10.0' if glad_profile == 'compatibility' else
+                                    '2.7.2' if len(glad_extensions) == 619 else
+                                    '2.4.4' if glad_extensions else '2.3.4')
     package_version = args.package_version or default_versions.get(args.name, '2.0.0')
     manifest = {
         'format': 'xlang-package-1', 'name': args.name, 'version': package_version,
@@ -515,7 +515,8 @@ def main():
                                               'examples/shelf_map.xl', 'test/owner_thread.xl', 'test/retire.xl',
                                               'examples/renderer_plan.xl', 'test/command_inventory.xl',
                                               'test/read_back.xl', 'test/read_back_errors.xl',
-                                              'examples/label_preview.xl'))
+                                              'examples/label_preview.xl', 'examples/program_reload.xl',
+                                              'test/program_build.xl', 'test/program_errors.xl'))
         if glad_version == '4.6':
             manifest['coverage']['tests'].extend(('examples/compute.xl', 'examples/debug_log.xl', 'test/core4.xl',
                                                   'examples/debug_events.xl', 'test/debug_queue.xl',

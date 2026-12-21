@@ -1,0 +1,40 @@
+import glad
+
+func main(...)
+    auto window = glad.Context(32, 32, "Program ownership", false)
+    auto gl = window.api()
+    string vertex = "#version 330 core\nvoid main(){ gl_Position = vec4(0,0,0,1); }"
+    string fragment = "#version 330 core\nout vec4 c;\nvoid main(){ c = vec4(1); }"
+    auto field = glad.Memory(4)
+    auto first = gl.buildProgram(vertex, fragment)
+    assert first.ok() and first.vertex.attempted and first.vertex.passed
+    assert first.fragment.passed and first.link.passed and gl.glIsProgram(first.program) != 0
+    gl.glGetProgramiv(first.program, glad.GL_ATTACHED_SHADERS, field.pointer())
+    assert field.readInt() == 0
+    gl.glUseProgram(first.program)
+    auto other = glad.Context(32, 32, "Independent current window", false)
+    other.makeCurrent()
+    auto second = gl.buildProgram(vertex, fragment, 0)
+    assert second.ok() and first.program != second.program
+    gl.glGetIntegerv(glad.GL_CURRENT_PROGRAM, field.pointer())
+    assert field.readUInt() == first.program
+    gl.glDeleteProgram(second.program)
+    assert gl.glIsProgram(second.program) == 0
+    gl.glDeleteProgram(first.program)
+    gl.glGetProgramiv(first.program, glad.GL_DELETE_STATUS, field.pointer())
+    assert field.readInt() != 0
+    gl.glUseProgram(0)
+    assert gl.glIsProgram(first.program) == 0
+    assert gl.glGetError() == glad.GL_NO_ERROR
+    field.close()
+    other.close()
+    window.close()
+    bool rejected = false
+    try
+        gl.buildProgram(vertex, fragment)
+    catch RuntimeError
+        rejected = true
+    end
+    assert rejected
+    println("GLAD linked program ownership ok")
+end

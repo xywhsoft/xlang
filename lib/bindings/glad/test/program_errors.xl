@@ -1,0 +1,40 @@
+import glad
+
+func main(...)
+    auto window = glad.Context(32, 32, "Build log", false)
+    auto gl = window.api()
+    string vertex = "#version 330 core\nout vec3 signal;\nvoid main(){ signal = vec3(1); gl_Position = vec4(0,0,0,1); }"
+    string fragment = "#version 330 core\nin vec3 signal;\nout vec4 color;\nvoid main(){ color = vec4(signal,1); }"
+    string broken = "#version 330 core\n#error expected invalid shader in regression test\n"
+    string mismatch = "#version 330 core\nin vec2 signal;\nout vec4 color;\nvoid main(){ color = vec4(signal,0,1); }"
+    int rejected = 0
+    for limit in [-1, 2147483647]
+        try
+            gl.buildProgram(vertex, fragment, limit)
+        catch ValueError
+            rejected += 1
+        end
+    end
+    assert rejected == 2
+    auto bad = gl.buildProgram(broken, fragment)
+    assert not bad.ok() and bad.vertex.attempted and not bad.vertex.passed
+    assert not bad.fragment.attempted and not bad.link.attempted
+    bytes saved = bad.vertex.data
+    assert saved.length > 4 and not bad.vertex.truncated
+    auto shortLog = gl.buildProgram(vertex, broken, 4)
+    assert not shortLog.ok() and shortLog.vertex.passed and shortLog.fragment.attempted
+    assert shortLog.fragment.truncated and shortLog.fragment.data.length <= 4
+    assert not shortLog.fragment.passed and not shortLog.link.attempted
+    auto silent = gl.buildProgram(broken, fragment, 0)
+    assert not silent.ok() and silent.vertex.truncated and silent.vertex.data.length == 0
+    auto link = gl.buildProgram(vertex, mismatch)
+    assert not link.ok() and link.vertex.passed and link.fragment.passed
+    assert link.link.attempted and not link.link.passed
+    auto fixed = gl.buildProgram(vertex, fragment)
+    assert fixed.ok() and fixed.link.passed
+    gl.glDeleteProgram(fixed.program)
+    assert gl.glGetError() == glad.GL_NO_ERROR
+    window.close()
+    assert saved == bad.vertex.data and saved.length > 4
+    println("GLAD shader diagnostics and link recovery ok")
+end

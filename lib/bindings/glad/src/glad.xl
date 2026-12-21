@@ -323,6 +323,26 @@ export func bufferOffset(int offset) as point
     return _bufferOffset(c_uintptr(offset))
 end
 
+// The driver owns the program ID. Log bytes are independent of its lifetime
+// and do not include the terminating NUL that counts towards GL_INFO_LOG_LENGTH.
+export class ShaderLog
+    bool attempted
+    bool passed
+    bool truncated
+    bytes data = b""
+end
+
+export class ProgramBuild
+    c_uint program
+    ShaderLog vertex = ShaderLog()
+    ShaderLog fragment = ShaderLog()
+    ShaderLog link = ShaderLog()
+
+    func ok() as bool
+        return self.program != 0
+    end
+end
+
 export class GL
     private _State? state
 
@@ -417,6 +437,93 @@ export class GL
     func shaderSource(c_uint shader, string source)
         if string.byteLen(source) > 2147483647 then throw ValueError "Shader source exceeds GLsizei" end
         _shaderSource(self.checked(), shader, source)
+    end
+
+    private func recordBuild(c_uint id, bool program, ShaderLog report, int limit)
+        auto field = Memory(4)
+        try
+            report.attempted = true
+            field.writeInt(0, 0)
+            if program then
+                self.glGetProgramiv(id, GL_LINK_STATUS, field.pointer())
+            else
+                self.glGetShaderiv(id, GL_COMPILE_STATUS, field.pointer())
+            end
+            report.passed = field.readInt() != 0
+            field.writeInt(0, 0)
+            if program then
+                self.glGetProgramiv(id, GL_INFO_LOG_LENGTH, field.pointer())
+            else
+                self.glGetShaderiv(id, GL_INFO_LOG_LENGTH, field.pointer())
+            end
+            int required = int(field.readInt())
+            if required < 0 then throw RuntimeError "Invalid OpenGL information log length" end
+            if required <= 1 then return end
+            int capacity = required
+            if required - 1 > limit then
+                report.truncated = true
+                capacity = limit + 1
+            end
+            if limit == 0 then return end
+            auto text = Memory(capacity)
+            try
+                field.writeInt(0, 0)
+                if program then
+                    self.glGetProgramInfoLog(id, c_int(capacity), field.pointer(), text.pointer())
+                else
+                    self.glGetShaderInfoLog(id, c_int(capacity), field.pointer(), text.pointer())
+                end
+                int size = int(field.readInt())
+                if size < 0 or size >= capacity then throw RuntimeError "Invalid OpenGL log write count" end
+                if size > 0 then report.data = text.read(0, size) end
+            finally
+                text.close()
+            end
+        finally
+            field.close()
+        end
+    end
+
+    // Compile and link without changing the active program. A caller that
+    // accepts a successful build must delete its program on a live context.
+    func buildProgram(string vertexSource, string fragmentSource, int maxLogBytes=65536) as ProgramBuild
+        if maxLogBytes < 0 or maxLogBytes > 2147483646 then throw ValueError "Invalid OpenGL log limit" end
+        auto result = ProgramBuild()
+        c_uint vertex = self.glCreateShader(GL_VERTEX_SHADER)
+        if vertex == 0 then throw RuntimeError "Cannot create vertex shader" end
+        c_uint fragment = 0
+        c_uint program = 0
+        try
+            self.shaderSource(vertex, vertexSource)
+            self.glCompileShader(vertex)
+            self.recordBuild(vertex, false, result.vertex, maxLogBytes)
+            if not result.vertex.passed then return result end
+
+            fragment = self.glCreateShader(GL_FRAGMENT_SHADER)
+            if fragment == 0 then throw RuntimeError "Cannot create fragment shader" end
+            self.shaderSource(fragment, fragmentSource)
+            self.glCompileShader(fragment)
+            self.recordBuild(fragment, false, result.fragment, maxLogBytes)
+            if not result.fragment.passed then return result end
+
+            program = self.glCreateProgram()
+            if program == 0 then throw RuntimeError "Cannot create OpenGL program" end
+            self.glAttachShader(program, vertex)
+            self.glAttachShader(program, fragment)
+            self.glLinkProgram(program)
+            self.recordBuild(program, true, result.link, maxLogBytes)
+            if result.link.passed then
+                self.glDetachShader(program, vertex)
+                self.glDetachShader(program, fragment)
+                result.program = program
+                program = 0
+            end
+            return result
+        finally
+            if program != 0 then self.glDeleteProgram(program) end
+            if fragment != 0 then self.glDeleteShader(fragment) end
+            self.glDeleteShader(vertex)
+        end
     end
 
     // Generated GLAD MX methods
