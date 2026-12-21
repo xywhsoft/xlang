@@ -70,7 +70,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 605 个、Linux x64 有 603 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 634 个、Linux x64 有 632 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -87,7 +87,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | RocksDB | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-events-20261220.json) | 70 | 68 |
 | FreeType | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-freetype-pfr-20261219.json) | 45 | 45 |
 | GLAD | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-glad-inventory-20261221.json) | 24 | 24 |
-| ImGui | [2.8.0](../dev/release-materials/provenance/extlib-api-parity-imgui-choices-20261220.json) | 32 | 32 |
+| ImGui | [2.15.0](../dev/release-materials/provenance/extlib-api-parity-imgui-font-stack-20261221.json) | 61 | 61 |
 | Jieba | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-jieba-idf-20261221.json) | 31 | 31 |
 | PDF | [2.14.0](../dev/release-materials/provenance/extlib-api-parity-pdf-indexed-20261221.json) | 37 | 37 |
 | Sciter | [2.20.0](../dev/release-materials/provenance/extlib-api-parity-sciter-variables-20261219.json) | 58 | 58 |
@@ -400,6 +400,14 @@ Linux [原生测试](../lib/bindings/mongodb/native/ownership_test.c) 在 ASan�
 两端各 43 个静态检查、JIT 和独立 AOT 用例通过。新增 GZip、BZip2 和 LZW 压缩流，OpenType、GX 与经典字距表校验及结果复制，链表节点拆卸与复用、回调和终结处理、模块与渲染器配置。[字形合成范例](../lib/bindings/freetype/examples/synthesis.xl) 对比不同粗细与倾斜设置下的字形测量值。
 
 真实 PFR 字体、更多损坏字体表、任意外部分配器、调试回调和模块移除后的所有权组合仍需专项测试。原生入口的使用者需要遵守相应 SDK 的 ABI 和对象寿命约定。
+
+## ImGui 2.15.0 按字形合并字体
+
+[货架编号](../lib/bindings/imgui/examples/bin_label.xl)将项目生成的 CID OpenType 字体、TrueType 字体和内置字体合并，生成 A-17 到 D-17 四行标签。`loadTrustedFontStack` 接受按优先级排列的可信字体字节数组，加载中途失败时清理整组新字体。
+
+[双端桌面各 61 项验收](../dev/release-materials/provenance/extlib-api-parity-imgui-font-stack-20261221.json)及 Windows CPU 版 51 项。覆盖重复失败后的名称复用、同图集多组字体和帧内拒绝。隐藏窗口读回 A、B 和 D 的像素，调换两份字体的顺序后比较 A 的覆盖面积。未验证真实高分屏、任意字体集合或复杂文字排版。
+
+本次验收还覆盖拖放和包裹分配、手柄导航和模拟量、多选列表和运单打印、绘制命令和高分屏裁剪、字号切换和价签排版、外部字体和字形检查。这些用例在 2.15.0 的完整套件中运行，中间版本没有单独计入双平台验收。
 
 ## ImGui 2.8.0 按需读取组合框和列表框
 
