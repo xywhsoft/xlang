@@ -1199,6 +1199,14 @@ def main():
                           'test/script_calls.xl': 'Sciter named script calls ok',
                           'test/script_errors.xl': 'Sciter script diagnostics ok',
                           'test/script_reentry.xl': 'Sciter script reentry ok'})
+            # Both pinned Linux engines write the intentional parser and
+            # exception diagnostics to stdout. Match every line and the sentinel.
+            if not windows:
+                cases['test/script_errors.xl'] = (
+                    "SyntaxError: unexpected token in expression: ')'\n    at <eval>:1\n\n"
+                    "Error: bad syntax : Expecting ',', found '<eof>'\n"
+                    "line:() \nhere:__^\nfile:((()(1))\n\n"
+                    "invalid item\ninvalid item\nSciter script diagnostics ok")
         if 'test/atoms.xl' in metadata['coverage']['tests']:
             cases.update({'examples/reorder.xl': 'Reorder 33 units',
                           'test/atoms.xl': 'Sciter atom names ok',
