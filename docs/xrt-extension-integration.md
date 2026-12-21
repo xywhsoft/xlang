@@ -4354,3 +4354,9 @@ XRT 本地提交 `e6823b6d` 新增 `xrtCookieJarCreateOwned`，原有创建入�
 `xhttp-policy/examples/public_suffix.xl` 演示在回调内用 `CookieDomain.equals(string)` 比较完整域名。比较按字节区分大小写，直接读取当前视图，不需要先分配字符串。测试包含前缀、内嵌零字节、空值和失效视图。Windows 和 Linux x64 客体各通过 8 次 JIT、8 次独立 AOT、4 次共享调用和 2 次卸载。
 
 `tools/check_xhttp_policy_guard_bench.py` 在静态和动态链接、JIT 和 AOT、两种执行顺序下对照 9 个工作负载，每个平台各 1,152 个计时样本和 144 个堆样本。每次拒绝域名时，直接比较捕获的字符串与手写 C 均分配 1 次，先取 `text()` 再比较则为 3 次。创建并释放带回调的 CookieJar 仍为 6 次，对照 C 为 1 次。Windows 上直接比较路径的耗时中位数仍为 C 的 2.24 至 3.51 倍，创建路径为 11.97 至 14.59 倍。这些数字来自并发负载下的观测，虚拟机只核查行为和分配，仍需优化回调保活与分派。原始记录索引见 [域名比较验收](../dev/release-materials/provenance/xrt-cookie-domain-20261221.json)。
+
+## 2026-12-21 旧版运行包中的 7 个 xlang 范例
+
+可用 `python tools/stage_xrt_examples.py --runtime release/win_x64 --out build/xrt-examples/examples/extlibs` 将 7 个脚本输出到新目录。输入支持平铺和分类两种布局。Redis、MQTT 和定时任务的 5 个脚本用导入别名保留原调用。邮件和 SSH 分别改用 `xmail/examples/roundtrip_text.xl` 和 `xssh/examples/service_packet.xl`，遇到本地修改过的旧脚本会停止并提示核对。工具不会改动运行包或合并到已有目录。
+
+Windows 和 Linux x64 虚拟机各通过 5 项迁移测试、7 次编译检查、7 次 JIT 和 7 次独立 AOT。逐项比对旧版 Windows 的输出，定时任务统一为东八区。Redis 联机脚本通过本机临时端口逐字节核对 9 条 RESP 请求，真实服务验收仍待执行。此处尚未迁移旧 C 范例和批处理入口，也未安装到用户运行包。详见[迁移记录](../dev/release-materials/provenance/xrt-release-examples-20261221.json)。

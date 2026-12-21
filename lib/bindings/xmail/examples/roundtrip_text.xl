@@ -1,0 +1,21 @@
+// 用 Message 组装纯文本邮件，再从解析树读取邮件头和正文。
+import xmail
+
+auto message = xmail.Message()
+message.fromName = "Sender"
+message.fromAddress = "sender@example.com"
+message.toNames = ["Receiver"]
+message.toAddresses = ["receiver@example.com"]
+message.subject = "xmail example"
+message.text = "hello from xlang"
+
+auto tree = xmail.Tree.parse(message.compose())
+try
+    auto root = tree.root()
+    string headers = encoding.decodeUtf8(root.headers())
+    println(headers.contains("Subject: xmail example"))
+    println(int(tree.partCount))
+    assert encoding.decodeUtf8(root.data() ?? b"").contains(message.text)
+finally
+    tree.close()
+end

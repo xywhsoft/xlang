@@ -1,0 +1,155 @@
+{
+  "status": "candidate",
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "dev/extlibs/portable.lock.json": "14dface68bae5f2386c1b3606b6aa1272ecc3430a8d430dcfa9072754719146e",
+    "lib/bindings/xmail/examples/roundtrip_text.xl": "33ee7606b758089640681f79c3869a9cc173b9349e77c402fbf4c4b132a3548f",
+    "lib/bindings/xssh/examples/service_packet.xl": "657dc8e2f9605d819a9d25cfce795cef05703ecd8641db99ffa664386b335e1a",
+    "tools/check_xmail_content.py": "526082849e964516b9fc03bd1e0e601d9a703b5b4c1ed5bd8f82cc72af210280",
+    "tools/check_xssh.py": "69c5c838f648f00fa82819cda74a5972f73895a9068c8c0077b77456c92de406",
+    "tools/stage_xrt_examples.py": "abacaa61e1720cb1120e178991001876a894b91ad547eb308aa4e01a213bbb8f",
+    "tools/test_stage_xrt_examples.py": "7249c186794bf51cf6cab61ea31a6336f68ca6217e986df730c4accd28697574"
+  },
+  "unchangedInputs": {
+    "dev/extlibs/xrt-integration/upstream.json": "c3573ecc2dc2a3f84e40467b6d223c6ed950c0929fdf3ed07de39530b6cfa0e7",
+    "dev/release-materials/provenance/xrt-cookie-domain-20261221.json": "63bc0eb3ad4a69045642cd56e079b8f19d8f6b3723c270102060ee21b19e7cdd",
+    "tools/runtime_layout.py": "1a2a6bb2de3e447d67d908c79e479ac52c535e1a34a26276b206c41da8f112b9"
+  },
+  "examples": {
+    "database/redis.xl": {
+      "package": "xredis",
+      "previousSha256": "b624cdf34af21044e9a7a4df987163c832dd3b8ce51d3e15b21939baf528aa3a",
+      "sourceSha256": "0088802fc6d8d7644bcd3386fdceb0a22b63e966a22cc64aefd5e23dca1d8345",
+      "normalizedOutputSha256": "8037c8c572e2cedb4e6d800f9004356e5780252c7f61c071ec7eb02d5249ade0",
+      "manifestSha256": "2a0d2ea58af17f0e73dd483b5e2c0dbedd6738f75f2211486b19bb41559fe608"
+    },
+    "database/redis_live.xl": {
+      "package": "xredis",
+      "previousSha256": "bd75936b5049eef3774eef49a05a82f154b210686b2010c5e7040fa04a021ea2",
+      "sourceSha256": "d30fe0918cbd5ce7e91abb87ea6291cde9b3ffdbd1ca101a585520f0376f1a72",
+      "normalizedOutputSha256": "51cd3b8dbf74974d8ecfb4404964406d22f36f7ba739bf050e4a1879207f355b",
+      "manifestSha256": "2a0d2ea58af17f0e73dd483b5e2c0dbedd6738f75f2211486b19bb41559fe608"
+    },
+    "net/mqtt.xl": {
+      "package": "xmqtt",
+      "previousSha256": "e1a5b161add02377324149b717d05e2be98394a1559ee55da9b19f6d0ef8633c",
+      "sourceSha256": "306339cde0b5c8ad022b36b1e5d1a86da0b57a612aad744e9423da2b01e42462",
+      "normalizedOutputSha256": "1f5a6f298dee7e5b753034510201c1652d3ab92f822744260fa2a9afbe256d6e",
+      "manifestSha256": "c175e68a41e33d43028f7ed0b06fb67281505df475140a9d37b4cf1192aa5743"
+    },
+    "net/mqtt_tcp.xl": {
+      "package": "xmqtt",
+      "previousSha256": "8242152b886808f0b97fbdc869208acc61da6b0ea123496303fc1ff10de7389c",
+      "sourceSha256": "a8f75215c8e8722c394c716f5f9fdf7a60887358b3160ef46c0168a4a12d9969",
+      "normalizedOutputSha256": "7937ad592cffa60b9da27410bf442e7f5820b11d646bb61f6077d92037067320",
+      "manifestSha256": "c175e68a41e33d43028f7ed0b06fb67281505df475140a9d37b4cf1192aa5743"
+    },
+    "net/xmail.xl": {
+      "package": "xmail",
+      "previousSha256": "1a64b9e8cfdaa074d529096ca7491a274fd63c293faadc433c60c41cd45d81da",
+      "sourceSha256": "33ee7606b758089640681f79c3869a9cc173b9349e77c402fbf4c4b132a3548f",
+      "normalizedOutputSha256": "9fc690bb69534ef35102769af45a763d221ea08e54b44044356aee4de7b80cc6",
+      "manifestSha256": "3a480798c7590611d09801d0072a150088aa0636310ba8a20e05137f440fccab"
+    },
+    "net/xssh.xl": {
+      "package": "xssh",
+      "previousSha256": "e04e10752cbdc45cf88df0329e9dd6945ec831df11c28f66d9ff4e5ca518606c",
+      "sourceSha256": "657dc8e2f9605d819a9d25cfce795cef05703ecd8641db99ffa664386b335e1a",
+      "normalizedOutputSha256": "5b111b1f660fc565a2b9111e67c271967ca61605b8ea2ef59401f53e124f6d13",
+      "manifestSha256": "2bfe2c9a9041814a64662287d43546865a51152c89ca5c4884da19a726bc80a7"
+    },
+    "system/crontab.xl": {
+      "package": "xcron",
+      "previousSha256": "7ee8dfe719d1b96a3732257e99ca555d24879e382db9602a7d8c37e1dc0f601f",
+      "sourceSha256": "d15ecceb3104d5b06df0515d54821170be6f0e1b80f057bfb5db8bde38e9cfce",
+      "normalizedOutputSha256": "8f9d5a078f9e11e9706499343c7b2e029d55920a1950c5bfdba2ed9e7f8e18c8",
+      "manifestSha256": "b3869f3351a538cc48b13e43c14bd504af9b65638bb14b288e6d5056e2be9c08"
+    }
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "23ae2651f493a3400daa62adb66ffdedf28955cb713f2ef68ae147faf56ba0d4"
+    },
+    "inputLayout": "categorized",
+    "unitTests": 5,
+    "checks": 7,
+    "jit": 7,
+    "standalone": 7
+  },
+  "linuxQemu": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "6cd1ad1bc7aa211633c3cbc7def45cf4bc4cdcb1272c0ceb01f4b5475111d11f",
+      "libxl.so": "daf1fbb66dd2fdda5e611ff478a9ccf4be8f02a1d85c2526b1a6a3bf2a65e327"
+    },
+    "inputLayout": "flat",
+    "unitTests": 5,
+    "checks": 7,
+    "jit": 7,
+    "standalone": 7
+  },
+  "scope": "Seven xlang examples staged outside the SDK. Same five installed module implementations as the combined import trial. Outputs compared with the previous Windows SDK after line ending normalization. Cron uses UTC+8. Redis live uses a private loopback peer checking nine RESP requests, without a real server. C demos and the legacy batch runner remain separate.",
+  "evidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "evidenceSha256": {
+    "guest153/boot.py": "4d605217530aec746d3bc38390b85566f09285c9252f6ef81d45aab09cdcd53a",
+    "guest153/image.log": "accaaa927ba8aa6f64b340f5dd2cc399e4074361e0d8d92369e13fd3d2126df3",
+    "guest153/image.py": "e9d949266b839274de8c11fe1135491c93f69a950ae339c825af68eb51eba822",
+    "guest153/qualify.py": "25be69579a8acaa0b3a5dc45215f4926b0859eeb9204b58733007afe9e1337a1",
+    "guest153/vm.log": "1b63c11b2bc9e5ef7ca7738c42d6412ef988523cb726875b90aa3a099aa6b2ec",
+    "legacy153/baseline/baseline-live.out": "51cd3b8dbf74974d8ecfb4404964406d22f36f7ba739bf050e4a1879207f355b",
+    "legacy153/original/crontab.out": "8f9d5a078f9e11e9706499343c7b2e029d55920a1950c5bfdba2ed9e7f8e18c8",
+    "legacy153/original/crontab.xl": "7ee8dfe719d1b96a3732257e99ca555d24879e382db9602a7d8c37e1dc0f601f",
+    "legacy153/original/mqtt.out": "1f5a6f298dee7e5b753034510201c1652d3ab92f822744260fa2a9afbe256d6e",
+    "legacy153/original/mqtt.xl": "e1a5b161add02377324149b717d05e2be98394a1559ee55da9b19f6d0ef8633c",
+    "legacy153/original/mqtt_tcp.out": "7937ad592cffa60b9da27410bf442e7f5820b11d646bb61f6077d92037067320",
+    "legacy153/original/mqtt_tcp.xl": "8242152b886808f0b97fbdc869208acc61da6b0ea123496303fc1ff10de7389c",
+    "legacy153/original/redis.out": "8037c8c572e2cedb4e6d800f9004356e5780252c7f61c071ec7eb02d5249ade0",
+    "legacy153/original/redis.xl": "b624cdf34af21044e9a7a4df987163c832dd3b8ce51d3e15b21939baf528aa3a",
+    "legacy153/original/redis_live.out": "51cd3b8dbf74974d8ecfb4404964406d22f36f7ba739bf050e4a1879207f355b",
+    "legacy153/original/redis_live.xl": "bd75936b5049eef3774eef49a05a82f154b210686b2010c5e7040fa04a021ea2",
+    "legacy153/original/xmail.out": "9fc690bb69534ef35102769af45a763d221ea08e54b44044356aee4de7b80cc6",
+    "legacy153/original/xmail.xl": "1a64b9e8cfdaa074d529096ca7491a274fd63c293faadc433c60c41cd45d81da",
+    "legacy153/original/xssh.out": "5b111b1f660fc565a2b9111e67c271967ca61605b8ea2ef59401f53e124f6d13",
+    "legacy153/original/xssh.xl": "e04e10752cbdc45cf88df0329e9dd6945ec831df11c28f66d9ff4e5ca518606c",
+    "legacy153/stage1.log": "3c00c9b14aa9494f231c9d78db8476493a2815a50fdc7cf7bbe38c2c0b9aff53",
+    "legacy153/units1.log": "0fcbe6ced2e845dd5f4ea0cc6536aab6dd48d36dcd045553934dd2d90beb552e",
+    "legacy153/verify.py": "9510601623d7c3c5f6cab5998d92356e248ac41df1ada245b5f2764689d2563d",
+    "legacy153/win1/crontab-aot.out": "8f9d5a078f9e11e9706499343c7b2e029d55920a1950c5bfdba2ed9e7f8e18c8",
+    "legacy153/win1/crontab-check.out": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+    "legacy153/win1/crontab-inputs.json": "e3f8df5a6a3a18d4957e21f3a43933f902e7b9b83f3152239ca32bb5d8b86e7e",
+    "legacy153/win1/crontab-jit.out": "8f9d5a078f9e11e9706499343c7b2e029d55920a1950c5bfdba2ed9e7f8e18c8",
+    "legacy153/win1/mqtt-aot.out": "1f5a6f298dee7e5b753034510201c1652d3ab92f822744260fa2a9afbe256d6e",
+    "legacy153/win1/mqtt-check.out": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+    "legacy153/win1/mqtt-inputs.json": "19e73c1a63a6cac28cfe8890cb3e2fe8d1332c4f00e503b60dd10be0c09549bf",
+    "legacy153/win1/mqtt-jit.out": "1f5a6f298dee7e5b753034510201c1652d3ab92f822744260fa2a9afbe256d6e",
+    "legacy153/win1/mqtt_tcp-aot.out": "7937ad592cffa60b9da27410bf442e7f5820b11d646bb61f6077d92037067320",
+    "legacy153/win1/mqtt_tcp-check.out": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+    "legacy153/win1/mqtt_tcp-inputs.json": "ea8d0aad7b75fb4211fb5f4245df52f6f4a09dfeec628445979570206857493d",
+    "legacy153/win1/mqtt_tcp-jit.out": "7937ad592cffa60b9da27410bf442e7f5820b11d646bb61f6077d92037067320",
+    "legacy153/win1/redis-aot.out": "8037c8c572e2cedb4e6d800f9004356e5780252c7f61c071ec7eb02d5249ade0",
+    "legacy153/win1/redis-check.out": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+    "legacy153/win1/redis-inputs.json": "1118ed13b02af6f54680027ad0b8268802a2151f4fe2843f171a033830e96a3d",
+    "legacy153/win1/redis-jit.out": "8037c8c572e2cedb4e6d800f9004356e5780252c7f61c071ec7eb02d5249ade0",
+    "legacy153/win1/redis_live-aot.out": "51cd3b8dbf74974d8ecfb4404964406d22f36f7ba739bf050e4a1879207f355b",
+    "legacy153/win1/redis_live-check.out": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+    "legacy153/win1/redis_live-inputs.json": "3a7b985fe9ae07f0ce84282a68cdc059fc73186a54a9ca54e5c32ae3b425e5da",
+    "legacy153/win1/redis_live-jit.out": "51cd3b8dbf74974d8ecfb4404964406d22f36f7ba739bf050e4a1879207f355b",
+    "legacy153/win1/results.json": "9ef981acfeb1fbbd43ae8cd08c82ea2b905be2d91fc3cf4838e8fb2c4a3159d8",
+    "legacy153/win1/xmail-aot.out": "9fc690bb69534ef35102769af45a763d221ea08e54b44044356aee4de7b80cc6",
+    "legacy153/win1/xmail-check.out": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+    "legacy153/win1/xmail-inputs.json": "af5e1811fa5e7200ce347809363b70348c03f056a3105629609365527b8d6bc7",
+    "legacy153/win1/xmail-jit.out": "9fc690bb69534ef35102769af45a763d221ea08e54b44044356aee4de7b80cc6",
+    "legacy153/win1/xssh-aot.out": "5b111b1f660fc565a2b9111e67c271967ca61605b8ea2ef59401f53e124f6d13",
+    "legacy153/win1/xssh-check.out": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+    "legacy153/win1/xssh-inputs.json": "ce5cfc7b25f0fd21a64b625f0a5e24d300362873d4d14ca15ba29581d6e98a79",
+    "legacy153/win1/xssh-jit.out": "5b111b1f660fc565a2b9111e67c271967ca61605b8ea2ef59401f53e124f6d13",
+    "legacy153/win1.log": "2a70a16d1e77e5b62b4ddeff0fadf33006e8794599f5d212e0c89275fb7ac608"
+  }
+}

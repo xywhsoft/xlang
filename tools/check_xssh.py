@@ -313,6 +313,7 @@ CONTRACTS = {
     "auth_large": "xssh auth large array temporary storage, rollback and complete iteration passed",
 }
 EXAMPLES = {
+    "service_packet": "message byte: 5\nservice: ssh-userauth\nempty key fingerprint: SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU\nxssh example: PASS",
     "rekey_time": "true true",
     "rekey_budget": "1 0\n2 1\n3 1\n3 2",
     "rekey_directions": "128 48\n0 48",

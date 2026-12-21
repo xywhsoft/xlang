@@ -29,6 +29,7 @@ CONTRACTS = {
              "stream_allocations": "xmail stream callback allocation recovery passed"}
 NATIVE_CONTROLS = {"write_controls": ("write_peer.c", "mail native write controls passed")}
 EXAMPLES = {
+    "roundtrip_text": "true\n1",
     "check_mail_settings": "mail write limit checked",
     "check_mail_tls": "TLS and STARTTLS settings checked",
     "retry_short_write": "QQ==",

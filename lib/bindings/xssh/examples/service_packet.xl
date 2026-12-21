@@ -1,0 +1,32 @@
+// 在一块缓冲区里依次写入消息号和带长度前缀的服务名，按相同顺序读回。
+import xssh
+
+func main(...) as int
+    bytes service = b"ssh-userauth"
+    auto packet = Buffer(1 + 4 + service.length)
+    assert packet.resize(1 + 4 + service.length)
+    auto first, position = xssh.WireWriter.writeByte(packet, c_uchar(5))
+    assert first == xssh.XSSH_OK
+    auto second, size = xssh.WireWriter.writeString(packet, service, position)
+    assert second == xssh.XSSH_OK
+
+    auto status, number, start = xssh.WireReader.readByte(packet)
+    assert status == xssh.XSSH_OK
+    auto result, span, after = xssh.WireReader.readString(packet, start)
+    assert result == xssh.XSSH_OK and after == size
+    auto name = Buffer()
+    assert name.copyFrom(0, packet, int(span.Offset), int(span.Size))
+    println("message byte:", int(number))
+    println("service:", name.text())
+
+    // 空输入只用来演示指纹格式。输出缓冲区还要为末尾的零保留一个字节。
+    auto query, length = xssh.HostKey.fingerprintSizeSha256(b"")
+    assert query == xssh.XSSH_OK
+    auto output = Buffer(int(length) + 1)
+    assert output.resize(int(length) + 1)
+    auto code, used = xssh.HostKey.fingerprintSha256(b"", output)
+    assert code == xssh.XSSH_OK and used == length and output.resize(int(used))
+    println("empty key fingerprint:", output.text())
+    println("xssh example: PASS")
+    return 0
+end

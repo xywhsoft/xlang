@@ -723,7 +723,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "fe9c9271b2115f021661b61a2cd89c2072192ab0938ada65a7f6577ee03c464d",
+      "sha256": "60d0ae72f2a76ab8cf58784fb98aa225ca0cc750b720f5ef73277af26127579b",
       "version": "1.0.0"
     },
     "xml.dom": {
@@ -855,7 +855,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "11eecebc9da0eb207c17a2c2edf4bbe75eea32ff02afd33074ffd29c0b15524a",
+      "sha256": "b50684c2cf876ae11a5d2cfcb7593c467dc3a1d670c4f97872f7b3ae7897176d",
       "version": "1.0.0"
     },
     "xtp": {
