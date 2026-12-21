@@ -1,0 +1,451 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/src/static.xl": "e40b00cb43df5b0b0fef37879550fb4470562e143b9825d49b73de7cdbb67152",
+    "lib/bindings/xhttp-server/include/xlang_http_static.h": "d121e9428befa7de7e04b75e143b9c3e95a1f6a90ffee70bbcdde7abf688d32f",
+    "lib/bindings/xhttp-server/test/static_failures.xl": "16f3c9e5a7cb01e7158a2e5bcf71de6599b5be7162b8affb784ef714d67a1010",
+    "lib/bindings/xhttp-server/examples/static_buffer.xl": "31c45ae9d4697a51699569c0307e239fdb24a81278fc5bf983a3ea82effc2e55",
+    "lib/bindings/xhttp-server/examples/static_response.xl": "882ff6a775e3ffd9f36663945bca1dea6de730e4b3e32a3b1a06e25edeab4a91",
+    "lib/bindings/xhttp-server/bench/static_workload.xl": "6603873bc872bc910fe57a714202c785bde9bc80b05d79f34ce65507e7614b81",
+    "lib/bindings/xhttp-server/README.md": "56631c869e8bf1f5bfdf3d8fcc109e3817371a1bfb01b5220d0ea033133cb2ba",
+    "tools/check_xhttp_server_surface.py": "c037f05c017917533ec8c862615623e967800c1b8ba9ba2ce34b09824bea61fb",
+    "tools/test_check_xhttp_server_surface.py": "b12ab3900292576b594e84dccf00f95165a83b0158bda2563385b2a2d14961e3",
+    "tools/check_xhttp_server_bench.py": "1dcdae7e9d9c64108a70d32b971d7ed1f8542f492824d0cb787d04f1a9d74bd4",
+    "dev/extlibs/portable.lock.json": "82cb2561842ea6e549c4d518eb51d270fb523825dc67f7c41876bfb2cad9c077"
+  },
+  "previousWindowsBaseline": {
+    "bindingRevision": "032fab0fa",
+    "compilerRevision": "c3f3cede4",
+    "cases": 70,
+    "jit": 209,
+    "standalone": 208
+  },
+  "surface": {
+    "summary": {
+      "equivalent": 8,
+      "internal": 3,
+      "limited": 43,
+      "mapped": 87
+    },
+    "negative": 17,
+    "unitTests": 23,
+    "functions": {
+      "xrtHttpStaticPathWrite": {
+        "members": [
+          "HttpStaticPath.measure",
+          "HttpStaticPath.writeInto",
+          "HttpStaticPath.tryWriteInto"
+        ],
+        "status": "mapped"
+      },
+      "xrtHttpStaticResponseBuild": {
+        "members": [
+          "HttpStaticResponse.measure",
+          "HttpStaticResponse.build",
+          "HttpStaticResponse.tryBuild",
+          "HttpStaticResponse.fieldAt"
+        ],
+        "status": "mapped"
+      }
+    }
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "65abaae406073f07d474c3f545eb3d9c201e27475560462a5bcf973b56e31f4b"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "0a5a59bd5909c576beba4388307dd4b7f79f14baa47c0de9e487b4224887ba7d",
+          "static": "1080de2e48cc34b189b3c0734250804955c69be30cea98c477809c72b40655c3"
+        },
+        "xhttp-server": {
+          "dynamic": "295c57454fd0cbcfa9bd4ec9248a225d30322387f6efd23ff33d5d815e24f206",
+          "static": "0cc3c4234a0aea06bc9fa9f63fd6b57de01ecdb7fa236b5beb1e536b381d6584"
+        }
+      },
+      "plain": {}
+    },
+    "jit": 12,
+    "standalone": 12,
+    "pairs": 9,
+    "warmCalls": 1000,
+    "steady": {
+      "static": {
+        "write": {
+          "c": [
+            1.6091,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            4.2642,
+            0.0,
+            0.0
+          ]
+        },
+        "map": {
+          "c": [
+            3.278,
+            1.0,
+            0.0
+          ],
+          "xlang": [
+            16.1218,
+            5.0,
+            0.0
+          ]
+        },
+        "plan": {
+          "c": [
+            0.8518,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            3.3042,
+            0.0,
+            0.0
+          ]
+        },
+        "response": {
+          "c": [
+            0.1605,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            5.8662,
+            0.0,
+            0.0
+          ]
+        },
+        "try_write": {
+          "c": [
+            1.7403,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            3.9449,
+            0.0,
+            0.0
+          ]
+        },
+        "try_response": {
+          "c": [
+            0.2852,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            7.3842,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "write": {
+          "c": [
+            1.3551,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            4.6087,
+            0.0,
+            0.0
+          ]
+        },
+        "map": {
+          "c": [
+            3.2717,
+            1.0,
+            0.0
+          ],
+          "xlang": [
+            14.3886,
+            5.0,
+            0.0
+          ]
+        },
+        "plan": {
+          "c": [
+            0.4996,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            3.0373,
+            0.0,
+            0.0
+          ]
+        },
+        "response": {
+          "c": [
+            0.2793,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            5.693,
+            0.0,
+            0.0
+          ]
+        },
+        "try_write": {
+          "c": [
+            1.6172,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            3.9291,
+            0.0,
+            0.0
+          ]
+        },
+        "try_response": {
+          "c": [
+            0.2798,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            6.5223,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "cde5f19a160995e5e8539dccc050582260a718edf846f7787cf1b26f7fb87425",
+      "libxl.so": "0295f6dacde5e818e50921d090d657541dbfb93abc25ecb48bdf06f2eb2ea31a"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+          "static": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+        },
+        "xhttp-server": {
+          "dynamic": "4a09113d80971bb363dfa32b97b783738ad255e60e36da0cd9e04434cb5bb0fe",
+          "static": "426eaee5259ba9ea433f57671dfd8d4faa4c505c64ce39a073fe8388fb6b9912"
+        }
+      },
+      "plain": {}
+    },
+    "jit": 12,
+    "standalone": 12,
+    "pairs": 5,
+    "warmCalls": 1000,
+    "steady": {
+      "static": {
+        "write": {
+          "c": [
+            24.6195,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            72.3364,
+            0.0,
+            0.0
+          ]
+        },
+        "map": {
+          "c": [
+            56.4044,
+            1.0,
+            0.0
+          ],
+          "xlang": [
+            338.8787,
+            5.0,
+            0.0
+          ]
+        },
+        "plan": {
+          "c": [
+            11.5763,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            76.9158,
+            0.0,
+            0.0
+          ]
+        },
+        "response": {
+          "c": [
+            3.0879,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            153.2805,
+            0.0,
+            0.0
+          ]
+        },
+        "try_write": {
+          "c": [
+            24.5642,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            79.9487,
+            0.0,
+            0.0
+          ]
+        },
+        "try_response": {
+          "c": [
+            3.3308,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            138.2523,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "write": {
+          "c": [
+            32.3704,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            96.0789,
+            0.0,
+            0.0
+          ]
+        },
+        "map": {
+          "c": [
+            60.5646,
+            1.0,
+            0.0
+          ],
+          "xlang": [
+            350.5222,
+            5.0,
+            0.0
+          ]
+        },
+        "plan": {
+          "c": [
+            10.0283,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            73.714,
+            0.0,
+            0.0
+          ]
+        },
+        "response": {
+          "c": [
+            3.1507,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            138.945,
+            0.0,
+            0.0
+          ]
+        },
+        "try_write": {
+          "c": [
+            30.0298,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            88.7447,
+            0.0,
+            0.0
+          ]
+        },
+        "try_response": {
+          "c": [
+            3.2885,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            134.1758,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "scope": "Static path and response short buffers and two examples. Windows and Linux x86_64 QEMU. Test output, required lengths, exact-fit retry, invalid input and callback exception handling. Timings list median microseconds, allocations and reallocations per call in the warm loop. No inference of timing parity from allocation counts.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "guest207/boot.py": "06cac45dbb89c446abc3a61925bcbe3599bded2394759abf60103d8f7d75ccb7",
+    "guest207/image.log": "026ba472bf65248a64ee135aa89f37b5830c25bda173d93e82201d7b9bb0bfc7",
+    "guest207/image.py": "a6dfa0e4474a1939242680489f43ea5b3b45d0b1b1ba469590d89074dcb47b5d",
+    "guest207/qualify.py": "564fdf38ec8db7b9dfa3ce9f08944e238faa86c53b10d4527e4b50a439e2a226",
+    "guest207/vm.log": "4d6243b1de45d45aa2249df3c9f1c1f8ed192c517f52e757e0ca21332edfc5dd",
+    "guest208/boot.py": "ba16f3d268cdd0b89f4b1f6eca675a6594696124fbff2c4d22f5456c73ff0b8f",
+    "guest208/image.log": "c583c65d56785f190828e1eececa3b0dd07ce933ff4a35c2b32141f6cc49fc2c",
+    "guest208/image.py": "a6dfa0e4474a1939242680489f43ea5b3b45d0b1b1ba469590d89074dcb47b5d",
+    "guest208/qualify.py": "a93135cd66875097e8105b13f3174c3f51f3d2e680408676f723024d9e1223b6",
+    "guest208/vm.log": "42cd453f7f90b013e4383b8dcf1fbbdb68dda44d5b632ce554ac0d3af53b6109",
+    "literal205/check1/report.json": "9a152f2be04afa583a54ed5dbd8e273743bc859403706b862d9df3e750054ad5",
+    "literal205/check1.log": "7469d6457f5326910b7aae16690d628d4ffb8b2ee16fd49ecff16096327ac9f5",
+    "short207/audit1/report.json": "2a5576a844809d087c6e2fb0243289f2dbc5da9dff6817746dcb00985f952816",
+    "short207/checks1/native/report.json": "2cf6bec6f3c652b19bc92d029407a913fe18eeb7026bf0e851d42de34320b342",
+    "short207/checks1/plain/report.json": "70b65a5e66227cfbea75a76711a80a4e7fe71cea3776f8b72c69601aed00c734",
+    "short207/checks1.log": "5e004967bd229297537a9e68c79ac83bf2751d9704a7bebdc70758c51e7662ec",
+    "short207/run.py": "d6dfd724ab4875f6f88b059eba9d4fa3ec38ce823e6195c03d02db6d888081e4",
+    "short207/static2-dynamic/map/report.json": "e504c88246476d633f6d63f6da8c869858ab85a1f7282fc64092f0bab489e773",
+    "short207/static2-dynamic/map/samples.jsonl": "5a2ea301ae2e6469f569e267eca642576c76b8329916d18a7b60fdf7222e212f",
+    "short207/static2-dynamic/plan/report.json": "89bbdf32e52fd8ad9946920af2e310af89c2becb4a4e4e80346ee3b985fbca45",
+    "short207/static2-dynamic/plan/samples.jsonl": "4bdcf2cf0815dd80b1cd81c37d3e7901179c9bc0db2d2772a5b9fa1e839f9617",
+    "short207/static2-dynamic/response/report.json": "4e1ec88d950c2e777da525ac0f6e45c601fdf807b06610f9bf9324656d001a6d",
+    "short207/static2-dynamic/response/samples.jsonl": "795dae450bd8b4f4c07971797da49d203fd9fdfb2b240bf5e00fe459f8604450",
+    "short207/static2-dynamic/try_response/report.json": "751d32491c2ffc9fcabd2cf98514eb2552b086ba3e1f5f0454766f2fbfe31bee",
+    "short207/static2-dynamic/try_response/samples.jsonl": "cb21f9ee90ce4207f92ec43970aed0db139f1976cf43ccae8fbabe03e63a4256",
+    "short207/static2-dynamic/try_write/report.json": "93e4f452d0bfc4abcf3870fb45ef322141fc0ef0a4e7a232c2d96f024f1b1d29",
+    "short207/static2-dynamic/try_write/samples.jsonl": "cfe81ff5e255e34035335a97b15dbbc3e8664da194fb57af538d134249d72baa",
+    "short207/static2-dynamic/write/report.json": "1ab86bb661d752ff6cdb35bc5650f5a72a0af4f93444dfcac96467c0064cefb9",
+    "short207/static2-dynamic/write/samples.jsonl": "eb83cfcc6ed5d727cd6e8c8d0807af3afa3263485857dc89411f9332a8ccaf03",
+    "short207/static2-static/map/report.json": "f2aaf9b32b0917274404c134aff9e0f9c77193225890409c012021c114efcb83",
+    "short207/static2-static/map/samples.jsonl": "a30dc12e7d1f99b6759412a39843c3d9745486428a6d6461fe0d92fb73bbd6fc",
+    "short207/static2-static/plan/report.json": "de4f0d11c42674ef4c282421cb5bdbd3478f2efb256a7613c3d53eb43fc4b807",
+    "short207/static2-static/plan/samples.jsonl": "1a7fc6988306d61d45c5a68dea9358b8d1f29a478d3f18062eca791b82afff80",
+    "short207/static2-static/response/report.json": "9b5ac597049f82757e0c098025a1a6fe4bcac347cb902c38b3fb45aef6961d49",
+    "short207/static2-static/response/samples.jsonl": "747c36549a84914f9507b3a64d880642e45cac30244d17a14ffb42340941fd46",
+    "short207/static2-static/try_response/report.json": "6cae16e31b6208717808bc3b989f19a4789cc835d7eb4d02aed90f6309096e28",
+    "short207/static2-static/try_response/samples.jsonl": "ebf64e97994d7e8108cc7e81127972e23a134273fdbb9476f22023925942eacf",
+    "short207/static2-static/try_write/report.json": "da8a711fe4306f8bdecef6313e48ec856d4e5b675d03683f9042bc2608d17745",
+    "short207/static2-static/try_write/samples.jsonl": "d20c8fc549edcd7ce8d06cf01cf23789024fced1e1176538fcbe26a646c04b80",
+    "short207/static2-static/write/report.json": "4ca96826b990164ee4af5eae4e10efb16a01c04245cc9a13ab1ba479e683c0b1",
+    "short207/static2-static/write/samples.jsonl": "d60d0acdc6307e10510092042e22e31999603decab122932dc78dd15281254ab",
+    "short207/unit1.log": "ab4ddba93e93251a0a1edbf7c3ac7c8c4f6942317be95dcf51342dc1494d826f"
+  }
+}

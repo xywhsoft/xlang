@@ -33,6 +33,24 @@ static inline int xl6StaticPathWrite(xstrview raw, void* output, size_t capacity
     return status;
 }
 
+/* Only turn a verified capacity failure into a retry. XRT publishes the
+ * path length before this failure, excluding its trailing NUL. */
+static inline int xl6StaticPathTryWrite(xstrview raw, void* output, size_t capacity, xstrview mount,
+    uint32 flags, size_t* size, bool* slash, bool* written)
+{
+    const xhttpstaticpathconfig config = {mount, flags};
+    *size = SIZE_MAX;
+    *written = false;
+    xhttpstaticpathstatus status = xrtHttpStaticPathWrite(raw, &config, output, capacity, size, slash);
+    if (status == XHTTP_STATIC_PATH_ERROR && *size != SIZE_MAX && *size >= capacity &&
+        xrtErrorKind(xrtGetError()) == XERR_RANGE) {
+        xrtClearError();
+        return XHTTP_STATIC_PATH_MATCH;
+    }
+    *written = status == XHTTP_STATIC_PATH_MATCH && output != NULL;
+    return status;
+}
+
 static inline int xl6StaticPathOpen(xhttpstaticpath** result)
 {
     *result = xrtMalloc(sizeof(**result));
@@ -95,6 +113,19 @@ static inline int xl6StaticResponseBuild(const xhttpstaticplan* plan, const void
                                     used, visit ? &response : NULL)) return 0;
     if (visit) visit(&response, user);
     return 1;
+}
+
+static inline void xl6StaticResponseTryBuild(const xhttpstaticplan* plan, const void* ranges, size_t bytes,
+    const XL6XhttpRepresentationFacts* facts, void* workspace, size_t capacity,
+    XL6StaticVisitor visit, void* user, xbytesview opaque, bool weak, xstrview type,
+    xstrview cache, xstrview boundary, bool* built, size_t* used)
+{
+    /* A range-array error does not set used. Never swallow that error or
+     * a visitor failure, even if the visitor itself reports XERR_RANGE. */
+    *used = 0;
+    *built = xl6StaticResponseBuild(plan, ranges, bytes, facts, workspace, capacity,
+            visit, user, opaque, weak, type, cache, boundary, used) != 0;
+    if (!*built && *used > capacity && xrtErrorKind(xrtGetError()) == XERR_RANGE) xrtClearError();
 }
 
 static inline int xl6StaticResponseMeasure(const xhttpstaticplan* plan, const void* ranges, size_t bytes,

@@ -22,11 +22,14 @@ func main(...) as int
         auto plan = server.HttpStaticPlan.build("GET", headers, current, uint64(10), ranges, config)
 
         // 保留原来的范围记录，另备一块工作区存放生成的字段。
-        auto required = server.HttpStaticResponse.measure(plan, ranges, current)
         auto workspace = Buffer()
-        assert workspace.resize(int(required))
-        auto used = server.HttpStaticResponse.build(plan, ranges, current, workspace, showRange)
-        assert used == required
+        // 只在工作区足够时调用 showRange。
+        auto built, required = server.HttpStaticResponse.tryBuild(plan, ranges, current, workspace, showRange)
+        if not built then
+            assert workspace.resize(int(required))
+            auto used = server.HttpStaticResponse.build(plan, ranges, current, workspace, showRange)
+            assert used == required
+        end
     finally
         headers.close()
     end

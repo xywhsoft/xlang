@@ -24,6 +24,25 @@ func pathFailures()
     assert refused and empty.length == 0
     auto miss, zero, absentSlash = server.HttpStaticPath.writeInto("/other", empty, "/assets")
     assert miss == server.XHTTP_STATIC_PATH_NO_MATCH and zero == c_size(0) and not absentSlash
+    // The terminating byte also needs space. A short write preserves the length and the bytes.
+    auto status, needed, tail, written = server.HttpStaticPath.tryWriteInto("/assets/app.js", data, "/assets")
+    assert status == server.XHTTP_STATIC_PATH_MATCH and needed == c_size(6) and not tail
+    assert not written and data.toBytes() == b"xxxxxx"
+    assert data.resize(7)
+    auto ok, used, fileSlash, done = server.HttpStaticPath.tryWriteInto("/assets/app.js", data, "/assets")
+    assert ok == status and used == needed and not fileSlash and done and data.toBytes() == b"app.js\0"
+    auto folder, length, trailing, saved = server.HttpStaticPath.tryWriteInto("/assets/icons/", empty, "/assets")
+    assert folder == status and length == c_size(5) and trailing and not saved
+    auto other, none, absent, changed = server.HttpStaticPath.tryWriteInto("/other", data, "/assets")
+    assert other == server.XHTTP_STATIC_PATH_NO_MATCH and none == c_size(0) and not absent and not changed
+    assert data.toBytes() == b"app.js\0"
+    refused = false
+    try
+        server.HttpStaticPath.tryWriteInto("/assets/app.js", empty, "/assets/")
+    catch Error
+        refused = true
+    end
+    assert refused and empty.length == 0
     auto path = server.HttpStaticPath.open()
     try
         string raw = "/assets/app.js"
@@ -110,6 +129,22 @@ func main(...) as int
             refused = true
         end
         assert refused and calls.count == 0
+        auto original = workspace.toBytes()
+        auto built, required = server.HttpStaticResponse.tryBuild(plan, ranges, facts, workspace,
+            func(server.HttpStaticResponse response)
+                calls.count += 1
+            end)
+        assert not built and required == need and calls.count == 0 and original == workspace.toBytes()
+        refused = false
+        try
+            server.HttpStaticResponse.tryBuild(plan, Buffer(b"x"), facts, workspace,
+                func(server.HttpStaticResponse response)
+                    calls.count += 1
+                end)
+        catch Error
+            refused = true
+        end
+        assert refused and calls.count == 0 and original == workspace.toBytes()
         assert workspace.resize(int(need))
         refused = false
         try
@@ -128,6 +163,23 @@ func main(...) as int
                 assert response.status == c_ushort(206) and response.bodyLength == uint64(3)
             end)
         assert used == need and calls.count == 2
+        refused = false
+        try
+            server.HttpStaticResponse.tryBuild(plan, ranges, facts, workspace,
+                func(server.HttpStaticResponse response)
+                    calls.count += 1
+                    response.fieldAt(response.fieldCount)
+                end)
+        catch Error
+            refused = true
+        end
+        assert refused and calls.count == 3
+        auto accepted, produced = server.HttpStaticResponse.tryBuild(plan, ranges, facts, workspace,
+            func(server.HttpStaticResponse response)
+                calls.count += 1
+                assert response.status == c_ushort(206) and response.bodyLength == uint64(3)
+            end)
+        assert accepted and produced == required and calls.count == 4
     finally
         headers.close()
     end

@@ -25,7 +25,7 @@ WORKLOADS = {"retained": ("paused", "local", "value"), "tunnel": ("available", "
              "mux": ("stats", "lookup", "visit", "retain"),
              "listen": ("defaults",),
              "sse": ("comment", "simple", "event", "open"),
-             "static": ("write", "map", "plan", "response"),
+             "static": ("write", "map", "plan", "response", "try_write", "try_response"),
              "index": ("lifecycle", "validate", "miss", "lookup", "capture", "methods"),
              "router": ("http",), "router_tls": ("fixed", "selector"), "stream": ("inspect", "copy", "pause")}
 

@@ -5,6 +5,8 @@ const int WRITE = 0
 const int MAP_PATH = 1
 const int PLAN = 2
 const int RESPONSE = 3
+const int TRY_WRITE = 4
+const int TRY_RESPONSE = 5
 
 extern "StaticHeap" struct Heap @header("static_reference.h")
     uint64 Allocations
@@ -25,6 +27,8 @@ end
 
 func selectTask(string name) as int
     if name == "write" then return WRITE end
+    if name == "try_write" then return TRY_WRITE end
+    if name == "try_response" then return TRY_RESPONSE end
     if name == "map" then return MAP_PATH end
     if name == "plan" then return PLAN end
     if name == "response" then return RESPONSE end
@@ -46,7 +50,7 @@ func measure(int task, bool native, int n, xhttp.HttpHeaders headers, xhttp.Repr
     auto before = heap()
     c_double start = now()
     if native then
-        if task == WRITE then
+        if task == WRITE or task == TRY_WRITE then
             assert cWrite(c_int(n))
         elseif task == MAP_PATH then
             assert cMap(c_int(n))
@@ -54,6 +58,17 @@ func measure(int task, bool native, int n, xhttp.HttpHeaders headers, xhttp.Repr
             assert cPlan(headers, c_int(n))
         else
             assert cResponse(plan, ranges, workspace, c_int(n))
+        end
+    elseif task == TRY_WRITE then
+        for i in range(n)
+            auto status, used, slash, written = server.HttpStaticPath.tryWriteInto(path, data, mount)
+            assert status == server.XHTTP_STATIC_PATH_MATCH and used == c_size(6) and not slash and written and data[6] == 0
+        end
+    elseif task == TRY_RESPONSE then
+        for i in range(n)
+            auto built, used = server.HttpStaticResponse.tryBuild(plan, ranges, facts, workspace, visit,
+                                                                 blank, false, empty, empty, empty)
+            assert built and used == capacity
         end
     elseif task == WRITE then
         for i in range(n)
@@ -103,7 +118,7 @@ func main(...) as int
         auto workspace = Buffer()
         assert ranges.resize(int(config.MaxRanges * xhttp.ByteRanges.recordSize()))
         auto plan = server.HttpStaticPlanData()
-        if task == RESPONSE then
+        if task == RESPONSE or task == TRY_RESPONSE then
             plan = server.HttpStaticPlan.build("GET", headers, facts, uint64(10), ranges, config)
             auto size = server.HttpStaticResponse.measure(plan, ranges, facts)
             assert workspace.resize(int(size))

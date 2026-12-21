@@ -34,9 +34,9 @@ xl run lib/bindings/xhttp-server/examples/static_response.xl
 ```
 
 1. [映射路径](examples/static_path.xl) 输出 `icons/blue sky.svg`。`HttpStaticPath.defaults()` 返回根挂载点和可移植文件名标志。挂载点按解码后的完整路径段匹配，未命中时 `matched` 为假，`path()` 返回 `null`。命中后先用 `clear()` 释放结果再复用对象，最后用 `close()` 关闭对象。
-2. [复用缓冲区](examples/static_buffer.xl) 输出 `app.js`。`measure` 返回状态、相对路径的字节数和原路径是否有尾斜杠。用 `writeInto` 写入时需要多留一个字节。命中时传入空缓冲区或容量不足会抛错，保留缓冲区字节，不能同时取回长度。
+2. [复用缓冲区](examples/static_buffer.xl) 输出 `app.js`。`measure` 返回状态、相对路径的字节数和原路径是否有尾斜杠。用 `writeInto` 写入时需要多留一个字节。命中时传入空缓冲区或容量不足，`writeInto` 会抛错。`tryWriteInto` 返回匹配状态、路径字节数、尾斜杠标记和是否写入。若已匹配但未写入，原字节保持不变，将缓冲区长度调整到路径字节数加一后重试。未匹配时不会写入。
 3. [计算范围](examples/static_range.xl) 输出 `206 2 4 3`。试着把 `bytes=2-4` 改为 `bytes=8-20`，观察结尾如何裁剪。范围缓冲区要容纳配置中的 `MaxRanges` 个原生记录。仅使用结果中前 `RangeCount` 条，单条大小和读取方法由 `xhttp.ByteRanges` 提供。
-4. [构造响应字段](examples/static_response.xl) 输出 `bytes 2-4/10`。测量和构建使用同一份计划、范围记录、实体信息和配置。多个区间需要指定 `boundary`。在同步回调中读取状态、正文长度和字段，结束后只保留复制出的字节。工作区独立于范围缓冲区，构建期间不要改写。空间不足时先前的 `measure` 结果可用于重新分配。
+4. [构造响应字段](examples/static_response.xl) 输出 `bytes 2-4/10`。测量和构建使用同一份计划、范围记录、实体信息和配置。多个区间需要指定 `boundary`。在同步回调中读取状态、正文长度和字段，结束后只保留复制出的字节。工作区独立于范围缓冲区，构建期间不要改写。`build` 遇到空间不足会抛错。`tryBuild` 返回是否构建成功及所需工作区字节数。空间不足时工作区保持原样，回调不会执行。无效参数和回调异常仍会抛出。
 
 ## 本机服务
 

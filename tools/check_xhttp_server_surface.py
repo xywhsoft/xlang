@@ -85,6 +85,9 @@ MAPPED = {
     "SseSend": "sendEvent",
     "SseSendEvent": "sendEvent",
     "SseSendComment": "sendComment",
+    "StaticPathWrite": "HttpStaticPath.measure HttpStaticPath.writeInto HttpStaticPath.tryWriteInto",
+    "StaticResponseBuild": "HttpStaticResponse.measure HttpStaticResponse.build "
+                           "HttpStaticResponse.tryBuild HttpStaticResponse.fieldAt",
     "StaticPathConfigInit": "HttpStaticPath.defaults",
     "StaticPathInit": "HttpStaticPath.open",
     "StaticPathMap": "HttpStaticPath.map HttpStaticPath.path",
@@ -150,10 +153,6 @@ LIMITED = {
     "ConnError": ("HttpConnection.raiseCause HttpConnectionInfo.raiseCause", "Raises a copy of the error."),
     "ConnRef": ("HttpConnection.retainInto", "One retained connection per slot."),
     "ConnDestroy": ("HttpConnectionSlot.close", "Releases the slot reference only."),
-    "StaticPathWrite": ("HttpStaticPath.measure HttpStaticPath.writeInto",
-                        "Explicit size query. Short capacity raises without returning size."),
-    "StaticResponseBuild": ("HttpStaticResponse.measure HttpStaticResponse.build HttpStaticResponse.fieldAt",
-                            "Scoped response. Short capacity raises. Measure first for the exact byte count."),
     "ServerConfigInit": ("HttpServer.defaults", "The listener template and stream options apply to every address. Per-endpoint overrides are not exposed."),
     "ServerStart": ("HttpServer.start HttpServer.startMany "
                      "HttpServer.startEvents HttpServer.startManyEvents",

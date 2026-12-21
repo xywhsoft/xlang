@@ -2,16 +2,18 @@ import "xhttp-server" as server
 
 func main(...) as int
     string path = "/assets/app.js"
-    // 先测量所需长度。这里得到的长度不含结尾的零字节。
-    auto status, size, directory = server.HttpStaticPath.measure(path, mount="/assets")
+    // 先尝试已有的缓冲区。长度不含结尾的零字节，容量不足时原内容不变。
+    auto output = Buffer(b"xxxxxx")
+    auto status, size, directory, written = server.HttpStaticPath.tryWriteInto(path, output, "/assets")
     assert status == server.XHTTP_STATIC_PATH_MATCH and not directory
-    auto output = Buffer()
-    assert output.resize(int(size) + 1)
-
-    auto written, used, slash = server.HttpStaticPath.writeInto(path, output, "/assets")
-    assert written == status and used == size and not slash
+    if not written then
+        assert output.toBytes() == b"xxxxxx"
+        assert output.resize(int(size) + 1)
+        auto retry, used, slash = server.HttpStaticPath.writeInto(path, output, "/assets")
+        assert retry == status and used == size and not slash
+    end
     // 转成文本前去掉结尾的零字节。
-    assert output.resize(int(used))
+    assert output.resize(int(size))
     println(output.text())
     return 0
 end

@@ -161,7 +161,10 @@ class ServiceSurfaceTests(unittest.TestCase):
     def test_static_surface(self):
         rows = language_functions(self.names, self.sources, self.implementation)
         self.assertEqual(rows["xrtHttpStaticPlanBuild"]["members"], ["HttpStaticPlan.build"])
-        self.assertEqual(rows["xrtHttpStaticPathWrite"]["status"], "limited")
+        self.assertEqual(rows["xrtHttpStaticPathWrite"]["status"], "mapped")
+        self.assertIn("HttpStaticPath.tryWriteInto", rows["xrtHttpStaticPathWrite"]["members"])
+        self.assertEqual(rows["xrtHttpStaticResponseBuild"]["status"], "mapped")
+        self.assertIn("HttpStaticResponse.tryBuild", rows["xrtHttpStaticResponseBuild"]["members"])
         self.assertIn("HttpStaticResponse.fieldAt", rows["xrtHttpStaticResponseBuild"]["members"])
         self.sources["src/static.xl"] = self.sources["src/static.xl"].replace("func fieldAt(", "func other(")
         with self.assertRaisesRegex(ValueError, "HttpStaticResponse.fieldAt"):
