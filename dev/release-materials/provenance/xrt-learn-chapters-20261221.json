@@ -1,0 +1,102 @@
+{
+  "packages": [
+    "xacme",
+    "xcron",
+    "xhttp",
+    "ximap",
+    "xmail",
+    "xmqtt",
+    "xpop3",
+    "xredis",
+    "xsmtp",
+    "xssh"
+  ],
+  "status": "candidate",
+  "revision": "c9c871d6130675a355031f05a961fd0224ddd7fd",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "unchangedInputs": {
+    "dev/extlibs/portable.lock.json": "e9aeae783bccbb87c40503aeca1b691a89a6cf7f37789e8d9e11941756d60432",
+    "dev/extlibs/xrt-integration/upstream.json": "175cf615513c2a9226a8312a9f974142285027e69423ebcb2085068f75f1211a",
+    "dev/release-materials/provenance/xrt-learn-http-20261221.json": "a464328023a2192fbbcf2a3bd17a2becb4bbce91befeb0539047a797cc3d7788",
+    "dev/release-materials/provenance/xrt-learn-mail-20261221.json": "9b8675a92f5755b00d10b20dbc629c7d322b7a730e7cc691ce2656f727683644",
+    "dev/release-materials/provenance/xrt-learn-utilities-20261221.json": "283cb81122d0d0a257b95034a9dce4396209fd163ec5b35d1ead0d4918f1b9c8",
+    "dev/release-materials/provenance/xrt-xhttp-request-text-20261221.json": "3b4ae22c393fa78f1b414a9c5426098cba42daa5b0310b65ee1e0c154522cfa7",
+    "examples/learn/catalog.json": "216a45315ae1386bd978758c7ff96a31c061ac9cbfcef8c202c4580b97873e97",
+    "tools/runtime_layout.py": "1a2a6bb2de3e447d67d908c79e479ac52c535e1a34a26276b206c41da8f112b9"
+  },
+  "sourceSha256": {
+    "tools/check_learning_examples.py": "9d03960703059fc374bf0f872246de5a50a4f036db8cbb5d097344af322376c3",
+    "tools/test_check_learning_examples.py": "f58966f26320a11843dbab33524e3e02e88c2b95d204dece3d8bb9b14dddf6bc"
+  },
+  "chapters": [
+    "extlibs/crontab",
+    "extlibs/mqtt",
+    "extlibs/redis",
+    "extlibs/xacme",
+    "extlibs/xhttp",
+    "extlibs/xhttp-body",
+    "extlibs/xhttp-body-async",
+    "extlibs/xhttp-body-codec",
+    "extlibs/xhttp-body-decode",
+    "extlibs/xhttp-body-stream",
+    "extlibs/xhttp-form-data",
+    "extlibs/xhttp-multipart",
+    "extlibs/xhttp-protocol",
+    "extlibs/xmail",
+    "extlibs/xssh"
+  ],
+  "unitTests": 8,
+  "byPackage": {
+    "xacme": 3,
+    "xcron": 3,
+    "xhttp": 21,
+    "ximap": 1,
+    "xmail": 5,
+    "xmqtt": 3,
+    "xpop3": 1,
+    "xredis": 4,
+    "xsmtp": 1,
+    "xssh": 4
+  },
+  "limits": [
+    "Only the selected chapters are validated. Other chapters and the installed runtime are unchanged."
+  ],
+  "courseCount": 46,
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "23ae2651f493a3400daa62adb66ffdedf28955cb713f2ef68ae147faf56ba0d4"
+    },
+    "checked": 46,
+    "jit": 46,
+    "standalone": 46
+  },
+  "linuxQemu": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "6cd1ad1bc7aa211633c3cbc7def45cf4bc4cdcb1272c0ceb01f4b5475111d11f",
+      "libxl.so": "daf1fbb66dd2fdda5e611ff478a9ccf4be8f02a1d85c2526b1a6a3bf2a65e327"
+    },
+    "checked": 46,
+    "jit": 46,
+    "standalone": 46
+  },
+  "evidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "evidenceSha256": {
+    "chapters145/candidate/chapters.json": "9e17327e4a1264a32ab72ce6baa4019e9407d6c1bf1c7404a5e70fcbae5abef2",
+    "chapters145/chapters.json": "9e17327e4a1264a32ab72ce6baa4019e9407d6c1bf1c7404a5e70fcbae5abef2",
+    "chapters145/qualified1.json": "a7179603d45ab079f60f51e8f45883b87fa8264023f7e8b39c94003b8fb4bd8f",
+    "chapters145/qualified1.log": "6cdca782f15729ed146e19922d294b9f4cf03782f4ba435c8e4f8b842118ae74",
+    "chapters145/unit2.log": "ad87062aefe66eff3d8f4b4e3ac815de4930a7f854e51952e7f276602b9e4b95",
+    "guest146/boot.py": "4d605217530aec746d3bc38390b85566f09285c9252f6ef81d45aab09cdcd53a",
+    "guest146/image.log": "087184ae036a3935440c0d052c381c4aac31649e62cb71f49a50d580b3ce560c",
+    "guest146/image.py": "e4d9a8f9d7e329c862e2b34e323710c2d9e21205f03b2987dd249c452407f444",
+    "guest146/qualify.py": "aac58a3aa9f5f26f7d2467bea2abfc8064052c0046269df9ae1db0fd1a9c1ab8",
+    "guest146/vm.log": "ed0f43c7490e4b5be9eec7924f78216e6791c4eabf8b0a523317e1aee282026c"
+  }
+}

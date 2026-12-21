@@ -4305,3 +4305,22 @@ Linux 回环测试曾在关闭调用时报告引擎仍有网络对象，另一�
 [HTTP 路线](../examples/learn/extlibs/xhttp/README.md)的 21 节课统一使用 `xhttp`。17 节课完成迁移，保留原路径与输出。URL、字段、媒体类型、正文、编码和流式生产端使用独立的释放操作。[异步读取](../examples/learn/extlibs/xhttp-body-async/01_await_body_chunks.xl)在同一工作任务内创建、读取和关闭正文，只通过通道传递独立字节串，避免将原生游标转移到其他线程。[流式课程](../examples/learn/extlibs/xhttp-body-stream/01_drain_full_stream.xl)在消费和释放分块后重试未入队的写入。
 
 [课程记录](../dev/release-materials/provenance/xrt-learn-http-20261221.json)同时复核四节既有表单和 multipart 课。Windows 与 Linux x64 虚拟机各通过 21 次检查、21 次 JIT 和 21 次独立 AOT。此处只统计选定的课程，使用配套候选运行包。
+
+## 2026-12-21 复跑 15 个章节的 46 节 XRT 课
+
+[学习检查工具](../tools/check_learning_examples.py)的 `--chapter` 参数按完整的“路线/章节”名称选择课程，保留同目录辅助文件、跨章节索引、编译结果和原输出的核对。默认仍检查整个目录。`--install` 会复制全部课程，所以即使指定章节也会先检查整个目录。
+
+将下面的 SDK 路径换成含有配套编译器和源码包的目录。从仓库根目录执行即可复跑同一组课程。
+
+```powershell
+$chapters = @(
+    "extlibs/crontab", "extlibs/mqtt", "extlibs/redis", "extlibs/xacme",
+    "extlibs/xhttp", "extlibs/xhttp-body", "extlibs/xhttp-body-async",
+    "extlibs/xhttp-body-codec", "extlibs/xhttp-body-decode", "extlibs/xhttp-body-stream",
+    "extlibs/xhttp-form-data", "extlibs/xhttp-multipart", "extlibs/xhttp-protocol",
+    "extlibs/xmail", "extlibs/xssh"
+)
+python tools/check_learning_examples.py --runtime ./sdk/win_x64 --aot --chapter @chapters
+```
+
+[统一复验](../dev/release-materials/provenance/xrt-learn-chapters-20261221.json)使用包含其他章节的完整学习目录。Windows 和 Linux x64 虚拟机各通过 8 项工具测试，以及 46 次源码检查、46 次 JIT、46 次独立 AOT。这组课程使用 10 个包，独立于 25 个包内的范例目录。

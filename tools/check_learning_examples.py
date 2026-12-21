@@ -45,14 +45,25 @@ def example_package_files(chapter, name):
     return files
 
 
-def load_catalog():
+def load_catalog(chapters=()):
     catalog = json.loads((SOURCE / 'catalog.json').read_text(encoding='utf-8'))
     if catalog['schema'] != 1:
         raise ValueError('Unsupported learning catalog schema')
 
     lessons = catalog['lessons']
+    scope = set(chapters)
+    if scope:
+        known = {'/'.join(row['path'].split('/')[:2]) for row in lessons}
+        if scope - known:
+            raise ValueError(f'Unknown chapter: {", ".join(sorted(scope - known))}')
+
+    def selected(path):
+        return not scope or '/'.join(path.parts[:2]) in scope
+
     paths = set()
     support = set()
+    if scope:
+        lessons = [row for row in lessons if selected(Path(row['path']))]
     for lesson in lessons:
         path = Path(lesson['path'])
         if (path.is_absolute() or len(path.parts) < 3 or path.parts[0] not in TRACKS
@@ -97,6 +108,8 @@ def load_catalog():
 
     sources = {path.relative_to(SOURCE) for path in SOURCE.rglob('*')
                if path != SOURCE / 'catalog.json' and path.suffix in COMPANION_SUFFIXES}
+    if scope:
+        sources = {path for path in sources if selected(path)}
     expected = paths | support
     if expected != sources:
         raise ValueError(f'Catalog/source mismatch: missing {expected - sources}, unlisted {sources - expected}')
@@ -105,6 +118,9 @@ def load_catalog():
     for index in SOURCE.rglob('README.md'):
         for link in re.findall(r'\]\(([^)]+\.xl)\)', index.read_text(encoding='utf-8')):
             links.add((index.parent / link).resolve().relative_to(SOURCE))
+    # A chapter's lessons may be linked by a shared index in a different chapter.
+    if scope:
+        links = {path for path in links if selected(path)}
     if paths - links or links - sources:
         raise ValueError(f'Learning index mismatch: missing {paths - links}, broken {links - sources}')
     return lessons
@@ -425,6 +441,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runtime', type=Path)
     parser.add_argument('--track', choices=TRACKS, action='append')
+    parser.add_argument('--chapter', action='extend', nargs='+', default=[], metavar='TRACK/CHAPTER',
+                        help='Check and run named chapters, e.g. extlibs/xmail extlibs/xhttp. '
+                             'Installation still validates and copies the full catalog.')
     parser.add_argument('--lesson', action='append', metavar='CATALOG_PATH',
                         help='Run a specific indexed lesson, repeat for several')
     parser.add_argument('--install', action='store_true', help='Copy the lessons into this runtime and check the copies')
@@ -443,7 +462,9 @@ def main():
         parser.error(f'Missing xlang compiler at {compiler}')
 
     selected = set(args.track or TRACKS)
-    lessons = load_catalog()
+    if args.install and args.chapter:
+        load_catalog()  # install_lessons copies every track
+    lessons = load_catalog(args.chapter)
     selected_lessons = set(args.lesson or ())
     missing = selected_lessons - {lesson['path'] for lesson in lessons}
     if missing:
@@ -455,6 +476,8 @@ def main():
               'installed': args.install,
               'runtimeSha256': {name: digest(runtime / name) for name in (compiler.name, *libraries)},
               'catalogSha256': digest(source_root / 'catalog.json'), 'lessons': [], 'skipped': []}
+    if args.chapter:
+        report['chapters'] = sorted(set(args.chapter))
     env = dict(os.environ, XLANG_PACKAGE_PATH=str(runtime / 'extlibs'))
 
     with tempfile.TemporaryDirectory(prefix='xlang-learning-') as directory:
