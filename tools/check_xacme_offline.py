@@ -17,6 +17,12 @@ CASES = {
     "examples/registry.xl": "5\nali\ncf\ntencent\naws\nhuawei",
     "examples/settings.xl": "30000 120000\ntrue",
     "examples/local_callback.xl": "true\nfalse",
+    "examples/propagation.xl": "true\ntrue",
+    "examples/cert_origin.xl": "unknown\nnew chain\nhttps://ca.example.test/directory",
+    "examples/update_grant.xl": "chain 1\nchain 2\n*.example.test",
+    "examples/account_store.xl": "true\ntrue",
+    "test/store_versions.xl": "xacme store versions passed",
+    "test/callback_retry.xl": "xacme callback retry passed",
     "test/registry.xl": "xacme allocation and retry passed",
 }
 
@@ -34,7 +40,10 @@ def verify_package(package):
     for key, spec in source["files"].items():
         if sha256(package / "upstream" / key) != spec["sha256"]:
             raise ValueError(f"modified XACME input {key}")
-    for path in ("xlang.package.json", "api-map.json", "src/xacme.xl", "native/xacme_impl.c", *CASES):
+    # Only lessons ship with a source package. Keep regression programs in
+    # the repository and check the selected package in each input report.
+    lessons = [rel for rel in CASES if rel.startswith("examples/")]
+    for path in ("xlang.package.json", "api-map.json", "src/xacme.xl", "native/xacme_impl.c", *lessons):
         if (package / path).read_text(encoding="utf8") != (PACKAGE / path).read_text(encoding="utf8"):
             raise ValueError(f"stale XACME candidate {path}")
 
@@ -73,13 +82,13 @@ def check(xl, out, source, pairs, warm):
         return image, dict(imageSha256=sha256(image), inputsSha256=sha256(inputs), imports=imports)
 
     for rel, expected in CASES.items():
-        program = package / rel
+        program = (PACKAGE if rel.startswith("test/") else package) / rel
         work = out / Path(rel).stem
         if work.name == "registry":
             work = out / (Path(rel).parent.name + "-registry")
         jit = run([xl, "run", program], out, compile_env, expected)
         image, case = build(work, program)
-        case.update(jit=jit, standalone=run([image], work, env, expected))
+        case.update(programSha256=sha256(program), jit=jit, standalone=run([image], work, env, expected))
         result["cases"][rel] = case
         print(rel, "qualified", flush=True)
 

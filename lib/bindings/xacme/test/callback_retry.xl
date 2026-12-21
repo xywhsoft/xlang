@@ -1,0 +1,53 @@
+import xacme
+
+// The callbacks must stay live after their defining stack frame is gone.
+func makeProvider() as xacme.DnsProvider
+    string record = ""
+    int checks = 0
+    auto add = func(string name, string value) as bool
+        assert record == ""
+        record = value
+        return true
+    end
+    auto remove = func(string name, string value) as bool
+        assert record == value and checks == 3
+        record = ""
+        return true
+    end
+    auto check = func(string name, string value) as bool
+        checks += 1
+        if checks == 1 then throw ValueError "local check failed" end
+        return record == value
+    end
+    return xacme.DnsProvider.Custom("retry", add, remove, check)
+end
+
+func main(...) as int
+    auto provider = makeProvider()
+    string host = "_acme-challenge.example.test"
+    try
+        assert provider.Id == "retry" and provider.Validate()
+        assert provider.Add(host, "test")
+        bool raised = false
+        try
+            provider.Propagate(host, "test")
+        catch ValueError
+            raised = true
+        end
+        assert raised
+        bool rejected = false
+        try
+            provider.Propagate(host, "other")
+        catch Error
+            rejected = true
+        end
+        assert rejected
+        assert provider.Propagate(host, "test")
+        assert provider.Remove(host, "test")
+    finally
+        assert provider.Unit() and provider.Unit()
+    end
+    assert xacme.CleanupPending(5000) == 0
+    println("xacme callback retry passed")
+    return 0
+end

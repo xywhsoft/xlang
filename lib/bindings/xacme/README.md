@@ -1,6 +1,6 @@
 # xacme
 
-初次使用可从[三个离线练习](examples/README.md)开始。
+初次使用可从[七个离线练习](examples/README.md)开始。
 以 XRT XACME 为准的类型化 OOP 绑定。旧 `acme` 包、示例和设计稿已删除，不保留兼容接口。
 协议、JWS、TLS、五家 DNS provider、Store 和 Obtain 均直接使用上游实现。
 快照提交及校验值见 [source.json](upstream/source.json)，43 个公开函数的映射及
@@ -46,7 +46,7 @@ end
   Unit 释放本地上下文，不删除云端 TXT 记录。
 * `DnsProvider.Custom(id, add, remove[, propagate])` 接受 `func(string,string) as bool`。
   包内完成 xcall 绑定、异常传递和闭包追踪；提供传播回调时自动设置能力位。
-  回调同步执行，false 表示失败，不自动重放 DNS 写操作。
+  回调同步执行。返回 false 会使操作抛出异常，回调直接抛出的异常会传给调用者。失败后由应用决定是否重试，库不会自动重放 DNS 写操作。
 * `Store.SaveAccount/LoadAccount/SaveCert/LoadCert/LoadCertCa/SaveGrant/LoadGrant/ListDomains/NeedRenew`
   直接调用上游存储接口。root 显式传入；原子版本发布、通配符编码和 ListDomains 的
   capacity 语义与 C 一致。
@@ -103,4 +103,4 @@ python3 tools/check_xacme.py --directory build/xacme-check --xrt /path/to/xrt --
 
 隔离重建的 Windows 和 Linux 运行树均通过默认导入、六组 JIT 和独立 AOT 用例及下游共享模块验收。`check_xacme.py` 使用 `--cli` 和 `--default-package` 验证配套运行树。 [Windows 回执](../../../dev/release-materials/provenance/xrt-xacme-default-win-candidate-20261204.json) · [Windows 共享模块回执](../../../dev/release-materials/provenance/xrt-xacme-shared-consumer-win-20261204.json) · [Linux 回执](../../../dev/release-materials/provenance/xrt-xacme-default-linux-candidate-20261204.json)
 
-[循序练习](examples/README.md)涵盖服务商枚举、配置、内存回调和本地账户读取。
+[循序练习](examples/README.md)涵盖服务商枚举、配置、回调、传播检查、证书来源、成对更新和按目录保存账户。最后一课演示读取已有账户。

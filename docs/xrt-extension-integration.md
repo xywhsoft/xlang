@@ -153,7 +153,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-[本批验收](../dev/release-materials/provenance/xrt-xllm-transport-20261221.json)覆盖的 25 个源码包共有 713 个范例、1055 个测试、184 个性能测试和 183 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
+[本批验收](../dev/release-materials/provenance/xrt-xacme-offline-20261221.json)覆盖的 25 个源码包共有 717 个范例、1057 个测试、184 个性能测试和 183 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
@@ -161,7 +161,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | --- | --- | --- | --- |
 | 1 | `xjwt` | | 候选覆盖 24 个函数。[6 个离线范例和 5 项契约测试](../dev/release-materials/provenance/xrt-xjwt-lessons-20261221.json)已在 Windows 和 Linux 验证源码、自动选择、静态和动态包。资源开销和正式交付待完成 |
 | 1 | `xoauth2` | `xjwt` | 27/27 个函数、34 条语言签名和 14 个常量已核对。8 个离线范例。覆盖自定义回调、独立传输、回环与模拟微信资料。在线服务商、性能差距和正式交付待验收。[传输和回调验收记录](../dev/release-materials/provenance/xrt-xoauth2-transport-candidate-20261220.json) |
-| 1 | `xacme` | | 最新源码已纳入仓库，核对 43 个函数和 38 个常量。Windows 和 Linux 隔离重建的运行树通过默认导入、JIT、独立 AOT 和下游共享模块验收。原生静态与动态变体、成本及正式交付待验收 |
+| 1 | `xacme` | | 已核对 43 个函数和 38 个常量。[八个范例](../lib/bindings/xacme/examples/README.md)中有七个可以直接离线运行。Windows 和 Linux 均通过[源码包与默认安装包验收](../dev/release-materials/provenance/xrt-xacme-offline-20261221.json)。独立原生变体、额外分配与交付待处理 |
 | 2 | `xhttp` | | 719/719 个原生函数导出并可从公开语言接口静态追踪。84 个范例。覆盖结构化字段、Link、Via、Forwarded、Cookie、SSE、消息准备与正文移交等。已验证[定长正文填充回调](../dev/release-materials/provenance/xrt-xhttp-body-fill-20261221.json)。支持[按需生成和重放正文](../dev/release-materials/provenance/xrt-xhttp-body-source-20261221.json)。完整行为、成本和旧包迁移仍待验收。[消息与正文验收记录](../dev/release-materials/provenance/xrt-xhttp-message-candidate-20261220.json) |
 | 2 | `xhttp-policy` | `xhttp` | 134/134 个原生函数导出并可从公开语言接口静态追踪。18 个范例。覆盖重定向、重试、Cookie Jar、缓存决策、验证、失效、范围片段、内存存储、只读视图、[自定义缓存后端](../dev/release-materials/provenance/xrt-xhttp-policy-custom-cache-20261221.json)和 Digest。公共后缀回调和完整行为仍待验收。[策略与缓存验收记录](../dev/release-materials/provenance/xrt-xhttp-policy-digest-candidate-20261220.json) |
 | 2 | `xhttp-client` | `xhttp`, `xhttp-policy` | 87/87 个原生函数可从公开语言接口静态追踪。13 个范例。覆盖 HTTP、HTTPS、连接池、重试、缓存、异步正文和响应、SSE、共享解析器、Worker 借用和升级后的 TCP/TLS 流调用。[按需生成的 PUT 正文](../lib/bindings/xhttp-client/test/generated_retry.xl)已通过重试验证。旧包迁移和完整性能验收待完成。[客户端验收记录](../dev/release-materials/provenance/xrt-xhttp-client-stream-candidate-20261220.json) |
@@ -4227,3 +4227,11 @@ Linux 回环测试曾在关闭调用时报告引擎仍有网络对象，另一�
 | 同时指定快照并拒绝空地址 | 0.759 | 13.247 | 3 |
 
 独立信号和创建客户端仍有额外开销。快照类型依赖配套 SDK，跨版本兼容性、外部服务和正式交付仍待验证。
+
+## 2026-12-21 XACME 回调与本地存储
+
+[七个离线范例](../lib/bindings/xacme/examples/README.md)覆盖服务商枚举、配置、内存回调、传播结果检查、证书来源、成对更新证书材料和按目录保存账户。存储练习只写入各自的临时目录，使用普通演示文字，最后清理目录。第八课读取已有账户，需要预先准备测试存储。
+
+[回归记录](../dev/release-materials/provenance/xrt-xacme-offline-20261221.json)覆盖七个离线范例和三个测试。包括回调抛出异常和返回 false 后重试、通配符域名往返、枚举容量不足与旧版本保留。检查器从包内运行范例，从仓库读取测试，再按编译输入核对实际使用的包。Windows 和 Linux x64 虚拟机分别完成 20 次 JIT、20 次独立 AOT 和 8 次共享模块卸载。
+
+服务商数量与标识两项对照分别在 Windows 运行 6 对进程，Linux 运行 3 对。每个进程先测一次，再测 1000 次。查询数量没有额外分配，读取标识仍比手写 C 多一次 XRT 分配。两端均使用宿主内置的 XACME，未验证单独的原生静态库和动态库，也未访问外部 DNS 或证书服务。

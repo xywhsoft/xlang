@@ -1,0 +1,35 @@
+import xacme
+
+// 用一个内存记录模拟写入、检查传播结果、移除三步。
+func main(...) as int
+    string record = ""
+    string name = "_acme-challenge.example.test"
+    auto add = func(string host, string value) as bool
+        if host != name or record != "" then return false end
+        record = value
+        return true
+    end
+    auto visible = func(string host, string value) as bool
+        return host == name and record == value
+    end
+    auto remove = func(string host, string value) as bool
+        if host != name or record != value then return false end
+        record = ""
+        return true
+    end
+
+    auto dns = xacme.DnsProvider.Custom("offline", add, remove, visible)
+    try
+        assert dns.Validate() and dns.Caps == xacme.XACME_DNS_CAP_PROPAGATE
+        assert dns.Add(name, "lesson")
+        try
+            println(dns.Propagate(name, "lesson"))
+        finally
+            assert dns.Remove(name, "lesson")
+        end
+        println(record == "")
+    finally
+        assert dns.Unit()
+    end
+    return 0
+end

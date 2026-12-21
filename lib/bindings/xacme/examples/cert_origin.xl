@@ -1,0 +1,21 @@
+import xacme
+
+// 临时存储只放演示文本。先模拟缺少来源的旧证书，再记录签发目录。
+func main(...) as int
+    string root = dir.temp(prefix="xacme-origin-")
+    try
+        string domain = "example.test"
+        assert xacme.Store.SaveCert(root, domain, "old chain", "")
+        if xacme.Store.LoadCertCa(root, domain) == null then
+            println("unknown")
+        end
+
+        string directory = "https://ca.example.test/directory"
+        assert xacme.Store.SaveCert(root, domain, "new chain", directory)
+        println(xacme.Store.LoadCert(root, domain))
+        println(xacme.Store.LoadCertCa(root, domain) ?? "unknown")
+    finally
+        assert dir.delete(root)
+    end
+    return 0
+end

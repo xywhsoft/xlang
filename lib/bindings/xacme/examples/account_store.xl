@@ -1,0 +1,19 @@
+import xacme
+
+// 两个签发目录共用一个临时存储。用普通文字模拟账户材料。
+func main(...) as int
+    string root = dir.temp(prefix="xacme-account-")
+    try
+        string first = "https://one.example.test/directory"
+        string second = "https://two.example.test/directory"
+        assert xacme.Store.SaveAccount(root, first, "sample A")
+        assert xacme.Store.SaveAccount(root, second, "sample B")
+        assert xacme.Store.SaveAccount(root, first, "sample C")
+
+        println(xacme.Store.LoadAccount(root, first) == "sample C")
+        println(xacme.Store.LoadAccount(root, second) == "sample B")
+    finally
+        assert dir.delete(root)
+    end
+    return 0
+end

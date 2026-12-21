@@ -1,0 +1,24 @@
+import xacme
+
+// 每次发布一整对演示文本，仅读取当前版本。不要输出真实私钥。
+func main(...) as int
+    string root = dir.temp(prefix="xacme-update-")
+    try
+        string domain = "*.example.test"
+        assert xacme.Store.SaveGrant(root, domain, "chain 1", "sample 1")
+        auto first, previous = xacme.Store.LoadGrant(root, domain)
+
+        assert xacme.Store.SaveGrant(root, domain, "chain 2", "sample 2")
+        auto current, latest = xacme.Store.LoadGrant(root, domain)
+        assert previous == "sample 1" and latest == "sample 2"
+        println(first)
+        println(current)
+
+        // 同一通配符域名只占一个位置，历史版本不占用容量。
+        var domains = xacme.Store.ListDomains(root, 1)
+        println(domains[0])
+    finally
+        assert dir.delete(root)
+    end
+    return 0
+end

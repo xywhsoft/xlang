@@ -1,0 +1,38 @@
+import xacme
+
+func main(...) as int
+    string root = dir.temp(prefix="xacme-grants-")
+    try
+        string base = "example.test"
+        string wildcard = "*.example.test"
+        string origin = "https://ca.example.test/directory"
+        assert xacme.Store.SaveGrant(root, base, "base", "fixture", origin)
+        assert xacme.Store.SaveGrant(root, wildcard, "chain-a", "a")
+        assert xacme.Store.LoadCertCa(root, wildcard) == null
+        auto oldChain, oldKey = xacme.Store.LoadGrant(root, wildcard)
+        assert xacme.Store.SaveGrant(root, wildcard, "chain-b", "b", origin)
+        auto chain, key = xacme.Store.LoadGrant(root, wildcard)
+        assert oldChain == "chain-a" and oldKey == "a"
+        assert chain == "chain-b" and key == "b"
+        assert xacme.Store.LoadCert(root, base) == "base"
+        assert xacme.Store.LoadCert(root, wildcard) == chain
+        auto loaded = xacme.Store.LoadCertCa(root, wildcard)
+        assert loaded != null and loaded == origin
+
+        bool shortBuffer = false
+        try
+            xacme.Store.ListDomains(root, 1)
+        catch Error
+            shortBuffer = true
+        end
+        assert shortBuffer
+        var domains = xacme.Store.ListDomains(root, 2)
+        assert domains.length == 2
+        assert (domains[0] == base and domains[1] == wildcard) or (domains[0] == wildcard and domains[1] == base)
+    finally
+        assert dir.delete(root)
+    end
+    assert not dir.exists(root)
+    println("xacme store versions passed")
+    return 0
+end
