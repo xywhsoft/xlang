@@ -2,6 +2,8 @@
 #pragma once
 #include <stdio.h>
 
+size_t xl_yaml_test_read(void *data, size_t size, size_t count, FILE *file);
+#define fread xl_yaml_test_read
 int xl_yaml_test_flush(FILE *file);
 int xl_yaml_test_close(FILE *file);
 #define fflush xl_yaml_test_flush

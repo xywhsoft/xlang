@@ -1,0 +1,80 @@
+import yaml
+
+func main(...)
+    auto path = env.get("XLANG_YAML_OUTPUT") ?? ""
+    auto doc = yaml.parse("zone: 西区\nstops: [W3, W5, W6]\n")
+    doc.emitFile(path)
+    auto source = string.bytes(doc.emit())
+    doc.close()
+    auto original = yaml.blake3File(path)
+    assert original == yaml.blake3(source)
+    auto handle = yaml.Blake3Hasher()
+    handle.update(b"ignored")
+    assert handle.hashFile(path) == original and handle.digest() == original
+    int refused = 0
+    try
+        handle.hashFile(path + ".missing")
+    catch RuntimeError
+        refused += 1
+    end
+    assert handle.digest() == yaml.blake3(b"")
+    assert handle.hashFile(path) == original
+    try
+        handle.hashFile(path + "\0suffix")
+    catch ValueError
+        refused += 1
+    end
+    assert handle.digest() == original
+    handle.close()
+    try
+        handle.update(b"x")
+    catch RuntimeError
+        refused += 1
+    end
+    try
+        handle.digest()
+    catch RuntimeError
+        refused += 1
+    end
+    try
+        handle.reset()
+    catch RuntimeError
+        refused += 1
+    end
+    try
+        handle.hash(b"")
+    catch RuntimeError
+        refused += 1
+    end
+    try
+        handle.hashFile(path)
+    catch RuntimeError
+        refused += 1
+    end
+    for name in ["unknown", "portable\0other"]
+        try
+            yaml.Blake3Hasher(name)
+        catch ValueError
+            refused += 1
+        end
+    end
+    for count in [-2, 65]
+        try
+            yaml.Blake3Hasher("", count)
+        catch ValueError
+            refused += 1
+        end
+    end
+    try
+        yaml.Blake3Hasher.keyed(b"short")
+    catch ValueError
+        refused += 1
+    end
+    try
+        yaml.Blake3Hasher.forContext(b"")
+    catch ValueError
+        refused += 1
+    end
+    assert refused == 13
+    println("YAML BLAKE3 files and lifetime ok")
+end

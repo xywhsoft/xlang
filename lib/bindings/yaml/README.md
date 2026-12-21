@@ -2,6 +2,27 @@
 
 `yaml` 使用 [libfyaml 0.9.6](https://github.com/pantoniou/libfyaml/releases/tag/v0.9.6) 的 YAML 1.2 文档解析器和输出器。`tools/stage_yaml_extlib.py` 固定源码归档的 SHA-256，并保留上游 MIT 许可。
 
+## 检测配置文件内容变化
+
+[按内容更新线路](examples/config_changes.xl)依次接收三份配置，其中前两份相同。比较
+`yaml.blake3(string.bytes(source))` 后只解析两次，输出 `north 2` 和 `west 3`。
+摘要针对原始字节，注释、空格和换行改变也会产生不同输入。
+
+- `yaml.blake3(data)` 接受字节串，`yaml.blake3File(path)` 按二进制读取文件，
+  结果都是 32 字节的独立副本。文件名使用 UTF-8。文件接口以 16 KiB 分块读取，
+  检查读取和关闭结果。它不使用上游的文件映射，文件名 `-` 按普通路径处理。
+- `yaml.Blake3Hasher()` 适合分段处理。反复 `update(data)` 追加数据，`digest()`
+  取得当前结果后可继续追加。`reset()` 清空输入并保留模式。`hash(data)` 和
+  `hashFile(path)` 替换整个输入。打开、读取或关闭失败时抛出 `RuntimeError`，
+  此时状态已重置。路径为空或含零字节时抛出 `ValueError`，不改变原有输入。
+- `Blake3Hasher.keyed(key)` 接受 32 字节的密钥，`Blake3Hasher.forContext(context)`
+  接受非空上下文字节。三种构造方式都可以指定 `backend` 和 `threads`。
+  `yaml.blake3Backends()` 列出可用后端，空名称自动选择。线程数默认为 -1，关闭内部并行。
+  0 由 SDK 选择，1 至 64 指定工作线程数。同一实例应由同一调用方顺序使用。
+- 用完调用 `close()`。关闭后仍可使用先前的结果。测试使用
+  [BLAKE3 公开测试向量](https://github.com/BLAKE3-team/BLAKE3/blob/master/test_vectors/test_vectors.json)
+  的空输入和单字节输入，另测 128 KiB 分段读取、无效参数、文件出错与重试。
+
 ## 修改锚点前检查引用
 
 [检查重试策略的影响](examples/anchor_impact.xl)里有两份同名的 `&retry` 策略。第一份影响

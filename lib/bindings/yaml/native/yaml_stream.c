@@ -282,6 +282,7 @@ XL_YAML_API void *xl_yaml_reader_input(unsigned flags, XlYamlInput input, void *
 }
 
 #include "yaml_tree_builder.inc"
+#include "yaml_blake3.inc"
 #include "yaml_arena.inc"
 #include "yaml_size.inc"
 #include "yaml_cursor.inc"

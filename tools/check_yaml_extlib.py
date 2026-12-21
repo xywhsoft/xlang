@@ -128,7 +128,15 @@ def check_bindings(package, manifest, binary, source_root, windows, work, env):
     # Neither the fixed linear arena nor its deduplicating child supports individual frees.
     if len(allocator_names) != 23 or allocator_names ^ allocator_calls != {'fy_allocator_free'}:
         raise ValueError(f'Allocator API mismatch: {sorted(allocator_names ^ allocator_calls)}')
+    digest = (package / 'include/libfyaml/libfyaml-blake3.h').read_text(encoding='utf-8')
+    digest_names = set(re.findall(r'^(fy_blake3_\w+)\(', digest, re.M))
+    digest_source = (source_root / 'native/yaml_blake3.inc').read_text(encoding='utf-8')
+    digest_calls = set(re.findall(r'\b(fy_blake3_\w+)\(', digest_source))
+    # File hashing uses the incremental calls with checked binary I/O.
+    if len(digest_names) != 8 or digest_names ^ digest_calls != {'fy_blake3_hash_file'}:
+        raise ValueError(f'Digest API mismatch: {sorted(digest_names ^ digest_calls)}')
     return {'builder_header_calls': sorted(builder_calls),
+            'digest_header_calls': sorted(digest_calls),
             'allocator_header_calls': sorted(allocator_calls),
             'size_header_calls': sorted(size_names), 'composer_header_calls': sorted(path_names), 'dociter_header_calls': sorted(iterator_names), 'case': 'bindings', 'direct': sorted(direct), 'inline': inline,
             'bridge_imports': len(bridge), 'callback_casts': casts, 'path_header_calls': sorted(declared)}
@@ -198,6 +206,8 @@ def main():
                 'test/mixed_pool_errors.xl': 'YAML mixed pool validation and reservations ok',
                 'test/pool.xl': 'YAML parallel results in order ok',
                 'test/pool_jobs.xl': 'YAML reserved workers and close ordering ok',
+                'test/blake3.xl': 'YAML BLAKE3 modes and streams ok',
+                'test/blake3_files.xl': 'YAML BLAKE3 files and lifetime ok',
                 'test/anchor_references.xl': 'YAML anchor identity and direct aliases ok',
                 'test/anchor_reference_errors.xl': 'YAML anchor document guards ok',
                 'test/node_diagnostic.xl': 'YAML structured validation locations ok',
@@ -242,6 +252,7 @@ def main():
              ('examples/manifests.xl', 'api app:2\napi metrics:1\nworker jobs:3\n2 services, 3 images'),
              ('examples/validate_stock.xl', 'YAML stock validation ok'),
              ('examples/lint_port.xl', 'service.yml:2:7: error: Expected port 1 to 65535\nport: 70000\n      ^~~~~'),
+             ('examples/config_changes.xl', 'north 2\nwest 3'),
              ('examples/anchor_impact.xl', 'Retry policy affects /build, /test'),
              ('examples/check_quantity.xl', '2,11 Quantity must be positive'),
              ('examples/shipment_manifest.xl', 'B17 East West 10'),
@@ -287,6 +298,7 @@ def main():
         inputs += [archive, source_root / 'native/yaml_binding.c', source_root / 'native/yaml_stream.c',
                    source_root / 'native/yaml_binding.h', source_root / 'native/yaml_cursor.inc',
                    source_root / 'native/yaml_preview.c',
+                   source_root / 'native/yaml_blake3.inc',
                    source_root / 'native/yaml_arena.inc', source_root / 'native/yaml_tree_builder.inc',
                    source_root / 'native/yaml_tree_writer.inc', source_root / 'native/yaml_pool.inc',
                    source_root / 'native/yaml_size.inc',
@@ -338,7 +350,7 @@ def main():
             run([cli, 'run', source], cli.parent, jit, output, timeout=args.timeout)
             run([cli, 'build', source, '-o', executable], cli.parent, compiler_env, timeout=args.timeout)
             run([executable], deployed, aot, output, timeout=args.timeout)
-            if relative in ('test/file_output.xl', 'test/file_output_errors.xl', 'examples/dispatch_plan.xl'):
+            if relative in ('test/blake3_files.xl', 'test/file_output.xl', 'test/file_output_errors.xl', 'examples/dispatch_plan.xl'):
                 data = Path(jit['XLANG_YAML_OUTPUT']).read_bytes()
                 if not data or data != Path(aot['XLANG_YAML_OUTPUT']).read_bytes():
                     raise ValueError(f'Inconsistent JIT and AOT file output for {relative}')
@@ -384,7 +396,8 @@ def main():
                             'tree_directive_faults': True, 'tree_stream_faults': True,
                             'pool_input_faults': True, 'pool_join_lifetime': True,
                             'prefix_input_faults': True, 'writer_body_faults': True,
-                            'node_diagnostic_restore': True})
+                            'node_diagnostic_restore': True,
+                            'digest_io_recovery': True})
         version = run([cli, '--version'], cli.parent, compiler_env)
 
     for path, before in input_hashes.items():

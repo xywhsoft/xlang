@@ -53,7 +53,7 @@ def main():
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--jobs', type=int, default=4)
     parser.add_argument('--runtime-include', type=Path, help='xlang SDK include root for the callback owner ABI')
-    parser.add_argument('--package-version', default='2.40.0')
+    parser.add_argument('--package-version', default='2.41.0')
     args = parser.parse_args()
     host = platform.system()
     if host not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
@@ -78,7 +78,7 @@ def main():
     options = (['-DXL_YAML_BUILD_DLL', '-static-libgcc'] if windows else
                ['-D_POSIX_C_SOURCE=200809L', '-fPIC', '-pthread', '-Wl,-z,defs'])
     sources = ['src/yaml.xl', 'src/stream.xl', 'src/cursor.xl', 'src/diagnostics.xl', 'src/metadata.xl', 'src/options.xl',
-               'src/byte_set.xl', 'src/arena.xl', 'src/sizes.xl', 'src/tree.xl', 'src/path.xl', 'src/walk.xl', 'src/compose.xl', 'src/pool.xl']
+               'src/byte_set.xl', 'src/arena.xl', 'src/sizes.xl', 'src/tree.xl', 'src/path.xl', 'src/walk.xl', 'src/compose.xl', 'src/pool.xl', 'src/blake3.xl']
     if windows:
         # The static upstream archive does not mark its API for PE export.
         direct = {name for unit in sources for name in
@@ -103,7 +103,7 @@ def main():
     public_headers.mkdir()
     for header in ('libfyaml-core.h', 'libfyaml-path-exec.h', 'libfyaml-util.h', 'libfyaml-dociter.h',
                    'libfyaml-composer.h', 'libfyaml-vlsize.h', 'libfyaml-allocator.h', 'libfyaml-docbuild.h',
-                   'libfyaml-thread.h'):
+                   'libfyaml-thread.h', 'libfyaml-blake3.h'):
         shutil.copy2(source / 'include/libfyaml' / header, public_headers)
     shutil.copytree(BINDING / 'examples', destination / 'examples')
     tests = ['test/boundaries.xl', 'test/stream.xl', 'test/edit.xl', 'test/metadata.xl',
@@ -128,6 +128,7 @@ def main():
              'test/pool.xl', 'test/pool_jobs.xl',
              'test/mixed_pool.xl', 'test/mixed_pool_errors.xl',
              'test/prefix.xl', 'test/prefix_errors.xl',
+             'test/blake3.xl', 'test/blake3_files.xl',
              'test/anchor_references.xl', 'test/anchor_reference_errors.xl',
              'test/node_diagnostic.xl', 'test/node_diagnostic_errors.xl',
              'test/writer_body.xl', 'test/writer_body_errors.xl',

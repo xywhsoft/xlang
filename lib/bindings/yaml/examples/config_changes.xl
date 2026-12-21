@@ -1,0 +1,20 @@
+import yaml
+
+// Reparse a route only when its source bytes have changed.
+func main(...)
+    string first = "dock: north\nstops: [N1, N2]\n"
+    string second = "dock: west\nstops: [W1, W2, W3]\n"
+    bytes previous = b""
+    for source in [first, first, second]
+        auto current = yaml.blake3(string.bytes(source))
+        if current != previous then
+            auto doc = yaml.parse(source)
+            try
+                println((doc.scalar("/dock") ?? "") + " " + string(doc.count("/stops")))
+                previous = current
+            finally
+                doc.close()
+            end
+        end
+    end
+end

@@ -1,0 +1,108 @@
+extern "xl_yaml_blake3_backend" @header("yaml_io_abi.h") @no_raise @c_result("cstring") func _digestBackend(string previous) as string?
+extern "xl_yaml_blake3_open" @header("yaml_io_abi.h") @no_raise @c_span(3,"const uint8_t*","size_t") @c_outputs(-1,5) func _digestOpen(string backend, c_int threads, c_int mode, bytes seed) as (c_int,point)
+extern "xl_yaml_blake3_close" @header("yaml_io_abi.h") @no_raise func _digestClose(point hasher)
+extern "xl_yaml_blake3_reset" @header("yaml_io_abi.h") @no_raise func _digestReset(point hasher)
+extern "xl_yaml_blake3_update" @header("yaml_io_abi.h") @no_raise @c_span(1,"const uint8_t*","size_t") func _digestUpdate(point hasher, bytes data)
+extern "xl_yaml_blake3_finish" @header("yaml_io_abi.h") @no_raise @c_output(1) @c_output_view(1,"bytes") func _digestFinish(point hasher) as bytes
+extern "xl_yaml_blake3_hash" @header("yaml_io_abi.h") @no_raise @c_span(1,"const uint8_t*","size_t") @c_output(3) @c_output_view(3,"bytes") func _digestHash(point hasher, bytes data) as bytes
+extern "xl_yaml_blake3_file" @header("yaml_io_abi.h") @no_raise func _digestFile(point hasher, string path) as c_int
+
+export func blake3Backends() as array<string>
+    array<string> result = []
+    string previous = ""
+    while true
+        auto name = _digestBackend(previous)
+        if name == null then break end
+        result.push(name)
+        previous = name
+    end
+    return result
+end
+
+func newYamlDigest(string backend, int threads, c_int mode, bytes seed) as point
+    if threads < -1 or threads > 64 or string.indexOf(backend, "\0", false, string.byteLen(backend), 1) >= 0 then
+        throw ValueError "Invalid BLAKE3 thread count or backend"
+    end
+    auto code, handle = _digestOpen(backend, c_int(threads), mode, seed)
+    if code == -1 then throw ValueError "Invalid BLAKE3 backend, key or context" end
+    if code != 0 or handle == null then throw RuntimeError "Unable to initialize BLAKE3" end
+    return handle
+end
+
+export class Blake3Hasher
+    private point handle
+
+    create(string backend="", int threads=-1)
+        self.handle = newYamlDigest(backend, threads, 0, b"")
+    end
+
+    private create(string backend, int threads, c_int mode, bytes seed)
+        self.handle = newYamlDigest(backend, threads, mode, seed)
+    end
+
+    static func keyed(bytes key, string backend="", int threads=-1) as Blake3Hasher
+        return Blake3Hasher(backend, threads, 1, key)
+    end
+
+    static func forContext(bytes context, string backend="", int threads=-1) as Blake3Hasher
+        return Blake3Hasher(backend, threads, 2, context)
+    end
+
+    destroy()
+        _digestClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _digestClose(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "BLAKE3 hasher is closed" end
+        return self.handle
+    end
+
+    func reset()
+        _digestReset(self.checked())
+    end
+
+    func update(bytes data)
+        _digestUpdate(self.checked(), data)
+    end
+
+    // Snapshot the stream so far. More updates can follow.
+    func digest() as bytes
+        return _digestFinish(self.checked())
+    end
+
+    // Both whole-input operations replace the current stream.
+    func hash(bytes data) as bytes
+        return _digestHash(self.checked(), data)
+    end
+
+    func hashFile(string path) as bytes
+        auto handle = self.checked()
+        checkYamlFilename(path)
+        if _digestFile(handle, path) != 0 then throw RuntimeError "Unable to read BLAKE3 input file" end
+        return _digestFinish(handle)
+    end
+end
+
+export func blake3(bytes data) as bytes
+    auto hasher = Blake3Hasher()
+    try
+        return hasher.hash(data)
+    finally
+        hasher.close()
+    end
+end
+
+export func blake3File(string path) as bytes
+    auto hasher = Blake3Hasher()
+    try
+        return hasher.hashFile(path)
+    finally
+        hasher.close()
+    end
+end

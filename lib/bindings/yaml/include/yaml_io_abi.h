@@ -18,6 +18,15 @@ size_t xl_yaml_set_count(void *handle);
 int xl_yaml_set_key(void *handle, const uint8_t *a, size_t n, const uint8_t *b, size_t m, int add);
 int xl_yaml_set_reset(void *handle);
 
+const char *xl_yaml_blake3_backend(const char *previous);
+int xl_yaml_blake3_open(const char *backend, int threads, int mode, const uint8_t *seed, size_t size, void **out);
+void xl_yaml_blake3_close(void *hasher);
+void xl_yaml_blake3_reset(void *hasher);
+void xl_yaml_blake3_update(void *hasher, const uint8_t *data, size_t size);
+void xl_yaml_blake3_finish(void *hasher, xbytesview *out);
+void xl_yaml_blake3_hash(void *hasher, const uint8_t *data, size_t size, xbytesview *out);
+int xl_yaml_blake3_file(void *hasher, const char *path);
+
 const char *xl_yaml_allocator_next(const char *previous);
 int xl_yaml_allocator_available(const char *name);
 void *xl_yaml_arena_open(size_t capacity, int in_place);

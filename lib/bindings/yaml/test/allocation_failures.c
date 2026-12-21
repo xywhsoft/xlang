@@ -112,6 +112,41 @@ static void check_body_failures(void)
 
 static int fail_io, flushes, closes;
 
+static int reads;
+
+size_t xl_yaml_test_read(void *data, size_t size, size_t count, FILE *file)
+{
+    if (fail_io == 3) {
+        if (++reads > 1) return 0;
+        return fread(data, size, 1, file);
+    }
+    return fread(data, size, count, file);
+}
+
+static void check_digest_io(void)
+{
+    void *hasher = NULL;
+    assert(!xl_yaml_blake3_open("", -1, 0, NULL, 0, &hasher) && hasher);
+    xbytesview digest;
+    xl_yaml_blake3_finish(hasher, &digest);
+    assert(digest.Size == 32 && digest.Data);
+    uint8_t empty[32];
+    memcpy(empty, digest.Data, sizeof(empty));
+    for (int mode = 2; mode <= 3; ++mode) {
+        fail_io = mode;
+        closes = reads = 0;
+        assert(xl_yaml_blake3_file(hasher, __FILE__) == -1);
+        assert(closes == 1 && (mode != 3 || reads == 2));
+        xl_yaml_blake3_finish(hasher, &digest);
+        assert(digest.Size == 32 && !memcmp(empty, digest.Data, sizeof(empty)));
+    }
+    fail_io = closes = 0;
+    assert(!xl_yaml_blake3_file(hasher, __FILE__) && closes == 1);
+    xl_yaml_blake3_finish(hasher, &digest);
+    assert(digest.Size == 32 && memcmp(empty, digest.Data, sizeof(empty)));
+    xl_yaml_blake3_close(hasher);
+}
+
 int xl_yaml_test_flush(FILE *file)
 {
     ++flushes;
@@ -1510,6 +1545,9 @@ int main(void)
     check_log_capture();
     check_reports();
     check_callbacks();
+#ifdef XL_YAML_TEST_FILE_FAILURES
+    check_digest_io();
+#endif
     check_file_output();
     check_file_input();
     check_cursor();
