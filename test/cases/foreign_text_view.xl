@@ -18,6 +18,14 @@ func sizeWrapper(string value) as c_size
     return textSize(value)
 end
 func main(...) as int
+    beginCheck()
+    expect(c_int(textSize("")), 0)
+    expect(c_int(textSize("a\0b你")), 6)
+    expect(unchanged(), 1)
+    beginCheck()
+    string returned = echo("a\0b你")
+    expect(allocations(), 1)
+    assert returned == "a\0b你"
     string input = "a\0b你"
     beginCheck()
     expect(c_int(sizeWrapper(input)), 6)
@@ -37,6 +45,10 @@ func main(...) as int
     assert optionalResult(2) == null
     Widget w = widget()
     expect(c_int(textSize(w.text)), 3)
+    beginCheck()
+    string widgetCopy = w.echo("m\0n")
+    expect(allocations(), 1)
+    assert widgetCopy == "m\0n"
     w.text = "p\0q"
     assert w.text == "p\0q"
     expect(c_int(textSize(w.echo("a\0b"))), 3)

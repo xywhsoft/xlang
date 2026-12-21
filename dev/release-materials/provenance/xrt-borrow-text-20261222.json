@@ -1,0 +1,310 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "src/ir/xl6_ir_lower.c": "8b13b4f2aea71354e164d12187f4743162371ac85ac6eaa81a4b501ebb02b5b7",
+    "test/cases/foreign_text_view.xl": "7f0ee848fe1a87317e5136c0df7e8d033bdfd8beef360c760bec57d1ee2802e8"
+  },
+  "fixture": "xrt-http-submit-20261222.json",
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "65abaae406073f07d474c3f545eb3d9c201e27475560462a5bcf973b56e31f4b"
+    },
+    "sourceDriver": "30c283ab02e49b62b1d489c43ec315fbe6050d4ceebb2e1bc4980845731f1bc1",
+    "units": 1530,
+    "tests": 25,
+    "irMutationsPerOptimization": 41,
+    "regressions": {
+      "text": {
+        "code": "3450e90a323c73c0293d7701a5f59857e67018e302ddc2e9a421680dec3dd988",
+        "image": "9c2e43928deb910989608da911bfe3b1d7e74e56957581fdb5646c86b04b6544",
+        "logs": {
+          "cgen": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "run": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "standalone": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "before": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "suspend": {
+        "code": "36cd5639cc15d958af2db04dc13ba858af22f6fae228e6424d646cf8e41ef6ad",
+        "image": "a6bc22d852c2115ec83b5ff516388d56055b0bf686556f6986ddf86f1a151acc",
+        "logs": {
+          "cgen": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "run": "07093332f7623a388151431bb98e1f3b3fb93ef2e3690f83efc47d6eda22da36",
+          "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "standalone": "07093332f7623a388151431bb98e1f3b3fb93ef2e3690f83efc47d6eda22da36",
+          "baseline": "07093332f7623a388151431bb98e1f3b3fb93ef2e3690f83efc47d6eda22da36"
+        }
+      }
+    },
+    "pairs": 9,
+    "warmRequests": 96,
+    "steady": {
+      "static": {
+        "direct": {
+          "c": [
+            330.5042,
+            73.0104,
+            1.0
+          ],
+          "xlang": [
+            338.2333,
+            73.0104,
+            1.0
+          ]
+        },
+        "handoff": {
+          "c": [
+            377.4698,
+            73.0,
+            1.0
+          ],
+          "xlang": [
+            438.4021,
+            73.6146,
+            0.9479
+          ]
+        },
+        "direct_reuse": {
+          "c": [
+            323.1573,
+            72.9375,
+            0.9896
+          ],
+          "xlang": [
+            347.575,
+            73.0104,
+            1.0
+          ]
+        },
+        "handoff_reuse": {
+          "c": [
+            320.6948,
+            73.0104,
+            1.0
+          ],
+          "xlang": [
+            377.7229,
+            74.0104,
+            1.0
+          ]
+        }
+      },
+      "dynamic": {
+        "direct": {
+          "c": [
+            425.1104,
+            72.9375,
+            0.9896
+          ],
+          "xlang": [
+            383.4104,
+            73.0104,
+            1.0
+          ]
+        },
+        "handoff": {
+          "c": [
+            535.9052,
+            73.0104,
+            1.0
+          ],
+          "xlang": [
+            468.549,
+            73.9479,
+            0.9896
+          ]
+        },
+        "direct_reuse": {
+          "c": [
+            389.074,
+            73.0104,
+            1.0
+          ],
+          "xlang": [
+            439.0573,
+            73.0104,
+            1.0
+          ]
+        },
+        "handoff_reuse": {
+          "c": [
+            455.8052,
+            73.0,
+            1.0
+          ],
+          "xlang": [
+            416.0792,
+            74.0104,
+            1.0
+          ]
+        }
+      }
+    }
+  },
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "cde5f19a160995e5e8539dccc050582260a718edf846f7787cf1b26f7fb87425",
+      "libxl.so": "0295f6dacde5e818e50921d090d657541dbfb93abc25ecb48bdf06f2eb2ea31a"
+    },
+    "code": "b65b3f412d9862a8ae5eb13be85d44394afb22f75226e63de36f50402fec9710",
+    "image": "72bd1508fbbdefd601546510948bd955788aafc07a4e9d5d5ca37c690ef42dc1",
+    "pairs": 5,
+    "warmRequests": 24,
+    "steady": {
+      "static": {
+        "direct": {
+          "c": [
+            4231.125,
+            62.0,
+            1.0
+          ],
+          "xlang": [
+            4763.4208,
+            62.0,
+            1.0
+          ]
+        },
+        "handoff": {
+          "c": [
+            4306.55,
+            62.0,
+            1.0
+          ],
+          "xlang": [
+            4866.8167,
+            63.0,
+            1.0
+          ]
+        },
+        "direct_reuse": {
+          "c": [
+            4333.7917,
+            62.0,
+            1.0
+          ],
+          "xlang": [
+            4091.3375,
+            62.0,
+            1.0
+          ]
+        },
+        "handoff_reuse": {
+          "c": [
+            5039.3333,
+            62.0417,
+            1.0
+          ],
+          "xlang": [
+            5078.3917,
+            63.0,
+            1.0
+          ]
+        }
+      },
+      "dynamic": {
+        "direct": {
+          "c": [
+            7798.9292,
+            62.0417,
+            1.0
+          ],
+          "xlang": [
+            7165.7708,
+            61.7083,
+            0.9583
+          ]
+        },
+        "handoff": {
+          "c": [
+            6860.9625,
+            62.0,
+            1.0
+          ],
+          "xlang": [
+            6097.0167,
+            63.0,
+            1.0
+          ]
+        },
+        "direct_reuse": {
+          "c": [
+            8247.3667,
+            62.0417,
+            1.0
+          ],
+          "xlang": [
+            8395.9625,
+            62.0417,
+            1.0
+          ]
+        },
+        "handoff_reuse": {
+          "c": [
+            7140.4792,
+            61.75,
+            0.9583
+          ],
+          "xlang": [
+            8187.45,
+            63.0417,
+            1.0
+          ]
+        }
+      }
+    }
+  },
+  "scope": "Explicit direct extern-C @c_text_view arguments only. Tests include NUL, empty, multi-byte text, borrowed methods and owned text results. Linux x86_64 QEMU. HTTP rows contain microseconds, allocations and reallocations per warm request. Same client, callback and native task-pool entry as reference. No overall timing parity claim.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "guest205/boot.py": "e24e199c9c685fe37490c432c5dbff9ae217fd396d7e272d4c40deb1794bcdb6",
+    "guest205/image.log": "7e41698799a31a50bbf6d2851e0ea73f34c5f104714798b9658e361b5a7bb2a1",
+    "guest205/image.py": "77b387c759d34e2b832aab21352bcef33132df0e3c095b3c23c2d59d5582ffed",
+    "guest205/qualify.py": "fa6000b1d5d7412fb721f115cef91125e84b7ba08fdc825d84b85e6a5f52add9",
+    "guest205/vm.log": "013047addfa57551d21cf3d8d5204f8b96e59276c7e0a4d7700f7a0fb06854d1",
+    "literal205/build-v1.log": "b01d87e818718a0453f6b4c74ad092c5ade804d74f6179c0d04d050c1bfff647",
+    "literal205/build.py": "7fae1a6644ebc3f6d177ebe58941426ad65a69796958d03dc1bdd26befc17f5a",
+    "literal205/cross.log": "33f0b4b186a7860d69c65832be7998ffb84af6a31837007be0ede8c70df9eb46",
+    "literal205/cross.py": "5e319ed8a228ec50da57cb09e182b2f4d3b3280a1dabc1b7a1f5eb288514ae7d",
+    "literal205/driver1/build.json": "407557c0c3868f15fb7033c34e39f5f3a455c1c23cf592f05a4af8cbd44918a8",
+    "literal205/driver1.log": "aa232310403c89b0dff952737e8dcec203b6c93651c88872d0f2a53f41dd0b04",
+    "literal205/smoke.py": "c3a74a89fc11ab449c0d151bbd2f43b0a94fc68b4640d117a949c4be77a9d905",
+    "literal205/smoke1/previous.c": "2e7490b70731be3b7ea905d95740efbd78ab0ba35ef3e72e0e7f80a1717a9ed3",
+    "literal205/smoke1/report.json": "4fe62c01676ee289fc3cff2cc86d371faa406f47bf359a84370f14c2bf1b33b5",
+    "literal205/smoke1/suspend.c": "36cd5639cc15d958af2db04dc13ba858af22f6fae228e6424d646cf8e41ef6ad",
+    "literal205/smoke1/text.c": "3450e90a323c73c0293d7701a5f59857e67018e302ddc2e9a421680dec3dd988",
+    "literal205/smoke1.log": "b1e631cdd8124899ab0ecc3d64db314dd053de73ddc9a6e7ba292535549bd54c",
+    "literal205/submit5-dynamic/direct/report.json": "fed0fef917f5a36641518d989216ecc4c68d3f5d227b5c123c210e8ee2667b87",
+    "literal205/submit5-dynamic/direct/samples.jsonl": "15194e0783c42f11656271dcf49deaf9aa502f25fac474388b35cb5a2871527d",
+    "literal205/submit5-dynamic/direct_reuse/report.json": "f36f69560989a13171732e281bd68335959d9d913ca3c7dfd0b96cb2769c5c51",
+    "literal205/submit5-dynamic/direct_reuse/samples.jsonl": "933961985af0471eb9ee150c99e18b2ac5c50ac81e83a374ed66f421ed71ef31",
+    "literal205/submit5-dynamic/handoff/report.json": "8b7a87fce2cbf76f1810703577855da8939a2497047cf357c692b04e8180e9cd",
+    "literal205/submit5-dynamic/handoff/samples.jsonl": "93f2ae9f794829948f5a4ce48189017bd6c98ac9bf4568791cb4b2d8bd20624c",
+    "literal205/submit5-dynamic/handoff_reuse/report.json": "7db366f6f884df5cf7250ed6e504a994f8c29346b9a6acca148b0a7aa506944b",
+    "literal205/submit5-dynamic/handoff_reuse/samples.jsonl": "ca9904b68e6b1f0a2c55bdb4fa4b64a9f1d05fbf357e5bf1c2af2910fa35475c",
+    "literal205/submit5-static/direct/report.json": "06a089a4d2b30a3686e27d01d1600edba7fc6ed4986598affcf1b80ecdf1465f",
+    "literal205/submit5-static/direct/samples.jsonl": "84c4cc60e2d8a4934d18b89bee90aed9a4bf5ff3a49bd608c2e54b3e864ae277",
+    "literal205/submit5-static/direct_reuse/report.json": "c9566593aa4e43d93f6ddb8ef4150ceb8528b5c200596218a1707cdf9ad567c7",
+    "literal205/submit5-static/direct_reuse/samples.jsonl": "3d53ef46b58661834144afba7e0ab228a982181467765752c4bb7a8493333158",
+    "literal205/submit5-static/handoff/report.json": "670777ace3f7616c920218aadd863bffec0c5306c8718b94405eddcd333d6343",
+    "literal205/submit5-static/handoff/samples.jsonl": "d0484853523d22c50a95d67ed79748a43e4519eb4e2187b05454c1c7efc5b4fc",
+    "literal205/submit5-static/handoff_reuse/report.json": "6af12e1f70c04c61ae7d0ebcc94986cc1c432502fb4bdc3cbd2da23320cb652f",
+    "literal205/submit5-static/handoff_reuse/samples.jsonl": "8f2bafaac12d0b7b2b57282a9c8f17154b0595b5f2014b2fe79032a012039fe0",
+    "literal205/suspend/views.h": "1b0587d98ff5a87c98c3e58b1bbfa2c3243b22074c30a2e1cb3ae0dd8e7c6c97",
+    "literal205/suspend/views.xl": "6256f5727d9060b1f0d6f2b54e2059a11d971ab6b248739ad18e15f2c20019eb",
+    "literal205/text1/IR-O0-run.log": "4f8a323a02d9ea3640e50f0aacacd15a6e6dc1a441bdc0c2619453e8d14aedeb",
+    "literal205/text1/IR-O2-run.log": "4f8a323a02d9ea3640e50f0aacacd15a6e6dc1a441bdc0c2619453e8d14aedeb",
+    "literal205/text1/results.json": "effed09924937df08f0f70b2600e3721920057df4b3c6ed42091ef4cbbdd30ed",
+    "literal205/text1.log": "5451f53bad3b727b7fac22d393fbdf2d4108c5ddbbcc9b719dfe68583bfa5d84",
+    "literal205/v1/submit.c": "ab4a8fccaa3c48037292357caf712ce47c4290436c24ed8f2698b6b5a643d979",
+    "respond201/submit4.c": "0f4f3c49eb768bbe60f4852acad8fc34a7198b5d53dbbcd1cbed239c5a688eb4"
+  }
+}
