@@ -13,6 +13,7 @@ typedef struct SvgFrame {
 #endif
 } SvgFrame;
 
+XL_FT_INTERNAL FT_Bool xl_ft_reader_busy(void *);
 XL_FT_INTERNAL SvgHooks **xl_ft_svg_hooks_storage(void *owner);
 XL_FT_INTERNAL FT_Error xl_ft_svg_enter(void *owner, SvgFrame *);
 XL_FT_INTERNAL FT_Error xl_ft_svg_leave(SvgFrame *, FT_Error);

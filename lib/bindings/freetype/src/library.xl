@@ -6,6 +6,9 @@ extern "xl_ft_library_new" @header("freetype_library_abi.h") @no_raise @c_output
 extern "xl_ft_library_native" @header("freetype_library_abi.h") @no_raise func _libraryNative(point handle) as _NativeLibrary
 extern "xl_ft_library_open" @header("freetype_library_abi.h") @c_cstr(1) @no_raise @c_outputs(-1,3) func _libraryOpen(_GlyphOwner library, string path, c_long index) as (c_int,point)
 extern "xl_ft_library_open_memory" @header("freetype_library_abi.h") @c_span(1,"const uint8_t*","size_t") @no_raise @c_outputs(-1,4) func _libraryOpenMemory(_GlyphOwner library, bytes data, c_long index) as (c_int,point)
+extern "xl_ft_reader_new" @header("freetype_library_abi.h") @no_raise @c_owned_callback(2,-1,"xl_ft_reader_owner",85) @c_owned_callback(3,-1,"xl_ft_reader_owner",0) @c_outputs(-1,8) func _newReader(_GlyphOwner library, c_ulong length, AttachmentReader reader, AttachmentCloser closer) as (c_int,point)
+extern "xl_ft_reader_open" @header("freetype_library_abi.h") func _openReader(point handle, c_long index) as c_int
+extern "xl_ft_reader_error" @header("freetype_library_abi.h") @no_raise func _readerError(point handle) as c_int
 extern "FT_Library_Version" @header("freetype_library_abi.h") @no_raise @c_outputs(1,2,3) func _libraryVersion(_NativeLibrary library) as (c_int,c_int,c_int)
 
 extern "XlFtBudget*" class _NativeBudget @header("freetype_library_abi.h") @lifetime("caller")
@@ -99,7 +102,7 @@ export class Library
     end
 
     func close()
-        if _svgOwnerBusy(self.handle) != 0 then throw RuntimeError "FreeType SVG callback is active" end
+        if _svgOwnerBusy(self.handle) != 0 then throw RuntimeError "FreeType stream or SVG callback is active" end
         point handle = self.handle
         self.handle = null
         _close(handle)
@@ -111,7 +114,7 @@ export class Library
 
     private func checked() as point
         if self.handle == null then throw RuntimeError "FreeType library is closed" end
-        if _svgOwnerBusy(self.handle) != 0 then throw RuntimeError "FreeType SVG callback is active" end
+        if _svgOwnerBusy(self.handle) != 0 then throw RuntimeError "FreeType stream or SVG callback is active" end
         return self.handle
     end
 
@@ -230,6 +233,11 @@ export class Library
 
     func openFace(bytes data, c_long index=0) as (c_int,Face?)
         return Face.fromLibrary(_glyphOwner(self.checked()), data, index)
+    end
+
+    // The face retains both callbacks. FreeType can request data after opening.
+    func openStream(c_ulong length, AttachmentReader reader, AttachmentCloser closer, c_long index=0) as (c_int,Face?)
+        return Face.fromStream(_glyphOwner(self.checked()), length, reader, closer, index)
     end
 
     func newBitmap() as (c_int,Bitmap?)

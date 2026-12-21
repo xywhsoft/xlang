@@ -5,7 +5,32 @@
 are packed top to bottom and remain valid after further renders or after
 closing the face. Advance is in 26.6 pixel units. Use a face on one thread at a time.
 
-### Font discovery and fallback
+### Reading a font from an asset file
+
+[font_slice.xl](examples/font_slice.xl) renders a label from a range of a file.
+Set `XLANG_FONT_FIXTURE` to a TrueType font and run `xl run examples/font_slice.xl`.
+For a packaged asset, pass its starting byte offset and byte length to `renderLabel`.
+The sample checks the bounds before seeking. It reads one requested block at a time.
+
+- `Library.openStream(length, reader, closer, index=0)` returns a FreeType status
+  and an optional face. Use a nonzero `c_ulong` length and a nonnegative face index.
+  Both callbacks are required. The reader takes the same scoped `AttachmentRead`
+  as `Face.attachStream`. Its offset is absolute within the font. A count of zero
+  tests a seek. Return zero for success. Write at most the requested count and
+  stay within the declared length. A short read returns the actual byte count.
+- The callbacks remain valid for lazy table and glyph reads after open.
+  A face retains its library even after `Library.close()`. Keep the source
+  available until the closer runs. Close the face explicitly. Once both callbacks
+  are retained, the closer runs once, including on a failed font open.
+  Validation and failure to retain either callback leave cleanup to the caller.
+  The sample also checks the file handle in `finally` for this case.
+- A nonzero reader return stops subsequent reads. `Face.streamError()` keeps
+  that code even if the driver reports a different glyph error. Reopen the face
+  to retry. Exceptions propagate at the callback boundary. Avoid calling into the
+  same library and its faces from a callback. Do not retain a read request, use
+  the same face concurrently, or capture the face in its own callbacks.
+
+## Font discovery and fallback
 
 `fontDirectories()` lists candidate directories for the compiled target.
 `findFont("NotoSansCJK-Regular.ttc")` searches those directories by file name

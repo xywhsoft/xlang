@@ -1043,6 +1043,11 @@ def main():
         if 'test/pfr.xl' in metadata['coverage']['tests']:
             cases.update({'examples/label_spacing.xl': 'AV fits with kerning: 41 px -> 38 px',
                           'test/pfr.xl': 'FreeType PFR spacing and outlines ok'})
+        if 'test/font_stream.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/font_slice.xl': 'FreeType rendered A from an asset slice',
+                          'test/font_stream.xl': 'FreeType lazy reader and lifetime ok',
+                          'test/font_stream_exceptions.xl': 'FreeType late reader exceptions ok',
+                          'test/font_stream_errors.xl': 'FreeType reader errors and cleanup ok'})
         if 'test/driver_properties.xl' in metadata['coverage']['tests']:
             cases.update({'examples/label_weight.xl': 'FreeType compared label weights',
                           'test/driver_properties.xl': 'FreeType driver properties and isolation ok',
@@ -1385,6 +1390,8 @@ def main():
             test_fixtures.append(package / 'test' / 'computations_native.c')
         if 'test/lcd.xl' in cases:
             test_fixtures.append(package / 'test' / 'lcd_native.c')
+        if 'test/font_stream.xl' in cases:
+            test_fixtures.append(package / 'test' / 'font_stream_native.c')
         if 'test/attachment.xl' in cases:
             test_fixtures.extend(package / 'test' / name for name in
                                  ('attachment_native.c', 'fixtures/attachment_fixture.afm'))

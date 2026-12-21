@@ -1,4 +1,4 @@
-#include "../include/freetype_attachment_abi.h"
+#include "freetype_read_request.h"
 
 #include <string.h>
 
@@ -16,11 +16,6 @@ typedef struct {
     FT_Error error;
     FT_Bool closed;
 } Attachment;
-
-struct xl_ft_attachment_request {
-    FT_Byte *destination;
-    FT_ULong offset, count, available, written;
-};
 
 static FT_ULong read_attachment(FT_Stream stream, FT_ULong offset, FT_Byte *buffer, FT_ULong count)
 {

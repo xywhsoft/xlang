@@ -1,0 +1,48 @@
+import freetype
+
+// The font can be a slice of a larger asset file. Offset zero in a request
+// is relative to the start of that slice, even when the file cursor moved.
+func renderLabel(freetype.Library library, string path, int base, int length)
+    if base < 0 or length <= 0 or length > 4294967295 then throw ValueError "Invalid font slice" end
+    auto input = file.open(path)
+    try
+        auto size = int(input.seek(0, file.seekEnd))
+        if base > size or length > size - base then throw ValueError "Font lies outside asset" end
+        auto status, face = library.openStream(c_ulong(length), func(freetype.AttachmentRead part) as c_int
+            int offset = int(part.offset())
+            int count = int(part.count())
+            if count == 0 then return c_int(0) end
+            if count > length - offset then count = length - offset end
+            if input.seek(base + offset, file.seekSet) != base + offset then
+                return freetype.FT_Err_Invalid_Stream_Operation
+            end
+            auto block = input.readBytes(count)
+            return part.write(block, c_size(0), c_size(block.length))
+        end, func()
+            input.close()
+        end)
+        if status != 0 or face == null then throw RuntimeError "Cannot open label font" end
+        try
+            face.setPixelSize(18)
+            if face.loadChar(65, freetype.FT_LOAD_RENDER) != 0 then throw RuntimeError "Cannot render A" end
+            auto glyph = face.glyphBitmap()
+            if glyph == null or glyph.pixels.length == 0 then throw RuntimeError "Empty label glyph" end
+        finally
+            face.close()
+        end
+    finally
+        if not input.closed then input.close() end
+    end
+end
+
+func main(...)
+    auto path = env.get("XLANG_FONT_FIXTURE") ?? ""
+    auto status, library = freetype.Library.open()
+    if status != 0 or library == null then throw RuntimeError "Cannot open FreeType" end
+    try
+        renderLabel(library, path, 0, int(file.size(path)))
+    finally
+        library.close()
+    end
+    println("FreeType rendered A from an asset slice")
+end

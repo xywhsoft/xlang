@@ -355,7 +355,7 @@ def main():
 
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
-    default_versions = {'freetype': '2.23.0', 'libusb': '2.19.0', 'pdf': '2.15.0', 'rabbitmq': '2.18.0',
+    default_versions = {'freetype': '2.24.0', 'libusb': '2.19.0', 'pdf': '2.15.0', 'rabbitmq': '2.18.0',
                         'sciter': '2.29.1', 'webview': '2.12.0', 'mysql': '2.21.0', 'glad': '2.1.2',
                         'imgui': '2.18.0', 'mongodb': '2.27.0', 'jieba': '2.13.0'}
     if args.name == 'glad' and glad_version == '4.6':
@@ -587,7 +587,9 @@ def main():
                                               'examples/label_spacing.xl', 'examples/font_budget.xl',
                                               'test/budget.xl', 'examples/price_label.xl',
                                               'test/driver_properties.xl', 'test/driver_errors.xl',
-                                              'examples/label_weight.xl',
+                                              'examples/label_weight.xl', 'examples/font_slice.xl',
+                                              'test/font_stream.xl', 'test/font_stream_errors.xl',
+                                              'test/font_stream_exceptions.xl',
                                               'test/fallback.xl',
                                               'test/sdf.xl', 'test/sdf_bounds.xl', 'examples/atlas_stroke.xl',
                                               'test/auto_hint.xl', 'test/auto_hint_errors.xl'))

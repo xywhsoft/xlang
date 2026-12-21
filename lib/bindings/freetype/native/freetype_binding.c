@@ -20,13 +20,17 @@
 #endif
 
 #include "freetype_budget.h"
+#include "freetype_read_request.h"
 
+typedef struct FontReader FontReader;
 typedef struct Font Font;
 struct Font {
     FT_Library library;
     Font *library_owner;
     BudgetUse *budget;
     SvgHooks *svg_hooks;
+    FontReader *reader;
+    FT_Bool in_reader;
     FT_Face face;
     FT_Error error;
     size_t references;
@@ -170,11 +174,68 @@ static void release_font(Font *font)
     free(font);
 }
 
+/* Keep the stream record and both callback owners alive across lazy reads,
+ * including any work FreeType does while finalizing the face. */
+struct FontReader {
+    FT_StreamRec stream;
+    Font *library;
+    xl_ft_attachment_read read;
+    xl_ft_attachment_close close;
+    void *reader, *closer;
+    xl_ft_reader_owner read_owner, close_owner;
+    FT_Error error;
+    FT_Bool started, closed;
+};
+
+FT_Bool xl_ft_reader_busy(void *handle)
+{
+    Font *font = handle;
+    if (!font) return 0;
+    return (font->library_owner ? font->library_owner : font)->in_reader;
+}
+
+static FT_ULong read_source(FT_Stream stream, FT_ULong offset, FT_Byte *data, FT_ULong count)
+{
+    FontReader *source = stream->descriptor.pointer;
+    if (source->closed || source->error || source->library->in_reader ||
+        offset > stream->size || (count && !data)) return count ? 0 : 1;
+    FT_ULong left = stream->size - offset;
+    xl_ft_attachment_request request = {.destination = data, .offset = offset, .count = count,
+                                        .available = count < left ? count : left};
+    source->library->in_reader = 1;
+    source->error = source->read(&request, source->reader);
+    source->library->in_reader = 0;
+    if (source->error) return count ? 0 : 1;
+    return request.written;
+}
+
+static void close_source(FT_Stream stream)
+{
+    FontReader *source = stream->descriptor.pointer;
+    if (source->closed) return;
+    source->closed = 1;
+    source->library->in_reader = 1;
+    source->close(source->closer);
+    source->library->in_reader = 0;
+}
+
+static void release_reader(FontReader *source)
+{
+    close_source(&source->stream);
+    source->close_owner.Drop(source->closer);
+    source->read_owner.Drop(source->reader);
+    free(source);
+}
+
 API void xl_ft_close(void *handle)
 {
     Font *font = handle;
     if (!font) return;
     if (font->face) FT_Done_Face(font->face);
+    if (font->reader) {
+        release_reader(font->reader);
+        font->reader = NULL;
+    }
 #ifdef _WIN32
     close_font(&font->stream);
 #endif
@@ -303,6 +364,64 @@ static FT_Error new_library_face(void *owner, Font **out)
     font->references = 1;
     *out = font;
     return FT_Err_Ok;
+}
+
+/* Create the handle before starting the first callback. The xlang owner
+ * can now close it even if an exception is delivered on return from open. */
+API FT_Error xl_ft_reader_new(void *library, FT_ULong size,
+    xl_ft_attachment_read read, void *reader, const xl_ft_reader_owner *read_owner,
+    xl_ft_attachment_close close, void *closer, const xl_ft_reader_owner *close_owner, void **out)
+{
+    *out = NULL;
+    if (!size || !read || !reader || !read_owner || !read_owner->Hold || !read_owner->Drop ||
+        !close || !closer || !close_owner || !close_owner->Hold || !close_owner->Drop)
+        return FT_Err_Invalid_Argument;
+
+    Font *font;
+    FT_Error status = new_library_face(library, &font);
+    if (status) return status;
+    FontReader *source = calloc(1, sizeof(*source));
+    if (!source || !read_owner->Hold(reader)) {
+        free(source);
+        xl_ft_close(font);
+        return FT_Err_Out_Of_Memory;
+    }
+    if (!close_owner->Hold(closer)) {
+        read_owner->Drop(reader);
+        free(source);
+        xl_ft_close(font);
+        return FT_Err_Out_Of_Memory;
+    }
+    source->library = library;
+    source->read = read;
+    source->close = close;
+    source->reader = reader;
+    source->closer = closer;
+    source->read_owner = *read_owner;
+    source->close_owner = *close_owner;
+    source->stream = (FT_StreamRec){.size = size, .descriptor.pointer = source,
+                                    .read = read_source, .close = close_source};
+    font->reader = source;
+    *out = font;
+    return FT_Err_Ok;
+}
+
+API FT_Error xl_ft_reader_open(void *handle, FT_Long index)
+{
+    Font *font = handle;
+    if (!font || !font->reader || font->reader->started || index < 0 ||
+        xl_ft_svg_owner_busy(font)) return FT_Err_Invalid_Argument;
+    FontReader *source = font->reader;
+    source->started = 1;
+    FT_Open_Args args = {.flags = FT_OPEN_STREAM, .stream = &source->stream};
+    FT_Error status = FT_Open_Face(font->library, &args, index, &font->face);
+    return source->error ? source->error : status;
+}
+
+API FT_Error xl_ft_reader_error(void *handle)
+{
+    Font *font = handle;
+    return font && font->reader ? font->reader->error : FT_Err_Ok;
 }
 
 API FT_Error xl_ft_library_open(void *owner, const char *path, FT_Long index, void **out)

@@ -51,7 +51,7 @@ static SvgHooks *owner_hooks(void *owner)
 API FT_Bool xl_ft_svg_owner_busy(void *owner)
 {
     const SvgHooks *hooks = owner_hooks(owner);
-    return hooks && hooks->active;
+    return xl_ft_reader_busy(owner) || (hooks && hooks->active);
 }
 
 FT_Error xl_ft_svg_enter(void *owner, SvgFrame *frame)

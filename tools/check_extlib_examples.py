@@ -35,6 +35,7 @@ OFFLINE = {
         'face': 'FreeType face example ok',
         'glyph': 'FreeType rendered a glyph',
         'glyph_image': 'FreeType glyph image example ok',
+        'font_slice': 'FreeType rendered A from an asset slice',
         'label_weight': 'FreeType compared label weights',
         'atlas_stroke': 'FreeType two-pixel atlas stroke ready',
         'price_label': 'FreeType measured four label sizes',

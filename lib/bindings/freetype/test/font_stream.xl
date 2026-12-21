@@ -1,0 +1,76 @@
+import freetype
+
+class Probe
+    int reads
+    int seeks
+    int closes
+    bool blocked
+    bool closeBlocked
+    freetype.AttachmentRead? expired
+end
+
+func main(...)
+    auto data = file.readBytes(env.get("XLANG_FONT_FIXTURE") ?? "")
+    auto status, library = freetype.Library.open()
+    if status != 0 or library == null then throw RuntimeError "No library" end
+    auto siblingStatus, sibling = library.openFace(data)
+    if siblingStatus != 0 or sibling == null then throw RuntimeError "No sibling" end
+    auto probe = Probe()
+    auto result, face = library.openStream(c_ulong(data.length), func(freetype.AttachmentRead part) as c_int
+        if not probe.blocked then
+            try
+                library.close()
+            catch RuntimeError err
+                probe.blocked = true
+            end
+        end
+        probe.expired = part
+        auto offset = c_size(part.offset())
+        if part.count() == 0 then
+            probe.seeks += 1
+            return c_int(0)
+        end
+        probe.reads += 1
+        auto count = c_size(part.count())
+        auto left = c_size(data.length) - offset
+        if count > left then count = left end
+        assert part.written() == 0
+        assert part.write(data, offset, c_size(count + 1)) == freetype.FT_Err_Invalid_Argument
+        auto split = c_size(count / 2)
+        assert part.write(data, offset, split) == 0
+        return part.write(data, c_size(offset + split), c_size(count - split))
+    end, func()
+        probe.closes += 1
+        try
+            sibling.close()
+        catch RuntimeError err
+            probe.closeBlocked = true
+        end
+    end)
+    if result != 0 or face == null then throw RuntimeError "Cannot load streamed font" end
+    assert probe.blocked and probe.closes == 0 and probe.reads > 0 and probe.seeks > 0
+    auto old = probe.expired
+    if old == null then throw RuntimeError "No request" end
+    bool expired = false
+    try
+        old.count()
+    catch RuntimeError err
+        expired = true
+    end
+    assert expired
+    int before = probe.reads
+    library.close()
+    face.setPixelSize(18)
+    sibling.setPixelSize(18)
+    assert face.loadChar(65, freetype.FT_LOAD_RENDER) == 0 and face.streamError() == 0
+    assert sibling.loadChar(65, freetype.FT_LOAD_RENDER) == 0 and sibling.streamError() == 0
+    auto a = face.glyphBitmap()
+    auto b = sibling.glyphBitmap()
+    if a == null or b == null then throw RuntimeError "Missing glyph" end
+    assert probe.reads > before and a.pixels == b.pixels
+    face.close()
+    face.close()
+    assert probe.closes == 1 and probe.closeBlocked and sibling.isOpen()
+    sibling.close()
+    println("FreeType lazy reader and lifetime ok")
+end

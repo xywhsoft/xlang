@@ -2,6 +2,21 @@
 
 #include "freetype_glyph_abi.h"
 
+#include "freetype_attachment_abi.h"
+#include <stdbool.h>
+
+typedef struct {
+    xrtownershipref reference;
+    bool (*Hold)(const void *);
+    bool (*Drop)(const void *);
+} xl_ft_reader_owner;
+
+FT_Error xl_ft_reader_new(void *library, FT_ULong size,
+    xl_ft_attachment_read, void *, const xl_ft_reader_owner *,
+    xl_ft_attachment_close, void *, const xl_ft_reader_owner *, void **);
+FT_Error xl_ft_reader_open(void *, FT_Long);
+FT_Error xl_ft_reader_error(void *);
+
 typedef struct XlFtBudget XlFtBudget;
 typedef struct {
     size_t limit, used, peak, blocks;

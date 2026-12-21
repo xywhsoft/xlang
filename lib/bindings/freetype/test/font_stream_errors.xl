@@ -1,0 +1,55 @@
+import freetype
+
+class State
+    int reads
+    int closes
+    bool fail
+end
+
+func main(...)
+    auto status, library = freetype.Library.open()
+    if status != 0 or library == null then throw RuntimeError "No library" end
+    auto data = file.readBytes(env.get("XLANG_FONT_FIXTURE") ?? "")
+    auto state = State()
+    auto denied, empty = library.openStream(c_ulong(data.length), func(freetype.AttachmentRead part) as c_int
+        state.reads += 1
+        return freetype.FT_Err_Invalid_Stream_Operation
+    end, func()
+        state.closes += 1
+    end)
+    assert denied == freetype.FT_Err_Invalid_Stream_Operation and empty == null
+    assert state.reads == 1 and state.closes == 1
+    bool caught = false
+    try
+        library.openStream(c_ulong(512), func(freetype.AttachmentRead part) as c_int
+            throw RuntimeError "Unavailable font data"
+        end, func()
+            state.closes += 1
+        end)
+    catch RuntimeError err
+        caught = true
+    end
+    assert caught and state.closes == 2
+    auto opened, face = library.openStream(c_ulong(data.length), func(freetype.AttachmentRead part) as c_int
+        state.reads += 1
+        if state.fail then return freetype.FT_Err_Invalid_Stream_Operation end
+        auto start = c_size(part.offset())
+        auto count = c_size(part.count())
+        if start + count > data.length then count = c_size(c_size(data.length) - start) end
+        return part.write(data, start, count)
+    end, func()
+        state.closes += 1
+    end)
+    if opened != 0 or face == null then throw RuntimeError "Unexpected open failure" end
+    face.setPixelSize(16)
+    state.fail = true
+    face.loadChar(65)
+    assert face.streamError() == freetype.FT_Err_Invalid_Stream_Operation
+    int previous = state.reads
+    face.loadChar(66)
+    assert previous == state.reads
+    face.close()
+    assert state.closes == 3
+    library.close()
+    println("FreeType reader errors and cleanup ok")
+end

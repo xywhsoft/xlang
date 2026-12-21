@@ -70,6 +70,30 @@ export class Face
         return status, face
     end
 
+    static func fromStream(_GlyphOwner library, c_ulong length, AttachmentReader reader,
+        AttachmentCloser closer, c_long index) as (c_int,Face?)
+        if length == 0 or index < 0 or index > 2147483647 then throw ValueError "Invalid font stream length or face index" end
+        auto face = Face()
+        auto status, handle = _newReader(library, length, reader, closer)
+        if status != 0 then return status, null end
+        face.handle = handle
+        face.sharedLibrary = true
+        bool opened = false
+        try
+            status = _openReader(handle, index)
+            if status != 0 then return status, null end
+            opened = true
+            return status, face
+        finally
+            if not opened then face.close() end
+        end
+    end
+
+    // A lazy reader error can be masked by a driver's format or glyph error.
+    func streamError() as c_int
+        return _readerError(self.checked())
+    end
+
     create(string path, int index=0)
         if path == "" or string.indexOf(path, "\0") >= 0 or index < 0 or index > 2147483647 then
             throw ValueError "Invalid font path or face index"
@@ -123,7 +147,7 @@ export class Face
     private func checkCallbacks()
         if self.attachingStream then throw RuntimeError "FreeType attachment callback is active" end
         if self.sharedLibrary and _svgOwnerBusy(self.handle) != 0 then
-            throw RuntimeError "FreeType SVG callback is active"
+            throw RuntimeError "FreeType stream or SVG callback is active"
         end
     end
 
