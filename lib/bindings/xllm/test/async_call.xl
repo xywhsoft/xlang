@@ -147,11 +147,7 @@ func main(...) as int
 
     auto abandoned = startOne(client, request, issue)
     auto idle = listener.accept(5000)
-    try
-        abandoned.close()
-    catch CancelledError
-        // The upstream abort can also cancel its own TCP close wait.
-    end
+    abandoned.close()
     bool stale = false
     try
         abandoned.futureDone()

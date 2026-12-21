@@ -1,0 +1,44 @@
+import "xllm" as m
+import "xllm-session" as s
+from "../../xllm/examples/trust_model.xl" import modelTrust
+
+func reply(m.HookClient source, m.Wire wire) as bool
+    return wire.setBodyCopy("{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}")
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    auto client = config.openTrustedClientOn(engine, issue, modelTrust(), "https://localhost:8443/v1", "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    assert client.setHooks(onResponseBody=reply)
+    auto root = s.Session.openBound(client, issue)
+    if root == null then throw RuntimeError issue.message end
+    client.close()
+    assert root.addText(root.beginTurn(), m.XLLM_ROLE_USER, "original")
+    auto snapshot = root.snapshot(issue)
+    if snapshot == null then throw RuntimeError issue.message end
+    auto branch = root.fork(issue)
+    if branch == null then throw RuntimeError issue.message end
+    root.close()
+
+    auto request = m.Request.open()
+    assert snapshot.buildRequest(request, issue)
+    snapshot.close()
+    request.stream = false
+    auto result = branch.dispatchRequest(request, issue)
+    if result.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+    result.close()
+    request.close()
+
+    engine.close()
+    assert not engine.wait(0)
+    branch.close()
+    assert engine.wait(5000)
+    issue.close()
+    println("xllm-session fork retains the trusted client until close")
+    return 0
+end

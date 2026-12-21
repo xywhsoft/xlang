@@ -21,10 +21,33 @@ class ModelMappings(unittest.TestCase):
             cls.units[name] = source, data
 
     def test_surfaces(self):
-        for name, sizes in zip(PRODUCTS, ((71, 103), (97, 69)), strict=True):
+        for name, sizes in zip(PRODUCTS, ((71, 113), (97, 69)), strict=True):
             source, data = self.units[name]
             mapping, constants, _ = language_mapping(name, data, source)
             self.assertEqual((len(mapping), len(constants)), sizes)
+
+    def test_shared_engine_create(self):
+        source, table = self.units["xllm"]
+        mapping, _, _ = language_mapping("xllm", table, source)
+        self.assertEqual([row["method"] for row in mapping["xllmClientCreate"]["overloads"]],
+                         ["ClientConfig.openBuiltin", "ClientConfig.openClientOn", "ClientConfig.openBuiltinOn",
+                          "ClientConfig.openTrustedClient", "ClientConfig.openTrustedBuiltin",
+                          "ClientConfig.openTrustedClientOn", "ClientConfig.openTrustedBuiltinOn"])
+        for original, bad in (("NetEngine engine", "point engine"), ('@c_const(13)', '@c_const(12)'),
+                              ('@c_pack_field(3,"sProxyBypass",12,', '@c_pack_field(3,"sProxyBypass",11,')):
+            self.assertIn(original, source)
+            with self.assertRaises(ValueError):
+                language_mapping("xllm", table, source.replace(original, bad))
+
+    def test_trust_snapshot(self):
+        source, table = self.units["xllm"]
+        self.assertEqual(source.count("TrustStoreSnapshot trust"), 4)
+        for original, bad in (("TrustStoreSnapshot trust", "TrustStore trust"),
+                              (", TrustStoreSnapshot trust", ""),
+                              ("@factory(6,0,_dropClient)", "@factory(5,0,_dropClient)")):
+            self.assertIn(original, source)
+            with self.assertRaises(ValueError):
+                language_mapping("xllm", table, source.replace(original, bad, 1))
 
     def test_stream_abi(self):
         source, table = self.units["xllm"]
@@ -170,6 +193,9 @@ class ModelMappings(unittest.TestCase):
                              ('"sApiKey"', '"sModel"'), ('"c_string"', '"text_data"'), ("_freeJson", "_json"),
                              ('@c_output_view(3,"bytes")', ""), ("_dropHistory", "_dropMessage"),
                              ("CancellationToken token", "point token"), ("_dropCall", "_dropCompletion"),
+                             ("func future() as CallFuture", "func future() as point"),
+                             ('@c_result("local_drop") func _dropCallFuture', "func _dropCallFuture"),
+                             ("_dropCallFuture)", "_dropCall)"), ("get done() as bool", "get done() as c_int"),
                              ("as Call?", "as Call"), ("SharedMessage message", "Message message"),
                              ("_dropSharedTools", "_dropRequest"), ("_dropRequest", "_dropMessage"), ("transportKind()", "transportCode()"),
                              ("c_size tool", "c_uint tool"), ('"sModel"', '"sId"')]:

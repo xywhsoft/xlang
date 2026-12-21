@@ -1,0 +1,89 @@
+import "xllm" as m
+from "../examples/shared_engine.xl" import ask
+from "../examples/start_local.xl" import reply
+
+func invalid(m.ClientConfig config, NetEngine engine, m.ModelError issue)
+    bool rejected = false
+    try
+        auto client = config.openClientOn(engine, issue, "http://127.0.0.1:1/v1", "local")
+        if client != null then client.close() end
+    catch Error
+        rejected = true
+    end
+    assert rejected
+end
+
+func lifetime(m.ClientConfig config, m.ModelError issue, string url)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    invalid(config, engine, issue)
+    engine.start()
+    auto fixed = m.BuiltinProfile.find("glm-5.2")
+    if fixed == null then throw RuntimeError "missing builtin" end
+    assert config.openClientOn(engine, issue, "") == null
+    assert issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+    assert config.openBuiltinOn(engine, issue, fixed, url, model="other") == null
+
+    auto first = config.openBuiltinOn(engine, issue, fixed, url)
+    if first == null then throw RuntimeError issue.message end
+    auto second = config.openClientOn(engine, issue, url, "local", reasoningEffort=null)
+    if second == null then throw RuntimeError issue.message end
+    engine.close()
+    assert not engine.wait(0)
+    invalid(config, engine, issue)
+    first.close()
+    assert not engine.wait(0)
+    second.close()
+    assert engine.wait(5000)
+
+    // Opening on an external engine must not change the defaults for later clients.
+    auto privateClient = config.openClient(issue, url, "local")
+    if privateClient == null then throw RuntimeError issue.message end
+    privateClient.close()
+end
+
+func retained(m.ClientConfig config, m.ModelError issue, string url, TcpListener listener)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto client = config.openClientOn(engine, issue, url, "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    auto call = ask(client, issue)
+    client.close()
+    auto pending = call.future()
+    reply(listener.accept(5000))
+    assert pending.waitFor(5000) == m.XWAIT_OK
+    engine.close()
+    assert not engine.wait(0)
+    auto result = call.wait(issue)
+    assert result.result == m.XLLM_RESULT_OK
+    call.close()
+    assert engine.wait(5000)
+    assert pending.done
+    pending.close()
+    auto response = result.response
+    if response == null then throw RuntimeError issue.message end
+    assert (response.content ?? "") == "welcome"
+    result.close()
+end
+
+func main(...) as int
+    auto server = NetEngine(NetEngineOptions().withWorkers(1))
+    server.start()
+    auto listener = TcpListener(server, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    config.timeoutMs = c_uint(5000)
+    config.maxAttempts = c_uint(1)
+    try
+        lifetime(config, issue, url)
+        retained(config, issue, url, listener)
+    finally
+        config.close()
+        issue.close()
+        listener.close()
+        server.close()
+        assert server.wait(5000)
+    end
+    println("xllm engine pins, builtin validation and call retirement passed")
+    return 0
+end

@@ -1,0 +1,39 @@
+// xl run lib/bindings/xllm/examples/trust_model.xl
+// 只创建客户端，预期输出 trusted client ready。不会向模型发送请求。
+import "xllm" as model
+
+// 来自标准库 TLS 课程的教学根证书。接入自己的服务时请换成相应的 CA。
+func rootCertificate() as bytes
+    return codec.base64Decode(
+        "MIIBojCCAUegAwIBAgIBATAKBggqhkjOPQQDAjAmMSQwIgYDVQQDDBt4bGFuZyBjdXJyaWN1bHVt" +
+        "IG9mZmxpbmUgQ0EwHhcNMjUwMTAxMDAwMDAwWhcNMzUwMTAxMDAwMDAwWjAmMSQwIgYDVQQDDBt4" +
+        "bGFuZyBjdXJyaWN1bHVtIG9mZmxpbmUgQ0EwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQQh4Ba" +
+        "SwUc/Z6ClsQVlr3iBYYoLn8igQstB3WqqsNYIvZjmtGNSavRyy5KGFLZH3qkAIAZu/cbJC7F43Cg" +
+        "sGXdo2YwZDASBgNVHRMBAf8ECDAGAQH/AgEAMA4GA1UdDwEB/wQEAwIBBjAdBgNVHQ4EFgQUcqKU" +
+        "Ti0/dMqnHgjLJq7DU/MICp0wHwYDVR0jBBgwFoAUcqKUTi0/dMqnHgjLJq7DU/MICp0wCgYIKoZI" +
+        "zj0EAwIDSQAwRgIhAPUGFiH2JQx9PKa5RS7TFNafyBzuqEkjnFYgEKF6CsMyAiEAqH/kfXScbXAN" +
+        "LeG2pkjeReS1fuKQ0Tk8EC/mKlciA7Q="
+    )
+end
+
+export func modelTrust() as TrustStoreSnapshot
+    auto store = TrustStore()
+    assert store.add(Certificate.fromDer(rootCertificate()))
+    return store.snapshot()
+end
+
+func main(...) as int
+    auto issue = model.ModelError.open()
+    auto config = model.ClientConfig.open()
+    try
+        config.verifyPeer = true
+        auto client = config.openTrustedClient(issue, modelTrust(), "https://localhost:8443/v1", "local")
+        if client == null then throw RuntimeError issue.message end
+        println("trusted client ready")
+        client.close()
+    finally
+        config.close()
+        issue.close()
+    end
+    return 0
+end

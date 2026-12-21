@@ -1,0 +1,100 @@
+import "xllm" as m
+from "../examples/trust_model.xl" import modelTrust
+from "../examples/shared_engine.xl" import ask
+from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonServerContext
+
+func reply(TlsStream peer)
+    auto buffer = Buffer()
+    while not string.contains(buffer.text(), "\"max_tokens\":65536}")
+        auto part = peer.recv(4096, 10000)
+        assert part.length > 0 and buffer.append(part)
+    end
+    bytes message = b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 192\r\nConnection: close\r\n\r\n{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}"
+    assert peer.send(message, -1, 10000) == message.length
+    peer.close()
+end
+
+func start(m.ClientConfig config, NetEngine engine, m.ModelError issue, string url) as m.Call
+    // This temporary snapshot takes precedence over the malformed PEM.
+    auto client = config.openTrustedClientOn(engine, issue, modelTrust(), url, "local", reasoningEffort=null, caPem="invalid")
+    if client == null then throw RuntimeError issue.message end
+    try
+        return ask(client, issue)
+    finally
+        client.close()
+    end
+end
+
+func factories(m.ClientConfig config, NetEngine engine, m.ModelError issue, string url)
+    auto empty = TrustStore().snapshot()
+    bool refused = false
+    try
+        auto invalid = config.openTrustedClientOn(engine, issue, empty, url, "local")
+        if invalid != null then invalid.close() end
+    catch ValueError
+        refused = true
+    end
+    assert refused
+    auto fixed = m.BuiltinProfile.find("glm-5.2")
+    if fixed == null then throw RuntimeError "missing builtin" end
+    auto snapshot = modelTrust()
+    auto first = config.openTrustedBuiltin(issue, snapshot, fixed, url)
+    if first == null then throw RuntimeError issue.message end
+    first.close()
+    auto second = config.openTrustedBuiltinOn(engine, issue, snapshot, fixed, url)
+    if second == null then throw RuntimeError issue.message end
+    second.close()
+    assert config.openTrustedClient(issue, snapshot, "") == null
+    assert issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+    // Reusing the configuration does not reuse the last trust snapshot.
+    refused = false
+    try
+        auto invalid = config.openClientOn(engine, issue, url, "local", caPem="invalid")
+        if invalid != null then invalid.close() end
+    catch LookupError
+        refused = true
+    end
+    assert refused
+    assert snapshot.count == 1
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto server = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)), lessonServerContext())
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    try
+        config.timeoutMs = c_uint(10000)
+        config.maxAttempts = c_uint(1)
+        config.verifyPeer = true
+        auto path = ":" + string(server.local().port) + "/v1"
+        auto url = "https://localhost" + path
+        factories(config, engine, issue, url)
+        auto pending = start(config, engine, issue, url)
+        reply(server.accept(10000))
+        auto result = pending.wait(issue)
+        pending.close()
+        if result.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+        auto response = result.response
+        if response == null then throw RuntimeError issue.message end
+        assert (response.content ?? "") == "welcome"
+        result.close()
+
+        // The course certificate is for localhost, not its numeric address.
+        auto wrong = start(config, engine, issue, "https://127.0.0.1" + path)
+        auto rejected = wrong.wait(issue)
+        wrong.close()
+        assert rejected.result != m.XLLM_RESULT_OK and rejected.response == null
+        assert issue.code == m.XLLM_ERROR_NETWORK and issue.causeStage == m.XLLM_ERROR_STAGE_TLS
+        rejected.close()
+    finally
+        config.close()
+        issue.close()
+        server.close()
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xllm snapshot precedence, HTTPS call lifetime and wrong host rejection passed")
+    return 0
+end

@@ -1,0 +1,52 @@
+// xl run lib/bindings/xllm/examples/wait_transport.xl
+// 先试等本机模拟响应，再读取模型结果。预期输出 timeout、ready、welcome。
+import "xllm" as model
+import concurrent
+from "start_local.xl" import startLocal, reply
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto issue = model.ModelError.open()
+    try
+        auto call = startLocal(listener, issue)
+        try
+            auto signal = call.future()
+            try
+                auto peer = listener.accept(5000)
+                // 对端尚未发送响应。短暂等待超时不会取消调用。
+                assert signal.waitFor(5) == model.XWAIT_TIMEOUT
+                println("timeout")
+                // 停止等待也可以显式传入令牌。需要停止请求时使用 call.cancel()。
+                auto stop = CancellationSource()
+                assert stop.cancel()
+                assert signal.waitFor(5000, stop.token) == model.XWAIT_CANCELLED
+                reply(peer)
+                assert signal.waitFor(5000) == model.XWAIT_OK
+                assert signal.done and signal.state == model.XFUTURE_RESOLVED
+                println("ready")
+            finally
+                signal.close()
+            end
+
+            // 信号只报告传输结束。模型结果仍由 wait 解析并交给调用方。
+            auto result = call.wait(issue)
+            try
+                auto response = result.response
+                if response == null then throw RuntimeError issue.message end
+                println(response.content ?? "")
+            finally
+                result.close()
+            end
+        finally
+            call.close()
+        end
+    finally
+        issue.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

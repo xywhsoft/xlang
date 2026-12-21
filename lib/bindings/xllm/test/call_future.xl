@@ -1,0 +1,104 @@
+import "xllm" as m
+import concurrent
+from "../examples/start_local.xl" import startLocal, reply
+
+func completed(TcpListener listener, m.ModelError issue)
+    auto call = startLocal(listener, issue)
+    auto peer = listener.accept(5000)
+    auto first = call.future()
+    auto signal = call.future()
+    assert not first.done and first.state == m.XFUTURE_PENDING
+    assert first.waitFor(0) == m.XWAIT_TIMEOUT
+    auto stop = CancellationSource()
+    assert first.waitFor(0, stop.token) == m.XWAIT_TIMEOUT
+    assert stop.cancel()
+    assert first.waitFor(5000, stop.token) == m.XWAIT_CANCELLED
+    first.close()
+    assert not call.futureDone() and signal.waitFor(5) == m.XWAIT_TIMEOUT
+    reply(peer)
+    assert signal.waitFor(5000) == m.XWAIT_OK
+    assert signal.done and signal.state == m.XFUTURE_RESOLVED and call.futureDone()
+    auto result = call.wait(issue)
+    assert result.result == m.XLLM_RESULT_OK
+    bool rejected = false
+    try
+        auto extra = call.future()
+        extra.close()
+    catch Error
+        rejected = true
+    end
+    assert rejected
+    call.close()
+    assert signal.waitFor() == m.XWAIT_OK and signal.done
+    assert signal.state == m.XFUTURE_RESOLVED
+    signal.raiseCause()
+    signal.close()
+    auto response = result.response
+    if response == null then throw RuntimeError issue.message end
+    assert (response.content ?? "") == "welcome"
+    result.close()
+    rejected = false
+    try
+        auto state = signal.state
+    catch Error
+        rejected = true
+    end
+    assert rejected
+end
+
+func pending(TcpListener listener, m.ModelError issue, bool cancel)
+    auto call = startLocal(listener, issue)
+    auto peer = listener.accept(5000)
+    auto wire = Buffer()
+    while not string.contains(wire.text(), "\"max_tokens\":65536}")
+        auto part = peer.recv(4096, 5000)
+        assert part.length > 0 and wire.append(part)
+    end
+    auto signal = call.future()
+    assert signal.state == m.XFUTURE_PENDING
+    if cancel then
+        assert call.cancel()
+        auto result = call.wait(issue)
+        assert result.response == null
+        if result.result == m.XLLM_RESULT_CANCELLED then
+            assert issue.code == m.XLLM_ERROR_CANCELLED
+        else
+            assert result.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_NETWORK
+            assert issue.diagnosticTransportPhase == "receive"
+        end
+        result.close()
+    end
+    call.close()
+    bool closed = false
+    try
+        call.futureDone()
+    catch Error
+        closed = true
+    end
+    assert closed
+    peer.close()
+    // Completion and shutdown may race, but no call pointer is needed for the terminal state.
+    auto status = signal.waitFor(5000)
+    assert status == m.XWAIT_OK
+    assert signal.done and signal.state != m.XFUTURE_PENDING
+    signal.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto issue = m.ModelError.open()
+    try
+        completed(listener, issue)
+        pending(listener, issue, true)
+        pending(listener, issue, false)
+    finally
+        issue.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xllm future timeout, cancellation, independent references and shutdown passed")
+    return 0
+end

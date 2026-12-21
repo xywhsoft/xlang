@@ -11,7 +11,7 @@
 2026-12-14 将接入基线更新到本地和远端主线 `4dec969e`。相对 12 月 7 日，`xllm-session` 更新了大型检查点加载和快照恢复时的工具状态处理。其余 24 个实现头及所有产品的声明头、模块清单与许可证保持一致。宿主 SDK 版本以各次运行回执为准。
 
 ```powershell
-python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 68c06d543ba4a255ca9e7e2e27d712ed1070fc2b --check
+python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref c9c871d6130675a355031f05a961fd0224ddd7fd --check
 ```
 
 同日[在隔离目录重新生成 25 个产品的实现头和声明头](../dev/release-materials/provenance/xrt-extlibs-regeneration-20261214.json)。远端 `4dec969e` 的 50 个头文件均可逐字节复现。本地 `7ba052d3` 只有 `xwork` 的两个头文件与重生成结果不同，源码新增的 `XWORK_MCP_TRANSPORT_SSE` 和 `XWORK_MCP_TRANSPORT_LAN_HTTP` 尚未写入已提交的合并头。接入 `xwork` 前应复核届时的源码和合并头。
@@ -51,6 +51,8 @@ python tools/check_xrt_extlib_regeneration.py --xrt D:/GIT/xrt --ref 3c6b7c93971
 2026-12-20 同步本地 XRT `68c06d54`。[隔离重生成和原生回归记录](../dev/release-materials/provenance/xrt-extlibs-regeneration-68c06d54-20261220.json)核对 25 个产品的 50 份头文件。相对 `0f39bb93`，XSSH 仅调整一个流测试，XHTTP 实现修复了路径归一化时精确大小缓冲区写入失败的问题，并显式初始化字段，消除 GCC 12 优化构建中的两处警告。声明头均未变化。Core 模块清单有更新，实际宿主仍以各次回执为准。
 
 Windows 复现路径问题后，URL、Link 与查询参数 15 项通过，Accept 和多段范围 6 项通过。Linux x64 QEMU 同样复现路径问题，修复后 URL 与 Link 13 项通过，另有 4 项字段用例通过，优化构建覆盖 719 个 XHTTP 符号。同步更新 XACME 的来源、API 映射版本号和 XMQTT 的检查点来源。
+
+2026-12-21 同步本地 XRT `c9c871d6`。[重生成与回归记录](../dev/release-materials/provenance/xrt-xllm-transport-20261221.json)核对了 25 个包的全部 50 份头文件。相对 `68c06d54`，只有 XLLM 的产品树和实现头变化。公开声明、模块清单和许可证保持一致。XACME 的来源、API 映射与 XMQTT 的检查点来源已核实并更新版本号。
 
 ## 检查源码包和内置版本
 
@@ -151,7 +153,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-[本批验收](../dev/release-materials/provenance/xrt-xhttp-server-listen-20261221.json)覆盖的 25 个源码包共有 710 个范例、1047 个测试、184 个性能测试和 183 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
+[本批验收](../dev/release-materials/provenance/xrt-xllm-transport-20261221.json)覆盖的 25 个源码包共有 713 个范例、1055 个测试、184 个性能测试和 183 个语言源码文件，按各目录中的 `.xl` 文件统计，包含辅助代码。Windows 已检查全部范例，并从每包选一个程序运行 JIT 和独立 AOT。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
@@ -179,7 +181,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 4 | `xrudp` | | 双端候选覆盖 220/220 个函数，含端点、Peer、异步 Future 和 35 个示例。[工作线程退出](../dev/release-materials/provenance/xrt-xrudp-retirement-20261221.json)与常规卸载已通过复验，历史中断原因仍未确认。Cipher 创建和更新成本、旧包迁移与正式交付待处理。[端点回执摘要](../dev/release-materials/xrudp-endpoint-20261215-index.json) |
 | 4 | `xssh` | | 已核对 586 个原生函数，语言层覆盖线格式、编解码、通道管理、回复队列、消息、收发、终端参数、通道请求、多通道集合、传输层消息、KEXINIT、传输状态、更新策略、传输对象、公钥、指纹、主机记录检查、密钥交换、认证消息、资源限制、认证方法、认证会话、转发报文、连接会话、统一会话核心、TCP 传输、TCP 会话、会话读取器、OpenSSH 密钥容器、客户端核心、双向流式会话、事件驱动客户端、客户端通道、会话请求、异步等待、入站连接接管和主机名拨号的全部 586 个函数、451 个常量，提供 145 个范例。完整性能验证、旧包替换和正式交付待完成。[客户端拨号验收记录](../dev/release-materials/provenance/xrt-ssh-client-dial-candidate-20261220.json) |
 | 4 | `xtp` | `xws`, `xrudp` | 已映射 42/42 个原生函数、6 个内联函数、72 个常量，提供 26 个范例。TCP、TLS、WebSocket、XRUDP 写入均已有用例。TLS 的网络线程切换成本仍待优化。[双平台候选记录](../dev/release-materials/provenance/xrt-xtp-tls-candidate-20261219.json) |
-| 5 | `xllm` | | 离线及本机回环候选，71/71 有语言入口，支持同步与异步请求、取消、响应、配置、工具、借用、兼容历史、六种生命周期钩子和七种模型事件。外部引擎、证书存储和完整 Future 访问待接入。[四十三个范例](../lib/bindings/xllm/README.md) |
+| 5 | `xllm` | | 离线及本机回环候选，71/71 有语言入口，支持同步与异步请求、取消、响应、配置、工具、借用、兼容历史、六种生命周期钩子和七种模型事件。已接入[传输等待、共享网络引擎和信任库快照](../dev/release-materials/provenance/xrt-xllm-transport-20261221.json)。性能和交付待验收。[四十六个范例](../lib/bindings/xllm/README.md) |
 | 5 | `xllm-session` | `xllm` | 离线及本机回环候选，97/97 有语言入口，含历史、分支、复制和借用请求、快照、持久化、压缩策略、模型调度、串行工具循环、渲染、事件钩子、离线驱动和逐轮模型事件。两项同名估算只计入 xllm。[五十七个范例](../lib/bindings/xllm-session/README.md) |
 | 5 | `xwork` | `xllm-session`, `xhttp-client` | 198/198 个公开函数已有语言入口，125 个常量，65 个教学范例。部分回调方式受限。Windows 73 项共享模块用例通过静态和动态链接复验，异步超时未复现。仍需长时验证和桥接开销优化。[接入记录](#xwork-批次规划子智能体目录与恢复) |
 
@@ -4192,3 +4194,36 @@ Windows 还复验了原生包的 152 个程序，含上述 6 个 XHTTP 专项程
 [验收回执](../dev/release-materials/provenance/xrt-xhttp-server-listen-20261221.json)覆盖九种无效选项、修正后重新启动，以及五端点直连服务、路由和虚拟主机的 HTTP、HTTPS 回环请求。Windows 和 Linux x64 虚拟机各完成 28 次 JIT、28 次独立 AOT 和 8 次共享模块卸载。初版性能程序多要求了一个参数，修正后已重新运行静态和动态对照。
 
 构造默认值并修改配置时，两种语言均无额外 XRT 分配。Windows 两种链接方式下，预热后 xlang 每次约 1.4 微秒，手写 C 约 0.12 微秒。该测量不含套接字、请求分发和回调。时间成本和正式交付仍待验收。
+
+## 2026-12-21 XLLM 传输等待、共享引擎与信任库
+
+`call.future()` 返回独立的 `CallFuture` 引用。可以查询 `state` 和 `done`，用 `waitFor(ms)` 限时等待，或另传一个 `CancellationToken` 中断本次等待。需要停止模型请求时使用 `call.cancel()`。首次 `call.wait(issue)` 会解析模型结果，此后无法再从调用对象取得新信号。已经取得的引用可以在调用关闭后继续查询。参见[等待本机模拟响应](../lib/bindings/xllm/examples/wait_transport.xl)。
+
+`ClientConfig.openClientOn` 和 `openBuiltinOn` 可以复用已启动的 `NetEngine`。每个客户端、异步调用和绑定会话分别持有引擎引用。配置对象仍可创建带私有引擎的客户端。参见[同一组工作线程服务两个客户端](../lib/bindings/xllm/examples/shared_engine.xl)。
+
+`ClientConfig.openTrustedClient` 和 `openTrustedBuiltin` 接受不可变的 `TrustStoreSnapshot`。复用外部引擎时用 `openTrustedClientOn` 和 `openTrustedBuiltinOn`。显式快照优先于 `caPem`，不修改后续调用的默认设置。参见[加载教学 CA](../lib/bindings/xllm/examples/trust_model.xl)。
+
+### 关闭时的两个问题
+
+Linux 回环测试曾在关闭调用时报告引擎仍有网络对象，另一次在接下来的 TCP 等待中收到上次关闭留下的取消错误。上游 `d429ad28` 隔离了关闭诊断，并在销毁私有引擎前等待占用者退出。之后重复取消又暴露了连接接管前的空档。若连接已成功但回调尚未取走套接字，仅释放拨号 Future 会留下打开的连接。`c9c871d6` 让调用跟踪尚未接管的拨号结果。关闭时先等通知退出，再终止遗留连接。流式测试也改为异步启动返回后才发送响应，避免把同步完成误判为工作线程调度错误。
+
+[本批回执](../dev/release-materials/provenance/xrt-xllm-transport-20261221.json)包含 Windows 和 Linux x64 虚拟机的原生反例与修复验证。最终两端各通过 272 项原生检查。四个源码模式程序在 Windows 各完成 48 次独立运行和 48 次共享模块卸载，在 Linux 各完成 12 次独立运行和 12 次卸载。
+
+重新锁定版本后，核对 XLLM 的 71 个入口和 XLLM-Session 的 97 个入口。17 个程序分别使用源码、自动选择、静态和动态包，每端完成 68 次 JIT、68 次独立 AOT。另有 10 个程序每端合计完成 48 次共享模块卸载，每次都调用两遍。包括借用回滚、会话分支持有客户端、空信任库、域名不匹配与本机 HTTPS。未访问外部模型服务。
+
+### 手写 C 对照
+
+对比静态和动态包，Windows 每项交替运行 6 对进程，Linux 每项 3 对。下表列出 Windows 静态包热调用耗时中位数，单位为微秒。最后一列为两平台、两种链接下每次调用的 XRT 分配次数差。虚拟机和并行构建会影响计时。
+
+| 操作 | C | xlang | 增加的分配 |
+| --- | ---: | ---: | ---: |
+| 查询调用是否完成 | 0.062 | 0.483 | 0 |
+| 查询已保留信号的状态 | 0.057 | 1.100 | 0 |
+| 等待已完成的信号 | 0.326 | 0.824 | 0 |
+| 取得并释放独立信号 | 0.196 | 9.448 | 2 |
+| 使用共享引擎创建并关闭客户端 | 158307.175 | 152746.466 | 4 |
+| 同时指定信任库快照 | 126745.800 | 120903.569 | 4 |
+| 共享引擎拒绝空地址 | 0.759 | 11.475 | 3 |
+| 同时指定快照并拒绝空地址 | 0.759 | 13.247 | 3 |
+
+独立信号和创建客户端仍有额外开销。快照类型依赖配套 SDK，跨版本兼容性、外部服务和正式交付仍待验证。

@@ -1,0 +1,73 @@
+// xl run lib/bindings/xllm/examples/shared_engine.xl
+// 两个本地模型客户端共用一个引擎。预期输出 first welcome 和 second welcome。
+import "xllm" as model
+from "start_local.xl" import reply
+
+export func ask(model.Client client, model.ModelError issue) as model.Call
+    auto request = model.Request.open()
+    try
+        request.stream = false
+        assert request.addTextMessage(model.XLLM_ROLE_USER, "hi")
+        auto call = client.start(request, issue)
+        if call == null then throw RuntimeError issue.message end
+        return call
+    finally
+        request.close()
+    end
+end
+
+func startFirst(model.ClientConfig config, NetEngine engine, model.ModelError issue, string url) as model.Call
+    auto first = config.openClientOn(engine, issue, url, "first", reasoningEffort=null)
+    if first == null then throw RuntimeError issue.message end
+    try
+        return ask(first, issue)
+    finally
+        first.close()
+    end
+end
+
+func receive(string name, model.Call call, TcpListener listener, model.ModelError issue)
+    try
+        reply(listener.accept(5000))
+        auto result = call.wait(issue)
+        try
+            auto response = result.response
+            if response == null then throw RuntimeError issue.message end
+            println(name, response.content ?? "")
+        finally
+            result.close()
+        end
+    finally
+        call.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
+    auto issue = model.ModelError.open()
+    auto config = model.ClientConfig.open()
+    try
+        config.timeoutMs = c_uint(5000)
+        auto second = config.openClientOn(engine, issue, url, "second", reasoningEffort=null)
+        if second == null then throw RuntimeError issue.message end
+        try
+            // 第一个客户端的外部引用已经关闭，仍然可以等待调用结果。
+            auto pending = startFirst(config, engine, issue, url)
+            receive("first", pending, listener, issue)
+            // 一个客户端结束后，另一个仍可在同一组工作线程上发起请求。
+            receive("second", ask(second, issue), listener, issue)
+        finally
+            second.close()
+        end
+    finally
+        config.close()
+        issue.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

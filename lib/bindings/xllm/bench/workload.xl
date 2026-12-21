@@ -1,5 +1,6 @@
 import "xllm" as p
 import concurrent
+from "../examples/trust_model.xl" import modelTrust
 
 extern "XllmSample" struct Sample @header("reference.h")
     c_double Elapsed
@@ -356,7 +357,10 @@ func measureAsync(p.Client client, p.Request request, p.ModelError issue, int co
         time.sleep(1)
     end
     assert call.futureDone()
-    if scenario != 77 then
+    bool observe = scenario == 77 or scenario >= 111
+    p.CallFuture? signal = null
+    if scenario == 112 or scenario == 113 then signal = call.future() end
+    if not observe then
         auto result = call.wait(issue)
         assert result.result == p.XLLM_RESULT_OK
         result.close()
@@ -367,6 +371,13 @@ func measureAsync(p.Client client, p.Request request, p.ModelError issue, int co
     for i in range(count)
         if scenario == 77 then
             assert call.futureDone()
+        elseif scenario == 111 then
+            auto retained = call.future()
+            retained.close()
+        elseif scenario == 112 then
+            assert signal != null and signal.waitFor(0) == p.XWAIT_OK
+        elseif scenario == 113 then
+            assert signal != null and signal.state == p.XFUTURE_RESOLVED
         elseif scenario == 78 then
             auto result = call.wait(issue)
             assert result.result == p.XLLM_RESULT_ERROR and issue.code == p.XLLM_ERROR_INVALID_ARGUMENT
@@ -378,7 +389,8 @@ func measureAsync(p.Client client, p.Request request, p.ModelError issue, int co
     auto elapsed = now() - start
     auto after = heap()
     println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
-    if scenario == 77 then
+    if signal != null then signal.close() end
+    if observe then
         auto result = call.wait(issue)
         assert result.result == p.XLLM_RESULT_OK
         result.close()
@@ -813,8 +825,91 @@ func measureEvents(int count, c_int scenario, p.EventHandler onEvent)
     issue.close()
 end
 
+extern "xllmEngineReference" @header("reference.h") @no_raise @c_output(3,1) func sharedReference(c_size count, bool invalid, NetEngine engine) as Sample
+
+func measureShared(bool native, int count, bool invalid)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        if native then
+            auto sample = sharedReference(c_size(count), invalid, engine)
+            println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+            return
+        end
+        auto config = p.ClientConfig.open()
+        auto issue = p.ModelError.open()
+        auto url = invalid ? "" : "http://127.0.0.1:1/v1"
+        auto model = "local"
+        auto before = heap()
+        auto start = now()
+        for i in range(count)
+            auto client = config.openClientOn(engine, issue, url, model, reasoningEffort=null)
+            if invalid then
+                assert client == null and issue.code == p.XLLM_ERROR_INVALID_ARGUMENT
+            else
+                if client == null then throw RuntimeError issue.message end
+                client.close()
+            end
+        end
+        auto elapsed = now() - start
+        auto after = heap()
+        println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+        issue.close()
+        config.close()
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+end
+
+extern "xllmTrustedReference" @header("reference.h") @no_raise @c_output(4,1) func trustedReference(c_size count, bool invalid, NetEngine engine, TrustStoreSnapshot trust) as Sample
+
+func measureTrusted(bool native, int count, bool invalid)
+    auto trust = modelTrust()
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        if native then
+            auto sample = trustedReference(c_size(count), invalid, engine, trust)
+            println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+            return
+        end
+        auto config = p.ClientConfig.open()
+        auto issue = p.ModelError.open()
+        auto url = invalid ? "" : "https://localhost:8443/v1"
+        auto model = "local"
+        auto before = heap()
+        auto start = now()
+        for i in range(count)
+            auto client = config.openTrustedClientOn(engine, issue, trust, url, model, reasoningEffort=null)
+            if invalid then
+                assert client == null and issue.code == p.XLLM_ERROR_INVALID_ARGUMENT
+            else
+                if client == null then throw RuntimeError issue.message end
+                client.close()
+            end
+        end
+        auto elapsed = now() - start
+        auto after = heap()
+        println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+        issue.close()
+        config.close()
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+end
+
 func measure(bool native, int count, c_int scenario)
-    if (scenario >= 52 and scenario <= 60) or scenario == 71 or (scenario >= 74 and scenario <= 80) then
+    if scenario == 116 or scenario == 117 then
+        measureTrusted(native, count, scenario == 117)
+        return
+    end
+    if scenario == 114 or scenario == 115 then
+        measureShared(native, count, scenario == 115)
+        return
+    end
+    if (scenario >= 52 and scenario <= 60) or scenario == 71 or (scenario >= 74 and scenario <= 80) or (scenario >= 111 and scenario <= 113) then
         measureCompletion(native, count, scenario)
         return
     end
@@ -1022,6 +1117,13 @@ func main(...) as int
     if name == "eventCancel" then mode = 108 end
     if name == "eventFinalCancel" then mode = 109 end
     if name == "eventClose" then mode = 110 end
+    if name == "keepFuture" then mode = 111 end
+    if name == "waitFuture" then mode = 112 end
+    if name == "futureState" then mode = 113 end
+    if name == "sharedEngine" then mode = 114 end
+    if name == "invalidShared" then mode = 115 end
+    if name == "trustedClient" then mode = 116 end
+    if name == "invalidTrusted" then mode = 117 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

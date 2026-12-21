@@ -1,0 +1,58 @@
+import "xllm" as m
+from "../examples/start_local.xl" import startLocal, reply
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func heapFail(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func heapClear()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func heapHit() as bool
+
+func failed(m.Call call, int budget) as bool
+    bool rejected = false
+    bool injected = false
+    assert heapFail(uint64(budget))
+    try
+        auto observed = call.future()
+        heapClear()
+        assert observed.done
+        observed.close()
+    catch Error
+        rejected = true
+    finally
+        injected = heapHit()
+        heapClear()
+    end
+    if rejected then assert injected end
+    return rejected
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto issue = m.ModelError.open()
+    auto call = startLocal(listener, issue)
+    auto kept = call.future()
+    reply(listener.accept(5000))
+    assert kept.waitFor(5000) == m.XWAIT_OK
+    int failures = 0
+    for budget in range(32)
+        if not failed(call, int(budget)) then break end
+        failures += 1
+        assert kept.done and call.futureDone()
+    end
+    assert failures > 0 and failures < 32
+    auto retry = call.future()
+    assert retry.waitFor(0) == m.XWAIT_OK
+    retry.close()
+    auto result = call.wait(issue)
+    assert result.result == m.XLLM_RESULT_OK
+    result.close()
+    call.close()
+    assert kept.state == m.XFUTURE_RESOLVED
+    kept.close()
+    issue.close()
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+    println("xllm future admission rollback and reuse passed")
+    return 0
+end

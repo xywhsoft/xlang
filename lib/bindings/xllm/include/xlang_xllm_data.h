@@ -239,6 +239,11 @@ typedef struct XL6XllmClient {
     /* Managed only by the creator thread. While a native worker uses this
      * client no language hook may be installed on it. */
     size_t workerReaders;
+    /* One running-engine pin per retained client reference, including
+     * in-flight calls and session owners. NULL for the private engine. */
+    xnetengine* borrowed;
+    /* Immutable store snapshot, one ownership edge per client reference. */
+    xvalue* trust;
 } XL6XllmClient;
 
 typedef struct XL6XllmCall {
@@ -316,15 +321,57 @@ static inline bool xl6XllmCancel(XL6XllmCall* call)
     return xllmCallCancel(call->native);
 }
 
-static inline int xl6XllmFutureDone(const XL6XllmCall* call, bool* done)
+extern const XL6_ForeignViewDescriptorV1 xl6XllmFuturePolicy;
+int xl6XllmFutureWaitCancel(xfuture* future, int64 timeout, xvalue* token, int* status);
+
+/* The provider lends its completion signal until the first Wait. Obtain
+ * an XRT reference before leaving the call, never a pointer to the result.
+ * Only xllmCallWait parses the response and produces model diagnostics. */
+static inline xfuture* xl6XllmBorrowFuture(const XL6XllmCall* call)
 {
     xfuture* future = call->waited ? NULL : xllmCallFuture(call->native);
-    if (!future) {
-        xrtSetErrorKind(XERR_STATE);
-        return 0;
-    }
+    if (!future) xrtSetErrorKind(XERR_STATE);
+    return future;
+}
+
+static inline int xl6XllmFutureDone(const XL6XllmCall* call, bool* done)
+{
+    xfuture* future = xl6XllmBorrowFuture(call);
+    if (!future) return 0;
     *done = xrtFutureDone(future);
     return 1;
+}
+
+static inline int xl6XllmKeepFuture(const XL6XllmCall* call, xfuture** output)
+{
+    xfuture* future = xl6XllmBorrowFuture(call);
+    *output = future ? xrtFutureRef(future) : NULL;
+    return *output ? 0 : -1;
+}
+
+/* Keep a distinct rollback symbol when other packages import the same
+ * core destructor with their own nominal Future types. */
+static inline void xl6XllmReleaseFuture(xfuture* future)
+{
+    xrtFutureDestroy(future);
+}
+
+static inline int xl6XllmFutureState(const xfuture* future)
+{
+    return (int)xrtFutureState(future);
+}
+
+static inline int xl6XllmFutureWait(xfuture* future, int64 timeout)
+{
+    return (int)xrtFutureWaitFor(future, timeout);
+}
+
+static inline bool xl6XllmFutureRaiseCause(const xfuture* future)
+{
+    const xerror* cause = xrtFutureError(future);
+    if (!cause) return true;
+    xrtSetError(cause);
+    return false;
 }
 
 static inline bool xl6XllmClientSetProfile(XL6XllmClient* client, const xllm_model_profile* profile, xllm_error* error)
@@ -366,6 +413,25 @@ static inline int xl6XllmClientOpen(const xllm_client_config* settings, xllm_err
 
 #define xl6XllmClientSetBuiltin xl6XllmClientSetProfile
 #define xl6XllmClientOpenBuiltin xl6XllmClientOpen
+
+int xl6XllmClientOpenOn(const xllm_client_config* settings, xvalue* engine, xllm_error* issue,
+    const XL6XllmClientText* text, const xllm_model_profile* profile, XL6XllmClient** output);
+#define xl6XllmClientOpenBuiltinOn xl6XllmClientOpenOn
+
+int xl6XllmClientOpenTrusted(const xllm_client_config* settings, xllm_error* issue, xvalue* trust,
+    const XL6XllmClientText* text, const xllm_model_profile* profile, XL6XllmClient** output);
+#define xl6XllmClientOpenTrustedBuiltin xl6XllmClientOpenTrusted
+int xl6XllmClientOpenTrustedOn(const xllm_client_config* settings, xvalue* engine, xllm_error* issue,
+    xvalue* trust, const XL6XllmClientText* text, const xllm_model_profile* profile, XL6XllmClient** output);
+#define xl6XllmClientOpenTrustedBuiltinOn xl6XllmClientOpenTrustedOn
+
+/* A completion or drain on the worker that must make progress can deadlock. */
+static inline bool xl6XllmCanBlock(const XL6XllmClient* client)
+{
+    if (!client->borrowed || !xrtNetEngineCurrent(client->borrowed)) return true;
+    xrtSetErrorKind(XERR_STATE);
+    return false;
+}
 
 int xl6XllmClientCopyProfile(const XL6XllmClient* client, xllm_model_profile* output, bool* found);
 
@@ -429,6 +495,10 @@ static inline int xl6XllmTransportKind(const XL6XllmCompletion* item)
 static inline int xl6XllmComplete(XL6XllmClient* client, const xllm_request* request,
     const xllm_stream_callbacks* callbacks, XL6XllmCompletion** output, xllm_error* error)
 {
+    if (!xl6XllmCanBlock(client)) {
+        *output = NULL;
+        return -1;
+    }
     XL6XllmCompletion* result = xrtMalloc(sizeof(*result));
     *output = result;
     if (!result) {
@@ -534,6 +604,10 @@ int xl6XllmStartEvents(XL6XllmClient* client, const xllm_request* request, xllm_
 
 static inline int xl6XllmWait(XL6XllmCall* call, XL6XllmCompletion** output, xllm_error* error)
 {
+    if (!xl6XllmCanBlock(call->client)) {
+        *output = NULL;
+        return -1;
+    }
     XL6XllmCompletion* result = xrtMalloc(sizeof(*result));
     *output = result;
     if (!result) {

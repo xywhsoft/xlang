@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repository": "xrt",
-  "revision": "68c06d543ba4a255ca9e7e2e27d712ed1070fc2b",
+  "revision": "c9c871d6130675a355031f05a961fd0224ddd7fd",
   "coreManifest": {
     "path": "config/modules.json",
     "sha256": "52475e1b80bde13f759b324a52d477f60c1a636161b996a5da7fec5e6566ccef"
@@ -208,7 +208,7 @@
       "moduleStates": {}
     },
     "xllm": {
-      "tree": "2f1c412b70896fb0057848640db3abb271aa670e",
+      "tree": "e7657aa22a581046dadda153f773423faca86430",
       "manifestProduct": "xllm",
       "manifest": {
         "path": "extlibs/xllm/config/modules.json",
@@ -216,7 +216,7 @@
       },
       "implementationHeader": {
         "path": "single/extlibs/xllm.h",
-        "sha256": "4d8a8fee4af2502d29aaef139f896537a05aae6cc7f66580c16b998727f13b8b"
+        "sha256": "f801e9adc8f3d6f628a62219d2f5695f9949cba297f04419e4a067a44413eadd"
       },
       "declarationHeader": {
         "path": "single/extlibs/xllm_decl.h",

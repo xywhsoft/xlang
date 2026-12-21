@@ -1,6 +1,8 @@
 #include "xlang_xllm_data.h"
 #include <string.h>
 #include <__xl_runtime/xl6_native_handle.h>
+#include <__xl_runtime/xl6_x509_store_internal.h>
+#include <xl_foreign_net.h>
 
 static bool destroyPart(void* raw)
 {
@@ -487,13 +489,102 @@ void xl6XllmDrainHooks(XL6XllmHooks* slot)
     }
 }
 
+static bool pinClientEngine(xnetengine* engine, const struct xtlsclientconfig* tls, void* data)
+{
+    (void)tls;
+    if (xrtNetEngineCurrent(engine)) {
+        xrtSetErrorKind(XERR_STATE);
+        return false;
+    }
+    if (!xrtNetEnginePin(engine)) return false;
+    *(xnetengine**)data = engine;
+    return true;
+}
+
+static void unpinClientEngine(xnetengine* engine)
+{
+    if (!engine) return;
+    xerror* primary = xrtTakeError();
+    (void)xrtNetEngineUnpin(engine);
+    if (primary) xrtSetErrorTake(primary);
+}
+
+int xl6XllmClientOpenTrusted(const xllm_client_config* settings, xllm_error* issue, xvalue* trust,
+    const XL6XllmClientText* text, const xllm_model_profile* profile, XL6XllmClient** output)
+{
+    *output = NULL;
+    xvalue* handle = xrtValueObjectGet(trust, XRT_STR_LITERAL("handle"));
+    XL6_NativeHandleAccessV1 access = {0};
+    if (!xl6NativeHandleAccessBeginV1(handle, xl6X509StoreSnapshotHandlePolicyV1Get(),
+            XL6_NATIVE_HANDLE_ACCESS_CALL_V1, &access)) return -1;
+
+    /* XLLM borrows this store. Its TLS verifier copies the anchors during
+     * creation. Keep the snapshot alive until the native client's final drop. */
+    xllm_client_config local = *settings;
+    local.pX509Store = ((const XL6_X509StoreVersionV1*)access.raw)->value;
+    xvalue* owner = xrtValueRetain(trust);
+    int result = owner ? xl6XllmClientOpen(&local, issue, text, profile, output) : -1;
+    xerror* primary = xrtTakeError();
+    if (!xl6NativeHandleAccessEndV1(&access)) {
+        if (*output) xl6XllmReleaseClient(*output);
+        *output = NULL;
+        result = -1;
+    }
+    if (*output) (*output)->trust = owner;
+    else if (owner) xrtValueRelease(owner);
+    if (primary) xrtSetErrorTake(primary);
+    return result;
+}
+
+static int openOnEngine(const xllm_client_config* settings, xvalue* engine, xllm_error* issue,
+    const XL6XllmClientText* text, const xllm_model_profile* profile, xvalue* trust, XL6XllmClient** output)
+{
+    *output = NULL;
+    xnetengine* borrowed = NULL;
+    xvalue* handle = xrtValueObjectGet(engine, XRT_STR_LITERAL("handle"));
+    if (!handle || !xl6ForeignNetClientVisitV1(handle, NULL, pinClientEngine, &borrowed)) {
+        unpinClientEngine(borrowed);
+        return -1;
+    }
+
+    /* Do not store the borrowed pointer in the reusable settings. */
+    xllm_client_config local = *settings;
+    local.pNetEngine = borrowed;
+    int result = trust ? xl6XllmClientOpenTrusted(&local, issue, trust, text, profile, output)
+                       : xl6XllmClientOpen(&local, issue, text, profile, output);
+    if (*output) (*output)->borrowed = borrowed;
+    else unpinClientEngine(borrowed);
+    return result;
+}
+
+int xl6XllmClientOpenOn(const xllm_client_config* settings, xvalue* engine, xllm_error* issue,
+    const XL6XllmClientText* text, const xllm_model_profile* profile, XL6XllmClient** output)
+{
+    return openOnEngine(settings, engine, issue, text, profile, NULL, output);
+}
+
+int xl6XllmClientOpenTrustedOn(const xllm_client_config* settings, xvalue* engine, xllm_error* issue,
+    xvalue* trust, const XL6XllmClientText* text, const xllm_model_profile* profile, XL6XllmClient** output)
+{
+    return openOnEngine(settings, engine, issue, text, profile, trust, output);
+}
+
 bool xl6XllmRetainClient(XL6XllmClient* client)
 {
     if (client->references == SIZE_MAX) {
         xrtSetErrorKind(XERR_RANGE);
         return false;
     }
-    if (!retainHooks(client->hooks)) return false;
+    if (client->borrowed && !xrtNetEnginePin(client->borrowed)) return false;
+    if (client->trust && !xrtValueRetain(client->trust)) {
+        unpinClientEngine(client->borrowed);
+        return false;
+    }
+    if (!retainHooks(client->hooks)) {
+        if (client->trust) xrtValueRelease(client->trust);
+        unpinClientEngine(client->borrowed);
+        return false;
+    }
     ++client->references;
     return true;
 }
@@ -501,7 +592,10 @@ bool xl6XllmRetainClient(XL6XllmClient* client)
 bool xl6XllmTraceClient(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
 {
     const XL6XllmClient* client = raw;
-    return !client || !client->hooks || visit(client->hooks->owner.reference, context);
+    if (!client) return true;
+    if (client->borrowed && !visit(xrtNetEngineOwnership(client->borrowed), context)) return false;
+    if (client->trust && !visit(xrtValueOwnership(client->trust), context)) return false;
+    return !client->hooks || visit(client->hooks->owner.reference, context);
 }
 
 static bool traceCall(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
@@ -525,20 +619,35 @@ static bool traceRequest(const void* raw, XL6_ModuleOwnershipVisit visit, void* 
 
 /* Upstream stores only a borrow. Keep an independent XRT reference in the
  * request until replacement or finalization. Never retain the handle access. */
+static xcancel* retainCancelToken(xvalue* token)
+{
+    XL6_NativeHandleAccessV1 access = {0};
+    xvalue* handle = xrtValueObjectGet(token, XRT_STR_LITERAL("handle"));
+    if (!xl6NativeHandleAccessBeginV1(handle, xl6CancellationTokenHandlePolicyV1Get(),
+            XL6_NATIVE_HANDLE_ACCESS_CALL_V1, &access)) return NULL;
+    xcancel* cancel = xrtCancelRef(access.raw);
+    if (!xl6NativeHandleAccessEndV1(&access)) {
+        if (cancel) xrtCancelDestroy(cancel);
+        return NULL;
+    }
+    return cancel;
+}
+
+/* This token interrupts one wait. Cancelling the transport requires
+ * xllmCallCancel, since the promise owns a child of the call's token. */
+int xl6XllmFutureWaitCancel(xfuture* future, int64 timeout, xvalue* token, int* status)
+{
+    xcancel* cancel = retainCancelToken(token);
+    if (!cancel) return 0;
+    *status = (int)xrtFutureWaitForCancel(future, timeout, cancel);
+    xrtCancelDestroy(cancel);
+    return 1;
+}
+
 bool xl6XllmRequestSetCancel(xllm_request* request, xvalue* token)
 {
-    xcancel* next = NULL;
-    if (token) {
-        XL6_NativeHandleAccessV1 access = {0};
-        xvalue* handle = xrtValueObjectGet(token, XRT_STR_LITERAL("handle"));
-        if (!xl6NativeHandleAccessBeginV1(handle, xl6CancellationTokenHandlePolicyV1Get(),
-                XL6_NATIVE_HANDLE_ACCESS_CALL_V1, &access)) return false;
-        next = xrtCancelRef(access.raw);
-        if (!xl6NativeHandleAccessEndV1(&access) || !next) {
-            if (next) xrtCancelDestroy(next);
-            return false;
-        }
-    }
+    xcancel* next = token ? retainCancelToken(token) : NULL;
+    if (token && !next) return false;
     xrtownershipscope mutation = {0};
     if (!xrtOwnershipMutationBegin(&mutation)) {
         if (next) xrtCancelDestroy(next);
@@ -683,10 +792,14 @@ void xl6XllmReleaseClient(XL6XllmClient* client)
 {
     if (!client) return;
     XL6XllmHooks* slot = client->hooks;
+    xnetengine* borrowed = client->borrowed;
+    xvalue* trust = client->trust;
     if (!--client->references) {
         xllmClientDestroy(client->native);
         xrtFree(client);
     }
+    if (trust) xrtValueRelease(trust);
+    unpinClientEngine(borrowed);
     dropHooks(slot, 1);
 }
 
@@ -726,10 +839,23 @@ const XL6_ForeignViewDescriptorV1 xl6XllmCallPolicy = {
     .TraceRaw = traceCall, .Destroy = destroyCall, .DestroyUnadopted = destroyCall
 };
 
+static bool destroyCallFuture(void* raw)
+{
+    xrtFutureDestroy(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6XllmFuturePolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xllm.call.future", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyCallFuture, .DestroyUnadopted = destroyCallFuture
+};
+
 static int startCall(XL6XllmClient* client, const xllm_request* request, const xllm_stream_callbacks* callbacks,
                      XL6XllmCall** output, xllm_error* error, const XL6XllmCallbackOwner* events)
 {
     *output = NULL;
+    if (!xl6XllmCanBlock(client)) return -1;
     if (client->references == SIZE_MAX) {
         xrtSetErrorKind(XERR_RANGE);
         return -1;

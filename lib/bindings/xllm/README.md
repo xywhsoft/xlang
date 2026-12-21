@@ -46,8 +46,10 @@
 
 - `request.setCancel(source.token)` 持有一个独立的 XRT 令牌引用。替换令牌、调用 `clearCancel()` 或关闭请求都会释放原引用。已启动的调用保留自己的子令牌。
 - `client.start(request, issue)` 返回空值时先查看诊断。启动后即可释放请求。关闭客户端会结束对该客户端对象的访问。尚未关闭的调用各自持有原生客户端，最后一个调用销毁后才会完成原生释放。
-- `call.futureDone()` 只查询当前状态，只能在首次等待前使用。传输结束后仍需 `call.wait(issue)` 取得结果。在创建线程使用调用对象。重复等待会得到上游的参数错误。
-- 正常路径先等待，再关闭调用，最后关闭结果。需要停止时可先 `call.cancel()` 再等待。直接关闭尚未应答的调用可能收到 TCP 的 `CancelledError`，已经销毁的调用不可再次使用。
+- 首次 `call.wait(issue)` 前可用 `call.futureDone()` 快速查询，或调用 `call.future()` 取得独立的 `CallFuture`。每份引用分别关闭。已经取得的信号在调用关闭后仍能读取状态。在创建线程使用这些对象。
+- `signal.waitFor(ms)` 等待传输结束，0 表示立即查询，省略超时时间表示一直等。可选第二个参数 `CancellationToken` 只中断本次等待。超时返回 `XWAIT_TIMEOUT`，令牌取消返回 `XWAIT_CANCELLED`。若要停止模型请求，请用 `call.cancel()`。
+- `signal.done` 和 `signal.state` 描述信号，无须取出响应。`XWAIT_OK` 表示等待结束，模型请求仍可能失败。`raiseCause()` 只转发信号自身的错误。传输结束后仍需 `call.wait(issue)` 解析结果。重复解析会得到上游的参数错误。
+- 正常路径先等待，再关闭调用，最后关闭结果。需要停止时可先 `call.cancel()` 再等待。直接关闭尚未应答的调用会中止传输。内部关闭等待产生的取消状态不会覆盖模型请求的结果，已经销毁的调用不可再次使用。
 - 取消或超时后先检查结果码和 `issue`。若底层同时报告中断，可通过 `result.transportMessage()`、`transportDomain()`、`transportKind()` 和 `transportCode()` 查询。没有附加诊断时文本为空值，数值为零。
 
 ## 多个请求共用内容
@@ -84,8 +86,11 @@
 41. 运行 `.\xl.exe run extlibs/xllm/examples/stream_stop.xl`，依次输出 `-1 true` 和 `-3 true`。两次都返回 `false` 来停止处理。当前上游在离线 JSON 解析中途停止时返回通用错误，在完成事件停止时返回取消。两次诊断码都表示取消。
 42. 运行 `.\xl.exe run extlibs/xllm/examples/stream_live.xl`，输出 `checking`。本机服务发送一串服务器推送事件（SSE）。把筛选条件从 `XLLM_EVENT_TEXT_DELTA` 换成 `XLLM_EVENT_REASONING_DELTA`，就能单独读到 `plan`。
 43. 运行 `.\xl.exe run extlibs/xllm/examples/stream_tools.xl`，输出 `{"day":1} {}`。同一个内容块里有两次工具调用。按工具编号分别收集参数，收到完整结果后再解析 JSON。接着看[会话第 57 课](../xllm-session/README.md#观察多轮模型应答)。
+44. 运行 `.\xl.exe run extlibs/xllm/examples/wait_transport.xl`，依次输出 `timeout`、`ready`、`welcome`。第一次等待超时，第二次只取消等待，第三次收到本机的模拟响应。最后调用 `call.wait(issue)` 解析模型结果。
+45. [共享网络引擎](examples/shared_engine.xl)在同一组工作线程上运行两个模型客户端和一个模拟服务。输出 `first welcome` 和 `second welcome`。第一个客户端在收到回复前关闭，正在进行的调用仍能取得结果。
+46. [使用自己的 CA](examples/trust_model.xl)将 TLS 课程的公开根证书加入信任库，取快照后创建 HTTPS 客户端。输出 `trusted client ready`。范例只演示配置。本地握手与域名不符时的拒绝行为见[回环测试](test/trust_loopback.xl)。
 
-`request.stream` 控制发往服务的请求。给 `complete` 或 `start` 传入第三个参数即可订阅这次调用的事件。省略时只收集完整应答。回调返回 `true` 继续，返回 `false` 请求停止。实时 SSE 可能在引擎工作线程回调。完成事件及由应答正文钩子推迟的解析可能在等待线程回调。用尽量短的处理函数，只在调用完成后读取收集的内容。不要在回调里等待、关闭当前调用或重入其客户端。
+`request.stream` 控制发往服务的请求。给 `complete` 或 `start` 传入第三个参数即可订阅这次调用的事件。省略时只收集完整应答。回调返回 `true` 继续，返回 `false` 请求停止。实时 SSE 可能在引擎工作线程回调。若提交时传输已经就绪，也可能在调用线程内直接回调。完成事件及由应答正文钩子推迟的解析可能在等待线程回调。用尽量短的处理函数，只在调用完成后读取收集的内容。不要在回调里等待、关闭当前调用或重入其客户端。
 
 先看 `event.kind`，再读取对应内容。读取不匹配的字段会报错。事件视图在本次回调退出时失效，取出的字符串和用量值可以继续使用。
 
@@ -122,7 +127,11 @@
 
 ## 客户端与离线序列化
 
-- `ClientConfig.open()` 从上游默认值开始。先设置标量，再用 `openClient(issue, baseUrl, model)` 创建客户端。自定义配置用具名参数 `profile` 传入，内置项用 `openBuiltin(issue, profile, baseUrl)`。带配置时可省略模型名。字符串仅借用至创建返回，上游复制所需内容。默认推理强度为 `"max"`，显式传入 `reasoningEffort=null` 可省略。客户端拥有私有引擎。关闭配置不会关闭客户端。
+- `ClientConfig.open()` 从上游默认值开始。先设置标量，再用 `openClient(issue, baseUrl, model)` 创建客户端。自定义配置用具名参数 `profile` 传入，内置项用 `openBuiltin(issue, profile, baseUrl)`。带配置时可省略模型名。字符串仅借用至创建返回，上游复制所需内容。默认推理强度为 `"max"`，显式传入 `reasoningEffort=null` 可省略。默认客户端拥有私有引擎。关闭配置不会关闭客户端。
+- 指定信任库时，使用 `config.openTrustedClient(issue, store.snapshot(), url, model)` 或 `openTrustedBuiltin(issue, snapshot, profile, url)`。已有引擎时用 `openTrustedClientOn` 或 `openTrustedBuiltinOn`，将引擎放在第一个参数。传入快照后可以继续修改原信任库，当前客户端仍使用该版本。调用和绑定会话会保留其客户端所用的快照。
+- HTTPS 客户端优先采用显式快照，忽略 `caPem`。空快照会导致创建失败。请使用服务证书涵盖的主机名。教学证书限本机练习，连接实际服务时请换用对应的根证书。
+- 复用已启动的 `NetEngine` 时使用 `config.openClientOn(engine, issue, url, model)` 或 `config.openBuiltinOn(engine, issue, profile, url)`。其余参数与私有引擎版本相同。不要在引擎自身的工作线程中创建客户端、同步请求或等待结果。
+- 每个客户端、调用和绑定会话持有独立的引擎引用。启动失败或构造语言对象失败时回滚。结束业务时先关闭调用和会话，再关闭客户端，最后关闭引擎并等待退出。提早调用 `engine.close()` 时，`engine.wait(0)` 在这些引用释放前仍返回 `false`。
 - `copyModelProfile(output)` 返回是否存在模型配置。无配置时保留输出对象。上游读取成功便锁定客户端的配置，即使随后复制名称失败，客户端也已锁定。复制失败会抛出错误，原输出对象仍然有效。兼容接口 `setModelProfile` 仅可在首次使用前调用，保留客户端原模型名且要求提供方一致。新程序请在创建时指定配置。
 - `Llm.buildRequestJson(client, request, issue)` 只构造请求正文。失败返回 `null`，检查 `issue`。成功得到 `cstring`，读取时可共享上游缓冲区。最后一个所有者释放时自动调用 `xllmFree`，接管失败时同样归还。正常使用请在创建线程关闭配置、请求、客户端和诊断对象。所有范例均不需要密钥。
 
@@ -131,4 +140,4 @@
 - `Client.complete(request, issue)` 同步等待，返回的 `Completion.result` 保留上游成功、错误、超时或取消状态。请同时检查 `response` 是否为空。失败时从 `issue` 读取详细原因。请求在上游调用期间必须有效。返回后可关闭客户端及请求。
 - 只读 `Response` 从属于 `Completion`，在创建线程使用。多次读取时建议保留 `auto reply = outcome.response`。最后一个视图离开作用域后，重新取得视图会再次分配控制记录。关闭结果会释放上游响应，之前取得的所有别名随之失效。可先保存独立字符串或 `usage`、`stats` 值。用 `blockCount`、`toolCallCount` 检查索引范围，块顺序由上游决定。工具块的索引指向工具调用表。
 - `copyTo(message)` 要求目标消息没有已分配的文本、片段和工具表。非空时返回 `false` 并保留旧值，复制时分配失败会清理部分结果。成功后新消息独立拥有文本、片段和工具参数。
-- 当前候选已有 71/71 个函数的语言入口和 103 个常量。已验证离线回放、本机回环、同步与异步事件。外部共享引擎、证书存储和完整的 Future 访问仍待接入。
+- 当前候选已有 71/71 个函数的语言入口和 103 个模型常量，另有 10 个 XRT 信号及等待状态常量。已验证离线回放、本机回环、同步与异步事件。支持共享网络引擎和不可变的证书信任库快照。

@@ -27,6 +27,12 @@ CONTRACTS = {
         "hook_abort": "xllm four rejection stages and replacement cleanup passed",
         "hook_retry": "xllm local retry, suppression and post-receive body hooks passed",
         "views": "xllm immutable message and tool views, shared lifetime and replacement passed",
+        "trust_loopback": "xllm snapshot precedence, HTTPS call lifetime and wrong host rejection passed",
+        "trust_rollback": "xllm trusted creation rollback and snapshot reuse passed",
+        "shared_engine_contract": "xllm engine pins, builtin validation and call retirement passed",
+        "shared_engine_rollback": "xllm engine creation rollback and retry passed",
+        "call_future": "xllm future timeout, cancellation, independent references and shutdown passed",
+        "call_future_allocations": "xllm future admission rollback and reuse passed",
         "async_call": "xllm async starts, wait, cancel, future access and client retention passed",
         "history": "xllm compatibility history, deep copies, indexed fields and bounds passed",
         "complete": "xllm completion, local JSON, SSE assembly, rate limit, deadline and response lifetime passed",
@@ -42,6 +48,8 @@ CONTRACTS = {
     "xllm-session": {
         "stream_dispatch": "xllm-session model events, direct dispatch and test forwarding passed",
         "stream_rounds": "xllm-session event delivery through tool execution and the final answer passed",
+        "bound_trust": "xllm-session fork retains the trusted client until close",
+        "bound_engine": "xllm-session fork retains shared client engine until close",
         "client_hooks": "xllm-session client hooks across snapshot, fork and forwarding passed",
         "client_hooks_cycle": "xllm-session model callback ownership cycles exercised",
         "test_call": "xllm-session test driver timeout, removal and reinstall passed",
@@ -113,6 +121,9 @@ EXAMPLES = {
              "tool_arguments": 'today {}\ncalendar {"day":1}', "request_messages": "2 Hello",
              "request_time": "250\n-1 0", "request_options": "false\ntrue 256",
              "request_cancel": "-3 5", "start_reject": "request output limit exceeds the model profile",
+             "trust_model": "trusted client ready",
+             "shared_engine": "first welcome\nsecond welcome",
+             "wait_transport": "timeout\nready\nwelcome",
              "start_local": "false\nwelcome", "start_cancel": "true true",
              "shared_message": "first second", "shared_tools": "0 1\nsum 0",
              "shared_requests": "2 1\nbrief lookup",
@@ -249,6 +260,8 @@ def check(xl, out, source, name):
     peers = PRODUCTS if name == "xllm-session" else ("xllm",)
     if not source:
         check_installed(xl.parent / "extlibs", peers)
+    if duplicates := (CONTRACTS[name].keys() | CONTROLS[name].keys()) & EXAMPLES[name].keys():
+        raise ValueError(f"examples would overwrite test results for {name}: {sorted(duplicates)}")
     if {f.stem for f in (BINDINGS / name / "examples").glob("*.xl")} != EXAMPLES[name].keys():
         raise ValueError(f"unverified {name} lesson")
     if name == "xllm":

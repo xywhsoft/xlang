@@ -1,12 +1,76 @@
 #include "reference.h"
 #include <string.h>
 #include <stdlib.h>
+#include <xl_foreign_net.h>
+#include <__xl_runtime/xl6_x509_store_internal.h>
 
 void xllmSampleHeap(XllmSample* sample)
 {
     xmemdebugsnapshot stats;
     xrtMemDebugSnapshot(&stats);
     *sample = (XllmSample){0, stats.AllocCount, stats.ReallocCount};
+}
+
+typedef struct XllmEngineTrial {
+    size_t count;
+    bool invalid;
+    XllmSample* sample;
+    xx509store* trust;
+} XllmEngineTrial;
+
+/* Visit the managed engine once outside the native timing loop. Pin it
+ * for each client so the C baseline has the same lifetime contract. */
+static bool engineReference(xnetengine* engine, const struct xtlsclientconfig* tls, void* data)
+{
+    (void)tls;
+    XllmEngineTrial* trial = data;
+    xllm_client_config config;
+    xllmClientConfigInit(&config);
+    config.sBaseUrl = trial->invalid ? "" : (trial->trust ? "https://localhost:8443/v1" : "http://127.0.0.1:1/v1");
+    config.pX509Store = trial->trust;
+    config.sModel = "local";
+    config.sUserAgent = "xllm/3.0";
+    config.sReasoningEffort = NULL;
+    config.pNetEngine = engine;
+    xllm_error issue;
+    xllmErrorInit(&issue);
+    XllmSample before;
+    xllmSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < trial->count; ++i) {
+        if (xrtNetEngineCurrent(engine) || !xrtNetEnginePin(engine)) return false;
+        xllm_client* client = xllmClientCreate(&config, &issue);
+        bool ok = trial->invalid ? (!client && issue.eCode == XLLM_ERROR_INVALID_ARGUMENT) : client != NULL;
+        if (client) xllmClientDestroy(client);
+        if (!xrtNetEngineUnpin(engine) || !ok) return false;
+    }
+    double elapsed = xrtTimer() - start;
+    xllmSampleHeap(trial->sample);
+    trial->sample->Elapsed = elapsed;
+    trial->sample->Allocations -= before.Allocations;
+    trial->sample->Reallocations -= before.Reallocations;
+    return true;
+}
+
+int xllmEngineReference(size_t count, bool invalid, xvalue* engine, XllmSample* sample)
+{
+    XllmEngineTrial trial = {count, invalid, sample, NULL};
+    return xl6ForeignNetClientVisitV1(xrtValueObjectGet(engine, XRT_STR_LITERAL("handle")), NULL,
+                                     engineReference, &trial);
+}
+
+/* The caller owns this immutable store for the entire native loop. */
+int xllmTrustedReference(size_t count, bool invalid, xvalue* engine, xvalue* trust, XllmSample* sample)
+{
+    XL6_NativeHandleAccessV1 access = {0};
+    xvalue* handle = xrtValueObjectGet(trust, XRT_STR_LITERAL("handle"));
+    if (!xl6NativeHandleAccessBeginV1(handle, xl6X509StoreSnapshotHandlePolicyV1Get(),
+            XL6_NATIVE_HANDLE_ACCESS_CALL_V1, &access)) return 0;
+    const XL6_X509StoreVersionV1* version = access.raw;
+    XllmEngineTrial trial = {count, invalid, sample, version->value};
+    bool ok = xl6ForeignNetClientVisitV1(xrtValueObjectGet(engine, XRT_STR_LITERAL("handle")),
+                                        NULL, engineReference, &trial);
+    return xl6NativeHandleAccessEndV1(&access) && ok;
 }
 
 static int profileReference(size_t count, int scenario, XllmSample* sample)
@@ -649,6 +713,8 @@ static int asyncReference(xllm_client* client, xllm_request* request, xllm_error
 {
     xcancel* cancel = NULL;
     xllm_call* call = NULL;
+    bool observe = scenario == 77 || scenario >= 111;
+    xfuture* signal = NULL;
     bool ok = true;
     if (scenario == 74 || scenario == 75) {
         cancel = xrtCancelCreate();
@@ -665,7 +731,11 @@ static int asyncReference(xllm_client* client, xllm_request* request, xllm_error
         double deadline = xrtTimer() + 5.0;
         while (!xrtFutureDone(xllmCallFuture(call)) && xrtTimer() < deadline) xrtSleep(1);
         ok = xrtFutureDone(xllmCallFuture(call));
-        if (ok && scenario != 77) {
+        if (ok && (scenario == 112 || scenario == 113)) {
+            signal = xrtFutureRef(xllmCallFuture(call));
+            ok = signal != NULL;
+        }
+        if (ok && !observe) {
             xllm_response* reply = NULL;
             ok = xllmCallWait(call, &reply, issue) == XLLM_RESULT_OK;
             xllmResponseDestroy(reply);
@@ -692,7 +762,13 @@ static int asyncReference(xllm_client* client, xllm_request* request, xllm_error
                 xllmResponseDestroy(item);
             }
             if (pending) xllmCallDestroy(pending);
-        } else if (scenario == 77) ok = xrtFutureDone(xllmCallFuture(call));
+        } else if (scenario == 111) {
+            xfuture* retained = xrtFutureRef(xllmCallFuture(call));
+            ok = retained != NULL;
+            if (retained) xrtFutureDestroy(retained);
+        } else if (scenario == 112) ok = xrtFutureWaitFor(signal, 0) == XWAIT_OK;
+        else if (scenario == 113) ok = xrtFutureState(signal) == XFUTURE_RESOLVED;
+        else if (scenario == 77) ok = xrtFutureDone(xllmCallFuture(call));
         else if (scenario == 78) {
             ok = xllmCallWait(call, &item, issue) == XLLM_RESULT_ERROR && issue->eCode == XLLM_ERROR_INVALID_ARGUMENT;
             xllmResponseDestroy(item);
@@ -701,7 +777,8 @@ static int asyncReference(xllm_client* client, xllm_request* request, xllm_error
     }
     double elapsed = xrtTimer() - start;
     xllmSampleHeap(sample);
-    if (scenario == 77) {
+    if (signal) xrtFutureDestroy(signal);
+    if (observe) {
         xllm_response* reply = NULL;
         ok = ok && xllmCallWait(call, &reply, issue) == XLLM_RESULT_OK;
         xllmResponseDestroy(reply);

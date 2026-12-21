@@ -1,0 +1,54 @@
+import "xllm" as m
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func heapFail(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func heapClear()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func heapHit() as bool
+
+func openOne(m.ClientConfig config, NetEngine engine, m.ModelError issue, int budget) as bool
+    bool injected = false
+    bool accepted = false
+    auto url = "http://127.0.0.1:1/v1"
+    auto model = "local"
+    assert heapFail(uint64(budget))
+    try
+        auto candidate = config.openClientOn(engine, issue, url, model, reasoningEffort=null)
+        injected = heapHit()
+        heapClear()
+        if candidate != null then
+            candidate.close()
+            accepted = true
+        end
+    catch Error
+        injected = heapHit()
+    finally
+        heapClear()
+    end
+    if not injected then assert accepted end
+    return injected
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto config = m.ClientConfig.open()
+    auto issue = m.ModelError.open()
+    try
+        int failures = 0
+        for budget in range(256)
+            if not openOne(config, engine, issue, int(budget)) then break end
+            failures += 1
+        end
+        assert failures > 0 and failures < 256
+        auto next = config.openClientOn(engine, issue, "http://127.0.0.1:1/v1", "local")
+        if next == null then throw RuntimeError issue.message end
+        next.close()
+    finally
+        config.close()
+        issue.close()
+        // A failed client creation or view publication must not leave an engine pin.
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xllm engine creation rollback and retry passed")
+    return 0
+end

@@ -18,22 +18,22 @@ func leaveBody(m.HookClient client, m.Wire wire) as bool
     return true
 end
 
+func serve(TcpListener listener)
+    auto peer = listener.accept(6000)
+    auto buffer = Buffer()
+    while not string.contains(buffer.text(), "\"include_usage\":true}}")
+        auto part = peer.recv(4096, 5000)
+        assert part.length > 0 and buffer.append(part)
+    end
+    assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nContent-Length: 720\r\nX-Request-Id: id-1\r\nConnection: close\r\n\r\ndata: {\"id\":\"r2\",\"model\":\"local\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"plan\"},\"finish_reason\":null}]}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"checking\",\"tool_calls\":[{\"index\":0,\"id\":\"a\",\"type\":\"function\",\"function\":{\"name\":\"today\",\"arguments\":\"{\\\"day\\\"\"}},{\"index\":1,\"id\":\"b\",\"type\":\"function\",\"function\":{\"name\":\"tomorrow\",\"arguments\":\"{\"}}]},\"finish_reason\":null}]}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\":1}\"}},{\"index\":1,\"function\":{\"arguments\":\"}\"}}]},\"finish_reason\":\"tool_calls\"}]}\n\ndata: {\"choices\":[],\"usage\":{\"prompt_tokens\":12,\"completion_tokens\":4,\"total_tokens\":16,\"completion_tokens_details\":{\"reasoning_tokens\":2}}}\n\ndata: [DONE]\n\n") == NetStatus.ok
+    peer.close()
+end
+
 func collect(bool deferred, bool asyncStart)
     auto engine = NetEngine(NetEngineOptions().withWorkers(1))
     engine.start()
     auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
     string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
-    auto worker = thread(func() as int
-        auto peer = listener.accept(6000)
-        auto buffer = Buffer()
-        while not string.contains(buffer.text(), "\"include_usage\":true}}")
-            auto part = peer.recv(4096, 5000)
-            assert part.length > 0 and buffer.append(part)
-        end
-        assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nContent-Length: 720\r\nX-Request-Id: id-1\r\nConnection: close\r\n\r\ndata: {\"id\":\"r2\",\"model\":\"local\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"plan\"},\"finish_reason\":null}]}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"checking\",\"tool_calls\":[{\"index\":0,\"id\":\"a\",\"type\":\"function\",\"function\":{\"name\":\"today\",\"arguments\":\"{\\\"day\\\"\"}},{\"index\":1,\"id\":\"b\",\"type\":\"function\",\"function\":{\"name\":\"tomorrow\",\"arguments\":\"{\"}}]},\"finish_reason\":null}]}\n\ndata: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\":1}\"}},{\"index\":1,\"function\":{\"arguments\":\"}\"}}]},\"finish_reason\":\"tool_calls\"}]}\n\ndata: {\"choices\":[],\"usage\":{\"prompt_tokens\":12,\"completion_tokens\":4,\"total_tokens\":16,\"completion_tokens_details\":{\"reasoning_tokens\":2}}}\n\ndata: [DONE]\n\n") == NetStatus.ok
-        peer.close()
-        return 0
-    end)
     auto issue = m.ModelError.open()
     auto config = m.ClientConfig.open()
     config.timeoutMs = c_uint(5000)
@@ -81,28 +81,37 @@ func collect(bool deferred, bool asyncStart)
         if pending == null then throw RuntimeError issue.message end
         request.close()
         client.close()
+        // No response can be buffered during start. The read watch must
+        // fire on the worker after we release both language owners.
+        serve(listener)
         auto waited = pending.wait(issue)
         if waited.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
         waited.close()
         pending.close()
     else
+        auto worker = thread(func() as int
+            serve(listener)
+            return 0
+        end)
         auto result = client.complete(request, issue, events)
         if result.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
         result.close()
         request.close()
         client.close()
+        assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
     end
-    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
     listener.close()
     engine.close()
     assert engine.wait(5000)
     assert seen.sequence == "04241333356"
-    // The current transport emits the head on a worker. Completion
-    // runs on the waiting thread, as does parsing after a body hook.
-    if deferred then
-        assert seen.location == "WCCCCCCCCCC"
+    // An immediately ready future can run inline during complete.
+    // The deferred body and the completion always belong to the waiter.
+    if asyncStart then
+        assert seen.location == (deferred ? "WCCCCCCCCCC" : "WWWWWWWWWWC")
+    elseif deferred then
+        assert string.endsWith(seen.location, "CCCCCCCCCC")
     else
-        assert seen.location == "WWWWWWWWWWC"
+        assert string.endsWith(seen.location, "C")
     end
     assert seen.words == "checking" and seen.reasoning == "plan" and seen.tokens == 16
     assert seen.metadata == "01false 10false "
