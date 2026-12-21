@@ -1,0 +1,17 @@
+import sciter
+
+// Show a low-stock warning from the page in the host application's log.
+func main(...)
+    auto window = sciter.Window(sciter.enginePath(env.get("XLANG_SCITER_ENGINES") ?? ""))
+    window.html("<html><body>Picking status</body></html>")
+    assert window.startDiagnostics(16) == sciter.HV_OK
+    string rule = "(function(){ const left = 3; if (left < 5) console.warn('B17 low stock: ' + left); return left; })()"
+    assert window.evalInteger(rule) == 3
+    assert window.stopDiagnostics() == sciter.HV_OK
+    auto status, message = window.nextDiagnostic()
+    window.close()
+    if status != sciter.HV_OK or message == null then throw RuntimeError "No stock message" end
+    assert message.source == sciter.OUTPUT_SCRIPT and message.severity == sciter.OUTPUT_WARNING
+    assert string.indexOf(message.message, "B17 low stock: 3") >= 0
+    println("Stock warning B17 3")
+end

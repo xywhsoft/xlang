@@ -1,0 +1,45 @@
+import sciter
+
+func check(string directory, bool classic)
+    auto window = sciter.Window(sciter.enginePath(directory, classic), classic)
+    window.html("<html><body>Check output</body></html>")
+    assert window.startDiagnostics(0) == sciter.BAD_INPUT
+    assert window.startDiagnostics(4097) == sciter.BAD_INPUT
+    assert window.startDiagnostics(1) == sciter.HV_OK
+    assert window.startDiagnostics(2) == sciter.BUSY
+    string call = "console.log('stock')"
+    if classic then call = "stdout.println('stock')" end
+    for i in range(4)
+        auto status, result = window.evalValue(call)
+        assert status == sciter.HV_OK
+        if result != null then result.close() end
+    end
+    auto read, count, lost, active = window.diagnosticStatus()
+    assert read == sciter.HV_OK and active and count == 1 and lost >= 3
+    auto got, oldest = window.nextDiagnostic()
+    assert got == sciter.HV_OK and oldest != null
+    auto more, nextValue = window.evalValue(call)
+    assert more == sciter.HV_OK
+    if nextValue != null then nextValue.close() end
+    assert window.stopDiagnostics() == sciter.HV_OK
+    assert window.stopDiagnostics() == sciter.HV_OK
+    auto finalStatus, finalItem = window.nextDiagnostic()
+    assert finalStatus == sciter.HV_OK and finalItem != null
+    assert window.startDiagnostics() == sciter.HV_OK
+    auto reread, remaining, missing, capturing = window.diagnosticStatus()
+    assert reread == sciter.HV_OK and capturing and remaining == 0 and missing == 0
+    window.close()
+    assert window.stopDiagnostics() == sciter.CLOSED
+    assert window.startDiagnostics() == sciter.CLOSED
+    auto ended, stale = window.nextDiagnostic()
+    assert ended == sciter.CLOSED and stale == null
+    auto code, attached = window.hostCallbackAttached()
+    assert code == sciter.CLOSED and not attached
+end
+
+func main(...)
+    string directory = env.get("XLANG_SCITER_ENGINES") ?? ""
+    check(directory, true)
+    check(directory, false)
+    println("Sciter bounded output and restart ok")
+end

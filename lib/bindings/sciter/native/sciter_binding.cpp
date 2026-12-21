@@ -147,6 +147,38 @@ XL_EXPORT int xl_sciter_window_engine_version(void *opaque, xl_sciter_engine_ver
     return window ? window->ops->engine_version(window->object, version) : XL_SCITER_CLOSED;
 }
 
+XL_EXPORT int xl_sciter_window_debug(void *opaque, unsigned capacity)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    return window ? window->ops->debug(window->object, capacity) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_window_debug_status(void *opaque, unsigned *queued, uint64_t *dropped, int *active)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    *queued = 0;
+    *dropped = 0;
+    *active = 0;
+    return window ? window->ops->debug_status(window->object, queued, dropped, active) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_window_next_debug(void *opaque, unsigned *source, unsigned *severity, void **data, size_t *length)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    *source = 0;
+    *severity = 0;
+    *data = nullptr;
+    *length = 0;
+    return window ? window->ops->next_debug(window->object, source, severity, data, length) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_window_host_attached(void *opaque, int *attached)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    *attached = 0;
+    return window ? window->ops->host_attached(window->object, attached) : XL_SCITER_CLOSED;
+}
+
 XL_EXPORT int xl_sciter_window_atom(void *opaque, const char *name, size_t length, uint64_t *atom)
 {
     auto *window = static_cast<SciterWindow *>(opaque);

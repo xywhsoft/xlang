@@ -64,6 +64,10 @@ extern "xl_sciter_window_min_height" @header("sciter_window_abi.h") @no_raise @c
 extern "xl_sciter_window_engine_version" @header("sciter_window_abi.h") @no_raise @c_outputs(-1,1) func _engineVersion(_WindowHandle? handle) as (c_int,EngineVersion)
 extern "xl_sciter_window_atom" @header("sciter_window_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_outputs(-1,3) func _atom(_WindowHandle? window, string name) as (c_int,uint64)
 extern "xl_sciter_window_atom" @header("sciter_window_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_outputs(-1,3) func _atom(_WindowHandle? window, bytes name) as (c_int,uint64)
+extern "xl_sciter_window_debug" @header("sciter_window_abi.h") @no_raise func _windowDebug(_WindowHandle? window, c_uint capacity) as c_int
+extern "xl_sciter_window_debug_status" @header("sciter_window_abi.h") @no_raise @c_outputs(-1,1,2,3) func _debugStatus(_WindowHandle? window) as (c_int,c_uint,uint64,c_int)
+extern "xl_sciter_window_next_debug" @header("sciter_window_abi.h") @no_raise @c_outputs(-1,1,2,3,4) func _nextDebug(_WindowHandle? window) as (c_int,c_uint,c_uint,point,c_size)
+extern "xl_sciter_window_host_attached" @header("sciter_window_abi.h") @no_raise @c_outputs(-1,1) func _hostAttached(_WindowHandle? window) as (c_int,c_int)
 extern "xl_sciter_window_atom_name" @header("sciter_window_abi.h") @no_raise @c_outputs(-1,2,3) func _atomName(_WindowHandle? window, uint64 atom) as (c_int,point,c_size)
 extern "xl_sciter_window_set_variable" @header("sciter_window_abi.h") @no_raise @c_span(1,"const char*","size_t") func _setVariable(_WindowHandle? window, string name, point value) as c_int
 extern "xl_sciter_script" @header("sciter_window_abi.h") @no_raise @c_span(3,"const char*","size_t") @c_outputs(-1,6) func _scriptCall(_WindowHandle? window, _DomHandle? element, c_int mode, string text, point arguments) as (c_int,point)
@@ -629,6 +633,20 @@ export func enginePath(string directory, bool legacy=false) as string
     return directory + "/sciter-standard.engine"
 end
 
+export const c_uint OUTPUT_DOM = 0
+export const c_uint OUTPUT_CSSS = 1
+export const c_uint OUTPUT_CSS = 2
+export const c_uint OUTPUT_SCRIPT = 3
+export const c_uint OUTPUT_INFO = 0
+export const c_uint OUTPUT_WARNING = 1
+export const c_uint OUTPUT_ERROR = 2
+
+export class Diagnostic
+    c_uint source
+    c_uint severity
+    string message = ""
+end
+
 export class Window
     private _WindowHandle? handle
 
@@ -748,6 +766,40 @@ export class Window
 
     func engineVersion() as (c_int,EngineVersion)
         return _engineVersion(self.handle)
+    end
+
+    // Capture per-window messages only. An active capture cannot be replaced.
+    func startDiagnostics(int capacity=128) as c_int
+        if capacity < 1 or capacity > 4096 then return BAD_INPUT end
+        return _windowDebug(self.handle, c_uint(capacity))
+    end
+
+    func stopDiagnostics() as c_int
+        return _windowDebug(self.handle, 0)
+    end
+
+    func diagnosticStatus() as (c_int,c_uint,uint64,bool)
+        auto status, count, lost, active = _debugStatus(self.handle)
+        return status, count, lost, active != 0
+    end
+
+    func nextDiagnostic() as (c_int,Diagnostic?)
+        auto item = Diagnostic()
+        auto status, source, severity, data, length = _nextDebug(self.handle)
+        if status != HV_OK_TRUE then return status, null end
+        if length == 0 then
+            _free(data)
+        else
+            item.message = cstring.take(data, length, _free)
+        end
+        item.source = source
+        item.severity = severity
+        return HV_OK, item
+    end
+
+    func hostCallbackAttached() as (c_int,bool)
+        auto status, attached = _hostAttached(self.handle)
+        return status, attached != 0
     end
 
     func atomValue(string name) as (c_int,uint64)

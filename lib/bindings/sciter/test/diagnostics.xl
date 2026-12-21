@@ -1,0 +1,47 @@
+import sciter
+
+func send(sciter.Window window, bool classic, string item)
+    string statement = "console.log('" + item + "')"
+    if classic then statement = "stdout.println('" + item + "')" end
+    auto status, result = window.evalValue(statement)
+    assert status == sciter.HV_OK
+    if result != null then result.close() end
+end
+
+func check(string directory, bool classic)
+    string engine = sciter.enginePath(directory, classic)
+    auto first = sciter.Window(engine, classic)
+    auto other = sciter.Window(engine, classic)
+    first.html("<html><body>1</body></html>")
+    other.html("<html><body>2</body></html>")
+    auto status, attached = first.hostCallbackAttached()
+    assert status == sciter.HV_OK and attached
+    assert first.startDiagnostics(8) == sciter.HV_OK
+    assert other.startDiagnostics(8) == sciter.HV_OK
+    send(first, classic, "B17 货架")
+    send(other, classic, "A22")
+    send(first, classic, "B18")
+    assert first.stopDiagnostics() == sciter.HV_OK
+    auto state, count, lost, active = first.diagnosticStatus()
+    assert state == sciter.HV_OK and count >= 2 and lost == 0 and not active
+    auto rc, message = first.nextDiagnostic()
+    if rc != sciter.HV_OK or message == null then throw RuntimeError "Expected a script diagnostic" end
+    assert message.source == sciter.OUTPUT_SCRIPT and message.severity == sciter.OUTPUT_INFO
+    assert string.indexOf(message.message, "B17 货架") >= 0
+    auto rc2, nextItem = first.nextDiagnostic()
+    assert rc2 == sciter.HV_OK and nextItem != null and string.indexOf(nextItem.message, "B18") >= 0
+    first.close()
+    assert string.indexOf(message.message, "B17 货架") >= 0
+    auto rc3, peer = other.nextDiagnostic()
+    assert rc3 == sciter.HV_OK and peer != null and string.indexOf(peer.message, "A22") >= 0
+    auto rc4, empty = other.nextDiagnostic()
+    assert rc4 == sciter.HV_OK and empty == null
+    other.close()
+end
+
+func main(...)
+    string directory = env.get("XLANG_SCITER_ENGINES") ?? ""
+    check(directory, true)
+    check(directory, false)
+    println("Sciter diagnostic routing and ownership ok")
+end

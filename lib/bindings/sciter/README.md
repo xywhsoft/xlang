@@ -25,6 +25,27 @@ resources and `setHomeUrl(url)` to set the engine's `sciter:` resource base.
 For Windows drive paths, the classic engine accepts local URLs in the form
 `file://C:/path/page.htm`.
 
+## 按窗口收集脚本与页面诊断
+
+[库存警告](examples/stock_warning.xl)用标准引擎执行一条库存规则。页面通过
+`console.warn` 报告 B17 只剩 3 件，宿主读取消息后关闭窗口，输出 `Stock warning B17 3`。
+需要设置 `XLANG_SCITER_ENGINES` 指向包含两种引擎的目录。范例使用隐藏窗口。
+
+- 在界面线程调用 `window.startDiagnostics(capacity)`，容量为 1 到 4096 条，默认 128。
+  再次启用已运行的队列会返回 `BUSY`。经典引擎脚本可使用 `stdout.println`。
+  `hostCallbackAttached()` 用引擎返回的宿主参数核对窗口归属，不暴露原生地址。
+- `nextDiagnostic()` 返回状态和最早的一条消息。队列为空时返回 `HV_OK, null`。
+  `message` 采用 UTF-8 并保留内嵌零字节。消息独立于窗口。来源 `source` 可为
+  `OUTPUT_DOM`、`OUTPUT_CSSS`、`OUTPUT_CSS` 或 `OUTPUT_SCRIPT`，严重程度
+  `severity` 可为 `OUTPUT_INFO`、`OUTPUT_WARNING` 或 `OUTPUT_ERROR`。未知编号原样保留。
+- `diagnosticStatus()` 依次返回状态、队列条数、丢弃总数和启用状态。
+  每条回调最多 65536 个 UTF-16 代码单元，队列合计最多 1 MiB UTF-8 正文。
+  容量不足或转换失败时保留旧消息并增加丢弃计数。消息按回调分段，可能含换行。
+- `stopDiagnostics()` 停止接收，仍可取出旧消息。成功重启后计数与队列清空。
+  关闭窗口释放未读取的消息。原生回调只复制内容，应用可在脚本调用返回后读取。
+  一个窗口只使用一个诊断接收器。不同引擎报告的错误可能不同，仍需检查脚本求值状态。
+  本接口只设置指定窗口的接收器，不操作全局接收器。
+
 ## Named script calls
 
 [Order quote](examples/order_quote.xl) passes a unit price and an item count to

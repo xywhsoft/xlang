@@ -43,6 +43,12 @@ int xl_sciter_window_get_ppi(void *window, unsigned *x, unsigned *y);
 int xl_sciter_window_min_width(void *window, unsigned *width);
 int xl_sciter_window_min_height(void *window, unsigned width, unsigned *height);
 int xl_sciter_window_engine_version(void *window, xl_sciter_engine_version *version);
+/* Zero stops capture without discarding queued messages. Only HV_OK_TRUE
+ * returns one record. Release its UTF-8 string with xl_sciter_free. */
+int xl_sciter_window_debug(void *window, unsigned capacity);
+int xl_sciter_window_debug_status(void *window, unsigned *queued, uint64_t *dropped, int *active);
+int xl_sciter_window_next_debug(void *window, unsigned *source, unsigned *severity, void **data, size_t *length);
+int xl_sciter_window_host_attached(void *window, int *attached);
 int xl_sciter_window_atom(void *window, const char *name, size_t length, uint64_t *atom);
 int xl_sciter_window_atom_name(void *window, uint64_t atom, void **data, size_t *length);
 int xl_sciter_window_set_variable(void *window, const char *name, size_t length, void *value);

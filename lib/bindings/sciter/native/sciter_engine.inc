@@ -5,6 +5,7 @@
 #include <limits>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <new>
 #include <stdexcept>
 #include <string>
@@ -37,9 +38,30 @@ struct FunctorWindow {
     std::thread::id thread;
 };
 
+// A diagnostic callback can run while a script is on the native stack.
+// Never call back into the VM from that stack. Store an independent copy
+// and pass only a monotonically assigned token through the engine.
+struct DebugMessage {
+    unsigned source = 0;
+    unsigned severity = 0;
+    size_t length = 0;
+    std::unique_ptr<void, decltype(&std::free)> data{nullptr, std::free};
+};
+
+struct DebugLog {
+    std::vector<DebugMessage> messages;
+    size_t head = 0;
+    size_t count = 0;
+    size_t bytes = 0;
+    uint64_t dropped = 0;
+    uintptr_t token = 0;
+    DebugLog *next = nullptr;
+};
+
 struct Window {
     const ISciterAPI *api;
     HWINDOW handle;
+    DebugLog diagnostics;
     Value *values;
     DomHandle *dom_handles;
     EventSubscription *subscriptions;
@@ -116,6 +138,7 @@ std::basic_string<WCHAR> wide(const char *source, size_t length)
 #include "sciter_functor.inc"
 #include "sciter_dom.inc"
 #include "sciter_events.inc"
+#include "sciter_debug.inc"
 #include "sciter_window.inc"
 #include "sciter_resources.inc"
 #include "sciter_graphics.inc"
@@ -127,6 +150,7 @@ UINT SC_CALLBACK on_engine_notification(LPSCITER_CALLBACK_NOTIFICATION notificat
     if (notification->code == SC_LOAD_DATA || notification->code == SC_DATA_LOADED)
         return resource_notification(window, notification);
     if (notification->code == SC_ENGINE_DESTROYED) {
+        detach_debug(window, false);
         WindowCall call(window);
         window->handle = nullptr;
         if (window->functor_window) window->functor_window->window = nullptr;
@@ -293,6 +317,7 @@ void finish_window_close(Window *window)
         window->close_posted = false;
     }
 #endif
+    detach_debug(window, true);
     clear_resources(window);
     clear_event_subscriptions(window, true);
     clear_dom_handles(window);
@@ -464,6 +489,7 @@ const SciterOperations SCITER_OPERATIONS = {open_window, close_window, set_html,
                                             window_set_text<&ISciterAPI::SciterSetMediaType>,
                                             window_set_media_vars, window_set_option, window_get_ppi,
                                             window_min_width, window_min_height, window_engine_version,
+                                            window_debug, window_debug_status, window_next_debug, window_host_attached,
                                             window_atom, window_atom_name, window_set_variable, window_get_variable, script_operation,
                                             window_get_state, window_set_state, window_activate,
                                             window_get_placement, window_set_placement, &dom_operations,
