@@ -58,6 +58,7 @@ struct MysqlQuery {
     int owns_stmt;
     int executed;
     int single_set;
+    int field_list;
     unsigned int error_code;
     char sqlstate[6];
     char error[512];
@@ -229,7 +230,10 @@ API void *xl_mysql_list(void *handle, int kind, const char *table, const char *p
     MYSQL *client = session->client;
     if (kind == 0) q->rows = mysql_list_dbs(client, pattern);
     else if (kind == 1) q->rows = mysql_list_tables(client, pattern);
-    else q->rows = mysql_list_fields(client, table, pattern);
+    else {
+        q->rows = mysql_list_fields(client, table, pattern);
+        q->field_list = q->rows != NULL;
+    }
     if (!q->rows) copy_error(q, mysql_errno(client), mysql_sqlstate(client), mysql_error(client));
     else q->warnings = mysql_warning_count(client);
     return q;
@@ -390,6 +394,14 @@ API uint64_t xl_mysql_insert_id(void *handle) { return ((MysqlQuery *)handle)->i
 API unsigned int xl_mysql_warnings(void *handle) { return ((MysqlQuery *)handle)->warnings; }
 API const char *xl_mysql_state(void *handle) { return ((MysqlQuery *)handle)->sqlstate; }
 API const char *xl_mysql_error(void *handle) { return ((MysqlQuery *)handle)->error; }
+
+// Only COM_FIELD_LIST supplies default values. In particular a SELECT
+// column can name a table column with a default but has no default itself.
+API int xl_mysql_field_list(void *handle)
+{
+    MysqlQuery *query = handle;
+    return query && query->field_list;
+}
 
 API unsigned int xl_mysql_columns(void *handle)
 {

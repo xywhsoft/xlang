@@ -529,6 +529,7 @@ static void test_catalog(void *db)
         pattern[max + 1] = 'q';
     }
     MysqlQuery *items = xl_mysql_list(db, 0, "", "mysql");
+    assert(!xl_mysql_field_list(NULL) && !xl_mysql_field_list(items));
     assert(items && !items->error_code && xl_mysql_columns(items) == 1);
     assert(xl_mysql_next(items) && xl_mysql_length(items, 0) == 5);
     xl_mysql_dispose(items);
@@ -541,6 +542,7 @@ static void test_catalog(void *db)
     MYSQL_RES *raw = mysql_list_fields(client, "xl_probe_default", "");
     assert(raw && mysql_num_fields(raw) == 4);
     MysqlQuery *columns = xl_mysql_list(db, 2, "xl_probe_default", "");
+    assert(xl_mysql_field_list(columns));
     assert(columns && !columns->error_code && xl_mysql_columns(columns) == 4);
     for (unsigned int i = 0; i < 4; ++i) {
         const MYSQL_FIELD *source = mysql_fetch_field_direct(raw, i);
@@ -639,6 +641,7 @@ static void test_async_catalog(void)
     assert(!xl_mysql_async_start(a, ASYNC_MULTI_STATEMENTS, NULL, 0, 1));
     MysqlQuery *q = xl_mysql_async_take(a);
     assert(q && !q->error_code && xl_mysql_columns(q) == 1);
+    assert(xl_mysql_field_list(q));
     assert(!strcmp(xl_mysql_column(q, 0), "label"));
     xl_mysql_dispose(q);
     assert(async_idle(a) && live == baseline);
@@ -728,6 +731,7 @@ static void test_direct(void *db)
     }
     MysqlQuery *q = xl_mysql_execute_direct(db, "SELECT ? AS zone, ?", params, 2);
     assert(q && !q->error_code && xl_mysql_columns(q) == 2);
+    assert(!xl_mysql_field_list(q));
     assert(!strcmp(xl_mysql_column(q, 0), "zone") && xl_mysql_field(q, 0));
     xl_mysql_dispose(q);
     q = xl_mysql_execute_direct(db, "SELECT ?", NULL, 1);

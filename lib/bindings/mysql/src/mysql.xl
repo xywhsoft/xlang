@@ -17,6 +17,7 @@ extern "xl_mysql_warnings" @no_raise func _warnings(point result) as c_uint
 extern "xl_mysql_finish" @no_raise func _finish(point result)
 extern "xl_mysql_state" @no_raise func _state(point result) as string
 extern "xl_mysql_error" @no_raise func _error(point result) as string
+extern "xl_mysql_field_list" @no_raise func _fieldList(point result) as c_int
 extern "xl_mysql_columns" @no_raise func _columns(point result) as c_uint
 extern "xl_mysql_column" @no_raise func _column(point result, c_uint column) as string
 extern "xl_mysql_field" @no_raise func _field(point result, c_uint column) as point
@@ -123,7 +124,7 @@ func _metadata(point result, c_uint column) as Field
     field.decimals = int(_decimals(native))
     field.width = _width(native)
     field.maxLength = _maxLength(native)
-    field.defaultValue = _fieldBytes(native, 0)
+    if _fieldList(result) != 0 then field.defaultValue = _fieldBytes(native, 0) end
     field.typeName = _fieldBytes(native, 1)
     field.formatName = _fieldBytes(native, 2)
     return field

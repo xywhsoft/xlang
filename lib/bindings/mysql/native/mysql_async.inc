@@ -191,6 +191,7 @@ static void async_drive(MysqlAsync *a, int events)
                 text_error(a->result, c);
                 if (mysql_get_socket(c) == (my_socket)-1) a->ready = 0;
             } else {
+                a->result->field_list = 1;
                 a->result->warnings = mysql_warning_count(c);
             }
         } else if (a->op == ASYNC_STATISTICS) {

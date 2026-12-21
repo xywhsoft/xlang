@@ -21,7 +21,19 @@ func main(...) as int
     assert selected.ok() and selected.fields.length == 2
     assert selected.fields[0].name == "id" and selected.fields[1].name == "item"
     auto ordinary = db.query("SELECT item FROM xl_columns")
-    assert ordinary.ok() and ordinary.fields[0].defaultValue == null
+    if not ordinary.ok() then throw RuntimeError "MySQL catalog SELECT error " + string(ordinary.errorCode) end
+    assert ordinary.fields.length == 1
+    assert ordinary.rowCount == 0
+    assert ordinary.fields[0].defaultValue == null
+    assert db.query("INSERT INTO xl_columns (id) VALUES (17)").ok()
+    auto data = db.query("SELECT item, code, qty FROM xl_columns WHERE id = 17")
+    assert data.ok() and data.rowCount == 1
+    assert (data.cell(0, 0) ?? b"") == b"blue"
+    assert (data.cell(0, 1) ?? b"missing") == b""
+    assert (data.cell(0, 2) ?? b"") == b"0"
+    for field in data.fields
+        assert field.defaultValue == null
+    end
     db.close()
     assert (selected.fields[1].defaultValue ?? b"") == b"blue"
     assert (columns.fields[3].defaultValue ?? b"") == b"0"

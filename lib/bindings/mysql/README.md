@@ -140,6 +140,7 @@ end
 [导入检查](examples/check_import.xl)创建一张临时发货表，读取必填列、数量类型和计量单位默认值，关闭连接后再核对导入约束。
 
 - `Connection.listDatabases(pattern="%")` 和 `listTables(pattern="%")` 返回当前账号可见的数据库和所选数据库的表。用 `Result.cell(i, 0)` 读取名称。列表受到账号权限和服务器对临时表的可见性规则影响。
+- 普通查询和预处理语句的字段不包含列的默认值。即使返回的数据是数据库插入行时自动填入的值，`Field.defaultValue` 仍为 null。需要列默认值时使用同步或异步的 `listFields`。
 - `listFields(table, pattern="")` 请求当前库中表的列，结果在 `fields` 和 `columnNames` 中，行数为零。服务器未提供默认值时 `Field.defaultValue` 为 null，空字符串对应长度为零的字节串。返回值不一定是建表时显式指定的值。例如测试用的 MySQL 8.4 对未写 DEFAULT 的整型主键返回文本 0，同时设置 `NO_DEFAULT_VALUE_FLAG`。驱动通过以零结尾的文本传递默认值，无法还原嵌入的零字节。一般查询不返回列默认值。
 - `Field.typeName`、`formatName` 是 MariaDB 额外返回的类型和格式名称，缺失时为 null。它们是独立的字节副本。通用类型仍读取 `fieldType`。
 - 模式支持 `%` 和 `_`。库名和表名模式分别最多 232、235 字节，不接受单引号和反斜线。字段查询要求表名非空，表名加模式最多 126 字节。所有参数拒绝零字节。超出锁定驱动的输入范围会抛出 `ValueError`。
