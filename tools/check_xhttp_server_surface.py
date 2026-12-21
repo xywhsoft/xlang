@@ -66,6 +66,9 @@ MAPPED = {
     "ServerMuxRemove": "HttpServerMux.remove",
     "ServerMuxStats": "HttpServerMux.stats",
     "ServerMuxMatch": "HttpServerMux.lookup HttpMatchedRouter.retain",
+    "ServerError": "HttpServer.withError HttpServerControl.error HttpServer.raiseCause",
+    "ConnError": ("HttpConnection.error HttpConnectionInfo.error HttpConnectionRef.withError "
+                  "HttpConnection.raiseCause HttpConnectionInfo.raiseCause HttpConnectionRef.raiseCause"),
     "ServerRef": "HttpServer.retain HttpServerControl.retain HttpConnectionRef.retainServer",
     "ConnServer": "HttpConnection.server HttpServerControl.retain HttpConnectionRef.retainServer",
     "ConnRequest": "HttpConnection.request HttpRequestView.retain HttpRequestView.retainInto",
@@ -164,8 +167,6 @@ LIMITED = {
     "ServerNetwork": ("HttpServer.withNetwork", "Callback-scoped server state and endpoint count."),
     "ConnTcp": ("HttpConnection.tcp", "Nullable scoped transport observations."),
     "ConnWorker": ("HttpConnection.worker", "Scoped worker index and current-thread check."),
-    "ConnError": ("HttpConnection.raiseCause HttpConnectionInfo.raiseCause HttpConnectionRef.raiseCause", "Raises a copy of the error."),
-    "ServerError": ("HttpServer.raiseCause", "Raise a copy of the error instead of lending the native pointer."),
     "ConnTls": ("HttpConnection.tls", "Callback-only stream view for protocol, version and cipher."),
     "RouteParam": ("HttpRouteParams.value", "Name lookup copies the raw value into bytes."),
     "RouteMatch": ("HttpRoute.lookup HttpRouteParams.nameAt HttpRouteParams.valueAt",

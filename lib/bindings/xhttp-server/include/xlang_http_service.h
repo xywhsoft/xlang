@@ -488,6 +488,31 @@ static inline int xl6HttpServiceWaitState(const xfuture* future)
     return xrtFutureState(future);
 }
 
+/* The callback borrows the stable error from its active service or
+   connection call. Keep the error and its cause chain in the same scope. */
+typedef void (*XL6HttpErrorVisitor)(const xerror*, void*);
+
+static inline uint32 xl6HttpServiceErrorKind(const xerror* error)
+{
+    return (uint32)xrtErrorKind(error);
+}
+
+static inline bool xl6HttpVisitServiceError(const xhttpserver* service, XL6HttpErrorVisitor visit, void* user)
+{
+    const xerror* error = xrtHttpServerError(service);
+    if (!error) return false;
+    visit(error, user);
+    return true;
+}
+
+static inline bool xl6HttpVisitConnectionError(const xhttpconn* connection, XL6HttpErrorVisitor visit, void* user)
+{
+    const xerror* error = xrtHttpConnError(connection);
+    if (!error) return false;
+    visit(error, user);
+    return true;
+}
+
 static inline bool xl6HttpServiceRaiseCause(const xhttpserver* service)
 {
     const xerror* error = xrtHttpServerError(service);

@@ -1,0 +1,78 @@
+// xl run lib/bindings/xhttp-server/examples/inspect_failure.xl
+// 在本机发送 3 字节的正文，观察限额为 2 字节时的错误通知和 413 响应。
+import "xhttp-server" as http
+
+class Report
+    int failures = 0
+    string domain = ""
+    string operation = ""
+end
+
+func limit(http.HttpServerControl service, http.HttpConnection peer, http.HttpRequestView request) as c_uint
+    // 已声明的正文长度超过新限额时，服务会拒绝请求并记录原因。
+    try
+        assert peer.setRequestBodyLimit(uint64(2))
+    catch Error failure
+        assert failure.code == http.XHTTP_SERVER_ERROR_PROTOCOL
+    end
+    return http.XHTTP_SERVER_BODY_BUFFER
+end
+
+func serve(NetEngine engine, Report report) as http.HttpServer
+    auto events = http.HttpServerEvents.open(headers=limit,
+        notice=func(http.HttpServerControl service, http.HttpServerNotice event)
+            if event.kind != http.HTTP_SERVICE_ERROR then return end
+            auto issue = event.error
+            if issue == null then return end
+            // 回调返回前取出需要的字段。不要在回调外继续使用 issue。
+            assert issue.code == http.XHTTP_SERVER_ERROR_PROTOCOL and issue.cause() != null
+            report.domain = issue.domain() ?? ""
+            report.operation = issue.operation() ?? ""
+            report.failures += 1
+        end)
+    try
+        return http.HttpServer.startEvents(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(), events)
+    finally
+        events.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto report = Report()
+        auto service = serve(engine, report)
+        try
+            auto peer = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+            try
+                assert peer.send(b"POST /books HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\nContent-Length: 3\r\n\r\nabc") == NetStatus.ok
+                auto response = Buffer()
+                while not string.contains(response.text(), "\r\n\r\n")
+                    auto part = peer.recv(256, 5000)
+                    assert part.length > 0 and response.append(part)
+                end
+                assert string.startsWith(response.text(), "HTTP/1.1 413 ")
+            finally
+                peer.close()
+            end
+        finally
+            assert service.drain()
+            auto done = service.waitAsync()
+            try
+                assert done.waitFor(5000) == http.XWAIT_OK
+                done.raiseCause()
+            finally
+                done.close()
+                service.close()
+            end
+        end
+        assert report.failures == 1
+        assert report.operation.length > 0
+        println("413", report.domain, report.failures)
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

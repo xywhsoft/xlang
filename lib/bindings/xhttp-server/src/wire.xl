@@ -48,6 +48,7 @@ export extern "xhttpconn*" class HttpConnectionRef @header("xlang_http_wire.h") 
     extern "xl6HttpServiceConnectionStats" @no_raise @c_const(0) @c_output(1,0) func stats() as HttpConnectionStats
     extern "xl6HttpLocalAddress" @no_raise @c_const(0) @c_output(1,0) func localAddress() as HttpAddress
     extern "xl6HttpRemoteAddress" @no_raise @c_const(0) @c_output(1,0) func remoteAddress() as HttpAddress
+    extern "xl6HttpVisitConnectionError" @no_raise @c_const(0) @c_sync_callback(0,-1,0,"last","xlang_http_service.h") func withError(HttpErrorVisitor visit) as bool
     extern "xl6HttpRaiseConnectionError" @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
     extern "xrtHttpConnRequestBodyPaused" @no_raise @c_const(0) get requestBodyPaused() as bool
     extern "xrtHttpConnResumeRequestBody" @no_raise func resumeRequestBody() as bool
@@ -78,6 +79,7 @@ export extern "const xhttpconn*" class HttpConnectionInfo @header("xlang_http_wi
     extern "xl6HttpServiceConnectionStats" @no_raise @c_output(1,0) func stats() as HttpConnectionStats
     extern "xl6HttpLocalAddress" @no_raise @c_output(1,0) func localAddress() as HttpAddress
     extern "xl6HttpRemoteAddress" @no_raise @c_output(1,0) func remoteAddress() as HttpAddress
+    extern "xrtHttpConnError" @no_raise @c_result("scope_view",0) func error() as HttpServiceError?
     extern "xl6HttpRaiseConnectionError" @no_raise @c_result("bool_status") func raiseCause()
 end
 

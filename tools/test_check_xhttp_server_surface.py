@@ -24,6 +24,16 @@ class ServiceSurfaceTests(unittest.TestCase):
         self.assertIn("xlang_http_tunnel.h", server)
         self.assertFalse(client & server)
 
+    def test_structured_connection_and_service_errors(self):
+        rows = language_functions(self.names, self.sources, self.implementation)
+        for name in ("ServerError", "ConnError"):
+            self.assertEqual(rows["xrtHttp" + name]["status"], "mapped")
+        self.assertIn("HttpConnectionRef.withError", rows["xrtHttpConnError"]["members"])
+        self.assertIn("HttpServerControl.error", rows["xrtHttpServerError"]["members"])
+        self.sources["src/wire.xl"] = self.sources["src/wire.xl"].replace("func withError(", "func removed(")
+        with self.assertRaisesRegex(ValueError, "HttpConnectionRef.withError"):
+            language_functions(self.names, self.sources, self.implementation)
+
     def test_numeric_route_lookup_is_required(self):
         rows = language_functions(self.names, self.sources, self.implementation)
         self.assertEqual(rows["xrtHttpRouterMatch"]["members"], ["HttpRouter.lookup", "HttpRouter.probe"])

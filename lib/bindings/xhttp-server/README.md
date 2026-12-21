@@ -68,6 +68,10 @@ xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 
 `notice` 收到 `HTTP_SERVICE_OPEN`、`HTTP_SERVICE_CLOSE` 或 `HTTP_SERVICE_ERROR`。监听器报错时 `event.connection()` 可能为空。使用 `event.raiseCause()` 查看错误。通知对象、连接视图和正文块只在当前回调内有效。工作线程可能并发调用处理器，共享数据需要同步。
 
+[观察正文限额错误](examples/inspect_failure.xl)在本机对 3 字节的请求应用 2 字节限额，客户端收到 413，监听器本身仍可用。通知用 `event.error`，服务控制对象、连接和连接信息视图用 `error()`。没有错误时得到 `null`。读取 `HttpServiceError` 的 `kind`、`code`、`systemCode`、`line`，或用 `domain()`、`operation()`、`message()`、`data()`、`file()` 取出文本。`cause()` 可沿错误链继续查询，直到返回 `null`。错误和深层原因的视图都只在当前回调内有效，取出的数值和文本可以保存。
+
+服务对象和独立连接引用可调用 `withError(visit)`。有错误时同步调用一次并返回 `true`，没有时跳过访问函数并返回 `false`。访问函数抛出的异常向调用方传播。服务错误指监听器的终止原因，单个请求的解析错误应从对应通知或连接读取。
+
 服务会保留自己的回调引用。启动后可以关闭事件对象，或用它继续启动其他服务，最终由每个服务各自触发一次 `shutdown`。HTTPS 使用 `startEventsTls`，多端点使用 `startManyEvents` 和 `startManyEventsTls`。参见[作用域与回退测试](test/service_events_contract.xl)和[失败恢复测试](test/service_events_failures.xl)。
 
 ### 监听多个地址

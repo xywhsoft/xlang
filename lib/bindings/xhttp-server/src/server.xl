@@ -240,6 +240,22 @@ export extern "xhttprouter*" class HttpRouter @header("xlang_http_service.h") @l
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
+export extern "const xerror*" class HttpServiceError @header("xlang_http_service.h") @lifetime("callback")
+    native point handle
+    extern "xl6HttpServiceErrorKind" @no_raise get kind() as c_uint
+    extern "xrtErrorCode" @no_raise get code() as c_int
+    extern "xrtErrorSystemCode" @no_raise get systemCode() as c_int
+    extern "xrtErrorLine" @no_raise get line() as c_int
+    extern "xrtErrorDomainView" @no_raise @c_result("text_view") func domain() as string?
+    extern "xrtErrorOperationView" @no_raise @c_result("text_view") func operation() as string?
+    extern "xrtErrorMessageView" @no_raise @c_result("text_view") func message() as string?
+    extern "xrtErrorDataView" @no_raise @c_result("text_view") func data() as string?
+    extern "xrtErrorFileView" @no_raise @c_result("text_view") func file() as string?
+    extern "xrtErrorCause" @no_raise @c_result("scope_view",0) func cause() as HttpServiceError?
+end
+
+export typedef HttpErrorVisitor = func(HttpServiceError)
+
 export extern "xhttpserver*" class HttpServer @header("xlang_http_service.h") @lifetime("owned") @policy("xl6HttpServicePolicy")
     native point handle
     static extern "xl6HttpServiceConfigInit" @no_raise @c_output(0) func defaults() as HttpServerConfig
@@ -274,12 +290,14 @@ export extern "xhttpserver*" class HttpServer @header("xlang_http_service.h") @l
     extern "xrtHttpServerDrain" @no_raise func drain() as bool
     extern "xrtHttpServerAbort" @no_raise func abort() as bool
     extern "xl6HttpServiceWait" @no_raise @c_result("owned_view") @factory(1,0,_dropServerWait) func waitAsync() as HttpServerWait
+    extern "xl6HttpVisitServiceError" @no_raise @c_const(0) @c_sync_callback(0,-1,0,"last","xlang_http_service.h") func withError(HttpErrorVisitor visit) as bool
     extern "xl6HttpServiceRaiseCause" @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
 export extern "xhttpserver*" class HttpServerControl @header("xlang_http_service.h") @lifetime("callback")
     native point handle
+    extern "xrtHttpServerError" @no_raise @c_const(0) @c_result("scope_view",0) func error() as HttpServiceError?
     extern "xl6HttpServiceRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropServerRef) func retain() as HttpServer
     extern "xl6HttpListenerAddress" @header("xlang_http_wire.h") @no_raise @c_const(0) @c_output(2,0) func localAddress(c_size endpoint=0) as HttpAddress
     extern "xl6HttpVisitListener" @header("xlang_http_wire.h") @no_raise @c_const(0) @c_sync_callback(1,-1,0,"last","xlang_http_wire.h") func withLocal(c_size endpoint, func(HttpEndpoint) as bool visit) as bool
@@ -297,6 +315,7 @@ export extern "xhttpconn*" class HttpConnection @header("xlang_http_service.h") 
     extern "xl6HttpRemoteAddress" @header("xlang_http_wire.h") @no_raise @c_const(0) @c_output(1,0) func remoteAddress() as HttpAddress
     extern "xl6HttpVisitLocal" @header("xlang_http_wire.h") @no_raise @c_const(0) @c_sync_callback(0,-1,0,"last","xlang_http_wire.h") func withLocal(func(HttpEndpoint) as bool visit) as bool
     extern "xl6HttpVisitRemote" @header("xlang_http_wire.h") @no_raise @c_const(0) @c_sync_callback(0,-1,0,"last","xlang_http_wire.h") func withRemote(func(HttpEndpoint) as bool visit) as bool
+    extern "xrtHttpConnError" @no_raise @c_const(0) @c_result("scope_view",0) func error() as HttpServiceError?
     extern "xl6HttpRaiseConnectionError" @header("xlang_http_wire.h") @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
     extern "xl6HttpUpgradeReply" @header("xlang_http_tunnel.h") @no_raise @c_const(1) @c_owned_callback(1,-1,"XL6HttpServiceOwner",0) func upgrade(xhttp.HttpReply reply, HttpTunnelHandler events) as c_int
     extern "xl6HttpUpgradeBytes" @header("xlang_http_tunnel.h") @no_raise @c_bytes_view(0) @c_owned_callback(1,-1,"XL6HttpServiceOwner",0) func upgradeRaw(bytes response, HttpTunnelHandler events) as c_int
@@ -381,6 +400,7 @@ export extern "XL6HttpNotice*" class HttpServerNotice @header("xlang_http_servic
     extern "xl6HttpNoticeKind" @no_raise get kind() as c_int
     extern "xl6HttpNoticeResult" @no_raise get result() as c_int
     extern "xl6HttpNoticeConnection" @no_raise @c_result("scope_view",0) func connection() as HttpConnection?
+    extern "Error" @c_field @c_result("scope_view",0) get error() as HttpServiceError?
     extern "xl6HttpNoticeError" @no_raise @c_result("bool_status") func raiseCause()
 end
 

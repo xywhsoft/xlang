@@ -106,11 +106,120 @@ func send(NetEngine engine, int port, bytes path, string status)
     end
 end
 
+class Captured
+    http.HttpServiceError? root = null
+    http.HttpServiceError? inner = null
+    string operation = ""
+    int count = 0
+end
+
+func expired(http.HttpServiceError? issue)
+    if issue == null then throw RuntimeError "missing failure" end
+    bool refused = false
+    try
+        issue.message()
+    catch Error
+        refused = true
+    end
+    assert refused
+end
+
+func checkIssue(http.HttpServiceError issue)
+    assert issue.code == http.XHTTP_SERVER_ERROR_PROTOCOL
+    assert issue.kind != c_uint(0) and issue.line >= 0
+    assert (issue.domain() ?? "") == "xrt.http.server"
+    assert (issue.operation() ?? "").length > 0
+    assert (issue.message() ?? "").length > 0
+    auto systemCode = issue.systemCode
+    auto detail = issue.data()
+    auto source = issue.file()
+    auto inner = issue.cause()
+    if inner == null then throw RuntimeError "missing cause" end
+    assert (inner.message() ?? "").length > 0
+end
+
+func inspectFailure(NetEngine engine, http.HttpConnectionSlot slot)
+    auto saved = Captured()
+    auto events = http.HttpServerEvents.open(fallback, choose, accept,
+        notice=func(http.HttpServerControl control, http.HttpServerNotice event)
+            if event.kind == http.HTTP_SERVICE_OPEN then
+                assert event.error == null and control.error() == null
+                auto fresh = event.connection()
+                if fresh != null and fresh.error() == null then saved.count += 1 end
+            elseif event.kind == http.HTTP_SERVICE_ERROR then
+                auto issue = event.error
+                auto peer = event.connection()
+                if peer == null or issue == null then return end
+                auto current = peer.error()
+                if current == null then return end
+                checkIssue(issue)
+                checkIssue(current)
+                saved.root = issue
+                saved.inner = current.cause()
+                saved.operation = current.operation() ?? ""
+                if peer.retainInto(slot) then saved.count += 1 end
+            end
+        end)
+    try
+        auto service = http.HttpServer.startEvents(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(), events)
+        try
+            assert not service.withError(func(http.HttpServiceError issue)
+                throw RuntimeError "healthy service"
+            end)
+            send(engine, int(service.localPort()), b"/fail/declared", "413")
+        finally
+            finish(service)
+        end
+    finally
+        events.close()
+    end
+    assert saved.count == 2 and saved.operation.length > 0
+    expired(saved.root)
+    expired(saved.inner)
+    assert slot.withConnection(func(http.HttpConnectionInfo info) as bool
+        auto issue = info.error()
+        if issue == null then return false end
+        checkIssue(issue)
+        saved.root = issue
+        return true
+    end)
+    expired(saved.root)
+    auto held = slot.retain()
+    try
+        bool interrupted = false
+        try
+            held.withError(func(http.HttpServiceError issue)
+                saved.inner = issue.cause()
+                throw RuntimeError "inspect cancelled"
+            end)
+        catch RuntimeError
+            interrupted = true
+        end
+        assert interrupted
+        expired(saved.inner)
+        assert held.withError(func(http.HttpServiceError issue)
+            checkIssue(issue)
+            held.close()
+            checkIssue(issue)
+            saved.root = issue
+        end)
+        expired(saved.root)
+    finally
+        held.close()
+    end
+end
+
 func main(...) as int
     allocationFailures()
     auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
     engine.start()
     try
+        auto slot = http.HttpConnectionSlot.open()
+        try
+            inspectFailure(engine, slot)
+        finally
+            slot.close()
+        end
         auto errors = AtomicInt32()
         auto stopped = AtomicInt32()
         auto events = http.HttpServerEvents.open(fallback, choose, accept,

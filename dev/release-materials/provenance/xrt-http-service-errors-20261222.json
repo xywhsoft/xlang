@@ -1,0 +1,239 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/include/xlang_http_service.h": "bea5a58b8c71e16a0dc641b149f0018b11e6442587ae43106a0030cb0ef86b1d",
+    "lib/bindings/xhttp-server/src/server.xl": "7b3b71e99244c5bd3efd0e62cb1b27eb1b53e2cfef5b23dfd50c4b80e3e65d54",
+    "lib/bindings/xhttp-server/src/wire.xl": "8e90d4f33c27b0aa8e60f3bf00cc3cf159391adb61a6d7d17da0f47989073f60",
+    "lib/bindings/xhttp-server/examples/inspect_failure.xl": "791d8ae787afff6ca3cbe20ad69a732cf58f782efab609fffd1c82daac255fa7",
+    "lib/bindings/xhttp-server/README.md": "e848e58beb97385da6e5cadb86295ad70f8b03f72785e51c45394aeeabc60647",
+    "lib/bindings/xhttp-server/test/service_events_failures.xl": "69c856c6497b218916b668459e4dc1f0696be28638cdd42f51fd2a6937b4224e",
+    "lib/bindings/xhttp-server/bench/retained_reference.c": "64bba1734ca034248dbe0a4fb6ab63a3f2b6125c423bfd7513f2c69619541a0f",
+    "lib/bindings/xhttp-server/bench/retained_reference.h": "45b8986553c3ddb6e08885a91076d919c3e6d84e8422a117541eeb26ba75e011",
+    "lib/bindings/xhttp-server/bench/cause_workload.xl": "db033171a331270af7fb22f86c3fffbf38b6f47ad1430f170e4df31ae5c6d2e1",
+    "tools/check_xhttp_server_surface.py": "73015ccdce48d69e7d39ac0c3da1b8c302c148b0771562a966d1487b5e17e9b2",
+    "tools/test_check_xhttp_server_surface.py": "b90ed6d8bf0cabce5f8b67cf820e808527e88a9aa478051719399b34052bd830",
+    "tools/check_xhttp_server.py": "0186ca8349fbc46667618395a8dd2cdcfddd3b6fca5e1d8494e796ba73adbe7a",
+    "tools/check_xhttp_server_bench.py": "f31ea9afc42cbfacdba13a3abd19731752284c3e8ac1e6b2b6de2065071b5440",
+    "dev/extlibs/portable.lock.json": "5d336bbb01ea4014efb6ed9ef2cb7d53fbdcbb6fd650efb0bc7d66bc38718eef"
+  },
+  "surface": {
+    "summary": {
+      "equivalent": 8,
+      "internal": 3,
+      "limited": 26,
+      "mapped": 104
+    },
+    "negative": 17,
+    "unitTests": 34,
+    "functions": {
+      "xrtHttpConnError": {
+        "members": [
+          "HttpConnection.error",
+          "HttpConnectionInfo.error",
+          "HttpConnectionRef.withError",
+          "HttpConnection.raiseCause",
+          "HttpConnectionInfo.raiseCause",
+          "HttpConnectionRef.raiseCause"
+        ],
+        "status": "mapped"
+      },
+      "xrtHttpServerError": {
+        "members": [
+          "HttpServer.withError",
+          "HttpServerControl.error",
+          "HttpServer.raiseCause"
+        ],
+        "status": "mapped"
+      }
+    }
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "65abaae406073f07d474c3f545eb3d9c201e27475560462a5bcf973b56e31f4b"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "0a5a59bd5909c576beba4388307dd4b7f79f14baa47c0de9e487b4224887ba7d",
+          "static": "1080de2e48cc34b189b3c0734250804955c69be30cea98c477809c72b40655c3"
+        },
+        "xhttp-server": {
+          "dynamic": "295c57454fd0cbcfa9bd4ec9248a225d30322387f6efd23ff33d5d815e24f206",
+          "static": "0cc3c4234a0aea06bc9fa9f63fd6b57de01ecdb7fa236b5beb1e536b381d6584"
+        }
+      },
+      "plain": {}
+    },
+    "jit": 8,
+    "standalone": 8,
+    "pairs": 9,
+    "warmCalls": 1000,
+    "steady": {
+      "static": {
+        "healthy": {
+          "c": [
+            0.0222,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            2.2154,
+            0.0,
+            0.0
+          ]
+        },
+        "error": {
+          "c": [
+            0.0276,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            3.7638,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "healthy": {
+          "c": [
+            0.0269,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            2.2307,
+            0.0,
+            0.0
+          ]
+        },
+        "error": {
+          "c": [
+            0.0306,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            3.6738,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "cde5f19a160995e5e8539dccc050582260a718edf846f7787cf1b26f7fb87425",
+      "libxl.so": "0295f6dacde5e818e50921d090d657541dbfb93abc25ecb48bdf06f2eb2ea31a"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+          "static": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+        },
+        "xhttp-server": {
+          "dynamic": "4a09113d80971bb363dfa32b97b783738ad255e60e36da0cd9e04434cb5bb0fe",
+          "static": "426eaee5259ba9ea433f57671dfd8d4faa4c505c64ce39a073fe8388fb6b9912"
+        }
+      },
+      "plain": {}
+    },
+    "jit": 8,
+    "standalone": 8,
+    "pairs": 5,
+    "warmCalls": 1000,
+    "steady": {
+      "static": {
+        "healthy": {
+          "c": [
+            0.3161,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            57.622,
+            0.0,
+            0.0
+          ]
+        },
+        "error": {
+          "c": [
+            0.3956,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            114.8828,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "healthy": {
+          "c": [
+            0.3912,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            53.6734,
+            0.0,
+            0.0
+          ]
+        },
+        "error": {
+          "c": [
+            0.4863,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            94.0426,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "scope": "Scoped structural errors from service, connection and event. A local 413, nested cause expiry, retained lookup, exception propagation, close during visit and no error on the healthy service. Warm rows give median microseconds, allocations and reallocations per operation. Only the numeric protocol code and presence of a nested cause are checked in the timed error path. Linux x86_64 on QEMU.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "causes226/audit1/report.json": "8c5b0f208888bf6105389309c9da4ae9bf50a366210c981d31f680ee413d22d9",
+    "causes226/cause2-dynamic/error/report.json": "57d676592f699b662a4cbc65d3c43932942e597a0f4394e9b03fdaa52db9d732",
+    "causes226/cause2-dynamic/error/samples.jsonl": "d764639e0a6d4dbb5ee9fd3627775b910605337905fee3e0f80618a6f0ee34a4",
+    "causes226/cause2-dynamic/healthy/report.json": "d86d54c88168cd800ce21b7118c04504ca166bb80b95a06a662b85d064f789ff",
+    "causes226/cause2-dynamic/healthy/samples.jsonl": "6eff453594ae27e38753fbbedc2e42eafe31fcc5ed2d45c602852291d7d32c86",
+    "causes226/cause2-static/error/report.json": "7acb62e402185aa3d9f7bffcd822456c376de472b30481a3ca85b6db6f418884",
+    "causes226/cause2-static/error/samples.jsonl": "d1e9b703fb219e293ea702ae8086653c5a00440e4f94ac51c7173644e7c8a2d7",
+    "causes226/cause2-static/healthy/report.json": "2577a160a045e6788c3277c2190f894d20ad7194a97d57e715e426fe396bcfb5",
+    "causes226/cause2-static/healthy/samples.jsonl": "ce3d32b6b2ead4c0846c36db0766cd24aa58b152813076ab929a1261e102afcf",
+    "causes226/checks2/native/report.json": "9574522663c26738bae9e2019edd81a9fc437527533498d6821dd337b1e4abc0",
+    "causes226/checks2/plain/report.json": "a322bb839c28c79f24ebacf7ea753b6f0ff82abaee79c4f65c50428dd7114a60",
+    "causes226/checks2.log": "f0a3d4242477a10f86e43c51f3fe357263ec6b16cb59d640ac8c141b2413ff0b",
+    "causes226/run.py": "d087d7b0fc22457a988b118ee5d7b3ff2a8b18d6ceb07b8752dbfe6cd8cec7e4",
+    "causes226/unit1.log": "4be2e8a5496a923bc821efc1542cb51374c3246d455fdf8bdc74dd0756428205",
+    "guest226/boot.py": "5927df124a24a9bbaf254715ec7cbb38792ffd25baca1d126fa8b9d37efeec64",
+    "guest226/image.log": "e319f6c2589fcbec19c686548f207ee4bd9025849d2eaa87b88488ad299dfbf4",
+    "guest226/image.py": "ad06752dec2e9d1c2713f05036570503bce22be1e39d059825015fc25da650fb",
+    "guest226/qualify.py": "81d51f7cdc32eed375a0c624de27f1f257b08cf5441a9164c98c92c05a1b6acf",
+    "guest226/vm.log": "b6e81728a9034360fc91f49b1c7694630532ce07227fe7751ef7002962a539d3",
+    "guest227/boot.py": "7cca25a42c01ce6958c694c1b4f6d22aff40d6dd4c5b6ad1f5341a174d6d19c0",
+    "guest227/image.log": "4092e703e2722d7437e8b6f61838511bced702a412c725594363d9c4728500a7",
+    "guest227/image.py": "ad06752dec2e9d1c2713f05036570503bce22be1e39d059825015fc25da650fb",
+    "guest227/qualify.py": "85b16bc52eee8e6d38c248baed92d1f590bfd1cfc1de901ba43615e96997a200",
+    "guest227/vm.log": "9d312dfae5cb02a593e6f26bd2c3feb83c7dc69b80d59425fc3dededba0d71a8"
+  }
+}

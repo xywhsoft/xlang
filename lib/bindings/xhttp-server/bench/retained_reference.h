@@ -11,6 +11,8 @@ void retainedBenchHeap(RetainedHeap*);
 bool retainedBenchPaused(const XL6HttpConnectionSlot*, int);
 bool retainedBenchRef(xhttpconn*, int, bool);
 bool retainedBenchRequest(const xhttpserverrequest*, int, bool);
+bool retainedBenchError(const xhttpconn*, int);
+bool retainedBenchHealthy(const xhttpserver*, int);
 bool retainedBenchLocal(const xhttpserver*, int);
 
 #endif

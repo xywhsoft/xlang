@@ -1,0 +1,118 @@
+import "xhttp-server" as http
+
+extern "RetainedHeap" struct Heap @header("retained_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "retainedBenchHeap" @header("retained_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "retainedBenchError" @header("retained_reference.h") @no_raise @c_const(0) func errorC(http.HttpConnectionRef held, c_int n) as bool
+extern "retainedBenchHealthy" @header("retained_reference.h") @no_raise @c_const(0) func healthyC(http.HttpServer service, c_int n) as bool
+
+func inspect(http.HttpServiceError issue)
+    assert issue.code == http.XHTTP_SERVER_ERROR_PROTOCOL and issue.cause() != null
+end
+
+func measure(http.HttpServer service, http.HttpConnectionRef held, http.HttpErrorVisitor visit, bool native, bool failure, int n)
+    auto before = heap()
+    c_double start = now()
+    if native then
+        if failure then
+            assert errorC(held, c_int(n))
+        else
+            assert healthyC(service, c_int(n))
+        end
+    elseif failure then
+        for i in range(n)
+            assert held.withError(visit)
+        end
+    else
+        for i in range(n)
+            assert not service.withError(visit)
+        end
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    println(n, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+// Settle one failed request before measuring the saved connection and the
+// unaffected listener. Do not time the transport, startup or shutdown.
+func run(NetEngine engine, http.HttpConnectionSlot slot) as http.HttpServer
+    auto events = http.HttpServerEvents.open(
+        headers=func(http.HttpServerControl control, http.HttpConnection peer, http.HttpRequestView request) as c_uint
+            assert peer.retainInto(slot)
+            try
+                peer.setRequestBodyLimit(uint64(2))
+            catch Error failure
+                assert failure.code == http.XHTTP_SERVER_ERROR_PROTOCOL
+            end
+            return http.XHTTP_SERVER_BODY_BUFFER
+        end)
+    try
+        auto service = http.HttpServer.startEvents(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(), events)
+        bool ready = false
+        try
+            auto peer = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+            try
+                assert peer.send(b"POST /books HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\nContent-Length: 3\r\n\r\nabc") == NetStatus.ok
+                auto response = Buffer()
+                while not string.contains(response.text(), "\r\n\r\n")
+                    auto part = peer.recv(256, 5000)
+                    assert part.length > 0 and response.append(part)
+                end
+                assert string.startsWith(response.text(), "HTTP/1.1 413 ")
+            finally
+                peer.close()
+            end
+            assert service.drain()
+            auto done = service.waitAsync()
+            try
+                assert done.waitFor(10000) == http.XWAIT_OK
+                done.raiseCause()
+            finally
+                done.close()
+            end
+            ready = true
+            return service
+        finally
+            if not ready then service.close() end
+        end
+    finally
+        events.close()
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "error" or args[3] == "healthy"
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto slot = http.HttpConnectionSlot.open()
+        try
+            auto service = run(engine, slot)
+            try
+                auto held = slot.retain()
+                try
+                    bool native = args[1] == "c"
+                    bool failure = args[3] == "error"
+                    measure(service, held, inspect, native, failure, 1)
+                    measure(service, held, inspect, native, failure, int(args[2]))
+                finally
+                    held.close()
+                end
+            finally
+                service.close()
+            end
+        finally
+            slot.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

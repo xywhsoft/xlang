@@ -41,6 +41,22 @@ bool retainedBenchRef(xhttpconn* connection, int n, bool clone)
     return true;
 }
 
+bool retainedBenchError(const xhttpconn* connection, int n)
+{
+    for (int i = 0; i < n; ++i) {
+        const xerror* error = xrtHttpConnError(connection);
+        if (!error || xrtErrorCode(error) != XHTTP_SERVER_ERROR_PROTOCOL || !xrtErrorCause(error)) return false;
+    }
+    return true;
+}
+
+bool retainedBenchHealthy(const xhttpserver* service, int n)
+{
+    for (int i = 0; i < n; ++i)
+        if (xrtHttpServerError(service)) return false;
+    return true;
+}
+
 bool retainedBenchRequest(const xhttpserverrequest* request, int n, bool publish)
 {
     for (int i = 0; i < n; ++i) {
