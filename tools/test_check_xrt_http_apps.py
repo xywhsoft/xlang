@@ -41,6 +41,27 @@ class SelectedPackageTests(unittest.TestCase):
         self.manifest(self.other)
         self.assertRaisesRegex(ValueError, "unexpected package", self.select)
 
+    def test_empty_native_descriptor_in_legacy_source_package(self):
+        self.manifest(self.main, native={"singleton": False, "loadName": "", "version": ""})
+        self.assertEqual(self.select(), ({"xhttp": sha256(self.main)}, {}))
+        self.manifest(self.main, native={"singleton": False, "loadName": "stale", "version": ""})
+        self.assertRaisesRegex(ValueError, "no static variant", self.select)
+
+    def test_dynamic_requires_the_installed_image_and_no_extra_manifest(self):
+        image = self.root / "provider.dll"
+        image.write_bytes(b"fixture")
+        self.manifest(self.main, native={"linkage": "dynamic", "loadName": image.name,
+                                        "sha256": sha256(image)}, links=[image.name])
+
+        def dynamic():
+            return selected_packages(self.packages, ("xhttp",), self.inputs, dynamic=True)
+
+        self.assertRaisesRegex(ValueError, "installed dynamic", dynamic)
+        self.inputs[image] = sha256(image)
+        self.assertEqual(dynamic()[1], {"xhttp": sha256(image)})
+        self.manifest(self.other)
+        self.assertRaisesRegex(ValueError, "unexpected package", dynamic)
+
     def test_native_auto_accepts_only_the_recorded_static_pair(self):
         self.pair()
         self.assertEqual(self.select(), ({"xhttp": sha256(self.main)}, {"xhttp": sha256(self.lib)}))

@@ -5,7 +5,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from stage_xrt_volc import CLIENT, CORE, DEPENDENTS, HEADER, REPLACEMENT, assemble, migrate
+from stage_xrt_volc import (BINDING, CLIENT, CORE, DEPENDENTS, HEADER, IMPORT, OLD_COMMENT,
+                            REPLACEMENT, assemble, migrate)
 
 
 SOURCE = HEADER + """
@@ -23,6 +24,8 @@ def manifest(path, dependencies):
     path.mkdir(parents=True)
     data = dict(name=path.name, version="1.0.0", abiVersion="1",
                 artifact={"kind": "source"}, dependencies=dependencies)
+    if path.name == CORE:
+        data["artifact"]["xlSources"] = [BINDING]
     (path / "xlang.package.json").write_text(json.dumps(data), encoding="utf8")
 
 
@@ -38,6 +41,9 @@ class VolcMigrationTests(unittest.TestCase):
         for name in DEPENDENTS:
             dep = "xhttp.client" if name == CORE else CORE
             manifest(self.old / name, [dict(name=dep, version="1.0.0", abiVersion="1")])
+        self.binding = self.old / CORE / BINDING
+        self.binding.parent.mkdir()
+        self.binding.write_text(OLD_COMMENT + "\n// public API\n")
         self.source.write_bytes(SOURCE.replace("\n", "\r\n").encode())
         manifest(self.packages / CLIENT, [])
 
@@ -61,6 +67,21 @@ class VolcMigrationTests(unittest.TestCase):
         manifest(second / CLIENT, [])
         migrate(self.packages.parent, second)
         self.assertEqual((second / CORE / self.source.name).read_text(), updated)
+        for path in (new, second / CORE):
+            self.assertEqual((path / BINDING).read_text(), IMPORT + "\n// public API\n")
+        self.assertTrue(self.binding.read_text().startswith(OLD_COMMENT))
+
+    def test_custom_binding_requires_review(self):
+        for text in ('import "other"', OLD_COMMENT + "\n" + IMPORT):
+            self.binding.write_text(text)
+            with self.assertRaisesRegex(ValueError, "Volc imports"):
+                self.stage_custom()
+
+    def stage_custom(self):
+        with TemporaryDirectory() as temp:
+            packages = Path(temp)
+            manifest(packages / CLIENT, [])
+            migrate(self.legacy, packages)
 
     def test_preserve_existing_output(self):
         with self.assertRaisesRegex(ValueError, "new output"):

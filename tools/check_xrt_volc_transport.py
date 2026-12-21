@@ -15,6 +15,8 @@ from tempfile import TemporaryDirectory
 from threading import Event
 
 from check_xjwt import ROOT, sha256
+from check_xrt_http_apps import selected_packages
+from check_xrt_package_inputs import member
 
 
 def serve(server, context, stopped):
@@ -60,12 +62,14 @@ def serve(server, context, stopped):
     return results
 
 
-def exercise(command, trust, work, timeout=240):
+def exercise(command, trust, work, timeout=240, *, local_images=False):
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.load_cert_chain(trust / "server.pem", trust / "server.key")
     env = dict(os.environ, SSL_CERT_FILE=str(trust / "root.pem"))
     for key in ("SSL_CERT_DIR", "XLANG_PACKAGE_PATH", "XLANG_SDK_ROOT"):
         env.pop(key, None)
+    if local_images and os.name != "nt":
+        env["LD_LIBRARY_PATH"] = str(work)
     with socket.socket() as listener, ThreadPoolExecutor(1) as pool:
         listener.bind(("127.0.0.1", 0))
         listener.listen(2)
@@ -79,7 +83,8 @@ def exercise(command, trust, work, timeout=240):
         if run.returncode or run.stdout.strip() != "volc.core loopback 200 400" or run.stderr:
             if job.done() and job.exception():
                 raise ValueError(f"loopback peer: {job.exception()}; client: {run.stdout} {run.stderr}")
-            raise RuntimeError(f"client failed: {run.stdout} {run.stderr}")
+            code = f"{run.returncode} (0x{run.returncode & 0xffffffff:08X})"
+            raise RuntimeError(f"client exited {code}: {run.stdout} {run.stderr}")
         return job.result()
 
 
@@ -135,27 +140,59 @@ def verify(xl, trust, out, timeout, repeats):
     env = dict(os.environ)
     for key in ("XLANG_SDK_ROOT", "XLANG_PACKAGE_PATH"):
         env.pop(key, None)
-    binary = out / ("request.exe" if os.name == "nt" else "request")
-    report = out / "inputs.json"
-    subprocess.run([xl, "build", source, "--input-report", report, "-o", binary],
-                   cwd=out, env=env, check=True, timeout=timeout)
-    data = json.loads(report.read_bytes())
-    if not data["complete"] or data.get("XLANG_PACKAGE_PATH"):
-        raise ValueError("expected complete inputs without a package override")
-    files = {Path(row["path"]).resolve(): row.get("sha256", "").lower() for row in data["files"]}
     packages = xl.parent / "extlibs"
     names = ("volc.core", "xhttp-client", "xhttp-policy", "xhttp")
-    manifests = {packages / name / "xlang.package.json" for name in names}
-    if manifests != {f for f in files if f.name == "xlang.package.json"}:
-        raise ValueError("unexpected HTTP dependencies")
     native = packages / "volc.core/x_volc_core_native.c"
-    for f in manifests | {source, native}:
-        if files.get(f) != sha256(f):
-            raise ValueError(f"stale input: {f}")
+    binding = packages / "volc.core/src/volc_core.xl"
+
+    def build(work, *, dynamic=False):
+        binary = work / ("request.exe" if os.name == "nt" else "request")
+        report = work / "inputs.json"
+        flags = ["--native-linkage", "dynamic"] if dynamic else []
+        subprocess.run([xl, "build", source, *flags, "--input-report", report, "-o", binary],
+                       cwd=work, env=env, check=True, timeout=timeout)
+        data = json.loads(report.read_bytes())
+        if not data["complete"] or data.get("XLANG_PACKAGE_PATH"):
+            raise ValueError("expected complete inputs without a package override")
+        files = {Path(row["path"]).resolve(): row.get("sha256", "").lower() for row in data["files"]}
+        selected, providers = selected_packages(packages, names, files, dynamic=dynamic)
+        required = [source, native, binding]
+        if providers:
+            if set(providers) != set(names[1:]):
+                raise ValueError("expected all three HTTP providers")
+            required.extend(packages / name / "src/host_bootstrap.xl" for name in providers)
+        for path in required:
+            if files.get(path) != sha256(path):
+                raise ValueError(f"stale or missing input: {path}")
+        if dynamic:
+            for name, expected in providers.items():
+                package = packages / name
+                data = json.loads((package / "xlang.package.json").read_bytes())
+                image = member(package, data["links"][0].removeprefix("./"))
+                shutil.copy2(image, work)
+                if sha256(work / image.name) != expected:
+                    raise ValueError(f"image changed: {name}")
+        return binary, sha256(report), selected, providers
+
+    binary, inputs, selected, archives = build(out)
     result = dict(compiler=sha256(xl), source=sha256(source), native=sha256(native),
-                  inputs=sha256(report), binary=sha256(binary), privateWindowsVerifier=os.name == "nt")
+                  inputs=inputs, binding=sha256(binding), binary=sha256(binary),
+                  privateWindowsVerifier=os.name == "nt",
+                  packages=selected, archives=archives)
     result["jit"] = exercise([xl, "run", source, "--"], trust, out, timeout)
     result["standalone"] = [exercise([binary], trust, out, timeout) for _ in range(repeats)]
+    if archives:
+        for mode in ("static", "dynamic"):
+            result[mode + "Jit"] = exercise([xl, "run", source, "--native-linkage", mode, "--"],
+                                             trust, out, timeout)
+        work = out / "dynamic"
+        work.mkdir()
+        image, inputs, manifests, providers = build(work, dynamic=True)
+        if manifests != selected or providers.keys() != archives.keys():
+            raise ValueError("package selection changed between builds")
+        result["dynamic"] = dict(inputs=inputs, binary=sha256(image), providers=providers,
+                                 standalone=[exercise([image], trust, work, timeout, local_images=True)
+                                             for _ in range(repeats)])
     (out / "report.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf8")
     return result
 
@@ -173,5 +210,7 @@ if __name__ == "__main__":
     with TemporaryDirectory() as temp:
         trust = Path(temp)
         fixture(args.openssl, trust)
-        verify(args.xl.resolve(), trust, args.out.resolve(), args.timeout, args.repeats)
-    print(f"Checked two HTTPS responses in JIT and {args.repeats} standalone runs")
+        result = verify(args.xl.resolve(), trust, args.out.resolve(), args.timeout, args.repeats)
+    native = bool(result["archives"])
+    print(f"Checked two HTTPS responses in {3 if native else 1} JIT modes "
+          f"and {args.repeats * (2 if native else 1)} standalone runs")

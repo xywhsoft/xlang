@@ -1,0 +1,90 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_http_apps.py": "e2b99cc31ad3314330fb6b35a3bf5997919474c75e1a3f4d566df4efe119afb6",
+    "tools/check_xrt_volc_transport.py": "7e00688b4b7740d33d4fc9288f168b99db5c02a76ade8ffa887c28d1d080f878",
+    "tools/test_check_xrt_http_apps.py": "90d2f8e0159fb4633433da49c0a19cf7a9b97f91632d501784e1365f2c3883a1",
+    "tools/stage_xrt_volc.py": "e4976ae214075a2eeed2d7c8fcad1275757997ad75ec8ad3f6e18a848d42a0e4",
+    "tools/test_stage_xrt_volc.py": "b9925d239e62ace289fa017b93c1aa122ef2ae23a794428213c5f1af75f1c9fb"
+  },
+  "unitTests": 13,
+  "originalBinding": "fa303bad314163ab8539d8541c26b2e52cbad720783eb4f0b3d4cb5d9d0a17f1",
+  "regression": "Default and dynamic JIT exited with 0xC0000005 before reaching loopback. The trace lacked the HTTP host bootstraps.",
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "9f856b2947b23e26f52d220603883ec033c3c2e0ec66023f5453e088999193c2"
+    },
+    "results": {
+      "plain": {
+        "binding": "b9374e3607da3accb0fd28d84a5bdf8c4e3fcb5d102ce2ff52b01b741ee046f4",
+        "manifests": {
+          "volc.core": "fa39515983218993113874a9f041f5f040a67f14c61497a717300f49b8c46399",
+          "xhttp-client": "ca43e5f17d5811133a99635967d74874f1bdc78169877c3eaec2e9e7ae393125",
+          "xhttp-policy": "561aa0d2ffd8a646cfac3d5914f78aff7617626d02002550a61811a82e9dfb04",
+          "xhttp": "9acbe63c92fe1aaf6f3131112f9c2052c42945ba0d65da501ada26f1a9a6f608"
+        },
+        "archives": {},
+        "dynamic": {},
+        "jitModes": 1,
+        "standalone": 5
+      },
+      "native": {
+        "binding": "b9374e3607da3accb0fd28d84a5bdf8c4e3fcb5d102ce2ff52b01b741ee046f4",
+        "manifests": {
+          "volc.core": "fa39515983218993113874a9f041f5f040a67f14c61497a717300f49b8c46399",
+          "xhttp-client": "b348d9eeb4cf55bbfaaedd131957fc5c5bb2cf2438ad8c69a5f83de83dedda0f",
+          "xhttp-policy": "f9b3c73e78dff132e1709e4f301054ce412f5d6f1cb5415d236c4c1ae99764ed",
+          "xhttp": "5264b8c9575ab1c74cdcb5607cc0eb66a90ef617f9ae076d60b2214cbb5bfdbb"
+        },
+        "archives": {
+          "xhttp-client": "ab17f5e4502d64709ae7640460e378d88a9241f3a2492ebf4c0256e6577fcbee",
+          "xhttp-policy": "414688063f0c702b8d2794cc4690728e864e6981276c466639cb95e3c39ac284",
+          "xhttp": "386184b496795bd723301c5232288be1039e322adb723b1c51f1856e6c46aca1"
+        },
+        "dynamic": {
+          "xhttp-client": "4dc67fd2c8856b2d782ba9d0e632ae3ea1e18a672cdd1ee8fb6fd07b2d79a7f9",
+          "xhttp-policy": "e2107c437214fc3c8c734204d7ab07ef5401be038b3da7ffe2ff0fa555649b96",
+          "xhttp": "af88571571dfcef76f46a229d1ddda1e75669df447c2fe5bc2a8bbe60be4f580"
+        },
+        "jitModes": 3,
+        "standalone": 10
+      }
+    },
+    "requests": 38,
+    "pair": [
+      {
+        "action": "Read",
+        "status": 200,
+        "tls": "TLSv1.3"
+      },
+      {
+        "action": "Reject",
+        "status": 400,
+        "tls": "TLSv1.3"
+      }
+    ],
+    "scope": "Temporary issuer and loopback only. Windows verifier installed in a private copy, no trust or package changes to the original SDK. Linux covered separately."
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "audit187/diag.log": "2fab49a9f0276e41093fd607f42d18519212cea2522876b5e9ba6e42d0e1451f",
+    "audit187/import.log": "fbab506b525484acf519baccf01924bde4ef9b60119756ab18316049cb8468a9",
+    "audit187/native/inputs.json": "7e88cc10b56365df6e6cb3aecf8cb9f67a000a76eb1916072c60397b340f5cd7",
+    "audit187/test_check_xrt_http_apps.py.log": "b607bc210443228406b92d0ad2a84a69ff6b8918a2283bdfe10c7cbaea541a8e",
+    "audit187/test_stage_xrt_volc.py.log": "df952fb9ca62cf6fb8395db251ddf22efe57ff7c0783ad2ffd6269b0db6a785e",
+    "audit187/verified-native/dynamic/inputs.json": "8ade66694724009216b05ff2ae4a23990329eff60aaee7604c699cbf0403804d",
+    "audit187/verified-native/inputs.json": "bc0102146c0234f6784e93f4c7c6227f469b5cfaf334a8e53ea362eae5ff0e2a",
+    "audit187/verified-native/report.json": "494db10f8f1d938caa479f361f893afbcbfccd0ca881380eee75534daccfbc0e",
+    "audit187/verified-native.log": "32ec35378c59c824a76197c6f06958da1612557ad2580c4da689b622581e666e",
+    "audit187/verified-plain/inputs.json": "0f3a7bdb8a4ca7cc2223ba5ee20ec48dba047e1117b192249e7fdbb4f1897ae9",
+    "audit187/verified-plain/report.json": "b2f9478e6cca5b402a10509c8b3653eb73f35e9d546a85fca46c8c52ba5f4448",
+    "audit187/verified-plain.log": "963167be30eaf7ed96f38598b5311528a5067e21ce77485937c6552a310561a5"
+  }
+}

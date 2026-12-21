@@ -23,11 +23,11 @@ CASES = {
 }
 
 
-def selected_packages(packages, dependencies, inputs):
-    """Automatic AOT chooses the installed static variant wherever one is supplied."""
+def selected_packages(packages, dependencies, inputs, *, dynamic=False):
+    """Match static (automatic AOT) or explicit dynamic inputs to this installation."""
     manifests = {}
     variants = {}
-    archives = {}
+    providers = {}
     for package in dependencies:
         root = packages / package
         main = member(root, "xlang.package.json")
@@ -35,9 +35,23 @@ def selected_packages(packages, dependencies, inputs):
         if data["name"] != package:
             raise ValueError(f"unexpected package name for {package}")
         manifests[main] = sha256(main)
-        if not data.get("native"):
+        native = data.get("native")
+        # Older source manifests carry this empty descriptor even when the
+        # HTTP dependencies are installed as native archives.
+        if not native or native == {"singleton": False, "loadName": "", "version": ""}:
             continue
-        key = data["native"]["variants"]["static"]
+        if dynamic:
+            if native.get("linkage") != "dynamic" or len(data["links"]) != 1:
+                raise ValueError(f"{package} has no dynamic provider")
+            image = member(root, data["links"][0].removeprefix("./"))
+            providers[package] = sha256(image)
+            if (image.name != native["loadName"] or providers[package] != native["sha256"]
+                    or inputs.get(image.resolve()) != providers[package]):
+                raise ValueError(f"{package} did not link its installed dynamic provider")
+            continue
+        if not native.get("variants", {}).get("static"):
+            raise ValueError(f"{package} has no static variant")
+        key = native["variants"]["static"]
         other = member(root, key)
         variant = json.loads(other.read_bytes())
         if (variant["native"]["linkage"] != "static" or len(variant["links"]) != 1
@@ -45,14 +59,14 @@ def selected_packages(packages, dependencies, inputs):
             raise ValueError(f"{package} has an incompatible static variant")
         variants[other] = sha256(other)
         path = member(other.parent, variant["links"][0].removeprefix("./"))
-        archives[package] = sha256(path)
-        if (archives[package] != variant["native"]["sha256"]
-                or inputs.get(path.resolve()) != archives[package]):
+        providers[package] = sha256(path)
+        if (providers[package] != variant["native"]["sha256"]
+                or inputs.get(path.resolve()) != providers[package]):
             raise ValueError(f"{package} did not link its installed archive")
     expected = {p.resolve(): value for p, value in {**manifests, **variants}.items()}
     if expected != {p: value for p, value in inputs.items() if p.name == "xlang.package.json"}:
         raise ValueError("unexpected package selection or manifest mismatch")
-    return {p.parent.name: value for p, value in manifests.items()}, archives
+    return {p.parent.name: value for p, value in manifests.items()}, providers
 
 
 def verify(xl, directory, out, timeout=240):

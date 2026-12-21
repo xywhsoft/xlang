@@ -4550,3 +4550,9 @@ python tools/check_xjwt_bench.py --reuse --xl release/win_x64/xl.exe --out build
 | 复用密钥集验签 | 2304 | 0.918–1.026 | 0.963–1.084 |
 
 创建公钥或密钥集时，受管对象各多分配 2 次，存活内存多 528 字节。关闭时释放原生对象，离开作用域后释放剩余两块。原有每次创建和关闭公钥的 Windows 基准仍比 C 多 256 次分配。上述结果只适用于列出的调用方式。详见[双平台计数、时间和输入记录](../dev/release-materials/provenance/xrt-xjwt-reuse-20261221.json)。
+
+## 2026-12-21 Volc 动态调用初始化
+
+旧版 Volc 只在清单中声明 HTTP 依赖。迁移后的静态程序能发请求，默认和动态 JIT 却在请求抵达前以 `0xC0000005` 退出。编译输入缺少三个 HTTP 包的初始化源码。现在 [迁移工具](../tools/stage_xrt_volc.py) 会在 `volc.core` 显式导入 `xhttp-client`，触发客户端、策略和基础包的初始化。重复迁移不会重复导入，遇到自定义导入时会要求检查。
+
+`python tools/check_xrt_volc_transport.py --xl <已迁移的编译器> --out <新目录>` 在本机临时端口验证成功与拒绝两种响应。在 Windows 上使用隔离副本和一次性测试证书。源码版覆盖 JIT 和 5 次独立运行。原生版覆盖默认、静态、动态 JIT 和两种链接各 5 次独立运行。共 38 个 TLS 1.3 请求，逐次检查 200 和 400、请求内容和响应体。脚本还检查实际载入的初始化源码、清单和库文件摘要。13 项工具测试通过，详见[Windows 回归记录](../dev/release-materials/provenance/xrt-volc-initialization-20261221.json)。

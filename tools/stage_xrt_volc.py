@@ -17,6 +17,22 @@ HEADER = '#include "../xhttp.client/include/xhttp_client_package.h"'
 REPLACEMENT = '#include <xlang_xhttp_client.h>'
 
 
+OLD_COMMENT = "// HTTP transport is provided by the declared native dependency."
+IMPORT = 'import "xhttp-client" as _volcHttp'
+BINDING = "src/volc_core.xl"
+
+
+def migrate_binding(text):
+    # A C dependency supplies symbols. The xlang import also runs the HTTP
+    # packages' host initializers before the first dynamic call.
+    lines = text.splitlines(keepends=True)
+    if (not lines or lines[0].strip() not in (OLD_COMMENT, IMPORT)
+            or any(line.lstrip().startswith("import ") for line in lines[1:])):
+        raise ValueError("unexpected Volc imports, review local changes")
+    lines[0] = lines[0].replace(OLD_COMMENT, IMPORT)
+    return "".join(lines)
+
+
 def migrate_source(source):
     lines = source.splitlines(keepends=True)
     matches = [i for i, text in enumerate(lines) if text.strip() in (HEADER, REPLACEMENT)]
@@ -80,6 +96,11 @@ def migrate(legacy, packages):
 
         shutil.copytree(src, target, ignore=skip_development)
         if name == CORE:
+            if entry["artifact"].get("xlSources") != [BINDING]:
+                raise ValueError("unexpected Volc binding sources")
+            binding = member(target, BINDING)
+            updated = migrate_binding(binding.read_text(encoding="utf8"))
+            binding.write_text(updated, encoding="utf8", newline="\n")
             code = member(target, "x_volc_core_native.c")
             text = migrate_source(code.read_text(encoding="utf8"))
             code.write_text(text, encoding="utf8", newline="\n")
