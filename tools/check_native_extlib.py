@@ -804,6 +804,10 @@ def main():
         if 'test/rocksdb_worker_listener.xl' in metadata['coverage']['tests']:
             cases.update({'test/rocksdb_worker_listener.xl': 'RocksDB worker listener ownership ok',
                           'examples/audit_compaction.xl': 'Routes A:17 dock-5 and B:26 dock-2 verified'})
+        if 'test/rocksdb_length_order.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/short_codes.xl': 'Pick order Z A2 C7 A12, first two-byte shelf A2',
+                          'test/rocksdb_length_order.xl': 'RocksDB length order and version history ok',
+                          'test/rocksdb_worker_order.xl': 'RocksDB length order retained in worker output'})
         if 'test/rocksdb_worker_settings.xl' in metadata['coverage']['tests']:
             cases.update({'examples/compact_stock.xl': 'Stock 17 and 12 verified after child compaction',
                           'test/rocksdb_worker_settings.xl': 'RocksDB worker overrides and retained response ok',

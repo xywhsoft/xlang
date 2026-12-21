@@ -1,4 +1,22 @@
 
+## 按货号的字节长度排序
+
+[拣货顺序](examples/short_codes.xl)需要把 `XLANG_KV_PATH` 设为尚不存在的本地目录。
+设置 `options.setLengthFirstComparator()` 后，短键优先，等长时按无符号字节逐个比较。
+范例依次读出 Z、A2、C7、A12，再用 `seek(b"A0")` 定位到 A2。长度按字节计算，
+UTF-8 多字节字符会占多个位置，空键和内嵌零字节均参与比较。
+
+- 比较器名称会写入数据库。重开时必须使用同一种比较器。普通模式名为 `xlang.LengthFirst.v1`。
+  如果从选项文件恢复了配置，请在打开数据库前显式重新设置。已有的默认排序数据库无法直接切换，
+  迁移时应逐条读出并写入新库。
+- 使用 `options.setLengthFirstComparator(true)` 启用 `xlang.LengthFirst.u64ts.v1`。
+  每个时间戳为 8 字节小端无符号整数，不计入货号长度。同一键的新版本排在旧版本之前。
+  [历史查询](test/rocksdb_length_order.xl)演示写入、压缩、重开及读取指定时刻的版本。
+- 压缩工作器可从匹配的选项构造，也可调用 `worker.setLengthFirstComparator(timestamps)`。
+  参数须与原库一致。[压缩测试](test/rocksdb_worker_order.xl)会检查结果已被实际安装。
+  两种规则均由原生层持有至模块卸载，可在打开后关闭选项。请在卸载模块前关闭数据库及工作器。
+- 该顺序无法保证同一前缀的不同长度键相邻。请勿依赖前缀连续性，或混用按字节序生成的有序文件。
+
 ## 核对压缩工作进程的子任务
 
 [分区路由](examples/audit_compaction.xl)使用一个尚不存在的绝对路径作为 `XLANG_KV_PATH`。

@@ -165,6 +165,41 @@ static void test_compaction(const char *path, bool process) {
     rocksdb_close(db);
 }
 
+static void test_length_order() {
+    assert(!xl_rocksdb_length_first(nullptr, 1));
+    assert(!xl_rocksdb_worker_length_first(nullptr, 0));
+    assert(length_first(nullptr, nullptr, 0, nullptr, 0) == 0);
+    assert(length_first(nullptr, "\xff", 1, "\x80", 1) > 0);
+    assert(length_first(nullptr, "z", 1, "aa", 2) < 0);
+    const char older[] = "z\xff\0\0\0\0\0\0\0";
+    const char newer[] = "z\0\x01\0\0\0\0\0\0";
+    assert(timestamp_order(nullptr, older + 1, 8, newer + 1, 8) < 0);
+    assert(versioned_length_first(nullptr, older, 9, newer, 9) > 0);
+    assert(versioned_length_first(nullptr, older, 9, newer, 1) > 0);
+    assert(without_timestamp(nullptr, older, 9, 1, newer, 9, 1) == 0);
+    assert(without_timestamp(nullptr, older, 9, 1, "z", 1, 0) == 0);
+    assert(without_timestamp(nullptr, "aa", 2, 0, newer, 9, 1) > 0);
+    assert(without_timestamp(nullptr, older, 9, 0, newer, 9, 1) > 0);
+    assert(without_timestamp(nullptr, older, 1, 1, nullptr, 0, 0) > 0);
+    auto *settings = rocksdb_options_create();
+    assert(xl_rocksdb_length_first(settings, 1));
+    auto *worker = xl_rocksdb_worker_new(settings);
+    assert(worker);
+#ifndef _WIN32
+    auto *config = static_cast<ROCKSDB_NAMESPACE::CompactionServiceOptionsOverride *>(
+        xl_rocksdb_worker_config(worker));
+    assert(config->comparator == settings->rep.comparator);
+    assert(config->comparator->timestamp_size() == 8);
+#endif
+    rocksdb_options_destroy(settings);
+    assert(xl_rocksdb_worker_length_first(worker, 0));
+#ifndef _WIN32
+    assert(config->comparator->timestamp_size() == 0);
+    assert(config->comparator->Compare("z", "aa") < 0);
+#endif
+    xl_rocksdb_worker_close(worker);
+}
+
 static void test_worker_defaults() {
     assert(!xl_rocksdb_worker_config(nullptr));
     assert(!xl_rocksdb_worker_prefix(nullptr, 1));
@@ -200,6 +235,7 @@ static void test_worker_defaults() {
 }
 
 int main() {
+    test_length_order();
     test_worker_defaults();
     test_queue();
     const char *path = std::getenv("XLANG_KV_PATH");

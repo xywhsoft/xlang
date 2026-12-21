@@ -1,0 +1,80 @@
+import rocksdb
+import concurrent
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    auto service = rocksdb.CompactionService(8, 1048576, 60000)
+    auto options = rocksdb.Options()
+    options.setCreateIfMissing(true)
+    options.setErrorIfExists(true)
+    options.setDisableAutoCompactions(true)
+    options.setLengthFirstComparator()
+    options.setCompactionService(service)
+    auto db = rocksdb.openWith(path, options)
+    options.close()
+    auto done = Event()
+    try
+        for n in range(3)
+            db.put(b"aa", b"two")
+            db.put(b"z", string.bytes(string(n)))
+            db.put(b"\0", b"first")
+            db.flush()
+        end
+        auto dispatcher = thread(func() as int
+            auto storage = rocksdb.Environment()
+            auto worker = rocksdb.CompactionWorker()
+            int count = 0
+            try
+                worker.setLengthFirstComparator(true)
+                worker.setLengthFirstComparator()
+                while not done.wait(2)
+                    auto job = service.take()
+                    if job == null then continue end
+                    try
+                        string folder = path + "-out-" + string(count)
+                        storage.createDirIfMissing(folder)
+                        bytes response = worker.openAndCompact(path, folder, job.input)
+                        if not job.complete(response) then return 1 end
+                        count += 1
+                    finally
+                        job.close()
+                    end
+                end
+            finally
+                worker.close()
+                storage.close()
+            end
+            try
+                worker.setLengthFirstComparator()
+                return 2
+            catch RuntimeError
+            end
+            if count == 0 then return 3 end
+            return 0
+        end)
+        try
+            db.compact()
+        finally
+            done.set()
+            assert dispatcher.wait() and dispatcher.exitCode() == 0
+        end
+        auto report = service.stats()
+        assert report.installed > 0 and report.failedInstallations == 0 and report.timedOut == 0
+        auto cursor = db.iterator()
+        cursor.first()
+        assert cursor.valid() and cursor.key() == b"\0"
+        cursor.next()
+        assert cursor.valid() and cursor.key() == b"z" and cursor.value() == b"2"
+        cursor.next()
+        assert cursor.valid() and cursor.key() == b"aa"
+        cursor.next()
+        cursor.check()
+        assert not cursor.valid()
+        cursor.close()
+    finally
+        db.close()
+        service.close()
+    end
+    println("RocksDB length order retained in worker output")
+end

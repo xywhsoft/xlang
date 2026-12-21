@@ -366,6 +366,61 @@ static bool same_directory(const std::string &source, const char *destination) {
                                        std::filesystem::u8path(destination), ec);
 }
 
+// These names are persisted in the manifest. Changing the ordering requires
+// a new name, including when only the timestamp order changes.
+static const char *length_name(void *) { return "xlang.LengthFirst.v1"; }
+static const char *versioned_length_name(void *) { return "xlang.LengthFirst.u64ts.v1"; }
+static void no_state(void *) {}
+
+static int length_first(void *, const char *a, size_t an, const char *b, size_t bn) {
+    if (an != bn) return an < bn ? -1 : 1;
+    return an ? std::memcmp(a, b, an) : 0;
+}
+
+constexpr size_t timestamp_bytes = 8;
+
+// CompareTimestamp wants ascending numerical order. A full key puts the
+// newest version first, so only that caller exchanges the operands.
+static int timestamp_order(void *, const char *a, size_t an, const char *b, size_t bn) {
+    if (an != bn) return an < bn ? -1 : 1;
+    while (an) {
+        --an;
+        int delta = static_cast<unsigned char>(a[an]) - static_cast<unsigned char>(b[an]);
+        if (delta) return delta;
+    }
+    return 0;
+}
+
+static int versioned_length_first(void *, const char *a, size_t an, const char *b, size_t bn) {
+    if (an < timestamp_bytes || bn < timestamp_bytes) return length_first(nullptr, a, an, b, bn);
+    an -= timestamp_bytes;
+    bn -= timestamp_bytes;
+    int order = length_first(nullptr, a, an, b, bn);
+    return order ? order : timestamp_order(nullptr, b + bn, timestamp_bytes, a + an, timestamp_bytes);
+}
+
+static int without_timestamp(void *, const char *a, size_t an, unsigned char a_ts,
+                              const char *b, size_t bn, unsigned char b_ts) {
+    if (a_ts && an >= timestamp_bytes) an -= timestamp_bytes;
+    if (b_ts && bn >= timestamp_bytes) bn -= timestamp_bytes;
+    return length_first(nullptr, a, an, b, bn);
+}
+
+// The C SDK borrows these pointers, including in Options copies and worker
+// overrides. Keep one immutable instance per ordering until bridge unload.
+static rocksdb_comparator_t *length_comparator(bool versioned) {
+    using Owner = std::unique_ptr<rocksdb_comparator_t, decltype(&rocksdb_comparator_destroy)>;
+    if (versioned) {
+        static Owner cmp(rocksdb_comparator_with_ts_create(
+            nullptr, no_state, versioned_length_first, timestamp_order, without_timestamp,
+            versioned_length_name, timestamp_bytes), rocksdb_comparator_destroy);
+        return cmp.get();
+    }
+    static Owner cmp(rocksdb_comparator_create(nullptr, no_state, length_first, length_name),
+                     rocksdb_comparator_destroy);
+    return cmp.get();
+}
+
 // Keep the table factory and provider objects from the matched database.
 // On 9.11 the equivalent of create_from_options is only available in C++.
 struct Worker {
@@ -499,6 +554,35 @@ int xl_rocksdb_worker_partition(void *opaque, size_t size) {
         auto factory = ROCKSDB_NAMESPACE::NewSstPartitionerFixedPrefixFactory(size);
         if (!factory) return 0;
         config.sst_partitioner_factory = std::move(factory);
+#endif
+        return 1;
+    } catch (...) { return 0; }
+}
+
+int xl_rocksdb_length_first(rocksdb_options_t *options, int timestamps) {
+    if (!options) return 0;
+    try {
+        auto *cmp = length_comparator(timestamps != 0);
+        if (!cmp) return 0;
+        rocksdb_options_set_comparator(options, cmp);
+        return 1;
+    } catch (...) { return 0; }
+}
+
+int xl_rocksdb_worker_length_first(void *opaque, int timestamps) {
+    if (!opaque) return 0;
+    auto &config = static_cast<Worker *>(opaque)->config;
+    try {
+#ifdef _WIN32
+        auto *cmp = length_comparator(timestamps != 0);
+        if (!cmp) return 0;
+        rocksdb_compaction_service_options_override_set_comparator(config.get(), cmp);
+#else
+        // Use the pinned C wrapper to obtain the C++ Comparator base pointer.
+        std::unique_ptr<rocksdb_options_t, decltype(&rocksdb_options_destroy)> options(
+            rocksdb_options_create(), rocksdb_options_destroy);
+        if (!xl_rocksdb_length_first(options.get(), timestamps)) return 0;
+        config.comparator = options->rep.comparator;
 #endif
         return 1;
     } catch (...) { return 0; }

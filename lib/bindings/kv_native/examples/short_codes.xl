@@ -1,0 +1,38 @@
+import rocksdb
+
+// Pick the shortest shelf codes first, breaking ties in unsigned byte order.
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    auto options = rocksdb.Options()
+    options.setCreateIfMissing(true)
+    options.setErrorIfExists(true)
+    options.setLengthFirstComparator()
+    auto db = rocksdb.openWith(path, options)
+    options.close()
+    try
+        db.put(b"A12", b"tape")
+        db.put(b"C7", b"glue")
+        db.put(b"Z", b"clips")
+        db.put(b"A2", b"pens")
+        db.flush()
+        auto it = db.iterator()
+        try
+            it.first()
+            for code in [b"Z", b"A2", b"C7", b"A12"]
+                assert it.valid() and it.key() == code
+                it.next()
+            end
+            it.check()
+            assert not it.valid()
+            // Skip single-character shelves and start at the first two-byte code.
+            it.seek(b"A0")
+            assert it.valid() and it.key() == b"A2" and it.value() == b"pens"
+        finally
+            it.close()
+        end
+    finally
+        db.close()
+    end
+    println("Pick order Z A2 C7 A12, first two-byte shelf A2")
+end

@@ -170,6 +170,7 @@ OFFLINE = {
         'archive_routes': 'Archived route R-17 at dock C',
         'compact_tracking': 'Parcel A:17 shipped, B:26 removed, C:09 south',
         'audit_compaction': 'Routes A:17 dock-5 and B:26 dock-2 verified',
+        'short_codes': 'Pick order Z A2 C7 A12, first two-byte shelf A2',
         'compact_stock': 'Stock 17 and 12 verified after child compaction',
         'recover_stock': 'Stock checkpoint restored 18, original 81',
         'compaction_plan': 'Local compaction retained stock 18',

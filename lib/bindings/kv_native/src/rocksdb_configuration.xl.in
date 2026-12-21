@@ -54,7 +54,15 @@ extern "rocksdb_options_set_plain_table_factory" @header("rocksdb/c.h") @no_rais
 extern "xl_rocksdb_log_dir" @header("rocksdb_configuration_abi.h") @no_raise func _logDir(_OptionsNative settings, string path) as c_int
 extern "xl_rocksdb_wal_dir" @header("rocksdb_configuration_abi.h") @no_raise func _walDir(_OptionsNative settings, string path) as c_int
 
+extern "xl_rocksdb_length_first" @header("rocksdb_service_abi.h") @no_raise func _lengthFirst(_OptionsNative settings, c_int timestamps) as c_int
+
 @OPTIONS_METHODS@
+    func setLengthFirstComparator(bool timestamps = false)
+        if _lengthFirst(self._handle(), c_int(timestamps)) == 0 then
+            throw RuntimeError "Cannot set RocksDB length comparator"
+        end
+    end
+
     func setBlockBasedTableFactory(BlockBasedTableOptions table)
         _setBlockTable(self._handle(), table._handle())
     end

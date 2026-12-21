@@ -14,6 +14,7 @@ extern "xl_rocksdb_worker_default" @header("rocksdb_service_abi.h") @no_raise fu
 extern "xl_rocksdb_worker_config" @header("rocksdb_service_abi.h") @no_raise func _workerConfig(point worker) as point
 extern "xl_rocksdb_worker_crc" @header("rocksdb_service_abi.h") @no_raise func _workerCrc(point worker) as c_int
 extern "xl_rocksdb_worker_partition" @header("rocksdb_service_abi.h") @no_raise func _workerPartition(point worker, c_size size) as c_int
+extern "xl_rocksdb_worker_length_first" @header("rocksdb_service_abi.h") @no_raise func _workerLengthFirst(point worker, c_int timestamps) as c_int
 extern "xl_rocksdb_worker_prefix" @header("rocksdb_service_abi.h") @no_raise func _workerPrefix(point worker, c_size size) as c_int
 extern "xl_rocksdb_worker_new" @header("rocksdb_service_abi.h") @no_raise func _workerNew(_OptionsNative options) as point
 extern "xl_rocksdb_worker_close" @header("rocksdb_service_abi.h") @no_raise func _workerClose(point worker)
@@ -112,6 +113,12 @@ export class CompactionWorker
         if length < 1 then throw ValueError "RocksDB partition prefix must be positive" end
         if _workerPartition(self.checked(), c_size(length)) == 0 then
             throw RuntimeError "Cannot create RocksDB worker partitioner"
+        end
+    end
+
+    func setLengthFirstComparator(bool timestamps = false)
+        if _workerLengthFirst(self.checked(), c_int(timestamps)) == 0 then
+            throw RuntimeError "Cannot set RocksDB worker length comparator"
         end
     end
 

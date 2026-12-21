@@ -188,6 +188,8 @@ def main():
                                                'examples/archive_routes.xl', 'test/rocksdb_worker_environment.xl',
                                                'examples/compact_tracking.xl', 'test/rocksdb_worker_policy.xl',
                                                'examples/audit_compaction.xl', 'test/rocksdb_worker_listener.xl',
+                                               'examples/short_codes.xl', 'test/rocksdb_length_order.xl',
+                                               'test/rocksdb_worker_order.xl',
                                                'examples/compact_stock.xl', 'test/rocksdb_worker_settings.xl',
                                                'test/rocksdb_worker_rejection.xl',
                                                'examples/recover_stock.xl', 'test/rocksdb_trim.xl',
@@ -351,6 +353,7 @@ def main():
         tests.extend(('examples/archive_routes.xl', 'test/rocksdb_worker_environment.xl'))
         tests.extend(('examples/compact_tracking.xl', 'test/rocksdb_worker_policy.xl'))
         tests.extend(('examples/audit_compaction.xl', 'test/rocksdb_worker_listener.xl'))
+        tests.extend(('examples/short_codes.xl', 'test/rocksdb_length_order.xl', 'test/rocksdb_worker_order.xl'))
         tests.extend(('examples/compact_stock.xl', 'test/rocksdb_worker_settings.xl', 'test/rocksdb_worker_rejection.xl'))
         tests.append('test/rocksdb_service_worker.xl')
         tests.extend(('examples/recover_stock.xl', 'test/rocksdb_trim.xl', 'test/rocksdb_trim_errors.xl'))
@@ -397,7 +400,7 @@ def main():
             tests.append('test/rocksdb_sst_manager.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.19.0' if leveldb else '2.30.1',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.19.0' if leveldb else '2.31.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

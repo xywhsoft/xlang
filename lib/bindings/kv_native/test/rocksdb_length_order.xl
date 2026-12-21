@@ -1,0 +1,84 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    auto settings = rocksdb.Options()
+    settings.setLengthFirstComparator()
+    auto copy = settings.copy()
+    settings.setLengthFirstComparator(true)
+    settings.close()
+    bool rejected = false
+    try
+        settings.setLengthFirstComparator()
+    catch RuntimeError
+        rejected = true
+    end
+    assert rejected
+    auto parsed = copy.parse("create_if_missing=true;error_if_exists=true")
+    copy.close()
+    auto db = rocksdb.openWith(path, parsed)
+    parsed.close()
+    for key in [b"\xff", b"ab", b"", b"a\0", b"\0", b"\x80", b"\x7f"]
+        db.put(key, key)
+    end
+    db.flush()
+    db.close()
+    rejected = false
+    try
+        auto wrong = rocksdb.open(path)
+        wrong.close()
+    catch RuntimeError error
+        rejected = error.message != ""
+    end
+    assert rejected
+    auto plain = rocksdb.Options()
+    plain.setLengthFirstComparator()
+    auto reopened = rocksdb.openWith(path, plain)
+    plain.setLengthFirstComparator(true)
+    auto it = reopened.iterator()
+    it.last()
+    for key in [b"ab", b"a\0", b"\xff", b"\x80", b"\x7f", b"\0", b""]
+        assert it.valid() and it.key() == key and it.value() == key
+        it.previous()
+    end
+    it.check()
+    assert not it.valid()
+    it.close()
+    reopened.close()
+
+    bytes t255 = b"\xff\0\0\0\0\0\0\0"
+    bytes t256 = b"\0\x01\0\0\0\0\0\0"
+    plain.setCreateIfMissing(true)
+    auto history = rocksdb.openWith(path + "-ts", plain)
+    plain.close()
+    history.putAt(b"aa", t255, b"next")
+    history.putAt(b"z", t255, b"old")
+    history.flush()
+    history.putAt(b"z", t256, b"new")
+    history.flush()
+    history.compact()
+    history.close()
+    auto timed = rocksdb.Options()
+    timed.setLengthFirstComparator(true)
+    auto read = rocksdb.openWith(path + "-ts", timed)
+    timed.close()
+    auto old = read.getAt(b"z", t255)
+    if old == null then throw RuntimeError "Missing older version" end
+    assert old.value == b"old" and old.timestamp == t255
+    auto opts = rocksdb.ReadOptions()
+    opts.setTimestamp(t256)
+    auto versions = read.iterator(opts)
+    opts.close()
+    versions.first()
+    assert versions.valid() and versions.key() == b"z" and versions.value() == b"new"
+    assert versions.timestamp() == t256
+    versions.next()
+    assert versions.valid() and versions.key() == b"aa" and versions.timestamp() == t255
+    versions.next()
+    versions.check()
+    assert not versions.valid()
+    versions.close()
+    read.close()
+    println("RocksDB length order and version history ok")
+end
