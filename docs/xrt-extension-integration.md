@@ -4586,3 +4586,9 @@ python tools/check_xrt_upgrade.py --xl <配套工具链>/xl.exe --upgrade build/
 Linux x86_64 虚拟机使用迁移后的三个 Volc 包。源码版的 9 课均通过检查、JIT 和独立运行。源码和原生两套回环环境合计 38 个 TLS 1.3 请求，成功和拒绝各半。原生版重新构建 XHTTP、XHTTP-Policy 和 XHTTP-Client，逐一比对归档、动态库和编译输入。测试只使用临时签发的本地证书。
 
 在 Windows 和 Linux 原生安装包中运行[原始退出复现程序](../dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py)。不创建 Reply、主线程创建后关闭、请求回调内创建后关闭三组各运行静态和动态 JIT、静态和动态独立程序。24 次均输出 `worker and engine complete` 并以 0 退出。详见[两端工具链、结果及日志摘要](../dev/release-materials/provenance/xrt-linux-http-20261221.json)。
+
+## 2026-12-21 Linux 安装包入口范例与共享模块卸载
+
+在 Linux x86_64 虚拟机生成并回读一套 25 包的原生安装材料，逐一核对 24 组静态和动态库的摘要及依赖，XACME 使用常驻实现。三次独立启动均核验相同的安装树和编译器。安装树包含 748 个包内范例，本轮选取每包 1 个入口执行。
+
+25 个入口各通过检查、自动 JIT 和独立运行、显式动态 JIT、静态与动态独立运行。另将这些入口编成 50 个共享模块，每个调用两次，比对输出，检查消费者和动态依赖从进程中卸载。静态与动态编译均核对实际链接输入及导入表。测试所用安装树早于后续 XWS-Server 连接预览改动，详见[范例清单和验收材料摘要](../dev/release-materials/provenance/xrt-linux-native-starters-20261221.json)。

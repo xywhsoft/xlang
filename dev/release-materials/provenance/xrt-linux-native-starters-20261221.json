@@ -1,0 +1,155 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {},
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "cea88e77a99bbf6a0774102ee3fb0b50c92090acf0fe33293e7d73b38cbe33b2",
+      "libxl.so": "bb5637e56c462cf4bdc9fd1d5d3217a0a1860e799b6b4f60733c2e71ccfee518"
+    },
+    "kit": "98790a6042524a7def90e8cdd05ec507d7f9cf1d3ba1a021ce4d4cba13d3cd60",
+    "archive": "58451f265a18cbb98720cecfbfd01310cda67e16abc62b4f8ceb5f0dde1470d6",
+    "entries": {
+      "xacme": {
+        "starter": "registry.xl",
+        "sha256": "ab3ccd5a0c980fe288893ae0adf89c6801071796c7b24e1773149b58f87d2a1d"
+      },
+      "xcron": {
+        "starter": "wake_scheduler.xl",
+        "sha256": "99878f6b998f2736bf75329837339e96c02ab44effd6d7b30ffb5859d8d00224"
+      },
+      "xhttp": {
+        "starter": "apply_byte_range.xl",
+        "sha256": "7acb4526333d06224767f730b052e0987b009bda76ff6d261e38d092b5543b25"
+      },
+      "xhttp-client": {
+        "starter": "get_over_loopback.xl",
+        "sha256": "7025a099cb3c7c41ebc806670b89523c659891a0e7046acb119ff245004f0a67"
+      },
+      "xhttp-policy": {
+        "starter": "find_uncached_bytes.xl",
+        "sha256": "9af745f0b04a11770cd4872b3555041de589988009895718968c713b9cce1874"
+      },
+      "xhttp-server": {
+        "starter": "route_pattern.xl",
+        "sha256": "dea48071b8cd8e1f659c1865d092630806b8076f555f68dcb1e9f77901c190fb"
+      },
+      "ximap": {
+        "starter": "capabilities.xl",
+        "sha256": "07030bc4f5c4cddc833be7bda358c5d20e9cc7d8e4a9478dbe68d094686aec44"
+      },
+      "xjwt": {
+        "starter": "require_issuer_and_audience.xl",
+        "sha256": "a982bac8a7812877399aba2614d9c12a41bc13f6a9f301aac1435df626512cf8"
+      },
+      "xllm": {
+        "starter": "client_defaults.xl",
+        "sha256": "3623dc168b05345398012464dc6596333cdc18fba0bca50dd8436c37806f2137"
+      },
+      "xllm-session": {
+        "starter": "borrow_messages.xl",
+        "sha256": "cbd5fe12059a8ff7a60b63036fc70d88e7c4c250fa04fe0add558e6b7cb5ad39"
+      },
+      "xmail": {
+        "starter": "build_message.xl",
+        "sha256": "fe62370ba09a89c32421f851d24296ead69d92c0ad0f2aeaecb9e80f73eeaf4a"
+      },
+      "xmqtt": {
+        "starter": "measure_a_split_header.xl",
+        "sha256": "e5f18b3f4a77a7dcf95a290ef9bb71a79063d702d0632d7bdc686aec85f1183e"
+      },
+      "xoauth2": {
+        "starter": "select_provider.xl",
+        "sha256": "b98690a032931c16734ecb59342c4bbb3779633be42d610bf5caa64d1647b740"
+      },
+      "xpop3": {
+        "starter": "mailbox_size.xl",
+        "sha256": "a582bb84835f4f16f075dc181814aad29971db839e4436a1d4c4caad6053ad12"
+      },
+      "xredis": {
+        "starter": "client_ping.xl",
+        "sha256": "670d4b344398d9ad5c585693e5d139d90be308c23d7757e72a998fc20a9c066a"
+      },
+      "xrpc": {
+        "starter": "decode_requests.xl",
+        "sha256": "7a0f78cbd7b4605c209ab9bc07f00fcf83c56ed6178fc4b59ecb5f1f7de96587"
+      },
+      "xrudp": {
+        "starter": "ack_ranges.xl",
+        "sha256": "4d734b6bd19c580db37a1e0afc340da01d1873354ed0d69013f5c0dc61e37938"
+      },
+      "xsmtp": {
+        "starter": "reply_line.xl",
+        "sha256": "0e4d414c421299887d7efd5b850b44786b28644688373a7b1e91e7730ce731c7"
+      },
+      "xssh": {
+        "starter": "packet_dimensions.xl",
+        "sha256": "f5e08b4ea600d490bfa1c93a7359e77bee28ed2efc19bf448a4873f750df1b1d"
+      },
+      "xtp": {
+        "starter": "array.xl",
+        "sha256": "6b5b51e9e63bb7ddc55e53274cdd7fe80dc13e557e16699c89d0218310a005be"
+      },
+      "xwork": {
+        "starter": "batch_resource.xl",
+        "sha256": "be79ef392c5f4b5d27c7d0551c0928958581cabb6e8d0d7e0c26ca27cb5afd72"
+      },
+      "xws": {
+        "starter": "configure_connection.xl",
+        "sha256": "953684b0a93e44d688d848d2d7d787c031e23cda44988b2d9e9718aeff2f3ef4"
+      },
+      "xws-client": {
+        "starter": "connect_over_loopback.xl",
+        "sha256": "860e900419dac5d80d207c68706d2590d13f8a7cc39a14a5994c8bf1619f74b1"
+      },
+      "xws-group": {
+        "starter": "group_lifecycle.xl",
+        "sha256": "f29525198f06109567486d41ed4b6b337ac90b97c1785059c1bde4cb9f8c93ba"
+      },
+      "xws-server": {
+        "starter": "configure_server.xl",
+        "sha256": "48c7c18015c1985f836e90bc5733efe1ae91d6712478d76717c5b2d29d499c84"
+      }
+    },
+    "installedExamples": 748,
+    "startersChecked": 25,
+    "staticAndDynamicPackages": 24,
+    "resident": [
+      "xacme"
+    ],
+    "autoJit": 25,
+    "autoStandalone": 25,
+    "dynamicJit": 25,
+    "dynamicStandalone": 25,
+    "staticStandalone": 25,
+    "sharedCalledTwiceAndUnloaded": 50
+  },
+  "scope": "Linux x86_64 QEMU without external network. One selected starter per installed package. Explicit modes use the same installed kit as the automatic pass. Counts exclude all other installed examples and the later XWS-Server preview.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "guest183/boot.py": "5e79f284d88d702a9084620e2e09e4b03d80c8546ff782afe79e9e2b32965775",
+    "guest183/image.log": "06e76425e8aa287f4204ea265ba5a716a9bc06943b6f171620b58cd173d8af3e",
+    "guest183/image.py": "1e35928c5435ec6f17000495a282186394e4d7f8c323cb45754da9454de0f770",
+    "guest183/qualify.py": "31f78631f75568a831f22b1de9c3621ad4d2b93d5aef8bbe9d3511786274d163",
+    "guest183/vm.log": "589ab8cfab316d6fbf0f4d62407dbc5d61d67daf228a960f83d4da50f52782e9",
+    "guest191/boot.py": "f48eff09b69e0900dd5c6853de3664451b77bcb6fb3bffb074a3f471eb949ebf",
+    "guest191/image.log": "90288c2f8d136db207e8c1d30ff3f6eeadf702736ebaf242052f566049b49adf",
+    "guest191/image.py": "291d0e49e3447c229721b26308778ba63ff6a834ac6b6f0f61c04aeba4fc9836",
+    "guest191/qualify.py": "8e017e9093d7128195c646b12543d59eac2a81faf52027455de51125535da6e5",
+    "guest191/vm.log": "201e4019454c6b04e99f78c1079a6628d5d24bae19a7983b7cdbb4b8d3eb816e",
+    "guest192/boot.py": "f91fbf3dc49fae7d0f5e55ba398944b0c1fb1f84c14f690ac650527ea2b36a2b",
+    "guest192/image.log": "67ee9d62f125e349b8441d35d7e209c90705511d516b6083b0a9935e9e4b32b2",
+    "guest192/image.py": "291d0e49e3447c229721b26308778ba63ff6a834ac6b6f0f61c04aeba4fc9836",
+    "guest192/qualify.py": "5ca77482b182a033363d8d6cb8300ba6dccebd2809803f27607b0ffcbf7a9c65",
+    "guest192/vm.log": "f0df770706d2a132fff0a7d60f05b62e1bff757450fbd20869101c67a69c2e65",
+    "preload183/extract191.log": "a37d89b16272fdc38dd4ef6129c351e32dfba0779618f35f702fc744b4708474",
+    "preload183/extract191.py": "54e581c14b32ebb0414face2cc53f4a37919955227bd482c83d7e4018c59e3ad",
+    "preload183/linux/kit/report.json": "331d0cfa09959479da717b1e159a177fb9a1f5aa4c7f74d5121d20357cdaf127",
+    "preload183/linux-kit.tgz": "58451f265a18cbb98720cecfbfd01310cda67e16abc62b4f8ceb5f0dde1470d6"
+  }
+}
