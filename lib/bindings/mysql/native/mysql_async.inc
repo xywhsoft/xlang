@@ -408,7 +408,7 @@ API void *xl_mysql_async_idle_client(void *handle)
     return a->client;
 }
 
-API long long xl_mysql_async_timeout_seconds(void *handle)
+API int64_t xl_mysql_async_timeout_seconds(void *handle)
 {
     MysqlAsync *a = handle;
     if (!a || !(a->events & MYSQL_WAIT_TIMEOUT)) return -1;

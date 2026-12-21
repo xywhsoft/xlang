@@ -35,6 +35,20 @@ def check(sdk, includes, compiler, target, catalog):
     enums = {d['name'].split('::')[-1] for d in declarations if d['kind'] == 'EnumConstantDecl'}
     direct = set(re.findall(r'extern "(mysql_\w+)"', source))
     lines = ['#include <mysql.h>', '_Static_assert(sizeof(void *) == 8, "requires x64");']
+    # Match the generated @header checks under each target ABI. An int64_t
+    # return is not interchangeable with long long on all x64 targets.
+    bridge_signatures = {
+        'xl_mysql_async_timeout_seconds': 'int64_t (*)(void *)',
+        'xl_mysql_driver_info': 'int (*)(int *, int *, unsigned long *, unsigned long *)',
+        'xl_mysql_metrics': ('int (*)(void *, unsigned int *, unsigned long *, unsigned long *, '
+                             'unsigned long *, size_t *, size_t *)'),
+    }
+    lines.append('#include "mysql_binding_abi.h"')
+    for name, signature in bridge_signatures.items():
+        if f'extern "{name}"' not in source:
+            raise ValueError(f'Missing MySQL metrics binding for {name}')
+        lines.append(f'_Static_assert(__builtin_types_compatible_p(__typeof__(&{name}), '
+                     f'{signature}), "{name}");')
     checked = set()
     for name, params, result in DIRECT.findall(source):
         if name in checked or name not in functions:
@@ -59,7 +73,8 @@ def check(sdk, includes, compiler, target, catalog):
             unavailable.append(name)
             continue
         lines.append(f'_Static_assert({name} == {value}, "{name}");')
-    subprocess.run([compiler, '-std=c11', '-x', 'c', '-fsyntax-only', '-I', sdk, *options, '-'],
+    subprocess.run([compiler, '-std=c11', '-x', 'c', '-fsyntax-only', '-I', MYSQL / 'include',
+                    '-I', sdk, *options, '-'],
                    input='\n'.join(lines) + '\n', text=True, check=True)
 
     calls = set(re.findall(r'\b((?:mysql|mariadb)_\w+)\s*\(', bridge))
@@ -74,6 +89,7 @@ def check(sdk, includes, compiler, target, catalog):
         'header_sha256': {name: hashlib.sha256((sdk / name).read_bytes()).hexdigest()
                           for name in ('mysql.h', 'mariadb_com.h', 'mariadb_stmt.h')},
         'function_declarations': len(functions),
+        'bridge_signatures_checked': bridge_signatures,
         'direct_signatures_checked': {name: functions[name] for name in sorted(checked)},
         'constants_checked': len(constants) - len(unavailable),
         'constants_absent_in_sdk': unavailable,
