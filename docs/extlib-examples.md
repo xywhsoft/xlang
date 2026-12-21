@@ -7,7 +7,7 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'build/ext15/joint19win58/extlibs').Path
+$packages = (Resolve-Path 'build/ext15/joint19win59/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
@@ -56,11 +56,12 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | PDFio 2.15.0 | [透明印章](../lib/bindings/pdf/examples/stamp_coverage.xl) | 设置新的 `XLANG_PDF_FIXTURE` 输出路径，写入勾号并读回软蒙版，共 7 个不透明像素和 8 个半透明像素。 |
 | PDFio 2.15.0 | [库存热力图](../lib/bindings/pdf/examples/stock_heatmap.xl) | 写入三色索引图，重新读取 32 个货架的颜色，核对缺货 4 个、库存偏低 6 个、充足 22 个。 |
 | PDFio 2.15.0 | [灰阶校样](../lib/bindings/pdf/examples/gray_strip.xl) | 将 `XLANG_PDF_FIXTURE` 指向新文件。写入 16 位灰阶条，按 RGBA8 读回 0、64、128、191、255。Poppler 和 PDFium 在本次测试中渲染的中间色阶与这些读数最多相差 2。 |
-| FreeType 2.23.0 | [标签排版](../lib/bindings/freetype/examples/label_spacing.xl) | 将 `XLANG_PFR_FIXTURE` 设为包内 `freetype/test/fixtures/spacing.pfr` 的绝对路径。字距调整让 AV 从 41 像素缩至 38 像素。 |
-| FreeType 2.23.0 | [内存预算](../lib/bindings/freetype/examples/font_budget.xl) | 将 `XLANG_FONT_FIXTURE` 设为包内 `freetype/resources/font_fixture.ttf`，在 4 MiB 预算内渲染标签并检查释放结果。 |
-| FreeType 2.23.0 | [价签字号](../lib/bindings/freetype/examples/price_label.xl) | 将 `XLANG_FONT_FIXTURE` 指向随包字体，测量四种字号的小写 x 高度。设置 `XLANG_FONT_REPORT=1` 可显示实际像素值。 |
-| FreeType 2.23.0 | [图集描边](../lib/bindings/freetype/examples/atlas_stroke.xl) | 将 `XLANG_FONT_FIXTURE` 指向随包字体，为字母 A 生成有符号距离场，统计两像素宽的外描边。 |
-| FreeType 2.23.0 | [标签笔画](../lib/bindings/freetype/examples/label_weight.xl) | 用 `XLANG_FONT_FIXTURE` 指定包内字体，设置 `XLANG_FONT_REPORT=1` 可对比两次渲染的灰度总和。 |
+| FreeType 2.24.0 | [标签排版](../lib/bindings/freetype/examples/label_spacing.xl) | 将 `XLANG_PFR_FIXTURE` 设为包内 `freetype/test/fixtures/spacing.pfr` 的绝对路径。字距调整让 AV 从 41 像素缩至 38 像素。 |
+| FreeType 2.24.0 | [内存预算](../lib/bindings/freetype/examples/font_budget.xl) | 将 `XLANG_FONT_FIXTURE` 设为包内 `freetype/resources/font_fixture.ttf`，在 4 MiB 预算内渲染标签并检查释放结果。 |
+| FreeType 2.24.0 | [价签字号](../lib/bindings/freetype/examples/price_label.xl) | 将 `XLANG_FONT_FIXTURE` 指向随包字体，测量四种字号的小写 x 高度。设置 `XLANG_FONT_REPORT=1` 可显示实际像素值。 |
+| FreeType 2.24.0 | [图集描边](../lib/bindings/freetype/examples/atlas_stroke.xl) | 将 `XLANG_FONT_FIXTURE` 指向随包字体，为字母 A 生成有符号距离场，统计两像素宽的外描边。 |
+| FreeType 2.24.0 | [标签笔画](../lib/bindings/freetype/examples/label_weight.xl) | 用 `XLANG_FONT_FIXTURE` 指定包内字体，设置 `XLANG_FONT_REPORT=1` 可对比两次渲染的灰度总和。 |
+| FreeType 2.24.0 | [资源包字体](../lib/bindings/freetype/examples/font_slice.xl) | 指定字体所在的文件区间，按需读取字形数据并渲染字母 A。 |
 | YAML 2.35.0 | [分配任务](../lib/bindings/yaml/examples/workers.xl) | 使用内置配置，预读并统计 6 项任务，得到 3 个工作线程。 |
 | LevelDB 2.18.0 | [初始化目录](../lib/bindings/kv_native/examples/start_catalog.xl) | 使用全新的 `XLANG_KV_PATH`。第一次建库写入版本 1，第二次尝试会保留原有数据。 |
 | LevelDB 2.18.0 | [商品价目表](../lib/bindings/kv_native/examples/price_table.xl) | 使用全新的 `XLANG_KV_PATH`，让两个读者共用缓存，查得牛奶 190 美分、茶叶 240 美分。 |
