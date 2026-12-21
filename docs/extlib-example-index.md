@@ -1,6 +1,6 @@
 # 十五个扩展库的范例索引
 
-[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261222-80.json)覆盖 344 个范例。其中 195 个在合并目录中离线运行，另有 141 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
+[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261222-81.json)覆盖 346 个范例。其中 196 个在合并目录中离线运行，另有 142 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
 
 按包名和范例名查找源码。[运行指南](extlib-examples.md)说明如何准备候选目录与测试环境。Linux 版本和验收范围见[双平台进度](extlib-api-parity.md)。
 
@@ -96,15 +96,15 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## GLAD
 
-版本 2.10.0，共 13 个范例。
+版本 2.11.0，共 14 个范例。
 
 **合并目录离线运行（1）**
 
 [renderer_plan](../lib/bindings/glad/examples/renderer_plan.xl)
 
-**逐包运行（12）**
+**逐包运行（13）**
 
-[compute](../lib/bindings/glad/examples/compute.xl)、[context](../lib/bindings/glad/examples/context.xl)、[debug_events](../lib/bindings/glad/examples/debug_events.xl)、[debug_log](../lib/bindings/glad/examples/debug_log.xl)、[driver_features](../lib/bindings/glad/examples/driver_features.xl)、[label_preview](../lib/bindings/glad/examples/label_preview.xl)、[program_reload](../lib/bindings/glad/examples/program_reload.xl)、[rack_signal](../lib/bindings/glad/examples/rack_signal.xl)、[shelf_map](../lib/bindings/glad/examples/shelf_map.xl)、[texture_budget](../lib/bindings/glad/examples/texture_budget.xl)、[texture_quality](../lib/bindings/glad/examples/texture_quality.xl)、[triangle](../lib/bindings/glad/examples/triangle.xl)
+[compute](../lib/bindings/glad/examples/compute.xl)、[context](../lib/bindings/glad/examples/context.xl)、[debug_events](../lib/bindings/glad/examples/debug_events.xl)、[debug_log](../lib/bindings/glad/examples/debug_log.xl)、[driver_features](../lib/bindings/glad/examples/driver_features.xl)、[label_preview](../lib/bindings/glad/examples/label_preview.xl)、[pick_grid](../lib/bindings/glad/examples/pick_grid.xl)、[program_reload](../lib/bindings/glad/examples/program_reload.xl)、[rack_signal](../lib/bindings/glad/examples/rack_signal.xl)、[shelf_map](../lib/bindings/glad/examples/shelf_map.xl)、[texture_budget](../lib/bindings/glad/examples/texture_budget.xl)、[texture_quality](../lib/bindings/glad/examples/texture_quality.xl)、[triangle](../lib/bindings/glad/examples/triangle.xl)
 
 ## ImGui
 
@@ -120,11 +120,11 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## Jieba
 
-版本 2.14.0，共 13 个范例。
+版本 2.15.0，共 14 个范例。
 
-**合并目录离线运行（13）**
+**合并目录离线运行（14）**
 
-[cut](../lib/bindings/jieba/examples/cut.xl)、[dictionary](../lib/bindings/jieba/examples/dictionary.xl)、[dictionary_review](../lib/bindings/jieba/examples/dictionary_review.xl)、[highlights](../lib/bindings/jieba/examples/highlights.xl)、[index_text](../lib/bindings/jieba/examples/index_text.xl)、[route_rules](../lib/bindings/jieba/examples/route_rules.xl)、[route_snapshot](../lib/bindings/jieba/examples/route_snapshot.xl)、[route_terms](../lib/bindings/jieba/examples/route_terms.xl)、[search_trace](../lib/bindings/jieba/examples/search_trace.xl)、[segments](../lib/bindings/jieba/examples/segments.xl)、[taxonomy](../lib/bindings/jieba/examples/taxonomy.xl)、[ticket_keywords](../lib/bindings/jieba/examples/ticket_keywords.xl)、[weight_update](../lib/bindings/jieba/examples/weight_update.xl)
+[cut](../lib/bindings/jieba/examples/cut.xl)、[dictionary](../lib/bindings/jieba/examples/dictionary.xl)、[dictionary_review](../lib/bindings/jieba/examples/dictionary_review.xl)、[highlights](../lib/bindings/jieba/examples/highlights.xl)、[import_terms](../lib/bindings/jieba/examples/import_terms.xl)、[index_text](../lib/bindings/jieba/examples/index_text.xl)、[route_rules](../lib/bindings/jieba/examples/route_rules.xl)、[route_snapshot](../lib/bindings/jieba/examples/route_snapshot.xl)、[route_terms](../lib/bindings/jieba/examples/route_terms.xl)、[search_trace](../lib/bindings/jieba/examples/search_trace.xl)、[segments](../lib/bindings/jieba/examples/segments.xl)、[taxonomy](../lib/bindings/jieba/examples/taxonomy.xl)、[ticket_keywords](../lib/bindings/jieba/examples/ticket_keywords.xl)、[weight_update](../lib/bindings/jieba/examples/weight_update.xl)
 
 ## PDFio
 

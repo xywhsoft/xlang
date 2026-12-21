@@ -7,13 +7,13 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win80r/extlibs').Path
+$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win81r/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
 ```
 
-程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 14 个库的 195 个离线范例。
+程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 14 个库的 196 个离线范例。
 
 ```powershell
 python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-offline --jobs 2 --timeout 1200
@@ -55,7 +55,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | ImGui 2.22.0 | [分区标牌](../lib/bindings/imgui/examples/zone_sign.xl) | 将 `XLANG_IMGUI_COLLECTION` 指向包内 `test/fixtures/labels.ttc`，在一份集合中为 A 选择三角标识，保留 B 和 C 的常规字形，用内置字体补齐数字。 |
 | libusb 2.20.0 | [多语言设备名](../lib/bindings/libusb/examples/languages.xl) | 解码内置描述符，得到 Sensor 和传感器，无需插入 USB 设备。 |
 | libusb 2.20.0 | [音频丢包统计](../lib/bindings/libusb/examples/audio_dropouts.xl) | 离线回放 3 个包。设备报告 400 字节，扣除失败包后可用 336 字节。 |
-| Jieba 2.14.0 | [审核用户词典](../lib/bindings/jieba/examples/dictionary_review.xl) | 将 `XLANG_JIEBA_DICT` 设为包内 `jieba/resources` 的绝对路径。随包词典有三条记录，其中两条带词性、一条指定频率。 |
+| Jieba 2.15.0 | [审核用户词典](../lib/bindings/jieba/examples/dictionary_review.xl) | 将 `XLANG_JIEBA_DICT` 设为包内 `jieba/resources` 的绝对路径。随包词典有三条记录，其中两条带词性、一条指定频率。 |
 | PDFio 2.16.0 | [灰度扫描](../lib/bindings/pdf/examples/scan_rows.xl) | 将 `XLANG_PDF_FIXTURE` 设为新的 PDF 输出文件路径。写入并逐行读取 4×3 图像，共五个暗像素。 |
 | PDFio 2.16.0 | [透明印章](../lib/bindings/pdf/examples/stamp_coverage.xl) | 设置新的 `XLANG_PDF_FIXTURE` 输出路径，写入勾号并读回软蒙版，共 7 个不透明像素和 8 个半透明像素。 |
 | PDFio 2.16.0 | [库存热力图](../lib/bindings/pdf/examples/stock_heatmap.xl) | 写入三色索引图，重新读取 32 个货架的颜色，核对缺货 4 个、库存偏低 6 个、充足 22 个。 |
@@ -95,13 +95,14 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | RocksDB 2.32.0 | [停止索引任务](../lib/bindings/kv_native/examples/stop_indexer.xl) | 使用新目录。写入进度、刷盘，取消后台工作并关闭，再打开核对货架 A-17。 |
 | RocksDB 2.32.0 | [检查导入日志](../lib/bindings/kv_native/examples/import_log.xl) | 另设全新的 `XLANG_KV_PATH`。导入 100 笔订单，检查日志队列中保留的错误。 |
 | RocksDB 2.32.0 | [核对写缓冲区](../lib/bindings/kv_native/examples/check_buffers.xl) | 另设全新的 `XLANG_KV_PATH`。每个列族取一个写缓冲区，合计配置值为 6 MiB。 |
-| Jieba 2.14.0 | [重叠命中高亮](../lib/bindings/jieba/examples/highlights.xl) | 无需外部词典，输出“长江大桥 / 南京市 / 长江”。 |
-| Jieba 2.14.0 | [检索跟踪](../lib/bindings/jieba/examples/search_trace.xl) | 使用随包词典，比较 TF-IDF 和 TextRank 返回的“南京市”在第 0 和第 23 字节的两处命中。 |
-| Jieba 2.14.0 | [冷链词权重更新](../lib/bindings/jieba/examples/weight_update.xl) | 使用随包模型，拒绝包含错误数字的更新，再以科学计数法写入新权重。只更新内存副本。 |
-| Jieba 2.14.0 | [物流工单关键词](../lib/bindings/jieba/examples/ticket_keywords.xl) | 将 `XLANG_JIEBA_DICT` 指向包内 `resources`，保留相邻的 `examples/ticket.idf`。输出“超温报警 / 配送站点”。 |
-| Jieba 2.14.0 | [合并配送术语](../lib/bindings/jieba/examples/route_terms.xl) | 保留 `examples/logistics.utf8` 和相邻的 `resources`，用 `XLANG_JIEBA_DICT` 指向资源目录。调整合并词的频率后输出“冷链 / 配送 -> 冷链配送”。 |
-| Jieba 2.14.0 | [停运后的线路选择](../lib/bindings/jieba/examples/route_rules.xl) | 无需词典。撤销冷链和南京市规则后重新匹配前缀，输出“冷链专线 -> 华东干线 -> 全国干线”。 |
-| Jieba 2.14.0 | [两班配送](../lib/bindings/jieba/examples/route_snapshot.xl) | 将 `examples/logistics.utf8` 与 `resources` 放在同级目录下。刷新物流词表，保留上一班分词器里的临时用语，新班次按磁盘词条接单。 |
+| Jieba 2.15.0 | [重叠命中高亮](../lib/bindings/jieba/examples/highlights.xl) | 无需外部词典，输出“长江大桥 / 南京市 / 长江”。 |
+| Jieba 2.15.0 | [检索跟踪](../lib/bindings/jieba/examples/search_trace.xl) | 使用随包词典，比较 TF-IDF 和 TextRank 返回的“南京市”在第 0 和第 23 字节的两处命中。 |
+| Jieba 2.15.0 | [冷链词权重更新](../lib/bindings/jieba/examples/weight_update.xl) | 使用随包模型，拒绝包含错误数字的更新，再以科学计数法写入新权重。只更新内存副本。 |
+| Jieba 2.15.0 | [物流工单关键词](../lib/bindings/jieba/examples/ticket_keywords.xl) | 将 `XLANG_JIEBA_DICT` 指向包内 `resources`，保留相邻的 `examples/ticket.idf`。输出“超温报警 / 配送站点”。 |
+| Jieba 2.15.0 | [合并配送术语](../lib/bindings/jieba/examples/route_terms.xl) | 保留 `examples/logistics.utf8` 和相邻的 `resources`，用 `XLANG_JIEBA_DICT` 指向资源目录。调整合并词的频率后输出“冷链 / 配送 -> 冷链配送”。 |
+| Jieba 2.15.0 | [停运后的线路选择](../lib/bindings/jieba/examples/route_rules.xl) | 无需词典。撤销冷链和南京市规则后重新匹配前缀，输出“冷链专线 -> 华东干线 -> 全国干线”。 |
+| Jieba 2.15.0 | [两班配送](../lib/bindings/jieba/examples/route_snapshot.xl) | 将 `examples/logistics.utf8` 与 `resources` 放在同级目录下。刷新物流词表，保留上一班分词器里的临时用语，新班次按磁盘词条接单。 |
+| Jieba 2.15.0 | [分块导入调度词](../lib/bindings/jieba/examples/import_terms.xl) | 用包内词典和三段输入拼出“夜间班车”和“紧急补货”，检查两条词性记录。 |
 | YAML 2.41.0 | [检查端口配置](../lib/bindings/yaml/examples/lint_port.xl) | 在 `service.yml` 第 2 行第 7 列定位 `70000`。范例主动打印这条诊断，程序正常结束。 |
 | YAML 2.41.0 | [生成配置模板](../lib/bindings/yaml/examples/worker_config.xl) | 生成带中文说明的配置，工作线程数设为 3，重试间隔为 5 秒。 |
 | YAML 2.41.0 | [生成任务配置](../lib/bindings/yaml/examples/job_manifest.xl) | 把编号、环境变量和参数按文本写入，重新解析后仍保留前导零和方括号。 |
@@ -132,10 +133,11 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | YAML 2.41.0 | [校验订货数量](../lib/bindings/yaml/examples/check_quantity.xl) | 根据数量节点生成结构化诊断，关闭文档后显示订单上数量为零的位置和原因。 |
 | YAML 2.41.0 | [检查重试策略的影响](../lib/bindings/yaml/examples/anchor_impact.xl) | 配置中两次定义了同名策略，第一份只影响 /build 和 /test，部署任务使用第二份。 |
 | YAML 2.41.0 | [只解析变化的配置](../lib/bindings/yaml/examples/config_changes.xl) | 比较连续输入的原始字节摘要，三次输入只解析两次，输出 north 2 和 west 3。 |
-| GLAD 2.10.0 | [渲染模块预检](../lib/bindings/glad/examples/renderer_plan.xl) | 读取包内的命令和扩展，不创建窗口。设置 `XLANG_GLAD_REPORT=1` 可查看编译选项。 |
-| GLAD 2.10.0 | [货架信号灯](../lib/bindings/glad/examples/rack_signal.xl) | 申请 OpenGL 3.3 兼容模式，用固定管线绘制两个货架的库存状态，回读并核对红绿像素。 |
-| GLAD 2.10.0 | [标签预览](../lib/bindings/glad/examples/label_preview.xl) | 需要图形环境。绘制黑白条纹并回读像素，检查 80 个像素中有 40 个深色像素。 |
-| GLAD 2.10.0 | [状态灯着色器热重载](../lib/bindings/glad/examples/program_reload.xl) | 需要图形环境。尝试替换着色器，检验编译失败时原程序仍显示绿色，并回读中心像素。 |
+| GLAD 2.11.0 | [渲染模块预检](../lib/bindings/glad/examples/renderer_plan.xl) | 读取包内的命令和扩展，不创建窗口。设置 `XLANG_GLAD_REPORT=1` 可查看编译选项。 |
+| GLAD 2.11.0 | [货架信号灯](../lib/bindings/glad/examples/rack_signal.xl) | 申请 OpenGL 3.3 兼容模式，用固定管线绘制两个货架的库存状态，回读并核对红绿像素。 |
+| GLAD 2.11.0 | [标签预览](../lib/bindings/glad/examples/label_preview.xl) | 需要图形环境。绘制黑白条纹并回读像素，检查 80 个像素中有 40 个深色像素。 |
+| GLAD 2.11.0 | [状态灯着色器热重载](../lib/bindings/glad/examples/program_reload.xl) | 需要图形环境。尝试替换着色器，检验编译失败时原程序仍显示绿色，并回读中心像素。 |
+| GLAD 2.11.0 | [拣货格](../lib/bindings/glad/examples/pick_grid.xl) | 需要图形环境。上传带行填充的四格图，核对 2 格可拣、1 格暂缓和 1 格空闲。 |
 | 独立 WebView 2.13.0 | [按重量报价](../lib/bindings/webview/examples/shipping_fee.xl) | 直接调用页面使用的 JSON 处理函数，核对续重边界和 1750 克包裹的 840 分运费。 |
 | MongoDB 2.32.0 | [分批读取 BSON](../lib/bindings/mongodb/examples/bson_batches.xl) | 在内存里把五条记录分成三批。 |
 | MongoDB 2.32.0 | [入库单汇总](../lib/bindings/mongodb/examples/receiving.xl) | 逐份读取 Extended JSON，输出 `3 receipts, 20 units`。 |
@@ -171,7 +173,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | RocksDB | 32 | 批量建列族、事务、合并记录、日结检查点、备份恢复、日志、后台任务和压缩过滤 |
 | YAML | 42 | 流式选单、扫码去重、批量打包、变长记录、定长缓冲区、生成、解析、合并、改名、比较、别名、标签指令、行号、标注和诊断 |
 | PDFio | 16 | 生成、调色板、图片与透明度、字体、合并、回调和审阅 |
-| Jieba | 13 | 模型权重回滚、分词、词典审核、索引、检索跟踪和高亮 |
+| Jieba | 14 | 模型权重回滚、分词、词典审核、索引、检索跟踪和高亮 |
 | ImGui | 18 | 标签裁剪、多选列表、手柄输入回放、纯 CPU 界面帧、控件、尺寸约束、文本输入、本地剪贴板和商品目录 |
 | RabbitMQ | 4 | 离线发布记录、帧组装和部署前配置检查 |
 | MongoDB | 14 | 事务策略、BSON 编解码、报价更新、嵌套字段、向量、分批读取和连续 JSON 对象 |
@@ -225,8 +227,8 @@ python "$packages/rabbitmq/test/update_peer.py" worker $xl run "$packages/rabbit
 | ImGui 2.22.0 | [分区发货](../lib/bindings/imgui/examples/dispatch.xl) | 需要 GLFW 和 OpenGL 3.3。默认验证三个画面的数量限制和背景像素。设置 `XLANG_IMGUI_DEMO=1` 可手动选择分区。 |
 | ImGui 2.22.0 | [拣货班次](../lib/bindings/imgui/examples/dispatch_board.xl) | 需要 GLFW 和 OpenGL 3.3。设置 XLANG_IMGUI_DEMO=1 后将包裹拖至目标班次，悬停时预览，松开后确认分配。默认检查隐藏窗口的渲染。 |
 | ImGui 2.22.0 | [排队热力图](../lib/bindings/imgui/examples/route_heatmap.xl) | 需要 GLFW 和 OpenGL 3.3。逐帧更新 12 个分拣口的等待量，红色代表至少十件。设置 `XLANG_IMGUI_DEMO=1` 后点击图像切换班次。 |
-| GLAD 2.10.0 | [纹理预算](../lib/bindings/glad/examples/texture_budget.xl) | 需要可创建 OpenGL 上下文的桌面。在隐藏窗口中比较两种纹理，设 `XLANG_GLAD_REPORT=1` 输出驱动选择的存储字节数。 |
-| GLAD 2.10.0 | [货架占用图](../lib/bindings/glad/examples/shelf_map.xl) | 在工作线程生成图像，在创建窗口的线程上传纹理。需要支持 OpenGL 的桌面，核对 256 格中有 136 格已占用。 |
+| GLAD 2.11.0 | [纹理预算](../lib/bindings/glad/examples/texture_budget.xl) | 需要可创建 OpenGL 上下文的桌面。在隐藏窗口中比较两种纹理，设 `XLANG_GLAD_REPORT=1` 输出驱动选择的存储字节数。 |
+| GLAD 2.11.0 | [货架占用图](../lib/bindings/glad/examples/shelf_map.xl) | 在工作线程生成图像，在创建窗口的线程上传纹理。需要支持 OpenGL 的桌面，核对 256 格中有 136 格已占用。 |
 | Sciter 2.29.2 | [订单图标集](../lib/bindings/sciter/examples/icon_catalog.xl) | 设置 `XLANG_SCITER_ENGINES` 为包内 `sciter/resources` 的绝对路径。可用 `XLANG_SCITER_ICONS` 指定新的 PNG 输出文件。 |
 | Sciter 2.29.2 | [库存页面](../lib/bindings/sciter/examples/stock_bundle.xl) | 将 `XLANG_SCITER_WINDOW_FIXTURES` 指向包内 `test/fixtures`，设置引擎目录，读取归档，关闭后再显示页面。 |
 | Sciter 2.29.2 | [配送表单](../lib/bindings/sciter/examples/dispatch_form.xl) | 恢复草稿并读取控件当前值，输出 Dispatch route NW-08。 |
