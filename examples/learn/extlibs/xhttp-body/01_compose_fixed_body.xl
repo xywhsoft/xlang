@@ -1,15 +1,27 @@
 // 运行 xl run examples/learn/extlibs/xhttp-body/01_compose_fixed_body.xl
-// 需要 Windows 发行目录中的 xhttp.body 1.0.0。预期依次输出 tea、teapot 和 6。
+// 需要 XRT 版 xhttp 1.0.0。预期依次输出 tea、teapot 和 6。
 // 把追加的文本换成 cup，看看原正文和新正文。
 
-from xhttp.body import Body
+import xhttp
 
 func main(...) as int
-    auto original = Body.fromText("tea")
-    // 向正文追加文本会得到一个新正文，原来的正文仍可读取。
-    auto combined = original.appendText("pot")
-    println(original.text())
-    println(combined.text())
-    println(combined.length)
+    auto original = xhttp.HttpBody.fromText("tea")
+    auto builder = xhttp.HttpBodyBuilder.open()
+    try
+        // 固定正文可读出全部字节。将它与新文本写进同一个构建器。
+        assert builder.append(original.copyView() ?? b"")
+        assert builder.appendText("pot")
+        auto combined = builder.takeBody()
+        try
+            println(encoding.decodeUtf8(original.copyView() ?? b""))
+            println(encoding.decodeUtf8(combined.copyView() ?? b""))
+            println(combined.length)
+        finally
+            combined.close()
+        end
+    finally
+        builder.close()
+        original.close()
+    end
     return 0
 end

@@ -1,24 +1,40 @@
 // xl run examples/learn/extlibs/xhttp-body-stream/03_distinguish_stream_failure_from_eof.xl
-// 需要 Windows 发行目录的 xhttp.body_stream 1.0.0。
+// 需要 XRT 版 xhttp 1.0.0。
 // 预期输出 true；false。
-// 试着用正常 close 代替 fail，观察失败标记与 EOF 状态。
+// 把 stopWithError(producer) 换成 producer.finish()，观察失败标记与 EOF 状态。
 
-from xhttp.body import BODY_EOF
-from xhttp.body_stream import BodyStream
+import xhttp
+
+func stopWithError(xhttp.HttpBodyStream producer)
+    try
+        throw IOError "classroom source stopped"
+    catch cause
+        producer.fail(cause)
+    end
+end
 
 func main(...) as int
-    auto stream = BodyStream.open(8, 2)
-    auto reader = stream.reader()
-    assert stream.fail("classroom source stopped")
-
-    // 正常结束返回空结果。生产端失败时，读取抛出 IOError。
-    bool failed = false
+    auto body, producer = xhttp.openBodyStream()
+    auto reader = body.open()
+    auto chunk = xhttp.HttpBodyChunk.allocate()
     try
-        assert reader.next(4) == null
-    catch IOError error
-        failed = true
+        stopWithError(producer)
+        // 失败时读取会抛出原始原因，正常结束时返回 EOF。
+        bool failed = false
+        bool eof = false
+        try
+            eof = reader.nextInto(c_size(4), chunk) == xhttp.XHTTP_BODY_EOF
+        catch error
+            assert error.code == xhttp.XHTTP_BODY_STREAM_ERROR_FAILED
+            failed = error.cause.message == "classroom source stopped"
+        end
+        println(failed)
+        println(eof)
+    finally
+        chunk.close()
+        reader.close()
+        producer.close()
+        body.close()
     end
-    println(failed)
-    println(reader.lastStatus == BODY_EOF)
     return 0
 end

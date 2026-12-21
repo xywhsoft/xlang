@@ -6687,11 +6687,8 @@
         "path": "extlibs/xhttp-body/03_buffer_a_small_file_as_body.xl",
         "title": "将小文件的二进制内容装入 HTTP 正文",
         "stdout": "4\n410042ff\n",
-        "platforms": [
-          "win_x64"
-        ],
         "extension": {
-          "name": "xhttp.body",
+          "name": "xhttp",
           "version": "1.0.0",
           "abiVersion": "1"
         }
@@ -6700,11 +6697,8 @@
         "path": "extlibs/xhttp-body/04_open_two_independent_readers.xl",
         "title": "从同一份固定正文打开两条读取游标",
         "stdout": "tea\npot\nteapot\n",
-        "platforms": [
-          "win_x64"
-        ],
         "extension": {
-          "name": "xhttp.body",
+          "name": "xhttp",
           "version": "1.0.0",
           "abiVersion": "1"
         }
@@ -6713,11 +6707,8 @@
         "path": "extlibs/xhttp-body-stream/02_drain_queued_bytes_after_close.xl",
         "title": "关闭生产端后继续读完已入队正文",
         "stdout": "true\n0\ntea\n3\ntrue\n",
-        "platforms": [
-          "win_x64"
-        ],
         "extension": {
-          "name": "xhttp.body_stream",
+          "name": "xhttp",
           "version": "1.0.0",
           "abiVersion": "1"
         }
@@ -6726,11 +6717,8 @@
         "path": "extlibs/xhttp-body-stream/03_distinguish_stream_failure_from_eof.xl",
         "title": "区分生产端失败与正常正文结束",
         "stdout": "true\nfalse\n",
-        "platforms": [
-          "win_x64"
-        ],
         "extension": {
-          "name": "xhttp.body_stream",
+          "name": "xhttp",
           "version": "1.0.0",
           "abiVersion": "1"
         }
@@ -6739,11 +6727,8 @@
         "path": "extlibs/xhttp-body-decode/02_keep_body_unchanged_for_identity.xl",
         "title": "按 Content-Encoding 保留未编码的正文",
         "stdout": "true\nfalse\ntea\n",
-        "platforms": [
-          "win_x64"
-        ],
         "extension": {
-          "name": "xhttp.body_decode",
+          "name": "xhttp",
           "version": "1.0.0",
           "abiVersion": "1"
         }
@@ -6766,11 +6751,8 @@
         "path": "extlibs/xhttp-protocol/03_replace_all_values_of_a_header.xl",
         "title": "用设置操作替换头字段的所有旧值",
         "stdout": "2\n1\nready\n",
-        "platforms": [
-          "win_x64"
-        ],
         "extension": {
-          "name": "xhttp.protocol",
+          "name": "xhttp",
           "version": "1.0.0",
           "abiVersion": "1"
         }
@@ -20170,72 +20152,54 @@
       "title": "异步等待正文数据块",
       "stdout": "tea\npot\neof\n",
       "extension": {
-        "name": "xhttp.body_async",
+        "name": "xhttp",
         "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+      }
     },
     {
       "path": "extlibs/xhttp-body-codec/01_gzip_body_round_trip.xl",
       "title": "以 gzip 压缩并解压正文",
       "stdout": "true\ntea menu\n",
       "extension": {
-        "name": "xhttp.body_codec",
+        "name": "xhttp",
         "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+      }
     },
     {
       "path": "extlibs/xhttp-body-decode/01_choose_content_decoder.xl",
       "title": "按 Content-Encoding 选择解码器",
       "stdout": "true\ntea menu\nfalse\n",
       "extension": {
-        "name": "xhttp.body_decode",
+        "name": "xhttp",
         "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+      }
     },
     {
       "path": "extlibs/xhttp-body-stream/01_drain_full_stream.xl",
       "title": "正文管道满时先消费再写入",
       "stdout": "true\ntea\npot\ntrue\n",
       "extension": {
-        "name": "xhttp.body_stream",
+        "name": "xhttp",
         "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+      }
     },
     {
       "path": "extlibs/xhttp-body/01_compose_fixed_body.xl",
       "title": "从固定文本组成新正文",
       "stdout": "tea\nteapot\n6\n",
       "extension": {
-        "name": "xhttp.body",
+        "name": "xhttp",
         "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+      }
     },
     {
       "path": "extlibs/xhttp-body/02_read_fixed_body_chunks.xl",
       "title": "按字节数分块读取固定正文",
       "stdout": "te\nap\not\n",
       "extension": {
-        "name": "xhttp.body",
+        "name": "xhttp",
         "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+      }
     },
     {
       "path": "extlibs/xhttp-form-data/01_round_trip_repeated_fields.xl",
@@ -20281,24 +20245,18 @@
       "title": "按字段名读出重复的 HTTP 头",
       "stdout": "2\ntheme=plain\ndensity=compact\n",
       "extension": {
-        "name": "xhttp.protocol",
+        "name": "xhttp",
         "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+      }
     },
     {
       "path": "extlibs/xhttp-protocol/02_read_media_type_parameter.xl",
       "title": "从媒体类型读出 charset 参数",
       "stdout": "calendar\nUTF-8\n",
       "extension": {
-        "name": "xhttp.protocol",
+        "name": "xhttp",
         "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+      }
     },
     {
       "path": "extlibs/xhttp/01_read_request_target.xl",
@@ -20307,10 +20265,7 @@
       "extension": {
         "name": "xhttp",
         "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+      }
     },
     {
       "path": "extlibs/xhttp/02_resolve_relative_url.xl",
@@ -20319,10 +20274,7 @@
       "extension": {
         "name": "xhttp",
         "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+      }
     },
     {
       "path": "extlibs/xhttp/03_keep_repeated_query_values.xl",
@@ -20331,10 +20283,7 @@
       "extension": {
         "name": "xhttp",
         "version": "1.0.0"
-      },
-      "platforms": [
-        "win_x64"
-      ]
+      }
     },
     {
       "path": "extlibs/xml-dom/01_read_node.xl",

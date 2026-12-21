@@ -2,7 +2,15 @@
 
 [返回扩展库路线](../README.md)
 
-各课需要 xlang 和学习目录中列出的扩展包。地址、请求参数和正文练习包含依赖旧扩展包的 Windows 课程。multipart 表单四课使用包含 multipart 接口的 `xhttp` 1.0.0，可在 Windows 和 Linux 运行。最后一课使用回环地址和系统分配的端口，程序退出前关闭连接。
+这 21 节课使用 Windows 或 Linux x64 上配套的 XRT 版 `xhttp` 1.0.0。请使用包含 `HttpBody.fromText` 和 `HttpBodyStream` 的版本。最后一课仅连接本机临时端口。
+
+在仓库根目录运行第一课，`xl` 指向配套编译器。
+
+```sh
+xl run examples/learn/extlibs/xhttp/01_read_request_target.xl
+```
+
+你将依次看到主机名 `shop.example.test`、请求目标 `/items?q=tea` 和片段 `details`。把片段改为 `reviews`，请求目标仍然不变。
 
 ## 地址和请求参数
 
@@ -14,6 +22,10 @@
 6. [把同名头字段替换成一个新值](../xhttp-protocol/03_replace_all_values_of_a_header.xl)
 
 ## 正文的读取、流动与解码
+
+`HttpBody.open()` 返回独立游标。用 `nextInto` 读取一块后，先用 `copy()` 保存需要的字节，再用 `release()` 归还容量。队列满时，等读端释放容量后再尝试写入。生产端用 `finish()` 表示输入结束，队列中已有的内容仍然可读。
+
+正文、游标和数据块只能在创建它们的线程上使用。异步课把三者留在同一个工作任务里。消费方通过 `await parts.recvAsync()` 取得独立字节串，最后等待生产任务结束。
 
 1. [从固定文本组成新正文](../xhttp-body/01_compose_fixed_body.xl)
 2. [按字节数分块读取固定正文](../xhttp-body/02_read_fixed_body_chunks.xl)
@@ -47,12 +59,12 @@
 | `stdlib_url.xl` | [请求目标](01_read_request_target.xl)和[相对引用](02_resolve_relative_url.xl)使用 `Url`。 |
 | `stdlib_query.xl` | [重复查询参数](03_keep_repeated_query_values.xl)使用 `QueryParams` 读写。 |
 | `url_batch_builder.xl` | 先做[相对引用](02_resolve_relative_url.xl)和[查询参数](03_keep_repeated_query_values.xl)，两项操作可搭配使用。 |
-| `stdlib_http_client.xl` | [本机表单交换](../xhttp-form-data/02_submit_loopback_form.xl)使用标准库 TCP 和表单扩展。当前 `xhttp.client` 导入会遇到 `NetEngine.nativeHandle` 和 `TlsConfig` 的接口差异。 |
-| `stdlib_http_server.xl`、`stdlib_http_server_app.xl` | [本机表单交换](../xhttp-form-data/02_submit_loopback_form.xl)包含固定路径的服务端应答。原版的路由与多应用挂载仍需对应服务端接口。 |
+| `stdlib_http_client.xl` | [本机表单交换](../xhttp-form-data/02_submit_loopback_form.xl)使用标准库 TCP 和表单扩展。XRT 版客户端的完整请求示例见 `xhttp-client/examples/get_over_loopback.xl`。 |
+| `stdlib_http_server.xl`、`stdlib_http_server_app.xl` | [本机表单交换](../xhttp-form-data/02_submit_loopback_form.xl)包含固定路径的服务端应答。XRT 版服务端的路由与虚拟主机示例见 `xhttp-server/examples/route_over_loopback.xl` 和 `select_virtual_host.xl`。 |
 
-## 发行包导入状态
+## 旧发行包的导入记录
 
-当前 Windows 发行目录中，以下三个包用只导入模块的短程序执行 `xl check` 即可复现接口错误。
+以下是旧 Windows 运行目录中记录的导入问题。新课通过 `import xhttp` 使用正文、表单和协议接口。需要建立 WebSocket 连接时，可从 XRT 版 `xws-client/examples/connect_over_loopback.xl` 开始。
 
 | 扩展包 | 诊断涉及的接口 | 已验收的相关课程 |
 | --- | --- | --- |
@@ -60,6 +72,6 @@
 | `xhttp.client` | `NetEngine.nativeHandle` 不可用，且 `TlsConfig` 无法解析 | [本机 HTTP 交换](../../stdlib/10-http/04_loopback_exchange.xl) |
 | `xws` | `WsUpgrade.protocol` 和 `WsUpgrade.extensions` 签名不匹配，传输的 `nativeHandle` 不可用 | [标准库的 WebSocket 回环课程](../../stdlib/11-websocket/05_loopback_echo.xl) |
 
-当前 Linux 发行目录未安装这组扩展包。两平台都可运行标准库 HTTP 和 WebSocket 课。
+两平台都可运行标准库 HTTP 和 WebSocket 课。
 
-同一 Windows 发行目录中的 `volc.core`、`volc.phone`、`volc.sts` 可导入并运行离线接口，课程见 [云 API 签名预览与响应](../volc-core/README.md)。在线调用另有独立验收条件。
+旧 Windows 发行目录中的 `volc.core`、`volc.phone`、`volc.sts` 可导入并运行离线接口，课程见 [云 API 签名预览与响应](../volc-core/README.md)。在线调用另有独立验收条件。

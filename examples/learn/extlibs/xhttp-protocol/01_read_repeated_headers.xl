@@ -1,17 +1,26 @@
 // 运行 xl run examples/learn/extlibs/xhttp-protocol/01_read_repeated_headers.xl
-// 需要 Windows 发行目录中的 xhttp.protocol 1.0.0。预期依次输出 2、theme=plain 和 density=compact。
+// 需要 XRT 版 xhttp 1.0.0。预期依次输出 2、theme=plain 和 density=compact。
 // 把第二个头字段的名称换成 X-Note，比较计数和输出。
 
-from xhttp.protocol import Headers
+import xhttp
 
 func main(...) as int
-    auto headers = Headers()
-    assert headers.add("Set-Cookie", "theme=plain")
-    assert headers.add("set-cookie", "density=compact")
-    // 字段名不区分大小写，同名的两个值各自保留。
-    println(headers.countName("SET-COOKIE"))
-    for value in headers.getAll("Set-Cookie")
-        println(value)
+    auto headers = xhttp.HttpHeaders.open()
+    try
+        assert headers.add(b"Set-Cookie", b"theme=plain")
+        assert headers.add(b"set-cookie", b"density=compact")
+        // 字段名不区分大小写，两个值各自保留。
+        auto values = headers.getAll("SET-COOKIE")
+        try
+            println(values.count)
+            for i in range(int(values.count))
+                println(encoding.decodeUtf8(values.at(c_size(i)) ?? b""))
+            end
+        finally
+            values.close()
+        end
+    finally
+        headers.close()
     end
     return 0
 end

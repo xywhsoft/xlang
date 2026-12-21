@@ -1,0 +1,214 @@
+{
+  "packages": [
+    "xhttp"
+  ],
+  "status": "candidate",
+  "revision": "c9c871d6130675a355031f05a961fd0224ddd7fd",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "unchangedInputs": {
+    "dev/extlibs/portable.lock.json": "e9aeae783bccbb87c40503aeca1b691a89a6cf7f37789e8d9e11941756d60432",
+    "dev/extlibs/xrt-integration/upstream.json": "175cf615513c2a9226a8312a9f974142285027e69423ebcb2085068f75f1211a",
+    "dev/release-materials/provenance/xrt-xhttp-request-text-20261221.json": "3b4ae22c393fa78f1b414a9c5426098cba42daa5b0310b65ee1e0c154522cfa7",
+    "examples/learn/extlibs/xhttp-form-data/01_round_trip_repeated_fields.xl": "0f24d88095cce751f0085cdfe6ef1f8f5755ede88cc2dc183db1a4ac6fd14c65",
+    "examples/learn/extlibs/xhttp-form-data/02_submit_loopback_form.xl": "e8909cbae9314a85b23d332389b7777b765f15e810db48098e8e9db9ad5ce6db",
+    "examples/learn/extlibs/xhttp-form-data/03_preserve_a_binary_file_part.xl": "3fe794502285eda338ab3c2ffce06b8072e55b037894bbb9c46c2357c3a22cd0",
+    "examples/learn/extlibs/xhttp-multipart/01_parse_one_part.xl": "9d4bcf2c406a8245d1acdd2bb9db214337b97c9fde042103262c066ae4d733c8",
+    "tools/check_learning_examples.py": "4845f0dba27e3acfc5dc9523ccf69e016a34ca263eb88b62688a068d818ed080",
+    "tools/runtime_layout.py": "1a2a6bb2de3e447d67d908c79e479ac52c535e1a34a26276b206c41da8f112b9"
+  },
+  "sourceSha256": {
+    "examples/learn/catalog.json": "216a45315ae1386bd978758c7ff96a31c061ac9cbfcef8c202c4580b97873e97",
+    "examples/learn/extlibs/README.md": "1c5f27d344cf8af0c27ca4bfe822756d9888e6f78c2568fe52f93e2054dc87b7",
+    "examples/learn/extlibs/xhttp-body-async/01_await_body_chunks.xl": "51f010d3e449e2c59993ecbf0b7418de385be285d0fad83552db341cb48abd87",
+    "examples/learn/extlibs/xhttp-body-codec/01_gzip_body_round_trip.xl": "5e785180613a50b86631cd8918afe10ef922b76730315492b3d6ee8a81591cb6",
+    "examples/learn/extlibs/xhttp-body-decode/01_choose_content_decoder.xl": "ced5bcfabdbe8e8a47c90f2d689f999cfaa3b7b40d1153c2611c887da0955016",
+    "examples/learn/extlibs/xhttp-body-decode/02_keep_body_unchanged_for_identity.xl": "0f0bb994ab6253164253038c31c0ba83265e9916cf24791056c23823bd35994c",
+    "examples/learn/extlibs/xhttp-body-stream/01_drain_full_stream.xl": "5932d69ddd7050143944f6e05463ef0f1bdeb13a470b5e47fe23ec18416c051e",
+    "examples/learn/extlibs/xhttp-body-stream/02_drain_queued_bytes_after_close.xl": "37bd40c51b13d3c2de2d0bc0a467c489a1fed4c5a2dc890f03c2cc71f789a417",
+    "examples/learn/extlibs/xhttp-body-stream/03_distinguish_stream_failure_from_eof.xl": "c1b9e728553425fc2aac6b93961e52d2e25c7197eecac234a66efefad2b5eb6d",
+    "examples/learn/extlibs/xhttp-body/01_compose_fixed_body.xl": "3f77cb4e2814928ee12e0261728b4fe6345100796e4aba559484cb1a36d1c520",
+    "examples/learn/extlibs/xhttp-body/02_read_fixed_body_chunks.xl": "056bb5d3306683206b5e52630920c31ff93b8322787252882795890519c553fb",
+    "examples/learn/extlibs/xhttp-body/03_buffer_a_small_file_as_body.xl": "36834e6b3639a1c4483920e7a80e8a612d087a77fe8c7acd67beb85753e62d6d",
+    "examples/learn/extlibs/xhttp-body/04_open_two_independent_readers.xl": "1453fd8399dac728694f3050993f6cd72182dd9cc3236218f5763710ce0f97f5",
+    "examples/learn/extlibs/xhttp-protocol/01_read_repeated_headers.xl": "39aede652ea73a37304d3508392c8fb521ecccd6ce2ec78f237478eba47736cc",
+    "examples/learn/extlibs/xhttp-protocol/02_read_media_type_parameter.xl": "de3a303e18bac6aff4c6c3802b62669d0d0dbec165456b225bc2f28a0960c653",
+    "examples/learn/extlibs/xhttp-protocol/03_replace_all_values_of_a_header.xl": "b5edef377c94e8a8d2be4e7579f4ae574de7617d79aaf86e0474e598fe3aa5e5",
+    "examples/learn/extlibs/xhttp/01_read_request_target.xl": "932c7ab902146eb57a20f6f05a18ffc6b951815b89a87906a8755873c4ae791a",
+    "examples/learn/extlibs/xhttp/02_resolve_relative_url.xl": "4197c07935dd42d30126f13c325c8a83702bfecc3e88e41a16d1faac149e6953",
+    "examples/learn/extlibs/xhttp/03_keep_repeated_query_values.xl": "62194e162dbb6282aa7c131b0e61d3ba777f83adb792d62c5bae6dd1908f2da1",
+    "examples/learn/extlibs/xhttp/README.md": "e5ab01060c7f0355590c4c3d9a56428f28a3778bb355766de2debb243f9ca7da"
+  },
+  "priorCatalogSha256": "455e834b48f45b6f6a8df1383d92ccd90080bc65b2e6500639fa62bcf973a654",
+  "examples": {
+    "extlibs/xhttp-body-async/01_await_body_chunks.xl": {
+      "package": "xhttp",
+      "sha256": "51f010d3e449e2c59993ecbf0b7418de385be285d0fad83552db341cb48abd87",
+      "expected": "tea\npot\neof\n"
+    },
+    "extlibs/xhttp-body-codec/01_gzip_body_round_trip.xl": {
+      "package": "xhttp",
+      "sha256": "5e785180613a50b86631cd8918afe10ef922b76730315492b3d6ee8a81591cb6",
+      "expected": "true\ntea menu\n"
+    },
+    "extlibs/xhttp-body-decode/01_choose_content_decoder.xl": {
+      "package": "xhttp",
+      "sha256": "ced5bcfabdbe8e8a47c90f2d689f999cfaa3b7b40d1153c2611c887da0955016",
+      "expected": "true\ntea menu\nfalse\n"
+    },
+    "extlibs/xhttp-body-decode/02_keep_body_unchanged_for_identity.xl": {
+      "package": "xhttp",
+      "sha256": "0f0bb994ab6253164253038c31c0ba83265e9916cf24791056c23823bd35994c",
+      "expected": "true\nfalse\ntea\n"
+    },
+    "extlibs/xhttp-body-stream/01_drain_full_stream.xl": {
+      "package": "xhttp",
+      "sha256": "5932d69ddd7050143944f6e05463ef0f1bdeb13a470b5e47fe23ec18416c051e",
+      "expected": "true\ntea\npot\ntrue\n"
+    },
+    "extlibs/xhttp-body-stream/02_drain_queued_bytes_after_close.xl": {
+      "package": "xhttp",
+      "sha256": "37bd40c51b13d3c2de2d0bc0a467c489a1fed4c5a2dc890f03c2cc71f789a417",
+      "expected": "true\n0\ntea\n3\ntrue\n"
+    },
+    "extlibs/xhttp-body-stream/03_distinguish_stream_failure_from_eof.xl": {
+      "package": "xhttp",
+      "sha256": "c1b9e728553425fc2aac6b93961e52d2e25c7197eecac234a66efefad2b5eb6d",
+      "expected": "true\nfalse\n"
+    },
+    "extlibs/xhttp-body/01_compose_fixed_body.xl": {
+      "package": "xhttp",
+      "sha256": "3f77cb4e2814928ee12e0261728b4fe6345100796e4aba559484cb1a36d1c520",
+      "expected": "tea\nteapot\n6\n"
+    },
+    "extlibs/xhttp-body/02_read_fixed_body_chunks.xl": {
+      "package": "xhttp",
+      "sha256": "056bb5d3306683206b5e52630920c31ff93b8322787252882795890519c553fb",
+      "expected": "te\nap\not\n"
+    },
+    "extlibs/xhttp-body/03_buffer_a_small_file_as_body.xl": {
+      "package": "xhttp",
+      "sha256": "36834e6b3639a1c4483920e7a80e8a612d087a77fe8c7acd67beb85753e62d6d",
+      "expected": "4\n410042ff\n"
+    },
+    "extlibs/xhttp-body/04_open_two_independent_readers.xl": {
+      "package": "xhttp",
+      "sha256": "1453fd8399dac728694f3050993f6cd72182dd9cc3236218f5763710ce0f97f5",
+      "expected": "tea\npot\nteapot\n"
+    },
+    "extlibs/xhttp-form-data/01_round_trip_repeated_fields.xl": {
+      "package": "xhttp",
+      "sha256": "0f24d88095cce751f0085cdfe6ef1f8f5755ede88cc2dc183db1a4ac6fd14c65",
+      "expected": "2\ntea\nrice\n"
+    },
+    "extlibs/xhttp-form-data/02_submit_loopback_form.xl": {
+      "package": "xhttp",
+      "sha256": "e8909cbae9314a85b23d332389b7777b765f15e810db48098e8e9db9ad5ce6db",
+      "expected": "POST /feedback\ntea\n200\nsaved\n"
+    },
+    "extlibs/xhttp-form-data/03_preserve_a_binary_file_part.xl": {
+      "package": "xhttp",
+      "sha256": "3fe794502285eda338ab3c2ffce06b8072e55b037894bbb9c46c2357c3a22cd0",
+      "expected": "reading.bin\napplication/octet-stream\n410042\n"
+    },
+    "extlibs/xhttp-multipart/01_parse_one_part.xl": {
+      "package": "xhttp",
+      "sha256": "9d4bcf2c406a8245d1acdd2bb9db214337b97c9fde042103262c066ae4d733c8",
+      "expected": "drink\ntea\ntrue\n"
+    },
+    "extlibs/xhttp-protocol/01_read_repeated_headers.xl": {
+      "package": "xhttp",
+      "sha256": "39aede652ea73a37304d3508392c8fb521ecccd6ce2ec78f237478eba47736cc",
+      "expected": "2\ntheme=plain\ndensity=compact\n"
+    },
+    "extlibs/xhttp-protocol/02_read_media_type_parameter.xl": {
+      "package": "xhttp",
+      "sha256": "de3a303e18bac6aff4c6c3802b62669d0d0dbec165456b225bc2f28a0960c653",
+      "expected": "calendar\nUTF-8\n"
+    },
+    "extlibs/xhttp-protocol/03_replace_all_values_of_a_header.xl": {
+      "package": "xhttp",
+      "sha256": "b5edef377c94e8a8d2be4e7579f4ae574de7617d79aaf86e0474e598fe3aa5e5",
+      "expected": "2\n1\nready\n"
+    },
+    "extlibs/xhttp/01_read_request_target.xl": {
+      "package": "xhttp",
+      "sha256": "932c7ab902146eb57a20f6f05a18ffc6b951815b89a87906a8755873c4ae791a",
+      "expected": "shop.example.test\n/items?q=tea\ndetails\n"
+    },
+    "extlibs/xhttp/02_resolve_relative_url.xl": {
+      "package": "xhttp",
+      "sha256": "4197c07935dd42d30126f13c325c8a83702bfecc3e88e41a16d1faac149e6953",
+      "expected": "https://shop.example.test/catalog/seasonal?limit=3\n"
+    },
+    "extlibs/xhttp/03_keep_repeated_query_values.xl": {
+      "package": "xhttp",
+      "sha256": "62194e162dbb6282aa7c131b0e61d3ba777f83adb792d62c5bae6dd1908f2da1",
+      "expected": "tea\nhot pot\ntag=tea&tag=hot+pot&page=2\n"
+    }
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "23ae2651f493a3400daa62adb66ffdedf28955cb713f2ef68ae147faf56ba0d4"
+    },
+    "checked": 21,
+    "jit": 21,
+    "standalone": 21
+  },
+  "linuxQemu": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "6cd1ad1bc7aa211633c3cbc7def45cf4bc4cdcb1272c0ceb01f4b5475111d11f",
+      "libxl.so": "daf1fbb66dd2fdda5e611ff478a9ccf4be8f02a1d85c2526b1a6a3bf2a65e327"
+    },
+    "checked": 21,
+    "jit": 21,
+    "standalone": 21
+  },
+  "limits": [
+    "The course runner used an isolated subset of the learning catalog and the corresponding lesson files. Each selected path, original expected output, companion and package manifest is checked independently.",
+    "The full unrelated learning catalog and the default installed runtime are outside this check. No external services were used."
+  ],
+  "evidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "evidenceSha256": {
+    "guest144/boot.py": "4d605217530aec746d3bc38390b85566f09285c9252f6ef81d45aab09cdcd53a",
+    "guest144/image.log": "a41d16bc1f5d81ae617c1ccfb055de4fdc10201ab186fd7cc51aa82a1a67e8a8",
+    "guest144/image.py": "f4564f2a39f1e28511076bdde28edeff01952e1e723a31709b0ef957e4bd2024",
+    "guest144/qualify.py": "7fb47fcc67bd2853180c4cdea99b4608bcbf2080159f7402ad4d298e8fcf6f65",
+    "guest144/vm.log": "ebb624804ebd0a959e45055f957a42f05f14b2010d87539ab3df4236ee17b8ab",
+    "http143/all1.json": "3bbbec01c815fdea5d9ff4c3ca3b51fa84c62f69ea3225d01142f7d46e9b560e",
+    "http143/all1.log": "75e8fc5472e486d3218ac67f07f6894efab7d6cfd00ebe4c1320620e8e41cd9f",
+    "http143/lessons.json": "fc7f4e3de5e530773a64fce33b1fdddfb1edabacec56a662fe3af250ce198252",
+    "http143/paths.json": "2cd0837cba10e1ae7f384454fa867b088271dabbee9436c5f53e383d9c0547fe",
+    "http143/previous.json": "455e834b48f45b6f6a8df1383d92ccd90080bc65b2e6500639fa62bcf973a654",
+    "http143/selected/examples/learn/catalog.json": "921fb41c756b0141bcd6f998112d592f81f095e001b7e30f4fc936bc74970a31",
+    "http143/selected/examples/learn/extlibs/xhttp/01_read_request_target.xl": "932c7ab902146eb57a20f6f05a18ffc6b951815b89a87906a8755873c4ae791a",
+    "http143/selected/examples/learn/extlibs/xhttp/02_resolve_relative_url.xl": "4197c07935dd42d30126f13c325c8a83702bfecc3e88e41a16d1faac149e6953",
+    "http143/selected/examples/learn/extlibs/xhttp/03_keep_repeated_query_values.xl": "62194e162dbb6282aa7c131b0e61d3ba777f83adb792d62c5bae6dd1908f2da1",
+    "http143/selected/examples/learn/extlibs/xhttp-body/01_compose_fixed_body.xl": "3f77cb4e2814928ee12e0261728b4fe6345100796e4aba559484cb1a36d1c520",
+    "http143/selected/examples/learn/extlibs/xhttp-body/02_read_fixed_body_chunks.xl": "056bb5d3306683206b5e52630920c31ff93b8322787252882795890519c553fb",
+    "http143/selected/examples/learn/extlibs/xhttp-body/03_buffer_a_small_file_as_body.xl": "36834e6b3639a1c4483920e7a80e8a612d087a77fe8c7acd67beb85753e62d6d",
+    "http143/selected/examples/learn/extlibs/xhttp-body/04_open_two_independent_readers.xl": "1453fd8399dac728694f3050993f6cd72182dd9cc3236218f5763710ce0f97f5",
+    "http143/selected/examples/learn/extlibs/xhttp-body-async/01_await_body_chunks.xl": "51f010d3e449e2c59993ecbf0b7418de385be285d0fad83552db341cb48abd87",
+    "http143/selected/examples/learn/extlibs/xhttp-body-codec/01_gzip_body_round_trip.xl": "5e785180613a50b86631cd8918afe10ef922b76730315492b3d6ee8a81591cb6",
+    "http143/selected/examples/learn/extlibs/xhttp-body-decode/01_choose_content_decoder.xl": "ced5bcfabdbe8e8a47c90f2d689f999cfaa3b7b40d1153c2611c887da0955016",
+    "http143/selected/examples/learn/extlibs/xhttp-body-decode/02_keep_body_unchanged_for_identity.xl": "0f0bb994ab6253164253038c31c0ba83265e9916cf24791056c23823bd35994c",
+    "http143/selected/examples/learn/extlibs/xhttp-body-stream/01_drain_full_stream.xl": "5932d69ddd7050143944f6e05463ef0f1bdeb13a470b5e47fe23ec18416c051e",
+    "http143/selected/examples/learn/extlibs/xhttp-body-stream/02_drain_queued_bytes_after_close.xl": "37bd40c51b13d3c2de2d0bc0a467c489a1fed4c5a2dc890f03c2cc71f789a417",
+    "http143/selected/examples/learn/extlibs/xhttp-body-stream/03_distinguish_stream_failure_from_eof.xl": "c1b9e728553425fc2aac6b93961e52d2e25c7197eecac234a66efefad2b5eb6d",
+    "http143/selected/examples/learn/extlibs/xhttp-form-data/01_round_trip_repeated_fields.xl": "0f24d88095cce751f0085cdfe6ef1f8f5755ede88cc2dc183db1a4ac6fd14c65",
+    "http143/selected/examples/learn/extlibs/xhttp-form-data/02_submit_loopback_form.xl": "e8909cbae9314a85b23d332389b7777b765f15e810db48098e8e9db9ad5ce6db",
+    "http143/selected/examples/learn/extlibs/xhttp-form-data/03_preserve_a_binary_file_part.xl": "3fe794502285eda338ab3c2ffce06b8072e55b037894bbb9c46c2357c3a22cd0",
+    "http143/selected/examples/learn/extlibs/xhttp-multipart/01_parse_one_part.xl": "9d4bcf2c406a8245d1acdd2bb9db214337b97c9fde042103262c066ae4d733c8",
+    "http143/selected/examples/learn/extlibs/xhttp-protocol/01_read_repeated_headers.xl": "39aede652ea73a37304d3508392c8fb521ecccd6ce2ec78f237478eba47736cc",
+    "http143/selected/examples/learn/extlibs/xhttp-protocol/02_read_media_type_parameter.xl": "de3a303e18bac6aff4c6c3802b62669d0d0dbec165456b225bc2f28a0960c653",
+    "http143/selected/examples/learn/extlibs/xhttp-protocol/03_replace_all_values_of_a_header.xl": "b5edef377c94e8a8d2be4e7579f4ae574de7617d79aaf86e0474e598fe3aa5e5",
+    "http143/selected/tools/check_learning_examples.py": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+    "http143/selected/tools/runtime_layout.py": "89837c7bfc791aeff85bb924dc52deb193bcc40a4d495b6f4cb99f82bc17105e"
+  }
+}

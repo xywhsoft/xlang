@@ -1,19 +1,59 @@
 // 运行 xl run examples/learn/extlibs/xhttp-body-decode/01_choose_content_decoder.xl
-// 需要 Windows 发行目录中的 xhttp.body_decode 1.0.0。预期依次输出 true、tea menu 和 false。
+// 需要 XRT 版 xhttp 1.0.0。预期依次输出 true、tea menu 和 false。
 // 将第二个 Content-Encoding 改成 gzip，再观察 supported。
 
-from xhttp.body import Body
-from xhttp.body_codec import deflate
-from xhttp.body_decode import decode
+import xhttp
+
+// 收集小型教学正文，同时限制读入的总字节数。
+func collect(xhttp.HttpBody body, int limit) as bytes
+    auto reader = body.open()
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+    try
+        auto output = Buffer()
+        while true
+            auto status = reader.nextInto(c_size(128), chunk)
+            if status == xhttp.XHTTP_BODY_EOF then break end
+            assert status == xhttp.XHTTP_BODY_DATA
+            bytes data = chunk.copy() ?? b""
+            chunk.release()
+            if output.len() + data.length > limit then throw RangeError "body too large" end
+            assert output.append(data)
+        end
+        return output.toBytes()
+    finally
+        chunk.close()
+        reader.close()
+    end
+end
 
 func main(...) as int
-    auto packed = deflate(Body.fromText("tea menu"))
-    auto known = decode(packed, "gzip")
-    println(known.applied)
-    println(known.body.text(1024))
+    auto source = xhttp.HttpBody.fromText("tea menu")
+    auto packed = xhttp.HttpBodyCoding.deflate(source)
+    source.close()
+    try
+        auto known = xhttp.HttpBodyCoding.decode(packed, b"gzip")
+        try
+            println(known.status == xhttp.XHTTP_BODY_DECODE_APPLIED)
+            auto plain = known.body()
+            try
+                println(encoding.decodeUtf8(collect(plain, 1024)))
+            finally
+                plain.close()
+            end
+        finally
+            known.close()
+        end
 
-    // Content-Encoding 未受支持时，可以查看状态，再决定如何处理正文。
-    auto other = decode(deflate(Body.fromText("tea menu")), "sample-codec")
-    println(other.supported)
+        // 未知编码会保留原正文，先检查状态再决定是否使用它。
+        auto other = xhttp.HttpBodyCoding.decode(packed, b"sample-codec")
+        try
+            bool supported = other.status != xhttp.XHTTP_BODY_DECODE_UNSUPPORTED
+            println(supported)
+        finally
+            other.close()
+        end
+    finally
+        packed.close()
+    end
     return 0
 end

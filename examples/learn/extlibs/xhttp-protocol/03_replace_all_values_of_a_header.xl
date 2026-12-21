@@ -1,19 +1,23 @@
 // xl run examples/learn/extlibs/xhttp-protocol/03_replace_all_values_of_a_header.xl
-// 需要 Windows 发行目录的 xhttp.protocol 1.0.0。
+// 需要 XRT 版 xhttp 1.0.0。
 // 预期输出 2；1；ready。
 // 试着将新值改为 done，观察同名字段仍只有一项。
 
-from xhttp.protocol import Headers
+import xhttp
 
 func main(...) as int
-    auto head = Headers()
-    assert head.add("X-Lesson", "draft")
-    assert head.add("x-lesson", "queued")
-    println(head.countName("x-lesson"))
+    auto headers = xhttp.HttpHeaders.open()
+    try
+        assert headers.add(b"X-Lesson", b"draft")
+        assert headers.add(b"x-lesson", b"queued")
+        println(headers.countName("x-lesson"))
 
-    // 字段名比较忽略大小写。set 将已有同名项替换成一个新值。
-    assert head.set("X-Lesson", "ready")
-    println(head.countName("x-lesson"))
-    println(head.get("x-lesson") ?? "")
+        // set 将已有同名项替换成一个新值。
+        assert headers.set(b"X-Lesson", b"ready")
+        println(headers.countName("x-lesson"))
+        println(encoding.decodeUtf8(headers.firstValue("x-lesson") ?? b""))
+    finally
+        headers.close()
+    end
     return 0
 end

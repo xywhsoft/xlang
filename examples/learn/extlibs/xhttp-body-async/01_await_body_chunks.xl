@@ -1,20 +1,50 @@
 // 运行 xl run examples/learn/extlibs/xhttp-body-async/01_await_body_chunks.xl
-// 需要 Windows 发行目录中的 xhttp.body_async 1.0.0。预期依次输出 tea、pot 和 eof。
+// 需要 XRT 版 xhttp 1.0.0。预期依次输出 tea、pot 和 eof。
 // 把文本换成 tea，观察数据只够一次读取时的结果。
 
-from xhttp.body import Body, BODY_EOF
-from xhttp.body_async import AsyncBodyReader
+import xhttp
+import concurrent
+
+func produce(channel<bytes> parts, string text) as int
+    // 正文和读取器留在创建它们的线程里。通道只传递独立的字节串。
+    try
+        auto body = xhttp.HttpBody.fromText(text)
+        auto reader = body.open()
+        auto chunk = xhttp.HttpBodyChunk.allocate()
+        try
+            while true
+                auto status = reader.nextInto(c_size(3), chunk)
+                if status == xhttp.XHTTP_BODY_EOF then break end
+                assert status == xhttp.XHTTP_BODY_DATA
+                bytes data = chunk.copy() ?? b""
+                chunk.release()
+                if not parts.send(data) then break end
+            end
+        finally
+            chunk.close()
+            reader.close()
+            body.close()
+        end
+    finally
+        parts.close()
+    end
+    return 0
+end
 
 async func readBody()
-    auto reader = AsyncBodyReader(Body.fromText("teapot"))
-    while true
-        auto chunk = await reader.nextAsync(3)
-        if chunk == null then
-            assert reader.lastStatus == BODY_EOF
-            println("eof")
-            break
+    auto parts = channel::<bytes>(1)
+    auto worker = task.spawn(produce, parts, "teapot")
+    try
+        while true
+            auto part = await parts.recvAsync()
+            if part.status == channelStatus.closed then break end
+            assert part.status == channelStatus.ok and part.hasValue
+            println(encoding.decodeUtf8(part.value ?? b""))
         end
-        println(chunk.text())
+        assert await worker == 0
+        println("eof")
+    finally
+        parts.close()
     end
 end
 

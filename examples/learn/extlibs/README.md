@@ -4,7 +4,7 @@
 
 先选择你要完成的任务，再按每个包里的顺序运行。运行前请对照章节标注的平台和包版本。
 
-定时任务、Redis、MQTT、邮件、XACME 和 XSSH 课使用配套的 XRT 扩展包，已在 Windows 与 Linux x64 验证。旧版发行目录可能带有同名、同版本号的不同接口。以每课开头的导入和所需扩展为准。
+定时任务、Redis、MQTT、邮件、HTTP、XACME 和 XSSH 课使用配套的 XRT 扩展包，已在 Windows 与 Linux x64 验证。旧版发行目录可能带有同名、同版本号的不同接口。以每课开头的导入和所需扩展为准。
 
 正在查阅旧发行范例时，可通过 [Windows 专题对照](legacy-topics.md)或 [Linux 原版扩展范例对照](legacy-linux.md)找到对应短课。
 

@@ -1,17 +1,54 @@
 // 运行 xl run examples/learn/extlibs/xhttp-body-codec/01_gzip_body_round_trip.xl
-// 需要 Windows 发行目录中的 xhttp.body_codec 1.0.0。预期依次输出 true 和 tea menu。
+// 需要 XRT 版 xhttp 1.0.0。预期依次输出 true 和 tea menu。
 // 换一份正文，再验证解压后的内容。
 
-from xhttp.body import Body
-from xhttp.body_codec import InflateConfig, INFLATE_GZIP, deflate, inflate
+import xhttp
+
+// 收集小型教学正文，同时限制读入的总字节数。
+func collect(xhttp.HttpBody body, int limit) as bytes
+    auto reader = body.open()
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+    try
+        auto output = Buffer()
+        while true
+            auto status = reader.nextInto(c_size(128), chunk)
+            if status == xhttp.XHTTP_BODY_EOF then break end
+            assert status == xhttp.XHTTP_BODY_DATA
+            bytes data = chunk.copy() ?? b""
+            chunk.release()
+            if output.len() + data.length > limit then throw RangeError "body too large" end
+            assert output.append(data)
+        end
+        return output.toBytes()
+    finally
+        chunk.close()
+        reader.close()
+    end
+end
 
 func main(...) as int
-    auto packed = deflate(Body.fromText("tea menu"))
-    auto wire = packed.readAll(1024)
-    // 默认 deflate 生成 gzip 正文，前两个字节是十进制 31 和 139。
-    println(wire.byteAt(0) == 31 and wire.byteAt(1) == 139)
-    // 解压时明确选择 gzip，并限制恢复出的字节数。
-    auto restored = inflate(Body.fromBuffer(wire), InflateConfig(INFLATE_GZIP, outputLimit = 1024))
-    println(restored.text(1024))
+    auto source = xhttp.HttpBody.fromText("tea menu")
+    auto packed = xhttp.HttpBodyCoding.deflate(source)
+    source.close()
+    try
+        // 默认输出 gzip。前两个字节是十进制 31 和 139。
+        auto wire = Buffer(collect(packed, 1024))
+        println(wire.byteAt(0) == 31 and wire.byteAt(1) == 139)
+
+        // 以相同格式解压，限定最多还原 1024 字节。
+        auto config = xhttp.HttpBodyCoding.inflateDefaults()
+        config.Inflate.Format = xhttp.XINFLATE_GZIP
+        config.Inflate.OutputLimit = uint64(1024)
+        auto encoded = xhttp.HttpBody.copy(wire.toBytes())
+        auto restored = xhttp.HttpBodyCoding.inflate(encoded, config)
+        encoded.close()
+        try
+            println(encoding.decodeUtf8(collect(restored, 1024)))
+        finally
+            restored.close()
+        end
+    finally
+        packed.close()
+    end
     return 0
 end

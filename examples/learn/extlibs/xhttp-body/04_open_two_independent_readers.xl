@@ -1,32 +1,35 @@
 // xl run examples/learn/extlibs/xhttp-body/04_open_two_independent_readers.xl
-// 需要 Windows 发行目录的 xhttp.body 1.0.0。
+// 需要 XRT 版 xhttp 1.0.0。
 // 预期输出 tea；pot；teapot。
 // 试着把第一条游标的块大小改成 2，观察第二条游标仍从开头读。
 
-from xhttp.body import Body
+import xhttp
+
+func readText(xhttp.HttpBodyReader reader, int limit) as string
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+    try
+        assert reader.nextInto(c_size(limit), chunk) == xhttp.XHTTP_BODY_DATA
+        return encoding.decodeUtf8(chunk.copy() ?? b"")
+    finally
+        chunk.close()
+    end
+end
 
 func main(...) as int
-    auto body = Body.fromText("teapot")
+    auto body = xhttp.HttpBody.fromText("teapot")
     assert body.replayable
     auto first = body.open()
     auto second = body.open()
-
-    // 每条读取游标都有自己的位置。
-    int chunkSize = 3
-    auto beginning = first.next(chunkSize)
-    if beginning == null then
-        throw RuntimeError "missing first chunk"
+    try
+        // 两条读取游标的位置互不影响。
+        int chunkSize = 3
+        println(readText(first, chunkSize))
+        println(readText(first, 6))
+        println(readText(second, 6))
+    finally
+        second.close()
+        first.close()
+        body.close()
     end
-    println(beginning.text())
-    auto remaining = first.next()
-    if remaining == null then
-        throw RuntimeError "missing remaining bytes"
-    end
-    println(remaining.text())
-    auto whole = second.next()
-    if whole == null then
-        throw RuntimeError "missing replayed body"
-    end
-    println(whole.text())
     return 0
 end

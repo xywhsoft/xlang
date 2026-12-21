@@ -1,18 +1,27 @@
 // 运行 xl run examples/learn/extlibs/xhttp-body/02_read_fixed_body_chunks.xl
-// 需要 Windows 发行目录中的 xhttp.body 1.0.0。预期依次输出 te、ap 和 ot。
+// 需要 XRT 版 xhttp 1.0.0。预期依次输出 te、ap 和 ot。
 // 把每次最多读取的字节数改为 4，再观察两块的长度。
 
-from xhttp.body import Body
+import xhttp
 
 func main(...) as int
-    auto reader = Body.fromText("teapot").open()
-    while true
-        auto chunk = reader.next(2)
-        if chunk == null then
-            break
+    auto body = xhttp.HttpBody.fromText("teapot")
+    auto reader = body.open()
+    auto chunk = xhttp.HttpBodyChunk.allocate()
+    try
+        while true
+            auto status = reader.nextInto(c_size(2), chunk)
+            if status == xhttp.XHTTP_BODY_EOF then break end
+            assert status == xhttp.XHTTP_BODY_DATA
+            // 这里都是 ASCII 字符。保存字节后即可归还当前块。
+            bytes data = chunk.copy() ?? b""
+            chunk.release()
+            println(encoding.decodeUtf8(data))
         end
-        // 本例是 ASCII 文本，每个字符恰好占一个字节。
-        println(chunk.text())
+    finally
+        chunk.close()
+        reader.close()
+        body.close()
     end
     return 0
 end

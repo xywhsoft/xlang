@@ -4299,3 +4299,9 @@ Linux 回环测试曾在关闭调用时报告引擎仍有网络对象，另一�
 [学习目录](../examples/learn/extlibs/README.md)中的 17 节课保留原路径与输出。3 节定时课导入 `xcron as crontab`，4 节 Redis 课导入 `xredis as redis`。3 节 MQTT 课的清单改为实际使用的 `xmqtt`。3 节 XACME 课验证本地记录和内存回调，4 节 XSSH 课使用新的字节范围和游标接口，[字符串读写](../examples/learn/extlibs/xssh/01_write_and_read_a_length_prefixed_string.xl)单独提取正文后再解码。
 
 [双平台记录](../dev/release-materials/provenance/xrt-learn-utilities-20261221.json)核对每课的导入、包清单、索引链接、原预期输出与源码摘要。Windows 和 Linux x64 虚拟机各通过 17 次检查、17 次 JIT 和 17 次独立 AOT。只运行选定的课程。全目录检查另外报告 XUI 绘制课程第 16 至 18 课的文件名与总清单不一致，本批保留这些文件。
+
+## 2026-12-21 HTTP 学习目录
+
+[HTTP 路线](../examples/learn/extlibs/xhttp/README.md)的 21 节课统一使用 `xhttp`。17 节课完成迁移，保留原路径与输出。URL、字段、媒体类型、正文、编码和流式生产端使用独立的释放操作。[异步读取](../examples/learn/extlibs/xhttp-body-async/01_await_body_chunks.xl)在同一工作任务内创建、读取和关闭正文，只通过通道传递独立字节串，避免将原生游标转移到其他线程。[流式课程](../examples/learn/extlibs/xhttp-body-stream/01_drain_full_stream.xl)在消费和释放分块后重试未入队的写入。
+
+[课程记录](../dev/release-materials/provenance/xrt-learn-http-20261221.json)同时复核四节既有表单和 multipart 课。Windows 与 Linux x64 虚拟机各通过 21 次检查、21 次 JIT 和 21 次独立 AOT。此处只统计选定的课程，使用配套候选运行包。
