@@ -13,6 +13,7 @@
 
 struct XlYamlDocument;
 struct XlYamlReader;
+struct fy_parser;
 struct fy_diag;
 struct fy_diag *yaml_log_sink(void *opaque);
 void *yaml_log_owner(struct fy_diag *diag);
@@ -47,6 +48,7 @@ XL_YAML_API void *xl_yaml_take_subtree(struct XlYamlReader *reader);
 XL_YAML_API int xl_yaml_skip_subtree(struct XlYamlReader *reader);
 struct fy_document_builder;
 void *xl_yaml_snapshot_builder(struct fy_document_builder *builder, void *bank);
+struct fy_document *xl_yaml_parse_prefix(struct fy_parser *parser, int block, size_t *bytes);
 void *xl_yaml_copy_preview(struct fy_document *tree, void *bank);
 XL_YAML_API void *xl_yaml_reader_built_document(struct XlYamlReader *reader);
 XL_YAML_API int xl_yaml_builder_can_preview(struct XlYamlReader *reader);

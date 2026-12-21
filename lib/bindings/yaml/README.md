@@ -2,6 +2,40 @@
 
 `yaml` 使用 [libfyaml 0.9.6](https://github.com/pantoniou/libfyaml/releases/tag/v0.9.6) 的 YAML 1.2 文档解析器和输出器。`tools/stage_yaml_extlib.py` 固定源码归档的 SHA-256，并保留上游 MIT 许可。
 
+## 从文本开头读取内嵌 YAML
+
+[调度记录](examples/dispatch_record.xl)读取记录开头的 `{dock: 东区, pallets: 6}`。
+运行 `xl run examples/dispatch_record.xl` 得到 `东区 6 LOAD 09:30`，末尾指令里的时间保持原样。
+
+`Document.flowPrefix(source, parserFlags)` 解析开头的流式值。若后面紧跟其他字段，
+建议用 `{}`、`[]` 或引号明确边界，普通标量可能读到行尾。
+`Document.blockPrefix(source, parserFlags)` 用于缩进块，读取至缩进回退的位置。
+块末尾的换行计入已读字节。两者默认使用 YAML 1.2，返回文档和已消费的 UTF-8 字节数。
+
+```xl
+string source = "{city: 北京} DONE"
+auto fields, used = yaml.Document.flowPrefix(source)
+try
+    if fields.valid() then
+        string rest = string.slice(source, unicode.scalarIndex(source, used))
+        assert rest == " DONE"
+    else
+        assert used == 0
+        println(fields.errorMessage())
+    end
+finally
+    fields.close()
+end
+```
+
+`string.slice` 按字符截取，需先用 `unicode.scalarIndex` 转换字节偏移。
+整段输入限 16 MiB，不接受内嵌零字节。语法出错时不要推进游标，可读取 `diagnostics()`。
+文档独立持有输入副本，处理后调用 `close()`。
+普通 `Document(source)` 仍要求输入恰好包含一份完整文档。
+
+这里使用 libfyaml 0.9.6 解析器自带的读取器和流式、块式开关，关闭解析器前读取偏移。
+两个模式开关依赖该版本的私有头文件。升级 SDK 时须重测截断输入、错误诊断和字节位置。
+
 ## 连续输出文档和子树
 
 [分发托盘记录](examples/split_load.xl)从两份货车清单各取一条托盘记录，去掉同级的内部字段。

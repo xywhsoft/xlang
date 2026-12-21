@@ -526,6 +526,38 @@ static void check_builder_preview(void)
     assert(0 && "missing document end");
 }
 
+static void check_prefix(void)
+{
+    void *doc;
+    size_t used;
+    for (int step = 1; step <= 2; ++step) {
+        doc = &call_count;
+        used = 1;
+        fail_allocation = call_count + step;
+        xl_yaml_open_prefix("[1]tail", 7, 0, 0, &doc, &used);
+        assert(!doc && !used && call_count == fail_allocation);
+        fail_allocation = 0;
+    }
+    xl_yaml_open_prefix("[1]tail", 7, 0, 2, &doc, &used);
+    assert(!doc && !used);
+    for (int i = 0; i < 10; ++i) {
+        char input[] = "[1]tail";
+        xl_yaml_open_prefix(input, sizeof(input) - 1, 0, 0, &doc, &used);
+        memset(input, '#', sizeof(input));
+        assert(doc && xl_yaml_valid(doc) && used == 3);
+        xl_yaml_close(doc);
+
+        xl_yaml_open_prefix(" [1,", 4, 0, 0, &doc, &used);
+        assert(doc && !xl_yaml_valid(doc) && !used);
+        xl_yaml_close(doc);
+
+        const char block[] = "  dock: 2\nEND";
+        xl_yaml_open_prefix(block, sizeof(block) - 1, 0, 1, &doc, &used);
+        assert(doc && xl_yaml_valid(doc) && used == 10);
+        xl_yaml_close(doc);
+    }
+}
+
 static void check_pool(void)
 {
     assert(!xl_yaml_pool_create(0) && !xl_yaml_pool_create(65));
@@ -1410,6 +1442,7 @@ int main(void)
     check_cursor();
     check_documents();
     check_builder_preview();
+    check_prefix();
     check_pool();
     check_tree_stream();
     check_custom_directives();

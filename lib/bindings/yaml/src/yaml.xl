@@ -103,6 +103,7 @@ end
 // Paths use libfyaml's slash syntax. An empty path denotes the document root.
 export class Document
     private point handle
+    private int prefixBytes
     private int revision
     private bool sorting
     private int walks
@@ -122,6 +123,27 @@ export class Document
             throw RuntimeError "Unable to allocate YAML document"
         end
         self.reports = initialDiagnostics(self.handle)
+    end
+
+    private create(string source, c_uint parserFlags, bool block)
+        int size = string.byteLen(source)
+        if size > 16777216 then throw ValueError "YAML source exceeds 16 MiB" end
+        auto doc, consumed = _openPrefix(source, c_size(size), parserFlags, c_int(int(block)))
+        if doc == null then throw RuntimeError "Unable to allocate YAML prefix" end
+        self.handle = doc
+        self.prefixBytes = int(consumed)
+        self.reports = initialDiagnostics(self.handle)
+    end
+
+    // The second result is a UTF-8 byte offset, zero on a parse error.
+    static func flowPrefix(string source, c_uint parserFlags=PARSE_DEFAULT_VERSION_1_2) as (Document,int)
+        auto doc = Document(source, parserFlags, false)
+        return doc, doc.prefixBytes
+    end
+
+    static func blockPrefix(string source, c_uint parserFlags=PARSE_DEFAULT_VERSION_1_2) as (Document,int)
+        auto doc = Document(source, parserFlags, true)
+        return doc, doc.prefixBytes
     end
 
     private create(_ParseBatch batch, int index)

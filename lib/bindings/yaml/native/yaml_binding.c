@@ -89,7 +89,8 @@ static XlYamlDocument *prepare_document(const char *input, size_t length)
     return result;
 }
 
-static XlYamlDocument *parse_prepared(XlYamlDocument *result, size_t length, unsigned flags, bool preserve)
+static XlYamlDocument *parse_input(XlYamlDocument *result, size_t length, unsigned flags, bool preserve,
+                                   int block, size_t *consumed)
 {
     if (!result || result->error[0]) return result;
     struct fy_diag *diag = result->diag = fy_diag_create(NULL);
@@ -109,8 +110,20 @@ static XlYamlDocument *parse_prepared(XlYamlDocument *result, size_t length, uns
     }
 
     if (!fy_parser_set_string(parser, result->input, length)) {
-        result->document = fy_parse_load_document(parser);
-        if (result->document) {
+        if (consumed) {
+            size_t bytes = 0;
+            result->document = xl_yaml_parse_prefix(parser, block, &bytes);
+            if (result->document && fy_document_root(result->document) && bytes && bytes <= length &&
+                !fy_parser_get_stream_error(parser) && !fy_diag_got_error(diag)) {
+                *consumed = bytes;
+            } else {
+                fy_document_destroy(result->document);
+                result->document = NULL;
+            }
+        } else {
+            result->document = fy_parse_load_document(parser);
+        }
+        if (result->document && !consumed) {
             struct fy_document *extra = fy_parse_load_document(parser);
             if (extra || fy_parser_get_stream_error(parser)) {
                 parse_error(result, diag, "Expected exactly one YAML document");
@@ -126,6 +139,20 @@ static XlYamlDocument *parse_prepared(XlYamlDocument *result, size_t length, uns
     fy_parser_destroy(parser);
     if (!preserve) fy_diag_reset_error(diag);
     return result;
+}
+
+static XlYamlDocument *parse_prepared(XlYamlDocument *result, size_t length, unsigned flags, bool preserve)
+{
+    return parse_input(result, length, flags, preserve, 0, NULL);
+}
+
+XL_YAML_API void xl_yaml_open_prefix(const char *input, size_t length, unsigned flags,
+                                     int block, void **result, size_t *bytes)
+{
+    *bytes = 0;
+    *result = NULL;
+    if (block != 0 && block != 1) return;
+    *result = parse_input(prepare_document(input, length), length, flags, true, block, bytes);
 }
 
 #include "yaml_pool.inc"

@@ -1,0 +1,18 @@
+import yaml
+
+// Read YAML fields at the beginning of a record. Keep the instruction
+// untouched, including spaces and the colon in the delivery time.
+func main(...)
+    string line = "{dock: 东区, pallets: 6} LOAD 09:30"
+    auto fields, used = yaml.Document.flowPrefix(line)
+    try
+        if not fields.valid() then throw ValueError fields.errorMessage() end
+        string instruction = string.slice(line, unicode.scalarIndex(line, used))
+        string zone = fields.scalar("/dock") ?? ""
+        int pallets = int(fields.scalar("/pallets") ?? "0")
+        assert zone == "东区" and pallets == 6 and instruction == " LOAD 09:30"
+        println(zone, pallets, string.slice(instruction, 1))
+    finally
+        fields.close()
+    end
+end

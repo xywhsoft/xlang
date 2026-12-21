@@ -1,0 +1,33 @@
+import yaml
+
+func main(...)
+    auto source = "{city: 北京, sizes: [2, 5]} STOP"
+    auto doc, used = yaml.Document.flowPrefix(source)
+    assert doc.valid() and doc.diagnostics().length == 0
+    assert used == string.byteLen("{city: 北京, sizes: [2, 5]}")
+    assert string.slice(source, unicode.scalarIndex(source, used)) == " STOP"
+    source = "replaced"
+    assert (doc.scalar("/city") ?? "") == "北京"
+    auto saved = doc.copy()
+    doc.close()
+    assert (saved.scalar("/sizes/1") ?? "") == "5"
+    saved.close()
+
+    string block = "  a: 42\r\n  b: 2\r\nEND"
+    auto fields, count = yaml.Document.blockPrefix(block)
+    assert fields.valid() and count == 17
+    assert string.slice(block, count) == "END" and (fields.scalar("/b") ?? "") == "2"
+    fields.close()
+    string pair = "[A, B]{id: 3}"
+    auto first, cut = yaml.Document.flowPrefix(pair)
+    assert first.valid() and cut == 6
+    auto next, more = yaml.Document.flowPrefix(string.slice(pair, cut))
+    assert next.valid() and cut + more == string.byteLen(pair)
+    first.close()
+    assert (next.scalar("/id") ?? "") == "3"
+    next.close()
+    auto config, n = yaml.Document.flowPrefix("{\"x\":7} tail", yaml.PARSE_JSON_FORCE)
+    assert config.valid() and n == 7
+    config.close()
+    println("YAML embedded prefix byte offsets ok")
+end

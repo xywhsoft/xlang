@@ -192,6 +192,8 @@ def main():
                 'test/bounded_stream.xl': 'YAML bounded stream ok',
                 'test/diagnostic_log.xl': 'YAML diagnostic log ok',
                 'test/log_boundaries.xl': 'YAML log boundaries ok',
+                'test/prefix.xl': 'YAML embedded prefix byte offsets ok',
+                'test/prefix_errors.xl': 'YAML embedded parse failures preserve suffix ok',
                 'test/mixed_pool.xl': 'YAML mixed parsing in input order ok',
                 'test/mixed_pool_errors.xl': 'YAML mixed pool validation and reservations ok',
                 'test/pool.xl': 'YAML parallel results in order ok',
@@ -234,6 +236,7 @@ def main():
              ('examples/manifests.xl', 'api app:2\napi metrics:1\nworker jobs:3\n2 services, 3 images'),
              ('examples/validate_stock.xl', 'YAML stock validation ok'),
              ('examples/lint_port.xl', 'service.yml:2:7: error: Expected port 1 to 65535\nport: 70000\n      ^~~~~'),
+             ('examples/dispatch_record.xl', '东区 6 LOAD 09:30'),
              ('examples/intake_formats.xl', '30 units, review terminal.json'),
              ('examples/inspect_manifests.xl', '19 pieces, review west'),
              ('examples/split_load.xl', '2 shipments East West'),
@@ -285,7 +288,8 @@ def main():
                    source_root / 'include/yaml_tree_abi.h', source_root / 'native/yaml_path.c',
                    cli.parent / 'include/__xl_runtime/xrt_decl.h']
         inputs += [headers.parent / 'src/lib/fy-docbuilder.h', headers.parent / 'src/lib/fy-doc.h',
-                   headers.parent / 'src/thread/fy-thread.h', archive.parent / 'config.h']
+                   headers.parent / 'src/thread/fy-thread.h', headers.parent / 'src/lib/fy-parse.h',
+                   headers.parent / 'src/lib/fy-input.h', archive.parent / 'config.h']
         for header in ('libfyaml-core.h', 'libfyaml-util.h', 'libfyaml-path-exec.h', 'libfyaml-dociter.h',
                        'libfyaml-composer.h', 'libfyaml-vlsize.h', 'libfyaml-allocator.h', 'libfyaml-docbuild.h',
                        'libfyaml-thread.h'):
@@ -369,7 +373,8 @@ def main():
                             'file_flush_and_close_faults': True, 'resolved_tag_prefix_faults': True,
                             'custom_tree_builder_faults': True,
                             'tree_directive_faults': True, 'tree_stream_faults': True,
-                            'pool_input_faults': True, 'pool_join_lifetime': True})
+                            'pool_input_faults': True, 'pool_join_lifetime': True,
+                            'prefix_input_faults': True})
         version = run([cli, '--version'], cli.parent, compiler_env)
 
     for path, before in input_hashes.items():

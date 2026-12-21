@@ -1,0 +1,23 @@
+import yaml
+
+func main(...)
+    for source in [" [1,", "{x: 3, x: 5}", "a\0b", "", " "]
+        auto bad, used = yaml.Document.flowPrefix(source)
+        assert not bad.valid() and used == 0
+        assert bad.errorMessage() != "" and bad.diagnostics().length > 0
+        bad.close()
+        bad.close()
+    end
+    auto rejected, jsonSize = yaml.Document.flowPrefix("{x: 7} tail", yaml.PARSE_JSON_FORCE)
+    assert not rejected.valid() and jsonSize == 0
+    rejected.close()
+    auto block, n = yaml.Document.blockPrefix("  a: 1\n  a: 2\nEND")
+    assert not block.valid() and n == 0
+    auto reports = block.diagnostics()
+    block.close()
+    assert reports.length > 0 and (reports[0].message ?? "") != ""
+    auto good, size = yaml.Document.flowPrefix("{x: 7} tail")
+    assert good.valid() and size == 6
+    good.close()
+    println("YAML embedded parse failures preserve suffix ok")
+end
