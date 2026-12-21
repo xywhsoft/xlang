@@ -15,6 +15,8 @@ from check_native_extlib import check_output, run, sha256
 SDK_HEADERS = {
     'cache.h': 'a01b46d759c9bdb71f26fd70ed725ed627f00caac76b22a092c3327445dc7d32',
     'env.h': '7679523b84a83010e1810cd2185bf083a433afcf875274d67a5a832896296f8f',
+    'db.h': 'e0d5c78895ae329b5382e8c9c32809e5c32868d5a5e929f922b6f5f64f057af5',
+    'options.h': 'e21573bd1a639d5b9916da941195eb49c8d785b0c4b5fa3725c573b1450ee261',
     'slice.h': '941e054875d25ec001ad8442f01e46b0835dd16dfebe495ce87f7be27826bf84',
     'status.h': '9620ded7cf53e5cd4911c89c0012e7124ee6de789b3858e02b113cdaee787114',
 }
@@ -63,12 +65,15 @@ def main():
         for library in native:
             shutil.copy2(library, work)
         fixture = work / ('xlang_leveldb_providers.dll' if windows else 'libxlang_leveldb_providers.so')
-        flags = (['-DXL_LEVELDB_FIXTURE_BUILD'] if windows else
+        # LevelDB may allocate the string filled by DB::GetProperty. Its
+        # destructor must run against the same C++ runtime and Windows CRT.
+        runtimes = [work / name for name in ('libstdc++-6.dll', 'libgcc_s_seh-1.dll')] if windows else []
+        flags = (['-DXL_LEVELDB_FIXTURE_BUILD', '-mcrtdll=ucrt'] if windows else
                  ['-fPIC', '-Wl,-z,defs', '-Wl,--disable-new-dtags,-rpath,$ORIGIN',
                   f'-Wl,-rpath-link,{work}'])
-        subprocess.run(['g++', '-std=c++11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared',
+        subprocess.run(['gcc' if windows else 'g++', '-std=c++11', '-O2', '-Wall', '-Wextra', '-Werror', '-shared',
                         *flags, '-I', str(package / 'include'), '-isystem', str(sdk),
-                        str(fixture_source), str(work / vendor), '-o', str(fixture)],
+                        str(fixture_source), str(work / vendor), *map(str, runtimes), '-o', str(fixture)],
                        check=True, timeout=args.timeout)
         options = ['--inc-path', test, '--loadlib', fixture]
         executable = work / ('leveldb_providers.exe' if windows else 'leveldb_providers')
@@ -92,6 +97,7 @@ def main():
             'leveldb_sha256': vendor_hash,
             'compiler_sha256': sha256(cli),
             'fixture_sha256': sha256(fixture),
+            'cpp_runtime_sha256': {path.name: sha256(path) for path in runtimes},
             'input_sha256': {item.name: sha256(item) for item in (source, fixture_source, fixture_header)},
             'sdk_header_sha256': SDK_HEADERS,
             'check': True,

@@ -52,6 +52,29 @@ and back up the directory first. Repair can discard data and destroy
 removes the database. Invalid paths containing NUL and closed options
 are usage errors and still throw.
 
+### 用自定义 DB 检查库存
+
+[盘点范例](examples/stock_review.xl)要求将 `XLANG_KV_PATH` 指向一个新的目录。
+它先写入 A17 的库存 24，再以 `writeGuard()` 打开数据库。程序尝试将数量改成零，
+核对状态为 `NotSupported`，并确认原值仍是 24。
+
+`openWithProvider(path, options, provider, syncWrite)` 返回状态和可空数据库。
+内置写入限制拒绝 `Put`、`Delete`、`Write`。普通写入方法抛出异常，
+`putStatus`、`removeStatus`、`writeStatus` 则保留原生状态。读取、快照、
+迭代器、属性、大小估计和手动压缩都转发给底层数据库。打开过程仍会加锁，
+可能创建文件、恢复日志或压缩数据。需要保护原始目录时请先制作副本。
+
+自定义策略通过 [C++ 工厂](include/leveldb_dependencies_abi.h) 提供 `XlLevelCppDatabase`，
+示例见 [原生实现](test/leveldb_providers.cc) 和 [调用代码](test/leveldb_providers.xl)。
+请使用相同的 LevelDB 1.23 头文件、运行库与 C++ ABI。
+
+- 数据库打开成功后同步调用一次 `create(state, delegate)`。工厂记录和状态在这次调用期间借用。
+  返回新分配的 `leveldb::DB` 子类实例。若需长期访问工厂状态，实例必须自行保持其有效。
+- 实例借用底层数据库，不负责删除它。返回空指针、直接返回底层数据库或抛出异常时，
+  适配层释放打开的数据库和锁。已发生的磁盘操作不会回滚。运行时虚方法和析构函数不得抛出异常。
+- 快照和迭代器可在上层句柄关闭后继续使用。最后一个引用释放时，依次销毁自定义实例、
+  底层数据库及选项依赖。使用同一原生句柄时，调用方须协调并发操作与关闭。
+
 ## LevelDB batches, snapshots, and iterators
 
 - Create a `WriteBatch` to queue `put` and `remove` calls. `Database.write(batch)` commits the

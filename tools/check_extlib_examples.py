@@ -91,6 +91,7 @@ OFFLINE = {
     },
     'leveldb': {
         'background': 'leveldb background ok',
+        'stock_review': 'A17 stock 24, update blocked',
         'basic': 'leveldb persistence ok',
         'batch_budget': 'leveldb batch budget ok',
         'catalog_filter': 'leveldb catalog filter ok',

@@ -19,6 +19,10 @@ extern "C" {
 #endif
 
 XL_LEVELDB_SST_API void *xl_leveldb_cpp_open(const char *path, leveldb_options_t *options, void *target);
+struct XlLevelCppDatabase;
+XL_LEVELDB_SST_API void *xl_leveldb_cpp_open_with(const char *path, leveldb_options_t *options,
+                                                  void *target, const struct XlLevelCppDatabase *provider);
+XL_LEVELDB_SST_API const struct XlLevelCppDatabase *xl_leveldb_write_guard(void);
 XL_LEVELDB_SST_API void *xl_leveldb_cpp_repair(const char *path, leveldb_options_t *options);
 XL_LEVELDB_SST_API void *xl_leveldb_cpp_destroy(const char *path, leveldb_options_t *options);
 XL_LEVELDB_SST_API void xl_leveldb_cpp_get(void *handle, void *settings,

@@ -33,6 +33,12 @@ extern "xl_leveldb_read_options_snapshot" @header("leveldb_admin_abi.h") @no_rai
 extern "xl_leveldb_read_options_match" @header("leveldb_admin_abi.h") @no_raise func _readOptionsMatch(point options, point database) as c_int
 extern "xl_leveldb_prepare_open" @header("leveldb_admin_abi.h") @no_raise @c_outputs(2,3) func _prepareOpen(point options, c_int syncWrite) as (point,point)
 extern "xl_leveldb_cpp_open" @header("leveldb_sst_abi.h") @no_raise func _cppOpen(string path, _NativeOpenOptions options, point target) as point
+export extern "const XlLevelCppDatabase*" class CppDatabaseProvider @header("leveldb_dependencies_abi.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_leveldb_cpp_open_with" @header("leveldb_sst_abi.h") @no_raise func _cppOpenWith(string path, _NativeOpenOptions options, point target, CppDatabaseProvider provider) as point
+export extern "xl_leveldb_write_guard" @header("leveldb_sst_abi.h") @no_raise func writeGuard() as CppDatabaseProvider
 extern "xl_leveldb_cpp_repair" @header("leveldb_sst_abi.h") @no_raise func _cppRepair(string path, _NativeOpenOptions options) as point
 extern "xl_leveldb_cpp_destroy" @header("leveldb_sst_abi.h") @no_raise func _cppDestroy(string path, _NativeOpenOptions options) as point
 extern "xl_leveldb_read_handles" @header("leveldb_admin_abi.h") @no_raise @c_outputs(2,3) func _readHandles(point owner, point options) as (point,point)
@@ -288,6 +294,11 @@ end
 
 export func openStatus(string path, OpenOptions options, bool syncWrite=false) as (Status,Database?)
     return Database.openStatus(path, options, syncWrite)
+end
+
+// Open the delegate first. On a rejected factory, release the database lock.
+export func openWithProvider(string path, OpenOptions options, CppDatabaseProvider provider, bool syncWrite=false) as (Status,Database?)
+    return Database.openStatus(path, options, syncWrite, provider)
 end
 
 export func openStatus(string path, bool createIfMissing=true, bool exclusive=false, bool syncWrite=false) as (Status,Database?)

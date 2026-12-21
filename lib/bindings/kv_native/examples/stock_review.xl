@@ -1,0 +1,23 @@
+import leveldb
+
+// The review handle can inspect an existing count but cannot change it.
+// Use a fresh directory for this demo so it never overwrites an existing record.
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto created, writer = leveldb.openStatus(path, exclusive=true)
+    if writer == null then throw RuntimeError "Expected a fresh stock database" end
+    writer.put(b"bin/A17", b"24")
+    writer.close()
+
+    auto options = leveldb.OpenOptions()
+    auto status, review = leveldb.openWithProvider(path, options, leveldb.writeGuard())
+    options.close()
+    if review == null then throw RuntimeError "Cannot open stock review" end
+    auto attempted = review.putStatus(b"bin/A17", b"0")
+    assert attempted.isNotSupported()
+    auto found, count = review.getStatus(b"bin/A17")
+    assert found.ok() and (count ?? b"") == b"24"
+    review.close()
+    println("A17 stock 24, update blocked")
+end

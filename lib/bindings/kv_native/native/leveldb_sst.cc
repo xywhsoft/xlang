@@ -1811,29 +1811,96 @@ void *xl_leveldb_sst_iterator_status(void *iterator)
     return capture([&] { return static_cast<TableIterator *>(iterator)->native->status(); });
 }
 
-static void close_cpp_database(leveldb_t *database)
+namespace {
+// Keep the public C handle as the base subobject. The adapter owns this
+// wrapper, so the C runtime will never delete it through a leveldb_t pointer.
+struct OpenDatabase final : leveldb_t {
+    std::unique_ptr<DB> original;
+    std::unique_ptr<DB> custom; // destroyed first, with its delegate alive
+};
+
+void close_cpp_database(leveldb_t *database)
 {
-    delete database->rep;
-    delete database;
+    delete static_cast<OpenDatabase *>(database);
 }
 
-void *xl_leveldb_cpp_open(const char *path, leveldb_options_t *options, void *opaque)
+class WriteGuard final : public DB {
+    DB *delegate;
+
+public:
+    explicit WriteGuard(DB *database) : delegate(database) {}
+
+    Status Put(const WriteOptions &, const Slice &, const Slice &) override
+    { return Status::NotSupported("Put disabled by write guard"); }
+    Status Delete(const WriteOptions &, const Slice &) override
+    { return Status::NotSupported("Delete disabled by write guard"); }
+    Status Write(const WriteOptions &, WriteBatch *) override
+    { return Status::NotSupported("Write disabled by write guard"); }
+    Status Get(const ReadOptions &options, const Slice &key, std::string *value) override
+    { return delegate->Get(options, key, value); }
+    Iterator *NewIterator(const ReadOptions &options) override
+    { return delegate->NewIterator(options); }
+    const leveldb::Snapshot *GetSnapshot() override { return delegate->GetSnapshot(); }
+    void ReleaseSnapshot(const leveldb::Snapshot *snapshot) override
+    { delegate->ReleaseSnapshot(snapshot); }
+    bool GetProperty(const Slice &key, std::string *value) override
+    { return delegate->GetProperty(key, value); }
+    void GetApproximateSizes(const leveldb::Range *ranges, int count, uint64_t *sizes) override
+    { delegate->GetApproximateSizes(ranges, count, sizes); }
+    void CompactRange(const Slice *first, const Slice *last) override
+    { delegate->CompactRange(first, last); }
+};
+
+DB *guard_writes(void *, DB *delegate)
+{
+    return new WriteGuard(delegate);
+}
+
+void *open_cpp_database(const char *path, leveldb_options_t *options, void *opaque,
+                        const XlLevelCppDatabase *provider)
 {
     auto *target = static_cast<XlLevelOpenTarget *>(opaque);
     return capture([&] {
+        if (!target || !target->destination || *target->destination || target->release)
+            return Status::InvalidArgument("Invalid LevelDB open target");
+        if (provider && !provider->create)
+            return Status::InvalidArgument("Missing LevelDB database factory");
         return with_path(path, [&](const char *local) {
-            if (!target || !target->destination || *target->destination || target->release)
-                return Status::InvalidArgument("Invalid LevelDB open target");
-            // Finish all wrapper allocations before taking an exclusive lock.
-            std::unique_ptr<leveldb_t> database(new leveldb_t{});
+            std::unique_ptr<OpenDatabase> database(new OpenDatabase{});
             Status status = DB::Open(options->rep, local, &database->rep);
-            if (status.ok()) {
-                target->release = close_cpp_database;
-                *target->destination = database.release();
+            database->original.reset(database->rep);
+            if (!status.ok()) return status;
+            if (provider) {
+                DB *custom = provider->create(provider->state, database->rep);
+                if (!custom || custom == database->rep)
+                    return Status::InvalidArgument("Database factory must return a new owned DB");
+                database->custom.reset(custom);
+                database->rep = custom;
             }
+            target->release = close_cpp_database;
+            *target->destination = database.release();
             return status;
         });
     });
+}
+} // namespace
+
+void *xl_leveldb_cpp_open(const char *path, leveldb_options_t *options, void *target)
+{
+    return open_cpp_database(path, options, target, nullptr);
+}
+
+void *xl_leveldb_cpp_open_with(const char *path, leveldb_options_t *options, void *target,
+                              const XlLevelCppDatabase *provider)
+{
+    if (!provider) return capture([] { return Status::InvalidArgument("Missing database provider"); });
+    return open_cpp_database(path, options, target, provider);
+}
+
+const XlLevelCppDatabase *xl_leveldb_write_guard(void)
+{
+    static const XlLevelCppDatabase provider = {nullptr, guard_writes};
+    return &provider;
 }
 
 void *xl_leveldb_cpp_repair(const char *path, leveldb_options_t *options)

@@ -1,5 +1,6 @@
 #include "leveldb_providers.h"
 
+#include <leveldb/db.h>
 #include <leveldb/cache.h>
 #include <leveldb/comparator.h>
 #include <leveldb/filter_policy.h>
@@ -33,11 +34,17 @@ static std::atomic<int> worker_calls{0};
 static std::atomic<int> comparators_destroyed{0};
 static std::atomic<int> filters_destroyed{0};
 static std::atomic<int> loggers_destroyed{0};
-static const std::thread::id caller = std::this_thread::get_id();
+#ifdef _WIN32
+// Avoid pulling a static pthread implementation into the shared UCRT fixture.
+static DWORD thread_id() { return GetCurrentThreadId(); }
+#else
+static std::thread::id thread_id() { return std::this_thread::get_id(); }
+#endif
+static const auto caller = thread_id();
 
 static void record_worker()
 {
-    if (std::this_thread::get_id() != caller) ++worker_calls;
+    if (thread_id() != caller) ++worker_calls;
 }
 
 // Keep the LevelDB interface in a secondary base. The bridge must use the
@@ -46,6 +53,77 @@ struct ProviderOwner {
     virtual ~ProviderOwner() = default;
     int tag = 17;
 };
+
+static std::atomic<int> database_stats[5]{};
+
+// A second polymorphic base requires the bridge to use the adjusted DB*.
+// The decorator must be destroyed while the original DB is still alive.
+class StockDatabase final : public ProviderOwner, public leveldb::DB {
+    leveldb::DB *db;
+
+public:
+    explicit StockDatabase(leveldb::DB *delegate) : db(delegate) { ++database_stats[0]; }
+    ~StockDatabase() override
+    {
+        std::string value;
+        if (tag == 17 && db->GetProperty("leveldb.stats", &value)) ++database_stats[3];
+        ++database_stats[4];
+    }
+    leveldb::Status Put(const leveldb::WriteOptions &opts, const leveldb::Slice &key,
+                        const leveldb::Slice &value) override
+    { return db->Put(opts, key, value); }
+    leveldb::Status Delete(const leveldb::WriteOptions &opts, const leveldb::Slice &key) override
+    { return db->Delete(opts, key); }
+    leveldb::Status Write(const leveldb::WriteOptions &opts, leveldb::WriteBatch *updates) override
+    { return db->Write(opts, updates); }
+    leveldb::Status Get(const leveldb::ReadOptions &opts, const leveldb::Slice &key,
+                        std::string *value) override
+    {
+        ++database_stats[1];
+        return db->Get(opts, key, value);
+    }
+    leveldb::Iterator *NewIterator(const leveldb::ReadOptions &opts) override
+    { return db->NewIterator(opts); }
+    const leveldb::Snapshot *GetSnapshot() override { return db->GetSnapshot(); }
+    void ReleaseSnapshot(const leveldb::Snapshot *snapshot) override
+    {
+        db->ReleaseSnapshot(snapshot);
+        ++database_stats[2];
+    }
+    bool GetProperty(const leveldb::Slice &name, std::string *out) override
+    { return db->GetProperty(name, out); }
+    void GetApproximateSizes(const leveldb::Range *ranges, int count, uint64_t *sizes) override
+    { db->GetApproximateSizes(ranges, count, sizes); }
+    void CompactRange(const leveldb::Slice *first, const leveldb::Slice *last) override
+    { db->CompactRange(first, last); }
+};
+
+static leveldb::DB *make_stock_database(void *state, leveldb::DB *delegate)
+{
+    switch (*static_cast<int *>(state)) {
+        case 1: return nullptr;
+        case 2: return delegate;
+        case 3: throw std::bad_alloc();
+        case 4: throw 42;
+        default: return new StockDatabase(delegate);
+    }
+}
+
+const XlLevelCppDatabase *xl_leveldb_fixture_database(int mode)
+{
+    static int modes[] = {0, 1, 2, 3, 4};
+    static const XlLevelCppDatabase factories[] = {
+        {modes, make_stock_database}, {modes + 1, make_stock_database},
+        {modes + 2, make_stock_database}, {modes + 3, make_stock_database},
+        {modes + 4, make_stock_database}, {nullptr, nullptr}
+    };
+    return &factories[mode < 0 || mode > 5 ? 5 : mode];
+}
+
+int xl_leveldb_fixture_database_stat(int index)
+{
+    return index >= 0 && index < 5 ? database_stats[index].load() : -1;
+}
 
 static std::atomic<int> cache_stats[5]{};
 

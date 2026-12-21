@@ -1,0 +1,61 @@
+import leveldb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto options = leveldb.OpenOptions()
+    auto guard = leveldb.writeGuard()
+    auto absent, none = leveldb.openWithProvider(path, options, guard)
+    assert absent.isInvalidArgument() and none == null
+    auto normal = leveldb.open(path, true)
+    normal.put(b"k\0", b"old")
+    normal.close()
+
+    auto ok, db = leveldb.openWithProvider(path, options, guard, true)
+    if db == null then throw RuntimeError "Expected guarded database" end
+    assert ok.ok()
+    options.close()
+    auto batch = leveldb.WriteBatch()
+    batch.put(b"k\0", b"new")
+    batch.put(b"extra", b"extra")
+    assert db.putStatus(b"k\0", b"new").isNotSupported()
+    assert db.removeStatus(b"k\0").isNotSupported()
+    assert db.writeStatus(batch).isNotSupported()
+    int denied = 0
+    try
+        db.put(b"extra", b"no")
+    catch RuntimeError
+        denied += 1
+    end
+    try
+        db.remove(b"k\0")
+    catch RuntimeError
+        denied += 1
+    end
+    try
+        db.write(batch)
+    catch RuntimeError
+        denied += 1
+    end
+    assert denied == 3
+    assert db.property("leveldb.stats") != null
+    db.compact()
+    assert db.get(b"extra") == null
+    auto snapshot = db.snapshot()
+    auto it = db.iterator()
+    db.close()
+    auto locked, busy = leveldb.openStatus(path)
+    assert locked.isIOError() and busy == null
+    assert (snapshot.get(b"k\0") ?? b"") == b"old"
+    snapshot.close()
+    it.first()
+    assert it.valid() and it.key() == b"k\0" and it.value() == b"old"
+    it.close()
+    auto again = leveldb.open(path, false)
+    assert (again.get(b"k\0") ?? b"") == b"old" and again.get(b"extra") == null
+    assert again.writeStatus(batch).ok()
+    assert (again.get(b"k\0") ?? b"") == b"new"
+    batch.close()
+    again.close()
+    println("leveldb database provider write guards ok")
+end

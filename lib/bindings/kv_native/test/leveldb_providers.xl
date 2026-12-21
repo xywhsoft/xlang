@@ -29,6 +29,50 @@ extern "xl_leveldb_fixture_environment_stat" @header("leveldb_providers.h") @no_
 extern "xl_leveldb_fixture_cache" @header("leveldb_providers.h") @no_raise func stockCache(c_int mode) as leveldb.CppCacheProvider
 extern "xl_leveldb_fixture_cache_stat" @header("leveldb_providers.h") @no_raise func cacheStat(c_int index) as c_int
 
+extern "xl_leveldb_fixture_database" @header("leveldb_providers.h") @no_raise func stockDatabase(c_int mode) as leveldb.CppDatabaseProvider
+extern "xl_leveldb_fixture_database_stat" @header("leveldb_providers.h") @no_raise func databaseStat(c_int index) as c_int
+
+func customDatabase(string path)
+    auto options = leveldb.OpenOptions()
+    options.setCreateIfMissing(true)
+    for mode in range(1, 6)
+        auto status, failed = leveldb.openWithProvider(path, options, stockDatabase(c_int(mode)))
+        assert failed == null
+        if mode == 3 then
+            assert status.code == leveldb.STATUS_OUT_OF_MEMORY
+        elseif mode == 4 then
+            assert status.code == leveldb.STATUS_NATIVE_FAILURE
+        else
+            assert status.isInvalidArgument()
+        end
+        // Every failure must release the exclusive lock.
+        auto check, normal = leveldb.openStatus(path, options)
+        if normal == null then throw RuntimeError "Provider retained lock after failure" end
+        assert check.ok()
+        normal.close()
+    end
+    assert databaseStat(0) == 0 and databaseStat(4) == 0
+    auto ok, db = leveldb.openWithProvider(path, options, stockDatabase(0))
+    if db == null then throw RuntimeError "Expected custom database" end
+    options.close()
+    assert ok.ok() and databaseStat(0) == 1
+    db.put(b"stock", b"19")
+    auto snapshot = db.snapshot()
+    auto it = db.iterator()
+    assert db.putStatus(b"stock", b"9").ok()
+    auto found, current = db.getStatus(b"stock")
+    assert found.ok() and (current ?? b"") == b"9"
+    db.close()
+    assert (snapshot.get(b"stock") ?? b"") == b"19"
+    assert databaseStat(1) == 2
+    snapshot.close()
+    assert databaseStat(2) == 1 and databaseStat(4) == 0
+    it.first()
+    assert it.value() == b"19"
+    it.close()
+    assert databaseStat(3) == 1 and databaseStat(4) == 1
+end
+
 func customCache()
     auto root = leveldb.Cache(1048576)
     for mode in range(5)
@@ -371,6 +415,7 @@ func main(...) as int
     assert stats.log_calls > 0 and stats.worker_calls > 0
     assert stats.comparators_destroyed == 1 and stats.filters_destroyed == 1 and stats.loggers_destroyed == 1
     reverseTable(path + "-ordered.ldb")
+    customDatabase(path + "-decorated")
     customCache()
     customEnvironment(path + "-env")
     customOwners()

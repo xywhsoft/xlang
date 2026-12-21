@@ -27,7 +27,7 @@ typedef struct XlLevelFilterCallbacks {
 /* Supply the precise base subobject, including any adjustment required by
  * multiple inheritance. Ownership of state transfers only on success. */
 #ifdef __cplusplus
-namespace leveldb { class Cache; class Comparator; class FilterPolicy; class Env; }
+namespace leveldb { class DB; class Cache; class Comparator; class FilterPolicy; class Env; }
 #endif
 
 typedef struct XlLevelCppComparator {
@@ -49,6 +49,18 @@ typedef struct XlLevelCppFilter {
     void *state;
     void (*destroy)(void *);
 } XlLevelCppFilter;
+
+/* Called once after opening the delegate. Return a fresh owned DB.
+ * The factory borrows state and the delegate for this call. The new DB can
+ * borrow the delegate through its destructor. Never delete the delegate. */
+typedef struct XlLevelCppDatabase {
+    void *state;
+#ifdef __cplusplus
+    leveldb::DB *(*create)(void *state, leveldb::DB *delegate);
+#else
+    void *(*create)(void *state, void *delegate);
+#endif
+} XlLevelCppDatabase;
 
 /* The factory borrows state for the duration of create(). Return a fresh
  * heap-allocated Env. The owner retains delegate until after virtual deletion. */

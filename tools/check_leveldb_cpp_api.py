@@ -13,7 +13,7 @@ from pathlib import Path
 ROUTES = {
     'Cache': 'LruCache, CacheEntry and CacheDeleter for owned bytes. Cache.observe() and Cache.withProvider() wrap the engine block cache via leveldb::Cache. The factory returns a fresh owned C++ implementation and borrows its delegate.',
     'Comparator': 'Comparator supports bytewise, C callbacks and CppComparatorProvider. C++ implementations supply both key shortening methods.',
-    'DB': 'Database, Snapshot and OpenOptions. getStatus, putStatus, removeStatus and writeStatus preserve typed DB results. Open, repair and destroy expose typed statuses. Custom subclasses remain open.',
+    'DB': 'Database, Snapshot and OpenOptions. getStatus, putStatus, removeStatus and writeStatus preserve typed DB results. Open, repair and destroy expose typed statuses. openWithProvider accepts a matched C++ DB subclass over a retained delegate. writeGuard rejects Put, Delete and Write.',
     'Range': 'Range, Range.fromSlices, Database.approximateRanges and Database.approximateSizes.',
     'Env': 'Environment, dependent files and background work. withProvider installs a native Env factory and retains its delegate. readOnly rejects file mutations.',
     'EnvWrapper': 'Environment.observe, target and activity. The wrapper records each public forwarding operation.',

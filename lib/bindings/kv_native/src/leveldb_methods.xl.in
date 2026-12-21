@@ -2,14 +2,20 @@
     private create()
     end
 
-    static func openStatus(string path, OpenOptions options, bool syncWrite=false) as (Status,Database?)
+    static func openStatus(string path, OpenOptions options, bool syncWrite=false, CppDatabaseProvider? provider=null) as (Status,Database?)
         _checkPath(path)
         point optionsOwner = options.ownerHandle()
         auto result = Database()
         auto owner, target = _prepareOpen(optionsOwner, c_int(syncWrite))
         if owner == null then return Status(STATUS_OUT_OF_MEMORY, b"Unable to allocate LevelDB open state"), null end
         result.handle = owner
-        auto status = _cppStatus(_cppOpen(path, options.nativeHandle(), target))
+        point error = null
+        if provider == null then
+            error = _cppOpen(path, options.nativeHandle(), target)
+        else
+            error = _cppOpenWith(path, options.nativeHandle(), target, provider)
+        end
+        auto status = _cppStatus(error)
         if not status.ok() then
             result.close()
             return status, null
