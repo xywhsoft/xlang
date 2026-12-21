@@ -57,6 +57,7 @@ OFFLINE = {
     'imgui': {
         'command': 'Command status',
         'frame': 'ImGui frame ok',
+        'confirm_dispatch': 'Shipped 2048 once, A17 remaining 18',
         'dispatch_menu': 'Saved once: Dock 3 / Route B / 12 parcels',
         'packing_layout': 'Packing station restored at 48,70 size 360x220',
         'paste_order': 'Received 订单-2048',
@@ -205,6 +206,7 @@ OFFLINE = {
         'document': 'YAML document ok',
         'lengths': '6 scalars, longest 9 bytes',
         'check_headers': 'Connection changed to close',
+        'first_scan': 'Accepted A17 12 and B21 7, skipped 1',
         'keep_latest': 'Kept B21 B02, A17 B03',
         'config_changes': 'north 2\nwest 3',
         'anchor_impact': 'Retry policy affects /build, /test',
