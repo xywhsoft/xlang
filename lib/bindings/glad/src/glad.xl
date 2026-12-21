@@ -6,6 +6,7 @@ extern "xl_gl_procedure" @no_raise func _procedure(point context, string name) a
 extern "xl_gl_renderer" @no_raise func _renderer(point context) as string
 extern "xl_gl_clear" @no_raise func _clear(point context, c_float red, c_float green, c_float blue, c_float alpha)
 extern "xl_gl_framebuffer_size" @header("glad_binding_abi.h") @no_raise @c_outputs(1,2) func _framebufferSize(point context) as (c_int,c_int)
+extern "xl_gl_texture_rgba" @header("glad_binding_abi.h") @no_raise @c_span(5,"const uint8_t*","size_t") @c_outputs(-1,7) func _textureRgba(point context, c_int width, c_int height, c_int stride, c_int topDown, bytes data) as (c_int,c_uint)
 extern "xl_gl_back_rgba" @header("glad_binding_abi.h") @no_raise @c_outputs(-1,6) func _backRgba(point context, c_int x, c_int y, c_int width, c_int height, c_int topDown) as (c_int,point)
 extern "xl_gl_pixel" @no_raise func _pixel(point context, c_int x, c_int y) as c_int
 extern "xl_gl_swap" @no_raise func _swap(point context)
@@ -280,6 +281,20 @@ export class Context
         if code == -3 then throw RuntimeError "OpenGL back buffer read failed" end
         if code != 1 then throw RuntimeError "Unable to allocate OpenGL capture" end
         return cbytes.take(data, width * height * 4, _free)
+    end
+
+    // The caller owns the returned GL_TEXTURE_2D name in this share group.
+    func uploadRgba8(int width, int height, bytes data, int rowBytes=0, bool topDown=true) as c_uint
+        point context = self.checked()
+        if width < 1 or height < 1 or width > 2147483647 / 4 / height or rowBytes < 0 or rowBytes > 2147483647 then
+            throw ValueError "Invalid RGBA8 texture dimensions or row stride"
+        end
+        auto status, name = _textureRgba(context, c_int(width), c_int(height), c_int(rowBytes), c_int(int(topDown)), data)
+        if status == -1 then throw ValueError "Invalid RGBA8 size, row stride or byte count" end
+        if status == -2 then throw RuntimeError "Resolve the pending OpenGL error before upload" end
+        if status == -3 then throw RuntimeError "OpenGL texture upload failed" end
+        if status != 1 then throw RuntimeError "Unable to allocate RGBA8 upload buffer" end
+        return name
     end
 
     func present()

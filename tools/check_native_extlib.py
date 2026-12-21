@@ -485,6 +485,10 @@ def main():
             cases.update({'test/program_build.xl': 'GLAD linked program ownership ok',
                           'test/program_errors.xl': 'GLAD shader diagnostics and link recovery ok',
                           'examples/program_reload.xl': 'Previous shader retained, status light green'})
+        if 'test/upload_rgba.xl' in metadata['coverage']['tests']:
+            cases.update({'test/upload_rgba.xl': 'GLAD texture upload and unpack state ok',
+                          'test/upload_errors.xl': 'GLAD texture size checks and recovery ok',
+                          'examples/pick_grid.xl': 'Picking grid 2 ready, 1 hold, 1 vacant'})
         if 'test/read_back.xl' in metadata['coverage']['tests']:
             cases.update({'test/read_back.xl': 'GLAD capture and pack state ok',
                           'test/read_back_errors.xl': 'GLAD capture validation and recovery ok',

@@ -1,0 +1,48 @@
+import glad
+
+func reject(glad.Context window, int w, int h, bytes pixels, int stride=0)
+    try
+        window.uploadRgba8(w, h, pixels, stride)
+    catch ValueError
+        return
+    end
+    throw RuntimeError "Invalid texture accepted"
+end
+
+func main(...)
+    auto window = glad.Context(24, 24, "Reject malformed textures", false)
+    auto gl = window.api()
+    bytes black = b"\0\0\0\xff"
+    reject(window, 1, 1, b"")
+    reject(window, 0, 1, black)
+    reject(window, 1, -1, black)
+    reject(window, 2147483648, 1, black)
+    reject(window, 1, 2147483648, black)
+    reject(window, 1, 1, black, -1)
+    reject(window, 1, 1, black, 2147483648)
+    reject(window, 1, 1, black, 3)
+    reject(window, 1, 2, black + black, 6)
+    reject(window, 1, 2, black + black + b"x")
+    int caught = 0
+    gl.glPixelStorei(glad.GL_UNPACK_ALIGNMENT, 3)
+    try
+        window.uploadRgba8(1, 1, black)
+    catch RuntimeError
+        caught += 1
+    end
+    assert caught == 1 and gl.glGetError() == glad.GL_NO_ERROR
+    auto tex = window.uploadRgba8(1, 1, black + b"tail", 8)
+    auto id = glad.Memory(4)
+    id.writeUInt(0, tex)
+    assert gl.glIsTexture(tex) != 0
+    gl.glDeleteTextures(1, id.pointer())
+    assert gl.glIsTexture(tex) == 0
+    window.close()
+    try
+        window.uploadRgba8(1, 1, black)
+    catch RuntimeError
+        caught += 1
+    end
+    assert caught == 2
+    println("GLAD texture size checks and recovery ok")
+end

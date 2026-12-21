@@ -1,0 +1,32 @@
+import glad
+
+// Upload a two-by-two picking map from top-down RGBA rows.
+// Scale the cells without interpolation, then check the actual window pixels.
+func main(...)
+    auto window = glad.Context(64, 64, "Picking lanes", false)
+    auto gl = window.api()
+    bytes ready = b"\0\xff\0\xff"
+    bytes hold = b"\xff\0\0\xff"
+    bytes vacant = b"\0\0\0\xff"
+    auto texture = window.uploadRgba8(2, 2, ready + hold + vacant + ready)
+    auto image = glad.Memory(4)
+    auto source = glad.Memory(4)
+    image.writeUInt(0, texture)
+    gl.glGenFramebuffers(1, source.pointer())
+    try
+        gl.glBindFramebuffer(glad.GL_READ_FRAMEBUFFER, source.readUInt())
+        gl.glFramebufferTexture2D(glad.GL_READ_FRAMEBUFFER, glad.GL_COLOR_ATTACHMENT0, glad.GL_TEXTURE_2D, texture, 0)
+        assert gl.glCheckFramebufferStatus(glad.GL_READ_FRAMEBUFFER) == glad.GL_FRAMEBUFFER_COMPLETE
+        gl.glBlitFramebuffer(0, 0, 2, 2, 0, 0, 32, 32, glad.GL_COLOR_BUFFER_BIT, glad.GL_NEAREST)
+        assert window.readBackRgba8(8, 24, 1, 1, 4) == ready
+        assert window.readBackRgba8(24, 24, 1, 1, 4) == hold
+        assert window.readBackRgba8(8, 8, 1, 1, 4) == vacant
+        assert window.readBackRgba8(24, 8, 1, 1, 4) == ready
+    finally
+        gl.glBindFramebuffer(glad.GL_READ_FRAMEBUFFER, 0)
+        gl.glDeleteFramebuffers(1, source.pointer())
+        gl.glDeleteTextures(1, image.pointer())
+        window.close()
+    end
+    println("Picking grid 2 ready, 1 hold, 1 vacant")
+end

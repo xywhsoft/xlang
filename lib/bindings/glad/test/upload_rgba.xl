@@ -1,0 +1,58 @@
+import glad
+
+func main(...)
+    auto window = glad.Context(24, 24, "Texture unpack state", false)
+    auto gl = window.api()
+    auto prior = glad.Memory(4)
+    auto buffer = glad.Memory(4)
+    auto query = glad.Memory(4)
+    auto pixels = glad.Memory(24)
+    auto name = glad.Memory(4)
+    gl.glActiveTexture(glad.GL_TEXTURE1)
+    gl.glGenTextures(1, prior.pointer())
+    gl.glBindTexture(glad.GL_TEXTURE_2D, prior.readUInt())
+    gl.glGenBuffers(1, buffer.pointer())
+    gl.glBindBuffer(glad.GL_PIXEL_UNPACK_BUFFER, buffer.readUInt())
+    gl.glPixelStorei(glad.GL_UNPACK_ALIGNMENT, 8)
+    gl.glPixelStorei(glad.GL_UNPACK_ROW_LENGTH, 12)
+    gl.glPixelStorei(glad.GL_UNPACK_SKIP_PIXELS, 3)
+    gl.glPixelStorei(glad.GL_UNPACK_SKIP_ROWS, 4)
+    assert gl.glGetError() == glad.GL_NO_ERROR
+    auto other = glad.Context(24, 24, "Separate context", false)
+    other.clear(1, 0, 0)
+    bytes top = b"\xff\0\0\x80\0\xff\0\x7f\0\0\xff\xff"
+    bytes bottom = b"\0\x01\0\0\x7f\0\xff\xff\xff\xff\xff\xff"
+    auto image = window.uploadRgba8(3, 2, top + b"pad" + bottom, 15)
+    gl.glGetIntegerv(glad.GL_ACTIVE_TEXTURE, query.pointer())
+    assert query.readUInt() == glad.GL_TEXTURE1
+    gl.glGetIntegerv(glad.GL_TEXTURE_BINDING_2D, query.pointer())
+    assert query.readUInt() == prior.readUInt()
+    gl.glGetIntegerv(glad.GL_PIXEL_UNPACK_BUFFER_BINDING, query.pointer())
+    assert query.readUInt() == buffer.readUInt()
+    gl.glGetIntegerv(glad.GL_UNPACK_ALIGNMENT, query.pointer())
+    assert query.readInt() == 8
+    gl.glGetIntegerv(glad.GL_UNPACK_ROW_LENGTH, query.pointer())
+    assert query.readInt() == 12
+    gl.glGetIntegerv(glad.GL_UNPACK_SKIP_PIXELS, query.pointer())
+    assert query.readInt() == 3
+    gl.glGetIntegerv(glad.GL_UNPACK_SKIP_ROWS, query.pointer())
+    assert query.readInt() == 4
+    gl.glBindTexture(glad.GL_TEXTURE_2D, image)
+    gl.glGetTexImage(glad.GL_TEXTURE_2D, 0, glad.GL_RGBA, glad.GL_UNSIGNED_BYTE, pixels.pointer())
+    assert pixels.read(0, 24) == bottom + top
+    name.writeUInt(0, image)
+    gl.glDeleteTextures(1, name.pointer())
+    auto exact = window.uploadRgba8(3, 2, top + bottom, 0, false)
+    gl.glBindTexture(glad.GL_TEXTURE_2D, exact)
+    gl.glGetTexImage(glad.GL_TEXTURE_2D, 0, glad.GL_RGBA, glad.GL_UNSIGNED_BYTE, pixels.pointer())
+    assert pixels.read(0, 24) == top + bottom
+    name.writeUInt(0, exact)
+    gl.glDeleteTextures(1, name.pointer())
+    gl.glDeleteTextures(1, prior.pointer())
+    gl.glDeleteBuffers(1, buffer.pointer())
+    assert gl.glGetError() == glad.GL_NO_ERROR
+    assert other.readBackRgba8(0, 0, 1, 1, 4) == b"\xff\0\0\xff"
+    other.close()
+    window.close()
+    println("GLAD texture upload and unpack state ok")
+end

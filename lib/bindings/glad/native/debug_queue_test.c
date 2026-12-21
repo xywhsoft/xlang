@@ -178,6 +178,106 @@ static void check_capture(xl_gl_context *c)
     free(pixels);
 }
 
+static const GLenum unpack_keys[] = {GL_UNPACK_ALIGNMENT, GL_UNPACK_ROW_LENGTH,
+                                      GL_UNPACK_SKIP_ROWS, GL_UNPACK_SKIP_PIXELS};
+static GLint unpack_values[4], unpack_buffer, texture;
+static int deleted, uploads, fail_bind;
+
+static void GLAD_API_PTR upload_query(GLenum key, GLint *out)
+{
+    if (key == GL_MAX_TEXTURE_SIZE) *out = 1024;
+    else if (key == GL_TEXTURE_BINDING_2D) *out = texture;
+    else if (key == GL_PIXEL_UNPACK_BUFFER_BINDING) *out = unpack_buffer;
+    else {
+        for (int i = 0; i < 4; ++i)
+            if (unpack_keys[i] == key) { *out = unpack_values[i]; return; }
+        assert(0);
+    }
+}
+
+static void GLAD_API_PTR unpack_store(GLenum key, GLint value)
+{
+    for (int i = 0; i < 4; ++i)
+        if (unpack_keys[i] == key) { unpack_values[i] = value; return; }
+    assert(0);
+}
+
+static void GLAD_API_PTR unpack_bind(GLenum key, GLuint name)
+{
+    assert(key == GL_PIXEL_UNPACK_BUFFER);
+    unpack_buffer = (GLint)name;
+}
+
+static void GLAD_API_PTR make_texture(GLsizei count, GLuint *out)
+{
+    assert(count == 1);
+    *out = 77;
+}
+
+static void GLAD_API_PTR bind_texture(GLenum key, GLuint name)
+{
+    assert(key == GL_TEXTURE_2D);
+    if (fail_bind && name == 77) error = GL_INVALID_OPERATION;
+    else texture = (GLint)name;
+}
+
+static void GLAD_API_PTR delete_texture(GLsizei count, const GLuint *names)
+{
+    assert(texture == 9 && count == 1 && names[0] == 77);
+    ++deleted;
+}
+
+static void GLAD_API_PTR configure_texture(GLenum target, GLenum key, GLint value)
+{
+    assert(texture == 77 && target == GL_TEXTURE_2D);
+    if (key == GL_TEXTURE_MIN_FILTER || key == GL_TEXTURE_MAG_FILTER) assert(value == GL_NEAREST);
+    else assert(value == GL_CLAMP_TO_EDGE);
+}
+
+static void GLAD_API_PTR upload_pixels(GLenum target, GLint level, GLint internal, GLsizei w,
+                                      GLsizei h, GLint border, GLenum format, GLenum type, const void *data)
+{
+    assert(target == GL_TEXTURE_2D && !level && internal == GL_RGBA8 && !border);
+    assert(w == 1 && h == 2 && format == GL_RGBA && type == GL_UNSIGNED_BYTE);
+    assert(texture == 77 && !unpack_buffer);
+    assert(unpack_values[0] == 1 && !unpack_values[1] && !unpack_values[2] && !unpack_values[3]);
+    assert(!memcmp(data, "EFGHabcd", 8));
+    if (!uploads++) error = GL_OUT_OF_MEMORY;
+}
+
+static void check_upload(xl_gl_context *c)
+{
+    GladGLContext *gl = &c->gl;
+    gl->GetError = take_error;
+    gl->GetIntegerv = upload_query;
+    gl->GenTextures = make_texture;
+    gl->DeleteTextures = delete_texture;
+    gl->BindTexture = bind_texture;
+    gl->TexParameteri = configure_texture;
+    gl->TexImage2D = upload_pixels;
+    gl->BindBuffer = unpack_bind;
+    gl->PixelStorei = unpack_store;
+    const GLint original[] = {8, 7, 6, 5};
+    memcpy(unpack_values, original, sizeof(original));
+    unpack_buffer = 20;
+    texture = 9;
+    GLuint id = 21;
+    const uint8_t data[] = "abcd:EFGH";
+    assert(xl_gl_texture_rgba(c, 1, 2, 5, 1, data, 8, &id) == -1 && !id);
+    const uint8_t tall[4100] = {0};
+    assert(xl_gl_texture_rgba(c, 1, 1025, 4, 1, tall, sizeof(tall), &id) == -1 && !id);
+    fail_after = 1;
+    assert(xl_gl_texture_rgba(c, 1, 2, 5, 1, data, 9, &id) == 0 && !id && !fail_after);
+    for (int i = 0; i < 3; ++i) {
+        fail_bind = i == 0;
+        int result = xl_gl_texture_rgba(c, 1, 2, 5, 1, data, 9, &id);
+        assert(texture == 9 && unpack_buffer == 20 && !memcmp(original, unpack_values, sizeof(original)));
+        assert(uploads == i && !error);
+        if (i < 2) assert(result == -3 && !id && deleted == i + 1);
+        else assert(result == 1 && id == 77 && deleted == 2);
+    }
+}
+
 static atomic_int phase;
 static GLDEBUGPROC delayed;
 static const void *delayed_user;
@@ -203,6 +303,7 @@ int main(void)
     GLFWwindow window = {1}, other = {2};
     xl_gl_context c = {.window = &window};
     check_capture(&c);
+    check_upload(&c);
     c.gl.DebugMessageCallback = install;
     c.gl.GetPointerv = get_pointer;
     c.gl.IsEnabled = state;
@@ -255,6 +356,6 @@ int main(void)
     install(receive_debug, &other);
     xl_gl_debug_stop(&c);
     assert(cookie == &other && !queues && !c.debug);
-    puts("GLAD capture rollback and late debug notifications ok");
+    puts("GLAD capture, texture rollback and late debug notifications ok");
     return 0;
 }

@@ -135,6 +135,27 @@ Keep that window alive and current while using the address.
 - [生命周期测试](test/program_build.xl)核对成功后没有附着的着色器、当前程序保持不变和延迟删除。
   [诊断测试](test/program_errors.xl)检查两个编译阶段、接口不匹配、日志限额及错误后的重新构建。
 
+## 从 RGBA 像素上传货位图
+
+[拣货格](examples/pick_grid.xl)按从上到下的顺序写入四个货位，把纹理接到读取帧缓冲，
+再用最近邻放大到窗口。范例从后缓冲读回四个色块，核对两个就绪、一个暂停、一个空位。
+需要可创建 OpenGL 3.3 上下文的桌面环境。
+
+`window.uploadRgba8(width, height, data, rowBytes=0, topDown=true)` 接收连续的
+8 位 RGBA 字节。每行至少 `width * 4` 个字节，行跨度为零表示紧密排列。
+行末允许填充，最后一行可省去填充。默认把第一行放在图像上方。
+若数据来自 OpenGL 自下而上的读取，可传 `topDown=false`。方法不修改输入，
+不转换颜色或预乘透明度。使用兼容模式时应保留默认像素传输设置。
+
+- 成功返回当前共享组内的二维纹理名。像素存入第零级，初始采样为最近邻、边缘钳制。
+  调用方须在共享组仍有效时调用 `glDeleteTextures`。范例用 `finally` 释放帧缓冲和纹理。
+- 上传使用窗口自己的上下文。方法保持当前纹理单元不变，恢复其二维纹理绑定、
+  像素解包缓冲、对齐、行长度和行列偏移。上传失败时会删除刚创建的纹理。
+- 尺寸必须为正，紧密数据不超过 2147483647 字节，且每边不超过驱动的
+  `GL_MAX_TEXTURE_SIZE`。无效尺寸、行跨度或字节数抛出 `ValueError`。
+  进入前请检查并清空已有的 OpenGL 错误。检测到旧错误时方法会读取一个错误、
+  中止上传并抛出 `RuntimeError`。内存分配或驱动操作失败也会抛出 `RuntimeError`。
+
 ## 读取窗口图像
 
 [标签预览](examples/label_preview.xl)先画出十段黑白条纹，再截取一行，逐像素核对扫描结果。窗口可以隐藏，仍需要可用的 OpenGL 显示环境。
