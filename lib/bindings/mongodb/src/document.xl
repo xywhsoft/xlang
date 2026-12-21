@@ -54,6 +54,7 @@ extern "xl_bson_as_int64" @header("mongodb_binding_abi.h") @no_raise @c_const(0)
 extern "bson_equal" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_const(1) func _same(_Bson left, _Bson right) as bool
 extern "bson_concat" @header("mongodb_binding_abi.h") @no_raise @c_const(1) func _concat(_Bson doc, _Bson source) as bool
 extern "xl_bson_parse" @header("mongodb_binding_abi.h") @no_raise @c_span(0,"const char*","size_t") func _parseDoc(string json) as _Bson?
+extern "xl_bson_copy_excluding" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_const(1) func _copyExcluding(_Bson source, _Bson? keys) as _Bson?
 extern "xl_bson_decode" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(0) func _decodeDoc(bytes wire) as _Bson?
 extern "xl_bson_wire" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_result("bytes_view") func _wire(_Bson doc) as bytes
 extern "xl_bson_json_options" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _jsonOptions(_Bson doc, c_uint mode, c_int limit, bool arrayRoot) as point
@@ -181,6 +182,33 @@ export class Document
 
     create(ArrayBuilder builder)
         self.data = builder._takeArray()
+    end
+
+    create(Document source, array<string> exclude)
+        auto input = source.checked()
+        if exclude.length == 0 then
+            self.data = _copyExcluding(input, null)
+        else
+            auto names = Document()
+            try
+                for name in exclude
+                    names.appendNull(name)
+                end
+                self.data = _copyExcluding(input, names.checked())
+            finally
+                names.close()
+            end
+        end
+        if self.data == null then throw RuntimeError "Cannot copy BSON document" end
+    end
+
+    func copy() as Document
+        array<string> none = []
+        return Document(self, none)
+    end
+
+    func copyExcluding(array<string> keys) as Document
+        return Document(self, keys)
     end
 
     static func fromBytes(bytes wire) as Document

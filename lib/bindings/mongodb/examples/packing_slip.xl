@@ -1,0 +1,18 @@
+import mongodb
+
+// Keep prices on the order. Only the item and quantity go to packing.
+func main(...)
+    auto order = mongodb.Document()
+    order.appendString("sku", "A17")
+    order.appendInt32("quantity", 24)
+    order.appendInt32("cost", 135)
+    order.appendString("note", "use shelf B")
+    auto slip = order.copyExcluding(["cost", "note"])
+    assert order.size() == 4
+    order.close()
+    assert slip.size() == 2 and not slip.has("cost") and not slip.has("note")
+    string sku = slip.requireField("sku").asString()
+    int count = int(slip.requireField("quantity").asInt32())
+    slip.close()
+    println("Pack " + sku + " x " + string(count))
+end

@@ -1,0 +1,37 @@
+import mongodb
+
+func main(...)
+    auto source = mongodb.Document()
+    array<string> none = []
+    assert source.copyExcluding(none).size() == 0
+    source.appendNull("")
+    source.appendInt64("编号", int64(37))
+    string payload = "x"
+    for i in range(13)
+        payload += payload
+    end
+    source.appendBinary("blob", string.bytes(payload))
+    bytes original = source.toBytes()
+    assert source.copy().toBytes() == original
+    assert source.copyExcluding(none).toBytes() == original
+    assert source.copyExcluding(["", "编号", "missing"]).requireField("blob").asBinary().length == 8192
+    assert source.copyExcluding(["blob", "编号"]).size() == 1
+    int rejected = 0
+    try
+        source.copyExcluding(["blob", "bad\0name"])
+    catch ValueError
+        rejected += 1
+    end
+    assert source.toBytes() == original
+    auto copy = source.copyExcluding(["blob"])
+    copy.appendString("label", "B17")
+    assert not source.has("label")
+    source.close()
+    try
+        source.copy()
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 2 and copy.requireField("编号").asInt64() == int64(37)
+    println("BSON document copy lifetime ok")
+end

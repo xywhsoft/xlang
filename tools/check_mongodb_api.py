@@ -340,6 +340,14 @@ def main():
         if missing:
             raise ValueError(f'Missing BSON array builder imports: {sorted(missing)}')
         report['typedArrayImports'] = sorted(expected)
+    if 'xl_bson_copy_excluding' in checked:
+        copies = {'bson_copy', 'bson_sized_new', 'bson_copy_to_excluding_noinit',
+                  'bson_copy_to_excluding_noinit_va', 'bson_iter_init_from_data',
+                  'bson_iter_init_find_w_len', 'bson_append_iter'}
+        imported = set(re.findall(r'\bbson_\w+', symbols.decode('utf-8', 'replace')))
+        if not copies <= (names & imported):
+            raise ValueError(f'Missing BSON copy imports: {sorted(copies - (names & imported))}')
+        report['copyImports'] = sorted(copies)
     if 'xl_bson_utf8_at' in checked:
         utf8 = {'bson_utf8_' + suffix for suffix in
                 ('validate', 'escape_for_json', 'get_char', 'next_char', 'from_unichar')}

@@ -1,0 +1,36 @@
+import mongodb
+
+func main(...)
+    auto source = mongodb.Document()
+    auto nested = mongodb.Document()
+    nested.appendString("id", "inner")
+    source.appendString("id", "first")
+    source.appendInt32("keep", 1)
+    source.appendString("ID", "uppercase")
+    source.appendString("id", "last")
+    source.appendBinary("keep", b"a\0b", 128)
+    source.appendDocument("nested", nested)
+    source.appendString("nested.id", "literal")
+    nested.close()
+    auto whole = source.copy()
+    assert source.equal(whole)
+    auto one = source.copyExcluding(["id"])
+    assert one.size() == 5 and not one.has("id") and one.has("ID")
+    auto two = source.copyExcluding(["nested.id", "id"])
+    assert two.size() == 4 and two.findField("nested.id") == null and two.has("nested.id")
+    auto many = source.copyExcluding(["id", "ID", "nested.id", "absent", "id"])
+    assert many.size() == 3
+    source.clear()
+    source.close()
+    auto it = many.fields()
+    many.close()
+    assert it.next() and it.key() == "keep" and it.asInt32() == 1
+    assert it.next() and it.key() == "keep" and it.subtype() == 128
+    assert it.asBinary() == b"a\0b"
+    assert it.next() and it.key() == "nested"
+    assert it.asDocument().requireField("id").asString() == "inner"
+    assert not it.next()
+    assert whole.size() == 7 and whole.requireField("id").asString() == "first"
+    assert whole.copyExcluding(["keep", "id", "ID", "nested.id", "nested"]).size() == 0
+    println("BSON literal projection and duplicate fields ok")
+end

@@ -5,6 +5,17 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 从订单复制装箱单
+
+[装箱单](examples/packing_slip.xl)离线建立订单，保留货号和数量，排除成本和内部备注。
+关闭原订单后，装箱单仍可读取，输出 `Pack A17 x 24`。
+
+- `doc.copy()` 复制整个 BSON 文档。修改或关闭任一份不会影响另一份。
+- `doc.copyExcluding(keys)` 按完整键名排除顶层字段，区分大小写。同名字段全部排除。
+  其余字段保留原有顺序和类型，重复键不会合并。空列表等效于完整复制。
+- `"box.id"` 只匹配包含点号的键，不会移除嵌套文档里的 `id`。键名包含零字节会抛出
+  `ValueError`，输入文档保持原样。需要固定的输出字段时可以用 `appendField` 显式构建。
+
 ## 按字节预览货架标签
 
 [货架预览](examples/shelf_preview.xl)把扫描结果按显示设备的字节预算截取，再为 JSON

@@ -1,6 +1,7 @@
 #include "mongodb_internal.h"
 #include "../include/mongodb_binding_abi.h"
 #include <limits.h>
+#include <stdarg.h>
 #include <string.h>
 
 API bool xl_bson_utf8_validate(xbytesview input, bool allow_null)
@@ -120,6 +121,52 @@ API bson_t *xl_bson_decode(xbytesview bytes)
     bson_t *copy = ok ? bson_copy(&view) : NULL;
     bson_destroy(&view);
     return copy;
+}
+
+// Match libbson's literal, case-sensitive top-level exclusions. The key
+// list is an independent BSON document, never a caller-supplied va_list.
+static void copy_excluding(const bson_t *source, bson_t *output, const char *first, ...)
+{
+    va_list args;
+    va_start(args, first);
+    bson_copy_to_excluding_noinit_va(source, output, first, args);
+    va_end(args);
+}
+
+API bson_t *xl_bson_copy_excluding(const bson_t *source, const bson_t *keys)
+{
+    if (!source) return NULL;
+    if (!keys || bson_empty(keys)) return bson_copy(source);
+    bson_iter_t names;
+    if (!bson_iter_init(&names, keys) || !bson_iter_next(&names)) return NULL;
+    const char *first = bson_iter_key(&names);
+    // A projection may drop the largest field. Bound the initial reserve.
+    bson_t *output = bson_sized_new(source->len < 4096 ? source->len : 4096);
+    if (!output) return NULL;
+    if (!bson_iter_next(&names)) {
+        bson_copy_to_excluding_noinit(source, output, first, (const char *)NULL);
+        return output;
+    }
+    const char *second = bson_iter_key(&names);
+    if (!bson_iter_next(&names)) {
+        copy_excluding(source, output, first, second, (const char *)NULL);
+        return output;
+    }
+    // C varargs cannot accept a dynamic list. Filter in source order and
+    // preserve duplicate fields, binary subtypes and nested documents.
+    bson_iter_t item;
+    if (!bson_iter_init_from_data(&item, bson_get_data(source), source->len)) goto fail;
+    while (bson_iter_next(&item)) {
+        bson_iter_t match;
+        if (bson_iter_init_find_w_len(&match, keys, bson_iter_key(&item), (int)bson_iter_key_len(&item)))
+            continue;
+        if (!bson_append_iter(output, NULL, 0, &item)) goto fail;
+    }
+    return output;
+
+fail:
+    bson_destroy(output);
+    return NULL;
 }
 
 API xbytesview xl_bson_wire(const bson_t *doc)
