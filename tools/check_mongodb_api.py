@@ -49,6 +49,9 @@ def signature(attributes, inputs, result):
     if '@c_outputs(-1,1)' in attributes and result == '(c_int,int64)':
         params.append('int64_t*')
         result = 'c_int'
+    if '@c_outputs(1,2)' in attributes and result == '(int64,c_int)':
+        params.extend(['int64_t*', 'int*'])
+        result = ''
     if '@c_outputs(1,2)' in attributes and result == '(c_uint,c_uint)':
         params.extend(['unsigned int*', 'unsigned int*'])
         result = ''
@@ -64,6 +67,52 @@ def signature(attributes, inputs, result):
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def catalog_evidence(declarations, direct, symbols):
+    """Partition SDK names by ABI evidence. Inline calls need a separate source audit."""
+    groups = {}
+    for entry in declarations:
+        if entry['kind'] == 'FunctionDecl':
+            groups.setdefault(entry['header'], set()).add(entry['name'])
+    names = set().union(*groups.values())
+    if not direct <= names:
+        raise ValueError(f'Undeclared BSON imports: {sorted(direct - names)}')
+    # objdump -p on PE and nm --undefined-only on ELF. Only whole catalog
+    # identifiers count. An adapter export such as xl_bson_visit is unrelated.
+    text = symbols.decode('utf-8', 'replace')
+    if 'The Import Tables' in text:
+        text = text.split('The Import Tables', 1)[1].split('The Export Tables', 1)[0]
+        imported = set()
+        driver = False
+        for line in text.splitlines():
+            if 'DLL Name:' in line:
+                driver = line.split('DLL Name:', 1)[1].strip().lower() in ('libmongoc2.dll', 'libbson2.dll')
+            elif driver:
+                match = re.match(r'^\s*[0-9a-fA-F]+\s+(?:<none>\s+)?[0-9a-fA-F]+\s+([A-Za-z_]\w*)\s*$', line)
+                if match:
+                    imported.add(match[1])
+    else:
+        imported = set(re.findall(r'^\s*[Uw]\s+([A-Za-z_]\w*)(?:@\S+)?[ \t]*$', text, re.M))
+    linked = names & imported
+    if not linked:
+        raise ValueError('No driver imports found in the SDK header catalog')
+    unresolved = names - (direct | linked)
+    return {
+        'scope': 'Public header catalog, including helpers. Signature or import evidence only. '
+                 'Unresolved names may be inline, macro-backed, deprecated or unavailable.',
+        'names': len(names),
+        'directOnly': sorted(direct - linked),
+        'directAndNative': sorted(direct & linked),
+        'nativeOnly': sorted(linked - direct),
+        'unresolved': sorted(unresolved),
+        'byHeader': {
+            header: {'declared': len(items), 'direct': len(items & direct),
+                     'nativeOnly': len((items & linked) - direct),
+                     'unresolved': len(items & unresolved)}
+            for header, items in sorted(groups.items())
+        },
+    }
 
 
 def main():
@@ -206,6 +255,7 @@ def main():
         command = ['objdump', '-p'] if os.name == 'nt' else ['nm', '-D', '--undefined-only']
         symbols = subprocess.check_output([*command, native / metadata['native']['loadName']])
         driver = set(re.findall(r'\bmongoc_\w+', symbols.decode('utf-8', 'replace')))
+        report['catalogEvidence'] = catalog_evidence(catalog['declarations'], direct, symbols)
     if 'src/object_id.xl' in sources:
         expected = set()
         for family in ('oid', 'context'):
@@ -227,6 +277,15 @@ def main():
         if missing:
             raise ValueError(f'Missing BSON array builder imports: {sorted(missing)}')
         report['typedArrayImports'] = sorted(expected)
+    if 'xl_bson_append_time' in checked:
+        dates = {f'bson_{prefix}append_{suffix}' for prefix in ('', 'array_builder_')
+                 for suffix in ('time_t', 'timeval', 'now_utc')}
+        dates.update(('bson_iter_time_t', 'bson_iter_timeval'))
+        imported = set(re.findall(r'\bbson_\w+', symbols.decode('utf-8', 'replace')))
+        missing = dates - ((direct | imported) & names)
+        if missing:
+            raise ValueError(f'Missing BSON time imports: {sorted(missing)}')
+        report['dateTimeImports'] = sorted(dates)
     if 'xl_bson_visit' in checked:
         if 'bson_iter_visit_all' not in names or not re.search(rb'\bbson_iter_visit_all\b', symbols):
             raise ValueError('Missing BSON visitor in the catalog or the native bridge')

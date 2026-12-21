@@ -3,6 +3,71 @@
 #include <limits.h>
 #include <string.h>
 
+// Keep the driver timeval layout private. In 2.5.10 even append_time_t
+// passes through a 32-bit long on Windows. Never silently wrap a date.
+static bool bson_time_parts(int64_t seconds, int micros, int64_t *millis)
+{
+    if (micros < -999999 || micros > 999999 || (micros < 0 && seconds > 0)) return false;
+    int fraction = micros / 1000;
+    // A normalized pre-epoch timeval can have seconds just below MIN/1000.
+    if (seconds < 0 && fraction > 0) {
+        ++seconds;
+        fraction -= 1000;
+    }
+    if (seconds < INT64_MIN / 1000 || seconds > INT64_MAX / 1000 ||
+        (seconds == INT64_MIN / 1000 && fraction < INT64_MIN % 1000) ||
+        (seconds == INT64_MAX / 1000 && fraction > INT64_MAX % 1000)) return false;
+    *millis = seconds * 1000 + fraction;
+    return true;
+}
+
+static bool bson_time_native(int64_t seconds, int micros)
+{
+    // Negative tv_usec is divided by an unsigned constant in the SDK.
+    return micros >= 0 && seconds >= LONG_MIN && seconds <= LONG_MAX;
+}
+
+API bool xl_bson_append_time(bson_t *doc, const char *key, int64_t seconds, int micros)
+{
+    int64_t millis;
+    if (!bson_time_parts(seconds, micros, &millis)) return false;
+    if (!bson_time_native(seconds, micros))
+        return bson_append_date_time(doc, key, -1, millis);
+    if (!micros) return bson_append_time_t(doc, key, -1, (time_t)seconds);
+    struct timeval value = {(long)seconds, micros};
+    return bson_append_timeval(doc, key, -1, &value);
+}
+
+API bool xl_bson_push_time(bson_array_builder_t *builder, int64_t seconds, int micros)
+{
+    int64_t millis;
+    if (!bson_time_parts(seconds, micros, &millis)) return false;
+    if (!bson_time_native(seconds, micros))
+        return bson_array_builder_append_date_time(builder, millis);
+    if (!micros) return bson_array_builder_append_time_t(builder, (time_t)seconds);
+    struct timeval value = {(long)seconds, micros};
+    return bson_array_builder_append_timeval(builder, &value);
+}
+
+API int64_t xl_bson_unix_seconds(const bson_iter_t *iter)
+{
+    return (int64_t)bson_iter_time_t(iter);
+}
+
+API void xl_bson_timeval(const bson_iter_t *iter, int64_t *seconds, int *micros)
+{
+    int64_t value = bson_iter_date_time(iter);
+    if (value / 1000 < LONG_MIN || value / 1000 > LONG_MAX) {
+        *seconds = value / 1000;
+        *micros = (int)(value % 1000) * 1000;
+        return;
+    }
+    struct timeval tv;
+    bson_iter_timeval(iter, &tv);
+    *seconds = tv.tv_sec;
+    *micros = (int)tv.tv_usec;
+}
+
 API bson_t *xl_bson_parse(const char *json, size_t size)
 {
     if (size > INT_MAX || memchr(json, 0, size)) return NULL;

@@ -118,6 +118,7 @@ OFFLINE = {
     'mongodb': {
         'warehouse_uri': 'warehouse stock-check 1500',
         'bson': 'MongoDB BSON example ok',
+        'handoff_delay': 'B-17 late by 2375 ms',
         'bson_batches': '5 records in 3 batches',
         'scan_labels': '15 pieces, 1 scan rejected',
         'pack_orders': '3 parcels 6 pieces',

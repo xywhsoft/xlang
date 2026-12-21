@@ -293,6 +293,10 @@ def main():
                           'test/uri_errors.xl': 'MongoDB URI invalid input and closed handles ok',
                           'test/uri_clients.xl': 'MongoDB URI clients, pool size and policy restoration ok',
                           'examples/warehouse_uri.xl': 'warehouse stock-check 1500'})
+        if 'test/time_parts.xl' in metadata['coverage']['tests']:
+            cases.update({'test/time_parts.xl': 'MongoDB BSON seconds and timeval round trips ok',
+                          'test/time_errors.xl': 'MongoDB BSON time range and recovery ok',
+                          'examples/handoff_delay.xl': 'B-17 late by 2375 ms'})
         if 'test/driver_settings.xl' in metadata['coverage']['tests']:
             cases.update({'test/driver_settings.xl': 'MongoDB driver options and error domains ok',
                           'test/driver_errors.xl': 'MongoDB rejected driver setup and recovered',

@@ -1,0 +1,81 @@
+import mongodb
+
+func main(...)
+    auto doc = mongodb.Document()
+    auto times = mongodb.ArrayBuilder()
+    doc.appendTimestamp("sequence", 13, 1)
+    times.appendUnixSeconds(5)
+    int failures = 0
+    try
+        doc.appendUnixSeconds("t", 9223372036854776)
+    catch ValueError
+        failures += 1
+    end
+    try
+        doc.appendTimeval("t", 9223372036854775, 808000)
+    catch ValueError
+        failures += 1
+    end
+    try
+        doc.appendTimeval("t", -9223372036854776, 191999)
+    catch ValueError
+        failures += 1
+    end
+    try
+        doc.appendTimeval("t", 1, -1000)
+    catch ValueError
+        failures += 1
+    end
+    try
+        doc.appendNowUtc("x\0y")
+    catch ValueError
+        failures += 1
+    end
+    try
+        doc.requireField("sequence").asTimeval()
+    catch ValueError
+        failures += 1
+    end
+    try
+        times.appendUnixSeconds(-9223372036854776)
+    catch ValueError
+        failures += 1
+    end
+    try
+        times.appendTimeval(0, 1000000)
+    catch ValueError
+        failures += 1
+    end
+    try
+        times.appendTimeval(-1, -1000000)
+    catch ValueError
+        failures += 1
+    end
+    assert failures == 9 and doc.size() == 1
+    times.appendTimeval(6, 123)
+    auto row = times.build()
+    assert row.size() == 2 and row.requireField("1").asDateTime() == 6000
+    row.close()
+    times.close()
+    doc.appendUnixSeconds("valid", 10)
+    auto expired = doc.requireField("valid")
+    expired.close()
+    doc.close()
+    try
+        expired.asUnixSeconds()
+    catch RuntimeError
+        failures += 1
+    end
+    try
+        times.appendTimeval(0, 0)
+    catch RuntimeError
+        failures += 1
+    end
+    try
+        doc.appendUnixSeconds("t", 0)
+    catch RuntimeError
+        failures += 1
+    end
+    assert failures == 12
+    println("MongoDB BSON time range and recovery ok")
+end

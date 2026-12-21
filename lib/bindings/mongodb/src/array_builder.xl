@@ -9,6 +9,7 @@ extern "bson_array_builder_append_int32" @header("mongodb_binding_abi.h") @no_ra
 extern "bson_array_builder_append_int64" @header("mongodb_binding_abi.h") @no_raise func _pushInt64(_ArrayNative builder, int64 value) as bool
 extern "bson_array_builder_append_double" @header("mongodb_binding_abi.h") @no_raise func _pushDouble(_ArrayNative builder, c_double value) as bool
 extern "bson_array_builder_append_bool" @header("mongodb_binding_abi.h") @no_raise func _pushBool(_ArrayNative builder, bool value) as bool
+extern "xl_bson_push_time" @header("mongodb_binding_abi.h") @no_raise func _pushTime(_ArrayNative builder, int64 seconds, c_int micros) as bool
 extern "bson_array_builder_append_date_time" @header("mongodb_binding_abi.h") @no_raise func _pushDateTime(_ArrayNative builder, int64 value) as bool
 extern "bson_array_builder_append_timestamp" @header("mongodb_binding_abi.h") @no_raise func _pushTimestamp(_ArrayNative builder, c_uint value, c_uint increment) as bool
 extern "bson_array_builder_append_now_utc" @header("mongodb_binding_abi.h") @no_raise func _pushNowUtc(_ArrayNative builder) as bool
@@ -79,6 +80,14 @@ export class ArrayBuilder
 
     func appendBool(bool value)
         _appended(_pushBool(self.checked(), value))
+    end
+
+    func appendUnixSeconds(int64 seconds)
+        _appended(_pushTime(self.checked(), seconds, 0))
+    end
+
+    func appendTimeval(int64 seconds, c_int micros)
+        _appended(_pushTime(self.checked(), seconds, micros))
     end
 
     func appendDateTime(int64 value)

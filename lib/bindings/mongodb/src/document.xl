@@ -64,6 +64,10 @@ extern "bson_append_int32" @header("mongodb_binding_abi.h") @no_raise func _addI
 extern "bson_append_int64" @header("mongodb_binding_abi.h") @no_raise func _addInt64(_Bson doc, string key, c_int length, int64 value) as bool
 extern "bson_append_double" @header("mongodb_binding_abi.h") @no_raise func _addDouble(_Bson doc, string key, c_int length, c_double value) as bool
 extern "bson_append_bool" @header("mongodb_binding_abi.h") @no_raise func _addBool(_Bson doc, string key, c_int length, bool value) as bool
+extern "bson_append_now_utc" @header("mongodb_binding_abi.h") @no_raise func _addNowUtc(_Bson doc, string key, c_int length) as bool
+extern "xl_bson_append_time" @header("mongodb_binding_abi.h") @no_raise func _addTime(_Bson doc, string key, int64 seconds, c_int micros) as bool
+extern "xl_bson_unix_seconds" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _readUnixSeconds(_Iter fields) as int64
+extern "xl_bson_timeval" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_outputs(1,2) func _readTimeval(_Iter fields) as (int64,c_int)
 extern "bson_append_date_time" @header("mongodb_binding_abi.h") @no_raise func _addDateTime(_Bson doc, string key, c_int length, int64 value) as bool
 extern "bson_append_timestamp" @header("mongodb_binding_abi.h") @no_raise func _addTimestamp(_Bson doc, string key, c_int length, c_uint value, c_uint extra) as bool
 extern "bson_append_null" @header("mongodb_binding_abi.h") @no_raise func _addNull(_Bson doc, string key, c_int length) as bool
@@ -304,6 +308,21 @@ export class Document
     func appendBool(string key, bool value)
         _validate(key)
         _appended(_addBool(self.checked(), key, -1, value))
+    end
+
+    func appendNowUtc(string key)
+        _validate(key)
+        _appended(_addNowUtc(self.checked(), key, -1))
+    end
+
+    func appendUnixSeconds(string key, int64 seconds)
+        _validate(key)
+        _appended(_addTime(self.checked(), key, seconds, 0))
+    end
+
+    func appendTimeval(string key, int64 seconds, c_int micros)
+        _validate(key)
+        _appended(_addTime(self.checked(), key, seconds, micros))
     end
 
     func appendDateTime(string key, int64 value)
@@ -688,6 +707,15 @@ export class Fields
 
     func asDateTime() as int64
         return _readDateTime(self.require(BSON_TYPE_DATE_TIME))
+    end
+
+    func asUnixSeconds() as int64
+        return _readUnixSeconds(self.require(BSON_TYPE_DATE_TIME))
+    end
+
+    // libbson splits negative millisecond values by truncating toward zero.
+    func asTimeval() as (int64,c_int)
+        return _readTimeval(self.require(BSON_TYPE_DATE_TIME))
     end
 
     func asTimestamp() as (c_uint,c_uint)

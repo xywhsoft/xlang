@@ -1,0 +1,53 @@
+import mongodb
+
+func verify(mongodb.Fields field, int64 milliseconds, int64 whole, c_int fraction)
+    assert field.asDateTime() == milliseconds
+    assert field.asUnixSeconds() == whole
+    auto seconds, micros = field.asTimeval()
+    assert seconds == whole and micros == fraction
+    auto copy = mongodb.Document()
+    copy.appendTimeval("copy", seconds, micros)
+    assert copy.requireField("copy").asDateTime() == milliseconds
+    copy.close()
+    field.close()
+end
+
+func main(...)
+    auto record = mongodb.Document()
+    record.appendUnixSeconds("epoch", 0)
+    record.appendTimeval("µs", 23, 999999)
+    record.appendTimeval("before", -1, 999999)
+    record.appendTimeval("early", -2, 123456)
+    record.appendUnixSeconds("future", 4102444800)
+    record.appendTimeval("old", -4102444800, 501123)
+    record.appendTimeval("last", 9223372036854775, 807999)
+    record.appendTimeval("first", -9223372036854776, 192999)
+    record.appendNowUtc("now")
+    auto raw = record.toBytes()
+    record.close()
+    auto restored = mongodb.Document(null, raw)
+    verify(restored.requireField("epoch"), 0, 0, 0)
+    verify(restored.requireField("µs"), 23999, 23, 999000)
+    verify(restored.requireField("before"), -1, 0, -1000)
+    verify(restored.requireField("early"), -1877, -1, -877000)
+    verify(restored.requireField("future"), 4102444800000, 4102444800, 0)
+    verify(restored.requireField("old"), -4102444799499, -4102444799, -499000)
+    verify(restored.requireField("last"), 9223372036854775807, 9223372036854775, 807000)
+    verify(restored.requireField("first"), -9223372036854775807 - 1, -9223372036854775, -808000)
+    assert restored.requireField("now").asUnixSeconds() > 0
+    auto times = mongodb.ArrayBuilder()
+    times.appendUnixSeconds(12)
+    times.appendTimeval(12, 123456)
+    times.appendTimeval(4102444800, 1000)
+    times.appendTimeval(0, -999000)
+    auto entries = times.build()
+    times.close()
+    verify(entries.requireField("0"), 12000, 12, 0)
+    verify(entries.requireField("1"), 12123, 12, 123000)
+    verify(entries.requireField("2"), 4102444800001, 4102444800, 1000)
+    auto retained = entries.requireField("3")
+    entries.close()
+    restored.close()
+    verify(retained, -999, 0, -999000)
+    println("MongoDB BSON seconds and timeval round trips ok")
+end

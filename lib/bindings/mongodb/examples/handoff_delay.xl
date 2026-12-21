@@ -1,0 +1,25 @@
+import mongodb
+
+// Combine a scheduled Unix second and a scanner's microsecond clock.
+// Store UTC instants as BSON dates. Calculate the delay after a wire round trip.
+func main(...)
+    auto scan = mongodb.Document()
+    scan.appendString("parcel", "B-17")
+    scan.appendUnixSeconds("due", 1700000000)
+    scan.appendTimeval("handedOff", 1700000002, 375842)
+    auto wire = scan.toBytes()
+    scan.close()
+    auto event = mongodb.Document(null, wire)
+    int64 due = event.requireField("due").asDateTime()
+    auto handoff = event.requireField("handedOff")
+    int64 delay = handoff.asDateTime() - due
+    auto seconds, micros = handoff.asTimeval()
+    assert seconds == 1700000002 and micros == 375000
+    if delay > 0 then
+        println(event.requireField("parcel").asString() + " late by " + string(delay) + " ms")
+    else
+        println("On time")
+    end
+    handoff.close()
+    event.close()
+end

@@ -5,6 +5,23 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 计算交接延误
+
+[包裹交接](examples/handoff_delay.xl)把排班系统给出的 Unix 秒和扫码器返回的秒、微秒
+保存为 BSON 日期，经二进制往返后计算出 B-17 延误 2375 毫秒。示例无需数据库。
+
+- `Document.appendUnixSeconds(key, seconds)` 写入整秒。`appendTimeval(key, seconds, micros)`
+  接受常规的 0 到 999999 微秒并截去不足一毫秒的部分。数组用 `ArrayBuilder` 的同名方法，
+  去掉键名。两类对象均有 `appendNowUtc`，使用驱动的当前 UTC 时间，精度为秒。
+- `Fields.asDateTime()` 保留有符号 64 位毫秒。`asUnixSeconds()` 向零截断。
+  `asTimeval()` 按 libbson 的除法和余数规则拆分。例如纪元前 1 毫秒得到
+  `(0, -1000)`。写回时允许秒数不大于零且微秒在 -999999 到 -1 之间。
+  `BSON_TYPE_TIMESTAMP` 是独立的逻辑时钟类型，读取它请使用 `asTimestamp()`。
+- 2.5.10 在 Windows 通过 32 位 `long` 传递 `timeval.tv_sec`。显式日期超出其范围或
+  写回负微秒时，绑定直接使用毫秒，避免秒数回绕和微秒的无符号除法。超过 BSON 毫秒范围
+  会抛出 `ValueError`，文档内容和数组下标保持不变。`appendNowUtc` 沿用当前 SDK 的系统时间
+  转换限制，Windows 上处理 2038 年以后的日期请传显式值。
+
 ## 按操作类型执行客户端命令
 
 [探测选定的读取服务器](examples/server_probe.xl)从 `XLANG_MONGODB_URI` 创建连接，用
