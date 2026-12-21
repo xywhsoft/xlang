@@ -71,7 +71,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 634 个、Linux x64 有 632 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 638 个、Linux x64 有 636 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -84,7 +84,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | MongoDB | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-collection-bulk-20261221.json) | 51 | 51 |
 | MySQL | [2.8.0](../dev/release-materials/provenance/extlib-api-parity-mysql-async-bulk-20261220.json) | 32 | 32 |
 | PostgreSQL | [2.16.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-pipeline-20261221.json) | 40 | 40 |
-| RabbitMQ | [2.15.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-update-20261220.json) | 44 | 44 |
+| RabbitMQ | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-tcp-ownership-20261221.json) | 48 | 48 |
 | RocksDB | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-events-20261220.json) | 70 | 68 |
 | FreeType | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-freetype-pfr-20261219.json) | 45 | 45 |
 | GLAD | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-glad-inventory-20261221.json) | 24 | 24 |
@@ -865,6 +865,14 @@ Windows x64 和 Linux x64 各通过 24 个静态检查、JIT 和独立 AOT 用�
 内置 OAuth 设备授权和 Kerberos 登录回归。Windows SSPI 实测覆盖了无凭据的拒绝路径。
 两个锁定版本的 **193 个原有公开 C 函数**均有 xlang 映射。类型、字段、常量与回调继续逐项验收。
 [2.11.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-fast-path-20261205.json)
+
+## RabbitMQ 2.17.0 接入现有 TCP 连接
+
+[连接交接](../lib/bindings/rabbitmq/examples/check_broker.xl) 将尚未传输 AMQP 数据的套接字交给 `ProtocolConnection.fromTcp`。默认复制句柄，使用 `takeOwnership=true` 可在创建成功后转移所有权。复制的句柄共享流与非阻塞模式，原调用方需要停止读写。
+
+[双端各 48 项验收](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-tcp-ownership-20261221.json)验证先关闭任一方后，保留的一方仍可接收协议响应。原生回环测试覆盖所有权移交、套接字包装分配失败、监听端、未连接的 TCP 及已连接的 UDP 被拒绝，核对真实协议头和句柄的释放。套接字必须是独占的明文 TCP 流，跨进程句柄和既有 TLS 流不适用。
+
+本次验收还覆盖TLS 配置和引擎选择。这些用例在 2.17.0 的完整套件中运行，中间版本没有单独计入双平台验收。
 
 ## RabbitMQ 2.15.0 连接续期和错误分层
 
