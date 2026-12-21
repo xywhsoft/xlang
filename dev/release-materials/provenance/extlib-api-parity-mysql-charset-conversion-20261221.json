@@ -1,0 +1,2620 @@
+{
+  "schema": 1,
+  "date": "2026-12-21",
+  "package": "mysql",
+  "version": "2.19.1",
+  "status": "candidate",
+  "previousCandidate": "extlib-api-parity-mysql-async-bulk-20261220.json",
+  "baseRevision": "ae5d38b98c8a29e1a3efce315022d585e9c3c2bd",
+  "linuxBuildInputsSha256NormalizedLF": {
+    "lib/bindings/mysql/README.md": "a8a86a013d01ceab727615d3426dd158ac8ee96e05a1de87638db1a86d3ffde5",
+    "lib/bindings/mysql/examples/async_arrivals.xl": "5f28bb9915566ed0df08c12442064c071dbec319c03f15b4c7963fe009f03d8b",
+    "lib/bindings/mysql/examples/async_pick.xl": "2bafcc33ee457ecd9b03a3ad24b21ca89a7cbbe77d9f3cd0b0a5725906cdcf56",
+    "lib/bindings/mysql/examples/async_reports.xl": "9ef2539af9901fd885f9fcaba1a32cf5aa871694a68d10fdfd5b0f4ae5128b17",
+    "lib/bindings/mysql/examples/async_restock.xl": "98dbcde0773f3f04b16f7be75dfc662c21ce07bcfa9c9d51d831a59c340e2cb7",
+    "lib/bindings/mysql/examples/async_warehouse.xl": "878021e1c9eae698a6f25a7aca99d63e9a46dda91ff9e92b2c0e4fcdacfa363f",
+    "lib/bindings/mysql/examples/batch_tags.xl": "5c5027433603758f2673799f871f4ab3adb9c2759bb821282376e7a460294927",
+    "lib/bindings/mysql/examples/bulk_stock.xl": "df5dd0c5877f70f5060ee7955ffe098a12e5e6032edb763999abf881b3564539",
+    "lib/bindings/mysql/examples/check_import.xl": "f341a5fe61180c90815de611f1b717521571d780cc72cdb8954f4bf2086230f4",
+    "lib/bindings/mysql/examples/compare_offers.xl": "eba252d0b2cbed971ebb9d15fc09ed40905906ca44ab6f9ca829a2d2e42e8140",
+    "lib/bindings/mysql/examples/delivery_columns.xl": "11ec2199518d683f01c40f80d11abbf4e90e3a4320d63a5b64813f17ff9b9d68",
+    "lib/bindings/mysql/examples/dispatch_session.xl": "36328e472d1f794f71c6204811cbed168892f87d6a158712292e6e2f703a2dd0",
+    "lib/bindings/mysql/examples/freight_quote.xl": "152319a3ed02206eb04c21d328a5684ba0d337a4cc59e3ee474ae34748c618dd",
+    "lib/bindings/mysql/examples/inbound_csv.xl": "15dc00d6997d9dbd65f5d9c6105f39701815f86522c038eeff888cf36f1af670",
+    "lib/bindings/mysql/examples/label_payload.xl": "9e8ab41b5e98cb10a17537daf8f40e68d91d3164012c2cf3544e34c51994bfd3",
+    "lib/bindings/mysql/examples/prepared_query.xl": "f1eadb40e1ba766c0d448a33946e75c6601c8aff56028848bc1436a3c841e961",
+    "lib/bindings/mysql/examples/print_label.xl": "2fc61c74e7f67aee973fdf7ab05cdc9f080496dbbfb940d94a8e6cf16571885c",
+    "lib/bindings/mysql/examples/query.xl": "5fa41f8f58652598951b4e3fae35633d85eeeb390662c7493c79ad4e34b6103c",
+    "lib/bindings/mysql/examples/read_pages.xl": "6b65b6813fadad8bc8483db7301dc5eb28fb2aab7907254a7e9995bdbc155805",
+    "lib/bindings/mysql/examples/stream_report.xl": "4ddd8678a6258952e1f343cdccef7aa03ca55ee3461dbe5137264a5a991ae24d",
+    "lib/bindings/mysql/examples/warehouse_totals.xl": "8f1c1f5ce9dfa91458aeca3710015f902812adbdf04c432322f519ec5c40efd7",
+    "lib/bindings/mysql/include/mysql_binding_abi.h": "f4e1fbef0b1bb35f9de61d9ddc960fb2958fedad71502d1621ba92a24b1220fa",
+    "lib/bindings/mysql/native/mysql_async.inc": "363877d26e088971e65b827cc0b41f2b615c15f50056e2ad47e2dad50949b4cf",
+    "lib/bindings/mysql/native/mysql_async_statement.inc": "cf8c2834c2019a5b58d8aed7f6299533bf906c08f2d07c1d461a13de22446fe9",
+    "lib/bindings/mysql/native/mysql_attributes.inc": "91f8f2699b6681285a0c84a81350c7edc40df59735f51416b1f6d12d89b4fc0b",
+    "lib/bindings/mysql/native/mysql_binding.c": "6f8dd60ecd695142c3c96940c41accdc55a575fad4c83c27d70699b22635c988",
+    "lib/bindings/mysql/native/mysql_bulk.inc": "625bf8767fa313d3e3400829ac3b78bd47e09f7cb52f66fb878d3cf9c0b804b8",
+    "lib/bindings/mysql/native/mysql_charset.inc": "baefb0003fe4ad7f713dd68d59018c371c04399e86656f0c6835312a6bcd45f1",
+    "lib/bindings/mysql/native/mysql_local_input.inc": "f7e951f4ba4ea50015542c4ddd34e9fed70a959c561f213914be183b4d964229",
+    "lib/bindings/mysql/native/mysql_results.inc": "8c197b492616393056771b4174ff4e0509c4fa7bd571632e13cb21eef68d8437",
+    "lib/bindings/mysql/native/mysql_statement.inc": "7fff71a66dbbbde632160641c1508f791bba84095c2fbce6d39d842353b2c0c4",
+    "lib/bindings/mysql/native/statement_test.c": "afff9dd10ab23bbb484385461c02e58241072c07cbf7a25f99caa9610afe2024",
+    "lib/bindings/mysql/src/async.xl": "91ae65dfbe0b5cf7dd3e0e3c1d5942594c49a8ba927b5492eec8b0d24b82f268",
+    "lib/bindings/mysql/src/attributes.xl": "f1a19dbe9fe8cd5c3cc28e667d3027dbcc7b8521c49f962ea9a8a2a3b8acd077",
+    "lib/bindings/mysql/src/charset.xl": "9e8120df83a4e4615693d0567288e0d840831fd70ee5be36cca0c181126164d4",
+    "lib/bindings/mysql/src/fields.xl": "1bf477757906e46c0a9587019c328502dfd680896d753d33fce722b77474294e",
+    "lib/bindings/mysql/src/mysql.xl": "52e8a06042f5ed734cc32e96835e5e375308682496f0c6802f5aaf7819b1a94a",
+    "lib/bindings/mysql/src/rows.xl": "c1be4f61000b8be09599642f4b6a8c7d56eea0724fdbb166cd9eba4f837a41a6",
+    "lib/bindings/mysql/src/statement.xl": "6ebab00704d3a66290af707de5aaedcd652178485a9023bd5b8dbdfe73ca4259",
+    "lib/bindings/mysql/test/async.xl": "87bd20f092d428a63144415b405ec906b120d3f81b4b332f06fec32e8d4dde1c",
+    "lib/bindings/mysql/test/async_bulk.xl": "198deb9d8f2a97f0355f142d7ab9176175151453c54a1708d7b1a1d904556aff",
+    "lib/bindings/mysql/test/async_bulk_errors.xl": "2092dc25dae0f36b2a7d0ca2910f5e2c9e480ae1f5e37510582cd3969cc78942",
+    "lib/bindings/mysql/test/async_catalog.xl": "dfbeed010d6be3ce67139438b70bd60d9b68dcd0ddb759d862d3da9556e949d5",
+    "lib/bindings/mysql/test/async_lifetime.xl": "8062d8cdca61722f5f8af74e3938b8c971ba30761f82ddbbd4f701161671d237",
+    "lib/bindings/mysql/test/async_multi_switch.xl": "e1ca0e390b9df1abd68542cc6562bee7e63f292150e722547d17cd055bfa9f07",
+    "lib/bindings/mysql/test/async_multiple.xl": "eda0a3e539526c2bd12193c9d7baa12e3c503afc12dccb815752d0302e01e78a",
+    "lib/bindings/mysql/test/async_named.xl": "42718d42157f025ad9e55bf59a7c5f63da2a1984e24385fc9770e23d14125da8",
+    "lib/bindings/mysql/test/async_named_results.xl": "efb0baa3eadb233a5baee200381752641572cec86292aa81f663df901d2d137f",
+    "lib/bindings/mysql/test/async_pending.xl": "d3fea5152ca671d622bbe1524ff726445fcf9a18bf5d8874a1195d61d04a0ab5",
+    "lib/bindings/mysql/test/async_pending_close.xl": "7d189c8e7734ecdd0254a4c42cf23304d292b0af5a7eb12852f24e0485aee995",
+    "lib/bindings/mysql/test/async_pending_groups.xl": "4a6d0d5fccb9e3d3500f7d8fa4008a50038421d8f6a3f463aa31d583120343d9",
+    "lib/bindings/mysql/test/async_reset_connection.xl": "e218ce08d31607c34e1e4e16ede9f162547d9ca46d56195d9ba9461083ce99f7",
+    "lib/bindings/mysql/test/async_statement.xl": "b314b864833c28ed7e2db6ab8c5748cb8f5d265e3db1094c8cd50b0af2d7cc02",
+    "lib/bindings/mysql/test/async_statement_groups.xl": "ccf3ab962612b37622fe38c01bb37ed66fc790717fd26647eaf5075934f74690",
+    "lib/bindings/mysql/test/async_statement_lifetime.xl": "aefdbb7048809090d5eba89a1e9051ad462ebb2c9930c95922ef1d3134f055aa",
+    "lib/bindings/mysql/test/async_stream.xl": "612c155f75a956a653540afaba2da7e15880a64e0308ed95d2aae7e528cdfc2c",
+    "lib/bindings/mysql/test/async_stream_groups.xl": "753cf21abb525adb50696e58a8afbb88d33a6be7f0be63e8bf64195e0feb196b",
+    "lib/bindings/mysql/test/attribute_errors.xl": "049adf1e44b5fb34539af8026ba02acc06553efb1d853bb88fb5d28c9abfe0c3",
+    "lib/bindings/mysql/test/attribute_sessions.xl": "dde92d0856394a243d28b0d864be9360bfe970024f0b09bdd4aa40e9436ee51e",
+    "lib/bindings/mysql/test/bulk.xl": "007ce8717ef776b83ffaaea4168b5c874ea1e3d81cd448aabdc172011c2162c2",
+    "lib/bindings/mysql/test/bulk_errors.xl": "7b16b6be51471b87d8dc54351ebc9fbd495f2712de9a74db519e9054c9eb7544",
+    "lib/bindings/mysql/test/catalog.xl": "b6ed825e558940f50dfaa15206d6ad35369fe318e718af6ecbc418e867e63dea",
+    "lib/bindings/mysql/test/catalog_errors.xl": "6d164aff8804edacf82d2fb65c876797d151420c66781a54cabf05ac74464ecf",
+    "lib/bindings/mysql/test/charsets.xl": "934e6954bc30a166fd710e8cc79710017366d6aee8ab362946cd0ab5522fde01",
+    "lib/bindings/mysql/test/connection_attributes.xl": "add5bd232cc6ef9b0908b80a34ffecb6edb8ff34efb9df135642e6032b6de336",
+    "lib/bindings/mysql/test/conversion.xl": "7ca109706e1fc06630914212f47000015bf28ad6c4e5eea98f1a46a16ba53bee",
+    "lib/bindings/mysql/test/conversion_errors.xl": "9b3072b404a49a679298138b62880619a3e63c7b25da9096d162cd40638ad1cc",
+    "lib/bindings/mysql/test/direct.xl": "41ee7d82cab2cc7d61df8a6aaef51a382a2fe4b5afce1183772f173c114faf4b",
+    "lib/bindings/mysql/test/direct_groups.xl": "bb4f4f0f00f63e6616603ebaae007be86c8e7b006f67cf923475504b3dc37b5e",
+    "lib/bindings/mysql/test/escape_mode.xl": "c2eb6b07dfc6d4d8cf85a8ec9305a842928a6243de599113d7c1f39e61fc957b",
+    "lib/bindings/mysql/test/integration.xl": "b176eb939271d599df0d021cbdab675d6f1f3deb174f16fbf2b37014d1221418",
+    "lib/bindings/mysql/test/local_input.xl": "716eb03c54b951d2ed4d81bf0479fbccafa009aa497e5f35385009cb58ac3100",
+    "lib/bindings/mysql/test/local_input_errors.xl": "c702d92196b74688080ccde656bced476e47c29cf787f059b47b192ac608545e",
+    "lib/bindings/mysql/test/multi_switch.xl": "2d374df28ac5ffec84bec765b2e8936ec612d1b4395c515548e0d9efc466d236",
+    "lib/bindings/mysql/test/multiple.xl": "be5cf93926acf2bf4707132b03684a5e6be750a96e9690a7f0f534c6c8ae5ab2",
+    "lib/bindings/mysql/test/pending_groups.xl": "cdd2faf83321de06898c51398a34966977c28a9169fd339a69a7f4e5d9db8e91",
+    "lib/bindings/mysql/test/pending_lifetime.xl": "84de6cee9645b298cc1193099459259ec783882589895dff7cfad5f1a6f1b366",
+    "lib/bindings/mysql/test/pending_query.xl": "111fda54ef5e6906c65b4c634dc7d380f8013dc0b6100418db1d28f7df0a0002",
+    "lib/bindings/mysql/test/prepared.xl": "bd932861141a7ffd923220ccbc71f92e470787a67475fa505bcdc467b736a005",
+    "lib/bindings/mysql/test/prepared_rows.xl": "c0f9011ee377454b152ee70810f30f2f5c2d524dba03d2bac4920e7df8f0412a",
+    "lib/bindings/mysql/test/prepared_rows_groups.xl": "067c2e174218e5dc229e52002e8b4361dec9528b90c7fcdebeb01ffe4588d7cf",
+    "lib/bindings/mysql/test/prepared_rows_lifetime.xl": "3f3d9ebf38c3d766cb978680e6235b1931236d7a374650939eca31d8dce8cdba",
+    "lib/bindings/mysql/test/procedures.sql": "049bcaae0c1fce17077201dea6b501ed68a54df3a3e82a0e64b01088bb2ae248",
+    "lib/bindings/mysql/test/procedures.xl": "667219a56b7211b3777c4a92acec8f89c1af4cfd42c4686a03af95c67a73dd87",
+    "lib/bindings/mysql/test/reset_connection.xl": "83f114dd67c5d06f3c1fdcf2a6f396f1c7a9d9977ed87701e01409ec85759aef",
+    "lib/bindings/mysql/test/rows.xl": "ebea1ce15b8cdb66610cba2d493c290d701bacaafb0ed71c69e64260fa699d3a",
+    "lib/bindings/mysql/test/session_changes.xl": "f6108e2d0816a4f7a0245404965a1025326c39bd459ebeaab9297e12c7ccfc12",
+    "lib/bindings/mysql/test/session_info.xl": "48bffdaf45cce0e592b0d54502021dd3e6ec1ef741ef489c1a7ef3b73cc556b3",
+    "lib/bindings/mysql/test/statement_attributes.xl": "988196dde41f321fb0bbfa5ae028effd24ec2cb3dad1cb233281436fc8d522ab",
+    "lib/bindings/mysql/test/statement_fields.xl": "6791d8b07ab5788a0d78a539544653d8787d2a1f7d6f5e97e43c28ecfefe14f8",
+    "lib/bindings/mysql/test/statement_lifetime.xl": "ae06f177d116304e594b8322e339d9c7dd40921c89402d10f77f2c500452c698",
+    "lib/bindings/mysql/test/transactions.xl": "7bc6d6f5e6d02b044224ddef4e8d979fe59575ef43c6b97178686438da42e155",
+    "tools/check_mysql_api.py": "72f5eb4ee082895c1e540e09feed1e0b10b00004c1a5801f9a578c0eea203346",
+    "tools/check_native_extlib.py": "964c17a9ffc1de8d54fade3cae42aa881704df67f36c88920f3838238a929d4d",
+    "tools/stage_service_extlib.py": "4dfa598391771d9757580775cdc1bef7678c0b613ff5d36ae6082218d09088f3"
+  },
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  },
+  "upstream": {
+    "inputs": {
+      "win_x64": {
+        "mariadb-connector-c-v3.4.11.tar.gz": "7cdb35c571dd0c187f806f569285829d31b4aba4feb93957a034b0b1e887e276"
+      },
+      "linux_x64": {
+        "libmariadb-dev_1%3a11.8.6-5ubuntu0.1_amd64.deb": "046fb870306fb06e68725ca5ffc53389b32c82c89a784a02ed1cc7bad77d4258",
+        "libmariadb3_1%3a11.8.6-5ubuntu0.1_amd64.deb": "2fad2752a681ea59b5ba0b16733726c5e16ef31b595d803e4d8279b019cc51e8"
+      }
+    },
+    "options": {
+      "win_x64": {
+        "WITH_SSL": "SCHANNEL",
+        "WITH_CURL": "OFF",
+        "CLIENT_PLUGIN_CACHING_SHA2_PASSWORD": "STATIC",
+        "CLIENT_PLUGIN_SHA256_PASSWORD": "STATIC"
+      }
+    },
+    "runtime": "Unchanged local 2.0.0 Connector/C libraries, plugin files and license notices. Only candidates were staged.",
+    "versions": {
+      "win_x64": "3.4.11",
+      "linux_x64": "3.4.9 (Ubuntu 1:11.8.6-5ubuntu0.1)"
+    }
+  },
+  "fixture": {
+    "server": "MySQL 8.4.13 in two fresh, in-memory Linux x64 QEMU guests. Host TCP forwarded to one guest only on Windows loopback. Linux used a Unix socket in the second guest. Both servers confirmed shutdown.",
+    "input_sha256": {
+      "libaio1t64_0.3.113-8build1_amd64.deb": "b8e32a2b871e65a85b3dd882b096a0a3020006bea74233479b0b08543b6808df",
+      "libgoogle-perftools4t64_2.18.1-1_amd64.deb": "62cd52ab2f569f26d6a6db26cb9963191f24196bef7b4d25762aca6cdc94e856",
+      "libnuma1_2.0.19-1build1_amd64.deb": "af7bc28b60948609a36719c249a89aef834812833909774538c19f9d984bef31",
+      "libprotobuf-lite32t64_3.21.12-15ubuntu1.1_amd64.deb": "3ab7fea022b0fbdc8a28173eb1461136976bb68c0d4d24e7700785a867933ebc",
+      "mysql-client-core_8.4.13.1-0ubuntu0.26.04.1_amd64.deb": "c1ef9146e985b55a6231bc2384aafce4053f29ea621f437d73e744ff55428042",
+      "mysql-server-core_8.4.13.1-0ubuntu0.26.04.1_amd64.deb": "72a477924fb909c669701f3dd9207377922d100179adf089f4d8dff8d36c604a"
+    },
+    "setup": "Run test/procedures.sql once in a fresh fixture. Set XLANG_MYSQL_PROCEDURES=1."
+  },
+  "bulkFixture": {
+    "server": "Debian MariaDB 10.11.18. Dedicated temporary-table account, isolated datadir. Windows loopback TCP with TLS, Linux local Unix socket.",
+    "debianInputSha256": {
+      "libaio1_0.3.113-4_amd64.deb": "d1476e4beab3d85f8a7d31de94c27472711ed3ef399ce70708e24b259426125b",
+      "liburing2_2.3-3_amd64.deb": "c23077e3640e6cb4b819c134b3f41d5cf21b3edac099654b1b4142c3069a39a3",
+      "mariadb-common_10.11.18-0+deb12u1_all.deb": "9c6218e7a85f388dfab90660a2ba089fb798b72116f1693534547fcd20b429c6",
+      "mariadb-server-core_10.11.18-0+deb12u1_amd64.deb": "46de441b75f8c10b6ca6c9f03335749b20b583f26737e51fecc9820b6bf24576"
+    }
+  },
+  "catalogRetry": "The previous Linux run of catalog.xl failed a combined SELECT-status and default-value assertion. In this build only synchronous or asynchronous field-list queries copy MYSQL_FIELD.def. The test separately checks status, an empty SELECT, stored defaults and ordinary query fields. The earlier failure is not counted as a pass.",
+  "coverage": [
+    "Read column defaults only for COM_FIELD_LIST and check the distinction between a stored value from an INSERT and the originating column metadata.",
+    "Use default and session-specific byte escaping. Exercise embedded zeroes, quotes, backslash, CR, LF, Ctrl-Z, UTF-8 and alternating NO_BACKSLASH_ESCAPES. Read the text label back on the same connection. Reject a busy or closed session.",
+    "Check driver charset conversion in bounded buffers including zero capacity, unknown names, copied partial output and the unsupported-driver branch. A driver built without iconv reports ENOTSUP. In that case conversion success and partial conversion are not claimed. Simulate bridge allocation failure and reject sizes that overflow the escape buffer."
+  ],
+  "remaining": [
+    "User-defined callbacks and row-stride bindings, driver options, plugin coverage, cancellation while negotiating TLS, resolver behavior and complete allocation/lifecycle audit remain open. Only one operation per connection may be active at a time."
+  ],
+  "qualification": {
+    "win_x64": {
+      "receipt": {
+        "package": "mysql",
+        "platform": "win_x64",
+        "backend_version": "MariaDB Connector/C 3.4.11",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+          "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+          "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+        },
+        "manifest_sha256": "5e31fee811adcc2c91f87bef41538cf59e78945e9b7bb58817f53b50f92ff5a4",
+        "native_sha256": {
+          "libmariadb.dll": "bd8f8303076be45535a7d0db8eccbda4c322a769555892197766636f024c5483",
+          "xlang_mysql.dll": "1bfef2da07214894d6c017d4694af5883f5c53fa6be74cb444e4d3f87b898360"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {
+          "test/procedures.sql": "e59d817b7cfe6ddcc2a3d1a947ca47e7e2aaf107421e81213386a9b17ee5e60f"
+        },
+        "source_sha256": {
+          "src/async.xl": "91ae65dfbe0b5cf7dd3e0e3c1d5942594c49a8ba927b5492eec8b0d24b82f268",
+          "src/attributes.xl": "f1a19dbe9fe8cd5c3cc28e667d3027dbcc7b8521c49f962ea9a8a2a3b8acd077",
+          "src/charset.xl": "9e8120df83a4e4615693d0567288e0d840831fd70ee5be36cca0c181126164d4",
+          "src/fields.xl": "9c726ebad96fccfe0f486674e2ff63696501d18dae4e2973d519121ad40de1f4",
+          "src/mysql.xl": "e9fa7862857cde03990a5fe49a0f5478002b098ce2021b0f38b8ec3daef1f1eb",
+          "src/rows.xl": "c1be4f61000b8be09599642f4b6a8c7d56eea0724fdbb166cd9eba4f837a41a6",
+          "src/statement.xl": "5e03a40a143dcb10e1a355d81d18897b2e7be2f8facfead705fd922006a08983",
+          "examples/query.xl": "ffd9e646f347f9311cfdd020b646a85e4f220f53ace22fd089f6800770513a16",
+          "test/integration.xl": "6051f2e2582c1b3fcd32736a8ecabf351fe4c535ed4d53788875343538620075",
+          "examples/prepared_query.xl": "6e49edff5eba550dee55df237579f453e92d212821429ef9b8c0374f12f8dc71",
+          "test/prepared.xl": "81f628c06a6652abf87466ce8513a12dea4d11e223f655d48671f7eded98b48e",
+          "test/statement_attributes.xl": "3d18f1201d4f7f9439e22aa593a0a3d43f2821114dd3fe4c2c1d5c4820b0b57f",
+          "test/transactions.xl": "5136cb425e039ef1cb0d9a2e9c0499610d60f87ed2b78bc8ae3f6decc503026d",
+          "test/statement_lifetime.xl": "92e63eb167aa28b2578f0c1beddf20d6a928e7152e00926809b49989f739e2a3",
+          "examples/read_pages.xl": "6b65b6813fadad8bc8483db7301dc5eb28fb2aab7907254a7e9995bdbc155805",
+          "test/rows.xl": "ebea1ce15b8cdb66610cba2d493c290d701bacaafb0ed71c69e64260fa699d3a",
+          "test/session_changes.xl": "f6108e2d0816a4f7a0245404965a1025326c39bd459ebeaab9297e12c7ccfc12",
+          "examples/async_reports.xl": "9ef2539af9901fd885f9fcaba1a32cf5aa871694a68d10fdfd5b0f4ae5128b17",
+          "test/async.xl": "87bd20f092d428a63144415b405ec906b120d3f81b4b332f06fec32e8d4dde1c",
+          "test/async_lifetime.xl": "8062d8cdca61722f5f8af74e3938b8c971ba30761f82ddbbd4f701161671d237",
+          "examples/stream_report.xl": "4ddd8678a6258952e1f343cdccef7aa03ca55ee3461dbe5137264a5a991ae24d",
+          "test/async_stream.xl": "612c155f75a956a653540afaba2da7e15880a64e0308ed95d2aae7e528cdfc2c",
+          "examples/async_restock.xl": "98dbcde0773f3f04b16f7be75dfc662c21ce07bcfa9c9d51d831a59c340e2cb7",
+          "test/async_statement.xl": "b314b864833c28ed7e2db6ab8c5748cb8f5d265e3db1094c8cd50b0af2d7cc02",
+          "test/async_statement_lifetime.xl": "aefdbb7048809090d5eba89a1e9051ad462ebb2c9930c95922ef1d3134f055aa",
+          "test/bulk.xl": "007ce8717ef776b83ffaaea4168b5c874ea1e3d81cd448aabdc172011c2162c2",
+          "test/bulk_errors.xl": "7b16b6be51471b87d8dc54351ebc9fbd495f2712de9a74db519e9054c9eb7544",
+          "examples/bulk_stock.xl": "df5dd0c5877f70f5060ee7955ffe098a12e5e6032edb763999abf881b3564539",
+          "examples/async_arrivals.xl": "5f28bb9915566ed0df08c12442064c071dbec319c03f15b4c7963fe009f03d8b",
+          "test/async_bulk.xl": "198deb9d8f2a97f0355f142d7ab9176175151453c54a1708d7b1a1d904556aff",
+          "test/async_bulk_errors.xl": "2092dc25dae0f36b2a7d0ca2910f5e2c9e480ae1f5e37510582cd3969cc78942",
+          "test/async_named.xl": "42718d42157f025ad9e55bf59a7c5f63da2a1984e24385fc9770e23d14125da8",
+          "test/async_named_results.xl": "efb0baa3eadb233a5baee200381752641572cec86292aa81f663df901d2d137f",
+          "examples/async_pick.xl": "2bafcc33ee457ecd9b03a3ad24b21ca89a7cbbe77d9f3cd0b0a5725906cdcf56",
+          "examples/check_import.xl": "6e786d7b05039ece3575b9224fc451c33920ae3e69410d9549538b8bac509e31",
+          "test/catalog.xl": "9fed52d75fd66b2d09cd8a210bfc7bc7e9400ebd0e9b81ea2824da4314a1dd20",
+          "test/catalog_errors.xl": "91ce5b2202db6d13c1eb31453ba526a7434d7826bb7b0f5c2ec9a39ce8e49dd0",
+          "test/conversion.xl": "7ca109706e1fc06630914212f47000015bf28ad6c4e5eea98f1a46a16ba53bee",
+          "test/conversion_errors.xl": "9b3072b404a49a679298138b62880619a3e63c7b25da9096d162cd40638ad1cc",
+          "test/escape_mode.xl": "c2eb6b07dfc6d4d8cf85a8ec9305a842928a6243de599113d7c1f39e61fc957b",
+          "examples/print_label.xl": "2fc61c74e7f67aee973fdf7ab05cdc9f080496dbbfb940d94a8e6cf16571885c",
+          "test/charsets.xl": "934e6954bc30a166fd710e8cc79710017366d6aee8ab362946cd0ab5522fde01",
+          "test/session_info.xl": "48bffdaf45cce0e592b0d54502021dd3e6ec1ef741ef489c1a7ef3b73cc556b3",
+          "examples/label_payload.xl": "9e8ab41b5e98cb10a17537daf8f40e68d91d3164012c2cf3544e34c51994bfd3",
+          "test/connection_attributes.xl": "add5bd232cc6ef9b0908b80a34ffecb6edb8ff34efb9df135642e6032b6de336",
+          "test/attribute_errors.xl": "049adf1e44b5fb34539af8026ba02acc06553efb1d853bb88fb5d28c9abfe0c3",
+          "test/attribute_sessions.xl": "dde92d0856394a243d28b0d864be9360bfe970024f0b09bdd4aa40e9436ee51e",
+          "examples/batch_tags.xl": "5c5027433603758f2673799f871f4ab3adb9c2759bb821282376e7a460294927",
+          "test/local_input.xl": "716eb03c54b951d2ed4d81bf0479fbccafa009aa497e5f35385009cb58ac3100",
+          "test/local_input_errors.xl": "c702d92196b74688080ccde656bced476e47c29cf787f059b47b192ac608545e",
+          "examples/inbound_csv.xl": "15dc00d6997d9dbd65f5d9c6105f39701815f86522c038eeff888cf36f1af670",
+          "test/multi_switch.xl": "2d374df28ac5ffec84bec765b2e8936ec612d1b4395c515548e0d9efc466d236",
+          "test/async_multi_switch.xl": "e1ca0e390b9df1abd68542cc6562bee7e63f292150e722547d17cd055bfa9f07",
+          "test/async_catalog.xl": "dfbeed010d6be3ce67139438b70bd60d9b68dcd0ddb759d862d3da9556e949d5",
+          "examples/delivery_columns.xl": "11ec2199518d683f01c40f80d11abbf4e90e3a4320d63a5b64813f17ff9b9d68",
+          "test/async_pending.xl": "d3fea5152ca671d622bbe1524ff726445fcf9a18bf5d8874a1195d61d04a0ab5",
+          "test/async_pending_close.xl": "7d189c8e7734ecdd0254a4c42cf23304d292b0af5a7eb12852f24e0485aee995",
+          "examples/async_warehouse.xl": "878021e1c9eae698a6f25a7aca99d63e9a46dda91ff9e92b2c0e4fcdacfa363f",
+          "test/pending_query.xl": "111fda54ef5e6906c65b4c634dc7d380f8013dc0b6100418db1d28f7df0a0002",
+          "test/pending_lifetime.xl": "84de6cee9645b298cc1193099459259ec783882589895dff7cfad5f1a6f1b366",
+          "examples/warehouse_totals.xl": "8f1c1f5ce9dfa91458aeca3710015f902812adbdf04c432322f519ec5c40efd7",
+          "test/reset_connection.xl": "83f114dd67c5d06f3c1fdcf2a6f396f1c7a9d9977ed87701e01409ec85759aef",
+          "test/async_reset_connection.xl": "e218ce08d31607c34e1e4e16ede9f162547d9ca46d56195d9ba9461083ce99f7",
+          "examples/dispatch_session.xl": "36328e472d1f794f71c6204811cbed168892f87d6a158712292e6e2f703a2dd0",
+          "test/direct.xl": "41ee7d82cab2cc7d61df8a6aaef51a382a2fe4b5afce1183772f173c114faf4b",
+          "test/statement_fields.xl": "6791d8b07ab5788a0d78a539544653d8787d2a1f7d6f5e97e43c28ecfefe14f8",
+          "examples/freight_quote.xl": "152319a3ed02206eb04c21d328a5684ba0d337a4cc59e3ee474ae34748c618dd",
+          "test/prepared_rows.xl": "c0f9011ee377454b152ee70810f30f2f5c2d524dba03d2bac4920e7df8f0412a",
+          "test/prepared_rows_lifetime.xl": "3f3d9ebf38c3d766cb978680e6235b1931236d7a374650939eca31d8dce8cdba",
+          "examples/compare_offers.xl": "eba252d0b2cbed971ebb9d15fc09ed40905906ca44ab6f9ca829a2d2e42e8140",
+          "test/procedures.xl": "e66b8df6f4a6370e08242560d8a38101c131d9b11073add010beb823733bffd3",
+          "test/direct_groups.xl": "bb4f4f0f00f63e6616603ebaae007be86c8e7b006f67cf923475504b3dc37b5e",
+          "test/prepared_rows_groups.xl": "067c2e174218e5dc229e52002e8b4361dec9528b90c7fcdebeb01ffe4588d7cf",
+          "test/multiple.xl": "be5cf93926acf2bf4707132b03684a5e6be750a96e9690a7f0f534c6c8ae5ab2",
+          "test/async_pending_groups.xl": "4a6d0d5fccb9e3d3500f7d8fa4008a50038421d8f6a3f463aa31d583120343d9",
+          "test/pending_groups.xl": "cdd2faf83321de06898c51398a34966977c28a9169fd339a69a7f4e5d9db8e91",
+          "test/async_multiple.xl": "eda0a3e539526c2bd12193c9d7baa12e3c503afc12dccb815752d0302e01e78a",
+          "test/async_stream_groups.xl": "753cf21abb525adb50696e58a8afbb88d33a6be7f0be63e8bf64195e0feb196b",
+          "test/async_statement_groups.xl": "ccf3ab962612b37622fe38c01bb37ed66fc790717fd26647eaf5075934f74690"
+        },
+        "results": [
+          {
+            "case": "examples/query.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/prepared_query.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/prepared.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/statement_attributes.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/transactions.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/statement_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/read_pages.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/rows.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/session_changes.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/async_reports.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/stream_report.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_stream.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/async_restock.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_statement.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_statement_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/bulk.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/bulk_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/bulk_stock.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/async_arrivals.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_bulk.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_bulk_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_named.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_named_results.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/async_pick.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/check_import.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/catalog.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/catalog_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/conversion.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/conversion_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/escape_mode.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/print_label.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/charsets.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/session_info.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/label_payload.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/connection_attributes.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/attribute_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/attribute_sessions.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/batch_tags.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/local_input.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/local_input_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/inbound_csv.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/multi_switch.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_multi_switch.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_catalog.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/delivery_columns.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_pending.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_pending_close.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/async_warehouse.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/pending_query.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/pending_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/warehouse_totals.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/reset_connection.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_reset_connection.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/dispatch_session.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/direct.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/statement_fields.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/freight_quote.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/prepared_rows.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/prepared_rows_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/compare_offers.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/procedures.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/direct_groups.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/prepared_rows_groups.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/multiple.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_pending_groups.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/pending_groups.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_multiple.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_stream_groups.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_statement_groups.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/mysql_binding_abi.h": "f4e1fbef0b1bb35f9de61d9ddc960fb2958fedad71502d1621ba92a24b1220fa"
+        }
+      },
+      "bulk": {
+        "package": "mysql",
+        "platform": "win_x64",
+        "backend_version": "MariaDB Connector/C 3.4.11",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+          "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+          "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+        },
+        "manifest_sha256": "5e31fee811adcc2c91f87bef41538cf59e78945e9b7bb58817f53b50f92ff5a4",
+        "native_sha256": {
+          "libmariadb.dll": "bd8f8303076be45535a7d0db8eccbda4c322a769555892197766636f024c5483",
+          "xlang_mysql.dll": "1bfef2da07214894d6c017d4694af5883f5c53fa6be74cb444e4d3f87b898360"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/async.xl": "91ae65dfbe0b5cf7dd3e0e3c1d5942594c49a8ba927b5492eec8b0d24b82f268",
+          "src/attributes.xl": "f1a19dbe9fe8cd5c3cc28e667d3027dbcc7b8521c49f962ea9a8a2a3b8acd077",
+          "src/charset.xl": "9e8120df83a4e4615693d0567288e0d840831fd70ee5be36cca0c181126164d4",
+          "src/fields.xl": "9c726ebad96fccfe0f486674e2ff63696501d18dae4e2973d519121ad40de1f4",
+          "src/mysql.xl": "e9fa7862857cde03990a5fe49a0f5478002b098ce2021b0f38b8ec3daef1f1eb",
+          "src/rows.xl": "c1be4f61000b8be09599642f4b6a8c7d56eea0724fdbb166cd9eba4f837a41a6",
+          "src/statement.xl": "5e03a40a143dcb10e1a355d81d18897b2e7be2f8facfead705fd922006a08983",
+          "test/bulk.xl": "007ce8717ef776b83ffaaea4168b5c874ea1e3d81cd448aabdc172011c2162c2",
+          "test/bulk_errors.xl": "7b16b6be51471b87d8dc54351ebc9fbd495f2712de9a74db519e9054c9eb7544",
+          "examples/bulk_stock.xl": "df5dd0c5877f70f5060ee7955ffe098a12e5e6032edb763999abf881b3564539",
+          "examples/async_arrivals.xl": "5f28bb9915566ed0df08c12442064c071dbec319c03f15b4c7963fe009f03d8b",
+          "test/async_bulk.xl": "198deb9d8f2a97f0355f142d7ab9176175151453c54a1708d7b1a1d904556aff",
+          "test/async_bulk_errors.xl": "2092dc25dae0f36b2a7d0ca2910f5e2c9e480ae1f5e37510582cd3969cc78942"
+        },
+        "results": [
+          {
+            "case": "test/bulk.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/bulk_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/bulk_stock.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/async_arrivals.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_bulk.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_bulk_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/mysql_binding_abi.h": "f4e1fbef0b1bb35f9de61d9ddc960fb2958fedad71502d1621ba92a24b1220fa"
+        },
+        "mysql_bulk_required": true
+      },
+      "direct": {
+        "package": "mysql",
+        "platform": "win_x64",
+        "backend_version": "MariaDB Connector/C 3.4.11",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+          "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+          "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+        },
+        "manifest_sha256": "5e31fee811adcc2c91f87bef41538cf59e78945e9b7bb58817f53b50f92ff5a4",
+        "native_sha256": {
+          "libmariadb.dll": "bd8f8303076be45535a7d0db8eccbda4c322a769555892197766636f024c5483",
+          "xlang_mysql.dll": "1bfef2da07214894d6c017d4694af5883f5c53fa6be74cb444e4d3f87b898360"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/async.xl": "91ae65dfbe0b5cf7dd3e0e3c1d5942594c49a8ba927b5492eec8b0d24b82f268",
+          "src/attributes.xl": "f1a19dbe9fe8cd5c3cc28e667d3027dbcc7b8521c49f962ea9a8a2a3b8acd077",
+          "src/charset.xl": "9e8120df83a4e4615693d0567288e0d840831fd70ee5be36cca0c181126164d4",
+          "src/fields.xl": "9c726ebad96fccfe0f486674e2ff63696501d18dae4e2973d519121ad40de1f4",
+          "src/mysql.xl": "e9fa7862857cde03990a5fe49a0f5478002b098ce2021b0f38b8ec3daef1f1eb",
+          "src/rows.xl": "c1be4f61000b8be09599642f4b6a8c7d56eea0724fdbb166cd9eba4f837a41a6",
+          "src/statement.xl": "5e03a40a143dcb10e1a355d81d18897b2e7be2f8facfead705fd922006a08983",
+          "test/direct.xl": "41ee7d82cab2cc7d61df8a6aaef51a382a2fe4b5afce1183772f173c114faf4b",
+          "test/statement_fields.xl": "6791d8b07ab5788a0d78a539544653d8787d2a1f7d6f5e97e43c28ecfefe14f8",
+          "examples/freight_quote.xl": "152319a3ed02206eb04c21d328a5684ba0d337a4cc59e3ee474ae34748c618dd"
+        },
+        "results": [
+          {
+            "case": "test/direct.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/statement_fields.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/freight_quote.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/mysql_binding_abi.h": "f4e1fbef0b1bb35f9de61d9ddc960fb2958fedad71502d1621ba92a24b1220fa"
+        },
+        "mysql_direct_only": true
+      },
+      "pending": {
+        "package": "mysql",
+        "platform": "win_x64",
+        "backend_version": "MariaDB Connector/C 3.4.11",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+          "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+          "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+        },
+        "manifest_sha256": "5e31fee811adcc2c91f87bef41538cf59e78945e9b7bb58817f53b50f92ff5a4",
+        "native_sha256": {
+          "libmariadb.dll": "bd8f8303076be45535a7d0db8eccbda4c322a769555892197766636f024c5483",
+          "xlang_mysql.dll": "1bfef2da07214894d6c017d4694af5883f5c53fa6be74cb444e4d3f87b898360"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/async.xl": "91ae65dfbe0b5cf7dd3e0e3c1d5942594c49a8ba927b5492eec8b0d24b82f268",
+          "src/attributes.xl": "f1a19dbe9fe8cd5c3cc28e667d3027dbcc7b8521c49f962ea9a8a2a3b8acd077",
+          "src/charset.xl": "9e8120df83a4e4615693d0567288e0d840831fd70ee5be36cca0c181126164d4",
+          "src/fields.xl": "9c726ebad96fccfe0f486674e2ff63696501d18dae4e2973d519121ad40de1f4",
+          "src/mysql.xl": "e9fa7862857cde03990a5fe49a0f5478002b098ce2021b0f38b8ec3daef1f1eb",
+          "src/rows.xl": "c1be4f61000b8be09599642f4b6a8c7d56eea0724fdbb166cd9eba4f837a41a6",
+          "src/statement.xl": "5e03a40a143dcb10e1a355d81d18897b2e7be2f8facfead705fd922006a08983",
+          "test/pending_query.xl": "111fda54ef5e6906c65b4c634dc7d380f8013dc0b6100418db1d28f7df0a0002",
+          "test/pending_lifetime.xl": "84de6cee9645b298cc1193099459259ec783882589895dff7cfad5f1a6f1b366",
+          "examples/warehouse_totals.xl": "8f1c1f5ce9dfa91458aeca3710015f902812adbdf04c432322f519ec5c40efd7",
+          "test/async_pending.xl": "d3fea5152ca671d622bbe1524ff726445fcf9a18bf5d8874a1195d61d04a0ab5",
+          "test/async_pending_close.xl": "7d189c8e7734ecdd0254a4c42cf23304d292b0af5a7eb12852f24e0485aee995",
+          "examples/async_warehouse.xl": "878021e1c9eae698a6f25a7aca99d63e9a46dda91ff9e92b2c0e4fcdacfa363f",
+          "test/multi_switch.xl": "2d374df28ac5ffec84bec765b2e8936ec612d1b4395c515548e0d9efc466d236",
+          "test/async_multi_switch.xl": "e1ca0e390b9df1abd68542cc6562bee7e63f292150e722547d17cd055bfa9f07",
+          "test/async_catalog.xl": "dfbeed010d6be3ce67139438b70bd60d9b68dcd0ddb759d862d3da9556e949d5",
+          "examples/delivery_columns.xl": "11ec2199518d683f01c40f80d11abbf4e90e3a4320d63a5b64813f17ff9b9d68"
+        },
+        "results": [
+          {
+            "case": "test/pending_query.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/pending_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/warehouse_totals.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_pending.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_pending_close.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/async_warehouse.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/multi_switch.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_multi_switch.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_catalog.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/delivery_columns.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/mysql_binding_abi.h": "f4e1fbef0b1bb35f9de61d9ddc960fb2958fedad71502d1621ba92a24b1220fa"
+        },
+        "mysql_pending_only": true
+      },
+      "local": {
+        "package": "mysql",
+        "platform": "win_x64",
+        "backend_version": "MariaDB Connector/C 3.4.11",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+          "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+          "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+        },
+        "manifest_sha256": "5e31fee811adcc2c91f87bef41538cf59e78945e9b7bb58817f53b50f92ff5a4",
+        "native_sha256": {
+          "libmariadb.dll": "bd8f8303076be45535a7d0db8eccbda4c322a769555892197766636f024c5483",
+          "xlang_mysql.dll": "1bfef2da07214894d6c017d4694af5883f5c53fa6be74cb444e4d3f87b898360"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/async.xl": "91ae65dfbe0b5cf7dd3e0e3c1d5942594c49a8ba927b5492eec8b0d24b82f268",
+          "src/attributes.xl": "f1a19dbe9fe8cd5c3cc28e667d3027dbcc7b8521c49f962ea9a8a2a3b8acd077",
+          "src/charset.xl": "9e8120df83a4e4615693d0567288e0d840831fd70ee5be36cca0c181126164d4",
+          "src/fields.xl": "9c726ebad96fccfe0f486674e2ff63696501d18dae4e2973d519121ad40de1f4",
+          "src/mysql.xl": "e9fa7862857cde03990a5fe49a0f5478002b098ce2021b0f38b8ec3daef1f1eb",
+          "src/rows.xl": "c1be4f61000b8be09599642f4b6a8c7d56eea0724fdbb166cd9eba4f837a41a6",
+          "src/statement.xl": "5e03a40a143dcb10e1a355d81d18897b2e7be2f8facfead705fd922006a08983",
+          "test/local_input.xl": "716eb03c54b951d2ed4d81bf0479fbccafa009aa497e5f35385009cb58ac3100",
+          "test/local_input_errors.xl": "c702d92196b74688080ccde656bced476e47c29cf787f059b47b192ac608545e",
+          "examples/inbound_csv.xl": "15dc00d6997d9dbd65f5d9c6105f39701815f86522c038eeff888cf36f1af670"
+        },
+        "results": [
+          {
+            "case": "test/local_input.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/local_input_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/inbound_csv.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/mysql_binding_abi.h": "f4e1fbef0b1bb35f9de61d9ddc960fb2958fedad71502d1621ba92a24b1220fa"
+        },
+        "mysql_local_only": true
+      },
+      "attributes": {
+        "package": "mysql",
+        "platform": "win_x64",
+        "backend_version": "MariaDB Connector/C 3.4.11",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+          "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+          "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+        },
+        "manifest_sha256": "5e31fee811adcc2c91f87bef41538cf59e78945e9b7bb58817f53b50f92ff5a4",
+        "native_sha256": {
+          "libmariadb.dll": "bd8f8303076be45535a7d0db8eccbda4c322a769555892197766636f024c5483",
+          "xlang_mysql.dll": "1bfef2da07214894d6c017d4694af5883f5c53fa6be74cb444e4d3f87b898360"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/async.xl": "91ae65dfbe0b5cf7dd3e0e3c1d5942594c49a8ba927b5492eec8b0d24b82f268",
+          "src/attributes.xl": "f1a19dbe9fe8cd5c3cc28e667d3027dbcc7b8521c49f962ea9a8a2a3b8acd077",
+          "src/charset.xl": "9e8120df83a4e4615693d0567288e0d840831fd70ee5be36cca0c181126164d4",
+          "src/fields.xl": "9c726ebad96fccfe0f486674e2ff63696501d18dae4e2973d519121ad40de1f4",
+          "src/mysql.xl": "e9fa7862857cde03990a5fe49a0f5478002b098ce2021b0f38b8ec3daef1f1eb",
+          "src/rows.xl": "c1be4f61000b8be09599642f4b6a8c7d56eea0724fdbb166cd9eba4f837a41a6",
+          "src/statement.xl": "5e03a40a143dcb10e1a355d81d18897b2e7be2f8facfead705fd922006a08983",
+          "test/connection_attributes.xl": "add5bd232cc6ef9b0908b80a34ffecb6edb8ff34efb9df135642e6032b6de336",
+          "test/attribute_errors.xl": "049adf1e44b5fb34539af8026ba02acc06553efb1d853bb88fb5d28c9abfe0c3",
+          "test/attribute_sessions.xl": "dde92d0856394a243d28b0d864be9360bfe970024f0b09bdd4aa40e9436ee51e",
+          "examples/batch_tags.xl": "5c5027433603758f2673799f871f4ab3adb9c2759bb821282376e7a460294927"
+        },
+        "results": [
+          {
+            "case": "test/connection_attributes.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/attribute_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/attribute_sessions.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/batch_tags.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/mysql_binding_abi.h": "f4e1fbef0b1bb35f9de61d9ddc960fb2958fedad71502d1621ba92a24b1220fa"
+        },
+        "mysql_attributes_only": true
+      },
+      "encoding": {
+        "package": "mysql",
+        "platform": "win_x64",
+        "backend_version": "MariaDB Connector/C 3.4.11",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+          "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+          "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+        },
+        "manifest_sha256": "5e31fee811adcc2c91f87bef41538cf59e78945e9b7bb58817f53b50f92ff5a4",
+        "native_sha256": {
+          "libmariadb.dll": "bd8f8303076be45535a7d0db8eccbda4c322a769555892197766636f024c5483",
+          "xlang_mysql.dll": "1bfef2da07214894d6c017d4694af5883f5c53fa6be74cb444e4d3f87b898360"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/async.xl": "91ae65dfbe0b5cf7dd3e0e3c1d5942594c49a8ba927b5492eec8b0d24b82f268",
+          "src/attributes.xl": "f1a19dbe9fe8cd5c3cc28e667d3027dbcc7b8521c49f962ea9a8a2a3b8acd077",
+          "src/charset.xl": "9e8120df83a4e4615693d0567288e0d840831fd70ee5be36cca0c181126164d4",
+          "src/fields.xl": "9c726ebad96fccfe0f486674e2ff63696501d18dae4e2973d519121ad40de1f4",
+          "src/mysql.xl": "e9fa7862857cde03990a5fe49a0f5478002b098ce2021b0f38b8ec3daef1f1eb",
+          "src/rows.xl": "c1be4f61000b8be09599642f4b6a8c7d56eea0724fdbb166cd9eba4f837a41a6",
+          "src/statement.xl": "5e03a40a143dcb10e1a355d81d18897b2e7be2f8facfead705fd922006a08983",
+          "test/conversion.xl": "7ca109706e1fc06630914212f47000015bf28ad6c4e5eea98f1a46a16ba53bee",
+          "test/conversion_errors.xl": "9b3072b404a49a679298138b62880619a3e63c7b25da9096d162cd40638ad1cc",
+          "test/escape_mode.xl": "c2eb6b07dfc6d4d8cf85a8ec9305a842928a6243de599113d7c1f39e61fc957b",
+          "examples/print_label.xl": "2fc61c74e7f67aee973fdf7ab05cdc9f080496dbbfb940d94a8e6cf16571885c"
+        },
+        "results": [
+          {
+            "case": "test/conversion.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/conversion_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/escape_mode.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/print_label.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/mysql_binding_abi.h": "f4e1fbef0b1bb35f9de61d9ddc960fb2958fedad71502d1621ba92a24b1220fa"
+        },
+        "mysql_encoding_only": true
+      },
+      "api": {
+        "scope": "mysql.h and included SDK headers. Native references include helpers, not a parity ratio.",
+        "header_sha256": {
+          "mysql.h": "6ef6167a2327f3988555f2c5029c471fd7c41ccdf61f574ce210732bb5184377",
+          "mariadb_com.h": "1b889cc6a974d0ec3a69510ca1b66c9a040c5e08ad55c247eb6d7484d9c5c7a4",
+          "mariadb_stmt.h": "5ad509efc21f69601f6c1a44a6e97e813bffb1569cb3d1e311de920e485955ba"
+        },
+        "function_declarations": 236,
+        "direct_signatures_checked": {
+          "mysql_autocommit": "my_bool (MYSQL *, my_bool) __attribute__((stdcall))",
+          "mysql_character_set_name": "const char *(MYSQL *) __attribute__((stdcall))",
+          "mysql_commit": "my_bool (MYSQL *) __attribute__((stdcall))",
+          "mysql_errno": "unsigned int (MYSQL *) __attribute__((stdcall))",
+          "mysql_error": "const char *(MYSQL *) __attribute__((stdcall))",
+          "mysql_get_client_info": "const char *(void) __attribute__((stdcall))",
+          "mysql_get_client_version": "unsigned long (void) __attribute__((stdcall))",
+          "mysql_get_host_info": "char *(MYSQL *) __attribute__((stdcall))",
+          "mysql_get_proto_info": "unsigned int (MYSQL *) __attribute__((stdcall))",
+          "mysql_get_server_info": "char *(MYSQL *) __attribute__((stdcall))",
+          "mysql_get_server_name": "const char *(MYSQL *) __attribute__((stdcall))",
+          "mysql_get_server_version": "unsigned long (MYSQL *) __attribute__((stdcall))",
+          "mysql_ping": "int (MYSQL *) __attribute__((stdcall))",
+          "mysql_rollback": "my_bool (MYSQL *) __attribute__((stdcall))",
+          "mysql_select_db": "int (MYSQL *, const char *) __attribute__((stdcall))",
+          "mysql_set_character_set": "int (MYSQL *, const char *) __attribute__((stdcall))",
+          "mysql_sqlstate": "const char *(MYSQL *) __attribute__((stdcall))",
+          "mysql_thread_id": "unsigned long (MYSQL *) __attribute__((stdcall))"
+        },
+        "constants_checked": 65,
+        "constants_absent_in_sdk": [],
+        "native_references": [
+          "mariadb_connection",
+          "mariadb_convert_string",
+          "mariadb_field_attr",
+          "mariadb_get_charset_by_name",
+          "mariadb_get_charset_by_nr",
+          "mariadb_get_info",
+          "mariadb_stmt_execute_direct",
+          "mariadb_stmt_fetch_fields",
+          "mysql_affected_rows",
+          "mysql_autocommit_cont",
+          "mysql_autocommit_start",
+          "mysql_close",
+          "mysql_close_cont",
+          "mysql_close_start",
+          "mysql_commit_cont",
+          "mysql_commit_start",
+          "mysql_data_seek",
+          "mysql_errno",
+          "mysql_error",
+          "mysql_escape_string",
+          "mysql_fetch_field",
+          "mysql_fetch_field_direct",
+          "mysql_fetch_fields",
+          "mysql_fetch_lengths",
+          "mysql_fetch_row",
+          "mysql_fetch_row_cont",
+          "mysql_fetch_row_start",
+          "mysql_field_count",
+          "mysql_field_seek",
+          "mysql_field_tell",
+          "mysql_free_result",
+          "mysql_free_result_cont",
+          "mysql_free_result_start",
+          "mysql_get_character_set_info",
+          "mysql_get_option",
+          "mysql_get_optionv",
+          "mysql_get_socket",
+          "mysql_get_ssl_cipher",
+          "mysql_get_timeout_value_ms",
+          "mysql_hex_string",
+          "mysql_info",
+          "mysql_init",
+          "mysql_insert_id",
+          "mysql_list_dbs",
+          "mysql_list_fields",
+          "mysql_list_fields_cont",
+          "mysql_list_fields_start",
+          "mysql_list_tables",
+          "mysql_more_results",
+          "mysql_next_result",
+          "mysql_next_result_cont",
+          "mysql_next_result_start",
+          "mysql_num_fields",
+          "mysql_num_rows",
+          "mysql_options",
+          "mysql_options4",
+          "mysql_optionsv",
+          "mysql_ping_cont",
+          "mysql_ping_start",
+          "mysql_read_query_result",
+          "mysql_read_query_result_cont",
+          "mysql_read_query_result_start",
+          "mysql_real_connect",
+          "mysql_real_connect_cont",
+          "mysql_real_connect_start",
+          "mysql_real_escape_string",
+          "mysql_real_query",
+          "mysql_real_query_cont",
+          "mysql_real_query_start",
+          "mysql_reset_connection",
+          "mysql_reset_connection_cont",
+          "mysql_reset_connection_start",
+          "mysql_rollback_cont",
+          "mysql_rollback_start",
+          "mysql_row_seek",
+          "mysql_row_tell",
+          "mysql_select_db_cont",
+          "mysql_select_db_start",
+          "mysql_send_query",
+          "mysql_send_query_cont",
+          "mysql_send_query_start",
+          "mysql_server_init",
+          "mysql_session_track_get_first",
+          "mysql_session_track_get_next",
+          "mysql_set_character_set",
+          "mysql_set_character_set_cont",
+          "mysql_set_character_set_start",
+          "mysql_set_local_infile_handler",
+          "mysql_set_server_option",
+          "mysql_set_server_option_cont",
+          "mysql_set_server_option_start",
+          "mysql_sqlstate",
+          "mysql_stat",
+          "mysql_stat_cont",
+          "mysql_stat_start",
+          "mysql_stmt_affected_rows",
+          "mysql_stmt_attr_get",
+          "mysql_stmt_attr_set",
+          "mysql_stmt_bind_param",
+          "mysql_stmt_bind_result",
+          "mysql_stmt_close",
+          "mysql_stmt_close_cont",
+          "mysql_stmt_close_start",
+          "mysql_stmt_data_seek",
+          "mysql_stmt_errno",
+          "mysql_stmt_error",
+          "mysql_stmt_execute",
+          "mysql_stmt_execute_cont",
+          "mysql_stmt_execute_start",
+          "mysql_stmt_fetch",
+          "mysql_stmt_fetch_column",
+          "mysql_stmt_fetch_cont",
+          "mysql_stmt_fetch_start",
+          "mysql_stmt_field_count",
+          "mysql_stmt_free_result",
+          "mysql_stmt_free_result_cont",
+          "mysql_stmt_free_result_start",
+          "mysql_stmt_init",
+          "mysql_stmt_insert_id",
+          "mysql_stmt_more_results",
+          "mysql_stmt_next_result",
+          "mysql_stmt_next_result_cont",
+          "mysql_stmt_next_result_start",
+          "mysql_stmt_num_rows",
+          "mysql_stmt_param_count",
+          "mysql_stmt_param_metadata",
+          "mysql_stmt_prepare",
+          "mysql_stmt_prepare_cont",
+          "mysql_stmt_prepare_start",
+          "mysql_stmt_reset",
+          "mysql_stmt_reset_cont",
+          "mysql_stmt_reset_start",
+          "mysql_stmt_result_metadata",
+          "mysql_stmt_row_seek",
+          "mysql_stmt_row_tell",
+          "mysql_stmt_send_long_data",
+          "mysql_stmt_send_long_data_cont",
+          "mysql_stmt_send_long_data_start",
+          "mysql_stmt_sqlstate",
+          "mysql_stmt_store_result",
+          "mysql_stmt_store_result_cont",
+          "mysql_stmt_store_result_start",
+          "mysql_stmt_warning_count",
+          "mysql_store_result",
+          "mysql_store_result_cont",
+          "mysql_store_result_start",
+          "mysql_use_result",
+          "mysql_warning_count"
+        ],
+        "declarations_without_reference": [
+          "find_compiled_charset",
+          "find_compiled_charset_by_name",
+          "list_add",
+          "list_cons",
+          "list_delete",
+          "list_free",
+          "list_length",
+          "list_reverse",
+          "list_walk",
+          "ma_hash_password",
+          "ma_make_scrambled_password",
+          "ma_net_clear",
+          "ma_net_end",
+          "ma_net_flush",
+          "ma_net_init",
+          "ma_net_read",
+          "ma_net_real_write",
+          "ma_net_safe_read",
+          "ma_net_write",
+          "ma_net_write_buff",
+          "ma_net_write_command",
+          "ma_scramble_323",
+          "ma_scramble_41",
+          "ma_simple_command",
+          "ma_thread_end",
+          "ma_thread_init",
+          "madb_get_os_character_set",
+          "madb_get_windows_cp",
+          "mariadb_cancel",
+          "mariadb_get_infov",
+          "mariadb_load_defaults",
+          "mariadb_reconnect",
+          "my_set_error",
+          "mysql_change_user",
+          "mysql_change_user_cont",
+          "mysql_change_user_start",
+          "mysql_client_find_plugin",
+          "mysql_client_register_plugin",
+          "mysql_cset_escape_quotes",
+          "mysql_cset_escape_slashes",
+          "mysql_debug",
+          "mysql_dump_debug_info",
+          "mysql_dump_debug_info_cont",
+          "mysql_dump_debug_info_start",
+          "mysql_embedded",
+          "mysql_eof",
+          "mysql_get_parameters",
+          "mysql_get_timeout_value",
+          "mysql_init_ps_subsystem",
+          "mysql_kill",
+          "mysql_kill_cont",
+          "mysql_kill_start",
+          "mysql_list_processes",
+          "mysql_load_plugin",
+          "mysql_load_plugin_v",
+          "mysql_net_field_length",
+          "mysql_net_read_packet",
+          "mysql_query",
+          "mysql_query_cont",
+          "mysql_query_start",
+          "mysql_refresh",
+          "mysql_refresh_cont",
+          "mysql_refresh_start",
+          "mysql_server_end",
+          "mysql_set_local_infile_default",
+          "mysql_shutdown",
+          "mysql_shutdown_cont",
+          "mysql_shutdown_start",
+          "mysql_ssl_set",
+          "mysql_thread_end",
+          "mysql_thread_init",
+          "mysql_thread_safe",
+          "net_field_length",
+          "stmt_set_error"
+        ]
+      },
+      "bulkNative": "MySQL statistics allocation recovery and reset ok\nMySQL direct and metadata allocation recovery ok\nMySQL async field ownership and retry ok\nMySQL async split retry and close ok\nMySQL split query allocation recovery ok\nMySQL bulk allocation failures and statement cleanup ok",
+      "native": {
+        "message": "MySQL statistics allocation recovery and reset ok\r\nMySQL direct and metadata allocation recovery ok\r\nMySQL async field ownership and retry ok\r\nMySQL async split retry and close ok\r\nMySQL split query allocation recovery ok\r\nMySQL async allocation and cancellation ok\r\nMySQL async statement allocation and cancellation ok\r\nMySQL named statement allocation, close and cancellation ok\r\nMySQL bridge allocation failures and statement cleanup ok",
+        "sanitizers": "none",
+        "procedureFailures": "Inject both output descriptor allocation failures on the second prepared result. Also test deferred statement destruction, tracking copies and early close.",
+        "asyncFailures": "Injected open and query allocation failures, retried a failed streaming row copy with embedded NUL, discarded a long row and destroyed a pending query. Tested prepare SQL and parameter allocation failure, both buffered and streaming field failures, long cell retry and cancellation with a pending statement.",
+        "multiStatement": "Four failure points in preparing an additional statement with the original still bound, regular asynchronous close of 11 statements, and forced cancellation while executing the twelfth statement.",
+        "charset": "Reject invalid spans, size overflow and injected allocation failure before retrying binary and zero-length conversions and checking outstanding allocations.",
+        "preparedRows": "Fail four cursor allocations or copies and retry. Close a statement while its result is active, restore from EOF, finish twice and compare live allocation counts.",
+        "direct": "Inject failures for query, input descriptors, outputs, cells and metadata. Dispose early, retry and confirm the bridge returns to the original live allocation count on both server types.",
+        "reset": "Check live-statement refusal and reset after close. Force a statistics copy failure and repeat successful statistics requests followed by connection reset. The bridge allocation count returns to its baseline.",
+        "localInput": "The callback test checks short buffers, end, repeated opens, error truncation and handler restoration including userdata after an injected allocation failure."
+      }
+    },
+    "linux_x64": {
+      "receipt": {
+        "package": "mysql",
+        "platform": "linux_x64",
+        "backend_version": "MariaDB Connector/C 3.4.9",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl": "eab35312936d5cbede6e5d76ebac82f9fff7544588383dbe5fe566a8e451202f",
+          "libxl.so": "af1d78e2588a3a0965e8c1653bcfc5680605880f6c9e2d11cf8db79127b5bc65",
+          "libxlc.so": "c3ad48118adc8037be39f10b3d45e1b0af24ed4d241a26b9f70f342d715b1cb9"
+        },
+        "manifest_sha256": "4ad2e6259973faf726013376a1f20d3c90373c7c1d611c2dd3a403de4397bc6d",
+        "native_sha256": {
+          "caching_sha2_password.so": "57a427a6316a4e36135d064faefb4e82f93cdd7d29bfe0b63cf035cf25c57818",
+          "libmariadb.so.3": "e38de5b2f9964441a4af48d4b1b28a34b85b69619d7977f9a9b5539606a11a9a",
+          "libxlang_mysql.so": "e08a875d8ca29d27ceeda8d42b78c4cbd3b32dc97256d7888ef6c9da6daca75c",
+          "sha256_password.so": "8f8b5fcd85703915b5849d1de71d87090676b54859c2c1320e4d66a0d864eacf"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {
+          "test/procedures.sql": "e59d817b7cfe6ddcc2a3d1a947ca47e7e2aaf107421e81213386a9b17ee5e60f"
+        },
+        "source_sha256": {
+          "src/async.xl": "91ae65dfbe0b5cf7dd3e0e3c1d5942594c49a8ba927b5492eec8b0d24b82f268",
+          "src/attributes.xl": "f1a19dbe9fe8cd5c3cc28e667d3027dbcc7b8521c49f962ea9a8a2a3b8acd077",
+          "src/charset.xl": "9e8120df83a4e4615693d0567288e0d840831fd70ee5be36cca0c181126164d4",
+          "src/fields.xl": "9c726ebad96fccfe0f486674e2ff63696501d18dae4e2973d519121ad40de1f4",
+          "src/mysql.xl": "e9fa7862857cde03990a5fe49a0f5478002b098ce2021b0f38b8ec3daef1f1eb",
+          "src/rows.xl": "c1be4f61000b8be09599642f4b6a8c7d56eea0724fdbb166cd9eba4f837a41a6",
+          "src/statement.xl": "5e03a40a143dcb10e1a355d81d18897b2e7be2f8facfead705fd922006a08983",
+          "examples/query.xl": "ffd9e646f347f9311cfdd020b646a85e4f220f53ace22fd089f6800770513a16",
+          "test/integration.xl": "6051f2e2582c1b3fcd32736a8ecabf351fe4c535ed4d53788875343538620075",
+          "examples/prepared_query.xl": "6e49edff5eba550dee55df237579f453e92d212821429ef9b8c0374f12f8dc71",
+          "test/prepared.xl": "81f628c06a6652abf87466ce8513a12dea4d11e223f655d48671f7eded98b48e",
+          "test/statement_attributes.xl": "3d18f1201d4f7f9439e22aa593a0a3d43f2821114dd3fe4c2c1d5c4820b0b57f",
+          "test/transactions.xl": "5136cb425e039ef1cb0d9a2e9c0499610d60f87ed2b78bc8ae3f6decc503026d",
+          "test/statement_lifetime.xl": "92e63eb167aa28b2578f0c1beddf20d6a928e7152e00926809b49989f739e2a3",
+          "examples/read_pages.xl": "6b65b6813fadad8bc8483db7301dc5eb28fb2aab7907254a7e9995bdbc155805",
+          "test/rows.xl": "ebea1ce15b8cdb66610cba2d493c290d701bacaafb0ed71c69e64260fa699d3a",
+          "test/session_changes.xl": "f6108e2d0816a4f7a0245404965a1025326c39bd459ebeaab9297e12c7ccfc12",
+          "examples/async_reports.xl": "9ef2539af9901fd885f9fcaba1a32cf5aa871694a68d10fdfd5b0f4ae5128b17",
+          "test/async.xl": "87bd20f092d428a63144415b405ec906b120d3f81b4b332f06fec32e8d4dde1c",
+          "test/async_lifetime.xl": "8062d8cdca61722f5f8af74e3938b8c971ba30761f82ddbbd4f701161671d237",
+          "examples/stream_report.xl": "4ddd8678a6258952e1f343cdccef7aa03ca55ee3461dbe5137264a5a991ae24d",
+          "test/async_stream.xl": "612c155f75a956a653540afaba2da7e15880a64e0308ed95d2aae7e528cdfc2c",
+          "examples/async_restock.xl": "98dbcde0773f3f04b16f7be75dfc662c21ce07bcfa9c9d51d831a59c340e2cb7",
+          "test/async_statement.xl": "b314b864833c28ed7e2db6ab8c5748cb8f5d265e3db1094c8cd50b0af2d7cc02",
+          "test/async_statement_lifetime.xl": "aefdbb7048809090d5eba89a1e9051ad462ebb2c9930c95922ef1d3134f055aa",
+          "test/bulk.xl": "007ce8717ef776b83ffaaea4168b5c874ea1e3d81cd448aabdc172011c2162c2",
+          "test/bulk_errors.xl": "7b16b6be51471b87d8dc54351ebc9fbd495f2712de9a74db519e9054c9eb7544",
+          "examples/bulk_stock.xl": "df5dd0c5877f70f5060ee7955ffe098a12e5e6032edb763999abf881b3564539",
+          "examples/async_arrivals.xl": "5f28bb9915566ed0df08c12442064c071dbec319c03f15b4c7963fe009f03d8b",
+          "test/async_bulk.xl": "198deb9d8f2a97f0355f142d7ab9176175151453c54a1708d7b1a1d904556aff",
+          "test/async_bulk_errors.xl": "2092dc25dae0f36b2a7d0ca2910f5e2c9e480ae1f5e37510582cd3969cc78942",
+          "test/async_named.xl": "42718d42157f025ad9e55bf59a7c5f63da2a1984e24385fc9770e23d14125da8",
+          "test/async_named_results.xl": "efb0baa3eadb233a5baee200381752641572cec86292aa81f663df901d2d137f",
+          "examples/async_pick.xl": "2bafcc33ee457ecd9b03a3ad24b21ca89a7cbbe77d9f3cd0b0a5725906cdcf56",
+          "examples/check_import.xl": "6e786d7b05039ece3575b9224fc451c33920ae3e69410d9549538b8bac509e31",
+          "test/catalog.xl": "9fed52d75fd66b2d09cd8a210bfc7bc7e9400ebd0e9b81ea2824da4314a1dd20",
+          "test/catalog_errors.xl": "91ce5b2202db6d13c1eb31453ba526a7434d7826bb7b0f5c2ec9a39ce8e49dd0",
+          "test/conversion.xl": "7ca109706e1fc06630914212f47000015bf28ad6c4e5eea98f1a46a16ba53bee",
+          "test/conversion_errors.xl": "9b3072b404a49a679298138b62880619a3e63c7b25da9096d162cd40638ad1cc",
+          "test/escape_mode.xl": "c2eb6b07dfc6d4d8cf85a8ec9305a842928a6243de599113d7c1f39e61fc957b",
+          "examples/print_label.xl": "2fc61c74e7f67aee973fdf7ab05cdc9f080496dbbfb940d94a8e6cf16571885c",
+          "test/charsets.xl": "934e6954bc30a166fd710e8cc79710017366d6aee8ab362946cd0ab5522fde01",
+          "test/session_info.xl": "48bffdaf45cce0e592b0d54502021dd3e6ec1ef741ef489c1a7ef3b73cc556b3",
+          "examples/label_payload.xl": "9e8ab41b5e98cb10a17537daf8f40e68d91d3164012c2cf3544e34c51994bfd3",
+          "test/connection_attributes.xl": "add5bd232cc6ef9b0908b80a34ffecb6edb8ff34efb9df135642e6032b6de336",
+          "test/attribute_errors.xl": "049adf1e44b5fb34539af8026ba02acc06553efb1d853bb88fb5d28c9abfe0c3",
+          "test/attribute_sessions.xl": "dde92d0856394a243d28b0d864be9360bfe970024f0b09bdd4aa40e9436ee51e",
+          "examples/batch_tags.xl": "5c5027433603758f2673799f871f4ab3adb9c2759bb821282376e7a460294927",
+          "test/local_input.xl": "716eb03c54b951d2ed4d81bf0479fbccafa009aa497e5f35385009cb58ac3100",
+          "test/local_input_errors.xl": "c702d92196b74688080ccde656bced476e47c29cf787f059b47b192ac608545e",
+          "examples/inbound_csv.xl": "15dc00d6997d9dbd65f5d9c6105f39701815f86522c038eeff888cf36f1af670",
+          "test/multi_switch.xl": "2d374df28ac5ffec84bec765b2e8936ec612d1b4395c515548e0d9efc466d236",
+          "test/async_multi_switch.xl": "e1ca0e390b9df1abd68542cc6562bee7e63f292150e722547d17cd055bfa9f07",
+          "test/async_catalog.xl": "dfbeed010d6be3ce67139438b70bd60d9b68dcd0ddb759d862d3da9556e949d5",
+          "examples/delivery_columns.xl": "11ec2199518d683f01c40f80d11abbf4e90e3a4320d63a5b64813f17ff9b9d68",
+          "test/async_pending.xl": "d3fea5152ca671d622bbe1524ff726445fcf9a18bf5d8874a1195d61d04a0ab5",
+          "test/async_pending_close.xl": "7d189c8e7734ecdd0254a4c42cf23304d292b0af5a7eb12852f24e0485aee995",
+          "examples/async_warehouse.xl": "878021e1c9eae698a6f25a7aca99d63e9a46dda91ff9e92b2c0e4fcdacfa363f",
+          "test/pending_query.xl": "111fda54ef5e6906c65b4c634dc7d380f8013dc0b6100418db1d28f7df0a0002",
+          "test/pending_lifetime.xl": "84de6cee9645b298cc1193099459259ec783882589895dff7cfad5f1a6f1b366",
+          "examples/warehouse_totals.xl": "8f1c1f5ce9dfa91458aeca3710015f902812adbdf04c432322f519ec5c40efd7",
+          "test/reset_connection.xl": "83f114dd67c5d06f3c1fdcf2a6f396f1c7a9d9977ed87701e01409ec85759aef",
+          "test/async_reset_connection.xl": "e218ce08d31607c34e1e4e16ede9f162547d9ca46d56195d9ba9461083ce99f7",
+          "examples/dispatch_session.xl": "36328e472d1f794f71c6204811cbed168892f87d6a158712292e6e2f703a2dd0",
+          "test/direct.xl": "41ee7d82cab2cc7d61df8a6aaef51a382a2fe4b5afce1183772f173c114faf4b",
+          "test/statement_fields.xl": "6791d8b07ab5788a0d78a539544653d8787d2a1f7d6f5e97e43c28ecfefe14f8",
+          "examples/freight_quote.xl": "152319a3ed02206eb04c21d328a5684ba0d337a4cc59e3ee474ae34748c618dd",
+          "test/prepared_rows.xl": "c0f9011ee377454b152ee70810f30f2f5c2d524dba03d2bac4920e7df8f0412a",
+          "test/prepared_rows_lifetime.xl": "3f3d9ebf38c3d766cb978680e6235b1931236d7a374650939eca31d8dce8cdba",
+          "examples/compare_offers.xl": "eba252d0b2cbed971ebb9d15fc09ed40905906ca44ab6f9ca829a2d2e42e8140",
+          "test/procedures.xl": "e66b8df6f4a6370e08242560d8a38101c131d9b11073add010beb823733bffd3",
+          "test/direct_groups.xl": "bb4f4f0f00f63e6616603ebaae007be86c8e7b006f67cf923475504b3dc37b5e",
+          "test/prepared_rows_groups.xl": "067c2e174218e5dc229e52002e8b4361dec9528b90c7fcdebeb01ffe4588d7cf",
+          "test/multiple.xl": "be5cf93926acf2bf4707132b03684a5e6be750a96e9690a7f0f534c6c8ae5ab2",
+          "test/async_pending_groups.xl": "4a6d0d5fccb9e3d3500f7d8fa4008a50038421d8f6a3f463aa31d583120343d9",
+          "test/pending_groups.xl": "cdd2faf83321de06898c51398a34966977c28a9169fd339a69a7f4e5d9db8e91",
+          "test/async_multiple.xl": "eda0a3e539526c2bd12193c9d7baa12e3c503afc12dccb815752d0302e01e78a",
+          "test/async_stream_groups.xl": "753cf21abb525adb50696e58a8afbb88d33a6be7f0be63e8bf64195e0feb196b",
+          "test/async_statement_groups.xl": "ccf3ab962612b37622fe38c01bb37ed66fc790717fd26647eaf5075934f74690"
+        },
+        "results": [
+          {
+            "case": "examples/query.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/prepared_query.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/prepared.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/statement_attributes.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/transactions.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/statement_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/read_pages.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/rows.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/session_changes.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/async_reports.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/stream_report.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_stream.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/async_restock.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_statement.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_statement_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/bulk.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/bulk_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/bulk_stock.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/async_arrivals.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_bulk.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_bulk_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_named.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_named_results.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/async_pick.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/check_import.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/catalog.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/catalog_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/conversion.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/conversion_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/escape_mode.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/print_label.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/charsets.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/session_info.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/label_payload.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/connection_attributes.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/attribute_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/attribute_sessions.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/batch_tags.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/local_input.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/local_input_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/inbound_csv.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/multi_switch.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_multi_switch.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_catalog.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/delivery_columns.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_pending.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_pending_close.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/async_warehouse.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/pending_query.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/pending_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/warehouse_totals.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/reset_connection.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_reset_connection.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/dispatch_session.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/direct.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/statement_fields.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/freight_quote.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/prepared_rows.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/prepared_rows_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/compare_offers.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/procedures.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/direct_groups.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/prepared_rows_groups.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/multiple.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_pending_groups.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/pending_groups.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_multiple.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_stream_groups.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_statement_groups.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/mysql_binding_abi.h": "f4e1fbef0b1bb35f9de61d9ddc960fb2958fedad71502d1621ba92a24b1220fa"
+        }
+      },
+      "bulk": {
+        "package": "mysql",
+        "platform": "linux_x64",
+        "backend_version": "MariaDB Connector/C 3.4.9",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl": "eab35312936d5cbede6e5d76ebac82f9fff7544588383dbe5fe566a8e451202f",
+          "libxl.so": "af1d78e2588a3a0965e8c1653bcfc5680605880f6c9e2d11cf8db79127b5bc65",
+          "libxlc.so": "c3ad48118adc8037be39f10b3d45e1b0af24ed4d241a26b9f70f342d715b1cb9"
+        },
+        "manifest_sha256": "4ad2e6259973faf726013376a1f20d3c90373c7c1d611c2dd3a403de4397bc6d",
+        "native_sha256": {
+          "caching_sha2_password.so": "57a427a6316a4e36135d064faefb4e82f93cdd7d29bfe0b63cf035cf25c57818",
+          "libmariadb.so.3": "e38de5b2f9964441a4af48d4b1b28a34b85b69619d7977f9a9b5539606a11a9a",
+          "libxlang_mysql.so": "e08a875d8ca29d27ceeda8d42b78c4cbd3b32dc97256d7888ef6c9da6daca75c",
+          "sha256_password.so": "8f8b5fcd85703915b5849d1de71d87090676b54859c2c1320e4d66a0d864eacf"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/async.xl": "91ae65dfbe0b5cf7dd3e0e3c1d5942594c49a8ba927b5492eec8b0d24b82f268",
+          "src/attributes.xl": "f1a19dbe9fe8cd5c3cc28e667d3027dbcc7b8521c49f962ea9a8a2a3b8acd077",
+          "src/charset.xl": "9e8120df83a4e4615693d0567288e0d840831fd70ee5be36cca0c181126164d4",
+          "src/fields.xl": "9c726ebad96fccfe0f486674e2ff63696501d18dae4e2973d519121ad40de1f4",
+          "src/mysql.xl": "e9fa7862857cde03990a5fe49a0f5478002b098ce2021b0f38b8ec3daef1f1eb",
+          "src/rows.xl": "c1be4f61000b8be09599642f4b6a8c7d56eea0724fdbb166cd9eba4f837a41a6",
+          "src/statement.xl": "5e03a40a143dcb10e1a355d81d18897b2e7be2f8facfead705fd922006a08983",
+          "test/bulk.xl": "007ce8717ef776b83ffaaea4168b5c874ea1e3d81cd448aabdc172011c2162c2",
+          "test/bulk_errors.xl": "7b16b6be51471b87d8dc54351ebc9fbd495f2712de9a74db519e9054c9eb7544",
+          "examples/bulk_stock.xl": "df5dd0c5877f70f5060ee7955ffe098a12e5e6032edb763999abf881b3564539",
+          "examples/async_arrivals.xl": "5f28bb9915566ed0df08c12442064c071dbec319c03f15b4c7963fe009f03d8b",
+          "test/async_bulk.xl": "198deb9d8f2a97f0355f142d7ab9176175151453c54a1708d7b1a1d904556aff",
+          "test/async_bulk_errors.xl": "2092dc25dae0f36b2a7d0ca2910f5e2c9e480ae1f5e37510582cd3969cc78942"
+        },
+        "results": [
+          {
+            "case": "test/bulk.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/bulk_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/bulk_stock.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/async_arrivals.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_bulk.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_bulk_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/mysql_binding_abi.h": "f4e1fbef0b1bb35f9de61d9ddc960fb2958fedad71502d1621ba92a24b1220fa"
+        },
+        "mysql_bulk_required": true
+      },
+      "direct": {
+        "package": "mysql",
+        "platform": "linux_x64",
+        "backend_version": "MariaDB Connector/C 3.4.9",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl": "eab35312936d5cbede6e5d76ebac82f9fff7544588383dbe5fe566a8e451202f",
+          "libxl.so": "af1d78e2588a3a0965e8c1653bcfc5680605880f6c9e2d11cf8db79127b5bc65",
+          "libxlc.so": "c3ad48118adc8037be39f10b3d45e1b0af24ed4d241a26b9f70f342d715b1cb9"
+        },
+        "manifest_sha256": "4ad2e6259973faf726013376a1f20d3c90373c7c1d611c2dd3a403de4397bc6d",
+        "native_sha256": {
+          "caching_sha2_password.so": "57a427a6316a4e36135d064faefb4e82f93cdd7d29bfe0b63cf035cf25c57818",
+          "libmariadb.so.3": "e38de5b2f9964441a4af48d4b1b28a34b85b69619d7977f9a9b5539606a11a9a",
+          "libxlang_mysql.so": "e08a875d8ca29d27ceeda8d42b78c4cbd3b32dc97256d7888ef6c9da6daca75c",
+          "sha256_password.so": "8f8b5fcd85703915b5849d1de71d87090676b54859c2c1320e4d66a0d864eacf"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/async.xl": "91ae65dfbe0b5cf7dd3e0e3c1d5942594c49a8ba927b5492eec8b0d24b82f268",
+          "src/attributes.xl": "f1a19dbe9fe8cd5c3cc28e667d3027dbcc7b8521c49f962ea9a8a2a3b8acd077",
+          "src/charset.xl": "9e8120df83a4e4615693d0567288e0d840831fd70ee5be36cca0c181126164d4",
+          "src/fields.xl": "9c726ebad96fccfe0f486674e2ff63696501d18dae4e2973d519121ad40de1f4",
+          "src/mysql.xl": "e9fa7862857cde03990a5fe49a0f5478002b098ce2021b0f38b8ec3daef1f1eb",
+          "src/rows.xl": "c1be4f61000b8be09599642f4b6a8c7d56eea0724fdbb166cd9eba4f837a41a6",
+          "src/statement.xl": "5e03a40a143dcb10e1a355d81d18897b2e7be2f8facfead705fd922006a08983",
+          "test/direct.xl": "41ee7d82cab2cc7d61df8a6aaef51a382a2fe4b5afce1183772f173c114faf4b",
+          "test/statement_fields.xl": "6791d8b07ab5788a0d78a539544653d8787d2a1f7d6f5e97e43c28ecfefe14f8",
+          "examples/freight_quote.xl": "152319a3ed02206eb04c21d328a5684ba0d337a4cc59e3ee474ae34748c618dd"
+        },
+        "results": [
+          {
+            "case": "test/direct.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/statement_fields.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/freight_quote.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/mysql_binding_abi.h": "f4e1fbef0b1bb35f9de61d9ddc960fb2958fedad71502d1621ba92a24b1220fa"
+        },
+        "mysql_direct_only": true
+      },
+      "pending": {
+        "package": "mysql",
+        "platform": "linux_x64",
+        "backend_version": "MariaDB Connector/C 3.4.9",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl": "eab35312936d5cbede6e5d76ebac82f9fff7544588383dbe5fe566a8e451202f",
+          "libxl.so": "af1d78e2588a3a0965e8c1653bcfc5680605880f6c9e2d11cf8db79127b5bc65",
+          "libxlc.so": "c3ad48118adc8037be39f10b3d45e1b0af24ed4d241a26b9f70f342d715b1cb9"
+        },
+        "manifest_sha256": "4ad2e6259973faf726013376a1f20d3c90373c7c1d611c2dd3a403de4397bc6d",
+        "native_sha256": {
+          "caching_sha2_password.so": "57a427a6316a4e36135d064faefb4e82f93cdd7d29bfe0b63cf035cf25c57818",
+          "libmariadb.so.3": "e38de5b2f9964441a4af48d4b1b28a34b85b69619d7977f9a9b5539606a11a9a",
+          "libxlang_mysql.so": "e08a875d8ca29d27ceeda8d42b78c4cbd3b32dc97256d7888ef6c9da6daca75c",
+          "sha256_password.so": "8f8b5fcd85703915b5849d1de71d87090676b54859c2c1320e4d66a0d864eacf"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/async.xl": "91ae65dfbe0b5cf7dd3e0e3c1d5942594c49a8ba927b5492eec8b0d24b82f268",
+          "src/attributes.xl": "f1a19dbe9fe8cd5c3cc28e667d3027dbcc7b8521c49f962ea9a8a2a3b8acd077",
+          "src/charset.xl": "9e8120df83a4e4615693d0567288e0d840831fd70ee5be36cca0c181126164d4",
+          "src/fields.xl": "9c726ebad96fccfe0f486674e2ff63696501d18dae4e2973d519121ad40de1f4",
+          "src/mysql.xl": "e9fa7862857cde03990a5fe49a0f5478002b098ce2021b0f38b8ec3daef1f1eb",
+          "src/rows.xl": "c1be4f61000b8be09599642f4b6a8c7d56eea0724fdbb166cd9eba4f837a41a6",
+          "src/statement.xl": "5e03a40a143dcb10e1a355d81d18897b2e7be2f8facfead705fd922006a08983",
+          "test/pending_query.xl": "111fda54ef5e6906c65b4c634dc7d380f8013dc0b6100418db1d28f7df0a0002",
+          "test/pending_lifetime.xl": "84de6cee9645b298cc1193099459259ec783882589895dff7cfad5f1a6f1b366",
+          "examples/warehouse_totals.xl": "8f1c1f5ce9dfa91458aeca3710015f902812adbdf04c432322f519ec5c40efd7",
+          "test/async_pending.xl": "d3fea5152ca671d622bbe1524ff726445fcf9a18bf5d8874a1195d61d04a0ab5",
+          "test/async_pending_close.xl": "7d189c8e7734ecdd0254a4c42cf23304d292b0af5a7eb12852f24e0485aee995",
+          "examples/async_warehouse.xl": "878021e1c9eae698a6f25a7aca99d63e9a46dda91ff9e92b2c0e4fcdacfa363f",
+          "test/multi_switch.xl": "2d374df28ac5ffec84bec765b2e8936ec612d1b4395c515548e0d9efc466d236",
+          "test/async_multi_switch.xl": "e1ca0e390b9df1abd68542cc6562bee7e63f292150e722547d17cd055bfa9f07",
+          "test/async_catalog.xl": "dfbeed010d6be3ce67139438b70bd60d9b68dcd0ddb759d862d3da9556e949d5",
+          "examples/delivery_columns.xl": "11ec2199518d683f01c40f80d11abbf4e90e3a4320d63a5b64813f17ff9b9d68"
+        },
+        "results": [
+          {
+            "case": "test/pending_query.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/pending_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/warehouse_totals.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_pending.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_pending_close.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/async_warehouse.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/multi_switch.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_multi_switch.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/async_catalog.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/delivery_columns.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/mysql_binding_abi.h": "f4e1fbef0b1bb35f9de61d9ddc960fb2958fedad71502d1621ba92a24b1220fa"
+        },
+        "mysql_pending_only": true
+      },
+      "local": {
+        "package": "mysql",
+        "platform": "linux_x64",
+        "backend_version": "MariaDB Connector/C 3.4.9",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl": "eab35312936d5cbede6e5d76ebac82f9fff7544588383dbe5fe566a8e451202f",
+          "libxl.so": "af1d78e2588a3a0965e8c1653bcfc5680605880f6c9e2d11cf8db79127b5bc65",
+          "libxlc.so": "c3ad48118adc8037be39f10b3d45e1b0af24ed4d241a26b9f70f342d715b1cb9"
+        },
+        "manifest_sha256": "4ad2e6259973faf726013376a1f20d3c90373c7c1d611c2dd3a403de4397bc6d",
+        "native_sha256": {
+          "caching_sha2_password.so": "57a427a6316a4e36135d064faefb4e82f93cdd7d29bfe0b63cf035cf25c57818",
+          "libmariadb.so.3": "e38de5b2f9964441a4af48d4b1b28a34b85b69619d7977f9a9b5539606a11a9a",
+          "libxlang_mysql.so": "e08a875d8ca29d27ceeda8d42b78c4cbd3b32dc97256d7888ef6c9da6daca75c",
+          "sha256_password.so": "8f8b5fcd85703915b5849d1de71d87090676b54859c2c1320e4d66a0d864eacf"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/async.xl": "91ae65dfbe0b5cf7dd3e0e3c1d5942594c49a8ba927b5492eec8b0d24b82f268",
+          "src/attributes.xl": "f1a19dbe9fe8cd5c3cc28e667d3027dbcc7b8521c49f962ea9a8a2a3b8acd077",
+          "src/charset.xl": "9e8120df83a4e4615693d0567288e0d840831fd70ee5be36cca0c181126164d4",
+          "src/fields.xl": "9c726ebad96fccfe0f486674e2ff63696501d18dae4e2973d519121ad40de1f4",
+          "src/mysql.xl": "e9fa7862857cde03990a5fe49a0f5478002b098ce2021b0f38b8ec3daef1f1eb",
+          "src/rows.xl": "c1be4f61000b8be09599642f4b6a8c7d56eea0724fdbb166cd9eba4f837a41a6",
+          "src/statement.xl": "5e03a40a143dcb10e1a355d81d18897b2e7be2f8facfead705fd922006a08983",
+          "test/local_input.xl": "716eb03c54b951d2ed4d81bf0479fbccafa009aa497e5f35385009cb58ac3100",
+          "test/local_input_errors.xl": "c702d92196b74688080ccde656bced476e47c29cf787f059b47b192ac608545e",
+          "examples/inbound_csv.xl": "15dc00d6997d9dbd65f5d9c6105f39701815f86522c038eeff888cf36f1af670"
+        },
+        "results": [
+          {
+            "case": "test/local_input.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/local_input_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/inbound_csv.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/mysql_binding_abi.h": "f4e1fbef0b1bb35f9de61d9ddc960fb2958fedad71502d1621ba92a24b1220fa"
+        },
+        "mysql_local_only": true
+      },
+      "attributes": {
+        "package": "mysql",
+        "platform": "linux_x64",
+        "backend_version": "MariaDB Connector/C 3.4.9",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl": "eab35312936d5cbede6e5d76ebac82f9fff7544588383dbe5fe566a8e451202f",
+          "libxl.so": "af1d78e2588a3a0965e8c1653bcfc5680605880f6c9e2d11cf8db79127b5bc65",
+          "libxlc.so": "c3ad48118adc8037be39f10b3d45e1b0af24ed4d241a26b9f70f342d715b1cb9"
+        },
+        "manifest_sha256": "4ad2e6259973faf726013376a1f20d3c90373c7c1d611c2dd3a403de4397bc6d",
+        "native_sha256": {
+          "caching_sha2_password.so": "57a427a6316a4e36135d064faefb4e82f93cdd7d29bfe0b63cf035cf25c57818",
+          "libmariadb.so.3": "e38de5b2f9964441a4af48d4b1b28a34b85b69619d7977f9a9b5539606a11a9a",
+          "libxlang_mysql.so": "e08a875d8ca29d27ceeda8d42b78c4cbd3b32dc97256d7888ef6c9da6daca75c",
+          "sha256_password.so": "8f8b5fcd85703915b5849d1de71d87090676b54859c2c1320e4d66a0d864eacf"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/async.xl": "91ae65dfbe0b5cf7dd3e0e3c1d5942594c49a8ba927b5492eec8b0d24b82f268",
+          "src/attributes.xl": "f1a19dbe9fe8cd5c3cc28e667d3027dbcc7b8521c49f962ea9a8a2a3b8acd077",
+          "src/charset.xl": "9e8120df83a4e4615693d0567288e0d840831fd70ee5be36cca0c181126164d4",
+          "src/fields.xl": "9c726ebad96fccfe0f486674e2ff63696501d18dae4e2973d519121ad40de1f4",
+          "src/mysql.xl": "e9fa7862857cde03990a5fe49a0f5478002b098ce2021b0f38b8ec3daef1f1eb",
+          "src/rows.xl": "c1be4f61000b8be09599642f4b6a8c7d56eea0724fdbb166cd9eba4f837a41a6",
+          "src/statement.xl": "5e03a40a143dcb10e1a355d81d18897b2e7be2f8facfead705fd922006a08983",
+          "test/connection_attributes.xl": "add5bd232cc6ef9b0908b80a34ffecb6edb8ff34efb9df135642e6032b6de336",
+          "test/attribute_errors.xl": "049adf1e44b5fb34539af8026ba02acc06553efb1d853bb88fb5d28c9abfe0c3",
+          "test/attribute_sessions.xl": "dde92d0856394a243d28b0d864be9360bfe970024f0b09bdd4aa40e9436ee51e",
+          "examples/batch_tags.xl": "5c5027433603758f2673799f871f4ab3adb9c2759bb821282376e7a460294927"
+        },
+        "results": [
+          {
+            "case": "test/connection_attributes.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/attribute_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/attribute_sessions.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/batch_tags.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/mysql_binding_abi.h": "f4e1fbef0b1bb35f9de61d9ddc960fb2958fedad71502d1621ba92a24b1220fa"
+        },
+        "mysql_attributes_only": true
+      },
+      "encoding": {
+        "package": "mysql",
+        "platform": "linux_x64",
+        "backend_version": "MariaDB Connector/C 3.4.9",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl": "eab35312936d5cbede6e5d76ebac82f9fff7544588383dbe5fe566a8e451202f",
+          "libxl.so": "af1d78e2588a3a0965e8c1653bcfc5680605880f6c9e2d11cf8db79127b5bc65",
+          "libxlc.so": "c3ad48118adc8037be39f10b3d45e1b0af24ed4d241a26b9f70f342d715b1cb9"
+        },
+        "manifest_sha256": "4ad2e6259973faf726013376a1f20d3c90373c7c1d611c2dd3a403de4397bc6d",
+        "native_sha256": {
+          "caching_sha2_password.so": "57a427a6316a4e36135d064faefb4e82f93cdd7d29bfe0b63cf035cf25c57818",
+          "libmariadb.so.3": "e38de5b2f9964441a4af48d4b1b28a34b85b69619d7977f9a9b5539606a11a9a",
+          "libxlang_mysql.so": "e08a875d8ca29d27ceeda8d42b78c4cbd3b32dc97256d7888ef6c9da6daca75c",
+          "sha256_password.so": "8f8b5fcd85703915b5849d1de71d87090676b54859c2c1320e4d66a0d864eacf"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/async.xl": "91ae65dfbe0b5cf7dd3e0e3c1d5942594c49a8ba927b5492eec8b0d24b82f268",
+          "src/attributes.xl": "f1a19dbe9fe8cd5c3cc28e667d3027dbcc7b8521c49f962ea9a8a2a3b8acd077",
+          "src/charset.xl": "9e8120df83a4e4615693d0567288e0d840831fd70ee5be36cca0c181126164d4",
+          "src/fields.xl": "9c726ebad96fccfe0f486674e2ff63696501d18dae4e2973d519121ad40de1f4",
+          "src/mysql.xl": "e9fa7862857cde03990a5fe49a0f5478002b098ce2021b0f38b8ec3daef1f1eb",
+          "src/rows.xl": "c1be4f61000b8be09599642f4b6a8c7d56eea0724fdbb166cd9eba4f837a41a6",
+          "src/statement.xl": "5e03a40a143dcb10e1a355d81d18897b2e7be2f8facfead705fd922006a08983",
+          "test/conversion.xl": "7ca109706e1fc06630914212f47000015bf28ad6c4e5eea98f1a46a16ba53bee",
+          "test/conversion_errors.xl": "9b3072b404a49a679298138b62880619a3e63c7b25da9096d162cd40638ad1cc",
+          "test/escape_mode.xl": "c2eb6b07dfc6d4d8cf85a8ec9305a842928a6243de599113d7c1f39e61fc957b",
+          "examples/print_label.xl": "2fc61c74e7f67aee973fdf7ab05cdc9f080496dbbfb940d94a8e6cf16571885c"
+        },
+        "results": [
+          {
+            "case": "test/conversion.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/conversion_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/escape_mode.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/print_label.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/mysql_binding_abi.h": "f4e1fbef0b1bb35f9de61d9ddc960fb2958fedad71502d1621ba92a24b1220fa"
+        },
+        "mysql_encoding_only": true
+      },
+      "api": {
+        "scope": "mysql.h and included SDK headers. Native references include helpers, not a parity ratio.",
+        "header_sha256": {
+          "mysql.h": "c5b556eb923dd75907f1972411b677d5de04ad98b4e67d77c1517aa5a5c0a3ed",
+          "mariadb_com.h": "5b8a815ebc75117f700bf6dfa49c786c01367ca1d9e416d8400846544ff30238",
+          "mariadb_stmt.h": "c4a646f43cfec9c90212a056445c151af764f2c8fa925aade21572fb05c1098f"
+        },
+        "function_declarations": 235,
+        "direct_signatures_checked": {
+          "mysql_autocommit": "my_bool (MYSQL *, my_bool)",
+          "mysql_character_set_name": "const char *(MYSQL *)",
+          "mysql_commit": "my_bool (MYSQL *)",
+          "mysql_errno": "unsigned int (MYSQL *)",
+          "mysql_error": "const char *(MYSQL *)",
+          "mysql_get_client_info": "const char *(void)",
+          "mysql_get_client_version": "unsigned long (void)",
+          "mysql_get_host_info": "char *(MYSQL *)",
+          "mysql_get_proto_info": "unsigned int (MYSQL *)",
+          "mysql_get_server_info": "char *(MYSQL *)",
+          "mysql_get_server_name": "const char *(MYSQL *)",
+          "mysql_get_server_version": "unsigned long (MYSQL *)",
+          "mysql_ping": "int (MYSQL *)",
+          "mysql_rollback": "my_bool (MYSQL *)",
+          "mysql_select_db": "int (MYSQL *, const char *)",
+          "mysql_set_character_set": "int (MYSQL *, const char *)",
+          "mysql_sqlstate": "const char *(MYSQL *)",
+          "mysql_thread_id": "unsigned long (MYSQL *)"
+        },
+        "constants_checked": 64,
+        "constants_absent_in_sdk": [
+          "MYSQL_TYPE_VECTOR"
+        ],
+        "native_references": [
+          "mariadb_connection",
+          "mariadb_convert_string",
+          "mariadb_field_attr",
+          "mariadb_get_charset_by_name",
+          "mariadb_get_charset_by_nr",
+          "mariadb_get_info",
+          "mariadb_stmt_execute_direct",
+          "mariadb_stmt_fetch_fields",
+          "mysql_affected_rows",
+          "mysql_autocommit_cont",
+          "mysql_autocommit_start",
+          "mysql_close",
+          "mysql_close_cont",
+          "mysql_close_start",
+          "mysql_commit_cont",
+          "mysql_commit_start",
+          "mysql_data_seek",
+          "mysql_errno",
+          "mysql_error",
+          "mysql_escape_string",
+          "mysql_fetch_field",
+          "mysql_fetch_field_direct",
+          "mysql_fetch_fields",
+          "mysql_fetch_lengths",
+          "mysql_fetch_row",
+          "mysql_fetch_row_cont",
+          "mysql_fetch_row_start",
+          "mysql_field_count",
+          "mysql_field_seek",
+          "mysql_field_tell",
+          "mysql_free_result",
+          "mysql_free_result_cont",
+          "mysql_free_result_start",
+          "mysql_get_character_set_info",
+          "mysql_get_option",
+          "mysql_get_optionv",
+          "mysql_get_socket",
+          "mysql_get_ssl_cipher",
+          "mysql_get_timeout_value_ms",
+          "mysql_hex_string",
+          "mysql_info",
+          "mysql_init",
+          "mysql_insert_id",
+          "mysql_list_dbs",
+          "mysql_list_fields",
+          "mysql_list_fields_cont",
+          "mysql_list_fields_start",
+          "mysql_list_tables",
+          "mysql_more_results",
+          "mysql_next_result",
+          "mysql_next_result_cont",
+          "mysql_next_result_start",
+          "mysql_num_fields",
+          "mysql_num_rows",
+          "mysql_options",
+          "mysql_options4",
+          "mysql_optionsv",
+          "mysql_ping_cont",
+          "mysql_ping_start",
+          "mysql_read_query_result",
+          "mysql_read_query_result_cont",
+          "mysql_read_query_result_start",
+          "mysql_real_connect",
+          "mysql_real_connect_cont",
+          "mysql_real_connect_start",
+          "mysql_real_escape_string",
+          "mysql_real_query",
+          "mysql_real_query_cont",
+          "mysql_real_query_start",
+          "mysql_reset_connection",
+          "mysql_reset_connection_cont",
+          "mysql_reset_connection_start",
+          "mysql_rollback_cont",
+          "mysql_rollback_start",
+          "mysql_row_seek",
+          "mysql_row_tell",
+          "mysql_select_db_cont",
+          "mysql_select_db_start",
+          "mysql_send_query",
+          "mysql_send_query_cont",
+          "mysql_send_query_start",
+          "mysql_server_init",
+          "mysql_session_track_get_first",
+          "mysql_session_track_get_next",
+          "mysql_set_character_set",
+          "mysql_set_character_set_cont",
+          "mysql_set_character_set_start",
+          "mysql_set_local_infile_handler",
+          "mysql_set_server_option",
+          "mysql_set_server_option_cont",
+          "mysql_set_server_option_start",
+          "mysql_sqlstate",
+          "mysql_stat",
+          "mysql_stat_cont",
+          "mysql_stat_start",
+          "mysql_stmt_affected_rows",
+          "mysql_stmt_attr_get",
+          "mysql_stmt_attr_set",
+          "mysql_stmt_bind_param",
+          "mysql_stmt_bind_result",
+          "mysql_stmt_close",
+          "mysql_stmt_close_cont",
+          "mysql_stmt_close_start",
+          "mysql_stmt_data_seek",
+          "mysql_stmt_errno",
+          "mysql_stmt_error",
+          "mysql_stmt_execute",
+          "mysql_stmt_execute_cont",
+          "mysql_stmt_execute_start",
+          "mysql_stmt_fetch",
+          "mysql_stmt_fetch_column",
+          "mysql_stmt_fetch_cont",
+          "mysql_stmt_fetch_start",
+          "mysql_stmt_field_count",
+          "mysql_stmt_free_result",
+          "mysql_stmt_free_result_cont",
+          "mysql_stmt_free_result_start",
+          "mysql_stmt_init",
+          "mysql_stmt_insert_id",
+          "mysql_stmt_more_results",
+          "mysql_stmt_next_result",
+          "mysql_stmt_next_result_cont",
+          "mysql_stmt_next_result_start",
+          "mysql_stmt_num_rows",
+          "mysql_stmt_param_count",
+          "mysql_stmt_param_metadata",
+          "mysql_stmt_prepare",
+          "mysql_stmt_prepare_cont",
+          "mysql_stmt_prepare_start",
+          "mysql_stmt_reset",
+          "mysql_stmt_reset_cont",
+          "mysql_stmt_reset_start",
+          "mysql_stmt_result_metadata",
+          "mysql_stmt_row_seek",
+          "mysql_stmt_row_tell",
+          "mysql_stmt_send_long_data",
+          "mysql_stmt_send_long_data_cont",
+          "mysql_stmt_send_long_data_start",
+          "mysql_stmt_sqlstate",
+          "mysql_stmt_store_result",
+          "mysql_stmt_store_result_cont",
+          "mysql_stmt_store_result_start",
+          "mysql_stmt_warning_count",
+          "mysql_store_result",
+          "mysql_store_result_cont",
+          "mysql_store_result_start",
+          "mysql_use_result",
+          "mysql_warning_count"
+        ],
+        "declarations_without_reference": [
+          "find_compiled_charset",
+          "find_compiled_charset_by_name",
+          "list_add",
+          "list_cons",
+          "list_delete",
+          "list_free",
+          "list_length",
+          "list_reverse",
+          "list_walk",
+          "ma_hash_password",
+          "ma_make_scrambled_password",
+          "ma_net_clear",
+          "ma_net_end",
+          "ma_net_flush",
+          "ma_net_init",
+          "ma_net_read",
+          "ma_net_real_write",
+          "ma_net_safe_read",
+          "ma_net_write",
+          "ma_net_write_buff",
+          "ma_net_write_command",
+          "ma_scramble_323",
+          "ma_scramble_41",
+          "ma_simple_command",
+          "ma_thread_end",
+          "ma_thread_init",
+          "madb_get_os_character_set",
+          "mariadb_cancel",
+          "mariadb_get_infov",
+          "mariadb_load_defaults",
+          "mariadb_reconnect",
+          "my_set_error",
+          "mysql_change_user",
+          "mysql_change_user_cont",
+          "mysql_change_user_start",
+          "mysql_client_find_plugin",
+          "mysql_client_register_plugin",
+          "mysql_cset_escape_quotes",
+          "mysql_cset_escape_slashes",
+          "mysql_debug",
+          "mysql_dump_debug_info",
+          "mysql_dump_debug_info_cont",
+          "mysql_dump_debug_info_start",
+          "mysql_embedded",
+          "mysql_eof",
+          "mysql_get_parameters",
+          "mysql_get_timeout_value",
+          "mysql_init_ps_subsystem",
+          "mysql_kill",
+          "mysql_kill_cont",
+          "mysql_kill_start",
+          "mysql_list_processes",
+          "mysql_load_plugin",
+          "mysql_load_plugin_v",
+          "mysql_net_field_length",
+          "mysql_net_read_packet",
+          "mysql_query",
+          "mysql_query_cont",
+          "mysql_query_start",
+          "mysql_refresh",
+          "mysql_refresh_cont",
+          "mysql_refresh_start",
+          "mysql_server_end",
+          "mysql_set_local_infile_default",
+          "mysql_shutdown",
+          "mysql_shutdown_cont",
+          "mysql_shutdown_start",
+          "mysql_ssl_set",
+          "mysql_thread_end",
+          "mysql_thread_init",
+          "mysql_thread_safe",
+          "net_field_length",
+          "stmt_set_error"
+        ]
+      },
+      "bulkNative": "MySQL statistics allocation recovery and reset ok\nMySQL direct and metadata allocation recovery ok\nMySQL async field ownership and retry ok\nMySQL async split retry and close ok\nMySQL split query allocation recovery ok\nMySQL bulk allocation failures and statement cleanup ok",
+      "native": {
+        "message": "MySQL statistics allocation recovery and reset ok\nMySQL direct and metadata allocation recovery ok\nMySQL async field ownership and retry ok\nMySQL async split retry and close ok\nMySQL split query allocation recovery ok\nMySQL async allocation and cancellation ok\nMySQL async statement allocation and cancellation ok\nMySQL named statement allocation, close and cancellation ok\nMySQL bridge allocation failures and statement cleanup ok",
+        "sanitizers": "ASan with leak detection and UBSan",
+        "procedureFailures": "Inject both output descriptor allocation failures on the second prepared result. Also test deferred statement destruction, tracking copies and early close.",
+        "asyncFailures": "Injected open and query allocation failures, retried a failed streaming row copy with embedded NUL, discarded a long row and destroyed a pending query. Tested prepare SQL and parameter allocation failure, both buffered and streaming field failures, long cell retry and cancellation with a pending statement.",
+        "multiStatement": "Four failure points in preparing an additional statement with the original still bound, regular asynchronous close of 11 statements, and forced cancellation while executing the twelfth statement.",
+        "charset": "Reject invalid spans, size overflow and injected allocation failure before retrying binary and zero-length conversions and checking outstanding allocations.",
+        "preparedRows": "Fail four cursor allocations or copies and retry. Close a statement while its result is active, restore from EOF, finish twice and compare live allocation counts.",
+        "direct": "Inject failures for query, input descriptors, outputs, cells and metadata. Dispose early, retry and confirm the bridge returns to the original live allocation count on both server types.",
+        "reset": "Check live-statement refusal and reset after close. Force a statistics copy failure and repeat successful statistics requests followed by connection reset. The bridge allocation count returns to its baseline.",
+        "localInput": "The callback test checks short buffers, end, repeated opens, error truncation and handler restoration including userdata after an injected allocation failure."
+      }
+    }
+  },
+  "notes": [
+    "Both header inventories checked with Clang on Windows. Linux runtime tests use an isolated Debian guest. The Connector/C row_seek routine changes only the cursor pointer, so restore calls data_seek first to leave the fetch-done state. The metadata result has no data rows. Counts and positions come from the statement."
+  ]
+}
