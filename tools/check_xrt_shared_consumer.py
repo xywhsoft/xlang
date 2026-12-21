@@ -14,7 +14,10 @@ from check_xhttp_policy import artifacts
 from check_xjwt import ROOT, binary_imports, run, sha256
 
 
-LOADER = r"""
+# An exported xlang function also returns zero when propagating an exception.
+# Require a distinct result reached only after the contract finishes.
+EXERCISE_OK = 0x584C
+LOADER = f"EXERCISE_OK = {EXERCISE_OK}\n" + r"""
 import _ctypes
 import ctypes
 import os
@@ -44,11 +47,20 @@ else:
 assert not any(loaded(path) for path in [shared, *providers])
 artifact = ctypes.CDLL(str(shared))
 assert all(loaded(path) for path in [shared, *providers])
-for name, expected in (('exercise_xrt', 0), ('exercise_xrt', 0), ('xl_script_module_unit_checked', 1)):
+for step, (name, expected) in enumerate((('exercise_xrt', EXERCISE_OK), ('exercise_xrt', EXERCISE_OK),
+                                         ('xl_script_module_unit_checked', 1)), 1):
     call = getattr(artifact, name)
     call.argtypes = []
     call.restype = ctypes.c_int
-    assert call() == expected
+    actual = call()
+    if actual != expected:
+        if name == 'exercise_xrt' and actual == 0:
+            report = getattr(artifact, 'xl_script_print_uncaught', None)
+            if report is not None:
+                report.argtypes = []
+                report.restype = None
+                report()
+        raise RuntimeError(f"step {step}: {name} returned {actual}, expected {expected}")
 if sys.platform == 'win32':
     retire = artifact.xl_script_runtime_retire_checked
     retire.argtypes = []
@@ -110,7 +122,7 @@ def shared_entry(program):
         suffix += 1
         name = f"exercise{suffix}"
     return (before + f'export "exercise_xrt" func {name}() as c_int' + body[:success.start()]
-            + success.group().replace("return 0", "return c_int(0)") + body[success.end():])
+            + success.group().replace("return 0", f"return c_int({EXERCISE_OK})") + body[success.end():])
 
 
 def dependency_names(source_root, installed, additional=()):

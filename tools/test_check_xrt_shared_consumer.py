@@ -5,9 +5,11 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
-from check_xrt_shared_consumer import dependency_names, exercise_module, sha256, shared_entry, stage_fixtures
+from check_xrt_shared_consumer import (
+    EXERCISE_OK, LOADER, dependency_names, exercise_module, sha256, shared_entry, stage_fixtures,
+)
 
 
 class SharedLoaderTests(unittest.TestCase):
@@ -39,6 +41,23 @@ class SharedLoaderTests(unittest.TestCase):
             self.assertIn("faulthandler", run.call_args.args[0])
         self.assertEqual(output.splitlines(), self.output.decode().splitlines())
         self.assertFalse(self.report.exists())
+
+    def test_zero_never_counts_as_a_successful_export(self):
+        # Run the isolated loader against a stub handle. A failing call may
+        # already have printed its expected output before raising an error.
+        for step in (1, 2):
+            with self.subTest(step=step):
+                artifact = Mock()
+                artifact.exercise_xrt.side_effect = [EXERCISE_OK] * (step - 1) + [0]
+                loader = Mock()
+                loader.GetModuleHandleW.side_effect = [0, 1]
+                with patch("sys.platform", "win32"), patch("sys.argv", ["loader", str(self.image)]), \
+                        patch("ctypes.WinDLL", create=True, return_value=loader), \
+                        patch("ctypes.CDLL", return_value=artifact):
+                    with self.assertRaisesRegex(RuntimeError, f"step {step}: exercise_xrt returned 0"):
+                        exec(LOADER, {})
+                artifact.xl_script_print_uncaught.assert_called_once_with()
+                artifact.xl_script_module_unit_checked.assert_not_called()
 
     def test_windows_exit_after_both_calls(self):
         failed = subprocess.CompletedProcess([], 0xC0000005, b"passed\npassed\n", b"last frame\n")
@@ -72,15 +91,16 @@ class SharedLoaderTests(unittest.TestCase):
 
 class SharedEntryTests(unittest.TestCase):
     def test_plain_contract(self):
+        self.assertNotIn(EXERCISE_OK, (0, 1))
         self.assertEqual(shared_entry("func main(...) as int\n    return 0\nend\n"),
-                         'export "exercise_xrt" func exercise() as c_int\n    return c_int(0)\nend\n')
+                         f'export "exercise_xrt" func exercise() as c_int\n    return c_int({EXERCISE_OK})\nend\n')
 
     def test_preserve_local_helpers_and_calls(self):
         helpers = "func exercise()\nend\nfunc exercise1()\nend\n"
         calls = "\n    exercise()\n    exercise1()\n"
         source = helpers + "func main(...) as int" + calls + "    return 0\nend\n"
         self.assertEqual(shared_entry(source), helpers + 'export "exercise_xrt" func exercise2() as c_int'
-                         + calls + "    return c_int(0)\nend\n")
+                         + calls + f"    return c_int({EXERCISE_OK})\nend\n")
 
     def test_reject_ambiguous_entry(self):
         with self.assertRaises(ValueError):
@@ -91,7 +111,8 @@ class SharedEntryTests(unittest.TestCase):
         thread = "    auto job = thread(func() as int\n        return 0\n    end)\n"
         source = helper + "func main(...) as int\n" + thread + "    return 0\nend\n" + helper.replace("worker", "last")
         expected = helper + 'export "exercise_xrt" func exercise() as c_int\n' + thread
-        self.assertEqual(shared_entry(source), expected + "    return c_int(0)\nend\n" + helper.replace("worker", "last"))
+        self.assertEqual(shared_entry(source), expected + f"    return c_int({EXERCISE_OK})\nend\n"
+                         + helper.replace("worker", "last"))
 
     def test_helper_success_does_not_mask_failure(self):
         with self.assertRaises(ValueError):

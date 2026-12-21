@@ -17,7 +17,7 @@ import sys
 
 from check_xjwt import sha256
 from check_xrudp import CONTRACTS, PACKAGE, check_installed
-from check_xrt_shared_consumer import shared_entry
+from check_xrt_shared_consumer import EXERCISE_OK, shared_entry
 from check_xhttp_policy import artifacts
 
 
@@ -70,7 +70,7 @@ end
 
 """
 
-OBSERVER = r"""
+OBSERVER = f"EXERCISE_OK = {EXERCISE_OK}\n" + r"""
 import _ctypes
 import ctypes
 import json
@@ -102,7 +102,7 @@ for batch in range(batches):
         take.argtypes = [ctypes.POINTER(ctypes.c_void_p)]
         take.restype = ctypes.c_int
     for i in range(repeats):
-        assert module.exercise_xrt() == 0
+        assert module.exercise_xrt() == EXERCISE_OK
         if retirement:
             signal = ctypes.c_void_p()
             mask = take(ctypes.byref(signal))
@@ -129,11 +129,12 @@ for batch in range(batches):
 
 def instrument(program):
     source = shared_entry(program)
+    success = f"    return c_int({EXERCISE_OK})"
     for key, extra in [
         ('export "exercise_xrt"', HOOKS + 'export "exercise_xrt"'),
         ('        int denied = 0', '        assert captureWorker() == 1\n        int denied = 0'),
         ('    auto alias = sender', '    assert observeWorker(1) == 1\n    auto alias = sender'),
-        ('    return c_int(0)', '    assert observeWorker(2) == 1\n    return c_int(0)'),
+        (success, '    assert observeWorker(2) == 1\n' + success),
     ]:
         if source.count(key) != 1:
             raise ValueError(f"review the cipher_owner observation point: {key}")
