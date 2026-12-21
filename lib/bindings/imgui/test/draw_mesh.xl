@@ -1,0 +1,43 @@
+import imgui
+
+func main(...)
+    auto ctx = imgui.Context()
+    ctx.newFrame(200, 120)
+    auto back = imgui.ImGui_GetBackgroundDrawList()
+    auto front = imgui.ImGui_GetForegroundDrawList()
+    auto red = imgui.ImGui_ColorConvertFloat4ToU32(imgui.vec4(1,0,0,1))
+    auto green = imgui.ImGui_ColorConvertFloat4ToU32(imgui.vec4(0,1,0,1))
+    imgui.ImDrawList_AddRectFilled(back, imgui.vec2(0,0), imgui.vec2(160,80), red)
+    imgui.ImDrawList_AddRectFilled(front, imgui.vec2(4,6), imgui.vec2(26,32), green)
+    imgui.ImDrawList_AddRectFilled(front, imgui.vec2(7,9), imgui.vec2(32,37), red)
+    auto stats = ctx.render()
+    auto saved = ctx.drawMesh()
+    assert saved.lists.length == 2 and stats.lists == 2
+    assert stats.indices == 18 and stats.vertices == 12
+    auto data = saved.lists[1]
+    assert data.vertexCount() == 8 and data.indexCount() == 12
+    auto raw = ctx.drawView()
+    auto list = imgui.ImVector_ImDrawListPtr_At(imgui.ImDrawData_CmdLists(raw), 1)
+    if list == null then throw RuntimeError "Missing ImGui draw list" end
+    auto vertices = imgui.ImDrawList_VtxBuffer(list)
+    auto indices = imgui.ImDrawList_IdxBuffer(list)
+    for i in range(data.vertexCount())
+        auto vertex = imgui.ImVector_ImDrawVert_At(vertices, c_int(i))
+        if vertex == null then throw RuntimeError "Missing ImGui vertex" end
+        auto copy = data.vertexAt(i)
+        assert copy.x == vertex.pos.x and copy.y == vertex.pos.y
+        assert copy.u == vertex.uv.x and copy.v == vertex.uv.y and copy.color == vertex.col
+    end
+    for i in range(data.indexCount())
+        auto value = imgui.ImVector_ImDrawIdx_At(indices, c_int(i))
+        if value == null then throw RuntimeError "Missing ImGui index" end
+        assert data.indexAt(i) == imgui.readImDrawIdxPtr(value, 0)
+    end
+    ctx.newFrame(40, 60)
+    ctx.render()
+    assert ctx.drawMesh().lists.length == 0
+    ctx.close()
+    assert saved.lists[0].vertexAt(2).color == red and data.vertexAt(0).color == green
+    assert data.indexAt(6) == 4 and data.vertexAt(4).x == 7 and data.vertexAt(4).y == 9
+    println("ImGui independent vertex and index buffers ok")
+end

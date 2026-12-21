@@ -4,6 +4,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <limits.h>
+#include <stddef.h>
 
 /* Read draw lists only while the ImDrawData owner is alive. Return plain
  * scalars so callers retain no pointers to the next frame's vector storage. */
@@ -22,17 +23,18 @@ static inline int xl_imgui_pixel_size(const ImDrawData *frame, int *width, int *
 
 static inline const ImDrawList *xl_imgui_draw_list(const ImDrawData *frame, int list) {
     if (!frame || !frame->Valid || list < 0 || list >= frame->CmdListsCount ||
-        list >= frame->CmdLists.Size || !frame->CmdLists.Data) return NULL;
+        list >= frame->CmdLists.Size || frame->CmdLists.Size > frame->CmdLists.Capacity || !frame->CmdLists.Data) return NULL;
     return frame->CmdLists.Data[list];
 }
 
 static inline int xl_imgui_command_count(const ImDrawData *frame, int list) {
     const ImDrawList *data = xl_imgui_draw_list(frame, list);
-    return data ? data->CmdBuffer.Size : -1;
+    return data && data->CmdBuffer.Size <= data->CmdBuffer.Capacity ? data->CmdBuffer.Size : -1;
 }
 
 static inline const ImDrawCmd *xl_imgui_draw_command(const ImDrawList *data, int index) {
-    if (!data || index < 0 || index >= data->CmdBuffer.Size || !data->CmdBuffer.Data) return NULL;
+    if (!data || index < 0 || index >= data->CmdBuffer.Size || data->CmdBuffer.Size > data->CmdBuffer.Capacity ||
+        !data->CmdBuffer.Data) return NULL;
     return &data->CmdBuffer.Data[index];
 }
 
@@ -51,6 +53,76 @@ static inline int xl_imgui_command_range(const ImDrawData *frame, int list, int 
     *count = cmd->ElemCount;
     *callback = cmd->UserCallback != NULL;
     return 1;
+}
+
+/* The pinned ABI uses four floats and an RGBA word per vertex, and
+ * 16-bit list-local indices. Reject incompatible layouts at build time. */
+typedef char xl_imgui_mesh_layout[
+    sizeof(ImDrawVert) == 20 && offsetof(ImDrawVert, pos) == 0 &&
+    offsetof(ImDrawVert, uv) == 8 && offsetof(ImDrawVert, col) == 16 &&
+    sizeof(ImDrawIdx) == 2 ? 1 : -1];
+
+static inline int xl_imgui_mesh_valid(const ImDrawData *frame, int list) {
+    const ImDrawList *data = xl_imgui_draw_list(frame, list);
+    if (!data || data->CmdBuffer.Size < 0 || data->VtxBuffer.Size < 0 || data->IdxBuffer.Size < 0 ||
+        data->CmdBuffer.Size > data->CmdBuffer.Capacity || data->VtxBuffer.Size > data->VtxBuffer.Capacity ||
+        data->IdxBuffer.Size > data->IdxBuffer.Capacity ||
+        (data->VtxBuffer.Size && !data->VtxBuffer.Data) ||
+        (data->IdxBuffer.Size && !data->IdxBuffer.Data)) return 0;
+    for (int i = 0; i < data->CmdBuffer.Size; ++i) {
+        unsigned first, base, count;
+        int callback;
+        if (!xl_imgui_command_range(frame, list, i, &first, &base, &count, &callback)) return 0;
+        if (callback) continue;
+        unsigned limit = (unsigned)data->VtxBuffer.Size - base;
+        for (unsigned j = 0; j < count; ++j)
+            if (data->IdxBuffer.Data[first + j] >= limit) return 0;
+    }
+    return 1;
+}
+
+static inline int xl_imgui_mesh_copy(const ImDrawData *frame, int list, int indices,
+                                     void **copy, size_t *size) {
+    *copy = NULL;
+    *size = 0;
+    const ImDrawList *data = xl_imgui_draw_list(frame, list);
+    if (!data) return 0;
+    const void *src = indices ? (const void *)data->IdxBuffer.Data : (const void *)data->VtxBuffer.Data;
+    int count = indices ? data->IdxBuffer.Size : data->VtxBuffer.Size;
+    size_t stride = indices ? sizeof(ImDrawIdx) : sizeof(ImDrawVert);
+    int capacity = indices ? data->IdxBuffer.Capacity : data->VtxBuffer.Capacity;
+    if (count < 0 || count > capacity || (count && !src) || (size_t)count > (size_t)-1 / stride) return 0;
+    if (!count) return 1;
+    size_t length = (size_t)count * stride;
+    void *dst = malloc(length);
+    if (!dst) return -1;
+    memcpy(dst, src, length);
+    *copy = dst;
+    *size = length;
+    return 1;
+}
+
+/* The byte buffer may start at any alignment. Never cast it to a vertex pointer. */
+static inline int xl_imgui_mesh_vertex(const char *bytes, size_t length, size_t index,
+                                       float *x, float *y, float *u, float *v, unsigned *color) {
+    ImDrawVert vertex;
+    *x = *y = *u = *v = 0;
+    *color = 0;
+    if (!bytes || length % sizeof(vertex) || index >= length / sizeof(vertex)) return 0;
+    memcpy(&vertex, bytes + index * sizeof(vertex), sizeof(vertex));
+    *x = vertex.pos.x;
+    *y = vertex.pos.y;
+    *u = vertex.uv.x;
+    *v = vertex.uv.y;
+    *color = vertex.col;
+    return 1;
+}
+
+static inline int xl_imgui_mesh_index(const char *bytes, size_t length, size_t index) {
+    ImDrawIdx value;
+    if (!bytes || length % sizeof(value) || index >= length / sizeof(value)) return -1;
+    memcpy(&value, bytes + index * sizeof(value), sizeof(value));
+    return (int)value;
 }
 
 /* Round outward, clamp to the framebuffer and keep an empty interval empty. */

@@ -360,6 +360,10 @@ def main():
                           'test/choice_input.xl': 'ImGui choice input ok',
                           'test/choice_lifetime.xl': 'ImGui choice recovery ok',
                           'examples/product_picker.xl': 'Lighting-10042'})
+        if 'test/draw_mesh.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/lane_pick.xl': 'Picked express lane',
+                          'test/draw_mesh.xl': 'ImGui independent vertex and index buffers ok',
+                          'test/mesh_bounds.xl': 'ImGui mesh lifetime and index guards ok'})
         if 'test/draw_commands.xl' in metadata['coverage']['tests']:
             cases.update({'test/draw_commands.xl': 'ImGui scaled command snapshots ok',
                           'test/draw_bounds.xl': 'ImGui command bounds and lifetime ok',

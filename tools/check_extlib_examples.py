@@ -59,6 +59,7 @@ OFFLINE = {
         'paste_order': 'Received 订单-2048',
         'preview_size': 'Preview 480 x 270',
         'product_picker': 'Lighting-10042',
+        'lane_pick': 'Picked express lane',
         'label_clip': 'Label clip 320x90 at 24,40',
         'price_fit': 'Price label $1,249.95 at 26 px',
         'zone_sign': 'Signs A B C and aisle numbers ready',

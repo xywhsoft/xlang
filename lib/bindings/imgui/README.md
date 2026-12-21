@@ -278,6 +278,23 @@ the same managed context from a sampler raises `RuntimeError`.
 - 裁剪框先减去视口原点，按两轴比例缩放，再向外取整并限制到帧缓冲区。原点在左上角，`right`、`bottom` 不含边界。使用左下原点时可把纵坐标换成 `pixelHeight - bottom`。驱动实际裁剪的分数像素取整策略可能不同。
 - `drawable()` 排除空裁剪框、零索引和带回调的命令。`hasCallback` 只标记回调存在，读取快照不会执行回调。快照用于检查绘制批次和裁剪，不保留纹理、顶点和索引内容。需要渲染时在当前帧内使用 `drawView()`，并遵守上游回调协议。
 
+## 窗口关闭后回放点击
+
+[运输线路命中测试](examples/lane_pick.xl) 先绘制两条重叠的线路，再关闭上下文。
+回放时先按帧缓冲区像素检查裁剪框，再把点击坐标换回逻辑坐标，
+按三角形的绘制顺序选择最上层线路。范例用纯色不透明矩形表示线路，
+没有模拟纹理、透明度或抗锯齿。
+
+- `ctx.drawMesh()` 在渲染完成后调用。`mesh.snapshot` 包含命令和缩放，
+  `displayX`、`displayY` 是逻辑坐标原点。每个列表的顶点和索引都复制到独立字节串。
+- 对非回调命令，令 `data = mesh.lists[cmd.listIndex]`。
+  第 `i` 个顶点读取位置是 `cmd.baseVertex + data.indexAt(cmd.firstIndex + i)`，
+  其中 `0 <= i < cmd.elementCount`。`vertexAt` 返回位置、UV 和原始颜色。
+- 当前 x64 SDK 的 `vertices` 每项 20 字节，依次为四个单精度值和一个无符号颜色字。
+  `indices` 每项 2 字节。两者均沿用本机字节序。读取时检查位置和长度。
+- 复制成本随顶点和索引数量增长。纹理、原生回调及其数据不在副本中。
+  如需完整绘制，请在原帧内使用渲染后端。
+
 ## 批量选择和运单打印
 
 [运单打印](examples/shipping_labels.xl)预选连续三张订单，去掉一张，再补选一张。按包裹数汇总后输出 `3 orders, 6 labels`。范例只绘制预览，不访问打印机。桌面循环应在帧外创建一次 `Selection`，各帧传入同一对象。
@@ -329,7 +346,7 @@ function for allocations you own. Never free an IO, style, font, vector or
 draw object obtained as a borrowed view. `io()` is valid up to context close.
 `drawView()` and `drawData()` return typed and raw views of the rendered
 frame. They and all nested views expire at the next frame or context close.
-Only the counters from `render()` are independent snapshots. A vector's
+Use `render()` for counters, `drawSnapshot()` for commands and `drawMesh()` for copied geometry. A vector's
 `_At` helper returns null out of bounds. Data may move when a vector changes.
 The pointer read/write helpers require valid typed storage and a valid index.
 The raw API obeys upstream assertions and does not validate stale pointers.

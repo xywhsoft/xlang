@@ -373,6 +373,82 @@ export class DrawSnapshot
     end
 end
 
+extern "xl_imgui_mesh_valid" @c_const(0) @header("imgui_widgets.h") @no_raise func _meshValid(ImDrawData frame, c_int list) as c_int
+extern "xl_imgui_mesh_copy" @c_const(0) @header("imgui_widgets.h") @no_raise @c_outputs(-1,3,4) func _meshCopy(ImDrawData frame, c_int list, c_int indices) as (c_int,point,c_size)
+extern "xl_imgui_mesh_vertex" @header("imgui_widgets.h") @no_raise @c_span(0,"const char*","size_t") @c_outputs(-1,3,4,5,6,7) func _meshVertex(bytes data, c_size index) as (c_int,c_float,c_float,c_float,c_float,c_uint)
+extern "xl_imgui_mesh_index" @header("imgui_widgets.h") @no_raise @c_span(0,"const char*","size_t") func _meshIndex(bytes data, c_size index) as c_int
+
+func copyMeshData(ImDrawData frame, c_int list, c_int indices) as bytes
+    auto ok, copy, length = _meshCopy(frame, list, indices)
+    if ok < 0 then throw RuntimeError "Unable to allocate ImGui draw buffer" end
+    if ok == 0 then throw RuntimeError "Invalid ImGui draw buffer" end
+    if copy == null then return b"" end
+    return cbytes.take(copy, int(length), _dropFree)
+end
+
+export class DrawVertex
+    c_float x
+    c_float y
+    c_float u
+    c_float v
+    c_uint color
+end
+
+export class DrawBuffers
+    bytes vertices
+    bytes indices
+
+    create(bytes vertices, bytes indices)
+        if vertices.length % 20 != 0 or indices.length % 2 != 0 then
+            throw ValueError "Invalid ImGui mesh buffer length"
+        end
+        self.vertices = vertices
+        self.indices = indices
+    end
+
+    func vertexCount() as int
+        return self.vertices.length / 20
+    end
+
+    func indexCount() as int
+        return self.indices.length / 2
+    end
+
+    func vertexAt(int index) as DrawVertex
+        if index < 0 then throw ValueError "Invalid ImGui vertex index" end
+        auto ok, x, y, u, v, color = _meshVertex(self.vertices, c_size(index))
+        if ok == 0 then throw ValueError "Invalid ImGui vertex index" end
+        auto vertex = DrawVertex()
+        vertex.x = x
+        vertex.y = y
+        vertex.u = u
+        vertex.v = v
+        vertex.color = color
+        return vertex
+    end
+
+    func indexAt(int index) as int
+        if index < 0 then throw ValueError "Invalid ImGui element index" end
+        int value = int(_meshIndex(self.indices, c_size(index)))
+        if value < 0 then throw ValueError "Invalid ImGui element index" end
+        return value
+    end
+end
+
+export class DrawMesh
+    DrawSnapshot snapshot
+    c_float displayX
+    c_float displayY
+    array<DrawBuffers> lists
+
+    create(DrawSnapshot snapshot, c_float x, c_float y)
+        self.snapshot = snapshot
+        self.displayX = x
+        self.displayY = y
+        self.lists = []
+    end
+end
+
 func readCommand(ImDrawData frame, c_int list, c_int index) as DrawCommand
     auto ok, first, baseOffset, count, callback = _commandRange(frame, list, index)
     if ok == 0 then throw RuntimeError "Invalid ImGui draw command range" end
@@ -1219,6 +1295,21 @@ export class Context
             end
         end
         return snapshot
+    end
+
+    // Keep geometry across frames without retaining renderer or callback pointers.
+    func drawMesh() as DrawMesh
+        auto snapshot = self.drawSnapshot()
+        auto frame = self.drawView()
+        auto mesh = DrawMesh(snapshot, frame.DisplayPos.x, frame.DisplayPos.y)
+        for list in range(int(frame.CmdListsCount))
+            c_int slot = c_int(list)
+            if _meshValid(frame, slot) == 0 then throw RuntimeError "Invalid ImGui mesh index range" end
+            auto vertices = copyMeshData(frame, slot, 0)
+            auto indices = copyMeshData(frame, slot, 1)
+            mesh.lists.append(DrawBuffers(vertices, indices))
+        end
+        return mesh
     end
 
     func drawView() as ImDrawData

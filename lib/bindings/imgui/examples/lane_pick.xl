@@ -1,0 +1,62 @@
+import imgui
+
+func side(imgui.DrawVertex a, imgui.DrawVertex b, c_float x, c_float y) as c_float
+    return (b.x-a.x)*(y-a.y) - (b.y-a.y)*(x-a.x)
+end
+
+// Replay a click on a saved, flat-color shipping diagram in framebuffer pixels.
+// Later triangles cover earlier ones. Skip clipped geometry and callback commands.
+func pick(imgui.DrawMesh mesh, int px, int py) as c_uint
+    auto frame = mesh.snapshot
+    c_float x = c_float(px) / frame.scaleX + mesh.displayX
+    c_float y = c_float(py) / frame.scaleY + mesh.displayY
+    c_uint color = 0
+    for cmd in frame.commands
+        if cmd.drawable() and px >= cmd.left and px < cmd.right and py >= cmd.top and py < cmd.bottom then
+            auto data = mesh.lists[cmd.listIndex]
+            int i = cmd.firstIndex
+            while i+2 < cmd.firstIndex+cmd.elementCount
+                auto a = data.vertexAt(cmd.baseVertex + data.indexAt(i))
+                auto b = data.vertexAt(cmd.baseVertex + data.indexAt(i+1))
+                auto c = data.vertexAt(cmd.baseVertex + data.indexAt(i+2))
+                auto ab = side(a,b,x,y)
+                auto bc = side(b,c,x,y)
+                auto ca = side(c,a,x,y)
+                if side(a,b,c.x,c.y) != 0 and ((ab >= 0 and bc >= 0 and ca >= 0) or (ab <= 0 and bc <= 0 and ca <= 0)) then
+                    color = a.color
+                end
+                i += 3
+            end
+        end
+    end
+    return color
+end
+
+func diagram(c_uint standard, c_uint express) as imgui.DrawMesh
+    auto ctx = imgui.Context()
+    try
+        auto io = ctx.io()
+        io.DisplayFramebufferScale = imgui.vec2(2, 2)
+        ctx.newFrame(320, 200)
+        auto back = imgui.ImGui_GetBackgroundDrawList()
+        auto front = imgui.ImGui_GetForegroundDrawList()
+        imgui.ImDrawList_AddRectFilled(back, imgui.vec2(10,10), imgui.vec2(160,90), standard)
+        imgui.ImDrawList_PushClipRect(front, imgui.vec2(40,10), imgui.vec2(140,90), false)
+        imgui.ImDrawList_AddRectFilled(front, imgui.vec2(30,20), imgui.vec2(150,70), express)
+        imgui.ImDrawList_PopClipRect(front)
+        ctx.render()
+        return ctx.drawMesh()
+    finally
+        ctx.close()
+    end
+end
+
+func main(...)
+    auto standard = imgui.ImGui_ColorConvertFloat4ToU32(imgui.vec4(0,0,1,1))
+    auto express = imgui.ImGui_ColorConvertFloat4ToU32(imgui.vec4(1,0,0,1))
+    auto saved = diagram(standard, express)
+    assert pick(saved, 5, 5) == 0
+    assert pick(saved, 79, 80) == standard and pick(saved, 280, 80) == standard
+    assert pick(saved, 80, 80) == express
+    println("Picked express lane")
+end

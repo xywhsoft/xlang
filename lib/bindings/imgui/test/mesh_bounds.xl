@@ -1,0 +1,67 @@
+import imgui
+
+func rejected(imgui.Context ctx)
+    bool failed = false
+    try
+        ctx.drawMesh()
+    catch RuntimeError err
+        failed = true
+    end
+    assert failed
+end
+
+func main(...)
+    auto ctx = imgui.Context()
+    rejected(ctx)
+    ctx.newFrame(160, 120)
+    rejected(ctx)
+    auto fg = imgui.ImGui_GetForegroundDrawList()
+    auto blue = imgui.ImGui_ColorConvertFloat4ToU32(imgui.vec4(0,0,1,1))
+    imgui.ImDrawList_AddRectFilled(fg, imgui.vec2(0,0), imgui.vec2(50,30), blue)
+    ctx.render()
+    auto mesh = ctx.drawMesh()
+    auto list = imgui.ImVector_ImDrawListPtr_At(imgui.ImDrawData_CmdLists(ctx.drawView()), 0)
+    if list == null then throw RuntimeError "Expected a draw list" end
+    auto value = imgui.ImVector_ImDrawIdx_At(imgui.ImDrawList_IdxBuffer(list), 0)
+    if value == null then throw RuntimeError "Expected an index" end
+    auto saved = imgui.readImDrawIdxPtr(value, 0)
+    imgui.writeImDrawIdxPtr(value, 0, 4)
+    rejected(ctx)
+    imgui.writeImDrawIdxPtr(value, 0, saved)
+    assert ctx.drawMesh().lists[0].indexAt(0) == saved
+    ctx.close()
+    rejected(ctx)
+
+    auto data = mesh.lists[0]
+    assert data.indexAt(0) == saved
+    for invalid in [-1, 6, 4294967296]
+        bool badVertex = false
+        bool badIndex = false
+        try
+            data.vertexAt(invalid)
+        catch ValueError err
+            badVertex = true
+        end
+        try
+            data.indexAt(invalid)
+        catch ValueError err
+            badIndex = true
+        end
+        assert badVertex and badIndex
+    end
+    bool shortData = false
+    try
+        imgui.DrawBuffers(b"", b"\x01")
+    catch ValueError err
+        shortData = true
+    end
+    assert shortData
+    bool shortVertex = false
+    try
+        imgui.DrawBuffers(b"\0", b"")
+    catch ValueError err
+        shortVertex = true
+    end
+    assert shortVertex
+    println("ImGui mesh lifetime and index guards ok")
+end
