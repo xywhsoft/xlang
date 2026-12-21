@@ -1,0 +1,54 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    if uri == "" then throw ValueError "Provide an isolated MongoDB fixture" end
+    auto unset = mongodb.Uri()
+    auto unconfigured = unset.connect()
+    assert unconfigured.defaultDatabase() == null
+    unconfigured.close()
+    unset.close()
+    auto settings = mongodb.Uri(uri)
+    assert settings.setDatabase("xlang_default")
+    auto client = settings.connect()
+    settings.close()
+    int errors = 0
+    try
+        auto names = client.databaseNames("{")
+    catch RuntimeError
+        errors += 1
+    end
+    try
+        auto bad = client.listDatabases("not JSON")
+    catch RuntimeError
+        errors += 1
+    end
+    try
+        auto bad = client.handshake(0)
+    catch ValueError
+        errors += 1
+    end
+    try
+        auto names = client.databaseNames("{\"filter\":42}")
+    catch RuntimeError
+        errors += 1
+    end
+    auto broken = client.listDatabases("{\"filter\":42}")
+    assert not broken.next().ok()
+    broken.close()
+    auto server = client.selectServer(true)
+    auto info = client.handshake(server.id)
+    auto db = client.defaultDatabase()
+    client.close()
+    if db == null then throw RuntimeError "Missing default database" end
+    assert db.name() == "xlang_default"
+    db.close()
+    assert info.id == server.id and info.helloJson != ""
+    try
+        auto bad = client.listDatabases()
+    catch RuntimeError
+        errors += 1
+    end
+    assert errors == 5
+    println("MongoDB default database and handshake snapshot ok")
+end

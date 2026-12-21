@@ -227,6 +227,14 @@ export class Connection
         return _serverSnapshot(server)
     end
 
+    func handshake(int id) as ServerDescription
+        if id < 1 or id > 4294967295 then throw ValueError "Invalid MongoDB server ID" end
+        point client = self.nativeHandle()
+        point server = _handshake(client, c_uint(id))
+        if server == null then throw RuntimeError _message(client) end
+        return _serverSnapshot(server)
+    end
+
     func serverById(int id) as ServerDescription?
         if id < 1 or id > 4294967295 then throw ValueError "Invalid MongoDB server ID" end
         point server = _serverById(self.nativeHandle(), c_uint(id))
@@ -246,6 +254,22 @@ export class Connection
         finally
             _serversDestroy(list)
         end
+    end
+
+    func defaultDatabase() as Database?
+        return Database._default(self)
+    end
+
+    func databaseNames(string options="{}") as array<string>
+        _validate(options)
+        point client = self.nativeHandle()
+        point names = _databaseNames(client, options)
+        if names == null then throw RuntimeError _message(client) end
+        return _takeNames(names)
+    end
+
+    func listDatabases(string options="{}") as Cursor
+        return Cursor.databases(self, options)
     end
 
     func database(string name) as Database

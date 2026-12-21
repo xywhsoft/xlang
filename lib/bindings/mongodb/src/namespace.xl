@@ -1,6 +1,8 @@
 extern "xl_mongo_add_user" @no_raise func _addUser(point database, string name, string password, point roles, point customData)
 extern "xl_mongo_remove_user" @no_raise func _removeUser(point database, string name)
 extern "xl_mongo_remove_all_users" @no_raise func _removeAllUsers(point database)
+extern "xl_mongo_default_database" @no_raise func _defaultDatabase(point owner) as point
+extern "xl_mongo_database_names" @no_raise func _databaseNames(point owner, string options) as point
 extern "xl_mongo_database" @no_raise func _database(point owner, string name) as point
 extern "xl_mongo_collection" @no_raise func _collection(point owner, string name, bool createOnServer, string options) as point
 extern "xl_mongo_scope_copy" @no_raise func _scopeCopy(point owner) as point
@@ -67,10 +69,35 @@ func _dropScope(point owner, string options) as Reply
     return _reply(result, owner, null)
 end
 
+func _takeNames(point names) as array<string>
+    try
+        array<string> result = []
+        while true
+            auto name = _collectionNameAt(names, int64(result.length))
+            if name == null then break end
+            result.append(name)
+        end
+        return result
+    finally
+        _namesFree(names)
+    end
+end
+
 export class Database
     private point handle
 
     private create()
+    end
+
+    static func _default(Connection connection) as Database?
+        point client = connection.nativeHandle()
+        auto db = Database()
+        db.handle = _defaultDatabase(client)
+        if db.handle == null then
+            if _code(client) != 0 then throw RuntimeError _message(client) end
+            return null
+        end
+        return db
     end
 
     static func open(Connection connection, string name) as Database
@@ -128,17 +155,7 @@ export class Database
         point db = self.nativeHandle()
         point names = _collectionNames(db, options)
         if names == null then throw RuntimeError _message(db) end
-        try
-            array<string> result = []
-            while true
-                auto name = _collectionNameAt(names, int64(result.length))
-                if name == null then break end
-                result.append(name)
-            end
-            return result
-        finally
-            _namesFree(names)
-        end
+        return _takeNames(names)
     end
 
     func listCollections(string options="{}") as Cursor

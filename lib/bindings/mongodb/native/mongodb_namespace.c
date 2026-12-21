@@ -26,6 +26,18 @@ static MongoConnection *finish_scope(MongoConnection *source, MongoConnection *s
     return scope;
 }
 
+API void *xl_mongo_default_database(void *handle)
+{
+    MongoConnection *c = handle;
+    mongo_clear(c);
+    const mongoc_uri_t *uri = mongoc_client_get_uri(c->client);
+    if (!uri || !mongoc_uri_get_database(uri)) return NULL;
+    MongoConnection *scope = new_scope(c);
+    if (!scope) return NULL;
+    scope->database = mongoc_client_get_default_database(c->client);
+    return finish_scope(c, scope);
+}
+
 API void *xl_mongo_database(void *handle, const char *name)
 {
     MongoConnection *c = handle;
@@ -197,6 +209,18 @@ API int xl_mongo_has_collection(void *handle, const char *name)
     }
     bool found = mongoc_database_has_collection(c->database, name, &c->error);
     return c->error.code ? -1 : (int)found;
+}
+
+API void *xl_mongo_database_names(void *handle, const char *options)
+{
+    MongoConnection *c = handle;
+    mongo_clear(c);
+    bson_t *opts = mongo_options(c, options);
+    if (!opts) return NULL;
+    char **names = mongoc_client_get_database_names_with_opts(c->client, opts, &c->error);
+    bson_destroy(opts);
+    if (!names && !c->error.code) mongo_report(c, "Unable to list MongoDB database names");
+    return names;
 }
 
 API void *xl_mongo_collection_names(void *handle, const char *options)

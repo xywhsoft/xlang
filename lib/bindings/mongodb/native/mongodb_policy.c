@@ -340,6 +340,18 @@ API void *xl_mongo_servers_copy(void *handle, int64_t index)
     return mongoc_server_description_new_copy(list->entries[index]);
 }
 
+API void *xl_mongo_handshake(void *handle, unsigned int id)
+{
+    MongoConnection *c = handle;
+    mongo_clear(c);
+    // The pinned driver ignores the options parameter. It may establish a
+    // connection to this server and returns a separately owned description.
+    mongoc_server_description_t *server =
+        mongoc_client_get_handshake_description(c->client, id, NULL, &c->error);
+    if (!server && !c->error.code) mongo_report(c, "No MongoDB handshake description");
+    return server;
+}
+
 API void *xl_mongo_server_by_id(void *connection, unsigned int id)
 {
     return mongoc_client_get_server_description(((MongoConnection *)connection)->client, id);

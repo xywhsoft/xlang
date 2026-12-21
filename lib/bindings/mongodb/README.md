@@ -118,6 +118,10 @@ settings.close()
 - `database` 和 `collection` 获取本地句柄，`createCollection` 会向服务器发送创建请求。
   `name()` 读取当前名称。新对象复制来源的读偏好、读关注和写关注。
   `copy()` 之后修改策略或重命名不会改动其他句柄。旧句柄继续使用旧名称。
+- [数据库清单](examples/database_inventory.xl) 对 `XLANG_MONGODB_URI` 指向的服务执行两次只读查询，分别统计可见名称、数据库详情和空库数量。两次查询之间数据库可能变化。设置了 `XLANG_MONGODB_TEST_DB` 时使用固定的测试输出。
+- `client.databaseNames(options)` 复制所有名称后释放原生列表。没有匹配项时返回空数组，查询出错会抛出异常。`client.listDatabases(options)` 返回可逐项读取的游标。可传入 `{"filter":{"name":"warehouse"}}` 限定范围。检查每次读取的 `Reply.ok()`，遍历结束后关闭游标。
+- `client.defaultDatabase()` 按 URI 的数据库路径创建独立的数据库句柄，未指定时返回 null。数据库和游标会保留所需的连接，调用方可提前关闭原连接。
+- `client.handshake(server.id)` 获取驱动连接到指定服务器时的握手快照。该操作可能建立连接，按需先用 `selectServer` 取服务器编号。若只读驱动缓存，可用 `serverById`。返回的快照可在关闭连接后继续读取。
 - 数据库有 `collectionNames`、`hasCollection`、`listCollections`、`aggregate`
   和 `watch`。集合有 `find`、`findOne`、`findDocuments`、批量及单条增删改、
   计数、聚合和变更流。集合调用省略客户端方法中的数据库名与集合名。

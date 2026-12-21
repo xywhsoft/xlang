@@ -33,6 +33,7 @@ extern "xl_mongo_servers" @no_raise func _servers(point connection) as point
 extern "xl_mongo_servers_destroy" @no_raise func _serversDestroy(point handle)
 extern "xl_mongo_servers_count" @no_raise func _serversCount(point handle) as int64
 extern "xl_mongo_servers_copy" @no_raise func _serversCopy(point handle, int64 index) as point
+extern "xl_mongo_handshake" @no_raise func _handshake(point connection, c_uint id) as point
 extern "xl_mongo_server_by_id" @no_raise func _serverById(point connection, c_uint id) as point
 extern "xl_mongo_server_select" @no_raise func _serverSelect(point connection, bool forWrites, point policy) as point
 extern "xl_mongo_server_destroy" @no_raise func _serverDestroy(point handle)

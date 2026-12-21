@@ -1,0 +1,50 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Provide an isolated MongoDB fixture" end
+    auto client = mongodb.connect(uri)
+    auto db = client.database(name)
+    auto records = db.collection(table)
+    try
+        assert records.insertOne("{\"_id\":1}").ok()
+        auto filter = mongodb.Document()
+        filter.appendString("name", name)
+        auto options = mongodb.Document()
+        options.appendDocument("filter", filter)
+        string selection = options.toJson(true)
+        filter.close()
+        options.close()
+        auto names = client.databaseNames(selection)
+        assert names.length == 1 and names[0] == name
+        auto list = client.listDatabases(selection)
+        auto absent = client.databaseNames("{\"filter\":{\"name\":{\"$in\":[]}}}")
+        assert absent.length == 0
+        auto missing = client.listDatabases("{\"filter\":{\"name\":{\"$in\":[]}}}")
+        client.close()
+        db.close()
+        try
+            auto doc = mongodb.Document()
+            assert list.readInto(doc).count == 1
+            assert doc.requireField("name").asString() == name
+            assert doc.has("sizeOnDisk") and not doc.requireField("empty").asBool()
+            doc.close()
+            auto done = list.next()
+            assert done.ok() and done.document == null
+            auto none = missing.next()
+            assert none.ok() and none.document == null
+        finally
+            list.close()
+            missing.close()
+        end
+        assert names[0] == name
+        assert records.drop().ok()
+        println("MongoDB filtered client catalog ok")
+    finally
+        records.close()
+        db.close()
+        client.close()
+    end
+end

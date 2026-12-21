@@ -1,0 +1,36 @@
+import mongodb
+
+// Count databases visible to this client, without displaying their names.
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    if uri == "" then throw ValueError "Set XLANG_MONGODB_URI" end
+    auto client = mongodb.connect(uri)
+    try
+        auto names = client.databaseNames()
+        auto catalog = client.listDatabases("{\"nameOnly\":false}")
+        try
+            auto row = mongodb.Document()
+            int total = 0
+            int empty = 0
+            while true
+                auto result = catalog.readInto(row)
+                if not result.ok() then throw RuntimeError result.errorMessage end
+                if result.count == 0 then break end
+                if row.requireField("empty").asBool() then empty += 1 end
+                total += 1
+            end
+            row.close()
+            // A concurrently created or dropped database can change the counts.
+            assert empty <= total
+            if (env.get("XLANG_MONGODB_TEST_DB") ?? "") == "" then
+                println("Names", names.length, "details", total, "empty", empty)
+            else
+                println("Database inventory read")
+            end
+        finally
+            catalog.close()
+        end
+    finally
+        client.close()
+    end
+end

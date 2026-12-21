@@ -328,6 +328,14 @@ def main():
             raise ValueError(f'Monitoring imports differ: {sorted(expected ^ imports)}, '
                              f'missing installers: {sorted(installers - (names & driver))}')
         report['apmImports'] = sorted(imports | installers)
+    if 'xl_mongo_database_names' in checked:
+        client_catalog = {'mongoc_client_' + name for name in (
+            'get_uri', 'get_default_database', 'get_database_names_with_opts',
+            'find_databases_with_opts', 'get_handshake_description')}
+        missing = client_catalog - (driver & names)
+        if missing:
+            raise ValueError(f'Missing MongoDB catalog and handshake imports: {sorted(missing)}')
+        report['clientCatalogImports'] = sorted(client_catalog)
     if 'src/namespace.xl' in sources:
         groups = ('mongoc_database_', 'mongoc_collection_', 'mongoc_index_model_')
         expected = {key for key in names if key.startswith(groups)}
