@@ -1,6 +1,6 @@
 # 十五个扩展库的范例索引
 
-[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261221-75.json)覆盖 335 个范例。其中 189 个在合并目录中离线运行，另有 138 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
+[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261221-76.json)覆盖 336 个范例。其中 189 个在合并目录中离线运行，另有 139 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
 
 按包名和范例名查找源码。[运行指南](extlib-examples.md)说明如何准备候选目录与测试环境。Linux 版本和验收范围见[双平台进度](extlib-api-parity.md)。
 
@@ -44,15 +44,15 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## MySQL
 
-版本 2.22.0，共 24 个范例。
+版本 2.23.0，共 25 个范例。
 
 **合并目录离线运行（3）**
 
 [batch_tags](../lib/bindings/mysql/examples/batch_tags.xl)、[driver_profile](../lib/bindings/mysql/examples/driver_profile.xl)、[label_payload](../lib/bindings/mysql/examples/label_payload.xl)
 
-**逐包运行（21）**
+**逐包运行（22）**
 
-[async_arrivals](../lib/bindings/mysql/examples/async_arrivals.xl)、[async_pick](../lib/bindings/mysql/examples/async_pick.xl)、[async_reports](../lib/bindings/mysql/examples/async_reports.xl)、[async_restock](../lib/bindings/mysql/examples/async_restock.xl)、[async_warehouse](../lib/bindings/mysql/examples/async_warehouse.xl)、[bulk_stock](../lib/bindings/mysql/examples/bulk_stock.xl)、[check_import](../lib/bindings/mysql/examples/check_import.xl)、[compare_offers](../lib/bindings/mysql/examples/compare_offers.xl)、[delivery_columns](../lib/bindings/mysql/examples/delivery_columns.xl)、[dispatch_session](../lib/bindings/mysql/examples/dispatch_session.xl)、[freight_quote](../lib/bindings/mysql/examples/freight_quote.xl)、[inbound_csv](../lib/bindings/mysql/examples/inbound_csv.xl)、[prepared_query](../lib/bindings/mysql/examples/prepared_query.xl)、[print_label](../lib/bindings/mysql/examples/print_label.xl)、[query](../lib/bindings/mysql/examples/query.xl)、[query_budget](../lib/bindings/mysql/examples/query_budget.xl)、[read_pages](../lib/bindings/mysql/examples/read_pages.xl)、[sensor_rows](../lib/bindings/mysql/examples/sensor_rows.xl)、[stock_preview](../lib/bindings/mysql/examples/stock_preview.xl)、[stream_report](../lib/bindings/mysql/examples/stream_report.xl)、[warehouse_totals](../lib/bindings/mysql/examples/warehouse_totals.xl)
+[async_arrivals](../lib/bindings/mysql/examples/async_arrivals.xl)、[async_pick](../lib/bindings/mysql/examples/async_pick.xl)、[async_reports](../lib/bindings/mysql/examples/async_reports.xl)、[async_restock](../lib/bindings/mysql/examples/async_restock.xl)、[async_warehouse](../lib/bindings/mysql/examples/async_warehouse.xl)、[bulk_stock](../lib/bindings/mysql/examples/bulk_stock.xl)、[check_import](../lib/bindings/mysql/examples/check_import.xl)、[compare_offers](../lib/bindings/mysql/examples/compare_offers.xl)、[delivery_columns](../lib/bindings/mysql/examples/delivery_columns.xl)、[dispatch_session](../lib/bindings/mysql/examples/dispatch_session.xl)、[freight_quote](../lib/bindings/mysql/examples/freight_quote.xl)、[inbound_csv](../lib/bindings/mysql/examples/inbound_csv.xl)、[prepared_query](../lib/bindings/mysql/examples/prepared_query.xl)、[print_label](../lib/bindings/mysql/examples/print_label.xl)、[query](../lib/bindings/mysql/examples/query.xl)、[query_budget](../lib/bindings/mysql/examples/query_budget.xl)、[read_pages](../lib/bindings/mysql/examples/read_pages.xl)、[sensor_rows](../lib/bindings/mysql/examples/sensor_rows.xl)、[shipment_pages](../lib/bindings/mysql/examples/shipment_pages.xl)、[stock_preview](../lib/bindings/mysql/examples/stock_preview.xl)、[stream_report](../lib/bindings/mysql/examples/stream_report.xl)、[warehouse_totals](../lib/bindings/mysql/examples/warehouse_totals.xl)
 
 ## PostgreSQL
 
@@ -136,7 +136,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## Sciter
 
-版本 2.29.1，共 29 个范例。
+版本 2.29.2，共 29 个范例。
 
 **逐包运行（29）**
 
