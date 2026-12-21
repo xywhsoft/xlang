@@ -7,7 +7,7 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'build/ext15/joint19win48/extlibs').Path
+$packages = (Resolve-Path 'build/ext15/joint19win49/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
@@ -35,7 +35,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 | 库与版本 | 范例 | 单独运行时的输入与预期 |
 | --- | --- | --- |
-| YAML 2.34.0 | [按区域选择服务](../lib/bindings/yaml/examples/region.xl) | 内置三地配置，只构造 west 的文档。 |
+| YAML 2.35.0 | [按区域选择服务](../lib/bindings/yaml/examples/region.xl) | 内置三地配置，只构造 west 的文档。 |
 | LevelDB 2.18.0 | [客户备注](../lib/bindings/kv_native/examples/optional_note.xl) | 将 `XLANG_KV_PATH` 指向未使用的路径。依次验证继承、隐藏、自定义、重置。 |
 | RocksDB 2.28.0 | [读取成本](../lib/bindings/kv_native/examples/read_cost.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中分别读取十次，返回值合计为 330 和 80 字节。该指标不计磁盘实际读取量。 |
 | ImGui 2.17.0 | [预览窗口尺寸](../lib/bindings/imgui/examples/preview_size.xl) | 将初始宽度 493 对齐到 16 的倍数，按 16∶9 计算尺寸，输出 `Preview 480 x 270`。 |
@@ -60,7 +60,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | FreeType 2.23.0 | [价签字号](../lib/bindings/freetype/examples/price_label.xl) | 将 `XLANG_FONT_FIXTURE` 指向随包字体，测量四种字号的小写 x 高度。设置 `XLANG_FONT_REPORT=1` 可显示实际像素值。 |
 | FreeType 2.23.0 | [图集描边](../lib/bindings/freetype/examples/atlas_stroke.xl) | 将 `XLANG_FONT_FIXTURE` 指向随包字体，为字母 A 生成有符号距离场，统计两像素宽的外描边。 |
 | FreeType 2.23.0 | [标签笔画](../lib/bindings/freetype/examples/label_weight.xl) | 用 `XLANG_FONT_FIXTURE` 指定包内字体，设置 `XLANG_FONT_REPORT=1` 可对比两次渲染的灰度总和。 |
-| YAML 2.34.0 | [分配任务](../lib/bindings/yaml/examples/workers.xl) | 使用内置配置，预读并统计 6 项任务，得到 3 个工作线程。 |
+| YAML 2.35.0 | [分配任务](../lib/bindings/yaml/examples/workers.xl) | 使用内置配置，预读并统计 6 项任务，得到 3 个工作线程。 |
 | LevelDB 2.18.0 | [初始化目录](../lib/bindings/kv_native/examples/start_catalog.xl) | 使用全新的 `XLANG_KV_PATH`。第一次建库写入版本 1，第二次尝试会保留原有数据。 |
 | LevelDB 2.18.0 | [商品价目表](../lib/bindings/kv_native/examples/price_table.xl) | 使用全新的 `XLANG_KV_PATH`，让两个读者共用缓存，查得牛奶 190 美分、茶叶 240 美分。 |
 | LevelDB 2.18.0 | [库存交接](../lib/bindings/kv_native/examples/stock_handoff.xl) | 将 `XLANG_KV_PATH` 指向新目录，检查两次开库的锁交接。设置 `XLANG_LEVELDB_REPORT=1` 可查看锁计数和文件操作。 |
@@ -86,45 +86,47 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | Jieba 2.12.0 | [冷链词权重更新](../lib/bindings/jieba/examples/weight_update.xl) | 使用随包模型，拒绝包含错误数字的更新，再以科学计数法写入新权重。只更新内存副本。 |
 | Jieba 2.12.0 | [物流工单关键词](../lib/bindings/jieba/examples/ticket_keywords.xl) | 将 `XLANG_JIEBA_DICT` 指向包内 `resources`，保留相邻的 `examples/ticket.idf`。输出“超温报警 / 配送站点”。 |
 | Jieba 2.12.0 | [合并配送术语](../lib/bindings/jieba/examples/route_terms.xl) | 保留 `examples/logistics.utf8` 和相邻的 `resources`，用 `XLANG_JIEBA_DICT` 指向资源目录。调整合并词的频率后输出“冷链 / 配送 -> 冷链配送”。 |
-| YAML 2.34.0 | [检查端口配置](../lib/bindings/yaml/examples/lint_port.xl) | 在 `service.yml` 第 2 行第 7 列定位 `70000`。范例主动打印这条诊断，程序正常结束。 |
-| YAML 2.34.0 | [生成配置模板](../lib/bindings/yaml/examples/worker_config.xl) | 生成带中文说明的配置，工作线程数设为 3，重试间隔为 5 秒。 |
-| YAML 2.34.0 | [生成任务配置](../lib/bindings/yaml/examples/job_manifest.xl) | 把编号、环境变量和参数按文本写入，重新解析后仍保留前导零和方括号。 |
-| YAML 2.34.0 | [更新部署目标](../lib/bindings/yaml/examples/deploy_override.xl) | 分别更新版本标签和目标列表，读取第二个区域的完整路径。 |
-| YAML 2.34.0 | [共用重试策略](../lib/bindings/yaml/examples/share_retry.xl) | 让两个服务引用同一份配置，重新解析后各自读到 3 次尝试。 |
-| YAML 2.34.0 | [路由评审](../lib/bindings/yaml/examples/route_owners.xl) | 只给内存中的路由附加负责团队，确认写出的 YAML 未发生变化。 |
-| YAML 2.34.0 | [迁移配置](../lib/bindings/yaml/examples/migrate_config.xl) | 将端口字段改名并检查顺序，输出 /http/listenPort 8080。 |
-| YAML 2.34.0 | [请求头核对](../lib/bindings/yaml/examples/check_headers.xl) | 忽略两项请求头配置的大小写和键顺序，检出连接策略变化，输出 Connection changed to close。 |
-| YAML 2.34.0 | [冷链分拣](../lib/bindings/yaml/examples/dispatch_zone.xl) | 用地区和温层组成的复合键选取运输路线，核对冷链月台编号为 3。 |
-| YAML 2.34.0 | [清单检查](../lib/bindings/yaml/examples/manifest_audit.xl) | 根据完整标签校验任务列表，再用起止令牌定位到第 3 至第 7 行。 |
-| YAML 2.34.0 | [上线检查](../lib/bindings/yaml/examples/deploy_check.xl) | 在生产配置中检查调试开关，将违规值定位到第 3 行第 10 列。 |
-| YAML 2.34.0 | [工单标签](../lib/bindings/yaml/examples/ticket_buffer.xl) | 把工单节点写成紧凑 JSON，限制为 64 字节并读回核对产线和数量。 |
-| YAML 2.34.0 | [订单日志](../lib/bindings/yaml/examples/record_log.xl) | 给两张订单加上 UTF-8 字节数前缀，跳过首条正文，读取发往苏州的 71 号订单。 |
-| YAML 2.34.0 | [拣货批次](../lib/bindings/yaml/examples/pick_batch.xl) | 预留批次数量，写入两张带长度的拣货单，再回填数量并检查整个批次。 |
-| YAML 2.34.0 | [仓库扫码](../lib/bindings/yaml/examples/scan_batch.xl) | 按仓库和货号去重，五次扫码中保留三条记录，识别两次重复。 |
-| YAML 2.34.0 | [按仓库选单](../lib/bindings/yaml/examples/route_preview.xl) | 在逐事件构建中读取仓库名称，跳过西仓订单，取出东仓的牛奶和面包。 |
-| YAML 2.34.0 | [出货单检查](../lib/bindings/yaml/examples/inspect_shipments.xl) | 检查三份输入并保留共享日志，找出箱数格式有误的一份。 |
-| YAML 2.34.0 | [配送路线文件](../lib/bindings/yaml/examples/route_files.xl) | 将 `XLANG_YAML_ROUTES` 指向包内 `examples/route_files.yaml`，逐份读取路线，检查两条路线共有五站。 |
-| YAML 2.34.0 | [导出配送计划](../lib/bindings/yaml/examples/dispatch_plan.xl) | 将 `XLANG_YAML_OUTPUT` 指向新文件，保存路线后核对三站，输出 Dispatch D-17 via west。 |
-| YAML 2.34.0 | [按标签分流](../lib/bindings/yaml/examples/route_schema.xl) | 按两份文档中各自的 `%TAG` 声明区分同名记录，输出 `Stock R-02` 和 `Return T-17`。 |
-| YAML 2.34.0 | [生成拣货单](../lib/bindings/yaml/examples/pick_list.xl) | 逐行构建可修改的清单，补上装货口，重读后核对货号中的冒号、井号和前导零，输出 `East 3 lines`。 |
-| YAML 2.34.0 | [沿用标签指令](../lib/bindings/yaml/examples/dispatch_tags.xl) | 关闭原入库单，用保存的版本和标签前缀生成发货单，复核货号和装货口。 |
-| YAML 2.34.0 | [分发托盘](../lib/bindings/yaml/examples/split_load.xl) | 从两份清单各取一棵子树，合成多文档流。重读时核对同名标签的不同前缀。 |
+| YAML 2.35.0 | [检查端口配置](../lib/bindings/yaml/examples/lint_port.xl) | 在 `service.yml` 第 2 行第 7 列定位 `70000`。范例主动打印这条诊断，程序正常结束。 |
+| YAML 2.35.0 | [生成配置模板](../lib/bindings/yaml/examples/worker_config.xl) | 生成带中文说明的配置，工作线程数设为 3，重试间隔为 5 秒。 |
+| YAML 2.35.0 | [生成任务配置](../lib/bindings/yaml/examples/job_manifest.xl) | 把编号、环境变量和参数按文本写入，重新解析后仍保留前导零和方括号。 |
+| YAML 2.35.0 | [更新部署目标](../lib/bindings/yaml/examples/deploy_override.xl) | 分别更新版本标签和目标列表，读取第二个区域的完整路径。 |
+| YAML 2.35.0 | [共用重试策略](../lib/bindings/yaml/examples/share_retry.xl) | 让两个服务引用同一份配置，重新解析后各自读到 3 次尝试。 |
+| YAML 2.35.0 | [路由评审](../lib/bindings/yaml/examples/route_owners.xl) | 只给内存中的路由附加负责团队，确认写出的 YAML 未发生变化。 |
+| YAML 2.35.0 | [迁移配置](../lib/bindings/yaml/examples/migrate_config.xl) | 将端口字段改名并检查顺序，输出 /http/listenPort 8080。 |
+| YAML 2.35.0 | [请求头核对](../lib/bindings/yaml/examples/check_headers.xl) | 忽略两项请求头配置的大小写和键顺序，检出连接策略变化，输出 Connection changed to close。 |
+| YAML 2.35.0 | [冷链分拣](../lib/bindings/yaml/examples/dispatch_zone.xl) | 用地区和温层组成的复合键选取运输路线，核对冷链月台编号为 3。 |
+| YAML 2.35.0 | [清单检查](../lib/bindings/yaml/examples/manifest_audit.xl) | 根据完整标签校验任务列表，再用起止令牌定位到第 3 至第 7 行。 |
+| YAML 2.35.0 | [上线检查](../lib/bindings/yaml/examples/deploy_check.xl) | 在生产配置中检查调试开关，将违规值定位到第 3 行第 10 列。 |
+| YAML 2.35.0 | [工单标签](../lib/bindings/yaml/examples/ticket_buffer.xl) | 把工单节点写成紧凑 JSON，限制为 64 字节并读回核对产线和数量。 |
+| YAML 2.35.0 | [订单日志](../lib/bindings/yaml/examples/record_log.xl) | 给两张订单加上 UTF-8 字节数前缀，跳过首条正文，读取发往苏州的 71 号订单。 |
+| YAML 2.35.0 | [拣货批次](../lib/bindings/yaml/examples/pick_batch.xl) | 预留批次数量，写入两张带长度的拣货单，再回填数量并检查整个批次。 |
+| YAML 2.35.0 | [仓库扫码](../lib/bindings/yaml/examples/scan_batch.xl) | 按仓库和货号去重，五次扫码中保留三条记录，识别两次重复。 |
+| YAML 2.35.0 | [按仓库选单](../lib/bindings/yaml/examples/route_preview.xl) | 在逐事件构建中读取仓库名称，跳过西仓订单，取出东仓的牛奶和面包。 |
+| YAML 2.35.0 | [出货单检查](../lib/bindings/yaml/examples/inspect_shipments.xl) | 检查三份输入并保留共享日志，找出箱数格式有误的一份。 |
+| YAML 2.35.0 | [配送路线文件](../lib/bindings/yaml/examples/route_files.xl) | 将 `XLANG_YAML_ROUTES` 指向包内 `examples/route_files.yaml`，逐份读取路线，检查两条路线共有五站。 |
+| YAML 2.35.0 | [导出配送计划](../lib/bindings/yaml/examples/dispatch_plan.xl) | 将 `XLANG_YAML_OUTPUT` 指向新文件，保存路线后核对三站，输出 Dispatch D-17 via west。 |
+| YAML 2.35.0 | [按标签分流](../lib/bindings/yaml/examples/route_schema.xl) | 按两份文档中各自的 `%TAG` 声明区分同名记录，输出 `Stock R-02` 和 `Return T-17`。 |
+| YAML 2.35.0 | [生成拣货单](../lib/bindings/yaml/examples/pick_list.xl) | 逐行构建可修改的清单，补上装货口，重读后核对货号中的冒号、井号和前导零，输出 `East 3 lines`。 |
+| YAML 2.35.0 | [沿用标签指令](../lib/bindings/yaml/examples/dispatch_tags.xl) | 关闭原入库单，用保存的版本和标签前缀生成发货单，复核货号和装货口。 |
+| YAML 2.35.0 | [分发托盘](../lib/bindings/yaml/examples/split_load.xl) | 从两份清单各取一棵子树，合成多文档流。重读时核对同名标签的不同前缀。 |
+| YAML 2.35.0 | [并行检查入库单](../lib/bindings/yaml/examples/inspect_manifests.xl) | 用两个工作线程并行解析三份清单，找出需要复核的西区记录，另外两份合计 19 件。 |
 | GLAD 2.7.0 | [渲染模块预检](../lib/bindings/glad/examples/renderer_plan.xl) | 读取包内的命令和扩展，不创建窗口。设置 `XLANG_GLAD_REPORT=1` 可查看编译选项。 |
 | 独立 WebView 2.11.0 | [按重量报价](../lib/bindings/webview/examples/shipping_fee.xl) | 直接调用页面使用的 JSON 处理函数，核对续重边界和 1750 克包裹的 840 分运费。 |
-| MongoDB 2.26.0 | [分批读取 BSON](../lib/bindings/mongodb/examples/bson_batches.xl) | 在内存里把五条记录分成三批。 |
-| MongoDB 2.26.0 | [入库单汇总](../lib/bindings/mongodb/examples/receiving.xl) | 逐份读取 Extended JSON，输出 `3 receipts, 20 units`。 |
-| MongoDB 2.26.0 | [一周库存预测](../lib/bindings/mongodb/examples/demand_vector.xl) | 用浮点和压缩位向量查得一周内有 3 个缺货日。 |
-| MongoDB 2.26.0 | [订单余额](../lib/bindings/mongodb/examples/order_balance.xl) | 从嵌套 BSON 读取商品代码与数量，输出 R-17 remaining 8。 |
-| MongoDB 2.26.0 | [订单重新报价](../lib/bindings/mongodb/examples/reprice_order.xl) | 更新 BSON 文档并保留原报价，核对 12.50 和 10.75。无需连接服务端。 |
-| MongoDB 2.26.0 | [结账策略](../lib/bindings/mongodb/examples/checkout_policy.xl) | 离线设置快照读、majority 写和 1500 毫秒提交预算，验证会话保留独立副本。 |
-| MongoDB 2.26.0 | [出货单分页](../lib/bindings/mongodb/examples/shipment_page.xl) | 设置 XLANG_MONGODB_URI。关闭命令回复和连接后，继续从首批数据读出 A-12 和 B-34。 |
-| MongoDB 2.26.0 | [服务健康检查](../lib/bindings/mongodb/examples/stable_health.xl) | 设置 XLANG_MONGODB_URI，在支持 Stable API v1 的服务器上用严格模式执行 ping，并输出两个本地运行库版本。 |
-| MongoDB 2.26.0 | [库存连接设置](../lib/bindings/mongodb/examples/warehouse_uri.xl) | 离线设置数据库名、应用名和 1500 毫秒的读取超时，复制配置供日报使用并核对原配置。 |
-| MongoDB 2.26.0 | [导入前校验](../lib/bindings/mongodb/examples/check_import.xl) | 离线检查两行 BSON。输出 `Rejected row 2 at byte 13` 和 `Accepted rows 1`。 |
-| MongoDB 2.26.0 | [按生成时间筛选](../lib/bindings/mongodb/examples/import_window.xl) | 离线按 ObjectId 记录的生成秒数筛选 `[1700000000, 1700000060)`。五行中有两行命中、一行无效。生成时间与入库时间可能不同。 |
-| MongoDB 2.26.0 | [核对装箱单](../lib/bindings/mongodb/examples/inspect_carton.xl) | 离线按 BSON 字段顺序累加重复货号，碰到 B-48 的负数就停止，已核对 7 件。 |
-| MongoDB 2.26.0 | [合并订单](../lib/bindings/mongodb/examples/pack_orders.xl) | 离线构造三个包裹的 BSON 数组，关闭原始文档后核对六件货物。 |
-| MongoDB 2.26.0 | [清点数据库](../lib/bindings/mongodb/examples/database_inventory.xl) | 使用 `XLANG_MONGODB_URI`，按名称清单和详情游标统计数据库，区分空结果和读取错误，只打印数量。 |
+| MongoDB 2.27.0 | [分批读取 BSON](../lib/bindings/mongodb/examples/bson_batches.xl) | 在内存里把五条记录分成三批。 |
+| MongoDB 2.27.0 | [入库单汇总](../lib/bindings/mongodb/examples/receiving.xl) | 逐份读取 Extended JSON，输出 `3 receipts, 20 units`。 |
+| MongoDB 2.27.0 | [一周库存预测](../lib/bindings/mongodb/examples/demand_vector.xl) | 用浮点和压缩位向量查得一周内有 3 个缺货日。 |
+| MongoDB 2.27.0 | [订单余额](../lib/bindings/mongodb/examples/order_balance.xl) | 从嵌套 BSON 读取商品代码与数量，输出 R-17 remaining 8。 |
+| MongoDB 2.27.0 | [订单重新报价](../lib/bindings/mongodb/examples/reprice_order.xl) | 更新 BSON 文档并保留原报价，核对 12.50 和 10.75。无需连接服务端。 |
+| MongoDB 2.27.0 | [结账策略](../lib/bindings/mongodb/examples/checkout_policy.xl) | 离线设置快照读、majority 写和 1500 毫秒提交预算，验证会话保留独立副本。 |
+| MongoDB 2.27.0 | [出货单分页](../lib/bindings/mongodb/examples/shipment_page.xl) | 设置 XLANG_MONGODB_URI。关闭命令回复和连接后，继续从首批数据读出 A-12 和 B-34。 |
+| MongoDB 2.27.0 | [服务健康检查](../lib/bindings/mongodb/examples/stable_health.xl) | 设置 XLANG_MONGODB_URI，在支持 Stable API v1 的服务器上用严格模式执行 ping，并输出两个本地运行库版本。 |
+| MongoDB 2.27.0 | [库存连接设置](../lib/bindings/mongodb/examples/warehouse_uri.xl) | 离线设置数据库名、应用名和 1500 毫秒的读取超时，复制配置供日报使用并核对原配置。 |
+| MongoDB 2.27.0 | [导入前校验](../lib/bindings/mongodb/examples/check_import.xl) | 离线检查两行 BSON。输出 `Rejected row 2 at byte 13` 和 `Accepted rows 1`。 |
+| MongoDB 2.27.0 | [按生成时间筛选](../lib/bindings/mongodb/examples/import_window.xl) | 离线按 ObjectId 记录的生成秒数筛选 `[1700000000, 1700000060)`。五行中有两行命中、一行无效。生成时间与入库时间可能不同。 |
+| MongoDB 2.27.0 | [核对装箱单](../lib/bindings/mongodb/examples/inspect_carton.xl) | 离线按 BSON 字段顺序累加重复货号，碰到 B-48 的负数就停止，已核对 7 件。 |
+| MongoDB 2.27.0 | [合并订单](../lib/bindings/mongodb/examples/pack_orders.xl) | 离线构造三个包裹的 BSON 数组，关闭原始文档后核对六件货物。 |
+| MongoDB 2.27.0 | [合并扫码结果](../lib/bindings/mongodb/examples/scan_labels.xl) | 离线核对含零字节的条码和二进制子类型，汇总 int32 和 int64 两种数量，接收 15 件并拒绝一次错误扫码。 |
+| MongoDB 2.27.0 | [清点数据库](../lib/bindings/mongodb/examples/database_inventory.xl) | 使用 `XLANG_MONGODB_URI`，按名称清单和详情游标统计数据库，区分空结果和读取错误，只打印数量。 |
 | RabbitMQ 2.17.0 | [统计重试帧](../lib/bindings/rabbitmq/examples/header_batch.xl) | 逐帧解析本地输入，报告两个需要重试的路由及字节位置。 |
 | RabbitMQ 2.17.0 | [部署前检查](../lib/bindings/rabbitmq/examples/tls_preflight.xl) | 使用支持 TLS 的包，离线检查两个服务的虚拟主机和证书策略。 |
 | PostgreSQL 2.16.0 | [构造查询结果](../lib/bindings/postgresql/examples/result_construction.xl) | 本地构造结果集并核对字段和行数据，无需连接服务器。 |
@@ -163,7 +165,7 @@ python "$packages/rabbitmq/test/update_peer.py" worker $xl run "$packages/rabbit
 
 | 库与版本 | 范例 | 前提和行为 |
 | --- | --- | --- |
-| MongoDB 2.26.0 | [低库存清单](../lib/bindings/mongodb/examples/stock_audit.xl) | 配置 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB`。按 majority 读取 inventory 中 quantity 小于 5 的记录，显示总数和前十项。 |
+| MongoDB 2.27.0 | [低库存清单](../lib/bindings/mongodb/examples/stock_audit.xl) | 配置 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB`。按 majority 读取 inventory 中 quantity 小于 5 的记录，显示总数和前十项。 |
 | MySQL 2.19.1 | [整批到货](../lib/bindings/mysql/examples/bulk_stock.xl) | 配置 `XLANG_MYSQL_HOST`、`XLANG_MYSQL_PORT`、`XLANG_MYSQL_USER`、`XLANG_MYSQL_PASSWORD`，可选 `XLANG_MYSQL_SOCKET`。需在 mysql 库建 InnoDB 临时表的权限。写入前探测批量能力，失败时不重复导入。 |
 | MySQL 2.19.1 | [报价比较](../lib/bindings/mysql/examples/compare_offers.xl) | 在测试连接上用参数限制最高报价，定位末行核对入选上限 16，再通过书签回到备选供应商 West。只查询内联数据。 |
 | MySQL 2.19.1 | [运费报价](../lib/bindings/mysql/examples/freight_quote.xl) | 在测试连接上绑定目的地和包裹数，查询内联费率表，核对西区四件包裹运费为 19。 |
