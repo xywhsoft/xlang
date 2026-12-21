@@ -1,0 +1,20 @@
+// xl run lib/bindings/xhttp-policy/examples/public_suffix.xl
+// 本例只处理虚构的 .test 域名，离线演示域名检查。输出 public suffix rejected。
+import "xhttp-policy" as policy
+
+func main(...) as int
+    auto jar = policy.CookieJar.open(policy.CookieJar.defaults(),
+        func(policy.CookieDomain domain) as bool
+            // 只允许教学用的私有域，其余域名都按公共后缀处理。
+            return domain.text() != "shop.example.test"
+        end)
+    try
+        auto status, reason = jar.storeUrl("https://a.example.test/", b"color=blue; Domain=EXAMPLE.TEST")
+        assert status == policy.XCOOKIE_STORE_REJECTED
+        assert reason == policy.XCOOKIE_REJECT_PUBLIC_SUFFIX and jar.count == c_size(0)
+        println("public suffix rejected")
+    finally
+        jar.close()
+    end
+    return 0
+end

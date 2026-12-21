@@ -1,0 +1,187 @@
+{
+  "status": "candidate",
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "dev/extlibs/portable.lock.json": "d18fd67c261c754fbe02b9d365b9e94a840f05f0ef5c2802855083f4acabdeba",
+    "dev/extlibs/xrt-integration/declarations.json": "a9e3582e14eeaa7bbc145ea64749c6c57ab2142f2bec103e039a0575bc5d9013",
+    "dev/extlibs/xrt-integration/upstream.json": "c3573ecc2dc2a3f84e40467b6d223c6ed950c0929fdf3ed07de39530b6cfa0e7",
+    "lib/bindings/xhttp-client/README.md": "9fb488ad5c88edee87ed28bdde3d5364db4d95006c7781cf90c9060ea542ba94",
+    "lib/bindings/xhttp-client/test/client_suffix_contract.xl": "0a837adc265434d013b3e4e1603cbb4c0511198435ba50b92758d36b0e0c087d",
+    "lib/bindings/xhttp-policy/README.md": "3f42fbf1f168872fcf35b975487027bb2ae576d676b622c0daaf2ce1b711245a",
+    "lib/bindings/xhttp-policy/examples/public_suffix.xl": "d8e9e127bffbcdc424ba4d045431660bc864463e1b8a86715fa197f85f48561d",
+    "lib/bindings/xhttp-policy/include/xlang_xhttp_cookie_jar.h": "0f9031bf9d304706cbd0ac7b256cd45bc1122bcedbf47f6b5442ed0f182f68ca",
+    "lib/bindings/xhttp-policy/native/cookie_jar.c": "869a0ee24fa6c537e90d8ffe7fb9c4b421dc8fee0f7bf20b32d2b41bbe703a68",
+    "lib/bindings/xhttp-policy/src/cookie_jar.xl": "4454c5801383137a3be3f661427e6651c7bd39983428e6bb147ba53c8d7bc25f",
+    "lib/bindings/xhttp-policy/test/public_suffix_contract.xl": "c447f92bec4911c9e6814f755c74b5ef6ceed8f55f90b3fc8d935fea497db097",
+    "lib/bindings/xhttp-policy/vendor/xhttp-policy.h": "651f031d51d4db1c29acd4cad798e015827392f2daa5973d0386841f32a4f40a",
+    "tools/check_xhttp_client.py": "5ad5f4608e460c78426e8a287afe8f816cab74f5e0a52b7b477486d2cea73e5d",
+    "tools/check_xhttp_policy.py": "8f511cc30da6cadbdfae30fd047fd474a59321c173a2b39025ea99bb64431260",
+    "tools/check_xhttp_surface.py": "3eb167ec562d52c660e0912de3876f2d18ec82dc96b3bdeeddf766bb41113c5d",
+    "tools/stage_xhttp_policy_native.py": "aa6d4fdba01cf6c869749daad43151e94be2e86b02fa7db366ea3be2ce909a0a"
+  },
+  "unchangedInputs": {
+    "dev/release-materials/provenance/xrt-combined-imports-20261221.json": "95d31489457821bdc610d1e61fa536d74292eeba5e75d72360b20ed44d4adb56",
+    "tools/check_xrt_shared_consumer.py": "02fd2e37508715fea4c970377af18fb43a1501595d48d1f93e6b271d42af4020",
+    "tools/inventory_xrt_extlibs.py": "140e893b237230fc0f3e28662493e11e715719abaebeb425d1e5f0d4b39ae8a1",
+    "tools/snapshot_xrt_extlibs.py": "33ff62cc0aa9a60348bcdfdb9e8dca8e494fe8a5a6d8fe9ccb18278788262f8a",
+    "tools/stage_xhttp_client_native.py": "b151bb13e87f41c2a5ed5d7ef2dc7337638fa85567c15466558f8e984f698b7c",
+    "tools/stage_xhttp_native.py": "d3401f8aa28f1772c23bd28fbd7b97cb20a964ce16f64ac7e91f70f812f9c723"
+  },
+  "upstream": {
+    "from": "c9c871d6130675a355031f05a961fd0224ddd7fd",
+    "changed": [
+      "xhttp-policy"
+    ],
+    "verifiedHeaders": 50,
+    "products": 25,
+    "policy": {
+      "tree": "3dabb0c9cf3e8af9b512c1f72930a990af1fbd93",
+      "manifestProduct": "xhttp_policy",
+      "manifest": {
+        "path": "extlibs/xhttp-policy/config/modules.json",
+        "sha256": "123230d8dbce8f43d928a9aad26d3969b5664281bc165be2bfed3909080370b6"
+      },
+      "implementationHeader": {
+        "path": "single/extlibs/xhttp-policy.h",
+        "sha256": "651f031d51d4db1c29acd4cad798e015827392f2daa5973d0386841f32a4f40a"
+      },
+      "declarationHeader": {
+        "path": "single/extlibs/xhttp-policy_decl.h",
+        "sha256": "6d8164aeff6ea46a1a0f53dbaaed023aa8b3927e9558df6edd1773f46a97c03f"
+      },
+      "licenses": [],
+      "dependencyManifests": [
+        "extlibs/xhttp/config/modules.json"
+      ],
+      "optionalProductModules": [],
+      "moduleStates": {}
+    },
+    "declarations": {
+      "functionDeclarations": 135,
+      "inventorySha256": "54205679081b858102a2e96467e3f6eb0021d24d23213cc52b3185a06a1b78f1",
+      "uniqueNames": {
+        "aliases": 7,
+        "callbackFields": 10,
+        "callbacks": 2,
+        "enumerators": 213,
+        "functions": 135,
+        "inline": 0,
+        "macros": 42,
+        "records": 77
+      }
+    },
+    "nativeTestsPerPlatform": 5,
+    "faultPoints": 15,
+    "mutationRounds": 6000,
+    "ownedBudgetFailure": true,
+    "lastReleaseWorker": true,
+    "borrowedControl": true
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "23ae2651f493a3400daa62adb66ffdedf28955cb713f2ef68ae147faf56ba0d4"
+    },
+    "toolsTests": 18,
+    "providers": {
+      "xhttp": {
+        "functions": 719,
+        "static": "e37be90e0d4707ce9480e46ed8e4648cf528ba8549ef85c0a7dfab0f8c42e7c6",
+        "dynamic": "5cafe8465f918eb7cbf4cf3b09bc7ff3984f120295db93d0ccb01329cfab347d"
+      },
+      "xhttp-policy": {
+        "functions": 135,
+        "static": "cfe055b3ff5360c973f6f8abb228c891240559ae76cef3ab4111f287e61ea401",
+        "dynamic": "5a675d1ebe7b1739faf7081ebd4bb77acd909246f9cccac3af398e1ee78ce16c"
+      },
+      "xhttp-client": {
+        "functions": 87,
+        "static": "38910b38caaaab862fb9769ae3fa824da4c7a8a59d55a1ceb141bde6938f6c6d",
+        "dynamic": "051222193dae6dcf4fdac8e02c813c8ef95b06222cfb571d95997ed3d9e31d35"
+      }
+    },
+    "focused": {
+      "jit": 12,
+      "standalone": 12,
+      "unloads": 4,
+      "sharedCalls": 8
+    },
+    "fullPolicy": {
+      "cases": 42,
+      "jit": 125,
+      "standalone": 124
+    }
+  },
+  "linuxQemu": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "6cd1ad1bc7aa211633c3cbc7def45cf4bc4cdcb1272c0ceb01f4b5475111d11f",
+      "libxl.so": "daf1fbb66dd2fdda5e611ff478a9ccf4be8f02a1d85c2526b1a6a3bf2a65e327"
+    },
+    "focused": {
+      "jit": 12,
+      "standalone": 12,
+      "unloads": 4,
+      "sharedCalls": 8
+    },
+    "providers": {
+      "xhttp": {
+        "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+        "static": "2f3bd5555fa7b9fe21293178b1a838057ed57cf77eb9a04d3f93f83a16a54292"
+      },
+      "xhttp-policy": {
+        "dynamic": "d1a3503ac8d988384aa9085c8b85f4e0be3e0b680fc3c3cc6736dd58528d8fc1",
+        "static": "5df9e5560258f5e4a54f41027978cb604262c12dbef2d0a0583b6a19a26410a1"
+      },
+      "xhttp-client": {
+        "dynamic": "8f24d379240c0be828ebf7f2d2b1cbbc00f45b1a9acdd58afa7ca413d85c62ba",
+        "static": "034bd71fe1ea2c1110b4b1a08eb121d20ccd48fd2f62dc402c87acf240e13e45"
+      }
+    }
+  },
+  "scope": "The new entry is opt-in. Existing CookieJar config layout, borrowed creation and host ABI remain unchanged. Windows full policy includes the focused tests and is counted separately. No blanket overhead, production service or delivery claims.",
+  "evidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "evidenceSha256": {
+    "guest150/boot.py": "d3c7f3b015c49bdbda6d96e90041df757432a06c1d056b7c016fab0c8e8293a8",
+    "guest150/image.log": "2a644aa7305760e6450182e103ff49329da30365aef4933d695b13e86b04eaa4",
+    "guest150/image.py": "0ea7b07cc677e12dc83fce6dc53189dfbffc51fa16a5fa21ba72af3faba5054f",
+    "guest150/vm.log": "50d340bc751a94d9b4c91fe9b06633ee9975cef6c6d418bf75943c03182506c3",
+    "guest151/boot.py": "4d605217530aec746d3bc38390b85566f09285c9252f6ef81d45aab09cdcd53a",
+    "guest151/image.log": "9ea88b9847b724c1e6da96cef36f7ed9f5c5b57cd136d844167a9a0b9776fc94",
+    "guest151/image.py": "66193f1837aec250ad462f9105ef575da5d58f888e72c62d3aaa32afa28da442",
+    "guest151/qualify.py": "91f8065a6ef79b91e52163e795c6505fc99a20ad9d91c14f17a928cc5ea27731",
+    "guest151/vm.log": "e8e135d37ad8842dae7f8876e419fe0a6083593bccb33da4243e2e24133f8dbc",
+    "owned150/amalgamate-real.log": "2b36e6e5dcd41a2b667f69c682ae8a913d26bae7598ea9e49c6ad51d174512a7",
+    "owned150/check_api_docs-real.log": "933b25c14e0c495d0e215bf967b7e6c5780d0a96ba59c49235133df2191085c0",
+    "owned150/full2.log": "96275e7889178eeaa55faedb6370d69201466f7b3bf132867b0b6ff491c7e542",
+    "owned150/generate_api_reference-real.log": "653133115cf26edd8179e83fc41a2beff314b947fbd99184b614236ba933a23c",
+    "owned150/module.c": "737a344470038093ea4e175904dce5cb4f92327edb3194bd584250bc13aa4901",
+    "owned150/native2.log": "d5a367fd784585b61417d772bb37c28468625a4fc306fc1655807171fb3e8667",
+    "owned150/stage.py": "95e0573c8d285c38f844b6bcd1bfdd0c66da97f849d5b7b0a0e03f881ce2eb12",
+    "owned150/stage2.log": "fb46480b210f7c5587bc693e2dd03fa4afe7ffb377004e4355713da9bf37fde7",
+    "owned150/testnative.py": "435a7760e918ef2adf3588a40cb1a16be25783e2b43f9e06e128a7403b9c7139",
+    "owned150/tools1.log": "666397744d0daadfb077d2dead5a632d8751b1068d797e5db5269d19c9e22a80",
+    "owned150/verify.py": "48d714fa8f4684a08e92e11ad3ec118b589d3d53925d57034ff43e7775e305f2",
+    "owned150/verify2.log": "3d63e30dd95bd86f9f2260f6d38791c4c46588de305655c31e0bac7faa8a06fd",
+    "owned150/win2/native/xhttp-client/report.json": "ce6f7b2f9f1aa7fef91b659b11f085eaaa6116b5fdba303fdd2bd078343b7ec2",
+    "owned150/win2/native/xhttp-policy/report.json": "7571c54a11e06c3c89220e9b9dfb748fd515cc5bc150f7ed6daab82fe26ad405",
+    "owned150/win2/policy/report.json": "60bce0c00b1dc54c7f54be8597f5d8be48f6e5a1f3ab648516a5c6c3c32fcb20",
+    "owned150/win2/shared/xhttp-client/report.json": "778f7a32e1db029427a359acda9ba374682248269a599328ece4fcdd163be951",
+    "owned150/win2/shared/xhttp-policy/report.json": "29b9da384bed2a5602ff1067b503e1bf4209771f158405837ebdb7fc2df149b8",
+    "owned150/win2/source/xhttp-client/report.json": "a4ce4b9fdaa22f6215947f9c4ad7ca4061e441d0c93a6e67d60c3480cf8c3735",
+    "owned150/win2/source/xhttp-policy/report.json": "2fc58b92e25d022237103346db3756425f5360f9f60091233543c6dc2ff7e9c7",
+    "owned150/win2/stage-xhttp/build.json": "94e8c4a1d917e1438952579032d249a9eb2f81c1aa4c3a8d86e34ee94c662145",
+    "owned150/win2/stage-xhttp-client/build.json": "e988f2862039f55d2a454ee66496965fe982f8343fd21f9acb4192a73ac82695",
+    "owned150/win2/stage-xhttp-policy/build.json": "bc8cfd54d4b95a4f9d753fd223c7818e212d4d59d5e8db6a1aa9d79033127ceb",
+    "owned150/xhttp-client1.json": "abdce9fc801e436e102bb880e595bc90023adacf0fea79225fb4f27ab10c5fbd",
+    "owned150/xhttp-policy2.json": "8162fe37ba1a8b90d24d4682d771b35811e3249a5667f1842cdcd070b488e8a3",
+    "owned150/xhttp1.json": "3f029bd3acd5737359b8845431855dc26f73b140778af34fc0f412ede72db5c1",
+    "owned150/xrt-reviewed.patch": "0ead5bae758cf112e1585ceb9bbb861a8d36d7d1f27a892574eddc31ceb99add"
+  }
+}

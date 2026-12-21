@@ -1,0 +1,86 @@
+import xhttp
+import "xhttp-policy" as policy
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+class Seen
+    int calls = 0
+    policy.CookieDomain? stale = null
+end
+
+func openJar(Seen seen) as policy.CookieJar
+    return policy.CookieJar.open(policy.CookieJar.defaults(),
+        func(policy.CookieDomain entry) as bool
+            seen.calls += 1
+            seen.stale = entry
+            auto domain = entry.text()
+            if domain == "unavailable.test" then throw RuntimeError "no policy data" end
+            return domain != "private.test"
+        end)
+end
+
+func checkRules()
+    auto seen = Seen()
+    auto jar = openJar(seen)
+    auto copy = jar.retain()
+    jar.close()
+    try
+        auto local, cause = copy.storeUrl("https://a.example.test/", b"color=blue")
+        assert local == policy.XCOOKIE_STORE_STORED and seen.calls == 0
+        auto rejected, reason = copy.storeUrl("https://a.example.test/", b"color=red; Domain=Example.TEST")
+        assert rejected == policy.XCOOKIE_STORE_REJECTED and reason == policy.XCOOKIE_REJECT_PUBLIC_SUFFIX
+        assert seen.calls == 1 and copy.count == c_size(1)
+        auto view = seen.stale
+        if view == null then throw RuntimeError "missing domain" end
+        bool expired = false
+        try
+            auto text = view.text()
+        catch Error
+            expired = true
+        end
+        assert expired
+        auto failed, why = copy.storeUrl("https://a.unavailable.test/", b"color=black; Domain=unavailable.test")
+        assert failed == policy.XCOOKIE_STORE_REJECTED and why == policy.XCOOKIE_REJECT_PUBLIC_SUFFIX
+        assert seen.calls == 2 and copy.count == c_size(1)
+        auto stored, accepted = copy.storeUrl("https://a.private.test/", b"color=white; Domain=PrIvAtE.TesT")
+        assert stored == policy.XCOOKIE_STORE_STORED and accepted == policy.XCOOKIE_REJECT_NONE
+        assert seen.calls == 3 and copy.count == c_size(2)
+    finally
+        copy.close()
+    end
+end
+
+func allocationFailures()
+    auto config = policy.CookieJar.defaults()
+    auto check = func(policy.CookieDomain domain) as bool
+        return true
+    end
+    for budget in range(128)
+        policy.CookieJar? result = null
+        bool failed = false
+        bool injected = false
+        assert failAfter(uint64(budget))
+        try
+            result = policy.CookieJar.open(config, check)
+        catch Error
+            failed = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        if result != null then result.close() end
+        assert failed == injected
+        if not injected then return end
+    end
+    throw RuntimeError "allocation sweep did not reach success"
+end
+
+func main(...) as int
+    checkRules()
+    allocationFailures()
+    checkRules()
+    println("xhttp-policy suffix lifetime, domain scope and failed checks passed")
+    return 0
+end

@@ -290,7 +290,7 @@ def audit(package, sdk, baseline=BASELINE):
     if name == "xhttp":
         count, peers = 719, ()
     elif name == "xhttp-policy":
-        count, peers = 134, (package.parent / "xhttp",)
+        count, peers = 135, (package.parent / "xhttp",)
     elif name == "xhttp-server":
         count, peers = 141, (package.parent / "xhttp",)
     elif name == "xhttp-client":

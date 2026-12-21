@@ -5,8 +5,8 @@
 #include "xlang_xhttp_policy.h"
 #include <string.h>
 
-/* The language config exposes the native value prefix. A native caller can
- * supply a PSL callback and context whose lifetime it owns. */
+/* Configuration contains values only. The callback overload retains its
+ * own policy context through the final native CookieJar release. */
 typedef struct XL6XhttpCookieJarConfig {
     uint32 Flags;
     size_t InitialCookies;
@@ -23,6 +23,20 @@ typedef struct XL6XhttpCookieJarConfig {
 
 _Static_assert(sizeof(XL6XhttpCookieJarConfig) == offsetof(xcookiejarconfig, IsPublicSuffix), "native CookieJar config prefix");
 _Static_assert(offsetof(XL6XhttpCookieJarConfig, LaxUnsafeAge) == offsetof(xcookiejarconfig, LaxUnsafeAge), "native CookieJar age offset");
+
+typedef struct XL6XhttpSuffixOwner {
+    xrtownershipref reference;
+    bool (*Hold)(const void*);
+    bool (*Drop)(const void*);
+} XL6XhttpSuffixOwner;
+typedef bool (*XL6XhttpSuffixCheck)(const xstrview*, void*);
+int xl6XhttpCookieJarOpenSuffix(const XL6XhttpCookieJarConfig*, XL6XhttpSuffixCheck, void*,
+    const XL6XhttpSuffixOwner*, xcookiejar**);
+
+static inline xstrview xl6XhttpCookieDomainText(const xstrview* value)
+{
+    return *value;
+}
 
 typedef struct XL6XhttpCookieWriteSize {
     size_t Size;

@@ -580,7 +580,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "5815b9530a4c5648005b28cb690a0555a3220a77393e3d848cdc55efa321e03d",
+      "sha256": "0db4d366272e8d85ee7e7d944fd1f9c609d85747bf866b322654381da7f22de3",
       "version": "1.0.0"
     },
     "xhttp-download": {
@@ -623,7 +623,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "a9960f393909d0f4522e39448bb807b5f9c3f3fb3be4d1a3122822c44bffc706",
+      "sha256": "00b971707291a4b73c12182ed9872fde386d5102b50b4f6535894298e4bbe70f",
       "version": "1.0.0"
     },
     "xhttp-server": {

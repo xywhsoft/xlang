@@ -1,0 +1,48 @@
+import xhttp
+import "xhttp-client" as client
+import "xhttp-policy" as policy
+
+func stop(client.HttpClient http)
+    assert http.drain()
+    auto stopped = http.waitAsync()
+    assert stopped.waitFor(5000) == client.XWAIT_OK
+    stopped.close()
+    http.close()
+end
+
+func afterClient(NetEngine engine) as policy.CookieJar
+    auto original = policy.CookieJar.open(policy.CookieJar.defaults(),
+        func(policy.CookieDomain domain) as bool
+            return domain.text() != "private.test"
+        end)
+    auto http = client.HttpClient.openConfigured(engine, client.HttpClient.defaults(), original)
+    original.close()
+    try
+        auto kept = http.cookieJar()
+        if kept == null then throw RuntimeError "client lost jar" end
+        return kept
+    finally
+        stop(http)
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto kept = afterClient(engine)
+        try
+            auto rejected, reason = kept.storeUrl("https://a.example.test/", b"color=blue; Domain=example.test")
+            assert rejected == policy.XCOOKIE_STORE_REJECTED and reason == policy.XCOOKIE_REJECT_PUBLIC_SUFFIX
+            auto stored, accepted = kept.storeUrl("https://a.private.test/", b"color=blue; Domain=private.test")
+            assert stored == policy.XCOOKIE_STORE_STORED and accepted == policy.XCOOKIE_REJECT_NONE
+        finally
+            kept.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xhttp-client retained suffix policy survives client shutdown")
+    return 0
+end

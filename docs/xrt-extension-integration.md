@@ -4340,3 +4340,11 @@ python tools/check_learning_examples.py --runtime ./sdk/win_x64 --aot --chapter 
 XHTTP 的就绪通知使用独立的释放函数名，C 预处理后仍直接调用 `xrtFutureDestroy`。XMAIL、XREDIS、XHTTP-Server 和原生版 XMQTT 对共享的 XRT 配置或地址使用各自的 C 类型别名。这样同一个 XLIR 类型池能区分不同模块的记录，底层沿用原布局，公开 xlang 类型和调用方法保持不变。编译器的类型检查未改动。
 
 [组合验收](../dev/release-materials/provenance/xrt-combined-imports-20261221.json)在 Windows 与 Linux x64 虚拟机上分别通过源码检查、JIT 与独立 AOT。Windows 又用带原生客户端的 XMQTT 运行一轮，读取了客户端流配置。HTTP、HTTP Server、MQTT、邮件和 Redis 的静态检查通过，另有 258 项检查工具测试通过。此项验证覆盖包共存和选定调用，逐接口行为与开销仍按各包记录判定。
+
+## 2026-12-21 CookieJar 公共后缀回调
+
+XRT 本地提交 `e6823b6d` 新增 `xrtCookieJarCreateOwned`，原有创建入口和配置结构保持兼容。新入口只在成功创建时接管回调上下文，最后一个引用释放时在锁外调用一次清理函数。已重新锁定 25 个产品并逐字节核对 50 个生成头。本次仅 XHTTP-Policy 的上游头有变化，公开函数从 134 增至 135。声明清单的摘要还包含仓库版本号。
+
+[教学范例](../lib/bindings/xhttp-policy/examples/public_suffix.xl)演示 `CookieJar.open(config, isPublicSuffix)`。闭包跟随 Jar，包括通过客户端取得的引用。回调抛出异常时会拒绝设置该域的 Cookie。域名视图只在回调期间有效。应用负责提供公共后缀规则，教学用的保留域名仅用于离线测试。
+
+[验收记录](../dev/release-materials/provenance/xrt-cookie-jar-owned-20261221.json)包含原生分配失败、工作线程释放最后一个引用、旧入口继续借用、回调过期和关闭客户端后继续使用 Jar 的结果。Windows 和 Linux x64 各通过 5 组原生测试、12 次 JIT、12 次独立 AOT，以及 4 次共享模块卸载。Windows 还复跑了完整的 42 个策略库用例，共 125 次 JIT、124 次独立 AOT，与专项有重叠。桥接开销另行对照。

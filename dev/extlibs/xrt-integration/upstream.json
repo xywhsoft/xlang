@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repository": "xrt",
-  "revision": "c9c871d6130675a355031f05a961fd0224ddd7fd",
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
   "coreManifest": {
     "path": "config/modules.json",
     "sha256": "52475e1b80bde13f759b324a52d477f60c1a636161b996a5da7fec5e6566ccef"
@@ -80,7 +80,7 @@
       "moduleStates": {}
     },
     "xhttp-policy": {
-      "tree": "1da6e92e990f0021af766041fbe812344fe5bb61",
+      "tree": "3dabb0c9cf3e8af9b512c1f72930a990af1fbd93",
       "manifestProduct": "xhttp_policy",
       "manifest": {
         "path": "extlibs/xhttp-policy/config/modules.json",
@@ -88,11 +88,11 @@
       },
       "implementationHeader": {
         "path": "single/extlibs/xhttp-policy.h",
-        "sha256": "476474d3879a04b193560be4abee77426791007fbc9daceb8bd68c1b5676d338"
+        "sha256": "651f031d51d4db1c29acd4cad798e015827392f2daa5973d0386841f32a4f40a"
       },
       "declarationHeader": {
         "path": "single/extlibs/xhttp-policy_decl.h",
-        "sha256": "707f23170dd1fe7857566a2d206b92162d65e403dc11c66bf718c782ae1897dc"
+        "sha256": "6d8164aeff6ea46a1a0f53dbaaed023aa8b3927e9558df6edd1773f46a97c03f"
       },
       "licenses": [],
       "dependencyManifests": [

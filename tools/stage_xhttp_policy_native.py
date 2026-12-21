@@ -20,7 +20,7 @@ MANIFEST = "xlang.package.json"
 EXPORTS = {
     "xrtHttpRedirectConfigInit", "xrtHttpRedirectRequest", "xrtHttpRedirectStatus",
     "xrtHttpRetryBackoff", "xrtHttpRetryStatusDefault",
-    "xrtCookieJarConfigInit", "xrtCookieJarCreate", "xrtCookieJarRetain", "xrtCookieJarRelease",
+    "xrtCookieJarConfigInit", "xrtCookieJarCreate", "xrtCookieJarCreateOwned", "xrtCookieJarRetain", "xrtCookieJarRelease",
     "xrtCookieJarClear", "xrtCookieJarCount", "xrtCookieJarPurge", "xrtCookieJarSet", "xrtCookieJarStore",
     "xrtCookieJarStoreUrl", "xrtCookieJarWrite", "xrtCookieJarBuild", "xrtCookieJarWriteUrl", "xrtCookieJarBuildUrl",
     "xrtCookieJarSnapshot", "xrtCookieSnapshotDestroy", "xrtCookieSnapshotCount", "xrtCookieSnapshotAt",

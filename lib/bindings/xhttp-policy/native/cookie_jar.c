@@ -1,4 +1,56 @@
 #include "xlang_xhttp_cookie_jar.h"
+#include <xl_foreign_error.h>
+
+typedef struct SuffixPolicy {
+    XL6XhttpSuffixCheck Check;
+    void* Data;
+    XL6XhttpSuffixOwner Owner;
+} SuffixPolicy;
+
+/* XRT asks a yes/no question. On an exception, treat the domain as a
+ * public suffix. Never broaden the cookie's scope on a failed check. */
+static bool publicSuffix(void* raw, xstrview domain)
+{
+    const SuffixPolicy* policy = raw;
+    xl6_error_scope scope = {0};
+    if (xl6ErrorScopeBegin(&scope)) {
+        bool suffix = policy->Check(&domain, policy->Data);
+        xl6_error_result result = xl6ErrorScopeEnd(&scope);
+        if (result.ok) return suffix;
+        xrtErrorFree(result.error);
+    }
+    return true;
+}
+
+static void dropSuffix(void* raw)
+{
+    SuffixPolicy* policy = raw;
+    xerror* error = xrtTakeError();
+    (void)policy->Owner.Drop(policy->Owner.reference.Data);
+    xrtFree(policy);
+    if (error) xrtSetErrorTake(error);
+}
+
+int xl6XhttpCookieJarOpenSuffix(const XL6XhttpCookieJarConfig* options, XL6XhttpSuffixCheck check,
+    void* data, const XL6XhttpSuffixOwner* owner, xcookiejar** output)
+{
+    *output = NULL;
+    SuffixPolicy* policy = xrtMalloc(sizeof(*policy));
+    if (!policy) return -1;
+    if (!owner->Hold(owner->reference.Data)) {
+        xrtFree(policy);
+        return -1;
+    }
+    *policy = (SuffixPolicy){check, data, *owner};
+    xcookiejarconfig config = {0};
+    memcpy(&config, options, sizeof(*options));
+    config.IsPublicSuffix = publicSuffix;
+    config.PublicSuffixContext = policy;
+    *output = xrtCookieJarCreateOwned(&config, dropSuffix);
+    if (*output) return 0;
+    dropSuffix(policy);
+    return -1;
+}
 
 int xl6XhttpCookieStoreReportAllocate(xcookiestorereport** output)
 {

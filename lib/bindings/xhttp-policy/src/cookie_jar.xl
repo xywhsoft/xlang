@@ -67,11 +67,19 @@ extern "xrtCookieSnapshotDestroy" @header("xlang_xhttp_cookie_jar.h") @no_raise 
 extern "xl6XhttpCookieStoreReportDrop" @header("xlang_xhttp_cookie_jar.h") @no_raise @nonblocking @c_result("local_drop") func _dropCookieStoreReport(CookieStoreReport value)
 extern "xl6XhttpCookieWriteSizeDrop" @header("xlang_xhttp_cookie_jar.h") @no_raise @nonblocking @c_result("local_drop") func _dropCookieWriteSize(CookieWriteSize value)
 
+export extern "const xstrview*" class CookieDomain @header("xlang_xhttp_cookie_jar.h") @lifetime("callback")
+    native point handle
+    extern "xl6XhttpCookieDomainText" @no_raise @c_result("text_view") func text() as string
+end
+
+export typedef PublicSuffixCheck = func(CookieDomain) as bool
+
 export extern "xcookiejar*" class CookieJar @header("xlang_xhttp_cookie_jar.h") @lifetime("owned") @policy("xl6XhttpCookieJarPolicy")
     native point handle
     static extern "xl6XhttpCookieJarDefaults" @no_raise @c_output(0) func defaults() as CookieJarConfig
     static extern "xl6XhttpCookieJarOpen" @no_raise @c_result("owned_view") @factory(0,0,_dropCookieJar) func open() as CookieJar
     static extern "xl6XhttpCookieJarOpenConfig" @no_raise @c_ref(0) @c_result("owned_view") @factory(1,0,_dropCookieJar) func open(CookieJarConfig config) as CookieJar
+    static extern "xl6XhttpCookieJarOpenSuffix" @no_raise @c_ref(0) @c_owned_callback(1,-1,"XL6XhttpSuffixOwner",0) @c_result("owned_view") @factory(4,0,_dropCookieJar) func open(CookieJarConfig config, PublicSuffixCheck isPublicSuffix) as CookieJar
     extern "xl6XhttpCookieJarRetain" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropCookieJar) func retain() as CookieJar
     extern "xrtCookieJarClear" @no_raise func clear()
     extern "xrtCookieJarCount" @no_raise @c_const(0) get count() as c_size
