@@ -20,7 +20,7 @@
 
 `writeInto()` 和 `writeUrlInto()` 可以只查询大小，也可写入复用的 Buffer。`CookieWriteSize` 保留原生写入长度，缓冲区不足时仍可读取所需大小。`build()` 和 `buildUrl()` 返回拥有的字节。Jar 按原生规则匹配安全属性、分区和 Path。只有实际写出更新访问时间。
 
-`retain()` 取得独立的原生引用。`snapshot(now)` 返回拥有型快照，可以在清空或关闭 Jar 后读取。语言配置可设置限额和时间窗口。需要限制域名范围时，用 `CookieJar.open(config, isPublicSuffix)` 注册公共后缀检查函数。它只在回调期间提供 `CookieDomain`，可用 `text()` 取得规范化后的域名。返回 true 会拒绝该域，回调抛出异常时也按公共后缀处理。请在回调内复制需要长期保存的文本。
+`retain()` 取得独立的原生引用。`snapshot(now)` 返回拥有型快照，可以在清空或关闭 Jar 后读取。语言配置可设置限额和时间窗口。需要限制域名范围时，用 `CookieJar.open(config, isPublicSuffix)` 注册公共后缀检查函数。它只在回调期间提供 `CookieDomain`，可用 `text()` 复制规范化后的域名，也可以直接用 `equals(expected)` 按字节比较。传入小写的完整域名，比较时区分大小写。多次匹配同一域名时，可在创建回调前准备好字符串并在闭包中复用。返回 true 会拒绝该域，回调抛出异常时也按公共后缀处理。请在回调内复制需要长期保存的文本。
 
 所有 Jar 引用共享同一个策略，最后一个原生引用释放时才释放闭包。跨线程使用时，请同步回调访问的可变状态。不要在回调中操作同一个 Jar。[离线演示公共后缀检查](examples/public_suffix.xl)使用保留域名，实际策略需由应用提供。
 

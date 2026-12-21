@@ -7,6 +7,69 @@ extern "xhttpPolicyGuardBenchReference" @header("guard_reference.h") @no_raise @
 extern "xhttpPolicyGuardBenchStartCounts" @header("guard_reference.h") @no_raise func startCounts()
 extern "xhttpPolicyGuardBenchPrintCounts" @header("guard_reference.h") @no_raise func printCounts(c_int workload, c_int mode, c_int count)
 
+extern "xrtCookieJarRelease" @header("xlang_xhttp_cookie_jar.h") @no_raise @nonblocking @c_result("local_drop") func dropBenchJar(policy.CookieJar value)
+extern "xhttpPolicyGuardBenchJar" @header("guard_reference.h") @no_raise @c_result("owned_view") @factory(0,0,dropBenchJar) func referenceJar() as policy.CookieJar
+extern "xhttpPolicyGuardBenchSuffix" @header("guard_reference.h") @no_raise @c_text_view(3) @c_bytes_view(4) func referenceSuffix(c_int workload, c_int count, policy.CookieJar jar, string url, bytes field) as int64
+
+func runSuffix(c_int workload, c_int mode, c_int count, policy.CookieJar nativeJar, policy.CookieJar jar, string url, bytes field, policy.PublicSuffixCheck rejectExample) as int64
+    if mode == 0 then return referenceSuffix(workload, count, nativeJar, url, field) end
+    int64 sum = 0
+    if workload == 6 then
+        auto config = policy.CookieJar.defaults()
+        for unused in range(int(count))
+            auto next = policy.CookieJar.open(config, rejectExample)
+            if next.count == 0 then sum += 1 end
+            next.close()
+        end
+    else
+        for unused in range(int(count))
+            auto status, reason = jar.storeUrl(url, field)
+            if status == policy.XCOOKIE_STORE_REJECTED and reason == policy.XCOOKIE_REJECT_PUBLIC_SUFFIX then sum += 1 end
+        end
+    end
+    return sum
+end
+
+func sampleSuffix(c_int initial)
+    string expected = "example.test"
+    auto rejectExample = func(policy.CookieDomain domain) as bool
+        return domain.equals(expected)
+    end
+    auto nativeJar = referenceJar()
+    auto direct = policy.CookieJar.open(policy.CookieJar.defaults(), rejectExample)
+    auto copied = policy.CookieJar.open(policy.CookieJar.defaults(),
+        func(policy.CookieDomain domain) as bool
+            return domain.text() == expected
+        end)
+    string url = "https://a.example.test/"
+    bytes field = b"color=blue; Domain=EXAMPLE.TEST"
+    // Reuse both jars and the captured string, outside timing and allocation samples.
+    for index in range(3)
+        c_int workload = c_int(6 + index)
+        auto jar = workload == 8 ? copied : direct
+        for trial in range(8)
+            c_int count = c_int(trial == 0 ? 1 : 2000)
+            for offset in range(2)
+                c_int mode = c_int((trial + int(initial) + offset) % 2)
+                auto begin = ticks()
+                int64 result = runSuffix(workload, mode, count, nativeJar, jar, url, field, rejectExample)
+                auto elapsed = ticks() - begin
+                assert result == int64(count)
+                println("sample", workload, mode, trial - 1, count, elapsed, frequency(), result)
+            end
+        end
+        for mode in range(2)
+            startCounts()
+            int64 result = runSuffix(workload, c_int(mode), 128, nativeJar, jar, url, field, rejectExample)
+            printCounts(workload, c_int(mode), 128)
+            assert result == 128
+        end
+    end
+    copied.close()
+    direct.close()
+    nativeJar.close()
+end
+
 func language(c_int workload, c_int count, bytes wire, bytes nonce, bytes client, Buffer output, policy.DigestReplay replay, policy.Cache cache) as int64
     int64 sum = 0
     if workload == 0 then
@@ -82,6 +145,7 @@ func main(...) as int
             assert(result == 128)
         end
     end
+    sampleSuffix(initial)
     custom.close()
     cache.close()
     replay.close()

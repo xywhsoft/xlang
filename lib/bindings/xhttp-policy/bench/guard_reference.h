@@ -8,6 +8,8 @@ uint64 xhttpPolicyGuardBenchFrequency(void);
 int64 xhttpPolicyGuardBenchReference(int workload, int count, xbytesview input,
     xbytesview token, xbytesview label, void* output, size_t capacity,
     xhttpdigestreplay* replay, xhttpcache* cache);
+int xhttpPolicyGuardBenchJar(xcookiejar** output);
+int64 xhttpPolicyGuardBenchSuffix(int workload, int count, xcookiejar* jar, xstrview url, xbytesview field);
 void xhttpPolicyGuardBenchStartCounts(void);
 void xhttpPolicyGuardBenchPrintCounts(int workload, int mode, int count);
 

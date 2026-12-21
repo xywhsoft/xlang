@@ -3,15 +3,19 @@
 import "xhttp-policy" as policy
 
 func main(...) as int
+    string allowed = "shop.example.test"
     auto jar = policy.CookieJar.open(policy.CookieJar.defaults(),
         func(policy.CookieDomain domain) as bool
             // 只允许教学用的私有域，其余域名都按公共后缀处理。
-            return domain.text() != "shop.example.test"
+            // 域名已转为小写。直接比较，不必复制回调中的域名。
+            return not domain.equals(allowed)
         end)
     try
         auto status, reason = jar.storeUrl("https://a.example.test/", b"color=blue; Domain=EXAMPLE.TEST")
         assert status == policy.XCOOKIE_STORE_REJECTED
         assert reason == policy.XCOOKIE_REJECT_PUBLIC_SUFFIX and jar.count == c_size(0)
+        auto saved, ok = jar.storeUrl("https://a.shop.example.test/", b"color=green; Domain=Shop.Example.TEST")
+        assert saved == policy.XCOOKIE_STORE_STORED and ok == policy.XCOOKIE_REJECT_NONE
         println("public suffix rejected")
     finally
         jar.close()

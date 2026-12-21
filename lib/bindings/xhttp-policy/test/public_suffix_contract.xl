@@ -52,6 +52,41 @@ func checkRules()
     end
 end
 
+func compareDomains()
+    string expected = "example.test"
+    auto seen = Seen()
+    auto jar = policy.CookieJar.open(policy.CookieJar.defaults(),
+        func(policy.CookieDomain entry) as bool
+            seen.stale = entry
+            // Leave any exception visible to the caller through the missing count.
+            bool exact = entry.equals(expected) and not entry.equals("EXAMPLE.TEST")
+            bool bounded = not entry.equals("example") and not entry.equals("example.test\0")
+            if exact and bounded and not entry.equals("") then
+                seen.calls += 1
+            end
+            return entry.equals(expected)
+        end)
+    try
+        auto status, reason = jar.storeUrl("https://a.example.test/", b"theme=red; Domain=EXAMPLE.TEST")
+        assert status == policy.XCOOKIE_STORE_REJECTED and reason == policy.XCOOKIE_REJECT_PUBLIC_SUFFIX
+        assert seen.calls == 1
+        auto entry = seen.stale
+        if entry == null then throw RuntimeError "callback not called" end
+        bool expired = false
+        try
+            auto equal = entry.equals(expected)
+        catch Error
+            expired = true
+        end
+        assert expired
+        auto stored, accepted = jar.storeUrl("https://a.private.test/", b"theme=blue; Domain=private.test")
+        assert stored == policy.XCOOKIE_STORE_STORED and accepted == policy.XCOOKIE_REJECT_NONE
+        assert seen.calls == 1
+    finally
+        jar.close()
+    end
+end
+
 func allocationFailures()
     auto config = policy.CookieJar.defaults()
     auto check = func(policy.CookieDomain domain) as bool
@@ -79,6 +114,7 @@ end
 
 func main(...) as int
     checkRules()
+    compareDomains()
     allocationFailures()
     checkRules()
     println("xhttp-policy suffix lifetime, domain scope and failed checks passed")

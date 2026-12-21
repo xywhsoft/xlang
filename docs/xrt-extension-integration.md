@@ -4348,3 +4348,9 @@ XRT 本地提交 `e6823b6d` 新增 `xrtCookieJarCreateOwned`，原有创建入�
 [教学范例](../lib/bindings/xhttp-policy/examples/public_suffix.xl)演示 `CookieJar.open(config, isPublicSuffix)`。闭包跟随 Jar，包括通过客户端取得的引用。回调抛出异常时会拒绝设置该域的 Cookie。域名视图只在回调期间有效。应用负责提供公共后缀规则，教学用的保留域名仅用于离线测试。
 
 [验收记录](../dev/release-materials/provenance/xrt-cookie-jar-owned-20261221.json)包含原生分配失败、工作线程释放最后一个引用、旧入口继续借用、回调过期和关闭客户端后继续使用 Jar 的结果。Windows 和 Linux x64 各通过 5 组原生测试、12 次 JIT、12 次独立 AOT，以及 4 次共享模块卸载。Windows 还复跑了完整的 42 个策略库用例，共 125 次 JIT、124 次独立 AOT，与专项有重叠。桥接开销另行对照。
+
+## 2026-12-21 公共后缀回调中的域名比较
+
+`xhttp-policy/examples/public_suffix.xl` 演示在回调内用 `CookieDomain.equals(string)` 比较完整域名。比较按字节区分大小写，直接读取当前视图，不需要先分配字符串。测试包含前缀、内嵌零字节、空值和失效视图。Windows 和 Linux x64 客体各通过 8 次 JIT、8 次独立 AOT、4 次共享调用和 2 次卸载。
+
+`tools/check_xhttp_policy_guard_bench.py` 在静态和动态链接、JIT 和 AOT、两种执行顺序下对照 9 个工作负载，每个平台各 1,152 个计时样本和 144 个堆样本。每次拒绝域名时，直接比较捕获的字符串与手写 C 均分配 1 次，先取 `text()` 再比较则为 3 次。创建并释放带回调的 CookieJar 仍为 6 次，对照 C 为 1 次。Windows 上直接比较路径的耗时中位数仍为 C 的 2.24 至 3.51 倍，创建路径为 11.97 至 14.59 倍。这些数字来自并发负载下的观测，虚拟机只核查行为和分配，仍需优化回调保活与分派。原始记录索引见 [域名比较验收](../dev/release-materials/provenance/xrt-cookie-domain-20261221.json)。

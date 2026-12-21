@@ -69,6 +69,7 @@ extern "xl6XhttpCookieWriteSizeDrop" @header("xlang_xhttp_cookie_jar.h") @no_rai
 
 export extern "const xstrview*" class CookieDomain @header("xlang_xhttp_cookie_jar.h") @lifetime("callback")
     native point handle
+    extern "xl6XhttpCookieDomainEquals" @no_raise @c_text_view(0) func equals(string expected) as bool
     extern "xl6XhttpCookieDomainText" @no_raise @c_result("text_view") func text() as string
 end
 

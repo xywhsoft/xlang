@@ -33,6 +33,12 @@ typedef bool (*XL6XhttpSuffixCheck)(const xstrview*, void*);
 int xl6XhttpCookieJarOpenSuffix(const XL6XhttpCookieJarConfig*, XL6XhttpSuffixCheck, void*,
     const XL6XhttpSuffixOwner*, xcookiejar**);
 
+static inline bool xl6XhttpCookieDomainEquals(const xstrview* value, xstrview expected)
+{
+    return value->Size == expected.Size &&
+        (!expected.Size || memcmp(value->Data, expected.Data, expected.Size) == 0);
+}
+
 static inline xstrview xl6XhttpCookieDomainText(const xstrview* value)
 {
     return *value;

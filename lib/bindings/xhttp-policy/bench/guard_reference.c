@@ -95,3 +95,53 @@ void xhttpPolicyGuardBenchPrintCounts(int workload, int mode, int count)
         (int64_t)after.LiveBytes - (int64_t)before.LiveBytes);
     fflush(stdout);
 }
+
+/* The C path compares the same canonical domain without constructing a string.
+ * Both workloads use an owned, stateless policy and the original XRT jar. */
+static bool rejectExample(void* data, xstrview domain)
+{
+    (void)data;
+    return domain.Size == 12 && memcmp(domain.Data, "example.test", 12) == 0;
+}
+
+static void releaseExample(void* data)
+{
+    (void)data;
+}
+
+static xcookiejarconfig suffixConfig(void)
+{
+    xcookiejarconfig config;
+    xrtCookieJarConfigInit(&config);
+    config.IsPublicSuffix = rejectExample;
+    return config;
+}
+
+int xhttpPolicyGuardBenchJar(xcookiejar** output)
+{
+    xcookiejarconfig config = suffixConfig();
+    *output = xrtCookieJarCreateOwned(&config, releaseExample);
+    return *output ? 0 : -1;
+}
+
+int64 xhttpPolicyGuardBenchSuffix(int workload, int count, xcookiejar* jar, xstrview url, xbytesview field)
+{
+    int64 sum = 0;
+    if (workload == 6) {
+        xcookiejarconfig config = suffixConfig();
+        for (int i = 0; i < count; ++i) {
+            xcookiejar* next = xrtCookieJarCreateOwned(&config, releaseExample);
+            if (!next) abort();
+            if (xrtCookieJarCount(next) == 0) ++sum;
+            xrtCookieJarRelease(next);
+        }
+    } else {
+        xstrview cookie = {(const char*)field.Data, field.Size};
+        for (int i = 0; i < count; ++i) {
+            xcookiereject reason = XCOOKIE_REJECT_NONE;
+            if (xrtCookieJarStoreUrl(jar, url, cookie, &reason) == XCOOKIE_STORE_REJECTED &&
+                reason == XCOOKIE_REJECT_PUBLIC_SUFFIX) ++sum;
+        }
+    }
+    return sum;
+}

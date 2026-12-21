@@ -1,4 +1,4 @@
-"""Compare the Digest policy, replay guard and cache view with direct C calls."""
+"""Compare the Digest policy, replay guard cache view and public suffix policy with direct C calls."""
 
 import argparse
 from functools import partial
@@ -14,7 +14,8 @@ from check_xjwt import BASELINE, binary_imports, run, sha256
 from check_xjwt_bench import MODES, summarize
 
 
-WORKLOADS = ("policy_defaults", "guard_stats", "guard_key", "entity_sha256", "cache_stats", "custom_cache_stats")
+WORKLOADS = ("policy_defaults", "guard_stats", "guard_key", "entity_sha256", "cache_stats", "custom_cache_stats",
+             "suffix_open", "suffix_reject", "suffix_copy")
 
 
 def bench(xl, out, timeout, linkage=None):
@@ -69,9 +70,10 @@ def bench(xl, out, timeout, linkage=None):
             name = f"{execution}-{label}-first"
             output = run_command([*command, str(first)], out, standalone if execution == "aot" else env)
             evidence["runs"][name] = summarize(output, first, workloads=WORKLOADS,
-                                               group_sizes=(20000, 5000, 20000, 20000, 20000, 2000), checksums=(1,) * 6)
+                                               group_sizes=(20000, 5000, 20000, 20000, 20000, 2000, 2000, 2000, 2000),
+                                               checksums=(1,) * len(WORKLOADS))
             (out / f"{name}.log").write_text(output + "\n", encoding="utf-8")
-            print(f"{name}: 96 timing samples and 12 heap samples verified", flush=True)
+            print(f"{name}: {16 * len(WORKLOADS)} timing samples and {2 * len(WORKLOADS)} heap samples verified", flush=True)
     return evidence
 
 
