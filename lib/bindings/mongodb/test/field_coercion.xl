@@ -1,0 +1,71 @@
+import mongodb
+
+func main(...)
+    auto doc = mongodb.Document()
+    doc.appendInt32("zero", 0)
+    doc.appendInt64("qty", 1234567890123)
+    doc.appendBool("yes", true)
+    doc.appendDouble("score", -3.75)
+    doc.appendDecimal128("price", "42.50")
+    doc.appendNull("empty")
+    doc.appendUndefined("missing")
+    doc.appendString("label", "")
+    doc.appendString("code", "123")
+    doc.appendDateTime("stamp", 4)
+    auto fields = doc.fields()
+    doc.close()
+    int rejected = 0
+    try
+        fields.coerceDouble()
+    catch RuntimeError
+        rejected += 1
+    end
+    assert fields.next() and not fields.coerceBool() and fields.coerceInt64() == 0
+    assert fields.next() and fields.coerceBool() and fields.coerceInt64() == 1234567890123
+    assert fields.next() and fields.coerceDouble() == 1 and fields.coerceInt64() == 1
+    assert fields.next() and fields.coerceInt64() == -3 and fields.coerceDouble() == -3.75
+    try
+        fields.asInt64()
+    catch ValueError
+        rejected += 1
+    end
+    assert fields.next() and fields.coerceInt64() == 0 and fields.coerceDouble() == 0
+    assert fields.next() and not fields.coerceBool()
+    assert fields.next() and not fields.coerceBool()
+    assert fields.next() and fields.coerceBool()
+    assert fields.next() and fields.coerceInt64() == 0 and fields.coerceBool()
+    assert fields.next() and fields.coerceInt64() == 0
+    assert not fields.next()
+    try
+        fields.coerceInt64()
+    catch RuntimeError
+        rejected += 1
+    end
+    fields.close()
+    try
+        fields.coerceBool()
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 4
+
+    for text in ["NaN", "Infinity", "-Infinity", "9223372036854775808.0", "-9223372036854777856.0"]
+        auto invalid = mongodb.Document("{\"v\":{\"$numberDouble\":\"" + text + "\"}}")
+        auto item = invalid.requireField("v")
+        invalid.close()
+        try
+            item.coerceInt64()
+        catch ValueError
+            rejected += 1
+        end
+        assert item.kind() == mongodb.BSON_TYPE_DOUBLE
+        item.close()
+    end
+    assert rejected == 9
+    auto bounds = mongodb.Document("{\"v\":{\"$numberDouble\":\"-9223372036854775808.0\"}}")
+    auto field = bounds.requireField("v")
+    assert field.coerceInt64() == -9223372036854775807 - 1
+    field.close()
+    bounds.close()
+    println("MongoDB typed field conversions ok")
+end

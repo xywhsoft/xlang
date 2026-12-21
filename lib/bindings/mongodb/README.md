@@ -5,6 +5,15 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 比较条码和合并不同宽度的整数
+
+[合并扫码结果](examples/scan_labels.xl)离线比较含零字节的条码，接受 int32 和 int64 两种数量。两次扫码合计 15 件，第三次的二进制子类型不符，交给人工复核。
+
+- `Fields.binaryEqual(other)` 同时比较二进制子类型、长度和内容，忽略键名。任一字段不是二进制时返回 `false`。游标未定位、已耗尽或已关闭时抛出 `RuntimeError`。
+- `Document.compare(other)` 比较编码后的元素字节，忽略开头的四字节文档长度。只用结果的正负或零判断顺序。这个顺序受字段排列、数值类型和小端编码影响，不适用于数值大小比较或模拟服务器排序。
+- `asBool`、`asInt64` 和 `asDouble` 仍严格要求字段类型匹配。`coerceInt64()`、`coerceDouble()` 按 libbson 规则接受布尔、int32、int64 和 double，其他类型返回零，包括 Decimal128 和数字文本。转整数时向零截断，非有限值或越界会抛出 `ValueError`。大整数转 double 可能损失精度。
+- `coerceBool()` 对数值零、空值、未定义值和布尔假返回 `false`。空字符串也会返回 `true`。如需区分类型，请先读 `kind()`。
+
 ## 按录入顺序核对箱内数量
 
 [检查装箱单](examples/inspect_carton.xl)离线处理重复货号。两条 A-17 共 7 件，

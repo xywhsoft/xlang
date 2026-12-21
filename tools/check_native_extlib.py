@@ -248,6 +248,10 @@ def main():
         if 'test/session_options.xl' in metadata['coverage']['tests']:
             cases.update({'examples/checkout_policy.xl': 'Checkout snapshot, majority, commit budget 1500 ms',
                           'test/session_options.xl': 'MongoDB session defaults and copies ok'})
+        if 'test/field_coercion.xl' in metadata['coverage']['tests']:
+            cases.update({'test/field_coercion.xl': 'MongoDB typed field conversions ok',
+                          'test/bson_compare.xl': 'MongoDB binary and wire comparison ok',
+                          'examples/scan_labels.xl': '15 pieces, 1 scan rejected'})
         if 'test/client_databases.xl' in metadata['coverage']['tests']:
             cases.update({'test/client_databases.xl': 'MongoDB filtered client catalog ok',
                           'test/client_database_errors.xl': 'MongoDB default database and handshake snapshot ok',

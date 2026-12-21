@@ -1,0 +1,49 @@
+import mongodb
+
+func main(...)
+    auto a = mongodb.Document()
+    auto b = mongodb.Document()
+    assert a.compare(b) == 0
+    a.appendInt32("n", 1)
+    b.appendInt32("n", 256)
+    // Little-endian BSON starts with byte 1 for 1 and byte 0 for 256.
+    assert a.compare(b) > 0 and b.compare(a) < 0
+    a.appendBinary("data", b"\x01\0\x02", 128)
+    a.appendBinary("again", b"\x01\0\x02", 128)
+    a.appendBinary("plain", b"\x01\0\x02", 0)
+    a.appendBinary("short", b"\x01\0", 128)
+    a.appendBinary("blank", b"", 128)
+    auto copy = mongodb.Document.fromBytes(a.toBytes())
+    assert copy.compare(a) == 0 and a.equal(copy)
+    auto left = a.requireField("data")
+    auto right = copy.requireField("again")
+    auto plain = a.requireField("plain")
+    auto small = a.requireField("short")
+    auto blank = a.requireField("blank")
+    auto n = a.requireField("n")
+    a.close()
+    b.close()
+    copy.close()
+    assert left.binaryEqual(right) and right.binaryEqual(left)
+    assert blank.binaryEqual(blank)
+    assert left.subtype() == 128 and not left.binaryEqual(plain)
+    assert not left.binaryEqual(small) and not left.binaryEqual(n)
+    assert not n.binaryEqual(n)
+    right.overwriteBinary(b"\x01\0\x03", 128)
+    assert not left.binaryEqual(right)
+    assert left.asBinary() == b"\x01\0\x02"
+    right.close()
+    int rejected = 0
+    try
+        left.binaryEqual(right)
+    catch RuntimeError
+        rejected += 1
+    end
+    try
+        a.compare(copy)
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 2
+    println("MongoDB binary and wire comparison ok")
+end

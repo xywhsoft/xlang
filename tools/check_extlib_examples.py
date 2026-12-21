@@ -110,6 +110,7 @@ OFFLINE = {
         'warehouse_uri': 'warehouse stock-check 1500',
         'bson': 'MongoDB BSON example ok',
         'bson_batches': '5 records in 3 batches',
+        'scan_labels': '15 pieces, 1 scan rejected',
         'pack_orders': '3 parcels 6 pieces',
         'inspect_carton': 'Review B-48\nUnits before review 7',
         'import_window': '6553f1000000000000000002\n6553f13b0000000000000003\nIn window 2 invalid 1',

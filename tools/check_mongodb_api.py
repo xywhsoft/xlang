@@ -46,6 +46,9 @@ def signature(attributes, inputs, result):
     if '@c_outputs(-1,2,3,4,5)' in attributes and result == '(c_int,c_uint,c_uint,c_uint,point)':
         params.extend(['unsigned int*', 'unsigned int*', 'unsigned int*', 'void**'])
         result = 'c_int'
+    if '@c_outputs(-1,1)' in attributes and result == '(c_int,int64)':
+        params.append('int64_t*')
+        result = 'c_int'
     if '@c_outputs(1,2)' in attributes and result == '(c_uint,c_uint)':
         params.extend(['unsigned int*', 'unsigned int*'])
         result = ''
@@ -219,6 +222,14 @@ def main():
         if 'bson_iter_visit_all' not in names or not re.search(rb'\bbson_iter_visit_all\b', symbols):
             raise ValueError('Missing BSON visitor in the catalog or the native bridge')
         report['visitorImport'] = 'bson_iter_visit_all'
+    if 'xl_bson_as_int64' in checked:
+        conversions = {'bson_compare', 'bson_iter_as_bool', 'bson_iter_as_double', 'bson_iter_as_int64',
+                       'bson_iter_binary_equal', 'bson_iter_binary_subtype'}
+        imports = set(re.findall(r'\bbson_\w+', symbols.decode('utf-8', 'replace')))
+        missing = conversions - ((direct | imports) & names)
+        if missing:
+            raise ValueError(f'Missing BSON conversion or comparison functions: {sorted(missing)}')
+        report['fieldConversions'] = sorted(conversions)
     if 'xl_bson_overwrite_binary' in checked:
         header = sdk / 'bson-2.5.10/bson/bson-iter.h'
         edits = set(re.findall(r'\b(bson_iter_overwrite_\w+)\(', header.read_text(encoding='utf-8')))

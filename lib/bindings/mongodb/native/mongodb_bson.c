@@ -472,11 +472,22 @@ API xbytesview xl_bson_binary(const bson_iter_t *iter)
     return (xbytesview){data, size};
 }
 
+API int xl_bson_as_int64(const bson_iter_t *iter, int64_t *result)
+{
+    *result = 0;
+    if (BSON_ITER_HOLDS_DOUBLE(iter)) {
+        // libbson uses a C cast. Reject NaN, infinity and unrepresentable
+        // doubles before conversion. INT64_MAX rounds up as a double.
+        double value = bson_iter_double(iter);
+        if (!(value >= -0x1p63 && value < 0x1p63)) return 0;
+    }
+    *result = bson_iter_as_int64(iter);
+    return 1;
+}
+
 API unsigned int xl_bson_subtype(const bson_iter_t *iter)
 {
-    bson_subtype_t subtype;
-    bson_iter_binary(iter, &subtype, NULL, NULL);
-    return subtype;
+    return (unsigned int)bson_iter_binary_subtype(iter);
 }
 
 API const char *xl_bson_decimal(bson_iter_t *iter)

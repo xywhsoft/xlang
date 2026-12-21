@@ -1,0 +1,40 @@
+import mongodb
+
+// Only integer quantities are accepted. The code and binary subtype must match.
+func main(...)
+    auto original = mongodb.Document()
+    original.appendBinary("scan", b"A\0\x17", 128)
+    auto known = original.requireField("scan")
+    original.close()
+    int total = 0
+    int rejected = 0
+    for i in range(3)
+        auto reading = mongodb.Document()
+        try
+            if i == 2 then
+                reading.appendBinary("scan", b"A\0\x17", 0)
+            else
+                reading.appendBinary("scan", b"A\0\x17", 128)
+            end
+            if i == 0 then
+                reading.appendInt32("qty", 6)
+            else
+                reading.appendInt64("qty", 9)
+            end
+            auto scan = reading.requireField("scan")
+            auto qty = reading.requireField("qty")
+            if known.binaryEqual(scan) and (qty.kind() == mongodb.BSON_TYPE_INT32 or qty.kind() == mongodb.BSON_TYPE_INT64) then
+                total += int(qty.coerceInt64())
+            else
+                rejected += 1
+            end
+            scan.close()
+            qty.close()
+        finally
+            reading.close()
+        end
+    end
+    known.close()
+    assert total == 15 and rejected == 1
+    println(total, "pieces,", rejected, "scan rejected")
+end

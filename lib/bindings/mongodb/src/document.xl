@@ -46,6 +46,11 @@ extern "bson_destroy" @header("mongodb_binding_abi.h") @no_raise func _dropDoc(_
 extern "bson_reinit" @header("mongodb_binding_abi.h") @no_raise func _clearDoc(_Bson doc)
 extern "bson_count_keys" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _keys(_Bson doc) as c_uint
 extern "bson_has_field" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _has(_Bson doc, string key) as bool
+extern "bson_compare" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_const(1) func _compareDocuments(_Bson left, _Bson right) as c_int
+extern "bson_iter_as_bool" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _coerceBool(_Iter fields) as bool
+extern "bson_iter_as_double" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _coerceDouble(_Iter fields) as c_double
+extern "bson_iter_binary_equal" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_const(1) func _binaryEqual(_Iter left, _Iter right) as bool
+extern "xl_bson_as_int64" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_outputs(-1,1) func _coerceInt64(_Iter fields) as (c_int,int64)
 extern "bson_equal" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_const(1) func _same(_Bson left, _Bson right) as bool
 extern "bson_concat" @header("mongodb_binding_abi.h") @no_raise @c_const(1) func _concat(_Bson doc, _Bson source) as bool
 extern "xl_bson_parse" @header("mongodb_binding_abi.h") @no_raise @c_span(0,"const char*","size_t") func _parseDoc(string json) as _Bson?
@@ -233,6 +238,11 @@ export class Document
 
     func clear()
         _clearDoc(self.checked())
+    end
+
+    // Compare encoded element bytes in insertion order. Only the sign is significant.
+    func compare(Document other) as c_int
+        return _compareDocuments(self.checked(), other.checked())
     end
 
     func equal(Document other) as bool
@@ -639,6 +649,25 @@ export class Fields
 
     func kind() as c_uint
         return _type(self.current())
+    end
+
+    // Opt in to libbson conversions. The as* getters below remain type-strict.
+    func coerceBool() as bool
+        return _coerceBool(self.current())
+    end
+
+    func coerceDouble() as c_double
+        return _coerceDouble(self.current())
+    end
+
+    func coerceInt64() as int64
+        auto status, value = _coerceInt64(self.current())
+        if status == 0 then throw ValueError "BSON double is outside the int64 range" end
+        return value
+    end
+
+    func binaryEqual(Fields other) as bool
+        return _binaryEqual(self.current(), other.current())
     end
 
     func asInt32() as c_int
