@@ -50,6 +50,7 @@ XL_ROCKS_API void *xl_rocksdb_suggest_compact(void *handle, void *column, int ha
 XL_ROCKS_API void xl_rocksdb_compact(void *handle, void *column, rocksdb_compactoptions_t *settings,
                         int has_first, const char *first, size_t n, int has_limit, const char *limit, size_t m,
                         int has_history, const char *history, size_t size);
+XL_ROCKS_API int xl_rocksdb_cancel_background(void *handle, int wait);
 XL_ROCKS_API int xl_rocksdb_wait_compact(void *handle, rocksdb_wait_for_compact_options_t *settings, void **failure);
 XL_ROCKS_API void xl_rocksdb_history_low(void *column, void **data, size_t *size, void **failure);
 XL_ROCKS_API void *xl_rocksdb_history_increase(void *column, const char *timestamp, size_t size);

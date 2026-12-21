@@ -422,6 +422,17 @@ void xl_rocksdb_compact(void *handle, void *column, rocksdb_compactoptions_t *se
     }
 }
 
+/* Cancellation starts shutdown. Reject it before touching the engine if
+ * another owner could still access the DB. The caller closes immediately. */
+int xl_rocksdb_cancel_background(void *handle, int wait)
+{
+    XlKvDatabase *db = handle;
+    if (!db || !db->database ||
+        atomic_load_explicit(&db->references, memory_order_acquire) != 1 || db->prepared) return 0;
+    rocksdb_cancel_all_background_work(db->database, wait != 0);
+    return 1;
+}
+
 int xl_rocksdb_wait_compact(void *handle, rocksdb_wait_for_compact_options_t *settings, void **failure)
 {
     XlKvDatabase *db = handle;

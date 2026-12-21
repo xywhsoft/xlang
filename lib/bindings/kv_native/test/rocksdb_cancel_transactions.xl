@@ -1,0 +1,37 @@
+import rocksdb
+
+func exercise(string path, bool optimistic)
+    auto db = rocksdb.openTransactionDatabase(path, optimistic, true, true)
+    auto tx = db.begin()
+    tx.put(b"order", b"42")
+    bool refused = false
+    try
+        db.cancelBackgroundWorkAndClose()
+    catch RuntimeError
+        refused = true
+    end
+    assert refused and (tx.get(b"order") ?? b"") == b"42"
+    tx.commit()
+    tx.close()
+    db.flush()
+    db.cancelBackgroundWorkAndClose(not optimistic)
+    bool closed = false
+    try
+        db.begin()
+    catch RuntimeError
+        closed = true
+    end
+    assert closed
+    db.close()
+    auto reopened = rocksdb.openTransactionDatabase(path, optimistic, false)
+    assert (reopened.get(b"order") ?? b"") == b"42"
+    reopened.close()
+end
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Missing test root" end
+    exercise(path, false)
+    exercise(path + "-optimistic", true)
+    println("RocksDB transaction shutdown guards ok")
+end

@@ -189,6 +189,11 @@ export class TransactionDatabase
         _checkRocks(_flushWal(self._handle(), c_int(sync)))
     end
 
+    func cancelBackgroundWorkAndClose(bool wait = true)
+        _requireCancelBackground(self._handle(), wait)
+        self.close()
+    end
+
     func preparedTransactions() as array<Transaction>
         point db = self._handle()
         if self.optimistic then throw ValueError "Optimistic databases do not support prepared transactions" end

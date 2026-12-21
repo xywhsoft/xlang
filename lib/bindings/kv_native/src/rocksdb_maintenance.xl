@@ -69,6 +69,14 @@ extern "xl_rocksdb_manual_compaction" @header("rocksdb_configuration_abi.h") @no
 extern "xl_rocksdb_delete_files_in_range" @header("rocksdb_configuration_abi.h") @no_raise @c_span(3,"const char*","size_t") @c_span(5,"const char*","size_t") func _deleteFilesInRange(point db, point column, c_int hasFirst, bytes first, c_int hasLimit, bytes limit) as point
 extern "xl_rocksdb_suggest_compact" @header("rocksdb_configuration_abi.h") @no_raise @c_span(3,"const char*","size_t") @c_span(5,"const char*","size_t") func _suggestCompact(point db, point column, c_int hasFirst, bytes first, c_int hasLimit, bytes limit) as point
 extern "xl_rocksdb_compact" @header("rocksdb_configuration_abi.h") @no_raise @c_span(4,"const char*","size_t") @c_span(6,"const char*","size_t") @c_span(8,"const char*","size_t") func _compactRange(point db, point column, _CompactOptionsNative? settings, c_int hasFirst, bytes first, c_int hasLimit, bytes limit, c_int hasHistory, bytes history)
+extern "xl_rocksdb_cancel_background" @header("rocksdb_configuration_abi.h") @no_raise func _cancelBackground(point db, c_int wait) as c_int
+
+func _requireCancelBackground(point db, bool wait)
+    if _cancelBackground(db, c_int(wait)) == 0 then
+        throw RuntimeError "Release dependent RocksDB handles and resolve prepared transactions before cancellation"
+    end
+end
+
 extern "xl_rocksdb_wait_compact" @header("rocksdb_configuration_abi.h") @no_raise @c_outputs(-1,2) func _waitCompact(point db, _WaitForCompactOptionsNative settings) as (c_int,point)
 extern "xl_rocksdb_history_low" @header("rocksdb_configuration_abi.h") @no_raise @c_outputs(1,2,3) func _historyLow(point column) as (point,c_size,point)
 extern "xl_rocksdb_history_increase" @header("rocksdb_configuration_abi.h") @no_raise @c_span(1,"const char*","size_t") func _historyIncrease(point column, bytes timestamp) as point

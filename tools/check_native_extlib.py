@@ -738,6 +738,10 @@ def main():
             cases.update({'examples/prune_catalog.xl': 'Catalog 2 active, 1 expired, 1 price updated',
                           'test/rocksdb_filter.xl': 'RocksDB compaction filter rules ok',
                           'test/rocksdb_filter_lifetime.xl': 'RocksDB compaction filter ownership ok'})
+        if 'test/rocksdb_cancel_background.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/stop_indexer.xl': 'Resume after shelf A-17',
+                          'test/rocksdb_cancel_background.xl': 'RocksDB terminal cancellation and dependent handles ok',
+                          'test/rocksdb_cancel_transactions.xl': 'RocksDB transaction shutdown guards ok'})
         if 'test/rocksdb_shared_filter.xl' in metadata['coverage']['tests']:
             cases.update({'test/rocksdb_shared_filter.xl': 'RocksDB shared compaction lifetime ok',
                           'test/rocksdb_shared_columns.xl': 'RocksDB independent shared filters ok',

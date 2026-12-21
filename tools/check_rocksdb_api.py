@@ -74,6 +74,52 @@ def check_perf(package, cc, implementation):
     return result
 
 
+# The two published c.h files describe functions that cannot be used directly.
+# Classify gaps without changing either the numerator or the denominator.
+_IMPLEMENTATIONS = {
+    'win_x64': '3e513ee412f140da8aa7d7a6d8fc92b69bb03a774829532073e9610673399b13',
+    'linux_x64': 'ab620ea34ad084c86b254f70a35411618c13ab29747d204cb78363979578ffa4',
+}
+
+
+def review_gaps(platform, text, declarations, available, linked, implementation_hash):
+    reasons = {}
+    for name in sorted(declarations - linked):
+        if name not in available:
+            reasons[name] = 'missing-export'
+        elif re.search(r'// DO NOT USE - ' + re.escape(name) + r' is not yet supported\b', text):
+            reasons[name] = 'unsupported-by-sdk'
+        else:
+            reasons[name] = 'unreviewed'
+
+    # These observations rely on the actual implementation, not just the
+    # existence of identically named functions in other RocksDB releases.
+    if implementation_hash != _IMPLEMENTATIONS[platform]:
+        return reasons
+
+    def mark(name, reason):
+        if reasons.get(name) == 'unreviewed':
+            reasons[name] = reason
+
+    if 'rocksdb_livefiles_add' in linked:
+        mark('rocksdb_livefile_destroy', 'livefiles-add-consumes-entry')
+    if 'rocksdb_options_set_compaction_filter_factory' in linked:
+        mark('rocksdb_compactionfilterfactory_destroy', 'options-own-filter-factory')
+
+    # Neither pinned C header offers a constructor or accessor that returns
+    # this opaque factory. A matching external C++ provider is still needed.
+    if not re.search(r'rocksdb_table_properties_collector_factory_t\s*\*\s*rocksdb_\w+\s*\(', text):
+        for name in ('rocksdb_table_properties_collector_factory_destroy',
+                     'rocksdb_options_add_table_properties_collector_factory',
+                     'rocksdb_compaction_service_options_override_add_table_properties_collector_factory'):
+            mark(name, 'no-public-c-factory-source')
+
+    mark('rocksdb_reset_status', 'background-error-observer-only')
+    mark('rocksdb_comparator_with_ts_create', 'custom-timestamp-comparator-pending')
+    mark('rocksdb_compaction_service_options_override_set_comparator', 'worker-comparator-pending')
+    return reasons
+
+
 def verify(root, objdump='objdump', cc='gcc', implementation=None):
     package = root / 'rocksdb'
     manifest_path = package / 'xlang.package.json'
@@ -103,6 +149,8 @@ def verify(root, objdump='objdump', cc='gcc', implementation=None):
     if direct - declarations:
         raise ValueError(f'Unrecognized direct declarations: {sorted(direct - declarations)}')
     linked = declarations & (imports | direct)
+    performance = check_perf(package, cc, implementation)
+    gaps = review_gaps(platform, text, declarations, available, linked, performance.get('implementationSha256'))
     return {'platform': platform, 'sdk': version, 'packageVersion': manifest['version'],
             'manifestSha256': digest(manifest_path), 'headerSha256': digest(header),
             'vendorSha256': digest(sdk), 'adapterSha256': digest(bridge),
@@ -111,8 +159,8 @@ def verify(root, objdump='objdump', cc='gcc', implementation=None):
             'directDeclarations': sorted(direct), 'adapterImports': sorted(imports & declarations),
             'missingExports': sorted(declarations - available),
             'withoutDirectReference': sorted(declarations - linked),
-            'performance': check_perf(package, cc, implementation),
-            'scope': 'Static evidence only. Delegation through other SDK calls, equivalent behavior, '
+            'referenceReview': gaps, 'performance': performance,
+            'scope': 'Static evidence only. Reviewed gaps remain outside linkedCount. Delegation, equivalent behavior, '
                      'callback lifetimes and runtime branch coverage require separate verification.'}
 
 

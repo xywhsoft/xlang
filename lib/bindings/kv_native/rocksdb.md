@@ -415,6 +415,22 @@ history boundary. This can permanently remove older versions. Query
 to `compact` requires a `CompactOptions` object. The native options borrow
 that buffer only for this call. See `test/rocksdb_history_low.xl`.
 
+### 停止索引任务
+
+[保存货架进度](examples/stop_indexer.xl) 使用 `XLANG_KV_PATH` 指定的新目录，
+保存货架数量和扫描位置，等待刷盘，停止后台工作并关闭数据库。重新打开后核对进度。
+
+`Database` 和 `TransactionDatabase` 的 `cancelBackgroundWorkAndClose(wait=true)`
+会调用 `rocksdb_cancel_all_background_work`，随后释放当前数据库。
+这是终止操作。`wait=false` 仅跳过 SDK 取消阶段的显式等待，最终关闭仍可能阻塞。
+正常运行期间需要继续读写时，请用 `waitForCompact` 等待压实。
+
+- 先停止所有并发使用。若数据库仍被快照、迭代器、固定值、列族、事务等引用，
+  或数据库尚有未决的恢复事务，调用会抛出异常，当前数据库仍可使用。
+- 取消不保证完成待处理的后台工作。应先按业务需要对每个相关列族执行同步 `flush`，
+  尤其要注意禁用 WAL 的写入。取消后 `close()` 可重复调用。
+- 使用自定义压实服务时先完成或放弃已领取的任务，避免关闭过程等待工作线程。
+
 Pass `WaitForCompactOptions()` to `db.waitForCompact`. The timeout is in
 microseconds and zero waits indefinitely. Use `setFlush(true)` to flush
 all columns first. When `setCloseDb(true)` is requested, release child

@@ -242,6 +242,12 @@
             c_int(limit != null), limit ?? b"", c_int(fullHistoryTsLow != null), fullHistoryTsLow ?? b"")
     end
 
+    // This is a terminal operation. Even without an explicit wait, close may block.
+    func cancelBackgroundWorkAndClose(bool wait = true)
+        _requireCancelBackground(self.checkedHandle(), wait)
+        self.close()
+    end
+
     func waitForCompact(WaitForCompactOptions options)
         auto closing, failure = _waitCompact(self.checkedHandle(), options._handle())
         if closing < 0 then throw RuntimeError "Close RocksDB snapshots, iterators, pins and column handles before waiting with closeDb" end

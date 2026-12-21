@@ -1,0 +1,60 @@
+import rocksdb
+
+func reject(rocksdb.Database db)
+    bool refused = false
+    try
+        db.cancelBackgroundWorkAndClose(false)
+    catch RuntimeError
+        refused = true
+    end
+    assert refused and (db.get(b"k") ?? b"") == b"v"
+end
+
+func exercise(string path, bool wait)
+    auto db = rocksdb.open(path, true, true)
+    db.put(b"k", b"v")
+    db.flush()
+    auto version = db.snapshot()
+    reject(db)
+    assert (version.get(b"k") ?? b"") == b"v"
+    version.close()
+    auto cursor = db.iterator()
+    reject(db)
+    cursor.first()
+    assert cursor.valid() and cursor.value() == b"v"
+    cursor.close()
+    auto pin = db.getPinned(b"k")
+    if pin == null then throw RuntimeError "Missing pin" end
+    reject(db)
+    assert pin.copy() == b"v"
+    pin.close()
+    auto other = db.createColumnFamily("marks")
+    reject(db)
+    other.put(b"x", b"y")
+    db.flush(family=other)
+    other.close()
+    db.cancelBackgroundWorkAndClose(wait)
+    bool closed = false
+    try
+        db.put(b"k", b"invalid")
+    catch RuntimeError
+        closed = true
+    end
+    assert closed
+    db.close()
+    auto restored, families = rocksdb.openColumnFamilies(path, ["default", "marks"], false)
+    assert (restored.get(b"k") ?? b"") == b"v"
+    assert (families[1].get(b"x") ?? b"") == b"y"
+    for column in families
+        column.close()
+    end
+    restored.close()
+end
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Missing test root" end
+    exercise(path, true)
+    exercise(path + "-nowait", false)
+    println("RocksDB terminal cancellation and dependent handles ok")
+end

@@ -37,6 +37,14 @@ func inspect(string path)
     for column in columns
         column.close()
     end
+    // The database still owns unresolved transactions after the views close.
+    bool refused = false
+    try
+        db.cancelBackgroundWorkAndClose()
+    catch RuntimeError
+        refused = true
+    end
+    assert refused and db.preparedTransactions().length == 2
     db.close()
 end
 

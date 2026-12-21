@@ -1,0 +1,24 @@
+import rocksdb
+
+// Save the last completed shelf before stopping the indexer.
+func main(...)
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    if root == "" then throw ValueError "Choose a new RocksDB directory" end
+    auto db = rocksdb.open(root, true, true)
+    try
+        db.put(b"shelf:A-17", b"24")
+        db.put(b"checkpoint", b"A-17")
+        db.flush()
+        db.cancelBackgroundWorkAndClose()
+    finally
+        db.close()
+    end
+    auto next = rocksdb.open(root, false)
+    try
+        assert (next.get(b"checkpoint") ?? b"") == b"A-17"
+        assert (next.get(b"shelf:A-17") ?? b"") == b"24"
+        println("Resume after shelf A-17")
+    finally
+        next.close()
+    end
+end

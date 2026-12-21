@@ -141,6 +141,9 @@ int main(void)
     rocksdb_wait_for_compact_options_t *wait = rocksdb_wait_for_compact_options_create();
     rocksdb_wait_for_compact_options_set_close_db(wait, 1);
     rocksdb_wait_for_compact_options_set_timeout(wait, 10000000);
+    assert(!xl_rocksdb_cancel_background(NULL, 1));
+    assert(!xl_rocksdb_cancel_background(db, 0));
+    assert(!xl_rocksdb_cancel_background(db, 1));
     assert(xl_rocksdb_wait_compact(db, wait, &error) == -1 && !error);
     xl_rocksdb_family_close(cf);
     assert(xl_rocksdb_wait_compact(db, wait, &error) == 1 && !error);
