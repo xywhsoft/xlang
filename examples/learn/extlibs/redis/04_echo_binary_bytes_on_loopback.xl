@@ -1,8 +1,8 @@
 // xl run examples/learn/extlibs/redis/04_echo_binary_bytes_on_loopback.xl
-// 需要 Redis 1.0.0 和本机 IPv4 回环。预期输出 4100ff。
+// 需要 xredis 1.0.0 和本机 IPv4 回环。预期输出 4100ff。
 // 练习：把 A 改为 B，再核对收回的三个字节。
 
-import redis
+import xredis as redis
 
 func echoReply(TcpStream server, bytes expected) as int
     // 课程对端仅处理这个固定的三字节 ECHO 请求。

@@ -4,6 +4,8 @@
 
 先选择你要完成的任务，再按每个包里的顺序运行。运行前请对照章节标注的平台和包版本。
 
+定时任务、Redis、MQTT、邮件、XACME 和 XSSH 课使用配套的 XRT 扩展包，已在 Windows 与 Linux x64 验证。旧版发行目录可能带有同名、同版本号的不同接口。以每课开头的导入和所需扩展为准。
+
 正在查阅旧发行范例时，可通过 [Windows 专题对照](legacy-topics.md)或 [Linux 原版扩展范例对照](legacy-linux.md)找到对应短课。
 
 ## 配置与文档
@@ -209,9 +211,9 @@
 
 各课使用固定时间、临时文件或本进程，实例锁课可自行启动一个短时子进程。
 
-### crontab 1.0.0
+### xcron 1.0.0
 
-时间戳按本地日历解释。前两课使用分钟字段，第三课用日期和星期组合观察匹配与不可达的情况。
+用 `import xcron as crontab` 保留旧课中的调用名称。时间戳按本地日历解释。前两课使用分钟字段，第三课用日期和星期组合观察匹配与不可达的情况。
 
 - [辨认有效的定时规则](crontab/01_validate_schedule.xl)
 - [从时间戳查找下一次调度时间](crontab/02_find_next_minute.xl)
@@ -391,9 +393,9 @@ Whisper 1.0.0 从语音片段的显示时间以及识别任务的选项入手。
 
 [邮件正文与本机协议](xmail/README.md)先构造和解析 MIME，再用课堂对端练习 SMTP 点号转义、POP3 多行响应和 IMAP 分块读取。
 
-### Redis 1.0.0
+### xredis 1.0.0
 
-从请求和应答的字节格式开始。最后一课用本机回环和课程内的对端收发二进制数据。
+用 `import xredis as redis` 保留旧课中的调用名称。从请求和应答的字节格式开始。最后一课用本机回环和课程内的对端收发二进制数据。
 
 - [把 Redis 的 PING 命令编码成 RESP](redis/01_encode_ping.xl)
 - [从 RESP 应答读取一个整数](redis/02_decode_integer.xl)

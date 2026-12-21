@@ -1,5 +1,5 @@
 // xl run examples/learn/extlibs/xssh/02_keep_reader_position_on_incomplete_input.xl
-// 需要 Windows 发行目录的 xssh 1.0.0。
+// 需要 XRT 版 xssh 1.0.0。
 // 预期输出 true；6；6。
 // 把末尾补上字节 c，核对读入成功，剩余长度降为 0。
 
@@ -8,11 +8,10 @@ import xssh
 func main(...) as int
     // 长度前缀承诺三字节正文，当前只给 a 和 b。
     bytes data = b"\x00\x00\x00\x03ab"
-    auto reader = xssh.reader(Buffer(data))
-    int before = reader.remaining
-    int status = reader.tryString()
-    println(status == xssh.NEED_MORE)
-    println(before)
-    println(reader.remaining)
+    c_size before = 0
+    auto status, body, after = xssh.WireReader.readString(data, before)
+    println(status == xssh.XSSH_NEED_MORE)
+    println(data.length - int(before))
+    println(data.length - int(after))
     return 0
 end

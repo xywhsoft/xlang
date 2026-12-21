@@ -1,8 +1,8 @@
 // xl run examples/learn/extlibs/crontab/03_distinguish_valid_and_reachable.xl
-// 需要 Windows 的 crontab 1.0.0。预期输出 true、-1、true。
+// 需要 xcron 1.0.0。预期输出 true、-1、true。
 // 练习：把 2 月 31 日改为 2 月 28 日，观察第二行如何变化。
 
-import crontab
+import xcron as crontab
 
 int start = 1700000000
 string dateOnly = "0 0 31 2 *"

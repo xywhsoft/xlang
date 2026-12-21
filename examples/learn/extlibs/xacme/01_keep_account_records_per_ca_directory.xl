@@ -1,5 +1,5 @@
 // xl run examples/learn/extlibs/xacme/01_keep_account_records_per_ca_directory.xl
-// 需要 Windows 发行目录的 xacme 1.0.0。
+// 需要 XRT 版 xacme 1.0.0。
 // 预期输出 true；4。
 // 把 selected 从 firstDirectory 换成 secondDirectory，并把 expected 改成 second，核对长度是 12。
 

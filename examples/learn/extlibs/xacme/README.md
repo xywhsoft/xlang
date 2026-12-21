@@ -1,6 +1,6 @@
 # DER 编码、认证数据与账号存储
 
-本路线使用 Windows x64 发行目录中的 PKCS、TOTP、Passkey、Vault 和 XACME 1.0.0。先读字节和固定字段，再看时间窗、请求结构和本地存储。课例使用公开输入或临时目录，无需服务账号、认证器或网络连接。
+PKCS、TOTP、Passkey 和 Vault 课使用 Windows x64 发行目录。XACME 课使用 Windows 或 Linux x64 的 XRT 版 `xacme` 1.0.0。先读字节和固定字段，再看时间窗、请求结构和本地存储。课例使用公开输入或临时目录，无需服务账号、认证器或网络连接。
 
 ## PKCS 的 DER 构件
 
@@ -37,7 +37,7 @@
 
 ## XACME 的账号存储与 DNS 回调
 
-本地练习用公开的占位文本确认不同 CA 目录对应的账号记录，随后处理查找失败，并用回调保存和移除一条内存 TXT 记录。Windows 发行包内的 `extlibs/xacme/examples/read_account.xl` 演示从已有目录读取账号 PEM 并仅显示长度。 [RFC 8555](https://www.rfc-editor.org/rfc/rfc8555.html)
+本地练习用公开的占位文本确认不同 CA 目录对应的账号记录，随后处理查找失败，并用回调保存和移除一条内存 TXT 记录。包内的 `examples/read_account.xl` 演示从已有目录读取账号 PEM 并仅显示长度。 [RFC 8555](https://www.rfc-editor.org/rfc/rfc8555.html)
 
 - [按 CA 目录地址分开存放账号记录](../xacme/01_keep_account_records_per_ca_directory.xl)
 - [处理本地账号记录尚未保存的情形](../xacme/02_handle_a_missing_account_record.xl)

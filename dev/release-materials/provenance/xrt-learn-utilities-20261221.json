@@ -1,0 +1,191 @@
+{
+  "packages": [
+    "xacme",
+    "xcron",
+    "xmqtt",
+    "xredis",
+    "xssh"
+  ],
+  "status": "candidate",
+  "revision": "c9c871d6130675a355031f05a961fd0224ddd7fd",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "unchangedInputs": {
+    "dev/extlibs/portable.lock.json": "e9aeae783bccbb87c40503aeca1b691a89a6cf7f37789e8d9e11941756d60432",
+    "dev/extlibs/xrt-integration/upstream.json": "175cf615513c2a9226a8312a9f974142285027e69423ebcb2085068f75f1211a",
+    "dev/release-materials/provenance/xrt-xhttp-request-text-20261221.json": "3b4ae22c393fa78f1b414a9c5426098cba42daa5b0310b65ee1e0c154522cfa7",
+    "examples/learn/extlibs/mqtt/01_read_binary_publish_fields.xl": "46f861314c046b4491de6713567ce8ca2cb259a35430665d6b4bd50b5eb5f732",
+    "examples/learn/extlibs/mqtt/02_measure_frame_from_prefix.xl": "642bc2f6920524bcc3e7405699e4c6fef502152e86ecc65dcd4c8a3a00c19d22",
+    "examples/learn/extlibs/mqtt/03_acknowledge_publish_on_loopback.xl": "489b3190d73b6a511831331dc4f8136c70818a4e3a0a6f1453b3e52986eceac2",
+    "tools/check_learning_examples.py": "4845f0dba27e3acfc5dc9523ccf69e016a34ca263eb88b62688a068d818ed080",
+    "tools/runtime_layout.py": "1a2a6bb2de3e447d67d908c79e479ac52c535e1a34a26276b206c41da8f112b9"
+  },
+  "sourceSha256": {
+    "examples/learn/catalog.json": "455e834b48f45b6f6a8df1383d92ccd90080bc65b2e6500639fa62bcf973a654",
+    "examples/learn/extlibs/README.md": "f45a919dfc7bc3312bb579a9951345baf577fd0aa2c3ab6d263bf56a19f11318",
+    "examples/learn/extlibs/crontab/01_validate_schedule.xl": "d5378d2320286fc984473da34cc0d07314505cbf2508d7f7d5687fb007894301",
+    "examples/learn/extlibs/crontab/02_find_next_minute.xl": "8ce15f53dc7c3da99a1143b7867d1cc1803d4b080ad852f354d84669a6bf3f42",
+    "examples/learn/extlibs/crontab/03_distinguish_valid_and_reachable.xl": "f814affee5d405f6719e3b7610c432d9fe61dbe6774a0c8b9015af2b9e68193d",
+    "examples/learn/extlibs/pcap/README.md": "4ee4b7c05a8034eb06ae2da83c675b1745d39ae6b16d3ed3758270376aee6797",
+    "examples/learn/extlibs/redis/01_encode_ping.xl": "675cbf29cbd6392dd1c071085e1f695da3ac48b7be260223e5729e9b3c8353a9",
+    "examples/learn/extlibs/redis/02_decode_integer.xl": "0a894108ac791644cf9c48793f26bec3a299a67f242f177937fae899b9131d7c",
+    "examples/learn/extlibs/redis/03_distinguish_empty_and_null_bulk.xl": "f34130ff333f46b1a05eb628b667c8aa797a59059fa80e6b65ad688873ed8702",
+    "examples/learn/extlibs/redis/04_echo_binary_bytes_on_loopback.xl": "75e834ce978f083f54ddc5618395c1ae2ef0486ec36df79aed4bbefb9f3c6d5e",
+    "examples/learn/extlibs/xacme/01_keep_account_records_per_ca_directory.xl": "fa16ac9bdc57f7740b8493aa640134ae49beac6dad416fc4ed6eed4b7211d955",
+    "examples/learn/extlibs/xacme/02_handle_a_missing_account_record.xl": "f139ae6d802006f02c6381c542db8ca19a798677f809ab6f9165918e4fb262c5",
+    "examples/learn/extlibs/xacme/03_publish_and_remove_a_mock_dns_record.xl": "47e5f16e76770ee5c289bfa8393c52d7de760e265c204e91f3c2ab1326201c38",
+    "examples/learn/extlibs/xacme/README.md": "addda9e5747e6378c0301ba45add849a991494b0a9e1b8047bf9f529c5d3e0b0",
+    "examples/learn/extlibs/xssh/01_write_and_read_a_length_prefixed_string.xl": "14633ea877193052547c8e5df14a9f538bf5b2dcf2a8b86ec3d27676ee9f1d5a",
+    "examples/learn/extlibs/xssh/02_keep_reader_position_on_incomplete_input.xl": "932dc28aa07123bbc2afbde09c2430f96b47b5c8b025be9e0074ebf5e1f3acff",
+    "examples/learn/extlibs/xssh/03_distinguish_partial_and_complete_identification.xl": "ce35f08a1dc6184f641ff90dc8ce6657b8971a2835d7df4e0971b81161d35a30",
+    "examples/learn/extlibs/xssh/04_select_the_first_common_algorithm.xl": "6d429d40f2c098db12a550097a5885d34ffbad1042a224060c7594e67a443934"
+  },
+  "priorCatalogSha256": "3806cbf08802e878664e57905f403cc458fb90273ac201a67306c4cf36530eb5",
+  "examples": {
+    "extlibs/crontab/01_validate_schedule.xl": {
+      "package": "xcron",
+      "sha256": "d5378d2320286fc984473da34cc0d07314505cbf2508d7f7d5687fb007894301",
+      "expected": "true\nfalse\n"
+    },
+    "extlibs/crontab/02_find_next_minute.xl": {
+      "package": "xcron",
+      "sha256": "8ce15f53dc7c3da99a1143b7867d1cc1803d4b080ad852f354d84669a6bf3f42",
+      "expected": "true\n10\ntrue\n"
+    },
+    "extlibs/crontab/03_distinguish_valid_and_reachable.xl": {
+      "package": "xcron",
+      "sha256": "f814affee5d405f6719e3b7610c432d9fe61dbe6774a0c8b9015af2b9e68193d",
+      "expected": "true\n-1\ntrue\n"
+    },
+    "extlibs/mqtt/01_read_binary_publish_fields.xl": {
+      "package": "xmqtt",
+      "sha256": "46f861314c046b4491de6713567ce8ca2cb259a35430665d6b4bd50b5eb5f732",
+      "expected": "stock/tea\n7\n410042\n"
+    },
+    "extlibs/mqtt/02_measure_frame_from_prefix.xl": {
+      "package": "xmqtt",
+      "sha256": "642bc2f6920524bcc3e7405699e4c6fef502152e86ecc65dcd4c8a3a00c19d22",
+      "expected": "0\n131\n"
+    },
+    "extlibs/mqtt/03_acknowledge_publish_on_loopback.xl": {
+      "package": "xmqtt",
+      "sha256": "489b3190d73b6a511831331dc4f8136c70818a4e3a0a6f1453b3e52986eceac2",
+      "expected": "tea\n7\n"
+    },
+    "extlibs/redis/01_encode_ping.xl": {
+      "package": "xredis",
+      "sha256": "675cbf29cbd6392dd1c071085e1f695da3ac48b7be260223e5729e9b3c8353a9",
+      "expected": "PING encoded\n"
+    },
+    "extlibs/redis/02_decode_integer.xl": {
+      "package": "xredis",
+      "sha256": "0a894108ac791644cf9c48793f26bec3a299a67f242f177937fae899b9131d7c",
+      "expected": "7\n"
+    },
+    "extlibs/redis/03_distinguish_empty_and_null_bulk.xl": {
+      "package": "xredis",
+      "sha256": "f34130ff333f46b1a05eb628b667c8aa797a59059fa80e6b65ad688873ed8702",
+      "expected": "true\ntrue\n"
+    },
+    "extlibs/redis/04_echo_binary_bytes_on_loopback.xl": {
+      "package": "xredis",
+      "sha256": "75e834ce978f083f54ddc5618395c1ae2ef0486ec36df79aed4bbefb9f3c6d5e",
+      "expected": "4100ff\n"
+    },
+    "extlibs/xacme/01_keep_account_records_per_ca_directory.xl": {
+      "package": "xacme",
+      "sha256": "fa16ac9bdc57f7740b8493aa640134ae49beac6dad416fc4ed6eed4b7211d955",
+      "expected": "true\n4\n"
+    },
+    "extlibs/xacme/02_handle_a_missing_account_record.xl": {
+      "package": "xacme",
+      "sha256": "f139ae6d802006f02c6381c542db8ca19a798677f809ab6f9165918e4fb262c5",
+      "expected": "missing\n"
+    },
+    "extlibs/xacme/03_publish_and_remove_a_mock_dns_record.xl": {
+      "package": "xacme",
+      "sha256": "47e5f16e76770ee5c289bfa8393c52d7de760e265c204e91f3c2ab1326201c38",
+      "expected": "true\nlesson-value\ntrue\ntrue\n"
+    },
+    "extlibs/xssh/01_write_and_read_a_length_prefixed_string.xl": {
+      "package": "xssh",
+      "sha256": "14633ea877193052547c8e5df14a9f538bf5b2dcf2a8b86ec3d27676ee9f1d5a",
+      "expected": "00000003746561\ntea\n0\n"
+    },
+    "extlibs/xssh/02_keep_reader_position_on_incomplete_input.xl": {
+      "package": "xssh",
+      "sha256": "932dc28aa07123bbc2afbde09c2430f96b47b5c8b025be9e0074ebf5e1f3acff",
+      "expected": "true\n6\n6\n"
+    },
+    "extlibs/xssh/03_distinguish_partial_and_complete_identification.xl": {
+      "package": "xssh",
+      "sha256": "ce35f08a1dc6184f641ff90dc8ce6657b8971a2835d7df4e0971b81161d35a30",
+      "expected": "true\ntrue\nSSH-2.0-xlang_workshop\n"
+    },
+    "extlibs/xssh/04_select_the_first_common_algorithm.xl": {
+      "package": "xssh",
+      "sha256": "6d429d40f2c098db12a550097a5885d34ffbad1042a224060c7594e67a443934",
+      "expected": "ssh-ed25519\nrsa-sha2-256\n"
+    }
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "23ae2651f493a3400daa62adb66ffdedf28955cb713f2ef68ae147faf56ba0d4"
+    },
+    "checked": 17,
+    "jit": 17,
+    "standalone": 17
+  },
+  "linuxQemu": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "6cd1ad1bc7aa211633c3cbc7def45cf4bc4cdcb1272c0ceb01f4b5475111d11f",
+      "libxl.so": "daf1fbb66dd2fdda5e611ff478a9ccf4be8f02a1d85c2526b1a6a3bf2a65e327"
+    },
+    "checked": 17,
+    "jit": 17,
+    "standalone": 17
+  },
+  "limits": [
+    "The course runner used an isolated subset of the learning catalog and the corresponding lesson files. Each selected path, original expected output, companion and package manifest is checked independently.",
+    "The full unrelated learning catalog and the default installed runtime are outside this check. No external services were used."
+  ],
+  "evidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "evidenceSha256": {
+    "guest142/boot.py": "4d605217530aec746d3bc38390b85566f09285c9252f6ef81d45aab09cdcd53a",
+    "guest142/image.log": "72bd83468b99c8bb356c8cbe3183190ef6d05df7e61f7811b506b1349bdda814",
+    "guest142/image.py": "4829fa7515bf2aff2627936578c7901ecab42e45819e1289524da79e5de48c31",
+    "guest142/qualify.py": "888da594866a8f040ff8498c065a8e0198fc2932492f55254f402b69762e7574",
+    "guest142/vm.log": "daa96cfb0e896a915a3f3b5cf51c7a2b9aca62f94529998f34d1025862a89e25",
+    "learn142/lessons.json": "a5293d5bc22b72f8ed36cb5affc7bdc0989083b278a2d6fe6f9de0e6232a82e1",
+    "learn142/paths.json": "6f81698a61c40b621111dec739d73cb18b1ccc164aa4bd92049eaf93ef32f23f",
+    "learn142/previous.json": "3806cbf08802e878664e57905f403cc458fb90273ac201a67306c4cf36530eb5",
+    "learn142/selected/examples/learn/catalog.json": "8d74a72d170d862135a4eca237f7258fc699a9faae80d634e8b15ca35453a2fd",
+    "learn142/selected/examples/learn/extlibs/crontab/01_validate_schedule.xl": "d5378d2320286fc984473da34cc0d07314505cbf2508d7f7d5687fb007894301",
+    "learn142/selected/examples/learn/extlibs/crontab/02_find_next_minute.xl": "8ce15f53dc7c3da99a1143b7867d1cc1803d4b080ad852f354d84669a6bf3f42",
+    "learn142/selected/examples/learn/extlibs/crontab/03_distinguish_valid_and_reachable.xl": "f814affee5d405f6719e3b7610c432d9fe61dbe6774a0c8b9015af2b9e68193d",
+    "learn142/selected/examples/learn/extlibs/mqtt/01_read_binary_publish_fields.xl": "46f861314c046b4491de6713567ce8ca2cb259a35430665d6b4bd50b5eb5f732",
+    "learn142/selected/examples/learn/extlibs/mqtt/02_measure_frame_from_prefix.xl": "642bc2f6920524bcc3e7405699e4c6fef502152e86ecc65dcd4c8a3a00c19d22",
+    "learn142/selected/examples/learn/extlibs/mqtt/03_acknowledge_publish_on_loopback.xl": "489b3190d73b6a511831331dc4f8136c70818a4e3a0a6f1453b3e52986eceac2",
+    "learn142/selected/examples/learn/extlibs/redis/01_encode_ping.xl": "675cbf29cbd6392dd1c071085e1f695da3ac48b7be260223e5729e9b3c8353a9",
+    "learn142/selected/examples/learn/extlibs/redis/02_decode_integer.xl": "0a894108ac791644cf9c48793f26bec3a299a67f242f177937fae899b9131d7c",
+    "learn142/selected/examples/learn/extlibs/redis/03_distinguish_empty_and_null_bulk.xl": "f34130ff333f46b1a05eb628b667c8aa797a59059fa80e6b65ad688873ed8702",
+    "learn142/selected/examples/learn/extlibs/redis/04_echo_binary_bytes_on_loopback.xl": "75e834ce978f083f54ddc5618395c1ae2ef0486ec36df79aed4bbefb9f3c6d5e",
+    "learn142/selected/examples/learn/extlibs/xacme/01_keep_account_records_per_ca_directory.xl": "fa16ac9bdc57f7740b8493aa640134ae49beac6dad416fc4ed6eed4b7211d955",
+    "learn142/selected/examples/learn/extlibs/xacme/02_handle_a_missing_account_record.xl": "f139ae6d802006f02c6381c542db8ca19a798677f809ab6f9165918e4fb262c5",
+    "learn142/selected/examples/learn/extlibs/xacme/03_publish_and_remove_a_mock_dns_record.xl": "47e5f16e76770ee5c289bfa8393c52d7de760e265c204e91f3c2ab1326201c38",
+    "learn142/selected/examples/learn/extlibs/xssh/01_write_and_read_a_length_prefixed_string.xl": "14633ea877193052547c8e5df14a9f538bf5b2dcf2a8b86ec3d27676ee9f1d5a",
+    "learn142/selected/examples/learn/extlibs/xssh/02_keep_reader_position_on_incomplete_input.xl": "932dc28aa07123bbc2afbde09c2430f96b47b5c8b025be9e0074ebf5e1f3acff",
+    "learn142/selected/examples/learn/extlibs/xssh/03_distinguish_partial_and_complete_identification.xl": "ce35f08a1dc6184f641ff90dc8ce6657b8971a2835d7df4e0971b81161d35a30",
+    "learn142/selected/examples/learn/extlibs/xssh/04_select_the_first_common_algorithm.xl": "6d429d40f2c098db12a550097a5885d34ffbad1042a224060c7594e67a443934",
+    "learn142/selected/tools/check_learning_examples.py": "10fe8d5f61c0d8cbe2c45b47d241e865b73b94ca3014577b33c8d61970baec39",
+    "learn142/selected/tools/runtime_layout.py": "89837c7bfc791aeff85bb924dc52deb193bcc40a4d495b6f4cb99f82bc17105e",
+    "learn142/selected1.json": "6688a00aeb00e99f295863bb5ab26a7d2a90ca12109e207ba650322763560b67",
+    "learn142/selected1.log": "be73c8247e1a59537a907e27ba30073181b71eb52c612039d656ecd01c22150a"
+  }
+}

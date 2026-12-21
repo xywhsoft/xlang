@@ -1,6 +1,6 @@
 # 从固定首部到本机协议交换
 
-使用带 PCAP、FTP、RTMP、SOCKS 和 XSSH 1.0.0 的 Windows x64 发行目录。先读取现成字段，再练习编码与解码。最后用本机 TCP 在课程客户端和一个固定测试对端之间交换报文。
+PCAP、FTP、RTMP 和 SOCKS 课使用 Windows x64 发行目录。XSSH 课使用 Windows 或 Linux x64 的 XRT 版 `xssh` 1.0.0。先读取现成字段，再练习编码与解码。最后用本机 TCP 在课程客户端和一个固定测试对端之间交换报文。
 
 ## PCAP 的文件标记和网络首部
 
@@ -37,6 +37,8 @@
 - [用本机回环交换两阶段 SOCKS5 报文](../socks/04_exchange_fixed_frames_on_loopback.xl)
 
 ## XSSH 的编码与增量解析
+
+`WireReader.readString` 返回状态、正文范围和下一次读取的位置。先检查状态，再按范围读取原始字节。
 
 从四字节长度前缀开始，再观察字符串不足时读取游标保持原位。最后确认标识行收到 CRLF 才完整，并从有序列表里选出双方都支持的名字。 [SSH 数据类型](https://www.rfc-editor.org/rfc/rfc4251.html) · [SSH 传输协议](https://www.rfc-editor.org/rfc/rfc4253.html)
 

@@ -1,20 +1,26 @@
 // xl run examples/learn/extlibs/xssh/01_write_and_read_a_length_prefixed_string.xl
-// 需要 Windows 发行目录的 xssh 1.0.0。
+// 需要 XRT 版 xssh 1.0.0。
 // 预期输出 00000003746561；tea；0。
 // 把文本换成 rice，核对开头四字节表示长度 4。
 
 import xssh
-from xssh import WireWriter
 
 func main(...) as int
-    auto writer = WireWriter()
-    string text = "tea"
-    writer.writeString(text)
-    auto packet = writer.bytes
-    // SSH string 先写四字节大端长度，再写正文。
+    bytes text = b"tea"
+    // 四字节大端长度后面紧接正文，预留两部分的空间。
+    auto packet = Buffer(4 + text.length)
+    assert packet.resize(4 + text.length)
+    auto status, size = xssh.WireWriter.writeString(packet, text)
+    assert status == xssh.XSSH_OK
     println(codec.hexEncode(packet.toBytes()))
-    auto reader = xssh.reader(packet)
-    println(reader.readText())
-    println(reader.remaining)
+
+    // 返回值给出正文在原缓冲区中的位置和长度。
+    auto result, body, after = xssh.WireReader.readString(packet)
+    assert result == xssh.XSSH_OK
+    // 只将已知是 UTF-8 的正文转成文本，长度前缀保持二进制。
+    auto payload = Buffer()
+    assert payload.copyFrom(0, packet, int(body.Offset), int(body.Size))
+    println(payload.text())
+    println(int(size) - int(after))
     return 0
 end

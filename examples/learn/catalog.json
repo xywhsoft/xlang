@@ -3122,10 +3122,7 @@
           "name": "xacme",
           "version": "1.0.0",
           "abiVersion": "1"
-        },
-        "platforms": [
-          "win_x64"
-        ]
+        }
       },
       {
         "path": "extlibs/xacme/02_handle_a_missing_account_record.xl",
@@ -3135,10 +3132,7 @@
           "name": "xacme",
           "version": "1.0.0",
           "abiVersion": "1"
-        },
-        "platforms": [
-          "win_x64"
-        ]
+        }
       },
       {
         "path": "extlibs/xacme/03_publish_and_remove_a_mock_dns_record.xl",
@@ -3148,10 +3142,7 @@
           "name": "xacme",
           "version": "1.0.0",
           "abiVersion": "1"
-        },
-        "platforms": [
-          "win_x64"
-        ]
+        }
       },
       {
         "path": "extlibs/xbot-agent/01_register_a_tool_and_read_its_schema.xl",
@@ -3405,10 +3396,7 @@
           "name": "xssh",
           "version": "1.0.0",
           "abiVersion": "1"
-        },
-        "platforms": [
-          "win_x64"
-        ]
+        }
       },
       {
         "path": "extlibs/xssh/02_keep_reader_position_on_incomplete_input.xl",
@@ -3418,10 +3406,7 @@
           "name": "xssh",
           "version": "1.0.0",
           "abiVersion": "1"
-        },
-        "platforms": [
-          "win_x64"
-        ]
+        }
       },
       {
         "path": "extlibs/xssh/03_distinguish_partial_and_complete_identification.xl",
@@ -3431,10 +3416,7 @@
           "name": "xssh",
           "version": "1.0.0",
           "abiVersion": "1"
-        },
-        "platforms": [
-          "win_x64"
-        ]
+        }
       },
       {
         "path": "extlibs/xssh/04_select_the_first_common_algorithm.xl",
@@ -3444,10 +3426,7 @@
           "name": "xssh",
           "version": "1.0.0",
           "abiVersion": "1"
-        },
-        "platforms": [
-          "win_x64"
-        ]
+        }
       },
       {
         "path": "extlibs/xge/game-mechanics/01_separate_update_from_drawing.xl",
@@ -6411,11 +6390,8 @@
         "path": "extlibs/mqtt/01_read_binary_publish_fields.xl",
         "title": "读取带二进制载荷的 MQTT 发布帧",
         "stdout": "stock/tea\n7\n410042\n",
-        "platforms": [
-          "win_x64"
-        ],
         "extension": {
-          "name": "mqtt",
+          "name": "xmqtt",
           "version": "1.0.0",
           "abiVersion": "1"
         }
@@ -6424,11 +6400,8 @@
         "path": "extlibs/mqtt/02_measure_frame_from_prefix.xl",
         "title": "从 MQTT 前缀确定首帧总长度",
         "stdout": "0\n131\n",
-        "platforms": [
-          "win_x64"
-        ],
         "extension": {
-          "name": "mqtt",
+          "name": "xmqtt",
           "version": "1.0.0",
           "abiVersion": "1"
         }
@@ -6437,11 +6410,8 @@
         "path": "extlibs/mqtt/03_acknowledge_publish_on_loopback.xl",
         "title": "在回环 TCP 连接中确认一帧 MQTT 发布",
         "stdout": "tea\n7\n",
-        "platforms": [
-          "win_x64"
-        ],
         "extension": {
-          "name": "mqtt",
+          "name": "xmqtt",
           "version": "1.0.0",
           "abiVersion": "1"
         }
@@ -15076,7 +15046,7 @@
         "title": "区分空正文和空值 RESP 应答",
         "stdout": "true\ntrue\n",
         "extension": {
-          "name": "redis",
+          "name": "xredis",
           "version": "1.0.0",
           "abiVersion": "1"
         }
@@ -15086,7 +15056,7 @@
         "title": "通过 TCP 回环收发含零字节的 RESP 数据",
         "stdout": "4100ff\n",
         "extension": {
-          "name": "redis",
+          "name": "xredis",
           "version": "1.0.0",
           "abiVersion": "1"
         }
@@ -15340,11 +15310,8 @@
         "path": "extlibs/crontab/01_validate_schedule.xl",
         "title": "辨认有效的定时规则",
         "stdout": "true\nfalse\n",
-        "platforms": [
-          "win_x64"
-        ],
         "extension": {
-          "name": "crontab",
+          "name": "xcron",
           "version": "1.0.0",
           "abiVersion": "1"
         }
@@ -15353,11 +15320,8 @@
         "path": "extlibs/crontab/02_find_next_minute.xl",
         "title": "从时间戳查找下一次调度时间",
         "stdout": "true\n10\ntrue\n",
-        "platforms": [
-          "win_x64"
-        ],
         "extension": {
-          "name": "crontab",
+          "name": "xcron",
           "version": "1.0.0",
           "abiVersion": "1"
         }
@@ -15366,11 +15330,8 @@
         "path": "extlibs/crontab/03_distinguish_valid_and_reachable.xl",
         "title": "区分语法有效的规则和可达日期",
         "stdout": "true\n-1\ntrue\n",
-        "platforms": [
-          "win_x64"
-        ],
         "extension": {
-          "name": "crontab",
+          "name": "xcron",
           "version": "1.0.0",
           "abiVersion": "1"
         }
@@ -18916,7 +18877,7 @@
       "title": "把 Redis 的 PING 命令编码成 RESP",
       "stdout": "PING encoded\n",
       "extension": {
-        "name": "redis",
+        "name": "xredis",
         "version": "1.0.0"
       }
     },
@@ -18925,7 +18886,7 @@
       "title": "从 RESP 应答读取一个整数",
       "stdout": "7\n",
       "extension": {
-        "name": "redis",
+        "name": "xredis",
         "version": "1.0.0"
       }
     },

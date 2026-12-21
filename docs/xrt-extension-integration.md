@@ -4293,3 +4293,9 @@ Linux 回环测试曾在关闭调用时报告引擎仍有网络对象，另一�
 [邮件八课](../examples/learn/extlibs/xmail/README.md)保留原路径、练习与预期输出。`xmail` 的五课用 `Message` 和 `Tree` 验证地址、组装邮件、解码正文、读回二进制附件和限制原文长度。其余三课在本机回环上使用 `xsmtp`、`xpop3`、`ximap`，分别检查多写一个点、区分空行与结束标记、分两次读完六字节 literal。课程清单记录实际导入的包，协议包依赖同一份 `xmail`。
 
 [课程验收](../dev/release-materials/provenance/xrt-learn-mail-20261221.json)使用隔离的八课清单，逐条对照仓库课程、同目录辅助文件、原有输出和包摘要。Windows 与 Linux x64 虚拟机均通过 8 次检查、8 次 JIT 和 8 次独立 AOT。运行时使用配套候选包，未连接外部邮件服务。
+
+## 2026-12-21 定时任务、Redis、MQTT、XACME 和 XSSH 课程
+
+[学习目录](../examples/learn/extlibs/README.md)中的 17 节课保留原路径与输出。3 节定时课导入 `xcron as crontab`，4 节 Redis 课导入 `xredis as redis`。3 节 MQTT 课的清单改为实际使用的 `xmqtt`。3 节 XACME 课验证本地记录和内存回调，4 节 XSSH 课使用新的字节范围和游标接口，[字符串读写](../examples/learn/extlibs/xssh/01_write_and_read_a_length_prefixed_string.xl)单独提取正文后再解码。
+
+[双平台记录](../dev/release-materials/provenance/xrt-learn-utilities-20261221.json)核对每课的导入、包清单、索引链接、原预期输出与源码摘要。Windows 和 Linux x64 虚拟机各通过 17 次检查、17 次 JIT 和 17 次独立 AOT。只运行选定的课程。全目录检查另外报告 XUI 绘制课程第 16 至 18 课的文件名与总清单不一致，本批保留这些文件。
