@@ -7,6 +7,19 @@ from check_xwork import PACKAGE, RECORDS, SIGNATURES, language_mapping, provider
 from inventory_xrt_extlibs import inventory
 
 
+class CatalogAllocations(unittest.TestCase):
+    def test_split_fixed_cost_and_edits(self):
+        from check_xwork_allocations import repeated_catalog_counts
+        self.assertEqual(repeated_catalog_counts([7, 29, 0], [332, 1489, 0], [16, 67, 0]),
+                         dict(requests=2, bytes=9, live=0, setupRequests=5, setupBytes=20))
+
+    def test_reject_leaks_or_inconsistent_slope(self):
+        from check_xwork_allocations import repeated_catalog_counts
+        for bad in ([332, 1489, 1], [332, 1490, 0], [331, 1489, 0], [1, 2], []):
+            with self.subTest(sample=bad), self.assertRaises(ValueError):
+                repeated_catalog_counts([7, 29, 0], bad, [16, 67, 0])
+
+
 class WorkMapping(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

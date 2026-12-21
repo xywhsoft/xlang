@@ -1199,12 +1199,31 @@ export extern "XL6WorkSubagentInfo*" class SubagentDefinitionInfo @header("xlang
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
+export extern "XL6WorkSubagentPolicy" struct SubagentPolicy @header("xlang_xwork_subagents.h")
+    bool ok
+    uint64 catalogGeneration
+    c_size toolCount
+    c_size skillCount
+    uint64 contextWindowTokens
+    uint64 maxInputTokens
+    c_uint maxTurns
+    c_uint timeoutMs
+    c_uint maxOutputTokens
+    c_size maxFinalBytes
+    uint64 allowedEffects
+    c_uint maxDepth
+    bool readOnly
+    bool allowBackground
+    bool allowDelegation
+end
+
 extern "xworkSubagentCatalogRelease" @header("xlang_xwork_subagents.h") @no_raise func _dropSubagentCatalog(SubagentCatalog value)
 
 export extern "xwork_subagent_catalog*" class SubagentCatalog @header("xlang_xwork_subagents.h") @lifetime("owned") @policy("xl6WorkSubagentCatalogPolicy")
     native point handle
     extern "xworkSubagentCatalogCount" @no_raise @c_const(0) get count() as c_size
     extern "xworkSubagentCatalogGeneration" @no_raise @c_const(0) get generation() as uint64
+    extern "xl6WorkSubagentPolicyAt" @no_raise @c_const(0) func policyAt(c_size index) as SubagentPolicy
     extern "xl6WorkSubagentAt" @no_raise func definitionAt(c_size index, SubagentDefinitionInfo row) as bool
     extern "xl6WorkRetainSubagents" @no_raise @c_result("owned_view") @factory(1,0,_dropSubagentCatalog) func retain() as SubagentCatalog?
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
@@ -1437,6 +1456,8 @@ export extern "XL6WorkAgent*" class Agent @header("xlang_xwork_catalog.h") @life
     extern "xl6WorkRunReadOnlySubagent" @no_raise @c_const(1) @c_cstr(1) @c_cstr(4) func runReadOnlySubagent(ReadOnlySubagentConfig config, string task, RunResult result, WorkError issue, string systemPrompt) as c_int
     extern "xl6WorkRecoverySnapshot" @no_raise @c_result("owned_view") @factory(2,0,_dropRecoverySnapshot) func recoverySnapshot(WorkError issue) as RecoverySnapshot?
     extern "xl6WorkSubagentSnapshot" @no_raise @c_result("owned_view") @factory(1,0,_dropSubagentCatalog) func subagentCatalogSnapshot() as SubagentCatalog?
+    extern "xl6WorkAgentSubagentPolicyAt" @no_raise func subagentPolicyAt(c_size index) as SubagentPolicy
+    extern "xl6WorkReplaceDefault" @no_raise @c_pack(2,"XL6WorkSubagentText",1,5) @c_pack_field(2,"name",1,"c_string") @c_pack_field(2,"description",2,"c_string") @c_pack_field(2,"prompt",3,"c_string") @c_pack_field(2,"model",4,"c_string") @c_pack_field(2,"effort",5,"c_string") func replaceSubagentDefinitions(WorkError issue, string name, string description, string systemPrompt, string? model=null, string? reasoningEffort=null) as bool
     extern "xl6WorkReplaceOne" @no_raise @c_const(1) @c_pack(3,"XL6WorkSubagentText",2,5) @c_pack_field(3,"name",2,"c_string") @c_pack_field(3,"description",3,"c_string") @c_pack_field(3,"prompt",4,"c_string") @c_pack_field(3,"model",5,"c_string") @c_pack_field(3,"effort",6,"c_string") func replaceSubagentDefinitions(SubagentDefinitionConfig config, WorkError issue, string name, string description, string systemPrompt, string? model=null, string? reasoningEffort=null) as bool
     extern "xl6WorkReplaceList" @no_raise @c_const(1) func replaceSubagentDefinitions(SubagentDefinitions definitions, WorkError issue) as bool
     extern "xl6WorkRegisterSubagent" @no_raise @c_const(1) @c_pack(3,"XL6WorkSubagentText",2,4) @c_pack_field(3,"name",2,"c_string") @c_pack_field(3,"description",3,"c_string") @c_pack_field(3,"prompt",4,"c_string") @c_pack_field(3,"model",5,"c_string") func registerSubagentType(SubagentType config, WorkError issue, string name, string description, string systemPrompt, string? model=null) as bool

@@ -140,6 +140,12 @@ RunConfig.deadline 使用单调时钟的绝对微秒值，默认不设截止时�
 64. 运行 `.\xl.exe run extlibs/xwork/examples/owner_budget.xl`，输出 `2 0 0 0`。ProcessOwner 给共享它的代理设置同时在用的进程额度。零额度拒绝新进程。额度只约束内置 exec 和 spawn，不提供沙箱。活动任务持有独立引用，进程清理后归还额度。关闭代理不会取消运行时里的后台任务，等待完成后还应调用 releaseTask。
 65. 运行 `.\xl.exe run extlibs/xwork/examples/owner_auth.xl`，输出 `books`。运行时和它的所有别名共享一份 MCP HTTP 授权绑定。再次绑定会返回 null。保留绑定直到请求结束，close 后可重新绑定。授权回调只在创建线程执行，工作线程遇到有效绑定会拒绝请求。回调应核对服务标识、端点和取消状态。需要刷新时 refresh 为真。setHeader 只写入本次请求的授权值，传空串保留普通配置，非法值会拒绝整次请求。局域网专用传输和标准输入输出传输不调用该提供器。示例不发出网络请求。
 
+## 查询子智能体的运行限制
+
+66. 运行 `.\xl.exe run extlibs/xwork/examples/subagent_policy.xl`，输出 `8 120000 true`。用 `replaceSubagentDefinitions(issue, name, description, systemPrompt)` 可以按 XWORK 默认配置发布一个子智能体。这会替换整个目录。可选的后两个参数是模型和推理强度。需要指定技能、工具和限制时使用带配置对象的重载。
+
+`agent.subagentPolicyAt(index)` 返回当前目录中一项的限制、权限、工具与技能数量。先检查 `ok`。索引无效或未取得目录时，`ok` 为假，其他字段归零。多次读取同一代目录时，先取得 `subagentCatalogSnapshot()`，再用快照的 `policyAt(index)`。结果是独立的数值与布尔字段，关闭快照后仍然有效。需要名称和提示词时用 `definitionAt` 保留完整记录。
+
 ## 使用约定
 
 - `RuntimeConfig` 对应上游的十个字段。配置中的零上限按库默认值解释。登记计划任务时需要非空标签，传入计划 ID 时还须设置非零世代号。四段文本只在调用期间借用，原生库保存自己的副本。登记任务不会自动运行命令或启动调度服务。

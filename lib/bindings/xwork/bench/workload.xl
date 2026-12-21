@@ -423,10 +423,58 @@ func agentCycle(c_int scenario)
     issue.close()
 end
 
+// Keep session and agent setup outside the repeated catalog measurement.
+// Both paths publish the same definition and inspect the same scalar fields.
+func measureSubagents(int count, bool byValue)
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    auto issue = p.WorkError.open()
+    auto config = p.AgentConfig.open()
+    config.registerBuiltinTools = false
+    auto agent = p.Agent.open(config, session, issue, ".", "book")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    // Match the C caller, which borrows prepared, immutable input strings.
+    string name = "book"
+    string description = "books"
+    string prompt = "lookup"
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if byValue then
+            assert agent.replaceSubagentDefinitions(issue, name, description, prompt)
+            auto policy = agent.subagentPolicyAt(c_size(0))
+            assert policy.ok and policy.readOnly and policy.maxTurns == 8
+        else
+            auto sub = p.SubagentDefinitionConfig.open()
+            assert agent.replaceSubagentDefinitions(sub, issue, name, description, prompt)
+            auto roster = agent.subagentCatalogSnapshot()
+            if roster == null then throw RuntimeError "roster" end
+            auto row = p.SubagentDefinitionInfo.open()
+            assert roster.definitionAt(c_size(0), row) and row.readOnly and row.maxTurns == 8
+            row.close()
+            roster.close()
+            sub.close()
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    agent.close()
+    issue.close()
+    session.close()
+    model.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
 func measure(bool native, int count, c_int scenario)
     if native then
         auto sample = reference(c_size(count), scenario)
         println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    if scenario == 44 or scenario == 45 then
+        measureSubagents(count, scenario == 45)
         return
     end
     // Exact values are covered by the contracts. Consume only the length here
@@ -513,6 +561,8 @@ func main(...) as int
     if name == "tool-replace" then mode = 41 end
     if name == "process-owner" then mode = 42 end
     if name == "mcp-auth" then mode = 43 end
+    if name == "subagent-row" then mode = 44 end
+    if name == "subagent-policy" then mode = 45 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

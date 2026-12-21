@@ -1,0 +1,537 @@
+{
+  "status": "candidate",
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "dev/extlibs/portable.lock.json": "ad6ffd8925fbeecf7253edf336e76a22d17036064af5ce5e549b086376b3a479",
+    "lib/bindings/xwork/README.md": "51577c5d4bbe64c861a33accd17b3de896615760d9e51227fc3111c2baec404e",
+    "lib/bindings/xwork/bench/reference.c": "cb447837c21b61b1bbc1080eb8b640192b666cd17d3511f21782e4f26cc31a3b",
+    "lib/bindings/xwork/bench/workload.xl": "94fd5fe2bc913c44aca5d23b4179912d99da58dd886b8d14c11ecc48b0537f88",
+    "lib/bindings/xwork/examples/subagent_policy.xl": "5d84dc9b51548f35cb1ad921840973cfa345082d29cde0717a937209d91a4c4b",
+    "lib/bindings/xwork/include/xlang_xwork_subagents.h": "c30470f8eec97de73695ccab1493cb60bd9a634f5603363f143f21b8a21f01f3",
+    "lib/bindings/xwork/src/xwork.xl": "4083052b3a4ebe7f18981f1bdc03aa30bc438ee400cb321071af9cfc3af25107",
+    "lib/bindings/xwork/test/allocator/failures.xl": "49dd41694133b7f33c90134a45e1397fbae0dafdc1c8560a2e1874b3b9744e24",
+    "lib/bindings/xwork/test/subagent_policy_contract.xl": "187f1c5f7b5b3e78fc0541d8bccdd4b4ff7cff99d18d0a2a6dede53becb6f042",
+    "tools/check_xwork.py": "c40b9c3646ee42b4bbd3be934613acfaf2ac49664955dc41bdb89cdbc237cbb1",
+    "tools/check_xwork_allocations.py": "d77ede55aa6f99789ce356718148e81713a94f62e8424ebddf92b193dd92451b",
+    "tools/check_xwork_bench.py": "fe2e86d656767c795ac0889522aaad9c0206740ac4cc05370c4cecd0952f7cfa",
+    "tools/test_check_xwork.py": "d9f6c18c392af04b10b0e385409af006fb149261ab3f330f0d74d69e91f51963"
+  },
+  "unchangedInputs": {
+    "dev/extlibs/xrt-integration/upstream.json": "c3573ecc2dc2a3f84e40467b6d223c6ed950c0929fdf3ed07de39530b6cfa0e7",
+    "dev/release-materials/provenance/xrt-http-apps-20261221.json": "16c8640c8c20130fe8b3b5ccb327335f57d0e69a92333af587ca837c5b48b515",
+    "tools/check_xjwt.py": "703751980bdf003e05d22e42fb5b9977132bb6a0c6a6ae8d3e876cb02870c56b",
+    "tools/check_xwork_host.py": "0ffcf1404cbe835ed387974cf8b202efd9929c115c61f5497755fc7dfa25ddd2"
+  },
+  "installed": {
+    "xhttp": "b1bdbae026f548bfde6922368cd899259b860d62b25a3aba3d7bedfdd70117fa",
+    "xhttp-client": "3e11cbee0563444cb7e8ae1d222d6534bab28cdf0a6a86218b4a520558b1e1c1",
+    "xhttp-policy": "3cc069fab1d09a431095c748331de1594fbf31b0030006a295e42b32276ad5f7",
+    "xllm": "be011a1624f3885c097161c5f8ca6242ce2e745dbe053ef8bb22425f500e4908",
+    "xllm-session": "4b9f7e0e09591cae6214fd994cf06bf091f20a461884ef84b2bb79bca6e12a47",
+    "xwork": "7df240543cd75ed95f7af06635b77d8ad1dd17d39e53b002783300c350cdd8f3"
+  },
+  "mapping": {
+    "functions": 198,
+    "unmapped": 0,
+    "bindingSha256": "282ce1f09f1a5871bbf50893c787950d4531d4a01398cb1f4a5d03d0944be98c"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "23ae2651f493a3400daa62adb66ffdedf28955cb713f2ef68ae147faf56ba0d4",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "unitTests": 11,
+    "example": {
+      "check": 1,
+      "jit": 1,
+      "standalone": 1,
+      "stdout": "8 120000 true",
+      "imageSha256": "1ebb04cad9cff4113adf3aa72d719189ab63576adfec504d061bc113243597ee"
+    },
+    "contract": {
+      "check": 1,
+      "jit": 1,
+      "standalone": 6,
+      "stdout": "xwork subagent scalar policies passed",
+      "imageSha256": "72b9ac04a08e227d53529480d25e3e8e82530f4ff103e151f6ec702812d779b9"
+    },
+    "provider": {
+      "scenarios": 46,
+      "jit": 1,
+      "standalone": 6,
+      "stdout": "xwork provider allocation rollback and retry passed",
+      "edit": {
+        "requests": 14,
+        "bytes": 1721,
+        "live": 0,
+        "setupRequests": 14,
+        "setupBytes": 67376
+      },
+      "imageSha256": "c8bc5660088918ef166778fa71be6ed341760976e2af22a68ce641f57de335b2",
+      "benchmarkSha256": "fc272dc5557b6ed1014abcc729b1b219ce5830556fcb41bb07490d0992b53ebb"
+    },
+    "sourceBench": {
+      "pairs": 24,
+      "warm": 160,
+      "measurements": {
+        "subagent-row": {
+          "c": {
+            "medianUs": 3.3709,
+            "allocations": 0
+          },
+          "xlang": {
+            "medianUs": 38.2875,
+            "allocations": 8
+          }
+        },
+        "subagent-policy": {
+          "c": {
+            "medianUs": 3.3262,
+            "allocations": 0
+          },
+          "xlang": {
+            "medianUs": 6.8859,
+            "allocations": 0
+          }
+        },
+        "subagents": {
+          "c": {
+            "medianUs": 245.8541,
+            "allocations": 12
+          },
+          "xlang": {
+            "medianUs": 375.5166,
+            "allocations": 47
+          }
+        }
+      }
+    },
+    "inlineLiteralAllocations": {
+      "subagents": {
+        "c": 12,
+        "xlang": 47
+      },
+      "subagent-row": {
+        "c": 0,
+        "xlang": 11
+      },
+      "subagent-policy": {
+        "c": 0,
+        "xlang": 3
+      }
+    },
+    "native": {
+      "static": {
+        "scenarios": 46,
+        "pairs": 9,
+        "warm": 48,
+        "sameMedianAllocations": 2,
+        "measurements": {
+          "subagent-policy": {
+            "c": {
+              "medianUs": 3.025,
+              "allocations": 0.0
+            },
+            "xlang": {
+              "medianUs": 7.1375,
+              "allocations": 0.0
+            }
+          },
+          "subagent-row": {
+            "c": {
+              "medianUs": 3.1208,
+              "allocations": 0.0
+            },
+            "xlang": {
+              "medianUs": 36.4208,
+              "allocations": 8.0
+            }
+          },
+          "subagents": {
+            "c": {
+              "medianUs": 216.3125,
+              "allocations": 12.0
+            },
+            "xlang": {
+              "medianUs": 402.1,
+              "allocations": 47.0
+            }
+          }
+        },
+        "providers": {
+          "xhttp": "c273253e58b8b24de3b1351e8d39bbe58d48f1c0fb40c5b17b8fc9d30329423b",
+          "xhttp-client": "a0414ba9bd3eec58f60cabc75c910bf380a7378f5378c9769e630c5c07ed0663",
+          "xhttp-policy": "ca2750b4c692ca073b8c8d8bbce38ca741b4b63b30b6a4985f47e0ddd59fb853",
+          "xllm": "5f1a812e64f47b0538a7cb1508c506c54dc94e0e412dc0add230fd3b0f34fb11",
+          "xllm-session": "2cea22bdb286a19db84e7cdb70dc207423681e18dcba0540c0f3045f97175cd1",
+          "xwork": "b7ed2001403b6b4a8d36f0c64787e1fdbb9d83e61263475835ece556af922dd3"
+        },
+        "imageSha256": "58787d796e8cf4d27c158b59aad73a8eab3083199d48b115ad5cba0c318a4a70"
+      },
+      "dynamic": {
+        "scenarios": 46,
+        "pairs": 9,
+        "warm": 48,
+        "sameMedianAllocations": 2,
+        "measurements": {
+          "subagent-policy": {
+            "c": {
+              "medianUs": 3.4563,
+              "allocations": 0.0
+            },
+            "xlang": {
+              "medianUs": 7.1146,
+              "allocations": 0.0
+            }
+          },
+          "subagent-row": {
+            "c": {
+              "medianUs": 3.6042,
+              "allocations": 0.0
+            },
+            "xlang": {
+              "medianUs": 37.5729,
+              "allocations": 8.0
+            }
+          },
+          "subagents": {
+            "c": {
+              "medianUs": 195.8542,
+              "allocations": 12.0
+            },
+            "xlang": {
+              "medianUs": 373.775,
+              "allocations": 47.0
+            }
+          }
+        },
+        "providers": {
+          "xhttp": "ed33e0121f808c5d53ed18f752a562c8d3fddb106005c8c1fdb9fe443704ae2c",
+          "xhttp-client": "d0c22020026940a94421dcb1f9b7a7fc278afdf47093ba90cd205680779e4b2b",
+          "xhttp-policy": "441fd44049d52d3b6bfbff6c429cb2f2acdeb96a9420bf5ac584736a37361755",
+          "xllm": "773562983ad7c91ece924f935f69a2ee9c8d32091c601245899fdbc15e0368c6",
+          "xllm-session": "e5a1cdf7aaeaa2d6f91f60be0c2001772364092c49de096cc413d042588297c8",
+          "xwork": "9aeba9635e59abdbf6f48a4b2c4567f0bb542fe7c8f9fad69e48c6ab434a3c13"
+        },
+        "imageSha256": "22175346def737d04790ffe8353a6d5dc107a0d0a51ff9c8251feed79c9e660a"
+      }
+    }
+  },
+  "nativeEvidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/native166",
+  "nativeEvidenceSha256": {
+    "bench-dynamic/account/report.json": "798700bdd0d94045c4e8851bd222512a2c235dc688a7b56b000bf83da77ffef5",
+    "bench-dynamic/account/samples.jsonl": "205160adf6d6c2b677624b539a84fdccd573f1b5952949399e3b3e5b9a4b6b2a",
+    "bench-dynamic/artifact-miss/report.json": "629b6c2a599655d2648777688c8d4941e1f8948e558fd2c288f28df280265eb2",
+    "bench-dynamic/artifact-miss/samples.jsonl": "eb741b6e66254b1fb55657119c21e38cef82382eb3d3cd69bee79061349fe88a",
+    "bench-dynamic/async-create/report.json": "42c2713dd9b02a4abbfdd0d207b6d502ec1991f406fc325eb6f59289b4c74948",
+    "bench-dynamic/async-create/samples.jsonl": "e1219ed7e51393a3cf08cca5003cc33ce43e9c0cd62cf42dcc3160fd870c22cd",
+    "bench-dynamic/async-wait/report.json": "4d6b149b72c86f4716350667c90bf929d9909f83188c0c6b801a9e9cafffae6b",
+    "bench-dynamic/async-wait/samples.jsonl": "d2ccf4bebe7ddd6b8cecb4e9b78394dadad3d2991f3c69eb7f84655f69440322",
+    "bench-dynamic/batch/report.json": "82b2486d34863bde92ab61938b3966a20bc4411fa9e8f26019d2fe3a4a72d0a8",
+    "bench-dynamic/batch/samples.jsonl": "6708811b2270e52403933ba5e215f9cde8490f5f7df1f20473e39125d690fe08",
+    "bench-dynamic/bound/report.json": "7484871a22583a80f4bba8e781ffe17445c5fd5ef20a0e44fad9807fa05071c4",
+    "bench-dynamic/bound/samples.jsonl": "0d23b7fef610c62c5de993be7b81b33d0c209fd6f29ce533425260ca5f3b9c4b",
+    "bench-dynamic/catalog/report.json": "6d2fa23a542112e8fb7eb375cf2baa6e8a44374b323f8fb45c6c6019bbaed1e0",
+    "bench-dynamic/catalog/samples.jsonl": "92698a82b5bccc2d170e05ddd4f035aa9a79be971efe2d47c87e15cc4a9646e5",
+    "bench-dynamic/config/report.json": "cf99f0fd9357d132873256a565be1afa5daef15472a606deddc2bccef3c948f3",
+    "bench-dynamic/config/samples.jsonl": "c40e384c0e113883807eb000161dc5ab9d9762ccc16a7982d34f33b5a70207ed",
+    "bench-dynamic/definition/report.json": "383ed4d52f9d9aa8313924a17a5694adec0cbd7f4f6e999d34955197c79ed159",
+    "bench-dynamic/definition/samples.jsonl": "4a97dbe94b2ec97e36941cf30d31898918770ac53b17a5e30490abc40fc4b5db",
+    "bench-dynamic/direct/report.json": "a1be29fca96080c3791c0e93d7de634532d131c7e9ea345b03ed9936843da6c6",
+    "bench-dynamic/direct/samples.jsonl": "ba486b491d017997c68f4d1370710ccbf284b7a0292618aa95b1e5c80a66c458",
+    "bench-dynamic/drain/report.json": "f8eefac43a7a06ec4b0a94b1c3cbdc1def17948cb446f1a163fc38a2a5299aa0",
+    "bench-dynamic/drain/samples.jsonl": "5d88e6792db3896fada50710f3129b556c432168741b5cd9d9244d1b6356a54d",
+    "bench-dynamic/driver/report.json": "b1481c77c938f05cbb299a20ddf69fa9e961d48cbc5e23aecb2db5c826894df3",
+    "bench-dynamic/driver/samples.jsonl": "bc1acb385065b4c7c591a3f2013ca7a3078e19ea64bc3275245437ae540217f4",
+    "bench-dynamic/due/report.json": "39cd2cf1e8d7bb045fe7237a6f500411de3f94c9018cc8a24cfdd05a36b603af",
+    "bench-dynamic/due/samples.jsonl": "f81f2de9764c21b8344ecabe70a646b6d4e862cb38eef9d7d0deab88c7460bd9",
+    "bench-dynamic/error/report.json": "e5d191d09debd5f4ee5d2cdc201ce2cd8c280dbea1495ebeb4bc1eddb3a58b6d",
+    "bench-dynamic/error/samples.jsonl": "59a6a9492dbe4cde18821a64e3c8bc71d81ba4204800cf04b2597967f9bfb0d4",
+    "bench-dynamic/executor/report.json": "ce251c7bf574dfba5ac424b00dad05eac7e2a99e470961d9b68cab29fe065fee",
+    "bench-dynamic/executor/samples.jsonl": "9e0cd8012d0f0cc76340a272d283f9b1e513f2abd814454aba872e1fb08c2727",
+    "bench-dynamic/idle/report.json": "37eab8abc8e24992ac04c2376b9c1b48a3acab9c2059e2195a7a338db8febbdd",
+    "bench-dynamic/idle/samples.jsonl": "032df092eef0ef596fe5e27f126bbe476efe878b6cdb9d04f8f9aa7efc1cc067",
+    "bench-dynamic/image/report.json": "590915d8c58cee114439f59da3f62b7814539c6fc1b88c0e74ca752d0d3b88ad",
+    "bench-dynamic/image/samples.jsonl": "147dce21ab1b9321d4e2687c3679b4bd309816942eac3e9eb9f5524bd66f36ca",
+    "bench-dynamic/inputs.json": "c68a2d2be3ec4d339164b1164cde9bd95a61419a961f19eb237947b7bd13e55d",
+    "bench-dynamic/job/report.json": "381f6912f82a95a67458937009a358cace0e50f645b0fea65896ebeed43f4668",
+    "bench-dynamic/job/samples.jsonl": "fc953ffcb72340a005aee7d7633af48adb7fe30026af9d599bcefcb1fce2bca5",
+    "bench-dynamic/mcp-auth/report.json": "0709e0d8a2d5440bf4ecfe256f76c560fb867c4b31d9e74a454c09205cec455a",
+    "bench-dynamic/mcp-auth/samples.jsonl": "7fed183b0bdab678b475ea4ded9c5d1f099389e90e8c002c1e3d410de61e1165",
+    "bench-dynamic/mcp-server/report.json": "bfd53ce6d0292efc9f4c5259450b7ffaba2fa2619dc19b79e61e1e35bc709149",
+    "bench-dynamic/mcp-server/samples.jsonl": "82734bd0fbf9dc947f7a5b29cf40d4c72a8aae983a619833ffcdd7a11cbb85b7",
+    "bench-dynamic/mcp-stdio/report.json": "c6a30f3a6c44dac628026d0a335d327b0ab493e04e2db23025df14273ffbfe36",
+    "bench-dynamic/mcp-stdio/samples.jsonl": "a5d64629c18ac70c46527277cac1655d6a7566bf734baed33d81ca503debe8ab",
+    "bench-dynamic/notices/report.json": "4061884d5c760bc280a419e51181a15c30511b28b333358adceac337f64c5e09",
+    "bench-dynamic/notices/samples.jsonl": "b4592b929850fb551c619e95bcbbe4088219d795e1910a8d61c2e66ef4fa8673",
+    "bench-dynamic/preview/report.json": "dff11b1cd15adef58227b4d9b3a46d9c8aa5957887e1854c4edab736714ead29",
+    "bench-dynamic/preview/samples.jsonl": "01b68f2a20ed25415f7cd934e7a769c9619b8154cbc548fa86a3c809f2a0cd18",
+    "bench-dynamic/process-owner/report.json": "eca54c9d33617c970a345a9c3839f45351519281afd87928e5342fa4f1ad51b1",
+    "bench-dynamic/process-owner/samples.jsonl": "1dfdc509992f040d01746c40364d5d08d052faa2fcd07caaaeb8c818af04119c",
+    "bench-dynamic/recovery/report.json": "e36a5ddb9aab87acd839ddb2ccdf5668f25e0a11cb815f6773217bd38ddbffbf",
+    "bench-dynamic/recovery/samples.jsonl": "80edbda4c193d4746e29384f19015d5732d2eb91036835db4659439c14bfe710",
+    "bench-dynamic/recurrence/report.json": "d0acf8a3d7c5cce1f51a7d5dc80aa5789766ebd312422930b22fe5cc61f52123",
+    "bench-dynamic/recurrence/samples.jsonl": "994763d85df432feecd8638d896e5ac90ec24d8e92a6147a16e79ededd3d809d",
+    "bench-dynamic/register/report.json": "b43495ad88fda14e0bc8f611fda3af8fa99c5dd225e2fddf51a86d8e5924094c",
+    "bench-dynamic/register/samples.jsonl": "13089ed114f049fb4d94a4d4d3a5375c5321e150d2ce8ecd83e2f90dc7b545fc",
+    "bench-dynamic/restore/report.json": "bb3f2292c70aa0d609c8370d340525e235ce295956dbc1d0c38083d4567102da",
+    "bench-dynamic/restore/samples.jsonl": "22943dce58efedf3841f5b2d462f57215655e2c2a9ecffbe751c52b0e193ad51",
+    "bench-dynamic/resume/report.json": "224974f01d8063df6f9e0c4aeda9931dd74dac5b7bab753577627e9da20d20a1",
+    "bench-dynamic/resume/samples.jsonl": "89d4f6472b5135d440e0b366af2282d9d388b6a9e9f200e42e5152b8301c4f8d",
+    "bench-dynamic/resume-turn/report.json": "d37f0aaf3f4141bdf7d364df0cb98d20f45e9ccef36523ed894ab5b1f9dcfd44",
+    "bench-dynamic/resume-turn/samples.jsonl": "b47d5445fb7a09533c7d6f8c0bfc5cbb1dc7db675c2df4960d10476e4778df21",
+    "bench-dynamic/rollback/report.json": "e7f84dcd1da0ad9fb38502b288936afb9ef2a7cde7e03159169ba3b3919a8ed5",
+    "bench-dynamic/rollback/samples.jsonl": "0c48254ad6c51b863040d3b0faf075a6a8ca9d54d15f1904c3e895ce5f6a2878",
+    "bench-dynamic/run/report.json": "44e34badf239aa784085ad206f1db95afe8bac046350a8992263cd9a652116e8",
+    "bench-dynamic/run/samples.jsonl": "8f0ccfa15ca8debb77dbfec182fd528d354f9fd5e170a6f1b11e104f1d7a926c",
+    "bench-dynamic/runtime/report.json": "8f350c4298b8cf3ae270e6c37e5135ec8d0a3fc4daefbadeadff93511d982bcb",
+    "bench-dynamic/runtime/samples.jsonl": "849ba496cddc4a6e5b2db5fa8549fbb0787750c749c27df28731511794e7316b",
+    "bench-dynamic/scope/report.json": "4f38a0190a1e745b29831699f41222e7d6265346a3633354ff49c6731c4e59ea",
+    "bench-dynamic/scope/samples.jsonl": "834da752b4294f1968ca9eb0753130ca713413ea55c7e8953b1981fe80125058",
+    "bench-dynamic/serial/report.json": "46827ace4050b49854c7960b1dd749da0cd1f3c38fff10f5e835a42099c65098",
+    "bench-dynamic/serial/samples.jsonl": "4f2bbc0afe0b577ec09fc3c3cca85d6dc437d311997a78af1f098c83cdf31313",
+    "bench-dynamic/snapshots/report.json": "dac0457de5f28c46a78a951f024a54b5004230fb49d2488c22b32613afd146f6",
+    "bench-dynamic/snapshots/samples.jsonl": "ee1f0e9d8068aa311f7aecf46ff3235bcd3cbb7bc0411fceff3007fd3531a088",
+    "bench-dynamic/store/report.json": "c461a50f7e05fe8b53971386bdf911cdeed467415cf2705e0c20e04a4049afef",
+    "bench-dynamic/store/samples.jsonl": "38c2de99894d2b8309379dbed68547ec889ede3dd4ab3502f001f3d5e95792e8",
+    "bench-dynamic/subagent-policy/report.json": "f14150feb30d5ba9916290f85e505404d8e5f7c17e40e4db1cf873f9244ec355",
+    "bench-dynamic/subagent-policy/samples.jsonl": "5d1c837751b4d2e06c6531cb09f859c9ab32c2e47b8904eea9150bb7d5de4be7",
+    "bench-dynamic/subagent-row/report.json": "2ff563ea69ef621833aea47990862a95804550b533d7b59fecb0c01fef1df7f0",
+    "bench-dynamic/subagent-row/samples.jsonl": "5f249900db0daf389201b4e76e4ff9cdf300cb9e432f485b60c129540afb94b7",
+    "bench-dynamic/subagents/report.json": "5dc33638bed7afcec6b90a5023123a1c4e5d008ab8c3ca2934af1f3c5b9e7c5e",
+    "bench-dynamic/subagents/samples.jsonl": "61bb769ed5b9b5fc960a8c53bf33e67748125db6021d0b5ec9687af7e3eee6cb",
+    "bench-dynamic/text/report.json": "0a0d894c1234846db5496362e8048506650edfa4f00eef65a4771fd4324f7734",
+    "bench-dynamic/text/samples.jsonl": "4bd5b171ef1e8cd54a8c37803d9f41c54d66d9cb2454657365cee505b96dac08",
+    "bench-dynamic/tool-register/report.json": "b778159f468d305b439dad23115a869128db3c325a5486e9fd3397804307aa16",
+    "bench-dynamic/tool-register/samples.jsonl": "4ab573972a28244b92219e38180561b2896c8995f9df8130b54e68423b5f62fc",
+    "bench-dynamic/tool-replace/report.json": "9b2edd90320f5a72f5ff96e5b0abcb88a1d10ccd0e716cb98ddfc56e3fa24b45",
+    "bench-dynamic/tool-replace/samples.jsonl": "90ebb47fabcda2520cb39db7742fd4e2d7d3d594ffed0ba1cdb0bc9d9cc6ddb7",
+    "bench-dynamic/wait/report.json": "48a2ceac020b1fbd20b51bae9a6c97fa9a14890352bfb3b691f55f97c3177211",
+    "bench-dynamic/wait/samples.jsonl": "d1c02f02d1085629f7c2b6e227757fb86d8a9e89ecddc34d3fbc74cbda51da8b",
+    "bench-dynamic/watch/report.json": "3fc84ca288adda5573b3a532378514d2fedee998df2bd4eeaf19f216d2f0c7a9",
+    "bench-dynamic/watch/samples.jsonl": "d6fef4422a2ffaa950c4a4c8876b9ae885324cf2068bc3d74444555f805b59f6",
+    "bench-dynamic/window/report.json": "3603bdeeab56e2bd1fc4ab598fb08af26e364dac5e846f0eb3a8c89e80322e36",
+    "bench-dynamic/window/samples.jsonl": "49a484ef6048345fc4170707c4880439c1b8e4c30e280100b17a9e51533411ee",
+    "bench-static/account/report.json": "c74768a81e0029daa25f15f38fad492fa8b3b47db9f3fb6487997ee2be0a43d3",
+    "bench-static/account/samples.jsonl": "6087d58a358906d1670eb966feb443639d18ed1835e7841f2a02f904545f5420",
+    "bench-static/artifact-miss/report.json": "d967468bcb01b601b6caa52f765e191b82474128c948f4f45c525c57b8c98991",
+    "bench-static/artifact-miss/samples.jsonl": "3ee5cbb1447299f3c30e47fa30154eee6ae29a2ad4522d4722817af1fe428e98",
+    "bench-static/async-create/report.json": "3a6a2757c71503ec9787567eb7515c2bcfd64fddbdb95d73eec4bac205771d3f",
+    "bench-static/async-create/samples.jsonl": "674d0d69c956e6c7407e98833f37eedf689871041f91834e88a99d5332621db4",
+    "bench-static/async-wait/report.json": "e617b1b178b0f6ee21a3ebbbc55034f128d1a4c69f8d10fcc208d2b6f66fa52d",
+    "bench-static/async-wait/samples.jsonl": "5e1101f085a089f852c293a1e477ab1089a6b2d1087a4e9d8f948c63ad605749",
+    "bench-static/batch/report.json": "7bcecd086058ebfc006d7cea709a5fd5a3ccb8329220507900b9a259aeb191c7",
+    "bench-static/batch/samples.jsonl": "e7c56bd546af1868c504215fa3e7477876fb6c446b5b85d104136025bf3ac168",
+    "bench-static/bound/report.json": "5090f4befc9551b2a33dd8863b9d4f8f3c30a396145b31ee3c41d4cd9f3e54c8",
+    "bench-static/bound/samples.jsonl": "0444829752a6fdf3b9ffde204a3099c68918b6ad2a33b52398cb678675027a3b",
+    "bench-static/catalog/report.json": "123b273fae0f228c978b8fc2a296c4153dbe6d9b7cb89f26325243c27c7c37eb",
+    "bench-static/catalog/samples.jsonl": "856dad2629495b0e778b280d78d5b65b9b57bc6c1f837258c400e7c93e8c1e80",
+    "bench-static/config/report.json": "975febd3e94b4d651e733465e2f09744694a75c01cc79c75d8c70ca80b80e952",
+    "bench-static/config/samples.jsonl": "247336c217aa4adf3c1eac507399654a3edf6849fd4cc99ba647534a3fee6455",
+    "bench-static/definition/report.json": "51665c7a9bdd55caffa1e64558288a8fbdb4f8e0529ef7eaea6893b96caa08da",
+    "bench-static/definition/samples.jsonl": "4405da0088b9fa88eb4c5a335d9f4c02097023d401e374f55bdad3a95262df19",
+    "bench-static/direct/report.json": "115c49c8a0341018cf634f70acb9a4ffab821ea49e0c96cccca93865da3d87d3",
+    "bench-static/direct/samples.jsonl": "c56d1fb0fb9d952ed49f880442a9f2f45f5fe0892a003675de5353e612205223",
+    "bench-static/drain/report.json": "54b10b96e76b63df6496785a3a2e84f12e7fe8d931779548d59f118dc2404129",
+    "bench-static/drain/samples.jsonl": "809896f12c595d8f7ed32294aa26ac8f92ba000fec59e544c3343c1ef171fbf3",
+    "bench-static/driver/report.json": "bd0c35aa8a91379f16331d285495483274697cf44079f867310fc3d45b0d0a3b",
+    "bench-static/driver/samples.jsonl": "3069757a7a2dab38819e6a874d865cb92dc0ef1a6749a4e5aa0dd1d563bdb0af",
+    "bench-static/due/report.json": "fa869418b421609e69b5d83ecc1a672f8cc98532ea859b89e801a19297f0e6d7",
+    "bench-static/due/samples.jsonl": "2bd6f519ec317141b7888ecc2064067e06a9a10646cf25aeeb3930c9748909ff",
+    "bench-static/error/report.json": "6f934c2e896b24cb234d58edfc71df58785493193aa2ba8404f7d34d6bbf3bee",
+    "bench-static/error/samples.jsonl": "ada9d72151afee15412dd1917c7a02d826df1816c4577909e276bcf72e6c9f39",
+    "bench-static/executor/report.json": "59fac912cedfa2e38601657a3e9f92a2ba15831c3e051273b8cb71e2371c4739",
+    "bench-static/executor/samples.jsonl": "3807494dc57ff9dd9e81b0801811ceae52cc262814ffd09c0e3903fc2d54a995",
+    "bench-static/idle/report.json": "34958f955b1e5dc3a7986aa043abc85031c6445be910daf0b3fd65b9871fa805",
+    "bench-static/idle/samples.jsonl": "3e633c30d00dcdb202d14be376d0b2fe514ab01e2cf4b415635833c45bfd917b",
+    "bench-static/image/report.json": "32f2c955991e343de924099f3f02d1fbc23b0b84c882d70408431ca5ddc9df7d",
+    "bench-static/image/samples.jsonl": "25e0d62d0df3929468135a5eb5fa8930c31cd3c5504b8bedab528d3f57308993",
+    "bench-static/inputs.json": "f3696e23887cf12318c17f3f8489678e3cf5fe58b89d2a6bce2f421465c1ed9a",
+    "bench-static/job/report.json": "9afdf692ab955188ddf3fbfb2b0476aae9acca55052a521543adba6f254d3b41",
+    "bench-static/job/samples.jsonl": "44ddfcac27d47cc2eb76e36ecdfd57889cfcaf97e813c9819403bc3976608ef5",
+    "bench-static/mcp-auth/report.json": "c6e7c1d97d22848676232c11ae8cc58518fca7ef7bd11033caf956cce9bf3e75",
+    "bench-static/mcp-auth/samples.jsonl": "9fd0f768e73dc7fca8a21d347da0b8eb0987ceae88c6ac36db7cb1f0f4530c47",
+    "bench-static/mcp-server/report.json": "a9a46a3216babaaf4f2f747462be61e97c894216d748395af226e3ad01f88402",
+    "bench-static/mcp-server/samples.jsonl": "1c7896e8db504d1980929e4f1b5ddeaf294321dfa16e0e6fadaa12220ca360b1",
+    "bench-static/mcp-stdio/report.json": "b5983ac99d34f59f975a5c34cab6a0c7e73b377351e6cd44e98141279ceb9d12",
+    "bench-static/mcp-stdio/samples.jsonl": "3fb278bbcd292e8b78da1909d7b3f875684d0319367089eb3b4d8591832af1a8",
+    "bench-static/notices/report.json": "3a0f6fa82ad807a3fa2c89afe6718de1b1c25ea87a16cb8c0f6f81a488e626e0",
+    "bench-static/notices/samples.jsonl": "d0bd25ccd3cd956bc632a0957b55fd1b362f380af0d7dc6c4c99ac07116515cb",
+    "bench-static/preview/report.json": "c0c48754143ae67aeb80cc922a30e0fe0d991b7315b8b801cdea1308f9ec1431",
+    "bench-static/preview/samples.jsonl": "5cbcea25ae02d758d300df188a64a24a5299884ddd0fbaa658aa87d6dffabff8",
+    "bench-static/process-owner/report.json": "16dd118af5dab87a5ca996508a1dbb8ece97aec518ab8a548bee990e65e52d8f",
+    "bench-static/process-owner/samples.jsonl": "55be1b35254f2bb819eb44c38ca042871198399ea3b3fe5b10eb7db6bb64a443",
+    "bench-static/recovery/report.json": "fdca965bb95846012155bfd20d47db8a6dc1200a675599e4c56e41e2b2dab2e5",
+    "bench-static/recovery/samples.jsonl": "c810fe6afb2a28ab6686b670fd3a0e26d394d3984c965a1c540864d8e522cbd4",
+    "bench-static/recurrence/report.json": "35c2be93e6d19afb05d63b1533238de208fc10b68a8458f40e4b6f930fadca86",
+    "bench-static/recurrence/samples.jsonl": "9dd9ee7797dda698f05f8b9e40bbc654296393fb0edbac93d4dc995d010a91b9",
+    "bench-static/register/report.json": "a0764d1ea519f947446345b27cae0ef20fec764b152d4b4c398536a544a01f3a",
+    "bench-static/register/samples.jsonl": "d6994463fcbc51c42e978442be4722e57956d577798388b9fb713729d477be17",
+    "bench-static/restore/report.json": "2eea2de7778efc51c9b13786faf6939fecb65f1b72e1b5922db1c43cb2315318",
+    "bench-static/restore/samples.jsonl": "daba8f8e3cf0b9293312dc7d25a745c6cc2373db3eb473eaa8c53cf939dbc591",
+    "bench-static/resume/report.json": "f276cf446ab5ab7c18bb0c21afc7c942a7b1bcadc7e79f13e9aa41ddc7cd702f",
+    "bench-static/resume/samples.jsonl": "2b5e1be67e9bfb4bad334c87e1084501ce1d10808a09863bad754d406421ebcc",
+    "bench-static/resume-turn/report.json": "f3ab63706c4d5906b7d6f87a656ca2e943985817d696b039b23e37b078d906ee",
+    "bench-static/resume-turn/samples.jsonl": "db335df5a957fd1b2ca3fa193be0dcb17bc14a16641c6ee4be8420e637dbf01e",
+    "bench-static/rollback/report.json": "a43909b6d2d58f5716e799609003fb6cfa830e8af496ead1ddb9077299b3cd86",
+    "bench-static/rollback/samples.jsonl": "b381134b28d96761a3dfaa43cb4aa95f4c2fafec3fe1da250a866caaf86cd700",
+    "bench-static/run/report.json": "b470c30c5c901f5d743fe02c9830406f58990f8318ad77ec33c40ea3d8f6a3f2",
+    "bench-static/run/samples.jsonl": "3bb8f135cd4d0f4c274ace0ee3190ef8500c04a3ef26ad2646d26bc2983f1216",
+    "bench-static/runtime/report.json": "c3b24e101bce1dc22fa236bb38c53becac390c392eb10c377f1c688545a3c9e1",
+    "bench-static/runtime/samples.jsonl": "c8cd95521c0ffb0f4d23a7b7ad4b0a2e0fcc6ffdd2778e4aab44cc16a3213704",
+    "bench-static/scope/report.json": "41c8b484ce45e25f09c5c3518ff71f7d91d8d9ec3e58d8cbbfa66ee2f7205792",
+    "bench-static/scope/samples.jsonl": "1636f7541f95e9ad448d8ffbcbde0896e85ba3a6c667411b147b86c9321f3ce5",
+    "bench-static/serial/report.json": "9b140477b2d2820fab33ebccb98168e66e964a05554184260ff648942cf6b66f",
+    "bench-static/serial/samples.jsonl": "9efe7559fc9527e645d6d7d7b30995d28fad4bc108a2dc1d8503683047109b04",
+    "bench-static/snapshots/report.json": "1b9cd54c30a58aa10ef11b633c25c2b03096ed4a546491424274f2d66c9f468c",
+    "bench-static/snapshots/samples.jsonl": "d530850a6b6706dc33ea1a7a96644c95cd9f7a5e829e65b1d4fb623a6499e2e8",
+    "bench-static/store/report.json": "b7b5eff0547e89d7a4dae6298e733cef0da998df491f0e3cad8a0dcbbed6fb7c",
+    "bench-static/store/samples.jsonl": "ed4cccf49aedfb95034a968334f5aa13d79902db94a18a0c9a608a6bed01bbe7",
+    "bench-static/subagent-policy/report.json": "eba9577133755616e7a64ddb5db2f22678746d02c72b0f306e5ba9571cfcd2cf",
+    "bench-static/subagent-policy/samples.jsonl": "7b774ede2f1f3ad71037a38a3f028e33b951cc1daf95159946b69bcbb8fa0ca4",
+    "bench-static/subagent-row/report.json": "d077778a49d2ae63f52cf70aee88d9277b1680f2ec8cdf9e0da3630d7de07be3",
+    "bench-static/subagent-row/samples.jsonl": "3aae8b060dba36e8c39ae504698a5c4e1a5c14bc556e235457906e7922ea3ce1",
+    "bench-static/subagents/report.json": "808876d1c168243a78f0a61723eaaf318d1e9a92e98bd9550a0cb551aa7be822",
+    "bench-static/subagents/samples.jsonl": "50621c9de1574ef36140426a73165fc1807352c4cee7c2658d8a04c8bbb41ff1",
+    "bench-static/text/report.json": "476edfbc72a6a79aa4979018ae4cf364f6c511545ea81f7861b136c90a35785d",
+    "bench-static/text/samples.jsonl": "46a99ca3cde15ec096372daacec08c242adda0f578cf7b78558dd03b8a2408e2",
+    "bench-static/tool-register/report.json": "c1c179e4bfbfba4ac3dfbeb3dfd8798abc5ebfa8e91cf783561266de9c3c1d6d",
+    "bench-static/tool-register/samples.jsonl": "628c5abc756f2494d8ac3c95b8bc275dacb0df9007cd93a99de436f3da5f6edb",
+    "bench-static/tool-replace/report.json": "ec60d9b499ee3f39d1ce5df44feb198f63655dcc98173266ef1969c51a80bc9e",
+    "bench-static/tool-replace/samples.jsonl": "d99e6c390dadfe67bbb69bb9c0c5c948056e67fb397ad1cb16225b2073b24c88",
+    "bench-static/wait/report.json": "b7904dd46f36e449c9baa0040b3a5537f99356f241772ad7884b78077827cac6",
+    "bench-static/wait/samples.jsonl": "6dcbd9b0efd7306354884adfce4b1b2b1669f0f7eb29babf57c642f862278fb4",
+    "bench-static/watch/report.json": "59ddab583e0c44e4daf7308bea4a330f2d15e752a7a4dcf1086fc1232de62ae3",
+    "bench-static/watch/samples.jsonl": "5a82ad211991315533fefdab3b5b7398805b1c7c0a49986788f940ace2ff53b5",
+    "bench-static/window/report.json": "4e2b80748ad2048b12442aba9aecff9266142f79351c758a87c2ddb1cd7c3207",
+    "bench-static/window/samples.jsonl": "ec41bdc886ff2132a59b9d86a997f1e381b13b84f11c9d8442ce116f96a409f9",
+    "build/xhttp/build.json": "ed5520052d83f727fcc4c793a1bcfcd6fb37e370bae3c3ab3a5610b768d9e7ce",
+    "build/xhttp-client/build.json": "506d3ce5a27409e06256fc26be3ee44b1c250a82cf48dc437a24034aee69e10e",
+    "build/xhttp-policy/build.json": "901f90a46f124858ca6fad9c27847e7f6bb3efb6b017a837bcd44e13c4365b64",
+    "build/xllm/build.json": "97d24b9c440b07e7e6d9a66cc43de05b99cd2fc52e858d4d681115b8e84cf6fd",
+    "build/xllm-session/build.json": "3089f3fde144f1febd6592c678f32794430f2ea3e181f566a81382ef18b0ba41",
+    "build/xwork/build.json": "664ce6f8a203f6eeff77e0c9a792f27dd2542df51e0deca5314813026627ef68"
+  },
+  "linuxQemu": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "6cd1ad1bc7aa211633c3cbc7def45cf4bc4cdcb1272c0ceb01f4b5475111d11f",
+      "libxl.so": "daf1fbb66dd2fdda5e611ff478a9ccf4be8f02a1d85c2526b1a6a3bf2a65e327"
+    },
+    "example": {
+      "check": 1,
+      "jit": 1,
+      "standalone": 6,
+      "stdout": "8 120000 true",
+      "imageSha256": "7f2d67102da7b127fa97e7387f0eaf18bf1d719187598fc9b85b95ac8607683c",
+      "inputsSha256": "4905927e2eab2cdcfb84883a7ec28217e088f06242b67fe1ad9800d33d6229b8"
+    },
+    "contract": {
+      "check": 1,
+      "jit": 1,
+      "standalone": 6,
+      "stdout": "xwork subagent scalar policies passed",
+      "imageSha256": "bb7c453df53eae53edbcaf7dbbe7815105b2d386c27ecd2fb2a718cc4fa310f7",
+      "inputsSha256": "7dd4c09a2f1615b63c3322b4eb7019c1a232c904f9147b5d77f623de85ca1166"
+    },
+    "sourceBench": {
+      "pairs": 8,
+      "warm": 160,
+      "measurements": {
+        "subagent-row": {
+          "c": {
+            "medianUs": 56.8744,
+            "allocations": 0
+          },
+          "xlang": {
+            "medianUs": 1026.8019,
+            "allocations": 8
+          }
+        },
+        "subagent-policy": {
+          "c": {
+            "medianUs": 55.6309,
+            "allocations": 0
+          },
+          "xlang": {
+            "medianUs": 189.3391,
+            "allocations": 0
+          }
+        },
+        "subagents": {
+          "c": {
+            "medianUs": 952.4672,
+            "allocations": 9
+          },
+          "xlang": {
+            "medianUs": 5856.6109,
+            "allocations": 44
+          }
+        }
+      },
+      "imageSha256": "b383309f1ce33d58da45da076613ab4903e5a094c357d4926b944b252900277e",
+      "inputsSha256": "f0cdb2ab63d5d1bf52bd089be3aac1c0c42a8aae62bf7aa73d4c70bf9e43c09c"
+    },
+    "provider": {
+      "scenarios": 46,
+      "jit": 1,
+      "standalone": 6,
+      "stdout": "xwork provider allocation rollback and retry passed",
+      "edit": {
+        "requests": 14,
+        "bytes": 1721,
+        "live": 0,
+        "setupRequests": 14,
+        "setupBytes": 67238
+      },
+      "imageSha256": "6b61c63489a57aebb8a0c8b2f01bee794db030f540832d7253241e2edd013ad9",
+      "benchmarkSha256": "e5b7bad81046e293b35f1f4c30f5b80b9f86a2605c19e622a2bdff5dc67c70ab"
+    }
+  },
+  "scope": "Read scalar policy values while holding the catalog and return an independent value. No model calls. Timings are paired comparisons within each platform. The edit workloads reuse immutable strings and exclude fixed setup. XRT heap counters differ from provider-internal requests. The scalar path removes the measured per-edit heap allocations but has remaining execution time overhead. The full object path and fresh setup still allocate. Linux uses QEMU and the source package. Native static and dynamic comparisons were conducted on Windows.",
+  "evidenceRoot": "%LOCALAPPDATA%/xlang-dev-materials/xrt25/ssh19/core61",
+  "evidenceSha256": {
+    "guest163/boot.py": "c691c73e4ade9e06fb97e719de1f409297283a03c178d89158d770c9d4f7189d",
+    "guest163/image.log": "caa17c974f56aaa38a6da0360c69c2b0fea59498a99b8d3579f32151af000c7d",
+    "guest163/image.py": "87387c59ea98782496e52a96f9aa50c844297c4c1e91ccc51fb85e14024023f8",
+    "guest163/qualify.py": "e295d0b56bf44db36e7922d3f07af046a8f29e15664c7e222806215330bc3192",
+    "guest163/vm.log": "537645ac3db5504d73d963d1160828e895b565b36f7db3b30f491cdc1e881b41",
+    "policies163/audit/report.json": "486b65a2984679cb7b41186b51e3bac4c2df3d89e713104f2cb1c7853ac44b90",
+    "policies163/audit.log": "fe8e7d67e3b6fc5eb8be61c8c4cc8591ff1c46959b4d769829c3c0e6af39f605",
+    "policies163/bench-result.log": "bd814188f349e8f7e512212778f830326652ddb34fe435cf6e6932de9673ea68",
+    "policies163/bench163.py": "ca811145c92465ef779d4701bc767d8808df9e696c9cfeae867fdde016d05e27",
+    "policies163/contract-check.log": "9f2a59a60e65fbcd5a3e1b7248adf92890ce3a32b19e43fb4751c2657196de13",
+    "policies163/contract-jit.log": "8460884ae3649f8aca01f3ecd2046491af79cddcbabe24f178a0b2047f01638c",
+    "policies163/contract-run.log": "359d125edeab87832cb5065b3e289ebffa0bbd87783c9f4a5726d1d5df76eb76",
+    "policies163/contract.json": "dab4bdd0b20bd3339674298cc059aa62c1adb3b120f713706d8edb6081ad788d",
+    "policies163/examples-check.log": "9f2a59a60e65fbcd5a3e1b7248adf92890ce3a32b19e43fb4751c2657196de13",
+    "policies163/examples-jit.log": "fa4c6905cdc3a840698c0c7da00b3cf710ee1f5758182f09d291acc5e0836712",
+    "policies163/examples-run.log": "fa4c6905cdc3a840698c0c7da00b3cf710ee1f5758182f09d291acc5e0836712",
+    "policies163/examples.json": "16c9ce07af061946a1bc1b7907d977af06ff3d429a76c27faa8143ce798b63bc",
+    "policies163/literal.xl": "570b10e55cd59af7ab0e7afe1733ec0a4cd213840925dcf216ed19a5d32c760f",
+    "policies163/measure.json": "9f120d70659c2331577d9d626834e7a0162157b7bff703b665b7b7a9020cb8b5",
+    "policies163/prepared.json": "1f17091d1ecd6965a50bebf2e674e6b107e26f89a71c8c50cd44e444a8136e2b",
+    "policies163/prepared.xl": "94fd5fe2bc913c44aca5d23b4179912d99da58dd886b8d14c11ecc48b0537f88",
+    "policies163/requests2/count-inputs.json": "72050c9064f53c95a26702746acaa87218ff16a2aeb02e9ebbd0f99696806f69",
+    "policies163/requests2/inputs.json": "de6d75a74d656c42853dcea428fd61dbc435c541683363a0a10f23b4de1a663e",
+    "policies163/requests2/report.json": "38ccd43c5cc2fc8396bc8b19fcda74a05e859575ca675396a842120dbfc6f5c4",
+    "policies163/requests2.log": "bc650956c1773db5027487939a1c2cc16d2c284a019566f8cd4fe6b1085cc003",
+    "policies163/subagent-policy-c.log": "d962fb80f995ebf76f677848b601017922fbd6007f41943c634459289e51b8f4",
+    "policies163/subagent-policy-xlang.log": "374588b538547c8deacb7ca7a6d4243286273d370e1a84a50b0c64217b4d5348",
+    "policies163/subagent-row-c.log": "2f7d178b99b5bbfbdc2e2d19286022bde7c87296a68022aa67fe6eb94d4f72c1",
+    "policies163/subagent-row-xlang.log": "903f7269f3bbebda614f26a89a8f025722f0eed6216175d8a32c33d8aa41270e",
+    "policies163/subagents-c.log": "437124625df5e52f14b5ec4041c124047a42d59ab48fa11073297ec7abe18e0f",
+    "policies163/subagents-xlang.log": "6306c4efc386cdb3aded019c85401337836f7ea6d8563fae6b2ca97238a0e27f",
+    "policies163/tests1.log": "01d9ec9934693ac37ac747c3217422d7a724ca27ca76979ce4a9e074bd0b6aa3",
+    "policies163/trace.c": "5ac4642d5a1069e30d150292deb81b2bd9de53d3a2b9540eb02dee9b322fdf7e"
+  }
+}

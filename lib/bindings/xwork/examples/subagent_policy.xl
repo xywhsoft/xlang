@@ -1,0 +1,28 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    // 使用默认配置替换整个目录，此处只发布一个只读子智能体。
+    assert agent.replaceSubagentDefinitions(issue, "reader", "检查书目", "只读检查书目")
+    auto policy = agent.subagentPolicyAt(c_size(0))
+    agent.close()
+    session.close()
+    issue.close()
+
+    // 返回值只含数值和布尔字段，在代理关闭后仍可使用。
+    assert policy.ok
+    println(policy.maxTurns, policy.timeoutMs, policy.readOnly)
+    return 0
+end

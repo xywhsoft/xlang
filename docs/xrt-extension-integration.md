@@ -4439,3 +4439,18 @@ python tools/check_xrt_mqtt_kit.py --xl "$trial/xl.exe" --out build/xrt-mqtt-run
 `check_xrt_http_apps.py` 现在同时支持源码包与带静态归档的原生包。每个应用都要从安装目录读取预期的依赖清单。自动链接选取静态变体时，验收程序还会核对变体版本、ABI、依赖、归档文件和 xl 记录的输入摘要。
 
 在 Windows 的两套隔离 SDK 上，6 个应用分别通过检查、JIT 和独立 AOT。原生包这一轮共核对 13 次归档引用，涉及 XHTTP、XHTTP-Client、XHTTP-Policy 和 XHTTP-Server。4 项单元测试覆盖多余清单、构建输入漂移、归档替换和变体不兼容。详见[两套 SDK 的实测记录](../dev/release-materials/provenance/xrt-http-app-archives-20261221.json)。
+
+## 2026-12-21 XWORK 子智能体的只读策略值
+
+[子智能体策略范例](../lib/bindings/xwork/examples/subagent_policy.xl) 通过默认配置重载替换整个目录，再用 `agent.subagentPolicyAt(index)` 读取标量。若要观察同一代目录的多行，先取目录快照，再用 `catalog.policyAt(index)`。返回值只含数字和布尔字段，关闭代理和快照后仍有效。读取失败时 `ok` 为假，其余字段清零。名称、说明和工具列表仍通过完整定义读取。
+
+Windows 与 Linux x64 QEMU 均通过范例、契约、分配失败回滚和重试检查。198 个上游函数仍全部映射。两边的 46 项底层分配对照都与手写 C 一致。其中重复编辑子智能体目录时，两边每次操作均请求 14 次、合计 1,721 字节，结束后没有存活分配。初始化单独计数。
+
+Windows 原生库另测整个程序的 XRT 堆分配。两种链接方式各有 2 项的分配中位数与 C 相同，其余 44 项仍有差额。下表给出复用输入字符串、排除固定初始化的热运行结果，每组 9 对，每对重复 48 次。
+
+| 链接方式 | xlang 完整定义 | xlang 策略值 | 手写 C 策略值 |
+| --- | ---: | ---: | ---: |
+| 静态 | 36.42 µs / 8 次 | 7.14 µs / 0 次 | 3.02 µs / 0 次 |
+| 动态 | 37.57 µs / 8 次 | 7.11 µs / 0 次 | 3.46 µs / 0 次 |
+
+若在循环中重新构造三个输入字符串，源码版策略值路径仍有三次分配。上述结果仅说明复用输入后的标量路径消除了实测额外堆分配，耗时仍高于 C。详见[源码与原生库对照记录](../dev/release-materials/provenance/xrt-subagent-policy-20261221.json)。

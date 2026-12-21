@@ -89,6 +89,16 @@ static inline bool xl6WorkReplaceOne(XL6WorkAgent* agent, const xwork_subagent_d
     return xworkAgentReplaceSubagentDefinitions(agent->native, &row, 1, issue);
 }
 
+/* Default settings have no owned lists. Use the upstream initializer so
+ * future defaults stay in sync with an explicitly opened configuration. */
+static inline bool xl6WorkReplaceDefault(XL6WorkAgent* agent, xwork_error* issue, const XL6WorkSubagentText* text)
+{
+    xwork_subagent_definition_config row;
+    xworkSubagentDefinitionConfigInit(&row);
+    xl6WorkSubagentBind(&row, text);
+    return xworkAgentReplaceSubagentDefinitions(agent->native, &row, 1, issue);
+}
+
 /* Keep the legacy contract separate so a richer roster's limits and
  * skill list can never disappear silently during registration. */
 static inline void xl6WorkSubagentTypeInit(xwork_subagent_type* type)
@@ -207,6 +217,60 @@ static inline int xl6WorkRetainSubagents(xwork_subagent_catalog* catalog, xwork_
 {
     *output = xworkSubagentCatalogRef(catalog);
     return 0;
+}
+
+/* A policy contains only scalar values. No borrowed text or list survives
+ * the immutable catalog read. A missing row returns ok=false. */
+typedef struct XL6WorkSubagentPolicy {
+    bool ok;
+    uint64_t catalogGeneration;
+    size_t toolCount;
+    size_t skillCount;
+    uint64_t contextWindowTokens;
+    uint64_t maxInputTokens;
+    uint32_t maxTurns;
+    uint32_t timeoutMs;
+    uint32_t maxOutputTokens;
+    size_t maxFinalBytes;
+    uint64_t allowedEffects;
+    uint32_t maxDepth;
+    bool readOnly;
+    bool allowBackground;
+    bool allowDelegation;
+} XL6WorkSubagentPolicy;
+
+static inline XL6WorkSubagentPolicy xl6WorkSubagentPolicyAt(const xwork_subagent_catalog* catalog, size_t index)
+{
+    xwork_subagent_definition_info row;
+    xworkSubagentDefinitionInfoInit(&row);
+    if (!catalog || !xworkSubagentCatalogDefinitionAt(catalog, index, &row)) {
+        return (XL6WorkSubagentPolicy){0};
+    }
+    return (XL6WorkSubagentPolicy){
+        .ok = true,
+        .catalogGeneration = row.uCatalogGeneration,
+        .toolCount = row.iToolCount,
+        .skillCount = row.iSkillCount,
+        .contextWindowTokens = row.uContextWindowTokens,
+        .maxInputTokens = row.uMaxInputTokens,
+        .maxTurns = row.uMaxTurns,
+        .timeoutMs = row.uTimeoutMs,
+        .maxOutputTokens = row.uMaxOutputTokens,
+        .maxFinalBytes = row.iMaxFinalBytes,
+        .allowedEffects = row.uAllowedEffects,
+        .maxDepth = row.uMaxDepth,
+        .readOnly = row.bReadOnly,
+        .allowBackground = row.bAllowBackground,
+        .allowDelegation = row.bAllowDelegation,
+    };
+}
+
+static inline XL6WorkSubagentPolicy xl6WorkAgentSubagentPolicyAt(XL6WorkAgent* agent, size_t index)
+{
+    xwork_subagent_catalog* catalog = xworkAgentSubagentCatalogSnapshot(agent->native);
+    XL6WorkSubagentPolicy result = xl6WorkSubagentPolicyAt(catalog, index);
+    xworkSubagentCatalogRelease(catalog);
+    return result;
 }
 
 typedef struct XL6WorkSubagentInfo {

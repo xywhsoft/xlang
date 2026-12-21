@@ -24,6 +24,20 @@ def test_package(out, name):
     return package
 
 
+def repeated_catalog_counts(first, total, pair):
+    """Separate the one agent created per run from the edits in its loop."""
+    # Each process runs one warmup edit, then either two or 160 measured edits.
+    # Counters are cumulative, with no live provider allocations at either boundary.
+    for sample in (first, total, pair):
+        if len(sample) != 3 or sample[2] or min(sample) < 0:
+            raise ValueError("unbalanced provider costs in subagent catalog")
+    step = [b - 2 * a for a, b in zip(first, pair)]
+    setup = [a - b for a, b in zip(first, step)]
+    if min(step + setup) < 0 or total != [2 * a + 161 * b for a, b in zip(setup, step)]:
+        raise ValueError("variable provider costs in subagent catalog")
+    return dict(requests=step[0], bytes=step[1], live=0, setupRequests=setup[0], setupBytes=setup[1])
+
+
 def measure_requests(xl, out, package, env):
     """Compare the identical workload with counters confined to the provider under test."""
     from check_xwork_bench import WORKLOADS
@@ -62,6 +76,12 @@ extern "xl6WorkTestLive" @header("test_allocator.h") @no_raise func live() as c_
             if len(rows) != 4:
                 raise ValueError(f"wrong counter output for {scenario}")
             first, total = [list(map(int, row.split())) for row in rows[1::2]]
+            if scenario in ("subagent-row", "subagent-policy"):
+                pair = run([image, kind, "2", scenario], out, clean, timeout=90).strip().splitlines()
+                if len(pair) != 4 or list(map(int, pair[1].split())) != first:
+                    raise ValueError(f"unstable warmup for {scenario}: {pair}")
+                results[kind] = repeated_catalog_counts(first, total, list(map(int, pair[3].split())))
+                continue
             if len(first) != 3 or first[-1] or total != [161 * v for v in first]:
                 raise ValueError(f"unbalanced or variable provider costs for {scenario}: {rows}")
             results[kind] = dict(requests=first[0], bytes=first[1], live=first[2])

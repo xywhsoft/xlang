@@ -554,6 +554,21 @@ func agentFailures(work.WorkError issue)
     assert next.subagentTypeCount == 1
     sub.close()
     catalog.close()
+    auto beforeDefaults = next.subagentPolicyAt(c_size(0))
+    assert beforeDefaults.ok and beforeDefaults.skillCount == 2
+    saved = live()
+    // Catalog, entry and the three required strings for the default overload.
+    for i in range(5)
+        failAfter(c_size(i))
+        bool changed = next.replaceSubagentDefinitions(issue, "reader", "books", "lookup")
+        assert disarm() and not changed and live() == saved
+        auto unchanged = next.subagentPolicyAt(c_size(0))
+        assert unchanged.ok and unchanged.catalogGeneration == beforeDefaults.catalogGeneration
+    end
+    assert next.replaceSubagentDefinitions(issue, "reader", "books", "lookup")
+    auto afterDefaults = next.subagentPolicyAt(c_size(0))
+    assert afterDefaults.ok and afterDefaults.skillCount == 0
+    assert afterDefaults.catalogGeneration != beforeDefaults.catalogGeneration
     auto turn = session.beginTurn()
     auto message = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
     assert message.addToolCall("pending", "read", "{}")

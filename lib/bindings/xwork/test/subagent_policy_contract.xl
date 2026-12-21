@@ -1,0 +1,91 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    assert agent.registerBuiltinReadOnlyTools(issue)
+    assert agent.replaceSubagentDefinitions(issue, "default", "初始", "检查", "example", "low")
+    auto initial = agent.subagentPolicyAt(c_size(0))
+    assert initial.ok and initial.readOnly and initial.maxTurns == 8
+    auto defaults = agent.subagentCatalogSnapshot()
+    if defaults == null then throw RuntimeError "default catalog" end
+    auto details = work.SubagentDefinitionInfo.open()
+    assert defaults.definitionAt(c_size(0), details)
+    defaults.close()
+    assert (details.model ?? "") == "example" and (details.reasoningEffort ?? "") == "low"
+    details.close()
+    assert agent.runBegin(issue)
+    assert not agent.replaceSubagentDefinitions(issue, "busy", "busy", "wait")
+    agent.runEnd()
+    assert not agent.subagentPolicyAt(c_size(1)).ok
+    assert not agent.replaceSubagentDefinitions(issue, "", "missing name", "bad")
+    assert agent.subagentPolicyAt(c_size(0)).catalogGeneration == initial.catalogGeneration
+    auto cfg = work.SubagentDefinitionConfig.open()
+    assert cfg.setTools(array<string>["read"])
+    assert cfg.setSkills(array<string>["index", "review"])
+    assert cfg.toolCount == 1 and cfg.skillCount == 2 and cfg.readOnly
+    cfg.contextWindowTokens = uint64(4096)
+    cfg.maxInputTokens = uint64(2048)
+    cfg.maxTurns = c_uint(23)
+    cfg.timeoutMs = c_uint(2200)
+    cfg.maxOutputTokens = c_uint(128)
+    cfg.maxFinalBytes = c_size(300)
+    cfg.maxDepth = c_uint(2)
+    cfg.allowBackground = true
+    cfg.allowDelegation = false
+    cfg.explicitTools = true
+    cfg.requireVerificationAfterWrite = true
+    assert agent.replaceSubagentDefinitions(cfg, issue, "reader", "目录", "整理", "test", "low")
+    auto catalog = agent.subagentCatalogSnapshot()
+    if catalog == null then throw RuntimeError "目录不可用" end
+    auto pinned = catalog.policyAt(c_size(0))
+    auto direct = agent.subagentPolicyAt(c_size(0))
+    auto missing = catalog.policyAt(c_size(1))
+    assert not missing.ok and missing.catalogGeneration == 0 and missing.maxTurns == 0
+    assert pinned.ok and direct.ok and pinned.catalogGeneration == catalog.generation
+    auto copy = catalog.retain()
+    if copy == null then throw RuntimeError "retain" end
+    assert catalog.count == 1 and catalog.generation == copy.generation
+    auto row = work.SubagentDefinitionInfo.open()
+    catalog.close()
+    assert cfg.setSkills(array<string>["update"])
+    assert cfg.setTools(array<string>[])
+    assert agent.replaceSubagentDefinitions(cfg, issue, "index", "index", "index")
+    assert agent.subagentPolicyAt(c_size(0)).catalogGeneration != pinned.catalogGeneration
+    assert copy.policyAt(c_size(0)).catalogGeneration == pinned.catalogGeneration
+    cfg.close()
+    agent.close()
+    session.close()
+    issue.close()
+    assert copy.definitionAt(c_size(0), row) and not copy.definitionAt(c_size(1), row)
+    assert copy.generation == row.catalogGeneration
+    copy.close()
+    assert pinned.catalogGeneration == row.catalogGeneration and direct.catalogGeneration == row.catalogGeneration
+    assert pinned.toolCount == row.toolCount and direct.toolCount == row.toolCount
+    assert pinned.skillCount == row.skillCount and direct.skillCount == row.skillCount
+    assert pinned.contextWindowTokens == row.contextWindowTokens and direct.contextWindowTokens == row.contextWindowTokens
+    assert pinned.maxInputTokens == row.maxInputTokens and direct.maxInputTokens == row.maxInputTokens
+    assert pinned.maxTurns == row.maxTurns and direct.maxTurns == row.maxTurns
+    assert pinned.timeoutMs == row.timeoutMs and direct.timeoutMs == row.timeoutMs
+    assert pinned.maxOutputTokens == row.maxOutputTokens and direct.maxOutputTokens == row.maxOutputTokens
+    assert pinned.maxFinalBytes == row.maxFinalBytes and direct.maxFinalBytes == row.maxFinalBytes
+    assert pinned.allowedEffects == row.allowedEffects and direct.allowedEffects == row.allowedEffects
+    assert pinned.maxDepth == row.maxDepth and direct.maxDepth == row.maxDepth
+    assert pinned.readOnly == row.readOnly and direct.readOnly == row.readOnly
+    assert pinned.allowBackground == row.allowBackground and direct.allowBackground == row.allowBackground
+    assert pinned.allowDelegation == row.allowDelegation and direct.allowDelegation == row.allowDelegation
+    row.close()
+    println("xwork subagent scalar policies passed")
+    return 0
+end
