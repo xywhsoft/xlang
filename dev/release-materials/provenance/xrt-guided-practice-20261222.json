@@ -1,0 +1,187 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_sample_runs.py": "2a43dd9310c48de500e26b3468f5b33143da50157e098d9f98df42b03e9016c7",
+    "tools/xrt_example_guide.py": "f422fed2302b888172b36e92dbbc9aa1a81092a336d38bc8fac9b4aa78283c45",
+    "tools/xrt_example_practice.py": "cdb707156ad30f5052fa4a6c1fd6ae712c60a2afd38249a5814c00817553b688",
+    "tools/test_check_xrt_sample_runs.py": "e3d7497fd26defe7b4365a1024e9a5657578be3a334b8626733cadd170bf167c",
+    "tools/test_xrt_example_guide.py": "307b1f7d649aa1375723c612d36470399a59a54add3a68ff03b42418808e6ef9"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "65abaae406073f07d474c3f545eb3d9c201e27475560462a5bcf973b56e31f4b"
+    },
+    "kits": {
+      "plain": {
+        "runtime": "867cb8af01d35fd69e2b43eb2815472bc1f397016805426ebb8844b99dbd1c72",
+        "extlibs": "d5acafa012b19f31b84d765c6d78448e6deab50917ab965dc4bb481d94648f5f",
+        "programs": 723,
+        "helpers": 8,
+        "filesChecked": 731,
+        "jit": 75,
+        "standalone": 75
+      },
+      "native": {
+        "runtime": "4bbdece447c189a6a910afd74ae22fa717b1764294e38ae9497a8447c617cbea",
+        "extlibs": "aa61518f3f563d139f172bb1b7f74b68935d15a281fa501c7b457824bc73f105",
+        "programs": 745,
+        "helpers": 10,
+        "filesChecked": 755,
+        "jit": 75,
+        "standalone": 75
+      }
+    },
+    "sourceTrialJit": 50,
+    "unitTests": 66
+  },
+  "programs": {
+    "xacme": [
+      "xacme/registry",
+      "xacme/settings",
+      "xacme/cert_origin"
+    ],
+    "xcron": [
+      "xcron/wake_scheduler",
+      "xcron/seconds",
+      "xcron/reset_cursor"
+    ],
+    "xhttp": [
+      "xhttp/apply_byte_range",
+      "xhttp/inspect_url",
+      "xhttp/text_body"
+    ],
+    "xhttp-client": [
+      "xhttp-client/get_over_loopback",
+      "xhttp-client/post_over_loopback",
+      "xhttp-client/inspect_before_take"
+    ],
+    "xhttp-policy": [
+      "xhttp-policy/find_uncached_bytes",
+      "xhttp-policy/remember_a_cookie",
+      "xhttp-policy/choose_retry_delay"
+    ],
+    "xhttp-server": [
+      "xhttp-server/route_pattern",
+      "xhttp-server/route_index",
+      "xhttp-server/inspect_failure"
+    ],
+    "ximap": [
+      "ximap/capabilities",
+      "ximap/reply_line",
+      "ximap/message_count"
+    ],
+    "xjwt": [
+      "xjwt/require_issuer_and_audience",
+      "xjwt/check_time_window",
+      "xjwt/read_claim_into_buffer"
+    ],
+    "xllm": [
+      "xllm/client_defaults",
+      "xllm/text_part",
+      "xllm/file_part"
+    ],
+    "xllm-session": [
+      "xllm-session/borrow_messages",
+      "xllm-session/no_driver",
+      "xllm-session/first_turn"
+    ],
+    "xmail": [
+      "xmail/build_message",
+      "xmail/read_message",
+      "xmail/read_tree"
+    ],
+    "xmqtt": [
+      "xmqtt/measure_a_split_header",
+      "xmqtt/decode_a_publish5",
+      "xmqtt/compat_publish"
+    ],
+    "xoauth2": [
+      "xoauth2/select_provider",
+      "xoauth2/reset_client",
+      "xoauth2/wechat_profile"
+    ],
+    "xpop3": [
+      "xpop3/mailbox_size",
+      "xpop3/reply_line",
+      "xpop3/command_line"
+    ],
+    "xredis": [
+      "xredis/client_ping",
+      "xredis/binary_set",
+      "xredis/cluster_tags"
+    ],
+    "xrpc": [
+      "xrpc/decode_requests",
+      "xrpc/encode_requests",
+      "xrpc/id_keys"
+    ],
+    "xrudp": [
+      "xrudp/ack_ranges",
+      "xrudp/fill_gap",
+      "xrudp/ack_commit"
+    ],
+    "xsmtp": [
+      "xsmtp/reply_line",
+      "xsmtp/capabilities",
+      "xsmtp/command_line"
+    ],
+    "xssh": [
+      "xssh/packet_dimensions",
+      "xssh/pty_size",
+      "xssh/pty_modes"
+    ],
+    "xtp": [
+      "xtp/array",
+      "xtp/table",
+      "xtp/batch"
+    ],
+    "xwork": [
+      "xwork/batch_resource",
+      "xwork/agent_defaults",
+      "xwork/tool_text"
+    ],
+    "xws": [
+      "xws/configure_connection",
+      "xws/configure_compressed_connection",
+      "xws/send_ping"
+    ],
+    "xws-client": [
+      "xws-client/connect_over_loopback",
+      "xws-client/connect_with_future",
+      "xws-client/send_fragments"
+    ],
+    "xws-group": [
+      "xws-group/group_lifecycle",
+      "xws-group/broadcast_over_loopback",
+      "xws-group/broadcast_immutable"
+    ],
+    "xws-server": [
+      "xws-server/configure_server",
+      "xws-server/select_deflate_window",
+      "xws-server/add_upgrade_headers"
+    ]
+  },
+  "scope": "Windows x64 isolated package roots. Three reviewed offline or loopback lessons for each of the 25 packages. Confirmed guide links, exact output after line ending and outer whitespace normalization, selected examples and imported helper inputs, and default standalone provider selection. All other installed examples checked only.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "practice230/guides1.log": "38f3595aacda1b4ad69ea063623e9ecac7ac8280e00edfcfd63ff8efc461ec7c",
+    "practice230/kit-native/report.json": "e68253a3fa6b04401a4a8b84e64b86bb9b30e17d7aa5d46bf6e968df3fdd00dd",
+    "practice230/kit-plain/report.json": "31dc64f55d944b2bfec8c516879e0467df2010eac272c4046231a08cdb9f067c",
+    "practice230/lessons-native/report.json": "46c305d1abc94c0a1825e2cba75ff8b322fa15cfbd00f577f819d3e1dc5f3b46",
+    "practice230/lessons-plain/report.json": "a7a2bb83feebf2f409583f55bb5a889f619283bac43b3f6a22bbcb0848f80d8e",
+    "practice230/local/report.json": "5098ea734702778b3a6be8a2105018cd2ec1a271bf1346a474b006e262854853",
+    "practice230/probe.py": "fe08f20225f3d19c54a3d741443a7f0fbef197c1bc26ac09edf0c0da36177a04",
+    "practice230/samples-native/report.json": "5bb797acc97ae5ea262eb2bbd6a3663fb43a2c97fb2da29230c19214d291357d",
+    "practice230/samples-native.log": "3d781438477bf55fa7c075bd319e0156cb14705fc8cc008f9e30698b4775715a",
+    "practice230/samples-plain/report.json": "e4b9c9af1daf4599b1ff5eadeea35b40cbb9ca99f8f0c63cee559c99d63e7171",
+    "practice230/samples-plain.log": "3fe0dfd8c9dc1cd4ff2479bd5eb9602df0db8b52f01503f803dc9ee6f8e678c8",
+    "practice230/units.log": "4e39458515d16be53b252b7a9c0942d540947e2aa6e357577e8b884c19cfe591"
+  }
+}

@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from check_xrt_sample_runs import CASES, digest, run_samples
+from xrt_example_practice import PRACTICE, exercises
 
 
 class SampleRunTests(unittest.TestCase):
@@ -30,6 +31,64 @@ class SampleRunTests(unittest.TestCase):
         self.checks = dict(passed=1, total=1, toolchain={}, revision="test", packages=packages, examples=entries)
         self.report = self.stage / "report.json"
         self.report.write_text(json.dumps(self.checks), encoding="utf8")
+
+    def test_guided_catalog(self):
+        self.assertEqual(PRACTICE.keys(), CASES.keys())
+        self.assertEqual(len(CASES), 25)
+        for name, (first, _) in CASES.items():
+            self.assertEqual(len(exercises(name, first)), 2)
+
+    def test_invalid_practice_stems_and_outputs(self):
+        first = CASES["xwork"][0]
+        valid = ("extra", "Read", "1")
+        for rows in ((), (valid,), (valid, valid), (valid, (first, "Read", "2")),
+                     (valid, ("../import", "Read", "2")), (valid, ("test", "", "1")),
+                     (valid, ("test", "Read", "1 "))):
+            with self.subTest(rows=rows), patch.dict(PRACTICE, xwork=rows):
+                with self.assertRaises(ValueError):
+                    run_samples(self.stage, self.out, 1, packages=["xwork"], practice=True)
+                self.assertFalse(self.out.exists())
+
+    def test_guided_run_uses_each_source_and_its_own_output(self):
+        stem, expected = CASES["xwork"]
+        outputs = {stem: expected}
+        for name, _, text in exercises("xwork", stem):
+            path = self.lesson.with_name(name + ".xl")
+            outputs[name] = text
+            path.write_text(text, encoding="utf8")
+            self.checks["examples"][path.relative_to(self.runtime).as_posix()] = dict(
+                role="program", sha256=digest(path))
+        self.checks.update(passed=3, total=3)
+        self.report.write_text(json.dumps(self.checks))
+
+        def command(args, **kwargs):
+            case = kwargs["cwd"].name
+            if len(args) > 1:
+                self.assertEqual(args[2].stem, case)
+            if "build" in args:
+                inputs = args[args.index("--input-report") + 1]
+                files = [{"path": str(p), "sha256": digest(p)} for p in (args[2], self.manifest)]
+                inputs.write_text(json.dumps(dict(complete=True, files=files)), encoding="utf8")
+                args[-1].write_bytes(b"program")
+            return subprocess.CompletedProcess(args, 0, outputs[case].encode(), b"")
+
+        with patch("check_xrt_sample_runs.subprocess.run", side_effect=command) as proc:
+            self.assertTrue(run_samples(self.stage, self.out, 2, packages=["xwork"], practice=True))
+        self.assertEqual(proc.call_count, 9)
+        result = json.loads((self.out / "report.json").read_bytes())
+        self.assertTrue(result["practice"])
+        self.assertEqual(result["packageCount"], 1)
+        self.assertEqual(result["passed"], 3)
+        for key, text in outputs.items():
+            row = result["cases"]["xwork/" + key]
+            self.assertEqual((row["jit"], row["aot"]), (text, text))
+
+    def test_never_run_support_file_as_program(self):
+        self.checks["examples"][self.lesson.relative_to(self.runtime).as_posix()]["role"] = "support"
+        self.report.write_text(json.dumps(self.checks))
+        with patch("check_xrt_sample_runs.subprocess.run") as proc:
+            self.assertFalse(run_samples(self.stage, self.out, 1, packages=["xwork"]))
+            proc.assert_not_called()
 
     def test_selection_and_timeout(self):
         def command(args, **options):

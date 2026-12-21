@@ -4705,3 +4705,9 @@ Windows x64 和 Linux x86_64 虚拟机各通过 8 次 JIT 和 8 次独立运行�
 [按值检查 URL](../lib/bindings/xhttp/examples/inspect_url.xl)用 `Url.inspect` 返回合法性、协议安全标志、有效端口、默认端口标志和原始标志位。不保留借用文本，无需关闭。端口为 0 时可通过 `PortKnown` 区分显式零与没有已知端口。无效转义或不完整的 IPv6 主机均返回无效。探测函数隔离底层主机解析可能写入的错误，保留调用前的错误。
 
 [URL 性能验收](../dev/release-materials/provenance/xrt-http-url-inspect-20261222.json)核对 719 个可追溯的上游声明。Windows x64 和 Linux x86_64 虚拟机各通过 12 次 JIT 与 12 次独立运行。只读取上述字段时，每次持有、查询和关闭 URL 有 3 次 XRT 分配，按值返回和手写 C 都没有分配。Windows 静态链接的中位耗时分别为 13.05、1.37 和 0.46 微秒。两端静态和动态对照均验证了调用前没有错误及已有错误两种状态。
+
+## 2026-12-22 每个安装包三项可运行练习
+
+25 份包内指南各选一个入门程序和两个延伸练习，标出用途与预期输出。用 [check_xrt_sample_runs.py](../tools/check_xrt_sample_runs.py) 的 `--practice` 选项可从安装目录运行这 75 个程序。练习使用离线数据或本机回环，不要求外部服务。原有单个入门程序的检查方式继续可用。
+
+[Windows 验收](../dev/release-materials/provenance/xrt-guided-practice-20261222.json)通过 66 个工具测试。源码安装目录检查了 723 个程序和 8 个配套文件，原生安装目录检查了 745 个程序和 10 个配套文件。两个目录各有 75 个程序通过 JIT 和独立 AOT，输出与指南一致。另核对编译读取的范例源码、依赖的配套文件和默认链接选项选中的静态库。XACME 仍由运行时提供。

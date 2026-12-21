@@ -35,9 +35,31 @@ class GuideTests(unittest.TestCase):
         self.source = self.extlibs / "b/examples/run.xl"
         self.source.write_text('from "../../a/examples/part.xl" import value\nprintln(value())\n')
         overrides = patch.multiple(guide, SUPPORT={self.helper}, FIRST=dict(a="First", b="Next"),
+                                   exercises=lambda name, first: (),
                                    CASES=dict.fromkeys(self.products, ("run", "1")))
         overrides.start()
         self.addCleanup(overrides.stop)
+
+    def test_practice_commands_and_expected_output(self):
+        for stem in ("next", "last"):
+            (self.extlibs / f"a/examples/{stem}.xl").write_text("println(1)")
+        self.products["a"]["examples"] += 2
+        rows = (("next", "Read a value.", "1"), ("last", "Read two values.", "1\n2"))
+        with patch.object(guide, "exercises", side_effect=lambda name, _: rows if name == "a" else ()):
+            guide.write_guides(self.examples, self.products)
+        text = (self.examples / "packages/a.md").read_text(encoding="utf8")
+        self.assertEqual(text.count("./xl run extlibs/a/examples/"), 3)
+        for stem, description, output in rows:
+            self.assertIn(f"./xl run extlibs/a/examples/{stem}.xl", text)
+            self.assertIn(description, text)
+            self.assertIn("```text\n" + output + "\n```", text)
+
+    def test_practice_program_must_be_available_and_runnable(self):
+        for stem in ("part", "absent"):
+            with self.subTest(stem=stem), patch.object(guide, "exercises", return_value=((stem, "Read", "1"),)):
+                with self.assertRaisesRegex(ValueError, "missing practice program"):
+                    guide.write_guides(self.examples, self.products)
+            (self.examples / "packages").rmdir()
 
     def test_top_level_program_with_a_shared_helper(self):
         counts = kit.write_guide(self.examples, self.products, [])

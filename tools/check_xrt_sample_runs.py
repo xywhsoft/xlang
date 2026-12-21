@@ -1,4 +1,4 @@
-"""Run one offline or local-loopback example per staged XRT package as JIT and standalone AOT."""
+"""Run reviewed offline and loopback examples per staged XRT package as JIT and standalone AOT."""
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 
 from check_xrt_package_inputs import digest, member
+from xrt_example_practice import exercises
 
 
 # Repository examples only. Keep this explicit: other examples can require
@@ -41,12 +42,19 @@ CASES = {
 }
 
 
-def run_samples(stage, out, jobs, *, timeout=240, packages=None):
+def run_samples(stage, out, jobs, *, timeout=240, packages=None, practice=False):
     if jobs < 1 or timeout < 1:
         raise ValueError("jobs and timeout must be positive")
     selection = list(CASES if packages is None else packages)
     if not selection or len(set(selection)) != len(selection) or not set(selection) <= CASES.keys():
         raise ValueError("select one or more distinct XRT package names")
+    cases_to_run = []
+    for name in selection:
+        stem, expected = CASES[name]
+        cases_to_run.append((name, stem, expected))
+        if practice:
+            for extra, _, expected in exercises(name, stem):
+                cases_to_run.append((name, extra, expected))
     checks = json.loads((stage / "report.json").read_bytes())
     if checks["passed"] != checks["total"] or CASES.keys() != checks["packages"].keys():
         raise ValueError("stage all XRT packages with check_xrt_examples.py first")
@@ -71,17 +79,20 @@ def run_samples(stage, out, jobs, *, timeout=240, packages=None):
             raise ValueError(f"exit {result.returncode}: " + (result.stdout + result.stderr).decode("utf8", "replace")[-1200:])
         return result.stdout.decode("utf8").replace("\r\n", "\n").strip()
 
-    def test(name):
-        stem, expected = CASES[name]
+    def test(item):
+        name, stem, expected = item
+        key = f"{name}/{stem}" if practice else name
         package = runtime / "extlibs" / name
         lesson = package / "examples" / f"{stem}.xl"
-        work = out / name
-        work.mkdir()
+        work = out / key
+        work.mkdir(parents=True)
         inputs = work / "inputs.json"
         image = work / ("example.exe" if windows else "example")
         row = dict(example=stem)
         try:
-            entry = checks["examples"][lesson.relative_to(runtime).as_posix()]
+            entry = checks["examples"].get(lesson.relative_to(runtime).as_posix())
+            if not entry or entry.get("role", "program") != "program":
+                raise ValueError(f"no checked example program for {stem}")
             manifest = package / "xlang.package.json"
             if digest(lesson) != entry["sha256"] or digest(manifest) != checks["packages"][name]["manifestSha256"]:
                 raise ValueError("input changed after staging")
@@ -106,17 +117,20 @@ def run_samples(stage, out, jobs, *, timeout=240, packages=None):
                 raise ValueError(f"unexpected standalone result: {row['aot']}")
         except (ValueError, OSError, subprocess.TimeoutExpired) as error:
             row["error"] = str(error)
-        print(name, row.get("error", "JIT + AOT passed"), flush=True)
-        return name, row
+        print(key, row.get("error", "JIT + AOT passed"), flush=True)
+        return key, row
 
     with ThreadPoolExecutor(jobs) as pool:
-        cases = dict(pool.map(test, selection))
+        cases = dict(pool.map(test, cases_to_run))
     passed = sum("error" not in row for row in cases.values())
     result = dict(stagingSha256=digest(stage / "report.json"), revision=checks["revision"],
                   cases=cases, passed=passed, total=len(cases),
-                  timeoutSeconds=timeout, allPackages=cases.keys() == CASES.keys())
+                  timeoutSeconds=timeout, allPackages=set(selection) == CASES.keys())
+    if practice:
+        result.update(practice=True, packageCount=len(selection))
     (out / "report.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
-    print(f"{passed}/{len(cases)} packages passed JIT and standalone AOT")
+    unit = "programs" if practice else "packages"
+    print(f"{passed}/{len(cases)} {unit} passed JIT and standalone AOT")
     return passed == len(cases)
 
 
@@ -125,6 +139,8 @@ if __name__ == "__main__":
     parser.add_argument("--stage", type=Path, required=True, help="output of check_xrt_examples.py")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--jobs", type=int, default=3)
+    parser.add_argument("--practice", action="store_true",
+                        help="also run the two guided exercises in each selected package")
     parser.add_argument("--package", action="append", choices=sorted(CASES), dest="packages",
                         help="rerun only this package from the full stage, repeat for more packages")
     parser.add_argument("--timeout", type=int, default=240, help="seconds per command (default 240)")
@@ -134,5 +150,5 @@ if __name__ == "__main__":
     if args.packages and len(set(args.packages)) != len(args.packages):
         parser.error("duplicate --package")
     ok = run_samples(args.stage.resolve(), args.out.resolve(), args.jobs,
-                     timeout=args.timeout, packages=args.packages)
+                     timeout=args.timeout, packages=args.packages, practice=args.practice)
     raise SystemExit(0 if ok else 1)

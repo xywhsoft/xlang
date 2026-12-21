@@ -5,6 +5,7 @@ import json
 import re
 
 from check_xrt_sample_runs import CASES
+from xrt_example_practice import exercises
 
 
 # Describe the exact first program whose output the sample runner verifies.
@@ -138,6 +139,17 @@ def write_guides(examples, products):
                           "预期输出 `forwarded sensors/room 21`。", ""])
         elif name == "xmqtt":
             lines.extend(["此处使用报文、会话与日志源码包。TCP 客户端和服务端范例随原生包提供。", ""])
+        followups = exercises(name, stem)
+        if followups:
+            lines.extend(["## 再试两个范例", "",
+                          "在配套 SDK 根目录运行。两个程序都可以独立启动，只使用示例数据或本机回环。", ""])
+        for number, (extra, description, output) in enumerate(followups, 1):
+            key = f"{name}/examples/{extra}.xl"
+            if key not in files or key in helpers:
+                raise ValueError(f"missing practice program for {name}: {extra}")
+            lines.extend([f"### {number}. {source_link(key)}", "", description, "",
+                          "```sh", f"./xl run extlibs/{key}", "```", "",
+                          "预期输出", "", "```text", output, "```", ""])
         lessons = [row for row in catalog if row["extension"]["name"] == name]
         if lessons:
             lines.extend(["## 分步练习", ""])
