@@ -359,7 +359,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.24.0', 'libusb': '2.19.0', 'pdf': '2.16.0', 'rabbitmq': '2.18.0',
                         'sciter': '2.29.1', 'webview': '2.12.0', 'mysql': '2.22.0', 'glad': '2.1.3',
-                        'imgui': '2.20.0', 'mongodb': '2.30.0', 'jieba': '2.14.0'}
+                        'imgui': '2.20.0', 'mongodb': '2.31.0', 'jieba': '2.14.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.9.0' if glad_profile == 'compatibility' else
                                     '2.7.1' if len(glad_extensions) == 619 else
@@ -452,6 +452,8 @@ def main():
                                               'test/overwrite_errors.xl', 'test/session_options.xl',
                                               'test/session_times.xl', 'test/transaction_options.xl',
                                               'examples/checkout_policy.xl', 'test/transaction_retry.xl',
+                                              'test/driver_settings.xl', 'test/driver_errors.xl',
+                                              'examples/scanner_health.xl',
                                               'test/server_api.xl', 'test/library_versions.xl',
                                               'test/api_commands.xl', 'examples/stable_health.xl',
                                               'test/validation.xl', 'test/json_options.xl',

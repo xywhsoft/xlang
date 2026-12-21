@@ -95,6 +95,28 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 - `copy()` 创建独立配置。`policy()` 返回可单独修改的策略副本，调用 `applyPolicy` 后生效。`options()`、`credentials()`、`compressors()` 和可空的 `mechanismProperties()` 返回独立 BSON 文档，用完后关闭。不要记录可能包含敏感信息的原始地址、密码或认证文档。
 - `originalString()` 仅返回驱动保留的原始输入。修改配置后直接调用 `settings.connect(api)` 或 `settings.pool(api)`，也可省略 Stable API 参数。配置改动只影响之后创建的对象。客户端与池创建后即可关闭配置。详见[单连接池借还和策略恢复](test/uri_clients.xl)，需通过 `XLANG_MONGODB_URI` 提供测试实例。
 
+## 识别应用和区分服务器错误
+
+[扫码终端健康检查](examples/scanner_health.xl) 读取 `XLANG_MONGODB_URI`，在 URI 没有应用名时
+指定 `warehouse-scanner`，再给驱动元数据加上组件名和版本。运行
+`xl run examples/scanner_health.xl`，成功后输出 `Scanner pool ready`。
+应用名和组件信息会出现在握手中，只填写可以公开的部署信息。
+
+- 创建 `DriverOptions(applicationName="", errorApi=0)`。空应用名沿用 URI 配置。
+  应用名最多 128 个 UTF-8 字节，不能包含 NUL。不要同时在 URI 和选项中设置应用名。
+- 调用 `options.appendMetadata(name, version="", platform="")` 添加驱动层信息。
+  名称不能为空。三项不能含 NUL 或分隔符 ` / `。版本、平台留空时省略。
+  驱动在构造连接或池时去重并检查握手空间。锁定版 2.5.10 按字节截短超长字段，
+  整段驱动名最多 64 字节，版本最多 32 字节，包含已有内容和分隔符。建议使用简短的 ASCII 标识。
+  截短后若没有空间再追加一层，驱动会拒绝。设置失败会关闭新对象并抛出 `ValueError`。
+- 将选项作为命名参数 `driver=options` 传给 `connect`、`Connection`、`Pool`
+  或 `Uri.connect`、`Uri.pool`。构造顺序为错误 API、应用名、元数据，均在首次使用前完成。
+  可复用选项创建多个对象。后续添加的元数据仅用于新建对象。
+  池中借出的连接和会话继承父对象设置。
+- 错误 API 的默认值 0 沿用驱动默认行为。选择 `ERROR_API_LEGACY` 或 `ERROR_API_V2`
+  可切换服务端错误分类。例如未知命令的错误码都是 59，旧版返回
+  `ERROR_QUERY`，新版返回 `ERROR_SERVER`。这项设置与 `ServerApi` 选择的命令版本相互独立。
+
 ## Stable API 与运行库版本
 
 [服务健康检查](examples/stable_health.xl)读取环境变量 `XLANG_MONGODB_URI`，在支持 Stable API v1 的实例上发出严格模式的 `ping`。使用本仓库锁定的驱动时，成功输出为 `Stable API v1 ready 2.5.10 2.5.10`。该命令不写入数据。

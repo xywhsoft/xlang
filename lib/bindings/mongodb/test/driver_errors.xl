@@ -1,0 +1,99 @@
+import mongodb
+
+func invalid(string name, string version, string platform)
+    auto options = mongodb.DriverOptions()
+    bool rejected = false
+    try
+        options.appendMetadata(name, version, platform)
+    catch ValueError
+        rejected = true
+    end
+    assert rejected
+end
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    if uri == "" then throw ValueError "Set the MongoDB URI" end
+    invalid("", "", "")
+    invalid("left / right", "", "")
+    invalid("db", "1\0", "")
+    invalid("db", "", "test / code")
+    string limit = ""
+    while string.byteLen(limit) < 128
+        limit += "车a"
+    end
+    auto options = mongodb.DriverOptions(limit)
+    int refused = 0
+    try
+        auto bad = mongodb.DriverOptions(limit + "x")
+    catch ValueError
+        refused += 1
+    end
+    try
+        auto bad = mongodb.DriverOptions("abc\0")
+    catch ValueError
+        refused += 1
+    end
+    try
+        auto bad = mongodb.DriverOptions(errorApi=3)
+    catch ValueError
+        refused += 1
+    end
+    auto direct = mongodb.connect(uri, driver=options)
+    try
+        auto bad = mongodb.Connection("", sessionOf=direct, driver=options)
+    catch ValueError
+        refused += 1
+    end
+    direct.close()
+    auto pool = mongodb.Pool(uri, driver=options)
+    try
+        auto bad = mongodb.Connection("", pool=pool, driver=options)
+    catch ValueError
+        refused += 1
+    end
+    pool.close()
+
+    auto address = mongodb.Uri(uri)
+    assert address.setAppName("specified")
+    try
+        auto bad = address.connect(driver=options)
+    catch ValueError
+        refused += 1
+    end
+    try
+        auto bad = address.pool(driver=options)
+    catch ValueError
+        refused += 1
+    end
+    auto huge = mongodb.DriverOptions(errorApi=mongodb.ERROR_API_V2)
+    huge.appendMetadata("first")
+    // The SDK accepts and truncates the final field, then refuses an
+    // additional distinct layer once there is no room for its delimiter.
+    string longName = ""
+    while string.byteLen(longName) < 128
+        longName += "scan"
+    end
+    huge.appendMetadata(longName)
+    auto full = address.connect(driver=huge)
+    full.close()
+    auto fullPool = address.pool(driver=huge)
+    fullPool.close()
+    huge.appendMetadata("last")
+    try
+        auto bad = address.connect(driver=huge)
+    catch ValueError
+        refused += 1
+    end
+    try
+        auto bad = address.pool(driver=huge)
+    catch ValueError
+        refused += 1
+    end
+    assert refused == 9
+    auto fresh = address.connect()
+    address.close()
+    assert fresh.command("admin", "{\"ping\":1}").ok()
+    fresh.close()
+    println("MongoDB rejected driver setup and recovered")
+end

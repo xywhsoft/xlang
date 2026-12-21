@@ -188,12 +188,12 @@ export class Uri
         return result
     end
 
-    func connect(ServerApi? api=null) as Connection
-        return Connection(self, api)
+    func connect(ServerApi? api=null, DriverOptions? driver=null) as Connection
+        return Connection(self, api, driver)
     end
 
-    func pool(ServerApi? api=null) as Pool
-        return Pool(self, api)
+    func pool(ServerApi? api=null, DriverOptions? driver=null) as Pool
+        return Pool(self, api, driver)
     end
 
     func policy() as ClientPolicy

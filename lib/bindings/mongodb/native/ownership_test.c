@@ -581,6 +581,42 @@ static void test_uri_ownership(void)
     puts("MongoDB URI ownership ok");
 }
 
+static void test_driver_settings(void)
+{
+    const char *local = "mongodb://127.0.0.1:27017";
+    assert(!xl_mongo_driver_setup(NULL, NULL, "", 0));
+    for (int pooled = 0; pooled < 2; ++pooled) {
+        MongoConnection *c = pooled ? NULL : xl_mongo_open(local);
+        MongoPool *pool = pooled ? xl_mongo_pool_open(local) : NULL;
+        assert(pooled ? pool && !xl_mongo_pool_error(pool) : c && xl_mongo_ready(c));
+        assert(!xl_mongo_driver_setup(c, pool, "", 3));
+        assert(xl_mongo_driver_setup(c, pool, "inventory", 2));
+        assert(!xl_mongo_driver_layer(c, pool, "", NULL, NULL));
+        assert(xl_mongo_driver_layer(c, pool, "xlang", "1", "scanner"));
+        assert(xl_mongo_driver_layer(c, pool, "xlang", "1", "scanner"));
+        assert(xl_mongo_driver_layer(c, pool, "audit", NULL, NULL));
+        if (pooled) {
+            assert(pool->references == 1);
+            pool->used = true;
+        } else {
+            assert(c->references == 1);
+            MongoConnection *database = xl_mongo_database(c, "inventory");
+            assert(database && !xl_mongo_driver_layer(database, NULL, "scope", NULL, NULL));
+            assert(!xl_mongo_driver_setup(database, NULL, "", 1));
+            xl_mongo_close(database);
+            assert(c->references == 1);
+        }
+        if (pool) {
+            assert(!xl_mongo_driver_setup(NULL, pool, "", 2));
+            assert(!xl_mongo_driver_layer(NULL, pool, "late", NULL, NULL));
+            xl_mongo_pool_close(pool);
+        } else {
+            xl_mongo_close(c);
+        }
+    }
+    puts("MongoDB driver settings and owner guards ok");
+}
+
 static void test_server_api_ownership(void)
 {
     const char *local = "mongodb://127.0.0.1:27017";
@@ -632,6 +668,7 @@ static void test_server_api_ownership(void)
 int mongo_test_ownership(void)
 {
     test_uri_ownership();
+    test_driver_settings();
     test_server_api_ownership();
     test_cursor_ownership();
     test_session_defaults();

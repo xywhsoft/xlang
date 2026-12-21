@@ -1,0 +1,39 @@
+import mongodb
+
+func checkDomain(mongodb.Connection client, int domain)
+    auto bad = client.command("admin", "{\"xlangMissingCommand\":1}")
+    assert not bad.ok() and bad.errorCode == 59
+    assert bad.errorDomain == domain
+    assert client.command("admin", "{\"ping\":1}").ok()
+end
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    if uri == "" then throw ValueError "Set the MongoDB URI" end
+    auto options = mongodb.DriverOptions("shipment-audit", mongodb.ERROR_API_V2)
+    options.appendMetadata("xlang", "1", "batch")
+    options.appendMetadata("xlang", "1", "batch")
+    auto client = mongodb.connect(uri, driver=options)
+    checkDomain(client, mongodb.ERROR_SERVER)
+    client.close()
+    auto address = mongodb.Uri(uri)
+    auto legacy = mongodb.DriverOptions(errorApi=mongodb.ERROR_API_LEGACY)
+    auto previous = address.connect(driver=legacy)
+    checkDomain(previous, mongodb.ERROR_QUERY)
+    previous.close()
+    options.appendMetadata("orders")
+    auto pool = address.pool(driver=options)
+    address.close()
+    auto lease = pool.tryAcquire()
+    if lease == null then throw RuntimeError "No client" end
+    pool.close()
+    checkDomain(lease, mongodb.ERROR_SERVER)
+    lease.close()
+    auto other = mongodb.Pool(uri, driver=legacy)
+    auto next = other.tryAcquire()
+    if next == null then throw RuntimeError "No client" end
+    checkDomain(next, mongodb.ERROR_QUERY)
+    next.close()
+    other.close()
+    println("MongoDB driver options and error domains ok")
+end

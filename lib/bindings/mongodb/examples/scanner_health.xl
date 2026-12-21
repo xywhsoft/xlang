@@ -1,0 +1,30 @@
+import mongodb
+
+// Identify a pool in server diagnostics. Report health without printing connection details.
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    if uri == "" then throw ValueError "Set the MongoDB URI" end
+    auto address = mongodb.Uri(uri)
+    string name = ""
+    if address.appName() == null then name = "warehouse-scanner" end
+    auto options = mongodb.DriverOptions(name, mongodb.ERROR_API_V2)
+    options.appendMetadata("xlang-scanner", "1")
+    auto pool = address.pool(driver=options)
+    address.close()
+    try
+        auto scanner = pool.tryAcquire()
+        if scanner == null then throw RuntimeError "All scanner clients are busy" end
+        try
+            auto reply = scanner.command("admin", "{\"ping\":1}")
+            if not reply.ok() then
+                if reply.errorDomain == mongodb.ERROR_SERVER then throw RuntimeError "Server rejected the scanner check" end
+                throw RuntimeError "Scanner could not complete its health check"
+            end
+            println("Scanner pool ready")
+        finally
+            scanner.close()
+        end
+    finally
+        pool.close()
+    end
+end

@@ -293,6 +293,10 @@ def main():
                           'test/uri_errors.xl': 'MongoDB URI invalid input and closed handles ok',
                           'test/uri_clients.xl': 'MongoDB URI clients, pool size and policy restoration ok',
                           'examples/warehouse_uri.xl': 'warehouse stock-check 1500'})
+        if 'test/driver_settings.xl' in metadata['coverage']['tests']:
+            cases.update({'test/driver_settings.xl': 'MongoDB driver options and error domains ok',
+                          'test/driver_errors.xl': 'MongoDB rejected driver setup and recovered',
+                          'examples/scanner_health.xl': 'Scanner pool ready'})
         if 'test/server_api.xl' in metadata['coverage']['tests']:
             cases.update({'test/server_api.xl': 'MongoDB server API settings ok',
                           'test/library_versions.xl': 'MongoDB runtime versions ok',

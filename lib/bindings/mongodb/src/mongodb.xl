@@ -31,6 +31,9 @@ extern "xl_mongo_delete_many" @no_raise func _deleteMany(point connection, strin
 extern "xl_mongo_find" @no_raise func _find(point connection, string database, string collection, string filter) as point
 extern "xl_mongo_free" @no_raise func _free(point json)
 
+extern "xl_mongo_driver_setup" @no_raise func _driverSetup(point connection, point pool, string app, c_int errors) as c_int
+extern "xl_mongo_driver_layer" @no_raise func _driverLayer(point connection, point pool, string name, string version, string platform) as c_int
+
 func _validate(string input)
     if string.indexOf(input, "\0", false, string.byteLen(input), 1) >= 0 then
         throw ValueError "MongoDB input contains an embedded NUL"
@@ -76,32 +79,95 @@ end
 extern "xl_mongo_open_api" @header("mongodb_binding_abi.h") @no_raise func _openApi(string uri, point api) as point
 extern "xl_mongo_pool_open_api" @header("mongodb_binding_abi.h") @no_raise func _poolOpenApi(string uri, point api) as point
 
+export const int ERROR_API_LEGACY = 1
+export const int ERROR_API_V2 = 2
+export const int ERROR_QUERY = 5
+export const int ERROR_SERVER = 17
+
+class DriverLayer
+    string name
+    string version
+    string platform
+end
+
+// Reusable construction settings. Set these before connecting or acquiring a client.
+export class DriverOptions
+    private string app
+    private c_int errors
+    private array<DriverLayer> layers = []
+
+    create(string applicationName="", int errorApi=0)
+        _validate(applicationName)
+        if string.byteLen(applicationName) > 128 then throw ValueError "MongoDB application name exceeds 128 bytes" end
+        if errorApi != 0 and errorApi != ERROR_API_LEGACY and errorApi != ERROR_API_V2 then
+            throw ValueError "Unknown MongoDB error API version"
+        end
+        self.app = applicationName
+        self.errors = c_int(errorApi)
+    end
+
+    func appendMetadata(string name, string version="", string platform="")
+        _validate(name)
+        _validate(version)
+        _validate(platform)
+        if name == "" then throw ValueError "MongoDB driver name is empty" end
+        if string.indexOf(name, " / ") >= 0 or string.indexOf(version, " / ") >= 0 or string.indexOf(platform, " / ") >= 0 then
+            throw ValueError "MongoDB driver metadata contains a reserved delimiter"
+        end
+        auto layer = DriverLayer()
+        layer.name = name
+        layer.version = version
+        layer.platform = platform
+        self.layers.push(layer)
+    end
+
+    func _apply(point connection, point pool)
+        if _driverSetup(connection, pool, self.app, self.errors) == 0 then
+            throw ValueError "MongoDB rejected driver options. Set the application name only once"
+        end
+        for layer in self.layers
+            if _driverLayer(connection, pool, layer.name, layer.version, layer.platform) == 0 then
+                throw ValueError "MongoDB cannot fit the driver metadata in its handshake"
+            end
+        end
+    end
+end
+
 export class Pool
     private point handle
 
-    create(string uri, ServerApi? api=null)
+    create(string uri, ServerApi? api=null, DriverOptions? driver=null)
         _validate(uri)
         if api == null then
             self.handle = _poolOpen(uri)
         else
             self.handle = _poolOpenApi(uri, api.nativeHandle())
         end
-        self.checkOpen()
+        self.checkOpen(driver)
     end
 
-    create(Uri settings, ServerApi? api=null)
+    create(Uri settings, ServerApi? api=null, DriverOptions? driver=null)
         point version = null
         if api != null then version = api.nativeHandle() end
         self.handle = _uriPool(settings.nativeHandle(), version)
-        self.checkOpen()
+        self.checkOpen(driver)
     end
 
-    private func checkOpen()
+    private func checkOpen(DriverOptions? driver)
         string? error = _poolError(self.handle)
         if error != null then
             string message = error
             self.close()
             throw RuntimeError message
+        end
+        if driver != null then
+            bool complete = false
+            try
+                driver._apply(null, self.handle)
+                complete = true
+            finally
+                if not complete then self.close() end
+            end
         end
     end
 
@@ -148,7 +214,8 @@ export class Connection
     private point handle
     private bool runningBody = false
 
-    create(string uri, Pool? pool=null, Connection? sessionOf=null, SessionOptions? options=null, ServerApi? api=null)
+    create(string uri, Pool? pool=null, Connection? sessionOf=null, SessionOptions? options=null, ServerApi? api=null, DriverOptions? driver=null)
+        if driver != null and (pool != null or sessionOf != null) then throw ValueError "Configure driver options on the parent" end
         if api != null and (pool != null or sessionOf != null) then throw ValueError "Configure the server API on the parent client or pool" end
         if options != null and sessionOf == null then throw ValueError "Session options require a session parent" end
         point connection = null
@@ -170,16 +237,16 @@ export class Connection
                 connection = _openApi(uri, api.nativeHandle())
             end
         end
-        self.adopt(connection, pool != null)
+        self.adopt(connection, pool != null, driver)
     end
 
-    create(Uri settings, ServerApi? api=null)
+    create(Uri settings, ServerApi? api=null, DriverOptions? driver=null)
         point version = null
         if api != null then version = api.nativeHandle() end
-        self.adopt(_uriConnect(settings.nativeHandle(), version), false)
+        self.adopt(_uriConnect(settings.nativeHandle(), version), false, driver)
     end
 
-    private func adopt(point connection, bool pooled)
+    private func adopt(point connection, bool pooled, DriverOptions? driver)
         if connection == null or (not pooled and _ready(connection) == 0) then
             try
                 throw RuntimeError _message(connection)
@@ -188,6 +255,15 @@ export class Connection
             end
         else
             self.handle = connection
+            if driver != null then
+                bool complete = false
+                try
+                    driver._apply(connection, null)
+                    complete = true
+                finally
+                    if not complete then self.close() end
+                end
+            end
         end
     end
 
@@ -565,6 +641,6 @@ export class Connection
     end
 end
 
-export func connect(string uri, ServerApi? api=null) as Connection
-    return Connection(uri, api=api)
+export func connect(string uri, ServerApi? api=null, DriverOptions? driver=null) as Connection
+    return Connection(uri, api=api, driver=driver)
 end

@@ -357,6 +357,12 @@ def main():
             raise ValueError(f'Monitoring imports differ: {sorted(expected ^ imports)}, '
                              f'missing installers: {sorted(installers - (names & driver))}')
         report['apmImports'] = sorted(imports | installers)
+    if 'xl_mongo_driver_setup' in checked:
+        required = {f'mongoc_{scope}_{method}' for scope in ('client', 'client_pool')
+                    for method in ('set_error_api', 'set_appname', 'append_metadata')}
+        if not required <= (names & driver):
+            raise ValueError(f'Driver settings imports differ: {sorted(required - (names & driver))}')
+        report['driverSettingsImports'] = sorted(required)
     if 'xl_mongo_client_watch' in checked:
         watches = {f'mongoc_{scope}_watch' for scope in ('client', 'database', 'collection')}
         required = watches | {name for name in names if name.startswith('mongoc_change_stream_')}

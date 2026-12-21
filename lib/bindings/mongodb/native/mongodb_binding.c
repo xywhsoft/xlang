@@ -193,6 +193,45 @@ API bool xl_mongo_library_check(bool bson, int major, int minor, int micro)
     return bson ? bson_check_version(major, minor, micro) : mongoc_check_version(major, minor, micro);
 }
 
+_Static_assert(MONGOC_ERROR_API_VERSION_LEGACY == 1 && MONGOC_ERROR_API_VERSION_2 == 2,
+               "Update DriverOptions error API constants");
+_Static_assert(MONGOC_ERROR_QUERY == 5 && MONGOC_ERROR_SERVER == 17,
+               "Update reply domain constants");
+_Static_assert(MONGOC_HANDSHAKE_APPNAME_MAX == 128, "Update the application name byte limit");
+
+/* Configure a new owner only. Never mutate a checked-out client, a session,
+ * a namespace, or a pool whose monitoring threads may already be running. */
+static bool new_owner(MongoConnection *c, MongoPool *pool)
+{
+    if (pool) return !c && pool->pool && !pool->used;
+    return c && c->client && !c->pool && !c->parent && !c->session && !c->database && !c->collection;
+}
+
+API int xl_mongo_driver_setup(void *connection, void *pool_handle, const char *app, int errors)
+{
+    MongoConnection *c = connection;
+    MongoPool *pool = pool_handle;
+    if (!new_owner(c, pool) || !app) return 0;
+    if (errors && errors != MONGOC_ERROR_API_VERSION_LEGACY && errors != MONGOC_ERROR_API_VERSION_2) return 0;
+    if (errors && !(pool ? mongoc_client_pool_set_error_api(pool->pool, errors)
+                         : mongoc_client_set_error_api(c->client, errors))) return 0;
+    /* Appending metadata can eagerly cache the handshake. Set the name first. */
+    if (!*app) return 1;
+    return pool ? mongoc_client_pool_set_appname(pool->pool, app) : mongoc_client_set_appname(c->client, app);
+}
+
+API int xl_mongo_driver_layer(void *connection, void *pool_handle, const char *name,
+                              const char *version, const char *platform)
+{
+    MongoConnection *c = connection;
+    MongoPool *pool = pool_handle;
+    if (!new_owner(c, pool) || !name || !*name) return 0;
+    if (version && !*version) version = NULL;
+    if (platform && !*platform) platform = NULL;
+    return pool ? mongoc_client_pool_append_metadata(pool->pool, name, version, platform)
+                : mongoc_client_append_metadata(c->client, name, version, platform);
+}
+
 API const char *xl_mongo_pool_error(void *handle)
 {
     MongoPool *pool = handle;
