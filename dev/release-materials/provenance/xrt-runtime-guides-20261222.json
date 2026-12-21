@@ -1,0 +1,83 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "sourceSha256": {
+    "tools/stage_xrt_distribution.py": "1a90311fcf5292962276d79ad322574903d488d4234ef8d07197ab8595c5bc64",
+    "tools/xrt_runtime_readme.py": "fcc6c919887dae67f3fbd0b014959847dfc43dcd59d183dfde7ade8b8e33c89f",
+    "tools/test_xrt_runtime_readme.py": "67d3792a2f441d9ebcda806695e1f1df267a0309617409d6f387a27747c455e1"
+  },
+  "tests": 58,
+  "kitSha256": {
+    "source": "188b4ed43e814d0d9b3b57ce2a468470fc34b702ba6fda87c255a64cd35ded44",
+    "kit-plain": "12e364ee96c68caeab2e798a36778a2c384dad7c480aa5560838585881e3e1d5",
+    "kit-native": "0f178b8127b5dc911a7d53d05d2595391bc63aa5b36d4f420691c4b03360c422",
+    "kit-mqtt": "cd5cf8173994547ac4f102ae1c14a07b7c58c986d40d6e50382f5d01ee9f3e45",
+    "linux/kit": "07f1a9cb7efe8ebe6db465c62ee1df3f981a251a8935c92f227440a792eaa1fa"
+  },
+  "sourceBindingLock": "1ba075381781070464b84413e0a48351caf30084fce7d8ea1d8dec40e38ef0be",
+  "checks": {
+    "source": {
+      "documents": 70,
+      "localLinks": 1567,
+      "packageLinks": 428,
+      "sourceReferences": 192,
+      "commands": 408
+    },
+    "upgrade": {
+      "documents": 54,
+      "localLinks": 1499,
+      "packageLinks": 428,
+      "sourceReferences": 192,
+      "commands": 402
+    },
+    "kit-plain": {
+      "documents": 70,
+      "localLinks": 1555,
+      "packageLinks": 424,
+      "sourceReferences": 192,
+      "commands": 404
+    },
+    "kit-native": {
+      "documents": 70,
+      "localLinks": 1587,
+      "packageLinks": 427,
+      "sourceReferences": 189,
+      "commands": 420
+    },
+    "kit-mqtt": {
+      "documents": 70,
+      "localLinks": 1587,
+      "packageLinks": 427,
+      "sourceReferences": 189,
+      "commands": 420
+    },
+    "linux/kit": {
+      "documents": 70,
+      "localLinks": 1576,
+      "packageLinks": 427,
+      "sourceReferences": 189,
+      "commands": 419
+    }
+  },
+  "scope": "Windows checkout. Fresh isolated source kit with pending XWORK and HTTP Server lessons and a legacy upgrade. Replayed the README installer on independent copies of four earlier kits, including an extracted Linux kit. Original and copied files were compared byte for byte outside the 25 package READMEs. Counts cover local file targets and SDK example command paths, not execution, headings, or network URLs. No active runtime was changed.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "guides260/audit.json": "ba6a0ae760eb822a893ce10076681f914ff689739cc9c203d62957a327d7cfc8",
+    "guides260/audit.log": "9f3558c8f9bbef1672096c423779f7c9736252d363bb1adc82aa4f9c89946c19",
+    "guides260/audit.py": "2427db1540feb0eddaa1f631842b9af0574c621d86819be9a5d078d3a186fd1b",
+    "guides260/build.log": "efd65ee9ae2ddc4d74cdd9ad33b5151d359776548e6cf8abbda7f3956a0aa38a",
+    "guides260/candidate/dev/extlibs/portable.lock.json": "1ba075381781070464b84413e0a48351caf30084fce7d8ea1d8dec40e38ef0be",
+    "guides260/kit/report.json": "b62cb7b0824b49293fdb340f1a403e40fcd433832ada0ec24002417cbe03f9d9",
+    "guides260/kit-mqtt/report.json": "8225003fa87dbbee3b81800fabd94314ae1575ca4f4d0b56aaf9586f317d7386",
+    "guides260/kit-native/report.json": "78bec6e5a69beb745fa9b01d0fd1d1a0390b57aa6f3847b9d522bb39a27f009d",
+    "guides260/kit-plain/report.json": "98bf3e26d4c8d08ac5c2b2ba46b87f306ca3d59356f69c5470c1336fd6002e8f",
+    "guides260/linux/kit/report.json": "4f668c4eb20d9ca1003ed22bfae3d707d2eb22426d3dc650dcb34af4aa16d796",
+    "guides260/paths.json": "5e62c4c98efdacfccf2078a30e9e1f10c8b381efdd6d3bffd9b7adc165fec5af",
+    "guides260/unit.log": "09f2ccea84a1d9ab0be7e90126b94640c4a2c5c5a6e445bbbb25a92c14f89a6d",
+    "guides260/upgrade/report.json": "24b423da4d507e3c31f6ccfa58b6d7fd730452d36297dc2d75b843f70c37e8f0",
+    "guides260/upgrade.log": "0042f4ae8d1ea2d08bcfb5897442f9a34d77ba798e08ccc55f2ea7d9a725e0c4",
+    "surface240/kit-mqtt/report.json": "8d572837d94c061357ba1e8d571f5b66b2ce9e8c156a71abc1b1a6a7e1d54739",
+    "surface240/kit-native/report.json": "22eb95385e09e8eae865ab3a4a5545431b0674abf592fed21ae775b83217c7a5",
+    "surface240/kit-plain/report.json": "cce413ae521b66ae46cdc074099e3255c9625f8563d9e19672b4694809bf8f8c",
+    "surface240/linux/kit/report.json": "d5dfd7e878dc6835ae8e2f24cae14ea2d70b3ad22d64fb5d993e0ac8aa7e7914"
+  }
+}

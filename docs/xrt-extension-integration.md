@@ -2708,6 +2708,12 @@ python -B -m unittest discover -s tools -p test_check_xwork.py
 python tools/check_xrt_surfaces.py --xrt D:/git/xrt --sdk $sdkInclude --kit $kit --out $newReport --require-all
 ```
 
+### 从包说明运行范例
+
+组装完整套件时，[说明生成工具](../tools/xrt_runtime_readme.py)在每个包的 `README.md` 开头写入一条可从 SDK 根目录运行的命令。点击本包指南可查看预期输出、后两道练习和全部范例源码。包间链接保留相对路径，源码仓库中的测试、基准和验收记录改用编号及路径列出。只装源码版 XMQTT 时，原生包专用的命令会换成版本提示。源码仓库的说明保留原链接。
+
+[离线说明核对](../dev/release-materials/provenance/xrt-runtime-guides-20261222.json)覆盖含后续 XWORK 和路由练习的独立源码套件、旧包升级演练及四份既有套件的副本。在 Windows 上检查新源码套件的 70 份文档，1,567 个本地文件链接和 408 处 SDK 范例命令都找到了目标。重放安装步骤还检查了 Windows 三种配置与一份解出的 Linux 原生套件，只有 25 个包的说明正文发生改变。此项不验证网页、章节锚点或程序运行结果。
+
 ### 安装包的原生接口核对
 
 [check_xrt_kit_abi.py](../tools/check_xrt_kit_abi.py)逐包读取安装目录，使用当前平台的 GCC 对照锁定的 XRT 声明，检查函数和回调类型、字段类型与偏移、结构体大小与对齐、枚举值、宏和内联函数。对含原生库的包，还会核对动态库的导出名称和静态归档的全局函数定义。报告列出各包核对到的名称及当前配置排除的声明。建议在源码版检查时省略 `--require-all`。

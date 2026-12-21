@@ -15,6 +15,7 @@ from eco_packages import DEFAULT, XRT_BINDINGS, binding_bytes, digest
 from stage_xrt_examples import COMPANIONS, stage as migrate
 from stage_xrt_source_package import stage
 from xrt_example_guide import write_guides
+from xrt_runtime_readme import install_readmes
 
 
 def save(path, data):
@@ -186,6 +187,7 @@ def assemble(xrt, out, legacy=None, *, mqtt_sdk=None, native_sdk=None, static_cl
             copy_example(ROOT / "examples/http_apps" / name, examples / "http_apps" / name)
         converted = migrate(legacy, examples / "extlibs") if legacy else []
         counts = write_guide(examples, products, converted)
+        install_readmes(runtime, products)
         report = dict(revision=inputs["revision"], packages=products, lessons=count, exampleCounts=counts,
                       apps=sorted(APPS), httpC=sorted(HTTP_C), migrated=converted,
                       companions=sorted(COMPANIONS) if converted else [],
