@@ -1,6 +1,6 @@
 # 十五个扩展库的范例索引
 
-[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261221-74.json)覆盖 331 个范例。其中 187 个在合并目录中离线运行，另有 136 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
+[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261221-75.json)覆盖 335 个范例。其中 189 个在合并目录中离线运行，另有 138 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
 
 按包名和范例名查找源码。[运行指南](extlib-examples.md)说明如何准备候选目录与测试环境。Linux 版本和验收范围见[双平台进度](extlib-api-parity.md)。
 
@@ -16,15 +16,15 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## YAML
 
-版本 2.38.0，共 39 个范例。
+版本 2.39.0，共 40 个范例。
 
-**合并目录离线运行（39）**
+**合并目录离线运行（40）**
 
-[callbacks](../lib/bindings/yaml/examples/callbacks.xl)、[check_headers](../lib/bindings/yaml/examples/check_headers.xl)、[deploy_check](../lib/bindings/yaml/examples/deploy_check.xl)、[deploy_override](../lib/bindings/yaml/examples/deploy_override.xl)、[dispatch_plan](../lib/bindings/yaml/examples/dispatch_plan.xl)、[dispatch_record](../lib/bindings/yaml/examples/dispatch_record.xl)、[dispatch_tags](../lib/bindings/yaml/examples/dispatch_tags.xl)、[dispatch_zone](../lib/bindings/yaml/examples/dispatch_zone.xl)、[document](../lib/bindings/yaml/examples/document.xl)、[inspect_manifests](../lib/bindings/yaml/examples/inspect_manifests.xl)、[inspect_shipments](../lib/bindings/yaml/examples/inspect_shipments.xl)、[intake_formats](../lib/bindings/yaml/examples/intake_formats.xl)、[job_manifest](../lib/bindings/yaml/examples/job_manifest.xl)、[lengths](../lib/bindings/yaml/examples/lengths.xl)、[lint_port](../lib/bindings/yaml/examples/lint_port.xl)、[manifest_audit](../lib/bindings/yaml/examples/manifest_audit.xl)、[manifests](../lib/bindings/yaml/examples/manifests.xl)、[migrate_config](../lib/bindings/yaml/examples/migrate_config.xl)、[overlay](../lib/bindings/yaml/examples/overlay.xl)、[pick_batch](../lib/bindings/yaml/examples/pick_batch.xl)、[pick_list](../lib/bindings/yaml/examples/pick_list.xl)、[query](../lib/bindings/yaml/examples/query.xl)、[record_log](../lib/bindings/yaml/examples/record_log.xl)、[region](../lib/bindings/yaml/examples/region.xl)、[replicas](../lib/bindings/yaml/examples/replicas.xl)、[route_files](../lib/bindings/yaml/examples/route_files.xl)、[route_owners](../lib/bindings/yaml/examples/route_owners.xl)、[route_preview](../lib/bindings/yaml/examples/route_preview.xl)、[route_schema](../lib/bindings/yaml/examples/route_schema.xl)、[scan_batch](../lib/bindings/yaml/examples/scan_batch.xl)、[select_manifest](../lib/bindings/yaml/examples/select_manifest.xl)、[share_retry](../lib/bindings/yaml/examples/share_retry.xl)、[shipment_manifest](../lib/bindings/yaml/examples/shipment_manifest.xl)、[sort](../lib/bindings/yaml/examples/sort.xl)、[split_load](../lib/bindings/yaml/examples/split_load.xl)、[ticket_buffer](../lib/bindings/yaml/examples/ticket_buffer.xl)、[validate_stock](../lib/bindings/yaml/examples/validate_stock.xl)、[worker_config](../lib/bindings/yaml/examples/worker_config.xl)、[workers](../lib/bindings/yaml/examples/workers.xl)
+[callbacks](../lib/bindings/yaml/examples/callbacks.xl)、[check_headers](../lib/bindings/yaml/examples/check_headers.xl)、[check_quantity](../lib/bindings/yaml/examples/check_quantity.xl)、[deploy_check](../lib/bindings/yaml/examples/deploy_check.xl)、[deploy_override](../lib/bindings/yaml/examples/deploy_override.xl)、[dispatch_plan](../lib/bindings/yaml/examples/dispatch_plan.xl)、[dispatch_record](../lib/bindings/yaml/examples/dispatch_record.xl)、[dispatch_tags](../lib/bindings/yaml/examples/dispatch_tags.xl)、[dispatch_zone](../lib/bindings/yaml/examples/dispatch_zone.xl)、[document](../lib/bindings/yaml/examples/document.xl)、[inspect_manifests](../lib/bindings/yaml/examples/inspect_manifests.xl)、[inspect_shipments](../lib/bindings/yaml/examples/inspect_shipments.xl)、[intake_formats](../lib/bindings/yaml/examples/intake_formats.xl)、[job_manifest](../lib/bindings/yaml/examples/job_manifest.xl)、[lengths](../lib/bindings/yaml/examples/lengths.xl)、[lint_port](../lib/bindings/yaml/examples/lint_port.xl)、[manifest_audit](../lib/bindings/yaml/examples/manifest_audit.xl)、[manifests](../lib/bindings/yaml/examples/manifests.xl)、[migrate_config](../lib/bindings/yaml/examples/migrate_config.xl)、[overlay](../lib/bindings/yaml/examples/overlay.xl)、[pick_batch](../lib/bindings/yaml/examples/pick_batch.xl)、[pick_list](../lib/bindings/yaml/examples/pick_list.xl)、[query](../lib/bindings/yaml/examples/query.xl)、[record_log](../lib/bindings/yaml/examples/record_log.xl)、[region](../lib/bindings/yaml/examples/region.xl)、[replicas](../lib/bindings/yaml/examples/replicas.xl)、[route_files](../lib/bindings/yaml/examples/route_files.xl)、[route_owners](../lib/bindings/yaml/examples/route_owners.xl)、[route_preview](../lib/bindings/yaml/examples/route_preview.xl)、[route_schema](../lib/bindings/yaml/examples/route_schema.xl)、[scan_batch](../lib/bindings/yaml/examples/scan_batch.xl)、[select_manifest](../lib/bindings/yaml/examples/select_manifest.xl)、[share_retry](../lib/bindings/yaml/examples/share_retry.xl)、[shipment_manifest](../lib/bindings/yaml/examples/shipment_manifest.xl)、[sort](../lib/bindings/yaml/examples/sort.xl)、[split_load](../lib/bindings/yaml/examples/split_load.xl)、[ticket_buffer](../lib/bindings/yaml/examples/ticket_buffer.xl)、[validate_stock](../lib/bindings/yaml/examples/validate_stock.xl)、[worker_config](../lib/bindings/yaml/examples/worker_config.xl)、[workers](../lib/bindings/yaml/examples/workers.xl)
 
 ## LevelDB
 
-版本 2.19.0，共 20 个范例。
+版本 2.20.0，共 20 个范例。
 
 **合并目录离线运行（20）**
 
@@ -56,15 +56,15 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## PostgreSQL
 
-版本 2.17.0，共 18 个范例。
+版本 2.18.0，共 19 个范例。
 
 **合并目录离线运行（2）**
 
 [result_construction](../lib/bindings/postgresql/examples/result_construction.xl)、[thread_lock](../lib/bindings/postgresql/examples/thread_lock.xl)
 
-**逐包运行（16）**
+**逐包运行（17）**
 
-[credentials](../lib/bindings/postgresql/examples/credentials.xl)、[dispatch_notice](../lib/bindings/postgresql/examples/dispatch_notice.xl)、[fast_path](../lib/bindings/postgresql/examples/fast_path.xl)、[large_object](../lib/bindings/postgresql/examples/large_object.xl)、[legacy_copy](../lib/bindings/postgresql/examples/legacy_copy.xl)、[notices](../lib/bindings/postgresql/examples/notices.xl)、[oauth](../lib/bindings/postgresql/examples/oauth.xl)、[order_batch](../lib/bindings/postgresql/examples/order_batch.xl)、[output_trace](../lib/bindings/postgresql/examples/output_trace.xl)、[prepared_copy](../lib/bindings/postgresql/examples/prepared_copy.xl)、[probe](../lib/bindings/postgresql/examples/probe.xl)、[query](../lib/bindings/postgresql/examples/query.xl)、[receipts_csv](../lib/bindings/postgresql/examples/receipts_csv.xl)、[replenishment](../lib/bindings/postgresql/examples/replenishment.xl)、[stock_deadline](../lib/bindings/postgresql/examples/stock_deadline.xl)、[transactions](../lib/bindings/postgresql/examples/transactions.xl)
+[credentials](../lib/bindings/postgresql/examples/credentials.xl)、[dispatch_notice](../lib/bindings/postgresql/examples/dispatch_notice.xl)、[fast_path](../lib/bindings/postgresql/examples/fast_path.xl)、[label_attachment](../lib/bindings/postgresql/examples/label_attachment.xl)、[large_object](../lib/bindings/postgresql/examples/large_object.xl)、[legacy_copy](../lib/bindings/postgresql/examples/legacy_copy.xl)、[notices](../lib/bindings/postgresql/examples/notices.xl)、[oauth](../lib/bindings/postgresql/examples/oauth.xl)、[order_batch](../lib/bindings/postgresql/examples/order_batch.xl)、[output_trace](../lib/bindings/postgresql/examples/output_trace.xl)、[prepared_copy](../lib/bindings/postgresql/examples/prepared_copy.xl)、[probe](../lib/bindings/postgresql/examples/probe.xl)、[query](../lib/bindings/postgresql/examples/query.xl)、[receipts_csv](../lib/bindings/postgresql/examples/receipts_csv.xl)、[replenishment](../lib/bindings/postgresql/examples/replenishment.xl)、[stock_deadline](../lib/bindings/postgresql/examples/stock_deadline.xl)、[transactions](../lib/bindings/postgresql/examples/transactions.xl)
 
 ## RabbitMQ
 
@@ -96,23 +96,23 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## GLAD
 
-版本 2.9.0，共 12 个范例。
+版本 2.10.0，共 13 个范例。
 
 **合并目录离线运行（1）**
 
 [renderer_plan](../lib/bindings/glad/examples/renderer_plan.xl)
 
-**逐包运行（11）**
+**逐包运行（12）**
 
-[compute](../lib/bindings/glad/examples/compute.xl)、[context](../lib/bindings/glad/examples/context.xl)、[debug_events](../lib/bindings/glad/examples/debug_events.xl)、[debug_log](../lib/bindings/glad/examples/debug_log.xl)、[driver_features](../lib/bindings/glad/examples/driver_features.xl)、[label_preview](../lib/bindings/glad/examples/label_preview.xl)、[rack_signal](../lib/bindings/glad/examples/rack_signal.xl)、[shelf_map](../lib/bindings/glad/examples/shelf_map.xl)、[texture_budget](../lib/bindings/glad/examples/texture_budget.xl)、[texture_quality](../lib/bindings/glad/examples/texture_quality.xl)、[triangle](../lib/bindings/glad/examples/triangle.xl)
+[compute](../lib/bindings/glad/examples/compute.xl)、[context](../lib/bindings/glad/examples/context.xl)、[debug_events](../lib/bindings/glad/examples/debug_events.xl)、[debug_log](../lib/bindings/glad/examples/debug_log.xl)、[driver_features](../lib/bindings/glad/examples/driver_features.xl)、[label_preview](../lib/bindings/glad/examples/label_preview.xl)、[program_reload](../lib/bindings/glad/examples/program_reload.xl)、[rack_signal](../lib/bindings/glad/examples/rack_signal.xl)、[shelf_map](../lib/bindings/glad/examples/shelf_map.xl)、[texture_budget](../lib/bindings/glad/examples/texture_budget.xl)、[texture_quality](../lib/bindings/glad/examples/texture_quality.xl)、[triangle](../lib/bindings/glad/examples/triangle.xl)
 
 ## ImGui
 
-版本 2.20.0，共 23 个范例。
+版本 2.21.0，共 24 个范例。
 
-**合并目录离线运行（16）**
+**合并目录离线运行（17）**
 
-[aisle_sign](../lib/bindings/imgui/examples/aisle_sign.xl)、[bin_label](../lib/bindings/imgui/examples/bin_label.xl)、[command](../lib/bindings/imgui/examples/command.xl)、[controller_monitor](../lib/bindings/imgui/examples/controller_monitor.xl)、[frame](../lib/bindings/imgui/examples/frame.xl)、[label_clip](../lib/bindings/imgui/examples/label_clip.xl)、[lane_pick](../lib/bindings/imgui/examples/lane_pick.xl)、[paste_order](../lib/bindings/imgui/examples/paste_order.xl)、[preview_size](../lib/bindings/imgui/examples/preview_size.xl)、[price_fit](../lib/bindings/imgui/examples/price_fit.xl)、[product_picker](../lib/bindings/imgui/examples/product_picker.xl)、[shipping_labels](../lib/bindings/imgui/examples/shipping_labels.xl)、[widgets](../lib/bindings/imgui/examples/widgets.xl)、[work_note](../lib/bindings/imgui/examples/work_note.xl)、[zone_font](../lib/bindings/imgui/examples/zone_font.xl)、[zone_sign](../lib/bindings/imgui/examples/zone_sign.xl)
+[aisle_sign](../lib/bindings/imgui/examples/aisle_sign.xl)、[bin_label](../lib/bindings/imgui/examples/bin_label.xl)、[command](../lib/bindings/imgui/examples/command.xl)、[controller_monitor](../lib/bindings/imgui/examples/controller_monitor.xl)、[frame](../lib/bindings/imgui/examples/frame.xl)、[label_clip](../lib/bindings/imgui/examples/label_clip.xl)、[lane_pick](../lib/bindings/imgui/examples/lane_pick.xl)、[packing_layout](../lib/bindings/imgui/examples/packing_layout.xl)、[paste_order](../lib/bindings/imgui/examples/paste_order.xl)、[preview_size](../lib/bindings/imgui/examples/preview_size.xl)、[price_fit](../lib/bindings/imgui/examples/price_fit.xl)、[product_picker](../lib/bindings/imgui/examples/product_picker.xl)、[shipping_labels](../lib/bindings/imgui/examples/shipping_labels.xl)、[widgets](../lib/bindings/imgui/examples/widgets.xl)、[work_note](../lib/bindings/imgui/examples/work_note.xl)、[zone_font](../lib/bindings/imgui/examples/zone_font.xl)、[zone_sign](../lib/bindings/imgui/examples/zone_sign.xl)
 
 **逐包运行（7）**
 

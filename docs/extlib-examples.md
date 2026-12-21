@@ -7,13 +7,13 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win74/extlibs').Path
+$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win75r/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
 ```
 
-程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 14 个库的 187 个离线范例。
+程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 14 个库的 189 个离线范例。
 
 ```powershell
 python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-offline --jobs 2 --timeout 1200
@@ -35,22 +35,23 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 | 库与版本 | 范例 | 单独运行时的输入与预期 |
 | --- | --- | --- |
-| YAML 2.38.0 | [按区域选择服务](../lib/bindings/yaml/examples/region.xl) | 内置三地配置，只构造 west 的文档。 |
-| LevelDB 2.19.0 | [客户备注](../lib/bindings/kv_native/examples/optional_note.xl) | 将 `XLANG_KV_PATH` 指向未使用的路径。依次验证继承、隐藏、自定义、重置。 |
+| YAML 2.39.0 | [按区域选择服务](../lib/bindings/yaml/examples/region.xl) | 内置三地配置，只构造 west 的文档。 |
+| LevelDB 2.20.0 | [客户备注](../lib/bindings/kv_native/examples/optional_note.xl) | 将 `XLANG_KV_PATH` 指向未使用的路径。依次验证继承、隐藏、自定义、重置。 |
 | RocksDB 2.31.0 | [读取成本](../lib/bindings/kv_native/examples/read_cost.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中分别读取十次，返回值合计为 330 和 80 字节。该指标不计磁盘实际读取量。 |
-| ImGui 2.20.0 | [预览窗口尺寸](../lib/bindings/imgui/examples/preview_size.xl) | 将初始宽度 493 对齐到 16 的倍数，按 16∶9 计算尺寸，输出 `Preview 480 x 270`。 |
-| ImGui 2.20.0 | [扫码粘贴订单](../lib/bindings/imgui/examples/paste_order.xl) | 模拟 Ctrl+V，得到 `Received 订单-2048`，不修改系统剪贴板。 |
-| ImGui 2.20.0 | [商品选择](../lib/bindings/imgui/examples/product_picker.xl) | 在 1 万条记录中按需生成可见行，输出 `Lighting-10042`。 |
-| ImGui 2.20.0 | [手柄监视器](../lib/bindings/imgui/examples/controller_monitor.xl) | 回放方向和扳机输入，显示 50% 转向与 75% 油门。无需实体手柄。 |
-| ImGui 2.20.0 | [运单打印预览](../lib/bindings/imgui/examples/shipping_labels.xl) | 批量选择订单，统计 3 张订单、6 个包裹。只绘制预览，无需连接打印机。 |
-| ImGui 2.20.0 | [标签裁剪](../lib/bindings/imgui/examples/label_clip.xl) | 按双倍帧缓冲区比例计算标签的像素范围，左上角位于 (24, 40)，宽 320 像素、高 90 像素。 |
-| ImGui 2.20.0 | [回放线路点击](../lib/bindings/imgui/examples/lane_pick.xl) | 无需窗口。关闭上下文后按顶点、索引和剪裁框重放点击，输出 Picked express lane。 |
-| ImGui 2.20.0 | [价签排版](../lib/bindings/imgui/examples/price_fit.xl) | 测量价格字符串，在 156 像素的可用宽度内选中 26 像素字号。 |
-| ImGui 2.20.0 | [货区标签](../lib/bindings/imgui/examples/zone_font.xl) | 将 `XLANG_IMGUI_FONT` 指向包内 `test/fixtures/metrics_fixture.ttf`。检查自定义字体能否显示 A、B、C、D，缺少的 D 改用默认字体提示。 |
-| ImGui 2.20.0 | [通道标牌](../lib/bindings/imgui/examples/aisle_sign.xl) | 将 XLANG_IMGUI_FONT 指向 test/fixtures/metrics_fixture.ttf，只让 A 和 C 使用标牌字体，核对 B 与数字的回退来源。 |
-| ImGui 2.20.0 | [装箱单翻页](../lib/bindings/imgui/examples/icon_strip.xl) | 桌面包从同一图集选两个翻页箭头。默认隐藏窗口绘制，设置 XLANG_IMGUI_DEMO=1 后可点击。 |
-| ImGui 2.20.0 | [货架编号](../lib/bindings/imgui/examples/bin_label.xl) | 将 `XLANG_IMGUI_PRIMARY` 和 `XLANG_IMGUI_FONT` 分别指向包内 `test/fixtures/metadata_cid.otf` 和 `test/fixtures/metrics_fixture.ttf`。合并后备字体和内置字体，绘制 A-17 到 D-17 四行编号。 |
-| ImGui 2.20.0 | [分区标牌](../lib/bindings/imgui/examples/zone_sign.xl) | 将 `XLANG_IMGUI_COLLECTION` 指向包内 `test/fixtures/labels.ttc`，在一份集合中为 A 选择三角标识，保留 B 和 C 的常规字形，用内置字体补齐数字。 |
+| ImGui 2.21.0 | [预览窗口尺寸](../lib/bindings/imgui/examples/preview_size.xl) | 将初始宽度 493 对齐到 16 的倍数，按 16∶9 计算尺寸，输出 `Preview 480 x 270`。 |
+| ImGui 2.21.0 | [扫码粘贴订单](../lib/bindings/imgui/examples/paste_order.xl) | 模拟 Ctrl+V，得到 `Received 订单-2048`，不修改系统剪贴板。 |
+| ImGui 2.21.0 | [商品选择](../lib/bindings/imgui/examples/product_picker.xl) | 在 1 万条记录中按需生成可见行，输出 `Lighting-10042`。 |
+| ImGui 2.21.0 | [手柄监视器](../lib/bindings/imgui/examples/controller_monitor.xl) | 回放方向和扳机输入，显示 50% 转向与 75% 油门。无需实体手柄。 |
+| ImGui 2.21.0 | [运单打印预览](../lib/bindings/imgui/examples/shipping_labels.xl) | 批量选择订单，统计 3 张订单、6 个包裹。只绘制预览，无需连接打印机。 |
+| ImGui 2.21.0 | [标签裁剪](../lib/bindings/imgui/examples/label_clip.xl) | 按双倍帧缓冲区比例计算标签的像素范围，左上角位于 (24, 40)，宽 320 像素、高 90 像素。 |
+| ImGui 2.21.0 | [回放线路点击](../lib/bindings/imgui/examples/lane_pick.xl) | 无需窗口。关闭上下文后按顶点、索引和剪裁框重放点击，输出 Picked express lane。 |
+| ImGui 2.21.0 | [价签排版](../lib/bindings/imgui/examples/price_fit.xl) | 测量价格字符串，在 156 像素的可用宽度内选中 26 像素字号。 |
+| ImGui 2.21.0 | [货区标签](../lib/bindings/imgui/examples/zone_font.xl) | 将 `XLANG_IMGUI_FONT` 指向包内 `test/fixtures/metrics_fixture.ttf`。检查自定义字体能否显示 A、B、C、D，缺少的 D 改用默认字体提示。 |
+| ImGui 2.21.0 | [通道标牌](../lib/bindings/imgui/examples/aisle_sign.xl) | 将 XLANG_IMGUI_FONT 指向 test/fixtures/metrics_fixture.ttf，只让 A 和 C 使用标牌字体，核对 B 与数字的回退来源。 |
+| ImGui 2.21.0 | [装箱单翻页](../lib/bindings/imgui/examples/icon_strip.xl) | 桌面包从同一图集选两个翻页箭头。默认隐藏窗口绘制，设置 XLANG_IMGUI_DEMO=1 后可点击。 |
+| ImGui 2.21.0 | [恢复装箱台布局](../lib/bindings/imgui/examples/packing_layout.xl) | 把窗口布局保存在项目字符串中，再在新的上下文恢复位置和尺寸。无需桌面窗口。 |
+| ImGui 2.21.0 | [货架编号](../lib/bindings/imgui/examples/bin_label.xl) | 将 `XLANG_IMGUI_PRIMARY` 和 `XLANG_IMGUI_FONT` 分别指向包内 `test/fixtures/metadata_cid.otf` 和 `test/fixtures/metrics_fixture.ttf`。合并后备字体和内置字体，绘制 A-17 到 D-17 四行编号。 |
+| ImGui 2.21.0 | [分区标牌](../lib/bindings/imgui/examples/zone_sign.xl) | 将 `XLANG_IMGUI_COLLECTION` 指向包内 `test/fixtures/labels.ttc`，在一份集合中为 A 选择三角标识，保留 B 和 C 的常规字形，用内置字体补齐数字。 |
 | libusb 2.19.0 | [多语言设备名](../lib/bindings/libusb/examples/languages.xl) | 解码内置描述符，得到 Sensor 和传感器，无需插入 USB 设备。 |
 | libusb 2.19.0 | [音频丢包统计](../lib/bindings/libusb/examples/audio_dropouts.xl) | 离线回放 3 个包。设备报告 400 字节，扣除失败包后可用 336 字节。 |
 | Jieba 2.14.0 | [审核用户词典](../lib/bindings/jieba/examples/dictionary_review.xl) | 将 `XLANG_JIEBA_DICT` 设为包内 `jieba/resources` 的绝对路径。随包词典有三条记录，其中两条带词性、一条指定频率。 |
@@ -65,13 +66,14 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | FreeType 2.24.0 | [图集描边](../lib/bindings/freetype/examples/atlas_stroke.xl) | 将 `XLANG_FONT_FIXTURE` 指向随包字体，为字母 A 生成有符号距离场，统计两像素宽的外描边。 |
 | FreeType 2.24.0 | [标签笔画](../lib/bindings/freetype/examples/label_weight.xl) | 用 `XLANG_FONT_FIXTURE` 指定包内字体，设置 `XLANG_FONT_REPORT=1` 可对比两次渲染的灰度总和。 |
 | FreeType 2.24.0 | [资源包字体](../lib/bindings/freetype/examples/font_slice.xl) | 指定字体所在的文件区间，按需读取字形数据并渲染字母 A。 |
-| YAML 2.38.0 | [分配任务](../lib/bindings/yaml/examples/workers.xl) | 使用内置配置，预读并统计 6 项任务，得到 3 个工作线程。 |
-| LevelDB 2.19.0 | [初始化目录](../lib/bindings/kv_native/examples/start_catalog.xl) | 使用全新的 `XLANG_KV_PATH`。第一次建库写入版本 1，第二次尝试会保留原有数据。 |
-| LevelDB 2.19.0 | [商品价目表](../lib/bindings/kv_native/examples/price_table.xl) | 使用全新的 `XLANG_KV_PATH`，让两个读者共用缓存，查得牛奶 190 美分、茶叶 240 美分。 |
-| LevelDB 2.19.0 | [库存交接](../lib/bindings/kv_native/examples/stock_handoff.xl) | 将 `XLANG_KV_PATH` 指向新目录，检查两次开库的锁交接。设置 `XLANG_LEVELDB_REPORT=1` 可查看锁计数和文件操作。 |
-| LevelDB 2.19.0 | [货架索引分界](../lib/bindings/kv_native/examples/index_route.xl) | 将 `XLANG_KV_PATH` 指向新目录，按比较器计算分界键，检查输出 Separator aisle/B left 2 right 3。 |
-| LevelDB 2.19.0 | [库存复核](../lib/bindings/kv_native/examples/inventory_audit.xl) | 将 `XLANG_KV_PATH` 指向新目录。只读视图拒绝写入后，复核货位 A7 的原始数量 48。 |
-| LevelDB 2.19.0 | [货架查询](../lib/bindings/kv_native/examples/warehouse_cache.xl) | 将 XLANG_KV_PATH 指向新目录。两次查询同一货架的库存，验证块缓存未命中后再次读取成功命中。 |
+| YAML 2.39.0 | [分配任务](../lib/bindings/yaml/examples/workers.xl) | 使用内置配置，预读并统计 6 项任务，得到 3 个工作线程。 |
+| LevelDB 2.20.0 | [初始化目录](../lib/bindings/kv_native/examples/start_catalog.xl) | 使用全新的 `XLANG_KV_PATH`。第一次建库写入版本 1，第二次尝试会保留原有数据。 |
+| LevelDB 2.20.0 | [商品价目表](../lib/bindings/kv_native/examples/price_table.xl) | 使用全新的 `XLANG_KV_PATH`，让两个读者共用缓存，查得牛奶 190 美分、茶叶 240 美分。 |
+| LevelDB 2.20.0 | [库存交接](../lib/bindings/kv_native/examples/stock_handoff.xl) | 将 `XLANG_KV_PATH` 指向新目录，检查两次开库的锁交接。设置 `XLANG_LEVELDB_REPORT=1` 可查看锁计数和文件操作。 |
+| LevelDB 2.20.0 | [货架索引分界](../lib/bindings/kv_native/examples/index_route.xl) | 将 `XLANG_KV_PATH` 指向新目录，按比较器计算分界键，检查输出 Separator aisle/B left 2 right 3。 |
+| LevelDB 2.20.0 | [库存复核](../lib/bindings/kv_native/examples/inventory_audit.xl) | 将 `XLANG_KV_PATH` 指向新目录。只读视图拒绝写入后，复核货位 A7 的原始数量 48。 |
+| LevelDB 2.20.0 | [货架查询](../lib/bindings/kv_native/examples/warehouse_cache.xl) | 将 XLANG_KV_PATH 指向新目录。两次查询同一货架的库存，验证块缓存未命中后再次读取成功命中。 |
+| LevelDB 2.20.0 | [等待后台写入](../lib/bindings/kv_native/examples/background.xl) | 将 XLANG_KV_PATH 指向新目录。等到回调返回并释放资源，读取生成的文件，检查内容为 generated。 |
 | RocksDB 2.31.0 | [复用读取缓冲区](../lib/bindings/kv_native/examples/label_buffer.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中重试过长的标签，区分空值和缺失。 |
 | RocksDB 2.31.0 | [查看后台任务](../lib/bindings/kv_native/examples/stock_events.xl) | 另设全新的 `XLANG_KV_PATH`。库存最后为 18，收到三次刷盘和至少一次压缩完成的通知。 |
 | RocksDB 2.31.0 | [整理商品目录](../lib/bindings/kv_native/examples/prune_catalog.xl) | 在新的 XLANG_KV_PATH 写入重叠记录，手动压缩时移除一条过期记录并更新一件商品的价格。过滤器会影响快照可见的数据。 |
@@ -97,36 +99,38 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | Jieba 2.14.0 | [合并配送术语](../lib/bindings/jieba/examples/route_terms.xl) | 保留 `examples/logistics.utf8` 和相邻的 `resources`，用 `XLANG_JIEBA_DICT` 指向资源目录。调整合并词的频率后输出“冷链 / 配送 -> 冷链配送”。 |
 | Jieba 2.14.0 | [停运后的线路选择](../lib/bindings/jieba/examples/route_rules.xl) | 无需词典。撤销冷链和南京市规则后重新匹配前缀，输出“冷链专线 -> 华东干线 -> 全国干线”。 |
 | Jieba 2.14.0 | [两班配送](../lib/bindings/jieba/examples/route_snapshot.xl) | 将 `examples/logistics.utf8` 与 `resources` 放在同级目录下。刷新物流词表，保留上一班分词器里的临时用语，新班次按磁盘词条接单。 |
-| YAML 2.38.0 | [检查端口配置](../lib/bindings/yaml/examples/lint_port.xl) | 在 `service.yml` 第 2 行第 7 列定位 `70000`。范例主动打印这条诊断，程序正常结束。 |
-| YAML 2.38.0 | [生成配置模板](../lib/bindings/yaml/examples/worker_config.xl) | 生成带中文说明的配置，工作线程数设为 3，重试间隔为 5 秒。 |
-| YAML 2.38.0 | [生成任务配置](../lib/bindings/yaml/examples/job_manifest.xl) | 把编号、环境变量和参数按文本写入，重新解析后仍保留前导零和方括号。 |
-| YAML 2.38.0 | [更新部署目标](../lib/bindings/yaml/examples/deploy_override.xl) | 分别更新版本标签和目标列表，读取第二个区域的完整路径。 |
-| YAML 2.38.0 | [共用重试策略](../lib/bindings/yaml/examples/share_retry.xl) | 让两个服务引用同一份配置，重新解析后各自读到 3 次尝试。 |
-| YAML 2.38.0 | [路由评审](../lib/bindings/yaml/examples/route_owners.xl) | 只给内存中的路由附加负责团队，确认写出的 YAML 未发生变化。 |
-| YAML 2.38.0 | [迁移配置](../lib/bindings/yaml/examples/migrate_config.xl) | 将端口字段改名并检查顺序，输出 /http/listenPort 8080。 |
-| YAML 2.38.0 | [请求头核对](../lib/bindings/yaml/examples/check_headers.xl) | 忽略两项请求头配置的大小写和键顺序，检出连接策略变化，输出 Connection changed to close。 |
-| YAML 2.38.0 | [冷链分拣](../lib/bindings/yaml/examples/dispatch_zone.xl) | 用地区和温层组成的复合键选取运输路线，核对冷链月台编号为 3。 |
-| YAML 2.38.0 | [清单检查](../lib/bindings/yaml/examples/manifest_audit.xl) | 根据完整标签校验任务列表，再用起止令牌定位到第 3 至第 7 行。 |
-| YAML 2.38.0 | [上线检查](../lib/bindings/yaml/examples/deploy_check.xl) | 在生产配置中检查调试开关，将违规值定位到第 3 行第 10 列。 |
-| YAML 2.38.0 | [工单标签](../lib/bindings/yaml/examples/ticket_buffer.xl) | 把工单节点写成紧凑 JSON，限制为 64 字节并读回核对产线和数量。 |
-| YAML 2.38.0 | [订单日志](../lib/bindings/yaml/examples/record_log.xl) | 给两张订单加上 UTF-8 字节数前缀，跳过首条正文，读取发往苏州的 71 号订单。 |
-| YAML 2.38.0 | [拣货批次](../lib/bindings/yaml/examples/pick_batch.xl) | 预留批次数量，写入两张带长度的拣货单，再回填数量并检查整个批次。 |
-| YAML 2.38.0 | [仓库扫码](../lib/bindings/yaml/examples/scan_batch.xl) | 按仓库和货号去重，五次扫码中保留三条记录，识别两次重复。 |
-| YAML 2.38.0 | [按仓库选单](../lib/bindings/yaml/examples/route_preview.xl) | 在逐事件构建中读取仓库名称，跳过西仓订单，取出东仓的牛奶和面包。 |
-| YAML 2.38.0 | [出货单检查](../lib/bindings/yaml/examples/inspect_shipments.xl) | 检查三份输入并保留共享日志，找出箱数格式有误的一份。 |
-| YAML 2.38.0 | [配送路线文件](../lib/bindings/yaml/examples/route_files.xl) | 将 `XLANG_YAML_ROUTES` 指向包内 `examples/route_files.yaml`，逐份读取路线，检查两条路线共有五站。 |
-| YAML 2.38.0 | [导出配送计划](../lib/bindings/yaml/examples/dispatch_plan.xl) | 将 `XLANG_YAML_OUTPUT` 指向新文件，保存路线后核对三站，输出 Dispatch D-17 via west。 |
-| YAML 2.38.0 | [按标签分流](../lib/bindings/yaml/examples/route_schema.xl) | 按两份文档中各自的 `%TAG` 声明区分同名记录，输出 `Stock R-02` 和 `Return T-17`。 |
-| YAML 2.38.0 | [生成拣货单](../lib/bindings/yaml/examples/pick_list.xl) | 逐行构建可修改的清单，补上装货口，重读后核对货号中的冒号、井号和前导零，输出 `East 3 lines`。 |
-| YAML 2.38.0 | [沿用标签指令](../lib/bindings/yaml/examples/dispatch_tags.xl) | 关闭原入库单，用保存的版本和标签前缀生成发货单，复核货号和装货口。 |
-| YAML 2.38.0 | [分发托盘](../lib/bindings/yaml/examples/split_load.xl) | 从两份清单各取一棵子树，合成多文档流。重读时核对同名标签的不同前缀。 |
-| YAML 2.38.0 | [并行检查入库单](../lib/bindings/yaml/examples/inspect_manifests.xl) | 用两个工作线程并行解析三份清单，找出需要复核的西区记录，另外两份合计 19 件。 |
-| YAML 2.38.0 | [混合收货](../lib/bindings/yaml/examples/intake_formats.xl) | 同批解析手工 YAML 和严格 JSON，保留文件顺序并标记终端发送的错误格式。 |
-| YAML 2.38.0 | [读取调度记录](../lib/bindings/yaml/examples/dispatch_record.xl) | 从记录开头的内嵌 YAML 读取东区托盘数，保留后面的装车指令和时间。 |
-| YAML 2.38.0 | [装运清单](../lib/bindings/yaml/examples/shipment_manifest.xl) | 组合两份订单里的配送子树，不带内部备注。读回清单核对两个装货口共 10 箱。 |
-| GLAD 2.9.0 | [渲染模块预检](../lib/bindings/glad/examples/renderer_plan.xl) | 读取包内的命令和扩展，不创建窗口。设置 `XLANG_GLAD_REPORT=1` 可查看编译选项。 |
-| GLAD 2.9.0 | [货架信号灯](../lib/bindings/glad/examples/rack_signal.xl) | 申请 OpenGL 3.3 兼容模式，用固定管线绘制两个货架的库存状态，回读并核对红绿像素。 |
-| GLAD 2.9.0 | [标签预览](../lib/bindings/glad/examples/label_preview.xl) | 需要图形环境。绘制黑白条纹并回读像素，检查 80 个像素中有 40 个深色像素。 |
+| YAML 2.39.0 | [检查端口配置](../lib/bindings/yaml/examples/lint_port.xl) | 在 `service.yml` 第 2 行第 7 列定位 `70000`。范例主动打印这条诊断，程序正常结束。 |
+| YAML 2.39.0 | [生成配置模板](../lib/bindings/yaml/examples/worker_config.xl) | 生成带中文说明的配置，工作线程数设为 3，重试间隔为 5 秒。 |
+| YAML 2.39.0 | [生成任务配置](../lib/bindings/yaml/examples/job_manifest.xl) | 把编号、环境变量和参数按文本写入，重新解析后仍保留前导零和方括号。 |
+| YAML 2.39.0 | [更新部署目标](../lib/bindings/yaml/examples/deploy_override.xl) | 分别更新版本标签和目标列表，读取第二个区域的完整路径。 |
+| YAML 2.39.0 | [共用重试策略](../lib/bindings/yaml/examples/share_retry.xl) | 让两个服务引用同一份配置，重新解析后各自读到 3 次尝试。 |
+| YAML 2.39.0 | [路由评审](../lib/bindings/yaml/examples/route_owners.xl) | 只给内存中的路由附加负责团队，确认写出的 YAML 未发生变化。 |
+| YAML 2.39.0 | [迁移配置](../lib/bindings/yaml/examples/migrate_config.xl) | 将端口字段改名并检查顺序，输出 /http/listenPort 8080。 |
+| YAML 2.39.0 | [请求头核对](../lib/bindings/yaml/examples/check_headers.xl) | 忽略两项请求头配置的大小写和键顺序，检出连接策略变化，输出 Connection changed to close。 |
+| YAML 2.39.0 | [冷链分拣](../lib/bindings/yaml/examples/dispatch_zone.xl) | 用地区和温层组成的复合键选取运输路线，核对冷链月台编号为 3。 |
+| YAML 2.39.0 | [清单检查](../lib/bindings/yaml/examples/manifest_audit.xl) | 根据完整标签校验任务列表，再用起止令牌定位到第 3 至第 7 行。 |
+| YAML 2.39.0 | [上线检查](../lib/bindings/yaml/examples/deploy_check.xl) | 在生产配置中检查调试开关，将违规值定位到第 3 行第 10 列。 |
+| YAML 2.39.0 | [工单标签](../lib/bindings/yaml/examples/ticket_buffer.xl) | 把工单节点写成紧凑 JSON，限制为 64 字节并读回核对产线和数量。 |
+| YAML 2.39.0 | [订单日志](../lib/bindings/yaml/examples/record_log.xl) | 给两张订单加上 UTF-8 字节数前缀，跳过首条正文，读取发往苏州的 71 号订单。 |
+| YAML 2.39.0 | [拣货批次](../lib/bindings/yaml/examples/pick_batch.xl) | 预留批次数量，写入两张带长度的拣货单，再回填数量并检查整个批次。 |
+| YAML 2.39.0 | [仓库扫码](../lib/bindings/yaml/examples/scan_batch.xl) | 按仓库和货号去重，五次扫码中保留三条记录，识别两次重复。 |
+| YAML 2.39.0 | [按仓库选单](../lib/bindings/yaml/examples/route_preview.xl) | 在逐事件构建中读取仓库名称，跳过西仓订单，取出东仓的牛奶和面包。 |
+| YAML 2.39.0 | [出货单检查](../lib/bindings/yaml/examples/inspect_shipments.xl) | 检查三份输入并保留共享日志，找出箱数格式有误的一份。 |
+| YAML 2.39.0 | [配送路线文件](../lib/bindings/yaml/examples/route_files.xl) | 将 `XLANG_YAML_ROUTES` 指向包内 `examples/route_files.yaml`，逐份读取路线，检查两条路线共有五站。 |
+| YAML 2.39.0 | [导出配送计划](../lib/bindings/yaml/examples/dispatch_plan.xl) | 将 `XLANG_YAML_OUTPUT` 指向新文件，保存路线后核对三站，输出 Dispatch D-17 via west。 |
+| YAML 2.39.0 | [按标签分流](../lib/bindings/yaml/examples/route_schema.xl) | 按两份文档中各自的 `%TAG` 声明区分同名记录，输出 `Stock R-02` 和 `Return T-17`。 |
+| YAML 2.39.0 | [生成拣货单](../lib/bindings/yaml/examples/pick_list.xl) | 逐行构建可修改的清单，补上装货口，重读后核对货号中的冒号、井号和前导零，输出 `East 3 lines`。 |
+| YAML 2.39.0 | [沿用标签指令](../lib/bindings/yaml/examples/dispatch_tags.xl) | 关闭原入库单，用保存的版本和标签前缀生成发货单，复核货号和装货口。 |
+| YAML 2.39.0 | [分发托盘](../lib/bindings/yaml/examples/split_load.xl) | 从两份清单各取一棵子树，合成多文档流。重读时核对同名标签的不同前缀。 |
+| YAML 2.39.0 | [并行检查入库单](../lib/bindings/yaml/examples/inspect_manifests.xl) | 用两个工作线程并行解析三份清单，找出需要复核的西区记录，另外两份合计 19 件。 |
+| YAML 2.39.0 | [混合收货](../lib/bindings/yaml/examples/intake_formats.xl) | 同批解析手工 YAML 和严格 JSON，保留文件顺序并标记终端发送的错误格式。 |
+| YAML 2.39.0 | [读取调度记录](../lib/bindings/yaml/examples/dispatch_record.xl) | 从记录开头的内嵌 YAML 读取东区托盘数，保留后面的装车指令和时间。 |
+| YAML 2.39.0 | [装运清单](../lib/bindings/yaml/examples/shipment_manifest.xl) | 组合两份订单里的配送子树，不带内部备注。读回清单核对两个装货口共 10 箱。 |
+| YAML 2.39.0 | [校验订货数量](../lib/bindings/yaml/examples/check_quantity.xl) | 根据数量节点生成结构化诊断，关闭文档后显示订单上数量为零的位置和原因。 |
+| GLAD 2.10.0 | [渲染模块预检](../lib/bindings/glad/examples/renderer_plan.xl) | 读取包内的命令和扩展，不创建窗口。设置 `XLANG_GLAD_REPORT=1` 可查看编译选项。 |
+| GLAD 2.10.0 | [货架信号灯](../lib/bindings/glad/examples/rack_signal.xl) | 申请 OpenGL 3.3 兼容模式，用固定管线绘制两个货架的库存状态，回读并核对红绿像素。 |
+| GLAD 2.10.0 | [标签预览](../lib/bindings/glad/examples/label_preview.xl) | 需要图形环境。绘制黑白条纹并回读像素，检查 80 个像素中有 40 个深色像素。 |
+| GLAD 2.10.0 | [状态灯着色器热重载](../lib/bindings/glad/examples/program_reload.xl) | 需要图形环境。尝试替换着色器，检验编译失败时原程序仍显示绿色，并回读中心像素。 |
 | 独立 WebView 2.12.0 | [按重量报价](../lib/bindings/webview/examples/shipping_fee.xl) | 直接调用页面使用的 JSON 处理函数，核对续重边界和 1750 克包裹的 840 分运费。 |
 | MongoDB 2.31.0 | [分批读取 BSON](../lib/bindings/mongodb/examples/bson_batches.xl) | 在内存里把五条记录分成三批。 |
 | MongoDB 2.31.0 | [入库单汇总](../lib/bindings/mongodb/examples/receiving.xl) | 逐份读取 Extended JSON，输出 `3 receipts, 20 units`。 |
@@ -149,7 +153,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | MongoDB 2.31.0 | [清点数据库](../lib/bindings/mongodb/examples/database_inventory.xl) | 使用 `XLANG_MONGODB_URI`，按名称清单和详情游标统计数据库，区分空结果和读取错误，只打印数量。 |
 | RabbitMQ 2.18.0 | [统计重试帧](../lib/bindings/rabbitmq/examples/header_batch.xl) | 逐帧解析本地输入，报告两个需要重试的路由及字节位置。 |
 | RabbitMQ 2.18.0 | [部署前检查](../lib/bindings/rabbitmq/examples/tls_preflight.xl) | 使用支持 TLS 的包，离线检查两个服务的虚拟主机和证书策略。 |
-| PostgreSQL 2.17.0 | [构造查询结果](../lib/bindings/postgresql/examples/result_construction.xl) | 本地构造结果集并核对字段和行数据，无需连接服务器。 |
+| PostgreSQL 2.18.0 | [构造查询结果](../lib/bindings/postgresql/examples/result_construction.xl) | 本地构造结果集并核对字段和行数据，无需连接服务器。 |
 | MySQL 2.22.0 | [标签批次预算](../lib/bindings/mysql/examples/label_payload.xl) | 用 utf8mb4 的最大宽度估算 4096 字节能存下 32 条标签，十六进制显示以零开头的标记。无需服务端。 |
 
 上表选取了常用入口。完整的离线运行清单见[范例索引](extlib-example-index.md)。较早版本的候选目录只运行其中存在的范例。
@@ -159,10 +163,10 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | FreeType | 26 | 自动提示、字形、字体表、字距、轮廓、可变字体、SVG 和内存预算 |
 | LevelDB | 20 | 批量写入、快照、迭代器、后台任务、独立表和缓存 |
 | RocksDB | 31 | 批量建列族、事务、合并记录、日结检查点、备份恢复、日志、后台任务和压缩过滤 |
-| YAML | 39 | 流式选单、扫码去重、批量打包、变长记录、定长缓冲区、生成、解析、合并、改名、比较、别名、标签指令、行号、标注和诊断 |
+| YAML | 40 | 流式选单、扫码去重、批量打包、变长记录、定长缓冲区、生成、解析、合并、改名、比较、别名、标签指令、行号、标注和诊断 |
 | PDFio | 16 | 生成、调色板、图片与透明度、字体、合并、回调和审阅 |
 | Jieba | 13 | 模型权重回滚、分词、词典审核、索引、检索跟踪和高亮 |
-| ImGui | 16 | 标签裁剪、多选列表、手柄输入回放、纯 CPU 界面帧、控件、尺寸约束、文本输入、本地剪贴板和商品目录 |
+| ImGui | 17 | 标签裁剪、多选列表、手柄输入回放、纯 CPU 界面帧、控件、尺寸约束、文本输入、本地剪贴板和商品目录 |
 | RabbitMQ | 4 | 离线发布记录、帧组装和部署前配置检查 |
 | MongoDB | 13 | 事务策略、BSON 编解码、报价更新、嵌套字段、向量、分批读取和连续 JSON 对象 |
 | MySQL | 3 | 批次连接属性、客户端缓冲区和标签净载荷预算 |
@@ -200,20 +204,21 @@ python "$packages/rabbitmq/test/update_peer.py" worker $xl run "$packages/rabbit
 | MySQL 2.22.0 | [回读标签](../lib/bindings/mysql/examples/print_label.xl) | 连接测试库，对带单引号、反斜杠和中文的机架标签做会话转义，再读回并核对原文。 |
 | MySQL 2.22.0 | [标签批量估算](../lib/bindings/mysql/examples/driver_profile.xl) | 离线读取客户端缓冲区和最大包限制，估算一次能否发送 64 张标签。 |
 | MySQL 2.22.0 | [装箱单查询流量](../lib/bindings/mysql/examples/query_budget.xl) | 对比读取 8 KiB 全文和只取字节数的流量，检查汇总请求与回复是否合计在 1 KiB 内。 |
-| PostgreSQL 2.17.0 | [整单预留](../lib/bindings/postgresql/examples/transactions.xl) | 设置 `XLANG_PG_CONNINFO`，需可创建临时表。第二单缺货时验证前一项的扣减也已撤销。 |
-| PostgreSQL 2.17.0 | [收货汇总](../lib/bindings/postgresql/examples/receipts_csv.xl) | 设置 XLANG_PG_CONNINFO，需可创建临时表。用 COPY 导入分段 CSV 并导出汇总，核对两种商品共 11 件。 |
-| PostgreSQL 2.17.0 | [订单发货](../lib/bindings/postgresql/examples/dispatch_notice.xl) | 设置 `XLANG_PG_CONNINFO`，用两个连接订阅、发送并接收订单提交后的通知，无需建表。 |
-| PostgreSQL 2.17.0 | [到货批次](../lib/bindings/postgresql/examples/order_batch.xl) | 用 `XLANG_PG_CONNINFO` 连接允许建临时表的数据库。一次发送两次入库和一次汇总，检查批次提交后输出 Received A-17 x 23。 |
-| PostgreSQL 2.17.0 | [限时查询可售库存](../lib/bindings/postgresql/examples/stock_deadline.xl) | 用 `XLANG_PG_CONNINFO` 连接允许建临时表的数据库。等待上限 5 秒，正常输出 Available A-17 x 22。取消时保留服务端查询状态。 |
+| PostgreSQL 2.18.0 | [整单预留](../lib/bindings/postgresql/examples/transactions.xl) | 设置 `XLANG_PG_CONNINFO`，需可创建临时表。第二单缺货时验证前一项的扣减也已撤销。 |
+| PostgreSQL 2.18.0 | [收货汇总](../lib/bindings/postgresql/examples/receipts_csv.xl) | 设置 XLANG_PG_CONNINFO，需可创建临时表。用 COPY 导入分段 CSV 并导出汇总，核对两种商品共 11 件。 |
+| PostgreSQL 2.18.0 | [订单发货](../lib/bindings/postgresql/examples/dispatch_notice.xl) | 设置 `XLANG_PG_CONNINFO`，用两个连接订阅、发送并接收订单提交后的通知，无需建表。 |
+| PostgreSQL 2.18.0 | [到货批次](../lib/bindings/postgresql/examples/order_batch.xl) | 用 `XLANG_PG_CONNINFO` 连接允许建临时表的数据库。一次发送两次入库和一次汇总，检查批次提交后输出 Received A-17 x 23。 |
+| PostgreSQL 2.18.0 | [限时查询可售库存](../lib/bindings/postgresql/examples/stock_deadline.xl) | 用 `XLANG_PG_CONNINFO` 连接允许建临时表的数据库。等待上限 5 秒，正常输出 Available A-17 x 22。取消时保留服务端查询状态。 |
+| PostgreSQL 2.18.0 | [按范围读运单附件](../lib/bindings/postgresql/examples/label_attachment.xl) | 设置 XLANG_PG_CONNINFO 连接允许创建大对象的测试库。分块写入标签、跳过头部读回货号 A-17，退出时回滚。 |
 | RabbitMQ 2.18.0 | [队列健康检查](../lib/bindings/rabbitmq/examples/queue_health.xl) | 连接回环地址，配置 `XLANG_RABBIT_PORT`、`XLANG_RABBIT_USER` 和 `XLANG_RABBIT_PASSWORD`。指定 `XLANG_RABBIT_HEALTH_QUEUE` 时只在单独通道被动查询。留空时创建并删除临时队列。 |
 | RabbitMQ 2.18.0 | [连接交接](../lib/bindings/rabbitmq/examples/check_broker.xl) | 设置 XLANG_RABBIT_PORT。将本机的 TCP 连接交给 AMQP 读取器，核对频道 0 收到 connection.start。 |
 | RabbitMQ 2.18.0 | [批量派单](../lib/bindings/rabbitmq/examples/dispatch_batch.xl) | 在测试服务上发送 3 条订单。查看每批的确认结果，单独核对其中 1 条无法路由的退回消息。 |
-| ImGui 2.20.0 | [调色板](../lib/bindings/imgui/examples/palette.xl) | 需要 GLFW 和 OpenGL 3.3。默认核对三种布局和背景像素，设置 `XLANG_IMGUI_DEMO=1` 后可拖动右下角改变列数，单击颜色切换背景。 |
-| ImGui 2.20.0 | [分区发货](../lib/bindings/imgui/examples/dispatch.xl) | 需要 GLFW 和 OpenGL 3.3。默认验证三个画面的数量限制和背景像素。设置 `XLANG_IMGUI_DEMO=1` 可手动选择分区。 |
-| ImGui 2.20.0 | [拣货班次](../lib/bindings/imgui/examples/dispatch_board.xl) | 需要 GLFW 和 OpenGL 3.3。设置 XLANG_IMGUI_DEMO=1 后将包裹拖至目标班次，悬停时预览，松开后确认分配。默认检查隐藏窗口的渲染。 |
-| ImGui 2.20.0 | [排队热力图](../lib/bindings/imgui/examples/route_heatmap.xl) | 需要 GLFW 和 OpenGL 3.3。逐帧更新 12 个分拣口的等待量，红色代表至少十件。设置 `XLANG_IMGUI_DEMO=1` 后点击图像切换班次。 |
-| GLAD 2.9.0 | [纹理预算](../lib/bindings/glad/examples/texture_budget.xl) | 需要可创建 OpenGL 上下文的桌面。在隐藏窗口中比较两种纹理，设 `XLANG_GLAD_REPORT=1` 输出驱动选择的存储字节数。 |
-| GLAD 2.9.0 | [货架占用图](../lib/bindings/glad/examples/shelf_map.xl) | 在工作线程生成图像，在创建窗口的线程上传纹理。需要支持 OpenGL 的桌面，核对 256 格中有 136 格已占用。 |
+| ImGui 2.21.0 | [调色板](../lib/bindings/imgui/examples/palette.xl) | 需要 GLFW 和 OpenGL 3.3。默认核对三种布局和背景像素，设置 `XLANG_IMGUI_DEMO=1` 后可拖动右下角改变列数，单击颜色切换背景。 |
+| ImGui 2.21.0 | [分区发货](../lib/bindings/imgui/examples/dispatch.xl) | 需要 GLFW 和 OpenGL 3.3。默认验证三个画面的数量限制和背景像素。设置 `XLANG_IMGUI_DEMO=1` 可手动选择分区。 |
+| ImGui 2.21.0 | [拣货班次](../lib/bindings/imgui/examples/dispatch_board.xl) | 需要 GLFW 和 OpenGL 3.3。设置 XLANG_IMGUI_DEMO=1 后将包裹拖至目标班次，悬停时预览，松开后确认分配。默认检查隐藏窗口的渲染。 |
+| ImGui 2.21.0 | [排队热力图](../lib/bindings/imgui/examples/route_heatmap.xl) | 需要 GLFW 和 OpenGL 3.3。逐帧更新 12 个分拣口的等待量，红色代表至少十件。设置 `XLANG_IMGUI_DEMO=1` 后点击图像切换班次。 |
+| GLAD 2.10.0 | [纹理预算](../lib/bindings/glad/examples/texture_budget.xl) | 需要可创建 OpenGL 上下文的桌面。在隐藏窗口中比较两种纹理，设 `XLANG_GLAD_REPORT=1` 输出驱动选择的存储字节数。 |
+| GLAD 2.10.0 | [货架占用图](../lib/bindings/glad/examples/shelf_map.xl) | 在工作线程生成图像，在创建窗口的线程上传纹理。需要支持 OpenGL 的桌面，核对 256 格中有 136 格已占用。 |
 | Sciter 2.29.1 | [订单图标集](../lib/bindings/sciter/examples/icon_catalog.xl) | 设置 `XLANG_SCITER_ENGINES` 为包内 `sciter/resources` 的绝对路径。可用 `XLANG_SCITER_ICONS` 指定新的 PNG 输出文件。 |
 | Sciter 2.29.1 | [库存页面](../lib/bindings/sciter/examples/stock_bundle.xl) | 将 `XLANG_SCITER_WINDOW_FIXTURES` 指向包内 `test/fixtures`，设置引擎目录，读取归档，关闭后再显示页面。 |
 | Sciter 2.29.1 | [配送表单](../lib/bindings/sciter/examples/dispatch_form.xl) | 恢复草稿并读取控件当前值，输出 Dispatch route NW-08。 |
