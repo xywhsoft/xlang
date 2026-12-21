@@ -12,6 +12,13 @@ func takeUpgrade(websocket.UpgradeFuture pending) as ws.Connection
         auto result = pending.result()
         if result == null then throw RuntimeError "Upgrade did not complete" end
         try
+            auto info = result.info()
+            assert info.HasConnection and info.State == ws.XWS_CONN_OPEN and info.Role == ws.XWS_ROLE_SERVER
+            // 协议文本通过只读视图访问。此时连接仍归结果持有。
+            result.withConnection(func(websocket.UpgradeConnectionView? view)
+                if view == null then throw RuntimeError "connection missing" end
+                assert (view.protocol() ?? "") == "demo.v1"
+            end)
             // 取走连接后，它的生命周期由调用方管理。
             auto connection = result.takeConnection()
             if connection != null then return connection end

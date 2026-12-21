@@ -146,3 +146,16 @@ bool xwsServerBenchNegotiate(const xhttpserverrequest* request, const XL6XwsServ
     }
     return true;
 }
+
+
+/* This loop owns a single result and never races a transfer. */
+bool xwsServerBenchRead(const xwsserverresult* result, int count, bool details)
+{
+    for (int i = 0; i < count; ++i) {
+        const xwsconn* connection = xrtWsServerResultConnection(result);
+        if (!connection) return false;
+        if (details && (xrtWsConnState(connection) != XWS_CONN_OPEN ||
+                        xrtWsConnRole(connection) != XWS_ROLE_SERVER)) return false;
+    }
+    return true;
+}

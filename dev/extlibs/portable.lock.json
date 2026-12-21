@@ -975,7 +975,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "796c2149f7d9b6d1c387f633c5f58b0d1a65389f24c06e1e92c87f0d308c4c5b",
+      "sha256": "8d76c949004aa21a9a7141910d60e90ad040e17cdf2e7cedcb2771eac9bc98be",
       "version": "1.0.0"
     },
     "xxhash": {

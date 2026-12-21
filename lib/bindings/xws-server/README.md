@@ -33,7 +33,9 @@
 
 `UpgradeFuture.waitFor` 以毫秒为单位，默认无限等待。超时可以继续等待。`cancel()` 请求取消并中止正在升级的 HTTP 连接，最终状态由 XRT 发布。`raiseCause()` 抛出失败原因。`result()` 仅在成功时返回持有独立引用的 `UpgradeResult`，其他状态返回 `null`。
 
-多次调用 `result()` 或 `UpgradeResult.retain()` 共享一次连接移交。`hasConnection` 只查询连接是否仍在结果里，`takeConnection()` 成功一次，此后返回 `null`。分别关闭 Future 和每个结果引用。最后一个引用释放时，XRT 中止并释放尚未取走的连接。取走后由调用方发起关闭握手或调用 `abort()`，再用 `close()` 释放引用。
+只读取状态时，`auto info = result.info()` 可取得独立的值。先检查 `info.HasConnection`，再读取 `info.Role` 和 `info.State`。其他结果引用取走连接后，已取得的快照保持原值。新快照的 `HasConnection` 为 `false`，此时的 `State` 为 `XWS_CONN_CLOSED`，不代表已移交的连接本身关闭了。
+
+多次调用 `result()` 或 `UpgradeResult.retain()` 共享一次连接移交。`hasConnection` 只查询连接是否仍在结果里。`withConnection(inspect)` 同步提供只读的 `UpgradeConnectionView?`，可读取 `role`、`state` 和 `protocol()`。连接已被取走时回调收到 `null`。回调结束后视图失效，抛出异常不会转移连接。`takeConnection()` 成功一次，此后返回 `null`。分别关闭 Future 和每个结果引用。最后一个引用释放时，XRT 中止并释放尚未取走的连接。取走后由调用方发起关闭握手或调用 `abort()`，再用 `close()` 释放引用。
 
 `HandshakeView.withReply` 在 HTTP Worker 上提供回调期内有效的 101 Reply 视图。应用线程处理自有的 `xhttp.HttpServerRequest` 时，可用 `Server.withHandshake` 检查请求，再通过 `RequestHandshakeView.reply` 取得独立的 `xhttp.HttpReply`。即使原始请求已经关闭，Reply 仍可单独读取和编辑。使用后调用 Reply 的 `close`。
 

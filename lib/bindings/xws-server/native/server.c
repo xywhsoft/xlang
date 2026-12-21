@@ -26,6 +26,50 @@ const XL6_ForeignViewDescriptorV1 xl6XwsUpgradeResultPolicy = {
     .family = "xws-server.result", .watchAlignment = 1, .callAlignment = 1, .Destroy = destroyUpgradeResult
 };
 
+/* Several result handles can refer to one slot. The native borrow must not
+ * overlap Take. Pin just the connection and never call user code under lock. */
+static xspinlock upgradeSlot = XRT_SPIN_INIT;
+
+int xl6XwsUpgradeRead(const xwsserverresult* result, XL6XwsUpgradeInfo* output)
+{
+    if (!xrtSpinLock(&upgradeSlot)) return -1;
+    const xwsconn* connection = xrtWsServerResultConnection(result);
+    *output = (XL6XwsUpgradeInfo){connection != NULL,
+        connection ? xrtWsConnState(connection) : XWS_CONN_CLOSED,
+        connection ? xrtWsConnRole(connection) : XWS_ROLE_SERVER};
+    (void)xrtSpinUnlock(&upgradeSlot);
+    return 0;
+}
+
+bool xl6XwsUpgradeHasConnection(const xwsserverresult* result)
+{
+    if (!xrtSpinLock(&upgradeSlot)) return false;
+    bool present = xrtWsServerResultConnection(result) != NULL;
+    (void)xrtSpinUnlock(&upgradeSlot);
+    return present;
+}
+
+bool xl6XwsUpgradeWithConnection(const xwsserverresult* result, XL6XwsInspectConnection inspect, ptr data)
+{
+    if (!xrtSpinLock(&upgradeSlot)) return false;
+    xwsconn* connection = xrtWsServerResultConnection(result);
+    xwsconn* held = connection ? xrtWsConnRef(connection) : NULL;
+    (void)xrtSpinUnlock(&upgradeSlot);
+    if (connection && !held) return false;
+    inspect(data, held);
+    if (held) xrtWsConnDestroy(held);
+    return true;
+}
+
+int xl6XwsUpgradeTakeConnection(xwsserverresult* result, xwsconn** output)
+{
+    *output = NULL;
+    if (!xrtSpinLock(&upgradeSlot)) return -1;
+    *output = xrtWsServerResultTakeConnection(result);
+    (void)xrtSpinUnlock(&upgradeSlot);
+    return 0;
+}
+
 bool xl6XwsServerSelectDeflate(const xwsdeflate* offer, xwsdeflate* response, ptr data)
 {
     const XL6XwsDeflatePolicy* policy = data;

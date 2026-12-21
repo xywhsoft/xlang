@@ -66,10 +66,28 @@ export extern "xfuture*" class UpgradeFuture @header("xlang_xws_server.h") @life
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
+export extern "XL6XwsUpgradeInfo" struct UpgradeResultInfo @header("xlang_xws_server.h")
+    bool HasConnection
+    c_uint State
+    c_uint Role
+end
+
+export typedef InspectConnection = func(UpgradeConnectionView?)
+
+// A read-only view of the connection selected by the completed handshake.
+export extern "const xwsconn*" class UpgradeConnectionView @header("xlang_xws_server.h") @lifetime("callback")
+    native point handle
+    extern "xl6XwsState" @no_raise get state() as c_uint
+    extern "xl6XwsRole" @no_raise get role() as c_uint
+    extern "xrtWsConnProtocol" @no_raise @c_result("text_view") func protocol() as string?
+end
+
 export extern "xwsserverresult*" class UpgradeResult @header("xlang_xws_server.h") @lifetime("owned") @policy("xl6XwsUpgradeResultPolicy")
     native point handle
     extern "xl6XwsUpgradeResultRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropUpgradeResult) func retain() as UpgradeResult
+    extern "xl6XwsUpgradeRead" @no_raise @c_const(0) @c_output(1,0) func info() as UpgradeResultInfo
     extern "xl6XwsUpgradeHasConnection" @no_raise @c_const(0) get hasConnection() as bool
+    extern "xl6XwsUpgradeWithConnection" @no_raise @c_const(0) @c_sync_callback(0,-1,0,"first","xlang_xws_server.h") @c_result("bool_status") func withConnection(InspectConnection inspect)
     extern "xl6XwsUpgradeTakeConnection" @no_raise @c_result("owned_view") @factory(1,0,_dropUpgradedConnection) func takeConnection() as ws.Connection?
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end

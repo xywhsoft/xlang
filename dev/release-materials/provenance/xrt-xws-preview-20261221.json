@@ -1,0 +1,231 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xws-server/src/server.xl": "851d8f0a6652b2bfccb35d1971fd1828b862b90fbd1036c7510bc533ee12a42e",
+    "lib/bindings/xws-server/native/server.c": "0d1187a9b26f708278ce2b539e69e564b2c458f722ac2c1998eba841917cbe28",
+    "lib/bindings/xws-server/include/xlang_xws_server.h": "c68ee1427845deb13b3b3cd114140ad330d863f66dca064b0b11c36d60366c8f",
+    "lib/bindings/xws-server/test/future_contract.xl": "46298dd4d772ff884549a4b1bc1f91881093f026aebbc399a66c1d31ef3c92f3",
+    "lib/bindings/xws-server/examples/await_upgrade.xl": "a116a9f4372cdada0b9437f94eb5b06c64f90f532cfc5aeb5a2c446cbb258e4e",
+    "lib/bindings/xws-server/README.md": "8a95821bfa57c8381efe7932d986a88de133ebfe772c05359308041bd449799b",
+    "dev/extlibs/portable.lock.json": "c554dd54096b3c4bd393b7955f69c1b95b85f448c3a678f0a40f07790ad2850a",
+    "tools/check_xws_server_bench.py": "6a0579e83cd9273a4ecf8b69f9213e28649d8a8abee813c3b6f9e9ec02a83915",
+    "lib/bindings/xws-server/bench/reference.c": "76338e42fbdd20f4d1c4cd080ed4b15ee869b6e321136fcd784f734031c5cff5",
+    "lib/bindings/xws-server/bench/reference.h": "6181d1eaaaf5f1bbaedab3edf1b83467d6a5c35c0a6f94d879f644d91320cbfa",
+    "lib/bindings/xws-server/bench/preview_workload.xl": "e958501730502a83ac0061b72840da20620e62b1ded318f66a8fe594a4d8c316"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "9f856b2947b23e26f52d220603883ec033c3c2e0ec66023f5453e088999193c2"
+    },
+    "tests": {
+      "native": {
+        "cases": [
+          "accept_contract",
+          "add_upgrade_headers",
+          "await_upgrade",
+          "configure_server",
+          "deflate_policy_contract",
+          "future_contract",
+          "native_binding_contract",
+          "route_by_room",
+          "route_contract",
+          "route_tls_contract",
+          "select_deflate_window",
+          "server_contract",
+          "upgrade_over_loopback",
+          "wss_contract"
+        ],
+        "jit": 41,
+        "standalone": 40,
+        "providers": {
+          "xhttp": {
+            "dynamic": "0a5a59bd5909c576beba4388307dd4b7f79f14baa47c0de9e487b4224887ba7d",
+            "static": "1080de2e48cc34b189b3c0734250804955c69be30cea98c477809c72b40655c3"
+          },
+          "xhttp-server": {
+            "dynamic": "295c57454fd0cbcfa9bd4ec9248a225d30322387f6efd23ff33d5d815e24f206",
+            "static": "0cc3c4234a0aea06bc9fa9f63fd6b57de01ecdb7fa236b5beb1e536b381d6584"
+          },
+          "xws": {
+            "dynamic": "206fa74bd6630f4809eeb148127b5c9ef704b2386d54853f8d3be501c6dd0818",
+            "static": "80f9cdf5cfffa84d553c2e5edae7703a5cad6cc86396abbf393a83ab556dc9b3"
+          },
+          "xws-server": {
+            "dynamic": "82a9979b0afb44cd23d11a618019b7d6c198dce3d2c4bc6d6d542b41c7e5fc07",
+            "static": "1503f667e9479edeb810ab70e474d0563b8133bb317c494c2456d2c8b2c1c30d"
+          }
+        }
+      },
+      "plain": {
+        "cases": [
+          "accept_contract",
+          "add_upgrade_headers",
+          "await_upgrade",
+          "configure_server",
+          "deflate_policy_contract",
+          "future_contract",
+          "route_by_room",
+          "route_contract",
+          "route_tls_contract",
+          "select_deflate_window",
+          "server_contract",
+          "upgrade_over_loopback",
+          "wss_contract"
+        ],
+        "jit": 13,
+        "standalone": 13,
+        "providers": {}
+      }
+    },
+    "pairs": 9,
+    "warmReads": 1000,
+    "steady": {
+      "static": {
+        "present": {
+          "cUs": 0.0221,
+          "xlangUs": 1.3628,
+          "extraAllocations": 0
+        },
+        "inspect": {
+          "cUs": 0.0414,
+          "xlangUs": 7.9149,
+          "extraAllocations": 2
+        },
+        "snapshot": {
+          "cUs": 0.0413,
+          "xlangUs": 0.6523,
+          "extraAllocations": 0
+        }
+      },
+      "dynamic": {
+        "present": {
+          "cUs": 0.024,
+          "xlangUs": 1.3048,
+          "extraAllocations": 0
+        },
+        "inspect": {
+          "cUs": 0.0444,
+          "xlangUs": 7.9656,
+          "extraAllocations": 2
+        },
+        "snapshot": {
+          "cUs": 0.0419,
+          "xlangUs": 0.6129,
+          "extraAllocations": 0
+        }
+      }
+    }
+  },
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "cea88e77a99bbf6a0774102ee3fb0b50c92090acf0fe33293e7d73b38cbe33b2",
+      "libxl.so": "bb5637e56c462cf4bdc9fd1d5d3217a0a1860e799b6b4f60733c2e71ccfee518"
+    },
+    "tests": {
+      "native": {
+        "cases": [
+          "await_upgrade",
+          "future_contract"
+        ],
+        "jit": 6,
+        "standalone": 6,
+        "providers": {
+          "xhttp": {
+            "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+            "static": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+          },
+          "xhttp-server": {
+            "dynamic": "4a09113d80971bb363dfa32b97b783738ad255e60e36da0cd9e04434cb5bb0fe",
+            "static": "426eaee5259ba9ea433f57671dfd8d4faa4c505c64ce39a073fe8388fb6b9912"
+          },
+          "xws": {
+            "dynamic": "3963a3538b8cf7f49466471219ce7376e3d4668d9ea0eb9e3c05f3da7cdc4134",
+            "static": "fb23bbc0f54b43f5df63291011b17c1da5b80f267265456c000d7586ad02886d"
+          },
+          "xws-server": {
+            "dynamic": "8fe4d79bfe743149f57b5240f3e91f898787f8082fbfbe21fab7ac184eec4239",
+            "static": "f863f6fd75a3a9b3f3323b641c9c8bb331d1a657825f9cd5f90dd62936cbebbd"
+          }
+        }
+      },
+      "plain": {
+        "cases": [
+          "await_upgrade",
+          "future_contract"
+        ],
+        "jit": 2,
+        "standalone": 2,
+        "providers": {}
+      }
+    },
+    "pairs": 5,
+    "warmReads": 1000,
+    "steady": {
+      "static": {
+        "present": {
+          "cUs": 0.3108,
+          "xlangUs": 23.2026,
+          "extraAllocations": 0
+        },
+        "inspect": {
+          "cUs": 0.6509,
+          "xlangUs": 173.5733,
+          "extraAllocations": 2
+        },
+        "snapshot": {
+          "cUs": 0.6397,
+          "xlangUs": 9.4719,
+          "extraAllocations": 0
+        }
+      },
+      "dynamic": {
+        "present": {
+          "cUs": 0.317,
+          "xlangUs": 25.7208,
+          "extraAllocations": 0
+        },
+        "inspect": {
+          "cUs": 0.9534,
+          "xlangUs": 186.1258,
+          "extraAllocations": 2
+        },
+        "snapshot": {
+          "cUs": 0.8934,
+          "xlangUs": 12.9766,
+          "extraAllocations": 0
+        }
+      }
+    }
+  },
+  "scope": "Loopback. Check, JIT and standalone runs. Linux x86_64 QEMU covers Future contract and lesson only. Presence, callback and by-value snapshot use a live result. Timings are within each environment. Callback scopes still allocate. Future event delivery remains separate.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "guest195/boot.py": "6e7dbc6df0a4904b0fd4c188719f3be050e4df3c0b1f055e6422539d9b8909ab",
+    "guest195/image.log": "dbb2bfd5fef33737b7caa370683cf51938102e6a329fdaa02f9b81c835131e8a",
+    "guest195/image.py": "34293cc078ba1a5de3a24d7f9852aaa1126c3abd6ae44c41fd224e4f5305a7eb",
+    "guest195/qualify.py": "6498a753adeb59d802345a0cf9cd59446bf9985c82bcc4b5c7d84e30b5138595",
+    "guest195/vm.log": "08d6023bdaeb7dd82420dc1978e18dd253521a1cde2f9d8aaf8f6564fc666a2b",
+    "preview195/check-native/report.json": "b277805080012ecfcdad3dbc9293fd08bd2884c3c0d46860f92f12451f918133",
+    "preview195/check-plain/report.json": "82450d3f6b975ce78f835fae2041f31c529301d823602f16fa19949229bab4f9",
+    "preview195/v2-dynamic/inspect/report.json": "f223b3dbdcc00b469e37766f2e51ffa807846ceaa5d9414c9593f915fa3c95bb",
+    "preview195/v2-dynamic/inspect/samples.jsonl": "ea8238de75058e2b9e2232db3409b526d4d5b1133daf4d3a3aea5979f02023f5",
+    "preview195/v2-dynamic/present/report.json": "b468be7d4d79e4336aa467e690554d123cd694ec15bd9f32f1770e79383a119c",
+    "preview195/v2-dynamic/present/samples.jsonl": "2a93a50d4d215aa5eeeead463788e1aea8dc72f3f4944f027cd6da026a5443e5",
+    "preview195/v2-dynamic/snapshot/report.json": "858958bd218cf67abe16684dd01ca21991064f556819ad16fcc3c129198f6c8b",
+    "preview195/v2-dynamic/snapshot/samples.jsonl": "6b00fcfcebf04ad2aa2e35297e3e607b0a116279b680c73be11d5315e475e050",
+    "preview195/v2-static/inspect/report.json": "2d46cb67c2e72032bc23d51c424fabd8f5da98fd3ac0e981d1ba43f2a51a4248",
+    "preview195/v2-static/inspect/samples.jsonl": "2c7987ff8fa16687ca9182e322d0003e43921dc5337f079cc11ae3aae0fcc6d2",
+    "preview195/v2-static/present/report.json": "3fed403dc1b098d8aa4e94c6e2c3ab5d23ee3fb73c70cda8955dbe08ed86d4e2",
+    "preview195/v2-static/present/samples.jsonl": "7d6a25a77b29c5374128fbdad7ef2eb45c320c7fd9fba7db9aec72271f94dd48",
+    "preview195/v2-static/snapshot/report.json": "7eb638da4150ca2b2fc32d57f534e6bef1d5aeb1d2e96311f4236d8d58bc6a74",
+    "preview195/v2-static/snapshot/samples.jsonl": "8d5fd89b8d5f4061666045284145591c3768087e5b760f865a6a7bb2048ceae5"
+  }
+}

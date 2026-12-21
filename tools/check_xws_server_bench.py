@@ -6,12 +6,13 @@ from check_xhttp_server_bench import measure_installed, run_cli, summarize
 
 BENCH = BINDINGS / "xws-server" / "bench"
 PEERS = ("xhttp", "xhttp-server", "xws", "xws-server")
-WORKLOADS = {"route": ("empty", "register", "dispatch"), "future": ("upgrade",)}
+WORKLOADS = {"route": ("empty", "register", "dispatch"), "future": ("upgrade",),
+             "preview": ("present", "inspect", "snapshot")}
 
 
 def measure(xl, out, workload, mode, pairs, warm, *, xhttp_build=None):
     packages = xl.parent / "extlibs"
-    for path in ("native/upgrade_events.c", "include/xlang_xws_server.h", "src/server.xl"):
+    for path in ("native/server.c", "native/upgrade_events.c", "include/xlang_xws_server.h", "src/server.xl"):
         installed = (packages / "xws-server" / path).read_text(encoding="utf-8")
         if installed != (BENCH.parent / path).read_text(encoding="utf-8"):
             raise ValueError(f"stale xws-server adapter {path}")

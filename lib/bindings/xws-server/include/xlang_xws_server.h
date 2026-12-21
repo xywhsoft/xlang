@@ -152,16 +152,16 @@ static inline int xl6XwsUpgradeFutureResult(const xfuture* future, xwsserverresu
     return xl6XwsUpgradeResultRetain(result.Value, output);
 }
 
-static inline bool xl6XwsUpgradeHasConnection(const xwsserverresult* result)
-{
-    return xrtWsServerResultConnection(result) != NULL;
-}
+typedef void (*XL6XwsInspectConnection)(ptr, const xwsconn*);
+typedef struct XL6XwsUpgradeInfo {
+    bool HasConnection;
+    uint32 State, Role;
+} XL6XwsUpgradeInfo;
 
-static inline int xl6XwsUpgradeTakeConnection(xwsserverresult* result, xwsconn** output)
-{
-    *output = xrtWsServerResultTakeConnection(result);
-    return 0;
-}
+int xl6XwsUpgradeRead(const xwsserverresult* result, XL6XwsUpgradeInfo* output);
+bool xl6XwsUpgradeHasConnection(const xwsserverresult* result);
+bool xl6XwsUpgradeWithConnection(const xwsserverresult* result, XL6XwsInspectConnection inspect, ptr data);
+int xl6XwsUpgradeTakeConnection(xwsserverresult* result, xwsconn** output);
 
 static inline void xl6XwsServerDeflateParameters(const xwsdeflate* value, xwsdeflate* output) { *output = *value; }
 static inline void xl6XwsServerDeflateReplace(xwsdeflate* output, const xwsdeflate* value) { *output = *value; }

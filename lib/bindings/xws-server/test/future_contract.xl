@@ -49,6 +49,34 @@ func failTake(websocket.UpgradeResult result)
     assert failed and result.hasConnection
 end
 
+func inspectResult(websocket.UpgradeResult result)
+    websocket.UpgradeConnectionView? saved = null
+    result.withConnection(func(websocket.UpgradeConnectionView? view)
+        if view == null then throw RuntimeError "missing preview" end
+        assert view.role == ws.XWS_ROLE_SERVER and view.state == ws.XWS_CONN_OPEN
+        assert (view.protocol() ?? "") == "chat"
+        saved = view
+    end)
+    auto stale = saved
+    if stale == null then throw RuntimeError "callback did not run" end
+    bool expired = false
+    try
+        auto unused = stale.role
+    catch ValueError
+        expired = true
+    end
+    assert expired
+    bool thrown = false
+    try
+        result.withConnection(func(websocket.UpgradeConnectionView? view)
+            throw ValueError "preview failed"
+        end)
+    catch ValueError
+        thrown = true
+    end
+    assert thrown and result.hasConnection
+end
+
 func verifyTransfer(websocket.UpgradeFuture pending, TcpStream peer)
     auto first = pending.result()
     if first == null then throw RuntimeError "missing result" end
@@ -59,12 +87,28 @@ func verifyTransfer(websocket.UpgradeFuture pending, TcpStream peer)
     pending.close()
     try
         assert kept.hasConnection and second.hasConnection
+        auto original = kept.info()
+        assert original.HasConnection and original.State == ws.XWS_CONN_OPEN and original.Role == ws.XWS_ROLE_SERVER
+        inspectResult(kept)
         failTake(kept)
-        auto connection = second.takeConnection()
+        ws.Connection? taken = null
+        kept.withConnection(func(websocket.UpgradeConnectionView? view)
+            if view == null then throw RuntimeError "unexpected empty preview" end
+            taken = second.takeConnection()
+            assert not second.hasConnection and (view.protocol() ?? "") == "chat"
+        end)
+        auto connection = taken
         if connection == null then throw RuntimeError "missing connection" end
         try
             assert not kept.hasConnection and not second.hasConnection
-            assert kept.takeConnection() == null and second.takeConnection() == null
+            auto moved = second.info()
+            assert not moved.HasConnection and moved.State == ws.XWS_CONN_CLOSED
+            assert original.HasConnection and original.State == ws.XWS_CONN_OPEN
+            bool empty = false
+            kept.withConnection(func(websocket.UpgradeConnectionView? view)
+                empty = view == null
+            end)
+            assert empty and kept.takeConnection() == null and second.takeConnection() == null
             kept.close()
             second.close()
             assert (connection.protocol() ?? "") == "chat"

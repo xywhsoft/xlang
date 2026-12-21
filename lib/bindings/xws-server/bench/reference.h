@@ -9,6 +9,7 @@ void xwsServerBenchHeap(UpgradeBenchHeap*);
 bool xwsServerBenchRoute(xhttpserverrouter*, bool);
 bool xwsServerBenchSubmitFuture(xhttpconn*, const XL6XwsServerConfig*, xstrview);
 bool xwsServerBenchTakeFuture(void);
+bool xwsServerBenchRead(const xwsserverresult*, int, bool);
 int xwsServerBenchUpgrade(xhttpconn*, const XL6XwsServerConfig*, xstrview);
 int xwsServerBenchUpgradeAccept(xhttpconn*, const xhttpserverrequest*, const XL6XwsServerConfig*, xstrview);
 bool xwsServerBenchReply(const xhttpserverrequest*, const XL6XwsServerConfig*, xstrview, int);

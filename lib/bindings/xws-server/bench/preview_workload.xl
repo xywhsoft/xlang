@@ -1,0 +1,110 @@
+import "xhttp-server" as http
+import "xws" as ws
+import "xws-server" as websocket
+
+extern "UpgradeBenchHeap" struct BenchHeap @header("reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xwsServerBenchHeap" @header("reference.h") @no_raise @c_output(0) func heap() as BenchHeap
+extern "xwsServerBenchRead" @header("reference.h") @no_raise @c_const(0) func readC(websocket.UpgradeResult result, c_int count, bool details) as bool
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func inspect(websocket.UpgradeConnectionView? view)
+    if view == null then throw RuntimeError "missing view" end
+    assert view.state == ws.XWS_CONN_OPEN and view.role == ws.XWS_ROLE_SERVER
+end
+
+func measure(websocket.UpgradeResult result, bool native, bool details, bool snapshot, int count)
+    auto before = heap()
+    auto startTime = now()
+    if native then
+        assert readC(result, c_int(count), details)
+    elseif snapshot then
+        for i in range(count)
+            auto info = result.info()
+            assert info.HasConnection and info.State == ws.XWS_CONN_OPEN and info.Role == ws.XWS_ROLE_SERVER
+        end
+    elseif details then
+        for i in range(count)
+            result.withConnection(inspect)
+        end
+    else
+        for i in range(count)
+            assert result.hasConnection
+        end
+    end
+    auto elapsed = now() - startTime
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int warm = int(args[2])
+    assert warm > 0 and warm <= 1000 and (args[3] == "present" or args[3] == "inspect" or args[3] == "snapshot")
+    bool native = args[1] == "c"
+    bool details = args[3] != "present"
+    bool snapshot = args[3] == "snapshot"
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto submitted = sem(0, 1)
+        websocket.UpgradeFuture? upgrade = null
+        auto service = http.HttpServer.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(),
+            func(http.HttpServerControl runtime, http.HttpConnection connection, http.HttpRequestView request)
+                // 请求 Worker 提交后立即返回，主线程等待结果。
+                upgrade = websocket.Server.upgradeAsync(connection, websocket.Server.defaults(), "demo.v1")
+                assert submitted.post()
+            end)
+        try
+            auto peer = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+            try
+                auto client = WsUpgrade.client("localhost", WsClientOptions("demo.v1"))
+                assert peer.send(Http1.requestHead("GET", "/events", client.headers())) == NetStatus.ok
+                assert submitted.waitTimeout(5000)
+                auto pending = upgrade
+                if pending == null then throw RuntimeError "missing Upgrade Future" end
+                try
+                    assert pending.waitFor(5000) == ws.XWAIT_OK
+                    pending.raiseCause()
+                    auto result = pending.result()
+                    if result == null then throw RuntimeError "missing result" end
+                    try
+                        measure(result, native, details, snapshot, 1)
+                        measure(result, native, details, snapshot, warm)
+                        auto owned = result.takeConnection()
+                        if owned == null then throw RuntimeError "result consumed by inspection" end
+                        try
+                            assert owned.abort()
+                        finally
+                            owned.close()
+                        end
+                    finally
+                        result.close()
+                    end
+                finally
+                    pending.close()
+                end
+            finally
+                peer.close()
+            end
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == ws.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end
