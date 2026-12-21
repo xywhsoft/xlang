@@ -6,6 +6,20 @@ func child(sciter.Element parent, c_uint index) as sciter.Element
     return item
 end
 
+// Some engines skip an empty head, so locate body by its tag.
+func findBody(sciter.Element root) as sciter.Element
+    auto status, count = root.childCount()
+    if status != sciter.SCDOM_OK then throw RuntimeError "Cannot inspect inventory page" end
+    c_uint index = 0
+    while index < count
+        auto item = child(root, index)
+        auto code, tag = item.tag()
+        if code == sciter.SCDOM_OK and (tag ?? "") == "body" then return item end
+        index += 1
+    end
+    throw RuntimeError "Missing inventory body"
+end
+
 // Show a bin location beside the selected product without interpreting it as HTML.
 func main(...)
     string directory = env.get("XLANG_SCITER_ENGINES") ?? ""
@@ -14,7 +28,7 @@ func main(...)
         ui.html("<html><head></head><body><div data-bin='B-07'>P-42</div><div style='display:none;background:white;width:140px;height:36px'></div></body></html>")
         auto status, root = ui.rootElement()
         if status != 0 or root == null then throw RuntimeError "Missing inventory page" end
-        auto body = child(root, 1)
+        auto body = findBody(root)
         auto product = child(body, 0)
         auto hint = child(body, 1)
         auto read, name = product.text()
