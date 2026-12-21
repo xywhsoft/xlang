@@ -1,0 +1,120 @@
+import concurrent
+import "xhttp-server" as server
+
+extern "FutureHeap" struct Heap @header("future_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "futureBenchHeap" @header("future_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "futureBenchSubmit" @header("future_reference.h") @no_raise @c_cstr(2) func submitC(server.HttpConnection connection, TaskPool pool, string path) as bool
+
+func serve(NetEngine engine, TaskPool pool, string name, bool native, bool direct, bool reuse) as server.HttpServer
+    string mediaType = "text/plain"
+    return server.HttpServer.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(),
+        func(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+            if native then
+                assert submitC(connection, pool, name)
+                return
+            end
+            // Pass the captured value directly. A ternary stored in a local
+            // would make an owned string copy on each request.
+            if direct then
+                if reuse then
+                    assert connection.sendFile(pool, 200, mediaType, name)
+                else
+                    assert connection.sendFile(pool, 200, "text/plain", name)
+                end
+                return
+            end
+            auto pending = reuse ? server.HttpFileReplyFuture.open(pool, 200, mediaType, name) : server.HttpFileReplyFuture.open(pool, 200, "text/plain", name)
+            try
+                connection.respondFuture(pending)
+            finally
+                pending.close()
+            end
+        end)
+end
+
+func exchange(TcpStream peer)
+    assert peer.send(b"GET / HTTP/1.1\r\nHost: localhost\r\n\r\n") == NetStatus.ok
+    auto wire = Buffer()
+    while not string.contains(wire.text(), "\r\n\r\nready")
+        auto part = peer.recv(256, 5000)
+        assert part.length > 0 and wire.append(part)
+    end
+    assert string.startsWith(wire.text(), "HTTP/1.1 200 OK\r\n")
+end
+
+func measure(NetEngine engine, c_ushort port, int count, Heap initial, c_double started)
+    auto peer = TcpStream(engine, NetAddress.loopback(4, int(port)))
+    try
+        exchange(peer)
+        c_double cold = now() - started
+        auto first = heap()
+        println(1, cold, first.Allocations - initial.Allocations, first.Reallocations - initial.Reallocations)
+        auto before = heap()
+        c_double start = now()
+        for index in range(count)
+            exchange(peer)
+        end
+        c_double warm = now() - start
+        auto after = heap()
+        println(count, warm, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    finally
+        peer.close()
+    end
+end
+
+func exercise(NetEngine engine, TaskPool pool, string name, bool native, bool direct, bool reuse, int count)
+    auto before = heap()
+    c_double started = now()
+    auto service = serve(engine, pool, name, native, direct, reuse)
+    try
+        measure(engine, service.localPort(), count, before, started)
+    finally
+        assert service.drain()
+        auto stopped = service.waitAsync()
+        try
+            assert stopped.waitFor(10000) == server.XWAIT_OK
+            stopped.raiseCause()
+        finally
+            stopped.close()
+            service.close()
+        end
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    bool reuse = args[3] == "handoff_reuse" or args[3] == "direct_reuse"
+    assert args[3] == "handoff" or args[3] == "direct" or reuse
+    bool direct = args[3] == "direct" or args[3] == "direct_reuse"
+    int count = int(args[2])
+    assert count > 0 and count <= 1000
+    auto temp = dir.temp(prefix="xl-http-submit-bench-")
+    try
+        auto name = path.join(temp, "sample.txt")
+        assert file.writeBytes(name, b"ready")
+        auto pool = TaskPool(1, 16)
+        try
+            pool.start()
+            auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+            engine.start()
+            try
+                exercise(engine, pool, name, args[1] == "c", direct, reuse, count)
+            finally
+                engine.close()
+                assert engine.wait(10000)
+            end
+        finally
+            pool.close()
+            assert pool.wait(10000)
+        end
+    finally
+        assert dir.delete(temp)
+    end
+    return 0
+end

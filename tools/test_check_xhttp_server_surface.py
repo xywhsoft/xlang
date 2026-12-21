@@ -68,7 +68,7 @@ class ServiceSurfaceTests(unittest.TestCase):
         rows = language_functions(self.names, self.sources, self.implementation)
         self.assertEqual(rows["xrtHttpConnInform"]["members"], ["HttpConnection.inform"])
         self.assertEqual(rows["xrtHttpConnRespondRawRefs"]["members"], ["respondRawRefs"])
-        self.assertEqual(rows["xrtHttpConnRespondFuture"]["members"], ["ReplyQueue.submit"])
+        self.assertEqual(rows["xrtHttpConnRespondFuture"]["members"], ["HttpConnection.respondFuture", "ReplyQueue.submit"])
         self.assertEqual(rows["xrtHttpSseSendEvent"]["members"], ["sendEvent"])
         self.sources["src/wire.xl"] = self.sources["src/wire.xl"].replace(
             "export func respondRawRefs(", "func respondRawRefs(")

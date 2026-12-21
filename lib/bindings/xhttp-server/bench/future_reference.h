@@ -9,5 +9,6 @@ typedef struct FutureHeap {
 
 void futureBenchHeap(FutureHeap*);
 bool futureBenchRead(xfuture*, int, int);
+bool futureBenchSubmit(xhttpconn*, xvalue*, const char*);
 
 #endif

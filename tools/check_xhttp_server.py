@@ -87,6 +87,7 @@ def main():
                    "site_lifetime": "xhttp-server static open futures, pool credits and late site rejection passed",
                    "file_future_contract":
                        "xhttp-server file future results, missing paths, invalid ranges and cancellation passed",
+                   "respond_future_contract": "xhttp-server file Future handoff, rejection and fallback passed",
                    "send_file_contract": "xhttp-server accepted full and partial file replies over loopback",
                    "file_contract": "xhttp-server file metadata, one-shot aliases, multipart and range reply passed",
                    "file_failures": "xhttp-server file rollback, closed roots and task pool shutdown passed",
@@ -122,6 +123,7 @@ def main():
                             "upgrade_echo": "101 hello", "upgrade_echo_tls": "101 secure hello",
                             "serve_static_site": "200 ready", "open_site_index": "206 ead",
                             "read_file_future": "bcd", "send_file_over_loopback": "200 ready",
+                            "submit_file_reply": "200 ready",
                             "open_static_file": "6 cde", "compress_reply": "gzip 200", "build_range_reply": "206 234",
                             "select_virtual_host": "api 1 fallback 0", "serve_virtual_host_tls": "200 blue",
                             "configure_event_reply": "200 sensors\nready",
