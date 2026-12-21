@@ -1,0 +1,6 @@
+import "./behavior_fixture" as fixture
+
+func main(...)
+    fixture.exercise(true)
+    println("Sciter classic behavior methods ok")
+end

@@ -1,0 +1,169 @@
+import sciter
+import "./control_fixture" as controls
+
+class State
+    string code = ""
+    int clicks
+    int reads
+    int writes
+    int tests
+    sciter.EventView? borrowed
+end
+
+func custom(sciter.Window ui, sciter.Element field)
+    auto state = State()
+    auto installed, subscription = field.subscribe(func(sciter.EventView event) as c_int
+        if event.group() != sciter.HANDLE_METHOD_CALL then return 0 end
+        auto status, method = event.methodId()
+        assert status == sciter.SCDOM_OK
+        state.borrowed = event
+        if method == sciter.SET_VALUE then
+            auto copied, input = sciter.Value.copyFromEvent(event)
+            if copied != 0 or input == null then throw RuntimeError "Missing SET_VALUE argument" end
+            auto ok, text = input.text()
+            assert ok == 0
+            state.code = text ?? ""
+            assert input.replyToMethod(event) == sciter.SCDOM_INVALID_PARAMETER
+            assert event.setMethodEmpty(1) == sciter.SCDOM_INVALID_PARAMETER
+            input.close()
+            state.writes += 1
+            return 1
+        elseif method == sciter.GET_VALUE then
+            auto made, value = ui.newValue()
+            if made != 0 or value == null then throw RuntimeError "Missing GET_VALUE result" end
+            assert value.setText(state.code) == 0
+            assert value.replyToMethod(event) == sciter.SCDOM_OK
+            value.close()
+            state.reads += 1
+            return 1
+        elseif method == sciter.IS_EMPTY then
+            assert event.setMethodEmpty(c_int(int(state.code == ""))) == 0
+            state.tests += 1
+            return 1
+        elseif method == sciter.DO_CLICK then
+            state.clicks += 1
+            return 1
+        end
+        return 0
+    end, sciter.HANDLE_METHOD_CALL)
+    if installed != 0 or subscription == null then throw RuntimeError "Missing behavior subscription" end
+
+    auto initial, empty = field.behaviorEmpty()
+    assert initial == 0 and empty
+    auto current = controls.makeValue(ui)
+    assert field.setBehaviorValue(current) == 0
+    assert current.setText("changed") == 0
+    current.close()
+    auto checked, blank = field.behaviorEmpty()
+    assert checked == 0 and not blank
+    auto code, result = field.behaviorValue()
+    if code != 0 or result == null then throw RuntimeError "No GET_VALUE response" end
+    assert field.click() == 0
+    assert state.clicks == 1 and state.reads == 1 and state.writes == 1 and state.tests == 2
+    auto view = state.borrowed
+    if view == null then throw RuntimeError "No saved event" end
+    bool rejected = false
+    try
+        view.methodId()
+    catch RuntimeError
+        rejected = true
+    end
+    assert rejected
+    assert subscription.close() == 0
+    assert field.click() == sciter.SCDOM_OK_NOT_HANDLED
+    controls.checkText(result, "成都 NW-08")
+    result.close()
+end
+
+func failures(sciter.Window ui, sciter.Element field)
+    auto installed, subscription = field.subscribe(func(sciter.EventView event) as c_int
+        if event.group() == sciter.HANDLE_METHOD_CALL then throw RuntimeError "Check behavior exception" end
+        return 0
+    end, sciter.HANDLE_METHOD_CALL)
+    if installed != 0 or subscription == null then throw RuntimeError "Missing behavior subscription" end
+    int failures = 0
+    auto input = controls.makeValue(ui)
+    for i in range(4)
+        try
+            if i == 0 then
+                field.click()
+            elseif i == 1 then
+                field.behaviorEmpty()
+            elseif i == 2 then
+                field.behaviorValue()
+            else
+                field.setBehaviorValue(input)
+            end
+        catch RuntimeError e
+            assert e.message == "Check behavior exception"
+            failures += 1
+        end
+    end
+    assert failures == 4
+    assert subscription.close() == 0
+    assert field.click() == sciter.SCDOM_OK_NOT_HANDLED
+    input.close()
+end
+
+export func exercise(bool legacy)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto ui = sciter.Window(sciter.enginePath(engines, legacy), legacy)
+    auto peer = sciter.Window(sciter.enginePath(engines, legacy), legacy)
+    auto other = sciter.Window(sciter.enginePath(engines, not legacy), not legacy)
+    try
+        ui.html("<html><body><div>Dock</div><input type='checkbox'><input type='text' value='west'></body></html>")
+        auto body = controls.bodyOf(ui)
+        auto field = controls.child(body, 0)
+        auto check = controls.child(body, 1)
+        auto route = controls.child(body, 2)
+        assert check.click() == 0
+        auto code, state = check.state()
+        assert code == 0 and (state & sciter.STATE_CHECKED) != 0
+        assert check.click() == 0
+        auto off, cleared = check.state()
+        assert off == 0 and (cleared & sciter.STATE_CHECKED) == 0
+        auto rejected, value = route.behaviorValue()
+        assert rejected == sciter.SCDOM_OK_NOT_HANDLED and value == null
+        auto unhandled, flag = route.behaviorEmpty()
+        assert unhandled == sciter.SCDOM_OK_NOT_HANDLED and not flag
+        auto original, text = route.controlValue()
+        if original != 0 or text == null then throw RuntimeError "Missing ordinary input" end
+        controls.checkText(text, "west")
+        text.close()
+
+        auto wrong = controls.makeValue(other)
+        auto foreign = controls.makeValue(peer)
+        assert field.setBehaviorValue(wrong) == sciter.WRONG_ENGINE
+        assert field.setBehaviorValue(foreign) == sciter.HV_BAD_PARAMETER
+        auto attached, probe = field.subscribe(func(sciter.EventView view) as c_int
+            if view.group() != sciter.HANDLE_METHOD_CALL then return 0 end
+            auto status, method = view.methodId()
+            if status != 0 or method != sciter.GET_VALUE then return 0 end
+            assert wrong.replyToMethod(view) == sciter.WRONG_ENGINE
+            assert foreign.replyToMethod(view) == sciter.HV_BAD_PARAMETER
+            auto notSet, data = sciter.Value.copyFromEvent(view)
+            assert notSet == sciter.SCDOM_INVALID_PARAMETER and data == null
+            return 0
+        end, sciter.HANDLE_METHOD_CALL)
+        if attached != 0 or probe == null then throw RuntimeError "Missing guard subscription" end
+        auto refused, ignored = field.behaviorValue()
+        assert refused == sciter.SCDOM_OK_NOT_HANDLED and ignored == null
+        assert probe.close() == 0
+        wrong.close()
+        foreign.close()
+        assert field.setBehaviorValue(foreign) == sciter.CLOSED
+        custom(ui, field)
+        failures(ui, field)
+        field.close()
+        assert field.click() == sciter.CLOSED
+        auto after, missing = field.behaviorValue()
+        assert after == sciter.CLOSED and missing == null
+        ui.close()
+        auto closed, blank = check.behaviorEmpty()
+        assert closed == sciter.CLOSED and not blank
+    finally
+        ui.close()
+        peer.close()
+        other.close()
+    end
+end

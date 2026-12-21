@@ -1100,6 +1100,79 @@ int dom_combine_url(void *opaque, const char *input, size_t size, unsigned capac
     });
 }
 
+// Use the raw VALUE layout so C++ constructors cannot load a second engine.
+struct BehaviorValue {
+    UINT methodID;
+    VALUE val;
+};
+static_assert(DO_CLICK == 0 && IS_EMPTY == 0xfc && GET_VALUE == 0xfd && SET_VALUE == 0xfe);
+static_assert(offsetof(METHOD_PARAMS, methodID) == 0 && offsetof(IS_EMPTY_PARAMS, methodID) == 0);
+static_assert(offsetof(VALUE_PARAMS, methodID) == 0);
+static_assert(sizeof(BehaviorValue) == sizeof(VALUE_PARAMS));
+static_assert(alignof(BehaviorValue) == alignof(VALUE_PARAMS));
+static_assert(offsetof(BehaviorValue, val) == offsetof(VALUE_PARAMS, val));
+
+// The caller owns the initialized register, including any partial result on
+// failure. Transfer it back before create_value or the pinned snapshot unwinds.
+int behavior_value(Window *window, HELEMENT element, UINT method, VALUE *reg)
+{
+    BehaviorValue call{method, *reg};
+    int status = window->api->SciterCallBehaviorMethod(element, reinterpret_cast<METHOD_PARAMS *>(&call));
+    *reg = call.val;
+    if (status == SCDOM_OK && !window_accepts_values(window)) return XL_SCITER_CLOSED;
+    return status;
+}
+
+int dom_behavior_click(void *opaque)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) -> int {
+        if (!window->api->SciterCallBehaviorMethod) return XL_SCITER_UNSUPPORTED;
+        METHOD_PARAMS params{DO_CLICK};
+        int status = window->api->SciterCallBehaviorMethod(element, &params);
+        if (status == SCDOM_OK && !window_accepts_values(window)) return XL_SCITER_CLOSED;
+        return status;
+    });
+}
+
+int dom_behavior_empty(void *opaque, int *result)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) -> int {
+        if (!window->api->SciterCallBehaviorMethod) return XL_SCITER_UNSUPPORTED;
+        IS_EMPTY_PARAMS params;
+        int status = window->api->SciterCallBehaviorMethod(element, reinterpret_cast<METHOD_PARAMS *>(&params));
+        if (status != SCDOM_OK) return status;
+        if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+        *result = params.is_empty != 0;
+        return SCDOM_OK;
+    });
+}
+
+int dom_behavior_get(void *opaque, SciterValue **result)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) -> int {
+        if (!window->api->SciterCallBehaviorMethod) return XL_SCITER_UNSUPPORTED;
+        return create_value(window, result, [&](VALUE *out) {
+            return behavior_value(window, element, GET_VALUE, out);
+        });
+    });
+}
+
+int dom_behavior_set(void *opaque, SciterValue *source)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) -> int {
+        auto *value = static_cast<Value *>(source);
+        int status = value_status(value);
+        if (status != HV_OK) return status;
+        if (value->owner != window) return HV_BAD_PARAMETER;
+        if (!window->api->SciterCallBehaviorMethod) return XL_SCITER_UNSUPPORTED;
+        ValuePin pin(value);
+        Value snapshot(window->api);
+        status = copy_to_stack(snapshot, &value->data);
+        if (status != HV_OK) return status;
+        return behavior_value(window, element, SET_VALUE, &snapshot.data);
+    });
+}
+
 int dom_control_type(void *opaque, unsigned *result)
 {
     return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) -> int {
@@ -1214,6 +1287,10 @@ const SciterDomOperations dom_operations = {
     dom_unwrap<HNODE, &ISciterAPI::SciterNodeUnwrap>,
     element_expando,
     view_expando,
+    dom_behavior_click,
+    dom_behavior_empty,
+    dom_behavior_get,
+    dom_behavior_set,
     dom_control_type,
     dom_control_get,
     dom_control_set,

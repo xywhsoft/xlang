@@ -1149,6 +1149,41 @@ XL_EXPORT int xl_sciter_view_expando(void *opaque, void **result)
     return status;
 }
 
+XL_EXPORT int xl_sciter_dom_behavior_click(void *element)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    return wrapped ? wrapped->ops->behavior_click(element) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_behavior_empty(void *element, int *result)
+{
+    if (!result) return XL_SCITER_BAD_INPUT;
+    *result = 0;
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    return wrapped ? wrapped->ops->behavior_empty(element, result) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_dom_behavior_get(void *element, void **result)
+{
+    if (!result) return XL_SCITER_BAD_INPUT;
+    *result = nullptr;
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    if (!wrapped) return XL_SCITER_CLOSED;
+    SciterValue *value = nullptr;
+    int status = wrapped->ops->behavior_get(element, &value);
+    *result = value;
+    return status;
+}
+
+XL_EXPORT int xl_sciter_dom_behavior_set(void *element, void *source)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    auto *value = static_cast<SciterValue *>(source);
+    if (!wrapped || !value) return XL_SCITER_CLOSED;
+    if (wrapped->ops->events->engine != value->ops) return XL_SCITER_WRONG_ENGINE;
+    return wrapped->ops->behavior_set(element, value);
+}
+
 XL_EXPORT int xl_sciter_dom_control_type(void *element, unsigned *result)
 {
     if (!result) return XL_SCITER_BAD_INPUT;

@@ -97,6 +97,10 @@ extern "xl_sciter_dom_wrap" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,
 extern "xl_sciter_dom_unwrap" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,2) func _domUnwrap(_DomValue source, c_int node) as (c_int,_DomHandle?)
 extern "xl_sciter_dom_expando" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,2) func _domExpando(_DomHandle? element, c_int force) as (c_int,point)
 extern "xl_sciter_view_expando" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _getViewExpando(_WindowHandle? window) as (c_int,point)
+extern "xl_sciter_dom_behavior_click" @header("sciter_dom_abi.h") @no_raise func _domBehaviorClick(_DomHandle? element) as c_int
+extern "xl_sciter_dom_behavior_empty" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domBehaviorEmpty(_DomHandle? element) as (c_int,c_int)
+extern "xl_sciter_dom_behavior_get" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domBehaviorGet(_DomHandle? element) as (c_int,point)
+extern "xl_sciter_dom_behavior_set" @header("sciter_dom_abi.h") @no_raise func _domBehaviorSet(_DomHandle? element, point value) as c_int
 extern "xl_sciter_dom_control_type" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domControlType(_DomHandle? element) as (c_int,c_uint)
 extern "xl_sciter_dom_control_get" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domControlGet(_DomHandle? element) as (c_int,point)
 extern "xl_sciter_dom_control_set" @header("sciter_dom_abi.h") @no_raise func _domControlSet(_DomHandle? element, point value) as c_int
@@ -635,6 +639,23 @@ export class Element
     func combineUrl(string relative, c_uint capacity=4096) as (c_int,string?)
         auto status, data, length = _domCombineUrl(self.handle, relative, capacity)
         return domText(status, data, length)
+    end
+
+    func click() as c_int
+        return _domBehaviorClick(self.handle)
+    end
+
+    func behaviorEmpty() as (c_int,bool)
+        auto status, empty = _domBehaviorEmpty(self.handle)
+        return status, empty != 0
+    end
+
+    func behaviorValue() as (c_int,Value?)
+        return Value._readBehavior(self.handle)
+    end
+
+    func setBehaviorValue(Value value) as c_int
+        return Value._writeBehavior(self.handle, value)
     end
 
     func controlType() as (c_int,c_uint)

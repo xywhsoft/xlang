@@ -1298,6 +1298,10 @@ def main():
             cases.update({'examples/stock_warning.xl': 'Stock warning B17 3',
                           'test/diagnostics.xl': 'Sciter diagnostic routing and ownership ok',
                           'test/diagnostic_limits.xl': 'Sciter bounded output and restart ok'})
+        if 'test/behavior_standard.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/checklist.xl': 'Checklist A17 B21 checked once',
+                          'test/behavior_classic.xl': 'Sciter classic behavior methods ok',
+                          'test/behavior_standard.xl': 'Sciter standard behavior methods ok'})
         if 'test/popup_standard.xl' in metadata['coverage']['tests']:
             cases.update({'examples/bin_hint.xl': 'P-42 Bin B-07',
                           'test/popup_classic.xl': 'Sciter classic popup ok',
@@ -1639,6 +1643,8 @@ def main():
     if args.name == 'sciter' and 'test/archive_standard.xl' in cases:
         test_fixtures.extend((package / 'test/archive_fixture.xl', package / 'test/archive_native.cpp',
                               sciter_fixtures / 'stock.sar.hex', sciter_fixtures / 'stock.sar'))
+    if args.name == 'sciter' and 'test/behavior_standard.xl' in cases:
+        test_fixtures.append(package / 'test/behavior_fixture.xl')
     if args.name == 'sciter' and 'test/control_standard.xl' in cases:
         test_fixtures.extend((package / 'test/control_fixture.xl', package / 'test/control_native.cpp'))
     if args.name == 'sciter' and 'test/sort_standard.xl' in cases:

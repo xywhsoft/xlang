@@ -339,6 +339,18 @@ export class Value
         return status, value
     end
 
+    static func _readBehavior(_DomHandle? element) as (c_int,Value?)
+        auto value = Value()
+        auto status, handle = _domBehaviorGet(element)
+        value.handle = handle
+        if handle == null then return status, null end
+        return status, value
+    end
+
+    static func _writeBehavior(_DomHandle? element, Value value) as c_int
+        return _domBehaviorSet(element, value.handle)
+    end
+
     static func _readControl(_DomHandle? element) as (c_int,Value?)
         auto value = Value()
         auto status, handle = _domControlGet(element)
@@ -425,6 +437,10 @@ export class Value
         copy.handle = handle
         if handle == null then return status, null end
         return status, copy
+    end
+
+    func replyToMethod(EventView view) as c_int
+        return _methodValue(view, self.handle)
     end
 
     static func copyFromEvent(EventView view) as (c_int,Value?)

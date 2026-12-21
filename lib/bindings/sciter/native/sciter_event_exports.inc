@@ -59,6 +59,26 @@ XL_EXPORT int xl_sciter_event_initialization(const xl_sciter_event_view *view, u
     return view ? view->ops->initialization(view, command) : XL_SCITER_CLOSED;
 }
 
+XL_EXPORT int xl_sciter_event_method_id(const xl_sciter_event_view *view, unsigned *method)
+{
+    if (!method) return XL_SCITER_BAD_INPUT;
+    *method = 0;
+    return view ? view->ops->method_id(view, method) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_event_method_empty(const xl_sciter_event_view *view, int empty)
+{
+    return view ? view->ops->method_empty(view, empty) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_event_method_value(const xl_sciter_event_view *view, void *input)
+{
+    auto *value = static_cast<SciterValue *>(input);
+    if (!view || !value) return XL_SCITER_CLOSED;
+    if (view->ops->engine != value->ops) return XL_SCITER_WRONG_ENGINE;
+    return view->ops->method_value(view, value);
+}
+
 XL_EXPORT int xl_sciter_event_behavior(const xl_sciter_event_view *view, unsigned *command, uintptr_t *reason)
 {
     *command = 0;

@@ -69,9 +69,66 @@ SCDOM_RESULT SCAPI write_field(HELEMENT, const VALUE *input)
     assert(input->d == 7);
     return SCDOM_INVALID_PARAMETER;
 }
+
+SCDOM_RESULT SCAPI method(HELEMENT, METHOD_PARAMS *input)
+{
+    switch (input->methodID) {
+    case DO_CLICK:
+        return SCDOM_OK_NOT_HANDLED;
+    case IS_EMPTY:
+        reinterpret_cast<IS_EMPTY_PARAMS *>(input)->is_empty = 1;
+        return SCDOM_OPERATION_FAILED;
+    case GET_VALUE: {
+        auto *reg = &reinterpret_cast<BehaviorValue *>(input)->val;
+        reg->t = T_INT;
+        reg->d = 42;
+        if (!close_during_get) return SCDOM_OPERATION_FAILED;
+        owner->handle = nullptr;
+        return SCDOM_OK;
+    }
+    case SET_VALUE:
+        return write_field(nullptr, &reinterpret_cast<BehaviorValue *>(input)->val);
+    default:
+        return SCDOM_INVALID_PARAMETER;
+    }
 }
 
-int main()
+void verify_methods(Window& window, ISciterAPI& api)
+{
+    cleared = released = written = 0;
+    close_during_get = false;
+    field = new DomHandle(owner, owner, true);
+    int empty = 0;
+    SciterValue *output = nullptr;
+    assert(dom_behavior_click(field) == XL_SCITER_UNSUPPORTED);
+    assert(dom_behavior_empty(field, &empty) == XL_SCITER_UNSUPPORTED);
+    assert(dom_behavior_get(field, &output) == XL_SCITER_UNSUPPORTED);
+    api.SciterCallBehaviorMethod = method;
+    assert(dom_behavior_click(field) == SCDOM_OK_NOT_HANDLED);
+    assert(dom_behavior_empty(field, &empty) == SCDOM_OPERATION_FAILED && !empty);
+    assert(dom_behavior_get(field, &output) == SCDOM_OPERATION_FAILED);
+    assert(!output && !window.values && cleared == 1);
+    close_during_get = true;
+    assert(dom_behavior_get(field, &output) == XL_SCITER_CLOSED);
+    assert(!output && !window.values && cleared == 2);
+    window.handle = reinterpret_cast<HWINDOW>(&window);
+
+    assert(!create_value(owner, &source, [](VALUE *out) {
+        out->t = T_INT;
+        out->d = 7;
+        return HV_OK;
+    }));
+    reject_copy = true;
+    assert(dom_behavior_set(field, source) == HV_INCOMPATIBLE_TYPE);
+    assert(!written && !released && cleared == 3);
+    reject_copy = false;
+    assert(dom_behavior_set(field, source) == SCDOM_INVALID_PARAMETER);
+    assert(written == 1 && released == 1 && cleared == 5);
+    assert(!window.dom_handles && !window.values && !window.active_calls && !window.dom_calls);
+}
+}
+
+int main(int argc, char **argv)
 {
     ISciterAPI api{};
     api.ValueInit = init;
@@ -110,5 +167,12 @@ int main()
     assert(dom_control_set(field, source) == SCDOM_INVALID_PARAMETER);
     assert(written == 1 && released == 1 && cleared == 5);
     assert(!window.dom_handles && !window.values && !window.active_calls && !window.dom_calls);
+    verify_methods(window, api);
+    if (argc == 3) {
+        FILE *log = std::fopen(argv[2], "wb");
+        assert(log);
+        std::fputs("Sciter control and behavior ownership ok\n", log);
+        assert(std::fclose(log) == 0);
+    }
     std::puts("Sciter control ownership ok");
 }

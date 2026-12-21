@@ -284,6 +284,46 @@ Payload *event_payload(const xl_sciter_event_view *view)
     return view->group == group ? static_cast<Payload *>(view->payload) : nullptr;
 }
 
+int event_method_id(const xl_sciter_event_view *view, unsigned *method)
+{
+    // The SDK passes several unrelated structures with the same first UINT.
+    if (view->group != HANDLE_METHOD_CALL || !view->payload) return SCDOM_INVALID_PARAMETER;
+    std::memcpy(method, view->payload, sizeof(*method));
+    return SCDOM_OK;
+}
+
+int event_method_empty(const xl_sciter_event_view *view, int empty)
+{
+    unsigned id;
+    if (event_method_id(view, &id) != SCDOM_OK || id != IS_EMPTY) return SCDOM_INVALID_PARAMETER;
+    auto *window = static_cast<Window *>(view->window);
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    static_cast<IS_EMPTY_PARAMS *>(view->payload)->is_empty = empty != 0;
+    return SCDOM_OK;
+}
+
+// Called only after the method ID has established a VALUE_PARAMS payload.
+static VALUE *event_method_register(const xl_sciter_event_view *view)
+{
+    auto *bytes = static_cast<unsigned char *>(view->payload);
+    return reinterpret_cast<VALUE *>(bytes + offsetof(BehaviorValue, val));
+}
+
+int event_method_value(const xl_sciter_event_view *view, SciterValue *source)
+{
+    unsigned id;
+    if (event_method_id(view, &id) != SCDOM_OK || id != GET_VALUE) return SCDOM_INVALID_PARAMETER;
+    auto *window = static_cast<Window *>(view->window);
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    auto *value = static_cast<Value *>(source);
+    int status = value_status(value);
+    if (status != HV_OK) return status;
+    if (value->owner != window) return HV_BAD_PARAMETER;
+    ValuePin pin(value);
+    auto *out = event_method_register(view);
+    return static_cast<int>(window->api->ValueCopy(out, &value->data));
+}
+
 int event_target(const xl_sciter_event_view *view, void **result)
 {
     HELEMENT target = nullptr;
@@ -316,7 +356,11 @@ int event_copy_data(const xl_sciter_event_view *view, SciterValue **result)
     const VALUE *data;
     if (const auto *event = behavior_payload(view)) data = &event->data;
     else if (const auto *exchange = event_payload<HANDLE_EXCHANGE, EXCHANGE_PARAMS>(view)) data = &exchange->data;
-    else return SCDOM_INVALID_PARAMETER;
+    else {
+        unsigned id;
+        if (event_method_id(view, &id) != SCDOM_OK || id != SET_VALUE) return SCDOM_INVALID_PARAMETER;
+        data = event_method_register(view);
+    }
     auto *window = static_cast<Window *>(view->window);
     return create_value(window, result, [&](VALUE *owned) {
         return static_cast<int>(window->api->ValueCopy(owned, data));
@@ -465,6 +509,9 @@ const SciterEventOperations event_operations = {
     event_release,
     event_group,
     event_initialization,
+    event_method_id,
+    event_method_empty,
+    event_method_value,
     event_behavior,
     event_timer_id,
     event_listener,

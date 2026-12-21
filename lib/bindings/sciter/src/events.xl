@@ -60,6 +60,8 @@ export extern "const xl_sciter_event_view*" class EventView @header("sciter_even
     native point handle
     extern "xl_sciter_event_group" @no_raise func group() as c_uint
     extern "xl_sciter_event_initialization" @no_raise @c_outputs(-1,1) func initialization() as (c_int,c_uint)
+    extern "xl_sciter_event_method_id" @no_raise @c_outputs(-1,1) func methodId() as (c_int,c_uint)
+    extern "xl_sciter_event_method_empty" @no_raise func setMethodEmpty(c_int empty) as c_int
     extern "xl_sciter_event_behavior" @no_raise @c_outputs(-1,1,2) func behavior() as (c_int,c_uint,c_uintptr)
     extern "xl_sciter_event_arrival" @no_raise @c_outputs(-1,1,2,3) func arrival() as (c_int,c_uint,c_uint,c_uint)
     extern "xl_sciter_event_timer_id" @no_raise @c_outputs(-1,1) func timerId() as (c_int,c_uintptr)
@@ -87,6 +89,7 @@ extern "xl_sciter_event_release" @header("sciter_events_abi.h") @no_raise func _
 extern "xl_sciter_event_listener" @header("sciter_events_abi.h") @no_raise @c_outputs(-1,1) func _eventListener(EventView view) as (c_int,_DomHandle?)
 extern "xl_sciter_event_target" @header("sciter_events_abi.h") @no_raise @c_outputs(-1,1) func _eventTarget(EventView view) as (c_int,_DomHandle?)
 extern "xl_sciter_event_source" @header("sciter_events_abi.h") @no_raise @c_outputs(-1,1) func _eventSource(EventView view) as (c_int,_DomHandle?)
+extern "xl_sciter_event_method_value" @header("sciter_events_abi.h") @no_raise func _methodValue(EventView view, point value) as c_int
 extern "xl_sciter_event_copy_data" @header("sciter_events_abi.h") @no_raise @c_outputs(-1,1) func _eventData(EventView view) as (c_int,point)
 extern "xl_sciter_event_behavior_name" @header("sciter_events_abi.h") @no_raise @c_outputs(-1,1,2) func _eventName(EventView view) as (c_int,point,c_size)
 extern "xl_sciter_event_arrival_uri" @header("sciter_events_abi.h") @no_raise @c_outputs(-1,1,2) func _arrivalUri(EventView view) as (c_int,point,c_size)
@@ -111,6 +114,10 @@ export const c_uint HANDLE_SIZE = 0x0020
 export const c_uint HANDLE_DRAW = 0x0040
 export const c_uint HANDLE_DATA_ARRIVED = 0x0080
 export const c_uint HANDLE_BEHAVIOR_EVENT = 0x0100
+export const c_uint DO_CLICK = 0
+export const c_uint IS_EMPTY = 0xfc
+export const c_uint GET_VALUE = 0xfd
+export const c_uint SET_VALUE = 0xfe
 export const c_uint HANDLE_METHOD_CALL = 0x0200
 export const c_uint HANDLE_SCRIPTING_METHOD_CALL = 0x0400
 export const c_uint HANDLE_STYLE_CHANGE = 0x0800

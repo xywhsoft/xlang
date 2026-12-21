@@ -5,12 +5,12 @@ func required(c_int status, sciter.Element? value) as sciter.Element
     return value
 end
 
-func child(sciter.Element parent, c_uint position) as sciter.Element
+export func child(sciter.Element parent, c_uint position) as sciter.Element
     auto status, element = parent.child(position)
     return required(status, element)
 end
 
-func bodyOf(sciter.Window window) as sciter.Element
+export func bodyOf(sciter.Window window) as sciter.Element
     auto status, element = window.rootElement()
     auto root = required(status, element)
     auto countStatus, count = root.childCount()
@@ -26,12 +26,12 @@ func bodyOf(sciter.Window window) as sciter.Element
     throw RuntimeError "Expected document body"
 end
 
-func checkText(sciter.Value value, string expected)
+export func checkText(sciter.Value value, string expected)
     auto status, text = value.text()
     assert status == sciter.HV_OK and (text ?? "missing") == expected
 end
 
-func makeValue(sciter.Window window) as sciter.Value
+export func makeValue(sciter.Window window) as sciter.Value
     auto status, value = window.newValue()
     if status != 0 or value == null then throw RuntimeError "Cannot create control value" end
     assert value.setText("成都 NW-08") == 0

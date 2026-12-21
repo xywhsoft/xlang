@@ -25,6 +25,27 @@ resources and `setHomeUrl(url)` to set the engine's `sciter:` resource base.
 For Windows drive paths, the classic engine accepts local URLs in the form
 `file://C:/path/page.htm`.
 
+## 清单勾选和控件行为
+
+[复核清单](examples/checklist.xl)用标准引擎打开隐藏窗口。扫描前读取 `STATE_CHECKED`，
+未选中时才调用 `Element.click()`，避免第二次扫描同一货号时取消勾选。
+
+- `click()` 发送 `DO_CLICK`。`behaviorEmpty()` 和 `behaviorValue()` 返回状态和结果，
+  `setBehaviorValue(value)` 返回状态。先检查状态。两个引擎中，原生复选框接受点击，
+  普通文本框对行为层的读值请求返回 `SCDOM_OK_NOT_HANDLED`。表单控件可用
+  `controlValue()`、`setControlValue(value)`。没有处理请求时的 `false` 或 `null`
+  不能用来判断控件为空。
+- 自定义控件通过 `element.subscribe(handler, sciter.HANDLE_METHOD_CALL)` 订阅。
+  先检查 `view.group()`，再读取 `view.methodId()`。只对实际处理的请求返回 1。
+  其他组或其他方法返回 0，交给后续处理程序。结束时关闭订阅。
+- `IS_EMPTY` 用 `view.setMethodEmpty(1)` 或 `view.setMethodEmpty(0)` 回答。
+  `SET_VALUE` 用 `Value.copyFromEvent(view)` 复制输入。`GET_VALUE` 用当前窗口创建的
+  `value.replyToMethod(view)` 回答，复制成功后可以立即释放源值。
+  借用的事件视图仅在本次回调中有效，返回值副本随所属窗口关闭而失效。
+- 绑定在调用期间持有元素和源值，区分窗口已关闭、引擎不同、同引擎不同窗口及参数错误。
+  方法号和布局按两套 SDK 分别核对。未暴露任意原生参数指针。
+  [两套控件测试](test/behavior_fixture.xl)包含自定义控件、取消订阅和回调异常后的恢复。
+
 ## 按窗口收集脚本与页面诊断
 
 [库存警告](examples/stock_warning.xl)用标准引擎执行一条库存规则。页面通过

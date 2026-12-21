@@ -1,0 +1,43 @@
+import sciter
+
+// Mark the line that was scanned. A repeated scan must not uncheck it.
+func scan(sciter.Element line) as bool
+    auto status, before = line.state()
+    if status != 0 then throw RuntimeError "Cannot read the checklist" end
+    if (before & sciter.STATE_CHECKED) != 0 then return false end
+    if line.click() != sciter.SCDOM_OK then throw RuntimeError "No checkbox behavior" end
+    auto updated, after = line.state()
+    if updated != 0 or (after & sciter.STATE_CHECKED) == 0 then
+        throw RuntimeError "Line was not checked"
+    end
+    return true
+end
+
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto ui = sciter.Window(sciter.enginePath(engines, false), false)
+    try
+        ui.html("<html><body><input id='A17' type='checkbox'>A17<input id='B21' type='checkbox'>B21</body></html>")
+        auto status, root = ui.rootElement()
+        if status != 0 or root == null then throw RuntimeError "No checklist" end
+        array<sciter.Element> lines = []
+        auto selected = root.select("input", func(sciter.ElementView item) as c_int
+            auto kept, line = sciter.Element.retain(item)
+            if kept != 0 or line == null then throw RuntimeError "Cannot retain line" end
+            lines.append(line)
+            return 0
+        end)
+        assert selected == 0 and lines.length == 2
+        int accepted = 0
+        for code in ["B21", "A17", "B21"]
+            for line in lines
+                auto found, id = line.attribute("id")
+                if found == 0 and (id ?? "") == code and scan(line) then accepted += 1 end
+            end
+        end
+        assert accepted == 2
+        println("Checklist A17 B21 checked once")
+    finally
+        ui.close()
+    end
+end

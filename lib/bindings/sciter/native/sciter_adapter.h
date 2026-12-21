@@ -24,6 +24,9 @@ struct SciterEventOperations {
     void (*release)(void *subscription);
     unsigned (*group)(const xl_sciter_event_view *view);
     int (*initialization)(const xl_sciter_event_view *view, unsigned *command);
+    int (*method_id)(const xl_sciter_event_view *view, unsigned *method);
+    int (*method_empty)(const xl_sciter_event_view *view, int empty);
+    int (*method_value)(const xl_sciter_event_view *view, SciterValue *value);
     int (*behavior)(const xl_sciter_event_view *view, unsigned *command, uintptr_t *reason);
     int (*timer_id)(const xl_sciter_event_view *view, uintptr_t *timer_id);
     int (*listener)(const xl_sciter_event_view *view, void **result);
@@ -140,6 +143,10 @@ struct SciterDomOperations {
     int (*node_unwrap)(SciterValue *value, void **result);
     int (*element_expando)(void *element, int force, SciterValue **result);
     int (*view_expando)(void *window, SciterValue **result);
+    int (*behavior_click)(void *element);
+    int (*behavior_empty)(void *element, int *result);
+    int (*behavior_get)(void *element, SciterValue **result);
+    int (*behavior_set)(void *element, SciterValue *value);
     int (*control_type)(void *element, unsigned *result);
     int (*control_get)(void *element, SciterValue **result);
     int (*control_set)(void *element, SciterValue *value);
