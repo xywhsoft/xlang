@@ -153,10 +153,34 @@ UTF-8 多字节字符会占多个位置，空键和内嵌零字节均参与比�
 | `EVENT_SUBCOMPACTION_BEGIN`、`EVENT_SUBCOMPACTION_COMPLETED` | 层级、原因、`threadId` 和完成时的错误文本 |
 | `EVENT_FILE_INGESTED` | 数据库内的目标文件路径 |
 | `EVENT_STALL_CHANGED` | `previousStall` 和 `currentStall` 取 `STALL_NORMAL`、`STALL_DELAYED` 或 `STALL_STOPPED` |
-| `EVENT_BACKGROUND_ERROR` | 原因和错误文本。只观察，保留数据库原有错误处理 |
+| `EVENT_BACKGROUND_ERROR` | 原始原因和错误文本，`backgroundReset` 表示本监听器是否重置了这一次状态。默认只观察 |
 
 文件直接换层时，输入和输出路径可能相同，记录数、字节数和耗时都可能为零。[压缩事件测试](test/rocksdb_events.xl) 用重叠的键区间触发实际的数据重写。
 Windows 使用 11.1.1 的 C 监听器，[子压缩通知](https://github.com/facebook/rocksdb/blob/v11.1.1/db/compaction/compaction_job.cc)由上游作业触发。Linux 9.11.2 使用匹配的 C++ 接口，构建时核对头文件和动态库。更换上游版本需重新核对 `db/c.cc` 的选项包装结构及监听器 ABI。
+
+### 观察后台错误与一次性重置
+
+[检查装运单刷盘](examples/flush_health.xl)在新的 `XLANG_KV_PATH` 中记录最后一个单号 A17。
+关闭数据库后，范例核对刷盘完成事件、丢弃计数和已重置的错误数。正常使用保留默认错误处理即可。
+
+**重置会改变数据库的错误处理**，可能阻止数据库进入只读模式。上游没有保证失败的刷盘或压缩任务会重新调度。
+重置不会修复文件或重放写入。需要确认数据完整性时应保留错误并按应用的恢复流程处理。
+
+- `listener.armBackgroundReset(reason, errorText)` 登记一次规则。只对之后的
+  `EVENT_BACKGROUND_ERROR` 生效，原因编号和完整字节文本必须同时相等。已登记时返回
+  `false` 并保留原规则。错误文本须非空、无零字节且不超过 `maxBytes`，规则另占最多
+  `maxBytes` 的文本空间。参数无效时抛出 `ValueError`。
+- 两端都支持 `BACKGROUND_FLUSH`、`BACKGROUND_COMPACTION`、`BACKGROUND_WRITE_CALLBACK`、
+  `BACKGROUND_MEMTABLE`、`BACKGROUND_MANIFEST_WRITE`、`BACKGROUND_FLUSH_NO_WAL` 和
+  `BACKGROUND_MANIFEST_WRITE_NO_WAL`。`BACKGROUND_ASYNC_FILE_OPEN` 仅适用于 Windows 的 11.1.1。
+- 判定在原生回调内完成。原始消息复制失败或事件超出预算时，规则与错误状态均保持原样。
+  匹配时只有一个回调能使用规则。Windows 调用 `rocksdb_reset_status`，Linux 9.11.2
+  在 `OnBackgroundError` 内设置 `Status::OK()`。状态指针不离开回调。
+- `listener.backgroundResets()` 返回是否仍有待匹配规则和累计重置数。事件被淘汰后仍可查计数。
+  `listener.cancelBackgroundReset()` 只撤销尚未匹配的规则，撤销成功返回 `true`。
+  关闭监听器清除规则。数据库和配置副本共享同一监听器时也会共享规则。请为每个数据库单独注册。
+- [原生测试](test/rocksdb_events_native.cc)将真实 SDK 状态对象传入适配器，验证八个线程同时匹配、
+  复制失败、取消和关闭。该测试没有让磁盘发生故障，也没有验证真实故障后的数据恢复。
 
 ## 接收 RocksDB 日志
 

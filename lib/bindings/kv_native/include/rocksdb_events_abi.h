@@ -12,6 +12,10 @@ XL_ROCKS_API void xl_rocksdb_listener_close(void *listener);
 XL_ROCKS_API int xl_rocksdb_listener_attach_worker(void *listener, void *config);
 XL_ROCKS_API int xl_rocksdb_listener_attach(void *listener, rocksdb_options_t *options);
 XL_ROCKS_API void xl_rocksdb_listener_stats(void *listener, size_t *count, uint64_t *dropped);
+XL_ROCKS_API int xl_rocksdb_listener_arm_reset(void *listener, unsigned reason, const char *error, size_t length);
+XL_ROCKS_API int xl_rocksdb_listener_cancel_reset(void *listener);
+XL_ROCKS_API int xl_rocksdb_listener_reset_stats(void *listener, uint64_t *total);
+XL_ROCKS_API int xl_rocksdb_event_reset(void *event);
 XL_ROCKS_API void *xl_rocksdb_listener_take(void *listener);
 XL_ROCKS_API void xl_rocksdb_event_free(void *event);
 XL_ROCKS_API void xl_rocksdb_event_info(void *event, int *kind, unsigned *reason,

@@ -1,0 +1,34 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    auto events = rocksdb.EventListener()
+    auto other = rocksdb.EventListener()
+    auto options = rocksdb.Options()
+    options.setCreateIfMissing(true)
+    options.setErrorIfExists(true)
+    options.addEventListener(events)
+    options.addEventListener(other)
+    auto copy = options.copy()
+    options.close()
+    auto db = rocksdb.openWith(path, copy)
+    copy.close()
+    assert events.armBackgroundReset(rocksdb.BACKGROUND_FLUSH, b"fixture only")
+    db.put(b"key", b"1")
+    db.flush()
+    auto armed, total = events.backgroundResets()
+    auto separate, counter = other.backgroundResets()
+    assert armed and total == 0 and not separate and counter == 0
+    auto saved = events.take()
+    if saved == null then throw RuntimeError "Missing storage events" end
+    assert not saved.backgroundReset and saved.errorText.length == 0
+    events.close()
+    db.put(b"key", b"2")
+    db.flush()
+    db.close()
+    assert not saved.backgroundReset and saved.family == b"default"
+    assert not other.cancelBackgroundReset()
+    other.close()
+    println("RocksDB per-listener rule lifetime ok")
+end

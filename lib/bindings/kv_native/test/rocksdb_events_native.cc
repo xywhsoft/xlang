@@ -2,9 +2,13 @@
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
+#include <thread>
 #include "../native/rocksdb_events.cc"
 
 #ifdef _WIN32
+#include <rocksdb/status.h>
+// Private wrapper from 11.1.1 db/c.cc, solely for injecting SDK Status values.
+struct rocksdb_status_ptr_t { rocksdb::Status *rep; };
 #include <rocksdb/types.h>
 static_assert(sizeof(rocksdb::WriteStallCondition) == sizeof(int));
 static_assert(static_cast<int>(rocksdb::WriteStallCondition::kDelayed) == 0);
@@ -12,7 +16,83 @@ static_assert(static_cast<int>(rocksdb::WriteStallCondition::kStopped) == 1);
 static_assert(static_cast<int>(rocksdb::WriteStallCondition::kNormal) == 2);
 #endif
 
+// Exercise the adapter with a real Status, independent of disk fault timing.
+static void deliver(Receiver queue, unsigned reason, rocksdb::Status& status) {
+#ifdef _WIN32
+    rocksdb_status_ptr_t borrowed{&status};
+    background(&queue, reason, &borrowed);
+#else
+    Adapter(queue).OnBackgroundError(static_cast<db::BackgroundErrorReason>(reason), &status);
+#endif
+}
+
+static void test_background() {
+    auto *sub = static_cast<Subscription *>(xl_rocksdb_listener_new(32, 8192));
+    assert(sub);
+    auto queue = sub->queue;
+#ifdef _WIN32
+    assert(queue->arm(7, "async", 5) == 1 && queue->cancel());
+#else
+    assert(queue->arm(7, "async", 5) == -1);
+#endif
+    uint64_t total;
+    assert(!xl_rocksdb_listener_reset_stats(sub, &total) && total == 0);
+    auto error = rocksdb::Status::IOError();
+    deliver(queue, 0, error);
+    std::unique_ptr<Snapshot> observed(queue->take());
+    assert(error.IsIOError() && observed && !observed->reset && !observed->error.empty());
+    auto text = observed->error;
+    assert(xl_rocksdb_listener_arm_reset(sub, 0, text.data(), text.size()) == 1);
+    text[0] = '!';
+    assert(xl_rocksdb_listener_arm_reset(sub, 1, "changed", 7) == 0);
+    deliver(queue, 1, error);
+    assert(error.IsIOError());
+    auto other = rocksdb::Status::NotFound();
+    deliver(queue, 0, other);
+    assert(other.IsNotFound());
+    for (int i = 0; i < 2; ++i) {
+        std::unique_ptr<Snapshot> mismatch(queue->take());
+        assert(mismatch && !mismatch->reset && !mismatch->error.empty());
+    }
+
+    // A failed copy must leave both the status and the rule untouched.
+    queue->submit(BackgroundError, [&](Snapshot& e) {
+        e.error = observed->error;
+        throw std::bad_alloc();
+    }, &error, [](void *) noexcept { assert(false); });
+    assert(error.IsIOError() && xl_rocksdb_listener_reset_stats(sub, &total) && total == 0);
+    std::atomic<int> reset{0};
+    std::vector<std::thread> workers;
+    for (int i = 0; i < 8; ++i) {
+        workers.emplace_back([&] {
+            auto copy = rocksdb::Status::IOError();
+            deliver(queue, 0, copy);
+            if (copy.ok()) ++reset;
+            else assert(copy.IsIOError());
+        });
+    }
+    for (auto& thread : workers) thread.join();
+    assert(reset == 1 && !xl_rocksdb_listener_reset_stats(sub, &total) && total == 1);
+    int marked = 0;
+    for (int i = 0; i < 8; ++i) {
+        std::unique_ptr<Snapshot> result(queue->take());
+        assert(result && result->error == observed->error && result->reason == 0);
+        marked += xl_rocksdb_event_reset(result.get());
+    }
+    assert(marked == 1 && !queue->take());
+    assert(!xl_rocksdb_listener_cancel_reset(sub));
+    assert(queue->arm(0, observed->error.data(), observed->error.size()) == 1);
+    assert(xl_rocksdb_listener_cancel_reset(sub));
+    deliver(queue, 0, error);
+    assert(error.IsIOError());
+    assert(queue->arm(0, observed->error.data(), observed->error.size()) == 1);
+    xl_rocksdb_listener_close(sub);
+    deliver(queue, 0, error);
+    assert(error.IsIOError() && !queue->take() && !queue->resets(&total) && total == 1);
+}
+
 int main() {
+    test_background();
     auto *subscription = static_cast<Subscription *>(xl_rocksdb_listener_new(2, 100));
     assert(subscription);
     auto queue = subscription->queue;

@@ -1,0 +1,40 @@
+import rocksdb
+
+// Check the shipment checkpoint without overriding any database errors.
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    auto events = rocksdb.EventListener()
+    auto options = rocksdb.Options()
+    try
+        options.setCreateIfMissing(true)
+        options.setErrorIfExists(true)
+        options.addEventListener(events)
+        auto db = rocksdb.openWith(path, options)
+        try
+            db.put(b"dispatch/last", b"A17")
+            db.flush()
+            assert (db.get(b"dispatch/last") ?? b"") == b"A17"
+        finally
+            db.close()
+        end
+        bool flushed = false
+        while true
+            auto event = events.take()
+            if event == null then break end
+            if event.kind == rocksdb.EVENT_BACKGROUND_ERROR or event.errorText.length > 0 then
+                throw RuntimeError "Review storage error before continuing"
+            end
+            if event.kind == rocksdb.EVENT_FLUSH_COMPLETED then flushed = true end
+        end
+        auto pending, dropped = events.stats()
+        auto armed, resets = events.backgroundResets()
+        if dropped != 0 or armed or resets != 0 or not flushed then
+            throw RuntimeError "Incomplete flush history"
+        end
+        println("Dispatch A17 flushed, 0 errors reset")
+    finally
+        options.close()
+        events.close()
+    end
+end

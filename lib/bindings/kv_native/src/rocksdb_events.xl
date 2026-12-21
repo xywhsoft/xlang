@@ -12,6 +12,20 @@ export const c_int STALL_DELAYED = 0
 export const c_int STALL_STOPPED = 1
 export const c_int STALL_NORMAL = 2
 
+export const c_uint BACKGROUND_FLUSH = 0
+export const c_uint BACKGROUND_COMPACTION = 1
+export const c_uint BACKGROUND_WRITE_CALLBACK = 2
+export const c_uint BACKGROUND_MEMTABLE = 3
+export const c_uint BACKGROUND_MANIFEST_WRITE = 4
+export const c_uint BACKGROUND_FLUSH_NO_WAL = 5
+export const c_uint BACKGROUND_MANIFEST_WRITE_NO_WAL = 6
+// Present only in the Windows 11.1.1 SDK.
+export const c_uint BACKGROUND_ASYNC_FILE_OPEN = 7
+
+extern "xl_rocksdb_listener_arm_reset" @header("rocksdb_events_abi.h") @no_raise @c_span(2,"const char*","size_t") func _listenerArmReset(point listener, c_uint reason, bytes errorText) as c_int
+extern "xl_rocksdb_listener_cancel_reset" @header("rocksdb_events_abi.h") @no_raise func _listenerCancelReset(point listener) as c_int
+extern "xl_rocksdb_listener_reset_stats" @header("rocksdb_events_abi.h") @no_raise @c_outputs(-1,1) func _listenerResetStats(point listener) as (c_int,uint64)
+extern "xl_rocksdb_event_reset" @header("rocksdb_events_abi.h") @no_raise func _eventReset(point event) as c_int
 extern "xl_rocksdb_listener_new" @header("rocksdb_events_abi.h") @no_raise func _listenerNew(c_size capacity, c_size maxBytes) as point
 extern "xl_rocksdb_listener_close" @header("rocksdb_events_abi.h") @no_raise func _listenerClose(point listener)
 extern "xl_rocksdb_listener_attach_worker" @header("rocksdb_events_abi.h") @no_raise func _listenerAttachWorker(point listener, point config) as c_int
@@ -35,6 +49,7 @@ export class StorageEvent
     bytes family
     bytes path
     bytes errorText
+    bool backgroundReset
     uint64 smallestSequence
     uint64 largestSequence
     bool writesSlowed
@@ -68,7 +83,9 @@ func _copyEvent(point handle) as StorageEvent
     event.family = family
     event.path = path
     event.errorText = errorText
-    if kind == EVENT_FLUSH_COMPLETED then
+    if kind == EVENT_BACKGROUND_ERROR then
+        event.backgroundReset = _eventReset(handle) != 0
+    elseif kind == EVENT_FLUSH_COMPLETED then
         auto smallest, largest, slower, stopped = _eventFlush(handle)
         event.smallestSequence = smallest
         event.largestSequence = largest
@@ -149,6 +166,23 @@ export class EventListener
         auto status = _listenerAttach(self.checked(), options)
         if status == 0 then throw RuntimeError "RocksDB listener can only be attached once" end
         if status < 0 then throw RuntimeError "Could not attach RocksDB event listener" end
+    end
+
+    // Applies only to a future, exact match. A false return preserves the prior rule.
+    func armBackgroundReset(c_uint reason, bytes errorText) as bool
+        auto result = _listenerArmReset(self.checked(), reason, errorText)
+        if result == -1 then throw ValueError "Invalid RocksDB background reset reason or message" end
+        if result < 0 then throw RuntimeError "Unable to store RocksDB background reset rule" end
+        return result != 0
+    end
+
+    func cancelBackgroundReset() as bool
+        return _listenerCancelReset(self.checked()) != 0
+    end
+
+    func backgroundResets() as (bool,uint64)
+        auto armed, total = _listenerResetStats(self.checked())
+        return armed != 0, total
     end
 
     func stats() as (int,uint64)

@@ -30,7 +30,7 @@ struct Snapshot {
     unsigned reason = 0;
     std::string family, path, error;
     uint64_t smallest = 0, largest = 0, first = 0, earliest = 0, entries = 0, deletes = 0;
-    bool slowdown = false, stop = false;
+    bool slowdown = false, stop = false, reset = false;
     int previous = 0, current = 0, base = 0, output = 0;
     uint64_t thread = 0, micros = 0, corrupt = 0, in_records = 0, out_records = 0;
     uint64_t in_bytes = 0, out_bytes = 0, in_files = 0, at_output = 0;
@@ -63,6 +63,9 @@ class Inbox {
     const size_t budget;
     std::atomic<uint64_t> dropped{0};
     std::atomic<bool> closed{false};
+    unsigned reset_reason = 0;
+    std::string reset_error;
+    uint64_t reset_count = 0;
 
     std::unique_ptr<Snapshot> pop() {
         auto value = std::move(slots[head]);
@@ -75,13 +78,54 @@ class Inbox {
 public:
     Inbox(size_t capacity, size_t limit) : slots(capacity), budget(limit) {}
 
-    template<typename Fill> void submit(Kind kind, Fill fill) noexcept {
+    int arm(unsigned reason, const char *error, size_t length) {
+#ifdef _WIN32
+        constexpr unsigned last_reason = 7; // 11.1.1 adds kAsyncFileOpen.
+#else
+        constexpr unsigned last_reason = 6;
+#endif
+        if (reason > last_reason || !error || !length || length > budget ||
+            std::memchr(error, '\0', length)) return -1;
+        std::string match(error, length);
+        std::lock_guard<std::mutex> guard(mutex);
+        if (closed.load()) return -1;
+        if (!reset_error.empty()) return 0;
+        reset_reason = reason;
+        reset_error.swap(match);
+        return 1;
+    }
+
+    bool cancel() {
+        std::string removed;
+        std::lock_guard<std::mutex> guard(mutex);
+        reset_error.swap(removed);
+        return !removed.empty();
+    }
+
+    bool resets(uint64_t *total) {
+        std::lock_guard<std::mutex> guard(mutex);
+        *total = reset_count;
+        return !reset_error.empty();
+    }
+
+    using Reset = void (*)(void *) noexcept;
+    template<typename Fill> void submit(Kind kind, Fill fill, void *status = nullptr,
+                                        Reset reset = nullptr) noexcept {
         if (closed.load()) return;
         try {
             auto entry = std::make_unique<Snapshot>(kind, budget);
             fill(*entry);
             std::lock_guard<std::mutex> guard(mutex);
             if (closed.load()) return;
+            // The borrowed status dies on return. Only consume a rule once
+            // the complete original error fits, before publishing the snapshot.
+            if (kind == BackgroundError && status && reset && !reset_error.empty() &&
+                reset_reason == entry->reason && reset_error == entry->error) {
+                reset(status);
+                entry->reset = true;
+                ++reset_count;
+                reset_error.clear();
+            }
             while (count == slots.size() || entry->used > budget - used) {
                 pop();
                 ++dropped;
@@ -107,8 +151,9 @@ public:
     }
 
     void close() {
-        closed.store(true);
         std::lock_guard<std::mutex> guard(mutex);
+        closed.store(true);
+        std::string().swap(reset_error);
         std::vector<std::unique_ptr<Snapshot>>().swap(slots);
         count = used = 0;
     }
@@ -214,6 +259,8 @@ static void background(void *state, uint32_t reason, rocksdb_status_ptr_t *statu
         char *error = nullptr;
         if (status) rocksdb_status_ptr_get_error(status, &error);
         status_text(e, error);
+    }, status, [](void *value) noexcept {
+        rocksdb_reset_status(static_cast<rocksdb_status_ptr_t *>(value));
     });
 }
 
@@ -348,6 +395,8 @@ public:
         queue->submit(BackgroundError, [&](Snapshot& e) {
             e.reason = static_cast<unsigned>(reason);
             if (status && !status->ok()) copy(e, e.error, status->ToString());
+        }, status, [](void *value) noexcept {
+            *static_cast<db::Status *>(value) = db::Status::OK();
         });
     }
 
@@ -426,6 +475,21 @@ int xl_rocksdb_listener_attach(void *listener, rocksdb_options_t *options) {
 void xl_rocksdb_listener_stats(void *listener, size_t *count, uint64_t *dropped) {
     static_cast<Subscription *>(listener)->queue->stats(count, dropped);
 }
+
+int xl_rocksdb_listener_arm_reset(void *listener, unsigned reason, const char *error, size_t length) {
+    try { return static_cast<Subscription *>(listener)->queue->arm(reason, error, length); }
+    catch (...) { return -2; }
+}
+
+int xl_rocksdb_listener_cancel_reset(void *listener) {
+    return static_cast<Subscription *>(listener)->queue->cancel();
+}
+
+int xl_rocksdb_listener_reset_stats(void *listener, uint64_t *total) {
+    return static_cast<Subscription *>(listener)->queue->resets(total);
+}
+
+int xl_rocksdb_event_reset(void *event) { return snapshot(event).reset; }
 
 void *xl_rocksdb_listener_take(void *listener) { return static_cast<Subscription *>(listener)->queue->take(); }
 void xl_rocksdb_event_free(void *event) { delete static_cast<Snapshot *>(event); }

@@ -175,6 +175,7 @@ OFFLINE = {
         'compact_stock': 'Stock 17 and 12 verified after child compaction',
         'recover_stock': 'Stock checkpoint restored 18, original 81',
         'compaction_plan': 'Local compaction retained stock 18',
+        'flush_health': 'Dispatch A17 flushed, 0 errors reset',
         'stock_events': 'Stock 18, flushes 3, compaction observed',
         'import_log': 'Imported 100 orders, retained error messages 0',
         'label_buffer': 'Labels 3 bytes 11 missing 1\nBuffer capacity 8',

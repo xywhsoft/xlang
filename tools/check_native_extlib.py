@@ -841,6 +841,10 @@ def main():
                           'test/rocksdb_service_worker.xl': 'RocksDB worker output and local fallback verified',
                           'test/rocksdb_service.xl': 'RocksDB compaction service snapshots ok',
                           'test/rocksdb_service_timeout.xl': 'RocksDB service fallback and close ok'})
+        if 'test/rocksdb_reset_rule.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/flush_health.xl': 'Dispatch A17 flushed, 0 errors reset',
+                          'test/rocksdb_reset_rule.xl': 'RocksDB background reset guards ok',
+                          'test/rocksdb_reset_lifetime.xl': 'RocksDB per-listener rule lifetime ok'})
         if 'test/rocksdb_events.xl' in metadata['coverage']['tests']:
             cases.update({'examples/stock_events.xl': 'Stock 18, flushes 3, compaction observed',
                           'test/rocksdb_events.xl': 'RocksDB storage events ok',

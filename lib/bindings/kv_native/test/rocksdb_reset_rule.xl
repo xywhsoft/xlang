@@ -1,0 +1,64 @@
+import rocksdb
+
+func main(...)
+    auto events = rocksdb.EventListener(2, 7)
+    auto armed, count = events.backgroundResets()
+    assert not armed and count == 0 and not events.cancelBackgroundReset()
+    assert events.armBackgroundReset(rocksdb.BACKGROUND_FLUSH, b"failure")
+    assert not events.armBackgroundReset(rocksdb.BACKGROUND_COMPACTION, b"other")
+    auto active, total = events.backgroundResets()
+    assert active and total == 0
+    int refused = 0
+    for invalid in [b"", b"abc\0def", b"too long"]
+        try
+            events.armBackgroundReset(rocksdb.BACKGROUND_MEMTABLE, invalid)
+        catch ValueError
+            refused += 1
+        end
+    end
+    try
+        events.armBackgroundReset(c_uint(8), b"failure")
+    catch ValueError
+        refused += 1
+    end
+    assert refused == 4 and events.cancelBackgroundReset()
+    assert not events.cancelBackgroundReset()
+    for reason in range(7)
+        assert events.armBackgroundReset(c_uint(reason), b"x")
+        assert events.cancelBackgroundReset()
+    end
+    // Dropping an over-budget flush event must not consume a pending rule.
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    auto options = rocksdb.Options()
+    options.setCreateIfMissing(true)
+    options.setErrorIfExists(true)
+    options.addEventListener(events)
+    assert events.armBackgroundReset(rocksdb.BACKGROUND_FLUSH, b"failure")
+    auto db = rocksdb.openWith(path, options)
+    options.close()
+    db.put(b"key", b"1")
+    db.flush()
+    db.close()
+    auto remaining, dropped = events.stats()
+    auto waiting, resets = events.backgroundResets()
+    assert dropped > 0 and waiting and resets == 0
+    events.close()
+    try
+        events.armBackgroundReset(rocksdb.BACKGROUND_FLUSH, b"test")
+    catch RuntimeError
+        refused += 1
+    end
+    try
+        events.cancelBackgroundReset()
+    catch RuntimeError
+        refused += 1
+    end
+    try
+        events.backgroundResets()
+    catch RuntimeError
+        refused += 1
+    end
+    assert refused == 7
+    println("RocksDB background reset guards ok")
+end

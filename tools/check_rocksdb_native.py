@@ -55,6 +55,7 @@ def check(args):
     if digest(headers / 'rocksdb/c.h') != digest(include / 'rocksdb/c.h'):
         raise ValueError('SDK C header differs from the staged RocksDB package')
     types = headers / 'rocksdb/types.h'
+    status = headers / 'rocksdb/status.h'
     manifest = root / 'xlang.package.json'
     library = native / 'xlang_rocksdb.dll'
     runtime = [native / name for name in LIBRARIES]
@@ -62,7 +63,8 @@ def check(args):
     hashes = {file: digest(file) for file in inputs}
     report = {'version': json.loads(manifest.read_bytes())['version'], 'platform': 'win_x64',
               'inputs': {file.relative_to(root).as_posix(): value for file, value in hashes.items()},
-              'typesSha256': digest(types), 'bridgeImports': dependencies(library, args), 'fixtures': {}}
+              'typesSha256': digest(types), 'statusSha256': digest(status),
+              'bridgeImports': dependencies(library, args), 'fixtures': {}}
     flags = ['-O2', '-Wall', '-Wextra', '-Werror', '-mcrtdll=ucrt', '-no-pthread',
              '-DXL_ROCKSDB_COLUMN_EXPORT', '-isystem', headers, '-isystem', args.runtime_include.resolve()]
     args.output.mkdir(parents=True, exist_ok=False)
@@ -90,7 +92,8 @@ def check(args):
             report['fixtures'][name] = {'source': digest(file), 'staged': digest(staged),
                                         'imports': imports, 'log': digest(log), 'passed': True}
         print(f'{name} ok', flush=True)
-    if digest(types) != report['typesSha256'] or hashes != {file: digest(file) for file in inputs}:
+    if (digest(types) != report['typesSha256'] or digest(status) != report['statusSha256'] or
+            hashes != {file: digest(file) for file in inputs}):
         raise ValueError('RocksDB package changed during the checks')
     return report
 
