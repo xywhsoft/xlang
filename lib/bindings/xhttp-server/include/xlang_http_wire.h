@@ -119,6 +119,8 @@ static inline int xl6HttpRawBody(xhttpconn* connection, xhttpbody* body, uint32 
 }
 
 int xl6HttpRawRef(xhttpconn*, xvalue*, uint32);
+int xl6HttpRawRange(xhttpconn*, xvalue*, int64, int64, uint32);
+int xl6HttpRawParts(xhttpconn*, xvalue*, xvalue*, int64, int64, uint32);
 int xl6HttpRawRefs(xhttpconn*, const xvalue*, uint32);
 int xl6HttpRawTake(xhttpconn*, xvalue*, uint32);
 

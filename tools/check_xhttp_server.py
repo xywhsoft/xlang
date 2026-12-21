@@ -132,6 +132,7 @@ def main():
                             "open_static_file": "6 cde", "compress_reply": "gzip 200", "build_range_reply": "206 234",
                             "select_virtual_host": "api 1 fallback 0", "serve_virtual_host_tls": "200 blue",
                             "configure_event_reply": "200 sensors\nready",
+                            "send_response_range": "206 234",
                             "send_response_parts": "200 hello", "send_server_events": "update 17 ready",
                             "static_path": "icons/blue sky.svg", "static_buffer": "app.js",
                             "static_range": "206 2 4 3", "static_response": "bytes 2-4/10",

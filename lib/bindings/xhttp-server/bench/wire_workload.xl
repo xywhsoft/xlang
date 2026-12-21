@@ -1,0 +1,94 @@
+import "xhttp-server" as http
+
+extern "WireHeap" struct Heap @header("wire_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "wireBenchHeap" @header("wire_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "wireSend" @header("wire_reference.h") @no_raise func sendC(http.HttpConnection connection, bool split) as c_int
+
+// One Worker accumulates just the time spent submitting each response.
+// Allocation counters are process-wide and can include client activity.
+class Samples
+    int count = 0
+    c_double seconds = c_double(0)
+    uint64 allocated = uint64(0)
+    uint64 resized = uint64(0)
+
+    func submit(http.HttpConnection conn, bool native, bool split, int total)
+        bytes head = b"HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 5\r\n\r\n"
+        bytes body = b"?hello!"
+        bytes padded = b"?HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 5\r\n\r\nhello!"
+        auto before = heap()
+        c_double start = now()
+        if native then
+            assert sendC(conn, split) == http.XNET_RESULT_OK
+        elseif split then
+            assert conn.respondRawParts(head, body, 1, 5) == http.XNET_RESULT_OK
+        else
+            assert conn.respondRawRange(padded, 1, padded.length - 2) == http.XNET_RESULT_OK
+        end
+        c_double elapsed = now() - start
+        auto after = heap()
+        self.count += 1
+        if self.count == 1 then
+            println(1, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+            return
+        end
+        self.seconds += elapsed
+        self.allocated += after.Allocations - before.Allocations
+        self.resized += after.Reallocations - before.Reallocations
+        if self.count == total + 1 then println(total, self.seconds, self.allocated, self.resized) end
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "range" or args[3] == "parts"
+    bool native = args[1] == "c"
+    bool split = args[3] == "parts"
+    int n = int(args[2])
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto timings = Samples()
+        auto service = http.HttpServer.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(),
+            func(http.HttpServerControl runtime, http.HttpConnection conn, http.HttpRequestView request)
+                timings.submit(conn, native, split, n)
+            end)
+        try
+            auto remote = NetAddress.loopback(4, int(service.localPort()))
+            for i in range(n + 1)
+                auto peer = TcpStream(engine, remote)
+                try
+                    assert peer.send(b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n") == NetStatus.ok
+                    auto wire = Buffer()
+                    while not string.contains(wire.text(), "\r\n\r\nhello")
+                        auto part = peer.recv(128, 10000)
+                        assert part.length > 0 and wire.append(part)
+                    end
+                    assert wire.toBytes() == b"HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 5\r\n\r\nhello"
+                finally
+                    peer.close()
+                end
+            end
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(10000) == http.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

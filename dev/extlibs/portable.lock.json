@@ -638,7 +638,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "21c8f73e120abbdc882dff9b7b20c5c24ae9bd1ed9d832b402c690e796032cd4",
+      "sha256": "f18c0208a7c14b6113e21b1b942b94597d0a15dc3966245897793de49ef8f6d1",
       "version": "1.0.0"
     },
     "xhttp-transfer": {

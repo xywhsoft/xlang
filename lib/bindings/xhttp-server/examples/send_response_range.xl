@@ -1,0 +1,48 @@
+// xl run lib/bindings/xhttp-server/examples/send_response_range.xl
+// 在本机请求第 2 至第 4 字节。预期输出 206 234。
+import "xhttp-server" as server
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(),
+            func(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+                // 此例只演示固定区间。服务端自行填写长度、起止位置和资源总大小。
+                assert request.method() == "GET" and request.target() == b"/digits"
+                bytes head = b"HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 2-4/10\r\nContent-Length: 3\r\nConnection: close\r\n\r\n"
+                bytes digits = b"0123456789"
+                // 头部和正文区间一次提交，不创建切片或临时数组。
+                assert connection.respondRawParts(head, digits, 2, 3) == server.XNET_RESULT_OK
+            end)
+        try
+            auto client = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+            try
+                assert client.send(b"GET /digits HTTP/1.1\r\nHost: localhost\r\nRange: bytes=2-4\r\nConnection: close\r\n\r\n") == NetStatus.ok
+                auto wire = Buffer()
+                while not string.contains(wire.text(), "\r\n\r\n234")
+                    auto part = client.recv(128, 5000)
+                    assert part.length > 0 and wire.append(part)
+                end
+                assert string.startsWith(wire.text(), "HTTP/1.1 206 Partial Content\r\n")
+                println("206 234")
+            finally
+                client.close()
+            end
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == server.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

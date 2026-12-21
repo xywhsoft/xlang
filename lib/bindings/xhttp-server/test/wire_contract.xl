@@ -1,6 +1,10 @@
 import xhttp
 import "xhttp-server" as server
 
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
 class State
     server.HttpConnectionSlot slot = server.HttpConnectionSlot.open()
     server.HttpEndpoint? expired = null
@@ -37,11 +41,68 @@ func checkAddress(server.HttpConnection connection, State state)
     assert not connection.retainInto(state.slot)
 end
 
+func checkRange(server.HttpConnection connection, bytes head, bytes wire)
+    for step in range(9)
+        bool refused = false
+        try
+            if step == 0 then
+                connection.respondRawRange(wire, -1, 1)
+            elseif step == 1 then
+                connection.respondRawRange(wire, 0, -1)
+            elseif step == 2 then
+                connection.respondRawRange(wire, 1, 9223372036854775807)
+            elseif step == 3 then
+                connection.respondRawParts(head, wire, 9223372036854775807, 1)
+            elseif step == 4 then
+                connection.respondRawParts(head, wire, wire.length, 1)
+            elseif step == 5 then
+                connection.respondRawParts(head, wire, 1, 0)
+            elseif step == 6 then
+                connection.respondRawParts(b"", wire, 0, 1)
+            elseif step == 7 then
+                connection.respondRawParts(head, wire, 0, 1, c_uint(32))
+            else
+                connection.respondRawRange(wire, 0, wire.length, c_uint(32))
+            end
+        catch Error
+            refused = true
+        end
+        assert refused
+    end
+    for step in range(2)
+        bool refused = false
+        bool injected = false
+        assert failAfter(uint64(0))
+        try
+            if step == 0 then
+                connection.respondRawRange(wire, 0, wire.length)
+            else
+                connection.respondRawParts(head, wire, head.length, 5)
+            end
+        catch Error
+            refused = true
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert injected and refused
+    end
+end
+
 func finalResponse(server.HttpConnection connection, bytes target)
     bytes head = b"HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 5\r\n\r\n"
     bytes wire = head + b"hello"
     if target == b"/copy" then
         assert connection.respondRaw(wire) == server.XNET_RESULT_OK
+    elseif target == b"/range" then
+        checkRange(connection, head, wire)
+        auto padded = b"!?" + wire + b"trailing"
+        assert connection.respondRawRange(padded, 2, wire.length) == server.XNET_RESULT_OK
+        padded = b"after"
+    elseif target == b"/split" then
+        assert connection.respondRawParts(head, wire, head.length, 5) == server.XNET_RESULT_OK
+        head = b"after"
+        wire = b"replaced"
     elseif target == b"/retain" then
         bool rejected = false
         try
@@ -144,7 +205,7 @@ func exercise(NetEngine engine, State state)
         end
         assert refused
         int port = int(service.localPort())
-        for target in [b"/copy", b"/retain", b"/parts", b"/move", b"/body", b"/inform"]
+        for target in [b"/copy", b"/range", b"/split", b"/retain", b"/parts", b"/move", b"/body", b"/inform"]
             exchange(engine, port, target)
         end
     finally

@@ -123,7 +123,10 @@ class ServiceSurfaceTests(unittest.TestCase):
     def test_wire_and_sse_surface(self):
         rows = language_functions(self.names, self.sources, self.implementation)
         self.assertEqual(rows["xrtHttpConnInform"]["members"], ["HttpConnection.inform"])
-        self.assertEqual(rows["xrtHttpConnRespondRawRefs"]["members"], ["respondRawRefs"])
+        self.assertEqual(rows["xrtHttpConnRespondRawRef"]["members"],
+                         ["HttpConnection.respondRawRef", "HttpConnection.respondRawRange"])
+        self.assertEqual(rows["xrtHttpConnRespondRawRefs"]["members"],
+                         ["respondRawRefs", "HttpConnection.respondRawParts"])
         self.assertEqual(rows["xrtHttpConnRespondFuture"]["members"], ["HttpConnection.respondFuture", "ReplyQueue.submit"])
         self.assertEqual(rows["xrtHttpSseSendEvent"]["members"], ["sendEvent"])
         self.sources["src/wire.xl"] = self.sources["src/wire.xl"].replace(

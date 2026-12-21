@@ -4769,3 +4769,9 @@ Windows x64 和 Linux x86_64 虚拟机各通过 8 次 JIT 和 8 次独立运行�
 [逐文件清单与校验](../dev/release-materials/provenance/xrt-linux-lesson-inventory-20261222.json)使用 Linux x86_64 虚拟机。25 个包的源码版通过 729 项 `xl check`，包括 721 个程序和 8 个辅助文件。带原生库的版本通过 753 项，包括 743 个程序和 10 个辅助文件。逐项核对了程序内容、包清单、工具链和安装树的摘要，并核验了 24 对原生库的文件。XACME 使用常驻形式。
 
 这两个安装包在保留 HTTP 请求的改动后生成。此记录仅覆盖该批次的静态检查。后续新增的示例和 JIT、独立程序运行另行记录。
+
+## 2026-12-22 HTTP 响应按字节区间提交
+
+[固定区间 206 响应](../lib/bindings/xhttp-server/examples/send_response_range.xl)用 `respondRawParts` 一次提交响应头和正文区间。已有完整报文时可用 `respondRawRange`。两种调用都保留原字节对象到发送结束，无需复制切片。两个原生入口仍列为受限，调用者不能自定义原生释放函数。
+
+[回环与性能验收](../dev/release-materials/provenance/xrt-http-wire-ranges-20261222.json)覆盖非法偏移、长度、标志、分配失败后重试和提交后替换变量。Windows x64 和 Linux x86_64 虚拟机各通过 12 次 JIT 和 12 次独立运行。Windows 静态链接时，提交响应头和正文区间的中位耗时为 23.99 微秒，手写 C 使用静态数据为 22.78 微秒。分配计数中位数均为每次 2 次。计时仅覆盖提交，内存计数为进程范围，可能包含并发客户端活动。

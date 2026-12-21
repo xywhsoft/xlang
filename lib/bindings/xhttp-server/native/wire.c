@@ -134,6 +134,45 @@ int xl6HttpRawRef(xhttpconn* connection, xvalue* value, uint32 flags)
     return result;
 }
 
+/* The runtime owns the release callback and retains the entire immutable
+ * value. Restrict only the view sent to XRT, never the owner's lifetime. */
+static bool bytesRangeRef(xvalue* value, int64 offset, int64 size, xnetref* ref)
+{
+    if (!xl6NetRefFromBytesV1(value, ref)) return false;
+    if (offset < 0 || (uint64)offset > ref->Size ||
+            size <= 0 || (uint64)size > ref->Size - (size_t)offset) {
+        xrtSetErrorKind(XERR_RANGE);
+        undoRefs(ref, 1);
+        return false;
+    }
+    ref->Data += (size_t)offset;
+    ref->Size = (size_t)size;
+    return true;
+}
+
+int xl6HttpRawRange(xhttpconn* connection, xvalue* wire, int64 offset, int64 size, uint32 flags)
+{
+    xnetref ref;
+    if (!bytesRangeRef(wire, offset, size, &ref)) return XNET_RESULT_ERROR;
+    xnetresult result = xrtHttpConnRespondRawRef(connection, &ref, flags);
+    if (result != XNET_RESULT_OK) undoRefs(&ref, 1);
+    return result;
+}
+
+int xl6HttpRawParts(xhttpconn* connection, xvalue* head, xvalue* body,
+    int64 offset, int64 size, uint32 flags)
+{
+    xnetref refs[2];
+    if (!xl6NetRefFromBytesV1(head, refs)) return XNET_RESULT_ERROR;
+    if (!bytesRangeRef(body, offset, size, refs + 1)) {
+        undoRefs(refs, 1);
+        return XNET_RESULT_ERROR;
+    }
+    xnetresult result = xrtHttpConnRespondRawRefs(connection, refs, 2, flags);
+    if (result != XNET_RESULT_OK) undoRefs(refs, 2);
+    return result;
+}
+
 /* Each projected element owns its bytes independently of the input array.
  * The native operation either takes every reference or takes none. */
 int xl6HttpRawRefs(xhttpconn* connection, const xvalue* array, uint32 flags)
