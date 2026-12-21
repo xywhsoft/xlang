@@ -139,6 +139,8 @@ python tools/check_xws_server.py --xl $xl --xhttp-build $xhttpBuild --out "$repo
 
 ### 在请求回调中创建 HttpReply 的退出问题
 
+2026-12-21 复测通过。使用配套核心和新原生包重跑下方原始程序，Windows 和 Linux x86_64 各 12 次均出现完成标记并正常退出。下方的超时描述保留为历史记录，复测未单独定位哪次修改消除了超时。详见[复测结果](../dev/release-materials/provenance/xrt-linux-http-20261221.json)。
+
 Windows 上的[最小复现](../dev/extlibs/xrt-integration/xhttp-server-reply-20261214/worker.xl) 在回调内创建并关闭一个 `HttpReply`，实际的 202 响应由 `connection.reply` 发出。客户端收到正文，服务关停且 `engine.wait` 成功后，程序打印完成标志，进程仍未退出。静态与动态 JIT、独立 AOT 均可复现。移除这两行或将它们移到主线程，四种组合均正常退出。
 
 在独立副本中观察回调线程的待清理视图，计数由 0 增至 1，两个对照组均保持为 0。这里需要继续核对创建线程退出前的清理时机。`HttpReply` 有调用作用域和字段视图，不能沿用只适用于无依赖资源的跨线程释放标记。[诊断回执](../dev/release-materials/provenance/xrt-xhttp-server-reply-retirement-20261214.json)
@@ -4578,3 +4580,9 @@ python tools/check_xrt_upgrade.py --xl <配套工具链>/xl.exe --upgrade build/
 新组装的 SDK 在 [HTTP 应用目录](../examples/http_apps/README.md) 同时提供六个 xlang 程序和四个 C 程序。C 范例通过包内公开头文件选择模块。组装完成后可运行 `./xl run examples/http_apps/stdlib_http_client_c.c`，核对最后一行 `engine_close=ok`。再次升级时如遇改动过的旧 C 范例或同名辅助头，工具会在生成输出前报出文件名。
 
 旧示例在客户端和服务端的关闭通知都到达后，立即销毁引擎仍可能失败。现在主线程保留创建者引用，在 `xrtNetEngineTryDestroy` 返回忙时限次重试。四个程序合计逐项核对 45 条输出，覆盖 URL、查询串、取消、分块响应、上传和关闭。Windows 直接复验 4 次 JIT、48 次独立运行，Linux x86_64 虚拟机复验 4 次 JIT、20 次独立运行。重新组装 Windows 源码版和原生版，两套全局升级副本各通过 55 个课程、8 个 MQTT 和 Redis 对照程序、6 个 HTTP 应用和 4 个新 C 范例。详见[构建及运行记录](../dev/release-materials/provenance/xrt-http-c-examples-20261221.json)。
+
+## 2026-12-21 Linux HTTP 迁移和双平台工作线程退出复验
+
+Linux x86_64 虚拟机使用迁移后的三个 Volc 包。源码版的 9 课均通过检查、JIT 和独立运行。源码和原生两套回环环境合计 38 个 TLS 1.3 请求，成功和拒绝各半。原生版重新构建 XHTTP、XHTTP-Policy 和 XHTTP-Client，逐一比对归档、动态库和编译输入。测试只使用临时签发的本地证书。
+
+在 Windows 和 Linux 原生安装包中运行[原始退出复现程序](../dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py)。不创建 Reply、主线程创建后关闭、请求回调内创建后关闭三组各运行静态和动态 JIT、静态和动态独立程序。24 次均输出 `worker and engine complete` 并以 0 退出。详见[两端工具链、结果及日志摘要](../dev/release-materials/provenance/xrt-linux-http-20261221.json)。

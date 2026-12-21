@@ -1,0 +1,139 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {},
+  "fixture": {
+    "dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py": "ef3ff926b5a360c6f6a65a5b4bdd777749620b4560013993d9990cd490058c74",
+    "dev/extlibs/xrt-integration/xhttp-server-reply-20261214/worker.xl": "8aea1246ce8ef80483014f0547830a73caf9ce4873bcbb518311771f70b24133"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "9f856b2947b23e26f52d220603883ec033c3c2e0ec66023f5453e088999193c2",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "kit": "84c658adf131a185deb42eab57b4766e537d945cc083e620f6b3530bf6f9da7e",
+    "replyExitCodes": {
+      "control-static-jit": 0,
+      "control-static-standalone": 0,
+      "control-dynamic-jit": 0,
+      "control-dynamic-standalone": 0,
+      "main-static-jit": 0,
+      "main-static-standalone": 0,
+      "main-dynamic-jit": 0,
+      "main-dynamic-standalone": 0,
+      "worker-static-jit": 0,
+      "worker-static-standalone": 0,
+      "worker-dynamic-jit": 0,
+      "worker-dynamic-standalone": 0
+    }
+  },
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "cea88e77a99bbf6a0774102ee3fb0b50c92090acf0fe33293e7d73b38cbe33b2",
+      "libxl.so": "bb5637e56c462cf4bdc9fd1d5d3217a0a1860e799b6b4f60733c2e71ccfee518"
+    },
+    "kit": "98790a6042524a7def90e8cdd05ec507d7f9cf1d3ba1a021ce4d4cba13d3cd60",
+    "replyExitCodes": {
+      "control-static-jit": 0,
+      "control-static-standalone": 0,
+      "control-dynamic-jit": 0,
+      "control-dynamic-standalone": 0,
+      "main-static-jit": 0,
+      "main-static-standalone": 0,
+      "main-dynamic-jit": 0,
+      "main-dynamic-standalone": 0,
+      "worker-static-jit": 0,
+      "worker-static-standalone": 0,
+      "worker-dynamic-jit": 0,
+      "worker-dynamic-standalone": 0
+    },
+    "volc": {
+      "plain": {
+        "packages": {
+          "xhttp": "b1bdbae026f548bfde6922368cd899259b860d62b25a3aba3d7bedfdd70117fa",
+          "xhttp-client": "3e11cbee0563444cb7e8ae1d222d6534bab28cdf0a6a86218b4a520558b1e1c1",
+          "xhttp-policy": "3cc069fab1d09a431095c748331de1594fbf31b0030006a295e42b32276ad5f7",
+          "volc.core": "8db905e2ad0e7d7f49fa8c601d3aa90de12ddfd276d9785f94cecb50a59753e3",
+          "volc.phone": "06e31db7ec413380b76854b52ca130e948faabf6f5c76aece8732eb326cdbfe7",
+          "volc.sts": "2199ea95415c3c0a95f2fcb6ec65c3610e90432ee7ad16ee91e1c35eb86b5018"
+        },
+        "archives": {},
+        "dynamic": {},
+        "binding": "b9374e3607da3accb0fd28d84a5bdf8c4e3fcb5d102ce2ff52b01b741ee046f4",
+        "automaticInputs": "ae093db3fafeb5a2dc551ce2bb46f014610d8f253bfe9d19c073447968d2985e",
+        "dynamicInputs": null,
+        "requests": 12
+      },
+      "native": {
+        "packages": {
+          "xhttp": "7f0a7a7975e5ff0c80a9d44b921a0e505049459932ef5fed2f5fbb868559b5ee",
+          "xhttp-client": "560d8346ebe6e99ffea7ddc2001dfc8266f4c57b3adb23fa2f8459f4147d33b7",
+          "xhttp-policy": "48a399371e1599b6e1811028c0690e11f0500e145d274241fd7a90fe9484fa01",
+          "volc.core": "8db905e2ad0e7d7f49fa8c601d3aa90de12ddfd276d9785f94cecb50a59753e3",
+          "volc.phone": "06e31db7ec413380b76854b52ca130e948faabf6f5c76aece8732eb326cdbfe7",
+          "volc.sts": "2199ea95415c3c0a95f2fcb6ec65c3610e90432ee7ad16ee91e1c35eb86b5018"
+        },
+        "archives": {
+          "xhttp-client": "034bd71fe1ea2c1110b4b1a08eb121d20ccd48fd2f62dc402c87acf240e13e45",
+          "xhttp-policy": "5df9e5560258f5e4a54f41027978cb604262c12dbef2d0a0583b6a19a26410a1",
+          "xhttp": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+        },
+        "dynamic": {
+          "xhttp-client": "8f24d379240c0be828ebf7f2d2b1cbbc00f45b1a9acdd58afa7ca413d85c62ba",
+          "xhttp-policy": "d1a3503ac8d988384aa9085c8b85f4e0be3e0b680fc3c3cc6736dd58528d8fc1",
+          "xhttp": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0"
+        },
+        "binding": "b9374e3607da3accb0fd28d84a5bdf8c4e3fcb5d102ce2ff52b01b741ee046f4",
+        "automaticInputs": "5254766872f6b3ae9ca5a1748e952c4ae8f559f8ae4856a4c45cee859baa5435",
+        "dynamicInputs": "ccdb041281981f0d6a2c7d9817c08f12240a979801fa41e61812f14f5c4be490",
+        "requests": 26
+      }
+    },
+    "lessons": 9,
+    "requests": 38,
+    "expectedPair": [
+      {
+        "action": "Read",
+        "status": 200,
+        "tls": "TLSv1.3"
+      },
+      {
+        "action": "Reject",
+        "status": 400,
+        "tls": "TLSv1.3"
+      }
+    ]
+  },
+  "scope": "Loopback only. All reply programs required completion and process exit. Windows native kit, Linux x86_64 QEMU. Linux Volc source and rebuilt native trio have separate provider evidence. Earlier exit timeouts remain historical.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "full185/installed/report.json": "8fe800abf85ae7926f21f2f0232d9e5dec1f7c14b9ff394cecdfced3bcce7448",
+    "guest187/boot.py": "4199c02fd905679922120abd921796601cc3015bc8a95de084767ddece3b3dcf",
+    "guest187/image.log": "612161b433e92d3f0c78ba533cbd37e09eae4c0bb1b31c01f9f006a2cbaa51ea",
+    "guest187/image.py": "6892fe2893234922ccab5bde24ece23c7b1d41dd249d1882a66453817881a9a8",
+    "guest187/qualify.py": "33f819bdd474326ce1b0e8f3d5834f49e930581ffa5e21d9c18098d824afe089",
+    "guest187/vm.log": "b17731c49ece14e953d2803f5a9dce07498776df778a06268a1a5fc0ae32fd50",
+    "guest189/boot.py": "e762e74f0d23f494043c3e1590af5e0c32d218c5aab25515bf231961e0cd7cad",
+    "guest189/image.log": "1368eb04d373f5e5092804d0c640e1cb5f0ad75ef62bc7db4455af8354207b06",
+    "guest189/image.py": "c2628b8ff74971bed37aff20e696adf0adbc6921b9267d06d780cb8845cbc33a",
+    "guest189/qualify.py": "371911e5bb7c202220392cc70253a3e06c11db0cf2a9dd35470e10be31d8f0e5",
+    "guest189/vm.log": "a3780a8de09a78da38c89baaf239bfafa234b78e6d57f00c0d021c53f9ff9329",
+    "guest193/boot.py": "78cddbb1c6405342b74c229cfed8d707f308bed29cdf752cb5936436bc9abf24",
+    "guest193/image.log": "5df8b8d82fa4e0f61afa06082bf6247959c206c3048a7f82df2606d95f588fc4",
+    "guest193/image.py": "c489bae91d2e3287c152367dead6f9b9295e52aa633a0bc94a4e8e3558983345",
+    "guest193/qualify.py": "8f16c00de5c111d67535bc59853f4381f70a3a85da48800de7b376222b96fec5",
+    "guest193/vm.log": "40881ef235da4b1273de43e19bcd063ccdcb4f68b601f41008db903348569353",
+    "preload183/linux/kit/report.json": "331d0cfa09959479da717b1e159a177fb9a1f5aa4c7f74d5121d20357cdaf127",
+    "replies193/run/report.json": "2b7a942b189361a7376490269a8975a97d3e6c9810bc23f050218d62cce14f13",
+    "replies193/run.log": "920dadd917352b330c7530fae1cbd975a67bbb0f1862d10e5e39ac67e9637663"
+  }
+}
