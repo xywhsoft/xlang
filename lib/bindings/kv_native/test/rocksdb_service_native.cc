@@ -234,7 +234,40 @@ static void test_worker_defaults() {
     rocksdb_env_destroy(env);
 }
 
+static void test_collectors() {
+    auto *options = rocksdb_options_create();
+    auto *worker = xl_rocksdb_worker_default();
+    assert(options && worker && xl_rocksdb_collector_count(options) == 0);
+    assert(!xl_rocksdb_collector_at(options, 0) && !xl_rocksdb_collector_at(nullptr, 0));
+    assert(!xl_rocksdb_options_add_collector(options, nullptr));
+    assert(!xl_rocksdb_worker_add_collector(worker, nullptr));
+    rocksdb_options_add_compact_on_deletion_collector_factory_del_ratio(options, 100, 60, 0.5);
+    auto *factory = static_cast<Collector *>(xl_rocksdb_collector_at(options, 0));
+    assert(factory && !xl_rocksdb_collector_at(options, SIZE_MAX));
+    assert(!xl_rocksdb_options_add_collector(nullptr, factory));
+    assert(!xl_rocksdb_worker_add_collector(nullptr, factory));
+    std::weak_ptr<ROCKSDB_NAMESPACE::TablePropertiesCollectorFactory> owner(factory->rep);
+    assert(owner.use_count() == 2);
+    auto *inherited = xl_rocksdb_worker_new(options);
+    assert(inherited && owner.use_count() == 3);
+    for (int i = 0; i < 32; ++i) assert(xl_rocksdb_options_add_collector(options, factory));
+    assert(xl_rocksdb_collector_count(options) == 33 && owner.use_count() == 35);
+    rocksdb_options_destroy(options);
+    assert(owner.use_count() == 2);
+    assert(!std::strcmp(xl_rocksdb_collector_name(factory), "CompactOnDeletionCollector"));
+    assert(xl_rocksdb_worker_add_collector(worker, factory));
+    xl_rocksdb_collector_destroy(factory);
+    xl_rocksdb_collector_destroy(nullptr);
+    assert(owner.use_count() == 2);
+    xl_rocksdb_worker_close(inherited);
+    assert(owner.use_count() == 1);
+    xl_rocksdb_worker_close(worker);
+    assert(owner.expired());
+    std::puts("RocksDB shared collector factory lifetime ok");
+}
+
 int main() {
+    test_collectors();
     test_length_order();
     test_worker_defaults();
     test_queue();

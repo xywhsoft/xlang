@@ -855,6 +855,9 @@ def main():
             cases.update({'examples/short_codes.xl': 'Pick order Z A2 C7 A12, first two-byte shelf A2',
                           'test/rocksdb_length_order.xl': 'RocksDB length order and version history ok',
                           'test/rocksdb_worker_order.xl': 'RocksDB length order retained in worker output'})
+        if 'test/rocksdb_collectors.xl' in metadata['coverage']['tests']:
+            cases.update({'test/rocksdb_collectors.xl': 'RocksDB retained table collectors ok',
+                          'examples/retire_bins.xl': 'Retired 2 bins, B03 stays active'})
         if 'test/rocksdb_worker_settings.xl' in metadata['coverage']['tests']:
             cases.update({'examples/compact_stock.xl': 'Stock 17 and 12 verified after child compaction',
                           'test/rocksdb_worker_settings.xl': 'RocksDB worker overrides and retained response ok',

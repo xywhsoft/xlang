@@ -106,8 +106,8 @@ def review_gaps(platform, text, declarations, available, linked, implementation_
     if 'rocksdb_options_set_compaction_filter_factory' in linked:
         mark('rocksdb_compactionfilterfactory_destroy', 'options-own-filter-factory')
 
-    # Neither pinned C header offers a constructor or accessor that returns
-    # this opaque factory. A matching external C++ provider is still needed.
+    # Older adapters have no factory provider. Newer ones retain the
+    # shared owner via the pinned C++ options wrapper in rocksdb_service.cc.
     if not re.search(r'rocksdb_table_properties_collector_factory_t\s*\*\s*rocksdb_\w+\s*\(', text):
         for name in ('rocksdb_table_properties_collector_factory_destroy',
                      'rocksdb_options_add_table_properties_collector_factory',

@@ -4,6 +4,10 @@ import concurrent
 func settings() as rocksdb.CompactionWorker
     auto base = rocksdb.Options()
     auto worker = rocksdb.CompactionWorker(base)
+    base.addCompactOnDeletionRatio(100, 60, 0.5)
+    auto collector = base.tablePropertiesCollector(0)
+    worker.addTablePropertiesCollector(collector)
+    collector.close()
     base.close()
     auto statistics = rocksdb.Options()
     statistics.enableStatistics()

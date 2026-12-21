@@ -1,0 +1,83 @@
+import rocksdb
+
+func main(...)
+    auto source = rocksdb.Options()
+    auto target = rocksdb.Options()
+    auto worker = rocksdb.CompactionWorker()
+    int errors = 0
+    try
+        assert source.tablePropertiesCollectorCount() == 0
+        source.addCompactOnDeletion(100, 80)
+        source.addCompactOnDeletionRatio(100, 40, 0.6)
+        for index in [-1, 2]
+            try
+                source.tablePropertiesCollector(index)
+            catch ValueError
+                errors += 1
+            end
+        end
+        auto selected = source.tablePropertiesCollector(1)
+        for i in range(16)
+            source.addTablePropertiesCollector(selected)
+        end
+        assert source.tablePropertiesCollectorCount() == 18
+        source.close()
+        string name = selected.name()
+        assert name == "CompactOnDeletionCollector"
+        target.addTablePropertiesCollector(selected)
+        worker.addTablePropertiesCollector(selected)
+        selected.close()
+        selected.close()
+        try
+            target.addTablePropertiesCollector(selected)
+        catch RuntimeError
+            errors += 1
+        end
+        try
+            worker.addTablePropertiesCollector(selected)
+        catch RuntimeError
+            errors += 1
+        end
+        try
+            selected.name()
+        catch RuntimeError
+            errors += 1
+        end
+        assert target.tablePropertiesCollectorCount() == 1
+        auto copy = target.copy()
+        target.close()
+        auto retained = copy.tablePropertiesCollector(0)
+        string path = env.get("XLANG_KV_PATH") ?? ""
+        if path == "" then throw ValueError "Provide a fresh database path" end
+        copy.setCreateIfMissing(true)
+        copy.setErrorIfExists(true)
+        auto db = rocksdb.openWith(path, copy)
+        try
+            copy.close()
+            db.put(b"store", b"open")
+            db.flush()
+            assert (db.get(b"store") ?? b"") == b"open"
+        finally
+            db.close()
+        end
+        worker.close()
+        assert retained.name() == name
+        try
+            worker.addTablePropertiesCollector(retained)
+        catch RuntimeError
+            errors += 1
+        end
+        try
+            target.addTablePropertiesCollector(retained)
+        catch RuntimeError
+            errors += 1
+        end
+        retained.close()
+        assert errors == 7
+    finally
+        worker.close()
+        source.close()
+        target.close()
+    end
+    println("RocksDB retained table collectors ok")
+end

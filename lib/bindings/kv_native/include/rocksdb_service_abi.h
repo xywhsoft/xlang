@@ -9,6 +9,12 @@ extern "C" {
 
 XL_ROCKS_API void *xl_rocksdb_worker_default(void);
 XL_ROCKS_API void *xl_rocksdb_worker_config(void *opaque);
+XL_ROCKS_API size_t xl_rocksdb_collector_count(rocksdb_options_t *options);
+XL_ROCKS_API void *xl_rocksdb_collector_at(rocksdb_options_t *options, size_t index);
+XL_ROCKS_API void xl_rocksdb_collector_destroy(void *collector);
+XL_ROCKS_API const char *xl_rocksdb_collector_name(void *collector);
+XL_ROCKS_API int xl_rocksdb_options_add_collector(rocksdb_options_t *options, void *collector);
+XL_ROCKS_API int xl_rocksdb_worker_add_collector(void *worker, void *collector);
 XL_ROCKS_API int xl_rocksdb_worker_crc(void *opaque);
 XL_ROCKS_API int xl_rocksdb_worker_partition(void *opaque, size_t size);
 XL_ROCKS_API int xl_rocksdb_length_first(rocksdb_options_t *options, int timestamps);

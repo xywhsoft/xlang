@@ -12,6 +12,12 @@ extern "xl_rocksdb_task_reply" @header("rocksdb_service_abi.h") @no_raise @c_spa
 
 extern "xl_rocksdb_worker_default" @header("rocksdb_service_abi.h") @no_raise func _workerDefault() as point
 extern "xl_rocksdb_worker_config" @header("rocksdb_service_abi.h") @no_raise func _workerConfig(point worker) as point
+extern "xl_rocksdb_collector_count" @header("rocksdb_service_abi.h") @no_raise func _collectorCount(_OptionsNative options) as c_size
+extern "xl_rocksdb_collector_at" @header("rocksdb_service_abi.h") @no_raise func _collectorAt(_OptionsNative options, c_size index) as point
+extern "xl_rocksdb_collector_destroy" @header("rocksdb_service_abi.h") @no_raise func _collectorClose(point factory)
+extern "xl_rocksdb_collector_name" @header("rocksdb_service_abi.h") @no_raise func _collectorName(point factory) as string
+extern "xl_rocksdb_options_add_collector" @header("rocksdb_service_abi.h") @no_raise func _collectorInstall(_OptionsNative options, point factory) as c_int
+extern "xl_rocksdb_worker_add_collector" @header("rocksdb_service_abi.h") @no_raise func _collectorWorker(point worker, point factory) as c_int
 extern "xl_rocksdb_worker_crc" @header("rocksdb_service_abi.h") @no_raise func _workerCrc(point worker) as c_int
 extern "xl_rocksdb_worker_partition" @header("rocksdb_service_abi.h") @no_raise func _workerPartition(point worker, c_size size) as c_int
 extern "xl_rocksdb_worker_length_first" @header("rocksdb_service_abi.h") @no_raise func _workerLengthFirst(point worker, c_int timestamps) as c_int
@@ -26,6 +32,37 @@ extern "xl_rocksdb_worker_block" @header("rocksdb_service_abi.h") @no_raise func
 extern "xl_rocksdb_worker_cuckoo" @header("rocksdb_service_abi.h") @no_raise func _workerCuckoo(point worker, _CuckooNative table) as c_int
 extern "xl_rocksdb_worker_run" @header("rocksdb_service_abi.h") @no_raise @c_span(3,"const char*","size_t") func _workerRun(point worker, string dbPath, string output, bytes input) as c_int
 extern "xl_rocksdb_worker_result" @header("rocksdb_service_abi.h") @no_raise @c_output(2) @c_output_view(2,"bytes") func _workerResult(point worker, c_int success) as bytes
+
+// A retained factory survives the source options and any later list growth.
+export class TablePropertiesCollectorFactory
+    private point native
+
+    create(Options source, int index)
+        if index < 0 or index >= source.tablePropertiesCollectorCount() then
+            throw ValueError "RocksDB table properties collector index out of range"
+        end
+        self.native = _collectorAt(source._handle(), c_size(index))
+        if self.native == null then throw RuntimeError "Cannot retain RocksDB table properties collector" end
+    end
+
+    func _handle() as point
+        if self.native == null then throw RuntimeError "Closed RocksDB table properties collector" end
+        return self.native
+    end
+
+    func name() as string
+        return _collectorName(self._handle())
+    end
+
+    func close()
+        _collectorClose(self.native)
+        self.native = null
+    end
+
+    destroy()
+        _collectorClose(self.native)
+    end
+end
 
 // Use a matching SDK, a trusted CompactionJob.input and a fresh output directory.
 // The caller owns delivery of the result and cleanup after installation.
@@ -103,6 +140,12 @@ export class CompactionWorker
         point previous = self.sharedFilter
         self.sharedFilter = _sharedRetain(owner)
         _sharedRelease(previous)
+    end
+
+    func addTablePropertiesCollector(TablePropertiesCollectorFactory factory)
+        if _collectorWorker(self.checked(), factory._handle()) == 0 then
+            throw RuntimeError "Cannot attach RocksDB worker table properties collector"
+        end
     end
 
     func setFileChecksumCrc32c()

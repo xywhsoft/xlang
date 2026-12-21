@@ -17,6 +17,18 @@ UTF-8 多字节字符会占多个位置，空键和内嵌零字节均参与比�
   两种规则均由原生层持有至模块卸载，可在打开后关闭选项。请在卸载模块前关闭数据库及工作器。
 - 该顺序无法保证同一前缀的不同长度键相邻。请勿依赖前缀连续性，或混用按字节序生成的有序文件。
 
+## 在多个数据库和压缩工作器间复用表属性收集器
+
+[停用库位](examples/retire_bins.xl)从一份公共配置取出删除标记收集器，交给另一份选项使用。
+用 `XLANG_KV_PATH` 指定新的目录。范例先刷入三个库位，再停用两个并重新刷盘，确认 B03 仍可用。
+
+1. 用 `options.addCompactOnDeletionRatio(100, 60, 0.5)` 添加策略。它允许驱动按滑动窗口内的删除数或文件中的删除比例标记需要压缩的表。后台压缩的时机仍由 RocksDB 决定。
+2. 用 `tablePropertiesCollectorCount()` 查询已注册的工厂数量，用 `tablePropertiesCollector(index)` 按从零开始的索引保留其中一个。越界抛出 `ValueError`。用 `factory.name()` 查看类型名。
+3. 在打开数据库或执行压缩任务前调用 `options.addTablePropertiesCollector(factory)` 或 `worker.addTablePropertiesCollector(factory)`。每次调用追加一个共享引用。用同一份选项初始化工作器时已继承其工厂，无需重复追加。
+4. 关闭来源选项、扩充原列表或关闭调用方的工厂句柄，不影响已安装的引用。关闭后的句柄再次使用会抛出 `RuntimeError`。工作器和数据库分别释放自己持有的引用。
+
+Windows 11.1.1 通过锁定版本的 C++ 选项布局取得已有工厂，交给 C 接口安装和释放。Linux 9.11.2 直接使用同版 C++ 共享引用。打包时同时校验上游头文件和运行库。
+
 ## 核对压缩工作进程的子任务
 
 [分区路由](examples/audit_compaction.xl)使用一个尚不存在的绝对路径作为 `XLANG_KV_PATH`。

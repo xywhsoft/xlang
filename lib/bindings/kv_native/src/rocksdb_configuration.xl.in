@@ -328,6 +328,20 @@ extern "xl_rocksdb_length_first" @header("rocksdb_service_abi.h") @no_raise func
         _optThreads(self._handle(), threads)
     end
 
+    func tablePropertiesCollectorCount() as int
+        return int(_collectorCount(self._handle()))
+    end
+
+    func tablePropertiesCollector(int index) as TablePropertiesCollectorFactory
+        return TablePropertiesCollectorFactory(self, index)
+    end
+
+    func addTablePropertiesCollector(TablePropertiesCollectorFactory factory)
+        if _collectorInstall(self._handle(), factory._handle()) == 0 then
+            throw RuntimeError "Cannot attach RocksDB table properties collector"
+        end
+    end
+
     func addCompactOnDeletion(c_size window, c_size count)
         _collectDeleted(self._handle(), window, count)
     end

@@ -20,8 +20,28 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <stdexcept>
 #include <unordered_map>
+
+#include <rocksdb/table_properties.h>
+#ifdef _WIN32
+#include <rocksdb/options.h>
+#include <rocksdb/version.h>
+// db/c.cc has no C accessor for an existing factory. Copy the shared
+// owner, never the vector slot. The stager pins all headers and the DLL.
+static_assert(ROCKSDB_MAJOR == 11 && ROCKSDB_MINOR == 1 && ROCKSDB_PATCH == 1,
+              "Recheck both wrappers against RocksDB db/c.cc");
+struct rocksdb_options_t { ROCKSDB_NAMESPACE::Options rep; };
+struct rocksdb_table_properties_collector_factory_t {
+    std::shared_ptr<ROCKSDB_NAMESPACE::TablePropertiesCollectorFactory> rep;
+};
+using Collector = rocksdb_table_properties_collector_factory_t;
+#else
+struct Collector {
+    std::shared_ptr<ROCKSDB_NAMESPACE::TablePropertiesCollectorFactory> rep;
+};
+#endif
 
 #ifndef _WIN32
 #include <rocksdb/db.h>
@@ -361,9 +381,15 @@ public:
 static bool same_directory(const std::string &source, const char *destination) {
     // Custom environments need not correspond to real host paths.
     std::error_code ec;
-    return source == destination ||
-           std::filesystem::equivalent(std::filesystem::u8path(source),
-                                       std::filesystem::u8path(destination), ec);
+    if (source == destination) return true;
+#ifdef _WIN32
+    auto utf8 = [](std::string_view text) {
+        return std::filesystem::path(std::u8string(text.begin(), text.end()));
+    };
+    return std::filesystem::equivalent(utf8(source), utf8(destination), ec);
+#else
+    return std::filesystem::equivalent(source, destination, ec);
+#endif
 }
 
 // These names are persisted in the manifest. Changing the ordering requires
@@ -519,6 +545,61 @@ void *xl_rocksdb_worker_config(void *opaque) {
 #else
     return &config;
 #endif
+}
+
+size_t xl_rocksdb_collector_count(rocksdb_options_t *options) {
+    return options ? options->rep.table_properties_collector_factories.size() : 0;
+}
+
+void *xl_rocksdb_collector_at(rocksdb_options_t *options, size_t index) {
+    if (!options) return nullptr;
+    const auto &list = options->rep.table_properties_collector_factories;
+    if (index >= list.size() || !list[index]) return nullptr;
+    return new(std::nothrow) Collector{list[index]};
+}
+
+void xl_rocksdb_collector_destroy(void *collector) {
+    if (!collector) return;
+#ifdef _WIN32
+    rocksdb_table_properties_collector_factory_destroy(static_cast<Collector *>(collector));
+#else
+    delete static_cast<Collector *>(collector);
+#endif
+}
+
+const char *xl_rocksdb_collector_name(void *collector) {
+    if (!collector) return "";
+    try {
+        const char *name = static_cast<Collector *>(collector)->rep->Name();
+        return name ? name : "";
+    } catch (...) { return ""; }
+}
+
+int xl_rocksdb_options_add_collector(rocksdb_options_t *options, void *collector) {
+    if (!options || !collector) return 0;
+    auto *factory = static_cast<Collector *>(collector);
+    try {
+#ifdef _WIN32
+        rocksdb_options_add_table_properties_collector_factory(options, factory);
+#else
+        options->rep.table_properties_collector_factories.push_back(factory->rep);
+#endif
+        return 1;
+    } catch (...) { return 0; }
+}
+
+int xl_rocksdb_worker_add_collector(void *opaque, void *collector) {
+    if (!opaque || !collector) return 0;
+    auto &config = static_cast<Worker *>(opaque)->config;
+    auto *factory = static_cast<Collector *>(collector);
+    try {
+#ifdef _WIN32
+        rocksdb_compaction_service_options_override_add_table_properties_collector_factory(config.get(), factory);
+#else
+        config.table_properties_collector_factories.push_back(factory->rep);
+#endif
+        return 1;
+    } catch (...) { return 0; }
 }
 
 int xl_rocksdb_worker_crc(void *opaque) {

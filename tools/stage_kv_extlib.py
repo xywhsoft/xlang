@@ -64,16 +64,19 @@ def main():
                     '64df7b64f82a768b49d5ca203eefd2101f3eacb68c0b9d44db459f403ca1c4ac')
         if hashlib.sha256(public_headers[0].read_bytes().replace(b'\r\n', b'\n')).hexdigest() != expected:
             parser.error('Expected the pinned RocksDB C API for this target (Windows 11.1.1, Linux 9.11.2)')
-        if not windows:
-            # EventListener crosses the private 9.11.2 options wrapper. Check the
-            # complete pinned public C++ headers and the matching runtime.
-            sdk = headers / 'rocksdb'
-            digest = hashlib.sha256()
-            for path in sorted(sdk.rglob('*.h'), key=lambda f: f.as_posix()):
-                digest.update(path.relative_to(sdk).as_posix().encode() + b'\0' + hashlib.sha256(path.read_bytes()).digest())
-            if (digest.hexdigest() != 'cbd85caf549c71dd5e021351b95d5adf1cde504c8d248132eff42fc57e6d53e5' or
-                    hashlib.sha256(library.read_bytes()).hexdigest() != '3cf46ff1237f9ab6b540fbdda694d4e1dedd9015146c857092cde0145bd91942'):
-                parser.error('The Linux event listener requires the matched 9.11.2 C++ SDK and shared library')
+        # Collector factories share the C++ owner's lifetime across C handles.
+        # Both options layouts must match their pinned db/c.cc implementations.
+        sdk = headers / 'rocksdb'
+        digest = hashlib.sha256()
+        for path in sorted(sdk.rglob('*.h'), key=lambda f: f.as_posix()):
+            digest.update(path.relative_to(sdk).as_posix().encode() + b'\0' + hashlib.sha256(path.read_bytes()).digest())
+        cpp_hash, runtime_hash = (
+            ('489361eb98c48aff3880ff39d4991f47f88a38474d266587f5e85e2263abf514',
+             '71b71d0ca05fcc5a345d9a2ecdd1b10e1804bbbc98e29744e215eff7adddd686') if windows else
+            ('cbd85caf549c71dd5e021351b95d5adf1cde504c8d248132eff42fc57e6d53e5',
+             '3cf46ff1237f9ab6b540fbdda694d4e1dedd9015146c857092cde0145bd91942'))
+        if digest.hexdigest() != cpp_hash or hashlib.sha256(library.read_bytes()).hexdigest() != runtime_hash:
+            parser.error('Expected the matched RocksDB C++ SDK and runtime library')
     bridge_names = {bridge, sst} if leveldb else {bridge}
     if len({*bridge_names, *(path.name for path in native_files)}) != len(native_files) + len(bridge_names):
         parser.error('Duplicate runtime file name')
@@ -99,12 +102,12 @@ def main():
     with tempfile.TemporaryDirectory(prefix='xl-kv-') as directory:
         runtime = ['-ldl'] if leveldb and not windows else []
         if not leveldb:
-            # Workers stay inside the native bridge. Linux events additionally
-            # require the exact C++ headers matching the installed runtime.
+            # Windows 11.1.1 options.h requires C++20. Linux 9.11.2 uses C++17.
             flags = ['-DXL_KV_BUILD_DLL', '-mcrtdll=ucrt'] if windows else ['-fPIC', '-pthread']
             for component in ('events', 'filter', 'import', 'merge', 'service'):
                 obj = Path(directory) / f'{component}.o'
-                subprocess.run(['gcc' if windows else 'g++', '-std=c++17', '-O2', '-Wall', '-Wextra', '-Werror',
+                dialect = '-std=c++20' if windows and component == 'service' else '-std=c++17'
+                subprocess.run(['gcc' if windows else 'g++', dialect, '-O2', '-Wall', '-Wextra', '-Werror',
                                 *flags, '-isystem', str(headers), '-isystem', str(runtime_include),
                                 '-c', str(BINDING / f'native/rocksdb_{component}.cc'), '-o', str(obj)], check=True)
                 native_sources.append(obj)
@@ -193,6 +196,7 @@ def main():
                                                'examples/short_codes.xl', 'test/rocksdb_length_order.xl',
                                                'test/rocksdb_worker_order.xl',
                                                'examples/compact_stock.xl', 'test/rocksdb_worker_settings.xl',
+                                               'test/rocksdb_collectors.xl', 'examples/retire_bins.xl',
                                                'test/rocksdb_worker_rejection.xl',
                                                'examples/recover_stock.xl', 'test/rocksdb_trim.xl',
                                                'test/rocksdb_trim_errors.xl',
@@ -361,6 +365,7 @@ def main():
         tests.extend(('examples/audit_compaction.xl', 'test/rocksdb_worker_listener.xl'))
         tests.extend(('examples/short_codes.xl', 'test/rocksdb_length_order.xl', 'test/rocksdb_worker_order.xl'))
         tests.extend(('examples/compact_stock.xl', 'test/rocksdb_worker_settings.xl', 'test/rocksdb_worker_rejection.xl'))
+        tests.extend(('test/rocksdb_collectors.xl', 'examples/retire_bins.xl'))
         tests.append('test/rocksdb_service_worker.xl')
         tests.extend(('examples/recover_stock.xl', 'test/rocksdb_trim.xl', 'test/rocksdb_trim_errors.xl'))
         tests.extend(('examples/compaction_plan.xl', 'test/rocksdb_service.xl', 'test/rocksdb_service_timeout.xl'))
@@ -408,7 +413,7 @@ def main():
             tests.append('test/rocksdb_sst_manager.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.21.0' if leveldb else '2.33.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.21.0' if leveldb else '2.34.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

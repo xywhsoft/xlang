@@ -1,0 +1,43 @@
+import rocksdb
+
+// Reuse the warehouse deletion policy without copying its other options.
+func deletionPolicy() as rocksdb.TablePropertiesCollectorFactory
+    auto defaults = rocksdb.Options()
+    try
+        defaults.addCompactOnDeletionRatio(100, 60, 0.5)
+        return defaults.tablePropertiesCollector(0)
+    finally
+        defaults.close()
+    end
+end
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    auto options = rocksdb.Options()
+    auto policy = deletionPolicy()
+    try
+        options.setCreateIfMissing(true)
+        options.setErrorIfExists(true)
+        options.addTablePropertiesCollector(policy)
+        policy.close()
+        auto db = rocksdb.openWith(path, options)
+        try
+            db.put(b"bin/B01", b"active")
+            db.put(b"bin/B02", b"active")
+            db.put(b"bin/B03", b"active")
+            db.flush()
+            db.remove(b"bin/B01")
+            db.remove(b"bin/B02")
+            db.flush()
+            assert db.get(b"bin/B01") == null and db.get(b"bin/B02") == null
+            assert (db.get(b"bin/B03") ?? b"") == b"active"
+            println("Retired 2 bins, B03 stays active")
+        finally
+            db.close()
+        end
+    finally
+        policy.close()
+        options.close()
+    end
+end

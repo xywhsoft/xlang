@@ -82,6 +82,8 @@ def check(args):
             # gcc uses the .cc suffix to select C++. Invoking g++ here can
             # interpose its own static C++ runtime before the supplied DLLs.
             dialect = '-std=c11' if suffix == 'c' else '-std=c++17'
+            if name == 'service' and 'test/rocksdb_collectors.xl' in json.loads(manifest.read_bytes())['coverage']['tests']:
+                dialect = '-std=c++20'
             subprocess.run([args.cc, dialect, *flags, file, *runtime, '-o', exe], check=True, timeout=args.timeout)
             imports = dependencies(exe, args)
             env = dict(os.environ, XLANG_KV_PATH=str(work / 'database'), PATH=str(native) + os.pathsep + os.environ['PATH'])
