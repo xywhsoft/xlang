@@ -30,7 +30,10 @@ func main(...) as int
         command = ["run", string(args[2]), "--", "compact-stock"]
     end
     string executable = path.executable()
-    auto service = rocksdb.CompactionService(8, 1048576, 300000)
+    // A worker launched by xl run also compiles the binding in the child.
+    int workerMs = 240000
+    if (env.get("XLANG_ROCKSDB_EMULATED") ?? "") == "1" then workerMs = 1200000 end
+    auto service = rocksdb.CompactionService(8, 1048576, workerMs + 60000)
     auto settings = rocksdb.Options()
     settings.setCreateIfMissing(true)
     settings.setErrorIfExists(true)
@@ -62,10 +65,11 @@ func main(...) as int
                             arguments.append(arg)
                         end
                         arguments.append(folder)
-                        auto result = process.run(process.cmd(executable, arguments), ProcessRunOptions(240000, 4096, 4096))
+                        auto result = process.run(process.cmd(executable, arguments), ProcessRunOptions(workerMs, 4096, 4096))
                         if not result.success or result.timedOut then
                             job.useLocal()
-                            println(result.stderrText())
+                            if result.timedOut then return 5 end
+                            println("Child exit", result.exitCode, result.stderrText())
                             return 2
                         end
                         if not job.complete(file.readBytes(folder + "/response.bin")) then return 3 end
@@ -84,7 +88,14 @@ func main(...) as int
             db.compact()
         finally
             done.set()
-            assert dispatcher.wait() and dispatcher.exitCode() == 0
+            if not dispatcher.wait() then throw RuntimeError "Could not join the compaction dispatcher" end
+            int status = dispatcher.exitCode()
+            if status == 1 then throw RuntimeError "Could not save the compaction request" end
+            if status == 2 then throw RuntimeError "Compaction child failed" end
+            if status == 3 then throw RuntimeError "Compaction result was rejected or arrived after the service deadline" end
+            if status == 4 then throw RuntimeError "No compaction request was dispatched" end
+            if status == 5 then throw RuntimeError "Compaction child exceeded " + string(workerMs) + " ms" end
+            if status != 0 then throw RuntimeError "Compaction dispatcher failed with status " + string(status) end
         end
         auto report = service.stats()
         assert report.installed > 0 and report.failedInstallations == 0 and report.timedOut == 0

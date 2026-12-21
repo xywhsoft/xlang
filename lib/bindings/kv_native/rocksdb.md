@@ -33,6 +33,8 @@
 
 [库存范例](examples/compact_stock.xl)把一份压缩请求写到新库里的私有工作目录，启动同一个脚本或独立程序作为子进程。给 `XLANG_KV_PATH` 设置一个尚不存在的绝对路径，并确保子进程有权读写工作目录。父进程收到响应后调用 `job.complete(result)`，等原库完成安装，再核对两个货位的库存。工作目录会保留，便于复查。
 
+子进程默认最多运行 240 秒，压缩队列另留 60 秒交还结果。用全系统模拟器运行时，JIT 子进程要在来宾内再次编译整个绑定。可在启动前设置 `XLANG_ROCKSDB_EMULATED=1`，把子进程上限改为 1200 秒。超时、没有收到任务、响应被拒绝或子进程异常退出都算失败。只有成功安装子进程的压缩结果并核对库存后才输出通过消息。
+
 - `CompactionWorker(options)` 复制匹配的配置并保留环境。工作进程需要用相同的 SDK 和兼容的比较器、表格式及合并规则重新构造这些设置。每个实例同一时间只处理一个请求。
 - `setStatistics(options)` 使用给定配置的统计对象。`setBlockBasedTableFactory` 和 `setCuckooTableFactory` 复制表配置。Windows 11.1.1 的 `setOption(name, value)` 写入上游选项表，未知选项可能被忽略。Linux 9.11.2 无此选项表，会抛出 `ValueError`。
 - `worker.openAndCompact(dbPath, outputDirectory, job.input)` 同步执行。只接受可信同版本调度器产生的原始请求。每次指定新的独立空目录，保证主库能访问生成文件，直到安装完成。工作进程无权删除或移动待安装的文件。路径检查无法辨别所有虚拟文件系统别名。

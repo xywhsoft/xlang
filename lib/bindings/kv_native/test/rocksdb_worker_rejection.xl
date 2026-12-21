@@ -26,7 +26,10 @@ func main(...) as int
     array<string> command = ["reject-output"]
     if count >= 3 and string(args[1]) == "run" then command = ["run", string(args[2]), "--", "reject-output"] end
     string executable = path.executable()
-    auto service = rocksdb.CompactionService(8, 1048576, 300000)
+    // A worker launched by xl run also compiles the binding in the child.
+    int workerMs = 240000
+    if (env.get("XLANG_ROCKSDB_EMULATED") ?? "") == "1" then workerMs = 1200000 end
+    auto service = rocksdb.CompactionService(8, 1048576, workerMs + 60000)
     auto base = rocksdb.Options()
     base.setCreateIfMissing(true)
     base.setErrorIfExists(true)
@@ -48,9 +51,10 @@ func main(...) as int
                 if job == null then continue end
                 try
                     if not file.writeBytes(request, job.input) then return 1 end
-                    auto options = ProcessRunOptions(240000, 4096, 4096)
+                    auto options = ProcessRunOptions(workerMs, 4096, 4096)
                     auto response = process.run(process.cmd(executable, command), options)
-                    if response.success or response.timedOut or string.trim(response.stdoutText()) != "worker rejected target" then return 2 end
+                    if response.timedOut then return 5 end
+                    if response.success or string.trim(response.stdoutText()) != "worker rejected target" then return 2 end
                     if not job.useLocal() then return 3 end
                     rejected += 1
                 finally
@@ -64,7 +68,10 @@ func main(...) as int
             db.compact()
         finally
             done.set()
-            assert threadHandle.wait() and threadHandle.exitCode() == 0
+            assert threadHandle.wait()
+            int status = threadHandle.exitCode()
+            if status == 5 then throw RuntimeError "Rejection child timed out" end
+            if status != 0 then throw RuntimeError "Unexpected rejection worker status " + string(status) end
         end
         auto report = service.stats()
         assert report.installed == 0 and report.timedOut == 0 and report.queued == 0

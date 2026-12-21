@@ -397,7 +397,7 @@ def main():
             tests.append('test/rocksdb_sst_manager.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.19.0' if leveldb else '2.30.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.19.0' if leveldb else '2.30.1',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},
