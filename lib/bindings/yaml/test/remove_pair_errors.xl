@@ -1,0 +1,36 @@
+import yaml
+
+func main(...)
+    auto doc = yaml.parse("{bins: {x: A17, y: B21}, labels: [x, y]}")
+    auto saved = doc.requireNode("/bins/x")
+    auto before = doc.emit()
+    assert not doc.removeEntryAt("/bins", 2)
+    assert not doc.removeEntryAt("/bins", 2147483647)
+    int errors = 0
+    for path in ["/bins/x", "/labels", "/missing"]
+        try
+            doc.removeEntryAt(path, 0)
+        catch ValueError
+            errors += 1
+        end
+    end
+    for index in [-1, 2147483648]
+        try
+            doc.removeEntryAt("/bins", index)
+        catch ValueError
+            errors += 1
+        end
+    end
+    assert errors == 5
+    assert saved.compareText("A17") and doc.emit() == before
+    assert doc.removeEntryAt("/bins", 0)
+    assert doc.count("/bins") == 1
+    doc.close()
+    try
+        doc.removeEntryAt("/bins", 0)
+    catch RuntimeError
+        errors += 1
+    end
+    assert errors == 6
+    println("YAML positional removal errors ok")
+end

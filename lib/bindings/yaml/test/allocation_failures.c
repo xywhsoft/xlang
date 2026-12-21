@@ -1470,6 +1470,34 @@ static void check_bounded_emission(void)
     xl_yaml_reader_close(reader);
 }
 
+static void check_remove_pair(void)
+{
+    static const char repeated[] = "{x: first, y: keep, x: last}";
+    for (int i = 0; i < 32; i++) {
+        unsigned flags = FYPCF_ALLOW_DUPLICATE_KEYS;
+        if (i & 1) flags |= FYPCF_DISABLE_ACCELERATORS;
+        void *doc = xl_yaml_open_flags(repeated, sizeof repeated - 1, flags);
+        assert(xl_yaml_valid(doc));
+        struct fy_node *mapping = xl_yaml_node(doc, "", 0);
+        struct fy_node *kept = xl_yaml_node(doc, "/y", 2);
+        assert(mapping && kept);
+        assert(xl_yaml_mapping_remove_at(mapping, -1) == -1);
+        assert(xl_yaml_mapping_remove_at(kept, 0) == -1);
+        assert(xl_yaml_mapping_remove_at(mapping, 3) == 0);
+        int index = i & 2 ? 0 : 2;
+        int before = call_count;
+        fail_allocation = before + 1;
+        assert(xl_yaml_mapping_remove_at(mapping, index) == 1);
+        fail_allocation = 0;
+        assert(before == call_count);
+        assert(xl_yaml_node(doc, "/y", 2) == kept);
+        assert(fy_node_get_parent(kept) == mapping);
+        const char *remaining = index ? "first" : "last";
+        assert(fy_node_compare_text(xl_yaml_node(doc, "/x", 2), remaining, strlen(remaining)));
+        xl_yaml_close(doc);
+    }
+}
+
 int main(void)
 {
     check_key_faults(true);
@@ -1569,6 +1597,7 @@ int main(void)
     check_sort_faults();
     check_compare_faults();
     check_tag_spans();
+    check_remove_pair();
     check_lookup_copy_fault();
     puts("YAML binding allocation failures ok");
     return 0;

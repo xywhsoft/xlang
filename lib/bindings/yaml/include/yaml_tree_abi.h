@@ -144,6 +144,7 @@ int xl_yaml_mapping_rename(void *handle, struct fy_node *mapping,
                                       const char *from, size_t from_length, const char *to, size_t to_length);
 int xl_yaml_mapping_set(void *handle, struct fy_node *mapping,
                         const char *key, size_t key_length, const char *text, size_t length);
+int xl_yaml_mapping_remove_at(struct fy_node *mapping, int index);
 int xl_yaml_mapping_remove(void *handle, struct fy_node *mapping, const char *key, size_t length);
 int xl_yaml_node_style(struct fy_node *node);
 int xl_yaml_node_set_tag(void *handle, struct fy_node *node, const char *text, size_t length);

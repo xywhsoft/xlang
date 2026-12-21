@@ -1,0 +1,51 @@
+import yaml
+
+func checkDuplicates(c_uint flags)
+    auto doc = yaml.parse("{items: {a: first, b: two, a: third, a: last}}", flags)
+    assert doc.valid() and doc.count("/items") == 4
+    auto original = doc.requireNode("/items")
+    auto pair = original.pairAt(2)
+    if pair == null then throw RuntimeError "Missing duplicate" end
+    auto target = pair.value
+    if target == null then throw RuntimeError "Missing duplicate value" end
+    assert target.compareText("third")
+    target.setMetadata("discard")
+    doc.requireNode("/items/b").setMetadata("keep")
+    assert doc.removeEntryAt("/items", 2)
+    bool expired = false
+    try
+        target.scalar()
+    catch RuntimeError
+        expired = true
+    end
+    assert expired
+    assert (doc.requireNode("/items/b").metadata() ?? "") == "keep"
+    assert doc.count("/items") == 3
+    assert doc.requireNode("/items/a").compareText("first")
+    assert doc.removeEntryAt("/items", 0)
+    assert doc.requireNode("/items/a").compareText("last")
+    auto check = yaml.parse(doc.emit())
+    doc.close()
+    assert check.count("/items") == 2
+    auto first = check.requireNode("/items").entries()[0].key
+    assert first != null and first.compareText("b")
+    assert check.requireNode("/items/a").compareText("last")
+    check.close()
+end
+
+func main(...)
+    checkDuplicates(yaml.PARSE_ALLOW_DUPLICATE_KEYS)
+    checkDuplicates(yaml.PARSE_ALLOW_DUPLICATE_KEYS | yaml.PARSE_DISABLE_ACCELERATORS)
+    auto doc = yaml.parse("{? [north, 3]: a, ? [west, 2]: b, last: c}")
+    assert doc.valid()
+    assert doc.removeEntryAt("", 1)
+    auto root = doc.requireNode()
+    assert root.lookup("[west, 2]") == null and root.lookup("[north, 3]") != null
+    assert doc.removeEntryAt("", 0)
+    assert doc.requireNode("/last").compareText("c")
+    assert doc.removeEntryAt("", 0)
+    assert not doc.removeEntryAt("", 0) and doc.count() == 0
+    assert yaml.parse(doc.emit()).requireNode().collectionEmpty()
+    doc.close()
+    println("YAML positional mapping removal ok")
+end

@@ -1,0 +1,34 @@
+import yaml
+
+// A legacy file contains repeated assignments. Retain the last bin for
+// each item, without rewriting the remaining values or changing their order.
+func main(...)
+    auto doc = yaml.parse("A17: B01\nB21: B02\nA17: B03\n", yaml.PARSE_ALLOW_DUPLICATE_KEYS)
+    if not doc.valid() then throw ValueError doc.errorMessage() end
+    int index = doc.count()
+    array<string> seen = []
+    while index > 0
+        index -= 1
+        auto pair = doc.requireNode().pairAt(index)
+        if pair == null then throw ValueError "Expected an assignment" end
+        auto key = pair.key
+        if key == null then throw ValueError "Expected an item" end
+        string sku = key.scalar() ?? ""
+        bool duplicate = false
+        for prior in seen
+            if prior == sku then duplicate = true end
+        end
+        if duplicate then
+            assert doc.removeEntryAt("", index)
+        else
+            seen.append(sku)
+        end
+    end
+    auto normalized = yaml.parse(doc.emit())
+    doc.close()
+    assert normalized.valid() and normalized.count() == 2
+    assert normalized.requireNode("/B21").compareText("B02")
+    assert normalized.requireNode("/A17").compareText("B03")
+    normalized.close()
+    println("Kept B21 B02, A17 B03")
+end
