@@ -23,7 +23,9 @@ func main(...)
     for policy in [yaml.POOL_SHARED, yaml.POOL_LARGEST_FIRST, yaml.POOL_THRESHOLD]
         int cutoff = 0
         if policy == yaml.POOL_THRESHOLD then cutoff = 16 end
+        assert pool.takeCompleted() == uint64(0)
         auto docs = pool.parseMixed(sources, flags, policy, cutoff)
+        assert pool.takeCompleted() == uint64(sources.length)
         assert docs.length == 129 and not pool.hasReservations()
         for i in range(docs.length)
             auto doc = docs[i]

@@ -1,0 +1,43 @@
+import yaml
+
+func main(...)
+    auto pool = yaml.ParserPool(2)
+    assert pool.takeCompleted() == uint64(0)
+    auto one = pool.trySubmit("dock: A17")
+    auto bad = pool.trySubmit("[invalid")
+    if one == null then throw RuntimeError "Expected worker one" end
+    if bad == null then throw RuntimeError "Expected worker two" end
+    uint64 completed = uint64(0)
+    for i in range(10000)
+        completed += pool.takeCompleted()
+        if one.ready() and bad.ready(4096) then break end
+        time.sleep(1)
+    end
+    assert one.ready(4) and one.ready() and bad.ready()
+    assert pool.full() and pool.trySubmit("no slot") == null
+    completed += pool.takeCompleted()
+    assert completed == uint64(2) and pool.takeCompleted() == uint64(0)
+    auto a = one.finish()
+    auto b = bad.finish()
+    assert (a.scalar("/dock") ?? "") == "A17" and not b.valid()
+    a.close()
+    b.close()
+    assert not pool.hasReservations() and pool.takeCompleted() == uint64(0)
+
+    array<string> inputs = []
+    for n in range(131)
+        inputs.push("item: " + string(n))
+    end
+    auto docs = pool.parseAll(inputs)
+    assert pool.takeCompleted() == uint64(131)
+    for doc in docs
+        doc.close()
+    end
+    auto discarded = pool.trySubmit("discard")
+    if discarded == null then throw RuntimeError "Missing idle worker" end
+    discarded.close()
+    assert pool.takeCompleted() == uint64(1)
+    assert pool.takeCompleted() == uint64(0)
+    pool.close()
+    println("YAML finished counts and active reservations ok")
+end

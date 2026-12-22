@@ -225,6 +225,8 @@ def main():
                 'test/mixed_pool.xl': 'YAML mixed parsing in input order ok',
                 'test/mixed_pool_errors.xl': 'YAML mixed pool validation and reservations ok',
                 'test/pool.xl': 'YAML parallel results in order ok',
+                'test/pool_progress.xl': 'YAML finished counts and active reservations ok',
+                'test/pool_poll.xl': 'YAML polling bounds and result lifetime ok',
                 'test/pool_jobs.xl': 'YAML reserved workers and close ordering ok',
                 'test/blake3.xl': 'YAML BLAKE3 modes and streams ok',
                 'test/blake3_files.xl': 'YAML BLAKE3 files and lifetime ok',
@@ -305,6 +307,7 @@ def main():
              ('examples/pick_list.xl', 'East 3 lines'),
              ('examples/route_schema.xl', 'Stock R-02\nReturn T-17'),
              ('examples/dispatch_plan.xl', 'Dispatch D-17 via west'),
+             ('examples/manifest_progress.xl', '4 checked, 1 rejected, 24 units'),
              ('examples/review_picks.xl', 'B03: 2'),
              ('examples/manifest_pipe.xl', '{"dock": "A17", "units": 24}\n{"dock": "B03", "units": 8}'),
              ('examples/incoming_files.xl', '24 accepted, review return.json'),
@@ -358,7 +361,7 @@ def main():
                    headers.parent / 'src/lib/fy-input.h', archive.parent / 'config.h']
         for header in ('libfyaml-core.h', 'libfyaml-util.h', 'libfyaml-path-exec.h', 'libfyaml-dociter.h',
                        'libfyaml-composer.h', 'libfyaml-vlsize.h', 'libfyaml-allocator.h', 'libfyaml-align.h', 'libfyaml-docbuild.h',
-                       'libfyaml-thread.h'):
+                       'libfyaml-thread.h', 'libfyaml-atomics.h'):
             sdk_header = headers / 'libfyaml' / header
             if sha256(sdk_header) != sha256(package / 'include/libfyaml' / header):
                 raise ValueError(f'Modified public header {header}')
@@ -418,7 +421,7 @@ def main():
             results.append(check_bindings(package, manifest, binary, source_root, windows, work, compiler_env))
             faults = work / ('allocation-failures' + executable_suffix)
             options = [] if windows else ['-D_POSIX_C_SOURCE=200809L', '-pthread']
-            common = ['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', *options,
+            common = ['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-DXL_YAML_TEST_PARSE_GATE', *options,
                       '-isystem', cli.parent / 'include']
             constants = check_constants(package, headers, work, common, compiler_env)
             results.append({'case': 'yaml_constants.c', 'verified_constants': constants})
@@ -444,6 +447,7 @@ def main():
                             'file_flush_and_close_faults': True, 'resolved_tag_prefix_faults': True,
                             'custom_tree_builder_faults': True, 'accepted_pair_faults': True,
                             'tree_directive_faults': True, 'tree_stream_faults': True,
+                            'pool_readiness_gate': True, 'pool_completion_samples': True,
                             'pool_input_faults': True, 'pool_join_lifetime': True,
                             'aligned_arena_offsets': True, 'aligned_arena_faults': True,
                             'path_scan_comparison': True, 'path_scan_faults': True,

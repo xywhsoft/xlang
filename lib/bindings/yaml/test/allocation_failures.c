@@ -4,6 +4,7 @@
 #include "../include/yaml_stream_abi.h"
 #include "../include/yaml_tree_abi.h"
 
+#include <libfyaml/libfyaml-atomics.h>
 #include <libfyaml/libfyaml-align.h>
 #include <libfyaml/libfyaml-allocator.h>
 #include <assert.h>
@@ -22,6 +23,15 @@
 #include <fcntl.h>
 #define descriptor_number fileno
 #define clone_descriptor dup
+#endif
+
+#ifdef XL_YAML_TEST_PARSE_GATE
+static atomic_bool hold_parse;
+void xl_yaml_test_before_parse(void)
+{
+    while (atomic_load_explicit(&hold_parse, memory_order_acquire))
+        fy_cpu_relax();
+}
 #endif
 
 static int fail_allocation;
@@ -935,7 +945,10 @@ static void check_pool(void)
         assert(!xl_yaml_batch_join(mixed, pool, 4, 0));
         assert(!xl_yaml_batch_join(mixed, pool, 2, 8));
         assert(!xl_yaml_batch_join(mixed, pool, 3, 16777217));
+        assert(!xl_yaml_pool_take_completed(pool));
         assert(xl_yaml_batch_join(mixed, pool, policy, policy == 3 ? 3 : 0));
+        assert(xl_yaml_pool_take_completed(pool) == 3);
+        assert(xl_yaml_batch_ready(mixed, 0) == -1);
         assert(!xl_yaml_batch_join(mixed, pool, policy, 0));
         assert(xl_yaml_batch_start(mixed, pool, 0) < 0);
         void *one = xl_yaml_batch_take(mixed, 2);
@@ -970,11 +983,26 @@ static void check_pool(void)
     assert(a && b && xl_yaml_batch_add(a, input, 6, 0));
     memset(input, 0, sizeof(input));
     assert(xl_yaml_batch_add(b, "second", 6, 0));
+    assert(xl_yaml_pool_take_completed(pool) == 2);
+    assert(xl_yaml_batch_ready(a, 0) == -1);
+#ifdef XL_YAML_TEST_PARSE_GATE
+    atomic_store_explicit(&hold_parse, true, memory_order_release);
+#endif
     assert(xl_yaml_batch_start(a, pool, 1) == 1);
     assert(xl_yaml_pool_reserved(pool, 0) && xl_yaml_pool_reserved(pool, 1));
     assert(!xl_yaml_batch_start(b, pool, 1));
+    assert(xl_yaml_batch_ready(a, 4097) == -1);
+#ifdef XL_YAML_TEST_PARSE_GATE
+    // No timing assumption. Keep the sole worker from publishing a result.
+    assert(!xl_yaml_batch_ready(a, 0) && !xl_yaml_batch_ready(a, 4096));
+    assert(!xl_yaml_pool_take_completed(pool));
+    atomic_store_explicit(&hold_parse, false, memory_order_release);
+#endif
     ok = xl_yaml_batch_take(a, 0);
     assert(ok && xl_yaml_valid(ok));
+    assert(xl_yaml_batch_ready(a, 0) == -1);
+    assert(xl_yaml_pool_take_completed(pool) == 1);
+    assert(!xl_yaml_pool_take_completed(pool));
     xl_yaml_batch_close(a);
     assert(!xl_yaml_pool_reserved(pool, 0));
     assert(xl_yaml_batch_start(b, pool, 1) == 1);

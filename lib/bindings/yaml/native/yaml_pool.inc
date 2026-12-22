@@ -1,3 +1,4 @@
+#include <libfyaml/libfyaml-atomics.h>
 #include <libfyaml/libfyaml-thread.h>
 #ifndef _WIN32
 #include "fy-thread.h"
@@ -7,10 +8,13 @@
 // No xlang values or callbacks are accessed from a libfyaml worker.
 typedef struct {
     struct fy_thread_pool *pool;
+    FY_ATOMIC(uint64_t) completed;
     atomic_uint refs;
 } XlYamlPool;
 
 typedef struct {
+    XlYamlPool *pool;
+    atomic_bool ready;
     XlYamlDocument *document;
     size_t length;
     unsigned flags;
@@ -30,6 +34,7 @@ XL_YAML_API void *xl_yaml_pool_create(unsigned threads)
     if (!threads || threads > 64) return NULL;
     XlYamlPool *pool = calloc(1, sizeof(*pool));
     if (!pool) return NULL;
+    atomic_init(&pool->completed, 0);
     atomic_init(&pool->refs, 1);
     struct fy_thread_pool_cfg cfg = { .num_threads = threads, .userdata = pool };
     pool->pool = fy_thread_pool_create(&cfg);
@@ -71,6 +76,26 @@ XL_YAML_API int xl_yaml_pool_reserved(void *handle, int all)
                           fy_thread_pool_is_any_reserved(pool->pool));
 }
 
+XL_YAML_API uint64_t xl_yaml_pool_take_completed(void *handle)
+{
+    XlYamlPool *pool = handle;
+    // One consumer on the control thread. Increments between the SDK's
+    // load and subtraction remain in the next sample.
+    return pool ? fy_atomic_get_and_clear_counter(&pool->completed) : 0;
+}
+
+XL_YAML_API int xl_yaml_batch_ready(void *handle, unsigned spins)
+{
+    XlYamlBatch *batch = handle;
+    if (!batch || !batch->thread || spins > 4096) return -1;
+    while (!atomic_load_explicit(&batch->items[0].ready, memory_order_acquire)) {
+        if (!spins) return 0;
+        --spins;
+        fy_cpu_relax();
+    }
+    return 1;
+}
+
 XL_YAML_API void *xl_yaml_batch_new(unsigned count)
 {
     if (!count || count > 64) return NULL;
@@ -86,16 +111,29 @@ XL_YAML_API int xl_yaml_batch_add(void *handle, const char *source, size_t lengt
     XlYamlParseItem *item = &batch->items[batch->filled];
     item->document = prepare_document(source, length);
     if (!item->document) return 0;
+    atomic_init(&item->ready, false);
     item->length = length;
     item->flags = flags;
     batch->filled++;
     return 1;
 }
 
+static void assign_pool(XlYamlBatch *batch, XlYamlPool *pool)
+{
+    for (size_t i = 0; i < batch->count; i++)
+        batch->items[i].pool = pool;
+}
+
 static void parse_item(void *opaque)
 {
     XlYamlParseItem *item = opaque;
+#ifdef XL_YAML_TEST_PARSE_GATE
+    extern void xl_yaml_test_before_parse(void);
+    xl_yaml_test_before_parse();
+#endif
     item->document = parse_prepared(item->document, item->length, item->flags, true);
+    fy_atomic_fetch_add(&item->pool->completed, 1);
+    atomic_store_explicit(&item->ready, true, memory_order_release);
 }
 
 XL_YAML_API int xl_yaml_batch_start(void *handle, void *parent, int asynchronous)
@@ -103,6 +141,7 @@ XL_YAML_API int xl_yaml_batch_start(void *handle, void *parent, int asynchronous
     XlYamlBatch *batch = handle;
     XlYamlPool *pool = parent;
     if (!pool || !batch || batch->started || batch->filled != batch->count) return -1;
+    assign_pool(batch, pool);
     if (asynchronous) {
         if (batch->count != 1) return -1;
         struct fy_thread *t = fy_thread_reserve(pool->pool);
@@ -165,6 +204,7 @@ XL_YAML_API int xl_yaml_batch_join(void *handle, void *parent, int policy, size_
     XlYamlPool *pool = parent;
     if (!pool || !batch || batch->started || batch->filled != batch->count ||
         min_worker_bytes > 16777216 || (policy != 3 && min_worker_bytes)) return 0;
+    assign_pool(batch, pool);
     switch (policy) {
     case 1: {
         XlYamlQueue queue = { .batch = batch };

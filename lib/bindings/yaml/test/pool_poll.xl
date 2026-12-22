@@ -1,0 +1,43 @@
+import yaml
+
+func main(...)
+    auto pool = yaml.ParserPool(1)
+    auto other = yaml.ParserPool(1)
+    auto work = pool.trySubmit("lane: west")
+    if work == null then throw RuntimeError "Missing work" end
+    int rejected = 0
+    for count in [-1, 4097]
+        try
+            work.ready(count)
+        catch ValueError
+            rejected += 1
+        end
+    end
+    pool.close()
+    try
+        pool.takeCompleted()
+    catch RuntimeError
+        rejected += 1
+    end
+    work.ready()
+    auto doc = work.finish()
+    assert (doc.scalar("/lane") ?? "") == "west"
+    doc.close()
+    try
+        work.ready()
+    catch RuntimeError
+        rejected += 1
+    end
+    assert other.takeCompleted() == uint64(0)
+    auto ignored = other.trySubmit("discard")
+    if ignored == null then throw RuntimeError "Missing work" end
+    ignored.close()
+    try
+        ignored.ready()
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 5 and other.takeCompleted() == uint64(1)
+    other.close()
+    println("YAML polling bounds and result lifetime ok")
+end

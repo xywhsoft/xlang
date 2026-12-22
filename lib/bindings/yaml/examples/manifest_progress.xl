@@ -1,0 +1,51 @@
+import yaml
+
+func priorityUnits(yaml.ParseJob job) as int
+    auto doc = job.finish()
+    try
+        if not doc.valid() then throw ValueError "Invalid priority manifest" end
+        return int(doc.scalar("/units") ?? "0")
+    finally
+        doc.close()
+    end
+end
+
+// Parse one delivery in the background while checking the other manifests.
+func main(...)
+    auto pool = yaml.ParserPool(2)
+    try
+        auto priority = pool.trySubmit("units: 12")
+        if priority == null then throw RuntimeError "Missing worker for priority manifest" end
+        int units = 0
+        int rejected = 0
+        uint64 finished = uint64(0)
+        try
+            auto batch = pool.parseAll(["units: 8", "units: [", "units: 4"])
+            bool collected = false
+            for doc in batch
+                try
+                    // Give a ready priority load the next available slot.
+                    if not collected and priority.ready() then
+                        units += priorityUnits(priority)
+                        collected = true
+                    end
+                    if doc.valid() then
+                        units += int(doc.scalar("/units") ?? "0")
+                    else
+                        rejected += 1
+                    end
+                finally
+                    doc.close()
+                end
+            end
+            finished = pool.takeCompleted()
+            if not collected then units += priorityUnits(priority) end
+            finished += pool.takeCompleted()
+        finally
+            priority.close()
+        end
+        println(int(finished), "checked,", rejected, "rejected,", units, "units")
+    finally
+        pool.close()
+    end
+end

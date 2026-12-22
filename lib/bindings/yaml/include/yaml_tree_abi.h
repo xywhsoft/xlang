@@ -63,6 +63,8 @@ void *xl_yaml_pool_create(unsigned threads);
 void xl_yaml_pool_release(void *pool);
 int xl_yaml_pool_size(void *pool);
 int xl_yaml_pool_reserved(void *pool, int all);
+uint64_t xl_yaml_pool_take_completed(void *pool);
+int xl_yaml_batch_ready(void *batch, unsigned spins);
 void *xl_yaml_batch_new(unsigned count);
 int xl_yaml_batch_add(void *batch, const char *source, size_t length, unsigned flags);
 int xl_yaml_batch_start(void *batch, void *pool, int asynchronous);

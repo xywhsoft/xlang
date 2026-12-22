@@ -6,8 +6,8 @@
 | --- | ---: | --- |
 | 对应 | 43 | 有直接对应的公开操作 |
 | 适配 | 419 | 通过复制、类型化入口、作用域或组合操作提供相关功能，详见末列 |
-| 受限 | 46 | 仅提供部分能力，配置、输入形式或调度范围受限 |
-| 缺口 | 3 | 当前没有相应的公开入口 |
+| 受限 | 48 | 仅提供部分能力，配置、输入形式或调度范围受限 |
+| 缺口 | 1 | 当前没有相应的公开入口 |
 | 无行为 | 2 | 在指定构建和 SDK 中不执行实际工作 |
 
 这些数量不表示等价实现率。表中给出的是函数和操作之间的关系。相关用例用于定位部分行为，不能证明这一行的所有参数组合、回调、内存不足、并发及错误路径都已覆盖。常量、结构字段和宏还需单独核对。
@@ -30,7 +30,7 @@
 | `fy_allocator_dump` `fy_allocator_reset_tag` `fy_allocator_trim_tag` | `ByteArena.dump` `ByteArena.reset` `ByteArena.trim` | 受限 | [arena](../lib/bindings/yaml/test/arena.xl) | 批量清空或请求收缩。固定容量不会缩小。转储走标准错误。 |
 | `fy_allocator_free` | — | 缺口 | — | 当前线性分配器按批次释放。没有按对象释放及跟踪对象的分配器接口。 |
 | `fy_allocator_lookup` `fy_allocator_lookupv` `fy_dedup_allocator_create_in_place` | `ByteSet.add` `ByteSet.addPair` `ByteSet.contains` `ByteSet.containsPair` | 适配 | [byte_set](../lib/bindings/yaml/test/byte_set.xl) [byte_set_limits](../lib/bindings/yaml/test/byte_set_limits.xl) | 去重分配器存储单段或拼接的双段键，保留到重置或关闭。双段不保留边界。 |
-| `fy_atomic_get_and_clear_counter` `fy_cpu_relax` | — | 缺口 | — | 原子计数器近似取数清零及处理器自旋提示没有独立入口。前者分两步执行，不能作为并发精确计数的保证。 |
+| `fy_atomic_get_and_clear_counter` `fy_cpu_relax` | `ParserPool.takeCompleted` `ParseJob.ready` | 受限 | [pool_progress](../lib/bindings/yaml/test/pool_progress.xl) [pool_poll](../lib/bindings/yaml/test/pool_poll.xl) [mixed_pool](../lib/bindings/yaml/test/mixed_pool.xl) [allocation_failures](../lib/bindings/yaml/test/allocation_failures.c) | 对解析任务提供单个控制线程的分段计数和有界轮询。其他用途的原子操作未开放。 |
 | `fy_decode_size` `fy_decode_size32` `fy_decode_size32_nocheck` `fy_decode_size64` `fy_decode_size64_nocheck` `fy_decode_size_nocheck` `fy_encode_size` `fy_encode_size32` `fy_encode_size32_bytes` `fy_encode_size64` `fy_encode_size64_bytes` `fy_encode_size_bytes` `fy_skip_size` `fy_skip_size32` `fy_skip_size32_nocheck` `fy_skip_size64` `fy_skip_size64_nocheck` `fy_skip_size_nocheck` | `encodeSize` `decodeSize` `skipSize` `encodeSize32` `decodeSize32` `skipSize32` `encodeSize64` `decodeSize64` `skipSize64` | 适配 | [size_codec](../lib/bindings/yaml/test/size_codec.xl) [size_errors](../lib/bindings/yaml/test/size_errors.xl) | 使用 32 位、64 位或平台宽度的长度前缀。仅在剩余空间足够时使用不检查长度的变体，按解码后的偏移继续读取。 |
 | `fy_blake3_backend_iterate` `fy_blake3_hash` `fy_blake3_hasher_create` `fy_blake3_hasher_destroy` `fy_blake3_hasher_finalize` `fy_blake3_hasher_reset` `fy_blake3_hasher_update` | `blake3Backends` `blake3` `Blake3Hasher.update` `Blake3Hasher.digest` `Blake3Hasher.reset` | 适配 | [blake3](../lib/bindings/yaml/test/blake3.xl) | 提供后端枚举、一次性计算、密钥和上下文模式及分段输入。返回独立字节。 |
 | `fy_blake3_hash_file` | `blake3File` `Blake3Hasher.hashFile` | 适配 | [blake3_files](../lib/bindings/yaml/test/blake3_files.xl) | 用二进制流分块读取 UTF-8 路径并检查读取和关闭错误。连字符按普通文件名处理，不使用映射。 |

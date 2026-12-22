@@ -2,6 +2,8 @@ extern "xl_yaml_pool_create" @header("yaml_tree_abi.h") @no_raise func _newPool(
 extern "xl_yaml_pool_release" @header("yaml_tree_abi.h") @no_raise func _releasePool(point pool)
 extern "xl_yaml_pool_size" @header("yaml_tree_abi.h") @no_raise func _poolSize(point pool) as c_int
 extern "xl_yaml_pool_reserved" @header("yaml_tree_abi.h") @no_raise func _reserved(point pool, c_int all) as c_int
+extern "xl_yaml_pool_take_completed" @header("yaml_tree_abi.h") @no_raise func _poolTakeCompleted(point pool) as uint64
+extern "xl_yaml_batch_ready" @header("yaml_tree_abi.h") @no_raise func _batchReady(point batch, c_uint spins) as c_int
 extern "xl_yaml_batch_new" @header("yaml_tree_abi.h") @no_raise func _newBatch(c_uint count) as point
 extern "xl_yaml_batch_add" @header("yaml_tree_abi.h") @no_raise func _batchAdd(point batch, string source, c_size length, c_uint flags) as c_int
 extern "xl_yaml_batch_start" @header("yaml_tree_abi.h") @no_raise func _batchStart(point batch, point pool, c_int background) as c_int
@@ -51,6 +53,13 @@ class _ParseBatch
         end
     end
 
+    func poll(int spins) as bool
+        if spins < 0 or spins > 4096 then throw ValueError "Expected 0 to 4096 YAML poll iterations" end
+        c_int state = _batchReady(self.handle, c_uint(spins))
+        if state < 0 then throw RuntimeError "YAML parse job is closed" end
+        return state != 0
+    end
+
     func take(int index) as point
         if self.handle == null then throw RuntimeError "YAML parse job is closed" end
         point result = _batchTake(self.handle, c_uint(index))
@@ -68,6 +77,11 @@ export class ParseJob
 
     static func _started(_ParseBatch source) as ParseJob
         return ParseJob(source)
+    end
+
+    // Inspect completion without taking the document or returning its worker.
+    func ready(int spins=0) as bool
+        return self.batch.poll(spins)
     end
 
     // Wait for the worker and consume its result exactly once.
@@ -107,6 +121,11 @@ export class ParserPool
     private func checked() as point
         if self.handle == null then throw RuntimeError "YAML parser pool is closed" end
         return self.handle
+    end
+
+    // Count finished parses since the control thread's previous sample.
+    func takeCompleted() as uint64
+        return _poolTakeCompleted(self.checked())
     end
 
     func threadCount() as int
