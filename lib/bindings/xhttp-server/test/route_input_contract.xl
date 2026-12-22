@@ -1,0 +1,161 @@
+import "xhttp-server" as http
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+class Saved
+    http.HttpRouteMethods? methods = null
+    http.HttpRouteParams? params = null
+end
+
+func unexpected(http.HttpRouteParams p)
+    throw RuntimeError "unexpected captures"
+end
+
+func noMethods(http.HttpRouteMethods methods)
+    throw RuntimeError "unexpected methods"
+end
+
+func captures()
+    string pattern = "/files/{id}/{rest...}"
+    auto bad, empty = http.HttpRoute.tryLookup("/{x...}/b", "/a/b", c_size(2), unexpected)
+    assert bad == http.XHTTP_ROUTE_ERROR and empty == 0
+    auto invalid, zero = http.HttpRoute.tryLookupBytes(pattern, b"/files/\xFF/t", c_size(2), unexpected)
+    assert invalid == http.XHTTP_ROUTE_ERROR and zero == 0
+    auto slash, none = http.HttpRoute.tryLookup(pattern, "files/42/x")
+    assert slash == http.XHTTP_ROUTE_ERROR and none == 0
+    auto miss, size = http.HttpRoute.tryLookup(pattern, "/files", c_size(2), unexpected)
+    assert miss == http.XHTTP_ROUTE_MISS and size == 0
+    auto low, needed = http.HttpRoute.tryLookupBytes(pattern, b"/files/42/a%2Fb/c", c_size(1), unexpected)
+    assert low == http.XHTTP_ROUTE_MORE and needed == 2
+    auto saved = Saved()
+    auto ok, count = http.HttpRoute.tryLookupBytes(pattern, b"/files/42/a%2Fb/c", needed,
+        func(http.HttpRouteParams params)
+            saved.params = params
+            assert params.matches("id", "42") and params.matches("rest", "a%2Fb/c")
+        end)
+    assert ok == http.XHTTP_ROUTE_MATCH and count == needed
+    auto params = saved.params
+    if params == null then throw RuntimeError "missing captures" end
+    int errors = 0
+    try
+        params.matches("id", "42")
+    catch Error
+        errors += 1
+    end
+    try
+        http.HttpRoute.lookup(pattern, "/files/42/%xy")
+    catch Error
+        errors += 1
+    end
+    try
+        http.HttpRoute.tryLookup(pattern, "/files/42/c", c_size(9), unexpected)
+    catch RuntimeError
+        errors += 1
+    end
+    assert errors == 3
+end
+
+func allocation(http.HttpRouter routes)
+    string pattern = "/files/{id}"
+    string path = "/files/42"
+    for attempt in range(2)
+        bool rejected = false
+        bool triggered = false
+        assert failAfter(uint64(0))
+        try
+            if attempt == 0 then
+                http.HttpRoute.tryLookup(pattern, path, c_size(9))
+            else
+                routes.tryMethods(path, c_size(9))
+            end
+        catch Error
+            rejected = true
+        finally
+            triggered = failureTriggered()
+            clearFailure()
+        end
+        assert rejected and triggered
+    end
+    auto status, n = http.HttpRoute.tryLookup(pattern, path, c_size(9))
+    assert status == http.XHTTP_ROUTE_MATCH and n == 1
+    auto more, total = routes.tryMethods(path, c_size(9))
+    assert more == http.XHTTP_ROUTER_MATCH and total == 2
+end
+
+func methods()
+    auto routes = http.HttpRouter.open(http.HttpRouter.defaults())
+    auto saved = Saved()
+    try
+        routes.add("GET", "/files/{id}")
+        bool rejected = false
+        try
+            routes.tryMethods("/files/42")
+        catch Error
+            rejected = true
+        end
+        assert rejected
+        routes.freeze()
+        allocation(routes)
+        auto bad, empty = routes.tryMethods("/files/42?test", c_size(2), noMethods)
+        assert bad == http.XHTTP_ROUTER_ERROR and empty == 0
+        auto invalid, zero = routes.tryMethodsBytes(b"/files/%", c_size(2), noMethods)
+        assert invalid == http.XHTTP_ROUTER_ERROR and zero == 0
+        auto miss, none = routes.tryMethodsBytes(b"/orders/42", c_size(2), noMethods)
+        assert miss == http.XHTTP_ROUTER_NOT_FOUND and none == 0
+        auto low, needed = routes.tryMethods("/files/42", c_size(1), noMethods)
+        assert low == http.XHTTP_ROUTER_MORE and needed == 2
+        rejected = false
+        try
+            routes.tryMethods("/files/42", needed, noMethods)
+        catch RuntimeError
+            rejected = true
+        end
+        assert rejected
+        auto ok, count = routes.tryMethodsBytes(b"/files/42", needed,
+            func(http.HttpRouteMethods list)
+                routes.close()
+                assert list.matches(0, "GET") and list.matches(1, "HEAD")
+                assert not list.matches(1, "head") and not list.matches(2, "")
+                saved.methods = list
+            end)
+        assert ok == http.XHTTP_ROUTER_MATCH and count == 2
+    finally
+        routes.close()
+    end
+    auto list = saved.methods
+    if list == null then throw RuntimeError "missing list" end
+    bool stale = false
+    try
+        list.matches(0, "GET")
+    catch Error
+        stale = true
+    end
+    assert stale
+end
+
+func typed()
+    auto table = http.HttpRouteTable::<int>(http.HttpRouter.defaults())
+    try
+        table.add("POST", "/orders", 7)
+        table.freeze()
+        auto bad, n = table.tryMethodsBytes(b"/orders\x00")
+        assert bad == http.XHTTP_ROUTER_ERROR and n == 0
+        auto status, count = table.tryMethods("/orders", c_size(1),
+            func(http.HttpRouteMethods list)
+                assert list.matches(0, "POST")
+            end)
+        assert status == http.XHTTP_ROUTER_MATCH and count == 1
+    finally
+        table.close()
+    end
+end
+
+func main(...) as int
+    captures()
+    methods()
+    typed()
+    println("xhttp-server invalid paths, capacity, method views and allocation retry passed")
+    return 0
+end

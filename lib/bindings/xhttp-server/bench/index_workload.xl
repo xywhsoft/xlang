@@ -10,6 +10,9 @@ const int PROBE = 6
 const int MATCHES = 7
 const int VISIT = 8
 const int DISPATCH = 9
+const int TEMPLATE = 10
+const int INVALID = 11
+const int COMPARE_METHODS = 12
 
 extern "IndexHeap" struct Heap @header("index_reference.h")
     uint64 Allocations
@@ -28,6 +31,8 @@ extern "indexBenchProbe" @header("index_reference.h") @no_raise func cProbe(poin
 extern "indexBenchDispatch" @header("index_reference.h") @no_raise func cDispatch(point index, c_int n) as bool
 extern "indexBenchCapture" @header("index_reference.h") @no_raise func cCapture(point index, c_int n) as bool
 extern "indexBenchMethods" @header("index_reference.h") @no_raise func cMethods(point index, c_int n) as bool
+extern "indexBenchTemplate" @header("index_reference.h") @no_raise func cTemplate(c_int n) as bool
+extern "indexBenchInvalid" @header("index_reference.h") @no_raise func cInvalid(c_int n) as bool
 
 func create(string getMethod, string routePattern) as http.HttpRouter
     auto index = http.HttpRouter.open(http.HttpRouter.defaults())
@@ -47,6 +52,10 @@ func nativeBatch(int task, point index, c_int n)
         assert cLifecycle(n)
     elseif task == VALIDATE then
         assert cValidate(n)
+    elseif task == TEMPLATE then
+        assert cTemplate(n)
+    elseif task == INVALID then
+        assert cInvalid(n)
     elseif task == MISS then
         assert cMiss(index, n)
     elseif task == LOOKUP then
@@ -58,7 +67,7 @@ func nativeBatch(int task, point index, c_int n)
     elseif task == CAPTURE or task == MATCHES or task == VISIT then
         assert cCapture(index, n)
     else
-        assert task == METHODS and cMethods(index, n)
+        assert (task == METHODS or task == COMPARE_METHODS) and cMethods(index, n)
     end
 end
 
@@ -73,6 +82,16 @@ func languageBatch(string getMethod, string headMethod, string routePattern, str
     elseif task == VALIDATE then
         for i in range(n)
             assert http.HttpRoute.validate(routePattern) == c_size(1)
+        end
+    elseif task == TEMPLATE then
+        for i in range(n)
+            auto status, count = http.HttpRoute.tryLookup(routePattern, path, c_size(1), readId)
+            assert status == http.XHTTP_ROUTE_MATCH and count == c_size(1)
+        end
+    elseif task == INVALID then
+        for i in range(n)
+            auto status, count = http.HttpRoute.tryLookup(routePattern, path)
+            assert status == http.XHTTP_ROUTE_ERROR and count == c_size(0)
         end
     elseif index == null then
         throw RuntimeError "missing index"
@@ -112,6 +131,11 @@ func languageBatch(string getMethod, string headMethod, string routePattern, str
             if pattern == null then throw RuntimeError "missing template" end
             assert method == getMethod and pattern == routePattern
         end
+    elseif task == COMPARE_METHODS then
+        for i in range(n)
+            auto s, count = index.tryMethods(path, c_size(2), readMethods)
+            assert s == http.XHTTP_ROUTER_MATCH and count == c_size(2)
+        end
     else
         assert task == METHODS
         for i in range(n)
@@ -147,6 +171,9 @@ func selectTask(string name) as int
     if name == "visit" then return VISIT end
     if name == "dispatch" then return DISPATCH end
     if name == "methods" then return METHODS end
+    if name == "template" then return TEMPLATE end
+    if name == "invalid" then return INVALID end
+    if name == "compare-methods" then return COMPARE_METHODS end
     throw RuntimeError "unknown scenario"
 end
 
@@ -162,6 +189,7 @@ func main(...) as int
     string routePattern = "/books/{id}"
     string missing = "/gone"
     string path = "/books/42"
+    if task == INVALID then path = "/books/%ZZ" end
     string name = "id"
     bytes id = b"42"
     bytes getBytes = b"GET"
@@ -174,7 +202,7 @@ func main(...) as int
     http.HttpParamVisitor compare = func(http.HttpRouteParam param)
         assert param.equals(expected)
     end
-    if task == MATCHES or task == DISPATCH then
+    if task == MATCHES or task == DISPATCH or task == TEMPLATE then
         readId = func(http.HttpRouteParams params)
             assert params.matches(name, expected)
         end
@@ -186,10 +214,15 @@ func main(...) as int
     http.HttpMethodsVisitor readMethods = func(http.HttpRouteMethods methods)
         assert (methods.at(0) ?? blank) == getBytes and (methods.at(1) ?? blank) == headBytes
     end
+    if task == COMPARE_METHODS then
+        readMethods = func(http.HttpRouteMethods methods)
+            assert methods.matches(0, getMethod) and methods.matches(1, headMethod)
+        end
+    end
     point raw = null
     http.HttpRouter? index = null
     try
-        if task != LIFECYCLE and task != VALIDATE then
+        if task != LIFECYCLE and task != VALIDATE and task != TEMPLATE and task != INVALID then
             if native then
                 raw = cOpen()
                 assert raw != null

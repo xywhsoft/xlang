@@ -57,6 +57,22 @@ class ServiceSurfaceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "HttpRouteTable.add"):
             language_functions(self.names, self.sources, self.implementation)
 
+    def test_route_input_status_and_method_comparison(self):
+        rows = language_functions(self.names, self.sources, self.implementation)
+        for name in ("xrtHttpRouteMatch", "xrtHttpRouterMethods"):
+            self.assertEqual(rows[name]["status"], "mapped")
+        for member in ("HttpRoute.tryLookup", "HttpRoute.tryLookupBytes", "HttpRouter.tryMethods",
+                       "HttpRouteTable.tryMethodsBytes", "HttpRouteMethods.matches"):
+            with self.subTest(member=member):
+                source = self.sources.copy()
+                owner, method = member.split(".")
+                text = source["src/server.xl"]
+                suffix = {"HttpRouteTable": "<", "HttpRoute": "\n"}.get(owner, " ")
+                start = text.index("class " + owner + suffix)
+                source["src/server.xl"] = text[:start] + text[start:].replace("func " + method + "(", "func removed(", 1)
+                with self.assertRaisesRegex(ValueError, member):
+                    language_functions(self.names, source, self.implementation)
+
     def test_numeric_route_lookup_is_required(self):
         rows = language_functions(self.names, self.sources, self.implementation)
         self.assertEqual(rows["xrtHttpRouterMatch"]["members"][:3],

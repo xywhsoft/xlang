@@ -1,0 +1,343 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/src/server.xl": "a3c998f4c8abd7e0dc6b2b8657c5a7eb8d0bbf1c774b4e8f3994036e38b639f7",
+    "lib/bindings/xhttp-server/include/xlang_http_service.h": "407d20bb414a30f46a1196936f0b7bc9609a2d2db1a05ec7abf68a26aee87a72",
+    "lib/bindings/xhttp-server/examples/route_input.xl": "374a37c5c20e0691c61bae3791127db03a6e923e4579f7888d2b2a3372bd03b1",
+    "lib/bindings/xhttp-server/README.md": "187ac59046a80f2362e87476a330b81822c2bdbc4df69081d23366c74da77f9e",
+    "lib/bindings/xhttp-server/test/route_input_contract.xl": "8f538a06608bffb2343712fc5167f0d08f62abf3caeac83fdbe9b9313d7194fc",
+    "lib/bindings/xhttp-server/bench/index_workload.xl": "b9e262e16b9d55491b0560a4dacff476d017821ef53016bbcc71e27765d427af",
+    "lib/bindings/xhttp-server/bench/index_reference.c": "518cd994189e415a1b1e18c36bc5f8b3124df174c81fe7412216bec639561d7c",
+    "lib/bindings/xhttp-server/bench/index_reference.h": "0f34284d62fdb4eda70bdcefc7990c553d430e43adbec22d018ce5ce94f3a64a",
+    "tools/check_xhttp_server_surface.py": "0077bf16ec2e8c1dc1a409f932993cceea7795a22f39b61d8f60daef1092a6b6",
+    "tools/test_check_xhttp_server_surface.py": "3b405875ea1e17a7cb9f9ab1d1cfb177111f05267f5db8ed5e57910d99715203",
+    "tools/check_xhttp_server.py": "1bc83e2940ac2bc0e7df84a46a79d886f1591f159c65810008150256d3004b90",
+    "tools/check_xhttp_server_bench.py": "dfd21b34cbfe7353797a9f185fc93590a89ec4391605a349f5703b66e4378c87",
+    "dev/extlibs/portable.lock.json": "344cd6d5908589903c8ff76db2dd19654ca076e1e784808fc7a8e71a7e5d73fb"
+  },
+  "surface": {
+    "summary": {
+      "equivalent": 8,
+      "internal": 3,
+      "limited": 20,
+      "mapped": 110
+    },
+    "negative": 17,
+    "unitTests": 38,
+    "functions": {
+      "xrtHttpRouteMatch": {
+        "members": [
+          "HttpRoute.lookup",
+          "HttpRoute.tryLookup",
+          "HttpRoute.tryLookupBytes",
+          "HttpRouteParams.nameAt",
+          "HttpRouteParams.valueAt"
+        ],
+        "status": "mapped"
+      },
+      "xrtHttpRouterMethods": {
+        "members": [
+          "HttpRouter.methods",
+          "HttpRouter.tryMethods",
+          "HttpRouter.tryMethodsBytes",
+          "HttpRouteMethods.at",
+          "HttpRouteMethods.matches",
+          "HttpRouteTable.methods",
+          "HttpRouteTable.tryMethods",
+          "HttpRouteTable.tryMethodsBytes"
+        ],
+        "status": "mapped"
+      }
+    }
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "65abaae406073f07d474c3f545eb3d9c201e27475560462a5bcf973b56e31f4b"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "0a5a59bd5909c576beba4388307dd4b7f79f14baa47c0de9e487b4224887ba7d",
+          "static": "1080de2e48cc34b189b3c0734250804955c69be30cea98c477809c72b40655c3"
+        },
+        "xhttp-server": {
+          "dynamic": "295c57454fd0cbcfa9bd4ec9248a225d30322387f6efd23ff33d5d815e24f206",
+          "static": "0cc3c4234a0aea06bc9fa9f63fd6b57de01ecdb7fa236b5beb1e536b381d6584"
+        }
+      },
+      "plain": {}
+    },
+    "jit": 12,
+    "standalone": 12,
+    "pairs": 9,
+    "warmCalls": 1000,
+    "steady": {
+      "static": {
+        "template": {
+          "c": [
+            0.2392,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            4.5105,
+            0.0,
+            0.0
+          ]
+        },
+        "invalid": {
+          "c": [
+            0.2543,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            1.6159,
+            0.0,
+            0.0
+          ]
+        },
+        "methods": {
+          "c": [
+            0.1275,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            9.0763,
+            2.0,
+            0.0
+          ]
+        },
+        "compare-methods": {
+          "c": [
+            0.1251,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            4.9514,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "template": {
+          "c": [
+            0.2788,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            4.4312,
+            0.0,
+            0.0
+          ]
+        },
+        "invalid": {
+          "c": [
+            0.2714,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            1.5368,
+            0.0,
+            0.0
+          ]
+        },
+        "methods": {
+          "c": [
+            0.1412,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            9.0723,
+            2.0,
+            0.0
+          ]
+        },
+        "compare-methods": {
+          "c": [
+            0.1399,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            4.8994,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "cde5f19a160995e5e8539dccc050582260a718edf846f7787cf1b26f7fb87425",
+      "libxl.so": "0295f6dacde5e818e50921d090d657541dbfb93abc25ecb48bdf06f2eb2ea31a"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+          "static": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+        },
+        "xhttp-server": {
+          "dynamic": "4a09113d80971bb363dfa32b97b783738ad255e60e36da0cd9e04434cb5bb0fe",
+          "static": "426eaee5259ba9ea433f57671dfd8d4faa4c505c64ce39a073fe8388fb6b9912"
+        }
+      },
+      "plain": {}
+    },
+    "jit": 12,
+    "standalone": 12,
+    "pairs": 5,
+    "warmCalls": 1000,
+    "steady": {
+      "static": {
+        "template": {
+          "c": [
+            4.2995,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            82.672,
+            0.0,
+            0.0
+          ]
+        },
+        "invalid": {
+          "c": [
+            2.8063,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            18.2623,
+            0.0,
+            0.0
+          ]
+        },
+        "methods": {
+          "c": [
+            2.4328,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            174.6827,
+            2.0,
+            0.0
+          ]
+        },
+        "compare-methods": {
+          "c": [
+            2.1814,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            90.7761,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "template": {
+          "c": [
+            5.8251,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            138.9764,
+            0.0,
+            0.0
+          ]
+        },
+        "invalid": {
+          "c": [
+            3.7054,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            26.8699,
+            0.0,
+            0.0
+          ]
+        },
+        "methods": {
+          "c": [
+            2.8913,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            268.3656,
+            2.0,
+            0.0
+          ]
+        },
+        "compare-methods": {
+          "c": [
+            2.7273,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            136.3485,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "scope": "Single-template input errors and method listing with text or byte paths. Native invalid status, insufficient capacity, visitor exceptions, expired views, allocation failures and retry. Compare GET and HEAD by name or using copies. Median warm microseconds, XRT allocations and reallocations per lookup. Linux x86_64 under QEMU.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "guest258/boot.py": "637c3284142fdcd8c1186d887c65e6668baa0f06420641c69334d4e43c7c1927",
+    "guest258/image.log": "3e3d2b4dace98e65fe51cb1660f83856066ee60358801d3d7fdfe10495c4bb35",
+    "guest258/image.py": "a92ccab0fdbbc96b5b67eb084af6cdd42e46fd1749c460cb9efe12e4a676b6d2",
+    "guest258/qualify.py": "1c74a58ca11284c73151aae7c0c1158f2a7a229c1fa2f609a68dbe40375255f4",
+    "guest258/vm.log": "cfe64eedaf34812fe7a1d2e108f62f2ff908fb085a1e5c5134f9b98f96a0b05c",
+    "order263/258/portable.lock.json": "344cd6d5908589903c8ff76db2dd19654ca076e1e784808fc7a8e71a7e5d73fb",
+    "patterns258/audit1/report.json": "f5ce6bcc39d922b238a8a154062a6d8572357282840acfd205196f51d480a156",
+    "patterns258/candidate/dev/extlibs/portable.lock.json": "1ba075381781070464b84413e0a48351caf30084fce7d8ea1d8dec40e38ef0be",
+    "patterns258/checks1/native/report.json": "95d463bda96d5f075ca4f190226e2bbba46ce76276119ae992694e715c11ca55",
+    "patterns258/checks1/plain/report.json": "53004c0b237d29d62ff915e71f0be4e13762f982e3ec72b23dc8cc81beca15a2",
+    "patterns258/checks1.log": "d2e41707a7f44b2941232a0962bd7411bec52ba84e6f05b212918b36b945f41d",
+    "patterns258/measure1/dynamic/compare-methods/report.json": "3d9e85f8fc3f5da3039f38a54dcb3a4123bc54ccdeff6777db01221c45cfae1f",
+    "patterns258/measure1/dynamic/compare-methods/samples.jsonl": "b5a29881dd38039ff65c58701207daa88d6e5f56741113ec4fb30cf1517e2bdf",
+    "patterns258/measure1/dynamic/invalid/report.json": "66ab08bf100930c5344e4edef48b0f914870dc1eecbeb575d7cdf0e221c25e95",
+    "patterns258/measure1/dynamic/invalid/samples.jsonl": "d3f8334031f4cb5ed386b9cd6dd3f617b438a7b981bc7633c82fc0e849ef932b",
+    "patterns258/measure1/dynamic/methods/report.json": "7e9bf3828dbbcc65e144df1f735cd065aac7edc748bb917574912ad5e6fbfb6d",
+    "patterns258/measure1/dynamic/methods/samples.jsonl": "079756004023d6315d7c721c8226a28d2e0c8ef3dd3324d8b0cbf81bc06f5ed1",
+    "patterns258/measure1/dynamic/template/report.json": "fcb095e0a95208608bac0d8247054f26f96fb7a3d3da85576730e4753fe37152",
+    "patterns258/measure1/dynamic/template/samples.jsonl": "37fbf99a4237fff78519cf71cbb0b74b81e83e0eca5499c96a879dfe03491f15",
+    "patterns258/measure1/static/compare-methods/report.json": "10a813fa10f13e07e414b81e4789b2e292081fe1527b020d03ef8fbe447f0744",
+    "patterns258/measure1/static/compare-methods/samples.jsonl": "ce6e390c8494256bd4357fb69b2623de9326165cad0487631ceaf1d68cc36d39",
+    "patterns258/measure1/static/invalid/report.json": "1ceb544c8ee6e238c795a7b6955d058f0004e3989a89832106bc13d437b0e5ea",
+    "patterns258/measure1/static/invalid/samples.jsonl": "7733ad2bd193cba67b218a7c0977b2f42498604266a04f51c0fd1ccc9d76e75a",
+    "patterns258/measure1/static/methods/report.json": "6562129e0295ad50e56a79dd8d864a65efdfee77e0fe1170db0faa44690609b1",
+    "patterns258/measure1/static/methods/samples.jsonl": "a04653ca52de0292f9d8b8b912937a6cfe5022587e97591386ec743c9b58b176",
+    "patterns258/measure1/static/template/report.json": "4a59b429a43996ee4e7e1512805832c56cfcce4787bd913e9306feac3e10fdd8",
+    "patterns258/measure1/static/template/samples.jsonl": "9b034f62268a29e2305b7b550f9b1bc692650bad2aa6572ee1e9ff5a5ed83f64",
+    "patterns258/run.py": "e9cde30ec48e46196acd69a3b45b9f1a34fa9eb0b34c819b69990b798cd7b238",
+    "patterns258/unit1.log": "686f75db2c67a2ca834cec56cb961f199f4b37d59ace894dd0911f050327fe58"
+  }
+}

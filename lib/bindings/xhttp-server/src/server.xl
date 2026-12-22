@@ -227,11 +227,14 @@ export extern "const XL6HttpRouteMethods*" class HttpRouteMethods @header("xlang
     native point handle
     extern "Count" @c_field get count() as c_size
     extern "xl6HttpMethodAt" @no_raise @c_result("bytes_view") func at(c_size index) as bytes?
+    extern "xl6HttpMethodMatches" @no_raise @c_text_view(1) func matches(c_size index, string method) as bool
 end
 
 export class HttpRoute
     static extern "xl6HttpRouteValidate" @header("xlang_http_service.h") @no_raise @c_text_view(0) @c_output(1,0) func validate(string pattern) as c_size
     static extern "xl6HttpRouteMatch" @header("xlang_http_service.h") @no_raise @c_text_view(0) @c_text_view(1) @c_sync_callback(3,-1,0,"last","xlang_http_service.h") @c_outputs(5,6) @c_status(0) func lookup(string pattern, string path, c_size capacity=0, HttpRouteVisitor? visit=null) as (c_int,c_size)
+    static extern "xl6HttpTryRoute" @header("xlang_http_service.h") @no_raise @c_text_view(0) @c_text_view(1) @c_sync_callback(3,-1,0,"last","xlang_http_service.h") @c_outputs(5,6) @c_status(0) func tryLookup(string pattern, string path, c_size capacity=0, HttpRouteVisitor? visit=null) as (c_int,c_size)
+    static extern "xl6HttpTryRouteBytes" @header("xlang_http_service.h") @no_raise @c_text_view(0) @c_bytes_view(1) @c_sync_callback(3,-1,0,"last","xlang_http_service.h") @c_outputs(5,6) @c_status(0) func tryLookupBytes(string pattern, bytes path, c_size capacity=0, HttpRouteVisitor? visit=null) as (c_int,c_size)
 end
 
 extern "xrtHttpRouterDestroy" @header("xlang_http_service.h") @no_raise @nonblocking @c_result("local_drop") func _dropRouter(HttpRouter router)
@@ -250,6 +253,8 @@ export extern "xhttprouter*" class HttpRouter @header("xlang_http_service.h") @l
     extern "xl6HttpRouterVisit" @no_raise @c_const(0) @c_text_view(0) @c_text_view(1) @c_sync_callback(3,-1,0,"last","xlang_http_service.h") @c_outputs(6,7,8,9) @c_status(0) func visit(string method, string path, c_size capacity, HttpRouteVisitor read) as (c_int,c_size,c_uint,c_size)
     extern "xl6HttpRouterMatch" @no_raise @c_const(0) @c_text_view(0) @c_text_view(1) @c_sync_callback(3,-1,0,"last","xlang_http_service.h") @c_outputs(6,7,8,9,10,11) @c_status(0) @c_output_view(9,"text") @c_output_view(10,"text") func lookup(string method, string path, c_size capacity=0, HttpRouteVisitor? visit=null) as (c_int,c_size,c_uint,string?,string?,c_size)
     extern "xl6HttpRouterMethods" @no_raise @c_const(0) @c_text_view(0) @c_sync_callback(2,-1,0,"last","xlang_http_service.h") @c_outputs(5,6) @c_status(0) func methods(string path, c_size capacity=0, HttpMethodsVisitor? visit=null) as (c_int,c_size)
+    extern "xl6HttpTryMethods" @no_raise @c_const(0) @c_text_view(0) @c_sync_callback(2,-1,0,"last","xlang_http_service.h") @c_outputs(5,6) @c_status(0) func tryMethods(string path, c_size capacity=0, HttpMethodsVisitor? visit=null) as (c_int,c_size)
+    extern "xl6HttpTryMethodsBytes" @no_raise @c_const(0) @c_bytes_view(0) @c_sync_callback(2,-1,0,"last","xlang_http_service.h") @c_outputs(5,6) @c_status(0) func tryMethodsBytes(bytes path, c_size capacity=0, HttpMethodsVisitor? visit=null) as (c_int,c_size)
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
@@ -309,6 +314,14 @@ export class HttpRouteTable<T>
 
     func methods(string path, c_size capacity=0, HttpMethodsVisitor? read=null) as (c_int,c_size)
         return self.index.methods(path, capacity, read)
+    end
+
+    func tryMethods(string path, c_size capacity=0, HttpMethodsVisitor? read=null) as (c_int,c_size)
+        return self.index.tryMethods(path, capacity, read)
+    end
+
+    func tryMethodsBytes(bytes path, c_size capacity=0, HttpMethodsVisitor? read=null) as (c_int,c_size)
+        return self.index.tryMethodsBytes(path, capacity, read)
     end
 
     func visit(string method, string path, c_size capacity, HttpRouteVisitor read) as (c_int,c_size,c_uint,T?)

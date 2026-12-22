@@ -122,6 +122,11 @@ MAPPED = {
     "RouterDestroy": "HttpRouter.close",
     "RouterAdd": ("HttpRouter.add HttpRouteTable.add",
                   "Use an opaque tag directly or keep the application value in a typed table."),
+    "RouteMatch": ("HttpRoute.lookup HttpRoute.tryLookup HttpRoute.tryLookupBytes "
+                   "HttpRouteParams.nameAt HttpRouteParams.valueAt"),
+    "RouterMethods": ("HttpRouter.methods HttpRouter.tryMethods HttpRouter.tryMethodsBytes "
+                      "HttpRouteMethods.at HttpRouteMethods.matches HttpRouteTable.methods "
+                      "HttpRouteTable.tryMethods HttpRouteTable.tryMethodsBytes"),
     "RouterMatch": ("HttpRouter.lookup HttpRouter.probe HttpRouter.visit "
                     "HttpRouteTable.lookup HttpRouteTable.probe HttpRouteTable.visit",
                     "Return a tag or a table-owned value. MORE preserves the route, flags and capture count."),
@@ -177,9 +182,6 @@ LIMITED = {
     "ConnTcp": ("HttpConnection.tcp", "Nullable scoped transport observations."),
     "ConnWorker": ("HttpConnection.worker", "Scoped worker index and current-thread check."),
     "ConnTls": ("HttpConnection.tls", "Callback-only stream view for protocol, version and cipher."),
-    "RouteMatch": ("HttpRoute.lookup HttpRouteParams.nameAt HttpRouteParams.valueAt",
-                   "Scoped captures on complete matches only. Native errors raise."),
-    "RouterMethods": ("HttpRouter.methods HttpRouteMethods.at", "Scoped list, copies selected method bytes."),
 }
 INTERNAL = {
     "ServerEventsInit": ("HttpServer.start HttpServer.startTls", "Initializes the service callback table."),

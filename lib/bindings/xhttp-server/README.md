@@ -4,7 +4,7 @@
 
 ## 先离线学习路由
 
-下面五个程序直接使用 XRT 的路径匹配器和路由索引，无需监听端口。
+下面六个程序直接使用 XRT 的路径匹配器和路由索引，无需监听端口。
 
 ```powershell
 xl run lib/bindings/xhttp-server/examples/route_pattern.xl
@@ -12,6 +12,7 @@ xl run lib/bindings/xhttp-server/examples/route_index.xl
 xl run lib/bindings/xhttp-server/examples/route_methods.xl
 xl run lib/bindings/xhttp-server/examples/route_parameters.xl
 xl run lib/bindings/xhttp-server/examples/route_values.xl
+xl run lib/bindings/xhttp-server/examples/route_input.xl
 ```
 
 1. [单个模板](examples/route_pattern.xl) 输出 `lee a%2Fb/c`。`HttpRoute.validate` 返回捕获数。试着把末尾的 `{path...}` 改成 `{path}`，再观察为何没有输出。单段参数只匹配一个非空段，重复斜杠和尾斜杠都有意义。
@@ -19,6 +20,11 @@ xl run lib/bindings/xhttp-server/examples/route_values.xl
 3. [允许的方法](examples/route_methods.xl) 依次输出 `GET`、`HEAD`、`POST`。试着去掉 GET 注册，再观察 HEAD 是否还在。
 4. [按名字读取路由参数](examples/route_parameters.xl) 输出 `matched 7`。只比较值时用 `params.matches(name, value)`，名称区分大小写，值按路径原始字节比较，保留百分号转义。找不到名称时返回 `false`。
 5. [把页面对象关联到路由](examples/route_values.xl) 输出 `latest` 和 `book 1`。静态路径 `/books/latest` 优先于 `/books/{id}`。注册时将业务对象传给 `HttpRouteTable::<Page>` 的 `add`，冻结后按方法和路径取得原对象。
+6. [检查外部路径](examples/route_input.xl) 输出 `invalid`、`miss`、`match a%2Fb` 和 `HEAD true`。格式错误、合法路径未命中、原始参数以及允许的方法分别处理。把 `%ZZ` 改为合法转义时，先检查容量不足的状态。
+
+`HttpRoute.tryLookup` 和 `routes.tryMethods` 在输入格式错误时返回 `XHTTP_ROUTE_ERROR` 或 `XHTTP_ROUTER_ERROR`，第二个结果为零。传入路径的原始字节时使用 `tryLookupBytes` 或 `tryMethodsBytes`。路径以斜杠开始，不带查询串或片段，保留百分号编码。模板仍使用字符串。未冻结路由、分配失败和访问函数抛错仍会引发异常。`lookup` 和 `methods` 仍通过异常报告非法输入。
+
+仅比较方法名时，在访问函数中使用 `methods.matches(index, name)`。比较区分大小写，超出范围返回假。需要在回调结束后保留名称时调用 `at` 复制字节。使用 `tools/check_xhttp_server_bench.py --workload route_input` 可对照直接比较和复制后比较的开销。
 
 `routes.visit(method, path, capacity, read)` 同时读取编号、标志和捕获参数，无需复制方法名和模板。只有完整命中时才同步调用 `read`。收到 `XHTTP_ROUTER_MORE` 时第二个返回值是所需容量，可以按此值重试。需要原方法名和模板时使用 `routes.lookup`。小容量的捕获使用局部存储，大容量会申请临时空间。
 
@@ -278,4 +284,4 @@ xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
 
 运行 `python tools/check_xhttp_surface.py --package lib/bindings/xhttp-server --sdk <匹配的头文件目录>`。检查结果使用 `tools/check_xhttp_server_surface.py` 的接口清单，追踪每个登记的入口，读取返回值的辅助方法单独处理。
 
-141 个函数中，108 个列为已映射，22 个仅支持部分调用方式，3 个由绑定内部负责初始化，另有 8 个等价入口。路由快捷方法和中间件需要保留 xlang 闭包，因此通过带释放通知的注册入口调用。输出中的 `paths` 保留实际路径，`equivalent` 单独记录这些替代路径。运行行为需结合[路由分发](test/dispatch_contract.xl)和[中间件生命周期](test/mux_contract.xl)验证。
+141 个函数中，110 个列为已映射，20 个仅支持部分调用方式，3 个由绑定内部负责初始化，另有 8 个等价入口。路由快捷方法和中间件需要保留 xlang 闭包，因此通过带释放通知的注册入口调用。输出中的 `paths` 保留实际路径，`equivalent` 单独记录这些替代路径。运行行为需结合[路由分发](test/dispatch_contract.xl)和[中间件生命周期](test/mux_contract.xl)验证。

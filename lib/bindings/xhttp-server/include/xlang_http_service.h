@@ -406,6 +406,55 @@ static inline int xl6HttpRouterVisit(const xhttprouter* router, xstrview method,
 
 int xl6HttpRouterMethods(const xhttprouter*, xstrview, size_t, XL6HttpMethodsVisitor, void*, int*, size_t*);
 
+/* An invalid path or template is an expected result when inspecting input.
+ * Only consume XERR_VALUE returned by the native matcher. In particular, a
+ * visitor exception and a storage failure must still reach the caller. */
+static inline int xl6HttpInputStatus(int result, int status, int invalid)
+{
+    if (result && status == invalid && xrtErrorKind(xrtGetError()) == XERR_VALUE) {
+        xrtClearError();
+        return 0;
+    }
+    return result;
+}
+
+static inline int xl6HttpTryRoute(xstrview pattern, xstrview path, size_t capacity,
+    XL6HttpRouteVisitor visit, void* user, int* status, size_t* count)
+{
+    *count = 0;
+    *status = XHTTP_ROUTE_ERROR;
+    int result = xl6HttpRouteMatch(pattern, path, capacity, visit, user, status, count);
+    return xl6HttpInputStatus(result, *status, XHTTP_ROUTE_ERROR);
+}
+
+static inline int xl6HttpTryRouteBytes(xstrview pattern, xbytesview path, size_t capacity,
+    XL6HttpRouteVisitor visit, void* user, int* status, size_t* count)
+{
+    xstrview raw = {(const char*)path.Data, path.Size};
+    return xl6HttpTryRoute(pattern, raw, capacity, visit, user, status, count);
+}
+
+static inline int xl6HttpTryMethods(const xhttprouter* router, xstrview path, size_t capacity,
+    XL6HttpMethodsVisitor visit, void* user, int* status, size_t* count)
+{
+    *count = 0;
+    *status = XHTTP_ROUTER_ERROR;
+    int result = xl6HttpRouterMethods(router, path, capacity, visit, user, status, count);
+    return xl6HttpInputStatus(result, *status, XHTTP_ROUTER_ERROR);
+}
+
+static inline int xl6HttpTryMethodsBytes(const xhttprouter* router, xbytesview path, size_t capacity,
+    XL6HttpMethodsVisitor visit, void* user, int* status, size_t* count)
+{
+    xstrview raw = {(const char*)path.Data, path.Size};
+    return xl6HttpTryMethods(router, raw, capacity, visit, user, status, count);
+}
+
+static inline bool xl6HttpMethodMatches(const XL6HttpRouteMethods* methods, size_t index, xstrview name)
+{
+    return index < methods->Count && xrtStrEqual(methods->Items[index], name);
+}
+
 static inline int xl6HttpServerRouterOpen(const xhttprouterconfig* config, xhttpserverrouter** output)
 {
     *output = xrtHttpServerRouterCreate(config);

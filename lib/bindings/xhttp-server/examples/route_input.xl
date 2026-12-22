@@ -1,0 +1,34 @@
+import "xhttp-server" as http
+
+func main(...) as int
+    // 直接检查收到的路径字节。此处不包含查询串，也不做百分号解码。
+    string pattern = "/books/{id}"
+    auto invalid, none = http.HttpRoute.tryLookupBytes(pattern, b"/books/%ZZ")
+    assert invalid == http.XHTTP_ROUTE_ERROR and none == 0
+    println("invalid")
+
+    auto missed, zero = http.HttpRoute.tryLookup(pattern, "/authors/1")
+    assert missed == http.XHTTP_ROUTE_MISS and zero == 0
+    println("miss")
+
+    auto status, count = http.HttpRoute.tryLookupBytes(pattern, b"/books/a%2Fb", c_size(1),
+        func(http.HttpRouteParams params)
+            if params.matches("id", "a%2Fb") then println("match", "a%2Fb") end
+        end)
+    assert status == http.XHTTP_ROUTE_MATCH and count == 1
+
+    auto routes = http.HttpRouter.open(http.HttpRouter.defaults())
+    try
+        routes.add("GET", pattern)
+        routes.freeze()
+        auto result, total = routes.tryMethodsBytes(b"/books/42", c_size(2),
+            func(http.HttpRouteMethods methods)
+                // GET 路由同时允许 HEAD，不用复制方法名称就能比较。
+                println("HEAD", methods.matches(c_size(1), "HEAD"))
+            end)
+        assert result == http.XHTTP_ROUTER_MATCH and total == 2
+    finally
+        routes.close()
+    end
+    return 0
+end

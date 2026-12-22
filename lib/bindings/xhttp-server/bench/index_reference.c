@@ -133,3 +133,27 @@ bool indexBenchMethods(void* index, int n)
     }
     return true;
 }
+
+bool indexBenchTemplate(int n)
+{
+    for (int i = 0; i < n; ++i) {
+        xhttprouteparam item;
+        size_t count = 0;
+        if (xrtHttpRouteMatch(PATTERN, PATH_VALUE, &item, 1, &count) != XHTTP_ROUTE_MATCH ||
+            count != 1) return false;
+        const xhttprouteparam* id = xrtHttpRouteParam(&item, count, XRT_STR_LITERAL("id"));
+        if (!id || !sameText(id->Value, XRT_STR_LITERAL("42"))) return false;
+    }
+    return true;
+}
+
+bool indexBenchInvalid(int n)
+{
+    for (int i = 0; i < n; ++i) {
+        size_t count = 1;
+        if (xrtHttpRouteMatch(PATTERN, XRT_STR_LITERAL("/books/%ZZ"), NULL, 0, &count) != XHTTP_ROUTE_ERROR ||
+            count != 0 || xrtErrorKind(xrtGetError()) != XERR_VALUE) return false;
+        xrtClearError();
+    }
+    return true;
+}
