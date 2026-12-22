@@ -5092,3 +5092,9 @@ python tools/check_xrt_evidence.py --kit kit --abi abi.json --surfaces paths.jso
 [新增 subagent 对照](../dev/release-materials/provenance/xrt-work-literal-cost-20261222.json)把默认配置下的三个输入字符串直接写在调用位置，同时保留复用字符串和读取完整定义两组。使用相同的 Windows SDK、扩展包和手写 C，每种链接各比较 9 对进程，预热后重复 48 次。
 
 采用静态字符串借用的候选编译器后，字面量路径每轮 XRT 分配从 3 次降到 0 次。静态链接的耗时中位数从 8.46 降至 6.06 微秒，C 为 3.34 微秒。动态链接从 8.53 降至 6.21 微秒，C 为 3.64 微秒。复用字符串路径仍为零分配，读取完整定义仍有 8 次分配。计时受并行构建影响。
+
+## 2026-12-22 XWORK 快照按值查询
+
+[状态回放范例](../lib/bindings/xwork/examples/task_progress.xl)按编号查询任务，并用最后一个事件的任务修订号核对快照。`statusAt`、`statusOf`、`summaryAt` 返回的字段在快照关闭后仍有效，无记录时检查 `ok`。完整记录保留原有用法。两名读者分别保留任务和事件快照，在运行时关闭后查询。
+
+[Windows x64 验收](../dev/release-materials/provenance/xrt-work-snapshot-values-20261222.json)核对上游 198 个入口、148 个常量，包含版本文本。15 项工具测试、24 次 JIT、24 次独立运行和 4 次共享模块调用与卸载检查通过。此批尚待 Linux 复验。每轮分别按位置和编号读取同一任务，再读取对应事件。静态链接下，复用完整记录、按值读取和 C 对照的耗时中位数为 5.47、1.38 和 0.07 微秒，动态链接为 5.25、1.57 和 0.07 微秒。三种方式的 XRT 分配中位数均为零，耗时仍有差距。

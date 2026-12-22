@@ -125,6 +125,54 @@ static inline XL6WorkTaskCreation xl6WorkRestoreTask(xwork_runtime* runtime, con
     return result;
 }
 
+/* These projections copy only scalar fields. Strings and provider-owned
+ * buffers remain on the snapshot, including on a failed lookup. */
+typedef struct XL6WorkTaskStatus {
+    bool ok;
+    uint64_t taskId;
+    uint32_t kind;
+    uint32_t state;
+    uint64_t revision;
+} XL6WorkTaskStatus;
+
+static inline XL6WorkTaskStatus xl6WorkTaskStatus(const xwork_task_info* info)
+{
+    return (XL6WorkTaskStatus){true, info->uTaskId, info->eKind, info->eState, info->uRevision};
+}
+
+static inline XL6WorkTaskStatus xl6WorkTaskStatusAt(const xwork_task_snapshot* snapshot, size_t index)
+{
+    xwork_task_info info;
+    if (!xworkTaskSnapshotTaskAt(snapshot, index, &info)) return (XL6WorkTaskStatus){0};
+    return xl6WorkTaskStatus(&info);
+}
+
+static inline XL6WorkTaskStatus xl6WorkTaskStatusOf(const xwork_task_snapshot* snapshot, uint64_t id)
+{
+    xwork_task_info info;
+    if (!xworkTaskSnapshotFind(snapshot, id, &info)) return (XL6WorkTaskStatus){0};
+    return xl6WorkTaskStatus(&info);
+}
+
+typedef struct XL6WorkEventSummary {
+    bool ok;
+    uint64_t eventId;
+    uint32_t kind;
+    uint64_t taskId;
+    uint32_t taskEvent;
+    uint32_t taskKind;
+    uint32_t taskState;
+    uint64_t taskRevision;
+} XL6WorkEventSummary;
+
+static inline XL6WorkEventSummary xl6WorkEventSummaryAt(const xwork_event_snapshot* snapshot, size_t index)
+{
+    xwork_event event;
+    if (!xworkEventSnapshotAt(snapshot, index, &event)) return (XL6WorkEventSummary){0};
+    return (XL6WorkEventSummary){true, event.uEventId, event.eKind, event.uTaskId,
+        event.eTaskEvent, event.eTaskKind, event.eTaskState, event.uTaskRevision};
+}
+
 static inline bool xl6WorkTaskAt(xwork_task_snapshot* snapshot, size_t index, XL6WorkTaskInfo* info)
 {
     if (info->owner == snapshot)

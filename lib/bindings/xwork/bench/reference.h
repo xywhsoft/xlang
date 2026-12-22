@@ -10,6 +10,7 @@ typedef struct XworkSample {
 } XworkSample;
 
 void xworkSampleHeap(XworkSample* sample);
+bool xworkCheckSnapshots(const xwork_task_snapshot*, const xwork_event_snapshot*, size_t);
 int xworkReference(size_t count, int scenario, XworkSample* sample);
 
 #endif

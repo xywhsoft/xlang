@@ -8,6 +8,21 @@ void xworkSampleHeap(XworkSample* sample)
     *sample = (XworkSample){0, stats.AllocCount, stats.ReallocCount};
 }
 
+bool xworkCheckSnapshots(const xwork_task_snapshot* tasks, const xwork_event_snapshot* events, size_t n)
+{
+    for (size_t i = 0; i < n; ++i) {
+        xwork_task_info row, found;
+        xwork_event event;
+        if (!xworkTaskSnapshotTaskAt(tasks, 0, &row) ||
+            !xworkTaskSnapshotFind(tasks, row.uTaskId, &found) ||
+            !xworkEventSnapshotAt(events, 0, &event) ||
+            found.uTaskId != event.uTaskId || found.uRevision != event.uTaskRevision ||
+            found.eState != XWORK_TASK_PENDING || found.eState != event.eTaskState)
+            return false;
+    }
+    return true;
+}
+
 static bool noHeader(void* user, const char* server, const char* endpoint, bool refresh, xcancel* cancel,
                      uint64_t deadline, char* header, size_t capacity, xwork_error* issue)
 {

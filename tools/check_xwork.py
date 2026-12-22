@@ -28,6 +28,7 @@ CONTRACTS = {"errors": "xwork error names passed", "config": "xwork runtime limi
     "task_events": "xwork task revisions, bounded history and event cursors passed",
     "restore_task": "xwork pending and interrupted restoration passed",
     "task_reject": "xwork ABI, limits, invalid strings and released owners passed",
+    "snapshot_values": "xwork task status and event summaries survive closure and reject missing rows",
     "snapshot_threads": "xwork task and event snapshot readers outlive the runtime passed",
     "recurrence": "xwork recurrence defaults, boundaries and elapsed time passed",
     "schedule_registry": "xwork schedule registration, rollback, restore and retained strings passed",
@@ -106,6 +107,7 @@ EXAMPLES = {
     "retry_limits": "invalid_argument 0",
     "retain_runtime": "0",
     "task_steps": "1 0",
+    "task_progress": "0 1 2",
     "task_snapshot": "整理书目 0",
     "result_pages": "2 3 5",
     "task_history": "1 2 3",
@@ -1128,6 +1130,23 @@ def expected_methods():
          ' func retain() as ToolCatalog?'),
         close,
         'end',
+        'export extern "XL6WorkTaskStatus" struct TaskStatus @header("xlang_xwork_data.h")',
+        'bool ok',
+        'uint64 taskId',
+        'c_uint kind',
+        'c_uint state',
+        'uint64 revision',
+        'end',
+        'export extern "XL6WorkEventSummary" struct EventSummary @header("xlang_xwork_data.h")',
+        'bool ok',
+        'uint64 eventId',
+        'c_uint kind',
+        'uint64 taskId',
+        'c_uint taskEvent',
+        'c_uint taskKind',
+        'c_uint taskState',
+        'uint64 taskRevision',
+        'end',
         ('extern "xworkTaskSnapshotRelease" @header("xlang_xwork_data.h") @no_raise func'
          ' _dropTaskSnapshot(TaskSnapshot value)'),
         ('export extern "xwork_task_snapshot*" class TaskSnapshot @header("xlang_xwork_data.h")'
@@ -1136,6 +1155,8 @@ def expected_methods():
         'extern "xworkTaskSnapshotCount" @no_raise @c_const(0) get count() as c_size',
         ('extern "xworkTaskSnapshotStopRequested" @no_raise @c_const(0) func stopRequested(uint64 taskId) as'
          ' bool'),
+        'extern "xl6WorkTaskStatusAt" @no_raise @c_const(0) func statusAt(c_size index) as TaskStatus',
+        'extern "xl6WorkTaskStatusOf" @no_raise @c_const(0) func statusOf(uint64 taskId) as TaskStatus',
         'extern "xl6WorkTaskAt" @no_raise func taskAt(c_size index, TaskInfo output) as bool',
         'extern "xl6WorkFind" @no_raise func find(uint64 taskId, TaskInfo output) as bool',
         ('extern "xl6WorkRetainTaskSnapshot" @no_raise @c_result("owned_view")'
@@ -1187,6 +1208,7 @@ def expected_methods():
         ('export extern "xwork_event_snapshot*" class EventSnapshot @header("xlang_xwork_data.h")'
          ' @lifetime("owned") @policy("xl6WorkEventSnapshotPolicy")'),
         'native point handle',
+        'extern "xl6WorkEventSummaryAt" @no_raise @c_const(0) func summaryAt(c_size index) as EventSummary',
         'extern "xl6WorkEventAt" @no_raise func at(c_size index, RuntimeEvent output) as bool',
         'extern "xworkEventSnapshotCount" @no_raise @c_const(0) get count() as c_size',
         'extern "xworkEventSnapshotNextCursor" @no_raise @c_const(0) get nextCursor() as uint64',
@@ -2086,6 +2108,10 @@ def language_mapping(table, source):
                       "ProcessOutputOptionsInit": "open", "Destroy": "close",
                       "Ref": "retain", "Release": "close"}.get(suffix, suffix[0].lower() + suffix[1:])
             entries = [line for line in members if f" {method}(" in line]
+            projection = {"xworkTaskSnapshotTaskAt": "statusAt", "xworkTaskSnapshotFind": "statusOf",
+                          "xworkEventSnapshotAt": "summaryAt"}.get(name)
+            if projection:
+                entries.extend(line for line in members if f" {projection}(" in line)
             if name in ("xworkAgentCreate", "xworkAgentCreateWithRuntime"):
                 observed = "openObserved" if name == "xworkAgentCreate" else "openObservedWithRuntime"
                 reusable = "openWithCallbacks" if name == "xworkAgentCreate" else "openWithRuntimeCallbacks"

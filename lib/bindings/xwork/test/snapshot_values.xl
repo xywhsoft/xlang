@@ -1,0 +1,69 @@
+import "xwork" as w
+
+func checkSnapshots(w.Runtime runtime, w.WorkError issue, uint64 id)
+    auto before = runtime.taskSnapshot(uint64(0), issue)
+    if before == null then throw RuntimeError issue.message end
+    assert runtime.startScheduledTask(id, issue)
+    assert runtime.finishScheduledTask(id, w.XWORK_RESULT_OK, "done", issue)
+    auto after = runtime.taskSnapshot(uint64(0), issue)
+    auto events = runtime.eventSnapshot(uint64(0), c_size(3), issue)
+    if after == null or events == null then throw RuntimeError issue.message end
+    assert runtime.releaseTask(id, issue)
+    runtime.close()
+    assert before.count == 1 and after.count == 1 and events.count == 3
+    auto first = before.statusAt(c_size(0))
+    auto last = after.statusOf(id)
+    assert first.ok and last.ok and first.taskId == id and last.taskId == id
+    assert first.kind == w.XWORK_TASK_SCHEDULED and last.kind == first.kind
+    assert first.revision < last.revision and not before.stopRequested(id)
+    auto missing = before.statusOf(uint64(0))
+    auto outside = after.statusAt(after.count)
+    assert not missing.ok and missing.taskId == 0 and missing.revision == 0
+    assert not outside.ok and outside.kind == 0 and outside.state == 0
+    auto bad = events.summaryAt(events.count)
+    assert not bad.ok and bad.eventId == 0 and bad.taskId == 0 and bad.taskRevision == 0
+    auto view = w.RuntimeEvent.open()
+    for i in range(3)
+        auto item = events.summaryAt(c_size(i))
+        assert events.at(c_size(i), view)
+        assert item.ok and item.eventId == view.eventId and item.kind == view.kind
+        assert item.taskId == view.taskId and item.taskEvent == view.taskEvent
+        assert item.taskKind == view.taskKind and item.taskState == view.taskState
+        assert item.taskRevision == view.taskRevision
+    end
+    auto finalEvent = events.summaryAt(c_size(2))
+    view.close()
+    events.close()
+    before.close()
+    after.close()
+    assert first.state == w.XWORK_TASK_PENDING and last.state == w.XWORK_TASK_SUCCEEDED
+    assert finalEvent.taskRevision == last.revision and finalEvent.taskState == last.state
+    bool rejected = false
+    try
+        auto invalid = after.statusOf(id)
+    catch Error
+        rejected = true
+    end
+    assert rejected
+    rejected = false
+    try
+        auto invalid = events.summaryAt(c_size(0))
+    catch Error
+        rejected = true
+    end
+    assert rejected
+end
+
+func main(...) as int
+    auto issue = w.WorkError.open()
+    auto runtime = w.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto config = w.ScheduledTaskConfig.open()
+    auto job = runtime.createScheduledTask(config, issue, "books")
+    config.close()
+    if not job.created then throw RuntimeError issue.message end
+    checkSnapshots(runtime, issue, job.taskId)
+    issue.close()
+    println("xwork task status and event summaries survive closure and reject missing rows")
+    return 0
+end

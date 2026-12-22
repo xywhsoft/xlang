@@ -19,6 +19,9 @@ func main(...) as int
 
     auto page = runtime.eventSnapshot(uint64(0), c_size(1), issue)
     if page == null then throw RuntimeError issue.message end
+    assert page.count == 1
+    auto change = page.summaryAt(c_size(0))
+    assert change.ok and change.eventId == page.nextCursor
     if page.historyLost then
         // 消费者应重新同步任务状态。这里显示丢失数、当前页游标、最新事件号。
         println(page.droppedCount, page.nextCursor, page.latestId)

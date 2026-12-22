@@ -1,0 +1,50 @@
+// xl run lib/bindings/xwork/examples/task_progress.xl
+// 用任务快照读取当前状态，用事件快照回放变更。预期输出 0 1 2。
+import "xwork" as work
+
+func inspect(work.Runtime runtime, work.WorkError issue, uint64 id)
+    auto tasks = runtime.taskSnapshot(uint64(0), issue)
+    if tasks == null then throw RuntimeError issue.message end
+    auto latest = tasks.statusOf(id)
+    tasks.close()
+    assert latest.ok and latest.state == work.XWORK_TASK_SUCCEEDED
+
+    auto page = runtime.eventSnapshot(uint64(0), c_size(8), issue)
+    if page == null then throw RuntimeError issue.message end
+    try
+        // 本例只创建一个任务，三个事件按时间顺序记录创建、开始和成功。
+        assert not page.historyLost and page.count == 3
+        auto created = page.summaryAt(c_size(0))
+        auto started = page.summaryAt(c_size(1))
+        auto finished = page.summaryAt(c_size(2))
+        assert created.ok and started.ok and finished.ok
+        assert finished.kind == work.XWORK_EVENT_TASK_UPDATED
+        assert finished.taskId == id and finished.taskRevision == latest.revision
+        println(created.taskState, started.taskState, finished.taskState)
+    finally
+        page.close()
+    end
+end
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    try
+        auto runtime = work.Runtime.open(issue)
+        if runtime == null then throw RuntimeError issue.message end
+        try
+            auto config = work.ScheduledTaskConfig.open()
+            auto job = runtime.createScheduledTask(config, issue, "整理书目")
+            config.close()
+            if not job.created then throw RuntimeError issue.message end
+            assert runtime.startScheduledTask(job.taskId, issue)
+            assert runtime.finishScheduledTask(job.taskId, work.XWORK_RESULT_OK, "完成", issue)
+            inspect(runtime, issue, job.taskId)
+            assert runtime.releaseTask(job.taskId, issue)
+        finally
+            runtime.close()
+        end
+    finally
+        issue.close()
+    end
+    return 0
+end

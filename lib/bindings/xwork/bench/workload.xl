@@ -519,7 +519,67 @@ func measureSubagents(int count, bool byValue, bool literal)
     println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
 end
 
+extern "xworkCheckSnapshots" @header("reference.h") @no_raise @c_const(0) @c_const(1) func checkC(p.TaskSnapshot tasks, p.EventSnapshot events, c_size n) as bool
+
+func readSnapshots(p.TaskSnapshot tasks, p.EventSnapshot events, bool native, bool values, int count)
+    // Reuse both full output rows in the baseline and exclude setup costs.
+    auto row = p.TaskInfo.open()
+    auto found = p.TaskInfo.open()
+    auto event = p.RuntimeEvent.open()
+    auto before = heap()
+    auto start = now()
+    if native then
+        assert checkC(tasks, events, c_size(count))
+    elseif values then
+        for i in range(count)
+            auto status = tasks.statusAt(c_size(0))
+            auto current = tasks.statusOf(status.taskId)
+            auto summary = events.summaryAt(c_size(0))
+            assert status.ok and current.ok and summary.ok
+            assert current.taskId == summary.taskId and current.revision == summary.taskRevision
+            assert current.state == p.XWORK_TASK_PENDING and current.state == summary.taskState
+        end
+    else
+        for i in range(count)
+            assert tasks.taskAt(c_size(0), row)
+            assert tasks.find(row.taskId, found)
+            assert events.at(c_size(0), event)
+            assert found.taskId == event.taskId and found.revision == event.taskRevision
+            assert found.state == p.XWORK_TASK_PENDING and found.state == event.taskState
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    event.close()
+    found.close()
+    row.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func measureSnapshots(bool native, bool values, int count)
+    auto issue = p.WorkError.open()
+    auto runtime = p.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto config = p.ScheduledTaskConfig.open()
+    auto job = runtime.createScheduledTask(config, issue, "book")
+    config.close()
+    assert job.created
+    auto tasks = runtime.taskSnapshot(uint64(0), issue)
+    auto events = runtime.eventSnapshot(uint64(0), c_size(1), issue)
+    if tasks == null or events == null then throw RuntimeError issue.message end
+    assert runtime.cancelTask(job.taskId, issue) and runtime.releaseTask(job.taskId, issue)
+    runtime.close()
+    issue.close()
+    readSnapshots(tasks, events, native, values, count)
+    events.close()
+    tasks.close()
+end
+
 func measure(bool native, int count, c_int scenario)
+    if scenario == 52 or scenario == 53 then
+        measureSnapshots(native, scenario == 53, count)
+        return
+    end
     if native then
         auto sample = reference(c_size(count), scenario)
         println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
@@ -629,6 +689,8 @@ func main(...) as int
     if name == "model-turn" then mode = 49 end
     if name == "phase-turn" then mode = 50 end
     if name == "subagent-literal" then mode = 51 end
+    if name == "snapshot-row" then mode = 52 end
+    if name == "snapshot-value" then mode = 53 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

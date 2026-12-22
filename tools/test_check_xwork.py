@@ -33,6 +33,16 @@ class WorkMapping(unittest.TestCase):
         self.assertEqual((len(constants), len(fields)), (148, 10))
         self.assertEqual(constants["XWORK_VERSION_TEXT"], "3.11.0")
 
+    def test_snapshot_value_mappings(self):
+        mapping, _, _ = language_mapping(self.data, self.source)
+        for api, pair in (("TaskSnapshotTaskAt", ("taskAt", "statusAt")),
+                          ("TaskSnapshotFind", ("find", "statusOf")),
+                          ("EventSnapshotAt", ("at", "summaryAt"))):
+            lines = mapping["xwork" + api]["language"]
+            self.assertEqual(len(lines), 2)
+            for method in pair:
+                self.assertEqual(sum(f" {method}(" in line for line in lines), 1)
+
     def test_case_names(self):
         from check_xwork import CONTRACTS, CONTROLS, EXAMPLES
         self.assertFalse(CONTRACTS.keys() & EXAMPLES.keys())

@@ -24,6 +24,10 @@ func reader(w.TaskSnapshot list, w.EventSnapshot page, w.TaskInfo foreign, Event
             assert refA.count == 1 and refB.count == 1
             assert refA.taskAt(c_size(0), info) and refB.at(c_size(0), row)
             assert info.state == w.XWORK_TASK_PENDING and info.taskId == row.taskId
+            auto status = refA.statusOf(info.taskId)
+            auto event = refB.summaryAt(c_size(0))
+            assert status.ok and event.ok and status.taskId == event.taskId
+            assert status.state == event.taskState and event.taskRevision == status.revision
             assert not refA.stopRequested(info.taskId)
             refA.close()
             refB.close()

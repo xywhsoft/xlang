@@ -911,7 +911,7 @@
         "test/notice_lifetime.xl",
         "vendor/LICENSE"
       ],
-      "sha256": "e34fc1eebe087ee4461c7d7528f222ba9a002ca26b46a2819d60f487bd605096",
+      "sha256": "d0baf8207c615affe6add5d1a256d015914b3bf12d6f3bd566dd2598c523d2eb",
       "version": "3.11.0"
     },
     "xws": {

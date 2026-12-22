@@ -15,7 +15,9 @@ func main(...) as int
     if page == null then throw RuntimeError issue.message end
     if not runtime.cancelTask(job.taskId, issue) then throw RuntimeError issue.message end
     auto row = work.TaskInfo.open()
-    if not page.find(job.taskId, row) then throw RuntimeError "missing task" end
+    assert page.count == 1 and not page.stopRequested(job.taskId)
+    if not page.taskAt(c_size(0), row) then throw RuntimeError "missing task" end
+    assert row.taskId == job.taskId and page.find(job.taskId, row)
     page.close()
 
     // row 仍持有快照，能读取旧标签与当时的 PENDING 状态。

@@ -147,6 +147,7 @@ RunConfig.deadline 使用单调时钟的绝对微秒值，默认不设截止时�
 68. 运行 `.\xl.exe run extlibs/xwork/examples/tool_permissions.xl`，依次输出 `allow count_books`、`before count_books`、`after true` 和 `三本书 2`。这个本地工具声明一个只读资源，返回固定的计数，无需准备文件。把检查中的文件名改为 `other.txt`，观察权限被拒后不再触发工具钩子。此时本例的模拟模型也需要改为接受拒绝消息。
 69. 运行 `.\xl.exe run extlibs/xwork/examples/agent_model.xl`，输出 `收到 书目 3`。修改传给 `run` 的文本，观察应答的变化。模型在回调组的第 5 个位置，使用与会话测试应答相同的签名。本例只在内存中复制答复，令牌数来自本地模型填写的用量。
 70. 运行 `.\xl.exe run extlibs/xwork/examples/agent_phases.xl`，输出 `messages 1`、`tokens 3` 和 `收到 书目`。第 6 个回调在请求阶段检查消息数，在应答阶段读取用量。将消息数上限改为零时，先处理 `XWORK_RESULT_LIMIT`，模型不会被调用。
+71. 运行 `.\xl.exe run extlibs/xwork/examples/task_progress.xl`，输出 `0 1 2`。三个任务事件记录等待、运行和成功。用最后一条事件的任务修订号核对任务快照，确认二者对应同一次更新。
 
 `agent.subagentPolicyAt(index)` 返回当前目录中一项的限制、权限、工具与技能数量。先检查 `ok`。索引无效或未取得目录时，`ok` 为假，其他字段归零。多次读取同一代目录时，先取得 `subagentCatalogSnapshot()`，再用快照的 `policyAt(index)`。结果是独立的数值与布尔字段，关闭快照后仍然有效。需要名称和提示词时用 `definitionAt` 保留完整记录。
 
@@ -183,3 +184,11 @@ RunConfig.deadline 使用单调时钟的绝对微秒值，默认不设截止时�
 - 代理会保留会话引用，调用者的变量离开作用域后仍可查询代理。若提前显式关闭会话，代理的后续普通调用会失败，此时仍要关闭代理。运行时、定义和制品存储由原生库保留，选传的模型客户端也会获得独立引用。
 - 会话为空且启用 `injectSystemPrompt` 时，创建代理会向会话添加一条系统消息。默认关闭。工作目录必须存在，目录别名仅允许 1 至 48 个小写字母、数字或连字符。
 - 工具目录按世代保留。读取 `ToolInfo` 会保留对应的目录，失败保留原行。更改代理的并发策略不修改此前取得的记录。调用 `adoptRuntimeToolCatalog` 会用运行时目录替换代理当前的本地目录。
+
+## 只读取任务和事件的数值
+
+用 `TaskSnapshot.statusAt(index)` 按位置读取，或用 `statusOf(taskId)` 按编号查找。先检查 `ok`，因为等待状态的值也是零。成功时可读 `taskId`、`kind`、`state`、`revision`。需要标签、调度信息时继续使用 `TaskInfo`。
+
+`EventSnapshot.summaryAt(index)` 返回事件编号、类型、任务编号及任务变更的类型、状态和修订号。只在 `kind == XWORK_EVENT_TASK_UPDATED` 时解释任务变更字段。历史被截断时先检查 `historyLost`，重新取得任务快照。需要文本时用 `RuntimeEvent` 读取完整记录。
+
+以上数值在快照关闭后仍有效。索引越界或任务不存在时 `ok` 为假，其他字段为零。已关闭的快照不能再次查询。[快照测试](test/snapshot_values.xl)演示失效边界。用 `tools/check_xwork_bench.py --workload snapshot` 对照复用完整记录、按值读取和手写 C，每次测量都按位置和编号各查一次任务，再查一次事件。

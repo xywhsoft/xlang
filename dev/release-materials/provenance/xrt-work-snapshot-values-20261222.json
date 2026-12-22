@@ -1,0 +1,146 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xwork/test/snapshot_values.xl": "4b901282b6c78f69276b89dd38e3c5915abcac578f138282e320607b49da442b",
+    "lib/bindings/xwork/examples/task_progress.xl": "c0e1120b9277a101eefb0c3a249bba1777ae7bdc2ce7173e57aecc31df525394",
+    "lib/bindings/xwork/test/snapshot_threads.xl": "0c6940518d1f7d9bb11d1d3f2b739e1139c8af9fe600962f21ac7d80c8473631",
+    "lib/bindings/xwork/src/xwork.xl": "ae1b4634d8bcfe0810b10c6948187248967ed6b39bf46d129e59329bda2db4f8",
+    "lib/bindings/xwork/include/xlang_xwork_data.h": "6661ab135056fc2ea529ebed783ff15cad47b8b8a8f99832d9e3289ed28768b8",
+    "lib/bindings/xwork/examples/task_snapshot.xl": "9721c8519d229ad815efab7d44f559c67ad9a15bae38b1f5427a58ad8f3189f9",
+    "lib/bindings/xwork/examples/event_gap.xl": "236109f34d0f0ead26c9902defa46e4cdd08fb0d61b5c67f22bb3782e6569de1",
+    "lib/bindings/xwork/README.md": "14e8e66f2adf3c629d822b77ba49333a04eb930fe638fc911ae4df38db7e5cd0",
+    "lib/bindings/xwork/bench/workload.xl": "4c92d3a303b1e209feb52fdf5a65346a7b9fcb848e63378247ec9fa7f09e6699",
+    "lib/bindings/xwork/bench/reference.c": "d1db887f5aa96bdc0de276fbd9c07e1959f04f625ba90713fa7added74687adf",
+    "lib/bindings/xwork/bench/reference.h": "adf97536273f3bd8f59920a85e25c5cb6888a3e2238e2f16f78ddf1e82a22354",
+    "tools/check_xwork.py": "4d2a9434099d190daa6fb713060fa769d88232b5c8df67b123c4a8f53cc7aafb",
+    "tools/check_xwork_bench.py": "a3b8eef801d235fc1da82f9ef568dcfc22db82b7a45cf77b66a4340a96e4c799",
+    "tools/test_check_xwork.py": "da4524bd86f8622edef736156724313e9201fe513c8dc5f8e2903a1788ce7c08",
+    "dev/extlibs/portable.lock.json": "14c4bd3bed2185942bb84b5678ac62ab893cbb256af19a8d99f356a93038b827"
+  },
+  "windows": {
+    "languageFunctions": 198,
+    "constants": 148,
+    "toolTests": 15,
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "15c9bb91f1357d788da331f7a81f1a6e895b3ea07abe258005c1cf41b9678b0b",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "providers": {
+      "xhttp": {
+        "dynamic": "068c675cac93b2205dedf361fd62f0dada92e46f33fd9a8337d996df2d2e0f42",
+        "static": "3534ff19ec78e77df668dba9de5ab29d731f1617879563e93e0043995aad7202"
+      },
+      "xhttp-policy": {
+        "dynamic": "6f4ec8cbae40641169c22fc6a9778f6e7d30c650aee092587369741c9883b0a0",
+        "static": "b78213e4c95ced88ad18c797c92e9fd1604d0a7618f7c314b4733ae2a0616d27"
+      },
+      "xhttp-client": {
+        "dynamic": "866fde159245b6af7cac5c4d68d14038c486de0d6949be6c5784f4a858a402a3",
+        "static": "caa7c2ab28b26af54db41b541d99377021dca35464a6e693b5b59bb3b9eaf98c"
+      },
+      "xllm": {
+        "dynamic": "5ce9e4ea5bd274a7a516f6c4f13367e6edef6b348d836ce81ec1e9982b236016",
+        "static": "13bf10d01460ed520c8b89fd8a2c688ac4bc5a15d1a13eb2ce32bb094e537610"
+      },
+      "xllm-session": {
+        "dynamic": "0f550ac905b1564b0627ca60d8831ec03b31cb3a39b7ad2a3c062e0cc319873c",
+        "static": "38418a8bb02440fcf79b4c88c65f36ca254d7ded302f8891c0c50b328f9ec305"
+      },
+      "xwork": {
+        "dynamic": "f8d842135649f6b2fb1ee29cca6d5190295fa344d7940c2abe8292f7d994f6ed",
+        "static": "607323a70959739244a9db8069afecb7a9d47712fc401a1dd37b2aac8979df89"
+      }
+    },
+    "jit": 24,
+    "standalone": 24,
+    "shared": {
+      "static": "710a42034cf2cc4c028466d9c5bfb7627b8cf98e7e6b3ff0ed2a06bb0edb5e58",
+      "dynamic": "7173e596a4a5c39752951e4ca5c55cf602e2b0738e2926b985751441175307a6"
+    },
+    "costs": {
+      "snapshot": {
+        "static": {
+          "snapshot-row": {
+            "c": [
+              0.0664,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              5.4672,
+              0.0,
+              0.0
+            ]
+          },
+          "snapshot-value": {
+            "c": [
+              0.0664,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              1.3773,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "dynamic": {
+          "snapshot-row": {
+            "c": [
+              0.0695,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              5.2477,
+              0.0,
+              0.0
+            ]
+          },
+          "snapshot-value": {
+            "c": [
+              0.0672,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              1.5687,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      }
+    }
+  },
+  "scope": "XWORK task and event summaries with retained snapshots. Readers continue after runtime shutdown. Warm medians for task index, task ID and event index per iteration in microseconds, XRT allocations and reallocations. Retained rows reused outside measurement. Windows x64 only. Linux verification is tracked separately.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "rows317/audit1/package_abi.c": "b84263bdcd2861905014d2507cf7348f23a7be258dedc44ad679520f1ee2cd53",
+    "rows317/audit1/report.json": "b1a7d6f2681328975d78dba3d14d7f9d1e44b7e4479e93847f488d92bf3ebd28",
+    "rows317/bench2dynamic/snapshot-row/report.json": "4285ba7534c01a8400a12fe4897e4d05df2953856e71f9aa4aa6b21d9936a6f7",
+    "rows317/bench2dynamic/snapshot-row/samples.jsonl": "1677794a67657f80a3468604d57a5922727880a30b21913daa8f69ce97d42f4a",
+    "rows317/bench2dynamic/snapshot-value/report.json": "2b984cdd96e04f662d00c8d1dce708d37e60b6f92b54d39c02ff694e9a5e50a3",
+    "rows317/bench2dynamic/snapshot-value/samples.jsonl": "13c65dae57374f0a4c8dab544ed26f543e3b6b98ab4459b11994f748c4bb615c",
+    "rows317/bench2static/snapshot-row/report.json": "e3962cc640b8703d63265fd6b79ca611604fe94c7cf926819f4d52e323ba9900",
+    "rows317/bench2static/snapshot-row/samples.jsonl": "6d4d3d3cb99379abe967b3aaf576f42bac5ece1f3a66ec39ca3c79fda3ab1f05",
+    "rows317/bench2static/snapshot-value/report.json": "49a1d7d0d686ce8104f778e3e443ea6d56fc0c0b04facb69300316d71e0311d6",
+    "rows317/bench2static/snapshot-value/samples.jsonl": "83e8da0f740ac1fae860f1313393845518ead471f7c47c3f1110d20f3486ba0c",
+    "rows317/matrix.py": "f89dcce376457303661d9c05fa75696e3526ed3b1f75d184119f8a04767ad2eb",
+    "rows317/matrix1/native/report.json": "97195ac82079109c222cacec6da63b00f16384d147447964181a1c5b749f5d0a",
+    "rows317/matrix1/plain/report.json": "9854373d2c97101264b2e4a040019365b6b3f5cfde6cba9ae555e8b2348d7b9d",
+    "rows317/matrix1.log": "ba785085e36eed4004cfa3ae680dce52e844eb3283a20e296f2247440cb0da69",
+    "rows317/module1/report.json": "5215607fb3e4a3a7c2c4f3a48098af874b54359f175204859b04bc147174ddec",
+    "rows317/unit3.log": "3fd9350325bfe357b18849a6c101d6eb3e297b13e5c3fe950d4e31ecf0073b36"
+  }
+}
