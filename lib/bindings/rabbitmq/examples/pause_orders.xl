@@ -1,0 +1,31 @@
+import rabbitmq
+
+// Run via test/update_peer.py pressure. The peer sends a disk alarm during
+// confirm.select. Keep the order locally until the connection recovers.
+func sendOrder(rabbitmq.Connection worker, bytes order) as bool
+    worker.enablePublisherConfirms()
+    auto notice = worker.pollBlockNotice()
+    if worker.isBlocked() then
+        if notice != null and notice.blocked then
+            println("Orders paused")
+        end
+        auto change = worker.pollBlockNotice(5000)
+        if change == null or worker.isBlocked() then return false end
+    end
+    uint64 sequence = worker.publishTracked("", "orders", order)
+    auto receipt = worker.pollConfirmation(5000)
+    if receipt == null then throw RuntimeError "Publish outcome unknown" end
+    return receipt.sequence == sequence and receipt.acknowledged
+end
+
+func main(...)
+    int port = int(env.get("XLANG_RABBIT_UPDATE_PORT") ?? "0")
+    if port == 0 then throw ValueError "Run via test/update_peer.py pressure" end
+    auto worker = rabbitmq.connect("127.0.0.1", port, "fixture", "fixture")
+    try
+        if not sendOrder(worker, b"order-42") then throw RuntimeError "Order still pending" end
+        println("Order 42 confirmed after recovery")
+    finally
+        worker.close()
+    end
+end

@@ -1,3 +1,11 @@
+extern "xl_rabbit_is_blocked" @header("rabbitmq_binding_abi.h") @no_raise func _isBlocked(point connection) as c_int
+extern "xl_rabbit_poll_block" @header("rabbitmq_binding_abi.h") @no_raise @c_outputs(2,3,4) @c_output_view(4,"bytes") func _pollBlock(point connection, c_int timeoutMs) as (c_int,c_int,bytes)
+
+export class BlockNotice
+    bool blocked
+    bytes reason
+end
+
 export const c_int SASL_UNDEFINED = -1
 export const c_int SASL_PLAIN = 0
 export const c_int SASL_EXTERNAL = 1

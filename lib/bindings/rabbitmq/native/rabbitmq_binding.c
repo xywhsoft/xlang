@@ -90,8 +90,19 @@ typedef struct RabbitChannel {
     char error[256];
 } RabbitChannel;
 
+typedef struct RabbitBlockNotice {
+    struct RabbitBlockNotice *next;
+    int blocked;
+    size_t length;
+    uint8_t reason[UINT8_MAX];
+} RabbitBlockNotice;
+
 struct RabbitConnection {
     RabbitChannel primary;
+    RabbitBlockNotice *block_head;
+    RabbitBlockNotice *block_tail;
+    int blocked;
+    uint8_t block_reason[UINT8_MAX];
     amqp_connection_state_t connection;
     RabbitChannel *channels;
     unsigned int references;
@@ -180,7 +191,13 @@ static void disconnect(RabbitConnection *client)
 
 static void release_connection(RabbitConnection *client)
 {
-    if (--client->references == 0) free(client);
+    if (--client->references != 0) return;
+    while (client->block_head) {
+        RabbitBlockNotice *notice = client->block_head;
+        client->block_head = notice->next;
+        free(notice);
+    }
+    free(client);
 }
 
 static RabbitChannel **channel_slot(RabbitConnection *client, unsigned int number)
@@ -309,12 +326,47 @@ static int report(RabbitConnection *client, RabbitChannel *channel, amqp_rpc_rep
 
 static int dispatch_message_frame(RabbitChannel *channel, const amqp_frame_t *frame);
 
+/* The connection alarm can arrive while another channel awaits a reply
+ * or is part way through a delivery. Copy the short string before releasing
+ * channel zero's decoding pool. */
+static int queue_block_notice(RabbitConnection *client, amqp_method_t method)
+{
+    int blocked = method.id == AMQP_CONNECTION_BLOCKED_METHOD;
+    amqp_bytes_t reason = amqp_empty_bytes;
+    if (blocked) {
+        const amqp_connection_blocked_t *event = method.decoded;
+        if (!event || event->reason.len > UINT8_MAX || (event->reason.len && !event->reason.bytes))
+            return AMQP_STATUS_BAD_AMQP_DATA;
+        reason = event->reason;
+    }
+    RabbitBlockNotice *notice = calloc(1, sizeof(*notice));
+    if (!notice) return AMQP_STATUS_NO_MEMORY;
+    notice->blocked = blocked;
+    notice->length = reason.len;
+    if (reason.len) memcpy(notice->reason, reason.bytes, reason.len);
+    if (client->block_tail) client->block_tail->next = notice;
+    else client->block_head = notice;
+    client->block_tail = notice;
+    client->blocked = blocked;
+    return AMQP_STATUS_OK;
+}
+
 static int dispatch_frame(RabbitConnection *client, const amqp_frame_t *frame,
                           RabbitChannel *waiting, RabbitConfirmation *out)
 {
     int is_method = frame->frame_type == AMQP_FRAME_METHOD;
     amqp_method_t method = is_method ? frame->payload.method : (amqp_method_t){0};
     amqp_rpc_reply_t close_reply = {.reply_type = AMQP_RESPONSE_SERVER_EXCEPTION, .reply = method};
+    if (frame->channel == 0 && is_method &&
+        (method.id == AMQP_CONNECTION_BLOCKED_METHOD || method.id == AMQP_CONNECTION_UNBLOCKED_METHOD)) {
+        int status = queue_block_notice(client, method);
+        if (status != AMQP_STATUS_OK) {
+            transport_error(client, status);
+            return -1;
+        }
+        amqp_maybe_release_buffers_on_channel(client->connection, 0);
+        return 0;
+    }
     if (frame->channel == 0 && is_method && method.id == AMQP_CONNECTION_CLOSE_METHOD) {
         handle_reply(client, NULL, close_reply, 0);
         return -1;
@@ -416,7 +468,7 @@ static int append_property(amqp_pool_t *pool, const amqp_table_t *input,
 }
 
 static int prepare_client_properties(void *field, amqp_pool_t *pool, amqp_table_t *out,
-                                     amqp_table_entry_t *capabilities_entry, amqp_table_entry_t *cancellation)
+                                     amqp_table_entry_t *capabilities_entry)
 {
     amqp_table_t requested;
     if (!xl_rabbit_field_table(field, &requested)) return AMQP_STATUS_INVALID_PARAMETER;
@@ -427,17 +479,25 @@ static int prepare_client_properties(void *field, amqp_pool_t *pool, amqp_table_
     amqp_table_entry_t *capabilities = find_property(&requested, capabilities_entry->key);
     if (!capabilities) return append_property(pool, &requested, *capabilities_entry, out);
     if (capabilities->value.kind != AMQP_FIELD_KIND_TABLE) return AMQP_STATUS_INVALID_PARAMETER;
-    amqp_table_t existing = capabilities->value.value.table;
-    amqp_table_entry_t *cancel = find_property(&existing, cancellation->key);
-    if (cancel) {
-        if (cancel->value.kind != AMQP_FIELD_KIND_BOOLEAN) return AMQP_STATUS_INVALID_PARAMETER;
+    amqp_table_t merged = capabilities->value.value.table;
+    amqp_table_t defaults = capabilities_entry->value.value.table;
+    int changed = 0;
+    for (int i = 0; i < defaults.num_entries; ++i) {
+        amqp_table_entry_t *entry = find_property(&merged, defaults.entries[i].key);
+        if (entry) {
+            if (entry->value.kind != AMQP_FIELD_KIND_BOOLEAN) return AMQP_STATUS_INVALID_PARAMETER;
+            continue;
+        }
+        amqp_table_t extended;
+        int status = append_property(pool, &merged, defaults.entries[i], &extended);
+        if (status != AMQP_STATUS_OK) return status;
+        merged = extended;
+        changed = 1;
+    }
+    if (!changed) {
         *out = requested;
         return AMQP_STATUS_OK;
     }
-
-    amqp_table_t merged;
-    int status = append_property(pool, &existing, *cancellation, &merged);
-    if (status != AMQP_STATUS_OK) return status;
     size_t length = (size_t)requested.num_entries * sizeof(*requested.entries);
     amqp_table_entry_t *entries = amqp_pool_alloc(pool, length);
     if (!entries) return AMQP_STATUS_NO_MEMORY;
@@ -451,18 +511,20 @@ static amqp_rpc_reply_t login(RabbitConnection *client, const char *vhost, const
                               const xl_rabbit_connection_options *options, int mechanism, const char *identity,
                               void *client_properties)
 {
-    amqp_table_entry_t cancellation = {
-        .key = amqp_cstring_bytes("consumer_cancel_notify"),
-        .value = {.kind = AMQP_FIELD_KIND_BOOLEAN, .value.boolean = 1},
+    amqp_table_entry_t defaults[] = {
+        {.key = amqp_cstring_bytes("consumer_cancel_notify"),
+         .value = {.kind = AMQP_FIELD_KIND_BOOLEAN, .value.boolean = 1}},
+        {.key = amqp_cstring_bytes("connection.blocked"),
+         .value = {.kind = AMQP_FIELD_KIND_BOOLEAN, .value.boolean = 1}},
     };
     amqp_table_entry_t capabilities = {
         .key = amqp_cstring_bytes("capabilities"),
-        .value = {.kind = AMQP_FIELD_KIND_TABLE, .value.table = {1, &cancellation}},
+        .value = {.kind = AMQP_FIELD_KIND_TABLE, .value.table = {2, defaults}},
     };
     amqp_pool_t pool;
     init_amqp_pool(&pool, 4096);
     amqp_table_t properties;
-    int status = prepare_client_properties(client_properties, &pool, &properties, &capabilities, &cancellation);
+    int status = prepare_client_properties(client_properties, &pool, &properties, &capabilities);
     amqp_rpc_reply_t reply = {.reply_type = AMQP_RESPONSE_LIBRARY_EXCEPTION, .library_error = status};
     if (status == AMQP_STATUS_OK) {
         if (mechanism == AMQP_SASL_METHOD_EXTERNAL) {
@@ -1558,6 +1620,47 @@ static int message_wait(RabbitConnection *client, uint64_t start, int timeout_ms
             ? 0 : -1;
     }
     return elapsed < (uint64_t)timeout_ms ? timeout_ms - (int)elapsed : -1;
+}
+
+API int xl_rabbit_is_blocked(void *handle)
+{
+    RabbitConnection *client = ((RabbitChannel *)handle)->client;
+    return client->connection ? client->blocked : -1;
+}
+
+static int poll_block(void *handle, int timeout_ms, int *blocked, xbytesview *reason)
+{
+    RabbitConnection *client = ((RabbitChannel *)handle)->client;
+    *blocked = 0;
+    *reason = (xbytesview){client->block_reason, 0};
+    if (timeout_ms < 0) return -1;
+    if (!client->block_head) {
+        uint64_t start;
+        if (!client->connection) return -1;
+        if (!monotonic_ms(&start)) return -2;
+        int remaining = timeout_ms;
+        for (;;) {
+            int status = pump_message_frame(client, remaining);
+            if (status <= 0) return status;
+            if (client->block_head) break;
+            remaining = message_wait(client, start, timeout_ms);
+            if (remaining == -2) return -2;
+            if (remaining < 0) return 0;
+        }
+    }
+    RabbitBlockNotice *notice = client->block_head;
+    client->block_head = notice->next;
+    if (!client->block_head) client->block_tail = NULL;
+    *blocked = notice->blocked;
+    if (notice->length) memcpy(client->block_reason, notice->reason, notice->length);
+    *reason = (xbytesview){client->block_reason, notice->length};
+    free(notice);
+    return 1;
+}
+
+API void xl_rabbit_poll_block(void *handle, int timeout_ms, int *status, int *blocked, xbytesview *reason)
+{
+    *status = poll_block(handle, timeout_ms, blocked, reason);
 }
 
 API int xl_rabbit_consumer_poll(void *handle, int timeout_ms, void **out)

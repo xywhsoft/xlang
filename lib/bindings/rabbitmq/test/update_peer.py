@@ -88,6 +88,28 @@ def stall(conn, stream):
         raise ValueError('Expected the client to disconnect on RPC timeout')
 
 
+def pressure(conn, stream):
+    """Interleave connection alarms with a channel RPC and a publish confirmation."""
+    expect(stream, 1, 85, 10)
+    send(conn, 0, 10, 60, short(b'disk\0limit'))
+    send(conn, 1, 85, 11)
+    send(conn, 0, 10, 61)
+    expect(stream, 1, 60, 40)
+    for expected in (2, 3):
+        kind, channel, length = unpack('>BHI', read(stream, 7))
+        if kind != expected or channel != 1 or length > 4096:
+            raise ValueError('Expected a small content header and body')
+        payload = read(stream, length)
+        if read(stream, 1) != b'\xce' or (kind == 3 and payload != b'order-42'):
+            raise ValueError('Unexpected order payload')
+    send(conn, 0, 10, 60, short(b''))
+    send(conn, 0, 10, 61)
+    send(conn, 1, 60, 80, pack('>QB', 1, 0))
+    # Keep the connection alive while the client verifies a zero-timeout poll.
+    if stream.read(1):
+        raise ValueError('Unexpected data after publish confirmation')
+
+
 def serve(listener, handlers, errors):
     try:
         for handler in handlers:
@@ -101,9 +123,9 @@ def serve(listener, handlers, errors):
 
 
 def main():
-    scenarios = {'worker': (worker,), 'test': (refusal, drop, stall)}
+    scenarios = {'worker': (worker,), 'test': (refusal, drop, stall), 'pressure': (pressure,)}
     if len(sys.argv) < 3 or sys.argv[1] not in scenarios:
-        raise SystemExit('Usage: python test/update_peer.py worker|test COMMAND ...')
+        raise SystemExit('Usage: python test/update_peer.py worker|test|pressure COMMAND ...')
     errors = []
     with socket.socket() as listener:
         listener.bind(('127.0.0.1', 0))

@@ -774,6 +774,9 @@ def main():
                           'test/protocol_delivery.xl': 'RabbitMQ protocol delivery ok',
                           'test/protocol_errors.xl': 'RabbitMQ protocol error handling ok',
                           'test/protocol_envelope.xl': 'RabbitMQ protocol envelope ok'})
+        if 'test/block_notices.xl' in coverage:
+            cases.update({'test/block_notices.xl': 'RabbitMQ connection alarms and confirmations ok',
+                          'examples/pause_orders.xl': 'Orders paused\nOrder 42 confirmed after recovery'})
         if 'test/confirmations.xl' in coverage:
             cases.update({'test/confirmations.xl': 'RabbitMQ grouped and out-of-order confirms ok',
                           'test/publisher_batch.xl': 'RabbitMQ publisher batch and returned deliveries ok',
@@ -1893,6 +1896,8 @@ def main():
             if case == 'test/rocksdb_restart.xl':
                 interrupt_prepared_writer([cli, 'run', source], run_env, cli.parent, args.timeout)
             prefix = []
+            if args.name == 'rabbitmq' and case in ('test/block_notices.xl', 'examples/pause_orders.xl'):
+                prefix = [sys.executable, package / 'test/update_peer.py', 'pressure']
             if args.name == 'rabbitmq' and case in ('test/update_secret.xl', 'examples/renew_worker.xl'):
                 scenario = 'test' if case.startswith('test/') else 'worker'
                 prefix = [sys.executable, package / 'test/update_peer.py', scenario]

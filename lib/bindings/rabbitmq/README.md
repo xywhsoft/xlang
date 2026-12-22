@@ -88,7 +88,9 @@ python test/update_peer.py test xl run test/update_secret.xl
 它可分别设置建连、AMQP 握手和 RPC 超时，以及协商用的频道上限、帧上限和心跳。
 超时单位为毫秒，`-1` 等待到操作结束或底层连接报错。心跳单位为秒。
 `Connection.info()` 返回协商值和拥有独立寿命的客户端及服务端属性表。
-`clientProperties` 可增加或覆盖客户端属性。能力表缺少 `consumer_cancel_notify` 时自动开启它。
+`clientProperties` 可增加或覆盖客户端属性。客户端默认声明 `consumer_cancel_notify`
+和 `connection.blocked`。传入的 `capabilities` 表可单独将其中任意一项设为布尔值
+`false`。合并不会改动原表，非布尔选项会使连接失败。
 
 给 `options.tls` 赋值后启用 TLS。默认检查 CA 链及主机名，允许 TLS 1.2 至 1.3，
 使用 OpenSSL 的默认信任路径，也可用 `caFile` 指定 CA 证书。
@@ -233,6 +235,31 @@ RabbitMQ 4.0.5 在经典队列上支持全频道预取，忽略 `noLocal`，并�
 broker 关闭频道前已收到的完整退回仍可读取。RabbitMQ 4.0.5 对 `immediate=true` 返回协议错误。
 [RabbitMQ 发布者](https://www.rabbitmq.com/docs/publishers) ·
 [RabbitMQ 发布者确认](https://www.rabbitmq.com/docs/confirms)
+
+## 连接阻塞与恢复
+
+broker 可能在内存或磁盘不足时暂停读取发布连接。在收到阻塞通知后保留待发订单，
+等恢复通知到达再继续。用以下命令在候选包目录中运行[订单暂停范例](examples/pause_orders.xl)。
+
+```sh
+python test/update_peer.py pressure xl run examples/pause_orders.xl
+```
+
+范例使用本机回环协议夹具。它在开启发布确认时报告磁盘告警，在确认订单前再发送
+一对阻塞和恢复通知。预期输出为 `Orders paused` 和 `Order 42 confirmed after recovery`。
+无需让真实服务器耗尽资源。
+
+- `Connection.pollBlockNotice(timeoutMs=0)` 按接收顺序取一条通知。超时返回
+  `null`。每条 `BlockNotice` 的 `blocked` 为真时表示阻塞，`reason` 保存原始字节，
+  可以为空或包含零字节。恢复通知的 `blocked` 为假，原因长度为零。取出的对象在连接
+  关闭后仍然有效。显式关闭会释放未读通知。
+- `Connection.isBlocked()` 返回最近已分发的状态，初始为假。它不读套接字。
+  等待消费消息、退回或发布确认也会分发通知。连着收到阻塞与恢复后，当前状态可能
+  已经恢复，而通知队列中仍然有较早的阻塞记录。同步 RPC 暂存的帧在后续轮询时处理。
+- 客户端没有后台读取线程。订阅通知时需定期轮询，避免未取出的记录累积。
+  状态只能辅助安排发布，无法保证下一次写入一定成功。发布确认超时也无法判定
+  是否需要重发。低层 `ProtocolConnection` 继续把这些方法作为普通协议帧交给调用方。
+  回环测试覆盖帧交错，独立 broker 用于正常流量，未触发真实磁盘或内存告警。
 
 ## 一批消息的发布结果
 

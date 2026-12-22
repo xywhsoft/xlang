@@ -126,6 +126,67 @@ static void check_returns(void)
     puts("RabbitMQ return frame timeout, reply metadata and allocation cleanup ok");
 }
 
+static void check_block_notices(void)
+{
+    RabbitConnection client = {0};
+    RabbitConsumer consumer;
+    setup(&client, &consumer);
+    client.primary.confirming = 1;
+    char reason[UINT8_MAX];
+    memset(reason, 'x', sizeof(reason));
+    reason[1] = 0;
+    amqp_connection_blocked_t blocked = {.reason = {sizeof(reason), reason}};
+    amqp_basic_deliver_t delivery = {.consumer_tag = {1, "x"}, .delivery_tag = 1};
+    amqp_basic_properties_t properties = {0};
+    amqp_basic_ack_t ack = {.delivery_tag = 42};
+    const amqp_frame_t frames[] = {
+        {.frame_type = AMQP_FRAME_METHOD, .channel = 1, .payload.method = {AMQP_BASIC_DELIVER_METHOD, &delivery}},
+        {.frame_type = AMQP_FRAME_METHOD, .channel = 0, .payload.method = {AMQP_CONNECTION_BLOCKED_METHOD, &blocked}},
+        {.frame_type = AMQP_FRAME_HEADER, .channel = 1,
+         .payload.properties = {.class_id = AMQP_BASIC_CLASS, .body_size = 3, .decoded = &properties}},
+        {.frame_type = AMQP_FRAME_METHOD, .channel = 0, .payload.method = {AMQP_CONNECTION_UNBLOCKED_METHOD, NULL}},
+        {.frame_type = AMQP_FRAME_BODY, .channel = 1, .payload.body_fragment = {3, "box"}},
+        {.frame_type = AMQP_FRAME_METHOD, .channel = 1, .payload.method = {AMQP_BASIC_ACK_METHOD, &ack}},
+    };
+    void *item;
+    set_script(frames, 5);
+    assert(xl_rabbit_consumer_poll(&consumer, 100, &item) == 1 && item);
+    const RabbitDelivery *message = item;
+    assert(message->tag == 1 && message->content.body.len == 3);
+    assert(!memcmp(message->content.body.bytes, "box", 3));
+    xl_rabbit_dispose(item);
+    assert(!xl_rabbit_is_blocked(&client.primary));
+    reason[0] = 'z';
+    int status, active;
+    xbytesview text;
+    xl_rabbit_poll_block(&client.primary, 0, &status, &active, &text);
+    assert(status == 1 && active && text.Size == UINT8_MAX && !memcmp(text.Data, "x\0x", 3));
+    xl_rabbit_poll_block(&client.primary, 0, &status, &active, &text);
+    assert(status == 1 && !active && !text.Size && text.Data);
+    assert(!client.block_head && !client.block_tail);
+    set_script(frames + 5, 1);
+    xl_rabbit_poll_block(&client.primary, 100, &status, &active, &text);
+    assert(!status && !text.Size && text.Data);
+    RabbitConfirmation confirmed;
+    assert(poll_confirmation(&client.primary, 0, &confirmed) == 1 && confirmed.sequence == 42);
+
+    set_script(frames + 1, 1);
+    fail_object = 1;
+    xl_rabbit_poll_block(&client.primary, 100, &status, &active, &text);
+    fail_object = 0;
+    assert(status == -1 && !client.connection && !client.block_head && !client.block_tail);
+    assert(xl_rabbit_is_blocked(&client.primary) < 0);
+
+    RabbitConnection *owned = calloc(1, sizeof(*owned));
+    assert(owned);
+    setup(owned, &consumer);
+    owned->references = 1;
+    assert(dispatch_frame(owned, &frames[1], NULL, NULL) == 0);
+    assert(dispatch_frame(owned, &frames[3], NULL, NULL) == 0);
+    xl_rabbit_close(&owned->primary);
+    puts("RabbitMQ alarms, interleaved delivery and pending cleanup ok");
+}
+
 int main(void)
 {
     char route[] = "key";
@@ -188,6 +249,7 @@ int main(void)
     }
 
     puts("RabbitMQ consumer frame timeout, ownership and allocation cleanup ok");
+    check_block_notices();
     check_returns();
     return 0;
 }

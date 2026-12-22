@@ -362,7 +362,7 @@ def main():
 
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
-    default_versions = {'freetype': '2.25.0', 'libusb': '2.20.0', 'pdf': '2.17.0', 'rabbitmq': '2.18.0',
+    default_versions = {'freetype': '2.25.0', 'libusb': '2.20.0', 'pdf': '2.17.0', 'rabbitmq': '2.19.0',
                         'sciter': '2.33.0', 'webview': '2.14.0', 'mysql': '2.25.1', 'glad': '2.1.4',
                         'imgui': '2.25.0', 'mongodb': '2.39.0', 'jieba': '2.16.0'}
     if args.name == 'glad' and glad_version == '4.6':
@@ -703,6 +703,7 @@ def main():
                                               'examples/protocol_inbox.xl', 'test/protocol_delivery.xl',
                                               'test/protocol_errors.xl', 'test/protocol_envelope.xl',
                                               'test/handshake.xl', 'test/flow.xl',
+                                              'test/block_notices.xl', 'examples/pause_orders.xl',
                                               'test/confirmations.xl', 'test/publisher_batch.xl',
                                               'examples/dispatch_batch.xl',
                                               'test/tcp_ownership.xl', 'examples/check_broker.xl',

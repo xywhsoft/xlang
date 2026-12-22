@@ -179,6 +179,28 @@ export class Channel
         if status != 0 then throw RuntimeError _fieldError(status) end
     end
 
+    protected func primaryBlocked() as bool
+        point conn = self.present()
+        c_int state = _isBlocked(conn)
+        if state < 0 then throw RuntimeError _connectionError(conn) end
+        return state != 0
+    end
+
+    protected func primaryBlockNotice(int timeoutMs) as BlockNotice?
+        if timeoutMs < 0 or timeoutMs > 2147483647 then
+            throw ValueError "Invalid RabbitMQ block notification timeout"
+        end
+        point conn = self.present()
+        auto status, blocked, reason = _pollBlock(conn, c_int(timeoutMs))
+        if status == 0 then return null end
+        if status == -2 then throw RuntimeError "Unable to read the RabbitMQ message clock" end
+        if status < 0 then throw RuntimeError _connectionError(conn) end
+        auto result = BlockNotice()
+        result.blocked = blocked != 0
+        result.reason = reason
+        return result
+    end
+
     protected func primaryFailure() as Failure?
         return _terminalFailure(self.present(), true)
     end
@@ -553,6 +575,15 @@ export class Connection extends Channel
 
     func setRpcTimeout(int milliseconds)
         self.changeRpcTimeout(milliseconds)
+    end
+
+    // The latest dispatched connection alarm, without reading the socket.
+    func isBlocked() as bool
+        return self.primaryBlocked()
+    end
+
+    func pollBlockNotice(int timeoutMs = 0) as BlockNotice?
+        return self.primaryBlockNotice(timeoutMs)
     end
 
     func connectionFailure() as Failure?

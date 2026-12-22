@@ -15,7 +15,8 @@ func main(...) as int
     options.channelMax = uint16(2)
     options.frameMax = 4096
     options.heartbeat = uint16(3)
-    auto custom = rabbitmq.Field.table(["sample"], [rabbitmq.Field.boolean(true)])
+    auto custom = rabbitmq.Field.table(["sample", "connection.blocked"],
+        [rabbitmq.Field.boolean(true), rabbitmq.Field.boolean(false)])
     options.clientProperties = rabbitmq.Field.table(["connection_name", "capabilities"],
         [rabbitmq.Field.utf8("xlang configured connection"), custom])
     auto owner = rabbitmq.connectWithOptions("127.0.0.1", port, user, password, options)
@@ -33,7 +34,9 @@ func main(...) as int
     assert find(client, "connection_name").asText() == "xlang configured connection"
     auto cap = find(client, "capabilities")
     assert find(cap, "sample").asBoolean() and find(cap, "consumer_cancel_notify").asBoolean()
-    assert custom.count() == 1, "client property merge retains the caller's table"
+    assert not find(cap, "connection.blocked").asBoolean()
+    assert not owner.isBlocked() and owner.pollBlockNotice() == null
+    assert custom.count() == 2, "client property merge retains the caller's table"
     channel.close()
     owner.close()
     assert find(server, "product").asText() == "RabbitMQ" and string.byteLen(find(server, "version").asText()) > 0

@@ -1,0 +1,58 @@
+import rabbitmq
+
+func find(rabbitmq.Field table, string name) as rabbitmq.Field
+    for index in range(table.count())
+        if table.key(index) == name then return table.element(index) end
+    end
+    throw RuntimeError ("RabbitMQ connection property missing " + name)
+end
+func checkTimeout(rabbitmq.Connection worker, int timeoutMs)
+    bool refused = false
+    try
+        worker.pollBlockNotice(timeoutMs)
+    catch ValueError
+        refused = true
+    end
+    assert refused
+end
+
+func main(...)
+    int port = int(env.get("XLANG_RABBIT_UPDATE_PORT") ?? "0")
+    if port == 0 then throw ValueError "Run via test/update_peer.py pressure" end
+    auto worker = rabbitmq.connect("127.0.0.1", port, "fixture", "fixture")
+    auto props = worker.info().clientProperties
+    if props == null then throw RuntimeError "Client capabilities missing" end
+    auto cap = find(props, "capabilities")
+    assert find(cap, "connection.blocked").asBoolean() and find(cap, "consumer_cancel_notify").asBoolean()
+    checkTimeout(worker, -1)
+    checkTimeout(worker, 2147483648)
+    assert not worker.isBlocked() and worker.pollBlockNotice() == null
+    worker.enablePublisherConfirms()
+    auto paused = worker.pollBlockNotice(5000)
+    if paused == null then throw RuntimeError "Missing block alarm" end
+    assert paused.blocked and worker.isBlocked() and paused.reason == b"disk\0limit"
+    auto ready = worker.pollBlockNotice(5000)
+    if ready == null then throw RuntimeError "Missing recovery" end
+    assert not ready.blocked and ready.reason.length == 0 and not worker.isBlocked()
+    uint64 sent = worker.publishTracked("", "orders", b"order-42")
+    auto reply = worker.pollConfirmation(5000)
+    if reply == null then throw RuntimeError "Missing publisher confirmation" end
+    assert sent == 1 and reply.acknowledged and reply.sequence == sent
+    // Two notifications were dispatched while waiting for the confirmation.
+    assert not worker.isBlocked()
+    auto empty = worker.pollBlockNotice()
+    auto resumed = worker.pollBlockNotice()
+    if empty == null or resumed == null then throw RuntimeError "Missing alarm pair" end
+    assert empty.blocked and empty.reason.length == 0 and not resumed.blocked
+    assert worker.pollBlockNotice() == null and worker.pollBlockNotice(10) == null
+    worker.close()
+    assert paused.reason == b"disk\0limit"
+    bool closed = false
+    try
+        worker.pollBlockNotice()
+    catch RuntimeError
+        closed = true
+    end
+    assert closed
+    println("RabbitMQ connection alarms and confirmations ok")
+end
