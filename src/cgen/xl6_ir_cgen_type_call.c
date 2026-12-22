@@ -659,7 +659,7 @@ static int xl6IrCgenEmitWitnessNativeCall(XL6_Output* out, const XL6_IrModule* m
     int arrays=xl6IrCgenArraysBegin(out,module,target,NULL,scope);if(arrays<0)return 0;
     int views = xl6IrCgenForeignViewsBegin(out, module, target, NULL, NULL, scope, XL6_CGEN_VIEW_CHECKED, false);
     int cstrings = xl6IrCgenPrepareTerminatedStrings(out, module,target, NULL, scope);
-    int bytes = xl6IrCgenPrepareBytesViews(out, target, NULL);
+    int bytes = xl6IrCgenPrepareBytesViews(out, module, target, NULL);
     int spans=xl6IrCgenForeignSpansBegin(out,module,target,NULL,scope);
     if(spans<0)return 0;
     int regions=xl6IrCgenForeignRegionsBegin(out,module,target,NULL,scope);
@@ -1178,7 +1178,7 @@ static int xl6IrCgenEmitDirectCall(
     int viewsPrepared=xl6IrCgenForeignViewsBegin(out,module,target,module->operands+instruction->firstOperand,
         NULL,nativeScope,viewMode,freshViewScope);
     int cstringsPrepared=xl6IrCgenPrepareTerminatedStrings(out,module,target,module->operands+instruction->firstOperand,nativeScope);
-    int bytesPrepared=xl6IrCgenPrepareBytesViews(out,target,module->operands+instruction->firstOperand);
+    int bytesPrepared=xl6IrCgenPrepareBytesViews(out,module,target,module->operands+instruction->firstOperand);
     int spansPrepared=xl6IrCgenForeignSpansBegin(out,module,target,module->operands+instruction->firstOperand,nativeScope);
     if(spansPrepared<0)return 0;
     int regionsPrepared=xl6IrCgenForeignRegionsBegin(out,module,target,module->operands+instruction->firstOperand,nativeScope);

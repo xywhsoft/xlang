@@ -45,7 +45,25 @@ int main(int argc,char** argv)
         node->foreignCall.borrowedViewResult=XL6_FOREIGN_VIEW_RESULT_TEXT;refused(module);node->foreignCall=facts;
         node->foreignCall.borrowedViewResult=(XL6_ForeignBorrowedViewResult)3;refused(module);node->foreignCall=facts;
     }
-    assert(inputs>=2 && results>=3 && xl6IrVerifyModule(module,NULL));
+    /* Identical payloads cannot stand in for a different explicit argument.
+     * A static span must come from the literal bound at this call site. */
+    XL6_IrInstruction* first=NULL;
+    unsigned checked=0;
+    for(size_t i=0;i<module->instructionCount;++i){
+        XL6_IrInstruction* literal=&module->instructions[i];
+        if(literal->runtimeOp!=XL6_IR_RUNTIME_STATIC_BYTES_VIEW || literal->immediateSize!=2 ||
+           literal->immediateData[0]!=0xff || literal->immediateData[1]!=0)continue;
+        if(!first){first=literal;continue;}
+        if(literal->origin==first->origin)continue;
+        XL6_IrNodeId original=literal->origin;
+        literal->origin=first->origin;
+        assert(xl6IrStaticBytesViewInstructionCompatible(module,literal));
+        refused(module);
+        literal->origin=original;
+        ++checked;
+        break;
+    }
+    assert(checked && inputs>=2 && results>=3 && xl6IrVerifyModule(module,NULL));
     printf("bytes view: inputs=%u results=%u mutations=%u zero-output=%u\n",inputs,results,mutations,mutations*2);
     xl6CompileUnitFree(&unit);return 0;
 }

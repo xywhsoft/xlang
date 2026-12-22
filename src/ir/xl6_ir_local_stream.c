@@ -2920,6 +2920,32 @@ int xl6IrStaticBytesViewInstructionCompatible(const XL6_IrModule* module, const 
         ins->immediateSize == size && (!size || (ins->immediateData && !memcmp(ins->immediateData, data, size)));
 }
 
+/* Only the normalized literal at this exact call/parameter can replace
+ * a managed bytes argument. No stored view or other producer is eligible. */
+static bool xl6IrDirectBytesLiteral(const XL6_IrModule* module, const XL6_IrInstruction* call,
+    size_t parameter, const XL6_IrInstruction* input)
+{
+    if (!input || input->runtimeOp != XL6_IR_RUNTIME_STATIC_BYTES_VIEW ||
+        call->kind != XL6_IR_INSTR_CALL || !xl6IrStaticBytesViewInstructionCompatible(module, input))
+        return false;
+    const XL6_IrCallTarget* target = xl6IrCallTargetGet(module, call->targetSymbol);
+    const XL6_IrCallSite* site = xl6IrCallSiteGet(module, call->origin);
+    const XL6_IrNode* literal = xl6IrNodeGet(module, input->origin);
+    if (!target || target->kind != XL6_IR_CALL_TARGET_EXTERN_C || parameter >= target->parameterCount ||
+        !site || site->targetSymbol != target->symbol || !literal || literal->sourceKind != XL6_AST_BYTES ||
+        literal->storageType != target->parameterTypes[parameter] ||
+        target->parameterAbis[parameter] != XL6_IR_PARAMETER_ABI_BORROW ||
+        target->parameterPhysicalAbis[parameter] != XL6_IR_CALL_PARAMETER_PHYSICAL_BYTES_VIEW_BORROW ||
+        target->parameterConstraintAbis[parameter]) return false;
+    const size_t offset = site->receiver != XL6_IR_NODE_INVALID ? 1 : 0;
+    for (size_t i = 0; i < site->argumentCount; ++i) {
+        const XL6_IrCallArgument* arg = xl6IrCallSiteEvaluationArgument(module, site, i);
+        if (arg && arg->source == XL6_IR_CALL_ARGUMENT_EXPLICIT && arg->parameter + offset == parameter)
+            return arg->expression == input->origin;
+    }
+    return false;
+}
+
 XL6_IrTypeId xl6IrTypeInternStaticBytesView(XL6_IrModule* module)
 {
     for (size_t i = 0; i < module->types.count; ++i)
@@ -5031,6 +5057,7 @@ static int xl6IrVerifyLocalStreams(const XL6_IrModule* module, XL6_DiagList* dia
             const XL6_IrType* inputType = input ? xl6IrTypeGet(&module->types, input->type) : NULL;
             const bool staticInput = inputType && inputType->cAbi == XL6_IR_C_ABI_STATIC_BYTES_VIEW;
             if (staticInput && staticView && span && i->kind == XL6_IR_INSTR_STORE) continue;
+            if (staticInput && xl6IrDirectBytesLiteral(module, i, p, input)) continue;
             if (staticInput || (input && input->kind == XL6_IR_INSTR_LOAD &&
                 (xl6IrLocalReadSpanStorageInitializer(module, xl6IrStorageGet(module, input->targetSymbol)) ||
                  xl6IrLocalLinesLoopItemStorage(module, xl6IrStorageGet(module, input->targetSymbol)) ||

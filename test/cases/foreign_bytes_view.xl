@@ -57,12 +57,22 @@ func rejectedMode(c_int mode) as bool
     end
     return rejected
 end
-func main(...) as int
+// Keep exact process-wide allocation counters ahead of all async work.
+func checkByteViews()
     bytes input = b"\xff\x00\x80\x01"
     beginCheck()
     expect(c_int(sizeWrapper(input)), 4)
     expect(unchanged(), 1)
+    beginCheck()
+    expect(c_int(byteSize(b"\x00\xff")), 2)
     expect(c_int(pairSize(input, b"")), 4)
+    expect(c_int(pairSize(second=b"\x00", first=b"\xff\x80")), 3)
+    expect(unchanged(), 1)
+    beginCheck()
+    bytes literalCopy = echo(b"\xff\x00")
+    expect(allocations(), 1)
+    literalCopy[0] = 0
+    assert echo(b"\xff\x00")[0] == 255
     beginCheck()
     bytes copy = echo(input)
     expect(allocations(), 1)
@@ -139,6 +149,9 @@ func main(...) as int
     end
     resetFailures()
     assert rejected
+end
+func main(...) as int
+    bytes input = b"\xff\x00\x80\x01"
     int count = 0
     for item in stream(input)
         if count == 0 then assert item == input end
@@ -148,5 +161,6 @@ func main(...) as int
     assert count == 2
     return 0
 end
+checkByteViews()
 bytes resumed = await after(ready(), b"\xff\x00\x80")
 assert resumed == b"\xff\x00\x80"

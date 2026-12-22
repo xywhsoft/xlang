@@ -51465,6 +51465,7 @@ static int xl6IrVerifyModuleIndexed(const XL6_IrModule* module, XL6_DiagList* di
                                 module, callee, operand);
                         char borrowFailure[256];
                         borrowFailure[0] = '\0';
+                        if (xl6IrDirectBytesLiteral(module, instruction, operand, argument)) continue;
                         if ( physicalField != NULL ) {
                             XL6_IrRuntimeOp expectedProjection =
                                 physicalField->nativeDestroySymbol != 0

@@ -205,7 +205,7 @@ static int xl6IrCgenEmitDispatchWitness(
         target->errorPhysicalAbi != XL6_IR_CALL_ERROR_PHYSICAL_RESULT_CARRIER)
         return xl6IrCgenDiag(diags, module, target->declaration,
             "XLIR dispatch witness outcome adapter is unresolved");
-    int bytesPrepared=target->kind==XL6_IR_CALL_TARGET_EXTERN_C ? xl6IrCgenPrepareBytesViews(out,target,NULL) : 0;
+    int bytesPrepared=target->kind==XL6_IR_CALL_TARGET_EXTERN_C ? xl6IrCgenPrepareBytesViews(out,module,target,NULL) : 0;
     int owned=target->resultConversionAbi==XL6_IR_CALL_RESULT_CONVERSION_OWNED_STRING_TAKE;
     if (lift) {
         xl6OutputPrintf(out, "%s result = {0}; result.ok = true; ", xl6IrCgenErrorResultType(module, returnType));

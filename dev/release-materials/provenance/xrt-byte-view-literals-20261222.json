@@ -1,0 +1,280 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "src/ir/xl6_ir_lower.c": "a053f3d92ca1c2cca3b927b023dcc63d9cda7f76ac07427d8aed99f2c2ad9da9",
+    "src/ir/xl6_ir_local_stream.c": "9ca05339a92effef6f28692389045e9d426587b13ad233fb9b185d7395e6a5e9",
+    "src/ir/xl6_ir.c": "f1d13bdf84f27c8472a986cfef2769ed85e66cdb79c54b3feb65ea0b61536514",
+    "src/cgen/xl6_ir_cgen_type_definitions.c": "091936c533d477310a0784522c278da7eb068893af6f620233c50fc33d847018",
+    "src/cgen/xl6_ir_cgen_type_call.c": "87e6723508869a41d9243940c77d193afe3fa12ee8e8c089346a3d009b55090d",
+    "src/cgen/xl6_ir_cgen_dispatch_persistence.c": "d6bb1d1d9ceee8aebbb7f247e0a9d204e33d331a68f78bcb664ee832eaff2279",
+    "test/cases/foreign_bytes_view.xl": "3329fdecbc2dc507334c5b376d1d048e91c5bcf45597768335fa5d27d7b6cba1",
+    "test/cases/foreign_bytes_view_ir.c": "bdc7bcd9b11a911ee312940360f6e83d8b4cd6acaf64bd5ba67f4147db3f8aa6"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "32d4c88fcb0c9bd90f395275ae5ec536c7a4e0fef74e5ef064ded86b43822923",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110"
+    },
+    "compiledSuites": {
+      "regeneratedNumeric": {
+        "driverSha256": "2518b9e8c3a2505110976218feb9605d9e2b00dc10fb82b056d74e05ba92cef6",
+        "compiled": 1530,
+        "steps": 36,
+        "negative": 12,
+        "optimizations": [
+          "O0",
+          "O2"
+        ],
+        "invalidIrPerLevel": 99,
+        "noOutputChecksPerLevel": 198,
+        "persistenceMutationsPerLevel": 482
+      },
+      "symbolic": {
+        "driverSha256": "0dbc13a6e21e435e48e3fb0ad8dd1e887df4769cf673c0549abda0935c552053",
+        "compiled": 1530,
+        "steps": 36,
+        "negative": 12,
+        "optimizations": [
+          "O0",
+          "O2"
+        ],
+        "invalidIrPerLevel": 99,
+        "noOutputChecksPerLevel": 198,
+        "persistenceMutationsPerLevel": 482
+      }
+    },
+    "foreground": {
+      "jit": 1,
+      "standalone": 1,
+      "staticArguments": 6,
+      "imageSha256": "7b0b765491070cceb36a08a0129aa9f693b962eda998d2b7633c481d3468883b"
+    },
+    "pairs": 9,
+    "warm": 256,
+    "steady": {
+      "prior": {
+        "static": {
+          "info": {
+            "c": [
+              0.1633,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              5.5543,
+              3.0,
+              0.0
+            ]
+          },
+          "full": {
+            "c": [
+              0.157,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              32.6902,
+              13.0,
+              0.0
+            ]
+          }
+        },
+        "dynamic": {
+          "info": {
+            "c": [
+              0.1586,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              5.7508,
+              3.0,
+              0.0
+            ]
+          },
+          "full": {
+            "c": [
+              0.1559,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              33.1734,
+              13.0,
+              0.0
+            ]
+          }
+        }
+      },
+      "candidate": {
+        "static": {
+          "info": {
+            "c": [
+              0.1574,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              1.5449,
+              0.0,
+              0.0
+            ]
+          },
+          "full": {
+            "c": [
+              0.1523,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              28.7996,
+              10.0,
+              0.0
+            ]
+          }
+        },
+        "dynamic": {
+          "info": {
+            "c": [
+              0.1531,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              1.5609,
+              0.0,
+              0.0
+            ]
+          },
+          "full": {
+            "c": [
+              0.157,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              30.027,
+              10.0,
+              0.0
+            ]
+          }
+        }
+      }
+    },
+    "repeat": {
+      "original": {
+        "suite3/tcc-exe.exe": {
+          "runs": 80,
+          "assertions": 3
+        },
+        "suite2/tcc-exe.exe": {
+          "runs": 80,
+          "assertions": 1
+        },
+        "standalone2.exe": {
+          "runs": 80,
+          "assertions": 5
+        },
+        "suite3/bytes-O0.exe": {
+          "runs": 80,
+          "assertions": 1
+        },
+        "suite3/bytes-O2.exe": {
+          "runs": 80,
+          "assertions": 4
+        }
+      },
+      "ordered": {
+        "suite5/tcc-exe.exe": {
+          "runs": 500,
+          "assertions": 0
+        },
+        "standalone5.exe": {
+          "runs": 500,
+          "assertions": 0
+        },
+        "suite5/bytes-O0.exe": {
+          "runs": 500,
+          "assertions": 0
+        },
+        "suite5/bytes-O2.exe": {
+          "runs": 500,
+          "assertions": 0
+        }
+      }
+    }
+  },
+  "catalogSha256": "f6165390af2a5038895d65ea2da55d30ffc42aa2496751483cf9e0ac36abd9d5",
+  "scope": "Direct literal arguments of synchronous borrowed C byte spans only. Windows x64. First persistence regression stopped on a stale bridge catalog, fixed separately. A separate process-wide allocation assertion was affected by concurrent release after async work. Qualification measures synchronous spans before starting async work, preserving the original memory expectations and awaited result. Warm medians per iteration for two matching fields and a final miss with the same literal key, ordered as microseconds, XRT allocations and reallocations. Full lookup produces owned results. The C control asks for lengths and flags only. No general cost or release claim.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "key296/base-runs/diagnose-base.exe.json": "61e4497d85ea976e656cd0fb561f049268356582f3952cd1fe4a328719edf3d0",
+    "key296/bench2dynamic/full/report.json": "1dc53d29cb8d4ec6f1000ea57fa1b52c91e3f000a056d9466a12ed3a314a90cb",
+    "key296/bench2dynamic/full/samples.jsonl": "bfd7b85d7086da8676979b2936b09e3ced447bafaf79c7636b1065cbe5c4dc39",
+    "key296/bench2dynamic/info/report.json": "50dcd35f0b6215890c846c65544d6d92d0244068d977a879955e1d69b8b67378",
+    "key296/bench2dynamic/info/samples.jsonl": "4ca872f37a5b4bd6d2c6faafb0f1a864086920121924965e69b072fa5f0fe822",
+    "key296/bench2dynamic/inputs.json": "9d079903a6ca0dacaddde4eb4d53365e1677d13c607eb8b4d932e9054169a8b7",
+    "key296/bench2static/full/report.json": "8122e98ae72613b230f25497032624a96930121063d4dc824f605929c6e650ce",
+    "key296/bench2static/full/samples.jsonl": "38502959d6cae0c6aacd155333ef7c5c5adfb460346b330ffa404333bec73e32",
+    "key296/bench2static/info/report.json": "04e0bb907f0a48a7abbeffa02edaa97a7d23c7351082f84d634afaa2518f7299",
+    "key296/bench2static/info/samples.jsonl": "ffd82698a296897ccccc6f99e6b7b4204b6d7a736850374dfdf134802262aa55",
+    "key296/bench2static/inputs.json": "f664d39835054a6d67a4550881cee26cdd0c709f4d40bb6dc621f5f94ce09975",
+    "key296/build-v2.log": "1d34244c9a35044e7e7855d1d9f201910483dcfdf929958d51285b3d962bac06",
+    "key296/build2.py": "50522e3853c13686e29557a2a821036c76a4ea3edcb77342554668e7e018f4c5",
+    "key296/catalog0.log": "0b4ec0546b87ef396d44266d969cc52f4a40761e4b6669a4b95ca1c692b26ddb",
+    "key296/compare1.log": "4086e4e0c355337e8b157e495ba5c707c6b07cdaa18950974d65fdff9cb00cf8",
+    "key296/diagnose/foreign_bytes_view_native.c": "d7901791454b57cb633dcef070cc9beb66ac0ab1bcbe7d2d05f51a189247b629",
+    "key296/diagnose/ordered5.xl": "3329fdecbc2dc507334c5b376d1d048e91c5bcf45597768335fa5d27d7b6cba1",
+    "key296/driver2/build.json": "b12a091e3227d6b1fef0c5f3e44fb74981e4138ffa32d869075a1633b7320d04",
+    "key296/driver3/build.json": "ac673d4e3894c263660b7ee664ceb1cd2c50ece887ad3376fbe69ee01b219b07",
+    "key296/files.json": "55dab0f85e23dd5e90a66b7ab6de871f8d92304e888c6852a66e1032fed250f8",
+    "key296/native5.log": "4f0ec84529f385357f2f72436e384dd1368bafd8574395bf773e0e86f4df731c",
+    "key296/realequiv/results.json": "6df745a1a15e824afcdb14ae8732839b8249d30706ee61f6f513c66effdfc4d5",
+    "key296/stability.py": "046e6eb986c3ba8ae63626f09177fa1d0677400d3bd0e586480aa3bfa26bf180",
+    "key296/stable1/standalone2.exe.json": "3ccd09115d5330efa5d2e5c935f6b247858a5af55c3e966d885e9cc2845fa5ef",
+    "key296/stable1/suite2-tcc-exe.exe.json": "bc576e573657a0902affc828e4a2ece1da74b57197cb9f6d4b5654ef9d207186",
+    "key296/stable1/suite3-bytes-O0.exe.json": "ede64e7ec4a62c21d9e6656fec99b562498c242874c6f7fc4aa49602ceec4f20",
+    "key296/stable1/suite3-bytes-O2.exe.json": "ec1aca7c3c9a49d93796d64caf70bc2dceb10fdbf1f19e0e953ef663323327fe",
+    "key296/stable1/suite3-tcc-exe.exe.json": "2ea930e3077e70aae4ac051bec089618d151abdedc0b2eabac53debd0d515878",
+    "key296/stable5/standalone5.exe.json": "793a48a0a3e2a44e37d17274ccb14ab6285ddb79b4f705c6c3a980815615c328",
+    "key296/stable5/suite5-bytes-O0.exe.json": "fa524ee6057802b16ad47b242e0b7f2de27394f82adc3636992124a269fe2129",
+    "key296/stable5/suite5-bytes-O2.exe.json": "0cd60b35410768b22f40717380c77d165054358254ff568bd23e54c49082fb96",
+    "key296/stable5/suite5-tcc-exe.exe.json": "184d6fe52626ad31f2202ca2be5f3a1b7e0def9d186aaf02edc1df80de29485d",
+    "key296/standalone5.json": "6aa037feb061bf5156b9fc7cb008e93078d94b17b2e19d687c6e7018e5ac93d7",
+    "key296/suite1/xlir_persistence_project_plan_contract-O0-run.log": "d032eb4d5d4896d8be10953b8307acd0fc7f7b900d9dbe4628a05470ed4a6661",
+    "key296/suite4/O0-build.log": "af4c73ddce649da4df356a397a4bf0761e740cf087d52e0cdea43309a5eaf92d",
+    "key296/suite5/IR-O0-run.log": "efee6b89a016643c2cb10f7bc101567c7680373200f93d851809fa2c5ca5bbee",
+    "key296/suite5/IR-O2-run.log": "efee6b89a016643c2cb10f7bc101567c7680373200f93d851809fa2c5ca5bbee",
+    "key296/suite5/results.json": "2220695d2f974f5d98caf4ff1090cb8529e5bf5697dc66289fee24afe9cba85e",
+    "key296/suite5/xlir_persistence_project_plan_contract-O0-run.log": "d4b3a6cd5f663b801f9e338e7c43dfb27f560b946e877d43738c1c147f7bad4c",
+    "key296/suite5/xlir_persistence_project_plan_contract-O2-run.log": "d4b3a6cd5f663b801f9e338e7c43dfb27f560b946e877d43738c1c147f7bad4c",
+    "key296/suite6/IR-O0-run.log": "efee6b89a016643c2cb10f7bc101567c7680373200f93d851809fa2c5ca5bbee",
+    "key296/suite6/IR-O2-run.log": "efee6b89a016643c2cb10f7bc101567c7680373200f93d851809fa2c5ca5bbee",
+    "key296/suite6/results.json": "f873ec0557c21663f7962080cc8a5d2104ed69030b3e0569f871f9faba5e3ba2",
+    "key296/suite6/xlir_persistence_project_plan_contract-O0-run.log": "d4b3a6cd5f663b801f9e338e7c43dfb27f560b946e877d43738c1c147f7bad4c",
+    "key296/suite6/xlir_persistence_project_plan_contract-O2-run.log": "d4b3a6cd5f663b801f9e338e7c43dfb27f560b946e877d43738c1c147f7bad4c",
+    "key296/v2/xl6_ir.c.o.d": "31d943f794d06d7d30380d7a2cd622417474e7032285f870f7dc4e0bf6f047a3",
+    "key296/v2/xl6_ir_cgen.c.o.d": "5b3fbc5b13379ff6ec6d5530cfdca5163b9808b193902aea5e270343495f5314",
+    "key296/v2/xl6_ir_lower.c.o.d": "8091e2a1e794ad9978516b504dd70b93d914ac20f12bf1647e52cca7b60fb498",
+    "key296/verified-foreign_bytes_view.c": "3509f9da45a8bc66a7834a99bf0cd5ac946481a0bc25965f47b1967896117404",
+    "parts291/bench1dynamic/full/report.json": "caac6e10e42d2507efe609080f8bab0e0f83b6f19d6ba29d34095707eaf02e39",
+    "parts291/bench1dynamic/full/samples.jsonl": "32287d9d641512150970e871c6c7dcaba4719856cfbbd6503452e4b9e014495f",
+    "parts291/bench1dynamic/info/report.json": "dde49868e7c1a9867b8696c84a8b58ab8f1033186eea9604ca78dc56e228e12e",
+    "parts291/bench1dynamic/info/samples.jsonl": "4db82ccc49f4541d36fee45f0aaaae06590912f12ec52e044061cf70e2bbfbd2",
+    "parts291/bench1dynamic/inputs.json": "d22446abb3d4fb5793be4c6fa70426f059902c1de6026450f728bac26fbd8e0f",
+    "parts291/bench1static/full/report.json": "8e009adb521cc71c1d9f35a735f6e503e35101d9fc272f4251ec3fbf604f4c65",
+    "parts291/bench1static/full/samples.jsonl": "f9928d8d04526aa89e7f356cb762b4f0db79ed186a185605d7907381067f593e",
+    "parts291/bench1static/info/report.json": "0284f5af51d9178fc0bda5598543f5f6b75f89048aa0d2dc7ef4c5e3f82dcc15",
+    "parts291/bench1static/info/samples.jsonl": "cb35d19da7a84a502c38974edd7acc80081987c813f08847d3cc403577c50d84",
+    "parts291/bench1static/inputs.json": "209c8dcee9f26cbcde81e7c4e310edce5ffccaecd80d29daa0f8af3e954eb4db",
+    "parts291/candidate/lib/bindings/xhttp/bench/form_info.xl": "d1284dfb6837bac01c14489dc75ff1ae24542719f6611de144d1e035b5cb4da8",
+    "parts291/candidate/lib/bindings/xhttp/bench/form_info_reference.c": "006becf578d22a41ebb1877af8c2478de69e43fd362d61476b9ddf7fc0f701f1",
+    "parts291/candidate/lib/bindings/xhttp/bench/form_info_reference.h": "652220e59900daef378ad7f771701eeea990d32310a374cea7526bcf59b7dfb2"
+  }
+}

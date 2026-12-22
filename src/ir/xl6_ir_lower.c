@@ -32846,6 +32846,22 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
                     argumentExprId = ctx->module->children[argument->firstChild];
                 }
                 argumentExpr = xl6IrNodeGet(ctx->module, argumentExprId);
+                /* A direct @c_bytes_view argument needs only the literal span.
+                 * Never substitute a view for a managed expression or conversion. */
+                if (binding && binding->source == XL6_IR_CALL_ARGUMENT_EXPLICIT &&
+                    argumentExpr && argumentExpr->sourceKind == XL6_AST_BYTES &&
+                    argumentExpr->storageType == target->parameterTypes[parameterIndex] &&
+                    target->kind == XL6_IR_CALL_TARGET_EXTERN_C &&
+                    target->parameterAbis[parameterIndex] == XL6_IR_PARAMETER_ABI_BORROW &&
+                    target->parameterPhysicalAbis[parameterIndex] == XL6_IR_CALL_PARAMETER_PHYSICAL_BYTES_VIEW_BORROW &&
+                    xl6IrLocalStaticBytesData(ctx->module, argumentExprId, NULL, NULL)) {
+                    XL6_IrTypeId view = xl6IrTypeInternStaticBytesView(ctx->module);
+                    operands[parameterIndex] = view ? xl6IrLowerEmitRuntimeDataCall(
+                        ctx, argumentExprId, view, XL6_IR_RUNTIME_STATIC_BYTES_VIEW,
+                        argumentExpr->literalData, argumentExpr->literalSize) : XL6_IR_VALUE_INVALID;
+                    if (!operands[parameterIndex]) { xrtFree(operands); xrtFree(borrowedTemps); return 0; }
+                    continue;
+                }
                 /* A counted text view borrows the literal bytes for this call.
                  * Keep the regular owner path for conversions and nonliteral values. */
                 if (binding && binding->source == XL6_IR_CALL_ARGUMENT_EXPLICIT &&

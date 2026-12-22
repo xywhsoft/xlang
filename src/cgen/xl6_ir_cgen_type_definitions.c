@@ -91,7 +91,7 @@ static const char* xl6IrCgenBorrowedResultCType(const XL6_IrCallTarget* target)
 /* Read the opaque byte value once into a stack view. There is no forwarding
  * thunk or temporary Buffer. A NULL operands slice denotes typed adapter
  * arguments, whose implicit receiver is not a byte value. */
-static int xl6IrCgenPrepareBytesViews(XL6_Output* out,const XL6_IrCallTarget* target,
+static int xl6IrCgenPrepareBytesViews(XL6_Output* out, const XL6_IrModule* module, const XL6_IrCallTarget* target,
     const XL6_IrValueId* operands)
 {
     int present=0;
@@ -99,7 +99,10 @@ static int xl6IrCgenPrepareBytesViews(XL6_Output* out,const XL6_IrCallTarget* ta
         if(target->parameterPhysicalAbis[p]==XL6_IR_CALL_PARAMETER_PHYSICAL_BYTES_VIEW_BORROW){
             if(!present++)xl6OutputPuts("    {\n",out);
             xl6OutputPrintf(out,"    xbytesview xlir_bytes_arg_%lu = {0};\n",(unsigned long)p);
-            if(operands)xl6OutputPrintf(out,"    if (!xrtValueGetBytes(v%u, &xlir_bytes_arg_%lu)) abort();\n",
+            const XL6_IrInstruction* value = operands ? xl6IrCgenValueDefinition(module, operands[p], NULL) : NULL;
+            if (value && value->runtimeOp == XL6_IR_RUNTIME_STATIC_BYTES_VIEW)
+                xl6OutputPrintf(out, "    xlir_bytes_arg_%lu = v%u;\n", (unsigned long)p, (unsigned)operands[p]);
+            else if(operands)xl6OutputPrintf(out,"    if (!xrtValueGetBytes(v%u, &xlir_bytes_arg_%lu)) abort();\n",
                 (unsigned)operands[p],(unsigned long)p);
             else xl6OutputPrintf(out,"    if (!xrtValueGetBytes(a%lu, &xlir_bytes_arg_%lu)) abort();\n",
                 (unsigned long)(p-1),(unsigned long)p);
