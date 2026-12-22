@@ -1,0 +1,85 @@
+import sciter
+import "./control_fixture" as controls
+
+func style(sciter.Element element, string name) as string
+    auto read, value = element.style(name)
+    assert read == sciter.SCDOM_OK
+    return value ?? ""
+end
+
+func label(sciter.Window window) as sciter.Element
+    window.html("<html><body><div class='low'>A17</div></body></html>")
+    return controls.child(controls.bodyOf(window), 0)
+end
+
+class Result
+    c_int code
+end
+
+func verify(sciter.Window window, string engine, bool legacy)
+    auto item = label(window)
+    assert style(item, "width") == "110px"
+    assert style(item, "height") == "39px"
+    assert style(item, "padding-left") == "17px"
+    auto body = controls.bodyOf(window)
+    auto reply = Result()
+    auto code = body.select(".low", func(sciter.ElementView view) as c_int
+        reply.code = sciter.appendMasterCss(engine, ".low {height:1px;}", legacy)
+        return 0
+    end)
+    assert code == sciter.SCDOM_OK and reply.code == sciter.BUSY
+end
+
+export func exercise(bool legacy)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    string engine = sciter.enginePath(engines, legacy)
+    assert sciter.setMasterCss("", "", legacy) == sciter.BAD_INPUT
+    assert sciter.appendMasterCss(engine + ".missing", "", legacy) == sciter.WRONG_ENGINE
+    bool rejected = false
+    try
+        sciter.setMasterCss(engine + "\0suffix", "", legacy)
+    catch ValueError e
+        rejected = true
+    end
+    assert rejected
+
+    string base = "html {display:block;} body {display:block;} div {display:block;} "
+    assert sciter.appendMasterCss(engine, ".low {margin-left:77px;}", legacy) == 0
+    assert sciter.setMasterCss(engine, base + ".low {width:110px;padding-left:17px;}", legacy) == 0
+    assert sciter.appendMasterCss(engine, "/* 库位 */ .low {height:39px;}", legacy) == 0
+    auto first = sciter.Window(engine, legacy)
+    auto second = sciter.Window(engine, legacy)
+    auto other = sciter.Window(sciter.enginePath(engines, not legacy), not legacy)
+    try
+        assert sciter.setMasterCss(engine, "", not legacy) == sciter.WRONG_ENGINE
+        verify(first, engine, legacy)
+        verify(second, engine, legacy)
+        assert style(label(other), "width") != "110px"
+        first.close()
+        auto next = label(second)
+        assert style(next, "height") == "39px" and style(next, "width") == "110px"
+        assert style(next, "margin-left") != "77px"
+    finally
+        other.close()
+        second.close()
+        first.close()
+    end
+
+    auto again = sciter.Window(engine, legacy)
+    try
+        auto reopened = label(again)
+        assert (style(reopened, "width") == "110px") == (not legacy)
+    finally
+        again.close()
+    end
+
+    assert sciter.setMasterCss(engine, base + ".low {width:142px;}", legacy) == 0
+    auto changed = sciter.Window(engine, legacy)
+    try
+        auto replacement = label(changed)
+        assert style(replacement, "width") == "142px"
+        assert style(replacement, "height") != "39px"
+    finally
+        changed.close()
+    end
+end

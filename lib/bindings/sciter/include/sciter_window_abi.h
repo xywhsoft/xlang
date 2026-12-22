@@ -33,6 +33,7 @@ int xl_sciter_window_load_file(void *window, const char *path, size_t length);
 int xl_sciter_window_load_html(void *window, const char *data, size_t length,
                                 const char *base_url, size_t base_length, int has_base);
 int xl_sciter_window_set_home_url(void *window, const char *url, size_t length);
+int xl_sciter_master_css(const char *engine, int legacy, const char *css, size_t length, int append);
 int xl_sciter_window_set_css(void *window, const char *css, size_t length,
                              const char *base_url, size_t base_length,
                              const char *media, size_t media_length, unsigned selectors);

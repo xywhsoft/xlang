@@ -263,6 +263,7 @@ struct SciterOperations {
     int (*load_file)(void *, const char *, size_t);
     int (*load_html)(void *, const char *, size_t, const char *, size_t, bool);
     int (*set_home_url)(void *, const char *, size_t);
+    int (*master_css)(const char *, const char *, size_t, bool);
     int (*set_css)(void *, const char *, size_t, const char *, size_t, const char *, size_t, unsigned);
     int (*set_media_type)(void *, const char *, size_t);
     int (*set_media_vars)(void *, SciterValue *);

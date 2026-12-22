@@ -18,6 +18,28 @@ interrupts the GTK loop, the hook is removed before `run` returns and
 closes the window. Do not reenter `run` on the same window or from a
 script callback. See the [GTK loop test](test/gtk_loop.cpp).
 
+**Master style sheets**
+
+Use `sciter.appendMasterCss(engine, css, legacy=false)` on the GUI thread
+before opening windows. [Stock labels](examples/stock_labels.xl) gives two
+packing stations the same low-stock marker and checks the resulting DOM.
+Pass the same absolute path and ABI flag as for `Window`. The CSS argument is
+a UTF-8 byte span. A return value of zero means that Sciter accepted the call.
+It does not validate each rule.
+
+`setMasterCss` replaces the engine's entire master sheet, including default
+rules that affect controls and document structure. Use it only when supplying
+a complete replacement. There is no getter or automatic rollback. To change
+just the current document, use `window.setCss`. The two SDKs have separate
+master sheets. The pinned Windows classic engine discards its changes after
+the last window closes, while the standard engine retains them. Configure a
+fresh classic session again. Both tests run in separate processes.
+
+An empty path returns `BAD_INPUT`. A NUL in the path raises `ValueError`.
+A missing or incompatible module returns `WRONG_ENGINE`, a missing entry
+returns `UNSUPPORTED`, and a rejected request returns `REJECTED`. A call from
+a synchronous DOM selector callback returns `BUSY`.
+
 `Window.loadFile(path)` takes an absolute path or a URL accepted by the
 selected engine. `loadHtml(content, baseUrl?)` accepts a string or bytes
 and passes the byte length directly. Use a base URL to resolve relative

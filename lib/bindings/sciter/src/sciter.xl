@@ -54,6 +54,7 @@ extern "xl_sciter_window_load_file" @header("sciter_window_abi.h") @no_raise @c_
 extern "xl_sciter_window_load_html" @header("sciter_window_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _loadHtml(_WindowHandle? handle, string content, string baseUrl, c_int hasBase) as c_int
 extern "xl_sciter_window_load_html" @header("sciter_window_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _loadHtml(_WindowHandle? handle, bytes content, string baseUrl, c_int hasBase) as c_int
 extern "xl_sciter_window_set_home_url" @header("sciter_window_abi.h") @no_raise @c_span(1,"const char*","size_t") func _setHomeUrl(_WindowHandle? handle, string url) as c_int
+extern "xl_sciter_master_css" @header("sciter_window_abi.h") @no_raise @c_span(2,"const char*","size_t") func _masterCss(string engine, c_int legacy, string css, c_int append) as c_int
 extern "xl_sciter_window_set_css" @header("sciter_window_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") @c_span(3,"const char*","size_t") func _setCss(_WindowHandle? handle, string css, string baseUrl, string media, c_uint selectors) as c_int
 extern "xl_sciter_window_set_media_type" @header("sciter_window_abi.h") @no_raise @c_span(1,"const char*","size_t") func _setMediaType(_WindowHandle? handle, string media) as c_int
 extern "xl_sciter_window_set_media_vars" @header("sciter_window_abi.h") @no_raise func _setMediaVars(_WindowHandle? handle, point vars) as c_int
@@ -647,6 +648,14 @@ export func enginePath(string directory, bool legacy=false) as string
     if directory == "" then throw ValueError "Sciter engine directory is empty" end
     if legacy then return directory + "/sciter-legacy.engine" end
     return directory + "/sciter-standard.engine"
+end
+
+export func setMasterCss(string engine, string css, bool legacy=false) as c_int
+    return _masterCss(text(engine), c_int(int(legacy)), css, 0)
+end
+
+export func appendMasterCss(string engine, string css, bool legacy=false) as c_int
+    return _masterCss(text(engine), c_int(int(legacy)), css, 1)
 end
 
 export const c_uint OUTPUT_DOM = 0

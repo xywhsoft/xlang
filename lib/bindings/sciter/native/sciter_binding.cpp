@@ -87,6 +87,12 @@ XL_EXPORT int xl_sciter_window_set_home_url(void *opaque, const char *url, size_
     return window ? window->ops->set_home_url(window->object, url, length) : XL_SCITER_CLOSED;
 }
 
+XL_EXPORT int xl_sciter_master_css(const char *engine, int legacy, const char *css, size_t length, int append)
+{
+    const SciterOperations &ops = legacy ? legacy_sciter : standard_sciter;
+    return ops.master_css(engine, css, length, append != 0);
+}
+
 XL_EXPORT int xl_sciter_window_set_css(void *opaque, const char *data, size_t length,
                                        const char *base_url, size_t base_length,
                                        const char *media, size_t media_length, unsigned selectors)

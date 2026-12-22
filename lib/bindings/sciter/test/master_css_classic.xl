@@ -1,0 +1,6 @@
+import "./master_css_fixture" as fixture
+
+func main(...)
+    fixture.exercise(true)
+    println("Sciter classic master CSS ok")
+end

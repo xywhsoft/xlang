@@ -1,0 +1,36 @@
+import sciter
+
+// Both packing stations share the same low-stock marker.
+func station(sciter.Window window, string bin, int remaining) as string
+    string level = "ready"
+    if remaining < 5 then level = "low" end
+    string caption = bin + " " + string(remaining)
+    window.html("<html><body><div class='bin " + level + "'>" + caption + "</div></body></html>")
+    auto status, root = window.rootElement()
+    if status != 0 or root == null then throw RuntimeError "No document" end
+    auto found, body = root.childByTag("body")
+    if found != 0 or body == null then throw RuntimeError "No station" end
+    auto read, label = body.childByTag("div")
+    if read != 0 or label == null then throw RuntimeError "No stock label" end
+    auto styled, marker = label.style("padding-left")
+    auto copied, text = label.text()
+    if styled != 0 or copied != 0 or (text ?? "") != caption then throw RuntimeError "Missing label" end
+    if level == "low" and (marker ?? "") == "24px" then return bin + " refill" end
+    if level == "ready" and (marker ?? "") == "8px" then return bin + " ready" end
+    throw RuntimeError "Unexpected station style"
+end
+
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto engine = sciter.enginePath(engines)
+    string css = ".bin {padding-left:8px;} .bin.low {padding-left:24px;color:#b43c08;}"
+    if sciter.appendMasterCss(engine, css) != 0 then throw RuntimeError "Cannot style stations" end
+    auto north = sciter.Window(engine)
+    auto south = sciter.Window(engine)
+    try
+        println(station(north, "A17", 3), station(south, "B21", 12))
+    finally
+        south.close()
+        north.close()
+    end
+end

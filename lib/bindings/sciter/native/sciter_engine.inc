@@ -249,6 +249,33 @@ const ISciterAPI *load_engine(const char *path)
     return api;
 }
 
+int apply_master_css(const ISciterAPI *api, const char *data, size_t length, bool append)
+{
+    auto update = append ? api->SciterAppendMasterCSS : api->SciterSetMasterCSS;
+    if (!update) return XL_SCITER_UNSUPPORTED;
+    if (!update(reinterpret_cast<LPCBYTE>(data ? data : ""), static_cast<UINT>(length)))
+        return XL_SCITER_REJECTED;
+    return HV_OK;
+}
+
+int master_css(const char *path, const char *data, size_t length, bool append)
+{
+    if (sciter_active_callbacks) return XL_SCITER_BUSY;
+    if (!path || !*path || !document_size_valid(data, length)) return XL_SCITER_BAD_INPUT;
+    try {
+#if !defined(_WIN32) && !defined(SCITER_STANDARD)
+        if (!legacy_gtk()) return XL_SCITER_REJECTED;
+#endif
+        const ISciterAPI *api = load_engine(path);
+        if (!api) return XL_SCITER_WRONG_ENGINE;
+        return apply_master_css(api, data, length, append);
+    } catch (const std::bad_alloc &) {
+        return XL_SCITER_NO_MEMORY;
+    } catch (...) {
+        return XL_SCITER_REJECTED;
+    }
+}
+
 void *open_window(const char *path, int width, int height)
 {
     try {
@@ -485,6 +512,7 @@ const SciterOperations SCITER_OPERATIONS = {open_window, close_window, set_html,
                                             window_load_file,
                                             window_load_html,
                                             window_set_text<&ISciterAPI::SciterSetHomeURL>,
+                                            master_css,
                                             window_set_css,
                                             window_set_text<&ISciterAPI::SciterSetMediaType>,
                                             window_set_media_vars, window_set_option, window_get_ppi,

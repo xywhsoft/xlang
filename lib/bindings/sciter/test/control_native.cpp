@@ -109,6 +109,35 @@ SCDOM_RESULT SCAPI close_in_paint(HELEMENT)
 }
 #endif
 
+SBOOL SCAPI replace_sheet(LPCBYTE data, UINT length)
+{
+    assert(data && length == 3 && !std::memcmp(data, "a\0b", 3));
+    return 1;
+}
+
+SBOOL SCAPI append_sheet(LPCBYTE data, UINT length)
+{
+    assert(data && !length);
+    return 0;
+}
+
+void verify_master_css(ISciterAPI &api)
+{
+    assert(master_css(nullptr, "", 0, false) == XL_SCITER_BAD_INPUT);
+    assert(master_css("", "", 0, false) == XL_SCITER_BAD_INPUT);
+    assert(master_css("unused", nullptr, 1, false) == XL_SCITER_BAD_INPUT);
+    assert(master_css("unused", "", SIZE_MAX, true) == XL_SCITER_BAD_INPUT);
+    ++sciter_active_callbacks;
+    assert(master_css("unused", "", 0, true) == XL_SCITER_BUSY);
+    --sciter_active_callbacks;
+    assert(apply_master_css(&api, "", 0, false) == XL_SCITER_UNSUPPORTED);
+    assert(apply_master_css(&api, "", 0, true) == XL_SCITER_UNSUPPORTED);
+    api.SciterSetMasterCSS = replace_sheet;
+    api.SciterAppendMasterCSS = append_sheet;
+    assert(apply_master_css(&api, "a\0b", 3, false) == HV_OK);
+    assert(apply_master_css(&api, nullptr, 0, true) == XL_SCITER_REJECTED);
+}
+
 void verify_frame_requests(Window& window, ISciterAPI& api)
 {
     released = 0;
@@ -206,12 +235,13 @@ int main(int argc, char **argv)
     assert(written == 1 && released == 1 && cleared == 5);
     assert(!window.dom_handles && !window.values && !window.active_calls && !window.dom_calls);
     verify_methods(window, api);
+    verify_master_css(api);
     verify_frame_requests(window, api);
     if (argc == 3) {
         FILE *log = std::fopen(argv[2], "wb");
         assert(log);
-        std::fputs("Sciter control, behavior and frame ownership ok\n", log);
+        std::fputs("Sciter control, frame, behavior and master CSS checks ok\n", log);
         assert(std::fclose(log) == 0);
     }
-    std::puts("Sciter control, behavior and frame ownership ok");
+    std::puts("Sciter control, frame, behavior and master CSS checks ok");
 }
