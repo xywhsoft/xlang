@@ -61,9 +61,12 @@ export extern "xwsconn*" class Connection @header("xlang_xws_frames.h") @lifetim
     extern "xl6XwsTextRefAsync" @no_raise @c_result("owned_view") @factory(2,0,_dropWsFuture) func textRefAsync(bytes payload) as ConnectionFuture
     extern "xl6XwsBinaryRefAsync" @no_raise @c_result("owned_view") @factory(2,0,_dropWsFuture) func binaryRefAsync(bytes payload) as ConnectionFuture
     extern "xl6XwsSendAsync" @no_raise @c_bytes_view(1) @c_result("owned_view") @factory(3,0,_dropWsFuture) func sendAsync(c_uchar opcode, bytes payload) as ConnectionFuture
+    extern "xl6XwsSendAsyncPayload" @no_raise @c_result("owned_view") @factory(5,0,_dropWsFuture) func sendAsync(c_uchar opcode, NetBytes payload, int size=-1, int offset=0) as ConnectionFuture
     extern "xl6XwsSendCompressedAsync" @no_raise @c_bytes_view(1) @c_result("owned_view") @factory(3,0,_dropWsFuture) func sendCompressedAsync(c_uchar opcode, bytes payload) as ConnectionFuture
+    extern "xl6XwsSendCompressedAsyncPayload" @no_raise @c_result("owned_view") @factory(5,0,_dropWsFuture) func sendCompressedAsync(c_uchar opcode, NetBytes payload, int size=-1, int offset=0) as ConnectionFuture
     extern "xl6XwsTextCompressedAsync" @no_raise @c_text_view(0) @c_result("owned_view") @factory(2,0,_dropWsFuture) func textCompressedAsync(string payload) as ConnectionFuture
     extern "xl6XwsBinaryCompressedAsync" @no_raise @c_bytes_view(0) @c_result("owned_view") @factory(2,0,_dropWsFuture) func binaryCompressedAsync(bytes payload) as ConnectionFuture
+    extern "xl6XwsBinaryCompressedAsyncPayload" @no_raise @c_result("owned_view") @factory(4,0,_dropWsFuture) func binaryCompressedAsync(NetBytes payload, int size=-1, int offset=0) as ConnectionFuture
     extern "xl6XwsPingAsync" @no_raise @c_bytes_view(0) @c_result("owned_view") @factory(2,0,_dropWsFuture) func pingAsync(bytes payload=b"") as ConnectionFuture
     extern "xl6XwsPongAsync" @no_raise @c_bytes_view(0) @c_result("owned_view") @factory(2,0,_dropWsFuture) func pongAsync(bytes payload=b"") as ConnectionFuture
     extern "xl6XwsState" @no_raise @c_const(0) get state() as c_uint
@@ -76,6 +79,7 @@ export extern "xwsconn*" class Connection @header("xlang_xws_frames.h") @lifetim
     extern "xl6XwsWaitAsync" @no_raise @c_result("owned_view") @factory(2,0,_dropWsFuture) func waitAsync(c_uint condition) as ConnectionFuture
     extern "xl6XwsTextAsync" @no_raise @c_text_view(0) @c_result("owned_view") @factory(2,0,_dropWsFuture) func textAsync(string text) as ConnectionFuture
     extern "xl6XwsBinaryAsync" @no_raise @c_bytes_view(0) @c_result("owned_view") @factory(2,0,_dropWsFuture) func binaryAsync(bytes data) as ConnectionFuture
+    extern "xl6XwsBinaryAsyncPayload" @no_raise @c_result("owned_view") @factory(4,0,_dropWsFuture) func binaryAsync(NetBytes data, int size=-1, int offset=0) as ConnectionFuture
     extern "xl6XwsCloseAsync" @no_raise @c_text_view(1) @c_result("owned_view") @factory(3,0,_dropWsFuture) func closeAsync(c_ushort code=XWS_CLOSE_NORMAL, string reason="") as ConnectionFuture
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
@@ -98,9 +102,12 @@ export extern "xwsconn*" class ConnectionView @header("xlang_xws_frames.h") @lif
     extern "xl6XwsTextTake" @no_raise func textTake(Buffer data) as c_int
     extern "xl6XwsBinaryTake" @no_raise func binaryTake(Buffer data) as c_int
     extern "xl6XwsSend" @no_raise @c_bytes_view(1) func send(c_uchar opcode, bytes payload) as c_int
+    extern "xl6XwsSendPayload" @no_raise func send(c_uchar opcode, NetBytes payload, int size=-1, int offset=0) as c_int
     extern "xl6XwsSendCompressed" @no_raise @c_bytes_view(1) func sendCompressed(c_uchar opcode, bytes payload) as c_int
+    extern "xl6XwsSendCompressedPayload" @no_raise func sendCompressed(c_uchar opcode, NetBytes payload, int size=-1, int offset=0) as c_int
     extern "xl6XwsTextCompressed" @no_raise @c_text_view(0) func textCompressed(string payload) as c_int
     extern "xl6XwsBinaryCompressed" @no_raise @c_bytes_view(0) func binaryCompressed(bytes payload) as c_int
+    extern "xl6XwsBinaryCompressedPayload" @no_raise func binaryCompressed(NetBytes payload, int size=-1, int offset=0) as c_int
     extern "xl6XwsPing" @no_raise @c_bytes_view(0) func ping(bytes payload=b"") as c_int
     extern "xl6XwsPong" @no_raise @c_bytes_view(0) func pong(bytes payload=b"") as c_int
     extern "xl6XwsClose" @no_raise @c_text_view(1) func sendClose(c_ushort code=XWS_CLOSE_NORMAL, string reason="") as c_int
@@ -112,6 +119,7 @@ export extern "xwsconn*" class ConnectionView @header("xlang_xws_frames.h") @lif
     extern "xl6XwsCallbackRole" @no_raise @c_const(0) get role() as c_uint
     extern "xl6XwsText" @no_raise @c_text_view(0) func text(string text) as c_int
     extern "xl6XwsBinary" @no_raise @c_bytes_view(0) func binary(bytes data) as c_int
+    extern "xl6XwsBinaryPayload" @no_raise func binary(NetBytes data, int size=-1, int offset=0) as c_int
     extern "xl6XwsSendRef" @no_raise func sendRef(c_uchar opcode, bytes payload) as c_int
     extern "xl6XwsTextRef" @no_raise func textRef(bytes payload) as c_int
     extern "xl6XwsBinaryRef" @no_raise func binaryRef(bytes payload) as c_int
@@ -125,7 +133,9 @@ export extern "XL6XwsWriter*" class WriterView @header("xlang_xws_connection.h")
     native point handle
     extern "xl6XwsWriterFinished" @no_raise @c_const(0) get finished() as bool
     extern "xl6XwsWriterWrite" @no_raise @c_bytes_view(0) func write(bytes part) as c_int
+    extern "xl6XwsWriterWriteNet" @no_raise func write(NetBytes part, int size=-1, int offset=0) as c_int
     extern "xl6XwsWriterFinish" @no_raise @c_bytes_view(0) func finish(bytes last=b"") as c_int
+    extern "xl6XwsWriterFinishNet" @no_raise func finish(NetBytes last, int size=-1, int offset=0) as c_int
     extern "xl6XwsWriterWriteRef" @no_raise func writeRef(bytes payload) as c_int
     extern "xl6XwsWriterFinishRef" @no_raise func finishRef(bytes payload) as c_int
     extern "xl6XwsWriterWriteTake" @no_raise func writeTake(Buffer part) as c_int

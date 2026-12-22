@@ -920,7 +920,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "e283e9dc34782754325fb6c3eb23e09ffc4350253c2e8a2b2925baa140754860",
+      "sha256": "e620ffd64c608e03c3b3727e0912dfde3c133f7071c2ce73431e7433b3f629cb",
       "version": "1.0.0"
     },
     "xws-client": {

@@ -19,6 +19,59 @@ int xl6XwsWriterWriteTake(XL6XwsWriter*, xvalue*);
 int xl6XwsWriterFinishTake(XL6XwsWriter*, xvalue*);
 int xl6XwsSendTake(xwsconn*, uint8, xvalue*);
 
+int xl6XwsSendNet(xwsconn*, uint8, xvalue*, int64, int64, bool);
+int xl6XwsSendNetAsync(xwsconn*, uint8, xvalue*, int64, int64, bool, xfuture**);
+int xl6XwsWriterWriteNet(XL6XwsWriter*, xvalue*, int64, int64);
+int xl6XwsWriterFinishNet(XL6XwsWriter*, xvalue*, int64, int64);
+
+static inline int xl6XwsSendPayload(xwsconn* conn, uint8 opcode, xvalue* value,
+        int64 size, int64 offset)
+{
+    return xl6XwsSendNet(conn, opcode, value, size, offset, false);
+}
+
+static inline int xl6XwsSendCompressedPayload(xwsconn* conn, uint8 opcode, xvalue* value,
+        int64 size, int64 offset)
+{
+    return xl6XwsSendNet(conn, opcode, value, size, offset, true);
+}
+
+static inline int xl6XwsBinaryPayload(xwsconn* conn, xvalue* value,
+        int64 size, int64 offset)
+{
+    return xl6XwsSendNet(conn, XWS_OPCODE_BINARY, value, size, offset, false);
+}
+
+static inline int xl6XwsBinaryCompressedPayload(xwsconn* conn, xvalue* value,
+        int64 size, int64 offset)
+{
+    return xl6XwsSendNet(conn, XWS_OPCODE_BINARY, value, size, offset, true);
+}
+
+static inline int xl6XwsSendAsyncPayload(xwsconn* conn, uint8 opcode, xvalue* value,
+        int64 size, int64 offset, xfuture** output)
+{
+    return xl6XwsSendNetAsync(conn, opcode, value, size, offset, false, output);
+}
+
+static inline int xl6XwsSendCompressedAsyncPayload(xwsconn* conn, uint8 opcode, xvalue* value,
+        int64 size, int64 offset, xfuture** output)
+{
+    return xl6XwsSendNetAsync(conn, opcode, value, size, offset, true, output);
+}
+
+static inline int xl6XwsBinaryAsyncPayload(xwsconn* conn, xvalue* value,
+        int64 size, int64 offset, xfuture** output)
+{
+    return xl6XwsSendNetAsync(conn, XWS_OPCODE_BINARY, value, size, offset, false, output);
+}
+
+static inline int xl6XwsBinaryCompressedAsyncPayload(xwsconn* conn, xvalue* value,
+        int64 size, int64 offset, xfuture** output)
+{
+    return xl6XwsSendNetAsync(conn, XWS_OPCODE_BINARY, value, size, offset, true, output);
+}
+
 int xl6XwsSendRefAsync(xwsconn* connection, uint8 opcode, xvalue* payload, xfuture** output);
 int xl6XwsTextRefAsync(xwsconn* connection, xvalue* payload, xfuture** output);
 int xl6XwsBinaryRefAsync(xwsconn* connection, xvalue* payload, xfuture** output);

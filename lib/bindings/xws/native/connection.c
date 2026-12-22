@@ -290,3 +290,76 @@ int xl6XwsWriterFinishRef(XL6XwsWriter* writer, xvalue* payload)
     else dropWriter(writer);
     return result;
 }
+
+/* Keep an immutable NetBytes handle live only until the native send has
+ * consumed or copied the view. No release callback escapes the module. */
+typedef struct NetPayload {
+    XL6_NativeHandleAccessV1 access;
+    xbytesview view;
+} NetPayload;
+
+static void endPayload(NetPayload* input)
+{
+    xerror* primary = xrtTakeError();
+    (void)xl6NativeHandleAccessEndV1(&input->access);
+    if (primary) xrtSetErrorTake(primary);
+}
+
+static bool beginPayload(NetPayload* input, xvalue* value, int64 size, int64 offset)
+{
+    xvalue* handle = xrtValueObjectGet(value, XRT_STR_LITERAL("handle"));
+    if (!xl6NativeHandleAccessBeginV1(handle, xl6NetBytesHandlePolicyV1Get(),
+            XL6_NATIVE_HANDLE_ACCESS_READ_SPAN_V1, &input->access)) return false;
+    xbytesview view = xrtNetBytesView(input->access.raw);
+    /* Match NetBytes.toBytes(size, offset), including clipping to the end. */
+    if (size < -1 || offset < 0 || (uint64)offset > view.Size) {
+        xrtSetErrorKind(XERR_RANGE);
+        endPayload(input);
+        return false;
+    }
+    if (offset) view.Data += (size_t)offset;
+    view.Size -= (size_t)offset;
+    if (size >= 0 && (uint64)size < view.Size) view.Size = (size_t)size;
+    input->view = view;
+    return true;
+}
+
+int xl6XwsSendNet(xwsconn* conn, uint8 opcode, xvalue* value, int64 size, int64 offset, bool compressed)
+{
+    NetPayload input = {0};
+    if (!beginPayload(&input, value, size, offset)) return XNET_RESULT_ERROR;
+    int result = compressed ? xrtWsConnSendCompressed(conn, opcode, input.view)
+                            : xrtWsConnSend(conn, opcode, input.view);
+    endPayload(&input);
+    return result;
+}
+
+int xl6XwsSendNetAsync(xwsconn* conn, uint8 opcode, xvalue* value, int64 size, int64 offset,
+                       bool compressed, xfuture** output)
+{
+    NetPayload input = {0};
+    *output = NULL;
+    if (!beginPayload(&input, value, size, offset)) return -1;
+    *output = compressed ? xrtWsConnSendCompressedAsync(conn, opcode, input.view)
+                         : xrtWsConnSendAsync(conn, opcode, input.view);
+    endPayload(&input);
+    return *output ? 0 : -1;
+}
+
+int xl6XwsWriterWriteNet(XL6XwsWriter* writer, xvalue* value, int64 size, int64 offset)
+{
+    NetPayload input = {0};
+    if (!beginPayload(&input, value, size, offset)) return XNET_RESULT_ERROR;
+    int result = xl6XwsWriterWrite(writer, input.view);
+    endPayload(&input);
+    return result;
+}
+
+int xl6XwsWriterFinishNet(XL6XwsWriter* writer, xvalue* value, int64 size, int64 offset)
+{
+    NetPayload input = {0};
+    if (!beginPayload(&input, value, size, offset)) return XNET_RESULT_ERROR;
+    int result = xl6XwsWriterFinish(writer, input.view);
+    endPayload(&input);
+    return result;
+}

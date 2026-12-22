@@ -38,6 +38,12 @@ func exercise(http.HttpClient client, TcpListener listener)
             view.withBinaryCompressedWriter(func(ws.WriterView writer)
                 assert writer.finish(b"two") == ws.XNET_RESULT_OK and writer.finished
             end)
+            auto data = NetBytes(b".note")
+            assert view.sendCompressed(ws.XWS_OPCODE_TEXT, data, -1, 1) == ws.XNET_RESULT_OK
+            assert view.binaryCompressed(data, 2) == ws.XNET_RESULT_OK
+            view.withTextCompressedWriter(func(ws.WriterView writer)
+                assert writer.finish(data, 2, 2) == ws.XNET_RESULT_OK and writer.finished
+            end)
             assert seen.post()
         end)
     try
@@ -61,6 +67,14 @@ func exercise(http.HttpClient client, TcpListener listener)
                 assert inflateOne(peer, inflater, WsOpcode.binary) == b"\x00bytes"
                 assert inflateOne(peer, inflater, WsOpcode.text) == b"one"
                 assert inflateOne(peer, inflater, WsOpcode.binary) == b"two"
+                assert inflateOne(peer, inflater, WsOpcode.text) == b"note"
+                assert inflateOne(peer, inflater, WsOpcode.binary) == b".n"
+                assert inflateOne(peer, inflater, WsOpcode.text) == b"ot"
+                auto data = NetBytes(b"<>note")
+                complete(connection.sendCompressedAsync(ws.XWS_OPCODE_TEXT, data, 2, 2))
+                complete(connection.binaryCompressedAsync(data, -1, 4))
+                assert inflateOne(peer, inflater, WsOpcode.text) == b"no"
+                assert inflateOne(peer, inflater, WsOpcode.binary) == b"te"
                 complete(connection.sendCompressedAsync(ws.XWS_OPCODE_BINARY, b"general"))
                 complete(connection.textCompressedAsync("message"))
                 complete(connection.binaryCompressedAsync(b"\x00bytes"))

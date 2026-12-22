@@ -1,0 +1,67 @@
+// 在 SDK 根目录运行 ./xl run extlibs/xws/examples/send_net_bytes.xl
+// 收到带有前后标记的 NetBytes 时，只发送中间的二进制内容。
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "../../xws-client/examples/loopback_peer.xl" import requestHead, switchProtocol, receive
+
+func exchange(http.HttpClient client, TcpListener listener)
+    string url = "ws://127.0.0.1:" + string(listener.localAddress().port) + "/bytes"
+    auto pending = websocket.Client.connectAsync(client, url, websocket.Client.defaults(), "bytes.v1")
+    try
+        auto peer = listener.accept(5000)
+        try
+            assert peer.send(switchProtocol(requestHead(peer), "bytes.v1")) == NetStatus.ok
+            assert pending.waitFor(5000) == ws.XWAIT_OK
+            pending.raiseCause()
+            auto result = pending.result()
+            if result == null then throw RuntimeError "no handshake result" end
+            auto connection = result.takeConnection()
+            result.close()
+            if connection == null then throw RuntimeError "connection already taken" end
+            try
+                auto payload = NetBytes(b"<a\x00b>")
+                // 取偏移 1 开始的 3 个字节，跳过两端标记。
+                auto sent = connection.binaryAsync(payload, 3, 1)
+                try
+                    assert sent.waitFor(5000) == ws.XWAIT_OK
+                    sent.raiseCause()
+                    auto delivered = receive(peer, WsOpcode.binary)
+                    assert delivered == b"a\x00b"
+                    println("original", payload.length, "sent", delivered.length)
+                finally
+                    sent.close()
+                end
+            finally
+                connection.abort()
+                connection.close()
+            end
+        finally
+            peer.close()
+        end
+    finally
+        pending.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto httpClient = http.HttpClient.open(engine)
+            try
+                exchange(httpClient, listener)
+            finally
+                httpClient.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

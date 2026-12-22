@@ -1,0 +1,136 @@
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "../../xws-client/examples/loopback_peer.xl" import requestHead, switchProtocol, frame, receive
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+
+func onWorker(ws.ConnectionView connection)
+    auto payload = NetBytes(b"x\x00y")
+    assert connection.send(ws.XWS_OPCODE_BINARY, payload) == ws.XNET_RESULT_OK
+    assert connection.binary(payload, 99, 1) == ws.XNET_RESULT_OK
+    assert payload.toBytes() == b"x\x00y"
+    connection.withTextWriter(func(ws.WriterView writer)
+        auto text = NetBytes(b"<\xe4\xbd\xa0>")
+        bool refused = false
+        assert failAfter(uint64(0))
+        try
+            refused = writer.write(text, 1, 1) == ws.XNET_RESULT_ERROR
+        catch MemoryError
+            refused = true
+        finally
+            clearFailure()
+        end
+        assert refused and not writer.finished
+        assert writer.write(text, 1, 1) == ws.XNET_RESULT_OK
+        refused = false
+        try
+            refused = writer.finish(text, 1, -1) == ws.XNET_RESULT_ERROR
+        catch Error
+            refused = true
+        end
+        assert refused and not writer.finished
+        assert writer.finish(text, 2, 2) == ws.XNET_RESULT_OK and writer.finished
+        assert text.length == 5
+    end)
+end
+
+func complete(ws.ConnectionFuture operation)
+    try
+        assert operation.waitFor(5000) == ws.XWAIT_OK
+        operation.raiseCause()
+        assert operation.state == ws.XFUTURE_RESOLVED
+    finally
+        operation.close()
+    end
+end
+
+func fromCaller(ws.Connection connection, TcpStream peer)
+    auto source = NetBytes(b"before")
+    auto pending = connection.sendAsync(ws.XWS_OPCODE_TEXT, source)
+    source = NetBytes(b"after")
+    complete(pending)
+    assert receive(peer, WsOpcode.text) == b"before"
+    bool refused = false
+    try
+        connection.binaryAsync(source, -2)
+    catch Error
+        refused = true
+    end
+    assert refused
+    refused = false
+    try
+        connection.sendAsync(ws.XWS_OPCODE_TEXT, source, 0, 6)
+    catch Error
+        refused = true
+    end
+    assert refused and source.toBytes() == b"after"
+    complete(connection.binaryAsync(source, -1, 2))
+    assert receive(peer, WsOpcode.binary) == b"ter"
+    complete(connection.binaryAsync(source, 0, 5))
+    assert receive(peer, WsOpcode.binary) == b""
+    complete(connection.binaryAsync(NetBytes()))
+    assert receive(peer, WsOpcode.binary) == b""
+    auto last = connection.binaryAsync(source)
+    last.close()
+    assert receive(peer, WsOpcode.binary) == b"after"
+end
+
+func exercise(http.HttpClient client, TcpListener listener)
+    auto finished = sem(0, 1)
+    string url = "ws://127.0.0.1:" + string(listener.localAddress().port) + "/ref"
+    auto attempt = websocket.Client.connect(client, url, websocket.Client.defaults(), "", null, null, null,
+        func(ws.ConnectionView connection)
+            onWorker(connection)
+            assert finished.post()
+        end)
+    try
+        auto peer = listener.accept(5000)
+        try
+            assert peer.send(switchProtocol(requestHead(peer), "") + frame(WsOpcode.text, b"go")) == NetStatus.ok
+            assert attempt.waitFor(5000) == ws.XWAIT_OK
+            attempt.raiseCause()
+            assert finished.waitTimeout(5000)
+            assert receive(peer, WsOpcode.binary) == b"x\x00y"
+            assert receive(peer, WsOpcode.binary) == b"\x00y"
+            assert receive(peer, WsOpcode.text, false) == b"\xe4"
+            assert receive(peer, WsOpcode.continuation) == b"\xbd\xa0"
+            auto owned = attempt.takeConnection()
+            if owned == null then throw RuntimeError "connection missing" end
+            try
+                fromCaller(owned, peer)
+            finally
+                owned.abort()
+                owned.close()
+            end
+        finally
+            peer.close()
+        end
+    finally
+        attempt.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto client = http.HttpClient.open(engine)
+            try
+                exercise(client, listener)
+            finally
+                client.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xws NetBytes slices, fragment retry, empty messages and async ownership passed")
+    return 0
+end

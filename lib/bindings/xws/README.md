@@ -36,4 +36,18 @@
 - [发送不可变数据](examples/send_immutable.xl)展示 `binaryRefAsync`。非空 `bytes` 可交给 `sendRefAsync`、`textRefAsync` 和 `binaryRefAsync`。Worker 上可使用 `sendRef`、`textRef`、`binaryRef` 或分片的 `writeRef`、`finishRef`。文本按 UTF-8 校验。需要发送空负载时使用普通接口。
 - 引用发送保留原始字节，提交后可以给变量重新赋值。失败或背压会撤销附加引用，成功后由传输负责释放。底层可能因掩码、TLS 等协议要求重新编码。引用接口要求配套的 `xl6NetRefFromBytesV1` 运行时导出。
 
-从已经验证的 HTTP 升级槽接管 TCP/TLS，见 [xws-client](../xws-client/README.md)。任意外部流、跨回调保留 Writer 和直接接收 `NetBytes` 的重载仍未开放。
+从已经验证的 HTTP 升级槽接管 TCP/TLS，见 [xws-client](../xws-client/README.md)。任意外部流和跨回调保留 Writer 仍未开放。
+
+## 发送 NetBytes 的一段内容
+
+[二进制区间范例](examples/send_net_bytes.xl)从五字节消息中取出中间三字节，其中包含一个零字节。
+
+```sh
+./xl run extlibs/xws/examples/send_net_bytes.xl
+```
+
+预期输出 `original 5 sent 3`。调用 `connection.binaryAsync(payload, 3, 1)` 时，第二个参数限制最多发送的字节数，第三个参数是从零开始的偏移量。长度默认为 `-1`，表示发到结尾。超过剩余长度时只发剩余部分。长度小于 `-1`、负偏移或超过末尾的偏移会失败。末尾偏移可以发送空消息。
+
+- 在请求方使用 `binaryAsync`、`sendAsync`、`binaryCompressedAsync` 或 `sendCompressedAsync`。带 `send` 的方法在数据前传入操作码。连接协商压缩后才能发送压缩消息。
+- 在消息回调中使用 `binary`、`send`、`binaryCompressed`、`sendCompressed`。发送分片时，`write` 和 `finish` 也接受相同的区间参数。
+- 每次调用只在提交时读取原始数据。受理后可以重新赋值，失败时原数据可继续使用。省去了 `toBytes()` 生成的临时对象。异步排队、掩码、压缩和 TLS 仍可能复制数据。要使用 `sendRef` 等引用接口，请传入非空 `bytes`。

@@ -1,0 +1,252 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xws/src/connection.xl": "51083a16ac4a4ccacc7b14795117df75c26f6663b2f221a86ebb70d8ef15b1b2",
+    "lib/bindings/xws/native/connection.c": "67b973bedc9e168772861057bd7d040b9ec7793bd06a5bf2bdc8f82217f3afcd",
+    "lib/bindings/xws/include/xlang_xws_connection.h": "6b41b475ee2aa066f3456867ec7f5aaac9a88bb6ff7f1c347f659d58c08127d5",
+    "lib/bindings/xws/examples/send_net_bytes.xl": "8f8d1bcbfd26be5989f031c9c0c09533b14b4b4b0125f637aeeb1df12a1ccd98",
+    "lib/bindings/xws/README.md": "5a7a3317195fb51e835a44e15bbe9b66e010c2d0513efb3443620ec0f8c8e20f",
+    "lib/bindings/xws/xlang.package.json": "18713cb3044db51176404ed4a8de3879b04ab015943390a443b6d9aefd8ef56c",
+    "lib/bindings/xws/test/net_bytes_contract.xl": "1e3789a3cfcb4f3ade2a01767992cb2766e997403471a97a8e9c6ea488578a74",
+    "lib/bindings/xws/test/compress_contract.xl": "3d3a62dea2fc9b81fbc340391d73ec0907c1a38bcbdca1886bd280dc04553432",
+    "lib/bindings/xws/bench/payload_reference.h": "dde4c945f66a9a89c7ca4143cacece1ec7c225b49d7f8234141ce60be29f43de",
+    "lib/bindings/xws/bench/payload_reference.c": "f76e17d33447082c51266616d218fba7dccd28c560aa5b9586c9a01508595bb8",
+    "lib/bindings/xws/bench/payload_workload.xl": "10933908ec740005751bf401b7a0ccdd1e2365a934388f6c9256341ea58523c9",
+    "tools/check_xws.py": "ed4208f122c0e77a8815a105e90eae54ce1b8b2722d1a36a01c0ca8872bda42d",
+    "tools/check_xws_payload_bench.py": "5e8f9fe3531a67e8fc72a8c6f9c775062f29366ce7f8d20db4c54c2bd6a8cb61",
+    "dev/extlibs/portable.lock.json": "6e5873465a1ade33046ece8377bfd0d1e48ae7f7c6fdc61cc9a7b538d70a53da"
+  },
+  "combinedCheck": {
+    "fixtureSha256": "f94af9c2c4800c0e5f7434238061bfac06ff34917c26243ffb1b3fe5194c23f0",
+    "compilerSha256": "3ab4ef54bb176b27321bbc5d75cbd9916968bfe7ea5f0df8b71cb06d6100c162",
+    "inputsBeforeAlias": {
+      "dev/extlibs/portable.lock.json": "019c8971295437a5f40fc100af95b1d9fd98642f4bf77f1a0d85cfa69c5e4286"
+    },
+    "serverBindingSha256": "e2f9b714fcf9bdc10385d4ed921454054b407e47c09c528db55b682bfd2d02c9",
+    "scope": "Original measurements predate the shared HTTP worker stats naming fix. This source includes the server C typedef alias, with no changes to native layout. Rechecked the server surface and combined source imports with this exact lock on Windows."
+  },
+  "overloads": 10,
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "65abaae406073f07d474c3f545eb3d9c201e27475560462a5bcf973b56e31f4b"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "6138fa814a35478d1caebb15ef6eb5968a824e5534729f5842cc6fb06e9b97d9",
+          "static": "fa2d47b64f62ec0877bf4160c8c774ca4bcee81874c412aef9d26a728a65e469"
+        },
+        "xhttp-policy": {
+          "dynamic": "3d9aed9ee54c9da1f79b8845dca51102bd561dadde83e7df3238784f89986e11",
+          "static": "1104d259131d1ff9f009771d388695677db69df6183ba8b0dede3712158ac594"
+        },
+        "xhttp-client": {
+          "dynamic": "2f4d18ce8b07c2f46a8b0cddef03e80d4c13e90b57326c57f5e9101e7d33d470",
+          "static": "d3e98efaa451309e7b5e15a3c1cdb7550aa6a0151c32f93f392552d973daf424"
+        },
+        "xws": {
+          "dynamic": "9b3872f1e83247fe94e6545026b0f0a6cbedef681011ce04a053f41551c8070d",
+          "static": "b5c96134b77b9f1f52ca4d7db9ede102e5e12703aa6fe27b73934e2d7c2d1e3f"
+        },
+        "xws-client": {
+          "dynamic": "05fa150e950b097dcd9abaaf1b2d18a9623d105e1a4aa5af8f6681f27f466245",
+          "static": "f2392dbfa7ef2a32f1b4f6725ef605ace0f52aaa796791fe56426f66c049a881"
+        }
+      },
+      "plain": {}
+    },
+    "moduleSha256": {
+      "static": "e1ce8697aeff382cf220f54b384e05999fc7a93f93ea1edf384b950b3abd5b7e",
+      "dynamic": "b1d01e6fd52be64c46b033448d0a3eb784efcaca7bd0bc61c9029cc026f340d9"
+    },
+    "sharedCalls": 4,
+    "jit": 36,
+    "standalone": 36,
+    "pairs": 9,
+    "warmCalls": 64,
+    "steady": {
+      "static": {
+        "direct": {
+          "c": [
+            15.6937,
+            2.0,
+            0.0
+          ],
+          "xlang": [
+            17.3297,
+            2.0,
+            0.0
+          ]
+        },
+        "convert": {
+          "c": [
+            14.9453,
+            2.0,
+            0.0
+          ],
+          "xlang": [
+            18.1391,
+            3.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "direct": {
+          "c": [
+            14.4531,
+            2.0,
+            0.0
+          ],
+          "xlang": [
+            16.1328,
+            2.0,
+            0.0
+          ]
+        },
+        "convert": {
+          "c": [
+            14.6562,
+            2.0,
+            0.0
+          ],
+          "xlang": [
+            17.5797,
+            3.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "cde5f19a160995e5e8539dccc050582260a718edf846f7787cf1b26f7fb87425",
+      "libxl.so": "0295f6dacde5e818e50921d090d657541dbfb93abc25ecb48bdf06f2eb2ea31a"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+          "static": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+        },
+        "xhttp-policy": {
+          "dynamic": "d1a3503ac8d988384aa9085c8b85f4e0be3e0b680fc3c3cc6736dd58528d8fc1",
+          "static": "5df9e5560258f5e4a54f41027978cb604262c12dbef2d0a0583b6a19a26410a1"
+        },
+        "xhttp-client": {
+          "dynamic": "8f24d379240c0be828ebf7f2d2b1cbbc00f45b1a9acdd58afa7ca413d85c62ba",
+          "static": "034bd71fe1ea2c1110b4b1a08eb121d20ccd48fd2f62dc402c87acf240e13e45"
+        },
+        "xws": {
+          "dynamic": "3963a3538b8cf7f49466471219ce7376e3d4668d9ea0eb9e3c05f3da7cdc4134",
+          "static": "fb23bbc0f54b43f5df63291011b17c1da5b80f267265456c000d7586ad02886d"
+        },
+        "xws-client": {
+          "dynamic": "37bb83a212ac80d83ce3975fdf6eec8724bd77e24c8a5ec6a63d95a0dd75571a",
+          "static": "a6c20a0687fd5aa9e273d13672dc116a1588cd6e06db0f448ed3be188d9a0582"
+        }
+      },
+      "plain": {}
+    },
+    "moduleSha256": {
+      "static": "91a3dc954f03df8639cf0ee7634053fc9bcce6ef0505e49e06a546bd190fa33b",
+      "dynamic": "91f8ec6571cb668ee45ace90cc8a41211aedb7850097c82ff4c8af292eca8d4d"
+    },
+    "sharedCalls": 4,
+    "jit": 12,
+    "standalone": 12,
+    "pairs": 5,
+    "warmCalls": 64,
+    "steady": {
+      "static": {
+        "direct": {
+          "c": [
+            227.7047,
+            2.0,
+            0.0
+          ],
+          "xlang": [
+            287.3734,
+            2.0,
+            0.0
+          ]
+        },
+        "convert": {
+          "c": [
+            238.1859,
+            2.0,
+            0.0
+          ],
+          "xlang": [
+            771.95,
+            3.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "direct": {
+          "c": [
+            371.2094,
+            2.0,
+            0.0
+          ],
+          "xlang": [
+            373.3609,
+            2.0,
+            0.0
+          ]
+        },
+        "convert": {
+          "c": [
+            237.2734,
+            2.0,
+            0.0
+          ],
+          "xlang": [
+            344.0859,
+            3.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "scope": "Ordinary sends, compressed sends and writer fragments can consume NetBytes or an optional range. Tested rejection, allocation failure, fragmented UTF-8 and async completion. No new release callback. Warm medians per call in microseconds, XRT allocations and reallocations. Linux x86_64 under QEMU.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "aliases280/aliases.json": "7644f458feacf54e841c618e82fc4654366d6fa0a639dd85c6aa0b15aaebc125",
+    "aliases280/steps2.log": "8f5ff617ef7bb84bea3e375d62b2928e657631d5059236f3fac58a604f4e2a94",
+    "aliases280/suite265/report.json": "a74a5aa0aee7597966d4557cd05f392d353304fd69dc90aee05564337cafe059",
+    "guest265/boot.py": "7e170e442d6da347feb5afacb3a69866c098fa4c319159b6a622cfc1eb7c9923",
+    "guest265/image.log": "6a50affeee420e271260a2818a32c5d3d9161b242a46e2dbec020e3e1cd20e57",
+    "guest265/image.py": "4e581099c977b33d20e85e67378c77a6667873af7def49b07a8e7eafddca6658",
+    "guest265/qualify.py": "21fd6a26172729b2efd192ab9ca6f41d35f2fdffa6e8e3ee78781be405316f51",
+    "guest265/vm.log": "de3e902297b16891ac7c0e6bb44c9815a1779c262610ad0aa8e016231efa35ca",
+    "payload265/bench1-dynamic/convert/report.json": "597f5b4919c8de736b72a6ca38230c5d058f6d23c643856372d9b849e42ca9ce",
+    "payload265/bench1-dynamic/convert/samples.jsonl": "8453bfd70d3b752afd6fb7c937d81f68623130210dcbc961216ec0161acc4095",
+    "payload265/bench1-dynamic/direct/report.json": "832db561df9f5cc6f314586850e8f288883ac3c3352402558c845959459330f5",
+    "payload265/bench1-dynamic/direct/samples.jsonl": "bb76bc528e47982dec9bc2001ead22aa8ba5563fb8b08fdf1a4c70e19c7ca3c5",
+    "payload265/bench1-static/convert/report.json": "fa84627fd62c0c8cc0307c4d2fb112503b3720f06c075fb24b5cbc4a2795f97a",
+    "payload265/bench1-static/convert/samples.jsonl": "af214359133772ec718195ff4c4ad630df6fe437a32d77f7f4b555b25264cec2",
+    "payload265/bench1-static/direct/report.json": "c96b688029de5495ead000a8e662a8cdfcaaeaf777b65cd530ecce656b2fee31",
+    "payload265/bench1-static/direct/samples.jsonl": "5a6b546af465977ab248aa6378e76214e2c36414b7b6e1c271a15d3af929830b",
+    "payload265/checks1/native/report.json": "bd80aa4b598827e9e129b17a30360faceda0805a6515c6ba222187264b4f3a0a",
+    "payload265/checks1/plain/report.json": "d38cef8083476d863ed31f255a495d4c05991f9fbf31b8caf5db960425285f99",
+    "payload265/checks1.log": "293a13e4eaa693f81f2cd67018cc7d0512fc08f36f7595394ba600a2fec579be",
+    "payload265/module1/report.json": "696f8775dcb599ddce005d57418bef845e74c3b59a2c95d2506fc7c4c7b95f83",
+    "payload265/native/win_x64/extlibs/xws/native/static/xlang.package.json": "c3692eaa0199463a3453aba3cd2681f189dc8eb54785f2dd180b645725db07ed",
+    "payload265/native/win_x64/extlibs/xws/xlang.package.json": "a7610611041510330c9b0efc8ce7f478f1e2e5bc04cc419dfdb35c1796eb6fc7",
+    "payload265/plain/win_x64/extlibs/xws/xlang.package.json": "dd4879eff317851fb14d3185365d30be1ac0d841c63c1845c25247986823226c",
+    "payload265/run.py": "54d5bc206adc0e6cdf5dee186479711f4f45acdcc77f071d7278621d43527c05"
+  }
+}

@@ -1,0 +1,98 @@
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "../../xws-client/examples/loopback_peer.xl" import requestHead, switchProtocol, frame, receive
+
+extern "XwsPayloadHeap" struct BenchHeap @header("payload_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "XwsPayloadSample" struct Sample @header("payload_reference.h")
+    c_double Seconds
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xwsPayloadSample" @header("payload_reference.h") @no_raise @c_bytes_view(1) @c_output(3,0) func reference(ws.ConnectionView connection, bytes data, int64 n) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xwsPayloadHeap" @header("payload_reference.h") @no_raise @c_output(0) func heap() as BenchHeap
+
+func sample(ws.ConnectionView connection, bytes data, bool useC, bool convert, int n)
+    if useC then
+        auto result = reference(connection, data, n)
+        println(n, result.Seconds, result.Allocations, result.Reallocations)
+        return
+    end
+    auto source = NetBytes(data)
+    int size = source.length - 2
+    auto before = heap()
+    c_double start = now()
+    if convert then
+        for i in range(n)
+            assert connection.binary(source.toBytes(size, 1)) == ws.XNET_RESULT_OK
+        end
+    else
+        for i in range(n)
+            assert connection.binary(source, size, 1) == ws.XNET_RESULT_OK
+        end
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    println(n, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func run(http.HttpClient client, TcpListener listener, bool useC, bool convert, int warm)
+    auto sent = sem(0, 1)
+    bytes data = b"<sample\x00payload>"
+    string url = "ws://127.0.0.1:" + string(listener.localAddress().port) + "/payload-bench"
+    auto attempt = websocket.Client.connect(client, url, websocket.Client.defaults(), "", null, null, null,
+        func(ws.ConnectionView connection)
+            sample(connection, data, useC, convert, 1)
+            sample(connection, data, useC, convert, warm)
+            assert sent.post()
+        end)
+    try
+        auto peer = listener.accept(5000)
+        try
+            assert peer.send(switchProtocol(requestHead(peer), "") + frame(WsOpcode.text, b"start")) == NetStatus.ok
+            assert attempt.waitFor(5000) == ws.XWAIT_OK
+            attempt.raiseCause()
+            assert sent.waitTimeout(5000)
+            for index in range(warm + 1)
+                assert receive(peer, WsOpcode.binary) == b"sample\x00payload"
+            end
+        finally
+            peer.close()
+        end
+    finally
+        attempt.close()
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[3] == "direct" or args[3] == "convert")
+    bool useC = string(args[1]) == "c"
+    int warm = int(args[2])
+    assert warm > 0 and warm <= 1000
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto client = http.HttpClient.open(engine)
+            try
+                run(client, listener, useC, args[3] == "convert", warm)
+            finally
+                client.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end
