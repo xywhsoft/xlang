@@ -150,6 +150,8 @@ RunConfig.deadline 使用单调时钟的绝对微秒值，默认不设截止时�
 
 `agent.subagentPolicyAt(index)` 返回当前目录中一项的限制、权限、工具与技能数量。先检查 `ok`。索引无效或未取得目录时，`ok` 为假，其他字段归零。多次读取同一代目录时，先取得 `subagentCatalogSnapshot()`，再用快照的 `policyAt(index)`。结果是独立的数值与布尔字段，关闭快照后仍然有效。需要名称和提示词时用 `definitionAt` 保留完整记录。
 
+用 `tools/check_xwork_bench.py --workload subagent` 对照子智能体目录的三种用法。`subagent-row` 保留完整定义，`subagent-policy` 循环复用事先准备的字符串并按值读取限制，`subagent-literal` 直接在调用处传入三个字面量。各组都在计时前创建会话和代理。手写 C 每轮用默认配置替换目录并检查限制。
+
 ## 使用约定
 
 - `RuntimeConfig` 对应上游的十个字段。配置中的零上限按库默认值解释。登记计划任务时需要非空标签，传入计划 ID 时还须设置非零世代号。四段文本只在调用期间借用，原生库保存自己的副本。登记任务不会自动运行命令或启动调度服务。

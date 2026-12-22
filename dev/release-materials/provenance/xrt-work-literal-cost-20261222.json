@@ -1,0 +1,219 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xwork/bench/workload.xl": "008cde9ecbb178c04a61f6b69105494a2aba7c2a15ffceab3357795cf98ab334",
+    "lib/bindings/xwork/bench/reference.c": "06f95f2612c1210647a56c3e06101c5ad18ff26148bdc6451208578070110154",
+    "lib/bindings/xwork/README.md": "2dceca43cdd55ca458bd0c2ac5cf03c329bee5372af74d3be53bdb9e45654a32",
+    "tools/check_xwork_bench.py": "e2d5b07601b7fef1a17c8ac48af7aba2e772c8971a5a15cc3197586cf0e266cc",
+    "dev/extlibs/portable.lock.json": "c06c77ef81f450b4e02a74b4051fbe57963aeb02daff1f6d5a567de4a1d9c875"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "15c9bb91f1357d788da331f7a81f1a6e895b3ea07abe258005c1cf41b9678b0b",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "oldCompiler": "32d4c88fcb0c9bd90f395275ae5ec536c7a4e0fef74e5ef064ded86b43822923",
+    "candidateLoweringSha256": "702097b84333b4089d5a29048bade1ad986c823df31eba6b9d2709253ef35ecf",
+    "extlibsSha256": "dde2a468f56ae6781f66b72f1bbd05c17020b5d464fbb1d3fd21ee8188fb7338",
+    "warm": 48,
+    "pairs": 9,
+    "results": {
+      "before": {
+        "static": {
+          "subagent-literal": {
+            "c": [
+              3.4521,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              8.4625,
+              3.0,
+              0.0
+            ]
+          },
+          "subagent-policy": {
+            "c": [
+              3.225,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              6.0313,
+              0.0,
+              0.0
+            ]
+          },
+          "subagent-row": {
+            "c": [
+              3.3521,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              34.4083,
+              8.0,
+              0.0
+            ]
+          }
+        },
+        "dynamic": {
+          "subagent-literal": {
+            "c": [
+              3.6187,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              8.5292,
+              3.0,
+              0.0
+            ]
+          },
+          "subagent-policy": {
+            "c": [
+              3.5375,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              6.0563,
+              0.0,
+              0.0
+            ]
+          },
+          "subagent-row": {
+            "c": [
+              3.3688,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              34.6854,
+              8.0,
+              0.0
+            ]
+          }
+        }
+      },
+      "candidate": {
+        "static": {
+          "subagent-literal": {
+            "c": [
+              3.3354,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              6.0604,
+              0.0,
+              0.0
+            ]
+          },
+          "subagent-policy": {
+            "c": [
+              3.3083,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              6.0854,
+              0.0,
+              0.0
+            ]
+          },
+          "subagent-row": {
+            "c": [
+              3.2,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              34.0542,
+              8.0,
+              0.0
+            ]
+          }
+        },
+        "dynamic": {
+          "subagent-literal": {
+            "c": [
+              3.6396,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              6.2062,
+              0.0,
+              0.0
+            ]
+          },
+          "subagent-policy": {
+            "c": [
+              3.4146,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              6.0354,
+              0.0,
+              0.0
+            ]
+          },
+          "subagent-row": {
+            "c": [
+              3.5958,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              35.1167,
+              8.0,
+              0.0
+            ]
+          }
+        }
+      }
+    }
+  },
+  "scope": "XWORK replacement and scalar policy read using literal or prebuilt inputs, plus an owned row path. Native C uses the default configuration and reads policy fields. Each tuple is warm microseconds, XRT allocations and reallocations per edit. Matched isolated Windows tools apart from the compiler. No installed runtime claim.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pack316/changed.c": "2eaf2f34b76b53b944218bd0729501b69d77ebc4f186adc1b637ce227f43aefc",
+    "pack316/changed1dynamic/subagent-literal/report.json": "e941aa9f5f2ddb21855e63e3f1de7cef293d952d6b02a65ac33816285efbadef",
+    "pack316/changed1dynamic/subagent-literal/samples.jsonl": "cfb9898e67d675c53af3e967bc9f6061f8cf261d7eb4070e067bb19b51a3ee40",
+    "pack316/changed1dynamic/subagent-policy/report.json": "36807876758098e064744cf99eda5a34abce89c84c678f6bc623b985086631cb",
+    "pack316/changed1dynamic/subagent-policy/samples.jsonl": "93c345011b2c72db31fe3550b35875a70d289dedf9cf1980a69967a9fe84ab24",
+    "pack316/changed1dynamic/subagent-row/report.json": "9e14075e7c4cf8f89aa09d71cad5180f14afda8036024b888e8cc6689e5d56a7",
+    "pack316/changed1dynamic/subagent-row/samples.jsonl": "adf0e1fb3ca6736f38a26859a2a7acf2f7e9f7ea532c240af52d49a037334c0f",
+    "pack316/changed1static/subagent-literal/report.json": "cf0f975ce29d9268609e52299ed8f4932943f6884575eba8bdfd0bf9402746a4",
+    "pack316/changed1static/subagent-literal/samples.jsonl": "a6700b63ec559772e397e3099163850f41b4d492ce5b68fb0306cf8f82a8a92a",
+    "pack316/changed1static/subagent-policy/report.json": "28337766c2631ba6b28bf69df51f8cbe6a1e090a4b0663026b0c7d613667c47b",
+    "pack316/changed1static/subagent-policy/samples.jsonl": "c68f8d295bdedb116bf2cb5924607369cc090a8d4e4dee9fed45473c8c374a2b",
+    "pack316/changed1static/subagent-row/report.json": "0c31d0f5e01aa311061017ca0a616ba5b19f52308c3464b3471002c87486c9e8",
+    "pack316/changed1static/subagent-row/samples.jsonl": "09fa71bdb504f9c8ff63525373845af5eced472e2e76f7296a629b08baa12c61",
+    "pack316/native.c": "56e1a9a0fe35f97217da84f55a46dc62f5dbd969072561e06e6d35d7bf5e9db7",
+    "pack316/native1dynamic/subagent-literal/report.json": "7ac87a5f0045958e23d21c84c49601c2ba0626de297e2e67bfcc44fb69f75fa4",
+    "pack316/native1dynamic/subagent-literal/samples.jsonl": "367426ead7911c37eff40640ac82c5867665253f6a2d179c6e181d05e765b5e6",
+    "pack316/native1dynamic/subagent-policy/report.json": "5bb88ffbf565bdf521add3a7f0e21d34caff624e5b653672f33abb0190ce21ac",
+    "pack316/native1dynamic/subagent-policy/samples.jsonl": "40be0a4080fe50a130982c0e70156917fbec786e58ed199d7fb7b32f768179bd",
+    "pack316/native1dynamic/subagent-row/report.json": "50056ffc83edc416077bc47a60301654b1bcfd2d62eb926dd6da80606ba0a043",
+    "pack316/native1dynamic/subagent-row/samples.jsonl": "ed7d6dd5f3885f15b9d0a5f97ffe07ea650b32061f93540a61ee1259155c1e1c",
+    "pack316/native1static/subagent-literal/report.json": "99c15c4710798daf77d76e500236951f201066a7f75e0e1213c3cd4e50b86b8b",
+    "pack316/native1static/subagent-literal/samples.jsonl": "ad3ba9d6929b1187e595211c920493fd66373301a47942bc0c6f81f89190c4be",
+    "pack316/native1static/subagent-policy/report.json": "2640ec56415f1d8e8cc93aad269dc2ab68ccbce331eda36e3830c17d1a2a7581",
+    "pack316/native1static/subagent-policy/samples.jsonl": "f9b2c05f6bb3781201ae8f1bc3ccbb70880edd6aa82c152056e4bf50e4f80e6f",
+    "pack316/native1static/subagent-row/report.json": "38a046ff901bd6c6dd5603bf6ffec9cd5832490e1b540237c40b24bbbc6b76ee",
+    "pack316/native1static/subagent-row/samples.jsonl": "5c5bb3ca24b2a9c07ef6dbbad01b690f8491bb0bba3bbec4f72b8470c6bda393",
+    "terminated314/candidate/src/ir/xl6_ir_lower.c": "702097b84333b4089d5a29048bade1ad986c823df31eba6b9d2709253ef35ecf"
+  }
+}

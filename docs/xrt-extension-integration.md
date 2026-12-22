@@ -5086,3 +5086,9 @@ python tools/check_xrt_evidence.py --kit kit --abi abi.json --surfaces paths.jso
 ## 2026-12-22 XWS-Group 结果读取和 HTTP 缓存范例加入后的全包复验
 
 [Windows 隔离复验](../dev/release-materials/provenance/xrt-combined-792-20261222.json)使用截至 `4ad0a8bed` 的 25 个扩展包，联合导入和 802 份源文件检查通过，含 10 份辅助代码。792 个程序均核对 JIT 和独立运行输出、构建输入与二进制摘要。784 个程序还核对了静态归档选择，XACME 的 8 个程序使用宿主实现。
+
+## 2026-12-22 XWORK 子智能体目录字面量开销
+
+[新增 subagent 对照](../dev/release-materials/provenance/xrt-work-literal-cost-20261222.json)把默认配置下的三个输入字符串直接写在调用位置，同时保留复用字符串和读取完整定义两组。使用相同的 Windows SDK、扩展包和手写 C，每种链接各比较 9 对进程，预热后重复 48 次。
+
+采用静态字符串借用的候选编译器后，字面量路径每轮 XRT 分配从 3 次降到 0 次。静态链接的耗时中位数从 8.46 降至 6.06 微秒，C 为 3.34 微秒。动态链接从 8.53 降至 6.21 微秒，C 为 3.64 微秒。复用字符串路径仍为零分配，读取完整定义仍有 8 次分配。计时受并行构建影响。

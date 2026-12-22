@@ -473,7 +473,7 @@ end
 
 // Keep session and agent setup outside the repeated catalog measurement.
 // Both paths publish the same definition and inspect the same scalar fields.
-func measureSubagents(int count, bool byValue)
+func measureSubagents(int count, bool byValue, bool literal)
     auto model = llm.ModelError.open()
     auto session = sessions.Session.open(model)
     if session == null then throw RuntimeError model.message end
@@ -491,7 +491,11 @@ func measureSubagents(int count, bool byValue)
     auto start = now()
     for i in range(count)
         if byValue then
-            assert agent.replaceSubagentDefinitions(issue, name, description, prompt)
+            if literal then
+                assert agent.replaceSubagentDefinitions(issue, "book", "books", "lookup")
+            else
+                assert agent.replaceSubagentDefinitions(issue, name, description, prompt)
+            end
             auto policy = agent.subagentPolicyAt(c_size(0))
             assert policy.ok and policy.readOnly and policy.maxTurns == 8
         else
@@ -521,8 +525,8 @@ func measure(bool native, int count, c_int scenario)
         println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
         return
     end
-    if scenario == 44 or scenario == 45 then
-        measureSubagents(count, scenario == 45)
+    if scenario == 44 or scenario == 45 or scenario == 51 then
+        measureSubagents(count, scenario != 44, scenario == 51)
         return
     end
     // A prepared group has the same lifetime as the C function reused in the loop.
@@ -624,6 +628,7 @@ func main(...) as int
     if name == "reused-turn" then mode = 48 end
     if name == "model-turn" then mode = 49 end
     if name == "phase-turn" then mode = 50 end
+    if name == "subagent-literal" then mode = 51 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

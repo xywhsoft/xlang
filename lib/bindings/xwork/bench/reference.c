@@ -580,7 +580,7 @@ static bool measureSubagents(size_t count, XworkSample* sample)
 
 int xworkReference(size_t count, int scenario, XworkSample* sample)
 {
-    if (scenario == 44 || scenario == 45) return measureSubagents(count, sample);
+    if (scenario == 44 || scenario == 45 || scenario == 51) return measureSubagents(count, sample);
     XworkSample before;
     xworkSampleHeap(&before);
     double start = xrtTimer();

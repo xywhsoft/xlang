@@ -4,7 +4,8 @@ from check_xhttp_server_bench import measure_installed, run_cli
 from check_xwork import PACKAGE, PEERS, check_installed
 
 
-WORKLOADS = {"model": ("plain-turn", "model-turn", "phase-turn"),
+WORKLOADS = {"subagent": ("subagent-row", "subagent-policy", "subagent-literal"),
+             "model": ("plain-turn", "model-turn", "phase-turn"),
              "observer": ("plain-turn", "observed-turn", "reused-turn"),
              "xwork": ("error", "config", "runtime", "job", "snapshots", "window", "wait", "restore",
                        "recurrence", "register", "idle", "due", "rollback", "resume",
