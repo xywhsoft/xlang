@@ -386,6 +386,9 @@ release/win_x64/xl.exe run "$env:XLANG_PACKAGE_PATH/yaml/examples/manifests.xl"
 | `libusb` | Windows 1.0.30、Linux 1.0.29 的 `libusb.h` | 配置描述符、控制及中断传输、异步与取消、事件和热插拔 |
 
 表内功能用于定位开发起点。最终验收使用各包逐项的上游声明映射。
+[YAML 函数对照表](extlib-yaml-api.md)按功能列出 513 个公开声明和相关用例，并标出受限入口及缺口。
+使用 `python tools/check_yaml_mapping.py` 核对清单。验收状态仍以对应平台的逐包记录为准。
+
 独立 `webview` 由自己的包交付，`xui.WebView` 由 XUI 管理。
 
 使用 [头文件目录工具](../tools/catalog_extlib_header.py) 提取锁定 SDK 的声明。
