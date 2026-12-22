@@ -4,6 +4,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+int xl_mysql_field_length(const char *row, size_t length, size_t offset, int copy,
+                          size_t *next, uint64_t *value, unsigned long *raw, void **field);
 int xl_mysql_driver_info(int *thread_safe, int *embedded, unsigned long *packet, unsigned long *buffer);
 int xl_mysql_metrics(void *client, unsigned *status, unsigned long *server, unsigned long *extended,
                      unsigned long *requested, size_t *received, size_t *sent);

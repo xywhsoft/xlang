@@ -1,0 +1,33 @@
+import mysql
+
+func length(bytes header, uint64 size, uint64 driver)
+    auto result = mysql.readFieldLength(b"X" + header, 1)
+    assert result.next == header.length + 1 and not result.isNull
+    assert result.value == size and result.driverValue == driver
+end
+
+func main(...)
+    length(b"\0", uint64(0), uint64(0))
+    length(b"\xfa", uint64(250), uint64(250))
+    length(b"\xfc\xfb\0", uint64(251), uint64(251))
+    length(b"\xfc\xff\xff", uint64(65535), uint64(65535))
+    length(b"\xfd\x01\0\x01", uint64(65537), uint64(65537))
+    length(b"\xfd\xff\xff\xff", uint64(16777215), uint64(16777215))
+    length(b"\xfe\0\0\0\x01\0\0\0\0", uint64(16777216), uint64(16777216))
+    length(b"\xfe\x07\0\0\0\x01\0\0\0", uint64(4294967303), uint64(7))
+    length(b"\xfe\xff\xff\xff\xff\xff\xff\xff\xff", uint64(18446744073709551615), uint64(4294967295))
+    auto missing = mysql.readFieldLength(b"\xfb")
+    assert missing.isNull and missing.next == 1 and missing.value == uint64(0)
+
+    bytes row = b"\x03A\0B\xfb\0\xfc\xfb\0" + string.bytes(string.repeat("v", 251))
+    auto first, i = mysql.readTextField(row)
+    auto absent, j = mysql.readTextField(row, i)
+    auto empty, k = mysql.readTextField(row, j)
+    auto large, last = mysql.readTextField(row, k)
+    assert i == 4 and j == 5 and k == 6 and last == row.length
+    row = b""
+    assert (first ?? b"") == b"A\0B"
+    assert absent == null and (empty ?? b"x") == b""
+    assert (large ?? b"") == string.bytes(string.repeat("v", 251))
+    println("MySQL field header widths and text rows ok")
+end

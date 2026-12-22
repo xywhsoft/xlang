@@ -2,6 +2,23 @@
 
 使用 [MariaDB Connector/C](https://mariadb.com/docs/connectors/mariadb-connector-c) 连接 MySQL。连接默认使用 `utf8mb4`。一个连接同一时刻只允许一个调用。首次打开连接时，绑定会串行初始化 Connector/C。
 
+## 读取离线文本行的字段长度
+
+[拣货单](examples/pick_ticket.xl)从已保存的四列文本行中依次取出库位、数量、
+备注和标签。备注是 SQL NULL，标签是空字节串。范例不连接数据库。
+
+- `mysql.readTextField(row, offset=0)` 返回独立的可空字节串和下个字段的偏移量。
+  偏移量从零开始。字段允许包含零字节，字节串不做字符集转换。
+  输入是完整的文本行负载。调用者负责去掉协议包头，区分行和其他消息。
+- `mysql.readFieldLength(row, offset=0)` 只读取长度前缀。`next` 指向字段数据，
+  读到 SQL NULL 时指向下一个前缀。`isNull` 区分 NULL 和零长度。
+  `value` 是完整的无符号 64 位长度，NULL 时为零。`driverValue` 保存
+  `mysql_net_field_length` 返回的原始无符号长整数。锁定版驱动遇到
+  `0xfe` 会前进九字节并只返回低 32 位，判断字段大小时请使用 `value`。
+- 负偏移、缺少长度字节和保留标记 `0xff` 抛出 `ValueError`。
+  读取整个字段时若剩余负载不足也会抛出 `ValueError`，分配失败抛出
+  `RuntimeError`。两种调用都不读取或修改连接状态。
+
 ## 为下一班次建立新会话
 
 运行 `xl run examples/shift_change.xl`。范例在当前会话中保存班次编号，显式重连后

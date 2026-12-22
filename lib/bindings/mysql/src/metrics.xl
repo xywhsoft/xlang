@@ -1,9 +1,41 @@
+extern "xl_mysql_field_length" @header("mysql_binding_abi.h") @no_raise @c_span(0,"const char*","size_t") @c_outputs(-1,4,5,6,7) func _fieldLength(bytes row, c_size offset, c_int copy) as (c_int,c_size,uint64,c_ulong,point)
 extern "xl_mysql_driver_info" @header("mysql_binding_abi.h") @no_raise @c_outputs(-1,0,1,2,3) func _driverInfo() as (c_int,c_int,c_int,c_ulong,c_ulong)
 extern "xl_mysql_metrics" @header("mysql_binding_abi.h") @no_raise @c_outputs(-1,1,2,3,4,5,6) func _readMetrics(point client) as (c_int,c_uint,c_ulong,c_ulong,c_ulong,c_size,c_size)
 
 export const int SERVER_STATUS_IN_TRANS = 1
 export const int SERVER_STATUS_AUTOCOMMIT = 2
 export const int SERVER_STATUS_IN_TRANS_READONLY = 8192
+
+export class FieldLength
+    bool isNull
+    uint64 value
+    uint64 driverValue
+    int next
+end
+
+// Read a length prefix alone. The payload may arrive in a later buffer.
+export func readFieldLength(bytes row, int offset=0) as FieldLength
+    if offset < 0 then throw ValueError "Negative MySQL row offset" end
+    auto status, next, size, raw, unused = _fieldLength(row, c_size(offset), 0)
+    if status == -2 then throw ValueError "Invalid MySQL length prefix" end
+    if status < 0 then throw RuntimeError "Cannot read MySQL length" end
+    auto result = FieldLength()
+    result.isNull = status == 0
+    result.value = size
+    result.driverValue = uint64(raw)
+    result.next = int(next)
+    return result
+end
+
+// For a complete text row, return one owned field and the next prefix offset.
+export func readTextField(bytes row, int offset=0) as (bytes?,int)
+    if offset < 0 then throw ValueError "Negative MySQL row offset" end
+    auto status, next, size, raw, data = _fieldLength(row, c_size(offset), 1)
+    if status == -2 then throw ValueError "Invalid or incomplete MySQL text field" end
+    if status < 0 then throw RuntimeError "Cannot copy MySQL text field" end
+    if status == 0 then return null, int(next) end
+    return cbytes.take(data, int(size), _free), int(next)
+end
 
 export class DriverInfo
     bool threadSafe

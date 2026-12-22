@@ -1,0 +1,14 @@
+import mysql
+
+// Decode a saved text row with a bin, quantity, optional note and empty tag.
+func main(...)
+    bytes row = b"\x03A17\x02" + b"24\xfb\0"
+    auto bin, a = mysql.readTextField(row)
+    auto quantity, b = mysql.readTextField(row, a)
+    auto note, c = mysql.readTextField(row, b)
+    auto tag, next = mysql.readTextField(row, c)
+    if next != row.length or note != null or (tag ?? b"missing") != b"" then
+        throw RuntimeError "Unexpected ticket layout"
+    end
+    println(Buffer(bin ?? b"").text(), Buffer(quantity ?? b"").text(), "units no note")
+end

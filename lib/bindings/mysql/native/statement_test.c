@@ -681,6 +681,44 @@ static void test_catalog(void *db)
     assert(live == before);
 }
 
+static void check_field_headers(void)
+{
+    unsigned char row[10] = {0, 0, 1, 2, 3, 4, 5, 6, 7, 8};
+    size_t next;
+    uint64_t value;
+    unsigned long raw;
+    void *field;
+    size_t before = live;
+    assert(xl_mysql_field_length(NULL, 1, 0, 0, &next, &value, &raw, &field) == -2);
+    for (unsigned marker = 0; marker <= 254; ++marker) {
+        row[1] = (unsigned char)marker;
+        unsigned char *p = row + 1;
+        unsigned long oracle = mysql_net_field_length(&p);
+        size_t used = (size_t)(p - row);
+        assert(used >= 2 && used <= sizeof(row));
+        for (size_t n = 0; n < used; ++n) {
+            assert(xl_mysql_field_length((const char *)row, n, 1, 0, &next, &value, &raw, &field) == -2);
+            assert(!next && !value && !raw && !field);
+        }
+        assert(xl_mysql_field_length((const char *)row, used, 1, 0, &next, &value, &raw, &field)
+               == (marker != 251));
+        assert(raw == oracle && next == used && !field);
+        if (marker == 254) assert(value == UINT64_C(0x0807060504030201));
+        else if (marker == 251) assert(!value);
+        else assert(value == raw);
+    }
+    row[1] = 255;
+    assert(xl_mysql_field_length((const char *)row, sizeof(row), 1, 0, &next, &value, &raw, &field) == -2);
+    fail_after = 1;
+    assert(xl_mysql_field_length("\x02OK", 3, 0, 1, &next, &value, &raw, &field) == -1);
+    assert(!field && !next && !value && !raw && !fail_after && live == before);
+    assert(xl_mysql_field_length("\x02OK", 3, 0, 1, &next, &value, &raw, &field) == 1);
+    assert(next == 3 && value == 2 && raw == 2 && field && !memcmp(field, "OK", 2));
+    xl_mysql_free(field);
+    assert(live == before);
+    puts("MySQL field prefix SDK comparison and allocation retry ok");
+}
+
 static void check_charset_buffers(void)
 {
     size_t before = live, written, consumed;
@@ -923,6 +961,7 @@ static void test_metrics(void *db)
 
 int main(int argc, char **argv)
 {
+    check_field_headers();
     check_charset_buffers();
     check_hex_string();
     const char *user = getenv("XLANG_MYSQL_USER");

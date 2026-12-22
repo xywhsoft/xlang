@@ -552,6 +552,47 @@ API void xl_mysql_dispose(void *handle)
 
 API void xl_mysql_free(void *data) { free(data); }
 
+/* Only inspect a caller-provided text row, independent of any session.
+ * The driver advances without a bound and returns the low 32 bits for 0xfe.
+ * Give it a private header and recover the full unsigned wire length. */
+API int xl_mysql_field_length(const char *row, size_t length, size_t offset, int copy,
+                              size_t *next, uint64_t *value, unsigned long *raw, void **field)
+{
+    *field = NULL;
+    *next = 0;
+    *value = 0;
+    *raw = 0;
+    if (!row || offset >= length) return -2;
+    unsigned marker = (unsigned char)row[offset];
+    if (marker == 255) return -2;
+    size_t width = marker < 252 ? 1 : marker == 252 ? 3 : marker == 253 ? 4 : 9;
+    if (width > length - offset) return -2;
+    unsigned char header[9] = {0};
+    memcpy(header, row + offset, width);
+    unsigned char *cursor = header;
+    unsigned long driver = mysql_net_field_length(&cursor);
+    if (cursor != header + width) return -1;
+
+    size_t start = offset + width;
+    uint64_t size = marker == 251 ? 0 : driver;
+    if (width == 9) {
+        size = (uint32_t)driver;
+        for (unsigned i = 4; i < 8; ++i)
+            size |= (uint64_t)header[i + 1] << (i * 8);
+    }
+    if (copy && marker != 251) {
+        if (size > length - start) return -2;
+        *field = malloc(size ? (size_t)size : 1);
+        if (!*field) return -1;
+        if (size) memcpy(*field, row + start, (size_t)size);
+        start += (size_t)size;
+    }
+    *value = size;
+    *raw = driver;
+    *next = start;
+    return marker == 251 ? 0 : 1;
+}
+
 API int xl_mysql_driver_info(int *thread_safe, int *embedded, unsigned long *packet, unsigned long *buffer)
 {
     *thread_safe = *embedded = 0;

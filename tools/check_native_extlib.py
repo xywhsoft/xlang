@@ -681,6 +681,10 @@ def main():
             cases.update({'test/pending_query.xl': 'MySQL split query ok',
                           'test/pending_lifetime.xl': 'MySQL pending lifetime ok',
                           'examples/warehouse_totals.xl': 'North 19 South 23 total 42'})
+        if 'test/field_length.xl' in metadata['coverage']['tests']:
+            cases.update({'test/field_length.xl': 'MySQL field header widths and text rows ok',
+                          'test/field_bounds.xl': 'MySQL incomplete field and row bounds ok',
+                          'examples/pick_ticket.xl': 'A17 24 units no note'})
         if 'test/reconnect.xl' in metadata['coverage']['tests']:
             cases.update({'test/reconnect.xl': 'MySQL explicit reconnect and new session ok',
                           'test/reconnect_busy.xl': 'MySQL reconnect transaction and result guards ok',

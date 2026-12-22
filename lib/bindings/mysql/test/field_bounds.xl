@@ -1,0 +1,34 @@
+import mysql
+
+func invalid(bytes row, int start, bool header)
+    bool rejected = false
+    try
+        if header then
+            mysql.readFieldLength(row, start)
+        else
+            auto field, next = mysql.readTextField(row, start)
+        end
+    catch ValueError
+        rejected = true
+    end
+    assert rejected
+end
+
+func main(...)
+    array<bytes> truncated = [b"", b"\xfc", b"\xfc\x01", b"\xfd", b"\xfd\0", b"\xfd\0\0",
+        b"\xfe", b"\xfe\0\0\0\0\0\0\0", b"\xff\0\0\0\0\0\0\0\0"]
+    for row in truncated
+        invalid(row, 0, true)
+        invalid(b"X" + row, 1, false)
+    end
+    invalid(b"\0", -1, true)
+    invalid(b"\0", -1, false)
+    invalid(b"\0", 1, true)
+    invalid(b"\0", 99, false)
+    invalid(b"\x04one", 0, false)
+    invalid(b"\xfe\x01\0\0\0\x01\0\0\0X", 0, false)
+    invalid(b"\xfe\xff\xff\xff\xff\xff\xff\xff\xff", 0, false)
+    auto text, endAt = mysql.readTextField(b"\xfd\x01\0\0X")
+    assert (text ?? b"") == b"X" and endAt == 5
+    println("MySQL incomplete field and row bounds ok")
+end
