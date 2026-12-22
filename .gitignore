@@ -424,6 +424,7 @@
 !/dev/release-materials/provenance/xrt-linux-kit-abi-20261222.json
 !/dev/release-materials/provenance/xrt-host-preflight-20261222.json
 !/dev/release-materials/provenance/xrt-combined-guard-20261222.json
+!/dev/release-materials/provenance/xrt-combined-upgrade-20261222.json
 !/dev/release-materials/provenance/xrt-runtime-guides-20261222.json
 !/dev/release-materials/provenance/xrt-sdk-commands-20261222.json
 !/dev/release-materials/provenance/xrt-c-integer-literals-20261222.json

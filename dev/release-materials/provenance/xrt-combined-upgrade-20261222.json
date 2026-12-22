@@ -1,0 +1,65 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_upgrade.py": "ca872548c403dcff3475229c7288280bb143a32e5cca2258ebe454a2905dabb8",
+    "tools/test_check_xrt_upgrade.py": "ac6b9d8344c314d47ab9b5e17defb071d746ac458c6666ae21f7a809d746cce2"
+  },
+  "unitTests": 22,
+  "windows": {
+    "toolchain": {
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "3ab4ef54bb176b27321bbc5d75cbd9916968bfe7ea5f0df8b71cb06d6100c162"
+    },
+    "fixtureSha256": "f94af9c2c4800c0e5f7434238061bfac06ff34917c26243ffb1b3fe5194c23f0",
+    "inputCount": 763,
+    "previousKitSha256": "d1d34a03730ef394fc0939067840312aecfcd66c7e398f6e6726b9903bccb9b8",
+    "failedBeforeLessons": true,
+    "kitSha256": "9681f7e38e38d7d01b2322d1986afb076b2a7c4e209eea44e346dcb3febfa758",
+    "migrationSha256": "624af0738dd566be4768cee58b6afe45ca303dda14a04497820025221e7b1b8b",
+    "packages": 25,
+    "archives": 24,
+    "combinedJit": 1,
+    "combinedStandalone": 1,
+    "lessons": 55,
+    "companionPairs": 4,
+    "httpApps": 6,
+    "httpCPrograms": 4,
+    "httpCStandalone": 20,
+    "hostOnly": true
+  },
+  "scope": "Windows isolated 224-package installation only. The earlier worker statistics collision is rejected before the lesson directory is created. Host-only retains its original non-executing scope. Repeated the full migration smoke test after the combined regression. No runtime release or system package changes.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "aggregate277/run1/http/report.json": "6c05e4c748e2623c454e453db3c2e6bbdac4051adfc70062d8dfdab62cc5d488",
+    "aggregate277/run1/http-c/results.json": "c17ac49bd93c78e5bd4c768d3f2375d7bb7b499fef7fcec044347300e44e88f0",
+    "aggregate277/run1/pairs/results.json": "5899af934f722712e3bd810a54a435a02afc791be191b3a5b56865cb3d333473",
+    "aggregate277/upgrade1/report.json": "f39865ba5cc348136daca555416a63b6ece9950c9a923cd75852db9839547231",
+    "local276/upgrade1/report.json": "8be6c8c98fb184ce0d89163bd2e2dcf72ae2fe73ab4ed6b4d3cd85749c1a2489",
+    "preflight285/bad1/combined/check.err": "585ded03f26977e7dec3f54e4672d665ab4f122e8305bda8eb92bddfc7ad78fc",
+    "preflight285/bad1/combined/check.out": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "preflight285/bad1/host.json": "572260c46106ca793b0822d34d5df7e47923eb7f95c13507e80d3282b77f8bba",
+    "preflight285/bad1.log": "c3555178464fe4d73ba8fc9e657c7c10e002759d5ed6b707d6bd8d165e6fa266",
+    "preflight285/good1/combined/aot.out": "26b51d40ac170827430a7be0e28fd35b0c58f355730c66761fe5fa949cf9012a",
+    "preflight285/good1/combined/inputs.json": "dc448b3a108e356682e33799a97be152b59f125a5e2736112b3471475806772d",
+    "preflight285/good1/combined/jit.out": "26b51d40ac170827430a7be0e28fd35b0c58f355730c66761fe5fa949cf9012a",
+    "preflight285/good1/combined.json": "f4f862c6799f0b614c44f297c05bada21e95e2423ca7050614c51010665b24b6",
+    "preflight285/good1/host.json": "15d7ef0ba35a435a02ed5efcafb53a3f93f1a0c0b40e0d72784d0c3540d3347c",
+    "preflight285/good1/http/report.json": "5692d0bac0b22c6de67a725db58605f04c324dc08d3d234069fd0fa0902b342f",
+    "preflight285/good1/http-c/results.json": "1669422d40394740875f6caddb4850a903a178a6a23cf2bb270814424f549069",
+    "preflight285/good1/lessons.json": "41810a2ad2213dc1c0c96567beebeea0323271f75a28d09c31a0c9e857ecca33",
+    "preflight285/good1/pairs/results.json": "c1f165ad9ec2bc86a5e0b8437da36273ea8648fe4ca7de2ce8976c507d916c07",
+    "preflight285/good1.log": "4bf36c23a1c0dc24f33ab9a45f4c70ef78723e990d6407c4415c48847805d761",
+    "preflight285/host1/host.json": "15d7ef0ba35a435a02ed5efcafb53a3f93f1a0c0b40e0d72784d0c3540d3347c",
+    "preflight285/paths.json": "9338bb1eaf79e7bfef3e3ab71e35f284340c38926ee0089374395fa4862a34ee",
+    "preflight285/unit1.log": "b4cc5bf8ca90218632a7be9d6abca897e7e4e8a24fe62a9671ca9d8998675c7a"
+  }
+}

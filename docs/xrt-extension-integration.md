@@ -2752,6 +2752,10 @@ python tools/check_xrt_kit_abi.py --xrt D:/git/xrt --sdk $sdkInclude --kit $kit 
 python tools/check_xrt_upgrade.py --xl $xl --upgrade $upgrade --out $newResult --host-only
 ```
 
+去掉 `--host-only` 进行完整验收时，工具在隔离副本中先对[联合导入程序](../test/cases/xlir_extlib_xrt25_imports.xl)做静态检查、JIT 和独立编译运行。工具核对实际参与编译的包清单、静态归档和源码，结果写入 `combined.json`。失败时可查看输出目录下 `combined/` 中对应阶段的标准输出和错误记录。未通过时不会开始逐课验收。
+
+[Windows 升级复验](../dev/release-materials/provenance/xrt-combined-upgrade-20261222.json)使用两份各有 224 个全局包的隔离副本。早期候选在静态检查阶段报告工作线程统计类型冲突。修复版通过联合运行和 24 份静态归档核对，随后通过 55 节课、4 对 MQTT 与 Redis 范例、6 个 HTTP 应用及 4 个 C 范例。只检查宿主的模式仍然不运行范例。
+
 [Windows 兼容性复验](../dev/release-materials/provenance/xrt-host-preflight-20261222.json)覆盖源码、混合与原生三份套件。原生套件使用 39 个运行时符号和 24 对原生库。复验时保留的旧版运行库缺少 `xl6NetRefFromBytesV1` 和 `xl6ForeignNetDeferViewsV1`，涉及 HTTP 服务端、WebSocket 和 WebSocket 分组。五个范例在旧版副本中均通过静态检查，其中两个在 JIT 链接时报错。请按同一份交付记录选择编译器、运行库、头文件和扩展。
 
 ## 验收

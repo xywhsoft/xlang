@@ -11,16 +11,15 @@ from check_xrt_companions import check as compare_pairs
 from check_xrt_examples import stage_toolchain
 from check_xrt_http_apps import selected_packages, verify as verify_http
 from check_xrt_http_c import check as check_http_c
-from check_xrt_package_inputs import digest, member, read
+from check_xrt_package_inputs import ROOT, digest, member, read
 from eco_packages import XRT_BINDINGS, digest as tree_hash
 from stage_xjwt_dynamic import exports_from_binary
 from stage_xrt_distribution import save
 from stage_xrt_upgrade import DEPENDENTS, RETIRED, index
 
 
-def check_lesson(xl, source, packages, lesson, work, timeout):
-    name = lesson["extension"]["name"]
-    folder = work / source.stem
+def check_program(xl, source, packages, folder, timeout, *, stdout, required_packages, helpers=()):
+    """Run an isolated consumer and prove which installed manifests and archives it used."""
     folder.mkdir(parents=True)
     env = dict(os.environ)
     for key in ("XLANG_PACKAGE_PATH", "XLANG_SDK_ROOT"):
@@ -32,19 +31,19 @@ def check_lesson(xl, source, packages, lesson, work, timeout):
         (folder / (label + ".err")).write_bytes(result.stderr)
         if (result.returncode or result.stderr
                 or result.stdout.decode("utf8").replace("\r\n", "\n") != want):
-            raise ValueError(f"{source.name} {label} failed, see {folder}")
+            detail = (result.stderr or result.stdout).decode("utf8", "replace").strip()[:500]
+            raise ValueError(f"{source.name} {label} failed (exit {result.returncode}), see {folder}\n{detail}")
 
     binary = folder / ("example.exe" if os.name == "nt" else "example")
     inputs = folder / "inputs.json"
     run([xl, "check", source], "check", "ok\n")
-    run([xl, "run", source], "jit", lesson["stdout"])
+    run([xl, "run", source], "jit", stdout)
     run([xl, "build", source, "--input-report", inputs, "-o", binary], "build", "")
     data = read(inputs)
     files = {Path(row["path"]).resolve(): row["sha256"].lower() for row in data["files"]}
     if not data["complete"] or data.get("XLANG_PACKAGE_PATH"):
         raise ValueError(f"incomplete compiler inputs for {source}")
-    required = [source, packages / name / "xlang.package.json"]
-    required.extend(member(source.parent, key) for key in lesson.get("files", ()))
+    required = [source, *(member(source.parent, key) for key in helpers)]
     selected = []
     for manifest in (path for path in files if path.name == "xlang.package.json"):
         if not manifest.is_relative_to(packages):
@@ -52,17 +51,39 @@ def check_lesson(xl, source, packages, lesson, work, timeout):
         if manifest.parent.parent == packages:
             selected.append(manifest.parent.name)
     _, archives = selected_packages(packages, selected, files)
-    if name in DEPENDENTS and not {"xhttp-client", "xhttp-policy", "xhttp"} <= set(selected):
-        raise ValueError(f"incomplete HTTP dependency chain for {source}")
+    missing = sorted(set(required_packages) - set(selected))
+    if missing:
+        raise ValueError(f"missing installed packages for {source}: {', '.join(missing)}")
     if RETIRED.intersection(selected):
         raise ValueError(f"legacy dependency in {source}")
     for path in required:
         if files.get(path.resolve()) != digest(path):
             raise ValueError(f"expected installed input {path}")
-    run([binary], "aot", lesson["stdout"])
+    run([binary], "aot", stdout)
     return dict(sourceSha256=digest(source), packages=sorted(selected), archives=archives,
                 binarySha256=digest(binary),
                 inputsSha256=digest(inputs), outputSha256=digest(folder / "aot.out"))
+
+
+def check_lesson(xl, source, packages, lesson, work, timeout):
+    name = lesson["extension"]["name"]
+    required = {name}
+    if name in DEPENDENTS:
+        required.update(("xhttp-client", "xhttp-policy", "xhttp"))
+    return check_program(xl, source, packages, work / source.stem, timeout,
+                         stdout=lesson["stdout"], required_packages=required, helpers=lesson.get("files", ()))
+
+
+def check_combined(xl, packages, out, timeout, native_sdks):
+    """Exercise shared native types in a single program before running the individual lessons."""
+    fixture = ROOT / "test/cases/xlir_extlib_xrt25_imports.xl"
+    source = out / fixture.name
+    shutil.copyfile(fixture, source)
+    result = check_program(xl, source, packages, out / "combined", timeout,
+                           stdout="xrt import check\n", required_packages=XRT_BINDINGS)
+    if set(result["packages"]) != set(XRT_BINDINGS) or set(result["archives"]) != set(native_sdks):
+        raise ValueError("unexpected package or archive selection in combined import program")
+    return result
 
 
 def check_host(sdk, packages, names, native_sdks):
@@ -146,6 +167,9 @@ def verify(xl, upgrade, out, jobs, timeout, *, host_only=False):
     if (len(installed) != report["total"] or not expected <= installed.keys()
             or RETIRED.intersection(installed)):
         raise ValueError("incorrect global package set")
+    combined = check_combined(compiler, packages, out, timeout, report.get("nativeSdks", {}))
+    save(out / "combined.json", dict(toolchain=tools, runtimeSha256=report["runtimeSha256"], **combined))
+    print(f"{len(combined['packages'])} packages passed combined JIT and standalone AOT", flush=True)
     examples = runtime / "examples"
     learn = examples / "learn"
     lessons = read(learn / "catalog.json")["lessons"]
