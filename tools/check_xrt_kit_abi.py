@@ -1,7 +1,8 @@
 """Compile the pinned XRT interfaces against the actual headers in an assembled kit.
 
 This tests the native declarations seen by consumers on the current target.
-It does not establish language reachability, runtime behavior or successful linkage.
+It checks exported xlang literals against enabled native macros and enumerators.
+It does not establish function reachability, runtime behavior or successful linkage.
 """
 
 import argparse
@@ -20,6 +21,7 @@ from check_xrt_package_inputs import audit, digest, member, read
 from check_xrt_surfaces import compile_flags
 from inventory_xrt_extlibs import BASELINE, DEFAULT_OUT, SECTIONS, collect
 from stage_xjwt_dynamic import exports_from_binary
+from xrt_language_constants import language_constants
 from xrt_declaration_probe import declaration_probe, field_layout
 
 
@@ -133,14 +135,15 @@ def compile_package(root, sdk, work, info):
         source = select_mqtt(entry, features)
         if not features or not source["functions"]:
             raise ValueError("no MQTT source features")
-    code = probe_source(source, include)
+    language, checks = language_constants(root, source)
+    code = probe_source(source, include) + checks
     unit = work / (name + ".c")
     unit.write_text(code, encoding="utf8", newline="\n")
     subprocess.run([*command, "-fsyntax-only", unit], check=True, timeout=180)
     expected, checked = identities(entry), identities(source)
     excluded = {key: sorted(set(values) - set(checked[key])) for key, values in expected.items()}
     return dict(packageSha256=info["sha256"], probeSha256=digest(unit), includes=include.splitlines(),
-                selectedFeatures=features, checked=checked, excluded={k: v for k, v in excluded.items() if v})
+                selectedFeatures=features, languageConstants=language, checked=checked, excluded={k: v for k, v in excluded.items() if v})
 
 
 def archive_symbols(output):
@@ -218,13 +221,16 @@ def inspect_kit(xrt, sdk, kit, jobs):
         for row in results.values():
             totals.update({key: len(values) for key, values in row[mode].items()})
         counts[mode] = dict(totals)
-    return dict(schema=1, revision=report["revision"], platform=platform,
+    constants = {key: sum(len(row["languageConstants"][key]) for row in results.values())
+                 for key in ("matched", "missing", "functionMacros", "otherExports")}
+    return dict(schema=2, revision=report["revision"], languageConstants=constants, platform=platform,
                 compiler=subprocess.check_output(["gcc", "--version"], text=True).splitlines()[0],
                 target=subprocess.check_output(["gcc", "-dumpmachine"], text=True).strip(),
                 sdkSha256=digest(sdk / "xrt.h"), kitSha256=digest(kit / "report.json"),
                 inventorySha256=digest(DEFAULT_OUT), packages=results, summary=counts, providerFunctions=providers,
                 scope="Native header types, signatures, layout, constants and selected helper macros. Native export and archive names. "
-                      "Counts are per product. No link, language mapping or runtime claim.")
+                      "Public xlang literals compared to selected C constants. Counts are per product. "
+                      "No link or runtime claim.")
 
 
 def main():
@@ -234,6 +240,8 @@ def main():
     parser.add_argument("--jobs", type=int, default=2)
     parser.add_argument("--require-all", action="store_true",
                         help="return failure after writing the report if a feature was omitted")
+    parser.add_argument("--require-constants", action="store_true",
+                        help="require a public xlang literal for each enabled native constant")
     args = parser.parse_args()
     try:
         if args.out.resolve().is_relative_to(args.kit.resolve()) or args.out.exists():
@@ -244,6 +252,9 @@ def main():
             json.dump(report, stream, sort_keys=True, indent=2)
             stream.write("\n")
         print(json.dumps(report["summary"], sort_keys=True))
+        print(json.dumps(report["languageConstants"], sort_keys=True))
+        if args.require_constants and report["languageConstants"]["missing"]:
+            parser.exit(1, "missing xlang constants in the selected profile\n")
         if args.require_all and report["summary"]["excluded"]:
             parser.exit(1, "the installation profile omits some native declarations\n")
     except (ValueError, KeyError, RuntimeError, OSError, subprocess.SubprocessError) as exc:

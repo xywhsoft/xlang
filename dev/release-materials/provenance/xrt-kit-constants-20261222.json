@@ -1,0 +1,158 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_kit_abi.py": "c6e03021cc52999fd55d96594e8af2e91f661fa22b49f4e75f8994b3631e17f3",
+    "tools/xrt_language_constants.py": "fadfd04737d3871d49f552b3e581a1b8a71ee6199711805d69d6fa66ff57703b",
+    "tools/test_xrt_language_constants.py": "a5368642e1ab63bf973c9781338c30f5975ba3fb26ed0b0a9b1532437b6e79d2"
+  },
+  "inventorySha256": "a9e3582e14eeaa7bbc145ea64749c6c57ab2142f2bec103e039a0575bc5d9013",
+  "windows": {
+    "target": "x86_64-w64-mingw32",
+    "compiler": "gcc (GCC) 15.2.0",
+    "profiles": {
+      "native": {
+        "kitSha256": "22eb95385e09e8eae865ab3a4a5545431b0674abf592fed21ae775b83217c7a5",
+        "matched": 2950,
+        "missing": 82,
+        "functionMacros": 3,
+        "otherExports": 254
+      },
+      "mqtt": {
+        "kitSha256": "8d572837d94c061357ba1e8d571f5b66b2ce9e8c156a71abc1b1a6a7e1d54739",
+        "matched": 2950,
+        "missing": 82,
+        "functionMacros": 3,
+        "otherExports": 254
+      },
+      "plain": {
+        "kitSha256": "cce413ae521b66ae46cdc074099e3255c9625f8563d9e19672b4694809bf8f8c",
+        "matched": 2854,
+        "missing": 74,
+        "functionMacros": 3,
+        "otherExports": 235
+      }
+    },
+    "unitTests": 32,
+    "nativeMissing": {
+      "xhttp": [
+        "XHTTP_BODY_PIECE_BODY",
+        "XHTTP_BODY_PIECE_BYTES",
+        "XHTTP_DIGEST_CONTENT",
+        "XHTTP_DIGEST_MAX_SIZE",
+        "XHTTP_DIGEST_MAX_TEXT_SIZE",
+        "XHTTP_DIGEST_REPRESENTATION",
+        "XHTTP_SERVER_BODY_BUFFER",
+        "XHTTP_SERVER_BODY_DISCARD",
+        "XHTTP_SERVER_BODY_REJECT",
+        "XHTTP_SERVER_BODY_STREAM"
+      ],
+      "xhttp-client": [
+        "XHTTP1_CALL_ERROR_ARGUMENT",
+        "XHTTP1_CALL_ERROR_CANCELLED",
+        "XHTTP1_CALL_ERROR_EXCHANGE",
+        "XHTTP1_CALL_ERROR_STATE",
+        "XHTTP1_CALL_ERROR_TRANSPORT"
+      ],
+      "xhttp-policy": [
+        "XHTTP_DIGEST_ALGORITHMS_ALL",
+        "XHTTP_DIGEST_ALGORITHMS_MD5",
+        "XHTTP_DIGEST_ALGORITHMS_MD5_SESSION"
+      ],
+      "xhttp-server": [
+        "XHTTP_BODY_FILE_READ_DEFAULT",
+        "XHTTP_REPLY_COMPRESS_EAGER_DEFAULT",
+        "XHTTP_REPLY_COMPRESS_MIN_DEFAULT",
+        "XHTTP_SERVER_RAW_NONE"
+      ],
+      "xllm-session": [
+        "XLLM_SESSION_VERSION_PRERELEASE",
+        "XLLM_SESSION_VERSION_STRING"
+      ],
+      "xmail": [
+        "XMAIL_ADDRESS_COMMENT_DEPTH",
+        "XMAIL_BASE64_LINE_DEFAULT",
+        "XMAIL_BOUNDARY_MAX",
+        "XMAIL_HEADER_LINE_DEFAULT",
+        "XMAIL_HEADER_LINE_HARD",
+        "XMAIL_MULTIPART_PARTS_DEFAULT",
+        "XMAIL_PARAM_SECTIONS_MAX",
+        "XMAIL_PARAM_SECTION_NONE",
+        "XMAIL_PARAM_SECTION_SIZE",
+        "XMAIL_QP_LINE_DEFAULT",
+        "XMAIL_WIRE_LINE_DEFAULT"
+      ],
+      "xmqtt": [
+        "XMQTT_WS_CONNECT_EXTRA_MAX",
+        "XMQTT_WS_CONNECT_FIELDS_MAX",
+        "XMQTT_WS_CONNECT_HEAD_MAX",
+        "XMQTT_WS_CONNECT_WRITE_MAX",
+        "XMQTT_WS_STAGED_MAX",
+        "XMQTT_WS_URI_MAX_AUTHORITY",
+        "XMQTT_WS_URI_MAX_BYTES",
+        "XMQTT_WS_URI_MAX_TARGET"
+      ],
+      "xwork": [
+        "XWORK_AGENT_EXTENSION_AFTER_TOOL",
+        "XWORK_AGENT_EXTENSION_BEFORE_TOOL",
+        "XWORK_AGENT_EXTENSION_CHILD",
+        "XWORK_AGENT_EXTENSION_CHILD_READY",
+        "XWORK_AGENT_EXTENSION_CONTEXT",
+        "XWORK_AGENT_EXTENSION_MODEL_DISPATCH",
+        "XWORK_AGENT_EXTENSION_RECOVERY",
+        "XWORK_AGENT_EXTENSION_RELEASE",
+        "XWORK_AGENT_EXTENSION_REQUEST",
+        "XWORK_AGENT_EXTENSION_RESPONSE",
+        "XWORK_AGENT_EXTENSION_RUN",
+        "XWORK_HOOK_AFTER_TOOL",
+        "XWORK_HOOK_BEFORE_TOOL",
+        "XWORK_HOOK_CANCEL",
+        "XWORK_HOOK_CONTINUE",
+        "XWORK_HOOK_DENY",
+        "XWORK_PERMISSION_ALLOW",
+        "XWORK_PERMISSION_DEFAULT",
+        "XWORK_PERMISSION_DENY",
+        "XWORK_RISK_HIGH",
+        "XWORK_RISK_LOW",
+        "XWORK_RISK_MEDIUM",
+        "XWORK_VERSION_TEXT"
+      ],
+      "xws": [
+        "XWS_CONN_CLOSE_RECEIVED",
+        "XWS_CONN_CLOSE_REMOTE",
+        "XWS_CONN_CLOSE_SENT",
+        "XWS_CONN_ERROR_ARGUMENT",
+        "XWS_CONN_ERROR_CONFIG",
+        "XWS_CONN_ERROR_FRAME",
+        "XWS_CONN_ERROR_LIMIT",
+        "XWS_CONN_ERROR_MEMORY",
+        "XWS_CONN_ERROR_MESSAGE",
+        "XWS_CONN_ERROR_RANDOM",
+        "XWS_CONN_ERROR_SEND",
+        "XWS_CONN_ERROR_STATE",
+        "XWS_CONN_ERROR_TIMEOUT",
+        "XWS_CONN_ERROR_TRANSPORT"
+      ],
+      "xws-client": [
+        "XWS_CLIENT_RESULT_ERROR_ARGUMENT",
+        "XWS_CLIENT_RESULT_ERROR_STATE"
+      ]
+    },
+    "baselineReportSha256": "5c2ff75c033afed37fe616690e14a6e81d04089d709194fa36f52c1eaeccb1e2"
+  },
+  "scope": "Baseline detection on the same three Windows kits as the native ABI receipt. Includes known URL aliases, skips function-like macros and omits disabled source features. All profiles correctly failed the new completeness check. Matching literal values alone does not establish runtime behavior or delivery.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "constants266/mqtt-2.json": "22626d7f7ca6d01788f8f78ea5a9a2426e363b548f043e973535ae55735ce950",
+    "constants266/mqtt-2.log": "09cf59deb79f9e4c5da47ef3283f5990d8f573499522d62e79021d89f6424fb2",
+    "constants266/native-2.json": "2b512ccf9154a7a699ae9f3b16f3a64ebadde5fdf0e2471d95205ce39d4ade79",
+    "constants266/native-2.log": "09cf59deb79f9e4c5da47ef3283f5990d8f573499522d62e79021d89f6424fb2",
+    "constants266/plain-2.json": "78f1f4d07ada8aa9c4e15fe82b6c7404dbe1815c766cd50bcc6ba181bf670ca1",
+    "constants266/plain-2.log": "4e44c67b45c7f260d00b7cfbfdc4fa99379a4b78d10795d938d97ac21fef8342",
+    "constants266/unit2.log": "c96c9d88fca0aecd1f2c12a65731d8c86bd93be20874512de43d9f7c58179b81"
+  }
+}
