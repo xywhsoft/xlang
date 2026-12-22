@@ -2730,6 +2730,8 @@ python tools/check_xrt_kit_abi.py --xrt D:/git/xrt --sdk $sdkInclude --kit $kit 
 
 [Windows 三种安装包的缺项复验](../dev/release-materials/provenance/xrt-kit-constants-20261222.json)沿用原生接口核对时冻结的版本。原生版和混合版均匹配 2,950 项，缺 82 项。源码版按其启用的 MQTT 模块匹配 2,854 项，缺 74 项。三种配置均如期触发严格检查失败。此处记录旧安装包上的检测结果，后续版本按各自清单重新核对。
 
+[Linux x86_64 虚拟机核验记录](../dev/release-materials/provenance/xrt-linux-kit-abi-20261222.json)使用目标平台的 GCC 检查原生版、源码版和混合版。按包比对三种配置下已核对和排除的名称列表、依赖供给关系以及原生符号数量，均与 Windows 对应配置一致。对保留的 Linux 原生安装包逐一核对 25 个包的摘要及 24 对原生库文件。源码版仍排除 150 个 XMQTT 函数，混合版用原生 XMQTT 补齐。两端的结构布局均在各自目标平台上核对。
+
 ## 验收
 
 每个产品沿用 [XGE3 验收状态](xge3-xui3-full-coverage-plan.md) 从合同审查、声明、ABI 和运行验证推进到实际交付。候选包和已有版本分别记录。只有更新到基线并通过适用验收的包计入交付。

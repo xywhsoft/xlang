@@ -1,0 +1,103 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {},
+  "inventorySha256": "a9e3582e14eeaa7bbc145ea64749c6c57ab2142f2bec103e039a0575bc5d9013",
+  "windowsReportSha256": "5c2ff75c033afed37fe616690e14a6e81d04089d709194fa36f52c1eaeccb1e2",
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "cde5f19a160995e5e8539dccc050582260a718edf846f7787cf1b26f7fb87425",
+      "libxl.so": "0295f6dacde5e818e50921d090d657541dbfb93abc25ecb48bdf06f2eb2ea31a"
+    },
+    "target": "x86_64-linux-gnu",
+    "compiler": "gcc (Debian 12.2.0-14+deb12u1) 12.2.0",
+    "profiles": {
+      "native": {
+        "kitSha256": "d5dfd7e878dc6835ae8e2f24cae14ea2d70b3ad22d64fb5d993e0ac8aa7e7914",
+        "checked": {
+          "aliases": 160,
+          "callbackFields": 87,
+          "callbacks": 117,
+          "enumerators": 2344,
+          "fields": 5204,
+          "functions": 3331,
+          "inline": 42,
+          "macros": 691,
+          "records": 1166
+        },
+        "excluded": {},
+        "providerFunctions": 3286,
+        "reportSha256": "5f00bc1f8b597603d44ab84d3801223682869c552f8ddd5ce5be979460c331c7"
+      },
+      "plain": {
+        "kitSha256": "65ac5dba90b0afb79774dd23b2602743a3a9b81794559535c0a04abfcd7bc43c",
+        "checked": {
+          "aliases": 146,
+          "callbackFields": 87,
+          "callbacks": 97,
+          "enumerators": 2253,
+          "fields": 4809,
+          "functions": 3181,
+          "inline": 42,
+          "macros": 678,
+          "records": 1109
+        },
+        "excluded": {
+          "aliases": 14,
+          "callbacks": 20,
+          "enumerators": 91,
+          "fields": 395,
+          "functions": 150,
+          "macros": 13,
+          "records": 57
+        },
+        "providerFunctions": 0,
+        "reportSha256": "f1d86d1fba63933665c0d1db3c34a7fba5d1f89aaa23372a1c10f280265eaa21"
+      },
+      "mqtt": {
+        "kitSha256": "2110459d053748a0aca9ac40b7fcfdaf899463684147cf31e609e50f02e5c768",
+        "checked": {
+          "aliases": 160,
+          "callbackFields": 87,
+          "callbacks": 117,
+          "enumerators": 2344,
+          "fields": 5204,
+          "functions": 3331,
+          "inline": 42,
+          "macros": 691,
+          "records": 1166
+        },
+        "excluded": {},
+        "providerFunctions": 228,
+        "reportSha256": "57a1fddf06f25e0aa0d8cbad68f4dc783a1fbb1a23929a53d006feb388f6d202"
+      }
+    },
+    "unitTests": 32,
+    "nativeRuntimeSha256": "eb0093fa4b19e864ff8ceb6c6f3893e9030282a90a7126aa7710a3f432871825"
+  },
+  "scope": "Linux x86_64 under QEMU. Each header checked on its own target. Matched the complete lists of checked and excluded names against Windows, plus the provider symbol counts and dependency assignments. Verified all 24 native library pairs in the preserved Linux installation. First run exceeded 120 seconds when building the MQTT variant. Retained the log and repeated all three profiles with an emulation build timeout of 5400 seconds. No timing or functional coverage claim.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "guest246/image.log": "ec353d0ffd421497003469bbac3452400c006df355c8002f42e9329f3d671192",
+    "guest246/image.py": "3aab9bc21211cb12a2c16fcff38cfea22f12e523756d5c27409f6557551e4a8f",
+    "guest246/qualify.py": "a0bb32b5f31a3cb68ba7818d228422df793730fdca2282f8997182582ca3177a",
+    "guest246/sitecustomize.py": "086c924b678fd969cab3acf046b0804876a7d8dad7a5d5ae7dee67ed2bb5b506",
+    "guest246/vm.log": "035da34cfa08f1a94e1c0fe2e487a59d385520d425ef2824182a35902b7f7e81",
+    "guest259/boot.py": "46707567a942de77ef217c0cbcbba81e2626968d67013cf135f55906c77dfbef",
+    "guest259/image.log": "e5dfda76f420e91e6a75d55a986efc7f67fc5d605e6262c7cb0421406d0b30a2",
+    "guest259/image.py": "3aab9bc21211cb12a2c16fcff38cfea22f12e523756d5c27409f6557551e4a8f",
+    "guest259/qualify.py": "bff36fd49ac96d0e25edcda7081f01f0041b18d17ed2310aff2f64b60b4c1a33",
+    "guest259/sitecustomize.py": "086c924b678fd969cab3acf046b0804876a7d8dad7a5d5ae7dee67ed2bb5b506",
+    "guest259/vm.log": "fc854cc9492043643b89691ae62a420f9bcfa9e290666fdf3c5514e819e72a73",
+    "headers246/mqtt-3.json": "ff2d83cbadb99f35719fa1cf25b0643354736d46a30ad945b394fb51db5f5b80",
+    "headers246/native-3.json": "80593ebb6b375ccfae847c64b9b58827d011644100b0dd654c4299f14ec3a979",
+    "headers246/plain-3.json": "5604f83fec98e7aa3505dafb401e47ed0841e4e907ae38fc6d20723033538bf5",
+    "surface240/linux/kit/report.json": "d5dfd7e878dc6835ae8e2f24cae14ea2d70b3ad22d64fb5d993e0ac8aa7e7914",
+    "surface240/linux-kit.tgz": "83935f432c8633e7445d3c977c42876e147757f26597bd0979acca745a4490e2"
+  }
+}
