@@ -1,0 +1,87 @@
+import sciter
+import "./control_fixture" as controls
+
+func openPage(sciter.Window window)
+    window.html("<html><body><div>Dispatch</div></body></html>")
+end
+
+class Attempt
+    c_int setCode
+    c_int releaseCode
+end
+
+export func exercise(bool legacy)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    string engine = sciter.enginePath(engines, legacy)
+    auto owner = sciter.Window(engine, legacy)
+    auto peer = sciter.Window(engine, legacy)
+    auto separate = sciter.Window(sciter.enginePath(engines, not legacy), not legacy)
+    array<c_int> caps = [c_int(21), c_int(-8)]
+    array<c_int> empty = []
+    try
+        openPage(owner)
+        assert owner.setGlobalIntegers("", caps) == sciter.BAD_INPUT
+        assert owner.setGlobalIntegers("Cap\0s", caps) == sciter.BAD_INPUT
+        assert owner.releaseGlobalAsset("UnknownXL") == sciter.REJECTED
+        assert owner.setGlobalIntegers("SlotCapsXL", caps) == 0
+        caps[0] = c_int(18)
+        assert owner.evalInteger("typeof SlotCapsXL != 'undefined' ? 1 : 0") == int(legacy)
+        openPage(owner)
+        openPage(peer)
+        openPage(separate)
+        assert separate.evalInteger("typeof SlotCapsXL == 'undefined' ? 1 : 0") == 1
+        assert owner.evalInteger("SlotCapsXL[0]") == 21
+        assert peer.evalInteger("SlotCapsXL[1]") == -8
+        assert peer.evalInteger("SlotCapsXL[2] == null ? 1 : 0") == 1
+        assert peer.evalInteger("SlotCapsXL[-1] == null ? 1 : 0") == 1
+        assert peer.setGlobalIntegers("SlotCapsXL", caps) == sciter.BUSY
+        assert peer.releaseGlobalAsset("SlotCapsXL") == sciter.REJECTED
+        assert owner.setGlobalIntegers("SlotCapsXL", empty) == 0
+        assert owner.evalInteger("SlotCapsXL[0] == null ? 1 : 0") == 1
+        assert owner.setGlobalIntegers("SlotCapsXL", caps) == 0
+        assert peer.evalInteger("SlotCapsXL[0]") == 18
+
+        auto result = Attempt()
+        auto body = controls.bodyOf(owner)
+        auto status = body.select("div", func(sciter.ElementView item) as c_int
+            result.setCode = owner.setGlobalIntegers("SlotCapsXL", empty)
+            result.releaseCode = owner.releaseGlobalAsset("SlotCapsXL")
+            return 0
+        end)
+        assert status == 0 and result.setCode == sciter.BUSY and result.releaseCode == sciter.BUSY
+        assert peer.evalInteger("SlotCapsXL[0]") == 18
+
+        assert owner.setGlobalIntegers("OtherCapsXL", caps) == 0
+        openPage(peer)
+        assert peer.evalInteger("OtherCapsXL[1]") == -8
+        auto removed = owner.releaseGlobalAsset("SlotCapsXL")
+        if legacy then
+            assert removed == sciter.REJECTED
+            assert owner.setGlobalIntegers("SlotCapsXL", caps) == sciter.BUSY
+        else
+            assert removed == 0
+        end
+        assert owner.releaseGlobalAsset("SlotCapsXL") == sciter.REJECTED
+        assert peer.evalInteger("SlotCapsXL[0] == null ? 1 : 0") == 1
+        if not legacy then
+            assert owner.setGlobalIntegers("SlotCapsXL", caps) == 0
+            assert peer.evalInteger("SlotCapsXL[0] == null ? 1 : 0") == 1
+            openPage(owner)
+            assert owner.evalInteger("SlotCapsXL[0]") == 18
+            assert owner.releaseGlobalAsset("SlotCapsXL") == 0
+        end
+        openPage(peer)
+        assert peer.evalInteger("typeof SlotCapsXL != 'undefined' ? 1 : 0") == int(legacy)
+        assert peer.evalInteger("OtherCapsXL[0]") == 18
+        owner.close()
+        assert owner.setGlobalIntegers("OtherCapsXL", caps) == sciter.CLOSED
+        assert owner.releaseGlobalAsset("OtherCapsXL") == sciter.CLOSED
+        assert peer.evalInteger("OtherCapsXL[0] == null ? 1 : 0") == 1
+        openPage(peer)
+        assert peer.evalInteger("typeof OtherCapsXL != 'undefined' ? 1 : 0") == int(legacy)
+    finally
+        separate.close()
+        peer.close()
+        owner.close()
+    end
+end

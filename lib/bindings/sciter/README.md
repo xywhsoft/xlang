@@ -18,6 +18,27 @@ interrupts the GTK loop, the hook is removed before `run` returns and
 closes the window. Do not reenter `run` on the same window or from a
 script callback. See the [GTK loop test](test/gtk_loop.cpp).
 
+## 同一引擎内共享只读整数
+
+[月台容量](examples/dock_limits.xl)用两个窗口分别计算东西月台的空位。
+在装入页面前调用 `owner.setGlobalIntegers("DockLimitsXL", limits)`，
+其中 `limits` 是 `array<c_int>`。脚本用 `DockLimitsXL[0]` 取第一项。
+数组按值复制。由原窗口再次设置同名数组时，已持有该对象的页面也能
+读到新值。空数组、越界和已撤销的对象都返回空值。
+
+所有同引擎页面都可以读这些数据。只发布可公开的数值，使用少量固定、
+不与已有脚本全局变量冲突的标识符。SDK 要求类型描述符在引擎存续期间
+有效，桥接层会保留每个名称的描述符。请在窗口所属的 GUI 线程调用。
+空名称或包含零字节的名称返回 `BAD_INPUT`，其他窗口尝试覆盖同名对象
+或在同步选择器回调内操作时返回 `BUSY`。只有发布窗口可以撤销自己的对象。
+
+`owner.releaseGlobalAsset("DockLimitsXL")` 先清空副本，再请求引擎
+注销名称。关闭发布窗口也会清空副本。已读取到脚本变量中的数字仍由
+页面持有。锁定的 Windows 标准版在下次载入页面时反映名称的注册与注销，
+旧页面的引用保持空值，即使同名对象再次发布。经典版能立即读到新对象，
+会拒绝注销并返回 `REJECTED`。此时旧名称仍然存在，数据已清空，在引擎
+释放该引用前不可复用该名称。撤销未知名称同样返回 `REJECTED`。
+
 **Master style sheets**
 
 Use `sciter.appendMasterCss(engine, css, legacy=false)` on the GUI thread

@@ -51,6 +51,9 @@ int xl_sciter_window_debug_status(void *window, unsigned *queued, uint64_t *drop
 int xl_sciter_window_next_debug(void *window, unsigned *source, unsigned *severity, void **data, size_t *length);
 int xl_sciter_window_host_attached(void *window, int *attached);
 int xl_sciter_window_atom(void *window, const char *name, size_t length, uint64_t *atom);
+int xl_sciter_set_global_integers(void *window, const int *items, int count,
+                                  const char *name, size_t length);
+int xl_sciter_release_global_asset(void *window, const char *name, size_t length);
 int xl_sciter_window_atom_name(void *window, uint64_t atom, void **data, size_t *length);
 int xl_sciter_window_set_variable(void *window, const char *name, size_t length, void *value);
 /* mode 0 calls a window function. Element modes 1/2 call a function/method

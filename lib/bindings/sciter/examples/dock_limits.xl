@@ -1,0 +1,31 @@
+import sciter
+
+// Two boards share public capacities. Each board tracks its own occupied bays.
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    string engine = sciter.enginePath(engines)
+    auto east = sciter.Window(engine)
+    auto west = sciter.Window(engine)
+    try
+        array<c_int> limits = [c_int(8), c_int(10)]
+        if east.setGlobalIntegers("DockLimitsXL", limits) != 0 then
+            throw RuntimeError "Cannot publish dock capacities"
+        end
+        east.html("<html><body>East</body></html>")
+        west.html("<html><body>West</body></html>")
+        limits[1] = c_int(12)
+        if east.setGlobalIntegers("DockLimitsXL", limits) != 0 then
+            throw RuntimeError "Cannot update the west dock"
+        end
+        auto eastFree = east.evalInteger("DockLimitsXL[0] - 5")
+        auto westFree = west.evalInteger("DockLimitsXL[1] - 7")
+        if east.releaseGlobalAsset("DockLimitsXL") != 0 then
+            throw RuntimeError "Cannot unregister capacities"
+        end
+        assert west.evalInteger("DockLimitsXL[1] == null ? 1 : 0") == 1
+        println("East", eastFree, "West", westFree, "free slots")
+    finally
+        west.close()
+        east.close()
+    end
+end

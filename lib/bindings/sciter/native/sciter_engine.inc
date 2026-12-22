@@ -58,9 +58,12 @@ struct DebugLog {
     DebugLog *next = nullptr;
 };
 
+struct IntegerAsset;
+
 struct Window {
     const ISciterAPI *api;
     HWINDOW handle;
+    IntegerAsset *assets = nullptr;
     DebugLog diagnostics;
     Value *values;
     DomHandle *dom_handles;
@@ -140,6 +143,7 @@ std::basic_string<WCHAR> wide(const char *source, size_t length)
 #include "sciter_events.inc"
 #include "sciter_debug.inc"
 #include "sciter_window.inc"
+#include "sciter_assets.inc"
 #include "sciter_resources.inc"
 #include "sciter_graphics.inc"
 
@@ -154,6 +158,7 @@ UINT SC_CALLBACK on_engine_notification(LPSCITER_CALLBACK_NOTIFICATION notificat
         WindowCall call(window);
         window->handle = nullptr;
         if (window->functor_window) window->functor_window->window = nullptr;
+        clear_global_assets(window, false);
         clear_resources(window);
         clear_event_subscriptions(window, false);
         clear_dom_handles(window);
@@ -344,6 +349,7 @@ void finish_window_close(Window *window)
         window->close_posted = false;
     }
 #endif
+    clear_global_assets(window, true);
     detach_debug(window, true);
     clear_resources(window);
     clear_event_subscriptions(window, true);
@@ -518,7 +524,7 @@ const SciterOperations SCITER_OPERATIONS = {open_window, close_window, set_html,
                                             window_set_media_vars, window_set_option, window_get_ppi,
                                             window_min_width, window_min_height, window_engine_version,
                                             window_debug, window_debug_status, window_next_debug, window_host_attached,
-                                            window_atom, window_atom_name, window_set_variable, window_get_variable, script_operation,
+                                            window_atom, global_integers, window_atom_name, window_set_variable, window_get_variable, script_operation,
                                             window_get_state, window_set_state, window_activate,
                                             window_get_placement, window_set_placement, &dom_operations,
                                             text_wrap, text_unwrap, graphic_wrap, graphic_unwrap,

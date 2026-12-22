@@ -277,6 +277,7 @@ struct SciterOperations {
     int (*next_debug)(void *, unsigned *, unsigned *, void **, size_t *);
     int (*host_attached)(void *, int *);
     int (*atom)(void *, const char *, size_t, uint64_t *);
+    int (*global_integers)(void *, const int *, int, const char *, size_t, bool);
     int (*atom_name)(void *, uint64_t, void **, size_t *);
     int (*set_variable)(void *, const char *, size_t, SciterValue *);
     int (*get_variable)(void *, const char *, size_t, SciterValue **);

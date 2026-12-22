@@ -1359,6 +1359,10 @@ def main():
             cases.update({'examples/stock_warning.xl': 'Stock warning B17 3',
                           'test/diagnostics.xl': 'Sciter diagnostic routing and ownership ok',
                           'test/diagnostic_limits.xl': 'Sciter bounded output and restart ok'})
+        if 'test/assets_standard.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/dock_limits.xl': 'East 3 West 5 free slots',
+                          'test/assets_classic.xl': 'Sciter classic global assets ok',
+                          'test/assets_standard.xl': 'Sciter standard global assets ok'})
         if 'test/master_css_standard.xl' in metadata['coverage']['tests']:
             cases.update({'examples/stock_labels.xl': 'A17 refill B21 ready',
                           'test/master_css_classic.xl': 'Sciter classic master CSS ok',
@@ -1716,6 +1720,8 @@ def main():
     if args.name == 'sciter' and 'test/archive_standard.xl' in cases:
         test_fixtures.extend((package / 'test/archive_fixture.xl', package / 'test/archive_native.cpp',
                               sciter_fixtures / 'stock.sar.hex', sciter_fixtures / 'stock.sar'))
+    if args.name == 'sciter' and 'test/assets_standard.xl' in cases:
+        test_fixtures.append(package / 'test/assets_fixture.xl')
     if args.name == 'sciter' and 'test/master_css_standard.xl' in cases:
         test_fixtures.append(package / 'test/master_css_fixture.xl')
     if args.name == 'sciter' and 'test/behavior_standard.xl' in cases:

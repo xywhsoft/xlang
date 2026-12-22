@@ -193,6 +193,114 @@ void verify_methods(Window& window, ISciterAPI& api)
     assert(written == 1 && released == 1 && cleared == 5);
     assert(!window.dom_handles && !window.values && !window.active_calls && !window.dom_calls);
 }
+
+som_asset_t *retained;
+enum class Publish { accept, refuse, fail, destroy };
+Publish action;
+bool deny_removal;
+
+UINT64 SCAPI atom_id(const char *name)
+{
+    return name[0] == 'A' ? 71 : 0;
+}
+
+UINT SCAPI read_number(const VALUE *from, INT *out)
+{
+    *out = static_cast<int>(from->d);
+    return HV_OK;
+}
+
+UINT SCAPI store_number(VALUE *to, INT data, UINT type, UINT)
+{
+    to->t = type;
+    to->d = data;
+    return HV_OK;
+}
+
+SBOOL SCAPI publish(som_asset_t *asset)
+{
+    if (action == Publish::fail) throw std::bad_alloc();
+    assert(!retained && asset->isa->asset_add_ref(asset) == 2);
+    retained = asset;
+    if (action == Publish::destroy) owner->handle = nullptr;
+    return action != Publish::refuse;
+}
+
+VALUE lookup(som_asset_t *asset, int index)
+{
+    auto *description = asset->isa->asset_get_passport(asset);
+    assert(description && description->name == 71 && !description->item_setter);
+    VALUE key{}, result{};
+    key.t = T_INT;
+    key.d = index;
+    auto *in = reinterpret_cast<const SOM_VALUE *>(&key);
+    auto *out = reinterpret_cast<SOM_VALUE *>(&result);
+    assert(description->item_getter(asset, in, out));
+    key.t = T_STRING;
+    assert(!description->item_getter(asset, in, out));
+    return result;
+}
+
+void drop_retained()
+{
+    auto *asset = retained;
+    retained = nullptr;
+    asset->isa->asset_release(asset);
+}
+
+SBOOL SCAPI unpublish(som_asset_t *asset)
+{
+    assert(asset == retained && lookup(asset, 0).t == T_NULL);
+    if (deny_removal) return false;
+    drop_retained();
+    return true;
+}
+
+void verify_assets(Window &window, ISciterAPI &api)
+{
+    int items[] = {5, 8};
+    auto send = [&] { return global_integers(owner, items, 2, "A", 1, false); };
+    assert(send() == XL_SCITER_UNSUPPORTED);
+    api.SciterSetGlobalAsset = publish;
+    api.SciterReleaseGlobalAsset = unpublish;
+    api.SciterAtomValue = atom_id;
+    api.ValueIntData = read_number;
+    api.ValueIntDataSet = store_number;
+    assert(global_integers(owner, nullptr, 2, "A", 1, false) == XL_SCITER_BAD_INPUT);
+    assert(global_integers(owner, items, -1, "A", 1, false) == XL_SCITER_BAD_INPUT);
+    assert(global_integers(owner, items, 2, "B", 1, false) == XL_SCITER_BAD_INPUT);
+    window.loading_document = true;
+    assert(send() == XL_SCITER_BUSY);
+    window.loading_document = false;
+    action = Publish::fail;
+    assert(send() == XL_SCITER_NO_MEMORY && !retained && !window.assets);
+    action = Publish::refuse;
+    assert(send() == XL_SCITER_REJECTED && !window.assets);
+    assert(lookup(retained, 0).t == T_NULL && send() == XL_SCITER_BUSY);
+    drop_retained();
+    action = Publish::destroy;
+    assert(send() == XL_SCITER_CLOSED && !window.assets && lookup(retained, 1).t == T_NULL);
+    drop_retained();
+    window.handle = reinterpret_cast<HWINDOW>(&window);
+    action = Publish::accept;
+    assert(send() == HV_OK);
+    items[0] = 37;
+    assert(lookup(retained, 0).d == 5);
+    assert(send() == HV_OK && lookup(retained, 0).d == 37);
+    assert(lookup(retained, 2).t == T_NULL);
+    deny_removal = true;
+    clear_global_assets(owner, true);
+    assert(!window.assets && lookup(retained, 1).t == T_NULL && send() == XL_SCITER_BUSY);
+    drop_retained();
+    deny_removal = false;
+    assert(send() == HV_OK);
+    clear_global_assets(owner, false);
+    assert(!window.assets && lookup(retained, 0).t == T_NULL);
+    drop_retained();
+    assert(send() == HV_OK);
+    clear_global_assets(owner, true);
+    assert(!retained && !window.assets && !window.active_calls);
+}
 }
 
 int main(int argc, char **argv)
@@ -236,12 +344,13 @@ int main(int argc, char **argv)
     assert(!window.dom_handles && !window.values && !window.active_calls && !window.dom_calls);
     verify_methods(window, api);
     verify_master_css(api);
+    verify_assets(window, api);
     verify_frame_requests(window, api);
     if (argc == 3) {
         FILE *log = std::fopen(argv[2], "wb");
         assert(log);
-        std::fputs("Sciter control, frame, behavior and master CSS checks ok\n", log);
+        std::fputs("Sciter control, frame, CSS, behavior and global asset checks ok\n", log);
         assert(std::fclose(log) == 0);
     }
-    std::puts("Sciter control, frame, behavior and master CSS checks ok");
+    std::puts("Sciter control, frame, CSS, behavior and global asset checks ok");
 }

@@ -69,6 +69,8 @@ extern "xl_sciter_window_debug" @header("sciter_window_abi.h") @no_raise func _w
 extern "xl_sciter_window_debug_status" @header("sciter_window_abi.h") @no_raise @c_outputs(-1,1,2,3) func _debugStatus(_WindowHandle? window) as (c_int,c_uint,uint64,c_int)
 extern "xl_sciter_window_next_debug" @header("sciter_window_abi.h") @no_raise @c_outputs(-1,1,2,3,4) func _nextDebug(_WindowHandle? window) as (c_int,c_uint,c_uint,point,c_size)
 extern "xl_sciter_window_host_attached" @header("sciter_window_abi.h") @no_raise @c_outputs(-1,1) func _hostAttached(_WindowHandle? window) as (c_int,c_int)
+extern "xl_sciter_set_global_integers" @header("sciter_window_abi.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const int*","value") @c_span(3,"const char*","size_t") func _setGlobalIntegers(_WindowHandle? window, array<c_int> values, int count, string name) as c_int
+extern "xl_sciter_release_global_asset" @header("sciter_window_abi.h") @no_raise @c_span(1,"const char*","size_t") func _releaseGlobalAsset(_WindowHandle? window, string name) as c_int
 extern "xl_sciter_window_atom_name" @header("sciter_window_abi.h") @no_raise @c_outputs(-1,2,3) func _atomName(_WindowHandle? window, uint64 atom) as (c_int,point,c_size)
 extern "xl_sciter_window_set_variable" @header("sciter_window_abi.h") @no_raise @c_span(1,"const char*","size_t") func _setVariable(_WindowHandle? window, string name, point value) as c_int
 extern "xl_sciter_script" @header("sciter_window_abi.h") @no_raise @c_span(3,"const char*","size_t") @c_outputs(-1,6) func _scriptCall(_WindowHandle? window, _DomHandle? element, c_int mode, string text, point arguments) as (c_int,point)
@@ -825,6 +827,15 @@ export class Window
     func hostCallbackAttached() as (c_int,bool)
         auto status, attached = _hostAttached(self.handle)
         return status, attached != 0
+    end
+
+    // Any page in this engine can read the copied integers by index.
+    func setGlobalIntegers(string name, array<c_int> values) as c_int
+        return _setGlobalIntegers(self.handle, values, values.length, name)
+    end
+
+    func releaseGlobalAsset(string name) as c_int
+        return _releaseGlobalAsset(self.handle, name)
     end
 
     func atomValue(string name) as (c_int,uint64)

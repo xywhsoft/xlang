@@ -192,6 +192,21 @@ XL_EXPORT int xl_sciter_window_atom(void *opaque, const char *name, size_t lengt
     return window ? window->ops->atom(window->object, name, length, atom) : XL_SCITER_CLOSED;
 }
 
+XL_EXPORT int xl_sciter_set_global_integers(void *opaque, const int *items, int count,
+                                             const char *name, size_t length)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    return window ? window->ops->global_integers(window->object, items, count, name, length, false)
+                  : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_release_global_asset(void *opaque, const char *name, size_t length)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    return window ? window->ops->global_integers(window->object, nullptr, 0, name, length, true)
+                  : XL_SCITER_CLOSED;
+}
+
 XL_EXPORT int xl_sciter_window_atom_name(void *opaque, uint64_t atom, void **data, size_t *length)
 {
     auto *window = static_cast<SciterWindow *>(opaque);

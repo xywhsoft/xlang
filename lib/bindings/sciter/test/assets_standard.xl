@@ -1,0 +1,6 @@
+import "./assets_fixture" as fixture
+
+func main(...)
+    fixture.exercise(false)
+    println("Sciter standard global assets ok")
+end
