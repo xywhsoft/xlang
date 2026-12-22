@@ -1,6 +1,7 @@
 import concurrent
 import xhttp
 
+export const c_size XHTTP_BODY_FILE_READ_DEFAULT = 65536
 export const c_int XHTTP_STATIC_FILE_ERROR_SUBMIT = 1
 export const c_int XHTTP_STATIC_FILE_ERROR_OPEN = 2
 export const c_int XHTTP_STATIC_FILE_ERROR_STAT = 3

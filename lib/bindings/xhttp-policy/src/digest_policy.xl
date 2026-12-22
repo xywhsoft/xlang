@@ -1,10 +1,13 @@
 import xhttp
 
+export const c_uint XHTTP_DIGEST_ALGORITHMS_MD5 = 1
+export const c_uint XHTTP_DIGEST_ALGORITHMS_MD5_SESSION = 2
 export const c_uint XHTTP_DIGEST_ALGORITHMS_SHA256 = 4
 export const c_uint XHTTP_DIGEST_ALGORITHMS_SHA256_SESSION = 8
 export const c_uint XHTTP_DIGEST_ALGORITHMS_SHA512_256 = 16
 export const c_uint XHTTP_DIGEST_ALGORITHMS_SHA512_256_SESSION = 32
 export const c_uint XHTTP_DIGEST_ALGORITHMS_SHA2 = 60
+export const c_uint XHTTP_DIGEST_ALGORITHMS_ALL = 63
 export const c_uint XHTTP_DIGEST_QOPS_AUTH = 1
 export const c_uint XHTTP_DIGEST_QOPS_AUTH_INT = 2
 export const c_uint XHTTP_DIGEST_QOPS_ALL = 3

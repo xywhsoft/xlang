@@ -73,6 +73,8 @@ export const c_uint XLLM_COMPACTION_SECTION_ALL = 255
 export const c_uint XLLM_COMPACTION_SECTION_PI_ALL = 16128
 export const c_uint XLLM_SESSION_PERSISTENCE_SCHEMA_VERSION = 4
 export const c_uint XLLM_SESSION_RESTORE_ABI_VERSION = 1
+export const string XLLM_SESSION_VERSION_PRERELEASE = "dev"
+export const string XLLM_SESSION_VERSION_STRING = "3.0.0-dev"
 export const string XLLM_SESSION_COMPACTION_NO_PREFIX = "compaction.no_safe_prefix"
 
 extern "xl6SessionConfigRollback" @header("xlang_xllm_session_data.h") @no_raise @nonblocking @c_result("local_drop") func _dropSessionConfig(SessionConfig value)

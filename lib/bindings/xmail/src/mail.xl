@@ -1,3 +1,15 @@
+export const c_size XMAIL_ADDRESS_COMMENT_DEPTH = 16
+export const c_size XMAIL_BASE64_LINE_DEFAULT = 76
+export const c_size XMAIL_BOUNDARY_MAX = 70
+export const c_size XMAIL_HEADER_LINE_DEFAULT = 78
+export const c_size XMAIL_HEADER_LINE_HARD = 998
+export const c_size XMAIL_MULTIPART_PARTS_DEFAULT = 1024
+export const c_size XMAIL_PARAM_SECTIONS_MAX = 64
+export const c_size XMAIL_PARAM_SECTION_NONE = ~c_size(0)
+export const c_size XMAIL_PARAM_SECTION_SIZE = 60
+export const c_size XMAIL_QP_LINE_DEFAULT = 76
+export const c_size XMAIL_WIRE_LINE_DEFAULT = 65536
+
 export const c_int XMAIL_ERROR_CONFIG = 1601
 export const c_int XMAIL_ERROR_LINE = 1602
 export const c_int XMAIL_ERROR_HEADER = 1603

@@ -560,7 +560,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "1c778c10ec265acb5b4d5d154f6f3be5048843e5a62435e8a9133ecc916fc3cc",
+      "sha256": "0bf22eb772642013f37d54a2306dd5cc3705808a1b2c4926f8cfe089a752f933",
       "version": "1.0.0"
     },
     "xhttp-client": {
@@ -580,7 +580,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "32cd279e30ff048ec3552743f27ea61a540757cadbc119c657a2eba0f4327fd7",
+      "sha256": "a5b14e5ccbdcb5f146bf63ecf0202441e78776563ee49a3e4d80714a3594721e",
       "version": "1.0.0"
     },
     "xhttp-download": {
@@ -623,7 +623,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "67ec98266309968f786cafc5a29410de9138b3c5499b2837b323193283604f4c",
+      "sha256": "9cf910bebb9e69c8a7077807640f7fa8e6ca1f89c6689962bbf6550827ff9052",
       "version": "1.0.0"
     },
     "xhttp-server": {
@@ -638,7 +638,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "e2f9b714fcf9bdc10385d4ed921454054b407e47c09c528db55b682bfd2d02c9",
+      "sha256": "a3ecc697e6d9900f288f114e7eb9ae80e9c0f25d26cc1c4378559584e7269be8",
       "version": "1.0.0"
     },
     "xhttp-transfer": {
@@ -714,7 +714,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "5969135275abf2bd3af20bfb1e3075b8f3d7f7461a97bfd03a9a587e396868c7",
+      "sha256": "1a31ea83c848f9016d8ebc2ea5cac92d02bd4960e2f972bfedc9289a88e33552",
       "version": "3.0.0-dev"
     },
     "xmail": {
@@ -723,7 +723,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "41e21b6405d889b364dfcdac4c4068d0ff8298241286ccc1f60894135579d157",
+      "sha256": "13453adbd4cf889d4d5a38b7e399068100650405cd8d98aa8432357a16ff77b0",
       "version": "1.0.0"
     },
     "xml.dom": {
@@ -771,7 +771,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "dc07a0fac09c249f7c4a577e5ffe77d17b77636ca3019f9199e9be3a7b9f88a5",
+      "sha256": "2f1e24d0deb544d9252f6ea465a26b4c29e3fd039a03ba94732619a3342db9af",
       "version": "1.0.0"
     },
     "xoauth2": {
@@ -911,7 +911,7 @@
         "test/notice_lifetime.xl",
         "vendor/LICENSE"
       ],
-      "sha256": "6ab3fd8a5848b5d14d805047dc4231496dfe592a959a04b0f266ff0e92f4fbae",
+      "sha256": "b8d47eef39debad32923bb3f62cc8458074e8edcea256d24eb23d54185294604",
       "version": "3.11.0"
     },
     "xws": {
@@ -920,7 +920,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "e620ffd64c608e03c3b3727e0912dfde3c133f7071c2ce73431e7433b3f629cb",
+      "sha256": "6b29c83bcd0706e79b90237930b299ffa9f85f02e124aa59ed1d27f0c1cf7ddb",
       "version": "1.0.0"
     },
     "xws-client": {
@@ -940,7 +940,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "86bb52ccef5786bc3e086cd7d31ab2fe08a4aa32447e4c7b714df0fa261c4d8d",
+      "sha256": "3800f6b11346a241a1f524dbf7760c3ce7c54dcdaf089ffd4c9120f16936286b",
       "version": "1.0.0"
     },
     "xws-group": {

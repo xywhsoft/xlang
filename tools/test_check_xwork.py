@@ -30,7 +30,8 @@ class WorkMapping(unittest.TestCase):
     def test_baseline(self):
         mapping, constants, fields = language_mapping(self.data, self.source)
         self.assertEqual(len(mapping), 198)
-        self.assertEqual((len(constants), len(fields)), (147, 10))
+        self.assertEqual((len(constants), len(fields)), (148, 10))
+        self.assertEqual(constants["XWORK_VERSION_TEXT"], "3.11.0")
 
     def test_case_names(self):
         from check_xwork import CONTRACTS, CONTROLS, EXAMPLES

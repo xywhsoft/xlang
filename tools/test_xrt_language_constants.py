@@ -3,6 +3,7 @@ import subprocess
 import unittest
 
 from inventory_xrt_extlibs import inventory
+from xrt_constant_runs import program
 from xrt_language_constants import compare, literals
 
 
@@ -20,6 +21,12 @@ const c_int PRIVATE = 0
         self.assertEqual(records["BOUND"], dict(value=70, type="c_size", path="messages.xl", line=3))
         self.assertEqual(records["URL"]["value"], "https://localhost/example")
 
+    def test_size_sentinel(self):
+        value = literals({"a.xl": "export const c_size NONE = ~c_size(0)"})
+        self.assertEqual(value["NONE"]["value"], (1 << 64) - 1)
+        with self.assertRaises(ValueError):
+            literals({"a.xl": "export const c_int NONE = ~c_size(0)"})
+
     def test_review_unknown_forms(self):
         for value in ("c_uint A = -1", "c_int A = 2147483648", "c_uchar A = 256",
                       "c_size A = 18446744073709551616", "float A = 0", "int A = 1+1",
@@ -30,6 +37,20 @@ const c_int PRIVATE = 0
             literals({"a.xl": "export const int A = 1", "b.xl": "export const c_uint A = 1"})
         with self.assertRaisesRegex(ValueError, "conditional"):
             literals({"a.xl": "#if POSIX\nexport const int A = 1\n#end"})
+
+    def test_program_checks_all_exports_in_small_groups(self):
+        values = {f"KEY_{i}": {f"KEY_{i}": dict(type="c_int", value=i)} for i in range(97)}
+        values["LIMIT"] = {"LIMIT": dict(type="c_size", value=(1 << 64) - 1)}
+        values["LABEL"] = {"LABEL": dict(type="string", value="v1")}
+        source, marker = program("xws-client", values)
+        self.assertIn('import "xws-client" as api', source)
+        self.assertEqual(source.count("    assert api."), 99)
+        self.assertEqual(source.count("func part"), 3)
+        self.assertIn("api.LIMIT == c_size(uint64(18446744073709551615))", source)
+        self.assertIn('api.LABEL == "v1"', source)
+        self.assertEqual(marker, "xws-client 99")
+        with self.assertRaisesRegex(ValueError, "no constants"):
+            program("xws", {})
 
     def test_match_only_known_aliases(self):
         table = inventory("#define XURL_HAS_PORT 16u\n#define XURL_NEW 1\n#define LENGTH(T) sizeof(T)\n")

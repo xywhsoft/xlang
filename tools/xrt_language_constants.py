@@ -35,7 +35,10 @@ def literals(sources):
             kind, name, raw = match.groups()
             if name in result:
                 raise ValueError(f"duplicate constant {name}")
-            if kind == "string":
+            if kind == "c_size" and raw == "~c_size(0)":
+                # Both supported SDK targets use 64-bit size_t.
+                value = LIMITS[kind][1]
+            elif kind == "string":
                 # No C or xlang escape processing, interpolation or embedded NULs.
                 if not (raw.isascii() and raw.isprintable() and re.fullmatch(r'"[^"\\]*"', raw)):
                     raise ValueError(f"review string literal {name}")

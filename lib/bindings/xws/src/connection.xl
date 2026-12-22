@@ -1,10 +1,25 @@
+export const c_int XWS_CONN_ERROR_ARGUMENT = 1
+export const c_int XWS_CONN_ERROR_CONFIG = 2
+export const c_int XWS_CONN_ERROR_MEMORY = 3
+export const c_int XWS_CONN_ERROR_STATE = 4
+export const c_int XWS_CONN_ERROR_FRAME = 5
+export const c_int XWS_CONN_ERROR_MESSAGE = 6
+export const c_int XWS_CONN_ERROR_RANDOM = 7
+export const c_int XWS_CONN_ERROR_SEND = 8
+export const c_int XWS_CONN_ERROR_LIMIT = 9
+export const c_int XWS_CONN_ERROR_TRANSPORT = 10
+export const c_int XWS_CONN_ERROR_TIMEOUT = 11
+
 export const c_uint XWS_CONN_OPEN = 0
 export const c_uint XWS_CONN_CLOSING = 1
 export const c_uint XWS_CONN_CLOSED = 2
 export const c_uint XWS_CONN_WAIT_WRITE = 1
 export const c_uint XWS_CONN_WAIT_DRAIN = 2
 export const c_uint XWS_CONN_WAIT_CLOSE = 3
+export const c_uint XWS_CONN_CLOSE_SENT = 1
+export const c_uint XWS_CONN_CLOSE_RECEIVED = 2
 export const c_uint XWS_CONN_CLOSE_CLEAN = 4
+export const c_uint XWS_CONN_CLOSE_REMOTE = 8
 export const c_ushort XWS_CLOSE_NORMAL = 1000
 export const c_uchar XWS_OPCODE_TEXT = 1
 export const c_uchar XWS_OPCODE_BINARY = 2

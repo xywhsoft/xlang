@@ -185,7 +185,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 4 | `xtp` | `xws`, `xrudp` | 已映射 42/42 个原生函数、6 个内联函数、72 个常量，提供 26 个范例。TCP、TLS、WebSocket、XRUDP 写入均已有用例。TLS 的网络线程切换成本仍待优化。[双平台候选记录](../dev/release-materials/provenance/xrt-xtp-tls-candidate-20261219.json) |
 | 5 | `xllm` | | 离线及本机回环候选，71/71 有语言入口，支持同步与异步请求、取消、响应、配置、工具、借用、兼容历史、六种生命周期钩子和七种模型事件。已接入[传输等待、共享网络引擎和信任库快照](../dev/release-materials/provenance/xrt-xllm-transport-20261221.json)。性能和交付待验收。[四十六个范例](../lib/bindings/xllm/README.md) |
 | 5 | `xllm-session` | `xllm` | 离线及本机回环候选，97/97 有语言入口，含历史、分支、复制和借用请求、快照、持久化、压缩策略、模型调度、串行工具循环、渲染、事件钩子、离线驱动和逐轮模型事件。两项同名估算只计入 xllm。[五十七个范例](../lib/bindings/xllm-session/README.md) |
-| 5 | `xwork` | `xllm-session`, `xhttp-client` | 198/198 个公开函数已有语言入口，125 个常量，65 个教学范例。部分回调方式受限。Windows 73 项共享模块用例通过静态和动态链接复验，异步超时未复现。仍需长时验证和桥接开销优化。[接入记录](#xwork-批次规划子智能体目录与恢复) |
+| 5 | `xwork` | `xllm-session`, `xhttp-client` | 198/198 个公开函数已有语言入口，148 个常量，70 个教学范例。部分回调方式受限。Windows 73 项共享模块用例通过静态和动态链接复验，异步超时未复现。仍需长时验证和桥接开销优化。[接入记录](#xwork-批次规划子智能体目录与恢复) |
 
 `xjwt` 已将静态归档和平台动态库纳入同一安装包。Windows 和 Linux 在隔离运行树验证三种选择模式的五组 JIT 与独立 AOT 合同、两个教学示例，并由原生宿主加载、调用和卸载两种下游共享模块。默认 JIT 使用动态库，默认 AOT 使用静态归档；所选产物缺失或 ABI 不匹配时报告错误。正式运行树安装仍待验收。 [接口及成本回执](../dev/release-materials/provenance/xrt-xjwt-api-and-cost-candidate-20261204.json) · [源码交付候选回执](../dev/release-materials/provenance/xrt-xjwt-source-delivery-20261204.json) · [动态交付候选回执](../dev/release-materials/provenance/xrt-xjwt-dynamic-candidate-20261204.json) · [统一安装包回执](../dev/release-materials/provenance/xrt-xjwt-unified-native-candidate-20261204.json)
 
@@ -2758,6 +2758,14 @@ python tools/check_xrt_upgrade.py --xl $xl --upgrade $upgrade --out $newResult -
 
 [Windows 兼容性复验](../dev/release-materials/provenance/xrt-host-preflight-20261222.json)覆盖源码、混合与原生三份套件。原生套件使用 39 个运行时符号和 24 对原生库。复验时保留的旧版运行库缺少 `xl6NetRefFromBytesV1` 和 `xl6ForeignNetDeferViewsV1`，涉及 HTTP 服务端、WebSocket 和 WebSocket 分组。五个范例在旧版副本中均通过静态检查，其中两个在 JIT 链接时报错。请按同一份交付记录选择编译器、运行库、头文件和扩展。
 
+[Windows 常量核验](../dev/release-materials/provenance/xrt-language-constants-20261222.json)覆盖 25 个产品。Windows x64 源码版匹配 2,928 项，原生版与混合版各匹配 3,032 项，启用范围内均无缺项。另有 3 个函数式宏由 C 探针验证。此批尚待 Linux 复验。
+
+```powershell
+python tools/check_xrt_kit_abi.py --xrt D:/git/xrt --sdk $sdkInclude --kit $kit --out $newAbiReport --require-constants --xl $xl
+```
+
+传入 `--xl` 后，检查器按包生成程序，逐项检查 xlang 读取的结果，同时核对独立程序的编译输入。每种配置各运行 25 个 JIT 程序和 25 个独立程序。原生函数可达性和实际运行需要另行验证。
+
 ## 验收
 
 每个产品沿用 [XGE3 验收状态](xge3-xui3-full-coverage-plan.md) 从合同审查、声明、ABI 和运行验证推进到实际交付。候选包和已有版本分别记录。只有更新到基线并通过适用验收的包计入交付。
@@ -4879,3 +4887,7 @@ Windows 静态链接用同一程序对照 11 组，每组预热后执行 5,000 �
 原生包构建脚本接受可选的 `--gcov`。只在隔离的测试目录使用这项参数，运行结果不能用作性能对照。默认构建参数保持不变。计数版本使用 GCC 的原子计数，XRUDP 单独关闭内联。构建记录包含 `gcov: true`，整套构建会拒绝混用普通版和计数版报告。
 
 [Windows 构建检查](../dev/release-materials/provenance/xrt-coverage-build-20261222.json)覆盖 37 项工具测试，并以 `nm -u` 检查候选套件的 24 对产物。动态库的目标文件全部引用了计数符号，静态归档均未引用计数符号。XACME 由宿主提供，未改动宿主。
+
+## 2026-12-22 补齐十个包中的 60 个常量
+
+XWORK 与 XLLM-Session 增加版本字符串，XMAIL 补齐长度、行宽和参数分段上限。无分段时 `XMAIL_PARAM_SECTION_NONE` 与本机 `SIZE_MAX` 相同，使用 `~c_size(0)` 表示，以便与第零段区分。XMQTT 增加 WebSocket 连接限制，XWS 与 XWS-Client 增加连接、结果错误码和关闭标志。HTTP 四包补齐正文分片、服务模式、摘要算法标志、调用错误和响应默认值。算法掩码只表示上游定义的位值，默认策略不变。

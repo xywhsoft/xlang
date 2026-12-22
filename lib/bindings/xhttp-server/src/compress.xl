@@ -1,5 +1,7 @@
 import xhttp
 
+export const uint64 XHTTP_REPLY_COMPRESS_MIN_DEFAULT = 1024
+export const c_size XHTTP_REPLY_COMPRESS_EAGER_DEFAULT = 65536
 export const c_int XHTTP_REPLY_COMPRESS_ERROR = -1
 export const c_int XHTTP_REPLY_COMPRESS_SKIP = 0
 export const c_int XHTTP_REPLY_COMPRESS_IDENTITY = 1

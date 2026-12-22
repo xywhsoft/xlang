@@ -1,3 +1,12 @@
+export const c_size XMQTT_WS_CONNECT_EXTRA_MAX = 32
+export const c_size XMQTT_WS_CONNECT_FIELDS_MAX = 128
+export const c_size XMQTT_WS_CONNECT_HEAD_MAX = 16384
+export const c_size XMQTT_WS_CONNECT_WRITE_MAX = 65536
+export const c_size XMQTT_WS_STAGED_MAX = 16777216
+export const c_size XMQTT_WS_URI_MAX_AUTHORITY = 1024
+export const c_size XMQTT_WS_URI_MAX_BYTES = 8192
+export const c_size XMQTT_WS_URI_MAX_TARGET = 4096
+
 export const c_uint XMQTT_CLIENT_CONNECTING = 0
 export const c_uint XMQTT_CLIENT_OPEN = 1
 export const c_uint XMQTT_CLIENT_CLOSING = 2

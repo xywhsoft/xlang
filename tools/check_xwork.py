@@ -2046,6 +2046,12 @@ def language_mapping(table, source):
             expected.append(line)
     if constants.keys() != types.keys():
         raise ValueError("missing xwork constants")
+    version = single(table["macros"]["XWORK_VERSION_TEXT"])
+    match = re.fullmatch(r'define XWORK_VERSION_TEXT "(\d+\.\d+\.\d+)"', version)
+    if not match:
+        raise ValueError(f"unexpected xwork version: {version}")
+    constants["XWORK_VERSION_TEXT"] = match[1]
+    expected.append(f'export const string XWORK_VERSION_TEXT = "{match[1]}"')
     record, = table["records"]["xwork_runtime_config"]
     fields = {}
     expected.append('export extern "xwork_runtime_config" struct RuntimeConfig @header("xlang_xwork.h")')
@@ -2153,7 +2159,8 @@ def audit(xrt, sdk, out):
                       (PACKAGE / "include/xlang_xwork_data.h").read_text(encoding="utf8"),
                       (PACKAGE / "native/xwork.c").read_text(encoding="utf8"))
     abi = out / "package_abi.c"
-    code = declaration_probe(table, constants, include='#include "xlang_xwork.h"', api="XRT_API")
+    code = declaration_probe(table, {k: v for k, v in constants.items() if isinstance(v, int)},
+                             include='#include "xlang_xwork.h"', api="XRT_API")
     for name in ("xwork_error_code", "xwork_event_kind", "xwork_recovery_action", "xwork_task_kind",
                  "xwork_task_state", "xwork_task_wait_mode", "xwork_task_event_kind", "xllm_error_code", "uint32_t",
                  "xwork_schedule_frequency", "xwork_schedule_timezone", "xwork_schedule_fold_policy",

@@ -1,3 +1,9 @@
+export const c_int XHTTP1_CALL_ERROR_ARGUMENT = 1
+export const c_int XHTTP1_CALL_ERROR_STATE = 2
+export const c_int XHTTP1_CALL_ERROR_TRANSPORT = 3
+export const c_int XHTTP1_CALL_ERROR_EXCHANGE = 4
+export const c_int XHTTP1_CALL_ERROR_CANCELLED = 5
+
 export const c_uint XHTTP1_CALL_RUNNING = 0
 export const c_uint XHTTP1_CALL_SUCCEEDED = 1
 export const c_uint XHTTP1_CALL_FAILED = 2

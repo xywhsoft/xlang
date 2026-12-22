@@ -15,7 +15,11 @@ class MailSurfaceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         raw = (mail.PACKAGE / "vendor/xmail.h").read_text(encoding="utf8")
-        cls.table = inventory(raw.split("#if defined(XMAIL_IMPLEMENTATION) && !defined(XMAIL_IMPLEMENTATION_ONCE)")[0])
+        # The implementation header also sets platform feature macros and
+        # XMAIL_SINGLE_HEADER before its declarations.
+        declarations = raw[raw.index("#ifndef XMAIL_SINGLE_HEADER_H"):]
+        declarations = declarations.replace("#define XMAIL_SINGLE_HEADER 1", "", 1)
+        cls.table = inventory(declarations.split("#if defined(XMAIL_IMPLEMENTATION) && !defined(XMAIL_IMPLEMENTATION_ONCE)")[0])
 
     def setUp(self):
         temporary = TemporaryDirectory()
@@ -54,7 +58,8 @@ class MailSurfaceTests(unittest.TestCase):
 
     def test_coverage_counts_upstream_names_once(self):
         mapping, constants, fields, callbacks, inputs = mail.language_mapping(self.table)
-        self.assertEqual((len(self.table["functions"]), len(mapping), len(constants)), (89, 89, 63))
+        self.assertEqual((len(self.table["functions"]), len(mapping), len(constants)), (89, 89, 74))
+        self.assertEqual(constants["XMAIL_PARAM_SECTION_NONE"], (1 << 64) - 1)
         self.assertEqual(len(inputs), 34)
         self.assertEqual(inputs["Attachments[].Data"], "attachmentData")
         self.assertEqual(inputs["To[].Address"], "toAddresses")
@@ -144,6 +149,11 @@ class MailSurfaceTests(unittest.TestCase):
     def test_duplicate_getter(self):
         self.mutate("src/message.xl", "func headers()", "func source()")
         with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "duplicate getter"):
+            mail.language_mapping(self.table)
+
+    def test_unsigned_section_sentinel(self):
+        self.mutate("src/mail.xl", "~c_size(0)", "-1")
+        with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "mail constant"):
             mail.language_mapping(self.table)
 
     def test_unknown_constant(self):

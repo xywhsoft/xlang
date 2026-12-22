@@ -155,6 +155,8 @@ export const c_uint XWORK_EOL_FORCE_LF = 1
 export const c_uint XWORK_EOL_FORCE_CRLF = 2
 export const c_uint XWORK_EOL_PRESERVE = 3
 
+export const string XWORK_VERSION_TEXT = "3.11.0"
+
 export extern "xwork_runtime_config" struct RuntimeConfig @header("xlang_xwork.h")
     c_uint uSize
     c_uint uAbiVersion

@@ -246,7 +246,17 @@ def language_mapping(table):
     for raw in source.splitlines():
         line = raw.strip()
         if line.startswith("export const "):
-            key, value = re.fullmatch(r"export const c_u?int (\w+) = (-?\d+)", line).groups()
+            if line == "export const c_size XMAIL_PARAM_SECTION_NONE = ~c_size(0)":
+                if "XMAIL_PARAM_SECTION_NONE" in constants:
+                    raise ValueError("duplicate mail constant: XMAIL_PARAM_SECTION_NONE")
+                constants["XMAIL_PARAM_SECTION_NONE"] = (1 << 64) - 1
+                continue
+            match = re.fullmatch(r"export const (c_u?int|c_size) (\w+) = (-?\d+)", line)
+            if not match:
+                raise ValueError(f"unexpected mail constant: {line}")
+            kind, key, value = match.groups()
+            if kind == "c_size" and not 0 <= int(value) < (1 << 64):
+                raise ValueError(f"out-of-range mail constant: {key}")
             if key in constants or (key not in table["enumerators"] and key not in table["macros"]):
                 raise ValueError(f"unexpected or repeated mail constant: {key}")
             constants[key] = int(value)
@@ -384,7 +394,7 @@ def language_mapping(table):
             raise ValueError(f"duplicate declaration: {member}")
         existing[member] = kind
 
-    if not constants or mapping.keys() != table["functions"].keys():
+    if constants.keys() != table["enumerators"].keys() | table["macros"].keys() or mapping.keys() != table["functions"].keys():
         raise ValueError("incomplete mail surface")
     return mapping, constants, fields, callbacks, paths
 

@@ -1,5 +1,6 @@
 import xhttp
 
+export const c_uint XHTTP_SERVER_RAW_NONE = 0
 export const c_uint XHTTP_SERVER_RAW_KEEP_ALIVE = 1
 
 export extern "XL6HttpServerAddress" struct HttpAddress @header("xlang_http_wire.h")

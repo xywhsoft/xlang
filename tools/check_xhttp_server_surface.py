@@ -202,7 +202,7 @@ def exported_constants(xl):
     for line in xl.splitlines():
         if not line.strip().startswith("export const "):
             continue
-        match = re.fullmatch(r"export const c_u?int ([A-Z]\w*) = (-?\d+)", line.strip())
+        match = re.fullmatch(r"export const (?:c_u?int|c_size|uint64) ([A-Z]\w*) = (-?\d+)", line.strip())
         if not match or match[1] in values:
             raise ValueError(f"unsupported or repeated xhttp-server constant: {line}")
         values[match[1]] = int(match[2])
@@ -532,18 +532,10 @@ def run(xrt, sdk, packages, out):
     types = language_types(data, xl)
     constants = {k: v for k, v in exported_constants(xl).items() if k.startswith("XHTTP_")}
     policies = {"XHTTP_SERVER_BODY_" + key for key in ("BUFFER", "STREAM", "REJECT", "DISCARD")}
-    flags = {"XHTTP_ROUTER_HEAD_FALLBACK", "XHTTP_ROUTER_ANY_METHOD", "XHTTP_STATIC_RESPONSE_MAX_FIELDS"}
-    delta = (constants.keys() - data["enumerators"].keys()) ^ (policies | flags)
+    expected = data["enumerators"].keys() | data["macros"].keys() | policies
+    delta = constants.keys() ^ expected
     if delta:
         raise ValueError(f"unmatched or missing public XHTTP constants: {sorted(delta)}")
-    if "XHTTP_SERVER_RAW_KEEP_ALIVE" not in constants:
-        raise ValueError("missing raw response keep-alive flag")
-    for key, entries in data["enumerators"].items():
-        if entries[0]["owner"] in ("xhttpserverstate", "xhttpserverroutererror", "xhttpservererror",
-                                    "xhttpservermuxstatus", "xhttpservermuxerror", "xhttpservermiddlewareerror",
-                                    "xhttpconnstate", "xhttproutestatus", "xhttprouterstatus", "xhttpstaticpathflag",
-                                    "xhttpstaticpathstatus") and key not in constants:
-            raise ValueError(f"missing language constant {key}")
     modules = {}
     for name in ("xhttp", PRODUCT):
         root = packages / name

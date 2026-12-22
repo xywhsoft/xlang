@@ -1,3 +1,9 @@
+export const c_size XHTTP_DIGEST_MAX_SIZE = 32
+export const c_size XHTTP_DIGEST_MAX_TEXT_SIZE = 64
+
+export const c_uint XHTTP_DIGEST_CONTENT = 1
+export const c_uint XHTTP_DIGEST_REPRESENTATION = 2
+
 export const c_uint XHTTP_DIGEST_CHALLENGE_HAS_DOMAIN = 1
 export const c_uint XHTTP_DIGEST_CHALLENGE_HAS_OPAQUE = 2
 export const c_uint XHTTP_DIGEST_CHALLENGE_HAS_STALE = 4

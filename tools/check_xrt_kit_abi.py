@@ -16,11 +16,12 @@ import subprocess
 import tempfile
 
 from check_xjwt import run
-from check_xrt_examples import copy_kit
+from check_xrt_examples import copy_kit, stage_toolchain
 from check_xrt_package_inputs import audit, digest, member, read
 from check_xrt_surfaces import compile_flags
 from inventory_xrt_extlibs import BASELINE, DEFAULT_OUT, SECTIONS, collect
 from stage_xjwt_dynamic import exports_from_binary
+from xrt_constant_runs import exercise
 from xrt_language_constants import language_constants
 from xrt_declaration_probe import declaration_probe, field_layout
 
@@ -197,7 +198,7 @@ def check_providers(root, packages, results):
     return sum(row["local"] for row in matches.values())
 
 
-def inspect_kit(xrt, sdk, kit, jobs):
+def inspect_kit(xrt, sdk, kit, jobs, *, xl=None, timeout=360):
     inputs = audit(xrt)
     with tempfile.TemporaryDirectory(prefix="xrt-abi-") as folder:
         work = Path(folder)
@@ -208,8 +209,20 @@ def inspect_kit(xrt, sdk, kit, jobs):
         report = copy_kit(kit, staged, inputs, sdk / "xrt.h")
         packages = report["packages"]
 
+        tools = None
+        if xl:
+            if digest(xl.parent / "include/xrt.h") != digest(sdk / "xrt.h"):
+                raise ValueError("xl and the supplied SDK use different XRT headers")
+            tools = stage_toolchain(xl, staged)
+
         def compile_one(name):
-            return compile_package(staged / "extlibs" / name, sdk, work, packages[name])
+            root = staged / "extlibs" / name
+            row = compile_package(root, sdk, work, packages[name])
+            if xl:
+                row["constantRuns"] = exercise(staged / xl.name, root, work / (name + "-runs"),
+                                              row["languageConstants"]["matched"], timeout)
+                print(name, row["constantRuns"]["assertions"], "constants passed JIT and AOT", flush=True)
+            return row
 
         names = sorted(packages)
         with ThreadPoolExecutor(max_workers=jobs) as pool:
@@ -224,19 +237,22 @@ def inspect_kit(xrt, sdk, kit, jobs):
     constants = {key: sum(len(row["languageConstants"][key]) for row in results.values())
                  for key in ("matched", "missing", "functionMacros", "otherExports")}
     return dict(schema=2, revision=report["revision"], languageConstants=constants, platform=platform,
+                toolchain=tools,
                 compiler=subprocess.check_output(["gcc", "--version"], text=True).splitlines()[0],
                 target=subprocess.check_output(["gcc", "-dumpmachine"], text=True).strip(),
                 sdkSha256=digest(sdk / "xrt.h"), kitSha256=digest(kit / "report.json"),
                 inventorySha256=digest(DEFAULT_OUT), packages=results, summary=counts, providerFunctions=providers,
                 scope="Native header types, signatures, layout, constants and selected helper macros. Native export and archive names. "
                       "Public xlang literals compared to selected C constants. Counts are per product. "
-                      "No link or runtime claim.")
+                      "Optional programs check public constants only. No function behavior or library linkage claim.")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("xrt", "sdk", "kit", "out"):
         parser.add_argument("--" + key, type=Path, required=True)
+    parser.add_argument("--xl", type=Path, help="also test matched public constants with JIT and standalone xlang")
+    parser.add_argument("--timeout", type=int, default=360, help="timeout per xlang command in seconds")
     parser.add_argument("--jobs", type=int, default=2)
     parser.add_argument("--require-all", action="store_true",
                         help="return failure after writing the report if a feature was omitted")
@@ -246,7 +262,8 @@ def main():
     try:
         if args.out.resolve().is_relative_to(args.kit.resolve()) or args.out.exists():
             raise ValueError("choose a new report file outside the kit")
-        report = inspect_kit(args.xrt.resolve(), args.sdk.resolve(), args.kit.resolve(), args.jobs)
+        report = inspect_kit(args.xrt.resolve(), args.sdk.resolve(), args.kit.resolve(), args.jobs,
+                             xl=args.xl.resolve() if args.xl else None, timeout=args.timeout)
         args.out.parent.mkdir(parents=True, exist_ok=True)
         with args.out.open("x", encoding="utf8") as stream:
             json.dump(report, stream, sort_keys=True, indent=2)

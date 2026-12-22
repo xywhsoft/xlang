@@ -2,6 +2,9 @@ import xhttp
 import "xhttp-client" as http
 import "xws" as ws
 
+export const c_int XWS_CLIENT_RESULT_ERROR_ARGUMENT = 1
+export const c_int XWS_CLIENT_RESULT_ERROR_STATE = 2
+
 export extern "XL6XwsClientConfig" struct ClientConfig @header("xlang_xws_client.h")
     ws.ConnectionConfig Connection
     http.HttpCallOptions Http

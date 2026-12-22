@@ -1,3 +1,6 @@
+export const c_uint XHTTP_BODY_PIECE_BYTES = 1
+export const c_uint XHTTP_BODY_PIECE_BODY = 2
+
 export const uint64 XHTTP_BODY_UNKNOWN = 18446744073709551615
 export const c_uint XHTTP_BODY_NONE = 0
 export const c_uint XHTTP_BODY_REPLAYABLE = 1

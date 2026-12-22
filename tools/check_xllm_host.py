@@ -1824,12 +1824,14 @@ def language_mapping(name, table, source):
     if types.keys() != constants.keys():
         raise ValueError(f"missing constants: {sorted(types.keys() - constants.keys())}")
     if session:
-        key, marker = "XLLM_SESSION_COMPACTION_NO_PREFIX", "compaction.no_safe_prefix"
-        if single(table["macros"][key]) != f'define {key} "{marker}"':
-            raise ValueError("unexpected compaction marker")
-        constants[key] = marker
-        expected.append(f'export const string {key} = "{marker}"')
-        assertions.append(f'_Static_assert(__builtin_strcmp({key}, "{marker}") == 0, "compaction marker");')
+        for key, marker in (("XLLM_SESSION_VERSION_PRERELEASE", "dev"),
+                            ("XLLM_SESSION_VERSION_STRING", "3.0.0-dev"),
+                            ("XLLM_SESSION_COMPACTION_NO_PREFIX", "compaction.no_safe_prefix")):
+            if single(table["macros"][key]) != f'define {key} "{marker}"':
+                raise ValueError(f"unexpected session macro {key}")
+            constants[key] = marker
+            expected.append(f'export const string {key} = "{marker}"')
+            assertions.append(f'_Static_assert(__builtin_strcmp({key}, "{marker}") == 0, "{key}");')
         session_records(table, expected)
     else:
         expected.append("export class " + owner)
