@@ -5064,3 +5064,9 @@ python tools/check_xrt_evidence.py --kit kit --abi abi.json --surfaces paths.jso
 ```
 
 在报告的 `packages` 中按包名查找 `functions`，以原生函数名查询声明、条件宏、语言入口、实现提供方和分包调用次数。例如 `xws` 的 `xrtWsConnAttach` 由 `xws` 提供原生符号，通过 `xws-client` 的 `Client.attachTcp` 调用。未观测、没有独立计数器和只被其他包调用分别记录。工具校验头文件、编译器、清单和范例内容，使用 gcov 在临时目录重读原始记录。不同构建的动态库和静态库分别核对各自摘要。
+
+## 2026-12-22 Windows 配套运行库与旧包迁移
+
+[隔离升级验收](../dev/release-materials/provenance/xrt-coordinated-upgrade-20261222.json)从 218 个包开始，移除 13 个旧包，替换 6 个同名包，增加 19 个包，迁移 3 个依赖方。196 个无关包摘要保持不变。新目录共 224 个包，保留原有的 `xge_shape_ex` 依赖问题。配套运行库满足 39 个运行时符号和 24 个原生包的 SDK 要求。55 个教程、4 对 xlang/C 程序、6 个 HTTP 应用及其 4 个 C 对照通过。
+
+同一批产物与本机此前的运行目录对比，旧运行库缺少 `xl6ForeignNetDeferViewsV1` 和 `xl6NetRefFromBytesV1`，XRT 头文件也不匹配。本次未覆盖正在使用的目录。

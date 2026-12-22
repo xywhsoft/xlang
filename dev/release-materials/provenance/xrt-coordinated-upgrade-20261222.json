@@ -1,0 +1,130 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {},
+  "runnerSha256": {
+    "tools/check_xrt_upgrade.py": "ca872548c403dcff3475229c7288280bb143a32e5cca2258ebe454a2905dabb8",
+    "tools/stage_xrt_upgrade.py": "9ab2414882982e1a16c3294f8c8283d3f2e570f7e9ff44aa26215cd82e3209ea",
+    "tools/check_xrt_http_apps.py": "e2b99cc31ad3314330fb6b35a3bf5997919474c75e1a3f4d566df4efe119afb6",
+    "tools/check_xrt_http_c.py": "4937f4b4962dddb91e881bbd18382713878299c0c9d077f477dc62b0937f8cdb",
+    "tools/check_xrt_companions.py": "8a69af438a7480d3c6258f51f7191a65c40d4eccdd6733428045630ad122917d"
+  },
+  "packageSourceRevision": "4ad0a8bed",
+  "windows": {
+    "toolchain": {
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "32d4c88fcb0c9bd90f395275ae5ec536c7a4e0fef74e5ef064ded86b43822923"
+    },
+    "kitSha256": "7a7e5326c2050c977d1da2445c8b48d085ec46921a57f6e165e72384ee7fbfdc",
+    "migrationSha256": "4b01d389ca6fc4b4ce929b4a1bff09565bebcf9f5498cb8714a92676f2b938be",
+    "runtimeSymbols": 39,
+    "nativeSdks": 24,
+    "programs": {
+      "jit": 6,
+      "standalone": 6,
+      "cJit": 4,
+      "cStandalone": 20
+    },
+    "companionPairs": 4,
+    "lessons": 55,
+    "upgrade": {
+      "oldTreeSha256": {
+        "examples": "42939d900d56529f53e2bd1ecbc5ddbb7e2bd84636643730173f8dc07c68f746",
+        "extlibs": "93cc0454c45571559aeff3f4bde1a8a3dcc6021ebcf180aa217400d993e657c1"
+      },
+      "original": 218,
+      "total": 224,
+      "retired": [
+        "crontab",
+        "mqtt",
+        "redis",
+        "xhttp.body",
+        "xhttp.body_async",
+        "xhttp.body_codec",
+        "xhttp.body_decode",
+        "xhttp.body_file",
+        "xhttp.body_stream",
+        "xhttp.client",
+        "xhttp.form_data",
+        "xhttp.multipart",
+        "xhttp.protocol"
+      ],
+      "added": [
+        "xcron",
+        "xhttp-client",
+        "xhttp-policy",
+        "ximap",
+        "xjwt",
+        "xllm",
+        "xllm-session",
+        "xmqtt",
+        "xoauth2",
+        "xpop3",
+        "xredis",
+        "xrpc",
+        "xrudp",
+        "xsmtp",
+        "xtp",
+        "xwork",
+        "xws-client",
+        "xws-group",
+        "xws-server"
+      ],
+      "replaced": [
+        "xacme",
+        "xhttp",
+        "xhttp-server",
+        "xmail",
+        "xssh",
+        "xws"
+      ],
+      "migrated": [
+        "volc.core",
+        "volc.phone",
+        "volc.sts"
+      ],
+      "unrelatedDependencyIssues": [
+        {
+          "actual": {
+            "abiVersion": "2",
+            "version": "3.0.0"
+          },
+          "package": "xge_shape_ex",
+          "required": {
+            "abiVersion": "1",
+            "name": "_xge_native",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    }
+  },
+  "scope": "Isolated Windows x64 staging only. The paired SDK passes migration. The pre-existing release host did not match. Old and candidate trees remain separate.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "paired310/kit1/report.json": "af2f1e48b872c60daca9f23d3658f01c35cccadde5ed3fe94f81436afe88384b",
+    "paired310/old1.log": "50e6576716ee1dd93f18c962ed0763e2384a5c8fc84b84cbb2013fcd7c2facc2",
+    "paired310/run1/host.json": "15d7ef0ba35a435a02ed5efcafb53a3f93f1a0c0b40e0d72784d0c3540d3347c",
+    "paired310/run1/http/report.json": "1cb35d3364f23f69086b01ec6d63b76b36166686d3ee2a4b0dc0ad62d5da986b",
+    "paired310/run1/http-c/results.json": "e4b3885dede62068ead46ada4e6103bcd6bdbe646098c5f873b4a5b5b97eb306",
+    "paired310/run1/lessons.json": "f9c7bf24dbf1ac6f68628e9c050441d96bb64caf593fca51a51dbbe97a58b2e5",
+    "paired310/run1/pairs/results.json": "75e14e62eeb912f9a098dc7a67da290748a56bc45d1a3dcc92e0174b884b23ae",
+    "paired310/run1.log": "710ab001e2f21e11ab1c6eb1db4d70ae1801b81fda8675dbca72f6f0a777b124",
+    "paired310/upgrade1/report.json": "fb4b08f48cfe6fc6dfe4941afae1ab10b8277a84ef8ac73b51347541807f9c53",
+    "paired310/upgrade1.log": "0042f4ae8d1ea2d08bcfb5897442f9a34d77ba798e08ccc55f2ea7d9a725e0c4",
+    "status309/candidate/dev/extlibs/portable.lock.json": "0f2d5936bc6e53525424625450ca9e78744061c3d77589184a1e8950fdf8fb09",
+    "status309/candidate/tools/check_xrt_companions.py": "8a69af438a7480d3c6258f51f7191a65c40d4eccdd6733428045630ad122917d",
+    "status309/candidate/tools/check_xrt_http_apps.py": "e2b99cc31ad3314330fb6b35a3bf5997919474c75e1a3f4d566df4efe119afb6",
+    "status309/candidate/tools/check_xrt_http_c.py": "4937f4b4962dddb91e881bbd18382713878299c0c9d077f477dc62b0937f8cdb",
+    "status309/candidate/tools/check_xrt_upgrade.py": "ca872548c403dcff3475229c7288280bb143a32e5cca2258ebe454a2905dabb8",
+    "status309/candidate/tools/stage_xrt_upgrade.py": "9ab2414882982e1a16c3294f8c8283d3f2e570f7e9ff44aa26215cd82e3209ea"
+  }
+}
