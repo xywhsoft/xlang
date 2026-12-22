@@ -50,6 +50,8 @@ extern "xl_yaml_writer_close" @no_raise func _writerClose(point emitter)
 extern "xl_yaml_writer_document" @header("yaml_stream_abi.h") @no_raise @c_array_group(4,4,2,"int",6) @c_array_input(4,0,"const char* const*","c_string") @c_array_input(4,1,"const char* const*","c_string") func _writerDocument(point emitter, c_int implicit, c_int major, c_int minor, array<string> handles, array<string> prefixes, int count=-1) as c_int
 extern "xl_yaml_writer_end_document" @no_raise func _writerEndDocument(point emitter, c_int implicit) as c_int
 extern "xl_yaml_writer_annotated" @no_raise func _writerAnnotated(point emitter, c_int style, string text, c_size length, string anchor, string tag, string above, c_size aboveSize, string right, c_size rightSize) as c_int
+extern "xl_yaml_writer_integer" @header("yaml_stream_abi.h") @no_raise func _writerInteger(point emitter, c_longlong value, string anchor, string tag) as c_int
+extern "xl_yaml_writer_unsigned" @header("yaml_stream_abi.h") @no_raise func _writerUnsigned(point emitter, c_ulonglong value, string anchor, string tag) as c_int
 extern "xl_yaml_writer_scalar" @no_raise func _writerScalar(point emitter, c_int style, string text, c_size length, string anchor, string tag) as c_int
 extern "xl_yaml_writer_mapping" @no_raise func _writerMapping(point emitter, c_int style, string anchor, string tag) as c_int
 extern "xl_yaml_writer_sequence" @no_raise func _writerSequence(point emitter, c_int style, string anchor, string tag) as c_int
@@ -1039,6 +1041,28 @@ export class Writer
     private func completedCollection()
         if self.parents.length > 0 then self.parents.pop() end
         self.completedNode()
+    end
+
+    func integer(int value, string anchor="", string tag="")
+        self.status(_writerInteger(self.checked(), c_longlong(value), yamlSymbol(anchor), yamlSymbol(tag)))
+        if self.commentMode then self.completedNode() end
+    end
+
+    func unsignedInteger(uint64 value, string anchor="", string tag="")
+        self.status(_writerUnsigned(self.checked(), c_ulonglong(value), yamlSymbol(anchor), yamlSymbol(tag)))
+        if self.commentMode then self.completedNode() end
+    end
+
+    func boolean(bool value, string anchor="", string tag="")
+        if value then
+            self.scalar("true", SCALAR_STYLE_PLAIN, anchor, tag)
+        else
+            self.scalar("false", SCALAR_STYLE_PLAIN, anchor, tag)
+        end
+    end
+
+    func nullValue(string anchor="", string tag="")
+        self.scalar("null", SCALAR_STYLE_PLAIN, anchor, tag)
     end
 
     func scalar(string text, int style=SCALAR_STYLE_ANY, string anchor="", string tag="",

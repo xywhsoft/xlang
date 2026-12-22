@@ -989,11 +989,15 @@ XL_YAML_API char *xl_yaml_reader_format(XlYamlReader *reader, unsigned flags)
     return result;
 }
 
-static int emit_event(struct fy_emitter *emitter, struct fy_event *event)
+static int emit_status(struct fy_emitter *emitter, int rc)
 {
-    int rc = event ? fy_emit_event(emitter, event) : -1;
     XlYamlSink *sink = writer_sink(emitter);
     return sink && sink->failed ? -2 : rc;
+}
+
+static int emit_event(struct fy_emitter *emitter, struct fy_event *event)
+{
+    return emit_status(emitter, event ? fy_emit_event(emitter, event) : -1);
 }
 
 XL_YAML_API int xl_yaml_writer_body(void *writer, struct fy_document *doc, struct fy_node *root)
@@ -1143,8 +1147,22 @@ XL_YAML_API int xl_yaml_writer_end_document(struct fy_emitter *emitter, int impl
 XL_YAML_API int xl_yaml_writer_scalar(struct fy_emitter *emitter, int style, const char *text,
                                      size_t length, const char *anchor, const char *tag)
 {
-    return emit_event(emitter, fy_emit_event_create(emitter, FYET_SCALAR,
-                      (enum fy_scalar_style)style, text, length, optional_symbol(anchor), optional_symbol(tag)));
+    return emit_status(emitter, fy_emit_scalar_write(emitter, (enum fy_scalar_style)style,
+                       optional_symbol(anchor), optional_symbol(tag), text, length));
+}
+
+/* Keep the format fixed and match its promoted argument exactly. No
+ * conversion through double, including for unsigned values above 2^63. */
+XL_YAML_API int xl_yaml_writer_integer(void *writer, long long value, const char *anchor, const char *tag)
+{
+    return emit_status(writer, fy_emit_scalar_printf(writer, FYSS_PLAIN,
+                       optional_symbol(anchor), optional_symbol(tag), "%lld", value));
+}
+
+XL_YAML_API int xl_yaml_writer_unsigned(void *writer, unsigned long long value, const char *anchor, const char *tag)
+{
+    return emit_status(writer, fy_emit_scalar_printf(writer, FYSS_PLAIN,
+                       optional_symbol(anchor), optional_symbol(tag), "%llu", value));
 }
 
 /* libfyaml uses stack storage when rendering each comment. Reject disallowed
@@ -1206,7 +1224,7 @@ XL_YAML_API int xl_yaml_writer_end_sequence(struct fy_emitter *emitter)
 
 XL_YAML_API int xl_yaml_writer_alias(struct fy_emitter *emitter, const char *name)
 {
-    return emit_event(emitter, fy_emit_event_create(emitter, FYET_ALIAS, name));
+    return emit_status(emitter, fy_emit_eventf(emitter, FYET_ALIAS, name));
 }
 
 XL_YAML_API char *xl_yaml_writer_finish(struct fy_emitter *emitter)

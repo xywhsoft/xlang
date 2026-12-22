@@ -1,0 +1,38 @@
+import yaml
+
+// Preserve the full scanner counter in a shift handover. Leave the next
+// check time unset until another operator accepts the handover.
+func main(...)
+    auto writer = yaml.Writer(yaml.EMIT_DEFAULT | yaml.EMIT_MODE_BLOCK)
+    string handover = ""
+    try
+        writer.startDocument()
+        writer.startMapping()
+        writer.scalar("bin")
+        writer.scalar("007", yaml.SCALAR_STYLE_DOUBLE_QUOTED)
+        writer.scalar("counter")
+        writer.unsignedInteger(uint64(10000000000000000001))
+        writer.scalar("adjustment")
+        writer.integer(-3)
+        writer.scalar("recount")
+        writer.boolean(true)
+        writer.scalar("next_check")
+        writer.nullValue()
+        writer.endMapping()
+        writer.endDocument()
+        handover = writer.finish()
+    finally
+        writer.close()
+    end
+    auto data = yaml.parse(handover)
+    try
+        assert (data.scalar("/counter") ?? "") == "10000000000000000001"
+        assert (data.scalar("/bin") ?? "") == "007"
+        assert (data.scalar("/adjustment") ?? "") == "-3"
+        assert (data.scalar("/recount") ?? "") == "true"
+        assert string.indexOf(handover, "next_check: null") >= 0
+        println("Bin 007 adjustment -3, recount pending")
+    finally
+        data.close()
+    end
+end

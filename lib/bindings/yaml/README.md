@@ -607,6 +607,13 @@ Linux x86_64 使用 `python3` 构建，并通过 `XLANG_PACKAGE_PATH="$PWD/build
 
 `python tools/check_yaml_extlib.py --cli release/win_x64/xl.exe --package-root build/yaml-packages --native-work build/yaml-native` 运行原生 C 边界和桥接分配失败用例，以及 xlang 语义检查、JIT 和独立 AOT 测试。Linux 将 `--cli` 改为 `release/linux_x64/xl`。AOT 程序随附原生库，Windows 将 DLL 放在程序同级，Linux 通过 `LD_LIBRARY_PATH` 指定同批 `.so` 的目录。
 
+## 写入整数、布尔值和空值
+
+[交接库存](examples/stock_export.xl)把库位、扫码计数、库存调整和复核状态写进一份 YAML 文档，并重新读取。执行 `xl run examples/stock_export.xl` 可看到 `Bin 007 adjustment -3, recount pending`。
+
+- `Writer.integer(value)` 和 `unsignedInteger(value)` 分别写入有符号、无符号 64 位十进制整数。写入时不会转成浮点数。`boolean(value)` 写出 `true` 或 `false`，`nullValue()` 写出 `null`。四个方法都接受可选的 `anchor` 和 `tag`，按现有事件顺序写到当前位置。
+- 需要保留前导零的编号，或者字面文本 `true`、`null` 时，使用 `scalar(text, yaml.SCALAR_STYLE_DOUBLE_QUOTED)`。输出为 JSON 时，接收方还需要支持相应的整数精度。使用双精度数存储所有数字的接收方可能丢失尾数。
+
 ## 写入带注释的配置
 
 [生成任务配置](examples/worker_config.xl) 为并发数和重试间隔添加说明。创建 `Writer` 时传入 `EMIT_DEFAULT | EMIT_MODE_BLOCK | EMIT_OUTPUT_COMMENTS`。写键时用 `scalar("workers", topComment="并发任务数")`，写值时用 `scalar("3", rightComment="1 to 8")`。字符串输出和回调输出都支持注释。无需手写 `#`。

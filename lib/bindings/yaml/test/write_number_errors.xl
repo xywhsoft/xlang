@@ -1,0 +1,63 @@
+import yaml
+
+func main(...)
+    auto writer = yaml.Writer()
+    writer.startDocument()
+    writer.startSequence()
+    int caught = 0
+    try
+        writer.integer(1, "bad\0name")
+    catch ValueError
+        caught += 1
+    end
+    try
+        writer.unsignedInteger(uint64(2), tag="!!int\0extra")
+    catch ValueError
+        caught += 1
+    end
+    writer.integer(-3)
+    writer.endSequence()
+    writer.endDocument()
+    string result = writer.finish()
+    writer.close()
+    auto parsed = yaml.parse(result)
+    assert parsed.count("") == 1 and (parsed.scalar("/0") ?? "") == "-3"
+    parsed.close()
+    try
+        writer.boolean(false)
+    catch RuntimeError
+        caught += 1
+    end
+    assert caught == 3
+
+    // A short write must be returned to the caller even if libfyaml
+    // accepted the event. Never feed the remaining events after failure.
+    int refused = 0
+    auto failing = yaml.Writer(output=func(c_int kind, yaml.OutputChunk chunk) as c_int
+        if kind == yaml.WRITE_PLAIN_SCALAR then
+            refused += 1
+            return 0
+        end
+        return c_int(chunk.length)
+    end)
+    bool failed = false
+    try
+        failing.startDocument()
+        failing.integer(19)
+        failing.endDocument()
+        failing.finishOutput()
+    catch ValueError error
+        failed = error.message == "YAML output callback failed or wrote a partial chunk"
+    end
+    assert failed and refused == 1
+    bool stopped = false
+    try
+        failing.nullValue()
+    catch RuntimeError
+        stopped = true
+    end
+    failing.close()
+    failing.close()
+    assert stopped
+    println("YAML numeric output guards ok")
+end

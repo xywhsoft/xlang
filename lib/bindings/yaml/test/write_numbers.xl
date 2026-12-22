@@ -1,0 +1,58 @@
+import yaml
+
+func writeList(yaml.Writer writer)
+    writer.startDocument()
+    writer.startSequence()
+    writer.integer(-9223372036854775807 - 1)
+    writer.integer(9223372036854775807)
+    writer.unsignedInteger(uint64(18446744073709551615))
+    writer.unsignedInteger(uint64(0))
+    writer.boolean(true)
+    writer.boolean(false)
+    writer.nullValue()
+    writer.scalar("true", yaml.SCALAR_STYLE_DOUBLE_QUOTED)
+    writer.endSequence()
+    writer.endDocument()
+end
+
+func main(...)
+    auto writer = yaml.Writer(yaml.EMIT_DEFAULT | yaml.EMIT_MODE_BLOCK)
+    writeList(writer)
+    string block = writer.finish()
+    writer.close()
+    assert block == "- -9223372036854775808\n- 9223372036854775807\n- 18446744073709551615\n- 0\n- true\n- false\n- null\n- \"true\"\n"
+    auto doc = yaml.parse(block)
+    assert (doc.scalar("/2") ?? "") == "18446744073709551615"
+    doc.close()
+    auto json = yaml.Writer(yaml.EMIT_DEFAULT | yaml.EMIT_MODE_JSON_COMPACT)
+    writeList(json)
+    string result = json.finish()
+    json.close()
+    assert result == "[-9223372036854775808, 9223372036854775807, 18446744073709551615, 0, true, false, null, \"true\"]\n"
+
+    auto map = yaml.Writer(yaml.EMIT_DEFAULT | yaml.EMIT_MODE_BLOCK | yaml.EMIT_OUTPUT_COMMENTS)
+    map.startDocument()
+    map.startMapping()
+    map.scalar("limit")
+    map.integer(42, "max", "!!int")
+    map.scalar("backup", topComment="same limit")
+    map.alias("max")
+    map.scalar("entries")
+    map.unsignedInteger(uint64(18446744073709551615))
+    map.scalar("active", topComment="switch")
+    map.boolean(false)
+    map.scalar("next")
+    map.nullValue()
+    map.endMapping()
+    map.endDocument()
+    string text = map.finish()
+    map.close()
+    auto parsed = yaml.parse(text)
+    assert parsed.aliasPath("/backup") != null
+    assert (parsed.scalar("/limit") ?? "") == "42"
+    assert (parsed.scalar("/entries") ?? "") == "18446744073709551615"
+    assert (parsed.scalar("/active") ?? "") == "false"
+    assert string.indexOf(text, "!!int") >= 0 and string.indexOf(text, "# switch") >= 0
+    parsed.close()
+    println("YAML exact numeric scalars ok")
+end
