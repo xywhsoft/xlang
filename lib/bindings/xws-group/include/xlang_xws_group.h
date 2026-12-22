@@ -115,6 +115,21 @@ static inline int xl6XwsGroupFuture(const xwsgroupop* operation, xfuture** outpu
     return *output ? 0 : -1;
 }
 
+typedef struct XL6XwsGroupResultStatus {
+    uint32 State;
+    bool HasError;
+} XL6XwsGroupResultStatus;
+
+static inline int xl6XwsGroupResultStatus(const xwsgroupop* operation, size_t index,
+                                          XL6XwsGroupResultStatus* output)
+{
+    xwsgroupopresult result;
+    if (!xrtWsGroupOpResult(operation, index, &result)) return -1;
+    output->State = result.State;
+    output->HasError = result.Error != NULL;
+    return 0;
+}
+
 static inline uint32 xl6XwsGroupResultState(const xwsgroupopresult* result) { return result->State; }
 static inline uint32 xl6XwsGroupErrorKind(const xerror* error) { return xrtErrorKind(error); }
 

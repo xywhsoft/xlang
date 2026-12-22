@@ -16,27 +16,34 @@ func inspect(groups.ResultView result)
     assert result.state == groups.XWS_GROUP_OP_RESOLVED and result.error == null
 end
 
-func languageBatch(groups.Group group, string text, int repetitions)
+func languageBatch(groups.Group group, string text, int repetitions, bool status)
     for message in range(repetitions)
         auto operation = group.textAsync(text)
         try
             assert operation.waitFor(5000) == ws.XWAIT_OK
-            operation.withResult(c_size(0), inspect)
-            operation.withResult(c_size(1), inspect)
+            if status then
+                auto first = operation.resultStatus(c_size(0))
+                auto second = operation.resultStatus(c_size(1))
+                assert first.State == groups.XWS_GROUP_OP_RESOLVED and not first.HasError
+                assert second.State == groups.XWS_GROUP_OP_RESOLVED and not second.HasError
+            else
+                operation.withResult(c_size(0), inspect)
+                operation.withResult(c_size(1), inspect)
+            end
         finally
             operation.close()
         end
     end
 end
 
-func measure(groups.Group group, LoopbackMember first, LoopbackMember second, bool native, int repetitions)
+func measure(groups.Group group, LoopbackMember first, LoopbackMember second, bool native, bool status, int repetitions)
     string text = "native fanout"
     auto before = heap()
     c_double started = now()
     if native then
         assert nativeBatch(group, text, c_int(repetitions))
     else
-        languageBatch(group, text, repetitions)
+        languageBatch(group, text, repetitions, status)
     end
     c_double seconds = now() - started
     auto after = heap()
@@ -47,13 +54,13 @@ func measure(groups.Group group, LoopbackMember first, LoopbackMember second, bo
     println(repetitions, seconds, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
 end
 
-func benchmark(LoopbackMember first, LoopbackMember second, bool native, int warm)
+func benchmark(LoopbackMember first, LoopbackMember second, bool native, bool status, int warm)
     auto group = groups.Group.open(c_size(2))
     try
         group.add(first.connection)
         group.add(second.connection)
-        measure(group, first, second, native, 1)
-        measure(group, first, second, native, warm)
+        measure(group, first, second, native, status, 1)
+        measure(group, first, second, native, status, warm)
     finally
         group.close()
     end
@@ -61,7 +68,10 @@ end
 
 func main(...) as int
     auto args = os.args()
-    assert args.length == 3
+    assert args.length == 3 or args.length == 4
+    string scenario = args.length == 4 ? string(args[3]) : "callback"
+    assert scenario == "callback" or scenario == "status"
+    bool status = scenario == "status"
     bool native = string(args[1]) == "c"
     int warm = int(args[2])
     assert warm > 0 and warm <= 1000
@@ -76,7 +86,7 @@ func main(...) as int
                 try
                     auto second = connectMember(client, listener, "second")
                     try
-                        benchmark(first, second, native, warm)
+                        benchmark(first, second, native, status, warm)
                     finally
                         second.close()
                     end

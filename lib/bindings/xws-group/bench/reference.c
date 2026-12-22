@@ -22,3 +22,15 @@ bool xwsGroupBenchBatch(xwsgroup* group, xstrview text, int repetitions)
     }
     return true;
 }
+
+bool xwsGroupBenchRead(const xwsgroupop* operation, int repetitions)
+{
+    for (int i = 0; i < repetitions; ++i) {
+        for (size_t index = 0; index < 2; ++index) {
+            xwsgroupopresult result;
+            if (!xrtWsGroupOpResult(operation, index, &result) ||
+                result.State != XWS_GROUP_OP_RESOLVED || result.Error) return false;
+        }
+    }
+    return true;
+}

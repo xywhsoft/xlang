@@ -7,4 +7,5 @@ typedef struct GroupBenchHeap { uint64 Allocations, Reallocations; } GroupBenchH
 void xwsGroupBenchHeap(GroupBenchHeap*);
 bool xwsGroupBenchBatch(xwsgroup*, xstrview, int);
 
+bool xwsGroupBenchRead(const xwsgroupop*, int);
 #endif

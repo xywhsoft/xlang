@@ -1,0 +1,62 @@
+import "xws" as ws
+import "xws-group" as groups
+from "../examples/loopback_members.xl" import LoopbackMember, withMembers
+
+func checkResults(LoopbackMember first, LoopbackMember second)
+    auto group = groups.Group.open()
+    try
+        group.add(first.connection)
+        group.add(second.connection)
+        auto pending = group.waitAsync(ws.XWS_CONN_WAIT_CLOSE)
+        try
+            auto before = pending.resultStatus(c_size(0))
+            assert before.State == groups.XWS_GROUP_OP_PENDING and not before.HasError
+            assert pending.cancel() == c_size(2)
+            assert pending.waitFor(5000) == ws.XWAIT_OK
+            auto after = pending.resultStatus(c_size(0))
+            assert after.State == groups.XWS_GROUP_OP_CANCELLED and not after.HasError
+            assert before.State == groups.XWS_GROUP_OP_PENDING
+        finally
+            pending.close()
+        end
+
+        auto batch = group.textAsync("hello")
+        try
+            assert batch.waitFor(5000) == ws.XWAIT_OK
+            bool refused = false
+            try
+                auto invalid = batch.resultStatus(c_size(2))
+            catch RangeError
+                refused = true
+            end
+            assert refused
+            auto sent = batch.resultStatus(c_size(0))
+            auto denied = batch.resultStatus(c_size(1))
+            assert sent.State == groups.XWS_GROUP_OP_RESOLVED and not sent.HasError
+            batch.withResult(c_size(1), func(groups.ResultView detail)
+                assert denied.State == detail.state and denied.HasError == (detail.error != null)
+            end)
+            batch.close()
+            group.close()
+            assert denied.State == groups.XWS_GROUP_OP_REJECTED and denied.HasError
+            assert first.receiveFrame(WsOpcode.text) == b"hello"
+            bool expired = false
+            try
+                auto closed = batch.resultStatus(c_size(0))
+            catch Error
+                expired = true
+            end
+            assert expired and sent.State == groups.XWS_GROUP_OP_RESOLVED
+        finally
+            batch.close()
+        end
+    finally
+        group.close()
+    end
+end
+
+func main(...) as int
+    withMembers(checkResults, c_size(2))
+    println("xws-group result snapshots, rejection, cancellation and bounds passed")
+    return 0
+end

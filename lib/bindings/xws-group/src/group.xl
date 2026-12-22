@@ -54,6 +54,11 @@ export extern "xwsgroupsnapshot*" class GroupSnapshot @header("xlang_xws_group.h
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
+export extern "XL6XwsGroupResultStatus" struct ResultStatus @header("xlang_xws_group.h")
+    c_uint State
+    bool HasError
+end
+
 export extern "xwsgroupop*" class GroupOperation @header("xlang_xws_group.h") @lifetime("owned") @policy("xl6XwsGroupOperationPolicy")
     native point handle
     extern "xl6XwsGroupRetainOperation" @no_raise @c_result("owned_view") @factory(1,0,_dropOperation) func retain() as GroupOperation
@@ -61,6 +66,7 @@ export extern "xwsgroupop*" class GroupOperation @header("xlang_xws_group.h") @l
     extern "xrtWsGroupOpAccepted" @no_raise @c_const(0) get accepted() as c_size
     extern "xrtWsGroupOpRejected" @no_raise @c_const(0) get rejected() as c_size
     extern "xrtWsGroupOpDoneCount" @no_raise @c_const(0) get doneCount() as c_size
+    extern "xl6XwsGroupResultStatus" @no_raise @c_const(0) @c_output(2,0) func resultStatus(c_size index) as ResultStatus
     extern "xl6XwsGroupInspectResult" @no_raise @c_const(0) @c_sync_callback(1,-1,0,"first","xlang_xws_group.h") @c_result("bool_status") func withResult(c_size index, InspectResult inspect)
     extern "xl6XwsGroupItemFuture" @no_raise @c_const(0) @c_result("owned_view") @factory(2,0,_dropFuture) func itemFuture(c_size index) as ws.ConnectionFuture?
     extern "xl6XwsGroupFuture" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropFuture) func future() as ws.ConnectionFuture

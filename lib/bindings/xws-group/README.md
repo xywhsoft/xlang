@@ -36,3 +36,17 @@
 | [二进制广播](examples/binary_partial.xl) | 第二个连接限制为两个字节。批量完成时仍有一个拒绝项，改发两个字节后双方都收到消息 | `1 1` |
 | [取消等待](examples/cancel_wait.xl) | 令牌先中止等待。随后取消两个挂起的操作，用保留的句柄读取最终结果 | `0 2` |
 | [控制帧](examples/control_frames.xl) | 检查两端的 Ping、Pong 和关闭帧，回送关闭帧后读取远端状态码 | `ping pong 1000` |
+
+## 按值保存单项结果
+
+`GroupOperation.resultStatus(index)` 读取当前槽位的 `State` 和 `HasError`，不保留连接、错误或操作引用。尚未结束时返回 `XWS_GROUP_OP_PENDING`，等待完成后要重新读取。旧值保持不变。下标越界抛出 `RangeError`。
+
+[二进制广播](examples/binary_partial.xl)检查第二项是否同步拒绝。需要查看错误详情或连接状态时，仍使用 `withResult`，并在回调内完成访问。
+
+```sh
+python tools/check_xws_group_bench.py --xl /path/to/sdk/xl --linkage static --out /tmp/group-static
+```
+
+在仓库根目录执行。换用 `--linkage dynamic` 时指定新的输出目录。两种场景都向两个本地对端发送同一条消息并检查逐项结果，分别测量回调和按值读取。接收端逐帧核对发生在计时区间外。
+
+追加 `--workload result --warm 256` 可单独测量读取两个已完成的结果。发送、等待和两个对端接收都在计时与分配统计之前完成。

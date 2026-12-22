@@ -1,0 +1,72 @@
+import "xws" as ws
+import "xws-group" as groups
+from "../examples/loopback_members.xl" import LoopbackMember, withMembers
+
+extern "GroupBenchHeap" struct BenchHeap @header("reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xwsGroupBenchRead" @header("reference.h") @no_raise @c_const(0) func nativeRead(groups.GroupOperation operation, c_int repetitions) as bool
+extern "xwsGroupBenchHeap" @header("reference.h") @no_raise @c_output(0) func heap() as BenchHeap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func inspect(groups.ResultView item)
+    assert item.state == groups.XWS_GROUP_OP_RESOLVED and item.error == null
+end
+
+func measure(groups.GroupOperation operation, bool native, bool status, int repetitions)
+    auto before = heap()
+    auto start = now()
+    if native then
+        assert nativeRead(operation, c_int(repetitions))
+    elseif status then
+        for i in range(repetitions)
+            auto first = operation.resultStatus(c_size(0))
+            auto second = operation.resultStatus(c_size(1))
+            assert first.State == groups.XWS_GROUP_OP_RESOLVED and not first.HasError
+            assert second.State == groups.XWS_GROUP_OP_RESOLVED and not second.HasError
+        end
+    else
+        for i in range(repetitions)
+            operation.withResult(c_size(0), inspect)
+            operation.withResult(c_size(1), inspect)
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(repetitions, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func compare(LoopbackMember first, LoopbackMember second)
+    auto args = os.args()
+    assert args.length == 4
+    bool native = string(args[1]) == "c"
+    int warm = int(args[2])
+    assert warm > 0 and warm <= 1000
+    string scenario = string(args[3])
+    assert scenario == "callback" or scenario == "status"
+    auto group = groups.Group.open()
+    try
+        group.add(first.connection)
+        group.add(second.connection)
+        auto operation = group.textAsync("ready")
+        try
+            // 两个对端先读完数据。这里只计时查看两个已完成的结果。
+            assert operation.waitFor(5000) == ws.XWAIT_OK
+            assert first.receiveFrame(WsOpcode.text) == b"ready"
+            assert second.receiveFrame(WsOpcode.text) == b"ready"
+            measure(operation, native, scenario == "status", 1)
+            measure(operation, native, scenario == "status", warm)
+        finally
+            operation.close()
+        end
+    finally
+        group.close()
+    end
+end
+
+func main(...) as int
+    withMembers(compare)
+    return 0
+end

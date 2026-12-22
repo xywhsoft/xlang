@@ -1,0 +1,199 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xws-group/test/result_status.xl": "47bb69dae22586078ac0ee945ba3957c9a854c484d920f8ef020696fb335e4e3",
+    "tools/check_xws_group_bench.py": "29a9fb8f26ae0b3bc8159467a328ece080d836899a124fe0fd168a7fd480d576",
+    "lib/bindings/xws-group/bench/result_workload.xl": "0933a93ef3efcc63eb460a7826420fb062ef1b171dc70f1e8930efe991e762ee",
+    "lib/bindings/xws-group/src/group.xl": "c965afcd383e2b9e36fa6b6d52c8f14c8da78d266f94e0d8f4c7a65670c389eb",
+    "lib/bindings/xws-group/include/xlang_xws_group.h": "1dc3feb9327a27177fda2aa24d1738189aa978f6c910686dcd12e996114ba841",
+    "lib/bindings/xws-group/examples/binary_partial.xl": "36a1b087b0f973eff80846709aa9392b775406263349caa6f7ac9efa6c22e5e6",
+    "lib/bindings/xws-group/bench/broadcast_workload.xl": "159363f8b23da346bbcf48b06b944e70cc03ff7077df2047d3478ad30cdf9df7",
+    "lib/bindings/xws-group/README.md": "a775f709a90989c2660d6653b8b4ebecd86e8a3f634664fcc84d3ba6cfdb4571",
+    "tools/check_xws_group.py": "2afb33a46d8b652c71b984e810e71d0c4c34a68f95a6e44a48ad6400a18ec667",
+    "dev/extlibs/portable.lock.json": "0f2d5936bc6e53525424625450ca9e78744061c3d77589184a1e8950fdf8fb09",
+    "lib/bindings/xws-group/bench/reference.h": "a4a45011c22eab4b40b7a98001950e969f2144ee93e0ef4f3e0f540838dd59f6",
+    "lib/bindings/xws-group/bench/reference.c": "5101e647f22a859330455fd8c5a77dd393606830ac38bad8b51b039ce05a84af"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "32d4c88fcb0c9bd90f395275ae5ec536c7a4e0fef74e5ef064ded86b43822923",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "providers": {
+      "xhttp": {
+        "dynamic": "8761e0d1e65cfd8d95a3423060036114b8a5c160d915b7198cc1fd9808cf589e",
+        "static": "dd3415296592f55a313bb7d4a94f65fe27c359def89db1ce6ee6ca91acfc10d6"
+      },
+      "xhttp-policy": {
+        "dynamic": "cdda8d95205a3045a38701a143d2de3988087f159903a46c25f000b1f6ec9fc4",
+        "static": "585beb2bd4516ddc0397a79bd2067e44ab7f92065dcfd62cd81698e83f23c34c"
+      },
+      "xhttp-client": {
+        "dynamic": "df433331867af4ca44f20bbd5a5cc7a12fe981749830a2742b40e6c0301b076b",
+        "static": "bffa105dd5a4298a7443ffb92f9d5187a990c2d47bfc7fb6ce030ea1ccfaf2e9"
+      },
+      "xws": {
+        "dynamic": "d1e519d8910e7fa68f344a52e9e1ef946aa1e8e746bb3467676900e2e762e087",
+        "static": "b7e88c2c2484218f29177da269b7ca2b3347f9321d528437f2e23b73b9cd2439"
+      },
+      "xws-client": {
+        "dynamic": "8c0c0a1ba7861392e25b03adc2e662be20e8b7dd87d5e012bca56ab4f24795d5",
+        "static": "7bd9e1650c52c0e999327b32779b47e1ebdabb3bfbf297f8bf1abcb4e6c55400"
+      },
+      "xws-group": {
+        "dynamic": "71f941334398b78211baaad47153184c3f57bc6de43f3ee022b3c157ec154119",
+        "static": "fbad24734e1bd6c52484a41c1021c57f47b327aacd636d9d43aed2ee0fc66b7f"
+      }
+    },
+    "jit": 24,
+    "standalone": 24,
+    "shared": {
+      "static": "0a6a0bc036df3834cec78a8d070aa69df3d95620a5cf67218707d2c181c67454",
+      "dynamic": "a9b0b5eac584beae9d8f920621efee0713825cb0baf4c48e3001329f690ab801"
+    },
+    "costs": {
+      "result": {
+        "static": {
+          "callback": {
+            "c": [
+              0.1836,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              12.9727,
+              2.0,
+              0.0
+            ]
+          },
+          "status": {
+            "c": [
+              0.1727,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              1.066,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "dynamic": {
+          "callback": {
+            "c": [
+              0.1859,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              13.0098,
+              2.0,
+              0.0
+            ]
+          },
+          "status": {
+            "c": [
+              0.1922,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              1.0285,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      },
+      "broadcast": {
+        "static": {
+          "callback": {
+            "c": [
+              79.8854,
+              21.9167,
+              0.0
+            ],
+            "xlang": [
+              105.9313,
+              27.9583,
+              0.0
+            ]
+          },
+          "status": {
+            "c": [
+              77.5292,
+              21.9167,
+              0.0
+            ],
+            "xlang": [
+              87.075,
+              23.9375,
+              0.0
+            ]
+          }
+        },
+        "dynamic": {
+          "callback": {
+            "c": [
+              80.3875,
+              21.9167,
+              0.0
+            ],
+            "xlang": [
+              108.9813,
+              27.9583,
+              0.0
+            ]
+          },
+          "status": {
+            "c": [
+              81.7604,
+              21.9167,
+              0.0
+            ],
+            "xlang": [
+              89.4812,
+              23.9375,
+              0.0
+            ]
+          }
+        }
+      }
+    }
+  },
+  "scope": "WebSocket group status values and callback views. Repeated shared calls and physical unload. Cold and warm samples. Cost tuples give warm medians per two-member batch in microseconds, XRT allocations and reallocations. Separate settled reads and actual loopback broadcasts. Windows x64 only. Linux verification is tracked separately.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "status309/broadcast2dynamic/callback/report.json": "85a5052aee339a21a786310a69e821d94086e63251731cecb0c5c3b44149fb82",
+    "status309/broadcast2dynamic/callback/samples.jsonl": "06fda6890f54a4ce003f5739f47a6745b184c3cd0e63ca8c87ae7dc549274083",
+    "status309/broadcast2dynamic/status/report.json": "a7a33dcda2cff50bcda9af439bb0d4eafdd37e66393373f0b4415d20d41b1e0c",
+    "status309/broadcast2dynamic/status/samples.jsonl": "134568bf11a73fc13a2d3ac1d717396e5814764e5c9e9a862b6c2ee7d10226b9",
+    "status309/broadcast2static/callback/report.json": "e6cc933f2ddc6883813895e13eb2836bd27afc837fe94afcd8f65864dd7e6c0b",
+    "status309/broadcast2static/callback/samples.jsonl": "04f63ca302ec1ea1a2b1b7043d620f9d0ee7f0ea64e7d9fb2f0d5ec21d93c766",
+    "status309/broadcast2static/status/report.json": "8d52084ebbd629ae2bf4d7d1a95737dafbe3007d229c3cf7c4f077b3897c9e14",
+    "status309/broadcast2static/status/samples.jsonl": "f03750018cb2bebfa957b69a57ad9c61b8266944ac4628230b64510085683b89",
+    "status309/matrix.py": "825dc038e479ccdf2460d5eabaaba1e857d67c15cd65997c412b1e3c501d0b91",
+    "status309/matrix1/native/report.json": "a0fb7fbdf6a0bd06acf7d3b86fab9ee18c91916e141fb0f2f85152f6a27aff9d",
+    "status309/matrix1/plain/report.json": "97be75a82c42f4b4735dc2c0fbc88fcbd1430be02b8ac9679e5aa3e8bcaf1f6f",
+    "status309/matrix1.log": "7149667283e4608fda73132e9541e68559e60e2aefb2c870154f8b5cc7d93502",
+    "status309/module1/report.json": "5c97a3c5e6ef68e743bf702124707c0e5d00b2985af73671b9606312a30ad4a9",
+    "status309/result2dynamic/callback/report.json": "e0ebdea5b630ac0c1276cf9510682521cd2b39d34fa316a54fc023a02d02f674",
+    "status309/result2dynamic/callback/samples.jsonl": "95129e15cf4b0b29a417cc579e5c21c8652a71a24f902de4036421fa309b775b",
+    "status309/result2dynamic/status/report.json": "b8e3647686deac0adf300a9c4349bf9c76fbde0ea69c52d9072c8a8c75eba4b4",
+    "status309/result2dynamic/status/samples.jsonl": "2c5007a259db6364c052160f5108e457467d264c36a64e9a6295357a606f7bed",
+    "status309/result2static/callback/report.json": "ffd50ce73f75b67597777b3d3742c34d86bb87f98c497400a4894ab375bc0865",
+    "status309/result2static/callback/samples.jsonl": "5b07fc2dc10e0b876924261eb0407924640f748b0f711cf60b2c65e3e3ac57bd",
+    "status309/result2static/status/report.json": "b9679137d6e7b047195274711bd4c3caef6fdab9765590a9a86e4cdd409de16b",
+    "status309/result2static/status/samples.jsonl": "3905d825ff07762338647ae0e0bd75cbf715943207f48c422dc359a77d29fe8a"
+  }
+}

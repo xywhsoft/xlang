@@ -36,7 +36,8 @@ def main():
                examples=GROUP_EXAMPLES)
         verify(xl, out / "loopback", args.source, args.timeout, source_root=package,
                peers=("xhttp", "xhttp-policy", "xhttp-client", "xws", "xws-client", "xws-group"),
-               contracts={"shared_ref_contract": "xws-group immutable broadcast, empty and partial snapshots passed",
+               contracts={"result_status": "xws-group result snapshots, rejection, cancellation and bounds passed",
+                          "shared_ref_contract": "xws-group immutable broadcast, empty and partial snapshots passed",
                           "group_contract": "xws-group snapshots, partial broadcast, scoped results and cancellation passed"},
                examples=BROADCAST_EXAMPLES, check_binding=False)
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:

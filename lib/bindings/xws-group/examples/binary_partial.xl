@@ -20,6 +20,9 @@ func exercise(LoopbackMember first, LoopbackMember second)
                 try
                     assert batch.waitFor(5000) == ws.XWAIT_OK
                     assert allDone.state == ws.XFUTURE_RESOLVED and firstSend.state == ws.XFUTURE_RESOLVED
+                    // 仅读取状态和错误标记，不保留连接或错误对象。
+                    auto secondStatus = batch.resultStatus(c_size(1))
+                    assert secondStatus.State == groups.XWS_GROUP_OP_REJECTED and secondStatus.HasError
                     println(batch.accepted, batch.rejected)
                     assert first.receiveFrame(WsOpcode.binary) == b"\x00\x01\xff"
                 finally
