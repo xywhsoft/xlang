@@ -1,0 +1,66 @@
+// xl run lib/bindings/xwork/examples/return_tool_image.xl
+// 为工具结果附上一张单像素 PNG，关闭会话后核对副本。预期输出 image/png 70。
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+// 本地会话驱动请求一次自定义 count_books，第二轮检查文本摘要及随附的图片。
+func answer(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
+    auto usage = llm.Usage()
+    assert request.toolCount > 0
+    if request.messageCount == 1 then
+        auto assistant = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
+        assert assistant.addToolCall("one", "count_books", "{}")
+        assert output.setMessageCopy(assistant, usage, llm.XLLM_FINISH_TOOL_CALLS)
+        assistant.close()
+    else
+        assert request.messageCount == 3 and request.messagePartCountAt(c_size(2)) == 2
+        assert output.setTextCopy("三本书", usage)
+    end
+    return llm.XLLM_RESULT_OK
+end
+
+// 把文字和二进制数据一起写入同一条工具消息。
+func countBooks(work.ToolInvocation request, work.ToolResultWriter writer) as c_int
+    auto pixel = b"\x89\x50\x4e\x47\x0d\x0a\x1a\x0a\x00\x00\x00\x0d\x49\x48\x44\x52\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\x0d\x49\x44\x41\x54\x78\x9c\x63\xf8\xcf\xc0\xf0\x1f\x00\x05\x00\x01\xff\x89\x99\x3d\x1d\x00\x00\x00\x00\x49\x45\x4e\x44\xae\x42\x60\x82"
+    assert writer.writeText("book-count=3")
+    assert writer.setImage(pixel, "image/png")
+    assert writer.setSuccess(true)
+    return work.XWORK_RESULT_OK
+end
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.openForTest(answer, model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    auto handler = work.ToolHandler.open(countBooks)
+    handler.effects = work.XWORK_TOOL_EFFECT_READ_ONLY
+    assert agent.registerTool(handler, issue, "count_books", "书目", "{}")
+    auto result = work.RunResult.open()
+    if agent.run("图书", result, issue) != work.XWORK_RESULT_OK then throw RuntimeError issue.message end
+    result.close()
+    assert agent.unregisterTool("count_books", issue)
+    handler.close()
+    agent.close()
+
+    // 工具回调已经结束。会话中仍有两个部分，先是文字，然后是图片。
+    auto entry = c_size(2)
+    auto part = c_size(1)
+    assert session.entryPartCountAt(entry) == 2
+    assert session.entryPartKindAt(entry, part) == llm.XLLM_PART_IMAGE
+    auto image = session.entryPartDataAt(entry, part)
+    auto mime = session.entryPartMediaTypeAt(entry, part) ?? ""
+    session.close()
+    issue.close()
+    assert image[0] == 137 and image[1] == 80
+    println(mime, image.length)
+    return 0
+end

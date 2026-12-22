@@ -14,6 +14,12 @@ func main(...) as int
     auto info = work.McpServerInfo.open()
     assert runtime.mcpServerGetInfo("books", info)
     println(info.summary ?? "", info.enabled, info.connected)
+    // 读取已登记服务的描述，不需要启动外部程序。
+    auto description = work.McpJson.open()
+    assert runtime.mcpDescribe("books", description, issue)
+    assert (description.text ?? "").length > 0
+    description.close()
+    assert runtime.disconnectMcpServer("books", issue)
     assert runtime.setMcpServerEnabled("books", true, issue)
     assert runtime.mcpServerGetInfo("books", info)
     println(info.enabled, info.state == work.XWORK_MCP_SERVER_DISCONNECTED)

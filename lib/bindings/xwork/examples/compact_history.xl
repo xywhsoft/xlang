@@ -1,0 +1,59 @@
+// xl run lib/bindings/xwork/examples/compact_history.xl
+// 比较压缩前后的摘要代次，核对旧记录已经纳入摘要。预期输出 0 1 true。
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+// 固定的本地摘要包含默认 coding 风格要求的各个章节。
+func answer(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
+    string summary = "Goal: Inventory the books in the reading room and report the remaining shelves.\n"
+    summary += "Constraints & Preferences: Count only the titles on the supplied list. Record every shelf once.\n"
+    summary += "Progress: The first three shelves were counted independently and the totals were compared.\n"
+    summary += "Key Decisions: Use the library identifier for each book because names may be repeated.\n"
+    summary += "Next Steps: Check the fourth shelf and compare the total with the last saved inventory.\n"
+    summary += "Critical Context: The reading room contains a book return area outside the numbered shelves.\n"
+    if not output.setTextCopy(summary, llm.Usage()) then return llm.XLLM_RESULT_ERROR end
+    return llm.XLLM_RESULT_OK
+end
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto limits = sessions.SessionConfig.open()
+    limits.contextWindowTokens = uint64(8000)
+    limits.maxOutputTokens = c_uint(600)
+    limits.safetyReserveTokens = c_uint(100)
+    limits.summaryMaxTokens = c_uint(400)
+    limits.keepRecentTokens = c_uint(1000)
+    auto session = sessions.Session.openForTest(answer, model, limits)
+    if session == null then throw RuntimeError model.message end
+    limits.close()
+    model.close()
+    // 累积几轮本机记录。留出最近上下文后，把早期记录折叠为摘要。
+    string history = ""
+    for i in range(90)
+        history += "Reading room inventory shelf number " + string(i) + ". "
+    end
+    for i in range(3)
+        auto turn = session.beginTurn()
+        assert session.addText(turn, llm.XLLM_ROLE_USER, history)
+        assert session.addText(turn, llm.XLLM_ROLE_ASSISTANT, history)
+    end
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".", model="local")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    auto previous = session.summaryGeneration
+    if agent.compact(issue) != work.XWORK_RESULT_OK then throw RuntimeError issue.message end
+    auto generation = session.summaryGeneration
+    auto covered = session.summaryThroughSequence
+    assert generation > previous and covered > 0
+    assert string.contains(session.summaryText ?? "", "fourth shelf")
+    agent.close()
+    session.close()
+    issue.close()
+    println(previous, generation, covered > 0)
+    return 0
+end

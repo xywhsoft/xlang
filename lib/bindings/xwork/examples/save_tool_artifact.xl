@@ -1,0 +1,97 @@
+// xl run lib/bindings/xwork/examples/save_tool_artifact.xl
+// 在临时工作区保存工具结果，再用编号读回。预期输出 9 三本书。
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+// 本地会话驱动请求一次自定义 count_books，第二轮只验证真实返回的文本。
+func answer(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
+    auto usage = llm.Usage()
+    assert request.toolCount > 0
+    if request.messageCount == 1 then
+        auto assistant = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
+        assert assistant.addToolCall("one", "count_books", "{}")
+        assert output.setMessageCopy(assistant, usage, llm.XLLM_FINISH_TOOL_CALLS)
+        assistant.close()
+    else
+        auto data = request.messageContentAt(c_size(2)) ?? ""
+        assert string.contains(data, "book-count=3")
+        assert output.setTextCopy("三本书", usage)
+    end
+    return llm.XLLM_RESULT_OK
+end
+
+// 在同一次工具调用中申请请求标识，保存完整结果，并向会话返回简短文字。
+func countBooks(work.ToolInvocation request, work.ToolResultWriter writer) as c_int
+    auto issue = work.WorkError.open()
+    auto token = work.ToolRequestToken.open()
+    try
+        if not writer.prepareRequest("catalog/count", token, issue) then return work.XWORK_RESULT_ERROR end
+        assert not token.recovered and token.id.length == 32
+        if writer.saveArtifact("三本书", "text/plain", issue) == 0 then return work.XWORK_RESULT_ERROR end
+        assert writer.writeText("book-count=3")
+        assert writer.setSuccess(true)
+        return work.XWORK_RESULT_OK
+    finally
+        token.close()
+        issue.close()
+    end
+end
+
+func inspect(string temp)
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.openForTest(answer, model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentDefinitionConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    config.allowArtifactWrites = true
+    auto def = work.AgentDefinition.open(config, issue, "books", "整理书目")
+    if def == null then throw RuntimeError issue.message end
+    config.close()
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto options = work.AgentOptions.open()
+    auto agent = work.Agent.openWithRuntime(runtime, def, options, session, issue, temp)
+    if agent == null then throw RuntimeError issue.message end
+    options.close()
+    def.close()
+    auto handler = work.ToolHandler.open(countBooks)
+    handler.effects = work.XWORK_TOOL_EFFECT_READ_ONLY
+    assert runtime.registerTool(handler, issue, "count_books", "书目", "{}", "library")
+    assert runtime.configureToolRecovery("count_books", true, issue)
+    assert agent.adoptRuntimeToolCatalog(issue)
+    auto result = work.RunResult.open()
+    if agent.run("统计", result, issue) != work.XWORK_RESULT_OK then throw RuntimeError issue.message end
+    result.close()
+    agent.close()
+    assert runtime.unregisterTool("count_books", issue)
+    handler.close()
+    session.close()
+
+    // 从目录取出编号，再按编号查元数据。制品由运行时持有。
+    auto row = work.ArtifactInfo.open()
+    auto data = work.ArtifactChunk.open()
+    assert runtime.artifactAt(c_size(0), row)
+    auto id = row.artifactId
+    assert runtime.artifactGetInfo(id, row) and row.sizeBytes == 9
+    assert runtime.readArtifact(id, uint64(0), c_size(32), data, issue)
+    auto text = data.dataBytes()
+    data.close()
+    row.close()
+    runtime.close()
+    issue.close()
+    println(text.length, encoding.decodeUtf8(text))
+end
+
+func main(...) as int
+    auto temp = dir.temp(prefix="xl-work-books-")
+    try
+        inspect(temp)
+    finally
+        assert dir.delete(temp)
+    end
+    return 0
+end

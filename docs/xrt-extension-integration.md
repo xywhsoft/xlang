@@ -5182,3 +5182,9 @@ python tools/check_xrt_evidence.py --kit kit --abi abi.json --surfaces paths.jso
 新增 [lastSummary、receiveSummary、nextSummary](../lib/bindings/ximap/examples/inspect_local_status.xl)。三者只返回状态和长度等数值。调用方需要响应内容时，继续使用完整读取接口。出现 literal 要先读取指定字节数，命令完成后要单独检查服务器状态。[回环测试](../lib/bindings/ximap/test/session_summary.xl)覆盖无活动命令、取消令牌借用、非文本字节、片段、拒绝和退出后的值。
 
 [Windows x64 验收及手写 C 对照](../dev/release-materials/provenance/xrt-imap-event-summary-20261222.json)包括 36 次 JIT、36 次独立运行、4 次共享模块调用及卸载和 39 项工具测试。此批尚待 Linux 复验。退出会话并等待教学服务线程结束后，按静态、动态两种链接各测 9 组，每组重复 192 次。每次读取最后响应的 XRT 分配从 1 次降至 0 次。静态下完整读取、摘要、C 对照的热路径中位数依次为 2.267、0.568、0.070 微秒，动态下为 2.264、0.540、0.078 微秒。仍有调用成本。记录同时保留三种邮件客户端的初始配置、认证参数校验及回环请求数据。回环计时受调度影响，进程分配包含对端活动。
+
+## 2026-12-22 XWORK 工具返回值与任务隔离
+
+[保存制品](../lib/bindings/xwork/examples/save_tool_artifact.xl)按工具调用编号找回文件内容。[返回图片](../lib/bindings/xwork/examples/return_tool_image.xl)检验会话关闭后保存的图片字节。[只读子任务](../lib/bindings/xwork/examples/read_only_child.xl)、[历史压缩](../lib/bindings/xwork/examples/compact_history.xl)和[恢复策略](../lib/bindings/xwork/examples/limit_recovery.xl)使用本地回调，分别检查父会话、摘要代次和取消行为。已有范例补充事件保活和 MCP 目录查询。
+
+[Windows x64 验收](../dev/release-materials/provenance/xrt-work-result-lessons-20261222.json)包括 7 个范例和 6 个测试，共 52 次 JIT、52 次独立运行和 4 次共享模块调用及卸载。此批尚待 Linux 复验。此批尚待 Linux 复验。Windows 计数版单独执行全部 79 个范例，观察到 192/198 个公开函数。另用 [MCP 标准输入输出测试](../lib/bindings/xwork/test/mcp/stdio.xl)与仓库内的本机进程核对 11 条消息，补足 6 个函数。合计触达 198 个，包含库内转调，不能据此推断所有行为与性能均已验证。

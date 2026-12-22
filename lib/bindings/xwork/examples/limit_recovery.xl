@@ -1,0 +1,42 @@
+// xl run lib/bindings/xwork/examples/limit_recovery.xl
+// 只准许一次上下文重试，取消后验证回调次数。预期输出 true false 2。
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    auto attempts = AtomicInt32()
+    // 第六个入口处理智能体阶段事件。只在首次可安全恢复时同意立即重试。
+    auto hooks = work.AgentCallbacks.open(null, null, null, null, null,
+        func(work.AgentContext context) as c_int
+            if context.phase == work.XWORK_AGENT_EXTENSION_RECOVERY then
+                attempts.fetchAdd(1)
+                if context.recoverySafe and context.recoveryAttempt == 1 then
+                    assert context.retryAfter(c_uint(0))
+                end
+            end
+            return work.XWORK_RESULT_OK
+        end)
+    auto agent = work.Agent.openWithCallbacks(config, session, issue, hooks, ".")
+    hooks.close()
+    config.close()
+    if agent == null then throw RuntimeError issue.message end
+    auto first = agent.waitRecovery("context", issue, c_uint(1))
+    auto second = agent.waitRecovery("context", issue, c_uint(2))
+    // 主动取消后再检查恢复策略。这个请求在进入回调前就会结束。
+    assert agent.cancel()
+    assert not agent.waitRecovery("context", issue, c_uint(1))
+    assert issue.code == work.XWORK_ERROR_CANCELLED
+    println(first, second, attempts.load())
+    agent.close()
+    session.close()
+    issue.close()
+    return 0
+end

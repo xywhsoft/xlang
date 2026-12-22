@@ -151,6 +151,11 @@ RunConfig.deadline 使用单调时钟的绝对微秒值，默认不设截止时�
 72. 运行 `.\xl.exe run extlibs/xwork/examples/workspace_scope.xl`，输出 `true false`。安装文件范围，关闭调用方的引用，再挂载当前目录。两条示例路径只用于受保护路径判定，不访问磁盘上的对应文件。
 73. 运行 `.\xl.exe run extlibs/xwork/examples/catalog_sources.xl`，输出 `builtin 0`。按来源移除工具时，`builtin-explore` 会独立保留。切换到空的运行时目录后，仍能从变更前的快照读取工具来源。
 74. 运行 `.\xl.exe run extlibs/xwork/examples/replace_runtime_tools.xl`，输出 `books count_books db`。一次替换同一来源的工具，再为新工具指定串行组。示例中的计数工具只读且可重复执行，因此允许恢复时重试。
+75. 运行 `.\xl.exe run extlibs/xwork/examples/save_tool_artifact.xl`，输出 `9 三本书`。工具回调申请请求标识，返回简短文字并在临时目录保存制品。关闭智能体后按编号读取制品，核对 UTF-8 字节数。
+76. 运行 `.\xl.exe run extlibs/xwork/examples/return_tool_image.xl`，输出 `image/png 70`。工具同时写入文字和单像素 PNG。会话关闭前取出图片和媒体类型，关闭后继续使用独立副本。
+77. 运行 `.\xl.exe run extlibs/xwork/examples/read_only_child.xl`，输出 `indexed 1 0`。固定响应来自本机钩子，子任务深度为 1，父会话没有新增记录。
+78. 运行 `.\xl.exe run extlibs/xwork/examples/limit_recovery.xl`，输出 `true false 2`。恢复策略只接受第一次请求。取消智能体后，再次申请恢复不会进入回调。
+79. 运行 `.\xl.exe run extlibs/xwork/examples/compact_history.xl`，输出 `0 1 true`。使用本地模型回调压缩历史，检查摘要代次和覆盖的记录序号。
 
 `agent.subagentPolicyAt(index)` 返回当前目录中一项的限制、权限、工具与技能数量。先检查 `ok`。索引无效或未取得目录时，`ok` 为假，其他字段归零。多次读取同一代目录时，先取得 `subagentCatalogSnapshot()`，再用快照的 `policyAt(index)`。结果是独立的数值与布尔字段，关闭快照后仍然有效。需要名称和提示词时用 `definitionAt` 保留完整记录。
 
