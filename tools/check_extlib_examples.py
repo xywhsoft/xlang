@@ -75,6 +75,7 @@ OFFLINE = {
         'aisle_sign': 'A and C use the sign face',
         'zone_font': 'Zone font covers A B C, missing D',
         'shipping_labels': '3 orders, 6 labels',
+        'dock_history': 'Last 20 min 108 accepted, 4 damaged',
         'dock_load': 'Dock 3 8 pallets 144 trays',
         'controller_monitor': 'Steering 50%, throttle 75%',
         'widgets': 'ImGui widgets ok',
@@ -137,6 +138,7 @@ OFFLINE = {
         'pick_list': 'P24 2 bins 11 units',
         'label_scan': 'A17 label 12 pixels 7 marked',
         'merge_scans': 'A17 2 scans 18 units',
+        'receive_pipe': '2 deliveries, 17 units, 2 rejected',
         'retry_review': 'Check commit 1 retry transaction 1 review 1',
         'scan_labels': '15 pieces, 1 scan rejected',
         'pack_orders': '3 parcels 6 pieces',
@@ -227,6 +229,8 @@ OFFLINE = {
         'route_limits': 'Line 2 column 13 capacity must be positive',
         'dock_manifest': 'Dock 3 unload 72 boxes',
         'slot_manifest': 'Dock A offset 64 Dock B offset 128',
+        'reprint_queue': '1 pending label for B03',
+        'manifest_progress': '4 checked, 1 rejected, 24 units',
         'review_picks': 'B03: 2',
         'manifest_pipe': '{"dock": "A17", "units": 24}\n{"dock": "B03", "units": 8}',
         'incoming_files': '24 accepted, review return.json',
@@ -389,6 +393,8 @@ def run_offline(cli, root, timeout, selected=None):
             stdin = None
             if name == 'yaml' and stem == 'manifest_pipe':
                 stdin = 'dock: A17\nunits: 24\n---\ndock: B03\nunits: 8\n'
+            elif name == 'mongodb' and stem == 'receive_pipe':
+                stdin = '{"units":5}\n{"units":0}\n{"units":{"$numberLong":"12"}}\n{"units":"4"}\n'
             actual = check_output([cli, 'run', source], jit, jit_dir, expected, timeout, stdin=stdin)
             run([cli, 'build', source, '-o', exe], jit, cli.parent, timeout)
             check_output([exe], aot, work, expected, timeout, stdin=stdin)
