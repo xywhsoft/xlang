@@ -1,0 +1,84 @@
+import yaml
+
+// Dropping an adopted child wrapper must leave the parent in charge.
+// Unwind the group with an unrelated exception in flight.
+func failLoad()
+    auto group = yaml.Document("stage: pending")
+    for i in range(6)
+        auto child = yaml.Document("item: " + string(i))
+        group.adopt(child)
+        child.requireNode("/item").setMetadata("waiting")
+    end
+    throw ValueError "load cancelled"
+end
+
+func main(...)
+    auto root = yaml.Document("zone: A")
+    auto active = yaml.Document("rack: 10")
+    auto sibling = yaml.Document("rack: 12")
+    auto codes = yaml.Document("[7, 4]")
+    auto invalid = yaml.Document("batch: [")
+    auto other = yaml.Document("zone: B")
+    root.adopt(sibling)
+    root.adopt(active)
+    active.adopt(codes)
+    int rejected = 0
+    try
+        codes.adopt(root)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        root.adopt(root)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        other.adopt(active)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        root.adopt(invalid)
+    catch ValueError
+        rejected += 1
+    end
+    bool complete = codes.walkNodes(func(yaml.Node node) as bool
+        try
+            root.close()
+        catch RuntimeError
+            rejected += 1
+        end
+        assert root.valid() and sibling.valid() and active.valid() and codes.valid()
+        return false
+    end)
+    assert not complete and rejected == 5
+    int blocked = 0
+    codes.sortSequence("", func(yaml.Node left, yaml.Node right) as int
+        try
+            root.close()
+        catch RuntimeError
+            blocked += 1
+        end
+        return 0
+    end)
+    assert blocked > 0
+    assert (sibling.scalar("/rack") ?? "") == "12"
+    root.close()
+    assert not root.valid() and not codes.valid() and not active.valid() and not sibling.valid()
+    try
+        other.adopt(sibling)
+    catch ValueError
+        rejected += 1
+    end
+    assert rejected == 6 and other.valid()
+    try
+        failLoad()
+    catch ValueError
+        rejected += 1
+    end
+    assert rejected == 7
+    invalid.close()
+    other.close()
+    println("YAML document ownership guards ok")
+end

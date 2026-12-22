@@ -1,0 +1,22 @@
+import yaml
+
+// The schedule owns its separate route files. Keep a copy for the next shift.
+func main(...)
+    auto schedule = yaml.Document("shift: morning")
+    auto west = yaml.Document("route: west\ntrips: 3")
+    auto east = yaml.Document("route: east\ntrips: 5")
+    schedule.adopt(west)
+    schedule.adopt(east)
+    west.setValue("", "trips", yaml.Value.text("4"))
+    auto handover = west.copy()
+    try
+        int trips = int(west.scalar("/trips") ?? "0") + int(east.scalar("/trips") ?? "0")
+        assert trips == 9
+        schedule.close()
+        assert not west.valid() and not east.valid()
+        println("Morning trips", trips, "west next shift", handover.scalar("/trips") ?? "")
+    finally
+        handover.close()
+        schedule.close()
+    end
+end

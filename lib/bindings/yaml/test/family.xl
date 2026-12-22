@@ -1,0 +1,58 @@
+import yaml
+
+// Leave the local parent scope while a caller still owns a child view.
+func detachedView() as yaml.Document
+    auto root = yaml.Document("site: east")
+    auto child = yaml.Document("id: 99")
+    root.adopt(child)
+    return child
+end
+
+func main(...)
+    auto root = yaml.Document("site: west")
+    auto first = yaml.Document("slots: 7")
+    auto second = yaml.Document("route: B")
+    auto early = yaml.Document("id: temp")
+    root.adopt(first)
+    root.adopt(early)
+    first.adopt(second)
+    early.close()
+    early.close()
+    assert root.valid() and first.valid() and second.valid()
+    root.setValue("", "site", yaml.Value.text("south"))
+    first.setValue("", "slots", yaml.Value.text("12"))
+    second.replaceRoot("route: C")
+    auto current = second.requireNode("/route")
+    current.setMetadata("route label")
+    auto saved = first.copy()
+    auto route = current.copyDocument()
+    first.close()
+    assert root.valid() and not first.valid() and not second.valid()
+    int rejected = 0
+    try
+        current.scalar()
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 1
+    root.close()
+    second.close()
+    assert (saved.scalar("/slots") ?? "") == "12" and (route.scalar() ?? "") == "C"
+    route.close()
+    saved.close()
+    auto kept = detachedView()
+    assert (kept.scalar("/id") ?? "") == "99"
+    kept.close()
+
+    auto top = yaml.Document("level: 0")
+    auto previous = top
+    for i in range(128)
+        auto next = yaml.Document("level: " + string(i + 1))
+        previous.adopt(next)
+        previous = next
+    end
+    assert (previous.scalar("/level") ?? "") == "128"
+    top.close()
+    assert not previous.valid()
+    println("YAML document family lifetime ok")
+end

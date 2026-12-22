@@ -748,6 +748,17 @@ void *xl_yaml_receive_tree(struct fy_document *tree, void *bank)
     return result;
 }
 
+/* The owner has checked the whole family and will close the root next.
+ * Each input, diagnostic and source bank stays live until its own close.
+ * If attachment is refused, leave the tree owned by its original wrapper. */
+void xl_yaml_close_with(void *parent, void *child)
+{
+    XlYamlDocument *root = parent, *item = child;
+    if (root && item && root != item && root->document && item->document &&
+        fy_document_set_parent(root->document, item->document) == 0)
+        item->document = NULL;
+}
+
 void xl_yaml_close(void *handle)
 {
     XlYamlDocument *document = handle;

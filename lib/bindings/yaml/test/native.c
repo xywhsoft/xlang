@@ -4,8 +4,27 @@
 #include <stdio.h>
 #include <string.h>
 
+static void test_document_family(void)
+{
+    void *parent = xl_yaml_open("job: day", 8);
+    void *child = xl_yaml_open("n: 4", 4);
+    void *extra = xl_yaml_open("n: 5", 4);
+    assert(xl_yaml_valid(parent) && xl_yaml_valid(child) && xl_yaml_valid(extra));
+    xl_yaml_close_with(parent, parent);
+    xl_yaml_close_with(NULL, child);
+    assert(xl_yaml_valid(parent) && xl_yaml_valid(child));
+    xl_yaml_close_with(parent, child);
+    xl_yaml_close_with(parent, child);
+    xl_yaml_close_with(parent, extra);
+    assert(xl_yaml_valid(parent) && !xl_yaml_valid(child) && !xl_yaml_valid(extra));
+    xl_yaml_close(parent);
+    xl_yaml_close(child);
+    xl_yaml_close(extra);
+}
+
 int main(void)
 {
+    test_document_family();
     char source[] = "root: [\"a\\0b\", two]\n";
     void *document = xl_yaml_open(source, sizeof(source) - 1);
     assert(xl_yaml_valid(document));

@@ -65,6 +65,7 @@ struct fy_emitter;
 
 /* An invalid document retains its diagnostic and still requires close. */
 XL_YAML_API void *xl_yaml_open(const char *input, size_t length);
+XL_YAML_API void xl_yaml_close_with(void *parent, void *child);
 XL_YAML_API void xl_yaml_close(void *handle);
 XL_YAML_API int xl_yaml_valid(void *handle);
 XL_YAML_API const char *xl_yaml_error(void *handle);
