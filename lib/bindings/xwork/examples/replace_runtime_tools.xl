@@ -1,0 +1,49 @@
+// xl run lib/bindings/xwork/examples/replace_runtime_tools.xl
+// 按来源更新目录，为新的只读工具指定串行组。预期输出 books count_books db。
+import "xwork" as work
+
+// 只有真正执行工具时才能使用 writer，目录仅保存工具说明和回调入口。
+func countBooks(work.ToolInvocation request, work.ToolResultWriter writer) as c_int
+    if not writer.writeText("3") or not writer.setSuccess(true) then return work.XWORK_RESULT_ERROR end
+    return work.XWORK_RESULT_OK
+end
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto handler = work.ToolHandler.open(countBooks)
+    handler.effects = work.XWORK_TOOL_EFFECT_READ_ONLY
+    assert runtime.registerTool(handler, issue, "books", "统计", "{}", "library")
+    auto old = runtime.toolCatalogSnapshot()
+    if old == null then throw RuntimeError "catalog" end
+
+    auto replacements = work.ToolDefinitions.open()
+    assert replacements.add(handler, "count_books", "统计书籍", "{\"type\":\"object\"}")
+    auto changed = runtime.replaceToolsBySource("library", replacements, issue)
+    replacements.close()
+    assert changed.ok and changed.removed == 1
+
+    auto policy = work.ToolConcurrencyConfig.open()
+    policy.parallelSafe = false
+    assert runtime.configureToolConcurrency(policy, issue, "count_books", "db")
+    policy.close()
+    // 这个计数工具无副作用，允许恢复时重试读取。
+    assert runtime.configureToolRecovery("count_books", true, issue)
+    auto current = runtime.toolCatalogSnapshot()
+    if current == null then throw RuntimeError "catalog" end
+    assert old.generation != current.generation
+    auto before = work.ToolInfo.open()
+    auto after = work.ToolInfo.open()
+    assert old.toolAt(c_size(0), before) and current.toolAt(c_size(0), after)
+    println(before.name ?? "", after.name ?? "", after.serialGroup ?? "")
+    before.close()
+    after.close()
+    old.close()
+    current.close()
+    assert runtime.unregisterTool("count_books", issue)
+    handler.close()
+    runtime.close()
+    issue.close()
+    return 0
+end

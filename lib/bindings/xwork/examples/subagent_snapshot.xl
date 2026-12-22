@@ -20,6 +20,12 @@ func main(...) as int
     auto catalog = agent.subagentCatalogSnapshot()
     if catalog == null then throw RuntimeError "目录不可用" end
     assert agent.replaceSubagentDefinitions(cfg, issue, "reviewer", "复核", "复核资料")
+    auto latest = agent.subagentCatalogSnapshot()
+    if latest == null then throw RuntimeError "目录不可用" end
+    // 两个版本的条数相同，需要比较代次才能发现替换。
+    assert catalog.count == 1 and latest.count == 1
+    assert catalog.generation != latest.generation
+    latest.close()
     cfg.close()
     // 即使发生替换，原目录仍可读取。
     auto row = work.SubagentDefinitionInfo.open()

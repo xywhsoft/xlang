@@ -1,0 +1,143 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xwork/examples/workspace_scope.xl": "5dcf3c296da0d7117448b68cd80b78b465c204c92468451741d4758fef6649f1",
+    "lib/bindings/xwork/examples/catalog_sources.xl": "9cc33f424c5e95a834a9c9b482a1436d88ee69cc1ff0cd680c4bf102deb5350c",
+    "lib/bindings/xwork/examples/replace_runtime_tools.xl": "97da1d9b4f21cde45347a9d86e5e56824a71e727a9c568b8e34b3bdfb9cde244",
+    "lib/bindings/xwork/examples/subagent_snapshot.xl": "000b71230cf7c1b3af635d28458b2664382f4f5b144f3c3d2a9c644f4b8839b0",
+    "lib/bindings/xwork/examples/register_schedule.xl": "260502064b828aea75f3af46d51b0b52511378eac471b564c84b3a1f8d0b2ca6",
+    "lib/bindings/xwork/README.md": "bf9aca68c978efba5ca1c33505f1b46c4412e81a1053ecbb99f377374aa7316b",
+    "tools/check_xwork.py": "4d72f7035f23cbfe58b8cba346d65e1c4c651696f23f9c5ffc3c3f3b594ef7f3",
+    "dev/extlibs/portable.lock.json": "319a2b69163bdfe0d3207791eb38e508530c212a38d588de6180c7487e1e9e90"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "15c9bb91f1357d788da331f7a81f1a6e895b3ea07abe258005c1cf41b9678b0b",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "providers": {
+      "xhttp": {
+        "dynamic": "b094249e308cb1101c37ce01960eed287ff783c8240381c2fe74c04d02921b48",
+        "static": "158a5932d74a0ab450467ae8b84b805ab03e2162bd75045756d53d9d80eed0b9"
+      },
+      "xhttp-policy": {
+        "dynamic": "0247d4e5a7a94ec3c0fb8402cca024196142a30b00f2bb5a0b1ca563574402c7",
+        "static": "2b8ec82abf7df60742a6807d1e0c077b27b4c7cc5dcf1fb72981ed692b10b4be"
+      },
+      "xhttp-client": {
+        "dynamic": "148b9bec9a2e159c6ee888e76b3d4219c84eec5f471d6cc0e3b65575cd3e6615",
+        "static": "09a48ab7e59f99ebd55a1899807230e3a981e24c51b945a772f25c935f10356c"
+      },
+      "xllm": {
+        "dynamic": "d3ba089dad37289ef35ba139ad56e67bd66c20335e8b8792b64b5e1802c15fe8",
+        "static": "9f0aa3a630ee3d5792d503556f537bed8b9b47ee0fff3042fc71c0ef622971cb"
+      },
+      "xllm-session": {
+        "dynamic": "07d225a8af5545c3232123c89d8920676ab067414949420e1ac478970c326305",
+        "static": "d06069bcb060e51f30d3ea31a1a87ae138752c958378950603d65cc0be9ab200"
+      },
+      "xwork": {
+        "dynamic": "e61f8ad1fd42ddd753b89e16106af1c1a705835f8d2c42e84946f83254771dcf",
+        "static": "dd8244e92b815ac517676e051b9b166c37a4ca21b9051af3ef35c3d4a516071e"
+      }
+    },
+    "jit": 40,
+    "standalone": 40,
+    "shared": {
+      "static": "ba2ae85ca4390ee0b4c36889ce7892ad3af92575ada8d3d4f58915de045d1c02",
+      "dynamic": "8e9193f1574cbff43c6da60779d0b77293bcc3477dc7a7eabd8ea8aaece0f1bb"
+    },
+    "counterCompiler": {
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "15c9bb91f1357d788da331f7a81f1a6e895b3ea07abe258005c1cf41b9678b0b"
+    },
+    "previousExamplesObserved": 156,
+    "examplesObserved": 179,
+    "newObservations": [
+      "xworkAgentAdoptRuntimeToolCatalog",
+      "xworkAgentAllowExternalPaths",
+      "xworkAgentMountDirectory",
+      "xworkAgentRegisterBuiltinTools",
+      "xworkAgentSetFileScope",
+      "xworkAgentToolRegistryGeneration",
+      "xworkAgentUnregisterToolsBySource",
+      "xworkAgentWorkspaceRoot",
+      "xworkEventSnapshotAt",
+      "xworkEventSnapshotCount",
+      "xworkPathIsProtected",
+      "xworkRuntimeConfigureToolConcurrency",
+      "xworkRuntimeConfigureToolRecovery",
+      "xworkRuntimeReplaceToolsBySource",
+      "xworkRuntimeUnregisterSchedule",
+      "xworkSubagentCatalogCount",
+      "xworkSubagentCatalogGeneration",
+      "xworkTaskSnapshotCount",
+      "xworkTaskSnapshotStopRequested",
+      "xworkTaskSnapshotTaskAt",
+      "xworkToolCatalogCount",
+      "xworkToolCatalogGeneration",
+      "xworkToolCatalogToolAt"
+    ],
+    "zero": [
+      "xworkAgentCancel",
+      "xworkAgentCompact",
+      "xworkAgentLoadMcpTool",
+      "xworkAgentRunReadOnlySubagent",
+      "xworkAgentWaitRecovery",
+      "xworkEventSnapshotRef",
+      "xworkMcpClientCallTool",
+      "xworkMcpClientConnect",
+      "xworkMcpClientRefreshTools",
+      "xworkReadOnlySubagentConfigInit",
+      "xworkRuntimeArtifactGetInfo",
+      "xworkRuntimeDisconnectMcpServer",
+      "xworkRuntimeMcpDescribe",
+      "xworkRuntimeMcpRead",
+      "xworkRuntimeRefreshMcpServer",
+      "xworkToolRequestTokenInit",
+      "xworkToolResultWriterPrepareRequest",
+      "xworkToolResultWriterSaveArtifact",
+      "xworkToolResultWriterSetImage"
+    ]
+  },
+  "scope": "Runtime catalog replacement, agent tool sources, directory scopes, schedule removal and subagent catalog generations. Example counts include indirect calls. Windows x64 only. Linux verification is tracked separately.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "catalog325/hit.py": "03dc728eb058cb6b05ee043dfaccd65bc42fdc16ca6440c5c1c73ccc5081be98",
+    "catalog325/hit1.log": "e871024f455190414b7ca747eb1ffcd565788794673167a217a850f08cbdf101",
+    "catalog325/hits1/report.json": "f4e1e34d84c58d4e8be39d8657e0b3301d3b4d84b5da7036da4ae04ad8a67088",
+    "catalog325/hits1/xwork/counters/xhttp-client-hosted.gcda": "89f89f6b0a2b84cf78489f58642af3936fc62137cafd578a4e84cabe3fa030e4",
+    "catalog325/hits1/xwork/counters/xhttp-hosted.gcda": "f10880f2afcb24281b4ab952f33b33509d4690ddcbecfed421a4e8efddafb9c1",
+    "catalog325/hits1/xwork/counters/xhttp-policy-hosted.gcda": "3c1c77c0413b3a702b2a0786e38d268c69b0c52f260b01a27116f8e51bbf38aa",
+    "catalog325/hits1/xwork/counters/xllm-hosted.gcda": "4cd4cf327c6afa4608e7121575de555bbb6a8333ec14a70a532bdb1dd5101070",
+    "catalog325/hits1/xwork/counters/xllm-session-hosted.gcda": "c4659f7e01707699f7ae6234f66a3a919ba06b66e8926c48385be6a3b682d0e7",
+    "catalog325/hits1/xwork/counters/xwork-hosted.gcda": "78195fadf1cd8d81d39d641a8e5186826e8c3dd0f5f8ee0b89e677eea8b0cdb7",
+    "catalog325/hits1/xwork/counts.json": "c8bdd870f4f726ebe037b07f4f7380852ef83ad5a305f926ad4aad3306e0164e",
+    "catalog325/matrix.py": "41c9abbfd39a8a2d8360ca5345aab250d0cf6f0e41ec2215ebd0ad7593dd3be6",
+    "catalog325/matrix1/native/report.json": "b1b23f937a9588763d192198489d7d8a1d8c84d4ff0b962a00b418dbb09eb0b4",
+    "catalog325/matrix1/plain/report.json": "1628b1111aa4c7db63c97da31fc23b09cbb713f7315011caa36e46f3a0d06976",
+    "catalog325/matrix1.log": "590f8a0e2798b68b00338773f8b9ffad66d781556c42db9981976c42628f9fa3",
+    "catalog325/module1/report.json": "a6d4a816f89523a3e945e015c226c0342e13b466a4a13d53c9c94a00c3d7a24a",
+    "evidence308/hits1/report.json": "387499049cb62d4fdf4efb395840e1756100ae4bda1041096f8008c8d31c3e2c",
+    "inventory324/instrumented1/providers/xhttp/xhttp-hosted.gcno": "2ae04a127185e69cf325c7dcd03f4d300c717573f04f510ea32499ad77a9802a",
+    "inventory324/instrumented1/providers/xhttp-client/xhttp-client-hosted.gcno": "99bf8b6624d6561a0c50b887e5d800b90b0fedb9931559c5732aeec01506bc3c",
+    "inventory324/instrumented1/providers/xhttp-policy/xhttp-policy-hosted.gcno": "8a2f2283fbf38c7b031bc76127ecd9982b1183c5b15087cfa57363597247a59e",
+    "inventory324/instrumented1/providers/xllm/xllm-hosted.gcno": "edea372fc512adacce9de77f1c86197604f6f6f72af26085f217071c2ee91646",
+    "inventory324/instrumented1/providers/xllm-session/xllm-session-hosted.gcno": "f16b67f6113f1da816b76660cdd213726385e4659dc62b3c16a411248a7f7c8c",
+    "inventory324/instrumented1/providers/xwork/xwork-hosted.gcno": "dd42dbbcddc417d7bf7433ad95da960968d7f5ea4b4e301350442eff94c0fcad",
+    "inventory324/instrumented1/providers.json": "c0aee1c94aa991819e1e9ebedcf32b1d6a565f08ac0556227eb5dcd68d0c3ce1"
+  }
+}

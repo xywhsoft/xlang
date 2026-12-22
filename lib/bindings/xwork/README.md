@@ -24,7 +24,7 @@
 
 14. 运行 `.\xl.exe run extlibs/xwork/examples/next_once.xl`，输出 `1000000 exhausted`。按微秒询问某一时刻之后的下一次执行。用 `ok` 判断调用成功，再看 `hasOccurrence`。一次性计划执行完后再查，后者为假。
 15. 运行 `.\xl.exe run extlibs/xwork/examples/weekly_calendar.xl`，输出 `1772587800000000`，对应东八区 2026 年 3 月 4 日星期三上午九点半。把 `weekdayMask` 改为 0，观察只保留开始日所在星期几时，下一次为何落在星期一。
-16. 运行 `.\xl.exe run extlibs/xwork/examples/register_schedule.xl`，输出 `1 1000000`，分别是当前登记数和下一次到期时间。登记后可以用 ID 查询，也能用从零开始的序号读取。
+16. 运行 `.\xl.exe run extlibs/xwork/examples/register_schedule.xl`，输出 `1 1000000`，分别是当前登记数和下一次到期时间。登记后可以用 ID 查询，也能用从零开始的序号读取。示例最后按 ID 注销计划并核对剩余数量。
 17. 运行 `.\xl.exe run extlibs/xwork/examples/claim_schedule.xl`，输出 `1000000 61000000`。第一次轮询返回下次唤醒时间，第二次领取到已经开始的任务。调用者负责完成并释放它。
 18. 运行 `.\xl.exe run extlibs/xwork/examples/trigger_disabled.xl`，输出 `manual 3000000`。停用计划会跳过自动领取，仍可显式触发任务。显式触发不会推进原定的下次执行时间。
 19. 运行 `.\xl.exe run extlibs/xwork/examples/missed_schedule.xl`，输出 `0 1 2`。六次过期时，三种策略依次跳过全部、只领取最近一次、按顺序补领最早两次。把 `maxCatchUp` 改为 3，观察最后一个计数。
@@ -148,6 +148,9 @@ RunConfig.deadline 使用单调时钟的绝对微秒值，默认不设截止时�
 69. 运行 `.\xl.exe run extlibs/xwork/examples/agent_model.xl`，输出 `收到 书目 3`。修改传给 `run` 的文本，观察应答的变化。模型在回调组的第 5 个位置，使用与会话测试应答相同的签名。本例只在内存中复制答复，令牌数来自本地模型填写的用量。
 70. 运行 `.\xl.exe run extlibs/xwork/examples/agent_phases.xl`，输出 `messages 1`、`tokens 3` 和 `收到 书目`。第 6 个回调在请求阶段检查消息数，在应答阶段读取用量。将消息数上限改为零时，先处理 `XWORK_RESULT_LIMIT`，模型不会被调用。
 71. 运行 `.\xl.exe run extlibs/xwork/examples/task_progress.xl`，输出 `0 1 2`。三个任务事件记录等待、运行和成功。用最后一条事件的任务修订号核对任务快照，确认二者对应同一次更新。
+72. 运行 `.\xl.exe run extlibs/xwork/examples/workspace_scope.xl`，输出 `true false`。安装文件范围，关闭调用方的引用，再挂载当前目录。两条示例路径只用于受保护路径判定，不访问磁盘上的对应文件。
+73. 运行 `.\xl.exe run extlibs/xwork/examples/catalog_sources.xl`，输出 `builtin 0`。按来源移除工具时，`builtin-explore` 会独立保留。切换到空的运行时目录后，仍能从变更前的快照读取工具来源。
+74. 运行 `.\xl.exe run extlibs/xwork/examples/replace_runtime_tools.xl`，输出 `books count_books db`。一次替换同一来源的工具，再为新工具指定串行组。示例中的计数工具只读且可重复执行，因此允许恢复时重试。
 
 `agent.subagentPolicyAt(index)` 返回当前目录中一项的限制、权限、工具与技能数量。先检查 `ok`。索引无效或未取得目录时，`ok` 为假，其他字段归零。多次读取同一代目录时，先取得 `subagentCatalogSnapshot()`，再用快照的 `policyAt(index)`。结果是独立的数值与布尔字段，关闭快照后仍然有效。需要名称和提示词时用 `definitionAt` 保留完整记录。
 

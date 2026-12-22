@@ -5146,3 +5146,9 @@ python tools/check_xrt_evidence.py --kit kit --abi abi.json --surfaces paths.jso
 ## 2026-12-22 共享静态站点、文件来源和直接正文的全包复验
 
 [Windows 隔离复验](../dev/release-materials/provenance/xrt-combined-797-20261222.json)使用截至 `6beb03929` 的 25 个扩展包，联合导入和 807 份源文件检查通过，含 10 份辅助代码。797 个程序均核对 JIT 和独立运行输出、构建输入与二进制摘要。789 个程序还核对了静态归档选择，XACME 的 8 个程序使用宿主实现。
+
+## 2026-12-22 XWORK 文件范围与工具目录
+
+[工作区](../lib/bindings/xwork/examples/workspace_scope.xl)演示文件范围、挂载别名和路径检查。[按来源移除工具](../lib/bindings/xwork/examples/catalog_sources.xl)对照 `builtin` 和 `builtin-explore`，再切换到空的运行时目录。[批量替换](../lib/bindings/xwork/examples/replace_runtime_tools.xl)展示旧快照、新名称、串行组与只读重试配置。原有两课增加了计划注销与子智能体目录代次检查。
+
+[Windows x64 验收](../dev/release-materials/provenance/xrt-work-catalog-lessons-20261222.json)包括 5 个范例和 5 个测试，共 40 次 JIT、40 次独立运行和 4 次共享模块调用及卸载。此批尚待 Linux 复验。本包 74 个范例实测触达 179 个公开函数。相比早期 156 个的记录，增量同时包含任务快照相关改动，计数包括库内转调。
