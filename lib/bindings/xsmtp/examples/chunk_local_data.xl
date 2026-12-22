@@ -1,0 +1,96 @@
+// xl run lib/bindings/xsmtp/examples/chunk_local_data.xl
+// 按字节数发送两块 BDAT 数据，末块标记 LAST。预期输出 250 accepted。
+import "xsmtp" as smtp
+import "xmail" as mail
+
+func submit(smtp.Client client)
+    assert (client.capabilities & smtp.XSMTP_CAP_CHUNKING) != 0
+    client.mail("sender@example.test")
+    client.rcpt("reader@example.test")
+    auto header = b"Subject: Hi\r\n\r\n"
+    client.bdat(header, false)
+    // 总长度按字节计算。数据开头的点直接发送。
+    auto body = b".test!"
+    client.bdatBegin(c_size(body.length + 2), true)
+    assert client.state == smtp.XSMTP_CLIENT_CHUNK
+    client.bdatWrite(body)
+    client.bdatWrite(b"\r\n")
+    client.bdatEnd()
+    auto reply = client.lastReply()
+    try
+        println(reply.code, encoding.decodeUtf8(reply.text()))
+    finally
+        reply.release()
+    end
+    client.quit()
+end
+
+// 本机教学服务器按字节核对 SMTP 命令。接收可能分段，所以按预期长度循环读取。
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(data) == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 15000) == NetStatus.ok
+end
+
+func expect(TcpStream peer, bytes wire)
+    bytes data = b""
+    while data.length < wire.length
+        auto chunk = peer.recv(wire.length - data.length, 15000)
+        assert chunk.length > 0
+        data = data + chunk
+    end
+    assert data == wire
+end
+
+func exchange(TcpStream peer, bytes command, bytes response)
+    expect(peer, command + b"\r\n")
+    send(peer, response + b"\r\n")
+end
+
+func server(TcpListener listener) as int
+    auto peer = listener.accept(15000)
+    try
+        send(peer, b"220 local mail\r\n")
+        exchange(peer, b"EHLO localhost", b"250-localhost\r\n250 CHUNKING")
+        exchange(peer, b"MAIL FROM:<sender@example.test>", b"250 ok")
+        exchange(peer, b"RCPT TO:<reader@example.test>", b"250 ok")
+        // BDAT 数据块之间没有额外的行尾或结束点。
+        expect(peer, b"BDAT 15\r\nSubject: Hi\r\n\r\n")
+        send(peer, b"250 part\r\n")
+        expect(peer, b"BDAT 8 LAST\r\n.test!\r\n")
+        send(peer, b"250 accepted\r\n")
+        exchange(peer, b"QUIT", b"221 bye")
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto resolver = NetResolver()
+    try
+        auto worker = thread(func() as int
+            return server(listener)
+        end)
+        // 只连接本机临时端口。这里无需邮箱账号，也不会发送到外网。
+        auto cfg = smtp.clientConfigInit()
+        cfg.Port = c_ushort(listener.localAddress().port)
+        auto client = smtp.Client.open(engine, resolver, "127.0.0.1", cfg)
+        try
+            submit(client)
+        finally
+            client.release()
+        end
+        assert worker.waitTimeout(15000) and worker.wait() and worker.exitCode() == 0
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(15000)
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end

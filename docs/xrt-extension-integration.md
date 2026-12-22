@@ -5158,3 +5158,9 @@ python tools/check_xrt_evidence.py --kit kit --abi abi.json --surfaces paths.jso
 [清单](../lib/bindings/xpop3/examples/list_local_mailbox.xl)按序号读取大小，用唯一标识核对同一封信。[预览](../lib/bindings/xpop3/examples/preview_local_message.xl)区分空行与结束标记。[流式读取](../lib/bindings/xpop3/examples/stream_local_message.xl)用回调计数，并在退出会话后复查 MIME 树。[撤销](../lib/bindings/xpop3/examples/reset_local_mailbox.xl)只操作本机合成信箱。[取消协商](../lib/bindings/xpop3/examples/cancel_local_auth.xl)保留两次独立回复。
 
 [Windows x64 验收](../dev/release-materials/provenance/xrt-pop-local-lessons-20261222.json)包括 13 个范例、12 个测试和原生绑定拒绝检查，共 102 次 JIT、101 次独立运行、100 次会话适配代码选择核对，另有 4 次共享模块调用及卸载和 40 项工具测试。此批尚待 Linux 复验。本包范例实测触达的公开函数由 18 个增至 47 个，包含库内转调。
+
+## 2026-12-22 XSMTP 本机回复和邮件提交
+
+[多行回复](../lib/bindings/xsmtp/examples/read_local_replies.xl)展示状态行的生命周期。[DATA](../lib/bindings/xsmtp/examples/stream_local_data.xl)和 [BDAT](../lib/bindings/xsmtp/examples/chunk_local_data.xl)由教学服务逐字节核对换行、点转义与块长度。[投递信封](../lib/bindings/xsmtp/examples/submit_local_envelope.xl)验证密送地址进入默认信封，邮件头不包含 Bcc，复用同一封邮件时还可单独指定投递地址。另有[明文限制](../lib/bindings/xsmtp/examples/check_local_policy.xl)和[取消协商](../lib/bindings/xsmtp/examples/cancel_local_auth.xl)两课。
+
+[Windows x64 验收](../dev/release-materials/provenance/xrt-smtp-local-lessons-20261222.json)包括 14 个范例、14 个测试和原生绑定拒绝检查，共 114 次 JIT、113 次独立运行、112 次会话适配代码选择核对，另有 4 次共享模块调用及卸载和 39 项工具测试。此批尚待 Linux 复验。本包范例实测触达的公开函数由 21 个增至 43 个，包含库内转调。

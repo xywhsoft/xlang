@@ -1,0 +1,86 @@
+// xl run lib/bindings/xsmtp/examples/read_local_replies.xl
+// 读取多行回复，在下一条命令后继续使用前一条回复。预期输出 214 2 250。
+import "xsmtp" as smtp
+import "xmail" as mail
+
+func submit(smtp.Client client)
+    client.send("HELP")
+    auto help = client.receive()
+    try
+        auto reply = client.command("NOOP")
+        try
+            assert help.text() == b"end" and reply.text() == b"alive"
+            println(help.code, help.lines, reply.code)
+        finally
+            reply.release()
+        end
+    finally
+        help.release()
+    end
+    client.quit()
+end
+
+// 本机教学服务器按字节核对 SMTP 命令。接收可能分段，所以按预期长度循环读取。
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(data) == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 15000) == NetStatus.ok
+end
+
+func expect(TcpStream peer, bytes wire)
+    bytes data = b""
+    while data.length < wire.length
+        auto chunk = peer.recv(wire.length - data.length, 15000)
+        assert chunk.length > 0
+        data = data + chunk
+    end
+    assert data == wire
+end
+
+func exchange(TcpStream peer, bytes command, bytes response)
+    expect(peer, command + b"\r\n")
+    send(peer, response + b"\r\n")
+end
+
+func server(TcpListener listener) as int
+    auto peer = listener.accept(15000)
+    try
+        send(peer, b"220 local mail\r\n")
+        exchange(peer, b"EHLO localhost", b"250-localhost\r\n250 SIZE 4096")
+        exchange(peer, b"HELP", b"214-commands\r\n214 end")
+        exchange(peer, b"NOOP", b"250 alive")
+        exchange(peer, b"QUIT", b"221 bye")
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto resolver = NetResolver()
+    try
+        auto worker = thread(func() as int
+            return server(listener)
+        end)
+        // 只连接本机临时端口。这里无需邮箱账号，也不会发送到外网。
+        auto cfg = smtp.clientConfigInit()
+        cfg.Port = c_ushort(listener.localAddress().port)
+        auto client = smtp.Client.open(engine, resolver, "127.0.0.1", cfg)
+        try
+            submit(client)
+        finally
+            client.release()
+        end
+        assert worker.waitTimeout(15000) and worker.wait() and worker.exitCode() == 0
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(15000)
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end

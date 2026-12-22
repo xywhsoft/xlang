@@ -1,0 +1,111 @@
+// xl run lib/bindings/xsmtp/examples/submit_local_envelope.xl
+// 复用同一封邮件，对比默认信封与显式信封。预期输出 queued redirected。
+import "xsmtp" as smtp
+import "xmail" as mail
+
+func submit(smtp.Client client, mail.Message msg)
+    // 默认信封包含密送收件人，但生成的邮件没有 Bcc 头。
+    smtp.Submit.message(client, msg)
+    auto original = client.lastReply()
+    try
+        // 显式信封只改变本次投递的目标。收件人和选项一一对应。
+        smtp.Submit.envelope(client, msg, "sender@example.test", "", ["archive@example.test"], [""])
+        auto archive = client.lastReply()
+        try
+            println(encoding.decodeUtf8(original.text()), encoding.decodeUtf8(archive.text()))
+        finally
+            archive.release()
+        end
+    finally
+        original.release()
+    end
+    client.quit()
+end
+
+// 本机教学服务器按字节核对 SMTP 命令。接收可能分段，所以按预期长度循环读取。
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(data) == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 15000) == NetStatus.ok
+end
+
+func expect(TcpStream peer, bytes wire)
+    bytes data = b""
+    while data.length < wire.length
+        auto chunk = peer.recv(wire.length - data.length, 15000)
+        assert chunk.length > 0
+        data = data + chunk
+    end
+    assert data == wire
+end
+
+func exchange(TcpStream peer, bytes command, bytes response)
+    expect(peer, command + b"\r\n")
+    send(peer, response + b"\r\n")
+end
+
+func server(TcpListener listener, bytes wire) as int
+    auto peer = listener.accept(15000)
+    try
+        send(peer, b"220 local mail\r\n")
+        exchange(peer, b"EHLO localhost", b"250-localhost\r\n250 8BITMIME")
+        exchange(peer, b"MAIL FROM:<sender@example.test>", b"250 ok")
+        exchange(peer, b"RCPT TO:<reader@example.test>", b"250 ok")
+        exchange(peer, b"RCPT TO:<copy@example.test>", b"250 ok")
+        exchange(peer, b"DATA", b"354 go")
+        exchange(peer, wire + b".", b"250 queued")
+        exchange(peer, b"MAIL FROM:<sender@example.test>", b"250 ok")
+        exchange(peer, b"RCPT TO:<archive@example.test>", b"250 ok")
+        exchange(peer, b"DATA", b"354 go")
+        exchange(peer, wire + b".", b"250 redirected")
+        exchange(peer, b"QUIT", b"221 bye")
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func main(...) as int
+    auto msg = mail.Message()
+    msg.fromAddress = "sender@example.test"
+    msg.toAddresses = ["reader@example.test"]
+    msg.toNames = ["Reader"]
+    msg.bccAddresses = ["copy@example.test"]
+    msg.bccNames = ["Copy"]
+    msg.subject = "Hello"
+    msg.text = "A short message\r\n"
+    msg.date = "Tue, 02 Jan 2024 03:04:05 +0800"
+    msg.messageId = "<fixed@example.test>"
+    auto wire = msg.compose()
+    auto view = mail.MessageView.parse(wire)
+    auto code, key, value = view.header("Bcc")
+    assert code != mail.XMAIL_NEXT_ITEM
+    view.close()
+
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto resolver = NetResolver()
+    try
+        auto worker = thread(func() as int
+            return server(listener, wire)
+        end)
+        // 只连接本机临时端口。这里无需邮箱账号，也不会发送到外网。
+        auto cfg = smtp.clientConfigInit()
+        cfg.Port = c_ushort(listener.localAddress().port)
+        auto client = smtp.Client.open(engine, resolver, "127.0.0.1", cfg)
+        try
+            submit(client, msg)
+        finally
+            client.release()
+        end
+        assert worker.waitTimeout(15000) and worker.wait() and worker.exitCode() == 0
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(15000)
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end

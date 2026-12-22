@@ -846,7 +846,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "153b04931ed98938d7bd1c8f3de89b84448e817fca1c57fe8123ccd03b758995",
+      "sha256": "528400d21c27e94dd156cb06d1e151fa295c54f555aec68cf73574f9651c6b74",
       "version": "1.0.0"
     },
     "xssh": {

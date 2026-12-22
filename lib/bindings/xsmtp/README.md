@@ -1,6 +1,6 @@
 # xsmtp 命令、会话与邮件提交
 
-安装配套的 `xmail` 和 `xsmtp` 后，在 SDK 根目录运行以下命令。前七课无需服务器。第八课在本机回环地址上开一个临时端口，收发双方都由范例创建，无需账号。
+安装配套的 `xmail` 和 `xsmtp` 后，在 SDK 根目录运行以下命令。前七课无需服务器。从第八课起，各课在本机回环地址上开一个临时端口，收发双方都由范例创建，无需账号。
 
 | 顺序 | 运行命令 | 练习内容 | 预期输出 |
 | --- | --- | --- | --- |
@@ -12,6 +12,12 @@
 | 6 | `./xl run extlibs/xsmtp/examples/client_settings.xl` | 校验端口、EHLO 名称与回复上限 | `25 100` |
 | 7 | `./xl run extlibs/xsmtp/examples/auth_settings.xl` | 选择认证方法并检查输入 | `SMTP auth settings checked` |
 | 8 | `./xl run extlibs/xsmtp/examples/send_local_message.xl` | 收发邮件，核对行首点号与最终回复 | `250 queued` |
+| 9 | `./xl run extlibs/xsmtp/examples/read_local_replies.xl` | 接收多行回复并在下一条命令后继续读取 | `214 2 250` |
+| 10 | `./xl run extlibs/xsmtp/examples/stream_local_data.xl` | 重设信封，跨块写入 CRLF 与行首的点 | `250 queued` |
+| 11 | `./xl run extlibs/xsmtp/examples/chunk_local_data.xl` | 检查 CHUNKING，按块长度发送并标记末块 | `250 accepted` |
+| 12 | `./xl run extlibs/xsmtp/examples/submit_local_envelope.xl` | 同一封邮件分别使用默认和显式信封，核对密送地址 | `queued redirected` |
+| 13 | `./xl run extlibs/xsmtp/examples/check_local_policy.xl` | 在本机明文连接上演示默认认证限制 | `false 250` |
+| 14 | `./xl run extlibs/xsmtp/examples/cancel_local_auth.xl` | 收到继续提示后只发送取消符，读取回复后断开 | `334 501` |
 
 ## 一行回复与整组回复
 
