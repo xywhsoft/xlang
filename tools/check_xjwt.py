@@ -24,9 +24,16 @@ def sha256(path):
 def run(command, cwd, env, expected=None, *, timeout=120):
     result = subprocess.run(command, cwd=cwd, env=env, capture_output=True, text=True,
                             encoding="utf-8", errors="replace", timeout=timeout)
-    if result.returncode or (expected is not None and result.stdout.strip() != expected):
-        raise RuntimeError(f"{' '.join(map(str, command))}\n{result.stdout}{result.stderr}")
-    return result.stdout.strip()
+    output = result.stdout.strip()
+    if result.returncode or (expected is not None and output != expected):
+        reason = f"exit {result.returncode}"
+        if os.name == "nt" and result.returncode:
+            reason += f" (0x{result.returncode & 0xffffffff:08X})"
+        if not result.returncode:
+            reason += f", stdout mismatch, expected {expected!r}"
+        raise RuntimeError(f"{' '.join(map(str, command))}\n{reason}\n"
+                           f"stdout: {result.stdout!r}\nstderr: {result.stderr!r}")
+    return output
 
 
 def dynamic_image(package):
