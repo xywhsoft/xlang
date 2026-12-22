@@ -152,7 +152,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | PDF | [2.15.0](../dev/release-materials/provenance/extlib-api-parity-pdf-samples-20261221.json) | 40 | 40 |
 | Sciter | [2.29.2](../dev/release-materials/provenance/extlib-api-parity-sciter-gtk-loop-20261222.json) | 88 | 88 |
 | 独立 WebView | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-webview-native-layout-20261222.json) | 31 | 31 |
-| libusb | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-libusb-isochronous-20261220.json) | 21 | 21 |
+| libusb | [2.20.0](../dev/release-materials/provenance/extlib-api-parity-libusb-memory-slices-20261222.json) | 21 | 21 |
 
 运行 [`python tools/check_extlib_parity_progress.py`](../tools/check_extlib_parity_progress.py)
 可从表中链接的历史记录复核候选版本、逐项结果和总数。加上 `--json` 可查看每个库的
@@ -2697,6 +2697,12 @@ BOS 先复制通用记录，调用者选择类型化解码时才调用匹配版�
 [libusb 1.0.30 设备查询](https://github.com/libusb/libusb/blob/v1.0.30/libusb/core.c) ·
 [libusb 1.0.29 设备查询](https://github.com/libusb/libusb/blob/v1.0.29/libusb/core.c) ·
 [libusb 1.0.30 设备字符串](https://github.com/libusb/libusb/blob/v1.0.30/libusb/descriptor.c)
+
+### libusb 2.20.0 共享设备内存分区与结果读取
+
+[流式接收](../lib/bindings/libusb/examples/bulk_streams.xl)用 `tryResult()` 区分结果复制状态和设备传输状态。相邻区域可以同时提交，重叠请求在原传输完成前返回 `ERROR_BUSY`。控制请求还会校验方向与数据长度。复用数据区前应先保存结果。
+
+[双端各 21 项验收](../dev/release-materials/provenance/extlib-api-parity-libusb-memory-slices-20261222.json)另运行各 26 项模拟用例，[共享内存专项](../lib/bindings/libusb/test/advanced_io_fixture.xl)核对取消、拒绝后重试、重叠快照、等时包和控制头。Linux 在 QEMU 中验证虚拟数位板、只读存储及音频输出，尚未验证实体设备的 DMA 行为。
 
 ### libusb 2.19.0 等时传输的逐包结果
 
