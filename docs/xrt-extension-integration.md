@@ -2714,6 +2714,8 @@ python tools/check_xrt_surfaces.py --xrt D:/git/xrt --sdk $sdkInclude --kit $kit
 
 [离线说明核对](../dev/release-materials/provenance/xrt-runtime-guides-20261222.json)覆盖含后续 XWORK 和路由练习的独立源码套件、旧包升级演练及四份既有套件的副本。在 Windows 上检查新源码套件的 70 份文档，1,567 个本地文件链接和 408 处 SDK 范例命令都找到了目标。重放安装步骤还检查了 Windows 三种配置与一份解出的 Linux 原生套件，只有 25 个包的说明正文发生改变。此项不验证网页、章节锚点或程序运行结果。
 
+[Linux 分步练习回执](../dev/release-materials/provenance/xrt-linux-guided-practice-20261222.json)对两份不同时间组装的安装目录进行了验证。源码版的 723 个程序和 8 个辅助文件、原生版的 748 个程序和 10 个辅助文件分别通过静态检查。在两份安装目录中都为每个包运行了三项练习，JIT 与独立 AOT 的 75 组结果均符合预期。原生版另核对每个适用程序链接的归档和安装包摘要。结果对应所列版本，使用 Linux x86_64 虚拟机。
+
 ### 安装包的原生接口核对
 
 [check_xrt_kit_abi.py](../tools/check_xrt_kit_abi.py)逐包读取安装目录，使用当前平台的 GCC 对照锁定的 XRT 声明，检查函数和回调类型、字段类型与偏移、结构体大小与对齐、枚举值、宏和内联函数。对含原生库的包，还会核对动态库的导出名称和静态归档的全局函数定义。报告列出各包核对到的名称及当前配置排除的声明。建议在源码版检查时省略 `--require-all`。
