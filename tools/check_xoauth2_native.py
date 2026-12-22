@@ -17,6 +17,7 @@ from check_xrt_shared_consumer import verify as shared
 
 
 CONTRACTS = {
+    "refresh_expiry": "xoauth2 local refresh expiry and independent token ownership passed",
     "http_callback": "xoauth2 callback retention, reply ownership, failures and replacement passed",
     "callback_reentry": "xoauth2 callback reentry and close during dispatch passed",
     "callback_form": "xoauth2 callback form and exception propagation passed",

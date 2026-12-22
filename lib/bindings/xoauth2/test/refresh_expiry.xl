@@ -1,0 +1,49 @@
+import xoauth2 as oauth
+
+func main(...) as int
+    auto client = oauth.createClient()
+    try
+        client.useGoogle("local-client", null, "http://127.0.0.1/return")
+        auto url = client.beginLogin()
+        if url == null then throw RuntimeError "Missing authorization URL" end
+        assert string.contains(url, "scope=openid%20email%20profile")
+        assert string.contains(url, "&nonce=")
+
+        client.useCustom("https://example.invalid/auth", "https://example.invalid/token",
+            "local-client", "http://127.0.0.1/return")
+        auto count = AtomicInt32()
+        client.useHttp(func(oauth.HttpRequest request)
+            assert request.method == "POST" and request.url == "https://example.invalid/token"
+            auto form = request.body
+            if form == null then throw RuntimeError "Missing refresh form" end
+            assert string.contains(form, "grant_type=refresh_token")
+            if count.load() == 0 then
+                assert request.reply(200, "{\"access_token\":\"first\",\"token_type\":\"Bearer\",\"expires_in\":3600}")
+            else
+                assert request.reply(200, "{\"access_token\":\"second\",\"token_type\":\"Bearer\",\"expires_in\":5400}")
+            end
+            count.fetchAdd(1)
+        end)
+        auto first = client.refresh("local-first")
+        try
+            auto second = client.refresh("local-second")
+            try
+                client.stopHttp()
+                assert count.load() == 2
+                assert first.expiresIn == 3600 and second.expiresIn == 5400
+                assert first.expiring(4200) and not second.expiring(4200)
+                assert first.accessToken == "first" and second.accessToken == "second"
+            finally
+                second.close()
+            end
+            assert first.expiresAt == first.obtainedAt + 3600
+            assert not first.expiring(60)
+        finally
+            first.close()
+        end
+    finally
+        client.close()
+    end
+    println("xoauth2 local refresh expiry and independent token ownership passed")
+    return 0
+end

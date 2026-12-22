@@ -1,0 +1,29 @@
+// xl run lib/bindings/xoauth2/examples/refresh_with_callback.xl
+// 使用内存回调模拟刷新，比较两个提前量。预期输出 3600 false true。
+import xoauth2 as oauth
+
+func main(...) as int
+    auto client = oauth.createClient("https://example.invalid/authorize",
+        "https://example.invalid/token", "demo", "http://127.0.0.1/return")
+    try
+        client.useHttp(func(oauth.HttpRequest request)
+            assert request.method == "POST" and request.url == "https://example.invalid/token"
+            auto form = request.body
+            if form == null then throw RuntimeError "Missing request form" end
+            assert string.contains(form, "grant_type=refresh_token")
+            assert request.reply(200, "{\"access_token\":\"local\",\"token_type\":\"Bearer\",\"expires_in\":3600}")
+        end)
+        auto result = client.refresh("offline-fixture")
+        try
+            // 令牌有效期为一小时，是否需要提前更新取决于指定的秒数。
+            assert result.expiresAt - result.obtainedAt == result.expiresIn
+            println(result.expiresIn, result.expiring(60), result.expiring(7200))
+        finally
+            result.close()
+        end
+        client.stopHttp()
+    finally
+        client.close()
+    end
+    return 0
+end

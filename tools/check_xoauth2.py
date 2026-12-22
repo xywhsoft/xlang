@@ -19,6 +19,9 @@ FIXTURES = BINDINGS / "xjwt/test/fixtures"
 BASELINE = ROOT / "dev/extlibs/xrt-integration/upstream.json"
 
 EXAMPLES = {
+    "google_login_options": "Google openid email profile",
+    "refresh_with_callback": "3600 false true",
+    "request_over_loopback": "200 local",
     "mock_provider": "local",
     "wechat_profile": "Local",
     "reuse_transport": "true 0",

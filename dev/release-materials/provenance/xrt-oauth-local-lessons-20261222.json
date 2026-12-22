@@ -1,0 +1,136 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xoauth2/test/refresh_expiry.xl": "b867ca75b8bd633e9fadd2e8375e6c583f0ccad68cd281b903e1423ed45884ce",
+    "lib/bindings/xoauth2/examples/google_login_options.xl": "241d9f5bdfa375c5fb38d67754460521efcee46ed0bbf8abcc6c6bc0aabd2215",
+    "lib/bindings/xoauth2/examples/refresh_with_callback.xl": "8cfc92b651aa0a483b56efd41f786be63beb3fdb7c6e64f3de96fcf16d435d53",
+    "lib/bindings/xoauth2/examples/request_over_loopback.xl": "b61f11ee2f89f102cce03473014971a8eeb002a46dfb9a277632bcdcf175c1fd",
+    "lib/bindings/xoauth2/README.md": "d2128418f14409fd157b3da116a454efe021bd9be7420cb0a5289a58c38891d8",
+    "tools/check_xoauth2.py": "853d3779650eedad47993a4ff1ae6e6d44819a1038efa723c39568266a9e1f78",
+    "tools/check_xoauth2_native.py": "9b72d67aeb119fa3a2e2bfa1e78c33a349c7d47fe1483a1811ac6728d8da435f",
+    "dev/extlibs/portable.lock.json": "3d8dfed5c8ace8191cf6edc2db5f7c8bb823116e00f4fffa9c8939e74f60de33"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "15c9bb91f1357d788da331f7a81f1a6e895b3ea07abe258005c1cf41b9678b0b",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "providers": {
+      "xoauth2": {
+        "dynamic": "f36dab472ecb3a29e203f20bc2fc9db1dc2b3fceb10fc66c3c6f6d7536c524e4",
+        "static": "7b7f7db6fbb954563b916193a6d216709b27fc8bd04c77f10be254fe7004e3b5"
+      }
+    },
+    "jit": 92,
+    "standalone": 91,
+    "shared": {
+      "refresh_expiry": {
+        "static": "30436fa72dd90a8b2f6733771f73a6057efb7df7ada9653897ccf7bf5d438b9b",
+        "dynamic": "82784f2cbf2e13ae770cdfc2c665c02224f9ad4d23f0dbc583d1ebef839436a4"
+      },
+      "http_callback": {
+        "static": "112fe85c3bbd54b06eb99c4c2bcd72561543005d6b9c6fac1172a2d915231706",
+        "dynamic": "d80d63bc5be5e31b95de5bd6eaf5ea455140317d3f27a20d4449c2e273dcf6e0"
+      },
+      "callback_reentry": {
+        "static": "05bf1ee88a3877f23738d70a503cb277e69a8e2af85e86b10dc8d1b7870acfb7",
+        "dynamic": "e5e42c16f3b468441b5e26b4bac8ba5583b26885b799e15f208b805c895c9563"
+      },
+      "callback_form": {
+        "static": "743f459f8debcc8b87344ce2b678e50397c866214459b18ffb6cb0fe44fba6fc",
+        "dynamic": "91754d894b1651f0736f37642560d73988ed7553bb5e81e0fa5791d7170bab03"
+      },
+      "transport_lifecycle": {
+        "static": "724ffc2a0748a61608349918d01b105c56b72ffc00069142695ef53fdf54254f",
+        "dynamic": "e97f008f473eb90d0a837a13864747aa9d99a62e755c590e738a02855927fbd3"
+      },
+      "transport_oom": {
+        "static": "acb54c55e27570926030aadc70311d66a109c24732aa3ae7b942224c1f3666f8",
+        "dynamic": "5281c08b81b689f6bd94bd07d33917ad29372b3378e4cdb785f264fb372a3b9c"
+      },
+      "transport_loopback": {
+        "static": "930268fa498aa0fa7d866121765a652d36d920aed951376bb9f3dd02181ca138",
+        "dynamic": "3f6d696d2c15f3769e89380c24c93da3821596635cb5e7b96549d37d2dd1f1ac"
+      },
+      "preset_contract": {
+        "static": "54e6e9f20cc3bc5fd4061cf3a531daaa6b7236d8500de801d72fe760727ca689",
+        "dynamic": "65a1c72cd76de4a11ff65fb4970dad94f5ad00a3e00da41059c5ec810eca5f49"
+      },
+      "preset_allocation_failures": {
+        "static": "7c805b15258f5b4fce44b05949bd3926708e4ee1d0820fc2667ba80f26dbff6d",
+        "dynamic": "bd0cfce4a7d5e1b2e602974680955af81bcb6a07de670e219c03a68ab01ce2fb"
+      },
+      "offline_utilities": {
+        "static": "2c894c91cdcaf9be235a8526af215b22a1e0ddf3027e414099157c5a48e71681",
+        "dynamic": "974d618f3a12d88795ee14bfa2445cd47f29db8046efe0b8c239ee80726ddb5d"
+      }
+    },
+    "sharedRuns": 40,
+    "cases": {
+      "examples": 11,
+      "tests": 11,
+      "loopback": 2,
+      "bindingJit": 2,
+      "bindingStandalone": 1
+    },
+    "counterCompiler": {
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "32d4c88fcb0c9bd90f395275ae5ec536c7a4e0fef74e5ef064ded86b43822923"
+    },
+    "previousExamplesObserved": 21,
+    "examplesObserved": 26,
+    "newObservations": [
+      "xoauth2HttpXrt",
+      "xoauth2LastError",
+      "xoauth2Refresh",
+      "xoauth2TokenExpiring",
+      "xoauth2UseGoogle"
+    ],
+    "additionalInLoginTest": [
+      "xoauth2NonceConsume"
+    ]
+  },
+  "scope": "Google preset, offline refresh and transport lessons. Windows counts include separate binding mismatch and loopback tests. Counter hits include indirect calls and distinguish the repository login test. Windows x64 only. Linux verification is tracked separately.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "evidence308/hits1/report.json": "387499049cb62d4fdf4efb395840e1756100ae4bda1041096f8008c8d31c3e2c",
+    "evidence308/instrumented1/providers/xoauth2/xoauth2-hosted.gcno": "f7ee8be2318fed5c4bd5e078a6fe5bfa3c9201a24d125f0489d60781ae680e05",
+    "evidence308/instrumented1/providers.json": "cd71076a7c82723bba0f89504ce7b4ccfd2f5da8bbd61bcaa9d6df8e2e228358",
+    "provider323/hit.py": "705183bf1ecdd90bdba798e0a209a4e45ae89a69e5579628018c6af0a428690f",
+    "provider323/hit1.log": "5a6d3b48cdc2dd6ee1d270d42c637530fa0c5f90867c0ced3611cf831870be04",
+    "provider323/hits1/loopback/counters/xoauth2-hosted.gcda": "bd6c6e4baaea0d7f42d041629c9dffc4197642652ff82f4c9e536335d333b3f2",
+    "provider323/hits1/loopback/counts.json": "d31d5a7474ead9c186432adf093b26126d75f4da2afaf30950d0daac39d8722f",
+    "provider323/hits1/loopback/stdout": "fc7877f5da0e810cceb796d16dcd94cd7b5781e5731a708620e7e556f6444d21",
+    "provider323/hits1/report.json": "24478fac675804ed9dac654bafd20e66d0f8b35b070b7c934bf73173adffb38d",
+    "provider323/hits1/xoauth2/counters/xoauth2-hosted.gcda": "337076457a8fac490b650ee58a8c171eaa5ec581bd9a2f5768b50cf31d26463a",
+    "provider323/hits1/xoauth2/counts.json": "6835853a2c523a4af66c40009f84d02031eb34488527f497213b83983f4b48f3",
+    "provider323/native1/loopback/report.json": "b7b8fa174cbe3e986775f9381df19d5ea331537571d39b31e62a451dd46014ef",
+    "provider323/native1/report.json": "9ecf413d462bd9739b30eefefeeb0b247b8dd3f472e55b8b2e41929527083b73",
+    "provider323/native1/shared-callback_form/report.json": "ebdc7f2e5407c8ca0ef1034677a0f339b5e665eb9de26df2ce50d3778cbaed66",
+    "provider323/native1/shared-callback_reentry/report.json": "9614491464c4643e9a3afc84efbf4c54734a2b77e1243e11cbdb8ade3c1f3e71",
+    "provider323/native1/shared-http_callback/report.json": "6b9114a8fadd6c43f6d39152cdab2c3199e8d4ea36efab588d6c77afeb2db18c",
+    "provider323/native1/shared-offline_utilities/report.json": "65fef9aac2cfad6319dcb640c30a1a29ee078f66b2617267b1642f6d0cb71b9a",
+    "provider323/native1/shared-preset_allocation_failures/report.json": "68052a2011757c006de0ccf69c70d681ba5c2db94ce4f6cc5911f4cce877c76f",
+    "provider323/native1/shared-preset_contract/report.json": "ae64bb8f9cbc53ce1c7ccf19871f0d7cd8e5a06ccd2f3662c8307b2114abcc76",
+    "provider323/native1/shared-refresh_expiry/report.json": "ba95babdda692fafc5724ee10556a5cf7c65520f79c59a80aaf90c1f9b58148f",
+    "provider323/native1/shared-transport_lifecycle/report.json": "d5f8ba1ffe599de66ef45e69614f4dd230b371d19d73b8d02123b78f41d36275",
+    "provider323/native1/shared-transport_loopback/report.json": "1c6b0327dd518e2045a7b8a83400c1894259d13c6d1ad4a3622e1ab9031a31cb",
+    "provider323/native1/shared-transport_oom/report.json": "6a0759a00824dff348fc3434455182e7a89fbe5ce073e783c15329b50016f0a6",
+    "provider323/native1.log": "a2d527b1cd7cda4a15b7279aa41d55ab890ab168b1c1e9439715a0bfb7b04998",
+    "provider323/plain1/report.json": "54562b365927af6aad60ebd6bdddbd78a768a9366d928d95dafd02cda296a805",
+    "provider323/plain1.log": "da1affd084a52dfcafb553ff01186074070d438bff46ec885e85c562fe522c5a"
+  }
+}

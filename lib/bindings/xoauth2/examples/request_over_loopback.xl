@@ -1,0 +1,54 @@
+// xl run lib/bindings/xoauth2/examples/request_over_loopback.xl
+// 用独立的 OAuth2 传输请求本机测试服务。预期输出 200 local。
+import xoauth2 as oauth
+import concurrent
+
+func serve(TcpListener listener) as int
+    auto peer = listener.accept(30000)
+    try
+        string request = ""
+        while not string.contains(request, "\r\n\r\n")
+            auto part = peer.recv(2048, 30000)
+            assert part.length > 0 and request.length < 8192
+            request += encoding.decodeUtf8(part)
+        end
+        assert string.startsWith(request, "GET /demo HTTP/1.1\r\n")
+        assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nlocal") == NetStatus.ok
+        assert peer.wait(TcpWait.drain, 30000) == NetStatus.ok
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto http = oauth.newTransport()
+            try
+                http.open(engine, 30000)
+                string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/demo"
+                auto worker = thread(func() as int
+                    return serve(listener)
+                end)
+                auto data, code = http.request("GET", url)
+                assert worker.waitTimeout(30000) and worker.wait() and worker.exitCode() == 0
+                // 释放传输后，返回的字节仍由调用方持有。
+                assert http.release()
+                assert code == 200 and data == b"local"
+                println(code, encoding.decodeUtf8(data))
+            finally
+                http.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(30000)
+    end
+    return 0
+end

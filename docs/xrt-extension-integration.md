@@ -5136,3 +5136,9 @@ python tools/check_xrt_evidence.py --kit kit --abi abi.json --surfaces paths.jso
 新增[读取默认配置](../lib/bindings/xjwt/examples/use_config_defaults.xl)、[签发两种 HMAC 样本](../lib/bindings/xjwt/examples/sign_hmac_variants.xl)和[按编号选择公钥](../lib/bindings/xjwt/examples/verify_key_set.xl)。最后一个范例只带公开测试数据，在固定时点重放。测试另核对过期、继续使用同一公钥集，以及关闭后读取独立声明。
 
 [Windows x64 验收](../dev/release-materials/provenance/xrt-jwt-offline-lessons-20261222.json)包括 10 个范例和 6 个测试，源码、自动、静态和动态四种配置共 64 次检查、64 次 JIT、64 次独立运行，另有 4 次共享模块调用及卸载。此批尚待 Linux 复验。GCC 计数器在本库范例中观察到的公开函数从 12 个增至 20 个。其余 4 个 PEM 签发函数由仓库内独立测试覆盖。计数包含库内转调。
+
+## 2026-12-22 XOAUTH2 预设、刷新与独立传输
+
+[Google 预设](../lib/bindings/xoauth2/examples/google_login_options.xl)只生成授权地址。[离线刷新](../lib/bindings/xoauth2/examples/refresh_with_callback.xl)在内存中模拟响应，用两种提前量判断是否需要刷新。[独立传输](../lib/bindings/xoauth2/examples/request_over_loopback.xl)在本机临时端口收发，释放传输后仍能读取响应。另有测试确认停止回调并关闭第二份结果后，第一份结果仍独立有效。
+
+[Windows x64 验收](../dev/release-materials/provenance/xrt-oauth-local-lessons-20261222.json)的 11 个范例和 11 个测试在源码、自动、静态和动态四种配置运行。计入本机登录和原生绑定检查后，共 92 次 JIT、91 次独立运行。另有 40 次共享模块调用和 20 次物理卸载。此批尚待 Linux 复验。范例实测触达的公开函数从 21 个增至 26 个，另一个 `xoauth2NonceConsume` 在仓库内的本机登录测试中执行。计数包含库内转调。

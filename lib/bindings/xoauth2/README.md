@@ -4,7 +4,7 @@
 
 ## 从本地练习开始
 
-八个示例都可离线运行。前四个只构造 URL 和配置，后四个练习网络引擎的生命周期和自定义响应。均无需服务商账号。
+11 个示例均可离线运行，无需服务商账号。第 11 课在本机回环地址上启动临时服务，其余示例只使用本地配置或内存数据。
 
 | 顺序 | 示例 | 练习与预期结果 |
 | --- | --- | --- |
@@ -16,6 +16,9 @@
 | 6 | [借用网络引擎](examples/borrow_engine.xl) | 关闭传输后仍能用原引擎创建本地监听器。输出 `true` |
 | 7 | [自定义 HTTP 回调](examples/mock_provider.xl) | 在内存中返回用户资料。输出 `local` |
 | 8 | [读取模拟微信资料](examples/wechat_profile.xl) | 解析登录状态，交换本地模拟令牌并读取昵称。输出 `Local` |
+| 9 | [Google 预设](examples/google_login_options.xl) | 只在本地构造授权地址，核对范围、state 和 nonce。输出 `Google openid email profile` |
+| 10 | [到期提前量](examples/refresh_with_callback.xl) | 用内存回调模拟刷新结果，比较两个提前量。输出 `3600 false true` |
+| 11 | [独立传输请求](examples/request_over_loopback.xl) | 只访问本机临时端口，释放传输后读取响应。输出 `200 local` |
 
 从 SDK 根目录运行第二课，替换文件名即可练习其他课程。直接测试仓库源码时，将 `XLANG_PACKAGE_PATH` 设为 `lib/bindings` 的绝对路径，使用配套的 `xl` 运行 `lib/bindings/xoauth2/examples/` 中的文件。
 

@@ -1,0 +1,21 @@
+// xl run lib/bindings/xoauth2/examples/google_login_options.xl
+// 使用预设生成授权地址，检查范围和 nonce。预期输出 Google openid email profile。
+import xoauth2
+
+func main(...) as int
+    // 在新的进程中检查初始状态。这个程序不会向服务商发送请求。
+    assert xoauth2.lastError() == 0
+    auto client = xoauth2.createClient()
+    try
+        client.useGoogle("example-desktop", null, "http://127.0.0.1/callback")
+        auto url = client.beginLogin()
+        if url == null then throw RuntimeError "Missing authorization URL" end
+        assert string.startsWith(url, "https://accounts.google.com/o/oauth2/v2/auth?")
+        assert string.contains(url, "scope=openid%20email%20profile")
+        assert string.contains(url, "&nonce=") and string.contains(url, "&state=")
+        println("Google openid email profile")
+    finally
+        client.close()
+    end
+    return 0
+end
