@@ -133,7 +133,7 @@ def check_bindings(package, manifest, binary, source_root, windows, work, env):
         raise ValueError(f'Alignment API mismatch: {sorted(alignment_names - arena_calls)}')
     allocator_calls = arena_calls - alignment_names
     # Neither the fixed linear arena nor its deduplicating child supports individual frees.
-    if len(allocator_names) != 23 or allocator_names ^ allocator_calls != {'fy_allocator_free'}:
+    if len(allocator_names) != 23 or allocator_names != allocator_calls:
         raise ValueError(f'Allocator API mismatch: {sorted(allocator_names ^ allocator_calls)}')
     digest = (package / 'include/libfyaml/libfyaml-blake3.h').read_text(encoding='utf-8')
     digest_names = set(re.findall(r'^(fy_blake3_\w+)\(', digest, re.M))
@@ -225,6 +225,8 @@ def main():
                 'test/mixed_pool.xl': 'YAML mixed parsing in input order ok',
                 'test/mixed_pool_errors.xl': 'YAML mixed pool validation and reservations ok',
                 'test/pool.xl': 'YAML parallel results in order ok',
+                'test/byte_blocks.xl': 'YAML independent blocks and release order ok',
+                'test/block_bounds.xl': 'YAML independent block ranges and stale handles ok',
                 'test/pool_progress.xl': 'YAML finished counts and active reservations ok',
                 'test/pool_poll.xl': 'YAML polling bounds and result lifetime ok',
                 'test/pool_jobs.xl': 'YAML reserved workers and close ordering ok',
@@ -307,6 +309,7 @@ def main():
              ('examples/pick_list.xl', 'East 3 lines'),
              ('examples/route_schema.xl', 'Stock R-02\nReturn T-17'),
              ('examples/dispatch_plan.xl', 'Dispatch D-17 via west'),
+             ('examples/reprint_queue.xl', '1 pending label for B03'),
              ('examples/manifest_progress.xl', '4 checked, 1 rejected, 24 units'),
              ('examples/review_picks.xl', 'B03: 2'),
              ('examples/manifest_pipe.xl', '{"dock": "A17", "units": 24}\n{"dock": "B03", "units": 8}'),
@@ -359,6 +362,7 @@ def main():
         inputs += [headers.parent / 'src/lib/fy-docbuilder.h', headers.parent / 'src/lib/fy-doc.h',
                    headers.parent / 'src/thread/fy-thread.h', headers.parent / 'src/lib/fy-parse.h',
                    headers.parent / 'src/lib/fy-input.h', archive.parent / 'config.h']
+        inputs += [headers.parent / 'src/allocator' / name for name in ('fy-allocator-malloc.c', 'fy-allocator-malloc.h')]
         for header in ('libfyaml-core.h', 'libfyaml-util.h', 'libfyaml-path-exec.h', 'libfyaml-dociter.h',
                        'libfyaml-composer.h', 'libfyaml-vlsize.h', 'libfyaml-allocator.h', 'libfyaml-align.h', 'libfyaml-docbuild.h',
                        'libfyaml-thread.h', 'libfyaml-atomics.h'):
@@ -447,6 +451,7 @@ def main():
                             'file_flush_and_close_faults': True, 'resolved_tag_prefix_faults': True,
                             'custom_tree_builder_faults': True, 'accepted_pair_faults': True,
                             'tree_directive_faults': True, 'tree_stream_faults': True,
+                            'individual_block_release': True, 'block_alignments': 13,
                             'pool_readiness_gate': True, 'pool_completion_samples': True,
                             'pool_input_faults': True, 'pool_join_lifetime': True,
                             'aligned_arena_offsets': True, 'aligned_arena_faults': True,

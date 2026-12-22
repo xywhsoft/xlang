@@ -5,9 +5,9 @@
 | 关系 | 声明数 | 含义 |
 | --- | ---: | --- |
 | 对应 | 43 | 有直接对应的公开操作 |
-| 适配 | 419 | 通过复制、类型化入口、作用域或组合操作提供相关功能，详见末列 |
+| 适配 | 420 | 通过复制、类型化入口、作用域或组合操作提供相关功能，详见末列 |
 | 受限 | 48 | 仅提供部分能力，配置、输入形式或调度范围受限 |
-| 缺口 | 1 | 当前没有相应的公开入口 |
+| 缺口 | 0 | 当前没有相应的公开入口 |
 | 无行为 | 2 | 在指定构建和 SDK 中不执行实际工作 |
 
 这些数量不表示等价实现率。表中给出的是函数和操作之间的关系。相关用例用于定位部分行为，不能证明这一行的所有参数组合、回调、内存不足、并发及错误路径都已覆盖。常量、结构字段和宏还需单独核对。
@@ -28,7 +28,7 @@
 | `fy_allocator_create` `fy_allocator_destroy` `fy_allocator_get_caps` `fy_allocator_get_tag` `fy_allocator_get_tag_count` `fy_allocator_is_available` `fy_allocator_iterate` `fy_allocator_release_tag` `fy_allocator_set_tag_count` `fy_linear_allocator_create_in_place` | `allocatorNames` `allocatorAvailable` `ByteArena.capabilities` | 受限 | [arena](../lib/bindings/yaml/test/arena.xl) [arena_limits](../lib/bindings/yaml/test/arena_limits.xl) | 可以枚举分配器。线性区使用一个标签，关闭时归还标签并销毁分配器，不开放任意分配器配置。 |
 | `fy_allocator_alloc` `fy_allocator_contains` `fy_allocator_get_tag_linear_size` `fy_allocator_get_tag_single_linear` `fy_allocator_store` `fy_allocator_storev` | `ByteArena.reserve` `ByteArena.store` `ByteArena.storePair` `ByteArena.snapshot` | 适配 | [arena](../lib/bindings/yaml/test/arena.xl) [arena_limits](../lib/bindings/yaml/test/arena_limits.xl) | 返回本批偏移。写入时核对范围，快照复制有效字节。耗尽时返回负值。 |
 | `fy_allocator_dump` `fy_allocator_reset_tag` `fy_allocator_trim_tag` | `ByteArena.dump` `ByteArena.reset` `ByteArena.trim` | 受限 | [arena](../lib/bindings/yaml/test/arena.xl) | 批量清空或请求收缩。固定容量不会缩小。转储走标准错误。 |
-| `fy_allocator_free` | — | 缺口 | — | 当前线性分配器按批次释放。没有按对象释放及跟踪对象的分配器接口。 |
+| `fy_allocator_free` | `ByteAllocator.allocate` `ByteAllocator.liveBlocks` `ByteBlock.close` `ByteBlock.write` `ByteBlock.snapshot` | 适配 | [byte_blocks](../lib/bindings/yaml/test/byte_blocks.xl) [block_bounds](../lib/bindings/yaml/test/block_bounds.xl) [allocation_failures](../lib/bindings/yaml/test/allocation_failures.c) | malloc 后端可以逐块释放。已分配的块可比外部分配器句柄存活更久。依赖经校验的 0.9.6 私有记录布局。 |
 | `fy_allocator_lookup` `fy_allocator_lookupv` `fy_dedup_allocator_create_in_place` | `ByteSet.add` `ByteSet.addPair` `ByteSet.contains` `ByteSet.containsPair` | 适配 | [byte_set](../lib/bindings/yaml/test/byte_set.xl) [byte_set_limits](../lib/bindings/yaml/test/byte_set_limits.xl) | 去重分配器存储单段或拼接的双段键，保留到重置或关闭。双段不保留边界。 |
 | `fy_atomic_get_and_clear_counter` `fy_cpu_relax` | `ParserPool.takeCompleted` `ParseJob.ready` | 受限 | [pool_progress](../lib/bindings/yaml/test/pool_progress.xl) [pool_poll](../lib/bindings/yaml/test/pool_poll.xl) [mixed_pool](../lib/bindings/yaml/test/mixed_pool.xl) [allocation_failures](../lib/bindings/yaml/test/allocation_failures.c) | 对解析任务提供单个控制线程的分段计数和有界轮询。其他用途的原子操作未开放。 |
 | `fy_decode_size` `fy_decode_size32` `fy_decode_size32_nocheck` `fy_decode_size64` `fy_decode_size64_nocheck` `fy_decode_size_nocheck` `fy_encode_size` `fy_encode_size32` `fy_encode_size32_bytes` `fy_encode_size64` `fy_encode_size64_bytes` `fy_encode_size_bytes` `fy_skip_size` `fy_skip_size32` `fy_skip_size32_nocheck` `fy_skip_size64` `fy_skip_size64_nocheck` `fy_skip_size_nocheck` | `encodeSize` `decodeSize` `skipSize` `encodeSize32` `decodeSize32` `skipSize32` `encodeSize64` `decodeSize64` `skipSize64` | 适配 | [size_codec](../lib/bindings/yaml/test/size_codec.xl) [size_errors](../lib/bindings/yaml/test/size_errors.xl) | 使用 32 位、64 位或平台宽度的长度前缀。仅在剩余空间足够时使用不检查长度的变体，按解码后的偏移继续读取。 |

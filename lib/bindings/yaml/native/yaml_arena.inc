@@ -213,6 +213,117 @@ XL_YAML_API void xl_yaml_arena_dump(void *handle)
     fy_allocator_dump(arena->allocator);
 }
 
+// Only for the pinned 0.9.6 malloc backend. The private type is defined
+// alongside the SDK sources whose hashes are checked before compilation.
+#include "fy-allocator-malloc.h"
+
+typedef struct {
+    struct fy_allocator *allocator;
+    int tag;
+    bool closed;
+    size_t live;
+} XlYamlHeap;
+
+typedef struct {
+    XlYamlHeap *owner;
+    struct fy_malloc_entry *entry;
+    size_t length;
+} XlYamlBlock;
+
+static void destroy_heap(XlYamlHeap *heap)
+{
+    if (heap->allocator) {
+        if (heap->tag >= 0) fy_allocator_release_tag(heap->allocator, heap->tag);
+        fy_allocator_destroy(heap->allocator);
+    }
+    free(heap);
+}
+
+XL_YAML_API void *xl_yaml_heap_create(void)
+{
+    XlYamlHeap *heap = calloc(1, sizeof(*heap));
+    if (!heap) return NULL;
+    heap->tag = -1;
+    heap->allocator = fy_allocator_create("malloc", NULL);
+    if (!heap->allocator || !(fy_allocator_get_caps(heap->allocator) & FYACF_CAN_FREE_INDIVIDUAL))
+        goto fail;
+    heap->tag = fy_allocator_get_tag(heap->allocator);
+    if (heap->tag >= 0) return heap;
+fail:
+    destroy_heap(heap);
+    return NULL;
+}
+
+XL_YAML_API void xl_yaml_heap_close(void *handle)
+{
+    XlYamlHeap *heap = handle;
+    if (!heap) return;
+    heap->closed = true;
+    if (!heap->live) destroy_heap(heap);
+}
+
+XL_YAML_API size_t xl_yaml_heap_count(void *handle)
+{
+    XlYamlHeap *heap = handle;
+    return heap ? heap->live : 0;
+}
+
+XL_YAML_API void *xl_yaml_heap_allocate(void *handle, size_t length, size_t alignment)
+{
+    XlYamlHeap *heap = handle;
+    if (!heap || heap->closed || !alignment || (alignment & (alignment - 1)) ||
+        length > INT_MAX || alignment > INT_MAX) return NULL;
+    XlYamlBlock *block = malloc(sizeof(*block));
+    if (!block) return NULL;
+    size_t size = length ? length : 1;
+    void *data = fy_allocator_alloc(heap->allocator, heap->tag, size, alignment);
+    if (!data) {
+        free(block);
+        return NULL;
+    }
+    // fy_malloc_tag_alloc places the entry after the aligned payload.
+    // Verify the entry before keeping it. On failure tag cleanup owns it.
+    size_t offset = fy_size_t_align(size, _Alignof(struct fy_malloc_entry));
+    struct fy_malloc_entry *entry = (void *)((uint8_t *)data + offset);
+    if (entry->mem != data || entry->size != size || ((uintptr_t)data & (alignment - 1))) {
+        free(block);
+        return NULL;
+    }
+    memset(data, 0, size);
+    *block = (XlYamlBlock){heap, entry, length};
+    heap->live++;
+    return block;
+}
+
+XL_YAML_API int xl_yaml_block_write(void *handle, size_t offset, const uint8_t *data, size_t length)
+{
+    XlYamlBlock *block = handle;
+    if (!block || (!data && length) || offset > block->length || length > block->length - offset)
+        return 0;
+    if (length) memmove((uint8_t *)block->entry->mem + offset, data, length);
+    return 1;
+}
+
+XL_YAML_API void xl_yaml_block_snapshot(void *handle, xbytesview *view)
+{
+    XlYamlBlock *block = handle;
+    view->Data = block ? block->entry->mem : NULL;
+    view->Size = block ? block->length : 0;
+}
+
+XL_YAML_API void xl_yaml_block_close(void *handle)
+{
+    XlYamlBlock *block = handle;
+    if (!block) return;
+    XlYamlHeap *heap = block->owner;
+    // fy_malloc_tag_free in 0.9.6 uses container_of(data, ..., mem) and
+    // frees entry->mem. It takes the address of that field for this backend.
+    fy_allocator_free(heap->allocator, heap->tag, &block->entry->mem);
+    free(block);
+    heap->live--;
+    if (heap->closed && !heap->live) destroy_heap(heap);
+}
+
 // Keep the index, descriptors and key bytes inside a single owned block.
 typedef struct {
     struct fy_allocator *allocator;

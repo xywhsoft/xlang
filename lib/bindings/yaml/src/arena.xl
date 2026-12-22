@@ -1,6 +1,13 @@
 extern "xl_yaml_allocator_next" @header("yaml_io_abi.h") @no_raise @c_result("cstring") func _allocatorNext(string previous) as string?
 extern "xl_yaml_allocator_available" @header("yaml_io_abi.h") @no_raise func _allocatorAvailable(string name) as c_int
 extern "xl_yaml_aligned_size" @header("yaml_io_abi.h") @no_raise func _alignedSize(c_size size, c_size alignment) as int64
+extern "xl_yaml_heap_create" @header("yaml_io_abi.h") @no_raise func _heapCreate() as point
+extern "xl_yaml_heap_close" @header("yaml_io_abi.h") @no_raise func _heapClose(point heap)
+extern "xl_yaml_heap_count" @header("yaml_io_abi.h") @no_raise func _heapCount(point heap) as c_size
+extern "xl_yaml_heap_allocate" @header("yaml_io_abi.h") @no_raise func _heapAllocate(point heap, c_size size, c_size alignment) as point
+extern "xl_yaml_block_write" @header("yaml_io_abi.h") @no_raise @c_span(2,"const uint8_t*","size_t") func _blockWrite(point block, c_size offset, bytes data) as c_int
+extern "xl_yaml_block_snapshot" @header("yaml_io_abi.h") @no_raise @c_output(1) @c_output_view(1,"bytes") func _blockSnapshot(point block) as bytes
+extern "xl_yaml_block_close" @header("yaml_io_abi.h") @no_raise func _blockClose(point block)
 extern "xl_yaml_arena_aligned" @header("yaml_io_abi.h") @no_raise func _arenaAligned(c_size capacity, c_size alignment) as point
 extern "xl_yaml_arena_open" @header("yaml_io_abi.h") @no_raise func _arenaOpen(c_size size, c_int inPlace) as point
 extern "xl_yaml_arena_close" @header("yaml_io_abi.h") @no_raise func _arenaClose(point arena)
@@ -51,6 +58,79 @@ export func alignedSize(int size, int alignment=FY_CACHELINE_SIZE) as int
     int result = int(_alignedSize(c_size(size), arenaAlignment(alignment)))
     if result < 0 then throw ValueError "Aligned size exceeds the YAML byte limit" end
     return result
+end
+
+// A block keeps its allocator alive independently of other blocks.
+export class ByteBlock
+    private point handle
+
+    private create(point heap, int length, int alignment)
+        if length < 0 or length > 2147483647 then throw ValueError "Invalid YAML block size" end
+        self.handle = _heapAllocate(heap, c_size(length), arenaAlignment(alignment))
+        if self.handle == null then throw RuntimeError "Unable to allocate a YAML block" end
+    end
+
+    static func _allocate(point heap, int length, int alignment) as ByteBlock
+        return ByteBlock(heap, length, alignment)
+    end
+
+    destroy()
+        _blockClose(self.handle)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "YAML block is closed" end
+        return self.handle
+    end
+
+    func write(int offset, bytes data)
+        point block = self.checked()
+        if offset < 0 or _blockWrite(block, c_size(offset), data) == 0 then
+            throw ValueError "Write outside the YAML block"
+        end
+    end
+
+    func snapshot() as bytes
+        return _blockSnapshot(self.checked())
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _blockClose(old)
+    end
+end
+
+export class ByteAllocator
+    private point handle
+
+    create()
+        self.handle = _heapCreate()
+        if self.handle == null then throw RuntimeError "Unable to open the YAML malloc allocator" end
+    end
+
+    destroy()
+        _heapClose(self.handle)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "YAML byte allocator is closed" end
+        return self.handle
+    end
+
+    func allocate(int length, int alignment=1) as ByteBlock
+        return ByteBlock._allocate(self.checked(), length, alignment)
+    end
+
+    func liveBlocks() as int
+        return int(_heapCount(self.checked()))
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _heapClose(old)
+    end
 end
 
 // Offsets refer to the current batch only. Snapshots survive reset and close.

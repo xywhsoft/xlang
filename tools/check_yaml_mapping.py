@@ -40,7 +40,7 @@ def api_names(binding):
 def review(mapping, binding):
     api = api_names(binding)
     names, methods, tests = set(), set(), set()
-    counts, totals = Counter(), {}
+    counts, totals = Counter(dict.fromkeys(sorted(BOUND | UNBOUND), 0)), {}
     groups = 0
     for line, text in enumerate(mapping.read_text(encoding='utf-8').splitlines(), 1):
         if not text.startswith('| '):

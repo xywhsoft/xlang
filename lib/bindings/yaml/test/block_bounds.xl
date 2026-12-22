@@ -1,0 +1,63 @@
+import yaml
+
+func main(...)
+    auto heap = yaml.ByteAllocator()
+    int rejected = 0
+    for align in [-8, 0, 3]
+        try
+            heap.allocate(2, align)
+        catch ValueError
+            rejected += 1
+        end
+    end
+    try
+        heap.allocate(-1)
+    catch ValueError
+        rejected += 1
+    end
+    assert heap.liveBlocks() == 0
+    auto empty = heap.allocate(0)
+    empty.write(0, b"")
+    assert empty.snapshot() == b""
+    try
+        empty.write(0, b"!")
+    catch ValueError
+        rejected += 1
+    end
+    empty.close()
+    auto block = heap.allocate(4)
+    for offset in [-1, 2, 4, 2147483647]
+        try
+            block.write(offset, b"bad")
+        catch ValueError
+            rejected += 1
+        end
+    end
+    block.write(4, b"")
+    assert block.snapshot() == b"\0\0\0\0"
+    block.close()
+    try
+        block.snapshot()
+    catch RuntimeError
+        rejected += 1
+    end
+    try
+        block.write(0, b"")
+    catch RuntimeError
+        rejected += 1
+    end
+    heap.close()
+    heap.close()
+    try
+        heap.allocate(1)
+    catch RuntimeError
+        rejected += 1
+    end
+    try
+        heap.liveBlocks()
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 13
+    println("YAML independent block ranges and stale handles ok")
+end

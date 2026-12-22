@@ -1,0 +1,32 @@
+import yaml
+
+func main(...)
+    auto allocator = yaml.ByteAllocator()
+    assert allocator.liveBlocks() == 0
+    auto first = allocator.allocate(7, 64)
+    auto middle = allocator.allocate(3)
+    auto last = allocator.allocate(4, 256)
+    assert allocator.liveBlocks() == 3
+    assert first.snapshot() == b"\0\0\0\0\0\0\0"
+    first.write(1, b"A\0Z")
+    middle.write(0, b"abc")
+    last.write(0, b"load")
+    auto saved = middle.snapshot()
+    middle.write(1, b"X")
+    assert middle.snapshot() == b"aXc"
+    middle.close()
+    middle.close()
+    assert saved == b"abc" and allocator.liveBlocks() == 2
+    for i in range(128)
+        auto scratch = allocator.allocate(i + 1, 8)
+        scratch.write(i, b"x")
+        scratch.close()
+    end
+    assert first.snapshot() == b"\0A\0Z\0\0\0"
+    allocator.close()
+    first.close()
+    last.write(0, b"r")
+    assert last.snapshot() == b"road"
+    last.close()
+    println("YAML independent blocks and release order ok")
+end

@@ -44,6 +44,12 @@ class MappingTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'pinned'):
             self.changed('`fy_align_free`', '')
 
+    def test_zero_count_is_checked(self):
+        fields = next(row for row in self.data.splitlines() if row.startswith('| 缺口 |')).split('|')
+        self.assertEqual('0', fields[2].strip())
+        with self.assertRaisesRegex(ValueError, 'summary differs'):
+            self.changed('| 缺口 | 0 |', '| 缺口 | 1 |')
+
     def test_missing_entry_or_test(self):
         with self.assertRaisesRegex(ValueError, 'Unknown public'):
             self.changed('`ByteArena.aligned`', '`ByteArena.absent`')

@@ -291,6 +291,51 @@ static void check_display(void)
     xl_yaml_close(doc);
 }
 
+static void check_individual_blocks(void)
+{
+    fail_allocation = call_count + 1;
+    assert(!xl_yaml_heap_create() && call_count == fail_allocation);
+    fail_allocation = 0;
+    void *heap = xl_yaml_heap_create();
+    assert(heap && !xl_yaml_heap_count(heap));
+    assert(!xl_yaml_heap_allocate(heap, SIZE_MAX, 8));
+    assert(!xl_yaml_heap_allocate(heap, 1, SIZE_MAX));
+    assert(!xl_yaml_heap_allocate(heap, 1, 0));
+    assert(!xl_yaml_heap_allocate(heap, 1, 3));
+    fail_allocation = call_count + 1;
+    assert(!xl_yaml_heap_allocate(heap, 17, 1) && call_count == fail_allocation);
+    fail_allocation = 0;
+    void *blocks[64];
+    const uint8_t data[] = { 12, 0, 17 };
+    for (unsigned i = 0; i < 64; ++i) {
+        size_t alignment = (size_t)1 << (i % 13);
+        blocks[i] = xl_yaml_heap_allocate(heap, i, alignment);
+        assert(blocks[i] && xl_yaml_heap_count(heap) == i + 1);
+        xbytesview view;
+        xl_yaml_block_snapshot(blocks[i], &view);
+        assert(view.Size == i && !((uintptr_t)view.Data & (alignment - 1)));
+        for (size_t j = 0; j < view.Size; j++) assert(((const uint8_t *)view.Data)[j] == 0);
+        assert(xl_yaml_block_write(blocks[i], i, NULL, 0));
+        assert(!xl_yaml_block_write(blocks[i], i, data, 1));
+        assert(!xl_yaml_block_write(blocks[i], SIZE_MAX, data, 1));
+        assert(!xl_yaml_block_write(blocks[i], 0, data, SIZE_MAX));
+        if (i >= 3) assert(xl_yaml_block_write(blocks[i], i - 3, data, 3));
+    }
+    for (unsigned i = 1; i < 64; i += 2)
+        xl_yaml_block_close(blocks[i]);
+    assert(xl_yaml_heap_count(heap) == 32);
+    xl_yaml_heap_close(heap);
+    assert(!xl_yaml_heap_allocate(heap, 1, 1));
+    for (int i = 62; i >= 0; i -= 2) {
+        xbytesview view;
+        xl_yaml_block_snapshot(blocks[i], &view);
+        if (i >= 4) assert(!memcmp((const uint8_t *)view.Data + i - 3, data, 3));
+        xl_yaml_block_close(blocks[i]);
+    }
+    xl_yaml_block_close(NULL);
+    xl_yaml_heap_close(NULL);
+}
+
 static void check_descriptors(void)
 {
     const char source[] = "dock: west";
@@ -1963,6 +2008,7 @@ int main(void)
 #endif
     check_path_scan();
     check_display();
+    check_individual_blocks();
     check_descriptors();
     check_file_output();
     check_filename_modes();

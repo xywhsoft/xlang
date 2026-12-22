@@ -53,7 +53,7 @@ def main():
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--jobs', type=int, default=4)
     parser.add_argument('--runtime-include', type=Path, help='xlang SDK include root for the callback owner ABI')
-    parser.add_argument('--package-version', default='2.53.0')
+    parser.add_argument('--package-version', default='2.54.0')
     args = parser.parse_args()
     host = platform.system()
     if host not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
@@ -69,6 +69,14 @@ def main():
 
     work.mkdir(parents=True, exist_ok=True)
     source = source_tree(work)
+    # The 0.9.6 per-object release adapter depends on the malloc entry layout
+    # and the exact argument convention in fy_malloc_tag_free.
+    for filename, expected in (
+        ('fy-allocator-malloc.c', '0362be95be6a9784868e663854613698201f70f92dddeb27159cd4025a4693a1'),
+        ('fy-allocator-malloc.h', '4caec2589a290ffa74967bb41358e2ad21f770f8ee54a2b6a99fac83bc256f88'),
+    ):
+        if hashlib.sha256((source / 'src/allocator' / filename).read_bytes()).hexdigest() != expected:
+            raise ValueError(f'Review YAML individual block release for changed {filename}')
     objects = work / f'libfyaml-{platform_name}'
     run('cmake', '-S', source, '-B', objects, '-G', 'Ninja',
         '-DCMAKE_BUILD_TYPE=Release', '-DBUILD_TESTING=OFF', '-DENABLE_NETWORK=OFF',
@@ -128,6 +136,7 @@ def main():
              'test/rename_keys.xl', 'test/rename_errors.xl',
              'test/compare_values.xl', 'test/compare_guards.xl',
              'test/lookup_values.xl', 'test/lookup_lifetime.xl',
+             'test/byte_blocks.xl', 'test/block_bounds.xl',
              'test/pool_progress.xl', 'test/pool_poll.xl',
              'test/pool.xl', 'test/pool_jobs.xl',
              'test/mixed_pool.xl', 'test/mixed_pool_errors.xl',

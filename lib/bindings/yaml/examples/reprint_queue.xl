@@ -1,0 +1,30 @@
+import yaml
+
+// Keep each label until the printer confirms its job, even out of order.
+func render(yaml.ByteAllocator pool, string bin, int count) as yaml.ByteBlock
+    string text = bin + "/" + string(count)
+    auto label = pool.allocate(string.byteLen(text), 64)
+    label.write(0, string.bytes(text))
+    return label
+end
+
+func main(...)
+    auto jobs = yaml.parse("A17: 24\nB03: 8\nC09: 4")
+    auto pool = yaml.ByteAllocator()
+    try
+        auto first = render(pool, "A17", int(jobs.scalar("/A17") ?? "0"))
+        auto retry = render(pool, "B03", int(jobs.scalar("/B03") ?? "0"))
+        auto last = render(pool, "C09", int(jobs.scalar("/C09") ?? "0"))
+        last.close()
+        first.close()
+        int pending = pool.liveBlocks()
+        pool.close()
+        auto ticket = retry.snapshot()
+        retry.close()
+        assert ticket == b"B03/8"
+        println(pending, "pending label for B03")
+    finally
+        pool.close()
+        jobs.close()
+    end
+end
