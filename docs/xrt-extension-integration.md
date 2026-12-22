@@ -5048,3 +5048,19 @@ Windows 和 Linux x86_64 虚拟机分别运行 6 个 HTTP 应用的 JIT 和独�
 [GroupOperation.resultStatus](../lib/bindings/xws-group/README.md#按值保存单项结果)只带回状态与错误标记，关闭操作或组之后仍可读。错误详情和连接仍由同步回调借出。测试覆盖等待中、取消、发送成功、同步拒收、下标越界和关闭后访问。
 
 [Windows x64 验收](../dev/release-materials/provenance/xrt-ws-group-status-20261222.json)通过 24 次 JIT、24 次独立运行和 4 次共享模块调用及卸载检查。此批尚待 Linux 复验。静态与动态各测 9 对进程，使用同一独立程序里的手写 C 对照。静态链接下，重复检查两个已完成的槽位，回调、按值读取、C 三种方式的单轮中位数分别是 12.97、1.07、0.17 微秒，XRT 分配为 2、0、0 次。包含实际双端广播时，三者分别是 105.93、87.08、77.53 微秒，分配约 28、24、22 次。对端在计时后逐帧检查。并发构建期间的计时仅作观测，完整发送仍有额外开销。
+
+## 2026-12-22 逐项对照语言映射、ABI 和范例调用
+
+[Windows x64 验收](../dev/release-materials/provenance/xrt-api-evidence-20261222.json)对应 `840188b6c` 的安装包。3,331 个函数声明中，3,275 个有包内静态路径，4 个由其他包提供语言入口，9 个采用等价实现，43 个由宿主提供。ABI 核对还包括 5,204 个字段、117 个回调类型和 87 个回调字段。3,032 个公开常量都经过 JIT 和独立运行验证，另有 3 个函数式宏。
+
+792 个范例中，784 个通过带计数器的动态库运行，XACME 的 8 个程序依赖宿主。重放原始计数后，2,342 个函数在本包范例中有调用，112 个仅在其他包的范例中有调用，832 个计数为零。XACME 的 43 个函数以及 XLLM-Session 共享的 2 个估算函数没有本包计数器。库内转调会计入，不能从计数推导出行为覆盖率、性能或正式交付状态。
+
+### 按函数检查
+
+在仓库根目录使用同一批源码、编译器和 SDK。先通过 `stage_xrt_distribution.py --native-sdk` 生成原生安装包，分别使用 `check_xrt_kit_abi.py --xl` 和 `check_xrt_surfaces.py` 导出完整报告。另用 `check_xrt_calls.py build` 和 `run` 运行全部非宿主范例，保留原始计数。以下命令中的路径对应各次输出。
+
+```sh
+python tools/check_xrt_evidence.py --kit kit --abi abi.json --surfaces paths.json --stage instrumented --calls hits --out evidence.json
+```
+
+在报告的 `packages` 中按包名查找 `functions`，以原生函数名查询声明、条件宏、语言入口、实现提供方和分包调用次数。例如 `xws` 的 `xrtWsConnAttach` 由 `xws` 提供原生符号，通过 `xws-client` 的 `Client.attachTcp` 调用。未观测、没有独立计数器和只被其他包调用分别记录。工具校验头文件、编译器、清单和范例内容，使用 gcov 在临时目录重读原始记录。不同构建的动态库和静态库分别核对各自摘要。
