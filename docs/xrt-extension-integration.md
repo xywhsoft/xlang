@@ -2736,6 +2736,19 @@ python tools/check_xrt_sample_runs.py --stage $checked --out $newRuns --reviewed
 
 [Windows 原生套件运行记录](../dev/release-materials/provenance/xrt-reviewed-lessons-20261222.json)覆盖修改服务端工作线程类型别名前的 25 个包中的全部 761 个程序，另有 10 个辅助文件参与静态检查。每个程序都核对 JIT 和独立运行输出、编译输入及产物摘要。其中 753 个核对了所属包的静态归档。XACME 使用宿主实现，读取账户的范例仅使用新建目录中的演示文本。测试使用离线数据和本机回环，外部服务另验。源码版 XMQTT 有 22 个程序，原生版有 44 个，工具根据所装版本核对。
 
+### 用范例检查原生函数调用
+
+[调用计数工具](../tools/check_xrt_calls.py)需要匹配的 GCC 和 gcov。构建与运行分别使用两个新的目录。下面的 `$xl` 指配套编译器，`$sdk` 指包含 `xrt.h` 的目录，Windows 的 MQTT 静态归档还需要指定 Clang。只看一个包的范例时可在第二条命令末尾加 `--package xhttp`。
+
+```powershell
+python tools/check_xrt_calls.py build --xrt $xrt --xl $xl --sdk $sdk --static-clang $clang --out $counterKit
+python tools/check_xrt_calls.py run --xrt $xrt --stage $counterKit --out $counterRuns --jobs 3 --timeout 900
+```
+
+在 `report.json` 中，`hits` 按提供函数的库、函数名和调用它的范例组分别计数，包含库内转调。`zero` 表示存在计数器但没有观察到函数入口，编译器内联也可能造成这种结果。`noCounter` 表示该库没有对应计数器。各组原始数据单独存放，避免把构建期间的调用混进结果。
+
+[Windows 调用统计](../dev/release-materials/provenance/xrt-example-calls-20261222.json)使用增加调度轮询、上传统计和握手拒绝范例之前的快照。24 个外部库的 754 个范例通过动态链接 JIT 和预期输出检查。复算 59 份原始数据后，3,331 条声明中有 2,248 条被本库范例触发，112 条仅被其他包范例触发，926 条计数为零。XACME 的 43 条和 XLLM-Session 与 XLLM 共用的 2 条无独立计数器。计数结果用于选取后续教学和测试场景，不能证明桥接成本或完整行为。
+
 ### 安装包的原生接口核对
 
 [check_xrt_kit_abi.py](../tools/check_xrt_kit_abi.py)逐包读取安装目录，使用当前平台的 GCC 对照锁定的 XRT 声明，检查函数和回调类型、字段类型与偏移、结构体大小与对齐、枚举值、宏和内联函数。对含原生库的包，还会核对动态库的导出名称和静态归档的全局函数定义。报告列出各包核对到的名称及当前配置排除的声明。建议在源码版检查时省略 `--require-all`。

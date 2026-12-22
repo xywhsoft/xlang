@@ -1,0 +1,379 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_calls.py": "e9a7b02685fb2ca550b789de2f4d208a38a0405e6ca3fd81d20acb673d658df2",
+    "tools/test_check_xrt_calls.py": "b24827a9a486ad6cc438598855dca35acf12b80a5b73c0d1cb8d78e2191cf032"
+  },
+  "windows": {
+    "toolchain": {
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "3ab4ef54bb176b27321bbc5d75cbd9916968bfe7ea5f0df8b71cb06d6100c162"
+    },
+    "gcov": "gcov (GCC) 15.2.0",
+    "unitTests": 14,
+    "rawProfiles": 59,
+    "totals": {
+      "declared": 3331,
+      "noCounter": 45,
+      "otherGroupsOnly": 112,
+      "ownGroup": 2248,
+      "programs": 754,
+      "zero": 926
+    },
+    "byProvider": {
+      "xacme": {
+        "declared": 43,
+        "loaded": [],
+        "noCounter": 43,
+        "otherGroupsOnly": 0,
+        "ownGroup": 0,
+        "programs": 0,
+        "zero": 0
+      },
+      "xcron": {
+        "declared": 16,
+        "loaded": [
+          "xcron"
+        ],
+        "noCounter": 0,
+        "otherGroupsOnly": 0,
+        "ownGroup": 15,
+        "programs": 11,
+        "zero": 1
+      },
+      "xhttp": {
+        "declared": 719,
+        "loaded": [
+          "xhttp"
+        ],
+        "noCounter": 0,
+        "otherGroupsOnly": 81,
+        "ownGroup": 389,
+        "programs": 89,
+        "zero": 249
+      },
+      "xhttp-client": {
+        "declared": 87,
+        "loaded": [
+          "xhttp",
+          "xhttp-client",
+          "xhttp-policy"
+        ],
+        "noCounter": 0,
+        "otherGroupsOnly": 0,
+        "ownGroup": 55,
+        "programs": 13,
+        "zero": 32
+      },
+      "xhttp-policy": {
+        "declared": 135,
+        "loaded": [
+          "xhttp",
+          "xhttp-policy"
+        ],
+        "noCounter": 0,
+        "otherGroupsOnly": 15,
+        "ownGroup": 75,
+        "programs": 19,
+        "zero": 45
+      },
+      "xhttp-server": {
+        "declared": 141,
+        "loaded": [
+          "xhttp",
+          "xhttp-server"
+        ],
+        "noCounter": 0,
+        "otherGroupsOnly": 1,
+        "ownGroup": 96,
+        "programs": 46,
+        "zero": 44
+      },
+      "ximap": {
+        "declared": 101,
+        "loaded": [
+          "ximap",
+          "xmail"
+        ],
+        "noCounter": 0,
+        "otherGroupsOnly": 0,
+        "ownGroup": 51,
+        "programs": 17,
+        "zero": 50
+      },
+      "xjwt": {
+        "declared": 24,
+        "loaded": [
+          "xjwt"
+        ],
+        "noCounter": 0,
+        "otherGroupsOnly": 0,
+        "ownGroup": 12,
+        "programs": 7,
+        "zero": 12
+      },
+      "xllm": {
+        "declared": 71,
+        "loaded": [
+          "xllm"
+        ],
+        "noCounter": 0,
+        "otherGroupsOnly": 1,
+        "ownGroup": 56,
+        "programs": 46,
+        "zero": 14
+      },
+      "xllm-session": {
+        "declared": 99,
+        "loaded": [
+          "xllm",
+          "xllm-session"
+        ],
+        "noCounter": 2,
+        "otherGroupsOnly": 0,
+        "ownGroup": 84,
+        "programs": 57,
+        "zero": 13
+      },
+      "xmail": {
+        "declared": 89,
+        "loaded": [
+          "xmail"
+        ],
+        "noCounter": 0,
+        "otherGroupsOnly": 2,
+        "ownGroup": 80,
+        "programs": 23,
+        "zero": 7
+      },
+      "xmqtt": {
+        "declared": 228,
+        "loaded": [
+          "xmqtt"
+        ],
+        "noCounter": 0,
+        "otherGroupsOnly": 0,
+        "ownGroup": 160,
+        "programs": 44,
+        "zero": 68
+      },
+      "xoauth2": {
+        "declared": 27,
+        "loaded": [
+          "xoauth2"
+        ],
+        "noCounter": 0,
+        "otherGroupsOnly": 0,
+        "ownGroup": 21,
+        "programs": 8,
+        "zero": 6
+      },
+      "xpop3": {
+        "declared": 47,
+        "loaded": [
+          "xmail",
+          "xpop3"
+        ],
+        "noCounter": 0,
+        "otherGroupsOnly": 0,
+        "ownGroup": 18,
+        "programs": 8,
+        "zero": 29
+      },
+      "xredis": {
+        "declared": 215,
+        "loaded": [
+          "xredis"
+        ],
+        "noCounter": 0,
+        "otherGroupsOnly": 0,
+        "ownGroup": 161,
+        "programs": 40,
+        "zero": 54
+      },
+      "xrpc": {
+        "declared": 63,
+        "loaded": [
+          "xrpc"
+        ],
+        "noCounter": 0,
+        "otherGroupsOnly": 0,
+        "ownGroup": 57,
+        "programs": 18,
+        "zero": 6
+      },
+      "xrudp": {
+        "declared": 220,
+        "loaded": [
+          "xrudp"
+        ],
+        "noCounter": 0,
+        "otherGroupsOnly": 0,
+        "ownGroup": 163,
+        "programs": 35,
+        "zero": 57
+      },
+      "xsmtp": {
+        "declared": 43,
+        "loaded": [
+          "xmail",
+          "xsmtp"
+        ],
+        "noCounter": 0,
+        "otherGroupsOnly": 0,
+        "ownGroup": 21,
+        "programs": 8,
+        "zero": 22
+      },
+      "xssh": {
+        "declared": 586,
+        "loaded": [
+          "xssh"
+        ],
+        "noCounter": 0,
+        "otherGroupsOnly": 0,
+        "ownGroup": 470,
+        "programs": 146,
+        "zero": 116
+      },
+      "xtp": {
+        "declared": 42,
+        "loaded": [
+          "xhttp",
+          "xhttp-client",
+          "xhttp-policy",
+          "xrudp",
+          "xtp",
+          "xws",
+          "xws-client"
+        ],
+        "noCounter": 0,
+        "otherGroupsOnly": 0,
+        "ownGroup": 40,
+        "programs": 26,
+        "zero": 2
+      },
+      "xwork": {
+        "declared": 198,
+        "loaded": [
+          "xhttp",
+          "xhttp-client",
+          "xhttp-policy",
+          "xllm",
+          "xllm-session",
+          "xwork"
+        ],
+        "noCounter": 0,
+        "otherGroupsOnly": 0,
+        "ownGroup": 156,
+        "programs": 70,
+        "zero": 42
+      },
+      "xws": {
+        "declared": 68,
+        "loaded": [
+          "xhttp",
+          "xhttp-client",
+          "xhttp-policy",
+          "xws",
+          "xws-client"
+        ],
+        "noCounter": 0,
+        "otherGroupsOnly": 12,
+        "ownGroup": 21,
+        "programs": 8,
+        "zero": 35
+      },
+      "xws-client": {
+        "declared": 17,
+        "loaded": [
+          "xhttp",
+          "xhttp-client",
+          "xhttp-policy",
+          "xws",
+          "xws-client"
+        ],
+        "noCounter": 0,
+        "otherGroupsOnly": 0,
+        "ownGroup": 15,
+        "programs": 6,
+        "zero": 2
+      },
+      "xws-group": {
+        "declared": 38,
+        "loaded": [
+          "xhttp",
+          "xhttp-client",
+          "xhttp-policy",
+          "xws",
+          "xws-client",
+          "xws-group"
+        ],
+        "noCounter": 0,
+        "otherGroupsOnly": 0,
+        "ownGroup": 19,
+        "programs": 3,
+        "zero": 19
+      },
+      "xws-server": {
+        "declared": 14,
+        "loaded": [
+          "xhttp",
+          "xhttp-server",
+          "xws",
+          "xws-server"
+        ],
+        "noCounter": 0,
+        "otherGroupsOnly": 0,
+        "ownGroup": 13,
+        "programs": 6,
+        "zero": 1
+      }
+    },
+    "stageSha256": "f340443e0b801a84222e7eaa4937f52e2176147b2674c82bff29a0e506dff8a0"
+  },
+  "scope": "Optimized GCC hosted providers. Dynamic JIT for the 754 external programs in the pre-poll, pre-upload-sizes and pre-version-required snapshot. 59 raw profiles decoded a second time. A function entry can come from within a library; zero hits can include inlined calls. Counts by package declaration include two XLLM declarations shared with XLLM-Session. The 8 resident XACME programs were excluded. This is not a measure of binding completeness or speed.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "gcov288/full1/report.json": "5c9a90b42beaf41e94d2e65cc445d09a84929d18b9222e52c5cdafb381ad00bb",
+    "gcov288/full1/xcron/counts.json": "cdec1c243f5c295cb5d5c743c834b3c4180a2aff894e4c86ab039a9debb08f36",
+    "gcov288/full1/xhttp/counts.json": "c7b1f754093464e0d71082b6f20690ad3b2c34abed41f413d871ae64203e52a1",
+    "gcov288/full1/xhttp-client/counts.json": "c07a71b936ec07d9d73e0d9a99fabef2197ff2dd8eb0778483c9f0c0dff8a972",
+    "gcov288/full1/xhttp-policy/counts.json": "ba2dace1996d64420b05c214b4f3cd074efd1820a71c7ddaf2980efc45b02dd6",
+    "gcov288/full1/xhttp-server/counts.json": "1e05da59517ca84fdac39c79a62f203676526e1f23a56baa029898f42e720f57",
+    "gcov288/full1/ximap/counts.json": "572039b69fd9a5ba6eff8b91e5e9d4aaf7fa782e84986c134b920a9e8a488132",
+    "gcov288/full1/xjwt/counts.json": "3c606c8908e1401bab8cdb1f6e8bff09b4f99ac9f5efd7f69880b3568094268b",
+    "gcov288/full1/xllm/counts.json": "138a3b4ff7ba0353ca6a2799e1f4af80b218885ffc2b2a9f66362b59bbe9b469",
+    "gcov288/full1/xllm-session/counts.json": "ca5d49bbb1686a9622ce8cb38c1ac1ca0471abf05fe41c5dba2088da8a56cd71",
+    "gcov288/full1/xmail/counts.json": "3b51721a6b885ee9784a4cfb2167d4c6ff2c3357961fbe109f8f538b0bd1b4ee",
+    "gcov288/full1/xmqtt/counts.json": "e3fc26f2a410c5681b2de15273bf61271768753f2f01e3da9ce1477ed96cea3b",
+    "gcov288/full1/xoauth2/counts.json": "0a4c0cfcc9125aad9ce12edb16feb328f918946e5076bb70addd2eaa9db691c2",
+    "gcov288/full1/xpop3/counts.json": "23304f978916b1a38302e76b937e599f19997b2b94f1d7cfb7d46a49a880b9cb",
+    "gcov288/full1/xredis/counts.json": "e660e0e2e2a1790b3b95bcd9d8d31aa33fd457bee4097c952f3a48e51a736228",
+    "gcov288/full1/xrpc/counts.json": "be375966f406672bb6e5b5209ac2f7f268a22af98ed69bfffd1d9448bb4a89f9",
+    "gcov288/full1/xrudp/counts.json": "0b25f764512bbb5f825f8611ea05923594bc92d5fa03988492e6a6c2bddc8962",
+    "gcov288/full1/xsmtp/counts.json": "d63815b3fba0102ab27cff0b0a4090e42122c441bdbe1a623c35cc49cc7fcf1f",
+    "gcov288/full1/xssh/counts.json": "08e33eaaf9e306cc22df695ed9075b411eb05e76a7fdeb57f98fe96311b5d60c",
+    "gcov288/full1/xtp/counts.json": "7908edeae649204c97b9ef4cf87ce72f4f8890b9411b4f80227abbac1fe1ebd1",
+    "gcov288/full1/xwork/counts.json": "1e474e5369cb8b3fad7d26277ca59ba9803867a50a13142718b9281f17efd238",
+    "gcov288/full1/xws/counts.json": "5b46d528da817bf0584e66d17ca3bd32420e8e60244a5d84190001463484037c",
+    "gcov288/full1/xws-client/counts.json": "4e983ba62ca7663cccc8adde1d69b8bcd3b94e3d606327d42652d453408235d8",
+    "gcov288/full1/xws-group/counts.json": "609d616ee5ce32f2c4eca3475ae9e74bbbf5b6f46e3915c831702859e659beb9",
+    "gcov288/full1/xws-server/counts.json": "2d2e26bac433a1d5139518e651d4c4df5871b3f4f6ed4b0a016f148554315fb5",
+    "gcov288/full1.log": "6078f0509ca291bd89edbc94debffda8a5af4a3c8662f376b998ede9e7204291",
+    "gcov288/reaudit.py": "bcdb782ec7072823faec4163260de17c0111f4930eb50141fdc8693494be7efa",
+    "gcov288/reread1/report.json": "d97b5110025e6bdb6c76fb540c268ee9831acfe8140be1c2df7ccc9244535a00",
+    "gcov288/reread1.log": "1f0122616263f413bd18149b242ecd3ee56436cc53395d8f77657d5d4463cf90",
+    "gcov288/trial4/providers.json": "f340443e0b801a84222e7eaa4937f52e2176147b2674c82bff29a0e506dff8a0",
+    "gcov288/unit2.log": "79d121eaf6ec31572461b11ad8e9ea71a9049bbf8a7493efa4131114c6b913a5"
+  }
+}
