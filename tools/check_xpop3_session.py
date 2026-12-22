@@ -154,7 +154,10 @@ def check_installed(package, source, manifest):
 
 
 def check_selection(out, case, source):
-    required = case.startswith("session_") or case in {"client_settings", "auth_settings", "read_local_message"}
+    required = case.startswith("session_") or case in {
+        "client_settings", "auth_settings", "read_local_message", "list_local_mailbox",
+        "preview_local_message", "stream_local_message", "reset_local_mailbox", "cancel_local_auth",
+    }
     for mode in (("source",) if source else ("auto", "static", "dynamic")):
         record = out / case / mode / "inputs.json"
         proof = json.loads(record.read_bytes())

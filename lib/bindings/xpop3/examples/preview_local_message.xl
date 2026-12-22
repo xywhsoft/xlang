@@ -1,0 +1,98 @@
+// xl run lib/bindings/xpop3/examples/preview_local_message.xl
+// 先预览邮件头，再逐行读信，区分空行和结束标记。预期输出 3 .hello。
+import "xpop3" as pop
+import "xmail" as mail
+
+func readMailbox(pop.Client client)
+    // 明文登录只用于本机合成信箱。
+    client.login("local", "example", true)
+    auto header = client.topBytes(uint64(1), uint64(0))
+    assert header == b"Subject: Hi\r\n\r\n"
+    client.top(uint64(1), uint64(0))
+    auto code, subject = client.next()
+    auto blank, line = client.next()
+    auto finish, empty = client.next()
+    assert code == mail.XMAIL_NEXT_ITEM and (subject ?? b"") == b"Subject: Hi"
+    assert blank == mail.XMAIL_NEXT_ITEM and (line ?? b"missing") == b""
+    assert finish == mail.XMAIL_NEXT_END and empty == null
+
+    client.retr(uint64(1))
+    int rows = 0
+    bytes last = b""
+    while true
+        auto status, data = client.next()
+        if status == mail.XMAIL_NEXT_END then break end
+        if data == null then throw RuntimeError "missing line" end
+        rows += 1
+        last = data
+    end
+    client.quit()
+    // 服务器补写的第二个点已由客户端去掉。
+    println(rows, encoding.decodeUtf8(last))
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(data) == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 15000) == NetStatus.ok
+end
+
+func expect(TcpStream peer, bytes wire)
+    bytes data = b""
+    while data.length < wire.length
+        auto chunk = peer.recv(wire.length - data.length, 15000)
+        assert chunk.length > 0
+        data = data + chunk
+    end
+    assert data == wire
+end
+
+func exchange(TcpStream peer, bytes command, bytes response)
+    expect(peer, command + b"\r\n")
+    send(peer, response + b"\r\n")
+end
+
+// 教学服务器只监听本机。所有回复都是固定的合成数据，不需要真实账号。
+func server(TcpListener listener) as int
+    auto peer = listener.accept(15000)
+    try
+        send(peer, b"+OK ready\r\n")
+        exchange(peer, b"CAPA", b"+OK features\r\nUSER\r\nTOP\r\n.")
+        exchange(peer, b"USER local", b"+OK name")
+        exchange(peer, b"PASS example", b"+OK welcome")
+        exchange(peer, b"TOP 1 0", b"+OK header\r\nSubject: Hi\r\n\r\n.")
+        exchange(peer, b"TOP 1 0", b"+OK header\r\nSubject: Hi\r\n\r\n.")
+        exchange(peer, b"RETR 1", b"+OK letter\r\nSubject: Hi\r\n\r\n..hello\r\n.")
+        exchange(peer, b"QUIT", b"+OK bye")
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto resolver = NetResolver()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        auto worker = thread(func() as int
+            return server(listener)
+        end)
+        auto cfg = pop.clientConfigInit()
+        cfg.Port = c_ushort(listener.localAddress().port)
+        auto client = pop.Client.open(engine, resolver, "127.0.0.1", cfg)
+        try
+            readMailbox(client)
+        finally
+            client.release()
+        end
+        assert worker.waitTimeout(15000) and worker.wait() and worker.exitCode() == 0
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(15000)
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end

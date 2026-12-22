@@ -1,0 +1,93 @@
+// xl run lib/bindings/xpop3/examples/cancel_local_auth.xl
+// 在本机教学服务上取消协商，不发送凭据。预期输出 cancelled unsupported。
+import "xpop3" as pop
+import "xmail" as mail
+
+func readMailbox(pop.Client client)
+    assert client.security == mail.XMAIL_SECURITY_PLAIN
+    auto plain = pop.Pop3.saslMechanism("PLAIN")
+    assert plain != 0 and (client.saslMechanisms & plain) != 0
+    // 服务端给出继续提示。此处只发送取消符，不发送用户名和口令。
+    client.send("AUTH PLAIN")
+    assert client.line() == b"+ "
+    client.authLine("*")
+    auto cancelled = client.receive()
+    try
+        assert not cancelled.ok and client.state == pop.XPOP3_CLIENT_AUTHORIZATION
+        // -ERR 也是格式正确的状态行。仍可继续发命令并单独处理回复。
+        auto reply = client.command("XLOCAL")
+        try
+            assert not reply.ok and reply.source() == b"-ERR unsupported"
+            println(encoding.decodeUtf8(cancelled.text()), encoding.decodeUtf8(reply.text()))
+        finally
+            reply.release()
+        end
+    finally
+        cancelled.release()
+    end
+    client.close()
+    assert client.state == pop.XPOP3_CLIENT_CLOSED
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(data) == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 15000) == NetStatus.ok
+end
+
+func expect(TcpStream peer, bytes wire)
+    bytes data = b""
+    while data.length < wire.length
+        auto chunk = peer.recv(wire.length - data.length, 15000)
+        assert chunk.length > 0
+        data = data + chunk
+    end
+    assert data == wire
+end
+
+func exchange(TcpStream peer, bytes command, bytes response)
+    expect(peer, command + b"\r\n")
+    send(peer, response + b"\r\n")
+end
+
+// 教学服务器只监听本机。所有回复都是固定的合成数据，不需要真实账号。
+func server(TcpListener listener) as int
+    auto peer = listener.accept(15000)
+    try
+        send(peer, b"+OK ready\r\n")
+        exchange(peer, b"CAPA", b"+OK features\r\nSASL PLAIN\r\n.")
+        exchange(peer, b"AUTH PLAIN", b"+ ")
+        exchange(peer, b"*", b"-ERR cancelled")
+        exchange(peer, b"XLOCAL", b"-ERR unsupported")
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto resolver = NetResolver()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        auto worker = thread(func() as int
+            return server(listener)
+        end)
+        auto cfg = pop.clientConfigInit()
+        cfg.Port = c_ushort(listener.localAddress().port)
+        auto client = pop.Client.open(engine, resolver, "127.0.0.1", cfg)
+        try
+            readMailbox(client)
+        finally
+            client.release()
+        end
+        assert worker.waitTimeout(15000) and worker.wait() and worker.exitCode() == 0
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(15000)
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end

@@ -795,7 +795,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "9ee2725f84a4591198cd493cc94b7ed832a3ae6617616a564ad45d1a2e6a4c75",
+      "sha256": "e3b93c52a981d23cdf71de3a9589664e4fbbcd124495179b19311448aa3f973c",
       "version": "1.0.0"
     },
     "xredis": {

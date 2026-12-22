@@ -1,0 +1,105 @@
+// xl run lib/bindings/xpop3/examples/list_local_mailbox.xl
+// 按序号查大小和唯一标识，再读取整张清单。预期输出 2 book-B 38。
+import "xpop3" as pop
+import "xmail" as mail
+
+func readMailbox(pop.Client client)
+    // 明文登录只用于本机合成信箱。
+    assert client.state == pop.XPOP3_CLIENT_AUTHORIZATION
+    assert (client.capabilities & pop.XPOP3_CAP_UIDL) != 0
+    client.login("local", "example", true)
+    auto item = client.list(uint64(2))
+    auto number, id = client.uidl(item.Message)
+    assert number == item.Message and item.Bytes == 15
+
+    // 一直读到结束标记，才能发送下一条命令。
+    client.listAll()
+    uint64 total = 0
+    while true
+        auto status, line = client.next()
+        if status == mail.XMAIL_NEXT_END then break end
+        if line == null then throw RuntimeError "missing size" end
+        auto size = pop.Pop3.listParse(line)
+        total += size.Bytes
+    end
+    assert client.state == pop.XPOP3_CLIENT_TRANSACTION
+    client.uidlAll()
+    bool found = false
+    while true
+        auto status, line = client.next()
+        if status == mail.XMAIL_NEXT_END then break end
+        if line == null then throw RuntimeError "missing id" end
+        auto record = pop.Pop3.uidlParse(line)
+        if record.Message == number then found = line == b"2 book-B" end
+    end
+    assert found
+    client.quit()
+    println(number, encoding.decodeUtf8(id), total)
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(data) == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 15000) == NetStatus.ok
+end
+
+func expect(TcpStream peer, bytes wire)
+    bytes data = b""
+    while data.length < wire.length
+        auto chunk = peer.recv(wire.length - data.length, 15000)
+        assert chunk.length > 0
+        data = data + chunk
+    end
+    assert data == wire
+end
+
+func exchange(TcpStream peer, bytes command, bytes response)
+    expect(peer, command + b"\r\n")
+    send(peer, response + b"\r\n")
+end
+
+// 教学服务器只监听本机。所有回复都是固定的合成数据，不需要真实账号。
+func server(TcpListener listener) as int
+    auto peer = listener.accept(15000)
+    try
+        send(peer, b"+OK ready\r\n")
+        exchange(peer, b"CAPA", b"+OK features\r\nUSER\r\nUIDL\r\n.")
+        exchange(peer, b"USER local", b"+OK name")
+        exchange(peer, b"PASS example", b"+OK welcome")
+        exchange(peer, b"LIST 2", b"+OK 2 15")
+        exchange(peer, b"UIDL 2", b"+OK 2 book-B")
+        exchange(peer, b"LIST", b"+OK sizes\r\n1 23\r\n2 15\r\n.")
+        exchange(peer, b"UIDL", b"+OK identifiers\r\n1 book-A\r\n2 book-B\r\n.")
+        exchange(peer, b"QUIT", b"+OK bye")
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto resolver = NetResolver()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        auto worker = thread(func() as int
+            return server(listener)
+        end)
+        auto cfg = pop.clientConfigInit()
+        cfg.Port = c_ushort(listener.localAddress().port)
+        auto client = pop.Client.open(engine, resolver, "127.0.0.1", cfg)
+        try
+            readMailbox(client)
+        finally
+            client.release()
+        end
+        assert worker.waitTimeout(15000) and worker.wait() and worker.exitCode() == 0
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(15000)
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end

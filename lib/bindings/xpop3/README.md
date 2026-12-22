@@ -1,6 +1,6 @@
 # xpop3 读取邮件与管理会话
 
-本候选依赖同批安装的 `xmail`。前七课在本机校验数据，第八课会创建本机教学服务器，在临时端口收取一封合成邮件。无需邮箱或账号。安装两个包后，在 SDK 根目录运行下面的命令。
+本候选依赖同批安装的 `xmail`。前七课在本机校验数据，从第八课起每个示例都会在本机临时端口启动独立的教学服务器。无需邮箱或账号。安装两个包后，在 SDK 根目录运行下面的命令。
 
 | 顺序 | 命令 | 学习内容 | 预期输出 |
 | --- | --- | --- | --- |
@@ -12,6 +12,11 @@
 | 6 | `./xl run extlibs/xpop3/examples/client_settings.xl` | 校验端口与能力协商选项 | `110 true` |
 | 7 | `./xl run extlibs/xpop3/examples/auth_settings.xl` | 检查认证参数和方法 | `POP3 auth settings checked` |
 | 8 | `./xl run extlibs/xpop3/examples/read_local_message.xl` | 登录本机服务器，读取邮件 | `1 23` |
+| 9 | `./xl run extlibs/xpop3/examples/list_local_mailbox.xl` | 用 LIST 统计大小，用 UIDL 核对邮件标识 | `2 book-B 38` |
+| 10 | `./xl run extlibs/xpop3/examples/preview_local_message.xl` | 对照整块与逐行预览，区分空行、结束标记与点转义 | `3 .hello` |
+| 11 | `./xl run extlibs/xpop3/examples/stream_local_message.xl` | 用回调统计邮件头和整封邮件的字节数，再读取 MIME 树 | `15 23 1` |
+| 12 | `./xl run extlibs/xpop3/examples/reset_local_mailbox.xl` | 在合成信箱撤销删除标记，复查邮件后放弃事务 | `welcome 1 23` |
+| 13 | `./xl run extlibs/xpop3/examples/cancel_local_auth.xl` | 仅发送取消符结束协商，保留两次命令的独立回复 | `cancelled unsupported` |
 
 ## 输入与结果
 

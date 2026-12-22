@@ -5152,3 +5152,9 @@ python tools/check_xrt_evidence.py --kit kit --abi abi.json --surfaces paths.jso
 [工作区](../lib/bindings/xwork/examples/workspace_scope.xl)演示文件范围、挂载别名和路径检查。[按来源移除工具](../lib/bindings/xwork/examples/catalog_sources.xl)对照 `builtin` 和 `builtin-explore`，再切换到空的运行时目录。[批量替换](../lib/bindings/xwork/examples/replace_runtime_tools.xl)展示旧快照、新名称、串行组与只读重试配置。原有两课增加了计划注销与子智能体目录代次检查。
 
 [Windows x64 验收](../dev/release-materials/provenance/xrt-work-catalog-lessons-20261222.json)包括 5 个范例和 5 个测试，共 40 次 JIT、40 次独立运行和 4 次共享模块调用及卸载。此批尚待 Linux 复验。本包 74 个范例实测触达 179 个公开函数。相比早期 156 个的记录，增量同时包含任务快照相关改动，计数包括库内转调。
+
+## 2026-12-22 XPOP3 本机回环课程
+
+[清单](../lib/bindings/xpop3/examples/list_local_mailbox.xl)按序号读取大小，用唯一标识核对同一封信。[预览](../lib/bindings/xpop3/examples/preview_local_message.xl)区分空行与结束标记。[流式读取](../lib/bindings/xpop3/examples/stream_local_message.xl)用回调计数，并在退出会话后复查 MIME 树。[撤销](../lib/bindings/xpop3/examples/reset_local_mailbox.xl)只操作本机合成信箱。[取消协商](../lib/bindings/xpop3/examples/cancel_local_auth.xl)保留两次独立回复。
+
+[Windows x64 验收](../dev/release-materials/provenance/xrt-pop-local-lessons-20261222.json)包括 13 个范例、12 个测试和原生绑定拒绝检查，共 102 次 JIT、101 次独立运行、100 次会话适配代码选择核对，另有 4 次共享模块调用及卸载和 40 项工具测试。此批尚待 Linux 复验。本包范例实测触达的公开函数由 18 个增至 47 个，包含库内转调。

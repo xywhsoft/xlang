@@ -1,0 +1,115 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xpop3/examples/list_local_mailbox.xl": "f22b17207f9f9e368d5a4b4eada7da42106682b955fe650d8ec447dc290fa7a9",
+    "lib/bindings/xpop3/examples/preview_local_message.xl": "40b99453f5bf3a4249dbe4fdc443c632613dd48be6212e54c337f57b1f880f0b",
+    "lib/bindings/xpop3/examples/stream_local_message.xl": "3546260188a94964fb9531322fd215f468bea4b397316ba9fdb07bbd2b604973",
+    "lib/bindings/xpop3/examples/reset_local_mailbox.xl": "656eff0d2682839cfd1cfcbc13acebb4d832dbacd2361b2563cfa80ccf60a8e6",
+    "lib/bindings/xpop3/examples/cancel_local_auth.xl": "2a32a59fb8258f95a5adc12fd88c59638a3eae2ab3f430e0f66544f6b50d3823",
+    "lib/bindings/xpop3/README.md": "91fcb47c37efd6032a0612d45df52cc8af8d3041ca5da86969743d083c4f1cca",
+    "tools/check_xpop3.py": "3d9b5626b19bfc3ff6fd0d34a90af2994069da6e0c32d3639186707ad54cc933",
+    "tools/check_xpop3_session.py": "ef448fc9d455d0ad8fa672f7dbde385b0feda0b909df7dd32115fce73bda0af2",
+    "dev/extlibs/portable.lock.json": "869445e3c7a0a8da437fdfc782884d118384c4766632d5d7d46b213c84aa272d"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "15c9bb91f1357d788da331f7a81f1a6e895b3ea07abe258005c1cf41b9678b0b",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "providers": {
+      "xmail": {
+        "dynamic": "0b18f931c647beb1076350720672ece9b1831fe5371222926db01c4ec73e0aa7",
+        "static": "f8cdcceac4401623911dc0e24153ba6365dc706cfa1d9df0097e6acf8febe1a5"
+      },
+      "xpop3": {
+        "dynamic": "197d379c85e2bcb0784bcc2781a4faf9283e495919f618ddb629bbd5f51a659d",
+        "static": "c086a212788fb1cc3404b31727fadd6190d0e0912c5525bb6ec49847cf12a381"
+      }
+    },
+    "jit": 102,
+    "standalone": 101,
+    "examples": 13,
+    "contracts": 12,
+    "toolTests": 40,
+    "adapterChecks": 100,
+    "shared": {
+      "static": "99430a24c2ec38a25dd851af60b29c52e7fbe89131d5a8eb70d710dd8cc798e9",
+      "dynamic": "665bde922c488e7bba0e0983e218d59a49aaf221659040b96ee5f5c0859dd240"
+    },
+    "counterCompiler": {
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "15c9bb91f1357d788da331f7a81f1a6e895b3ea07abe258005c1cf41b9678b0b"
+    },
+    "previousExamplesObserved": 18,
+    "examplesObserved": 47,
+    "newObservations": [
+      "xrtPop3ClientAbort",
+      "xrtPop3ClientAuth",
+      "xrtPop3ClientAuthLine",
+      "xrtPop3ClientBegin",
+      "xrtPop3ClientCapabilities",
+      "xrtPop3ClientClose",
+      "xrtPop3ClientCommand",
+      "xrtPop3ClientDelete",
+      "xrtPop3ClientLastReply",
+      "xrtPop3ClientLine",
+      "xrtPop3ClientList",
+      "xrtPop3ClientListAll",
+      "xrtPop3ClientNext",
+      "xrtPop3ClientNoop",
+      "xrtPop3ClientReceive",
+      "xrtPop3ClientReset",
+      "xrtPop3ClientRetr",
+      "xrtPop3ClientRetrTree",
+      "xrtPop3ClientRetrWrite",
+      "xrtPop3ClientSaslMechanisms",
+      "xrtPop3ClientSecurity",
+      "xrtPop3ClientSend",
+      "xrtPop3ClientState",
+      "xrtPop3ClientTop",
+      "xrtPop3ClientTopBytes",
+      "xrtPop3ClientTopWrite",
+      "xrtPop3ClientUidl",
+      "xrtPop3ClientUidlAll",
+      "xrtPop3SaslMechanism"
+    ],
+    "zero": []
+  },
+  "scope": "POP3 local mailbox, previews, MIME, stream callbacks, transaction reset and cancelled negotiation. Windows counts include binding mismatch probes. Example observations include indirect calls. Windows x64 only. Linux verification is tracked separately.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "evidence308/hits1/report.json": "387499049cb62d4fdf4efb395840e1756100ae4bda1041096f8008c8d31c3e2c",
+    "inventory324/instrumented1/providers/xmail/xmail-hosted.gcno": "e2eb0683170ac35cf47b0876b0e3e90208f874cee4b0646411b20b1f2f3d168a",
+    "inventory324/instrumented1/providers/xpop3/xpop3-hosted.gcno": "63a6de1eb2a6475f45ea52e445e26ff207b048403758207870d8382d05920c93",
+    "inventory324/instrumented1/providers.json": "c0aee1c94aa991819e1e9ebedcf32b1d6a565f08ac0556227eb5dcd68d0c3ce1",
+    "pop326/hit.py": "3f4b6b71ccb1fd97d8e4e00330b6ed7c0328eb6ac5d69ef76babdcf1e6685044",
+    "pop326/hit1.log": "fc342bb0122e78903d9aad3f3bff58e52741fd5bb365932c53ec355c450b76d8",
+    "pop326/hits1/report.json": "77a45dde33d240939da52733dd80cc4602279033544560dd5710c77821b4ac31",
+    "pop326/hits1/xpop3/counters/xmail-hosted.gcda": "b1cd1ffb14f3695a17769fef1007bf31a0242cf4301e294d4b73cc39bd4d4744",
+    "pop326/hits1/xpop3/counters/xpop3-hosted.gcda": "0837a101d0b847b6fbcbc55089b057a018f7e1cab41d963390820a33ae478819",
+    "pop326/hits1/xpop3/counts.json": "a04bf60dcc8f93640b1af64d79a5c3744107b442a5c25033d6d1ce17871eab71",
+    "pop326/module1/report.json": "69aab2301bc42f1921f7cb94297f3352e340826b7eab4b22d2dd3c2bab33f529",
+    "pop326/native1/audit/probe.c": "0ec70fbf4c263970b38ff3578e237e148ac7e2d28ea263d62a4968e837a747f7",
+    "pop326/native1/audit/report.json": "ad281ff77ee8cdb46c81c16d84af12ff6e234060bebebdb22dacc5c7ba39e861",
+    "pop326/native1/runs/report.json": "be162a046fd72670961bb6d8fc4086b2f1e1a1416ab127213a394a09b922faf1",
+    "pop326/native1.log": "bcb6ad5ef490aa963503aa9c0a22a5102ef18bdbfb2647b730e2a77cc3d20186",
+    "pop326/plain1/audit/probe.c": "0ec70fbf4c263970b38ff3578e237e148ac7e2d28ea263d62a4968e837a747f7",
+    "pop326/plain1/audit/report.json": "ad281ff77ee8cdb46c81c16d84af12ff6e234060bebebdb22dacc5c7ba39e861",
+    "pop326/plain1/runs/report.json": "dce81bb4ff6ffa6059ab5a5fd8861ab41aadba73fd22d17e8da81a7f2a294f56",
+    "pop326/plain1.log": "8c6f9409f0730543c99bea795c5c3dedc902b8d2e33426dc69e490185475017f",
+    "pop326/units1.log": "27afbb02e7c5a92ece6dc25b2a9b106c1973914c1c3d8675a06cf81213ac7e83"
+  }
+}
