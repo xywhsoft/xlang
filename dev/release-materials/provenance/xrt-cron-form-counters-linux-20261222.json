@@ -1,0 +1,371 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {},
+  "runnerSha256": {
+    "tools/check_xrt_calls.py": "e9a7b02685fb2ca550b789de2f4d208a38a0405e6ca3fd81d20acb673d658df2",
+    "tools/test_check_xrt_calls.py": "dcaefe79d8c362f674abed383ca4069dd9e93431290665d3a1b253403b5037e9",
+    "tools/test_stage_xrt_providers.py": "11ef3b885fc725e3b4e656c5ee339472a01dd4a028e2a9bf45c1db7bc08aa1a5",
+    "tools/stage_xrt_providers.py": "ddb0a415667e7c5db1f8bc7c6fefd383d65362ab8e5a642e693bc08ac1d35a71",
+    "tools/xrt_example_outputs.py": "5206f0c4cbf226e0a65ff55b1c1a544dc1097c9022d58d933348b6193a2d0c47",
+    "tools/check_xcron.py": "2b50a2abc0d7756cd99ff46aefd65007f33739fe51a567cac5da3efc0f8f6558",
+    "tools/check_xhttp_url.py": "90dafdd211fb4621d01a393b0f9c0122d70a60b30830c1426b343de276493d83"
+  },
+  "linux": {
+    "build": {
+      "tools": {
+        "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+        "libxlc.so": "e87cca05af05385c29015b101d7f3a8231692b1932350ab1ded37dc916abc872",
+        "libxl.so": "75eb031f39195395c5315a00dad2d8fea5212d926ff9b70897a0937e3a008785",
+        "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+        "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+        "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+      },
+      "notes": {
+        "xcron-hosted": {
+          "package": "xcron",
+          "file": "providers/xcron/xcron-hosted.gcno",
+          "sha256": "ffdf17f75e77c9934b65f0bb9c3c4c37450ed848ecea393f3525556e6251d433"
+        },
+        "xhttp-hosted": {
+          "package": "xhttp",
+          "file": "providers/xhttp/xhttp-hosted.gcno",
+          "sha256": "17f4e0a2da5bd3d55dacb1d871fdb8945174fa3a5ee2d99fcab71608880bbdc9"
+        }
+      },
+      "products": {
+        "xcron": {
+          "sha256": "cd28396096ef6a49e87fb4eea1e0920abbed3f0d0a80de34f82849eb5d227347",
+          "native": {
+            "platform": "linux_x64",
+            "sdkXrtHeaderSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+            "shared": {
+              "file": "native/libxcron_native.so",
+              "sha256": "630aba15baad8c1f952274bef1740efa1e6eda42d198ae3409d7de002d401984",
+              "manifestSha256": "08c9cece3d267509c45a50934f12bf7a819ed9fc0d85d9546e84082a1d69b1df"
+            },
+            "static": {
+              "file": "native/static/libxcron_native.a",
+              "sha256": "4c6737ba111e97bf77039a8f73612bbb151b07f024f4aa6728a8b23484ff02b0",
+              "manifestSha256": "882915e1831624a955861f88200913d758e03af70668373b2aa8d3d2fb6fc38b"
+            }
+          },
+          "examples": 12
+        },
+        "xhttp": {
+          "sha256": "25e27e612c150c01b5aa22d9208f9c523fa127b29e0d4897db047eef34ee304e",
+          "native": {
+            "platform": "linux_x64",
+            "sdkXrtHeaderSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+            "shared": {
+              "file": "native/libxhttp_native.so",
+              "sha256": "7a7482a37cfd2a01331fe2aeac8265994690fe3eec2718d9afaa7e8150730ee6",
+              "manifestSha256": "cd38e02236f93ddf43d5bb8390d3b7dd6d0b33a0831d429bbb659922caa9ef23"
+            },
+            "static": {
+              "file": "native/static/libxhttp_native.a",
+              "sha256": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985",
+              "manifestSha256": "e74c8a0968a0d91c20b4da924e4ad615cde6aadcb6f5e8ab7cf041a745db5fe8"
+            }
+          },
+          "examples": 90
+        }
+      }
+    },
+    "results": {
+      "xcron": {
+        "cases": {
+          "describe_local": {
+            "sourceSha256": "00b32a86e82a47b2254b7c0bfe0ccd6dddd2101078a4fcd505ea4ee1a9337eaf",
+            "outputSha256": "e4add31e0f0d884b1a7ba39f4dbcb95efd67a11b98e36f52a4e5e69f72c3f8bc"
+          },
+          "diagnose": {
+            "sourceSha256": "7f8cfeb2592a8588df5a7c67cf3644761b09af424c33035e1860c35b6bbcec98",
+            "outputSha256": "2d968004dd1156b9d6684ff8674ce8a40d2c2b01805bde5dc17ac9f1d2f02563"
+          },
+          "leap_day_civil": {
+            "sourceSha256": "6b8797cc73e96f23d89c1521020c30288d7e76ec79704a6aa1f4b05b86e55091",
+            "outputSha256": "32c6ca9cf6be7be1a24472f849a2c44940f45eebc875e46d21fec3bf475e2bd5"
+          },
+          "local_schedule": {
+            "sourceSha256": "f3f2e7e96ad2188cea2ad94b8356c3c59ff41891e0804fabb3cf131c19997780",
+            "outputSha256": "c53ad033f67ac88720d671540a515b700b0e03a9f6fd79d0218be29a8ef33211"
+          },
+          "month_budget": {
+            "sourceSha256": "176b9601646a65e46f37e0bbb6d8101d9458e75cf0a8267ee08006304a1005e9",
+            "outputSha256": "32c6ca9cf6be7be1a24472f849a2c44940f45eebc875e46d21fec3bf475e2bd5"
+          },
+          "next_boundary": {
+            "sourceSha256": "753467befbc4f38f8e87d9135c1204c4e8b45dedde4816b2f29a4934a34211cc",
+            "outputSha256": "3aac1467c479e3ef2da6ea7231712cf6c36959de97248c527a9f8be86853b3d7"
+          },
+          "next_utc": {
+            "sourceSha256": "4a4104e77dc278c5f7e4f9c24a8eb000a937baab466e96ba2b82f33aed0122ef",
+            "outputSha256": "a5c233fc8876fdfc1122e15d13fc8430f9bbcbd60ac2f8ae15012d6d2715e71a"
+          },
+          "poll_scheduler": {
+            "sourceSha256": "d82b3dea9aaeea30a09b26d4cb4a89c57e760106a094dc3ba69f2df8ec0c9826",
+            "outputSha256": "bbdd9aacbad41052bec08713a61257ba967cb1d9036dd711c437a85fe10c0893"
+          },
+          "reset_cursor": {
+            "sourceSha256": "6a6fc9851bdd8ee76419460f3e2775056f8bad23d2351ce021e11e187f324038",
+            "outputSha256": "0338723a3766bd4ebfa23343db1966ad282197671754614299e4794044e6e0f2"
+          },
+          "schedule_job": {
+            "sourceSha256": "738444bdc535e47924f69f5bb5afcf68942c1df440e3804c5dd0a60a2f070461",
+            "outputSha256": "bedfd09daae10fe0837cc211913bc9f0b0ac9b30d0022cfa8b9ee7596eb7e65a"
+          },
+          "seconds": {
+            "sourceSha256": "1747dd25a88b432c000708f49bf94ba9f4b03fd3e421df0a3f675b6af1e2ef65",
+            "outputSha256": "acb2b288b9f028830645d94e3a4417e5ffc574a024576d6f69b53d989e9d93ea"
+          },
+          "wake_scheduler": {
+            "sourceSha256": "99878f6b998f2736bf75329837339e96c02ab44effd6d7b30ffb5859d8d00224",
+            "outputSha256": "58b09de6e7cc7083643293b1db5520f26ba5180ba51d7bdd2252079136bb1ca9"
+          }
+        },
+        "hits": {
+          "xcronCalendarCursorInit": {
+            "xcron": 2
+          },
+          "xcronCalendarCursorInitCivil": {
+            "xcron": 1
+          },
+          "xcronCalendarCursorStep": {
+            "xcron": 2
+          },
+          "xcronCalendarCursorStepCivil": {
+            "xcron": 3
+          },
+          "xcronCalendarMatch": {
+            "xcron": 3
+          },
+          "xcronCalendarMatchCivil": {
+            "xcron": 19
+          },
+          "xcronCalendarNext": {
+            "xcron": 7
+          },
+          "xcronCalendarNextCivil": {
+            "xcron": 1
+          },
+          "xcronExpressionCompile": {
+            "xcron": 16
+          },
+          "xcronSchedulerAdd": {
+            "xcron": 2
+          },
+          "xcronSchedulerCreate": {
+            "xcron": 3
+          },
+          "xcronSchedulerDestroy": {
+            "xcron": 3
+          },
+          "xcronSchedulerPoll": {
+            "xcron": 2
+          },
+          "xcronSchedulerRemove": {
+            "xcron": 2
+          },
+          "xcronSchedulerWait": {
+            "xcron": 3
+          },
+          "xcronSchedulerWake": {
+            "xcron": 1
+          }
+        },
+        "data": "f1084c9ce89ad8c3b69590a7ec310e8102285c24970291940ad608ece5fa5504"
+      },
+      "xhttp": {
+        "cases": {
+          "upload_sizes": {
+            "sourceSha256": "a092682a4d2d4e054da64a7c139303df878279245f1fe31c20cd273211ee00ab",
+            "outputSha256": "3004114e729095753664e8b4877955330b5accca065c60bda6aca24d82eaa498"
+          },
+          "build_form_request": {
+            "sourceSha256": "313496af8f2ebbf7e901b938b8d5436da7d44d6d3c553446a7ace31552c56da2",
+            "outputSha256": "652d3365b1ce706b89bebedeb18758c99fd8f0afbd6fbf0eead0e9abea16e0bd"
+          },
+          "query_and_form_encoding": {
+            "sourceSha256": "cbc9bc6a65f993d8bd5cdc54f67b9fb3b856bbd70cf804d103b41fc473d50f33",
+            "outputSha256": "46a7720636a55a8bd27000044d39c37caa4a09c2fae9e943c431c57e6f6b9876"
+          }
+        },
+        "hits": {
+          "xrtFormBuild": {
+            "xhttp": 1
+          },
+          "xrtFormDataAppendBody": {
+            "xhttp": 3
+          },
+          "xrtFormDataAppendBytes": {
+            "xhttp": 3
+          },
+          "xrtFormDataAppendText": {
+            "xhttp": 1
+          },
+          "xrtFormDataAt": {
+            "xhttp": 2
+          },
+          "xrtFormDataClear": {
+            "xhttp": 1
+          },
+          "xrtFormDataConfigInit": {
+            "xhttp": 1
+          },
+          "xrtFormDataCreate": {
+            "xhttp": 1
+          },
+          "xrtFormDataDestroy": {
+            "xhttp": 1
+          },
+          "xrtFormDataFind": {
+            "xhttp": 3
+          },
+          "xrtFormDataReserve": {
+            "xhttp": 4
+          },
+          "xrtFormWrite": {
+            "xhttp": 2
+          },
+          "xrtHttpBodyCopy": {
+            "xhttp": 3
+          },
+          "xrtHttpBodyDestroy": {
+            "xhttp": 9
+          },
+          "xrtHttpBodyLength": {
+            "xhttp": 11
+          },
+          "xrtHttpBodyRef": {
+            "xhttp": 4
+          },
+          "xrtHttpBodyTake": {
+            "xhttp": 1
+          },
+          "xrtHttpBodyView": {
+            "xhttp": 1
+          },
+          "xrtHttpBridgeUrlParseValue": {
+            "xhttp": 2
+          },
+          "xrtHttpBridgeUrlPortValue": {
+            "xhttp": 2
+          },
+          "xrtHttpHeadersConfigInit": {
+            "xhttp": 1
+          },
+          "xrtHttpHeadersConfigValid": {
+            "xhttp": 1
+          },
+          "xrtHttpHeadersCreate": {
+            "xhttp": 1
+          },
+          "xrtHttpHeadersDestroy": {
+            "xhttp": 2
+          },
+          "xrtHttpHeadersReserve": {
+            "xhttp": 1
+          },
+          "xrtHttpHeadersSet": {
+            "xhttp": 1
+          },
+          "xrtHttpRequestBody": {
+            "xhttp": 1
+          },
+          "xrtHttpRequestCreate": {
+            "xhttp": 1
+          },
+          "xrtHttpRequestCreateWithHeaders": {
+            "xhttp": 1
+          },
+          "xrtHttpRequestDestroy": {
+            "xhttp": 1
+          },
+          "xrtHttpRequestSetForm": {
+            "xhttp": 1
+          },
+          "xrtHttpRequestSetMethod": {
+            "xhttp": 1
+          },
+          "xrtHttpRequestSetQueryParams": {
+            "xhttp": 1
+          },
+          "xrtHttpRequestSetUrl": {
+            "xhttp": 1
+          },
+          "xrtHttpRequestUrl": {
+            "xhttp": 2
+          },
+          "xrtQueryBuild": {
+            "xhttp": 1
+          },
+          "xrtQueryParamsAppend": {
+            "xhttp": 2
+          },
+          "xrtQueryParamsAppendPair": {
+            "xhttp": 2
+          },
+          "xrtQueryParamsBuild": {
+            "xhttp": 2
+          },
+          "xrtQueryParamsConfigInit": {
+            "xhttp": 2
+          },
+          "xrtQueryParamsCreate": {
+            "xhttp": 2
+          },
+          "xrtQueryParamsDestroy": {
+            "xhttp": 2
+          },
+          "xrtQueryParamsReserve": {
+            "xhttp": 2
+          },
+          "xrtQueryParamsWrite": {
+            "xhttp": 4
+          },
+          "xrtQueryWrite": {
+            "xhttp": 2
+          },
+          "xrtUrlBuild": {
+            "xhttp": 1
+          },
+          "xrtUrlDefaultPort": {
+            "xhttp": 2
+          },
+          "xrtUrlParse": {
+            "xhttp": 2
+          },
+          "xrtUrlPort": {
+            "xhttp": 2
+          },
+          "xrtUrlSchemeIs": {
+            "xhttp": 4
+          },
+          "xrtUrlTargetWrite": {
+            "xhttp": 2
+          },
+          "xrtUrlWrite": {
+            "xhttp": 2
+          }
+        },
+        "data": "11516a3519ae46bb814643810b848730c184f7d4a080ed90d64fe2f009ae823c"
+      }
+    },
+    "toolTests": 13,
+    "programs": 15
+  },
+  "scope": "Linux x86_64 under QEMU. Hosted GCC counters for the entire XCRON lesson set and three XHTTP form lessons in the upload_sizes snapshot. Counts include indirect calls. No branch or timing claim.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "guest290/boot.py": "8b27746c1320840887a81b60d88129c252feae3d061343838c3a2123a51c657d",
+    "guest290/image.log": "231468bc1d9fd1168d0246eacc78b70a14d12916265b94ba929af16de48e610d",
+    "guest290/image.py": "cefa6213c3a8fde3c6e8c52fb0d2779ae022cfdae74dcb3e4e8a66a335bdc489",
+    "guest290/qualify.py": "1ea0d33eb4c7b96e1671810b31de0619406322a024ac7e0efc3d65acaf4d4f16",
+    "guest290/vm.log": "0dce1c46791d4d9e2fa1740eeb12b0a1ff306b4727a6dfaf809e97139ce51bf2"
+  }
+}

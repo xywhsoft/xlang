@@ -5104,3 +5104,7 @@ python tools/check_xrt_evidence.py --kit kit --abi abi.json --surfaces paths.jso
 对直接传入非空 C 字符串参数的字面量，编译器复用带结尾零字节的静态存储。调用仍会检查内部零字节，变量、转换和可空参数沿用原有逻辑。没有更改运行时或 ABI。
 
 [Windows x64 复验](../dev/release-materials/provenance/xrt-cstr-literals-20261222.json)从源码全新构建 1,530 个编译单元，20 项专项检查通过，含 4 项语义拒绝。另核对空串、中文、内嵌零字节、方法调用及四组互操作程序生成的 C、JIT 和各 10 次独立运行。此批尚待 Linux 复验。XHTTP-Server 静态和动态链接各测 9 对进程，每轮预热后执行 48 次。打开文件并返回句柄的 xlang 分配中位数从 17 降至 16 次，只读大小从 15 降至 14 次。两种 C 对照均为 12 次。
+
+## 2026-12-22 调度器和 HTTP 表单的 Linux 调用计数
+
+[Linux x86_64 虚拟机计数](../dev/release-materials/provenance/xrt-cron-form-counters-linux-20261222.json)使用上传大小查询接入时的源码，核对了 15 个范例的输入与输出。12 个 XCRON 范例触达 16 个公开函数，其中 `xcronSchedulerPoll` 执行两次。3 个 XHTTP 表单范例触达 52 个公开函数，其中 `xrtFormDataFind` 执行三次。各库分别计数，包含库内转调。该结果只说明特定范例实际执行过的函数。
