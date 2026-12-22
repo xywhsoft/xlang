@@ -1,0 +1,41 @@
+import sciter
+
+const c_uint FRAME = sciter.FIRST_APPLICATION_EVENT_CODE + 23
+const c_uintptr REASON = 4294967300
+
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto window = sciter.Window(sciter.enginePath(engines, false), false)
+    window.html("<body>Preparing</body>")
+    auto got, root = window.rootElement()
+    if got != 0 or root == null then throw RuntimeError "Missing frame target" end
+    int received = 0
+    bool timeout = false
+    auto status, sub = root.subscribe(func(sciter.EventView event) as c_int
+        if event.group() == sciter.HANDLE_TIMER then
+            timeout = true
+            window.close()
+        elseif event.group() == sciter.HANDLE_BEHAVIOR_EVENT then
+            auto result, command, reason = event.behavior()
+            if result == 0 and command == FRAME then
+                assert reason == REASON
+                received += 1
+                assert root.requestPaint() == sciter.SCDOM_OK
+                window.close()
+            end
+        end
+        return 0
+    end, sciter.HANDLE_TIMER | sciter.HANDLE_BEHAVIOR_EVENT)
+    if status != 0 or sub == null then throw RuntimeError "Missing event subscription" end
+    assert root.requestAnimationFrame(FRAME, REASON) == sciter.SCDOM_OK
+    assert root.requestPaint() == sciter.SCDOM_OK and received == 0
+    assert root.setTimer(3000, 73) == sciter.SCDOM_OK
+    window.run()
+    assert not timeout and received == 1 and not sub.active()
+    assert root.requestAnimationFrame(FRAME) == sciter.CLOSED
+    assert root.requestPaint() == sciter.CLOSED
+    sub.close()
+    root.close()
+    window.close()
+    println("Sciter frame event and paint request ok")
+end

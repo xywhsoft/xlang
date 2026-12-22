@@ -360,7 +360,7 @@ def main():
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.24.0', 'libusb': '2.20.0', 'pdf': '2.16.0', 'rabbitmq': '2.18.0',
-                        'sciter': '2.31.0', 'webview': '2.14.0', 'mysql': '2.25.1', 'glad': '2.1.4',
+                        'sciter': '2.32.0', 'webview': '2.14.0', 'mysql': '2.25.1', 'glad': '2.1.4',
                         'imgui': '2.23.0', 'mongodb': '2.37.0', 'jieba': '2.15.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.11.0' if glad_profile == 'compatibility' else
@@ -718,6 +718,8 @@ def main():
                                               'test/sort_standard.xl'))
         manifest['coverage']['tests'].extend(('examples/stock_selection.xl', 'test/envelope_classic.xl',
                                               'test/envelope_standard.xl'))
+        manifest['coverage']['tests'].extend(('examples/scan_counter.xl', 'test/frame_requests.xl',
+                                              'test/frame_lifetime.xl'))
         manifest['coverage']['tests'].extend(('examples/checklist.xl', 'test/behavior_classic.xl',
                                               'test/behavior_standard.xl'))
         manifest['coverage']['tests'].extend(('examples/stock_warning.xl', 'test/diagnostics.xl',

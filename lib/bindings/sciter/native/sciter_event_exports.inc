@@ -167,6 +167,18 @@ XL_EXPORT int xl_sciter_event_set_timer(void *element, unsigned milliseconds, ui
     return wrapped ? wrapped->ops->events->set_timer(element, milliseconds, timer_id) : XL_SCITER_CLOSED;
 }
 
+XL_EXPORT int xl_sciter_event_request_frame(void *element, unsigned command, uintptr_t reason)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    return wrapped ? wrapped->ops->events->request_frame(element, command, reason) : XL_SCITER_CLOSED;
+}
+
+XL_EXPORT int xl_sciter_event_request_paint(void *element)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    return wrapped ? wrapped->ops->events->request_paint(element) : XL_SCITER_CLOSED;
+}
+
 XL_EXPORT int xl_sciter_event_send(void *element, unsigned command, void *source, uintptr_t reason, int *handled)
 {
     auto *wrapped = static_cast<SciterDomHandle *>(element);

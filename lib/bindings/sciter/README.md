@@ -576,6 +576,20 @@ The callback can use `setMouseCursor`, `setFocusCancel` or
 uses the pointer-width timer ID. Pass zero milliseconds to cancel it.
 For timer callbacks, return zero to stop the timer.
 
+On the standard engine `Element.requestAnimationFrame(sequence, reason=0)`
+asks for a behavior event at the next frame. Subscribe to
+`HANDLE_BEHAVIOR_EVENT` first and run the window loop. Use an application
+event code and a pointer-width integer to identify the request. A successful
+request does not guarantee delivery if the element or its document goes away.
+`Element.requestPaint()` asks for repainting without waiting for presentation.
+Both methods return `UNSUPPORTED` on the classic engine and `CLOSED` after
+handle retirement. Native status codes pass through unchanged.
+
+[Scan counter](examples/scan_counter.xl) adds three quantities to shared state
+and queues one update. It reads the new label before closing its hidden window
+and prints `A17 scanned 7 in one update`. The application tracks its pending
+request. It does not assume that the engine merges duplicate events.
+
 `Window.evalValue(source)` returns the status and an owned `Value`.
 `Value.typeInfo()` returns the SDK type and unit tags. `integer`, `integer64`,
 `floating`, `text`, and `binary` use the matching SDK getters and return their

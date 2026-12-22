@@ -93,6 +93,44 @@ SCDOM_RESULT SCAPI method(HELEMENT, METHOD_PARAMS *input)
     }
 }
 
+#ifdef XL_SCITER_TEST_STANDARD
+SCDOM_RESULT SCAPI forward_frame(HELEMENT element, UINT command, UINT_PTR reason)
+{
+    assert(element == reinterpret_cast<HELEMENT>(owner));
+    assert(command == 0x1234 && reason == UINT64_C(0x100000004));
+    return SCDOM_OPERATION_FAILED;
+}
+
+SCDOM_RESULT SCAPI close_in_paint(HELEMENT)
+{
+    dom_close(field);
+    assert(!released && owner->dom_calls);
+    return SCDOM_OK_NOT_HANDLED;
+}
+#endif
+
+void verify_frame_requests(Window& window, ISciterAPI& api)
+{
+    released = 0;
+    field = new DomHandle(owner, owner, true);
+    assert(event_request_frame(field, 0, 0) == XL_SCITER_UNSUPPORTED);
+    assert(event_request_paint(field) == XL_SCITER_UNSUPPORTED);
+    window.sorting = true;
+    assert(event_request_frame(field, 0, 0) == XL_SCITER_BUSY);
+    assert(event_request_paint(field) == XL_SCITER_BUSY);
+    window.sorting = false;
+#ifdef XL_SCITER_TEST_STANDARD
+    api.SciterRequestAnimationFrameEvent = forward_frame;
+    api.SciterRequestPaint = close_in_paint;
+    assert(event_request_frame(field, 0x1234, UINT64_C(0x100000004)) == SCDOM_OPERATION_FAILED);
+    assert(event_request_paint(field) == SCDOM_OK_NOT_HANDLED);
+#else
+    (void)api;
+    dom_close(field);
+#endif
+    assert(released == 1 && !window.dom_handles && !window.active_calls && !window.dom_calls);
+}
+
 void verify_methods(Window& window, ISciterAPI& api)
 {
     cleared = released = written = 0;
@@ -168,11 +206,12 @@ int main(int argc, char **argv)
     assert(written == 1 && released == 1 && cleared == 5);
     assert(!window.dom_handles && !window.values && !window.active_calls && !window.dom_calls);
     verify_methods(window, api);
+    verify_frame_requests(window, api);
     if (argc == 3) {
         FILE *log = std::fopen(argv[2], "wb");
         assert(log);
-        std::fputs("Sciter control and behavior ownership ok\n", log);
+        std::fputs("Sciter control, behavior and frame ownership ok\n", log);
         assert(std::fclose(log) == 0);
     }
-    std::puts("Sciter control ownership ok");
+    std::puts("Sciter control, behavior and frame ownership ok");
 }

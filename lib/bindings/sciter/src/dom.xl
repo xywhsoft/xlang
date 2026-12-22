@@ -774,6 +774,14 @@ export class Element
         return _setElementTimer(self.handle, milliseconds, timerId)
     end
 
+    func requestAnimationFrame(c_uint sequence, c_uintptr reason=0) as c_int
+        return _requestFrame(self.handle, sequence, reason)
+    end
+
+    func requestPaint() as c_int
+        return _requestPaint(self.handle)
+    end
+
     func sendEvent(c_uint sequence, Element? source=null, c_uintptr reason=0) as (c_int,bool)
         _DomHandle? origin = null
         if source != null then

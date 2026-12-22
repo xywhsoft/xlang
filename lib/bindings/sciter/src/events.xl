@@ -97,6 +97,8 @@ extern "xl_sciter_event_arrival_bytes" @header("sciter_events_abi.h") @no_raise 
 extern "xl_sciter_event_http_request" @header("sciter_events_abi.h") @no_raise @c_array_group(3,3,2,"int",5) @c_array_input(3,0,"const char* const*","c_string") @c_array_input(3,1,"const char* const*","c_string") @c_span(6,"const char*","size_t") func _httpRequest(_DomHandle? element, c_uint kind, c_uint method, array<string> names, array<string> values, int count, string url) as c_int
 extern "xl_sciter_event_request_data" @header("sciter_events_abi.h") @no_raise @c_span(1,"const char*","size_t") func _requestData(_DomHandle? element, string url, c_uint kind, _DomHandle? source) as c_int
 extern "xl_sciter_event_set_timer" @header("sciter_events_abi.h") @no_raise func _setElementTimer(_DomHandle? element, c_uint milliseconds, c_uintptr timerId) as c_int
+extern "xl_sciter_event_request_frame" @header("sciter_events_abi.h") @no_raise func _requestFrame(_DomHandle? element, c_uint sequence, c_uintptr reason) as c_int
+extern "xl_sciter_event_request_paint" @header("sciter_events_abi.h") @no_raise func _requestPaint(_DomHandle? element) as c_int
 extern "xl_sciter_event_send" @header("sciter_events_abi.h") @no_raise @c_outputs(-1,4) func _sendElementEvent(_DomHandle? element, c_uint sequence, _DomHandle? source, c_uintptr reason) as (c_int,c_int)
 extern "xl_sciter_event_post" @header("sciter_events_abi.h") @no_raise func _postElementEvent(_DomHandle? element, c_uint sequence, _DomHandle? source, c_uintptr reason) as c_int
 extern "xl_sciter_event_dragging" @header("sciter_events_abi.h") @no_raise @c_outputs(-1,1) func _eventDragging(EventView view) as (c_int,_DomHandle?)

@@ -1,0 +1,48 @@
+import sciter
+
+const c_uint FRAME = sciter.FIRST_APPLICATION_EVENT_CODE + 64
+
+func exercise(bool classic)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto window = sciter.Window(sciter.enginePath(engines, classic), classic)
+    try
+        window.html("<body>Old</body>")
+        auto got, old = window.rootElement()
+        if got != 0 or old == null then throw RuntimeError "Missing original element" end
+        int calls = 0
+        auto watched, sub = old.subscribe(func(sciter.EventView event) as c_int
+            if event.group() == sciter.HANDLE_BEHAVIOR_EVENT then
+                auto result, command, reason = event.behavior()
+                if result == 0 and command == FRAME then calls += 1 end
+            end
+            return 0
+        end, sciter.HANDLE_BEHAVIOR_EVENT)
+        if watched != 0 or sub == null then throw RuntimeError "Missing old subscription" end
+        if classic then
+            assert old.requestAnimationFrame(FRAME) == sciter.UNSUPPORTED
+            assert old.requestPaint() == sciter.UNSUPPORTED
+        else
+            assert old.requestAnimationFrame(FRAME) == 0 and old.requestPaint() == 0
+        end
+        window.html("<body>New</body>")
+        assert not sub.active()
+        assert old.requestAnimationFrame(FRAME) == sciter.CLOSED
+        assert old.requestPaint() == sciter.CLOSED
+        auto loaded, current = window.rootElement()
+        if loaded != 0 or current == null then throw RuntimeError "No replacement" end
+        current.close()
+        assert current.requestPaint() == sciter.CLOSED
+        assert current.requestAnimationFrame(FRAME) == sciter.CLOSED
+        old.close()
+        sub.close()
+        assert calls == 0
+    finally
+        window.close()
+    end
+end
+
+func main(...)
+    exercise(true)
+    exercise(false)
+    println("Sciter frame request lifetime ok")
+end

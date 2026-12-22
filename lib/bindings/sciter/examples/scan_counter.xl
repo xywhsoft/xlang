@@ -1,0 +1,59 @@
+import sciter
+
+const c_uint UPDATE = sciter.FIRST_APPLICATION_EVENT_CODE + 48
+
+class Counter
+    int units
+    int updates
+    string displayed = ""
+    bool pending
+end
+
+// Fold three scans into a single label change at the next frame.
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto window = sciter.Window(sciter.enginePath(engines, false), false)
+    try
+        window.html("<body><span>0</span></body>")
+        auto loaded, root = window.rootElement()
+        if loaded != 0 or root == null then throw RuntimeError "Missing document" end
+        auto found, body = root.childByTag("body")
+        if found != 0 or body == null then throw RuntimeError "Missing body" end
+        auto item, label = body.child(0)
+        if item != 0 or label == null then throw RuntimeError "Missing counter" end
+
+        auto counter = Counter()
+        auto code, sub = root.subscribe(func(sciter.EventView event) as c_int
+            if event.group() == sciter.HANDLE_TIMER then
+                window.close()
+            elseif event.group() == sciter.HANDLE_BEHAVIOR_EVENT then
+                auto status, command, reason = event.behavior()
+                if status == 0 and command == UPDATE and counter.pending then
+                    counter.pending = false
+                    if label.setText(string(counter.units)) != 0 then throw RuntimeError "Update failed" end
+                    if label.requestPaint() != 0 then throw RuntimeError "Repaint failed" end
+                    auto read, text = label.text()
+                    if read != 0 or text == null then throw RuntimeError "Missing display text" end
+                    counter.displayed = text
+                    counter.updates += 1
+                    window.close()
+                end
+            end
+            return 0
+        end, sciter.HANDLE_BEHAVIOR_EVENT | sciter.HANDLE_TIMER)
+        if code != 0 or sub == null then throw RuntimeError "Cannot subscribe" end
+        for quantity in [2, 1, 4]
+            counter.units += quantity
+            if not counter.pending then
+                if root.requestAnimationFrame(UPDATE) != 0 then throw RuntimeError "Cannot request frame" end
+                counter.pending = true
+            end
+        end
+        if root.setTimer(3000, 7) != 0 then throw RuntimeError "Cannot start timeout" end
+        window.run()
+        assert counter.updates == 1 and counter.displayed == "7" and not counter.pending
+        println("A17 scanned", counter.displayed, "in one update")
+    finally
+        window.close()
+    end
+end

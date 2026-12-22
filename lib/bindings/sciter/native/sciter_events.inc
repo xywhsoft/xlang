@@ -480,6 +480,37 @@ int event_http_request(void *opaque, unsigned type, unsigned method, const char 
     });
 }
 
+// Both slots were added to the standard table. Keep handle lifetime
+// checks identical for stale, detached and closed elements on either ABI.
+int event_request_frame(void *opaque, unsigned command, uintptr_t reason)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) -> int {
+#ifdef SCITER_STANDARD
+        if (window->api->SciterRequestAnimationFrameEvent)
+            return window->api->SciterRequestAnimationFrameEvent(element, command, reason);
+#else
+        (void)window;
+        (void)element;
+        (void)command;
+        (void)reason;
+#endif
+        return XL_SCITER_UNSUPPORTED;
+    });
+}
+
+int event_request_paint(void *opaque)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) -> int {
+#ifdef SCITER_STANDARD
+        if (window->api->SciterRequestPaint) return window->api->SciterRequestPaint(element);
+#else
+        (void)window;
+        (void)element;
+#endif
+        return XL_SCITER_UNSUPPORTED;
+    });
+}
+
 int event_send(void *opaque, unsigned command, void *source, uintptr_t reason, int *handled)
 {
     return send_to_element(opaque, source, [&](Window *window, HELEMENT element, HELEMENT origin) {
@@ -525,6 +556,8 @@ const SciterEventOperations event_operations = {
     event_request_data,
     event_http_request,
     event_set_timer,
+    event_request_frame,
+    event_request_paint,
     event_send,
     event_post,
     event_mouse,
