@@ -7,6 +7,7 @@ extern "ImapSample" struct Sample @header("reference.h")
 end
 
 extern "ximapSampleHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "ximapLastReference" @header("reference.h") @no_raise @c_output(2,1) func lastReference(imap.Client client, c_size count) as Sample
 extern "ximapSessionReference" @header("reference.h") @no_raise @c_output(2,1) func sessionReference(c_size count, c_ushort port) as Sample
 extern "ximapSettingsReference" @header("reference.h") @no_raise @c_output(2,1) func settingsReference(c_size count, bool validate) as Sample
 extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
@@ -38,7 +39,32 @@ func server(TcpListener listener, int count) as int
     return 0
 end
 
-func clientLoop(c_ushort port, int count)
+// 等待对端结束后，再测量最后一次响应的读取，避免把服务端的分配计入读取成本。
+func cachedLoop(imap.Client client, int count, bool native, bool summary)
+    if native then
+        auto sample = lastReference(client, c_size(count))
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto before = heap()
+    auto start = now()
+    if summary then
+        for i in range(count)
+            auto response = client.lastSummary()
+            assert response.Status == imap.XIMAP_STATUS_OK and response.SourceSize == 16
+        end
+    else
+        for i in range(count)
+            auto reply, line = client.lastResponse()
+            assert reply.Status == imap.XIMAP_STATUS_OK and line.length == 16
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func clientLoop(c_ushort port, int count, bool summary)
     auto engine = NetEngine(NetEngineOptions().withWorkers(2))
     engine.start()
     auto resolver = NetResolver()
@@ -52,10 +78,18 @@ func clientLoop(c_ushort port, int count)
             string arguments = ""
             auto before = heap()
             auto start = now()
-            for i in range(count)
-                client.send(tag, command, arguments, 15000)
-                auto event, line = client.receive(15000)
-                assert event.Response.Status == imap.XIMAP_STATUS_OK and line.length == 10
+            if summary then
+                for i in range(count)
+                    client.send(tag, command, arguments, 15000)
+                    auto event = client.receiveSummary(15000)
+                    assert event.Status == imap.XIMAP_STATUS_OK and event.SourceSize == 10
+                end
+            else
+                for i in range(count)
+                    client.send(tag, command, arguments, 15000)
+                    auto event, line = client.receive(15000)
+                    assert event.Response.Status == imap.XIMAP_STATUS_OK and line.length == 10
+                end
             end
             auto elapsed = now() - start
             auto after = heap()
@@ -73,20 +107,41 @@ func clientLoop(c_ushort port, int count)
 end
 
 func measure(bool native, int count, string name)
-    if name == "noop" then
+    bool cached = name == "last" or name == "last-summary"
+    if cached or name == "noop" or name == "noop-summary" then
         auto engine = NetEngine(NetEngineOptions().withWorkers(2))
         engine.start()
         auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
         try
             auto worker = thread(func() as int
+                if cached then return server(listener, 0) end
                 return server(listener, count)
             end)
             auto port = c_ushort(listener.localAddress().port)
+            if cached then
+                auto resolver = NetResolver()
+                try
+                    auto cfg = imap.clientConfigInit()
+                    cfg.Port = port
+                    auto client = imap.Client.open(engine, resolver, "127.0.0.1", cfg, 15000)
+                    try
+                        client.logout(15000)
+                        assert worker.waitTimeout(15000) and worker.wait() and worker.exitCode() == 0
+                        cachedLoop(client, count, native, name == "last-summary")
+                    finally
+                        client.release()
+                    end
+                finally
+                    resolver.close()
+                    assert resolver.wait(15000)
+                end
+                return
+            end
             if native then
                 auto sample = sessionReference(c_size(count), port)
                 println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
             else
-                clientLoop(port, count)
+                clientLoop(port, count, name == "noop-summary")
             end
             assert worker.waitTimeout(15000) and worker.wait() and worker.exitCode() == 0
         finally
@@ -127,7 +182,7 @@ func main(...) as int
     assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
     int count = int(args[2])
     assert count > 0 and count <= 1000
-    assert args[3] == "init" or args[3] == "auth" or args[3] == "noop"
+    assert args[3] == "init" or args[3] == "auth" or args[3] == "noop" or args[3] == "noop-summary" or args[3] == "last" or args[3] == "last-summary"
     string scenario = string(args[3])
     measure(args[1] == "c", 1, scenario)
     measure(args[1] == "c", count, scenario)

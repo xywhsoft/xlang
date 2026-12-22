@@ -5176,3 +5176,9 @@ python tools/check_xrt_evidence.py --kit kit --abi abi.json --surfaces paths.jso
 [Windows x64 分包明细](../dev/release-materials/provenance/xrt-api-803-20261222.json)取自 `ae3a945ec`，包括 XJWT 和 XOAUTH2 新课，早于后续的目录和邮件课程。25 包的 3,331 个公开函数均已核对声明、ABI 和静态路径，另核对 3,032 个语言常量。静态路径中 3,275 个为直接或适配入口，9 个为等效实现，4 个共用入口，43 个由宿主提供。
 
 排除 XACME 的 8 个宿主程序后，795 个范例在计数版提供方上运行。2,362 个公开函数在所属包的范例中执行，112 个只在其他包范例中执行，812 个计数为零，45 个没有独立计数器。计数包含库内调用，未覆盖的行为、失败分支、分配及生命周期仍需各自的专项测试。
+
+## 2026-12-22 XIMAP 响应摘要与邮件会话性能
+
+新增 [lastSummary、receiveSummary、nextSummary](../lib/bindings/ximap/examples/inspect_local_status.xl)。三者只返回状态和长度等数值。调用方需要响应内容时，继续使用完整读取接口。出现 literal 要先读取指定字节数，命令完成后要单独检查服务器状态。[回环测试](../lib/bindings/ximap/test/session_summary.xl)覆盖无活动命令、取消令牌借用、非文本字节、片段、拒绝和退出后的值。
+
+[Windows x64 验收及手写 C 对照](../dev/release-materials/provenance/xrt-imap-event-summary-20261222.json)包括 36 次 JIT、36 次独立运行、4 次共享模块调用及卸载和 39 项工具测试。此批尚待 Linux 复验。退出会话并等待教学服务线程结束后，按静态、动态两种链接各测 9 组，每组重复 192 次。每次读取最后响应的 XRT 分配从 1 次降至 0 次。静态下完整读取、摘要、C 对照的热路径中位数依次为 2.267、0.568、0.070 微秒，动态下为 2.264、0.540、0.078 微秒。仍有调用成本。记录同时保留三种邮件客户端的初始配置、认证参数校验及回环请求数据。回环计时受调度影响，进程分配包含对端活动。

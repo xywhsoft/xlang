@@ -91,6 +91,11 @@ def language_mapping(package, tables):
         "if (options->Size && size != options->Size)", "xl6ImapDestroy(session);",
         "xl6ImapRange(event->Source.Data, v->Source)", "xl6ImapResponseRanges(event->Response)",
         "xrtImapResponseParse((xstrview){line, size}, &response)",
+        "*output = (XL6ImapResponseSummary){response.Kind, response.Status, response.Source.Size};",
+        ".SourceSize = event->Source.Size, .HasLiteral = event->HasLiteral",
+        "if (event->Kind == XIMAP_EVENT_RESPONSE) {",
+        "output->ResponseKind = event->Response.Kind;", "output->Status = event->Response.Status;",
+        "if (event->HasLiteral) output->LiteralSize = event->Literal.Size;",
         "if (ok) xl6MailTreeFree(tree);", "xl6MailDeliverChunk", "XL6MailSink sink = {write, data};",
         "cfg->CommandLineLimit = options->CommandLineLimit;",
         *(name + "(" for name in RUNTIME),
@@ -138,6 +143,35 @@ def language_mapping(package, tables):
         member = "Client.release" if method == "_destroy" else (
             "Client." + method if native.startswith("Client") and not native.startswith("ClientConfig") else method)
         mapping[name] = {"member": member, "symbol": symbol, "overloads": count}
+        if helper in ("Receive", "Next", "LastResponse"):
+            base = "Last" if helper == "LastResponse" else helper
+            alias = "xl6Imap" + base + "Summary"
+            summary = base.lower() + "Summary"
+            shapes = [line.strip() for line in rows if line.strip().startswith('extern "' + alias)]
+            if base == "Last":
+                expected = ['extern "xl6ImapLastSummary" @no_raise @c_output(1,1) func lastSummary() as ResponseSummary']
+            else:
+                expected = [
+                    f'extern "{alias}Default" @no_raise @c_null(2,"xvalue*") @c_output(3,1) '
+                    f'func {summary}(int64 timeout=5000) as EventSummary',
+                    f'extern "{alias}" @no_raise @c_output(3,1) '
+                    f'func {summary}(int64 timeout, CancellationToken cancel) as EventSummary',
+                ]
+                if f"#define {alias}Default {alias}\n" not in adapter:
+                    raise ValueError("invalid IMAP summary alias: " + alias)
+            body = re.findall(rf"\b{alias}\([^;{{}}]*\)\s*\{{(.*?)^\}}", adapter, re.S | re.M)
+            if shapes != expected or len(body) != 1 or body[0].count(name + "(") != 1:
+                raise ValueError("invalid IMAP summary route: " + alias)
+            if base != "Last":
+                status = "status" if base == "Next" else "XMAIL_NEXT_ITEM"
+                check = "status != XMAIL_NEXT_ERROR" if base == "Next" else "ok"
+                if not all(token in body[0] for token in (
+                    "xl6ImapBorrowCancel(cancel, &access)", "timeout, access.raw)",
+                    f"if (!xl6ImapFinish(&access, {check})) return 0;",
+                    f"xl6ImapSummarize(&event, {status}, output);",
+                )):
+                    raise ValueError("invalid IMAP summary status or cancellation: " + alias)
+            mapping[name]["summary"] = {"member": "Client." + summary, "symbol": alias, "overloads": len(shapes)}
     constants = re.findall(r"^export const (?:c_uint|uint64) (\w+) = (\d+)$", src, re.M)
     if len(constants) != len(dict(constants)) or len(constants) != 30:
         raise ValueError("invalid IMAP session constants")
@@ -169,7 +203,7 @@ def check_selection(out, case, source):
         "client_settings", "read_local_message", "append_local_message", "watch_local_mailbox",
         "list_local_mailboxes", "manage_local_mailboxes", "search_local_flags", "organize_local_messages",
         "read_local_literal", "stream_local_header", "append_local_literal", "refresh_local_session",
-        "exchange_local_parts", "search_local_parts", "compress_local_session",
+        "exchange_local_parts", "search_local_parts", "compress_local_session", "inspect_local_status",
     }
     for mode in (("source",) if source else ("auto", "static", "dynamic")):
         record = out / case / mode / "inputs.json"

@@ -1,4 +1,5 @@
 #include "reference.h"
+#include "xlang_ximap_session.h"
 
 void ximapSampleHeap(ImapSample* sample)
 {
@@ -200,6 +201,26 @@ done:
     if (resolver && !xrtNetResolverDestroy(resolver)) passed = false;
     if (!xrtNetEngineDestroy(engine)) passed = false;
     return passed;
+}
+
+/* Use the same completed session as the xlang reader, after joining the peer. */
+int ximapLastReference(XL6ImapSession* session, size_t count, ImapSample* sample)
+{
+    ximapclient* client = session->Client;
+    ImapSample before;
+    ximapSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count; ++i) {
+        ximapresponseview reply;
+        if (!xrtImapClientLastResponse(client, &reply) ||
+            reply.Status != XIMAP_STATUS_OK || reply.Source.Size != 16) return 0;
+    }
+    double elapsed = xrtTimer() - start;
+    ximapSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return 1;
 }
 
 int ximapSettingsReference(size_t count, bool validate, ImapSample* sample)

@@ -37,6 +37,18 @@ typedef struct XL6ImapEvent {
     bool HasLiteral;
 } XL6ImapEvent;
 
+/* Value results contain no borrowed pointers or ranges into discarded bytes. */
+typedef struct XL6ImapResponseSummary {
+    int Kind, Status;
+    size_t SourceSize;
+} XL6ImapResponseSummary;
+
+typedef struct XL6ImapEventSummary {
+    int Kind, NextStatus, ResponseKind, Status;
+    size_t SourceSize, LiteralSize;
+    bool HasLiteral;
+} XL6ImapEventSummary;
+
 extern const XL6_ForeignViewDescriptorV1 xl6ImapClientPolicy;
 int xl6ImapConfigInit(XL6ImapConfig*);
 bool xl6ImapConfigValid(xvalue*, xvalue*, xstrview, const XL6ImapConfig*, xvalue*);
@@ -271,6 +283,53 @@ static inline int xl6ImapNext(XL6ImapSession* session, int64 timeout, xvalue* ca
 }
 
 #define xl6ImapNextDefault xl6ImapNext
+
+static inline int xl6ImapLastSummary(XL6ImapSession* session, XL6ImapResponseSummary* output)
+{
+    ximapresponseview response;
+    if (!xrtImapClientLastResponse(session->Client, &response)) return 0;
+    *output = (XL6ImapResponseSummary){response.Kind, response.Status, response.Source.Size};
+    return 1;
+}
+
+static inline void xl6ImapSummarize(const ximapevent* event, int status, XL6ImapEventSummary* output)
+{
+    *output = (XL6ImapEventSummary){.Kind = event->Kind, .NextStatus = status,
+        .SourceSize = event->Source.Size, .HasLiteral = event->HasLiteral};
+    if (event->Kind == XIMAP_EVENT_RESPONSE) {
+        output->ResponseKind = event->Response.Kind;
+        output->Status = event->Response.Status;
+    }
+    if (event->HasLiteral) output->LiteralSize = event->Literal.Size;
+}
+
+static inline int xl6ImapReceiveSummary(XL6ImapSession* session, int64 timeout, xvalue* cancel,
+    XL6ImapEventSummary* output)
+{
+    XL6_NativeHandleAccessV1 access = {0};
+    if (!xl6ImapBorrowCancel(cancel, &access)) return 0;
+    ximapevent event;
+    bool ok = xrtImapClientReceive(session->Client, &event, timeout, access.raw);
+    if (!xl6ImapFinish(&access, ok)) return 0;
+    xl6ImapSummarize(&event, XMAIL_NEXT_ITEM, output);
+    return 1;
+}
+
+#define xl6ImapReceiveSummaryDefault xl6ImapReceiveSummary
+
+static inline int xl6ImapNextSummary(XL6ImapSession* session, int64 timeout, xvalue* cancel,
+    XL6ImapEventSummary* output)
+{
+    XL6_NativeHandleAccessV1 access = {0};
+    if (!xl6ImapBorrowCancel(cancel, &access)) return 0;
+    ximapevent event;
+    int status = xrtImapClientNext(session->Client, &event, timeout, access.raw);
+    if (!xl6ImapFinish(&access, status != XMAIL_NEXT_ERROR)) return 0;
+    xl6ImapSummarize(&event, status, output);
+    return 1;
+}
+
+#define xl6ImapNextSummaryDefault xl6ImapNextSummary
 
 static inline int xl6ImapReadLiteral(XL6ImapSession* session, void* target, size_t size, int64 timeout,
     xvalue* cancel, size_t* output)

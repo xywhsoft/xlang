@@ -1,0 +1,1059 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/ximap/examples/inspect_local_status.xl": "891c9cdb5fb57c1fb4059c8d6cc9c36090d2c3f997936dc797df50ae59de5baf",
+    "lib/bindings/ximap/test/session_summary.xl": "433da0a2dc0980a1399fed2623dd4758a374fa40e470943fcd2f1502e4818885",
+    "lib/bindings/ximap/src/session.xl": "927114c26f006b3a91ff45c575e301876a5370c2a6a53fb94e970ce1058b60b7",
+    "lib/bindings/ximap/include/xlang_ximap_session.h": "20a4c15549ebf5e70572b316653dfcc5995fdd8317ba1492cdd623004d2fc6a5",
+    "lib/bindings/ximap/xlang.package.json": "25c9ae1899f5696cb63b57fc3ac089c49ef3dc374be2d3c296f910012b979071",
+    "lib/bindings/ximap/README.md": "766b52d7d27032c8289a532ec3bbe4a3ef6a7ecb7d8f28b6e332bcc3c2db10bb",
+    "lib/bindings/ximap/bench/reference.h": "df189d172c8afd9b3672cfed64b8740c4bb9d815ce2a1444476f8af844ac2cef",
+    "lib/bindings/ximap/bench/reference.c": "a23a34696e18550ab4101b29c1c1b28acdaccd56c73c9634ecc9e6193fb95ae4",
+    "lib/bindings/ximap/bench/session.xl": "75b5d567d5e1dad43dd381b25bfe8be8c8861c1dcffb81ec8eaaf0d2d118d5f7",
+    "tools/check_ximap.py": "f6951d127fc00115f189a20db09f9130cc94f7b42edb4a9e19d103a35db3e895",
+    "tools/check_ximap_session.py": "0c5a265e426ecdde066bd98b7a9303937718ec8ad8e486e6cef9f2b84fed5c52",
+    "tools/check_ximap_bench.py": "18b6a48f1b21a35c1159bbd252d328b6cf3143360ae9dcdf08ac904eb2189252",
+    "tools/test_check_ximap.py": "b2e95747eb2392f2ed0f5a6a86f861b7e59f38fd753f82ef4a9eabac1fc862bb",
+    "dev/extlibs/portable.lock.json": "7cf96bb5773dd44b5c8c3bac9adc3e89aed057a614059c7a352ef39f9a88abce"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "15c9bb91f1357d788da331f7a81f1a6e895b3ea07abe258005c1cf41b9678b0b",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "providers": {
+      "xmail": {
+        "dynamic": "0b18f931c647beb1076350720672ece9b1831fe5371222926db01c4ec73e0aa7",
+        "static": "f8cdcceac4401623911dc0e24153ba6365dc706cfa1d9df0097e6acf8febe1a5"
+      },
+      "ximap": {
+        "dynamic": "07c73618ebd032bf0a20d1ae3dcce770c922fa10f139a158f0f7327667ad5961",
+        "static": "1442b8a5a58f94700f0a69425033be46ad35bff05bca901866179e6e2771ba21"
+      }
+    },
+    "jit": 36,
+    "standalone": 36,
+    "toolTests": 39,
+    "shared": {
+      "static": "fab1ada9e47b7631f28b7faa37432050af2f5b23f9872cd59cb41c52869fe719",
+      "dynamic": "ba192b6f64731f474585597ec49e043ad4661dab5728b59f2d8a816a990a911e"
+    },
+    "costs": {
+      "static": {
+        "init": {
+          "cold": {
+            "c": [
+              8.60001,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              9.70002,
+              0.0,
+              0.0
+            ]
+          },
+          "warm": {
+            "c": [
+              0.08698,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              0.30521,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "auth": {
+          "cold": {
+            "c": [
+              1.50001,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              2.00002,
+              0.0,
+              0.0
+            ]
+          },
+          "warm": {
+            "c": [
+              0.01927,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              0.15208,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "noop": {
+          "cold": {
+            "c": [
+              111.49998,
+              29.0,
+              0.0
+            ],
+            "xlang": [
+              116.30001,
+              27.0,
+              0.0
+            ]
+          },
+          "warm": {
+            "c": [
+              139.89062,
+              26.69792,
+              0.0
+            ],
+            "xlang": [
+              115.73073,
+              28.52083,
+              0.0
+            ]
+          },
+          "warmRangeUs": {
+            "c": [
+              99.3865,
+              398.6224
+            ],
+            "xlang": [
+              101.6849,
+              173.3505
+            ]
+          }
+        },
+        "noop-summary": {
+          "cold": {
+            "c": [
+              101.70002,
+              29.0,
+              0.0
+            ],
+            "xlang": [
+              131.80001,
+              26.0,
+              0.0
+            ]
+          },
+          "warm": {
+            "c": [
+              254.90052,
+              26.23958,
+              0.0
+            ],
+            "xlang": [
+              139.81042,
+              26.0625,
+              0.0
+            ]
+          },
+          "warmRangeUs": {
+            "c": [
+              96.8974,
+              452.8609
+            ],
+            "xlang": [
+              109.6469,
+              379.1563
+            ]
+          }
+        },
+        "last": {
+          "cold": {
+            "c": [
+              0.90001,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              8.60001,
+              1.0,
+              0.0
+            ]
+          },
+          "warm": {
+            "c": [
+              0.06979,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              2.26667,
+              1.0,
+              0.0
+            ]
+          }
+        },
+        "last-summary": {
+          "cold": {
+            "c": [
+              1.00001,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              2.50002,
+              0.0,
+              0.0
+            ]
+          },
+          "warm": {
+            "c": [
+              0.07031,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              0.56823,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      },
+      "dynamic": {
+        "init": {
+          "cold": {
+            "c": [
+              11.20003,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              12.79998,
+              0.0,
+              0.0
+            ]
+          },
+          "warm": {
+            "c": [
+              0.08698,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              0.29896,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "auth": {
+          "cold": {
+            "c": [
+              2.60002,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              2.80002,
+              0.0,
+              0.0
+            ]
+          },
+          "warm": {
+            "c": [
+              0.025,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              0.16354,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "noop": {
+          "cold": {
+            "c": [
+              108.50001,
+              27.0,
+              0.0
+            ],
+            "xlang": [
+              113.39999,
+              24.0,
+              0.0
+            ]
+          },
+          "warm": {
+            "c": [
+              256.76927,
+              26.69792,
+              0.0
+            ],
+            "xlang": [
+              120.30417,
+              26.81771,
+              0.0
+            ]
+          },
+          "warmRangeUs": {
+            "c": [
+              107.4214,
+              751.3802
+            ],
+            "xlang": [
+              112.5464,
+              221.125
+            ]
+          }
+        },
+        "noop-summary": {
+          "cold": {
+            "c": [
+              106.6,
+              27.0,
+              0.0
+            ],
+            "xlang": [
+              125.90003,
+              23.0,
+              0.0
+            ]
+          },
+          "warm": {
+            "c": [
+              192.71042,
+              26.13021,
+              0.0
+            ],
+            "xlang": [
+              119.11562,
+              26.43229,
+              0.0
+            ]
+          },
+          "warmRangeUs": {
+            "c": [
+              98.7875,
+              357.0198
+            ],
+            "xlang": [
+              108.2177,
+              574.1052
+            ]
+          }
+        },
+        "last": {
+          "cold": {
+            "c": [
+              1.40001,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              8.3,
+              1.0,
+              0.0
+            ]
+          },
+          "warm": {
+            "c": [
+              0.08073,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              2.26354,
+              1.0,
+              0.0
+            ]
+          }
+        },
+        "last-summary": {
+          "cold": {
+            "c": [
+              1.50001,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              2.89996,
+              0.0,
+              0.0
+            ]
+          },
+          "warm": {
+            "c": [
+              0.0776,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              0.53958,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      }
+    },
+    "mailBaseline": {
+      "xpop3": {
+        "sha256": {
+          "reference.c": "26359d92d7bf96793e53bf2407fb416f6e94ec3b5f122e3e8c35dd843d64771c",
+          "reference.h": "446b69afbd1c424c07ec9c66b7d3e6043c49ee2aa83e9f1204d04ef111637fa3",
+          "session.xl": "af40019faf66e827a90e3f703314845bcc964995749944c6e792b787aebab7c3"
+        },
+        "costs": {
+          "static": {
+            "init": {
+              "cold": {
+                "c": [
+                  9.19995,
+                  0.0,
+                  0.0
+                ],
+                "xlang": [
+                  9.60001,
+                  0.0,
+                  0.0
+                ]
+              },
+              "warm": {
+                "c": [
+                  0.08281,
+                  0.0,
+                  0.0
+                ],
+                "xlang": [
+                  0.27969,
+                  0.0,
+                  0.0
+                ]
+              }
+            },
+            "auth": {
+              "cold": {
+                "c": [
+                  1.70001,
+                  0.0,
+                  0.0
+                ],
+                "xlang": [
+                  2.10002,
+                  0.0,
+                  0.0
+                ]
+              },
+              "warm": {
+                "c": [
+                  0.02109,
+                  0.0,
+                  0.0
+                ],
+                "xlang": [
+                  0.15859,
+                  0.0,
+                  0.0
+                ]
+              }
+            },
+            "totals": {
+              "cold": {
+                "c": [
+                  73.70004,
+                  19.0,
+                  0.0
+                ],
+                "xlang": [
+                  81.29998,
+                  13.0,
+                  0.0
+                ]
+              },
+              "warm": {
+                "c": [
+                  218.29687,
+                  19.0,
+                  0.0
+                ],
+                "xlang": [
+                  550.88828,
+                  19.0,
+                  0.0
+                ]
+              },
+              "warmRangeUs": {
+                "c": [
+                  76.1688,
+                  4192.0031
+                ],
+                "xlang": [
+                  73.157,
+                  1319.0727
+                ]
+              }
+            }
+          },
+          "dynamic": {
+            "init": {
+              "cold": {
+                "c": [
+                  9.80002,
+                  0.0,
+                  0.0
+                ],
+                "xlang": [
+                  10.69997,
+                  0.0,
+                  0.0
+                ]
+              },
+              "warm": {
+                "c": [
+                  0.08828,
+                  0.0,
+                  0.0
+                ],
+                "xlang": [
+                  0.28281,
+                  0.0,
+                  0.0
+                ]
+              }
+            },
+            "auth": {
+              "cold": {
+                "c": [
+                  2.00002,
+                  0.0,
+                  0.0
+                ],
+                "xlang": [
+                  2.59996,
+                  0.0,
+                  0.0
+                ]
+              },
+              "warm": {
+                "c": [
+                  0.02656,
+                  0.0,
+                  0.0
+                ],
+                "xlang": [
+                  0.1625,
+                  0.0,
+                  0.0
+                ]
+              }
+            },
+            "totals": {
+              "cold": {
+                "c": [
+                  90.70005,
+                  19.0,
+                  0.0
+                ],
+                "xlang": [
+                  95.89997,
+                  16.0,
+                  0.0
+                ]
+              },
+              "warm": {
+                "c": [
+                  78.37891,
+                  19.0,
+                  0.0
+                ],
+                "xlang": [
+                  85.22891,
+                  19.0,
+                  0.0
+                ]
+              },
+              "warmRangeUs": {
+                "c": [
+                  74.0344,
+                  894.7211
+                ],
+                "xlang": [
+                  77.2156,
+                  1227.3664
+                ]
+              }
+            }
+          }
+        }
+      },
+      "xsmtp": {
+        "sha256": {
+          "reference.c": "e0c81ffb1a31f81a287a630dfb3768454705ac03756c150bbac6baa11a088f39",
+          "reference.h": "6b99d74f23cbf1d44be884deab7c1e1cd1a88f7b79379526449223a727eb4304",
+          "session.xl": "306eaddc7c04d2d75f3207ccc66c3dfd7db7c4b017a651c0f1c10eec77eb6a87"
+        },
+        "costs": {
+          "static": {
+            "init": {
+              "cold": {
+                "c": [
+                  9.99996,
+                  0.0,
+                  0.0
+                ],
+                "xlang": [
+                  11.49997,
+                  0.0,
+                  0.0
+                ]
+              },
+              "warm": {
+                "c": [
+                  0.08906,
+                  0.0,
+                  0.0
+                ],
+                "xlang": [
+                  0.33047,
+                  0.0,
+                  0.0
+                ]
+              }
+            },
+            "auth": {
+              "cold": {
+                "c": [
+                  1.50001,
+                  0.0,
+                  0.0
+                ],
+                "xlang": [
+                  2.39996,
+                  0.0,
+                  0.0
+                ]
+              },
+              "warm": {
+                "c": [
+                  0.02188,
+                  0.0,
+                  0.0
+                ],
+                "xlang": [
+                  0.15938,
+                  0.0,
+                  0.0
+                ]
+              }
+            },
+            "noop": {
+              "cold": {
+                "c": [
+                  96.70004,
+                  16.0,
+                  0.0
+                ],
+                "xlang": [
+                  117.00002,
+                  18.0,
+                  0.0
+                ]
+              },
+              "warm": {
+                "c": [
+                  134.91641,
+                  18.97656,
+                  0.0
+                ],
+                "xlang": [
+                  354.41953,
+                  18.95312,
+                  0.0
+                ]
+              },
+              "warmRangeUs": {
+                "c": [
+                  73.7477,
+                  2936.7258
+                ],
+                "xlang": [
+                  79.032,
+                  854.8914
+                ]
+              }
+            }
+          },
+          "dynamic": {
+            "init": {
+              "cold": {
+                "c": [
+                  10.60002,
+                  0.0,
+                  0.0
+                ],
+                "xlang": [
+                  11.89997,
+                  0.0,
+                  0.0
+                ]
+              },
+              "warm": {
+                "c": [
+                  0.08281,
+                  0.0,
+                  0.0
+                ],
+                "xlang": [
+                  0.3,
+                  0.0,
+                  0.0
+                ]
+              }
+            },
+            "auth": {
+              "cold": {
+                "c": [
+                  2.30002,
+                  0.0,
+                  0.0
+                ],
+                "xlang": [
+                  2.70002,
+                  0.0,
+                  0.0
+                ]
+              },
+              "warm": {
+                "c": [
+                  0.025,
+                  0.0,
+                  0.0
+                ],
+                "xlang": [
+                  0.15859,
+                  0.0,
+                  0.0
+                ]
+              }
+            },
+            "noop": {
+              "cold": {
+                "c": [
+                  103.10003,
+                  13.0,
+                  0.0
+                ],
+                "xlang": [
+                  115.80001,
+                  17.0,
+                  0.0
+                ]
+              },
+              "warm": {
+                "c": [
+                  337.19688,
+                  19.0,
+                  0.0
+                ],
+                "xlang": [
+                  477.72656,
+                  18.95312,
+                  0.0
+                ]
+              },
+              "warmRangeUs": {
+                "c": [
+                  73.3344,
+                  1706.8148
+                ],
+                "xlang": [
+                  79.3555,
+                  2041.2164
+                ]
+              }
+            }
+          }
+        }
+      },
+      "ximap": {
+        "sha256": {
+          "reference.c": "ef13fa39eb8725f4469ca6a3df0a7b1719b74e11f2a05292253f30582ee1c274",
+          "reference.h": "df1a61d1a53d8a327ef5123b4aa773e26263e5411bcd5b31c5cc09fe7dd54362",
+          "session.xl": "1d511b199a355570ee386eb7afa51815ff00ae3aa59d08018bcad2e0dd09c863"
+        },
+        "costs": {
+          "static": {
+            "init": {
+              "cold": {
+                "c": [
+                  9.10001,
+                  0.0,
+                  0.0
+                ],
+                "xlang": [
+                  9.70002,
+                  0.0,
+                  0.0
+                ]
+              },
+              "warm": {
+                "c": [
+                  0.08438,
+                  0.0,
+                  0.0
+                ],
+                "xlang": [
+                  0.28281,
+                  0.0,
+                  0.0
+                ]
+              }
+            },
+            "auth": {
+              "cold": {
+                "c": [
+                  2.90002,
+                  0.0,
+                  0.0
+                ],
+                "xlang": [
+                  3.70003,
+                  0.0,
+                  0.0
+                ]
+              },
+              "warm": {
+                "c": [
+                  0.02109,
+                  0.0,
+                  0.0
+                ],
+                "xlang": [
+                  0.16719,
+                  0.0,
+                  0.0
+                ]
+              }
+            },
+            "noop": {
+              "cold": {
+                "c": [
+                  104.50004,
+                  29.0,
+                  0.0
+                ],
+                "xlang": [
+                  116.30001,
+                  27.0,
+                  0.0
+                ]
+              },
+              "warm": {
+                "c": [
+                  426.19375,
+                  28.30469,
+                  0.0
+                ],
+                "xlang": [
+                  127.30313,
+                  28.01562,
+                  0.0
+                ]
+              },
+              "warmRangeUs": {
+                "c": [
+                  109.5547,
+                  2736.0508
+                ],
+                "xlang": [
+                  104.1141,
+                  757.8344
+                ]
+              }
+            }
+          },
+          "dynamic": {
+            "init": {
+              "cold": {
+                "c": [
+                  13.10004,
+                  0.0,
+                  0.0
+                ],
+                "xlang": [
+                  13.09998,
+                  0.0,
+                  0.0
+                ]
+              },
+              "warm": {
+                "c": [
+                  0.08828,
+                  0.0,
+                  0.0
+                ],
+                "xlang": [
+                  0.27344,
+                  0.0,
+                  0.0
+                ]
+              }
+            },
+            "auth": {
+              "cold": {
+                "c": [
+                  2.39996,
+                  0.0,
+                  0.0
+                ],
+                "xlang": [
+                  2.60002,
+                  0.0,
+                  0.0
+                ]
+              },
+              "warm": {
+                "c": [
+                  0.02578,
+                  0.0,
+                  0.0
+                ],
+                "xlang": [
+                  0.16719,
+                  0.0,
+                  0.0
+                ]
+              }
+            },
+            "noop": {
+              "cold": {
+                "c": [
+                  116.69996,
+                  25.0,
+                  0.0
+                ],
+                "xlang": [
+                  128.99999,
+                  30.0,
+                  0.0
+                ]
+              },
+              "warm": {
+                "c": [
+                  259.53203,
+                  27.47656,
+                  0.0
+                ],
+                "xlang": [
+                  126.97813,
+                  29.32812,
+                  0.0
+                ]
+              },
+              "warmRangeUs": {
+                "c": [
+                  110.9648,
+                  3731.1813
+                ],
+                "xlang": [
+                  100.7445,
+                  365.3109
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "scope": "IMAP status and length values with no output bytes. Last response tests after logout and peer completion. Separate baseline POP3, SMTP and IMAP sessions use live loopback, subject to scheduling and peer allocation noise. Medians in microseconds and XRT allocations, reallocations. Windows x64 only. Linux verification is tracked separately.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "event329/audit1/probe.c": "af679f69eda55dd0c3b3e8944b7a9efdaed3eb6ede04b85e40b29ec821eaf0a6",
+    "event329/audit1/report.json": "a71dd2a4e1c3750c8d6f2d1776de1a6a51c9b24f33c796b5b7589519de442794",
+    "event329/bench2dynamic/auth/report.json": "590e763da3ad45ec4cb81d2d4bba16cc929bc71ec9095d89101b2a20736c032c",
+    "event329/bench2dynamic/auth/samples.jsonl": "14968232efff644bf8e498d89b9176165662fd337af8927f98f019106dfd8e41",
+    "event329/bench2dynamic/init/report.json": "72c0dde98156e40c820714dbc3a961c57c958c9caab2b1ed093383e0c0a5550c",
+    "event329/bench2dynamic/init/samples.jsonl": "d4d2159787d20db049619891c2f0faf4f82fc4b2c4eee2bc2ac9cd2d1f7d9fc7",
+    "event329/bench2dynamic/last/report.json": "f70f9a749764a0bb239af105dc7a621d4397de4110ac72a6054ea0ecc3b3ff79",
+    "event329/bench2dynamic/last/samples.jsonl": "3ed76a328c503fd515972f4c1bb7cc888ae7deb807976a17a2631791ab35a693",
+    "event329/bench2dynamic/last-summary/report.json": "ea2e02d09e522e6d0f68829fe827f8f25434d1f73e4ed8d36de017f722440212",
+    "event329/bench2dynamic/last-summary/samples.jsonl": "7b3c6fb4635fb3957879a9cebdfc9e63f9caac9b4ce5cfd3cfeacd93db4c84ac",
+    "event329/bench2dynamic/noop/report.json": "038e02bca6040d6b5722bc484c384fde78b6e012414039ae326f8fd39b745fcd",
+    "event329/bench2dynamic/noop/samples.jsonl": "a6b329fe8e7a89affc9cdc4b00d6496f9fdfa2bc7e834e1bb52ec8e78917e1b4",
+    "event329/bench2dynamic/noop-summary/report.json": "c67c1588c35f6fd95f12655495e4ab1c89af296740d40ec14e53936e210f3039",
+    "event329/bench2dynamic/noop-summary/samples.jsonl": "270e78dbd1e68e0ab66809e0797bfa3f66dea29907a2ab3a9a0114aae2f160e1",
+    "event329/bench2static/auth/report.json": "3c999209124eb81234ef80f6ef43f0c5312c9f46e1e20821f97aa45129bae397",
+    "event329/bench2static/auth/samples.jsonl": "ff8fb71451ba6c385fa8b68571b4ed2f6bd3c4fe3c3d194372139f57c93aa8ea",
+    "event329/bench2static/init/report.json": "fb9e287488ca87a0e6d49fe70c54aff29e24b71c2547d24847e28599e06fa843",
+    "event329/bench2static/init/samples.jsonl": "ec843a4ea099fe5a3bd511c2385c5ad7a260693e7077371aabd4a02f1da89925",
+    "event329/bench2static/last/report.json": "f287d532687f58d24f8d817de9fe35731727f949bc05b638b022f5a8ffd5025e",
+    "event329/bench2static/last/samples.jsonl": "674f348308b9c6a31840aa0f5e713075a7be554d8830581ba542241c12f382d2",
+    "event329/bench2static/last-summary/report.json": "5b06222b0b37c9364285bf119bbd256c45f82c28be9b47fd7dbc7de63748e550",
+    "event329/bench2static/last-summary/samples.jsonl": "738d27b6883c3f3e25c749f80ab6e86dd8e327c11097feafde95075217683d6d",
+    "event329/bench2static/noop/report.json": "06017b212bb84f46a674a83963242f455809c3ca970e84126fd2bddbd3baa591",
+    "event329/bench2static/noop/samples.jsonl": "eac1ed55286f48185ae4577ab6951959af6f2677d34aada5797925c0a1f3f719",
+    "event329/bench2static/noop-summary/report.json": "9da10bc2bb90ffce61e9c6b7d37946f47af363f483641914af34bf01ff230e9e",
+    "event329/bench2static/noop-summary/samples.jsonl": "f43d369b07cb368e944af930223057d6185395b93a30343b226aa0d12a2e9305",
+    "event329/matrix.py": "b87631aa14a3b845af3cc0b9214d4a85d4d8408a58cfff0a85e7f3cd60bcba26",
+    "event329/matrix1/native/report.json": "1eaef3232b3a767e5bdba1535325a4f7351ba3da878aaccd9b68512689b38ca7",
+    "event329/matrix1/plain/report.json": "f0505dfeadc91ff0a74a727b50ded636666454e205498772d77584e1ccb001ce",
+    "event329/matrix1.log": "055d2e4726aada0693c7e1ce80d2541ca1af9454683c110c22e6eea8a6880ebc",
+    "event329/module1/report.json": "a853caedda977797c8709d857ecad1b05cb992cb0d638edbe12f1e4484487e8b",
+    "event329/units1.log": "f4ab5d0fe5c13b8e82e6dc96a7902ff783d553c570ab6cee69ea6b57843362aa",
+    "imap328/bench1dynamic/auth/report.json": "d9bc66731b158aa0cfb3644b4ff8902421c32842b90d7a34b19772b237f58d9a",
+    "imap328/bench1dynamic/auth/samples.jsonl": "abb0ce0032f9271244d50aba076657459af34a5f0defff3fdde915b251e80c58",
+    "imap328/bench1dynamic/init/report.json": "d1a023fde1a10a22b2dece12a754a3c87ed5eb303a2f97ca33432eebb3580d13",
+    "imap328/bench1dynamic/init/samples.jsonl": "012d1bb07f526072a7b11e012ab38d14a3af9c39683f23c2f284f615972adedd",
+    "imap328/bench1dynamic/noop/report.json": "c7fb371f46fa242a2d5b1a388d54e1c63bfb3f9e0ceb2d770e5dd1e8f9185384",
+    "imap328/bench1dynamic/noop/samples.jsonl": "0c4ba76af4c546aa311f80cea4c93d6ae87385663dfd7f6d7f40fe2085aecf96",
+    "imap328/bench1static/auth/report.json": "5a5dce0cd6c18e4efca2599a7f10d865e120090a72d3d868bfdfdffff4d55064",
+    "imap328/bench1static/auth/samples.jsonl": "99d6e6b19bc6ca4d68e07fd53be2088c645baeb8348bcfc636226c0f0e7e095a",
+    "imap328/bench1static/init/report.json": "e4e3301c48b231ad2791cc64744df62561e2ef905f3d5d015744600d294268ae",
+    "imap328/bench1static/init/samples.jsonl": "2e73d70fa806865ba70b1ee51f08634dafb8171432fc8166b6e2ec51231e1952",
+    "imap328/bench1static/noop/report.json": "93925cfb1f52e1d1bed977f547721f9a3fd77a626fe82f7b0836c196a49474d7",
+    "imap328/bench1static/noop/samples.jsonl": "1600cc30e018b0520724f49850bf06580736cde0354118b9eb7890a2c0c887f6",
+    "imap328/candidate/lib/bindings/ximap/bench/reference.c": "ef13fa39eb8725f4469ca6a3df0a7b1719b74e11f2a05292253f30582ee1c274",
+    "imap328/candidate/lib/bindings/ximap/bench/reference.h": "df1a61d1a53d8a327ef5123b4aa773e26263e5411bcd5b31c5cc09fe7dd54362",
+    "imap328/candidate/lib/bindings/ximap/bench/session.xl": "1d511b199a355570ee386eb7afa51815ff00ae3aa59d08018bcad2e0dd09c863",
+    "pop326/bench1dynamic/auth/report.json": "96da1ccfa4f4080fb32055e45daca06aacb26e3399c9d8fd803e4e320f9f473f",
+    "pop326/bench1dynamic/auth/samples.jsonl": "3bfbb6867190567979fb142f085d8e311006cbc3a163b48b40ac709561789f24",
+    "pop326/bench1dynamic/init/report.json": "a8c9e5da45575993e8e6072c212064a1fbe2a566cfa593d6d56a4b146621af04",
+    "pop326/bench1dynamic/init/samples.jsonl": "a60a98c7dac9823391cfc7dc47e4c96aa3dac032650d964304e6f8959f445bde",
+    "pop326/bench1dynamic/totals/report.json": "dce2d98c599681929506ebb8d3199027b69bee7be6060c32f76f795937721a3a",
+    "pop326/bench1dynamic/totals/samples.jsonl": "abf84af014d30bea815be896946254025757f1059c540f70c7d1c0f97fbcbeb4",
+    "pop326/bench1static/auth/report.json": "740a81ef3110c424181a215315dd932d4a150778ec0b025f561bf4e5d99af758",
+    "pop326/bench1static/auth/samples.jsonl": "60231ef5ccab43c7927e150e72666e2a5a9b3dc7c90dc4dc3a9957ec809c6351",
+    "pop326/bench1static/init/report.json": "75f8c00a6c7cac5aa0b7318c7bfebae8d90db5f8d93a67a5496931d30b113cea",
+    "pop326/bench1static/init/samples.jsonl": "3a5234c21c4cd61a8af02f0f712da86d40dd79b8edb808f03629c4755ba43b8f",
+    "pop326/bench1static/totals/report.json": "e0f4719fb69d8e4f2205452dfe563b845172bff4564856bb6654b4ca80801fc5",
+    "pop326/bench1static/totals/samples.jsonl": "b4a3ac1163e78ad8df711447053dd4e4e70847d015adf0b510896c54d6be7109",
+    "pop326/candidate/lib/bindings/xpop3/bench/reference.c": "26359d92d7bf96793e53bf2407fb416f6e94ec3b5f122e3e8c35dd843d64771c",
+    "pop326/candidate/lib/bindings/xpop3/bench/reference.h": "446b69afbd1c424c07ec9c66b7d3e6043c49ee2aa83e9f1204d04ef111637fa3",
+    "pop326/candidate/lib/bindings/xpop3/bench/session.xl": "af40019faf66e827a90e3f703314845bcc964995749944c6e792b787aebab7c3",
+    "smtp327/bench1dynamic/auth/report.json": "5d3b3b4a6ec3ad31117c5248576e0fa5ae44f0bfb594e798ae6a291247407ed2",
+    "smtp327/bench1dynamic/auth/samples.jsonl": "398db52f042302253f27cf75ade7b59c728c0d31c6a39027ef6499902f0b4be3",
+    "smtp327/bench1dynamic/init/report.json": "beaf41addeff6bec5415155c7d4546783cdfbdbaa0295d197ee1d945c9478418",
+    "smtp327/bench1dynamic/init/samples.jsonl": "71b516244c69bc8a99d0a87ed09aeac0218548e3dee9d65dd4b38b274242a19a",
+    "smtp327/bench1dynamic/noop/report.json": "5413629114bb1062760f58eac998ec93e326aa318b3494b9e7a40475042a65f2",
+    "smtp327/bench1dynamic/noop/samples.jsonl": "5f61d309fcf48a791b83183cd3e4d39801046aa8126af8b43c8fe09346e62372",
+    "smtp327/bench1static/auth/report.json": "cd80b5f686d68af0abd69f74150ee4300ff9c9f850f46b1864d2fb1a6acd4dc0",
+    "smtp327/bench1static/auth/samples.jsonl": "275e7cd31c675247942ef1090d9f419928c0a8aa8185a05464c88d8b9347aa11",
+    "smtp327/bench1static/init/report.json": "b8745086a4c252895ec39ee1c3f6af731111e057e0647f2bf468cab03923f89c",
+    "smtp327/bench1static/init/samples.jsonl": "3db71d0e1f72dea99827a41f6afbdeb723e49b69a530bfb4e7669f8ad1f8ca9c",
+    "smtp327/bench1static/noop/report.json": "4eb5c685b986e0f234f791bdcdcbab99c201dd8f3c39a63f9a9d46d1bd85cb27",
+    "smtp327/bench1static/noop/samples.jsonl": "1ab3098db9a0491239cb83648350d3cd2dfc82a0d9e7195d4a1bfe8d3f8a2a3b",
+    "smtp327/candidate/lib/bindings/xsmtp/bench/reference.c": "e0c81ffb1a31f81a287a630dfb3768454705ac03756c150bbac6baa11a088f39",
+    "smtp327/candidate/lib/bindings/xsmtp/bench/reference.h": "6b99d74f23cbf1d44be884deab7c1e1cd1a88f7b79379526449223a727eb4304",
+    "smtp327/candidate/lib/bindings/xsmtp/bench/session.xl": "306eaddc7c04d2d75f3207ccc66c3dfd7db7c4b017a651c0f1c10eec77eb6a87"
+  }
+}

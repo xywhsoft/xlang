@@ -4,7 +4,7 @@ from check_xhttp_server_bench import measure_installed, run_cli
 from check_ximap import PACKAGE, PEERS, check_installed
 
 
-WORKLOADS = {"session": ("init", "auth", "noop"),
+WORKLOADS = {"session": ("init", "auth", "noop", "noop-summary", "last", "last-summary"),
              "write": ("query", "reuse"),
              "wire": ("reply", "buffer", "literal", "code", "number", "miss", "cursor",
                       "atom", "sequence", "lookup", "quote", "command", "binary", "invalid",

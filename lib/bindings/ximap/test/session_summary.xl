@@ -1,0 +1,111 @@
+import "ximap" as imap
+import "xmail" as mail
+import concurrent
+
+func readMailbox(imap.Client client)
+    auto token = CancellationSource().token
+    auto caps = client.lastSummary()
+    auto full, line = client.lastResponse()
+    assert caps.Kind == full.Kind and caps.Status == full.Status
+    assert caps.SourceSize == c_size(line.length)
+    bool rejected = false
+    try
+        auto missing = client.nextSummary(15000, token)
+    catch Error failure
+        rejected = failure.domain == "xrt.mail"
+    end
+    assert rejected
+    client.send("C1", "NOOP")
+    auto update = client.receiveSummary()
+    assert update.ResponseKind == imap.XIMAP_RESPONSE_UNTAGGED
+    assert update.SourceSize == 10 and update.NextStatus == mail.XMAIL_NEXT_ITEM
+    auto completed = client.receiveSummary(15000, token)
+    assert completed.ResponseKind == imap.XIMAP_RESPONSE_TAGGED and completed.Status == imap.XIMAP_STATUS_OK
+    assert completed.SourceSize == 10 and completed.LiteralSize == 0 and not completed.HasLiteral
+
+    auto box = client.select("INBOX")
+    assert box.Exists == 3
+    client.beginFetch("1", "BODY.PEEK[]", false)
+    auto first = client.nextSummary(15000, token)
+    assert first.Kind == imap.XIMAP_EVENT_RESPONSE and first.HasLiteral and first.LiteralSize == 4
+    assert client.literalRemaining == first.LiteralSize
+    auto chunk = Buffer(4)
+    assert chunk.resize(4)
+    assert client.readLiteral(chunk) == c_size(4) and chunk.toBytes() == b"a\x00\xffb"
+    auto tail = client.nextSummary()
+    assert tail.Kind == imap.XIMAP_EVENT_FRAGMENT and tail.SourceSize == 1
+    assert tail.ResponseKind == 0 and tail.Status == 0 and not tail.HasLiteral and tail.LiteralSize == 0
+    auto final = client.nextSummary()
+    assert final.NextStatus == mail.XMAIL_NEXT_END and final.Status == imap.XIMAP_STATUS_OK
+    client.begin("NOOP")
+    auto refused = client.nextSummary()
+    assert refused.NextStatus == mail.XMAIL_NEXT_END and refused.Status == imap.XIMAP_STATUS_NO
+    assert client.lastSummary().Status == imap.XIMAP_STATUS_NO
+    client.logout()
+    assert first.LiteralSize == 4 and completed.Status == imap.XIMAP_STATUS_OK
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(data) == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 15000) == NetStatus.ok
+end
+
+func expect(TcpStream peer, bytes wire)
+    bytes data = b""
+    while data.length < wire.length
+        auto chunk = peer.recv(wire.length - data.length, 15000)
+        assert chunk.length > 0
+        data = data + chunk
+    end
+    assert data == wire
+end
+
+func exchange(TcpStream peer, bytes command, bytes response)
+    expect(peer, command + b"\r\n")
+    send(peer, response + b"\r\n")
+end
+
+func server(TcpListener listener) as int
+    auto peer = listener.accept(15000)
+    try
+        send(peer, b"* PREAUTH ready\r\n")
+        exchange(peer, b"A00000001 CAPABILITY", b"* CAPABILITY IMAP4rev1\r\nA00000001 OK caps")
+        exchange(peer, b"C1 NOOP", b"* 3 EXISTS\r\nC1 OK done")
+        exchange(peer, b"A00000002 SELECT \"INBOX\"", b"* 3 EXISTS\r\nA00000002 OK [READ-WRITE] selected")
+        exchange(peer, b"A00000003 FETCH 1 BODY.PEEK[]", b"* 1 FETCH (BODY[] {4}\r\na\x00\xffb)\r\nA00000003 OK fetched")
+        exchange(peer, b"A00000004 NOOP", b"A00000004 NO refused")
+        exchange(peer, b"A00000005 LOGOUT", b"* BYE closing\r\nA00000005 OK bye")
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto resolver = NetResolver()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        auto worker = thread(func() as int
+            return server(listener)
+        end)
+        auto cfg = imap.clientConfigInit()
+        cfg.Port = c_ushort(listener.localAddress().port)
+        auto client = imap.Client.open(engine, resolver, "127.0.0.1", cfg)
+        try
+            readMailbox(client)
+        finally
+            client.release()
+        end
+        assert worker.waitTimeout(15000) and worker.wait() and worker.exitCode() == 0
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(15000)
+        engine.close()
+        assert engine.wait(15000)
+    end
+    println("ximap summaries preserve status, literal lengths and completion without response bytes")
+    return 0
+end

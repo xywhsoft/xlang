@@ -681,7 +681,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "0768c80d60d5a3aac51c38590b7fb468e2b209205405b992cbc8b73e70d19e6c",
+      "sha256": "7b672ab6c8d74c384c1ee48c2146eb831cb25d140eaf91e92a9db14f1710dc14",
       "version": "1.0.0"
     },
     "xjwt": {

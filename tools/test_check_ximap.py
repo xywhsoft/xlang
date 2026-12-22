@@ -77,6 +77,9 @@ class SessionMapping(unittest.TestCase):
         table = inventory(body.split("#if defined(XIMAP_IMPLEMENTATION) && !defined(XIMAP_IMPLEMENTATION_ONCE)")[0])
         self.assertEqual(set(mapping), set(table["functions"]) - set(wire(table["functions"])))
         self.assertEqual(len(mapping), 65)
+        self.assertEqual(mapping["xrtImapClientReceive"]["summary"]["overloads"], 2)
+        self.assertEqual(mapping["xrtImapClientNext"]["summary"]["member"], "Client.nextSummary")
+        self.assertEqual(mapping["xrtImapClientLastResponse"]["summary"]["member"], "Client.lastSummary")
         self.assertEqual(len(constants), 30)
         self.assertEqual(constants["XIMAP_APPEND_LIMIT_UNKNOWN"], (1 << 64) - 1)
         self.assertEqual(mapping["xrtImapClientContinue"]["member"], "Client.continueCommand")
@@ -96,6 +99,12 @@ class SessionMapping(unittest.TestCase):
                     ("native/session.c", "attempt.Cancel = access.raw", "attempt.Cancel = NULL"),
                     ("include/xlang_ximap_session.h", "size != options->Size", "false"),
                     ("include/xlang_ximap_session.h", "xl6ImapRange(event->Source.Data", "xl6ImapRange(NULL"),
+                    ("include/xlang_ximap_session.h", "output->LiteralSize = event->Literal.Size;",
+                     "output->LiteralSize = event->Source.Size;"),
+                    ("include/xlang_ximap_session.h", "xl6ImapSummarize(&event, status, output);",
+                     "xl6ImapSummarize(&event, XMAIL_NEXT_ITEM, output);"),
+                    ("src/session.xl", "func receiveSummary(int64 timeout, CancellationToken cancel)",
+                     "func receiveSummary(int64 timeout)"),
                     ("src/session.xl", '@c_output_view(4,"bytes")', '@c_output_view(4,"string")'),
                     ("src/session.xl", "@c_array_span_field(", "@c_array_field("),
                     ("native/session.c", "cfg->Net.TlsTimeout =", "cfg->Net.WriteChunk ="),

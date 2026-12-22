@@ -1,6 +1,6 @@
 # ximap 解析响应、收取邮件与管理邮箱
 
-安装配套的 `xmail` 和 `ximap` 后，在 SDK 根目录运行以下命令。前 14 课不连接服务器，后 14 课各自启动本机教学服务器。无需外部邮箱和账号。
+安装配套的 `xmail` 和 `ximap` 后，在 SDK 根目录运行以下命令。前 14 课不连接服务器，后 15 课各自启动本机教学服务器。无需外部邮箱和账号。
 
 | 顺序 | 运行命令 | 练习内容 | 预期输出 |
 | --- | --- | --- | --- |
@@ -32,6 +32,7 @@
 | 26 | `./xl run extlibs/ximap/examples/exchange_local_parts.xl` | 处理继续提示与取消，分开发送命令和字节 | `2 3` |
 | 27 | `./xl run extlibs/ximap/examples/search_local_parts.xl` | 从多项搜索条件构造命令 | `* SEARCH 1 3` |
 | 28 | `./xl run extlibs/ximap/examples/compress_local_session.xl` | 协商 DEFLATE 并读取压缩响应 | `A00000003 OK compressed` |
+| 29 | `./xl run extlibs/ximap/examples/inspect_local_status.xl` | 按值读取响应状态、字节数和完成标记 | `10 10 true` |
 
 ## 从连接到退出
 
@@ -41,6 +42,12 @@
 4. 阻塞操作默认超时 5000 毫秒，可传入超时和 `CancellationToken`。一个会话按顺序执行命令。正常结束时调用 `logout()`，出错时可用 `abort()`。在 `finally` 中调用 `release()` 释放客户端，随后关闭网络引擎。
 
 ## 读取事件和正文
+
+只检查状态与长度时，使用 [响应摘要](examples/inspect_local_status.xl)。摘要按值返回，后续读取或释放会话均不会改变它。
+
+- `lastSummary()` 查看最近一条响应的 `Kind`、`Status` 和 `SourceSize`，不收取新数据。
+- `receiveSummary()` 与 `receive()` 一样读一个事件。自动分配标签的命令使用 `nextSummary()`，根据 `NextStatus` 判断命令是否结束。两者都支持超时和取消令牌。完成时仍须检查 `Status`，服务器也可能回复 NO 或 BAD。
+- 事件的 `Kind` 为 `XIMAP_EVENT_RESPONSE` 时读取 `ResponseKind` 和 `Status`。片段事件中的这两个字段为零。若 `HasLiteral` 为真，须用 `readLiteral` 读完 `LiteralSize` 字节再继续。需要标签、消息内容或字节范围时，直接使用完整读取接口。摘要读取会推进会话，重复调用将读到下一个事件。
 
 - `begin`、`beginParts` 和 `beginFetch` 等自动分配标签。反复调用 `next()` 取得 `(Event, bytes)`。当 `NextStatus == xmail.XMAIL_NEXT_END` 时，这次返回的是匹配标签的最终响应，仍须检查 `Response.Status`。例如 NO 表示服务器拒绝命令。IDLE 收到继续响应后才能发 `endIdle()`，随后继续读到最终响应。
 - `send` 或 `sendParts` 使用调用方指定的标签，配合 `receive()` 由调用方判断命令何时完成。参数数组的各项之间自动插入一个空格。需要引号的内容先用 `Imap.quote` 处理。
@@ -93,6 +100,6 @@
 - `tools/check_ximap_host.py` 使用相同参数和新的输出目录，在静态和动态模式分别运行上游测试。
 - `tools/check_ximap_bench.py --xl <编译器> --linkage static --pairs 11 --warm 1000 --out <新目录>` 运行同库手写 C 对照。动态模式改用 `--linkage dynamic` 和新的输出目录。
 
-加 `--workload session` 对照客户端配置、认证参数校验和本机 NOOP 请求。两侧使用相同的本机服务端，计时区间不含连接和退出。NOOP 的 xlang 结果包括可独立持有的响应字节，C 使用借用视图。
+加 `--workload session` 对照客户端配置、认证参数校验和本机 NOOP 请求。两侧使用相同的本机服务端，计时区间不含连接和退出。`noop` 返回独立响应字节，`noop-summary` 只读取状态与长度，C 对照使用借用视图。`last` 与 `last-summary` 在退出连接且教学服务线程结束后，重复读取最后一条响应，分别对照完整结果与摘要。
 
 当前候选映射 101/101 个函数。未用外部邮箱验证服务商差异，性能及正式交付仍待验收。

@@ -65,6 +65,24 @@ export extern "XL6ImapEvent" struct Event @header("xlang_ximap_session.h")
     bool HasLiteral
 end
 
+// 只取响应状态和长度，不保留原始字节或地址。
+export extern "XL6ImapResponseSummary" struct ResponseSummary @header("xlang_ximap_session.h")
+    c_int Kind
+    c_int Status
+    c_size SourceSize
+end
+
+// Kind 为 XIMAP_EVENT_RESPONSE 时才读取 ResponseKind 和 Status。
+export extern "XL6ImapEventSummary" struct EventSummary @header("xlang_ximap_session.h")
+    c_int Kind
+    c_int NextStatus
+    c_int ResponseKind
+    c_int Status
+    c_size SourceSize
+    c_size LiteralSize
+    bool HasLiteral
+end
+
 export extern "ximapmailboxinfo" struct MailboxInfo @header("xlang_ximap_session.h")
     uint64 Exists
     uint64 Recent
@@ -122,6 +140,7 @@ export extern "XL6ImapSession*" class Client @header("xlang_ximap_session.h") @l
     extern "xl6ImapCompressed" @no_raise get compressed() as bool
     extern "xl6ImapTag" @no_raise @c_result("bytes_view") func tag() as bytes
     extern "xl6ImapLastResponse" @no_raise @c_outputs(1,2) @c_status(0) @c_output_view(2,"bytes") func lastResponse() as (ResponseView,bytes)
+    extern "xl6ImapLastSummary" @no_raise @c_output(1,1) func lastSummary() as ResponseSummary
 
     extern "xl6ImapSendDefault" @no_raise @c_null(5,"xvalue*") @c_text_view(0) @c_text_view(1) @c_text_view(2) @c_result("bool_status") func send(string tag, string command, string arguments="", int64 timeout=5000)
     extern "xl6ImapSend" @no_raise @c_text_view(0) @c_text_view(1) @c_text_view(2) @c_result("bool_status") func send(string tag, string command, string arguments, int64 timeout, CancellationToken cancel)
@@ -133,8 +152,12 @@ export extern "XL6ImapSession*" class Client @header("xlang_ximap_session.h") @l
     extern "xl6ImapContinue" @no_raise @c_text_view(0) @c_result("bool_status") func continueCommand(string line, int64 timeout, CancellationToken cancel)
     extern "xl6ImapReceiveDefault" @no_raise @c_null(2,"xvalue*") @c_outputs(3,4) @c_status(0) @c_output_view(4,"bytes") func receive(int64 timeout=5000) as (Event,bytes)
     extern "xl6ImapReceive" @no_raise @c_outputs(3,4) @c_status(0) @c_output_view(4,"bytes") func receive(int64 timeout, CancellationToken cancel) as (Event,bytes)
+    extern "xl6ImapReceiveSummaryDefault" @no_raise @c_null(2,"xvalue*") @c_output(3,1) func receiveSummary(int64 timeout=5000) as EventSummary
+    extern "xl6ImapReceiveSummary" @no_raise @c_output(3,1) func receiveSummary(int64 timeout, CancellationToken cancel) as EventSummary
     extern "xl6ImapNextDefault" @no_raise @c_null(2,"xvalue*") @c_outputs(3,4) @c_status(0) @c_output_view(4,"bytes") func next(int64 timeout=5000) as (Event,bytes)
     extern "xl6ImapNext" @no_raise @c_outputs(3,4) @c_status(0) @c_output_view(4,"bytes") func next(int64 timeout, CancellationToken cancel) as (Event,bytes)
+    extern "xl6ImapNextSummaryDefault" @no_raise @c_null(2,"xvalue*") @c_output(3,1) func nextSummary(int64 timeout=5000) as EventSummary
+    extern "xl6ImapNextSummary" @no_raise @c_output(3,1) func nextSummary(int64 timeout, CancellationToken cancel) as EventSummary
     extern "xl6ImapReadLiteralDefault" @no_raise @c_null(4,"xvalue*") @c_span(0,"void*","size_t") @c_output(5,1) func readLiteral(Buffer target, int64 timeout=5000) as c_size
     extern "xl6ImapReadLiteral" @no_raise @c_span(0,"void*","size_t") @c_output(5,1) func readLiteral(Buffer target, int64 timeout, CancellationToken cancel) as c_size
     extern "xl6ImapBeginDefault" @no_raise @c_null(4,"xvalue*") @c_text_view(0) @c_text_view(1) @c_result("bool_status") func begin(string command, string arguments="", int64 timeout=5000)
