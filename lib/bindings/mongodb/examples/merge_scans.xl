@@ -1,0 +1,37 @@
+import mongodb
+
+// Merge two scanners' BSON records without concatenating them in xlang.
+// Keep the lengths in the same order as the scanner manifest.
+func main(...)
+    string folder = dir.temp("", "xl-scan-merge-", "")
+    try
+        string name = path.join(folder, "incoming.bson")
+        bytes east = mongodb.Document("{\"sku\":\"A17\",\"units\":7}").toBytes()
+        bytes west = mongodb.Document("{\"sku\":\"A17\",\"units\":11,\"bay\":\"W\"}").toBytes()
+        auto output = mongodb.FileStream.createNew(name)
+        try
+            output.writev([east, west])
+            output.flush()
+        finally
+            output.close()
+        end
+
+        auto input = mongodb.FileStream.openRead(name)
+        int units = 0
+        try
+            if input.size() != east.length + west.length then throw ValueError "Wrong batch size" end
+            auto records = input.readv([east.length, west.length])
+            for record in records
+                auto scan = mongodb.Document.fromBytes(record)
+                if scan.requireField("sku").asString() != "A17" then throw ValueError "Unexpected item" end
+                units += int(scan.requireField("units").asInt32())
+                scan.close()
+            end
+        finally
+            input.close()
+        end
+        println("A17 2 scans", units, "units")
+    finally
+        assert dir.delete(folder)
+    end
+end

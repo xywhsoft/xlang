@@ -227,6 +227,10 @@ def main():
                           'test/servers.xl': 'MongoDB server descriptions ok'})
             if os.environ.get('XLANG_MONGODB_REPLICA_SET') == '1':
                 cases['test/write_concern.xl'] = 'MongoDB write concern diagnostics ok'
+        if 'test/file_streams.xl' in metadata['coverage']['tests']:
+            cases.update({'test/file_streams.xl': 'MongoDB file vector reads and writes ok',
+                          'test/file_stream_errors.xl': 'MongoDB file stream access guards ok',
+                          'examples/merge_scans.xl': 'A17 2 scans 18 units'})
         if 'test/binary_writers.xl' in metadata['coverage']['tests']:
             cases.update({'test/binary_writers.xl': 'MongoDB binary writer byte ranges ok',
                           'test/binary_rollback.xl': 'MongoDB binary output cancellation ok',

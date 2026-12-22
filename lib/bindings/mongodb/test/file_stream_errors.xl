@@ -1,0 +1,86 @@
+import mongodb
+
+func main(...)
+    string folder = dir.temp("", "xl-mongo-access-", "")
+    try
+        int failures = 0
+        string name = path.join(folder, "stock.bson")
+        for bad in ["", name + "\0oops"]
+            try
+                mongodb.FileStream.createNew(bad)
+            catch ValueError
+                failures += 1
+            end
+        end
+        for bad in [name, folder]
+            try
+                mongodb.FileStream.openRead(bad)
+            catch RuntimeError
+                failures += 1
+            end
+        end
+        auto output = mongodb.FileStream.createNew(name)
+        try
+            output.readv([1])
+        catch RuntimeError
+            failures += 1
+        end
+        array<bytes> nothing = []
+        try
+            output.writev(nothing)
+        catch ValueError
+            failures += 1
+        end
+        assert output.writev([b"one"]) == 3
+        output.close()
+        try
+            output.writev([b"more"])
+        catch RuntimeError
+            failures += 1
+        end
+        try
+            mongodb.FileStream.createNew(name)
+        catch RuntimeError
+            failures += 1
+        end
+        auto input = mongodb.FileStream.openRead(name)
+        try
+            input.flush()
+        catch RuntimeError
+            failures += 1
+        end
+        try
+            input.writev([b"bad"])
+        catch RuntimeError
+            failures += 1
+        end
+        for bad in [-1, 67108864, 4294967296]
+            try
+                input.readv([1, bad])
+            catch ValueError
+                failures += 1
+            end
+        end
+        array<int> lengths = []
+        for index in range(1025)
+            lengths.append(0)
+        end
+        try
+            input.readv(lengths)
+        catch ValueError
+            failures += 1
+        end
+        auto kept = input.readv([3])
+        assert input.size() == 3 and kept[0] == b"one"
+        input.close()
+        try
+            input.size()
+        catch RuntimeError
+            failures += 1
+        end
+        assert failures == 15
+    finally
+        assert dir.delete(folder)
+    end
+    println("MongoDB file stream access guards ok")
+end

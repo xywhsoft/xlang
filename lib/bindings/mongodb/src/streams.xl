@@ -252,3 +252,123 @@ export class BsonWriter
         if not _writerReset(self.checked()) then throw RuntimeError "Unable to reset BSON writer" end
     end
 end
+
+extern "xl_mongo_file_open" @header("mongodb_binding_abi.h") @no_raise func _fileOpen(string name, bool createNew) as point
+extern "xl_mongo_file_close" @header("mongodb_binding_abi.h") @no_raise func _fileClose(point handle, bool failed) as bool
+extern "xl_mongo_file_size" @header("mongodb_binding_abi.h") @no_raise func _fileSize(point handle) as int64
+extern "xl_mongo_file_flush" @header("mongodb_binding_abi.h") @no_raise func _fileFlush(point handle) as bool
+extern "xl_mongo_parts_open" @header("mongodb_binding_abi.h") @no_raise func _partsOpen(c_int count, bool writing) as point
+extern "xl_mongo_parts_close" @header("mongodb_binding_abi.h") @no_raise func _partsClose(point batch)
+extern "xl_mongo_parts_add" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(2) func _partsAdd(point batch, c_int length, bytes data) as bool
+extern "xl_mongo_parts_transfer" @header("mongodb_binding_abi.h") @no_raise func _partsTransfer(point handle, point batch) as c_int
+extern "xl_mongo_parts_view" @header("mongodb_binding_abi.h") @no_raise @c_result("bytes_view") func _partsView(point batch, c_int index) as bytes
+
+// A single owner for a regular file. Each transfer uses a fresh vector.
+export class FileStream
+    private point handle
+    private bool writing
+
+    private create(string name, bool writing)
+        self.handle = null
+        _validate(name)
+        if name == "" then throw ValueError "Expected a file name" end
+        self.writing = writing
+        self.handle = _fileOpen(name, writing)
+        if self.handle == null then throw RuntimeError "Cannot open MongoDB file stream" end
+    end
+
+    static func openRead(string name) as FileStream
+        return FileStream(name, false)
+    end
+
+    static func createNew(string name) as FileStream
+        return FileStream(name, true)
+    end
+
+    destroy()
+        _fileClose(self.handle, false)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        if not _fileClose(old, false) then throw RuntimeError "Cannot close MongoDB file stream" end
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "MongoDB file stream is closed" end
+        return self.handle
+    end
+
+    private func fail(string message)
+        point old = self.handle
+        self.handle = null
+        _fileClose(old, true)
+        throw RuntimeError message
+    end
+
+    func size() as int
+        int length = int(_fileSize(self.checked()))
+        if length < 0 then self.fail("Cannot get MongoDB file size") end
+        return length
+    end
+
+    func flush()
+        point stream = self.checked()
+        if not self.writing then throw RuntimeError "Read-only MongoDB file stream" end
+        if not _fileFlush(stream) then self.fail("Cannot flush MongoDB output, discard the file") end
+    end
+
+    private func parts(int count, bool writing) as point
+        self.checked()
+        if self.writing != writing then throw RuntimeError "Wrong MongoDB file access mode" end
+        if count < 1 or count > 1024 then throw ValueError "Expected 1 to 1024 parts" end
+        point batch = _partsOpen(c_int(count), writing)
+        if batch == null then throw RuntimeError "Cannot allocate file transfer" end
+        return batch
+    end
+
+    func writev(array<bytes> chunks) as int
+        point batch = self.parts(chunks.length, true)
+        try
+            int total = 0
+            for chunk in chunks
+                if chunk.length > 67108864 - total then throw ValueError "Write exceeds 64 MiB" end
+                total += chunk.length
+                if not _partsAdd(batch, c_int(chunk.length), chunk) then throw RuntimeError "Cannot copy output part" end
+            end
+            int written = int(_partsTransfer(self.handle, batch))
+            if written != total then self.fail("Incomplete MongoDB output, discard the file") end
+            return written
+        finally
+            _partsClose(batch)
+        end
+    end
+
+    // Keep one result per request, including empty parts and EOF.
+    func readv(array<int> lengths) as array<bytes>
+        point batch = self.parts(lengths.length, false)
+        try
+            int total = 0
+            for length in lengths
+                if length < 0 or length > 67108864 - total then throw ValueError "Invalid read length or total over 64 MiB" end
+                total += length
+                if not _partsAdd(batch, c_int(length), b"") then throw RuntimeError "Cannot allocate input part" end
+            end
+            if _partsTransfer(self.handle, batch) < 0 then self.fail("Cannot read MongoDB file stream") end
+            int index = 0
+            array<bytes> result = []
+            for length in lengths
+                if length == 0 then
+                    result.append(b"")
+                else
+                    result.append(_partsView(batch, c_int(index)))
+                    index += 1
+                end
+            end
+            return result
+        finally
+            _partsClose(batch)
+        end
+    end
+end

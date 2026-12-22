@@ -2,23 +2,37 @@
 #include "../include/mongodb_binding_abi.h"
 #ifndef _WIN32
 #include <sys/types.h>
+#include <unistd.h>
 #endif
 #include <stdio.h>
 #include <limits.h>
 #ifdef _WIN32
 #include <windows.h>
+#include <io.h>
+#include <share.h>
 #endif
+#include <fcntl.h>
+#include <sys/stat.h>
 
 /* Open in the same CRT that will read and close the stream. In particular
  * the Windows driver uses narrow paths for its own file constructors. */
+#ifdef _WIN32
+static wchar_t *mongo_stream_path(const char *path)
+{
+    int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, NULL, 0);
+    wchar_t *wide = length > 0 ? malloc((size_t)length * sizeof(*wide)) : NULL;
+    if (!wide || MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, wide, length))
+        return wide;
+    free(wide);
+    return NULL;
+}
+#endif
+
 static FILE *mongo_stream_open(const char *path)
 {
 #ifdef _WIN32
-    int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, NULL, 0);
-    wchar_t *wide = length > 0 ? malloc((size_t)length * sizeof(*wide)) : NULL;
-    FILE *file = NULL;
-    if (wide && MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, wide, length))
-        file = _wfopen(wide, L"rb");
+    wchar_t *wide = mongo_stream_path(path);
+    FILE *file = wide ? _wfopen(wide, L"rb") : NULL;
     free(wide);
     return file;
 #else
@@ -397,4 +411,153 @@ API bool xl_bson_writer_reset(void *handle)
     bson_writer_destroy(output->writer);
     output->writer = next;
     return true;
+}
+
+/* One unbuffered local file, no borrowed descriptor crosses the xlang ABI.
+ * On Windows both the pinned driver and this DLL use msvcrt. */
+API bool xl_mongo_file_close(void *file, bool failed)
+{
+    if (!file) return true;
+    /* Destroy alone skips fd 0 in the pinned file driver. */
+    bool ok = mongoc_stream_close(file) == 0;
+    if (failed || !ok) mongoc_stream_failed(file);
+    else mongoc_stream_destroy(file);
+    return ok;
+}
+
+API int64_t xl_mongo_file_size(void *file)
+{
+    if (!file) return -1;
+    mongoc_stream_t *base = mongoc_stream_get_base_stream(file);
+    int fd = mongoc_stream_file_get_fd((mongoc_stream_file_t *)base);
+#ifdef _WIN32
+    struct _stat64 st;
+    if (fd < 0 || _fstat64(fd, &st) || (st.st_mode & _S_IFMT) != _S_IFREG) return -1;
+#else
+    struct stat st;
+    if (fd < 0 || fstat(fd, &st) || !S_ISREG(st.st_mode)) return -1;
+#endif
+    return st.st_size;
+}
+
+API void *xl_mongo_file_open(const char *path, bool create_new)
+{
+    if (!path || !*path || !mongo_initialize()) return NULL;
+    mongoc_stream_t *file = NULL;
+#ifdef _WIN32
+    int flags = _O_BINARY | _O_NOINHERIT | (create_new ? _O_WRONLY | _O_CREAT | _O_EXCL : _O_RDONLY);
+    int mode = _S_IREAD | _S_IWRITE;
+    const unsigned char *p = (const unsigned char *)path;
+    while (*p && *p < 128) ++p;
+    if (!*p) {
+        file = mongoc_stream_file_new_for_path(path, flags, mode);
+    } else {
+        wchar_t *wide = mongo_stream_path(path);
+        if (!wide) return NULL;
+        int fd = _wsopen(wide, flags, _SH_DENYNO, mode);
+        free(wide);
+        if (fd < 0) return NULL;
+        file = mongoc_stream_file_new(fd);
+        if (!file) _close(fd);
+    }
+#else
+    /* O_NONBLOCK keeps an accidental FIFO from waiting for a writer. */
+    if (create_new) {
+        int fd = open(path, O_CLOEXEC | O_WRONLY | O_CREAT | O_EXCL, 0600);
+        if (fd < 0) return NULL;
+        file = mongoc_stream_file_new(fd);
+        if (!file) close(fd);
+    } else {
+        file = mongoc_stream_file_new_for_path(path, O_CLOEXEC | O_RDONLY | O_NONBLOCK, 0);
+    }
+#endif
+    if (xl_mongo_file_size(file) < 0) {
+        xl_mongo_file_close(file, true);
+        return NULL;
+    }
+    return file;
+}
+
+API bool xl_mongo_file_flush(void *file)
+{
+    return file && mongoc_stream_flush(file) == 0;
+}
+
+/* Keep the iovec and its contents local to one call. The VM may release a
+ * bytes argument as soon as the individual add call returns. */
+typedef struct {
+    size_t total;
+    int count, added, used;
+    bool writing, submitted;
+    mongoc_iovec_t vectors[];
+} MongoFileBatch;
+
+API void *xl_mongo_parts_open(int count, bool writing)
+{
+    if (count < 1 || count > 1024) return NULL;
+    MongoFileBatch *batch = calloc(1, sizeof(*batch) + (size_t)count * sizeof(mongoc_iovec_t));
+    if (!batch) return NULL;
+    batch->count = count;
+    batch->writing = writing;
+    return batch;
+}
+
+API void xl_mongo_parts_close(void *handle)
+{
+    MongoFileBatch *batch = handle;
+    if (!batch) return;
+    for (int i = 0; i < batch->used; i++) free(batch->vectors[i].iov_base);
+    free(batch);
+}
+
+API bool xl_mongo_parts_add(void *handle, int length, xbytesview data)
+{
+    MongoFileBatch *batch = handle;
+    if (!batch || batch->submitted || batch->added == batch->count || length < 0 ||
+        (size_t)length > (1u << 26) - batch->total ||
+        data.Size != (batch->writing ? (size_t)length : 0) || (data.Size && !data.Data)) return false;
+    /* A zero-length read stops Windows file readv before the next span. */
+    if (length) {
+        mongoc_iovec_t *v = &batch->vectors[batch->used];
+        v->iov_base = calloc((size_t)length, 1);
+        if (!v->iov_base) return false;
+        v->iov_len = length;
+        if (batch->writing) memcpy(v->iov_base, data.Data, data.Size);
+        batch->used++;
+        batch->total += (size_t)length;
+    }
+    batch->added++;
+    return true;
+}
+
+API int xl_mongo_parts_transfer(void *file, void *handle)
+{
+    MongoFileBatch *batch = handle;
+    if (!file || !batch || batch->submitted || batch->count != batch->added) return -1;
+    batch->submitted = true;
+    if (!batch->used) return 0;
+    ssize_t n = batch->writing
+        ? mongoc_stream_writev(file, batch->vectors, (size_t)batch->used, -1)
+        : mongoc_stream_readv(file, batch->vectors, (size_t)batch->used, 1, -1);
+    /* A short Windows write can omit the partial last span from n. Do
+     * not retry from this count. The caller must discard the output. */
+    if (n < 0 || (size_t)n > batch->total || (batch->writing && (size_t)n != batch->total)) return -1;
+    if (!batch->writing) {
+        size_t left = (size_t)n;
+        for (int i = 0; i < batch->used; i++) {
+            mongoc_iovec_t *v = &batch->vectors[i];
+            if (v->iov_len > left) v->iov_len = left;
+            left -= v->iov_len;
+        }
+    }
+    return (int)n;
+}
+
+API xbytesview xl_mongo_parts_view(void *handle, int index)
+{
+    MongoFileBatch *batch = handle;
+    if (!batch || !batch->submitted || batch->writing || index < 0 || index >= batch->used)
+        return (xbytesview){0};
+    mongoc_iovec_t *v = &batch->vectors[index];
+    return (xbytesview){(const uint8_t *)v->iov_base, v->iov_len};
 }

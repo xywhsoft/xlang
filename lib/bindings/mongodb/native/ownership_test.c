@@ -206,6 +206,93 @@ static int fill_binary(void *user, void *sink)
     return mode == 4 ? -1 : 1;
 }
 
+static int file_closed, file_failed;
+
+static ssize_t BSON_CALL test_file_short(mongoc_stream_t *stream, mongoc_iovec_t *iov,
+                                         size_t count, int32_t timeout)
+{
+    (void)stream;
+    (void)timeout;
+    assert(count == 1 && iov[0].iov_len == 3);
+    assert(!memcmp(iov[0].iov_base, "abc", 3));
+    return 2;
+}
+
+static ssize_t BSON_CALL test_file_read(mongoc_stream_t *stream, mongoc_iovec_t *iov,
+                                        size_t count, size_t min_bytes, int32_t timeout)
+{
+    (void)stream;
+    (void)timeout;
+    assert(count == 2 && min_bytes == 1);
+    assert(iov[0].iov_len == 2 && iov[1].iov_len == 2);
+    memcpy(iov[0].iov_base, "ab", 2);
+    memcpy(iov[1].iov_base, "cd", 2);
+    return 3;
+}
+
+static int BSON_CALL test_file_close(mongoc_stream_t *stream)
+{
+    (void)stream;
+    ++file_closed;
+    return -1;
+}
+
+static void BSON_CALL test_file_failed(mongoc_stream_t *stream)
+{
+    (void)stream;
+    assert(file_closed == 1);
+    ++file_failed;
+}
+
+static void test_file_vectors(void)
+{
+    mongoc_stream_t file = {0};
+    file.writev = test_file_short;
+    file.readv = test_file_read;
+    file.close = test_file_close;
+    file.flush = test_file_close;
+    file.failed = test_file_failed;
+    assert(!xl_mongo_file_open(NULL, false) && !xl_mongo_file_open("", true));
+    assert(!xl_mongo_parts_open(0, false) && !xl_mongo_parts_open(1025, true));
+    fail_next = 1;
+    assert(!xl_mongo_parts_open(2, false) && !fail_next);
+    void *out = xl_mongo_parts_open(2, true);
+    xbytesview empty = {0};
+    uint8_t source[] = {'a', 'b', 'c'};
+    assert(out && !xl_mongo_parts_add(out, 3, (xbytesview){NULL, 3}));
+    assert(!xl_mongo_parts_add(out, 3, (xbytesview){source, 2}));
+    assert(xl_mongo_parts_add(out, 3, (xbytesview){source, 3}));
+    source[2] = 'Z';
+    assert(xl_mongo_parts_transfer(&file, out) == -1);
+    assert(xl_mongo_parts_add(out, 0, empty));
+    assert(!xl_mongo_parts_add(out, 0, empty));
+    assert(xl_mongo_parts_transfer(&file, out) == -1);
+    assert(!xl_mongo_parts_view(out, 0).Size);
+    xl_mongo_parts_close(out);
+    void *in = xl_mongo_parts_open(2, false);
+    assert(in && !xl_mongo_parts_add(in, -1, empty));
+    assert(!xl_mongo_parts_add(in, 1, (xbytesview){source, 1}));
+    assert(xl_mongo_parts_add(in, 2, empty));
+    assert(!xl_mongo_parts_add(in, 1 << 26, empty));
+    fail_next = 1;
+    assert(!xl_mongo_parts_add(in, 2, empty) && !fail_next);
+    assert(xl_mongo_parts_add(in, 2, empty));
+    assert(!xl_mongo_parts_view(in, 0).Size);
+    assert(xl_mongo_parts_transfer(&file, in) == 3);
+    assert(xl_mongo_parts_transfer(&file, in) == -1);
+    xbytesview a = xl_mongo_parts_view(in, 0), b = xl_mongo_parts_view(in, 1);
+    assert(a.Size == 2 && !memcmp(a.Data, "ab", 2));
+    assert(b.Size == 1 && !memcmp(b.Data, "c", 1));
+    assert(!xl_mongo_parts_view(in, -1).Size && !xl_mongo_parts_view(in, 2).Size);
+    xl_mongo_parts_close(in);
+    assert(!xl_mongo_file_flush(&file));
+    file_closed = file_failed = 0;
+    assert(!xl_mongo_file_close(&file, false));
+    assert(file_closed == 1 && file_failed == 1);
+    assert(xl_mongo_file_close(NULL, true));
+    puts("MongoDB file vector allocation and short transfer ok");
+}
+
 static void test_binary_writers(void)
 {
     bson_t doc = BSON_INITIALIZER;
@@ -793,6 +880,7 @@ int mongo_test_ownership(void)
     test_cursor_ownership();
     test_session_defaults();
     test_event_lifetime();
+    test_file_vectors();
     test_binary_writers();
     test_nested_writers();
     test_typed_arrays();

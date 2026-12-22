@@ -345,6 +345,19 @@ def main():
         if missing:
             raise ValueError(f'Missing BSON array builder imports: {sorted(missing)}')
         report['typedArrayImports'] = sorted(expected)
+    if 'xl_mongo_file_open' in checked:
+        files = {'mongoc_stream_' + suffix for suffix in (
+            'file_new file_new_for_path file_get_fd get_base_stream readv writev flush close failed destroy').split()}
+        if not files <= (names & driver):
+            raise ValueError(f'Missing MongoDB file stream imports: {sorted(files - (names & driver))}')
+        if os.name == 'nt':
+            # The UTF-16 path adapter transfers a CRT file descriptor.
+            vendor = subprocess.check_output([*command, native / 'libmongoc2.dll'])
+            for pe in (symbols, vendor):
+                deps = set(re.findall(rb'dll name:\s+(\S+)', pe.lower()))
+                if b'msvcrt.dll' not in deps or any(b'ucrt' in dep or b'api-ms-win-crt' in dep for dep in deps):
+                    raise ValueError('MongoDB file streams require the matched msvcrt builds')
+        report['fileStreamImports'] = sorted(files)
     if 'xl_bson_write_binary' in checked:
         writers = {'bson_append_binary_uninit', 'bson_array_builder_append_binary_uninit'}
         imported = set(re.findall(r'\bbson_\w+', symbols.decode('utf-8', 'replace')))

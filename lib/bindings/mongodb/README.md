@@ -5,6 +5,23 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 分段读写本地 BSON 文件
+
+运行 `xl run examples/merge_scans.xl`，把两个扫码点的 BSON 记录依次保存到一个新文件，
+按各自的字节数读回并核对货号，输出 `A17 2 scans 18 units`。范例使用临时目录，无需数据库。
+
+- `FileStream.createNew(path)` 以二进制模式独占创建。已存在的文件保持原样。
+  `writev(chunks)` 接受多个 bytes，成功时返回总字节数。`flush()` 调用驱动刷盘。
+  写入或刷盘失败时流会关闭，文件可能已写入一部分，请丢弃该输出。不能按原数据重试追加。
+- `FileStream.openRead(path)` 打开普通文件。`readv(lengths)` 执行一次分段读取，
+  为每个请求返回一份独立的 bytes。短读只保留实际读到的字节，后续段为空。
+  需要完整记录时逐段核对长度。零长度段不会消耗输入。
+- 每次传 1 到 1024 段，合计最多 64 MiB。传输期间会分配临时副本。
+  `size()` 查询当前文件长度。`close()` 可以重复调用，首次关闭失败会抛出异常。
+  参数校验失败时可以修正后继续使用。底层读写错误会关闭流。文件操作是同步的。
+- Windows 从 UTF-8 路径转换到宽字符，非 ASCII 文件名使用与驱动匹配的 CRT 描述符。
+  文件句柄归流所有。接口不暴露描述符，不支持任意设备、套接字和并发访问同一个流。
+
 ## 分块写入二进制字段
 
 运行 `xl run examples/label_scan.xl`。扫码器按行提供数据，程序在 BSON 中保存一张

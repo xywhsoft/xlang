@@ -1,0 +1,48 @@
+import mongodb
+
+func exercise(string name)
+    auto output = mongodb.FileStream.createNew(name)
+    assert output.size() == 0
+    assert output.writev([b"", b""]) == 0
+    assert output.writev([b"\0A", b"", b"B\xff", b"\r\n"]) == 6
+    assert output.writev([b"", b"\x1a", b"\0"]) == 2
+    output.flush()
+    assert output.size() == 8
+    output.close()
+    output.close()
+    auto input = mongodb.FileStream.openRead(name)
+    assert input.size() == 8
+    auto empty = input.readv([0, 0])
+    assert empty.length == 2 and empty[0] == b"" and empty[1] == b""
+    auto head = input.readv([0, 1, 0, 2])
+    assert head.length == 4 and head[0] == b"" and head[1] == b"\0"
+    assert head[2] == b"" and head[3] == b"AB"
+    auto tail = input.readv([1, 2, 4, 2])
+    assert tail.length == 4 and tail[0] == b"\xff" and tail[1] == b"\r\n"
+    assert tail[2] == b"\x1a\0" and tail[3] == b""
+    auto eof = input.readv([12, 0, 1])
+    assert eof[0] == b"" and eof[1] == b"" and eof[2] == b""
+    input.close()
+    input.close()
+    assert head[3] + tail[0] == b"AB\xff"
+    assert tail[1] + tail[2] == b"\r\n\x1a\0"
+end
+
+func main(...)
+    string folder = dir.temp("", "xl-mongo-stream-", "")
+    try
+        for name in ["stock.bson", "扫码记录.bson"]
+            exercise(path.join(folder, name))
+        end
+        string pathName = path.join(folder, "empty.bson")
+        mongodb.FileStream.createNew(pathName).close()
+        auto input = mongodb.FileStream.openRead(pathName)
+        assert input.size() == 0
+        auto eof = input.readv([5])
+        assert eof[0] == b""
+        input.close()
+    finally
+        assert dir.delete(folder)
+    end
+    println("MongoDB file vector reads and writes ok")
+end

@@ -182,6 +182,16 @@ const char *xl_bson_regex_options(const bson_iter_t *);
 xbytesview xl_bson_nested(const bson_iter_t *);
 bool xl_bson_append_field(bson_t *, const char *, bson_iter_t *);
 typedef int (*XlBsonRead)(void *, void *, int);
+void *xl_mongo_file_open(const char *, bool);
+bool xl_mongo_file_close(void *, bool);
+int64_t xl_mongo_file_size(void *);
+bool xl_mongo_file_flush(void *);
+void *xl_mongo_parts_open(int, bool);
+void xl_mongo_parts_close(void *);
+bool xl_mongo_parts_add(void *, int, xbytesview);
+int xl_mongo_parts_transfer(void *, void *);
+xbytesview xl_mongo_parts_view(void *, int);
+
 void *xl_bson_reader_open(xbytesview, int, int);
 void *xl_bson_reader_file(const char *, int, int64_t);
 void xl_bson_reader_close(void *);
