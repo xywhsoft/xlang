@@ -352,6 +352,7 @@ export func modeIsYaml(int mode) as bool
 end
 
 extern "xl_yaml_reader_set_log" @no_raise func _readerSetLog(point reader, point log) as c_int
+extern "xl_yaml_reader_log_message" @header("yaml_stream_abi.h") @no_raise @c_span(3,"const char*","size_t") func _readerLogMessage(point reader, c_int part, c_int severity, string text) as c_int
 extern "xl_yaml_reader_log" @no_raise func _readerLog(point reader) as point
 extern "xl_yaml_writer_set_log" @no_raise func _writerSetLog(point writer, point log) as c_int
 extern "xl_yaml_writer_log" @no_raise func _writerLog(point writer) as point
@@ -692,6 +693,29 @@ export class Reader
         auto event = streamEvent(native, self.comments)
         if event.kind == EVENT_STREAM_END then self.finished = true end
         return event
+    end
+
+    private func logAt(int part, string message, int severity)
+        point reader = self.available()
+        if severity < 0 or severity >= FYET_MAX then throw ValueError "Invalid YAML diagnostic severity" end
+        auto status = _readerLogMessage(reader, c_int(part), c_int(severity), message)
+        if status == -2 then throw ValueError "Expected 1 to 4096 bytes of YAML diagnostic text without NUL" end
+        if status == -3 then throw RuntimeError "Attach a YAML diagnostic log for plain messages" end
+        if status == -4 then throw RuntimeError "No current YAML token or event part with source marks" end
+        if status != 0 then throw RuntimeError "Reset the failed YAML reader before reporting" end
+    end
+
+    func logMessage(string message, int severity=FYET_INFO)
+        self.logAt(-2, message, severity)
+    end
+
+    func logEvent(string message, int part=FYEP_VALUE, int severity=FYET_WARNING)
+        if part < FYEP_VALUE or part > FYEP_ANCHOR then throw ValueError "Invalid YAML event part" end
+        self.logAt(part, message, severity)
+    end
+
+    func logToken(string message, int severity=FYET_WARNING)
+        self.logAt(-1, message, severity)
     end
 
     // The current event retains its token, so a second report is allowed.

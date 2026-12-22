@@ -1,0 +1,42 @@
+import yaml
+
+func main(...)
+    auto reader = yaml.Reader("bin: &origin !!str A17\nnext: *origin\n")
+    int aliases = 0
+    while true
+        auto item = reader.nextEvent()
+        if item == null then break end
+        if item.kind == yaml.EVENT_ALIAS then aliases += 1 end
+        if item.kind == yaml.EVENT_SCALAR and (item.text ?? "") == "A17" then
+            reader.logEvent("anchor", yaml.FYEP_ANCHOR)
+            reader.logEvent("type", yaml.FYEP_TAG)
+            reader.logEvent("库存 50% %s", yaml.FYEP_VALUE, yaml.FYET_ERROR)
+        end
+    end
+    auto reports = reader.diagnostics()
+    assert aliases == 1 and reports.length == 3
+    // The SDK marks the anchor name just after the ampersand.
+    assert reports[0].line == 1 and reports[0].column == 7
+    assert reports[1].column == 14 and reports[1].severity == yaml.FYET_WARNING
+    assert reports[2].column == 20 and reports[2].severity == yaml.FYET_ERROR
+    assert (reports[2].message ?? "") == "库存 50% %s"
+    reader.reset("bin: B21\n")
+    assert reader.diagnostics().length == 0
+    int tokens = 0
+    while true
+        auto item = reader.nextToken()
+        if item == null then break end
+        if item.kind != yaml.TOKEN_SCALAR then continue end
+        tokens += 1
+        if tokens == 1 then
+            reader.logToken("first")
+            reader.logToken("same token", yaml.FYET_NOTICE)
+        end
+    end
+    auto scanned = reader.diagnostics()
+    assert tokens == 2 and scanned.length == 2
+    assert scanned[0].column == 1 and (scanned[1].message ?? "") == "same token"
+    reader.close()
+    assert (reports[0].message ?? "") == "anchor" and scanned[1].severity == yaml.FYET_NOTICE
+    println("YAML event and token locations ok")
+end

@@ -1,0 +1,21 @@
+import yaml
+
+// Check every incoming route and send the operator the original line and column.
+func main(...)
+    auto input = yaml.Reader("route: west\nlimits: [8, 0, 12]\n")
+    try
+        while true
+            auto event = input.nextEvent()
+            if event == null then break end
+            if event.kind == yaml.EVENT_SCALAR and (event.text ?? "") == "0" then
+                input.logEvent("capacity must be positive")
+            end
+        end
+        auto warnings = input.diagnostics()
+        assert warnings.length == 1
+        auto issue = warnings[0]
+        println("Line", issue.line, "column", issue.column, issue.message ?? "")
+    finally
+        input.close()
+    end
+end

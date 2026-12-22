@@ -626,6 +626,48 @@ XL_YAML_API int xl_yaml_builder_skip(XlYamlReader *reader)
     return 1;
 }
 
+/* These reports use the parser's own diagnostics. The parser and event
+ * helpers take a token reference, unlike the isolated scanner callback. */
+XL_YAML_API int xl_yaml_reader_log_message(void *handle, int part, int severity,
+                                           const char *message, size_t length)
+{
+    XlYamlReader *reader = handle;
+    if (!reader || reader->busy || reader->retired || reader->cursor || xl_yaml_reader_failed(reader))
+        return -1;
+    if (!message || !length || length > 4096 || memchr(message, 0, length) ||
+        severity < 0 || severity >= FYET_MAX) return -2;
+
+    struct fy_token *token = NULL;
+    switch (part) {
+    case -2:
+        // fy_parser_log writes text even in collection mode. Never redirect
+        // application messages to the SDK's implicit stderr sink.
+        if (!reader->shared_log) return -3;
+        fy_parser_log(reader->parser, severity, "%.*s", (int)length, message);
+        return 0;
+    case -1:
+        token = reader->token;
+        break;
+    case FYEP_VALUE:
+        if (reader->event) token = fy_event_get_token(reader->event);
+        break;
+    case FYEP_TAG:
+        if (reader->event) token = fy_event_get_tag_token(reader->event);
+        break;
+    case FYEP_ANCHOR:
+        if (reader->event) token = fy_event_get_anchor_token(reader->event);
+        break;
+    default:
+        return -2;
+    }
+    if (!token || !fy_token_start_mark(token) || !fy_token_end_mark(token)) return -4;
+    if (part == -1)
+        fy_parser_report(reader->parser, severity, token, "%.*s", (int)length, message);
+    else
+        fy_event_report(reader->parser, reader->event, part, severity, "%.*s", (int)length, message);
+    return 0;
+}
+
 XL_YAML_API int xl_yaml_reader_report(void *handle, int part, int severity, const char *message, size_t size,
                                       const char *filename, size_t length, int line, int column, int color,
                                       XlYamlDiagnosticOutput output, void *user)

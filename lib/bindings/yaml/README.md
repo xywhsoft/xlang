@@ -220,6 +220,9 @@ end
 
 [检查出货单](examples/inspect_shipments.xl)逐份读取三份 YAML，关闭每个读取器后仍可获取出错的行。第二份的箱数列表格式有误，最后报告一份退回。范例不需要外部文件。
 
+- [路线容量检查](examples/route_limits.xl) 用 `reader.logEvent(message, part=FYEP_VALUE, severity=FYET_WARNING)` 标注容量为零的项，默认从 `reader.diagnostics()` 取回行列。还可以选 `FYEP_TAG` 或 `FYEP_ANCHOR`。锚点位置从 & 后的名称起算。事件报告保留之前的错误状态，可继续检查后续项。
+- `reader.logToken(message, severity=FYET_WARNING)` 在当前扫描令牌上报告，可重复使用同一令牌。与单独输出的 `reportToken` 使用不同的上游入口。报告错误级别时，解析器会进入失败状态。继续处理新输入前请重置读取器，使用共享日志时还应重置日志的错误状态。
+- 绑定日志后，以上两种报告改为通过 `log.takeOutput()` 读取带原文的文本。另可用 `reader.logMessage(message, severity=FYET_INFO)` 写普通消息，这个入口需要绑定日志并遵循日志级别。消息按字面量处理，须为 1 到 4096 个 UTF-8 字节且不含 NUL。没有当前位置、令牌游标仍打开或读取器已失败时不能标注。日志缓存分配失败会在 `takeOutput()` 时报告。
 - `reader.setDiagnosticLog(log)` 将解析器的诊断发到 `DiagnosticLog`。这是 libfyaml 的格式化输出模式。位置、错误消息和原文可能分多次到达。需要 `reader.diagnostics()` 的结构化记录时请保留默认设置，或先调用 `reader.setDiagnosticLog(null)` 再重置输入。读入错误仍会抛出 `ValueError`。
 - `writer.setDiagnosticLog(log)` 让发射器使用相同设置。两个对象的 `diagnosticLog()` 在未绑定时返回空值，绑定后返回共享同一日志的独立句柄。当前句柄关闭、替换或解绑后，其他持有者仍可使用日志。读取器重置输入时保留绑定。
 - `log.takeOutput()` 取出并清空格式化文本。缓冲分配失败时丢弃不完整的文本并报告错误，下一批仍可继续。手动调用 `log.write()` 和 `log.raw()` 的返回值独立。处理下一份输入前调用 `log.reset()` 清除错误状态，尚未取出的文本仍保留。

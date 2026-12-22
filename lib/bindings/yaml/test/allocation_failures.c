@@ -1297,6 +1297,20 @@ static void check_shared_log(void)
     assert(xl_yaml_reader_log(reader) == log && xl_yaml_writer_log(writer) == log);
     assert(!xl_yaml_writer_set_log(writer, log));
     xl_yaml_log_close(log);
+    assert(xl_yaml_reader_log_message(reader, -2, FYET_WARNING, NULL, 1) == -2);
+    assert(xl_yaml_reader_log_message(reader, -2, FYET_WARNING, "x", SIZE_MAX) == -2);
+    assert(xl_yaml_reader_log_message(reader, -1, FYET_WARNING, "x", 1) == -4);
+    assert(xl_yaml_reader_log_message(reader, FYEP_VALUE, FYET_WARNING, "x", 1) == -4);
+    void *pending = NULL;
+    size_t pending_size = 0;
+    fail_allocation = call_count + 1;
+    assert(!xl_yaml_reader_log_message(reader, -2, FYET_WARNING, "lost", 4));
+    fail_allocation = 0;
+    assert(xl_yaml_log_take(log, &pending, &pending_size) == -1 && !pending && !pending_size);
+    assert(!xl_yaml_reader_log_message(reader, -2, FYET_WARNING, "retry", 5));
+    assert(xl_yaml_log_take(log, &pending, &pending_size) == 1);
+    assert(pending_size >= 5 && strstr(pending, "retry"));
+    free(pending);
     /* The reader and writer are now the only two owners. */
     xl_yaml_reader_close(reader);
     log = xl_yaml_writer_log(writer);

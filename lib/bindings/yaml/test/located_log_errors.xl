@@ -1,0 +1,98 @@
+import yaml
+
+func main(...)
+    auto reader = yaml.Reader("bin: A17\n")
+    int rejected = 0
+    try
+        reader.logMessage("no sink")
+    catch RuntimeError
+        rejected += 1
+    end
+    try
+        reader.logToken("no token")
+    catch RuntimeError
+        rejected += 1
+    end
+    auto log = yaml.DiagnosticLog()
+    reader.setDiagnosticLog(log)
+    log.setLevel(yaml.FYET_WARNING)
+    reader.logMessage("info")
+    assert log.takeOutput() == ""
+    reader.logMessage("容量 90% %d", yaml.FYET_WARNING)
+    assert string.indexOf(log.takeOutput(), "容量 90% %d") >= 0
+    string longText = "a"
+    for i in range(12)
+        longText = longText + longText
+    end
+    reader.logMessage(longText, yaml.FYET_WARNING)
+    assert string.indexOf(log.takeOutput(), longText) >= 0
+    for text in ["", "bad\0tail", longText + "!"]
+        try
+            reader.logMessage(text)
+        catch ValueError
+            rejected += 1
+        end
+    end
+    try
+        reader.logEvent("bad part", 3)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        reader.logMessage("bad severity", yaml.FYET_MAX)
+    catch ValueError
+        rejected += 1
+    end
+    while true
+        auto item = reader.nextEvent()
+        if item == null then throw RuntimeError "Missing item" end
+        if item.kind == yaml.EVENT_SCALAR then break end
+    end
+    try
+        reader.logEvent("no tag", yaml.FYEP_TAG)
+    catch RuntimeError
+        rejected += 1
+    end
+    reader.logEvent("review", yaml.FYEP_VALUE, yaml.FYET_ERROR)
+    assert not log.hasError()
+    string first = log.takeOutput()
+    assert string.indexOf(first, "review") >= 0 and string.indexOf(first, "bin: A17") >= 0
+    assert reader.diagnostics().length == 0
+    reader.reset("bin: B21\n")
+    auto cursor = reader.nextTokenCursor()
+    if cursor == null then throw RuntimeError "Missing cursor" end
+    try
+        reader.logMessage("pinned")
+    catch RuntimeError
+        rejected += 1
+    end
+    cursor.close()
+    while true
+        auto token = reader.nextToken()
+        if token == null then throw RuntimeError "Missing key" end
+        if token.kind == yaml.TOKEN_SCALAR then break end
+    end
+    reader.logToken("rejected", yaml.FYET_ERROR)
+    assert log.hasError() and string.indexOf(log.takeOutput(), "rejected") >= 0
+    try
+        reader.logToken("failed")
+    catch RuntimeError
+        rejected += 1
+    end
+    log.reset()
+    reader.reset("bin: C15\n")
+    log.close()
+    reader.logMessage("recovered", yaml.FYET_WARNING)
+    auto shared = reader.diagnosticLog()
+    reader.close()
+    if shared == null then throw RuntimeError "Missing log" end
+    assert string.indexOf(shared.takeOutput(), "recovered") >= 0
+    shared.close()
+    try
+        reader.logMessage("closed")
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 11
+    println("YAML attached parser log and recovery ok")
+end
