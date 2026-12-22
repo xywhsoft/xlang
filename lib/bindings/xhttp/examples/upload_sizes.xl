@@ -1,0 +1,24 @@
+import xhttp
+
+// 统计同一个表单里所有名为 upload 的文件，不打开正文。
+auto form = xhttp.FormData.open()
+try
+    assert form.appendFileBytes(b"upload", b"A\0B", b"a.bin")
+    assert form.appendText("note", "blue")
+    assert form.appendFileBytes(b"upload", b"hi", b"message.txt")
+    c_size cursor = 0
+    int files = 0
+    uint64 total = 0
+    while true
+        auto status, next, length, flags = form.findInfo("upload", cursor)
+        if status == xhttp.XHTTP_NEXT_END then break end
+        cursor = next
+        if (flags & xhttp.XFORM_DATA_PART_FILENAME) != 0 then
+            files += 1
+            total += length
+        end
+    end
+    println(files, "files", total, "bytes")
+finally
+    form.close()
+end

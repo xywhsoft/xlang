@@ -55,6 +55,25 @@ static inline void xl6XhttpFormDataPartGet(const xformdata* form, xbytesview key
     xl6XhttpFormDataPartViews(&part, length, flags, name, filename, contentType, body);
 }
 
+/* Only return scalars. The borrowed body and views stay inside this call. */
+static inline int xl6XhttpFormDataFindTextInfo(const xformdata* form, xstrview key, size_t start,
+    int* status, size_t* next, uint64* length, uint32* flags)
+{
+    xformdatapart part;
+    *next = start;
+    *status = xrtFormDataFind(form, key, next, &part);
+    if (*status == XHTTP_NEXT_ERROR) return -1;
+    *length = part.Length;
+    *flags = part.Flags;
+    return 0;
+}
+
+static inline int xl6XhttpFormDataFindInfo(const xformdata* form, xbytesview key, size_t start,
+    int* status, size_t* next, uint64* length, uint32* flags)
+{
+    return xl6XhttpFormDataFindTextInfo(form, xl6XhttpBytesAsTextView(key), start, status, next, length, flags);
+}
+
 static inline int xl6XhttpFormDataPartFind(const xformdata* form, xbytesview key, size_t start, int* status,
     size_t* next, uint64* length, uint32* flags, xbytesview* name, xbytesview* filename, xbytesview* contentType,
     xhttpbody** body)

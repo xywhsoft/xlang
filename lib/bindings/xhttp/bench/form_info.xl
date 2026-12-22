@@ -1,0 +1,77 @@
+import xhttp
+
+extern "PartHeap" struct Heap @header("form_info_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "partHeap" @header("form_info_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "uploadReference" @header("form_info_reference.h") @no_raise @c_const(0) func reference(xhttp.FormData form, c_size count) as bool
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(xhttp.FormData form, bytes key, bool native, bool full, bool text, int count)
+    auto before = heap()
+    auto start = now()
+    if native then
+        assert reference(form, c_size(count))
+    else
+        for i in range(count)
+            c_size cursor = 0
+            int files = 0
+            uint64 total = 0
+            while true
+                if full then
+                    auto status, next, length, flags, name, filename, media, body = form.find(key, cursor)
+                    if status == xhttp.XHTTP_NEXT_END then break end
+                    if body != null then body.close() end
+                    cursor = next
+                    if (flags & xhttp.XFORM_DATA_PART_FILENAME) != 0 then
+                        files += 1
+                        total += length
+                    end
+                elseif text then
+                    auto status, next, length, flags = form.findInfo("upload", cursor)
+                    if status == xhttp.XHTTP_NEXT_END then break end
+                    cursor = next
+                    if (flags & xhttp.XFORM_DATA_PART_FILENAME) != 0 then
+                        files += 1
+                        total += length
+                    end
+                else
+                    auto status, next, length, flags = form.findInfo(key, cursor)
+                    if status == xhttp.XHTTP_NEXT_END then break end
+                    cursor = next
+                    if (flags & xhttp.XFORM_DATA_PART_FILENAME) != 0 then
+                        files += 1
+                        total += length
+                    end
+                end
+            end
+            assert files == 2 and total == 5
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "text" or args[3] == "info" or args[3] == "full"
+    auto form = xhttp.FormData.open()
+    try
+        assert form.appendFileBytes(b"upload", b"A\0B", b"a.bin")
+        assert form.appendText("note", "blue")
+        assert form.appendFileBytes(b"upload", b"hi", b"message.txt")
+        bool native = args[1] == "c"
+        bool full = args[3] == "full"
+        bool text = args[3] == "text"
+        bytes key = b"upload"
+        measure(form, key, native, full, text, 1)
+        measure(form, key, native, full, text, int(args[2]))
+    finally
+        form.close()
+    end
+    return 0
+end

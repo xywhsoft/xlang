@@ -1,0 +1,262 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp/include/xlang_xhttp_form_data.h": "717b278730ead6e5059332b2aaae2f41405eba430a9ca690ac20b44bcae1ba5a",
+    "lib/bindings/xhttp/src/form_data.xl": "b985a0972e97623b33f450b798117692837ccecf3d3efeaf54c2298f6f9acdf0",
+    "lib/bindings/xhttp/examples/upload_sizes.xl": "a092682a4d2d4e054da64a7c139303df878279245f1fe31c20cd273211ee00ab",
+    "lib/bindings/xhttp/test/form_data_contract.xl": "7baa6ae47bfc110e9c92396d7560d196836754f10ffab3d1180d43e6d81147bc",
+    "tools/check_xhttp_url.py": "90dafdd211fb4621d01a393b0f9c0122d70a60b30830c1426b343de276493d83",
+    "lib/bindings/xhttp/bench/form_info_reference.h": "652220e59900daef378ad7f771701eeea990d32310a374cea7526bcf59b7dfb2",
+    "lib/bindings/xhttp/bench/form_info_reference.c": "006becf578d22a41ebb1877af8c2478de69e43fd362d61476b9ddf7fc0f701f1",
+    "lib/bindings/xhttp/bench/form_info.xl": "29fa0421d4ec08dff1e06afd54e7067d5019aa43aa9409feeca14f5f069ad4fb",
+    "tools/check_xhttp_form_info_bench.py": "a7c5f4e94832fd273ea54ae0f39c7e80d522f502ef6e03c3c6d30fa83cdd859b",
+    "lib/bindings/xhttp/README.md": "428c01495e43ae6b9f7f60cfa0a66f30f5701765aa3263d0f9a52ad56b02b7ca",
+    "dev/extlibs/portable.lock.json": "0b675860dd061424789c03da7cd9e7c7a638d0cec75c85d2571b5d582bde4184"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "3ab4ef54bb176b27321bbc5d75cbd9916968bfe7ea5f0df8b71cb06d6100c162"
+    },
+    "providers": {
+      "xhttp": {
+        "dynamic": "2389378883b5a44714db99166f5ba5eb7f50b8e22bfe437a95a845906333e241",
+        "static": "7fd68bed077809575447a4b5672e018a0b1057fbfae20fa48cf2063fddc2d641"
+      }
+    },
+    "jit": 8,
+    "standalone": 8,
+    "shared": {
+      "static": "b86faa65e9b94dd83f141a800ee93e304bce500d2addb2bea0fa2fe15d24f187",
+      "dynamic": "401968cd2392929218cdc861afebc1701f7c08b0ec5e2805e3a0adb694e8499e"
+    },
+    "pairs": 9,
+    "warm": 256,
+    "steady": {
+      "static": {
+        "info": {
+          "c": [
+            0.159,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            1.6836,
+            0.0,
+            0.0
+          ]
+        },
+        "text": {
+          "c": [
+            0.1586,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            1.5547,
+            0.0,
+            0.0
+          ]
+        },
+        "full": {
+          "c": [
+            0.1582,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            29.5707,
+            10.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "info": {
+          "c": [
+            0.1586,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            1.7902,
+            0.0,
+            0.0
+          ]
+        },
+        "text": {
+          "c": [
+            0.1566,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            1.5012,
+            0.0,
+            0.0
+          ]
+        },
+        "full": {
+          "c": [
+            0.1613,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            29.6895,
+            10.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "earlierByteLiteral": {
+      "c": [
+        0.1633,
+        0.0,
+        0.0
+      ],
+      "xlang": [
+        5.5543,
+        3.0,
+        0.0
+      ]
+    }
+  },
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "e87cca05af05385c29015b101d7f3a8231692b1932350ab1ded37dc916abc872",
+      "libxl.so": "75eb031f39195395c5315a00dad2d8fea5212d926ff9b70897a0937e3a008785"
+    },
+    "providers": {
+      "xhttp": {
+        "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+        "static": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+      }
+    },
+    "jit": 8,
+    "standalone": 8,
+    "shared": {
+      "static": "956644779384f4e94d33f778367925409e4c0de5747156edc214a487a94fcf08",
+      "dynamic": "5269e5894cee7766dacabacf5a0c0277d611cf284b3e579217247dd6beda84bf"
+    },
+    "pairs": 5,
+    "warm": 64,
+    "steady": {
+      "static": {
+        "info": {
+          "c": [
+            3.2703,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            32.1734,
+            0.0,
+            0.0
+          ]
+        },
+        "text": {
+          "c": [
+            3.175,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            27.4578,
+            0.0,
+            0.0
+          ]
+        },
+        "full": {
+          "c": [
+            3.2781,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            606.325,
+            10.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "info": {
+          "c": [
+            3.6516,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            32.1219,
+            0.0,
+            0.0
+          ]
+        },
+        "text": {
+          "c": [
+            3.4375,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            32.4375,
+            0.0,
+            0.0
+          ]
+        },
+        "full": {
+          "c": [
+            3.3453,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            639.4109,
+            10.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "scope": "Total the sizes of two uploads in three searches. Info uses a prebuilt binary key, text a counted literal, full retains the body and copies metadata with the prebuilt key. Earlier pilot used a new byte literal at each call. Steady medians per scan in microseconds, XRT allocations and reallocations. Includes module unloads after two calls. Linux x86_64 under QEMU.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "guest292/boot.py": "6b30bcb9982f52f9874ee504cdb3859af264e26849861356bb641a3171583173",
+    "guest292/image.log": "67df3294b46d29b957a561bd4eff02722b8f5b8ce239703b98c9edabc1ad1d43",
+    "guest292/image.py": "a562e8e1af9b2774782773728102585316f116931803e5a9ac97c803d76d7fcb",
+    "guest292/qualify.py": "67683608729bb358ccb660417647835fa243bcff4f27fe41ee9d5d0bc57f5bc0",
+    "guest292/vm.log": "75eedeb4ddd229188de94347efac233422ac9dc13d422784ff100a5985f5a3dc",
+    "parts291/bench1static/info/report.json": "0284f5af51d9178fc0bda5598543f5f6b75f89048aa0d2dc7ef4c5e3f82dcc15",
+    "parts291/bench1static/info/samples.jsonl": "cb35d19da7a84a502c38974edd7acc80081987c813f08847d3cc403577c50d84",
+    "parts291/candidate/lib/bindings/xhttp/bench/form_info.xl": "d1284dfb6837bac01c14489dc75ff1ae24542719f6611de144d1e035b5cb4da8",
+    "parts291/first.c": "309bb9d06613ab15991b38a2628afb02b0fb17e7aba4a6c570d1c36fb1bb1551",
+    "sizes292/audit1": "a2cd8d4560c9a928612aac813821d7ae125f8beac7674ce5553c1e49df06948c",
+    "sizes292/bench1dynamic/full/report.json": "ee2c3d7bb6da49aaee29ce26ce176e583608691c38f47a914d7d3311112717a2",
+    "sizes292/bench1dynamic/full/samples.jsonl": "6ae159cf5b7792cddad45e2175f4238f1f01e024be6d452e9f0c189890de83f9",
+    "sizes292/bench1dynamic/info/report.json": "546e0191bd4063916a754d93d1093ff0b5385d72b09f903152ec263cf307b92a",
+    "sizes292/bench1dynamic/info/samples.jsonl": "6a99245da875cbc547e333cca4be965f4fcd2974a4f5dc1c266c6c3ccc281b53",
+    "sizes292/bench1dynamic/text/report.json": "e27ef09c7fe737d956954d7508b6fcfc0afa47a252a6f414d811e5356439d908",
+    "sizes292/bench1dynamic/text/samples.jsonl": "d64022a1eaae3d2cc7ed1b69d48be81611c2e08ce3d1045b004b83db1ac3a567",
+    "sizes292/bench1static/full/report.json": "14817485eb0dcafe9b9fc83edb75ae73bd5877e47b0409b477488664de76824a",
+    "sizes292/bench1static/full/samples.jsonl": "b35021dbe17abc4301de42d546a10cd2d25e6f9fe972b35f444ec2cb1be42aed",
+    "sizes292/bench1static/info/report.json": "6a76780130eefbd286f8bae1eb1369009c1a1062c9e0979198c33cbd58062ba8",
+    "sizes292/bench1static/info/samples.jsonl": "8fb3d500ac0e5b34d3058b37216d91fc56827063e6b7aed5963e04c12e6f4e17",
+    "sizes292/bench1static/text/report.json": "1dc6a54b0defd59d8f4978c35a58072aff05986d676760feb6cfde3194badd06",
+    "sizes292/bench1static/text/samples.jsonl": "8e7c9bf0b733f6bea7c23fb783d15659c00bc80c744c8a75b0f3417f27e33217",
+    "sizes292/matrix.py": "d59946617a719272de688ec027e4c123e4c6c22295ad116143a8f8c59e827e1f",
+    "sizes292/matrix1/native/report.json": "f4dcb7519095b9b35a5ee8112629b2c8cac5f58c0990866eb4db9680a1b63f8d",
+    "sizes292/matrix1/plain/report.json": "d6dbdae8e9cd443252082fa33878614be60cb021b851b1b91ff9bfed1f202213",
+    "sizes292/matrix1.log": "11d22057d69797a7e51d0f7f3ac2eca0a4077236dc122561f08d08e68c5a63e5",
+    "sizes292/module1/report.json": "9b186190cab8d3c4a70ab16da231994ce6038f86a96080ef0ad84350cdc3e8e8"
+  }
+}

@@ -61,6 +61,9 @@ export extern "xformdata*" class FormData @header("xlang_xhttp_form_data.h") @li
     extern "xrtFormDataHas" @no_raise @c_const(0) @c_text_view(0) func has(string name) as bool
     extern "xl6XhttpFormDataHas" @no_raise @c_const(0) @c_bytes_view(0) func has(bytes name) as bool
     extern "xl6XhttpFormDataPartGet" @no_raise @c_const(0) @c_bytes_view(0) @c_outputs(2,3,4,5,6,7,8) @c_output_view(5,"bytes") @c_output_view(6,"bytes") @c_output_view(7,"bytes") @c_output_retain(8,_retainFormDataBody,"zero",_dropHttpBody) func get(bytes name) as (bool,uint64,c_uint,bytes?,bytes?,bytes?,HttpBody?)
+    // 与 find 一样按同名项前进。只读取长度和标志，不保留正文。
+    extern "xl6XhttpFormDataFindTextInfo" @no_raise @c_const(0) @c_text_view(0) @c_outputs(3,4,5,6) @c_status(0) func findInfo(string name, c_size fromIndex=0) as (c_int,c_size,uint64,c_uint)
+    extern "xl6XhttpFormDataFindInfo" @no_raise @c_const(0) @c_bytes_view(0) @c_outputs(3,4,5,6) @c_status(0) func findInfo(bytes name, c_size fromIndex=0) as (c_int,c_size,uint64,c_uint)
     extern "xl6XhttpFormDataPartFind" @no_raise @c_const(0) @c_bytes_view(0) @c_outputs(3,4,5,6,7,8,9,10) @c_status(0) @c_output_view(7,"bytes") @c_output_view(8,"bytes") @c_output_view(9,"bytes") @c_output_retain(10,_retainFormDataBody,"zero",_dropHttpBody) func find(bytes name, c_size fromIndex=0) as (c_int,c_size,uint64,c_uint,bytes?,bytes?,bytes?,HttpBody?)
     extern "xl6XhttpFormDataPartAt" @no_raise @c_const(0) @c_outputs(2,3,4,5,6,7) @c_status(0) @c_output_view(4,"bytes") @c_output_view(5,"bytes") @c_output_view(6,"bytes") @c_output_retain(7,_retainFormDataBody,"zero",_dropHttpBody) func at(c_size index) as (uint64,c_uint,bytes,bytes?,bytes?,HttpBody)
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()

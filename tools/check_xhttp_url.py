@@ -74,6 +74,7 @@ MESSAGE_EXAMPLES = {
     "choose_response_encoding.xl": "Content-Encoding: gzip\nVary: Accept-Encoding",
     "inspect_content_encodings.xl": "gzip\ndeflate\nbr\n1",
     "build_client_request.xl": "POST /items\napplication/json",
+    "upload_sizes.xl": "2 files 5 bytes",
     "build_form_request.xl": "/search?lang=zh-CN\nq=green+tea",
     "prepare_http1_request.xl": "POST /items HTTP/1.1\nHost: example.test\nContent-Length: 3",
     "prepare_chunked_request.xl": CHUNKED_EXAMPLE_OUTPUT,

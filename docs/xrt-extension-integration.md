@@ -4964,3 +4964,9 @@ Windows 和 Linux x86_64 虚拟机分别运行 6 个 HTTP 应用的 JIT 和独�
 [轮询范例](../lib/bindings/xcron/examples/poll_scheduler.xl)演示有任务时读取下一次触发时间、移除任务后轮询空队列，以及同一队列上的零时限等待。原生包的 [验收工具](../tools/check_xcron.py) 从安装目录核对静态归档及编译输入。替换时钟的 C 测试单独使用匹配版本的实现源码。
 
 [调度器验收记录](../dev/release-materials/provenance/xrt-cron-poll-20261222.json)包括 Windows 和 Linux x86_64 虚拟机上的 4 个安装包契约和 12 个范例。轮询范例与调度契约在每个平台另用源码、自动、动态、静态四种配置完成 8 次 JIT 和 8 次独立运行。Windows 另用 GCC 计数，在这组范例里观察到的公开函数由 15 个增至全部 16 个，新增两次 `xcronSchedulerPoll` 调用。计数包含库内转调，不能衡量分支覆盖或桥接开销。
+
+## 2026-12-22 XHTTP 只读同名上传项的长度和标志
+
+[上传统计范例](../lib/bindings/xhttp/examples/upload_sizes.xl)使用 `FormData.findInfo` 遍历同名字段，返回下一次查找的起始位置、长度、标志和状态。字段名可以用文本或原始字节。需要读取正文、文件名或媒体类型时仍使用 `find`，并在使用后关闭正文。
+
+[双平台运行和性能记录](../dev/release-materials/provenance/xrt-http-upload-sizes-20261222.json)包括 Windows 与 Linux x86_64 虚拟机各 8 次 JIT、8 次独立运行和 4 次共享模块调用。Windows 静态链接下，每轮查找两项再确认结束，复用字节键时 `find` 和 `findInfo` 的中位耗时分别为 29.57 和 1.68 微秒，XRT 分配中位数由 10 次降至 0 次。传入字符串字面量为 1.56 微秒、0 次分配，手写 C 约为 0.16 微秒。早期对照把字节字面量放在循环内，每轮额外分配 3 次。

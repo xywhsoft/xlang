@@ -485,6 +485,8 @@ Set-Cookie 成本对照中，C 使用栈上借用记录，xlang 固定原输入�
 
 完整的表单正文可以交给 `FormData.parseContentType(contentType, body)`，已取得边界时可用 `FormData.parse(body, boundary)`。服务端使用 `request.formData()` 解析已收齐的请求正文，可分别传入 `FormDataConfig` 与 `MultipartLimits` 限制元数据和线缆解析。容器按插入顺序保留同名字段，使用 `bytes` 可以按原始字节匹配字段名。`at`、`get` 和 `find` 返回独立的元数据字节，并为 Part 正文保留单独的 `HttpBody` 引用。调用方可在关闭表单后继续读取该正文。文件名缺失返回 `null`，显式空文件名返回空字节。
 
+[统计同名上传项](examples/upload_sizes.xl)演示 `form.findInfo(name, fromIndex)`。它返回状态、下一项的起始索引、正文长度和标志。把返回的索引传回下一次调用，遇到 `XHTTP_NEXT_END` 时停止。只返回数值，无需释放正文。文本名可以直接写成字符串。使用原始字节名时，可在循环外准备好同一个 `bytes` 键。对长度未知的流，先判断 `length == xhttp.XHTTP_BODY_UNKNOWN`，不要把该值计入总和。遍历期间请勿增删字段。可用 [性能对照](../../../tools/check_xhttp_form_info_bench.py) 比较 `findInfo`、`find` 和 C 遍历同一组上传项的成本。
+
 `HttpRequest.setFormDataRandom(form)` 生成安全随机边界并原子更新请求的 Content-Type 与正文。需要可重复的线缆数据时，用 `Multipart.boundary(bytes)` 解析显式边界，传给 `request.setFormData(form, boundary)` 或 `form.body(boundary)`。编码结果持有需要的正文引用，可以通过 `HttpBodyReader` 分块发送。
 
 `Multipart.next`、`Multipart.parse` 与 `MultipartReader.read` 提供逐项、整包和逐块三种解析方式。前两者发布相对整包正文的偏移，流式读取发布相对本次输入的偏移。收到 `XMULTIPART_READ_MORE` 时保留尚未消费的字节，和下一块一起提交。流式错误可从 `reader.diagnostic()` 读取代码及全局字节偏移，整包和服务端解析可传入长度至少为 `Multipart.diagnosticSize()` 的诊断缓冲区。`MultipartParts` 持有原始字节一次，`read(slice)` 只为指定片段生成独立副本。

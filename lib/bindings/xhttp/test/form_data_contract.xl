@@ -31,6 +31,39 @@ func requestFrom(bytes contentType, bytes payload) as xhttp.HttpServerRequest
     throw RuntimeError "completed request missing"
 end
 
+func checkPartInfo()
+    auto form = xhttp.FormData.open()
+    try
+        assert form.appendText(b"tag-\xff", b"")
+        assert form.appendText("other", "ignored")
+        assert form.appendFileBytes(b"tag-\xff", b"\x00\xff", b"", b"application/octet-stream")
+        auto first, next, length, flags = form.findInfo(b"tag-\xff")
+        assert first == xhttp.XHTTP_NEXT_ITEM and next == 1 and length == 0
+        assert flags == xhttp.XFORM_DATA_PART_NONE
+        auto second, after, size, fileFlags = form.findInfo(b"tag-\xff", next)
+        assert second == xhttp.XHTTP_NEXT_ITEM and after == 3 and size == 2
+        assert fileFlags == (xhttp.XFORM_DATA_PART_FILENAME | xhttp.XFORM_DATA_PART_CONTENT_TYPE)
+        auto last, tail, unused, emptyFlags = form.findInfo(b"tag-\xff", after)
+        assert last == xhttp.XHTTP_NEXT_END and tail == 3 and unused == 0 and emptyFlags == 0
+        auto absent, endIndex, bytesRead, missingFlags = form.findInfo(b"missing")
+        assert absent == xhttp.XHTTP_NEXT_END and endIndex == tail and bytesRead == 0 and missingFlags == 0
+        auto tag, nextText, textLength, textFlags = form.findInfo("other")
+        assert tag == xhttp.XHTTP_NEXT_ITEM and nextText == 2 and textLength == 7 and textFlags == 0
+        auto endText, finalIndex, noLength, noFlags = form.findInfo("other", nextText)
+        assert endText == xhttp.XHTTP_NEXT_END and finalIndex == 3 and noLength == 0 and noFlags == 0
+        bool rejected = false
+        try
+            form.findInfo(b"missing", c_size(4))
+        catch Error
+            rejected = true
+        end
+        assert rejected
+        assert form.remove(b"tag-\xff") == 2 and size == 2
+    finally
+        form.close()
+    end
+end
+
 func checkOwnedParts()
     auto form = xhttp.FormData.open(xhttp.FormData.defaults())
     assert form.reserve(c_size(4))
@@ -146,6 +179,7 @@ func checkRequest()
 end
 
 func main(...) as int
+    checkPartInfo()
     checkOwnedParts()
     checkByteNames()
     checkRequest()
