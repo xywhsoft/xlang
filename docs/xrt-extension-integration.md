@@ -5038,3 +5038,7 @@ Windows 和 Linux x86_64 虚拟机分别运行 6 个 HTTP 应用的 JIT 和独�
 [6 个新范例和区间命中检查](../lib/bindings/xhttp-policy/README.md#离线检查-cookie-和缓存)使用虚构的站点和固定字段。保留引用后关闭原 CookieJar 句柄，仍可调用域名回调。快照在最后一个句柄关闭后仍然可读。其余范例演示缓冲区复用、分段缓存、移除记录、条件请求和 HEAD 字段更新。
 
 [验收记录](../dev/release-materials/provenance/xrt-policy-cache-lessons-20261222.json)覆盖 Windows x64 的 48 次 JIT、48 次独立运行和 4 次共享模块调用及卸载检查。此批尚待 Linux 复验。Windows 计数版运行 25 个范例，本包观察到的函数从 75 个增至 100 个，含库内转调。另有 15 个函数仅在之前的其他包范例中观察到，本轮未单独复验。
+
+## 2026-12-22 25 个扩展包的 782 个范例复验
+
+[Windows 隔离复验](../dev/release-materials/provenance/xrt-combined-782-20261222.json)使用截至 `2a598e290` 的 25 个扩展包，联合导入和 792 份源文件检查通过，含 10 份辅助代码。782 个程序均核对 JIT 和独立运行输出、构建输入与二进制摘要。774 个程序还核对了静态归档选择，XACME 的 8 个程序使用宿主实现。
