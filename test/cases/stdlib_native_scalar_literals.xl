@@ -1,0 +1,30 @@
+// Portable nonnegative integer literals keep their C types without a runtime cast.
+assert int(c_char(127)) == 127
+assert int(c_schar(127)) == 127
+assert int(c_uchar(255)) == 255
+assert int(c_short(32767)) == 32767
+assert int(c_ushort(65535)) == 65535
+assert int(c_int(0x7fff)) == 32767
+assert int(c_uint(0b1010)) == 10
+assert int(c_long(2147483647)) == 2147483647
+assert int(c_ulong(4294967295)) == 4294967295
+assert int(c_longlong(9223372036854775807)) == 9223372036854775807
+assert int(c_ulonglong(4294967296)) == 4294967296
+assert int(c_size(65_535)) == 65535
+assert int(c_ssize(0o777)) == 511
+assert int(c_ptrdiff(1)) == 1
+assert int(c_intptr(0)) == 0
+assert int(c_uintptr(65535)) == 65535
+
+func count() as c_size
+    try
+        return c_size(1)
+    catch RangeError failure
+        return c_size(0)
+    end
+end
+
+assert count() == c_size(1)
+var boxed = c_uint(255)
+assert boxed as c_uint == c_uint(255)
+assert (boxed as c_int?) == null

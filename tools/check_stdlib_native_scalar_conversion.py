@@ -26,6 +26,7 @@ def main():
         'stdlib_stack_dynamic_surface','stdlib_stack_dynamic_try.pending','stdlib_native_scalar_as_only','stdlib_native_scalar_reflection',
         'stdlib_native_scalar_generic','stdlib_native_scalar_fields',
         'stdlib_scalar_conversion_reflection','stdlib_scalar_conversion_length',
+        'stdlib_native_scalar_literals',
         'stdlib_runtime_callable_variadic_func','stdlib_runtime_nullable_method_func','stdlib_runtime_variadic_func_errors')
     fixtures=[root/'test/cases'/(name+'.xl') for name in (*compile_only,*runtime)]
     contract=root/'test/support/native_scalar_ir_contract.c'
@@ -138,6 +139,8 @@ def main():
             name=fixture.stem;generated=out/(name+'.c');repeat=out/(name+'.repeat.c')
             run(name+'.cgen',[build['Driver'],fixture,'cgen-default',generated])
             run(name+'.repeat',[build['Driver'],fixture,'cgen-default',repeat]);assert sha(generated)==sha(repeat)
+            if name=='stdlib_native_scalar_literals':
+                assert not re.search(r'\b(?:xl6NativeScalarConvertV1|xl6ValueConvertNativeScalarV2)\s*\(',generated.read_text())
             if name.startswith('stdlib_scalar_conversion_'):
                 assert not re.search(r'\b(?:strtoll|strtoull|strtod|xlir_string_to_[iu]64_checked|xlir_xvalue_to_[iu]64_checked)\s*\(',generated.read_text())
                 assert 'xl6IntegerValueConvertV1' in generated.read_text()

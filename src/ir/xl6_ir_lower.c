@@ -8752,6 +8752,44 @@ static XL6_IrValueId xl6IrLowerNativeContainerProjectionCast(
     return result;
 }
 
+/* A literal argument such as c_size(1) needs neither a runtime conversion nor
+ * an exceptional edge. Use lower bounds on the target ranges, never the build
+ * host's sizeof(long), pointer width or signedness of plain char. All other
+ * inputs still use the checked conversion, including negative expressions. */
+static int xl6IrLowerNativeLiteralFits(const XL6_IrModule* module,
+    const XL6_IrNode* source, XL6_IrTypeId resultType)
+{
+    const XL6_IrType* from = xl6IrTypeGet(&module->types, source->storageType);
+    const XL6_IrType* to = xl6IrTypeGet(&module->types, resultType);
+    uint64_t value;
+    if (source->kind != XL6_IR_NODE_LITERAL || source->sourceKind != XL6_AST_INT ||
+        !from || from->kind != XL6_IR_TYPE_BUILTIN ||
+        (from->cAbi != XL6_IR_C_ABI_I64 && from->cAbi != XL6_IR_C_ABI_U64) ||
+        !to || to->kind != XL6_IR_TYPE_BUILTIN || to->nullAbi != XL6_IR_NULL_ABI_NONE ||
+        to->ownershipAbi != XL6_IR_OWNERSHIP_ABI_TRIVIAL ||
+        !xl6IrLowerIntegerMagnitude(source->text, &value) ||
+        (from->cAbi == XL6_IR_C_ABI_I64 && value > INT64_MAX)) return 0;
+    switch (to->cAbi) {
+    case XL6_IR_C_ABI_C_CHAR:
+    case XL6_IR_C_ABI_C_SCHAR: return value <= INT8_MAX;
+    case XL6_IR_C_ABI_C_UCHAR: return value <= UINT8_MAX;
+    case XL6_IR_C_ABI_C_SHORT:
+    case XL6_IR_C_ABI_C_INT:
+    case XL6_IR_C_ABI_C_SSIZE:
+    case XL6_IR_C_ABI_C_PTRDIFF:
+    case XL6_IR_C_ABI_C_INTPTR: return value <= INT16_MAX;
+    case XL6_IR_C_ABI_C_USHORT:
+    case XL6_IR_C_ABI_C_UINT:
+    case XL6_IR_C_ABI_C_SIZE:
+    case XL6_IR_C_ABI_C_UINTPTR: return value <= UINT16_MAX;
+    case XL6_IR_C_ABI_C_LONG: return value <= INT32_MAX;
+    case XL6_IR_C_ABI_C_ULONG: return value <= UINT32_MAX;
+    case XL6_IR_C_ABI_C_LONGLONG: return value <= INT64_MAX;
+    case XL6_IR_C_ABI_C_ULONGLONG: return 1;
+    default: return 0;
+    }
+}
+
 static XL6_IrValueId xl6IrLowerCheckedScalarRuntime(XL6_IrLowerContext* ctx,XL6_IrNodeId id,const XL6_IrNode* node,
     XL6_IrNodeId sourceId,XL6_IrRuntimeOp operation,XL6_IrTypeId payload,XL6_IrTypeId identity,XL6_IrCastAbi cast,
     XL6_IrTypeId resultType,XL6_IrNodeId contextualSource)
@@ -8759,6 +8797,16 @@ static XL6_IrValueId xl6IrLowerCheckedScalarRuntime(XL6_IrLowerContext* ctx,XL6_
     const XL6_IrNode* source=xl6IrNodeGet(ctx->module,sourceId);
     const XL6_IrExitPlan* plan=xl6IrLowerExitPlan(ctx,id,XL6_SEM_EXIT_THROW);
     if(!source || !plan)return XL6_IR_VALUE_INVALID;
+    if (operation == XL6_IR_RUNTIME_NATIVE_SCALAR_CONVERT_CHECKED &&
+        !contextualSource && source->storageType == payload && identity == resultType &&
+        xl6IrLowerNativeLiteralFits(ctx->module, source, resultType)) {
+        XL6_IrValueId literal;
+        if (!xl6IrLowerEmit(ctx, XL6_IR_INSTR_CONST, id, resultType, 0, NULL, 0, &literal))
+            return XL6_IR_VALUE_INVALID;
+        XL6_IrInstruction* constant = &ctx->module->instructions[ctx->module->instructionCount-1];
+        constant->immediateText = xl6IrLowerCanonicalIntegerLiteral(source->text);
+        return constant->immediateText ? literal : XL6_IR_VALUE_INVALID;
+    }
     XL6_IrValueId value=source->kind==XL6_IR_NODE_NAME && source->type!=source->storageType
         ? xl6IrLowerNamePhysicalStorageValue(ctx,id,sourceId,source) : xl6IrLowerNode(ctx,sourceId);
     XL6_SymbolId temporary=0;

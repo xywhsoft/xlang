@@ -1,0 +1,294 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "src/ir/xl6_ir_lower.c": "55873539e0c630b9066b3cd6995147a070c495b301d6146c93693e7e573e3a10",
+    "tools/check_stdlib_native_scalar_conversion.py": "0f7bb6c7a387d2da07e73532fb03b650e25abe7d4f145c055df3e6ddb929c53c",
+    "test/cases/stdlib_native_scalar_literals.xl": "e3f3c6abe4f06b11ee85e52d54512a393652751b96b8b1d2c19a8035a0d8e802"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "3ab4ef54bb176b27321bbc5d75cbd9916968bfe7ea5f0df8b71cb06d6100c162"
+    },
+    "priorCompiler": "65abaae406073f07d474c3f545eb3d9c201e27475560462a5bcf973b56e31f4b",
+    "scalarSuite": {
+      "jit": 36,
+      "standalone": 36
+    },
+    "routes": {
+      "providers": {
+        "xhttp": {
+          "dynamic": "0a5a59bd5909c576beba4388307dd4b7f79f14baa47c0de9e487b4224887ba7d",
+          "static": "1080de2e48cc34b189b3c0734250804955c69be30cea98c477809c72b40655c3"
+        },
+        "xhttp-server": {
+          "dynamic": "295c57454fd0cbcfa9bd4ec9248a225d30322387f6efd23ff33d5d815e24f206",
+          "static": "0cc3c4234a0aea06bc9fa9f63fd6b57de01ecdb7fa236b5beb1e536b381d6584"
+        }
+      },
+      "jit": 9,
+      "standalone": 9
+    },
+    "pairs": 11,
+    "warm": 5000,
+    "steady": {
+      "before": {
+        "static": {
+          "probe": {
+            "c": [
+              0.1505,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              8.5352,
+              0.0,
+              0.0
+            ]
+          },
+          "visit": {
+            "c": [
+              0.2336,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              12.7158,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "dynamic": {
+          "probe": {
+            "c": [
+              0.1372,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              8.3905,
+              0.0,
+              0.0
+            ]
+          },
+          "visit": {
+            "c": [
+              0.2344,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              12.7238,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      },
+      "after": {
+        "static": {
+          "probe": {
+            "c": [
+              0.1486,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              5.9938,
+              0.0,
+              0.0
+            ]
+          },
+          "visit": {
+            "c": [
+              0.2319,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              9.2547,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "dynamic": {
+          "probe": {
+            "c": [
+              0.1383,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              6.5277,
+              0.0,
+              0.0
+            ]
+          },
+          "visit": {
+            "c": [
+              0.2274,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              9.6815,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      }
+    },
+    "kit": {
+      "sha256": "fd39674b92464cd3ec9e6c6b2672d3926dda3d1053dd372122a4cd4c61acbae5",
+      "checked": 742,
+      "jit": 75,
+      "standalone": 75
+    }
+  },
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "e87cca05af05385c29015b101d7f3a8231692b1932350ab1ded37dc916abc872",
+      "libxl.so": "75eb031f39195395c5315a00dad2d8fea5212d926ff9b70897a0937e3a008785"
+    },
+    "scalarSuite": {
+      "jit": 8,
+      "standalone": 8
+    },
+    "routes": {
+      "jit": 12,
+      "standalone": 12,
+      "providers": {
+        "native": {
+          "xhttp": {
+            "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+            "static": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+          },
+          "xhttp-server": {
+            "dynamic": "4a09113d80971bb363dfa32b97b783738ad255e60e36da0cd9e04434cb5bb0fe",
+            "static": "426eaee5259ba9ea433f57671dfd8d4faa4c505c64ce39a073fe8388fb6b9912"
+          }
+        },
+        "plain": {}
+      }
+    },
+    "pairs": 5,
+    "warm": 1000,
+    "steady": {
+      "static": {
+        "probe": {
+          "c": [
+            2.1088,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            150.5852,
+            0.0,
+            0.0
+          ]
+        },
+        "visit": {
+          "c": [
+            3.7543,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            245.4377,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "probe": {
+          "c": [
+            2.0875,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            138.7541,
+            0.0,
+            0.0
+          ]
+        },
+        "visit": {
+          "c": [
+            4.8875,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            231.3118,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "columns": [
+    "medianMicroseconds",
+    "medianAllocations",
+    "medianReallocations"
+  ],
+  "scope": "Fold only representable nonnegative integer literals passed directly to a checked C integer conversion. No changes to runtime, ABI or dynamic numeric conversions. Windows comparisons use the same HTTP providers, workload and hand-written C. The generated workload also contains test assertions and argument preparation. Linux x86_64 guest timings use emulation.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "guest262/boot.py": "e22dfb8e493cfcb840b00559749c2d9f4224f5fcedf0ba88349877fc69646ef0",
+    "guest262/image.log": "68d4e7d13b8ed97220b824b87deeaeb6e8f954484834f67422518e6b9e959089",
+    "guest262/image.py": "80162ab2675b05d61f4c37d2c1e7fa69b3aa782c59b85aff0767ad4b4f875db5",
+    "guest262/qualify.py": "6adde8e9b812823046794abf326b91e7c130d24d5249a13ef661285c12f378c3",
+    "guest262/vm.log": "5f344f7df6c86c6f4c9277d198d4f0027e96bbe48d619c0ccbf77ff9d7489eff",
+    "manual261/checked/report.json": "f610e9570e0b72f75d0a876d9651a79a44f9dba9040bc91b51fa0d94132c23fc",
+    "manual261/samples/report.json": "9432b73d0f7e2ae313245829a54ba25966a2ac6fad49bee2d55f28254877af49",
+    "routing262/bench.py": "23a7667afe1a0a5da11fdb2f79cb717cd1592105b9f17d57c21a0d631337b5f8",
+    "routing262/bench1/after/dynamic/probe/report.json": "5151a17c2bc3f01953331b2295d2e08c0ae4f3a776c3740b3fe0842017c43919",
+    "routing262/bench1/after/dynamic/probe/samples.jsonl": "d16da8b30a8ca767a86d8754f6f212d2101eae20ab7e5d3197376697be6cea88",
+    "routing262/bench1/after/dynamic/visit/report.json": "d3d99e30ce43e63e2cd5fed9574ef80bfac49d53596ff9c3bf61f6067f6709d3",
+    "routing262/bench1/after/dynamic/visit/samples.jsonl": "6741b5eb5a707919de5849f6f487157f2cdd2239921a5b7d83cbf28efd9b845d",
+    "routing262/bench1/after/dynamic.c": "902fbe6f522bbfa51b9c0555aa57ba4b45113ab501f7a7cba7fea1796c2aa354",
+    "routing262/bench1/after/static/probe/report.json": "4c17c292406b35b4023cc4d08ea11f1a29e5ae277640b10fb68551c4e9d4c743",
+    "routing262/bench1/after/static/probe/samples.jsonl": "1fb5f39acd77a3643d45ffa07d5093bbd947847001a347298f99f8d829ec2bae",
+    "routing262/bench1/after/static/visit/report.json": "ee45d98ca2f0c4cda85881266a3d17130dedba7bf9c869520a429b1e1ad6033e",
+    "routing262/bench1/after/static/visit/samples.jsonl": "c1d76dc2e02663d8b3c2dcdf0c0d9bfff4095edb382d97b5d11007009a42b5fd",
+    "routing262/bench1/after/static.c": "902fbe6f522bbfa51b9c0555aa57ba4b45113ab501f7a7cba7fea1796c2aa354",
+    "routing262/bench1/before/dynamic/probe/report.json": "e94ef3e34ebc0013e5eaa03a8f6a5c3c5c481075903851f0504636fc31844284",
+    "routing262/bench1/before/dynamic/probe/samples.jsonl": "b1ea2ea6de1685d927e2a2723311f64ecfb3f838e20d8e8e4fc7f91fd5dc0078",
+    "routing262/bench1/before/dynamic/visit/report.json": "6041f4c9fb2d4eb60ff443441c30d1d912f54c8ad400e2d23306b033e91482c2",
+    "routing262/bench1/before/dynamic/visit/samples.jsonl": "16deb9464f462e29248996d33f3ce161eb93959bbdbd0752231e548560f86a7a",
+    "routing262/bench1/before/dynamic.c": "821625406d66fac55e599bfc790941f14df3940f3dfed34f14407dbcc4aea987",
+    "routing262/bench1/before/static/probe/report.json": "4182908d42edf6d53f3c6e899c785edeb1284e71b59f608cb0ee10e2151c0d6d",
+    "routing262/bench1/before/static/probe/samples.jsonl": "244dd48134e147a4e7fa689ee85121218e3bf1714069513d313ad46348031e71",
+    "routing262/bench1/before/static/visit/report.json": "2af67896993f15f6185959e3ce8bdc9ef2a5999c2e5fcc7d2eb0dc26156a058e",
+    "routing262/bench1/before/static/visit/samples.jsonl": "3602c743a2407d38dd8c78e6695216d3437f4df7fe4a7f42effdf768444a0164",
+    "routing262/bench1/before/static.c": "821625406d66fac55e599bfc790941f14df3940f3dfed34f14407dbcc4aea987",
+    "routing262/bench1/checks/report.json": "5df5312680c8dcde10a932acd8c345126aacdc1e9936aca96bcc50ffc1b59375",
+    "routing262/bench1.log": "aedb339bbe2682470f66bb8bf065031b6c6aef24538d6a987f7edc660254489a",
+    "routing262/build-v1.log": "5c8dba8c36254f42c8bbe828aa504c9fcc1541969bf7207a0f1779c668430752",
+    "routing262/build.py": "9dd984e3ef89c4f96cbd84bc8d355e2cf148f7422c7bf4f3886f79f8ddbe69b4",
+    "routing262/checked/report.json": "f5237985b372bd1b91b64a9bbc1d2e8f64bbf94f4e1f0832037b91792e30fec8",
+    "routing262/cross.log": "cccfb542519488287881873b13c303ef2913fe5e0699c8f0983312d336160bae",
+    "routing262/cross.py": "5e319ed8a228ec50da57cb09e182b2f4d3b3280a1dabc1b7a1f5eb288514ae7d",
+    "routing262/matrix2/report.json": "d0152b227f4823d82139a98bf8ae688b7f01a0b9649a63e7e18ac31c1f727d55",
+    "routing262/matrix2.log": "ef607754dfc2cc05367bab343066a2be68af710efe481c57ebc84e1c57f74013",
+    "routing262/matrix2.py": "1768cd13b7fc637b0004e150f44a0a29d780b04ca3d3fc6be753e67d6581ffd2",
+    "routing262/objects/cross/host/src/ir/xl6_ir_lower.c.o": "5765ff972d4e54efec7794f6b8383cb8f57481fd065f27bfd4117c55946b2888",
+    "routing262/objects/runtime/src/ir/xl6_ir_lower.c.o": "5765ff972d4e54efec7794f6b8383cb8f57481fd065f27bfd4117c55946b2888",
+    "routing262/paths.json": "bb82da0143233806f0ea745494dc24ee8d99a9e8e73d6093b297ff5c1c200cfc",
+    "routing262/samples/report.json": "3063e3bc1bb216313f19bb03a93b0ddb2c5c2318c11149566d971ffd03df12d0",
+    "routing262/v1/candidate.o": "7cece35881f6b2199f887e9c9a688d9a4b9460881e5d3cb026dd227a148ebebf",
+    "routing262/v1/compiler.rsp": "1d5a8e4b7b3d9edbe6bea8f725680de42ba58e449859399bb5c7575ab2bd4380"
+  }
+}
