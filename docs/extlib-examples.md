@@ -7,7 +7,7 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win87r/extlibs').Path
+$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win88r/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
@@ -145,29 +145,30 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | GLAD 2.11.0 | [状态灯着色器热重载](../lib/bindings/glad/examples/program_reload.xl) | 需要图形环境。尝试替换着色器，检验编译失败时原程序仍显示绿色，并回读中心像素。 |
 | GLAD 2.11.0 | [拣货格](../lib/bindings/glad/examples/pick_grid.xl) | 需要图形环境。上传带行填充的四格图，核对 2 格可拣、1 格暂缓和 1 格空闲。 |
 | 独立 WebView 2.14.0 | [按重量报价](../lib/bindings/webview/examples/shipping_fee.xl) | 直接调用页面使用的 JSON 处理函数，核对续重边界和 1750 克包裹的 840 分运费。 |
-| MongoDB 2.35.0 | [分批读取 BSON](../lib/bindings/mongodb/examples/bson_batches.xl) | 在内存里把五条记录分成三批。 |
-| MongoDB 2.35.0 | [入库单汇总](../lib/bindings/mongodb/examples/receiving.xl) | 逐份读取 Extended JSON，输出 `3 receipts, 20 units`。 |
-| MongoDB 2.35.0 | [一周库存预测](../lib/bindings/mongodb/examples/demand_vector.xl) | 用浮点和压缩位向量查得一周内有 3 个缺货日。 |
-| MongoDB 2.35.0 | [订单余额](../lib/bindings/mongodb/examples/order_balance.xl) | 从嵌套 BSON 读取商品代码与数量，输出 R-17 remaining 8。 |
-| MongoDB 2.35.0 | [订单重新报价](../lib/bindings/mongodb/examples/reprice_order.xl) | 更新 BSON 文档并保留原报价，核对 12.50 和 10.75。无需连接服务端。 |
-| MongoDB 2.35.0 | [结账策略](../lib/bindings/mongodb/examples/checkout_policy.xl) | 离线设置快照读、majority 写和 1500 毫秒提交预算，验证会话保留独立副本。 |
-| MongoDB 2.35.0 | [出货单分页](../lib/bindings/mongodb/examples/shipment_page.xl) | 设置 XLANG_MONGODB_URI。关闭命令回复和连接后，继续从首批数据读出 A-12 和 B-34。 |
-| MongoDB 2.35.0 | [服务健康检查](../lib/bindings/mongodb/examples/stable_health.xl) | 设置 XLANG_MONGODB_URI，在支持 Stable API v1 的服务器上用严格模式执行 ping，并输出两个本地运行库版本。 |
-| MongoDB 2.35.0 | [命令日志](../lib/bindings/mongodb/examples/command_logs.xl) | 对测试服务执行一次 ping，统计命令级事件及丢弃量，默认不记录命令正文。 |
-| MongoDB 2.35.0 | [探测读取节点](../lib/bindings/mongodb/examples/server_probe.xl) | 选取可读服务器，向该 ID 发送一次 ping，核对回复。 |
-| MongoDB 2.35.0 | [仓库库存通知](../lib/bindings/mongodb/examples/stock_feed.xl) | 需要有集群监听权限的副本集。轮询各库 stock 集合的一次变更，空批次正常退出。 |
-| MongoDB 2.35.0 | [扫码器连接池自检](../lib/bindings/mongodb/examples/scanner_health.xl) | 创建连接池前设置驱动信息和错误分类，从池中借连接并检查服务可用性。需要可连接的 MongoDB 服务。 |
-| MongoDB 2.35.0 | [库存连接设置](../lib/bindings/mongodb/examples/warehouse_uri.xl) | 离线设置数据库名、应用名和 1500 毫秒的读取超时，复制配置供日报使用并核对原配置。 |
-| MongoDB 2.35.0 | [导入前校验](../lib/bindings/mongodb/examples/check_import.xl) | 离线检查两行 BSON。输出 `Rejected row 2 at byte 13` 和 `Accepted rows 1`。 |
-| MongoDB 2.35.0 | [按生成时间筛选](../lib/bindings/mongodb/examples/import_window.xl) | 离线按 ObjectId 记录的生成秒数筛选 `[1700000000, 1700000060)`。五行中有两行命中、一行无效。生成时间与入库时间可能不同。 |
-| MongoDB 2.35.0 | [核对装箱单](../lib/bindings/mongodb/examples/inspect_carton.xl) | 离线按 BSON 字段顺序累加重复货号，碰到 B-48 的负数就停止，已核对 7 件。 |
-| MongoDB 2.35.0 | [合并订单](../lib/bindings/mongodb/examples/pack_orders.xl) | 离线构造三个包裹的 BSON 数组，关闭原始文档后核对六件货物。 |
-| MongoDB 2.35.0 | [合并扫码结果](../lib/bindings/mongodb/examples/scan_labels.xl) | 离线核对含零字节的条码和二进制子类型，汇总 int32 和 int64 两种数量，接收 15 件并拒绝一次错误扫码。 |
-| MongoDB 2.35.0 | [核对交接延误](../lib/bindings/mongodb/examples/handoff_delay.xl) | 离线写入并读回 BSON 日期，核对 B-17 的扫码时间比计划晚 2375 毫秒。 |
-| MongoDB 2.35.0 | [货架标签](../lib/bindings/mongodb/examples/shelf_preview.xl) | 离线比较标签的 7 字节和 8 字节预览，确保最后一个四字节字符完整。 |
-| MongoDB 2.35.0 | [装箱单副本](../lib/bindings/mongodb/examples/packing_slip.xl) | 离线排除成本和内部备注，关闭订单后从副本读出货号与数量，输出 Pack A17 x 24。 |
-| MongoDB 2.35.0 | [补打拣货票](../lib/bindings/mongodb/examples/reprint_ticket.xl) | 为隔离的测试库设置 XLANG_MONGODB_URI 和 XLANG_MONGODB_TEST_DB。跨块把 B21 数量从 04 改为 24，输出 Reprint B21 x 24，清理临时集合。 |
-| MongoDB 2.35.0 | [清点数据库](../lib/bindings/mongodb/examples/database_inventory.xl) | 使用 `XLANG_MONGODB_URI`，按名称清单和详情游标统计数据库，区分空结果和读取错误，只打印数量。 |
+| MongoDB 2.36.0 | [分批读取 BSON](../lib/bindings/mongodb/examples/bson_batches.xl) | 在内存里把五条记录分成三批。 |
+| MongoDB 2.36.0 | [入库单汇总](../lib/bindings/mongodb/examples/receiving.xl) | 逐份读取 Extended JSON，输出 `3 receipts, 20 units`。 |
+| MongoDB 2.36.0 | [一周库存预测](../lib/bindings/mongodb/examples/demand_vector.xl) | 用浮点和压缩位向量查得一周内有 3 个缺货日。 |
+| MongoDB 2.36.0 | [订单余额](../lib/bindings/mongodb/examples/order_balance.xl) | 从嵌套 BSON 读取商品代码与数量，输出 R-17 remaining 8。 |
+| MongoDB 2.36.0 | [订单重新报价](../lib/bindings/mongodb/examples/reprice_order.xl) | 更新 BSON 文档并保留原报价，核对 12.50 和 10.75。无需连接服务端。 |
+| MongoDB 2.36.0 | [结账策略](../lib/bindings/mongodb/examples/checkout_policy.xl) | 离线设置快照读、majority 写和 1500 毫秒提交预算，验证会话保留独立副本。 |
+| MongoDB 2.36.0 | [出货单分页](../lib/bindings/mongodb/examples/shipment_page.xl) | 设置 XLANG_MONGODB_URI。关闭命令回复和连接后，继续从首批数据读出 A-12 和 B-34。 |
+| MongoDB 2.36.0 | [服务健康检查](../lib/bindings/mongodb/examples/stable_health.xl) | 设置 XLANG_MONGODB_URI，在支持 Stable API v1 的服务器上用严格模式执行 ping，并输出两个本地运行库版本。 |
+| MongoDB 2.36.0 | [命令日志](../lib/bindings/mongodb/examples/command_logs.xl) | 对测试服务执行一次 ping，统计命令级事件及丢弃量，默认不记录命令正文。 |
+| MongoDB 2.36.0 | [探测读取节点](../lib/bindings/mongodb/examples/server_probe.xl) | 选取可读服务器，向该 ID 发送一次 ping，核对回复。 |
+| MongoDB 2.36.0 | [仓库库存通知](../lib/bindings/mongodb/examples/stock_feed.xl) | 需要有集群监听权限的副本集。轮询各库 stock 集合的一次变更，空批次正常退出。 |
+| MongoDB 2.36.0 | [扫码器连接池自检](../lib/bindings/mongodb/examples/scanner_health.xl) | 创建连接池前设置驱动信息和错误分类，从池中借连接并检查服务可用性。需要可连接的 MongoDB 服务。 |
+| MongoDB 2.36.0 | [库存连接设置](../lib/bindings/mongodb/examples/warehouse_uri.xl) | 离线设置数据库名、应用名和 1500 毫秒的读取超时，复制配置供日报使用并核对原配置。 |
+| MongoDB 2.36.0 | [导入前校验](../lib/bindings/mongodb/examples/check_import.xl) | 离线检查两行 BSON。输出 `Rejected row 2 at byte 13` 和 `Accepted rows 1`。 |
+| MongoDB 2.36.0 | [按生成时间筛选](../lib/bindings/mongodb/examples/import_window.xl) | 离线按 ObjectId 记录的生成秒数筛选 `[1700000000, 1700000060)`。五行中有两行命中、一行无效。生成时间与入库时间可能不同。 |
+| MongoDB 2.36.0 | [核对装箱单](../lib/bindings/mongodb/examples/inspect_carton.xl) | 离线按 BSON 字段顺序累加重复货号，碰到 B-48 的负数就停止，已核对 7 件。 |
+| MongoDB 2.36.0 | [合并订单](../lib/bindings/mongodb/examples/pack_orders.xl) | 离线构造三个包裹的 BSON 数组，关闭原始文档后核对六件货物。 |
+| MongoDB 2.36.0 | [合并扫码结果](../lib/bindings/mongodb/examples/scan_labels.xl) | 离线核对含零字节的条码和二进制子类型，汇总 int32 和 int64 两种数量，接收 15 件并拒绝一次错误扫码。 |
+| MongoDB 2.36.0 | [核对交接延误](../lib/bindings/mongodb/examples/handoff_delay.xl) | 离线写入并读回 BSON 日期，核对 B-17 的扫码时间比计划晚 2375 毫秒。 |
+| MongoDB 2.36.0 | [货架标签](../lib/bindings/mongodb/examples/shelf_preview.xl) | 离线比较标签的 7 字节和 8 字节预览，确保最后一个四字节字符完整。 |
+| MongoDB 2.36.0 | [装箱单副本](../lib/bindings/mongodb/examples/packing_slip.xl) | 离线排除成本和内部备注，关闭订单后从副本读出货号与数量，输出 Pack A17 x 24。 |
+| MongoDB 2.36.0 | [补打拣货票](../lib/bindings/mongodb/examples/reprint_ticket.xl) | 为隔离的测试库设置 XLANG_MONGODB_URI 和 XLANG_MONGODB_TEST_DB。跨块把 B21 数量从 04 改为 24，输出 Reprint B21 x 24，清理临时集合。 |
+| MongoDB 2.36.0 | [派单前检查](../lib/bindings/mongodb/examples/dispatch_ready.xl) | 为隔离测试库设置 XLANG_MONGODB_URI 和 XLANG_MONGODB_TEST_DB。用 ping 触发发现，检查读取策略和写入目标，输出 Dispatch database available。写入目标可用不代表账号有写权限。 |
+| MongoDB 2.36.0 | [清点数据库](../lib/bindings/mongodb/examples/database_inventory.xl) | 使用 `XLANG_MONGODB_URI`，按名称清单和详情游标统计数据库，区分空结果和读取错误，只打印数量。 |
 | RabbitMQ 2.18.0 | [统计重试帧](../lib/bindings/rabbitmq/examples/header_batch.xl) | 逐帧解析本地输入，报告两个需要重试的路由及字节位置。 |
 | RabbitMQ 2.18.0 | [部署前检查](../lib/bindings/rabbitmq/examples/tls_preflight.xl) | 使用支持 TLS 的包，离线检查两个服务的虚拟主机和证书策略。 |
 | PostgreSQL 2.18.0 | [构造查询结果](../lib/bindings/postgresql/examples/result_construction.xl) | 本地构造结果集并核对字段和行数据，无需连接服务器。 |
@@ -206,7 +207,7 @@ python "$packages/rabbitmq/test/update_peer.py" worker $xl run "$packages/rabbit
 
 | 库与版本 | 范例 | 前提和行为 |
 | --- | --- | --- |
-| MongoDB 2.35.0 | [低库存清单](../lib/bindings/mongodb/examples/stock_audit.xl) | 配置 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB`。按 majority 读取 inventory 中 quantity 小于 5 的记录，显示总数和前十项。 |
+| MongoDB 2.36.0 | [低库存清单](../lib/bindings/mongodb/examples/stock_audit.xl) | 配置 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB`。按 majority 读取 inventory 中 quantity 小于 5 的记录，显示总数和前十项。 |
 | MySQL 2.25.1 | [整批到货](../lib/bindings/mysql/examples/bulk_stock.xl) | 配置 `XLANG_MYSQL_HOST`、`XLANG_MYSQL_PORT`、`XLANG_MYSQL_USER`、`XLANG_MYSQL_PASSWORD`，可选 `XLANG_MYSQL_SOCKET`。需在 mysql 库建 InnoDB 临时表的权限。写入前探测批量能力，失败时不重复导入。 |
 | MySQL 2.25.1 | [传感器读数](../lib/bindings/mysql/examples/sensor_rows.xl) | 建临时表，按设备汇总最高读数和标签数量。MariaDB 使用固定行距的批量写入，MySQL 使用单行写入。 |
 | MySQL 2.25.1 | [库存预览](../lib/bindings/mysql/examples/stock_preview.xl) | 模拟慢查询，只等一次 50 毫秒轮询。超过等待预算时关闭连接并显示缓存库存 42。 |
@@ -239,14 +240,15 @@ python "$packages/rabbitmq/test/update_peer.py" worker $xl run "$packages/rabbit
 | ImGui 2.23.0 | [排队热力图](../lib/bindings/imgui/examples/route_heatmap.xl) | 需要 GLFW 和 OpenGL 3.3。逐帧更新 12 个分拣口的等待量，红色代表至少十件。设置 `XLANG_IMGUI_DEMO=1` 后点击图像切换班次。 |
 | GLAD 2.11.0 | [纹理预算](../lib/bindings/glad/examples/texture_budget.xl) | 需要可创建 OpenGL 上下文的桌面。在隐藏窗口中比较两种纹理，设 `XLANG_GLAD_REPORT=1` 输出驱动选择的存储字节数。 |
 | GLAD 2.11.0 | [货架占用图](../lib/bindings/glad/examples/shelf_map.xl) | 在工作线程生成图像，在创建窗口的线程上传纹理。需要支持 OpenGL 的桌面，核对 256 格中有 136 格已占用。 |
-| Sciter 2.30.0 | [订单图标集](../lib/bindings/sciter/examples/icon_catalog.xl) | 设置 `XLANG_SCITER_ENGINES` 为包内 `sciter/resources` 的绝对路径。可用 `XLANG_SCITER_ICONS` 指定新的 PNG 输出文件。 |
-| Sciter 2.30.0 | [库存页面](../lib/bindings/sciter/examples/stock_bundle.xl) | 将 `XLANG_SCITER_WINDOW_FIXTURES` 指向包内 `test/fixtures`，设置引擎目录，读取归档，关闭后再显示页面。 |
-| Sciter 2.30.0 | [配送表单](../lib/bindings/sciter/examples/dispatch_form.xl) | 恢复草稿并读取控件当前值，输出 Dispatch route NW-08。 |
-| Sciter 2.30.0 | [配送队列](../lib/bindings/sciter/examples/shipping_queue.xl) | 按优先级排列配送方式，保留表头和合计，输出 Priority queue Air Rail Road。 |
-| Sciter 2.30.0 | [库存选择](../lib/bindings/sciter/examples/stock_selection.xl) | 在值列表中保存选中的行，恢复元素并显示商品编号 P-42。 |
-| Sciter 2.30.0 | [零件资料](../lib/bindings/sciter/examples/parts_link.xl) | 按目录页地址解析零件文档链接，输出 app://warehouse/files/P-42.pdf，无需联网。 |
-| Sciter 2.30.0 | [库位提示](../lib/bindings/sciter/examples/bin_hint.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内 `resources` 目录。在商品行右侧显示提示后自动关闭，输出 P-42 Bin B-07。 |
-| Sciter 2.30.0 | [库存告警](../lib/bindings/sciter/examples/stock_warning.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。读取标准引擎隐藏窗口的告警，输出 Stock warning B17 3。 |
+| Sciter 2.31.0 | [订单图标集](../lib/bindings/sciter/examples/icon_catalog.xl) | 设置 `XLANG_SCITER_ENGINES` 为包内 `sciter/resources` 的绝对路径。可用 `XLANG_SCITER_ICONS` 指定新的 PNG 输出文件。 |
+| Sciter 2.31.0 | [库存页面](../lib/bindings/sciter/examples/stock_bundle.xl) | 将 `XLANG_SCITER_WINDOW_FIXTURES` 指向包内 `test/fixtures`，设置引擎目录，读取归档，关闭后再显示页面。 |
+| Sciter 2.31.0 | [配送表单](../lib/bindings/sciter/examples/dispatch_form.xl) | 恢复草稿并读取控件当前值，输出 Dispatch route NW-08。 |
+| Sciter 2.31.0 | [配送队列](../lib/bindings/sciter/examples/shipping_queue.xl) | 按优先级排列配送方式，保留表头和合计，输出 Priority queue Air Rail Road。 |
+| Sciter 2.31.0 | [库存选择](../lib/bindings/sciter/examples/stock_selection.xl) | 在值列表中保存选中的行，恢复元素并显示商品编号 P-42。 |
+| Sciter 2.31.0 | [零件资料](../lib/bindings/sciter/examples/parts_link.xl) | 按目录页地址解析零件文档链接，输出 app://warehouse/files/P-42.pdf，无需联网。 |
+| Sciter 2.31.0 | [库位提示](../lib/bindings/sciter/examples/bin_hint.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内 `resources` 目录。在商品行右侧显示提示后自动关闭，输出 P-42 Bin B-07。 |
+| Sciter 2.31.0 | [库存告警](../lib/bindings/sciter/examples/stock_warning.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。读取标准引擎隐藏窗口的告警，输出 Stock warning B17 3。 |
+| Sciter 2.31.0 | [复核清单](../lib/bindings/sciter/examples/checklist.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。重复扫描 B21 不会取消勾选，输出 Checklist A17 B21 checked once。 |
 | 独立 WebView 2.14.0 | [交接班](../lib/bindings/webview/examples/shift_handover.xl) | 需要配套浏览器后端。在同一页面重新绑定处理函数，完成后自动退出并报告第 17 批共 84 件。 |
 | 独立 WebView 2.14.0 | [拣货单](../lib/bindings/webview/examples/pick_list.xl) | 使用系统浏览器后端，核对两条逆序回复。笔已预留 3 支，笔记本缺 2 本。 |
 | 独立 WebView 2.14.0 | [出库复核单](../lib/bindings/webview/examples/dispatch_manual.xl) | 将 `XLANG_WEBVIEW_MANUAL` 指向同目录 `dispatch_manual.html` 的绝对路径，页面报告 4 号工位和三项复核内容。 |
