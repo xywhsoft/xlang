@@ -12,6 +12,8 @@ array<xhttp.ByteRange> coverage = [saved]
 auto wanted = saved
 wanted.First = uint64(0)
 wanted.Last = uint64(9)
+assert policy.CacheCoverage.covers(coverage, -1, uint64(10), true, saved) == policy.XHTTP_CACHE_COVERAGE_HIT
+assert policy.CacheCoverage.covers(coverage, -1, uint64(10), true, wanted) == policy.XHTTP_CACHE_COVERAGE_MISS
 auto cursor = policy.CacheCoverage.cursor()
 while true
     auto step, next, missing = policy.CacheCoverage.missingNext(coverage, -1, uint64(10), true, wanted, cursor)

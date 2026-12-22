@@ -15,6 +15,12 @@ PACKAGE = ROOT / "lib/bindings/xhttp-policy"
 
 
 EXAMPLES = {
+    "cookie_snapshot": "0 1 color blue",
+    "cookie_buffer": "theme=dark",
+    "cache_parts": "4 8 1 done",
+    "cache_remove": "1 1 0",
+    "cache_preconditions": "v1 not modified",
+    "cache_head_update": "update then stale",
     "custom_cache": "stored public, skipped private",
     "read_only_cache": "catalog available after writer closed",
     "prepare_digest_request": "prepared one catalog request",
@@ -111,6 +117,12 @@ def check(xl, out, timeout):
         "cookie-public-suffix": (PACKAGE / "test/public_suffix_contract.xl", [],
                                  "xhttp-policy suffix lifetime, domain scope and failed checks passed"),
         "public-suffix": (package / "examples/public_suffix.xl", [], EXAMPLES["public_suffix"]),
+        "cookie-snapshot": (package / "examples/cookie_snapshot.xl", [], EXAMPLES["cookie_snapshot"]),
+        "cookie-buffer": (package / "examples/cookie_buffer.xl", [], EXAMPLES["cookie_buffer"]),
+        "cache-parts": (package / "examples/cache_parts.xl", [], EXAMPLES["cache_parts"]),
+        "cache-remove": (package / "examples/cache_remove.xl", [], EXAMPLES["cache_remove"]),
+        "cache-preconditions": (package / "examples/cache_preconditions.xl", [], EXAMPLES["cache_preconditions"]),
+        "cache-head-update": (package / "examples/cache_head_update.xl", [], EXAMPLES["cache_head_update"]),
         "remember-cookie": (package / "examples/remember_a_cookie.xl", [], EXAMPLES["remember_a_cookie"]),
         "apply-cookies": (package / "examples/copy_response_cookies_to_a_request.xl", [], EXAMPLES["copy_response_cookies_to_a_request"]),
         "cookie-psl": (PACKAGE / "test/cookie_psl_contract.xl", [PACKAGE / "test/cookie_psl_peer.c"],

@@ -1,0 +1,30 @@
+// xl run lib/bindings/xhttp-policy/examples/cookie_buffer.xl
+// 预期输出 theme=dark
+import "xhttp-policy" as policy
+
+string url = "https://shop.example.test/order"
+auto jar = policy.CookieJar.open()
+try
+    auto stored, reason = jar.storeUrl(url, b"theme=dark; Path=/")
+    assert stored == policy.XCOOKIE_STORE_STORED and reason == policy.XCOOKIE_REJECT_NONE
+    auto size = policy.CookieWriteSize.allocate()
+    try
+        // 第一次只查询长度。Buffer 需要设置可写长度。
+        jar.writeUrlInto(url, size)
+        auto output = Buffer(int(size.size))
+        assert output.resize(int(size.size))
+        jar.writeUrlInto(url, size, output)
+        assert output.toBytes() == b"theme=dark"
+
+        // 传入明确的同站请求参数，复用同一个缓冲区。
+        auto flags = policy.XCOOKIE_REQUEST_HTTP_API | policy.XCOOKIE_REQUEST_SAME_SITE | policy.XCOOKIE_REQUEST_SAFE_METHOD
+        jar.writeInto(flags, url, "", int64(0), size, output)
+        jar.clear()
+        assert jar.count == c_size(0) and size.size == c_size(10)
+        println(encoding.decodeUtf8(output.toBytes()))
+    finally
+        size.close()
+    end
+finally
+    jar.close()
+end

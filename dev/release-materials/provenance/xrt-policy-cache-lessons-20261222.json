@@ -1,0 +1,92 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-policy/examples/cookie_snapshot.xl": "b56cbf23f25b5ffbbab13ba7fd91a2df3f156ada8219b096793047b171bad6e9",
+    "lib/bindings/xhttp-policy/examples/cookie_buffer.xl": "d366f87599c8f523c76a5a624bf64253f66d4fb0e618ee444ec414a4d633a06f",
+    "lib/bindings/xhttp-policy/examples/cache_parts.xl": "dda562bded64f9ee9810c378aa30c264d8e5860ea18dd744a6fb496fb57bafba",
+    "lib/bindings/xhttp-policy/examples/cache_remove.xl": "ee6ac8ff76c1ddb3f743d720559d5e2f34c5e33c3e4a6341743d027fbb25d9dc",
+    "lib/bindings/xhttp-policy/examples/cache_preconditions.xl": "7b3ef6f997f939bdd567424696432e38a602e753bd61c8d4f27f93977f6b6aff",
+    "lib/bindings/xhttp-policy/examples/cache_head_update.xl": "9141db868ff81aa296372c73e3d9eafe959555cba9ccaff8ff34ebc3461937b1",
+    "lib/bindings/xhttp-policy/examples/find_uncached_bytes.xl": "edb40a3a6208ea785f31e2c6aac19a818100db2fb4520ee10ef03f9470b05b6f",
+    "lib/bindings/xhttp-policy/README.md": "68e72cca96badcb4909516466babbf88ff611180261141ae357ffa728df68829",
+    "tools/check_xhttp_policy.py": "b7d8d435791c26fb6843597dafda90b2688fbca4cb07b7a4704e376871c34069",
+    "dev/extlibs/portable.lock.json": "8169947d92da23515f4613a8b6e416b1a7caa12ea915329fa247a70c7471e3e1"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "3ab4ef54bb176b27321bbc5d75cbd9916968bfe7ea5f0df8b71cb06d6100c162"
+    },
+    "providers": {
+      "xhttp": {
+        "dynamic": "2389378883b5a44714db99166f5ba5eb7f50b8e22bfe437a95a845906333e241",
+        "static": "7fd68bed077809575447a4b5672e018a0b1057fbfae20fa48cf2063fddc2d641"
+      },
+      "xhttp-policy": {
+        "dynamic": "bd5e6d8264efe79e83bfcb549114febe931ea4678df645846411daf984cb4d71",
+        "static": "23898a4274f0130d36ec22520c7ca944db1444d46cf8cc3ad1928541cb83f038"
+      }
+    },
+    "jit": 48,
+    "standalone": 48,
+    "shared": {
+      "static": "ef3a38860592e36c94a681a6e586f5426d1c1f34d7e035b0471717c4143ca7bf",
+      "dynamic": "1f03cdb6c2e194cf6e59942956e83bc3ca78063c7197b402800add796976cd4b"
+    },
+    "observedAcrossPackagesBefore": 90,
+    "observedHereBefore": 75,
+    "observedAfter": 100,
+    "programs": 25,
+    "newObservations": [
+      "xrtCookieJarClear",
+      "xrtCookieJarPurge",
+      "xrtCookieJarRetain",
+      "xrtCookieJarSnapshot",
+      "xrtCookieJarWrite",
+      "xrtCookieJarWriteUrl",
+      "xrtCookieSnapshotAt",
+      "xrtCookieSnapshotCount",
+      "xrtCookieSnapshotDestroy",
+      "xrtHttpCacheClear",
+      "xrtHttpCacheCoverageCovers",
+      "xrtHttpCacheFieldUpdate",
+      "xrtHttpCacheHeadPlan",
+      "xrtHttpCacheIfRangePlan",
+      "xrtHttpCachePreconditionsEvaluate",
+      "xrtHttpCacheRecordBodyBytes",
+      "xrtHttpCacheRecordCharge",
+      "xrtHttpCacheRecordField",
+      "xrtHttpCacheRecordLength",
+      "xrtHttpCacheRecordTrailerAt",
+      "xrtHttpCacheRecordVaryAt",
+      "xrtHttpCacheRecordVaryCount",
+      "xrtHttpCacheRemove",
+      "xrtHttpCacheRemoveURI",
+      "xrtHttpCacheValidateResult"
+    ]
+  },
+  "scope": "Retained suffix callback and cookie snapshots, fixed-clock purge and buffer reuse. Partial cache records, removal, range checks, conditional requests and HEAD updates. Four JIT and standalone profiles. Repeated shared module calls and physical unload. Windows counters include internal calls. Windows x64 only. Linux verification is tracked separately.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "gcov288/full1/report.json": "5c9a90b42beaf41e94d2e65cc445d09a84929d18b9222e52c5cdafb381ad00bb",
+    "gcov288/trial4/providers/xhttp/xhttp-hosted.gcno": "2852a3d413db89b7babfcb5a4b083bafcce7f3e2825f7c9196a2546c887d142f",
+    "gcov288/trial4/providers/xhttp-policy/xhttp-policy-hosted.gcno": "6bf69f49adae4075e43de2adea2bd6a0082f16ae43a3e31566f64b40237840d1",
+    "gcov288/trial4/providers.json": "f340443e0b801a84222e7eaa4937f52e2176147b2674c82bff29a0e506dff8a0",
+    "policy307/hit.py": "f432ce88268706efa40db73aa1abbec02c0333001deb7c009837baa4d66cbf78",
+    "policy307/hits1/report.json": "d9746927fccb9e8bb2e30e51f4d0e9391d8030a8f10dc65e44e6acc8c0387c39",
+    "policy307/hits1/xhttp-policy/counters/xhttp-hosted.gcda": "547ba4540bac69d7b7cc8ba872e1186f4e6d04aa42024e060a96153c6b6b34a2",
+    "policy307/hits1/xhttp-policy/counters/xhttp-policy-hosted.gcda": "c5cb711b24f5bd13d3c86134b059c70822054587c8566dcf5e957e9b45b391cd",
+    "policy307/hits1/xhttp-policy/counts.json": "ae4f24378c72723466300c532aef997e2be4e23e2e809f2f30979a8f85dd57ee",
+    "policy307/matrix.py": "4a28dc0862e24de91e4664492232108ac7dbb121582f02740f12724ccc04d2ac",
+    "policy307/matrix1/native/report.json": "d12a2580571d77a1e3f905ad1917cd39087a46a39924cddf3cc5859fa158c4c3",
+    "policy307/matrix1/plain/report.json": "a876321a8099f96f1fcfc03845a86454592ccf95044562416f8935396c3969e9",
+    "policy307/matrix1.log": "6799fbcd2161c138f65ddc6d7d5958bc0e0870af087292d17c86c05e22d28411",
+    "policy307/module2/report.json": "85cf9f8011d3a382f49567f545ec2d4620131cf0e501949c0d0afc273bbc5406"
+  }
+}

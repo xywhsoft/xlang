@@ -1,0 +1,22 @@
+// xl run lib/bindings/xhttp-policy/examples/cache_head_update.xl
+// 预期输出 update then stale
+import xhttp
+import "xhttp-policy" as policy
+
+auto stored = xhttp.HttpHeaders.parse(b"ETag: \"one\"\r\nContent-Length: 18\r\n\r\n")
+auto head = xhttp.HttpHeaders.parse(b"ETag: \"one\"\r\nContent-Length: 18\r\nX-Note: revised\r\n\r\n")
+try
+    // HEAD 与保存的长度和标签一致，可以更新元数据。
+    auto entry = policy.CacheValidation.entry(int64(62135596800000))
+    assert policy.CacheValidation.head(c_ushort(200), stored, entry, head) == policy.XHTTP_CACHE_HEAD_UPDATE
+    assert policy.CacheValidation.fieldUpdate(head, c_size(1)) == policy.XHTTP_CACHE_FIELD_UPDATE_SKIP
+    assert policy.CacheValidation.fieldUpdate(head, c_size(2)) == policy.XHTTP_CACHE_FIELD_UPDATE_REPLACE
+
+    // 长度改变时，即便标签一致也应标记为过期。
+    assert head.set(b"Content-Length", b"19")
+    assert policy.CacheValidation.head(c_ushort(200), stored, entry, head) == policy.XHTTP_CACHE_HEAD_STALE
+    println("update then stale")
+finally
+    head.close()
+    stored.close()
+end

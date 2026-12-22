@@ -5032,3 +5032,9 @@ Windows 和 Linux x86_64 虚拟机分别运行 6 个 HTTP 应用的 JIT 和独�
 [4 个回环范例](../lib/bindings/xws-group/README.md#检查成员发送和关闭)演示保留组引用、从快照取回已移除的连接、区分批量完成和单项拒绝、分开取消等待与操作，并在两端检查控制帧和关闭握手。
 
 [验收记录](../dev/release-materials/provenance/xrt-ws-group-lessons-20261222.json)覆盖 Windows x64 的 32 次 JIT、32 次独立运行和 4 次共享模块调用及卸载检查。此批尚待 Linux 复验。Windows 计数版运行 7 个范例，观察到的函数从 19 个增至全部 38 个，含库内转调。
+
+## 2026-12-22 Cookie 快照、字段写入和缓存验证
+
+[6 个新范例和区间命中检查](../lib/bindings/xhttp-policy/README.md#离线检查-cookie-和缓存)使用虚构的站点和固定字段。保留引用后关闭原 CookieJar 句柄，仍可调用域名回调。快照在最后一个句柄关闭后仍然可读。其余范例演示缓冲区复用、分段缓存、移除记录、条件请求和 HEAD 字段更新。
+
+[验收记录](../dev/release-materials/provenance/xrt-policy-cache-lessons-20261222.json)覆盖 Windows x64 的 48 次 JIT、48 次独立运行和 4 次共享模块调用及卸载检查。此批尚待 Linux 复验。Windows 计数版运行 25 个范例，本包观察到的函数从 75 个增至 100 个，含库内转调。另有 15 个函数仅在之前的其他包范例中观察到，本轮未单独复验。

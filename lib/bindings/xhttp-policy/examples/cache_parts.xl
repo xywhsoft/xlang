@@ -1,0 +1,33 @@
+// xl run lib/bindings/xhttp-policy/examples/cache_parts.xl
+// 预期输出 4 8 1 done
+import xhttp
+import "xhttp-policy" as policy
+
+bytes uri = b"https://example.test/tiles"
+auto request = xhttp.HttpHeaders.parse(b"Accept-Language: en\r\n\r\n")
+auto fields = xhttp.HttpHeaders.parse(b"Vary: Accept-Language\r\nX-Empty:\r\n\r\n")
+auto trailers = xhttp.HttpHeaders.parse(b"X-Progress: done\r\n\r\n")
+try
+    // 一个八字节资源只缓存了两个片段，分别从偏移 1 和 5 开始。
+    auto input = policy.CacheRecord.input(b"GET", uri, c_ushort(206))
+    input.Flags = policy.XHTTP_CACHE_RECORD_HAS_LENGTH
+    input.Length = uint64(8)
+    auto record = policy.CacheRecord.open(b"GET", uri, b"shop", request, input, b"Partial Content",
+                                          fields, trailers, [uint64(1), uint64(5)], [b"ab", b"xy"])
+    try
+        assert record.charge > c_size(8)
+        // 空字段与缺失字段不同。Vary 记录选择该版本时要核对的请求字段。
+        auto empty = record.field(b"x-empty")
+        assert empty != null and empty == b"" and record.field(b"x-missing") == null
+        assert record.varyAt(c_size(0)) != null
+        auto name, value = record.trailerAt(c_size(0))
+        assert (name ?? b"") == b"X-Progress"
+        println(record.bodyBytes, record.length, record.varyCount, encoding.decodeUtf8(value ?? b""))
+    finally
+        record.close()
+    end
+finally
+    trailers.close()
+    fields.close()
+    request.close()
+end

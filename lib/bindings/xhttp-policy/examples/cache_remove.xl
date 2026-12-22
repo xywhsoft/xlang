@@ -1,0 +1,26 @@
+// xl run lib/bindings/xhttp-policy/examples/cache_remove.xl
+// 预期输出 1 1 0
+import "xhttp-policy" as policy
+
+// 删除缓存中的条目后，调用方持有的记录仍然可以再次插入。
+bytes uri = b"https://example.test/menu"
+auto input = policy.CacheRecord.input(b"GET", uri, c_ushort(200))
+input.Flags = policy.XHTTP_CACHE_RECORD_HAS_LENGTH | policy.XHTTP_CACHE_RECORD_COMPLETE
+input.Length = uint64(3)
+auto item = policy.CacheRecord.openSingle(b"GET", uri, b"", null, input, b"OK", null, null, uint64(0), b"tea")
+try
+    auto cache = policy.Cache.open()
+    try
+        assert cache.insert(item) == policy.XHTTP_CACHE_PUT_STORED
+        auto byKey = cache.remove(b"GET", uri)
+        assert cache.insert(item) == policy.XHTTP_CACHE_PUT_STORED
+        auto byUri = cache.removeUri(uri)
+        assert cache.insert(item) == policy.XHTTP_CACHE_PUT_STORED
+        cache.clear()
+        println(byKey, byUri, cache.stats().Entries)
+    finally
+        cache.close()
+    end
+finally
+    item.close()
+end

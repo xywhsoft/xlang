@@ -126,3 +126,18 @@ Cookie Jar 沿用同产物对照。创建并关闭 Jar 为 C 的 6.96–11.03 �
 缓存决策的同产物对照覆盖 Windows、Linux 的静态与动态候选，取五组各 20,000 次的中位数。初始化存储事实为 C 的 5.28–6.89 倍，复用事实生成保存计划为 1.73–2.41 倍，生成复用计划为 3.27–3.56 倍。每项整组比 C 多一次分配，重分配计数相同。保存计划调用借用原方法字节，并在栈上构造原生输入记录。 [缓存决策候选验收与对照](../../../dev/release-materials/provenance/xrt-xhttp-policy-cache-decisions-candidate-20261205.json)
 
 使用原生包时请配套构建启用了 Digest SHA-2 的 `xhttp`。独立请求与响应的组装还需结合消息层验证。`Retry-After` 字段属于 `xhttp` 消息层，实际重试计时、重连和响应排空属于 `xhttp-client`。
+
+## 离线检查 Cookie 和缓存
+
+在 SDK 根目录运行 `./xl run extlibs/xhttp-policy/examples/cookie_snapshot.xl`。以下程序只使用本地构造的字段和正文。
+
+| 范例 | 需要观察的行为 | 预期输出 |
+|---|---|---|
+| [Cookie 快照](examples/cookie_snapshot.xl) | 保留的引用仍可检查公共后缀。清理过期项并关闭容器后，快照仍可读 | `0 1 color blue` |
+| [复用缓冲区](examples/cookie_buffer.xl) | 先查询所需长度，再用两种请求参数写入同一个 Buffer | `theme=dark` |
+| [分段缓存](examples/cache_parts.xl) | 读取实际缓存字节数、资源总长度、Vary 字段数和尾部字段，区分空字段与缺失字段 | `4 8 1 done` |
+| [移除记录](examples/cache_remove.xl) | 按键移除、按 URI 移除、清空缓存，检查前两次移除量与最终条数 | `1 1 0` |
+| [条件请求](examples/cache_preconditions.xl) | 提取可用作 If-Range 的强标签，判断 GET 请求的弱标签是否匹配 | `v1 not modified` |
+| [HEAD 更新](examples/cache_head_update.xl) | 确定可更新的响应字段，检查长度改变对原有缓存的影响 | `update then stale` |
+
+[缺失区间](examples/find_uncached_bytes.xl)还会在枚举缺口前确认已有区间命中、完整区间未命中。

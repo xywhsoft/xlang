@@ -1,0 +1,20 @@
+// xl run lib/bindings/xhttp-policy/examples/cache_preconditions.xl
+// 预期输出 v1 not modified
+import xhttp
+import "xhttp-policy" as policy
+
+auto stored = xhttp.HttpHeaders.parse(b"ETag: \"v1\"\r\n\r\n")
+auto request = xhttp.HttpHeaders.parse(b"If-None-Match: W/\"v1\"\r\n\r\n")
+try
+    auto entry = policy.CacheValidation.entry(int64(62135596800000))
+    // 强标签适用于 If-Range，GET 请求的 If-None-Match 也可以使用弱标签。
+    auto kind, date, tag, weak = policy.CacheValidation.ifRange(stored, entry)
+    assert kind == policy.XHTTP_CACHE_IF_RANGE_ETAG and not weak
+    auto decision = policy.CacheValidation.evaluate(b"GET", request, stored, entry)
+    assert decision == xhttp.XHTTP_PRECONDITION_NOT_MODIFIED
+    assert policy.CacheValidation.classify(c_ushort(304)) == policy.XHTTP_CACHE_VALIDATE_RESULT_NOT_MODIFIED
+    println(encoding.decodeUtf8(tag ?? b""), "not modified")
+finally
+    request.close()
+    stored.close()
+end

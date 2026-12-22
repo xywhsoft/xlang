@@ -1,0 +1,40 @@
+// xl run lib/bindings/xhttp-policy/examples/cookie_snapshot.xl
+// 预期输出 0 1 color blue
+import "xhttp-policy" as policy
+
+const int64 NOW = 63835596800000
+const string URL = "https://shop.example.test/"
+
+func main(...) as int
+    string site = "example.test"
+    auto jar = policy.CookieJar.open(policy.CookieJar.defaults(), func(policy.CookieDomain domain) as bool
+        return not domain.equals(site)
+    end)
+    try
+        auto retained = jar.retain()
+        try
+            // 关闭原句柄后，保留的引用依然能调用域名检查函数。
+            jar.close()
+            auto flags = policy.XCOOKIE_STORE_HTTP_API | policy.XCOOKIE_STORE_HAS_NOW | policy.XCOOKIE_STORE_SAME_SITE
+            auto status, reason = retained.store(flags, URL, "", NOW, b"color=blue; Domain=example.test; Max-Age=1")
+            assert status == policy.XCOOKIE_STORE_STORED and reason == policy.XCOOKIE_REJECT_NONE
+            auto saved = retained.snapshot(NOW)
+            try
+                // 在指定的时间点清理过期项，无须等待实际时钟。
+                assert retained.purge(NOW + 1000) == c_size(1)
+                auto live = retained.count
+                retained.close()
+                auto info, name, value, host, path, partition = saved.at(c_size(0))
+                assert info.Present and info.Expires == NOW + 1000
+                println(live, saved.count, encoding.decodeUtf8(name ?? b""), encoding.decodeUtf8(value ?? b""))
+            finally
+                saved.close()
+            end
+        finally
+            retained.close()
+        end
+    finally
+        jar.close()
+    end
+    return 0
+end
