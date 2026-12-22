@@ -12,6 +12,9 @@
 #include <fcntl.h>
 #include <io.h>
 #include <sys/stat.h>
+#else
+#include <fcntl.h>
+#include <unistd.h>
 #endif
 #include <stdint.h>
 #include <stdlib.h>
@@ -177,16 +180,49 @@ static FILE *open_yaml_file(const char *path, enum yaml_file_mode mode)
 #endif
 }
 
-XL_YAML_API int xl_yaml_emit_file(struct fy_document *doc, const char *path, unsigned flags, int overwrite)
+// Borrow the caller's position, never ownership. A private binary stream
+// also avoids libfyaml 0.9.6 mapping a regular file from byte zero or
+// closing a descriptor that is still in use by the caller.
+static FILE *descriptor_stream(int fd, bool writing)
 {
-    if (!doc || !path || !*path || (flags & FYECF_EXTENDED_CFG)) return -1;
-    FILE *file = open_yaml_file(path, overwrite ? YAML_REPLACE : YAML_CREATE);
+    if (fd < 0) return NULL;
+#ifdef _WIN32
+    int copy = _dup(fd);
+    if (copy < 0) return NULL;
+    FILE *file = _setmode(copy, _O_BINARY) < 0 ? NULL : _fdopen(copy, writing ? "wb" : "rb");
+    if (!file) _close(copy);
+#else
+    int flags = fcntl(fd, F_GETFL);
+    // The SDK retries EAGAIN indefinitely on a nonblocking descriptor.
+    if (flags < 0 || (flags & O_NONBLOCK)) return NULL;
+    int copy = fcntl(fd, F_DUPFD_CLOEXEC, 0);
+    if (copy < 0) return NULL;
+    FILE *file = fdopen(copy, writing ? "wb" : "rb");
+    if (!file) close(copy);
+#endif
+    return file;
+}
+
+static int emit_and_close(struct fy_document *doc, unsigned flags, FILE *file)
+{
     if (!file) return -2;
     int rc = fy_emit_document_to_fp(doc, flags, file);
     // The SDK borrows the stream. A buffered write may only fail at flush or close.
     if (fflush(file) || ferror(file)) rc = -1;
     if (fclose(file)) rc = -1;
     return rc ? -3 : 0;
+}
+
+XL_YAML_API int xl_yaml_emit_fd(struct fy_document *doc, int fd, unsigned flags)
+{
+    if (!doc || fd < 0 || (flags & FYECF_EXTENDED_CFG)) return -1;
+    return emit_and_close(doc, flags, descriptor_stream(fd, true));
+}
+
+XL_YAML_API int xl_yaml_emit_file(struct fy_document *doc, const char *path, unsigned flags, int overwrite)
+{
+    if (!doc || !path || !*path || (flags & FYECF_EXTENDED_CFG)) return -1;
+    return emit_and_close(doc, flags, open_yaml_file(path, overwrite ? YAML_REPLACE : YAML_CREATE));
 }
 
 XL_YAML_API XlYamlReader *xl_yaml_reader_file(const char *path, unsigned flags)
@@ -212,17 +248,27 @@ XL_YAML_API XlYamlReader *xl_yaml_reader_file(const char *path, unsigned flags)
     return reader;
 }
 
-XL_YAML_API int xl_yaml_reader_reset_file(void *handle, const char *path)
+XL_YAML_API XlYamlReader *xl_yaml_reader_fd(int fd, unsigned flags)
 {
-    XlYamlReader *reader = handle;
-    if (!reader || reader->busy || reader->retired || reader->cursor) return -1;
-    XlYamlReader *fresh = xl_yaml_reader_file(path, reader->requested_flags);
+    if (fd < 0) return NULL;
+    XlYamlReader *reader = new_reader(flags);
+    if (!reader) return NULL;
+    reader->file = descriptor_stream(fd, false);
+    if (!reader->file || fy_parser_set_input_fp(reader->parser, "<descriptor>", reader->file)) {
+        xl_yaml_reader_close(reader);
+        return NULL;
+    }
+    return reader;
+}
+
+static int replace_stream(XlYamlReader *reader, XlYamlReader *fresh)
+{
     if (!fresh) return -1;
     if (reader->shared_log && xl_yaml_reader_set_log(fresh, reader->shared_log)) {
         xl_yaml_reader_close(fresh);
         return -1;
     }
-    // Commit only after the new file and parser are ready. Keep the existing
+    // Commit only after the new stream and parser are ready. Keep the existing
     // reader address stable while dropping the previous callback or file.
     XlYamlReader previous = *reader;
     *reader = *fresh;
@@ -231,6 +277,20 @@ XL_YAML_API int xl_yaml_reader_reset_file(void *handle, const char *path)
     xl_yaml_reader_close(fresh);
     reader->busy = false;
     return 0;
+}
+
+XL_YAML_API int xl_yaml_reader_reset_file(void *handle, const char *path)
+{
+    XlYamlReader *reader = handle;
+    if (!reader || reader->busy || reader->retired || reader->cursor) return -1;
+    return replace_stream(reader, xl_yaml_reader_file(path, reader->requested_flags));
+}
+
+XL_YAML_API int xl_yaml_reader_reset_fd(void *handle, int fd)
+{
+    XlYamlReader *reader = handle;
+    if (!reader || reader->busy || reader->retired || reader->cursor) return -1;
+    return replace_stream(reader, xl_yaml_reader_fd(fd, reader->requested_flags));
 }
 
 XL_YAML_API XlYamlReader *xl_yaml_reader_open(const char *source, size_t size, unsigned flags)

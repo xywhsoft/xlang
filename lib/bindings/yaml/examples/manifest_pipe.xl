@@ -1,0 +1,22 @@
+import yaml
+
+// Convert a multi-document YAML shipment stream to one JSON record per load.
+func main(...)
+    auto input = yaml.Reader.fromFd(0)
+    try
+        while true
+            auto shipment = input.nextDocument()
+            if shipment == null then break end
+            try
+                if shipment.scalar("/dock") == null or shipment.scalar("/units") == null then
+                    throw ValueError "Expected dock and units in each manifest"
+                end
+                shipment.emitFd(1, yaml.EMIT_MODE_JSON_ONELINE)
+            finally
+                shipment.close()
+            end
+        end
+    finally
+        input.close()
+    end
+end

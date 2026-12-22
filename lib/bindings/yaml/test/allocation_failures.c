@@ -13,6 +13,17 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef _WIN32
+#include <io.h>
+#define descriptor_number _fileno
+#define clone_descriptor _dup
+#else
+#include <unistd.h>
+#include <fcntl.h>
+#define descriptor_number fileno
+#define clone_descriptor dup
+#endif
+
 static int fail_allocation;
 static atomic_int call_count;
 
@@ -216,6 +227,99 @@ static void check_path_scan(void)
     fail_allocation = 0;
     xl_yaml_scan_field(row, large, strlen(large), 0, &kind, &next, &s, &u, &real, &text);
     assert(kind == 3 && real == 123.5);
+    xl_yaml_close(doc);
+}
+
+static void check_descriptors(void)
+{
+    const char source[] = "dock: west";
+    void *doc = xl_yaml_open(source, sizeof(source) - 1);
+    assert(doc && xl_yaml_valid(doc));
+    struct fy_document *tree = xl_yaml_tree(doc);
+    assert(!xl_yaml_reader_fd(-1, 0));
+    assert(xl_yaml_emit_fd(tree, -1, FYECF_DEFAULT) == -1);
+    assert(xl_yaml_emit_fd(tree, 1, FYECF_EXTENDED_CFG) == -1);
+
+    // Compare bytes and parser events against the raw SDK on a separate file.
+    FILE *a = fopen("descriptor-adapter.yaml", "w+b");
+    FILE *b = fopen("descriptor-sdk.yaml", "w+b");
+    assert(a && b);
+    assert(!setvbuf(a, NULL, _IONBF, 0) && !setvbuf(b, NULL, _IONBF, 0));
+    assert(fwrite("skip:", 1, 5, a) == 5 && !fflush(a));
+    assert(fwrite("skip:", 1, 5, b) == 5 && !fflush(b));
+    int left = descriptor_number(a), right = descriptor_number(b);
+    assert(!xl_yaml_emit_fd(tree, left, FYECF_DEFAULT));
+    assert(!fy_emit_document_to_fd(tree, FYECF_DEFAULT, right));
+    assert(!fseek(a, 0, SEEK_SET) && !fseek(b, 0, SEEK_SET));
+    char actual[128], reference[128];
+    size_t n = fread(actual, 1, sizeof(actual), a);
+    assert(n > 5 && n < sizeof(actual) && fread(reference, 1, sizeof(reference), b) == n);
+    assert(!memcmp(actual, "skip:", 5) && !memcmp(actual, reference, n));
+
+    // Drop an unused input, fail a replacement, then parse at the current offset.
+    assert(!fseek(a, 5, SEEK_SET) && !fseek(b, 5, SEEK_SET));
+    struct XlYamlReader *reader = xl_yaml_reader_fd(left, 0);
+    assert(reader);
+    xl_yaml_reader_close(reader);
+    reader = xl_yaml_reader_open("old", 3, 0);
+    assert(reader);
+    fail_allocation = call_count + 1;
+    assert(xl_yaml_reader_reset_fd(reader, left) == -1);
+    fail_allocation = 0;
+    assert(xl_yaml_reader_event(reader)->type == FYET_STREAM_START);
+    assert(!xl_yaml_reader_reset_fd(reader, left));
+    struct fy_parse_cfg cfg = {.flags = FYPCF_DISABLE_MMAP_OPT | FYPCF_DISABLE_BUFFERING};
+    struct fy_parser *parser = fy_parser_create(&cfg);
+    int copy = clone_descriptor(right);
+    assert(parser && copy >= 0 && !fy_parser_set_input_fd(parser, copy));
+    struct fy_event *event;
+    int count = 0;
+    while ((event = fy_parser_parse(parser)) != NULL) {
+        struct fy_event *got = xl_yaml_reader_event(reader);
+        assert(got && got->type == event->type);
+        if (event->type == FYET_SCALAR) {
+            size_t glen = 0, slen = 0;
+            const char *g = fy_token_get_text(got->scalar.value, &glen);
+            const char *s = fy_token_get_text(event->scalar.value, &slen);
+            assert(g && s && glen == slen && !memcmp(g, s, slen));
+            count++;
+        }
+        fy_parser_event_free(parser, event);
+    }
+    assert(count == 2 && !fy_parser_get_stream_error(parser));
+    fy_parser_destroy(parser);
+    assert(!xl_yaml_reader_event(reader) && !xl_yaml_reader_failed(reader));
+    xl_yaml_reader_close(reader);
+    assert(!fclose(b));
+
+#ifdef XL_YAML_TEST_FILE_FAILURES
+    for (int mode = 1; mode <= 2; ++mode) {
+        fail_io = mode;
+        flushes = closes = 0;
+        assert(!fseek(a, 5, SEEK_SET));
+        assert(xl_yaml_emit_fd(tree, left, FYECF_DEFAULT) == -3);
+        assert(flushes == 1 && closes == 1);
+    }
+    fail_io = 0;
+#endif
+    assert(!fseek(a, 5, SEEK_SET));
+    assert(!xl_yaml_emit_fd(tree, left, FYECF_DEFAULT));
+    assert(!fseek(a, 5, SEEK_SET));
+    reader = xl_yaml_reader_fd(left, 0);
+    assert(reader && !fclose(a));
+    void *retained = xl_yaml_reader_document(reader);
+    assert(retained && xl_yaml_valid(retained));
+    xl_yaml_reader_close(reader);
+    xl_yaml_close(retained);
+    assert(!remove("descriptor-adapter.yaml") && !remove("descriptor-sdk.yaml"));
+#ifndef _WIN32
+    int pair[2];
+    assert(!pipe(pair));
+    assert(!fcntl(pair[0], F_SETFL, O_NONBLOCK));
+    assert(!xl_yaml_reader_fd(pair[0], 0));
+    assert(xl_yaml_emit_fd(tree, pair[0], FYECF_DEFAULT) == -2);
+    assert(!close(pair[0]) && !close(pair[1]));
+#endif
     xl_yaml_close(doc);
 }
 
@@ -1779,6 +1883,7 @@ int main(void)
     check_digest_io();
 #endif
     check_path_scan();
+    check_descriptors();
     check_file_output();
     check_filename_modes();
     check_file_input();

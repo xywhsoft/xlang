@@ -1,4 +1,6 @@
 extern "xl_yaml_library_version" @no_raise func _libraryVersion() as string
+extern "xl_yaml_reader_fd" @no_raise func _readerFd(c_int fd, c_uint flags) as point
+extern "xl_yaml_reader_reset_fd" @no_raise func _readerResetFd(point reader, c_int fd) as c_int
 extern "xl_yaml_reader_file" @no_raise func _readerFile(string path, c_uint flags) as point
 extern "xl_yaml_reader_reset_file" @no_raise func _readerResetFile(point reader, string path) as c_int
 extern "xl_yaml_reader_open" @no_raise func _readerOpen(string source, c_size length, c_uint flags) as point
@@ -357,6 +359,11 @@ extern "xl_yaml_reader_log" @no_raise func _readerLog(point reader) as point
 extern "xl_yaml_writer_set_log" @no_raise func _writerSetLog(point writer, point log) as c_int
 extern "xl_yaml_writer_log" @no_raise func _writerLog(point writer) as point
 
+func yamlDescriptor(int fd) as c_int
+    if fd < 0 or fd > 2147483647 then throw ValueError "Invalid YAML file descriptor" end
+    return c_int(fd)
+end
+
 func checkYamlFilename(string path)
     if path == "" or string.indexOf(path, "\0", false, string.byteLen(path), 1) >= 0 then
         throw ValueError "Expected a nonempty YAML filename without NUL"
@@ -369,9 +376,13 @@ export class Reader
     private bool finished
     private bool comments
 
-    create(string source="", c_uint parserFlags=0, Input? input=null, string? filename=null)
+    create(string source="", c_uint parserFlags=0, Input? input=null, string? filename=null, int? descriptor=null)
         self.comments = (parserFlags & PARSE_COMMENTS) != 0
-        if filename != null then
+        if descriptor != null then
+            if source != "" or input != null or filename != null then throw ValueError "Specify only one YAML input" end
+            self.handle = _readerFd(yamlDescriptor(descriptor), parserFlags)
+            if self.handle == null then throw RuntimeError "Unable to duplicate the YAML input descriptor" end
+        elseif filename != null then
             if source != "" or input != null then throw ValueError "Specify only one YAML input" end
             checkYamlFilename(filename)
             self.handle = _readerFile(filename, parserFlags)
@@ -423,6 +434,15 @@ export class Reader
         self.mode = 0
         self.finished = false
         if status != 0 then throw RuntimeError _readerError(self.handle) end
+    end
+
+    static func fromFd(int fd, c_uint parserFlags=0) as Reader
+        return Reader("", parserFlags, null, null, fd)
+    end
+
+    func resetFd(int fd)
+        point reader = self.available()
+        self.replaced(_readerResetFd(reader, yamlDescriptor(fd)))
     end
 
     static func fromFile(string path, c_uint parserFlags=0) as Reader

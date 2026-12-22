@@ -20,9 +20,9 @@ def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def run(command, cwd, env, expected=None, *, timeout=60):
+def run(command, cwd, env, expected=None, *, timeout=60, stdin=None):
     process = subprocess.run([str(arg) for arg in command], cwd=cwd, env=env,
-                             encoding='utf-8', errors='replace', capture_output=True,
+                             encoding='utf-8', errors='replace', input=stdin, capture_output=True,
                              timeout=timeout)
     if process.returncode or (expected is not None and process.stdout.strip() != expected):
         raise RuntimeError(f'{command} exited {process.returncode}\n{process.stdout}{process.stderr}')
@@ -185,6 +185,8 @@ def main():
                 'test/replay.xl': 'YAML event replay ok', 'test/builder.xl': 'YAML document builder ok',
                 'test/file_output.xl': 'YAML file round trip ok',
                 'test/file_output_errors.xl': 'YAML file output guards ok',
+                'test/descriptor_input.xl': 'YAML pipe reset and retained documents ok',
+                'test/descriptor_errors.xl': '{"item": "valid"}\nYAML descriptor rejection ok',
                 'test/file_modes.xl': 'YAML filename JSON modes and reset ok',
                 'test/file_json_errors.xl': 'YAML JSON rejection and recovery ok',
                 'test/file_input.xl': 'YAML file lifetime and reset ok',
@@ -295,6 +297,7 @@ def main():
              ('examples/pick_list.xl', 'East 3 lines'),
              ('examples/route_schema.xl', 'Stock R-02\nReturn T-17'),
              ('examples/dispatch_plan.xl', 'Dispatch D-17 via west'),
+             ('examples/manifest_pipe.xl', '{"dock": "A17", "units": 24}\n{"dock": "B03", "units": 8}'),
              ('examples/incoming_files.xl', '24 accepted, review return.json'),
              ('examples/route_files.xl', 'north 2\nwest 3\nRoutes 2 stops 5'),
              ('examples/inspect_shipments.xl', 'Rejected shipment forms 1'),
@@ -380,9 +383,11 @@ def main():
             target = work / (source.stem + '-线路 #2.yaml')
             jit = dict(compiler_env, XLANG_YAML_OUTPUT=str(target))
             aot = dict(artifact_env, XLANG_YAML_OUTPUT=str(target.with_suffix('.aot.yaml')))
-            run([cli, 'run', source], cli.parent, jit, output, timeout=args.timeout)
+            stdin = {'test/descriptor_input.xl': 'name: 西仓\n---\nname: 东仓\n',
+                     'examples/manifest_pipe.xl': 'dock: A17\nunits: 24\n---\ndock: B03\nunits: 8\n'}.get(relative)
+            run([cli, 'run', source], cli.parent, jit, output, timeout=args.timeout, stdin=stdin)
             run([cli, 'build', source, '-o', executable], cli.parent, compiler_env, timeout=args.timeout)
-            run([executable], deployed, aot, output, timeout=args.timeout)
+            run([executable], deployed, aot, output, timeout=args.timeout, stdin=stdin)
             if relative in ('test/blake3_files.xl', 'test/file_output.xl', 'test/file_output_errors.xl', 'examples/dispatch_plan.xl'):
                 data = Path(jit['XLANG_YAML_OUTPUT']).read_bytes()
                 if not data or data != Path(aot['XLANG_YAML_OUTPUT']).read_bytes():
@@ -424,6 +429,7 @@ def main():
                  '-o', faults], work, compiler_env)
             run([faults], work, artifact_env, 'YAML binding allocation failures ok')
             results.append({'case': 'test/allocation_failures.c', 'bridge_allocation_faults': True,
+                            'descriptor_comparison': True, 'descriptor_lifetime_faults': True,
                             'filename_mode_comparison': True, 'filename_mode_recovery': True,
                             'file_flush_and_close_faults': True, 'resolved_tag_prefix_faults': True,
                             'custom_tree_builder_faults': True, 'accepted_pair_faults': True,

@@ -235,6 +235,34 @@ end
 - 指定 `overwrite=true` 会在打开已有文件时截断它。打开失败、写入失败、刷新或关闭失败会抛出 `RuntimeError`。写入中断可能留下部分内容，需要原子替换时应先写到新文件。
 - 输出不会接管文档或使已借用的节点失效。文档关闭后无法继续写出。需要自己管理输出位置时可用 `emitTo` 接收字节块。
 
+## 用管道转换清单
+
+[清单转换器](examples/manifest_pipe.xl)从标准输入逐份读取发货单，把每份含有
+`dock` 和 `units` 的清单按单行 JSON 写到标准输出。下面的命令在包目录运行。
+
+```powershell
+@('dock: A17', 'units: 24', '---', 'dock: B03', 'units: 8') | xl run examples/manifest_pipe.xl
+```
+
+```jsonl
+{"dock": "A17", "units": 24}
+{"dock": "B03", "units": 8}
+```
+
+- `Reader.fromFd(fd, parserFlags=0)` 和 `reader.resetFd(fd)` 从当前偏移开始读。
+  切换失败时旧输入仍可读取。文件名自动判断不适用于描述符，需强制 JSON 时传
+  `PARSE_JSON_FORCE`。读取器可能预读后面的数据。读到管道结尾需要发送方关闭写端。
+- `doc.emitFd(fd, flags=EMIT_DEFAULT)` 从当前位置写出并刷新，不截断文件。
+  追加位置由文件的打开模式决定。部分写入、刷新和关闭错误可能留下不完整的输出。
+- 传入有效的阻塞描述符。两端都复制描述符，关闭副本时原描述符仍由调用方管理。
+  副本与原描述符共享文件位置，切换前先刷新已有写缓冲区，避免并发读写或混用缓冲区。
+  Windows 使用绑定所链接的 C 运行库的文件描述符，如 0 和 1。不要传 Win32 HANDLE
+  或另一个运行库的私有编号。Linux 拒绝非阻塞描述符，写已断开的管道需由宿主处理 SIGPIPE。
+- 绑定使用二进制流适配 `fy_parser_set_input_fd` 和 `fy_emit_document_to_fd` 的场景。
+  0.9.6 的描述符输入可能从文件起点映射并接管关闭，原生测试禁用映射和缓冲，
+  对照相同偏移上的事件、标量字节和写出结果。文件描述符出错时可捕获 `RuntimeError`。
+  负数和超出 C int 的编号会抛出 `ValueError`。
+
 ## 从文件读取多份文档
 
 [路线清单](examples/route_files.xl)逐份读取[两条路线](examples/route_files.yaml)。把 `XLANG_YAML_ROUTES` 设为该 YAML 文件的路径，运行范例会输出每个分区的停靠点数和总计 `Routes 2 stops 5`。不需要把完整文件读入 xlang 字符串。

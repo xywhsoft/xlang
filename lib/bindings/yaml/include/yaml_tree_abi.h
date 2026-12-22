@@ -113,6 +113,7 @@ void *xl_yaml_open_flags(const char *input, size_t length, unsigned flags);
 int xl_yaml_writer_body(void *writer, struct fy_document *doc, struct fy_node *root);
 int xl_yaml_trees_write(void *writer, struct fy_document *doc, struct fy_node *root);
 void *xl_yaml_node_document_text(struct fy_node *root, unsigned flags);
+int xl_yaml_emit_fd(struct fy_document *doc, int fd, unsigned flags);
 int xl_yaml_emit_file(struct fy_document *doc, const char *path, unsigned flags, int overwrite);
 struct fy_document *xl_yaml_tree(void *handle);
 void *xl_yaml_clone(void *handle, struct fy_node *root);

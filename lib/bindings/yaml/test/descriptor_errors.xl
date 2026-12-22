@@ -1,0 +1,43 @@
+import yaml
+
+func main(...)
+    int rejected = 0
+    try
+        yaml.Reader.fromFd(-1)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        yaml.Reader("bad", descriptor=0)
+    catch ValueError
+        rejected += 1
+    end
+    auto reader = yaml.Reader("item: valid")
+    try
+        reader.resetFd(2147483647)
+    catch RuntimeError
+        rejected += 1
+    end
+    auto item = reader.nextDocument()
+    if item == null then throw ValueError "Lost document" end
+    reader.close()
+    try
+        item.emitFd(-1)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        item.emitFd(2147483647)
+    catch RuntimeError
+        rejected += 1
+    end
+    assert (item.scalar("/item") ?? "") == "valid" and rejected == 5
+    item.emitFd(1, yaml.EMIT_MODE_JSON_ONELINE)
+    item.close()
+    try
+        item.emitFd(1)
+        assert false
+    catch RuntimeError
+        println("YAML descriptor rejection ok")
+    end
+end

@@ -1,0 +1,39 @@
+import yaml
+
+func main(...)
+    auto log = yaml.DiagnosticLog()
+    auto reader = yaml.Reader("previous")
+    reader.setDiagnosticLog(log)
+    reader.resetFd(0)
+    log.close()
+    auto shared = reader.diagnosticLog()
+    if shared == null then throw ValueError "Expected diagnostic log" end
+    shared.close()
+    auto first = reader.nextDocument()
+    if first == null then throw ValueError "Missing document" end
+    assert (first.scalar("/name") ?? "") == "西仓"
+    bool invalid = false
+    try
+        reader.resetFd(-1)
+    catch ValueError
+        invalid = true
+    end
+    assert invalid
+    auto second = reader.nextDocument()
+    if second == null then throw ValueError "Missing document" end
+    assert (second.scalar("/name") ?? "") == "东仓"
+    assert reader.nextDocument() == null
+    reader.reset("qty: 2")
+    auto next = reader.nextDocument()
+    if next == null then throw ValueError "Missing document" end
+    assert (next.scalar("/qty") ?? "") == "2"
+    reader.close()
+    assert (first.scalar("/name") ?? "") == "西仓" and (second.scalar("/name") ?? "") == "东仓"
+    first.close()
+    second.close()
+    next.close()
+    auto endOfPipe = yaml.Reader.fromFd(0)
+    assert endOfPipe.nextDocument() == null
+    endOfPipe.close()
+    println("YAML pipe reset and retained documents ok")
+end

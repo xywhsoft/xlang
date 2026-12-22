@@ -90,6 +90,8 @@ XL_YAML_API int xl_yaml_mapping_set(void *handle, struct fy_node *mapping,
 XL_YAML_API int xl_yaml_node_set_tag(void *handle, struct fy_node *node,
                                    const char *text, size_t length);
 XL_YAML_API void *xl_yaml_node_tag(struct fy_node *node);
+XL_YAML_API struct XlYamlReader *xl_yaml_reader_fd(int fd, unsigned flags);
+XL_YAML_API int xl_yaml_reader_reset_fd(void *reader, int fd);
 XL_YAML_API struct XlYamlReader *xl_yaml_reader_file(const char *path, unsigned flags);
 XL_YAML_API int xl_yaml_reader_reset_file(void *reader, const char *path);
 XL_YAML_API struct XlYamlReader *xl_yaml_reader_open(const char *source, size_t size, unsigned flags);
