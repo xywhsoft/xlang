@@ -4948,3 +4948,7 @@ Windows 源码模式下，HTTPS 用例首次执行没有返回预期输出，原
 [升级演练和双平台回归](../dev/release-materials/provenance/xrt-http-worker-alias-20261222.json)使用带服务端工作线程统计别名的绑定。Windows 隔离副本从 218 个全局包迁到 224 个，保留 196 个包，更新 6 个，移除 13 个旧包，增加 19 个，迁移 3 个 Volc 包。匹配工具链通过全部 39 个运行时符号和 24 份原生 SDK 检查，涉及此次升级的 55 节课和 4 对 MQTT、Redis 的 xlang 与 C 范例运行通过。原有的 `xge_shape_ex` 依赖版本差异仍在。
 
 Windows 和 Linux x86_64 虚拟机分别运行 6 个 HTTP 应用的 JIT 和独立程序，另运行 4 个配套 C 范例的 JIT 及各 5 次独立程序。先前在 `stdlib_http_client.xl` 出现的类型冲突未再出现。Linux 验证使用四个 HTTP 包。原有 Windows 运行目录仍需要配套的新版宿主，未将隔离副本安装到 `release/`。
+
+## 2026-12-22 复验带二进制回复范例的 Windows 套件
+
+[全套运行记录](../dev/release-materials/provenance/xrt-reviewed-update-20261222.json)对应修订工作线程类型别名并增加二进制回复范例后的 Windows 候选包。全部 25 个包一起导入通过，772 个文件通过静态检查，其中 762 个独立程序逐一核对了 JIT 和独立运行结果，754 个核对了所属包的静态归档。其余 10 个文件是辅助代码。初次启动误用了缺少输出表的旧版 XJWT 检查脚本，程序尚未执行就已停止。换用与这批范例匹配的检查脚本后完成全量复跑。当前运行目录保持原状。
