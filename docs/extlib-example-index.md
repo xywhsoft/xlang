@@ -1,6 +1,6 @@
 # 十五个扩展库的范例索引
 
-[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261222-94.json)覆盖 377 个范例。其中 217 个在合并目录中离线运行，另有 152 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
+[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261222-95.json)覆盖 379 个范例。其中 219 个在合并目录中离线运行，另有 152 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
 
 按包名和范例名查找源码。[运行指南](extlib-examples.md)说明如何准备候选目录与测试环境。Linux 版本和验收范围见[双平台进度](extlib-api-parity.md)。
 
@@ -24,19 +24,19 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## LevelDB
 
-版本 2.22.0，共 22 个范例。
+版本 2.23.0，共 23 个范例。
 
-**合并目录离线运行（22）**
+**合并目录离线运行（23）**
 
-[background](../lib/bindings/kv_native/examples/background.xl)、[basic](../lib/bindings/kv_native/examples/basic.xl.in)、[batch_budget](../lib/bindings/kv_native/examples/batch_budget.xl)、[catalog_filter](../lib/bindings/kv_native/examples/catalog_filter.xl)、[dependencies](../lib/bindings/kv_native/examples/dependencies.xl)、[environment](../lib/bindings/kv_native/examples/environment.xl)、[index_route](../lib/bindings/kv_native/examples/index_route.xl)、[inventory_audit](../lib/bindings/kv_native/examples/inventory_audit.xl)、[iterators](../lib/bindings/kv_native/examples/iterators.xl)、[maintenance](../lib/bindings/kv_native/examples/maintenance.xl)、[optional_note](../lib/bindings/kv_native/examples/optional_note.xl)、[preview](../lib/bindings/kv_native/examples/preview.xl)、[price_table](../lib/bindings/kv_native/examples/price_table.xl)、[receiving_log](../lib/bindings/kv_native/examples/receiving_log.xl)、[response_cache](../lib/bindings/kv_native/examples/response_cache.xl)、[snapshot](../lib/bindings/kv_native/examples/snapshot.xl)、[start_catalog](../lib/bindings/kv_native/examples/start_catalog.xl)、[stock_handoff](../lib/bindings/kv_native/examples/stock_handoff.xl)、[stock_review](../lib/bindings/kv_native/examples/stock_review.xl)、[table](../lib/bindings/kv_native/examples/table.xl)、[tenant_keys](../lib/bindings/kv_native/examples/tenant_keys.xl)、[warehouse_cache](../lib/bindings/kv_native/examples/warehouse_cache.xl)
+[background](../lib/bindings/kv_native/examples/background.xl)、[basic](../lib/bindings/kv_native/examples/basic.xl.in)、[batch_budget](../lib/bindings/kv_native/examples/batch_budget.xl)、[catalog_filter](../lib/bindings/kv_native/examples/catalog_filter.xl)、[dependencies](../lib/bindings/kv_native/examples/dependencies.xl)、[environment](../lib/bindings/kv_native/examples/environment.xl)、[index_route](../lib/bindings/kv_native/examples/index_route.xl)、[inventory_audit](../lib/bindings/kv_native/examples/inventory_audit.xl)、[inventory_note](../lib/bindings/kv_native/examples/inventory_note.xl)、[iterators](../lib/bindings/kv_native/examples/iterators.xl)、[maintenance](../lib/bindings/kv_native/examples/maintenance.xl)、[optional_note](../lib/bindings/kv_native/examples/optional_note.xl)、[preview](../lib/bindings/kv_native/examples/preview.xl)、[price_table](../lib/bindings/kv_native/examples/price_table.xl)、[receiving_log](../lib/bindings/kv_native/examples/receiving_log.xl)、[response_cache](../lib/bindings/kv_native/examples/response_cache.xl)、[snapshot](../lib/bindings/kv_native/examples/snapshot.xl)、[start_catalog](../lib/bindings/kv_native/examples/start_catalog.xl)、[stock_handoff](../lib/bindings/kv_native/examples/stock_handoff.xl)、[stock_review](../lib/bindings/kv_native/examples/stock_review.xl)、[table](../lib/bindings/kv_native/examples/table.xl)、[tenant_keys](../lib/bindings/kv_native/examples/tenant_keys.xl)、[warehouse_cache](../lib/bindings/kv_native/examples/warehouse_cache.xl)
 
 ## MongoDB
 
-版本 2.39.0，共 41 个范例。
+版本 2.40.0，共 42 个范例。
 
-**合并目录离线运行（19）**
+**合并目录离线运行（20）**
 
-[bson](../lib/bindings/mongodb/examples/bson.xl)、[bson_batches](../lib/bindings/mongodb/examples/bson_batches.xl)、[check_import](../lib/bindings/mongodb/examples/check_import.xl)、[checkout_policy](../lib/bindings/mongodb/examples/checkout_policy.xl)、[demand_vector](../lib/bindings/mongodb/examples/demand_vector.xl)、[handoff_delay](../lib/bindings/mongodb/examples/handoff_delay.xl)、[import_window](../lib/bindings/mongodb/examples/import_window.xl)、[inspect_carton](../lib/bindings/mongodb/examples/inspect_carton.xl)、[label_scan](../lib/bindings/mongodb/examples/label_scan.xl)、[order_balance](../lib/bindings/mongodb/examples/order_balance.xl)、[pack_orders](../lib/bindings/mongodb/examples/pack_orders.xl)、[packing_slip](../lib/bindings/mongodb/examples/packing_slip.xl)、[pick_list](../lib/bindings/mongodb/examples/pick_list.xl)、[receiving](../lib/bindings/mongodb/examples/receiving.xl)、[reprice_order](../lib/bindings/mongodb/examples/reprice_order.xl)、[resume_import](../lib/bindings/mongodb/examples/resume_import.xl)、[scan_labels](../lib/bindings/mongodb/examples/scan_labels.xl)、[shelf_preview](../lib/bindings/mongodb/examples/shelf_preview.xl)、[warehouse_uri](../lib/bindings/mongodb/examples/warehouse_uri.xl)
+[bson](../lib/bindings/mongodb/examples/bson.xl)、[bson_batches](../lib/bindings/mongodb/examples/bson_batches.xl)、[check_import](../lib/bindings/mongodb/examples/check_import.xl)、[checkout_policy](../lib/bindings/mongodb/examples/checkout_policy.xl)、[demand_vector](../lib/bindings/mongodb/examples/demand_vector.xl)、[handoff_delay](../lib/bindings/mongodb/examples/handoff_delay.xl)、[import_window](../lib/bindings/mongodb/examples/import_window.xl)、[inspect_carton](../lib/bindings/mongodb/examples/inspect_carton.xl)、[label_scan](../lib/bindings/mongodb/examples/label_scan.xl)、[merge_scans](../lib/bindings/mongodb/examples/merge_scans.xl)、[order_balance](../lib/bindings/mongodb/examples/order_balance.xl)、[pack_orders](../lib/bindings/mongodb/examples/pack_orders.xl)、[packing_slip](../lib/bindings/mongodb/examples/packing_slip.xl)、[pick_list](../lib/bindings/mongodb/examples/pick_list.xl)、[receiving](../lib/bindings/mongodb/examples/receiving.xl)、[reprice_order](../lib/bindings/mongodb/examples/reprice_order.xl)、[resume_import](../lib/bindings/mongodb/examples/resume_import.xl)、[scan_labels](../lib/bindings/mongodb/examples/scan_labels.xl)、[shelf_preview](../lib/bindings/mongodb/examples/shelf_preview.xl)、[warehouse_uri](../lib/bindings/mongodb/examples/warehouse_uri.xl)
 
 **逐包运行（22）**
 
