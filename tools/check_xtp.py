@@ -54,6 +54,7 @@ CONTRACTS = {"packets": "xtp packet boundaries passed", "params": "xtp table and
              "tls_policy": "xtp TLS policy lists, order and standard library copies passed"}
 EXAMPLES = {"limits": "1048576 64 256", "packet": "35 42 true", "table": "true 0\ntrue",
             "array": "true 3", "delivery": "256 5 -1", "iterate": "topic 4\nnote 0",
+            "resume_lane": "34 1\n34 2\nend",
             "stream": "12 0\nhi\n22 1", "pause": "0 0\n42\n32 1",
             "records": "true\n1 1 1", "deadline": "110\ntrue\ntrue",
             "lanes": "1 true\n2 true",

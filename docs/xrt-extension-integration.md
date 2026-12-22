@@ -4976,3 +4976,9 @@ Windows 和 Linux x86_64 虚拟机分别运行 6 个 HTTP 应用的 JIT 和独�
 [回环范例](../lib/bindings/xws-server/examples/version_required.xl)发送旧版本的请求，在握手错误回调内把原因交给 `Server.reject`，从 426 响应读出支持的协议和版本。契约另检查 405 中的 `Allow` 以及拒绝响应没有成功握手的确认字段。
 
 [双平台记录](../dev/release-materials/provenance/xrt-ws-version-required-20261222.json)包括 Windows 和 Linux x86_64 虚拟机各 8 次 JIT、8 次独立运行与 4 次共享模块调用，并核对卸载。Windows 下这组范例观察到的原生函数从 13 个增至 14 个，包含库内转调。异步升级失败时的回调释放约定仍需单独处理。
+
+## 2026-12-22 XTP 流式通道的暂停与结束
+
+[会话范例](../lib/bindings/xtp/examples/resume_lane.xl)将两帧一次交给接收通道，收下一帧后暂停。用 `resume` 恢复原通道后，从第一次返回的 `Used` 继续投递。当传输层读到流末尾时，用 `finish` 检查残缺的帧。契约另验证错误通道、过期绑定、截断时只通知一次故障且不会交付半帧。
+
+[验收记录](../dev/release-materials/provenance/xrt-tp-lane-resume-20261222.json)包括 Windows x64 的 8 次 JIT、8 次独立运行与 4 次共享模块调用，并核对卸载。此批尚待 Linux 复验。Windows 计数版运行了 27 个范例，其中包括 WebSocket 互操作。观察到的 XTP 函数由 40 个增至 42 个，包含库内转调。

@@ -1,0 +1,73 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xtp/examples/resume_lane.xl": "92d96220e5db30659a386f14b3a2a119b96a91092555e8f32485d4939fa19da8",
+    "lib/bindings/xtp/test/session_pressure.xl": "97dae417e72a00a7c99ce940076141e5efbf4bf0b0b67874a7e7750735effdb9",
+    "lib/bindings/xtp/README.md": "663f128ae711a746535413d923dcc75dec4326034b4d59de484783a975705e32",
+    "tools/check_xtp.py": "f1b1ae3058202edc4e027c55a0d4ec3aa2abc2292a45c3747aa7beae5ec5ff92",
+    "dev/extlibs/portable.lock.json": "4e521a1a083ebc256cf03858086f80c66e66f4cb58e62e7162581cadc279282f"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "3ab4ef54bb176b27321bbc5d75cbd9916968bfe7ea5f0df8b71cb06d6100c162"
+    },
+    "providers": {
+      "xws": {
+        "dynamic": "6f3c842e9f2748eacb41aa85ebc2b6acbbf80176d9952eafc5f8d3ba220f32f7",
+        "static": "2e2f10f4c498df00cb61edca2e8b1681da4a791f4d860a51a0b16546921fd7fe"
+      },
+      "xrudp": {
+        "dynamic": "c34e33c436e4c1f80fe2be4264702b4a1da4e60128b01fe428f2b0c4e0ee2ea8",
+        "static": "ad56d9d2cabccd65ed33c3e14b2309ace581ba7908bc3d4effb2b89578dbdb6d"
+      },
+      "xtp": {
+        "dynamic": "b9dc2f77a8da16f2a9ccda783544e5282c49ea411343fa2bd03faed95e48a579",
+        "static": "45e5d328e8aa45a6434b7609d9dcd6718de29e36126af0cbb0fa758f873cbe9c"
+      }
+    },
+    "jit": 8,
+    "standalone": 8,
+    "shared": {
+      "static": "dd71e34b2660ce4c34025fe74532e17df97932331b79b811ec8a28186d6bdfa7",
+      "dynamic": "057b52fcf02f08877344a039f8456210ae4f403f3d3c3d19c479e12deb053bd5"
+    },
+    "observedBefore": 40,
+    "observedAfter": 42,
+    "programs": 27
+  },
+  "scope": "Stream pause, partial consumption, resume and end, stale bindings and truncated EOF. JIT and standalone via four profiles plus two calls and physical unload per module. Separate Windows GCC runs count direct and transitive hits including interop/ws_write. Windows x64 only. Linux verification is tracked separately.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "gcov288/full1/report.json": "5c9a90b42beaf41e94d2e65cc445d09a84929d18b9222e52c5cdafb381ad00bb",
+    "gcov288/trial4/providers/xhttp/xhttp-hosted.gcno": "2852a3d413db89b7babfcb5a4b083bafcce7f3e2825f7c9196a2546c887d142f",
+    "gcov288/trial4/providers/xhttp-client/xhttp-client-hosted.gcno": "49f1f78b3aca5b608394435760f6ea76ac1597443f9b82b331a22173208a4fd7",
+    "gcov288/trial4/providers/xhttp-policy/xhttp-policy-hosted.gcno": "6bf69f49adae4075e43de2adea2bd6a0082f16ae43a3e31566f64b40237840d1",
+    "gcov288/trial4/providers/xrudp/xrudp-hosted.gcno": "0755206858f4983cf7c39d370238be3e868b0a3651b3b758bbeb899935fa5e11",
+    "gcov288/trial4/providers/xtp/xtp-hosted.gcno": "702790dc8eea9235c76293f9282aa462e4ba51ebe5805cfecd78bee4c7774aad",
+    "gcov288/trial4/providers/xws/xws-hosted.gcno": "2f6d8df9dba1f5809607b56bd73428361d51333694667c539f9dd776913455e2",
+    "gcov288/trial4/providers/xws-client/xws_client-hosted.gcno": "92a490fd0e908df81dbbc6eef6065e5174fb1689cdbf9fc7f2ee5fa90c9419b6",
+    "gcov288/trial4/providers.json": "f340443e0b801a84222e7eaa4937f52e2176147b2674c82bff29a0e506dff8a0",
+    "lane297/hits1/report.json": "1ce7d75c61e191b98b416055ac7bf8c9933d1e78fd5ac369c90ea283da09902a",
+    "lane297/hits1/xtp/counters/xhttp-client-hosted.gcda": "b86290c924d026162b59f7484f9427bf3ab5be13b5b804ec2578ff3035f868a1",
+    "lane297/hits1/xtp/counters/xhttp-hosted.gcda": "1d74e78a6334b12245321034ffac68db2672835ec91bce0341f2bf1b706f4093",
+    "lane297/hits1/xtp/counters/xhttp-policy-hosted.gcda": "39cacb5a9060cb8d79d8a8d3f5424381886075a4f0de3af05b88c93746854e9d",
+    "lane297/hits1/xtp/counters/xrudp-hosted.gcda": "1edb77c6dc0bc552484be796f2a118a523134ea79496944df4ee4501df471bf2",
+    "lane297/hits1/xtp/counters/xtp-hosted.gcda": "c200a5d01bc7fa0730ff5d04c71f02a683f0e140cc5a1055334937c7d4e3f52f",
+    "lane297/hits1/xtp/counters/xws-hosted.gcda": "3a81dae97d705839bd1e082be39bfda3adcf2ca197ff4ab4cf85f77b540f5c7f",
+    "lane297/hits1/xtp/counters/xws_client-hosted.gcda": "2ad40b78babc9f913157091c290eb9937bbb3c7bde1ec6c650271aac677de555",
+    "lane297/hits1/xtp/counts.json": "876621164a22027b6aeedaf24b51a423b05cda7af62f74e9301095aca6953041",
+    "lane297/matrix.py": "253c24b764d8761b68e34459dfbeb2dc8438a9c033657021a59b5a4e0e79ccd9",
+    "lane297/matrix1/native/report.json": "9334ebdc28aa19c6b69f3875cdb0fbcc8b2d4d171cb4ef267e9ec919099f13e3",
+    "lane297/matrix1/plain/report.json": "ab42608e3b07ab04c45ee009bb650a578ed431bbb1d270a6f4f6e88aa513fe17",
+    "lane297/matrix1.log": "2dfe48c0fa05b5d9446bb20a022d6a007da5422243c2ae65d6f99be498e0d372",
+    "lane297/module1/report.json": "fa2ffbaa812334a2bdaf0ba858b4e5426282210f580813a1ed914c2505cee45d",
+    "lane297/pilot.py": "2c467bc1ea05156185ab145c4b9ba4217ee25b817871fee85333db0f6475630d"
+  }
+}

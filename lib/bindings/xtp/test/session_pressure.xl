@@ -48,6 +48,9 @@ func receive(array<t.Lane> lanes)
     bytes packet = b"xtp\x03\x3a\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x05\x00\x04\x00\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00post\x02\x00\x01\x00\x04\x00\x00\x00\x02\x00\x06\x00\x00\x00z\x00abaahi"
     auto paused, a = session.input(id, 1, packet, false, uint64(2))
     assert paused == t.XTP_PAUSED and a.Used == 0
+    assert session.resume(id, 99, uint64(3)) == t.XTP_E_ARGUMENT
+    assert session.finish(id, 99, uint64(3)) == t.XTP_E_ARGUMENT
+    assert events.messages == 1 and events.faults == 0
     assert session.resume(id, 1, uint64(3)) == t.XTP_OK
     auto done, b = session.inputRange(id, 1, Buffer(packet), a.Used, c_size(58), false, uint64(4))
     assert done == t.XTP_OK and b.Used == 58 and events.messages == 2
@@ -68,6 +71,8 @@ func receive(array<t.Lane> lanes)
     assert again == t.XTP_OK and newID > id
     auto old, zero = session.input(id, 1, packet, false, uint64(8))
     assert old == t.XTP_E_STATE
+    assert session.resume(id, 1, uint64(8)) == t.XTP_E_STATE
+    assert session.finish(id, 1, uint64(8)) == t.XTP_E_STATE
     events.stop = true
     auto stop, final = session.input(newID, 1, packet, false, uint64(9))
     assert stop == t.XTP_CLOSED and events.messages == 3
@@ -129,6 +134,31 @@ func send(array<t.Lane> lanes)
     session.release()
 end
 
+func truncated(array<t.Lane> lanes)
+    auto events = Events()
+    auto session = t.Session.open(t.Session.configInit(),
+        func(t.SessionView control, t.MessageView message) as t.Decision
+            events.messages += 1
+            return t.Delivery.accept()
+        end, null, func(t.SessionView control, t.FaultView fault)
+            auto info = fault.info()
+            assert info.LaneID == 1 and info.Fatal and info.Reason == t.XTP_E_TRUNCATED
+            events.faults += 1
+        end)
+    try
+        auto status, id = session.bind(false, true, uint64(0), lanes)
+        assert status == t.XTP_OK
+        auto partial, accepted = session.input(id, 1, b"xtp", false, uint64(1))
+        assert partial == t.XTP_MORE and accepted.Used == 3 and accepted.Frames == 0
+        assert session.finish(id, 1, uint64(2)) == t.XTP_CLOSED
+        assert session.finish(id, 1, uint64(3)) == t.XTP_E_STATE
+        assert events.messages == 0 and events.faults == 1
+    finally
+        assert session.close(uint64(4)) == t.XTP_CLOSED
+        session.release()
+    end
+end
+
 func main(...) as int
     t.Lane stream
     stream.ID = 1
@@ -139,6 +169,7 @@ func main(...) as int
     record.RecordLimit = 100
     array<t.Lane> lanes = [stream, record]
     receive(lanes)
+    truncated(lanes)
     send(lanes)
     println("xtp session lanes, pause, record limits and bounded close passed")
     return 0

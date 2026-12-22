@@ -1,0 +1,60 @@
+import "xtp" as t
+
+// 两条通知在同一次读取中到达。收下第一条后，先暂停第二条。
+class Inbox
+    int capacity = 1
+    int accepted = 0
+end
+
+func main(...) as int
+    auto codec = t.Reader.configInit()
+    t.Header packet
+    packet.Type = t.XTP_NOTIFY
+    packet.CommandKind = t.XTP_COMMAND_ID
+    packet.CommandID = 42
+    auto frame = Buffer(34)
+    assert frame.resize(34)
+    auto status, size = t.Codec.encode(frame, codec.Codec, packet, b"", b"hi")
+    assert status == t.XTP_OK and size == 34
+    bytes chunk = frame.toBytes() + frame.toBytes()
+
+    auto inbox = Inbox()
+    auto session = t.Session.open(t.Session.configInit(), func(t.SessionView control, t.MessageView message) as t.Decision
+        // 暂停的通知还会再次投递。先检查空间，再做业务处理。
+        if inbox.accepted == inbox.capacity then return t.Delivery.pause() end
+        assert message.body() == b"hi"
+        inbox.accepted += 1
+        return t.Delivery.accept()
+    end)
+    try
+        t.Lane lane
+        lane.ID = 1
+        lane.Mode = t.XTP_INPUT_STREAM
+        lane.Reliable = true
+        auto bound, id = session.bind(false, true, uint64(0), [lane])
+        assert bound == t.XTP_OK
+        auto paused, first = session.input(id, lane.ID, chunk, false, uint64(1))
+        assert paused == t.XTP_PAUSED and first.Used == size
+        println(first.Used, inbox.accepted)
+
+        // 只把未消费的后缀交回原来的绑定和通道。
+        inbox.capacity = 2
+        assert session.resume(id, lane.ID, uint64(2)) == t.XTP_OK
+        auto remaining = c_size(chunk.length) - first.Used
+        auto done, second = session.inputRange(id, lane.ID, chunk, first.Used, remaining, false, uint64(3))
+        assert done == t.XTP_OK and second.Used == remaining
+        println(second.Used, inbox.accepted)
+
+        // 传输层已经读到流末尾，检查有没有截断的帧。
+        assert session.finish(id, lane.ID, uint64(4)) == t.XTP_END
+        println("end")
+    finally
+        auto closing = session.close(uint64(5))
+        while closing == t.XTP_AGAIN
+            closing = session.close(uint64(5))
+        end
+        assert closing == t.XTP_CLOSED
+        session.release()
+    end
+    return 0
+end

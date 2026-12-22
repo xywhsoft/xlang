@@ -31,7 +31,8 @@
 
 24. [tcp_stream.xl](examples/tcp_stream.xl) 在本机发送一帧，输出接收字节数、完成帧数和写入调用次数 `34 1 5`。把 `ChunkBytes` 从 8 改为 16，再看前两项是否变化。
 25. [tls_stream.xl](examples/tls_stream.xl) 在本机完成 TLS 握手并发送一帧通知，输出 `34 1 5`。把 `ChunkBytes` 从 8 改为 16，观察写入次数如何变化。示例内置公开的教学证书和固定验证时间，只用于本机练习。
-26. [interop/ws_write.xl](examples/interop/ws_write.xl) 是选修课。另需安装 `xws-client`、`xhttp-client`、`xhttp-policy` 和 `xhttp`。使用本机回环建立 WebSocket 连接，协商 `xtp.v3`，发送一条二进制记录。输出 `11 34`。把正文从 `hi` 改成 `hello`，观察第二个数的变化。
+26. [resume_lane.xl](examples/resume_lane.xl) 一次送入两条通知，收下第一条后暂停。调用 `Session.resume` 恢复原绑定上的通道，只重送未消费的后缀，收到流末尾时调用 `Session.finish`。依次输出 `34 1`、`34 2`、`end`。
+27. [interop/ws_write.xl](examples/interop/ws_write.xl) 是选修课。另需安装 `xws-client`、`xhttp-client`、`xhttp-policy` 和 `xhttp`。使用本机回环建立 WebSocket 连接，协商 `xtp.v3`，发送一条二进制记录。输出 `11 34`。把正文从 `hi` 改成 `hello`，观察第二个数的变化。
 
 `Codec.encode`、`encodeArray` 和 `encodeTable` 每次编码一帧。命令为数字时读取 `Header.CommandID`，命令为名称时读取 `command` 字节。普通方法采用空表。数组和键值表方法默认处理全部参数，键与值列必须等长。可选的非负 `limit` 限制处理的前缀，以最短列为界。数组映射会临时分配描述符。列长度不符或分配失败会抛出语言错误。上游编解码错误通过返回码报告，写入失败保留缓冲区。
 
