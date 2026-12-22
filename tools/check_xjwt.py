@@ -17,6 +17,17 @@ PACKAGE = BINDINGS / "xjwt"
 BASELINE = ROOT / "dev/extlibs/xrt-integration/upstream.json"
 
 
+EXAMPLES = {
+    "sign_and_verify.xl": "account-42",
+    "require_issuer_and_audience.xl": "example-service",
+    "inspect_verified_header.xl": "HS256 demo-2026",
+    "check_time_window.xl": "valid at 1059, expired at 1060",
+    "read_claim_into_buffer.xl": "department absent",
+    "reuse_claims_template.xl": "sample-01 sample-02",
+    "reuse_public_key.xl": "maple cedar",
+}
+
+
 def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -131,15 +142,7 @@ def verify(xl, out, default_package=False, *, dynamic=False, combined=None, time
         ("test/allocation_failures.xl", [keys[1], jwks],
          "xjwt binding allocation failure checks passed"),
     ]
-    examples = {
-        "sign_and_verify.xl": "account-42",
-        "require_issuer_and_audience.xl": "example-service",
-        "inspect_verified_header.xl": "HS256 demo-2026",
-        "check_time_window.xl": "valid at 1059, expired at 1060",
-        "read_claim_into_buffer.xl": "department absent",
-        "reuse_claims_template.xl": "sample-01 sample-02",
-        "reuse_public_key.xl": "maple cedar",
-    }
+    examples = EXAMPLES
     builds = {}
     lessons = {}
     cases.extend((f"examples/{name}", [], expected) for name, expected in examples.items())

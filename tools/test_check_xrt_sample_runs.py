@@ -32,6 +32,78 @@ class SampleRunTests(unittest.TestCase):
         self.report = self.stage / "report.json"
         self.report.write_text(json.dumps(self.checks), encoding="utf8")
 
+    def test_reviewed_outputs_cover_each_guided_program_and_mqtt_profile(self):
+        from xrt_example_outputs import catalog
+
+        basic = catalog(hosted_mqtt=False)
+        native = catalog(hosted_mqtt=True)
+        self.assertEqual(native.keys(), CASES.keys())
+        for name, (stem, text) in CASES.items():
+            self.assertEqual(basic[name][stem], text)
+            for other, _, output in exercises(name, stem):
+                self.assertEqual(basic[name][other], output)
+            if name != "xmqtt":
+                self.assertEqual(basic[name], native[name])
+        self.assertTrue(basic["xmqtt"].items() < native["xmqtt"].items())
+        self.assertIn("publish_over_verified_tls", native["xmqtt"])
+        self.assertNotIn("publish_over_verified_tls", basic["xmqtt"])
+        self.assertIn("interop/ws_write", basic["xtp"])
+
+    def test_reviewed_refuses_unknown_missing_and_unchecked_programs(self):
+        self.checks["packages"]["xmqtt"] = {}
+        entry = next(iter(self.checks["examples"].values()))
+        entry["role"] = "program"
+        first = self.lesson.stem
+        for outputs in ({}, {first: "ok", "absent": "bad"}):
+            with patch("xrt_example_outputs.catalog", return_value={"xwork": outputs}), \
+                    patch("check_xrt_sample_runs.subprocess.run") as run:
+                self.report.write_text(json.dumps(self.checks))
+                with self.assertRaisesRegex(ValueError, "review required"):
+                    run_samples(self.stage, self.out, 1, packages=["xwork"], reviewed=True)
+                run.assert_not_called()
+                self.assertFalse(self.out.exists())
+        entry["role"] = "support"
+        self.report.write_text(json.dumps(self.checks))
+        with patch("xrt_example_outputs.catalog", return_value={"xwork": {first: "ok"}}):
+            with self.assertRaisesRegex(ValueError, "review required"):
+                run_samples(self.stage, self.out, 1, packages=["xwork"], reviewed=True)
+        with self.assertRaises(ValueError):
+            run_samples(self.stage, self.out, 1, practice=True, reviewed=True)
+
+    def test_reviewed_programs_keep_fixture_files_out_of_the_run_list(self):
+        from xrt_example_outputs import reviewed_programs
+
+        self.checks["packages"]["xmqtt"] = {}
+        self.checks["examples"] = {
+            "extlibs/xtp/examples/interop/ws_write.xl": {"role": "program"},
+            "extlibs/xtp/examples/common.xl": {"role": "support"},
+            "extlibs/xwork/examples/unrelated.xl": {"role": "program"},
+        }
+        with patch("xrt_example_outputs.catalog", return_value={"xtp": {"interop/ws_write": "ok"}}):
+            self.assertEqual(reviewed_programs(self.checks, ["xtp"]), [("xtp", "interop/ws_write", "ok")])
+
+    def test_reviewed_disallows_unsafe_paths_and_duplicate_outputs(self):
+        from xrt_example_outputs import _outputs
+
+        for key in ("../lesson", "", "a/./b", "a//b", "/tmp/c", "a\\b", "C:/user"):
+            with self.assertRaises(ValueError):
+                _outputs({key: "ok"})
+        with self.assertRaises(ValueError):
+            _outputs({"case": "ok"}, {"case.xl": "other"})
+
+    def test_account_input_uses_only_a_temporary_store(self):
+        from check_xrt_sample_runs import account_fixture
+
+        original = {"XACME_STORE_ROOT": "user-store", "XACME_DIRECTORY": "user-directory"}
+        with patch("check_xrt_sample_runs.subprocess.run") as runner:
+            env = account_fixture(self.stage, "xl", runner, original)
+        self.assertEqual(original["XACME_STORE_ROOT"], "user-store")
+        self.assertEqual(original["XACME_DIRECTORY"], "user-directory")
+        self.assertEqual(env["XACME_STORE_ROOT"], str(self.stage / "sample-store"))
+        self.assertTrue((self.stage / "sample-store").is_dir())
+        self.assertEqual(env["XACME_DIRECTORY"], "https://ca.example.test/directory")
+        runner.assert_called_once_with(["xl", "run", self.stage / "prepare.xl"], self.stage, env)
+
     def test_guided_catalog(self):
         self.assertEqual(PRACTICE.keys(), CASES.keys())
         self.assertEqual(len(CASES), 25)

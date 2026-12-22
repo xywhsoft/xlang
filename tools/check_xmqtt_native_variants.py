@@ -25,6 +25,7 @@ STORE_WRITER_OUTPUT = "xmqtt live writer transfer, commit, read and replay passe
 STORE_WRITER_FAULTS = "xmqtt live writer allocation rollback, cancellation and expiry passed"
 ONLINE_OUTPUT = "xmqtt online checkpoint publication, FIFO and restart passed"
 ONLINE_FAULTS = "xmqtt online checkpoint cancellation, timeout and OOM rollback passed"
+WRITER_DEMO = "committed batch 1\npending deliveries 1 wire bytes 9"
 ONLINE_DEMO = "published generation 2\nreopened generation 2"
 CALLBACK_OUTPUT = "xmqtt checkpoint callbacks prepare, select and expire passed"
 CALLBACK_FAULTS = "xmqtt checkpoint callbacks cancel, retire and preserve failures passed"
@@ -178,7 +179,7 @@ def check(xl, out, timeout, store_writer=False, online_checkpoint=False, checkpo
                 result["stdout"] = run_command([artifact], artifact.parent, run_env, expected)
                 writer_report["aot"][key][mode] = result
             print(f"live writer {key} passed both JIT and all standalone AOT modes", flush=True)
-        expected_v5 = "committed batch 1\npending deliveries 1 wire bytes 9"
+        expected_v5 = WRITER_DEMO
         expected_v311 = "committed batch 1\npending deliveries 1 wire bytes 8"
         writer_report["example"]["jit"] = {
             "5": run_command([xl, "run", demo], out, env, expected_v5),

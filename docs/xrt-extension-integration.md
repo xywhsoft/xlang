@@ -2726,6 +2726,16 @@ python tools/check_xrt_surfaces.py --xrt D:/git/xrt --sdk $sdkInclude --kit $kit
 
 [统一命令后的 Windows 源码套件](../dev/release-materials/provenance/xrt-sdk-commands-20261222.json)将 20 个包原先从仓库或包内运行的范例改为从 SDK 根目录运行。25 份包说明里有 500 处命令，指向 474 个不同的程序。734 个入口和 8 个配套文件全部通过 `xl check`。75 个入门练习通过 JIT 和独立 AOT。[邮件练习](../lib/bindings/xmail/README.md#在本机练习发信与收信)列出的 SMTP 提交、POP3 收信和 IMAP 只读打开、分段保存、监听通知也分别核对了两种运行方式的输出。练习组之间可能重叠。
 
+### 逐个运行已登记的程序
+
+执行 `check_xrt_examples.py` 后，把它的输出目录作为 `--stage` 传给 [范例运行工具](../tools/check_xrt_sample_runs.py)。`--reviewed` 从各包测试中读取预期输出，核对登记项目和安装目录中的程序是否一致。缺少程序或出现未登记的入口时会在运行前报错。只复查某个库可以加 `--package xmail`。原来的入门练习仍可用 `--practice` 运行。
+
+```powershell
+python tools/check_xrt_sample_runs.py --stage $checked --out $newRuns --reviewed --jobs 2 --timeout 900
+```
+
+[Windows 原生套件运行记录](../dev/release-materials/provenance/xrt-reviewed-lessons-20261222.json)覆盖修改服务端工作线程类型别名前的 25 个包中的全部 761 个程序，另有 10 个辅助文件参与静态检查。每个程序都核对 JIT 和独立运行输出、编译输入及产物摘要。其中 753 个核对了所属包的静态归档。XACME 使用宿主实现，读取账户的范例仅使用新建目录中的演示文本。测试使用离线数据和本机回环，外部服务另验。源码版 XMQTT 有 22 个程序，原生版有 44 个，工具根据所装版本核对。
+
 ### 安装包的原生接口核对
 
 [check_xrt_kit_abi.py](../tools/check_xrt_kit_abi.py)逐包读取安装目录，使用当前平台的 GCC 对照锁定的 XRT 声明，检查函数和回调类型、字段类型与偏移、结构体大小与对齐、枚举值、宏和内联函数。对含原生库的包，还会核对动态库的导出名称和静态归档的全局函数定义。报告列出各包核对到的名称及当前配置排除的声明。建议在源码版检查时省略 `--require-all`。

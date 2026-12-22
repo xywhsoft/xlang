@@ -42,22 +42,48 @@ CASES = {
 }
 
 
-def run_samples(stage, out, jobs, *, timeout=240, packages=None, practice=False):
+def account_fixture(work, xl, invoke, env):
+    # Override both account inputs. Never read a configured store or use a real account.
+    store = work / "sample-store"
+    store.mkdir()
+    local = dict(env, XACME_STORE_ROOT=str(store), XACME_DIRECTORY="https://ca.example.test/directory")
+    prepare = work / "prepare.xl"
+    prepare.write_text('''import xacme
+
+func main(...) as int
+    string root = env.get("XACME_STORE_ROOT") ?? ""
+    string directory = env.get("XACME_DIRECTORY") ?? ""
+    assert root != "" and directory == "https://ca.example.test/directory"
+    assert xacme.Store.SaveAccount(root, directory, "sample A")
+    return 0
+end
+''', encoding="utf8")
+    invoke([xl, "run", prepare], work, local)
+    return local
+
+
+def run_samples(stage, out, jobs, *, timeout=240, packages=None, practice=False, reviewed=False):
+    if practice and reviewed:
+        raise ValueError("choose either practice or reviewed programs")
     if jobs < 1 or timeout < 1:
         raise ValueError("jobs and timeout must be positive")
     selection = list(CASES if packages is None else packages)
     if not selection or len(set(selection)) != len(selection) or not set(selection) <= CASES.keys():
         raise ValueError("select one or more distinct XRT package names")
-    cases_to_run = []
-    for name in selection:
-        stem, expected = CASES[name]
-        cases_to_run.append((name, stem, expected))
-        if practice:
-            for extra, _, expected in exercises(name, stem):
-                cases_to_run.append((name, extra, expected))
     checks = json.loads((stage / "report.json").read_bytes())
     if checks["passed"] != checks["total"] or CASES.keys() != checks["packages"].keys():
         raise ValueError("stage all XRT packages with check_xrt_examples.py first")
+    if reviewed:
+        from xrt_example_outputs import reviewed_programs
+        cases_to_run = reviewed_programs(checks, selection)
+    else:
+        cases_to_run = []
+        for name in selection:
+            stem, expected = CASES[name]
+            cases_to_run.append((name, stem, expected))
+            if practice:
+                for extra, _, expected in exercises(name, stem):
+                    cases_to_run.append((name, extra, expected))
     windows = os.name == "nt"
     runtime = stage / ("win_x64" if windows else "linux_x64")
     xl = runtime / ("xl.exe" if windows else "xl")
@@ -73,15 +99,15 @@ def run_samples(stage, out, jobs, *, timeout=240, packages=None, practice=False)
     env.pop("XLANG_PACKAGE_PATH", None)
     out.mkdir(parents=True, exist_ok=False)
 
-    def invoke(command, directory):
-        result = subprocess.run(command, cwd=directory, env=env, timeout=timeout, capture_output=True)
+    def invoke(command, directory, run_env):
+        result = subprocess.run(command, cwd=directory, env=run_env, timeout=timeout, capture_output=True)
         if result.returncode:
             raise ValueError(f"exit {result.returncode}: " + (result.stdout + result.stderr).decode("utf8", "replace")[-1200:])
         return result.stdout.decode("utf8").replace("\r\n", "\n").strip()
 
     def test(item):
         name, stem, expected = item
-        key = f"{name}/{stem}" if practice else name
+        key = f"{name}/{stem}" if practice or reviewed else name
         package = runtime / "extlibs" / name
         lesson = package / "examples" / f"{stem}.xl"
         work = out / key
@@ -96,10 +122,14 @@ def run_samples(stage, out, jobs, *, timeout=240, packages=None, practice=False)
             manifest = package / "xlang.package.json"
             if digest(lesson) != entry["sha256"] or digest(manifest) != checks["packages"][name]["manifestSha256"]:
                 raise ValueError("input changed after staging")
-            row["jit"] = invoke([xl, "run", lesson], work)
+            run_env = env
+            if key == "xacme/read_account":
+                run_env = account_fixture(work, xl, invoke, env)
+                row["fixture"] = "synthetic XACME store"
+            row["jit"] = invoke([xl, "run", lesson], work, run_env)
             if row["jit"] != expected:
                 raise ValueError(f"unexpected JIT result: {row['jit']}")
-            invoke([xl, "build", lesson, "--input-report", inputs, "-o", image], work)
+            invoke([xl, "build", lesson, "--input-report", inputs, "-o", image], work, run_env)
             proof = json.loads(inputs.read_bytes())
             recorded = {Path(f["path"]).resolve(): f.get("sha256", "").lower() for f in proof["files"]}
             if (not proof["complete"] or proof.get("XLANG_PACKAGE_PATH")
@@ -112,7 +142,7 @@ def run_samples(stage, out, jobs, *, timeout=240, packages=None, practice=False)
                     raise ValueError(f"{name} did not link the installed static archive")
                 row["archiveSha256"] = static["sha256"]
             row.update(inputSha256=digest(inputs), imageSha256=digest(image))
-            row["aot"] = invoke([image], work)
+            row["aot"] = invoke([image], work, run_env)
             if row["aot"] != expected:
                 raise ValueError(f"unexpected standalone result: {row['aot']}")
         except (ValueError, OSError, subprocess.TimeoutExpired) as error:
@@ -128,8 +158,10 @@ def run_samples(stage, out, jobs, *, timeout=240, packages=None, practice=False)
                   timeoutSeconds=timeout, allPackages=set(selection) == CASES.keys())
     if practice:
         result.update(practice=True, packageCount=len(selection))
+    if reviewed:
+        result.update(reviewed=True, packageCount=len(selection))
     (out / "report.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
-    unit = "programs" if practice else "packages"
+    unit = "programs" if practice or reviewed else "packages"
     print(f"{passed}/{len(cases)} {unit} passed JIT and standalone AOT")
     return passed == len(cases)
 
@@ -139,8 +171,11 @@ if __name__ == "__main__":
     parser.add_argument("--stage", type=Path, required=True, help="output of check_xrt_examples.py")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--jobs", type=int, default=3)
-    parser.add_argument("--practice", action="store_true",
-                        help="also run the two guided exercises in each selected package")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--reviewed", action="store_true",
+                       help="run every reviewed installed program, failing on missing or unknown programs")
+    group.add_argument("--practice", action="store_true",
+                       help="also run the two guided exercises in each selected package")
     parser.add_argument("--package", action="append", choices=sorted(CASES), dest="packages",
                         help="rerun only this package from the full stage, repeat for more packages")
     parser.add_argument("--timeout", type=int, default=240, help="seconds per command (default 240)")
@@ -150,5 +185,5 @@ if __name__ == "__main__":
     if args.packages and len(set(args.packages)) != len(args.packages):
         parser.error("duplicate --package")
     ok = run_samples(args.stage.resolve(), args.out.resolve(), args.jobs,
-                     timeout=args.timeout, packages=args.packages, practice=args.practice)
+                     timeout=args.timeout, packages=args.packages, practice=args.practice, reviewed=args.reviewed)
     raise SystemExit(0 if ok else 1)

@@ -8,6 +8,7 @@ from pathlib import Path
 import shutil
 
 from check_xhttp_url import CHUNKED_EXAMPLE_OUTPUT, PACKAGE
+from check_xhttp_url import STREAM_EXAMPLES
 from check_xjwt import binary_imports, run, sha256
 
 
@@ -219,8 +220,8 @@ def check(xl, out, timeout, selected=None):
         "multipart-request-example": (examples / "write_multipart_request.xl", [], "/readings\nmultipart/form-data true"),
         "sse-retry": (test / "sse_retry_contract.xl", [], "xhttp Retry-After and SSE wire, parser and HTTP contracts passed"),
         "sse-retry-oom": (test / "sse_retry_failures.xl", [], "xhttp SSE parser, publication and Retry-After allocation rollback passed"),
-        "read-retry-after": (examples / "read_retry_after.xl", [], "3000 ms"),
-        "read-sse-in-chunks": (examples / "read_sse_in_chunks.xl", [], "reading temperature 7"),
+        "read-retry-after": (examples / "read_retry_after.xl", [], STREAM_EXAMPLES["read_retry_after"]),
+        "read-sse-in-chunks": (examples / "read_sse_in_chunks.xl", [], STREAM_EXAMPLES["read_sse_in_chunks"]),
         "host-contract": (test / "native_binding_contract.xl", [test / "native_binding_peer.c"],
                           "xhttp ABI refusal and intact resident allocator passed"),
     }

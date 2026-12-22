@@ -8,6 +8,13 @@ from check_xhttp_client import BINDINGS, verify
 from check_xhttp_server import check_server_adapters
 
 
+EXAMPLES = {
+    "configure_server": "1 true", "upgrade_over_loopback": "101 ready",
+    "add_upgrade_headers": "101 demo-42", "select_deflate_window": "13 12",
+    "await_upgrade": "101 ready", "route_by_room": "403 101 ready",
+}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--xl", type=Path, required=True)
@@ -34,9 +41,7 @@ def main():
                 "xws-server deflate policy decline, required negotiation, scoped views and callback errors passed",
                 "wss_contract": "xws-server verified TLS Upgrade and permessage-deflate passed",
             },
-            examples={"configure_server": "1 true", "upgrade_over_loopback": "101 ready",
-                      "add_upgrade_headers": "101 demo-42", "select_deflate_window": "13 12",
-                      "await_upgrade": "101 ready", "route_by_room": "403 101 ready"},
+            examples=EXAMPLES,
         )
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"xws-server verification failed: {error}\n")

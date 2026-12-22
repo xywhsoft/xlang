@@ -7,6 +7,15 @@ import subprocess
 from check_xhttp_client import BINDINGS, verify
 
 
+GROUP_EXAMPLES = {
+    "group_lifecycle": "0 0 true",
+}
+
+BROADCAST_EXAMPLES = {
+    "broadcast_over_loopback": "2 ready", "broadcast_immutable": "2 shared",
+}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--xl", type=Path, required=True)
@@ -20,12 +29,12 @@ def main():
         package = BINDINGS / "xws-group"
         verify(xl, out / "group", args.source, args.timeout, source_root=package, peers=("xws", "xws-group"),
                contracts={"group_failures": "xws-group allocation rollback and index bounds passed"},
-               examples={"group_lifecycle": "0 0 true"})
+               examples=GROUP_EXAMPLES)
         verify(xl, out / "loopback", args.source, args.timeout, source_root=package,
                peers=("xhttp", "xhttp-policy", "xhttp-client", "xws", "xws-client", "xws-group"),
                contracts={"shared_ref_contract": "xws-group immutable broadcast, empty and partial snapshots passed",
                           "group_contract": "xws-group snapshots, partial broadcast, scoped results and cancellation passed"},
-               examples={"broadcast_over_loopback": "2 ready", "broadcast_immutable": "2 shared"}, check_binding=False)
+               examples=BROADCAST_EXAMPLES, check_binding=False)
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"xws-group verification failed: {error}\n")
     print(out)

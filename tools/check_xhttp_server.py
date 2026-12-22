@@ -11,6 +11,41 @@ from check_xhttp_server_surface import ADAPTERS
 from check_xjwt import sha256
 
 
+EXAMPLES = {
+    "listener_address": "127.0.0.1\n127.0.0.2",
+    "resume_upload": "200 resumed",
+    "observe_default_reply": "404 1 1", "inspect_failure": "413 xrt.http.server 1",
+    "stream_upload": "200 received 5", "default_route": "200 home\n404 missing",
+    "listener_stats": "open 1 1\nclosed 1 0",
+    "request_transport": "requests 1\nreceived 54\nwait errors 0",
+    "listener_options": "worker 1",
+    "retain_request": "GET 3",
+    "retain_connection": "closed endpoint 0",
+    "serve_worker_addresses": "127.0.0.1 worker-0\n127.0.0.2 worker-1",
+    "serve_two_addresses": "127.0.0.1 public\n127.0.0.2 staff",
+    "upgrade_echo": "101 hello", "upgrade_echo_tls": "101 secure hello",
+    "static_defaults": "/ 16 index.html\n/docs 2",
+    "serve_static_site": "200 ready", "open_site_index": "206 ead",
+    "read_file_future": "bcd", "send_file_over_loopback": "200 ready",
+    "submit_file_reply": "200 ready",
+    "open_static_file": "6 cde", "compress_reply": "gzip 200", "build_range_reply": "206 234",
+    "select_virtual_host": "api 1 fallback 0", "serve_virtual_host_tls": "200 blue",
+    "configure_event_reply": "200 sensors\nready",
+    "send_response_range": "206 234",
+    "send_response_parts": "200 hello", "send_server_events": "update 17 ready",
+    "static_path": "icons/blue sky.svg", "static_buffer": "app.js",
+    "static_range": "206 2 4 3", "static_response": "bytes 2-4/10",
+    "route_input": "invalid\nmiss\nmatch a%2Fb\nHEAD true",
+    "route_values": "latest\nbook 1",
+    "route_parameters": "matched 7",
+    "route_pattern": "lee a%2Fb/c", "route_index": "GET /books/latest 11",
+    "route_methods": "GET\nHEAD\nPOST",
+    "serve_over_loopback": "200 hello", "serve_https_over_loopback": "200 secure",
+    "route_over_loopback": "200 blue", "route_https_over_loopback": "200 blue",
+    "stream_upload_over_loopback": "200 streamed",
+}
+
+
 def check_precompiled_http(root, manifest, build):
     if build is None:
         raise ValueError("precompiled xhttp requires --xhttp-build pointing to its stage_xhttp_native build.json")
@@ -118,37 +153,7 @@ def main():
                    "service_tls_contract": "xhttp-server direct and routed HTTPS trust, selector lifetime and resumption passed",
                    "service_tls_failures":
                    "xhttp-server direct and routed HTTPS ALPN rejection, allocation rollback and handshake timeout passed",
-               }, examples={"listener_address": "127.0.0.1\n127.0.0.2",
-                            "resume_upload": "200 resumed",
-                            "observe_default_reply": "404 1 1", "inspect_failure": "413 xrt.http.server 1",
-                            "stream_upload": "200 received 5", "default_route": "200 home\n404 missing",
-                            "listener_stats": "open 1 1\nclosed 1 0",
-                            "request_transport": "requests 1\nreceived 54\nwait errors 0",
-                            "listener_options": "worker 1",
-                            "retain_request": "GET 3",
-                            "retain_connection": "closed endpoint 0",
-                            "serve_worker_addresses": "127.0.0.1 worker-0\n127.0.0.2 worker-1",
-                            "serve_two_addresses": "127.0.0.1 public\n127.0.0.2 staff",
-                            "upgrade_echo": "101 hello", "upgrade_echo_tls": "101 secure hello",
-                            "static_defaults": "/ 16 index.html\n/docs 2",
-                            "serve_static_site": "200 ready", "open_site_index": "206 ead",
-                            "read_file_future": "bcd", "send_file_over_loopback": "200 ready",
-                            "submit_file_reply": "200 ready",
-                            "open_static_file": "6 cde", "compress_reply": "gzip 200", "build_range_reply": "206 234",
-                            "select_virtual_host": "api 1 fallback 0", "serve_virtual_host_tls": "200 blue",
-                            "configure_event_reply": "200 sensors\nready",
-                            "send_response_range": "206 234",
-                            "send_response_parts": "200 hello", "send_server_events": "update 17 ready",
-                            "static_path": "icons/blue sky.svg", "static_buffer": "app.js",
-                            "static_range": "206 2 4 3", "static_response": "bytes 2-4/10",
-                            "route_input": "invalid\nmiss\nmatch a%2Fb\nHEAD true",
-                            "route_values": "latest\nbook 1",
-                            "route_parameters": "matched 7",
-                            "route_pattern": "lee a%2Fb/c", "route_index": "GET /books/latest 11",
-                            "route_methods": "GET\nHEAD\nPOST",
-                            "serve_over_loopback": "200 hello", "serve_https_over_loopback": "200 secure",
-                            "route_over_loopback": "200 blue", "route_https_over_loopback": "200 blue",
-                            "stream_upload_over_loopback": "200 streamed"})
+               }, examples=EXAMPLES)
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"xhttp-server verification failed: {error}\n")
     print(args.out / "report.json")

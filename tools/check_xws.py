@@ -25,6 +25,12 @@ FRAME_LESSONS = {
 }
 
 
+CONFIG_EXAMPLES = {
+    "configure_connection": "client 65536 16384 5000",
+    "configure_compressed_connection": "deflate 12 65536",
+}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--xl", required=True, type=Path)
@@ -39,8 +45,7 @@ def main():
                source_root=BINDINGS / "xws", peers=("xws",),
                contracts={"config_contract": "xws native defaults and negotiated deflate config passed",
                           "config_failures": "xws invalid budgets and allocation-free validation passed"},
-               examples={"configure_connection": "client 65536 16384 5000",
-                         "configure_compressed_connection": "deflate 12 65536"})
+               examples=CONFIG_EXAMPLES)
         if args.frames:
             verify(args.xl.resolve(), args.out.resolve() / "frames", args.source, args.timeout,
                    source_root=BINDINGS / "xws", peers=PEERS, contracts=FRAME_CONTRACTS,

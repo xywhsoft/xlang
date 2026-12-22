@@ -15,6 +15,26 @@ from check_xmqtt_wire import PACKAGE
 ENGINE_NAMES = {"xl.dll", "xlc.dll", "libxl.so", "libxlc.so"}
 
 
+EXAMPLES = {
+    "publish_over_loopback_tcp": "peer acknowledged 7 for tea",
+    "resume_a_durable_tcp_publish": "durable replay acknowledged packet 7",
+    "dial_a_loopback_broker": "hostname connected to loopback broker\nfallback connected to second endpoint",
+    "answer_an_auth_challenge": "initial proof accepted\nreauthentication proof accepted",
+    "publish_over_verified_tls": "verified localhost\npeer acknowledged tea",
+    "attach_after_upgrade": "WS CONNACK\nWSS CONNACK",
+    "publish_over_websocket": "upgraded /mqtt?room=tea\npeer acknowledged tea",
+    "reconnect_a_loopback_session": "online generation 1\nonline generation 2",
+    "restore_subscriptions_after_reconnect": "confirmed weather/+ in generation 1\nconfirmed weather/+ in generation 2",
+    "reconnect_with_a_durable_session": "durable reconnect replayed packet 7 in generation 2",
+    "forward_a_local_mqtt_message": "forwarded sensors/room 21",
+    "forward_a_local_mqtt_message_over_tls": "forwarded sensors/room 21 over verified TLS",
+    "run_a_broker_auth_exchange": "broker accepted two challenge responses\nbroker accepted online reauthentication",
+    "restart_a_local_mqtt_broker": "saved retained publication and queued session delivery\nrestored retained publication and queued session delivery",
+    "commit_a_retained_mqtt_message": "acknowledged retained weather after file commit\nrestored retained weather for a fresh subscriber",
+    "commit_a_mqtt_subscription_edit": "acknowledged weather/+ after the session file commit",
+}
+
+
 def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, tls=False, websocket=False, reconnect=False,
           subscriptions=False, durable_reconnect=False, server=False, server_tls=False, server_auth=False,
           server_checkpoint=False, server_retained=False, server_transactions=False):
@@ -50,7 +70,7 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
                      "xmqtt TCP client MQTT 5 and 3.1.1 loopback passed"),
         "faults": (test / "tcp_client_failures.xl", [test / "tcp_client_fault_peer.c"],
                    "xmqtt TCP client rollback, cancellation, deadline and rejection passed"),
-        "example": (demo, [], "peer acknowledged 7 for tea"),
+        "example": (demo, [], EXAMPLES["publish_over_loopback_tcp"]),
     }
     if durable or dial or auth or tls or websocket or reconnect:
         replay = package / "examples/resume_a_durable_tcp_publish.xl"
@@ -60,7 +80,7 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
             "durable-contract": (test / "tcp_durable_contract.xl",
                                  [test / "tcp_client_fault_peer.c", test / "tcp_client_thread_peer.c"],
                                  "xmqtt session ownership, replay and durable clock rollback passed"),
-            "durable-example": (replay, [], "durable replay acknowledged packet 7"),
+            "durable-example": (replay, [], EXAMPLES["resume_a_durable_tcp_publish"]),
         })
     if dial or auth or tls or websocket or reconnect:
         example = package / "examples/dial_a_loopback_broker.xl"
@@ -70,7 +90,7 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
             "dial-contract": (test / "tcp_dial_contract.xl",
                               [test / "tcp_client_fault_peer.c", test / "tcp_client_thread_peer.c"],
                               "xmqtt dial fallback, cancellation, session replay and durable END passed"),
-            "dial-example": (example, [], "hostname connected to loopback broker\nfallback connected to second endpoint"),
+            "dial-example": (example, [], EXAMPLES["dial_a_loopback_broker"]),
         })
     if auth or tls or websocket or reconnect:
         example = package / "examples/answer_an_auth_challenge.xl"
@@ -82,7 +102,7 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
                               "xmqtt authentication thread handoff, proof gates, sync and async reauth passed"),
             "auth-compositions": (test / "tcp_auth_compositions.xl", [],
                                   "xmqtt all nine TCP auth factories and durable proof gates passed"),
-            "auth-example": (example, [], "initial proof accepted\nreauthentication proof accepted"),
+            "auth-example": (example, [], EXAMPLES["answer_an_auth_challenge"]),
         })
     if tls or websocket or reconnect:
         example = package / "examples/publish_over_verified_tls.xl"
@@ -96,7 +116,7 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
                              "xmqtt TLS certificate validation and resumed handshake passed"),
             "tls-compositions": (test / "tls_client_compositions.xl", [],
                                  "xmqtt TLS Session and Store compositions passed"),
-            "tls-example": (example, [], "verified localhost\npeer acknowledged tea"),
+            "tls-example": (example, [], EXAMPLES["publish_over_verified_tls"]),
         })
     if websocket or reconnect:
         example = package / "examples/publish_over_websocket.xl"
@@ -111,10 +131,10 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
         cases.update({
             "ws-handoff": (test / "ws_handoff_contract.xl", [],
                            "xmqtt WS and WSS handoff, rollback, session and alias exclusion passed"),
-            "ws-handoff-example": (handoff, [], "WS CONNACK\nWSS CONNACK"),
+            "ws-handoff-example": (handoff, [], EXAMPLES["attach_after_upgrade"]),
             "ws-contract": (test / "ws_client_contract.xl", [], "xmqtt WebSocket and secure URI routes passed"),
             "ws-store": (test / "ws_store_contract.xl", [], "xmqtt WebSocket durable upgrade, proof and journal passed"),
-            "ws-example": (example, [], "upgraded /mqtt?room=tea\npeer acknowledged tea"),
+            "ws-example": (example, [], EXAMPLES["publish_over_websocket"]),
         })
     if reconnect:
         example = package / "examples/reconnect_a_loopback_session.xl"
@@ -125,7 +145,7 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
                                    "xmqtt reconnect retry, generation leases and native Session replay passed"),
             "reconnect-transports": (test / "reconnect_transports.xl", [],
                                      "xmqtt reconnect all transport factories and authentication gates passed"),
-            "reconnect-example": (example, [], "online generation 1\nonline generation 2"),
+            "reconnect-example": (example, [], EXAMPLES["reconnect_a_loopback_session"]),
         })
     if subscriptions:
         example = package / "examples/restore_subscriptions_after_reconnect.xl"
@@ -135,7 +155,7 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
             "reconnect-subscriptions": (test / "reconnect_subscription_contract.xl", [test / "tcp_client_thread_peer.c"],
                                         "xmqtt subscription intentions, recovery, result ownership and native retirement passed"),
             "subscription-example": (example, [],
-                                     "confirmed weather/+ in generation 1\nconfirmed weather/+ in generation 2"),
+                                     EXAMPLES["restore_subscriptions_after_reconnect"]),
             "subscription-batch-fault": (test / "subscription_batch_fault.xl", [test / "subscription_batch_fault_peer.c"],
                                          "xmqtt initial subscription batch allocation and rollback passed"),
         })
@@ -147,7 +167,7 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
             "durable-reconnect-contract": (test / "durable_reconnect_contract.xl",
                                            [test / "tcp_client_thread_peer.c", test / "durable_reconnect_fault_peer.c"],
                                            "xmqtt durable reconnect ownership, subscriptions, replay and cold recovery passed"),
-            "durable-reconnect-example": (example, [], "durable reconnect replayed packet 7 in generation 2"),
+            "durable-reconnect-example": (example, [], EXAMPLES["reconnect_with_a_durable_session"]),
         })
     if server:
         example = package / "examples/forward_a_local_mqtt_message.xl"
@@ -156,7 +176,7 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
         cases.update({
             "server-contract": (test / "server_contract.xl", [test / "server_fault_peer.c", test / "tcp_client_thread_peer.c"],
                                 "xmqtt native TCP server routing, policy and listener retirement passed"),
-            "server-example": (example, [], "forwarded sensors/room 21"),
+            "server-example": (example, [], EXAMPLES["forward_a_local_mqtt_message"]),
         })
     if server_tls:
         example = package / "examples/forward_a_local_mqtt_message_over_tls.xl"
@@ -165,7 +185,7 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
         cases.update({
             "server-tls-contract": (test / "server_tls_contract.xl", [test / "server_fault_peer.c", test / "tcp_client_thread_peer.c"],
                                     "xmqtt native TLS broker verification, selector and retirement passed"),
-            "server-tls-example": (example, [], "forwarded sensors/room 21 over verified TLS"),
+            "server-tls-example": (example, [], EXAMPLES["forward_a_local_mqtt_message_over_tls"]),
         })
     if server_auth:
         example = package / "examples/run_a_broker_auth_exchange.xl"
@@ -174,7 +194,7 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
         cases.update({
             "server-auth-contract": (test / "server_auth_contract.xl", [test / "server_fault_peer.c", test / "tcp_client_thread_peer.c"],
                                      "xmqtt broker auth phases, limits, policy and exchange retirement passed"),
-            "server-auth-example": (example, [], "broker accepted two challenge responses\nbroker accepted online reauthentication"),
+            "server-auth-example": (example, [], EXAMPLES["run_a_broker_auth_exchange"]),
         })
     if server_checkpoint:
         example = package / "examples/restart_a_local_mqtt_broker.xl"
@@ -184,8 +204,7 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
             "server-checkpoint-contract": (test / "server_checkpoint_contract.xl",
                                            [test / "server_fault_peer.c", test / "tcp_client_thread_peer.c"],
                                            "xmqtt broker checkpoint projection, rollback and retirement passed"),
-            "server-checkpoint-example": (example, [], "saved retained publication and queued session delivery\n"
-                                                      "restored retained publication and queued session delivery"),
+            "server-checkpoint-example": (example, [], EXAMPLES["restart_a_local_mqtt_broker"]),
         })
     if server_retained:
         example = package / "examples/commit_a_retained_mqtt_message.xl"
@@ -195,8 +214,7 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
             "server-retained-contract": (test / "server_retained_contract.xl",
                                          [test / "server_fault_peer.c", test / "tcp_client_thread_peer.c"],
                                          "xmqtt retained acceptance, completion ownership and retirement passed"),
-            "server-retained-example": (example, [], "acknowledged retained weather after file commit\n"
-                                                     "restored retained weather for a fresh subscriber"),
+            "server-retained-example": (example, [], EXAMPLES["commit_a_retained_mqtt_message"]),
         })
     if server_transactions:
         example = package / "examples/commit_a_mqtt_subscription_edit.xl"
@@ -206,7 +224,7 @@ def check(xl, out, timeout, static_only, durable=False, dial=False, auth=False, 
             "server-transactions-contract": (test / "server_session_hooks_contract.xl",
                                              [test / "server_fault_peer.c", test / "transaction_socket_peer.c"],
                                              "xmqtt reset, compact commit and online transactions passed"),
-            "server-transactions-example": (example, [], "acknowledged weather/+ after the session file commit"),
+            "server-transactions-example": (example, [], EXAMPLES["commit_a_mqtt_subscription_edit"]),
         })
     includes = ["--inc-path", test, "--inc-path", package / "include"]
     engine = ("xl.dll", "xlc.dll") if windows else ("libxl.so", "libxlc.so")
