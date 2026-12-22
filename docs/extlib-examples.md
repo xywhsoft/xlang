@@ -7,13 +7,13 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win91r/extlibs').Path
+$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win92r/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
 ```
 
-程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 14 个库的 210 个离线范例。
+程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 14 个库的 211 个离线范例。
 
 ```powershell
 python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-offline --jobs 2 --timeout 1200
@@ -58,11 +58,12 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | libusb 2.20.0 | [多语言设备名](../lib/bindings/libusb/examples/languages.xl) | 解码内置描述符，得到 Sensor 和传感器，无需插入 USB 设备。 |
 | libusb 2.20.0 | [音频丢包统计](../lib/bindings/libusb/examples/audio_dropouts.xl) | 离线回放 3 个包。设备报告 400 字节，扣除失败包后可用 336 字节。 |
 | Jieba 2.16.0 | [审核用户词典](../lib/bindings/jieba/examples/dictionary_review.xl) | 将 `XLANG_JIEBA_DICT` 设为包内 `jieba/resources` 的绝对路径。随包词典有三条记录，其中两条带词性、一条指定频率。 |
-| PDFio 2.16.0 | [灰度扫描](../lib/bindings/pdf/examples/scan_rows.xl) | 将 `XLANG_PDF_FIXTURE` 设为新的 PDF 输出文件路径。写入并逐行读取 4×3 图像，共五个暗像素。 |
-| PDFio 2.16.0 | [透明印章](../lib/bindings/pdf/examples/stamp_coverage.xl) | 设置新的 `XLANG_PDF_FIXTURE` 输出路径，写入勾号并读回软蒙版，共 7 个不透明像素和 8 个半透明像素。 |
-| PDFio 2.16.0 | [库存热力图](../lib/bindings/pdf/examples/stock_heatmap.xl) | 写入三色索引图，重新读取 32 个货架的颜色，核对缺货 4 个、库存偏低 6 个、充足 22 个。 |
-| PDFio 2.16.0 | [灰阶校样](../lib/bindings/pdf/examples/gray_strip.xl) | 将 `XLANG_PDF_FIXTURE` 指向新文件。写入 16 位灰阶条，按 RGBA8 读回 0、64、128、191、255。Poppler 和 PDFium 在本次测试中渲染的中间色阶与这些读数最多相差 2。 |
-| PDFio 2.16.0 | [底片校样](../lib/bindings/pdf/examples/negative.xl) | 将 XLANG_PDF_FIXTURE 指向新文件。写入两组相同的原始样本，核对第二张图以相反的灰阶显示。 |
+| PDFio 2.17.0 | [灰度扫描](../lib/bindings/pdf/examples/scan_rows.xl) | 将 `XLANG_PDF_FIXTURE` 设为新的 PDF 输出文件路径。写入并逐行读取 4×3 图像，共五个暗像素。 |
+| PDFio 2.17.0 | [透明印章](../lib/bindings/pdf/examples/stamp_coverage.xl) | 设置新的 `XLANG_PDF_FIXTURE` 输出路径，写入勾号并读回软蒙版，共 7 个不透明像素和 8 个半透明像素。 |
+| PDFio 2.17.0 | [库存热力图](../lib/bindings/pdf/examples/stock_heatmap.xl) | 写入三色索引图，重新读取 32 个货架的颜色，核对缺货 4 个、库存偏低 6 个、充足 22 个。 |
+| PDFio 2.17.0 | [灰阶校样](../lib/bindings/pdf/examples/gray_strip.xl) | 将 `XLANG_PDF_FIXTURE` 指向新文件。写入 16 位灰阶条，按 RGBA8 读回 0、64、128、191、255。Poppler 和 PDFium 在本次测试中渲染的中间色阶与这些读数最多相差 2。 |
+| PDFio 2.17.0 | [底片校样](../lib/bindings/pdf/examples/negative.xl) | 将 XLANG_PDF_FIXTURE 指向新文件。写入两组相同的原始样本，核对第二张图以相反的灰阶显示。 |
+| PDFio 2.17.0 | [仓位容量图](../lib/bindings/pdf/examples/bin_capacity.xl) | 将 XLANG_PDF_FIXTURE 指向新文件。用相同索引数据绘制已用和剩余仓位，六个库位共余 8 格。 |
 | FreeType 2.24.0 | [标签排版](../lib/bindings/freetype/examples/label_spacing.xl) | 将 `XLANG_PFR_FIXTURE` 设为包内 `freetype/test/fixtures/spacing.pfr` 的绝对路径。字距调整让 AV 从 41 像素缩至 38 像素。 |
 | FreeType 2.24.0 | [内存预算](../lib/bindings/freetype/examples/font_budget.xl) | 将 `XLANG_FONT_FIXTURE` 设为包内 `freetype/resources/font_fixture.ttf`，在 4 MiB 预算内渲染标签并检查释放结果。 |
 | FreeType 2.24.0 | [价签字号](../lib/bindings/freetype/examples/price_label.xl) | 将 `XLANG_FONT_FIXTURE` 指向随包字体，测量四种字号的小写 x 高度。设置 `XLANG_FONT_REPORT=1` 可显示实际像素值。 |
@@ -188,7 +189,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | LevelDB | 22 | 批量写入、快照、迭代器、后台任务、独立表和缓存 |
 | RocksDB | 34 | 批量建列族、事务、合并记录、日结检查点、备份恢复、日志、后台任务和压缩过滤 |
 | YAML | 46 | 流式选单、扫码去重、批量打包、变长记录、定长缓冲区、生成、解析、合并、改名、比较、别名、标签指令、行号、标注和诊断 |
-| PDFio | 16 | 生成、调色板、图片与透明度、字体、合并、回调和审阅 |
+| PDFio | 17 | 生成、调色板与索引映射、图片与透明度、字体、合并、回调和审阅 |
 | Jieba | 15 | 模型权重回滚、分隔符切换、分词、词典审核、索引、检索跟踪和高亮 |
 | ImGui | 20 | 标签裁剪、多选列表、手柄输入回放、纯 CPU 界面帧、控件、尺寸约束、数值和文本输入、本地剪贴板和商品目录 |
 | RabbitMQ | 4 | 离线发布记录、帧组装和部署前配置检查 |
@@ -247,16 +248,17 @@ python "$packages/rabbitmq/test/update_peer.py" worker $xl run "$packages/rabbit
 | ImGui 2.24.0 | [排队热力图](../lib/bindings/imgui/examples/route_heatmap.xl) | 需要 GLFW 和 OpenGL 3.3。逐帧更新 12 个分拣口的等待量，红色代表至少十件。设置 `XLANG_IMGUI_DEMO=1` 后点击图像切换班次。 |
 | GLAD 2.11.0 | [纹理预算](../lib/bindings/glad/examples/texture_budget.xl) | 需要可创建 OpenGL 上下文的桌面。在隐藏窗口中比较两种纹理，设 `XLANG_GLAD_REPORT=1` 输出驱动选择的存储字节数。 |
 | GLAD 2.11.0 | [货架占用图](../lib/bindings/glad/examples/shelf_map.xl) | 在工作线程生成图像，在创建窗口的线程上传纹理。需要支持 OpenGL 的桌面，核对 256 格中有 136 格已占用。 |
-| Sciter 2.32.0 | [订单图标集](../lib/bindings/sciter/examples/icon_catalog.xl) | 设置 `XLANG_SCITER_ENGINES` 为包内 `sciter/resources` 的绝对路径。可用 `XLANG_SCITER_ICONS` 指定新的 PNG 输出文件。 |
-| Sciter 2.32.0 | [库存页面](../lib/bindings/sciter/examples/stock_bundle.xl) | 将 `XLANG_SCITER_WINDOW_FIXTURES` 指向包内 `test/fixtures`，设置引擎目录，读取归档，关闭后再显示页面。 |
-| Sciter 2.32.0 | [配送表单](../lib/bindings/sciter/examples/dispatch_form.xl) | 恢复草稿并读取控件当前值，输出 Dispatch route NW-08。 |
-| Sciter 2.32.0 | [配送队列](../lib/bindings/sciter/examples/shipping_queue.xl) | 按优先级排列配送方式，保留表头和合计，输出 Priority queue Air Rail Road。 |
-| Sciter 2.32.0 | [库存选择](../lib/bindings/sciter/examples/stock_selection.xl) | 在值列表中保存选中的行，恢复元素并显示商品编号 P-42。 |
-| Sciter 2.32.0 | [零件资料](../lib/bindings/sciter/examples/parts_link.xl) | 按目录页地址解析零件文档链接，输出 app://warehouse/files/P-42.pdf，无需联网。 |
-| Sciter 2.32.0 | [库位提示](../lib/bindings/sciter/examples/bin_hint.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内 `resources` 目录。在商品行右侧显示提示后自动关闭，输出 P-42 Bin B-07。 |
-| Sciter 2.32.0 | [库存告警](../lib/bindings/sciter/examples/stock_warning.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。读取标准引擎隐藏窗口的告警，输出 Stock warning B17 3。 |
-| Sciter 2.32.0 | [复核清单](../lib/bindings/sciter/examples/checklist.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。重复扫描 B21 不会取消勾选，输出 Checklist A17 B21 checked once。 |
-| Sciter 2.32.0 | [扫码计数](../lib/bindings/sciter/examples/scan_counter.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。隐藏窗口累计三次扫码，在下一帧更新一次，输出 A17 scanned 7 in one update。 |
+| Sciter 2.33.0 | [订单图标集](../lib/bindings/sciter/examples/icon_catalog.xl) | 设置 `XLANG_SCITER_ENGINES` 为包内 `sciter/resources` 的绝对路径。可用 `XLANG_SCITER_ICONS` 指定新的 PNG 输出文件。 |
+| Sciter 2.33.0 | [库存页面](../lib/bindings/sciter/examples/stock_bundle.xl) | 将 `XLANG_SCITER_WINDOW_FIXTURES` 指向包内 `test/fixtures`，设置引擎目录，读取归档，关闭后再显示页面。 |
+| Sciter 2.33.0 | [配送表单](../lib/bindings/sciter/examples/dispatch_form.xl) | 恢复草稿并读取控件当前值，输出 Dispatch route NW-08。 |
+| Sciter 2.33.0 | [配送队列](../lib/bindings/sciter/examples/shipping_queue.xl) | 按优先级排列配送方式，保留表头和合计，输出 Priority queue Air Rail Road。 |
+| Sciter 2.33.0 | [库存选择](../lib/bindings/sciter/examples/stock_selection.xl) | 在值列表中保存选中的行，恢复元素并显示商品编号 P-42。 |
+| Sciter 2.33.0 | [零件资料](../lib/bindings/sciter/examples/parts_link.xl) | 按目录页地址解析零件文档链接，输出 app://warehouse/files/P-42.pdf，无需联网。 |
+| Sciter 2.33.0 | [库位提示](../lib/bindings/sciter/examples/bin_hint.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内 `resources` 目录。在商品行右侧显示提示后自动关闭，输出 P-42 Bin B-07。 |
+| Sciter 2.33.0 | [库存告警](../lib/bindings/sciter/examples/stock_warning.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。读取标准引擎隐藏窗口的告警，输出 Stock warning B17 3。 |
+| Sciter 2.33.0 | [复核清单](../lib/bindings/sciter/examples/checklist.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。重复扫描 B21 不会取消勾选，输出 Checklist A17 B21 checked once。 |
+| Sciter 2.33.0 | [扫码计数](../lib/bindings/sciter/examples/scan_counter.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。隐藏窗口累计三次扫码，在下一帧更新一次，输出 A17 scanned 7 in one update。 |
+| Sciter 2.33.0 | [库位标签](../lib/bindings/sciter/examples/stock_labels.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。为两个打包台追加同一份主样式表，核对低库存标记，输出 A17 refill B21 ready。 |
 | 独立 WebView 2.14.0 | [交接班](../lib/bindings/webview/examples/shift_handover.xl) | 需要配套浏览器后端。在同一页面重新绑定处理函数，完成后自动退出并报告第 17 批共 84 件。 |
 | 独立 WebView 2.14.0 | [拣货单](../lib/bindings/webview/examples/pick_list.xl) | 使用系统浏览器后端，核对两条逆序回复。笔已预留 3 支，笔记本缺 2 本。 |
 | 独立 WebView 2.14.0 | [出库复核单](../lib/bindings/webview/examples/dispatch_manual.xl) | 将 `XLANG_WEBVIEW_MANUAL` 指向同目录 `dispatch_manual.html` 的绝对路径，页面报告 4 号工位和三项复核内容。 |
