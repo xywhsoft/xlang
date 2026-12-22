@@ -253,6 +253,54 @@ static void check_file_output(void)
     xl_yaml_close(doc);
 }
 
+static void check_filename_modes(void)
+{
+    // Compare the path adapter against the SDK's own filename route.
+    const char *names[] = {"order.1.json", "upper.JSON", "pack.json.yaml"};
+    const unsigned modes[] = {FYPCF_JSON_AUTO, FYPCF_JSON_NONE, FYPCF_JSON_FORCE};
+    void *doc = xl_yaml_open("qty: 3", 6);
+    assert(doc && xl_yaml_valid(doc));
+    for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i) {
+        assert(!xl_yaml_emit_file(xl_yaml_tree(doc), names[i], FYECF_MODE_JSON_ONELINE, 0));
+        for (size_t j = 0; j < sizeof(modes) / sizeof(*modes); ++j) {
+            struct fy_parse_cfg cfg = {.flags = modes[j] | FYPCF_QUIET};
+            struct fy_parser *parser = fy_parser_create(&cfg);
+            assert(parser && !fy_parser_set_input_file(parser, names[i]));
+            struct XlYamlReader *reader = xl_yaml_reader_file(names[i], modes[j]);
+            assert(reader);
+            struct fy_event *event;
+            int count = 0;
+            while ((event = fy_parser_parse(parser)) != NULL) {
+                struct fy_event *copy = xl_yaml_reader_event(reader);
+                assert(copy && event->type == copy->type);
+                if (event->type == FYET_MAPPING_START) {
+                    assert(fy_parser_is_in_json_mode(parser) == xl_yaml_reader_is_json(reader));
+                    assert(xl_yaml_reader_is_json(reader) == (j == 2 || (i == 0 && j == 0)));
+                }
+                ++count;
+                fy_parser_event_free(parser, event);
+            }
+            assert(count == 8 && !fy_parser_get_stream_error(parser));
+            assert(!xl_yaml_reader_event(reader) && !xl_yaml_reader_failed(reader));
+            fy_parser_destroy(parser);
+            if (!i && !j) {
+                fail_allocation = call_count + 1;
+                assert(xl_yaml_reader_reset(reader, "qty: 4", 6) == -1);
+                assert(call_count == fail_allocation);
+                fail_allocation = 0;
+                assert(!xl_yaml_reader_reset(reader, "qty: 4", 6));
+                assert(xl_yaml_reader_event(reader)->type == FYET_STREAM_START);
+                assert(xl_yaml_reader_event(reader)->type == FYET_DOCUMENT_START);
+                assert(xl_yaml_reader_event(reader)->type == FYET_MAPPING_START);
+                assert(xl_yaml_reader_is_yaml(reader));
+            }
+            xl_yaml_reader_close(reader);
+        }
+        assert(!remove(names[i]));
+    }
+    xl_yaml_close(doc);
+}
+
 static void check_file_input(void)
 {
     // Open this translation unit without parsing it. It is present at build time.
@@ -1732,6 +1780,7 @@ int main(void)
 #endif
     check_path_scan();
     check_file_output();
+    check_filename_modes();
     check_file_input();
     check_cursor();
     check_documents();

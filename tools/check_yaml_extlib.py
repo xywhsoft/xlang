@@ -185,6 +185,8 @@ def main():
                 'test/replay.xl': 'YAML event replay ok', 'test/builder.xl': 'YAML document builder ok',
                 'test/file_output.xl': 'YAML file round trip ok',
                 'test/file_output_errors.xl': 'YAML file output guards ok',
+                'test/file_modes.xl': 'YAML filename JSON modes and reset ok',
+                'test/file_json_errors.xl': 'YAML JSON rejection and recovery ok',
                 'test/file_input.xl': 'YAML file lifetime and reset ok',
                 'test/file_errors.xl': 'YAML file diagnostics and recovery ok',
                 'test/parser_log.xl': 'YAML parser diagnostic sharing ok',
@@ -293,6 +295,7 @@ def main():
              ('examples/pick_list.xl', 'East 3 lines'),
              ('examples/route_schema.xl', 'Stock R-02\nReturn T-17'),
              ('examples/dispatch_plan.xl', 'Dispatch D-17 via west'),
+             ('examples/incoming_files.xl', '24 accepted, review return.json'),
              ('examples/route_files.xl', 'north 2\nwest 3\nRoutes 2 stops 5'),
              ('examples/inspect_shipments.xl', 'Rejected shipment forms 1'),
              ('examples/route_preview.xl', 'east ships milk and bread'),
@@ -421,6 +424,7 @@ def main():
                  '-o', faults], work, compiler_env)
             run([faults], work, artifact_env, 'YAML binding allocation failures ok')
             results.append({'case': 'test/allocation_failures.c', 'bridge_allocation_faults': True,
+                            'filename_mode_comparison': True, 'filename_mode_recovery': True,
                             'file_flush_and_close_faults': True, 'resolved_tag_prefix_faults': True,
                             'custom_tree_builder_faults': True, 'accepted_pair_faults': True,
                             'tree_directive_faults': True, 'tree_stream_faults': True,

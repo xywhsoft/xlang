@@ -13,10 +13,14 @@ static int reader_replace(XlYamlReader *reader, char *source, size_t size, XlYam
     /* 0.9.6 leaves scanner state from an interrupted flow collection on reset.
      * Reuse the parser only at a clean end boundary. Prepare its replacement
      * before dropping the current input so allocation failure is non-destructive. */
-    bool complete = !reader->input_error && !fy_parser_get_stream_error(reader->parser) &&
+    // A .json suffix only applies to the current file. In 0.9.6 even a
+    // completed JSON stream can reject valid scalars after fy_parser_reset.
+    bool complete = !fy_parser_is_in_json_mode(reader->parser) &&
+        fy_parser_get_cfg(reader->parser)->flags == (reader->requested_flags | FYPCF_QUIET) &&
+        !reader->input_error && !fy_parser_get_stream_error(reader->parser) &&
         ((reader->event && fy_event_get_type(reader->event) == FYET_STREAM_END) ||
          (reader->token && fy_token_get_type(reader->token) == FYTT_STREAM_END));
-    XlYamlReader *fresh = complete ? NULL : new_reader(fy_parser_get_cfg(reader->parser)->flags);
+    XlYamlReader *fresh = complete ? NULL : new_reader(reader->requested_flags);
     if (fresh && reader->shared_log && fy_parser_set_diag(fresh->parser, yaml_log_sink(reader->shared_log))) {
         xl_yaml_reader_close(fresh);
         fresh = NULL;

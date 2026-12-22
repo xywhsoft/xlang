@@ -1,0 +1,36 @@
+import yaml
+
+// A supplier left a YAML manifest in the JSON inbox. Check the file format
+// before accepting a delivery and keep reading after a rejected upload.
+func main(...)
+    string folder = dir.temp("", "xl-incoming-", "")
+    auto reader = yaml.Reader()
+    try
+        auto source = yaml.parse("units: 12")
+        source.emitFile(path.join(folder, "notes.yaml"), yaml.EMIT_MODE_BLOCK)
+        source.emitFile(path.join(folder, "return.json"), yaml.EMIT_MODE_BLOCK)
+        source.emitFile(path.join(folder, "scanner.json"), yaml.EMIT_MODE_JSON_ONELINE)
+        source.close()
+        int total = 0
+        array<string> rejected = []
+        for name in ["notes.yaml", "return.json", "scanner.json"]
+            reader.resetFile(path.join(folder, name))
+            try
+                auto doc = reader.nextDocument()
+                if doc == null then throw ValueError "Empty manifest" end
+                try
+                    total += int(doc.scalar("/units") ?? "0")
+                finally
+                    doc.close()
+                end
+            catch ValueError
+                rejected.push(name)
+            end
+        end
+        assert rejected.length == 1
+        println(total, "accepted, review", rejected[0])
+    finally
+        reader.close()
+        assert dir.delete(folder)
+    end
+end

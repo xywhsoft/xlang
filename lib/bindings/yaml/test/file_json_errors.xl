@@ -1,0 +1,66 @@
+import yaml
+
+func main(...)
+    string folder = dir.temp("", "xl-bad-json-", "")
+    auto log = yaml.DiagnosticLog()
+    auto reader = yaml.Reader("units: 2")
+    try
+        string bad = path.join(folder, "upload.json")
+        string good = path.join(folder, "manual.yaml")
+        auto source = yaml.parse("units: 14")
+        source.emitFile(bad, yaml.EMIT_MODE_BLOCK)
+        source.emitFile(good, yaml.EMIT_MODE_BLOCK)
+        source.close()
+
+        reader.setDiagnosticLog(log)
+        reader.resetFile(bad)
+        bool missing = false
+        try
+            reader.resetFile(good + ".missing")
+        catch RuntimeError
+            missing = true
+        end
+        assert missing
+        bool rejected = false
+        try
+            reader.nextDocument()
+        catch ValueError
+            rejected = true
+        end
+        assert rejected and log.hasError()
+        assert log.takeOutput() != ""
+        log.reset()
+        reader.resetFile(good)
+        auto doc = reader.nextDocument()
+        if doc == null then throw RuntimeError "Lost manual manifest" end
+        assert not log.hasError()
+        reader.resetFile(bad)
+        rejected = false
+        try
+            while reader.nextEvent() != null
+            end
+        catch ValueError
+            rejected = true
+        end
+        assert rejected and log.hasError()
+        reader.reset("units: 10")
+        auto next = reader.nextBuiltDocument()
+        if next == null then throw RuntimeError "Missing in-memory manifest" end
+        reader.close()
+        assert (next.scalar("/units") ?? "") == "10" and (doc.scalar("/units") ?? "") == "14"
+        next.close()
+        doc.close()
+
+        auto override = yaml.Reader.fromFile(bad, yaml.PARSE_JSON_NONE)
+        auto allowed = override.nextDocument()
+        if allowed == null then throw RuntimeError "YAML override ignored" end
+        override.close()
+        assert (allowed.scalar("/units") ?? "") == "14"
+        allowed.close()
+    finally
+        reader.close()
+        log.close()
+        assert dir.delete(folder)
+    end
+    println("YAML JSON rejection and recovery ok")
+end

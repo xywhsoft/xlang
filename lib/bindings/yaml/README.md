@@ -239,6 +239,16 @@ end
 
 [路线清单](examples/route_files.xl)逐份读取[两条路线](examples/route_files.yaml)。把 `XLANG_YAML_ROUTES` 设为该 YAML 文件的路径，运行范例会输出每个分区的停靠点数和总计 `Routes 2 stops 5`。不需要把完整文件读入 xlang 字符串。
 
+[验收送货文件](examples/incoming_files.xl)在临时目录创建两份正确的清单和一份后缀为
+`.json`、实际内容为 YAML 的清单。读取器拒收格式不符的清单，然后继续处理下一份，
+输出 `24 accepted, review return.json`。
+
+- 从 2.50.0 起，默认的 `PARSE_JSON_AUTO` 遵循 libfyaml 0.9.6 的文件名规则。
+  最后一个后缀恰好是小写 `.json` 时使用 JSON 解析器。`.JSON` 和 `.json.yaml` 使用 YAML。
+  旧版若借用 `.json` 文件名保存 YAML，可显式传入 `PARSE_JSON_NONE` 继续按 YAML 读取。
+- `resetFile` 每次根据新文件名重新判断。切换到字符串或输入回调后，自动模式按 YAML 读取。
+  `PARSE_JSON_FORCE` 和 `PARSE_JSON_NONE` 在切换输入时始终保留。
+  诊断文本由 SDK 产生，某些 JSON 扫描错误只提供原因。批量处理时请另存对应的文件名。
 - `Reader.fromFile(path, parserFlags=0)` 按二进制只读方式打开文件，Windows 路径按 UTF-8 转为宽字符。路径必须非空且不能包含 NUL。短横线是普通文件名。
 - `reader.resetFile(path)` 沿用解析选项及诊断日志。文件无法打开时抛出 `RuntimeError`，原输入和读取进度不变。文件中的格式错误在实际读取时通过 `ValueError` 报告。令牌游标仍在使用时请先关闭游标。
 - 文件由读取器持有，切换到另一份输入或关闭读取器时释放。已返回的文档可以继续使用。请逐份关闭不再需要的文档，最后关闭读取器。请勿在读取期间改写源文件。

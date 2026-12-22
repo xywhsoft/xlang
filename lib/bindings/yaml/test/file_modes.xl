@@ -1,0 +1,62 @@
+import yaml
+
+func readMode(yaml.Reader reader, bool json)
+    for i in range(3)
+        assert reader.nextEvent() != null
+    end
+    assert reader.isJson() == json and reader.isYaml() != json
+    while reader.nextEvent() != null
+    end
+end
+
+func main(...)
+    string folder = dir.temp("", "xl-formats-", "")
+    try
+        string strict = path.join(folder, "货单.1.json")
+        string upper = path.join(folder, "backup.JSON")
+        string other = path.join(folder, "daily.json.yaml")
+        auto source = yaml.parse("units: 8")
+        for name in [strict, upper, other]
+            source.emitFile(name, yaml.EMIT_MODE_JSON_ONELINE)
+        end
+        source.close()
+        auto reader = yaml.Reader.fromFile(strict)
+        readMode(reader, true)
+        reader.reset("units: 2")
+        readMode(reader, false)
+        reader.resetFile(strict)
+        readMode(reader, true)
+        int calls = 0
+        reader.reset(func(int limit) as bytes
+            calls += 1
+            if calls == 1 then return b"units: 3\n" end
+            return b""
+        end)
+        readMode(reader, false)
+        reader.resetFile(upper)
+        readMode(reader, false)
+        reader.resetFile(strict)
+        assert reader.nextEvent() != null
+        reader.resetFile(other)
+        readMode(reader, false)
+        reader.close()
+
+        auto yamlOnly = yaml.Reader.fromFile(strict, yaml.PARSE_JSON_NONE)
+        readMode(yamlOnly, false)
+        yamlOnly.resetFile(strict)
+        readMode(yamlOnly, false)
+        yamlOnly.close()
+        auto jsonOnly = yaml.Reader.fromFile(upper, yaml.PARSE_JSON_FORCE)
+        readMode(jsonOnly, true)
+        jsonOnly.resetFile(other)
+        readMode(jsonOnly, true)
+        for source in ["[4, 7]", "[1,2]", "{\"units\":4}", "[false,true]"]
+            jsonOnly.reset(source)
+            readMode(jsonOnly, true)
+        end
+        jsonOnly.close()
+    finally
+        assert dir.delete(folder)
+    end
+    println("YAML filename JSON modes and reset ok")
+end

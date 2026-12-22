@@ -19,6 +19,7 @@
 
 typedef struct XlYamlReader {
     struct fy_parser *parser;
+    unsigned requested_flags;
     struct fy_document_builder *builder;
     bool builder_failed;
     void *shared_log;
@@ -133,6 +134,7 @@ static XlYamlReader *new_reader(unsigned flags)
 {
     XlYamlReader *reader = calloc(1, sizeof(*reader));
     if (!reader) return NULL;
+    reader->requested_flags = flags;
     reader->diag = fy_diag_create(NULL);
     if (!reader->diag) goto fail;
     fy_diag_set_collect_errors(reader->diag, true);
@@ -190,8 +192,16 @@ XL_YAML_API int xl_yaml_emit_file(struct fy_document *doc, const char *path, uns
 XL_YAML_API XlYamlReader *xl_yaml_reader_file(const char *path, unsigned flags)
 {
     if (!path || !*path) return NULL;
-    XlYamlReader *reader = new_reader(flags);
+    // In 0.9.6 automatic JSON selection checks the last extension only for
+    // fyit_file. Our UTF-8 path adapter supplies a FILE stream instead.
+    const char *extension = strrchr(path, '.');
+    unsigned effective = flags;
+    if ((flags & (FYPCF_JSON_MASK << FYPCF_JSON_SHIFT)) == FYPCF_JSON_AUTO &&
+        extension && !strcmp(extension, ".json"))
+        effective |= FYPCF_JSON_FORCE;
+    XlYamlReader *reader = new_reader(effective);
     if (!reader) return NULL;
+    reader->requested_flags = flags;
     // libfyaml duplicates the input name and borrows the FILE. Both sides
     // are compiled into this module, so no CRT stream crosses the ABI.
     reader->file = open_yaml_file(path, YAML_READ);
@@ -206,7 +216,7 @@ XL_YAML_API int xl_yaml_reader_reset_file(void *handle, const char *path)
 {
     XlYamlReader *reader = handle;
     if (!reader || reader->busy || reader->retired || reader->cursor) return -1;
-    XlYamlReader *fresh = xl_yaml_reader_file(path, fy_parser_get_cfg(reader->parser)->flags);
+    XlYamlReader *fresh = xl_yaml_reader_file(path, reader->requested_flags);
     if (!fresh) return -1;
     if (reader->shared_log && xl_yaml_reader_set_log(fresh, reader->shared_log)) {
         xl_yaml_reader_close(fresh);
