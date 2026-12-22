@@ -208,7 +208,12 @@ def upgrade(legacy, kit, out):
         if (any(digest(legacy / k) != h for k, h in source_hashes.items())
                 or digest(source) != report["runtimeSha256"]):
             raise ValueError("inputs changed during upgrade")
+        native_sdks = {
+            name: {key: row["native"][key] for key in ("platform", "sdkXrtHeaderSha256")}
+            for name, row in report["packages"].items() if "native" in row
+        }
         summary = dict(revision=report["revision"], kitSha256=report["runtimeSha256"],
+                       nativeSdks=native_sdks,
                        oldTreeSha256=source_hashes, runtimeSha256=digest(runtime),
                        original=len(previous), total=len(current), lessons=count,
                        retired=sorted(previous.keys() & RETIRED),

@@ -2732,6 +2732,16 @@ python tools/check_xrt_kit_abi.py --xrt D:/git/xrt --sdk $sdkInclude --kit $kit 
 
 [Linux x86_64 虚拟机核验记录](../dev/release-materials/provenance/xrt-linux-kit-abi-20261222.json)使用目标平台的 GCC 检查原生版、源码版和混合版。按包比对三种配置下已核对和排除的名称列表、依赖供给关系以及原生符号数量，均与 Windows 对应配置一致。对保留的 Linux 原生安装包逐一核对 25 个包的摘要及 24 对原生库文件。源码版仍排除 150 个 XMQTT 函数，混合版用原生 XMQTT 补齐。两端的结构布局均在各自目标平台上核对。
 
+### 升级前检查运行库
+
+[升级组装工具](../tools/stage_xrt_upgrade.py)在报告中记录每个原生包的目标平台与 XRT 头文件摘要。运行 [升级验收](../tools/check_xrt_upgrade.py) 时，工具会先检查这两项，并比对默认包和静态变体所用的运行时符号。只检查兼容性可以使用以下命令，输出目录须为新目录。旧报告缺少原生包的 SDK 信息时，用配套的组装工具重新生成副本。
+
+```powershell
+python tools/check_xrt_upgrade.py --xl $xl --upgrade $upgrade --out $newResult --host-only
+```
+
+[Windows 兼容性复验](../dev/release-materials/provenance/xrt-host-preflight-20261222.json)覆盖源码、混合与原生三份套件。原生套件使用 39 个运行时符号和 24 对原生库。复验时保留的旧版运行库缺少 `xl6NetRefFromBytesV1` 和 `xl6ForeignNetDeferViewsV1`，涉及 HTTP 服务端、WebSocket 和 WebSocket 分组。五个范例在旧版副本中均通过静态检查，其中两个在 JIT 链接时报错。请按同一份交付记录选择编译器、运行库、头文件和扩展。
+
 ## 验收
 
 每个产品沿用 [XGE3 验收状态](xge3-xui3-full-coverage-plan.md) 从合同审查、声明、ABI 和运行验证推进到实际交付。候选包和已有版本分别记录。只有更新到基线并通过适用验收的包计入交付。

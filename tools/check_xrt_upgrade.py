@@ -13,6 +13,7 @@ from check_xrt_http_apps import selected_packages, verify as verify_http
 from check_xrt_http_c import check as check_http_c
 from check_xrt_package_inputs import digest, member, read
 from eco_packages import XRT_BINDINGS, digest as tree_hash
+from stage_xjwt_dynamic import exports_from_binary
 from stage_xrt_distribution import save
 from stage_xrt_upgrade import DEPENDENTS, RETIRED, index
 
@@ -64,20 +65,80 @@ def check_lesson(xl, source, packages, lesson, work, timeout):
                 inputsSha256=digest(inputs), outputSha256=digest(folder / "aot.out"))
 
 
-def verify(xl, upgrade, out, jobs, timeout):
+def check_host(sdk, packages, names, native_sdks):
+    """Match both linkage manifests against the runtime that will execute the lessons."""
+    platform = "win_x64" if os.name == "nt" else "linux_x64"
+    library = member(sdk, "xl.dll" if os.name == "nt" else "libxl.so")
+    header = member(sdk, "include/xrt.h")
+    before = digest(library)
+    header_hash = digest(header)
+    exports = set(exports_from_binary(library, sdk, os.environ.copy()))
+    if not exports:
+        raise ValueError(f"cannot read runtime exports from {library}")
+    required = {}
+    incompatible = set(native_sdks) - set(names)
+    native_count = 0
+    for name in sorted(names):
+        root = member(packages, name, True)
+        main = read(member(root, "xlang.package.json"))
+        manifests = [main]
+        native = main.get("native")
+        if native:
+            native_count += 1
+            manifests.append(read(member(root, native["variants"]["static"])))
+            if native_sdks.get(name) != {"platform": platform, "sdkXrtHeaderSha256": header_hash}:
+                incompatible.add(name)
+        elif name in native_sdks:
+            incompatible.add(name)
+        for index_in_package, manifest in enumerate(manifests):
+            if manifest["name"] != name:
+                raise ValueError(f"unexpected variant for {name}")
+            if native:
+                if manifest["native"]["linkage"] != ("dynamic", "static")[index_in_package]:
+                    raise ValueError(f"unexpected native linkage for {name}")
+                if manifest["native"]["platform"] != platform:
+                    incompatible.add(name)
+            symbols = manifest["artifact"].get("runtimeSymbols", [])
+            if not isinstance(symbols, list) or not all(isinstance(key, str) and key for key in symbols):
+                raise ValueError(f"invalid runtimeSymbols for {name}")
+            for key in symbols:
+                required.setdefault(key, set()).add(name)
+    issues = [f"{key} ({', '.join(sorted(required[key]))})" for key in sorted(required.keys() - exports)]
+    errors = []
+    if issues:
+        errors.append("missing runtime exports " + ", ".join(issues))
+    if incompatible:
+        errors.append("native SDK or platform mismatch, restage " + ", ".join(sorted(incompatible)))
+    if digest(library) != before or digest(header) != header_hash:
+        errors.append("SDK changed during host check")
+    if errors:
+        raise ValueError(f"{library} " + " / ".join(errors))
+    return dict(platform=platform, librarySha256=before, sdkXrtHeaderSha256=header_hash,
+                nativePackages=native_count, runtimeSymbols={k: sorted(v) for k, v in sorted(required.items())})
+
+
+def verify(xl, upgrade, out, jobs, timeout, *, host_only=False):
     if out.is_relative_to(upgrade) or out.is_relative_to(xl.parent):
         raise ValueError("choose an output outside both inputs")
     report = read(upgrade / "report.json")
     source = upgrade / "runtime"
     if tree_hash(source) != report["runtimeSha256"]:
         raise ValueError("staged migration changed")
+    host = check_host(xl.parent, source / "extlibs", XRT_BINDINGS, report.get("nativeSdks", {}))
     out.mkdir(parents=True)
-    platform = "win_x64" if os.name == "nt" else "linux_x64"
+    save(out / "host.json", host)
+    print(f"{len(host['runtimeSymbols'])} runtime symbols and {host['nativePackages']} native SDKs matched")
+    if host_only:
+        return True
+    platform = host["platform"]
     runtime = out / platform
     shutil.copytree(source, runtime)
     if tree_hash(runtime) != report["runtimeSha256"]:
         raise ValueError("installed package or example changed during copy")
     tools = stage_toolchain(xl, runtime)
+    library = "xl.dll" if os.name == "nt" else "libxl.so"
+    if tools[library] != host["librarySha256"] or tools["include/xrt.h"] != host["sdkXrtHeaderSha256"]:
+        raise ValueError("runtime or SDK changed after host check")
     compiler = runtime / xl.name
     packages = runtime / "extlibs"
     expected = set(XRT_BINDINGS) | set(DEPENDENTS)
@@ -122,13 +183,16 @@ if __name__ == "__main__":
     parser.add_argument("--xl", required=True, type=Path)
     parser.add_argument("--upgrade", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--host-only", action="store_true",
+                        help="check runtime exports and native SDK compatibility without running programs")
     parser.add_argument("--jobs", type=int, default=2)
     parser.add_argument("--timeout", type=int, default=300)
     args = parser.parse_args()
     if args.jobs < 1 or args.timeout < 1:
         parser.error("use positive --jobs and --timeout")
     try:
-        ok = verify(args.xl.resolve(), args.upgrade.resolve(), args.out.resolve(), args.jobs, args.timeout)
+        ok = verify(args.xl.resolve(), args.upgrade.resolve(), args.out.resolve(), args.jobs, args.timeout,
+                    host_only=args.host_only)
     except (OSError, KeyError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"XRT migration checks failed: {error}\n")
     raise SystemExit(0 if ok else 1)
