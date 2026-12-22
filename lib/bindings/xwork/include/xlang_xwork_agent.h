@@ -185,6 +185,8 @@ typedef struct XL6WorkAgentCallbacks {
     int (*permission)(const xwork_permission_request*, void*);
     bool (*approval)(const XL6WorkApproval*, void*);
     int (*hook)(const xwork_hook_event*, void*);
+    int (*model)(const xllm_request*, const xllm_stream_callbacks*, xllm_response**, xllm_error*, void*);
+    int (*extension)(xwork_agent_extension_context*, void*);
     void* user;
 } XL6WorkAgentCallbacks;
 
@@ -234,5 +236,48 @@ static inline int xl6WorkBoundWithCallbacksToken(xwork_runtime* runtime, xwork_a
     return xl6WorkBoundWithCallbacks(runtime, def, options, session, issue, callbacks, paths, client, store,
                                      token, output);
 }
+
+static inline const xllm_request* xl6WorkContextRequest(xwork_agent_extension_context* context)
+{
+    return context->pRequest;
+}
+
+static inline const xllm_response* xl6WorkContextResponse(xwork_agent_extension_context* context)
+{
+    return context->pResponse;
+}
+
+static inline bool xl6WorkExtensionCancelled(xwork_agent_extension_context* context)
+{
+    return context->pCancel && xrtCancelRequested(context->pCancel);
+}
+
+static inline bool xl6WorkRequestCompaction(xwork_agent_extension_context* context)
+{
+    if (context->ePhase != XWORK_AGENT_EXTENSION_REQUEST || context->bCompactAndRetry) return false;
+    context->bCompactAndRetry = true;
+    return true;
+}
+
+static inline bool xl6WorkRetryAfter(xwork_agent_extension_context* context, uint32_t delayMs)
+{
+    if (context->ePhase != XWORK_AGENT_EXTENSION_RECOVERY || !context->bRecoverySafe ||
+        context->bRecoveryProbe || context->bRecoveryHandled) return false;
+    context->uRecoveryDelayMs = delayMs;
+    context->bRecoveryHandled = true;
+    return true;
+}
+
+static inline uint32_t xl6WorkRecoveryCode(xwork_agent_extension_context* context)
+{
+    return context->pRecoveryError ? context->pRecoveryError->eCode : XWORK_ERROR_NONE;
+}
+
+static inline const char* xl6WorkRecoveryMessage(xwork_agent_extension_context* context)
+{
+    return context->pRecoveryError ? context->pRecoveryError->sMessage : NULL;
+}
+
+static inline xllm_usage xl6WorkReplyUsage(const xllm_response* response) { return response->tUsage; }
 
 #endif

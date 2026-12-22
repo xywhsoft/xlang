@@ -30,7 +30,7 @@ class WorkMapping(unittest.TestCase):
     def test_baseline(self):
         mapping, constants, fields = language_mapping(self.data, self.source)
         self.assertEqual(len(mapping), 198)
-        self.assertEqual((len(constants), len(fields)), (136, 10))
+        self.assertEqual((len(constants), len(fields)), (147, 10))
 
     def test_case_names(self):
         from check_xwork import CONTRACTS, CONTROLS, EXAMPLES
@@ -74,6 +74,18 @@ class WorkMapping(unittest.TestCase):
         for marker in ('@c_pack_field(0,"permission",1,"owned_callback")',
                        '@c_owned_callback(3,-1,"XL6SessionCallbackOwner",-1)',
                        'class ToolHookEvent @header("xlang_xwork_agent.h") @lifetime("callback")'):
+            with self.subTest(marker=marker), self.assertRaises(ValueError):
+                language_mapping(self.data, self.source.replace(marker, ""))
+
+    def test_agent_extension_borrowing(self):
+        _, constants, _ = language_mapping(self.data, self.source)
+        self.assertIn("XWORK_AGENT_EXTENSION_MODEL_DISPATCH", constants)
+        self.assertIn("XWORK_AGENT_EXTENSION_RECOVERY", constants)
+        for marker in ('@c_pack_field(0,"model",4,"owned_callback")',
+                       '@c_pack_field(0,"extension",5,"owned_callback")',
+                       '@c_result("scope_view",0) get request()',
+                       '@c_result("scope_view",0) get response()',
+                       '@c_result("scope_view",0) get tool()'):
             with self.subTest(marker=marker), self.assertRaises(ValueError):
                 language_mapping(self.data, self.source.replace(marker, ""))
 

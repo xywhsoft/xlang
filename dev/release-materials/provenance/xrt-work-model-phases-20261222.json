@@ -1,0 +1,324 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xwork/src/xwork.xl": "5ca0577b2facf0afdaac6189c2e0b1a55fa30d35cdd0980264d82a51ba0aac02",
+    "lib/bindings/xwork/include/xlang_xwork_agent.h": "9209cefb9ae5e7a044adf427e5455cae7280ffb86b61931cfca96bcd81b0b3c8",
+    "lib/bindings/xwork/native/data.c": "c04d93044a77759284e6271bebed1de94cc71181dc1255ee0a34361226b04fcd",
+    "lib/bindings/xwork/examples/agent_model.xl": "4cfb82fd0172754b3af2323af344334468a9be71450336b63c393d3fae711ac8",
+    "lib/bindings/xwork/examples/agent_phases.xl": "f816a3816b6b8c9ae3ab085f0f7c7574ac6b00bdfb92a0e1388b17b437abf0f6",
+    "lib/bindings/xwork/README.md": "8bb8972c0c9a52db345e427edc96ffd526007543e61b37dc2b541bc0eee0f269",
+    "lib/bindings/xwork/test/agent_model_contract.xl": "253c54f41f8bf9eca7e8a8d2e966a02b5d51a22a0a29e222bea26d9dc62e0aa5",
+    "lib/bindings/xwork/test/agent_phase_contract.xl": "a88fc71e0d492eb80568ad6cde0965fa58c36e59904f8c0fd97d4b26bc21a57a",
+    "lib/bindings/xwork/test/agent_phase_tools.xl": "9e45f85f3ba27fb8f4325ab5c24fbce9c73f3286e31b40dbf886de20d8083d8c",
+    "lib/bindings/xwork/bench/workload.xl": "e31a59ca3f4cc09f0b870715094ebcceeed7b8e3f330fd9de35c03066872f4b6",
+    "lib/bindings/xwork/bench/reference.c": "3567af39be04f8de9794201f8dbc7e7eeb8c301bef1ac5b2576ab5c0f9136dd6",
+    "tools/check_xwork.py": "cc385d87655e76659e646c820587409c6fa46141b5ff8afa2370fb8dd8c6fa73",
+    "tools/check_xwork_bench.py": "fcb89aa8063977802aadd37b88291d4dfd1bbcfeb919e4fef4980273f0f5539e",
+    "tools/test_check_xwork.py": "1e3e662b20f2ce3954d4e3032ff10dea4cd0ce5b26945b75b5e617ed75c7d1f5",
+    "dev/extlibs/portable.lock.json": "977a623f0ff618740871fc17743ad9efbee7d2e5d6c463af1a4bcfa996b793d8"
+  },
+  "surface": {
+    "functions": 198,
+    "constants": 147,
+    "unitTests": 14,
+    "changed": [
+      "xworkAgentCreate",
+      "xworkAgentCreateWithRuntime"
+    ],
+    "scope": "Creator-thread events, permissions, approval, hooks, model completion and extension phases. Scoped request, response and tool views. Native cleanup stays internal. No replacement agent loop, writable session or raw delegation pointers."
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "65abaae406073f07d474c3f545eb3d9c201e27475560462a5bcf973b56e31f4b"
+    },
+    "providers": {
+      "xhttp": {
+        "dynamic": "6138fa814a35478d1caebb15ef6eb5968a824e5534729f5842cc6fb06e9b97d9",
+        "static": "fa2d47b64f62ec0877bf4160c8c774ca4bcee81874c412aef9d26a728a65e469"
+      },
+      "xhttp-policy": {
+        "dynamic": "3d9aed9ee54c9da1f79b8845dca51102bd561dadde83e7df3238784f89986e11",
+        "static": "1104d259131d1ff9f009771d388695677db69df6183ba8b0dede3712158ac594"
+      },
+      "xhttp-client": {
+        "dynamic": "2f4d18ce8b07c2f46a8b0cddef03e80d4c13e90b57326c57f5e9101e7d33d470",
+        "static": "d3e98efaa451309e7b5e15a3c1cdb7550aa6a0151c32f93f392552d973daf424"
+      },
+      "xllm": {
+        "dynamic": "7e1e3e370be21af1ffbf6dd2cd2c5fd204e6bba3197b9f4a8d171c0246660337",
+        "static": "2bdaa000d69e38223863106bfc9e397225a0ceef73063e1d5b3e70f28337f971"
+      },
+      "xllm-session": {
+        "dynamic": "b984f5efa6716d6de4ca7f8dba9261f2d01b75aa48d500cdaaa3d2f51a9acde0",
+        "static": "ff51e6438841d7aed2955fa3135a80d49882226ba31d610db09717f9aaf384a9"
+      },
+      "xwork": {
+        "dynamic": "a315292bb902be1e81260138865520b8a2d7175a62c4d705f25742492d763065",
+        "static": "3f2b539b432d1c690392e95f1abb6ee06b036844af5aaf38f2d1d93136cabea9"
+      }
+    },
+    "jit": 52,
+    "standalone": 52,
+    "shared": {
+      "agent_model_contract": {
+        "static": "ddd4c27b30a82430f9223b7dd9d31d4222910523bdb8360513f577efd465f00b",
+        "dynamic": "34456c6fe885227ba1ffec7da6cbc1532c10e0f3ce0917eadfe7cc10278b0179"
+      },
+      "agent_phase_contract": {
+        "static": "5012b52ddc1c191da1fe6a7c44063c55e34c25970c34a722a8e21ace728de507",
+        "dynamic": "4341f7b2313477fa7a4209f760d96d27f311fd8349d79570d4da68ec8ef9b830"
+      }
+    },
+    "pairs": 9,
+    "warmCalls": 64,
+    "steady": {
+      "static": {
+        "plain-turn": {
+          "c": [
+            220.8672,
+            12.0,
+            0.0
+          ],
+          "xlang": [
+            332.1281,
+            38.0,
+            0.0
+          ]
+        },
+        "model-turn": {
+          "c": [
+            207.6422,
+            12.0,
+            0.0
+          ],
+          "xlang": [
+            318.4672,
+            33.0,
+            0.0
+          ]
+        },
+        "phase-turn": {
+          "c": [
+            208.0797,
+            12.0,
+            0.0
+          ],
+          "xlang": [
+            346.1,
+            33.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "plain-turn": {
+          "c": [
+            218.0234,
+            12.0,
+            0.0
+          ],
+          "xlang": [
+            332.6625,
+            38.0,
+            0.0
+          ]
+        },
+        "model-turn": {
+          "c": [
+            211.9984,
+            12.0,
+            0.0
+          ],
+          "xlang": [
+            324.1141,
+            33.0,
+            0.0
+          ]
+        },
+        "phase-turn": {
+          "c": [
+            226.4266,
+            12.0,
+            0.0
+          ],
+          "xlang": [
+            346.3828,
+            33.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "cde5f19a160995e5e8539dccc050582260a718edf846f7787cf1b26f7fb87425",
+      "libxl.so": "0295f6dacde5e818e50921d090d657541dbfb93abc25ecb48bdf06f2eb2ea31a"
+    },
+    "providers": {
+      "xhttp": {
+        "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+        "static": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+      },
+      "xhttp-policy": {
+        "dynamic": "d1a3503ac8d988384aa9085c8b85f4e0be3e0b680fc3c3cc6736dd58528d8fc1",
+        "static": "5df9e5560258f5e4a54f41027978cb604262c12dbef2d0a0583b6a19a26410a1"
+      },
+      "xhttp-client": {
+        "dynamic": "8f24d379240c0be828ebf7f2d2b1cbbc00f45b1a9acdd58afa7ca413d85c62ba",
+        "static": "034bd71fe1ea2c1110b4b1a08eb121d20ccd48fd2f62dc402c87acf240e13e45"
+      },
+      "xllm": {
+        "dynamic": "3afa5337c05b0196de6785290e18387fc59f341728175a73c6cab9c1541aa8e1",
+        "static": "5ef090d0053cad8ddb402f2a2534d4d8c4a76f5b3fe81ba82425b6bb97ef0378"
+      },
+      "xllm-session": {
+        "dynamic": "c56cda426eb36dbb8f40de0e7f729b21524bf71ebe481c8c48d88d1a9af30207",
+        "static": "c7e1e295c03d020954aa4a096c73069b28f39ec66fc887e58e9e97e865478593"
+      },
+      "xwork": {
+        "dynamic": "1775f68bad424fcffe505c896c557009da6c79d45aebed8ed221ad264bcfe9bf",
+        "static": "19114199f06bd0fbbd55330915ea42108f6c558b47395fac367bfee00d95fc8b"
+      }
+    },
+    "jit": 20,
+    "standalone": 20,
+    "shared": {
+      "agent_model_contract": {
+        "static": "d985562bbeab9837db21e1c7f96a7e5bf02b0716ad0159068731175651e08008",
+        "dynamic": "7f0d5cd331cac80713023ad36510cd7307d3867012c4f6d33c663a1e84303d18"
+      },
+      "agent_phase_contract": {
+        "static": "208e7343bce90d721766c0088ce4b1088bad5cce4fa72832ec35da2273ef30b2",
+        "dynamic": "9074dabbd605e756b62ba4739aadac427c62db479cdfd4639564a03acde92343"
+      }
+    },
+    "pairs": 5,
+    "warmCalls": 16,
+    "steady": {
+      "static": {
+        "plain-turn": {
+          "c": [
+            707.9563,
+            9.0,
+            0.0
+          ],
+          "xlang": [
+            2886.7,
+            35.0,
+            0.0
+          ]
+        },
+        "model-turn": {
+          "c": [
+            775.625,
+            9.0,
+            0.0
+          ],
+          "xlang": [
+            2914.675,
+            30.0,
+            0.0
+          ]
+        },
+        "phase-turn": {
+          "c": [
+            739.6562,
+            9.0,
+            0.0
+          ],
+          "xlang": [
+            3287.2875,
+            30.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "plain-turn": {
+          "c": [
+            736.5313,
+            9.0,
+            0.0
+          ],
+          "xlang": [
+            4104.275,
+            35.0,
+            0.0
+          ]
+        },
+        "model-turn": {
+          "c": [
+            765.3,
+            9.0,
+            0.0
+          ],
+          "xlang": [
+            2597.2813,
+            30.0,
+            0.0
+          ]
+        },
+        "phase-turn": {
+          "c": [
+            798.1562,
+            9.0,
+            0.0
+          ],
+          "xlang": [
+            3728.6812,
+            30.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "scope": "Agent model precedence, failed response cleanup, nested views, early stop, recovery, compaction guard and six callback slots in a single run. Model and phase turns prepare the group before timing. Two calls per shared image followed by verified physical unload. Median warm microseconds, XRT allocations and reallocations per complete agent turn, including session, model callback and cleanup. Linux x86_64 under QEMU.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "aliases280/264/dev/extlibs/portable.lock.json": "977a623f0ff618740871fc17743ad9efbee7d2e5d6c463af1a4bcfa996b793d8",
+    "guest257/boot.py": "136488a127f9a63b8fdbff1a39249359bd40db6547f253f2c0c02b9b8285875c",
+    "guest257/image.log": "3d6b807696ee3b8bf647dceac24dd35ee3620346797564c549803031c0c3dcb2",
+    "guest257/image.py": "de345f5d773f702bff009757cc53ec4ed4aba9e88bfdd69de76e469a7f7f4fa0",
+    "guest257/qualify.py": "6831592a12289fa9ae2f95fa74e10a98bb255e05442d7ebeda9bd0fec2922edb",
+    "guest257/vm.log": "4e32027070174a7c7b93339eb90936016f91454a0f8aff9397e818fc318e2fd3",
+    "model256/audit.py": "b439dfa12c07d9ed8f1560aaa856ba933d03eb3668fff195bc60b66b602039cd",
+    "model256/audit2/report.json": "c3a6b954de0955869e4904a8118e7f24f4a42b1da54a69f2f873e160ffc86d44",
+    "model256/audit2.log": "a6451efaa0c10ab5bf9b033a86970621a2a1ec754a6b438395209f308b51fde8",
+    "model256/candidate/dev/extlibs/portable.lock.json": "4a088100b8b083394d1263121989106183e064ba5b7a74693961b44d17559718",
+    "model256/checks1/native/report.json": "1521af73f863ff39b04cfde35e795df5237c4c10003aa4a428cad86672970437",
+    "model256/checks1/plain/report.json": "53c1df04d9a48c81d6afc1444bd3531dce5d25a2e5699b5a0fdcc16e151034de",
+    "model256/checks1.log": "5eba2e66fad63828166cb1bb04fa143489e567df6a186006395e3e6f0126225b",
+    "model256/extra.py": "2d6d4f82ae530bca306c0305cce01b5d4328a5d4a75ea982720c1cccc085b752",
+    "model256/measure1/dynamic/model-turn/report.json": "2cae0f13097827c15d5e0be3dd902364feea4dc36898d1f94437610b1ff104ee",
+    "model256/measure1/dynamic/model-turn/samples.jsonl": "e0dc8247f56aabaf7e0e5c7378b771b575a1336db36efe8fb5cbc5e57bf93e5d",
+    "model256/measure1/dynamic/phase-turn/report.json": "af47bbbe9b79fc18e649dc7c285c8060a5697e028a06aa8fadee6e384af7949a",
+    "model256/measure1/dynamic/phase-turn/samples.jsonl": "9c982d4999bbb46e01ccf9d93f77af72aae6c0d4700168964d48031065abf780",
+    "model256/measure1/dynamic/plain-turn/report.json": "70de3f6e30039d26385c955685c759b16359cf97c287304dc5471cf3ca679b3e",
+    "model256/measure1/dynamic/plain-turn/samples.jsonl": "6cf3d489ffe4d0ee203365e72ba8e2fac3218d8b88d103d4d71d7052d89cc812",
+    "model256/measure1/static/model-turn/report.json": "f87ab03bed85bfb7e185f39e060e8713fdaf5608c97489f90e795bfb7644a23f",
+    "model256/measure1/static/model-turn/samples.jsonl": "cd35bf48729a7696d4bbe7129cb10e4a034db99fa713b0e427985c4cd0dc8370",
+    "model256/measure1/static/phase-turn/report.json": "c4dca9cf3246c7d8a40111c967aa5bf3875838623e95a75843c1793eb106199f",
+    "model256/measure1/static/phase-turn/samples.jsonl": "8e3df0e812fbf2718a91819a0afbface572a9fa76f27d1f27190ab493660e6ff",
+    "model256/measure1/static/plain-turn/report.json": "9700560e6e59bf19355ee5939be9b3b6a679a390dc1f0d6c374a1730164ec51c",
+    "model256/measure1/static/plain-turn/samples.jsonl": "65a81ad3ee192d4e8b5094300a5d3580c57c694feb75707afd388257a5327558",
+    "model256/modules1/agent_model_contract/report.json": "d19ff29a247c5993ceb5a82ce65ce166f2280860b404635834d04e6aa0b14e81",
+    "model256/modules1/agent_phase_contract/report.json": "f558207900b8ffe7db178591611215645c81825372b0449942c9889cae71a649",
+    "model256/modules1.log": "9cdb888e33abbbb2b413ec5074fedfcabb311a4ea0c67c40dc590e5f1376cb7d",
+    "model256/more1/native/report.json": "3fb311bbff91eca3c5f98264c8939d1592ebf2a7e14e7bfe36d7f5bb8da54e22",
+    "model256/more1/plain/report.json": "84320c97b26d4870c9a66664b99ca0116993c42a856a91c8738c86dfe4110c4d",
+    "model256/more1.log": "d1bcd4c38e9c42cfc90c1582c8f9c38ac9d8a16667150cfe711f6d102bf7066e",
+    "model256/run.py": "6ba50a557ca2c5216c9e95ac70f1578922227552d411b5c187c944a5c79e2201",
+    "model256/shared.py": "c731939dbdcf4b5de80ee99a7f2b33de6472f6b50ffcf123d6bee749b4b1f845",
+    "model256/unit2.log": "169c813ae4289f0f919f19f5a8e8dad0405e5a77964d0dc8eaf35e12468a96cb"
+  }
+}

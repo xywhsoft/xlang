@@ -4861,3 +4861,9 @@ Windows 静态链接用同一程序对照 11 组，每组预热后执行 5,000 �
 [传输统计验收](../dev/release-materials/provenance/xrt-http-transport-stats-20261222.json)覆盖明文请求、直连和路由 HTTPS、视图失效与模块卸载。Windows 和 Linux x86_64 虚拟机各运行 12 次 JIT、12 次独立程序和 4 次共享模块调用。Windows 静态链接下，先获得视图再读 TCP 和工作线程统计的中位耗时分别为 0.90 和 1.02 微秒，直接读取为 0.49 和 0.63 微秒，手写 C 为 0.30 和 0.42 微秒。各组每次调用的 XRT 分配中位数均为零。
 
 上述测量使用最初的统计类型声明。提交前发现与客户端共同导入会导致类型冲突，已给服务端的 `xnetworkerstats` 增加独立 C 别名 `XL6HttpServerWorkerStats`。结构布局和 xlang 名称不变。修订后再次检查了服务端接口和全部 25 个包的联合导入。
+
+## 2026-12-22 XWORK 智能体级模型和阶段检查
+
+[本地模型](../lib/bindings/xwork/examples/agent_model.xl)演示只给一个代理配置应答。代理模型优先于会话驱动，不修改会话原有绑定。[检查请求和应答](../lib/bindings/xwork/examples/agent_phases.xl)演示读取消息数并限制输入。阶段上下文和从中取得的视图都在本次回调结束时失效。原生释放阶段只负责清理引用。暂未开放替换默认运行循环和改写委派指针。
+
+[模型与阶段验收](../dev/release-materials/provenance/xrt-work-model-phases-20261222.json)包括模型回调失败后丢弃应答、工具调用阶段、恢复等待、历史压缩以及六个回调同时工作。Windows x64 的 JIT 和独立运行各 52 次，Linux x86_64 虚拟机各 20 次，两端各验证 4 次共享模块卸载。Windows 静态链接下，预先准备代理模型后，完整离线回合的分配由 38 次降至 33 次，增加请求和应答检查后仍是 33 次，手写 C 为 12 次。XWORK 共登记 198 个函数、147 个常量、70 个范例和 81 项常规测试。

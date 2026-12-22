@@ -1,0 +1,55 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+// 为该代理提供一个离线模型。会话本身无需设置客户端或默认应答。
+func localAnswer(sessions.TestRequest request, sessions.TestStream? stream,
+                 sessions.TestReply reply, sessions.TestError? issue) as c_int
+    if request.cancelled() then return llm.XLLM_RESULT_CANCELLED end
+    auto text = request.messageContentAt(c_size(0)) ?? ""
+    auto usage = llm.Usage()
+    usage.uTotalTokens = uint64(3)
+    if not reply.setTextCopy("收到 " + text, usage) then return llm.XLLM_RESULT_ERROR end
+    return llm.XLLM_RESULT_OK
+end
+
+// 请求和应答都只在本次回调期间可读。返回非成功状态会终止相应阶段。
+func examine(work.AgentContext context) as c_int
+    if context.phase == work.XWORK_AGENT_EXTENSION_REQUEST then
+        auto request = context.request
+        if request == null then return work.XWORK_RESULT_ERROR end
+        println("messages", int(request.messageCount))
+        if request.messageCount > 8 then return work.XWORK_RESULT_LIMIT end
+    elseif context.phase == work.XWORK_AGENT_EXTENSION_RESPONSE then
+        auto response = context.response
+        if response == null then return work.XWORK_RESULT_ERROR end
+        println("tokens", int(response.usage.uTotalTokens))
+    end
+    return work.XWORK_RESULT_OK
+end
+
+func main(...) as int
+    auto errorInfo = llm.ModelError.open()
+    auto session = sessions.Session.open(errorInfo)
+    if session == null then throw RuntimeError errorInfo.message end
+    errorInfo.close()
+    auto issue = work.WorkError.open()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    auto callbacks = work.AgentCallbacks.open(null, null, null, null, localAnswer, examine)
+    auto agent = work.Agent.openWithCallbacks(config, session, issue, callbacks, ".")
+    config.close()
+    callbacks.close()
+    if agent == null then throw RuntimeError issue.message end
+    auto result = work.RunResult.open()
+    try
+        if agent.run("书目", result, issue) != work.XWORK_RESULT_OK then throw RuntimeError issue.message end
+        println(result.finalText ?? "")
+    finally
+        result.close()
+        agent.close()
+        session.close()
+        issue.close()
+    end
+    return 0
+end

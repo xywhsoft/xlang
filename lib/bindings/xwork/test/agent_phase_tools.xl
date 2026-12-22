@@ -1,0 +1,163 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+// 本地会话驱动请求一次自定义 count_books，第二轮只验证真实返回的文本。
+func answer(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
+    auto usage = llm.Usage()
+    assert request.toolCount > 0
+    if request.messageCount == 1 then
+        auto assistant = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
+        assert assistant.addToolCall("one", "count_books", "{}")
+        assert output.setMessageCopy(assistant, usage, llm.XLLM_FINISH_TOOL_CALLS)
+        assistant.close()
+    else
+        auto data = request.messageContentAt(c_size(2)) ?? ""
+        assert string.contains(data, "book-count=3")
+        assert output.setTextCopy("三本书", usage)
+    end
+    return llm.XLLM_RESULT_OK
+end
+
+func describe(work.ToolInvocation request, work.PermissionResourceWriter resources) as c_int
+    assert request.toolName == "count_books"
+    assert resources.add(work.XWORK_RESOURCE_PATH, work.XWORK_RESOURCE_ACCESS_READ, "books.txt")
+    return work.XWORK_RESULT_OK
+end
+
+func countBooks(work.ToolInvocation request, work.ToolResultWriter writer) as c_int
+    assert request.toolName == "count_books"
+    assert (request.toolCallId ?? "") == "one" and request.argumentsJson == "{}"
+    assert request.effects == work.XWORK_TOOL_EFFECT_READ_ONLY
+    assert request.catalogGeneration > 0 and request.agentId > 0
+    if not writer.writeText("book-count=3") then return work.XWORK_RESULT_ERROR end
+    if not writer.setSuccess(true) then return work.XWORK_RESULT_ERROR end
+    return work.XWORK_RESULT_OK
+end
+
+
+class Tracker
+    int checks = 0
+    int approvals = 0
+    int starts = 0
+    int calls = 0
+    int hooks = 0
+    int tools = 0
+    work.ToolHookEvent? before = null
+    work.ToolHookEvent? after = null
+
+    func track(work.AgentContext context) as c_int
+        auto event = context.tool
+        if event == null then
+            assert context.phase != work.XWORK_AGENT_EXTENSION_BEFORE_TOOL
+            assert context.phase != work.XWORK_AGENT_EXTENSION_AFTER_TOOL
+            return work.XWORK_RESULT_OK
+        end
+        self.tools += 1
+        assert self.hooks == self.tools
+        assert event.toolName == "count_books" and event.argumentsJson == "{}"
+        if context.phase == work.XWORK_AGENT_EXTENSION_BEFORE_TOOL then
+            assert event.phase == work.XWORK_HOOK_BEFORE_TOOL and event.output == null
+            self.before = event
+        else
+            assert context.phase == work.XWORK_AGENT_EXTENSION_AFTER_TOOL
+            assert event.phase == work.XWORK_HOOK_AFTER_TOOL and event.success
+            assert (event.output ?? "") == "book-count=3"
+            self.after = event
+        end
+        return work.XWORK_RESULT_OK
+    end
+
+    func checkExpired()
+        auto first = self.before
+        auto second = self.after
+        if first == null or second == null then throw RuntimeError "missing phases" end
+        int stale = 0
+        try
+            auto tool = first.toolName
+        catch Error
+            stale += 1
+        end
+        try
+            auto text = second.output
+        catch Error
+            stale += 1
+        end
+        assert stale == 2
+    end
+end
+
+func exercise(bool compact)
+    auto state = Tracker()
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto group = work.AgentCallbacks.open(
+        func(work.AgentEvent event) as bool
+            if event.kind == work.XWORK_EVENT_AGENT_START then state.starts += 1 end
+            return true
+        end,
+        func(work.PermissionRequest request) as c_int
+            state.checks += 1
+            assert request.resourceCount == 1
+            return work.XWORK_PERMISSION_DEFAULT
+        end,
+        func(work.ApprovalRequest request) as bool
+            state.approvals += 1
+            return false
+        end,
+        func(work.ToolHookEvent event) as c_int
+            state.hooks += 1
+            return work.XWORK_HOOK_CONTINUE
+        end,
+        func(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply reply, sessions.TestError? errorInfo) as c_int
+            state.calls += 1
+            return answer(request, stream, reply, errorInfo)
+        end,
+        func(work.AgentContext context) as c_int
+            if compact and context.phase == work.XWORK_AGENT_EXTENSION_REQUEST then
+                assert context.requestCompaction()
+                assert not context.requestCompaction()
+            end
+            return state.track(context)
+        end)
+    auto agent = work.Agent.openWithCallbacks(config, session, issue, group, ".")
+    group.close()
+    config.close()
+    if agent == null then throw RuntimeError issue.message end
+    auto handler = work.ToolHandler.open(countBooks, describe)
+    handler.effects = work.XWORK_TOOL_EFFECT_READ_ONLY
+    assert agent.registerTool(handler, issue, "count_books", "books", "{}")
+    auto result = work.RunResult.open()
+    try
+        auto status = agent.run("统计书籍", result, issue)
+        assert state.starts == 1 and state.approvals == 0
+        if compact then
+            // No previous turn is available to compact. The model must not run.
+            assert status == work.XWORK_RESULT_ERROR and issue.code == work.XWORK_ERROR_CONTEXT
+            assert state.calls == 0 and state.tools == 0
+        else
+            assert status == work.XWORK_RESULT_OK and (result.finalText ?? "") == "三本书"
+            assert state.calls == 2 and state.checks == 1 and state.tools == 2
+            state.checkExpired()
+        end
+    finally
+        result.close()
+        agent.close()
+        handler.close()
+        session.close()
+        issue.close()
+    end
+end
+
+func main(...) as int
+    exercise(false)
+    exercise(true)
+    println("xwork six callback slots, tool phases and compaction guard passed")
+    return 0
+end

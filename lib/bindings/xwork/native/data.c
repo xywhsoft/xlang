@@ -267,6 +267,7 @@ struct XL6WorkObserver {
     XL6WorkAgentCallbacks callbacks;
     size_t bindings;
     bool dispatching;
+    bool inModel;
 };
 
 /* Native agents, including child agents, retain only the allocation. All
@@ -288,7 +289,7 @@ static void releaseObserver(void* raw)
  * a group while one of its agents still needs it. */
 static bool attachObserver(XL6WorkObserver* observer)
 {
-    if (xrtThreadCurrentId() != observer->thread || !observer->bindings || observer->dispatching) {
+    if (xrtThreadCurrentId() != observer->thread || !observer->bindings || observer->dispatching || observer->inModel) {
         xrtSetErrorKind(XERR_STATE);
         return false;
     }
@@ -338,7 +339,7 @@ int xl6WorkNewCallbacks(const XL6WorkAgentCallbacks* callbacks, const XL6Session
 {
     *output = NULL;
     if (!callbacks || !callbacks->user || !owner || !owner->reference.Data || !owner->Hold || !owner->Drop ||
-        (!callbacks->observe && !callbacks->permission && !callbacks->approval && !callbacks->hook)) {
+        (!callbacks->observe && !callbacks->permission && !callbacks->approval && !callbacks->hook && !callbacks->model && !callbacks->extension)) {
         xrtSetErrorKind(XERR_ARGUMENT);
         return -1;
     }
@@ -367,9 +368,10 @@ static XL6WorkObserver* newObserver(XL6WorkObserve callback, void* user, const X
 
 /* Never consult mutable language state off thread, even when a native
  * subagent still has an owner reference after the last managed close. */
-static bool enterObserver(XL6WorkObserver* observer)
+static bool enterObserver(XL6WorkObserver* observer, bool event)
 {
-    if (xrtThreadCurrentId() != observer->thread || !observer->bindings || observer->dispatching) {
+    if (xrtThreadCurrentId() != observer->thread || !observer->bindings || observer->dispatching ||
+        (observer->inModel && !event)) {
         xrtSetErrorKind(XERR_STATE);
         return false;
     }
@@ -387,7 +389,7 @@ static void leaveObserver(XL6WorkObserver* observer, XL6SessionCallbackOwner own
 static bool observeEvent(void* data, const xwork_event* event)
 {
     XL6WorkObserver* observer = data;
-    if (!enterObserver(observer)) return false;
+    if (!enterObserver(observer, true)) return false;
     XL6SessionCallbackOwner owner = observer->owner;
     const XL6WorkEvent view = {.value = *event};
     bool ok = observer->callbacks.observe(&view, observer->callbacks.user);
@@ -395,10 +397,63 @@ static bool observeEvent(void* data, const xwork_event* event)
     return ok;
 }
 
+/* A forwarded streaming request may synchronously re-enter the event
+ * adapter. Keep agent methods blocked for the full model invocation. */
+static xllm_result completeModel(void* data, const xllm_request* request, const xllm_stream_callbacks* stream,
+                                  xllm_response** output, xllm_error* error)
+{
+    XL6WorkObserver* observer = data;
+    if (!output || !enterObserver(observer, false)) return XLLM_RESULT_ERROR;
+    XL6SessionCallbackOwner owner = observer->owner;
+    observer->inModel = true;
+    observer->dispatching = false;
+    xllm_response* staged = NULL;
+    int status = observer->callbacks.model(request, stream, &staged, error, observer->callbacks.user);
+    observer->inModel = false;
+    leaveObserver(observer, owner);
+    if (status == XLLM_RESULT_OK && staged) {
+        *output = staged;
+        return XLLM_RESULT_OK;
+    }
+    if (staged) xllmResponseDestroy(staged);
+    if (status == XLLM_RESULT_TIMEOUT || status == XLLM_RESULT_CANCELLED) return (xllm_result)status;
+    if (error && error->eCode == XLLM_ERROR_NONE) {
+        error->eCode = XLLM_ERROR_HOOK;
+        const char* reason = status == XLLM_RESULT_OK ? "agent model returned no reply" :
+                             "agent model callback failed";
+        memcpy(error->sMessage, reason, strlen(reason) + 1);
+    }
+    return XLLM_RESULT_ERROR;
+}
+
+/* Final destruction may happen on a worker or during language cleanup.
+ * The normal retain/release pair handles that phase without invoking script. */
+static xwork_result agentExtension(void* data, xwork_agent_extension_context* context, xwork_error* error)
+{
+    if (context->ePhase == XWORK_AGENT_EXTENSION_RELEASE) return XWORK_RESULT_OK;
+    XL6WorkObserver* observer = data;
+    int status = XWORK_RESULT_ERROR;
+    if (enterObserver(observer, false)) {
+        XL6SessionCallbackOwner owner = observer->owner;
+        status = observer->callbacks.extension(context, observer->callbacks.user);
+        leaveObserver(observer, owner);
+    }
+    if (status == XWORK_RESULT_OK) return XWORK_RESULT_OK;
+    if (status > XWORK_RESULT_OK || status < XWORK_RESULT_TIMEOUT) status = XWORK_RESULT_ERROR;
+    if (error) {
+        xworkErrorInit(error);
+        error->eCode = status == XWORK_RESULT_TIMEOUT ? XWORK_ERROR_TIMEOUT :
+                       status == XWORK_RESULT_CANCELLED ? XWORK_ERROR_CANCELLED :
+                       status == XWORK_RESULT_LIMIT ? XWORK_ERROR_LIMIT : XWORK_ERROR_POLICY;
+        memcpy(error->sMessage, "agent extension stopped", sizeof("agent extension stopped"));
+    }
+    return (xwork_result)status;
+}
+
 static bool approveTool(void* data, const char* tool, xwork_tool_effects effects, const char* arguments)
 {
     XL6WorkObserver* observer = data;
-    if (!enterObserver(observer)) return false;
+    if (!enterObserver(observer, false)) return false;
     XL6SessionCallbackOwner owner = observer->owner;
     const XL6WorkApproval request = {tool, effects, arguments};
     bool ok = observer->callbacks.approval(&request, observer->callbacks.user);
@@ -409,7 +464,7 @@ static bool approveTool(void* data, const char* tool, xwork_tool_effects effects
 static xwork_permission_decision checkPermission(void* data, const xwork_permission_request* request)
 {
     XL6WorkObserver* observer = data;
-    if (!enterObserver(observer)) return XWORK_PERMISSION_DENY;
+    if (!enterObserver(observer, false)) return XWORK_PERMISSION_DENY;
     XL6SessionCallbackOwner owner = observer->owner;
     int decision = observer->callbacks.permission(request, observer->callbacks.user);
     leaveObserver(observer, owner);
@@ -421,7 +476,7 @@ static xwork_permission_decision checkPermission(void* data, const xwork_permiss
 static xwork_hook_action toolHook(void* data, const xwork_hook_event* event)
 {
     XL6WorkObserver* observer = data;
-    if (!enterObserver(observer)) return XWORK_HOOK_CANCEL;
+    if (!enterObserver(observer, false)) return XWORK_HOOK_CANCEL;
     XL6SessionCallbackOwner owner = observer->owner;
     int action = observer->callbacks.hook(event, observer->callbacks.user);
     leaveObserver(observer, owner);
@@ -477,7 +532,10 @@ static bool beginAgent(void* raw, void* storage)
 {
     XL6WorkAgent* agent = raw;
     XL6WorkAgentScope* scope = storage;
-    if (agent->observer && agent->observer->dispatching) { xrtSetErrorKind(XERR_STATE); return false; }
+    if (agent->observer && (agent->observer->dispatching || agent->observer->inModel)) {
+        xrtSetErrorKind(XERR_STATE);
+        return false;
+    }
     if (agent->active == SIZE_MAX) { xrtSetErrorKind(XERR_RANGE); return false; }
     if (!xl6ForeignViewCallBeginV1(agent->session, &scope->writer,
                                     &scope->writerScope, sizeof(scope->writerScope))) return false;
@@ -611,6 +669,10 @@ int xl6WorkAgentCreate(const xwork_agent_config* config, XL6_ForeignView* sessio
     (local).pApprovalUserData = (observer); \
     (local).OnHook = (observer)->callbacks.hook ? toolHook : NULL; \
     (local).pHookUserData = (observer); \
+    (local).OnModelComplete = (observer)->callbacks.model ? completeModel : NULL; \
+    (local).pModelUserData = (observer); \
+    (local).OnExtension = (observer)->callbacks.extension ? agentExtension : NULL; \
+    (local).pExtensionUserData = (observer); \
     (local).pOwnerUserData = (observer); \
     (local).OnOwnerRetain = retainObserver; \
     (local).OnOwnerRelease = releaseObserver; \

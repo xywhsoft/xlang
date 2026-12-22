@@ -310,13 +310,24 @@ static bool checkEvent(void* user, const xwork_event* event)
     return event->uSchemaVersion == XWORK_EVENT_SCHEMA_VERSION;
 }
 
-static bool observerCycle(bool enabled)
+static xwork_result checkPhase(void* data, xwork_agent_extension_context* context, xwork_error* issue)
+{
+    (void)data;
+    (void)issue;
+    if (context->ePhase == XWORK_AGENT_EXTENSION_REQUEST &&
+        (!context->pRequest || context->pRequest->iMessageCount != 1)) return XWORK_RESULT_ERROR;
+    if (context->ePhase == XWORK_AGENT_EXTENSION_RESPONSE &&
+        (!context->pResponse || context->pResponse->tUsage.uTotalTokens != 5)) return XWORK_RESULT_ERROR;
+    return XWORK_RESULT_OK;
+}
+
+static bool observerCycle(int scenario)
 {
     xllm_error model;
     xllmErrorInit(&model);
     xllm_session* session = xllmSessionCreate(NULL, &model);
     if (!session) return false;
-    bool ok = xllmSessionSetTestCall(session, modelReply, NULL);
+    bool ok = scenario >= 49 || xllmSessionSetTestCall(session, modelReply, NULL);
     xwork_error issue;
     xworkErrorInit(&issue);
     xwork_agent_config config;
@@ -325,7 +336,9 @@ static bool observerCycle(bool enabled)
     config.pSession = session;
     config.sWorkspaceRoot = ".";
     config.sSystemPrompt = "book";
-    if (enabled) config.OnEvent = checkEvent;
+    if (scenario == 47 || scenario == 48) config.OnEvent = checkEvent;
+    if (scenario >= 49) config.OnModelComplete = modelReply;
+    if (scenario == 50) config.OnExtension = checkPhase;
     xwork_agent* agent = ok ? xworkAgentCreate(&config, &issue) : NULL;
     xwork_run_result result = {0};
     ok = agent && xworkAgentRun(agent, "prompt", &result, &issue) == XWORK_RESULT_OK &&
@@ -585,7 +598,7 @@ int xworkReference(size_t count, int scenario, XworkSample* sample)
         else if (scenario == 17) ok = storeCycle();
         else if (scenario < 21) ok = outputCycle(scenario);
         else if (scenario == 21) ok = definitionCycle();
-        else if (scenario >= 46 && scenario <= 48) ok = observerCycle(scenario != 46);
+        else if (scenario >= 46 && scenario <= 50) ok = observerCycle(scenario);
         else ok = agentCycle(scenario);
         if (!ok) return 0;
     }

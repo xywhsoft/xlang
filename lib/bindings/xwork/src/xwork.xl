@@ -125,6 +125,17 @@ export const c_uint XWORK_RESOURCE_ACCESS_EXECUTE = 4
 export const c_uint XWORK_RESOURCE_ACCESS_CONTROL = 8
 export const c_uint XWORK_RESOURCE_ACCESS_CONNECT = 16
 export const c_uint XWORK_RESOURCE_ACCESS_USE = 32
+export const c_uint XWORK_AGENT_EXTENSION_RUN = 1
+export const c_uint XWORK_AGENT_EXTENSION_REQUEST = 2
+export const c_uint XWORK_AGENT_EXTENSION_RESPONSE = 3
+export const c_uint XWORK_AGENT_EXTENSION_CHILD = 4
+export const c_uint XWORK_AGENT_EXTENSION_BEFORE_TOOL = 5
+export const c_uint XWORK_AGENT_EXTENSION_AFTER_TOOL = 6
+export const c_uint XWORK_AGENT_EXTENSION_CONTEXT = 7
+export const c_uint XWORK_AGENT_EXTENSION_RELEASE = 8
+export const c_uint XWORK_AGENT_EXTENSION_CHILD_READY = 9
+export const c_uint XWORK_AGENT_EXTENSION_MODEL_DISPATCH = 10
+export const c_uint XWORK_AGENT_EXTENSION_RECOVERY = 11
 export const c_int XWORK_PERMISSION_DEFAULT = 0
 export const c_int XWORK_PERMISSION_ALLOW = 1
 export const c_int XWORK_PERMISSION_DENY = 2
@@ -1554,6 +1565,40 @@ export extern "const xwork_hook_event*" class ToolHookEvent @header("xlang_xwork
     extern "bSuccess" @c_field get success() as bool
 end
 
+export extern "const xllm_response*" class AgentResponse @header("xlang_xwork_agent.h") @lifetime("callback")
+    native point handle
+    extern "sModel" @c_field @c_result("cstring") get model() as string?
+    extern "sContent" @c_field @c_result("cstring") get content() as string?
+    extern "sFinishReason" @c_field @c_result("cstring") get finishReason() as string?
+    extern "eFinish" @c_field get finish() as c_uint
+    extern "iToolCallCount" @c_field get toolCallCount() as c_size
+    extern "uHttpStatus" @c_field get httpStatus() as c_uint
+    extern "xl6WorkReplyUsage" @no_raise get usage() as xllm.Usage
+end
+
+export extern "xwork_agent_extension_context*" class AgentContext @header("xlang_xwork_agent.h") @lifetime("callback")
+    native point handle
+    extern "ePhase" @c_field get phase() as c_uint
+    extern "sDefinitionId" @c_field @c_result("cstring") get definitionId() as string?
+    extern "uDeadline" @c_field get deadline() as uint64
+    extern "xl6WorkExtensionCancelled" @no_raise get cancelled() as bool
+    extern "sPrompt" @c_field @c_result("cstring") get prompt() as string?
+    extern "bResume" @c_field get resume() as bool
+    extern "xl6WorkContextRequest" @no_raise @c_result("scope_view",0) get request() as sessions.TestRequest?
+    extern "xl6WorkContextResponse" @no_raise @c_result("scope_view",0) get response() as AgentResponse?
+    extern "pToolEvent" @c_field @c_result("scope_view",0) get tool() as ToolHookEvent?
+    extern "xl6WorkRequestCompaction" @no_raise func requestCompaction() as bool
+    extern "sRecoveryStage" @c_field @c_result("cstring") get recoveryStage() as string?
+    extern "uRecoveryAttempt" @c_field get recoveryAttempt() as c_uint
+    extern "bRecoverySafe" @c_field get recoverySafe() as bool
+    extern "bRecoveryProbe" @c_field get recoveryProbe() as bool
+    extern "xl6WorkRecoveryCode" @no_raise get recoveryCode() as c_uint
+    extern "xl6WorkRecoveryMessage" @no_raise @c_result("cstring") get recoveryMessage() as string?
+    extern "xl6WorkRetryAfter" @no_raise func retryAfter(c_uint delayMs) as bool
+end
+
+export typedef AgentExtension = func(AgentContext) as c_int
+
 export typedef CheckPermission = func(PermissionRequest) as c_int
 export typedef ApproveTool = func(ApprovalRequest) as bool
 export typedef ToolHook = func(ToolHookEvent) as c_int
@@ -1561,7 +1606,7 @@ export typedef ToolHook = func(ToolHookEvent) as c_int
 extern "xl6WorkDropCallbacks" @header("xlang_xwork_agent.h") @no_raise func _dropCallbacks(AgentCallbacks value)
 export extern "XL6WorkObserver*" class AgentCallbacks @header("xlang_xwork_agent.h") @lifetime("owned") @policy("xl6WorkCallbacksPolicy")
     native point handle
-    static extern "xl6WorkNewCallbacks" @no_raise @c_pack(0,"XL6WorkAgentCallbacks",0,4) @c_pack_callback_group(0,"user",1,"optional") @c_pack_field(0,"observe",0,"owned_callback") @c_pack_field(0,"permission",1,"owned_callback") @c_pack_field(0,"approval",2,"owned_callback") @c_pack_field(0,"hook",3,"owned_callback") @c_owned_callback(0,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(1,-1,"XL6SessionCallbackOwner",-1) @c_owned_callback(2,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(3,-1,"XL6SessionCallbackOwner",-1) @c_result("owned_view") @factory(2,0,_dropCallbacks) func open(AgentObserver? observe=null, CheckPermission? permission=null, ApproveTool? approval=null, ToolHook? hook=null) as AgentCallbacks
+    static extern "xl6WorkNewCallbacks" @no_raise @c_pack(0,"XL6WorkAgentCallbacks",0,6) @c_pack_callback_group(0,"user",1,"optional") @c_pack_field(0,"observe",0,"owned_callback") @c_pack_field(0,"permission",1,"owned_callback") @c_pack_field(0,"approval",2,"owned_callback") @c_pack_field(0,"hook",3,"owned_callback") @c_pack_field(0,"model",4,"owned_callback") @c_pack_field(0,"extension",5,"owned_callback") @c_owned_callback(0,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(1,-1,"XL6SessionCallbackOwner",-1) @c_owned_callback(2,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(3,-1,"XL6SessionCallbackOwner",-1) @c_owned_callback(4,-1,"XL6SessionCallbackOwner",-1) @c_owned_callback(5,-1,"XL6SessionCallbackOwner",-1) @c_result("owned_view") @factory(2,0,_dropCallbacks) func open(AgentObserver? observe=null, CheckPermission? permission=null, ApproveTool? approval=null, ToolHook? hook=null, sessions.TestCall? model=null, AgentExtension? extension=null) as AgentCallbacks
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 

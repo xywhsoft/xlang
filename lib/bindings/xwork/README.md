@@ -145,6 +145,8 @@ RunConfig.deadline 使用单调时钟的绝对微秒值，默认不设截止时�
 66. 运行 `.\xl.exe run extlibs/xwork/examples/subagent_policy.xl`，输出 `8 120000 true`。用 `replaceSubagentDefinitions(issue, name, description, systemPrompt)` 可以按 XWORK 默认配置发布一个子智能体。这会替换整个目录。可选的后两个参数是模型和推理强度。需要指定技能、工具和限制时使用带配置对象的重载。
 67. 运行 `.\xl.exe run extlibs/xwork/examples/agent_events.xl`，依次输出 `start 1`、`tokens 5`、`done` 和 `已完成`。模型回答和用量来自本地测试函数。试着在收到 `XWORK_EVENT_AGENT_START` 时返回 `false`，把运行结果断言改为 `XWORK_RESULT_CANCELLED`，观察模型是否被调用。
 68. 运行 `.\xl.exe run extlibs/xwork/examples/tool_permissions.xl`，依次输出 `allow count_books`、`before count_books`、`after true` 和 `三本书 2`。这个本地工具声明一个只读资源，返回固定的计数，无需准备文件。把检查中的文件名改为 `other.txt`，观察权限被拒后不再触发工具钩子。此时本例的模拟模型也需要改为接受拒绝消息。
+69. 运行 `.\xl.exe run extlibs/xwork/examples/agent_model.xl`，输出 `收到 书目 3`。修改传给 `run` 的文本，观察应答的变化。模型在回调组的第 5 个位置，使用与会话测试应答相同的签名。本例只在内存中复制答复，令牌数来自本地模型填写的用量。
+70. 运行 `.\xl.exe run extlibs/xwork/examples/agent_phases.xl`，输出 `messages 1`、`tokens 3` 和 `收到 书目`。第 6 个回调在请求阶段检查消息数，在应答阶段读取用量。将消息数上限改为零时，先处理 `XWORK_RESULT_LIMIT`，模型不会被调用。
 
 `agent.subagentPolicyAt(index)` 返回当前目录中一项的限制、权限、工具与技能数量。先检查 `ok`。索引无效或未取得目录时，`ok` 为假，其他字段归零。多次读取同一代目录时，先取得 `subagentCatalogSnapshot()`，再用快照的 `policyAt(index)`。结果是独立的数值与布尔字段，关闭快照后仍然有效。需要名称和提示词时用 `definitionAt` 保留完整记录。
 
@@ -164,14 +166,18 @@ RunConfig.deadline 使用单调时钟的绝对微秒值，默认不设截止时�
 - `FileScope` 支持跨线程持有。其他新增对象在创建线程操作。传入目录时用标准库的 `FileRoot`。制品存储和进程输出各自在创建期间取得自己的目录引用。若指定标准输出或标准错误的显式路径，上游直接使用该路径创建新文件，路径不受传入目录约束，也不属于自动清理范围。
 - `ProcessOptions.inlineBytes` 取值 256 到 1048576，每条流预留其三分之一。超过这一阈值后需要存储目录，或提前指定输出路径。两条流共用 `maxBytes`。即使超出额度或保存失败，`write` 也可能继续接收数据。用 `finish()` 结束写入，检查快照的 `complete`、`outputError` 和 `systemCode`。
 - 快照独立于写入对象。传 `true` 时文本是预览，可能含省略提示。传 `false` 时两个文本属性都为 `null`。自动文件的 `stdoutPath` 是逻辑路径，读取文件用 `stdoutNativePath`。清理按目录中各次写入的总量和年龄限制执行，活动记录按预留上限计，无法降至目标时返回假。
-- 选择 `Agent.open` 时使用 `AgentConfig`，选择 `Agent.openWithRuntime` 时提供运行时、定义和 `AgentOptions`。均可在工作目录参数之前传入取消令牌。代理的自定义模型完成和扩展回调暂未开放。本组例程不连接模型服务。
+- 选择 `Agent.open` 时使用 `AgentConfig`，选择 `Agent.openWithRuntime` 时提供运行时、定义和 `AgentOptions`。均可在工作目录参数之前传入取消令牌。需要自定义模型或观察运行阶段时可以用下文的回调组。本组例程不连接模型服务。
 - 需要在当前线程读取实时事件时，用 `Agent.openObserved` 或 `Agent.openObservedWithRuntime`，把 `AgentObserver` 放在工作目录之前。可选的取消令牌在回调之前。返回真继续，返回假请求取消。回调抛出的异常会回到调用方。回调期间不要再调用该代理的方法。
 - `AgentEvent` 只在一次回调期间有效。跨回调保存时先取出所需字段，或用 `textBytes()` 复制文本。代理持有回调和它捕获的对象，结束时应显式关闭代理。带观察器的代理不支持 `Run.start`。对其他线程发来的事件，底层会拒绝投递并返回假。
 - 使用 `tools/check_xwork_bench.py --workload observer` 对照普通回合和观察事件的回合。两组都计入会话和代理的创建、一次本地模型回答、结果检查与释放。
-- 在创建线程用 `AgentCallbacks.open(observe, permission, approval, hook)` 准备回调组。四个位置均可传 `null`，至少提供一个回调。用 `Agent.openWithCallbacks` 或 `Agent.openWithRuntimeCallbacks` 创建代理。参数位置与 `openObserved` 系列的观察器一致。一个组可供多个代理复用，创建完毕可关闭组句柄。最后一个持有者关闭时释放回调。不要从回调中重入同组的代理。该组同样不支持工作线程运行。
+- 在创建线程用 `AgentCallbacks.open(observe, permission, approval, hook, model, extension)` 准备回调组。六个位置均可传 `null`，至少提供一个回调。用 `Agent.openWithCallbacks` 或 `Agent.openWithRuntimeCallbacks` 创建代理。参数位置与 `openObserved` 系列的观察器一致。一个组可供多个代理复用，创建完毕可关闭组句柄。最后一个持有者关闭时释放回调。不要从回调中重入同组的代理。该组同样不支持工作线程运行。
 - 权限检查可返回 `XWORK_PERMISSION_ALLOW`、`XWORK_PERMISSION_DENY` 或 `XWORK_PERMISSION_DEFAULT`。最后一种沿用原生规则，例如只读工具可以直接执行，其他调用可按 `XWORK_APPROVAL_CALLBACK` 请求审批。资源来自工具自身声明。读取前检查 `resourceCount`，下标越界时资源名返回空值，种类和访问位返回零。所有请求和钩子视图都只在回调期间有效。
 - 工具钩子返回 `XWORK_HOOK_CONTINUE`、`XWORK_HOOK_DENY` 或 `XWORK_HOOK_CANCEL`。要阻止操作，请在执行前拒绝。执行后拒绝会使工具结果失败，已经产生的影响无法撤销。无效的权限结果会拒绝调用，无效的钩子结果会取消运行。回调抛出的异常会返回到发起运行的位置。
 - 性能对照的 `reused-turn` 在计时前准备一次回调组，计入每次代理注册和一次完整本地回合。与 `plain-turn` 及每次传入闭包的 `observed-turn` 使用相同的模型应答。
+- 代理提供的 `model` 优先于它的模型客户端和会话驱动。返回错误不会自动换回会话驱动。已有的会话绑定保持原样。成功时用 `reply.setTextCopy`、`reply.setMessageCopy` 或 `reply.forward` 写入应答后返回 `XLLM_RESULT_OK`。压缩历史时可能没有流式回调。所有借用参数均在返回后失效。
+- `extension` 收到的 `AgentContext` 也只在当前回调有效。按 `phase` 读取 `request`、`response` 或 `tool`，其他阶段相应属性为空。即使下个阶段处理同一请求，也要重新取得视图。要继续请返回 `XWORK_RESULT_OK`。执行前可返回错误或取消，已发生的操作不会回滚。原生 `RELEASE` 阶段由绑定清理引用，脚本不会收到此事件。暂不开放替换默认运行循环、改写会话和直接传递委派指针。
+- 只在 `XWORK_AGENT_EXTENSION_REQUEST` 阶段用 `requestCompaction()` 请求先压缩再构建。上游只允许一次重建，没有可安全压缩的历史时会失败。只在 `XWORK_AGENT_EXTENSION_RECOVERY` 阶段且 `recoverySafe` 为真时，可用 `retryAfter(delayMs)` 登记恢复等待。根据 `recoveryStage`、`recoveryAttempt` 和截止时间限制次数。返回成功本身不会请求重试。此接口不能用来重放工具。
+- 使用 `tools/check_xwork_bench.py --workload model` 比较会话应答、预先准备的代理模型和带请求及应答检查的代理模型。各组都包含同一轮本地应答及会话、智能体和结果的创建与释放。
 - 代理会保留会话引用，调用者的变量离开作用域后仍可查询代理。若提前显式关闭会话，代理的后续普通调用会失败，此时仍要关闭代理。运行时、定义和制品存储由原生库保留，选传的模型客户端也会获得独立引用。
 - 会话为空且启用 `injectSystemPrompt` 时，创建代理会向会话添加一条系统消息。默认关闭。工作目录必须存在，目录别名仅允许 1 至 48 个小写字母、数字或连字符。
 - 工具目录按世代保留。读取 `ToolInfo` 会保留对应的目录，失败保留原行。更改代理的并发策略不修改此前取得的记录。调用 `adoptRuntimeToolCatalog` 会用运行时目录替换代理当前的本地目录。

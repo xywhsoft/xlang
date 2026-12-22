@@ -266,9 +266,25 @@ func checkEvent(p.AgentEvent event) as bool
 end
 
 // Keep the model reply, prompt and session lifetime identical across both cases.
-func observerCycle(bool enabled, p.AgentCallbacks? callbacks)
+func checkPhase(p.AgentContext context) as c_int
+    if context.phase == p.XWORK_AGENT_EXTENSION_REQUEST then
+        auto request = context.request
+        if request == null or request.messageCount != 1 then return p.XWORK_RESULT_ERROR end
+    elseif context.phase == p.XWORK_AGENT_EXTENSION_RESPONSE then
+        auto response = context.response
+        if response == null or response.usage.uTotalTokens != 5 then return p.XWORK_RESULT_ERROR end
+    end
+    return p.XWORK_RESULT_OK
+end
+
+func observerCycle(c_int scenario, p.AgentCallbacks? callbacks)
     auto model = llm.ModelError.open()
-    auto session = sessions.Session.openForTest(modelReply, model)
+    sessions.Session? session = null
+    if scenario >= 49 then
+        session = sessions.Session.open(model)
+    else
+        session = sessions.Session.openForTest(modelReply, model)
+    end
     if session == null then throw RuntimeError model.message end
     auto issue = p.WorkError.open()
     auto config = p.AgentConfig.open()
@@ -276,7 +292,7 @@ func observerCycle(bool enabled, p.AgentCallbacks? callbacks)
     p.Agent? agent = null
     if callbacks != null then
         agent = p.Agent.openWithCallbacks(config, session, issue, callbacks, ".", "book")
-    elseif enabled then
+    elseif scenario == 47 then
         agent = p.Agent.openObserved(config, session, issue, checkEvent, ".", "book")
     else
         agent = p.Agent.open(config, session, issue, ".", "book")
@@ -512,6 +528,8 @@ func measure(bool native, int count, c_int scenario)
     // A prepared group has the same lifetime as the C function reused in the loop.
     p.AgentCallbacks? callbacks = null
     if scenario == 48 then callbacks = p.AgentCallbacks.open(checkEvent) end
+    if scenario == 49 then callbacks = p.AgentCallbacks.open(null, null, null, null, modelReply) end
+    if scenario == 50 then callbacks = p.AgentCallbacks.open(null, null, null, null, modelReply, checkPhase) end
     // Exact values are covered by the contracts. Consume only the length here
     // so the comparison itself needs no second string allocation.
     auto before = heap()
@@ -536,8 +554,8 @@ func measure(bool native, int count, c_int scenario)
             outputCycle(scenario)
         elseif scenario == 21 then
             definitionCycle()
-        elseif scenario >= 46 and scenario <= 48 then
-            observerCycle(scenario == 47, callbacks)
+        elseif scenario >= 46 and scenario <= 50 then
+            observerCycle(scenario, callbacks)
         else
             agentCycle(scenario)
         end
@@ -604,6 +622,8 @@ func main(...) as int
     if name == "plain-turn" then mode = 46 end
     if name == "observed-turn" then mode = 47 end
     if name == "reused-turn" then mode = 48 end
+    if name == "model-turn" then mode = 49 end
+    if name == "phase-turn" then mode = 50 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)
