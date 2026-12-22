@@ -1,0 +1,65 @@
+import rocksdb
+
+func blocked(rocksdb.TransactionDatabase db, bytes key, rocksdb.ColumnFamily? family=null) as bool
+    auto writer = db.begin()
+    bool busy = false
+    try
+        writer.setLockTimeout(0)
+        writer.put(key, b"probe", family)
+    catch RuntimeError error
+        busy = error.message != ""
+    finally
+        writer.rollback()
+    end
+    return busy
+end
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db, columns = rocksdb.openTransactionColumnFamilies(path, ["default", "items"], false, true, true)
+    auto items = columns[1]
+    bytes key = b"B\0item"
+    db.put(key, b"main")
+    items.put(key, b"stored")
+    auto tx = db.begin()
+    tx.setLockTimeout(10)
+    tx.setLockTimeout(-1)
+    assert (tx.getForUpdate(key, items) ?? b"") == b"stored"
+    assert (tx.getForUpdate(key, items) ?? b"") == b"stored"
+    assert (tx.getForUpdate(key) ?? b"") == b"main"
+    assert blocked(db, key, items) and blocked(db, key)
+    tx.undoGetForUpdate(key, items)
+    assert blocked(db, key, items)
+    tx.undoGetForUpdate(key, items)
+    assert not blocked(db, key, items) and blocked(db, key)
+    tx.undoGetForUpdate(key, items)
+    tx.undoGetForUpdate(key)
+    assert not blocked(db, key)
+    assert tx.getForUpdate(b"") == null
+    assert blocked(db, b"")
+    tx.undoGetForUpdate(b"")
+    assert not blocked(db, b"")
+    assert tx.metrics().trackedKeys == uint64(0)
+    tx.rollback()
+
+    auto saved = db.begin()
+    saved.getForUpdate(key)
+    saved.savepoint()
+    saved.undoGetForUpdate(key)
+    assert blocked(db, key)
+    saved.rollbackToSavepoint()
+    saved.undoGetForUpdate(key)
+    assert not blocked(db, key)
+    saved.put(key, b"keep")
+    saved.getForUpdate(key)
+    saved.undoGetForUpdate(key)
+    assert blocked(db, key)
+    saved.commit()
+    assert (db.get(key) ?? b"") == b"keep"
+    for column in columns
+        column.close()
+    end
+    db.close()
+    println("RocksDB balanced read dependencies and transaction locks ok")
+end

@@ -36,6 +36,8 @@ extern "xl_rocksdb_txn_rollback" @header("rocksdb_transactions_abi.h") @no_raise
 extern "xl_rocksdb_txn_savepoint" @header("rocksdb_transactions_abi.h") @no_raise func _txnSavepoint(point transaction)
 extern "xl_rocksdb_txn_rollback_savepoint" @header("rocksdb_transactions_abi.h") @no_raise func _txnRollbackSavepoint(point transaction) as point
 extern "xl_rocksdb_txn_get" @header("rocksdb_transactions_abi.h") @no_raise @c_span(3,"const char*","size_t") func _txnGet(point transaction, point column, c_int snapshot, bytes key) as point
+extern "xl_rocksdb_txn_undo_read" @header("rocksdb_transactions_abi.h") @no_raise @c_span(2,"const char*","size_t") func _txnUndoRead(point transaction, point column, bytes key) as c_int
+extern "xl_rocksdb_txn_timeout" @header("rocksdb_transactions_abi.h") @no_raise func _txnTimeout(point transaction, int64 timeoutMs) as c_int
 extern "xl_rocksdb_txn_get_for_update" @header("rocksdb_transactions_abi.h") @no_raise @c_span(4,"const char*","size_t") func _txnGetForUpdate(point transaction, point column, c_int snapshot, c_int exclusive, bytes key) as point
 extern "xl_rocksdb_txn_put" @header("rocksdb_transactions_abi.h") @no_raise @c_span(2,"const char*","size_t") @c_span(3,"const char*","size_t") func _txnPut(point transaction, point column, bytes key, bytes value) as point
 extern "xl_rocksdb_txn_delete" @header("rocksdb_transactions_abi.h") @no_raise @c_span(2,"const char*","size_t") func _txnDelete(point transaction, point column, bytes key) as point
@@ -414,6 +416,21 @@ export class Transaction
 
     func multiGetForUpdate(array<bytes> keys, array<ColumnFamily>? families = null, bool snapshot = false) as array<ReadResult>
         return _multiRead(self.database, self.active(), self.readSnapshot(snapshot), true, keys, families)
+    end
+
+    // Undo one read dependency. The SDK decides whether a lock can be released.
+    func undoGetForUpdate(bytes key, ColumnFamily? family = null)
+        if _txnUndoRead(self.active(), _transactionColumn(self.database, family), key) == 0 then
+            throw RuntimeError "Unable to undo RocksDB read for update"
+        end
+    end
+
+    func setLockTimeout(int64 milliseconds)
+        point handle = self.active()
+        if milliseconds < -1 or milliseconds > 9223372036854775 then
+            throw ValueError "RocksDB lock timeout is outside the supported range"
+        end
+        if _txnTimeout(handle, milliseconds) == 0 then throw RuntimeError "Cannot set RocksDB lock timeout" end
     end
 
     func getForUpdate(bytes key, ColumnFamily? family = null, bool exclusive = true, bool snapshot = false) as cbytes?

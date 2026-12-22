@@ -136,6 +136,21 @@ int xl_rocksdb_txn_resolved(void *handle)
 #ifdef XL_ROCKSDB_TRANSACTION_METRICS
 #include "rocksdb_transaction_metrics.h"
 
+int xl_rocksdb_txn_undo_read(void *handle, void *column, const char *key, size_t length)
+{
+    XlRocksTransaction *txn = handle;
+    XlRocksFamily *family = column;
+    if (!txn || txn->prepared || txn->resolved ||
+        (family && (!family->native || family->database != txn->db))) return 0;
+    return xl_undo_txn_read(txn->native, family ? family->native : NULL, key, length);
+}
+
+int xl_rocksdb_txn_timeout(void *handle, int64_t timeout_ms)
+{
+    XlRocksTransaction *txn = handle;
+    return txn && !txn->prepared && !txn->resolved && xl_set_txn_timeout(txn->native, timeout_ms);
+}
+
 int xl_rocksdb_txn_metrics(void *handle, uint64_t *id, uint64_t *keys, uint64_t *puts,
                            uint64_t *entities, uint64_t *deletes, uint64_t *merges,
                            uint64_t *elapsed, int *state)

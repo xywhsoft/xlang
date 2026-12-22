@@ -1,0 +1,79 @@
+import rocksdb
+
+func inactive(rocksdb.Transaction tx)
+    int rejected = 0
+    try
+        tx.undoGetForUpdate(b"item")
+    catch RuntimeError
+        rejected += 1
+    end
+    try
+        tx.setLockTimeout(0)
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 2
+end
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = rocksdb.openTransactionDatabase(path, true)
+    db.put(b"item", b"old")
+    auto abandoned = db.begin(true)
+    abandoned.setLockTimeout(0)
+    assert (abandoned.getForUpdate(b"item") ?? b"") == b"old"
+    abandoned.undoGetForUpdate(b"item")
+    db.put(b"item", b"new")
+    abandoned.put(b"report", b"changed")
+    abandoned.commit()
+    inactive(abandoned)
+    assert (db.get(b"report") ?? b"") == b"changed"
+    auto live = db.begin(true)
+    live.getForUpdate(b"item")
+    db.put(b"item", b"latest")
+    bool conflict = false
+    try
+        live.commit()
+    catch RuntimeError
+        conflict = true
+    end
+    assert conflict
+    live.close()
+    auto foreign = rocksdb.openTransactionDatabase(path + "-other")
+    auto other = foreign.defaultColumnFamily()
+    auto current = db.begin()
+    int rejected = 0
+    try
+        current.undoGetForUpdate(b"item", other)
+    catch ValueError
+        rejected += 1
+    end
+    other.close()
+    try
+        current.undoGetForUpdate(b"item", other)
+    catch RuntimeError
+        rejected += 1
+    end
+    for bad in [-2, 9223372036854776]
+        try
+            current.setLockTimeout(int64(bad))
+        catch ValueError
+            rejected += 1
+        end
+    end
+    assert rejected == 4
+    current.rollback()
+    inactive(current)
+    db.close()
+    auto settings = rocksdb.TransactionOptions()
+    settings.skipPrepare = false
+    auto named = foreign.begin(false, settings)
+    named.setName(b"audit")
+    named.put(b"item", b"value")
+    named.prepare()
+    inactive(named)
+    named.rollback()
+    foreign.close()
+    println("RocksDB read conflict cancellation and lifecycle ok")
+end

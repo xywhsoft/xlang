@@ -1,0 +1,36 @@
+import rocksdb
+
+// Reserve one of two empty docks and let a second dispatcher book the
+// unused candidate before the first transaction finishes.
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = rocksdb.openTransactionDatabase(path)
+    try
+        auto first = db.begin()
+        try
+            first.setLockTimeout(0)
+            if first.getForUpdate(b"A17") != null or first.getForUpdate(b"B03") != null then
+                throw RuntimeError "Expected two available docks"
+            end
+            first.put(b"A17", b"truck-1")
+            first.undoGetForUpdate(b"B03")
+            auto next = db.begin()
+            try
+                next.setLockTimeout(0)
+                if next.getForUpdate(b"B03") != null then throw RuntimeError "Dock already taken" end
+                next.put(b"B03", b"truck-2")
+                next.commit()
+            finally
+                next.close()
+            end
+            first.commit()
+        finally
+            first.close()
+        end
+        assert (db.get(b"A17") ?? b"") == b"truck-1" and (db.get(b"B03") ?? b"") == b"truck-2"
+        println("A17 truck-1, B03 truck-2")
+    finally
+        db.close()
+    end
+end

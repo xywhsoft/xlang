@@ -652,6 +652,25 @@ are eight-byte unsigned little-endian counters. Use `merge(key, operand)`
 on the database or column, or `merge(key, operand, family)` on a transaction
 or write batch. Addition wraps modulo 2^64. See `test/rocksdb_merge.xl`.
 
+### 释放未选中的月台
+
+[月台预约](examples/choose_dock.xl)需要将 `XLANG_KV_PATH` 设为全新的数据库路径。
+第一个事务用 `getForUpdate` 查看 A17 和 B03，选定 A17 后调用
+`undoGetForUpdate(b"B03")`。第二个事务此时能订下 B03 并先提交。
+范例最后读回两个预约，输出 `A17 truck-1, B03 truck-2`。
+
+- `tx.undoGetForUpdate(key, family=null)` 交还一次对该键的更新读取。
+  同一个键读取多次，需要交还相同次数。列族各自计数，键中的零字节保留。
+  加锁事务可能释放对应的锁。乐观事务可能在提交时不再检查该键上的冲突。
+  调用成功只表示已经向 RocksDB 提出请求。已经写入该键，或读取之后另设了
+  保存点，可能使这次请求没有效果。该方法不会回滚写入，也不会移动保存点。
+- `tx.setLockTimeout(milliseconds)` 调整当前加锁事务后续等待锁的时间。
+  传 0 表示遇到冲突立即返回，传 -1 将该值原样交给上游。上限为
+  9223372036854775 毫秒，以便换算为有符号 64 位微秒。乐观事务不使用读写锁等待。
+- 两个方法只接收活动事务，拒绝已准备或已结束的事务。列族须属于同一个数据库。
+  这两项适配依赖锁定版本的 C++ 接口，验收工具核对两端 `db/c.cc` 中的
+  事务与列族句柄定义。
+
 ## Independent indexed write batches
 
 Run `examples/indexed.xl` with a fresh `XLANG_KV_PATH`. An

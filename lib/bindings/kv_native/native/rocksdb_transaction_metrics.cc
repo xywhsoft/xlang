@@ -12,6 +12,10 @@ static_assert(ROCKSDB_MAJOR == 9 && ROCKSDB_MINOR == 11 && ROCKSDB_PATCH == 2);
 
 using ROCKSDB_NAMESPACE::Transaction;
 struct rocksdb_transaction_t { Transaction *rep; };
+struct rocksdb_column_family_handle_t {
+    ROCKSDB_NAMESPACE::ColumnFamilyHandle *rep;
+    bool immortal;
+};
 
 static_assert(Transaction::STARTED == 0 && Transaction::AWAITING_PREPARE == 1 &&
               Transaction::PREPARED == 2 && Transaction::AWAITING_COMMIT == 3 &&
@@ -25,6 +29,32 @@ extern "C" int xl_read_txn_metrics(rocksdb_transaction_t *handle, XlTxnMetrics *
     try {
         *out = {txn.GetID(), txn.GetNumKeys(), txn.GetNumPuts(), txn.GetNumPutEntities(),
                 txn.GetNumDeletes(), txn.GetNumMerges(), txn.GetElapsedTime(), txn.GetState()};
+        return 1;
+    } catch (...) {
+        return 0;
+    }
+}
+
+extern "C" int xl_undo_txn_read(rocksdb_transaction_t *handle, rocksdb_column_family_handle_t *column,
+                                const char *key, size_t length)
+{
+    if (!handle || !handle->rep || (column && !column->rep) || (!key && length)) return 0;
+    try {
+        ROCKSDB_NAMESPACE::Slice bytes(key ? key : "", length);
+        if (column) handle->rep->UndoGetForUpdate(column->rep, bytes);
+        else handle->rep->UndoGetForUpdate(bytes);
+        return 1;
+    } catch (...) {
+        return 0;
+    }
+}
+
+extern "C" int xl_set_txn_timeout(rocksdb_transaction_t *handle, int64_t timeout_ms)
+{
+    // The lock manager stores the timeout in microseconds.
+    if (!handle || !handle->rep || timeout_ms < -1 || timeout_ms > INT64_MAX / 1000) return 0;
+    try {
+        handle->rep->SetLockTimeout(timeout_ms);
         return 1;
     } catch (...) {
         return 0;
