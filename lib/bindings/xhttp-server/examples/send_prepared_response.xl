@@ -1,0 +1,52 @@
+// xl run extlibs/xhttp-server/examples/send_prepared_response.xl
+// 用同一个 NetBytes 服务两次请求。两次都只发中间的 HTTP 报文。
+import "xhttp-server" as server
+
+func main(...) as int
+    bytes wire = b"HTTP/1.1 200 OK\r\nContent-Length: 3\r\nConnection: close\r\n\r\na\x00b"
+    auto cached = NetBytes(b"meta" + wire + b"end")
+    int size = wire.length
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(),
+            func(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+                // 以字节为单位跳过 meta。XRT 在返回前复制选中的完整响应。
+                assert connection.respondRaw(cached, size=size, offset=4) == server.XNET_RESULT_OK
+            end)
+        try
+            auto local = NetAddress.loopback(4, int(service.localPort()))
+            for i in range(2)
+                auto client = TcpStream(engine, local)
+                try
+                    assert client.send(b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n") == NetStatus.ok
+                    auto received = Buffer()
+                    int remaining = size
+                    while remaining > 0
+                        auto part = client.recv(128, 5000)
+                        assert part.length > 0 and received.append(part)
+                        remaining -= part.length
+                    end
+                    assert received.toBytes() == wire
+                    println("request", i + 1, "body bytes 3")
+                finally
+                    client.close()
+                end
+            end
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == server.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

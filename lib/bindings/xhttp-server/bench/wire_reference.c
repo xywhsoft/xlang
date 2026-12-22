@@ -32,3 +32,10 @@ int wireSend(xhttpconn* connection, bool split)
     };
     return xrtHttpConnRespondRawRefs(connection, refs, 2, 0);
 }
+
+/* Copy a complete response out of a larger immutable block. */
+int wireCopy(xhttpconn* connection)
+{
+    static const uint8 wire[] = "?" WIRE_HEAD "hello!";
+    return xrtHttpConnRespondRaw(connection, (xbytesview){wire + 1, sizeof(wire) - 3}, 0);
+}

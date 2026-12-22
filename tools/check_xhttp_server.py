@@ -31,6 +31,7 @@ EXAMPLES = {
     "open_static_file": "6 cde", "compress_reply": "gzip 200", "build_range_reply": "206 234",
     "select_virtual_host": "api 1 fallback 0", "serve_virtual_host_tls": "200 blue",
     "configure_event_reply": "200 sensors\nready",
+    "send_prepared_response": "request 1 body bytes 3\nrequest 2 body bytes 3",
     "send_response_range": "206 234",
     "send_response_parts": "200 hello", "send_server_events": "update 17 ready",
     "static_path": "icons/blue sky.svg", "static_buffer": "app.js",

@@ -9,5 +9,6 @@ typedef struct WireHeap {
 
 void wireBenchHeap(WireHeap*);
 int wireSend(xhttpconn*, bool);
+int wireCopy(xhttpconn*);
 
 #endif

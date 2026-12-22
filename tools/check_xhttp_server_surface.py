@@ -102,7 +102,8 @@ MAPPED = {
     "ConnReply": "HttpConnection.reply",
     "ConnInform": "HttpConnection.inform",
     "ConnReplyBody": "HttpConnection.replyBody",
-    "ConnRespondRaw": "HttpConnection.respondRaw",
+    "ConnRespondRaw": ("HttpConnection.respondRaw",
+                       "Copy a complete bytes response or a NetBytes range before releasing the read span."),
     "ConnRespondRawBody": "HttpConnection.respondRawBody",
     "SseReplyCreate": "openEventReply ReplyJob.events",
     "SseSend": "sendEvent",
@@ -290,7 +291,33 @@ def owned_shortcuts(header, sources, members):
     return result
 
 
+def check_raw_copy(sources):
+    """The shared method name alone cannot prove that both inputs are available."""
+    xl = sources["src/server.xl"]
+    for symbol, args in (
+        ("xl6HttpRawCopy", "bytes wire, c_uint flags=0"),
+        ("xl6HttpRawNet", "NetBytes wire, c_uint flags=0, int size=-1, int offset=0"),
+    ):
+        binding = f'extern "{symbol}" @header("xlang_http_wire.h") @no_raise '
+        if symbol == "xl6HttpRawCopy":
+            binding += "@c_bytes_view(0) "
+        if xl.count(f"{binding}func respondRaw({args}) as c_int") != 1:
+            raise ValueError(f"missing raw response overload for {symbol}")
+    code = re.sub(r"//[^\n]*|/\*.*?\*/", "", sources["native/wire.c"], flags=re.S)
+    body = re.search(r"^int xl6HttpRawNet\([^{;]+\)\s*\{(.*?)^\}", code, re.M | re.S)
+    text = "".join(body[1].split()) if body else ""
+    steps = ("xl6NativeHandleAccessBeginV1(handle,xl6NetBytesHandlePolicyV1Get(),"
+             "XL6_NATIVE_HANDLE_ACCESS_READ_SPAN_V1,&access)",
+             "xrtNetBytesView(access.raw)", "xl6HttpRawCopy(connection,view,flags)",
+             "xl6NativeHandleAccessEndV1(&access)")
+    for step in steps:
+        if step not in text:
+            raise ValueError(f"missing NetBytes response step {step}")
+        text = text.split(step, 1)[1]
+
+
 def language_functions(functions, sources, implementation):
+    check_raw_copy(sources)
     xl = language_source(sources)
     if not re.search(r'extern "xl6HttpEventSetOpen" [^\n]*func open\(HttpServerRequestHandler\? request=null,', xl):
         raise ValueError("the service event set must allow native fallback handling")

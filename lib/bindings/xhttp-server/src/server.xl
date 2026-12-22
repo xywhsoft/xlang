@@ -429,6 +429,7 @@ export extern "xhttpconn*" class HttpConnection @header("xlang_http_service.h") 
     extern "xl6HttpInform" @header("xlang_http_wire.h") @no_raise func inform(xhttp.HttpReply reply) as c_int
     extern "xl6HttpReplyBody" @header("xlang_http_wire.h") @no_raise @c_text_view(1) func replyBody(c_ushort status, string contentType, xhttp.HttpBody body) as c_int
     extern "xl6HttpRawCopy" @header("xlang_http_wire.h") @no_raise @c_bytes_view(0) func respondRaw(bytes wire, c_uint flags=0) as c_int
+    extern "xl6HttpRawNet" @header("xlang_http_wire.h") @no_raise func respondRaw(NetBytes wire, c_uint flags=0, int size=-1, int offset=0) as c_int
     extern "xl6HttpRawRef" @header("xlang_http_wire.h") @no_raise func respondRawRef(bytes wire, c_uint flags=0) as c_int
     extern "xl6HttpRawRange" @header("xlang_http_wire.h") @no_raise func respondRawRange(bytes wire, int offset, int size, c_uint flags=0) as c_int
     extern "xl6HttpRawParts" @header("xlang_http_wire.h") @no_raise func respondRawParts(bytes head, bytes body, int offset, int size, c_uint flags=0) as c_int

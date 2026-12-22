@@ -305,6 +305,21 @@ class ServiceSurfaceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "HttpNetworkStats"):
             listener_fields(xl.replace("c_uint AcceptWaiters", "uint64 AcceptWaiters"))
 
+    def test_raw_response_overloads_and_scoped_access(self):
+        for path, old, new in (
+            ("src/server.xl", "respondRaw(bytes wire", "respondRaw(string wire"),
+            ("src/server.xl", "respondRaw(NetBytes wire", "respondRaw(Buffer wire"),
+            ("native/wire.c", "xl6NetBytesHandlePolicyV1Get()", "xl6BufferHandlePolicyV1Get()"),
+            ("native/wire.c", "xl6HttpRawCopy(connection, view, flags)", "XNET_RESULT_OK"),
+            ("native/wire.c", "xl6NativeHandleAccessEndV1(&access)", "true"),
+        ):
+            with self.subTest(old=old):
+                sources = dict(self.sources)
+                self.assertIn(old, sources[path])
+                sources[path] = sources[path].replace(old, new)
+                with self.assertRaisesRegex(ValueError, "raw response overload|NetBytes response step"):
+                    language_functions(self.names, sources, self.implementation)
+
     def test_request_transport_snapshots(self):
         rows = language_functions(self.names, self.sources, self.implementation)
         for kind in ("Tcp", "Worker"):

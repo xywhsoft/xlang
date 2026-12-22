@@ -12,7 +12,7 @@
     "runtimeSymbols": ["xl6NativeHandleAccessBeginV1", "xl6NativeHandleAccessEndV1",
       "xl6NetAddressHandlePolicyV1Get", "xl6NetAddressListHandlePolicyV1Get", "xl6TlsServerContextHandlePolicyV1Get",
       "xl6TlsStreamOptionsHandlePolicyV1Get", "xl6ForeignNetClientVisitV1", "xl6ForeignNetDeferViewsV1", "xl6ErrorScopeBegin", "xl6ErrorScopeEnd",
-      "xl6CallbackFailureRecordV1", "xl6BufferHandlePolicyV1Get", "xl6NetRefFromBytesV1",
+      "xl6CallbackFailureRecordV1", "xl6BufferHandlePolicyV1Get", "xl6NetRefFromBytesV1", "xl6NetBytesHandlePolicyV1Get",
       "xl6FsRootHandlePolicyV1Get", "xl6TaskPoolHandlePolicyV1Get",
       "xl6ExecutionResourceEnterV1", "xl6ExecutionResourceLeaveV1", "xl6TaskNativeBeginV1", "xl6TaskNativeEndV1",
       "xl6ArrayErasedReadV1", "xl6ArrayErasedSizeV1"],

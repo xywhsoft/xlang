@@ -7,6 +7,7 @@ end
 
 extern "wireBenchHeap" @header("wire_reference.h") @no_raise @c_output(0) func heap() as Heap
 extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "wireCopy" @header("wire_reference.h") @no_raise func copyC(http.HttpConnection connection) as c_int
 extern "wireSend" @header("wire_reference.h") @no_raise func sendC(http.HttpConnection connection, bool split) as c_int
 
 // One Worker accumulates just the time spent submitting each response.
@@ -17,13 +18,24 @@ class Samples
     uint64 allocated = uint64(0)
     uint64 resized = uint64(0)
 
-    func submit(http.HttpConnection conn, bool native, bool split, int total)
+    func submit(http.HttpConnection conn, bool native, bool split, bool net, bool convert, int total)
         bytes head = b"HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 5\r\n\r\n"
         bytes body = b"?hello!"
         bytes padded = b"?HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 5\r\n\r\nhello!"
+        NetBytes? block = null
+        int length = padded.length - 2
+        if net then block = NetBytes(padded) end
         auto before = heap()
         c_double start = now()
-        if native then
+        if block != null then
+            if native then
+                assert copyC(conn) == http.XNET_RESULT_OK
+            elseif convert then
+                assert conn.respondRaw(block.toBytes(length, 1)) == http.XNET_RESULT_OK
+            else
+                assert conn.respondRaw(block, size=length, offset=1) == http.XNET_RESULT_OK
+            end
+        elseif native then
             assert sendC(conn, split) == http.XNET_RESULT_OK
         elseif split then
             assert conn.respondRawParts(head, body, 1, 5) == http.XNET_RESULT_OK
@@ -47,7 +59,9 @@ end
 func main(...) as int
     auto args = os.args()
     assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
-    assert args[3] == "range" or args[3] == "parts"
+    bool convert = args[3] == "convert"
+    bool net = args[3] == "direct" or convert
+    assert args[3] == "range" or args[3] == "parts" or net
     bool native = args[1] == "c"
     bool split = args[3] == "parts"
     int n = int(args[2])
@@ -57,7 +71,7 @@ func main(...) as int
         auto timings = Samples()
         auto service = http.HttpServer.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(),
             func(http.HttpServerControl runtime, http.HttpConnection conn, http.HttpRequestView request)
-                timings.submit(conn, native, split, n)
+                timings.submit(conn, native, split, net, convert, n)
             end)
         try
             auto remote = NetAddress.loopback(4, int(service.localPort()))

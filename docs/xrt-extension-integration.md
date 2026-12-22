@@ -4934,3 +4934,11 @@ XWORK 与 XLLM-Session 增加版本字符串，XMAIL 补齐长度、行宽和参
 [提取邮件字符集](../lib/bindings/xmail/examples/select_fields.xl)演示如何使用 `HeaderCursor.nameIs` 和 `ParamCursor.nameIs`。匹配时忽略 ASCII 大小写，保留长度边界。分段文件名使用参数的基本名称。两种方法均无需为字段名创建独立字节串。
 
 [邮件游标验收](../dev/release-materials/provenance/xrt-mail-name-match-20261222.json)覆盖重复字段、空字节、带引号的值、分段参数、遍历末尾和过期游标。Windows 和 Linux x86_64 虚拟机各通过 12 次 JIT、12 次独立程序和 4 次共享模块调用。Windows 静态链接下，每轮匹配邮件头和参数各一个，直接匹配耗时中位数为 0.90 微秒，零次分配。对大小写完全一致的输入，先复制再比较为 4.34 微秒、两次分配。手写 C 为 0.19 微秒。
+
+## 2026-12-22 从网络字节块发送 HTTP 原始响应
+
+[两次发送同一段二进制响应](../lib/bindings/xhttp-server/examples/send_prepared_response.xl)使用 `HttpConnection.respondRaw(NetBytes)`。该重载允许指定偏移和长度。在调用内借用网络字节块，返回前由 XRT 复制选定范围。调用者可以继续使用同一个对象。
+
+[网络响应验收](../dev/release-materials/provenance/xrt-http-net-response-20261222.json)覆盖范围裁剪、零字节、空范围、无效标志、分配失败和重试。Windows x64 验证 16 次 JIT、16 次独立运行和 4 次共享模块调用。此批尚待 Linux 复验。Windows 静态链接下，直接传入网络字节块的提交耗时中位数为 28.21 微秒，先转为普通字节串为 28.86 微秒，手写 C 为 25.84 微秒。对应的进程分配中位数为 4、5、4 次，其中可能包含本机客户端活动。
+
+Windows 源码模式下，HTTPS 用例首次执行没有返回预期输出，原脚本未报告退出码。保留首次日志后，完整复跑和另加的 10 次源码 JIT 均通过。首次异常原因未确定。

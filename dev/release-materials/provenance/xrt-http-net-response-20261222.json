@@ -1,0 +1,178 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/src/server.xl": "81e5e9cd34f0817ba93859d90bf32ae9a3b0644f790f77e45901bfff4f732a89",
+    "lib/bindings/xhttp-server/include/xlang_http_wire.h": "289c28042c8a8c52abd4488abf4d3ca33f17e4e815769be3cc8095cf4a75a2c0",
+    "lib/bindings/xhttp-server/native/wire.c": "2570150954cb4ca6223b6f4210be62faa8896cf8f7dbd55bb4b7adffe562f59f",
+    "lib/bindings/xhttp-server/examples/send_prepared_response.xl": "5fab1194a1a3213695d256cd345487f8fbfc0fd38d81ef7f8afd408281886f92",
+    "lib/bindings/xhttp-server/README.md": "5897a313057f40c7b86e8b804e99cd58e3aae14b08e2270e422751a8b292c2f9",
+    "lib/bindings/xhttp-server/xlang.package.json": "37b70b2477fb38900e7253882a69d369667ab42be718e574af0aa89534d00917",
+    "lib/bindings/xhttp-server/test/wire_contract.xl": "1c7eba94d0f1234fcbea57e7dc03b02f423fab0bb4d04aa42be1c1f8c6abea79",
+    "lib/bindings/xhttp-server/bench/wire_workload.xl": "3997f2db9328b99f238da4834b4114242ce3565f7656098f03ac4bd9680dba15",
+    "lib/bindings/xhttp-server/bench/wire_reference.h": "9e4a5bd1b4a422ba48e09fb007445a35c7923635fc36a599ee5ac4bdfd288bb8",
+    "lib/bindings/xhttp-server/bench/wire_reference.c": "ea1c362b7ee0abe9ecb9322d0c7ba82623eebead1b5224151bd8708edf27d31a",
+    "tools/check_xhttp_server.py": "dd8dee1a58b0d29f9f91479ee1f41b2bdedb9d27292b55c1db8713ebcb7e8d0c",
+    "tools/check_xhttp_server_bench.py": "125f348cfaa609722e55c93abaef2aa6da1990c937bd2b71bdb0aca03b6e15b3",
+    "tools/check_xhttp_server_surface.py": "ce09f1bf8951b5b14937930d17dbbd753a8039e01830d7cf858c6d36f66dd59c",
+    "tools/test_check_xhttp_server_surface.py": "c7fdb496262bc40a44dc55f2fc990be11e5d14bd91cfbd463adeaa6de6b1455d",
+    "dev/extlibs/portable.lock.json": "463d7648797dbc8adc19f837a0eaeb41eef9a06257e4a61257684e6386546e5a"
+  },
+  "combinedCheck": {
+    "fixtureSha256": "f94af9c2c4800c0e5f7434238061bfac06ff34917c26243ffb1b3fe5194c23f0",
+    "compilerSha256": "3ab4ef54bb176b27321bbc5d75cbd9916968bfe7ea5f0df8b71cb06d6100c162",
+    "inputsBeforeAlias": {
+      "lib/bindings/xhttp-server/include/xlang_http_wire.h": "c4f30a7c9f842f937c8a767c2bd2c75bf17240a29777891d6c4489a790dd1431",
+      "tools/check_xhttp_server_surface.py": "3ff5392b89446c079afdee5a1f1921f77ec260b0652b0a62627104ead0bb0fce",
+      "tools/test_check_xhttp_server_surface.py": "62667e1d3b2925897a6fcae3099fa27359ee63fea176795254b61cec1190cbfe",
+      "dev/extlibs/portable.lock.json": "260a0b762f2b4616fb5a296192e4aeb6a9ee54c9a9fc98edb41a0d4238a7631d"
+    },
+    "serverBindingSha256": "90871da9e76917649c1a6a8cb712ecd73339078c284f273b382c95511758526d",
+    "scope": "Original measurements predate the shared HTTP worker stats naming fix. This source includes the server C typedef alias, with no changes to native layout. Rechecked the server surface and combined source imports with this exact lock on Windows."
+  },
+  "firstAttempt": "Windows source JIT failed the HTTPS output check without a diagnostic after the native suite passed. The original helper omitted exit status. Preserved original log and repeated both profiles with status capture. Ten additional source JIT runs passed. Cause undetermined.",
+  "surface": {
+    "summary": {
+      "equivalent": 8,
+      "internal": 3,
+      "limited": 19,
+      "mapped": 111
+    },
+    "negative": 17,
+    "unitTests": 41,
+    "functions": {
+      "xrtHttpConnRespondRaw": {
+        "members": [
+          "HttpConnection.respondRaw"
+        ],
+        "scope": "Copy a complete bytes response or a NetBytes range before releasing the read span.",
+        "status": "mapped"
+      }
+    }
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "65abaae406073f07d474c3f545eb3d9c201e27475560462a5bcf973b56e31f4b"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "84af1953f6c2d82449c29d712f5fecdc47788c8d5e2adbbcb0ebc84cb1d81a2b",
+          "static": "867abf556d3a2700398cadf89a399048f0b993b15021d94874665de28405291a"
+        },
+        "xhttp-server": {
+          "dynamic": "2d7b3b6f991a4d897c6da0b4808965ad1cad633b0d57266422e723233d5d309c",
+          "static": "e5086f81b93753c51a16c1aeba6d36cb73c252517e48395c1d6f3da699207e14"
+        }
+      },
+      "plain": {}
+    },
+    "moduleSha256": {
+      "static": "310d3f7205e555c8b580b5bffacf20e5d3e39cac2836d6ba79c059485ccbd19d",
+      "dynamic": "d24141df7ff8a5e30cf8ee37ed37719d69534a352122a9eda035ec1087f45789"
+    },
+    "sharedCalls": 4,
+    "jit": 16,
+    "standalone": 16,
+    "pairs": 9,
+    "warmCalls": 128,
+    "steady": {
+      "static": {
+        "direct": {
+          "c": [
+            25.843,
+            4.0,
+            0.0
+          ],
+          "xlang": [
+            28.207,
+            4.0,
+            0.0
+          ]
+        },
+        "convert": {
+          "c": [
+            25.9398,
+            4.0,
+            0.0
+          ],
+          "xlang": [
+            28.8594,
+            5.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "direct": {
+          "c": [
+            26.8055,
+            4.0,
+            0.0
+          ],
+          "xlang": [
+            28.8078,
+            4.0,
+            0.0
+          ]
+        },
+        "convert": {
+          "c": [
+            26.3164,
+            4.0,
+            0.0
+          ],
+          "xlang": [
+            30.2891,
+            5.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "scope": "Raw copy of NetBytes response and slices. Clipped end, invalid ranges, unsupported flags, allocation failure, retry, binary content and object replacement. Compare direct calls and toBytes with C copying the same static byte range. Warm medians per call in microseconds, XRT allocations and reallocations. Windows x64 only. Linux verification is tracked separately.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "aliases280/aliases.json": "7644f458feacf54e841c618e82fc4654366d6fa0a639dd85c6aa0b15aaebc125",
+    "aliases280/steps2.log": "8f5ff617ef7bb84bea3e375d62b2928e657631d5059236f3fac58a604f4e2a94",
+    "aliases280/suite273/report.json": "6d667f99723247305eed54b207a994cd89fb9552d4f3c6ea0466ee3d2ce9e13a",
+    "netcopy273/audit2/report.json": "ea2fe880382c08dbd3df6e237ca9baf3b7d801e93ae444e377f06e15b2509d48",
+    "netcopy273/checks1/native/report.json": "1a23d00ba975b701194909dab7ec7669f5709208deba504604c78f8c2813c020",
+    "netcopy273/checks1.log": "92f6f0b7e5fdf171ac85c033dcdca1e8c9a048ba90f4fd54b51fa1ac07f8dce3",
+    "netcopy273/checks2/native/report.json": "19662fc529f31ae0298c5d96e0b400595d902451ff1d1ab930121659b9fdb931",
+    "netcopy273/checks2/plain/report.json": "0c4f54b866d471af4c660ee02dba23bac5f0bcd654d0a2f3cb7566efa4f966c0",
+    "netcopy273/checks2.log": "3425ccc08fe7b56e99a8fdadb805f22baac8bd804127a3d7abec1ce5a0554f7c",
+    "netcopy273/module1/report.json": "0e9c5ef3cfac12489bbf36ce0cdd5ae7d54be2053f695423bd4c62128a4908b1",
+    "netcopy273/native/win_x64/extlibs/xhttp-server/native/static/xlang.package.json": "04b73b723b6fa6a656438a60fcd65ba60598b108f72c9cdc3c9aacb6ebe3e454",
+    "netcopy273/native/win_x64/extlibs/xhttp-server/xlang.package.json": "d901b2aeff8e325da15f1c09cdea0cd8dec237f583b1e0590d81d877951b1bf2",
+    "netcopy273/netcopy1-dynamic/convert/report.json": "6b5475af8d80ad5fd28c1eec6298bd6a9fff29fb319b65e2c235794e52d86386",
+    "netcopy273/netcopy1-dynamic/convert/samples.jsonl": "f8dfdc6fccee36ace00f4ee0b574b07abcfed390f6a1489dc1f79ad7febd6603",
+    "netcopy273/netcopy1-dynamic/direct/report.json": "cc4d6d42e235e1bb7d04be3bd49c489bef5e39f7e34619f90329bd30a8e013e2",
+    "netcopy273/netcopy1-dynamic/direct/samples.jsonl": "2c7db5f5ec0c868b83b67adff95b2c04582a4fa91ca21c56d2137006cc9a8ba6",
+    "netcopy273/netcopy1-static/convert/report.json": "d7ab551aeb14db55f80d3d74d625b3b0137372d5bb1f233b10334f6219f20166",
+    "netcopy273/netcopy1-static/convert/samples.jsonl": "f366d25f9aba3c1ae02e1239d9a74c062e3483b5f30f84644e2c02c6a2a781b5",
+    "netcopy273/netcopy1-static/direct/report.json": "1519277326be0c55d4b77f0687e5e904fa553e75871d57f4758efc1c5d536dc8",
+    "netcopy273/netcopy1-static/direct/samples.jsonl": "8b759453743a68759ef64c307e82a8eefdb666341bab38d16cc4595757a1e203",
+    "netcopy273/plain/win_x64/extlibs/xhttp-server/xlang.package.json": "4ddf0b71f05c596a53a194bec361b900b4e7b9e46c8bd7a38a1832dc31969e45",
+    "netcopy273/repeat.py": "969a1f9f935ff76d078dc7c0cd4d65e148d54765b6d2fad8df10f5b59f0e71e7",
+    "netcopy273/repeat1.log": "4628c299f753fd6ee5e810d7019825f0d7453d6f6d60ed3beb016e73d18e3347",
+    "netcopy273/run.py": "a74c7f9705910c63fb1a439782536e5756b47ed64a4ffdcf35f8fb721b60cf42",
+    "netcopy273/trace.py": "a46d147170619df022e3571e4bdd56a6a95a85f54f4ececac137c556e35cd27a",
+    "netcopy273/unit1.log": "4239b6765961a91fffcd7a545422673a8b1e57c811ca8c006500b9018bdac6d1",
+    "netcopy273/wire1-dynamic/parts/report.json": "c5003b0a7f7e65ba358e4087f7baede8bb176207b8a47329797e66d41fc5d72b",
+    "netcopy273/wire1-dynamic/parts/samples.jsonl": "2c38f1ebf4ea57d777ff2f1c3ed5f496c6c0684799cc0cb519f5ad63471d7805",
+    "netcopy273/wire1-dynamic/range/report.json": "1433f2c3a2968f252ec45a3c0e443c9ee036a5aa18772a122728a0de83ac4432",
+    "netcopy273/wire1-dynamic/range/samples.jsonl": "20d4c729f795492a42d98371513ea58dc15105d4132501cc434cf76ab9752a19",
+    "netcopy273/wire1-static/parts/report.json": "6de1ecc7f69af5870e44f21b2db541a13242ad6ab075b59450acd462c7ab88e7",
+    "netcopy273/wire1-static/parts/samples.jsonl": "d5d135ef1250bdda9ba1c82dd2bb0e5fc0ca9fccd5f58f6f86bbf80849428d73",
+    "netcopy273/wire1-static/range/report.json": "015f5606647880878b0a6b3f55afaec50804cde19b4fd9931114add254b33e0d",
+    "netcopy273/wire1-static/range/samples.jsonl": "54e62faac9120545ea85d1b7e12b6383688c37ed3ff9e0b91fb938a13180ad81"
+  }
+}

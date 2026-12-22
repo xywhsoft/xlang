@@ -141,6 +141,31 @@ static void undoRefs(xnetref* refs, size_t count)
     if (error) xrtSetErrorTake(error);
 }
 
+/* The native copy is complete before returning. Never keep the borrowed
+ * pointer or a package callback in the asynchronous send queue. */
+int xl6HttpRawNet(xhttpconn* connection, xvalue* wire, uint32 flags, int64 size, int64 offset)
+{
+    xvalue* handle = xrtValueObjectGet(wire, XRT_STR_LITERAL("handle"));
+    XL6_NativeHandleAccessV1 access = {0};
+    if (!xl6NativeHandleAccessBeginV1(handle, xl6NetBytesHandlePolicyV1Get(),
+            XL6_NATIVE_HANDLE_ACCESS_READ_SPAN_V1, &access)) return XNET_RESULT_ERROR;
+    xbytesview view = xrtNetBytesView(access.raw);
+    xnetresult result = XNET_RESULT_ERROR;
+    if (offset < 0 || (uint64)offset > view.Size || size < -1) {
+        xrtSetErrorKind(XERR_RANGE);
+    } else {
+        /* Use the same end clipping as NetBytes.toBytes(size, offset). */
+        if (offset) view.Data += (size_t)offset;
+        view.Size -= (size_t)offset;
+        if (size >= 0 && (uint64)size < view.Size) view.Size = (size_t)size;
+        result = xl6HttpRawCopy(connection, view, flags);
+    }
+    xerror* error = xrtTakeError();
+    (void)xl6NativeHandleAccessEndV1(&access);
+    if (error) xrtSetErrorTake(error);
+    return result;
+}
+
 int xl6HttpRawRef(xhttpconn* connection, xvalue* value, uint32 flags)
 {
     xnetref ref;

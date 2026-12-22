@@ -108,11 +108,57 @@ func checkRange(server.HttpConnection connection, bytes head, bytes wire)
     end
 end
 
+func checkNetResponse(server.HttpConnection connection, bytes wire)
+    auto data = NetBytes(b"!" + wire)
+    for step in range(6)
+        bool refused = false
+        try
+            if step == 0 then
+                connection.respondRaw(data, offset=-1)
+            elseif step == 1 then
+                connection.respondRaw(data, offset=9223372036854775807)
+            elseif step == 2 then
+                connection.respondRaw(data, size=-2)
+            elseif step == 3 then
+                connection.respondRaw(data, size=0)
+            elseif step == 4 then
+                connection.respondRaw(data, offset=wire.length+1)
+            else
+                connection.respondRaw(data, c_uint(32), offset=1)
+            end
+        catch Error
+            refused = true
+        end
+        assert refused
+    end
+    bool refused = false
+    bool injected = false
+    assert failAfter(uint64(0))
+    try
+        connection.respondRaw(data, offset=1)
+    catch Error
+        refused = true
+    finally
+        injected = failureTriggered()
+        clearFailure()
+    end
+    assert injected and refused
+    assert data.toBytes(-1, 1) == wire
+    assert connection.respondRaw(data, size=9223372036854775807, offset=1) == server.XNET_RESULT_OK
+    data = NetBytes(b"after")
+end
+
 func finalResponse(server.HttpConnection connection, bytes target)
     bytes head = b"HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 5\r\n\r\n"
     bytes wire = head + b"hello"
     if target == b"/copy" then
         assert connection.respondRaw(wire) == server.XNET_RESULT_OK
+    elseif target == b"/net" then
+        checkNetResponse(connection, wire)
+    elseif target == b"/net-full" then
+        auto full = NetBytes(wire)
+        assert connection.respondRaw(full) == server.XNET_RESULT_OK
+        assert full.toBytes() == wire
     elseif target == b"/range" then
         checkRange(connection, head, wire)
         auto padded = b"!?" + wire + b"trailing"
@@ -224,7 +270,7 @@ func exercise(NetEngine engine, State state)
         end
         assert refused
         int port = int(service.localPort())
-        for target in [b"/copy", b"/range", b"/split", b"/retain", b"/parts", b"/move", b"/body", b"/inform"]
+        for target in [b"/copy", b"/net", b"/net-full", b"/range", b"/split", b"/retain", b"/parts", b"/move", b"/body", b"/inform"]
             exchange(engine, port, target)
         end
     finally

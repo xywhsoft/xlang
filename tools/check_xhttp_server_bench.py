@@ -23,7 +23,7 @@ WORKLOADS = {"request": ("direct", "slot"),
              "network": ("read", "retain", "borrow", "snapshot"),
              "retained": ("paused", "local", "value", "state", "retain"), "tunnel": ("available", "empty"),
              "values": ("probe", "visit"),
-             "wire": ("range", "parts"),
+             "wire": ("range", "parts"), "netcopy": ("direct", "convert"),
              "mount": ("state", "wait", "result", "defaults", "settings"),
              "future": ("state", "wait", "result"), "submit": ("handoff", "direct", "handoff_reuse", "direct_reuse"),
              "file": ("size", "info", "validators", "retain"),
@@ -125,6 +125,9 @@ def measure(xl, out, workload, mode, pairs, warm, *, xhttp_build=None):
     if workload == "submit":
         reference = "future_reference.c"
     program = workload
+    if workload == "netcopy":
+        program = "wire"
+        reference = "wire_reference.c"
     if workload == "route_input":
         program = "index"
         reference = "index_reference.c"

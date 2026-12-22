@@ -191,6 +191,7 @@
 [分段响应](examples/send_response_parts.xl) 用三段字节发出一条完整的 HTTP/1 响应。原始响应需要应用自行处理状态行、报头、消息长度和连接关闭语义。建议日常请求直接用 `reply`。以下操作都需要检查返回的网络状态。
 
 - `respondRaw` 复制整段字节。`respondRawRef` 保留非空的不可变字节。`server.respondRawRefs` 接收非空数组，略过空段，最多八个描述符使用栈空间。发送失败时撤销已保留的全部引用。
+- `respondRaw(wire, flags=0)` 复制完整的响应。传入 `NetBytes` 时还可用 `size` 和 `offset` 指定字节范围。[复用网络字节块](examples/send_prepared_response.xl)跳过四字节前缀，连续发送同一条带二进制正文的响应。默认 `size=-1` 表示取到末尾，超出剩余长度时截到末尾。起点越界、长度小于 -1 或选中范围为空都会失败。调用后原对象仍可使用。此路径省去 `toBytes()` 的中间复制，XRT 仍复制一次。
 - `respondRawRange(wire, offset, size)` 从不可变字节中选取一条完整报文。`respondRawParts(head, body, offset, size)` 在一次调用中提交完整的响应头和正文区间。[按区间返回 206](examples/send_response_range.xl)演示固定区间的响应头如何与实际正文对应。示例使用从 0 开始的字节偏移，长度必须大于 0。若只发响应头，直接使用 `respondRawRef(head)`。
 - 两个区间方法均不复制正文。提交前检查范围，提交失败后可复用原值。成功时发送队列保留原始字节对象直至发送结束或连接关闭。若源对象很大，即使只发送很短的一段，整块存储也会保留。
 - `respondRawTake` 仅在成功时移交 `Buffer` 的存储。所有别名同时看到已清空的缓冲区，可再次写入。失败时原字节和容量不变。
