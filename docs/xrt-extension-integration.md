@@ -5076,3 +5076,9 @@ python tools/check_xrt_evidence.py --kit kit --abi abi.json --surfaces paths.jso
 [共享任务池](../lib/bindings/xhttp-server/README.md#复用应用任务池)为 `HttpStaticMount` 新增文件打开、响应提交和回收接口。挂载对象只在提交时借用标准库任务池，另行保留目录和已受理任务。在应用等待任务池退出前，需要先释放文件、响应和 Future，并在挂载对象上调用 `drain()`。测试让唯一工作线程等待，填满 32 个排队位置，验证拒绝、取消、迟到提交和终态回收。应用任务池还可供另一个挂载对象继续使用。
 
 [Windows x64 验收](../dev/release-materials/provenance/xrt-http-static-pool-20261222.json)通过 28 次 JIT、28 次独立运行、4 次共享模块调用及卸载检查和 43 项工具测试。XHTTP-Server 的 141 个入口复核为完整映射 114、受限 16、等效 8、内部 3。此批尚待 Linux 复验。静态与动态各测 9 对进程，每轮预热后提交 48 次。静态链接下，打开文件的 xlang 和 C 中位耗时分别为 70.47 和 47.54 微秒，XRT 分配为 17 和 12 次。创建范围响应分别为 108.10 和 83.42 微秒，分配为 38 和 34 次。并发构建期间的时间只作参考，两项仍有额外分配。
+
+## 2026-12-22 HTTP 文件任务按值读取大小和状态
+
+[共享任务池示例](../lib/bindings/xhttp-server/examples/share_static_pool.xl)直接使用 `resultSize()` 和 `resultStatus()`。两者只在成功时返回数值。失败或取消、尚未完成的任务仍按原错误通道处理。测试还检查了正常 404 和修改响应副本后的原始状态。
+
+[Windows x64 验收](../dev/release-materials/provenance/xrt-http-future-values-20261222.json)通过 20 次 JIT、20 次独立运行和 4 次共享模块调用及卸载检查。此批尚待 Linux 复验。静态和动态各测 9 对进程，每轮预热后重复 48 次。两种链接下，重复读取已完成任务的数值时 xlang 和 C 的 XRT 分配中位数均为零。包含提交和等待时，文件大小按值读取将 xlang 分配从 17 次降至 15 次，响应状态从 38 次降至 32 次。同样按值读取的 C 对照分别为 12 和 30 次。静态链接下两项按值读取的 xlang 与 C 耗时中位数分别为 56.07 与 51.21 微秒、91.31 与 76.27 微秒。时间受并行构建影响。

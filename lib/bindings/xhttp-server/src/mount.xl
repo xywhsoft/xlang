@@ -46,6 +46,7 @@ export extern "xfuture*" class HttpStaticFileFuture @header("xlang_http_mount.h"
     extern "xl6HttpOpenFutureWait" @no_raise func waitFor(int64 timeout=-1) as c_int
     extern "xl6HttpOpenFutureCancel" @no_raise func cancel() as bool
     extern "xl6HttpOpenFutureError" @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
+    extern "xl6HttpOpenFutureSize" @no_raise @c_const(0) @c_output(1,0) func resultSize() as uint64
     extern "xl6HttpOpenFutureResult" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropStaticFile) func result() as HttpStaticFile
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end

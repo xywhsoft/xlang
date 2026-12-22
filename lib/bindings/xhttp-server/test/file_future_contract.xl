@@ -19,6 +19,7 @@ func prepareReply(TaskPool pool, string name, bool rangeOnly) as xhttp.HttpReply
         auto first = work.result()
         try
             assert first.setStatus(201)
+            assert work.resultStatus() == 200
         finally
             first.close()
         end
@@ -86,6 +87,13 @@ func checkFailure(TaskPool pool, string name)
     try
         assert missing.waitFor(10000) == server.XWAIT_OK and missing.state == server.XFUTURE_FAILED
         bool failed = false
+        try
+            auto status = missing.resultStatus()
+        catch Error
+            failed = true
+        end
+        assert failed
+        failed = false
         try
             missing.raiseCause()
         catch Error

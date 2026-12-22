@@ -9,5 +9,8 @@ typedef struct PooledSample {
 } PooledSample;
 
 void pooledSnapshot(PooledSample*);
-void pooledRead(const char*, const xhttpserverrequest*, bool, int, PooledSample*, PooledSample*);
+void pooledRead(const char*, const xhttpserverrequest*, bool, bool, int, PooledSample*, PooledSample*);
+bool pooledReadReady(const xfuture*, bool, int);
+#define pooledReadStatus pooledReadReady
+#define pooledReadSize pooledReadReady
 #endif

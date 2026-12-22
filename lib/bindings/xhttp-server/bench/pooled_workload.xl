@@ -10,9 +10,9 @@ extern "PooledSample" struct Sample @header("pooled_reference.h")
 end
 
 extern "pooledSnapshot" @header("pooled_reference.h") @no_raise @c_output(0) func snapshot() as Sample
-extern "pooledRead" @header("pooled_reference.h") @no_raise @c_cstr(0) @c_const(1) @c_outputs(4,5) func readC(string temp, xhttp.HttpServerRequest request, bool page, c_int n) as (Sample,Sample)
+extern "pooledRead" @header("pooled_reference.h") @no_raise @c_cstr(0) @c_const(1) @c_outputs(5,6) func readC(string temp, xhttp.HttpServerRequest request, bool page, bool scalar, c_int n) as (Sample,Sample)
 
-func measure(TaskPool pool, server.HttpStaticMount mount, xhttp.HttpServerRequest request, bool page, int n)
+func measure(TaskPool pool, server.HttpStaticMount mount, xhttp.HttpServerRequest request, bool page, bool scalar, int n)
     auto before = snapshot()
     for i in range(n)
         if page then
@@ -20,11 +20,15 @@ func measure(TaskPool pool, server.HttpStaticMount mount, xhttp.HttpServerReques
             try
                 assert work.waitFor(10000) == server.XWAIT_OK
                 assert mount.tryDrain()
-                auto reply = work.result()
-                try
-                    assert reply.status == 206
-                finally
-                    reply.close()
+                if scalar then
+                    assert work.resultStatus() == 206
+                else
+                    auto reply = work.result()
+                    try
+                        assert reply.status == 206
+                    finally
+                        reply.close()
+                    end
                 end
             finally
                 work.close()
@@ -34,11 +38,15 @@ func measure(TaskPool pool, server.HttpStaticMount mount, xhttp.HttpServerReques
             try
                 assert work.waitFor(10000) == server.XWAIT_OK
                 assert mount.tryDrain()
-                auto entry = work.result()
-                try
-                    assert entry.size == uint64(5)
-                finally
-                    entry.close()
+                if scalar then
+                    assert work.resultSize() == uint64(5)
+                else
+                    auto entry = work.result()
+                    try
+                        assert entry.size == uint64(5)
+                    finally
+                        entry.close()
+                    end
                 end
             finally
                 work.close()
@@ -49,7 +57,36 @@ func measure(TaskPool pool, server.HttpStaticMount mount, xhttp.HttpServerReques
     println(n, after.Seconds - before.Seconds, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
 end
 
-func series(string temp, xhttp.HttpServerRequest request, bool page, int n)
+extern "pooledReadStatus" @header("pooled_reference.h") @no_raise @c_const(0) func statusC(server.HttpFileReplyFuture work, bool page, c_int n) as bool
+extern "pooledReadSize" @header("pooled_reference.h") @no_raise @c_const(0) func sizeC(server.HttpStaticFileFuture work, bool page, c_int n) as bool
+
+func readSize(server.HttpStaticFileFuture work, bool native, int n)
+    auto before = snapshot()
+    if native then
+        assert sizeC(work, false, c_int(n))
+    else
+        for i in range(n)
+            assert work.resultSize() == uint64(5)
+        end
+    end
+    auto after = snapshot()
+    println(n, after.Seconds - before.Seconds, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func readStatus(server.HttpFileReplyFuture work, bool native, int n)
+    auto before = snapshot()
+    if native then
+        assert statusC(work, true, c_int(n))
+    else
+        for i in range(n)
+            assert work.resultStatus() == 206
+        end
+    end
+    auto after = snapshot()
+    println(n, after.Seconds - before.Seconds, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func series(string temp, xhttp.HttpServerRequest request, bool page, bool scalar, int n, bool ready, bool native)
     auto pool = TaskPool(1, 32)
     try
         pool.start()
@@ -58,8 +95,28 @@ func series(string temp, xhttp.HttpServerRequest request, bool page, int n)
             auto config = server.HttpStaticServeConfig()
             config.prefix = "/docs"
             config.apply(mount)
-            measure(pool, mount, request, page, 1)
-            measure(pool, mount, request, page, n)
+            if not ready then
+                measure(pool, mount, request, page, scalar, 1)
+                measure(pool, mount, request, page, scalar, n)
+            elseif page then
+                auto work = mount.reply(pool, request)
+                try
+                    assert work.waitFor(10000) == server.XWAIT_OK and mount.tryDrain()
+                    readStatus(work, native, 1)
+                    readStatus(work, native, n)
+                finally
+                    work.close()
+                end
+            else
+                auto work = mount.openFile(pool, "index.html")
+                try
+                    assert work.waitFor(10000) == server.XWAIT_OK and mount.tryDrain()
+                    readSize(work, native, 1)
+                    readSize(work, native, n)
+                finally
+                    work.close()
+                end
+            end
         finally
             mount.drain()
             mount.close()
@@ -73,21 +130,23 @@ end
 func main(...) as int
     auto args = os.args()
     assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
-    assert args[3] == "file" or args[3] == "reply"
-    bool page = args[3] == "reply"
+    bool ready = args[3] == "read_size" or args[3] == "read_status"
+    bool scalar = ready or args[3] == "size" or args[3] == "status"
+    assert scalar or args[3] == "file" or args[3] == "reply"
+    bool page = args[3] == "reply" or args[3] == "status" or args[3] == "read_status"
     int n = int(args[2])
     auto temp = dir.temp(prefix="xl-static-pool-bench-")
     try
         assert file.writeBytes(path.join(temp, "index.html"), b"ready")
         auto request = storedRequest()
         try
-            if args[1] == "c" then
-                auto cold, warm = readC(temp, request, page, c_int(n))
+            if args[1] == "c" and not ready then
+                auto cold, warm = readC(temp, request, page, scalar, c_int(n))
                 assert cold.Seconds >= 0 and warm.Seconds >= 0
                 println(1, cold.Seconds, cold.Allocations, cold.Reallocations)
                 println(n, warm.Seconds, warm.Allocations, warm.Reallocations)
             else
-                series(temp, request, page, n)
+                series(temp, request, page, scalar, n, ready, args[1] == "c")
             end
         finally
             request.close()

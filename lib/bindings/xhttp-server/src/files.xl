@@ -102,6 +102,7 @@ export extern "xfuture*" class HttpFileReplyFuture @header("xlang_http_files.h")
     extern "xl6HttpFileReplyWait" @no_raise func waitFor(int64 timeout=-1) as c_int
     extern "xl6HttpFileReplyCancel" @no_raise func cancel() as bool
     extern "xl6HttpFileReplyError" @no_raise @c_const(0) @c_result("bool_status") func raiseCause()
+    extern "xl6HttpFileReplyStatus" @no_raise @c_const(0) @c_output(1,0) func resultStatus() as c_ushort
     extern "xl6HttpFileReplyResult" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropPreparedReply) func result() as xhttp.HttpReply
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end

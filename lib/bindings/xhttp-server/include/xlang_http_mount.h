@@ -60,6 +60,15 @@ bool xl6HttpSiteServe(XL6HttpSite*, xhttpconn*);
 #define xl6HttpOpenFutureCancel xrtFutureCancel
 #define xl6HttpOpenFutureError xl6HttpServiceRaiseFutureError
 
+/* The active Future owns the file for this read. No file reference escapes. */
+static inline int xl6HttpOpenFutureSize(const xfuture* future, uint64* output)
+{
+    const xhttpstaticfile* file = xl6HttpFileResult(future);
+    if (!file) return -1;
+    *output = xrtHttpStaticFileSize(file);
+    return 0;
+}
+
 static inline int xl6HttpOpenFutureResult(const xfuture* future, xhttpstaticfile** output)
 {
     xhttpstaticfile* file = (xhttpstaticfile*)xl6HttpFileResult(future);

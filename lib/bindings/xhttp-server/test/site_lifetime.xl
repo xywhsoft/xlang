@@ -26,6 +26,7 @@ func retained(server.HttpStaticSite site) as server.HttpStaticFile
         assert work.waitFor(10000) == server.XWAIT_OK
         work.raiseCause()
         assert work.state == server.XFUTURE_RESOLVED
+        assert work.resultSize() == uint64(5)
         auto other = work.result()
         try
             assert other.size == uint64(5)

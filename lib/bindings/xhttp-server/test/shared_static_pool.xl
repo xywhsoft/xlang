@@ -18,6 +18,16 @@ func reject(server.HttpStaticMount mount, TaskPool pool)
     assert refused
 end
 
+func rejectSize(server.HttpStaticFileFuture work)
+    bool refused = false
+    try
+        auto unexpected = work.resultSize()
+    catch Error
+        refused = true
+    end
+    assert refused
+end
+
 func retryAdmission(server.HttpStaticMount mount, TaskPool pool)
     bool injected = false
     bool refused = false
@@ -36,6 +46,7 @@ func retryAdmission(server.HttpStaticMount mount, TaskPool pool)
     try
         assert work.waitFor(10000) == server.XWAIT_OK and work.state == server.XFUTURE_FAILED
         assert mount.tryDrain()
+        rejectSize(work)
         bool failed = false
         try
             work.raiseCause()
@@ -60,6 +71,7 @@ func snapshots(server.HttpStaticMount mount, TaskPool pool)
         try
             assert first.waitFor(10000) == server.XWAIT_OK and second.waitFor(10000) == server.XWAIT_OK
             assert mount.tryDrain()
+            assert first.resultStatus() == 206 and second.resultStatus() == 404
             auto a = first.result()
             try
                 auto b = second.result()
@@ -114,6 +126,7 @@ func queued(string temp)
                     detached.close()
                 end
                 reject(mount, pool)
+                rejectSize(work)
                 assert work.cancel()
                 assert not mount.tryDrain()
                 assert not mount.tryStop()
@@ -121,6 +134,7 @@ func queued(string temp)
                 resume.set()
                 assert work.waitFor(60000) == server.XWAIT_OK
                 assert work.state == server.XFUTURE_CANCELLED
+                rejectSize(work)
             finally
                 work.close()
             end
@@ -158,7 +172,7 @@ func checkPool(string temp)
             auto work = other.openFile(pool, "index.html")
             try
                 assert work.waitFor(10000) == server.XWAIT_OK
-                assert other.tryDrain()
+                assert other.tryDrain() and work.resultSize() == uint64(5)
                 auto entry = work.result()
                 try
                     other.start()

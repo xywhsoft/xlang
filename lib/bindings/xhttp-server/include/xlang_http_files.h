@@ -141,6 +141,15 @@ static inline int xl6HttpFileBodyResult(const xfuture* future, xhttpbody** outpu
     return *output ? 0 : -1;
 }
 
+/* Read the immutable response status without cloning a reply or its body. */
+static inline int xl6HttpFileReplyStatus(const xfuture* future, uint16* output)
+{
+    const xhttpreply* reply = xl6HttpFileResult(future);
+    if (!reply) return -1;
+    *output = xrtHttpReplyStatus(reply);
+    return 0;
+}
+
 static inline int xl6HttpFileReplyResult(const xfuture* future, xhttpreply** output)
 {
     const xhttpreply* reply = xl6HttpFileResult(future);

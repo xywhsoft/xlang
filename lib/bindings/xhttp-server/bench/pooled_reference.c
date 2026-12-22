@@ -8,7 +8,7 @@ void pooledSnapshot(PooledSample* sample)
 }
 
 static bool one(xtaskpool* pool, xroot root, const xhttpserverrequest* request,
-    const xhttpstaticserveconfig* config, bool page)
+    const xhttpstaticserveconfig* config, bool page, bool scalar)
 {
     xfuture* work = page ? xrtHttpReplyStaticFuture(pool, root, request, config)
                          : xrtHttpStaticFileFuture(pool, root, "index.html");
@@ -16,7 +16,9 @@ static bool one(xtaskpool* pool, xroot root, const xhttpserverrequest* request,
     xfutureresult result = {0};
     bool ok = xrtFutureWaitFor(work, 10000) == XWAIT_OK && xrtFutureResult(work, &result) &&
         result.State == XFUTURE_RESOLVED && result.Value;
-    if (ok && page) {
+    if (ok && scalar) {
+        ok = page ? xrtHttpReplyStatus(result.Value) == 206 : xrtHttpStaticFileSize(result.Value) == 5;
+    } else if (ok && page) {
         xhttpreply* reply = xrtHttpReplyClone(result.Value);
         ok = reply && xrtHttpReplyStatus(reply) == 206;
         if (reply) xrtHttpReplyDestroy(reply);
@@ -29,7 +31,7 @@ static bool one(xtaskpool* pool, xroot root, const xhttpserverrequest* request,
     return ok;
 }
 
-void pooledRead(const char* path, const xhttpserverrequest* request, bool page, int n,
+void pooledRead(const char* path, const xhttpserverrequest* request, bool page, bool scalar, int n,
     PooledSample* cold, PooledSample* warm)
 {
     cold->Seconds = warm->Seconds = -1;
@@ -45,7 +47,7 @@ void pooledRead(const char* path, const xhttpserverrequest* request, bool page, 
             PooledSample before, after;
             pooledSnapshot(&before);
             for (int i = 0; i < (pass ? n : 1); ++i)
-                if (!one(pool, root, request, &config, page)) goto cleanup;
+                if (!one(pool, root, request, &config, page, scalar)) goto cleanup;
             pooledSnapshot(&after);
             *(pass ? warm : cold) = (PooledSample){after.Seconds - before.Seconds,
                 after.Allocations - before.Allocations, after.Reallocations - before.Reallocations};
@@ -55,4 +57,16 @@ cleanup:
             warm->Seconds = -1;
     }
     if (!xrtRootClose(root)) warm->Seconds = -1;
+}
+
+bool pooledReadReady(const xfuture* work, bool page, int n)
+{
+    for (int i = 0; i < n; ++i) {
+        xfutureresult result = {0};
+        if (!xrtFutureResult(work, &result) || result.State != XFUTURE_RESOLVED || !result.Value)
+            return false;
+        if (page ? xrtHttpReplyStatus(result.Value) != 206 : xrtHttpStaticFileSize(result.Value) != 5)
+            return false;
+    }
+    return true;
 }

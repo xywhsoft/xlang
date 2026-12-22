@@ -27,25 +27,24 @@ func loadPage(server.HttpStaticMount mount, TaskPool pool)
             page.raiseCause()
             // 释放挂载对象保留的任务引用，调用者仍可独立读取结果。
             assert mount.tryDrain()
-            auto entry = metadata.result()
+            // 只查询元数据时不必再持有文件或复制响应。
+            auto length = metadata.resultSize()
+            auto status = page.resultStatus()
+            assert length == uint64(5) and status == 206
+            auto reply = page.result()
             try
-                auto reply = page.result()
+                auto body = reply.body()
+                if body == null then throw RuntimeError "missing response body" end
                 try
-                    auto body = reply.body()
-                    if body == null then throw RuntimeError "missing response body" end
-                    try
-                        auto text = Buffer()
-                        assert text.append(readBody(body))
-                        assert entry.size == uint64(5) and reply.status == 206 and text.text() == "ead"
-                        println(entry.size, reply.status, text.text())
-                    finally
-                        body.close()
-                    end
+                    auto text = Buffer()
+                    assert text.append(readBody(body))
+                    assert text.text() == "ead"
+                    println(length, status, text.text())
                 finally
-                    reply.close()
+                    body.close()
                 end
             finally
-                entry.close()
+                reply.close()
             end
         finally
             page.close()
