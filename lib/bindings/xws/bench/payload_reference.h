@@ -16,5 +16,6 @@ typedef struct XwsPayloadSample {
 
 void xwsPayloadHeap(XwsPayloadHeap*);
 int xwsPayloadSample(xwsconn*, xbytesview, int64, XwsPayloadSample*);
+bool xwsCloseBatch(const xwsconn*, int64);
 
 #endif

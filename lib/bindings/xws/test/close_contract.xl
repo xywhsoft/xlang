@@ -1,0 +1,77 @@
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "../../xws-client/examples/loopback_peer.xl" import requestHead, switchProtocol
+
+func exchange(http.HttpClient client, TcpListener listener, bool cancel) as ws.CloseStatus
+    ws.CloseStatus status
+    string url = "ws://127.0.0.1:" + string(listener.localAddress().port) + "/close"
+    auto pending = websocket.Client.connectAsync(client, url, websocket.Client.defaults(), "close.v1")
+    try
+        auto peer = listener.accept(5000)
+        try
+            assert peer.send(switchProtocol(requestHead(peer), "close.v1")) == NetStatus.ok
+            assert pending.waitFor(5000) == ws.XWAIT_OK
+            pending.raiseCause()
+            auto result = pending.result()
+            if result == null then throw RuntimeError "no handshake result" end
+            auto connection = result.takeConnection()
+            result.close()
+            if connection == null then throw RuntimeError "connection already taken" end
+            try
+                auto done = connection.waitAsync(ws.XWS_CONN_WAIT_CLOSE)
+                try
+                    if cancel then
+                        assert connection.abort()
+                    else
+                        peer.close()
+                    end
+                    assert done.waitFor(5000) == ws.XWAIT_OK
+                    assert connection.state == ws.XWS_CONN_CLOSED
+                finally
+                    done.close()
+                end
+                status = connection.closeStatus()
+                assert (status.Flags & ws.XWS_CONN_CLOSE_CLEAN) == c_uint(0)
+                assert (status.Flags & ws.XWS_CONN_CLOSE_RECEIVED) == c_uint(0)
+                assert connection.withCloseInfo(func(ws.CloseView info) as bool
+                    return info.flags == status.Flags and info.transport == status.Transport
+                end)
+            finally
+                if connection.state != ws.XWS_CONN_CLOSED then connection.abort() end
+                connection.close()
+            end
+        finally
+            peer.close()
+        end
+    finally
+        pending.close()
+    end
+    return status
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto httpClient = http.HttpClient.open(engine)
+            try
+                auto cancelled = exchange(httpClient, listener, true)
+                auto broken = exchange(httpClient, listener, false)
+                assert cancelled.Transport == ws.XNET_RESULT_CANCELLED
+                assert (broken.Flags & ws.XWS_CONN_CLOSE_CLEAN) == c_uint(0)
+            finally
+                httpClient.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xws cancellation and peer disconnect without a close frame passed")
+    return 0
+end

@@ -43,6 +43,24 @@ static inline bool xl6XwsVisitWorker(const xwsconn* connection, XL6XwsWorkerVisi
     return ok;
 }
 
+/* Only the reason string in xwsconnclose points into the connection. */
+typedef struct XL6XwsCloseStatus {
+    uint32 Flags;
+    xnetresult Transport;
+    uint16 LocalCode;
+    uint16 RemoteCode;
+} XL6XwsCloseStatus;
+
+static inline int xl6XwsCloseStatus(const xwsconn* connection, XL6XwsCloseStatus* output)
+{
+    xwsconnclose info;
+    if (!xrtWsConnCloseInfo(connection, &info)) return -1;
+    *output = (XL6XwsCloseStatus){info.Flags, info.Transport, info.LocalCode, info.RemoteCode};
+    return 0;
+}
+
+#define xl6XwsCallbackCloseStatus xl6XwsCloseStatus
+
 static inline bool xl6XwsVisitClose(const xwsconn* connection, XL6XwsCloseVisit visit, void* data)
 {
     xwsconnclose close;

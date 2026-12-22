@@ -31,3 +31,14 @@ int xwsPayloadSample(xwsconn* conn, xbytesview data, int64 count, XwsPayloadSamp
                                after.Reallocations - before.Reallocations};
     return 0;
 }
+
+bool xwsCloseBatch(const xwsconn* conn, int64 count)
+{
+    for (int64 i = 0; i < count; ++i) {
+        xwsconnclose info;
+        if (!xrtWsConnCloseInfo(conn, &info) || !(info.Flags & XWS_CONN_CLOSE_CLEAN) ||
+                info.Transport != XNET_RESULT_OK || info.RemoteCode != XWS_CLOSE_NORMAL)
+            return false;
+    }
+    return true;
+}

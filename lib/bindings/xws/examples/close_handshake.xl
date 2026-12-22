@@ -1,0 +1,77 @@
+// 在 SDK 根目录运行 ./xl run extlibs/xws/examples/close_handshake.xl
+// 回环服务端先发送关闭帧。客户端等握手完成并保留关闭结果。
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "../../xws-client/examples/loopback_peer.xl" import requestHead, switchProtocol, frame, receive
+
+func exchange(http.HttpClient client, TcpListener listener) as ws.CloseStatus
+    ws.CloseStatus status
+    string url = "ws://127.0.0.1:" + string(listener.localAddress().port) + "/close"
+    auto pending = websocket.Client.connectAsync(client, url, websocket.Client.defaults(), "close.v1")
+    try
+        auto peer = listener.accept(5000)
+        try
+            assert peer.send(switchProtocol(requestHead(peer), "close.v1")) == NetStatus.ok
+            assert pending.waitFor(5000) == ws.XWAIT_OK
+            pending.raiseCause()
+            auto result = pending.result()
+            if result == null then throw RuntimeError "no handshake result" end
+            auto connection = result.takeConnection()
+            result.close()
+            if connection == null then throw RuntimeError "connection already taken" end
+            try
+                // 最前面两个字节是网络字节序的 1000，后面是关闭原因。
+                assert peer.send(frame(WsOpcode.close, b"\x03\xe8bye")) == NetStatus.ok
+                auto response = receive(peer, WsOpcode.close)
+                assert response.length >= 2 and response[0] == 3 and response[1] == 232
+                auto done = connection.waitAsync(ws.XWS_CONN_WAIT_CLOSE)
+                try
+                    assert done.waitFor(5000) == ws.XWAIT_OK
+                    done.raiseCause()
+                finally
+                    done.close()
+                end
+                assert connection.withCloseInfo(func(ws.CloseView info) as bool
+                    println(info.reason())
+                    return info.transport == ws.XNET_RESULT_OK
+                end)
+                status = connection.closeStatus()
+            finally
+                if connection.state != ws.XWS_CONN_CLOSED then connection.abort() end
+                connection.close()
+            end
+        finally
+            peer.close()
+        end
+    finally
+        pending.close()
+    end
+    return status
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto httpClient = http.HttpClient.open(engine)
+            try
+                auto status = exchange(httpClient, listener)
+                // 连接引用已释放，快照中的数值仍然可用。
+                assert (status.Flags & ws.XWS_CONN_CLOSE_REMOTE) != c_uint(0)
+                assert (status.Flags & ws.XWS_CONN_CLOSE_CLEAN) != c_uint(0)
+                println("remote", status.RemoteCode, "local", status.LocalCode)
+            finally
+                httpClient.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

@@ -1,0 +1,149 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xws/src/connection.xl": "c18eca0849fe3a3b40ccc29101d5f39293561fc812021796d8610e7e9025e685",
+    "lib/bindings/xws/include/xlang_xws_frames.h": "6061866296e6bcd321f517c06dc4494efdd600c805817bc844f64a0a48daf473",
+    "lib/bindings/xws/examples/close_handshake.xl": "5c7f2ef61f3e50506880f1829bdcf2632fb56dbe327096f9a74e34d0e24ed1e8",
+    "lib/bindings/xws/README.md": "739ed7ccc4313662c60fab2912973de8ba40d7eb3e91bd5d476659d2c58ac665",
+    "lib/bindings/xws/test/close_contract.xl": "6ca757d6220c0bf5b56dd0e0a2a482cb907e6b845680b53bf3fb8211a3efe29f",
+    "lib/bindings/xws/test/frames_contract.xl": "d676e8973322fbf89844846668acd12dee5e84b36025ad6ea90e962081eccc2b",
+    "lib/bindings/xws/bench/payload_reference.h": "cfec00d6b78b63f71b1c405e041a6b3d9817b479ccc92e093348f656c5647bb4",
+    "lib/bindings/xws/bench/payload_reference.c": "6be1cea4b433a11b75080c03c55c78e5e15e7bd014041f8578582d97cadfa008",
+    "lib/bindings/xws/bench/close_workload.xl": "e224798cc1d4cbb9f0ecaa665ac317e87c47e6137e122f8a6ce2afd30d084eb5",
+    "tools/check_xws.py": "7f1aaa3f3f45e5e1cb339300217a2c19560f7f0bc9857a860da9d4b85fc4f625",
+    "tools/check_xws_payload_bench.py": "00c625108555c84cfaa249fdf759b4efd317a257138cb58528c4879474f36b0f",
+    "dev/extlibs/portable.lock.json": "9b8dd669612f7e309a632cd59ec723083d7723d7e940ea7635721cd2c356c966"
+  },
+  "combinedCheck": {
+    "fixtureSha256": "f94af9c2c4800c0e5f7434238061bfac06ff34917c26243ffb1b3fe5194c23f0",
+    "compilerSha256": "3ab4ef54bb176b27321bbc5d75cbd9916968bfe7ea5f0df8b71cb06d6100c162",
+    "inputsBeforeAlias": {
+      "dev/extlibs/portable.lock.json": "c5dcf03fcbeb5473a89aa1f0e04312356a052f5d2fabd7c53375a0f9033a0480"
+    },
+    "serverBindingSha256": "a3ecc697e6d9900f288f114e7eb9ae80e9c0f25d26cc1c4378559584e7269be8",
+    "scope": "Original measurements predate the shared HTTP worker stats naming fix. This source includes the server C typedef alias, with no changes to native layout. Rechecked the server surface and combined source imports with this exact lock on Windows."
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "65abaae406073f07d474c3f545eb3d9c201e27475560462a5bcf973b56e31f4b"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "75869033f2821a612c4714d0879b1bebd89740936f5e5906f62d6a7c15a50036",
+          "static": "3f89f57dc87b21d545c992f084f43ea6366bbed0ddb9e785a84ba94879936bae"
+        },
+        "xhttp-policy": {
+          "dynamic": "90ae10e9806feb9d96224d5795a81d82f366380c8bf88d41cac31ebdbc0499de",
+          "static": "2c456b49cd0901030a66f710593105158ee71c727f626e300c206a51635a2d25"
+        },
+        "xhttp-client": {
+          "dynamic": "2e7117a970b542aeb6ca89600b17047b695271dc1c9c7443540c139ee27f3cc1",
+          "static": "ba9af25f7d578d293204c22499206d1ecd2f6ac873295412bcc9b3f8238fda08"
+        },
+        "xws": {
+          "dynamic": "d6687e4fdec5474f3f83ba02dc523f94076ffe7b657e12baa009e4aa2132cd7c",
+          "static": "b4731817373770b2a06e75d0404d050da2ea4603af5f92075ae3031a2afb83d7"
+        },
+        "xws-client": {
+          "dynamic": "e6e49d8238ad33300d887c99c553596c43706645add1f21debc183ad1325f831",
+          "static": "29f3318c185d1234cc347ed1b2730708b965b0ffb278b04b70e4ec262c1fee9b"
+        }
+      },
+      "plain": {}
+    },
+    "moduleSha256": {
+      "static": "8addf73a187b66cb804f096df384df2d1feda370ac52cf50dc404c0442f37a11",
+      "dynamic": "bc8d04fc8d5851b28e80dc8c50c9bc27e7f717837284a4bffe77d6715d90d18c"
+    },
+    "sharedCalls": 4,
+    "jit": 12,
+    "standalone": 12,
+    "pairs": 9,
+    "warmCalls": 1000,
+    "steady": {
+      "static": {
+        "snapshot": {
+          "c": [
+            0.1176,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            1.4167,
+            0.0,
+            0.0
+          ]
+        },
+        "visit": {
+          "c": [
+            0.1241,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            8.6755,
+            2.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "snapshot": {
+          "c": [
+            0.1197,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            1.4514,
+            0.0,
+            0.0
+          ]
+        },
+        "visit": {
+          "c": [
+            0.1195,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            8.7601,
+            2.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "scope": "Owned and callback connection close snapshots. Peer initiation, local close handshake, abort, EOF without a close frame, expired borrowed status, and detached values. Warm medians per call in microseconds, XRT allocations and reallocations. Windows x64 only. Linux verification is tracked separately.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "aliases280/aliases.json": "7644f458feacf54e841c618e82fc4654366d6fa0a639dd85c6aa0b15aaebc125",
+    "aliases280/steps2.log": "8f5ff617ef7bb84bea3e375d62b2928e657631d5059236f3fac58a604f4e2a94",
+    "aliases280/suite269/report.json": "229e773d594177fc58442f1caad985a1bd0502bf79df6deac4fc83f048776588",
+    "close269/bench1-dynamic/snapshot/report.json": "5ef959842edbe1653b2a4ae450d1354609bc810d94582282ea3c3300d985e795",
+    "close269/bench1-dynamic/snapshot/samples.jsonl": "1310c2ed4871d1f5fd011238b874a6e20eb2d1b7c5b0d5a0f018fceb08b06cbf",
+    "close269/bench1-dynamic/visit/report.json": "fee3db12d0a8f0323ce769eba2dbd6b6145d701eaee9c8a82b6e8f7e79a82079",
+    "close269/bench1-dynamic/visit/samples.jsonl": "bcff74bd41dc07200443850f1dfd6379f9edf5899538694de387faaa817dc6b9",
+    "close269/bench1-static/snapshot/report.json": "576d8266425c272a668c24ab9a1a2a4984174a9f897b875c4fdbdb12c4ee6deb",
+    "close269/bench1-static/snapshot/samples.jsonl": "92bc526ee62971afa146db7e5b6ccffac042a7b6d56faf8c4d9ae8f242b40766",
+    "close269/bench1-static/visit/report.json": "0ce2b2f423dbbd1250b1e3c58a50b5eb2c64240edba630e210aa47662aa1fe5e",
+    "close269/bench1-static/visit/samples.jsonl": "2b5811a756eec2bc2ee48afe1f232f32a7edf44e5fe5df37c75f91644c3d0f44",
+    "close269/checks1/native/report.json": "8ded44a7ee095a2f3b099c7f9eef980d33f484f7d5ac714427ee6a9cd2b896dc",
+    "close269/checks1/plain/report.json": "210e9caad5b7d74b98be0b3478b5a9fdfc8c7c9c366e1cfdd76de0ce7b66cb83",
+    "close269/checks1.log": "bb7708bc87d0f23e1207478d06e369e0bc90a20d1cc29ab50708c2a58f6b8e34",
+    "close269/module1/report.json": "3c2fb8a78d3408b618b4bd8779bbfd0a4bda51d85e6b89dfed507abd4dea82ed",
+    "close269/native/win_x64/extlibs/xws/native/static/xlang.package.json": "0122db48faafe84ed488f9a5cdb94cd9260da6e6d6c7cf11edc19442af26f6af",
+    "close269/native/win_x64/extlibs/xws/xlang.package.json": "3dae19fd5850cf4eb698eb7779bd010b220f4dc1bbd6c435e8f89b36239f7d75",
+    "close269/plain/win_x64/extlibs/xws/xlang.package.json": "3e50de65596bd9de6df72f7d870d9f6232b8361e776a9eec633ec0b2ed23bfa6",
+    "close269/run.py": "e84a2ca56d3a30865ee42bd2470b2572b5ab657c2fac71a927203f250affa089"
+  }
+}

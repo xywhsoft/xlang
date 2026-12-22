@@ -51,3 +51,12 @@
 - 在请求方使用 `binaryAsync`、`sendAsync`、`binaryCompressedAsync` 或 `sendCompressedAsync`。带 `send` 的方法在数据前传入操作码。连接协商压缩后才能发送压缩消息。
 - 在消息回调中使用 `binary`、`send`、`binaryCompressed`、`sendCompressed`。发送分片时，`write` 和 `finish` 也接受相同的区间参数。
 - 每次调用只在提交时读取原始数据。受理后可以重新赋值，失败时原数据可继续使用。省去了 `toBytes()` 生成的临时对象。异步排队、掩码、压缩和 TLS 仍可能复制数据。要使用 `sendRef` 等引用接口，请传入非空 `bytes`。
+
+## 判断关闭握手是否完整
+
+[关闭握手范例](examples/close_handshake.xl)让本地服务端先发关闭帧。客户端等待 `XWS_CONN_WAIT_CLOSE`，读取对端原因 `bye`。释放连接后再打印 `remote 1000 local 1000`。
+
+- `connection.closeStatus()` 返回 `CloseStatus`，其中的 `Flags`、`Transport`、`LocalCode` 和 `RemoteCode` 都是复制出的数值。在消息回调中，`ConnectionView` 也可读取这个快照。
+- 检查 `Flags` 是否包含 `XWS_CONN_CLOSE_CLEAN` 来确认双向握手完整。`XWS_CONN_CLOSE_SENT` 和 `XWS_CONN_CLOSE_RECEIVED` 分别表示已发送和已收到关闭帧。`XWS_CONN_CLOSE_REMOTE` 说明由对端发起。
+- `Transport` 表示底层传输结果。例如主动中止时结果为 `XNET_RESULT_CANCELLED`。对端只关闭 TCP 时传输结果可以为 `XNET_RESULT_OK`，此时仍须检查握手标志。
+- 需要对端关闭原因时，在 `connection.withCloseInfo` 的回调中调用 `info.reason()`。返回的字符串可以保存，`CloseView` 本身只在回调中有效。可在同一回调中读取 `info.transport`、关闭标志和两个状态码。

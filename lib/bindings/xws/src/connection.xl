@@ -26,11 +26,21 @@ export const c_uchar XWS_OPCODE_BINARY = 2
 export const c_int XNET_RESULT_ERROR = -1
 export const c_int XNET_RESULT_OK = 0
 export const c_int XNET_RESULT_AGAIN = 1
+export const c_int XNET_RESULT_CLOSED = 2
+export const c_int XNET_RESULT_TRUNCATED = 3
+export const c_int XNET_RESULT_TIMEOUT = 4
 export const c_int XNET_RESULT_CANCELLED = 5
 export const c_int XWAIT_OK = 0
 export const c_int XFUTURE_RESOLVED = 1
 
 extern "xl6XwsFutureDrop" @header("xlang_xws_connection.h") @no_raise @nonblocking @c_result("local_drop") func _dropWsFuture(ConnectionFuture future)
+
+export extern "XL6XwsCloseStatus" struct CloseStatus @header("xlang_xws_frames.h")
+    c_uint Flags
+    c_int Transport
+    c_ushort LocalCode
+    c_ushort RemoteCode
+end
 
 export extern "XL6XwsCompression" struct CompressionInfo @header("xlang_xws_frames.h")
     bool Enabled
@@ -71,6 +81,7 @@ export extern "xwsconn*" class Connection @header("xlang_xws_frames.h") @lifetim
     extern "xl6XwsVisitWorker" @no_raise @c_const(0) @c_sync_callback(0,-1,0,"last","xlang_xws_frames.h") func withWorker(func(WorkerView) as bool visit) as bool
     extern "xl6XwsVisitTcp" @no_raise @c_const(0) @c_sync_callback(0,-1,0,"last","xlang_xws_frames.h") func withTcp(func(TcpView) as bool visit) as bool
     extern "xl6XwsVisitTls" @no_raise @c_const(0) @c_sync_callback(0,-1,0,"last","xlang_xws_frames.h") func withTls(func(TlsView) as bool visit) as bool
+    extern "xl6XwsCloseStatus" @no_raise @c_const(0) @c_output(1,0) func closeStatus() as CloseStatus
     extern "xl6XwsVisitClose" @no_raise @c_const(0) @c_sync_callback(0,-1,0,"last","xlang_xws_frames.h") func withCloseInfo(func(CloseView) as bool visit) as bool
     extern "xl6XwsSendRefAsync" @no_raise @c_result("owned_view") @factory(3,0,_dropWsFuture) func sendRefAsync(c_uchar opcode, bytes payload) as ConnectionFuture
     extern "xl6XwsTextRefAsync" @no_raise @c_result("owned_view") @factory(2,0,_dropWsFuture) func textRefAsync(bytes payload) as ConnectionFuture
@@ -110,6 +121,7 @@ end
 
 export extern "xwsconn*" class ConnectionView @header("xlang_xws_frames.h") @lifetime("callback")
     native point handle
+    extern "xl6XwsCallbackCloseStatus" @no_raise @c_const(0) @c_output(1,0) func closeStatus() as CloseStatus
     extern "xl6XwsCallbackRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropRetained) func retain() as Connection
     extern "xl6XwsCallbackPause" @no_raise func pause()
     extern "xl6XwsCallbackHasTcp" @no_raise @c_const(0) get hasTcp() as bool
@@ -176,6 +188,7 @@ end
 export extern "const xwsconnclose*" class CloseView @header("xlang_xws_connection.h") @lifetime("callback")
     native point handle
     extern "Flags" @c_field get flags() as c_uint
+    extern "Transport" @c_field get transport() as c_int
     extern "LocalCode" @c_field get localCode() as c_ushort
     extern "RemoteCode" @c_field get remoteCode() as c_ushort
     extern "xl6XwsCloseReason" @no_raise @c_result("text_view") func reason() as string

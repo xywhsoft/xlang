@@ -15,6 +15,8 @@ end
 
 func direct(ws.ConnectionView view)
     assert view.hasTcp and not view.hasTls
+    auto initial = view.closeStatus()
+    assert initial.Flags == c_uint(0)
     auto owned = view.retain()
     try
         assert owned.withWorker(func(ws.WorkerView worker) as bool
@@ -44,6 +46,8 @@ class Observation
     int count = 0
     sem signal = sem(0, 2)
     ws.TcpView? expired = null
+    ws.CloseView? closed = null
+    ws.CloseStatus status
 end
 
 func exercise(http.HttpClient client, TcpListener listener)
@@ -121,9 +125,24 @@ func exercise(http.HttpClient client, TcpListener listener)
                 assert close == b"\x03\xe8done"
                 assert peer.send(frame(WsOpcode.close, close)) == NetStatus.ok
                 complete(connection.waitAsync(ws.XWS_CONN_WAIT_CLOSE))
+                observed.status = connection.closeStatus()
+                auto flags = ws.XWS_CONN_CLOSE_SENT | ws.XWS_CONN_CLOSE_RECEIVED | ws.XWS_CONN_CLOSE_CLEAN
+                assert observed.status.Flags == flags
+                assert observed.status.Transport == ws.XNET_RESULT_OK
                 assert connection.withCloseInfo(func(ws.CloseView info) as bool
+                    observed.closed = info
+                    assert info.transport == observed.status.Transport and info.flags == flags
                     return info.localCode == ws.XWS_CLOSE_NORMAL and info.remoteCode == ws.XWS_CLOSE_NORMAL and info.reason() == "done"
                 end)
+                auto closed = observed.closed
+                if closed == null then throw RuntimeError "close callback did not run" end
+                rejected = false
+                try
+                    auto invalid = closed.transport
+                catch Error
+                    rejected = true
+                end
+                assert rejected
                 assert connection.pending == c_size(0)
                 assert not connection.withWorker(func(ws.WorkerView worker) as bool
                     throw RuntimeError "detached connection has no live Worker"
@@ -138,6 +157,8 @@ func exercise(http.HttpClient client, TcpListener listener)
     finally
         attempt.close()
     end
+    assert observed.status.LocalCode == ws.XWS_CLOSE_NORMAL
+    assert observed.status.RemoteCode == ws.XWS_CLOSE_NORMAL
 end
 
 func main(...) as int

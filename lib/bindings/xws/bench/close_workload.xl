@@ -1,0 +1,103 @@
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "../../xws-client/examples/loopback_peer.xl" import requestHead, switchProtocol, frame, receive
+
+extern "XwsPayloadHeap" struct BenchHeap @header("payload_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xwsCloseBatch" @header("payload_reference.h") @no_raise @c_const(0) func checkC(ws.Connection connection, int64 count) as bool
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xwsPayloadHeap" @header("payload_reference.h") @no_raise @c_output(0) func heap() as BenchHeap
+
+func check(ws.CloseView info) as bool
+    return (info.flags & ws.XWS_CONN_CLOSE_CLEAN) != c_uint(0) and info.transport == ws.XNET_RESULT_OK and info.remoteCode == ws.XWS_CLOSE_NORMAL
+end
+
+func sample(ws.Connection connection, bool native, bool visit, int n)
+    auto before = heap()
+    c_double start = now()
+    if native then
+        assert checkC(connection, n)
+    elseif visit then
+        for i in range(n)
+            assert connection.withCloseInfo(check)
+        end
+    else
+        for i in range(n)
+            auto status = connection.closeStatus()
+            assert (status.Flags & ws.XWS_CONN_CLOSE_CLEAN) != c_uint(0)
+            assert status.Transport == ws.XNET_RESULT_OK and status.RemoteCode == ws.XWS_CLOSE_NORMAL
+        end
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    println(n, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func exchange(http.HttpClient client, TcpListener listener, bool native, bool visit, int n)
+    string url = "ws://127.0.0.1:" + string(listener.localAddress().port) + "/close"
+    auto pending = websocket.Client.connectAsync(client, url, websocket.Client.defaults(), "close.v1")
+    try
+        auto peer = listener.accept(5000)
+        try
+            assert peer.send(switchProtocol(requestHead(peer), "close.v1")) == NetStatus.ok
+            assert pending.waitFor(5000) == ws.XWAIT_OK
+            pending.raiseCause()
+            auto result = pending.result()
+            if result == null then throw RuntimeError "no handshake result" end
+            auto connection = result.takeConnection()
+            result.close()
+            if connection == null then throw RuntimeError "connection already taken" end
+            try
+                // 最前面两个字节是网络字节序的 1000，后面是关闭原因。
+                assert peer.send(frame(WsOpcode.close, b"\x03\xe8bye")) == NetStatus.ok
+                auto response = receive(peer, WsOpcode.close)
+                assert response.length >= 2 and response[0] == 3 and response[1] == 232
+                auto done = connection.waitAsync(ws.XWS_CONN_WAIT_CLOSE)
+                try
+                    assert done.waitFor(5000) == ws.XWAIT_OK
+                    done.raiseCause()
+                finally
+                    done.close()
+                end
+                sample(connection, native, visit, 1)
+                sample(connection, native, visit, n)
+            finally
+                if connection.state != ws.XWS_CONN_CLOSED then connection.abort() end
+                connection.close()
+            end
+        finally
+            peer.close()
+        end
+    finally
+        pending.close()
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "snapshot" or args[3] == "visit"
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto httpClient = http.HttpClient.open(engine)
+            try
+                exchange(httpClient, listener, args[1] == "c", args[3] == "visit", int(args[2]))
+            finally
+                httpClient.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

@@ -9,12 +9,14 @@ from check_xhttp_client import BINDINGS, verify
 
 PEERS = ("xhttp", "xhttp-policy", "xhttp-client", "xws", "xws-client")
 FRAME_CONTRACTS = {
+    "close_contract": "xws cancellation and peer disconnect without a close frame passed",
     "net_bytes_contract": "xws NetBytes slices, fragment retry, empty messages and async ownership passed",
     "ref_contract": "xws immutable bytes, caller replacement, fragment retry and early release passed",
     "frames_contract": "xws control frames, transport observations, flow control and close passed",
     "compress_contract": "xws compressed direct, async and writer messages passed",
 }
 FRAME_LESSONS = {
+    "close_handshake": "bye\nremote 1000 local 1000",
     "send_net_bytes": "original 5 sent 3",
     "send_immutable": "original replaced",
     "send_ping": "ping received",
