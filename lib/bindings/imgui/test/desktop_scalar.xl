@@ -1,0 +1,35 @@
+import imgui
+
+// Editing a physical measurement must change the indicator on the same frame.
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.openDesktop(580, 360, "Scale input", false)
+        ui.focus(true)
+        c_double weight = 4.25
+        for frame in range(6)
+            if frame == 3 then ui.addText("2.5e1") end
+            assert ui.desktopFrame()
+            ui.beginWindow("Limits", 360, 190)
+            if frame == 1 then imgui.ImGui_SetKeyboardFocusHere() end
+            weight = ui.inputDouble("kg", weight)
+            bool heavy = weight > 20
+            auto corner = imgui.ImGui_GetCursorScreenPos()
+            imgui.ImGui_Dummy(imgui.vec2(120, 26))
+            auto list = imgui.ImGui_GetWindowDrawList()
+            auto color = imgui.vec4(0, 1, 0, 1)
+            if heavy then color = imgui.vec4(1, 0, 0, 1) end
+            imgui.ImDrawList_AddRectFilled(list, corner, imgui.vec2(corner.x + 120, corner.y + 26), imgui.ImGui_ColorConvertFloat4ToU32(color))
+            ui.endWindow()
+            ui.drawDesktop()
+            auto snap = ui.drawSnapshot()
+            int pixel = ui.desktopPixel(int((corner.x + 60) * snap.scaleX), int((corner.y + 13) * snap.scaleY))
+            if frame == 2 then assert weight == 4.25 and pixel == 0x00ff00 end
+            if frame >= 3 then assert weight == 25 and pixel == 0xff0000 end
+            ui.presentDesktop()
+        end
+    finally
+        ui.close()
+    end
+    println("ImGui desktop numeric threshold pixels ok")
+end

@@ -16,6 +16,16 @@ extern "xl_imgui_navigation" @header("imgui_widgets.h") @no_raise func _navigati
 extern "xl_imgui_gamepad_connection" @header("imgui_widgets.h") @no_raise func _connectGamepad(bool connected) as bool
 extern "xl_imgui_gamepad_value" @header("imgui_widgets.h") @no_raise func _gamepadValue(c_int key) as c_float
 extern "xl_imgui_checkbox" @header("imgui_widgets.h") @no_raise func _checkbox(string label, bool value) as bool
+extern "xl_imgui_input_S8" @header("imgui_widgets.h") @no_raise func _inputInt8(string label, ImS8 value, ImS8 step, ImS8 fastStep, c_int flags) as ImS8
+extern "xl_imgui_input_U8" @header("imgui_widgets.h") @no_raise func _inputUInt8(string label, ImU8 value, ImU8 step, ImU8 fastStep, c_int flags) as ImU8
+extern "xl_imgui_input_S16" @header("imgui_widgets.h") @no_raise func _inputInt16(string label, ImS16 value, ImS16 step, ImS16 fastStep, c_int flags) as ImS16
+extern "xl_imgui_input_U16" @header("imgui_widgets.h") @no_raise func _inputUInt16(string label, ImU16 value, ImU16 step, ImU16 fastStep, c_int flags) as ImU16
+extern "xl_imgui_input_S32" @header("imgui_widgets.h") @no_raise func _inputInt32(string label, ImS32 value, ImS32 step, ImS32 fastStep, c_int flags) as ImS32
+extern "xl_imgui_input_U32" @header("imgui_widgets.h") @no_raise func _inputUInt32(string label, ImU32 value, ImU32 step, ImU32 fastStep, c_int flags) as ImU32
+extern "xl_imgui_input_S64" @header("imgui_widgets.h") @no_raise func _inputInt64(string label, ImS64 value, ImS64 step, ImS64 fastStep, c_int flags) as ImS64
+extern "xl_imgui_input_U64" @header("imgui_widgets.h") @no_raise func _inputUInt64(string label, ImU64 value, ImU64 step, ImU64 fastStep, c_int flags) as ImU64
+extern "xl_imgui_input_Float" @header("imgui_widgets.h") @no_raise func _inputFloat(string label, c_float value, c_float step, c_float fastStep, c_int flags) as c_float
+extern "xl_imgui_input_Double" @header("imgui_widgets.h") @no_raise func _inputDouble(string label, c_double value, c_double step, c_double fastStep, c_int flags) as c_double
 extern "xl_imgui_slider_int" @header("imgui_widgets.h") @no_raise func _sliderInt(string label, c_int value, c_int low, c_int high) as c_int
 extern "xl_imgui_slider_float" @header("imgui_widgets.h") @no_raise func _sliderFloat(string label, c_float value, c_float low, c_float high) as c_float
 extern "xl_imgui_edit_color" @header("imgui_widgets.h") @no_raise func _editColor(string label, ImVec4 value) as ImVec4
@@ -296,6 +306,10 @@ func checkShortcut(c_int chord, c_int flags, bool item)
     if (flags & ImGuiInputFlags_RouteOverActive) != 0 and (route == ImGuiInputFlags_RouteActive or route == ImGuiInputFlags_RouteAlways) then
         throw ValueError "Expected a focused or global ImGui shortcut"
     end
+end
+
+func finiteScalar(c_double value)
+    if not math.isFinite(float(value)) then throw ValueError "Expected a finite ImGui scalar" end
 end
 
 func finite(c_float value)
@@ -1473,6 +1487,81 @@ export class Context
         finally
             ImGui_EndListBox()
         end
+    end
+
+    // InputScalar asserts on EnterReturnsTrue and supplies no text callback.
+    // Read IsItemDeactivatedAfterEdit immediately after the widget to commit.
+    private func scalarFlags(c_int flags, bool real, bool invalidStep) as c_int
+        self.selectWindow()
+        if invalidStep then throw ValueError "Use nonnegative steps and enable the regular step before a fast step" end
+        c_int allowed = ImGuiInputTextFlags_ReadOnly | ImGuiInputTextFlags_AutoSelectAll | ImGuiInputTextFlags_EscapeClearsAll
+        allowed = allowed | ImGuiInputTextFlags_ParseEmptyRefVal | ImGuiInputTextFlags_DisplayEmptyRefVal
+        allowed = allowed | ImGuiInputTextFlags_NoHorizontalScroll | ImGuiInputTextFlags_NoUndoRedo | ImGuiInputTextFlags_ElideLeft
+        allowed = allowed | ImGuiInputTextFlags_AlwaysOverwrite | ImGuiInputTextFlags_CharsNoBlank | ImGuiInputTextFlags_CharsDecimal
+        if real then allowed = allowed | ImGuiInputTextFlags_CharsScientific end
+        if (flags & allowed) != flags then throw ValueError "Unsupported ImGui numeric input flags" end
+        if real and (flags & ImGuiInputTextFlags_CharsDecimal) == 0 then return flags | ImGuiInputTextFlags_CharsScientific end
+        return flags | ImGuiInputTextFlags_CharsDecimal
+    end
+
+    func inputInt8(string label, ImS8 value, ImS8 step=0, ImS8 fastStep=0, c_int flags=0) as ImS8
+        flags = self.scalarFlags(flags, false, step < 0 or fastStep < 0 or (step == 0 and fastStep != 0))
+        return _inputInt8(cstring(label), value, step, fastStep, flags)
+    end
+
+    func inputUInt8(string label, ImU8 value, ImU8 step=0, ImU8 fastStep=0, c_int flags=0) as ImU8
+        flags = self.scalarFlags(flags, false, step == 0 and fastStep != 0)
+        return _inputUInt8(cstring(label), value, step, fastStep, flags)
+    end
+
+    func inputInt16(string label, ImS16 value, ImS16 step=0, ImS16 fastStep=0, c_int flags=0) as ImS16
+        flags = self.scalarFlags(flags, false, step < 0 or fastStep < 0 or (step == 0 and fastStep != 0))
+        return _inputInt16(cstring(label), value, step, fastStep, flags)
+    end
+
+    func inputUInt16(string label, ImU16 value, ImU16 step=0, ImU16 fastStep=0, c_int flags=0) as ImU16
+        flags = self.scalarFlags(flags, false, step == 0 and fastStep != 0)
+        return _inputUInt16(cstring(label), value, step, fastStep, flags)
+    end
+
+    func inputInt32(string label, ImS32 value, ImS32 step=0, ImS32 fastStep=0, c_int flags=0) as ImS32
+        flags = self.scalarFlags(flags, false, step < 0 or fastStep < 0 or (step == 0 and fastStep != 0))
+        return _inputInt32(cstring(label), value, step, fastStep, flags)
+    end
+
+    func inputUInt32(string label, ImU32 value, ImU32 step=0, ImU32 fastStep=0, c_int flags=0) as ImU32
+        flags = self.scalarFlags(flags, false, step == 0 and fastStep != 0)
+        return _inputUInt32(cstring(label), value, step, fastStep, flags)
+    end
+
+    func inputInt64(string label, ImS64 value, ImS64 step=0, ImS64 fastStep=0, c_int flags=0) as ImS64
+        flags = self.scalarFlags(flags, false, step < 0 or fastStep < 0 or (step == 0 and fastStep != 0))
+        return _inputInt64(cstring(label), value, step, fastStep, flags)
+    end
+
+    func inputUInt64(string label, ImU64 value, ImU64 step=0, ImU64 fastStep=0, c_int flags=0) as ImU64
+        flags = self.scalarFlags(flags, false, step == 0 and fastStep != 0)
+        return _inputUInt64(cstring(label), value, step, fastStep, flags)
+    end
+
+    func inputFloat(string label, c_float value, c_float step=0, c_float fastStep=0, c_int flags=0) as c_float
+        flags = self.scalarFlags(flags, true, step < 0 or fastStep < 0 or (step == 0 and fastStep != 0))
+        finiteScalar(value)
+        finiteScalar(step)
+        finiteScalar(fastStep)
+        c_float edited = _inputFloat(cstring(label), value, step, fastStep, flags)
+        finiteScalar(edited)
+        return edited
+    end
+
+    func inputDouble(string label, c_double value, c_double step=0, c_double fastStep=0, c_int flags=0) as c_double
+        flags = self.scalarFlags(flags, true, step < 0 or fastStep < 0 or (step == 0 and fastStep != 0))
+        finiteScalar(value)
+        finiteScalar(step)
+        finiteScalar(fastStep)
+        c_double edited = _inputDouble(cstring(label), value, step, fastStep, flags)
+        finiteScalar(edited)
+        return edited
     end
 
     func sliderInt(string label, c_int value, c_int low, c_int high) as c_int

@@ -399,6 +399,13 @@ def main():
             cases.update({'test/table.xl': 'ImGui clipped table ok',
                           'test/table_lifetime.xl': 'ImGui table lifetime ok',
                           'test/table_input.xl': 'ImGui table input ok'})
+        if 'test/scalar_types.xl' in metadata['coverage']['tests']:
+            cases.update({'test/scalar_types.xl': 'ImGui ten typed scalar inputs ok',
+                          'test/scalar_steps.xl': 'ImGui exact steps and numeric limits ok',
+                          'test/scalar_lifetime.xl': 'ImGui numeric checks and recovery ok',
+                          'examples/recount.xl': 'A17 counted 25 adjustment 7'})
+        if 'test/desktop_scalar.xl' in metadata['coverage']['tests']:
+            cases['test/desktop_scalar.xl'] = 'ImGui desktop numeric threshold pixels ok'
         if 'test/popup_input.xl' in metadata['coverage']['tests']:
             cases.update({'test/popup_input.xl': 'ImGui item window and background popup input ok',
                           'test/popup_dismiss.xl': 'ImGui outside click and modal blocking ok',

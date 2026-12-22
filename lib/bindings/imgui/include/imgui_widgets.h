@@ -237,6 +237,26 @@ static inline bool xl_imgui_checkbox(const char *label, bool value) {
     return value;
 }
 
+/* InputScalar synchronously edits exact-width storage. Let ImGui choose the
+ * platform-specific integer format and use round-trip precision for reals. */
+#define XL_IMGUI_SCALAR(kind, type, format) \
+static inline type xl_imgui_input_##kind(const char *label, type value, type step, type fast, int flags) { \
+    ImGui_InputScalarEx(label, ImGuiDataType_##kind, &value, \
+                        step ? &step : NULL, fast ? &fast : NULL, format, flags); \
+    return value; \
+}
+XL_IMGUI_SCALAR(S8, ImS8, NULL)
+XL_IMGUI_SCALAR(U8, ImU8, NULL)
+XL_IMGUI_SCALAR(S16, ImS16, NULL)
+XL_IMGUI_SCALAR(U16, ImU16, NULL)
+XL_IMGUI_SCALAR(S32, ImS32, NULL)
+XL_IMGUI_SCALAR(U32, ImU32, NULL)
+XL_IMGUI_SCALAR(S64, ImS64, NULL)
+XL_IMGUI_SCALAR(U64, ImU64, NULL)
+XL_IMGUI_SCALAR(Float, float, "%.9g")
+XL_IMGUI_SCALAR(Double, double, "%.17g")
+#undef XL_IMGUI_SCALAR
+
 static inline int xl_imgui_slider_int(const char *label, int value, int low, int high) {
     ImGui_SliderInt(label, &value, low, high);
     return value;

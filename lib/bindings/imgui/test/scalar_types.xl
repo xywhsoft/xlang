@@ -1,0 +1,45 @@
+import imgui
+
+// Send text through the editor, including an unsigned value above 2^63-1.
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.focus(true)
+        for index in range(10)
+            string sample = ["-300", "299", "-32100", "65432", "-2000000001", "4000000000", "-9007199254740993", "18446744073709551615", "-1.25e2", "1.0000000000000002"][index]
+            for frame in range(4)
+                if frame == 2 then ui.addText(sample) end
+                ui.newFrame(740, 560)
+                ui.beginWindow("Quantity", 520, 360)
+                if frame == 0 then imgui.ImGui_SetKeyboardFocusHereEx(c_int(index)) end
+                auto s8 = ui.inputInt8("S8", 1)
+                auto u8 = ui.inputUInt8("U8", 1)
+                auto s16 = ui.inputInt16("S16", 1)
+                auto u16 = ui.inputUInt16("U16", 1)
+                auto s32 = ui.inputInt32("S32", 1)
+                auto u32 = ui.inputUInt32("U32", 1)
+                auto s64 = ui.inputInt64("S64", 1)
+                auto u64 = ui.inputUInt64("U64", 1)
+                auto small = ui.inputFloat("Float", 1)
+                auto large = ui.inputDouble("Double", 1)
+                if frame == 2 then
+                    if index == 0 then assert s8 == -128 end
+                    if index == 1 then assert u8 == 255 end
+                    if index == 2 then assert s16 == -32100 end
+                    if index == 3 then assert u16 == 65432 end
+                    if index == 4 then assert s32 == -2000000001 end
+                    if index == 5 then assert u32 == 4000000000 end
+                    if index == 6 then assert s64 == -9007199254740993 end
+                    if index == 7 then assert u64 == uint64(0xffffffffffffffff) end
+                    if index == 8 then assert small == -125 end
+                    if index == 9 then assert large > 1 and large == 1.0000000000000002 end
+                end
+                ui.endWindow()
+                ui.render()
+            end
+        end
+    finally
+        ui.close()
+    end
+    println("ImGui ten typed scalar inputs ok")
+end

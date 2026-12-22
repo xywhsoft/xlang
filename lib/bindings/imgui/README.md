@@ -12,6 +12,36 @@ Both examples work without a display. Widgets return the new value. Save it
 for the next frame. Use `imgui.ImGui_IsItemEdited()` immediately after the
 widget to query edits.
 
+## Edit a quantity or measurement
+
+Run `xl run examples/recount.xl` to change a count from 18 to 25. The first
+digit updates only the draft. Pressing Enter applies the adjustment of 7 once.
+
+```xl
+draft = ui.inputInt64("A17 counted", draft)
+if imgui.ImGui_IsItemDeactivatedAfterEdit() then
+    if draft >= 0 and draft <= 100000 then stock = draft end
+    draft = stock
+end
+weight = ui.inputDouble("kg", weight, 0.25, 5)
+```
+
+Use `inputInt8/16/32/64`, `inputUInt8/16/32/64`, `inputFloat` or `inputDouble`
+inside an open window. Keep the returned value for the next frame. A positive
+third argument adds minus and plus buttons. Hold Ctrl to use the optional
+fourth argument for larger steps. Steps must be nonnegative. Use zero for
+both to omit the buttons. The last argument takes ImGui input flags such as
+`ImGuiInputTextFlags_ReadOnly` or `ImGuiInputTextFlags_ParseEmptyRefVal`.
+Query edit status before submitting another widget. Text callbacks, word
+wrapping, hexadecimal mode and `EnterReturnsTrue` raise `ValueError`.
+
+These editors use ImGui's numeric parser. Check application limits before
+committing. For strict validation of every character, including signs and
+out-of-range decimal strings, use a text field and validate the complete
+string. Float and double fields accept scientific notation by default.
+Nonfinite values raise `ValueError`. While editing, correct an overflowing
+number or press Escape to restore the initial text.
+
 ## Edit UTF-8 text
 
 Run `xl run examples/command.xl` to replay a command box without a display.

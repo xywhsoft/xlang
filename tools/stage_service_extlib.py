@@ -300,7 +300,7 @@ def main():
         shutil.copytree(source / 'include', package / 'include')
     if args.name == 'imgui':
         desktop_cases = ('examples/desktop.xl', 'test/desktop.xl', 'test/desktop_clip.xl',
-                         'test/desktop_popup.xl',
+                         'test/desktop_popup.xl', 'test/desktop_scalar.xl',
                          'test/desktop_font_stack.xl', 'test/desktop_font_faces.xl',
                          'test/desktop_fonts.xl', 'test/desktop_font_data.xl',
                          'examples/replenishment.xl', 'examples/palette.xl',
@@ -363,7 +363,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.24.0', 'libusb': '2.20.0', 'pdf': '2.16.0', 'rabbitmq': '2.18.0',
                         'sciter': '2.32.0', 'webview': '2.14.0', 'mysql': '2.25.1', 'glad': '2.1.4',
-                        'imgui': '2.23.0', 'mongodb': '2.37.0', 'jieba': '2.16.0'}
+                        'imgui': '2.24.0', 'mongodb': '2.37.0', 'jieba': '2.16.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.11.0' if glad_profile == 'compatibility' else
                                     '2.7.3' if len(glad_extensions) == 619 else
@@ -503,6 +503,8 @@ def main():
                                               'test/popup_dismiss.xl',
                                               'test/popup_input.xl', 'test/popup_lifetime.xl',
                                               'examples/confirm_dispatch.xl',
+                                              'test/scalar_types.xl', 'test/scalar_steps.xl',
+                                              'test/scalar_lifetime.xl', 'examples/recount.xl',
                                               'test/menu_input.xl', 'test/menu_errors.xl',
                                               'test/shortcuts.xl', 'examples/dispatch_menu.xl',
                                               'test/layout.xl', 'test/layout_errors.xl', 'examples/packing_layout.xl',

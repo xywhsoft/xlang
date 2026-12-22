@@ -1,0 +1,73 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    auto other = imgui.Context()
+    int rejected = 0
+    try
+        ui.inputUInt16("Inactive", 5)
+    catch RuntimeError
+        rejected += 1
+    end
+    ui.newFrame(640, 440)
+    ui.beginWindow("Numbers", 400, 280)
+    try
+        ui.inputDouble("Bad\0Label", 0.0)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.inputInt32("Negative", 1, -1)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.inputUInt64("No button", 1, 0, 10)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.inputFloat("Step", 1, 1, c_float(-0.1))
+    catch ValueError
+        rejected += 1
+    end
+    array<c_int> unsupported = [imgui.ImGuiInputTextFlags_EnterReturnsTrue, imgui.ImGuiInputTextFlags_CallbackEdit, imgui.ImGuiInputTextFlags_CallbackResize, imgui.ImGuiInputTextFlags_WordWrap, imgui.ImGuiInputTextFlags_CharsHexadecimal]
+    for index in range(5)
+        try
+            ui.inputInt8("Flags", 1, 0, 0, unsupported[index])
+        catch ValueError
+            rejected += 1
+        end
+    end
+    other.makeCurrent()
+    assert ui.inputUInt8("Recovered", 243) == 243
+    assert imgui.ImGui_GetFrameCount() == 1
+    ui.endWindow()
+    ui.render()
+    for frame in range(5)
+        if frame == 2 then ui.addText("1e999") end
+        if frame == 3 then ui.key(imgui.ImGuiKey_Escape, true) end
+        if frame == 4 then ui.key(imgui.ImGuiKey_Escape, false) end
+        ui.newFrame(640, 440)
+        ui.beginWindow("Numbers", 400, 280)
+        if frame == 0 then imgui.ImGui_SetKeyboardFocusHere() end
+        try
+            assert ui.inputDouble("Large", 7) == 7
+        catch ValueError
+            assert frame == 2
+            rejected += 1
+        end
+        assert ui.inputFloat("Valid", c_float(-7.25)) == -7.25
+        ui.endWindow()
+        ui.render()
+    end
+    ui.close()
+    other.close()
+    try
+        ui.inputInt64("Closed", 0)
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 12
+    println("ImGui numeric checks and recovery ok")
+end

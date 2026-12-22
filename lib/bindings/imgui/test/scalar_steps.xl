@@ -1,0 +1,56 @@
+import imgui
+
+// Hold Ctrl for a fast increment, then subtract one ordinary step.
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.focus(true)
+        c_float plus = 0
+        c_float minus = 0
+        c_float y = 0
+        c_float locked = 0
+        c_float limit = 0
+        c_float low = 0
+        c_longlong units = 9007199254740993
+        c_ulonglong upper = uint64(0xfffffffffffffff9)
+        c_short lower = -32765
+        for frame in range(23)
+            if frame == 2 then
+                ui.key(imgui.ImGuiMod_Ctrl, true)
+                ui.mousePosition(plus, y)
+            end
+            if frame == 6 then
+                ui.key(imgui.ImGuiMod_Ctrl, false)
+                ui.mousePosition(minus, y)
+            end
+            if frame == 10 then ui.mousePosition(plus, locked) end
+            if frame == 14 then ui.mousePosition(plus, limit) end
+            if frame == 18 then ui.mousePosition(minus, low) end
+            if frame >= 3 and frame < 22 and frame % 4 == 3 then ui.mouseButton(0, true) end
+            if frame >= 4 and frame < 22 and frame % 4 == 0 then ui.mouseButton(0, false) end
+            ui.newFrame(640, 420)
+            ui.beginWindow("Adjustments", 370, 270)
+            units = ui.inputInt64("##count", units, 3, 30)
+            auto edge = imgui.ImGui_GetItemRectMax()
+            c_float height = imgui.ImGui_GetFrameHeight()
+            plus = edge.x - height / 2
+            minus = plus - height - imgui.ImGui_GetStyle().ItemInnerSpacing.x
+            y = edge.y - height / 2
+            assert ui.inputUInt32("##readonly", 41, 1, 10, imgui.ImGuiInputTextFlags_ReadOnly) == 41
+            locked = imgui.ImGui_GetItemRectMax().y - height / 2
+            upper = ui.inputUInt64("##max", upper, 10)
+            limit = imgui.ImGui_GetItemRectMax().y - height / 2
+            lower = ui.inputInt16("##min", lower, 10)
+            low = imgui.ImGui_GetItemRectMax().y - height / 2
+            ui.endWindow()
+            ui.render()
+            if frame == 5 then assert units == 9007199254741023 end
+            if frame >= 9 then assert units == 9007199254741020 end
+            if frame == 16 then assert upper == uint64(0xffffffffffffffff) end
+            if frame == 20 then assert lower == -32768 end
+        end
+    finally
+        ui.close()
+    end
+    println("ImGui exact steps and numeric limits ok")
+end

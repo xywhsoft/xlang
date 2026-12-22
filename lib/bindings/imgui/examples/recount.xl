@@ -1,0 +1,43 @@
+import imgui
+
+// Keep a draft while the operator types. Apply a valid recount once on commit.
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.focus(true)
+        int stock = 18
+        int draft = stock
+        int adjustment = 0
+        int commits = 0
+        for frame in range(7)
+            // A desktop host already supplies the text and Enter key events.
+            if frame == 2 then ui.addText("2") end
+            if frame == 3 then ui.addText("5") end
+            if frame == 4 then ui.key(imgui.ImGuiKey_Enter, true) end
+            if frame == 5 then ui.key(imgui.ImGuiKey_Enter, false) end
+            ui.newFrame(640, 400)
+            if ui.beginWindow("Stock adjustment", 340, 170) then
+                if frame == 0 then imgui.ImGui_SetKeyboardFocusHere() end
+                draft = ui.inputInt64("A17 counted", draft)
+                if imgui.ImGui_IsItemDeactivatedAfterEdit() then
+                    if draft >= 0 and draft <= 100000 then
+                        adjustment = draft - stock
+                        stock = draft
+                        commits += 1
+                    else
+                        draft = stock
+                    end
+                end
+                ui.text("Recorded quantity " + string(stock))
+            end
+            ui.endWindow()
+            ui.render()
+            if frame == 2 then assert draft == 2 and stock == 18 end
+            if frame == 3 then assert draft == 25 and stock == 18 end
+        end
+        assert commits == 1 and stock == 25 and adjustment == 7
+        println("A17 counted", stock, "adjustment", adjustment)
+    finally
+        ui.close()
+    end
+end
