@@ -4927,7 +4927,7 @@ XWORK 与 XLLM-Session 增加版本字符串，XMAIL 补齐长度、行宽和参
 
 [关闭握手范例](../lib/bindings/xws/examples/close_handshake.xl)演示由对端发起关闭，在释放连接后读取两端状态码。连接和回调视图均可调用 `closeStatus()`，快照里只含标志、传输结果和两个状态码。关闭原因字符串仍通过 `withCloseInfo` 读取。判断握手是否完整请检查 `XWS_CONN_CLOSE_CLEAN`。仅凭 TCP 成功结束无法确定收到了对端的关闭帧。
 
-[关闭状态验收](../dev/release-materials/provenance/xrt-ws-close-status-20261222.json)覆盖本端和对端发起的关闭握手、中止、直接断开 TCP 和视图过期。Windows x64 运行 12 次 JIT、12 次独立程序和 4 次共享模块调用。此批尚待 Linux 复验。Windows 静态链接下按值读取三个字段的中位耗时为 1.42 微秒，无额外堆分配。使用回调读取为 8.68 微秒、两次分配。同一程序中的手写 C 对照约 0.12 微秒。
+[关闭状态验收](../dev/release-materials/provenance/xrt-ws-close-status-20261222.json)覆盖本端和对端发起的关闭握手、中止、直接断开 TCP 和视图过期。Windows x64 运行 12 次 JIT、12 次独立程序和 4 次共享模块调用。[Linux x86_64 虚拟机复验](../dev/release-materials/provenance/xrt-ws-close-status-linux-20261222.json)另通过 12 次 JIT、12 次独立程序和 4 次共享模块调用，核对快照、回调和 C 对照。Windows 静态链接下按值读取三个字段的中位耗时为 1.42 微秒，无额外堆分配。使用回调读取为 8.68 微秒、两次分配。同一程序中的手写 C 对照约 0.12 微秒。
 
 ## 2026-12-22 按名字读取邮件字段
 
