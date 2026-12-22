@@ -32,6 +32,10 @@ def signature(attributes, inputs, result):
     if '@c_sync_callback(2,-1,0,"first","mongodb_binding_abi.h")' in attributes:
         assert params in (['void*', 'void*', 'XlBsonRead'], ['void*', 'void*', 'XlTransactionBody'])
         params.append('void*')
+    if '@c_sync_callback(5,-1,-1,"first","mongodb_binding_abi.h")' in attributes:
+        assert params == ['bson_t*', 'bson_array_builder_t*', 'const char*', 'unsigned int',
+                          'unsigned int', 'XlBsonVisitor']
+        params.append('void*')
     if '@c_sync_callback(4,-1,-1,"first","mongodb_binding_abi.h")' in attributes:
         assert params in (['void*', 'void*', 'const char*', 'const char*', 'XlBsonRead'],
                           ['bson_t*', 'bson_array_builder_t*', 'const char*', 'bool', 'XlBsonVisitor'])
@@ -341,6 +345,12 @@ def main():
         if missing:
             raise ValueError(f'Missing BSON array builder imports: {sorted(missing)}')
         report['typedArrayImports'] = sorted(expected)
+    if 'xl_bson_write_binary' in checked:
+        writers = {'bson_append_binary_uninit', 'bson_array_builder_append_binary_uninit'}
+        imported = set(re.findall(r'\bbson_\w+', symbols.decode('utf-8', 'replace')))
+        if not writers <= (names & imported) or 'xl_bson_binary_chunk' not in checked:
+            raise ValueError('Missing BSON binary writer implementation')
+        report['binaryWriterImports'] = sorted(writers)
     if 'xl_bson_write_child' in checked:
         nested = {'bson_append_document_begin', 'bson_append_document_end',
                   'bson_append_array_builder_begin', 'bson_append_array_builder_end',

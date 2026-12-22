@@ -432,6 +432,70 @@ API bool xl_bson_push_decimal(bson_array_builder_t *builder, const char *value)
            bson_array_builder_append_decimal128(builder, &decimal);
 }
 
+static bool publish_array_element(bson_array_builder_t *builder, bson_array_builder_t *one)
+{
+    bson_t result;
+    if (!bson_array_builder_build(one, &result)) return false;
+    bson_iter_t iter;
+    bool ok = bson_iter_init(&iter, &result) && bson_iter_next(&iter) &&
+              bson_array_builder_append_value(builder, bson_iter_value(&iter));
+    bson_destroy(&result);
+    return ok;
+}
+
+typedef struct {
+    uint8_t *bytes;
+    uint32_t left;
+    bool failed;
+} XlBsonDestination;
+
+API bool xl_bson_binary_chunk(void *handle, xbytesview chunk)
+{
+    XlBsonDestination *out = handle;
+    if (!out || out->failed) return false;
+    if (chunk.Size > out->left || (chunk.Size && !chunk.Data)) {
+        out->failed = true;
+        return false;
+    }
+    if (chunk.Size) {
+        memcpy(out->bytes, chunk.Data, chunk.Size);
+        out->bytes += chunk.Size;
+        out->left -= (uint32_t)chunk.Size;
+    }
+    return true;
+}
+
+/* Only a complete, accepted value may leave the temporary BSON. In
+ * particular, never iterate or publish an incompletely filled allocation. */
+API bool xl_bson_write_binary(bson_t *doc, bson_array_builder_t *builder, const char *key,
+                              unsigned int subtype, unsigned int length, XlBsonVisitor fill, void *user)
+{
+    if (!fill || (doc != NULL) == (builder != NULL) || (doc && !key) || subtype > UINT8_MAX)
+        return false;
+    // Type, trailing key NUL, length, subtype and the deprecated inner length.
+    size_t overhead = 7u + (subtype == BSON_SUBTYPE_BINARY_DEPRECATED ? 4u : 0u);
+    size_t key_size = doc ? strlen(key) : 1u;
+    if (key_size > INT_MAX || overhead + key_size + (doc ? doc->len : 5u) + length > INT_MAX)
+        return false;
+    XlBsonDestination out = {.left = length};
+    if (doc) {
+        bson_t field = BSON_INITIALIZER;
+        bool ok = bson_append_binary_uninit(&field, key, (int)key_size, (bson_subtype_t)subtype,
+                                            &out.bytes, length) &&
+                  fill(user, &out) == 1 && !out.failed && !out.left && bson_concat(doc, &field);
+        bson_destroy(&field);
+        return ok;
+    }
+
+    bson_array_builder_t *one = bson_array_builder_new();
+    if (!one) return false;
+    bool ok = bson_array_builder_append_binary_uninit(one, (bson_subtype_t)subtype, &out.bytes, length) &&
+              fill(user, &out) == 1 && !out.failed && !out.left;
+    if (ok) ok = publish_array_element(builder, one);
+    bson_array_builder_destroy(one);
+    return ok;
+}
+
 /* A callback only borrows the active child. Finish it even on cancellation
  * and publish the single completed field or element only on success. */
 API bool xl_bson_write_child(bson_t *doc, bson_array_builder_t *builder, const char *key,
@@ -469,15 +533,7 @@ API bool xl_bson_write_child(bson_t *doc, bson_array_builder_t *builder, const c
         ok = bson_array_builder_append_document_end(one, &child) && accepted == 1;
     }
 
-    bson_t result;
-    if (ok && bson_array_builder_build(one, &result)) {
-        bson_iter_t iter;
-        ok = bson_iter_init(&iter, &result) && bson_iter_next(&iter) &&
-             bson_array_builder_append_value(builder, bson_iter_value(&iter));
-        bson_destroy(&result);
-    } else {
-        ok = false;
-    }
+    if (ok) ok = publish_array_element(builder, one);
     bson_array_builder_destroy(one);
     return ok;
 }

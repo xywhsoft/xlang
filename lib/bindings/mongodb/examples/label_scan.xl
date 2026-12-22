@@ -1,0 +1,22 @@
+import mongodb
+
+// Store each line from a monochrome label scanner in one BSON field.
+func main(...)
+    auto label = mongodb.Document()
+    label.appendString("bin", "A17")
+    label.writeBinary("pixels", 12, func(mongodb.BinarySink sink)
+        sink.write(b"\x01\x01\x00\x01")
+        sink.write(b"\x00\x01\x00\x01")
+        sink.write(b"\x01\x00\x01\x00")
+    end)
+    auto saved = mongodb.Document.fromBytes(label.toBytes())
+    label.close()
+    bytes pixels = saved.requireField("pixels").asBinary()
+    string bin = saved.requireField("bin").asString()
+    saved.close()
+    int marked = 0
+    for i in range(pixels.length)
+        if pixels[i] == 1 then marked += 1 end
+    end
+    println(bin, "label", pixels.length, "pixels", marked, "marked")
+end

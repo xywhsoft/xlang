@@ -173,6 +173,16 @@ export class ArrayBuilder
         _appended(_pushSymbol(self.checked(), value))
     end
 
+    func writeBinary(int size, BinaryWriter fill, int subtype=0)
+        auto handle = self.checked()
+        self.writing = true
+        try
+            BinarySink._fill(null, handle, "", size, subtype, fill)
+        finally
+            self.writing = false
+        end
+    end
+
     func appendBinary(bytes value, int subtype=0)
         if subtype < 0 or subtype > 255 then throw ValueError "BSON subtype must fit in a byte" end
         _appended(_pushBinary(self.checked(), c_uint(subtype), value))

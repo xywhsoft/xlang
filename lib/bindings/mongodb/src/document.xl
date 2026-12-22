@@ -100,6 +100,8 @@ extern "xl_bson_fields_wire" @header("mongodb_binding_abi.h") @no_raise @c_const
 typedef _BsonVisitor = func(point) as c_int
 export typedef DocumentWriter = func(Document)
 export typedef ArrayWriter = func(ArrayBuilder)
+extern "xl_bson_write_binary" @header("mongodb_binding_abi.h") @c_sync_callback(5,-1,-1,"first","mongodb_binding_abi.h") func _writeBinary(_Bson? doc, _ArrayNative? array, string key, c_uint subtype, c_uint length, _BsonVisitor fill) as bool
+extern "xl_bson_binary_chunk" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(1) func _binaryChunk(point handle, bytes chunk) as bool
 extern "xl_bson_write_child" @header("mongodb_binding_abi.h") @c_sync_callback(4,-1,-1,"first","mongodb_binding_abi.h") func _writeChild(_Bson? doc, _ArrayNative? array, string key, bool nestedArray, _BsonVisitor callback) as bool
 export typedef FieldVisitor = func(Fields) as bool
 extern "xl_bson_visit" @header("mongodb_binding_abi.h") @c_const(0) @c_sync_callback(1,-1,-1,"first","mongodb_binding_abi.h") func _visit(_Bson doc, _BsonVisitor callback) as c_int
@@ -135,6 +137,53 @@ extern "xl_bson_nested" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @
 
 func _appended(bool ok)
     if not ok then throw ValueError "Invalid or oversized BSON element" end
+end
+
+export typedef BinaryWriter = func(BinarySink)
+
+export class BinarySink
+    private point destination
+    private int left
+
+    private create(point target, int size)
+        self.destination = target
+        self.left = size
+    end
+
+    func _expire()
+        self.destination = null
+    end
+
+    private func active() as point
+        if self.destination == null then throw RuntimeError "BSON binary output expired" end
+        return self.destination
+    end
+
+    func remaining() as int
+        self.active()
+        return self.left
+    end
+
+    func write(bytes chunk)
+        if not _binaryChunk(self.active(), chunk) then throw ValueError "BSON binary write exceeds the reservation" end
+        self.left -= chunk.length
+    end
+
+    static func _fill(_Bson? doc, _ArrayNative? array, string key, int size, int subtype, BinaryWriter fill)
+        if size < 0 or size > 2147483647 then throw ValueError "Invalid BSON binary size" end
+        if subtype < 0 or subtype > 255 then throw ValueError "BSON subtype must fit in a byte" end
+        _BsonVisitor invoke = func(point target) as c_int
+            auto out = BinarySink(target, size)
+            try
+                fill(out)
+                if out.remaining() != 0 then throw ValueError "Incomplete BSON binary write" end
+                return 1
+            finally
+                out._expire()
+            end
+        end
+        _appended(_writeBinary(doc, array, key, c_uint(subtype), c_uint(size), invoke))
+    end
 end
 
 export class ValidationResult
@@ -511,6 +560,17 @@ export class Document
             _appended(_vectorsFinish(builder, doc, key))
         finally
             _vectorsClose(builder)
+        end
+    end
+
+    func writeBinary(string key, int size, BinaryWriter fill, int subtype=0)
+        _validate(key)
+        auto handle = self.checked()
+        self.writing = true
+        try
+            BinarySink._fill(handle, null, key, size, subtype, fill)
+        finally
+            self.writing = false
         end
     end
 

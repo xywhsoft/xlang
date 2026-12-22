@@ -1,0 +1,106 @@
+import mongodb
+
+func main(...)
+    auto doc = mongodb.Document()
+    doc.appendString("id", "A17")
+    bytes before = doc.toBytes()
+    auto list = mongodb.ArrayBuilder()
+    array<mongodb.BinarySink> retained = []
+    int rejected = 0
+    mongodb.BinaryWriter nothing = func(mongodb.BinarySink sink)
+        throw RuntimeError "Invalid request reached callback"
+    end
+    for n in [-1, 2147483647, 2147483648]
+        try
+            doc.writeBinary("bad", n, nothing)
+        catch ValueError
+            rejected += 1
+        end
+    end
+    try
+        list.writeBinary(1, nothing, 256)
+    catch ValueError
+        rejected += 1
+    end
+    for mode in [0, 1, 2]
+        mongodb.BinaryWriter fill = func(mongodb.BinarySink sink)
+            retained.append(sink)
+            sink.write(b"a")
+            if mode == 1 then
+                try
+                    sink.write(b"bc")
+                catch ValueError
+                    rejected += 1
+                end
+            elseif mode == 2 then
+                sink.write(b"b")
+                throw RuntimeError "Cancel complete field"
+            end
+        end
+        try
+            doc.writeBinary("tag", 2, fill)
+        catch ValueError err
+            assert mode != 2
+            rejected += 1
+        catch RuntimeError err
+            assert mode == 2
+            rejected += 1
+        end
+        try
+            list.writeBinary(2, fill)
+        catch ValueError err
+            assert mode != 2
+            rejected += 1
+        catch RuntimeError err
+            assert mode == 2
+            rejected += 1
+        end
+        assert doc.toBytes() == before
+    end
+    assert rejected == 12 and retained.length == 6
+    doc.writeBinary("scan", 1, func(mongodb.BinarySink sink)
+        retained.append(sink)
+        try
+            doc.close()
+        catch RuntimeError
+            rejected += 1
+        end
+        try
+            doc.appendInt32("busy", 2)
+        catch RuntimeError
+            rejected += 1
+        end
+        sink.write(b"a")
+    end)
+    list.writeBinary(1, func(mongodb.BinarySink sink)
+        retained.append(sink)
+        try
+            list.build()
+        catch RuntimeError
+            rejected += 1
+        end
+        sink.write(b"b")
+    end)
+    assert rejected == 15
+    for sink in retained
+        try
+            sink.write(b"")
+        catch RuntimeError
+            rejected += 1
+        end
+        try
+            sink.remaining()
+        catch RuntimeError
+            rejected += 1
+        end
+    end
+    assert rejected == 31
+    assert doc.requireField("scan").asBinary() == b"a"
+    auto built = list.build()
+    assert built.requireField("0").asBinary() == b"b"
+    assert not built.has("1")
+    built.close()
+    list.close()
+    doc.close()
+    println("MongoDB binary output cancellation ok")
+end

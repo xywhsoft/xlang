@@ -185,6 +185,61 @@ static int write_nested_array(void *user, void *child)
     return *(int *)user;
 }
 
+static int fill_binary(void *user, void *sink)
+{
+    int mode = *(int *)user;
+    uint8_t bytes[] = {1, 0, 255};
+    assert(xl_bson_binary_chunk(sink, (xbytesview){NULL, 0}));
+    assert(xl_bson_binary_chunk(sink, (xbytesview){bytes, 1}));
+    if (mode == 0) return 1;
+    if (mode == 1) {
+        assert(!xl_bson_binary_chunk(sink, (xbytesview){bytes, SIZE_MAX}));
+        assert(!xl_bson_binary_chunk(sink, (xbytesview){bytes + 1, 2}));
+        return 1;
+    }
+    if (mode == 2) {
+        assert(!xl_bson_binary_chunk(sink, (xbytesview){NULL, 2}));
+        return 1;
+    }
+    assert(xl_bson_binary_chunk(sink, (xbytesview){bytes + 1, 2}));
+    if (mode == 3) assert(!xl_bson_binary_chunk(sink, (xbytesview){bytes, 1}));
+    return mode == 4 ? -1 : 1;
+}
+
+static void test_binary_writers(void)
+{
+    bson_t doc = BSON_INITIALIZER;
+    bson_array_builder_t *list = bson_array_builder_new();
+    int action = 5;
+    assert(list && !xl_bson_binary_chunk(NULL, (xbytesview){NULL, 0}));
+    assert(!xl_bson_write_binary(NULL, NULL, "", 0, 3, fill_binary, &action));
+    assert(!xl_bson_write_binary(&doc, list, "b", 0, 3, fill_binary, &action));
+    assert(!xl_bson_write_binary(&doc, NULL, NULL, 0, 3, fill_binary, &action));
+    assert(!xl_bson_write_binary(&doc, NULL, "b", 0, 3, NULL, NULL));
+    assert(!xl_bson_write_binary(&doc, NULL, "b", 256, 3, fill_binary, &action));
+    assert(!xl_bson_write_binary(NULL, list, "", 0, UINT32_MAX, fill_binary, &action));
+    for (action = 0; action <= 5; ++action) {
+        assert(xl_bson_write_binary(&doc, NULL, "b", 2, 3, fill_binary, &action) == (action == 5));
+        assert(xl_bson_write_binary(NULL, list, "", 2, 3, fill_binary, &action) == (action == 5));
+        assert(bson_count_keys(&doc) == (action == 5 ? 1u : 0u));
+    }
+    bson_t *items = xl_bson_array_take(list);
+    bson_array_builder_destroy(list);
+    assert(items && bson_count_keys(items) == 1);
+    for (int i = 0; i < 2; ++i) {
+        bson_iter_t it;
+        assert(bson_iter_init_find(&it, i ? items : &doc, i ? "0" : "b"));
+        bson_subtype_t type;
+        uint32_t size;
+        const uint8_t *data;
+        bson_iter_binary(&it, &type, &size, &data);
+        assert(type == BSON_SUBTYPE_BINARY_DEPRECATED && size == 3 && !memcmp(data, "\x01\0\xff", 3));
+    }
+    bson_destroy(items);
+    bson_destroy(&doc);
+    puts("MongoDB binary reservation and cancellation ok");
+}
+
 static void test_nested_writers(void)
 {
     bson_t destination = BSON_INITIALIZER;
@@ -738,6 +793,7 @@ int mongo_test_ownership(void)
     test_cursor_ownership();
     test_session_defaults();
     test_event_lifetime();
+    test_binary_writers();
     test_nested_writers();
     test_typed_arrays();
     test_field_visits();

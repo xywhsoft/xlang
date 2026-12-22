@@ -1,0 +1,44 @@
+import mongodb
+
+func main(...)
+    auto doc = mongodb.Document()
+    auto items = mongodb.ArrayBuilder()
+    bytes block = b"\x00\xff"
+    for i in range(11)
+        block = block + block
+    end
+    for subtype in [0, 2, 128, 255]
+        mongodb.BinaryWriter fill = func(mongodb.BinarySink sink)
+            assert sink.remaining() == block.length + 2
+            sink.write(b"")
+            sink.write(b"\x03")
+            sink.write(block)
+            assert sink.remaining() == 1
+            sink.write(b"\x04")
+            assert sink.remaining() == 0
+        end
+        doc.writeBinary(string(subtype), block.length + 2, fill, subtype)
+        items.writeBinary(block.length + 2, fill, subtype)
+    end
+    doc.writeBinary("empty", 0, func(mongodb.BinarySink sink)
+        assert sink.remaining() == 0
+        sink.write(b"")
+    end)
+    auto built = items.build()
+    items.close()
+    doc.appendArray("list", built)
+    built.close()
+    auto saved = mongodb.Document.fromBytes(doc.toBytes())
+    doc.close()
+    auto arrayItems = saved.requireField("list").children()
+    for subtype in [0, 2, 128, 255]
+        auto field = saved.requireField(string(subtype))
+        assert arrayItems.next() and int(arrayItems.subtype()) == subtype
+        assert int(field.subtype()) == subtype
+        assert field.asBinary() == b"\x03" + block + b"\x04"
+        assert arrayItems.asBinary() == field.asBinary()
+    end
+    assert not arrayItems.next() and saved.requireField("empty").asBinary() == b""
+    saved.close()
+    println("MongoDB binary writer byte ranges ok")
+end

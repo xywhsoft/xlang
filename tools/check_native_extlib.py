@@ -227,6 +227,10 @@ def main():
                           'test/servers.xl': 'MongoDB server descriptions ok'})
             if os.environ.get('XLANG_MONGODB_REPLICA_SET') == '1':
                 cases['test/write_concern.xl'] = 'MongoDB write concern diagnostics ok'
+        if 'test/binary_writers.xl' in metadata['coverage']['tests']:
+            cases.update({'test/binary_writers.xl': 'MongoDB binary writer byte ranges ok',
+                          'test/binary_rollback.xl': 'MongoDB binary output cancellation ok',
+                          'examples/label_scan.xl': 'A17 label 12 pixels 7 marked'})
         if 'test/nested_writers.xl' in metadata['coverage']['tests']:
             cases.update({'test/nested_writers.xl': 'MongoDB nested document and array writers ok',
                           'test/nested_rollback.xl': 'MongoDB nested writer rollback and lifetime ok',

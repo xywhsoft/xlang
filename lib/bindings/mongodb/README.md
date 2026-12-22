@@ -5,6 +5,20 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 分块写入二进制字段
+
+运行 `xl run examples/label_scan.xl`。扫码器按行提供数据，程序在 BSON 中保存一张
+4 × 3 单色标签，再读回并统计 7 个标记点。这个范例使用内存中的扫描行，无需设备或数据库。
+
+- `Document.writeBinary(key, size, fill, subtype=0)` 和
+  `ArrayBuilder.writeBinary(size, fill, subtype=0)` 接受已知字节总数和同步回调。
+  在回调中用 `BinarySink.write(bytes)` 顺序写入，`remaining()` 查询还需多少字节。
+- 回调期间不能修改或关闭父对象。回调返回时必须恰好填满，零字节字段也会调用一次回调。
+  写入越界、没有填满或回调抛错都不会发布字段，数组下标保持不变。
+  即使在回调内捕获越界异常，本次写入仍会失败。离开回调后不能使用保留的输出对象。
+- libbson 为临时字段分配连续空间。完整写入后再复制到目标，避免构建拼接后的 xlang
+  字节串。峰值内存需要容纳临时字段和目标。请先根据输入来源限制大小。
+
 ## 嵌套写入装箱明细
 
 运行 `xl run examples/pick_list.xl`，把两个库位的明细写进一个 BSON 数组。
