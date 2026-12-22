@@ -1,0 +1,150 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {},
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "3ab4ef54bb176b27321bbc5d75cbd9916968bfe7ea5f0df8b71cb06d6100c162",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "kitSha256": "80d9a363d2fbc4044642e38f9a34aa381f520375623e420f1966489502772e2d",
+    "extlibsSha256": "874a15c366c2bb0a6aefdab36ae1028a44239b03e080ee9d39a86650c2aaedcc",
+    "exampleCounts": {
+      "xacme": {
+        "programs": 8,
+        "support": 0
+      },
+      "xcron": {
+        "programs": 11,
+        "support": 0
+      },
+      "xhttp": {
+        "programs": 89,
+        "support": 0
+      },
+      "xhttp-client": {
+        "programs": 13,
+        "support": 0
+      },
+      "xhttp-policy": {
+        "programs": 19,
+        "support": 0
+      },
+      "xhttp-server": {
+        "programs": 45,
+        "support": 2
+      },
+      "ximap": {
+        "programs": 17,
+        "support": 0
+      },
+      "xjwt": {
+        "programs": 7,
+        "support": 0
+      },
+      "xllm": {
+        "programs": 46,
+        "support": 0
+      },
+      "xllm-session": {
+        "programs": 57,
+        "support": 0
+      },
+      "xmail": {
+        "programs": 22,
+        "support": 0
+      },
+      "xmqtt": {
+        "programs": 44,
+        "support": 2
+      },
+      "xoauth2": {
+        "programs": 8,
+        "support": 0
+      },
+      "xpop3": {
+        "programs": 8,
+        "support": 0
+      },
+      "xredis": {
+        "programs": 40,
+        "support": 1
+      },
+      "xrpc": {
+        "programs": 18,
+        "support": 0
+      },
+      "xrudp": {
+        "programs": 35,
+        "support": 2
+      },
+      "xsmtp": {
+        "programs": 8,
+        "support": 0
+      },
+      "xssh": {
+        "programs": 146,
+        "support": 0
+      },
+      "xtp": {
+        "programs": 26,
+        "support": 0
+      },
+      "xwork": {
+        "programs": 70,
+        "support": 0
+      },
+      "xws": {
+        "programs": 7,
+        "support": 0
+      },
+      "xws-client": {
+        "programs": 6,
+        "support": 1
+      },
+      "xws-group": {
+        "programs": 3,
+        "support": 1
+      },
+      "xws-server": {
+        "programs": 6,
+        "support": 1
+      }
+    },
+    "programs": 759,
+    "support": 10,
+    "checked": 769,
+    "practice": {
+      "jit": 75,
+      "standalone": 75
+    },
+    "starters": {
+      "dynamicJit": 25,
+      "standalone": 50,
+      "sharedModules": 50,
+      "sharedCalls": 100
+    },
+    "nativePairs": 24
+  },
+  "scope": "Isolated Windows x64 kit. XACME uses resident functions. Verified all example files with xl check, three lessons per package in JIT and standalone builds, and a starter per package under explicit linkage and shared module loading. Starter cases overlap the lesson selection. No full execution claim for the remaining examples.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "sweep268/checked/report.json": "b430c3daa9d9d034e96a9e82f27a14fbb144b09501b3b51f7aff424981e89f98",
+    "sweep268/checked.log": "d0b91f77bb5019f9ad7da52acbb905242fce8a8d41a2b51fc2df7f6a1a47ec98",
+    "sweep268/native/report.json": "6c44e48eeeb98a8c18d9654b2428a2d37b389795f9400f66f28f01b014d5b207",
+    "sweep268/native.log": "b4e492978a76a662d3bccb1fbe50baf04adc5dbf61470da1153d584954a240a8",
+    "sweep268/practice/report.json": "7816178c704037f0cb352defc3b428c2b3e521eb3c0c88baed5dd1fd31db071a",
+    "sweep268/practice.log": "e146e25760b8647a51d6a7da787b6bac6764a15c1d292ad108e7760b6afe7f38",
+    "sweep268/shared/report.json": "a97e3b472310bda7054c5856f14138c98a946916f7c2dc31dd120b2478074ca6",
+    "sweep268/shared.log": "4d016a95c186e14f2ec09bc968dde0aee2b6bc0866d818346383a440971782de",
+    "values267/kit-native2/report.json": "53052425a252b1aecb8dd223d40622f7e808ac4afd865747c908e3dd70324555"
+  }
+}
