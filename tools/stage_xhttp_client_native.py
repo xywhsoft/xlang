@@ -13,6 +13,7 @@ from check_xhttp_policy import artifacts
 from check_xjwt import ROOT, binary_imports, run, sha256
 from xrt_native_archive import native_archive
 from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
+from xrt_gcov import add_gcov_option, compile_flags, link_flags
 from stage_xrt_source_package import stage
 
 
@@ -76,7 +77,7 @@ def dependency(root, expected, platform, sdk_sha, consumer="xhttp-client"):
     }
 
 
-def build(package, sdk, dependencies_root, out):
+def build(package, sdk, dependencies_root, out, *, gcov=False):
     out.mkdir(parents=True)
     manifest_path = package / MANIFEST
     manifest = json.loads(manifest_path.read_bytes())
@@ -148,7 +149,7 @@ def build(package, sdk, dependencies_root, out):
                f'#define XHTTP_CLIENT_HOST_SHA256 "{client_sha}"\n')
     shutil.copy2(HOSTED / "contract.h", package / "include/xhttp_client_host.h")
     hosted = out / "xhttp-client-hosted.o"
-    run(["gcc", *flags, "-c", HOSTED / "provider.c", "-o", hosted], out, env)
+    run(["gcc", *flags, *compile_flags(gcov), "-c", HOSTED / "provider.c", "-o", hosted], out, env)
     if missing := xrt_imports(hosted, out, env):
         raise ValueError(f"hosted object still imports XRT directly: {missing}")
 
@@ -162,7 +163,7 @@ def build(package, sdk, dependencies_root, out):
         table = out / "xhttp-client.map"
         write_text(table, "{\n    global:\n" + "".join(f"        {name};\n" for name in exports) + "    local: *;\n};\n")
         link = [f"-Wl,-soname,{image.name}", f"-Wl,--version-script={table}", "-Wl,-z,defs", "-lm"]
-    run(["gcc", "-shared", hosted, *link, "-o", image], out, env)
+    run(["gcc", *link_flags(gcov), "-shared", hosted, *link, "-o", image], out, env)
     peer_images = {row["artifacts"]["dynamic"].name for row in peers.values()}
     if exports_from_binary(image, out, env) != exports or peer_images.intersection(binary_imports(image, out, env, run)):
         raise ValueError("xhttp-client shared image does not have the required ABI and provider resolution")
@@ -212,6 +213,7 @@ def main():
     parser.add_argument("--sdk", type=Path, required=True)
     parser.add_argument("--package-root", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    add_gcov_option(parser)
     args = parser.parse_args()
     root, out = args.package_root.resolve(), args.out.resolve()
     target = root / "xhttp-client"
@@ -222,7 +224,9 @@ def main():
     try:
         with TemporaryDirectory(prefix=".xhttp-client-native-", dir=root) as scratch:
             candidate = stage("xhttp-client", Path(scratch))
-            report = build(candidate, args.sdk.resolve(), root, out)
+            report = build(candidate, args.sdk.resolve(), root, out, gcov=args.gcov)
+            if args.gcov:
+                report["gcov"] = True
             if target.exists() or target.is_symlink():
                 raise FileExistsError(target)
             candidate.rename(target)

@@ -127,7 +127,7 @@ def verify(package, source, sdk_hash, report):
                             sha256=actual[4], manifestSha256=actual[3]))
 
 
-def build_all(inputs, specs, packages, work, xrt, sdk, clang):
+def build_all(inputs, specs, packages, work, xrt, sdk, clang, *, gcov=False):
     """The compiler supplies XACME. Its source package is already in place."""
     graph = {n: entry["dependencies"] for n, entry in sorted(inputs.items())}
     sdk_hash = digest(member(sdk, "xrt.h"))
@@ -141,9 +141,13 @@ def build_all(inputs, specs, packages, work, xrt, sdk, clang):
             raise ValueError(f"portable lock mismatch for {name}")
         out = work / name
         command = builder(name, xrt, sdk, packages, out, clang)
+        if gcov:
+            command.append("--gcov")
         subprocess.run(command, check=True, cwd=ROOT)
         package = packages / name
         report = read(out / ("native-build.json" if name == "xjwt" else "build.json"))
+        if report.get("gcov", False) != gcov:
+            raise ValueError(f"{name} coverage profile mismatch")
         native = verify(package, read(source / "xlang.package.json"), sdk_hash, report)
         products[name] = dict(sha256=digest(package), native=native,
                               examples=len(list((package / "examples").rglob("*.xl"))))

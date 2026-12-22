@@ -13,6 +13,7 @@ from tempfile import TemporaryDirectory
 from check_xjwt import ROOT, run, sha256
 from xrt_native_archive import native_archive
 from stage_xjwt_dynamic import exports_from_binary, undefined_symbols, write_text, xrt_imports
+from xrt_gcov import add_gcov_option, compile_flags, link_flags
 from stage_xrt_source_package import stage
 
 
@@ -32,7 +33,7 @@ def header_contract_sha256(source_sha, headers):
     return hashlib.sha256(material.encode()).hexdigest()
 
 
-def build(package, sdk, host_include, repository, out, *, product, audit, core_records, dependencies=()):
+def build(package, sdk, host_include, repository, out, *, product, audit, core_records, dependencies=(), gcov=False):
     if not re.fullmatch(r"x[a-z0-9]+(?:-[a-z0-9]+)*", product) or package.name != product:
         raise ValueError("unexpected native product name")
     stem = product.replace("-", "_")
@@ -239,7 +240,7 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
             forwarding += ("xerror* xrtErrorBuild(const xerrordesc* desc) { return host_xrtErrorBuild(desc); }\n"
                            "void xrtSetErrorTake(xerror* error) { host_xrtSetErrorTake(error); }\n")
         write_text(provider, code.replace(marker, forwarding + marker))
-    run(["gcc", *flags, "-c", provider, "-o", hosted], out, env)
+    run(["gcc", *flags, *compile_flags(gcov, product), "-c", provider, "-o", hosted], out, env)
     check_peers(hosted)
     if remaining := resident(hosted):
         raise ValueError(f"hosted {product} still references unbound XRT symbols: {remaining}")
@@ -253,7 +254,7 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
         table = out / f"{product}.map"
         write_text(table, "{\n    global:\n" + "".join(f"        {name};\n" for name in shared_exports) + "    local: *;\n};\n")
         link = [f"-Wl,-soname,{image.name}", f"-Wl,--version-script={table}", "-Wl,-z,defs", "-lm"]
-    run(["gcc", "-shared", hosted, *images, *link, "-o", image], out, env)
+    run(["gcc", *link_flags(gcov), "-shared", hosted, *images, *link, "-o", image], out, env)
     if exports_from_binary(image, out, env) != shared_exports:
         raise ValueError(f"the shared image exports a different {product} ABI")
 
@@ -347,6 +348,7 @@ def run_cli(description, product, builder, *, header_dependencies=()):
     parser.add_argument("--xrt", required=True, type=Path)
     parser.add_argument("--package-root", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
+    add_gcov_option(parser)
     args = parser.parse_args()
     root, out = args.package_root.resolve(), args.out.resolve()
     target = root / product
@@ -358,7 +360,9 @@ def run_cli(description, product, builder, *, header_dependencies=()):
     with TemporaryDirectory(prefix=f".{product}-native-", dir=root) as scratch:
         candidate = stage(product, Path(scratch))
         options = {"dependencies": tuple(root / name for name in header_dependencies)} if header_dependencies else {}
-        report = builder(candidate, args.sdk.resolve(), args.host_include.resolve(), args.xrt.resolve(), out, **options)
+        report = builder(candidate, args.sdk.resolve(), args.host_include.resolve(), args.xrt.resolve(), out, gcov=args.gcov, **options)
+        if args.gcov:
+            report["gcov"] = True
         if target.exists() or target.is_symlink():
             raise FileExistsError(target)
         candidate.rename(target)

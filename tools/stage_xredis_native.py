@@ -14,6 +14,7 @@ from xrt_native_archive import native_archive
 from check_xredis import PACKAGE, STREAM_FIELDS, audit, selected
 from xrt_declaration_probe import field_names
 from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
+from xrt_gcov import add_gcov_option, compile_flags, link_flags
 from stage_xrt_source_package import stage
 
 
@@ -39,7 +40,7 @@ def layout(table):
     return "\n".join(lines) + "\n"
 
 
-def build(package, sdk, host_include, repository, out):
+def build(package, sdk, host_include, repository, out, *, gcov=False):
     out.mkdir(parents=True)
     host_header = host_include / "__xl_runtime/xl6_host_xrt.h"
     if host_header.read_text(encoding="utf8") != (ROOT / "src/runtime/xl6_host_xrt.h").read_text(encoding="utf8"):
@@ -99,7 +100,7 @@ def build(package, sdk, host_include, repository, out):
                f'#define XL6_XREDIS_XRT_SHA256 "{xrt_sha}"\n#define XL6_XREDIS_SHA256 "{xredis_sha}"\n')
     shutil.copy2(HOSTED / "contract.h", include / "xredis_host.h")
     hosted = out / "xredis-hosted.o"
-    run(["gcc", *flags, "-c", HOSTED / "provider.c", "-o", hosted], out, env)
+    run(["gcc", *flags, *compile_flags(gcov), "-c", HOSTED / "provider.c", "-o", hosted], out, env)
     if remaining := xrt_imports(hosted, out, env):
         raise ValueError(f"hosted xredis still references unbound XRT symbols: {remaining}")
     image = package / "native" / ("xredis_native.dll" if windows else "libxredis_native.so")
@@ -112,7 +113,7 @@ def build(package, sdk, host_include, repository, out):
         table = out / "xredis.map"
         write_text(table, "{\n    global:\n" + "".join(f"        {name};\n" for name in shared_exports) + "    local: *;\n};\n")
         link = [f"-Wl,-soname,{image.name}", f"-Wl,--version-script={table}", "-Wl,-z,defs", "-lm"]
-    run(["gcc", "-shared", hosted, *link, "-o", image], out, env)
+    run(["gcc", *link_flags(gcov), "-shared", hosted, *link, "-o", image], out, env)
     if exports_from_binary(image, out, env) != shared_exports:
         raise ValueError("the shared image exports a different xredis ABI")
 
@@ -159,6 +160,7 @@ def main():
     parser.add_argument("--xrt", required=True, type=Path)
     parser.add_argument("--package-root", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
+    add_gcov_option(parser)
     args = parser.parse_args()
     root, out = args.package_root.resolve(), args.out.resolve()
     target = root / "xredis"
@@ -169,7 +171,9 @@ def main():
     root.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".xredis-native-", dir=root) as scratch:
         candidate = stage("xredis", Path(scratch))
-        report = build(candidate, args.sdk.resolve(), args.host_include.resolve(), args.xrt.resolve(), out)
+        report = build(candidate, args.sdk.resolve(), args.host_include.resolve(), args.xrt.resolve(), out, gcov=args.gcov)
+        if args.gcov:
+            report["gcov"] = True
         if target.exists() or target.is_symlink():
             raise FileExistsError(target)
         candidate.rename(target)

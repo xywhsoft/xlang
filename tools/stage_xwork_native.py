@@ -4,8 +4,8 @@ from check_xwork import DEPENDENCIES, audit
 from stage_xrt_native import build as build_provider, run_cli
 
 
-def build(package, sdk, host_include, repository, out, *, dependencies):
-    return build_provider(package, sdk, host_include, repository, out, product="xwork", audit=audit,
+def build(package, sdk, host_include, repository, out, *, dependencies, gcov=False):
+    return build_provider(package, sdk, host_include, repository, out, gcov=gcov, product="xwork", audit=audit,
                           core_records={}, dependencies=dependencies)
 
 

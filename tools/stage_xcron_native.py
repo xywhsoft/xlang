@@ -159,8 +159,8 @@ def audit(xrt, sdk, out):
     return result
 
 
-def build(package, sdk, host_include, repository, out):
-    return build_provider(package, sdk, host_include, repository, out, product="xcron", audit=audit, core_records=CORE)
+def build(package, sdk, host_include, repository, out, *, gcov=False):
+    return build_provider(package, sdk, host_include, repository, out, gcov=gcov, product="xcron", audit=audit, core_records=CORE)
 
 
 if __name__ == "__main__":

@@ -12,6 +12,7 @@ from tempfile import TemporaryDirectory
 from check_xjwt import ROOT, binary_imports, run, sha256
 from xrt_native_archive import native_archive
 from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
+from xrt_gcov import add_gcov_option, compile_flags, link_flags
 from stage_xrt_source_package import stage
 
 
@@ -100,7 +101,7 @@ def dependency(root, manifest, sdk_sha, platform):
     return image, archive, vendor, selected["artifact"]["xrtModules"], native["sha256"], variant["native"]["sha256"]
 
 
-def build(package, sdk, xhttp, out):
+def build(package, sdk, xhttp, out, *, gcov=False):
     out.mkdir(parents=True)
     manifest_path = package / MANIFEST
     manifest = json.loads(manifest_path.read_bytes())
@@ -148,7 +149,7 @@ def build(package, sdk, xhttp, out):
                f'#define XHTTP_POLICY_SHA256 "{policy_sha}"\n')
     shutil.copy2(HOSTED / "contract.h", package / "include/xhttp_policy_host.h")
     hosted = out / "xhttp-policy-hosted.o"
-    run(["gcc", *flags, "-c", HOSTED / "provider.c", "-o", hosted], out, env)
+    run(["gcc", *flags, *compile_flags(gcov), "-c", HOSTED / "provider.c", "-o", hosted], out, env)
     if xrt_imports(hosted, out, env):
         raise ValueError("xhttp-policy dynamic object must use the consumer's XRT and xhttp functions")
     image = package / "native" / ("xhttp_policy_native.dll" if windows else "libxhttp_policy_native.so")
@@ -161,7 +162,7 @@ def build(package, sdk, xhttp, out):
         table = out / "xhttp-policy.map"
         write_text(table, "{\n    global:\n" + "".join(f"        {name};\n" for name in exports) + "    local: *;\n};\n")
         link = [f"-Wl,-soname,{image.name}", f"-Wl,--version-script={table}", "-Wl,-z,defs"]
-    run(["gcc", "-shared", hosted, *link, "-o", image], out, env)
+    run(["gcc", *link_flags(gcov), "-shared", hosted, *link, "-o", image], out, env)
     if exports_from_binary(image, out, env) != exports or peer.name in binary_imports(image, out, env, run):
         raise ValueError("xhttp-policy shared image does not have the required native ABI")
 
@@ -212,6 +213,7 @@ def main():
     parser.add_argument("--sdk", type=Path, required=True)
     parser.add_argument("--package-root", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    add_gcov_option(parser)
     args = parser.parse_args()
     root, out = args.package_root.resolve(), args.out.resolve()
     target = root / "xhttp-policy"
@@ -220,7 +222,9 @@ def main():
     try:
         with TemporaryDirectory(prefix=".xhttp-policy-native-", dir=root) as scratch:
             candidate = stage("xhttp-policy", Path(scratch))
-            report = build(candidate, args.sdk.resolve(), root / "xhttp", out)
+            report = build(candidate, args.sdk.resolve(), root / "xhttp", out, gcov=args.gcov)
+            if args.gcov:
+                report["gcov"] = True
             if target.exists() or target.is_symlink():
                 raise FileExistsError(target)
             candidate.rename(target)

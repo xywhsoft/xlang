@@ -4,7 +4,7 @@ from check_xrudp import audit
 from stage_xrt_native import build as build_provider, run_cli
 
 
-def build(package, sdk, host_include, repository, out):
+def build(package, sdk, host_include, repository, out, *, gcov=False):
     core = {
         "xnetaddr": ["Family", "Port", "Scope", "Address"],
         "xatomic32": [], "xatomic64": [],
@@ -21,7 +21,7 @@ def build(package, sdk, host_include, repository, out):
         "xsha256": ["State", "Size", "Buffer", "Guard", "BufferSize"],
         "xhmacsha256": ["Inner", "Outer", "Guard"],
     }
-    return build_provider(package, sdk, host_include, repository, out, product="xrudp", audit=audit, core_records=core)
+    return build_provider(package, sdk, host_include, repository, out, gcov=gcov, product="xrudp", audit=audit, core_records=core)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,6 @@
 """Validate provider selection and packaging without invoking a compiler."""
 
+import argparse
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -8,6 +9,7 @@ from unittest.mock import patch
 
 import stage_xrt_distribution as kit
 import stage_xrt_providers as native
+import xrt_gcov
 
 
 class ProviderTests(unittest.TestCase):
@@ -117,6 +119,37 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(command("xws-group")[-2:], ["--product", "xws-group"])
         self.assertEqual(command("xmqtt")[-2:], ["--static-clang", "clang"])
         self.assertIn("--host-include", command("xwork"))
+
+    def test_coverage_is_opt_in(self):
+        parser = argparse.ArgumentParser()
+        xrt_gcov.add_gcov_option(parser)
+        self.assertFalse(parser.parse_args([]).gcov)
+        self.assertTrue(parser.parse_args(["--gcov"]).gcov)
+        self.assertEqual(xrt_gcov.link_flags(False), [])
+        self.assertEqual(xrt_gcov.link_flags(True), ["--coverage"])
+        for name in set(kit.XRT_BINDINGS) - {"xacme"}:
+            self.assertNotIn("--gcov", native.builder(name, "xrt", self.sdk, "packages", "out", "clang"))
+            self.assertEqual(xrt_gcov.compile_flags(False, name), [])
+            flags = xrt_gcov.compile_flags(True, name)
+            self.assertIn("--coverage", flags)
+            self.assertIn("-fprofile-update=atomic", flags)
+            self.assertEqual("-fno-inline" in flags, name == "xrudp")
+
+    def test_mismatched_coverage_report_rejected_before_assembly(self):
+        for requested in (False, True):
+            with self.subTest(gcov=requested):
+                def fake_run(command, **kwargs):
+                    self.assertEqual("--gcov" in command, requested)
+                    out = command[command.index("--out") + 1]
+                    out.mkdir()
+                    (out / "build.json").write_text('{"gcov": ' + str(not requested).lower() + '}')
+
+                with patch.object(native.subprocess, "run", side_effect=fake_run):
+                    with self.assertRaisesRegex(ValueError, "coverage profile mismatch"):
+                        native.build_all({"xcron": {"dependencies": []}},
+                                         {"xcron": {"sha256": native.digest(native.BINDINGS / "xcron", binding=True)}},
+                                         self.root / "packages", self.root / str(requested), self.root,
+                                         self.sdk, None, gcov=requested)
 
     def test_wrong_mode_or_in_place_build_is_rejected(self):
         for args in ({"mqtt_sdk": self.sdk, "native_sdk": self.sdk},

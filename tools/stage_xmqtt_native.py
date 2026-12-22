@@ -13,6 +13,7 @@ from tempfile import TemporaryDirectory
 from check_xjwt import ROOT, run, sha256
 from xrt_native_archive import native_archive
 from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
+from xrt_gcov import add_gcov_option, compile_flags, link_flags
 from stage_xrt_source_package import stage, tls_server_role_header
 
 
@@ -43,7 +44,7 @@ def write_tls_server_role(package, sdk):
     return {"inputSha256": inputs, "generatedHeaderSha256": sha256(header)}
 
 
-def build_variants(package, sdk, work, static_clang=None):
+def build_variants(package, sdk, work, static_clang=None, *, gcov=False):
     manifest_path = package / "xlang.package.json"
     manifest = json.loads(manifest_path.read_bytes())
     runtime = manifest["artifact"]
@@ -137,7 +138,7 @@ def build_variants(package, sdk, work, static_clang=None):
     write_text(work / "xmqtt_host_slots.inc", "".join(f"XMQTT_HOST_SLOT({name})\n" for name in imports))
     write_text(work / "xmqtt_host_redirects.h", "".join(f"#undef {name}\n#define {name} (*host_{name})\n" for name in imports))
     hosted = work / "xmqtt-hosted.o"
-    run(["gcc", *flags, "-c", HOSTED / "provider.c", "-o", hosted], work, env)
+    run(["gcc", *flags, *compile_flags(gcov), "-c", HOSTED / "provider.c", "-o", hosted], work, env)
     if xrt_imports(hosted, work, env):
         raise ValueError("the shared provider still imports a separate XRT")
     symbols = run(["nm", "-g", "--defined-only", direct], work, env)
@@ -217,7 +218,7 @@ def build_variants(package, sdk, work, static_clang=None):
         spec = work / "xmqtt.map"
         write_text(spec, "{\n    global:\n" + "".join(f"        {name};\n" for name in shared_exports) + "    local: *;\n};\n")
         link = [f"-Wl,-soname,{binary.name}", f"-Wl,--version-script={spec}", "-Wl,-z,defs", "-lm"]
-    run(["gcc", "-shared", hosted, *stack_probe, *link, "-o", binary], work, env)
+    run(["gcc", *link_flags(gcov), "-shared", hosted, *stack_probe, *link, "-o", binary], work, env)
     if exports_from_binary(binary, work, env) != shared_exports:
         raise ValueError("the shared object has an unexpected export table")
 
@@ -287,6 +288,7 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--static-clang", type=Path,
                         help="use Clang with native PE TLS for the Windows static archive")
+    add_gcov_option(parser)
     args = parser.parse_args()
     sdk, root, work = (p.resolve() for p in (args.sdk, args.package_root, args.out))
     try:
@@ -297,7 +299,9 @@ def main():
         work.mkdir(parents=True, exist_ok=False)
         with TemporaryDirectory(prefix=".xmqtt-native-", dir=root) as directory:
             package = stage("xmqtt", Path(directory))
-            report = build_variants(package, sdk, work, args.static_clang.resolve() if args.static_clang else None)
+            report = build_variants(package, sdk, work, args.static_clang.resolve() if args.static_clang else None, gcov=args.gcov)
+            if args.gcov:
+                report["gcov"] = True
             package.rename(target)
         report_path = work / "build.json"
         set_manifest(report_path, report)

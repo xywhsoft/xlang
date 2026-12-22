@@ -12,6 +12,7 @@ from tempfile import TemporaryDirectory
 
 from check_xjwt import PACKAGE, ROOT, run, sha256
 from xrt_native_archive import native_archive
+from xrt_gcov import add_gcov_option, compile_flags, link_flags
 from stage_xrt_source_package import stage
 
 
@@ -82,7 +83,7 @@ def build_static(package, out, manifest, sources, flags, env, platform):
     }
 
 
-def build(package, sdk, out, with_static=False):
+def build(package, sdk, out, with_static=False, *, gcov=False):
     manifest_path = package / "xlang.package.json"
     manifest = json.loads(manifest_path.read_bytes())
     hosted = PACKAGE / "hosted"
@@ -118,7 +119,7 @@ def build(package, sdk, out, with_static=False):
     write_text(package / "include/xjwt_host_header_sha.h", f'#define XJWT_HOST_HEADER_SHA256 "{header_sha256}"\n')
     shutil.copy2(hosted / "xjwt_native_host.h", package / "include/xjwt_native_host.h")
     linked = out / "native-with-host.o"
-    run(["gcc", *flags, "-c", hosted / "native.c", "-o", linked], out, env)
+    run(["gcc", *flags, *compile_flags(gcov), "-c", hosted / "native.c", "-o", linked], out, env)
     if missing := xrt_imports(linked, out, env):
         raise ValueError("unmapped direct XRT references in hosted xjwt: " + ", ".join(missing))
 
@@ -135,7 +136,7 @@ def build(package, sdk, out, with_static=False):
         export_file = out / "xjwt-native.map"
         write_text(export_file, "{\n    global:\n" + "".join(f"        {name};\n" for name in exports) + "    local: *;\n};\n")
         link = [f"-Wl,-soname,{binary.name}", f"-Wl,--version-script={export_file}", "-Wl,-z,defs"]
-    run(["gcc", "-shared", linked, *link, "-o", binary], out, env)
+    run(["gcc", *link_flags(gcov), "-shared", linked, *link, "-o", binary], out, env)
     if exports_from_binary(binary, out, env) != exports:
         raise ValueError("the linked xjwt image exports a different ABI from its declared surface")
 
@@ -190,6 +191,7 @@ def main():
     parser.add_argument("--package-root", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True, help="fresh native build and evidence directory")
     parser.add_argument("--with-static", action="store_true", help="add the matched static archive alternative")
+    add_gcov_option(parser)
     args = parser.parse_args()
     sdk, root, out = args.sdk.resolve(), args.package_root.resolve(), args.out.resolve()
     try:
@@ -200,7 +202,9 @@ def main():
         root.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(prefix=".xjwt-hosted-", dir=root) as scratch:
             temporary = stage("xjwt", Path(scratch))
-            result = build(temporary, sdk, out, args.with_static)
+            result = build(temporary, sdk, out, args.with_static, gcov=args.gcov)
+            if args.gcov:
+                result["gcov"] = True
             temporary.rename(target)
         report = out / "native-build.json"
         write_text(report, json.dumps(result, indent=2) + "\n")

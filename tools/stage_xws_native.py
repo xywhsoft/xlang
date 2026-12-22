@@ -14,6 +14,7 @@ from check_xjwt import ROOT, run, sha256
 from xrt_native_archive import native_archive
 from stage_xhttp_client_native import dependency as http_dependency
 from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
+from xrt_gcov import add_gcov_option, compile_flags, link_flags
 from stage_xrt_source_package import BASELINE, stage
 
 
@@ -72,7 +73,7 @@ def dependencies(root, manifest, platform, sdk_sha):
     return indexed
 
 
-def build(package, sdk, out, root):
+def build(package, sdk, out, root, *, gcov=False):
     out.mkdir(parents=True)
     windows = os.name == "nt"
     platform = "win_x64" if windows else "linux_x64"
@@ -148,7 +149,7 @@ def build(package, sdk, out, root):
         if sha256(probe) != abi_checks["abiContractSha256"]:
             raise ValueError("the xws-server ABI contract changed during staging")
     hosted = out / f"{stem}-hosted.o"
-    run(["gcc", *flags, "-c", hosted_files / "provider.c", "-o", hosted], out, env)
+    run(["gcc", *flags, *compile_flags(gcov), "-c", hosted_files / "provider.c", "-o", hosted], out, env)
     if remaining := xrt_imports(hosted, out, env):
         raise ValueError(f"hosted object still imports XRT: {remaining}")
     image = package / "native" / (f"{stem}_native.dll" if windows else f"lib{stem}_native.so")
@@ -163,7 +164,7 @@ def build(package, sdk, out, root):
         link = [f"-Wl,-soname,{image.name}", f"-Wl,--version-script={table}", "-Wl,-z,defs"]
         if name == "xws-group":
             link.append("-lm")
-    run(["gcc", "-shared", hosted, *link, "-o", image], out, env)
+    run(["gcc", *link_flags(gcov), "-shared", hosted, *link, "-o", image], out, env)
     if exports_from_binary(image, out, env) != exports:
         raise ValueError("xws dynamic provider exposes an unexpected surface")
 
@@ -210,6 +211,7 @@ def main():
     parser.add_argument("--sdk", required=True, type=Path)
     parser.add_argument("--package-root", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
+    add_gcov_option(parser)
     args = parser.parse_args()
     root, out = args.package_root.resolve(), args.out.resolve()
     target = root / args.product
@@ -218,7 +220,9 @@ def main():
     try:
         with TemporaryDirectory(prefix=f".{args.product}-native-", dir=root) as scratch:
             candidate = stage(args.product, Path(scratch))
-            report = build(candidate, args.sdk.resolve(), out, root)
+            report = build(candidate, args.sdk.resolve(), out, root, gcov=args.gcov)
+            if args.gcov:
+                report["gcov"] = True
             if target.exists() or target.is_symlink():
                 raise FileExistsError(target)
             candidate.rename(target)

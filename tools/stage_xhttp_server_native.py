@@ -14,6 +14,7 @@ from check_xjwt import ROOT, binary_imports, run, sha256
 from xrt_native_archive import native_archive
 from stage_xhttp_client_native import dependency
 from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
+from xrt_gcov import add_gcov_option, compile_flags, link_flags
 from stage_xrt_source_package import stage, tls_server_role_header
 
 
@@ -23,7 +24,7 @@ HOSTED = ROOT / "lib/bindings/xhttp-server/hosted"
 BASELINE = ROOT / "dev/release-materials/provenance/xrt-xhttp-server-native-preflight-20261206.json"
 
 
-def build(package, sdk, root, out):
+def build(package, sdk, root, out, *, gcov=False):
     out.mkdir(parents=True)
     manifest_path = package / MANIFEST
     manifest = json.loads(manifest_path.read_bytes())
@@ -85,7 +86,7 @@ def build(package, sdk, root, out):
                f'#define XL6_XHTTP_SERVICE_SHA256 "{server_sha}"\n')
     shutil.copy2(HOSTED / "contract.h", package / "include/xhttp_service_host.h")
     hosted = out / "service-hosted.o"
-    run(["gcc", *flags, "-c", HOSTED / "provider.c", "-o", hosted], out, env)
+    run(["gcc", *flags, *compile_flags(gcov), "-c", HOSTED / "provider.c", "-o", hosted], out, env)
     if remaining := xrt_imports(hosted, out, env):
         raise ValueError(f"hosted object still imports XRT: {remaining}")
     image = package / "native" / ("xhttp_server_native.dll" if windows else "libxhttp_server_native.so")
@@ -98,7 +99,7 @@ def build(package, sdk, root, out):
         table = out / "xhttp-server.map"
         write_text(table, "{\n    global:\n" + "".join(f"        {name};\n" for name in exports) + "    local: *;\n};\n")
         link = [f"-Wl,-soname,{image.name}", f"-Wl,--version-script={table}", "-Wl,-z,defs", "-lm"]
-    run(["gcc", "-shared", hosted, *link, "-o", image], out, env)
+    run(["gcc", *link_flags(gcov), "-shared", hosted, *link, "-o", image], out, env)
     if exports_from_binary(image, out, env) != exports or peer["artifacts"]["dynamic"].name in binary_imports(image, out, env, run):
         raise ValueError("xhttp-server shared provider has unexpected exports or imports")
 
@@ -143,6 +144,7 @@ def main():
     parser.add_argument("--sdk", required=True, type=Path)
     parser.add_argument("--package-root", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
+    add_gcov_option(parser)
     args = parser.parse_args()
     root, out = args.package_root.resolve(), args.out.resolve()
     target = root / NAME
@@ -151,7 +153,9 @@ def main():
     try:
         with TemporaryDirectory(prefix=".xhttp-server-native-", dir=root) as scratch:
             candidate = stage(NAME, Path(scratch))
-            report = build(candidate, args.sdk.resolve(), root, out)
+            report = build(candidate, args.sdk.resolve(), root, out, gcov=args.gcov)
+            if args.gcov:
+                report["gcov"] = True
             if target.exists() or target.is_symlink():
                 raise FileExistsError(target)
             candidate.rename(target)

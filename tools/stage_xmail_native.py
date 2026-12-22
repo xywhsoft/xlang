@@ -13,6 +13,7 @@ from check_xjwt import ROOT, run, sha256
 from xrt_native_archive import native_archive
 from check_xmail_products import PACKAGE, audit, resident_symbols
 from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
+from xrt_gcov import add_gcov_option, compile_flags, link_flags
 from stage_xrt_source_package import stage
 from xrt_declaration_probe import field_name
 
@@ -30,7 +31,7 @@ def layout(table):
     return "\n".join(rows) + "\n"
 
 
-def build(package, sdk, host_include, repository, out):
+def build(package, sdk, host_include, repository, out, *, gcov=False):
     out.mkdir(parents=True)
     host_header = host_include / "__xl_runtime/xl6_host_xrt.h"
     if host_header.read_text(encoding="utf8") != (ROOT / "src/runtime/xl6_host_xrt.h").read_text(encoding="utf8"):
@@ -88,7 +89,7 @@ def build(package, sdk, host_include, repository, out):
     write_text(include / "xmail_layout.inc", layout(json.loads((out / "audit/xmail.json").read_bytes())))
     shutil.copy2(HOSTED / "contract.h", include / "xmail_host.h")
     hosted = out / "xmail-hosted.o"
-    run(["gcc", *flags, "-c", HOSTED / "provider.c", "-o", hosted], out, env)
+    run(["gcc", *flags, *compile_flags(gcov), "-c", HOSTED / "provider.c", "-o", hosted], out, env)
     if remaining := xrt_imports(hosted, out, env):
         raise ValueError(f"hosted xmail still references unbound XRT symbols: {remaining}")
     image = package / "native" / ("xmail_native.dll" if windows else "libxmail_native.so")
@@ -108,7 +109,7 @@ def build(package, sdk, host_include, repository, out):
         table = out / "xmail.map"
         write_text(table, "{\n    global:\n" + "".join(f"        {name};\n" for name in shared_exports) + "    local: *;\n};\n")
         link = [f"-Wl,-soname,{image.name}", f"-Wl,--version-script={table}", "-Wl,-z,defs"]
-    run(["gcc", "-shared", hosted, *link, "-o", image], out, env)
+    run(["gcc", *link_flags(gcov), "-shared", hosted, *link, "-o", image], out, env)
     if exports_from_binary(image, out, env) != shared_exports:
         raise ValueError("the shared image exports a different xmail ABI")
 
@@ -161,6 +162,7 @@ def main():
     parser.add_argument("--xrt", required=True, type=Path)
     parser.add_argument("--package-root", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
+    add_gcov_option(parser)
     args = parser.parse_args()
     root, out = args.package_root.resolve(), args.out.resolve()
     target = root / "xmail"
@@ -171,7 +173,9 @@ def main():
     root.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".xmail-native-", dir=root) as scratch:
         candidate = stage("xmail", Path(scratch))
-        report = build(candidate, args.sdk.resolve(), args.host_include.resolve(), args.xrt.resolve(), out)
+        report = build(candidate, args.sdk.resolve(), args.host_include.resolve(), args.xrt.resolve(), out, gcov=args.gcov)
+        if args.gcov:
+            report["gcov"] = True
         if target.exists() or target.is_symlink():
             raise FileExistsError(target)
         candidate.rename(target)

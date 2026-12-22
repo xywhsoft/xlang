@@ -13,6 +13,7 @@ from check_xjwt import ROOT, run, sha256
 from inventory_xrt_extlibs import BASELINE, inventory
 from xrt_native_archive import native_archive
 from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
+from xrt_gcov import add_gcov_option, compile_flags, link_flags
 from stage_xrt_source_package import stage
 
 
@@ -50,7 +51,7 @@ def verify_exports(header, exports):
         raise ValueError(f"unexpected xhttp API surface: {len(exports)} exports, missing {missing}, extra {extra}")
 
 
-def build(package, sdk, out, *, source_adapters=False):
+def build(package, sdk, out, *, source_adapters=False, gcov=False):
     out.mkdir(parents=True)
     manifest_path = package / "xlang.package.json"
     manifest = json.loads(manifest_path.read_bytes())
@@ -192,7 +193,7 @@ def build(package, sdk, out, *, source_adapters=False):
                f'#define XHTTP_HOST_XRT_SHA256 "{xrt_sha}"\n#define XHTTP_HOST_XHTTP_SHA256 "{xhttp_sha}"\n')
     shutil.copy2(HOSTED / "xhttp_native_host.h", package / "include")
     hosted = out / "xhttp-hosted.o"
-    run(["gcc", *flags, "-c", HOSTED / "provider.c", "-o", hosted], out, env)
+    run(["gcc", *flags, *compile_flags(gcov), "-c", HOSTED / "provider.c", "-o", hosted], out, env)
     if xrt_imports(hosted, out, env):
         raise ValueError("the dynamic provider still imports a separate XRT")
     image = package / "native" / ("xhttp_native.dll" if windows else "libxhttp_native.so")
@@ -205,7 +206,7 @@ def build(package, sdk, out, *, source_adapters=False):
         table = out / "xhttp.map"
         write_text(table, "{\n    global:\n" + "".join(f"        {name};\n" for name in shared_exports) + "    local: *;\n};\n")
         link = [f"-Wl,-soname,{image.name}", f"-Wl,--version-script={table}", "-Wl,-z,defs"]
-    run(["gcc", "-shared", hosted, *link, "-o", image], out, env)
+    run(["gcc", *link_flags(gcov), "-shared", hosted, *link, "-o", image], out, env)
     if exports_from_binary(image, out, env) != shared_exports:
         raise ValueError("the shared image exports a different xhttp ABI")
 
@@ -274,6 +275,7 @@ def main():
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--source-adapters", action="store_true",
                         help="keep C adapters for toolchains that cannot use the matching GCC objects")
+    add_gcov_option(parser)
     args = parser.parse_args()
     root, out = args.package_root.resolve(), args.out.resolve()
     target = root / "xhttp"
@@ -284,7 +286,9 @@ def main():
     root.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".xhttp-native-", dir=root) as scratch:
         candidate = stage("xhttp", Path(scratch))
-        report = build(candidate, args.sdk.resolve(), out, source_adapters=args.source_adapters)
+        report = build(candidate, args.sdk.resolve(), out, source_adapters=args.source_adapters, gcov=args.gcov)
+        if args.gcov:
+            report["gcov"] = True
         if target.exists() or target.is_symlink():
             raise FileExistsError(target)
         candidate.rename(target)
