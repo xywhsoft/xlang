@@ -59,6 +59,8 @@ def check_constants(package, headers, work, compiler, env):
     expected = 214 if 'func _parserMode(' in (package / 'src/stream.xl').read_text(encoding='utf-8') else 208
     if 'func reportEvent(' in (package / 'src/stream.xl').read_text(encoding='utf-8'):
         expected = 253
+    if 'EXTRA_COLOR_AUTO' in (package / 'src/options.xl').read_text(encoding='utf-8'):
+        expected += 3
     if len(checks) != expected:
         raise ValueError(f'Expected {expected} stream, path, tree and diagnostic constants, found {len(checks)}')
     probe = work / 'yaml_constants.c'
@@ -185,6 +187,12 @@ def main():
                 'test/replay.xl': 'YAML event replay ok', 'test/builder.xl': 'YAML document builder ok',
                 'test/file_output.xl': 'YAML file round trip ok',
                 'test/file_output_errors.xl': 'YAML file output guards ok',
+                'test/display_styles.xl': (
+                    'dock: west\ndock: west\n'
+                    '\x1b[1;36mdock\x1b[0m\x1b[35m:\x1b[0m \x1b[1;37mwest\x1b[0m\n'
+                    '\x1b[1;36mdock\x1b[0m\x1b[35m:\x1b[0m\x1b[32m·\x1b[0m'
+                    '\x1b[1;37mwest\x1b[0m\x1b[32m↓\n\x1b[0m'),
+                'test/display_errors.xl': '{"load": 8}\nYAML display bounds and retry ok',
                 'test/descriptor_input.xl': 'YAML pipe reset and retained documents ok',
                 'test/descriptor_errors.xl': '{"item": "valid"}\nYAML descriptor rejection ok',
                 'test/file_modes.xl': 'YAML filename JSON modes and reset ok',
@@ -297,6 +305,7 @@ def main():
              ('examples/pick_list.xl', 'East 3 lines'),
              ('examples/route_schema.xl', 'Stock R-02\nReturn T-17'),
              ('examples/dispatch_plan.xl', 'Dispatch D-17 via west'),
+             ('examples/review_picks.xl', 'B03: 2'),
              ('examples/manifest_pipe.xl', '{"dock": "A17", "units": 24}\n{"dock": "B03", "units": 8}'),
              ('examples/incoming_files.xl', '24 accepted, review return.json'),
              ('examples/route_files.xl', 'north 2\nwest 3\nRoutes 2 stops 5'),
@@ -429,6 +438,7 @@ def main():
                  '-o', faults], work, compiler_env)
             run([faults], work, artifact_env, 'YAML binding allocation failures ok')
             results.append({'case': 'test/allocation_failures.c', 'bridge_allocation_faults': True,
+                            'display_modes': 4, 'display_flush_and_close_faults': True,
                             'descriptor_comparison': True, 'descriptor_lifetime_faults': True,
                             'filename_mode_comparison': True, 'filename_mode_recovery': True,
                             'file_flush_and_close_faults': True, 'resolved_tag_prefix_faults': True,

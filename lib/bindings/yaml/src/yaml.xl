@@ -539,6 +539,14 @@ export class Document
         return _emitTreeBuffer(self.tree(), flags, target)
     end
 
+    // Terminal view. For machine-readable output use emitFd.
+    func display(int fd=1, c_uint flags=0, c_uint extraFlags=EXTRA_COLOR_AUTO)
+        c_int status = _displayTree(self.tree(), yamlDescriptor(fd), flags, extraFlags)
+        if status == -1 then throw ValueError "Invalid YAML display arguments" end
+        if status == -2 then throw RuntimeError "Unable to duplicate the YAML display descriptor" end
+        if status != 0 then throw RuntimeError "Unable to display the YAML document" end
+    end
+
     func emitFd(int fd, c_uint flags=EMIT_DEFAULT)
         c_int status = _emitFd(self.tree(), yamlDescriptor(fd), flags)
         if status == -1 then throw ValueError "Invalid YAML output arguments" end

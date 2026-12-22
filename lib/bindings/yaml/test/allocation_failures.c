@@ -230,6 +230,57 @@ static void check_path_scan(void)
     xl_yaml_close(doc);
 }
 
+static void check_display(void)
+{
+    const char text[] = "load:\n  dock: west\n  units: 6";
+    void *doc = xl_yaml_open(text, sizeof(text) - 1);
+    assert(doc && xl_yaml_valid(doc));
+    struct fy_document *tree = xl_yaml_tree(doc);
+    assert(xl_yaml_display(tree, -1, 0, 0) == -1);
+    assert(xl_yaml_display(tree, 1, FYECF_EXTENDED_CFG, 0) == -1);
+    assert(xl_yaml_display(tree, 1, 0, FYEXCF_OUTPUT_FILE) == -1);
+    const unsigned modes[] = {FYEXCF_COLOR_AUTO, FYEXCF_COLOR_NONE | FYEXCF_VISIBLE_WS,
+        FYEXCF_COLOR_FORCE, FYEXCF_COLOR_FORCE | FYEXCF_VISIBLE_WS};
+    for (unsigned i = 0; i < sizeof(modes) / sizeof(modes[0]); ++i) {
+        FILE *left = fopen("display-adapter.txt", "w+b");
+        FILE *right = fopen("display-sdk.txt", "w+b");
+        assert(left && right);
+        unsigned flags = i ? FYECF_MODE_BLOCK : 0;
+        assert(!xl_yaml_display(tree, descriptor_number(left), flags, modes[i]));
+        // SDK chooses color and extended indicators from its own output file.
+        struct fy_emitter_xcfg cfg = {
+            .cfg.flags = flags | FYECF_EXTENDED_CFG,
+            .xflags = FYEXCF_OUTPUT_FILE | modes[i],
+            .output_fp = right
+        };
+        struct fy_emitter *emitter = fy_emitter_create(&cfg.cfg);
+        assert(emitter && !fy_emit_document(emitter, tree));
+        fy_emitter_destroy(emitter);
+        assert(!fflush(right));
+        assert(!fseek(left, 0, SEEK_SET) && !fseek(right, 0, SEEK_SET));
+        char actual[2048], expected[2048];
+        size_t n = fread(actual, 1, sizeof(actual), left);
+        assert(n > 0 && n < sizeof(actual) && fread(expected, 1, sizeof(expected), right) == n);
+        assert(!memcmp(actual, expected, n));
+        actual[n] = 0;
+        assert((strchr(actual, '\x1b') != NULL) == (i >= 2));
+        assert((strstr(actual, "\xe2\x90\xa3") != NULL) == (i == 3));
+#ifdef XL_YAML_TEST_FILE_FAILURES
+        for (int mode = 1; mode <= 2; ++mode) {
+            assert(!fseek(left, 0, SEEK_SET));
+            flushes = closes = 0;
+            fail_io = mode;
+            assert(xl_yaml_display(tree, descriptor_number(left), flags, modes[i]) == -3);
+            assert(flushes == 1 && closes == 1);
+            fail_io = 0;
+        }
+#endif
+        assert(!fclose(left) && !fclose(right));
+        assert(!remove("display-adapter.txt") && !remove("display-sdk.txt"));
+    }
+    xl_yaml_close(doc);
+}
+
 static void check_descriptors(void)
 {
     const char source[] = "dock: west";
@@ -1883,6 +1934,7 @@ int main(void)
     check_digest_io();
 #endif
     check_path_scan();
+    check_display();
     check_descriptors();
     check_file_output();
     check_filename_modes();

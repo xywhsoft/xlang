@@ -1,0 +1,40 @@
+import yaml
+
+func main(...)
+    auto doc = yaml.parse("load: 8")
+    int rejected = 0
+    try
+        doc.display(-1)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        doc.display(1, 0x80)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        doc.display(1, 0, yaml.EXTRA_COLOR_FORCE | yaml.EXTRA_COLOR_NONE)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        doc.display(1, 0, 0x04)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        doc.display(2147483647)
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 5 and (doc.scalar("/load") ?? "") == "8"
+    doc.display(1, yaml.EMIT_MODE_JSON_ONELINE)
+    doc.close()
+    try
+        doc.display()
+        assert false
+    catch RuntimeError
+        println("YAML display bounds and retry ok")
+    end
+end

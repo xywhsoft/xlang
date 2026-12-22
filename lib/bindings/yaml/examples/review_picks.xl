@@ -1,0 +1,18 @@
+import yaml
+
+// Print just the lines that the picking team needs to recount.
+func main(...)
+    auto list = yaml.parse("A17: {planned: 8, picked: 8}\nB03: {planned: 6, picked: 4}")
+    auto review = yaml.parse("{}")
+    try
+        for bin in ["A17", "B03"]
+            auto line = list.requireNode("/" + bin)
+            int missing = int(line.simpleScalar("planned") ?? "0") - int(line.simpleScalar("picked") ?? "0")
+            if missing > 0 then review.setEntry("", bin, string(missing)) end
+        end
+        review.display(1, yaml.EMIT_MODE_BLOCK)
+    finally
+        review.close()
+        list.close()
+    end
+end

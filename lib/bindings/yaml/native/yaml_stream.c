@@ -203,14 +203,18 @@ static FILE *descriptor_stream(int fd, bool writing)
     return file;
 }
 
-static int emit_and_close(struct fy_document *doc, unsigned flags, FILE *file)
+static int close_output(FILE *file, int rc)
 {
-    if (!file) return -2;
-    int rc = fy_emit_document_to_fp(doc, flags, file);
     // The SDK borrows the stream. A buffered write may only fail at flush or close.
     if (fflush(file) || ferror(file)) rc = -1;
     if (fclose(file)) rc = -1;
     return rc ? -3 : 0;
+}
+
+static int emit_and_close(struct fy_document *doc, unsigned flags, FILE *file)
+{
+    if (!file) return -2;
+    return close_output(file, fy_emit_document_to_fp(doc, flags, file));
 }
 
 XL_YAML_API int xl_yaml_emit_fd(struct fy_document *doc, int fd, unsigned flags)
@@ -994,6 +998,43 @@ static bool valid_output(unsigned flags, unsigned extra)
     const unsigned allowed = FYEXCF_VISIBLE_WS | FYEXCF_EXTENDED_INDICATORS |
                              FYEXCF_INDENTED_SEQ_IN_MAP | FYEXCF_PRESERVE_FLOW_LAYOUT;
     return !(extra & ~allowed) && !(flags & FYECF_EXTENDED_CFG);
+}
+
+XL_YAML_API int xl_yaml_display(struct fy_document *doc, int fd, unsigned flags, unsigned extra)
+{
+    const unsigned color_mask = FYEXCF_COLOR_MASK << FYEXCF_COLOR_SHIFT;
+    unsigned color = extra & color_mask;
+    if (!doc || fd < 0 || !valid_output(flags, extra & ~color_mask) ||
+        (color != FYEXCF_COLOR_AUTO && color != FYEXCF_COLOR_NONE && color != FYEXCF_COLOR_FORCE))
+        return -1;
+    FILE *file = descriptor_stream(fd, true);
+    if (!file) return -2;
+    if (!flags && !extra)
+        return close_output(file, fy_document_default_emit_to_fp(doc, file));
+
+    // The SDK callback borrows both the display settings and the stream
+    // until emitter teardown. In automatic mode inspect the actual target.
+#ifdef _WIN32
+    bool terminal = _isatty(_fileno(file)) != 0;
+#else
+    bool terminal = isatty(fileno(file)) != 0;
+#endif
+    struct fy_emitter_default_output_data display = {
+        .fp = file, .visible = !!(extra & FYEXCF_VISIBLE_WS),
+        .colorize = color == FYEXCF_COLOR_FORCE || (color == FYEXCF_COLOR_AUTO && terminal)
+    };
+    struct fy_emitter_xcfg config = {
+        .cfg = {.flags = flags | FYECF_EXTENDED_CFG,
+                .output = fy_emitter_default_output, .userdata = &display},
+        .xflags = extra | FYEXCF_EXTENDED_INDICATORS,
+    };
+    struct fy_emitter *emitter = fy_emitter_create(&config.cfg);
+    int rc = -1;
+    if (emitter) {
+        rc = fy_emit_document(emitter, doc);
+        fy_emitter_destroy(emitter);
+    }
+    return close_output(file, rc);
 }
 
 static struct fy_emitter *create_output(XlYamlSink *sink, unsigned flags, unsigned extra)

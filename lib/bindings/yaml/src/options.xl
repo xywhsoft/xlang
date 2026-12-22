@@ -1,4 +1,7 @@
 // libfyaml 0.9.6 libfyaml-core.h. FYECF_EXTENDED_CFG requires a larger C struct.
+export const c_uint EXTRA_COLOR_AUTO = 0x0
+export const c_uint EXTRA_COLOR_NONE = 0x1
+export const c_uint EXTRA_COLOR_FORCE = 0x2
 export const c_uint EXTRA_VISIBLE_WS = 0x20
 export const c_uint EXTRA_EXTENDED_INDICATORS = 0x40
 export const c_uint EXTRA_INDENTED_SEQ_IN_MAP = 0x80

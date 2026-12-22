@@ -19,6 +19,9 @@ func main(...)
         assert arena.storePair(b"1", b"2") == 5
         assert arena.storePair(b"", b"3") == 7
         arena.write(header, b"OK")
+        auto beforeDump = arena.snapshot()
+        arena.dump()
+        assert arena.snapshot() == beforeDump
         arena.trim()
         auto saved = arena.snapshot()
         assert saved == b"OKa\0b123" and arena.available() == capacity - 8

@@ -1,0 +1,14 @@
+import yaml
+
+func main(...)
+    auto doc = yaml.parse("dock: west")
+    try
+        // This test captures stdout through a pipe. Automatic mode is plain.
+        doc.display()
+        doc.display(1, yaml.EMIT_MODE_BLOCK, yaml.EXTRA_COLOR_NONE | yaml.EXTRA_VISIBLE_WS)
+        doc.display(1, yaml.EMIT_MODE_BLOCK, yaml.EXTRA_COLOR_FORCE)
+        doc.display(1, yaml.EMIT_MODE_BLOCK, yaml.EXTRA_COLOR_FORCE | yaml.EXTRA_VISIBLE_WS)
+    finally
+        doc.close()
+    end
+end
