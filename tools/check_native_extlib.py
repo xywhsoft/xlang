@@ -84,8 +84,8 @@ def sha256(file):
     return hashlib.sha256(file.read_bytes()).hexdigest()
 
 
-def run(cmd, env, cwd, timeout=60, expected_exit=0, diagnostic=None):
-    result = subprocess.run([str(arg) for arg in cmd], env=env, cwd=cwd, timeout=timeout,
+def run(cmd, env, cwd, timeout=60, expected_exit=0, diagnostic=None, *, stdin=None):
+    result = subprocess.run([str(arg) for arg in cmd], env=env, cwd=cwd, timeout=timeout, input=stdin,
                             capture_output=True, encoding='utf-8', errors='replace')
     if result.returncode != expected_exit or (diagnostic is not None and diagnostic not in result.stderr):
         raise RuntimeError(f'{[str(arg) for arg in cmd]} exited {result.returncode}: '
@@ -93,8 +93,9 @@ def run(cmd, env, cwd, timeout=60, expected_exit=0, diagnostic=None):
     return result.stdout.strip()
 
 
-def check_output(cmd, environ, work, expected, timeout, numeric_lines=0, *, expected_exit=0, diagnostic=None):
-    actual = run(cmd, environ, work, timeout=timeout, expected_exit=expected_exit, diagnostic=diagnostic)
+def check_output(cmd, environ, work, expected, timeout, numeric_lines=0, *, expected_exit=0,
+                 diagnostic=None, stdin=None):
+    actual = run(cmd, environ, work, timeout=timeout, expected_exit=expected_exit, diagnostic=diagnostic, stdin=stdin)
     if numeric_lines:
         lines = actual.splitlines()
         if (len(lines) != numeric_lines + 1 or lines[-1] != expected or

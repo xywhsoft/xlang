@@ -197,6 +197,7 @@ OFFLINE = {
         'recover_stock': 'Stock checkpoint restored 18, original 81',
         'compaction_plan': 'Local compaction retained stock 18',
         'flush_health': 'Dispatch A17 flushed, 0 errors reset',
+        'dispatch_changes': '3 updates for 2 orders',
         'retire_bins': 'Retired 2 bins, B03 stays active',
         'archive_picks': 'Archived B17 with 24 picks',
         'stock_events': 'Stock 18, flushes 3, compaction observed',
@@ -226,6 +227,8 @@ OFFLINE = {
         'route_limits': 'Line 2 column 13 capacity must be positive',
         'dock_manifest': 'Dock 3 unload 72 boxes',
         'slot_manifest': 'Dock A offset 64 Dock B offset 128',
+        'review_picks': 'B03: 2',
+        'manifest_pipe': '{"dock": "A17", "units": 24}\n{"dock": "B03", "units": 8}',
         'incoming_files': '24 accepted, review return.json',
         'keep_latest': 'Kept B21 B02, A17 B03',
         'config_changes': 'north 2\nwest 3',
@@ -383,9 +386,12 @@ def run_offline(cli, root, timeout, selected=None):
             print(f'Checking offline example {name}/{stem}', flush=True)
             jit_dir = work / 'jit'
             jit_dir.mkdir()
-            actual = check_output([cli, 'run', source], jit, jit_dir, expected, timeout)
+            stdin = None
+            if name == 'yaml' and stem == 'manifest_pipe':
+                stdin = 'dock: A17\nunits: 24\n---\ndock: B03\nunits: 8\n'
+            actual = check_output([cli, 'run', source], jit, jit_dir, expected, timeout, stdin=stdin)
             run([cli, 'build', source, '-o', exe], jit, cli.parent, timeout)
-            check_output([exe], aot, work, expected, timeout)
+            check_output([exe], aot, work, expected, timeout, stdin=stdin)
             for env in (jit, aot):
                 if name in ('leveldb', 'rocksdb') and not Path(env['XLANG_KV_PATH']).is_dir():
                     raise RuntimeError(f'{source} did not create its temporary database')
