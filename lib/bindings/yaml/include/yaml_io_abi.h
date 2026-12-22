@@ -51,6 +51,8 @@ void xl_yaml_trees_close(void *writer);
 int xl_yaml_trees_failed(void *writer);
 int xl_yaml_trees_busy(void *writer);
 void *xl_yaml_trees_take(void *writer);
+struct fy_node;
+int xl_yaml_fragment_write(struct fy_node *node, unsigned flags, unsigned extra, XlYamlOutput output, void *context);
 struct fy_document_iterator;
 int xl_yaml_walk_write(struct fy_document_iterator *walk, unsigned flags, unsigned extra, XlYamlOutput output, void *context);
 int xl_yaml_reader_write(void *reader, unsigned flags, unsigned extra, XlYamlOutput output, void *context);

@@ -1,0 +1,35 @@
+import yaml
+
+func verify(yaml.Node node, c_uint mode)
+    bytes actual = b""
+    node.emitFragmentTo(func(c_int kind, yaml.OutputChunk chunk) as c_int
+        actual = actual + chunk.copy
+        return c_int(chunk.length)
+    end, mode)
+    assert actual == string.bytes(node.emit(mode))
+end
+
+func main(...)
+    auto doc = yaml.parse("rack: &loc East\ncopy: *loc\npart: {name: 钢板, bins: [2, 7]}\n")
+    auto root = doc.node()
+    auto part = doc.node("/part")
+    auto name = doc.node("/part/name")
+    auto copy = doc.node("/copy")
+    if root == null or part == null or name == null or copy == null then throw RuntimeError "Missing nodes" end
+    verify(root, yaml.EMIT_DEFAULT)
+    verify(part, yaml.EMIT_MODE_FLOW_ONELINE)
+    verify(part, yaml.EMIT_MODE_JSON_ONELINE)
+    verify(name, yaml.EMIT_DEFAULT)
+    verify(copy, yaml.EMIT_DEFAULT)
+    int colons = 0
+    bytes saved = b""
+    part.emitFragmentTo(func(c_int kind, yaml.OutputChunk chunk) as c_int
+        if kind == yaml.WRITE_INDICATOR_COLON then colons += 1 end
+        saved = saved + chunk.copy
+        return c_int(chunk.length)
+    end, yaml.EMIT_MODE_FLOW_ONELINE, yaml.EXTRA_EXTENDED_INDICATORS)
+    doc.close()
+    assert colons == 2
+    assert saved == string.bytes("{name: 钢板, bins: [2, 7]}")
+    println("YAML raw node fragments ok")
+end

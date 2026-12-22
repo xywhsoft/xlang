@@ -1,0 +1,28 @@
+import yaml
+
+// Write a single packing note without sending the rest of the order.
+func main(...)
+    auto order = yaml.parse("bin: A17\npackages: [4, 5]\noperator: desk-3\n")
+    try
+        auto bin = order.node("/bin")
+        auto packages = order.node("/packages")
+        if bin == null or packages == null then throw RuntimeError "Missing packing data" end
+        bytes note = b"{bin: "
+        yaml.Output send = func(c_int kind, yaml.OutputChunk chunk) as c_int
+            note = note + chunk.copy
+            return c_int(chunk.length)
+        end
+        bin.emitFragmentTo(send)
+        note = note + b", quantities: "
+        packages.emitFragmentTo(send, yaml.EMIT_MODE_FLOW_ONELINE)
+        note = note + b"}"
+        assert note == b"{bin: A17, quantities: [4, 5]}"
+        int total = 0
+        for item in packages.items()
+            total += int(item.scalar() ?? "0")
+        end
+        println(order.scalar("/bin") ?? "", packages.count(), "packages", total, "units")
+    finally
+        order.close()
+    end
+end

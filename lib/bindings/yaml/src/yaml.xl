@@ -600,6 +600,17 @@ export class Document
         end
     end
 
+    func _emitFragment(_NativeNode node, Output output, c_uint flags, c_uint extra)
+        self.life.walks += 1
+        try
+            auto rc = _writeFragment(node, flags, extra, output)
+            if rc == -2 then throw ValueError "YAML fragment callback failed or wrote a partial chunk" end
+            if rc != 0 then throw ValueError "Unable to emit YAML fragment" end
+        finally
+            self.life.walks -= 1
+        end
+    end
+
     func emitTo(Output output, c_uint emitterFlags=0, c_uint extraFlags=0, Node? start=null)
         auto walk = requireWalk(_walkEvents(self.tree(), self.walkRoot(start), c_int(REPLAY_STREAM)))
         self.life.walks += 1

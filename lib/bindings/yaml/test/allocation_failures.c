@@ -298,6 +298,14 @@ static void check_callbacks(void)
     xl_yaml_writer_close(writer);
     assert(!references);
 
+    /* The SDK owns the retained callback after construction, including
+     * destruction before a first document has been started. */
+    writer = xl_yaml_writer_output(0, 0, complete_output, &references, &owner);
+    assert(writer && references == 1);
+    fy_emitter_destroy(writer);
+    assert(!references);
+    assert(xl_yaml_fragment_write(NULL, 0, 0, complete_output, NULL) == -1);
+
     unsigned flags = FYECF_DEFAULT | FYECF_MODE_BLOCK | FYECF_OUTPUT_COMMENTS;
     writer = xl_yaml_writer_output(flags, 0, complete_output, &references, &owner);
     assert(writer && references == 1);

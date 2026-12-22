@@ -358,6 +358,8 @@ doc.close()
 - `Document.walkNodes(visit)` 和 `Node.walkNodes(visit)` 按前序访问根、集合、键和值。别名节点只访问一次。回调返回 `true` 继续，返回 `false` 提前停止，外层调用相应返回是否遍历完成。保留的节点遵循普通节点的失效规则。
 - `walkEvents(visit, scope)` 从当前树回放事件快照。文档默认使用 `REPLAY_STREAM`，含流和文档边界。子树默认使用 `REPLAY_BODY`，只含节点事件。也可指定 `REPLAY_DOCUMENT`，包含文档起止。树上重新生成的事件不保证保留读入时的全部位置和排版。要获取原始标记请用 `Reader.nextEvent()`。
 - `yaml.walkStream([first, second], visit)` 为多份文档生成一组流边界。进入回调前固定文档列表。遍历期间可以递归只读访问，编辑或关闭参与遍历的文档会抛出 `RuntimeError`。回调异常向上传递，并释放当前事件及迭代器。
+- `Node.emitFragmentTo(output, emitterFlags=EMIT_DEFAULT, extraFlags=0)` 用 `fy_emit_node` 直接分块写出节点片段。可在 [装箱备注](examples/packing_note.xl) 中看到如何组合两段配置。输出不添加文档边界或指令，片段中的别名或缩写标签仍可能需要外围文档提供锚点或指令。需要独立文档时用 `emitDocument()`。
+- 回调只在调用期间借用 `OutputChunk`，返回实际写入的字节数。短写或负值会停止转发并抛出 `ValueError`，回调抛出的异常原样传出。失败前已交给接收方的字节不会撤回。回调期间可以读取源文档，不能修改或关闭它。持续输出的 `Writer` 在原生发射器销毁时释放回调引用，缓冲模式仍由 SDK 回收内部缓冲区。
 - `Document.emitTo(output)` 和 `Node.emitTo(output)` 将回放事件交给解析器和输出器，按块调用下方的 `Output` 回调。输出失败前的已写字节可能留在接收方。
 
 ## 逐个令牌读取与复用

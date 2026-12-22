@@ -894,6 +894,20 @@ static struct fy_emitter *create_output(XlYamlSink *sink, unsigned flags, unsign
     return fy_emitter_create(&config.cfg);
 }
 
+/* Raw fragments use the SDK's node emitter, with no document or stream
+ * boundaries. A short write is sticky even when fy_emit_node returns zero. */
+XL_YAML_API int xl_yaml_fragment_write(struct fy_node *node, unsigned flags, unsigned extra,
+                                       XlYamlOutput output, void *context)
+{
+    if (!node) return -1;
+    XlYamlSink sink = {.output = output, .context = context};
+    struct fy_emitter *emitter = create_output(&sink, flags, extra);
+    if (!emitter) return -1;
+    int rc = fy_emit_node(emitter, node);
+    fy_emitter_destroy(emitter);
+    return sink.failed ? -2 : rc;
+}
+
 #include "yaml_tree_writer.inc"
 
 static XlYamlSink *writer_sink(struct fy_emitter *emitter)
@@ -1067,16 +1081,22 @@ XL_YAML_API int xl_yaml_writer_set_log(struct fy_emitter *emitter, void *log)
     return rc;
 }
 
-XL_YAML_API void xl_yaml_writer_close(struct fy_emitter *emitter)
+/* Only the persistent output writer owns its sink. Buffered emitters
+ * already have a libfyaml finalizer and synchronous writes borrow a sink. */
+static void release_writer_output(struct fy_emitter *emitter)
 {
     XlYamlSink *sink = writer_sink(emitter);
+    sink->busy = true;
+    sink->owner.Drop(sink->owner.reference.Data);
+    free(sink);
+}
+
+XL_YAML_API void xl_yaml_writer_close(struct fy_emitter *emitter)
+{
+    if (!emitter || xl_yaml_writer_busy(emitter)) return;
     void *log = xl_yaml_writer_log(emitter);
-    if (emitter) fy_emitter_destroy(emitter);
+    fy_emitter_destroy(emitter);
     xl_yaml_log_close(log);
-    if (sink) {
-        sink->owner.Drop(sink->owner.reference.Data);
-        free(sink);
-    }
 }
 
 XL_YAML_API void *xl_yaml_writer_output(unsigned flags, unsigned extra, XlYamlOutput output,
@@ -1096,6 +1116,7 @@ XL_YAML_API void *xl_yaml_writer_output(unsigned flags, unsigned extra, XlYamlOu
         free(sink);
         return NULL;
     }
+    fy_emitter_set_finalizer(emitter, release_writer_output);
     if (emit_event(emitter, fy_emit_event_create(emitter, FYET_STREAM_START))) {
         xl_yaml_writer_close(emitter);
         return NULL;

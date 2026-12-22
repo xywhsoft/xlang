@@ -1,0 +1,71 @@
+import yaml
+
+func failed(yaml.Node node, int fault)
+    int calls = 0
+    bool stopped = false
+    try
+        node.emitFragmentTo(func(c_int kind, yaml.OutputChunk chunk) as c_int
+            calls += 1
+            if fault == 0 then return -1 end
+            if fault == 1 then return c_int(chunk.length) - 1 end
+            if fault == 2 then return c_int(chunk.length) + 1 end
+            throw RuntimeError "Output offline"
+        end)
+    catch RuntimeError err
+        stopped = fault == 3
+    catch ValueError err
+        stopped = fault != 3
+    end
+    assert stopped and calls == 1
+end
+
+func main(...)
+    auto doc = yaml.parse("bin: &b B21\ncopy: *b\n")
+    auto node = doc.node()
+    if node == null then throw RuntimeError "No label" end
+    for fault in [0, 1, 2, 3]
+        failed(node, fault)
+    end
+    int calls = 0
+    int guards = 0
+    yaml.Output sink = func(c_int kind, yaml.OutputChunk chunk) as c_int
+        calls += 1
+        if calls == 1 then
+            try
+                doc.close()
+            catch RuntimeError
+                guards += 1
+            end
+            try
+                doc.setEntry("", "bin", "invalid")
+            catch RuntimeError
+                guards += 1
+            end
+            assert (doc.scalar("/bin") ?? "") == "B21"
+        end
+        return c_int(chunk.length)
+    end
+    int errors = 0
+    try
+        node.emitFragmentTo(sink, yaml.EMIT_DEFAULT, 1)
+    catch ValueError
+        errors += 1
+    end
+    try
+        node.emitFragmentTo(sink, yaml.EMIT_MODE_JSON_COMPACT)
+    catch ValueError
+        errors += 1
+    end
+    assert errors == 2 and calls == 0
+    node.emitFragmentTo(sink)
+    assert guards == 2 and calls > 1
+    doc.setEntry("", "new", "C15")
+    try
+        node.emitFragmentTo(sink)
+    catch RuntimeError
+        errors += 1
+    end
+    assert errors == 3
+    doc.close()
+    println("YAML fragment write guards ok")
+end
