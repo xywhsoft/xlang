@@ -2781,7 +2781,7 @@ python tools/check_xrt_upgrade.py --xl $xl --upgrade $upgrade --out $newResult -
 
 [Windows 兼容性复验](../dev/release-materials/provenance/xrt-host-preflight-20261222.json)覆盖源码、混合与原生三份套件。原生套件使用 39 个运行时符号和 24 对原生库。复验时保留的旧版运行库缺少 `xl6NetRefFromBytesV1` 和 `xl6ForeignNetDeferViewsV1`，涉及 HTTP 服务端、WebSocket 和 WebSocket 分组。五个范例在旧版副本中均通过静态检查，其中两个在 JIT 链接时报错。请按同一份交付记录选择编译器、运行库、头文件和扩展。
 
-[Windows 常量核验](../dev/release-materials/provenance/xrt-language-constants-20261222.json)覆盖 25 个产品。Windows x64 源码版匹配 2,928 项，原生版与混合版各匹配 3,032 项，启用范围内均无缺项。另有 3 个函数式宏由 C 探针验证。此批尚待 Linux 复验。
+[Windows 常量核验](../dev/release-materials/provenance/xrt-language-constants-20261222.json)覆盖 25 个产品。Windows x64 源码版匹配 2,928 项，原生版与混合版各匹配 3,032 项，启用范围内均无缺项。另有 3 个函数式宏由 C 探针验证。[Linux x86_64 虚拟机复验](../dev/release-materials/provenance/xrt-language-constants-linux-20261222.json)通过相同三种配置，逐包核对声明、常量值与生成的范例摘要。
 
 ```powershell
 python tools/check_xrt_kit_abi.py --xrt D:/git/xrt --sdk $sdkInclude --kit $kit --out $newAbiReport --require-constants --xl $xl
