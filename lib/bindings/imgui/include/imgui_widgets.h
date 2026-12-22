@@ -246,6 +246,11 @@ static inline type xl_imgui_input_##kind(const char *label, type value, type ste
                         step ? &step : NULL, fast ? &fast : NULL, format, flags); \
     return value; \
 } \
+static inline type xl_imgui_vertical_##kind(const char *label, ImVec2 size, type value, \
+                                             type low, type high, int flags) { \
+    ImGui_VSliderScalarEx(label, size, ImGuiDataType_##kind, &value, &low, &high, NULL, flags); \
+    return value; \
+} \
 static inline void *xl_imgui_components_##kind(const char *label, const type *input, int count, \
                                                type step, type fast, int flags) { \
     if (!input || count < 1 || count > INT_MAX / (int)sizeof(type)) return NULL; \

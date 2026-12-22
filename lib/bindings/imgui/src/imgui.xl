@@ -47,6 +47,16 @@ extern "xl_imgui_component_Float" @header("imgui_widgets.h") @no_raise func _com
 extern "xl_imgui_components_Double" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const double*","value") func _componentsDouble(string label, array<c_double> source, int count, c_double step, c_double fast, c_int flags) as point
 extern "xl_imgui_component_Double" @header("imgui_widgets.h") @no_raise func _componentDouble(point values, c_int index) as c_double
 extern "xl_imgui_components_free" @header("imgui_widgets.h") @no_raise func _freeComponents(point values)
+extern "xl_imgui_vertical_S8" @header("imgui_widgets.h") @no_raise func _verticalInt8(string label, ImVec2 size, ImS8 value, ImS8 low, ImS8 high, c_int flags) as ImS8
+extern "xl_imgui_vertical_U8" @header("imgui_widgets.h") @no_raise func _verticalUInt8(string label, ImVec2 size, ImU8 value, ImU8 low, ImU8 high, c_int flags) as ImU8
+extern "xl_imgui_vertical_S16" @header("imgui_widgets.h") @no_raise func _verticalInt16(string label, ImVec2 size, ImS16 value, ImS16 low, ImS16 high, c_int flags) as ImS16
+extern "xl_imgui_vertical_U16" @header("imgui_widgets.h") @no_raise func _verticalUInt16(string label, ImVec2 size, ImU16 value, ImU16 low, ImU16 high, c_int flags) as ImU16
+extern "xl_imgui_vertical_S32" @header("imgui_widgets.h") @no_raise func _verticalInt32(string label, ImVec2 size, ImS32 value, ImS32 low, ImS32 high, c_int flags) as ImS32
+extern "xl_imgui_vertical_U32" @header("imgui_widgets.h") @no_raise func _verticalUInt32(string label, ImVec2 size, ImU32 value, ImU32 low, ImU32 high, c_int flags) as ImU32
+extern "xl_imgui_vertical_S64" @header("imgui_widgets.h") @no_raise func _verticalInt64(string label, ImVec2 size, ImS64 value, ImS64 low, ImS64 high, c_int flags) as ImS64
+extern "xl_imgui_vertical_U64" @header("imgui_widgets.h") @no_raise func _verticalUInt64(string label, ImVec2 size, ImU64 value, ImU64 low, ImU64 high, c_int flags) as ImU64
+extern "xl_imgui_vertical_Float" @header("imgui_widgets.h") @no_raise func _verticalFloat(string label, ImVec2 size, c_float value, c_float low, c_float high, c_int flags) as c_float
+extern "xl_imgui_vertical_Double" @header("imgui_widgets.h") @no_raise func _verticalDouble(string label, ImVec2 size, c_double value, c_double low, c_double high, c_int flags) as c_double
 extern "xl_imgui_slider_int" @header("imgui_widgets.h") @no_raise func _sliderInt(string label, c_int value, c_int low, c_int high) as c_int
 extern "xl_imgui_slider_float" @header("imgui_widgets.h") @no_raise func _sliderFloat(string label, c_float value, c_float low, c_float high) as c_float
 extern "xl_imgui_edit_color" @header("imgui_widgets.h") @no_raise func _editColor(string label, ImVec4 value) as ImVec4
@@ -1761,6 +1771,79 @@ export class Context
         finally
             _freeComponents(data)
         end
+    end
+
+    // VSliderScalar uses the exact native width and does not open a text editor.
+    private func verticalSlider(ImVec2 size, c_int flags, bool invalidBounds)
+        self.selectWindow()
+        finite(size.x)
+        finite(size.y)
+        if size.x <= 0 or size.y <= 0 or size.x >= 2147483648.0 or size.y >= 2147483648.0 then
+            throw ValueError "Expected a positive vertical slider size"
+        end
+        c_int allowed = ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_NoRoundToFormat | ImGuiSliderFlags_NoSpeedTweaks
+        if (flags & allowed) != flags then throw ValueError "Unsupported ImGui vertical slider flags" end
+        if invalidBounds then throw ValueError "Invalid ImGui vertical slider bounds" end
+    end
+
+    func vSliderInt8(string label, ImVec2 size, ImS8 value, ImS8 low, ImS8 high, c_int flags=0) as ImS8
+        self.verticalSlider(size, flags, low > high)
+        return _verticalInt8(cstring(label), size, value, low, high, flags)
+    end
+
+    func vSliderUInt8(string label, ImVec2 size, ImU8 value, ImU8 low, ImU8 high, c_int flags=0) as ImU8
+        self.verticalSlider(size, flags, low > high)
+        return _verticalUInt8(cstring(label), size, value, low, high, flags)
+    end
+
+    func vSliderInt16(string label, ImVec2 size, ImS16 value, ImS16 low, ImS16 high, c_int flags=0) as ImS16
+        self.verticalSlider(size, flags, low > high)
+        return _verticalInt16(cstring(label), size, value, low, high, flags)
+    end
+
+    func vSliderUInt16(string label, ImVec2 size, ImU16 value, ImU16 low, ImU16 high, c_int flags=0) as ImU16
+        self.verticalSlider(size, flags, low > high)
+        return _verticalUInt16(cstring(label), size, value, low, high, flags)
+    end
+
+    func vSliderInt32(string label, ImVec2 size, ImS32 value, ImS32 low, ImS32 high, c_int flags=0) as ImS32
+        self.verticalSlider(size, flags, low > high or low < -1073741824 or high > 1073741823)
+        return _verticalInt32(cstring(label), size, value, low, high, flags)
+    end
+
+    func vSliderUInt32(string label, ImVec2 size, ImU32 value, ImU32 low, ImU32 high, c_int flags=0) as ImU32
+        self.verticalSlider(size, flags, low > high or high > 2147483647)
+        return _verticalUInt32(cstring(label), size, value, low, high, flags)
+    end
+
+    func vSliderInt64(string label, ImVec2 size, ImS64 value, ImS64 low, ImS64 high, c_int flags=0) as ImS64
+        self.verticalSlider(size, flags, low > high or low < -4611686018427387904 or high > 4611686018427387903)
+        return _verticalInt64(cstring(label), size, value, low, high, flags)
+    end
+
+    func vSliderUInt64(string label, ImVec2 size, ImU64 value, ImU64 low, ImU64 high, c_int flags=0) as ImU64
+        self.verticalSlider(size, flags, low > high or high > uint64(9223372036854775807))
+        return _verticalUInt64(cstring(label), size, value, low, high, flags)
+    end
+
+    func vSliderFloat(string label, ImVec2 size, c_float value, c_float low, c_float high, c_int flags=0) as c_float
+        self.verticalSlider(size, flags, low > high or low < -1.70141173e38 or high > 1.70141173e38)
+        finiteScalar(value)
+        finiteScalar(low)
+        finiteScalar(high)
+        c_float edited = _verticalFloat(cstring(label), size, value, low, high, flags)
+        finiteScalar(edited)
+        return edited
+    end
+
+    func vSliderDouble(string label, ImVec2 size, c_double value, c_double low, c_double high, c_int flags=0) as c_double
+        self.verticalSlider(size, flags, low > high or low < -8.9884656743115785e307 or high > 8.9884656743115785e307)
+        finiteScalar(value)
+        finiteScalar(low)
+        finiteScalar(high)
+        c_double edited = _verticalDouble(cstring(label), size, value, low, high, flags)
+        finiteScalar(edited)
+        return edited
     end
 
     func sliderInt(string label, c_int value, c_int low, c_int high) as c_int

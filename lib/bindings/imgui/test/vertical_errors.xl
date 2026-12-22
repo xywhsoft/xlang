@@ -1,0 +1,95 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    auto size = imgui.vec2(80, 150)
+    int rejected = 0
+    try
+        ui.vSliderInt8("Inactive", size, 0, -1, 1)
+    catch RuntimeError
+        rejected += 1
+    end
+    ui.newFrame(580, 390)
+    ui.beginWindow("Checks", 410, 290)
+    try
+        ui.vSliderInt8("Range", size, 0, 1, -1)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.vSliderUInt8("Height", imgui.vec2(40, 0), 0, 0, 1)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.vSliderInt16("Width", imgui.vec2(-2, 70), 0, 0, 1)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.vSliderUInt16("Bad\0label", size, 0, 0, 1)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.vSliderInt32("Minimum", size, 0, -1073741825, 1)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.vSliderInt32("Maximum", size, 0, 0, 1073741824)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.vSliderUInt32("Maximum", size, 0, 0, 2147483648)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.vSliderInt64("Minimum", size, 0, -4611686018427387905, 1)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.vSliderInt64("Maximum", size, 0, 0, 4611686018427387904)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.vSliderUInt64("Maximum", size, 0, 0, uint64(0x8000000000000000))
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.vSliderDouble("Maximum", size, 0, 0, 1.0e308)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.vSliderFloat("Minimum", size, 0, c_float(-2.0e38), 1)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.vSliderFloat("Infinity", size, c_float(1.0e60), 0, 1)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.vSliderFloat("Flags", size, 0, 0, 1, imgui.ImGuiSliderFlags_WrapAround)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.vSliderDouble("Flags", size, 0, 0, 1, 2)
+    catch ValueError
+        rejected += 1
+    end
+    assert rejected == 16
+    assert ui.vSliderInt32("Fixed", size, 3, 3, 3) == 3
+    ui.endWindow()
+    ui.render()
+    ui.close()
+    println("ImGui vertical range guards ok")
+end

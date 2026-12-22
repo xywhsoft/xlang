@@ -12,6 +12,22 @@ Both examples work without a display. Widgets return the new value. Save it
 for the next frame. Use `imgui.ImGui_IsItemEdited()` immediately after the
 widget to query edits.
 
+## Choose a load on a vertical slider
+
+Run `xl run examples/dock_load.xl` without a display. A replayed click fills
+the eight free spaces at Dock 3. The other four pallets stay at Dock 4.
+The example prints `Dock 3 8 pallets 144 trays`.
+
+Use `ui.vSliderUInt16("Dock 3", imgui.vec2(90, 168), pallets, 0, 8)` in a
+window and keep the returned value for the next frame. The other suffixes
+are Int8, UInt8, Int16, Int32, UInt32, Int64, UInt64, Float and Double.
+Each call passes local storage of the selected type to VSliderScalar.
+Use a positive size and ordered bounds. For 32-bit and 64-bit integers and
+floating types Dear ImGui requires each bound to fit in half the native range.
+The optional flags accept Logarithmic, NoRoundToFormat and NoSpeedTweaks.
+The slider uses the upstream numeric display format. Use the typed input
+widgets for exact entry when many distinct values share a screen pixel.
+
 ## Edit several values in one row
 
 Run `xl run examples/carton.xl` to edit the width in a set of three carton

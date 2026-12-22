@@ -411,6 +411,13 @@ def main():
             cases.update({'test/table.xl': 'ImGui clipped table ok',
                           'test/table_lifetime.xl': 'ImGui table lifetime ok',
                           'test/table_input.xl': 'ImGui table input ok'})
+        if 'test/vertical_types.xl' in metadata['coverage']['tests']:
+            cases.update({'test/vertical_types.xl': 'ImGui vertical slider endpoints ok',
+                          'test/vertical_scale.xl': 'ImGui vertical linear and log scales ok',
+                          'test/vertical_errors.xl': 'ImGui vertical range guards ok',
+                          'examples/dock_load.xl': 'Dock 3 8 pallets 144 trays'})
+        if 'test/desktop_vertical.xl' in metadata['coverage']['tests']:
+            cases['test/desktop_vertical.xl'] = 'ImGui desktop vertical grab pixels ok'
         if 'test/component_types.xl' in metadata['coverage']['tests']:
             cases.update({'test/component_types.xl': 'ImGui component widths and independent values ok',
                           'test/component_steps.xl': 'ImGui component steps and read only ok',

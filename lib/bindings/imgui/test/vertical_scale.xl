@@ -1,0 +1,42 @@
+import imgui
+
+// Compare the midpoint of two scales, then keep a count that cannot
+// round-trip through double. Zero movement must preserve the integer.
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.focus(true)
+        auto size = imgui.vec2(100, 180)
+        c_float x = 0
+        c_float y = 0
+        for index in range(2)
+            c_double value = 1
+            c_int flags = imgui.ImGuiSliderFlags_NoRoundToFormat | imgui.ImGuiSliderFlags_NoSpeedTweaks
+            if index == 1 then flags = flags | imgui.ImGuiSliderFlags_Logarithmic end
+            for frame in range(7)
+                if frame == 2 then ui.mousePosition(x, y) end
+                if frame == 3 then ui.mouseButton(0, true) end
+                if frame == 4 then ui.mouseButton(0, false) end
+                ui.newFrame(580, 390)
+                ui.beginWindow("Scales", 410, 290)
+                value = ui.vSliderDouble("##scale", size, value, 1, 100, flags)
+                auto origin = imgui.ImGui_GetItemRectMin()
+                x = origin.x + size.x / 2
+                y = origin.y + size.y / 2
+                ui.sameLine()
+                auto serial = ui.vSliderUInt64("##serial", size, 9007199254740993, 9007199254740990, 9007199254740999)
+                assert serial == 9007199254740993 and not imgui.ImGui_IsItemEdited()
+                ui.endWindow()
+                ui.render()
+            end
+            if index == 0 then
+                assert value == 50.5
+            else
+                assert value > 9.99 and value < 10.01
+            end
+        end
+    finally
+        ui.close()
+    end
+    println("ImGui vertical linear and log scales ok")
+end

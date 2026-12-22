@@ -1,0 +1,34 @@
+import imgui
+
+// Split 12 pallets between two docks. Dock 3 has eight free spaces.
+// Replay a click at its upper limit and recompute the other dock's load.
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.focus(true)
+        auto size = imgui.vec2(90, 168)
+        imgui.ImU16 pallets = 4
+        c_float x = 0
+        c_float y = 0
+        for frame in range(6)
+            if frame == 2 then ui.mousePosition(x, y) end
+            if frame == 3 then ui.mouseButton(0, true) end
+            if frame == 4 then ui.mouseButton(0, false) end
+            ui.newFrame(540, 420)
+            if ui.beginWindow("Dispatch 12 pallets", 350, 305) then
+                pallets = ui.vSliderUInt16("Dock 3", size, pallets, 0, 8)
+                auto origin = imgui.ImGui_GetItemRectMin()
+                x = origin.x + size.x / 2
+                y = origin.y + 2
+                ui.text("Dock 3 trays " + string(int(pallets) * 18))
+                ui.text("Dock 4 pallets " + string(12 - int(pallets)))
+            end
+            ui.endWindow()
+            ui.render()
+        end
+        assert pallets == 8
+        println("Dock 3", pallets, "pallets", int(pallets) * 18, "trays")
+    finally
+        ui.close()
+    end
+end

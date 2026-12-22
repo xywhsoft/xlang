@@ -1,0 +1,44 @@
+import imgui
+
+// Sample the rail itself, away from its centered text.
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.openDesktop(510, 390, "Pallet limit", false)
+        ui.focus(true)
+        auto size = imgui.vec2(100, 170)
+        imgui.ImU16 count = 0
+        c_float x = 0
+        c_float y = 0
+        for frame in range(7)
+            if frame > 0 then ui.mousePosition(x, y) end
+            if frame == 3 then ui.mouseButton(0, true) end
+            if frame == 5 then ui.mouseButton(0, false) end
+            assert ui.desktopFrame()
+            ui.beginWindow("Load", 320, 270)
+            auto rail = imgui.vec4(0, 0, 1, 1)
+            auto handle = imgui.vec4(0, 1, 0, 1)
+            imgui.ImGui_PushStyleColorImVec4(imgui.ImGuiCol_FrameBg, rail)
+            imgui.ImGui_PushStyleColorImVec4(imgui.ImGuiCol_FrameBgActive, rail)
+            imgui.ImGui_PushStyleColorImVec4(imgui.ImGuiCol_FrameBgHovered, rail)
+            imgui.ImGui_PushStyleColorImVec4(imgui.ImGuiCol_SliderGrab, handle)
+            imgui.ImGui_PushStyleColorImVec4(imgui.ImGuiCol_SliderGrabActive, handle)
+            count = ui.vSliderUInt16("Pallets", size, count, 0, 8)
+            imgui.ImGui_PopStyleColorEx(5)
+            auto origin = imgui.ImGui_GetItemRectMin()
+            x = origin.x + 12
+            y = origin.y + 8
+            ui.endWindow()
+            ui.drawDesktop()
+            auto snap = ui.drawSnapshot()
+            int top = ui.desktopPixel(int(x * snap.scaleX), int(y * snap.scaleY))
+            int bottom = ui.desktopPixel(int(x * snap.scaleX), int((origin.y + size.y - 8) * snap.scaleY))
+            if frame == 2 then assert count == 0 and top == 0x0000ff and bottom == 0x00ff00 end
+            if frame >= 3 then assert count == 8 and top == 0x00ff00 and bottom == 0x0000ff end
+            ui.presentDesktop()
+        end
+    finally
+        ui.close()
+    end
+    println("ImGui desktop vertical grab pixels ok")
+end

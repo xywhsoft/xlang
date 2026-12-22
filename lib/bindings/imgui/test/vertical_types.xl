@@ -1,0 +1,80 @@
+import imgui
+
+// Activate every native type, aiming beyond each end of the usable rail.
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.focus(true)
+        auto size = imgui.vec2(160, 180)
+        c_float x = 0
+        c_float y = 0
+        for index in range(10)
+            for frame in range(8)
+                if frame == 2 then ui.mousePosition(x, y + 1) end
+                if frame == 3 then ui.mouseButton(0, true) end
+                if frame == 5 then ui.mousePosition(x, y + size.y - 1) end
+                if frame == 6 then ui.mouseButton(0, false) end
+                ui.newFrame(620, 440)
+                ui.beginWindow("Rails", 400, 310)
+                if index == 0 then
+                    auto result = ui.vSliderInt8("##railS8", size, 1, -128, 127)
+                    if frame == 3 then assert result == 127 and imgui.ImGui_IsItemEdited() end
+                    if frame == 5 then assert result == -128 and imgui.ImGui_IsItemEdited() end
+                end
+                if index == 1 then
+                    auto result = ui.vSliderUInt8("##railU8", size, 1, 0, 255)
+                    if frame == 3 then assert result == 255 and imgui.ImGui_IsItemEdited() end
+                    if frame == 5 then assert result == 0 and imgui.ImGui_IsItemEdited() end
+                end
+                if index == 2 then
+                    auto result = ui.vSliderInt16("##railS16", size, 1, -32768, 32767)
+                    if frame == 3 then assert result == 32767 and imgui.ImGui_IsItemEdited() end
+                    if frame == 5 then assert result == -32768 and imgui.ImGui_IsItemEdited() end
+                end
+                if index == 3 then
+                    auto result = ui.vSliderUInt16("##railU16", size, 1, 0, 65535)
+                    if frame == 3 then assert result == 65535 and imgui.ImGui_IsItemEdited() end
+                    if frame == 5 then assert result == 0 and imgui.ImGui_IsItemEdited() end
+                end
+                if index == 4 then
+                    auto result = ui.vSliderInt32("##railS32", size, 1, -1073741824, 1073741823)
+                    if frame == 3 then assert result == 1073741823 and imgui.ImGui_IsItemEdited() end
+                    if frame == 5 then assert result == -1073741824 and imgui.ImGui_IsItemEdited() end
+                end
+                if index == 5 then
+                    auto result = ui.vSliderUInt32("##railU32", size, 1, 0, 2147483647)
+                    if frame == 3 then assert result == 2147483647 and imgui.ImGui_IsItemEdited() end
+                    if frame == 5 then assert result == 0 and imgui.ImGui_IsItemEdited() end
+                end
+                if index == 6 then
+                    auto result = ui.vSliderInt64("##railS64", size, 1, -4611686018427387904, 4611686018427387903)
+                    if frame == 3 then assert result == 4611686018427387903 and imgui.ImGui_IsItemEdited() end
+                    if frame == 5 then assert result == -4611686018427387904 and imgui.ImGui_IsItemEdited() end
+                end
+                if index == 7 then
+                    auto result = ui.vSliderUInt64("##railU64", size, 1, 0, uint64(9223372036854775807))
+                    if frame == 3 then assert result == uint64(9223372036854775807) and imgui.ImGui_IsItemEdited() end
+                    if frame == 5 then assert result == 0 and imgui.ImGui_IsItemEdited() end
+                end
+                if index == 8 then
+                    auto result = ui.vSliderFloat("##railFloat", size, 1, c_float(-23.25), c_float(75.5))
+                    if frame == 3 then assert result == 75.5 and imgui.ImGui_IsItemEdited() end
+                    if frame == 5 then assert result == -23.25 and imgui.ImGui_IsItemEdited() end
+                end
+                if index == 9 then
+                    auto result = ui.vSliderDouble("##railDouble", size, 1, -23.25, 75.5)
+                    if frame == 3 then assert result == 75.5 and imgui.ImGui_IsItemEdited() end
+                    if frame == 5 then assert result == -23.25 and imgui.ImGui_IsItemEdited() end
+                end
+                auto origin = imgui.ImGui_GetItemRectMin()
+                x = origin.x + size.x / 2
+                y = origin.y
+                ui.endWindow()
+                ui.render()
+            end
+        end
+    finally
+        ui.close()
+    end
+    println("ImGui vertical slider endpoints ok")
+end
