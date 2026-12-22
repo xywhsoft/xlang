@@ -1,0 +1,28 @@
+import mongodb
+
+// Triage recorded failures at handover. No write is replayed by this report.
+func main(...)
+    array<string> failures = [
+        "{\"code\":112,\"errorLabels\":[\"TransientTransactionError\"]}",
+        "{\"code\":91,\"errorLabels\":[\"UnknownTransactionCommitResult\"]}",
+        "{\"code\":11000,\"errmsg\":\"duplicate order\",\"note\":\"TransientTransactionError\"}"
+    ]
+    int confirm = 0
+    int rerun = 0
+    int review = 0
+    for raw in failures
+        auto failure = mongodb.Document(raw)
+        try
+            if failure.hasErrorLabel("UnknownTransactionCommitResult") then
+                confirm += 1
+            elseif failure.hasErrorLabel("TransientTransactionError") then
+                rerun += 1
+            else
+                review += 1
+            end
+        finally
+            failure.close()
+        end
+    end
+    println("Check commit", confirm, "retry transaction", rerun, "review", review)
+end

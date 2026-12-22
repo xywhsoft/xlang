@@ -1,0 +1,34 @@
+import mongodb
+
+func main(...)
+    auto reply = mongodb.Document("{\"errorLabels\":[5,null,\"RetryableWriteError\",false,\"复核\",\"\"]}")
+    try
+        assert reply.hasErrorLabel("RetryableWriteError")
+        assert reply.hasErrorLabel("复核") and reply.hasErrorLabel("")
+        assert not reply.hasErrorLabel("retryablewriteerror")
+        assert not reply.hasErrorLabel("Retryable") and not reply.hasErrorLabel("5")
+        assert not reply.hasErrorLabel("false") and not reply.hasErrorLabel("null")
+    finally
+        reply.close()
+    end
+
+    auto record = mongodb.Document("{\"errorLabels\":{\"primary\":\"TransientTransactionError\"}}")
+    assert record.hasErrorLabel("TransientTransactionError")
+    record.close()
+
+    auto message = mongodb.Document("{\"errmsg\":\"retry\",\"detail\":{\"errorLabels\":[\"retry\"]}}")
+    assert not message.hasErrorLabel("retry")
+    message.close()
+    auto scalar = mongodb.Document("{\"errorLabels\":\"retry\"}")
+    assert not scalar.hasErrorLabel("retry")
+    scalar.close()
+
+    auto raw = mongodb.Document()
+    raw.writeArray("errorLabels", func(mongodb.ArrayBuilder labels)
+        labels.appendString("prefix\0suffix")
+    end)
+    assert raw.hasErrorLabel("prefix")
+    assert not raw.hasErrorLabel("suffix")
+    raw.close()
+    println("MongoDB driver error label semantics ok")
+end

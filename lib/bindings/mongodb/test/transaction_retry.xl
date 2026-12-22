@@ -1,5 +1,9 @@
 import mongodb
 
+class FirstConflict
+    mongodb.Reply? reply
+end
+
 // A second client invalidates a snapshot. The first insert must disappear
 // when the driver retries the transaction on a fresh snapshot.
 func main(...)
@@ -17,6 +21,7 @@ func main(...)
         settings.setMaxCommitTimeMs(10000)
         int attempts = 0
         int conflicts = 0
+        auto first = FirstConflict()
         auto result = session.withTransaction(func(mongodb.Connection tx) as mongodb.Reply
             attempts += 1
             assert attempts <= 4 and tx.inTransaction()
@@ -33,12 +38,18 @@ func main(...)
             auto sale = changes.updateOne("{\"_id\":1}", "{\"$inc\":{\"stock\":-1}}")
             if attempts == 1 then
                 assert sale.errorCode == 112
-                assert string.indexOf(sale.errorDocument ?? "", "TransientTransactionError") >= 0
+                assert sale.hasErrorLabel("TransientTransactionError")
+                assert not sale.hasErrorLabel("UnknownTransactionCommitResult")
+                first.reply = sale
                 conflicts += 1
             end
             return sale
         end, settings)
         assert attempts == 2 and conflicts == 1
+        auto conflict = first.reply
+        if conflict == null then throw RuntimeError "Expected a saved write conflict" end
+        assert conflict.hasErrorLabel("TransientTransactionError")
+        assert not result.hasErrorLabel("TransientTransactionError")
         assert result.ok() and result.document != null and result.errorDocument == null
         assert session.transactionState() == mongodb.MONGOC_TRANSACTION_COMMITTED
         assert rows.countDocuments().count == 2

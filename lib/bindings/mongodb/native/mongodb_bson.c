@@ -179,6 +179,11 @@ API void *xl_bson_json(const bson_t *doc, bool relaxed)
     return relaxed ? bson_as_relaxed_extended_json(doc, NULL) : bson_as_canonical_extended_json(doc, NULL);
 }
 
+API bool xl_mongo_error_has_label(const bson_t *reply, const char *label)
+{
+    return reply && label && mongoc_error_has_label(reply, label);
+}
+
 API void *xl_bson_json_options(const bson_t *doc, unsigned int mode, int limit, bool array)
 {
     if (!doc || mode > BSON_JSON_MODE_RELAXED || limit < BSON_MAX_LEN_UNLIMITED) return NULL;

@@ -68,6 +68,7 @@ xbytesview xl_bson_utf8_encode(int64_t code);
 bson_t *xl_bson_copy_excluding(const bson_t *, const bson_t *);
 bson_t *xl_bson_decode(xbytesview);
 xbytesview xl_bson_wire(const bson_t *);
+bool xl_mongo_error_has_label(const bson_t *, const char *);
 void *xl_bson_json_options(const bson_t *, unsigned int, int, bool);
 int xl_bson_validate_document(const bson_t *, unsigned int, unsigned int *, unsigned int *, unsigned int *, void **);
 int xl_bson_validate_bytes(xbytesview, unsigned int, unsigned int *, unsigned int *, unsigned int *, void **);

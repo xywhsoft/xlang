@@ -57,6 +57,7 @@ extern "xl_bson_parse" @header("mongodb_binding_abi.h") @no_raise @c_span(0,"con
 extern "xl_bson_copy_excluding" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_const(1) func _copyExcluding(_Bson source, _Bson? keys) as _Bson?
 extern "xl_bson_decode" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(0) func _decodeDoc(bytes wire) as _Bson?
 extern "xl_bson_wire" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_result("bytes_view") func _wire(_Bson doc) as bytes
+extern "xl_mongo_error_has_label" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _hasErrorLabel(_Bson reply, string label) as bool
 extern "xl_bson_json_options" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _jsonOptions(_Bson doc, c_uint mode, c_int limit, bool arrayRoot) as point
 extern "xl_bson_validate_document" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_outputs(-1,2,3,4,5) func _validateDocument(_Bson doc, c_uint flags) as (c_int,c_uint,c_uint,c_uint,point)
 extern "xl_bson_validate_bytes" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(0) @c_outputs(-1,2,3,4,5) func _validateBytes(bytes wire, c_uint flags) as (c_int,c_uint,c_uint,c_uint,point)
@@ -361,6 +362,11 @@ export class Document
 
     func size() as c_uint
         return _keys(self.checked())
+    end
+
+    func hasErrorLabel(string label) as bool
+        _validate(label)
+        return _hasErrorLabel(self.checked(), label)
     end
 
     func has(string key) as bool

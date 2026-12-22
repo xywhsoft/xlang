@@ -5,6 +5,21 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 按错误标签分流
+
+[交接复核](examples/retry_review.xl)离线读取三份操作结果，区分需要核对提交、
+重新执行事务和人工复核的记录。它只统计分类，不会重放写入。
+
+- `Document.hasErrorLabel(label)` 调用驱动的 `mongoc_error_has_label`。
+  只查顶层 `errorLabels` 容器中的字符串，区分大小写。错误消息中出现相同文字不算命中。
+- `Reply.hasErrorLabel(label)` 每次从当前的 `errorDocument` 解析，不需要保持连接。
+  没有错误文档时返回 false。自行写入的错误文档如果不能解析为 BSON，将抛出
+  `ValueError`。查询多个标签时可自行创建一次 `Document`，用完后关闭。
+- 查询标签含零字节时抛出 `ValueError`。驱动按 C 字符串比较，异常回复中标签的首个
+  零字节会截断比较。驱动也会遍历文档形式的容器。应用应使用服务端产生的错误回复。
+- 收到 `UnknownTransactionCommitResult` 时先核实提交结果，不要直接重复整笔业务。
+  [双客户端写冲突](test/transaction_retry.xl)在真实冲突及后续事务成功后分别核对旧回复。
+
 ## 分段读写本地 BSON 文件
 
 运行 `xl run examples/merge_scans.xl`，把两个扫码点的 BSON 记录依次保存到一个新文件，

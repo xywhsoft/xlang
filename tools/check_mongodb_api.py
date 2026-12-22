@@ -345,6 +345,10 @@ def main():
         if missing:
             raise ValueError(f'Missing BSON array builder imports: {sorted(missing)}')
         report['typedArrayImports'] = sorted(expected)
+    if 'xl_mongo_error_has_label' in checked:
+        if 'mongoc_error_has_label' not in names & driver:
+            raise ValueError('Missing driver error label lookup')
+        report['errorLabelImport'] = 'mongoc_error_has_label'
     if 'xl_mongo_file_open' in checked:
         files = {'mongoc_stream_' + suffix for suffix in (
             'file_new file_new_for_path file_get_fd get_base_stream readv writev flush close failed destroy').split()}

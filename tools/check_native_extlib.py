@@ -227,6 +227,10 @@ def main():
                           'test/servers.xl': 'MongoDB server descriptions ok'})
             if os.environ.get('XLANG_MONGODB_REPLICA_SET') == '1':
                 cases['test/write_concern.xl'] = 'MongoDB write concern diagnostics ok'
+        if 'test/error_labels.xl' in metadata['coverage']['tests']:
+            cases.update({'test/error_labels.xl': 'MongoDB driver error label semantics ok',
+                          'test/reply_labels.xl': 'MongoDB saved error reply label guards ok',
+                          'examples/retry_review.xl': 'Check commit 1 retry transaction 1 review 1'})
         if 'test/file_streams.xl' in metadata['coverage']['tests']:
             cases.update({'test/file_streams.xl': 'MongoDB file vector reads and writes ok',
                           'test/file_stream_errors.xl': 'MongoDB file stream access guards ok',

@@ -56,6 +56,19 @@ export class Reply
     string? errorDocument
     int64 count = -1
 
+    // Inspect the saved error document even after another operation or close.
+    func hasErrorLabel(string label) as bool
+        _validate(label)
+        string? details = self.errorDocument
+        if details == null then return false end
+        auto parsed = Document(details)
+        try
+            return parsed.hasErrorLabel(label)
+        finally
+            parsed.close()
+        end
+    end
+
     func ok() as bool
         return self.errorCode == 0
     end

@@ -1,0 +1,50 @@
+import mongodb
+
+func main(...)
+    auto reply = mongodb.Reply()
+    reply.errorCode = 112
+    reply.errorMessage = "TransientTransactionError"
+    assert not reply.hasErrorLabel("TransientTransactionError")
+    bool caught = false
+    try
+        reply.hasErrorLabel("retry\0late")
+    catch ValueError
+        caught = true
+    end
+    assert caught
+
+    reply.errorDocument = "{\"errorLabels\":[\"TransientTransactionError\"]}"
+    assert reply.hasErrorLabel("TransientTransactionError")
+    assert not reply.hasErrorLabel("UnknownTransactionCommitResult")
+    reply.errorDocument = "{\"errorLabels\":[\"UnknownTransactionCommitResult\"]}"
+    assert not reply.hasErrorLabel("TransientTransactionError")
+    assert reply.hasErrorLabel("UnknownTransactionCommitResult")
+    reply.errorDocument = "{"
+    caught = false
+    try
+        reply.hasErrorLabel("TransientTransactionError")
+    catch ValueError
+        caught = true
+    end
+    assert caught
+    reply.errorDocument = null
+    assert not reply.hasErrorLabel("UnknownTransactionCommitResult")
+
+    auto doc = mongodb.Document()
+    caught = false
+    try
+        doc.hasErrorLabel("bad\0label")
+    catch ValueError
+        caught = true
+    end
+    assert caught
+    doc.close()
+    caught = false
+    try
+        doc.hasErrorLabel("retry")
+    catch RuntimeError
+        caught = true
+    end
+    assert caught
+    println("MongoDB saved error reply label guards ok")
+end
