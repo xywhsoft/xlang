@@ -4942,3 +4942,9 @@ XWORK 与 XLLM-Session 增加版本字符串，XMAIL 补齐长度、行宽和参
 [网络响应验收](../dev/release-materials/provenance/xrt-http-net-response-20261222.json)覆盖范围裁剪、零字节、空范围、无效标志、分配失败和重试。Windows x64 验证 16 次 JIT、16 次独立运行和 4 次共享模块调用。此批尚待 Linux 复验。Windows 静态链接下，直接传入网络字节块的提交耗时中位数为 28.21 微秒，先转为普通字节串为 28.86 微秒，手写 C 为 25.84 微秒。对应的进程分配中位数为 4、5、4 次，其中可能包含本机客户端活动。
 
 Windows 源码模式下，HTTPS 用例首次执行没有返回预期输出，原脚本未报告退出码。保留首次日志后，完整复跑和另加的 10 次源码 JIT 均通过。首次异常原因未确定。
+
+## 2026-12-22 复验 HTTP 客户端和服务端共同导入
+
+[升级演练和双平台回归](../dev/release-materials/provenance/xrt-http-worker-alias-20261222.json)使用带服务端工作线程统计别名的绑定。Windows 隔离副本从 218 个全局包迁到 224 个，保留 196 个包，更新 6 个，移除 13 个旧包，增加 19 个，迁移 3 个 Volc 包。匹配工具链通过全部 39 个运行时符号和 24 份原生 SDK 检查，涉及此次升级的 55 节课和 4 对 MQTT、Redis 的 xlang 与 C 范例运行通过。原有的 `xge_shape_ex` 依赖版本差异仍在。
+
+Windows 和 Linux x86_64 虚拟机分别运行 6 个 HTTP 应用的 JIT 和独立程序，另运行 4 个配套 C 范例的 JIT 及各 5 次独立程序。先前在 `stdlib_http_client.xl` 出现的类型冲突未再出现。Linux 验证使用四个 HTTP 包。原有 Windows 运行目录仍需要配套的新版宿主，未将隔离副本安装到 `release/`。

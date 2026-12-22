@@ -1,0 +1,155 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {},
+  "relatedSourceSha256": {
+    "lib/bindings/xhttp-server/src/wire.xl": "88304860df5e392c5eb43686c64b3a9d3164548e9c05792ee45d9fd1485d94b9",
+    "lib/bindings/xhttp-server/include/xlang_http_wire.h": "289c28042c8a8c52abd4488abf4d3ca33f17e4e815769be3cc8095cf4a75a2c0",
+    "tools/check_xhttp_server_surface.py": "ce09f1bf8951b5b14937930d17dbbd753a8039e01830d7cf858c6d36f66dd59c",
+    "tools/test_check_xhttp_server_surface.py": "c7fdb496262bc40a44dc55f2fc990be11e5d14bd91cfbd463adeaa6de6b1455d",
+    "dev/extlibs/portable.lock.json": "463d7648797dbc8adc19f837a0eaeb41eef9a06257e4a61257684e6386546e5a"
+  },
+  "surface": {
+    "summary": {
+      "equivalent": 8,
+      "internal": 3,
+      "limited": 19,
+      "mapped": 111
+    },
+    "negative": 17,
+    "unitTests": 42
+  },
+  "windows": {
+    "toolchain": {
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "3ab4ef54bb176b27321bbc5d75cbd9916968bfe7ea5f0df8b71cb06d6100c162"
+    },
+    "kitSha256": "9681f7e38e38d7d01b2322d1986afb076b2a7c4e209eea44e346dcb3febfa758",
+    "migrationSha256": "624af0738dd566be4768cee58b6afe45ca303dda14a04497820025221e7b1b8b",
+    "runtimeSymbols": 39,
+    "nativeSdks": 24,
+    "programs": {
+      "jit": 6,
+      "standalone": 6,
+      "cJit": 4,
+      "cStandalone": 20
+    },
+    "companionPairs": 4,
+    "lessons": 55,
+    "upgrade": {
+      "oldTreeSha256": {
+        "examples": "42939d900d56529f53e2bd1ecbc5ddbb7e2bd84636643730173f8dc07c68f746",
+        "extlibs": "93cc0454c45571559aeff3f4bde1a8a3dcc6021ebcf180aa217400d993e657c1"
+      },
+      "original": 218,
+      "total": 224,
+      "retired": [
+        "crontab",
+        "mqtt",
+        "redis",
+        "xhttp.body",
+        "xhttp.body_async",
+        "xhttp.body_codec",
+        "xhttp.body_decode",
+        "xhttp.body_file",
+        "xhttp.body_stream",
+        "xhttp.client",
+        "xhttp.form_data",
+        "xhttp.multipart",
+        "xhttp.protocol"
+      ],
+      "added": [
+        "xcron",
+        "xhttp-client",
+        "xhttp-policy",
+        "ximap",
+        "xjwt",
+        "xllm",
+        "xllm-session",
+        "xmqtt",
+        "xoauth2",
+        "xpop3",
+        "xredis",
+        "xrpc",
+        "xrudp",
+        "xsmtp",
+        "xtp",
+        "xwork",
+        "xws-client",
+        "xws-group",
+        "xws-server"
+      ],
+      "replaced": [
+        "xacme",
+        "xhttp",
+        "xhttp-server",
+        "xmail",
+        "xssh",
+        "xws"
+      ],
+      "migrated": [
+        "volc.core",
+        "volc.phone",
+        "volc.sts"
+      ],
+      "unrelatedDependencyIssues": [
+        {
+          "actual": {
+            "abiVersion": "2",
+            "version": "3.0.0"
+          },
+          "package": "xge_shape_ex",
+          "required": {
+            "abiVersion": "1",
+            "name": "_xge_native",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    }
+  },
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "e87cca05af05385c29015b101d7f3a8231692b1932350ab1ded37dc916abc872",
+      "libxl.so": "75eb031f39195395c5315a00dad2d8fea5212d926ff9b70897a0937e3a008785"
+    },
+    "programs": {
+      "jit": 6,
+      "standalone": 6,
+      "cJit": 4,
+      "cStandalone": 20
+    }
+  },
+  "scope": "Same server C alias as the first worker stats source commit. Retested the HTTP client and server together in an isolated Windows SDK migration and a Linux x86_64 guest with the four HTTP packages. Counts for the global package upgrade, 55 lessons and four companion pairs are Windows only. No active runtime changes.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "aggregate277/aliascheck.log": "8afdd3587a362aeec4a0d4f207b8866ac1a752da546519785d77272ef142b58f",
+    "aggregate277/audit1/report.json": "aa9b6a5b2561948193d2aaf267098dde8f8205cc575976f83cad12fd6a8b06c5",
+    "aggregate277/checked1/report.json": "6e771951c701403a3bb88f329a137b43e0c16a4fbcdded26267cd1732d5a7cbb",
+    "aggregate277/checks.log": "a4e7472a62643f0b2044d6f1d4f34a134b4ff7093cf4e4f62c1b0b43a6beb16f",
+    "aggregate277/kit1/report.json": "35e60bfc7934cf8eb560bf8dead0cdb27d334803887e73cf47c08c4b83912df0",
+    "aggregate277/migration1.log": "d6d9d2b92af03bffb9aa8287aaaf3058c6d231f6352d4288553bbe4a560ea302",
+    "aggregate277/run1/host.json": "15d7ef0ba35a435a02ed5efcafb53a3f93f1a0c0b40e0d72784d0c3540d3347c",
+    "aggregate277/run1/http/report.json": "6c05e4c748e2623c454e453db3c2e6bbdac4051adfc70062d8dfdab62cc5d488",
+    "aggregate277/run1/http-c/results.json": "c17ac49bd93c78e5bd4c768d3f2375d7bb7b499fef7fcec044347300e44e88f0",
+    "aggregate277/run1/lessons.json": "8efc1f695ebcb3c2200860d5cf525c4cfbec201adf87bd9f62571d738454dd14",
+    "aggregate277/run1/pairs/results.json": "5899af934f722712e3bd810a54a435a02afc791be191b3a5b56865cb3d333473",
+    "aggregate277/unit1.log": "ee899897d972db4a94a0df675719823eac6763234af745f969288f44fc4328c4",
+    "aggregate277/upgrade1/report.json": "f39865ba5cc348136daca555416a63b6ece9950c9a923cd75852db9839547231",
+    "aliases280/aliases.json": "7644f458feacf54e841c618e82fc4654366d6fa0a639dd85c6aa0b15aaebc125",
+    "guest278/boot.py": "46cf9e06d59b696b45e50786afb8f03046a1ddd79bf65082c9aa21fae85758b1",
+    "guest278/image.log": "b54110ca94f2e799f6a99b9f2ed5ba378c02d7bc13b280ad39830e49411538a6",
+    "guest278/image.py": "8e8d32cf9bded2787bad98fca4c3ef5e0a12b9e25b5a8aa632baa39444e67e29",
+    "guest278/qualify.py": "f6eff5abffe0a09c7a4ad2365fce730a4ca324a57d08a9bff793e6ff1d6cb4fe",
+    "guest278/vm.log": "1b59c6b5899e8c280ac2630002b126c4a5c1a0ed17427d322e545b6ad6ea7898"
+  }
+}
