@@ -1,0 +1,16 @@
+import "xmail" as mail
+
+func main(...) as int
+    // 此处混用了三种行尾。先查询规范化后的 UTF-8 字节数。
+    string body = "a\rb\nc\r\n"
+    auto count = mail.crlfWrite(body)
+    auto scratch = Buffer(int(count) + 1)
+    assert scratch.resize(int(count) + 1)
+    assert mail.crlfWrite(body, scratch) == count
+
+    // 文本写入需要结尾的零。把正文交给后续步骤时只保留有效字节。
+    assert scratch.resize(int(count))
+    assert scratch.toBytes() == b"a\r\nb\r\nc\r\n"
+    println("body bytes", int(count))
+    return 0
+end

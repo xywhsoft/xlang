@@ -1,0 +1,26 @@
+import "xmail" as mail
+
+func main(...) as int
+    auto message = Buffer(96)
+    auto builder = mail.Builder.init(func(mail.WriteChunk chunk) as bool
+        return message.append(chunk.copy())
+    end)
+    try
+        // 整块写入已知的邮件头，空行交给 headersEnd 生成。
+        auto suffix = mail.param("charset", "utf-8", mail.XMAIL_PARAM_ENCODING_AUTO)
+        builder.headerBlock("Content-Type: text/plain" + suffix + "\r\n")
+        builder.headersEnd()
+        builder.body(encoding.encodeUtf8(mail.crlf(".first\nlast\n")))
+        builder.finish()
+    finally
+        builder.close()
+    end
+
+    // SMTP DATA 阶段要转义行首的点，并用单独一行的点结束。
+    auto original = message.toBytes()
+    auto wire = mail.dot(original, true)
+    assert wire == b"Content-Type: text/plain; charset=utf-8\r\n\r\n..first\r\nlast\r\n.\r\n"
+    assert mail.dotDecode(wire, true) == original
+    println("message", original.length, "wire", wire.length)
+    return 0
+end

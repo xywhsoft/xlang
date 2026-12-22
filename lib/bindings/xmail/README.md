@@ -14,7 +14,6 @@
 ./xl run extlibs/xmail/examples/read_address_group.xl
 ./xl run extlibs/xmail/examples/read_message.xl
 ./xl run extlibs/xmail/examples/read_parameter.xl
-./xl run extlibs/xmail/examples/select_fields.xl
 ./xl run extlibs/xmail/examples/read_multipart.xl
 ./xl run extlibs/xmail/examples/read_tree.xl
 ./xl run extlibs/xmail/examples/read_attachment.xl
@@ -29,6 +28,11 @@
 ./xl run extlibs/xmail/examples/retry_short_write.xl
 ./xl run extlibs/xmail/examples/check_mail_settings.xl
 ./xl run extlibs/xmail/examples/check_mail_tls.xl
+./xl run extlibs/xmail/examples/select_fields.xl
+./xl run extlibs/xmail/examples/read_identity.xl
+./xl run extlibs/xmail/examples/normalize_lines.xl
+./xl run extlibs/xmail/examples/prepare_data.xl
+./xl run extlibs/xmail/examples/roundtrip_text.xl
 ```
 
 1. [展开字段](examples/compose_header.xl)先验证名称和值，再把折行还原成一行。输出 `Weekly report`。生成的新字段包含末尾的 CRLF。
@@ -41,7 +45,7 @@
 8. [逐段读取多段邮件](examples/read_multipart.xl)让游标在原消息关闭后继续工作。输出 `parts 2`。
 9. [读取 MIME 树](examples/read_tree.xl)比较带传输编码的原文和解码后的字节。输出 `decoded bytes 10`。
 10. [提取附件](examples/read_attachment.xl)先检查节点的元数据，再取出需要的附件。输出 `attachment bytes 3`。
-11. [限制解析深度](examples/limit_tree.xl)用同一封转发邮件观察一层与两层上限的区别。输出 `total parts 2`。
+11. [限制解析深度](examples/limit_tree.xl)先校验深度配置，再用同一封转发邮件观察一层与两层上限的区别。输出 `total parts 2`。
 12. [组装邮件](examples/build_message.xl)依次写主题、空行和正文，用回调收集字节。输出 `message bytes 23`。
 13. [写入并读回附件](examples/build_multipart.xl)为正文和附件分别写字段，再用 MIME 树验证内容。输出 `parts 2`。
 14. [处理跨块换行](examples/write_dot_stream.xl)把 CR 和 LF 拆到两次调用中，观察下一行开头的点号如何转义。输出 `wire bytes 19`。
@@ -53,6 +57,10 @@
 20. [检查邮件网络参数](examples/check_mail_settings.xl)设置拨号超时与分片大小，验证超过发送上限的配置会被拒绝。
 21. [检查 TLS 与 STARTTLS](examples/check_mail_tls.xl)使用教学用的公共根证书建立校验上下文。只检查参数，不进行 TLS 握手或发信。
 22. [按名字筛选字段](examples/select_fields.xl)跳过主题，在 Content-Type 中找到大写的 CHARSET 参数。依次输出 `text/plain` 和 `utf-8`。
+23. [读取主题与消息标识](examples/read_identity.xl)识别编码词，解码整行主题，再拆分 Message-ID。依次输出 `邮件 #42` 和 `ticket.42 example.org`。
+24. [规范化正文行尾](examples/normalize_lines.xl)查询缓冲区大小，将三种行尾统一写成 CRLF，去掉文本结尾的零。输出 `body bytes 9`。
+25. [准备 SMTP DATA](examples/prepare_data.xl)拼装带字符集的邮件头，写入正文，再转义行首的点并追加结束行。输出 `message 57 wire 61`。
+26. [组装并读回纯文本邮件](examples/roundtrip_text.xl)从解析树读取主题和正文，依次输出 `true` 和 `1`。
 
 ## 在本机练习发信与收信
 

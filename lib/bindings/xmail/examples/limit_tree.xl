@@ -5,6 +5,8 @@ func main(...) as int
     bytes wire = b"Content-Type: message/rfc822\r\n\r\nSubject: forwarded\r\n\r\nhello"
     auto limits = mail.treeLimitsInit()
     limits.MaxDepth = c_size(1)
+    // 配置本身合法，解析这封两层邮件时仍会超出一层的上限。
+    assert mail.treeLimitsValid(limits)
     bool limited = false
     try
         auto unexpected = mail.Tree.parse(wire, limits)
@@ -16,6 +18,7 @@ func main(...) as int
 
     // 已知示例只包含两层。外部输入应遵守应用自己的固定上限。
     limits.MaxDepth = c_size(2)
+    assert mail.treeLimitsValid(limits)
     auto tree = mail.Tree.parse(wire, limits)
     try
         auto outer = tree.root()

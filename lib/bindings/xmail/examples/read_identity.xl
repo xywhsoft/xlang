@@ -1,0 +1,18 @@
+import "xmail" as mail
+
+func main(...) as int
+    // 先拆出主题开头的编码词，保留后面的普通文本。
+    string subject = "=?UTF-8?B?6YKu5Lu2?= #42"
+    auto status, source, charset, language, encoded, kind = mail.wordParse(subject)
+    assert status == mail.XMAIL_NEXT_ITEM and kind == mail.XMAIL_WORD_BASE64
+    assert (charset ?? "") == "UTF-8" and (encoded ?? "") == "6YKu5Lu2"
+    auto word = source ?? ""
+    assert word == "=?UTF-8?B?6YKu5Lu2?="
+    println(mail.wordDecode(subject, mail.XMAIL_WORD_STRICT))
+
+    // 用消息标识分组时保留域名，不同发件域可以使用相同的本地编号。
+    auto token, local, domain = mail.messageIdParse("<ticket.42@example.org>", mail.XMAIL_ID_DEFAULT)
+    assert token == "<ticket.42@example.org>"
+    println(local, domain)
+    return 0
+end
