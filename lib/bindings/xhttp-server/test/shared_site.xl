@@ -1,0 +1,253 @@
+import concurrent
+import "xhttp-server" as server
+from "../examples/open_site_index.xl" import buildSite, storedRequest
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func rejected(server.HttpStaticSite site, TaskPool pool)
+    bool refused = false
+    try
+        auto work = site.openFile(pool, "index.html")
+        work.close()
+    catch Error
+        refused = true
+    end
+    assert refused
+end
+
+func modes(server.HttpStaticMount mount, server.HttpStaticSite site, TaskPool pool)
+    bool refused = false
+    try
+        mount.startShared()
+    catch Error
+        refused = true
+    end
+    assert refused
+    refused = false
+    try
+        mount.start()
+    catch Error
+        refused = true
+    end
+    assert refused
+    refused = false
+    try
+        auto settings = server.HttpStaticServeConfig()
+        settings.apply(mount)
+    catch Error
+        refused = true
+    end
+    assert refused
+    refused = false
+    try
+        auto wrong = site.openFile("index.html")
+        wrong.close()
+    catch Error
+        refused = true
+    end
+    assert refused
+    refused = false
+    try
+        auto wrong = mount.openFile(pool, "index.html")
+        wrong.close()
+    catch Error
+        refused = true
+    end
+    assert refused
+    bool injected = false
+    assert failAfter(uint64(0))
+    try
+        rejected(site, pool)
+    finally
+        injected = failureTriggered()
+        clearFailure()
+    end
+    assert injected and mount.tryDrain()
+    auto request = storedRequest()
+    try
+        auto work = site.reply(pool, request)
+        try
+            assert work.waitFor(60000) == server.XWAIT_OK
+            assert mount.tryDrain() and work.resultStatus() == 206
+        finally
+            work.close()
+        end
+    finally
+        request.close()
+    end
+end
+
+func receive(TcpStream client, int kind)
+    auto wire = Buffer()
+    string body = "\r\n\r\n"
+    if kind == 0 then body += "ready" end
+    if kind == 1 then body += "ead" end
+    while not string.contains(wire.text(), body)
+        auto part = client.recv(512, 60000)
+        assert part.length > 0 and wire.append(part)
+    end
+    if kind == 0 then assert string.startsWith(wire.text(), "HTTP/1.1 200 ") end
+    if kind == 1 then assert string.startsWith(wire.text(), "HTTP/1.1 206 ") end
+    if kind == 2 then assert string.startsWith(wire.text(), "HTTP/1.1 404 ") end
+end
+
+func closeAll(array<TcpStream> clients)
+    for client in clients
+        client.close()
+    end
+end
+
+// Block just the file pool. Both network Workers can still accept requests.
+func queued(NetEngine engine, int port, server.HttpStaticMount mount, server.HttpStaticSite site, TaskPool pool, sem sent)
+    auto entered = Event(true)
+    auto resume = Event(true)
+    array<TcpStream> clients = []
+    try
+        auto gate = pool.submit(func()
+            entered.set()
+            assert resume.wait(60000)
+        end)
+        assert entered.wait(60000)
+        for i in range(24)
+            auto client = TcpStream(engine, NetAddress.loopback(4, port))
+            clients.append(client)
+            bytes wire = b"GET /docs/ HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n"
+            if i % 3 == 1 then
+                wire = b"GET /docs/index.html HTTP/1.1\r\nHost: localhost\r\nRange: bytes=1-3\r\nConnection: close\r\n\r\n"
+            end
+            if i % 3 == 2 then
+                wire = b"GET /docs/absent HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n"
+            end
+            assert client.send(wire) == NetStatus.ok
+            mount.tryDrain()
+        end
+        for i in range(24)
+            assert sent.waitTimeout(60000)
+        end
+        auto work = site.openFile(pool, "index.html")
+        try
+            assert work.cancel()
+            assert not mount.tryDrain() and not mount.tryStop()
+            rejected(site, pool)
+            resume.set()
+            for i in range(24)
+                receive(clients[i], int(i % 3))
+            end
+            assert work.waitFor(60000) == server.XWAIT_OK
+            assert work.state == server.XFUTURE_CANCELLED
+        finally
+            work.close()
+        end
+        mount.drain()
+        assert mount.tryDrain() and mount.tryStop()
+        rejected(site, pool)
+    finally
+        resume.set()
+        closeAll(clients)
+    end
+end
+
+func serve(server.HttpStaticMount mount, server.HttpStaticSite site, TaskPool pool)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto sent = sem(0, 24)
+        auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(),
+            func(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+                bool refused = false
+                try
+                    site.serve(connection)
+                catch Error
+                    refused = true
+                end
+                assert refused
+                if request.target() == b"/docs/index.html" then
+                    auto pending = site.reply(pool, request)
+                    try
+                        connection.respondFuture(pending)
+                    finally
+                        pending.close()
+                    end
+                else
+                    assert site.serve(pool, connection)
+                end
+                assert sent.post()
+            end)
+        try
+            queued(engine, int(service.localPort()), mount, site, pool, sent)
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(60000) == server.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(60000)
+    end
+end
+
+func run(string temp, TaskPool pool)
+    auto mount = buildSite(temp)
+    try
+        auto config = server.HttpStaticServeConfig()
+        config.prefix = "/docs"
+        config.apply(mount)
+        mount.startShared()
+        auto site = mount.site()
+        try
+            modes(mount, site, pool)
+            serve(mount, site, pool)
+        finally
+            site.close()
+        end
+    finally
+        mount.drain()
+        mount.close()
+    end
+    auto other = buildSite(temp)
+    try
+        auto work = other.openFile(pool, "index.html")
+        try
+            assert work.waitFor(60000) == server.XWAIT_OK and work.resultSize() == uint64(5)
+        finally
+            work.close()
+        end
+        other.drain()
+        other.start()
+        auto privateSite = other.site()
+        try
+            rejected(privateSite, pool)
+        finally
+            privateSite.close()
+        end
+    finally
+        other.close()
+    end
+end
+
+func main(...) as int
+    auto temp = dir.temp(prefix="xl-shared-site-")
+    try
+        assert file.writeBytes(path.join(temp, "index.html"), b"ready")
+        auto pool = TaskPool(1, 32)
+        try
+            pool.start()
+            run(temp, pool)
+        finally
+            pool.close()
+            assert pool.wait(60000)
+        end
+    finally
+        assert dir.delete(temp)
+    end
+    println("xhttp-server shared site, queued responses and stop passed")
+    return 0
+end

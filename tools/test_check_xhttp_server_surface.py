@@ -180,11 +180,20 @@ class ServiceSurfaceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "HttpStaticMount.defaultIndex"):
             language_functions(self.names, self.sources, self.implementation)
 
+    def test_shared_site_overloads(self):
+        for name in ("xl6HttpMountStartShared", "xl6HttpSiteServeShared", "xl6HttpSiteOpenShared",
+                     "xl6HttpSiteReplyShared", "xl6HttpSiteReplySharedOwned"):
+            with self.subTest(name=name):
+                sources = dict(self.sources)
+                sources["src/mount.xl"] = sources["src/mount.xl"].replace(f'"{name}"', '"missing"')
+                with self.assertRaisesRegex(ValueError, name):
+                    language_functions(self.names, sources, self.implementation)
+
     def test_static_site_gate(self):
         rows = language_functions(self.names, self.sources, self.implementation)
         self.assertEqual(rows["xrtHttpStaticFileFuture"]["members"], ["HttpStaticSite.openFile", "HttpStaticMount.openFile"])
         self.assertEqual(rows["xrtHttpReplyStaticFuture"]["members"], ["HttpStaticSite.reply", "HttpStaticMount.reply"])
-        for name in ("StaticFileFuture", "ReplyStaticFuture", "StaticFileOpen"):
+        for name in ("StaticFileFuture", "ReplyStaticFuture", "StaticFileOpen", "ConnStatic"):
             self.assertEqual(rows["xrtHttp" + name]["status"], "mapped")
         self.assertEqual(rows["xrtHttpConnStatic"]["members"], ["HttpStaticSite.serve"])
         self.sources["src/mount.xl"] = self.sources["src/mount.xl"].replace("func serve(", "func hidden(")

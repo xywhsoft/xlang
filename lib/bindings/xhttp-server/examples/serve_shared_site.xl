@@ -1,0 +1,81 @@
+// xl run lib/bindings/xhttp-server/examples/serve_shared_site.xl
+// 让网络回调使用应用任务池提供静态首页，预期输出 200 ready。
+import concurrent
+import "xhttp-server" as server
+from "../examples/open_site_index.xl" import buildSite
+
+func exchange(NetEngine engine, int port)
+    auto client = TcpStream(engine, NetAddress.loopback(4, port))
+    try
+        assert client.send(b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n") == NetStatus.ok
+        auto wire = Buffer()
+        while not string.contains(wire.text(), "\r\n\r\nready")
+            auto part = client.recv(256, 10000)
+            assert part.length > 0 and wire.append(part)
+        end
+        assert string.startsWith(wire.text(), "HTTP/1.1 200 ")
+        println("200 ready")
+    finally
+        client.close()
+    end
+end
+
+func serve(server.HttpStaticSite site, TaskPool pool)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(),
+            func(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
+                // 回调只提交任务。连接会在任务完成后发送首页。
+                assert site.serve(pool, connection)
+            end)
+        try
+            exchange(engine, int(service.localPort()))
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(10000) == server.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+end
+
+func main(...) as int
+    auto temp = dir.temp(prefix="xl-http-shared-site-")
+    try
+        assert file.writeBytes(path.join(temp, "index.html"), b"ready")
+        auto pool = TaskPool(2, 32)
+        try
+            pool.start()
+            auto mount = buildSite(temp)
+            try
+                // 冻结目录配置。只有站点入口和应用任务池传给回调。
+                mount.startShared()
+                auto site = mount.site()
+                try
+                    serve(site, pool)
+                finally
+                    site.close()
+                end
+            finally
+                // 服务退出后等目录任务结束，再关闭应用任务池。
+                mount.drain()
+                mount.close()
+            end
+        finally
+            pool.close()
+            assert pool.wait(10000)
+        end
+    finally
+        assert dir.delete(temp)
+    end
+    return 0
+end

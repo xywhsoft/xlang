@@ -39,6 +39,7 @@ MAPPED = {
     "ConnFile": "HttpConnection.sendFile",
     "ConnFileRange": "HttpConnection.sendFileRange",
     "BodyFileConfigInit": "HttpFileSource.defaults",
+    "ConnStatic": "HttpStaticSite.serve",
     "StaticFileOpen": "HttpStaticFile.open",
     "StaticFileFuture": "HttpStaticSite.openFile HttpStaticMount.openFile",
     "ReplyStaticFuture": "HttpStaticSite.reply HttpStaticMount.reply",
@@ -169,7 +170,6 @@ LIMITED = {
     "ConnUpgradeRaw": ("HttpConnection.upgradeRaw", "Raw final response and Worker-local event handoff."),
     "ConnUpgradeResponse": ("HttpConnection.upgradeBody", "Builds and transfers a tunnel plan from a known-length wire body."),
     "UpgradeAbort": ("HttpTunnelEvent.abort", "Consumes the active transport in the current tunnel callback."),
-    "ConnStatic": ("HttpStaticSite.serve", "Complete request on the connection worker, using the site's private pool."),
     "BodyFileAdopt": ("HttpFileSource.takeBody", "One use of a static file transfer within the measured length."),
     "StaticMultipartBodyAdopt": ("HttpFileSource.takeMultipart", "Static file transfers only, length from the same handle."),
     "ServerUseOwned": ("HttpServerRouter.use", "The router keeps the closure and invokes an optional release."),
@@ -333,6 +333,16 @@ def check_raw_copy(sources):
 def language_functions(functions, sources, implementation):
     check_tunnel_sends(sources)
     check_raw_copy(sources)
+    for entry, signature in (
+        ("xl6HttpMountStartShared", "startShared()"),
+        ("xl6HttpSiteServe", "serve(HttpConnection connection)"),
+        ("xl6HttpSiteServeShared", "serve(TaskPool pool, HttpConnection connection)"),
+        ("xl6HttpSiteOpenShared", "openFile(TaskPool pool, string path)"),
+        ("xl6HttpSiteReplyShared", "reply(TaskPool pool, HttpRequestView request)"),
+        ("xl6HttpSiteReplySharedOwned", "reply(TaskPool pool, xhttp.HttpServerRequest request)"),
+    ):
+        if not re.search(r'extern "' + entry + r'" [^\n]*func ' + re.escape(signature), sources["src/mount.xl"]):
+            raise ValueError("missing HttpStaticSite.serve or related overload: " + entry)
     xl = language_source(sources)
     if not re.search(r'extern "xl6HttpEventSetOpen" [^\n]*func open\(HttpServerRequestHandler\? request=null,', xl):
         raise ValueError("the service event set must allow native fallback handling")

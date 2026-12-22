@@ -5112,3 +5112,9 @@ python tools/check_xrt_evidence.py --kit kit --abi abi.json --surfaces paths.jso
 ## 2026-12-22 共享任务池和 C 字符串字面量优化后的全包复验
 
 [Windows 隔离复验](../dev/release-materials/provenance/xrt-combined-793-20261222.json)使用截至 `94af6e76b` 的 25 个扩展包，联合导入和 803 份源文件检查通过，含 10 份辅助代码。793 个程序均核对 JIT 和独立运行输出、构建输入与二进制摘要。785 个程序还核对了静态归档选择，XACME 的 8 个程序使用宿主实现。
+
+## 2026-12-22 HTTP 静态站点在回调中复用应用任务池
+
+[共享站点](../lib/bindings/xhttp-server/examples/serve_shared_site.xl)在挂载线程调用 `startShared()` 固定配置，在网络回调里用 `site.serve(pool, connection)` 提交最终响应。也可分别调用 `site.reply(pool, request)` 和 `site.openFile(pool, path)`。挂载对象跟踪已提交任务，停止后立即拒绝新提交，应用仍管理池。测试阻塞文件 Worker，先接收 24 个排队请求再停止入口，恢复后检查正常首页、范围请求、缺失文件和取消。
+
+[Windows x64 验收](../dev/release-materials/provenance/xrt-http-shared-site-20261222.json)包括 40 次 JIT、40 次独立运行、4 次共享模块调用及卸载、44 项工具测试。XHTTP-Server 的 141 个原生入口中 115 个已映射、15 个受限、8 个有等价入口、3 个内部使用。此批尚待 Linux 复验。静态和动态链接各测 9 对进程，每轮预热后执行 48 次。通过站点提交再读取文件大小、响应状态的分配中位数分别为 14 和 32 次，与所属线程直接提交一致。手写 C 分别为 12 和 30 次。静态链接下两种操作的 xlang 与 C 耗时中位数分别为 57.70 与 46.15 微秒、84.44 与 66.00 微秒。计时不包含网络收发。

@@ -86,7 +86,32 @@ func readStatus(server.HttpFileReplyFuture work, bool native, int n)
     println(n, after.Seconds - before.Seconds, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
 end
 
-func series(string temp, xhttp.HttpServerRequest request, bool page, bool scalar, int n, bool ready, bool native)
+func measureSite(TaskPool pool, server.HttpStaticMount mount, server.HttpStaticSite site, xhttp.HttpServerRequest request, bool page, int n)
+    auto before = snapshot()
+    for i in range(n)
+        if page then
+            auto work = site.reply(pool, request)
+            try
+                assert work.waitFor(10000) == server.XWAIT_OK and mount.tryDrain()
+                assert work.resultStatus() == 206
+            finally
+                work.close()
+            end
+        else
+            auto work = site.openFile(pool, "index.html")
+            try
+                assert work.waitFor(10000) == server.XWAIT_OK and mount.tryDrain()
+                assert work.resultSize() == uint64(5)
+            finally
+                work.close()
+            end
+        end
+    end
+    auto after = snapshot()
+    println(n, after.Seconds - before.Seconds, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func series(string temp, xhttp.HttpServerRequest request, bool page, bool scalar, int n, bool ready, bool native, bool sharedSite)
     auto pool = TaskPool(1, 32)
     try
         pool.start()
@@ -95,7 +120,16 @@ func series(string temp, xhttp.HttpServerRequest request, bool page, bool scalar
             auto config = server.HttpStaticServeConfig()
             config.prefix = "/docs"
             config.apply(mount)
-            if not ready then
+            if sharedSite then
+                mount.startShared()
+                auto site = mount.site()
+                try
+                    measureSite(pool, mount, site, request, page, 1)
+                    measureSite(pool, mount, site, request, page, n)
+                finally
+                    site.close()
+                end
+            elseif not ready then
                 measure(pool, mount, request, page, scalar, 1)
                 measure(pool, mount, request, page, scalar, n)
             elseif page then
@@ -131,9 +165,10 @@ func main(...) as int
     auto args = os.args()
     assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
     bool ready = args[3] == "read_size" or args[3] == "read_status"
-    bool scalar = ready or args[3] == "size" or args[3] == "status"
+    bool sharedSite = args[3] == "site_size" or args[3] == "site_status"
+    bool scalar = ready or sharedSite or args[3] == "size" or args[3] == "status"
     assert scalar or args[3] == "file" or args[3] == "reply"
-    bool page = args[3] == "reply" or args[3] == "status" or args[3] == "read_status"
+    bool page = args[3] == "site_status" or args[3] == "reply" or args[3] == "status" or args[3] == "read_status"
     int n = int(args[2])
     auto temp = dir.temp(prefix="xl-static-pool-bench-")
     try
@@ -146,7 +181,7 @@ func main(...) as int
                 println(1, cold.Seconds, cold.Allocations, cold.Reallocations)
                 println(n, warm.Seconds, warm.Allocations, warm.Reallocations)
             else
-                series(temp, request, page, scalar, n, ready, args[1] == "c")
+                series(temp, request, page, scalar, n, ready, args[1] == "c", sharedSite)
             end
         finally
             request.close()

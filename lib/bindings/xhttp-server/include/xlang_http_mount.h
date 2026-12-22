@@ -46,6 +46,7 @@ int xl6HttpMountFile(XL6HttpMount*, xvalue*, const char*, xfuture**);
 int xl6HttpMountReply(XL6HttpMount*, xvalue*, const xhttpserverrequest*, xfuture**);
 #define xl6HttpMountReplyOwned xl6HttpMountReply
 bool xl6HttpMountStart(XL6HttpMount*, uint32, size_t);
+bool xl6HttpMountStartShared(XL6HttpMount*);
 bool xl6HttpMountStop(XL6HttpMount*);
 int xl6HttpMountSite(XL6HttpMount*, XL6HttpSite**);
 void xl6HttpSiteDrop(XL6HttpSite*);
@@ -53,6 +54,11 @@ int xl6HttpSiteOpen(XL6HttpSite*, const char*, xfuture**);
 int xl6HttpSiteReply(XL6HttpSite*, const xhttpserverrequest*, xfuture**);
 #define xl6HttpSiteReplyOwned xl6HttpSiteReply
 bool xl6HttpSiteServe(XL6HttpSite*, xhttpconn*);
+
+int xl6HttpSiteOpenShared(XL6HttpSite*, xvalue*, const char*, xfuture**);
+int xl6HttpSiteReplyShared(XL6HttpSite*, xvalue*, const xhttpserverrequest*, xfuture**);
+#define xl6HttpSiteReplySharedOwned xl6HttpSiteReplyShared
+bool xl6HttpSiteServeShared(XL6HttpSite*, xvalue*, xhttpconn*);
 
 #define xl6HttpOpenFutureDrop xrtFutureDestroy
 #define xl6HttpOpenFutureState xl6HttpServiceWaitState

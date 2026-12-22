@@ -19,6 +19,8 @@ struct XL6HttpMount {
     xroot root;
     xtaskpool* pool;
     bool stopped;
+    bool shared;
+    size_t reserved;
     xfuture** pending;
     size_t count;
     size_t capacity;
@@ -72,7 +74,7 @@ bool xl6HttpMountConfigure(XL6HttpMount* mount, xstrview prefix, uint32 flags,
     const xhttpstaticplanconfig* plan, xstrview type, xstrview cache, xstrview boundary,
     const xstrview* indexes, size_t count)
 {
-    if (mount->pool || mount->stopped) {
+    if (mount->pool || mount->shared || mount->stopped) {
         xrtSetErrorKind(XERR_STATE);
         return false;
     }
@@ -119,89 +121,147 @@ overflow:
     return false;
 }
 
-/* The owning thread is the only writer. Keep the original submission
- * reference until the task can no longer borrow root. No worker executes
- * a cleanup callback into a possibly unloaded client module. */
-bool xl6HttpMountTryDrain(XL6HttpMount* mount)
+/* Owner-only submissions do not need a lock. Once published, the site
+ * lock protects the queue and outstanding reservations. Never wait for,
+ * submit or release a Future with the gate locked. */
+static void lockPending(XL6HttpMount* mount)
 {
-    size_t live = 0;
-    for (size_t i = 0; i < mount->count; ++i) {
-        xfuture* future = mount->pending[i];
+    if (mount->shared) lockSite(mount->site);
+}
+
+static void unlockPending(XL6HttpMount* mount)
+{
+    if (mount->shared) unlockSite(mount->site);
+}
+
+static xfuture* takeFinished(XL6HttpMount* mount, size_t* cursor)
+{
+    while (*cursor < mount->count) {
+        xfuture* future = mount->pending[*cursor];
         switch (xrtFutureState(future)) {
         case XFUTURE_RESOLVED:
         case XFUTURE_CANCELLED:
         case XFUTURE_FAILED:
-            xrtFutureDestroy(future);
-            break;
+            mount->pending[*cursor] = mount->pending[--mount->count];
+            return future;
         default:
-            mount->pending[live++] = future;
+            ++*cursor;
         }
     }
-    mount->count = live;
-    return live == 0;
+    return NULL;
 }
 
-/* Explicitly requested by the owner, never by a finalizer or Worker.
- * This waits for completion, not success. Each caller's Future keeps its
- * own result and error. */
+bool xl6HttpMountTryDrain(XL6HttpMount* mount)
+{
+    size_t cursor = 0;
+    lockPending(mount);
+    /* Limit this pass even if other workers keep submitting new work. */
+    size_t budget = mount->count;
+    while (budget--) {
+        xfuture* future = takeFinished(mount, &cursor);
+        if (!future) break;
+        unlockPending(mount);
+        xrtFutureDestroy(future);
+        lockPending(mount);
+    }
+    bool empty = !mount->count && (!mount->shared || !mount->site->active);
+    unlockPending(mount);
+    return empty;
+}
+
+/* Called explicitly by the owner after quiescing the service. Reserve
+ * the vacated slot so a wait error can always put its guard back. */
 bool xl6HttpMountDrain(XL6HttpMount* mount)
 {
+    lockPending(mount);
     while (mount->count) {
-        xfuture* future = mount->pending[mount->count - 1];
-        if (xrtFutureWait(future) != XWAIT_OK) return false;
-        --mount->count;
-        xrtFutureDestroy(future);
+        xfuture* future = mount->pending[--mount->count];
+        ++mount->reserved;
+        unlockPending(mount);
+        bool done = xrtFutureWait(future) == XWAIT_OK;
+        if (done) xrtFutureDestroy(future);
+        lockPending(mount);
+        --mount->reserved;
+        if (!done) {
+            mount->pending[mount->count++] = future;
+            unlockPending(mount);
+            return false;
+        }
     }
+    bool idle = !mount->shared || !mount->site->active;
+    unlockPending(mount);
+    if (!idle) xrtSetErrorKind(XERR_STATE);
+    return idle;
+}
+
+/* Every accepted task must fit even if another Worker submits while
+ * this one is entering the application's pool. */
+static bool reservePending(XL6HttpMount* mount)
+{
+    lockPending(mount);
+    if (mount->count + mount->reserved == mount->capacity) {
+        unlockPending(mount);
+        xl6HttpMountTryDrain(mount);
+        lockPending(mount);
+        if (mount->count + mount->reserved == mount->capacity) {
+            if (mount->capacity > SIZE_MAX / sizeof(xfuture*) / 2) {
+                unlockPending(mount);
+                xrtSetErrorKind(XERR_RANGE);
+                return false;
+            }
+            size_t capacity = mount->capacity ? mount->capacity * 2 : 8;
+            xfuture** next = xrtRealloc(mount->pending, capacity * sizeof(*next));
+            if (!next) {
+                unlockPending(mount);
+                return false;
+            }
+            mount->pending = next;
+            mount->capacity = capacity;
+        }
+    }
+    ++mount->reserved;
+    unlockPending(mount);
     return true;
 }
 
 static int submitStatic(XL6HttpMount* mount, xvalue* pool, const char* path,
     const xhttpserverrequest* request, xfuture** output)
 {
-    if (mount->stopped || mount->pool) {
-        xrtSetErrorKind(XERR_STATE);
-        return -1;
-    }
-    /* Reserve before admission. Reap at capacity so bulk submissions do
-     * not scan every outstanding task on every call. */
-    if (mount->count == mount->capacity) {
-        xl6HttpMountTryDrain(mount);
-        if (mount->count == mount->capacity) {
-            if (mount->capacity > SIZE_MAX / sizeof(xfuture*) / 2) {
-                xrtSetErrorKind(XERR_RANGE);
-                return -1;
-            }
-            size_t capacity = mount->capacity ? mount->capacity * 2 : 8;
-            xfuture** next = xrtRealloc(mount->pending, capacity * sizeof(*next));
-            if (!next) return -1;
-            mount->pending = next;
-            mount->capacity = capacity;
-        }
-    }
+    if (!reservePending(mount)) return -1;
     xfuture* future = NULL;
     bool ok = xl6HttpSubmitStatic(pool, mount->root, path, request, &mount->config, &future);
-    /* Even if leaving a checked scope or publishing the caller's handle
-     * fails, every accepted task still has the mount's lifetime guard. */
-    if (!future) return -1;
-    mount->pending[mount->count++] = future;
-    if (!ok) return -1;
-    *output = xrtFutureRef(future);
+    /* Retain the caller's reference before any other thread can reap the
+     * original. Keep the guard even on failure to publish the result. */
+    *output = ok && future ? xrtFutureRef(future) : NULL;
+    lockPending(mount);
+    --mount->reserved;
+    if (future) mount->pending[mount->count++] = future;
+    unlockPending(mount);
     return *output ? 0 : -1;
+}
+
+static bool directAccess(XL6HttpMount* mount)
+{
+    if (!mount->stopped && !mount->pool && !mount->shared) return true;
+    xrtSetErrorKind(XERR_STATE);
+    return false;
 }
 
 int xl6HttpMountFile(XL6HttpMount* mount, xvalue* pool, const char* path, xfuture** output)
 {
+    if (!directAccess(mount)) return -1;
     return submitStatic(mount, pool, path, NULL, output);
 }
 
 int xl6HttpMountReply(XL6HttpMount* mount, xvalue* pool, const xhttpserverrequest* request, xfuture** output)
 {
+    if (!directAccess(mount)) return -1;
     return submitStatic(mount, pool, NULL, request, output);
 }
 
 bool xl6HttpMountStart(XL6HttpMount* mount, uint32 threads, size_t limit)
 {
-    if (mount->stopped || mount->pool || !xl6HttpMountTryDrain(mount)) {
+    if (!directAccess(mount) || !xl6HttpMountTryDrain(mount)) {
         xrtSetErrorKind(XERR_STATE);
         return false;
     }
@@ -209,6 +269,19 @@ bool xl6HttpMountStart(XL6HttpMount* mount, uint32 threads, size_t limit)
     mount->pool = xrtTaskPoolCreate(&config);
     if (!mount->pool) return false;
     lockSite(mount->site);
+    mount->site->target = mount;
+    unlockSite(mount->site);
+    return true;
+}
+
+bool xl6HttpMountStartShared(XL6HttpMount* mount)
+{
+    if (!directAccess(mount) || !xl6HttpMountTryDrain(mount)) {
+        xrtSetErrorKind(XERR_STATE);
+        return false;
+    }
+    lockSite(mount->site);
+    mount->shared = true;
     mount->site->target = mount;
     unlockSite(mount->site);
     return true;
@@ -241,11 +314,12 @@ void xl6HttpSiteDrop(XL6HttpSite* site)
     }
 }
 
-static XL6HttpMount* enterSite(XL6HttpSite* site)
+static XL6HttpMount* enterSite(XL6HttpSite* site, bool shared)
 {
     lockSite(site);
     XL6HttpMount* mount = site->target;
-    if (mount) ++site->active;
+    if (mount && mount->shared == shared && site->active < SIZE_MAX) ++site->active;
+    else mount = NULL;
     unlockSite(site);
     if (!mount) xrtSetErrorKind(XERR_STATE);
     return mount;
@@ -260,7 +334,7 @@ static void leaveSite(XL6HttpSite* site)
 
 int xl6HttpSiteOpen(XL6HttpSite* site, const char* path, xfuture** output)
 {
-    XL6HttpMount* mount = enterSite(site);
+    XL6HttpMount* mount = enterSite(site, false);
     if (!mount) return -1;
     *output = xrtHttpStaticFileFuture(mount->pool, mount->root, path);
     leaveSite(site);
@@ -269,7 +343,7 @@ int xl6HttpSiteOpen(XL6HttpSite* site, const char* path, xfuture** output)
 
 int xl6HttpSiteReply(XL6HttpSite* site, const xhttpserverrequest* request, xfuture** output)
 {
-    XL6HttpMount* mount = enterSite(site);
+    XL6HttpMount* mount = enterSite(site, false);
     if (!mount) return -1;
     *output = xrtHttpReplyStaticFuture(mount->pool, mount->root, request, &mount->config);
     leaveSite(site);
@@ -278,9 +352,48 @@ int xl6HttpSiteReply(XL6HttpSite* site, const xhttpserverrequest* request, xfutu
 
 bool xl6HttpSiteServe(XL6HttpSite* site, xhttpconn* connection)
 {
-    XL6HttpMount* mount = enterSite(site);
+    XL6HttpMount* mount = enterSite(site, false);
     if (!mount) return false;
     bool ok = xrtHttpConnStatic(connection, mount->pool, mount->root, &mount->config);
+    leaveSite(site);
+    return ok;
+}
+
+int xl6HttpSiteOpenShared(XL6HttpSite* site, xvalue* pool, const char* path, xfuture** output)
+{
+    XL6HttpMount* mount = enterSite(site, true);
+    if (!mount) return -1;
+    int status = submitStatic(mount, pool, path, NULL, output);
+    leaveSite(site);
+    return status;
+}
+
+int xl6HttpSiteReplyShared(XL6HttpSite* site, xvalue* pool, const xhttpserverrequest* request,
+    xfuture** output)
+{
+    XL6HttpMount* mount = enterSite(site, true);
+    if (!mount) return -1;
+    int status = submitStatic(mount, pool, NULL, request, output);
+    leaveSite(site);
+    return status;
+}
+
+/* Mirror xrtHttpConnStatic while tracking the Future in the mount. */
+bool xl6HttpSiteServeShared(XL6HttpSite* site, xvalue* pool, xhttpconn* connection)
+{
+    const xhttpserverrequest* request = xrtHttpConnRequest(connection);
+    if (!request) {
+        xrtSetErrorKind(XERR_STATE);
+        return false;
+    }
+    XL6HttpMount* mount = enterSite(site, true);
+    if (!mount) return false;
+    xfuture* future = NULL;
+    bool ok = submitStatic(mount, pool, NULL, request, &future) == 0;
+    if (ok) {
+        ok = xrtHttpConnRespondFuture(connection, future);
+        xrtFutureDestroy(future);
+    }
     leaveSite(site);
     return ok;
 }

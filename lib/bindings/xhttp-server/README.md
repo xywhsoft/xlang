@@ -287,6 +287,16 @@
 
 [队列测试](test/shared_static_pool.xl)覆盖满队列、取消、配置快照、提前关闭句柄及任务池复用。用 `tools/check_xhttp_server_bench.py --workload pooled` 比较同一程序内的 xlang 和手写 C。计时包含提交、等待、读取并释放结果，不含启动池、创建目录及解析请求。
 
+### 网络回调共用应用任务池
+
+[静态首页服务](examples/serve_shared_site.xl)演示两个网络 Worker 如何把文件工作提交给已有的应用任务池。
+
+1. 在所属线程创建挂载对象，设置目录和响应策略，调用 `mount.startShared()` 冻结配置。这个模式不会创建或接管任务池。挂载对象仍由创建线程管理。
+2. 在启动服务前取得 `site = mount.site()`。回调捕获站点入口和已启动的 `TaskPool`，调用 `site.serve(pool, connection)` 提交完整请求的最终响应。需要自己提交时使用 `site.reply(pool, request)` 返回的 Future。还可以用 `site.openFile(pool, path)` 打开目录中的文件。三者均只在提交时借用池。不能混用专用池重载，也不能再经挂载对象直接提交。
+3. 主线程可定期调用 `mount.tryDrain()` 回收终态任务。`tryStop()` 关闭入口，尚有提交或未完成任务时返回 false。先等待网络服务停止，关闭自己持有的 Future、正文和文件，再执行 `mount.drain()` 和 `mount.close()`。最后由应用负责关闭并等待任务池。阻塞排空要求已停止提交，请勿在 Worker 内等待同一个池。
+
+[排队与停服测试](test/shared_site.xl)在应用任务池暂停执行时并发提交 24 个请求，检查 200、206、404、取消和停止后的拒绝。`--workload pooled` 的 `site_size` 和 `site_status` 分别测量通过站点入口提交文件与响应任务、等待、取值及关闭的成本。
+
 ## 切换到自定义协议
 
 [明文回显](examples/upgrade_echo.xl)先返回 101，再通过同一条 TCP 连接收发数据。[TLS 回显](examples/upgrade_echo_tls.xl)使用公开教学证书和结构化响应。两个程序都只访问本机回环。
