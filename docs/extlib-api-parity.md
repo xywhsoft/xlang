@@ -157,6 +157,13 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 可从表中链接的历史记录复核候选版本、逐项结果和总数。加上 `--json` 可查看每个库的
 用例数及各平台独有的用例路径。此命令只读取验收记录，未重新执行测试。
 
+## 2026-12-22 第二十四批本地候选包
+
+[第二十四批归档记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261222-24.json)对应 Windows 891 项、Linux 889 项。此次纳入 MongoDB 2.27.0 和 MySQL 2.25.1。
+两个 ZIP 和各自的 `EXAMPLES.md` 位于 `E:/xlang-ext15-20261221/candidates-20261222-24/`，每端 310 个范例和 325 个链接均已核对。Windows 归档目录中的 310 个范例已通过静态检查，170 个离线范例通过 JIT 和独立 AOT。运行后复核了归档和解压目录。安装目录保持原样。
+
+USB 只读存储范例在 Linux 使用 QEMU 设备，在 Windows 仅检查未指定环境时提示退出。模拟设备及虚拟音频的记录不能替代实体硬件验收。
+
 ## 2026-12-22 第二十三批本地候选包
 
 [第二十三批归档记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261222-23.json)对应 Windows 821 项、Linux 819 项。此次纳入独立 WebView 2.13.0 和 YAML 2.39.0。
