@@ -1,0 +1,34 @@
+import leveldb
+
+// If the receiving station is read-only, keep the signed note in memory
+// until the caller can submit it to a writable station.
+func record(leveldb.Environment station, string name, bytes note) as bool
+    auto status, output = station.newAppendableFileStatus(name)
+    if status.isNotSupported() then return false end
+    if not status.ok() or output == null then throw RuntimeError "Cannot open receipts" end
+    auto written = output.append(note)
+    auto closed = output.close()
+    if not written.ok() or not closed.ok() then throw RuntimeError "Cannot save receipt" end
+    return true
+end
+
+func main(...)
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    auto station = leveldb.Environment(memory=(root == ""))
+    string name = "receipts"
+    if root != "" then
+        if station.fileExists(root) or not station.createDir(root).ok() then
+            throw RuntimeError "Expected a fresh directory"
+        end
+        name = path.join(root, name)
+    end
+    auto preview = station.readOnly()
+    bytes pending = b"B17 24 units\n"
+    if record(preview, name, pending) then throw RuntimeError "Unexpected preview write" end
+    preview.close()
+    if not record(station, name, pending) then throw RuntimeError "Receiving station unavailable" end
+    auto status, saved = station.readFile(name)
+    station.close()
+    if not status.ok() or (saved ?? b"") != pending then throw RuntimeError "Incorrect receipt" end
+    println("B17 24 units saved once")
+end

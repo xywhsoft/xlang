@@ -62,8 +62,85 @@ static void check_logger_ownership()
     assert(!env.pins && env.closed == 2);
 }
 
+// A custom Env can fail after publishing an output pointer. Each operation
+// must release that output, including a lock that needs its issuing Env.
+struct FileProbe final : leveldb::SequentialFile, leveldb::RandomAccessFile,
+                         leveldb::WritableFile, leveldb::Logger, leveldb::FileLock {
+    int &closed;
+    explicit FileProbe(int &count) : closed(count) {}
+    ~FileProbe() override { ++closed; }
+    Status Read(size_t, Slice *, char *) override { return Status::OK(); }
+    Status Read(uint64_t, size_t, Slice *, char *) const override { return Status::OK(); }
+    Status Skip(uint64_t) override { return Status::OK(); }
+    Status Append(const Slice &) override { return Status::OK(); }
+    Status Close() override { return Status::OK(); }
+    Status Flush() override { return Status::OK(); }
+    Status Sync() override { return Status::OK(); }
+    void Logv(const char *, std::va_list) override {}
+};
+
+struct FaultyFiles : leveldb::EnvWrapper {
+    int mode = 0, closed = 0, unlocked = 0;
+    FaultyFiles() : EnvWrapper(leveldb::Env::Default()) {}
+
+    template <typename T>
+    Status fail(T **out)
+    {
+        *out = nullptr;
+        if (!mode) return Status::OK();
+        *out = new FileProbe(closed);
+        if (mode == 2) throw std::bad_alloc();
+        return Status::NotSupported("injected failure");
+    }
+    Status NewSequentialFile(const std::string &, leveldb::SequentialFile **out) override { return fail(out); }
+    Status NewRandomAccessFile(const std::string &, leveldb::RandomAccessFile **out) override { return fail(out); }
+    Status NewWritableFile(const std::string &, leveldb::WritableFile **out) override { return fail(out); }
+    Status NewAppendableFile(const std::string &, leveldb::WritableFile **out) override { return fail(out); }
+    Status NewLogger(const std::string &, leveldb::Logger **out) override { return fail(out); }
+    Status LockFile(const std::string &, leveldb::FileLock **out) override { return fail(out); }
+    Status UnlockFile(leveldb::FileLock *lock) override {
+        assert(lock);
+        ++unlocked;
+        delete lock;
+        return Status::OK();
+    }
+};
+
+static void check_file_errors()
+{
+    FaultyFiles env;
+    leveldb_env_t handle{&env, false};
+    BufferedReadEnv buffered(&env);
+    leveldb_env_t view{&buffered, false};
+    const int expected[] = {io_error, not_supported, no_memory};
+    for (env.mode = 0; env.mode != 3; ++env.mode) {
+        void *output = nullptr, *error = nullptr;
+        auto check = [&] {
+            assert(!output && error && xl_leveldb_status_code(error) == expected[env.mode]);
+            xl_leveldb_status_dispose(error);
+            error = nullptr;
+        };
+        xl_leveldb_sst_sequential_in(&handle, "a", &output, &error);
+        check();
+        xl_leveldb_sst_random_in(&handle, "b", &output, &error);
+        check();
+        xl_leveldb_sst_random_in(&view, "b", &output, &error);
+        check();
+        xl_leveldb_sst_writable_in(&handle, "c", 0, &output, &error);
+        check();
+        xl_leveldb_sst_writable_in(&handle, "c", 1, &output, &error);
+        check();
+        xl_leveldb_env_logger_in(&handle, "d", &output, &error);
+        check();
+        xl_leveldb_env_lock_in(&handle, "e", &output, &error);
+        check();
+        assert(env.closed == 7 * env.mode && env.unlocked == env.mode);
+    }
+}
+
 int main()
 {
+    check_file_errors();
     check_logger_ownership();
     auto *holder = leveldb_create_default_env();
     auto *delegate = leveldb_create_default_env();

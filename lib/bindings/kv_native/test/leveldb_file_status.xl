@@ -1,0 +1,74 @@
+import leveldb
+
+func checkDisk()
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    if root == "" then throw ValueError "Expected a new directory" end
+    auto fs = leveldb.Environment()
+    assert not fs.fileExists(root) and fs.createDir(root).ok()
+    string name = path.join(root, "ledger")
+    auto opened, file = leveldb.WritableFile.openStatus(name)
+    if not opened.ok() or file == null then throw RuntimeError "Expected writable file" end
+    assert file.append(b"first").ok() and file.close().ok()
+    auto busy, lock = fs.lockFileStatus(path.join(root, "ledger.lock"))
+    auto logStatus, logger = fs.newLoggerStatus(path.join(root, "ledger.log"))
+    auto read, reader = fs.newRandomAccessFileStatus(name)
+    if lock == null or logger == null or reader == null then throw RuntimeError "Missing disk handles" end
+    assert busy.ok() and logStatus.ok() and read.ok()
+    fs.close()
+    assert logger.writeLine("received").ok()
+    logger.close()
+    assert lock.release().ok()
+    auto status, part = reader.read(uint64(1), c_size(3))
+    assert status.ok() and (part ?? b"") == b"irs"
+    reader.close()
+end
+
+func main(...)
+    checkDisk()
+    auto mem = leveldb.Environment(memory=true)
+    auto audit = mem.observe()
+    auto missing, absent = audit.newSequentialFileStatus("missing")
+    auto randomError, absentRandom = audit.newRandomAccessFileStatus("missing")
+    // The pinned MemEnv reports IOError for a missing file.
+    assert missing.isIOError() and absent == null and randomError.isIOError() and absentRandom == null
+    auto initial, newLog = audit.newAppendableFileStatus("first-log")
+    if not initial.ok() or newLog == null then throw RuntimeError "Cannot create append log" end
+    assert newLog.append(b"first").ok() and newLog.close().ok()
+    auto oldPath = audit.newAppendableFile("first-log")
+    assert oldPath.append(b"-second").ok() and oldPath.close().ok()
+    auto logStatus, joined = audit.readFile("first-log")
+    assert logStatus.ok() and (joined ?? b"") == b"first-second"
+    auto opened, writer = audit.newWritableFileStatus("ledger")
+    if not opened.ok() or writer == null then throw RuntimeError "Cannot create ledger" end
+    assert writer.append(b"old").ok() and writer.close().ok()
+    auto changed, replacement = leveldb.WritableFile.openStatus("ledger", environment=audit)
+    if not changed.ok() or replacement == null then throw RuntimeError "Cannot replace ledger" end
+    assert replacement.append(b"box").ok() and replacement.close().ok()
+    auto extended, more = audit.newAppendableFileStatus("ledger")
+    if not extended.ok() or more == null then throw RuntimeError "Cannot append ledger" end
+    assert more.append(b"-17").ok() and more.close().ok()
+    auto first, sequential = audit.newSequentialFileStatus("ledger")
+    auto second, random = audit.newRandomAccessFileStatus("ledger")
+    auto third, lock = audit.lockFileStatus("ledger.lock")
+    auto fourth, logger = audit.newLoggerStatus("ledger.log")
+    if sequential == null or random == null or lock == null or logger == null then
+        throw RuntimeError "Missing LevelDB file handle"
+    end
+    assert first.ok() and second.ok() and third.ok() and fourth.ok()
+    auto fifth, live = audit.newWritableFileStatus("next")
+    if not fifth.ok() or live == null then throw RuntimeError "Cannot create next ledger" end
+    mem.close()
+    audit.close()
+    auto read, full = sequential.read(c_size(16))
+    auto lookup, tail = random.read(uint64(4), c_size(2))
+    assert read.ok() and (full ?? b"") == b"box-17"
+    assert lookup.ok() and (tail ?? b"") == b"17"
+    assert logger.writeLine("audit 100%").ok()
+    assert live.append(b"pending").ok() and live.close().ok()
+    assert lock.release().ok() and lock.release().ok()
+    sequential.close()
+    random.close()
+    logger.close()
+    assert missing.isIOError() and missing.detail.length > 0
+    println("leveldb file open status and retained handles ok")
+end

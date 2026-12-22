@@ -72,19 +72,39 @@ export class FileLock
     // Unlock must be dispatched to the same environment even after close().
     private _LevelResource? lease
 
+    private create()
+        self.handle = null
+    end
+
+    static func openStatus(string path, Environment? environment=null) as (Status,FileLock?)
+        auto result = FileLock()
+        auto status = _cppStatus(result.acquire(path, environment))
+        if not status.ok() then return status, null end
+        return status, result
+    end
+
     create(string path, Environment? environment=null)
+        _cppThrow(self.acquire(path, environment))
+    end
+
+    private func acquire(string path, Environment? environment) as point
+        self.handle = null
         _checkPath(path)
         if environment != null then
             self.lease = _LevelResource(_dependencyRetain(environment.nativeHandle()))
         end
         auto lock, error = _envLock(_environmentHandle(environment), path)
-        _cppThrow(error)
+        if error != null then
+            self.lease = null
+            return error
+        end
         try
             self.handle = lock
         catch error
             _envLockDrop(lock)
             throw
         end
+        return null
     end
 
     destroy()
@@ -99,6 +119,20 @@ export class FileLock
 end
 
 export class FileLogger extends Logger
+    private create(_PendingFileLog pending)
+        base(pending)
+    end
+
+    static func openStatus(string path, Environment? environment=null) as (Status,FileLogger?)
+        _checkPath(path)
+        auto pending = _PendingFileLog()
+        auto provider, error = _fileLogProvider(_environmentHandle(environment), _environmentLease(environment), path)
+        if error != null then return _cppStatus(error), null end
+        pending.handle = _loggerAdopt(provider)
+        if pending.handle == null then return Status(STATUS_OUT_OF_MEMORY, b"Cannot retain LevelDB file logger"), null end
+        return _cppStatus(null), FileLogger(pending)
+    end
+
     create(string path, Environment? environment=null)
         base(path, environment)
     end

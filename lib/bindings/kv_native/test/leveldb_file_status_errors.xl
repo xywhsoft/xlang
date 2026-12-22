@@ -1,0 +1,45 @@
+import leveldb
+
+func main(...)
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    if root == "" then throw ValueError "Expected a new directory" end
+    auto fs = leveldb.Environment()
+    assert not fs.fileExists(root) and fs.createDir(root).ok()
+    auto missing, empty = fs.newSequentialFileStatus(path.join(root, "absent"))
+    assert empty == null and (missing.isNotFound() or missing.isIOError())
+    auto failed, none = fs.newAppendableFileStatus(path.join(path.join(root, "missing"), "note"))
+    assert not failed.ok() and none == null and failed.detail.length > 0
+    fs.close()
+    auto baseEnv = leveldb.Environment(true)
+    assert baseEnv.writeFile("stock", b"untouched").ok()
+    auto view = baseEnv.readOnly()
+    auto write, writer = view.newWritableFileStatus("stock")
+    auto append, appender = view.newAppendableFileStatus("stock")
+    auto locking, lock = view.lockFileStatus("stock")
+    auto logging, logger = view.newLoggerStatus("stock")
+    assert write.isNotSupported() and writer == null and append.isNotSupported() and appender == null
+    assert locking.isNotSupported() and lock == null and logging.isNotSupported() and logger == null
+    auto loaded, file = leveldb.SequentialFile.openStatus("stock", environment=view)
+    if not loaded.ok() or file == null then throw RuntimeError "Unable to read stock" end
+    auto status, value = file.read(c_size(30))
+    assert status.ok() and (value ?? b"") == b"untouched"
+    file.close()
+    bool invalid = false
+    try
+        view.newSequentialFileStatus("stock\0side")
+    catch ValueError err
+        invalid = true
+    end
+    assert invalid
+    view.close()
+    bool closed = false
+    try
+        view.newRandomAccessFileStatus("stock")
+    catch RuntimeError err
+        closed = true
+    end
+    assert closed
+    baseEnv.close()
+    assert logging.isNotSupported() and logging.detail.length > 0
+    println("leveldb file open failures and access guards ok")
+end

@@ -338,24 +338,48 @@ export class Environment extends _LevelResource
         return _cppStatus(_envWriteFile(_environmentHandle(self), path, value))
     end
 
+    func newSequentialFileStatus(string path) as (Status,SequentialFile?)
+        return SequentialFile.openStatus(path, environment=self)
+    end
+
     func newSequentialFile(string path) as SequentialFile
         return SequentialFile(path, environment=self)
+    end
+
+    func newRandomAccessFileStatus(string path) as (Status,RandomAccessFile?)
+        return RandomAccessFile.openStatus(path, environment=self)
     end
 
     func newRandomAccessFile(string path) as RandomAccessFile
         return RandomAccessFile(path, environment=self)
     end
 
+    func newWritableFileStatus(string path) as (Status,WritableFile?)
+        return WritableFile.openStatus(path, environment=self)
+    end
+
     func newWritableFile(string path) as WritableFile
         return WritableFile(path, environment=self)
+    end
+
+    func newAppendableFileStatus(string path) as (Status,WritableFile?)
+        return WritableFile.openStatus(path, append=true, environment=self)
     end
 
     func newAppendableFile(string path) as WritableFile
         return WritableFile(path, append=true, environment=self)
     end
 
+    func lockFileStatus(string path) as (Status,FileLock?)
+        return FileLock.openStatus(path, environment=self)
+    end
+
     func lockFile(string path) as FileLock
         return FileLock(path, environment=self)
+    end
+
+    func newLoggerStatus(string path) as (Status,FileLogger?)
+        return FileLogger.openStatus(path, environment=self)
     end
 
     func newLogger(string path) as FileLogger
@@ -529,7 +553,30 @@ func _newLogger(LoggerProvider provider) as point
     return logger
 end
 
+// Hold a successful provider until the FileLogger constructor takes ownership.
+class _PendingFileLog
+    point handle
+
+    create()
+        self.handle = null
+    end
+
+    destroy()
+        _dependencyRelease(self.handle)
+    end
+
+    func take() as point
+        point resource = self.handle
+        self.handle = null
+        return resource
+    end
+end
+
 export class Logger extends _LevelResource
+    protected create(_PendingFileLog pending)
+        base(pending.take())
+    end
+
     create(LoggerProvider provider)
         base(_newLogger(provider))
     end

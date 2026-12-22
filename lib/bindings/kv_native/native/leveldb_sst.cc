@@ -26,6 +26,7 @@ namespace leveldb { LEVELDB_EXPORT Env *NewMemEnv(Env *base_env); }
 #include <cstdlib>
 #include <cstring>
 #include <limits>
+#include <mutex>
 #include <memory>
 #include <new>
 #include <string>
@@ -35,7 +36,6 @@ namespace leveldb { LEVELDB_EXPORT Env *NewMemEnv(Env *base_env); }
 #ifndef _WIN32
 #include <chrono>
 #include <condition_variable>
-#include <mutex>
 #include <dlfcn.h>
 #endif
 
@@ -232,6 +232,25 @@ Status names_to_utf8(Children& names)
 #endif
     return Status::OK();
 }
+
+// A foreign Env may return an error or throw after filling its output.
+// Keep the returned file guarded until the success status has been checked.
+template <typename File>
+struct PendingFile {
+    File *value = nullptr;
+
+    PendingFile() = default;
+    PendingFile(const PendingFile &) = delete;
+    PendingFile &operator=(const PendingFile &) = delete;
+    ~PendingFile() { delete value; }
+
+    File *release()
+    {
+        auto *result = value;
+        value = nullptr;
+        return result;
+    }
+};
 
 struct Lock {
     leveldb::Env *environment = nullptr;
@@ -912,6 +931,45 @@ private:
 
 // All mutating file operations fail before opening the target path.
 // This is a file view, not a read-only database or a sandbox.
+// LevelDB 1.23 MemEnv::NewAppendableFile leaves a null map entry when
+// creating a missing file. Keep the existence check and creation together
+// with respect to all map mutations, including those made by DB internals.
+class MemoryEnvironment final : public leveldb::EnvWrapper {
+    std::unique_ptr<leveldb::Env> memory;
+    std::mutex mutations;
+
+public:
+    explicit MemoryEnvironment(std::unique_ptr<leveldb::Env> env)
+        : EnvWrapper(env.get()), memory(std::move(env)) {}
+
+    Status NewAppendableFile(const std::string &path, leveldb::WritableFile **out) override
+    {
+        std::lock_guard<std::mutex> guard(mutations);
+        if (!memory->FileExists(path)) return memory->NewWritableFile(path, out);
+        return memory->NewAppendableFile(path, out);
+    }
+
+    Status NewWritableFile(const std::string &path, leveldb::WritableFile **out) override
+    {
+        std::lock_guard<std::mutex> guard(mutations);
+        return memory->NewWritableFile(path, out);
+    }
+
+    Status RemoveFile(const std::string &path) override
+    {
+        std::lock_guard<std::mutex> guard(mutations);
+        return memory->RemoveFile(path);
+    }
+
+    Status RenameFile(const std::string &from, const std::string &to) override
+    {
+        std::lock_guard<std::mutex> guard(mutations);
+        if (from == to)
+            return memory->FileExists(from) ? Status::OK() : Status::IOError(from, "File not found");
+        return memory->RenameFile(from, to);
+    }
+};
+
 class ReadOnlyEnv final : public leveldb::EnvWrapper {
     static Status denied() { return Status::NotSupported("Read-only LevelDB environment"); }
 
@@ -975,12 +1033,11 @@ public:
     Status NewRandomAccessFile(const std::string &path, leveldb::RandomAccessFile **out) override
     {
         *out = nullptr;
-        leveldb::RandomAccessFile *file = nullptr;
-        Status status = target()->NewRandomAccessFile(path, &file);
-        std::unique_ptr<leveldb::RandomAccessFile> owner(file);
+        PendingFile<leveldb::RandomAccessFile> owner;
+        Status status = target()->NewRandomAccessFile(path, &owner.value);
         if (!status.ok()) return status;
-        if (!file) return Status::IOError("Missing random access file");
-        auto *copy = new (std::nothrow) BufferedRandomFile(file);
+        if (!owner.value) return Status::IOError("Missing random access file");
+        auto *copy = new (std::nothrow) BufferedRandomFile(owner.value);
         if (!copy) return Status::IOError("Cannot allocate buffered read wrapper");
         owner.release();
         *out = copy;
@@ -1064,9 +1121,9 @@ void *xl_leveldb_env_memory(void *environment)
         auto *holder = static_cast<leveldb_env_t *>(environment);
         if (!holder || !holder->is_default)
             return Status::InvalidArgument("Expected a fresh default environment");
-        auto *memory = leveldb::NewMemEnv(holder->rep);
+        std::unique_ptr<leveldb::Env> memory(leveldb::NewMemEnv(holder->rep));
         if (!memory) throw std::bad_alloc();
-        holder->rep = memory;
+        holder->rep = new MemoryEnvironment(std::move(memory));
         holder->is_default = false;
         return Status::OK();
     });
@@ -1228,7 +1285,9 @@ void xl_leveldb_env_lock_in(void *environment, const char *path, void **result, 
         std::unique_ptr<Lock> holder(new Lock());
         holder->environment = env;
         Status status = env->LockFile(local, &holder->native);
-        if (status.ok()) *result = holder.release();
+        if (!status.ok()) return status;
+        if (!holder->native) return Status::IOError("Missing file lock");
+        *result = holder.release();
         return status;
     });
 }
@@ -1275,9 +1334,11 @@ void xl_leveldb_env_logger_in(void *environment, const char *path, void **result
 {
     *result = nullptr;
     *error = env_path(environment, path, [&](leveldb::Env *env, const char *local) {
-        leveldb::Logger *logger = nullptr;
-        Status status = env->NewLogger(local, &logger);
-        if (status.ok()) *result = logger;
+        PendingFile<leveldb::Logger> logger;
+        Status status = env->NewLogger(local, &logger.value);
+        if (!status.ok()) return status;
+        if (!logger.value) return Status::IOError("Missing file logger");
+        *result = logger.release();
         return status;
     });
 }
@@ -1410,9 +1471,11 @@ void xl_leveldb_sst_sequential_in(void *environment, const char *path, void **re
     *result = nullptr;
     *error = capture([&] {
         return with_path(path, [&](const char *local) {
-            leveldb::SequentialFile *file = nullptr;
-            Status status = selected_env(environment)->NewSequentialFile(local, &file);
-            if (status.ok()) *result = file;
+            PendingFile<leveldb::SequentialFile> file;
+            Status status = selected_env(environment)->NewSequentialFile(local, &file.value);
+            if (!status.ok()) return status;
+            if (!file.value) return Status::IOError("Missing sequential file");
+            *result = file.release();
             return status;
         });
     });
@@ -1436,10 +1499,12 @@ void xl_leveldb_sst_random_in(void *environment, const char *path, void **result
     *error = capture([&] {
         return with_path(path, [&](const char *local) {
             std::unique_ptr<RandomFile> holder(new RandomFile());
-            leveldb::RandomAccessFile *file = nullptr;
-            Status status = selected_env(environment)->NewRandomAccessFile(local, &file);
-            holder->file.reset(file);
-            if (status.ok()) *result = holder.release();
+            PendingFile<leveldb::RandomAccessFile> file;
+            Status status = selected_env(environment)->NewRandomAccessFile(local, &file.value);
+            if (!status.ok()) return status;
+            if (!file.value) return Status::IOError("Missing random access file");
+            holder->file.reset(file.release());
+            *result = holder.release();
             return status;
         });
     });
@@ -1464,10 +1529,12 @@ void xl_leveldb_sst_writable_in(void *environment, const char *path, int append,
         return with_path(path, [&](const char *local) {
             std::unique_ptr<WritableFile> holder(new WritableFile());
             auto *env = selected_env(environment);
-            leveldb::WritableFile *file = nullptr;
-            Status status = append ? env->NewAppendableFile(local, &file) : env->NewWritableFile(local, &file);
-            holder->file.reset(file);
-            if (status.ok()) *result = holder.release();
+            PendingFile<leveldb::WritableFile> file;
+            Status status = append ? env->NewAppendableFile(local, &file.value) : env->NewWritableFile(local, &file.value);
+            if (!status.ok()) return status;
+            if (!file.value) return Status::IOError("Missing writable file");
+            holder->file.reset(file.release());
+            *result = holder.release();
             return status;
         });
     });

@@ -163,19 +163,39 @@ export class SequentialFile
     private point handle = null
     private _LevelResource? lease
 
+    private create()
+        self.handle = null
+    end
+
+    static func openStatus(string path, Environment? environment=null) as (Status,SequentialFile?)
+        auto result = SequentialFile()
+        auto status = _cppStatus(result.acquire(path, environment))
+        if not status.ok() then return status, null end
+        return status, result
+    end
+
     create(string path, Environment? environment=null)
+        _cppThrow(self.acquire(path, environment))
+    end
+
+    private func acquire(string path, Environment? environment) as point
+        self.handle = null
         _checkPath(path)
         if environment != null then
             self.lease = _LevelResource(_dependencyRetain(environment.nativeHandle()))
         end
         auto file, error = _sequentialOpen(_environmentHandle(environment), path)
-        _cppThrow(error)
+        if error != null then
+            self.lease = null
+            return error
+        end
         try
             self.handle = file
         catch error
             _sequentialDrop(file)
             throw
         end
+        return null
     end
 
     destroy()
@@ -208,16 +228,35 @@ end
 export class RandomAccessFile
     private point handle = null
 
+    private create()
+        self.handle = null
+    end
+
+    static func openStatus(string path, Environment? environment=null) as (Status,RandomAccessFile?)
+        auto result = RandomAccessFile()
+        auto status = _cppStatus(result.acquire(path, environment))
+        if not status.ok() then return status, null end
+        return status, result
+    end
+
     create(string path, Environment? environment=null)
+        _cppThrow(self.acquire(path, environment))
+    end
+
+    private func acquire(string path, Environment? environment) as point
+        self.handle = null
         _checkPath(path)
         auto file, error = _randomOpen(_environmentLease(environment), path)
-        _cppThrow(error)
+        if error != null then
+            return error
+        end
         try
             self.handle = file
         catch error
             _randomDrop(file)
             throw
         end
+        return null
     end
 
     destroy()
@@ -245,16 +284,35 @@ end
 export class WritableFile
     private point handle = null
 
+    private create()
+        self.handle = null
+    end
+
+    static func openStatus(string path, bool append = false, Environment? environment=null) as (Status,WritableFile?)
+        auto result = WritableFile()
+        auto status = _cppStatus(result.acquire(path, append, environment))
+        if not status.ok() then return status, null end
+        return status, result
+    end
+
     create(string path, bool append = false, Environment? environment=null)
+        _cppThrow(self.acquire(path, append, environment))
+    end
+
+    private func acquire(string path, bool append, Environment? environment) as point
+        self.handle = null
         _checkPath(path)
         auto file, error = _writableOpen(_environmentLease(environment), path, c_int(append))
-        _cppThrow(error)
+        if error != null then
+            return error
+        end
         try
             self.handle = file
         catch error
             _writableDrop(file)
             throw
         end
+        return null
     end
 
     destroy()

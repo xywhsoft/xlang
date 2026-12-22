@@ -21,6 +21,21 @@ int main()
         assert(test_dir && dir == test_dir);
         leveldb_free(test_dir);
 
+        // Open a previously absent file twice through the virtual Env used by
+        // database code. Both append operations must update the same file.
+        const auto log_path = dir + "/append";
+        for (const char *piece : {"first", "second"}) {
+            leveldb::WritableFile *output = nullptr;
+            assert(environment->rep->NewAppendableFile(log_path, &output).ok() && output);
+            assert(output->Append(piece).ok() && output->Close().ok());
+            delete output;
+        }
+        assert(environment->rep->RenameFile(log_path, log_path).ok());
+        std::string joined;
+        assert(leveldb::ReadFileToString(environment->rep, log_path, &joined).ok());
+        assert(joined == "firstsecond");
+        assert(environment->rep->RemoveFile(log_path).ok());
+
         std::string name = dir + "/file";
         std::string data(102400, 'x');
         data[8192] = '\0';

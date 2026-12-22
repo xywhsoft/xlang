@@ -151,6 +151,8 @@ def main():
                                                'test/leveldb_iterators.xl', 'examples/background.xl',
                                                'test/leveldb_background.xl', 'test/leveldb_tasks.xl',
                                                'examples/receiving_log.xl', 'test/leveldb_shared_log.xl',
+                                               'examples/inventory_note.xl', 'test/leveldb_file_status.xl',
+                                               'test/leveldb_file_status_errors.xl',
                                                'examples/stock_review.xl', 'test/leveldb_write_guard.xl',
                                                'examples/batch_budget.xl',
                                                'test/leveldb_batch_status.xl', 'src/leveldb_cache.xl',
@@ -318,6 +320,8 @@ def main():
         tests.extend(('test/leveldb_sst.xl', 'test/leveldb_env.xl', 'test/leveldb_iterators.xl',
                       'test/leveldb_background.xl', 'test/leveldb_tasks.xl',
                       'examples/receiving_log.xl', 'test/leveldb_shared_log.xl',
+                      'examples/inventory_note.xl', 'test/leveldb_file_status.xl',
+                      'test/leveldb_file_status_errors.xl',
                       'examples/stock_review.xl', 'test/leveldb_write_guard.xl',
                       'examples/batch_budget.xl', 'test/leveldb_batch_status.xl',
                       'examples/response_cache.xl', 'test/leveldb_cache.xl', 'examples/preview.xl',
@@ -415,7 +419,7 @@ def main():
             tests.append('test/rocksdb_sst_manager.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.22.0' if leveldb else '2.34.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.23.0' if leveldb else '2.34.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

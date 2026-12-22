@@ -402,6 +402,45 @@ Set `XLANG_KV_PATH` to a fresh database directory and run
 `xl run examples/preview.xl` to try a change against a separate memory copy
 of a stored value. The example checks that the disk value is unchanged.
 
+## Inspecting file open results
+
+[The receipt example](examples/inventory_note.xl) tries an append in a
+read-only preview, keeps the pending record when the environment says
+`NotSupported`, then writes it once and reads it back. Run
+`xl run examples/inventory_note.xl` with `XLANG_KV_PATH` set to a fresh
+directory for a disk run. Leave it unset for an in-memory demonstration.
+
+Use the following operations to branch on native status codes. They return
+a pair of `Status` and an optional handle. The existing constructors and
+environment methods without the `Status` suffix still throw on open errors.
+
+| Environment method | Equivalent factory |
+| --- | --- |
+| `newSequentialFileStatus(path)` | `SequentialFile.openStatus(path, env)` |
+| `newRandomAccessFileStatus(path)` | `RandomAccessFile.openStatus(path, env)` |
+| `newWritableFileStatus(path)` | `WritableFile.openStatus(path, false, env)` |
+| `newAppendableFileStatus(path)` | `WritableFile.openStatus(path, true, env)` |
+| `lockFileStatus(path)` | `FileLock.openStatus(path, env)` |
+| `newLoggerStatus(path)` | `FileLogger.openStatus(path, env)` |
+
+Omit the environment in a factory to use the default filesystem. A failed
+open returns a null handle. Missing files in the pinned memory environment
+produce `IOError`. A read-only view returns `NotSupported` for writers,
+locks and loggers. Paths containing NUL and closed environments still
+raise exceptions. A custom provider reporting success without a handle
+produces `IOError`. Its transferred outputs are released on failure.
+
+A successful handle retains the environment. Check the status from
+`WritableFile.close()` and `FileLock.release()` as well. A failed append or
+close can leave partial data, so retry only after checking the file.
+
+The LevelDB 1.23 memory backend leaves a null file entry when appending to
+a new path. The binding serializes file creation, removal and renaming
+within that environment, opens a missing path with `NewWritableFile` and
+uses `NewAppendableFile` for existing files. This also applies to DB calls
+and delegated operations through environment wrappers. Concurrent writes
+to an individual file still require application coordination.
+
 ## Default environment
 
 - `Environment.fileExists`, `children`, `createDir`, `removeDir`,
