@@ -1,0 +1,41 @@
+import postgresql
+
+// Reuse a single statement for two shelves. Keep only a running count
+// and check the final server status before showing the total.
+func countBin(postgresql.Connection db, string bin) as int
+    int units = 0
+    auto complete, result = db.visitPreparedRows("bin_count", func(postgresql.QueryResult row) as bool
+        string quantity = row.cell(0, 0) ?? ""
+        if quantity == "" then throw ValueError "Missing quantity" end
+        units += int(quantity)
+        return true
+    end, [postgresql.Parameter(bin)])
+    try
+        if not complete or result.status() != postgresql.TUPLES_OK then
+            throw RuntimeError result.errorMessage()
+        end
+    finally
+        result.close()
+    end
+    return units
+end
+
+func main(...)
+    auto db = postgresql.connect(env.get("XLANG_PG_CONNINFO") ?? "")
+    try
+        string sql = "SELECT qty FROM (VALUES ('A17', 8), ('B21', 4), ('A17', 3)) AS stock(bin,qty) WHERE bin = $1"
+        auto prepared = db.prepare("bin_count", sql)
+        if prepared == null then throw RuntimeError "Cannot prepare inventory query" end
+        try
+            if prepared.status() != postgresql.COMMAND_OK then throw RuntimeError prepared.errorMessage() end
+        finally
+            prepared.close()
+        end
+        int a = countBin(db, "A17")
+        int b = countBin(db, "B21")
+        assert a == 11 and b == 4
+        println("A17", a, "B21", b)
+    finally
+        db.close()
+    end
+end

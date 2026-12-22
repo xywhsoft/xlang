@@ -1085,6 +1085,10 @@ def main():
             cases.update({'examples/replenishment.xl': 'Replenish 3 items with 19 units',
                           'test/chunks.xl': 'PostgreSQL chunk data and ownership ok',
                           'test/chunk_errors.xl': 'PostgreSQL chunk cleanup and diagnostics ok'})
+        if 'test/row_stream.xl' in metadata['coverage']['tests']:
+            cases.update({'test/row_stream.xl': 'PostgreSQL single rows and prepared chunk status ok',
+                          'test/row_stream_errors.xl': 'PostgreSQL row errors and prepared drain ok',
+                          'examples/bin_totals.xl': 'A17 11 B21 4'})
         if 'test/object_stream.xl' in metadata['coverage']['tests']:
             cases.update({'examples/label_attachment.xl': 'Read label A-17 after 6 header bytes',
                           'test/object_stream.xl': 'PostgreSQL large object streaming and sparse offsets ok',

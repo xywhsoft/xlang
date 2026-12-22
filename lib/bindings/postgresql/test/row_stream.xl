@@ -1,0 +1,71 @@
+import postgresql
+
+class Sample
+    postgresql.QueryResult? borrowed
+    postgresql.QueryResult? retained
+    int seen
+end
+
+func main(...)
+    auto db = postgresql.connect(env.get("XLANG_PG_CONNINFO") ?? "")
+    auto sample = Sample()
+    try
+        auto sent, tail = db.visitRows("SELECT i, null::int FROM generate_series(1, $1) i", func(postgresql.QueryResult row) as bool
+            assert row.status() == postgresql.SINGLE_TUPLE and row.rowCount() == 1
+            sample.seen += 1
+            assert (row.cell(0, 0) ?? "") == string(sample.seen)
+            assert row.cell(0, 1) == null
+            sample.borrowed = row
+            if sample.seen == 2 then sample.retained = row.copy() end
+            return true
+        end, [postgresql.Parameter("3", 23)])
+        assert sent and sample.seen == 3 and tail.status() == postgresql.TUPLES_OK
+        assert tail.rowCount() == 0 and tail.columnCount() == 2
+        tail.close()
+        auto expired = sample.borrowed
+        if expired == null then throw RuntimeError "No borrowed row" end
+        bool closed = false
+        try
+            expired.status()
+        catch RuntimeError
+            closed = true
+        end
+        assert closed
+
+        auto prepared = db.prepare("xl_rows", "SELECT $1::bytea, null::bytea FROM generate_series(1, $2::int)")
+        if prepared == null then throw RuntimeError "Prepare failed" end
+        assert prepared.status() == postgresql.COMMAND_OK
+        prepared.close()
+        array<postgresql.Parameter> args = [postgresql.Parameter.binary(b"a\0b\xff", 17), postgresql.Parameter("3", 23)]
+        int seen = 0
+        auto read, endRows = db.visitPreparedRows("xl_rows", func(postgresql.QueryResult row) as bool
+            assert row.status() == postgresql.SINGLE_TUPLE and row.binaryTuples()
+            assert (row.cellBytes(0, 0) ?? b"") == b"a\0b\xff" and row.cellBytes(0, 1) == null
+            seen += 1
+            return true
+        end, args, postgresql.BINARY_FORMAT)
+        assert read and endRows.status() == postgresql.TUPLES_OK and seen == 3
+        endRows.close()
+        int chunks = 0
+        auto complete, endChunks = db.visitPreparedChunks("xl_rows", 1, func(postgresql.QueryResult part) as bool
+            assert part.status() == postgresql.TUPLES_CHUNK and part.rowCount() == 1
+            assert (part.cellBytes(0, 0) ?? b"") == b"a\0b\xff"
+            chunks += 1
+            return true
+        end, args, postgresql.BINARY_FORMAT)
+        assert complete and chunks == 3 and endChunks.status() == postgresql.TUPLES_OK
+        endChunks.close()
+        auto empty, none = db.visitRows("SELECT 1 WHERE false", func(postgresql.QueryResult row) as bool
+            throw RuntimeError "Unexpected row"
+        end)
+        assert empty and none.status() == postgresql.TUPLES_OK
+        none.close()
+    finally
+        db.close()
+    end
+    auto copy = sample.retained
+    if copy == null then throw RuntimeError "Missing copy" end
+    assert copy.rowCount() == 1 and (copy.cell(0, 0) ?? "") == "2"
+    copy.close()
+    println("PostgreSQL single rows and prepared chunk status ok")
+end

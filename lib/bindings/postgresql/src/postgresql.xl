@@ -958,15 +958,45 @@ export class Connection
     // A false visitor result stops delivery. Always return the final server status.
     func visitChunks(string sql, c_int chunkSize, ChunkVisitor visitor, array<Parameter> parameters=[], c_int resultFormat=TEXT_FORMAT) as (bool,QueryResult)
         if chunkSize < 1 then throw ValueError "PostgreSQL chunk size must be positive" end
+        return self.visitQuery(sql, false, chunkSize, visitor, parameters, resultFormat)
+    end
+
+    func visitRows(string sql, ChunkVisitor visitor, array<Parameter> parameters=[], c_int resultFormat=TEXT_FORMAT) as (bool,QueryResult)
+        return self.visitQuery(sql, false, 0, visitor, parameters, resultFormat)
+    end
+
+    func visitPreparedChunks(string name, c_int chunkSize, ChunkVisitor visitor, array<Parameter> parameters=[], c_int resultFormat=TEXT_FORMAT) as (bool,QueryResult)
+        if chunkSize < 1 then throw ValueError "PostgreSQL chunk size must be positive" end
+        return self.visitQuery(name, true, chunkSize, visitor, parameters, resultFormat)
+    end
+
+    func visitPreparedRows(string name, ChunkVisitor visitor, array<Parameter> parameters=[], c_int resultFormat=TEXT_FORMAT) as (bool,QueryResult)
+        return self.visitQuery(name, true, 0, visitor, parameters, resultFormat)
+    end
+
+    // Zero is private to the single-row path. A chunk size of one still
+    // selects PQsetChunkedRowsMode and yields PGRES_TUPLES_CHUNK.
+    private func visitQuery(string statement, bool prepared, c_int chunkSize, ChunkVisitor visitor, array<Parameter> parameters, c_int resultFormat) as (bool,QueryResult)
         if resultFormat != TEXT_FORMAT and resultFormat != BINARY_FORMAT then
             throw ValueError "Invalid PostgreSQL result format"
         end
         int state = self.transactionStatus()
         if self.isNonblocking() or self.pipelineStatus() != PQ_PIPELINE_OFF or (state != PQTRANS_IDLE and state != PQTRANS_INTRANS) then
-            throw RuntimeError "Chunked reads require an idle blocking PostgreSQL connection"
+            throw RuntimeError "Streaming reads require an idle blocking PostgreSQL connection"
         end
-        if not self.sendParams(sql, parameters, resultFormat) then throw RuntimeError self.errorMessage() end
-        if not self.chunkedRowsMode(chunkSize) then
+        if prepared then
+            if not self.sendPrepared(statement, parameters, resultFormat) then throw RuntimeError self.errorMessage() end
+        else
+            if not self.sendParams(statement, parameters, resultFormat) then throw RuntimeError self.errorMessage() end
+        end
+        int expected = PGRES_TUPLES_CHUNK
+        if chunkSize == 0 then
+            expected = PGRES_SINGLE_TUPLE
+            if not self.singleRowMode() then
+                self.disconnect()
+                throw RuntimeError "PostgreSQL single-row mode rejected"
+            end
+        elseif not self.chunkedRowsMode(chunkSize) then
             self.disconnect()
             throw RuntimeError "PostgreSQL chunked mode rejected"
         end
@@ -986,7 +1016,7 @@ export class Connection
                     self.disconnect()
                     throw RuntimeError "PostgreSQL COPY requires a streaming connection API"
                 end
-                if status != PGRES_TUPLES_CHUNK then
+                if status != expected then
                     self.drainReplies()
                     drained = true
                     return deliver, part

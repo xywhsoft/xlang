@@ -1,0 +1,78 @@
+import postgresql
+
+func stop(postgresql.QueryResult part) as bool
+    return false
+end
+
+func reusable(postgresql.Connection db)
+    assert db.transactionStatus() == postgresql.PQTRANS_IDLE
+    assert (db.query("SELECT 42").cell(0, 0) ?? "") == "42"
+end
+
+func main(...)
+    auto db = postgresql.connect(env.get("XLANG_PG_CONNINFO") ?? "")
+    try
+        int rejected = 0
+        try
+            db.visitPreparedChunks("xl_stream", 0, stop)
+        catch ValueError
+            rejected += 1
+        end
+        try
+            db.visitRows("SELECT 1", stop, [], 2)
+        catch ValueError
+            rejected += 1
+        end
+        assert rejected == 2
+        auto missing, err = db.visitPreparedRows("xl_stream", stop)
+        assert missing and err.status() == postgresql.FATAL_ERROR
+        assert (err.diagnostic(postgresql.PG_DIAG_SQLSTATE) ?? "") == "26000"
+        err.close()
+        reusable(db)
+
+        auto prepared = db.prepare("xl_stream", "SELECT 10 / ($1::int - n) FROM generate_series(1, 50) n")
+        if prepared == null then throw RuntimeError "Cannot prepare stream" end
+        assert prepared.status() == postgresql.COMMAND_OK
+        prepared.close()
+        auto delivered, failed = db.visitPreparedRows("xl_stream", stop, [postgresql.Parameter("5", 23)])
+        assert not delivered and failed.status() == postgresql.FATAL_ERROR
+        assert (failed.diagnostic(postgresql.PG_DIAG_SQLSTATE) ?? "") == "22012"
+        failed.close()
+        reusable(db)
+
+        bool raised = false
+        int calls = 0
+        try
+            db.visitPreparedChunks("xl_stream", 4, func(postgresql.QueryResult part) as bool
+                calls += 1
+                assert part.rowCount() == 4
+                if calls == 2 then throw ValueError "stop at page two" end
+                return true
+            end, [postgresql.Parameter("99", 23)])
+        catch ValueError error
+            raised = error.message == "stop at page two"
+        end
+        assert raised and calls == 2
+        reusable(db)
+        int guards = 0
+        auto allRows, done = db.visitRows("SELECT generate_series(1, 30)", func(postgresql.QueryResult row) as bool
+            try
+                db.visitPreparedRows("xl_stream", stop)
+            catch RuntimeError
+                guards += 1
+            end
+            try
+                db.close()
+            catch RuntimeError
+                guards += 1
+            end
+            return false
+        end)
+        assert not allRows and done.status() == postgresql.TUPLES_OK and guards == 2
+        done.close()
+        reusable(db)
+    finally
+        db.close()
+    end
+    println("PostgreSQL row errors and prepared drain ok")
+end

@@ -125,6 +125,14 @@ end
 - `timeoutMs` 默认 30000，取值为 1 至 2147483647。发送与等待共用一个期限。超时、连接异常或协议中断会关闭连接并抛出异常。超时不保证服务端没有执行或提交，请先核对业务状态再决定是否重试。
 - 避免在批次中发送事务控制语句或 COPY。托管事务、已有管线或未读完的查询会在发送前被拒绝。需要多个同步点时直接使用底层接口。方法会同时保留全部结果，大结果集可使用 `visitChunks`。
 
+## 逐行读取和复用预处理语句
+
+[库位盘点](examples/bin_totals.xl)在同一连接上只准备一次查询，传入两个库位编号，逐行累加数量。使用测试库的 `XLANG_PG_CONNINFO` 运行，输出 `A17 11 B21 4`。查询的数据来自 `VALUES`，无需创建表。
+
+- `visitRows(sql, visitor, parameters=[], resultFormat=TEXT_FORMAT)` 为普通参数化查询开启 libpq 单行模式。`visitPreparedRows(name, visitor, parameters=[], resultFormat=TEXT_FORMAT)` 使用已准备的语句名。这两种方法都把状态为 `SINGLE_TUPLE` 的结果交给回调，每次一行。
+- `visitPreparedChunks(name, chunkSize, visitor, parameters=[], resultFormat=TEXT_FORMAT)` 为预处理语句开启分块模式。即使每次只取一行，回调看到的状态仍是 `TUPLES_CHUNK`。
+- 三种方法与 `visitChunks` 使用相同的借用、停止和清理规则。空结果不进入回调。应检查最终结果中的错误，再使用累加值。读取结束后语句仍保留在连接上，可重复调用，或用 `closePrepared(name)` 显式释放。
+
 ## 按批读取查询结果
 
 [补货范例](examples/replenishment.xl)用参数指定目标库存，每批只处理两行。设置测试库的 `XLANG_PG_CONNINFO` 后运行，结果为三种商品补货 19 件。数据来自查询中的固定记录，无需建表。
