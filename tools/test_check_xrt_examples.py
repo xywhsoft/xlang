@@ -2,12 +2,15 @@
 
 import json
 import os
+import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from check_xrt_examples import check_kit_lessons, copy_kit, digest, stage_toolchain
+from check_xrt_examples import (
+    check_combined_imports, check_kit_lessons, copy_kit, digest, stage_toolchain,
+)
 
 
 class ToolchainStagingTests(unittest.TestCase):
@@ -24,6 +27,34 @@ class ToolchainStagingTests(unittest.TestCase):
         self.headers = ("xrt.h", "xl_foreign_net.h", "xl_foreign_error.h")
         for name in self.headers:
             (self.include / name).write_bytes(name.encode("ascii"))
+
+    @patch("check_xrt_examples.subprocess.run")
+    def test_combined_imports_use_one_unit_in_stable_order(self, run):
+        run.return_value = subprocess.CompletedProcess([], 0, b"ok\n")
+        env = {"TEST": "test"}
+        result = check_combined_imports(self.xl, ["xwork", "xhttp-server"], self.runtime, env, 42)
+        probe = self.runtime / "combined-imports.xl"
+        self.assertEqual(probe.read_text().splitlines()[:2], [
+            'import "xhttp-server" as xrt_pkg_0', 'import "xwork" as xrt_pkg_1'])
+        self.assertEqual(result, dict(packages=["xhttp-server", "xwork"], sha256=digest(probe), passed=True))
+        run.assert_called_once_with([self.xl, "check", probe], cwd=self.xl.parent, env=env,
+                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=42)
+
+    @patch("check_xrt_examples.subprocess.run")
+    def test_combined_imports_reject_collisions_timeout_or_unexpected_output(self, run):
+        args = (self.xl, ["xhttp-client", "xhttp-server"], self.runtime, {}, 30)
+        for code, text in ((1, "HttpWorkerStats"), (7, "ok"), (0, "bad output")):
+            run.return_value = subprocess.CompletedProcess([], code, text.encode())
+            with self.assertRaisesRegex(ValueError, f"combined XRT imports failed .*{code}.*{text}"):
+                check_combined_imports(*args)
+        run.side_effect = subprocess.TimeoutExpired("xl", 30)
+        self.assertRaisesRegex(ValueError, "timeout", check_combined_imports, *args)
+
+    def test_invalid_combined_imports_are_never_written(self):
+        for names in ([], ['xhttp"'], ["xhttp\nxwork"]):
+            self.assertRaisesRegex(ValueError, "invalid XRT", check_combined_imports,
+                                   self.xl, names, self.runtime, {}, 30)
+        self.assertFalse((self.runtime / "combined-imports.xl").exists())
 
     def test_compiler_headers_in_input_report(self):
         (self.include / "unrelated.h").write_bytes(b"other")

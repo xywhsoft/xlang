@@ -1,0 +1,95 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_examples.py": "97bb1b980c89b458de745b0015d8fd8b68b30132014a7b588243d9bb134e7b45",
+    "tools/test_check_xrt_examples.py": "ddee35498b612168e39a7f803886acdbf526b304958f3f634178183bfdabfc1a"
+  },
+  "windows": {
+    "unitTests": 7,
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "3ab4ef54bb176b27321bbc5d75cbd9916968bfe7ea5f0df8b71cb06d6100c162",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "combinedImports": {
+      "packages": [
+        "xacme",
+        "xcron",
+        "xhttp",
+        "xhttp-client",
+        "xhttp-policy",
+        "xhttp-server",
+        "ximap",
+        "xjwt",
+        "xllm",
+        "xllm-session",
+        "xmail",
+        "xmqtt",
+        "xoauth2",
+        "xpop3",
+        "xredis",
+        "xrpc",
+        "xrudp",
+        "xsmtp",
+        "xssh",
+        "xtp",
+        "xwork",
+        "xws",
+        "xws-client",
+        "xws-group",
+        "xws-server"
+      ],
+      "sha256": "155355d0f0262464d17340f9a42ea444e96d0c6181ed62ce1ae8c6cb7810c0fb",
+      "passed": true
+    },
+    "previousKitSha256": "d1d34a03730ef394fc0939067840312aecfcd66c7e398f6e6726b9903bccb9b8",
+    "previousFailure": "HttpWorkerStats",
+    "kitSha256": "9681f7e38e38d7d01b2322d1986afb076b2a7c4e209eea44e346dcb3febfa758",
+    "checks": {
+      "kit1": {
+        "checked": 772,
+        "support": 10
+      },
+      "source1": {
+        "checked": 748,
+        "support": 8
+      }
+    },
+    "regression": {
+      "fixture": "test/cases/xlir_extlib_xrt25_imports.xl",
+      "fixtureSha256": "f94af9c2c4800c0e5f7434238061bfac06ff34917c26243ffb1b3fe5194c23f0",
+      "inputs": 763,
+      "staticArchives": 24,
+      "imageSha256": "b678a39a2cf828a22182f970ce0ba68fcd844a5b2f684d1159d51913d6845eb9",
+      "jit": 1,
+      "standalone": 1
+    }
+  },
+  "scope": "One translation unit before individual lesson checks. Same compiler and original regression fixture against two isolated Windows installations. The earlier candidate passed all separate file checks but failed both combined imports. The later candidate includes the HTTP server WorkerStats alias. Neither installation is a runtime publication.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "aggregate277/checked1/report.json": "6e771951c701403a3bb88f329a137b43e0c16a4fbcdded26267cd1732d5a7cbb",
+    "catalog271/checked2/report.json": "f5dc4bc3fcc329e48c64d969f254b051d5d13b1ce4a4dfbc8ab74772aee1f268",
+    "imports279/kit1/combined-imports.xl": "155355d0f0262464d17340f9a42ea444e96d0c6181ed62ce1ae8c6cb7810c0fb",
+    "imports279/kit1/report.json": "bf42f590e0825ee632c5f06f47aec6e7b2100ba5f1699a1ebfc20a026b9acab9",
+    "imports279/kit1.log": "b4ad381c049d431cd77f23205378aaabc70ace6a7c9eb90da8f06bc42b8cbf43",
+    "imports279/new/combined-imports.xl": "155355d0f0262464d17340f9a42ea444e96d0c6181ed62ce1ae8c6cb7810c0fb",
+    "imports279/new/inputs.json": "d1f9fba3bce757b79cd714b342f5c98f382db5f51c6e7d197109dbe27e2588ea",
+    "imports279/old/combined-imports.xl": "155355d0f0262464d17340f9a42ea444e96d0c6181ed62ce1ae8c6cb7810c0fb",
+    "imports279/paths.json": "eb8e802838b53c952894056ee23add47a048050c2bbbd6f3dd44d1cd47fe7ab9",
+    "imports279/regression.py": "48a405840d1788e66c724f4f9419ddf0f3821d9303739a4483c8f64632bc9ea5",
+    "imports279/regression1.log": "2564f9b02c8c84af89f862a602ec6a632fe94297e4981ac324e1adc53986cca4",
+    "imports279/source1/combined-imports.xl": "155355d0f0262464d17340f9a42ea444e96d0c6181ed62ce1ae8c6cb7810c0fb",
+    "imports279/source1/report.json": "de21ccbcf92127690863662f45a3da7de823cb6309fa047345ac8cdbdad96772",
+    "imports279/source1.log": "4398d5d1e038f8f85c3d6f5d1eaf4a15cd8621716270eedb80476fcbc06efc24",
+    "imports279/unit1.log": "b6ac9f267ccba6894789539cfacdf9de24e97414d712cef856dcd5066634a929"
+  }
+}

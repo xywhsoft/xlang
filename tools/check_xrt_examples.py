@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
@@ -86,6 +87,36 @@ def check_kit_lessons(package, lessons, row):
             raise ValueError(f"stale lesson: {path}")
 
 
+def type_check(compiler, path, env, timeout):
+    record = {}
+    try:
+        result = subprocess.run([compiler, "check", path], cwd=compiler.parent, env=env,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
+        record["passed"] = result.returncode == 0 and result.stdout.strip() == b"ok"
+        if not record["passed"]:
+            record["diagnostic"] = result.stdout.decode("utf8", "replace")[:1600]
+            record["exitCode"] = result.returncode
+    except subprocess.TimeoutExpired:
+        record.update(passed=False, diagnostic="timeout")
+    return record
+
+
+def check_combined_imports(compiler, packages, out, env, timeout):
+    """Detect type collisions that require multiple packages in one compilation."""
+    names = sorted(packages)
+    if not names or any(not re.fullmatch(r"x[a-z0-9]+(?:-[a-z0-9]+)*", name) for name in names):
+        raise ValueError("invalid XRT import list")
+    probe = out / "combined-imports.xl"
+    lines = [f'import "{name}" as xrt_pkg_{i}' for i, name in enumerate(names)]
+    lines.extend(("", "func main(...) as int", "    return 0", "end", ""))
+    probe.write_bytes("\n".join(lines).encode("ascii"))
+    result = type_check(compiler, probe, env, timeout)
+    if not result["passed"]:
+        code = result.get("exitCode", "timeout")
+        raise ValueError(f"combined XRT imports failed ({code}): {result['diagnostic']}")
+    return dict(packages=names, sha256=digest(probe), passed=True)
+
+
 def check(xl, xrt, out, jobs, stamp=None, *, kit=None, timeout=120):
     if kit and out.resolve().is_relative_to(kit.resolve()):
         raise ValueError("stage outside the input kit")
@@ -130,19 +161,13 @@ def check(xl, xrt, out, jobs, stamp=None, *, kit=None, timeout=120):
     env.pop("XLANG_PACKAGE_PATH", None)
     env.pop("XLANG_SDK_ROOT", None)
 
+    combined = check_combined_imports(compiler, packages, out, env, timeout)
+
     def verify(path):
         key = path.relative_to(runtime).as_posix()
         role = "support" if path.relative_to(root).as_posix() in helpers else "program"
         record = {"sha256": digest(path), "role": role}
-        try:
-            result = subprocess.run([compiler, "check", path], cwd=runtime, env=env,
-                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
-            record["passed"] = result.returncode == 0 and result.stdout.strip() == b"ok"
-            if not record["passed"]:
-                record["diagnostic"] = result.stdout.decode("utf8", "replace")[:1600]
-                record["exitCode"] = result.returncode
-        except subprocess.TimeoutExpired:
-            record.update(passed=False, diagnostic="timeout")
+        record.update(type_check(compiler, path, env, timeout))
         if not record["passed"]:
             print("failed", key, record["diagnostic"][:300], flush=True)
         return key, record
@@ -151,7 +176,7 @@ def check(xl, xrt, out, jobs, stamp=None, *, kit=None, timeout=120):
         results = dict(pool.map(verify, examples))
     passed = sum(item["passed"] for item in results.values())
     data = dict(revision=inputs["revision"], scope="xl check only", packages=packages,
-                toolchain=tools, exampleCounts=counts,
+                toolchain=tools, exampleCounts=counts, combinedImports=combined,
                 examples=results, passed=passed, total=len(results))
     if installed:
         from eco_packages import digest as tree_hash

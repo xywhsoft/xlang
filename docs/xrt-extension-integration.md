@@ -2716,6 +2716,12 @@ python tools/check_xrt_surfaces.py --xrt D:/git/xrt --sdk $sdkInclude --kit $kit
 
 [Linux 分步练习回执](../dev/release-materials/provenance/xrt-linux-guided-practice-20261222.json)对两份不同时间组装的安装目录进行了验证。源码版的 723 个程序和 8 个辅助文件、原生版的 748 个程序和 10 个辅助文件分别通过静态检查。在两份安装目录中都为每个包运行了三项练习，JIT 与独立 AOT 的 75 组结果均符合预期。原生版另核对每个适用程序链接的归档和安装包摘要。结果对应所列版本，使用 Linux x86_64 虚拟机。
 
+### 先检查所有扩展包能否同时导入
+
+[范例检查工具](../tools/check_xrt_examples.py)会先生成一份只导入安装目录中 25 个包的 `combined-imports.xl`，再逐个检查范例。前一步失败时会保留生成的文件并报告编译器诊断。成功时 `report.json` 的 `combinedImports` 单独记录包名和文件摘要，不增加范例计数。
+
+[Windows 实测](../dev/release-materials/provenance/xrt-combined-guard-20261222.json)中，早期候选套件的 771 个文件各自都能通过检查，合在一起时 HTTP 客户端和服务端的工作线程统计类型却会冲突。给服务端的原生类型增加独立别名后，源码套件和原生套件都通过了联合导入与逐文件检查，分别覆盖 748 和 772 个文件。另用[跨包用例](../test/cases/xlir_extlib_xrt25_imports.xl)验证原生套件的 JIT 和独立运行，核对编译输入中的 25 个包清单和 24 份静态归档。两次测试均使用隔离目录。
+
 ### 安装包的原生接口核对
 
 [check_xrt_kit_abi.py](../tools/check_xrt_kit_abi.py)逐包读取安装目录，使用当前平台的 GCC 对照锁定的 XRT 声明，检查函数和回调类型、字段类型与偏移、结构体大小与对齐、枚举值、宏和内联函数。对含原生库的包，还会核对动态库的导出名称和静态归档的全局函数定义。报告列出各包核对到的名称及当前配置排除的声明。建议在源码版检查时省略 `--require-all`。
