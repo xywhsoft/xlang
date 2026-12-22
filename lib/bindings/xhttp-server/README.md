@@ -242,6 +242,9 @@
 - `takeFile()` 将底层文件移入专用的 `HttpFileSource`，可指定读取粒度或生成多段正文。如果没有继续移交，关闭它也会启动异步文件关闭。请在 `finally` 内关闭各个句柄。
 - 已有本地文件且不需要静态资源的响应元数据时，用 `HttpFileSource.open(pool, path)` 直接打开应用指定的文件，或用 `HttpFileSource.open(pool, root, relativePath)` 限制目录。两者在当前线程同步打开普通文件，从同一个句柄读取大小再移交给任务池。网络回调需要异步打开文件时，使用文件 Future 或静态站点。
 - `source.takeBody()` 采用整个文件，`source.takeBody(offset, length)` 采用给定区间，第三个配置参数可调整读取粒度。`source.takeMultipart(ranges, count, type, boundary)` 采用多个区间。区间和配置错误可修正后重试。成功后只有正文持有文件，来源的所有别名都不能再次移交。先关闭正文和来源，再等待池退出。
+- 已知区间且无需保留来源时，用 `HttpFileSource.openBody(pool, root, path)` 直接生成整文件正文，或再传 `offset, length` 生成单段。多段使用 `HttpFileSource.openMultipart(pool, root, path, ranges, count, type, boundary)`。两者要求 `FileRoot`，在当前线程打开文件，按同一文件的实际大小验证范围。成功后可释放目录和区间数组。构造失败会关闭临时文件，原路径仍可重试。
+
+[直接读取区间](examples/read_root_range.xl)演示在读取正文前关闭目录。[回归测试](test/root_body.xl)覆盖文件末尾、空文件、失败回收和停池。性能对照里的 `body_range` 与 `body_parts` 统计一步创建正文的成本。
 
 [多段读取](examples/adopt_file_body.xl)演示在读取正文前释放目录和来源。[文件来源测试](test/file_source.xl)检查打开、移交、内存分配失败、空文件及停池。[性能对照](bench/source_workload.xl)通过 `tools/check_xhttp_server_bench.py --workload source` 分别测量直接打开和经静态资源转交的准备成本。计时包括打开、生成正文、检查长度和发起关闭，排除读取内容与等待池退出。
 - `reply(request, path, plan, ...)` 按实际请求和文件生成响应。可接受回调内的请求视图或已保留的请求。用 `HttpStaticFile.replyDefaults()` 取得默认计划和三个可选文本字段。需要先检查范围、条件请求和错误行为时，可参考[完整测试](test/file_contract.xl)和[关闭与失败重试测试](test/file_failures.xl)。

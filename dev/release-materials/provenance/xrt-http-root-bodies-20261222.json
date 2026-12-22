@@ -1,0 +1,248 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/test/root_body.xl": "c67f0cb581377dcd326506326b154773f73a631ea4f9b88827547f1da60c4d95",
+    "lib/bindings/xhttp-server/examples/read_root_range.xl": "4b72726a44a83af074561fdbf0c46ad08621bead154ebbd08d2e21ae8fbf35e3",
+    "lib/bindings/xhttp-server/bench/source_workload.xl": "50a980bf59e3871beafb084268a85b23740204d145af27affb2d98d38a88651b",
+    "lib/bindings/xhttp-server/src/files.xl": "b280697ade2606ca5ce885bbfb9563510ac58a15eb29dfe97e7b30218829dfcb",
+    "lib/bindings/xhttp-server/include/xlang_http_files.h": "9655ce763f30a5abe67177d9debd2849586e43c8e11e95e2a6f086529ba888b8",
+    "lib/bindings/xhttp-server/native/files.c": "8f78ef8081c65bdf8a8561b5ae2cbf368535a378498424078877e2405445862b",
+    "lib/bindings/xhttp-server/README.md": "3870ca4e0345d348f1d95d99674ad1313e32f054397beb79e78559b1ba4d320e",
+    "tools/check_xhttp_server.py": "08f6f590ac22f98152143b70dd3508e4362377d59267b60418c4a5b8cd804007",
+    "tools/check_xhttp_server_bench.py": "0dbbdee65a8f02565dda6206b142ec4a7d59dca33a01e2ccded4762c7e845e0e",
+    "tools/check_xhttp_server_surface.py": "dc854d210cc7f02c6e84480e2092964f4bce69e4a7f10d6dcbe9b424a0abe362",
+    "tools/test_check_xhttp_server_surface.py": "7f392b475c39af1a2b167588e1ac4892f8c0252db551426f0a70bbc9e583e63d",
+    "dev/extlibs/portable.lock.json": "a02685f86666f185d4ef5a4e6c433bce8df9e01f5e9a2bbd90299cb0cfb9fab4"
+  },
+  "windows": {
+    "openFaults": {
+      "range": 11,
+      "parts": 11
+    },
+    "serverSurface": {
+      "equivalent": 8,
+      "internal": 3,
+      "limited": 15,
+      "mapped": 115
+    },
+    "toolTests": 45,
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "15c9bb91f1357d788da331f7a81f1a6e895b3ea07abe258005c1cf41b9678b0b",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "providers": {
+      "xhttp": {
+        "dynamic": "962edf4f7a6a54f7481d2b6592f3bb751683e590d96ed283fcab69498df425b3",
+        "static": "83a1e6289b0d8c0edd487609c6f9c9be7673346ef51043d7bec8c31b6f36d88d"
+      },
+      "xhttp-server": {
+        "dynamic": "a9defc67a1d609418290687be2ba8281164220338e4bb18cd27e25f4aa292db2",
+        "static": "7d954b30a9d4079b490b1012231cf9f4868ceff816b399d1c11e0980340d5dbb"
+      }
+    },
+    "jit": 28,
+    "standalone": 28,
+    "shared": {
+      "static": "7ba1ff124b2655a40a468df0368b15594421849c5cbb43658e42066131dbed6a",
+      "dynamic": "280c3c5347981036e4601fa1a62b520bfc2a2a8cdd9b29c52d4bffc659ac80f2"
+    },
+    "costs": {
+      "source": {
+        "static": {
+          "range": {
+            "c": [
+              25.5229,
+              9.0,
+              0.0
+            ],
+            "xlang": [
+              55.2604,
+              14.0,
+              0.0
+            ]
+          },
+          "parts": {
+            "c": [
+              27.3292,
+              9.0,
+              0.0
+            ],
+            "xlang": [
+              61.9062,
+              14.0,
+              0.0
+            ]
+          },
+          "transfer_range": {
+            "c": [
+              25.3667,
+              9.0,
+              0.0
+            ],
+            "xlang": [
+              65.3063,
+              17.0,
+              0.0
+            ]
+          },
+          "transfer_parts": {
+            "c": [
+              29.6146,
+              9.0,
+              0.0
+            ],
+            "xlang": [
+              72.2729,
+              17.0,
+              0.0
+            ]
+          },
+          "body_range": {
+            "c": [
+              30.0187,
+              9.0,
+              0.0
+            ],
+            "xlang": [
+              50.5792,
+              11.0,
+              0.0
+            ]
+          },
+          "body_parts": {
+            "c": [
+              31.8354,
+              9.0,
+              0.0
+            ],
+            "xlang": [
+              48.2437,
+              11.0,
+              0.0
+            ]
+          }
+        },
+        "dynamic": {
+          "range": {
+            "c": [
+              26.0083,
+              9.0,
+              0.0
+            ],
+            "xlang": [
+              57.2438,
+              14.0,
+              0.0
+            ]
+          },
+          "parts": {
+            "c": [
+              28.7271,
+              9.0,
+              0.0
+            ],
+            "xlang": [
+              63.4354,
+              14.0,
+              0.0
+            ]
+          },
+          "transfer_range": {
+            "c": [
+              26.4896,
+              9.0,
+              0.0
+            ],
+            "xlang": [
+              71.0229,
+              17.0,
+              0.0
+            ]
+          },
+          "transfer_parts": {
+            "c": [
+              29.25,
+              9.0,
+              0.0
+            ],
+            "xlang": [
+              76.2563,
+              17.0,
+              0.0
+            ]
+          },
+          "body_range": {
+            "c": [
+              25.3479,
+              9.0,
+              0.0
+            ],
+            "xlang": [
+              46.4812,
+              11.0,
+              0.0
+            ]
+          },
+          "body_parts": {
+            "c": [
+              27.8813,
+              9.0,
+              0.0
+            ],
+            "xlang": [
+              47.0937,
+              11.0,
+              0.0
+            ]
+          }
+        }
+      }
+    }
+  },
+  "scope": "One-call root-relative HTTP bodies. body_ prepares a body without returning an intermediate file source. Warm medians for opening and adopting a single range or two parts, reading body length and initiating close in microseconds, XRT allocations and reallocations. transfer_ obtains the same file through a static resource in xlang. All C cases adopt the opened file directly. Pool startup, reads and final drain excluded. Windows x64 only. Linux verification is tracked separately.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "body320/audit3/report.json": "ce4c63a25b471a582731b177a84e7506e28c02fcb67a64620fd00d9be68d5682",
+    "body320/bench1dynamic/body_parts/report.json": "ade7d54646e3126504bda915ca57989402a0c200449c48c627e12d94c0c050b0",
+    "body320/bench1dynamic/body_parts/samples.jsonl": "de86818321345009e2af558ded297fafe1ed2b4f318a4f1f51de0c5d290a67f3",
+    "body320/bench1dynamic/body_range/report.json": "50f0ed17b15e9312f73f10fab44ef54ac9a8768cbb0586d831fa9bb1451d307e",
+    "body320/bench1dynamic/body_range/samples.jsonl": "73264876c462a95a678d467243e40917b6d16b54fbb99230df009ba99f05983f",
+    "body320/bench1dynamic/parts/report.json": "beab69550a95cf1073f3017bab81b407f928feeb77c88fd68ede79f18c480edd",
+    "body320/bench1dynamic/parts/samples.jsonl": "153231268af0397d0899a74afd4c60fa7ddd7b60c78d5fab8f57a1cd00b4bbf2",
+    "body320/bench1dynamic/range/report.json": "b553697730df7ef0cc1cac3d0b8b34e1efc2f8e066a0a6114e7a82f806db94b0",
+    "body320/bench1dynamic/range/samples.jsonl": "1ec35aa793ec0fd66004f415fdbcfa760dcbefc75045df0ec862ec5e02bdc570",
+    "body320/bench1dynamic/transfer_parts/report.json": "15065bb1c06e20069c76e840a749b0914439e8e913ff0f1d3e3e38b30574cf00",
+    "body320/bench1dynamic/transfer_parts/samples.jsonl": "f16dbbf47a5b47e5914829875ac91d9c8c1ae34aa53c873f0ccaad3fad498889",
+    "body320/bench1dynamic/transfer_range/report.json": "14a71a6a76fb84e3a5830c7e38b066c5b64d7cc691da1a69b491fd1a1321afeb",
+    "body320/bench1dynamic/transfer_range/samples.jsonl": "119081efcfab58d363489ea4a36411474f5694b6c9986d9e20c4b4a5944d68bd",
+    "body320/bench1static/body_parts/report.json": "b46695571a6b6bccea9b859f2f2ccfd35bae2722c54fb084185c4403b1252a56",
+    "body320/bench1static/body_parts/samples.jsonl": "5bb7210a01b40431c55f63f13b6727490d2c89f6218d57cda51b58f04629aaac",
+    "body320/bench1static/body_range/report.json": "95c420e5f04520aeedffe748a96d381f0c8e84d6f768e446590be67f4430d6dd",
+    "body320/bench1static/body_range/samples.jsonl": "e0f14cb45255c1541752a893a4af555b4b66ddb5460894583b7ad2a51eda3a9a",
+    "body320/bench1static/parts/report.json": "a06b0c898f872115e64ae8c5b86892124d1264765ca0ebb6726a0c0811da9da9",
+    "body320/bench1static/parts/samples.jsonl": "3a7df3c4cd58d98946a8cbe949405887b84804156aab9458612702b2c9af9168",
+    "body320/bench1static/range/report.json": "35295c9513c50f1383e503be0ea685a5ded4bd089e26533f892a15cea735dfaa",
+    "body320/bench1static/range/samples.jsonl": "d171e52d8c0b89ef73a7d0c4a6ea4c284e9f9e19e3001ea513254df34991adf3",
+    "body320/bench1static/transfer_parts/report.json": "dbbff0f62d80e99fdf0c59b19dca7ba4ba60ef7fb0f8d6e42262c333b349ab62",
+    "body320/bench1static/transfer_parts/samples.jsonl": "117329eb0131efb8fc63a3b190e8d7b6b154d75a77b8b309d497d80f50dc88ca",
+    "body320/bench1static/transfer_range/report.json": "e14581e0536dd6f8da133b79df5da9462c2931c531f2d60450e7c0a73ba69fe2",
+    "body320/bench1static/transfer_range/samples.jsonl": "982ffefdf4f7c19d0dee8551c449e5f0cb74fd1af228cfd48f07b253483311a7",
+    "body320/fault1.log": "45431fab35948ab2fd95f0b6e1c659dc457b8eb89e1e5ec9029dde38a86a27ac",
+    "body320/faults.xl": "fa7f0f70bedde296ed70a4835b54de1808095e244a844975e8def23a1983561e",
+    "body320/matrix.py": "f114a066af9f093cd393aa745e3a747cc08a94f6343cc19056f6a4255d7fce88",
+    "body320/matrix1/native/report.json": "26f93a1db878df3a9d19923557641002ae954631b423a63f226bb58a21755617",
+    "body320/matrix1/plain/report.json": "7c0ca425ff70ee301f5b81982e99784f66d943ed2facfbcbf5a74aeca52ea596",
+    "body320/matrix1.log": "57d812b315217e7bc4ab34e63259898c6296e80a771c9078fec6bf04cb0cd779",
+    "body320/module1/report.json": "264b3c6a2b938631a4a3432cfd3de68619cde05a7095345fa9831158e1d93f05",
+    "body320/unit1.log": "7f2d38d1532a09e1fb6e5d947a873cc30e7ecbb232a128fc10cb973ced857929"
+  }
+}

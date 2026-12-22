@@ -52,7 +52,30 @@ func measure(TaskPool pool, FileRoot root, Buffer ranges, bool multipart, bool t
     println(n, after.Seconds - before.Seconds, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
 end
 
-func series(string temp, bool multipart, bool transfer, int n)
+func measureBody(TaskPool pool, FileRoot root, Buffer ranges, bool multipart, int n)
+    auto before = sample()
+    for i in range(n)
+        if multipart then
+            auto body = server.HttpFileSource.openMultipart(pool, root, "sample.txt", ranges, c_size(2), "text/plain", "parts")
+            try
+                assert body.length > uint64(10)
+            finally
+                body.close()
+            end
+        else
+            auto body = server.HttpFileSource.openBody(pool, root, "sample.txt", uint64(3), uint64(4))
+            try
+                assert body.length == uint64(4)
+            finally
+                body.close()
+            end
+        end
+    end
+    auto after = sample()
+    println(n, after.Seconds - before.Seconds, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func series(string temp, bool multipart, bool transfer, bool direct, int n)
     auto ranges = Buffer()
     assert ranges.resize(int(xhttp.ByteRanges.recordSize()) * 2)
     auto status, count, length = xhttp.ByteRanges.resolveInto(b"0-1,7-8", uint64(10), ranges)
@@ -62,8 +85,13 @@ func series(string temp, bool multipart, bool transfer, int n)
         pool.start()
         auto root = file.root(temp)
         try
-            measure(pool, root, ranges, multipart, transfer, 1)
-            measure(pool, root, ranges, multipart, transfer, n)
+            if direct then
+                measureBody(pool, root, ranges, multipart, 1)
+                measureBody(pool, root, ranges, multipart, n)
+            else
+                measure(pool, root, ranges, multipart, transfer, 1)
+                measure(pool, root, ranges, multipart, transfer, n)
+            end
         finally
             root.close()
         end
@@ -76,9 +104,10 @@ end
 func main(...) as int
     auto args = os.args()
     assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
-    bool multipart = args[3] == "parts" or args[3] == "transfer_parts"
+    bool direct = args[3] == "body_range" or args[3] == "body_parts"
+    bool multipart = args[3] == "body_parts" or args[3] == "parts" or args[3] == "transfer_parts"
     bool transfer = args[3] == "transfer_range" or args[3] == "transfer_parts"
-    assert multipart or transfer or args[3] == "range"
+    assert direct or multipart or transfer or args[3] == "range"
     int n = int(args[2])
     auto temp = dir.temp(prefix="xl-source-bench-")
     try
@@ -89,7 +118,7 @@ func main(...) as int
             println(1, cold.Seconds, cold.Allocations, cold.Reallocations)
             println(n, warm.Seconds, warm.Allocations, warm.Reallocations)
         else
-            series(temp, multipart, transfer, n)
+            series(temp, multipart, transfer, direct, n)
         end
     finally
         assert dir.delete(temp)

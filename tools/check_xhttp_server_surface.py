@@ -170,8 +170,8 @@ LIMITED = {
     "ConnUpgradeRaw": ("HttpConnection.upgradeRaw", "Raw final response and Worker-local event handoff."),
     "ConnUpgradeResponse": ("HttpConnection.upgradeBody", "Builds and transfers a tunnel plan from a known-length wire body."),
     "UpgradeAbort": ("HttpTunnelEvent.abort", "Consumes the active transport in the current tunnel callback."),
-    "BodyFileAdopt": ("HttpFileSource.takeBody", "Direct and root-relative opens or static file transfer. Ranges checked against the opened file."),
-    "StaticMultipartBodyAdopt": ("HttpFileSource.takeMultipart", "Direct and root-relative opens or static file transfer. Complete length from the same handle."),
+    "BodyFileAdopt": ("HttpFileSource.takeBody HttpFileSource.openBody", "Direct and root-relative opens or static file transfer. Ranges checked against the opened file."),
+    "StaticMultipartBodyAdopt": ("HttpFileSource.takeMultipart HttpFileSource.openMultipart", "Direct and root-relative opens or static file transfer. Complete length from the same handle."),
     "ServerUseOwned": ("HttpServerRouter.use", "The router keeps the closure and invokes an optional release."),
     "ServerRouterDispatch": ("HttpServerRouter.dispatch", "Complete request on the current connection Worker."),
     "ConnRespondFuture": ("HttpConnection.respondFuture ReplyQueue.submit",
@@ -336,6 +336,10 @@ def language_functions(functions, sources, implementation):
     for entry, signature in (
         ("xl6HttpSourceOpen", "open(TaskPool pool, string path)"),
         ("xl6HttpSourceOpenIn", "open(TaskPool pool, FileRoot directory, string path)"),
+        ("xl6HttpOpenBody", "openBody(TaskPool pool, FileRoot directory, string path)"),
+        ("xl6HttpOpenBodyRange", "openBody(TaskPool pool, FileRoot directory, string path, uint64 offset, uint64 length)"),
+        ("xl6HttpOpenMultipart", "openMultipart(TaskPool pool, FileRoot directory, string path, Buffer ranges, "
+                                 "c_size count, string contentType, string boundary)"),
         ("xl6HttpAdoptAll", "takeBody()"),
         ("xl6HttpAdoptRange", "takeBody(uint64 offset, uint64 length)"),
     ):

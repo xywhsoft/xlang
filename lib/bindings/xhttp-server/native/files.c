@@ -67,13 +67,13 @@ const XL6_ForeignViewDescriptorV1 xl6HttpStaticFilePolicy = {
 
 /* Inspect and adopt the same open file. No second path lookup and no
  * HTTP static resource, metadata validators or retained root are needed. */
-static XL6HttpFileSource* openSource(xtaskpool* pool, xroot root, const char* path)
+static bool openSource(xtaskpool* pool, xroot root, const char* path, XL6HttpFileSource* source)
 {
     xfileoptions options;
     xrtFileOptionsInit(&options);
     options.Flags = XFILE_READ;
     xfile file = root ? xrtRootFileOpen(root, path, &options) : xrtFileOpen(path, &options);
-    if (!file) return NULL;
+    if (!file) return false;
     xfileinfo info;
     if (!xrtFileStat(file, &info)) goto fail;
     if (info.Type != XFILE_TYPE_FILE) {
@@ -88,38 +88,61 @@ static XL6HttpFileSource* openSource(xtaskpool* pool, xroot root, const char* pa
         xrtSetErrorKind(XERR_RANGE);
         goto fail;
     }
-    XL6HttpFileSource* source = xrtMalloc(sizeof(*source));
-    if (!source) goto fail;
     source->size = info.Size;
     source->file = xrtAsyncFileAdopt(pool, file);
-    if (source->file) return source;
-    xrtFree(source);
+    if (source->file) return true;
 fail: {
         xerror* cause = xrtTakeError();
         xrtClose(file);
         if (cause) xrtSetErrorTake(cause);
-        return NULL;
+        return false;
     }
 }
 
-static int fromPath(xvalue* pool, XL6_NativeHandleAccessV1* access,
-    const char* path, XL6HttpFileSource** output)
+/* An unsuccessful handoff keeps the original error while giving back
+ * the file and its task-pool finalizer credit. */
+static void discardSource(XL6HttpFileSource* source)
 {
+    if (!source->file) return;
+    xerror* cause = xrtTakeError();
+    xrtFutureDestroy(xrtAsyncFileClose(source->file));
+    source->file = NULL;
+    xrtClearError();
+    if (cause) xrtSetErrorTake(cause);
+}
+
+static bool prepareSource(xvalue* pool, xvalue* directory, const char* path, XL6HttpFileSource* source)
+{
+    XL6_NativeHandleAccessV1 access = {0};
+    xroot root = NULL;
+    if (directory) {
+        xvalue* handle = xrtValueObjectGet(directory, XRT_STR_LITERAL("handle"));
+        if (!xl6NativeHandleAccessBeginV1(handle, xl6FsRootHandlePolicyV1Get(),
+            XL6_NATIVE_HANDLE_ACCESS_CALL_V1, &access)) return false;
+        root = ((const xlir_fs_root*)access.raw)->root;
+        if (!root) {
+            xl6NativeHandleAccessEndV1(&access);
+            xrtSetErrorKind(XERR_STATE);
+            return false;
+        }
+    }
     FilePoolAccess use = {0};
-    XL6HttpFileSource* source = NULL;
     bool ok = enterFilePool(pool, &use);
     if (ok) {
-        xroot root = access ? ((const xlir_fs_root*)access->raw)->root : NULL;
-        if (!access || root) source = openSource(use.submission.native, root, path);
-        else xrtSetErrorKind(XERR_STATE);
-        ok = leaveFilePool(&use);
+        ok = openSource(use.submission.native, root, path, source);
+        if (!leaveFilePool(&use)) ok = false;
     }
-    if (access && !xl6NativeHandleAccessEndV1(access)) ok = false;
+    if (directory && !xl6NativeHandleAccessEndV1(&access)) ok = false;
+    if (!ok) discardSource(source);
+    return ok;
+}
+
+static int ownedSource(xvalue* pool, xvalue* directory, const char* path, XL6HttpFileSource** output)
+{
+    XL6HttpFileSource* source = xrtCalloc(1, sizeof(*source));
     if (!source) return -1;
-    if (!ok) {
-        xerror* cause = xrtTakeError();
-        xl6HttpDropFileSource(source);
-        if (cause) xrtSetErrorTake(cause);
+    if (!prepareSource(pool, directory, path, source)) {
+        xrtFree(source);
         return -1;
     }
     *output = source;
@@ -128,16 +151,54 @@ static int fromPath(xvalue* pool, XL6_NativeHandleAccessV1* access,
 
 int xl6HttpSourceOpen(xvalue* pool, const char* path, XL6HttpFileSource** output)
 {
-    return fromPath(pool, NULL, path, output);
+    return ownedSource(pool, NULL, path, output);
+}
+
+static bool hasDirectory(xvalue* directory)
+{
+    if (directory) return true;
+    xrtSetErrorKind(XERR_ARGUMENT);
+    return false;
 }
 
 int xl6HttpSourceOpenIn(xvalue* pool, xvalue* directory, const char* path, XL6HttpFileSource** output)
 {
-    XL6_NativeHandleAccessV1 root = {0};
-    xvalue* handle = xrtValueObjectGet(directory, XRT_STR_LITERAL("handle"));
-    if (!xl6NativeHandleAccessBeginV1(handle, xl6FsRootHandlePolicyV1Get(),
-        XL6_NATIVE_HANDLE_ACCESS_CALL_V1, &root)) return -1;
-    return fromPath(pool, &root, path, output);
+    if (!hasDirectory(directory)) return -1;
+    return ownedSource(pool, directory, path, output);
+}
+
+/* Keep the temporary owner on the stack when the caller only wants the
+ * final body. The same range checks and failure rules apply to both APIs. */
+static int openBody(xvalue* pool, xvalue* directory, const char* path, bool all,
+    uint64 offset, uint64 length, xhttpbody** output)
+{
+    XL6HttpFileSource source = {0};
+    if (!hasDirectory(directory) || !prepareSource(pool, directory, path, &source)) return -1;
+    int result = xl6HttpAdoptBody(&source, offset, all ? source.size : length, NULL, output);
+    if (result) discardSource(&source);
+    return result;
+}
+
+int xl6HttpOpenBody(xvalue* pool, xvalue* directory, const char* path, xhttpbody** output)
+{
+    return openBody(pool, directory, path, true, 0, 0, output);
+}
+
+int xl6HttpOpenBodyRange(xvalue* pool, xvalue* directory, const char* path,
+    uint64 offset, uint64 length, xhttpbody** output)
+{
+    return openBody(pool, directory, path, false, offset, length, output);
+}
+
+int xl6HttpOpenMultipart(xvalue* pool, xvalue* directory, const char* path, const void* data,
+    size_t bytes, size_t count, xstrview type, xstrview boundary, xhttpbody** output)
+{
+    if (!hasDirectory(directory) || !xl6HttpValidRanges(bytes, count)) return -1;
+    XL6HttpFileSource source = {0};
+    if (!prepareSource(pool, directory, path, &source)) return -1;
+    int result = xl6HttpAdoptMultipart(&source, data, bytes, count, type, boundary, output);
+    if (result) discardSource(&source);
+    return result;
 }
 
 /* Reserve the owner before taking the file. A failed take leaves all
@@ -159,7 +220,7 @@ int xl6HttpTakeFile(xhttpstaticfile* file, XL6HttpFileSource** output)
 void xl6HttpDropFileSource(XL6HttpFileSource* source)
 {
     if (!source) return;
-    if (source->file) xrtFutureDestroy(xrtAsyncFileClose(source->file));
+    discardSource(source);
     xrtFree(source);
 }
 

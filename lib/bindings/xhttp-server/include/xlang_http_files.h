@@ -71,6 +71,10 @@ extern const XL6_ForeignViewDescriptorV1 xl6HttpFileSourcePolicy;
 void xl6HttpDropFileSource(XL6HttpFileSource*);
 int xl6HttpSourceOpen(xvalue*, const char*, XL6HttpFileSource**);
 int xl6HttpSourceOpenIn(xvalue*, xvalue*, const char*, XL6HttpFileSource**);
+int xl6HttpOpenBody(xvalue*, xvalue*, const char*, xhttpbody**);
+int xl6HttpOpenBodyRange(xvalue*, xvalue*, const char*, uint64, uint64, xhttpbody**);
+int xl6HttpOpenMultipart(xvalue*, xvalue*, const char*, const void*, size_t, size_t,
+    xstrview, xstrview, xhttpbody**);
 int xl6HttpTakeFile(xhttpstaticfile*, XL6HttpFileSource**);
 
 static inline int xl6HttpAdoptBody(XL6HttpFileSource* source, uint64 offset, uint64 length,

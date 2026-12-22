@@ -5124,3 +5124,9 @@ python tools/check_xrt_evidence.py --kit kit --abi abi.json --surfaces paths.jso
 [多段正文](../lib/bindings/xhttp-server/examples/adopt_file_body.xl)演示从受约束的目录打开文件，经 `HttpFileSource` 直接移交给正文。也支持应用指定路径、整文件和单段。同步打开后在同一文件句柄上读取长度，采用成功后由正文负责异步关闭。仅允许移交专用来源，已有通用异步文件句柄的所有权转移仍未开放，两个采用接口继续计作受限。
 
 [Windows x64 验收](../dev/release-materials/provenance/xrt-http-file-source-20261222.json)通过 28 次 JIT、28 次独立运行、4 次共享模块调用及卸载和 45 项工具测试，另记录打开时 10 个分配失败点。此批尚待 Linux 复验。静态和动态链接各测 9 对进程，每轮预热后执行 48 次。单段和两段的 xlang 分配中位数从经静态文件移交的 17 次降至直接打开的 14 次，C 对照为 9 次。静态链接时两种直接打开的 xlang 与 C 耗时中位数分别为 56.80 与 25.51 微秒、67.96 与 28.09 微秒。计时不含正文读取和等待池退出。
+
+## 2026-12-22 一步生成受目录约束的 HTTP 文件正文
+
+[单段读取](../lib/bindings/xhttp-server/examples/read_root_range.xl)使用 `HttpFileSource.openBody(pool, root, path, offset, length)` 直接生成正文，省略区间可读取整个文件。多段入口为 `openMultipart`。中间来源只在调用期间存在，采用失败时直接关闭。覆盖目录提前关闭、清空区间数组、空文件及越界，单段和多段各核对了 11 个分配失败点。
+
+[Windows x64 验收](../dev/release-materials/provenance/xrt-http-root-bodies-20261222.json)包括 28 次 JIT、28 次独立运行、4 次共享模块调用与卸载和 45 项工具测试。此批尚待 Linux 复验。静态和动态链接各测 9 对进程，预热后每轮执行 48 次。单段与两段准备的 xlang 分配中位数分别由经静态文件移交的 17 次、经独立文件来源的 14 次降至 11 次，C 均为 9 次。静态链接下一步生成单段、两段的 xlang 与 C 耗时中位数分别为 50.58 与 30.02 微秒、48.24 与 31.84 微秒。不计正文读取和等待任务池退出。

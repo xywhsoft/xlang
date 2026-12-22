@@ -1,0 +1,134 @@
+import concurrent
+import xhttp
+import "xhttp-server" as server
+from "../examples/read_file_body.xl" import readBody
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func reject(TaskPool pool, FileRoot root, string name, uint64 offset, uint64 length)
+    bool failed = false
+    try
+        auto wrong = server.HttpFileSource.openBody(pool, root, name, offset, length)
+        wrong.close()
+    catch Error
+        failed = true
+    end
+    assert failed
+end
+
+func rejectParts(TaskPool pool, FileRoot root, Buffer ranges, c_size count, string boundary)
+    bool failed = false
+    try
+        auto wrong = server.HttpFileSource.openMultipart(pool, root, "sample.txt", ranges, count, "text/plain", boundary)
+        wrong.close()
+    catch Error
+        failed = true
+    end
+    assert failed
+end
+
+func fault(TaskPool pool, FileRoot root, Buffer ranges, bool multipart, uint64 budget) as bool
+    bool failed = false
+    bool injected = false
+    assert failAfter(budget)
+    try
+        if multipart then
+            auto body = server.HttpFileSource.openMultipart(pool, root, "sample.txt", ranges, c_size(2), "text/plain", "parts")
+            body.close()
+        else
+            auto body = server.HttpFileSource.openBody(pool, root, "sample.txt", uint64(3), uint64(4))
+            body.close()
+        end
+    catch Error
+        failed = true
+    finally
+        injected = failureTriggered()
+        clearFailure()
+    end
+    assert failed == injected
+    return injected
+end
+
+func retry(TaskPool pool, FileRoot root, Buffer ranges, bool multipart)
+    int faults = 0
+    for i in range(64)
+        if not fault(pool, root, ranges, multipart, uint64(i)) then break end
+        faults += 1
+    end
+    assert faults > 0 and faults < 64
+end
+
+func check(xhttp.HttpBody body, bytes expected)
+    try
+        assert body.length == uint64(expected.length)
+        assert readBody(body) == expected
+    finally
+        body.close()
+    end
+end
+
+func exercise(TaskPool pool, string temp)
+    auto root = file.root(temp)
+    try
+        reject(pool, root, "sample.txt", uint64(11), uint64(0))
+        reject(pool, root, "sample.txt", uint64(9), uint64(2))
+        reject(pool, root, "../sample.txt", uint64(0), uint64(1))
+        reject(pool, root, "missing.txt", uint64(0), uint64(0))
+        reject(pool, root, "sample.txt\0bad", uint64(0), uint64(1))
+        auto ranges = Buffer()
+        assert ranges.resize(int(xhttp.ByteRanges.recordSize()) * 2)
+        auto status, count, length = xhttp.ByteRanges.resolveInto(b"0-1,7-8", uint64(10), ranges)
+        assert status == xhttp.XHTTP_RANGE_SATISFIED and count == c_size(2)
+        rejectParts(pool, root, ranges, c_size(3), "parts")
+        rejectParts(pool, root, ranges, count, "bad\r\nboundary")
+        retry(pool, root, ranges, false)
+        retry(pool, root, ranges, true)
+        check(server.HttpFileSource.openBody(pool, root, "empty.txt"), b"")
+        check(server.HttpFileSource.openBody(pool, root, "sample.txt"), b"0123456789")
+        check(server.HttpFileSource.openBody(pool, root, "sample.txt", uint64(10), uint64(0)), b"")
+        check(server.HttpFileSource.openBody(pool, root, "sample.txt", uint64(6), uint64(4)), b"6789")
+        auto body = server.HttpFileSource.openMultipart(pool, root, "sample.txt", ranges, count, "text/plain", "parts")
+        try
+            root.close()
+            assert ranges.resize(0)
+            auto wire = encoding.decodeUtf8(readBody(body))
+            assert string.contains(wire, "Content-Range: bytes 0-1/10\r\n")
+            assert string.contains(wire, "\r\n\r\n01\r\n--parts\r\n")
+            assert string.contains(wire, "\r\n\r\n78\r\n--parts--\r\n")
+        finally
+            body.close()
+        end
+        reject(pool, root, "sample.txt", uint64(0), uint64(1))
+    finally
+        root.close()
+    end
+    auto other = file.root(temp)
+    try
+        pool.close()
+        reject(pool, other, "sample.txt", uint64(0), uint64(1))
+    finally
+        other.close()
+    end
+end
+
+func main(...) as int
+    auto temp = dir.temp(prefix="xl-direct-body-")
+    try
+        assert file.writeBytes(path.join(temp, "sample.txt"), b"0123456789")
+        assert file.writeBytes(path.join(temp, "empty.txt"), b"")
+        auto pool = TaskPool(1, 32)
+        try
+            pool.start()
+            exercise(pool, temp)
+        finally
+            pool.close()
+            assert pool.wait(60000)
+        end
+    finally
+        assert dir.delete(temp)
+    end
+    println("xhttp-server rooted file bodies, failed adoption and retry passed")
+    return 0
+end

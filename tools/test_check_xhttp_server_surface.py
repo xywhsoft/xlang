@@ -210,7 +210,8 @@ class ServiceSurfaceTests(unittest.TestCase):
             language_functions(self.names, self.sources, self.implementation)
 
     def test_direct_file_source(self):
-        for name in ("xl6HttpSourceOpen", "xl6HttpSourceOpenIn", "xl6HttpAdoptAll", "xl6HttpAdoptRange"):
+        for name in ("xl6HttpSourceOpen", "xl6HttpSourceOpenIn", "xl6HttpAdoptAll", "xl6HttpAdoptRange",
+                     "xl6HttpOpenBody", "xl6HttpOpenBodyRange", "xl6HttpOpenMultipart"):
             with self.subTest(name=name):
                 sources = dict(self.sources)
                 sources["src/files.xl"] = sources["src/files.xl"].replace(f'"{name}"', '"missing"')
@@ -222,6 +223,8 @@ class ServiceSurfaceTests(unittest.TestCase):
         self.assertEqual(rows["xrtHttpStaticFileTakeFile"]["members"], ["HttpStaticFile.takeFile"])
         self.assertEqual(rows["xrtHttpStaticFileTakeMultipartBody"]["status"], "mapped")
         self.assertEqual(rows["xrtHttpStaticMultipartBodyAdopt"]["status"], "limited")
+        self.assertIn("HttpFileSource.openMultipart", rows["xrtHttpStaticMultipartBodyAdopt"]["members"])
+        self.assertIn("HttpFileSource.openBody", rows["xrtHttpBodyFileAdopt"]["members"])
         self.sources["src/files.xl"] = self.sources["src/files.xl"].replace("func takeFile(", "func hidden(")
         with self.assertRaisesRegex(ValueError, "HttpStaticFile.takeFile"):
             language_functions(self.names, self.sources, self.implementation)

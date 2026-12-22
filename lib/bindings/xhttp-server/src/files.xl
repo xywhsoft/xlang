@@ -67,6 +67,9 @@ export extern "XL6HttpFileSource*" class HttpFileSource @header("xlang_http_file
     native point handle
     static extern "xl6HttpSourceOpen" @no_raise @c_cstr(1) @c_result("owned_view") @factory(2,0,_dropHttpFileSource) func open(TaskPool pool, string path) as HttpFileSource
     static extern "xl6HttpSourceOpenIn" @no_raise @c_cstr(2) @c_result("owned_view") @factory(3,0,_dropHttpFileSource) func open(TaskPool pool, FileRoot directory, string path) as HttpFileSource
+    static extern "xl6HttpOpenBody" @no_raise @c_cstr(2) @c_result("owned_view") @factory(3,0,_dropFileBody) func openBody(TaskPool pool, FileRoot directory, string path) as xhttp.HttpBody
+    static extern "xl6HttpOpenBodyRange" @no_raise @c_cstr(2) @c_result("owned_view") @factory(5,0,_dropFileBody) func openBody(TaskPool pool, FileRoot directory, string path, uint64 offset, uint64 length) as xhttp.HttpBody
+    static extern "xl6HttpOpenMultipart" @no_raise @c_cstr(2) @c_span(3,"const void*","size_t") @c_text_view(5) @c_text_view(6) @c_result("owned_view") @factory(8,0,_dropFileBody) func openMultipart(TaskPool pool, FileRoot directory, string path, Buffer ranges, c_size count, string contentType, string boundary) as xhttp.HttpBody
     static extern "xrtHttpBodyFileConfigInit" @no_raise @c_output(0) func defaults() as HttpFileBodyConfig
     extern "size" @c_field get size() as uint64
     extern "xl6HttpAdoptAll" @no_raise @c_result("owned_view") @factory(1,0,_dropFileBody) func takeBody() as xhttp.HttpBody
