@@ -1,0 +1,64 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xllm-session/examples/snapshot_pending.xl": "43261727b4693e5903e0a798d4e76b7708f347faf42310464ff03365a84109e1",
+    "lib/bindings/xllm-session/examples/snapshot_budget.xl": "2fcb94547c9cb05ede7d011f49518fa7ddabbf05b5b46d8c0a6ddd413cf456b5",
+    "lib/bindings/xllm-session/examples/journal_stop.xl": "ae1072553a01361ca534f87ef9bb41b16418ec4436c55d5dcea776328d81c2a3",
+    "lib/bindings/xllm-session/examples/overflow_recovery.xl": "fdecb7b7667ec4fdb4eafb30ac9f5d62810b984b24c80e4cd3542fe70d4c4ed0",
+    "lib/bindings/xllm-session/examples/plan_summary.xl": "ed3a42812bb35e5a6c6a84c28c6ed8b87927a7d963c6e5c5b9b6cb621e8ee77f",
+    "lib/bindings/xllm-session/README.md": "1acd433faacac327ee55488c9c28828b9f2570dcd0af341c9d026d5315b15055",
+    "tools/check_xllm.py": "cee660dbc3a48e651e3febec35e339376503cb5fef56a85680d3207bd0be12cb",
+    "dev/extlibs/portable.lock.json": "1723fd337c6d385a4f3f5f298f14b3162eac923085760c5bcc2c6b150b99923c"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "3ab4ef54bb176b27321bbc5d75cbd9916968bfe7ea5f0df8b71cb06d6100c162"
+    },
+    "providers": {
+      "xllm": {
+        "dynamic": "8210b0368b0e3b7e6c514665716b2f48c37f872eddac79e00fab5fb1514ae2ee",
+        "static": "db216b64e5f9045c274c8c147c8a61832575b0f62b78a6aea8eaae6d6095460e"
+      },
+      "xllm-session": {
+        "dynamic": "c51b49207cf1f12dd495d21217e9e4efb7ca3d4c068606eaa8df8425655b0363",
+        "static": "260cbc5bcb1b129a6ac4f8bd4b3f90772429ae2d58225fb1273b7ec937809913"
+      }
+    },
+    "jit": 36,
+    "standalone": 36,
+    "shared": {
+      "static": "e4f1b58a21d612c6c9cb381d2221a47f5ecdd6d60173b42fed127bcd80defd07",
+      "dynamic": "bdfe66be945f9ff3b4de69fd9c338d7ecfab36b577f7dcaa240d339b67772379"
+    },
+    "observedAcrossPackagesBefore": 84,
+    "observedHereBefore": 84,
+    "observedAfter": 97,
+    "programs": 61,
+    "sharedDeclarations": 2
+  },
+  "scope": "Snapshot tools, budgets, journal shutdown, overflow fallback and compaction sizing. Two shared token estimators counted with XLLM. Four JIT and standalone profiles. Repeated shared module calls and physical unload. Windows counters include internal calls. Windows x64 only. Linux verification is tracked separately.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "gcov288/full1/report.json": "5c9a90b42beaf41e94d2e65cc445d09a84929d18b9222e52c5cdafb381ad00bb",
+    "gcov288/trial4/providers/xllm/xllm-hosted.gcno": "53ced6135e5df585085ab7aa8ef45b98f93ffed2d952fba8021eb74a795f110a",
+    "gcov288/trial4/providers/xllm-session/xllm-session-hosted.gcno": "c4701bf581618660b509584e0cf5b0c7ca8b3c316f6d3c50069f4ea07795c1a7",
+    "gcov288/trial4/providers.json": "f340443e0b801a84222e7eaa4937f52e2176147b2674c82bff29a0e506dff8a0",
+    "session303/hit.py": "eee13e32a4882f7618820d48ea3a52a041abda9ab0bdce5f1102d4c8e16be5e3",
+    "session303/hits1/report.json": "09c9606dfd392f833f911c2118cf38eed5309a460d84d3bb6877e0672b5ce5f7",
+    "session303/hits1/xllm-session/counters/xllm-hosted.gcda": "d66c46dc7067d9d0d68c61b2d374994c420ed8a78509de460ed05f5da8b04e56",
+    "session303/hits1/xllm-session/counters/xllm-session-hosted.gcda": "7996457813fba2ebfa7502784ff29912e170ec6199f6297413aa0ecfc368c933",
+    "session303/hits1/xllm-session/counts.json": "4b53e15a63a0584977bef752b40c1adfe043de7ddde08e39b46ac7f1bd58dae5",
+    "session303/matrix.py": "4a70032da6c05e5e6c47cdc53aaf760ef245b4404ea01410e96723c9a148870c",
+    "session303/matrix1/native/report.json": "31f376537f0bfc0f899408674b665544e457725aa1618248ed37541025a6bd3b",
+    "session303/matrix1/plain/report.json": "6855b93a652bfe08b60ebe958aab1c01c0f0432a70aad965eaba23a91d9e8bdd",
+    "session303/matrix1.log": "76c980c8626ec9afb94ce00fc36ad2a6c7b19047c5c45230c606ab82a66bedf6",
+    "session303/module1/report.json": "6132729306110a29724544246c36ae59fdbcea8163a594bf1d7b483083a5fdbf"
+  }
+}

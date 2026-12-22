@@ -714,7 +714,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "1a31ea83c848f9016d8ebc2ea5cac92d02bd4960e2f972bfedc9289a88e33552",
+      "sha256": "fd0154522dcbfd73a6df7688226711326a9e9a3d2a160747f660e1f1edceaff0",
       "version": "3.0.0-dev"
     },
     "xmail": {

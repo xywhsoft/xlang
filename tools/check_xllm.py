@@ -198,6 +198,10 @@ EXAMPLES = {
                      "compact_prompt": "true true\nfalse", "compact_local": "2 30 5\ntrue 旧问题已回答",
                      "offline_reply": "你好 5\n2", "offline_retry": "true 模拟超时 1\n你好 1",
                      "watch_rounds": "count done 2",
+             "snapshot_pending": "pending 1 0\nid-1 pixel",
+             "snapshot_budget": "204800 164032\nsummary false 0",
+             "journal_stop": "persistence error false\nmemory 2\njournal 1",
+             "overflow_recovery": "compacted false\ngeneration 1 entries 4",
                      "offline_forward": "true 0\ntrue 2\nfalse", "offline_tools": "2 1 工具返回 count = 1"},
 }
 CONTROLS = {

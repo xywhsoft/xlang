@@ -152,6 +152,13 @@
 
 57. 运行 `.\xl.exe run extlibs/xllm-session/examples/watch_rounds.xl`，输出 `count done 2`。沿用第 43 课的本机服务。第一轮收到工具名，执行后第二轮收到回答。试着只计数 `XLLM_EVENT_RESPONSE_DONE`，比较它和 `run.rounds`。
 
+## 离线检查会话快照和恢复
+
+58. [待处理工具快照](examples/snapshot_pending.xl) 在等待工具时创建快照，给原会话提交一个红色像素。快照仍有一项待处理调用。输出 `pending 1 0` 和 `id-1 pixel`。
+59. [从快照读取预算](examples/snapshot_budget.xl) 关闭原会话后读出窗口大小和输入预算，确认尚无摘要。输出 `204800 164032` 和 `summary false 0`。
+60. [停止写入日志](examples/journal_stop.xl) 把第一条记录刷入临时日志，检查最近一次持久化错误，再停用日志并追加消息。输出 `persistence error false`、`memory 2`、`journal 1`。退出时清理本次创建的临时目录。
+61. [处理窗口溢出](examples/overflow_recovery.xl) 使用模拟用量和两轮短对话。未配置摘要服务时，观察自动压缩失败后的内置降级处理。输出 `compacted false` 和 `generation 1 entries 4`。
+
 - 在 `runWithTools(issue, receive, prompt, listTools, execute)` 中，`receive` 只观察本次运行的模型事件。使用取消令牌时，顺序是 `issue, token, receive, prompt`。第 45 课的会话钩子独立观察历史变化。
 - 模型事件可能由工作线程发送，工具执行和轮次回调仍在调用线程上运行。用传入的事件读取模型数据，避免在回调内操作会话。完整字段及取消结果见[模型第 38 至 43 课](../xllm/README.md#逐个读取应答事件)。
 

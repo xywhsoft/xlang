@@ -1,0 +1,22 @@
+import "xllm" as m
+import "xllm-session" as s
+from "./compact_decision.xl" import crowdedConversation
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = crowdedConversation(issue)
+    try
+        // 没有绑定摘要服务，自动压缩无法生成新摘要。
+        auto result = writer.maybeCompact(issue)
+        assert not result.ok and issue.code == m.XLLM_ERROR_HOOK
+        println("compacted", result.compacted)
+
+        // 让会话按内置顺序尝试降级，核对摘要代数和保留下来的消息数。
+        if not writer.overflowLadder(issue) then throw RuntimeError issue.message end
+        println("generation", writer.summaryGeneration, "entries", writer.entryCount)
+    finally
+        writer.close()
+        issue.close()
+    end
+    return 0
+end

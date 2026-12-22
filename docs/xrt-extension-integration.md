@@ -5020,3 +5020,9 @@ Windows 和 Linux x86_64 虚拟机分别运行 6 个 HTTP 应用的 JIT 和独�
 [第 47 至 51 课](../lib/bindings/xllm/README.md#离线检查请求和消息)在本机组装图像和音频、绑定部署名与能力描述、设置可选参数、配对工具结果和保留提供方附加字段。不使用模型密钥或远程推理。
 
 [验收记录](../dev/release-materials/provenance/xrt-llm-offline-fields-20261222.json)覆盖 Windows x64 的 36 次 JIT、36 次独立运行和 4 次共享模块调用及卸载检查。此批尚待 Linux 复验。Windows 计数版单独运行 51 个程序，观察到的 XLLM 函数从 56 个增至全部 71 个，含库内转调。
+
+## 2026-12-22 XLLM-Session 快照和恢复
+
+[第 58 至 61 课](../lib/bindings/xllm-session/README.md#离线检查会话快照和恢复)演示工具返回图片前后对比快照与会话状态、关闭会话后读取预算、停用日志后恢复和超出窗口时降级。压缩计划范例还检查估算用量。
+
+[验收记录](../dev/release-materials/provenance/xrt-session-snapshot-lessons-20261222.json)覆盖 Windows x64 的 36 次 JIT、36 次独立运行和 4 次共享模块调用及卸载检查。此批尚待 Linux 复验。Windows 计数版运行 61 个程序，观察到的独立函数从 84 个增至 97 个，含库内转调。另有 2 个估算函数由 XLLM 提供，在会话库中没有独立计数器。

@@ -19,6 +19,8 @@ func main(...) as int
     auto writer = exportConversation(issue)
     auto plan = writer.prepareCompaction(true, issue)
     if plan == null then throw RuntimeError issue.message end
+    // 读取本次压缩计划的估计用量，不依赖服务端计费信息。
+    assert plan.estimatedTokens > uint64(0)
     println(plan.throughSequence, writer.lastSequence)
     auto prompt = plan.prompt ?? ""
     println(string.contains(prompt, "筛选"), string.contains(prompt, "两行中文"))

@@ -1,0 +1,40 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    try
+        auto turn = writer.beginTurn()
+        assert writer.addText(turn, m.XLLM_ROLE_USER, "sample")
+        auto tool = m.Message.open(m.XLLM_ROLE_ASSISTANT)
+        try
+            assert tool.addToolCall("id-1", "pixel", "{}")
+            assert writer.addMessage(turn, tool)
+        finally
+            tool.close()
+        end
+
+        // 工具尚未返回时先保存只读快照。
+        auto view = writer.snapshot(issue)
+        if view == null then throw RuntimeError issue.message end
+        try
+            // 给原会话提交一个红色像素。快照仍保留等待状态和原来的调用。
+            bytes image = b"P6\n1 1\n255\n\xff\x00\x00"
+            assert writer.addToolResultWithImage(turn, "id-1", "red", image, "image/x-portable-pixmap")
+            assert writer.entryPartDataAt(c_size(2), c_size(1)) == image
+            assert view.currentTurn == turn and view.state == s.XLLM_SESSION_STATE_TOOLS_PENDING
+            auto tail = view.tail()
+            assert tail.bHasMessage and tail.uTurn == turn and tail.eRole == m.XLLM_ROLE_ASSISTANT
+            println("pending", view.pendingToolCallCount, writer.pendingToolCallCount)
+            println(view.pendingToolIdAt(c_size(0)) ?? "", view.pendingToolNameAt(c_size(0)) ?? "")
+        finally
+            view.close()
+        end
+    finally
+        writer.close()
+        issue.close()
+    end
+    return 0
+end

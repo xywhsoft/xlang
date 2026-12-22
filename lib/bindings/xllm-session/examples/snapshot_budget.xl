@@ -1,0 +1,28 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    auto turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "question")
+    auto view = writer.snapshot(issue)
+    writer.close()
+    if view == null then throw RuntimeError issue.message end
+
+    // 快照有独立的生命周期。比较配置的总窗口和保留输出、安全余量后的输入预算。
+    auto config = s.SessionConfig.open()
+    auto budget = s.SessionBudget.open()
+    try
+        assert view.copyConfig(config) and view.getBudget(budget)
+        println(config.contextWindowTokens, budget.inputBudgetTokens)
+        println("summary", view.summaryText != null, view.summaryGeneration)
+    finally
+        budget.close()
+        config.close()
+        view.close()
+        issue.close()
+    end
+    return 0
+end

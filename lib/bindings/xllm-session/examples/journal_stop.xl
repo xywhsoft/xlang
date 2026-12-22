@@ -1,0 +1,40 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto root = dir.temp(prefix="xllm-stop-")
+    auto issue = m.ModelError.open()
+    auto previous = m.ModelError.open()
+    try
+        auto writer = s.Session.open(issue)
+        if writer == null then throw RuntimeError issue.message end
+        try
+            auto journal = path.join(root, "turns.jsonl")
+            assert writer.enableJournal(journal, issue)
+            auto turn = writer.beginTurn()
+            assert writer.addText(turn, m.XLLM_ROLE_USER, "first")
+            assert writer.flushJournal(issue)
+            println("persistence error", writer.getLastPersistenceError(previous))
+
+            // 停止写入后继续对话，内存中有两条记录，日志里只保存第一条。
+            writer.disableJournal()
+            assert writer.journalPath == null
+            assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "second")
+            println("memory", writer.entryCount)
+        finally
+            writer.close()
+        end
+        auto recovered = s.Session.recover(path.join(root, "state.json"), path.join(root, "turns.jsonl"), issue)
+        if recovered == null then throw RuntimeError issue.message end
+        try
+            println("journal", recovered.entryCount)
+        finally
+            recovered.close()
+        end
+    finally
+        previous.close()
+        issue.close()
+        assert dir.delete(root)
+    end
+    return 0
+end
