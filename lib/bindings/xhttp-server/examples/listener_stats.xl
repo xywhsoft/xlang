@@ -1,0 +1,50 @@
+// 在配套 SDK 根目录运行 ./xl run extlibs/xhttp-server/examples/listener_stats.xl
+// 只保留监听统计。HTTP 服务和网络引擎关闭后，仍可读取最终计数。
+import "xhttp-server" as http
+
+func reply(http.HttpServerControl runtime, http.HttpConnection conn, http.HttpRequestView request)
+    assert conn.reply(200, "text/plain", b"ok") == http.XNET_RESULT_OK
+end
+
+func observe(NetEngine engine) as http.HttpNetworkRef
+    auto service = http.HttpServer.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(), reply)
+    try
+        auto network = service.retainNetwork()
+        auto open = network.stats()
+        println("open", open.Endpoints, open.Listeners)
+        assert service.drain()
+        auto done = service.waitAsync()
+        try
+            assert done.waitFor(5000) == http.XWAIT_OK
+            done.raiseCause()
+        finally
+            done.close()
+        end
+        return network
+    finally
+        service.close()
+    end
+end
+
+func finalNetwork() as http.HttpNetworkRef
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        return observe(engine)
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+end
+
+func main(...) as int
+    auto network = finalNetwork()
+    try
+        auto finalStats = network.stats()
+        assert finalStats.State == http.XNET_SERVER_CLOSED
+        println("closed", finalStats.ClosedListeners, finalStats.Accepted)
+    finally
+        network.close()
+    end
+    return 0
+end

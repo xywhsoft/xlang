@@ -171,6 +171,14 @@
 
 [监听地址范例](examples/listener_address.xl)用 `service.localAddress(index)` 按值取得地址。默认索引为 0。服务控制对象也支持这一方法。连接和保留的连接信息提供 `localAddress()` 和 `remoteAddress()`。返回的 `HttpAddress` 包含地址族、主机字节序的端口、作用域和 16 个地址字节。IPv4 使用前 4 字节，IPv6 使用全部 16 字节。值可以保留到服务关闭后，见 [IPv4 和 IPv6 回环测试](test/address_contract.xl)。
 
+[监听统计范例](examples/listener_stats.xl)启动一个回环端点，先打印 `open 1 1`，再等待服务和引擎退出，打印 `closed 1 0`。第一个数是已关闭的监听器数，第二个数是接受的 TCP 连接数。
+
+- 只看一次时，用 `service.networkStats()` 或请求回调中的 `runtime.networkStats()` 直接取得统计值。计数器分别采样。端点数对应配置的地址，监听器数在端口复用时可能更大。HTTP 请求数量由 `service.stats()` 提供。
+- 多次查询时，用 `service.retainNetwork()` 取得独立引用。回调中的 `runtime.retainNetwork()` 也可保留到回调结束后。引用可读 `state`、`endpointCount`、`listenerCount`、`localAddress(index)` 和 `stats()`。另一个调用方需要独立关闭时，使用 `retain()` 再取一份引用。
+- 用完调用 `close()` 只归还这一份引用。停止监听仍由 HTTP 服务负责，要等关停完成请使用 `drain()` 和 `waitAsync()`。只在同步回调内读地址和统计时，还可使用 `service.withNetwork`。其参数在回调结束后失效。
+
+[引用与关停测试](test/network_contract.xl)覆盖分配失败重试、非法端点、请求内取引用和引擎退出后读取。[性能对照](bench/network_workload.xl)按同一组字段比较 `snapshot`、`read`、`retain` 和 `borrow` 四种调用。
+
 服务和回调中的服务控制对象都可用 `withLocal(index, visit)` 查询指定监听地址。地址视图只在访问函数内有效，可用 `ip()` 复制地址字节。参见[地址与连接控制测试](test/connection_control_contract.xl)。
 
 [分段响应](examples/send_response_parts.xl) 用三段字节发出一条完整的 HTTP/1 响应。原始响应需要应用自行处理状态行、报头、消息长度和连接关闭语义。建议日常请求直接用 `reply`。以下操作都需要检查返回的网络状态。
@@ -286,4 +294,4 @@
 
 运行 `python tools/check_xhttp_surface.py --package lib/bindings/xhttp-server --sdk <匹配的头文件目录>`。检查结果使用 `tools/check_xhttp_server_surface.py` 的接口清单，追踪每个登记的入口，读取返回值的辅助方法单独处理。
 
-141 个函数中，110 个列为已映射，20 个仅支持部分调用方式，3 个由绑定内部负责初始化，另有 8 个等价入口。路由快捷方法和中间件需要保留 xlang 闭包，因此通过带释放通知的注册入口调用。输出中的 `paths` 保留实际路径，`equivalent` 单独记录这些替代路径。运行行为需结合[路由分发](test/dispatch_contract.xl)和[中间件生命周期](test/mux_contract.xl)验证。
+141 个函数中，111 个列为已映射，19 个仅支持部分调用方式，3 个由绑定内部负责初始化，另有 8 个等价入口。路由快捷方法和中间件需要保留 xlang 闭包，因此通过带释放通知的注册入口调用。输出中的 `paths` 保留实际路径，`equivalent` 单独记录这些替代路径。运行行为需结合[路由分发](test/dispatch_contract.xl)和[中间件生命周期](test/mux_contract.xl)验证。

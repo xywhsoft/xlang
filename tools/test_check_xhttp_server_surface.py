@@ -286,6 +286,20 @@ class ServiceSurfaceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "list overload"):
                 listener_fields(xl.replace(f'"xl6Http{symbol}"', '"missing"'))
 
+    def test_retained_network_and_listener_statistics(self):
+        row = language_functions(self.names, self.sources, self.implementation)["xrtHttpServerNetwork"]
+        self.assertEqual(row["status"], "mapped")
+        self.assertEqual(row["members"], ["HttpServer.withNetwork", "HttpServer.retainNetwork",
+                                          "HttpServerControl.retainNetwork", "HttpServer.networkStats",
+                                          "HttpServerControl.networkStats"])
+        xl = language_source(self.sources)
+        fields = listener_fields(xl)["HttpNetworkStats"]
+        self.assertEqual(len(fields), 10)
+        self.assertEqual(fields["ClosedListeners"], "c_size")
+        self.assertIn("XNET_SERVER_CLOSED == 3", constant_probe(xl))
+        with self.assertRaisesRegex(ValueError, "HttpNetworkStats"):
+            listener_fields(xl.replace("c_uint AcceptWaiters", "uint64 AcceptWaiters"))
+
     def test_listener_template_fields(self):
         xl = language_source(self.sources)
         fields = listener_fields(xl)

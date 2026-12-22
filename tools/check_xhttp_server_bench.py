@@ -19,6 +19,7 @@ BENCH = BINDINGS / "xhttp-server" / "bench"
 PEERS = ("xhttp", "xhttp-server")
 WORKLOADS = {"request": ("direct", "slot"),
              "cause": ("healthy", "error"),
+             "network": ("read", "retain", "borrow", "snapshot"),
              "retained": ("paused", "local", "value", "state", "retain"), "tunnel": ("available", "empty"),
              "values": ("probe", "visit"),
              "wire": ("range", "parts"),
@@ -118,7 +119,7 @@ def measure_installed(xl, out, workload, mode, pairs, warm, *, source, reference
 
 def measure(xl, out, workload, mode, pairs, warm, *, xhttp_build=None):
     reference = f"{workload}_reference.c" if workload in {"values", "wire", "index", "static", "sse", "mux", "compress", "file", "future", "mount", "tunnel", "retained"} else "server_reference.c"
-    if workload in {"request", "cause"}:
+    if workload in {"request", "cause", "network"}:
         reference = "retained_reference.c"
     if workload == "submit":
         reference = "future_reference.c"

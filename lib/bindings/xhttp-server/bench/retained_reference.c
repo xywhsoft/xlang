@@ -78,3 +78,17 @@ bool retainedBenchRequest(const xhttpserverrequest* request, int n, bool publish
     }
     return true;
 }
+
+bool retainedBenchNetwork(xhttpserver* service, xnetserver* net, int n, bool acquire)
+{
+    for (int i = 0; i < n; ++i) {
+        xnetserver* sample = acquire ? xrtHttpServerNetwork(service) : net;
+        if (!sample) return false;
+        xnetserverstats stats;
+        bool ok = xrtNetServerStats(sample, &stats);
+        if (acquire) xrtNetServerDestroy(sample);
+        if (!ok || stats.State != XNET_SERVER_OPEN || stats.Endpoints != 1 || stats.Listeners != 1)
+            return false;
+    }
+    return true;
+}

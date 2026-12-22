@@ -16,6 +16,39 @@ static inline const xnetstream* xl6HttpTcp(xhttpconn* connection)
     return xrtHttpConnTcp(connection);
 }
 
+extern const XL6_ForeignViewDescriptorV1 xl6HttpNetworkRefPolicy;
+
+static inline int xl6HttpRetainNetwork(xhttpserver* server, xnetserver** output)
+{
+    *output = xrtHttpServerNetwork(server);
+    return *output ? 0 : -1;
+}
+
+static inline int xl6HttpNetworkRetain(xnetserver* network, xnetserver** output)
+{
+    *output = xrtNetServerRef(network);
+    return *output ? 0 : -1;
+}
+
+static inline int xl6HttpNetworkAddress(const xnetserver* network, size_t index, xnetaddr* output)
+{
+    return xrtNetServerLocal(network, index, output) ? 0 : -1;
+}
+
+static inline int xl6HttpNetworkStats(const xnetserver* network, xnetserverstats* output)
+{
+    return xrtNetServerStats(network, output) ? 0 : -1;
+}
+
+static inline int xl6HttpCurrentNetworkStats(xhttpserver* server, xnetserverstats* output)
+{
+    xnetserver* network = xrtHttpServerNetwork(server);
+    if (!network) return -1;
+    int status = xl6HttpNetworkStats(network, output);
+    xrtNetServerDestroy(network);
+    return status;
+}
+
 typedef bool (*XL6HttpVisitNetwork)(const xnetserver*, void*);
 typedef bool (*XL6HttpVisitAddress)(const xnetaddr*, void*);
 

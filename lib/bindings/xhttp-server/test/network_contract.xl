@@ -1,0 +1,142 @@
+import "xhttp-server" as http
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func factoryFailure(http.HttpServer service, http.HttpNetworkRef first)
+    for step in range(2)
+        bool rejected = false
+        bool hit = false
+        assert failAfter(uint64(0))
+        try
+            if step == 0 then
+                auto extra = service.retainNetwork()
+                extra.close()
+            else
+                auto extra = first.retain()
+                extra.close()
+            end
+        catch Error
+            rejected = true
+        finally
+            hit = failureTriggered()
+            clearFailure()
+        end
+        assert hit and rejected
+    end
+    auto retry = service.retainNetwork()
+    assert retry.state == http.XNET_SERVER_OPEN
+    retry.close()
+end
+
+func request(http.HttpServerControl runtime, http.HttpConnection connection, http.HttpRequestView message)
+    auto observer = runtime.retainNetwork()
+    try
+        assert observer.state == http.XNET_SERVER_OPEN
+        auto local = connection.localAddress()
+        assert local.Port == observer.localAddress(connection.endpoint).Port
+        assert observer.stats().Listeners == c_size(1)
+        assert runtime.networkStats().Endpoints == observer.endpointCount
+    finally
+        observer.close()
+    end
+    assert connection.reply(200, "text/plain", b"ok") == http.XNET_RESULT_OK
+end
+
+func exchange(NetEngine engine, int port)
+    auto client = TcpStream(engine, NetAddress.loopback(4, port))
+    try
+        assert client.send(b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n") == NetStatus.ok
+        auto wire = Buffer()
+        while not string.contains(wire.text(), "\r\n\r\nok")
+            auto part = client.recv(128, 5000)
+            assert part.length > 0 and wire.append(part)
+        end
+        assert string.startsWith(wire.text(), "HTTP/1.1 200 ")
+    finally
+        client.close()
+    end
+end
+
+func inspect(NetEngine engine) as (http.HttpNetworkRef,int)
+    auto service = http.HttpServer.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(), request)
+    try
+        int port = int(service.localPort())
+        auto initial = service.networkStats()
+        assert initial.State == http.XNET_SERVER_OPEN and initial.Accepted == uint64(0)
+        assert service.withNetwork(func(http.HttpNetwork net) as bool
+            auto stats = net.stats()
+            assert stats.State == http.XNET_SERVER_OPEN
+            assert net.endpointCount == stats.Endpoints and net.listenerCount == stats.Listeners
+            assert int(net.localAddress().Port) == port
+            return stats.ClosedListeners == c_size(0)
+        end)
+        auto first = service.retainNetwork()
+        factoryFailure(service, first)
+        auto observer = first.retain()
+        first.close()
+        bool closed = false
+        try
+            auto rejectedStats = first.stats()
+        catch Error
+            closed = true
+        end
+        assert closed
+        assert observer.endpointCount == c_size(1) and observer.listenerCount == c_size(1)
+        bool invalid = false
+        try
+            auto invalidAddress = observer.localAddress(c_size(1))
+        catch Error
+            invalid = true
+        end
+        assert invalid and int(observer.localAddress().Port) == port
+        exchange(engine, port)
+        assert service.drain()
+        auto done = service.waitAsync()
+        try
+            assert done.waitFor(10000) == http.XWAIT_OK
+            done.raiseCause()
+        finally
+            done.close()
+        end
+        auto finalStats = service.networkStats()
+        assert finalStats.State == http.XNET_SERVER_CLOSED and finalStats.Accepted == uint64(1)
+        assert initial.State == http.XNET_SERVER_OPEN and initial.Accepted == uint64(0)
+        return observer, port
+    finally
+        service.close()
+    end
+end
+
+func detached() as (http.HttpNetworkRef,int)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        return inspect(engine)
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+end
+
+func main(...) as int
+    auto first, port = detached()
+    auto net = first.retain()
+    first.close()
+    try
+        auto address = net.localAddress()
+        assert address.Family == 4 and int(address.Port) == port
+        assert net.state == http.XNET_SERVER_CLOSED
+        auto stats = net.stats()
+        assert stats.State == net.state and stats.Endpoints == c_size(1)
+        assert stats.Listeners == c_size(1) and stats.ClosedListeners == stats.Listeners
+        assert stats.Accepted == uint64(1) and stats.Rejected == uint64(0) and stats.Errors == uint64(0)
+        assert stats.QueuedAccepts == c_uint(0) and stats.AcceptWaiters == c_uint(0)
+        assert stats.PeakQueuedAccepts == c_uint(0)
+    finally
+        net.close()
+    end
+    println("xhttp-server network references, allocation retry and post-shutdown statistics passed")
+    return 0
+end

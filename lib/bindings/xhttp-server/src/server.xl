@@ -380,6 +380,8 @@ export extern "xhttpserver*" class HttpServer @header("xlang_http_service.h") @l
     extern "xrtHttpServerSecure" @no_raise @c_const(0) get secure() as bool
     extern "xrtHttpServerEndpointCount" @no_raise @c_const(0) get endpointCount() as c_size
     extern "xrtHttpServerListenerCount" @no_raise @c_const(0) get listenerCount() as c_size
+    extern "xl6HttpRetainNetwork" @header("xlang_http_wire.h") @no_raise @c_result("owned_view") @factory(1,0,_dropHttpNetworkRef) func retainNetwork() as HttpNetworkRef
+    extern "xl6HttpCurrentNetworkStats" @header("xlang_http_wire.h") @no_raise @c_output(1,0) func networkStats() as HttpNetworkStats
     extern "xl6HttpVisitNetwork" @header("xlang_http_wire.h") @no_raise @c_sync_callback(0,-1,0,"last","xlang_http_wire.h") func withNetwork(func(HttpNetwork) as bool visit) as bool
     extern "xl6HttpListenerAddress" @header("xlang_http_wire.h") @no_raise @c_const(0) @c_output(2,0) func localAddress(c_size endpoint=0) as HttpAddress
     extern "xl6HttpVisitListener" @header("xlang_http_wire.h") @no_raise @c_const(0) @c_sync_callback(1,-1,0,"last","xlang_http_wire.h") func withLocal(c_size endpoint, func(HttpEndpoint) as bool visit) as bool
@@ -395,6 +397,8 @@ end
 
 export extern "xhttpserver*" class HttpServerControl @header("xlang_http_service.h") @lifetime("callback")
     native point handle
+    extern "xl6HttpRetainNetwork" @header("xlang_http_wire.h") @no_raise @c_result("owned_view") @factory(1,0,_dropHttpNetworkRef) func retainNetwork() as HttpNetworkRef
+    extern "xl6HttpCurrentNetworkStats" @header("xlang_http_wire.h") @no_raise @c_output(1,0) func networkStats() as HttpNetworkStats
     extern "xrtHttpServerError" @no_raise @c_const(0) @c_result("scope_view",0) func error() as HttpServiceError?
     extern "xl6HttpServiceRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropServerRef) func retain() as HttpServer
     extern "xl6HttpListenerAddress" @header("xlang_http_wire.h") @no_raise @c_const(0) @c_output(2,0) func localAddress(c_size endpoint=0) as HttpAddress

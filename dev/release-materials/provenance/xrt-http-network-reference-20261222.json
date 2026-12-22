@@ -1,0 +1,344 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "lockNote": "The isolated tests also contain a separate pending XWORK change. Only its entry was kept at the preceding XWORK version for this commit.",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/src/server.xl": "27aae6a7d74c457f0055a20ff3c9cda54b07c513edf06bd1ff94a34089570bc3",
+    "lib/bindings/xhttp-server/src/wire.xl": "a9a0fc3750ee9aea08bd0540ad5c03cd0ab1e38c0cdac54b6efed626d350ba4f",
+    "lib/bindings/xhttp-server/include/xlang_http_wire.h": "60b39c8cfd1654ae6bb2f1364c29d52da7e7b141aff3d3f2dc75053a36c49059",
+    "lib/bindings/xhttp-server/native/wire.c": "6bbed135c704c5c736e0b96fbf33cfea00417f12a49ada3c90109f70eb6f6c01",
+    "lib/bindings/xhttp-server/examples/listener_stats.xl": "8ba0c3dd3a371d5a782c24118993f24b0bf6a6043cde0108e34929ce7a045295",
+    "lib/bindings/xhttp-server/test/network_contract.xl": "0cfbd7d4b7e76447113fa68f6904634481125186476ea93b26411b4bc25ba60b",
+    "lib/bindings/xhttp-server/bench/network_workload.xl": "c9626262c40025cdadcf80016b225b87492f3760c3969504bb0e853630de68bb",
+    "lib/bindings/xhttp-server/bench/retained_reference.h": "328edce4e5ec7727563b8485527e490e880a7b2a7d7028eaaf43d056430810b4",
+    "lib/bindings/xhttp-server/bench/retained_reference.c": "8c8638806806d0974e6142024852e28b1c12ca351afdf039fe8b29abe42b5a1b",
+    "lib/bindings/xhttp-server/README.md": "c45470da6c37e92142485d69c6310059061f2bd63f6bb4b67fbe66fafcbd7d39",
+    "tools/check_xhttp_server.py": "25e07a0fdefc0e1b2660808d605b5bcb0acd82c97cc78c5d8d7a1cc64a54df3d",
+    "tools/check_xhttp_server_bench.py": "0037d5c498103ab615db843284f49f8ed994b23bfbea1a658b3180c866397e1e",
+    "tools/check_xhttp_server_surface.py": "b2006e3a698c935d7b472a4fd193d54be93e6a5be1f90b190e3153047072d660",
+    "tools/test_check_xhttp_server_surface.py": "ea19c7ddc84129f027317519af45d189b311a0214fe508d2867d2fb71d7aa16f",
+    "dev/extlibs/portable.lock.json": "4b9d0727f8d2057ba18db49e4713b133fad974472c38cc3e7c6d933ba92960db"
+  },
+  "surface": {
+    "summary": {
+      "equivalent": 8,
+      "internal": 3,
+      "limited": 19,
+      "mapped": 111
+    },
+    "negative": 17,
+    "unitTests": 39,
+    "functions": {
+      "xrtHttpServerNetwork": {
+        "members": [
+          "HttpServer.withNetwork",
+          "HttpServer.retainNetwork",
+          "HttpServerControl.retainNetwork",
+          "HttpServer.networkStats",
+          "HttpServerControl.networkStats"
+        ],
+        "status": "mapped"
+      }
+    }
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "65abaae406073f07d474c3f545eb3d9c201e27475560462a5bcf973b56e31f4b"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "0a5a59bd5909c576beba4388307dd4b7f79f14baa47c0de9e487b4224887ba7d",
+          "static": "1080de2e48cc34b189b3c0734250804955c69be30cea98c477809c72b40655c3"
+        },
+        "xhttp-server": {
+          "dynamic": "295c57454fd0cbcfa9bd4ec9248a225d30322387f6efd23ff33d5d815e24f206",
+          "static": "0cc3c4234a0aea06bc9fa9f63fd6b57de01ecdb7fa236b5beb1e536b381d6584"
+        }
+      },
+      "plain": {}
+    },
+    "moduleSha256": {
+      "static": "464913e85a99c271a17957a9ddc0317fc3fffa26c840af4bb7c06fce4aff3dd9",
+      "dynamic": "412493ad0700fc0f17692dee667cf495f7c09704503be796d681a50bdc128bd6"
+    },
+    "sharedCalls": 4,
+    "jit": 12,
+    "standalone": 12,
+    "pairs": 9,
+    "warmCalls": 1000,
+    "steady": {
+      "static": {
+        "read": {
+          "c": [
+            0.1603,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            2.2448,
+            0.0,
+            0.0
+          ]
+        },
+        "retain": {
+          "c": [
+            0.3568,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            10.5793,
+            2.0,
+            0.0
+          ]
+        },
+        "borrow": {
+          "c": [
+            0.3782,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            9.2205,
+            2.0,
+            0.0
+          ]
+        },
+        "snapshot": {
+          "c": [
+            0.3733,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            2.5826,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "read": {
+          "c": [
+            0.1541,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            2.4672,
+            0.0,
+            0.0
+          ]
+        },
+        "retain": {
+          "c": [
+            0.3735,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            10.6582,
+            2.0,
+            0.0
+          ]
+        },
+        "borrow": {
+          "c": [
+            0.3631,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            9.0678,
+            2.0,
+            0.0
+          ]
+        },
+        "snapshot": {
+          "c": [
+            0.3742,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            2.5177,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "cde5f19a160995e5e8539dccc050582260a718edf846f7787cf1b26f7fb87425",
+      "libxl.so": "0295f6dacde5e818e50921d090d657541dbfb93abc25ecb48bdf06f2eb2ea31a"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+          "static": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+        },
+        "xhttp-server": {
+          "dynamic": "4a09113d80971bb363dfa32b97b783738ad255e60e36da0cd9e04434cb5bb0fe",
+          "static": "426eaee5259ba9ea433f57671dfd8d4faa4c505c64ce39a073fe8388fb6b9912"
+        }
+      },
+      "plain": {}
+    },
+    "moduleSha256": {
+      "static": "2d03e3ffef849b9bb9475447a924b673b8f663bc30a32280843c26de785ef722",
+      "dynamic": "d50765b46360d3faa7f73c7ab78ce5de0802546f846fde029c9fcdf32dde8012"
+    },
+    "sharedCalls": 4,
+    "jit": 12,
+    "standalone": 12,
+    "pairs": 5,
+    "warmCalls": 1000,
+    "steady": {
+      "static": {
+        "read": {
+          "c": [
+            2.8818,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            37.7983,
+            0.0,
+            0.0
+          ]
+        },
+        "retain": {
+          "c": [
+            9.4977,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            237.7191,
+            2.0,
+            0.0
+          ]
+        },
+        "borrow": {
+          "c": [
+            7.5903,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            255.4272,
+            2.0,
+            0.0
+          ]
+        },
+        "snapshot": {
+          "c": [
+            14.2202,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            48.7192,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "read": {
+          "c": [
+            2.6418,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            52.58,
+            0.0,
+            0.0
+          ]
+        },
+        "retain": {
+          "c": [
+            7.4715,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            315.0966,
+            2.0,
+            0.0
+          ]
+        },
+        "borrow": {
+          "c": [
+            7.7935,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            243.7599,
+            2.0,
+            0.0
+          ]
+        },
+        "snapshot": {
+          "c": [
+            10.3008,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            53.2522,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "scope": "Own a read-only reference to the underlying TCP server. Its release never stops listeners. Statistics and addresses after shutdown, allocation failure and retry, independent references, expired borrows. Warm medians per call in microseconds, XRT allocations and reallocations. Linux x86_64 under QEMU.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "guest263/boot.py": "4c1204ff580ed34403201f582d1094ac952893ade89f54d5f35bf85b870568cf",
+    "guest263/image.log": "fe24c0cf8aff28ac29fd3dcc0a60d4fe963f0fcfaaef5274a3f39dbda3402c05",
+    "guest263/image.py": "73ec7461928a1ada6768b772268c66fc023e3b22940855f9c88ddad509ea958c",
+    "guest263/qualify.py": "e59f91cabcc1d989f97f1105973ba988f8ceed3002318293232af1e2dc65ddcd",
+    "guest263/vm.log": "bf26ef085375340b6f9641f2b574751c0c94adfc454ac03949c8cdabd98d1a31",
+    "order286/263/portable.lock.json": "4b9d0727f8d2057ba18db49e4713b133fad974472c38cc3e7c6d933ba92960db",
+    "server263/audit2/report.json": "4508ae236a92c452c18911e391d5a58f061ec548728638c9c59690516483fb47",
+    "server263/bench2-dynamic/borrow/report.json": "524e1189584fa0a455de47ee2749d6495aeffc1de5fe4b1542cf392d5e4df82b",
+    "server263/bench2-dynamic/borrow/samples.jsonl": "af98a08148c12e7162fea97012698f7006182e49479cacd7843e46095db7cd43",
+    "server263/bench2-dynamic/read/report.json": "f4692d1ab0011887911d621114133d1c360ffc36cb04470b769fcdc631867c83",
+    "server263/bench2-dynamic/read/samples.jsonl": "22d0be6ae2b7fc8ce5e2c1f2c4061a195e46d39061fd5f7dfed0fc4ffba5e8d2",
+    "server263/bench2-dynamic/retain/report.json": "90535c8f38f293c790c4bf3f0f1ed110c7530fef2c5c1df2fa68682d78f8e0f8",
+    "server263/bench2-dynamic/retain/samples.jsonl": "fc076f191d8d428486e23dc8dacc9ef9ec63aa283bced4c58ff2f85b95319c67",
+    "server263/bench2-dynamic/snapshot/report.json": "0d8fb1c3332cffd6dfd4488d0a86f0c178ed8c9d61cfe0c9552a71a8396426f5",
+    "server263/bench2-dynamic/snapshot/samples.jsonl": "857ff48d1d07f88af3885d36c66d5d7cca5cb442c0144eab2f0c8aac5e5e6948",
+    "server263/bench2-static/borrow/report.json": "b3be39037a152fff50452de02d32b586c88e7eecbab4514eda3546477dfd7378",
+    "server263/bench2-static/borrow/samples.jsonl": "f37a7119f8b41cf790f2828cbe8a80ff4df6dc8a0df738432dc6a79cd429a56b",
+    "server263/bench2-static/read/report.json": "bb2e4542d391cc079a417073af23aecd6e1992b96a48edae0626016bcf15dcf0",
+    "server263/bench2-static/read/samples.jsonl": "a18ed244bda367b44d741b1794bbef7acce53d1f786cef95f228b76dace106df",
+    "server263/bench2-static/retain/report.json": "bdf5d9a8ffb3081df3386994e95e8fd8e88439b20a7f37fc865895058b6d1096",
+    "server263/bench2-static/retain/samples.jsonl": "e640a9383d22e009bb4ce9a030a2f06e2856f7c610795edb1914b6db0591a217",
+    "server263/bench2-static/snapshot/report.json": "6c9bf2d0bf4bdc1acd30ede5055ef28d15bc6c7bbe77e94718b3857b8be4fb21",
+    "server263/bench2-static/snapshot/samples.jsonl": "8843fa949f7ee03fe86280d5393a5389cb166cac55a58e8b4777fd9c4521d5dd",
+    "server263/candidate/dev/extlibs/portable.lock.json": "9c752af6334c9b0b822abd9916ad7bd3982b4085537ecdee9b05d1788eeb5dc3",
+    "server263/checks2/native/report.json": "7e50095021ba1c8c1bff7baf7143f109d2d79740d9552a4af2fbf48e5938b033",
+    "server263/checks2/plain/report.json": "cb37a7902f307deea430299fb8b8b0f0bce8a1859e69b5aee304b0a83a93e875",
+    "server263/checks2.log": "8e5c39b705e8e7ed29002107568b50f3615ff14d7d45c65f43596939b0364dce",
+    "server263/module1/report.json": "1ce4a31972199cddaf8ca1b390d34d5484152d3dcf84ff9cf979899726a730a5",
+    "server263/run.py": "3e176f5ce052624b024d8a5e7431e525cd4305df1604a91336aef2bd7355ec6f",
+    "server263/unit1.log": "39b073c8b67aa1463e335df847c5af72e99943f3bfac48a64ee7c93511902a85"
+  }
+}

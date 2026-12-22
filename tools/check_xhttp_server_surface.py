@@ -93,6 +93,8 @@ MAPPED = {
     "ServerMuxStartTls": ("HttpServerMux.startTls HttpServerMux.startManyTls "
                            "HttpServerMux.startEventsTls HttpServerMux.startManyEventsTls"),
     "ServerConfigInit": "HttpServer.defaults HttpListenerList.open HttpListenerList.add HttpListenerList.count HttpListenerList.close",
+    "ServerNetwork": ("HttpServer.withNetwork HttpServer.retainNetwork HttpServerControl.retainNetwork "
+                      "HttpServer.networkStats HttpServerControl.networkStats"),
     "ServerListenerCount": "HttpServer.listenerCount",
     "ServerDrain": "HttpServer.drain",
     "ServerAbort": "HttpServer.abort",
@@ -178,7 +180,6 @@ LIMITED = {
     "ConnRespondRawRefs": ("respondRawRefs HttpConnection.respondRawParts",
                           "Ordered bytes or header with a body range. Custom release functions are not exposed."),
     "ConnRespondRawTake": ("HttpConnection.respondRawTake", "Transfers a Buffer allocation only on acceptance."),
-    "ServerNetwork": ("HttpServer.withNetwork", "Callback-scoped server state and endpoint count."),
     "ConnTcp": ("HttpConnection.tcp", "Nullable scoped transport observations."),
     "ConnWorker": ("HttpConnection.worker", "Scoped worker index and current-thread check."),
     "ConnTls": ("HttpConnection.tls", "Callback-only stream view for protocol, version and cipher."),
@@ -355,6 +356,10 @@ def listener_fields(xl):
     listener_overloads(xl)
     # These records come from the core SDK and the adapter, outside the extension inventory.
     records = {
+        ("xnetserverstats", "HttpNetworkStats"): (
+            "c_uint State", "uint64 Accepted", "uint64 Rejected", "uint64 Errors",
+            "c_size Endpoints", "c_size Listeners", "c_size ClosedListeners",
+            "c_uint QueuedAccepts", "c_uint PeakQueuedAccepts", "c_uint AcceptWaiters"),
         ("XL6HttpServerStreamConfig", "HttpStreamConfig"): (
             "c_size ReadSize", "c_size ReadLimit", "c_size WriteHighWater", "c_size WriteLowWater",
             "c_size WriteLimit", "int64 ConnectTimeout", "c_uint ReadMode", "bool NoDelay",

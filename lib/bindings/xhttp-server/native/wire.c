@@ -43,6 +43,22 @@ const XL6_ForeignViewDescriptorV1 xl6HttpConnectionSlotPolicy = {
     .Destroy = destroyConnectionSlot
 };
 
+/* HTTP owns the listeners and the callback data. A network observer owns
+ * just one XRT reference. Dropping it never requests shutdown or invokes
+ * application callbacks, even after the engine has stopped. */
+static bool destroyNetworkRef(void* raw)
+{
+    xrtNetServerDestroy(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6HttpNetworkRefPolicy = {
+    .flags = XL6_FOREIGN_VIEW_THREAD_NEUTRAL_LEAF,
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xhttp-server.network-ref", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyNetworkRef
+};
+
 static bool destroyConnectionRef(void* raw)
 {
     xrtHttpConnDestroy(raw);

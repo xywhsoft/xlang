@@ -17,10 +17,45 @@ export extern "const xnetaddr*" class HttpEndpoint @header("xlang_http_wire.h") 
     extern "xl6HttpAddressBytes" @no_raise @c_result("bytes_view") func ip() as bytes?
 end
 
+export const c_uint XNET_SERVER_STARTING = 0
+export const c_uint XNET_SERVER_OPEN = 1
+export const c_uint XNET_SERVER_CLOSING = 2
+export const c_uint XNET_SERVER_CLOSED = 3
+
+export extern "xnetserverstats" struct HttpNetworkStats @header("xlang_http_wire.h")
+    c_uint State
+    uint64 Accepted
+    uint64 Rejected
+    uint64 Errors
+    c_size Endpoints
+    c_size Listeners
+    c_size ClosedListeners
+    c_uint QueuedAccepts
+    c_uint PeakQueuedAccepts
+    c_uint AcceptWaiters
+end
+
 export extern "const xnetserver*" class HttpNetwork @header("xlang_http_wire.h") @lifetime("callback")
     native point handle
     extern "xrtNetServerState" @no_raise get state() as c_uint
     extern "xrtNetServerEndpointCount" @no_raise get endpointCount() as c_size
+    extern "xrtNetServerListenerCount" @no_raise get listenerCount() as c_size
+    extern "xl6HttpNetworkAddress" @no_raise @c_output(2,0) func localAddress(c_size endpoint=0) as HttpAddress
+    extern "xl6HttpNetworkStats" @no_raise @c_output(1,0) func stats() as HttpNetworkStats
+end
+
+extern "xrtNetServerDestroy" @header("xlang_http_wire.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpNetworkRef(HttpNetworkRef network)
+
+// The HTTP service owns admission and shutdown. This reference only observes it.
+export extern "xnetserver*" class HttpNetworkRef @header("xlang_http_wire.h") @lifetime("owned") @policy("xl6HttpNetworkRefPolicy")
+    native point handle
+    extern "xl6HttpNetworkRetain" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpNetworkRef) func retain() as HttpNetworkRef
+    extern "xrtNetServerState" @no_raise @c_const(0) get state() as c_uint
+    extern "xrtNetServerEndpointCount" @no_raise @c_const(0) get endpointCount() as c_size
+    extern "xrtNetServerListenerCount" @no_raise @c_const(0) get listenerCount() as c_size
+    extern "xl6HttpNetworkAddress" @no_raise @c_const(0) @c_output(2,0) func localAddress(c_size endpoint=0) as HttpAddress
+    extern "xl6HttpNetworkStats" @no_raise @c_const(0) @c_output(1,0) func stats() as HttpNetworkStats
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
 export extern "const xnetworker*" class HttpServerWorker @header("xlang_http_wire.h") @lifetime("callback")
