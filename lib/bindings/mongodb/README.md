@@ -5,6 +5,28 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 嵌套写入装箱明细
+
+运行 `xl run examples/pick_list.xl`，把两个库位的明细写进一个 BSON 数组。
+范例读回序列化后的拣货单并合计件数，输出 `P24 2 bins 11 units`，无需数据库。
+
+```xl
+order.writeArray("lines", func(mongodb.ArrayBuilder lines)
+    lines.writeDocument(func(mongodb.Document row)
+        row.appendString("bin", "A17")
+        row.appendInt32("count", 7)
+    end)
+end)
+```
+
+- `Document.writeDocument(key, writer)` 和 `writeArray(key, writer)` 追加一个字段。
+  `ArrayBuilder` 的同名方法省略键名，追加一个元素。调用顺序决定字段顺序，允许重复键。
+- 回调里的子对象只在本次调用期间可用。要保留文档，用 `copy()` 取独立副本。
+  可以提前 `close()` 结束对子对象的访问。子数组由外层结束，不能调用 `build()`。
+- 回调运行时不能再读写、关闭或取走同一个父对象。对独立对象的操作不受影响。
+  每层使用临时 BSON 存储，回调正常返回才提交。抛错时当前字段或数组元素不写入，
+  数组索引也不前进。外层捕获错误后可以继续写其他字段。深层嵌套会有额外复制开销。
+
 ## 从订单复制装箱单
 
 [装箱单](examples/packing_slip.xl)离线建立订单，保留货号和数量，排除成本和内部备注。

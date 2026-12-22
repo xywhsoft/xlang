@@ -363,7 +363,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.24.0', 'libusb': '2.20.0', 'pdf': '2.16.0', 'rabbitmq': '2.18.0',
                         'sciter': '2.32.0', 'webview': '2.14.0', 'mysql': '2.25.1', 'glad': '2.1.4',
-                        'imgui': '2.24.0', 'mongodb': '2.37.0', 'jieba': '2.16.0'}
+                        'imgui': '2.24.0', 'mongodb': '2.38.0', 'jieba': '2.16.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.11.0' if glad_profile == 'compatibility' else
                                     '2.7.3' if len(glad_extensions) == 619 else
@@ -430,6 +430,8 @@ def main():
                                               'test/policy.xl', 'test/pool_policy.xl', 'test/servers.xl',
                                               'test/write_concern.xl', 'examples/bson_batches.xl',
                                               'test/bson_streams.xl', 'test/bson_stream_errors.xl',
+                                              'test/nested_writers.xl', 'test/nested_rollback.xl',
+                                              'examples/pick_list.xl',
                                               'test/bson_files.xl', 'test/bson_file_errors.xl', 'examples/resume_import.xl',
                                               'examples/dispatch_ready.xl', 'test/topology_policy.xl',
                                               'test/topology_pool.xl', 'test/topology_errors.xl',

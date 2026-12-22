@@ -33,7 +33,8 @@ def signature(attributes, inputs, result):
         assert params in (['void*', 'void*', 'XlBsonRead'], ['void*', 'void*', 'XlTransactionBody'])
         params.append('void*')
     if '@c_sync_callback(4,-1,-1,"first","mongodb_binding_abi.h")' in attributes:
-        assert params == ['void*', 'void*', 'const char*', 'const char*', 'XlBsonRead']
+        assert params in (['void*', 'void*', 'const char*', 'const char*', 'XlBsonRead'],
+                          ['bson_t*', 'bson_array_builder_t*', 'const char*', 'bool', 'XlBsonVisitor'])
         params.append('void*')
     if '@c_sync_callback(2,-1,-1,"first","mongodb_binding_abi.h")' in attributes:
         if params in (['void*', 'void*', 'XlGridWrite'], ['void*', 'unsigned int', 'XlGridWrite']):
@@ -340,6 +341,16 @@ def main():
         if missing:
             raise ValueError(f'Missing BSON array builder imports: {sorted(missing)}')
         report['typedArrayImports'] = sorted(expected)
+    if 'xl_bson_write_child' in checked:
+        nested = {'bson_append_document_begin', 'bson_append_document_end',
+                  'bson_append_array_builder_begin', 'bson_append_array_builder_end',
+                  'bson_array_builder_append_document_begin', 'bson_array_builder_append_document_end',
+                  'bson_array_builder_append_array_builder_begin', 'bson_array_builder_append_array_builder_end',
+                  'bson_array_builder_append_value'}
+        imported = set(re.findall(r'\bbson_\w+', symbols.decode('utf-8', 'replace')))
+        if not nested <= (names & imported):
+            raise ValueError(f'Missing nested BSON writer imports: {sorted(nested - (names & imported))}')
+        report['nestedWriterImports'] = sorted(nested)
     if 'xl_bson_copy_excluding' in checked:
         copies = {'bson_copy', 'bson_sized_new', 'bson_copy_to_excluding_noinit',
                   'bson_copy_to_excluding_noinit_va', 'bson_iter_init_from_data',

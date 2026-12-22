@@ -1,0 +1,100 @@
+import mongodb
+
+func main(...)
+    auto doc = mongodb.Document()
+    doc.appendInt32("prior", 1)
+    bytes before = doc.toBytes()
+    array<mongodb.Document> documents = []
+    array<mongodb.ArrayBuilder> arrays = []
+    int rejected = 0
+    try
+        doc.writeArray("lines", func(mongodb.ArrayBuilder list)
+            arrays.append(list)
+            try
+                doc.close()
+            catch RuntimeError
+                rejected += 1
+            end
+            try
+                doc.appendString("busy", "no")
+            catch RuntimeError
+                rejected += 1
+            end
+            try
+                list.build()
+            catch RuntimeError
+                rejected += 1
+            end
+            list.writeDocument(func(mongodb.Document line)
+                documents.append(line)
+                line.appendString("sku", "A17")
+                try
+                    list.appendInt32(10)
+                catch RuntimeError
+                    rejected += 1
+                end
+                throw ValueError "reject row"
+            end)
+        end)
+    catch ValueError
+        rejected += 1
+    end
+    assert rejected == 5 and doc.toBytes() == before
+    try
+        documents[0].toBytes()
+    catch RuntimeError
+        rejected += 1
+    end
+    try
+        arrays[0].appendString("stale")
+    catch RuntimeError
+        rejected += 1
+    end
+    try
+        doc.writeDocument("bad\0key", func(mongodb.Document child)
+            assert false
+        end)
+    catch ValueError
+        rejected += 1
+    end
+    assert rejected == 8 and doc.toBytes() == before
+    auto builder = mongodb.ArrayBuilder()
+    builder.appendInt32(1)
+    try
+        builder.writeArray(func(mongodb.ArrayBuilder child)
+            child.appendInt32(0)
+            throw ValueError "abort array"
+        end)
+    catch ValueError
+        rejected += 1
+    end
+    builder.writeDocument(func(mongodb.Document child)
+        documents.append(child)
+        try
+            child.writeArray("bad", func(mongodb.ArrayBuilder inner)
+                inner.appendInt32(9)
+                throw ValueError "discard one field"
+            end)
+        catch ValueError
+            rejected += 1
+        end
+        child.appendInt32("ok", 7)
+    end)
+    auto built = builder.build()
+    assert built.size() == 2
+    auto saved = built.requireField("1").asDocument()
+    assert saved.size() == 1 and saved.requireField("ok").asInt32() == 7
+    try
+        documents[1].appendBool("escaped", true)
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 11
+    builder.close()
+    built.close()
+    saved.close()
+    doc.appendBool("recovered", true)
+    assert doc.size() == 2
+    doc.close()
+    println("MongoDB nested writer rollback and lifetime ok")
+end

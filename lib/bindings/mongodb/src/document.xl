@@ -98,6 +98,9 @@ extern "xl_bson_overwrite_decimal" @header("mongodb_binding_abi.h") @no_raise fu
 extern "xl_bson_overwrite_binary" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(2) func _overwriteBinary(_Iter fields, c_uint subtype, bytes value) as bool
 extern "xl_bson_fields_wire" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_result("bytes_view") func _fieldsWire(_Iter fields) as bytes
 typedef _BsonVisitor = func(point) as c_int
+export typedef DocumentWriter = func(Document)
+export typedef ArrayWriter = func(ArrayBuilder)
+extern "xl_bson_write_child" @header("mongodb_binding_abi.h") @c_sync_callback(4,-1,-1,"first","mongodb_binding_abi.h") func _writeChild(_Bson? doc, _ArrayNative? array, string key, bool nestedArray, _BsonVisitor callback) as bool
 export typedef FieldVisitor = func(Fields) as bool
 extern "xl_bson_visit" @header("mongodb_binding_abi.h") @c_const(0) @c_sync_callback(1,-1,-1,"first","mongodb_binding_abi.h") func _visit(_Bson doc, _BsonVisitor callback) as c_int
 extern "xl_bson_fields" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _fields(_Bson doc) as _Iter?
@@ -167,6 +170,8 @@ end
 
 export class Document
     private _Bson? data
+    private bool borrowed
+    private bool writing
 
     create(string? json=null, bytes? wire=null)
         if json != null then
@@ -215,17 +220,63 @@ export class Document
         return Document(null, wire)
     end
 
+    private create(_Bson view)
+        self.borrowed = true
+        self.data = view
+    end
+
+    static func _writeDocument(_Bson? doc, _ArrayNative? parent, string key, DocumentWriter write)
+        _BsonVisitor invoke = func(point current) as c_int
+            auto child = Document(_Bson(current))
+            try
+                write(child)
+                return 1
+            finally
+                child.close()
+            end
+        end
+        _appended(_writeChild(doc, parent, key, false, invoke))
+    end
+
+    func writeDocument(string key, DocumentWriter write)
+        _validate(key)
+        auto handle = self.checked()
+        self.writing = true
+        try
+            Document._writeDocument(handle, null, key, write)
+        finally
+            self.writing = false
+        end
+    end
+
+    func writeArray(string key, ArrayWriter write)
+        _validate(key)
+        auto handle = self.checked()
+        self.writing = true
+        try
+            ArrayBuilder._writeArray(handle, null, key, write)
+        finally
+            self.writing = false
+        end
+    end
+
     destroy()
-        _dropDoc(self.data)
+        if not self.borrowed then _dropDoc(self.data) end
     end
 
     func close()
+        if self.writing then throw RuntimeError "Finish writing the nested BSON value before closing" end
+        if self.borrowed then
+            self.data = null
+            return
+        end
         _Bson? old = self.data
         self.data = null
         _dropDoc(old)
     end
 
     private func checked() as _Bson
+        if self.writing then throw RuntimeError "BSON parent is busy writing a nested value" end
         _Bson? doc = self.data
         if doc == null then throw RuntimeError "BSON document is closed" end
         return doc

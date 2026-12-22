@@ -432,6 +432,56 @@ API bool xl_bson_push_decimal(bson_array_builder_t *builder, const char *value)
            bson_array_builder_append_decimal128(builder, &decimal);
 }
 
+/* A callback only borrows the active child. Finish it even on cancellation
+ * and publish the single completed field or element only on success. */
+API bool xl_bson_write_child(bson_t *doc, bson_array_builder_t *builder, const char *key,
+                             bool array, XlBsonVisitor write, void *user)
+{
+    if (!write || (doc != NULL) == (builder != NULL) || (doc && !key)) return false;
+    bson_t child;
+    bson_array_builder_t *items = NULL;
+    bool ok = false;
+    if (doc) {
+        bson_t field = BSON_INITIALIZER;
+        if (array) {
+            if (bson_append_array_builder_begin(&field, key, -1, &items)) {
+                int accepted = write(user, items);
+                ok = bson_append_array_builder_end(&field, items) && accepted == 1;
+            }
+        } else if (bson_append_document_begin(&field, key, -1, &child)) {
+            int accepted = write(user, &child);
+            ok = bson_append_document_end(&field, &child) && accepted == 1;
+        }
+        if (ok) ok = bson_concat(doc, &field);
+        bson_destroy(&field);
+        return ok;
+    }
+
+    bson_array_builder_t *one = bson_array_builder_new();
+    if (!one) return false;
+    if (array) {
+        if (bson_array_builder_append_array_builder_begin(one, &items)) {
+            int accepted = write(user, items);
+            ok = bson_array_builder_append_array_builder_end(one, items) && accepted == 1;
+        }
+    } else if (bson_array_builder_append_document_begin(one, &child)) {
+        int accepted = write(user, &child);
+        ok = bson_array_builder_append_document_end(one, &child) && accepted == 1;
+    }
+
+    bson_t result;
+    if (ok && bson_array_builder_build(one, &result)) {
+        bson_iter_t iter;
+        ok = bson_iter_init(&iter, &result) && bson_iter_next(&iter) &&
+             bson_array_builder_append_value(builder, bson_iter_value(&iter));
+        bson_destroy(&result);
+    } else {
+        ok = false;
+    }
+    bson_array_builder_destroy(one);
+    return ok;
+}
+
 API bson_t *xl_bson_array_take(bson_array_builder_t *builder)
 {
     // build steals the current storage into a caller-provided bson_t and

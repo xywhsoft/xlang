@@ -1,0 +1,35 @@
+import mongodb
+
+// Build a single pick list for two bins and verify the serialized quantities.
+func main(...)
+    auto order = mongodb.Document()
+    try
+        order.appendString("order", "P24")
+        order.writeArray("lines", func(mongodb.ArrayBuilder lines)
+            array<string> bins = ["A17", "B21"]
+            array<c_int> counts = [7, 4]
+            for i in range(bins.length)
+                lines.writeDocument(func(mongodb.Document row)
+                    row.appendString("bin", bins[i])
+                    row.appendInt32("count", counts[i])
+                end)
+            end
+        end)
+        auto saved = mongodb.Document.fromBytes(order.toBytes())
+        auto items = saved.requireField("lines").children()
+        int total = 0
+        int rows = 0
+        while items.next()
+            auto item = items.asDocument()
+            total += int(item.requireField("count").asInt32())
+            rows += 1
+            item.close()
+        end
+        items.close()
+        assert rows == 2 and total == 11
+        println(saved.requireField("order").asString(), rows, "bins", total, "units")
+        saved.close()
+    finally
+        order.close()
+    end
+end

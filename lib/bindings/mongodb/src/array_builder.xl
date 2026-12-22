@@ -34,29 +34,76 @@ extern "xl_bson_push_pointer" @header("mongodb_binding_abi.h") @no_raise func _p
 // the numeric key sequence. The same builder may then be filled again.
 export class ArrayBuilder
     private _ArrayNative? data
+    private bool borrowed
+    private bool writing
 
     create()
         self.data = _arrayNew()
         if self.data == null then throw RuntimeError "Cannot allocate BSON array builder" end
     end
 
+    private create(_ArrayNative view)
+        self.borrowed = true
+        self.data = view
+    end
+
+    static func _writeArray(_Bson? doc, _ArrayNative? parent, string key, ArrayWriter write)
+        _BsonVisitor invoke = func(point current) as c_int
+            auto child = ArrayBuilder(_ArrayNative(current))
+            try
+                write(child)
+                return 1
+            finally
+                child.close()
+            end
+        end
+        _appended(_writeChild(doc, parent, key, true, invoke))
+    end
+
+    func writeDocument(DocumentWriter write)
+        auto handle = self.checked()
+        self.writing = true
+        try
+            Document._writeDocument(null, handle, "", write)
+        finally
+            self.writing = false
+        end
+    end
+
+    func writeArray(ArrayWriter write)
+        auto handle = self.checked()
+        self.writing = true
+        try
+            ArrayBuilder._writeArray(null, handle, "", write)
+        finally
+            self.writing = false
+        end
+    end
+
     destroy()
-        _arrayDestroy(self.data)
+        if not self.borrowed then _arrayDestroy(self.data) end
     end
 
     func close()
+        if self.writing then throw RuntimeError "Finish writing the nested BSON value before closing" end
+        if self.borrowed then
+            self.data = null
+            return
+        end
         auto old = self.data
         self.data = null
         _arrayDestroy(old)
     end
 
     private func checked() as _ArrayNative
+        if self.writing then throw RuntimeError "BSON parent is busy writing a nested value" end
         auto current = self.data
         if current == null then throw RuntimeError "BSON array builder is closed" end
         return current
     end
 
     func _takeArray() as _Bson
+        if self.borrowed then throw RuntimeError "A nested BSON array cannot be taken" end
         auto doc = _arrayBuild(self.checked())
         if doc == null then throw RuntimeError "Cannot finish BSON array" end
         return doc

@@ -172,6 +172,50 @@ static int visit_quantity(void *data, void *cursor)
     return state->action;
 }
 
+static int write_nested_value(void *user, void *child)
+{
+    int decision = *(int *)user;
+    assert(BSON_APPEND_INT32((bson_t *)child, "count", 7));
+    return decision;
+}
+
+static int write_nested_array(void *user, void *child)
+{
+    assert(bson_array_builder_append_int32((bson_array_builder_t *)child, 4));
+    return *(int *)user;
+}
+
+static void test_nested_writers(void)
+{
+    bson_t destination = BSON_INITIALIZER;
+    bson_array_builder_t *list = bson_array_builder_new();
+    int decision = 1;
+    assert(!xl_bson_write_child(NULL, NULL, "x", false, write_nested_value, &decision));
+    assert(!xl_bson_write_child(&destination, list, "x", false, write_nested_value, &decision));
+    assert(!xl_bson_write_child(&destination, NULL, NULL, false, write_nested_value, &decision));
+    assert(!xl_bson_write_child(&destination, NULL, "x", false, NULL, NULL));
+
+    for (decision = -1; decision <= 1; ++decision) {
+        bool commit = decision == 1;
+        assert(xl_bson_write_child(&destination, NULL, "d", false, write_nested_value, &decision) == commit);
+        assert(xl_bson_write_child(&destination, NULL, "a", true, write_nested_array, &decision) == commit);
+        assert(xl_bson_write_child(NULL, list, "", false, write_nested_value, &decision) == commit);
+        assert(xl_bson_write_child(NULL, list, "", true, write_nested_array, &decision) == commit);
+        assert(bson_count_keys(&destination) == (commit ? 2 : 0));
+    }
+    bson_t *items = xl_bson_array_take(list);
+    bson_array_builder_destroy(list);
+    assert(items && bson_count_keys(items) == 2);
+    bson_iter_t outer, inner;
+    assert(bson_iter_init_find(&outer, items, "0") && BSON_ITER_HOLDS_DOCUMENT(&outer));
+    assert(bson_iter_recurse(&outer, &inner) && bson_iter_next(&inner) && bson_iter_int32(&inner) == 7);
+    assert(bson_iter_next(&outer) && !strcmp(bson_iter_key(&outer), "1") && BSON_ITER_HOLDS_ARRAY(&outer));
+    assert(bson_iter_recurse(&outer, &inner) && bson_iter_next(&inner) && bson_iter_int32(&inner) == 4);
+    bson_destroy(items);
+    bson_destroy(&destination);
+    puts("MongoDB nested writer publication and cancellation ok");
+}
+
 static void test_typed_arrays(void)
 {
     bson_array_builder_t *builder = bson_array_builder_new();
@@ -694,6 +738,7 @@ int mongo_test_ownership(void)
     test_cursor_ownership();
     test_session_defaults();
     test_event_lifetime();
+    test_nested_writers();
     test_typed_arrays();
     test_field_visits();
     test_object_ids();

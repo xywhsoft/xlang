@@ -1,0 +1,55 @@
+import mongodb
+
+func main(...)
+    auto doc = mongodb.Document()
+    string payload = "物料"
+    for i in range(12)
+        payload += payload
+    end
+    doc.writeDocument("batch", func(mongodb.Document batch)
+        batch.writeDocument("meta", func(mongodb.Document meta)
+            meta.appendString("label", payload)
+        end)
+        batch.writeArray("boxes", func(mongodb.ArrayBuilder boxes)
+            boxes.writeArray(func(mongodb.ArrayBuilder cells)
+                cells.appendInt64(int64(9007199254740993))
+                cells.appendNull()
+                cells.writeDocument(func(mongodb.Document item)
+                    item.appendString("sku", "A17")
+                    item.appendBinary("part", b"\x00\x01\xff")
+                end)
+            end)
+            boxes.writeArray(func(mongodb.ArrayBuilder empty)
+                empty.close()
+            end)
+            boxes.writeDocument(func(mongodb.Document empty)
+                empty.close()
+            end)
+            boxes.appendBool(true)
+        end)
+        batch.appendInt32("rows", 4)
+    end)
+    auto parent = doc.requireField("batch").asDocument()
+    doc.close()
+    assert parent.requireField("meta").asDocument().requireField("label").asString() == payload
+    assert parent.requireField("rows").asInt32() == 4
+    auto boxes = parent.requireField("boxes").children()
+    parent.close()
+    assert boxes.next() and boxes.key() == "0"
+    auto first = boxes.children()
+    assert first.next() and first.asInt64() == int64(9007199254740993)
+    assert first.next() and first.kind() == mongodb.BSON_TYPE_NULL
+    assert first.next()
+    auto item = first.asDocument()
+    assert item.requireField("sku").asString() == "A17"
+    assert item.requireField("part").asBinary() == b"\x00\x01\xff"
+    assert not first.next()
+    assert boxes.next() and boxes.kind() == mongodb.BSON_TYPE_ARRAY and not boxes.children().next()
+    assert boxes.next() and boxes.kind() == mongodb.BSON_TYPE_DOCUMENT and not boxes.children().next()
+    assert boxes.next() and boxes.key() == "3" and boxes.asBool()
+    assert not boxes.next()
+    boxes.close()
+    first.close()
+    item.close()
+    println("MongoDB nested document and array writers ok")
+end
