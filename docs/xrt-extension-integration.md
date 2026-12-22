@@ -5082,3 +5082,7 @@ python tools/check_xrt_evidence.py --kit kit --abi abi.json --surfaces paths.jso
 [共享任务池示例](../lib/bindings/xhttp-server/examples/share_static_pool.xl)直接使用 `resultSize()` 和 `resultStatus()`。两者只在成功时返回数值。失败或取消、尚未完成的任务仍按原错误通道处理。测试还检查了正常 404 和修改响应副本后的原始状态。
 
 [Windows x64 验收](../dev/release-materials/provenance/xrt-http-future-values-20261222.json)通过 20 次 JIT、20 次独立运行和 4 次共享模块调用及卸载检查。此批尚待 Linux 复验。静态和动态各测 9 对进程，每轮预热后重复 48 次。两种链接下，重复读取已完成任务的数值时 xlang 和 C 的 XRT 分配中位数均为零。包含提交和等待时，文件大小按值读取将 xlang 分配从 17 次降至 15 次，响应状态从 38 次降至 32 次。同样按值读取的 C 对照分别为 12 和 30 次。静态链接下两项按值读取的 xlang 与 C 耗时中位数分别为 56.07 与 51.21 微秒、91.31 与 76.27 微秒。时间受并行构建影响。
+
+## 2026-12-22 XWS-Group 结果读取和 HTTP 缓存范例加入后的全包复验
+
+[Windows 隔离复验](../dev/release-materials/provenance/xrt-combined-792-20261222.json)使用截至 `4ad0a8bed` 的 25 个扩展包，联合导入和 802 份源文件检查通过，含 10 份辅助代码。792 个程序均核对 JIT 和独立运行输出、构建输入与二进制摘要。784 个程序还核对了静态归档选择，XACME 的 8 个程序使用宿主实现。
