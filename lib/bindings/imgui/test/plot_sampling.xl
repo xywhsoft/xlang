@@ -1,0 +1,60 @@
+import imgui
+
+// A fixed scale skips the scan for min/max. The first requested sample
+// must be the oldest row in the circular buffer.
+func main(...)
+    auto ui = imgui.Context()
+    auto other = imgui.Context()
+    auto settings = imgui.PlotOptions(160, 60, 3, "", -4, 10)
+    array<int> seen = []
+    imgui.Sample lookup = func(c_int index) as c_float
+        seen.append(int(index))
+        other.makeCurrent()
+        return c_float(index)
+    end
+    int rejected = 0
+    try
+        other.newFrame(200, 180)
+        ui.newFrame(650, 500)
+        ui.beginWindow("Sampler", 450, 410)
+        ui.plotLines("Inbound", lookup, 5, settings)
+        assert seen.length == 5 and seen[0] == 3 and seen[1] == 4 and seen[2] == 0
+        assert imgui.ImGui_GetIO().DisplaySize.x == 650
+        settings.high = imgui.PLOT_AUTO
+        ui.histogram("Bars", lookup, 5, settings)
+        for i in range(5)
+            assert seen[i + 5] == i
+        end
+        assert seen[10] == 3
+        imgui.Sample failed = func(c_int i) as c_float
+            other.makeCurrent()
+            if i == 2 then throw ValueError "missing reading" end
+            return c_float(i)
+        end
+        try
+            ui.histogram("Gap", failed, 5, settings)
+        catch ValueError
+            rejected += 1
+        end
+        assert imgui.ImGui_GetIO().DisplaySize.x == 650
+        imgui.Sample nested = func(c_int i) as c_float
+            ui.endWindow()
+            return 0
+        end
+        try
+            ui.plotLines("Reenter", nested, 4, settings)
+        catch RuntimeError
+            rejected += 1
+        end
+        assert rejected == 2
+        array<c_float> last = [1]
+        ui.histogram("Recovered", last)
+        ui.endWindow()
+        assert ui.render().vertices > 0
+        other.cancelFrame()
+    finally
+        ui.close()
+        other.close()
+    end
+    println("ImGui plot offset scale and callback lifetime ok")
+end

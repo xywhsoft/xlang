@@ -301,6 +301,7 @@ def main():
     if args.name == 'imgui':
         desktop_cases = ('examples/desktop.xl', 'test/desktop.xl', 'test/desktop_clip.xl',
                          'test/desktop_components.xl', 'test/desktop_vertical.xl',
+                         'test/desktop_plots.xl',
                          'test/desktop_popup.xl', 'test/desktop_scalar.xl',
                          'test/desktop_font_stack.xl', 'test/desktop_font_faces.xl',
                          'test/desktop_fonts.xl', 'test/desktop_font_data.xl',
@@ -364,7 +365,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.25.0', 'libusb': '2.20.0', 'pdf': '2.17.0', 'rabbitmq': '2.19.0',
                         'sciter': '2.34.0', 'webview': '2.14.0', 'mysql': '2.27.0', 'glad': '2.1.4',
-                        'imgui': '2.26.0', 'mongodb': '2.42.0', 'jieba': '2.16.0'}
+                        'imgui': '2.27.0', 'mongodb': '2.42.0', 'jieba': '2.16.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.11.0' if glad_profile == 'compatibility' else
                                     '2.7.3' if len(glad_extensions) == 619 else
@@ -514,6 +515,8 @@ def main():
                                               'test/popup_dismiss.xl',
                                               'test/popup_input.xl', 'test/popup_lifetime.xl',
                                               'examples/confirm_dispatch.xl',
+                                              'test/plot_arrays.xl', 'test/plot_sampling.xl',
+                                              'test/plot_errors.xl', 'examples/dock_history.xl',
                                               'test/vertical_types.xl', 'test/vertical_scale.xl',
                                               'test/vertical_errors.xl', 'examples/dock_load.xl',
                                               'test/component_types.xl', 'test/component_steps.xl',

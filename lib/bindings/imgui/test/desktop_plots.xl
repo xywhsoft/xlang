@@ -1,0 +1,49 @@
+import imgui
+
+// The green bars should move by two columns when the history wraps.
+func main(...)
+    auto ui = imgui.Context()
+    array<c_float> readings = [8, 5, 4, 0, 6, 10, 2, 2]
+    auto style = imgui.PlotOptions(248, 96, 0, "", 0, 10)
+    try
+        ui.openDesktop(520, 340, "Arrival history", false)
+        for frame in range(5)
+            assert ui.desktopFrame()
+            ui.beginWindow("Unload", 350, 225)
+            imgui.ImGui_PushStyleColorImVec4(imgui.ImGuiCol_FrameBg, imgui.vec4(0, 0, 1, 1))
+            imgui.ImGui_PushStyleColorImVec4(imgui.ImGuiCol_PlotHistogram, imgui.vec4(0, 1, 0, 1))
+            imgui.ImGui_PushStyleColorImVec4(imgui.ImGuiCol_PlotHistogramHovered, imgui.vec4(0, 1, 0, 1))
+            if frame >= 3 then style.offset = 2 end
+            ui.histogram("##vehicles", readings, style, 2, 1)
+            imgui.ImGui_PopStyleColorEx(3)
+            auto origin = imgui.ImGui_GetItemRectMin()
+            auto size = imgui.ImGui_GetItemRectSize()
+            assert size.x == 248 and size.y == 96
+            ui.endWindow()
+            ui.drawDesktop()
+            auto snap = ui.drawSnapshot()
+            if frame >= 2 then
+                for column in range(4)
+                    int x = int((origin.x + 34 + c_float(column * 60)) * snap.scaleX)
+                    int upper = ui.desktopPixel(x, int((origin.y + 24) * snap.scaleY))
+                    int lower = ui.desktopPixel(x, int((origin.y + 86) * snap.scaleY))
+                    int row = (column + style.offset) % 4
+                    if row == 2 then
+                        assert upper == 0x00ff00
+                    else
+                        assert upper == 0x0000ff
+                    end
+                    if row == 1 then
+                        assert lower == 0x0000ff
+                    else
+                        assert lower == 0x00ff00
+                    end
+                end
+            end
+            ui.presentDesktop()
+        end
+    finally
+        ui.close()
+    end
+    println("ImGui desktop rotated histogram pixels ok")
+end

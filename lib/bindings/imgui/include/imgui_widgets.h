@@ -313,14 +313,32 @@ static inline float xl_imgui_sample(void *user, int i) {
     return result;
 }
 
-static inline void xl_imgui_plot_lines(const char *label, XlImGuiSample fn, void *data, int count) {
+static inline void xl_imgui_plot_series(const char *label, XlImGuiSample fn, void *data,
+                                         int count, int offset, const char *text, float low, float high,
+                                         ImVec2 size, bool bars) {
     XlImGuiSeries series = {fn, data, ImGui_GetCurrentContext()};
-    ImGui_PlotLinesCallback(label, xl_imgui_sample, &series, count);
+    if (text && !text[0]) text = NULL;
+    if (bars)
+        ImGui_PlotHistogramCallbackEx(label, xl_imgui_sample, &series, count, offset, text, low, high, size);
+    else
+        ImGui_PlotLinesCallbackEx(label, xl_imgui_sample, &series, count, offset, text, low, high, size);
 }
 
-static inline void xl_imgui_plot_histogram(const char *label, XlImGuiSample fn, void *data, int count) {
-    XlImGuiSeries series = {fn, data, ImGui_GetCurrentContext()};
-    ImGui_PlotHistogramCallback(label, xl_imgui_sample, &series, count);
+/* The SDK's array getter multiplies the sample index by a signed byte stride. */
+static inline void xl_imgui_plot_values(const char *label, const float *values, int length,
+                                         int stride, int column, int offset, const char *text,
+                                         float low, float high, ImVec2 size, bool bars) {
+    if (!values || length <= 0 || length > INT_MAX / (int)sizeof(float) ||
+        stride < 1 || stride > length || length % stride || column < 0 || column >= stride) return;
+    int count = length / stride;
+    if (offset < 0 || offset >= count) return;
+    if (text && !text[0]) text = NULL;
+    values += column;
+    stride *= (int)sizeof(float);
+    if (bars)
+        ImGui_PlotHistogramEx(label, values, count, offset, text, low, high, size, stride);
+    else
+        ImGui_PlotLinesEx(label, values, count, offset, text, low, high, size, stride);
 }
 
 typedef int (*XlImGuiHandler)(void *, void *);

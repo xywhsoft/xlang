@@ -1,0 +1,38 @@
+import imgui
+
+// Each five-minute reading contains unloaded and damaged cartons.
+// The buffer rolls over after four readings. Keep the two scales fixed.
+func main(...)
+    array<c_float> history = [0, 0, 0, 0, 0, 0, 0, 0]
+    array<int> unloaded = [18, 24, 30, 22, 28, 32]
+    array<int> damaged = [0, 1, 0, 3, 1, 0]
+    int head = 0
+    int total = 0
+    int losses = 0
+    auto rate = imgui.PlotOptions(240, 70, 0, "Cartons", 0, 40)
+    auto claims = imgui.PlotOptions(240, 70, 0, "Damaged", 0, 5)
+    auto ui = imgui.Context()
+    try
+        for i in range(unloaded.length)
+            int slot = head * 2
+            total += unloaded[i] - int(history[slot])
+            losses += damaged[i] - int(history[slot + 1])
+            history[slot] = c_float(unloaded[i])
+            history[slot + 1] = c_float(damaged[i])
+            head = (head + 1) % 4
+            rate.offset = head
+            claims.offset = head
+            ui.newFrame(520, 440)
+            ui.beginWindow("Dock history", 380, 315)
+            ui.plotLines("##inbound", history, rate, 2, 0)
+            ui.histogram("##claims", history, claims, 2, 1)
+            ui.text("Accepted " + string(total - losses))
+            ui.endWindow()
+            assert ui.render().vertices > 0
+        end
+    finally
+        ui.close()
+    end
+    assert total == 112 and losses == 4
+    println("Last 20 min", total - losses, "accepted,", losses, "damaged")
+end

@@ -1,0 +1,75 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    array<c_float> data = [2, 3, 4, 5]
+    array<c_float> empty = []
+    int rejected = 0
+    try
+        ui.plotLines("Inactive", data)
+    catch RuntimeError
+        rejected += 1
+    end
+    ui.newFrame(500, 400)
+    ui.beginWindow("Input", 320, 300)
+    try
+        ui.histogram("Empty", empty)
+    catch ValueError
+        rejected += 1
+    end
+    for stride in [-1, 0, 3, 5, 2147483648]
+        try
+            ui.plotLines("Stride", data, null, stride)
+        catch ValueError
+            rejected += 1
+        end
+    end
+    for column in [-1, 2, 2147483648]
+        try
+            ui.histogram("Column", data, null, 2, column)
+        catch ValueError
+            rejected += 1
+        end
+    end
+    for style in [imgui.PlotOptions(1, 50), imgui.PlotOptions(10, -1),
+                  imgui.PlotOptions(90, 30, 2), imgui.PlotOptions(90, 30, -1),
+                  imgui.PlotOptions(90, 30, 0, "bad\0text"),
+                  imgui.PlotOptions(90, 30, 0, "", 7, 3)]
+        try
+            ui.histogram("Invalid", data, style, 2, 0)
+        catch ValueError
+            rejected += 1
+        end
+    end
+    try
+        ui.plotLines("A\0B", data)
+    catch ValueError
+        rejected += 1
+    end
+    array<c_float> noisy = [2, c_float(math.nan), 3, 9]
+    ui.plotLines("Clean column", noisy, null, 2, 0)
+    try
+        ui.histogram("NaN", noisy, null, 2, 1)
+    catch ValueError
+        rejected += 1
+    end
+    imgui.Sample invalid = func(c_int index) as c_float
+        return c_float(math.nan)
+    end
+    try
+        ui.plotLines("NaN callback", invalid, 3)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.histogram("Scale", data, imgui.PlotOptions(100, 48, 0, "", c_float(math.nan)))
+    catch ValueError
+        rejected += 1
+    end
+    assert rejected == 20
+    ui.plotLines("Ok", data, imgui.PlotOptions(100, 36, 1, "All", 2, 2))
+    ui.endWindow()
+    ui.render()
+    ui.close()
+    println("ImGui plot dimensions ranges and columns ok")
+end

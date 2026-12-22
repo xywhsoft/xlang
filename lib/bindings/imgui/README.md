@@ -12,6 +12,37 @@ Both examples work without a display. Widgets return the new value. Save it
 for the next frame. Use `imgui.ImGui_IsItemEdited()` immediately after the
 widget to query edits.
 
+## Plot a rolling history
+
+Run `xl run examples/dock_history.xl` without a display. The last four
+five-minute readings cover 112 cartons, including four damaged in transit.
+Each new reading replaces the oldest row. The example keeps two graphs in
+sync and prints `Last 20 min 108 accepted, 4 damaged`.
+
+```xl
+array<c_float> pairs = [18, 0, 24, 1, 30, 0, 22, 3]
+auto graph = imgui.PlotOptions(240, 70, 2, "Damaged", 0, 5)
+ui.histogram("##claims", pairs, graph, 2, 1)
+```
+
+Pass a nonempty `array<c_float>` to `ui.plotLines` or `ui.histogram`.
+The last two arguments give the number of floats per row and a zero-based
+column, defaulting to 1 and 0. Supply whole rows. The example plots the
+second column starting at row 2, so the bar heights are 0, 3, 0, 1.
+`ui.plotLines(label, sample, count, graph)` takes a synchronous callback
+with the same display options. Do not depend on a fixed number of calls.
+Hover, clipping, graph width and automatic scaling can change which rows
+Dear ImGui requests. A callback can change the options for a later plot.
+
+The options specify width, height, starting row, overlay, lower bound and
+upper bound, in that order. The starting row defaults to zero and must be
+inside the series. A zero dimension uses the current layout. Explicit widths
+must be at least two pixels, and explicit heights must be positive.
+Omit either limit or pass `imgui.PLOT_AUTO` to compute it from the data.
+Explicit limits must be ordered. Only finite samples are accepted. For
+custom spacing in bytes or a native buffer, the raw Ex functions retain the
+SDK calling convention.
+
 ## Choose a load on a vertical slider
 
 Run `xl run examples/dock_load.xl` without a display. A replayed click fills

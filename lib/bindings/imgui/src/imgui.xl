@@ -305,8 +305,29 @@ func dispatchText(point data, TextFilter? filter, TextHandler? handler) as c_int
 end
 
 export typedef Sample = func(c_int) as c_float
-extern "xl_imgui_plot_lines" @header("imgui_widgets.h") @c_sync_callback(1,-1,0,"first","imgui_widgets.h") func _plotLines(string label, Sample sample, c_int count)
-extern "xl_imgui_plot_histogram" @header("imgui_widgets.h") @c_sync_callback(1,-1,0,"first","imgui_widgets.h") func _plotHistogram(string label, Sample sample, c_int count)
+extern "xl_imgui_plot_series" @header("imgui_widgets.h") @c_sync_callback(1,-1,0,"first","imgui_widgets.h") func _plotSeries(string label, Sample sample, c_int count, c_int offset, string overlay, c_float low, c_float high, ImVec2 size, bool bars)
+extern "xl_imgui_plot_values" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const float*","value") func _plotValues(string label, array<c_float> source, int length, c_int stride, c_int column, c_int offset, string overlay, c_float low, c_float high, ImVec2 size, bool bars)
+
+// The upstream sentinel can be used independently at either end of the scale.
+export const c_float PLOT_AUTO = 3.4028234663852886e38
+
+export class PlotOptions
+    c_float width
+    c_float height
+    int offset
+    string overlay
+    c_float low
+    c_float high
+
+    create(c_float width=0, c_float height=0, int offset=0, string overlay="", c_float low=PLOT_AUTO, c_float high=PLOT_AUTO)
+        self.width = width
+        self.height = height
+        self.offset = offset
+        self.overlay = overlay
+        self.low = low
+        self.high = high
+    end
+end
 
 func cstring(string value) as string
     if string.indexOf(value, "\0", false, string.byteLen(value), 1) >= 0 then throw ValueError "ImGui text contains a NUL byte" end
@@ -1868,26 +1889,72 @@ export class Context
         return _editColor(cstring(label), color)
     end
 
-    func plotLines(string label, Sample sample, c_int count)
+    private func plotOptions(PlotOptions? options, int count) as PlotOptions
+        if count < 1 or count > 1073741823 then throw ValueError "Invalid ImGui sample count" end
+        if options == null then return PlotOptions() end
+        auto style = options
+        if style.offset < 0 or style.offset >= count then
+            throw ValueError "Invalid ImGui sample offset"
+        end
+        finite(style.width)
+        finite(style.height)
+        if (style.width != 0 and style.width < 2) or style.width >= 2147483648.0 or style.height < 0 or style.height >= 2147483648.0 then
+            throw ValueError "Invalid ImGui plot dimensions"
+        end
+        finite(style.low)
+        finite(style.high)
+        if style.low != PLOT_AUTO and style.high != PLOT_AUTO and style.low > style.high then
+            throw ValueError "Invalid ImGui plot range"
+        end
+        cstring(style.overlay)
+        return style
+    end
+
+    private func plotSeries(string label, Sample sample, c_int count, PlotOptions? options, bool bars)
         self.selectWindow()
-        if count < 1 then throw ValueError "Expected a positive sample count" end
+        auto style = self.plotOptions(options, int(count))
+        // A sampler may edit the caller's options while the SDK holds the overlay.
+        string overlay = style.overlay
+        Sample checkedSample = func(c_int index) as c_float
+            c_float value = sample(index)
+            finite(value)
+            return value
+        end
         self.inCallback = true
         try
-            _plotLines(cstring(label), sample, count)
+            _plotSeries(cstring(label), checkedSample, count, c_int(style.offset), overlay, style.low, style.high, vec2(style.width, style.height), bars)
         finally
             self.inCallback = false
         end
     end
 
-    func histogram(string label, Sample sample, c_int count)
+    private func plotValues(string label, array<c_float> source, PlotOptions? options, int stride, int column, bool bars)
         self.selectWindow()
-        if count < 1 then throw ValueError "Expected a positive sample count" end
-        self.inCallback = true
-        try
-            _plotHistogram(cstring(label), sample, count)
-        finally
-            self.inCallback = false
+        if source.length > 536870911 or stride < 1 or stride > source.length or column < 0 or column >= stride or source.length % stride != 0 then
+            throw ValueError "Expected complete rows and a valid plot column"
         end
+        int count = int(source.length / stride)
+        auto style = self.plotOptions(options, count)
+        for i in range(count)
+            finite(source[i * stride + column])
+        end
+        _plotValues(cstring(label), source, source.length, c_int(stride), c_int(column), c_int(style.offset), style.overlay, style.low, style.high, vec2(style.width, style.height), bars)
+    end
+
+    func plotLines(string label, Sample sample, c_int count, PlotOptions? options=null)
+        self.plotSeries(label, sample, count, options, false)
+    end
+
+    func histogram(string label, Sample sample, c_int count, PlotOptions? options=null)
+        self.plotSeries(label, sample, count, options, true)
+    end
+
+    func plotLines(string label, array<c_float> source, PlotOptions? options=null, int stride=1, int column=0)
+        self.plotValues(label, source, options, stride, column, false)
+    end
+
+    func histogram(string label, array<c_float> source, PlotOptions? options=null, int stride=1, int column=0)
+        self.plotValues(label, source, options, stride, column, true)
     end
 
     // One fixed-height row per item. The clipper owns no user data.

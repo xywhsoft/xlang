@@ -425,6 +425,13 @@ def main():
             cases.update({'test/table.xl': 'ImGui clipped table ok',
                           'test/table_lifetime.xl': 'ImGui table lifetime ok',
                           'test/table_input.xl': 'ImGui table input ok'})
+        if 'test/plot_arrays.xl' in metadata['coverage']['tests']:
+            cases.update({'test/plot_arrays.xl': 'ImGui plot sample buffers match',
+                          'test/plot_sampling.xl': 'ImGui plot offset scale and callback lifetime ok',
+                          'test/plot_errors.xl': 'ImGui plot dimensions ranges and columns ok',
+                          'examples/dock_history.xl': 'Last 20 min 108 accepted, 4 damaged'})
+        if 'test/desktop_plots.xl' in metadata['coverage']['tests']:
+            cases['test/desktop_plots.xl'] = 'ImGui desktop rotated histogram pixels ok'
         if 'test/vertical_types.xl' in metadata['coverage']['tests']:
             cases.update({'test/vertical_types.xl': 'ImGui vertical slider endpoints ok',
                           'test/vertical_scale.xl': 'ImGui vertical linear and log scales ok',

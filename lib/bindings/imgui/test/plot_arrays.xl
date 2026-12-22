@@ -1,0 +1,59 @@
+import imgui
+
+// Compare the actual draw buffers produced by three independent ways of
+// supplying identical rotated values. Use a fresh context for each run.
+func plots(int mode) as imgui.DrawMesh
+    auto ui = imgui.Context()
+    array<c_float> data = [90, 5, 4, 2, 63, 9, 12, 6]
+    array<c_float> rotated = [9, 6, 5, 2]
+    auto options = imgui.PlotOptions(240, 88, 2, "Noon")
+    try
+        for frame in range(3)
+            ui.newFrame(520, 440)
+            ui.beginWindow("Unloaded", 400, 300)
+            if mode == 0 then
+                options.offset = 0
+                ui.plotLines("Rate", rotated, options)
+                options.low = 0
+                ui.histogram("Count", rotated, options)
+            elseif mode == 1 then
+                ui.plotLines("Rate", data, options, 2, 1)
+                options.low = 0
+                ui.histogram("Count", data, options, 2, 1)
+            else
+                imgui.Sample read = func(c_int index) as c_float
+                    options.overlay = "Changed"
+                    return data[int(index) * 2 + 1]
+                end
+                ui.plotLines("Rate", read, 4, options)
+                assert options.overlay == "Changed"
+                options.overlay = "Noon"
+                options.low = 0
+                ui.histogram("Count", read, 4, options)
+                options.overlay = "Noon"
+            end
+            options.low = imgui.PLOT_AUTO
+            ui.endWindow()
+            ui.render()
+        end
+        assert data[1] == 5 and data[5] == 9 and data.length == 8
+        return ui.drawMesh()
+    finally
+        ui.close()
+    end
+end
+
+func main(...)
+    auto plain = plots(0)
+    auto columns = plots(1)
+    auto callback = plots(2)
+    int count = plain.lists.length
+    assert count > 0 and columns.lists.length == count and callback.lists.length == count
+    for i in range(count)
+        assert plain.lists[i].vertices == columns.lists[i].vertices
+        assert plain.lists[i].indices == columns.lists[i].indices
+        assert plain.lists[i].vertices == callback.lists[i].vertices
+        assert plain.lists[i].indices == callback.lists[i].indices
+    end
+    println("ImGui plot sample buffers match")
+end
