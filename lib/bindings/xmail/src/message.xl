@@ -37,6 +37,7 @@ export extern "XL6MailHeaderCursor*" class HeaderCursor @header("xlang_xmail_mes
 
     static extern "xl6MailHeaderCursorInit" @no_raise @c_result("owned_view") @factory(1,0,_dropHeaderCursor) func open(bytes source) as HeaderCursor
     extern "xl6MailHeaderNext" @no_raise @c_output(1,0) func next() as c_int
+    extern "xl6MailHeaderNameIs" @no_raise @c_const(0) @c_text_view(0) func nameIs(string expected) as bool
     extern "xl6MailHeaderName" @no_raise @c_const(0) @c_result("bytes_view") func name() as bytes?
     extern "xl6MailHeaderValue" @no_raise @c_const(0) @c_result("bytes_view") func value() as bytes?
     extern "xl6MailHeaderPosition" @no_raise @c_const(0) get position() as c_size
@@ -90,6 +91,7 @@ export extern "XL6MailParamCursor*" class ParamCursor @header("xlang_xmail_messa
     extern "xl6MailParamDecodeWrite" @no_raise @c_const(0) @c_span(0,"void*","size_t") @c_outputs(4,5,6) @c_status(1) @c_output_view(5,"bytes") @c_output_view(6,"bytes") func decodeWrite(Buffer? output=null, WriteReport? report=null) as (c_size,bytes?,bytes?)
     extern "xl6MailParamSource" @no_raise @c_const(0) @c_result("bytes_view") func source() as bytes?
     extern "xl6MailParamRawName" @no_raise @c_const(0) @c_result("bytes_view") func rawName() as bytes?
+    extern "xl6MailParamNameIs" @no_raise @c_const(0) @c_text_view(0) func nameIs(string expected) as bool
     extern "xl6MailParamName" @no_raise @c_const(0) @c_result("bytes_view") func name() as bytes?
     extern "xl6MailParamRawValue" @no_raise @c_const(0) @c_result("bytes_view") func rawValue() as bytes?
     extern "xl6MailParamValue" @no_raise @c_const(0) @c_result("bytes_view") func value() as bytes?

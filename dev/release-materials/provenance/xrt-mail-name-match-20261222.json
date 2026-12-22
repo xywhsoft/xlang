@@ -1,0 +1,225 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xmail/src/message.xl": "f66b84024f9a1296c05a9b6a3dba4e9b0317f075cbfd4fdb10cbacd729cb7b24",
+    "lib/bindings/xmail/include/xlang_xmail_message.h": "d80a99f2a9cc5c20fd01253a77a3f48557ae496998b878020f4aeda449527699",
+    "lib/bindings/xmail/examples/select_fields.xl": "0573fecd02bc96af1fd9aa3201ead3946a2ce657b75079af16029a7e875fa27f",
+    "lib/bindings/xmail/README.md": "65bd44a1c7f87c42ac60dc2cdf569d3701a3ad2340a2dafcb3b709ecfd2ecbc5",
+    "lib/bindings/xmail/test/fields_contract.xl": "919daa2914bd03ef5fdf1a5ee36677c18a34030a428e0b03d7afd80df91f9914",
+    "lib/bindings/xmail/bench/names_reference.h": "7f2f4774b50bdf146e52ce014ce04b041a1988848d36e2113c48dd1a1f6995d8",
+    "lib/bindings/xmail/bench/names.xl": "bfe30b1025a261bda1323492ead7580a0b3ddd5721ff66b9e2254155072519db",
+    "tools/check_xmail_products.py": "f055427a9cda36e6f76b3e2a733faeae0678e6068746104ed68470e50530df0f",
+    "tools/test_check_xmail_products.py": "fa2452f965791e283dcc671373f923bff27fe26e3ec4dcffc4a5810593d716a7",
+    "tools/check_xmail_content.py": "b174bf6b7990f969f27f791e5d4b3631876a966d5e1dbfd13ac526db64918ce8",
+    "tools/check_xmail_bench.py": "b67824fe10022acaf9bd6e30a81bc349f3972c13aae7a9a3ebe4b87e2dd6176e",
+    "dev/extlibs/portable.lock.json": "2a12a72c4aa435159cd71ade3f587afa5dcf4acb05b182d811fee4437a088df4"
+  },
+  "combinedCheck": {
+    "fixtureSha256": "f94af9c2c4800c0e5f7434238061bfac06ff34917c26243ffb1b3fe5194c23f0",
+    "compilerSha256": "3ab4ef54bb176b27321bbc5d75cbd9916968bfe7ea5f0df8b71cb06d6100c162",
+    "inputsBeforeAlias": {
+      "dev/extlibs/portable.lock.json": "598f7df0a03b19125c5dddc66767ab0d163900b99a345ea8948d12682b29c653"
+    },
+    "serverBindingSha256": "a3ecc697e6d9900f288f114e7eb9ae80e9c0f25d26cc1c4378559584e7269be8",
+    "scope": "Original measurements predate the shared HTTP worker stats naming fix. This source includes the server C typedef alias, with no changes to native layout. Rechecked the server surface and combined source imports with this exact lock on Windows."
+  },
+  "surface": {
+    "functions": 89,
+    "constants": 74,
+    "unitTests": 30,
+    "fieldMatches": [
+      "HeaderCursor.nameIs",
+      "ParamCursor.nameIs"
+    ]
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "65abaae406073f07d474c3f545eb3d9c201e27475560462a5bcf973b56e31f4b"
+    },
+    "providers": {
+      "native": {
+        "xmail": {
+          "dynamic": "dcb3929953ec8778cb131c2875ff18fd4f3ab0ceba231b1f6fa78eaf11b35561",
+          "static": "c8ba784a51e18102be3c008f2cd8cd45d60fddb2e1f07567a6ce0fac2902bd22"
+        }
+      },
+      "plain": {}
+    },
+    "moduleSha256": {
+      "static": "a9b9931eaa1a794ccfe1819a18c569ecfb91e410a62f9e84bd8df794f3918e9b",
+      "dynamic": "de389d5a8c7ab9aad237535e88a794aca8bdcc5d56c88dd14d40dac0f96adcdf"
+    },
+    "sharedCalls": 4,
+    "jit": 12,
+    "standalone": 12,
+    "pairs": 9,
+    "warmCalls": 1000,
+    "steady": {
+      "static": {
+        "match": {
+          "c": [
+            0.1856,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            0.9047,
+            0.0,
+            0.0
+          ]
+        },
+        "copy": {
+          "c": [
+            0.1858,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            4.3419,
+            2.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "match": {
+          "c": [
+            0.1952,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            0.9379,
+            0.0,
+            0.0
+          ]
+        },
+        "copy": {
+          "c": [
+            0.1976,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            4.3878,
+            2.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "cde5f19a160995e5e8539dccc050582260a718edf846f7787cf1b26f7fb87425",
+      "libxl.so": "0295f6dacde5e818e50921d090d657541dbfb93abc25ecb48bdf06f2eb2ea31a"
+    },
+    "providers": {
+      "native": {
+        "xmail": {
+          "dynamic": "bf13c3331c2407c9409e1b04c3f0852c3b46a38d14d974381794e43674c420cd",
+          "static": "0348d36ec6cc066249925867c2294252bc2c41be85f7b5e772c990be83104b64"
+        }
+      },
+      "plain": {}
+    },
+    "moduleSha256": {
+      "static": "7a096b5051376c1861838185cc6c6421bb4415f73c233ccdd06ef3e5a0696266",
+      "dynamic": "f082f253a661807db076f1a95b0518e9a276263ebe8be38a1b62938bfc4938b9"
+    },
+    "sharedCalls": 4,
+    "jit": 12,
+    "standalone": 12,
+    "pairs": 5,
+    "warmCalls": 1000,
+    "steady": {
+      "static": {
+        "match": {
+          "c": [
+            2.4987,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            32.0868,
+            0.0,
+            0.0
+          ]
+        },
+        "copy": {
+          "c": [
+            2.2264,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            105.7492,
+            2.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "match": {
+          "c": [
+            1.7074,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            18.2612,
+            0.0,
+            0.0
+          ]
+        },
+        "copy": {
+          "c": [
+            1.6328,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            225.7065,
+            2.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "scope": "ASCII folded, counted name comparisons for headers and MIME parameters, including continued sections, embedded zero, expiry and empty cursor. Both timed paths use the same case in the input and the query. Warm medians per header and parameter pair in microseconds, XRT allocations and reallocations. Linux x86_64 under QEMU.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "aliases280/aliases.json": "7644f458feacf54e841c618e82fc4654366d6fa0a639dd85c6aa0b15aaebc125",
+    "aliases280/steps2.log": "8f5ff617ef7bb84bea3e375d62b2928e657631d5059236f3fac58a604f4e2a94",
+    "aliases280/suite270/report.json": "c56895da0fd45815122f1a6828efc299f7573960edc03ef6334c49e4b2683a59",
+    "guest270/boot.py": "c25223651585e7d31859bbbeb5ab7d791eb445ee88be62157f827761a5046408",
+    "guest270/image.log": "458cb7364da812729c5f334b6f03e2355c7c78b31946a6c31ba082ac06efa47c",
+    "guest270/image.py": "43ce3785bb5d8502dbb566e9439288285dbb9f77f6dca28b7540ec64e506c79a",
+    "guest270/qualify.py": "afac9fd64edbbca499add6090bb03421002a8dacec205de46d98b32743fc6a06",
+    "guest270/vm.log": "99ec6b40c07e9be084ada0bb40511a0a49aa7fa21e25c712f6f4b196121fa39f",
+    "names270/audit1/report.json": "1df014c368636eb93d55cc10810a857fdd9040724894662455d4b40c17771c67",
+    "names270/bench1-dynamic/copy/report.json": "ebf576e20cd9987d56c5225ff64e46c6c618ab58a425a68239d11ec659a2f7d7",
+    "names270/bench1-dynamic/copy/samples.jsonl": "df939226538e0c911340b331908b90f151e691a5542b6794387e4bad9a61d3c6",
+    "names270/bench1-dynamic/match/report.json": "ef74eba6d0d5812eb72a0093638e21974ce35dd57a21de7bfbc4c6f75bdd5099",
+    "names270/bench1-dynamic/match/samples.jsonl": "c96ce7bd9a6d7e029b061760d2ae275d742759744531ba8b6cbc398e6ab9261e",
+    "names270/bench1-static/copy/report.json": "b41f4eacd64f8099aadca454041f0e76c43c55946bb0d11490d5b0024bd9c0b6",
+    "names270/bench1-static/copy/samples.jsonl": "94d9704be92a060429cb0a6042521e69ccac30437441b38e455add9f58e3de15",
+    "names270/bench1-static/match/report.json": "2ade9a9d2a6d407ff140ec195737bf1d33e44fe07b8db26b5cdd513c809440a6",
+    "names270/bench1-static/match/samples.jsonl": "611343d471114d5a98c2f129ba5678bb47e4425e71318bbc312fbf5fe978a80a",
+    "names270/checks1/native/report.json": "7e02abec9126c670551c6ccfbefbd55c6c3e2252f802c7599a49d37821b2a217",
+    "names270/checks1/plain/report.json": "999d9fcbae6c628fe4265a4e9ce8af179899bbb7b78e847d0ffa037a0b09de74",
+    "names270/checks1.log": "e30cfe9f46d36e2cdf2fc5de869c07266f033da34c9d2b63b280aa5a285c6dce",
+    "names270/module1/report.json": "a3ee77c7b7f2a69aa7b32a544e9bb14163cbdb5186439ea810eb6290f1e06dba",
+    "names270/run.py": "706b96321baf5f887b99961b9a9b367c986d439c4a7123d3315610196a125cca",
+    "names270/unit2.log": "0fd3ccf03c544f97a531579771e450f8d548b76ca5c13fdd5e36964aec4b0961"
+  }
+}

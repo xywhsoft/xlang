@@ -1,0 +1,54 @@
+import "xmail" as mail
+
+extern "MailHeap" struct Heap @header("reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xmailBenchHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "xmailBenchNames" @header("names_reference.h") @no_raise @c_const(0) @c_const(1) @c_text_view(2) @c_text_view(3) func matchC(mail.HeaderCursor headers, mail.ParamCursor params, string field, string key, int64 count) as bool
+
+// 两个游标已经定位。每轮匹配一个邮件头和一个 MIME 参数，输入的大小写固定。
+func measure(mail.HeaderCursor headers, mail.ParamCursor params, bool native, bool copy, int count)
+    string field = "Content-Type"
+    string key = "charset"
+    auto before = heap()
+    c_double start = now()
+    if native then
+        assert matchC(headers, params, field, key, count)
+    elseif copy then
+        for i in range(count)
+            assert (headers.name() ?? b"") == b"Content-Type"
+            assert (params.name() ?? b"") == b"charset"
+        end
+    else
+        for i in range(count)
+            assert headers.nameIs(field)
+            assert params.nameIs(key)
+        end
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "match" or args[3] == "copy"
+    auto headers = mail.HeaderCursor.open(b"Content-Type: text/plain; charset=utf-8\r\n\r\n")
+    try
+        auto params = mail.ParamCursor.open(b"; charset=utf-8")
+        try
+            assert headers.next() == mail.XMAIL_NEXT_ITEM and params.next() == mail.XMAIL_NEXT_ITEM
+            measure(headers, params, args[1] == "c", args[3] == "copy", 1)
+            measure(headers, params, args[1] == "c", args[3] == "copy", int(args[2]))
+        finally
+            params.close()
+        end
+    finally
+        headers.close()
+    end
+    return 0
+end

@@ -38,6 +38,7 @@ EXAMPLES = {
     "compose_header": "Weekly report",
             "encode_attachment": "attachment bytes 4 encoded bytes 10",
             "convert_body": "café",
+            "select_fields": "text/plain\nutf-8",
             "read_parameter": "café.txt",
             "compose_message": "Hello", "compose_attachment": "sample.bin",
             "format_envelope": "Alice <alice@example.org>\nTue, 02 Jan 2024 03:04:05 +0800",

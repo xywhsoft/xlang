@@ -299,6 +299,16 @@ def language_mapping(table):
                     or "xl6MailWriteReportPolicy" not in adapter):
                 raise ValueError("invalid write report factory")
             continue
+        if member in ("HeaderCursor.nameIs", "ParamCursor.nameIs"):
+            prefix = owner.removesuffix("Cursor")
+            body = (rf"\b{symbol}\(const XL6Mail{owner}\* owner, xstrview expected\)\s*\{{\s*"
+                    r"return xl6MailNameIs\(owner->Current\.Name, expected\);\s*\}")
+            if (symbol != f"xl6Mail{prefix}NameIs" or method in fields[owner]
+                    or "@c_text_view(0)" not in line or "@c_const(0)" not in line
+                    or "func nameIs(string expected) as bool" not in line or not re.search(body, adapter)):
+                raise ValueError(f"invalid cursor name match: {member}")
+            fields[owner][method] = "Current.Name"
+            continue
         if member == "Param.data":
             if (symbol != "xl6MailParamData" or method in fields[owner] or
                     not re.search(r'\bxl6MailParamData\([^;{]+\)\s*\{[^}]*return xrtValueRetain\(owner->Data\);', adapter)):

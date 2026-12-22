@@ -4905,3 +4905,9 @@ XWORK 与 XLLM-Session 增加版本字符串，XMAIL 补齐长度、行宽和参
 [关闭握手范例](../lib/bindings/xws/examples/close_handshake.xl)演示由对端发起关闭，在释放连接后读取两端状态码。连接和回调视图均可调用 `closeStatus()`，快照里只含标志、传输结果和两个状态码。关闭原因字符串仍通过 `withCloseInfo` 读取。判断握手是否完整请检查 `XWS_CONN_CLOSE_CLEAN`。仅凭 TCP 成功结束无法确定收到了对端的关闭帧。
 
 [关闭状态验收](../dev/release-materials/provenance/xrt-ws-close-status-20261222.json)覆盖本端和对端发起的关闭握手、中止、直接断开 TCP 和视图过期。Windows x64 运行 12 次 JIT、12 次独立程序和 4 次共享模块调用。此批尚待 Linux 复验。Windows 静态链接下按值读取三个字段的中位耗时为 1.42 微秒，无额外堆分配。使用回调读取为 8.68 微秒、两次分配。同一程序中的手写 C 对照约 0.12 微秒。
+
+## 2026-12-22 按名字读取邮件字段
+
+[提取邮件字符集](../lib/bindings/xmail/examples/select_fields.xl)演示如何使用 `HeaderCursor.nameIs` 和 `ParamCursor.nameIs`。匹配时忽略 ASCII 大小写，保留长度边界。分段文件名使用参数的基本名称。两种方法均无需为字段名创建独立字节串。
+
+[邮件游标验收](../dev/release-materials/provenance/xrt-mail-name-match-20261222.json)覆盖重复字段、空字节、带引号的值、分段参数、遍历末尾和过期游标。Windows 和 Linux x86_64 虚拟机各通过 12 次 JIT、12 次独立程序和 4 次共享模块调用。Windows 静态链接下，每轮匹配邮件头和参数各一个，直接匹配耗时中位数为 0.90 微秒，零次分配。对大小写完全一致的输入，先复制再比较为 4.34 微秒、两次分配。手写 C 为 0.19 微秒。

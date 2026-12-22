@@ -53,6 +53,32 @@ func addresses()
     end
 end
 
+func headerNames()
+    auto headers = mail.HeaderCursor.open(b"X-Id: 1\r\nx-ID: 2\r\nX-Id2: 3\r\n\r\n")
+    try
+        assert not headers.nameIs("") and not headers.nameIs("x-id")
+        assert headers.next() == mail.XMAIL_NEXT_ITEM and headers.nameIs("x-id")
+        assert not headers.nameIs("x-it") and not headers.nameIs("x-i")
+        assert not headers.nameIs("X-Id\x00") and not headers.nameIs("x-\x00d")
+        string key = "X-ID"
+        assert headers.next() == mail.XMAIL_NEXT_ITEM and headers.nameIs(key)
+        assert (headers.name() ?? b"") == b"x-ID"
+        assert headers.next() == mail.XMAIL_NEXT_ITEM and not headers.nameIs(key)
+        assert headers.nameIs("x-id2")
+        assert headers.next() == mail.XMAIL_NEXT_END and not headers.nameIs("x-id2")
+        assert not headers.nameIs("")
+    finally
+        headers.close()
+    end
+    bool rejected = false
+    try
+        headers.nameIs("x-id")
+    catch Error
+        rejected = true
+    end
+    assert rejected
+end
+
 func parameters()
     auto suffix = mail.param("charset","utf-8",mail.XMAIL_PARAM_ENCODING_AUTO)
     auto full, kind, sub, params = mail.mediaTypeParse("text/plain" + suffix)
@@ -61,13 +87,20 @@ func parameters()
     assert source == "attachment; filename=doc.txt" and disposition == "attachment" and (rest ?? "") == "; filename=doc.txt"
     auto cursor = mail.ParamCursor.open(b"; charset=utf-8; title=\"mail\"; filename*0*=utf-8''test")
     try
+        assert not cursor.nameIs("charset") and not cursor.nameIs("")
         assert cursor.next() == mail.XMAIL_NEXT_ITEM and cursor.position > c_size(0)
+        assert cursor.nameIs("CHARSET") and not cursor.nameIs("CharSet ")
+        assert cursor.section == mail.XMAIL_PARAM_SECTION_NONE
         assert (cursor.name() ?? b"") == b"charset" and (cursor.value() ?? b"") == b"utf-8"
         assert cursor.next() == mail.XMAIL_NEXT_ITEM and cursor.quoted
+        assert cursor.nameIs("Title") and not cursor.nameIs("charset")
+        assert cursor.section == mail.XMAIL_PARAM_SECTION_NONE
         assert (cursor.rawValue() ?? b"") == b"\"mail\"" and (cursor.value() ?? b"") == b"mail"
         assert cursor.next() == mail.XMAIL_NEXT_ITEM and cursor.continued and cursor.extended
         assert (cursor.source() ?? b"").length > 0 and (cursor.rawName() ?? b"") == b"filename*0*" and cursor.section == c_size(0)
+        assert cursor.nameIs("fileName") and not cursor.nameIs("filename*0*")
         assert cursor.next() == mail.XMAIL_NEXT_END and cursor.done
+        assert not cursor.nameIs("filename") and not cursor.nameIs("")
     finally
         cursor.close()
     end
@@ -93,6 +126,7 @@ end
 func main(...) as int
     fields()
     addresses()
+    headerNames()
     parameters()
     wire()
     println("xmail fields, addresses, MIME parameters and wire passed")

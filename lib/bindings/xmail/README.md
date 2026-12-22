@@ -14,6 +14,7 @@
 ./xl run extlibs/xmail/examples/read_address_group.xl
 ./xl run extlibs/xmail/examples/read_message.xl
 ./xl run extlibs/xmail/examples/read_parameter.xl
+./xl run extlibs/xmail/examples/select_fields.xl
 ./xl run extlibs/xmail/examples/read_multipart.xl
 ./xl run extlibs/xmail/examples/read_tree.xl
 ./xl run extlibs/xmail/examples/read_attachment.xl
@@ -51,6 +52,7 @@
 19. [短写后重试](examples/retry_short_write.xl)从异常处理代码读取所需长度，扩容后得到 `QQ==`。
 20. [检查邮件网络参数](examples/check_mail_settings.xl)设置拨号超时与分片大小，验证超过发送上限的配置会被拒绝。
 21. [检查 TLS 与 STARTTLS](examples/check_mail_tls.xl)使用教学用的公共根证书建立校验上下文。只检查参数，不进行 TLS 握手或发信。
+22. [按名字筛选字段](examples/select_fields.xl)跳过主题，在 Content-Type 中找到大写的 CHARSET 参数。依次输出 `text/plain` 和 `utf-8`。
 
 ## 在本机练习发信与收信
 
@@ -121,6 +123,8 @@ bool valid = mail.netConfigValid(engine, resolver, "mail.example", c_ushort(587)
 
 `HeaderCursor`、`AddressCursor`、`ParamCursor` 和 `MultipartCursor` 都能从字节串直接 `open`。消息还可派生 `headerCursor()` 和 `multipartCursor(boundary, maxParts)`。每个对象独立持有输入，分段游标还持有分隔符。用 `try/finally` 分别调用 `close()`。同一对象的别名会一起失效。分段游标的 `closed` 表示已读到结束分隔线。
 
+`HeaderCursor.nameIs("content-type")` 和 `ParamCursor.nameIs("charset")` 按长度比较当前名称，忽略 ASCII 大小写，不复制字节串。第一次读取前及到达末尾时返回 false。分段参数 `filename*0*` 匹配 `filename`，原始拼写可用 `rawName()` 读取。
+
 只计数时调用 `next()` 即可。返回 `XMAIL_NEXT_ITEM` 时可读取当前项，返回 `XMAIL_NEXT_END` 时遍历结束，出错会抛出异常。读取原生切片时按需复制，已取出的数据可以在推进或关闭后继续使用。读取当前项失败时可直接重试读取，重复调用 `next()` 会请求下一项。
 
 XRT 新分配的结果通过显式指针和长度交给编译器处理所有权。解码错误可能来自 `xrt.codec`，邮件字段和字符集错误来自 `xrt.mail`。参见[编码](test/content_contract.xl)、[编码失败](test/content_failures.xl)、[字段与行](test/fields_contract.xl)、[消息和游标](test/message_contract.xl)及[限制、关闭和分配失败恢复](test/message_failures.xl)。
@@ -184,6 +188,7 @@ python tools/check_xmail_bench.py --xl $xl --linkage dynamic --warm 1000 --out "
 python tools/check_xmail_bench.py --xl $xl --workload network --linkage static --pairs 9 --warm 1000 --out "$out/network-static"
 python tools/check_xmail_bench.py --xl $xl --workload network --linkage dynamic --pairs 9 --warm 1000 --out "$out/network-dynamic"
 python tools/check_xmail_bench.py --xl $xl --workload message --linkage static --pairs 21 --warm 256 --out "$out/message-static"
+python tools/check_xmail_bench.py --xl $xl --workload names --linkage static --pairs 21 --warm 1000 --out "$out/names-static"
 python tools/check_xmail_bench.py --xl $xl --workload message --linkage dynamic --pairs 21 --warm 256 --out "$out/message-dynamic"
 python tools/check_xmail_bench.py --xl $xl --workload tree --linkage static --pairs 21 --warm 128 --out "$out/tree-static"
 python tools/check_xmail_bench.py --xl $xl --workload tree --linkage dynamic --pairs 21 --warm 128 --out "$out/tree-dynamic"

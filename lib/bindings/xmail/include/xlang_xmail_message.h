@@ -74,6 +74,26 @@ static inline int xl6MailHeaderNext(XL6MailHeaderCursor* owner, int* status)
     return 0;
 }
 
+/* RFC field names use ASCII case folding. Both views carry explicit lengths. */
+static inline bool xl6MailNameIs(xstrview name, xstrview expected)
+{
+    if (!name.Size || name.Size != expected.Size) return false;
+    for (size_t i = 0; i < name.Size; ++i) {
+        unsigned char a = (unsigned char)name.Data[i];
+        unsigned char b = (unsigned char)expected.Data[i];
+        if (a == b) continue;
+        if (a >= 'A' && a <= 'Z') a += 'a' - 'A';
+        if (b >= 'A' && b <= 'Z') b += 'a' - 'A';
+        if (a != b) return false;
+    }
+    return true;
+}
+
+static inline bool xl6MailHeaderNameIs(const XL6MailHeaderCursor* owner, xstrview expected)
+{
+    return xl6MailNameIs(owner->Current.Name, expected);
+}
+
 static inline xbytesview xl6MailHeaderName(const XL6MailHeaderCursor* owner)
 {
     return xl6MailAsBytes(owner->Current.Name);
@@ -203,6 +223,11 @@ static inline xbytesview xl6MailParamSource(const XL6MailParamCursor* owner)
 static inline xbytesview xl6MailParamRawName(const XL6MailParamCursor* owner)
 {
     return xl6MailAsBytes(owner->Current.RawName);
+}
+
+static inline bool xl6MailParamNameIs(const XL6MailParamCursor* owner, xstrview expected)
+{
+    return xl6MailNameIs(owner->Current.Name, expected);
 }
 
 static inline xbytesview xl6MailParamName(const XL6MailParamCursor* owner)

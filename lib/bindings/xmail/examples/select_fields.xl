@@ -1,0 +1,33 @@
+import "xmail" as mail
+
+// 只读取 Content-Type。其他字段直接跳过，无需复制每一个名字。
+func showCharset(bytes block)
+    auto headers = mail.HeaderCursor.open(block)
+    try
+        while headers.next() == mail.XMAIL_NEXT_ITEM
+            if headers.nameIs("content-type") then
+                string text = encoding.decodeUtf8(headers.value() ?? b"")
+                auto full, kind, subtype, suffix = mail.mediaTypeParse(text)
+                println(kind + "/" + subtype)
+                auto params = mail.ParamCursor.open(encoding.encodeUtf8(suffix ?? ""))
+                try
+                    while params.next() == mail.XMAIL_NEXT_ITEM
+                        if params.nameIs("charset") then
+                            println(encoding.decodeUtf8(params.value() ?? b""))
+                            return
+                        end
+                    end
+                finally
+                    params.close()
+                end
+            end
+        end
+    finally
+        headers.close()
+    end
+end
+
+func main(...) as int
+    showCharset(b"Subject: hello\r\nContent-Type: text/plain; format=flowed; CHARSET=\"utf-8\"\r\n\r\n")
+    return 0
+end

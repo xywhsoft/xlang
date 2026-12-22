@@ -65,7 +65,7 @@ class MailSurfaceTests(unittest.TestCase):
         self.assertEqual(inputs["To[].Address"], "toAddresses")
         self.assertEqual(inputs["BccCount"], "bccCount")
         self.assertEqual(set(mapping["xrtMailMessageInit"]["members"]), {"Message.create"})
-        self.assertEqual((len(fields), sum(map(len, fields.values()))), (12, 87))
+        self.assertEqual((len(fields), sum(map(len, fields.values()))), (12, 89))
         self.assertEqual(set(mapping["xrtMailParamFind"]["members"]), {"Param.find"})
         self.assertEqual(fields["Param"]["charset"], "Charset")
         self.assertEqual(fields["Param"]["language"], "Language")
@@ -90,6 +90,19 @@ class MailSurfaceTests(unittest.TestCase):
         for entry, method in (("MessageBody", "MessageView.bodyWrite"), ("ParamDecode", "ParamCursor.decodeWrite"),
                               ("ParamFind", "Param.findWrite"), ("MultipartMark", "multipartMarkWrite")):
             self.assertIn(method, mapping["xrtMail" + entry + "Write"]["members"])
+
+    def test_name_matches_use_counted_text_and_the_base_field(self):
+        _, _, fields, _, _ = mail.language_mapping(self.table)
+        for owner in ("HeaderCursor", "ParamCursor"):
+            self.assertEqual(fields[owner]["nameIs"], "Current.Name")
+        self.mutate("include/xlang_xmail_message.h", "owner->Current.Name, expected", "owner->Current.Value, expected")
+        with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "HeaderCursor.nameIs"):
+            mail.language_mapping(self.table)
+        self.mutate("include/xlang_xmail_message.h", "owner->Current.Value, expected", "owner->Current.Name, expected")
+        self.mutate("src/message.xl", '"xl6MailParamNameIs" @no_raise @c_const(0) @c_text_view(0)',
+                    '"xl6MailParamNameIs" @no_raise @c_const(0)')
+        with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "ParamCursor.nameIs"):
+            mail.language_mapping(self.table)
 
     def test_network_alias_preserves_dial_type(self):
         self.mutate("include/xlang_xmail_net.h", "typedef xnetdialconfig", "typedef int")
