@@ -1,0 +1,27 @@
+import xcron
+
+// 已有事件循环时，在每轮调用 poll()，不用等待下一次整分钟。
+auto scheduler = xcron.Scheduler.open(c_size(1), xcron.XCRON_UNIX5)
+try
+    int calls = 0
+    auto job = scheduler.add("* * * * *", func()
+        calls += 1
+    end)
+
+    // 若这一轮恰好跨过分钟边界，回调已经在当前线程执行。
+    auto status, report = scheduler.poll()
+    assert status == xcron.XCRON_SCHEDULE_IDLE or status == xcron.XCRON_SCHEDULE_DISPATCHED
+    assert int(report.Count) == calls
+    println("next", report.HasNext)
+
+    // 相同的空队列，轮询返回空闲，零时限等待返回超时。
+    scheduler.remove(job)
+    auto idle, empty = scheduler.poll()
+    assert idle == xcron.XCRON_SCHEDULE_IDLE
+    println("idle", empty.Count, empty.HasNext)
+    auto timeout, result = scheduler.wait(0)
+    assert timeout == xcron.XCRON_SCHEDULE_TIMEOUT
+    println("timeout", result.Count)
+finally
+    scheduler.close()
+end

@@ -1,0 +1,81 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xcron/examples/poll_scheduler.xl": "d82b3dea9aaeea30a09b26d4cb4a89c57e760106a094dc3ba69f2df8ec0c9826",
+    "lib/bindings/xcron/test/scheduler_contract.xl": "5d398fd36883221b34597cf13a79546edc26e235c0e64c98eced745301a0abf4",
+    "lib/bindings/xcron/README.md": "1ad6026fa5af078da57a210ac9c2cf8ef8563e21c586732b8ecad9ecce3c43a2",
+    "lib/bindings/xcron/examples/README.md": "3c35fff8d6552961fcb58c398d5fd9a118ccd1ea6829e69ce35a47ce76f835de",
+    "tools/check_xcron.py": "2b50a2abc0d7756cd99ff46aefd65007f33739fe51a567cac5da3efc0f8f6558",
+    "dev/extlibs/portable.lock.json": "afad48956cbbb2598fae17928e1e9db4cf6a50c70478b1e7933005e795d306f7"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "3ab4ef54bb176b27321bbc5d75cbd9916968bfe7ea5f0df8b71cb06d6100c162"
+    },
+    "providers": {
+      "xcron": {
+        "dynamic": "b79869630060c794cb37d8f90e0bd6803b568bf8e9cf29d45337214bbdb58116",
+        "static": "ee3a4d23fefa42db87529c58bbbf465005380626d8db98cfe3f350cb9e64be4c"
+      }
+    },
+    "jit": 8,
+    "standalone": 8,
+    "installedContracts": 4,
+    "sourceContracts": 4,
+    "installedExamples": 12,
+    "sourceExamples": 12,
+    "observedBefore": 15,
+    "observedAfter": 16,
+    "pollCalls": 2
+  },
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "e87cca05af05385c29015b101d7f3a8231692b1932350ab1ded37dc916abc872",
+      "libxl.so": "75eb031f39195395c5315a00dad2d8fea5212d926ff9b70897a0937e3a008785"
+    },
+    "providers": {
+      "xcron": {
+        "dynamic": "6a4204aa768d6c5d5ceda97f7f2f497ede34fb38594e240ea8872e00f152faf8",
+        "static": "4c6737ba111e97bf77039a8f73612bbb151b07f024f4aa6728a8b23484ff02b0"
+      }
+    },
+    "jit": 8,
+    "standalone": 8,
+    "installedContracts": 4,
+    "installedExamples": 12
+  },
+  "scope": "Poll scheduler with work and after removal, next execution and zero-time wait, with the scheduler contract across four profiles. Installed clock probe uses the matching source for white-box clock substitution. Earlier native check expected an absent implementation file and a source run mistakenly requested the installed package. Separate Windows GCC pilot measures direct or indirect calls by the example group, not binding or behavior completeness. Linux x86_64 under QEMU.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "gcov288/trial1/providers/xcron/build.json": "672b1070c36514af6c43f7a6ab78799e6fb978703d71e1232e65ddacc50b866b",
+    "gcov288/trial1/providers/xcron/xcron-hosted.gcno": "42bb035c13dfefc36022af52c5fd773bfd156066f18d4dc0d1cfcba5855f3f8d",
+    "gcov288/xcron1/report.json": "dc92fe18d69428c037ae5c6ce97fb8afef344190e9d7b595e6128c1ba15a5d99",
+    "gcov288/xcron1/xcron/counters/xcron-hosted.gcda": "739d11e17e7429ccf86124a98e97c35813057c3f1f84e4668f3f3b39f6d1d60f",
+    "gcov288/xcron1/xcron/counts.json": "82ad82955fbde8fd8ff0e97f596018bf4de4054e46547a29d1008f6178afcc4f",
+    "guest293/boot.py": "d08528b756d1b7ad600c056e1d364bebe27cdbf0934ab47f4fd938af9fc60e0d",
+    "guest293/image.log": "b133945231ea1448ea276af4a6710351e3d28e69d3dcb91a8ed2f3b213d8c68e",
+    "guest293/image.py": "005172b048455676f01a375969289300b69fe544e4e0c35283f8cef7d5a4e2ca",
+    "guest293/qualify.py": "65ea1fe688fe48599013717b4da123a1729146d0e36864503e7f6d57e12898e3",
+    "guest293/vm.log": "63bd32da54a95d8fad851b45bbb446816a8c34c297e30cca26fac82f4284a098",
+    "poll289/hits1/report.json": "e4b546d9dbe1ef2901e49de2ad63a777b25c6fb9c8f3db8309b1927724ab82d8",
+    "poll289/hits1/xcron/counters/xcron-hosted.gcda": "bf4d60c5ad3cefe725c5919d62e11cf115e65f54265881494c2ba664766e1e22",
+    "poll289/hits1/xcron/counts.json": "dfcc3a9f51ffc55522d1dcc8608d11e72691a6b15f06efa0e222f89232bca90b",
+    "poll289/matrix.py": "1524f5f2f8c6c64cd5c67eb808a3c5f7f41dcafdde3e9ae475c3616f0c049bef",
+    "poll289/matrix1/native/report.json": "40add631bc713021812f2922abc95cb9456ee44b1ee61f348299f21abaf7741d",
+    "poll289/matrix1/plain/report.json": "86dbef17d208242900c25231ce7df6350deda2408055851f39d1874c64a89207",
+    "poll289/matrix1.log": "5aa874274a75d61fc2f97a10dc054e3822b719ac625f208c831ae4158c52e18d",
+    "poll289/native1.log": "fb7d4d07f599684a912142e310edd0e04d553f3f15b2c3396b54b4d3c59b8e36",
+    "poll289/native2/checks.json": "87d10926fc9203b25524b1c6457a4e6e6f86630371a088a7d1211e94d7f5668e",
+    "poll289/pilot.py": "84b92054a33a84d90b4a3008de72c8e5098755141699c7013e125057e078af1f",
+    "poll289/plain2.log": "416b158fda0960827b486a62bd0e12984d3af5fbc036a5ef03544338ebae0fa7",
+    "poll289/plain3/checks.json": "cb797180ea211677d52493caeea121cc3486f661e9913dbf9ca1c1e3b4475c61"
+  }
+}

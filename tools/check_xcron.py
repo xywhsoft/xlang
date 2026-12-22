@@ -17,6 +17,7 @@ EXAMPLES = {
     "describe_local": "minute=5/15; hour=9-17; day=*; month=*; weekday=1-5",
     "schedule_job": "job ran\ndispatched 1",
     "wake_scheduler": "woken 0",
+    "poll_scheduler": "next true\nidle 0 false\ntimeout 0",
     "diagnose": "2\ntrue",
     "next_utc": "900000",
     "seconds": "true\nfalse",
@@ -53,7 +54,8 @@ def verify(xl, sdk, out, default_package, timeout):
     default_env.pop("XLANG_PACKAGE_PATH", None)
     package_env = default_env if default_package else dict(default_env, XLANG_PACKAGE_PATH=str(PACKAGE.parent))
     run_command = partial(run, timeout=timeout)
-    artifact = json.loads((package / "xlang.package.json").read_bytes())["artifact"]
+    manifest = json.loads((package / "xlang.package.json").read_bytes())
+    artifact = manifest["artifact"]
     flags = ["gcc", "-std=c11", "-Wall", "-Wextra", "-Werror", *("-D" + key for key in artifact["xrtModules"]),
              "-I", sdk, "-I", package / "include", "-fsyntax-only"]
     run_command([*flags, probe, *(package / name for name in artifact["cSources"])], out, default_env)
@@ -72,16 +74,35 @@ def verify(xl, sdk, out, default_package, timeout):
         "cases": {},
     }
     clock_source = PACKAGE / "test/scheduler_clock_contract.c"
+    # The clock probe replaces two functions before including xcron.c. Native
+    # packages ship that implementation as an archive and a shared library.
+    # Use the matching source implementation only for this white-box probe.
+    clock_native = package / "native"
+    if "native" in manifest:
+        if sha256(PACKAGE / "vendor/xcron.h") != sha256(header):
+            raise ValueError("scheduler clock probe and native package disagree")
+        clock_native = PACKAGE / "native"
     clock_binary = out / ("scheduler-clock.exe" if windows else "scheduler-clock")
     clock_flags = [] if windows else ["-pthread", "-lm"]
     run_command(["gcc", "-std=gnu11", "-O2", "-I", sdk, "-I", package / "include",
-                 "-I", package / "native", clock_source, "-o", clock_binary, *clock_flags], out, default_env)
+                 "-I", package / "native", "-I", clock_native, clock_source, "-o", clock_binary, *clock_flags], out, default_env)
     run_command([clock_binary], out, default_env, "xcron scheduler terminal callback checks passed")
     result["schedulerClock"] = {"sourceSha256": sha256(clock_source), "binarySha256": sha256(clock_binary)}
     expected_sources = {package / relative for relative in (
-        "xlang.package.json", "vendor/xcron.h", "src/calendar.xl", "native/xcron.c", "native/calendar.c",
+        "xlang.package.json", "vendor/xcron.h", "src/calendar.xl", "native/calendar.c",
         "src/local.xl", "native/local.c", "include/xlang_xcron_local.h",
         "src/scheduler.xl", "native/scheduler.c", "include/xlang_xcron_scheduler.h")}
+    if "native" in manifest:
+        # Default standalone builds must select the installed static variant.
+        static = package / manifest["native"]["variants"]["static"]
+        variant = json.loads(static.read_bytes())
+        archive, = variant["links"]
+        library = static.parent / archive
+        if variant["native"]["linkage"] != "static" or sha256(library) != variant["native"]["sha256"]:
+            raise ValueError("xcron static provider mismatch")
+        expected_sources.update((static, library))
+    else:
+        expected_sources.add(package / "native/xcron.c")
     cases = {"local_contract": "xcron local expression, description and time bounds passed",
              "scheduler_contract": "xcron scheduler contract checks passed",
              "calendar_contract": "xcron calendar contract checks passed",

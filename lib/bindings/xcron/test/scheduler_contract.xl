@@ -38,6 +38,10 @@ func checkJobs()
 
     auto replacement = scheduler.add("* * * * * *", callback)
     assert(replacement != id)
+    auto pending, scheduled = scheduler.poll()
+    assert(pending == xcron.XCRON_SCHEDULE_IDLE or pending == xcron.XCRON_SCHEDULE_DISPATCHED)
+    assert(scheduled.HasNext and scheduled.Next > 0)
+    assert((pending == xcron.XCRON_SCHEDULE_IDLE) == (scheduled.Count == 0))
     bool stale = false
     try
         scheduler.remove(id)

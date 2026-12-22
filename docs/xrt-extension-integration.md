@@ -4958,3 +4958,9 @@ Windows 和 Linux x86_64 虚拟机分别运行 6 个 HTTP 应用的 JIT 和独�
 [明文回显](../lib/bindings/xhttp-server/examples/upgrade_echo.xl)和 [TLS 回显](../lib/bindings/xhttp-server/examples/upgrade_echo_tls.xl)把读入的缓冲区及实际读取量直接传给 `HttpTunnelEvent.send`。也可以给出字节偏移。缓冲区只在调用期间借用，返回值包含状态和实际接收的字节数。TLS 写入可能只接收一部分，后续重试需跳过已发送的前缀。
 
 [回显与发送性能记录](../dev/release-materials/provenance/xrt-http-tunnel-buffer-20261222.json)覆盖范围检查、空尾段、内嵌零字节、关闭后发送和缓冲区复用。Windows 和 Linux x86_64 虚拟机各验证 16 次 JIT、16 次独立运行和 4 次共享模块调用。Windows 静态链接下每次向 TCP 提交 16 字节，直接传缓冲区的耗时中位数为 15.25 微秒，先调用 `toBytes()` 为 16.87 微秒，前一组的手写 C 为 13.28 微秒。直接传入时 XRT 分配中位数由 1 次降到 0 次。底层 TCP 仍会复制内容。
+
+## 2026-12-22 在现有事件循环中轮询 XCRON
+
+[轮询范例](../lib/bindings/xcron/examples/poll_scheduler.xl)演示有任务时读取下一次触发时间、移除任务后轮询空队列，以及同一队列上的零时限等待。原生包的 [验收工具](../tools/check_xcron.py) 从安装目录核对静态归档及编译输入。替换时钟的 C 测试单独使用匹配版本的实现源码。
+
+[调度器验收记录](../dev/release-materials/provenance/xrt-cron-poll-20261222.json)包括 Windows 和 Linux x86_64 虚拟机上的 4 个安装包契约和 12 个范例。轮询范例与调度契约在每个平台另用源码、自动、动态、静态四种配置完成 8 次 JIT 和 8 次独立运行。Windows 另用 GCC 计数，在这组范例里观察到的公开函数由 15 个增至全部 16 个，新增两次 `xcronSchedulerPoll` 调用。计数包含库内转调，不能衡量分支覆盖或桥接开销。

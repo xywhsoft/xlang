@@ -4,7 +4,7 @@
 
 ## 运行示例
 
-从[十一个离线示例](examples/README.md)入手。在 SDK 根目录运行第一个诊断示例。直接测试仓库源码时，将 `XLANG_PACKAGE_PATH` 设为 `lib/bindings` 的绝对路径，使用配套的 `xl` 运行 `lib/bindings/xcron/examples/` 中的文件。
+从[十二个本机示例](examples/README.md)入手。在 SDK 根目录运行第一个诊断示例。直接测试仓库源码时，将 `XLANG_PACKAGE_PATH` 设为 `lib/bindings` 的绝对路径，使用配套的 `xl` 运行 `lib/bindings/xcron/examples/` 中的文件。
 
 ```sh
 ./xl run extlibs/xcron/examples/diagnose.xl
