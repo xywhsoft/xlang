@@ -209,6 +209,14 @@ class ServiceSurfaceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "HttpConnection.sendFileRange"):
             language_functions(self.names, self.sources, self.implementation)
 
+    def test_direct_file_source(self):
+        for name in ("xl6HttpSourceOpen", "xl6HttpSourceOpenIn", "xl6HttpAdoptAll", "xl6HttpAdoptRange"):
+            with self.subTest(name=name):
+                sources = dict(self.sources)
+                sources["src/files.xl"] = sources["src/files.xl"].replace(f'"{name}"', '"missing"')
+                with self.assertRaisesRegex(ValueError, name):
+                    language_functions(self.names, sources, self.implementation)
+
     def test_static_resource_ownership(self):
         rows = language_functions(self.names, self.sources, self.implementation)
         self.assertEqual(rows["xrtHttpStaticFileTakeFile"]["members"], ["HttpStaticFile.takeFile"])

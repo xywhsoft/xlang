@@ -25,6 +25,7 @@ WORKLOADS = {"request": ("direct", "slot"),
              "values": ("probe", "visit"),
              "wire": ("range", "parts"), "netcopy": ("direct", "convert"),
              "tunnel_send": ("buffer", "to_bytes"),
+             "source": ("range", "parts", "transfer_range", "transfer_parts"),
              "pooled": ("file", "reply", "size", "status", "read_size", "read_status", "site_size", "site_status"),
              "mount": ("state", "wait", "result", "defaults", "settings"),
              "future": ("state", "wait", "result"), "submit": ("handoff", "direct", "handoff_reuse", "direct_reuse"),
@@ -121,7 +122,7 @@ def measure_installed(xl, out, workload, mode, pairs, warm, *, source, reference
 
 
 def measure(xl, out, workload, mode, pairs, warm, *, xhttp_build=None):
-    reference = f"{workload}_reference.c" if workload in {"values", "wire", "index", "static", "sse", "mux", "compress", "file", "future", "mount", "pooled", "tunnel", "retained"} else "server_reference.c"
+    reference = f"{workload}_reference.c" if workload in {"values", "wire", "index", "static", "sse", "mux", "compress", "file", "future", "mount", "pooled", "source", "tunnel", "retained"} else "server_reference.c"
     if workload in {"request", "cause", "network", "transport"}:
         reference = "retained_reference.c"
     if workload == "submit":

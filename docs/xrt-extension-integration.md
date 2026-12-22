@@ -5118,3 +5118,9 @@ python tools/check_xrt_evidence.py --kit kit --abi abi.json --surfaces paths.jso
 [共享站点](../lib/bindings/xhttp-server/examples/serve_shared_site.xl)在挂载线程调用 `startShared()` 固定配置，在网络回调里用 `site.serve(pool, connection)` 提交最终响应。也可分别调用 `site.reply(pool, request)` 和 `site.openFile(pool, path)`。挂载对象跟踪已提交任务，停止后立即拒绝新提交，应用仍管理池。测试阻塞文件 Worker，先接收 24 个排队请求再停止入口，恢复后检查正常首页、范围请求、缺失文件和取消。
 
 [Windows x64 验收](../dev/release-materials/provenance/xrt-http-shared-site-20261222.json)包括 40 次 JIT、40 次独立运行、4 次共享模块调用及卸载、44 项工具测试。XHTTP-Server 的 141 个原生入口中 115 个已映射、15 个受限、8 个有等价入口、3 个内部使用。此批尚待 Linux 复验。静态和动态链接各测 9 对进程，每轮预热后执行 48 次。通过站点提交再读取文件大小、响应状态的分配中位数分别为 14 和 32 次，与所属线程直接提交一致。手写 C 分别为 12 和 30 次。静态链接下两种操作的 xlang 与 C 耗时中位数分别为 57.70 与 46.15 微秒、84.44 与 66.00 微秒。计时不包含网络收发。
+
+## 2026-12-22 直接用普通文件准备 HTTP 正文
+
+[多段正文](../lib/bindings/xhttp-server/examples/adopt_file_body.xl)演示从受约束的目录打开文件，经 `HttpFileSource` 直接移交给正文。也支持应用指定路径、整文件和单段。同步打开后在同一文件句柄上读取长度，采用成功后由正文负责异步关闭。仅允许移交专用来源，已有通用异步文件句柄的所有权转移仍未开放，两个采用接口继续计作受限。
+
+[Windows x64 验收](../dev/release-materials/provenance/xrt-http-file-source-20261222.json)通过 28 次 JIT、28 次独立运行、4 次共享模块调用及卸载和 45 项工具测试，另记录打开时 10 个分配失败点。此批尚待 Linux 复验。静态和动态链接各测 9 对进程，每轮预热后执行 48 次。单段和两段的 xlang 分配中位数从经静态文件移交的 17 次降至直接打开的 14 次，C 对照为 9 次。静态链接时两种直接打开的 xlang 与 C 耗时中位数分别为 56.80 与 25.51 微秒、67.96 与 28.09 微秒。计时不含正文读取和等待池退出。

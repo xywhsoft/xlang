@@ -170,8 +170,8 @@ LIMITED = {
     "ConnUpgradeRaw": ("HttpConnection.upgradeRaw", "Raw final response and Worker-local event handoff."),
     "ConnUpgradeResponse": ("HttpConnection.upgradeBody", "Builds and transfers a tunnel plan from a known-length wire body."),
     "UpgradeAbort": ("HttpTunnelEvent.abort", "Consumes the active transport in the current tunnel callback."),
-    "BodyFileAdopt": ("HttpFileSource.takeBody", "One use of a static file transfer within the measured length."),
-    "StaticMultipartBodyAdopt": ("HttpFileSource.takeMultipart", "Static file transfers only, length from the same handle."),
+    "BodyFileAdopt": ("HttpFileSource.takeBody", "Direct and root-relative opens or static file transfer. Ranges checked against the opened file."),
+    "StaticMultipartBodyAdopt": ("HttpFileSource.takeMultipart", "Direct and root-relative opens or static file transfer. Complete length from the same handle."),
     "ServerUseOwned": ("HttpServerRouter.use", "The router keeps the closure and invokes an optional release."),
     "ServerRouterDispatch": ("HttpServerRouter.dispatch", "Complete request on the current connection Worker."),
     "ConnRespondFuture": ("HttpConnection.respondFuture ReplyQueue.submit",
@@ -333,6 +333,14 @@ def check_raw_copy(sources):
 def language_functions(functions, sources, implementation):
     check_tunnel_sends(sources)
     check_raw_copy(sources)
+    for entry, signature in (
+        ("xl6HttpSourceOpen", "open(TaskPool pool, string path)"),
+        ("xl6HttpSourceOpenIn", "open(TaskPool pool, FileRoot directory, string path)"),
+        ("xl6HttpAdoptAll", "takeBody()"),
+        ("xl6HttpAdoptRange", "takeBody(uint64 offset, uint64 length)"),
+    ):
+        if not re.search(r'extern "' + entry + r'" [^\n]*func ' + re.escape(signature), sources["src/files.xl"]):
+            raise ValueError("missing HttpFileSource overload: " + entry)
     for entry, signature in (
         ("xl6HttpMountStartShared", "startShared()"),
         ("xl6HttpSiteServe", "serve(HttpConnection connection)"),

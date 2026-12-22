@@ -1,0 +1,191 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/test/file_source.xl": "a555b0e49a1172880588582ed47891aace6fa541c28614ca6bf7839504b58e7f",
+    "lib/bindings/xhttp-server/examples/adopt_file_body.xl": "466c75b3d43981feea337dfebbcf1adb9f052596d654d59310003d094a95a487",
+    "lib/bindings/xhttp-server/bench/source_workload.xl": "f7881a8e986cf4f9e0ba31e66dc2de597aefdd6948dd6f2cb3d0d7c8082a7ec3",
+    "lib/bindings/xhttp-server/bench/source_reference.h": "b0c68d6fa05652dd7a7f03f45fbd5cc688c436b6bbc4eed7e0e83ea20399f4ee",
+    "lib/bindings/xhttp-server/bench/source_reference.c": "18b91870965f33bf209d04cd5ae42a39626269926359f35a3e116496f286c12f",
+    "lib/bindings/xhttp-server/src/files.xl": "7cf5489868fe6c8c966eeb597b6a0b1c578fb13e84b15537ee538767e0a42f83",
+    "lib/bindings/xhttp-server/include/xlang_http_files.h": "33579bca2349ae20e04fd86d48341d77bdacb2f7b000325cb5795ab6c20f87bd",
+    "lib/bindings/xhttp-server/native/files.c": "33503572567afb02869e6cdfd69366cc039736f2db724b8bbd0b0046dc9f1b97",
+    "lib/bindings/xhttp-server/README.md": "fa26c1cbe8f55d4a9a29fe336bcce482df4a76f9204b37ce3e58899a5f23a851",
+    "tools/check_xhttp_server.py": "854f9b42a3d425d5c902132d7ae55e253989ad9a3237e36ac8c68db5b19f4f2a",
+    "tools/check_xhttp_server_bench.py": "c09dc32e4fdb2b1bb630c18fa31b59bfeb7d092c56ca004b7a9ac0f7b07caa1e",
+    "tools/check_xhttp_server_surface.py": "7765550c7fca8a9fbe6af9b984402daf5a17f6502680daa6648b5567e333a967",
+    "tools/test_check_xhttp_server_surface.py": "06fc18895aaea6693edcd8dad87a34c473d330154872f421941f92d97c26154f",
+    "dev/extlibs/portable.lock.json": "e25b7da1de0add088c440b14f2c4564c3ca1123c4aaf5eb41f9dee08c1769b3a"
+  },
+  "windows": {
+    "openFaults": 10,
+    "serverSurface": {
+      "equivalent": 8,
+      "internal": 3,
+      "limited": 15,
+      "mapped": 115
+    },
+    "toolTests": 45,
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "15c9bb91f1357d788da331f7a81f1a6e895b3ea07abe258005c1cf41b9678b0b",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "providers": {
+      "xhttp": {
+        "dynamic": "962edf4f7a6a54f7481d2b6592f3bb751683e590d96ed283fcab69498df425b3",
+        "static": "83a1e6289b0d8c0edd487609c6f9c9be7673346ef51043d7bec8c31b6f36d88d"
+      },
+      "xhttp-server": {
+        "dynamic": "a9defc67a1d609418290687be2ba8281164220338e4bb18cd27e25f4aa292db2",
+        "static": "7d954b30a9d4079b490b1012231cf9f4868ceff816b399d1c11e0980340d5dbb"
+      }
+    },
+    "jit": 28,
+    "standalone": 28,
+    "shared": {
+      "static": "593b9a1cae2b3c601e3ddaa3493ae900abbf44ce39b1b73909e61dda2b44a110",
+      "dynamic": "6ed63e6207cf3fb4a16d80dc149324d5eb04cd2b5c97022867dd9983cc3987fb"
+    },
+    "costs": {
+      "source": {
+        "static": {
+          "range": {
+            "c": [
+              25.5104,
+              9.0,
+              0.0
+            ],
+            "xlang": [
+              56.8021,
+              14.0,
+              0.0
+            ]
+          },
+          "parts": {
+            "c": [
+              28.0875,
+              9.0,
+              0.0
+            ],
+            "xlang": [
+              67.9625,
+              14.0,
+              0.0
+            ]
+          },
+          "transfer_range": {
+            "c": [
+              26.2958,
+              9.0,
+              0.0
+            ],
+            "xlang": [
+              71.5208,
+              17.0,
+              0.0
+            ]
+          },
+          "transfer_parts": {
+            "c": [
+              28.7896,
+              9.0,
+              0.0
+            ],
+            "xlang": [
+              77.8604,
+              17.0,
+              0.0
+            ]
+          }
+        },
+        "dynamic": {
+          "range": {
+            "c": [
+              25.7958,
+              9.0,
+              0.0
+            ],
+            "xlang": [
+              61.3062,
+              14.0,
+              0.0
+            ]
+          },
+          "parts": {
+            "c": [
+              27.9438,
+              9.0,
+              0.0
+            ],
+            "xlang": [
+              62.4604,
+              14.0,
+              0.0
+            ]
+          },
+          "transfer_range": {
+            "c": [
+              24.9271,
+              9.0,
+              0.0
+            ],
+            "xlang": [
+              77.1625,
+              17.0,
+              0.0
+            ]
+          },
+          "transfer_parts": {
+            "c": [
+              27.2958,
+              9.0,
+              0.0
+            ],
+            "xlang": [
+              81.1792,
+              17.0,
+              0.0
+            ]
+          }
+        }
+      }
+    }
+  },
+  "scope": "Direct and root-relative file sources for HTTP bodies. Warm medians for opening and adopting a single range or two parts, reading body length and initiating close in microseconds, XRT allocations and reallocations. transfer_ obtains the same file through a static resource in xlang. All C cases adopt the opened file directly. Pool startup, reads and final drain excluded. Windows x64 only. Linux verification is tracked separately.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "fileowner319/audit3/report.json": "d88c671346899404ea542ec50c76ad6e9aaccdda9e35a1822dffaa9576ca53be",
+    "fileowner319/bench1dynamic/parts/report.json": "f82e9d025e98e3e10833079d19082a4055d945b434f8ae4f3d24428a822eb6b2",
+    "fileowner319/bench1dynamic/parts/samples.jsonl": "dc38993edc5a2b3f4ada058beb0e4fe56b5850c98f81f3e115f02eba3b2ffd82",
+    "fileowner319/bench1dynamic/range/report.json": "33c2a48eb9ca3419f5cc88e059d26923cf4ef549def65e31eeef700fb1312208",
+    "fileowner319/bench1dynamic/range/samples.jsonl": "70517c8f73bed7d8910c977cf6b365f28cadd60c5cc5f22d0b317b486357e232",
+    "fileowner319/bench1dynamic/transfer_parts/report.json": "107fdce3834d91d0dd07ecc056c7964f7fe9adfbdbbc4c7a9e86f3c4550ffb9a",
+    "fileowner319/bench1dynamic/transfer_parts/samples.jsonl": "658d5bc1985bb0a3480556151f24d1b520c61464871daf576f53889a025edffd",
+    "fileowner319/bench1dynamic/transfer_range/report.json": "485457f56778a3d36b96ae8f51ac6bb499977bd7f054559c4c6b907c8f17dc2c",
+    "fileowner319/bench1dynamic/transfer_range/samples.jsonl": "31b6d4b2be5c20ff647868fe0c35e0a78107b408fbd9bb93fbc2b5f34cababe7",
+    "fileowner319/bench1static/parts/report.json": "cd4550e94e50b7f92cd3bbdf53b9f33c6a896664e031ed65d015480731437c75",
+    "fileowner319/bench1static/parts/samples.jsonl": "960cf98c9541d459634a4aecba0be2174bc43ca30541ca09ea2a431815b399a1",
+    "fileowner319/bench1static/range/report.json": "e0b698cfa0aae1a24872b8bd5ea5649cbdebe8334c57c9aa4311a0e9275c4f8c",
+    "fileowner319/bench1static/range/samples.jsonl": "2c91308d46604f210a9509b430a179e4e0e750c8f314fc4eed8fbd524d6bcbe4",
+    "fileowner319/bench1static/transfer_parts/report.json": "b4590c98691c159d0158d8202f362d59912ef8f12b7199cb3ba312f3821f0b53",
+    "fileowner319/bench1static/transfer_parts/samples.jsonl": "e8470c1866aec49f962b514c62b80bf35bfb2da2362a0988270afa6125de6206",
+    "fileowner319/bench1static/transfer_range/report.json": "1c277fc893b8c871099ff860f9a316042271304f0dd9ad70db4af89c173fca89",
+    "fileowner319/bench1static/transfer_range/samples.jsonl": "0b3667730d4b981574cf61f80b51bafb90603d160829443650efa16cc5ea0845",
+    "fileowner319/fault1.log": "ddab8e336ac0ff91dc0a22d202e41ae291ce2c8766d796e537d13c654bd0ea8b",
+    "fileowner319/faults.xl": "21f26cd27f7641bc0e1fca214ac898c75fa18f74629d0f729c70895928ddb1bc",
+    "fileowner319/matrix.py": "3ddecf7e3a8b83263816dca8b19df3726ad3a053b1e133d11185c87cc4cfad9e",
+    "fileowner319/matrix1/native/report.json": "b2188bd9ad6fb8934ee277b5b8d816f507e76efd86bebb3cf068af168544aefe",
+    "fileowner319/matrix1/plain/report.json": "9022209c35fa397c0c89cc13545b1edcbc21ac0f371237631e0beff9223c48fd",
+    "fileowner319/matrix1.log": "38ec474809fb597595b600ab2283fb20ad49cb9b756d3422cac2677180df439d",
+    "fileowner319/module1/report.json": "2b0b48ee69bdb2c4a6359329349e1ab96ce3b12b01e3fd60e142bf383a6b478e",
+    "fileowner319/unit1.log": "b5a0f8b679e527daa3229873d0ce12dc472e874acfe19f4c051ed8e7e9a03fcf"
+  }
+}

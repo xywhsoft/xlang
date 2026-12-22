@@ -69,11 +69,17 @@ typedef struct XL6HttpFileSource {
 
 extern const XL6_ForeignViewDescriptorV1 xl6HttpFileSourcePolicy;
 void xl6HttpDropFileSource(XL6HttpFileSource*);
+int xl6HttpSourceOpen(xvalue*, const char*, XL6HttpFileSource**);
+int xl6HttpSourceOpenIn(xvalue*, xvalue*, const char*, XL6HttpFileSource**);
 int xl6HttpTakeFile(xhttpstaticfile*, XL6HttpFileSource**);
 
 static inline int xl6HttpAdoptBody(XL6HttpFileSource* source, uint64 offset, uint64 length,
     const xhttpbodyfileconfig* config, xhttpbody** output)
 {
+    if (!source->file) {
+        xrtSetErrorKind(XERR_STATE);
+        return -1;
+    }
     if (offset > source->size || length > source->size - offset) {
         xrtSetErrorKind(XERR_RANGE);
         return -1;
@@ -84,9 +90,23 @@ static inline int xl6HttpAdoptBody(XL6HttpFileSource* source, uint64 offset, uin
     return 0;
 }
 
+static inline int xl6HttpAdoptAll(XL6HttpFileSource* source, xhttpbody** output)
+{
+    return xl6HttpAdoptBody(source, 0, source->size, NULL, output);
+}
+
+static inline int xl6HttpAdoptRange(XL6HttpFileSource* source, uint64 offset, uint64 length, xhttpbody** output)
+{
+    return xl6HttpAdoptBody(source, offset, length, NULL, output);
+}
+
 static inline int xl6HttpAdoptMultipart(XL6HttpFileSource* source, const void* data, size_t bytes,
     size_t count, xstrview type, xstrview boundary, xhttpbody** output)
 {
+    if (!source->file) {
+        xrtSetErrorKind(XERR_STATE);
+        return -1;
+    }
     if (!xl6HttpValidRanges(bytes, count)) return -1;
     *output = xrtHttpStaticMultipartBodyAdopt(source->file, data, count, source->size, type, boundary);
     if (!*output) return -1;
