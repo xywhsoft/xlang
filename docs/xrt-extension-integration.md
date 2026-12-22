@@ -4970,3 +4970,9 @@ Windows 和 Linux x86_64 虚拟机分别运行 6 个 HTTP 应用的 JIT 和独�
 [上传统计范例](../lib/bindings/xhttp/examples/upload_sizes.xl)使用 `FormData.findInfo` 遍历同名字段，返回下一次查找的起始位置、长度、标志和状态。字段名可以用文本或原始字节。需要读取正文、文件名或媒体类型时仍使用 `find`，并在使用后关闭正文。
 
 [双平台运行和性能记录](../dev/release-materials/provenance/xrt-http-upload-sizes-20261222.json)包括 Windows 与 Linux x86_64 虚拟机各 8 次 JIT、8 次独立运行和 4 次共享模块调用。Windows 静态链接下，每轮查找两项再确认结束，复用字节键时 `find` 和 `findInfo` 的中位耗时分别为 29.57 和 1.68 微秒，XRT 分配中位数由 10 次降至 0 次。传入字符串字面量为 1.56 微秒、0 次分配，手写 C 约为 0.16 微秒。早期对照把字节字面量放在循环内，每轮额外分配 3 次。
+
+## 2026-12-22 XWS-Server 的版本协商和握手拒绝
+
+[回环范例](../lib/bindings/xws-server/examples/version_required.xl)发送旧版本的请求，在握手错误回调内把原因交给 `Server.reject`，从 426 响应读出支持的协议和版本。契约另检查 405 中的 `Allow` 以及拒绝响应没有成功握手的确认字段。
+
+[双平台记录](../dev/release-materials/provenance/xrt-ws-version-required-20261222.json)包括 Windows 和 Linux x86_64 虚拟机各 8 次 JIT、8 次独立运行与 4 次共享模块调用，并核对卸载。Windows 下这组范例观察到的原生函数从 13 个增至 14 个，包含库内转调。异步升级失败时的回调释放约定仍需单独处理。

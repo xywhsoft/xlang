@@ -1,0 +1,55 @@
+// 客户端请求旧版本。服务端在握手错误回调内回复支持的版本。
+// 本机回环运行，预期输出 426 websocket 13。
+import "xhttp-server" as http
+import "xws" as ws
+import "xws-server" as websocket
+import "./loopback_wire.xl" as wire
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto config = websocket.Server.defaults()
+        auto service = http.HttpServer.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(),
+            func(http.HttpServerControl runtime, http.HttpConnection connection, http.HttpRequestView request)
+                websocket.Server.withHandshake(request, config, "",
+                    func(websocket.HandshakeView valid)
+                        throw RuntimeError "expected a version mismatch"
+                    end,
+                    func(websocket.HandshakeErrorView? reason)
+                        if reason == null then throw RuntimeError "missing handshake error" end
+                        // reason 只在本次回调内有效，直接交给 reject 选择 HTTP 状态和响应头。
+                        assert websocket.Server.reject(connection, reason) == ws.XNET_RESULT_OK
+                    end)
+            end)
+        try
+            auto peer = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+            try
+                bytes head = b"GET /events HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n"
+                bytes key = b"Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
+                assert peer.send(head + key + b"Sec-WebSocket-Version: 8\r\n\r\n") == NetStatus.ok
+                auto response = wire.responseHead(peer)
+                auto protocol = response.headers().getText("Upgrade") ?? ""
+                auto version = response.headers().getText("Sec-WebSocket-Version") ?? ""
+                assert response.statusCode == 426 and protocol == "websocket" and version == "13"
+                println(response.statusCode, protocol, version)
+            finally
+                peer.close()
+            end
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(5000) == ws.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

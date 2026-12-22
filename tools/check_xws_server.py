@@ -9,6 +9,7 @@ from check_xhttp_server import check_server_adapters
 
 
 EXAMPLES = {
+    "version_required": "426 websocket 13",
     "configure_server": "1 true", "upgrade_over_loopback": "101 ready",
     "add_upgrade_headers": "101 demo-42", "select_deflate_window": "13 12",
     "await_upgrade": "101 ready", "route_by_room": "403 101 ready",

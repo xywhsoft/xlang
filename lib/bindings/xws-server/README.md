@@ -12,6 +12,7 @@
 4. [限制压缩窗口](examples/select_deflate_window.xl) 检查客户端提出的压缩参数，并把服务端窗口从 13 位改为 12 位。运行 `./xl run extlibs/xws-server/examples/select_deflate_window.xl`，预期输出 `13 12`。
 5. [等待升级并取走连接](examples/await_upgrade.xl) 在请求 Worker 调用 `Server.upgradeAsync`，把 Future 交给主线程等待。主线程取走连接，在关闭结果和 Future 后发送消息。运行 `./xl run extlibs/xws-server/examples/await_upgrade.xl`，预期输出 `101 ready`。
 6. [按房间注册路由](examples/route_by_room.xl) 通过 `HttpServerRouter` 为多个房间注册一条 WebSocket 路由。运行 `./xl run extlibs/xws-server/examples/route_by_room.xl`，预期输出 `403 101 ready`。第一个请求被拒绝，第二个完成握手并收到问候消息。
+7. [拒绝旧版本握手](examples/version_required.xl) 在握手错误回调中用 `Server.reject` 回复，客户端从 HTTP 426 中读出当前支持的协议与版本。运行 `./xl run extlibs/xws-server/examples/version_required.xl`，预期输出 `426 websocket 13`。
 
 ## 固定路由
 

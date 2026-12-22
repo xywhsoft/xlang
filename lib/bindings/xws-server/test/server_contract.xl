@@ -34,7 +34,11 @@ func verifyRejection(NetEngine engine, int port, bytes request, int status)
         assert peer.send(request) == NetStatus.ok
         auto response = wire.responseHead(peer)
         assert response.statusCode == status, string(response.statusCode)
-        if status == 426 then
+        assert response.headers().getText("Sec-WebSocket-Accept") == null
+        if status == 405 then
+            assert (response.headers().getText("Allow") ?? "") == "GET"
+        elseif status == 426 then
+            assert (response.headers().getText("Upgrade") ?? "") == "websocket"
             assert (response.headers().getText("Sec-WebSocket-Version") ?? "") == "13"
         end
     finally
