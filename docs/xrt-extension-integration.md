@@ -4939,7 +4939,7 @@ XWORK 与 XLLM-Session 增加版本字符串，XMAIL 补齐长度、行宽和参
 
 [两次发送同一段二进制响应](../lib/bindings/xhttp-server/examples/send_prepared_response.xl)使用 `HttpConnection.respondRaw(NetBytes)`。该重载允许指定偏移和长度。在调用内借用网络字节块，返回前由 XRT 复制选定范围。调用者可以继续使用同一个对象。
 
-[网络响应验收](../dev/release-materials/provenance/xrt-http-net-response-20261222.json)覆盖范围裁剪、零字节、空范围、无效标志、分配失败和重试。Windows x64 验证 16 次 JIT、16 次独立运行和 4 次共享模块调用。此批尚待 Linux 复验。Windows 静态链接下，直接传入网络字节块的提交耗时中位数为 28.21 微秒，先转为普通字节串为 28.86 微秒，手写 C 为 25.84 微秒。对应的进程分配中位数为 4、5、4 次，其中可能包含本机客户端活动。
+[网络响应验收](../dev/release-materials/provenance/xrt-http-net-response-20261222.json)覆盖范围裁剪、零字节、空范围、无效标志、分配失败和重试。Windows x64 验证 16 次 JIT、16 次独立运行和 4 次共享模块调用。[Linux x86_64 虚拟机复验](../dev/release-materials/provenance/xrt-http-net-response-linux-20261222.json)另通过 16 次 JIT、16 次独立程序和 4 次共享模块调用，核对二进制响应、范围裁剪和 C 对照。Windows 静态链接下，直接传入网络字节块的提交耗时中位数为 28.21 微秒，先转为普通字节串为 28.86 微秒，手写 C 为 25.84 微秒。对应的进程分配中位数为 4、5、4 次，其中可能包含本机客户端活动。
 
 Windows 源码模式下，HTTPS 用例首次执行没有返回预期输出，原脚本未报告退出码。保留首次日志后，完整复跑和另加的 10 次源码 JIT 均通过。首次异常原因未确定。
 
