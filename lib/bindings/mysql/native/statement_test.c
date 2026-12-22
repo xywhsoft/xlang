@@ -7,6 +7,21 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef _WIN32
+#include <winsock2.h>
+#include <windows.h>
+#endif
+#include <mysql.h>
+
+static int reject_reconnect, reconnect_calls;
+static my_bool test_reconnect_driver(MYSQL *client)
+{
+    my_bool enabled = 0;
+    assert(!mysql_get_option(client, MYSQL_OPT_RECONNECT, &enabled) && enabled);
+    reconnect_calls++;
+    return reject_reconnect ? 1 : mariadb_reconnect(client);
+}
+
 static unsigned int fail_after;
 static void *owned[64];
 static size_t live;
@@ -47,7 +62,9 @@ static void test_free(void *address)
 #define malloc test_malloc
 #define calloc test_calloc
 #define free test_free
+#define mariadb_reconnect test_reconnect_driver
 #include "mysql_binding.c"
+#undef mariadb_reconnect
 #undef malloc
 #undef calloc
 #undef free
@@ -93,6 +110,31 @@ static void wait_async(MysqlAsync *a)
 {
     settle_async(a);
     assert(!xl_mysql_code(xl_mysql_async_status(a)));
+}
+
+static void test_reconnect(void *db)
+{
+    MYSQL *client = xl_mysql_client(db);
+    my_bool option = 0;
+    size_t baseline = live;
+    assert(!mysql_get_option(client, MYSQL_OPT_RECONNECT, &option) && !option);
+    unsigned long original = mysql_thread_id(client);
+    assert(xl_mysql_reconnect(NULL) == -1);
+    assert(!mysql_query(client, "START TRANSACTION"));
+    assert(xl_mysql_reconnect(db) == -2);
+    assert(xl_mysql_reconnect(db) == -2);
+    assert(!reconnect_calls && (client->server_status & SERVER_STATUS_IN_TRANS));
+    assert(!mysql_rollback(client));
+    reject_reconnect = 1;
+    assert(xl_mysql_reconnect(db) == 1 && reconnect_calls == 1);
+    assert(!mysql_get_option(client, MYSQL_OPT_RECONNECT, &option) && !option);
+    assert(!mysql_ping(client) && mysql_thread_id(client) == original);
+    reject_reconnect = 0;
+    assert(xl_mysql_reconnect(db) == 0 && reconnect_calls == 2);
+    assert(!mysql_get_option(client, MYSQL_OPT_RECONNECT, &option) && !option);
+    assert(!mysql_ping(client) && mysql_thread_id(client) != original);
+    assert(live == baseline);
+    puts("MySQL explicit reconnect option restoration ok");
 }
 
 static void test_reset_and_statistics(void *db)
@@ -894,6 +936,7 @@ int main(int argc, char **argv)
     int bulk_only = argc == 2 && !strcmp(argv[1], "--bulk-only");
     assert(argc == 1 || bulk_only);
     test_metrics(db);
+    test_reconnect(db);
     test_reset_and_statistics(db);
     test_direct(db);
     test_async_catalog();

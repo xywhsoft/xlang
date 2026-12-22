@@ -2,6 +2,21 @@
 
 使用 [MariaDB Connector/C](https://mariadb.com/docs/connectors/mariadb-connector-c) 连接 MySQL。连接默认使用 `utf8mb4`。一个连接同一时刻只允许一个调用。首次打开连接时，绑定会串行初始化 Connector/C。
 
+## 为下一班次建立新会话
+
+运行 `xl run examples/shift_change.xl`。范例在当前会话中保存班次编号，显式重连后
+检查服务端连接编号发生变化，旧班次的会话变量为空，并读取下一班次的装箱数量。
+需要允许同一客户端短时间同时打开两个连接。
+
+- `Connection.reconnect()` 使用驱动持有的原连接参数建立新会话，成功返回 true。
+  服务端临时表、会话变量和本次连接上的设置不能当成可保留的数据。
+  锁定版本的驱动会设置原客户端字符集，应用应重新应用所需的会话设置。
+- 有未读结果、行流、未关闭的预处理语句、活动事务或关闭了自动提交时会抛出
+  `RuntimeError`。先处理未完成的工作，再显式调用。连接已经关闭后不能重连。
+- 驱动失败返回 false，立即读取 `errorCode()` 和 `errorMessage()`，关闭该连接。
+  重连不重放 SQL，也不会为之后的查询开启自动重试。
+  需要清除会话状态且保留连接编号时，可用 `resetConnection()`。
+
 ## 逐行计算装箱数量
 
 [装箱计划](examples/carton_plan.xl)运行一条固定 SQL，过滤零件数为零的订单，按每箱容量向上取整。

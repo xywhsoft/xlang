@@ -1,0 +1,48 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func blocked(mysql.Connection db)
+    bool denied = false
+    try
+        db.reconnect()
+    catch RuntimeError
+        denied = true
+    end
+    assert denied
+end
+
+func main(...)
+    auto db = connectDb()
+    try
+        auto original = db.threadId()
+        auto prepared = db.prepare("SELECT 1")
+        blocked(db)
+        prepared.close()
+        auto rows = db.rows("SELECT 1 UNION ALL SELECT 2")
+        blocked(db)
+        rows.close()
+        auto pending = db.sendQuery("SELECT 42")
+        blocked(db)
+        auto reply = pending.readResult()
+        assert reply.ok() and (reply.cell(0, 0) ?? b"") == b"42"
+        pending.close()
+        assert db.query("START TRANSACTION").ok()
+        blocked(db)
+        blocked(db)
+        assert db.rollback()
+        assert db.autocommit(false)
+        blocked(db)
+        assert db.autocommit(true)
+        assert db.threadId() == original and db.ping()
+        assert db.reconnect() and db.threadId() != original
+    finally
+        db.close()
+    end
+    blocked(db)
+    println("MySQL reconnect transaction and result guards ok")
+end

@@ -1,0 +1,26 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+// Open a fresh session before calculating the next shift's cartons.
+func main(...)
+    auto db = connectDb()
+    try
+        if not db.query("SET @xl_shift = 1").ok() then throw RuntimeError "Cannot start shift" end
+        auto oldId = db.threadId()
+        if not db.reconnect() then throw RuntimeError "Cannot open the next shift" end
+        auto batch = db.query("SELECT @xl_shift, (85 + 11) DIV 12")
+        if not batch.ok() or batch.cell(0, 0) != null or db.threadId() == oldId then
+            throw RuntimeError "Expected a fresh shift"
+        end
+        bytes cartons = batch.cell(0, 1) ?? b""
+        assert cartons == b"8"
+        println("New shift", Buffer(cartons).text(), "cartons")
+    finally
+        db.close()
+    end
+end

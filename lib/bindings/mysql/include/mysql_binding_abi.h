@@ -37,6 +37,7 @@ int xl_mysql_async_statement_count(void *connection);
 int xl_mysql_async_select_statement(void *connection, const char *name);
 int xl_mysql_async_prepare_named(void *connection, const char *name, const char *sql, size_t size);
 int xl_mysql_async_statement_start(void *connection, int command, const char *data, size_t size, unsigned index);
+int xl_mysql_reconnect(void *connection);
 int xl_mysql_reset_connection(void *connection);
 const char *xl_mysql_statistics(void *connection);
 const char *xl_mysql_async_statistics(void *connection);

@@ -55,6 +55,7 @@ extern "mysql_character_set_name" @no_raise func _client_characterSet(point clie
 extern "mysql_errno" @no_raise func _client_errorCode(point client) as c_uint
 extern "mysql_sqlstate" @no_raise func _client_sqlState(point client) as string
 extern "mysql_error" @no_raise func _client_errorMessage(point client) as string
+extern "xl_mysql_reconnect" @header("mysql_binding_abi.h") @no_raise func _reconnect(point connection) as c_int
 extern "xl_mysql_reset_connection" @header("mysql_binding_abi.h") @no_raise func _resetConnection(point connection) as c_int
 extern "xl_mysql_statistics" @header("mysql_binding_abi.h") @no_raise @c_result("cstring") func _serverStatistics(point connection) as string?
 extern "mysql_ping" @no_raise func _client_ping(point client) as c_int
@@ -368,6 +369,15 @@ export class Connection
 
     func errorMessage() as string
         return _client_errorMessage(self.session.client())
+    end
+
+    // Establish a new server session once. Never replay a statement.
+    func reconnect() as bool
+        int status = int(_reconnect(self.session.checked()))
+        if status == -1 then throw RuntimeError "Close active MySQL statements and rows before reconnecting" end
+        if status == -2 then throw RuntimeError "Finish the MySQL transaction and enable autocommit before reconnecting" end
+        if status == -3 then throw RuntimeError "Unable to manage MySQL reconnect options" end
+        return status == 0
     end
 
     func resetConnection() as bool

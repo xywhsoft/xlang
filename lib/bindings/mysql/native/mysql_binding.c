@@ -176,6 +176,29 @@ API int xl_mysql_ready(void *handle)
     return connection && connection->connected;
 }
 
+API int xl_mysql_reconnect(void *handle)
+{
+    MysqlConnection *connection = handle;
+    if (!connection || !connection->connected || connection->active || connection->statements) return -1;
+    MYSQL *client = connection->client;
+    /* The pinned driver clears IN_TRANS when it refuses a reconnect.
+     * Check first so that even repeated attempts preserve transaction state. */
+    unsigned int status = 0;
+    if (!client || !client->extension ||
+        mariadb_get_infov(client, MARIADB_CONNECTION_SERVER_STATUS, &status)) return -3;
+    if ((status & (SERVER_STATUS_IN_TRANS | SERVER_STATUS_IN_TRANS_READONLY)) ||
+        !(status & SERVER_STATUS_AUTOCOMMIT)) return -2;
+
+    /* This option also controls automatic retries. Enable it only while
+     * replacing the session and restore it on both driver return paths. */
+    my_bool previous = 0, enable = 1;
+    if (mysql_get_option(client, MYSQL_OPT_RECONNECT, &previous) ||
+        mysql_options(client, MYSQL_OPT_RECONNECT, &enable)) return -3;
+    int failed = mariadb_reconnect(client);
+    if (mysql_options(client, MYSQL_OPT_RECONNECT, &previous)) return -3;
+    return failed ? 1 : 0;
+}
+
 API int xl_mysql_reset_connection(void *handle)
 {
     MysqlConnection *connection = handle;

@@ -38,6 +38,7 @@ def check(sdk, includes, compiler, target, catalog):
     # Match the generated @header checks under each target ABI. An int64_t
     # return is not interchangeable with long long on all x64 targets.
     bridge_signatures = {
+        'xl_mysql_reconnect': 'int (*)(void *)',
         'xl_mysql_async_timeout_seconds': 'int64_t (*)(void *)',
         'xl_mysql_driver_info': 'int (*)(int *, int *, unsigned long *, unsigned long *)',
         'xl_mysql_metrics': ('int (*)(void *, unsigned int *, unsigned long *, unsigned long *, '

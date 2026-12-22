@@ -1,0 +1,32 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func main(...)
+    auto db = connectDb()
+    try
+        auto original = db.threadId()
+        assert db.setCharacterSet("latin1")
+        auto previous = db.query("SELECT 71")
+        assert previous.ok()
+        assert db.query("SET @xl_shift = 9").ok()
+        assert db.reconnect()
+        assert db.threadId() != original and db.ping()
+        assert db.characterSet() == "latin1"
+        auto fresh = db.query("SELECT @xl_shift, 12 * 6")
+        assert fresh.ok() and fresh.cell(0, 0) == null and (fresh.cell(0, 1) ?? b"") == b"72"
+        assert (previous.cell(0, 0) ?? b"") == b"71"
+        auto second = db.threadId()
+        assert db.setCharacterSet("utf8mb4")
+        assert db.reconnect()
+        assert db.characterSet() == "utf8mb4" and db.threadId() != second
+        assert db.query("SELECT 1").ok()
+    finally
+        db.close()
+    end
+    println("MySQL explicit reconnect and new session ok")
+end
