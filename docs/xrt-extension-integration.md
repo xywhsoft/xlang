@@ -5130,3 +5130,9 @@ python tools/check_xrt_evidence.py --kit kit --abi abi.json --surfaces paths.jso
 [单段读取](../lib/bindings/xhttp-server/examples/read_root_range.xl)使用 `HttpFileSource.openBody(pool, root, path, offset, length)` 直接生成正文，省略区间可读取整个文件。多段入口为 `openMultipart`。中间来源只在调用期间存在，采用失败时直接关闭。覆盖目录提前关闭、清空区间数组、空文件及越界，单段和多段各核对了 11 个分配失败点。
 
 [Windows x64 验收](../dev/release-materials/provenance/xrt-http-root-bodies-20261222.json)包括 28 次 JIT、28 次独立运行、4 次共享模块调用与卸载和 45 项工具测试。此批尚待 Linux 复验。静态和动态链接各测 9 对进程，预热后每轮执行 48 次。单段与两段准备的 xlang 分配中位数分别由经静态文件移交的 17 次、经独立文件来源的 14 次降至 11 次，C 均为 9 次。静态链接下一步生成单段、两段的 xlang 与 C 耗时中位数分别为 50.58 与 30.02 微秒、48.24 与 31.84 微秒。不计正文读取和等待任务池退出。
+
+## 2026-12-22 XJWT 离线配置、签发与公钥集
+
+新增[读取默认配置](../lib/bindings/xjwt/examples/use_config_defaults.xl)、[签发两种 HMAC 样本](../lib/bindings/xjwt/examples/sign_hmac_variants.xl)和[按编号选择公钥](../lib/bindings/xjwt/examples/verify_key_set.xl)。最后一个范例只带公开测试数据，在固定时点重放。测试另核对过期、继续使用同一公钥集，以及关闭后读取独立声明。
+
+[Windows x64 验收](../dev/release-materials/provenance/xrt-jwt-offline-lessons-20261222.json)包括 10 个范例和 6 个测试，源码、自动、静态和动态四种配置共 64 次检查、64 次 JIT、64 次独立运行，另有 4 次共享模块调用及卸载。此批尚待 Linux 复验。GCC 计数器在本库范例中观察到的公开函数从 12 个增至 20 个。其余 4 个 PEM 签发函数由仓库内独立测试覆盖。计数包含库内转调。

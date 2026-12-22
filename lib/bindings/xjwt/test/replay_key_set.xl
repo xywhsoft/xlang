@@ -1,0 +1,31 @@
+import xjwt
+from "../examples/verify_key_set.xl" import offlineSamples
+
+func main(...) as int
+    auto publicSet, first, second, replayAt = offlineSamples()
+    auto keys = xjwt.parseJwks(publicSet)
+    var retained = null
+    try
+        var pine = xjwt.verifyJwks(second, keys, "offline-fixture", "example-reader", replayAt)
+        assert pine["sub"] == "pine"
+        auto header, alg, kid = xjwt.decodeHeaderDetails(second)
+        assert kid == "ec-key-1" and alg == xjwt.XJWT_ALG_ES256
+
+        bool expired = false
+        try
+            xjwt.verifyJwks(first, keys, "offline-fixture", "example-reader", replayAt + 120)
+        catch RuntimeError error
+            expired = error.domain == "xrt.jwt" and error.code == xjwt.XJWT_ERROR_EXPIRED
+        end
+        assert expired
+
+        retained = xjwt.verifyJwks(first, keys, "offline-fixture", "example-reader", replayAt)
+        auto other, algorithm, id = xjwt.decodeHeaderDetails(first)
+        assert id == "rsa-key-1" and algorithm == xjwt.XJWT_ALG_RS256
+    finally
+        keys.close()
+    end
+    assert retained["sub"] == "oak"
+    println("xjwt offline key selection, expiry and retained claims passed")
+    return 0
+end

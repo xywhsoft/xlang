@@ -21,7 +21,12 @@
 | [重现有效期边界](examples/check_time_window.xl) | 用显式时间检查本地构造的声明，捕获过期错误 | `valid at 1059, expired at 1060` |
 | [写入定长缓冲区](examples/read_claim_into_buffer.xl) | 为结尾零字节留出空间，字段缺失时检查返回值，避免读到旧内容 | `department absent` |
 | [复用声明模板](examples/reuse_claims_template.xl) | 为同一模板分别设置主体和编号，确认原值保持不变 | `sample-01 sample-02` |
+| [读取默认配置](examples/use_config_defaults.xl) | 读取初始化值，签发时明确指定 60 秒有效期，验证后核对时间差 | `HS256 60` |
+| [同一声明与两种 HMAC 算法](examples/sign_hmac_variants.xl) | 检查已验证样本的算法，确认输入保持原值 | `HS384 HS512` |
+| [按编号选择公钥](examples/verify_key_set.xl) | 两个签发样本共用一组公开测试密钥，按各自的 `kid` 选择并验签 | `oak pine` |
 | [复用公钥](examples/reuse_public_key.xl) | 解析一次公钥，验证两份离线样本，关闭后继续读取已验证的声明 | `maple cedar` |
+
+公钥集范例只内含公开测试数据。它显式指定回放时刻，以便演示样本过期后仍能离线复验。正常运行时可省略时间覆盖。`lastError()` 反映当前执行上下文，处理 xlang 异常时使用捕获到的错误域和错误码。四个基于 PEM 的签发入口另由 `test/pem_and_claims.xl` 使用仓库测试数据运行，运行包无需包含测试私钥。
 
 用实际编译器验收可运行 `python tools/check_xjwt.py --xl release/win_x64/xl.exe --out <新的验收目录>`，Linux 将编译器参数改为 `release/linux_x64/xl`。
 

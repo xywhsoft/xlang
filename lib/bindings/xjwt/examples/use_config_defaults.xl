@@ -1,0 +1,18 @@
+// xl run lib/bindings/xjwt/examples/use_config_defaults.xl
+// 读取签发和校验的默认项，为示例单独指定有效期。预期输出 HS256 60。
+import xjwt
+
+// 新进程中还没有 JWT 错误。捕获异常后用异常自身的域和代码判断原因。
+assert xjwt.lastError() == 0
+auto config = xjwt.configInit()
+auto check = xjwt.checkInit()
+assert config.ExpireSeconds == 0 and config.Alg == xjwt.XJWT_ALG_HS256
+assert check.NowOverride == 0 and check.ClockLeeway == 0
+
+string key = "offline-configuration-example-data-0123456789"
+var input = json.parse(`{"sub":"demo"}`)
+string token = xjwt.sign(input, config.Alg, key, issuer="local", audience="reader", expireSeconds=60)
+var claims = xjwt.verify(token, key, "local", "reader", check.NowOverride, check.ClockLeeway)
+int64 duration = int64(claims["exp"]) - int64(claims["iat"])
+assert duration == 60 and claims["sub"] == "demo"
+println(xjwt.algName(config.Alg) ?? "unknown", duration)

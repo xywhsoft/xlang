@@ -1,0 +1,20 @@
+// xl run lib/bindings/xjwt/examples/sign_hmac_variants.xl
+// 在两种约定下签发相同的示例声明。预期输出 HS384 HS512。
+import xjwt
+
+func verifiedName(string? token, string key, c_int expected) as string
+    if token == null then throw RuntimeError "Signing failed" end
+    var claims = xjwt.verify(token, key, "demo", "local")
+    auto header, alg = xjwt.decodeHeaderWithAlgorithm(token)
+    assert alg == expected and claims["sub"] == "example"
+    assert claims["iat"] != null and claims["exp"] != null
+    return string(header["alg"])
+end
+
+// 公开的演示数据，只在这个离线程序中使用。
+string key = "offline-example-data-for-the-xjwt-signing-lesson-0123456789-abcdef"
+var input = json.parse(`{"iss":"demo","aud":"local","sub":"example"}`)
+auto first = verifiedName(xjwt.hs384(input, key, 60), key, xjwt.XJWT_ALG_HS384)
+auto second = verifiedName(xjwt.hs512(input, key, 60), key, xjwt.XJWT_ALG_HS512)
+assert input["iat"] == null and input["exp"] == null
+println(first, second)

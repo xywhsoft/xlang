@@ -1,0 +1,108 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xjwt/test/replay_key_set.xl": "d0e2471cafe9c49bbba3e14bb19bbffc75085d94093da843db4ac954dabbe420",
+    "lib/bindings/xjwt/examples/verify_key_set.xl": "c468e03a276546f4842ecb3d7e793823d01ffc543ec986ed84c72d35a535250a",
+    "lib/bindings/xjwt/examples/use_config_defaults.xl": "a453724364ebec4f151611273f10de81dbf1f836f97fc3a34a67f8be38591759",
+    "lib/bindings/xjwt/examples/sign_hmac_variants.xl": "3aae31e077e025acfee62f3a4918f4a34ea07f40141ac3e5afe7426f14656d6e",
+    "lib/bindings/xjwt/README.md": "22373386125df228ab32be130814b9e34026de126f0be5597b7523a7f71a4ccc",
+    "tools/check_xjwt.py": "3b726cdec86723227500557f5d32f4c5d0b92f18684d58f3281a6eec434a6231",
+    "dev/extlibs/portable.lock.json": "6e368605434ccdd5607c37ba737a8641169b2c8db332c0e89cbd85b3798657e8"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "15c9bb91f1357d788da331f7a81f1a6e895b3ea07abe258005c1cf41b9678b0b",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110"
+    },
+    "providers": {
+      "static": "5b9dc02eec101c5f90a8afed6828f8a3fd9bf674aaca30d9e070ce8db4e0a16e",
+      "dynamic": "c23746532786408fdff5e17bf9f23dc7c071cbc9f90821246c01eee27844ca63"
+    },
+    "jit": 64,
+    "standalone": 64,
+    "checks": 64,
+    "sharedCalls": 4,
+    "modules": {
+      "static": "4d9a107038c3616c931b9bd16741f964c883b8a31f2598ef11091ef7c76f3a5e",
+      "dynamic": "3cf77f816fc322c37ba2185857089e1f8eaa57eb3269745e97d1c07618728db3"
+    },
+    "modes": [
+      "auto",
+      "dynamic",
+      "plain",
+      "static"
+    ],
+    "examples": [
+      "check_time_window.xl",
+      "inspect_verified_header.xl",
+      "read_claim_into_buffer.xl",
+      "require_issuer_and_audience.xl",
+      "reuse_claims_template.xl",
+      "reuse_public_key.xl",
+      "sign_and_verify.xl",
+      "sign_hmac_variants.xl",
+      "use_config_defaults.xl",
+      "verify_key_set.xl"
+    ],
+    "tests": [
+      "test/allocation_failures.xl",
+      "test/config_and_decode.xl",
+      "test/hmac_and_errors.xl",
+      "test/key_and_jwks_lifetime.xl",
+      "test/pem_and_claims.xl",
+      "test/replay_key_set.xl"
+    ],
+    "counterCompiler": {
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "32d4c88fcb0c9bd90f395275ae5ec536c7a4e0fef74e5ef064ded86b43822923"
+    },
+    "previousExamplesObserved": 12,
+    "examplesObserved": 20,
+    "newObservations": [
+      "xjwtCheckInit",
+      "xjwtConfigInit",
+      "xjwtHs384",
+      "xjwtHs512",
+      "xjwtJwksFree",
+      "xjwtJwksParse",
+      "xjwtLastError",
+      "xjwtVerifyJwks"
+    ],
+    "additionalInPemTest": [
+      "xjwtEs256",
+      "xjwtRs256",
+      "xjwtRs384",
+      "xjwtRs512"
+    ]
+  },
+  "scope": "Offline JWT defaults, HMAC variants and public key set examples, replay clock and ownership tests. Windows counts separate installed example code from the repository PEM test and include internal calls. No external services. Windows x64 only. Linux verification is tracked separately.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "evidence308/hits1/report.json": "387499049cb62d4fdf4efb395840e1756100ae4bda1041096f8008c8d31c3e2c",
+    "evidence308/instrumented1/providers/xjwt/native-with-host.gcno": "d98676cbe225910b06d6292c09ed36384131eb6e777e4659a2a538bbe03bf5f2",
+    "evidence308/instrumented1/providers.json": "cd71076a7c82723bba0f89504ce7b4ccfd2f5da8bbd61bcaa9d6df8e2e228358",
+    "jwt322/auto1/checks.json": "587671730430639bd8596fd150a85e3db0e14eaf941660784f3c8d55bde7df2a",
+    "jwt322/dynamic1/checks.json": "d2f30f9daefc460244b8d64723c3e83c882a58334916a368cb2c9e13affe4123",
+    "jwt322/hit.py": "5da781dba15d428f5cf118d9452e268783c0a849374de01769f1a212cedf89c8",
+    "jwt322/hit1.log": "8721a4eb19449f4cb86f6de7fcbce6ac798eeabfd6949993218b3b38ae58d02c",
+    "jwt322/hits1/pem/counters/native-with-host.gcda": "d6793a515954dde261b45bd7dc6cfae020ea2a646101001478f5b141bfe8a452",
+    "jwt322/hits1/pem/counts.json": "bdbd787bec6f107542b1574a1d1002301fbfb2c42818a8673d4746ca590dacc2",
+    "jwt322/hits1/pem/stdout": "8283437ea162b675c3a5ac207ae32e0a0cabee3add78cd5cb3b56a93e9ec13ea",
+    "jwt322/hits1/report.json": "70543ed5d57a2e80b19741887df247bf282fc428553c019e3765214a2534d2bf",
+    "jwt322/hits1/xjwt/counters/native-with-host.gcda": "6315d5a03c54b3ebd69e04d30b09426a889a7ccfd672d4e3fc5db5abb0430f7c",
+    "jwt322/hits1/xjwt/counts.json": "9d7228663d5d6492b28250510fc11ef9141045a1671ddf1d01244345f9d5afd9",
+    "jwt322/module1/report.json": "8cf4a08ffca99bdf048eb76b6409477e07c64c63e07654ea7c10a9712686e3f8",
+    "jwt322/plain1/checks.json": "ab262a1653f220af5ec23311b7575d45926207b61a9c8509de460f65feefbc45",
+    "jwt322/static1/checks.json": "a9a642464ffd8966925dfb53d40583c9ac9e86d2b5e4ea3e015aa8f5ef14cc7f"
+  }
+}

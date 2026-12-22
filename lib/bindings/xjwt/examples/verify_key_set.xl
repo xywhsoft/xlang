@@ -1,0 +1,27 @@
+// xl run lib/bindings/xjwt/examples/verify_key_set.xl
+// 两个离线样本来自不同的签发密钥。预期输出 oak pine。
+import xjwt
+
+export func offlineSamples() as (string,string,string,int64)
+    // 公钥来自本库测试数据。固定的验证时刻只用于重放这两个样本。
+    string publicSet = `{"keys":[{"kty":"RSA","kid":"rsa-key-1","use":"sig","n":"ALO-XhA5P8BRAGBgHfBNWQNqpldQtg4G4XluuyxJtlNQ2k_wvlNqekEN-CtzR2PuyVFicN0USvMz9vqKKCuy-B7wHUMSJzEyy3X2Mq4-0OJ_jsMHnbyiDBoEEQPWL4fG9kIU7beixQDiFK40996Siwuz8LCQrTtBLZR7oQnsfQX3i5e0V4PY2b-brSQvlZjfIa0BTcFK5isRCSKGN5i6cotSH8HnCiPrVNS4bJLdB66hgsYuPG6L7piGKKta4wZytJECVOllN-9rfrYiy89VjLCFjer3XOHFjkRoft-Mh7_P_m-IbTsBdwdcux6YRxJJoUaO4Cv3KHeVvMk3PXMD8VU","e":"AQAB"},{"kty":"EC","kid":"ec-key-1","use":"sig","crv":"P-256","x":"d8QnrBviyUFf-GMUoMG4ipy5CTp5tV2nx70RU4P12Fo","y":"94FvIj_86AeqWKRdKMDAOHrmandx7LrbjO1Wu6EEnG8"}]}`
+    string first = "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InJzYS1rZXktMSJ9.eyJzdWIiOiJvYWsiLCJpc3MiOiJvZmZsaW5lLWZpeHR1cmUiLCJhdWQiOiJleGFtcGxlLXJlYWRlciIsImV4cCI6MTc5NzkzNDA5NSwiaWF0IjoxNzk3OTM0MDM1fQ.Dc9xxEy6jkuW8QsgujY1qmJew0uiMufaHE8s4Jrsjvq_ka2hcrzPyWq45XpvMB6Oo74vlp19-U5gf0j_tIk4SPhpZJZ3XhC0nljfnD5EKDbe4axgr3NqZGPKMjO510qWv3x3pGtcvBGDo22PTCTbgxmOg1PxN_Iv3N2fhbeWYVCtkuLX9N9sJk61sHJuCNbpgSW_u1b9yLPx-2Vw0y6KiNCqUevpna_VN2feqSYfzvmMgN9OzbZsni5TzOuybsghYHUGwcoUcxhAH0CdLHsvc24IuZLxpzQWgjCvO_M6kSFr-hbBSJ1_Vo7nTXLNpJznyTJ87RnsJPNXsd3oveXgOg"
+    string second = "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImVjLWtleS0xIn0.eyJzdWIiOiJwaW5lIiwiaXNzIjoib2ZmbGluZS1maXh0dXJlIiwiYXVkIjoiZXhhbXBsZS1yZWFkZXIiLCJleHAiOjE3OTc5MzQwOTUsImlhdCI6MTc5NzkzNDAzNX0.-wDmJGJEu58RSRkRcLllLjcyHOnFr4F1tFlqY256DmtS_POEobiOqEp71KtXmA6mPSBWlu6WdF2cC1Do7jaczQ"
+    int64 replayAt = 1797934036
+    return publicSet, first, second, replayAt
+end
+
+func main(...) as int
+    auto publicSet, first, second, replayAt = offlineSamples()
+    auto keys = xjwt.parseJwks(publicSet)
+    try
+        // 按各自头部的 kid 在同一组公钥中选择，验证后再读取主体。
+        var left = xjwt.verifyJwks(first, keys, "offline-fixture", "example-reader", replayAt)
+        var right = xjwt.verifyJwks(second, keys, "offline-fixture", "example-reader", replayAt)
+        assert left["sub"] == "oak" and right["sub"] == "pine"
+        println(string(left["sub"]), string(right["sub"]))
+    finally
+        keys.close()
+    end
+    return 0
+end

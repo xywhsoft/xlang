@@ -24,6 +24,9 @@ EXAMPLES = {
     "check_time_window.xl": "valid at 1059, expired at 1060",
     "read_claim_into_buffer.xl": "department absent",
     "reuse_claims_template.xl": "sample-01 sample-02",
+    "use_config_defaults.xl": "HS256 60",
+    "sign_hmac_variants.xl": "HS384 HS512",
+    "verify_key_set.xl": "oak pine",
     "reuse_public_key.xl": "maple cedar",
 }
 
@@ -134,6 +137,7 @@ def verify(xl, out, default_package=False, *, dynamic=False, combined=None, time
     jwks = str(fixtures / "jwks-test.json")
     cases = [
         ("test/hmac_and_errors.xl", [], "xjwt HMAC and error checks passed"),
+        ("test/replay_key_set.xl", [], "xjwt offline key selection, expiry and retained claims passed"),
         ("test/pem_and_claims.xl", keys, "xjwt PEM and claims checks passed"),
         ("test/key_and_jwks_lifetime.xl", [*keys[:2], jwks],
          "xjwt key and JWKS lifetime checks passed"),
