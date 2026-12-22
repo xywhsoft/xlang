@@ -381,6 +381,18 @@ hello 和 errorMessage，内容可能包含业务数据，避免直接写日志�
 
 [入库单汇总](examples/receiving.xl) 在本机读取三条带有 `$numberLong` 的入库记录，按 BSON 的 64 位整数类型取出数量，得到 20 件。无需连接数据库。
 
+- [汇总管道送货单](examples/receive_pipe.xl)从标准输入连续读取 JSON，统计到货单数、件数和拒收数。只接受 1 到 1000000 的 32 位或 64 位整数。空行可分隔记录，语法错误会停止读取。下列示例在范例目录下运行，无需数据库。输出为 `2 deliveries, 17 units, 2 rejected`。
+
+  ```sh
+  printf '%s\n' '{"units":5}' '{"units":0}' '{"units":{"$numberLong":"12"}}' '{"units":"4"}' | xl run receive_pipe.xl
+  ```
+
+  ```powershell
+  '{"units":5}', '{"units":0}', '{"units":{"$numberLong":"12"}}', '{"units":"4"}' | xl run receive_pipe.xl
+  ```
+
+- `JsonReader.fromFd(fd)` 与 `BsonReader.fromFd(fd, maxDocumentBytes=16777216)` 从当前位置读取阻塞式文件或管道。传 0 读取标准输入。Windows 传同一 C 运行库的文件描述符，不可传系统句柄。绑定复制描述符，关闭时只释放副本。原描述符可先关闭。两者共享底层读位置，请勿交替使用其他缓冲流或多个读取器。Linux 拒绝非阻塞描述符，Windows 的副本启用二进制模式。
+- 这两种读取器都不支持 `reset()`。JSON 解析器可能预读后续记录，提前关闭会丢弃预读数据。BSON 先读取四字节长度，按单条记录限制读取，遇到超限或截断会停止。`tell()` 从本次打开时的 0 开始计数，只计入验证完成的记录。发生错误后不能把该计数当作描述符的实际偏移。
 - `JsonReader(text)` 复制 UTF-8 输入。`JsonReader.fromFile(path)` 打开文件并在关闭时释放文件句柄。Windows 上，非 ASCII 文件名由适配层以宽字符打开，避免将一个 C 运行库的文件描述符传给另一个运行库。
 - `JsonReader(null, input, bufferSize)` 通过同步回调按需取字节。容量为 1 字节到 16 MiB，默认 4096。允许短读、跨块的 UTF-8 字符和长于缓冲区的记录。空字节串表示输入结束，之后不会再次调用。输入源由调用者管理。缓冲区大小不限制单份文档的总长度。
 - `next()` 依次返回独立的 `Document`，结束后返回 `null`。以连续的 JSON 对象为输入，例如每行一份对象。libbson 2.5.10 会预读到下一份对象的开头或流结束，因此最后一份对象可能等待后续输入。顶层数组不会自动拆成多份文档。驱动在这个版本中忽略 `allow_multiple` 参数。
@@ -411,7 +423,7 @@ format is a sequence of BSON documents with no array or JSON envelope.
   prints `A17 received 18 after resume` and removes its own files. No server
   is required. In a persistent import, save the checkpoint and the inventory
   change in one transaction. Replace the checkpoint if the source changes.
-- Both callback and file inputs use `bson_reader_new_from_handle` so that
+- Callback, descriptor and file inputs use `bson_reader_new_from_handle` so that
   the size limit applies before the driver grows its buffer. A failed read
   raises RuntimeError. A partial header or body at EOF raises ValueError.
 - `BsonReader(data)` copies a byte sequence of up to 2,147,483,647 bytes.

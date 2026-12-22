@@ -5,6 +5,7 @@
 #include <unistd.h>
 #endif
 #include <stdio.h>
+#include <errno.h>
 #include <limits.h>
 #ifdef _WIN32
 #include <windows.h>
@@ -51,9 +52,67 @@ static bool mongo_stream_position(FILE *file, int64_t offset)
 #endif
 }
 
+/* The duplicate shares the current position. Never change the original's
+ * text mode, and never put stdio read-ahead in front of the BSON size gate. */
+#if defined(_WIN32) && (defined(_UCRT) || defined(_MSC_VER))
+static void __cdecl mongo_invalid_fd(const wchar_t *expr, const wchar_t *func,
+                                     const wchar_t *file, unsigned line, uintptr_t reserved)
+{
+    (void)expr; (void)func; (void)file; (void)line; (void)reserved;
+}
+#endif
+
+static int mongo_input_copy_fd(int fd)
+{
+    if (fd < 0) return -1;
+#ifdef _WIN32
+#if defined(_UCRT) || defined(_MSC_VER)
+    _invalid_parameter_handler old = _set_thread_local_invalid_parameter_handler(mongo_invalid_fd);
+#endif
+    int copy = _dup(fd);
+#if defined(_UCRT) || defined(_MSC_VER)
+    _set_thread_local_invalid_parameter_handler(old);
+#endif
+    if (copy >= 0 && _setmode(copy, _O_BINARY) < 0) {
+        _close(copy);
+        return -1;
+    }
+    return copy;
+#else
+    int flags = fcntl(fd, F_GETFL);
+    /* The driver's JSON input loops on EAGAIN. Only accept blocking input. */
+    if (flags < 0 || (flags & O_NONBLOCK) || (flags & O_ACCMODE) == O_WRONLY) return -1;
+    return fcntl(fd, F_DUPFD_CLOEXEC, 0);
+#endif
+}
+
+static void mongo_input_close_fd(int fd)
+{
+#ifdef _WIN32
+    _close(fd);
+#else
+    close(fd);
+#endif
+}
+
+static ssize_t BSON_CALL mongo_input_read_fd(void *context, uint8_t *buffer, size_t count)
+{
+    int fd = *(int *)context;
+    ssize_t got;
+    do {
+#ifdef _WIN32
+        got = _read(fd, buffer, (unsigned int)count);
+#else
+        got = read(fd, buffer, count);
+#endif
+    } while (got < 0 && errno == EINTR);
+    return got;
+}
+
 typedef struct {
     bson_reader_t *reader;
     FILE *file;
+    int fd;
     uint8_t *owned;
     XlBsonRead read;
     void *user;
@@ -69,6 +128,7 @@ API void xl_bson_reader_close(void *handle)
     MongoBsonInput *input = handle;
     if (!input) return;
     if (input->reader) bson_reader_destroy(input->reader);
+    if (input->fd >= 0) mongo_input_close_fd(input->fd);
     if (input->file) fclose(input->file);
     free(input->owned);
     free(input);
@@ -80,6 +140,7 @@ API void *xl_bson_reader_open(xbytesview bytes, int streaming, int limit)
         (bytes.Size && (!bytes.Data || streaming))) return NULL;
     MongoBsonInput *input = calloc(1, sizeof(*input));
     if (!input) return NULL;
+    input->fd = -1;
     input->limit = limit;
     if (streaming) return input;
     input->owned = malloc(bytes.Size ? bytes.Size : 1);
@@ -111,6 +172,17 @@ API void *xl_bson_reader_file(const char *path, int limit, int64_t offset)
     return input;
 }
 
+API void *xl_bson_reader_fd(int fd, int limit)
+{
+    xbytesview empty = {0};
+    MongoBsonInput *input = xl_bson_reader_open(empty, 1, limit);
+    if (!input) return NULL;
+    input->fd = mongo_input_copy_fd(fd);
+    if (input->fd >= 0) return input;
+    xl_bson_reader_close(input);
+    return NULL;
+}
+
 API int xl_bson_input_copy(void *buffer, int capacity, xbytesview bytes)
 {
     if (capacity < 0 || bytes.Size > (size_t)capacity ||
@@ -127,7 +199,13 @@ static ssize_t mongo_stream_fill(void *handle, void *data, size_t length)
     size_t wanted = input->remaining ? input->remaining : 4 - input->prefix;
     if (length > wanted) length = wanted;
     int got;
-    if (input->file) {
+    if (input->fd >= 0) {
+        got = (int)mongo_input_read_fd(&input->fd, data, length);
+        if (got < 0) {
+            input->error = -6;
+            return -1;
+        }
+    } else if (input->file) {
         got = (int)fread(data, 1, length, input->file);
         if (!got && ferror(input->file)) {
             input->error = -6;
@@ -166,7 +244,7 @@ API int xl_bson_reader_next(void *handle, void *target, XlBsonRead read, void *u
 {
     MongoBsonInput *input = handle;
     if (input->error) return input->error;
-    if (!input->owned && !input->file && !read) return -3;
+    if (!input->owned && !input->file && input->fd < 0 && !read) return -3;
     // bson_reader_new_from_handle reads immediately. Bind the synchronous
     // callback before constructing the reader and forget it on every return.
     input->read = read;
@@ -193,7 +271,7 @@ API int64_t xl_bson_reader_tell(void *handle)
 {
     MongoBsonInput *input = handle;
     // off_t may be 32-bit. Keep the last complete, validated byte offset on failure.
-    if (!input->file && input->reader && !input->error && input->consumed <= INT_MAX)
+    if (!input->file && input->fd < 0 && input->reader && !input->error && input->consumed <= INT_MAX)
         return (int64_t)bson_reader_tell(input->reader);
     return input->consumed;
 }
@@ -219,6 +297,8 @@ typedef struct {
     bson_error_t error;
 #ifdef _WIN32
     FILE *file;
+    int fd;
+    bool owns_fd;
 #endif
 } MongoJsonInput;
 
@@ -245,6 +325,7 @@ API void xl_json_reader_close(void *handle)
     if (input->reader) bson_json_reader_destroy(input->reader);
 #ifdef _WIN32
     if (input->file) fclose(input->file);
+    if (input->owns_fd) mongo_input_close_fd(input->fd);
 #endif
     free(input->owned);
     free(input);
@@ -293,6 +374,30 @@ static ssize_t BSON_CALL mongo_json_file_read(void *handle, uint8_t *buffer, siz
     return !read && ferror(file) ? -1 : (ssize_t)read;
 }
 #endif
+
+API void *xl_json_reader_fd(int fd)
+{
+    MongoJsonInput *input = calloc(1, sizeof(*input));
+    if (!input) return NULL;
+    int copy = mongo_input_copy_fd(fd);
+    if (copy < 0) {
+        free(input);
+        return NULL;
+    }
+#ifdef _WIN32
+    /* A descriptor from the binding's CRT may be unrelated to the same
+     * integer in the driver DLL. Keep the descriptor in this module. */
+    input->fd = copy;
+    input->owns_fd = true;
+    input->reader = bson_json_reader_new(&input->fd, mongo_input_read_fd, NULL, true, 0);
+#else
+    input->reader = bson_json_reader_new_from_fd(copy, true);
+    if (!input->reader) mongo_input_close_fd(copy);
+#endif
+    if (input->reader) return input;
+    xl_json_reader_close(input);
+    return NULL;
+}
 
 API void *xl_json_reader_file(const char *path)
 {

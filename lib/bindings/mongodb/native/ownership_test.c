@@ -557,6 +557,93 @@ static void test_json_streams(void)
     puts("MongoDB JSON adapter ok");
 }
 
+static void test_input_descriptors(void)
+{
+    const char text[] = "{\"units\":13}\r\n{\"units\":26}";
+    bson_t row = BSON_INITIALIZER, out = BSON_INITIALIZER;
+    assert(BSON_APPEND_INT32(&row, "units", 13));
+    FILE *file = tmpfile();
+    assert(file && fputc('X', file) == 'X');
+    for (int i = 0; i < 2; i++)
+        assert(fwrite(bson_get_data(&row), 1, row.len, file) == row.len);
+    assert(fwrite("\x55\x00\x00\x00", 1, 4, file) == 4);
+    assert(!fseek(file, 1, SEEK_SET));
+#ifdef _WIN32
+    int fd = _fileno(file);
+#else
+    int fd = fileno(file);
+    int pair[2];
+    assert(pipe(pair) == 0);
+    assert(fcntl(pair[0], F_SETFL, O_NONBLOCK) == 0);
+    for (int i = 0; i < 2; i++) {
+        assert(!xl_json_reader_fd(pair[i]) && !xl_bson_reader_fd(pair[i], 4096));
+        assert(close(pair[i]) == 0);
+    }
+#endif
+    assert(fd >= 0);
+    fail_next = 1;
+    assert(!xl_json_reader_fd(fd));
+    fail_next = 1;
+    assert(!xl_bson_reader_fd(fd, 4096));
+    assert(!xl_json_reader_fd(-1) && !xl_bson_reader_fd(-1, 4096));
+    assert(!xl_bson_reader_fd(fd, 4));
+    MongoBsonInput *first = xl_bson_reader_fd(fd, row.len);
+    assert(first && !xl_bson_reader_reset(first));
+    assert(xl_bson_reader_next(first, &out, NULL, NULL) == 1);
+    assert(xl_bson_reader_tell(first) == row.len);
+    int copy = first->fd;
+    assert(copy >= 0 && copy != fd);
+    xl_bson_reader_close(first);
+    assert(bson_equal(&row, &out));
+#ifndef _WIN32
+    assert(fcntl(copy, F_GETFD) < 0 && errno == EBADF);
+#endif
+    /* The next descriptor must still see the second record, even on a pipe. */
+    bson_reinit(&out);
+    MongoBsonInput *second = xl_bson_reader_fd(fd, row.len);
+    assert(second && xl_bson_reader_next(second, &out, NULL, NULL) == 1);
+    assert(bson_equal(&row, &out));
+    bson_reinit(&out);
+    assert(xl_bson_reader_next(second, &out, NULL, NULL) == -2);
+    assert(xl_bson_reader_tell(second) == row.len);
+    xl_bson_reader_close(second);
+#ifndef _WIN32
+    assert(lseek(fd, 1, SEEK_SET) == 1);
+    bson_reader_t *sdk = bson_reader_new_from_fd(fd, false);
+    bool eof = false;
+    for (int i = 0; i < 2; i++) {
+        const bson_t *doc = bson_reader_read(sdk, &eof);
+        assert(doc && !eof && bson_equal(&row, doc));
+    }
+    bson_reader_destroy(sdk);
+    assert(fcntl(fd, F_GETFD) >= 0);
+#endif
+    assert(!fclose(file));
+    file = tmpfile();
+    assert(file && fputc('X', file) == 'X' && fwrite(text, 1, sizeof(text)-1, file) == sizeof(text)-1);
+    assert(!fseek(file, 1, SEEK_SET));
+#ifdef _WIN32
+    fd = _fileno(file);
+#else
+    fd = fileno(file);
+#endif
+    MongoJsonInput *json = xl_json_reader_fd(fd);
+    assert(json && !xl_json_reader_reset(json));
+    assert(!fclose(file)); /* Only the duplicate remains. */
+    assert(xl_json_reader_next(json, &out, NULL, NULL) == 1 && bson_equal(&row, &out));
+    bson_reinit(&out);
+    bson_reinit(&row);
+    assert(BSON_APPEND_INT32(&row, "units", 26));
+    assert(xl_json_reader_next(json, &out, NULL, NULL) == 1);
+    assert(bson_equal(&row, &out));
+    bson_reinit(&out);
+    assert(xl_json_reader_next(json, &out, NULL, NULL) == 0);
+    xl_json_reader_close(json);
+    bson_destroy(&out);
+    bson_destroy(&row);
+    puts("MongoDB borrowed input descriptors ok");
+}
+
 static void test_binary_streams(void)
 {
     xbytesview empty = {0};
@@ -890,6 +977,7 @@ int mongo_test_ownership(void)
     test_field_branches();
     test_field_edits();
     test_json_streams();
+    test_input_descriptors();
     test_binary_streams();
     test_grid_callbacks();
     test_bson_vectors();

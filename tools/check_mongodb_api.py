@@ -630,6 +630,15 @@ def main():
                 'reason': 'Validate the record length before buffer growth and read UTF-8 paths on Windows.',
                 'headerSha256': sha(sdk / 'bson-2.5.10/bson/bson-reader.h'),
             }
+    if {'xl_bson_reader_fd', 'xl_json_reader_fd'} & checked:
+        upstream = {'bson_reader_new_from_fd', 'bson_json_reader_new_from_fd'}
+        if not {'xl_bson_reader_fd', 'xl_json_reader_fd'} <= checked or not upstream <= names:
+            raise ValueError('Missing descriptor-based stream entry')
+        required = {'bson_reader_new_from_handle',
+                    'bson_json_reader_new' if os.name == 'nt' else 'bson_json_reader_new_from_fd'}
+        if not required <= set(re.findall(r'\bbson_\w+', symbols.decode('utf-8', 'replace'))):
+            raise ValueError('Missing bounded BSON or platform JSON constructor')
+        report['descriptorReaderImports'] = sorted(required)
     if 'xl_json_reader_next' in checked:
         required = {'bson_json_' + suffix for suffix in (
             'reader_new reader_new_from_file reader_read reader_destroy data_reader_new data_reader_ingest').split()}

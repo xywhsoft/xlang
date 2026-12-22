@@ -1,0 +1,48 @@
+import mongodb
+
+func main(...)
+    int rejected = 0
+    for fd in [-1, 2147483648]
+        try
+            mongodb.BsonReader.fromFd(fd)
+        catch ValueError error
+            rejected += 1
+        end
+        try
+            mongodb.JsonReader.fromFd(fd)
+        catch ValueError error
+            rejected += 1
+        end
+    end
+    try
+        mongodb.BsonReader.fromFd(0, 4)
+    catch ValueError error
+        rejected += 1
+    end
+    assert rejected == 5
+    auto input = mongodb.JsonReader.fromFd(0)
+    auto saved = input.next()
+    if saved == null then throw RuntimeError "Missing JSON record" end
+    try
+        input.reset()
+    catch RuntimeError error
+        rejected += 1
+    end
+    try
+        input.next()
+    catch ValueError error
+        rejected += 1
+    end
+    auto domain, code = input.errorCodes()
+    assert domain != 0 and code != 0 and input.errorMessage() != ""
+    try
+        input.next()
+    catch RuntimeError error
+        rejected += 1
+    end
+    input.close()
+    input.close()
+    assert saved.requireField("tag").asString() == "甲乙"
+    assert rejected == 8
+    println("MongoDB JSON pipe and errors ok")
+end

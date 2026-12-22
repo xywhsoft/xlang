@@ -1,0 +1,43 @@
+import mongodb
+
+// stdin holds two BSON records, then a four-byte length over our limit.
+func main(...)
+    auto first = mongodb.BsonReader.fromFd(0, 14)
+    assert first.tell() == 0
+    auto saved = first.next()
+    if saved == null then throw RuntimeError "Expected first record" end
+    assert first.tell() == 14
+    first.close()
+    first.close()
+    // A text stream could truncate at Ctrl-Z or turn CRLF into LF.
+    assert saved.toBytes() == b"\x0e\0\0\0\x10qty\0\r\n\x1a\0\0"
+    auto next = mongodb.BsonReader.fromFd(0, 14)
+    auto empty = next.next()
+    assert empty != null and empty.size() == 0 and next.tell() == 5
+    bool refused = false
+    try
+        next.reset()
+    catch RuntimeError error
+        refused = true
+    end
+    assert refused
+    bool oversized = false
+    try
+        next.next()
+    catch ValueError error
+        oversized = true
+    end
+    assert oversized and next.tell() == 5
+    bool latched = false
+    try
+        next.next()
+    catch RuntimeError error
+        latched = true
+    end
+    assert latched
+    next.close()
+    auto tail = mongodb.BsonReader.fromFd(0)
+    assert tail.next() == null and tail.next() == null
+    tail.close()
+    println("MongoDB bounded BSON pipe ok")
+end

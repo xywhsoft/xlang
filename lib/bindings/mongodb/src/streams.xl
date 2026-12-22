@@ -2,6 +2,7 @@ export typedef BsonInput = func(int) as bytes
 typedef _BsonRead = func(point, c_int) as c_int
 extern "xl_bson_reader_open" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(0) func _readerOpen(bytes source, c_int streaming, c_int limit) as point
 extern "xl_bson_reader_file" @header("mongodb_binding_abi.h") @no_raise func _readerFile(string path, c_int limit, int64 offset) as point
+extern "xl_bson_reader_fd" @header("mongodb_binding_abi.h") @no_raise func _readerFd(c_int fd, c_int limit) as point
 extern "xl_bson_reader_close" @header("mongodb_binding_abi.h") @no_raise func _readerClose(point reader)
 extern "xl_bson_input_copy" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(2) func _readerCopy(point buffer, c_int capacity, bytes data) as c_int
 extern "xl_bson_reader_next" @header("mongodb_binding_abi.h") @c_sync_callback(2,-1,0,"first","mongodb_binding_abi.h") func _readerNext(point reader, point target, _BsonRead callback) as c_int
@@ -40,6 +41,17 @@ export class BsonReader
         if limit < 5 or limit > 1073741824 then throw ValueError "Invalid BSON document limit" end
         self.handle = _readerFile(path, c_int(limit), int64(offset))
         if self.handle == null then throw RuntimeError "Cannot open or position BSON input file" end
+    end
+
+    private create(int fd, int limit)
+        if fd < 0 or fd > 2147483647 then throw ValueError "Invalid BSON input descriptor" end
+        if limit < 5 or limit > 1073741824 then throw ValueError "Invalid BSON document limit" end
+        self.handle = _readerFd(c_int(fd), c_int(limit))
+        if self.handle == null then throw RuntimeError "Cannot duplicate BSON input descriptor" end
+    end
+
+    static func fromFd(int fd, int maxDocumentBytes=16777216) as BsonReader
+        return BsonReader(fd, maxDocumentBytes)
     end
 
     static func fromFile(string path, int maxDocumentBytes=16777216, int startOffset=0) as BsonReader
@@ -96,7 +108,7 @@ export class BsonReader
             if status == -3 then throw ValueError "Invalid BSON input chunk length" end
             if status == -4 then throw ValueError "Truncated BSON sequence" end
             if status == -5 then throw RuntimeError "Unable to retain BSON document" end
-            if status == -6 then throw RuntimeError "Cannot read BSON input file" end
+            if status == -6 then throw RuntimeError "Cannot read BSON file or descriptor" end
             throw ValueError "Malformed or truncated BSON document"
         catch error
             self.failed = true
@@ -109,6 +121,7 @@ end
 
 extern "xl_json_reader_open" @header("mongodb_binding_abi.h") @no_raise @c_span(0,"const char*","size_t") func _jsonReaderOpen(string text, bool streaming, c_int capacity) as point
 extern "xl_json_reader_file" @header("mongodb_binding_abi.h") @no_raise func _jsonReaderFile(string path) as point
+extern "xl_json_reader_fd" @header("mongodb_binding_abi.h") @no_raise func _jsonReaderFd(c_int fd) as point
 extern "xl_json_reader_close" @header("mongodb_binding_abi.h") @no_raise func _jsonReaderClose(point reader)
 extern "xl_json_reader_reset" @header("mongodb_binding_abi.h") @no_raise func _jsonReaderReset(point reader) as bool
 extern "xl_json_reader_next" @header("mongodb_binding_abi.h") @c_sync_callback(2,-1,-1,"first","mongodb_binding_abi.h") func _jsonReaderNext(point reader, point target, _BsonRead callback) as c_int
@@ -142,6 +155,16 @@ export class JsonReader
         if not fileSource or path == "" then throw ValueError "Expected a JSON input file" end
         self.handle = _jsonReaderFile(path)
         if self.handle == null then throw RuntimeError "Cannot open JSON input file" end
+    end
+
+    private create(int fd)
+        if fd < 0 or fd > 2147483647 then throw ValueError "Invalid JSON input descriptor" end
+        self.handle = _jsonReaderFd(c_int(fd))
+        if self.handle == null then throw RuntimeError "Cannot duplicate JSON input descriptor" end
+    end
+
+    static func fromFd(int fd) as JsonReader
+        return JsonReader(fd)
     end
 
     static func fromFile(string path) as JsonReader

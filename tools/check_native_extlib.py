@@ -85,8 +85,13 @@ def sha256(file):
 
 
 def run(cmd, env, cwd, timeout=60, expected_exit=0, diagnostic=None, *, stdin=None):
+    # Keep binary pipe fixtures byte-exact, including CRLF and Ctrl-Z on Windows.
+    binary = isinstance(stdin, bytes)
     result = subprocess.run([str(arg) for arg in cmd], env=env, cwd=cwd, timeout=timeout, input=stdin,
-                            capture_output=True, encoding='utf-8', errors='replace')
+                            capture_output=True, **({} if binary else {'encoding': 'utf-8', 'errors': 'replace'}))
+    if binary:
+        result.stdout = result.stdout.decode('utf-8', 'replace').replace('\r\n', '\n')
+        result.stderr = result.stderr.decode('utf-8', 'replace').replace('\r\n', '\n')
     if result.returncode != expected_exit or (diagnostic is not None and diagnostic not in result.stderr):
         raise RuntimeError(f'{[str(arg) for arg in cmd]} exited {result.returncode}: '
                            f'{result.stdout.strip()} {result.stderr.strip()}')
@@ -232,6 +237,10 @@ def main():
             cases.update({'test/error_labels.xl': 'MongoDB driver error label semantics ok',
                           'test/reply_labels.xl': 'MongoDB saved error reply label guards ok',
                           'examples/retry_review.xl': 'Check commit 1 retry transaction 1 review 1'})
+        if 'test/bson_pipe.xl' in metadata['coverage']['tests']:
+            cases.update({'test/bson_pipe.xl': 'MongoDB bounded BSON pipe ok',
+                          'test/json_pipe.xl': 'MongoDB JSON pipe and errors ok',
+                          'examples/receive_pipe.xl': '2 deliveries, 17 units, 2 rejected'})
         if 'test/file_streams.xl' in metadata['coverage']['tests']:
             cases.update({'test/file_streams.xl': 'MongoDB file vector reads and writes ok',
                           'test/file_stream_errors.xl': 'MongoDB file stream access guards ok',
@@ -1933,6 +1942,15 @@ def main():
             numeric_lines = FREETYPE_TRACES.get(case, 0) if args.name == 'freetype' else 0
             failure = ({'expected_exit': 1, 'diagnostic': 'Sciter window failure sentinel'}
                        if args.name == 'sciter' and case == 'test/window_unwind.xl' else {})
+            if args.name == 'mongodb':
+                if case == 'test/bson_pipe.xl':
+                    failure['stdin'] = (b'\x0e\0\0\0\x10qty\0\r\n\x1a\0\0'
+                                        b'\x05\0\0\0\0\x0f\0\0\0')
+                elif case == 'test/json_pipe.xl':
+                    failure['stdin'] = '{"tag":"甲乙"}\n{"tag":'.encode('utf-8')
+                elif case == 'examples/receive_pipe.xl':
+                    failure['stdin'] = ('{"units":5}\n{"units":0}\n{"units":{"$numberLong":"12"}}\n'
+                                        '{"units":"4"}\n')
             if case == 'test/rocksdb_restart.xl':
                 interrupt_prepared_writer([cli, 'run', source], run_env, cli.parent, args.timeout)
             prefix = []
