@@ -7,13 +7,13 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win89r/extlibs').Path
+$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win90r/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
 ```
 
-程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 14 个库的 206 个离线范例。
+程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 14 个库的 207 个离线范例。
 
 ```powershell
 python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-offline --jobs 2 --timeout 1200
@@ -56,7 +56,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | ImGui 2.23.0 | [分区标牌](../lib/bindings/imgui/examples/zone_sign.xl) | 将 `XLANG_IMGUI_COLLECTION` 指向包内 `test/fixtures/labels.ttc`，在一份集合中为 A 选择三角标识，保留 B 和 C 的常规字形，用内置字体补齐数字。 |
 | libusb 2.20.0 | [多语言设备名](../lib/bindings/libusb/examples/languages.xl) | 解码内置描述符，得到 Sensor 和传感器，无需插入 USB 设备。 |
 | libusb 2.20.0 | [音频丢包统计](../lib/bindings/libusb/examples/audio_dropouts.xl) | 离线回放 3 个包。设备报告 400 字节，扣除失败包后可用 336 字节。 |
-| Jieba 2.15.0 | [审核用户词典](../lib/bindings/jieba/examples/dictionary_review.xl) | 将 `XLANG_JIEBA_DICT` 设为包内 `jieba/resources` 的绝对路径。随包词典有三条记录，其中两条带词性、一条指定频率。 |
+| Jieba 2.16.0 | [审核用户词典](../lib/bindings/jieba/examples/dictionary_review.xl) | 将 `XLANG_JIEBA_DICT` 设为包内 `jieba/resources` 的绝对路径。随包词典有三条记录，其中两条带词性、一条指定频率。 |
 | PDFio 2.16.0 | [灰度扫描](../lib/bindings/pdf/examples/scan_rows.xl) | 将 `XLANG_PDF_FIXTURE` 设为新的 PDF 输出文件路径。写入并逐行读取 4×3 图像，共五个暗像素。 |
 | PDFio 2.16.0 | [透明印章](../lib/bindings/pdf/examples/stamp_coverage.xl) | 设置新的 `XLANG_PDF_FIXTURE` 输出路径，写入勾号并读回软蒙版，共 7 个不透明像素和 8 个半透明像素。 |
 | PDFio 2.16.0 | [库存热力图](../lib/bindings/pdf/examples/stock_heatmap.xl) | 写入三色索引图，重新读取 32 个货架的颜色，核对缺货 4 个、库存偏低 6 个、充足 22 个。 |
@@ -99,14 +99,15 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | RocksDB 2.34.0 | [停止索引任务](../lib/bindings/kv_native/examples/stop_indexer.xl) | 使用新目录。写入进度、刷盘，取消后台工作并关闭，再打开核对货架 A-17。 |
 | RocksDB 2.34.0 | [检查导入日志](../lib/bindings/kv_native/examples/import_log.xl) | 另设全新的 `XLANG_KV_PATH`。导入 100 笔订单，检查日志队列中保留的错误。 |
 | RocksDB 2.34.0 | [核对写缓冲区](../lib/bindings/kv_native/examples/check_buffers.xl) | 另设全新的 `XLANG_KV_PATH`。每个列族取一个写缓冲区，合计配置值为 6 MiB。 |
-| Jieba 2.15.0 | [重叠命中高亮](../lib/bindings/jieba/examples/highlights.xl) | 无需外部词典，输出“长江大桥 / 南京市 / 长江”。 |
-| Jieba 2.15.0 | [检索跟踪](../lib/bindings/jieba/examples/search_trace.xl) | 使用随包词典，比较 TF-IDF 和 TextRank 返回的“南京市”在第 0 和第 23 字节的两处命中。 |
-| Jieba 2.15.0 | [冷链词权重更新](../lib/bindings/jieba/examples/weight_update.xl) | 使用随包模型，拒绝包含错误数字的更新，再以科学计数法写入新权重。只更新内存副本。 |
-| Jieba 2.15.0 | [物流工单关键词](../lib/bindings/jieba/examples/ticket_keywords.xl) | 将 `XLANG_JIEBA_DICT` 指向包内 `resources`，保留相邻的 `examples/ticket.idf`。输出“超温报警 / 配送站点”。 |
-| Jieba 2.15.0 | [合并配送术语](../lib/bindings/jieba/examples/route_terms.xl) | 保留 `examples/logistics.utf8` 和相邻的 `resources`，用 `XLANG_JIEBA_DICT` 指向资源目录。调整合并词的频率后输出“冷链 / 配送 -> 冷链配送”。 |
-| Jieba 2.15.0 | [停运后的线路选择](../lib/bindings/jieba/examples/route_rules.xl) | 无需词典。撤销冷链和南京市规则后重新匹配前缀，输出“冷链专线 -> 华东干线 -> 全国干线”。 |
-| Jieba 2.15.0 | [两班配送](../lib/bindings/jieba/examples/route_snapshot.xl) | 将 `examples/logistics.utf8` 与 `resources` 放在同级目录下。刷新物流词表，保留上一班分词器里的临时用语，新班次按磁盘词条接单。 |
-| Jieba 2.15.0 | [分块导入调度词](../lib/bindings/jieba/examples/import_terms.xl) | 用包内词典和三段输入拼出“夜间班车”和“紧急补货”，检查两条词性记录。 |
+| Jieba 2.16.0 | [重叠命中高亮](../lib/bindings/jieba/examples/highlights.xl) | 无需外部词典，输出“长江大桥 / 南京市 / 长江”。 |
+| Jieba 2.16.0 | [检索跟踪](../lib/bindings/jieba/examples/search_trace.xl) | 使用随包词典，比较 TF-IDF 和 TextRank 返回的“南京市”在第 0 和第 23 字节的两处命中。 |
+| Jieba 2.16.0 | [冷链词权重更新](../lib/bindings/jieba/examples/weight_update.xl) | 使用随包模型，拒绝包含错误数字的更新，再以科学计数法写入新权重。只更新内存副本。 |
+| Jieba 2.16.0 | [物流工单关键词](../lib/bindings/jieba/examples/ticket_keywords.xl) | 将 `XLANG_JIEBA_DICT` 指向包内 `resources`，保留相邻的 `examples/ticket.idf`。输出“超温报警 / 配送站点”。 |
+| Jieba 2.16.0 | [合并配送术语](../lib/bindings/jieba/examples/route_terms.xl) | 保留 `examples/logistics.utf8` 和相邻的 `resources`，用 `XLANG_JIEBA_DICT` 指向资源目录。调整合并词的频率后输出“冷链 / 配送 -> 冷链配送”。 |
+| Jieba 2.16.0 | [停运后的线路选择](../lib/bindings/jieba/examples/route_rules.xl) | 无需词典。撤销冷链和南京市规则后重新匹配前缀，输出“冷链专线 -> 华东干线 -> 全国干线”。 |
+| Jieba 2.16.0 | [两班配送](../lib/bindings/jieba/examples/route_snapshot.xl) | 将 `examples/logistics.utf8` 与 `resources` 放在同级目录下。刷新物流词表，保留上一班分词器里的临时用语，新班次按磁盘词条接单。 |
+| Jieba 2.16.0 | [分块导入调度词](../lib/bindings/jieba/examples/import_terms.xl) | 用包内词典和三段输入拼出“夜间班车”和“紧急补货”，检查两条词性记录。 |
+| Jieba 2.16.0 | [库位与重量](../lib/bindings/jieba/examples/bin_code.xl) | 将 XLANG_JIEBA_DICT 指向包内词典。按点号拆分 A17.32，恢复空白分隔后保留重量的小数点，输出 Aisle A17 slot 32, weight 17.32。 |
 | YAML 2.44.0 | [检查端口配置](../lib/bindings/yaml/examples/lint_port.xl) | 在 `service.yml` 第 2 行第 7 列定位 `70000`。范例主动打印这条诊断，程序正常结束。 |
 | YAML 2.44.0 | [生成配置模板](../lib/bindings/yaml/examples/worker_config.xl) | 生成带中文说明的配置，工作线程数设为 3，重试间隔为 5 秒。 |
 | YAML 2.44.0 | [生成任务配置](../lib/bindings/yaml/examples/job_manifest.xl) | 把编号、环境变量和参数按文本写入，重新解析后仍保留前导零和方括号。 |
@@ -173,7 +174,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | MongoDB 2.37.0 | [清点数据库](../lib/bindings/mongodb/examples/database_inventory.xl) | 使用 `XLANG_MONGODB_URI`，按名称清单和详情游标统计数据库，区分空结果和读取错误，只打印数量。 |
 | RabbitMQ 2.18.0 | [统计重试帧](../lib/bindings/rabbitmq/examples/header_batch.xl) | 逐帧解析本地输入，报告两个需要重试的路由及字节位置。 |
 | RabbitMQ 2.18.0 | [部署前检查](../lib/bindings/rabbitmq/examples/tls_preflight.xl) | 使用支持 TLS 的包，离线检查两个服务的虚拟主机和证书策略。 |
-| PostgreSQL 2.18.0 | [构造查询结果](../lib/bindings/postgresql/examples/result_construction.xl) | 本地构造结果集并核对字段和行数据，无需连接服务器。 |
+| PostgreSQL 2.19.0 | [构造查询结果](../lib/bindings/postgresql/examples/result_construction.xl) | 本地构造结果集并核对字段和行数据，无需连接服务器。 |
 | MySQL 2.25.1 | [标签批次预算](../lib/bindings/mysql/examples/label_payload.xl) | 用 utf8mb4 的最大宽度估算 4096 字节能存下 32 条标签，十六进制显示以零开头的标记。无需服务端。 |
 
 上表选取了常用入口。完整的离线运行清单见[范例索引](extlib-example-index.md)。较早版本的候选目录只运行其中存在的范例。
@@ -185,7 +186,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | RocksDB | 34 | 批量建列族、事务、合并记录、日结检查点、备份恢复、日志、后台任务和压缩过滤 |
 | YAML | 45 | 流式选单、扫码去重、批量打包、变长记录、定长缓冲区、生成、解析、合并、改名、比较、别名、标签指令、行号、标注和诊断 |
 | PDFio | 16 | 生成、调色板、图片与透明度、字体、合并、回调和审阅 |
-| Jieba | 14 | 模型权重回滚、分词、词典审核、索引、检索跟踪和高亮 |
+| Jieba | 15 | 模型权重回滚、分隔符切换、分词、词典审核、索引、检索跟踪和高亮 |
 | ImGui | 19 | 标签裁剪、多选列表、手柄输入回放、纯 CPU 界面帧、控件、尺寸约束、文本输入、本地剪贴板和商品目录 |
 | RabbitMQ | 4 | 离线发布记录、帧组装和部署前配置检查 |
 | MongoDB | 17 | 事务策略、BSON 编解码、报价更新、嵌套字段、向量、分批读取、文件续读和连续 JSON 对象 |
@@ -227,12 +228,13 @@ python "$packages/rabbitmq/test/update_peer.py" worker $xl run "$packages/rabbit
 | MySQL 2.25.1 | [回读标签](../lib/bindings/mysql/examples/print_label.xl) | 连接测试库，对带单引号、反斜杠和中文的机架标签做会话转义，再读回并核对原文。 |
 | MySQL 2.25.1 | [标签批量估算](../lib/bindings/mysql/examples/driver_profile.xl) | 离线读取客户端缓冲区和最大包限制，估算一次能否发送 64 张标签。 |
 | MySQL 2.25.1 | [装箱单查询流量](../lib/bindings/mysql/examples/query_budget.xl) | 对比读取 8 KiB 全文和只取字节数的流量，检查汇总请求与回复是否合计在 1 KiB 内。 |
-| PostgreSQL 2.18.0 | [整单预留](../lib/bindings/postgresql/examples/transactions.xl) | 设置 `XLANG_PG_CONNINFO`，需可创建临时表。第二单缺货时验证前一项的扣减也已撤销。 |
-| PostgreSQL 2.18.0 | [收货汇总](../lib/bindings/postgresql/examples/receipts_csv.xl) | 设置 XLANG_PG_CONNINFO，需可创建临时表。用 COPY 导入分段 CSV 并导出汇总，核对两种商品共 11 件。 |
-| PostgreSQL 2.18.0 | [订单发货](../lib/bindings/postgresql/examples/dispatch_notice.xl) | 设置 `XLANG_PG_CONNINFO`，用两个连接订阅、发送并接收订单提交后的通知，无需建表。 |
-| PostgreSQL 2.18.0 | [到货批次](../lib/bindings/postgresql/examples/order_batch.xl) | 用 `XLANG_PG_CONNINFO` 连接允许建临时表的数据库。一次发送两次入库和一次汇总，检查批次提交后输出 Received A-17 x 23。 |
-| PostgreSQL 2.18.0 | [限时查询可售库存](../lib/bindings/postgresql/examples/stock_deadline.xl) | 用 `XLANG_PG_CONNINFO` 连接允许建临时表的数据库。等待上限 5 秒，正常输出 Available A-17 x 22。取消时保留服务端查询状态。 |
-| PostgreSQL 2.18.0 | [按范围读运单附件](../lib/bindings/postgresql/examples/label_attachment.xl) | 设置 XLANG_PG_CONNINFO 连接允许创建大对象的测试库。分块写入标签、跳过头部读回货号 A-17，退出时回滚。 |
+| PostgreSQL 2.19.0 | [整单预留](../lib/bindings/postgresql/examples/transactions.xl) | 设置 `XLANG_PG_CONNINFO`，需可创建临时表。第二单缺货时验证前一项的扣减也已撤销。 |
+| PostgreSQL 2.19.0 | [收货汇总](../lib/bindings/postgresql/examples/receipts_csv.xl) | 设置 XLANG_PG_CONNINFO，需可创建临时表。用 COPY 导入分段 CSV 并导出汇总，核对两种商品共 11 件。 |
+| PostgreSQL 2.19.0 | [订单发货](../lib/bindings/postgresql/examples/dispatch_notice.xl) | 设置 `XLANG_PG_CONNINFO`，用两个连接订阅、发送并接收订单提交后的通知，无需建表。 |
+| PostgreSQL 2.19.0 | [到货批次](../lib/bindings/postgresql/examples/order_batch.xl) | 用 `XLANG_PG_CONNINFO` 连接允许建临时表的数据库。一次发送两次入库和一次汇总，检查批次提交后输出 Received A-17 x 23。 |
+| PostgreSQL 2.19.0 | [限时查询可售库存](../lib/bindings/postgresql/examples/stock_deadline.xl) | 用 `XLANG_PG_CONNINFO` 连接允许建临时表的数据库。等待上限 5 秒，正常输出 Available A-17 x 22。取消时保留服务端查询状态。 |
+| PostgreSQL 2.19.0 | [按范围读运单附件](../lib/bindings/postgresql/examples/label_attachment.xl) | 设置 XLANG_PG_CONNINFO 连接允许创建大对象的测试库。分块写入标签、跳过头部读回货号 A-17，退出时回滚。 |
+| PostgreSQL 2.19.0 | [库位盘点](../lib/bindings/postgresql/examples/bin_totals.xl) | 设置 XLANG_PG_CONNINFO 连接测试库。以 VALUES 提供样本，准备一次查询，逐行汇总两个库位，输出 A17 11 B21 4。 |
 | RabbitMQ 2.18.0 | [队列健康检查](../lib/bindings/rabbitmq/examples/queue_health.xl) | 连接回环地址，配置 `XLANG_RABBIT_PORT`、`XLANG_RABBIT_USER` 和 `XLANG_RABBIT_PASSWORD`。指定 `XLANG_RABBIT_HEALTH_QUEUE` 时只在单独通道被动查询。留空时创建并删除临时队列。 |
 | RabbitMQ 2.18.0 | [连接交接](../lib/bindings/rabbitmq/examples/check_broker.xl) | 设置 XLANG_RABBIT_PORT。将本机的 TCP 连接交给 AMQP 读取器，核对频道 0 收到 connection.start。 |
 | RabbitMQ 2.18.0 | [批量派单](../lib/bindings/rabbitmq/examples/dispatch_batch.xl) | 在测试服务上发送 3 条订单。查看每批的确认结果，单独核对其中 1 条无法路由的退回消息。 |
@@ -242,15 +244,16 @@ python "$packages/rabbitmq/test/update_peer.py" worker $xl run "$packages/rabbit
 | ImGui 2.23.0 | [排队热力图](../lib/bindings/imgui/examples/route_heatmap.xl) | 需要 GLFW 和 OpenGL 3.3。逐帧更新 12 个分拣口的等待量，红色代表至少十件。设置 `XLANG_IMGUI_DEMO=1` 后点击图像切换班次。 |
 | GLAD 2.11.0 | [纹理预算](../lib/bindings/glad/examples/texture_budget.xl) | 需要可创建 OpenGL 上下文的桌面。在隐藏窗口中比较两种纹理，设 `XLANG_GLAD_REPORT=1` 输出驱动选择的存储字节数。 |
 | GLAD 2.11.0 | [货架占用图](../lib/bindings/glad/examples/shelf_map.xl) | 在工作线程生成图像，在创建窗口的线程上传纹理。需要支持 OpenGL 的桌面，核对 256 格中有 136 格已占用。 |
-| Sciter 2.31.0 | [订单图标集](../lib/bindings/sciter/examples/icon_catalog.xl) | 设置 `XLANG_SCITER_ENGINES` 为包内 `sciter/resources` 的绝对路径。可用 `XLANG_SCITER_ICONS` 指定新的 PNG 输出文件。 |
-| Sciter 2.31.0 | [库存页面](../lib/bindings/sciter/examples/stock_bundle.xl) | 将 `XLANG_SCITER_WINDOW_FIXTURES` 指向包内 `test/fixtures`，设置引擎目录，读取归档，关闭后再显示页面。 |
-| Sciter 2.31.0 | [配送表单](../lib/bindings/sciter/examples/dispatch_form.xl) | 恢复草稿并读取控件当前值，输出 Dispatch route NW-08。 |
-| Sciter 2.31.0 | [配送队列](../lib/bindings/sciter/examples/shipping_queue.xl) | 按优先级排列配送方式，保留表头和合计，输出 Priority queue Air Rail Road。 |
-| Sciter 2.31.0 | [库存选择](../lib/bindings/sciter/examples/stock_selection.xl) | 在值列表中保存选中的行，恢复元素并显示商品编号 P-42。 |
-| Sciter 2.31.0 | [零件资料](../lib/bindings/sciter/examples/parts_link.xl) | 按目录页地址解析零件文档链接，输出 app://warehouse/files/P-42.pdf，无需联网。 |
-| Sciter 2.31.0 | [库位提示](../lib/bindings/sciter/examples/bin_hint.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内 `resources` 目录。在商品行右侧显示提示后自动关闭，输出 P-42 Bin B-07。 |
-| Sciter 2.31.0 | [库存告警](../lib/bindings/sciter/examples/stock_warning.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。读取标准引擎隐藏窗口的告警，输出 Stock warning B17 3。 |
-| Sciter 2.31.0 | [复核清单](../lib/bindings/sciter/examples/checklist.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。重复扫描 B21 不会取消勾选，输出 Checklist A17 B21 checked once。 |
+| Sciter 2.32.0 | [订单图标集](../lib/bindings/sciter/examples/icon_catalog.xl) | 设置 `XLANG_SCITER_ENGINES` 为包内 `sciter/resources` 的绝对路径。可用 `XLANG_SCITER_ICONS` 指定新的 PNG 输出文件。 |
+| Sciter 2.32.0 | [库存页面](../lib/bindings/sciter/examples/stock_bundle.xl) | 将 `XLANG_SCITER_WINDOW_FIXTURES` 指向包内 `test/fixtures`，设置引擎目录，读取归档，关闭后再显示页面。 |
+| Sciter 2.32.0 | [配送表单](../lib/bindings/sciter/examples/dispatch_form.xl) | 恢复草稿并读取控件当前值，输出 Dispatch route NW-08。 |
+| Sciter 2.32.0 | [配送队列](../lib/bindings/sciter/examples/shipping_queue.xl) | 按优先级排列配送方式，保留表头和合计，输出 Priority queue Air Rail Road。 |
+| Sciter 2.32.0 | [库存选择](../lib/bindings/sciter/examples/stock_selection.xl) | 在值列表中保存选中的行，恢复元素并显示商品编号 P-42。 |
+| Sciter 2.32.0 | [零件资料](../lib/bindings/sciter/examples/parts_link.xl) | 按目录页地址解析零件文档链接，输出 app://warehouse/files/P-42.pdf，无需联网。 |
+| Sciter 2.32.0 | [库位提示](../lib/bindings/sciter/examples/bin_hint.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内 `resources` 目录。在商品行右侧显示提示后自动关闭，输出 P-42 Bin B-07。 |
+| Sciter 2.32.0 | [库存告警](../lib/bindings/sciter/examples/stock_warning.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。读取标准引擎隐藏窗口的告警，输出 Stock warning B17 3。 |
+| Sciter 2.32.0 | [复核清单](../lib/bindings/sciter/examples/checklist.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。重复扫描 B21 不会取消勾选，输出 Checklist A17 B21 checked once。 |
+| Sciter 2.32.0 | [扫码计数](../lib/bindings/sciter/examples/scan_counter.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。隐藏窗口累计三次扫码，在下一帧更新一次，输出 A17 scanned 7 in one update。 |
 | 独立 WebView 2.14.0 | [交接班](../lib/bindings/webview/examples/shift_handover.xl) | 需要配套浏览器后端。在同一页面重新绑定处理函数，完成后自动退出并报告第 17 批共 84 件。 |
 | 独立 WebView 2.14.0 | [拣货单](../lib/bindings/webview/examples/pick_list.xl) | 使用系统浏览器后端，核对两条逆序回复。笔已预留 3 支，笔记本缺 2 本。 |
 | 独立 WebView 2.14.0 | [出库复核单](../lib/bindings/webview/examples/dispatch_manual.xl) | 将 `XLANG_WEBVIEW_MANUAL` 指向同目录 `dispatch_manual.html` 的绝对路径，页面报告 4 号工位和三项复核内容。 |

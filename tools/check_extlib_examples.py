@@ -86,6 +86,7 @@ OFFLINE = {
         'ticket_keywords': '超温报警 / 配送站点',
         'route_rules': '冷链专线 -> 华东干线 -> 全国干线',
         'import_terms': 'Loaded 2 dispatch terms',
+        'bin_code': 'Aisle A17 slot 32, weight 17.32',
         'route_snapshot': 'Active shift kept rush orders, next shift reloaded',
         'route_terms': '冷链 / 配送 -> 冷链配送',
         'segments': 'Jieba shared segments example ok',

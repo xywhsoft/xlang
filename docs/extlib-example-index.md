@@ -1,6 +1,6 @@
 # 十五个扩展库的范例索引
 
-[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261222-89.json)覆盖 362 个范例。其中 206 个在合并目录中离线运行，另有 148 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
+[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261222-90.json)覆盖 365 个范例。其中 207 个在合并目录中离线运行，另有 150 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
 
 按包名和范例名查找源码。[运行指南](extlib-examples.md)说明如何准备候选目录与测试环境。Linux 版本和验收范围见[双平台进度](extlib-api-parity.md)。
 
@@ -56,15 +56,15 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## PostgreSQL
 
-版本 2.18.0，共 19 个范例。
+版本 2.19.0，共 20 个范例。
 
 **合并目录离线运行（2）**
 
 [result_construction](../lib/bindings/postgresql/examples/result_construction.xl)、[thread_lock](../lib/bindings/postgresql/examples/thread_lock.xl)
 
-**逐包运行（17）**
+**逐包运行（18）**
 
-[credentials](../lib/bindings/postgresql/examples/credentials.xl)、[dispatch_notice](../lib/bindings/postgresql/examples/dispatch_notice.xl)、[fast_path](../lib/bindings/postgresql/examples/fast_path.xl)、[label_attachment](../lib/bindings/postgresql/examples/label_attachment.xl)、[large_object](../lib/bindings/postgresql/examples/large_object.xl)、[legacy_copy](../lib/bindings/postgresql/examples/legacy_copy.xl)、[notices](../lib/bindings/postgresql/examples/notices.xl)、[oauth](../lib/bindings/postgresql/examples/oauth.xl)、[order_batch](../lib/bindings/postgresql/examples/order_batch.xl)、[output_trace](../lib/bindings/postgresql/examples/output_trace.xl)、[prepared_copy](../lib/bindings/postgresql/examples/prepared_copy.xl)、[probe](../lib/bindings/postgresql/examples/probe.xl)、[query](../lib/bindings/postgresql/examples/query.xl)、[receipts_csv](../lib/bindings/postgresql/examples/receipts_csv.xl)、[replenishment](../lib/bindings/postgresql/examples/replenishment.xl)、[stock_deadline](../lib/bindings/postgresql/examples/stock_deadline.xl)、[transactions](../lib/bindings/postgresql/examples/transactions.xl)
+[bin_totals](../lib/bindings/postgresql/examples/bin_totals.xl)、[credentials](../lib/bindings/postgresql/examples/credentials.xl)、[dispatch_notice](../lib/bindings/postgresql/examples/dispatch_notice.xl)、[fast_path](../lib/bindings/postgresql/examples/fast_path.xl)、[label_attachment](../lib/bindings/postgresql/examples/label_attachment.xl)、[large_object](../lib/bindings/postgresql/examples/large_object.xl)、[legacy_copy](../lib/bindings/postgresql/examples/legacy_copy.xl)、[notices](../lib/bindings/postgresql/examples/notices.xl)、[oauth](../lib/bindings/postgresql/examples/oauth.xl)、[order_batch](../lib/bindings/postgresql/examples/order_batch.xl)、[output_trace](../lib/bindings/postgresql/examples/output_trace.xl)、[prepared_copy](../lib/bindings/postgresql/examples/prepared_copy.xl)、[probe](../lib/bindings/postgresql/examples/probe.xl)、[query](../lib/bindings/postgresql/examples/query.xl)、[receipts_csv](../lib/bindings/postgresql/examples/receipts_csv.xl)、[replenishment](../lib/bindings/postgresql/examples/replenishment.xl)、[stock_deadline](../lib/bindings/postgresql/examples/stock_deadline.xl)、[transactions](../lib/bindings/postgresql/examples/transactions.xl)
 
 ## RabbitMQ
 
@@ -120,11 +120,11 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## Jieba
 
-版本 2.15.0，共 14 个范例。
+版本 2.16.0，共 15 个范例。
 
-**合并目录离线运行（14）**
+**合并目录离线运行（15）**
 
-[cut](../lib/bindings/jieba/examples/cut.xl)、[dictionary](../lib/bindings/jieba/examples/dictionary.xl)、[dictionary_review](../lib/bindings/jieba/examples/dictionary_review.xl)、[highlights](../lib/bindings/jieba/examples/highlights.xl)、[import_terms](../lib/bindings/jieba/examples/import_terms.xl)、[index_text](../lib/bindings/jieba/examples/index_text.xl)、[route_rules](../lib/bindings/jieba/examples/route_rules.xl)、[route_snapshot](../lib/bindings/jieba/examples/route_snapshot.xl)、[route_terms](../lib/bindings/jieba/examples/route_terms.xl)、[search_trace](../lib/bindings/jieba/examples/search_trace.xl)、[segments](../lib/bindings/jieba/examples/segments.xl)、[taxonomy](../lib/bindings/jieba/examples/taxonomy.xl)、[ticket_keywords](../lib/bindings/jieba/examples/ticket_keywords.xl)、[weight_update](../lib/bindings/jieba/examples/weight_update.xl)
+[bin_code](../lib/bindings/jieba/examples/bin_code.xl)、[cut](../lib/bindings/jieba/examples/cut.xl)、[dictionary](../lib/bindings/jieba/examples/dictionary.xl)、[dictionary_review](../lib/bindings/jieba/examples/dictionary_review.xl)、[highlights](../lib/bindings/jieba/examples/highlights.xl)、[import_terms](../lib/bindings/jieba/examples/import_terms.xl)、[index_text](../lib/bindings/jieba/examples/index_text.xl)、[route_rules](../lib/bindings/jieba/examples/route_rules.xl)、[route_snapshot](../lib/bindings/jieba/examples/route_snapshot.xl)、[route_terms](../lib/bindings/jieba/examples/route_terms.xl)、[search_trace](../lib/bindings/jieba/examples/search_trace.xl)、[segments](../lib/bindings/jieba/examples/segments.xl)、[taxonomy](../lib/bindings/jieba/examples/taxonomy.xl)、[ticket_keywords](../lib/bindings/jieba/examples/ticket_keywords.xl)、[weight_update](../lib/bindings/jieba/examples/weight_update.xl)
 
 ## PDFio
 
@@ -136,11 +136,11 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## Sciter
 
-版本 2.31.0，共 31 个范例。
+版本 2.32.0，共 32 个范例。
 
-**逐包运行（31）**
+**逐包运行（32）**
 
-[bin_hint](../lib/bindings/sciter/examples/bin_hint.xl)、[checklist](../lib/bindings/sciter/examples/checklist.xl)、[delivery_quote](../lib/bindings/sciter/examples/delivery_quote.xl)、[dispatch_form](../lib/bindings/sciter/examples/dispatch_form.xl)、[dom](../lib/bindings/sciter/examples/dom.xl)、[dom_attributes](../lib/bindings/sciter/examples/dom_attributes.xl)、[dom_events](../lib/bindings/sciter/examples/dom_events.xl)、[dom_layout](../lib/bindings/sciter/examples/dom_layout.xl)、[dom_selectors](../lib/bindings/sciter/examples/dom_selectors.xl)、[dom_tree](../lib/bindings/sciter/examples/dom_tree.xl)、[enumeration](../lib/bindings/sciter/examples/enumeration.xl)、[functor_release](../lib/bindings/sciter/examples/functor_release.xl)、[icon_catalog](../lib/bindings/sciter/examples/icon_catalog.xl)、[invoke](../lib/bindings/sciter/examples/invoke.xl)、[native_functor](../lib/bindings/sciter/examples/native_functor.xl)、[order_quote](../lib/bindings/sciter/examples/order_quote.xl)、[parts_link](../lib/bindings/sciter/examples/parts_link.xl)、[reorder](../lib/bindings/sciter/examples/reorder.xl)、[resource_loader](../lib/bindings/sciter/examples/resource_loader.xl)、[shipping_label](../lib/bindings/sciter/examples/shipping_label.xl)、[shipping_queue](../lib/bindings/sciter/examples/shipping_queue.xl)、[stock_bundle](../lib/bindings/sciter/examples/stock_bundle.xl)、[stock_card](../lib/bindings/sciter/examples/stock_card.xl)、[stock_chart](../lib/bindings/sciter/examples/stock_chart.xl)、[stock_selection](../lib/bindings/sciter/examples/stock_selection.xl)、[stock_warning](../lib/bindings/sciter/examples/stock_warning.xl)、[trend_chart](../lib/bindings/sciter/examples/trend_chart.xl)、[value_mutation](../lib/bindings/sciter/examples/value_mutation.xl)、[values](../lib/bindings/sciter/examples/values.xl)、[window](../lib/bindings/sciter/examples/window.xl)、[window_configuration](../lib/bindings/sciter/examples/window_configuration.xl)
+[bin_hint](../lib/bindings/sciter/examples/bin_hint.xl)、[checklist](../lib/bindings/sciter/examples/checklist.xl)、[delivery_quote](../lib/bindings/sciter/examples/delivery_quote.xl)、[dispatch_form](../lib/bindings/sciter/examples/dispatch_form.xl)、[dom](../lib/bindings/sciter/examples/dom.xl)、[dom_attributes](../lib/bindings/sciter/examples/dom_attributes.xl)、[dom_events](../lib/bindings/sciter/examples/dom_events.xl)、[dom_layout](../lib/bindings/sciter/examples/dom_layout.xl)、[dom_selectors](../lib/bindings/sciter/examples/dom_selectors.xl)、[dom_tree](../lib/bindings/sciter/examples/dom_tree.xl)、[enumeration](../lib/bindings/sciter/examples/enumeration.xl)、[functor_release](../lib/bindings/sciter/examples/functor_release.xl)、[icon_catalog](../lib/bindings/sciter/examples/icon_catalog.xl)、[invoke](../lib/bindings/sciter/examples/invoke.xl)、[native_functor](../lib/bindings/sciter/examples/native_functor.xl)、[order_quote](../lib/bindings/sciter/examples/order_quote.xl)、[parts_link](../lib/bindings/sciter/examples/parts_link.xl)、[reorder](../lib/bindings/sciter/examples/reorder.xl)、[resource_loader](../lib/bindings/sciter/examples/resource_loader.xl)、[scan_counter](../lib/bindings/sciter/examples/scan_counter.xl)、[shipping_label](../lib/bindings/sciter/examples/shipping_label.xl)、[shipping_queue](../lib/bindings/sciter/examples/shipping_queue.xl)、[stock_bundle](../lib/bindings/sciter/examples/stock_bundle.xl)、[stock_card](../lib/bindings/sciter/examples/stock_card.xl)、[stock_chart](../lib/bindings/sciter/examples/stock_chart.xl)、[stock_selection](../lib/bindings/sciter/examples/stock_selection.xl)、[stock_warning](../lib/bindings/sciter/examples/stock_warning.xl)、[trend_chart](../lib/bindings/sciter/examples/trend_chart.xl)、[value_mutation](../lib/bindings/sciter/examples/value_mutation.xl)、[values](../lib/bindings/sciter/examples/values.xl)、[window](../lib/bindings/sciter/examples/window.xl)、[window_configuration](../lib/bindings/sciter/examples/window_configuration.xl)
 
 ## 独立 WebView
 
