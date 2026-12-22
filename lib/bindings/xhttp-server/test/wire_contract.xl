@@ -10,6 +10,10 @@ class State
     server.HttpEndpoint? expired = null
     server.HttpNetwork? network = null
     server.HttpConnectionInfo? info = null
+    server.HttpServerWorker? worker = null
+    server.HttpServerTransport? stream = null
+    server.HttpWorkerStats workerStats
+    server.HttpTcpStats tcpStats
 end
 
 func checkAddress(server.HttpConnection connection, State state)
@@ -18,7 +22,22 @@ func checkAddress(server.HttpConnection connection, State state)
     assert worker.current and worker.index == 0
     auto stream = connection.tcp()
     if stream == null then throw RuntimeError "no transport" end
-    auto available = stream.available
+    assert stream.state == server.XNET_STREAM_OPEN and stream.error() == null
+    assert stream.localAddress().Port == connection.localAddress().Port
+    assert stream.remoteAddress().Port == connection.remoteAddress().Port
+    assert stream.writable <= stream.writeLimit and stream.pending <= stream.writeLimit
+    auto tcp = stream.stats()
+    assert tcp.ReceivedBytes > uint64(0) and tcp.State == stream.state
+    assert tcp.BufferedBytes == stream.available and tcp.QueuedBytes == stream.pending
+    assert not tcp.WriteEnded and tcp.QueuedBytes <= tcp.PeakQueuedBytes
+    auto current = worker.stats()
+    assert current.WaitErrors == uint64(0) and current.TimerErrors == uint64(0)
+    state.worker = worker
+    state.stream = stream
+    state.workerStats = connection.workerStats()
+    state.tcpStats = connection.tcpStats()
+    assert state.tcpStats.ReceivedBytes == tcp.ReceivedBytes
+    assert state.workerStats.LastWaitError == current.LastWaitError
     assert connection.withLocal(func(server.HttpEndpoint endpoint) as bool
         assert endpoint.family == 4 and endpoint.port != 0 and endpoint.scope == 0
         return (endpoint.ip() ?? b"") == b"\x7f\x00\x00\x01"
@@ -221,6 +240,32 @@ func exercise(NetEngine engine, State state)
     end
 end
 
+func expiredViews(State state)
+    auto worker = state.worker
+    auto stream = state.stream
+    if worker == null then throw RuntimeError "missing worker" end
+    if stream == null then throw RuntimeError "missing stream" end
+    int rejected = 0
+    try
+        auto invalidWorker = worker.stats()
+    catch Error
+        rejected += 1
+    end
+    try
+        auto invalidStream = stream.stats()
+    catch Error
+        rejected += 1
+    end
+    try
+        auto invalidAddress = stream.remoteAddress()
+    catch Error
+        rejected += 1
+    end
+    assert rejected == 3
+    assert state.workerStats.WaitErrors == uint64(0)
+    assert state.tcpStats.State == server.XNET_STREAM_OPEN and state.tcpStats.ReceivedBytes > uint64(0)
+end
+
 func main(...) as int
     auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
     engine.start()
@@ -252,6 +297,7 @@ func main(...) as int
         engine.close()
         assert engine.wait(10000)
     end
+    expiredViews(state)
     println("xhttp-server connection views, raw response transfers and informational replies passed")
     return 0
 end

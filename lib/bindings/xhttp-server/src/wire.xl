@@ -58,16 +58,75 @@ export extern "xnetserver*" class HttpNetworkRef @header("xlang_http_wire.h") @l
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
+export const c_uint XNET_STREAM_CONNECTING = 0
+export const c_uint XNET_STREAM_OPEN = 1
+export const c_uint XNET_STREAM_CLOSING = 2
+export const c_uint XNET_STREAM_CLOSED = 3
+export const c_uint XTLS_STREAM_CONNECTING = 0
+export const c_uint XTLS_STREAM_HANDSHAKE = 1
+export const c_uint XTLS_STREAM_OPEN = 2
+export const c_uint XTLS_STREAM_CLOSING = 3
+export const c_uint XTLS_STREAM_CLOSED = 4
+export const c_uint XTLS_STREAM_FAILED = 5
+
+export extern "XL6HttpServerWorkerStats" struct HttpWorkerStats @header("xlang_http_wire.h")
+    uint64 PostsAccepted
+    uint64 PostsRejected
+    uint64 PostsExecuted
+    uint64 TimersAccepted
+    uint64 TimersRejected
+    uint64 TimersFired
+    uint64 TimersCancelled
+    uint64 TimersClosed
+    uint64 TimerErrors
+    uint64 Events
+    uint64 WaitErrors
+    uint64 WakeErrors
+    uint64 ShutdownStalls
+    c_uint LastWaitError
+    c_int LastWaitSystemCode
+    uint64 NodeCacheHits
+    uint64 NodeCacheMisses
+    c_size PendingCommands
+    c_size ActiveTimers
+    c_size NodeCachedBytes
+end
+
+export extern "xnetstreamstats" struct HttpTcpStats @header("xlang_http_wire.h")
+    c_uint State
+    uint64 ReceivedBytes
+    uint64 SentBytes
+    uint64 ReadEvents
+    uint64 WriteEvents
+    uint64 SendRejected
+    c_size BufferedBytes
+    c_size QueuedBytes
+    c_size PeakQueuedBytes
+    bool ReadPaused
+    bool ReadBlocked
+    bool ReadEnded
+    bool WriteEnded
+    bool WriteBackpressured
+end
+
 export extern "const xnetworker*" class HttpServerWorker @header("xlang_http_wire.h") @lifetime("callback")
     native point handle
     extern "xrtNetWorkerIndex" @no_raise get index() as c_uint
     extern "xrtNetWorkerIsCurrent" @no_raise get current() as bool
+    extern "xl6HttpWorkerStats" @no_raise @c_output(1,0) func stats() as HttpWorkerStats
 end
 
 export extern "const xnetstream*" class HttpServerTransport @header("xlang_http_wire.h") @lifetime("callback")
     native point handle
     extern "xrtNetStreamState" @no_raise get state() as c_uint
     extern "xrtNetStreamAvailable" @no_raise get available() as c_size
+    extern "xrtNetStreamPending" @no_raise get pending() as c_size
+    extern "xrtNetStreamWritable" @no_raise get writable() as c_size
+    extern "xrtNetStreamWriteLimit" @no_raise get writeLimit() as c_size
+    extern "xrtNetStreamError" @no_raise @c_result("scope_view",0) func error() as HttpServiceError?
+    extern "xl6HttpTcpStats" @no_raise @c_output(1,0) func stats() as HttpTcpStats
+    extern "xl6HttpTcpLocal" @no_raise @c_output(1,0) func localAddress() as HttpAddress
+    extern "xl6HttpTcpRemote" @no_raise @c_output(1,0) func remoteAddress() as HttpAddress
 end
 
 extern "xrtHttpConnDestroy" @header("xlang_http_wire.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpConnectionRef(HttpConnectionRef connection)

@@ -411,6 +411,8 @@ export extern "xhttpconn*" class HttpConnection @header("xlang_http_service.h") 
     native point handle
     extern "xl6HttpConnectionRetain" @header("xlang_http_wire.h") @no_raise @c_result("owned_view") @factory(1,0,_dropHttpConnectionRef) func retain() as HttpConnectionRef
     extern "xl6HttpConnectionCapture" @header("xlang_http_wire.h") @no_raise func retainInto(HttpConnectionSlot slot) as bool
+    extern "xl6HttpConnectionWorkerStats" @header("xlang_http_wire.h") @no_raise @c_const(0) @c_output(1,0) func workerStats() as HttpWorkerStats
+    extern "xl6HttpConnectionTcpStats" @header("xlang_http_wire.h") @no_raise @c_output(1,0) func tcpStats() as HttpTcpStats
     extern "xl6HttpWorker" @header("xlang_http_wire.h") @no_raise @c_const(0) @c_result("scope_view",0) func worker() as HttpServerWorker
     extern "xl6HttpTcp" @header("xlang_http_wire.h") @no_raise @c_result("scope_view",0) func tcp() as HttpServerTransport?
     extern "xl6HttpLocalAddress" @header("xlang_http_wire.h") @no_raise @c_const(0) @c_output(1,0) func localAddress() as HttpAddress
@@ -459,6 +461,10 @@ end
 
 export extern "xtlsstream*" class HttpTlsStreamView @header("xlang_http_service.h") @lifetime("callback")
     native point handle
+    extern "xrtTlsStreamState" @no_raise @c_const(0) get state() as c_uint
+    extern "xrtTlsStreamAvailable" @no_raise @c_const(0) get available() as c_size
+    extern "xrtTlsStreamPending" @no_raise @c_const(0) get pending() as c_size
+    extern "xrtTlsStreamError" @no_raise @c_const(0) @c_result("scope_view",0) func error() as HttpServiceError?
     extern "xl6HttpServiceTlsProtocol" @no_raise @c_result("bytes_view") func protocol() as bytes?
     extern "xl6HttpServiceTlsVersion" @no_raise get version() as c_uint
     extern "xl6HttpServiceTlsCipher" @no_raise get cipher() as c_uint

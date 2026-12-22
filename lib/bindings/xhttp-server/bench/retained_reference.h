@@ -15,5 +15,6 @@ bool retainedBenchError(const xhttpconn*, int);
 bool retainedBenchHealthy(const xhttpserver*, int);
 bool retainedBenchLocal(const xhttpserver*, int);
 bool retainedBenchNetwork(xhttpserver*, xnetserver*, int, bool);
+bool retainedBenchTransport(xhttpconn*, int, bool);
 
 #endif

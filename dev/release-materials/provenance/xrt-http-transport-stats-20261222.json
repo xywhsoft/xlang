@@ -1,0 +1,375 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "lockNote": "The isolated tests also contain a separate pending XWORK change. Only its entry was kept at the preceding XWORK version for this commit.",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/src/server.xl": "4368950e19b0759407aa463392f988f5c1d275d8fbcd7ef4ff4a629ed20dfd17",
+    "lib/bindings/xhttp-server/src/wire.xl": "04033362c65f1516aaf8d89ecb1377b12a16439544c5c36e1fa5b797fb97e4f0",
+    "lib/bindings/xhttp-server/include/xlang_http_wire.h": "1cd9bccd8d3f95331fc5cbcc6d5ffca6dc67dd4f6bba6be12565bfa9e53206aa",
+    "lib/bindings/xhttp-server/examples/request_transport.xl": "23776312ad08f806f51d9b376cd6b3921931d847c925b10515a8d72935b6eb38",
+    "lib/bindings/xhttp-server/test/wire_contract.xl": "fecba5d1ab266c0e89a2a3b687d2f83e7f23785b600d602f7923c2b6f4292d03",
+    "lib/bindings/xhttp-server/test/service_tls_contract.xl": "66ab1114c6b781692617821ea28c1c941d0ff9b0eac344cb1f5e32b9e4058a0e",
+    "lib/bindings/xhttp-server/bench/transport_workload.xl": "e4c5bc607154b8cb76ef936949ff3ce1f3ac1bf5b1594791bf24e55870730b5f",
+    "lib/bindings/xhttp-server/bench/retained_reference.h": "e99071dd033ce41ec1b8dfbe796fd0c2813106f3acf09a704e8838246ddcd156",
+    "lib/bindings/xhttp-server/bench/retained_reference.c": "903e49430e76a57440d2ca2d57926a22b77fb665001ed3a5ce692c7ea99ff194",
+    "lib/bindings/xhttp-server/README.md": "1adeca73de2ca062c3cafa2e748c3e12feec58d0c315870f2b8e9b3464f29810",
+    "tools/check_xhttp_server.py": "7cea9c71c9d0ab952f46a62149db26dafec645b1ac47463583c469b31fca0d79",
+    "tools/check_xhttp_server_bench.py": "e3e72721c95609d0a52d89b85faeabbf8afccc79c7c87d2320af2edf51729577",
+    "tools/check_xhttp_server_surface.py": "a0425f1c81dd7f80815f70be0735336921c836791ec227e68e1ebf9b6e5e9471",
+    "tools/test_check_xhttp_server_surface.py": "b7995fffcd0484bfe51e3ce294c4565e5bca3cd54a2239bcb77c3e427ad4ac55",
+    "dev/extlibs/portable.lock.json": "7daafc6dab1ac5e9dacb5d6ab4d3a9a7a4b8aa5220c8b15916033093c5c04582"
+  },
+  "combinedCheck": {
+    "fixtureSha256": "f94af9c2c4800c0e5f7434238061bfac06ff34917c26243ffb1b3fe5194c23f0",
+    "compilerSha256": "3ab4ef54bb176b27321bbc5d75cbd9916968bfe7ea5f0df8b71cb06d6100c162",
+    "inputsBeforeAlias": {
+      "lib/bindings/xhttp-server/src/wire.xl": "06cea682c2071d32a0c216351d72cd88bf82dcaded8242573c118fdca1ae439a",
+      "lib/bindings/xhttp-server/include/xlang_http_wire.h": "2437a2832f997d73eadf7e5d17d04d7b199295ed478313875f386f37e5640e7c",
+      "tools/check_xhttp_server_surface.py": "613d04bdda928f760994838075543be1b67ca854be689c7e3879378f84dddb0c",
+      "tools/test_check_xhttp_server_surface.py": "11d90ceb62393fe18f9f6481a1591190d26992cd68c6a509a17b6fd301b425c4",
+      "dev/extlibs/portable.lock.json": "5e9f7aa051782a39ddea4d8378e8c112c4ee48631fec63e97535962735d38f95"
+    },
+    "serverBindingSha256": "e2f9b714fcf9bdc10385d4ed921454054b407e47c09c528db55b682bfd2d02c9",
+    "scope": "Original measurements predate the shared HTTP worker stats naming fix. This source includes the server C typedef alias, with no changes to native layout. Rechecked the server surface and combined source imports with this exact lock on Windows.",
+    "committedLockChecked": "7daafc6dab1ac5e9dacb5d6ab4d3a9a7a4b8aa5220c8b15916033093c5c04582"
+  },
+  "surface": {
+    "summary": {
+      "equivalent": 8,
+      "internal": 3,
+      "limited": 19,
+      "mapped": 111
+    },
+    "negative": 17,
+    "unitTests": 40,
+    "functions": {
+      "xrtHttpConnWorker": {
+        "members": [
+          "HttpConnection.worker",
+          "HttpConnection.workerStats"
+        ],
+        "scope": "Worker index, current-thread check and statistics. No command or timer submission.",
+        "status": "limited"
+      },
+      "xrtHttpConnTcp": {
+        "members": [
+          "HttpConnection.tcp",
+          "HttpConnection.tcpStats"
+        ],
+        "scope": "Read-only stream observations, addresses and statistics. HTTP retains transport control.",
+        "status": "limited"
+      },
+      "xrtHttpConnTls": {
+        "members": [
+          "HttpConnection.tls"
+        ],
+        "scope": "Read-only session, state, buffering and error observations.",
+        "status": "limited"
+      }
+    }
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "65abaae406073f07d474c3f545eb3d9c201e27475560462a5bcf973b56e31f4b"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "0a5a59bd5909c576beba4388307dd4b7f79f14baa47c0de9e487b4224887ba7d",
+          "static": "1080de2e48cc34b189b3c0734250804955c69be30cea98c477809c72b40655c3"
+        },
+        "xhttp-server": {
+          "dynamic": "295c57454fd0cbcfa9bd4ec9248a225d30322387f6efd23ff33d5d815e24f206",
+          "static": "0cc3c4234a0aea06bc9fa9f63fd6b57de01ecdb7fa236b5beb1e536b381d6584"
+        }
+      },
+      "plain": {}
+    },
+    "moduleSha256": {
+      "static": "8ea4669ef01840f974a5636705f4b069fd330d80f70e3bcdf821e2e4ab0540e5",
+      "dynamic": "288b702bc8ea880dd568a626d16b577cffb69e99caba4bfa3b21555df556b1c5"
+    },
+    "sharedCalls": 4,
+    "jit": 12,
+    "standalone": 12,
+    "pairs": 9,
+    "warmCalls": 1000,
+    "steady": {
+      "static": {
+        "worker": {
+          "c": [
+            0.4228,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            0.6332,
+            0.0,
+            0.0
+          ]
+        },
+        "worker-view": {
+          "c": [
+            0.4098,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            1.0166,
+            0.0,
+            0.0
+          ]
+        },
+        "tcp": {
+          "c": [
+            0.3019,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            0.4901,
+            0.0,
+            0.0
+          ]
+        },
+        "tcp-view": {
+          "c": [
+            0.3002,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            0.9045,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "worker": {
+          "c": [
+            0.4076,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            0.6297,
+            0.0,
+            0.0
+          ]
+        },
+        "worker-view": {
+          "c": [
+            0.3908,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            1.0034,
+            0.0,
+            0.0
+          ]
+        },
+        "tcp": {
+          "c": [
+            0.3112,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            0.5,
+            0.0,
+            0.0
+          ]
+        },
+        "tcp-view": {
+          "c": [
+            0.3169,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            0.8906,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "cde5f19a160995e5e8539dccc050582260a718edf846f7787cf1b26f7fb87425",
+      "libxl.so": "0295f6dacde5e818e50921d090d657541dbfb93abc25ecb48bdf06f2eb2ea31a"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+          "static": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+        },
+        "xhttp-server": {
+          "dynamic": "4a09113d80971bb363dfa32b97b783738ad255e60e36da0cd9e04434cb5bb0fe",
+          "static": "426eaee5259ba9ea433f57671dfd8d4faa4c505c64ce39a073fe8388fb6b9912"
+        }
+      },
+      "plain": {}
+    },
+    "moduleSha256": {
+      "static": "eb29a70e664d031cda701b0dda23b26e1e68dfe817b038b8430845853057f529",
+      "dynamic": "9a54bd595d87e62ea83e0be73ec41bd4eb2523895dd78df0e9b73c45f0db982d"
+    },
+    "sharedCalls": 4,
+    "jit": 12,
+    "standalone": 12,
+    "pairs": 5,
+    "warmCalls": 1000,
+    "steady": {
+      "static": {
+        "worker": {
+          "c": [
+            8.2806,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            11.1316,
+            0.0,
+            0.0
+          ]
+        },
+        "worker-view": {
+          "c": [
+            7.5455,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            16.0058,
+            0.0,
+            0.0
+          ]
+        },
+        "tcp": {
+          "c": [
+            5.4605,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            7.7369,
+            0.0,
+            0.0
+          ]
+        },
+        "tcp-view": {
+          "c": [
+            5.7699,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            14.8198,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "worker": {
+          "c": [
+            7.1503,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            9.5062,
+            0.0,
+            0.0
+          ]
+        },
+        "worker-view": {
+          "c": [
+            6.7881,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            16.9702,
+            0.0,
+            0.0
+          ]
+        },
+        "tcp": {
+          "c": [
+            6.2055,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            9.2887,
+            0.0,
+            0.0
+          ]
+        },
+        "tcp-view": {
+          "c": [
+            6.3888,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            17.5912,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "scope": "Read-only worker and TCP snapshots, borrowed stream addresses, error and TLS observations under direct and routed HTTPS. Expired views rejected and copied snapshots usable after closing the server. Warm medians per call in microseconds, XRT allocations and reallocations. Linux x86_64 under QEMU.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "aliases280/264/dev/extlibs/portable.lock.json": "977a623f0ff618740871fc17743ad9efbee7d2e5d6c463af1a4bcfa996b793d8",
+    "aliases280/aliases.json": "7644f458feacf54e841c618e82fc4654366d6fa0a639dd85c6aa0b15aaebc125",
+    "aliases280/steps2.log": "8f5ff617ef7bb84bea3e375d62b2928e657631d5059236f3fac58a604f4e2a94",
+    "aliases280/suite264/report.json": "3d6367425275ceda6d2341ed8c4181f5d35fdad3cf421c4f96492463faacbced",
+    "guest264/boot.py": "82fb04f4ead44faf1bd7641d02f7f91c9c166c04cb325f1fd1f80d1bc850a2f3",
+    "guest264/image.log": "ea49317210dde32e4fc8ea34d13e277f94a3b648bc4f37e1cd8ad9c199462f5f",
+    "guest264/image.py": "e831a22a01650cec8927e684195d7f1871fd77f448da9dcf67280f7c860472cc",
+    "guest264/qualify.py": "f90e2c9c8da1fbbfc509eb15211287a95f14b0b24d351b21eeed9f51433a78fe",
+    "guest264/vm.log": "c53ae6a38bf16aeb7a435dd7e71bd9fd1947bd16024807f2ea433b8fce1ca0df",
+    "order286/264/portable.lock.json": "7daafc6dab1ac5e9dacb5d6ab4d3a9a7a4b8aa5220c8b15916033093c5c04582",
+    "order286/check1.log": "9f2a59a60e65fbcd5a3e1b7248adf92890ce3a32b19e43fb4751c2657196de13",
+    "worker264/audit1/report.json": "b558cb7d5e6ab7a1c8ece477bd909588bbbddcdb958939487657cc0d16f68f27",
+    "worker264/bench1-dynamic/tcp/report.json": "9a96a2eb1c6222e50a13b5dfd3b924ec467921a75bbc570b126bb8d8a71b05ca",
+    "worker264/bench1-dynamic/tcp/samples.jsonl": "4b75c5d513b5c8d920f653aeb5312458387fd42e1e99b9805c18027f90d4ddbb",
+    "worker264/bench1-dynamic/tcp-view/report.json": "944293e88ac5a792804480a5065e8cd5fc06e0975a5c9cfbfc46aded091bd0fc",
+    "worker264/bench1-dynamic/tcp-view/samples.jsonl": "615d3aa2aa09ed5b0ccbd680f079651ac5e785b33da4cf3d4573d346c3881243",
+    "worker264/bench1-dynamic/worker/report.json": "dfc34dedc1c864f379cc5946cdf0021fd085353d045a87e8fb4c6f49e64a90da",
+    "worker264/bench1-dynamic/worker/samples.jsonl": "a69fa2bac3d80f9906f98e9b6f82d6ae689bf185b82235ddf0a2c934eb6f26a7",
+    "worker264/bench1-dynamic/worker-view/report.json": "ee0b43fbd9b2c07b3be29279ba4073a9c4d993078951609596e16086f265e316",
+    "worker264/bench1-dynamic/worker-view/samples.jsonl": "848d192828852f70e5219da6342e12741b7dbd217a49a2f76dcd74a0bbdbfdb2",
+    "worker264/bench1-static/tcp/report.json": "14f142b1ceb2e126a96df96d7337617d0bd82ce2d241e01da43b05c96c4f06b3",
+    "worker264/bench1-static/tcp/samples.jsonl": "acdf1bec7eb57c0994d7083524b124b65323168c5be2f4ff7d0cbf10c8c77785",
+    "worker264/bench1-static/tcp-view/report.json": "cdd3d214c2108ae809bff7b85763072171ccf25390de453d6531990e174edfe9",
+    "worker264/bench1-static/tcp-view/samples.jsonl": "aaa5bf00f7e0c8cf88dfc9add924526d5c2fb0bf7caa1543291eae1f55587c2d",
+    "worker264/bench1-static/worker/report.json": "ba91bd859c622b5443ed5583c22295a3e7c71a2ecd41d772935afcd80e02a6a1",
+    "worker264/bench1-static/worker/samples.jsonl": "d2256d40ce7cdacb6460a28efb386b713c9de9acb88d6754bb24958cf1e06085",
+    "worker264/bench1-static/worker-view/report.json": "f329e82a0dc99b9a87fd157a081d6b03ba862e54ca5c399124ab7839e13078a6",
+    "worker264/bench1-static/worker-view/samples.jsonl": "30aa287828e7c3e15c8361751eb18998d2c465afbd91081a4ed5a862dda4b28f",
+    "worker264/checks1/native/report.json": "d0ff4b23ac42dcc78596d7afd11740669e3209033804ef48b308576d0bdcf787",
+    "worker264/checks1/plain/report.json": "3cd63d39c64dce4f5a94ceab9c5e03c7f619b2cda286e7d10169cc2285098be4",
+    "worker264/checks1.log": "6f8b3fd594da3e6d622a775399bf5da1391c165870edeb2753290ed4035d187c",
+    "worker264/module1/report.json": "cfb3847d373ce6f621094e70cb4a11178bec01425103361712f0f873cc2432e2",
+    "worker264/run.py": "abcc0861f7e14201096ea3b49ef5b07ec90f885bacc41cd503a50628dff30c7b",
+    "worker264/unit1.log": "1794da1a524ae7ba3eeca1641a2e1dd9005626aef4ee5dbacddeb7a9572a0406"
+  }
+}

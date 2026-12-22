@@ -92,3 +92,23 @@ bool retainedBenchNetwork(xhttpserver* service, xnetserver* net, int n, bool acq
     }
     return true;
 }
+
+bool retainedBenchTransport(xhttpconn* conn, int n, bool tcp)
+{
+    if (tcp) {
+        for (int i = 0; i < n; ++i) {
+            const xnetstream* stream = xrtHttpConnTcp(conn);
+            xnetstreamstats stats;
+            if (!stream || !xrtNetStreamStats(stream, &stats)
+                    || stats.State != XNET_STREAM_OPEN || stats.ReceivedBytes != 54)
+                return false;
+        }
+    } else {
+        for (int i = 0; i < n; ++i) {
+            xnetworkerstats stats;
+            if (!xrtNetWorkerStats(xrtHttpConnWorker(conn), &stats) || stats.WaitErrors || stats.TimerErrors)
+                return false;
+        }
+    }
+    return true;
+}

@@ -1,0 +1,57 @@
+// 在 SDK 根目录运行 ./xl run extlibs/xhttp-server/examples/request_transport.xl
+// 用一条本机请求区分 TCP 字节数和 HTTP 请求数。
+import "xhttp-server" as http
+
+class Sample
+    http.HttpTcpStats tcp
+    http.HttpWorkerStats worker
+end
+
+func collect(NetEngine engine, Sample sample)
+    auto service = http.HttpServer.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(),
+        func(http.HttpServerControl runtime, http.HttpConnection conn, http.HttpRequestView request)
+            // 统计按值复制，可在回调外读取。
+            sample.tcp = conn.tcpStats()
+            sample.worker = conn.workerStats()
+            assert conn.reply(200, "text/plain", b"ok") == http.XNET_RESULT_OK
+        end)
+    try
+        auto client = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+        try
+            assert client.send(b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n") == NetStatus.ok
+            auto wire = Buffer()
+            while not string.contains(wire.text(), "\r\n\r\nok")
+                auto part = client.recv(128, 5000)
+                assert part.length > 0 and wire.append(part)
+            end
+        finally
+            client.close()
+        end
+    finally
+        assert service.drain()
+        auto done = service.waitAsync()
+        try
+            assert done.waitFor(10000) == http.XWAIT_OK
+            done.raiseCause()
+            println("requests", service.stats().Requests)
+        finally
+            done.close()
+            service.close()
+        end
+    end
+end
+
+func main(...) as int
+    auto sample = Sample()
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        collect(engine, sample)
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("received", sample.tcp.ReceivedBytes)
+    println("wait errors", sample.worker.WaitErrors)
+    return 0
+end

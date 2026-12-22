@@ -180,9 +180,11 @@ LIMITED = {
     "ConnRespondRawRefs": ("respondRawRefs HttpConnection.respondRawParts",
                           "Ordered bytes or header with a body range. Custom release functions are not exposed."),
     "ConnRespondRawTake": ("HttpConnection.respondRawTake", "Transfers a Buffer allocation only on acceptance."),
-    "ConnTcp": ("HttpConnection.tcp", "Nullable scoped transport observations."),
-    "ConnWorker": ("HttpConnection.worker", "Scoped worker index and current-thread check."),
-    "ConnTls": ("HttpConnection.tls", "Callback-only stream view for protocol, version and cipher."),
+    "ConnTcp": ("HttpConnection.tcp HttpConnection.tcpStats",
+                "Read-only stream observations, addresses and statistics. HTTP retains transport control."),
+    "ConnWorker": ("HttpConnection.worker HttpConnection.workerStats",
+                   "Worker index, current-thread check and statistics. No command or timer submission."),
+    "ConnTls": ("HttpConnection.tls", "Read-only session, state, buffering and error observations."),
 }
 INTERNAL = {
     "ServerEventsInit": ("HttpServer.start HttpServer.startTls", "Initializes the service callback table."),
@@ -331,7 +333,8 @@ def language_functions(functions, sources, implementation):
 def network_aliases(sources):
     for header, native, record in (
             ("service", "xnetstreamconfig", "XL6HttpServerStreamConfig"),
-            ("wire", "xnetaddr", "XL6HttpServerAddress")):
+            ("wire", "xnetaddr", "XL6HttpServerAddress"),
+            ("wire", "xnetworkerstats", "XL6HttpServerWorkerStats")):
         if f"typedef {native} {record};" not in sources[f"include/xlang_http_{header}.h"].splitlines():
             raise ValueError(f"check server network alias {record}")
     if 'extern "XL6HttpServerAddress" struct HttpAddress ' not in sources["src/wire.xl"]:
@@ -356,6 +359,19 @@ def listener_fields(xl):
     listener_overloads(xl)
     # These records come from the core SDK and the adapter, outside the extension inventory.
     records = {
+        ("XL6HttpServerWorkerStats", "HttpWorkerStats"): (
+            "uint64 PostsAccepted", "uint64 PostsRejected", "uint64 PostsExecuted",
+            "uint64 TimersAccepted", "uint64 TimersRejected", "uint64 TimersFired",
+            "uint64 TimersCancelled", "uint64 TimersClosed", "uint64 TimerErrors",
+            "uint64 Events", "uint64 WaitErrors", "uint64 WakeErrors", "uint64 ShutdownStalls",
+            "c_uint LastWaitError", "c_int LastWaitSystemCode", "uint64 NodeCacheHits",
+            "uint64 NodeCacheMisses", "c_size PendingCommands", "c_size ActiveTimers",
+            "c_size NodeCachedBytes"),
+        ("xnetstreamstats", "HttpTcpStats"): (
+            "c_uint State", "uint64 ReceivedBytes", "uint64 SentBytes", "uint64 ReadEvents",
+            "uint64 WriteEvents", "uint64 SendRejected", "c_size BufferedBytes",
+            "c_size QueuedBytes", "c_size PeakQueuedBytes", "bool ReadPaused", "bool ReadBlocked",
+            "bool ReadEnded", "bool WriteEnded", "bool WriteBackpressured"),
         ("xnetserverstats", "HttpNetworkStats"): (
             "c_uint State", "uint64 Accepted", "uint64 Rejected", "uint64 Errors",
             "c_size Endpoints", "c_size Listeners", "c_size ClosedListeners",

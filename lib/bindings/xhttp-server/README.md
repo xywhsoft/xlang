@@ -114,7 +114,7 @@
 - `HttpServer.start(engine, address, config, request, shutdown)` 启动一个明文端点。由 `HttpServer.defaults()` 取得原生 HTTP 配置和毫秒超时。`localPort()` 查询实际绑定端口，`stats()` 取得原生统计快照。
 - `HttpServer.startTls(engine, address, config, context, request, shutdown)` 启动 HTTPS 端点。第二个重载在 `context` 后接收 `TlsStreamOptions`，可设置握手和关闭超时。显式 ALPN 使用 `http/1.1`；空列表保留无 ALPN 的配置。
 - `request` 在连接 Worker 执行。回调参数在回调结束时失效。`header(name)` 读取请求头，未找到时返回 `null`。缓冲请求的 `body()` 返回独立字节。`reply(status, contentType, body, headers)` 接收以空行结束的 HTTP 字段块，例如 `"Cache-Control: no-store\r\n\r\n"`。请求处理抛出错误时，绑定会尝试发送 500，连接已提交响应或无法发送时会中止连接。
-- 在请求回调内，`connection.tls()` 给出借用的 TLS 流视图。可读取协商后的版本、密码套件和 ALPN。服务器保留原生握手配置；证书选择器与会话票据查询的调用状态随服务器关停释放。
+- 在请求回调内，`connection.tls()` 给出借用的 TLS 流视图。可读取协商后的版本、密码套件和 ALPN，也可查看 TLS 状态、可读字节数、待发字节数和错误。服务器保留原生握手配置；证书选择器与会话票据查询的调用状态随服务器关停释放。
 - 在完整请求回调中调用 `request.retain()`，直接取得 `xhttp.HttpServerRequest`。[请求保留范例](examples/retain_request.xl)在停止服务和引擎后按序读取请求头。引用保留原请求，工作线程仍可能继续写入未完成的正文和尾字段。跨线程读取前要等待请求完成，并同步发布引用。用完后调用 `close()`。
 - `connection.server().retain()` 和 `runtime.retain()` 都能在回调里取得独立的 `HttpServer`。持有 `HttpConnectionRef` 的线程可通过 `retainServer()` 取得服务。各自调用 `close()` 释放引用。
 - 接收方预先创建 `HttpRequestSlot`，处理器用 `request.retainInto(slot)` 放入一个原生请求引用。接收方用 `slot.take()` 取得 `xhttp.HttpServerRequest`，可以在服务器关闭后查询请求。空槽返回 `null`，已占用的槽保留现有请求。`tools/check_xhttp_server_bench.py --workload request` 在完整请求回调里对照直接保留与创建槽、发布和取出。两组都查询请求头数量并释放引用。
@@ -162,6 +162,13 @@
 ## 观察连接与发送响应
 
 `connection.withLocal` 和 `withRemote` 提供地址族、端口、作用域和 IP 字节。`connection.worker()`、`tcp()` 和 `service.withNetwork` 只提供当前作用域内的观察视图。需要稍后查看连接时，先在调用线程创建 `HttpConnectionSlot.open()`，在请求中调用 `connection.retainInto(slot)`。槽只接受一次移交。稍后通过 `slot.withConnection` 查看状态、端点、统计和错误，最后关闭槽。[保留连接范例](examples/retain_connection.xl)展示网络引擎关闭后的状态和地址查询。
+
+[请求与传输统计](examples/request_transport.xl)发送一条 54 字节的明文请求。引擎退出后，程序依次打印 `requests 1`、`received 54` 和 `wait errors 0`。三个数字分别来自 HTTP 服务、TCP 连接和网络工作线程。
+
+- 请求回调中，使用 `connection.tcpStats()` 取得 TCP 流的累计收发字节、缓冲区和读写状态。HTTPS 的底层计数包含握手和加密数据。长连接复用时，计数也包括此前的请求。
+- `connection.workerStats()` 返回当前工作线程的事件、计时器和队列统计，同一线程上的其他连接也会影响计数。这两个统计方法按值返回，结果可在回调结束后读取。
+- 需要同时查询地址或写入额度时，先取 `connection.tcp()` 并检查是否为 `null`。底层流只在所属线程上可见且可能已断开，此时直接调用 `tcpStats()` 会抛出异常。流视图可调用 `localAddress()`、`remoteAddress()`、`stats()` 和 `error()`，也可读取 `writeLimit`、`pending` 和 `writable`。TCP 和 TLS 返回的错误视图遵循同一回调期限。
+- [连接测试](test/wire_contract.xl)检查视图过期和统计值保存，[HTTPS 测试](test/service_tls_contract.xl)检查直连与路由服务上的两层流状态。[性能对照](bench/transport_workload.xl)比较直接读统计值和先获取视图再读统计值的耗时。
 
 需要独立持有时，可在回调中调用 `connection.retain()`，或在发布完成后调用 `slot.retain()`。空槽会抛错。`HttpConnectionRef.retain()` 会再增加一个独立引用。把同一个引用赋给其他变量只会产生别名。每个独立引用用 `close()` 释放，所有别名同时失效。要主动关闭连接，请调用 `closeConnection()` 或 `abortConnection()`。保留连接不会延长请求参数的有效期。发送回复仍需使用工作线程回调中的连接。
 

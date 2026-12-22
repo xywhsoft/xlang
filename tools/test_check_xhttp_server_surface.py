@@ -267,10 +267,15 @@ class ServiceSurfaceTests(unittest.TestCase):
 
     def test_network_aliases_preserve_native_types(self):
         network_aliases(self.sources)
-        for header, native in (("service", "xnetstreamconfig"), ("wire", "xnetaddr")):
+        for header, native in (("service", "xnetstreamconfig"), ("wire", "xnetaddr"), ("wire", "xnetworkerstats")):
             path = f"include/xlang_http_{header}.h"
             with self.subTest(header=header), self.assertRaisesRegex(ValueError, "network alias"):
                 network_aliases({**self.sources, path: self.sources[path].replace("typedef " + native, "typedef int")})
+
+    def test_worker_stats_uses_a_server_specific_c_name(self):
+        xl = language_source(self.sources)
+        with self.assertRaisesRegex(ValueError, "HttpWorkerStats"):
+            listener_fields(xl.replace('extern "XL6HttpServerWorkerStats"', 'extern "xnetworkerstats"'))
 
     def test_required_fallback(self):
         self.sources["src/server.xl"] = self.sources["src/server.xl"].replace(
@@ -299,6 +304,23 @@ class ServiceSurfaceTests(unittest.TestCase):
         self.assertIn("XNET_SERVER_CLOSED == 3", constant_probe(xl))
         with self.assertRaisesRegex(ValueError, "HttpNetworkStats"):
             listener_fields(xl.replace("c_uint AcceptWaiters", "uint64 AcceptWaiters"))
+
+    def test_request_transport_snapshots(self):
+        rows = language_functions(self.names, self.sources, self.implementation)
+        for kind in ("Tcp", "Worker"):
+            row = rows["xrtHttpConn" + kind]
+            self.assertEqual(row["status"], "limited")
+            self.assertIn("HttpConnection." + kind.lower() + "Stats", row["members"])
+        xl = language_source(self.sources)
+        fields = listener_fields(xl)
+        self.assertEqual(len(fields["HttpWorkerStats"]), 20)
+        self.assertEqual(len(fields["HttpTcpStats"]), 14)
+        self.assertIn("XTLS_STREAM_OPEN == 2", constant_probe(xl))
+        self.assertIn("XNET_STREAM_OPEN == 1", constant_probe(xl))
+        with self.assertRaisesRegex(ValueError, "HttpWorkerStats"):
+            listener_fields(xl.replace("c_int LastWaitSystemCode", "c_uint LastWaitSystemCode"))
+        with self.assertRaisesRegex(ValueError, "HttpTcpStats"):
+            listener_fields(xl.replace("bool WriteBackpressured", "c_size WriteBackpressured"))
 
     def test_listener_template_fields(self):
         xl = language_source(self.sources)

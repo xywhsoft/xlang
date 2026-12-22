@@ -123,6 +123,7 @@ def main():
                             "observe_default_reply": "404 1 1", "inspect_failure": "413 xrt.http.server 1",
                             "stream_upload": "200 received 5", "default_route": "200 home\n404 missing",
                             "listener_stats": "open 1 1\nclosed 1 0",
+                            "request_transport": "requests 1\nreceived 54\nwait errors 0",
                             "listener_options": "worker 1",
                             "retain_request": "GET 3",
                             "retain_connection": "closed endpoint 0",

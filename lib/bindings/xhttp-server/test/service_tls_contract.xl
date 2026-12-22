@@ -9,10 +9,27 @@ class Observed
     server.HttpTlsStreamView? expired = null
 end
 
+func checkTransport(server.HttpConnection connection, server.HttpTlsStreamView transport)
+    assert transport.state == server.XTLS_STREAM_OPEN and transport.error() == null
+    auto buffered = transport.available
+    auto queued = transport.pending
+    auto stream = connection.tcp()
+    if stream == null then throw RuntimeError "missing TCP transport under TLS" end
+    assert stream.error() == null and stream.state == server.XNET_STREAM_OPEN
+    auto tcp = connection.tcpStats()
+    assert tcp.ReceivedBytes > uint64(0) and tcp.SentBytes > uint64(0)
+    assert tcp.ReceivedBytes == stream.stats().ReceivedBytes
+    assert stream.localAddress().Port == connection.localAddress().Port
+    assert stream.remoteAddress().Port == connection.remoteAddress().Port
+    assert stream.pending <= stream.writeLimit and stream.writable <= stream.writeLimit
+    assert connection.worker().current and connection.workerStats().WaitErrors == uint64(0)
+end
+
 func parsedRequest(Observed observed) as server.HttpServerRequestHandler
     return func(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
         auto transport = connection.tls()
         if transport == null then throw RuntimeError "missing native TLS transport" end
+        checkTransport(connection, transport)
         assert connection.secure and connection.stats().Secure
         assert transport.version != c_uint(0) and transport.cipher != c_uint(0)
         assert (transport.protocol() ?? b"") == b"http/1.1"
@@ -131,6 +148,13 @@ func checkSelector(NetEngine engine, bool routed)
         rejected = true
     end
     assert rejected, "the TLS transport view expires with the callback"
+    rejected = false
+    try
+        auto stale = expired.state
+    catch Error
+        rejected = true
+    end
+    assert rejected
 end
 
 func seedTicket(NetEngine engine, TlsClientContext trust, Observed observed) as TlsResume
@@ -204,6 +228,7 @@ func checkTls12WithoutAlpn(NetEngine engine)
         func(server.HttpServerControl runtime, server.HttpConnection connection, server.HttpRequestView request)
             auto transport = connection.tls()
             if transport == null then throw RuntimeError "missing native TLS transport" end
+            checkTransport(connection, transport)
             assert transport.protocol() == null
             assert transport.version == c_uint(0x0303) and transport.cipher == c_uint(0xc02b)
             assert connection.reply(200, "text/plain", b"verified") == server.XNET_RESULT_OK

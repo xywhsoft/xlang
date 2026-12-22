@@ -1,0 +1,92 @@
+import "xhttp-server" as http
+
+extern "RetainedHeap" struct Heap @header("retained_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "retainedBenchHeap" @header("retained_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+extern "retainedBenchTransport" @header("retained_reference.h") @no_raise func checkC(http.HttpConnection conn, c_int n, bool tcp) as bool
+
+func measure(http.HttpConnection conn, bool native, bool tcp, bool view, int n)
+    auto before = heap()
+    c_double start = now()
+    if native then
+        assert checkC(conn, c_int(n), tcp)
+    elseif tcp and view then
+        for i in range(n)
+            auto stream = conn.tcp()
+            if stream == null then throw RuntimeError "missing transport" end
+            auto stats = stream.stats()
+            assert stats.State == http.XNET_STREAM_OPEN and stats.ReceivedBytes == uint64(54)
+        end
+    elseif tcp then
+        for i in range(n)
+            auto stats = conn.tcpStats()
+            assert stats.State == http.XNET_STREAM_OPEN and stats.ReceivedBytes == uint64(54)
+        end
+    elseif view then
+        for i in range(n)
+            auto stats = conn.worker().stats()
+            assert stats.WaitErrors == uint64(0) and stats.TimerErrors == uint64(0)
+        end
+    else
+        for i in range(n)
+            auto stats = conn.workerStats()
+            assert stats.WaitErrors == uint64(0) and stats.TimerErrors == uint64(0)
+        end
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    println(n, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func collect(NetEngine engine, bool native, bool tcp, bool view, int n)
+    auto service = http.HttpServer.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(),
+        func(http.HttpServerControl runtime, http.HttpConnection conn, http.HttpRequestView request)
+            measure(conn, native, tcp, view, 1)
+            measure(conn, native, tcp, view, n)
+            assert conn.reply(200, "text/plain", b"ok") == http.XNET_RESULT_OK
+        end)
+    try
+        auto client = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+        try
+            assert client.send(b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n") == NetStatus.ok
+            auto wire = Buffer()
+            while not string.contains(wire.text(), "\r\n\r\nok")
+                auto part = client.recv(128, 30000)
+                assert part.length > 0 and wire.append(part)
+            end
+        finally
+            client.close()
+        end
+    finally
+        assert service.drain()
+        auto done = service.waitAsync()
+        try
+            assert done.waitFor(10000) == http.XWAIT_OK
+            done.raiseCause()
+        finally
+            done.close()
+            service.close()
+        end
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    bool tcp = args[3] == "tcp" or args[3] == "tcp-view"
+    assert tcp or args[3] == "worker" or args[3] == "worker-view"
+    bool view = args[3] == "tcp-view" or args[3] == "worker-view"
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        collect(engine, args[1] == "c", tcp, view, int(args[2]))
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

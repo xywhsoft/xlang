@@ -4849,3 +4849,11 @@ Windows 静态链接用同一程序对照 11 组，每组预热后执行 5,000 �
 [监听统计范例](../lib/bindings/xhttp-server/examples/listener_stats.xl)保留一个 `HttpNetworkRef`，在 HTTP 服务与网络引擎退出后检查监听器关闭数量。调用 `retainNetwork()` 取得的是底层 TCP 服务的计数引用。它允许观察地址和统计，不能接管接受队列。只需当前统计值时，调用 `networkStats()` 即可。
 
 [网络引用验收](../dev/release-materials/provenance/xrt-http-network-reference-20261222.json)在 Windows 和 Linux x86_64 虚拟机各运行 12 次 JIT、12 次独立程序和 4 次共享模块调用，检查了模块卸载。测试覆盖内存分配失败后的重试、超出端点范围、关闭后的访问、回调内取引用以及独立释放。Windows 静态链接下重复取引用、读取统计和释放的中位耗时为 10.58 微秒，每次分配两次。直接取统计值为 2.58 微秒，复用引用为 2.24 微秒，两者均无分配。手写 C 对照分别约为 0.37 和 0.16 微秒。
+
+## 2026-12-22 HTTP 请求的传输与工作线程统计
+
+[请求统计范例](../lib/bindings/xhttp-server/examples/request_transport.xl)展示如何在处理请求时采样 TCP 和工作线程统计，等引擎停止后读取结果。流视图与错误视图只能在所属回调内使用。工作线程、TCP 和 TLS 三个入口仍归入受限映射，HTTP 保留传输控制权。
+
+[传输统计验收](../dev/release-materials/provenance/xrt-http-transport-stats-20261222.json)覆盖明文请求、直连和路由 HTTPS、视图失效与模块卸载。Windows 和 Linux x86_64 虚拟机各运行 12 次 JIT、12 次独立程序和 4 次共享模块调用。Windows 静态链接下，先获得视图再读 TCP 和工作线程统计的中位耗时分别为 0.90 和 1.02 微秒，直接读取为 0.49 和 0.63 微秒，手写 C 为 0.30 和 0.42 微秒。各组每次调用的 XRT 分配中位数均为零。
+
+上述测量使用最初的统计类型声明。提交前发现与客户端共同导入会导致类型冲突，已给服务端的 `xnetworkerstats` 增加独立 C 别名 `XL6HttpServerWorkerStats`。结构布局和 xlang 名称不变。修订后再次检查了服务端接口和全部 25 个包的联合导入。

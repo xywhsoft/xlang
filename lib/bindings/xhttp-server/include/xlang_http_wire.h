@@ -5,6 +5,7 @@
 
 /* Package-local XLIR identities with the original XRT layout. */
 typedef xnetaddr XL6HttpServerAddress;
+typedef xnetworkerstats XL6HttpServerWorkerStats;
 
 static inline const xnetworker* xl6HttpWorker(const xhttpconn* connection)
 {
@@ -14,6 +15,41 @@ static inline const xnetworker* xl6HttpWorker(const xhttpconn* connection)
 static inline const xnetstream* xl6HttpTcp(xhttpconn* connection)
 {
     return xrtHttpConnTcp(connection);
+}
+
+static inline int xl6HttpWorkerStats(const xnetworker* worker, xnetworkerstats* output)
+{
+    return xrtNetWorkerStats(worker, output) ? 0 : -1;
+}
+
+static inline int xl6HttpTcpStats(const xnetstream* stream, xnetstreamstats* output)
+{
+    return xrtNetStreamStats(stream, output) ? 0 : -1;
+}
+
+static inline int xl6HttpConnectionWorkerStats(const xhttpconn* connection, xnetworkerstats* output)
+{
+    return xl6HttpWorkerStats(xrtHttpConnWorker(connection), output);
+}
+
+static inline int xl6HttpConnectionTcpStats(xhttpconn* connection, xnetstreamstats* output)
+{
+    const xnetstream* stream = xrtHttpConnTcp(connection);
+    if (!stream) {
+        xrtSetErrorKind(XERR_STATE);
+        return -1;
+    }
+    return xl6HttpTcpStats(stream, output);
+}
+
+static inline int xl6HttpTcpLocal(const xnetstream* stream, xnetaddr* output)
+{
+    return xrtNetStreamLocal(stream, output) ? 0 : -1;
+}
+
+static inline int xl6HttpTcpRemote(const xnetstream* stream, xnetaddr* output)
+{
+    return xrtNetStreamRemote(stream, output) ? 0 : -1;
 }
 
 extern const XL6_ForeignViewDescriptorV1 xl6HttpNetworkRefPolicy;
