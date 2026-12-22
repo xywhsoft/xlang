@@ -822,7 +822,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "2c7026cee9d78074f4a58ee134f61beb2e3b2df4e7ee3aa684f88002f73b5c1a",
+      "sha256": "bf1c8dc1cf7f9c067742c60b4577d1794c082fbe6fcb358d8815e3858838c0fc",
       "version": "1.0.0"
     },
     "xrudp": {

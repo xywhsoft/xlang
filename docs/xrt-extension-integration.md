@@ -4994,3 +4994,9 @@ Windows 和 Linux x86_64 虚拟机分别运行 6 个 HTTP 应用的 JIT 和独�
 [本机回环范例](../lib/bindings/xws-client/examples/inspect_result.xl)使用 URL 同步握手。第一次取出响应后再次读取会得到空值，连接仍可取出。关闭结果后，读取 HTTP 状态码、检查子协议并发送消息。
 
 [验收记录](../dev/release-materials/provenance/xrt-ws-sync-response-20261222.json)覆盖 Windows x64 的 8 次 JIT、8 次独立运行和 4 次共享模块调用及卸载检查，包含 Future 取消和失败分支。此批尚待 Linux 复验。Windows 计数版的 7 个独立范例触达 17 个公开函数，含库内转调。
+
+## 2026-12-22 XRPC 请求收尾、错误与乱序响应
+
+[截止时间](../lib/bindings/xrpc/examples/pending_deadlines.xl)演示到期取出和未到期时清理请求。[错误分派](../lib/bindings/xrpc/examples/dispatch_errors.xl)分别演示将业务错误回复给对端、仅在本地捕获诊断。[批量响应](../lib/bindings/xrpc/examples/duplex_batch_order.xl)用原调用下标查找逆序返回的响应。通知没有响应位置。
+
+[验收记录](../dev/release-materials/provenance/xrt-rpc-dispatch-examples-20261222.json)覆盖 Windows x64 的 32 次 JIT、32 次独立运行和 4 次共享模块调用及卸载检查。此批尚待 Linux 复验。Windows 计数版运行 21 个独立范例，观察到的公开函数从 57 个增加到 63 个，含库内转调。

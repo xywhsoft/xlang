@@ -1,0 +1,43 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    auto endpoint = rpc.Duplex.open()
+    try
+        auto future = rpc.CallFuture.allocate()
+        try
+            // 中间一项是通知，不占用响应编号。
+            auto status = endpoint.batch([false, true, false], ["first", "tick", "last"],
+                ["[]", "", "[]"], -1, rpc.XRT_WAIT_FOREVER, future)
+            assert status == rpc.XRPC_DUPLEX_ACCEPTED
+            endpoint.step()
+            auto output = endpoint.next()
+            if output == null then throw RuntimeError "缺少批量请求" end
+            try
+                auto token = endpoint.selectionToken()
+                endpoint.started(token)
+                // 在内存中模拟传输层完整接收这条消息。
+                assert output.wire().contains("\"method\":\"tick\"")
+                endpoint.sent(token)
+            finally
+                output.close()
+            end
+
+            // 对端先回复最后一个请求。用原请求下标找回各自的响应位置。
+            string last = "{\"jsonrpc\":\"2.0\",\"id\":\"2\",\"result\":20}"
+            string first = "{\"jsonrpc\":\"2.0\",\"id\":\"1\",\"result\":10}"
+            assert endpoint.receive("[" + last + "," + first + "]") == rpc.XRPC_DUPLEX_ACCEPTED
+            assert future.result().Status == rpc.XRPC_CALL_BATCH_DONE
+            assert future.index(c_size(1)) == rpc.Call.noIndex()
+            println("first", int(future.index(c_size(0))), "last", int(future.index(c_size(2))))
+        finally
+            future.close()
+        end
+    finally
+        endpoint.close()
+        while not endpoint.info().Drained
+            endpoint.step()
+        end
+        endpoint.dispose()
+    end
+    return 0
+end

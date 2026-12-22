@@ -1,6 +1,6 @@
 # xrpc 的请求、响应和精确 ID
 
-这十八个例子不需要网络、服务端或外部凭据。使用 `import "xrpc" as rpc` 导入。当前候选支持 ID 比较、待处理请求登记、消息编解码、方法表、同步分派、响应接收、单次及批量调用和双向端点。
+这二十一个例子不需要网络、服务端或外部凭据。使用 `import "xrpc" as rpc` 导入。当前候选支持 ID 比较、待处理请求登记、消息编解码、方法表、同步分派、响应接收、单次及批量调用和双向端点。
 
 1. [比较 ID](examples/id_keys.xl) 分别比较数字、字符串和转义写法。预期输出为 `equal numbers true`、`same as text false`、`escaped text true`。尝试将例子里的数字换成 9007199254740992 和 9007199254740993，观察精确十进制比较。
 2. [匹配单条回复](examples/pending_reply.xl) 用数字 42 登记调用，收到 42.0 后按 ID 取出。此时旧令牌不能再次取消它。观察 `reply matched 100` 和 `still pending 0`。
@@ -20,6 +20,9 @@
 16. [唤醒创建线程](examples/duplex_wake.xl) 工作线程先提交再取消。等待线程退出后推进端点，输出 `cancelled true` 和 `not sent true`。尝试去掉取消操作，观察结果何时才能读取。
 17. [查找方法](examples/methods_lookup.xl) 将名称登记成方法表，保留一份独立引用并关闭原对象。分别查找带转义的英文、中文和大小写不同的名称，依次输出 `3`、`1`、`2`、`-1`。调整名称数组的顺序，观察返回的下标。
 18. [按名称分派](examples/methods_dispatch.xl) 处理原文为 `"p\u0069ng"` 的方法名，回复 `"pong"`。把请求中的方法改成 `status` 会收到 `"ready"`。改成未登记的方法即可观察标准的未找到错误。
+19. [截止时间与收尾](examples/pending_deadlines.xl) 先登记较晚到期的请求。模拟时间从 29 走到 30，再取走未到期的请求。依次输出 `expired 30` 和 `drained 80`。
+20. [业务错误与本地中止](examples/dispatch_errors.xl) 把错误码 -32001 和重试提示交给对端。第二轮中止分派，只在本地捕获错误，输出 `local abort true`。
+21. [按原顺序查找响应](examples/duplex_batch_order.xl) 两个调用之间夹一条通知，对端逆序回复。输出 `first 1 last 0`。通知没有对应的响应下标。
 
 安装配套的扩展包后，从 SDK 根目录运行以下命令。直接测试仓库源码时，将 `XLANG_PACKAGE_PATH` 设为 `lib/bindings` 的绝对路径，使用配套的 `xl` 运行 `lib/bindings/xrpc/examples/` 中的文件。
 
@@ -42,6 +45,9 @@
 ./xl run extlibs/xrpc/examples/duplex_wake.xl
 ./xl run extlibs/xrpc/examples/methods_lookup.xl
 ./xl run extlibs/xrpc/examples/methods_dispatch.xl
+./xl run extlibs/xrpc/examples/pending_deadlines.xl
+./xl run extlibs/xrpc/examples/dispatch_errors.xl
+./xl run extlibs/xrpc/examples/duplex_batch_order.xl
 ```
 
 ## 保留原始 ID

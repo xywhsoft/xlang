@@ -1,0 +1,55 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xrpc/examples/pending_deadlines.xl": "f12bd442c5af6be5c15b387cea3377f5fc687e05320ffe8171289b6ac26be049",
+    "lib/bindings/xrpc/examples/dispatch_errors.xl": "2cb31ea8668af8a323d59a63e971340a367be9ee6e5c3dca3a98f791965d78ee",
+    "lib/bindings/xrpc/examples/duplex_batch_order.xl": "2cd3c93537e5c8382d4efcedbf7d11e692541d8f8d5feeef9347ca4931be4011",
+    "lib/bindings/xrpc/examples/call_cancel_demo.xl": "428968b0bff72cfb14a45a8c4c8380548530528da379b596b76d5e299e0bc216",
+    "lib/bindings/xrpc/README.md": "ca9378a79bfb093ed106ffb4af24f9afc0630c2b35b4abe7e34c152ddb6453e1",
+    "tools/check_xrpc.py": "e91f8b747ceedf3a70be920d64b97e38e5a90f1018e8f42d9e8d59f1b179a70e",
+    "dev/extlibs/portable.lock.json": "4cbd540f992f36d94c2db3d49be1fc07a9e32ca43fd540370ff74b1c22130436"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "3ab4ef54bb176b27321bbc5d75cbd9916968bfe7ea5f0df8b71cb06d6100c162"
+    },
+    "providers": {
+      "xrpc": {
+        "dynamic": "c3e298bb1a1701b7b0e44c69dfcc3d400a1605b2aeda4ffe05fa8038dcc96fdf",
+        "static": "cc93de42b4cd4123dadd22fa687ad5712208699eb7082d2af6d04c7b687cfc29"
+      }
+    },
+    "jit": 32,
+    "standalone": 32,
+    "shared": {
+      "static": "fa94e9bd9e82039c6adcfabe6e3a85096a6677850116de7c5da1439c233c26cd",
+      "dynamic": "6e11b304abb53d7960e8cb6f7e669a63d85870e7211e0968dfdcf42bb45129ff"
+    },
+    "observedBefore": 57,
+    "observedAfter": 63,
+    "programs": 21
+  },
+  "scope": "Cooperative cancellation, deadlines and draining, differentiating a remote error from local dispatch failure, and indexing out-of-order duplex replies. Four JIT and standalone profiles. Repeated shared module calls and physical unload. Windows counters include internal calls. Windows x64 only. Linux verification is tracked separately.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "gcov288/full1/report.json": "5c9a90b42beaf41e94d2e65cc445d09a84929d18b9222e52c5cdafb381ad00bb",
+    "gcov288/trial4/providers/xrpc/xrpc-hosted.gcno": "be307d9647150f995768c2e68dbda5b98dc204373023bb6241ae8494f3016886",
+    "gcov288/trial4/providers.json": "f340443e0b801a84222e7eaa4937f52e2176147b2674c82bff29a0e506dff8a0",
+    "rpc300/hit.py": "51aeb5b2a6b23ab2f1811e50bd0e239a2b120ff6c16ac681c50fad8c9281a594",
+    "rpc300/hits1/report.json": "9947557e1f4eb413552cb7a361b6f61e4ceb5203a9e376da44e55370f06fba2b",
+    "rpc300/hits1/xrpc/counters/xrpc-hosted.gcda": "5cab940d6d3fdce96bc0e9f6ce1ffd80e3ffe6beedd2454dd5fe2dbf1f9f59a0",
+    "rpc300/hits1/xrpc/counts.json": "016c9d0d0eec5ae04701d2105ccdbcaf1ebc4717b47ae0fbbf1d3ed0ea224d30",
+    "rpc300/matrix.py": "0e44b35f4159fd1b8229d052799dac7e996eb83ef55d88399adfb04ba15e5378",
+    "rpc300/matrix1/native/report.json": "3655fb098fdad775bbf339b331de0a51802659488d8351fa68a8e2f95355aa93",
+    "rpc300/matrix1/plain/report.json": "8d0dac50cd9c332d4ef8d7652feabfd4d38a93a11df72670456b9e8e5edd5727",
+    "rpc300/matrix1.log": "3de39ebee13742985ad47c6619deab3c0b8921ec9565460ae6718c49f392c226",
+    "rpc300/module1/report.json": "b5333df4561604104bdbbaa89c37c28f5820f95ea99efe026fdb91f3d8767917"
+  }
+}

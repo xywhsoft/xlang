@@ -69,6 +69,9 @@ CONTRACTS = {
     "dispatch_allocations": "xrpc dispatcher and callback allocation failure, accepted prefix and retry passed",
 }
 EXAMPLES = {
+    "pending_deadlines": "expired 30\ndrained 80",
+    "dispatch_errors": "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32001,\"message\":\"busy\",\"data\":{\"retry\":true}},\"id\":7}\nlocal abort true",
+    "duplex_batch_order": "first 1 last 0",
     "duplex_notify": "{\"jsonrpc\":\"2.0\",\"method\":\"tick\",\"params\":[1]}\nsent true",
     "duplex_exchange": "{\"jsonrpc\":\"2.0\",\"method\":\"ping\",\"id\":\"1\"}\n{\"jsonrpc\":\"2.0\",\"id\":\"1\",\"result\":\"pong\"}\nreplied true",
     "duplex_wake": "cancelled true\nnot sent true",

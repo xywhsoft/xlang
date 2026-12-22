@@ -1,0 +1,25 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    auto calls = rpc.Pending.open()
+    try
+        // 两条请求的编号和截止时间彼此独立。用同一时钟的数值模拟时间。
+        auto saved, slow = calls.insert("1", uint64(80))
+        auto added, fast = calls.insert("2", uint64(30))
+        assert saved == rpc.XRPC_PENDING_OK and added == rpc.XRPC_PENDING_OK
+        auto before, none = calls.expire(uint64(29))
+        assert before == rpc.XRPC_PENDING_MISSING
+        auto due, expired = calls.expire(uint64(30))
+        assert due == rpc.XRPC_PENDING_OK and expired.Token.Serial == fast.Serial
+        println("expired", expired.Deadline)
+
+        // 传输结束时，不必等剩余的请求超时。
+        auto last, remaining = calls.takeFirst()
+        assert last == rpc.XRPC_PENDING_OK and remaining.Token.Serial == slow.Serial
+        println("drained", remaining.Deadline)
+        assert calls.info().Count == 0
+    finally
+        calls.close()
+    end
+    return 0
+end

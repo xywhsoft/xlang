@@ -9,6 +9,7 @@ func main(...) as int
         try
             // 观察者请求取消。此刻调用仍在等待生产者处理。
             if not observer.cancel() then throw RuntimeError "未能请求取消" end
+            assert call.cancellationRequested()
             println("pending", not observer.done())
 
             // 由持有生产者的线程检查取消和截止时间。库不会启动定时器。

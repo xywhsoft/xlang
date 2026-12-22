@@ -1,0 +1,40 @@
+import "xrpc" as rpc
+
+func main(...) as int
+    string input = "{\"jsonrpc\":\"2.0\",\"method\":\"read\",\"id\":7}"
+    auto dispatcher = rpc.Dispatcher.allocate(c_size(1))
+    auto output = Buffer(128)
+    auto write = func(rpc.Outgoing item, bool batch, c_size bytes) as bool
+        if not output.resize(int(bytes)) then return false end
+        return item.write(output) == bytes
+    end
+    try
+        // 可公开的业务错误写入响应，保留原请求的编号。
+        dispatcher.dispatch(input, func(rpc.Request message, rpc.Reply reply) as c_int
+            reply.error("-32001", "busy", "{\"retry\":true}")
+            return rpc.HANDLED
+        end, write)
+        println(output.text(int(dispatcher.info().OutputBytes)))
+
+        // 本地故障交回调用方处理，不能把内部诊断发给对端。
+        bool stopped = false
+        try
+            dispatcher.dispatch(input, func(rpc.Request message, rpc.Reply reply) as c_int
+                auto cause = rpc.Diagnostic.state("local", c_int(4567), "reader closed")
+                try
+                    reply.abort(cause)
+                finally
+                    cause.close()
+                end
+                return rpc.HANDLED
+            end, write)
+        catch Error e
+            stopped = e.code == 4567 and e.message == "reader closed"
+        end
+        assert stopped and dispatcher.info().Replies == 0
+        println("local abort", stopped)
+    finally
+        dispatcher.close()
+    end
+    return 0
+end
