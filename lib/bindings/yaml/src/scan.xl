@@ -1,0 +1,38 @@
+// Path scans return an independent value for each successful conversion.
+export const int SCAN_SIGNED = 1
+export const int SCAN_UNSIGNED = 2
+export const int SCAN_REAL = 3
+export const int SCAN_BYTES = 4
+
+export class ScannedValue
+    int kind
+    int64 signedValue
+    uint64 unsignedValue
+    c_double realValue
+    bytes bytesValue
+end
+
+extern "xl_yaml_scan_field" @header("yaml_io_abi.h") @no_raise @c_outputs(4,5,6,7,8,9) @c_output_view(9,"bytes") func _scanField(_NativeNode? base, string format, c_size size, c_size offset) as (c_int,c_size,int64,uint64,c_double,bytes)
+
+func scanFields(_NativeNode? base, string format) as array<ScannedValue>
+    if string.indexOf(format, "\0") >= 0 then throw ValueError "YAML scan format contains a zero byte" end
+    array<ScannedValue> values = []
+    auto size = c_size(string.byteLen(format))
+    c_size offset = 0
+    while offset < size
+        auto kind, next, integer, natural, number, text = _scanField(base, format, size, offset)
+        if kind == 0 then break end
+        if kind == -1 then throw ValueError "Invalid YAML scan format" end
+        if kind == -2 then throw ValueError "YAML scan value out of range" end
+        if kind < 0 then throw RuntimeError "Unable to allocate YAML scan buffer" end
+        auto field = ScannedValue()
+        field.kind = int(kind)
+        field.signedValue = integer
+        field.unsignedValue = natural
+        field.realValue = number
+        field.bytesValue = text
+        values.push(field)
+        offset = next
+    end
+    return values
+end

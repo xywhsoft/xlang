@@ -53,7 +53,7 @@ def main():
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--jobs', type=int, default=4)
     parser.add_argument('--runtime-include', type=Path, help='xlang SDK include root for the callback owner ABI')
-    parser.add_argument('--package-version', default='2.47.0')
+    parser.add_argument('--package-version', default='2.48.0')
     args = parser.parse_args()
     host = platform.system()
     if host not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
@@ -77,7 +77,7 @@ def main():
     output = work / library
     options = (['-DXL_YAML_BUILD_DLL', '-static-libgcc'] if windows else
                ['-D_POSIX_C_SOURCE=200809L', '-fPIC', '-pthread', '-Wl,-z,defs'])
-    sources = ['src/yaml.xl', 'src/stream.xl', 'src/cursor.xl', 'src/diagnostics.xl', 'src/metadata.xl', 'src/options.xl',
+    sources = ['src/yaml.xl', 'src/stream.xl', 'src/cursor.xl', 'src/diagnostics.xl', 'src/scan.xl', 'src/metadata.xl', 'src/options.xl',
                'src/byte_set.xl', 'src/arena.xl', 'src/sizes.xl', 'src/tree.xl', 'src/path.xl', 'src/walk.xl', 'src/compose.xl', 'src/pool.xl', 'src/blake3.xl']
     if windows:
         # The static upstream archive does not mark its API for PE export.
@@ -136,6 +136,7 @@ def main():
              'test/tree_writer.xl', 'test/tree_writer_errors.xl',
              'test/tree_directives.xl', 'test/tree_directive_errors.xl',
              'test/accept_key.xl', 'test/accept_key_errors.xl',
+             'test/scan_values.xl', 'test/scan_limits.xl',
              'test/located_log.xl', 'test/located_log_errors.xl',
              'test/fragment.xl', 'test/fragment_errors.xl',
              'test/family.xl', 'test/family_errors.xl',

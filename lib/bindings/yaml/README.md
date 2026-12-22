@@ -2,6 +2,46 @@
 
 `yaml` 使用 [libfyaml 0.9.6](https://github.com/pantoniou/libfyaml/releases/tag/v0.9.6) 的 YAML 1.2 文档解析器和输出器。`tools/stage_yaml_extlib.py` 固定源码归档的 SHA-256，并保留上游 MIT 许可。
 
+## 按路径读取带单位的字段
+
+[卸货清单](examples/dock_manifest.xl) 从 `03 west`、`6 pallets` 和 `12 boxes`
+分别取出月台号、托盘数和每托箱数。执行 `xl run examples/dock_manifest.xl` 输出
+`Dock 3 unload 72 boxes`。
+
+```xl
+auto doc = yaml.parse("line: {name: 'A17 bulk', count: 42pk, rate: 2.75}")
+auto values = doc.requireNode("/line").scan("/name %s /count %d /rate %lf")
+if values.length == 3 then
+    assert values[0].bytesValue == b"A17"
+    assert values[1].signedValue == 42 and values[2].realValue == 2.75
+end
+```
+
+`Document.scan(format)` 从文档根开始，`Node.scan(format)` 相对当前节点查找。
+每组由路径、空格及一项转换组成，组之间用空白分开。省略路径时读取当前标量。
+每组都从目标标量开头匹配。默认不跟随别名。遇到缺少路径、集合、空值或转换
+不匹配，返回此前成功的结果，后续组不再检查。用数组长度判断是否读齐。
+扫描接受数字前缀。若需校验整个字符串，还要检查剩余字符或直接检查原标量。
+
+| 转换 | `ScannedValue.kind` | 字段及规则 |
+| --- | --- | --- |
+| `%d`、`%i` | `SCAN_SIGNED` | `signedValue`，十进制或自动识别十进制、前导零八进制与 `0x` 十六进制。 |
+| `%u`、`%o`、`%x`、`%X` | `SCAN_UNSIGNED` | `unsignedValue`，按十进制、八进制或十六进制读取。负号对可表示的绝对值按目标位宽取负。 |
+| `%f`、`%e`、`%g`、`%a` 和大写形式 | `SCAN_REAL` | `realValue`，默认按单精度转换，加 `l` 读取双精度。遵循当前 C 运行库的 `strtof` 和 `strtod` 前缀与区域规则。 |
+| `%s`、`%c`、`%[...]` | `SCAN_BYTES` | `bytesValue`，非空白词、定长字节或连续的指定字节。集合支持升序范围、开头的 `^` 取反及首位的 `]`。 |
+
+宽度按字节计，写在百分号之后，如 `%8s`、`%3[0-9]`。`%c` 默认取一个字节，
+不足指定宽度时不匹配。`%c` 与集合保留开头的空白，其余转换跳过 ASCII 空白。
+零字节终止标量扫描，返回的字节串可在原文档修改或关闭后继续使用。
+整数默认采用 C 的 `int` 位宽。支持 `hh`、`h`、`l`、`ll`、`j`、`z` 和 `t`。
+Windows x64 与 Linux x64 的 `long` 位宽不同，跨平台读取 64 位整数建议使用 `ll`。
+
+这个接口提供 libfyaml 按路径扫描的受限格式，不向可变参数函数传入应用格式或指针。
+路径含百分号时先用 `requireNode` 取节点，再以无路径格式扫描。
+不支持 `%n`、指针、跳过赋值、宽字符、动态分配及长双精度转换。非法格式、整数越界和
+浮点转换的范围错误抛出 `ValueError`。原生测试针对一组合法格式和上游文档、节点
+扫描的结果逐值比较。特殊浮点拼写及不完整的数字前缀可能与系统 `scanf` 不同。
+
 ## 扫码去重后再构造值
 
 [收货扫码](examples/first_scan.xl)按第一次扫描登记数量和库位。扫描器重复发送 A17 时，

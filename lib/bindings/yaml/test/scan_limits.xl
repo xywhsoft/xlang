@@ -1,0 +1,31 @@
+import yaml
+
+func refused(yaml.Document doc, string format)
+    bool rejected = false
+    try
+        doc.scan(format)
+    catch ValueError err
+        rejected = true
+    end
+    assert rejected
+end
+
+func main(...)
+    auto doc = yaml.parse("{min: -9223372036854775808, max: 18446744073709551615, past: 18446744073709551616, qty: 256, huge: 1e500, code: '0123', fraction: -1.25}")
+    auto numbers = doc.scan("/min %lld /max %llu /qty %hu /code %i /fraction %f")
+    assert numbers.length == 5 and numbers[0].signedValue == int64(-9223372036854775808)
+    assert numbers[1].unsignedValue == uint64(18446744073709551615)
+    assert numbers[2].unsignedValue == 256 and numbers[3].signedValue == 83
+    assert numbers[4].realValue == -1.25
+    for bad in ["/past %llu", "/qty %hhu", "/min %d", "/max %lld", "/huge %lf",
+        "/qty", "/qty %", "/qty %0d", "/qty %18446744073709551616d", "/qty %n",
+        "/qty %s%d", "/qty %*d", "/qty %p", "/qty %ls", "/qty %[]", "/qty %[z-a]",
+        "/qty %d\0", "/qty %Lf"]
+        refused(doc, bad)
+    end
+    assert doc.scan("/qty %u")[0].unsignedValue == 256
+    auto root = yaml.parse("'hello world'")
+    assert root.scan("%5s")[0].bytesValue == b"hello"
+    assert yaml.Document().scan("%u").length == 0
+    println("YAML scan width and range checks ok")
+end

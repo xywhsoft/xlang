@@ -162,6 +162,50 @@ int xl_yaml_test_close(FILE *file)
 }
 #endif
 
+static void check_path_scan(void)
+{
+    const char source[] = "row: {count: 42pk, rate: 2.75, code: ' A17 label', bits: 0x3F, long: '"
+                          "123.50..........................................................................."
+                          "...........................................................................'}";
+    void *doc = xl_yaml_open(source, sizeof(source) - 1);
+    assert(doc);
+    struct fy_document *tree = xl_yaml_tree(doc);
+    struct fy_node *root = fy_document_root(tree);
+    struct fy_node *row = fy_node_by_path(root, "/row", 4, FYNWF_DONT_FOLLOW);
+    int count;
+    double rate;
+    char code[9];
+    unsigned bits;
+    assert(fy_document_scanf(tree, "/row/count %d /row/rate %lf", &count, &rate) == 2);
+    assert(fy_node_scanf(row, "/code %8s /bits %x /absent %d", code, &bits, &count) == 2);
+    const char fmt[] = "/row/count %d /row/rate %lf";
+    const char sub[] = "/code %8s /bits %x /absent %d";
+    int kind;
+    size_t next;
+    int64_t s;
+    uint64_t u;
+    double real;
+    xbytesview text;
+    xl_yaml_scan_field(root, fmt, strlen(fmt), 0, &kind, &next, &s, &u, &real, &text);
+    assert(kind == 1 && s == count && count == 42);
+    xl_yaml_scan_field(root, fmt, strlen(fmt), next, &kind, &next, &s, &u, &real, &text);
+    assert(kind == 3 && rate == real && real == 2.75 && next == strlen(fmt));
+    xl_yaml_scan_field(row, sub, strlen(sub), 0, &kind, &next, &s, &u, &real, &text);
+    assert(kind == 4 && text.Size == strlen(code) && text.Size == 3 && !memcmp(code, text.Data, text.Size));
+    xl_yaml_scan_field(row, sub, strlen(sub), next, &kind, &next, &s, &u, &real, &text);
+    assert(kind == 2 && u == bits && bits == 63);
+    xl_yaml_scan_field(row, sub, strlen(sub), next, &kind, &next, &s, &u, &real, &text);
+    assert(!kind && !text.Size && text.Data);
+    const char large[] = "/long %lf";
+    fail_allocation = call_count + 1;
+    xl_yaml_scan_field(row, large, strlen(large), 0, &kind, &next, &s, &u, &real, &text);
+    assert(kind == -3 && call_count == fail_allocation);
+    fail_allocation = 0;
+    xl_yaml_scan_field(row, large, strlen(large), 0, &kind, &next, &s, &u, &real, &text);
+    assert(kind == 3 && real == 123.5);
+    xl_yaml_close(doc);
+}
+
 static void check_file_output(void)
 {
     const char source[] = "count: 3";
@@ -1623,6 +1667,7 @@ int main(void)
 #ifdef XL_YAML_TEST_FILE_FAILURES
     check_digest_io();
 #endif
+    check_path_scan();
     check_file_output();
     check_file_input();
     check_cursor();

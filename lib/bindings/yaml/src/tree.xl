@@ -244,6 +244,10 @@ export class Node
         return int(_scalarCharacters(self.checked()))
     end
 
+    func scan(string format) as array<ScannedValue>
+        return scanFields(self.checked(), format)
+    end
+
     func scalar() as cstring?
         auto node = self.checked()
         if _kind(node) != SCALAR then return null end

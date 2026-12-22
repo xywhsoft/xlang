@@ -1,6 +1,12 @@
 #pragma once
 
+#include <stdint.h>
+#include <stddef.h>
 #include <__xl_runtime/xrt_decl.h>
+
+struct fy_node;
+void xl_yaml_scan_field(struct fy_node *base, const char *format, size_t size, size_t offset,
+                        int *kind, size_t *next, int64_t *s, uint64_t *u, double *real, xbytesview *bytes);
 
 typedef struct {
     xrtownershipref reference;

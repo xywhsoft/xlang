@@ -1,0 +1,14 @@
+import yaml
+
+// Decode the leading quantity from each unit-labelled field on a loading dock.
+func main(...)
+    auto manifest = yaml.parse("shipment: {pallets: 6 pallets, per: 12 boxes, dock: 03 west}")
+    auto shipment = manifest.requireNode("/shipment")
+    auto fields = shipment.scan("/dock %d /pallets %d /per %d")
+    if fields.length != 3 then throw ValueError "Missing dock or quantity" end
+    int dock = int(fields[0].signedValue)
+    int pallets = int(fields[1].signedValue)
+    int boxes = int(fields[2].signedValue)
+    if dock <= 0 or pallets <= 0 or boxes <= 0 then throw ValueError "Invalid shipment" end
+    println("Dock " + string(dock) + " unload " + string(pallets * boxes) + " boxes")
+end

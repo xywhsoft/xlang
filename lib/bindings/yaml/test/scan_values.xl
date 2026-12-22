@@ -1,0 +1,33 @@
+import yaml
+
+func main(...)
+    auto doc = yaml.parse("{order: {id: ' A17 shelf', boxes: 12pcs, weight: '2.75 kg', flags: 0x4c}, empty: '', codes: '7 8 9'}")
+    auto row = doc.requireNode("/order")
+    auto info = row.scan("/id %s /boxes %d /weight %lf /flags %i")
+    assert info.length == 4
+    assert info[0].kind == yaml.SCAN_BYTES and info[0].bytesValue == b"A17"
+    assert info[1].kind == yaml.SCAN_SIGNED and info[1].signedValue == 12
+    assert info[2].kind == yaml.SCAN_REAL and info[2].realValue == 2.75
+    assert info[3].signedValue == 76
+    auto digits = doc.scan(" /codes %2[0-9 ]   /order/id %2c /order/flags %X  ")
+    assert digits.length == 3 and digits[0].bytesValue == b"7 " and digits[1].bytesValue == b" A"
+    assert digits[2].kind == yaml.SCAN_UNSIGNED and digits[2].unsignedValue == 76
+    assert row.scan("/id %[^0-9]")[0].bytesValue == b" A"
+    assert row.scan("/boxes %1d")[0].signedValue == 1
+    assert doc.requireNode("/codes").scan("%d")[0].signedValue == 7
+    assert row.scan("/boxes %d /missing %u /flags %x").length == 1
+    assert row.scan("/id %d /boxes %d").length == 0
+    assert doc.scan("/order %s").length == 0
+    assert doc.scan("/empty %s").length == 0 and doc.scan("").length == 0
+    assert doc.scan("/codes %9c").length == 0
+    doc.replaceRoot("other")
+    bool stale = false
+    try
+        row.scan("/id %s")
+    catch RuntimeError err
+        stale = true
+    end
+    doc.close()
+    assert stale and info[0].bytesValue == b"A17" and digits[0].bytesValue == b"7 "
+    println("YAML path scan and prefix matching ok")
+end
