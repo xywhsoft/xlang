@@ -17,6 +17,7 @@ extern "xl_rocksdb_txdb_prepared" @header("rocksdb_transactions_abi.h") @no_rais
 extern "xl_rocksdb_prepared_take" @header("rocksdb_transactions_abi.h") @no_raise func _preparedTake(point items, c_size index) as point
 extern "xl_rocksdb_prepared_dispose" @header("rocksdb_transactions_abi.h") @no_raise func _preparedDispose(point items, c_size count)
 extern "xl_rocksdb_txn_resolved" @header("rocksdb_transactions_abi.h") @no_raise func _txnResolved(point transaction) as c_int
+extern "xl_rocksdb_txn_metrics" @header("rocksdb_transactions_abi.h") @no_raise @c_outputs(-1,1,2,3,4,5,6,7,8) func _txnMetrics(point transaction) as (c_int,uint64,uint64,uint64,uint64,uint64,uint64,uint64,c_int)
 extern "xl_rocksdb_txn_recovered" @header("rocksdb_transactions_abi.h") @no_raise func _txnRecovered(point transaction) as c_int
 extern "xl_rocksdb_locked_store" @header("rocksdb_transactions_abi.h") @no_raise func _lockedStore(point database) as c_int
 extern "xl_rocksdb_txdb_open_configured" @header("rocksdb_transactions_abi.h") @no_raise @c_array_group(11,11,1,"int",12) @c_array_input(11,0,"const char* const*","c_string") func _txdbOpen(string path, c_int optimistic, c_int create, c_int exclusive, c_int sync, c_int createColumns, int64 locks, c_size stripes, int64 transactionTimeout, int64 writeTimeout, c_int uint64Add, array<string> names, int count) as point
@@ -40,6 +41,26 @@ extern "xl_rocksdb_txn_put" @header("rocksdb_transactions_abi.h") @no_raise @c_s
 extern "xl_rocksdb_txn_delete" @header("rocksdb_transactions_abi.h") @no_raise @c_span(2,"const char*","size_t") func _txnDelete(point transaction, point column, bytes key) as point
 extern "xl_rocksdb_txn_iterator" @header("rocksdb_transactions_abi.h") @no_raise func _txnIterator(point transaction, point column, c_int snapshot) as point
 extern "xl_rocksdb_txn_iterator_live" @header("rocksdb_transactions_abi.h") @no_raise func _txnIteratorLive(point iterator) as c_int
+
+export const int TXN_STARTED = 0
+export const int TXN_AWAITING_PREPARE = 1
+export const int TXN_PREPARED = 2
+export const int TXN_AWAITING_COMMIT = 3
+export const int TXN_COMMITTED = 4
+export const int TXN_AWAITING_ROLLBACK = 5
+export const int TXN_ROLLED_BACK = 6
+export const int TXN_LOCKS_STOLEN = 7
+
+export class TransactionMetrics
+    uint64 id
+    uint64 trackedKeys
+    uint64 puts
+    uint64 putEntities
+    uint64 deletes
+    uint64 merges
+    uint64 elapsedMs
+    int state
+end
 
 export class TransactionDatabaseOptions
     int64 maxNumLocks = -1
@@ -296,6 +317,22 @@ export class Transaction
         result.prepared = true
         result.enumerated = true
         result.native = _preparedTake(items, index)
+        return result
+    end
+
+    // The snapshot has no dependency on the transaction or database.
+    func metrics() as TransactionMetrics
+        auto ok, id, keys, puts, entities, deletes, merges, elapsed, state = _txnMetrics(self.checked())
+        if ok == 0 then throw RuntimeError "Unable to read RocksDB transaction metrics" end
+        auto result = TransactionMetrics()
+        result.id = id
+        result.trackedKeys = keys
+        result.puts = puts
+        result.putEntities = entities
+        result.deletes = deletes
+        result.merges = merges
+        result.elapsedMs = elapsed
+        result.state = int(state)
         return result
     end
 

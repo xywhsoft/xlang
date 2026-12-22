@@ -611,6 +611,18 @@ across all its aliases. The integration harness runs `test/rocksdb_restart.xl`
 in separate writer and recovery processes and interrupts the writer after
 its WAL has been synced.
 
+### 事务中的操作量和锁
+
+设置一个全新的 XLANG_KV_PATH 后运行 examples/dispatch_changes.xl。调度员更新两个订单，其中一笔发生两次状态变化。程序在提交前检查持锁键数，超出预算就回滚。
+
+Transaction.metrics() 返回独立的 TransactionMetrics 快照。关闭数据库后仍能读取已有快照。请在提交、回滚或关闭前采集，同一事务及其别名不能并发使用。已决事务的所有别名再次采集都会抛出 RuntimeError。
+
+- trackedKeys 按列族和键去重。悲观事务统计当前锁住的键，乐观事务统计提交时要检查冲突的键。getForUpdate 也能增加这个计数。
+- puts、putEntities、deletes、merges 分别记录事务内的操作次数。重复写会累计，回到保存点后计数也随之恢复，不能据此推断最终行数。这里仅读取引擎的 putEntities 计数。
+- elapsedMs 从事务开始计时，单位为毫秒。id 是引擎的事务编号，可能为零，请勿用作持久业务编号。
+- state 对应 SDK 的八个 TXN_ 常量。通常可观察到 TXN_STARTED 和 TXN_PREPARED。同步调用不保证能观测到过渡状态，提交或回滚成功后请使用调用结果判断结局。
+- 此接口依赖两套已锁定的 C++ 头文件、运行库和 db/c.cc 中的句柄布局。更换 RocksDB 时应一起重新核对。
+
 ### Transaction batches and column families
 
 - `createColumnFamily(name)` works on ordinary and transactional databases.

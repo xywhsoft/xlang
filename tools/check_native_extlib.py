@@ -935,6 +935,10 @@ def main():
             cases.update({'examples/short_codes.xl': 'Pick order Z A2 C7 A12, first two-byte shelf A2',
                           'test/rocksdb_length_order.xl': 'RocksDB length order and version history ok',
                           'test/rocksdb_worker_order.xl': 'RocksDB length order retained in worker output'})
+        if 'test/rocksdb_txn_metrics.xl' in metadata['coverage']['tests']:
+            cases.update({'test/rocksdb_txn_metrics.xl': 'RocksDB transaction counters and savepoints ok',
+                          'test/rocksdb_txn_states.xl': 'RocksDB prepared metrics and stale aliases ok',
+                          'examples/dispatch_changes.xl': '3 updates for 2 orders'})
         if 'test/rocksdb_collectors.xl' in metadata['coverage']['tests']:
             cases.update({'test/rocksdb_collectors.xl': 'RocksDB retained table collectors ok',
                           'examples/retire_bins.xl': 'Retired 2 bins, B03 stays active'})

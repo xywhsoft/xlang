@@ -133,6 +133,28 @@ int xl_rocksdb_txn_resolved(void *handle)
     return ((XlRocksTransaction *)handle)->resolved;
 }
 
+#ifdef XL_ROCKSDB_TRANSACTION_METRICS
+#include "rocksdb_transaction_metrics.h"
+
+int xl_rocksdb_txn_metrics(void *handle, uint64_t *id, uint64_t *keys, uint64_t *puts,
+                           uint64_t *entities, uint64_t *deletes, uint64_t *merges,
+                           uint64_t *elapsed, int *state)
+{
+    XlRocksTransaction *txn = handle;
+    XlTxnMetrics data = {0};
+    int ok = txn && !txn->resolved && xl_read_txn_metrics(txn->native, &data);
+    *id = data.id;
+    *keys = data.keys;
+    *puts = data.puts;
+    *entities = data.entities;
+    *deletes = data.deletes;
+    *merges = data.merges;
+    *elapsed = data.elapsed;
+    *state = data.state;
+    return ok;
+}
+#endif
+
 int xl_rocksdb_txn_recovered(void *handle)
 {
     return ((XlRocksTransaction *)handle)->recovered;

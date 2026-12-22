@@ -1,0 +1,60 @@
+import rocksdb
+
+func expectClosed(rocksdb.Transaction tx)
+    bool rejected = false
+    try
+        tx.metrics()
+    catch RuntimeError
+        rejected = true
+    end
+    assert rejected
+end
+
+func main(...)
+    string location = env.get("XLANG_KV_PATH") ?? ""
+    if location == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db, families = rocksdb.openTransactionColumnFamilies(location, ["default","backup"], false, true, true)
+    auto settings = rocksdb.TransactionOptions()
+    settings.skipPrepare = false
+    auto first = db.begin(false, settings)
+    first.setName(b"manifest")
+    first.put(b"A", b"main")
+    first.put(b"A", b"mirror", families[1])
+    auto active = first.metrics()
+    assert active.trackedKeys == uint64(2) and active.puts == uint64(2)
+    assert active.state == rocksdb.TXN_STARTED
+    first.prepare()
+    auto prepared = first.metrics()
+    assert prepared.state == rocksdb.TXN_PREPARED and active.id == prepared.id
+    auto aliases = db.preparedTransactions()
+    assert aliases.length == 1
+    auto shared = aliases[0].metrics()
+    assert shared.state == prepared.state and shared.id == prepared.id and shared.puts == prepared.puts
+    first.rollback()
+    expectClosed(first)
+    expectClosed(aliases[0])
+    aliases[0].close()
+    assert db.get(b"A") == null and families[1].get(b"A") == null
+    auto next = db.begin(false, settings)
+    next.setName(b"second")
+    next.put(b"B", b"out")
+    next.prepare()
+    auto pending = db.preparedTransactions()
+    assert pending.length == 1
+    auto beforeCommit = pending[0].metrics()
+    pending[0].commit()
+    expectClosed(pending[0])
+    expectClosed(next)
+    next.close()
+    assert beforeCommit.state == rocksdb.TXN_PREPARED and beforeCommit.puts == uint64(1)
+    assert (db.get(b"B") ?? b"") == b"out"
+    auto disposable = db.begin()
+    disposable.close()
+    expectClosed(disposable)
+    for family in families
+        family.close()
+    end
+    db.close()
+    assert prepared.state == rocksdb.TXN_PREPARED and active.state == rocksdb.TXN_STARTED
+    println("RocksDB prepared metrics and stale aliases ok")
+end

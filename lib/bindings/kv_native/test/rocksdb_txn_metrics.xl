@@ -1,0 +1,50 @@
+import rocksdb
+
+func exercise(string location, bool optimistic)
+    auto db = rocksdb.openTransactionDatabase(location, optimistic, uint64Add=true)
+    db.put(b"reserved", b"hold")
+    auto tx = db.begin()
+    auto initial = tx.metrics()
+    assert initial.state == rocksdb.TXN_STARTED and initial.trackedKeys == uint64(0)
+    assert initial.puts == uint64(0) and initial.deletes == uint64(0)
+    assert initial.putEntities == uint64(0) and initial.merges == uint64(0)
+    assert (tx.getForUpdate(b"reserved") ?? b"") == b"hold"
+    auto locked = tx.metrics()
+    assert locked.trackedKeys == uint64(1) and locked.puts == uint64(0)
+    tx.put(b"k\0", b"old")
+    tx.put(b"k\0", b"new")
+    tx.savepoint()
+    tx.remove(b"reserved")
+    tx.merge(b"added", b"\x03\0\0\0\0\0\0\0")
+    auto changed = tx.metrics()
+    assert changed.trackedKeys == uint64(3) and changed.puts == uint64(2)
+    assert changed.deletes == uint64(1) and changed.merges == uint64(1)
+    assert changed.id == initial.id and changed.elapsedMs >= initial.elapsedMs
+    tx.rollbackToSavepoint()
+    auto restored = tx.metrics()
+    assert restored.puts == uint64(2) and restored.trackedKeys == uint64(2)
+    assert restored.deletes == uint64(0) and restored.merges == uint64(0)
+    restored.puts = uint64(99)
+    assert tx.metrics().puts == uint64(2)
+    tx.commit()
+    bool closed = false
+    try
+        tx.metrics()
+    catch RuntimeError
+        closed = true
+    end
+    assert closed
+    assert (db.get(b"k\0") ?? b"") == b"new"
+    assert db.get(b"added") == null and (db.get(b"reserved") ?? b"") == b"hold"
+    db.close()
+    assert changed.puts == uint64(2) and changed.merges == uint64(1)
+    assert initial.trackedKeys == uint64(0)
+end
+
+func main(...)
+    string location = env.get("XLANG_KV_PATH") ?? ""
+    if location == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    exercise(location, false)
+    exercise(location + "-versioned", true)
+    println("RocksDB transaction counters and savepoints ok")
+end

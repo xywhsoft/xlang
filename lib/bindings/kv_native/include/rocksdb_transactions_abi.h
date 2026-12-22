@@ -8,6 +8,9 @@ XL_ROCKS_API void xl_rocksdb_txdb_prepared(void *handle, void **out, size_t *cou
 XL_ROCKS_API void *xl_rocksdb_prepared_take(void *handle, size_t index);
 XL_ROCKS_API void xl_rocksdb_prepared_dispose(void *handle, size_t count);
 XL_ROCKS_API int xl_rocksdb_txn_resolved(void *handle);
+XL_ROCKS_API int xl_rocksdb_txn_metrics(void *handle, uint64_t *id, uint64_t *keys, uint64_t *puts,
+                                        uint64_t *entities, uint64_t *deletes, uint64_t *merges,
+                                        uint64_t *elapsed, int *state);
 XL_ROCKS_API int xl_rocksdb_txn_recovered(void *handle);
 XL_ROCKS_API int xl_rocksdb_locked_store(void *database);
 XL_ROCKS_API void *xl_rocksdb_txdb_open(const char *path, int optimistic, int create, int exclusive, int sync, int create_columns, int64_t locks, size_t stripes, int64_t transaction_timeout, int64_t write_timeout, const char *const *names, int count);

@@ -120,6 +120,23 @@ def review_gaps(platform, text, declarations, available, linked, implementation_
     return reasons
 
 
+def check_transaction_metrics(package, platform, implementation):
+    source = (package / 'src/rocksdb_transactions.xl').read_text(encoding='utf-8')
+    names = ('STARTED', 'AWAITING_PREPARE', 'PREPARED', 'AWAITING_COMMIT',
+             'COMMITTED', 'AWAITING_ROLLBACK', 'ROLLED_BACK', 'LOCKS_STOLEN')
+    states = re.findall(r'^export const int TXN_(\w+) = (\d+)$', source, re.M)
+    if states != [(name, str(i)) for i, name in enumerate(names)]:
+        raise ValueError('Unexpected RocksDB transaction states')
+    result = {'states': len(states), 'checkedHandleLayout': False}
+    if implementation:
+        code = implementation.read_text(encoding='utf-8')
+        layout = r'struct rocksdb_transaction_t\s*\{\s*Transaction\s*\*\s*rep\s*;\s*\};'
+        if digest(implementation) != _IMPLEMENTATIONS[platform] or len(re.findall(layout, code)) != 1:
+            raise ValueError('Expected the pinned RocksDB transaction handle layout in db/c.cc')
+        result['checkedHandleLayout'] = True
+    return result
+
+
 def verify(root, objdump='objdump', cc='gcc', implementation=None):
     package = root / 'rocksdb'
     manifest_path = package / 'xlang.package.json'
@@ -150,6 +167,8 @@ def verify(root, objdump='objdump', cc='gcc', implementation=None):
         raise ValueError(f'Unrecognized direct declarations: {sorted(direct - declarations)}')
     linked = declarations & (imports | direct)
     performance = check_perf(package, cc, implementation)
+    if 'test/rocksdb_txn_metrics.xl' in manifest['coverage']['tests']:
+        performance['transaction'] = check_transaction_metrics(package, platform, implementation)
     gaps = review_gaps(platform, text, declarations, available, linked, performance.get('implementationSha256'))
     return {'platform': platform, 'sdk': version, 'packageVersion': manifest['version'],
             'manifestSha256': digest(manifest_path), 'headerSha256': digest(header),
@@ -169,7 +188,7 @@ if __name__ == '__main__':
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--objdump', default='objdump')
     parser.add_argument('--cc', default='gcc')
-    parser.add_argument('--implementation', type=Path, help='Also compare metric selectors to the matching db/c.cc')
+    parser.add_argument('--implementation', type=Path, help='Check metric selectors and transaction handle layout against the matching db/c.cc')
     parser.add_argument('--receipt', type=Path)
     args = parser.parse_args()
     result = verify(args.package_root, args.objdump, args.cc, args.implementation)

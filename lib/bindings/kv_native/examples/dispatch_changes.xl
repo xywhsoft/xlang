@@ -1,0 +1,28 @@
+import rocksdb
+
+// Count overwritten orders once when estimating the dispatch lock footprint.
+func main(...)
+    string location = env.get("XLANG_KV_PATH") ?? ""
+    if location == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = rocksdb.openTransactionDatabase(location, exclusive=true)
+    try
+        auto tx = db.begin()
+        try
+            tx.put(b"order/15", b"queued")
+            tx.put(b"order/16", b"loading")
+            tx.put(b"order/15", b"loaded")
+            auto stats = tx.metrics()
+            if stats.trackedKeys > uint64(2) then
+                tx.rollback()
+                throw RuntimeError "Split this dispatch into smaller transactions"
+            end
+            tx.commit()
+            assert (db.get(b"order/15") ?? b"") == b"loaded"
+            println(int(stats.puts), "updates for", int(stats.trackedKeys), "orders")
+        finally
+            tx.close()
+        end
+    finally
+        db.close()
+    end
+end

@@ -92,7 +92,7 @@ def main():
     if leveldb:
         native_sources.append(BINDING / 'native/leveldb_dependencies.c')
     else:
-        options.extend(('-DXL_KV_ROCKSDB', '-DXL_ROCKSDB_IMPORT_BRIDGE'))
+        options.extend(('-DXL_KV_ROCKSDB', '-DXL_ROCKSDB_IMPORT_BRIDGE', '-DXL_ROCKSDB_TRANSACTION_METRICS'))
         if not windows:
             options.append('-pthread')
         if windows:
@@ -104,9 +104,9 @@ def main():
         if not leveldb:
             # Windows 11.1.1 options.h requires C++20. Linux 9.11.2 uses C++17.
             flags = ['-DXL_KV_BUILD_DLL', '-mcrtdll=ucrt'] if windows else ['-fPIC', '-pthread']
-            for component in ('events', 'filter', 'import', 'merge', 'service'):
+            for component in ('events', 'filter', 'import', 'merge', 'service', 'transaction_metrics'):
                 obj = Path(directory) / f'{component}.o'
-                dialect = '-std=c++20' if windows and component == 'service' else '-std=c++17'
+                dialect = '-std=c++20' if windows and component in ('service', 'transaction_metrics') else '-std=c++17'
                 subprocess.run(['gcc' if windows else 'g++', dialect, '-O2', '-Wall', '-Wextra', '-Werror',
                                 *flags, '-isystem', str(headers), '-isystem', str(runtime_include),
                                 '-c', str(BINDING / f'native/rocksdb_{component}.cc'), '-o', str(obj)], check=True)
@@ -224,6 +224,8 @@ def main():
                                                'examples/recovery.xl', 'test/rocksdb_recovery.xl',
                                                'test/rocksdb_recovery_native.c',
                                                'src/rocksdb_transactions.xl', 'include/rocksdb_transactions_abi.h',
+                                               'test/rocksdb_txn_metrics.xl', 'test/rocksdb_txn_states.xl',
+                                               'examples/dispatch_changes.xl',
                                                'examples/transactions.xl', 'test/rocksdb_transactions.xl',
                                                'src/rocksdb_reads.xl', 'include/rocksdb_reads_abi.h',
                                                'test/rocksdb_prepare.xl', 'test/rocksdb_reads.xl',
@@ -344,6 +346,7 @@ def main():
                       'test/rocksdb_wal.xl', 'test/rocksdb_wal_columns.xl',
                       'test/rocksdb_secondary.xl', 'test/rocksdb_secondary_columns.xl', 'test/rocksdb_ttl_columns.xl'))
         sources.extend(('src/rocksdb_files.xl', 'src/rocksdb_transactions.xl', 'src/rocksdb_reads.xl'))
+        tests.extend(('test/rocksdb_txn_metrics.xl', 'test/rocksdb_txn_states.xl', 'examples/dispatch_changes.xl'))
         tests.extend(('test/rocksdb_transactions.xl', 'test/rocksdb_prepare.xl', 'test/rocksdb_reads.xl'))
         tests.extend(('test/rocksdb_restart.xl', 'test/rocksdb_replay.xl', 'test/rocksdb_merge.xl'))
         sources.append('src/rocksdb_indexed.xl')
@@ -419,7 +422,7 @@ def main():
             tests.append('test/rocksdb_sst_manager.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.23.0' if leveldb else '2.34.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.23.0' if leveldb else '2.35.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},
