@@ -445,6 +445,7 @@
 !/dev/release-materials/provenance/xrt-ws-sync-response-20261222.json
 !/dev/release-materials/provenance/xrt-rpc-dispatch-examples-20261222.json
 !/dev/release-materials/provenance/xrt-byte-view-literals-20261222.json
+!/dev/release-materials/provenance/xrt-cstr-literals-20261222.json
 !/dev/release-materials/provenance/xrt-byte-view-examples-20261222.json
 !/dev/release-materials/provenance/xrt-llm-offline-fields-20261222.json
 !/dev/release-materials/provenance/xrt-llm-offline-fields-linux-20261222.json

@@ -2,6 +2,7 @@
 #include "src/cgen/xl6_ir_cgen.h"
 #include <assert.h>
 #include <stdio.h>
+#include <string.h>
 static unsigned mutations;
 static void refused(XL6_IrModule* m)
 {
@@ -32,6 +33,23 @@ int main(int argc,char** argv)
         }
     }
     assert(strings>=2 && xl6IrVerifyModule(m,NULL));
+    /* @c_cstr literals borrow static storage without bypassing the
+     * interior-NUL check. No shortened payload is a valid substitution. */
+    unsigned empty=0,ascii=0,embedded=0,utf8=0;
+    for(size_t i=0;i<m->instructionCount;++i) {
+        XL6_IrInstruction* ins=&m->instructions[i];
+        if(ins->runtimeOp!=XL6_IR_RUNTIME_STATIC_STRING_VIEW)continue;
+        assert(xl6IrStaticStringViewInstructionCompatible(m,ins));
+        if(ins->immediateSize==0)++empty;
+        else if(ins->immediateSize==3 && !memcmp(ins->immediateData,"abc",3))++ascii;
+        else if(ins->immediateSize==3 && !memcmp(ins->immediateData,"a\0b",3)) {
+            ++embedded;
+            ins->immediateSize=1;
+            refused(m);
+            ins->immediateSize=3;
+        } else if(ins->immediateSize==3 && !memcmp(ins->immediateData,"\xe4\xbd\xa0",3))++utf8;
+    }
+    assert(empty && ascii && embedded && utf8 && xl6IrVerifyModule(m,NULL));
     printf("terminated strings=%u mutations=%u zero-output=%u\n",strings,mutations,mutations*2);
     xl6CompileUnitFree(&unit);return 0;
 }

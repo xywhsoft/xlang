@@ -21,9 +21,13 @@ func sequence(string text) as generator<int>
 end
 func main(...) as int
     assert size("") == 0 and size("abc") == 3 and size("你") == 3
+    for i in range(64)
+        assert size("abc") == 3 and size("") == 0 and size("你") == 3
+    end
     func(string) as c_size saved = size
     assert saved("abc") == 3
     TextSource object = TextSource()
+    assert object.size("你好") == 6
     func(string) as c_size bound = object.size
     assert bound("你好") == 6
     TextApi api = object

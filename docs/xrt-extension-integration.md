@@ -5098,3 +5098,9 @@ python tools/check_xrt_evidence.py --kit kit --abi abi.json --surfaces paths.jso
 [状态回放范例](../lib/bindings/xwork/examples/task_progress.xl)按编号查询任务，并用最后一个事件的任务修订号核对快照。`statusAt`、`statusOf`、`summaryAt` 返回的字段在快照关闭后仍有效，无记录时检查 `ok`。完整记录保留原有用法。两名读者分别保留任务和事件快照，在运行时关闭后查询。
 
 [Windows x64 验收](../dev/release-materials/provenance/xrt-work-snapshot-values-20261222.json)核对上游 198 个入口、148 个常量，包含版本文本。15 项工具测试、24 次 JIT、24 次独立运行和 4 次共享模块调用与卸载检查通过。此批尚待 Linux 复验。每轮分别按位置和编号读取同一任务，再读取对应事件。静态链接下，复用完整记录、按值读取和 C 对照的耗时中位数为 5.47、1.38 和 0.07 微秒，动态链接为 5.25、1.57 和 0.07 微秒。三种方式的 XRT 分配中位数均为零，耗时仍有差距。
+
+## 2026-12-22 C 字符串字面量借用
+
+对直接传入非空 C 字符串参数的字面量，编译器复用带结尾零字节的静态存储。调用仍会检查内部零字节，变量、转换和可空参数沿用原有逻辑。没有更改运行时或 ABI。
+
+[Windows x64 复验](../dev/release-materials/provenance/xrt-cstr-literals-20261222.json)从源码全新构建 1,530 个编译单元，20 项专项检查通过，含 4 项语义拒绝。另核对空串、中文、内嵌零字节、方法调用及四组互操作程序生成的 C、JIT 和各 10 次独立运行。此批尚待 Linux 复验。XHTTP-Server 静态和动态链接各测 9 对进程，每轮预热后执行 48 次。打开文件并返回句柄的 xlang 分配中位数从 17 降至 16 次，只读大小从 15 降至 14 次。两种 C 对照均为 12 次。

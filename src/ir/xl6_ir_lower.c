@@ -32862,15 +32862,17 @@ static XL6_IrValueId xl6IrLowerNode(XL6_IrLowerContext* ctx, XL6_IrNodeId id)
                     if (!operands[parameterIndex]) { xrtFree(operands); xrtFree(borrowedTemps); return 0; }
                     continue;
                 }
-                /* A counted text view borrows the literal bytes for this call.
-                 * Keep the regular owner path for conversions and nonliteral values. */
+                /* Static string storage includes a final NUL. Both counted text
+                 * and @c_cstr borrow it for this call. Keep the normal cstr
+                 * check for interior NUL and the owned path for conversions. */
                 if (binding && binding->source == XL6_IR_CALL_ARGUMENT_EXPLICIT &&
                     argumentExpr && argumentExpr->sourceKind == XL6_AST_STRING && argumentExpr->literalDecoded &&
                     argumentExpr->storageType == target->parameterTypes[parameterIndex] &&
                     ((!argumentOffset && xl6IrLocalDigestTextBorrow(ctx->module, id, target, parameterIndex)) ||
                      (target->kind == XL6_IR_CALL_TARGET_EXTERN_C &&
                       target->parameterAbis[parameterIndex] == XL6_IR_PARAMETER_ABI_BORROW &&
-                      target->parameterPhysicalAbis[parameterIndex] == XL6_IR_CALL_PARAMETER_PHYSICAL_TEXT_VIEW_BORROW))) {
+                      (target->parameterPhysicalAbis[parameterIndex] == XL6_IR_CALL_PARAMETER_PHYSICAL_TEXT_VIEW_BORROW ||
+                       target->parameterPhysicalAbis[parameterIndex] == XL6_IR_CALL_PARAMETER_PHYSICAL_TERMINATED_STRING_BORROW)))) {
                     operands[parameterIndex] = xl6IrLowerTextViewArgument(ctx, id, binding, argumentExpr->storageType);
                     if (!operands[parameterIndex]) { xrtFree(operands); xrtFree(borrowedTemps); return 0; }
                     continue;

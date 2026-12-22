@@ -1,0 +1,302 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "src/ir/xl6_ir_lower.c": "702097b84333b4089d5a29048bade1ad986c823df31eba6b9d2709253ef35ecf",
+    "test/cases/foreign_terminated_string.xl": "5b8324be55aee9eb27117a1bf1eb297e61f6cee7535188cf620ac655af64f932",
+    "test/cases/foreign_terminated_string_ir.c": "e48724ba6e914a17df6478b3ba391b1a8a3e66d68fea92ce1673ab41ac417167"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "15c9bb91f1357d788da331f7a81f1a6e895b3ea07abe258005c1cf41b9678b0b",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "driverSha256": "7b781b0160077a97474e1bec166c24f0931b3d424fa407cbec8711fb0bc2758e",
+    "freshObjects": 1530,
+    "checks": 20,
+    "refusals": 4,
+    "irBuilds": 2,
+    "mutationsPerBuild": 12,
+    "zeroOutputPerBuild": 24,
+    "checkedLiterals": 10,
+    "programs": {
+      "foreign_terminated_string": {
+        "source": {
+          "test/cases/foreign_terminated_string.xl": "5b8324be55aee9eb27117a1bf1eb297e61f6cee7535188cf620ac655af64f932",
+          "test/cases/foreign_terminated_string.h": "092ca03559350b32ee2457e657f7c7679a64bc1667bacd164586118f83bbac48",
+          "test/cases/foreign_terminated_string_native.c": "ad289fdc91dac44790efed4068ed22f167f85bcc3f3d8b221ed3579ad64273b5"
+        },
+        "image": "5ce4c75fd49729f13bc0660a62b6b7d14c144028b97b4a536d738bcf15866807",
+        "emitted": "1000e5fbf00c8a2cd99ce2c587d6c225e9bf20089740c33b7d63e8d326d58c86",
+        "repeats": 10,
+        "stdout": ""
+      },
+      "foreign_text_view": {
+        "source": {
+          "test/cases/foreign_text_view.xl": "7f0ee848fe1a87317e5136c0df7e8d033bdfd8beef360c760bec57d1ee2802e8",
+          "test/cases/foreign_text_view.h": "89ed05909ece300f7e7dea38afb6e1877166af09841360426be62729d8e363e5",
+          "test/cases/foreign_text_view_native.c": "e8c655d119398a18f55cad0641c233e7c45da55bea53aa72c8983dd847a989cd"
+        },
+        "image": "da9dcda0180c19b68873c8b3d75be0ebe4c8ac4c41908c3fda3aa46ff3142995",
+        "emitted": "e7c5f78efb2ce6a8488af06b192ffb5d4ca227a51044b0772e21ad8453292d0d",
+        "repeats": 10,
+        "stdout": ""
+      },
+      "foreign_bytes_view": {
+        "source": {
+          "test/cases/foreign_bytes_view.xl": "3329fdecbc2dc507334c5b376d1d048e91c5bcf45597768335fa5d27d7b6cba1",
+          "test/cases/foreign_bytes_view.h": "1931de91d9b18f2a835e96274faca9b9b3def88fed455ef523832fa94823456a",
+          "test/cases/foreign_bytes_view_native.c": "8884ed54a73d627453f8286c775a0fdab84ca7328666cd3cf1efc0060c5af855"
+        },
+        "image": "a0020b05097bf45f56a18bda304c7355c607f6cd4bfeaba53faa25d491b14843",
+        "emitted": "7600310cd037f6bcadc5f52f3003b500909fee174bd32f30d3b1a7f426d2370a",
+        "repeats": 10,
+        "stdout": ""
+      },
+      "foreign_null_cstr": {
+        "source": {
+          "test/cases/foreign_null_cstr.xl": "113feb656b8ace9c67cd9e175a81c0a9287e17a5ac06812b2cfa905735b6649b",
+          "test/cases/foreign_null_cstr.h": "c5349c3a7ac615d596d280de1acbecc81d4608dff1b62a8e9b4dbc5f3a8919d6",
+          "test/cases/foreign_null_cstr_native.c": "b5824432bca74eebe48bb691a67dd333e55082a3db93a8714b334eaa2b0985c7"
+        },
+        "image": "7798a9d55626a292063f6fe3460840ac2d96d5ad7be81e09ec4f9c0f9deeab9b",
+        "emitted": "6445f80623c149dc973725af0d34152e0c9133a07b67f9b57b77463075420935",
+        "repeats": 10,
+        "stdout": "NULL CString: direct, bound, protocol and native function field calls passed\n"
+      }
+    },
+    "rejected": {
+      "index": "d8d24927330f7f9dc5ee18c520964bb9df52caae1aa99d8c4255df95327b8c48",
+      "type": "7a0173fb20cfa28627b9c94ee80ef68c3e2f3aa3595d5f810be93b64990aca12",
+      "nullable": "5e13695a876b2df74b66a0d3752bbe9275a2916967be71bfec6ebeff1ae61631",
+      "overlap": "a717782993250b838c5e29afa45990869325fa97dc25b436edd0d2ceda6bbbc9"
+    },
+    "costs": {
+      "pooled": {
+        "static": {
+          "file": {
+            "c": [
+              44.4688,
+              12.0,
+              0.0
+            ],
+            "xlang": [
+              71.8083,
+              16.0,
+              0.0
+            ]
+          },
+          "reply": {
+            "c": [
+              79.6521,
+              34.0,
+              0.0
+            ],
+            "xlang": [
+              110.5062,
+              38.0,
+              0.0
+            ]
+          },
+          "size": {
+            "c": [
+              46.6521,
+              12.0,
+              0.0
+            ],
+            "xlang": [
+              58.8417,
+              14.0,
+              0.0
+            ]
+          },
+          "status": {
+            "c": [
+              73.0771,
+              30.0,
+              0.0
+            ],
+            "xlang": [
+              86.0813,
+              32.0,
+              0.0
+            ]
+          },
+          "read_size": {
+            "c": [
+              0.3146,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              0.6604,
+              0.0,
+              0.0
+            ]
+          },
+          "read_status": {
+            "c": [
+              0.3146,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              0.6271,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "dynamic": {
+          "file": {
+            "c": [
+              44.7,
+              12.0,
+              0.0
+            ],
+            "xlang": [
+              66.8187,
+              16.0,
+              0.0
+            ]
+          },
+          "reply": {
+            "c": [
+              81.2021,
+              34.0,
+              0.0
+            ],
+            "xlang": [
+              106.1583,
+              38.0,
+              0.0
+            ]
+          },
+          "size": {
+            "c": [
+              44.0958,
+              12.0,
+              0.0
+            ],
+            "xlang": [
+              55.0333,
+              14.0,
+              0.0
+            ]
+          },
+          "status": {
+            "c": [
+              68.3687,
+              30.0,
+              0.0
+            ],
+            "xlang": [
+              89.1771,
+              32.0,
+              0.0
+            ]
+          },
+          "read_size": {
+            "c": [
+              0.3229,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              0.5667,
+              0.0,
+              0.0
+            ]
+          },
+          "read_status": {
+            "c": [
+              0.3042,
+              0.0,
+              0.0
+            ],
+            "xlang": [
+              0.6896,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      }
+    }
+  },
+  "scope": "Direct non-null terminated literal arguments use existing static string views with the interior-NUL check intact. HTTP pooled costs give warm microseconds, allocations and reallocations per iteration, excluding pool startup. Windows x64 only. Linux verification is tracked separately.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "terminated314/bench1dynamic/file/report.json": "5ee625dd042a1e6d16fe5513cfd779898f4087b2f6d10410aa29f23d26db243c",
+    "terminated314/bench1dynamic/file/samples.jsonl": "3d526f3940a80bfab851423a60fee04045054d0b505fc4794597daf0609c9486",
+    "terminated314/bench1dynamic/read_size/report.json": "73005f28943e95142effdcdca208c62da875dcf6462d98cc69c69f3cae4cbfe1",
+    "terminated314/bench1dynamic/read_size/samples.jsonl": "0ffdfa2312cb3931137b368dd663010b69a097b5b2703d8f78bdcccf6d2781c8",
+    "terminated314/bench1dynamic/read_status/report.json": "9ff0232666b2975ce88083ef68a760c69091f39ff74d170cbaaf59e0d474d577",
+    "terminated314/bench1dynamic/read_status/samples.jsonl": "3d7b2fad9ba589adcb996ec782389dc72cef6bfe8c3d1b66a05a57d0ac3c9011",
+    "terminated314/bench1dynamic/reply/report.json": "14e3097845878da5717c02c1ff64fc4fcc8b0e03f51aa5998f4d1e2a2e6075b9",
+    "terminated314/bench1dynamic/reply/samples.jsonl": "45f8b96f99a3de147dc4ce2a082ecb1d9eebf3bde3f040f5b99476b4cc188406",
+    "terminated314/bench1dynamic/size/report.json": "c14da190974f8e20869957878eeeb6577d35ea0bd6aea79f9f925e2d741bf552",
+    "terminated314/bench1dynamic/size/samples.jsonl": "bf62a6e0b700b5ddf0179857e999db43479dd09756d580fca21010e6bcc3f6c9",
+    "terminated314/bench1dynamic/status/report.json": "0ea77277b7ff157a25e915a4826f9aed9121dd4b7c875e268df5fbbe521a925c",
+    "terminated314/bench1dynamic/status/samples.jsonl": "e24124454dbdba99c5928d6d17289f54b066c36088be50edce5520890b3ee4ef",
+    "terminated314/bench1static/file/report.json": "4e090cf1b1e681f9d4398424af9f77747f32335b31dc470500048959e3b137b2",
+    "terminated314/bench1static/file/samples.jsonl": "9d8afa2de3cd2a24082b948dcdf1db4f4ef8daac7e2e46f1350da0f1cd98538a",
+    "terminated314/bench1static/read_size/report.json": "27749edda3fbd1639ff1ec53c6e481c6b87f5ecc89bab709edb4fb44315292d9",
+    "terminated314/bench1static/read_size/samples.jsonl": "67e17ffb06eae30ff6c57568f9053836056a4e24f8d8dbb96abf5288596a4456",
+    "terminated314/bench1static/read_status/report.json": "dcdc769463746dab8e20bbb5eb4a024dc512e986544c21d256122c5cb8be74bc",
+    "terminated314/bench1static/read_status/samples.jsonl": "187316abb81b5bf7cf37813a7dd944a3fd945a5fc2f992920465e0a10edf5f5b",
+    "terminated314/bench1static/reply/report.json": "7a42c131aa3641b575117c45cb71303db229f87f829ec82992023c69313369c1",
+    "terminated314/bench1static/reply/samples.jsonl": "942393a25e46f7a3066724808499ee5209752b1195265bd0bb341c1530eba73a",
+    "terminated314/bench1static/size/report.json": "ff8760caffad629c6f61284c7776bf44dcaee99942a1b95d23a829a3dd1767a2",
+    "terminated314/bench1static/size/samples.jsonl": "dccd6083a46ded17d1cb0062be1f84b5886b5249f55c4197eba912a44b7ac894",
+    "terminated314/bench1static/status/report.json": "0d70bfe1344ff8fbb5ef9875c253933efe858b339506df3cc574d415f01c1e1d",
+    "terminated314/bench1static/status/samples.jsonl": "caeeab5f1e176991e2a84481275688105a35c16560f69c6658bdacc96e6f6cd0",
+    "terminated314/build.py": "f8b21b375a1000142839aeb2db697b6199efeb6c4cdaf694cc2919a38b585c15",
+    "terminated314/build1.log": "397dbab7b77762696d8498136183117a779f9747eedf49564ffd8bafcbeaeda3",
+    "terminated314/driver1/build.json": "b6d8e9bcfe8cd9e09dcb5ed936512f8047bb00e33eee9151e15ae27a8c14e6a1",
+    "terminated314/driver1.log": "880bd31b5cd63b561208567b4f4ec45d1fec7e8d1cf883b66ee4394f5e37a8f5",
+    "terminated314/mutate.py": "c3cfbd4d06ae708e50bf17f67e6f0071108ec8b9b8835902e392e7f284e67d98",
+    "terminated314/mutation1.log": "0543cd60f0968c05148bffb7b5fd6c6bce97a32376a7372d57f367e6e409d7dc",
+    "terminated314/pool.c": "7f641669044e49090e20e65a5cf1bb860f72406ff1ef24f3387caed54d1ccb29",
+    "terminated314/suite1/cgen.log": "b6ec61e32cf7399bb8a88b42f9a77d949e0a37df0d739345b1ad774f63157830",
+    "terminated314/suite1/cstr-index.log": "17959c22e95c97843bac886947bbe8dd981855df2530dc40961412e49fbc3bd3",
+    "terminated314/suite1/cstr-nullable.log": "d6bec24cce2dfb1bd31231d0669688799548224bd59665907934acef7369255b",
+    "terminated314/suite1/cstr-overlap.log": "c954172e247e69fd7f8b977799a85b0ddf728f7a750d831319b0fa7cec661e62",
+    "terminated314/suite1/cstr-type.log": "13bc8afec4010786dad416a572f4389d4717179eb1908572e7299c7b042e501f",
+    "terminated314/suite1/emit-header.log": "4bb8e0bf7e7e60bc36de6a10d68ccacd301c426092c834d910f232958c83ef74",
+    "terminated314/suite1/header-C-ABI.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "terminated314/suite1/IR-O0-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "terminated314/suite1/IR-O0-run.log": "14d560391680f02bec8590d860707d471fd2ff0bcb8331666e3ea19c07d597c3",
+    "terminated314/suite1/IR-O2-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "terminated314/suite1/IR-O2-run.log": "14d560391680f02bec8590d860707d471fd2ff0bcb8331666e3ea19c07d597c3",
+    "terminated314/suite1/ir.log": "53ddbf715329b2f93449f74f44a1f346899bacebdd5bdc84e30dcbaa8919fea4",
+    "terminated314/suite1/O0-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "terminated314/suite1/O0-run.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "terminated314/suite1/O2-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "terminated314/suite1/O2-run.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "terminated314/suite1/results.json": "93e6a564a4ec462e16ebdb40c90d7b170bb29ba4f0afee6b5561e32ac64768ad",
+    "terminated314/suite1/tcc-exe.log": "3b8f7954ec9f2bfe0e981cf6f1c405e75653eed399973a310e40a1c5d29d6c31",
+    "terminated314/suite1/tcc-module.log": "1e707a82a3e0bb0352b5b2c05cb58c0373dedb34eda49443f6b6dcda11fbeb5f",
+    "terminated314/suite1/tcc-run.log": "be3e690d76aaccc513eb2eedb289109767e20bb0d4f27fb195dc766d3e3908b9",
+    "terminated314/suite1/tcc-standalone.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "terminated314/suite1.log": "2a2c6769e8c7b5a334d038d4832867e2b94d75c0823980ce7cf3cca4c608cf25",
+    "terminated314/v1/compiler.rsp": "b24e892943b0377d141ab00fff5ca4d55a329cb7d807a69141bd34e313a5383a",
+    "terminated314/v1/xl6_ir_lower.c.o": "c485a82220871e7c4ca802eaf116987c4ee7e0a23344800835796a5c85beb387",
+    "terminated314/v1/xl6_ir_lower.c.o.d": "42a3856fc5335e37d27bbe858b9889cd315d73f9c7d1e95df075bc18f5456bed",
+    "terminated314/verify.py": "2bdff5362c0445c399b6fe7dc093d914ff9a0bf4e31a027c55501b6bc4e33b3a",
+    "terminated314/verify2/index.log": "d8d24927330f7f9dc5ee18c520964bb9df52caae1aa99d8c4255df95327b8c48",
+    "terminated314/verify2/nullable.log": "5e13695a876b2df74b66a0d3752bbe9275a2916967be71bfec6ebeff1ae61631",
+    "terminated314/verify2/overlap.log": "a717782993250b838c5e29afa45990869325fa97dc25b436edd0d2ceda6bbbc9",
+    "terminated314/verify2/report.json": "0197c238c54671beeca8322434a6abaa1f25169b495c4f224477606f9d821e1f",
+    "terminated314/verify2/type.log": "7a0173fb20cfa28627b9c94ee80ef68c3e2f3aa3595d5f810be93b64990aca12",
+    "terminated314/verify2.log": "c2de74cada28da3cb5ca901ec4f4978e15d6ade204e97a21b1f0e7e7e362bd51"
+  }
+}
