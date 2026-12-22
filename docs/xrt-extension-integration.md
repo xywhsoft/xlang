@@ -5026,3 +5026,9 @@ Windows 和 Linux x86_64 虚拟机分别运行 6 个 HTTP 应用的 JIT 和独�
 [第 58 至 61 课](../lib/bindings/xllm-session/README.md#离线检查会话快照和恢复)演示工具返回图片前后对比快照与会话状态、关闭会话后读取预算、停用日志后恢复和超出窗口时降级。压缩计划范例还检查估算用量。
 
 [验收记录](../dev/release-materials/provenance/xrt-session-snapshot-lessons-20261222.json)覆盖 Windows x64 的 36 次 JIT、36 次独立运行和 4 次共享模块调用及卸载检查。此批尚待 Linux 复验。Windows 计数版运行 61 个程序，观察到的独立函数从 84 个增至 97 个，含库内转调。另有 2 个估算函数由 XLLM 提供，在会话库中没有独立计数器。
+
+## 2026-12-22 XWS-Group 回环连接与取消
+
+[4 个回环范例](../lib/bindings/xws-group/README.md#检查成员发送和关闭)演示保留组引用、从快照取回已移除的连接、区分批量完成和单项拒绝、分开取消等待与操作，并在两端检查控制帧和关闭握手。
+
+[验收记录](../dev/release-materials/provenance/xrt-ws-group-lessons-20261222.json)覆盖 Windows x64 的 32 次 JIT、32 次独立运行和 4 次共享模块调用及卸载检查。此批尚待 Linux 复验。Windows 计数版运行 7 个范例，观察到的函数从 19 个增至全部 38 个，含库内转调。

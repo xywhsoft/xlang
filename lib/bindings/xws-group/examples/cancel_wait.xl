@@ -1,0 +1,48 @@
+// xl run lib/bindings/xws-group/examples/cancel_wait.xl
+// 预期输出 0 2
+import concurrent
+import "xws-group" as groups
+import "xws" as ws
+from "loopback_members.xl" import LoopbackMember, withMembers
+
+func exercise(LoopbackMember first, LoopbackMember second)
+    auto group = groups.Group.open()
+    try
+        group.add(first.connection)
+        group.add(second.connection)
+        auto pending = group.waitAsync(ws.XWS_CONN_WAIT_CLOSE)
+        try
+            auto stop = CancellationSource()
+            auto token = stop.token
+            assert stop.cancel()
+            // 取消这次等待后，两个连接上的操作仍然挂起。
+            assert pending.waitForCancel(5000, token) == c_int(2)
+            auto before = pending.doneCount
+            auto monitor = pending.retain()
+            try
+                // 发出操作级取消，即使关闭原句柄也能用另一份引用观察结果。
+                assert pending.cancel() == c_size(2)
+                pending.close()
+                assert monitor.waitFor(5000) == ws.XWAIT_OK
+                assert monitor.wait() == ws.XWAIT_OK
+                for index in range(2)
+                    monitor.withResult(c_size(index), func(groups.ResultView item)
+                        assert item.state == groups.XWS_GROUP_OP_CANCELLED
+                    end)
+                end
+                println(before, monitor.doneCount)
+            finally
+                monitor.close()
+            end
+        finally
+            pending.close()
+        end
+    finally
+        group.close()
+    end
+end
+
+func main(...) as int
+    withMembers(exercise)
+    return 0
+end

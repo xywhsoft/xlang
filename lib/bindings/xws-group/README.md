@@ -25,3 +25,14 @@
 `sendRefAsync(opcode, payload)`、`textRefAsync(payload)` 和 `binaryRefAsync(payload)` 接受非空 `bytes`。文本必须为 UTF-8。未受理时会释放新增引用。获得操作对象后由原生广播负责保留数据直到最后一个使用者完成，关闭操作句柄不会使已受理的消息失效。需要配套的 `xl6NetRefFromBytesV1` 运行时导出。
 
 空组也可以成功返回操作对象。实际发送数量请查 `accepted` 与 `rejected`，成员的最终结果通过 `withResult` 检查。见[空组和部分拒收测试](test/shared_ref_contract.xl)。
+
+## 检查成员、发送和关闭
+
+在 SDK 根目录执行 `./xl run extlibs/xws-group/examples/binary_partial.xl`。下列范例通过同目录的 `loopback_members.xl` 建立两个本机对端。每次只需运行一个范例。
+
+| 范例 | 观察结果 | 预期输出 |
+|---|---|---|
+| [移除与快照](examples/member_snapshot.xl) | 通过另一个组引用移除成员，仍能从快照取得独立连接 | `0 1 first` |
+| [二进制广播](examples/binary_partial.xl) | 第二个连接限制为两个字节。批量完成时仍有一个拒绝项，改发两个字节后双方都收到消息 | `1 1` |
+| [取消等待](examples/cancel_wait.xl) | 令牌先中止等待。随后取消两个挂起的操作，用保留的句柄读取最终结果 | `0 2` |
+| [控制帧](examples/control_frames.xl) | 检查两端的 Ping、Pong 和关闭帧，回送关闭帧后读取远端状态码 | `ping pong 1000` |

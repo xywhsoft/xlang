@@ -12,6 +12,10 @@ GROUP_EXAMPLES = {
 }
 
 BROADCAST_EXAMPLES = {
+    "member_snapshot": "0 1 first",
+    "binary_partial": "1 1",
+    "cancel_wait": "0 2",
+    "control_frames": "ping pong 1000",
     "broadcast_over_loopback": "2 ready", "broadcast_immutable": "2 shared",
 }
 

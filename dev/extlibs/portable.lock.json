@@ -955,7 +955,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "020bff7ec8a3dcfbe38f9a627eb69070a78e201f69c46826026bc1108bf684d3",
+      "sha256": "e99a1f012a29b9f5fd64963dbdafc61c317cecac441cd6f6cd93e1363942f798",
       "version": "1.0.0"
     },
     "xws-server": {

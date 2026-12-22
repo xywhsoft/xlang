@@ -1,0 +1,41 @@
+// xl run lib/bindings/xws-group/examples/member_snapshot.xl
+// 预期输出 0 1 first
+import "xws-group" as groups
+import "xws" as ws
+from "loopback_members.xl" import LoopbackMember, withMembers
+
+func exercise(LoopbackMember first, LoopbackMember second)
+    auto group = groups.Group.open(c_size(2))
+    try
+        group.add(first.connection)
+        auto shared = group.retain()
+        try
+            assert shared.has(first.connection) and shared.limit == c_size(2)
+            auto members = group.snapshot()
+            try
+                // 两个组句柄共享成员表。快照仍然持有移除前的成员。
+                assert shared.remove(first.connection)
+                assert not group.has(first.connection)
+                auto member = members.retainMember(c_size(0))
+                try
+                    println(group.count, members.count, member.protocol() ?? "")
+                    members.close()
+                    assert member.state == ws.XWS_CONN_OPEN
+                finally
+                    member.close()
+                end
+            finally
+                members.close()
+            end
+        finally
+            shared.close()
+        end
+    finally
+        group.close()
+    end
+end
+
+func main(...) as int
+    withMembers(exercise)
+    return 0
+end

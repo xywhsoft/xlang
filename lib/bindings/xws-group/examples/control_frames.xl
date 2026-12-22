@@ -1,0 +1,60 @@
+// xl run lib/bindings/xws-group/examples/control_frames.xl
+// 预期输出 ping pong 1000
+import "xws-group" as groups
+import "xws" as ws
+from "loopback_members.xl" import LoopbackMember, withMembers
+from "../../xws-client/examples/loopback_peer.xl" import frame
+
+func exercise(LoopbackMember first, LoopbackMember second)
+    auto group = groups.Group.open()
+    try
+        group.add(first.connection)
+        group.add(second.connection)
+        // 每轮都在两个对端检查实际控制帧。
+        auto ping = group.pingAsync(b"tick")
+        try
+            assert ping.waitFor(5000) == ws.XWAIT_OK and ping.accepted == c_size(2)
+            assert first.receiveFrame(WsOpcode.ping) == b"tick"
+            assert second.receiveFrame(WsOpcode.ping) == b"tick"
+        finally
+            ping.close()
+        end
+        auto pong = group.pongAsync(b"tock")
+        try
+            assert pong.waitFor(5000) == ws.XWAIT_OK and pong.accepted == c_size(2)
+            assert first.receiveFrame(WsOpcode.pong) == b"tock"
+            assert second.receiveFrame(WsOpcode.pong) == b"tock"
+        finally
+            pong.close()
+        end
+
+        // 对端回送相同的关闭帧，等两端握手都完成后再释放连接。
+        auto closing = group.closeAsync(ws.XWS_CLOSE_NORMAL, "bye")
+        try
+            auto body = b"\x03\xe8bye"
+            assert first.receiveFrame(WsOpcode.close) == body
+            assert second.receiveFrame(WsOpcode.close) == body
+            assert first.peer.send(frame(WsOpcode.close, body)) == NetStatus.ok
+            assert second.peer.send(frame(WsOpcode.close, body)) == NetStatus.ok
+            assert closing.waitFor(5000) == ws.XWAIT_OK
+            auto closed = group.waitAsync(ws.XWS_CONN_WAIT_CLOSE)
+            try
+                assert closed.waitFor(5000) == ws.XWAIT_OK and closed.doneCount == c_size(2)
+                assert (first.connection.closeStatus().Flags & ws.XWS_CONN_CLOSE_CLEAN) != c_uint(0)
+                assert (second.connection.closeStatus().Flags & ws.XWS_CONN_CLOSE_CLEAN) != c_uint(0)
+                println("ping pong", first.connection.closeStatus().RemoteCode)
+            finally
+                closed.close()
+            end
+        finally
+            closing.close()
+        end
+    finally
+        group.close()
+    end
+end
+
+func main(...) as int
+    withMembers(exercise)
+    return 0
+end

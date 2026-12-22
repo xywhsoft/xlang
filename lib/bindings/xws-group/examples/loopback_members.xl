@@ -53,3 +53,35 @@ export func connectMember(http.HttpClient client, TcpListener listener, string p
         attempt.close()
     end
 end
+
+// 由回调使用两个回环成员。第二个成员可以设置较低的异步发送上限。
+export func withMembers(func(LoopbackMember, LoopbackMember) action, c_size secondLimit=c_size(1048576))
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto client = http.HttpClient.open(engine)
+            try
+                auto first = connectMember(client, listener, "first")
+                try
+                    auto second = connectMember(client, listener, "second", secondLimit)
+                    try
+                        action(first, second)
+                    finally
+                        second.close()
+                    end
+                finally
+                    first.close()
+                end
+            finally
+                client.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+end
