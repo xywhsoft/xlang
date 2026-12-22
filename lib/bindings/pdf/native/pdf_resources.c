@@ -144,6 +144,40 @@ static bool decode_pairs(pdfio_array_t *array, size_t colors, double values[6])
     return true;
 }
 
+// Map the palette once instead of doing floating-point work for every
+// pixel. The source code range depends on depth, not the lookup table length.
+static unsigned int decode_index(unsigned int code, unsigned int max, unsigned int high, const double pair[2])
+{
+    double n = pair[0] == pair[1] ? pair[0] :
+               pair[0] * ((double)(max - code) / max) + pair[1] * ((double)code / max);
+    if (n <= 0) return 0;
+    if (n >= high) return high;
+    return (unsigned int)(n + 0.5);
+}
+
+XL_EXPORT int xl_pdf_decoded_indices(const void *samples, size_t length, const void *table, size_t table_length,
+                        const void *mask, size_t mask_length, size_t width, size_t height,
+                        size_t bits, size_t components, pdfio_array_t *decode, void **result)
+{
+    if (!result) return -1;
+    *result = NULL;
+    double pair[6];
+    if (!table || !table_length || (components != 1 && components != 3) ||
+        table_length % components || table_length / components > 256 ||
+        (bits != 1 && bits != 2 && bits != 4 && bits != 8) ||
+        !decode_pairs(decode, 1, pair)) return -1;
+    unsigned int high = (unsigned int)(table_length / components - 1);
+    unsigned int max = (1u << bits) - 1u;
+    const unsigned char *colors = table;
+    unsigned char mapped[256 * 3];
+    for (unsigned int code = 0; code <= max; ++code) {
+        unsigned int index = decode_index(code, max, high, pair);
+        memcpy(mapped + code * components, colors + index * components, components);
+    }
+    return xl_pdf_indexed_rgba(samples, length, mapped, (max + 1) * components,
+                               mask, mask_length, width, height, bits, components, result);
+}
+
 XL_EXPORT bool xl_pdf_valid_decode(pdfio_array_t *array, size_t colors)
 {
     double values[6];

@@ -1,0 +1,67 @@
+import pdf
+
+func mapping(pdf.Document writer, c_double first, c_double last) as pdf.PdfArray
+    auto pair = writer.createArray()
+    pair.appendNumber(first)
+    pair.appendNumber(last)
+    return pair
+end
+
+func read(pdf.Document reader, int id, int maxBytes) as cbytes
+    auto image = reader.findObject(id)
+    if image == null then throw RuntimeError "Missing indexed image" end
+    return image.readImageRgba8(maxBytes)
+end
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "palette_mapping.pdf"
+    auto writer = pdf.create(path)
+    auto invert = mapping(writer, 1, 0)
+    auto range = mapping(writer, 0, 2)
+    int one = writer.createIndexedImage(b"\0\x01\0\x01\0\x01", 3, 2, b"abcXYZ", false, invert).number()
+    // A three-entry palette still uses two bits. Source code 3 maps to entry 2.
+    int two = writer.createIndexedImage(b"\0\x01\x02\x03", 4, 1, b"abcXYZdef", false, range).number()
+    int four = writer.createIndexedImage(b"\x0f\x08\x07\0", 4, 1, b"abcXYZdefGHIjkl", false, mapping(writer, 5, -1)).number()
+    bytes table = b"abc" + string.bytes(string.repeat("XYZ", 15)) + b"def"
+    int eight = writer.createIndexedImage(b"\0\x7f\xff", 3, 1, table, true, mapping(writer, 0, 16)).number()
+    int tie = writer.createIndexedImage(b"\0\x01", 2, 1, b"abcXYZ", false, mapping(writer, 0.5, 0.5)).number()
+
+    // A gray palette stored as a stream with an independent, inverted alpha plane.
+    auto alpha = writer.createSampledImage(b"\0\xff\x40", 3, 1, 1, 8, null, 8, false, invert)
+    auto lookup = writer.createObject(writer.createDictionary())
+    auto values = lookup.createStream(pdf.FILTER_FLATE)
+    values.write(b"\0\x80\xff")
+    values.close()
+    auto space = writer.createArray()
+    space.appendName("Indexed")
+    space.appendName("DeviceGray")
+    space.appendNumber(2)
+    space.appendObject(lookup)
+    auto info = writer.createDictionary()
+    info.setName("Type", "XObject")
+    info.setName("Subtype", "Image")
+    info.setArray("ColorSpace", space)
+    info.setObject("SMask", alpha)
+    info.setObject("Decode", writer.createArrayObject(mapping(writer, 2, 0)))
+    info.setNumber("Width", 3)
+    info.setNumber("Height", 1)
+    info.setNumber("BitsPerComponent", 2)
+    auto gray = writer.createObject(info)
+    int grayId = gray.number()
+    auto stream = gray.createStream()
+    stream.write(b"\x1f")
+    stream.close()
+    writer.addTextPage("Indexed Decode")
+    writer.close()
+
+    auto reader = pdf.open(path)
+    assert read(reader, one, 24) == b"XYZ\xffabc\xffXYZ\xffabc\xffXYZ\xffabc\xff"
+    assert read(reader, two, 16) == b"abc\xffXYZ\xffXYZ\xffdef\xff"
+    assert read(reader, four, 16) == b"abc\xffdef\xffdef\xffjkl\xff"
+    assert read(reader, eight, 12) == b"abc\xffXYZ\xffdef\xff"
+    assert read(reader, tie, 8) == b"XYZ\xffXYZ\xff"
+    auto retained = read(reader, grayId, 12)
+    reader.close()
+    assert retained == b"\xff\xff\xff\xff\x80\x80\x80\0\0\0\0\xbf"
+    println("PDF indexed mapping depths and independent alpha ok")
+end

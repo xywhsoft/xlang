@@ -26,6 +26,9 @@ int xl_pdf_pack_indices(const void *data, size_t length, size_t width, size_t he
 int xl_pdf_indexed_rgba(const void *samples, size_t length, const void *table, size_t table_length,
                         const void *mask, size_t mask_length, size_t width, size_t height,
                         size_t bits, size_t components, void **result);
+int xl_pdf_decoded_indices(const void *samples, size_t length, const void *table, size_t table_length,
+                           const void *mask, size_t mask_length, size_t width, size_t height,
+                           size_t bits, size_t components, pdfio_array_t *decode, void **result);
 int xl_pdf_samples8(const void *samples, size_t length, size_t row_samples,
                     size_t height, size_t bits, void **result);
 bool xl_pdf_valid_decode(pdfio_array_t *array, size_t colors);

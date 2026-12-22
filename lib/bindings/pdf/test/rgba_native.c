@@ -116,6 +116,45 @@ static void sample_depths(void)
     }
 }
 
+static ssize_t sink(void *data, const void *buffer, size_t size)
+{
+    (void)data;
+    (void)buffer;
+    return (ssize_t)size;
+}
+
+static void indexed_decode(void)
+{
+    const double reverse[] = {255, 0}, ratio[] = {0, 2}, clip[] = {-2, 5};
+    const double constant[] = {0.5, 0.5}, wide[] = {-1e300, 1e300};
+    for (unsigned int i = 0; i <= 255; ++i) {
+        assert(decode_index(i, 255, 255, reverse) == 255 - i);
+        assert(decode_index(i, 255, 2, ratio) == (2 * i + 127) / 255);
+        assert(decode_index(i, 255, 2, constant) == 1);
+        assert(decode_index(i, 255, 0, clip) == 0);
+        assert(decode_index(i, 255, 2, wide) == (i < 128 ? 0u : 2u));
+    }
+
+    pdfio_file_t *doc = pdfioFileCreateOutput(sink, NULL, "1.7", NULL, NULL, NULL, NULL);
+    assert(doc);
+    pdfio_array_t *map = pdfioArrayCreate(doc);
+    void *out = &calls;
+    assert(map && pdfioArrayAppendNumber(map, 2));
+    assert(xl_pdf_decoded_indices("A", 1, "abc", 3, NULL, 0, 1, 1, 2, 1, map, &out) < 0 && !out);
+    assert(pdfioArrayAppendNumber(map, 0));
+    assert(xl_pdf_decoded_indices("A", 1, "abc", 3, NULL, 0, 1, 1, 16, 1, map, &out) < 0 && !out);
+    size_t baseline = calls;
+    refuse = 1;
+    assert(!xl_pdf_decoded_indices("A", 1, "abc", 3, NULL, 0, 1, 1, 2, 1, map, &out));
+    assert(!out && calls == baseline + 1);
+    refuse = 0;
+    assert(xl_pdf_decoded_indices("\x1b", 1, "abc", 3, NULL, 0, 4, 1, 2, 1, map, &out) == 1);
+    assert(out && !memcmp(out, "ccc\xff" "bbb\xff" "bbb\xff" "aaa\xff", 16));
+    free(out);
+    assert(pdfioFileClose(doc));
+    puts("PDF indexed Decode mapping and allocation rollback ok");
+}
+
 int main(void)
 {
     assert(!xl_pdf_pack_rgba(NULL, 1, NULL, 0, 1));
@@ -140,6 +179,7 @@ int main(void)
     assert(calls == 3);
     sample_depths();
     indexed();
+    indexed_decode();
     puts("PDF RGBA allocation and plane bounds ok");
     return 0;
 }

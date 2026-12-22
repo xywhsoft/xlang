@@ -1,0 +1,68 @@
+import pdf
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "palette_errors.pdf"
+    auto writer = pdf.create(path)
+    auto invalid = writer.createArray()
+    invalid.appendNumber(0)
+    invalid.appendName("wrong")
+    auto shortMap = writer.createArray()
+    shortMap.appendNumber(1)
+    auto pair = writer.createArray()
+    pair.appendNumber(2)
+    pair.appendNumber(0)
+    int before = writer.createNumberObject(1).number()
+    int errors = 0
+    for bad in [invalid, shortMap]
+        try
+            writer.createIndexedImage(b"\0", 1, 1, b"abcXYZ", false, bad)
+        catch ValueError
+            errors += 1
+        end
+    end
+    try
+        writer.createIndexedImage(b"\x04", 1, 1, b"abcXYZdef", false, pair)
+    catch ValueError
+        errors += 1
+    end
+    try
+        writer.createIndexedImage(b"\x03", 1, 1, b"abcXYZdef")
+    catch ValueError
+        errors += 1
+    end
+    assert errors == 4 and writer.createNumberObject(2).number() == before + 1
+    auto info = writer.createDictionary()
+    info.setName("Type", "XObject")
+    info.setName("Subtype", "Image")
+    info.setArray("ColorSpace", writer.createPaletteColorSpace(b"abcXYZ"))
+    info.setArray("Decode", invalid)
+    info.setNumber("Width", 1)
+    info.setNumber("Height", 1)
+    info.setNumber("BitsPerComponent", 1)
+    auto damaged = writer.createObject(info)
+    auto stream = damaged.createStream()
+    stream.write(b"\0")
+    stream.close()
+    int broken = damaged.number()
+    int valid = writer.createIndexedImage(b"\x03", 1, 1, b"abcXYZdef", false, pair).number()
+    writer.addTextPage("Palette guard checks")
+    writer.close()
+
+    auto reader = pdf.open(path)
+    auto first = reader.findObject(broken)
+    auto second = reader.findObject(valid)
+    if first == null or second == null then throw RuntimeError "Missing palette tests" end
+    try
+        first.readImageRgba8(4)
+    catch ValueError
+        errors += 1
+    end
+    try
+        second.readImageRgba8(3)
+    catch ValueError
+        errors += 1
+    end
+    assert errors == 6 and second.readImageRgba8(4) == b"abc\xff"
+    reader.close()
+    println("PDF indexed mapping rejection and recovery ok")
+end

@@ -1,0 +1,93 @@
+import pdf
+
+// Each bin has three positions. Show occupancy and free space using one code row.
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "bin_capacity.pdf"
+    auto writer = pdf.create(path, "Bin capacity")
+    bytes occupied = b"\0\x01\x03\x02\x01\x03"
+    bytes colors = b"\xed\xf4\xf2\x99\xd6\xc4\x36\x9c\x96\x12\x49\x61"
+    int capacity = occupied.length * 3
+    int usedSlots = 0
+    for i in range(occupied.length)
+        usedSlots += int(occupied[i])
+    end
+    auto reverse = writer.createArray()
+    reverse.appendNumber(3)
+    reverse.appendNumber(0)
+    auto used = writer.createIndexedImage(occupied, 6, 1, colors)
+    auto free = writer.createIndexedImage(occupied, 6, 1, colors, false, reverse)
+    int id = free.number()
+    auto sheet = writer.createDictionary()
+    sheet.setRectangle("MediaBox", pdf.Rectangle(0, 0, 432, 258))
+    sheet.addImage("Occupied", used)
+    sheet.addImage("Free", free)
+    sheet.addFont("Bold", writer.createBaseFont("Helvetica-Bold"))
+    sheet.addFont("Label", writer.createBaseFont("Helvetica"))
+    auto page = writer.createPage(sheet)
+    page.beginText()
+    page.setTextFont("Bold", 18)
+    page.moveTextTo(36, 218)
+    page.showText("Bin capacity")
+    page.setTextFont("Label", 10)
+    page.moveTextTo(0, -17)
+    page.showText("Three positions per bin. Darker cells indicate larger counts.")
+    page.endText()
+    page.drawImage("Occupied", 36, 126, 360, 42)
+    page.drawImage("Free", 36, 48, 360, 42)
+    array<string> labels = ["Occupied", "Free"]
+    array<int> totals = [usedSlots, capacity - usedSlots]
+    for row in range(2)
+        int y = 126 - 78 * row
+        page.beginText()
+        page.setTextFont("Bold", 11)
+        page.setFillColorDeviceGray(0)
+        page.moveTextTo(36, c_double(y + 48))
+        page.showText(labels[row])
+        page.moveTextTo(65, 0)
+        page.showText(string(totals[row]) + " of " + string(capacity))
+        page.endText()
+        page.setStrokeColorDeviceRGB(1, 1, 1)
+        for col in range(6)
+            page.rectangle(c_double(36 + 60 * col), c_double(y), 60, 42)
+            page.stroke()
+            int value = int(occupied[col])
+            if row == 1 then value = 3 - value end
+            page.beginText()
+            if value == 3 then
+                page.setFillColorDeviceGray(1)
+            else
+                page.setFillColorDeviceGray(0)
+            end
+            page.setTextFont("Bold", 15)
+            page.moveTextTo(c_double(62 + 60 * col), c_double(y + 16))
+            page.showText(string(value))
+            page.endText()
+        end
+    end
+    page.setFillColorDeviceGray(0)
+    for column in range(6)
+        page.beginText()
+        page.setTextFont("Label", 10)
+        page.moveTextTo(c_double(57 + 60 * column), 30)
+        page.showText("A" + string(17 + column))
+        page.endText()
+    end
+    page.close()
+    writer.close()
+
+    auto reader = pdf.open(path)
+    auto image = reader.findObject(id)
+    if image == null then throw RuntimeError "Missing capacity strip" end
+    auto pixels = image.readImageRgba8(24)
+    reader.close()
+    int total = 0
+    for k in range(6)
+        int slots = 3 - int(occupied[k])
+        for component in range(3)
+            assert pixels[4 * k + component] == colors[3 * slots + component]
+        end
+        total += slots
+    end
+    assert total == 8
+    println("6 bins", total, "free positions")
+end

@@ -120,7 +120,7 @@ image streams that require row alignment.
 
 - `createSampledImage` 的 `decode` 每个颜色通道使用两个有限数值，分别对应原始值 0 和该位深的最大值。灰度用一对，RGB 按红、绿、蓝顺序用三对。可在提供透明度样本时用 `alphaDecode` 单独指定一对映射值。数组须由同一文档创建。
 - `readImageRgba8` 支持直接或由对象引用指向的数值数组。按[PDF 参考手册的 Decode 数组规则](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/pdfreference1.6.pdf#page=337)对原始样本线性插值，再将结果限制到 0 至 1，换算为 0 至 255 的整数。两个端点相同时输出常量。`visitImageRows` 仍返回未映射的样本。
-- 索引图像暂不支持自定义映射。类型、长度或蒙版不匹配时抛出 `ValueError`，写入前会先检查两份数组。
+- 类型、长度或蒙版不匹配时抛出 `ValueError`，写入前会先检查两份数组。
 
 ## 写入和读回不同位深的图像
 
@@ -134,9 +134,12 @@ image streams that require row alignment.
 
 [库存热力图](examples/stock_heatmap.xl)将 32 个货架按库存分为缺货、低库存和充足三类，用 3 种颜色绘制带图例的 PDF。重新打开文件后逐像素核对颜色，统计结果分别为 4、6、22。可用 `XLANG_PDF_FIXTURE` 指定输出文件。
 
-- `document.createIndexedImage(indices, width, height, rgb, interpolate = false)` 接收按行排列的索引，每个像素输入一个字节。调色板是连续的 1 至 256 个 RGB 三元组，编号从 0 开始。输入尺寸、数量或编号出错时抛出 `ValueError`，不会创建图像对象。
+- `document.createIndexedImage(indices, width, height, rgb, interpolate = false, decode = null)` 接收按行排列的索引，每个像素输入一个字节。调色板是连续的 1 至 256 个 RGB 三元组，编号从 0 开始。输入尺寸、数量或编号出错时抛出 `ValueError`，不会创建图像对象。
 - 写入时按调色板长度选择 1、2、4 或 8 位，从高位开始打包，每行末尾补零后用 Flate 压缩。`visitImageRows` 返回解压后的打包行，`readImageRgba8` 展开为 RGBA。
-- 读取支持直接的 `Indexed` 数组，基色为 `DeviceRGB` 或 `DeviceGray`。查找表可以是内嵌字节串或指向无过滤器或仅含 `FlateDecode` 的流的引用，不支持查找表的 `DecodeParms`。要求表长与最大编号一致，像素索引不得超过最大编号。绘图时的色彩管理及自定义 `Decode` 映射不在此转换范围内。
+- 读取支持直接的 `Indexed` 数组，基色为 `DeviceRGB` 或 `DeviceGray`。查找表可以是内嵌字节串或指向无过滤器或仅含 `FlateDecode` 的流的引用，不支持查找表的 `DecodeParms`。要求表长与最大编号一致。绘图时的色彩管理不在此转换范围内。
+- [仓位容量图](examples/bin_capacity.xl)用相同的两位样本绘制已用和可用容量，第二行设 `Decode` 为 `[3 0]`。读回时核对六个仓位共余 8 格。
+- 省略 `decode` 时，编号必须落在调色板内。传入同一文档创建的两个有限数值时，输入可覆盖整个位深。根据调色板数量选择 1、2、4 或 8 位，按两个端点线性映射后限制在调色板范围，再取最近的整数，半整数向上取整。例如三色表的两位编码 `0 1 2 3` 用 `[0 2]` 映射为 `0 1 1 2`。
+- `readImageRgba8` 支持直接或间接的映射数组，灰度软遮罩按自己的映射单独转换。扫描行读取保留原始编码和行尾填充。
 
 ## 按扫描行检查图像
 

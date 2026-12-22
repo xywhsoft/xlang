@@ -275,7 +275,6 @@ export class PdfObject
         end
         PdfArray? mapping = null
         if info.typeAt("Decode") != VALUE_NONE then
-            if palette != null then throw ValueError "Custom PDF index mapping is unsupported" end
             if info.typeAt("Decode") == VALUE_INDIRECT then
                 auto ref = info.objectValue("Decode")
                 if ref != null then mapping = ref.arrayValue() end
@@ -329,6 +328,15 @@ export class PdfObject
         return table, channels
     end
 
+    private func indexedPixels(bytes indices, bytes palette, bytes alpha, int width, int height, int bits,
+                               int channels, PdfArray? mapping) as (c_int,point)
+        if mapping != null then
+            return _decodedIndices(indices, palette, alpha, c_size(width), c_size(height), c_size(bits),
+                                   c_size(channels), mapping._linked(self.owner))
+        end
+        return _indexedRgba(indices, palette, alpha, c_size(width), c_size(height), c_size(bits), c_size(channels))
+    end
+
     func readImageRgba8(int maxBytes) as cbytes
         self.owner._checkReadStream()
         auto width, height, stride, bits, colors, info, indexed, mapping = self.imagePlane(false)
@@ -347,7 +355,7 @@ export class PdfObject
         if indexed != null then
             auto palette, channels = self.imagePalette(indexed)
             auto indices = self.readPlane(stride, height)
-            auto status, pixels = _indexedRgba(indices, palette, alpha, c_size(width), c_size(height), c_size(bits), c_size(channels))
+            auto status, pixels = self.indexedPixels(indices, palette, alpha, width, height, bits, channels, mapping)
             if status < 0 then throw ValueError "Invalid PDF palette index or sample count" end
             if status == 0 then throw RuntimeError "Unable to allocate indexed PDF pixels" end
             return cbytes.take(pixels, count * 4, _freePdfBytes)
