@@ -1,0 +1,40 @@
+import freetype
+
+class Calls
+    int count
+end
+
+func main(...)
+    auto path = env.get("XLANG_FONT_FIXTURE") ?? ""
+    auto data = file.readBytes(path)
+    auto budget = freetype.MemoryBudget(0)
+    auto status, library = freetype.Library.open(budget)
+    if status != 0 or library == null then throw RuntimeError "No library" end
+    auto state = Calls()
+    auto bad, absent = library.openStream(c_ulong(data.length), func(freetype.AttachmentRead part) as c_int
+        state.count += 1
+        return c_int(0)
+    end, func()
+        state.count += 1
+    end, 0, 8)
+    assert bad == freetype.FT_Err_Invalid_Argument and absent == null and state.count == 0
+    auto invalid, noFile = library.openFace(path, 0, 8)
+    assert invalid == freetype.FT_Err_Invalid_Argument and noFile == null
+    auto unsupported, noMemory = library.openFace(data, 0, 9)
+    assert unsupported == freetype.FT_Err_Invalid_Argument and noMemory == null
+    auto before = budget.usage()
+    budget.setLimit(1)
+    auto refused, empty = library.openFace(path, 0, freetype.IGNORE_SBIX)
+    assert refused != 0 and empty == null
+    assert budget.usage().failures > before.failures and budget.usage().used == before.used
+    budget.setLimit(0)
+    auto retry, face = library.openFace(path, 0, freetype.IGNORE_SBIX)
+    if retry != 0 or face == null then throw RuntimeError "Retry failed" end
+    library.close()
+    face.setPixelSize(18)
+    assert face.render(65).pixels.length > 0
+    face.close()
+    assert budget.usage().blocks == 0 and budget.usage().libraries == 0
+    budget.close()
+    println("FreeType open parameter errors and recovery ok")
+end

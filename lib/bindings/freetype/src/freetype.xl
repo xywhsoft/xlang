@@ -48,22 +48,22 @@ export class Face
     private create()
     end
 
-    static func fromLibrary(_GlyphOwner library, string path, c_long index) as (c_int,Face?)
+    static func fromLibrary(_GlyphOwner library, string path, c_long index, c_uint options=0) as (c_int,Face?)
         if path == "" or string.indexOf(path, "\0") >= 0 or index < 0 or index > 2147483647 then
             throw ValueError "Invalid font path or face index"
         end
         auto face = Face()
-        auto status, handle = _libraryOpen(library, path, index)
+        auto status, handle = _libraryOpen(library, path, index, options)
         face.handle = handle
         face.sharedLibrary = true
         if status != 0 then return status, null end
         return status, face
     end
 
-    static func fromLibrary(_GlyphOwner library, bytes data, c_long index) as (c_int,Face?)
+    static func fromLibrary(_GlyphOwner library, bytes data, c_long index, c_uint options=0) as (c_int,Face?)
         if index < 0 or index > 2147483647 then throw ValueError "Invalid FreeType face index" end
         auto face = Face()
-        auto status, handle = _libraryOpenMemory(library, data, index)
+        auto status, handle = _libraryOpenMemory(library, data, index, options)
         face.handle = handle
         face.sharedLibrary = true
         if status != 0 then return status, null end
@@ -71,8 +71,9 @@ export class Face
     end
 
     static func fromStream(_GlyphOwner library, c_ulong length, AttachmentReader reader,
-        AttachmentCloser closer, c_long index) as (c_int,Face?)
+        AttachmentCloser closer, c_long index, c_uint options=0) as (c_int,Face?)
         if length == 0 or index < 0 or index > 2147483647 then throw ValueError "Invalid font stream length or face index" end
+        if options > 7 then return FT_Err_Invalid_Argument, null end
         auto face = Face()
         auto status, handle = _newReader(library, length, reader, closer)
         if status != 0 then return status, null end
@@ -80,7 +81,7 @@ export class Face
         face.sharedLibrary = true
         bool opened = false
         try
-            status = _openReader(handle, index)
+            status = _openReader(handle, index, options)
             if status != 0 then return status, null end
             opened = true
             return status, face

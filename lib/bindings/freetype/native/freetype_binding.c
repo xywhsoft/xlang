@@ -6,6 +6,7 @@
 #include "freetype_cache_owner.h"
 #include "freetype_svg_hooks.h"
 
+#include FT_PARAMETER_TAGS_H
 #include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -108,16 +109,41 @@ static Font *make_font(void)
     return font;
 }
 
-static FT_Error open_font_path(Font *font, const char *path, FT_Long index)
+/* These three open parameters carry no data. FreeType consumes the list
+ * during FT_Open_Face, including when opening a lazily read stream. */
+enum {
+    IGNORE_FAMILY = 1, IGNORE_STYLE = 2, IGNORE_SBIX = 4,
+    OPEN_OPTIONS = IGNORE_FAMILY | IGNORE_STYLE | IGNORE_SBIX
+};
+
+static FT_Error open_face_args(Font *font, FT_Open_Args args, FT_Long index, FT_UInt options)
 {
+    FT_Parameter params[3];
+    if (options & IGNORE_FAMILY)
+        params[args.num_params++] = (FT_Parameter){FT_PARAM_TAG_IGNORE_TYPOGRAPHIC_FAMILY, NULL};
+    if (options & IGNORE_STYLE)
+        params[args.num_params++] = (FT_Parameter){FT_PARAM_TAG_IGNORE_TYPOGRAPHIC_SUBFAMILY, NULL};
+    if (options & IGNORE_SBIX)
+        params[args.num_params++] = (FT_Parameter){FT_PARAM_TAG_IGNORE_SBIX, NULL};
+    if (args.num_params) {
+        args.flags |= FT_OPEN_PARAMS;
+        args.params = params;
+    }
+    return FT_Open_Face(font->library, &args, index, &font->face);
+}
+
+static FT_Error open_font_path(Font *font, const char *path, FT_Long index, FT_UInt options)
+{
+    if (!path || (options & ~OPEN_OPTIONS)) return FT_Err_Invalid_Argument;
 #ifdef _WIN32
     FT_Error status = open_file_stream(&font->stream, path);
     if (status) return status;
     FT_Open_Args args = {.flags = FT_OPEN_STREAM, .stream = &font->stream};
-    return FT_Open_Face(font->library, &args, index, &font->face);
 #else
-    return FT_New_Face(font->library, path, index, &font->face);
+    if (!options) return FT_New_Face(font->library, path, index, &font->face);
+    FT_Open_Args args = {.flags = FT_OPEN_PATHNAME, .pathname = (FT_String *)path};
 #endif
+    return open_face_args(font, args, index, options);
 }
 
 API FT_Error xl_ft_attach_file(FT_Face face, const char *path)
@@ -137,26 +163,30 @@ API FT_Error xl_ft_attach_file(FT_Face face, const char *path)
 #endif
 }
 
-static FT_Error open_font_memory(Font *font, const uint8_t *data, size_t size, FT_Long index)
+static FT_Error open_font_memory(Font *font, const uint8_t *data, size_t size, FT_Long index, FT_UInt options)
 {
-    if (!data || !size || size > LONG_MAX) return FT_Err_Invalid_Argument;
+    if (!data || !size || size > LONG_MAX || (options & ~OPEN_OPTIONS)) return FT_Err_Invalid_Argument;
     font->memory = malloc(size);
     if (!font->memory) return FT_Err_Out_Of_Memory;
     memcpy(font->memory, data, size);
-    return FT_New_Memory_Face(font->library, font->memory, (FT_Long)size, index, &font->face);
+    if (!options)
+        return FT_New_Memory_Face(font->library, font->memory, (FT_Long)size, index, &font->face);
+    FT_Open_Args args = {.flags = FT_OPEN_MEMORY, .memory_base = font->memory,
+                         .memory_size = (FT_Long)size};
+    return open_face_args(font, args, index, options);
 }
 
 API void *xl_ft_open(const char *path, FT_Long index)
 {
     Font *font = make_font();
-    if (font && !font->error) font->error = open_font_path(font, path, index);
+    if (font && !font->error) font->error = open_font_path(font, path, index, 0);
     return font;
 }
 
 API void *xl_ft_open_memory(const uint8_t *data, size_t size, FT_Long index)
 {
     Font *font = make_font();
-    if (font && !font->error) font->error = open_font_memory(font, data, size, index);
+    if (font && !font->error) font->error = open_font_memory(font, data, size, index, 0);
     return font;
 }
 
@@ -408,13 +438,19 @@ API FT_Error xl_ft_reader_new(void *library, FT_ULong size,
 
 API FT_Error xl_ft_reader_open(void *handle, FT_Long index)
 {
+    return xl_ft_reader_open_options(handle, index, 0);
+}
+
+API FT_Error xl_ft_reader_open_options(void *handle, FT_Long index, FT_UInt options)
+{
     Font *font = handle;
     if (!font || !font->reader || font->reader->started || index < 0 ||
+        (options & ~OPEN_OPTIONS) ||
         xl_ft_svg_owner_busy(font)) return FT_Err_Invalid_Argument;
     FontReader *source = font->reader;
     source->started = 1;
     FT_Open_Args args = {.flags = FT_OPEN_STREAM, .stream = &source->stream};
-    FT_Error status = FT_Open_Face(font->library, &args, index, &font->face);
+    FT_Error status = open_face_args(font, args, index, options);
     return source->error ? source->error : status;
 }
 
@@ -426,10 +462,15 @@ API FT_Error xl_ft_reader_error(void *handle)
 
 API FT_Error xl_ft_library_open(void *owner, const char *path, FT_Long index, void **out)
 {
+    return xl_ft_library_open_options(owner, path, index, 0, out);
+}
+
+API FT_Error xl_ft_library_open_options(void *owner, const char *path, FT_Long index, FT_UInt options, void **out)
+{
     *out = NULL;
     Font *font;
     FT_Error status = new_library_face(owner, &font);
-    if (!status) status = open_font_path(font, path, index);
+    if (!status) status = open_font_path(font, path, index, options);
     if (status) xl_ft_close(font);
     else *out = font;
     return status;
@@ -437,10 +478,15 @@ API FT_Error xl_ft_library_open(void *owner, const char *path, FT_Long index, vo
 
 API FT_Error xl_ft_library_open_memory(void *owner, const uint8_t *data, size_t size, FT_Long index, void **out)
 {
+    return xl_ft_library_open_memory_options(owner, data, size, index, 0, out);
+}
+
+API FT_Error xl_ft_library_open_memory_options(void *owner, const uint8_t *data, size_t size, FT_Long index, FT_UInt options, void **out)
+{
     *out = NULL;
     Font *font;
     FT_Error status = new_library_face(owner, &font);
-    if (!status) status = open_font_memory(font, data, size, index);
+    if (!status) status = open_font_memory(font, data, size, index, options);
     if (status) xl_ft_close(font);
     else *out = font;
     return status;

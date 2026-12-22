@@ -5,6 +5,31 @@
 are packed top to bottom and remain valid after further renders or after
 closing the face. Advance is in 26.6 pixel units. Use a face on one thread at a time.
 
+### Selecting names and outlines when opening a font
+
+[font_menu.xl](examples/font_menu.xl) compares the labels that an OpenType
+font offers a typographic menu and a legacy picker. Point `XLANG_FONT_FIXTURE`
+at the packaged font or a local font, set `XLANG_FONT_REPORT=1`, and run
+`xl run examples/font_menu.xl`. Both labels can be identical, for example
+when the font contains only the older names.
+
+Use `library.openFace(path, index, options)`, `library.openFace(data, index, options)`
+or `library.openStream(length, reader, closer, index, options)`. The default
+mask of zero preserves FreeType's normal selection. Combine these package
+flags with `|`. They apply only to the new face.
+
+| Option | FreeType open parameter | Effect |
+| --- | --- | --- |
+| `IGNORE_TYPOGRAPHIC_FAMILY` | `FT_PARAM_TAG_IGNORE_TYPOGRAPHIC_FAMILY` | Skip name ID 16. |
+| `IGNORE_TYPOGRAPHIC_SUBFAMILY` | `FT_PARAM_TAG_IGNORE_TYPOGRAPHIC_SUBFAMILY` | Skip name ID 17. |
+| `IGNORE_SBIX` | `FT_PARAM_TAG_IGNORE_SBIX` | Ignore the sbix strikes, allowing access to outlines if present. |
+
+FreeType still chooses names according to the font's other records and flags.
+To switch between bitmap strikes and outlines, reopen the font with a new
+mask. Unknown bits return `FT_Err_Invalid_Argument` and a null face. For a
+stream this happens before taking ownership of either callback. No closer
+runs on that path. The options do not provide incremental glyph callbacks.
+
 ### Reading a font from an asset file
 
 [font_slice.xl](examples/font_slice.xl) renders a label from a range of a file.

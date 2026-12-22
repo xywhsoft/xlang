@@ -83,6 +83,8 @@ int main(int argc, char **argv)
     }
     src.fail = 0;
     assert(!prepare(&src, &font) && src.refs == 2);
+    assert(xl_ft_reader_open_options(font, 0, 8) == FT_Err_Invalid_Argument);
+    assert(!src.reads && !src.seeks && !src.closes);
     assert(xl_ft_reader_open(font, -1) == FT_Err_Invalid_Argument);
     xl_ft_close(font);
     assert(src.closes == 1 && !src.refs);

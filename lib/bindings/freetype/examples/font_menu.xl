@@ -1,0 +1,30 @@
+import freetype
+
+// Compare the labels shown in a typographic menu and a legacy font picker.
+func menuLabel(freetype.Library library, string path, c_uint options) as string
+    auto loaded, face = library.openFace(path, 0, options)
+    if loaded != 0 or face == null then throw RuntimeError "Cannot load menu font" end
+    try
+        auto info = face.info()
+        return (info.family ?? "Unknown") + " / " + (info.style ?? "Default")
+    finally
+        face.close()
+    end
+end
+
+func main(...)
+    auto path = env.get("XLANG_FONT_FIXTURE") ?? ""
+    auto status, library = freetype.Library.open()
+    if status != 0 or library == null then throw RuntimeError "Cannot start FreeType" end
+    try
+        auto modern = menuLabel(library, path, 0)
+        auto legacy = menuLabel(library, path, freetype.IGNORE_TYPOGRAPHIC_FAMILY | freetype.IGNORE_TYPOGRAPHIC_SUBFAMILY)
+        if (env.get("XLANG_FONT_REPORT") ?? "") == "1" then
+            println("Typographic menu   " + modern)
+            println("Legacy menu        " + legacy)
+        end
+        println("FreeType compared two font menu labels")
+    finally
+        library.close()
+    end
+end

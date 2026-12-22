@@ -15,6 +15,7 @@ FT_Error xl_ft_reader_new(void *library, FT_ULong size,
     xl_ft_attachment_read, void *, const xl_ft_reader_owner *,
     xl_ft_attachment_close, void *, const xl_ft_reader_owner *, void **);
 FT_Error xl_ft_reader_open(void *, FT_Long);
+FT_Error xl_ft_reader_open_options(void *, FT_Long, FT_UInt);
 FT_Error xl_ft_reader_error(void *);
 
 typedef struct XlFtBudget XlFtBudget;
@@ -33,4 +34,6 @@ FT_Error xl_ft_library_budget(XlFtBudget *, void **);
 FT_Error xl_ft_library_new(void **);
 FT_Library xl_ft_library_native(void *);
 FT_Error xl_ft_library_open(void *, const char *, FT_Long, void **);
+FT_Error xl_ft_library_open_options(void *, const char *, FT_Long, FT_UInt, void **);
 FT_Error xl_ft_library_open_memory(void *, const uint8_t *, size_t, FT_Long, void **);
+FT_Error xl_ft_library_open_memory_options(void *, const uint8_t *, size_t, FT_Long, FT_UInt, void **);

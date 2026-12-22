@@ -1214,6 +1214,10 @@ def main():
         if 'test/pfr.xl' in metadata['coverage']['tests']:
             cases.update({'examples/label_spacing.xl': 'AV fits with kerning: 41 px -> 38 px',
                           'test/pfr.xl': 'FreeType PFR spacing and outlines ok'})
+        if 'test/open_options.xl' in metadata['coverage']['tests']:
+            cases.update({'test/open_options.xl': 'FreeType name selection and sbix override ok',
+                          'test/open_options_errors.xl': 'FreeType open parameter errors and recovery ok',
+                          'examples/font_menu.xl': 'FreeType compared two font menu labels'})
         if 'test/font_stream.xl' in metadata['coverage']['tests']:
             cases.update({'examples/font_slice.xl': 'FreeType rendered A from an asset slice',
                           'test/font_stream.xl': 'FreeType lazy reader and lifetime ok',

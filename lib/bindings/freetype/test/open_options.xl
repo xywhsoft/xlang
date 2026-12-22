@@ -1,0 +1,101 @@
+import freetype
+
+func big16(Buffer font, int offset) as int
+    return font.byteAt(offset) * 256 + font.byteAt(offset + 1)
+end
+
+// Adjust a private copy of the package fixture. Redirect the unique and full
+// name records to IDs 16 and 17. Reuse the GSUB payload for one empty strike.
+func taggedFont(bytes source) as bytes
+    auto font = Buffer(source)
+    int name = 0
+    int strike = 0
+    for i in range(big16(font, 4))
+        int record = 12 + 16 * i
+        assert big16(font, record + 8) == 0
+        if big16(font, record) == 0x6e61 and big16(font, record + 2) == 0x6d65 then
+            name = big16(font, record + 10)
+        elseif big16(font, record) == 0x4753 and big16(font, record + 2) == 0x5542 then
+            assert big16(font, record + 14) >= 112
+            strike = big16(font, record + 10)
+            assert font.setByte(record, 115) and font.setByte(record + 1, 98)
+            assert font.setByte(record + 2, 105) and font.setByte(record + 3, 120)
+        end
+    end
+    assert name > 0 and strike > 0
+    for j in range(big16(font, name + 2))
+        int id = name + 6 + j * 12 + 6
+        if big16(font, id) == 3 then
+            assert font.setByte(id + 1, 16)
+        elseif big16(font, id) == 4 then
+            assert font.setByte(id + 1, 17)
+        end
+    end
+    for k in range(112)
+        assert font.setByte(strike + k, 0)
+    end
+    assert font.setByte(strike + 1, 1) and font.setByte(strike + 3, 1)
+    assert font.setByte(strike + 7, 1) and font.setByte(strike + 11, 12)
+    assert font.setByte(strike + 13, 16) and font.setByte(strike + 15, 72)
+    for g in range(24)
+        assert font.setByte(strike + 19 + 4 * g, 100)
+    end
+    return font.toBytes()
+end
+
+class Reader
+    int closes
+end
+
+func verify(freetype.Face face, c_uint options)
+    auto info = face.info()
+    if (options & freetype.IGNORE_TYPOGRAPHIC_FAMILY) == 0 then
+        assert (info.family ?? "") == "XGE-OpenType-Fixture-1"
+    else
+        assert (info.family ?? "") == "XGE OpenType Fixture"
+    end
+    if (options & freetype.IGNORE_TYPOGRAPHIC_SUBFAMILY) == 0 then
+        assert (info.style ?? "") == "XGE OpenType Fixture"
+    else
+        assert (info.style ?? "") == "Regular"
+    end
+    if (options & freetype.IGNORE_SBIX) == 0 then
+        assert (info.flags & freetype.FT_FACE_FLAG_SBIX) != 0 and info.strikeCount == 1
+    else
+        assert (info.flags & freetype.FT_FACE_FLAG_SBIX) == 0 and info.strikeCount == 0
+        assert (info.flags & freetype.FT_FACE_FLAG_SCALABLE) != 0
+        face.setPixelSize(26)
+        assert face.render(65).pixels.length > 0
+    end
+end
+
+func main(...)
+    auto path = env.get("XLANG_FONT_FIXTURE") ?? ""
+    auto data = taggedFont(file.readBytes(path))
+    auto status, library = freetype.Library.open()
+    if status != 0 or library == null then throw RuntimeError "No library" end
+    for i in range(8)
+        auto code, face = library.openFace(data, 0, c_uint(i))
+        if code != 0 or face == null then throw RuntimeError "Cannot open test font" end
+        verify(face, c_uint(i))
+        face.close()
+    end
+    auto state = Reader()
+    c_uint options = freetype.IGNORE_TYPOGRAPHIC_FAMILY | freetype.IGNORE_TYPOGRAPHIC_SUBFAMILY | freetype.IGNORE_SBIX
+    auto streamed, font = library.openStream(c_ulong(data.length), func(freetype.AttachmentRead part) as c_int
+        if part.count() == 0 then return c_int(0) end
+        auto remaining = c_ulong(data.length) - part.offset()
+        auto length = part.count()
+        if length > remaining then length = c_ulong(remaining) end
+        return part.write(data, c_size(part.offset()), c_size(length))
+    end, func()
+        state.closes += 1
+    end, 0, options)
+    if streamed != 0 or font == null then throw RuntimeError "Cannot open reader" end
+    assert state.closes == 0
+    library.close()
+    verify(font, options)
+    font.close()
+    assert state.closes == 1
+    println("FreeType name selection and sbix override ok")
+end
