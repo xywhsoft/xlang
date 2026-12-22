@@ -261,6 +261,36 @@ func bookCount(p.ToolInvocation request, p.ToolResultWriter writer) as c_int
     return p.XWORK_RESULT_OK
 end
 
+func checkEvent(p.AgentEvent event) as bool
+    return event.schemaVersion == p.XWORK_EVENT_SCHEMA_VERSION
+end
+
+// Keep the model reply, prompt and session lifetime identical across both cases.
+func observerCycle(bool enabled)
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.openForTest(modelReply, model)
+    if session == null then throw RuntimeError model.message end
+    auto issue = p.WorkError.open()
+    auto config = p.AgentConfig.open()
+    config.registerBuiltinTools = false
+    p.Agent? agent = null
+    if enabled then
+        agent = p.Agent.openObserved(config, session, issue, checkEvent, ".", "book")
+    else
+        agent = p.Agent.open(config, session, issue, ".", "book")
+    end
+    if agent == null then throw RuntimeError issue.message end
+    auto result = p.RunResult.open()
+    assert agent.run("prompt", result, issue) == p.XWORK_RESULT_OK
+    assert result.modelCalls == 1 and result.lastUsage.uTotalTokens == 5
+    result.close()
+    agent.close()
+    config.close()
+    issue.close()
+    session.close()
+    model.close()
+end
+
 func agentCycle(c_int scenario)
     auto model = llm.ModelError.open()
     auto session = sessions.Session.open(model)
@@ -501,6 +531,8 @@ func measure(bool native, int count, c_int scenario)
             outputCycle(scenario)
         elseif scenario == 21 then
             definitionCycle()
+        elseif scenario == 46 or scenario == 47 then
+            observerCycle(scenario == 47)
         else
             agentCycle(scenario)
         end
@@ -563,6 +595,8 @@ func main(...) as int
     if name == "mcp-auth" then mode = 43 end
     if name == "subagent-row" then mode = 44 end
     if name == "subagent-policy" then mode = 45 end
+    if name == "plain-turn" then mode = 46 end
+    if name == "observed-turn" then mode = 47 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

@@ -1,0 +1,171 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+// 用本地回调提供固定的模型回答和用量，不需要服务地址或密钥。
+func answer(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
+    auto usage = llm.Usage()
+    usage.uInputTokens = uint64(3)
+    usage.uOutputTokens = uint64(2)
+    usage.uTotalTokens = uint64(5)
+    if not output.setTextCopy("已完成", usage) then return llm.XLLM_RESULT_ERROR end
+    return llm.XLLM_RESULT_OK
+end
+
+class Log
+    array<c_uint> kinds = []
+    work.AgentEvent? last = null
+    work.Agent? current = null
+    int mode
+    bool nestedRejected = false
+
+    create(int mode)
+        self.mode = mode
+    end
+
+    func observe(work.AgentEvent event) as bool
+        self.last = event
+        self.kinds.append(event.kind)
+        assert event.schemaVersion == work.XWORK_EVENT_SCHEMA_VERSION
+        assert int(event.textLength) == event.textBytes().length
+        if event.kind == work.XWORK_EVENT_AGENT_START then
+            auto agent = self.current
+            if agent != null then
+                try
+                    auto count = agent.toolCount
+                catch Error
+                    self.nestedRejected = true
+                end
+            end
+            if self.mode == 1 then return false end
+            if self.mode == 2 then throw RuntimeError "event stopped" end
+        end
+        if event.kind == work.XWORK_EVENT_MODEL_DONE then
+            assert event.usage.uTotalTokens == uint64(5)
+            auto stats = sessions.SessionStats.open()
+            event.copyStats(stats)
+            stats.close()
+        end
+        return true
+    end
+
+    func check()
+        assert self.kinds.length >= 2 and self.kinds[0] == work.XWORK_EVENT_AGENT_START
+        if self.mode == 0 then
+            assert self.kinds.length == 4
+            assert self.kinds[1] == work.XWORK_EVENT_MODEL_START
+            assert self.kinds[2] == work.XWORK_EVENT_MODEL_DONE
+            assert self.kinds[3] == work.XWORK_EVENT_AGENT_DONE
+        end
+        auto event = self.last
+        if event == null then throw RuntimeError "no event" end
+        int refused = 0
+        try
+            auto ignored = event.kind
+        catch Error
+            refused += 1
+        end
+        try
+            event.textBytes()
+        catch Error
+            refused += 1
+        end
+        assert refused == 2
+    end
+end
+
+func direct(int mode)
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.openForTest(answer, model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto log = Log(mode)
+    auto cancel = CancellationSource()
+    auto item = work.Agent.openObserved(config, session, issue, cancel.token,
+        func(work.AgentEvent event) as bool
+            return log.observe(event)
+        end, ".")
+    config.close()
+    if item == null then throw RuntimeError issue.message end
+    auto result = work.RunResult.open()
+    log.current = item
+    try
+        bool raised = false
+        c_int status = work.XWORK_RESULT_ERROR
+        try
+            status = item.run("hello", result, issue)
+        catch RuntimeError
+            raised = true
+        end
+        assert raised == (mode == 2)
+        if mode == 0 then
+            assert status == work.XWORK_RESULT_OK
+            assert (result.finalText ?? "") == "已完成"
+        elseif mode == 1 then
+            assert status == work.XWORK_RESULT_CANCELLED and issue.code == work.XWORK_ERROR_CANCELLED
+        end
+        assert log.nestedRejected
+        log.check()
+    finally
+        log.current = null
+        result.close()
+        item.close()
+        session.close()
+        issue.close()
+    end
+end
+
+func bound(bool withToken)
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.openForTest(answer, model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentDefinitionConfig.open()
+    config.registerBuiltinTools = false
+    auto def = work.AgentDefinition.open(config, issue, "books", "整理书目")
+    config.close()
+    if def == null then throw RuntimeError issue.message end
+    auto options = work.AgentOptions.open()
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto log = Log(0)
+    auto cancel = CancellationSource()
+    work.AgentObserver observer = func(work.AgentEvent event) as bool
+        return log.observe(event)
+    end
+    work.Agent? item = null
+    if withToken then
+        item = work.Agent.openObservedWithRuntime(runtime, def, options, session, issue, cancel.token, observer, ".")
+    else
+        item = work.Agent.openObservedWithRuntime(runtime, def, options, session, issue, observer, ".")
+    end
+    runtime.close()
+    options.close()
+    def.close()
+    if item == null then throw RuntimeError issue.message end
+    auto result = work.RunResult.open()
+    try
+        assert item.run("hello", result, issue) == work.XWORK_RESULT_OK
+        log.check()
+    finally
+        result.close()
+        item.close()
+        session.close()
+        issue.close()
+    end
+end
+
+func main(...) as int
+    direct(0)
+    direct(1)
+    direct(2)
+    bound(false)
+    bound(true)
+    println("xwork synchronous event views, cancellation and reentry passed")
+    return 0
+end

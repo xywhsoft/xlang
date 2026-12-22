@@ -1,0 +1,80 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+class Marker
+    int calls = 0
+end
+
+class Witness
+    weak<Marker> alive = null
+end
+
+func attach(work.AgentConfig config, sessions.Session session, work.WorkError issue,
+            Witness watch, int failStep) as work.Agent?
+    auto marker = Marker()
+    watch.alive = marker
+    work.AgentObserver callback = func(work.AgentEvent event) as bool
+        marker.calls += 1
+        return true
+    end
+    if failStep == -2 then return work.Agent.openObserved(config, session, issue, callback, "") end
+    if failStep == -1 then return work.Agent.openObserved(config, session, issue, callback, ".") end
+    work.Agent? value = null
+    bool injected = false
+    bool raised = false
+    assert failAfter(uint64(failStep))
+    try
+        value = work.Agent.openObserved(config, session, issue, callback, ".")
+    catch Error
+        raised = true
+    finally
+        injected = failureTriggered()
+        clearFailure()
+    end
+    assert injected and (raised or value == null)
+    return value
+end
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto watch = Witness()
+    assert attach(config, session, issue, watch, -2) == null
+    assert issue.code == work.XWORK_ERROR_INVALID_ARGUMENT and watch.alive.lock() == null
+    for i in range(4)
+        assert attach(config, session, issue, watch, i) == null
+        assert watch.alive.lock() == null
+    end
+
+    auto agent = attach(config, session, issue, watch, -1)
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    assert watch.alive.lock() != null
+    // A plain session alone allows a Worker. The observer must veto lending it.
+    auto settings = work.RunConfig.open()
+    auto run = work.Run.open(agent, settings, issue, "test")
+    if run == null then throw RuntimeError issue.message end
+    settings.close()
+    assert not run.start(issue) and issue.code == work.XWORK_ERROR_POLICY
+    assert session.entryCount == 0
+    run.close()
+    assert agent.runBegin(issue)
+    agent.runEnd()
+    agent.close()
+    assert watch.alive.lock() == null
+    session.close()
+    issue.close()
+    println("xwork observer retention, rollback and worker refusal passed")
+    return 0
+end

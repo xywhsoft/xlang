@@ -258,10 +258,85 @@ const XL6_ForeignViewDescriptorV1 xl6WorkAgentOptionsPolicy = {
     .Destroy = freeRecord, .DestroyUnadopted = freeRecord
 };
 
+static bool retainReference(xatomic32* references);
+
+typedef struct XL6WorkObserver {
+    xatomic32 references;
+    uint64_t thread;
+    XL6SessionCallbackOwner owner;
+    XL6WorkObserve callback;
+    void* user;
+    bool dispatching;
+} XL6WorkObserver;
+
+/* Native agents, including child agents, retain only the allocation. All
+ * closure access and final language cleanup stay on the creating thread. */
+static bool retainObserver(void* raw)
+{
+    return retainReference(&((XL6WorkObserver*)raw)->references);
+}
+
+static void releaseObserver(void* raw)
+{
+    XL6WorkObserver* observer = raw;
+    if (xrtAtomic32FetchSub(&observer->references, 1, XMEMORY_SEQ_CST) == 1)
+        xrtFree(observer);
+}
+
+static void detachObserver(XL6WorkObserver* observer)
+{
+    if (!observer) return;
+    XL6SessionCallbackOwner owner = observer->owner;
+    observer->callback = NULL;
+    observer->user = NULL;
+    observer->owner = (XL6SessionCallbackOwner){0};
+    (void)owner.Drop(owner.reference.Data);
+    releaseObserver(observer);
+}
+
+static XL6WorkObserver* newObserver(XL6WorkObserve callback, void* user,
+                                   const XL6SessionCallbackOwner* owner)
+{
+    if (!callback || !user || !owner || !owner->reference.Data || !owner->Hold || !owner->Drop) {
+        xrtSetErrorKind(XERR_ARGUMENT);
+        return NULL;
+    }
+    XL6WorkObserver* observer = xrtCalloc(1, sizeof(*observer));
+    if (!observer) return NULL;
+    if (!owner->Hold(owner->reference.Data)) {
+        xrtFree(observer);
+        return NULL;
+    }
+    xrtAtomic32Init(&observer->references, 1);
+    observer->thread = xrtThreadCurrentId();
+    observer->owner = *owner;
+    observer->callback = callback;
+    observer->user = user;
+    return observer;
+}
+
+static bool observeEvent(void* data, const xwork_event* event)
+{
+    XL6WorkObserver* observer = data;
+    if (xrtThreadCurrentId() != observer->thread || !observer->callback || observer->dispatching) {
+        xrtSetErrorKind(XERR_STATE);
+        return false;
+    }
+    XL6SessionCallbackOwner owner = observer->owner;
+    if (!owner.Hold(owner.reference.Data)) return false;
+    const XL6WorkEvent view = {.value = *event};
+    observer->dispatching = true;
+    bool ok = observer->callback(&view, observer->user);
+    observer->dispatching = false;
+    (void)owner.Drop(owner.reference.Data);
+    return ok;
+}
+
 static bool destroyAgent(void* raw)
 {
     XL6WorkAgent* agent = raw;
     if (agent->native) xworkAgentDestroy(agent->native);
+    detachObserver(agent->observer);
     xl6WorkDropProcessOwner(agent->processOwner);
     while (agent->mcpClients) {
         XL6WorkMcpLink* link = agent->mcpClients;
@@ -284,7 +359,8 @@ void xl6WorkDropAgent(XL6WorkAgent* agent)
 static bool traceAgent(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
 {
     const XL6WorkAgent* agent = raw;
-    return visit(xl6ForeignViewOwnershipV1(agent->session), context) &&
+    return (!agent->observer || visit(agent->observer->owner.reference, context)) &&
+           visit(xl6ForeignViewOwnershipV1(agent->session), context) &&
            xl6XllmTraceClient(agent->client, visit, context);
 }
 
@@ -304,6 +380,7 @@ static bool beginAgent(void* raw, void* storage)
 {
     XL6WorkAgent* agent = raw;
     XL6WorkAgentScope* scope = storage;
+    if (agent->observer && agent->observer->dispatching) { xrtSetErrorKind(XERR_STATE); return false; }
     if (agent->active == SIZE_MAX) { xrtSetErrorKind(XERR_RANGE); return false; }
     if (!xl6ForeignViewCallBeginV1(agent->session, &scope->writer,
                                     &scope->writerScope, sizeof(scope->writerScope))) return false;
@@ -423,6 +500,48 @@ int xl6WorkAgentCreate(const xwork_agent_config* config, XL6_ForeignView* sessio
     local.sReasoningEffort = text->effort;
     inputs.agent->native = xworkAgentCreate(&local, issue);
     return publishAgent(&inputs, token, output);
+}
+
+int xl6WorkObserveAgent(const xwork_agent_config* config, XL6_ForeignView* session, xwork_error* issue,
+                        XL6WorkObserve callback, void* user, const XL6SessionCallbackOwner* owner,
+                        const XL6WorkAgentText* text, XL6XllmClient* client, xwork_artifact_store* store,
+                        xvalue* token, XL6WorkAgent** output)
+{
+    *output = NULL;
+    XL6WorkObserver* observer = newObserver(callback, user, owner);
+    if (!observer) return -1;
+    xwork_agent_config local = *config;
+    local.OnEvent = observeEvent;
+    local.pEventUserData = observer;
+    local.pOwnerUserData = observer;
+    local.OnOwnerRetain = retainObserver;
+    local.OnOwnerRelease = releaseObserver;
+    int status = xl6WorkAgentCreate(&local, session, issue, text, client, store, token, output);
+    if (*output) (*output)->observer = observer;
+    else detachObserver(observer);
+    return status;
+}
+
+int xl6WorkObserveBoundAgent(xwork_runtime* runtime, xwork_agent_definition* def,
+                             const xwork_agent_options* options, XL6_ForeignView* session, xwork_error* issue,
+                             XL6WorkObserve callback, void* user, const XL6SessionCallbackOwner* owner,
+                             const XL6WorkAgentPaths* paths, XL6XllmClient* client, xwork_artifact_store* store,
+                             xvalue* token, XL6WorkAgent** output)
+{
+    *output = NULL;
+    XL6WorkObserver* observer = newObserver(callback, user, owner);
+    if (!observer) return -1;
+    xwork_agent_options local = *options;
+    local.OnEvent = observeEvent;
+    local.pEventUserData = observer;
+    local.pOwnerUserData = observer;
+    local.OnOwnerRetain = retainObserver;
+    local.OnOwnerRelease = releaseObserver;
+    int status = xl6WorkAgentCreateBound(runtime, def, &local, session, issue,
+                                         paths, client, store, token, output);
+    if (*output) (*output)->observer = observer;
+    else detachObserver(observer);
+    return status;
 }
 
 static bool destroyToolInfo(void* raw)
@@ -833,7 +952,7 @@ bool xl6WorkStartRun(XL6WorkRun* run, xwork_error* issue)
     bool ok = false;
     /* No foreign-thread callback entry. Stable data owned by hooks or
      * an active compaction must not be mutated by the worker either. */
-    if (run->agent->active > 1 || driver.test || xl6SessionCallbacksOf(writer) ||
+    if (run->agent->observer || run->agent->active > 1 || driver.test || xl6SessionCallbacksOf(writer) ||
         xl6SessionStrategyOf(writer) || !workerClientAllowed(driver.client) ||
         !workerClientAllowed(client) || state == XLLM_SESSION_STATE_MODEL_IN_FLIGHT ||
         state >= XLLM_SESSION_STATE_COMPACTION_PREPARED) {

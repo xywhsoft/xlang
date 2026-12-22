@@ -143,6 +143,7 @@ RunConfig.deadline 使用单调时钟的绝对微秒值，默认不设截止时�
 ## 查询子智能体的运行限制
 
 66. 运行 `.\xl.exe run extlibs/xwork/examples/subagent_policy.xl`，输出 `8 120000 true`。用 `replaceSubagentDefinitions(issue, name, description, systemPrompt)` 可以按 XWORK 默认配置发布一个子智能体。这会替换整个目录。可选的后两个参数是模型和推理强度。需要指定技能、工具和限制时使用带配置对象的重载。
+67. 运行 `.\xl.exe run extlibs/xwork/examples/agent_events.xl`，依次输出 `start 1`、`tokens 5`、`done` 和 `已完成`。模型回答和用量来自本地测试函数。试着在收到 `XWORK_EVENT_AGENT_START` 时返回 `false`，把运行结果断言改为 `XWORK_RESULT_CANCELLED`，观察模型是否被调用。
 
 `agent.subagentPolicyAt(index)` 返回当前目录中一项的限制、权限、工具与技能数量。先检查 `ok`。索引无效或未取得目录时，`ok` 为假，其他字段归零。多次读取同一代目录时，先取得 `subagentCatalogSnapshot()`，再用快照的 `policyAt(index)`。结果是独立的数值与布尔字段，关闭快照后仍然有效。需要名称和提示词时用 `definitionAt` 保留完整记录。
 
@@ -162,7 +163,10 @@ RunConfig.deadline 使用单调时钟的绝对微秒值，默认不设截止时�
 - `FileScope` 支持跨线程持有。其他新增对象在创建线程操作。传入目录时用标准库的 `FileRoot`。制品存储和进程输出各自在创建期间取得自己的目录引用。若指定标准输出或标准错误的显式路径，上游直接使用该路径创建新文件，路径不受传入目录约束，也不属于自动清理范围。
 - `ProcessOptions.inlineBytes` 取值 256 到 1048576，每条流预留其三分之一。超过这一阈值后需要存储目录，或提前指定输出路径。两条流共用 `maxBytes`。即使超出额度或保存失败，`write` 也可能继续接收数据。用 `finish()` 结束写入，检查快照的 `complete`、`outputError` 和 `systemCode`。
 - 快照独立于写入对象。传 `true` 时文本是预览，可能含省略提示。传 `false` 时两个文本属性都为 `null`。自动文件的 `stdoutPath` 是逻辑路径，读取文件用 `stdoutNativePath`。清理按目录中各次写入的总量和年龄限制执行，活动记录按预留上限计，无法降至目标时返回假。
-- 选择 `Agent.open` 时使用 `AgentConfig`，选择 `Agent.openWithRuntime` 时提供运行时、定义和 `AgentOptions`。均可在工作目录参数之前传入取消令牌。自定义审批、事件、权限、模型和扩展回调暂未开放。本组例程不连接模型服务。
+- 选择 `Agent.open` 时使用 `AgentConfig`，选择 `Agent.openWithRuntime` 时提供运行时、定义和 `AgentOptions`。均可在工作目录参数之前传入取消令牌。自定义审批、权限、模型和扩展回调暂未开放。本组例程不连接模型服务。
+- 需要在当前线程读取实时事件时，用 `Agent.openObserved` 或 `Agent.openObservedWithRuntime`，把 `AgentObserver` 放在工作目录之前。可选的取消令牌在回调之前。返回真继续，返回假请求取消。回调抛出的异常会回到调用方。回调期间不要再调用该代理的方法。
+- `AgentEvent` 只在一次回调期间有效。跨回调保存时先取出所需字段，或用 `textBytes()` 复制文本。代理持有回调和它捕获的对象，结束时应显式关闭代理。带观察器的代理不支持 `Run.start`。对其他线程发来的事件，底层会拒绝投递并返回假。
+- 使用 `tools/check_xwork_bench.py --workload observer` 对照普通回合和观察事件的回合。两组都计入会话和代理的创建、一次本地模型回答、结果检查与释放。
 - 代理会保留会话引用，调用者的变量离开作用域后仍可查询代理。若提前显式关闭会话，代理的后续普通调用会失败，此时仍要关闭代理。运行时、定义和制品存储由原生库保留，选传的模型客户端也会获得独立引用。
 - 会话为空且启用 `injectSystemPrompt` 时，创建代理会向会话添加一条系统消息。默认关闭。工作目录必须存在，目录别名仅允许 1 至 48 个小写字母、数字或连字符。
 - 工具目录按世代保留。读取 `ToolInfo` 会保留对应的目录，失败保留原行。更改代理的并发策略不修改此前取得的记录。调用 `adoptRuntimeToolCatalog` 会用运行时目录替换代理当前的本地目录。

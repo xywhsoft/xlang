@@ -1,0 +1,299 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xwork/src/xwork.xl": "a3f0bbd638e4cd61f5112429d42df3060ccb847340df4b6a96ca6a15f28f66a3",
+    "lib/bindings/xwork/include/xlang_xwork_agent.h": "0b76f100e910feffd034b86f39cdf3d36abbe0180562528179b779fd60bb3323",
+    "lib/bindings/xwork/native/data.c": "462f88f0d28aa965ac5ff156f279e45599f54b05ad3cde2b7a38defd5b72d747",
+    "lib/bindings/xwork/examples/agent_events.xl": "ee1b691a988568e0608951933eb979cbdb2f7c5319668f362fe9099f6b21f2bb",
+    "lib/bindings/xwork/README.md": "5bffc2fba566e8d8bc31da3918de27ead2022065a0a826aa51dd2a445371b65e",
+    "lib/bindings/xwork/test/observer_contract.xl": "5d09824c6b87c1bf5bb2bc99a95d6cfae5751dfbbcf9ca5d69b9fb8eb546f34c",
+    "lib/bindings/xwork/test/observer_lifetime.xl": "87613542d204753b1106afbb86594d9f2a70ef577fbd704a95ae4b099f991cd9",
+    "lib/bindings/xwork/bench/workload.xl": "59ad532a773b038ba76ef00aff6fd082b95214ebcb6043d6c0be9dbeb12baad7",
+    "lib/bindings/xwork/bench/reference.c": "ae45fd444ff32722faa57d9110d0107da5d03766fb152bb87c3317ec36c2215b",
+    "tools/check_xwork.py": "80b57814656c28dc87ea184e53f5a687cfc6f727d7b19fbb1f176905b6ed3cd1",
+    "tools/check_xwork_bench.py": "780bb94b7dd98e294c143f1454c4b9535a1f52fbfeccdaa838c30818bafa3138",
+    "tools/test_check_xwork.py": "bd0978595bbde1e249721078e4eed466a2f995b4595fab77d6406e3882d0d760",
+    "dev/extlibs/portable.lock.json": "21b03114b749a6cec53157b01aaf44879089280b24dff0f445b303e6379d91dc"
+  },
+  "surface": {
+    "functions": 198,
+    "constants": 125,
+    "unitTests": 12,
+    "changed": [
+      "xworkAgentCreate",
+      "xworkAgentCreateWithRuntime"
+    ],
+    "scope": "Optional synchronous agent event observer on the creating thread. Internal owner retention. Custom agent approval, permission, hook, model completion and extension callbacks are not exposed."
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "65abaae406073f07d474c3f545eb3d9c201e27475560462a5bcf973b56e31f4b"
+    },
+    "providers": {
+      "xhttp": {
+        "dynamic": "6138fa814a35478d1caebb15ef6eb5968a824e5534729f5842cc6fb06e9b97d9",
+        "static": "fa2d47b64f62ec0877bf4160c8c774ca4bcee81874c412aef9d26a728a65e469"
+      },
+      "xhttp-policy": {
+        "dynamic": "3d9aed9ee54c9da1f79b8845dca51102bd561dadde83e7df3238784f89986e11",
+        "static": "1104d259131d1ff9f009771d388695677db69df6183ba8b0dede3712158ac594"
+      },
+      "xhttp-client": {
+        "dynamic": "2f4d18ce8b07c2f46a8b0cddef03e80d4c13e90b57326c57f5e9101e7d33d470",
+        "static": "d3e98efaa451309e7b5e15a3c1cdb7550aa6a0151c32f93f392552d973daf424"
+      },
+      "xllm": {
+        "dynamic": "7e1e3e370be21af1ffbf6dd2cd2c5fd204e6bba3197b9f4a8d171c0246660337",
+        "static": "2bdaa000d69e38223863106bfc9e397225a0ceef73063e1d5b3e70f28337f971"
+      },
+      "xllm-session": {
+        "dynamic": "b984f5efa6716d6de4ca7f8dba9261f2d01b75aa48d500cdaaa3d2f51a9acde0",
+        "static": "ff51e6438841d7aed2955fa3135a80d49882226ba31d610db09717f9aaf384a9"
+      },
+      "xwork": {
+        "dynamic": "a315292bb902be1e81260138865520b8a2d7175a62c4d705f25742492d763065",
+        "static": "3f2b539b432d1c690392e95f1abb6ee06b036844af5aaf38f2d1d93136cabea9"
+      }
+    },
+    "jit": 24,
+    "standalone": 24,
+    "shared": {
+      "observer_contract": {
+        "static": "0e20f11c54ab05fb1ddd8ac6d9d63f4c9afedbb076f3feb9ae0491a607e5275d",
+        "dynamic": "7dbd860c7b2e44cb20a95feee41010374cd586123ed0ca4d0ec8d55f08b6302f"
+      },
+      "observer_lifetime": {
+        "static": "9fc4c38db5266b251efb5d66cd4d79092977ec65fee68b643f9b9d87de23b284",
+        "dynamic": "f9022bcf65c35326c21b2d09a5a7edee721611da97b120a3d627e33ad56dc8ec"
+      }
+    },
+    "pairs": 9,
+    "warmCalls": 64,
+    "steady": {
+      "static": {
+        "plain-turn": {
+          "c": [
+            200.3375,
+            12.0,
+            0.0
+          ],
+          "xlang": [
+            342.8453,
+            38.0,
+            0.0
+          ]
+        },
+        "observed-turn": {
+          "c": [
+            207.925,
+            12.0,
+            0.0
+          ],
+          "xlang": [
+            352.8031,
+            43.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "plain-turn": {
+          "c": [
+            219.9297,
+            12.0,
+            0.0
+          ],
+          "xlang": [
+            328.0,
+            38.0,
+            0.0
+          ]
+        },
+        "observed-turn": {
+          "c": [
+            216.4187,
+            12.0,
+            0.0
+          ],
+          "xlang": [
+            362.6891,
+            43.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "allocationProbe": {
+      "iterations": 6,
+      "steps": [
+        "setup",
+        "agent",
+        "result",
+        "run",
+        "validate",
+        "closeAgent",
+        "cleanup"
+      ],
+      "plain": [
+        16,
+        17,
+        3,
+        2,
+        0,
+        0,
+        0
+      ],
+      "observed": [
+        16,
+        22,
+        3,
+        2,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "cde5f19a160995e5e8539dccc050582260a718edf846f7787cf1b26f7fb87425",
+      "libxl.so": "0295f6dacde5e818e50921d090d657541dbfb93abc25ecb48bdf06f2eb2ea31a"
+    },
+    "providers": {
+      "xhttp": {
+        "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+        "static": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+      },
+      "xhttp-policy": {
+        "dynamic": "d1a3503ac8d988384aa9085c8b85f4e0be3e0b680fc3c3cc6736dd58528d8fc1",
+        "static": "5df9e5560258f5e4a54f41027978cb604262c12dbef2d0a0583b6a19a26410a1"
+      },
+      "xhttp-client": {
+        "dynamic": "8f24d379240c0be828ebf7f2d2b1cbbc00f45b1a9acdd58afa7ca413d85c62ba",
+        "static": "034bd71fe1ea2c1110b4b1a08eb121d20ccd48fd2f62dc402c87acf240e13e45"
+      },
+      "xllm": {
+        "dynamic": "3afa5337c05b0196de6785290e18387fc59f341728175a73c6cab9c1541aa8e1",
+        "static": "5ef090d0053cad8ddb402f2a2534d4d8c4a76f5b3fe81ba82425b6bb97ef0378"
+      },
+      "xllm-session": {
+        "dynamic": "c56cda426eb36dbb8f40de0e7f729b21524bf71ebe481c8c48d88d1a9af30207",
+        "static": "c7e1e295c03d020954aa4a096c73069b28f39ec66fc887e58e9e97e865478593"
+      },
+      "xwork": {
+        "dynamic": "1775f68bad424fcffe505c896c557009da6c79d45aebed8ed221ad264bcfe9bf",
+        "static": "19114199f06bd0fbbd55330915ea42108f6c558b47395fac367bfee00d95fc8b"
+      }
+    },
+    "jit": 12,
+    "standalone": 12,
+    "shared": {
+      "observer_contract": {
+        "static": "fb73af391e913ddb516815f40378b701f4f700af144be8466452f3bfff4424b3",
+        "dynamic": "d6d19e7434f94df6c3e02579bd2fb411a03452d80a45a1cc2899fbd4f7ec1ffe"
+      },
+      "observer_lifetime": {
+        "static": "ba0623aa6648e215decb7567c59d5aa9b1ef1778044e621cbbedbab7f61c1e5d",
+        "dynamic": "f16939d5716ad75b7979cc432cc99741210d26ed3eaa18a40f49f18d7a69b266"
+      }
+    },
+    "pairs": 5,
+    "warmCalls": 16,
+    "steady": {
+      "static": {
+        "plain-turn": {
+          "c": [
+            679.8437,
+            9.0,
+            0.0
+          ],
+          "xlang": [
+            2589.675,
+            35.0,
+            0.0
+          ]
+        },
+        "observed-turn": {
+          "c": [
+            714.7875,
+            9.0,
+            0.0
+          ],
+          "xlang": [
+            3234.0625,
+            40.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "plain-turn": {
+          "c": [
+            776.9938,
+            9.0,
+            0.0
+          ],
+          "xlang": [
+            3451.1188,
+            35.0,
+            0.0
+          ]
+        },
+        "observed-turn": {
+          "c": [
+            676.3625,
+            9.0,
+            0.0
+          ],
+          "xlang": [
+            3655.0062,
+            40.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "scope": "Offline answer and usage. Direct and runtime-created agents. Callback view expiry, cancel, exception, recursive access, weak lifetime, allocation rollback, refusal of worker handoff. Two calls per shared image followed by verified physical unload. Median warm microseconds, XRT allocations and reallocations per complete agent turn, including session, model callback and cleanup. Linux x86_64 under QEMU.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "guest252/boot.py": "44209002f5cac4585bab1977c4c8fb3c5caaa4c2333cc9f7066a38e6969a883f",
+    "guest252/image.log": "cf55d67b6b54a2bb4b4ec46f85897b7e680da809efcf44905ca534b19a039963",
+    "guest252/image.py": "7bb9008c886c2f0b43e677f490c88e9b51e9e4e24ad0daca401bb11ba8fc448b",
+    "guest252/qualify.py": "6c269daa1d49b0fdf1d5de60442809795ac5dcff7e49f43afd22f10a6bb36093",
+    "guest252/vm.log": "350fc3b0899bbe84d4f0e55c46d32759af74b6567b8345247edb07b7e44d9d67",
+    "observer250/alloc.xl": "77488ddd275f3daf0123aae4c3dca00cbc3c91d8489f2767493b9a99ee172733",
+    "observer250/audit.py": "b439dfa12c07d9ed8f1560aaa856ba933d03eb3668fff195bc60b66b602039cd",
+    "observer250/audit1/report.json": "19099f0a485131573b451a09153271aab5e4d0dae509901052cadc889f4ac112",
+    "observer250/audit1.log": "a6451efaa0c10ab5bf9b033a86970621a2a1ec754a6b438395209f308b51fde8",
+    "observer250/candidate/dev/extlibs/portable.lock.json": "8ba3935c81d572e6aaf5fa5543446d277172acbb7eb2496c249dd80cc65cb072",
+    "observer250/checks1/native/report.json": "424055550d6f43069335fb45526c179e98951606bb8340eb0db1ee7c9fea82fc",
+    "observer250/checks1/plain/report.json": "1a8d93397023679398154566a6d2760f0c74da6915a81ff2f3276e6cc1552d95",
+    "observer250/checks1.log": "984a4443cd88cbb9a0af2c60980a34a6dc9c3016ebfcdf1b6100ee92318b0b39",
+    "observer250/measure1/dynamic/observed-turn/report.json": "ca9b3d50bcaf8ccc273611bbabc8146dcfbfd13ba67b74b5317820273bea55b1",
+    "observer250/measure1/dynamic/observed-turn/samples.jsonl": "b210ca7b7a32df586d0a633ee727b718f5d61ae934a0671a8fc91658478d326a",
+    "observer250/measure1/dynamic/plain-turn/report.json": "e5a69d65a8fad841921242842503b07d31ab3889d546412d3220f8bd3c1b8d15",
+    "observer250/measure1/dynamic/plain-turn/samples.jsonl": "610e65cfac262b3138a38d3a0e50a096a3b1e907712e9a2f52fced5882e57cae",
+    "observer250/measure1/static/observed-turn/report.json": "0e5663f9d52f1068cefa64db3f7df0c0b7413852ef6181f0f9085ade6d19268f",
+    "observer250/measure1/static/observed-turn/samples.jsonl": "837cc6f1da2198a9c8d8f966f4aed2458b8acfccf2670d95e25cbe43abb312f3",
+    "observer250/measure1/static/plain-turn/report.json": "08d86038d845abde824fefb1969644ff286b776a78c24cf950587b366694f724",
+    "observer250/measure1/static/plain-turn/samples.jsonl": "5ebd0f43878876a1208ba17a032c40aca5efc2c0eee2f5fd288448ea500731b3",
+    "observer250/modules1/observer_contract/report.json": "3e43a705b5bfff8d8f87a9b5f4738851b21fc5c07544deacf48df891be3e6889",
+    "observer250/modules1/observer_lifetime/report.json": "e36be853e3edc83345995f6ddabf1f7395cda0e7502c0a9550d81db8f2e4668b",
+    "observer250/modules1.log": "986bd4f53c597e76218022586202919f6f1f15c0193700fd6e7471e58518e619",
+    "observer250/probe1.json": "f4033dd247cc2b2a8118860c81048c2ff9c3973c6c823ead094490079133dff8",
+    "observer250/probe1.log": "cc082df35eff954ee385bf896434d10797c2e00316832621cad61da93d814187",
+    "observer250/run.py": "68b38a61ecde2b8f3c62fca10d4b53bb34829f1396933000d6c73cf3a74922af",
+    "observer250/shared.py": "59157c2b93521a0455044a87ae726425937dd8d17a8676c44795795cc7a79887",
+    "observer250/unit1.log": "d9570876ae18949eaff15ff50c1e92807e6568e4593bedc908bb67c1f47dcaba",
+    "order263/250/portable.lock.json": "21b03114b749a6cec53157b01aaf44879089280b24dff0f445b303e6379d91dc"
+  }
+}

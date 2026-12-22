@@ -4801,3 +4801,9 @@ Windows x64 和 Linux x86_64 虚拟机各通过 8 次 JIT 和 8 次独立运行�
 [检查外部路径](../lib/bindings/xhttp-server/examples/route_input.xl)使用 `HttpRoute.tryLookupBytes` 直接判断原始路径。单个模板或路径格式错误返回错误状态，合法路径未命中、容量不足均有各自的状态。访问方法列表时用 `matches` 按下标直接比较，回调结束后视图失效。
 
 [路径验收](../dev/release-materials/provenance/xrt-http-route-input-20261222.json)在 Windows x64 与 Linux x86_64 虚拟机各完成 12 次 JIT、12 次独立运行，覆盖格式、回调异常、分配失败后重试和关闭路由。Windows 静态链接下比较两个方法名的分配从 2 次降为 0 次，中位耗时从 9.08 微秒降至 4.95 微秒。手写 C 为 0.13 微秒。
+
+## 2026-12-22 观察 XWORK 智能体事件
+
+[读取实时事件与用量](../lib/bindings/xwork/examples/agent_events.xl)演示通过 `Agent.openObserved` 创建智能体。已有运行时和定义时使用 `openObservedWithRuntime`。两者均支持可选取消令牌。观察器返回假可以取消本次运行。事件只在当前回调有效，带观察器的智能体拒绝异步启动。回调内不要重入该智能体。
+
+[事件验收](../dev/release-materials/provenance/xrt-work-agent-events-20261222.json)覆盖事件顺序、异常、取消、重入、过期访问、创建失败以及闭包释放。Windows x64 通过 24 次 JIT 和 24 次独立运行，Linux x86_64 虚拟机各通过 12 次。两端各加载 4 个共享模块，每个调用两次再卸载。Windows 静态链接下包含创建和关闭的一次本地回合分配从 38 次增至 43 次，手写 C 为 12 次。6 组分段计数把新增分配定位在创建代理时。XWORK 原生入口计数保持在 198 个。

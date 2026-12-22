@@ -53,6 +53,16 @@ class WorkMapping(unittest.TestCase):
             "xworkAgentRegisterTool", "xworkAgentReplaceToolsBySource",
             "xworkAgentOptionsInit", "xworkAgentConfigInit", "xworkAgentCreate", "xworkAgentCreateWithRuntime"})
 
+    def test_observed_factories_and_callback_lifetime(self):
+        rows, _, _ = language_mapping(self.data, self.source)
+        for name in ("xworkAgentCreate", "xworkAgentCreateWithRuntime"):
+            observed = [decl for decl in rows[name]["language"] if "AgentObserver observe" in decl]
+            self.assertEqual(len(observed), 2)
+            self.assertEqual(sum("CancellationToken token" in decl for decl in observed), 1)
+        marker = 'class AgentEvent @header("xlang_xwork_data.h") @lifetime("callback")'
+        with self.assertRaises(ValueError):
+            language_mapping(self.data, self.source.replace(marker, marker.replace("callback", "owned")))
+
     def test_agent_dependencies(self):
         for old, new in [('@c_control(3)', '@c_control(2)'),
                          ('@scope("XL6WorkAgentScope")', ''),

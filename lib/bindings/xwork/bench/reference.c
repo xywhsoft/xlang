@@ -304,6 +304,38 @@ static xwork_result bookCount(void* data, const xwork_tool_context* context, con
         ? XWORK_RESULT_OK : XWORK_RESULT_ERROR;
 }
 
+static bool checkEvent(void* user, const xwork_event* event)
+{
+    (void)user;
+    return event->uSchemaVersion == XWORK_EVENT_SCHEMA_VERSION;
+}
+
+static bool observerCycle(bool enabled)
+{
+    xllm_error model;
+    xllmErrorInit(&model);
+    xllm_session* session = xllmSessionCreate(NULL, &model);
+    if (!session) return false;
+    bool ok = xllmSessionSetTestCall(session, modelReply, NULL);
+    xwork_error issue;
+    xworkErrorInit(&issue);
+    xwork_agent_config config;
+    xworkAgentConfigInit(&config);
+    config.bRegisterBuiltinTools = false;
+    config.pSession = session;
+    config.sWorkspaceRoot = ".";
+    config.sSystemPrompt = "book";
+    if (enabled) config.OnEvent = checkEvent;
+    xwork_agent* agent = ok ? xworkAgentCreate(&config, &issue) : NULL;
+    xwork_run_result result = {0};
+    ok = agent && xworkAgentRun(agent, "prompt", &result, &issue) == XWORK_RESULT_OK &&
+         result.uModelCalls == 1 && result.tLastUsage.uTotalTokens == 5;
+    xworkRunResultUnit(&result);
+    if (agent) xworkAgentDestroy(agent);
+    xllmSessionDestroy(session);
+    return ok;
+}
+
 static bool agentCycle(int scenario)
 {
     bool ok = false;
@@ -553,6 +585,7 @@ int xworkReference(size_t count, int scenario, XworkSample* sample)
         else if (scenario == 17) ok = storeCycle();
         else if (scenario < 21) ok = outputCycle(scenario);
         else if (scenario == 21) ok = definitionCycle();
+        else if (scenario == 46 || scenario == 47) ok = observerCycle(scenario == 47);
         else ok = agentCycle(scenario);
         if (!ok) return 0;
     }

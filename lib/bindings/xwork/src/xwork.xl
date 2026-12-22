@@ -1417,11 +1417,102 @@ end
 
 extern "xl6WorkDropAgent" @header("xlang_xwork_agent.h") @no_raise func _dropAgent(Agent value)
 
+export extern "const XL6WorkEvent*" class AgentEvent @header("xlang_xwork_data.h") @lifetime("callback")
+    native point handle
+    extern "xl6WorkEventHasText" @no_raise get hasText() as bool
+    extern "xl6WorkEventText" @no_raise @c_output(1) @c_output_view(1,"bytes") func textBytes() as bytes
+    extern "xl6WorkEventKind" @no_raise get kind() as c_uint
+    extern "xl6WorkEventAgentTurn" @no_raise get agentTurn() as uint64
+    extern "xl6WorkEventAgentDepth" @no_raise get agentDepth() as c_uint
+    extern "xl6WorkEventDelegationId" @no_raise get delegationId() as uint64
+    extern "xl6WorkEventParentAgentTurn" @no_raise get parentAgentTurn() as uint64
+    extern "xl6WorkEventTextLength" @no_raise get textLength() as c_size
+    extern "xl6WorkEventToolName" @no_raise @c_result("cstring") get toolName() as string?
+    extern "xl6WorkEventToolCallId" @no_raise @c_result("cstring") get toolCallId() as string?
+    extern "xl6WorkEventArtifactPath" @no_raise @c_result("cstring") get artifactPath() as string?
+    extern "xl6WorkEventModel" @no_raise @c_result("cstring") get model() as string?
+    extern "xl6WorkEventProviderRequestId" @no_raise @c_result("cstring") get providerRequestId() as string?
+    extern "xl6WorkEventProviderCode" @no_raise @c_result("cstring") get providerCode() as string?
+    extern "xl6WorkEventProviderMessage" @no_raise @c_result("cstring") get providerMessage() as string?
+    extern "xl6WorkEventFinishReason" @no_raise @c_result("cstring") get finishReason() as string?
+    extern "xl6WorkEventRequestFingerprint" @no_raise @c_result("cstring") get requestFingerprint() as string?
+    extern "xl6WorkEventMessageCount" @no_raise get messageCount() as c_size
+    extern "xl6WorkEventToolDefinitionCount" @no_raise get toolDefinitionCount() as c_size
+    extern "xl6WorkEventResponseToolCallCount" @no_raise get responseToolCallCount() as c_size
+    extern "xl6WorkEventMaxOutputTokens" @no_raise get maxOutputTokens() as c_uint
+    extern "xl6WorkEventHttpStatus" @no_raise get httpStatus() as c_uint
+    extern "xl6WorkEventModelErrorCode" @no_raise get modelErrorCode() as c_uint
+    extern "xl6WorkEventSuccess" @no_raise get success() as bool
+    extern "xl6WorkEventCompactionAttempt" @no_raise get compactionAttempt() as c_uint
+    extern "xl6WorkEventParentRunId" @no_raise get parentRunId() as uint64
+    extern "xl6WorkEventSchemaVersion" @no_raise get schemaVersion() as c_uint
+    extern "xl6WorkEventEventId" @no_raise get eventId() as uint64
+    extern "xl6WorkEventOccurredAtUs" @no_raise get occurredAtUs() as int64
+    extern "xl6WorkEventAgentId" @no_raise get agentId() as uint64
+    extern "xl6WorkEventRunId" @no_raise get runId() as uint64
+    extern "xl6WorkEventTaskId" @no_raise get taskId() as uint64
+    extern "xl6WorkEventArtifactId" @no_raise get artifactId() as uint64
+    extern "xl6WorkEventEffects" @no_raise get effects() as uint64
+    extern "xl6WorkEventEffectApplied" @no_raise get effectApplied() as bool
+    extern "xl6WorkEventTextTruncated" @no_raise get textTruncated() as bool
+    extern "xl6WorkEventMetadataTruncated" @no_raise get metadataTruncated() as bool
+    extern "xl6WorkEventOriginalTextLength" @no_raise get originalTextLength() as c_size
+    extern "xl6WorkEventTaskEvent" @no_raise get taskEvent() as c_uint
+    extern "xl6WorkEventTaskKind" @no_raise get taskKind() as c_uint
+    extern "xl6WorkEventTaskState" @no_raise get taskState() as c_uint
+    extern "xl6WorkEventTaskRevision" @no_raise get taskRevision() as uint64
+    extern "xl6WorkEventRecoveryAction" @no_raise get recoveryAction() as c_uint
+    extern "xl6WorkEventRecoveryAutomatic" @no_raise get recoveryAutomatic() as bool
+    extern "xl6WorkEventRecoveryUncertain" @no_raise get recoveryUncertain() as bool
+    extern "xl6WorkEventUserMessageSequence" @no_raise get userMessageSequence() as uint64
+    extern "xl6WorkEventStats" @no_raise func copyStats(sessions.SessionStats output)
+    extern "xl6WorkEventQuality" @no_raise func copyQuality(sessions.CompactionQuality output)
+    extern "xl6WorkEventUsage" @no_raise get usage() as xllm.Usage
+    extern "xl6WorkEventDiagnosticAttemptCount" @no_raise get diagnosticAttemptCount() as c_uint
+    extern "xl6WorkEventDiagnosticMaxAttempts" @no_raise get diagnosticMaxAttempts() as c_uint
+    extern "xl6WorkEventDiagnosticRetryAfterMs" @no_raise get diagnosticRetryAfterMs() as c_uint
+    extern "xl6WorkEventDiagnosticRetryable" @no_raise get diagnosticRetryable() as bool
+    extern "xl6WorkEventDiagnosticRetryExhausted" @no_raise get diagnosticRetryExhausted() as bool
+    extern "xl6WorkEventDiagnosticResponseStarted" @no_raise get diagnosticResponseStarted() as bool
+    extern "xl6WorkEventDiagnosticModelDataDelivered" @no_raise get diagnosticModelDataDelivered() as bool
+    extern "xl6WorkEventDiagnosticReusedConnection" @no_raise get diagnosticReusedConnection() as bool
+    extern "xl6WorkEventDiagnosticContextAttached" @no_raise get diagnosticContextAttached() as bool
+    extern "xl6WorkEventDiagnosticToolCallDropped" @no_raise get diagnosticToolCallDropped() as bool
+    extern "xl6WorkEventDiagnosticTransportStatus" @no_raise get diagnosticTransportStatus() as c_int
+    extern "xl6WorkEventDiagnosticSystemError" @no_raise get diagnosticSystemError() as c_int
+    extern "xl6WorkEventDiagnosticStartedMs" @no_raise get diagnosticStartedMs() as uint64
+    extern "xl6WorkEventDiagnosticConnectedMs" @no_raise get diagnosticConnectedMs() as uint64
+    extern "xl6WorkEventDiagnosticRequestSentMs" @no_raise get diagnosticRequestSentMs() as uint64
+    extern "xl6WorkEventDiagnosticFirstByteMs" @no_raise get diagnosticFirstByteMs() as uint64
+    extern "xl6WorkEventDiagnosticFirstTokenMs" @no_raise get diagnosticFirstTokenMs() as uint64
+    extern "xl6WorkEventDiagnosticHeadersMs" @no_raise get diagnosticHeadersMs() as uint64
+    extern "xl6WorkEventDiagnosticCompletedMs" @no_raise get diagnosticCompletedMs() as uint64
+    extern "xl6WorkEventDiagnosticConnectDurationMs" @no_raise get diagnosticConnectDurationMs() as uint64
+    extern "xl6WorkEventDiagnosticTimeToFirstByteMs" @no_raise get diagnosticTimeToFirstByteMs() as uint64
+    extern "xl6WorkEventDiagnosticTransferDurationMs" @no_raise get diagnosticTransferDurationMs() as uint64
+    extern "xl6WorkEventDiagnosticTotalDurationMs" @no_raise get diagnosticTotalDurationMs() as uint64
+    extern "xl6WorkEventDiagnosticRequestBytes" @no_raise get diagnosticRequestBytes() as uint64
+    extern "xl6WorkEventDiagnosticResponseBodyBytes" @no_raise get diagnosticResponseBodyBytes() as uint64
+    extern "xl6WorkEventDiagnosticContextDeadlineMs" @no_raise get diagnosticContextDeadlineMs() as uint64
+    extern "xl6WorkEventDiagnosticEffectiveTimeoutMs" @no_raise get diagnosticEffectiveTimeoutMs() as uint64
+    extern "xl6WorkEventDiagnosticTransportError" @no_raise @c_result("cstring") get diagnosticTransportError() as string
+    extern "xl6WorkEventDiagnosticTransportPhase" @no_raise @c_result("cstring") get diagnosticTransportPhase() as string
+    extern "xl6WorkEventDiagnosticContextStatus" @no_raise @c_result("cstring") get diagnosticContextStatus() as string
+    extern "xl6WorkEventDiagnosticDialect" @no_raise @c_result("cstring") get diagnosticDialect() as string
+    extern "xl6WorkEventDiagnosticIdempotencyKeyPresent" @no_raise get diagnosticIdempotencyKeyPresent() as bool
+end
+
+export typedef AgentObserver = func(AgentEvent) as bool
+
 export extern "XL6WorkAgent*" class Agent @header("xlang_xwork_catalog.h") @lifetime("owned") @policy("xl6WorkAgentPolicy") @scope("XL6WorkAgentScope")
     native point handle
     static extern "xl6WorkAgentCreate" @no_raise @c_const(0) @c_control(1) @c_null(6,"xvalue*") @c_pack(3,"XL6WorkAgentText",3,6) @c_pack_field(3,"workspace",3,"c_string") @c_pack_field(3,"prompt",4,"c_string") @c_pack_field(3,"sessionPath",5,"c_string") @c_pack_field(3,"artifacts",6,"c_string") @c_pack_field(3,"model",7,"c_string") @c_pack_field(3,"effort",8,"c_string") @c_result("owned_view") @factory(7,0,_dropAgent) func open(AgentConfig config, sessions.Session session, WorkError issue, string workspace, string? systemPrompt=null, string? sessionPath=null, string? artifactDirectory=null, string? model=null, string? reasoningEffort=null, xllm.Client? modelClient=null, ArtifactStore? store=null) as Agent?
+    static extern "xl6WorkObserveAgent" @no_raise @c_const(0) @c_control(1) @c_null(9,"xvalue*") @c_owned_callback(3,-1,"XL6SessionCallbackOwner",0) @c_pack(6,"XL6WorkAgentText",4,6) @c_pack_field(6,"workspace",4,"c_string") @c_pack_field(6,"prompt",5,"c_string") @c_pack_field(6,"sessionPath",6,"c_string") @c_pack_field(6,"artifacts",7,"c_string") @c_pack_field(6,"model",8,"c_string") @c_pack_field(6,"effort",9,"c_string") @c_result("owned_view") @factory(10,0,_dropAgent) func openObserved(AgentConfig config, sessions.Session session, WorkError issue, AgentObserver observe, string workspace, string? systemPrompt=null, string? sessionPath=null, string? artifactDirectory=null, string? model=null, string? reasoningEffort=null, xllm.Client? modelClient=null, ArtifactStore? store=null) as Agent?
+    static extern "xl6WorkObserveAgentWithToken" @no_raise @c_const(0) @c_control(1) @c_owned_callback(4,-1,"XL6SessionCallbackOwner",0) @c_pack(7,"XL6WorkAgentText",5,6) @c_pack_field(7,"workspace",5,"c_string") @c_pack_field(7,"prompt",6,"c_string") @c_pack_field(7,"sessionPath",7,"c_string") @c_pack_field(7,"artifacts",8,"c_string") @c_pack_field(7,"model",9,"c_string") @c_pack_field(7,"effort",10,"c_string") @c_result("owned_view") @factory(10,0,_dropAgent) func openObserved(AgentConfig config, sessions.Session session, WorkError issue, CancellationToken token, AgentObserver observe, string workspace, string? systemPrompt=null, string? sessionPath=null, string? artifactDirectory=null, string? model=null, string? reasoningEffort=null, xllm.Client? modelClient=null, ArtifactStore? store=null) as Agent?
     static extern "xl6WorkAgentCreateWithToken" @no_raise @c_const(0) @c_control(1) @c_pack(4,"XL6WorkAgentText",4,6) @c_pack_field(4,"workspace",4,"c_string") @c_pack_field(4,"prompt",5,"c_string") @c_pack_field(4,"sessionPath",6,"c_string") @c_pack_field(4,"artifacts",7,"c_string") @c_pack_field(4,"model",8,"c_string") @c_pack_field(4,"effort",9,"c_string") @c_result("owned_view") @factory(7,0,_dropAgent) func open(AgentConfig config, sessions.Session session, WorkError issue, CancellationToken token, string workspace, string? systemPrompt=null, string? sessionPath=null, string? artifactDirectory=null, string? model=null, string? reasoningEffort=null, xllm.Client? modelClient=null, ArtifactStore? store=null) as Agent?
     static extern "xl6WorkAgentOpen" @no_raise @c_const(2) @c_control(3) @c_null(8,"xvalue*") @c_pack(5,"XL6WorkAgentPaths",5,3) @c_pack_field(5,"workspace",5,"c_string") @c_pack_field(5,"sessionPath",6,"c_string") @c_pack_field(5,"artifacts",7,"c_string") @c_result("owned_view") @factory(9,0,_dropAgent) func openWithRuntime(Runtime runtime, AgentDefinition definition, AgentOptions options, sessions.Session session, WorkError issue, string workspace, string? sessionPath=null, string? artifactDirectory=null, xllm.Client? modelClient=null, ArtifactStore? store=null) as Agent?
+    static extern "xl6WorkObserveBoundAgent" @no_raise @c_const(2) @c_control(3) @c_null(11,"xvalue*") @c_owned_callback(5,-1,"XL6SessionCallbackOwner",0) @c_pack(8,"XL6WorkAgentPaths",6,3) @c_pack_field(8,"workspace",6,"c_string") @c_pack_field(8,"sessionPath",7,"c_string") @c_pack_field(8,"artifacts",8,"c_string") @c_result("owned_view") @factory(12,0,_dropAgent) func openObservedWithRuntime(Runtime runtime, AgentDefinition definition, AgentOptions options, sessions.Session session, WorkError issue, AgentObserver observe, string workspace, string? sessionPath=null, string? artifactDirectory=null, xllm.Client? modelClient=null, ArtifactStore? store=null) as Agent?
+    static extern "xl6WorkObserveBoundAgentWithToken" @no_raise @c_const(2) @c_control(3) @c_owned_callback(6,-1,"XL6SessionCallbackOwner",0) @c_pack(9,"XL6WorkAgentPaths",7,3) @c_pack_field(9,"workspace",7,"c_string") @c_pack_field(9,"sessionPath",8,"c_string") @c_pack_field(9,"artifacts",9,"c_string") @c_result("owned_view") @factory(12,0,_dropAgent) func openObservedWithRuntime(Runtime runtime, AgentDefinition definition, AgentOptions options, sessions.Session session, WorkError issue, CancellationToken token, AgentObserver observe, string workspace, string? sessionPath=null, string? artifactDirectory=null, xllm.Client? modelClient=null, ArtifactStore? store=null) as Agent?
     static extern "xl6WorkAgentOpenWithToken" @no_raise @c_const(2) @c_control(3) @c_pack(6,"XL6WorkAgentPaths",6,3) @c_pack_field(6,"workspace",6,"c_string") @c_pack_field(6,"sessionPath",7,"c_string") @c_pack_field(6,"artifacts",8,"c_string") @c_result("owned_view") @factory(9,0,_dropAgent) func openWithRuntime(Runtime runtime, AgentDefinition definition, AgentOptions options, sessions.Session session, WorkError issue, CancellationToken token, string workspace, string? sessionPath=null, string? artifactDirectory=null, xllm.Client? modelClient=null, ArtifactStore? store=null) as Agent?
     extern "xl6WorkAgentWorkspace" @no_raise @c_const(0) @c_result("cstring") get workspaceRoot() as string
     extern "xl6WorkAgentToolCount" @no_raise @c_const(0) get toolCount() as c_size

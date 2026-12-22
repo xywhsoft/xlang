@@ -75,6 +75,7 @@ static inline uint64_t xl6WorkProcessReleased(const XL6WorkProcessOwner* owner)
 typedef struct XL6WorkAgent {
     xwork_agent* native;
     struct XL6WorkMcpLink* mcpClients;
+    struct XL6WorkObserver* observer;
     struct XL6WorkProcessOwner* processOwner;
     XL6_ForeignView* session;
     XL6XllmClient* client;
@@ -145,5 +146,32 @@ static inline bool xl6WorkAgentRunBegin(XL6WorkAgent* agent, xwork_error* issue)
 }
 
 static inline void xl6WorkAgentRunEnd(XL6WorkAgent* agent) { xworkAgentRunEnd(agent->native); }
+
+typedef bool (*XL6WorkObserve)(const XL6WorkEvent*, void*);
+int xl6WorkObserveAgent(const xwork_agent_config* config, XL6_ForeignView* session, xwork_error* issue,
+                        XL6WorkObserve callback, void* user, const XL6SessionCallbackOwner* owner,
+                        const XL6WorkAgentText* text, XL6XllmClient* client, xwork_artifact_store* store,
+                        xvalue* token, XL6WorkAgent** output);
+int xl6WorkObserveBoundAgent(xwork_runtime* runtime, xwork_agent_definition* def,
+                             const xwork_agent_options* options, XL6_ForeignView* session, xwork_error* issue,
+                             XL6WorkObserve callback, void* user, const XL6SessionCallbackOwner* owner,
+                             const XL6WorkAgentPaths* paths, XL6XllmClient* client, xwork_artifact_store* store,
+                             xvalue* token, XL6WorkAgent** output);
+
+static inline int xl6WorkObserveAgentWithToken(const xwork_agent_config* config, XL6_ForeignView* session,
+    xwork_error* issue, xvalue* token, XL6WorkObserve callback, void* user, const XL6SessionCallbackOwner* owner,
+    const XL6WorkAgentText* text, XL6XllmClient* client, xwork_artifact_store* store, XL6WorkAgent** output)
+{
+    return xl6WorkObserveAgent(config, session, issue, callback, user, owner, text, client, store, token, output);
+}
+
+static inline int xl6WorkObserveBoundAgentWithToken(xwork_runtime* runtime, xwork_agent_definition* def,
+    const xwork_agent_options* options, XL6_ForeignView* session, xwork_error* issue, xvalue* token,
+    XL6WorkObserve callback, void* user, const XL6SessionCallbackOwner* owner, const XL6WorkAgentPaths* paths,
+    XL6XllmClient* client, xwork_artifact_store* store, XL6WorkAgent** output)
+{
+    return xl6WorkObserveBoundAgent(runtime, def, options, session, issue, callback, user, owner, paths,
+                                     client, store, token, output);
+}
 
 #endif

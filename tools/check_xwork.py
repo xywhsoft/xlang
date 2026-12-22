@@ -71,6 +71,8 @@ CONTRACTS = {"errors": "xwork error names passed", "config": "xwork runtime limi
     "driver_forced_compact": "xwork forced compaction commits a validated summary passed",
     "executor_tools": "xwork bound executor, real tool call, busy exclusion and owned summary passed",
     "executor_close": "xwork executor releases after closed session and run alias passed",
+    "observer_contract": "xwork synchronous event views, cancellation and reentry passed",
+    "observer_lifetime": "xwork observer retention, rollback and worker refusal passed",
     "async_callbacks": "xwork worker rejects language callbacks before handing off writer passed",
     "async_cancel": "xwork idempotent cancellation of active model request passed",
     "async_closed": "xwork refuses worker start after writer closed passed",
@@ -125,6 +127,7 @@ EXAMPLES = {
     "agent_offline": "0 0",
     "agent_tools": "read builtin",
     "agent_generation": "read books",
+    "agent_events": "start 1\ntokens 5\ndone\n已完成",
     "agent_driver": "busy ready",
     "watch_tasks": "0 1 0",
     "tool_batch": "2 1",
@@ -589,6 +592,39 @@ RECORDS = {
 }
 
 
+def observed_factory(bound, token):
+    native = "xl6WorkObserveBoundAgent" if bound else "xl6WorkObserveAgent"
+    method = "openObservedWithRuntime" if bound else "openObserved"
+    head = ("Runtime runtime, AgentDefinition definition, AgentOptions options" if bound
+            else "AgentConfig config")
+    args = [head, "sessions.Session session", "WorkError issue"]
+    callback = (5 if bound else 3) + int(token)
+    output = 12 if bound else 10
+    if token:
+        args.append("CancellationToken token")
+        native += "WithToken"
+    args.append("AgentObserver observe")
+    fields = [("workspace", "string workspace"), ("sessionPath", "string? sessionPath=null"),
+              ("artifacts", "string? artifactDirectory=null")]
+    pack = "XL6WorkAgentPaths" if bound else "XL6WorkAgentText"
+    if not bound:
+        fields.insert(1, ("prompt", "string? systemPrompt=null"))
+        fields.extend([("model", "string? model=null"), ("effort", "string? reasoningEffort=null")])
+    spec = [f'static extern "{native}" @no_raise',
+            '@c_const(2) @c_control(3)' if bound else '@c_const(0) @c_control(1)']
+    if not token:
+        spec.append(f'@c_null({output-1},"xvalue*")')
+    spec.append(f'@c_owned_callback({callback},-1,"XL6SessionCallbackOwner",0)')
+    spec.append(f'@c_pack({callback+3},"{pack}",{callback+1},{len(fields)})')
+    for i, (name, parameter) in enumerate(fields, callback + 1):
+        spec.append(f'@c_pack_field({callback+3},"{name}",{i},"c_string")')
+        args.append(parameter)
+    args.extend(["xllm.Client? modelClient=null", "ArtifactStore? store=null"])
+    spec.append(f'@c_result("owned_view") @factory({output},0,_dropAgent)')
+    spec.append(f'func {method}({", ".join(args)}) as Agent?')
+    return " ".join(spec)
+
+
 def expected_methods():
     close = 'extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()'
 
@@ -604,7 +640,7 @@ def expected_methods():
         f' @c_pack_field(3,"{name}",{index},"c_string")' for index, name in enumerate(names, 2))
     schedule_args = ", ".join(("string " + name if i < 2 else "string? " + name + "=null")
                               for i, name in enumerate(names))
-    return [
+    methods = [
         'export class Work',
         'static extern "xworkPathIsProtected" @header("xlang_xwork.h") @no_raise @c_cstr(0) func pathIsProtected(string path) as bool',
         ('static extern "xworkRuntimeConfigInit" @header("xlang_xwork.h") @no_raise @c_output(0) func'
@@ -1836,6 +1872,22 @@ def expected_methods():
         'end',
     ]
 
+    # Live callbacks and retained snapshots expose exactly the same data.
+    first = next(i for i, spec in enumerate(methods) if "class RuntimeEvent " in spec)
+    last = methods.index("end", first)
+    agent = next(i for i, spec in enumerate(methods) if "class Agent " in spec)
+    methods[agent:agent] = [
+        'export extern "const XL6WorkEvent*" class AgentEvent @header("xlang_xwork_data.h") @lifetime("callback")',
+        'native point handle',
+        *(spec.replace(" @c_const(0)", "") for spec in methods[first + 3:last - 1]),
+        'end',
+        'export typedef AgentObserver = func(AgentEvent) as bool',
+    ]
+    for bound, native in [(False, "xl6WorkAgentCreate"), (True, "xl6WorkAgentOpen")]:
+        start = next(i for i, spec in enumerate(methods) if spec.startswith(f'static extern "{native}" '))
+        methods[start + 1:start + 1] = [observed_factory(bound, False), observed_factory(bound, True)]
+    return methods
+
 
 def provider_contract(vendor, adapter, unit):
     if (vendor.count("xwork_task_event arrEvents[16];") != 1
@@ -1935,12 +1987,16 @@ def language_mapping(table, source):
                       "ProcessOutputOptionsInit": "open", "Destroy": "close",
                       "Ref": "retain", "Release": "close"}.get(suffix, suffix[0].lower() + suffix[1:])
             entries = [line for line in members if f" {method}(" in line]
+            if name in ("xworkAgentCreate", "xworkAgentCreateWithRuntime"):
+                observed = "openObserved" if name == "xworkAgentCreate" else "openObservedWithRuntime"
+                entries.extend(line for line in members if f" {observed}(" in line)
             if not entries or name in mapping:
                 raise ValueError(f"missing or duplicate xwork entry {owner}.{method}")
             mapping[name] = dict(c=signature, language=entries, owner=owner)
     for name in ("xworkAgentOptionsInit", "xworkAgentConfigInit", "xworkAgentCreate", "xworkAgentCreateWithRuntime"):
-        mapping[name]["scope"] = ("Native default callbacks and owner retention. Custom agent callbacks and "
-                                  "caller-supplied owner hooks are not exposed in this profile.")
+        mapping[name]["scope"] = ("Optional synchronous agent event observer on the creating thread. "
+                                  "Internal owner retention. Custom agent approval, permission, hook, "
+                                  "model completion and extension callbacks are not exposed.")
     for owner in ("Runtime", "Agent"):
         for suffix in ("RegisterTool", "ReplaceToolsBySource"):
             mapping["xwork" + owner + suffix]["scope"] = (
