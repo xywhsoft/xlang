@@ -5142,3 +5142,7 @@ python tools/check_xrt_evidence.py --kit kit --abi abi.json --surfaces paths.jso
 [Google 预设](../lib/bindings/xoauth2/examples/google_login_options.xl)只生成授权地址。[离线刷新](../lib/bindings/xoauth2/examples/refresh_with_callback.xl)在内存中模拟响应，用两种提前量判断是否需要刷新。[独立传输](../lib/bindings/xoauth2/examples/request_over_loopback.xl)在本机临时端口收发，释放传输后仍能读取响应。另有测试确认停止回调并关闭第二份结果后，第一份结果仍独立有效。
 
 [Windows x64 验收](../dev/release-materials/provenance/xrt-oauth-local-lessons-20261222.json)的 11 个范例和 11 个测试在源码、自动、静态和动态四种配置运行。计入本机登录和原生绑定检查后，共 92 次 JIT、91 次独立运行。另有 40 次共享模块调用和 20 次物理卸载。此批尚待 Linux 复验。范例实测触达的公开函数从 21 个增至 26 个，另一个 `xoauth2NonceConsume` 在仓库内的本机登录测试中执行。计数包含库内转调。
+
+## 2026-12-22 共享静态站点、文件来源和直接正文的全包复验
+
+[Windows 隔离复验](../dev/release-materials/provenance/xrt-combined-797-20261222.json)使用截至 `6beb03929` 的 25 个扩展包，联合导入和 807 份源文件检查通过，含 10 份辅助代码。797 个程序均核对 JIT 和独立运行输出、构建输入与二进制摘要。789 个程序还核对了静态归档选择，XACME 的 8 个程序使用宿主实现。
