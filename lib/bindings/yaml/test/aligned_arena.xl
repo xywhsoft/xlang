@@ -1,0 +1,31 @@
+import yaml
+
+func main(...)
+    assert yaml.FY_CACHELINE_SIZE == 64
+    for alignment in [8, 16, 32, 64, 128, 256, 1024, 4096]
+        int capacity = alignment * 2 + 2
+        auto arena = yaml.ByteArena.aligned(capacity, alignment)
+        assert arena.available() == capacity and arena.snapshot() == b""
+        assert arena.store(b"A", 1) == 0
+        assert arena.storePair(b"B", b"C", alignment) == alignment
+        assert arena.reserve(2, alignment) == alignment * 2
+        assert arena.available() == 0 and arena.store(b"D") == -1
+        arena.write(2 * alignment, b"D\0")
+        auto original = arena.snapshot()
+        assert original.length == capacity
+        assert original[0] == 65 and original[alignment] == 66 and original[alignment + 1] == 67
+        assert original[capacity - 2] == 68 and original[capacity - 1] == 0
+        for i in range(1, alignment)
+            assert original[i] == 0
+        end
+        arena.reset()
+        assert arena.available() == capacity and arena.snapshot() == b""
+        assert arena.storePair(b"A", b"", alignment) == 0
+        assert arena.store(b"BC", alignment) == alignment
+        assert arena.store(b"D\0", alignment) == alignment * 2
+        auto again = arena.snapshot()
+        arena.close()
+        assert original == again
+    end
+    println("YAML aligned storage and deterministic offsets ok")
+end

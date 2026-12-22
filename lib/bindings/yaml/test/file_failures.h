@@ -9,6 +9,12 @@ int xl_yaml_test_close(FILE *file);
 #define fflush xl_yaml_test_flush
 #define fclose xl_yaml_test_close
 
+#include <libfyaml/libfyaml-align.h>
+void *xl_yaml_test_align_alloc(size_t alignment, size_t size);
+void *xl_yaml_test_cacheline_alloc(size_t size);
+#define fy_align_alloc xl_yaml_test_align_alloc
+#define fy_cacheline_alloc xl_yaml_test_cacheline_alloc
+
 // Intercept only the stream bridge, leaving libfyaml and the test driver intact.
 #define fy_document_iterator_create_cfg xl_yaml_test_iterator_create
 #define fy_document_iterator_generate_next xl_yaml_test_iterator_next

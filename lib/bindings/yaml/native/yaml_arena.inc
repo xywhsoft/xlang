@@ -1,3 +1,4 @@
+#include <libfyaml/libfyaml-align.h>
 #include <libfyaml/libfyaml-allocator.h>
 
 typedef struct {
@@ -6,6 +7,7 @@ typedef struct {
     uint8_t *storage;
     uint8_t *base;
     size_t capacity, used;
+    size_t alignment, prefix;
 } XlYamlArena;
 
 XL_YAML_API const char *xl_yaml_allocator_next(const char *previous)
@@ -27,17 +29,29 @@ XL_YAML_API void xl_yaml_arena_close(void *handle)
         if (arena->tag >= 0) fy_allocator_release_tag(arena->allocator, arena->tag);
         fy_allocator_destroy(arena->allocator);
     }
-    free(arena->storage);
+    if (arena->alignment == FY_CACHELINE_SIZE) fy_cacheline_free(arena->storage);
+    else if (arena->alignment) fy_align_free(arena->storage);
+    else free(arena->storage);
     free(arena);
 }
 
-XL_YAML_API void *xl_yaml_arena_open(size_t capacity, int in_place)
+XL_YAML_API int64_t xl_yaml_aligned_size(size_t size, size_t alignment)
+{
+    if (!alignment || (alignment & (alignment - 1)) || alignment > PTRDIFF_MAX ||
+        size > (size_t)PTRDIFF_MAX - (alignment - 1)) return -1;
+    return (int64_t)fy_size_t_align(size, alignment);
+}
+
+static XlYamlArena *arena_create(size_t capacity, int in_place, size_t alignment)
 {
     if (capacity < FY_LINEAR_ALLOCATOR_IN_PLACE_MIN_SIZE || capacity > PTRDIFF_MAX) return NULL;
     XlYamlArena *arena = calloc(1, sizeof(*arena));
     if (!arena) return NULL;
     arena->tag = FY_ALLOC_TAG_ERROR;
-    arena->storage = calloc(1, capacity);
+    arena->alignment = alignment;
+    if (alignment == FY_CACHELINE_SIZE) arena->storage = fy_cacheline_alloc(capacity);
+    else if (alignment) arena->storage = fy_align_alloc(alignment, capacity);
+    else arena->storage = calloc(1, capacity);
     if (!arena->storage) goto fail;
     struct fy_linear_allocator_cfg cfg = { .buf = arena->storage, .size = capacity };
     arena->allocator = in_place ? fy_linear_allocator_create_in_place(arena->storage, capacity)
@@ -57,6 +71,33 @@ XL_YAML_API void *xl_yaml_arena_open(size_t capacity, int in_place)
 fail:
     xl_yaml_arena_close(arena);
     return NULL;
+}
+
+XL_YAML_API void *xl_yaml_arena_open(size_t capacity, int in_place)
+{
+    return arena_create(capacity, in_place, 0);
+}
+
+/* Align the payload after the SDK's hidden control block. Keep its padding
+ * out of snapshots and count only the requested capacity as available. */
+XL_YAML_API void *xl_yaml_arena_aligned(size_t capacity, size_t alignment)
+{
+    if (!capacity || alignment < sizeof(void *)) return NULL;
+    int64_t head = xl_yaml_aligned_size(FY_LINEAR_ALLOCATOR_IN_PLACE_MIN_SIZE, alignment);
+    if (head < 0 || capacity > (size_t)PTRDIFF_MAX - (size_t)head) return NULL;
+    int64_t size = xl_yaml_aligned_size(capacity + (size_t)head, alignment);
+    if (size < 0) return NULL;
+    XlYamlArena *arena = arena_create((size_t)size, 1, alignment);
+    if (!arena) return NULL;
+    uint8_t *base = fy_ptr_align(arena->base, alignment);
+    arena->prefix = (size_t)(base - arena->base);
+    if (arena->prefix > arena->capacity || capacity > arena->capacity - arena->prefix) {
+        xl_yaml_arena_close(arena);
+        return NULL;
+    }
+    arena->base = base;
+    arena->capacity = capacity;
+    return arena;
 }
 
 XL_YAML_API unsigned xl_yaml_arena_caps(void *handle)
@@ -83,7 +124,12 @@ static bool arena_room(XlYamlArena *arena, size_t n, size_t alignment)
 static int arena_record(XlYamlArena *arena, const void *ptr, size_t n, size_t *offset)
 {
     if (!ptr || !fy_allocator_contains(arena->allocator, arena->tag, ptr)) return 0;
+    if ((const uint8_t *)ptr < arena->base) return 0;
     *offset = (size_t)((const uint8_t *)ptr - arena->base);
+    if (*offset < arena->used || *offset > arena->capacity || n > arena->capacity - *offset) return 0;
+    /* Aligned allocations do not zero their storage. Clear every gap
+     * before it becomes visible, including after a reset. */
+    if (*offset > arena->used) memset(arena->base + arena->used, 0, *offset - arena->used);
     arena->used = *offset + n;
     return 1;
 }
@@ -99,6 +145,9 @@ XL_YAML_API int xl_yaml_arena_store(void *handle, const uint8_t *a, size_t n, co
         *offset = arena->used;
         return 1;
     }
+    /* The first allocation also skips any prefix after the control block.
+     * The allocator repeats this step after reset. */
+    if (!arena->used && alignment < arena->alignment) alignment = arena->alignment;
     const void *ptr;
     if (pair && n && m) {
         struct iovec parts[] = { { (void *)a, n }, { (void *)b, m } };
@@ -114,6 +163,7 @@ XL_YAML_API int xl_yaml_arena_reserve(void *handle, size_t n, size_t alignment, 
     XlYamlArena *arena = handle;
     *offset = 0;
     if (!n || !arena_room(arena, n, alignment)) return 0;
+    if (!arena->used && alignment < arena->alignment) alignment = arena->alignment;
     void *ptr = fy_allocator_alloc(arena->allocator, arena->tag, n, alignment);
     if (!arena_record(arena, ptr, n, offset)) return 0;
     memset(ptr, 0, n);
@@ -134,7 +184,8 @@ XL_YAML_API void xl_yaml_arena_snapshot(void *handle, int *ok, xbytesview *view)
     *ok = 0;
     view->Data = NULL;
     view->Size = 0;
-    if (fy_allocator_get_tag_linear_size(arena->allocator, arena->tag) != (ssize_t)arena->used)
+    size_t physical = arena->used ? arena->prefix + arena->used : 0;
+    if (fy_allocator_get_tag_linear_size(arena->allocator, arena->tag) != (ssize_t)physical)
         return;
     view->Data = arena->base;
     view->Size = arena->used;

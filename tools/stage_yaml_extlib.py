@@ -53,7 +53,7 @@ def main():
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--jobs', type=int, default=4)
     parser.add_argument('--runtime-include', type=Path, help='xlang SDK include root for the callback owner ABI')
-    parser.add_argument('--package-version', default='2.48.0')
+    parser.add_argument('--package-version', default='2.49.0')
     args = parser.parse_args()
     host = platform.system()
     if host not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
@@ -102,7 +102,7 @@ def main():
     public_headers = destination / 'include/libfyaml'
     public_headers.mkdir()
     for header in ('libfyaml-core.h', 'libfyaml-path-exec.h', 'libfyaml-util.h', 'libfyaml-dociter.h',
-                   'libfyaml-composer.h', 'libfyaml-vlsize.h', 'libfyaml-allocator.h', 'libfyaml-docbuild.h',
+                   'libfyaml-composer.h', 'libfyaml-vlsize.h', 'libfyaml-allocator.h', 'libfyaml-align.h', 'libfyaml-docbuild.h',
                    'libfyaml-thread.h', 'libfyaml-blake3.h'):
         shutil.copy2(source / 'include/libfyaml' / header, public_headers)
     shutil.copytree(BINDING / 'examples', destination / 'examples')
@@ -136,6 +136,7 @@ def main():
              'test/tree_writer.xl', 'test/tree_writer_errors.xl',
              'test/tree_directives.xl', 'test/tree_directive_errors.xl',
              'test/accept_key.xl', 'test/accept_key_errors.xl',
+             'test/aligned_arena.xl', 'test/aligned_limits.xl',
              'test/scan_values.xl', 'test/scan_limits.xl',
              'test/located_log.xl', 'test/located_log_errors.xl',
              'test/fragment.xl', 'test/fragment_errors.xl',

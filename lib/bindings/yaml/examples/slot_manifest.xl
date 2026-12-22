@@ -1,0 +1,33 @@
+import yaml
+
+// Keep each dock record at a fixed boundary in the exported byte block.
+// A two-byte header stores the lengths of the two UTF-8 records.
+func main(...)
+    auto first = string.bytes("dock: A\nunits: 12\n")
+    auto second = string.bytes("dock: B\nunits: 8\n")
+    int stride = yaml.alignedSize(48)
+    if first.length > stride or second.length > stride then throw ValueError "Dock record too long" end
+    auto arena = yaml.ByteArena.aligned(3 * stride)
+    try
+        int header = arena.reserve(2)
+        int a = arena.store(first, stride)
+        int b = arena.store(second, stride)
+        if a < 0 or b < 0 then throw RuntimeError "Dock records do not fit" end
+        arena.write(header, yaml.encodeSize32(c_uint(first.length)) + yaml.encodeSize32(c_uint(second.length)))
+        auto batch = arena.snapshot()
+        arena.reset()
+        auto n, next = yaml.decodeSize32(batch)
+        auto m, start = yaml.decodeSize32(batch, next)
+        assert start == 2 and a == stride and b == stride * 2
+        assert int(n) == first.length and b + int(m) == batch.length
+        for i in range(int(n))
+            assert batch[a + i] == first[i]
+        end
+        for i in range(int(m))
+            assert batch[b + i] == second[i]
+        end
+        println("Dock A offset", a, "Dock B offset", b)
+    finally
+        arena.close()
+    end
+end

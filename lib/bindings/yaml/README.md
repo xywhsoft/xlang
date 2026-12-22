@@ -2,6 +2,21 @@
 
 `yaml` 使用 [libfyaml 0.9.6](https://github.com/pantoniou/libfyaml/releases/tag/v0.9.6) 的 YAML 1.2 文档解析器和输出器。`tools/stage_yaml_extlib.py` 固定源码归档的 SHA-256，并保留上游 MIT 许可。
 
+## 固定记录偏移
+
+运行 `xl run examples/slot_manifest.xl`。范例把两条月台记录和各自的长度写入同一批数据，
+读回长度并核对内容，输出 `Dock A offset 64 Dock B offset 128`。
+
+- `ByteArena.aligned(capacity, alignment=64)` 为数据提供恰好 capacity 个可用字节。
+  capacity 至少为 1。控制信息和起点前的填充不占用这部分空间。
+  起点对齐值必须是至少为 8 的二次幂，默认使用上游的 `FY_CACHELINE_SIZE`。
+- 用 `alignedSize(size, alignment=64)` 将非负长度向上取整到指定边界。
+  对齐值可以是任意正二次幂。结果超出有符号整数范围时抛出 `ValueError`。
+- `store`、`storePair` 和 `reserve` 仍按每次传入的对齐值放置数据。
+  若该值不超过起点对齐值，非空记录在快照中的偏移也按该值对齐。
+  快照只复制已用部分和记录间的零填充，复制后不保证新内存的地址对齐。
+  `reset()` 后可以重复生成相同布局。原有 `ByteArena(capacity, inPlace)` 的容量仍包含控制信息。
+
 ## 按路径读取带单位的字段
 
 [卸货清单](examples/dock_manifest.xl) 从 `03 west`、`6 pallets` 和 `12 boxes`

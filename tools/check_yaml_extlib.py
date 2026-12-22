@@ -124,7 +124,12 @@ def check_bindings(package, manifest, binary, source_root, windows, work, env):
     allocators = (package / 'include/libfyaml/libfyaml-allocator.h').read_text(encoding='utf-8')
     allocator_names = set(re.findall(r'^(fy_\w+)\(', allocators, re.M))
     arena_source = (source_root / 'native/yaml_arena.inc').read_text(encoding='utf-8')
-    allocator_calls = set(re.findall(r'\b(fy_\w+)\(', arena_source))
+    alignment = (package / 'include/libfyaml/libfyaml-align.h').read_text(encoding='utf-8')
+    alignment_names = set(re.findall(r'^static inline [^(]+?\b(fy_\w+)\(', alignment, re.M))
+    arena_calls = set(re.findall(r'\b(fy_\w+)\(', arena_source))
+    if len(alignment_names) != 6 or alignment_names - arena_calls:
+        raise ValueError(f'Alignment API mismatch: {sorted(alignment_names - arena_calls)}')
+    allocator_calls = arena_calls - alignment_names
     # Neither the fixed linear arena nor its deduplicating child supports individual frees.
     if len(allocator_names) != 23 or allocator_names ^ allocator_calls != {'fy_allocator_free'}:
         raise ValueError(f'Allocator API mismatch: {sorted(allocator_names ^ allocator_calls)}')
@@ -137,6 +142,7 @@ def check_bindings(package, manifest, binary, source_root, windows, work, env):
         raise ValueError(f'Digest API mismatch: {sorted(digest_names ^ digest_calls)}')
     return {'builder_header_calls': sorted(builder_calls),
             'digest_header_calls': sorted(digest_calls),
+            'alignment_header_calls': sorted(alignment_names),
             'allocator_header_calls': sorted(allocator_calls),
             'size_header_calls': sorted(size_names), 'composer_header_calls': sorted(path_names), 'dociter_header_calls': sorted(iterator_names), 'case': 'bindings', 'direct': sorted(direct), 'inline': inline,
             'bridge_imports': len(bridge), 'callback_casts': casts, 'path_header_calls': sorted(declared)}
@@ -192,6 +198,8 @@ def main():
                 'test/node_metadata.xl': 'YAML metadata snapshots ok',
                 'test/byte_set.xl': 'YAML byte set ok',
                 'test/byte_set_limits.xl': 'YAML byte set limits ok',
+                'test/aligned_arena.xl': 'YAML aligned storage and deterministic offsets ok',
+                'test/aligned_limits.xl': 'YAML aligned size and capacity guards ok',
                 'test/arena.xl': 'YAML linear storage ok',
                 'test/arena_limits.xl': 'YAML arena boundaries ok',
                 'test/size_codec.xl': 'YAML size codec ok',
@@ -289,6 +297,7 @@ def main():
              ('examples/inspect_shipments.xl', 'Rejected shipment forms 1'),
              ('examples/route_preview.xl', 'east ships milk and bread'),
              ('examples/scan_batch.xl', '3 scans accepted, 2 repeats'),
+             ('examples/slot_manifest.xl', 'Dock A offset 64 Dock B offset 128'),
              ('examples/pick_batch.xl', '2 pick tickets packed'),
              ('examples/record_log.xl', 'Order 71 sent to 苏州'),
              ('examples/ticket_buffer.xl', 'Ticket fits in 64 bytes'),
@@ -333,7 +342,7 @@ def main():
                    headers.parent / 'src/thread/fy-thread.h', headers.parent / 'src/lib/fy-parse.h',
                    headers.parent / 'src/lib/fy-input.h', archive.parent / 'config.h']
         for header in ('libfyaml-core.h', 'libfyaml-util.h', 'libfyaml-path-exec.h', 'libfyaml-dociter.h',
-                       'libfyaml-composer.h', 'libfyaml-vlsize.h', 'libfyaml-allocator.h', 'libfyaml-docbuild.h',
+                       'libfyaml-composer.h', 'libfyaml-vlsize.h', 'libfyaml-allocator.h', 'libfyaml-align.h', 'libfyaml-docbuild.h',
                        'libfyaml-thread.h'):
             sdk_header = headers / 'libfyaml' / header
             if sha256(sdk_header) != sha256(package / 'include/libfyaml' / header):
@@ -416,6 +425,7 @@ def main():
                             'custom_tree_builder_faults': True, 'accepted_pair_faults': True,
                             'tree_directive_faults': True, 'tree_stream_faults': True,
                             'pool_input_faults': True, 'pool_join_lifetime': True,
+                            'aligned_arena_offsets': True, 'aligned_arena_faults': True,
                             'path_scan_comparison': True, 'path_scan_faults': True,
                             'prefix_input_faults': True, 'writer_body_faults': True,
                             'node_diagnostic_restore': True,

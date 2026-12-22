@@ -4,6 +4,7 @@
 #include "../include/yaml_stream_abi.h"
 #include "../include/yaml_tree_abi.h"
 
+#include <libfyaml/libfyaml-align.h>
 #include <libfyaml/libfyaml-allocator.h>
 #include <assert.h>
 #include <stddef.h>
@@ -25,6 +26,18 @@ void *xl_yaml_test_calloc(size_t items, size_t bytes)
 {
     if (++call_count == fail_allocation) return NULL;
     return calloc(items, bytes);
+}
+
+void *xl_yaml_test_align_alloc(size_t alignment, size_t size)
+{
+    if (++call_count == fail_allocation) return NULL;
+    return fy_align_alloc(alignment, size);
+}
+
+void *xl_yaml_test_cacheline_alloc(size_t size)
+{
+    if (++call_count == fail_allocation) return NULL;
+    return fy_cacheline_alloc(size);
 }
 
 static int references;
@@ -1438,6 +1451,55 @@ static void check_byte_set(void)
     xl_yaml_set_close(NULL);
 }
 
+static void check_aligned_arena(void)
+{
+    assert(FY_CACHELINE_SIZE == 64);
+    assert(xl_yaml_aligned_size(0, 1) == 0);
+    assert(xl_yaml_aligned_size(SIZE_MAX, 64) == -1);
+    assert(xl_yaml_aligned_size(PTRDIFF_MAX, 1) == PTRDIFF_MAX);
+    assert(xl_yaml_aligned_size(11, 0) == -1);
+    assert(xl_yaml_aligned_size(11, 3) == -1);
+    assert(!xl_yaml_arena_aligned(0, 64) && !xl_yaml_arena_aligned(128, 4));
+    assert(!xl_yaml_arena_aligned(128, 10) && !xl_yaml_arena_aligned(SIZE_MAX, 64));
+    assert(!xl_yaml_arena_aligned(PTRDIFF_MAX, 8) && !xl_yaml_arena_aligned(7, SIZE_MAX));
+    for (size_t align = 8; align <= 4096; align *= 2) {
+#ifdef XL_YAML_TEST_FILE_FAILURES
+        for (int step = 1; step <= 2; step++) {
+            fail_allocation = call_count + step;
+            assert(!xl_yaml_arena_aligned(42, align));
+            fail_allocation = 0;
+        }
+#endif
+        size_t length = 2 * align + 1;
+        void *arena = xl_yaml_arena_aligned(length, align);
+        assert(arena && xl_yaml_arena_available(arena) == length);
+        for (int round = 0; round < 3; round++) {
+            size_t pos;
+            int ok;
+            xbytesview view;
+            uint8_t byte = 0x6a;
+            xl_yaml_arena_snapshot(arena, &ok, &view);
+            assert(ok && !view.Size && view.Data && (uintptr_t)view.Data % align == 0);
+            if (round == 0) assert(xl_yaml_arena_reserve(arena, 1, 1, &pos));
+            else assert(xl_yaml_arena_store(arena, &byte, 1, NULL, 0, 1, 0, &pos));
+            assert(!pos);
+            assert(xl_yaml_arena_store(arena, &byte, 1, &byte, 1, align, 1, &pos) && pos == align);
+            assert(xl_yaml_arena_reserve(arena, 1, align, &pos) && pos == 2 * align);
+            assert(!xl_yaml_arena_available(arena));
+            assert(!xl_yaml_arena_reserve(arena, 1, 1, &pos));
+            xl_yaml_arena_snapshot(arena, &ok, &view);
+            assert(ok && view.Size == length && (uintptr_t)view.Data % align == 0);
+            for (size_t i = 0; i < length; i++) {
+                uint8_t expected = (i == align || i == align + 1 || (!i && round)) ? byte : 0;
+                assert(((const uint8_t *)view.Data)[i] == expected);
+            }
+            assert(xl_yaml_arena_write(arena, 2, &byte, 1));
+            xl_yaml_arena_reset(arena);
+        }
+        xl_yaml_arena_close(arena);
+    }
+}
+
 static void check_linear_arena(void)
 {
     assert(xl_yaml_allocator_available("linear"));
@@ -1657,6 +1719,7 @@ int main(void)
     xl_yaml_reader_close(reader);
     xl_yaml_free(text);
     check_byte_set();
+    check_aligned_arena();
     check_linear_arena();
     check_size_codec();
     check_bounded_emission();

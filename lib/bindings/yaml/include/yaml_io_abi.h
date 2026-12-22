@@ -35,6 +35,8 @@ int xl_yaml_blake3_file(void *hasher, const char *path);
 
 const char *xl_yaml_allocator_next(const char *previous);
 int xl_yaml_allocator_available(const char *name);
+int64_t xl_yaml_aligned_size(size_t size, size_t alignment);
+void *xl_yaml_arena_aligned(size_t capacity, size_t alignment);
 void *xl_yaml_arena_open(size_t capacity, int in_place);
 void xl_yaml_arena_close(void *handle);
 unsigned xl_yaml_arena_caps(void *handle);

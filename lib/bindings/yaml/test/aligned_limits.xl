@@ -1,0 +1,43 @@
+import yaml
+
+func main(...)
+    assert yaml.alignedSize(0) == 0 and yaml.alignedSize(1) == 64
+    assert yaml.alignedSize(64) == 64 and yaml.alignedSize(65) == 128
+    assert yaml.alignedSize(7, 1) == 7 and yaml.alignedSize(31, 16) == 32
+    int rejected = 0
+    for alignment in [-1, 0, 1, 4, 12]
+        try
+            yaml.ByteArena.aligned(512, alignment)
+        catch ValueError
+            rejected += 1
+        end
+    end
+    for capacity in [0, -1]
+        try
+            yaml.ByteArena.aligned(capacity)
+        catch ValueError
+            rejected += 1
+        end
+    end
+    for value in [-1, 9223372036854775807]
+        try
+            yaml.alignedSize(value)
+        catch ValueError
+            rejected += 1
+        end
+    end
+    auto small = yaml.ByteArena.aligned(3)
+    assert small.available() == 3 and small.store(b"") == 0
+    assert small.reserve(1) == 0 and small.store(b"x", 64) == -1
+    assert small.available() == 2 and small.store(b"yz") == 1
+    assert small.snapshot() == b"\0yz"
+    small.close()
+    small.close()
+    try
+        small.snapshot()
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 10
+    println("YAML aligned size and capacity guards ok")
+end
