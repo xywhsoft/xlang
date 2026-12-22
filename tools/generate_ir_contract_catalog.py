@@ -54,6 +54,12 @@ def compile_declarations(root, directory, cc, fields):
     enums = sorted(set(re.findall(r"static\s+const\s+XL6_IrNumericEnumContract\s+(\w+)\s*=", expanded)))
     if not enums:
         raise ValueError("numeric enum vocabulary was not compiled")
+    # The FS operation registry changes the ordinal of later bridge kinds.
+    # Let the compiler associate each value with its stable C enumerator.
+    vocabulary = re.search(r"enum\s+XL6_IrRuntimeBridgeKind\s*\{([^}]*)\}", expanded)
+    if not vocabulary:
+        raise ValueError("runtime bridge vocabulary was not compiled")
+    kinds = sorted(set(re.findall(r"\bXL6_IR_RUNTIME_BRIDGE_\w+", vocabulary[1])))
     code = prefix + '''#include <stdio.h>
 #include <stdlib.h>
 static void string(const char* text) {
@@ -71,6 +77,9 @@ static void numericEnum(const XL6_IrNumericEnumContract* value) {
 '''
     code += "".join(f'    if(value==&{name}){{string("{name}");return;}}\n' for name in enums)
     code += '    fputs("unknown numeric enum contract\\n",stderr);exit(2);\n}\n'
+    code += 'static void bridgeKind(XL6_IrRuntimeBridgeKind kind){switch(kind){\n'
+    code += "".join(f'case {name}:string("{name}");return;\n' for name in kinds)
+    code += 'default:fputs("unknown runtime bridge kind\\n",stderr);exit(2);}}\n'
     code += 'int main(void){putchar(\'[\');\n'
     code += 'for(size_t i=0;i<sizeof(xl6IrDirectBridgeDeclarations)/sizeof(xl6IrDirectBridgeDeclarations[0]);++i){\n'
     code += 'const XL6_IrDirectBridgeDeclaration* row=&xl6IrDirectBridgeDeclarations[i];if(i)putchar(\',\');putchar(\'{\');\n'
@@ -80,8 +89,11 @@ static void numericEnum(const XL6_IrNumericEnumContract* value) {
         if field["count"]:
             code += f"putchar('[');for(size_t j=0;j<{field['count']};++j){{if(j)putchar(',');"
         value = "row->" + name + ("[j]" if field["count"] else "")
-        code += f'printf("%lld",(long long){value});' if field["encoding"] == "INT" else (
-            f"string({value});" if field["encoding"] == "STRING" else f"numericEnum({value});")
+        if name == "kind":
+            code += f"bridgeKind({value});"
+        else:
+            code += f'printf("%lld",(long long){value});' if field["encoding"] == "INT" else (
+                f"string({value});" if field["encoding"] == "STRING" else f"numericEnum({value});")
         if field["count"]:
             code += "}putchar(']');"
         code += "\n"
@@ -146,6 +158,8 @@ def generate(fields, declarations):
         lines.append("    {" + ",".join(values) + "},")
     lines += ["};", "static const XL6_IrDirectBridgeContract xl6IrDirectBridgeContracts[]={"]
     for name, kind, result, count, start, detail in sorted(rows):
+        if not re.fullmatch(r"XL6_IR_RUNTIME_BRIDGE_\w+", kind):
+            raise ValueError("invalid runtime bridge kind")
         length = len(name.encode("utf-8"))
         if length > 0xFFFFFFFF:
             raise ValueError("native linkage name exceeds storage range")

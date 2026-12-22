@@ -1376,7 +1376,7 @@ released TCC core and TCC-generated machine code are not sanitizer-instrumented.
 
 ### Native contract catalog storage
 
-- `generate_ir_contract_catalog.py` evaluates the authoritative C declarations in `src/ir/xl6_ir_direct_bridge_declarations.inc`, using `xl6_ir_direct_bridge_fields.inc` as the single field schema. It interns exact parameter sequences and detail records into `xl6_ir_direct_bridge_data.inc`; both platform builds regenerate it. `--check` rejects stale generated data.
+- `generate_ir_contract_catalog.py` evaluates the authoritative C declarations in `src/ir/xl6_ir_direct_bridge_declarations.inc`, using `xl6_ir_direct_bridge_fields.inc` as the single field schema. It retains C enumerator names for runtime bridge kinds so adding a filesystem operation cannot shift the stored bridge identities. It interns exact parameter sequences and detail records into `xl6_ir_direct_bridge_data.inc`; both platform builds regenerate it. `--check` rejects stale generated data.
 - `check_ir_contract_catalog.py --root . --directory build/test/ir-contract-catalog` compiles an exhaustive comparison against every original declaration, including all parameter slots, strings and enum identities. It also verifies that real parameter/result mutations are rejected. This gate is wired into `00_static_smoke.bat` and `rc0_guard.ps1`.
 - `check_builtin_catalog.py --root . --out <fresh-directory> --cc <compiler> --pack-tool <packer>` verifies indexed VFS catalog reads, aliases, NUL bytes, cache eviction, seeking and two generations of nested serialization. Catalog v3 changes internal storage only; public read APIs retain their signatures.
 
