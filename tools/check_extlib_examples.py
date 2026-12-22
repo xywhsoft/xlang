@@ -25,6 +25,7 @@ OFFLINE = {
     'glad': {'renderer_plan': 'Renderer SDK inventory ready'},
     'mysql': {'batch_tags': 'Receiving B-14\nPacking B-15',
               'driver_profile': '64 labels fit the initial client buffer',
+              'pick_ticket': 'A17 24 units no note',
               'label_payload': '32 labels, 128 bytes each, marker 00E7AC94'},
     'freetype': {
         'attachment': 'FreeType attachment example ok',
@@ -136,6 +137,7 @@ OFFLINE = {
         'pick_list': 'P24 2 bins 11 units',
         'label_scan': 'A17 label 12 pixels 7 marked',
         'merge_scans': 'A17 2 scans 18 units',
+        'retry_review': 'Check commit 1 retry transaction 1 review 1',
         'scan_labels': '15 pieces, 1 scan rejected',
         'pack_orders': '3 parcels 6 pieces',
         'inspect_carton': 'Review B-48\nUnits before review 7',
@@ -224,6 +226,7 @@ OFFLINE = {
         'route_limits': 'Line 2 column 13 capacity must be positive',
         'dock_manifest': 'Dock 3 unload 72 boxes',
         'slot_manifest': 'Dock A offset 64 Dock B offset 128',
+        'incoming_files': '24 accepted, review return.json',
         'keep_latest': 'Kept B21 B02, A17 B03',
         'config_changes': 'north 2\nwest 3',
         'anchor_impact': 'Retry policy affects /build, /test',
