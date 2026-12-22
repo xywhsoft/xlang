@@ -1,0 +1,82 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "3ab4ef54bb176b27321bbc5d75cbd9916968bfe7ea5f0df8b71cb06d6100c162"
+    },
+    "providers": {
+      "xmail": {
+        "dynamic": "8c306352d8dc682f55e920e9e722ac81e7789996149f6197f5248d7a28cc0f82",
+        "static": "fe685dcd142e47ea30a23b57e6053e2bd030c846b1cfc30ed059064e2e649725"
+      }
+    },
+    "jit": 32,
+    "standalone": 32,
+    "shared": {
+      "static": "1a8b22e976ebc521ebbee786d18dd8227728dda2ee07a974191f339f8ccee6a0",
+      "dynamic": "5ff2eb8298e349d436a9dd17b7e501005954b24426c5b4eb201e4b571847a544"
+    },
+    "observedAcrossPackagesBefore": 82,
+    "observedHereBefore": 80,
+    "observedAfter": 89,
+    "programs": 26
+  },
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "e87cca05af05385c29015b101d7f3a8231692b1932350ab1ded37dc916abc872",
+      "libxl.so": "75eb031f39195395c5315a00dad2d8fea5212d926ff9b70897a0937e3a008785"
+    },
+    "providers": {
+      "xmail": {
+        "dynamic": "bf13c3331c2407c9409e1b04c3f0852c3b46a38d14d974381794e43674c420cd",
+        "static": "0348d36ec6cc066249925867c2294252bc2c41be85f7b5e772c990be83104b64"
+      }
+    },
+    "jit": 32,
+    "standalone": 32,
+    "shared": {
+      "static": "247a6c12fdcac98740429eeadfe36a3bb068a6e1809742e8e654092f145f7564",
+      "dynamic": "3594ee475caa27038869251f2fcb9ddcc129fc96523f0e65df984d0ab2be6d5d"
+    }
+  },
+  "scope": "Mail subject and ID parsing, line normalization with caller storage, SMTP DATA preparation, valid depth configuration versus message limits. JIT and standalone via four profiles, plus repeated field tests and physical unload per module. Windows GCC counters include library-internal calls. Linux x86_64 under QEMU.",
+  "verifiedSourceRevision": "29db568bf",
+  "verifiedSourceSha256": {
+    "lib/bindings/xmail/examples/read_identity.xl": "f798089dc657dfc391bcc372427e45d18a47bb64b9d2df862cc71f059cb539d9",
+    "lib/bindings/xmail/examples/normalize_lines.xl": "848c9d029af05b7589ba92a8dbe2258c207dfef7768f63dc3cab9b04a12daae3",
+    "lib/bindings/xmail/examples/prepare_data.xl": "7764a80143e5a7ebd763dd19b477c508d6146fdb7a6ae01cf9d2152c5fb20d73",
+    "lib/bindings/xmail/examples/limit_tree.xl": "12cf09d99469ee3b109e5b4044122005c8009e6330cc58f22261705008cd7979",
+    "lib/bindings/xmail/README.md": "cf3c24a21ff6f45b1181b23941ae968d28435b3e8cf57cd76200c0707b036b87",
+    "tools/check_xmail_content.py": "1abd1a4385ca1d4065d8acf86e592c690599c1c7418363003f5168cd3ff90a70",
+    "dev/extlibs/portable.lock.json": "45d1d7bc39e29003f6f30ea37e8d7d2adb531af75265d5784af0547ecbf5e704"
+  },
+  "sourceSha256": {},
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "gcov288/full1/report.json": "5c9a90b42beaf41e94d2e65cc445d09a84929d18b9222e52c5cdafb381ad00bb",
+    "gcov288/trial4/providers/xmail/xmail-hosted.gcno": "483b846a59782f85ba5ced7355224ca298e3d24bfd4f4624608009ec0a061eab",
+    "gcov288/trial4/providers.json": "f340443e0b801a84222e7eaa4937f52e2176147b2674c82bff29a0e506dff8a0",
+    "guest298/boot.py": "a8b7a6d977154f3ac53cc8e266e2c5e4f6a7243bada64d6f6d0f4c40b0a8f54f",
+    "guest298/image.log": "ff7c8d9ed2137025287021fc0c18808a4a75519adc49f2dc405d7ae00f4440e4",
+    "guest298/image.py": "a5daaab8c71914b318b779b2201609936f8c1060afdc373fc25993aa178e17bb",
+    "guest298/qualify.py": "6648229fc84d595fa0104d492a843ae40c9010bbf84d3d40c702c96f2ad9c218",
+    "guest298/vm.log": "efda2c6c8fd720388fc79b2cd282e40d4e901c424e2628ff85363c4feedbd0a7",
+    "mail298/hit.py": "cb63a4323f1d87997676a365fb196b99135371e09d7c468b503f87e87ed86c82",
+    "mail298/hits2/report.json": "1f7d82ba1a87063ade588ebc9640f2fd4f21bd9466dda01e0276800b3ce37aca",
+    "mail298/hits2/xmail/counters/xmail-hosted.gcda": "cbbb93a5a5c88765e1829dd9dedaa73f61f9a883c70f86e1dd6f559c84ff0c3a",
+    "mail298/hits2/xmail/counts.json": "c81e17951bad7c9b46357d1061827c9f0a9f4810e93acf420fb3bb3469d999eb",
+    "mail298/matrix2/native/report.json": "4ae3c8ab8e96956634c50987df025606b24c515a42d0f3aa53cf92c3afce19a0",
+    "mail298/matrix2/plain/report.json": "b33721f4d6c93fb8653ee76b24bbb866a591ed87ad70e6ecd4d9c4fa9d69f3ec",
+    "mail298/matrix2.log": "165f0e24cd2d25c47bbbeebb4aa2f3f2af3a4a5a74d3cea4332a8d2643a57a88",
+    "mail298/matrix2.py": "bf5607b9d8292b1b7a161a9fe336b74d6047e6092140a26433929d740a8ec375",
+    "mail298/module1/report.json": "4f655cf6e363bb382e1573d0c40791358dd5a6d2d6c16d885777aa56ac07ccbd"
+  }
+}

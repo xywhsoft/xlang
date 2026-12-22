@@ -439,6 +439,7 @@
 !/dev/release-materials/provenance/xrt-ws-version-required-20261222.json
 !/dev/release-materials/provenance/xrt-tp-lane-resume-20261222.json
 !/dev/release-materials/provenance/xrt-mail-wire-examples-20261222.json
+!/dev/release-materials/provenance/xrt-mail-wire-examples-linux-20261222.json
 !/dev/release-materials/provenance/xrt-ws-sync-response-20261222.json
 !/dev/release-materials/provenance/xrt-rpc-dispatch-examples-20261222.json
 !/dev/release-materials/provenance/xrt-byte-view-literals-20261222.json
