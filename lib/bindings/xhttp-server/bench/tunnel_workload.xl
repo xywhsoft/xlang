@@ -11,7 +11,11 @@ extern "tunnelBenchPoll" @header("tunnel_reference.h") @no_raise func pollC(serv
 
 func measure(server.HttpTunnelEvent event, bool native, c_int task, int n)
     auto buffer = Buffer()
-    assert buffer.resize(1)
+    if task >= 2 then
+        assert buffer.append(b"0123456789abcdef")
+    else
+        assert buffer.resize(1)
+    end
     auto before = heap()
     c_double start = now()
     if native then
@@ -19,6 +23,16 @@ func measure(server.HttpTunnelEvent event, bool native, c_int task, int n)
     elseif task == 0 then
         for i in range(n)
             assert event.available == c_size(0)
+        end
+    elseif task == 2 then
+        for i in range(n)
+            auto code, sent = event.send(buffer)
+            assert code == server.XNET_RESULT_OK and sent == c_size(16)
+        end
+    elseif task == 3 then
+        for i in range(n)
+            auto code, sent = event.send(buffer.toBytes())
+            assert code == server.XNET_RESULT_OK and sent == c_size(16)
         end
     else
         for i in range(n)
@@ -73,6 +87,10 @@ func main(...) as int
     c_int task = 0
     if args[3] == "empty" then
         task = 1
+    elseif args[3] == "buffer" then
+        task = 2
+    elseif args[3] == "to_bytes" then
+        task = 3
     else
         assert args[3] == "available"
     end

@@ -65,6 +65,22 @@ int xl6HttpTunnelSend(XL6HttpTunnelEvent* event, xbytesview bytes, size_t* writt
     return result;
 }
 
+/* The Buffer borrow lasts through this call only. TCP copies the selected
+ * bytes and TLS consumes a prefix before returning the accepted count. */
+int xl6HttpTunnelSendBuffer(XL6HttpTunnelEvent* event, const void* data, size_t length,
+    int64 size, int64 offset, size_t* written)
+{
+    if (offset < 0 || (uint64)offset > length || size < -1) {
+        *written = 0;
+        xrtSetErrorKind(XERR_RANGE);
+        return XNET_RESULT_ERROR;
+    }
+    xbytesview view = {(cbytes)data, length - (size_t)offset};
+    if (offset) view.Data += (size_t)offset;
+    if (size >= 0 && (uint64)size < view.Size) view.Size = (size_t)size;
+    return xl6HttpTunnelSend(event, view, written);
+}
+
 bool xl6HttpTunnelClose(XL6HttpTunnelEvent* event)
 {
     xhttpupgrade* wire = liveTransport(event);

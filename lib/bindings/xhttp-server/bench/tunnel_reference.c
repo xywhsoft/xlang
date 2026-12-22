@@ -14,6 +14,10 @@ bool tunnelBenchPoll(XL6HttpTunnelEvent* event, int task, int n)
     if (!task) {
         for (int i = 0; i < n; ++i)
             if (xrtNetStreamAvailable(stream) != 0) return false;
+    } else if (task >= 2) {
+        const unsigned char data[] = "0123456789abcdef";
+        for (int i = 0; i < n; ++i)
+            if (xrtNetStreamSend(stream, data, sizeof(data) - 1) != XNET_RESULT_OK) return false;
     } else {
         unsigned char byte;
         for (int i = 0; i < n; ++i)

@@ -12,8 +12,8 @@ func echo(server.HttpTunnelEvent event)
         assert buffer.resize(int(event.available))
         auto status, received = event.readInto(buffer)
         assert status == server.XNET_RESULT_OK and received > c_size(0)
-        assert buffer.resize(int(received))
-        auto code, written = event.send(buffer.toBytes())
+        // 只发送读到的字节。调用返回后可以复用 buffer。
+        auto code, written = event.send(buffer, int(received))
         assert code == server.XNET_RESULT_OK and written == received
     end
 end

@@ -4952,3 +4952,9 @@ Windows 和 Linux x86_64 虚拟机分别运行 6 个 HTTP 应用的 JIT 和独�
 ## 2026-12-22 复验带二进制回复范例的 Windows 套件
 
 [全套运行记录](../dev/release-materials/provenance/xrt-reviewed-update-20261222.json)对应修订工作线程类型别名并增加二进制回复范例后的 Windows 候选包。全部 25 个包一起导入通过，772 个文件通过静态检查，其中 762 个独立程序逐一核对了 JIT 和独立运行结果，754 个核对了所属包的静态归档。其余 10 个文件是辅助代码。初次启动误用了缺少输出表的旧版 XJWT 检查脚本，程序尚未执行就已停止。换用与这批范例匹配的检查脚本后完成全量复跑。当前运行目录保持原状。
+
+## 2026-12-22 HTTP 升级后直接发送缓冲区
+
+[明文回显](../lib/bindings/xhttp-server/examples/upgrade_echo.xl)和 [TLS 回显](../lib/bindings/xhttp-server/examples/upgrade_echo_tls.xl)把读入的缓冲区及实际读取量直接传给 `HttpTunnelEvent.send`。也可以给出字节偏移。缓冲区只在调用期间借用，返回值包含状态和实际接收的字节数。TLS 写入可能只接收一部分，后续重试需跳过已发送的前缀。
+
+[回显与发送性能记录](../dev/release-materials/provenance/xrt-http-tunnel-buffer-20261222.json)覆盖范围检查、空尾段、内嵌零字节、关闭后发送和缓冲区复用。Windows 和 Linux x86_64 虚拟机各验证 16 次 JIT、16 次独立运行和 4 次共享模块调用。Windows 静态链接下每次向 TCP 提交 16 字节，直接传缓冲区的耗时中位数为 15.25 微秒，先调用 `toBytes()` 为 16.87 微秒，前一组的手写 C 为 13.28 微秒。直接传入时 XRT 分配中位数由 1 次降到 0 次。底层 TCP 仍会复制内容。

@@ -39,6 +39,7 @@ size_t xl6HttpTunnelAvailable(XL6HttpTunnelEvent*);
 bool xl6HttpTunnelError(XL6HttpTunnelEvent*);
 int xl6HttpTunnelRead(XL6HttpTunnelEvent*, void*, size_t, size_t*);
 int xl6HttpTunnelSend(XL6HttpTunnelEvent*, xbytesview, size_t*);
+int xl6HttpTunnelSendBuffer(XL6HttpTunnelEvent*, const void*, size_t, int64, int64, size_t*);
 bool xl6HttpTunnelClose(XL6HttpTunnelEvent*);
 void xl6HttpTunnelAbort(XL6HttpTunnelEvent*);
 

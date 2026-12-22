@@ -14,6 +14,8 @@ func process(Observed seen, sem closed, server.HttpTunnelEvent event, bool cance
     if event.kind == server.HTTP_TUNNEL_CLOSE then
         seen.finished.fetchAdd(1)
         assert not event.close()
+        auto ended, sent = event.send(Buffer())
+        assert ended == server.XNET_RESULT_CLOSED and sent == c_size(0)
         assert closed.post()
         return
     elseif event.kind == server.HTTP_TUNNEL_FAILED then
@@ -30,6 +32,27 @@ func process(Observed seen, sem closed, server.HttpTunnelEvent event, bool cance
             return
         end
         assert event.available >= event.buffered
+        auto small = Buffer()
+        assert small.append(b"!")
+        for step in range(4)
+            bool rejected = false
+            try
+                if step == 0 then
+                    event.send(small, offset=-1)
+                elseif step == 1 then
+                    event.send(small, offset=9223372036854775807)
+                elseif step == 2 then
+                    event.send(small, size=-2)
+                else
+                    event.send(small, offset=2)
+                end
+            catch Error
+                rejected = true
+            end
+            assert rejected
+        end
+        auto empty, none = event.send(small, offset=1)
+        assert empty == server.XNET_RESULT_OK and none == c_size(0)
     elseif event.kind == server.HTTP_TUNNEL_END then
         event.close()
         return
@@ -43,8 +66,16 @@ func process(Observed seen, sem closed, server.HttpTunnelEvent event, bool cance
         auto code, count = event.readInto(data)
         assert code == server.XNET_RESULT_OK and count == c_size(1)
         seen.received.fetchAdd(1)
-        auto status, written = event.send(data.toBytes())
+        if data.toBytes() == b"b" then
+            auto state, accepted = event.send(b"b")
+            assert state == server.XNET_RESULT_OK and accepted == count
+            continue
+        end
+        auto framed = Buffer()
+        assert framed.append(b"!") and framed.append(data.toBytes()) and framed.append(b"?")
+        auto status, written = event.send(framed, size=1, offset=1)
         assert status == server.XNET_RESULT_OK and written == count
+        assert framed.resize(0)
     end
 end
 
@@ -113,6 +144,8 @@ func connect(NetEngine engine, int port, string path, sem closed)
         assert client.recv(1, 10000) == b"a"
         assert client.send(b"b") == NetStatus.ok
         assert client.recv(1, 10000) == b"b"
+        assert client.send(b"\x00") == NetStatus.ok
+        assert client.recv(1, 10000) == b"\x00"
     finally
         client.close()
     end
@@ -136,7 +169,7 @@ func main(...) as int
             connect(engine, port, "body", closed)
             connect(engine, port, "abort", closed)
             assert seen.rejected.load() == 1 and seen.opened.load() == 3
-            assert seen.received.load() == 6 and seen.finished.load() == 3
+            assert seen.received.load() == 8 and seen.finished.load() == 3
             assert seen.failed.load() == 0 and not closed.tryWait()
         finally
             assert service.drain()

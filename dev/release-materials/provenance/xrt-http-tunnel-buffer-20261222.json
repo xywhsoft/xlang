@@ -1,0 +1,250 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/src/upgrade.xl": "8934d7c478c9adf4580881bbf8db3e6ff8604b21f1ff074077690980e994983a",
+    "lib/bindings/xhttp-server/include/xlang_http_tunnel.h": "9e7d803a1f2efa0ecde20edda4173ab960b37efd79f2de8b0e81cd7da69a6bea",
+    "lib/bindings/xhttp-server/native/upgrade.c": "73e74008f7d8682bba6b9ea2a3798cd0d98726151fb32914bd21fd9fdac03dcf",
+    "lib/bindings/xhttp-server/examples/upgrade_echo.xl": "34eeccc2096f27a7d30d76ba2e6fbe37f6ca34e76c35c862e9a78f80a546c9ad",
+    "lib/bindings/xhttp-server/examples/upgrade_echo_tls.xl": "154c86806126001f70f546953486f4fe88624c066d783a817b1a13c434c67c91",
+    "lib/bindings/xhttp-server/test/upgrade_contract.xl": "397d20428febf0be53ffb7151eee254cfdac4b28d7d7feec0e0a8f80305975c3",
+    "lib/bindings/xhttp-server/test/upgrade_tls_contract.xl": "12d7b36333686e72c1f397ae2c86322d3dc7d9996f7c202e4f2eabb03dec85c2",
+    "lib/bindings/xhttp-server/bench/tunnel_reference.c": "886571c9556abe55dee90a7bde2e79300acee807fec4c95cf773ca72b58f3000",
+    "lib/bindings/xhttp-server/bench/tunnel_workload.xl": "585f6b82d2465171334f43b455d4df870c0dd9c0b17fd3843392a1b231106703",
+    "tools/check_xhttp_server_bench.py": "7d95d87f9d9629fcee2faea6d6f291fa021029bdeb4db37376bf5d243a4e94cc",
+    "lib/bindings/xhttp-server/README.md": "d51fa366ba22787f58bec9c871188fc265d1cd2b7261ae089ced43d528d61bb6",
+    "tools/check_xhttp_server_surface.py": "c4ce81f8a40313cfa0faad04dedb8f12b01957292bd197f4e705f3cd740f3ce3",
+    "tools/test_check_xhttp_server_surface.py": "acc69a68927b1a480616472547467c22178899ca3ce5761b667f81c70b9baed6",
+    "dev/extlibs/portable.lock.json": "9be2ed8e5b223f3720b90e37114ca9143a022046ee3e1e0bb9c4a33587bd95bf"
+  },
+  "surface": {
+    "summary": {
+      "equivalent": 8,
+      "internal": 3,
+      "limited": 19,
+      "mapped": 111
+    },
+    "negative": 17,
+    "unitTests": 38,
+    "functions": {
+      "xrtHttpConnUpgrade": {
+        "members": [
+          "HttpConnection.upgrade"
+        ],
+        "scope": "Reply and Worker-local TCP or TLS event handoff.",
+        "status": "limited"
+      },
+      "xrtHttpConnUpgradeRaw": {
+        "members": [
+          "HttpConnection.upgradeRaw"
+        ],
+        "scope": "Raw final response and Worker-local event handoff.",
+        "status": "limited"
+      },
+      "xrtHttpConnUpgradeResponse": {
+        "members": [
+          "HttpConnection.upgradeBody"
+        ],
+        "scope": "Builds and transfers a tunnel plan from a known-length wire body.",
+        "status": "limited"
+      }
+    }
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "3ab4ef54bb176b27321bbc5d75cbd9916968bfe7ea5f0df8b71cb06d6100c162"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "2389378883b5a44714db99166f5ba5eb7f50b8e22bfe437a95a845906333e241",
+          "static": "7fd68bed077809575447a4b5672e018a0b1057fbfae20fa48cf2063fddc2d641"
+        },
+        "xhttp-server": {
+          "dynamic": "eddfdd19fa8063acd00808788e42090d67519da8da198e45c8460eb0bd4bc565",
+          "static": "81a9cdb7db7e07ff51bec949584aecdf357857f2ec07fafc7897061d86c48685"
+        }
+      },
+      "plain": {}
+    },
+    "moduleSha256": {
+      "static": "6aed03d0f01b710336de5ce22eb688e365c71b762b790b2d501c12b85509158b",
+      "dynamic": "81ba3ad799416c7532797d0ac45e069e882ed611d346824df9870ccb6289da70"
+    },
+    "sharedCalls": 4,
+    "jit": 16,
+    "standalone": 16,
+    "pairs": 9,
+    "warmCalls": 128,
+    "steady": {
+      "static": {
+        "buffer": {
+          "c": [
+            13.2781,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            15.2547,
+            0.0,
+            0.0
+          ]
+        },
+        "to_bytes": {
+          "c": [
+            12.1719,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            16.8672,
+            1.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "buffer": {
+          "c": [
+            12.0047,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            13.8891,
+            0.0,
+            0.0
+          ]
+        },
+        "to_bytes": {
+          "c": [
+            11.4836,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            14.9336,
+            1.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "e87cca05af05385c29015b101d7f3a8231692b1932350ab1ded37dc916abc872",
+      "libxl.so": "75eb031f39195395c5315a00dad2d8fea5212d926ff9b70897a0937e3a008785"
+    },
+    "providers": {
+      "native": {
+        "xhttp": {
+          "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+          "static": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+        },
+        "xhttp-server": {
+          "dynamic": "4a09113d80971bb363dfa32b97b783738ad255e60e36da0cd9e04434cb5bb0fe",
+          "static": "426eaee5259ba9ea433f57671dfd8d4faa4c505c64ce39a073fe8388fb6b9912"
+        }
+      },
+      "plain": {}
+    },
+    "moduleSha256": {
+      "static": "1ad91b0c6a80b91a187247deeff0403d2b5fdaa5b970356b0e6a57fe4482c86d",
+      "dynamic": "f2d5fcc97ba4e95ca84185f5337b17e5d568fe7319d327d3fb6798c4f9aee80c"
+    },
+    "sharedCalls": 4,
+    "jit": 16,
+    "standalone": 16,
+    "pairs": 5,
+    "warmCalls": 24,
+    "steady": {
+      "static": {
+        "buffer": {
+          "c": [
+            251.4,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            312.6583,
+            0.0,
+            0.0
+          ]
+        },
+        "to_bytes": {
+          "c": [
+            269.7875,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            382.1917,
+            1.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "buffer": {
+          "c": [
+            253.0458,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            334.9583,
+            0.0,
+            0.0
+          ]
+        },
+        "to_bytes": {
+          "c": [
+            253.5125,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            357.8792,
+            1.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "scope": "Send a borrowed Buffer range during a TCP or TLS upgrade callback. Check offset and size, zero-length tail, embedded NUL, closed state, reuse and the bytes overload. Steady medians per 16-byte TCP submission in microseconds, XRT allocations and reallocations. Both C references call xrtNetStreamSend. Linux x86_64 runs under emulation.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "guest284/boot.py": "9b5c5b244b22d5819a4c0a19ec96c1297676ef06d00eff95119dfc4300c8d2f3",
+    "guest284/image.log": "ad4f7ef6d19acca832c4340e5d295db8e24a254272af259594b879c33228aa3e",
+    "guest284/image.py": "cde63389e0eeb5414cc929e13158b0c1707bae92a379c070f857166232e206ef",
+    "guest284/qualify.py": "8f348f4dd04312af389244c759249f5cd68f9a396408ec9e57699912cffb5e64",
+    "guest284/vm.log": "f5dd65dd0ebbf51c8deea66f50f4c0fa406c0dc1c8af9bcc95f066cef779db20",
+    "netcopy273/linux/xhttp-server/native/static/xlang.package.json": "634c9a17d5a71bb2c5f2688fba3293202ece050543b34142a523fddd171429ec",
+    "netcopy273/linux/xhttp-server/xlang.package.json": "7fb393fa793f1251e3300518d54ad1b373964a5c57d5961a5b9ab92d5f46b41d",
+    "tunnel284/audit1/report.json": "e49a75bd10a9a75aed1b3af0129c01b08b392aa7be204ee8c10c89e9af18ef1e",
+    "tunnel284/checks1/native/report.json": "50d5403b09e32742aa3f3a8bdc4466c593e1bcc8369580ab6500c2204392dd08",
+    "tunnel284/checks1/plain/report.json": "299d62b66419ee58443e8d3a55a7bbc2dfb625590ac9065d3efaca2b99ae1ee0",
+    "tunnel284/checks1.log": "fcca438ae374c5fb36e8d20059b577b809ec8020ea6afec44b7081f0f696c58e",
+    "tunnel284/combined1.log": "9f2a59a60e65fbcd5a3e1b7248adf92890ce3a32b19e43fb4751c2657196de13",
+    "tunnel284/module1/report.json": "ea66bdd14131cc087d056e2a7e55d4ed2b7a5d626a07199cdbe05ee344c928ba",
+    "tunnel284/trace.py": "f9afad0d561b6ced9557259278cb04152d9ad4109b7f5bb395d89a6194125dd7",
+    "tunnel284/tunnel_send1-dynamic/buffer/report.json": "bb90fa363020cb8ad52e63651fe3e722258e835dcee804c45b17302ddaf9e905",
+    "tunnel284/tunnel_send1-dynamic/buffer/samples.jsonl": "793e709b21d9b44719561a3f3ed22b4e49e5bae82d020e89eeb2d8b873a215f2",
+    "tunnel284/tunnel_send1-dynamic/to_bytes/report.json": "dbec2345551a2cc5460001dca9e24fa3ab022f6cfff901fe1a873d13422f5305",
+    "tunnel284/tunnel_send1-dynamic/to_bytes/samples.jsonl": "6280666fa79e9253f9f2f1546749ebad1f2ad104db8c6905f52d864deac706ae",
+    "tunnel284/tunnel_send1-static/buffer/report.json": "f0a8b377a215c466269889c14251390a554dfc67755fa1f6db63476dccb6090b",
+    "tunnel284/tunnel_send1-static/buffer/samples.jsonl": "d06dc8f87540b9c2c9c8fbaf1489f74f1a0c334130e54be9ab80a61775b5cf10",
+    "tunnel284/tunnel_send1-static/to_bytes/report.json": "e3840c77b407e520bcfe952e9a1eab195be7734ba6c71c96d189fb4de8d0192f",
+    "tunnel284/tunnel_send1-static/to_bytes/samples.jsonl": "fbaf4ba154e8ef3cb7be0c66bae20d55c238fb8795600b3130a5672209b56ea7",
+    "tunnel284/unit1.log": "05b8462e301c406b7ae56698784b29c352761b25bba3614867f6f11cadcfc4c8"
+  }
+}

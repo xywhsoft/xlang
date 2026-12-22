@@ -305,6 +305,17 @@ class ServiceSurfaceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "HttpNetworkStats"):
             listener_fields(xl.replace("c_uint AcceptWaiters", "uint64 AcceptWaiters"))
 
+    def test_tunnel_sends_need_read_only_input_and_native_written_count(self):
+        for old, new in (("send(bytes data)", "send(string data)"),
+                         ('"const void*"', '"void*"'), ("@c_outputs(-1,5)", "@c_outputs(-1,4)")):
+            with self.subTest(old=old):
+                sources = dict(self.sources)
+                path = "src/upgrade.xl"
+                self.assertIn(old, sources[path])
+                sources[path] = sources[path].replace(old, new)
+                with self.assertRaisesRegex(ValueError, "tunnel send overload"):
+                    language_functions(self.names, sources, self.implementation)
+
     def test_raw_response_overloads_and_scoped_access(self):
         for path, old, new in (
             ("src/server.xl", "respondRaw(bytes wire", "respondRaw(string wire"),

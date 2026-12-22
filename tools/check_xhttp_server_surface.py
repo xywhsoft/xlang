@@ -291,6 +291,20 @@ def owned_shortcuts(header, sources, members):
     return result
 
 
+def check_tunnel_sends(sources):
+    """Both input forms must report the exact byte count accepted by the transport."""
+    xl = sources["src/upgrade.xl"]
+    for name, view, index, args in (
+        ("xl6HttpTunnelSend", "@c_bytes_view(0)", 2, "bytes data"),
+        ("xl6HttpTunnelSendBuffer", '@c_span(0,"const void*","size_t")', 5,
+         "Buffer data, int size=-1, int offset=0"),
+    ):
+        expected = (f'extern "{name}" @no_raise {view} @c_outputs(-1,{index}) '
+                    f'func send({args}) as (c_int,c_size)')
+        if xl.count(expected) != 1:
+            raise ValueError(f"missing tunnel send overload for {name}")
+
+
 def check_raw_copy(sources):
     """The shared method name alone cannot prove that both inputs are available."""
     xl = sources["src/server.xl"]
@@ -317,6 +331,7 @@ def check_raw_copy(sources):
 
 
 def language_functions(functions, sources, implementation):
+    check_tunnel_sends(sources)
     check_raw_copy(sources)
     xl = language_source(sources)
     if not re.search(r'extern "xl6HttpEventSetOpen" [^\n]*func open\(HttpServerRequestHandler\? request=null,', xl):

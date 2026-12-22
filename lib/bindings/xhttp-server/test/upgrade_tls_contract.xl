@@ -20,8 +20,9 @@ func start(NetEngine engine, sem connected, sem closed, AtomicInt32 total) as se
                             auto status, count = event.readInto(data)
                             assert status == server.XNET_RESULT_OK and count == c_size(1)
                             total.fetchAdd(1)
-                            auto code, written = event.send(data.toBytes())
+                            auto code, written = event.send(data, size=9223372036854775807)
                             assert code == server.XNET_RESULT_OK and written == count
+                            assert data.resize(0)
                         end
                     elseif event.kind == server.HTTP_TUNNEL_END then
                         event.close()
