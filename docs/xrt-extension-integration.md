@@ -5014,3 +5014,9 @@ Windows 和 Linux x86_64 虚拟机分别运行 6 个 HTTP 应用的 JIT 和独�
 ## 2026-12-22 借用字节字面量后的安装包复验
 
 [Windows 隔离复验](../dev/release-materials/provenance/xrt-byte-view-examples-20261222.json)覆盖包含调度轮询、上传统计和版本协商的快照，时间早于追加的 XTP、XMAIL、XWS-Client 和 XRPC 范例。25 个包联合导入和 775 份文件检查通过，包括 10 份辅助代码。765 个程序逐个核对 JIT 输出、独立运行输出与构建输入。757 个程序核对了归档选择，XACME 的 8 个程序使用宿主实现。
+
+## 2026-12-22 XLLM 离线请求和媒体片段
+
+[第 47 至 51 课](../lib/bindings/xllm/README.md#离线检查请求和消息)在本机组装图像和音频、绑定部署名与能力描述、设置可选参数、配对工具结果和保留提供方附加字段。不使用模型密钥或远程推理。
+
+[验收记录](../dev/release-materials/provenance/xrt-llm-offline-fields-20261222.json)覆盖 Windows x64 的 36 次 JIT、36 次独立运行和 4 次共享模块调用及卸载检查。此批尚待 Linux 复验。Windows 计数版单独运行 51 个程序，观察到的 XLLM 函数从 56 个增至全部 71 个，含库内转调。

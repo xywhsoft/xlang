@@ -1,0 +1,30 @@
+import "xllm" as model
+
+func main(...) as int
+    auto history = model.History.open()
+    if history == null then throw RuntimeError "创建历史记录失败" end
+    try
+        auto message = model.Message.open(model.XLLM_ROLE_ASSISTANT)
+        try
+            // 用模拟响应展示三个独立字段，原生 JSON 的含义由提供方约定。
+            assert message.setReasoning("demo")
+            assert message.setNative("{\"trace\":7}")
+            auto part = model.Part.open(model.XLLM_PART_TEXT)
+            try
+                assert part.setNative("note", "{\"page\":2}")
+                assert message.addPart(part)
+            finally
+                part.close()
+            end
+            assert history.add(message)
+        finally
+            message.close()
+        end
+        auto i = c_size(0)
+        println(history.reasoningAt(i) ?? "", history.nativeJsonAt(i) ?? "")
+        println(history.partNativeTypeAt(i, i) ?? "")
+    finally
+        history.close()
+    end
+    return 0
+end

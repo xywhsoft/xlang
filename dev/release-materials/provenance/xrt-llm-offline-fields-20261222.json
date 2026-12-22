@@ -1,0 +1,58 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xllm/examples/media_parts.xl": "e7dfdabdd34578e78df99d966c2a9b81cb86863421722b2cee38441ae4abacef",
+    "lib/bindings/xllm/examples/profile_binding.xl": "5560518a5512d2a830f5cafc54a13ea29bd78cc983343139ae6c277313283fdc",
+    "lib/bindings/xllm/examples/request_limits.xl": "2a7337b2a51392325be65f4c2aba2aad0a3b1f0e2ab457ea06e040e3940a40ad",
+    "lib/bindings/xllm/examples/tool_result_paths.xl": "a39513739f7d0f28fa3b1a7fbf91f6faa7c1a3833defdfa96c6e0ca95c815af4",
+    "lib/bindings/xllm/examples/message_metadata.xl": "d2d34bcbef7b835f3b585370f7bf8d5dc44778777b34803b5e7256319b7b704e",
+    "lib/bindings/xllm/README.md": "ecfaf6c6c2676fbdd00c250b97c8e319cedf8fac53b782d503971567535996ab",
+    "tools/check_xllm.py": "8d67a39ee14386f1bbd9443469e6102ab739476a08ea70c29d6cc03f88b111bf",
+    "dev/extlibs/portable.lock.json": "99abcee70de07d59ccdcc47f3470d8722aaf2b962a616a42be96b44754a97497"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "3ab4ef54bb176b27321bbc5d75cbd9916968bfe7ea5f0df8b71cb06d6100c162"
+    },
+    "providers": {
+      "xllm": {
+        "dynamic": "8210b0368b0e3b7e6c514665716b2f48c37f872eddac79e00fab5fb1514ae2ee",
+        "static": "db216b64e5f9045c274c8c147c8a61832575b0f62b78a6aea8eaae6d6095460e"
+      }
+    },
+    "jit": 36,
+    "standalone": 36,
+    "shared": {
+      "static": "ec01ef23383819f4daf681396be7269fb15ff02adf6138b2df20a8cf5e6fd7e4",
+      "dynamic": "1e86f7fc6260cf76b7294f09330d040518e1c6d71800b456ebc3c13edb8628ad"
+    },
+    "observedAcrossPackagesBefore": 57,
+    "observedHereBefore": 56,
+    "observedAfter": 71,
+    "programs": 51,
+    "sharedDeclarations": 0
+  },
+  "scope": "Offline model profiles, optional request fields, media and tool result copies. Four JIT and standalone profiles. Repeated shared module calls and physical unload. Windows counters include internal calls. Windows x64 only. Linux verification is tracked separately.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "gcov288/full1/report.json": "5c9a90b42beaf41e94d2e65cc445d09a84929d18b9222e52c5cdafb381ad00bb",
+    "gcov288/trial4/providers/xllm/xllm-hosted.gcno": "53ced6135e5df585085ab7aa8ef45b98f93ffed2d952fba8021eb74a795f110a",
+    "gcov288/trial4/providers.json": "f340443e0b801a84222e7eaa4937f52e2176147b2674c82bff29a0e506dff8a0",
+    "llm302/hit.py": "48c35b650751c23a5c8ab3b58b6810d0be47c9374c4b22fcb5faae446d455f39",
+    "llm302/hits1/report.json": "32c6bac50ee8f34496f7172eca8ad118f913dc79241051c0707a5ed7b2a1c39d",
+    "llm302/hits1/xllm/counters/xllm-hosted.gcda": "989612a17a0955c5748ccbf75342cce2f3341294e563d528f692750566806375",
+    "llm302/hits1/xllm/counts.json": "9592bbc025e63291fcdcff0f601ffa18a3da6afe54e4df5966f72250912a3aea",
+    "llm302/matrix.py": "26e808299afdcb9b9f9a81e4944e54ad8f4b732bb12853e136665d2c513de1fe",
+    "llm302/matrix1/native/report.json": "402e7ce91c4a7e1e3e2939f9d3fea83affdbb141959262fd0bdad8e2e7a02e56",
+    "llm302/matrix1/plain/report.json": "571d9ad482a54c0a6493bc41ad84b80bb007820401ccbbd6680e384708261441",
+    "llm302/matrix1.log": "c39e6950d6fd26e73060cc9de36a7ed2c825ea12873a7e811a4f2cdb8d5b62bd",
+    "llm302/module1/report.json": "8a117cb42a99d00a53a763a4d33fd07d761eadefaa7354fa38a7a53b7cb5a4ce"
+  }
+}

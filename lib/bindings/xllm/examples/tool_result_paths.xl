@@ -1,0 +1,24 @@
+import "xllm" as model
+
+func main(...) as int
+    auto call = model.Message.open(model.XLLM_ROLE_ASSISTANT)
+    auto request = model.Request.open()
+    auto history = model.History.open()
+    if history == null then throw RuntimeError "创建历史记录失败" end
+    try
+        // 用相同的调用 ID 配对。两种写法各自维护一份对话。
+        assert call.addToolCall("sum-1", "sum", "{\"a\":2,\"b\":3}")
+        assert request.addMessage(call)
+        assert request.addToolResult("sum-1", "5")
+        assert history.add(call)
+        assert history.addToolResult("sum-1", "5")
+        auto i = c_size(1)
+        println(request.messageToolCallIdAt(i) ?? "", request.messageContentAt(i) ?? "")
+        println(history.toolCallIdAt(i) ?? "", history.contentAt(i) ?? "")
+    finally
+        history.close()
+        request.close()
+        call.close()
+    end
+    return 0
+end

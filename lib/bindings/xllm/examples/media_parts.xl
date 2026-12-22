@@ -1,0 +1,29 @@
+import "xllm" as model
+
+func main(...) as int
+    auto message = model.Message.open(model.XLLM_ROLE_USER)
+    try
+        auto part = model.Part.open(model.XLLM_PART_IMAGE)
+        try
+            // 仅在内存中组装。PPM 是一个红色像素，音频是一帧单声道静音。
+            assert part.setImageData(b"P6\n1 1\n255\n\xff\x00\x00", "image/x-portable-pixmap")
+            assert message.addPart(part)
+            assert part.setAudioData(b"\x00\x00", "audio/L16;rate=16000;channels=1")
+            assert message.addPart(part)
+            // URL 片段保存地址，不会下载图片。
+            assert part.setImageUrl("https://example.invalid/pixel.png")
+            assert message.addPart(part)
+        finally
+            part.close()
+        end
+
+        // 同一个临时对象已经释放，三段内容仍可分别读取。
+        auto image = message.partDataAt(c_size(0))
+        auto audio = message.partDataAt(c_size(1))
+        println(image.length, audio.length)
+        println(message.partSourceUrlAt(c_size(2)) ?? "")
+    finally
+        message.close()
+    end
+    return 0
+end

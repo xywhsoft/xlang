@@ -1,0 +1,31 @@
+import "xllm" as model
+
+func main(...) as int
+    auto fixed = model.BuiltinProfile.find("glm-5.2")
+    if fixed == null then throw RuntimeError "没有这项内置配置" end
+    auto config = model.ClientConfig.open()
+    auto issue = model.ModelError.open()
+    try
+        // 模型名可以是网关定义的部署名。仅在本地附加能力描述。
+        config.provider = model.XLLM_PROVIDER_GLM
+        auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local-chat")
+        if client == null then throw RuntimeError issue.message end
+        try
+            if not client.setModelProfile(fixed, issue) then throw RuntimeError issue.message end
+            auto current = model.ModelProfile.open()
+            try
+                assert client.copyModelProfile(current)
+                auto text = model.XLLM_CAP_TEXT_IN | model.XLLM_CAP_TEXT_OUT
+                println(current.model ?? "", current.supports(text))
+            finally
+                current.close()
+            end
+        finally
+            client.close()
+        end
+    finally
+        issue.close()
+        config.close()
+    end
+    return 0
+end

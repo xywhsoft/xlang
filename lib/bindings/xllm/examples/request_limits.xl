@@ -1,0 +1,18 @@
+import "xllm" as model
+
+func main(...) as int
+    auto request = model.Request.open()
+    try
+        // 这些是可选的请求字段，发送前要核对所用模型支持的参数。
+        assert request.setReasoningEffort("high")
+        assert request.setStop("<end>")
+        assert request.setExtraBody("{\"seed\":7}")
+        println(request.reasoningEffort ?? "", request.stop ?? "")
+        println(request.extraBodyJson ?? "")
+    finally
+        request.close()
+    end
+    // 服务端以长度上限结束应答时，可以据此提示用户内容可能被截断。
+    println(model.Llm.finishReasonName(model.XLLM_FINISH_LENGTH))
+    return 0
+end
