@@ -1,0 +1,318 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xwork/src/xwork.xl": "b24d8a9f88f2c2037fca3f94f5c3e38bfd30d1c9b934a0f87f56c29cadbcdff5",
+    "lib/bindings/xwork/include/xlang_xwork_agent.h": "7f6dfa6b560aff5609d4a7665b72b87a9135efa5147e27278ed7e221d61d24bc",
+    "lib/bindings/xwork/native/data.c": "05227fd851c3b0346589c14847149250937e3152d34547901d8d1c474e28112b",
+    "lib/bindings/xwork/examples/tool_permissions.xl": "f70b31175a8794ccfc725bacffef0a3158ac17b399750b3b15a2a0d506d439f2",
+    "lib/bindings/xwork/README.md": "a0fc3b67535a88ca0ec162f3623b181294b08ed514bc917ae962170ca4c03eed",
+    "lib/bindings/xwork/test/tool_policy_contract.xl": "adc93673a3d3d623b1413341af404933b506edab7755b4db475aa5c219fda260",
+    "lib/bindings/xwork/test/tool_policy_lifetime.xl": "40959b8fde002b951d2587f1fc419fbbae137a074d5ae0f2946d82cbfaa76656",
+    "lib/bindings/xwork/bench/workload.xl": "085c14ec9747d8fe80173844b94329f46a55cb611b454cde9b79d8478cd08180",
+    "lib/bindings/xwork/bench/reference.c": "ce1dc257845888364d195957bd9e19a486929a09098d4eb21364d17b9f2adaf4",
+    "tools/check_xwork.py": "6ad141e3a0b9b019aa2d71c4ead7b2742c0294bdf4de4bdfb02c02ad6e955c77",
+    "tools/check_xwork_bench.py": "083af8103c7b458e8c40d785af2906256c08048efbd3f6b858b11024746d7f0b",
+    "tools/test_check_xwork.py": "6aacc168ae8c419b5a55bfa2cf4d3eceba3e9d4578ed41ed2ab0a976aab015ee",
+    "dev/extlibs/portable.lock.json": "d74acc8c7ca38695d6d99c871c9e91cb8d9bb8dddfa5091f75e8613a12d8e1f2"
+  },
+  "surface": {
+    "functions": 198,
+    "constants": 136,
+    "unitTests": 13,
+    "changed": [
+      "xworkAgentCreate",
+      "xworkAgentCreateWithRuntime"
+    ],
+    "scope": "Creator-thread agent events, structured permission checks, approval and tool hooks. Internal owner retention. Model completion and extension callbacks are not exposed."
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "65abaae406073f07d474c3f545eb3d9c201e27475560462a5bcf973b56e31f4b"
+    },
+    "providers": {
+      "xhttp": {
+        "dynamic": "6138fa814a35478d1caebb15ef6eb5968a824e5534729f5842cc6fb06e9b97d9",
+        "static": "fa2d47b64f62ec0877bf4160c8c774ca4bcee81874c412aef9d26a728a65e469"
+      },
+      "xhttp-policy": {
+        "dynamic": "3d9aed9ee54c9da1f79b8845dca51102bd561dadde83e7df3238784f89986e11",
+        "static": "1104d259131d1ff9f009771d388695677db69df6183ba8b0dede3712158ac594"
+      },
+      "xhttp-client": {
+        "dynamic": "2f4d18ce8b07c2f46a8b0cddef03e80d4c13e90b57326c57f5e9101e7d33d470",
+        "static": "d3e98efaa451309e7b5e15a3c1cdb7550aa6a0151c32f93f392552d973daf424"
+      },
+      "xllm": {
+        "dynamic": "7e1e3e370be21af1ffbf6dd2cd2c5fd204e6bba3197b9f4a8d171c0246660337",
+        "static": "2bdaa000d69e38223863106bfc9e397225a0ceef73063e1d5b3e70f28337f971"
+      },
+      "xllm-session": {
+        "dynamic": "b984f5efa6716d6de4ca7f8dba9261f2d01b75aa48d500cdaaa3d2f51a9acde0",
+        "static": "ff51e6438841d7aed2955fa3135a80d49882226ba31d610db09717f9aaf384a9"
+      },
+      "xwork": {
+        "dynamic": "a315292bb902be1e81260138865520b8a2d7175a62c4d705f25742492d763065",
+        "static": "3f2b539b432d1c690392e95f1abb6ee06b036844af5aaf38f2d1d93136cabea9"
+      }
+    },
+    "jit": 32,
+    "standalone": 32,
+    "shared": {
+      "tool_policy_contract": {
+        "static": "80ad4ef02b8f0fe7db2b76e3363db4a5b678fe9ed2736da66729ad1a725328a3",
+        "dynamic": "96b1b59d0388c5e92685c9d3683f18332c7f3d4ef949e533f7b82aec7813b68f"
+      },
+      "tool_policy_lifetime": {
+        "static": "9f65d0b32b84aab9ed60adf82b367b8be51705e485421657dd3f798bfc6a63ad",
+        "dynamic": "63eee4410fc21bb9c1757242a6a64c6dcb59a918e9b9cd693e22b5795ed6a9bd"
+      }
+    },
+    "pairs": 9,
+    "warmCalls": 64,
+    "steady": {
+      "static": {
+        "plain-turn": {
+          "c": [
+            227.7281,
+            12.0,
+            0.0
+          ],
+          "xlang": [
+            346.7609,
+            38.0,
+            0.0
+          ]
+        },
+        "observed-turn": {
+          "c": [
+            213.6781,
+            12.0,
+            0.0
+          ],
+          "xlang": [
+            353.575,
+            43.0,
+            0.0
+          ]
+        },
+        "reused-turn": {
+          "c": [
+            207.7031,
+            12.0,
+            0.0
+          ],
+          "xlang": [
+            359.3922,
+            38.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "plain-turn": {
+          "c": [
+            240.7844,
+            12.0,
+            0.0
+          ],
+          "xlang": [
+            346.3516,
+            38.0,
+            0.0
+          ]
+        },
+        "observed-turn": {
+          "c": [
+            215.5891,
+            12.0,
+            0.0
+          ],
+          "xlang": [
+            366.0078,
+            43.0,
+            0.0
+          ]
+        },
+        "reused-turn": {
+          "c": [
+            218.8781,
+            12.0,
+            0.0
+          ],
+          "xlang": [
+            344.6219,
+            38.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "cde5f19a160995e5e8539dccc050582260a718edf846f7787cf1b26f7fb87425",
+      "libxl.so": "0295f6dacde5e818e50921d090d657541dbfb93abc25ecb48bdf06f2eb2ea31a"
+    },
+    "providers": {
+      "xhttp": {
+        "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+        "static": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+      },
+      "xhttp-policy": {
+        "dynamic": "d1a3503ac8d988384aa9085c8b85f4e0be3e0b680fc3c3cc6736dd58528d8fc1",
+        "static": "5df9e5560258f5e4a54f41027978cb604262c12dbef2d0a0583b6a19a26410a1"
+      },
+      "xhttp-client": {
+        "dynamic": "8f24d379240c0be828ebf7f2d2b1cbbc00f45b1a9acdd58afa7ca413d85c62ba",
+        "static": "034bd71fe1ea2c1110b4b1a08eb121d20ccd48fd2f62dc402c87acf240e13e45"
+      },
+      "xllm": {
+        "dynamic": "3afa5337c05b0196de6785290e18387fc59f341728175a73c6cab9c1541aa8e1",
+        "static": "5ef090d0053cad8ddb402f2a2534d4d8c4a76f5b3fe81ba82425b6bb97ef0378"
+      },
+      "xllm-session": {
+        "dynamic": "c56cda426eb36dbb8f40de0e7f729b21524bf71ebe481c8c48d88d1a9af30207",
+        "static": "c7e1e295c03d020954aa4a096c73069b28f39ec66fc887e58e9e97e865478593"
+      },
+      "xwork": {
+        "dynamic": "1775f68bad424fcffe505c896c557009da6c79d45aebed8ed221ad264bcfe9bf",
+        "static": "19114199f06bd0fbbd55330915ea42108f6c558b47395fac367bfee00d95fc8b"
+      }
+    },
+    "jit": 12,
+    "standalone": 12,
+    "shared": {
+      "tool_policy_contract": {
+        "static": "f10c6a409217789bd44daa226bfc504e4a0c8099aa6cc14b4e78a6f2454c6a1e",
+        "dynamic": "9ab5812f616c2d2ec8dc3ffde58a444edfc255920f6a608d8ff46efe3acc7357"
+      },
+      "tool_policy_lifetime": {
+        "static": "768fce061fcb3dc6fb2d82e4dba36768cb7711ae6465a7320dc1d9f5b5010278",
+        "dynamic": "422708f5be50d33303f29160c6de2cd415dfd01078b6f4e5ef010889d479f0cd"
+      }
+    },
+    "pairs": 5,
+    "warmCalls": 16,
+    "steady": {
+      "static": {
+        "plain-turn": {
+          "c": [
+            693.2375,
+            9.0,
+            0.0
+          ],
+          "xlang": [
+            2776.325,
+            35.0,
+            0.0
+          ]
+        },
+        "observed-turn": {
+          "c": [
+            742.8,
+            9.0,
+            0.0
+          ],
+          "xlang": [
+            3445.8375,
+            40.0,
+            0.0
+          ]
+        },
+        "reused-turn": {
+          "c": [
+            762.8688,
+            9.0,
+            0.0
+          ],
+          "xlang": [
+            5890.2437,
+            35.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "plain-turn": {
+          "c": [
+            783.4687,
+            9.0,
+            0.0
+          ],
+          "xlang": [
+            3309.3875,
+            35.0,
+            0.0
+          ]
+        },
+        "observed-turn": {
+          "c": [
+            781.775,
+            9.0,
+            0.0
+          ],
+          "xlang": [
+            3889.2688,
+            40.0,
+            0.0
+          ]
+        },
+        "reused-turn": {
+          "c": [
+            707.475,
+            9.0,
+            0.0
+          ],
+          "xlang": [
+            3316.775,
+            35.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "scope": "Twelve simulated tool call branches with no actual side effects. Permission descriptors, approval, hooks, exceptions and expiry. Three agents share a callback group. Allocation rollback and worker refusal. Reused-turn prepares the group outside the timed loop. Two calls per shared image followed by verified physical unload. Median warm microseconds, XRT allocations and reallocations per complete agent turn, including session, model callback and cleanup. Linux x86_64 under QEMU.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "callbacks254/audit.py": "b439dfa12c07d9ed8f1560aaa856ba933d03eb3668fff195bc60b66b602039cd",
+    "callbacks254/audit1/report.json": "b6657be94cd8f6689891797fe23b6c9fabaaf35fd22ac1ae7d820d122c36b667",
+    "callbacks254/audit1.log": "a6451efaa0c10ab5bf9b033a86970621a2a1ec754a6b438395209f308b51fde8",
+    "callbacks254/candidate/dev/extlibs/portable.lock.json": "7c17bf6caef71a8545fab43984bc0809be32a67efcc33202c135be22dcddf4c4",
+    "callbacks254/checks1/native/report.json": "ecb1f876ec6c10f1cbf1abb0014a240dad8f982d0faa714f999c9a545e3fc532",
+    "callbacks254/checks1/plain/report.json": "3fdc16074e47d3d88fba780d73cb3d4b6c7c6965dc964610b5190e3b1723d24e",
+    "callbacks254/checks1.log": "83c67a4694135624c70bbc123394dd9aabf31569348a986ffe59d95c148f3b74",
+    "callbacks254/measure1/dynamic/observed-turn/report.json": "730a46a09b5a738cac0da1759b55a4b9394f362e8c63fe56bf3fa3960357ddb2",
+    "callbacks254/measure1/dynamic/observed-turn/samples.jsonl": "a071c3ff0e452e3960c3e8d70b7d983d3da5be52be73a940c8e763f3f382962c",
+    "callbacks254/measure1/dynamic/plain-turn/report.json": "4cc0d6cacbfa0a783ef98cda6074a18a55950a7f8f135cccdc335ee693349bee",
+    "callbacks254/measure1/dynamic/plain-turn/samples.jsonl": "2542d32900e03b1a2269ec41ffec0099857a7633e2b3545be26ae752c720abda",
+    "callbacks254/measure1/dynamic/reused-turn/report.json": "a759360f0e946e39d73fc11b86ca91aad6e99669d596d39f53056f196da8f1f0",
+    "callbacks254/measure1/dynamic/reused-turn/samples.jsonl": "4c9b49bda9823661507b13de1fdb162896b22cdfce3d1de7ab9eca207a612895",
+    "callbacks254/measure1/static/observed-turn/report.json": "ce28cde251decbc47f4d65ae02ec33904ac87353674240b8a8c0203205a254ec",
+    "callbacks254/measure1/static/observed-turn/samples.jsonl": "4de5564d348784eb7936af629ad9b85e6f110c09c5cd64695d3a8cda70fd3857",
+    "callbacks254/measure1/static/plain-turn/report.json": "fa9da5035050258cc73f72d7e55ceb26e4eadb85ed756fc898d4e4c7ae0662d0",
+    "callbacks254/measure1/static/plain-turn/samples.jsonl": "a1b1af8eaca37a8a59489575ed97aace89ecb708629998edc68e419e9d6e4224",
+    "callbacks254/measure1/static/reused-turn/report.json": "973e23c543392e383413d68aa14ee9dccfdf380f46df07022583e0fc7baa51ad",
+    "callbacks254/measure1/static/reused-turn/samples.jsonl": "a76d48d77fdcac3b4c7ceee3ea2c256159e724c5215103c0c09f93f4b9799bb7",
+    "callbacks254/modules1/tool_policy_contract/report.json": "1cae5a8f886dacf10bcfbf245084a2bbdac61e8f87e0ae806ba10984c99efa58",
+    "callbacks254/modules1/tool_policy_lifetime/report.json": "d0070462090460ffa69217f0013a39be973b2d10f261308da9904a0da1b8b0ab",
+    "callbacks254/modules1.log": "b9e0a3cd22376b9008a64e3a9c5abf0b40249019300ec7576b62e9fd3e54c9c6",
+    "callbacks254/run.py": "fd0f0c0ca3b2daf31beeb6262bf9bec34e76a05751e5da27492794a4d597e742",
+    "callbacks254/shared.py": "509b8e5b413c9ff352b370ec52d29a5c34b58f260089ecc91178286fb0bd9be2",
+    "callbacks254/unit1.log": "87ac28d77a460de3358767e08721f38ddf26a12fd635241084d3ec91ecd1dde6",
+    "guest255/boot.py": "a85aa4b142745a070a2c6477c9b451a1b6883d3a20252c90ec00d12100b4c668",
+    "guest255/image.log": "afb9d13ff9f63bc90f8dd0f5af93a0d9aa9558543941d8cf71ed73656dc5e382",
+    "guest255/image.py": "2898fe0742566f9958dc67472b113eab337a8f43caed89cbbb75d3a82be0be9e",
+    "guest255/qualify.py": "3213d58a3efd76a4ebe1fdeb6f906cd3078c25456a75ae3bb2839bd961c7795c",
+    "guest255/vm.log": "f1d0ebb85cbec9c5e1056e7eaf7de1fa36682ba7d698f9ff31491aa2955398e9",
+    "order263/254/portable.lock.json": "d74acc8c7ca38695d6d99c871c9e91cb8d9bb8dddfa5091f75e8613a12d8e1f2"
+  }
+}

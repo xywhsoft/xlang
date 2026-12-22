@@ -585,7 +585,7 @@ int xworkReference(size_t count, int scenario, XworkSample* sample)
         else if (scenario == 17) ok = storeCycle();
         else if (scenario < 21) ok = outputCycle(scenario);
         else if (scenario == 21) ok = definitionCycle();
-        else if (scenario == 46 || scenario == 47) ok = observerCycle(scenario == 47);
+        else if (scenario >= 46 && scenario <= 48) ok = observerCycle(scenario != 46);
         else ok = agentCycle(scenario);
         if (!ok) return 0;
     }

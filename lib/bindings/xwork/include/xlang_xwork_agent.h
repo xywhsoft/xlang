@@ -174,4 +174,65 @@ static inline int xl6WorkObserveBoundAgentWithToken(xwork_runtime* runtime, xwor
                                      client, store, token, output);
 }
 
+typedef struct XL6WorkApproval {
+    const char* tool;
+    uint64_t effects;
+    const char* arguments;
+} XL6WorkApproval;
+
+typedef struct XL6WorkAgentCallbacks {
+    XL6WorkObserve observe;
+    int (*permission)(const xwork_permission_request*, void*);
+    bool (*approval)(const XL6WorkApproval*, void*);
+    int (*hook)(const xwork_hook_event*, void*);
+    void* user;
+} XL6WorkAgentCallbacks;
+
+typedef struct XL6WorkObserver XL6WorkObserver;
+extern const XL6_ForeignViewDescriptorV1 xl6WorkCallbacksPolicy;
+int xl6WorkNewCallbacks(const XL6WorkAgentCallbacks*, const XL6SessionCallbackOwner*, XL6WorkObserver**);
+void xl6WorkDropCallbacks(XL6WorkObserver*);
+
+static inline bool xl6WorkPermissionCancelled(const xwork_permission_request* request)
+{
+    return request->pCancel && xrtCancelRequested(request->pCancel);
+}
+
+static inline const char* xl6WorkResourceName(const xwork_permission_request* request, size_t index)
+{
+    return index < request->iResourceCount ? request->pResources[index].sResource : NULL;
+}
+
+static inline uint32_t xl6WorkResourceKind(const xwork_permission_request* request, size_t index)
+{
+    return index < request->iResourceCount ? request->pResources[index].eKind : XWORK_RESOURCE_NONE;
+}
+
+static inline uint32_t xl6WorkResourceAccess(const xwork_permission_request* request, size_t index)
+{
+    return index < request->iResourceCount ? request->pResources[index].uAccess : 0;
+}
+
+int xl6WorkAgentWithCallbacks(const xwork_agent_config*, XL6_ForeignView*, xwork_error*, XL6WorkObserver*,
+                              const XL6WorkAgentText*, XL6XllmClient*, xwork_artifact_store*, xvalue*, XL6WorkAgent**);
+int xl6WorkBoundWithCallbacks(xwork_runtime*, xwork_agent_definition*, const xwork_agent_options*,
+                              XL6_ForeignView*, xwork_error*, XL6WorkObserver*, const XL6WorkAgentPaths*,
+                              XL6XllmClient*, xwork_artifact_store*, xvalue*, XL6WorkAgent**);
+
+static inline int xl6WorkAgentWithCallbacksToken(const xwork_agent_config* config, XL6_ForeignView* session,
+    xwork_error* issue, xvalue* token, XL6WorkObserver* callbacks, const XL6WorkAgentText* text,
+    XL6XllmClient* client, xwork_artifact_store* store, XL6WorkAgent** output)
+{
+    return xl6WorkAgentWithCallbacks(config, session, issue, callbacks, text, client, store, token, output);
+}
+
+static inline int xl6WorkBoundWithCallbacksToken(xwork_runtime* runtime, xwork_agent_definition* def,
+    const xwork_agent_options* options, XL6_ForeignView* session, xwork_error* issue, xvalue* token,
+    XL6WorkObserver* callbacks, const XL6WorkAgentPaths* paths, XL6XllmClient* client,
+    xwork_artifact_store* store, XL6WorkAgent** output)
+{
+    return xl6WorkBoundWithCallbacks(runtime, def, options, session, issue, callbacks, paths, client, store,
+                                     token, output);
+}
+
 #endif

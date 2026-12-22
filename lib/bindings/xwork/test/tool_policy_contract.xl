@@ -1,0 +1,198 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+// 本地模型只请求一次工具。工具被拒绝时仍结束会话。
+func answer(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
+    auto usage = llm.Usage()
+    assert request.toolCount > 0
+    if request.messageCount == 1 then
+        auto assistant = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
+        assert assistant.addToolCall("one", "count_books", "{}")
+        assert output.setMessageCopy(assistant, usage, llm.XLLM_FINISH_TOOL_CALLS)
+        assistant.close()
+    else
+        assert output.setTextCopy("三本书", usage)
+    end
+    return llm.XLLM_RESULT_OK
+end
+
+func describe(work.ToolInvocation request, work.PermissionResourceWriter resources) as c_int
+    assert request.toolName == "count_books"
+    assert resources.add(work.XWORK_RESOURCE_PATH, work.XWORK_RESOURCE_ACCESS_WRITE, "books.txt")
+    return work.XWORK_RESULT_OK
+end
+
+class State
+    int mode
+    int checks = 0
+    int approvals = 0
+    int before = 0
+    int after = 0
+    int runs = 0
+    int starts = 0
+    work.PermissionRequest? request = null
+    work.ApprovalRequest? asked = null
+    work.ToolHookEvent? hook = null
+
+    create(int mode)
+        self.mode = mode
+    end
+
+    func inspect(work.PermissionRequest request) as c_int
+        self.checks += 1
+        self.request = request
+        assert request.agentId > 0 and request.requestId > 0 and request.catalogGeneration > 0
+        assert request.toolName == "count_books" and (request.toolCallId ?? "") == "one"
+        assert request.argumentsJson == "{}" and request.effects == work.XWORK_TOOL_EFFECT_WORKSPACE_WRITE
+        assert request.resourceCount == 1 and not request.cancelled and request.agentTurn > 0
+        assert (request.resourceAt(c_size(0)) ?? "") == "books.txt"
+        assert request.kindAt(c_size(0)) == work.XWORK_RESOURCE_PATH
+        assert request.accessAt(c_size(0)) == work.XWORK_RESOURCE_ACCESS_WRITE
+        assert request.resourceAt(c_size(1)) == null and request.kindAt(c_size(1)) == work.XWORK_RESOURCE_NONE
+        assert request.accessAt(c_size(1)) == 0
+        assert request.risk <= work.XWORK_RISK_HIGH and request.workspaceRoot != null
+        if self.mode == 1 then return work.XWORK_PERMISSION_DENY end
+        if self.mode == 2 then return work.XWORK_PERMISSION_ALLOW end
+        if self.mode == 3 then return c_int(100) end
+        if self.mode == 4 then throw RuntimeError "permission stopped" end
+        return work.XWORK_PERMISSION_DEFAULT
+    end
+
+    func approve(work.ApprovalRequest request) as bool
+        self.approvals += 1
+        self.asked = request
+        assert request.toolName == "count_books" and request.argumentsJson == "{}"
+        assert request.effects == work.XWORK_TOOL_EFFECT_WORKSPACE_WRITE
+        if self.mode == 5 then throw RuntimeError "approval stopped" end
+        return self.mode != 6
+    end
+
+    func onHook(work.ToolHookEvent event) as c_int
+        self.hook = event
+        assert event.toolName == "count_books" and event.argumentsJson == "{}"
+        assert event.effects == work.XWORK_TOOL_EFFECT_WORKSPACE_WRITE and event.agentTurn > 0
+        if event.phase == work.XWORK_HOOK_BEFORE_TOOL then
+            self.before += 1
+            assert self.runs == 0 and event.output == null
+            if self.mode == 7 then return work.XWORK_HOOK_DENY end
+            if self.mode == 8 then return work.XWORK_HOOK_CANCEL end
+            if self.mode == 9 then throw RuntimeError "hook stopped" end
+            if self.mode == 10 then return c_int(100) end
+        else
+            self.after += 1
+            assert event.phase == work.XWORK_HOOK_AFTER_TOOL and self.runs == 1
+            assert event.success and (event.output ?? "") == "book-count=3"
+            if self.mode == 11 then return work.XWORK_HOOK_DENY end
+        end
+        return work.XWORK_HOOK_CONTINUE
+    end
+
+    func checkExpired()
+        auto request = self.request
+        auto approval = self.asked
+        auto hook = self.hook
+        if request == null or approval == null or hook == null then throw RuntimeError "missing views" end
+        int errors = 0
+        try
+            auto name = request.toolName
+        catch Error
+            errors += 1
+        end
+        try
+            request.resourceAt(c_size(0))
+        catch Error
+            errors += 1
+        end
+        try
+            auto flags = approval.effects
+        catch Error
+            errors += 1
+        end
+        try
+            auto phase = hook.phase
+        catch Error
+            errors += 1
+        end
+        assert errors == 4
+    end
+end
+
+func exercise(int mode)
+    auto state = State(mode)
+    auto callbacks = work.AgentCallbacks.open(
+        func(work.AgentEvent event) as bool
+            if event.kind == work.XWORK_EVENT_AGENT_START then state.starts += 1 end
+            return true
+        end,
+        func(work.PermissionRequest request) as c_int
+            return state.inspect(request)
+        end,
+        func(work.ApprovalRequest request) as bool
+            return state.approve(request)
+        end,
+        func(work.ToolHookEvent event) as c_int
+            return state.onHook(event)
+        end)
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.openForTest(answer, model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_CALLBACK
+    // Simulate a mutating tool with a local counter. No file is touched.
+    config.requireVerificationAfterWrite = false
+    auto cancel = CancellationSource()
+    auto agent = work.Agent.openWithCallbacks(config, session, issue, cancel.token, callbacks, ".")
+    callbacks.close()
+    config.close()
+    if agent == null then throw RuntimeError issue.message end
+    auto handler = work.ToolHandler.open(
+        func(work.ToolInvocation call, work.ToolResultWriter writer) as c_int
+            state.runs += 1
+            assert writer.writeText("book-count=3") and writer.setSuccess(true)
+            return work.XWORK_RESULT_OK
+        end, describe)
+    handler.effects = work.XWORK_TOOL_EFFECT_WORKSPACE_WRITE
+    assert agent.registerTool(handler, issue, "count_books", "books", "{}")
+    auto result = work.RunResult.open()
+    try
+        c_int status = work.XWORK_RESULT_ERROR
+        bool raised = false
+        try
+            status = agent.run("test", result, issue)
+        catch RuntimeError
+            raised = true
+        end
+        assert state.starts == 1 and state.checks == 1
+        assert raised == (mode == 4 or mode == 5 or mode == 9)
+        if not raised then
+            if mode == 8 or mode == 10 then
+                assert status == work.XWORK_RESULT_CANCELLED
+            else
+                assert status == work.XWORK_RESULT_OK
+            end
+        end
+        assert state.approvals == int(mode == 0 or mode >= 5)
+        assert state.before == int(mode == 0 or mode == 2 or mode >= 7)
+        assert state.runs == int(mode == 0 or mode == 2 or mode == 11)
+        assert state.after == state.runs
+        if mode == 0 then state.checkExpired() end
+    finally
+        result.close()
+        agent.close()
+        handler.close()
+        session.close()
+        issue.close()
+    end
+end
+
+func main(...) as int
+    for i in range(12)
+        exercise(i)
+    end
+    println("xwork permission, fallback, hooks and expiry passed")
+    return 0
+end

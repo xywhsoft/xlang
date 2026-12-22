@@ -30,7 +30,7 @@ class WorkMapping(unittest.TestCase):
     def test_baseline(self):
         mapping, constants, fields = language_mapping(self.data, self.source)
         self.assertEqual(len(mapping), 198)
-        self.assertEqual((len(constants), len(fields)), (125, 10))
+        self.assertEqual((len(constants), len(fields)), (136, 10))
 
     def test_case_names(self):
         from check_xwork import CONTRACTS, CONTROLS, EXAMPLES
@@ -62,6 +62,20 @@ class WorkMapping(unittest.TestCase):
         marker = 'class AgentEvent @header("xlang_xwork_data.h") @lifetime("callback")'
         with self.assertRaises(ValueError):
             language_mapping(self.data, self.source.replace(marker, marker.replace("callback", "owned")))
+
+    def test_reusable_agent_policy(self):
+        rows, constants, _ = language_mapping(self.data, self.source)
+        self.assertIn("XWORK_PERMISSION_DENY", constants)
+        self.assertIn("XWORK_HOOK_CANCEL", constants)
+        for name in ("xworkAgentCreate", "xworkAgentCreateWithRuntime"):
+            grouped = [decl for decl in rows[name]["language"] if "AgentCallbacks callbacks" in decl]
+            self.assertEqual(len(grouped), 2)
+            self.assertEqual(sum("CancellationToken token" in decl for decl in grouped), 1)
+        for marker in ('@c_pack_field(0,"permission",1,"owned_callback")',
+                       '@c_owned_callback(3,-1,"XL6SessionCallbackOwner",-1)',
+                       'class ToolHookEvent @header("xlang_xwork_agent.h") @lifetime("callback")'):
+            with self.subTest(marker=marker), self.assertRaises(ValueError):
+                language_mapping(self.data, self.source.replace(marker, ""))
 
     def test_agent_dependencies(self):
         for old, new in [('@c_control(3)', '@c_control(2)'),

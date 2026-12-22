@@ -1,0 +1,147 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+class Marker
+    int calls = 0
+end
+
+class Witness
+    weak<Marker> alive = null
+end
+
+func answer(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
+    auto usage = llm.Usage()
+    usage.uInputTokens = uint64(3)
+    usage.uOutputTokens = uint64(2)
+    usage.uTotalTokens = uint64(5)
+    if not output.setTextCopy("已完成", usage) then return llm.XLLM_RESULT_ERROR end
+    return llm.XLLM_RESULT_OK
+end
+
+func createCallbacks(Witness witness) as work.AgentCallbacks
+    auto marker = Marker()
+    witness.alive = marker
+    return work.AgentCallbacks.open(
+        func(work.AgentEvent event) as bool
+            marker.calls += 1
+            return true
+        end)
+end
+
+func attach(work.AgentCallbacks group, work.AgentConfig config, sessions.Session session,
+            work.WorkError issue, int budget)
+    bool injected = false
+    bool failed = false
+    work.Agent? item = null
+    assert failAfter(uint64(budget))
+    try
+        item = work.Agent.openWithCallbacks(config, session, issue, group, ".")
+    catch Error
+        failed = true
+    finally
+        injected = failureTriggered()
+        clearFailure()
+    end
+    assert injected and (failed or item == null)
+end
+
+func bound(work.AgentCallbacks group, sessions.Session session, work.WorkError issue, bool withToken) as work.Agent
+    auto config = work.AgentDefinitionConfig.open()
+    config.registerBuiltinTools = false
+    auto def = work.AgentDefinition.open(config, issue, "books", "books")
+    config.close()
+    if def == null then throw RuntimeError issue.message end
+    auto runtime = work.Runtime.open(issue)
+    if runtime == null then throw RuntimeError issue.message end
+    auto options = work.AgentOptions.open()
+    auto cancel = CancellationSource()
+    work.Agent? item = null
+    if withToken then
+        item = work.Agent.openWithRuntimeCallbacks(runtime, def, options, session, issue, cancel.token, group, ".")
+    else
+        item = work.Agent.openWithRuntimeCallbacks(runtime, def, options, session, issue, group, ".")
+    end
+    runtime.close()
+    options.close()
+    def.close()
+    if item == null then throw RuntimeError issue.message end
+    return item
+end
+
+func count(Witness witness) as int
+    auto item = witness.alive.lock()
+    if item == null then throw RuntimeError "lost callback" end
+    return item.calls
+end
+
+func main(...) as int
+    bool rejected = false
+    try
+        auto empty = work.AgentCallbacks.open()
+        empty.close()
+    catch Error
+        rejected = true
+    end
+    assert rejected
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.openForTest(answer, model)
+    if session == null then throw RuntimeError model.message end
+    auto other = sessions.Session.openForTest(answer, model)
+    if other == null then throw RuntimeError model.message end
+    auto plain = sessions.Session.open(model)
+    if plain == null then throw RuntimeError model.message end
+    model.close()
+
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    auto witness = Witness()
+    auto group = createCallbacks(witness)
+    assert work.Agent.openWithCallbacks(config, plain, issue, group, "") == null
+    for i in range(4)
+        attach(group, config, plain, issue, i)
+        assert count(witness) == 0
+    end
+    auto first = work.Agent.openWithCallbacks(config, plain, issue, group, ".")
+    if first == null then throw RuntimeError issue.message end
+    auto second = bound(group, session, issue, true)
+    auto last = bound(group, other, issue, false)
+    group.close()
+    rejected = false
+    try
+        auto unused = work.Agent.openWithCallbacks(config, plain, issue, group, ".")
+    catch Error
+        rejected = true
+    end
+    assert rejected
+    config.close()
+    auto options = work.RunConfig.open()
+    auto run = work.Run.open(first, options, issue, "test")
+    if run == null then throw RuntimeError issue.message end
+    options.close()
+    assert not run.start(issue) and issue.code == work.XWORK_ERROR_POLICY
+    run.close()
+    first.close()
+    plain.close()
+    assert count(witness) == 0
+
+    auto result = work.RunResult.open()
+    assert second.run("test", result, issue) == work.XWORK_RESULT_OK
+    second.close()
+    session.close()
+    assert count(witness) == 4
+    assert last.run("test", result, issue) == work.XWORK_RESULT_OK
+    assert count(witness) == 8
+    last.close()
+    assert witness.alive.lock() == null
+    other.close()
+    result.close()
+    issue.close()
+    println("xwork reusable callbacks, rollback and final release passed")
+    return 0
+end

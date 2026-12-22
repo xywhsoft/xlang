@@ -4807,3 +4807,9 @@ Windows x64 和 Linux x86_64 虚拟机各通过 8 次 JIT 和 8 次独立运行�
 [读取实时事件与用量](../lib/bindings/xwork/examples/agent_events.xl)演示通过 `Agent.openObserved` 创建智能体。已有运行时和定义时使用 `openObservedWithRuntime`。两者均支持可选取消令牌。观察器返回假可以取消本次运行。事件只在当前回调有效，带观察器的智能体拒绝异步启动。回调内不要重入该智能体。
 
 [事件验收](../dev/release-materials/provenance/xrt-work-agent-events-20261222.json)覆盖事件顺序、异常、取消、重入、过期访问、创建失败以及闭包释放。Windows x64 通过 24 次 JIT 和 24 次独立运行，Linux x86_64 虚拟机各通过 12 次。两端各加载 4 个共享模块，每个调用两次再卸载。Windows 静态链接下包含创建和关闭的一次本地回合分配从 38 次增至 43 次，手写 C 为 12 次。6 组分段计数把新增分配定位在创建代理时。XWORK 原生入口计数保持在 198 个。
+
+## 2026-12-22 XWORK 权限检查和工具钩子
+
+[核对资源并观察工具执行](../lib/bindings/xwork/examples/tool_permissions.xl)用 `AgentCallbacks.open` 准备一组可复用回调。权限检查可以交给原有审批规则。执行前拒绝可以拦下工具，执行后拒绝只能标记结果失败。关闭回调组句柄不影响已经创建的代理。
+
+[权限和生命周期验收](../dev/release-materials/provenance/xrt-work-tool-policy-20261222.json)包含 12 种模拟调用、3 个代理复用一组回调、分配失败、过期访问和最后一次释放。Windows x64 的 JIT 和独立运行各 32 次，Linux x86_64 虚拟机各 12 次，两端各验证 4 次共享模块卸载。XWORK 的 198 项原生映射保持不变，常量增至 136 个。Windows 静态和动态链接下，预先准备回调组后，每回合分配从 43 次降至 38 次，与不观察事件时相同。计时包含会话和智能体的创建、一次本地模型回合和关闭，手写 C 每回合仍只有 12 次分配。

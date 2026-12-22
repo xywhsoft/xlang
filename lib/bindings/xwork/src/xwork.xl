@@ -125,6 +125,17 @@ export const c_uint XWORK_RESOURCE_ACCESS_EXECUTE = 4
 export const c_uint XWORK_RESOURCE_ACCESS_CONTROL = 8
 export const c_uint XWORK_RESOURCE_ACCESS_CONNECT = 16
 export const c_uint XWORK_RESOURCE_ACCESS_USE = 32
+export const c_int XWORK_PERMISSION_DEFAULT = 0
+export const c_int XWORK_PERMISSION_ALLOW = 1
+export const c_int XWORK_PERMISSION_DENY = 2
+export const c_uint XWORK_RISK_LOW = 0
+export const c_uint XWORK_RISK_MEDIUM = 1
+export const c_uint XWORK_RISK_HIGH = 2
+export const c_uint XWORK_HOOK_BEFORE_TOOL = 0
+export const c_uint XWORK_HOOK_AFTER_TOOL = 1
+export const c_int XWORK_HOOK_CONTINUE = 0
+export const c_int XWORK_HOOK_DENY = 1
+export const c_int XWORK_HOOK_CANCEL = 2
 export const c_uint XWORK_APPROVAL_AUTO = 0
 export const c_uint XWORK_APPROVAL_CALLBACK = 1
 export const c_uint XWORK_APPROVAL_READ_ONLY = 2
@@ -1504,15 +1515,69 @@ end
 
 export typedef AgentObserver = func(AgentEvent) as bool
 
+export extern "const XL6WorkApproval*" class ApprovalRequest @header("xlang_xwork_agent.h") @lifetime("callback")
+    native point handle
+    extern "tool" @c_field @c_result("cstring") get toolName() as string
+    extern "effects" @c_field get effects() as uint64
+    extern "arguments" @c_field @c_result("cstring") get argumentsJson() as string
+end
+
+export extern "const xwork_permission_request*" class PermissionRequest @header("xlang_xwork_agent.h") @lifetime("callback")
+    native point handle
+    extern "uRequestId" @c_field get requestId() as uint64
+    extern "uAgentId" @c_field get agentId() as uint64
+    extern "uRunId" @c_field get runId() as uint64
+    extern "uCatalogGeneration" @c_field get catalogGeneration() as uint64
+    extern "sToolName" @c_field @c_result("cstring") get toolName() as string
+    extern "sToolCallId" @c_field @c_result("cstring") get toolCallId() as string?
+    extern "uEffects" @c_field get effects() as uint64
+    extern "eRisk" @c_field get risk() as c_uint
+    extern "iResourceCount" @c_field get resourceCount() as c_size
+    extern "xl6WorkResourceName" @no_raise @c_result("cstring") func resourceAt(c_size index) as string?
+    extern "xl6WorkResourceKind" @no_raise func kindAt(c_size index) as c_uint
+    extern "xl6WorkResourceAccess" @no_raise func accessAt(c_size index) as c_uint
+    extern "sArgumentsJson" @c_field @c_result("cstring") get argumentsJson() as string
+    extern "sWorkspaceRoot" @c_field @c_result("cstring") get workspaceRoot() as string?
+    extern "uAgentTurn" @c_field get agentTurn() as uint64
+    extern "uDeadline" @c_field get deadline() as uint64
+    extern "xl6WorkPermissionCancelled" @no_raise get cancelled() as bool
+end
+
+export extern "const xwork_hook_event*" class ToolHookEvent @header("xlang_xwork_agent.h") @lifetime("callback")
+    native point handle
+    extern "ePhase" @c_field get phase() as c_uint
+    extern "uAgentTurn" @c_field get agentTurn() as uint64
+    extern "sToolName" @c_field @c_result("cstring") get toolName() as string
+    extern "uEffects" @c_field get effects() as uint64
+    extern "sArgumentsJson" @c_field @c_result("cstring") get argumentsJson() as string
+    extern "sOutput" @c_field @c_result("cstring") get output() as string?
+    extern "bSuccess" @c_field get success() as bool
+end
+
+export typedef CheckPermission = func(PermissionRequest) as c_int
+export typedef ApproveTool = func(ApprovalRequest) as bool
+export typedef ToolHook = func(ToolHookEvent) as c_int
+
+extern "xl6WorkDropCallbacks" @header("xlang_xwork_agent.h") @no_raise func _dropCallbacks(AgentCallbacks value)
+export extern "XL6WorkObserver*" class AgentCallbacks @header("xlang_xwork_agent.h") @lifetime("owned") @policy("xl6WorkCallbacksPolicy")
+    native point handle
+    static extern "xl6WorkNewCallbacks" @no_raise @c_pack(0,"XL6WorkAgentCallbacks",0,4) @c_pack_callback_group(0,"user",1,"optional") @c_pack_field(0,"observe",0,"owned_callback") @c_pack_field(0,"permission",1,"owned_callback") @c_pack_field(0,"approval",2,"owned_callback") @c_pack_field(0,"hook",3,"owned_callback") @c_owned_callback(0,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(1,-1,"XL6SessionCallbackOwner",-1) @c_owned_callback(2,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(3,-1,"XL6SessionCallbackOwner",-1) @c_result("owned_view") @factory(2,0,_dropCallbacks) func open(AgentObserver? observe=null, CheckPermission? permission=null, ApproveTool? approval=null, ToolHook? hook=null) as AgentCallbacks
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
 export extern "XL6WorkAgent*" class Agent @header("xlang_xwork_catalog.h") @lifetime("owned") @policy("xl6WorkAgentPolicy") @scope("XL6WorkAgentScope")
     native point handle
     static extern "xl6WorkAgentCreate" @no_raise @c_const(0) @c_control(1) @c_null(6,"xvalue*") @c_pack(3,"XL6WorkAgentText",3,6) @c_pack_field(3,"workspace",3,"c_string") @c_pack_field(3,"prompt",4,"c_string") @c_pack_field(3,"sessionPath",5,"c_string") @c_pack_field(3,"artifacts",6,"c_string") @c_pack_field(3,"model",7,"c_string") @c_pack_field(3,"effort",8,"c_string") @c_result("owned_view") @factory(7,0,_dropAgent) func open(AgentConfig config, sessions.Session session, WorkError issue, string workspace, string? systemPrompt=null, string? sessionPath=null, string? artifactDirectory=null, string? model=null, string? reasoningEffort=null, xllm.Client? modelClient=null, ArtifactStore? store=null) as Agent?
     static extern "xl6WorkObserveAgent" @no_raise @c_const(0) @c_control(1) @c_null(9,"xvalue*") @c_owned_callback(3,-1,"XL6SessionCallbackOwner",0) @c_pack(6,"XL6WorkAgentText",4,6) @c_pack_field(6,"workspace",4,"c_string") @c_pack_field(6,"prompt",5,"c_string") @c_pack_field(6,"sessionPath",6,"c_string") @c_pack_field(6,"artifacts",7,"c_string") @c_pack_field(6,"model",8,"c_string") @c_pack_field(6,"effort",9,"c_string") @c_result("owned_view") @factory(10,0,_dropAgent) func openObserved(AgentConfig config, sessions.Session session, WorkError issue, AgentObserver observe, string workspace, string? systemPrompt=null, string? sessionPath=null, string? artifactDirectory=null, string? model=null, string? reasoningEffort=null, xllm.Client? modelClient=null, ArtifactStore? store=null) as Agent?
     static extern "xl6WorkObserveAgentWithToken" @no_raise @c_const(0) @c_control(1) @c_owned_callback(4,-1,"XL6SessionCallbackOwner",0) @c_pack(7,"XL6WorkAgentText",5,6) @c_pack_field(7,"workspace",5,"c_string") @c_pack_field(7,"prompt",6,"c_string") @c_pack_field(7,"sessionPath",7,"c_string") @c_pack_field(7,"artifacts",8,"c_string") @c_pack_field(7,"model",9,"c_string") @c_pack_field(7,"effort",10,"c_string") @c_result("owned_view") @factory(10,0,_dropAgent) func openObserved(AgentConfig config, sessions.Session session, WorkError issue, CancellationToken token, AgentObserver observe, string workspace, string? systemPrompt=null, string? sessionPath=null, string? artifactDirectory=null, string? model=null, string? reasoningEffort=null, xllm.Client? modelClient=null, ArtifactStore? store=null) as Agent?
+    static extern "xl6WorkAgentWithCallbacks" @no_raise @c_const(0) @c_control(1) @c_null(7,"xvalue*") @c_pack(4,"XL6WorkAgentText",4,6) @c_pack_field(4,"workspace",4,"c_string") @c_pack_field(4,"prompt",5,"c_string") @c_pack_field(4,"sessionPath",6,"c_string") @c_pack_field(4,"artifacts",7,"c_string") @c_pack_field(4,"model",8,"c_string") @c_pack_field(4,"effort",9,"c_string") @c_result("owned_view") @factory(8,0,_dropAgent) func openWithCallbacks(AgentConfig config, sessions.Session session, WorkError issue, AgentCallbacks callbacks, string workspace, string? systemPrompt=null, string? sessionPath=null, string? artifactDirectory=null, string? model=null, string? reasoningEffort=null, xllm.Client? modelClient=null, ArtifactStore? store=null) as Agent?
+    static extern "xl6WorkAgentWithCallbacksToken" @no_raise @c_const(0) @c_control(1) @c_pack(5,"XL6WorkAgentText",5,6) @c_pack_field(5,"workspace",5,"c_string") @c_pack_field(5,"prompt",6,"c_string") @c_pack_field(5,"sessionPath",7,"c_string") @c_pack_field(5,"artifacts",8,"c_string") @c_pack_field(5,"model",9,"c_string") @c_pack_field(5,"effort",10,"c_string") @c_result("owned_view") @factory(8,0,_dropAgent) func openWithCallbacks(AgentConfig config, sessions.Session session, WorkError issue, CancellationToken token, AgentCallbacks callbacks, string workspace, string? systemPrompt=null, string? sessionPath=null, string? artifactDirectory=null, string? model=null, string? reasoningEffort=null, xllm.Client? modelClient=null, ArtifactStore? store=null) as Agent?
     static extern "xl6WorkAgentCreateWithToken" @no_raise @c_const(0) @c_control(1) @c_pack(4,"XL6WorkAgentText",4,6) @c_pack_field(4,"workspace",4,"c_string") @c_pack_field(4,"prompt",5,"c_string") @c_pack_field(4,"sessionPath",6,"c_string") @c_pack_field(4,"artifacts",7,"c_string") @c_pack_field(4,"model",8,"c_string") @c_pack_field(4,"effort",9,"c_string") @c_result("owned_view") @factory(7,0,_dropAgent) func open(AgentConfig config, sessions.Session session, WorkError issue, CancellationToken token, string workspace, string? systemPrompt=null, string? sessionPath=null, string? artifactDirectory=null, string? model=null, string? reasoningEffort=null, xllm.Client? modelClient=null, ArtifactStore? store=null) as Agent?
     static extern "xl6WorkAgentOpen" @no_raise @c_const(2) @c_control(3) @c_null(8,"xvalue*") @c_pack(5,"XL6WorkAgentPaths",5,3) @c_pack_field(5,"workspace",5,"c_string") @c_pack_field(5,"sessionPath",6,"c_string") @c_pack_field(5,"artifacts",7,"c_string") @c_result("owned_view") @factory(9,0,_dropAgent) func openWithRuntime(Runtime runtime, AgentDefinition definition, AgentOptions options, sessions.Session session, WorkError issue, string workspace, string? sessionPath=null, string? artifactDirectory=null, xllm.Client? modelClient=null, ArtifactStore? store=null) as Agent?
     static extern "xl6WorkObserveBoundAgent" @no_raise @c_const(2) @c_control(3) @c_null(11,"xvalue*") @c_owned_callback(5,-1,"XL6SessionCallbackOwner",0) @c_pack(8,"XL6WorkAgentPaths",6,3) @c_pack_field(8,"workspace",6,"c_string") @c_pack_field(8,"sessionPath",7,"c_string") @c_pack_field(8,"artifacts",8,"c_string") @c_result("owned_view") @factory(12,0,_dropAgent) func openObservedWithRuntime(Runtime runtime, AgentDefinition definition, AgentOptions options, sessions.Session session, WorkError issue, AgentObserver observe, string workspace, string? sessionPath=null, string? artifactDirectory=null, xllm.Client? modelClient=null, ArtifactStore? store=null) as Agent?
     static extern "xl6WorkObserveBoundAgentWithToken" @no_raise @c_const(2) @c_control(3) @c_owned_callback(6,-1,"XL6SessionCallbackOwner",0) @c_pack(9,"XL6WorkAgentPaths",7,3) @c_pack_field(9,"workspace",7,"c_string") @c_pack_field(9,"sessionPath",8,"c_string") @c_pack_field(9,"artifacts",9,"c_string") @c_result("owned_view") @factory(12,0,_dropAgent) func openObservedWithRuntime(Runtime runtime, AgentDefinition definition, AgentOptions options, sessions.Session session, WorkError issue, CancellationToken token, AgentObserver observe, string workspace, string? sessionPath=null, string? artifactDirectory=null, xllm.Client? modelClient=null, ArtifactStore? store=null) as Agent?
+    static extern "xl6WorkBoundWithCallbacks" @no_raise @c_const(2) @c_control(3) @c_null(9,"xvalue*") @c_pack(6,"XL6WorkAgentPaths",6,3) @c_pack_field(6,"workspace",6,"c_string") @c_pack_field(6,"sessionPath",7,"c_string") @c_pack_field(6,"artifacts",8,"c_string") @c_result("owned_view") @factory(10,0,_dropAgent) func openWithRuntimeCallbacks(Runtime runtime, AgentDefinition definition, AgentOptions options, sessions.Session session, WorkError issue, AgentCallbacks callbacks, string workspace, string? sessionPath=null, string? artifactDirectory=null, xllm.Client? modelClient=null, ArtifactStore? store=null) as Agent?
+    static extern "xl6WorkBoundWithCallbacksToken" @no_raise @c_const(2) @c_control(3) @c_pack(7,"XL6WorkAgentPaths",7,3) @c_pack_field(7,"workspace",7,"c_string") @c_pack_field(7,"sessionPath",8,"c_string") @c_pack_field(7,"artifacts",9,"c_string") @c_result("owned_view") @factory(10,0,_dropAgent) func openWithRuntimeCallbacks(Runtime runtime, AgentDefinition definition, AgentOptions options, sessions.Session session, WorkError issue, CancellationToken token, AgentCallbacks callbacks, string workspace, string? sessionPath=null, string? artifactDirectory=null, xllm.Client? modelClient=null, ArtifactStore? store=null) as Agent?
     static extern "xl6WorkAgentOpenWithToken" @no_raise @c_const(2) @c_control(3) @c_pack(6,"XL6WorkAgentPaths",6,3) @c_pack_field(6,"workspace",6,"c_string") @c_pack_field(6,"sessionPath",7,"c_string") @c_pack_field(6,"artifacts",8,"c_string") @c_result("owned_view") @factory(9,0,_dropAgent) func openWithRuntime(Runtime runtime, AgentDefinition definition, AgentOptions options, sessions.Session session, WorkError issue, CancellationToken token, string workspace, string? sessionPath=null, string? artifactDirectory=null, xllm.Client? modelClient=null, ArtifactStore? store=null) as Agent?
     extern "xl6WorkAgentWorkspace" @no_raise @c_const(0) @c_result("cstring") get workspaceRoot() as string
     extern "xl6WorkAgentToolCount" @no_raise @c_const(0) get toolCount() as c_size
