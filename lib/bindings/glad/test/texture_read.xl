@@ -1,0 +1,66 @@
+import glad
+
+func main(...)
+    auto window = glad.Context(32, 32, "Read texture", false)
+    auto gl = window.api()
+    auto texture = glad.Memory(4)
+    auto prior = glad.Memory(4)
+    auto pbo = glad.Memory(4)
+    auto fbo = glad.Memory(4)
+    auto value = glad.Memory(4)
+    bytes top = b"\x01\x02\x03\0\xff\x80\0\x7f"
+    bytes bottom = b"\0\xff\xff\x80\xff\xff\xff\xff"
+    texture.writeUInt(0, window.uploadRgba8(2, 2, top + bottom))
+    gl.glActiveTexture(glad.GL_TEXTURE1)
+    gl.glGenTextures(1, prior.pointer())
+    gl.glBindTexture(glad.GL_TEXTURE_2D, prior.readUInt())
+    gl.glGenBuffers(1, pbo.pointer())
+    gl.glBindBuffer(glad.GL_PIXEL_PACK_BUFFER, pbo.readUInt())
+    gl.glGenFramebuffers(1, fbo.pointer())
+    gl.glBindFramebuffer(glad.GL_READ_FRAMEBUFFER, fbo.readUInt())
+    gl.glReadBuffer(glad.GL_NONE)
+    gl.glPixelStorei(glad.GL_PACK_ALIGNMENT, 8)
+    gl.glPixelStorei(glad.GL_PACK_ROW_LENGTH, 17)
+    gl.glPixelStorei(glad.GL_PACK_SKIP_ROWS, 3)
+    gl.glPixelStorei(glad.GL_PACK_SKIP_PIXELS, 2)
+    gl.glPixelStorei(glad.GL_PACK_IMAGE_HEIGHT, 8)
+    gl.glPixelStorei(glad.GL_PACK_SKIP_IMAGES, 1)
+    assert gl.glGetError() == glad.GL_NO_ERROR
+    auto other = glad.Context(16, 16, "Different window", false)
+    other.clear(0, 0, 1)
+    auto width, height, copy = window.readTextureRgba8(texture.readUInt(), 16)
+    auto w, h, raw = window.readTextureRgba8(texture.readUInt(), 2147483648, 0, false)
+    assert w == 2 and h == 2 and width == 2 and height == 2
+    gl.glGetIntegerv(glad.GL_TEXTURE_BINDING_2D, value.pointer())
+    assert value.readUInt() == prior.readUInt()
+    gl.glGetIntegerv(glad.GL_ACTIVE_TEXTURE, value.pointer())
+    assert value.readUInt() == glad.GL_TEXTURE1
+    gl.glGetIntegerv(glad.GL_READ_FRAMEBUFFER_BINDING, value.pointer())
+    assert value.readUInt() == fbo.readUInt()
+    gl.glGetIntegerv(glad.GL_READ_BUFFER, value.pointer())
+    assert value.readUInt() == glad.GL_NONE
+    gl.glGetIntegerv(glad.GL_PIXEL_PACK_BUFFER_BINDING, value.pointer())
+    assert value.readUInt() == pbo.readUInt()
+    gl.glGetIntegerv(glad.GL_PACK_ALIGNMENT, value.pointer())
+    assert value.readInt() == 8
+    gl.glGetIntegerv(glad.GL_PACK_ROW_LENGTH, value.pointer())
+    assert value.readInt() == 17
+    gl.glGetIntegerv(glad.GL_PACK_SKIP_PIXELS, value.pointer())
+    assert value.readInt() == 2
+    gl.glGetIntegerv(glad.GL_PACK_SKIP_ROWS, value.pointer())
+    assert value.readInt() == 3
+    gl.glGetIntegerv(glad.GL_PACK_IMAGE_HEIGHT, value.pointer())
+    assert value.readInt() == 8
+    gl.glGetIntegerv(glad.GL_PACK_SKIP_IMAGES, value.pointer())
+    assert value.readInt() == 1
+    gl.glDeleteTextures(1, texture.pointer())
+    gl.glDeleteTextures(1, prior.pointer())
+    gl.glDeleteBuffers(1, pbo.pointer())
+    gl.glDeleteFramebuffers(1, fbo.pointer())
+    assert gl.glGetError() == glad.GL_NO_ERROR
+    window.close()
+    assert other.readBackRgba8(0, 0, 1, 1, 4) == b"\0\0\xff\xff"
+    other.close()
+    assert copy == top + bottom and raw == bottom + top
+    println("GLAD retained texture readback and pack state ok")
+end

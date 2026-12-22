@@ -89,10 +89,11 @@ static void *allocate(size_t n, size_t size)
 
 static GLenum error;
 static GLint fbo, source, pack;
-static GLint values[5];
+static GLint values[7];
 static int reads;
 static const GLenum params[] = { GL_PACK_ALIGNMENT, GL_PACK_ROW_LENGTH, GL_PACK_SKIP_ROWS,
-                                 GL_PACK_SKIP_PIXELS, GL_PACK_INVERT_MESA };
+                                 GL_PACK_SKIP_PIXELS, GL_PACK_IMAGE_HEIGHT, GL_PACK_SKIP_IMAGES,
+                                 GL_PACK_INVERT_MESA };
 
 static GLenum GLAD_API_PTR take_error(void)
 {
@@ -109,7 +110,7 @@ static void GLAD_API_PTR get_integer(GLenum key, GLint *value)
         assert(fbo == 0);
         *value = source;
     } else {
-        for (int i = 0; i < 5; ++i)
+        for (int i = 0; i < 7; ++i)
             if (key == params[i]) { *value = values[i]; return; }
         assert(0);
     }
@@ -135,7 +136,7 @@ static void GLAD_API_PTR set_source(GLenum value)
 
 static void GLAD_API_PTR pixel_store(GLenum key, GLint value)
 {
-    for (int i = 0; i < 5; ++i)
+    for (int i = 0; i < 7; ++i)
         if (key == params[i]) { values[i] = value; return; }
     assert(0);
 }
@@ -146,7 +147,7 @@ static void GLAD_API_PTR read_pixels(GLint x, GLint y, GLsizei w, GLsizei h,
     assert(x == 1 && y == 2 && w == 1 && h == 2 && ptr);
     assert(format == GL_RGBA && type == GL_UNSIGNED_BYTE);
     assert(!fbo && !pack && source == GL_BACK && values[0] == 1);
-    for (int i = 1; i < 5; ++i) assert(!values[i]);
+    for (int i = 1; i < 7; ++i) assert(!values[i]);
     if (++reads == 1) error = GL_INVALID_OPERATION;
     else memcpy(ptr, "abcdEFGH", 8);
 }
@@ -161,7 +162,7 @@ static void check_capture(xl_gl_context *c)
     gl->ReadBuffer = set_source;
     gl->PixelStorei = pixel_store;
     gl->ReadPixels = read_pixels;
-    const GLint original[] = {8, 99, 3, 2, 1};
+    const GLint original[] = {8, 99, 3, 2, 21, 7, 1};
     fbo = 10; source = GL_FRONT; pack = 20;
     memcpy(values, original, sizeof(values));
     void *pixels = c;
@@ -278,6 +279,64 @@ static void check_upload(xl_gl_context *c)
     }
 }
 
+static int read_mode, texture_reads;
+static GLboolean GLAD_API_PTR is_texture(GLuint value) { return value == 77; }
+
+static void GLAD_API_PTR texture_query(GLenum key, GLint *out)
+{
+    if (key == GL_TEXTURE_BINDING_2D) *out = texture;
+    else get_integer(key, out);
+}
+
+static void GLAD_API_PTR texture_size(GLenum key, GLint level, GLenum field, GLint *out)
+{
+    assert(key == GL_TEXTURE_2D && level == 1 && texture == 77);
+    if (read_mode == 1) error = GL_INVALID_OPERATION;
+    if (field == GL_TEXTURE_WIDTH) *out = read_mode == 2 ? INT_MAX : 1;
+    else if (field == GL_TEXTURE_HEIGHT) *out = 2;
+    else {
+        assert(field == GL_TEXTURE_INTERNAL_FORMAT);
+        *out = read_mode == 3 ? GL_R8 : GL_RGBA8;
+    }
+}
+
+static void GLAD_API_PTR texture_data(GLenum target, GLint level, GLenum format, GLenum type, void *out)
+{
+    assert(target == GL_TEXTURE_2D && texture == 77 && level == 1);
+    assert(format == GL_RGBA && type == GL_UNSIGNED_BYTE && out && !pack);
+    assert(fbo == 10 && source == GL_FRONT && values[0] == 1);
+    for (int i = 1; i < 7; ++i) assert(!values[i]);
+    ++texture_reads;
+    if (read_mode == 5) error = GL_INVALID_OPERATION;
+    else memcpy(out, "abcdEFGH", 8);
+}
+
+static void check_texture_read(xl_gl_context *c)
+{
+    GladGLContext *gl = &c->gl;
+    gl->IsTexture = is_texture;
+    gl->GetIntegerv = texture_query;
+    gl->GetTexLevelParameteriv = texture_size;
+    gl->GetTexImage = texture_data;
+    gl->BindBuffer = bind_buffer;
+    gl->PixelStorei = pixel_store;
+    const GLint original[] = {8, 99, 3, 2, 21, 7, 1};
+    int w = 1, h = 2;
+    void *pixels = c;
+    assert(xl_gl_read_texture_rgba(c, 17, 1, 8, 1, &w, &h, &pixels) == -1);
+    const int results[] = {-3, -3, -1, -1, 0, -3, 1};
+    for (read_mode = 0; read_mode < 7; ++read_mode) {
+        fail_bind = read_mode == 0;
+        fail_after = read_mode == 4;
+        assert(xl_gl_read_texture_rgba(c, 77, 1, 8, 1, &w, &h, &pixels) == results[read_mode]);
+        assert(texture == 9 && pack == 20 && fbo == 10 && source == GL_FRONT);
+        assert(!error && !fail_after && !memcmp(values, original, sizeof(values)));
+        if (read_mode < 6) assert(!pixels && !w && !h);
+    }
+    assert(texture_reads == 2 && pixels && w == 1 && h == 2 && !memcmp(pixels, "EFGHabcd", 8));
+    free(pixels);
+}
+
 static atomic_int phase;
 static GLDEBUGPROC delayed;
 static const void *delayed_user;
@@ -304,6 +363,7 @@ int main(void)
     xl_gl_context c = {.window = &window};
     check_capture(&c);
     check_upload(&c);
+    check_texture_read(&c);
     c.gl.DebugMessageCallback = install;
     c.gl.GetPointerv = get_pointer;
     c.gl.IsEnabled = state;
@@ -356,6 +416,6 @@ int main(void)
     install(receive_debug, &other);
     xl_gl_debug_stop(&c);
     assert(cookie == &other && !queues && !c.debug);
-    puts("GLAD capture, texture rollback and late debug notifications ok");
+    puts("GLAD capture, texture upload and read recovery, late debug notifications ok");
     return 0;
 }

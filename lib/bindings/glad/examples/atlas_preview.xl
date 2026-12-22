@@ -1,0 +1,24 @@
+import glad
+
+// Make a two-pixel preview of an uploaded shelf strip. Ask for mip level
+// one directly so the transfer fits an eight-byte thumbnail budget.
+func main(...)
+    auto window = glad.Context(24, 24, "Shelf preview", false)
+    auto gl = window.api()
+    bytes full = b"\0\xff\0\xff"
+    bytes empty = b"\xff\0\0\xff"
+    bytes row = full + full + empty + empty
+    auto image = glad.Memory(4)
+    try
+        image.writeUInt(0, window.uploadRgba8(4, 2, row + row))
+        gl.glBindTexture(glad.GL_TEXTURE_2D, image.readUInt())
+        gl.glGenerateMipmap(glad.GL_TEXTURE_2D)
+        gl.glBindTexture(glad.GL_TEXTURE_2D, 0)
+        auto width, height, icons = window.readTextureRgba8(image.readUInt(), 8, 1)
+        assert width == 2 and height == 1 and icons == full + empty
+        println("Shelf preview", width, "bins,", icons.length, "bytes")
+    finally
+        gl.glDeleteTextures(1, image.pointer())
+        window.close()
+    end
+end

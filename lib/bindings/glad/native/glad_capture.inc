@@ -6,55 +6,49 @@ XL_EXPORT void xl_gl_framebuffer_size(void *handle, int *width, int *height)
     glfwGetFramebufferSize(context->window, width, height);
 }
 
-/* A read from a window must not use the application's read FBO, pack buffer,
- * offsets or row stride. GL_READ_BUFFER belongs to the bound framebuffer. */
-XL_EXPORT int xl_gl_back_rgba(void *handle, int x, int y, int width, int height,
-                              int top_down, void **pixels)
+/* A negative level selects the default back buffer. A texture read leaves
+ * the read framebuffer and its GL_READ_BUFFER setting untouched. */
+static int read_rgba_pixels(GladGLContext *gl, int level, int x, int y,
+                            int width, int height, int top_down, void **pixels)
 {
-    if (!pixels) return -1;
-    *pixels = NULL;
-    if (!handle || x < 0 || y < 0 || width < 1 || height < 1 || width > INT_MAX / 4 / height)
-        return -1;
-    int fb_width = 0, fb_height = 0;
-    xl_gl_framebuffer_size(handle, &fb_width, &fb_height);
-    if (width > fb_width || height > fb_height || x > fb_width - width || y > fb_height - height)
-        return -1;
-
-    GladGLContext *gl = xl_gl_table(handle);
-    if (!gl) return -3;
-    if (gl->GetError() != GL_NO_ERROR) return -2;
     size_t stride = (size_t)width * 4;
     unsigned char *dst = calloc((size_t)height, stride);
     if (!dst) return 0;
 
     GLint fbo = 0, buffer = 0, source = 0;
     const GLenum keys[] = {GL_PACK_ALIGNMENT, GL_PACK_ROW_LENGTH, GL_PACK_SKIP_ROWS,
-                           GL_PACK_SKIP_PIXELS, 0x8758 /* GL_PACK_INVERT_MESA */};
-    GLint saved[5] = {0};
-    const GLint tight[] = {1, 0, 0, 0, 0};
-    int count = glfwExtensionSupported("GL_MESA_pack_invert") ? 5 : 4;
-    gl->GetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &fbo);
+                           GL_PACK_SKIP_PIXELS, GL_PACK_IMAGE_HEIGHT, GL_PACK_SKIP_IMAGES,
+                           0x8758 /* GL_PACK_INVERT_MESA */};
+    GLint saved[7] = {0};
+    const GLint tight[] = {1, 0, 0, 0, 0, 0, 0};
+    int count = glfwExtensionSupported("GL_MESA_pack_invert") ? 7 : 6;
+    if (level < 0) gl->GetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &fbo);
     gl->GetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &buffer);
     for (int i = 0; i < count; ++i) gl->GetIntegerv(keys[i], &saved[i]);
     if (gl->GetError() != GL_NO_ERROR) {
         free(dst);
         return -3;
     }
-    if (fbo) gl->BindFramebuffer(GL_READ_FRAMEBUFFER, 0);
-    gl->GetIntegerv(GL_READ_BUFFER, &source);
-    gl->ReadBuffer(GL_BACK);
+    if (level < 0) {
+        if (fbo) gl->BindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+        gl->GetIntegerv(GL_READ_BUFFER, &source);
+        gl->ReadBuffer(GL_BACK);
+    }
     if (buffer) gl->BindBuffer(GL_PIXEL_PACK_BUFFER, 0);
     for (int i = 0; i < count; ++i)
         if (saved[i] != tight[i]) gl->PixelStorei(keys[i], tight[i]);
     GLenum error = gl->GetError();
     if (error == GL_NO_ERROR) {
-        gl->ReadPixels(x, y, width, height, GL_RGBA, GL_UNSIGNED_BYTE, dst);
+        if (level < 0)
+            gl->ReadPixels(x, y, width, height, GL_RGBA, GL_UNSIGNED_BYTE, dst);
+        else
+            gl->GetTexImage(GL_TEXTURE_2D, level, GL_RGBA, GL_UNSIGNED_BYTE, dst);
         error = gl->GetError();
     }
     for (int i = 0; i < count; ++i)
         if (saved[i] != tight[i]) gl->PixelStorei(keys[i], saved[i]);
     if (buffer) gl->BindBuffer(GL_PIXEL_PACK_BUFFER, (GLuint)buffer);
-    gl->ReadBuffer((GLenum)source);
+    if (level < 0) gl->ReadBuffer((GLenum)source);
     if (fbo) gl->BindFramebuffer(GL_READ_FRAMEBUFFER, (GLuint)fbo);
     if (gl->GetError() != GL_NO_ERROR || error != GL_NO_ERROR) {
         free(dst);
@@ -74,6 +68,66 @@ XL_EXPORT int xl_gl_back_rgba(void *handle, int x, int y, int width, int height,
     }
     *pixels = dst;
     return 1;
+}
+
+/* A read from a window must not use the application's read FBO, pack buffer,
+ * offsets or row stride. GL_READ_BUFFER belongs to the bound framebuffer. */
+XL_EXPORT int xl_gl_back_rgba(void *handle, int x, int y, int width, int height,
+                              int top_down, void **pixels)
+{
+    if (!pixels) return -1;
+    *pixels = NULL;
+    if (!handle || x < 0 || y < 0 || width < 1 || height < 1 || width > INT_MAX / 4 / height)
+        return -1;
+    int fb_width = 0, fb_height = 0;
+    xl_gl_framebuffer_size(handle, &fb_width, &fb_height);
+    if (width > fb_width || height > fb_height || x > fb_width - width || y > fb_height - height)
+        return -1;
+
+    GladGLContext *gl = xl_gl_table(handle);
+    if (!gl) return -3;
+    if (gl->GetError() != GL_NO_ERROR) return -2;
+    return read_rgba_pixels(gl, -1, x, y, width, height, top_down, pixels);
+}
+
+XL_EXPORT int xl_gl_read_texture_rgba(void *handle, unsigned int texture, int level, int budget, int top_down,
+                                       int *width, int *height, void **pixels)
+{
+    if (!width || !height || !pixels) return -1;
+    *pixels = NULL;
+    *width = *height = 0;
+    if (!handle || !texture || level < 0 || level > 30 || budget < 4) return -1;
+    GladGLContext *gl = xl_gl_table(handle);
+    if (!gl) return -3;
+    if (gl->GetError() != GL_NO_ERROR) return -2;
+
+    GLint bound = 0, w = 0, h = 0, format = 0;
+    gl->GetIntegerv(GL_TEXTURE_BINDING_2D, &bound);
+    GLboolean valid = gl->IsTexture(texture);
+    if (gl->GetError() != GL_NO_ERROR) return -3;
+    if (!valid) return -1;
+    /* Checking the name before binding prevents creating a new texture.
+     * A name of the wrong target fails to bind and leaves the old binding. */
+    gl->BindTexture(GL_TEXTURE_2D, texture);
+    if (gl->GetError() != GL_NO_ERROR) return -3;
+    gl->GetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_WIDTH, &w);
+    gl->GetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_HEIGHT, &h);
+    gl->GetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_INTERNAL_FORMAT, &format);
+    int status;
+    if (gl->GetError() != GL_NO_ERROR) status = -3;
+    else if (w < 1 || h < 1 || w > budget / 4 / h || format != GL_RGBA8) status = -1;
+    else status = read_rgba_pixels(gl, level, 0, 0, w, h, top_down, pixels);
+    gl->BindTexture(GL_TEXTURE_2D, (GLuint)bound);
+    if (gl->GetError() != GL_NO_ERROR) {
+        free(*pixels);
+        *pixels = NULL;
+        return -3;
+    }
+    if (status == 1) {
+        *width = w;
+        *height = h;
+    }
+    return status;
 }
 
 /* Source memory belongs to xlang. Force client-memory unpacking even when

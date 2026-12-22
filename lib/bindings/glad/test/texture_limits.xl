@@ -1,0 +1,63 @@
+import glad
+
+func reject(glad.Context window, c_uint texture, int limit, int level=0)
+    bool refused = false
+    try
+        window.readTextureRgba8(texture, limit, level)
+    catch ValueError
+        refused = true
+    end
+    assert refused
+end
+
+func main(...)
+    auto window = glad.Context(24, 24, "Texture errors", false)
+    auto gl = window.api()
+    auto name = glad.Memory(4)
+    auto value = glad.Memory(4)
+    auto image = window.uploadRgba8(2, 1, b"\x12\x34\x56\x78ABCD")
+    name.writeUInt(0, image)
+    reject(window, 0, 4)
+    reject(window, image, 3)
+    reject(window, image, 7)
+    reject(window, image, 8, -1)
+    reject(window, image, 8, 1)
+    reject(window, image, 8, 2147483648)
+    gl.glGetIntegerv(glad.GL_TEXTURE_BINDING_2D, value.pointer())
+    assert value.readUInt() == 0
+    gl.glPixelStorei(glad.GL_PACK_ALIGNMENT, 3)
+    int errors = 0
+    try
+        window.readTextureRgba8(image, 4)
+    catch RuntimeError
+        errors += 1
+    end
+    assert errors == 1 and gl.glGetError() == glad.GL_NO_ERROR
+    auto w, h, sample = window.readTextureRgba8(image, 8)
+    assert w == 2 and h == 1 and sample == b"\x12\x34\x56\x78ABCD"
+    gl.glDeleteTextures(1, name.pointer())
+    reject(window, image, 4)
+    gl.glGenTextures(1, name.pointer())
+    gl.glBindTexture(glad.GL_TEXTURE_2D, name.readUInt())
+    gl.glTexImage2D(glad.GL_TEXTURE_2D, 0, c_int(glad.GL_R8), 1, 1, 0, glad.GL_RED, glad.GL_UNSIGNED_BYTE, glad.bufferOffset(0))
+    assert gl.glGetError() == glad.GL_NO_ERROR
+    reject(window, name.readUInt(), 4)
+    gl.glDeleteTextures(1, name.pointer())
+    gl.glGenTextures(1, name.pointer())
+    gl.glBindTexture(glad.GL_TEXTURE_CUBE_MAP, name.readUInt())
+    try
+        window.readTextureRgba8(name.readUInt(), 4)
+    catch RuntimeError
+        errors += 1
+    end
+    gl.glDeleteTextures(1, name.pointer())
+    assert gl.glGetError() == glad.GL_NO_ERROR
+    window.close()
+    try
+        window.readTextureRgba8(image, 4)
+    catch RuntimeError
+        errors += 1
+    end
+    assert errors == 3
+    println("GLAD texture levels limits and recovery ok")
+end

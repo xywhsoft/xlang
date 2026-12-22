@@ -13,6 +13,8 @@ void xl_gl_write(void *destination, const char *bytes, size_t length);
 void xl_gl_framebuffer_size(void *handle, int *width, int *height);
 int xl_gl_texture_rgba(void *handle, int width, int height, int stride, int top_down,
                        const uint8_t *data, size_t length, unsigned int *texture);
+int xl_gl_read_texture_rgba(void *handle, unsigned int texture, int level, int budget, int top_down,
+                            int *width, int *height, void **pixels);
 int xl_gl_back_rgba(void *handle, int x, int y, int width, int height, int top_down, void **pixels);
 
 int xl_gl_debug_start(void *handle, int capacity, int width, int synchronous);

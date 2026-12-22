@@ -156,6 +156,25 @@ Keep that window alive and current while using the address.
   进入前请检查并清空已有的 OpenGL 错误。检测到旧错误时方法会读取一个错误、
   中止上传并抛出 `RuntimeError`。内存分配或驱动操作失败也会抛出 `RuntimeError`。
 
+## 按预算读取纹理层级
+
+[货架缩略图](examples/atlas_preview.xl)先上传四列两行的货位图，再让 OpenGL
+生成较小的纹理层级。读取第一级只需要 8 字节。范例核对左右两个色块和实际尺寸，
+输出 `Shelf preview 2 bins, 8 bytes`。需要能创建 OpenGL 3.3 上下文的桌面环境。
+
+`window.readTextureRgba8(texture, maxBytes, level=0, topDown=true)` 在窗口所属上下文
+中借用一个已定义的 `GL_TEXTURE_2D` 纹理。它从驱动查询指定层级的宽、高和内部格式，
+接受 `GL_RGBA8`，返回宽、高和独立的紧密排列像素副本。默认从顶行开始，传入
+`topDown=false` 可保留原始行序。销毁纹理或关闭窗口后仍可使用该副本。
+调用期间请保持纹理定义和上下文有效。兼容模式下请保留默认像素传输设置。
+
+- `maxBytes` 是单份像素数据的字节上限，最大为 2147483647。将原生缓冲复制为 `bytes` 时会短暂同时持有两份像素数据。无效名称、
+  未定义的层级、不符合要求的格式和预算不足会抛出 `ValueError`。
+- 绑定目标错误、分配失败和驱动错误会抛出 `RuntimeError`。请事先处理已有的
+  OpenGL 错误。发现旧错误时会读取一个错误并中止读取。
+- 读取不依赖当前帧缓冲。方法保持纹理单元不变，恢复二维纹理绑定、打包缓冲、
+  对齐、行长度、图像高度、行列和图像偏移，以及驱动支持的 MESA 行反转设置。
+
 ## 读取窗口图像
 
 [标签预览](examples/label_preview.xl)先画出十段黑白条纹，再截取一行，逐像素核对扫描结果。窗口可以隐藏，仍需要可用的 OpenGL 显示环境。

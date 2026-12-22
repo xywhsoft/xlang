@@ -570,6 +570,10 @@ def main():
             cases.update({'test/program_build.xl': 'GLAD linked program ownership ok',
                           'test/program_errors.xl': 'GLAD shader diagnostics and link recovery ok',
                           'examples/program_reload.xl': 'Previous shader retained, status light green'})
+        if 'test/texture_read.xl' in metadata['coverage']['tests']:
+            cases.update({'test/texture_read.xl': 'GLAD retained texture readback and pack state ok',
+                          'test/texture_limits.xl': 'GLAD texture levels limits and recovery ok',
+                          'examples/atlas_preview.xl': 'Shelf preview 2 bins, 8 bytes'})
         if 'test/upload_rgba.xl' in metadata['coverage']['tests']:
             cases.update({'test/upload_rgba.xl': 'GLAD texture upload and unpack state ok',
                           'test/upload_errors.xl': 'GLAD texture size checks and recovery ok',
