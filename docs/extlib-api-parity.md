@@ -128,7 +128,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 875 个、Linux x64 有 873 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 891 个、Linux x64 有 889 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -139,7 +139,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | YAML | [2.39.0](../dev/release-materials/provenance/extlib-api-parity-yaml-node-diagnostic-20261222.json) | 124 | 124 |
 | LevelDB | [2.18.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-env-factories-20261221.json) | 40 | 40 |
 | MongoDB | [2.27.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-field-conversions-20261222.json) | 105 | 105 |
-| MySQL | [2.19.1](../dev/release-materials/provenance/extlib-api-parity-mysql-charset-conversion-20261221.json) | 72 | 72 |
+| MySQL | [2.25.1](../dev/release-materials/provenance/extlib-api-parity-mysql-timeout-abi-20261222.json) | 88 | 88 |
 | PostgreSQL | [2.16.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-pipeline-20261221.json) | 40 | 40 |
 | RabbitMQ | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-tcp-ownership-20261221.json) | 48 | 48 |
 | RocksDB | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-events-20261220.json) | 70 | 68 |
@@ -698,6 +698,14 @@ Windows 使用 Radeon RX 5700，Linux 在 Xvfb 下使用 Mesa llvmpipe 软件渲
 [独立 ABI 测试](../tools/check_glad_api.py) 用临时测试库对照上游函数指针类型，逐一验证 344 个方法、
 1,066 个参数位置、返回值和 830 个常量。尚未逐个验证所有命令的实际渲染效果、其他生成配置、
 扩展组合、分配失败和裸指针生命周期。
+
+## MySQL 2.25.1 修正异步等待秒数的 Linux 声明
+
+本版包含 2.25.0 的 [装箱计划](../lib/bindings/mysql/examples/carton_plan.xl)，用异步文本查询逐行读出订单，按箱规向上取整。同步和异步的 `queryText` 均在发送前检查内嵌零字节，原 `query` 保留显式长度。
+
+Linux 2.24.0 在 `async_metrics.xl` 被编译器拒绝。交叉编译复现了旧超时声明在 Windows 通过、Linux 失败的差别，统一为 `int64_t` 后两端都能通过。另给三项异步指标增加签名检查。[双端各 88 项验收](../dev/release-materials/provenance/extlib-api-parity-mysql-timeout-abi-20261222.json)包括多组结果错误和流式读取，MariaDB 另测 21 项。
+
+本次验收还覆盖驱动信息与连接流量、按固定行距批量写入、中断异步操作并关闭连接、分批读取装运单和驱动输入状态、检查当前会话是否可见、用文本查询按箱规逐行生成装箱计划。这些用例在 2.25.1 的完整套件中运行，中间版本没有单独计入双平台验收。
 
 ## MySQL 2.19.1 转换字符集和按会话转义
 
