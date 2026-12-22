@@ -5170,3 +5170,9 @@ python tools/check_xrt_evidence.py --kit kit --abi abi.json --surfaces paths.jso
 新增 11 个[独立范例](../lib/bindings/ximap/README.md)，均使用本机合成数据。[搜索与标志](../lib/bindings/ximap/examples/search_local_flags.xl)区分 UID 与序号。[分段读取](../lib/bindings/ximap/examples/read_local_literal.xl)展示如何处理零字节、非 UTF-8 数据与续行。[邮件头](../lib/bindings/ximap/examples/stream_local_header.xl)对照一次性读取与回调。另有目录操作、追加、继续提示、能力刷新和[压缩连接](../lib/bindings/ximap/examples/compress_local_session.xl)。
 
 [Windows x64 验收](../dev/release-materials/provenance/xrt-imap-local-lessons-20261222.json)包括 28 个范例、26 个测试和原生绑定拒绝检查，共 218 次 JIT、217 次独立运行、216 次会话适配代码选择核对，另有 4 次共享模块调用及卸载和 39 项工具测试。此批尚待 Linux 复验。本包范例实测触达的公开函数由 51 个增至 101 个，包含库内转调。
+
+## 2026-12-22 803 个程序版本的接口与调用复核
+
+[Windows x64 分包明细](../dev/release-materials/provenance/xrt-api-803-20261222.json)取自 `ae3a945ec`，包括 XJWT 和 XOAUTH2 新课，早于后续的目录和邮件课程。25 包的 3,331 个公开函数均已核对声明、ABI 和静态路径，另核对 3,032 个语言常量。静态路径中 3,275 个为直接或适配入口，9 个为等效实现，4 个共用入口，43 个由宿主提供。
+
+排除 XACME 的 8 个宿主程序后，795 个范例在计数版提供方上运行。2,362 个公开函数在所属包的范例中执行，112 个只在其他包范例中执行，812 个计数为零，45 个没有独立计数器。计数包含库内调用，未覆盖的行为、失败分支、分配及生命周期仍需各自的专项测试。

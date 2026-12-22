@@ -1,0 +1,223 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {},
+  "runnerSha256": {
+    "tools/check_xrt_evidence.py": "ce064ea2aed7fbf16fb2fd73a3f9ce97bd5fb4d2e296436bedead6f5cfed7724",
+    "tools/test_check_xrt_evidence.py": "9abf46676fc8d3c23755833d1afcb28ed46f13123b0589cc47832cbb2f48cbcb"
+  },
+  "packageSourceRevision": "ae3a945ec",
+  "windows": {
+    "toolchain": {
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "15c9bb91f1357d788da331f7a81f1a6e895b3ea07abe258005c1cf41b9678b0b"
+    },
+    "programs": 803,
+    "abi": {
+      "aliases": 160,
+      "callbackFields": 87,
+      "callbacks": 117,
+      "enumerators": 2344,
+      "fields": 5204,
+      "functions": 3331,
+      "inline": 42,
+      "macros": 691,
+      "records": 1166
+    },
+    "languageConstants": {
+      "functionMacros": 3,
+      "matched": 3032,
+      "missing": 0,
+      "otherExports": 271
+    },
+    "staticAudit": {
+      "declared": 3331,
+      "equivalent": 9,
+      "paths": 3275,
+      "resident": 43,
+      "shared": 4,
+      "untraced": 0
+    },
+    "replayed": {
+      "declared": 3331,
+      "noCounter": 45,
+      "otherExamplesOnly": 112,
+      "ownExamples": 2362,
+      "programs": 795,
+      "zero": 812
+    },
+    "byPackage": {
+      "xacme": {
+        "functions": 43,
+        "programs": 8,
+        "noCounter": 43
+      },
+      "xcron": {
+        "functions": 16,
+        "programs": 12,
+        "ownExamples": 16
+      },
+      "xhttp": {
+        "functions": 719,
+        "programs": 90,
+        "ownExamples": 390,
+        "zero": 246,
+        "otherExamplesOnly": 83
+      },
+      "xhttp-client": {
+        "functions": 87,
+        "programs": 13,
+        "ownExamples": 55,
+        "zero": 32
+      },
+      "xhttp-policy": {
+        "functions": 135,
+        "programs": 25,
+        "ownExamples": 100,
+        "zero": 20,
+        "otherExamplesOnly": 15
+      },
+      "xhttp-server": {
+        "functions": 141,
+        "programs": 50,
+        "ownExamples": 98,
+        "zero": 42,
+        "otherExamplesOnly": 1
+      },
+      "ximap": {
+        "functions": 101,
+        "programs": 17,
+        "ownExamples": 51,
+        "zero": 50
+      },
+      "xjwt": {
+        "functions": 24,
+        "programs": 10,
+        "ownExamples": 20,
+        "zero": 4
+      },
+      "xllm": {
+        "functions": 71,
+        "programs": 51,
+        "ownExamples": 71
+      },
+      "xllm-session": {
+        "functions": 99,
+        "programs": 61,
+        "ownExamples": 97,
+        "noCounter": 2
+      },
+      "xmail": {
+        "functions": 89,
+        "programs": 26,
+        "ownExamples": 89
+      },
+      "xmqtt": {
+        "functions": 228,
+        "programs": 44,
+        "ownExamples": 160,
+        "zero": 68
+      },
+      "xoauth2": {
+        "functions": 27,
+        "programs": 11,
+        "ownExamples": 26,
+        "zero": 1
+      },
+      "xpop3": {
+        "functions": 47,
+        "programs": 8,
+        "ownExamples": 18,
+        "zero": 29
+      },
+      "xredis": {
+        "functions": 215,
+        "programs": 40,
+        "zero": 54,
+        "ownExamples": 161
+      },
+      "xrpc": {
+        "functions": 63,
+        "programs": 21,
+        "ownExamples": 63
+      },
+      "xrudp": {
+        "functions": 220,
+        "programs": 35,
+        "ownExamples": 163,
+        "zero": 57
+      },
+      "xsmtp": {
+        "functions": 43,
+        "programs": 8,
+        "ownExamples": 21,
+        "zero": 22
+      },
+      "xssh": {
+        "functions": 586,
+        "programs": 146,
+        "zero": 116,
+        "ownExamples": 470
+      },
+      "xtp": {
+        "functions": 42,
+        "programs": 27,
+        "ownExamples": 42
+      },
+      "xwork": {
+        "functions": 198,
+        "programs": 71,
+        "zero": 37,
+        "ownExamples": 161
+      },
+      "xws": {
+        "functions": 68,
+        "programs": 8,
+        "ownExamples": 21,
+        "zero": 34,
+        "otherExamplesOnly": 13
+      },
+      "xws-client": {
+        "functions": 17,
+        "programs": 7,
+        "ownExamples": 17
+      },
+      "xws-group": {
+        "functions": 38,
+        "programs": 7,
+        "ownExamples": 38
+      },
+      "xws-server": {
+        "functions": 14,
+        "programs": 7,
+        "ownExamples": 14
+      }
+    },
+    "tests": 36
+  },
+  "scope": "Windows x64. All declared functions joined by identity with constant checks, ABI probes and static routes. Dynamic JIT counts from separately instrumented providers include indirect calls. No counter for resident XACME and two shared estimates. Not release or behavior coverage.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "inventory324/abi1.json": "8de90c837acaae1d5af3262e386960daa3fcb936974c91bdb4c19781f281ccce",
+    "inventory324/abi1.log": "b7ecfdf1a95f81af119afc5fca4056047a9c7138840811f929517997f86b482c",
+    "inventory324/build1.log": "ce1f520f3a9a7d5045ce88b296b1c9a7eac7e91298f2f6df8af7c39d1093d6a0",
+    "inventory324/evidence1.json": "70d1d87187dafea81c5238d86f9913749e5f5b660c2b715bc313afc1286dd25c",
+    "inventory324/evidence1.log": "beb8f28d7d889e01bca095d9e0502bf75ae5a331f1aa1c0766ccc4800c17d978",
+    "inventory324/hit1.log": "109b156731110e670dda22bc2fbc589094db1d3090634e328fcd4f88806f67b4",
+    "inventory324/hits1/report.json": "7468a6617aa96d2172ced410aa11447a7946e6f8aa6d3ab5b7486a014b940469",
+    "inventory324/instrumented1/providers.json": "c0aee1c94aa991819e1e9ebedcf32b1d6a565f08ac0556227eb5dcd68d0c3ce1",
+    "inventory324/kit1/report.json": "7c174448e4e381b5060407b87116d47bd88135ab96f74291f77a83ab30692673",
+    "inventory324/kit1.log": "903dd2c31a3a3af68d2db407f10b8cd05dfebc9c8a21599e07a9ccf81033fe8c",
+    "inventory324/paths1.json": "c00dc4f5ec5ef81daf17ad051b506d8fce566d28604aefaf4aac0e2f3bb107bd",
+    "inventory324/paths1.log": "f1a5fc4444c769c5ff8fd22d3ab5c08e7c04174684e8060f59d806a54d80e29e",
+    "inventory324/units1.log": "f0f7ace010239102675a5063f32493ac3681b7f671042d026e469bd13211286a"
+  }
+}
