@@ -281,7 +281,9 @@ def main():
         raise ValueError(f'Jieba bridge exports differ: {sorted(exports ^ (names | legacy))}')
     cases = ['examples/cut.xl', *meta['coverage']['tests']]
     # Match the exact parser used by each generation of the package.
-    if 'test/dictionary_refresh.xl' in cases:
+    if 'test/separators.xl' in cases:
+        sdk_digest = 'faa75dcfee12ea2678440f64cb64f6027824b284ebe5452c4623c4104fd24487'
+    elif 'test/dictionary_refresh.xl' in cases:
         sdk_digest = 'd4ba3fc15fef83af6d86b9d4b525370c907701ca46b826a448c59bdd1ed579ca'
     elif 'test/trie_prune.xl' in cases:
         sdk_digest = 'ed20d3fc02e783743232810b69d80f58210c3a0269fa7964ce203e5b3db2b768'

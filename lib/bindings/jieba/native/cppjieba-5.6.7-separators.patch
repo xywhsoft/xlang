@@ -1,0 +1,41 @@
+--- a/include/cppjieba/SegmentBase.hpp
++++ b/include/cppjieba/SegmentBase.hpp
+@@ -26 +26,11 @@
+-    symbols_.clear();
++    unordered_set<Rune> pending;
++    if (!BuildSeparators(s, pending)) {
++      return false;
++    }
++    symbols_.swap(pending);
++    return true;
++  }
++
++ private:
++  friend class Jieba;
++  static bool BuildSeparators(const string& s, unordered_set<Rune>& pending) {
+@@ -33 +43 @@
+-      if (!symbols_.insert(runes[i].rune).second) {
++      if (!pending.insert(runes[i].rune).second) {
+--- a/include/cppjieba/Jieba.hpp
++++ b/include/cppjieba/Jieba.hpp
+@@ -91,6 +91,14 @@
+-    //TODO
+-    mp_seg_.ResetSeparators(s);
+-    hmm_seg_.ResetSeparators(s);
+-    mix_seg_.ResetSeparators(s);
+-    full_seg_.ResetSeparators(s);
+-    query_seg_.ResetSeparators(s);
++    // Build all five sets before changing any of the active segmenters.
++    SegmentBase* segments[] = { &mp_seg_, &hmm_seg_, &mix_seg_, &full_seg_, &query_seg_ };
++    const size_t count = sizeof(segments) / sizeof(segments[0]);
++    unordered_set<Rune> pending[count];
++    if (!SegmentBase::BuildSeparators(s, pending[0])) {
++      return;
++    }
++    for (size_t i = 1; i < count; ++i) {
++      pending[i] = pending[0];
++    }
++    static_assert(noexcept(pending[0].swap(pending[1])), "non-throwing separator commit");
++    for (size_t i = 0; i < count; ++i) {
++      segments[i]->symbols_.swap(pending[i]);
++    }

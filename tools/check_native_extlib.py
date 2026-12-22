@@ -804,6 +804,9 @@ def main():
             cases.update({'examples/highlights.xl': '长江大桥 / 南京市 / 长江',
                           'test/rune_bytes.xl': 'Jieba counted byte decoding ok',
                           'test/word_ranges.xl': 'Jieba range conversion ok'})
+        if 'test/separators.xl' in metadata['coverage']['tests']:
+            cases.update({'test/separators.xl': 'Jieba separator reset and isolation ok',
+                          'examples/bin_code.xl': 'Aisle A17 slot 32, weight 17.32'})
         if 'test/chunk_input.xl' in metadata['coverage']['tests']:
             cases.update({'test/chunk_input.xl': 'Jieba lazy chunks and buffered model input ok',
                           'test/chunk_errors.xl': 'Jieba reader retry and reentry ok',

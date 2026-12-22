@@ -185,6 +185,8 @@ def main():
             parser.error('Supply the pinned webview 0.12.0 header and one webview runtime library')
     if args.name == 'jieba':
         expected = {'HMMModel.hpp': '184b75872b5ec7e12435a92512f56aacc025563bfaed10657846bf94d0c6fe96',
+                    'Jieba.hpp': '58a4643a35219f26156b0b616bd0b9484063182bae1b95f191e557c0dc143b42',
+                    'SegmentBase.hpp': '7bace327c7b436f0943a14600c9147fe0a16c608ffed268423687b66b07b0263',
                     'DictTrie.hpp': '69823eb78ffbeb3cf6487c7582edd158866de2b0502c36ea4fdcd013f0b19b8f',
                     'KeywordExtractor.hpp': 'a711eaca8b82cd462c3a179bc4cb75f0f7f019336f3f5f57f6547166647c0010',
                     'Trie.hpp': 'dc60a62f8edb48a3fd3fec7e6674b9a502f8ed406917bbf95fce9ec59ee22a2b',
@@ -361,7 +363,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.24.0', 'libusb': '2.20.0', 'pdf': '2.16.0', 'rabbitmq': '2.18.0',
                         'sciter': '2.32.0', 'webview': '2.14.0', 'mysql': '2.25.1', 'glad': '2.1.4',
-                        'imgui': '2.23.0', 'mongodb': '2.37.0', 'jieba': '2.15.0'}
+                        'imgui': '2.23.0', 'mongodb': '2.37.0', 'jieba': '2.16.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.11.0' if glad_profile == 'compatibility' else
                                     '2.7.3' if len(glad_extensions) == 619 else
@@ -407,6 +409,7 @@ def main():
                                               'test/frequency_errors.xl', 'examples/route_rules.xl',
                                               'test/trie_prune.xl', 'test/trie_depth.xl',
                                               'test/chunk_input.xl', 'test/chunk_errors.xl', 'examples/import_terms.xl',
+                                              'test/separators.xl', 'examples/bin_code.xl',
                                               'test/dictionary_refresh.xl', 'test/dictionary_cache.xl',
                                               'examples/route_snapshot.xl'))
     if args.name == 'mongodb':

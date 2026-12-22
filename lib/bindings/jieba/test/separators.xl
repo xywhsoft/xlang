@@ -1,0 +1,45 @@
+import jieba
+
+func verify(jieba.Segmenter engine, int expected)
+    assert engine.cutSmall("甲晶乙", 16).length == expected
+    assert engine.cutHMM("A17.32").length == expected
+    assert engine.cutAll("甲晶乙").length == expected
+    assert engine.cut("甲晶乙", false).length == expected
+    assert engine.cutForSearch("甲晶乙", false).length == expected
+end
+
+func main(...)
+    string directory = env.get("XLANG_JIEBA_DICT") ?? ""
+    auto files = jieba.DictionaryFiles(directory)
+    auto engine = jieba.Segmenter(files)
+    auto other = jieba.HMMSegment(files.model)
+    try
+        assert engine.insertUserWord("甲晶乙", 50000, "route")
+        engine.resetSeparators("")
+        verify(engine, 1)
+        engine.resetSeparators("晶.")
+        verify(engine, 3)
+        auto kept = engine.cut("甲晶乙", false)
+        for invalid in ["||", "晶.晶", "\0.\0"]
+            bool rejected = false
+            try
+                engine.resetSeparators(invalid)
+            catch ValueError
+                rejected = true
+            end
+            assert rejected
+            verify(engine, 3)
+        end
+        assert other.cut("A17.32").length == 1
+        engine.resetSeparators("\0|")
+        verify(engine, 1)
+        assert kept[1].text == "晶" and kept[2].byteOffset == 6 and kept[2].runeOffset == 2
+        other.resetSeparators(".")
+        assert other.cut("A17.32").length == 3
+        verify(engine, 1)
+    finally
+        engine.close()
+        other.close()
+    end
+    println("Jieba separator reset and isolation ok")
+end

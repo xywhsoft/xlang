@@ -1,0 +1,19 @@
+import jieba
+
+// A dot separates the aisle and slot in a bin label. Keep the decimal
+// point in weights parsed by the same segmenter in a separate pass.
+func main(...)
+    auto files = jieba.DictionaryFiles(env.get("XLANG_JIEBA_DICT") ?? "")
+    auto reader = jieba.HMMSegment(files.model)
+    try
+        reader.resetSeparators(".")
+        auto label = reader.cut("A17.32")
+        if label.length != 3 or label[1].text != "." then throw ValueError "Invalid bin label" end
+        reader.resetSeparators(" \t")
+        auto weight = reader.cut("17.32")
+        if weight.length != 1 then throw ValueError "Unexpected weight" end
+        println("Aisle " + label[0].text + " slot " + label[2].text + ", weight " + weight[0].text)
+    finally
+        reader.close()
+    end
+end

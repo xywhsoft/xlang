@@ -43,6 +43,12 @@ Set `XLANG_JIEBA_DICT` to the staged resource directory to run
 uses `XLANG_JIEBA_USER_DICT_FIXTURE` to load `test/extra-user-dict.utf8`
 after constructing the dictionary.
 
+## 切换库位和称重记录的分隔符
+
+[库位与重量](examples/bin_code.xl)先按小数点拆出 A17 货架和 32 号库位，再改用空白分隔，保留重量 17.32 的小数点。将 `XLANG_JIEBA_DICT` 指向包内 `resources` 后运行 `xl run examples/bin_code.xl`，预期输出 `Aisle A17 slot 32, weight 17.32`。
+
+`resetSeparators(text)` 替换当前分词器的分隔符集合。重复字符会触发 `ValueError`，分配失败会触发 `RuntimeError`。两种错误都保留原来的规则。随包的 CppJieba 5.6.7 补丁在临时集合中准备规则，五个内部模式都准备成功后才交换。单独创建的分词器和此前得到的词条副本不受影响。不要并发修改同一个分词器。
+
 ## 交班时更新主词典
 
 [两班配送](examples/route_snapshot.xl)给当前班次增加临时用词。交班时刷新磁盘主词典，新建的词典只含主词条。原班次的分词器仍能使用临时用词，即使创建它的词典句柄已经关闭。

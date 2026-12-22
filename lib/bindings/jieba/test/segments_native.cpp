@@ -36,6 +36,63 @@ static size_t compare_record(const Record &record, Format format)
     std::abort();
 }
 
+// Resetting five independent filters must either publish every new
+// separator or leave the previous boundaries and all token offsets intact.
+template<class Reset, class Inspect>
+static size_t separator_failures(Reset reset, Inspect inspect)
+{
+    assert(reset(u8"晶.") == 1);
+    const auto expected = inspect();
+    assert(reset("..") == 0);
+    for (size_t step = 1; step < 512; ++step) {
+        size_t before = live_blocks;
+        injected = false;
+        fail_at = step;
+        int code = reset("abcdefghijklmno");
+        fail_at = 0;
+        if (!injected) {
+            assert(code == 1 && step > 1);
+            const auto changed = inspect();
+            for (size_t i = 0; i < expected.size(); ++i)
+                assert(changed[i].size() != expected[i].size());
+            return step - 1;
+        }
+        assert(code == -1 && live_blocks == before);
+        const auto actual = inspect();
+        for (size_t i = 0; i < expected.size(); ++i) compare(actual[i], expected[i]);
+    }
+    std::abort();
+}
+
+static void test_separator_rollback(const char *dictionary, const char *model)
+{
+    auto *hmm = xl_jieba_hmm_open(model);
+    assert(hmm);
+    auto single = separator_failures([&](const char *s) { return xl_jieba_hmm_reset(hmm, s); }, [&] {
+        std::vector<Words> result(1);
+        hmm->engine.Cut("A17.32", result[0]);
+        return result;
+    });
+    xl_jieba_hmm_close(hmm);
+    const std::string path(dictionary);
+    const auto idf = path.substr(0, path.find_last_of("/\\") + 1) + "idf-numbers.idf";
+    auto *all = xl_jieba_open_files(dictionary, model, dictionary, idf.c_str(), dictionary);
+    assert(all);
+    assert(xl_jieba_insert(all, u8"甲晶乙", 50000, "route"));
+    auto combined = separator_failures([&](const char *s) { return xl_jieba_reset_separators(all, s); }, [&] {
+        std::vector<Words> result(5);
+        const std::string text = u8"甲晶乙";
+        (*all)->CutSmall(text, result[0], 16);
+        (*all)->CutHMM("A17.32", result[1]);
+        (*all)->Cut(text, result[2], false);
+        (*all)->CutAll(text, result[3]);
+        (*all)->CutForSearch(text, result[4], false);
+        return result;
+    });
+    xl_jieba_close(all);
+    std::cout << "Jieba separator rollback " << single << " single " << combined << " combined ok\n";
+}
+
 static size_t verify_records()
 {
     const std::string text = std::string("a\0b", 3) + std::string(1024, 'x');
@@ -217,6 +274,7 @@ static void check_input(const char *path)
 int main(int argc, char **argv)
 {
     assert(argc == 4);
+    test_separator_rollback(argv[1], argv[2]);
     check_input(argv[1]);
     const auto records = verify_records();
     verify_runes_and_ranges();

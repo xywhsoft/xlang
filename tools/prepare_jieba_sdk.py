@@ -24,6 +24,7 @@ PATCHES = {
     'cppjieba-5.6.7-frequency.patch': ('DictTrie.hpp',),
     'cppjieba-5.6.7-prune.patch': ('Trie.hpp',),
     'cppjieba-5.6.7-cache.patch': ('DictTrie.hpp',),
+    'cppjieba-5.6.7-separators.patch': ('SegmentBase.hpp', 'Jieba.hpp'),
 }
 
 
