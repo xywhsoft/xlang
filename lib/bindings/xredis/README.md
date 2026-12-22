@@ -35,45 +35,39 @@
 26. [移交已验证的连接](examples/sentinel_handoff.xl) 用本地对端分别扮演 Sentinel 和主节点。输出 `verified primary port 6379` 后关闭发现对象，在接管的连接上执行 PING。
 27. [跟随主节点切换](examples/sentinel_switch.xl) 事件里的端口是 2222。观察池重新发现并验证的地址，输出 `generation 1 port 6101` 和 `generation 2 port 6102`。
 
-在仓库根目录使用源码候选时，指定包含本包的目录。下面用 PowerShell 保留原有包搜索路径设置。
+安装配套的扩展包后，从 SDK 根目录运行以下命令。直接测试仓库源码时，将 `XLANG_PACKAGE_PATH` 设为 `lib/bindings` 的绝对路径，使用配套的 `xl` 运行 `lib/bindings/xredis/examples/` 中的文件。
 
-```powershell
-$old = $env:XLANG_PACKAGE_PATH
-try {
-    $env:XLANG_PACKAGE_PATH = (Resolve-Path lib/bindings).Path
-    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/ping.xl
-    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/binary_set.xl
-    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/read_reply.xl
-    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/reply_pipeline.xl
-    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/reply_map.xl
-    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/read_events.xl
-    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/pubsub_message.xl
-    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/pubsub_ping.xl
-    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/client_ping.xl
-    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/client_hello.xl
-    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/dial_localhost.xl
-    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/transaction.xl
-    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/watch.xl
-    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/tls_localhost.xl
-    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/pool_lease.xl
-    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/shared_pool.xl
-    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/pool_refill.xl
-    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/subscriber_weather.xl
-    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/subscriptions.xl
-    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/subscription_replay.xl
-    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/subscription_session.xl
-    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/tracking_keys.xl
-    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/tracking_sequence.xl
-    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/role_replicas.xl
-    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/sentinel_seeds.xl
-    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/sentinel_handoff.xl
-    ./release/win_x64/xl.exe run lib/bindings/xredis/examples/sentinel_switch.xl
-} finally {
-    $env:XLANG_PACKAGE_PATH = $old
-}
+```sh
+./xl run extlibs/xredis/examples/ping.xl
+./xl run extlibs/xredis/examples/binary_set.xl
+./xl run extlibs/xredis/examples/read_reply.xl
+./xl run extlibs/xredis/examples/reply_pipeline.xl
+./xl run extlibs/xredis/examples/reply_map.xl
+./xl run extlibs/xredis/examples/read_events.xl
+./xl run extlibs/xredis/examples/pubsub_message.xl
+./xl run extlibs/xredis/examples/pubsub_ping.xl
+./xl run extlibs/xredis/examples/client_ping.xl
+./xl run extlibs/xredis/examples/client_hello.xl
+./xl run extlibs/xredis/examples/dial_localhost.xl
+./xl run extlibs/xredis/examples/transaction.xl
+./xl run extlibs/xredis/examples/watch.xl
+./xl run extlibs/xredis/examples/tls_localhost.xl
+./xl run extlibs/xredis/examples/pool_lease.xl
+./xl run extlibs/xredis/examples/shared_pool.xl
+./xl run extlibs/xredis/examples/pool_refill.xl
+./xl run extlibs/xredis/examples/subscriber_weather.xl
+./xl run extlibs/xredis/examples/subscriptions.xl
+./xl run extlibs/xredis/examples/subscription_replay.xl
+./xl run extlibs/xredis/examples/subscription_session.xl
+./xl run extlibs/xredis/examples/tracking_keys.xl
+./xl run extlibs/xredis/examples/tracking_sequence.xl
+./xl run extlibs/xredis/examples/role_replicas.xl
+./xl run extlibs/xredis/examples/sentinel_seeds.xl
+./xl run extlibs/xredis/examples/sentinel_handoff.xl
+./xl run extlibs/xredis/examples/sentinel_switch.xl
 ```
 
-在安装了原生候选的独立工具链中，直接运行 `xl run extlibs/xredis/examples/ping.xl`。预期两例分别输出 `PING 14` 和 `SET 31`。
+前两个范例的预期输出分别为 `PING 14` 和 `SET 31`。
 28. [计算键的槽号](examples/cluster_tags.xl) 比较两个业务键。花括号里的内容相同，两个键都在槽 15880。再看空标签为什么使整个键参与计算。
 29. [读懂重定向](examples/cluster_redirect.xl) 区分 MOVED 和 ASK。从地址中读出端口，识别省略主机的情况。
 30. [查找主节点](examples/cluster_shards.xl) 读取一条 SHARDS 回复，查槽 15880 和槽 1。观察命中与空缺时的返回值。

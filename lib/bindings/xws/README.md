@@ -2,11 +2,13 @@
 
 `import "xws" as ws` 接入 XRT 的 WebSocket 连接扩展。连接配置、分片 Writer 和连接 Future 属于这个包。帧与 HTTP Upgrade 握手复用标准库，组管理由上游 `xws-group` 提供。
 
+示例命令从配套 SDK 根目录运行。
+
 ## 设置连接预算
 
-```powershell
-xl run lib/bindings/xws/examples/configure_connection.xl
-xl run lib/bindings/xws/examples/configure_compressed_connection.xl
+```sh
+./xl run extlibs/xws/examples/configure_connection.xl
+./xl run extlibs/xws/examples/configure_compressed_connection.xl
 ```
 
 第一例设置客户端角色、线路帧、逻辑消息和发送队列预算，输出 `client 65536 16384 5000`。第二例将已有的压缩协商结果填入连接配置，限制解压输出，输出 `deflate 12 65536`。

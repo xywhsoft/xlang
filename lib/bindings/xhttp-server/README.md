@@ -2,17 +2,19 @@
 
 `import "xhttp-server" as server` 将原生 HTTP/1.1 服务器绑定到已启动的 `NetEngine`。包依赖同版本的 `xhttp`。
 
+示例命令从配套 SDK 根目录运行。
+
 ## 先离线学习路由
 
 下面六个程序直接使用 XRT 的路径匹配器和路由索引，无需监听端口。
 
-```powershell
-xl run lib/bindings/xhttp-server/examples/route_pattern.xl
-xl run lib/bindings/xhttp-server/examples/route_index.xl
-xl run lib/bindings/xhttp-server/examples/route_methods.xl
-xl run lib/bindings/xhttp-server/examples/route_parameters.xl
-xl run lib/bindings/xhttp-server/examples/route_values.xl
-xl run lib/bindings/xhttp-server/examples/route_input.xl
+```sh
+./xl run extlibs/xhttp-server/examples/route_pattern.xl
+./xl run extlibs/xhttp-server/examples/route_index.xl
+./xl run extlibs/xhttp-server/examples/route_methods.xl
+./xl run extlibs/xhttp-server/examples/route_parameters.xl
+./xl run extlibs/xhttp-server/examples/route_values.xl
+./xl run extlibs/xhttp-server/examples/route_input.xl
 ```
 
 1. [单个模板](examples/route_pattern.xl) 输出 `lee a%2Fb/c`。`HttpRoute.validate` 返回捕获数。试着把末尾的 `{path...}` 改成 `{path}`，再观察为何没有输出。单段参数只匹配一个非空段，重复斜杠和尾斜杠都有意义。
@@ -46,11 +48,11 @@ xl run lib/bindings/xhttp-server/examples/route_input.xl
 
 这四步只处理路径和 HTTP 协议字段，不会访问磁盘或启动服务。
 
-```powershell
-xl run lib/bindings/xhttp-server/examples/static_path.xl
-xl run lib/bindings/xhttp-server/examples/static_buffer.xl
-xl run lib/bindings/xhttp-server/examples/static_range.xl
-xl run lib/bindings/xhttp-server/examples/static_response.xl
+```sh
+./xl run extlibs/xhttp-server/examples/static_path.xl
+./xl run extlibs/xhttp-server/examples/static_buffer.xl
+./xl run extlibs/xhttp-server/examples/static_range.xl
+./xl run extlibs/xhttp-server/examples/static_response.xl
 ```
 
 1. [映射路径](examples/static_path.xl) 输出 `icons/blue sky.svg`。`HttpStaticPath.defaults()` 返回根挂载点和可移植文件名标志。挂载点按解码后的完整路径段匹配，未命中时 `matched` 为假，`path()` 返回 `null`。命中后先用 `clear()` 释放结果再复用对象，最后用 `close()` 关闭对象。
@@ -60,12 +62,12 @@ xl run lib/bindings/xhttp-server/examples/static_response.xl
 
 ## 本机服务
 
-```powershell
-xl run lib/bindings/xhttp-server/examples/serve_over_loopback.xl
-xl run lib/bindings/xhttp-server/examples/route_over_loopback.xl
-xl run lib/bindings/xhttp-server/examples/serve_https_over_loopback.xl
-xl run lib/bindings/xhttp-server/examples/route_https_over_loopback.xl
-xl run lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl
+```sh
+./xl run extlibs/xhttp-server/examples/serve_over_loopback.xl
+./xl run extlibs/xhttp-server/examples/route_over_loopback.xl
+./xl run extlibs/xhttp-server/examples/serve_https_over_loopback.xl
+./xl run extlibs/xhttp-server/examples/route_https_over_loopback.xl
+./xl run extlibs/xhttp-server/examples/stream_upload_over_loopback.xl
 ```
 
 五个示例均在回环地址绑定动态端口，依次输出 `200 hello`、`200 blue`、`200 secure`、`200 blue` 和 `200 streamed`。HTTPS 示例使用配套公开教学证书，只用于本机练习。

@@ -2,14 +2,16 @@
 
 `import "xws-group" as groups` 管理多个 `xws.Connection`。`Group.open(limit)` 建立连接组，`0` 表示不设置显式上限。重复添加同一连接只占一个位置，关闭组只释放成员引用。
 
-```powershell
-xl run lib/bindings/xws-group/examples/group_lifecycle.xl
+示例命令从配套 SDK 根目录运行。
+
+```sh
+./xl run extlibs/xws-group/examples/group_lifecycle.xl
 ```
 
 示例输出 `0 0 true`，演示空组的稳定快照、封闭新成员和空广播。
 
-```powershell
-xl run lib/bindings/xws-group/examples/broadcast_over_loopback.xl
+```sh
+./xl run extlibs/xws-group/examples/broadcast_over_loopback.xl
 ```
 
 第二例使用配套 `xws-client` 和 HTTP 客户端包，向两个独立回环对端广播并输出 `2 ready`。广播使用调用时的成员快照，之后 `Group.remove` 或 `clear` 不撤销已受理的发送。

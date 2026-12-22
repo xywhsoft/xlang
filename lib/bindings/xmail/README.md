@@ -1,33 +1,33 @@
 # xmail 邮件处理与网络配置
 
-本包已映射 XRT 邮件库的 89 个公开函数。可以读写字段、合并参数、遍历消息、解析 MIME 树、分段写入、增量转义点号、组装整封邮件，以及初始化和校验网络参数。SMTP、POP3 和 IMAP 各自提供协议包。联网客户端仍在接入，暂不能替换旧组合包。
+本包已映射 XRT 邮件库的 89 个公开函数。可以读写字段、合并参数、遍历消息、解析 MIME 树、分段写入、增量转义点号、组装整封邮件，以及初始化和校验网络参数。发送和接收邮件时，按协议另行导入 `xsmtp`、`xpop3` 或 `ximap`。三个包都依赖同一版本的 `xmail`。
 
 ## 从邮件字段到附件
 
-使用装有本候选的 `xl`，在仓库根目录按顺序运行。示例只处理内存中的数据，无需邮箱、网络或文件。返回的文本和字节由 xlang 管理。
+在配套 SDK 根目录按顺序运行。示例只处理内存中的数据，无需邮箱、网络或文件。返回的文本和字节由 xlang 管理。
 
-```powershell
-xl run lib/bindings/xmail/examples/compose_header.xl
-xl run lib/bindings/xmail/examples/encode_attachment.xl
-xl run lib/bindings/xmail/examples/convert_body.xl
-xl run lib/bindings/xmail/examples/format_envelope.xl
-xl run lib/bindings/xmail/examples/read_address_group.xl
-xl run lib/bindings/xmail/examples/read_message.xl
-xl run lib/bindings/xmail/examples/read_parameter.xl
-xl run lib/bindings/xmail/examples/read_multipart.xl
-xl run lib/bindings/xmail/examples/read_tree.xl
-xl run lib/bindings/xmail/examples/read_attachment.xl
-xl run lib/bindings/xmail/examples/limit_tree.xl
-xl run lib/bindings/xmail/examples/build_message.xl
-xl run lib/bindings/xmail/examples/build_multipart.xl
-xl run lib/bindings/xmail/examples/write_dot_stream.xl
-xl run lib/bindings/xmail/examples/compose_message.xl
-xl run lib/bindings/xmail/examples/compose_attachment.xl
-xl run lib/bindings/xmail/examples/reuse_attachment_buffer.xl
-xl run lib/bindings/xmail/examples/write_filename.xl
-xl run lib/bindings/xmail/examples/retry_short_write.xl
-xl run lib/bindings/xmail/examples/check_mail_settings.xl
-xl run lib/bindings/xmail/examples/check_mail_tls.xl
+```sh
+./xl run extlibs/xmail/examples/compose_header.xl
+./xl run extlibs/xmail/examples/encode_attachment.xl
+./xl run extlibs/xmail/examples/convert_body.xl
+./xl run extlibs/xmail/examples/format_envelope.xl
+./xl run extlibs/xmail/examples/read_address_group.xl
+./xl run extlibs/xmail/examples/read_message.xl
+./xl run extlibs/xmail/examples/read_parameter.xl
+./xl run extlibs/xmail/examples/read_multipart.xl
+./xl run extlibs/xmail/examples/read_tree.xl
+./xl run extlibs/xmail/examples/read_attachment.xl
+./xl run extlibs/xmail/examples/limit_tree.xl
+./xl run extlibs/xmail/examples/build_message.xl
+./xl run extlibs/xmail/examples/build_multipart.xl
+./xl run extlibs/xmail/examples/write_dot_stream.xl
+./xl run extlibs/xmail/examples/compose_message.xl
+./xl run extlibs/xmail/examples/compose_attachment.xl
+./xl run extlibs/xmail/examples/reuse_attachment_buffer.xl
+./xl run extlibs/xmail/examples/write_filename.xl
+./xl run extlibs/xmail/examples/retry_short_write.xl
+./xl run extlibs/xmail/examples/check_mail_settings.xl
+./xl run extlibs/xmail/examples/check_mail_tls.xl
 ```
 
 1. [展开字段](examples/compose_header.xl)先验证名称和值，再把折行还原成一行。输出 `Weekly report`。生成的新字段包含末尾的 CRLF。
@@ -51,6 +51,18 @@ xl run lib/bindings/xmail/examples/check_mail_tls.xl
 19. [短写后重试](examples/retry_short_write.xl)从异常处理代码读取所需长度，扩容后得到 `QQ==`。
 20. [检查邮件网络参数](examples/check_mail_settings.xl)设置拨号超时与分片大小，验证超过发送上限的配置会被拒绝。
 21. [检查 TLS 与 STARTTLS](examples/check_mail_tls.xl)使用教学用的公共根证书建立校验上下文。只检查参数，不进行 TLS 握手或发信。
+
+## 在本机练习发信与收信
+
+以下五个程序分别创建回环服务器，使用合成邮件和临时端口。每个程序都能单独运行，无需邮箱账号，也不会向外部投递邮件。安装对应协议包后，在 SDK 根目录运行。
+
+| 练习 | 命令 | 预期输出 |
+| --- | --- | --- |
+| [通过 SMTP 提交邮件](../xsmtp/examples/send_local_message.xl) | `./xl run extlibs/xsmtp/examples/send_local_message.xl` | `250 queued` |
+| [用 POP3 查询邮件数量和字节数](../xpop3/examples/read_local_message.xl) | `./xl run extlibs/xpop3/examples/read_local_message.xl` | `1 23` |
+| [以只读方式打开 IMAP 邮箱并解析邮件](../ximap/examples/read_local_message.xl) | `./xl run extlibs/ximap/examples/read_local_message.xl` | `1 1` |
+| [用 IMAP 分段保存草稿](../ximap/examples/append_local_message.xl) | `./xl run extlibs/ximap/examples/append_local_message.xl` | `42 9` |
+| [用 IMAP IDLE 接收一次变更通知](../ximap/examples/watch_local_mailbox.xl) | `./xl run extlibs/ximap/examples/watch_local_mailbox.xl` | `1 2` |
 
 ## 先校验连接参数
 

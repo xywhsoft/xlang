@@ -4,98 +4,98 @@
 
 | 顺序 | 运行命令 | 观察结果 |
 | --- | --- | --- |
-| 1 | `xl run examples/name_choice.xl` | `blue` 是按首选列表顺序找到的第一个共同名称 |
-| 2 | `xl run examples/banner_retry.xl` | `8 12 22` 分别是起点、长度和包含换行的总消费量 |
-| 3 | `xl run examples/wire_roundtrip.xl` | `42 5 3` 分别是标记、正文起点和长度，NUL 保留在正文里 |
-| 4 | `xl run examples/signed_integer.xl` | `2` 是 −129 编码后的补码字节数，长度前缀另占四字节 |
-| 5 | `xl run examples/packet_dimensions.xl` | `8 12 16` 依次为填充长度、长度字段的值、完整报文长度 |
-| 6 | `xl run examples/packet_split.xl` | `5 3 16` 是补齐最后一个字节后取得的正文范围和下一位置 |
-| 7 | `xl run examples/packet_padding.xl` | `1 16` 是下一序列号和写入长度，演示分两次填满临时区域 |
-| 8 | `xl run examples/codec_commit.xl` | 准备报文后输出 `16 true 0`，提交后输出 `false 1`。改用 `writeAbort()` 观察序列号是否前进 |
-| 9 | `xl run examples/codec_roundtrip.xl` | 在内存中往返一条三字节消息。`36 1 3` 分别是消费的字节数和明文中的载荷偏移、长度 |
-| 10 | `xl run examples/channel_window.xl` | 输出 `8 4` 和 `8 22 2`。将发送窗口从 12 改为 9，观察剩余额度 |
-| 11 | `xl run examples/channel_close.xl` | 本端发送 EOF 后输出 `false true`。双方都关闭后输出 `true` |
-| 12 | `xl run examples/reply_queue.xl` | 查看队首后输出 `41 2`。随后取出 `41` 和 `12`，剩余数量依次减为 1 和 0 |
-| 13 | `xl run examples/reply_resize.xl` | 容量用尽后扩容，取出的两个请求编号依次为 `7` 和 `9` |
-| 14 | `xl run examples/core_open.xl` | 确认通道编号后，按对端给出的单包上限发送数据。输出 `7 12 16` 和 `84` |
-| 15 | `xl run examples/core_accept.xl` | 接受通道并消费数据。输出 `20 12`，额度返还后窗口恢复为 `32` |
-| 16 | `xl run examples/core_drain.xl` | 双方关闭后输出 `true 10`，取走已缓冲数据后输出 `0` |
-| 17 | `xl run examples/message_open.xl` | 用开通请求与确认消息驱动通道状态，输出 `7 256 32` 和 `12 16` |
-| 18 | `xl run examples/message_data.xl` | 从连续写入的两条消息中分别取出数据范围与 EOF 的接收方编号 |
-| 19 | `xl run examples/message_packet.xl` | 在报文内直接定位数据，输出 `5 14 3` 和首字节 `65` |
-| 20 | `xl run examples/message_reply.xl` | 将请求成功消息关联到应用编号 41，队列长度回到 0 |
-| 21 | `xl run examples/message_global.xl` | 查看全局请求名称长度、回复标志和扩展字段，再读取失败回复 |
-| 22 | `xl run examples/message_failure.xl` | 开通失败说明为 12 个 UTF-8 字节，语言标签为 5 个字节 |
-| 23 | `xl run examples/io_send.xl` | 一个 6 字节的写入分两次提交，分别发送 4 和 2 字节，剩余窗口为 58 |
-| 24 | `xl run examples/io_receive_window.xl` | 先准备 5 字节并观察可读数量，读取并返还额度后窗口恢复为 32 |
-| 25 | `xl run examples/io_inspect.xl` | 在错误流上找到换行符的位置 4，消费首行后还剩 4 字节 |
-| 26 | `xl run examples/io_blocks.xl` | 比较引用、接管和缓冲链移动，最终队列含 14 字节 |
-| 27 | `xl run examples/io_pool.xl` | 两条流共享预算。关闭队列后池内在用块数回到 0 |
-| 28 | `xl run examples/pty_modes.xl` | 写入并逐项读取回显和输入速率，结果为 `53 1` 和 `128 38400` |
-| 29 | `xl run examples/pty_size.xl` | 读取接收方编号、回复标记和终端名长度，窗口有 80 列、24 行 |
-| 30 | `xl run examples/pty_nested.xl` | 从完整消息中定位 6 字节的模式表，其中有一项，操作码为 1、值为 3 |
-| 31 | `xl run examples/request_env.xl` | 读取变量名和值的字节范围，在值中读出零字节 |
-| 32 | `xl run examples/request_window.xl` | 区分窗口大小和流量控制通知，观察回复标志 |
-| 33 | `xl run examples/request_exit.xl` | 分别读取状态码和退出说明。两个汉字占 6 个 UTF-8 字节 |
-| 34 | `xl run examples/request_subsystem.xl` | 比较普通消息的扩展字段和专用接口返回的名称，二者相差 4 字节长度前缀 |
-| 35 | `xl run examples/request_break.xl` | 读取中断持续时间 250 毫秒和请求回复标志 |
-| 36 | `xl run examples/channels_open.xl` | 创建一个本端通道，收到确认后读取对端编号 41 和窗口 64 |
-| 37 | `xl run examples/channels_accept.xl` | 解析开通请求并接受，显示入站标志、对端编号和单包上限 |
-| 38 | `xl run examples/channels_tokens.xl` | 按需预留回复容量，取出令牌 72 后还有一项等待回复 |
-| 39 | `xl run examples/channels_iterate.xl` | 遍历三个通道，按本端编号 0、1、2 依次返回 |
-| 40 | `xl run examples/channels_removed.xl` | 开通失败后移除通道，观察器收到编号 0，集合回到空状态 |
-| 41 | `xl run examples/transport_debug.xl` | 调试提示要求显示。两个汉字占 6 字节，语言标签占 2 字节 |
-| 42 | `xl run examples/transport_service.xl` | 在同一个缓冲区顺序写入请求和确认，两个服务名分别从偏移 5、14 开始 |
-| 43 | `xl run examples/transport_disconnect.xl` | 输出应用主动断开的原因码 11、说明长度 4、语言标签长度 2 |
-| 44 | `xl run examples/transport_sequence.xl` | 读取未实现消息的序列号 42，整条消息共 5 字节 |
-| 45 | `xl run examples/transport_extensions.xl` | 顺序读取两项扩展的名称和值，长度分别为 `5 4`、`4 2` |
-| 46 | `xl run examples/kex_defaults.xl` | 读取上游客户端默认值，显示主机密钥类型和压缩偏好 |
-| 47 | `xl run examples/kex_proposal.xl` | 让 XRT 填入随机标识，读回标识的偏移和长度，不输出其内容 |
-| 48 | `xl run examples/kex_selection.xl` | 在内存中生成双方消息，定位客户端列表中选中的名称 |
-| 49 | `xl run examples/kex_features.xl` | 从服务端视角查看首次协商时两端对扩展信息和严格顺序的支持 |
-| 50 | `xl run examples/state_identification.xl` | 先后确认两端的标识，比较原始状态与两次提交后的快照 |
-| 51 | `xl run examples/state_rules.xl` | 查看两个方向的消息额度和原始空规则的差别 |
-| 52 | `xl run examples/state_prepare.xl` | 在内存中完成一轮状态推进，观察动作掩码 3、7 和打开状态 |
-| 53 | `xl run examples/state_close.xl` | 查看协议关闭与状态内容清空的结果 |
-| 54 | `xl run examples/rekey_time.xl` | 把 500 毫秒转换为时钟上的半秒，比较到期前和到期时的建议 |
-| 55 | `xl run examples/rekey_budget.xl` | 观察最后一个允许的包和被拒绝的下一包，计数停在 3 |
-| 56 | `xl run examples/rekey_directions.xl` | 仅更新发送方向，接收字节数保持 48 |
-| 57 | `xl run examples/rekey_request.xl` | 两个方向分开更新，完成后才清除主动请求标记 |
-| 58 | `xl run examples/transport_retry.xl` | 撤销尚未入队的写入并重试，提交后序号才增加 |
-| 59 | `xl run examples/transport_read.xl` | 从带前缀的输入中检查、读取并提交一个协商包 |
-| 60 | `xl run examples/transport_policy.xl` | 使用自定义时限查询更新建议，关闭协议后检查状态 |
-| 61 | `xl run examples/transport_exchange.xl` | 在内存中传递两端的初始提案，检查双方所处的阶段 |
-| 62 | `xl run examples/hostkey_blob.xl` | 写入一个 SSH 公钥，比较通用算法字段和具体公钥的长度 |
-| 63 | `xl run examples/hostkey_text.xl` | 解析 OpenSSH 公钥行，取出注释并解码和比对完整公钥 |
-| 64 | `xl run examples/hostkey_verify.xl` | 用公开测试向量核对 Ed25519 签名验证结果 |
-| 65 | `xl run examples/hostkey_fingerprint.xl` | 查询长度并输出 OpenSSH 格式的 SHA256 指纹 |
-| 66 | `xl run examples/known_hosts_line.xl` | 读取单行主机记录，解码并比较公钥 |
-| 67 | `xl run examples/known_hosts_patterns.xl` | 比较通配符、排除条件和非默认端口 |
-| 68 | `xl run examples/known_hosts_cursor.xl` | 跳过注释，显示坏行和有效记录的行号 |
-| 69 | `xl run examples/known_hosts_trust.xl` | 比较单独匹配和后续撤销记录的判定 |
-| 70 | `xl run examples/known_hosts_hashed.xl` | 使用公开测试向量，核对哈希记录的主机与端口 |
-| 71 | `xl run examples/method_init.xl` | 读取示例初始消息中的字段位置 |
-| 72 | `xl run examples/method_reply.xl` | 从带前缀的回复中取得三个字段 |
-| 73 | `xl run examples/method_transcript.xl` | 检查、测量并保存双方的版本与提案 |
-| 74 | `xl run examples/method_pair.xl` | 生成临时密钥对，核对公开部分并清理私钥 |
-| 75 | `xl run examples/method_digest.xl` | 用教学数据演示摘要和派生输出的空间要求 |
-| 76 | `xl run examples/session_events.xl` | 查看会话的空闲和终止事件 |
-| 77 | `xl run examples/session_proposal.xl` | 得到客户端提案中选定的算法、主机密钥类型和加密算法的名称长度 |
-| 78 | `xl run examples/session_client.xl` | 客户端准备首条方法消息，读取公钥并撤销未发送的输出 |
-| 79 | `xl run examples/session_retry.xl` | 扩容重试，依次提交传输层和会话层 |
-| 80 | `xl run examples/session_server.xl` | 服务端读取客户端消息并取得待签名的 32 字节摘要 |
-| 81 | `xl run examples/exchange_version.xl` | 在传输提交前撤销或更改版本串 |
-| 82 | `xl run examples/exchange_pool.xl` | 检查连接级记录占用和归还的缓冲池块 |
-| 83 | `xl run examples/exchange_record.xl` | 将双方版本和提案复制到一个缓冲区并读取协商结果 |
-| 84 | `xl run examples/exchange_inspect.xl` | 进入只读回调，读取当前事件和算法 |
-| 85 | `xl run examples/exchange_prepare.xl` | 在可写回调里准备消息，将输出留给调用方 |
-| 86 | `xl run examples/auth_notice.xl` | 读取公告中文本和语言标记的字节长度 |
-| 87 | `xl run examples/auth_request.xl` | 量取、封装和解析请求字段 |
-| 88 | `xl run examples/auth_prompts.xl` | 按顺序读取提示文字和回显设置 |
-| 89 | `xl run examples/auth_choices.xl` | 逐条读取合成响应的长度和下一位置 |
-| 90 | `xl run examples/auth_budget.xl` | 检查消息计数、字节数和超时决策 |
+| 1 | `./xl run extlibs/xssh/examples/name_choice.xl` | `blue` 是按首选列表顺序找到的第一个共同名称 |
+| 2 | `./xl run extlibs/xssh/examples/banner_retry.xl` | `8 12 22` 分别是起点、长度和包含换行的总消费量 |
+| 3 | `./xl run extlibs/xssh/examples/wire_roundtrip.xl` | `42 5 3` 分别是标记、正文起点和长度，NUL 保留在正文里 |
+| 4 | `./xl run extlibs/xssh/examples/signed_integer.xl` | `2` 是 −129 编码后的补码字节数，长度前缀另占四字节 |
+| 5 | `./xl run extlibs/xssh/examples/packet_dimensions.xl` | `8 12 16` 依次为填充长度、长度字段的值、完整报文长度 |
+| 6 | `./xl run extlibs/xssh/examples/packet_split.xl` | `5 3 16` 是补齐最后一个字节后取得的正文范围和下一位置 |
+| 7 | `./xl run extlibs/xssh/examples/packet_padding.xl` | `1 16` 是下一序列号和写入长度，演示分两次填满临时区域 |
+| 8 | `./xl run extlibs/xssh/examples/codec_commit.xl` | 准备报文后输出 `16 true 0`，提交后输出 `false 1`。改用 `writeAbort()` 观察序列号是否前进 |
+| 9 | `./xl run extlibs/xssh/examples/codec_roundtrip.xl` | 在内存中往返一条三字节消息。`36 1 3` 分别是消费的字节数和明文中的载荷偏移、长度 |
+| 10 | `./xl run extlibs/xssh/examples/channel_window.xl` | 输出 `8 4` 和 `8 22 2`。将发送窗口从 12 改为 9，观察剩余额度 |
+| 11 | `./xl run extlibs/xssh/examples/channel_close.xl` | 本端发送 EOF 后输出 `false true`。双方都关闭后输出 `true` |
+| 12 | `./xl run extlibs/xssh/examples/reply_queue.xl` | 查看队首后输出 `41 2`。随后取出 `41` 和 `12`，剩余数量依次减为 1 和 0 |
+| 13 | `./xl run extlibs/xssh/examples/reply_resize.xl` | 容量用尽后扩容，取出的两个请求编号依次为 `7` 和 `9` |
+| 14 | `./xl run extlibs/xssh/examples/core_open.xl` | 确认通道编号后，按对端给出的单包上限发送数据。输出 `7 12 16` 和 `84` |
+| 15 | `./xl run extlibs/xssh/examples/core_accept.xl` | 接受通道并消费数据。输出 `20 12`，额度返还后窗口恢复为 `32` |
+| 16 | `./xl run extlibs/xssh/examples/core_drain.xl` | 双方关闭后输出 `true 10`，取走已缓冲数据后输出 `0` |
+| 17 | `./xl run extlibs/xssh/examples/message_open.xl` | 用开通请求与确认消息驱动通道状态，输出 `7 256 32` 和 `12 16` |
+| 18 | `./xl run extlibs/xssh/examples/message_data.xl` | 从连续写入的两条消息中分别取出数据范围与 EOF 的接收方编号 |
+| 19 | `./xl run extlibs/xssh/examples/message_packet.xl` | 在报文内直接定位数据，输出 `5 14 3` 和首字节 `65` |
+| 20 | `./xl run extlibs/xssh/examples/message_reply.xl` | 将请求成功消息关联到应用编号 41，队列长度回到 0 |
+| 21 | `./xl run extlibs/xssh/examples/message_global.xl` | 查看全局请求名称长度、回复标志和扩展字段，再读取失败回复 |
+| 22 | `./xl run extlibs/xssh/examples/message_failure.xl` | 开通失败说明为 12 个 UTF-8 字节，语言标签为 5 个字节 |
+| 23 | `./xl run extlibs/xssh/examples/io_send.xl` | 一个 6 字节的写入分两次提交，分别发送 4 和 2 字节，剩余窗口为 58 |
+| 24 | `./xl run extlibs/xssh/examples/io_receive_window.xl` | 先准备 5 字节并观察可读数量，读取并返还额度后窗口恢复为 32 |
+| 25 | `./xl run extlibs/xssh/examples/io_inspect.xl` | 在错误流上找到换行符的位置 4，消费首行后还剩 4 字节 |
+| 26 | `./xl run extlibs/xssh/examples/io_blocks.xl` | 比较引用、接管和缓冲链移动，最终队列含 14 字节 |
+| 27 | `./xl run extlibs/xssh/examples/io_pool.xl` | 两条流共享预算。关闭队列后池内在用块数回到 0 |
+| 28 | `./xl run extlibs/xssh/examples/pty_modes.xl` | 写入并逐项读取回显和输入速率，结果为 `53 1` 和 `128 38400` |
+| 29 | `./xl run extlibs/xssh/examples/pty_size.xl` | 读取接收方编号、回复标记和终端名长度，窗口有 80 列、24 行 |
+| 30 | `./xl run extlibs/xssh/examples/pty_nested.xl` | 从完整消息中定位 6 字节的模式表，其中有一项，操作码为 1、值为 3 |
+| 31 | `./xl run extlibs/xssh/examples/request_env.xl` | 读取变量名和值的字节范围，在值中读出零字节 |
+| 32 | `./xl run extlibs/xssh/examples/request_window.xl` | 区分窗口大小和流量控制通知，观察回复标志 |
+| 33 | `./xl run extlibs/xssh/examples/request_exit.xl` | 分别读取状态码和退出说明。两个汉字占 6 个 UTF-8 字节 |
+| 34 | `./xl run extlibs/xssh/examples/request_subsystem.xl` | 比较普通消息的扩展字段和专用接口返回的名称，二者相差 4 字节长度前缀 |
+| 35 | `./xl run extlibs/xssh/examples/request_break.xl` | 读取中断持续时间 250 毫秒和请求回复标志 |
+| 36 | `./xl run extlibs/xssh/examples/channels_open.xl` | 创建一个本端通道，收到确认后读取对端编号 41 和窗口 64 |
+| 37 | `./xl run extlibs/xssh/examples/channels_accept.xl` | 解析开通请求并接受，显示入站标志、对端编号和单包上限 |
+| 38 | `./xl run extlibs/xssh/examples/channels_tokens.xl` | 按需预留回复容量，取出令牌 72 后还有一项等待回复 |
+| 39 | `./xl run extlibs/xssh/examples/channels_iterate.xl` | 遍历三个通道，按本端编号 0、1、2 依次返回 |
+| 40 | `./xl run extlibs/xssh/examples/channels_removed.xl` | 开通失败后移除通道，观察器收到编号 0，集合回到空状态 |
+| 41 | `./xl run extlibs/xssh/examples/transport_debug.xl` | 调试提示要求显示。两个汉字占 6 字节，语言标签占 2 字节 |
+| 42 | `./xl run extlibs/xssh/examples/transport_service.xl` | 在同一个缓冲区顺序写入请求和确认，两个服务名分别从偏移 5、14 开始 |
+| 43 | `./xl run extlibs/xssh/examples/transport_disconnect.xl` | 输出应用主动断开的原因码 11、说明长度 4、语言标签长度 2 |
+| 44 | `./xl run extlibs/xssh/examples/transport_sequence.xl` | 读取未实现消息的序列号 42，整条消息共 5 字节 |
+| 45 | `./xl run extlibs/xssh/examples/transport_extensions.xl` | 顺序读取两项扩展的名称和值，长度分别为 `5 4`、`4 2` |
+| 46 | `./xl run extlibs/xssh/examples/kex_defaults.xl` | 读取上游客户端默认值，显示主机密钥类型和压缩偏好 |
+| 47 | `./xl run extlibs/xssh/examples/kex_proposal.xl` | 让 XRT 填入随机标识，读回标识的偏移和长度，不输出其内容 |
+| 48 | `./xl run extlibs/xssh/examples/kex_selection.xl` | 在内存中生成双方消息，定位客户端列表中选中的名称 |
+| 49 | `./xl run extlibs/xssh/examples/kex_features.xl` | 从服务端视角查看首次协商时两端对扩展信息和严格顺序的支持 |
+| 50 | `./xl run extlibs/xssh/examples/state_identification.xl` | 先后确认两端的标识，比较原始状态与两次提交后的快照 |
+| 51 | `./xl run extlibs/xssh/examples/state_rules.xl` | 查看两个方向的消息额度和原始空规则的差别 |
+| 52 | `./xl run extlibs/xssh/examples/state_prepare.xl` | 在内存中完成一轮状态推进，观察动作掩码 3、7 和打开状态 |
+| 53 | `./xl run extlibs/xssh/examples/state_close.xl` | 查看协议关闭与状态内容清空的结果 |
+| 54 | `./xl run extlibs/xssh/examples/rekey_time.xl` | 把 500 毫秒转换为时钟上的半秒，比较到期前和到期时的建议 |
+| 55 | `./xl run extlibs/xssh/examples/rekey_budget.xl` | 观察最后一个允许的包和被拒绝的下一包，计数停在 3 |
+| 56 | `./xl run extlibs/xssh/examples/rekey_directions.xl` | 仅更新发送方向，接收字节数保持 48 |
+| 57 | `./xl run extlibs/xssh/examples/rekey_request.xl` | 两个方向分开更新，完成后才清除主动请求标记 |
+| 58 | `./xl run extlibs/xssh/examples/transport_retry.xl` | 撤销尚未入队的写入并重试，提交后序号才增加 |
+| 59 | `./xl run extlibs/xssh/examples/transport_read.xl` | 从带前缀的输入中检查、读取并提交一个协商包 |
+| 60 | `./xl run extlibs/xssh/examples/transport_policy.xl` | 使用自定义时限查询更新建议，关闭协议后检查状态 |
+| 61 | `./xl run extlibs/xssh/examples/transport_exchange.xl` | 在内存中传递两端的初始提案，检查双方所处的阶段 |
+| 62 | `./xl run extlibs/xssh/examples/hostkey_blob.xl` | 写入一个 SSH 公钥，比较通用算法字段和具体公钥的长度 |
+| 63 | `./xl run extlibs/xssh/examples/hostkey_text.xl` | 解析 OpenSSH 公钥行，取出注释并解码和比对完整公钥 |
+| 64 | `./xl run extlibs/xssh/examples/hostkey_verify.xl` | 用公开测试向量核对 Ed25519 签名验证结果 |
+| 65 | `./xl run extlibs/xssh/examples/hostkey_fingerprint.xl` | 查询长度并输出 OpenSSH 格式的 SHA256 指纹 |
+| 66 | `./xl run extlibs/xssh/examples/known_hosts_line.xl` | 读取单行主机记录，解码并比较公钥 |
+| 67 | `./xl run extlibs/xssh/examples/known_hosts_patterns.xl` | 比较通配符、排除条件和非默认端口 |
+| 68 | `./xl run extlibs/xssh/examples/known_hosts_cursor.xl` | 跳过注释，显示坏行和有效记录的行号 |
+| 69 | `./xl run extlibs/xssh/examples/known_hosts_trust.xl` | 比较单独匹配和后续撤销记录的判定 |
+| 70 | `./xl run extlibs/xssh/examples/known_hosts_hashed.xl` | 使用公开测试向量，核对哈希记录的主机与端口 |
+| 71 | `./xl run extlibs/xssh/examples/method_init.xl` | 读取示例初始消息中的字段位置 |
+| 72 | `./xl run extlibs/xssh/examples/method_reply.xl` | 从带前缀的回复中取得三个字段 |
+| 73 | `./xl run extlibs/xssh/examples/method_transcript.xl` | 检查、测量并保存双方的版本与提案 |
+| 74 | `./xl run extlibs/xssh/examples/method_pair.xl` | 生成临时密钥对，核对公开部分并清理私钥 |
+| 75 | `./xl run extlibs/xssh/examples/method_digest.xl` | 用教学数据演示摘要和派生输出的空间要求 |
+| 76 | `./xl run extlibs/xssh/examples/session_events.xl` | 查看会话的空闲和终止事件 |
+| 77 | `./xl run extlibs/xssh/examples/session_proposal.xl` | 得到客户端提案中选定的算法、主机密钥类型和加密算法的名称长度 |
+| 78 | `./xl run extlibs/xssh/examples/session_client.xl` | 客户端准备首条方法消息，读取公钥并撤销未发送的输出 |
+| 79 | `./xl run extlibs/xssh/examples/session_retry.xl` | 扩容重试，依次提交传输层和会话层 |
+| 80 | `./xl run extlibs/xssh/examples/session_server.xl` | 服务端读取客户端消息并取得待签名的 32 字节摘要 |
+| 81 | `./xl run extlibs/xssh/examples/exchange_version.xl` | 在传输提交前撤销或更改版本串 |
+| 82 | `./xl run extlibs/xssh/examples/exchange_pool.xl` | 检查连接级记录占用和归还的缓冲池块 |
+| 83 | `./xl run extlibs/xssh/examples/exchange_record.xl` | 将双方版本和提案复制到一个缓冲区并读取协商结果 |
+| 84 | `./xl run extlibs/xssh/examples/exchange_inspect.xl` | 进入只读回调，读取当前事件和算法 |
+| 85 | `./xl run extlibs/xssh/examples/exchange_prepare.xl` | 在可写回调里准备消息，将输出留给调用方 |
+| 86 | `./xl run extlibs/xssh/examples/auth_notice.xl` | 读取公告中文本和语言标记的字节长度 |
+| 87 | `./xl run extlibs/xssh/examples/auth_request.xl` | 量取、封装和解析请求字段 |
+| 88 | `./xl run extlibs/xssh/examples/auth_prompts.xl` | 按顺序读取提示文字和回显设置 |
+| 89 | `./xl run extlibs/xssh/examples/auth_choices.xl` | 逐条读取合成响应的长度和下一位置 |
+| 90 | `./xl run extlibs/xssh/examples/auth_budget.xl` | 检查消息计数、字节数和超时决策 |
 
-安装匹配的包后进入其目录执行命令。在源码目录试用时把 `XLANG_PACKAGE_PATH` 设为仓库的 `lib/bindings` 绝对路径。
+安装匹配的包后，在 SDK 根目录执行命令。在源码目录试用时把 `XLANG_PACKAGE_PATH` 设为仓库的 `lib/bindings` 绝对路径。
 
 ## 读写游标
 

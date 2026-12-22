@@ -17,15 +17,10 @@
 | 7 | [自定义 HTTP 回调](examples/mock_provider.xl) | 在内存中返回用户资料。输出 `local` |
 | 8 | [读取模拟微信资料](examples/wechat_profile.xl) | 解析登录状态，交换本地模拟令牌并读取昵称。输出 `Local` |
 
-从仓库根目录运行第二课，替换文件名即可练习其他课程。
-
-```powershell
-$env:XLANG_PACKAGE_PATH = (Resolve-Path lib/bindings).Path
-release/win_x64/xl.exe run lib/bindings/xoauth2/examples/select_provider.xl
-```
+从 SDK 根目录运行第二课，替换文件名即可练习其他课程。直接测试仓库源码时，将 `XLANG_PACKAGE_PATH` 设为 `lib/bindings` 的绝对路径，使用配套的 `xl` 运行 `lib/bindings/xoauth2/examples/` 中的文件。
 
 ```sh
-XLANG_PACKAGE_PATH="$PWD/lib/bindings" release/linux_x64/xl run lib/bindings/xoauth2/examples/select_provider.xl
+./xl run extlibs/xoauth2/examples/select_provider.xl
 ```
 
 ## 配置和生命周期

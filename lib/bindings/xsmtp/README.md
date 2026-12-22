@@ -1,17 +1,17 @@
 # xsmtp 命令、会话与邮件提交
 
-使用配套的 `xmail` 和 `xsmtp` 候选包。初学时可以把 `XLANG_PACKAGE_PATH` 指向仓库的 `lib/bindings`，在本目录运行以下命令。也可以指定装有这两个包的隔离编译器，Windows 下使用 `xl.exe`。前七课无需服务器。第八课在本机回环地址上开一个临时端口，收发双方都由范例创建，无需账号。
+安装配套的 `xmail` 和 `xsmtp` 后，在 SDK 根目录运行以下命令。前七课无需服务器。第八课在本机回环地址上开一个临时端口，收发双方都由范例创建，无需账号。
 
 | 顺序 | 运行命令 | 练习内容 | 预期输出 |
 | --- | --- | --- | --- |
-| 1 | `xl run examples/reply_line.xl` | 读取状态码和正文位置 | `250 4 5` |
-| 2 | `xl run examples/reply_sequence.xl` | 接收多行回复，判断何时结束 | `250 2` |
-| 3 | `xl run examples/capabilities.xl` | 从 SIZE 读取限制，保留已有能力 | `4096` |
-| 4 | `xl run examples/command_line.xl` | 检查路径、组装命令并核对行尾 | `EHLO example.org` |
-| 5 | `xl run examples/write_command.xl` | 复用调用方缓冲区 | `wire bytes 18` |
-| 6 | `xl run examples/client_settings.xl` | 校验端口、EHLO 名称与回复上限 | `25 100` |
-| 7 | `xl run examples/auth_settings.xl` | 选择认证方法并检查输入 | `SMTP auth settings checked` |
-| 8 | `xl run examples/send_local_message.xl` | 收发邮件，核对行首点号与最终回复 | `250 queued` |
+| 1 | `./xl run extlibs/xsmtp/examples/reply_line.xl` | 读取状态码和正文位置 | `250 4 5` |
+| 2 | `./xl run extlibs/xsmtp/examples/reply_sequence.xl` | 接收多行回复，判断何时结束 | `250 2` |
+| 3 | `./xl run extlibs/xsmtp/examples/capabilities.xl` | 从 SIZE 读取限制，保留已有能力 | `4096` |
+| 4 | `./xl run extlibs/xsmtp/examples/command_line.xl` | 检查路径、组装命令并核对行尾 | `EHLO example.org` |
+| 5 | `./xl run extlibs/xsmtp/examples/write_command.xl` | 复用调用方缓冲区 | `wire bytes 18` |
+| 6 | `./xl run extlibs/xsmtp/examples/client_settings.xl` | 校验端口、EHLO 名称与回复上限 | `25 100` |
+| 7 | `./xl run extlibs/xsmtp/examples/auth_settings.xl` | 选择认证方法并检查输入 | `SMTP auth settings checked` |
+| 8 | `./xl run extlibs/xsmtp/examples/send_local_message.xl` | 收发邮件，核对行首点号与最终回复 | `250 queued` |
 
 ## 一行回复与整组回复
 

@@ -21,33 +21,27 @@
 17. [查找方法](examples/methods_lookup.xl) 将名称登记成方法表，保留一份独立引用并关闭原对象。分别查找带转义的英文、中文和大小写不同的名称，依次输出 `3`、`1`、`2`、`-1`。调整名称数组的顺序，观察返回的下标。
 18. [按名称分派](examples/methods_dispatch.xl) 处理原文为 `"p\u0069ng"` 的方法名，回复 `"pong"`。把请求中的方法改成 `status` 会收到 `"ready"`。改成未登记的方法即可观察标准的未找到错误。
 
-在仓库根目录运行源码示例。已安装候选包时，用相同目录下的 xl 运行包内示例即可。
+安装配套的扩展包后，从 SDK 根目录运行以下命令。直接测试仓库源码时，将 `XLANG_PACKAGE_PATH` 设为 `lib/bindings` 的绝对路径，使用配套的 `xl` 运行 `lib/bindings/xrpc/examples/` 中的文件。
 
-```powershell
-$previous = $env:XLANG_PACKAGE_PATH
-try {
-    $env:XLANG_PACKAGE_PATH = (Resolve-Path lib/bindings).Path
-    ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/id_keys.xl
-    ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/pending_reply.xl
-    ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/pending_batch.xl
-    ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/decode_requests.xl
-    ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/response_snapshot.xl
-    ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/receive_reply.xl
-    ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/encode_call.xl
-    ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/encode_requests.xl
-    ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/dispatch_reply.xl
-    ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/dispatch_batch.xl
-    ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/call_reply.xl
-    ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/call_cancel_demo.xl
-    ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/call_batch_demo.xl
-    ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/duplex_notify.xl
-    ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/duplex_exchange.xl
-    ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/duplex_wake.xl
-    ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/methods_lookup.xl
-    ./release/win_x64/xl.exe run lib/bindings/xrpc/examples/methods_dispatch.xl
-} finally {
-    $env:XLANG_PACKAGE_PATH = $previous
-}
+```sh
+./xl run extlibs/xrpc/examples/id_keys.xl
+./xl run extlibs/xrpc/examples/pending_reply.xl
+./xl run extlibs/xrpc/examples/pending_batch.xl
+./xl run extlibs/xrpc/examples/decode_requests.xl
+./xl run extlibs/xrpc/examples/response_snapshot.xl
+./xl run extlibs/xrpc/examples/receive_reply.xl
+./xl run extlibs/xrpc/examples/encode_call.xl
+./xl run extlibs/xrpc/examples/encode_requests.xl
+./xl run extlibs/xrpc/examples/dispatch_reply.xl
+./xl run extlibs/xrpc/examples/dispatch_batch.xl
+./xl run extlibs/xrpc/examples/call_reply.xl
+./xl run extlibs/xrpc/examples/call_cancel_demo.xl
+./xl run extlibs/xrpc/examples/call_batch_demo.xl
+./xl run extlibs/xrpc/examples/duplex_notify.xl
+./xl run extlibs/xrpc/examples/duplex_exchange.xl
+./xl run extlibs/xrpc/examples/duplex_wake.xl
+./xl run extlibs/xrpc/examples/methods_lookup.xl
+./xl run extlibs/xrpc/examples/methods_dispatch.xl
 ```
 
 ## 保留原始 ID

@@ -2,22 +2,24 @@
 
 使用 `import "xhttp-client" as client`。包复用 XRT 的 HTTP/1 客户端、xlang 的 `NetEngine`、`xhttp.HttpRequest` 和 `xhttp.HttpResponse`。高层客户端支持 TCP、HTTPS、代理、重定向、重试、连接池、Future、Cookie、响应解压和缓存。
 
+示例命令从配套 SDK 根目录运行。
+
 ## 本机练习
 
-```powershell
-xl run lib/bindings/xhttp-client/examples/get_over_loopback.xl
-xl run lib/bindings/xhttp-client/examples/cancel_pending_request.xl
-xl run lib/bindings/xhttp-client/examples/reuse_cached_response.xl
-xl run lib/bindings/xhttp-client/examples/retry_get_over_loopback.xl
-xl run lib/bindings/xhttp-client/examples/receive_sse_over_loopback.xl
-xl run lib/bindings/xhttp-client/examples/stream_response_body.xl
-xl run lib/bindings/xhttp-client/examples/post_generated_body.xl
-xl run lib/bindings/xhttp-client/examples/upgrade_tcp_over_loopback.xl
-xl run lib/bindings/xhttp-client/examples/post_over_loopback.xl
-xl run lib/bindings/xhttp-client/examples/inspect_http_engine.xl
-xl run lib/bindings/xhttp-client/examples/inspect_before_take.xl
-xl run lib/bindings/xhttp-client/examples/share_resolver.xl
-xl run lib/bindings/xhttp-client/examples/request_over_tunnel.xl
+```sh
+./xl run extlibs/xhttp-client/examples/get_over_loopback.xl
+./xl run extlibs/xhttp-client/examples/cancel_pending_request.xl
+./xl run extlibs/xhttp-client/examples/reuse_cached_response.xl
+./xl run extlibs/xhttp-client/examples/retry_get_over_loopback.xl
+./xl run extlibs/xhttp-client/examples/receive_sse_over_loopback.xl
+./xl run extlibs/xhttp-client/examples/stream_response_body.xl
+./xl run extlibs/xhttp-client/examples/post_generated_body.xl
+./xl run extlibs/xhttp-client/examples/upgrade_tcp_over_loopback.xl
+./xl run extlibs/xhttp-client/examples/post_over_loopback.xl
+./xl run extlibs/xhttp-client/examples/inspect_http_engine.xl
+./xl run extlibs/xhttp-client/examples/inspect_before_take.xl
+./xl run extlibs/xhttp-client/examples/share_resolver.xl
+./xl run extlibs/xhttp-client/examples/request_over_tunnel.xl
 ```
 
 第一个示例从回环服务读取状态和正文，输出 `200 hello`。第二个在服务端尚未发送响应时取消请求，输出 `request cancelled`。第三个给客户端配置缓存，关闭回环服务后再读取同一 URL，输出 `200 cached`。第四个让客户端在收到一次 503 后重试 GET，输出 `200 ready 1`。第五个接收一条服务器发送事件，输出 `reading 21.5 7`，随后主动停止订阅。

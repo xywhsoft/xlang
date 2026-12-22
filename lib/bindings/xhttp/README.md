@@ -74,15 +74,14 @@
 
 ## 运行示例
 
-先从完整地址得到 HTTP 请求目标，再把相对引用转换成绝对地址。查询示例演示重复键、无值项和查询与表单的两种空格编码。HTTP 参数示例进一步从字段参数中读取带转义的相对 URI。五个示例均可离线运行。
+先从完整地址得到 HTTP 请求目标，再把相对引用转换成绝对地址。查询示例演示重复键、无值项和查询与表单的两种空格编码。HTTP 参数示例进一步从字段参数中读取带转义的相对 URI。五个示例均可离线运行。安装配套的扩展包后，从 SDK 根目录运行以下命令。直接测试仓库源码时，将 `XLANG_PACKAGE_PATH` 设为 `lib/bindings` 的绝对路径，使用配套的 `xl` 运行 `lib/bindings/xhttp/examples/` 中的文件。
 
-```powershell
-$env:XLANG_PACKAGE_PATH = (Resolve-Path lib/bindings).Path
-release/win_x64/xl.exe run lib/bindings/xhttp/examples/request_target.xl
-release/win_x64/xl.exe run lib/bindings/xhttp/examples/resolve_reference.xl
-release/win_x64/xl.exe run lib/bindings/xhttp/examples/repeated_query_params.xl
-release/win_x64/xl.exe run lib/bindings/xhttp/examples/query_and_form_encoding.xl
-release/win_x64/xl.exe run lib/bindings/xhttp/examples/http_parameter_reference.xl
+```sh
+./xl run extlibs/xhttp/examples/request_target.xl
+./xl run extlibs/xhttp/examples/resolve_reference.xl
+./xl run extlibs/xhttp/examples/repeated_query_params.xl
+./xl run extlibs/xhttp/examples/query_and_form_encoding.xl
+./xl run extlibs/xhttp/examples/http_parameter_reference.xl
 ```
 
 第一个示例打印 `/search?q=tea`。第二个示例打印 `https://example.test/items?limit=2#notes` 及 `/items?limit=2`。查询示例打印 `hot pot` 和 `tag=tea&tag=hot+pot&flag&empty=&page=2`。编解码示例依次打印 `tag=hot%20pot&tag=tea%2Brice` 和 `tag=hot+pot&tag=tea%2Brice`。HTTP 参数示例打印 `../items?limit=2`。Linux 使用 `release/linux_x64/xl` 并设置对应源码搜索路径。
@@ -166,13 +165,13 @@ python tools/check_xhttp_url.py --xl release/win_x64/xl.exe --out build/xhttp-ur
 
 `parse` 解析完整字段块。`addBlock` 原子追加，非法字段与分配失败都保留原有字段。`clone` 深复制，`swap` 交换完整字段与配置。`writeInto` 可查询总长度或写入调用者的缓冲区，`build` 接管原生分配。连续的 `xrtHttpHeadersData` 借用范围用于本包的协商接口。面向语言调用方的批量借用、`xrtHttpHeadersGetAll` 的有界数组输出以及解析异常中的原生偏移仍待映射。
 
-使用 `xl run lib/bindings/xhttp/examples/assemble_response_headers.xl` 运行头字段练习。示例输出 `Content-Type: text/plain` 和两行顺序保留的 `Set-Cookie`。 [组装响应头](examples/assemble_response_headers.xl)
+使用 `./xl run extlibs/xhttp/examples/assemble_response_headers.xl` 运行头字段练习。示例输出 `Content-Type: text/plain` 和两行顺序保留的 `Set-Cookie`。 [组装响应头](examples/assemble_response_headers.xl)
 
 ## 语言协商
 
 `HttpLanguage` 覆盖原生的范围与标签校验、Basic Filtering、单字段和重复字段迭代、匹配详情、有效权重、按服务端偏好选择及 Lookup。游标和匹配详情保留原生数值字段，权重以千分数表示。协商读取 `HttpHeaders` 的原生连续字段，不复制输入字段。调用方的语言候选列表由编译器投影成单个原生 `xstrview` 数组。
 
-使用 `xl run lib/bindings/xhttp/examples/choose_response_language.xl` 运行协商练习。请求中的 `zh-Hant-TW` 逐级回退，响应输出 `Content-Language: zh-Hant` 和 `Vary: Accept-Language`。 [选择响应语言](examples/choose_response_language.xl)
+使用 `./xl run extlibs/xhttp/examples/choose_response_language.xl` 运行协商练习。请求中的 `zh-Hant-TW` 逐级回退，响应输出 `Content-Language: zh-Hant` 和 `Vary: Accept-Language`。 [选择响应语言](examples/choose_response_language.xl)
 
 ## MIME 与媒体类型协商
 
@@ -303,11 +302,11 @@ Set-Cookie 成本对照中，C 使用栈上借用记录，xlang 固定原输入�
 
 两种写入都支持先查询大小，短缓冲区失败时保留原内容。xlang 以异常传播该次原生错误，调用方通过独立的尺寸查询取得所需长度。
 
-从仓库根目录用已安装该包的 `xl` 运行示例。
+从SDK 根目录用已安装该包的 `xl` 运行示例。
 
-```powershell
-xl run lib/bindings/xhttp/examples/inspect_vary_dimensions.xl
-xl run lib/bindings/xhttp/examples/prepare_forwarded_options.xl
+```sh
+./xl run extlibs/xhttp/examples/inspect_vary_dimensions.xl
+./xl run extlibs/xhttp/examples/prepare_forwarded_options.xl
 ```
 
 第一个示例依序打印 `Accept-Language` 和 `Accept-Encoding`。第二个示例保留 `Accept application/json`，将转发预算减为 `Max-Forwards 3`。
@@ -322,11 +321,11 @@ xl run lib/bindings/xhttp/examples/prepare_forwarded_options.xl
 
 `Preconditions.representation()` 初始化表示事实。设置 `HasETag` 后，将标签正文和弱标签标志交给 `evaluate()` 或 `ifRangeMatch()`。修改时间使用与 `xrtNow()` 相同的 XRT `xtime` 毫秒基准。原生决策保留继续处理、304 和 412，`ifRangeMatch()` 的正常不匹配返回 false。函数只在调用期间借用请求头和标签正文。 [评估条件请求](examples/evaluate_conditional_request.xl)
 
-从仓库根目录用已安装该包的 `xl` 运行示例。
+从SDK 根目录用已安装该包的 `xl` 运行示例。
 
-```powershell
-xl run lib/bindings/xhttp/examples/compare_entity_tags.xl
-xl run lib/bindings/xhttp/examples/evaluate_conditional_request.xl
+```sh
+./xl run extlibs/xhttp/examples/compare_entity_tags.xl
+./xl run extlibs/xhttp/examples/evaluate_conditional_request.xl
 ```
 
 第一个示例打印原弱标签和 `weak match only`。第二个示例对相同验证器打印 `GET 304` 和 `PUT 412`。
@@ -341,11 +340,11 @@ xl run lib/bindings/xhttp/examples/evaluate_conditional_request.xl
 
 `writeInto()` 和 `writeListInto()` 可查询准确字节数或写入 Buffer，短缓冲区失败时保留原内容。`build()` 和 `buildList()` 接管上游分配的规范字节。列表调用临时固定每个 Origin 的原生引用，再投影为上游需要的连续描述符数组。
 
-用已安装该包的 `xl` 从仓库根目录运行两个示例。
+用已安装该包的 `xl` 从SDK 根目录运行两个示例。
 
-```powershell
-xl run lib/bindings/xhttp/examples/derive_origin_from_url.xl
-xl run lib/bindings/xhttp/examples/read_request_origin.xl
+```sh
+./xl run extlibs/xhttp/examples/derive_origin_from_url.xl
+./xl run extlibs/xhttp/examples/read_request_origin.xl
 ```
 
 第一个示例打印 `https://app.example`。第二个示例打印 `same origin https://app.example`。
@@ -360,11 +359,11 @@ xl run lib/bindings/xhttp/examples/read_request_origin.xl
 
 `ContentRanges` 保留满足状态、完整长度是否已知及 64 位端点。`MultipartRanges.length()` 要求按起点递增的非重叠范围。`headWriteInto()` 写入某个 part 的边界及字段，应用接着写该 part 的字节，随后写入 `endWriteInto()` 产生的 CRLF。整个正文以 `closeWriteInto()` 结束。空媒体类型使用 `application/octet-stream`。
 
-用已安装该包的 `xl` 从仓库根目录运行两个示例。
+用已安装该包的 `xl` 从SDK 根目录运行两个示例。
 
-```powershell
-xl run lib/bindings/xhttp/examples/apply_byte_range.xl
-xl run lib/bindings/xhttp/examples/build_multipart_ranges.xl
+```sh
+./xl run extlibs/xhttp/examples/apply_byte_range.xl
+./xl run extlibs/xhttp/examples/build_multipart_ranges.xl
 ```
 
 第一个示例打印 `206 Content-Range bytes 3-9/10`。第二个验证 multipart 正文和测量长度一致，并打印 `multipart parts 2`。 [字节范围候选回执](../../../dev/release-materials/provenance/xrt-xhttp-range-candidate-20261205.json)
@@ -379,11 +378,11 @@ xl run lib/bindings/xhttp/examples/build_multipart_ranges.xl
 
 `HttpExtendedValue` 读取 RFC 8187 中的字符集、语言和编码切片。`readInto()` 把百分号转义转换为字节，应用可根据返回的字符集解释这些字节。`writeInto()` 和 `build()` 以空字符集选择 UTF-8。认证字段写入、扩展参数读写及 nonce count 写入都验证了缓冲区不足时保持原内容。
 
-从仓库根目录用已安装 `xhttp` 的 `xl` 运行两个示例。
+从SDK 根目录用已安装 `xhttp` 的 `xl` 运行两个示例。
 
-```powershell
-xl run lib/bindings/xhttp/examples/read_authentication_challenges.xl
-xl run lib/bindings/xhttp/examples/encode_extended_filename.xl
+```sh
+./xl run extlibs/xhttp/examples/read_authentication_challenges.xl
+./xl run extlibs/xhttp/examples/encode_extended_filename.xl
 ```
 
 第一个示例按线路顺序打印 `Digest images, archive` 和 `Basic images`。第二个示例输出 `UTF-8'en'caf%C3%A9.txt` 并验证解码结果。 [认证字段候选回执](../../../dev/release-materials/provenance/xrt-xhttp-auth-fields-candidate-20261205.json)
@@ -396,10 +395,10 @@ xl run lib/bindings/xhttp/examples/encode_extended_filename.xl
 
 `readInto()` 在省略 Buffer 时查询所需的容量和可用元数据。传入 Buffer 后，可用 `AuthText.read()` 从解码结果复制独立的字节，或用 `AuthText.readWire()` 从 Bearer 原字段复制 token。`writeFrom()` 借用仍保持原内容的解码缓冲区或原字段。`writeInto()` 直接接收各字段，两种写法均支持省略输出以查询长度。Basic 的长输入沿用 XRT 临时缓冲区的分配和擦除行为，调用者管理传入 Buffer 和取得的独立副本。
 
-```powershell
-xl run lib/bindings/xhttp/examples/write_basic_credentials.xl
-xl run lib/bindings/xhttp/examples/read_bearer_credentials.xl
-xl run lib/bindings/xhttp/examples/read_bearer_challenge.xl
+```sh
+./xl run extlibs/xhttp/examples/write_basic_credentials.xl
+./xl run extlibs/xhttp/examples/read_bearer_credentials.xl
+./xl run extlibs/xhttp/examples/read_bearer_challenge.xl
 ```
 
 三个示例分别输出 `Basic round trip: example-reader`、`Bearer token syntax accepted` 和 `invalid_token (token expired)`。 [Basic 与 Bearer 候选回执](../../../dev/release-materials/provenance/xrt-xhttp-basic-bearer-candidate-20261205.json)
@@ -412,10 +411,10 @@ xl run lib/bindings/xhttp/examples/read_bearer_challenge.xl
 
 `writeInto()` 接收独立字段，`writeFrom()` 直接借用解析记录和对应的缓冲区。两者在省略输出时查询长度，传入 Buffer 时写入其当前长度范围。缓冲区太短时，上游保留原有字节，调用方可通过查询模式取得准确容量。摘要计算及验证由后续策略模块提供。
 
-```powershell
-xl run lib/bindings/xhttp/examples/read_digest_challenge.xl
-xl run lib/bindings/xhttp/examples/read_digest_extended_username.xl
-xl run lib/bindings/xhttp/examples/write_digest_authentication_info.xl
+```sh
+./xl run extlibs/xhttp/examples/read_digest_challenge.xl
+./xl run extlibs/xhttp/examples/read_digest_extended_username.xl
+./xl run extlibs/xhttp/examples/write_digest_authentication_info.xl
 ```
 
 三个示例分别打印 `SHA-256 catalog`、`extended username, nonce count 10` 和 `nextnonce="server-next"`。 [Digest 线路候选回执](../../../dev/release-materials/provenance/xrt-xhttp-digest-wire-candidate-20261205.json)
@@ -428,10 +427,10 @@ xl run lib/bindings/xhttp/examples/write_digest_authentication_info.xl
 
 专用解码记录中的字段相对于调用者的 Buffer。未知 Digest 算法名留在响应头中，返回记录包含头字段索引和字节范围。需要独立副本时，在响应关闭前调用 `authFieldBytes()`。已知算法名通过 `DigestFields.algorithmName()` 取得。`digestInfo()` 和 `proxyDigestInfo()` 分别读取唯一的响应认证信息，算法来自相关请求的上下文。
 
-```powershell
-xl run lib/bindings/xhttp/examples/set_client_authentication.xl
-xl run lib/bindings/xhttp/examples/read_client_challenges.xl
-xl run lib/bindings/xhttp/examples/read_client_digest_info.xl
+```sh
+./xl run extlibs/xhttp/examples/set_client_authentication.xl
+./xl run extlibs/xhttp/examples/read_client_challenges.xl
+./xl run extlibs/xhttp/examples/read_client_digest_info.xl
 ```
 
 示例依次输出 `origin: Basic, proxy: Bearer`、`catalog, proxy` 和 `nextnonce: sample-next`。 [客户端认证候选回执](../../../dev/release-materials/provenance/xrt-xhttp-client-auth-candidate-20261205.json)
@@ -446,10 +445,10 @@ xl run lib/bindings/xhttp/examples/read_client_digest_info.xl
 
 `Http1ServerResponse.open(request, reply)` 根据请求事实冻结回复。`prepare()` 接收已知的版本、方法和标志，`inform()` 冻结信息响应。`output()` 发布线路片段，按下游实际接受的长度调用 `outputConsume()`。输出为 `AGAIN` 时可用 `waitReadable()` 获取正文可读 Future。服务器运行器和服务端事件回调另行接入。
 
-```powershell
-xl run lib/bindings/xhttp/examples/parse_http1_server_request.xl
-xl run lib/bindings/xhttp/examples/build_http1_server_reply.xl
-xl run lib/bindings/xhttp/examples/serve_http1_over_loopback.xl
+```sh
+./xl run extlibs/xhttp/examples/parse_http1_server_request.xl
+./xl run extlibs/xhttp/examples/build_http1_server_reply.xl
+./xl run extlibs/xhttp/examples/serve_http1_over_loopback.xl
 ```
 
 示例依次输出 `POST /catalog tea`、`200 tea` 和 `server 200 tea`。 [服务端核心候选回执](../../../dev/release-materials/provenance/xrt-xhttp-server-core-candidate-20261205.json)
@@ -460,10 +459,10 @@ xl run lib/bindings/xhttp/examples/serve_http1_over_loopback.xl
 
 未知 Digest 算法名的位置相对于原始认证字段。需要独立字节时用同一请求的 `digestAuthAlgorithm` 或 `proxyDigestAuthAlgorithm`。`HttpReply` 可以追加多条 `WWW-Authenticate` 或 `Proxy-Authenticate`，设置 Digest 认证信息时则替换同名字段。Bearer 和 Digest 的写出在调用点组装原生描述符，XRT 负责校验、转义和发布。
 
-```powershell
-xl run lib/bindings/xhttp/examples/read_server_basic_auth.xl
-xl run lib/bindings/xhttp/examples/build_server_auth_challenges.xl
-xl run lib/bindings/xhttp/examples/challenge_over_loopback_tcp.xl
+```sh
+./xl run extlibs/xhttp/examples/read_server_basic_auth.xl
+./xl run extlibs/xhttp/examples/build_server_auth_challenges.xl
+./xl run extlibs/xhttp/examples/challenge_over_loopback_tcp.xl
 ```
 
 这三个示例分别读取演示用户名、构造两种质询、通过本地 TCP 返回 `401`。 [服务端认证候选回执](../../../dev/release-materials/provenance/xrt-xhttp-server-auth-candidate-20261205.json)
@@ -474,10 +473,10 @@ xl run lib/bindings/xhttp/examples/challenge_over_loopback_tcp.xl
 
 `request.cookie(name)` 查找第一个同名 Cookie，`cookieCount()` 查询数量，`cookies()` 保留线序和重复名称。批量结果持有原生请求引用，关闭请求后仍可按索引读取。`contentType()` 验证唯一的 Content-Type 并返回相对该字段的字节位置。`contentTypeBytes()` 从同一请求取得独立副本。字段缺失返回原生的正常结束状态，重复或无效字段保留原生诊断。
 
-```powershell
-xl run lib/bindings/xhttp/examples/read_server_query_params.xl
-xl run lib/bindings/xhttp/examples/read_server_cookies.xl
-xl run lib/bindings/xhttp/examples/handle_server_form_over_loopback.xl
+```sh
+./xl run extlibs/xhttp/examples/read_server_query_params.xl
+./xl run extlibs/xhttp/examples/read_server_cookies.xl
+./xl run extlibs/xhttp/examples/handle_server_form_over_loopback.xl
 ```
 
 示例分别读取同名查询参数、枚举两个 Cookie，以及从真实回环连接读取表单并回送解码值。 [服务端请求字段候选回执](../../../dev/release-materials/provenance/xrt-xhttp-server-fields-candidate-20261206.json)
@@ -492,13 +491,13 @@ xl run lib/bindings/xhttp/examples/handle_server_form_over_loopback.xl
 
 `Multipart` 和 `ContentDisposition` 的 `*Into` 写入方法返回 `(status, size)`。省略输出时测量所需字节数。提供足够空间时，状态 `1` 表示写入成功。`0` 表示空间不足，返回所需长度并保留原缓冲区内容。其他失败保留原生错误。解析 `Content-Disposition` 可选择读取原始参数，或使用 `buildFileName` 处理 `filename*` 的优先级和解码。
 
-```powershell
-xl run lib/bindings/xhttp/examples/parse_multipart_form.xl
-xl run lib/bindings/xhttp/examples/read_multipart_stream.xl
-xl run lib/bindings/xhttp/examples/write_multipart_request.xl
+```sh
+./xl run extlibs/xhttp/examples/parse_multipart_form.xl
+./xl run extlibs/xhttp/examples/read_multipart_stream.xl
+./xl run extlibs/xhttp/examples/write_multipart_request.xl
 ```
 
-旧 `xhttp.form_data` 和 `xhttp.multipart` 的四个教学入口已切到 `import xhttp`。现有 `xhttp.client` 发行包仍导入两个旧包，退役需等客户端调用方迁移并通过发布验收。 [教学索引](../../../examples/learn/extlibs/xhttp/README.md#表单与本机交换)
+旧 `xhttp.form_data` 和 `xhttp.multipart` 的四个教学入口已切到 `import xhttp`。迁移旧程序时，请一起将 `xhttp.client` 调用方改用 [xhttp-client](../xhttp-client/README.md)。套件升级工具会同时移除这三个旧包。 [教学索引](../../../examples/learn/extlibs/xhttp/README.md#表单与本机交换)
 
 候选回执记录 Windows 与 Linux 的原生 ABI、装包还原、独立 AOT 和配对 C 基准。基准覆盖整包解析与释放、Part 描述读取、表单正文构造，以及在复用缓冲区写入字段。 [Multipart 候选回执](../../../dev/release-materials/provenance/xrt-xhttp-multipart-candidate-20261206.json) · [xlang 工作负载](bench/multipart_workload.xl) · [手写 C 对照](bench/multipart_reference.c)
 
@@ -508,9 +507,9 @@ xl run lib/bindings/xhttp/examples/write_multipart_request.xl
 
 `Sse` 封包数据、注释和重连字段，并设置 EventSource 的请求与响应头。`SseParser.read` 每次至多产生一项，调用方按 `Consumed` 推进输入。`item()` 按需把当前借用字段复制到独立字节值，可在复制失败后重试。`read`、`reset`、`reconnect` 和 `trim` 会结束当前借用结果。`lastRead()` 保存最近一次读取的状态、进度和诊断，`raiseCause()` 抛出原生解析错误。调用方串行操作同一个解析器。
 
-```powershell
-xl run lib/bindings/xhttp/examples/read_retry_after.xl
-xl run lib/bindings/xhttp/examples/read_sse_in_chunks.xl
+```sh
+./xl run extlibs/xhttp/examples/read_retry_after.xl
+./xl run extlibs/xhttp/examples/read_sse_in_chunks.xl
 ```
 
 ## 本机候选与成本

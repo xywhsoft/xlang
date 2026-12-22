@@ -38,12 +38,12 @@
 
 `CacheInvalidation.next()` 按线路顺序给出成功写请求的目标 URI 和可失效的同源位置。返回的引用字节拥有独立存储。`writeInto()` 通过原生 URL 解析把候选转成去除 fragment 的绝对 URI。列表、下标和失效 URI 写入在容量不足时保留 Buffer 原内容。 [列出可失效的缓存 URI](examples/list_cache_invalidation_targets.xl)
 
-从仓库根目录用已安装 `xhttp` 和 `xhttp-policy` 的 `xl` 运行这些示例。
+从SDK 根目录用已安装 `xhttp` 和 `xhttp-policy` 的 `xl` 运行这些示例。
 
-```powershell
-xl run lib/bindings/xhttp-policy/examples/prepare_conditional_cache_request.xl
-xl run lib/bindings/xhttp-policy/examples/select_304_cache_entries.xl
-xl run lib/bindings/xhttp-policy/examples/list_cache_invalidation_targets.xl
+```sh
+./xl run extlibs/xhttp-policy/examples/prepare_conditional_cache_request.xl
+./xl run extlibs/xhttp-policy/examples/select_304_cache_entries.xl
+./xl run extlibs/xhttp-policy/examples/list_cache_invalidation_targets.xl
 ```
 
 三个示例分别输出一个去重后的 If-None-Match 值、应更新的候选下标 1，以及两个同源失效 URI。
@@ -58,11 +58,11 @@ Windows 和 Linux 的静态与动态候选使用同产物手写 C 对照，各�
 
 `CacheCoverage.valid()` 检查闭区间已排序且互不重叠或相邻。`covers()` 返回 `HIT` 或 `MISS`。`missingNext()` 以 `cursor()` 初始化的值游标依次返回缺口，调用方在迭代期间保持覆盖集和目标区间固定。表示长度未知时传入 `hasLength=false`。
 
-从仓库根目录用已安装 `xhttp` 和 `xhttp-policy` 的 `xl` 运行两个示例。
+从SDK 根目录用已安装 `xhttp` 和 `xhttp-policy` 的 `xl` 运行两个示例。
 
-```powershell
-xl run lib/bindings/xhttp-policy/examples/find_uncached_bytes.xl
-xl run lib/bindings/xhttp-policy/examples/combine_cached_fragments.xl
+```sh
+./xl run extlibs/xhttp-policy/examples/find_uncached_bytes.xl
+./xl run extlibs/xhttp-policy/examples/combine_cached_fragments.xl
 ```
 
 第一个示例输出 `request bytes 0 1` 和 `request bytes 5 9`。第二个示例输出 `complete representation 0 9`。缺口迭代和片段合并会投影原生连续记录，合并适配器的栈缓冲区可容纳八个片段。临时数组、堆分配及同版本手写 C 对照记录在回执中。 [缓存范围候选回执](../../../dev/release-materials/provenance/xrt-xhttp-policy-cache-range-candidate-20261205.json)
@@ -75,11 +75,11 @@ xl run lib/bindings/xhttp-policy/examples/combine_cached_fragments.xl
 
 `Cache.open()` 使用线程安全的原生内存存储。`defaults()` 提供条目数、总字节数及单条目字节数硬限额。`get()` 命中时返回独立记录引用，未命中返回 `null`。`put()` 按变体替换，`insert()` 仅在不存在对应变体时写入，`replace()` 和 `removeRecord()` 仅在传入的记录仍为当前版本时提交。容量拒绝和并发冲突通过原生状态返回，存储始终保有自己的引用。`remove()` 按完整键和 `Vary` 匹配，`removeUri()` 删除同 URI 和分区的所有方法与变体。`stats()` 读取一致快照。
 
-从仓库根目录用已安装 `xhttp` 和 `xhttp-policy` 的 `xl` 运行两个示例。
+从SDK 根目录用已安装 `xhttp` 和 `xhttp-policy` 的 `xl` 运行两个示例。
 
-```powershell
-xl run lib/bindings/xhttp-policy/examples/match_vary_cache_record.xl
-xl run lib/bindings/xhttp-policy/examples/update_cached_version.xl
+```sh
+./xl run extlibs/xhttp-policy/examples/match_vary_cache_record.xl
+./xl run extlibs/xhttp-policy/examples/update_cached_version.xl
 ```
 
 第一个示例验证语言字段和分区隔离。第二个示例演示条件替换、旧版本冲突及已借出的记录仍可读取。分配失败、容量拒绝和双线程竞争有独立测试。手写 C 对照测量构建、匹配、复制正文片段、命中及条件替换。 [缓存存储候选回执](../../../dev/release-materials/provenance/xrt-xhttp-policy-cache-store-candidate-20261205.json)

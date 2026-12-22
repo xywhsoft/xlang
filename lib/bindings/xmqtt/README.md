@@ -8,23 +8,24 @@ Windows 静态归档要求原生 PE 线程局部存储。若打包时检测到 `
 
 ## 运行示例
 
-```powershell
-$env:XLANG_PACKAGE_PATH = (Resolve-Path lib/bindings).Path
-release/win_x64/xl.exe run lib/bindings/xmqtt/examples/measure_a_split_header.xl
-release/win_x64/xl.exe run lib/bindings/xmqtt/examples/read_a_coalesced_frame.xl
-release/win_x64/xl.exe run lib/bindings/xmqtt/examples/write_binary_into_buffer.xl
-release/win_x64/xl.exe run lib/bindings/xmqtt/examples/read_repeated_properties.xl
-release/win_x64/xl.exe run lib/bindings/xmqtt/examples/write_ordered_properties.xl
-release/win_x64/xl.exe run lib/bindings/xmqtt/examples/encode_a_connect311.xl
-release/win_x64/xl.exe run lib/bindings/xmqtt/examples/decode_a_publish5.xl
-release/win_x64/xl.exe run lib/bindings/xmqtt/examples/check_negotiated_publish.xl
-release/win_x64/xl.exe run lib/bindings/xmqtt/examples/read_connection_refusal.xl
-release/win_x64/xl.exe run lib/bindings/xmqtt/examples/send_a_qos1_publish.xl
-release/win_x64/xl.exe run lib/bindings/xmqtt/examples/resume_after_partial_send.xl
-release/win_x64/xl.exe run lib/bindings/xmqtt/examples/checkpoint_a_disconnected_session.xl
-release/win_x64/xl.exe run lib/bindings/xmqtt/examples/recover_a_persistent_publish.xl
-release/win_x64/xl.exe run lib/bindings/xmqtt/examples/append_a_journal_record.xl
-release/win_x64/xl.exe run lib/bindings/xmqtt/examples/replay_a_published_journal_prefix.xl
+安装配套的扩展包后，从 SDK 根目录运行以下命令。直接测试仓库源码时，将 `XLANG_PACKAGE_PATH` 设为 `lib/bindings` 的绝对路径，使用配套的 `xl` 运行 `lib/bindings/xmqtt/examples/` 中的文件。
+
+```sh
+./xl run extlibs/xmqtt/examples/measure_a_split_header.xl
+./xl run extlibs/xmqtt/examples/read_a_coalesced_frame.xl
+./xl run extlibs/xmqtt/examples/write_binary_into_buffer.xl
+./xl run extlibs/xmqtt/examples/read_repeated_properties.xl
+./xl run extlibs/xmqtt/examples/write_ordered_properties.xl
+./xl run extlibs/xmqtt/examples/encode_a_connect311.xl
+./xl run extlibs/xmqtt/examples/decode_a_publish5.xl
+./xl run extlibs/xmqtt/examples/check_negotiated_publish.xl
+./xl run extlibs/xmqtt/examples/read_connection_refusal.xl
+./xl run extlibs/xmqtt/examples/send_a_qos1_publish.xl
+./xl run extlibs/xmqtt/examples/resume_after_partial_send.xl
+./xl run extlibs/xmqtt/examples/checkpoint_a_disconnected_session.xl
+./xl run extlibs/xmqtt/examples/recover_a_persistent_publish.xl
+./xl run extlibs/xmqtt/examples/append_a_journal_record.xl
+./xl run extlibs/xmqtt/examples/replay_a_published_journal_prefix.xl
 ```
 
 先从分片固定头计算应收长度，再从粘连的输入中定位首帧，最后向调用方缓冲区写入包含零字节的字段。三个示例分别打印两行 `more` 和 `131`、一行 `2 4 6`、一行 `0002ff00`。Linux 设置同一源码搜索目录并使用 `release/linux_x64/xl`。

@@ -1,0 +1,106 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "lockNote": "The isolated tests also contain a separate pending XWORK change. Only its entry was kept at the preceding XWORK version for this commit.",
+  "sourceSha256": {
+    "lib/bindings/xcron/README.md": "1e4b96342e9e168959dbf1b50ad586056e4f92a885859ccbba5d37f07c04d847",
+    "lib/bindings/xhttp/README.md": "fbd8043ce039d19cf9d2898308b7d2c46411aa9b1c08da3a10ef3897735c1f52",
+    "lib/bindings/xhttp-client/README.md": "c51b1e547c7b6c47fd2b0fed6c6cce9a51d0bacf917401fdf39db6cb12e98550",
+    "lib/bindings/xhttp-policy/README.md": "ddc572d0cc3409da8639266f4b50cf732a663ef2a1eb603827115bb01fc2379e",
+    "lib/bindings/xhttp-server/README.md": "ebdd157a01f280745e7d83d43efdb9b5165bde01387c7dd4cc69d96104924817",
+    "lib/bindings/ximap/README.md": "a7b0a70937b7a11f901dbee3125f50c225d07913efa75db14e4662a4ddfa6c79",
+    "lib/bindings/xjwt/README.md": "57b5a5520da8de068e8a2a37dead3ba5c9d705e6e480ae818fdd357c235b808c",
+    "lib/bindings/xmail/README.md": "c83fe7371704f9fd801a5965afdef327c0f4ffdd7aa92767b7cfe49d869964d9",
+    "lib/bindings/xmqtt/README.md": "3e85eca36c44f192b59e5b004ee809d63699eea441f6ba341cda89983792a352",
+    "lib/bindings/xoauth2/README.md": "086807b8fd2dcc6d11e8bea3fc71eaecfd1c87410465ef5d710f3cdc3f591f9d",
+    "lib/bindings/xpop3/README.md": "b0c3a615d7687133be302ad5313f7aaba54a7b24d1d7a0a55bb5c0448a0f4b0a",
+    "lib/bindings/xredis/README.md": "06ccbf1425f9c2ddbbd9315a9e55924df1acfbcd7ea8faf6bb836ae9f32467f6",
+    "lib/bindings/xrpc/README.md": "77264b3ea516ea48c32f672e0d3e0f8b637d4c94f8532b72a1ce90ef4fbb9156",
+    "lib/bindings/xrudp/README.md": "d5718c57d3eb5db257f98de4ce652e6fcd439dc8c154363c62dcf462dbeefec9",
+    "lib/bindings/xsmtp/README.md": "2c29a21bd26413ed4ecdfd8dce8fc0745eb4f794e6b2fd9d0a2d9996911942f7",
+    "lib/bindings/xssh/README.md": "7758cb31edacb60a709f0b40e7bcacfd670a04875bd43d6e8c2709ac65effa78",
+    "lib/bindings/xws/README.md": "97774a239d5e79d37525de5f302feb9f6327d649e796cc4186b5ec0e3478cd06",
+    "lib/bindings/xws-client/README.md": "722840d40bdd440b182f8809cc4deb0b87cbc4491e34cec27712465fa0742f6e",
+    "lib/bindings/xws-group/README.md": "b9dcfba1b225f1af7858169b50fe7a49691b326ecaab2391c94d5282777c5028",
+    "lib/bindings/xws-server/README.md": "9114b095b101581dcb81406e1bf598b5e3bf86862bec3ee34b1c73b44dc8e731",
+    "dev/extlibs/portable.lock.json": "0c8d1af1dc9692e45d6ce506721f65ec7ca96a5105499933debb3584554ee28b"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "65abaae406073f07d474c3f545eb3d9c201e27475560462a5bcf973b56e31f4b",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "sourceKit": "fd39674b92464cd3ec9e6c6b2672d3926dda3d1053dd372122a4cd4c61acbae5",
+    "lessons": 46,
+    "migrated": 7,
+    "scripts": 742,
+    "programs": 734,
+    "support": 8,
+    "readme": {
+      "cases": {
+        "extlibs/xsmtp/examples/send_local_message.xl": {
+          "jit": "250 queued",
+          "standalone": "250 queued",
+          "sha256": "1404de78f644964871ae5353b4c8e431c515ac76eb2ac1fbefb06980484f6a23",
+          "image": "8cd1dd3f5ba26231e36ac7e6aa237d05f2c7891fb86d34d9fbc6a8463683d2ac",
+          "inputs": "667cf8f3cc67e4ad66fe7d3808d569ac7beb86f97a4ce6d69c725bc1d4e4de8f"
+        },
+        "extlibs/xpop3/examples/read_local_message.xl": {
+          "jit": "1 23",
+          "standalone": "1 23",
+          "sha256": "24fa42a2593eaa08cb02bd28d2f745e9f316b8cc85113dc496c1071de17eed4c",
+          "image": "deb91caeb07cf6799d1dd9700a11459a7440c5559ff4a882ce0c415b3787d758",
+          "inputs": "c6c3e080b3c5ce317ee0db5afde03fec85cf42aa9bf53b3a922661574a9a186b"
+        },
+        "extlibs/ximap/examples/read_local_message.xl": {
+          "jit": "1 1",
+          "standalone": "1 1",
+          "sha256": "96ce590ee3af1a4f571481da05356acf35e2d2ff5333be60e67fff2c06cdbdd6",
+          "image": "317d53f22353e1b8f780ae9bd2c07ec5f243fcc9f36e6110cfba83e4023cef67",
+          "inputs": "f2525da37c22029c9d314843d6944316e060f0028d71fea9917ec64d44367dba"
+        },
+        "extlibs/ximap/examples/append_local_message.xl": {
+          "jit": "42 9",
+          "standalone": "42 9",
+          "sha256": "e6ed267fd56d6dc7ee03d94030d57145baa2c8f0ff92217ec9c6561f4b031669",
+          "image": "fb6a6d31cc0647de3ae49591eba232fc7141539307cf06f13718277bff0ebb33",
+          "inputs": "afa9c13527da382e083d6b1bacc430f2d44ff85992df3f5dbe1e53fb04f95987"
+        },
+        "extlibs/ximap/examples/watch_local_mailbox.xl": {
+          "jit": "1 2",
+          "standalone": "1 2",
+          "sha256": "314fc774e9a1cdad00540ba9a28af7e0eb465c7be9b5bf49efab78ff5893709f",
+          "image": "5efbd26a2bed8c872d4907ca05b8a8fa28ab1278a360643d1ad7b7301b7c3bfa",
+          "inputs": "894962d8440abc1036c19d29344a9d3c1ae7d8336e86c9834ef71d2cc136ab9b"
+        }
+      },
+      "commands": 500,
+      "programs": 474,
+      "packages": 25
+    },
+    "guidedPractice": {
+      "jit": 75,
+      "standalone": 75
+    }
+  },
+  "scope": "Windows x64, isolated source kit. Every SDK command in the 25 package READMEs resolves to a checked program. Ran 75 guided examples and the five listed mail cases with JIT and standalone AOT. These groups can overlap. Hosted MQTT examples require the native kit. No active runtime changes.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "manual261/build.log": "efd65ee9ae2ddc4d74cdd9ad33b5151d359776548e6cf8abbda7f3956a0aa38a",
+    "manual261/candidate/dev/extlibs/portable.lock.json": "7548d98985b27ab3b93579d1b0902a814ab2dbe263badda25b0e293090b530ad",
+    "manual261/check.log": "b14ce287eddee65034289d737bedc4a29630a071be8531baf4c598de24c5e0c0",
+    "manual261/checked/report.json": "f610e9570e0b72f75d0a876d9651a79a44f9dba9040bc91b51fa0d94132c23fc",
+    "manual261/kit/report.json": "97ebb8d8627ca6398ff902a3119db61ba3deb74f62da51d778ff51d256c7e887",
+    "manual261/mail/report.json": "87407a4eed38fe965536d5371a3336e4cda308447c5c134f2dced4dc2a1a2aed",
+    "manual261/mail.log": "1a07fa9d1d8ba69ff2f644923524f4970fd7908ce65017da2b3e5016dcad279b",
+    "manual261/mailcheck.py": "396c0bcb8a08bc0ec83e5b752fdc984987f8b6b862c8d409df612b521098bc3f",
+    "manual261/make.py": "f6b9e6b5aedaab5eaa461235713abc50baa1da43539f11b8f8f437e2ceb61ae2",
+    "manual261/paths.json": "48cb289ac6559b2737d8f7eb68e1009f7150fbe6c2e76dc2a8acdebc2532f923",
+    "manual261/samples/report.json": "9432b73d0f7e2ae313245829a54ba25966a2ac6fad49bee2d55f28254877af49",
+    "manual261/samples.log": "4875c356466af3a5e83ca742ee54be08e0682abc7dfec64dc575dbc10b07cd5b",
+    "order286/261/portable.lock.json": "0c8d1af1dc9692e45d6ce506721f65ec7ca96a5105499933debb3584554ee28b"
+  }
+}

@@ -4,18 +4,11 @@
 
 ## 运行本地例子
 
-已安装的源码包可直接用运行树里的 `xl` 执行 `extlibs/xjwt/examples/sign_and_verify.xl`。从 xlang 仓库中测试源码候选时，为编译器设置源码包搜索路径。
+安装配套的扩展包后，从 SDK 根目录运行以下命令。直接测试仓库源码时，将 `XLANG_PACKAGE_PATH` 设为 `lib/bindings` 的绝对路径，使用配套的 `xl` 运行 `lib/bindings/xjwt/examples/` 中的文件。
 
-```powershell
-$env:XLANG_PACKAGE_PATH = (Resolve-Path lib/bindings).Path
-release/win_x64/xl.exe run lib/bindings/xjwt/examples/sign_and_verify.xl
-release/win_x64/xl.exe run lib/bindings/xjwt/examples/require_issuer_and_audience.xl
-```
-
-```bash
-export XLANG_PACKAGE_PATH="$PWD/lib/bindings"
-release/linux_x64/xl run lib/bindings/xjwt/examples/sign_and_verify.xl
-release/linux_x64/xl run lib/bindings/xjwt/examples/require_issuer_and_audience.xl
+```sh
+./xl run extlibs/xjwt/examples/sign_and_verify.xl
+./xl run extlibs/xjwt/examples/require_issuer_and_audience.xl
 ```
 
 以下范例全部离线运行，签名用的字符串仅为本地演示数据。可以将上方命令末尾的文件名换成任一范例。

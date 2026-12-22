@@ -2722,6 +2722,10 @@ python tools/check_xrt_surfaces.py --xrt D:/git/xrt --sdk $sdkInclude --kit $kit
 
 [Windows 实测](../dev/release-materials/provenance/xrt-combined-guard-20261222.json)中，早期候选套件的 771 个文件各自都能通过检查，合在一起时 HTTP 客户端和服务端的工作线程统计类型却会冲突。给服务端的原生类型增加独立别名后，源码套件和原生套件都通过了联合导入与逐文件检查，分别覆盖 748 和 772 个文件。另用[跨包用例](../test/cases/xlir_extlib_xrt25_imports.xl)验证原生套件的 JIT 和独立运行，核对编译输入中的 25 个包清单和 24 份静态归档。两次测试均使用隔离目录。
 
+### 从 SDK 根目录运行练习
+
+[统一命令后的 Windows 源码套件](../dev/release-materials/provenance/xrt-sdk-commands-20261222.json)将 20 个包原先从仓库或包内运行的范例改为从 SDK 根目录运行。25 份包说明里有 500 处命令，指向 474 个不同的程序。734 个入口和 8 个配套文件全部通过 `xl check`。75 个入门练习通过 JIT 和独立 AOT。[邮件练习](../lib/bindings/xmail/README.md#在本机练习发信与收信)列出的 SMTP 提交、POP3 收信和 IMAP 只读打开、分段保存、监听通知也分别核对了两种运行方式的输出。练习组之间可能重叠。
+
 ### 安装包的原生接口核对
 
 [check_xrt_kit_abi.py](../tools/check_xrt_kit_abi.py)逐包读取安装目录，使用当前平台的 GCC 对照锁定的 XRT 声明，检查函数和回调类型、字段类型与偏移、结构体大小与对齐、枚举值、宏和内联函数。对含原生库的包，还会核对动态库的导出名称和静态归档的全局函数定义。报告列出各包核对到的名称及当前配置排除的声明。建议在源码版检查时省略 `--require-all`。

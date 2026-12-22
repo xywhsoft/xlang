@@ -4,7 +4,7 @@
 
 ## 按顺序练习
 
-在已经安装扩展的环境中，进入本目录运行 `xl run examples/packet.xl`。从源码树运行时，先把环境变量 `XLANG_PACKAGE_PATH` 指向仓库的 `lib/bindings` 绝对路径。下面每个文件都能独立运行。
+安装配套的扩展包后，从 SDK 根目录运行 `./xl run extlibs/xrudp/examples/packet.xl`。从源码树运行时，先把环境变量 `XLANG_PACKAGE_PATH` 指向仓库的 `lib/bindings` 绝对路径。下面每个文件都能独立运行。
 
 | 顺序 | 示例 | 动手观察 |
 |---|---|---|

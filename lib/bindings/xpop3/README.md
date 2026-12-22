@@ -1,17 +1,17 @@
 # xpop3 读取邮件与管理会话
 
-本候选依赖同批安装的 `xmail`。前七课在本机校验数据，第八课会创建本机教学服务器，在临时端口收取一封合成邮件。无需邮箱或账号。请使用含两个候选包的隔离编译器，或将 `XLANG_PACKAGE_PATH` 指向仓库的 `lib/bindings`。在当前包目录运行下面的命令。Windows 可将 `xl` 换成配套 `xl.exe` 的路径。
+本候选依赖同批安装的 `xmail`。前七课在本机校验数据，第八课会创建本机教学服务器，在临时端口收取一封合成邮件。无需邮箱或账号。安装两个包后，在 SDK 根目录运行下面的命令。
 
 | 顺序 | 命令 | 学习内容 | 预期输出 |
 | --- | --- | --- | --- |
-| 1 | `xl run examples/reply_line.xl` | 用 XMail 拆行，再从状态行中定位正文 | `4 5` |
-| 2 | `xl run examples/mailbox_size.xl` | 区分总量、单封邮件的序号、大小和唯一标识 | `12 4096` |
-| 3 | `xl run examples/capability_line.xl` | 查询内置能力并解析未知扩展 | `4 3` |
-| 4 | `xl run examples/command_line.xl` | 组装一行命令，核对空格与 CRLF | `LIST 2` |
-| 5 | `xl run examples/write_command.xl` | 复用命令缓冲区 | 分两行输出 `LIST 1` 和 `LIST 2` |
-| 6 | `xl run examples/client_settings.xl` | 校验端口与能力协商选项 | `110 true` |
-| 7 | `xl run examples/auth_settings.xl` | 检查认证参数和方法 | `POP3 auth settings checked` |
-| 8 | `xl run examples/read_local_message.xl` | 登录本机服务器，读取邮件 | `1 23` |
+| 1 | `./xl run extlibs/xpop3/examples/reply_line.xl` | 用 XMail 拆行，再从状态行中定位正文 | `4 5` |
+| 2 | `./xl run extlibs/xpop3/examples/mailbox_size.xl` | 区分总量、单封邮件的序号、大小和唯一标识 | `12 4096` |
+| 3 | `./xl run extlibs/xpop3/examples/capability_line.xl` | 查询内置能力并解析未知扩展 | `4 3` |
+| 4 | `./xl run extlibs/xpop3/examples/command_line.xl` | 组装一行命令，核对空格与 CRLF | `LIST 2` |
+| 5 | `./xl run extlibs/xpop3/examples/write_command.xl` | 复用命令缓冲区 | 分两行输出 `LIST 1` 和 `LIST 2` |
+| 6 | `./xl run extlibs/xpop3/examples/client_settings.xl` | 校验端口与能力协商选项 | `110 true` |
+| 7 | `./xl run extlibs/xpop3/examples/auth_settings.xl` | 检查认证参数和方法 | `POP3 auth settings checked` |
+| 8 | `./xl run extlibs/xpop3/examples/read_local_message.xl` | 登录本机服务器，读取邮件 | `1 23` |
 
 ## 输入与结果
 

@@ -2,18 +2,20 @@
 
 `import "xws-client" as websocket` 使用原生 HTTP 客户端建立 WebSocket 连接。普通和 TLS 握手由上游在同一个网络 Worker 上完成，升级成功后由 `xws` 接管传输。
 
+示例命令从配套 SDK 根目录运行。
+
 `Client.connect` 接收 URL 或可自定义 Header 的 `Client.request(url)`。`Client.defaults()` 提供原生超时和连接配置。子协议列表保留原生 HTTP 列表语法，压缩协商由 `EnableDeflate`、`RequireDeflate` 和 `Deflate` 配置。
 
 在调用方等待 `ConnectAttempt.waitFor`，检查 `result()` 与 `raiseCause()`，并分别取走连接与 HTTP 响应。取消尝试调用底层 HTTP Call，关闭尝试会取消未完成的握手并清理未取走的引用。消息的起始、分块与结束回调在连接 Worker 上运行，回调视图只在本次调用内有效。保留消息时可调用 `copy()`。
 
-```powershell
-xl run lib/bindings/xws-client/examples/connect_over_loopback.xl
+```sh
+./xl run extlibs/xws-client/examples/connect_over_loopback.xl
 ```
 
 示例输出 `101 tea`，演示握手和首帧同一次到达、回调收到消息、异步返回文本和正常关闭。完成回调可读取握手状态和原生错误。消息回调抛出的错误会中止连接，关闭回调可读取该错误。
 
-```powershell
-xl run lib/bindings/xws-client/examples/send_fragments.xl
+```sh
+./xl run extlibs/xws-client/examples/send_fragments.xl
 ```
 
 示例输出 `hello, WebSocket`。客户端在消息结束回调内用 `xws.WriterView` 发送文本分片，回环对端检查首帧、Continuation 和 FIN 后再拼接正文。
@@ -28,9 +30,9 @@ xl run lib/bindings/xws-client/examples/send_fragments.xl
 
 以下两个范例都使用回环端口。它们适合握手后主动发送数据的场景。需要接收消息或观察关闭事件时，使用上文带事件回调的 `Client.connect`，这样握手时已经到达的首帧也会交给消息处理函数。
 
-```powershell
-xl run lib/bindings/xws-client/examples/connect_with_future.xl
-xl run lib/bindings/xws-client/examples/connect_synchronously.xl
+```sh
+./xl run extlibs/xws-client/examples/connect_with_future.xl
+./xl run extlibs/xws-client/examples/connect_synchronously.xl
 ```
 
 [异步连接](examples/connect_with_future.xl)输出 `101 ready`。`Client.connectAsync` 接受 URL 或自定义请求。调用 `waitFor` 等待结束，检查 `state` 并用 `raiseCause()` 取得失败原因。超时后仍可继续等待或显式调用 `cancel()`。关闭 Future 释放当前引用。需要取消挂起的握手时应先请求取消。

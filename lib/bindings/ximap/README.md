@@ -1,26 +1,26 @@
 # ximap 解析响应、收取邮件与管理邮箱
 
-使用配套的 `xmail` 和 `ximap` 候选包。初学时可以把 `XLANG_PACKAGE_PATH` 指向仓库的 `lib/bindings`，在本目录运行以下命令。也可以指定装有这两个包的隔离编译器，Windows 下使用 `xl.exe`。前 14 课不连接服务器，最后 3 课各自启动本机教学服务器。无需外部邮箱和账号。
+安装配套的 `xmail` 和 `ximap` 后，在 SDK 根目录运行以下命令。前 14 课不连接服务器，最后 3 课各自启动本机教学服务器。无需外部邮箱和账号。
 
 | 顺序 | 运行命令 | 练习内容 | 预期输出 |
 | --- | --- | --- | --- |
-| 1 | `xl run examples/reply_line.xl` | 从完成响应中定位标签和正文 | `2 6 4` |
-| 2 | `xl run examples/message_count.xl` | 从未标记响应中提取邮件数 | `23` |
-| 3 | `xl run examples/literal_marker.xl` | 区分标记长度和后续数据长度 | `12 6` |
-| 4 | `xl run examples/capabilities.xl` | 逐个读取能力名并查表 | 依次打印 `IMAP4rev1`、`IDLE`、`MOVE` |
-| 5 | `xl run examples/command_line.xl` | 引用含空格的邮箱名并组成一行 | `A1 SELECT "Project Notes"` |
-| 6 | `xl run examples/data_values.xl` | 区分 NIL、空字符串和数字 | 分行输出 `NIL`、`0`、`42` |
-| 7 | `xl run examples/mailbox_status.xl` | 遍历邮箱状态中的名称和值 | `MESSAGES 9`、`UNSEEN 2` |
-| 8 | `xl run examples/search_results.xl` | 读取 UID 范围，不逐个展开 | `1:2000000` |
-| 9 | `xl run examples/fetch_fragments.xl` | 在 literal 之后继续解析属性 | `7 3 42` |
-| 10 | `xl run examples/body_parameters.xl` | 读取文本大小、行数和字符集 | `20 2`、`CHARSET UTF-8` |
-| 11 | `xl run examples/multipart.xl` | 遍历两个子部分 | `5 1`、`12 2` |
-| 12 | `xl run examples/write_command.xl` | 转义引号并写入可复用缓冲区 | `A1 SELECT "Tea \"A\""` |
-| 13 | `xl run examples/unquote_mailbox.xl` | 取出带引号的邮箱名 | `Tea "A"` |
-| 14 | `xl run examples/client_settings.xl` | 校验端口和命令行上限 | `143 8192` |
-| 15 | `xl run examples/read_local_message.xl` | 只读打开收件箱，解析邮件树 | `1 1` |
-| 16 | `xl run examples/append_local_message.xl` | 按字节分段保存草稿，读取 APPENDUID | `42 9` |
-| 17 | `xl run examples/watch_local_mailbox.xl` | 监听一次 IDLE 通知，更新邮件数 | `1 2` |
+| 1 | `./xl run extlibs/ximap/examples/reply_line.xl` | 从完成响应中定位标签和正文 | `2 6 4` |
+| 2 | `./xl run extlibs/ximap/examples/message_count.xl` | 从未标记响应中提取邮件数 | `23` |
+| 3 | `./xl run extlibs/ximap/examples/literal_marker.xl` | 区分标记长度和后续数据长度 | `12 6` |
+| 4 | `./xl run extlibs/ximap/examples/capabilities.xl` | 逐个读取能力名并查表 | 依次打印 `IMAP4rev1`、`IDLE`、`MOVE` |
+| 5 | `./xl run extlibs/ximap/examples/command_line.xl` | 引用含空格的邮箱名并组成一行 | `A1 SELECT "Project Notes"` |
+| 6 | `./xl run extlibs/ximap/examples/data_values.xl` | 区分 NIL、空字符串和数字 | 分行输出 `NIL`、`0`、`42` |
+| 7 | `./xl run extlibs/ximap/examples/mailbox_status.xl` | 遍历邮箱状态中的名称和值 | `MESSAGES 9`、`UNSEEN 2` |
+| 8 | `./xl run extlibs/ximap/examples/search_results.xl` | 读取 UID 范围，不逐个展开 | `1:2000000` |
+| 9 | `./xl run extlibs/ximap/examples/fetch_fragments.xl` | 在 literal 之后继续解析属性 | `7 3 42` |
+| 10 | `./xl run extlibs/ximap/examples/body_parameters.xl` | 读取文本大小、行数和字符集 | `20 2`、`CHARSET UTF-8` |
+| 11 | `./xl run extlibs/ximap/examples/multipart.xl` | 遍历两个子部分 | `5 1`、`12 2` |
+| 12 | `./xl run extlibs/ximap/examples/write_command.xl` | 转义引号并写入可复用缓冲区 | `A1 SELECT "Tea \"A\""` |
+| 13 | `./xl run extlibs/ximap/examples/unquote_mailbox.xl` | 取出带引号的邮箱名 | `Tea "A"` |
+| 14 | `./xl run extlibs/ximap/examples/client_settings.xl` | 校验端口和命令行上限 | `143 8192` |
+| 15 | `./xl run extlibs/ximap/examples/read_local_message.xl` | 只读打开收件箱，解析邮件树 | `1 1` |
+| 16 | `./xl run extlibs/ximap/examples/append_local_message.xl` | 按字节分段保存草稿，读取 APPENDUID | `42 9` |
+| 17 | `./xl run extlibs/ximap/examples/watch_local_mailbox.xl` | 监听一次 IDLE 通知，更新邮件数 | `1 2` |
 
 ## 从连接到退出
 
