@@ -19,6 +19,9 @@ struct XL6HttpMount {
     xroot root;
     xtaskpool* pool;
     bool stopped;
+    xfuture** pending;
+    size_t count;
+    size_t capacity;
     xhttpstaticserveconfig config;
     xstrview* snapshot;
 };
@@ -116,9 +119,89 @@ overflow:
     return false;
 }
 
-bool xl6HttpMountStart(XL6HttpMount* mount, uint32 threads, size_t limit)
+/* The owning thread is the only writer. Keep the original submission
+ * reference until the task can no longer borrow root. No worker executes
+ * a cleanup callback into a possibly unloaded client module. */
+bool xl6HttpMountTryDrain(XL6HttpMount* mount)
+{
+    size_t live = 0;
+    for (size_t i = 0; i < mount->count; ++i) {
+        xfuture* future = mount->pending[i];
+        switch (xrtFutureState(future)) {
+        case XFUTURE_RESOLVED:
+        case XFUTURE_CANCELLED:
+        case XFUTURE_FAILED:
+            xrtFutureDestroy(future);
+            break;
+        default:
+            mount->pending[live++] = future;
+        }
+    }
+    mount->count = live;
+    return live == 0;
+}
+
+/* Explicitly requested by the owner, never by a finalizer or Worker.
+ * This waits for completion, not success. Each caller's Future keeps its
+ * own result and error. */
+bool xl6HttpMountDrain(XL6HttpMount* mount)
+{
+    while (mount->count) {
+        xfuture* future = mount->pending[mount->count - 1];
+        if (xrtFutureWait(future) != XWAIT_OK) return false;
+        --mount->count;
+        xrtFutureDestroy(future);
+    }
+    return true;
+}
+
+static int submitStatic(XL6HttpMount* mount, xvalue* pool, const char* path,
+    const xhttpserverrequest* request, xfuture** output)
 {
     if (mount->stopped || mount->pool) {
+        xrtSetErrorKind(XERR_STATE);
+        return -1;
+    }
+    /* Reserve before admission. Reap at capacity so bulk submissions do
+     * not scan every outstanding task on every call. */
+    if (mount->count == mount->capacity) {
+        xl6HttpMountTryDrain(mount);
+        if (mount->count == mount->capacity) {
+            if (mount->capacity > SIZE_MAX / sizeof(xfuture*) / 2) {
+                xrtSetErrorKind(XERR_RANGE);
+                return -1;
+            }
+            size_t capacity = mount->capacity ? mount->capacity * 2 : 8;
+            xfuture** next = xrtRealloc(mount->pending, capacity * sizeof(*next));
+            if (!next) return -1;
+            mount->pending = next;
+            mount->capacity = capacity;
+        }
+    }
+    xfuture* future = NULL;
+    bool ok = xl6HttpSubmitStatic(pool, mount->root, path, request, &mount->config, &future);
+    /* Even if leaving a checked scope or publishing the caller's handle
+     * fails, every accepted task still has the mount's lifetime guard. */
+    if (!future) return -1;
+    mount->pending[mount->count++] = future;
+    if (!ok) return -1;
+    *output = xrtFutureRef(future);
+    return *output ? 0 : -1;
+}
+
+int xl6HttpMountFile(XL6HttpMount* mount, xvalue* pool, const char* path, xfuture** output)
+{
+    return submitStatic(mount, pool, path, NULL, output);
+}
+
+int xl6HttpMountReply(XL6HttpMount* mount, xvalue* pool, const xhttpserverrequest* request, xfuture** output)
+{
+    return submitStatic(mount, pool, NULL, request, output);
+}
+
+bool xl6HttpMountStart(XL6HttpMount* mount, uint32 threads, size_t limit)
+{
+    if (mount->stopped || mount->pool || !xl6HttpMountTryDrain(mount)) {
         xrtSetErrorKind(XERR_STATE);
         return false;
     }
@@ -213,7 +296,7 @@ bool xl6HttpMountStop(XL6HttpMount* mount)
     site->target = NULL;
     bool busy = site->active != 0;
     unlockSite(site);
-    if (busy) return false;
+    if (busy || !xl6HttpMountTryDrain(mount)) return false;
     if (!mount->pool) return true;
     if (!xrtTaskPoolClose(mount->pool)) return false;
     if (xrtTaskPoolTryJoinV1(mount->pool) != XWAIT_OK) return false;
@@ -226,6 +309,7 @@ bool xl6HttpMountStop(XL6HttpMount* mount)
 void xl6HttpMountDrop(XL6HttpMount* mount)
 {
     if (!mount) return;
+    xrtFree(mount->pending);
     xrtFree(mount->snapshot);
     xl6HttpSiteDrop(mount->site);
     xrtRootClose(mount->root);

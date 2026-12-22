@@ -1,0 +1,206 @@
+import concurrent
+import "xhttp-server" as server
+from "../examples/open_site_index.xl" import buildSite
+from "../examples/share_static_pool.xl" import prepareReply
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func reject(server.HttpStaticMount mount, TaskPool pool)
+    bool refused = false
+    try
+        auto work = mount.openFile(pool, "index.html")
+        work.close()
+    catch Error
+        refused = true
+    end
+    assert refused
+end
+
+func retryAdmission(server.HttpStaticMount mount, TaskPool pool)
+    bool injected = false
+    bool refused = false
+    assert failAfter(uint64(0))
+    try
+        auto work = mount.openFile(pool, "index.html")
+        work.close()
+    catch Error
+        refused = true
+    finally
+        injected = failureTriggered()
+        clearFailure()
+    end
+    assert refused and injected and mount.tryDrain()
+    auto work = mount.openFile(pool, "missing")
+    try
+        assert work.waitFor(10000) == server.XWAIT_OK and work.state == server.XFUTURE_FAILED
+        assert mount.tryDrain()
+        bool failed = false
+        try
+            work.raiseCause()
+        catch Error
+            failed = true
+        end
+        assert failed
+    finally
+        work.close()
+    end
+end
+
+func snapshots(server.HttpStaticMount mount, TaskPool pool)
+    auto config = server.HttpStaticServeConfig()
+    config.prefix = "/docs"
+    config.apply(mount)
+    auto first = prepareReply(mount, pool)
+    try
+        config.prefix = "/other"
+        config.apply(mount)
+        auto second = prepareReply(mount, pool)
+        try
+            assert first.waitFor(10000) == server.XWAIT_OK and second.waitFor(10000) == server.XWAIT_OK
+            assert mount.tryDrain()
+            auto a = first.result()
+            try
+                auto b = second.result()
+                try
+                    assert a.status == 206 and b.status == 404
+                finally
+                    b.close()
+                end
+            finally
+                a.close()
+            end
+        finally
+            second.close()
+        end
+    finally
+        first.close()
+    end
+end
+
+func dropEarly(server.HttpStaticMount mount, TaskPool pool)
+    for i in range(32)
+        auto work = mount.openFile(pool, "index.html")
+        try
+            if i % 2 == 0 then work.cancel() end
+        finally
+            work.close()
+        end
+    end
+    mount.drain()
+    assert mount.tryStop()
+    reject(mount, pool)
+    assert mount.tryDrain() and mount.tryStop()
+end
+
+// Keep the only worker busy so the checks cannot race a small local file.
+func queued(string temp)
+    auto pool = TaskPool(1, 32)
+    auto entered = Event(true)
+    auto resume = Event(true)
+    try
+        auto gate = pool.submit(func()
+            entered.set()
+            assert resume.wait(60000)
+        end)
+        assert entered.wait(60000)
+        auto mount = buildSite(temp)
+        try
+            auto work = mount.openFile(pool, "index.html")
+            try
+                for i in range(31)
+                    auto detached = mount.openFile(pool, "index.html")
+                    detached.close()
+                end
+                reject(mount, pool)
+                assert work.cancel()
+                assert not mount.tryDrain()
+                assert not mount.tryStop()
+                reject(mount, pool)
+                resume.set()
+                assert work.waitFor(60000) == server.XWAIT_OK
+                assert work.state == server.XFUTURE_CANCELLED
+            finally
+                work.close()
+            end
+            mount.drain()
+            assert mount.tryStop()
+        finally
+            resume.set()
+            mount.drain()
+            mount.close()
+        end
+    finally
+        resume.set()
+        pool.close()
+        assert pool.wait(60000)
+        auto totals = pool.snapshot()
+        assert totals.succeeded == 32 and totals.cancelled == 1 and totals.completed == 33
+    end
+end
+
+func checkPool(string temp)
+    auto pool = TaskPool(1, 128)
+    try
+        pool.start()
+        auto mount = buildSite(temp)
+        try
+            retryAdmission(mount, pool)
+            snapshots(mount, pool)
+            dropEarly(mount, pool)
+        finally
+            mount.close()
+        end
+        // Stopping the first mount must leave the application pool usable.
+        auto other = buildSite(temp)
+        try
+            auto work = other.openFile(pool, "index.html")
+            try
+                assert work.waitFor(10000) == server.XWAIT_OK
+                assert other.tryDrain()
+                auto entry = work.result()
+                try
+                    other.start()
+                    reject(other, pool)
+                    int retries = 0
+                    while not other.tryStop()
+                        retries += 1
+                        assert retries < 1000000
+                    end
+                    assert entry.size == uint64(5)
+                finally
+                    entry.close()
+                end
+            finally
+                work.close()
+            end
+        finally
+            other.close()
+        end
+        pool.close()
+        auto late = buildSite(temp)
+        try
+            reject(late, pool)
+            assert late.tryDrain()
+        finally
+            late.close()
+        end
+    finally
+        pool.close()
+        assert pool.wait(10000)
+    end
+end
+
+func main(...) as int
+    auto temp = dir.temp(prefix="xl-http-pool-")
+    try
+        assert file.writeBytes(path.join(temp, "index.html"), b"ready")
+        queued(temp)
+        checkPool(temp)
+    finally
+        assert dir.delete(temp)
+    end
+    println("xhttp-server shared task pool, independent file and reply futures, cancellation and admission passed")
+    return 0
+end

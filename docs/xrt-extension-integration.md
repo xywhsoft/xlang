@@ -5070,3 +5070,9 @@ python tools/check_xrt_evidence.py --kit kit --abi abi.json --surfaces paths.jso
 [隔离升级验收](../dev/release-materials/provenance/xrt-coordinated-upgrade-20261222.json)从 218 个包开始，移除 13 个旧包，替换 6 个同名包，增加 19 个包，迁移 3 个依赖方。196 个无关包摘要保持不变。新目录共 224 个包，保留原有的 `xge_shape_ex` 依赖问题。配套运行库满足 39 个运行时符号和 24 个原生包的 SDK 要求。55 个教程、4 对 xlang/C 程序、6 个 HTTP 应用及其 4 个 C 对照通过。
 
 同一批产物与本机此前的运行目录对比，旧运行库缺少 `xl6ForeignNetDeferViewsV1` 和 `xl6NetRefFromBytesV1`，XRT 头文件也不匹配。本次未覆盖正在使用的目录。
+
+## 2026-12-22 HTTP 静态目录复用应用任务池
+
+[共享任务池](../lib/bindings/xhttp-server/README.md#复用应用任务池)为 `HttpStaticMount` 新增文件打开、响应提交和回收接口。挂载对象只在提交时借用标准库任务池，另行保留目录和已受理任务。在应用等待任务池退出前，需要先释放文件、响应和 Future，并在挂载对象上调用 `drain()`。测试让唯一工作线程等待，填满 32 个排队位置，验证拒绝、取消、迟到提交和终态回收。应用任务池还可供另一个挂载对象继续使用。
+
+[Windows x64 验收](../dev/release-materials/provenance/xrt-http-static-pool-20261222.json)通过 28 次 JIT、28 次独立运行、4 次共享模块调用及卸载检查和 43 项工具测试。XHTTP-Server 的 141 个入口复核为完整映射 114、受限 16、等效 8、内部 3。此批尚待 Linux 复验。静态与动态各测 9 对进程，每轮预热后提交 48 次。静态链接下，打开文件的 xlang 和 C 中位耗时分别为 70.47 和 47.54 微秒，XRT 分配为 17 和 12 次。创建范围响应分别为 108.10 和 83.42 微秒，分配为 38 和 34 次。并发构建期间的时间只作参考，两项仍有额外分配。

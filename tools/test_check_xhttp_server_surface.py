@@ -182,8 +182,10 @@ class ServiceSurfaceTests(unittest.TestCase):
 
     def test_static_site_gate(self):
         rows = language_functions(self.names, self.sources, self.implementation)
-        self.assertEqual(rows["xrtHttpStaticFileFuture"]["members"], ["HttpStaticSite.openFile"])
-        self.assertEqual(rows["xrtHttpReplyStaticFuture"]["members"], ["HttpStaticSite.reply"])
+        self.assertEqual(rows["xrtHttpStaticFileFuture"]["members"], ["HttpStaticSite.openFile", "HttpStaticMount.openFile"])
+        self.assertEqual(rows["xrtHttpReplyStaticFuture"]["members"], ["HttpStaticSite.reply", "HttpStaticMount.reply"])
+        for name in ("StaticFileFuture", "ReplyStaticFuture", "StaticFileOpen"):
+            self.assertEqual(rows["xrtHttp" + name]["status"], "mapped")
         self.assertEqual(rows["xrtHttpConnStatic"]["members"], ["HttpStaticSite.serve"])
         self.sources["src/mount.xl"] = self.sources["src/mount.xl"].replace("func serve(", "func hidden(")
         with self.assertRaisesRegex(ValueError, "HttpStaticSite.serve"):

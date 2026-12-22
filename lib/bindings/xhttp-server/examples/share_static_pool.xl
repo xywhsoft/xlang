@@ -1,0 +1,87 @@
+// xl run lib/bindings/xhttp-server/examples/share_static_pool.xl
+// 在应用自己的任务池里同时读取文件信息和生成范围响应。预期输出 5 206 ead。
+import concurrent
+import xhttp
+import "xhttp-server" as server
+from "../examples/open_site_index.xl" import buildSite, storedRequest
+from "../examples/read_file_body.xl" import readBody
+
+export func prepareReply(server.HttpStaticMount mount, TaskPool pool) as server.HttpFileReplyFuture
+    auto request = storedRequest()
+    try
+        // 请求为 GET /docs/，只读取第 1 到第 3 字节。
+        return mount.reply(pool, request)
+    finally
+        request.close()
+    end
+end
+
+func loadPage(server.HttpStaticMount mount, TaskPool pool)
+    auto metadata = mount.openFile(pool, "index.html")
+    try
+        auto page = prepareReply(mount, pool)
+        try
+            assert metadata.waitFor(10000) == server.XWAIT_OK
+            assert page.waitFor(10000) == server.XWAIT_OK
+            metadata.raiseCause()
+            page.raiseCause()
+            // 释放挂载对象保留的任务引用，调用者仍可独立读取结果。
+            assert mount.tryDrain()
+            auto entry = metadata.result()
+            try
+                auto reply = page.result()
+                try
+                    auto body = reply.body()
+                    if body == null then throw RuntimeError "missing response body" end
+                    try
+                        auto text = Buffer()
+                        assert text.append(readBody(body))
+                        assert entry.size == uint64(5) and reply.status == 206 and text.text() == "ead"
+                        println(entry.size, reply.status, text.text())
+                    finally
+                        body.close()
+                    end
+                finally
+                    reply.close()
+                end
+            finally
+                entry.close()
+            end
+        finally
+            page.close()
+        end
+    finally
+        metadata.close()
+    end
+end
+
+func main(...) as int
+    auto temp = dir.temp(prefix="xl-shared-root-")
+    try
+        assert file.writeBytes(path.join(temp, "index.html"), b"ready")
+        auto pool = TaskPool(2, 16)
+        try
+            pool.start()
+            auto mount = buildSite(temp)
+            try
+                auto settings = server.HttpStaticServeConfig()
+                settings.prefix = "/docs"
+                settings.apply(mount)
+                loadPage(mount, pool)
+            finally
+                // 即使中途抛错，也先等任务结束，再让任务池退出。
+                try
+                    mount.drain()
+                finally
+                    mount.close()
+                end
+            end
+        finally
+            pool.close()
+            assert pool.wait(10000)
+        end
+    finally
+        assert dir.delete(temp)
+    end
+    return 0
+end

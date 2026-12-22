@@ -27,6 +27,18 @@ static bool enterFilePool(xvalue* pool, FilePoolAccess* use)
     return false;
 }
 
+/* Only borrow the application pool through admission. The mount tracks
+ * the accepted task, and XRT holds its own credits for asynchronous files. */
+bool xl6HttpSubmitStatic(xvalue* pool, xroot root, const char* path,
+    const xhttpserverrequest* request, const xhttpstaticserveconfig* config, xfuture** output)
+{
+    FilePoolAccess use = {0};
+    if (!enterFilePool(pool, &use)) return false;
+    *output = request ? xrtHttpReplyStaticFuture(use.submission.native, root, request, config)
+                      : xrtHttpStaticFileFuture(use.submission.native, root, path);
+    return leaveFilePool(&use) && *output;
+}
+
 int xl6HttpStaticFileOpen(xvalue* pool, xvalue* directory, const char* path, xhttpstaticfile** output)
 {
     XL6_NativeHandleAccessV1 root = {0};

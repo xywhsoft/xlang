@@ -1,0 +1,99 @@
+import concurrent
+import xhttp
+import "xhttp-server" as server
+from "../examples/open_site_index.xl" import buildSite, storedRequest
+
+extern "PooledSample" struct Sample @header("pooled_reference.h")
+    c_double Seconds
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "pooledSnapshot" @header("pooled_reference.h") @no_raise @c_output(0) func snapshot() as Sample
+extern "pooledRead" @header("pooled_reference.h") @no_raise @c_cstr(0) @c_const(1) @c_outputs(4,5) func readC(string temp, xhttp.HttpServerRequest request, bool page, c_int n) as (Sample,Sample)
+
+func measure(TaskPool pool, server.HttpStaticMount mount, xhttp.HttpServerRequest request, bool page, int n)
+    auto before = snapshot()
+    for i in range(n)
+        if page then
+            auto work = mount.reply(pool, request)
+            try
+                assert work.waitFor(10000) == server.XWAIT_OK
+                assert mount.tryDrain()
+                auto reply = work.result()
+                try
+                    assert reply.status == 206
+                finally
+                    reply.close()
+                end
+            finally
+                work.close()
+            end
+        else
+            auto work = mount.openFile(pool, "index.html")
+            try
+                assert work.waitFor(10000) == server.XWAIT_OK
+                assert mount.tryDrain()
+                auto entry = work.result()
+                try
+                    assert entry.size == uint64(5)
+                finally
+                    entry.close()
+                end
+            finally
+                work.close()
+            end
+        end
+    end
+    auto after = snapshot()
+    println(n, after.Seconds - before.Seconds, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func series(string temp, xhttp.HttpServerRequest request, bool page, int n)
+    auto pool = TaskPool(1, 32)
+    try
+        pool.start()
+        auto mount = buildSite(temp)
+        try
+            auto config = server.HttpStaticServeConfig()
+            config.prefix = "/docs"
+            config.apply(mount)
+            measure(pool, mount, request, page, 1)
+            measure(pool, mount, request, page, n)
+        finally
+            mount.drain()
+            mount.close()
+        end
+    finally
+        pool.close()
+        assert pool.wait(10000)
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "file" or args[3] == "reply"
+    bool page = args[3] == "reply"
+    int n = int(args[2])
+    auto temp = dir.temp(prefix="xl-static-pool-bench-")
+    try
+        assert file.writeBytes(path.join(temp, "index.html"), b"ready")
+        auto request = storedRequest()
+        try
+            if args[1] == "c" then
+                auto cold, warm = readC(temp, request, page, c_int(n))
+                assert cold.Seconds >= 0 and warm.Seconds >= 0
+                println(1, cold.Seconds, cold.Allocations, cold.Reallocations)
+                println(n, warm.Seconds, warm.Allocations, warm.Reallocations)
+            else
+                series(temp, request, page, n)
+            end
+        finally
+            request.close()
+        end
+    finally
+        assert dir.delete(temp)
+    end
+    return 0
+end

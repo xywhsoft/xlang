@@ -4,7 +4,7 @@ import xhttp
 import "xhttp-server" as server
 from "../examples/read_file_body.xl" import readBody
 
-func storedRequest() as xhttp.HttpServerRequest
+export func storedRequest() as xhttp.HttpServerRequest
     auto exchange = xhttp.Http1ServerExchange.open()
     try
         bytes wire = b"GET /docs/ HTTP/1.1\r\nHost: localhost\r\nRange: bytes=1-3\r\n\r\n"
@@ -18,7 +18,7 @@ func storedRequest() as xhttp.HttpServerRequest
     end
 end
 
-func buildSite(string temp) as server.HttpStaticMount
+export func buildSite(string temp) as server.HttpStaticMount
     auto root = file.root(temp)
     try
         return server.HttpStaticMount.open(root)

@@ -5,6 +5,8 @@
 #include "xlang_xhttp_validators.h"
 
 extern const XL6_ForeignViewDescriptorV1 xl6HttpStaticFilePolicy;
+bool xl6HttpSubmitStatic(xvalue*, xroot, const char*, const xhttpserverrequest*,
+    const xhttpstaticserveconfig*, xfuture**);
 int xl6HttpStaticFileOpen(xvalue*, xvalue*, const char*, xhttpstaticfile**);
 
 static inline int xl6HttpStaticFileRetain(xhttpstaticfile* file, xhttpstaticfile** output)

@@ -40,6 +40,11 @@ int xl6HttpMountOpen(xvalue*, XL6HttpMount**);
 void xl6HttpMountDrop(XL6HttpMount*);
 bool xl6HttpMountConfigure(XL6HttpMount*, xstrview, uint32, const xhttpstaticplanconfig*,
     xstrview, xstrview, xstrview, const xstrview*, size_t);
+bool xl6HttpMountTryDrain(XL6HttpMount*);
+bool xl6HttpMountDrain(XL6HttpMount*);
+int xl6HttpMountFile(XL6HttpMount*, xvalue*, const char*, xfuture**);
+int xl6HttpMountReply(XL6HttpMount*, xvalue*, const xhttpserverrequest*, xfuture**);
+#define xl6HttpMountReplyOwned xl6HttpMountReply
 bool xl6HttpMountStart(XL6HttpMount*, uint32, size_t);
 bool xl6HttpMountStop(XL6HttpMount*);
 int xl6HttpMountSite(XL6HttpMount*, XL6HttpSite**);

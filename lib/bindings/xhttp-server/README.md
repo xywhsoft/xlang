@@ -274,6 +274,17 @@
 
 [配置测试](test/site_contract.xl)和[停池测试](test/site_lifetime.xl)覆盖配置快照、别名和迟到提交。[性能对照](bench/mount_workload.xl)用 `tools/check_xhttp_server_bench.py --workload mount` 比较已完成的打开任务，计时不含文件读取。
 
+### 复用应用任务池
+
+[共享任务池](examples/share_static_pool.xl)在同一个 `TaskPool` 上同时打开文件、按请求生成范围响应。用 `HttpStaticMount.open(directory)` 保留独立目录根，应用配置后，可直接调用 `mount.openFile(pool, path)` 和 `mount.reply(pool, request)`。这两个入口在挂载对象的所属线程上使用，无需调用 `start`。两者分别返回 `HttpStaticFileFuture` 和 `HttpFileReplyFuture`。提交完成时 XRT 已复制路径或保留请求及配置，后续重新配置不会改变先前的响应。
+
+- `tryDrain()` 回收已结束任务的保护引用，仍有未完成任务时返回 false。调用者持有的 Future 和结果仍然有效。取消请求也要等到任务进入终态。
+- `drain()` 等待所有已提交的外部任务并释放保护引用。任务本身的错误由对应的 Future 报告。请在能等待的调用线程使用，避免占用执行这些任务的 Worker。
+- 在 `finally` 中关闭自己持有的文件、响应、正文和 Future，调用 `mount.drain()` 后再关闭挂载对象，最后关闭并等待应用任务池。未回收的成功任务仍能持有异步文件，会阻止池退出。长时间运行的应用也可以在每批任务完成时调用 `tryDrain()`。
+- `tryStop()` 立即拒绝新任务，未完成时可以稍后重试。挂载对象不会关闭应用任务池。调用 `start` 切换到专用池前，先等外部任务全部结束。启用专用池后，通过 `site()` 提交。
+
+[队列测试](test/shared_static_pool.xl)覆盖满队列、取消、配置快照、提前关闭句柄及任务池复用。用 `tools/check_xhttp_server_bench.py --workload pooled` 比较同一程序内的 xlang 和手写 C。计时包含提交、等待、读取并释放结果，不含启动池、创建目录及解析请求。
+
 ## 切换到自定义协议
 
 [明文回显](examples/upgrade_echo.xl)先返回 101，再通过同一条 TCP 连接收发数据。[TLS 回显](examples/upgrade_echo_tls.xl)使用公开教学证书和结构化响应。两个程序都只访问本机回环。

@@ -25,6 +25,7 @@ EXAMPLES = {
     "serve_two_addresses": "127.0.0.1 public\n127.0.0.2 staff",
     "upgrade_echo": "101 hello", "upgrade_echo_tls": "101 secure hello",
     "static_defaults": "/ 16 index.html\n/docs 2",
+    "share_static_pool": "5 206 ead",
     "serve_static_site": "200 ready", "open_site_index": "206 ead",
     "read_file_future": "bcd", "send_file_over_loopback": "200 ready",
     "submit_file_reply": "200 ready",
@@ -120,6 +121,7 @@ def main():
                    "upgrade_contract": "xhttp-server tunnel rejection, handoff, buffered input and abort passed",
                    "upgrade_tls_contract": "xhttp-server TLS tunnel survives HTTP drain and releases once",
                    "site_contract": "xhttp-server static settings, ordered indexes and missing targets passed",
+                   "shared_static_pool": "xhttp-server shared task pool, independent file and reply futures, cancellation and admission passed",
                    "site_lifetime": "xhttp-server static open futures, pool credits and late site rejection passed",
                    "file_future_contract":
                        "xhttp-server file future results, missing paths, invalid ranges and cancellation passed",

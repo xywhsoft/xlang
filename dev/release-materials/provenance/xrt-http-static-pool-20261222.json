@@ -1,0 +1,135 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/test/shared_static_pool.xl": "68db93b6d25f90efc6035374f9301c4d519973abaae3c6baa6a46aa8c95afda1",
+    "lib/bindings/xhttp-server/examples/share_static_pool.xl": "ebe595b9a33150c09210b7d06bd40689163544498b1c72998d3cb6258d77cc4d",
+    "lib/bindings/xhttp-server/bench/pooled_reference.c": "5217dee03945c3aa5e27615ee34187a842d587bd9c3ea6720d9f8e31e83f7c0d",
+    "lib/bindings/xhttp-server/bench/pooled_reference.h": "4b3920adb2ed122208ee507f740a45c9277f07f2c14596852d4a6e40ca4b6446",
+    "lib/bindings/xhttp-server/bench/pooled_workload.xl": "20d2fe52f6de08c95732aefc15edb6466bc7a012d4b510ebe835cc4a4850aba8",
+    "lib/bindings/xhttp-server/src/mount.xl": "99f0b4f56a31d180f1ea285c93738d8ad1c5684db2ae916d6d0c9601f8d2ca55",
+    "lib/bindings/xhttp-server/native/files.c": "28a20f87f7793b7dc2e303fec9af095dc1894b2976d417a6bd855aa10a3cea4d",
+    "lib/bindings/xhttp-server/native/mount.c": "ed219a91979d85a29915e1facda635eaa78c2849b9d67bc8ee9a7da58b5eb50a",
+    "lib/bindings/xhttp-server/include/xlang_http_files.h": "3b6567533ccb3549ef3ca13c277c5fb0595d5779a8b005eb2fcc2e60cf232b34",
+    "lib/bindings/xhttp-server/include/xlang_http_mount.h": "96cf4c49acb8705124532cd7a31184b766cdeddc810ab0bce86bc2cc75ed86a3",
+    "lib/bindings/xhttp-server/examples/open_site_index.xl": "f8b5fd0ce1c188e3a28712b55afdd44fb715eda6c3d88672f5c6cb3f5e023d5b",
+    "lib/bindings/xhttp-server/README.md": "b5e4477b4457bb6079e8f79f5d2038e858c7e76068582081e9b098b3610b88af",
+    "tools/check_xhttp_server.py": "b81cd7de1e8be5edea6ce1a411c9d81e4bc941c97f08b38fcba64279da7cd0b2",
+    "tools/check_xhttp_server_bench.py": "012b1d17fc0e275ec50faed9f05b32ef0078bf4fc46a2cccfc9d8d9d4d1ce5e6",
+    "tools/check_xhttp_server_surface.py": "d5126355051dd0759c61272d0db0274674a1bb12a4552136c4b5d35c1336bee6",
+    "tools/test_check_xhttp_server_surface.py": "68b2b081d75007f01ee9a3be826de3fe461f6e83ed177bcb07a3111827280a99",
+    "dev/extlibs/portable.lock.json": "4999116375c12603cf161247c35e848ffcbecd073d58576c1417a2441a05dd8a"
+  },
+  "windows": {
+    "serverSurface": {
+      "equivalent": 8,
+      "internal": 3,
+      "limited": 16,
+      "mapped": 114
+    },
+    "toolTests": 43,
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "32d4c88fcb0c9bd90f395275ae5ec536c7a4e0fef74e5ef064ded86b43822923",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "providers": {
+      "xhttp": {
+        "dynamic": "068c675cac93b2205dedf361fd62f0dada92e46f33fd9a8337d996df2d2e0f42",
+        "static": "3534ff19ec78e77df668dba9de5ab29d731f1617879563e93e0043995aad7202"
+      },
+      "xhttp-server": {
+        "dynamic": "a913d7e30e6931e06a051ee974a07386f7175949fad5510ded08469332111fae",
+        "static": "2b88386bcd920b0518908fc92cbf9144fd5ac95377c810dba61359e92215f1a1"
+      }
+    },
+    "jit": 28,
+    "standalone": 28,
+    "shared": {
+      "static": "6e013ae0259a95941fece47ccf47a6a2a04debb11320048b0f95ab47affc298d",
+      "dynamic": "6de8d9ff389899f3df6665b461e5fab705943528b3a3074bf7da1cf7ed89e6c0"
+    },
+    "costs": {
+      "pooled": {
+        "static": {
+          "file": {
+            "c": [
+              47.5354,
+              12.0,
+              0.0
+            ],
+            "xlang": [
+              70.4687,
+              17.0,
+              0.0
+            ]
+          },
+          "reply": {
+            "c": [
+              83.4187,
+              34.0,
+              0.0
+            ],
+            "xlang": [
+              108.1042,
+              38.0,
+              0.0
+            ]
+          }
+        },
+        "dynamic": {
+          "file": {
+            "c": [
+              51.425,
+              12.0,
+              0.0
+            ],
+            "xlang": [
+              71.2375,
+              17.0,
+              0.0
+            ]
+          },
+          "reply": {
+            "c": [
+              85.3625,
+              34.0,
+              0.0
+            ],
+            "xlang": [
+              116.5437,
+              38.0,
+              0.0
+            ]
+          }
+        }
+      }
+    }
+  },
+  "scope": "Application TaskPool submissions and mount lifetime, with repeated module calls and physical unloads. Warm medians per submission, wait, result acquisition and close, in microseconds, XRT allocations and reallocations. Pool and request setup excluded. Windows x64 only. Linux verification is tracked separately.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pooled312/audit2/report.json": "46e4c8485ca897d25e1f42122bb85081d0f2fa62219cbebfa3bc9e28e5000398",
+    "pooled312/bench1dynamic/file/report.json": "974ac015173663f4d96d42f95b8c6341226f6f57f5531cd9b7d42959a1785fce",
+    "pooled312/bench1dynamic/file/samples.jsonl": "3d2c98f2967e114b63679ad1b461c33cfaa55372410f1905113ba3db37a10863",
+    "pooled312/bench1dynamic/reply/report.json": "c2de7669c6841eddbee33729acfbe37eba6cb509a2a8ee154f5617be0abe78b1",
+    "pooled312/bench1dynamic/reply/samples.jsonl": "b3e68dbfc532ca87205bf449e0530016bb50adf82ac87f05856ac90fc1105e05",
+    "pooled312/bench1static/file/report.json": "c89fe9e9f4f9419d5e5f0b2d0598f842d5a2f95f324d4e5d63b8c3c1a7c3c450",
+    "pooled312/bench1static/file/samples.jsonl": "c28a7bbd0c6f63a563c10c0acf320ce03cbcedfe5ecc284baa1f991511cd09c7",
+    "pooled312/bench1static/reply/report.json": "669a480ed023732e7ee053fca0ca147709261fb499e65e89ec190106786b8f65",
+    "pooled312/bench1static/reply/samples.jsonl": "9b692e49e0d7437e8e16073671465b8a89581fa95949fee6d9b12f8dfa318873",
+    "pooled312/matrix.py": "78db480dee0a27b76ed8b2fef30101665d7200a91aaba9a3491e15234ca78c89",
+    "pooled312/matrix1/native/report.json": "94be76e904b820f0f3c261593e62084146384351da1b234ac912a964e49b06be",
+    "pooled312/matrix1/plain/report.json": "3914c2b0f3a4e0dde6db9138e25b06aea1eb5b0f41198baf40c92437c4b44f5e",
+    "pooled312/matrix1.log": "4e555503faabeb7254f9d3333709b9b2a4b218e57a279cc4ea4ce6d1740eb046",
+    "pooled312/module1/report.json": "e03697bb22e78df09f0791225e6cb05003d11a3a92d7d068cc55e69550cf46d6",
+    "pooled312/unit1.log": "78f587d2171badcc9a15d9bb8f3ed67cc20f8da67cea507f27a7b6f5440949df"
+  }
+}
