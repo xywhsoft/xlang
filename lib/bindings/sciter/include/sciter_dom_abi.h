@@ -93,6 +93,7 @@ int xl_sciter_dom_type_name(void *element, void **result, size_t *length);
 int xl_sciter_dom_combine_url(void *element, const char *input, size_t size, unsigned capacity, void **result, size_t *length);
 int xl_sciter_dom_wrap(void *source, int node, void **result);
 int xl_sciter_dom_unwrap(void *source, int node, void **result);
+int xl_sciter_dom_asset(void *element, const char *name, size_t length, void **result);
 int xl_sciter_dom_expando(void *element, int force, void **result);
 int xl_sciter_view_expando(void *opaque, void **result);
 int xl_sciter_dom_behavior_click(void *element);

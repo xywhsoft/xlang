@@ -18,6 +18,7 @@ struct SciterEventOperations {
     int (*prepare_window)(void *window, void **result);
     int (*prepare_element)(void *element, void **result);
     int (*window_subscribe)(void *window, unsigned mask, xl_sciter_event_handler invoke, void *user, const xl_sciter_functor_owner *owner, void *subscription);
+    int (*mark_element_asset)(void *element, const char *name, size_t length, void *subscription);
     int (*element_subscribe)(void *element, unsigned mask, xl_sciter_event_handler invoke, void *user, const xl_sciter_functor_owner *owner, void *subscription);
     int (*close)(void *subscription);
     int (*active)(void *subscription);
@@ -143,6 +144,7 @@ struct SciterDomOperations {
     int (*node_wrap)(void *node, SciterValue **result);
     int (*element_unwrap)(SciterValue *value, void **result);
     int (*node_unwrap)(SciterValue *value, void **result);
+    int (*element_asset)(void *element, const char *name, size_t length, SciterValue **result);
     int (*element_expando)(void *element, int force, SciterValue **result);
     int (*view_expando)(void *window, SciterValue **result);
     int (*behavior_click)(void *element);

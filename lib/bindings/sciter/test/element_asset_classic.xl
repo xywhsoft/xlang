@@ -1,0 +1,6 @@
+import "./element_asset_fixture" as fixture
+
+func main(...)
+    fixture.exercise(true)
+    println("Sciter classic element assets ok")
+end

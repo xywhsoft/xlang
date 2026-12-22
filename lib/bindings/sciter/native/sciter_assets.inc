@@ -153,3 +153,103 @@ int global_integers(void *opaque, const int *items, int count,
         return XL_SCITER_NO_MEMORY;
     }
 }
+
+// The engine looks up a behavior's passport before returning its own
+// element proxy. Passports and their class names are cached by the engine.
+struct AssetMarker : som_asset_t {
+    som_passport_t passport{};
+    std::atomic<long> refs{1};
+
+    explicit AssetMarker(som_atom_t name)
+    {
+        static som_asset_class_t callbacks{
+            [](som_asset_t *p) -> long { return ++static_cast<AssetMarker *>(p)->refs; },
+            [](som_asset_t *p) -> long { return --static_cast<AssetMarker *>(p)->refs; },
+            IntegerAsset::interface_query,
+            [](som_asset_t *p) { return &static_cast<AssetMarker *>(p)->passport; }};
+        isa = &callbacks;
+        passport.name = name;
+    }
+
+    static AssetMarker *get(const ISciterAPI *api, som_atom_t name)
+    {
+        static std::mutex lock;
+        static auto *markers = new std::map<const ISciterAPI *, std::map<som_atom_t, AssetMarker>>;
+        std::lock_guard<std::mutex> guard(lock);
+        return &(*markers)[api].try_emplace(name, name).first->second;
+    }
+};
+
+int offer_marker(const xl_sciter_event_view *view, void *user)
+{
+    if (view->group != HANDLE_SOM || !view->payload) return 0;
+    auto *params = static_cast<SOM_PARAMS *>(view->payload);
+    auto *marker = static_cast<AssetMarker *>(user);
+    if (params->cmd == SOM_GET_PASSPORT) params->data.passport = &marker->passport;
+    else if (params->cmd == SOM_GET_ASSET) params->data.asset = marker;
+    else return 0;
+    return 1;
+}
+
+int element_asset_atom(Window *window, const char *name, size_t length, som_atom_t &atom)
+{
+    if (window->loading_document || window->disposing || window->querying_asset ||
+        window->resource_thread != std::this_thread::get_id()) return XL_SCITER_BUSY;
+    if (!window->api->SciterAtomValue || !window->api->SciterGetElementAsset)
+        return XL_SCITER_UNSUPPORTED;
+    if (!length) return XL_SCITER_BAD_INPUT;
+    std::string key;
+    int status = narrow_window_name(name, length, key);
+    if (status != HV_OK) return status;
+    atom = window->api->SciterAtomValue(key.c_str());
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    return atom ? int(SCDOM_OK) : XL_SCITER_BAD_INPUT;
+}
+
+int mark_element_asset(void *opaque, const char *name, size_t length, void *subscription)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) -> int {
+        som_atom_t atom = 0;
+        int status = element_asset_atom(window, name, length, atom);
+        if (status != SCDOM_OK) return status;
+        if (!window->api->SciterAttachEventHandler || !window->api->SciterDetachEventHandler)
+            return XL_SCITER_UNSUPPORTED;
+        AssetMarker *marker;
+        try {
+            marker = AssetMarker::get(window->api, atom);
+        } catch (...) {
+            return XL_SCITER_NO_MEMORY;
+        }
+        // Subscriptions share a permanent, immutable marker for this name.
+        xl_sciter_functor_owner lifetime{};
+        lifetime.Hold = lifetime.Drop = [](const void *) { return true; };
+        return subscribe_dom_event(window, element, HANDLE_SOM, offer_marker, marker, &lifetime,
+                                   event_subscription(subscription));
+    });
+}
+
+int element_asset(void *opaque, const char *name, size_t length, SciterValue **result)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) -> int {
+        som_atom_t atom = 0;
+        int status = element_asset_atom(window, name, length, atom);
+        if (status != SCDOM_OK) return status;
+        if (!window->api->ValueInt64DataSet) return XL_SCITER_UNSUPPORTED;
+        return create_value(window, result, [&](VALUE *out) -> int {
+            // Lookup can dispatch a synchronous HANDLE_SOM to user code.
+            struct Guard {
+                Window *owner;
+                ~Guard() { owner->querying_asset = false; }
+            } guard{window};
+            window->querying_asset = true;
+            som_asset_t *asset = nullptr;
+            int rc = window->api->SciterGetElementAsset(element, atom, &asset);
+            if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+            if (rc != SCDOM_OK) return rc;
+            if (!asset) return SCDOM_OPERATION_FAILED;
+            // Same conversion as value::wrap_asset in both SDKs. The
+            // returned proxy is borrowed. The VALUE acquires its own ref.
+            return window->api->ValueInt64DataSet(out, reinterpret_cast<INT64>(asset), T_ASSET, 0);
+        });
+    });
+}

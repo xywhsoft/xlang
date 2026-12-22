@@ -256,6 +256,67 @@ SBOOL SCAPI unpublish(som_asset_t *asset)
     return true;
 }
 
+int asset_case;
+SCDOM_RESULT SCAPI lookup_element(HELEMENT, UINT64 name, som_asset_t **out)
+{
+    assert(name == 71 && owner->querying_asset && !*out);
+    SciterValue *nested = nullptr;
+    assert(element_asset(field, "A", 1, &nested) == XL_SCITER_BUSY && !nested);
+    if (asset_case == 1) return SCDOM_INVALID_HANDLE;
+    if (asset_case == 2) return SCDOM_OK;
+    *out = AssetMarker::get(owner->api, name);
+    if (asset_case == 3) owner->handle = nullptr;
+    return SCDOM_OK;
+}
+
+UINT SCAPI wrap_proxy(VALUE *out, INT64 data, UINT type, UINT units)
+{
+    assert(asset_case >= 4 && type == T_ASSET && !units);
+    assert(data == reinterpret_cast<INT64>(AssetMarker::get(owner->api, 71)));
+    if (asset_case == 4) return HV_INCOMPATIBLE_TYPE;
+    out->t = type;
+    out->d = data;
+    return HV_OK;
+}
+
+void verify_element_assets(Window &window, ISciterAPI &api)
+{
+    field = new DomHandle(&window, &window, true);
+    SciterValue *out = nullptr;
+    auto read = [&] { return element_asset(field, "A", 1, &out); };
+    assert(read() == XL_SCITER_UNSUPPORTED);
+    api.SciterGetElementAsset = lookup_element;
+    assert(read() == XL_SCITER_UNSUPPORTED);
+    api.ValueInt64DataSet = wrap_proxy;
+    assert(element_asset(field, nullptr, 1, &out) == XL_SCITER_BAD_INPUT);
+    assert(element_asset(field, "B", 1, &out) == XL_SCITER_BAD_INPUT);
+    const int errors[] = {0, SCDOM_INVALID_HANDLE, SCDOM_OPERATION_FAILED,
+                          XL_SCITER_CLOSED, HV_INCOMPATIBLE_TYPE};
+    for (asset_case = 1; asset_case <= 4; ++asset_case) {
+        assert(read() == errors[asset_case]);
+        assert(!out && !window.values && !window.querying_asset && !window.dom_calls);
+        window.handle = reinterpret_cast<HWINDOW>(&window);
+    }
+    assert(read() == SCDOM_OK && out && !window.querying_asset);
+    close_value(out);
+    dom_close(field);
+    assert(!window.values && !window.dom_handles && !window.active_calls);
+
+    auto *marker = AssetMarker::get(&api, 71);
+    assert(marker != AssetMarker::get(&api, 72));
+    SOM_PARAMS request{};
+    xl_sciter_event_view view{&event_operations, &window, nullptr, HANDLE_SOM, &request};
+    request.cmd = SOM_GET_PASSPORT;
+    assert(offer_marker(&view, marker) && request.data.passport->name == 71);
+    request.cmd = SOM_GET_ASSET;
+    assert(offer_marker(&view, marker) && request.data.asset == marker);
+    auto *cls = marker->isa;
+    assert(cls->asset_get_passport(marker) == &marker->passport);
+    assert(cls->asset_add_ref(marker) == 2 && cls->asset_release(marker) == 1);
+    request.cmd = 99;
+    assert(!offer_marker(&view, marker));
+}
+
 void verify_assets(Window &window, ISciterAPI &api)
 {
     int items[] = {5, 8};
@@ -345,12 +406,13 @@ int main(int argc, char **argv)
     verify_methods(window, api);
     verify_master_css(api);
     verify_assets(window, api);
+    verify_element_assets(window, api);
     verify_frame_requests(window, api);
     if (argc == 3) {
         FILE *log = std::fopen(argv[2], "wb");
         assert(log);
-        std::fputs("Sciter control, frame, CSS, behavior and global asset checks ok\n", log);
+        std::fputs("Sciter control, frame, CSS, behavior, global and element asset checks ok\n", log);
         assert(std::fclose(log) == 0);
     }
-    std::puts("Sciter control, frame, CSS, behavior and global asset checks ok");
+    std::puts("Sciter control, frame, CSS, behavior, global and element asset checks ok");
 }

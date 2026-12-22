@@ -956,6 +956,8 @@ int dom_wrap(void *opaque, SciterValue **result)
     });
 }
 
+int element_asset(void *opaque, const char *name, size_t length, SciterValue **result);
+
 int element_expando(void *opaque, int force, SciterValue **result)
 {
     return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) -> int {
@@ -1285,6 +1287,7 @@ const SciterDomOperations dom_operations = {
     dom_wrap<HNODE, &ISciterAPI::SciterNodeWrap>,
     dom_unwrap<HELEMENT, &ISciterAPI::SciterElementUnwrap>,
     dom_unwrap<HNODE, &ISciterAPI::SciterNodeUnwrap>,
+    element_asset,
     element_expando,
     view_expando,
     dom_behavior_click,

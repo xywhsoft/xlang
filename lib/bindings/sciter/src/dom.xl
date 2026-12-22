@@ -95,6 +95,7 @@ extern "xl_sciter_dom_type_name" @header("sciter_dom_abi.h") @no_raise @c_output
 extern "xl_sciter_dom_combine_url" @header("sciter_dom_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_outputs(-1,4,5) func _domCombineUrl(_DomHandle? element, string url, c_uint capacity) as (c_int,point,c_size)
 extern "xl_sciter_dom_wrap" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,2) func _domWrap(_DomHandle? source, c_int node) as (c_int,point)
 extern "xl_sciter_dom_unwrap" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,2) func _domUnwrap(_DomValue source, c_int node) as (c_int,_DomHandle?)
+extern "xl_sciter_dom_asset" @header("sciter_dom_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_outputs(-1,3) func _domAsset(_DomHandle? element, string name) as (c_int,point)
 extern "xl_sciter_dom_expando" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,2) func _domExpando(_DomHandle? element, c_int force) as (c_int,point)
 extern "xl_sciter_view_expando" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _getViewExpando(_WindowHandle? window) as (c_int,point)
 extern "xl_sciter_dom_behavior_click" @header("sciter_dom_abi.h") @no_raise func _domBehaviorClick(_DomHandle? element) as c_int
@@ -625,6 +626,14 @@ export class Element
 
     func deleteElement() as c_int
         return _domDeleteElement(self.handle)
+    end
+
+    func asset(string name) as (c_int,Value?)
+        return Value._elementAsset(self.handle, name)
+    end
+
+    func markAsset(string name) as (c_int,EventSubscription?)
+        return EventSubscription.forAsset(self.handle, name)
     end
 
     func expando(bool forceCreation=false) as (c_int,Value?)

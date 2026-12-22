@@ -21,6 +21,15 @@ XL_EXPORT int xl_sciter_event_window_subscribe(void *window, unsigned mask, xl_s
     return prepared->ops->window_subscribe(wrapped->object, mask, invoke, user, owner, subscription);
 }
 
+XL_EXPORT int xl_sciter_event_mark_asset(void *element, const char *name, size_t length, void *subscription)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    auto *prepared = static_cast<SciterEventSubscription *>(subscription);
+    if (!wrapped || !prepared) return XL_SCITER_CLOSED;
+    if (wrapped->ops->events != prepared->ops) return XL_SCITER_WRONG_ENGINE;
+    return prepared->ops->mark_element_asset(element, name, length, subscription);
+}
+
 XL_EXPORT int xl_sciter_event_element_subscribe(void *element, unsigned mask, xl_sciter_event_handler invoke, void *user, const xl_sciter_functor_owner *owner, void *subscription)
 {
     auto *wrapped = static_cast<SciterDomHandle *>(element);

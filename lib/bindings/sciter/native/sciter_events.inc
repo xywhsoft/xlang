@@ -232,6 +232,8 @@ int event_window_subscribe(void *opaque, unsigned mask, xl_sciter_event_handler 
     return subscribe_dom_event(window, nullptr, mask, invoke, user, owner, event_subscription(subscription));
 }
 
+int mark_element_asset(void *opaque, const char *name, size_t length, void *subscription);
+
 int event_element_subscribe(void *opaque, unsigned mask, xl_sciter_event_handler invoke, void *user,
                             const xl_sciter_functor_owner *owner, void *subscription)
 {
@@ -534,6 +536,7 @@ const SciterEventOperations event_operations = {
     prepare_window_event,
     prepare_element_event,
     event_window_subscribe,
+    mark_element_asset,
     event_element_subscribe,
     event_close,
     event_active,

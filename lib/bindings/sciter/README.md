@@ -18,6 +18,27 @@ interrupts the GTK loop, the hook is removed before `run` returns and
 closes the window. Do not reenter `run` on the same window or from a
 script callback. See the [GTK loop test](test/gtk_loop.cpp).
 
+## 按元素查找行为资产
+
+[标签分流](examples/label_route.xl)给 A17 工位的根元素挂上 `LabelPrinterXL` 标记。
+有标记时走打印分支，撤销后转人工处理，输出 `A17 print then manual`。
+这个范例只模拟工位能力，不会访问打印机。
+
+- `element.markAsset(name)` 返回状态和可空的 `EventSubscription`。保留订阅才能让
+  标记持续生效。用 `close()` 主动解绑。只在当前元素上响应 SOM 查询，同名标记可在
+  不同元素上独立撤销。标记没有属性和方法。请使用少量固定名称，引擎会缓存类描述。
+- `element.asset(name)` 按名称调用 `SciterGetElementAsset`。成功时返回
+  `SCDOM_OK` 和持有独立引用的 `Value`，类型为 `T_ASSET`。用毕关闭值。
+  解绑标记后应重新查询，不要依靠旧值继续访问行为。窗口关闭后值不可用。
+- 两套锁定引擎在名称不匹配时均返回 `SCDOM_OPERATION_FAILED`，值为空。
+  这个状态也可能由其他操作失败引起。需要区分设备故障时请单独检查设备状态。
+  名称为空或含零字节返回 `BAD_INPUT`。查询可同步触发 `HANDLE_SOM`，
+  此时同一窗口内再次查询或新挂标记会得到 `BUSY`。
+- 此处用的是 SOM 资产。旧版 `SciterGetObject` 和
+  `SciterGetElementNamespace` 的输出类型为脚本虚拟机句柄。
+  在两套 Windows 引擎的根元素试验中这两个入口都返回了错误码 5，
+  未写入有效对象。常规元素脚本数据可通过 `expando()` 读取。
+
 ## 同一引擎内共享只读整数
 
 [月台容量](examples/dock_limits.xl)用两个窗口分别计算东西月台的空位。

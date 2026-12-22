@@ -70,6 +70,7 @@ typedef struct xl_sciter_exchange_event {
 int xl_sciter_event_prepare_window(void *window, void **result);
 int xl_sciter_event_prepare_element(void *element, void **result);
 int xl_sciter_event_window_subscribe(void *window, unsigned mask, xl_sciter_event_handler invoke, void *user, const xl_sciter_functor_owner *owner, void *subscription);
+int xl_sciter_event_mark_asset(void *element, const char *name, size_t length, void *subscription);
 int xl_sciter_event_element_subscribe(void *element, unsigned mask, xl_sciter_event_handler invoke, void *user, const xl_sciter_functor_owner *owner, void *subscription);
 int xl_sciter_event_close(void *subscription);
 int xl_sciter_event_active(void *subscription);

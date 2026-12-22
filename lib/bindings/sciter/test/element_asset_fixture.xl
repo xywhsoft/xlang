@@ -1,0 +1,66 @@
+import sciter
+import "./control_fixture" as controls
+
+func checkAsset(sciter.Element field, string name) as sciter.Value
+    auto status, value = field.asset(name)
+    if status != sciter.SCDOM_OK or value == null then throw RuntimeError "Expected an element asset" end
+    auto measured, kind, units = value.typeInfo()
+    assert measured == 0 and kind == sciter.T_ASSET and units == 0
+    return value
+end
+
+func absent(sciter.Element field, string name, c_int expected)
+    auto status, value = field.asset(name)
+    assert status == expected and value == null
+end
+
+func mark(sciter.Element field, string name) as sciter.EventSubscription
+    auto status, marker = field.markAsset(name)
+    if status != sciter.SCDOM_OK or marker == null then throw RuntimeError "Cannot mark element" end
+    assert marker.active()
+    return marker
+end
+
+export func exercise(bool legacy)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto window = sciter.Window(sciter.enginePath(engines, legacy), legacy)
+    try
+        window.html("<html><body><div>East</div><div>West</div></body></html>")
+        auto body = controls.bodyOf(window)
+        auto east = controls.child(body, 0)
+        auto west = controls.child(body, 1)
+        absent(east, "", sciter.BAD_INPUT)
+        absent(east, "Scan\0XL", sciter.BAD_INPUT)
+        auto invalid, noMark = east.markAsset("Bad\0Name")
+        assert invalid == sciter.BAD_INPUT and noMark == null
+        absent(east, "ScanXL", sciter.SCDOM_OPERATION_FAILED)
+        auto scan = mark(east, "ScanXL")
+        auto first = checkAsset(east, "ScanXL")
+        absent(east, "PackXL", sciter.SCDOM_OPERATION_FAILED)
+        absent(west, "ScanXL", sciter.SCDOM_OPERATION_FAILED)
+        auto second = checkAsset(east, "ScanXL")
+        second.close()
+        auto other = mark(west, "ScanXL")
+        auto westValue = checkAsset(west, "ScanXL")
+        assert scan.close() == 0 and not scan.active()
+        assert scan.close() == 0
+        absent(east, "ScanXL", sciter.SCDOM_OPERATION_FAILED)
+        first.close()
+        auto replacement = mark(east, "PackXL")
+        auto pending = checkAsset(east, "PackXL")
+        east.close()
+        absent(east, "PackXL", sciter.CLOSED)
+        assert replacement.close() == 0
+        pending.close()
+        assert other.active()
+        window.close()
+        assert not other.active() and other.close() == 0
+        absent(west, "ScanXL", sciter.CLOSED)
+        auto rejected, after = west.markAsset("NextXL")
+        assert rejected == sciter.CLOSED and after == null
+        auto closed, oldKind, oldUnit = westValue.typeInfo()
+        assert closed == sciter.CLOSED
+    finally
+        window.close()
+    end
+end

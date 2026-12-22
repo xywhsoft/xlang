@@ -75,6 +75,7 @@ struct Window {
     size_t active_calls;
     size_t active_functors;
     size_t dom_calls;
+    bool querying_asset = false;
     bool sorting = false;
     bool loading_document;
     bool close_pending;

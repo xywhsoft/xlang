@@ -326,6 +326,14 @@ export class Value
         return DomNode._fromValue(_DomValue(self.handle))
     end
 
+    static func _elementAsset(_DomHandle? element, string name) as (c_int,Value?)
+        auto value = Value()
+        auto status, handle = _domAsset(element, name)
+        value.handle = handle
+        if handle == null then return status, null end
+        return status, value
+    end
+
     static func _elementExpando(_DomHandle? element, bool force) as (c_int,Value?)
         auto value = Value()
         auto status, handle = _domExpando(element, c_int(int(force)))

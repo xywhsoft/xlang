@@ -82,6 +82,7 @@ export typedef EventHandler = func(EventView) as c_int
 extern "xl_sciter_event_prepare_window" @header("sciter_events_abi.h") @no_raise @c_outputs(-1,1) func _prepareWindowEvent(_WindowHandle? window) as (c_int,point)
 extern "xl_sciter_event_prepare_element" @header("sciter_events_abi.h") @no_raise @c_outputs(-1,1) func _prepareElementEvent(_DomHandle? element) as (c_int,point)
 extern "xl_sciter_event_window_subscribe" @header("sciter_events_abi.h") @no_raise @c_owned_callback(2,-1,"xl_sciter_functor_owner",0) func _subscribeWindow(_WindowHandle? window, c_uint mask, EventHandler handler, point subscription) as c_int
+extern "xl_sciter_event_mark_asset" @header("sciter_events_abi.h") @no_raise @c_span(1,"const char*","size_t") func _markAsset(_DomHandle? element, string name, point subscription) as c_int
 extern "xl_sciter_event_element_subscribe" @header("sciter_events_abi.h") @no_raise @c_owned_callback(2,-1,"xl_sciter_functor_owner",0) func _subscribeElement(_DomHandle? element, c_uint mask, EventHandler handler, point subscription) as c_int
 extern "xl_sciter_event_close" @header("sciter_events_abi.h") @no_raise func _eventClose(point subscription) as c_int
 extern "xl_sciter_event_active" @header("sciter_events_abi.h") @no_raise func _eventActive(point subscription) as c_int
@@ -398,6 +399,16 @@ export class EventSubscription
         subscription.handle = handle
         if prepared != SCDOM_OK then return prepared, null end
         auto status = _subscribeWindow(window, mask, handler, handle)
+        if status != SCDOM_OK then return status, null end
+        return status, subscription
+    end
+
+    static func forAsset(_DomHandle? element, string name) as (c_int,EventSubscription?)
+        auto subscription = EventSubscription()
+        auto prepared, handle = _prepareElementEvent(element)
+        subscription.handle = handle
+        if prepared != SCDOM_OK then return prepared, null end
+        auto status = _markAsset(element, name, handle)
         if status != SCDOM_OK then return status, null end
         return status, subscription
     end

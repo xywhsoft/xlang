@@ -1,0 +1,27 @@
+import sciter
+
+func route(sciter.Element station) as string
+    auto status, asset = station.asset("LabelPrinterXL")
+    if status == sciter.SCDOM_OPERATION_FAILED then return "manual" end
+    if status != 0 or asset == null then throw RuntimeError "Station lookup failed" end
+    asset.close()
+    return "print"
+end
+
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto window = sciter.Window(sciter.enginePath(engines))
+    try
+        window.html("<html><body>Station A17</body></html>")
+        auto loaded, station = window.rootElement()
+        if loaded != 0 or station == null then throw RuntimeError "Station unavailable" end
+        auto attached, printer = station.markAsset("LabelPrinterXL")
+        if attached != 0 or printer == null then throw RuntimeError "Cannot mark station" end
+        auto first = route(station)
+        if printer.close() != 0 then throw RuntimeError "Cannot detach printer" end
+        auto nextRoute = route(station)
+        println("A17", first, "then", nextRoute)
+    finally
+        window.close()
+    end
+end

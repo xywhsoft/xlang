@@ -1146,6 +1146,18 @@ XL_EXPORT int xl_sciter_dom_unwrap(void *source, int node, void **result)
     return node ? ops->node_unwrap(value, result) : ops->element_unwrap(value, result);
 }
 
+XL_EXPORT int xl_sciter_dom_asset(void *element, const char *name, size_t length, void **result)
+{
+    if (!result) return XL_SCITER_BAD_INPUT;
+    *result = nullptr;
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    if (!wrapped) return XL_SCITER_CLOSED;
+    SciterValue *value = nullptr;
+    int status = wrapped->ops->element_asset(element, name, length, &value);
+    *result = value;
+    return status;
+}
+
 XL_EXPORT int xl_sciter_dom_expando(void *element, int force, void **result)
 {
     if (!result) return XL_SCITER_BAD_INPUT;
