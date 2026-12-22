@@ -1,0 +1,33 @@
+import jieba
+
+func main(...)
+    string folder = env.get("XLANG_JIEBA_DICT") ?? ""
+    auto dictionary = jieba.Dictionary(folder + "/../examples/logistics.utf8")
+    assert dictionary.insertUserWord("A-17", 400, "sku")
+    array<string> words = ["冷链", "配送", "A-17", "005", "A-17", "", "A-17\0x"]
+    auto saved = dictionary.tagWords(words)
+    assert saved.length == words.length
+    for i in range(words.length)
+        assert saved[i].text == words[i]
+        assert saved[i].tag == dictionary.lookupTag(words[i])
+    end
+    assert saved[0].tag == "n" and saved[1].tag == "v" and saved[2].tag == "sku"
+    assert saved[3].tag == jieba.POS_M and saved[5].tag == jieba.POS_X
+    assert saved[6].tag == jieba.POS_ENG
+    array<string> none = []
+    assert dictionary.tagWords(none).length == 0
+    array<string> seen = []
+    jieba.WordCutter cut = func(string text) as array<string>
+        seen.append(text)
+        return words
+    end
+    auto again = dictionary.tagWith("原文\0含空格 ", cut)
+    assert seen.length == 1 and seen[0] == "原文\0含空格 "
+    words[0] = "撤回"
+    dictionary.close()
+    for i in range(saved.length)
+        assert again[i].text == saved[i].text and again[i].tag == saved[i].tag
+    end
+    assert again[0].text == "冷链" and again[6].text == "A-17\0x"
+    println("Jieba supplied words and counted labels ok")
+end

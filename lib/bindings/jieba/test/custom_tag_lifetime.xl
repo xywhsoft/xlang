@@ -1,0 +1,48 @@
+import jieba
+
+func main(...)
+    string folder = env.get("XLANG_JIEBA_DICT") ?? ""
+    auto dict = jieba.Dictionary(folder + "/../examples/logistics.utf8")
+    array<string> events = []
+    jieba.WordCutter throwing = func(string text) as array<string>
+        events.append(text)
+        throw ValueError "Unterminated label"
+    end
+    int rejected = 0
+    try
+        dict.tagWith("broken", throwing)
+    catch ValueError
+        rejected += 1
+    end
+    jieba.WordCutter addCode = func(string text) as array<string>
+        auto nested = dict.tagWords(["冷链"])
+        assert nested[0].tag == "n"
+        assert dict.insertUserWord(text, 120, "dock")
+        return [text]
+    end
+    auto result = dict.tagWith("B-07", addCode)
+    assert result.length == 1 and result[0].tag == "dock"
+    jieba.WordCutter closing = func(string text) as array<string>
+        events.append(text)
+        dict.close()
+        return []
+    end
+    try
+        dict.tagWith("stop", closing)
+    catch RuntimeError
+        rejected += 1
+    end
+    try
+        dict.tagWith("closed", throwing)
+    catch RuntimeError
+        rejected += 1
+    end
+    try
+        dict.tagWords([])
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 4 and events.length == 2 and events[1] == "stop"
+    assert result[0].text == "B-07" and result[0].tag == "dock"
+    println("Jieba cutter reentry failure and closure ok")
+end

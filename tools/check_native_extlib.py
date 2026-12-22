@@ -871,6 +871,10 @@ def main():
             cases.update({'examples/highlights.xl': '长江大桥 / 南京市 / 长江',
                           'test/rune_bytes.xl': 'Jieba counted byte decoding ok',
                           'test/word_ranges.xl': 'Jieba range conversion ok'})
+        if 'test/custom_tags.xl' in metadata['coverage']['tests']:
+            cases.update({'test/custom_tags.xl': 'Jieba supplied words and counted labels ok',
+                          'test/custom_tag_lifetime.xl': 'Jieba cutter reentry failure and closure ok',
+                          'examples/scan_fields.xl': 'A-17 005 units n v'})
         if 'test/separators.xl' in metadata['coverage']['tests']:
             cases.update({'test/separators.xl': 'Jieba separator reset and isolation ok',
                           'examples/bin_code.xl': 'Aisle A17 slot 32, weight 17.32'})

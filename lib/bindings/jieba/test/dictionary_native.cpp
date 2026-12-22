@@ -50,6 +50,53 @@ static void buffered_input_failures()
     std::cout << "Jieba buffered input allocation recovery ok\n";
 }
 
+// Use the abstract interface from the locked headers as the reference for
+// custom cutters. PosTagger forwards the sentence once and keeps duplicates.
+class ScannedFields final : public cppjieba::SegmentTagged {
+public:
+    const cppjieba::DictTrie *dict;
+    std::vector<std::string> words;
+    mutable size_t calls = 0;
+    mutable std::string input;
+
+    explicit ScannedFields(const cppjieba::DictTrie *value) : dict(value) {}
+    const cppjieba::DictTrie *GetDictTrie() const override { return dict; }
+    void Cut(const std::string &text, std::vector<std::string> &out) const override {
+        input = text;
+        ++calls;
+        out = words;
+    }
+    bool Tag(const std::string &text, Tagged &out) const override {
+        return cppjieba::PosTagger().Tag(text, out, *this);
+    }
+};
+
+static void custom_tags(const std::string &path)
+{
+    auto *dictionary = xl_jieba_dict_open(path.c_str(), "", 1);
+    assert(dictionary && xl_jieba_dict_insert(dictionary, "A-17", 400, "sku") == 1);
+    {
+        ScannedFields segment(dictionary->trie.get());
+        Tagged tags;
+        assert(!segment.Tag("", tags) && tags.empty() && segment.calls == 1);
+        segment.words = {u8"冷链", u8"配送", "A-17", "005", "A-17", "", std::string("A-17\0x", 6)};
+        const std::string label("batch\0tail", 10);
+        assert(segment.Tag(label, tags) && segment.input == label && segment.calls == 2);
+        assert(tags.size() == segment.words.size());
+        for (size_t i = 0; i < tags.size(); ++i) {
+            const auto &word = segment.words[i];
+            auto *value = static_cast<std::string *>(xl_jieba_dict_lookup_tag_view(
+                dictionary, xstrview{word.data(), word.size()}));
+            assert(value && tags[i].first == word && tags[i].second == *value);
+            delete value;
+        }
+        assert(tags[0].second == "n" && tags[1].second == "v" && tags[2].second == "sku");
+        assert(tags[3].second == "m" && tags[5].second == "x" && tags[6].second == "eng");
+    }
+    xl_jieba_dict_close(dictionary);
+    std::cout << "Jieba custom cuts agree with SDK PosTagger\n";
+}
+
 int main(int argc, char **argv)
 {
     assert(argc == 3);
@@ -62,6 +109,7 @@ int main(int argc, char **argv)
     const std::string primary(argv[1]);
     const auto pos = primary.find_last_of("/\\");
     const auto path = primary.substr(0, pos + 1) + "../examples/logistics.utf8";
+    custom_tags(path);
     assert(xl_jieba_refresh_dictionary(path.c_str()) == 1);
     size_t rejected = 0;
     for (size_t i = 1; i < 512; ++i) {

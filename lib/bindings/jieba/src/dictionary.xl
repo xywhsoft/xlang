@@ -143,6 +143,9 @@ export func evictDictionary(string path) as bool
     return checkedDictionary(_evictDictionary(checkedPath(path)))
 end
 
+// A custom cutter runs once per sentence. Its returned words define the boundaries.
+export typedef WordCutter = func(string) as array<string>
+
 export class Dictionary
     private point handle
 
@@ -241,6 +244,27 @@ export class Dictionary
 
     func tag(string text) as array<TaggedWord>
         return readTags(_dictTag(self.checked(), text))
+    end
+
+    // PosTagger::Tag calls Cut once, then LookupTag for each supplied word.
+    // Use the counted-text path so a zero byte cannot truncate a token.
+    func tagWords(array<string> words) as array<TaggedWord>
+        point handle = self.checked()
+        array<TaggedWord> result = []
+        for word in words
+            auto item = TaggedWord()
+            item.text = word
+            item.tag = readTag(_dictLookupTag(handle, word))
+            result.append(item)
+        end
+        return result
+    end
+
+    func tagWith(string text, WordCutter cut) as array<TaggedWord>
+        self.checked()
+        auto words = cut(text)
+        // A cutter can update or close this dictionary. Recheck before lookup.
+        return self.tagWords(words)
     end
 
     func lookupTag(string text) as string

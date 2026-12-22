@@ -43,6 +43,29 @@ Set `XLANG_JIEBA_DICT` to the staged resource directory to run
 uses `XLANG_JIEBA_USER_DICT_FIXTURE` to load `test/extra-user-dict.utf8`
 after constructing the dictionary.
 
+## 保留扫码字段的词界
+
+[扫描到货标签](examples/scan_fields.xl)把 `冷链|配送|A-17|005` 当作四个字段处理。
+词典给货号 `A-17` 登记了 `sku` 标记。数量仍然保留三位原文。使用包内小词典时，
+程序输出 `A-17 005 units n v`。
+
+```xl
+jieba.WordCutter fields = func(string text) as array<string>
+    return string.split(text, "|")
+end
+auto tagged = dictionary.tagWith("冷链|配送|A-17|005", fields)
+```
+
+- 已有分词结果时，调用 `dictionary.tagWords(words)`。传入的顺序、重复项、空词和
+  词中零字节均保留。返回独立的 `TaggedWord` 数组，空输入对应空数组。
+- `dictionary.tagWith(text, cut)` 同步调用一次分词函数，再逐词调用上游
+  `PosTagger.LookupTag`。词典优先，词条没有标签时使用上游的数字、英文或其他词性规则。
+  这对应 `PosTagger.Tag` 接收自定义 `SegmentTagged` 的处理步骤。返回值只包含本次的
+  标注结果，原生接口的非空标志可用 `tagged.length > 0` 判断。
+- 回调可以查询词典或添加当前批次的新货号。回调的异常会传给调用方。
+  词典已关闭时不会调用回调，回调内关闭词典会使后续标注抛出 `RuntimeError`。
+  已返回的标注可以在词典关闭后继续使用。接口没有开放任意 C++ 虚函数替换。
+
 ## 切换库位和称重记录的分隔符
 
 [库位与重量](examples/bin_code.xl)先按小数点拆出 A17 货架和 32 号库位，再改用空白分隔，保留重量 17.32 的小数点。将 `XLANG_JIEBA_DICT` 指向包内 `resources` 后运行 `xl run examples/bin_code.xl`，预期输出 `Aisle A17 slot 32, weight 17.32`。

@@ -24,7 +24,7 @@ def headers(directory, expected):
     return expected
 
 
-def contracts(*, diagnostics=False):
+def contracts(*, diagnostics=False, custom=False):
     """Return C++ expressions and their corresponding xlang operations."""
     operations = {}
 
@@ -89,8 +89,14 @@ def contracts(*, diagnostics=False):
                target + '.tag')
         if cls != 'MPSegment':
             method(cls, 'LookupTag', 'string', text, target + '.lookupTag')
-    method('PosTagger', 'Tag', 'bool', text + ', vector<pair<string,string>>&, const SegmentTagged&', 'MPSegment.tag')
-    method('PosTagger', 'LookupTag', 'string', text + ', const SegmentTagged&', 'MPSegment.lookupTag')
+    if custom:
+        method('SegmentBase', 'Cut', 'void', text + ', vector<string>&', 'Dictionary.tagWith')
+        method('SegmentTagged', 'Tag', 'bool', text + ', vector<pair<string,string>>&', 'Dictionary.tagWords')
+        method('SegmentTagged', 'GetDictTrie', 'const DictTrie*', '', 'Dictionary.lookup')
+    method('PosTagger', 'Tag', 'bool', text + ', vector<pair<string,string>>&, const SegmentTagged&',
+           'Dictionary.tagWith' if custom else 'MPSegment.tag')
+    method('PosTagger', 'LookupTag', 'string', text + ', const SegmentTagged&',
+           'Dictionary.lookupTag' if custom else 'MPSegment.lookupTag')
     for cls, target in [('Jieba', 'Segmenter'), ('DictTrie', 'Dictionary')]:
         for args in [pair, text + ', int, ' + text]:
             method(cls, 'InsertUserWord', 'bool', args, target + '.insertUserWord', False)
@@ -172,8 +178,8 @@ def contracts(*, diagnostics=False):
     return operations
 
 
-def check_surface(sources, includes, work, *, ranges=True, diagnostics=False):
-    table = contracts(diagnostics=diagnostics)
+def check_surface(sources, includes, work, *, ranges=True, diagnostics=False, custom=False):
+    table = contracts(diagnostics=diagnostics, custom=custom)
     if not ranges:
         # Older candidates only produced ranges as part of segmentation.
         old = {'WordRange.first': 'RuneText.word', 'WordRange.limit': 'RuneText.word',
@@ -309,7 +315,8 @@ def main():
         diagnostics = 'test/diagnostics.xl' in cases
         if diagnostics and not {'xl_jieba_debug_word', 'xl_jieba_debug_rune', 'xl_jieba_debug_keyword'} <= names:
             raise ValueError('Missing a diagnostic record formatter')
-        checks, constants, probe = check_surface(sources, [sdk, limonp], work, ranges=ranges, diagnostics=diagnostics)
+        checks, constants, probe = check_surface(
+            sources, [sdk, limonp], work, ranges=ranges, diagnostics=diagnostics, custom='test/custom_tags.xl' in cases)
         for index, case in enumerate(cases):
             program = work / (str(index) + ('.exe' if os.name == 'nt' else ''))
             subprocess.run([cli, 'build', pkg / case, '-o', program], cwd=cli.parent,

@@ -1,0 +1,21 @@
+import jieba
+
+// A scanner separates fields with vertical bars. Preserve the product code
+// and leading zeroes in the quantity while assigning a tag to each field.
+func main(...)
+    string directory = env.get("XLANG_JIEBA_DICT") ?? ""
+    auto dictionary = jieba.Dictionary(directory + "/../examples/logistics.utf8")
+    try
+        assert dictionary.insertUserWord("A-17", 400, "sku")
+        jieba.WordCutter fields = func(string label) as array<string>
+            return string.split(label, "|")
+        end
+        auto record = dictionary.tagWith("冷链|配送|A-17|005", fields)
+        if record.length != 4 or record[2].tag != "sku" or record[3].tag != jieba.POS_M then
+            throw ValueError "Invalid shipment label"
+        end
+        println(record[2].text, record[3].text, "units", record[0].tag, record[1].tag)
+    finally
+        dictionary.close()
+    end
+end
