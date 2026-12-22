@@ -124,7 +124,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 821 个、Linux x64 有 819 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 875 个、Linux x64 有 873 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -134,7 +134,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | --- | --- | ---: | ---: |
 | YAML | [2.39.0](../dev/release-materials/provenance/extlib-api-parity-yaml-node-diagnostic-20261222.json) | 124 | 124 |
 | LevelDB | [2.18.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-env-factories-20261221.json) | 40 | 40 |
-| MongoDB | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-collection-bulk-20261221.json) | 51 | 51 |
+| MongoDB | [2.27.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-field-conversions-20261222.json) | 105 | 105 |
 | MySQL | [2.19.1](../dev/release-materials/provenance/extlib-api-parity-mysql-charset-conversion-20261221.json) | 72 | 72 |
 | PostgreSQL | [2.16.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-pipeline-20261221.json) | 40 | 40 |
 | RabbitMQ | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-tcp-ownership-20261221.json) | 48 | 48 |
@@ -379,6 +379,14 @@ release/win_x64/xl.exe run "$env:XLANG_PACKAGE_PATH/yaml/examples/manifests.xl"
 `--public-root` 纳入公开头引用的下级目录。使用 `--target` 选择目标平台，
 并用 `-I` 提供该平台的依赖头。输出包含头文件摘要、声明类型和指定前缀的宏，
 供后续绑定逐项对照。函数数量用于描述审计范围，可用性由 xlang 测试确认。
+
+## MongoDB 2.27.0 BSON 数值转换与二进制比较
+
+[合并扫码结果](../lib/bindings/mongodb/examples/scan_labels.xl)按子类型和内容核对条码，合计 int32 和 int64 存储的 15 件货物，拒绝一份子类型不符的记录。
+
+[双端各 105 项验收](../dev/release-materials/provenance/extlib-api-parity-mongodb-field-conversions-20261222.json)核对 448 个接口签名，覆盖空字节、空二进制、严格读取、布尔与浮点转换、NaN、无穷值和 int64 边界。文档比较以 BSON 编码字节为准。服务测试使用本地隔离副本集。
+
+本次验收还覆盖按标志位写入、数据库用户与角色、BSON 向量与数组转换、字段定位和独立游标、固定长度字段改写、会话时间和事务策略、自动重试事务、游标复制、批次和命令回复、Stable API 与运行库版本、连接地址和连接池配置、BSON 校验和 JSON 输出选项、ObjectId 和生成上下文、按字段访问 BSON、构建混合类型的 BSON 数组、数据库清单与握手快照。这些用例在 2.27.0 的完整套件中运行，中间版本没有单独计入双平台验收。
 
 ## MongoDB 2.11.0 单集合批量写入
 
