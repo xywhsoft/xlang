@@ -5164,3 +5164,9 @@ python tools/check_xrt_evidence.py --kit kit --abi abi.json --surfaces paths.jso
 [多行回复](../lib/bindings/xsmtp/examples/read_local_replies.xl)展示状态行的生命周期。[DATA](../lib/bindings/xsmtp/examples/stream_local_data.xl)和 [BDAT](../lib/bindings/xsmtp/examples/chunk_local_data.xl)由教学服务逐字节核对换行、点转义与块长度。[投递信封](../lib/bindings/xsmtp/examples/submit_local_envelope.xl)验证密送地址进入默认信封，邮件头不包含 Bcc，复用同一封邮件时还可单独指定投递地址。另有[明文限制](../lib/bindings/xsmtp/examples/check_local_policy.xl)和[取消协商](../lib/bindings/xsmtp/examples/cancel_local_auth.xl)两课。
 
 [Windows x64 验收](../dev/release-materials/provenance/xrt-smtp-local-lessons-20261222.json)包括 14 个范例、14 个测试和原生绑定拒绝检查，共 114 次 JIT、113 次独立运行、112 次会话适配代码选择核对，另有 4 次共享模块调用及卸载和 39 项工具测试。此批尚待 Linux 复验。本包范例实测触达的公开函数由 21 个增至 43 个，包含库内转调。
+
+## 2026-12-22 XIMAP 信箱管理、分段读取与压缩
+
+新增 11 个[独立范例](../lib/bindings/ximap/README.md)，均使用本机合成数据。[搜索与标志](../lib/bindings/ximap/examples/search_local_flags.xl)区分 UID 与序号。[分段读取](../lib/bindings/ximap/examples/read_local_literal.xl)展示如何处理零字节、非 UTF-8 数据与续行。[邮件头](../lib/bindings/ximap/examples/stream_local_header.xl)对照一次性读取与回调。另有目录操作、追加、继续提示、能力刷新和[压缩连接](../lib/bindings/ximap/examples/compress_local_session.xl)。
+
+[Windows x64 验收](../dev/release-materials/provenance/xrt-imap-local-lessons-20261222.json)包括 28 个范例、26 个测试和原生绑定拒绝检查，共 218 次 JIT、217 次独立运行、216 次会话适配代码选择核对，另有 4 次共享模块调用及卸载和 39 项工具测试。此批尚待 Linux 复验。本包范例实测触达的公开函数由 51 个增至 101 个，包含库内转调。

@@ -53,7 +53,18 @@ EXAMPLES = {
     "client_settings": "143 8192",
     "read_local_message": "1 1",
     "append_local_message": "42 9",
-    "watch_local_mailbox": "1 2"
+    "watch_local_mailbox": "1 2",
+    "list_local_mailboxes": "INBOX 3",
+    "manage_local_mailboxes": "Archive removed",
+    "search_local_flags": "9 \\Seen blue",
+    "organize_local_messages": "3 organized",
+    "read_local_literal": "4 0",
+    "stream_local_header": "15 15",
+    "append_local_literal": "2048 9",
+    "refresh_local_session": "true A00000004",
+    "exchange_local_parts": "2 3",
+    "search_local_parts": "* SEARCH 1 3",
+    "compress_local_session": "A00000003 OK compressed"
 }
 
 

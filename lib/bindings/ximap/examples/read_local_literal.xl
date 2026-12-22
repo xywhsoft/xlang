@@ -1,0 +1,94 @@
+// xl run lib/bindings/ximap/examples/read_local_literal.xl
+// 按剩余字节数分段读取二进制字段。预期输出 4 0。
+import "ximap" as imap
+import "xmail" as mail
+
+func complete(imap.Client client)
+    auto result, line = client.next()
+    assert result.NextStatus == mail.XMAIL_NEXT_END
+    assert result.Response.Kind == imap.XIMAP_RESPONSE_TAGGED
+    assert result.Response.Status == imap.XIMAP_STATUS_OK
+end
+
+func readMailbox(imap.Client client)
+    auto box = client.select("INBOX")
+    assert box.Exists >= 2
+    client.begin("FETCH", "2 BODY.PEEK[]")
+    assert client.tag() == b"A00000003"
+    auto first, header = client.next()
+    assert first.HasLiteral and client.literalRemaining == c_size(4)
+    // 这里只读指定长度，数据中的零字节和非 UTF-8 字节都要保留。
+    auto chunk = Buffer(2)
+    assert chunk.resize(2)
+    assert client.readLiteral(chunk) == c_size(2) and chunk.toBytes() == b"A\x00"
+    assert client.readLiteral(chunk) == c_size(2) and chunk.toBytes() == b"\xffZ"
+    println(first.Literal.Size, client.literalRemaining)
+    // 字段后面还有右括号和整条命令的完成响应。
+    auto tail, rest = client.next()
+    assert tail.Kind == imap.XIMAP_EVENT_FRAGMENT and rest == b")"
+    complete(client)
+    client.logout()
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(data) == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 15000) == NetStatus.ok
+end
+
+func expect(TcpStream peer, bytes wire)
+    bytes data = b""
+    while data.length < wire.length
+        auto chunk = peer.recv(wire.length - data.length, 15000)
+        assert chunk.length > 0
+        data = data + chunk
+    end
+    assert data == wire
+end
+
+func exchange(TcpStream peer, bytes command, bytes response)
+    expect(peer, command + b"\r\n")
+    send(peer, response + b"\r\n")
+end
+
+// 教学服务器只在回环地址校验预先约定的命令。所有数据都是本机样本。
+func server(TcpListener listener) as int
+    auto peer = listener.accept(15000)
+    try
+        send(peer, b"* PREAUTH ready\r\n")
+        exchange(peer, b"A00000001 CAPABILITY", b"* CAPABILITY IMAP4rev1\r\nA00000001 OK caps")
+        exchange(peer, b"A00000002 SELECT \"INBOX\"", b"* 3 EXISTS\r\nA00000002 OK [READ-WRITE] selected")
+        exchange(peer, b"A00000003 FETCH 2 BODY.PEEK[]", b"* 2 FETCH (BODY[] {4}\r\nA\x00\xffZ)\r\nA00000003 OK fetched")
+        exchange(peer, b"A00000004 LOGOUT", b"* BYE closing\r\nA00000004 OK bye")
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto resolver = NetResolver()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        auto worker = thread(func() as int
+            return server(listener)
+        end)
+        auto cfg = imap.clientConfigInit()
+        cfg.Port = c_ushort(listener.localAddress().port)
+        auto client = imap.Client.open(engine, resolver, "127.0.0.1", cfg)
+        try
+            readMailbox(client)
+        finally
+            client.release()
+        end
+        assert worker.waitTimeout(15000) and worker.wait() and worker.exitCode() == 0
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(15000)
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end

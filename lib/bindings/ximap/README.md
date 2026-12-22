@@ -1,6 +1,6 @@
 # ximap 解析响应、收取邮件与管理邮箱
 
-安装配套的 `xmail` 和 `ximap` 后，在 SDK 根目录运行以下命令。前 14 课不连接服务器，最后 3 课各自启动本机教学服务器。无需外部邮箱和账号。
+安装配套的 `xmail` 和 `ximap` 后，在 SDK 根目录运行以下命令。前 14 课不连接服务器，后 14 课各自启动本机教学服务器。无需外部邮箱和账号。
 
 | 顺序 | 运行命令 | 练习内容 | 预期输出 |
 | --- | --- | --- | --- |
@@ -21,6 +21,17 @@
 | 15 | `./xl run extlibs/ximap/examples/read_local_message.xl` | 只读打开收件箱，解析邮件树 | `1 1` |
 | 16 | `./xl run extlibs/ximap/examples/append_local_message.xl` | 按字节分段保存草稿，读取 APPENDUID | `42 9` |
 | 17 | `./xl run extlibs/ximap/examples/watch_local_mailbox.xl` | 监听一次 IDLE 通知，更新邮件数 | `1 2` |
+| 18 | `./xl run extlibs/ximap/examples/list_local_mailboxes.xl` | 列出信箱，再查询未选中信箱的邮件数 | `INBOX 3` |
+| 19 | `./xl run extlibs/ximap/examples/manage_local_mailboxes.xl` | 在合成信箱中演示目录改名和订阅 | `Archive removed` |
+| 20 | `./xl run extlibs/ximap/examples/search_local_flags.xl` | 按 UID 搜索并解析 FETCH 标志 | `9 \Seen blue` |
+| 21 | `./xl run extlibs/ximap/examples/organize_local_messages.xl` | 标记、复制和移动本机样本，按 UID 清理删除标记 | `3 organized` |
+| 22 | `./xl run extlibs/ximap/examples/read_local_literal.xl` | 用两字节缓冲区读取二进制字段，处理续行 | `4 0` |
+| 23 | `./xl run extlibs/ximap/examples/stream_local_header.xl` | 对照整块读取和回调统计邮件头字节数 | `15 15` |
+| 24 | `./xl run extlibs/ximap/examples/append_local_literal.xl` | 检查追加上限，用 LITERAL+ 提交草稿 | `2048 9` |
+| 25 | `./xl run extlibs/ximap/examples/refresh_local_session.xl` | 使用本机合成数据登录后刷新能力 | `true A00000004` |
+| 26 | `./xl run extlibs/ximap/examples/exchange_local_parts.xl` | 处理继续提示与取消，分开发送命令和字节 | `2 3` |
+| 27 | `./xl run extlibs/ximap/examples/search_local_parts.xl` | 从多项搜索条件构造命令 | `* SEARCH 1 3` |
+| 28 | `./xl run extlibs/ximap/examples/compress_local_session.xl` | 协商 DEFLATE 并读取压缩响应 | `A00000003 OK compressed` |
 
 ## 从连接到退出
 

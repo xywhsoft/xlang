@@ -1,0 +1,90 @@
+// xl run lib/bindings/ximap/examples/compress_local_session.xl
+// 协商 DEFLATE 后读取压缩回复。预期输出 A00000003 OK compressed。
+import "ximap" as imap
+import "xmail" as mail
+
+func readMailbox(imap.Client client)
+    auto options = imap.compressConfigInit()
+    assert imap.compressConfigValid(options) and not client.compressed
+    // 收到同意切换的回复后，后续的读写都走压缩流。
+    client.compress(options)
+    assert client.compressed
+    client.noop()
+    auto reply, line = client.lastResponse()
+    assert reply.Status == imap.XIMAP_STATUS_OK
+    client.close()
+    println(encoding.decodeUtf8(line))
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(data) == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 15000) == NetStatus.ok
+end
+
+func expect(TcpStream peer, bytes wire)
+    bytes data = b""
+    while data.length < wire.length
+        auto chunk = peer.recv(wire.length - data.length, 15000)
+        assert chunk.length > 0
+        data = data + chunk
+    end
+    assert data == wire
+end
+
+func exchange(TcpStream peer, bytes command, bytes response)
+    expect(peer, command + b"\r\n")
+    send(peer, response + b"\r\n")
+end
+
+// 教学服务器只在回环地址校验预先约定的命令。所有数据都是本机样本。
+func server(TcpListener listener) as int
+    auto peer = listener.accept(15000)
+    try
+        send(peer, b"* PREAUTH ready\r\n")
+        exchange(peer, b"A00000001 CAPABILITY", b"* CAPABILITY IMAP4rev1 COMPRESS=DEFLATE\r\nA00000001 OK caps")
+        exchange(peer, b"A00000002 COMPRESS DEFLATE", b"A00000002 OK switch")
+        bytes packet = b""
+        while true
+            auto chunk = peer.recv(64, 15000)
+            assert chunk.length > 0
+            packet = packet + chunk
+            int n = packet.length
+            assert n < 256
+            if n >= 4 and packet[n-4] == 0 and packet[n-3] == 0 and packet[n-2] == 255 and packet[n-1] == 255 then break end
+        end
+        assert packet != b"A00000003 NOOP\r\n"
+        // 固定回复为 A00000003 OK compressed 加 CRLF，经原始 DEFLATE 压缩并同步刷新。
+        send(peer, b"\x72\x34\x80\x00\x63\x05\x7f\x6f\x85\xe4\xfc\xdc\x82\xa2\xd4\xe2\xe2\xd4\x14\x5e\x2e\x00\x00\x00\x00\xff\xff")
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto resolver = NetResolver()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        auto worker = thread(func() as int
+            return server(listener)
+        end)
+        auto cfg = imap.clientConfigInit()
+        cfg.Port = c_ushort(listener.localAddress().port)
+        auto client = imap.Client.open(engine, resolver, "127.0.0.1", cfg)
+        try
+            readMailbox(client)
+        finally
+            client.release()
+        end
+        assert worker.waitTimeout(15000) and worker.wait() and worker.exitCode() == 0
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(15000)
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end

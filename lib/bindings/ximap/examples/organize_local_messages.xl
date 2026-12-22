@@ -1,0 +1,103 @@
+// xl run lib/bindings/ximap/examples/organize_local_messages.xl
+// 用 UID 标记、复制和移动合成邮件。预期输出 3 organized。
+import "ximap" as imap
+import "xmail" as mail
+
+func complete(imap.Client client)
+    auto result, line = client.next()
+    assert result.NextStatus == mail.XMAIL_NEXT_END
+    assert result.Response.Kind == imap.XIMAP_RESPONSE_TAGGED
+    assert result.Response.Status == imap.XIMAP_STATUS_OK
+end
+
+func readMailbox(imap.Client client)
+    auto box = client.select("INBOX")
+    assert not box.ReadOnly
+    client.check()
+    // 每条命令都需要读到对应的完成响应。
+    client.beginStore("1", imap.XIMAP_STORE_ADD_SILENT, "(\\Seen)", true)
+    complete(client)
+    client.beginCopy("1", "Archive", true)
+    complete(client)
+    client.beginMove("2", "Archive", true)
+    complete(client)
+
+    // 本机样本只有第三封信会被标记删除。CLOSE 还会清理其他待删除项。
+    client.beginStore("3", imap.XIMAP_STORE_ADD_SILENT, "(\\Deleted)", true)
+    complete(client)
+    client.beginExpunge("3")
+    complete(client)
+    client.closeMailbox()
+    assert client.state == imap.XIMAP_CLIENT_AUTHENTICATED
+    client.logout()
+    println(box.Exists, "organized")
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(data) == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 15000) == NetStatus.ok
+end
+
+func expect(TcpStream peer, bytes wire)
+    bytes data = b""
+    while data.length < wire.length
+        auto chunk = peer.recv(wire.length - data.length, 15000)
+        assert chunk.length > 0
+        data = data + chunk
+    end
+    assert data == wire
+end
+
+func exchange(TcpStream peer, bytes command, bytes response)
+    expect(peer, command + b"\r\n")
+    send(peer, response + b"\r\n")
+end
+
+// 教学服务器只在回环地址校验预先约定的命令。所有数据都是本机样本。
+func server(TcpListener listener) as int
+    auto peer = listener.accept(15000)
+    try
+        send(peer, b"* PREAUTH ready\r\n")
+        exchange(peer, b"A00000001 CAPABILITY", b"* CAPABILITY IMAP4rev1 UIDPLUS MOVE\r\nA00000001 OK caps")
+        exchange(peer, b"A00000002 SELECT \"INBOX\"", b"* 3 EXISTS\r\nA00000002 OK [READ-WRITE] selected")
+        exchange(peer, b"A00000003 CHECK", b"A00000003 OK checked")
+        exchange(peer, b"A00000004 UID STORE 1 +FLAGS.SILENT (\\Seen)", b"A00000004 OK stored")
+        exchange(peer, b"A00000005 UID COPY 1 \"Archive\"", b"A00000005 OK copied")
+        exchange(peer, b"A00000006 UID MOVE 2 \"Archive\"", b"A00000006 OK moved")
+        exchange(peer, b"A00000007 UID STORE 3 +FLAGS.SILENT (\\Deleted)", b"A00000007 OK marked")
+        exchange(peer, b"A00000008 UID EXPUNGE 3", b"A00000008 OK expunged")
+        exchange(peer, b"A00000009 CLOSE", b"A00000009 OK closed")
+        exchange(peer, b"A0000000A LOGOUT", b"* BYE closing\r\nA0000000A OK bye")
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto resolver = NetResolver()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        auto worker = thread(func() as int
+            return server(listener)
+        end)
+        auto cfg = imap.clientConfigInit()
+        cfg.Port = c_ushort(listener.localAddress().port)
+        auto client = imap.Client.open(engine, resolver, "127.0.0.1", cfg)
+        try
+            readMailbox(client)
+        finally
+            client.release()
+        end
+        assert worker.waitTimeout(15000) and worker.wait() and worker.exitCode() == 0
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(15000)
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end

@@ -1,0 +1,112 @@
+// xl run lib/bindings/ximap/examples/search_local_flags.xl
+// 用 UID 搜索并解析结果和标志。预期输出 9 \Seen blue。
+import "ximap" as imap
+import "xmail" as mail
+
+func complete(imap.Client client)
+    auto result, line = client.next()
+    assert result.NextStatus == mail.XMAIL_NEXT_END
+    assert result.Response.Kind == imap.XIMAP_RESPONSE_TAGGED
+    assert result.Response.Status == imap.XIMAP_STATUS_OK
+end
+
+func readMailbox(imap.Client client)
+    auto box = client.select("INBOX")
+    assert box.Exists == 3
+    client.beginSearch("ALL", true)
+    auto found, line = client.next()
+    assert found.NextStatus == mail.XMAIL_NEXT_ITEM
+    auto text = string.slice(encoding.decodeUtf8(line), 2, line.length - 2)
+    auto cursor = imap.Imap.searchCursorInit(text)
+    auto status, after, first = imap.Imap.searchNext(cursor, text)
+    assert status == mail.XMAIL_NEXT_ITEM and first.Kind == imap.XIMAP_SEARCH_ID
+    complete(client)
+
+    // 使用返回的 UID 请求标志，响应开头的 1 是序号。
+    client.beginFetch(string(first.Number), "FLAGS", true)
+    auto event, row = client.next()
+    assert event.NextStatus == mail.XMAIL_NEXT_ITEM
+    auto message = string.slice(encoding.decodeUtf8(row), 2, row.length - 2)
+    auto fetch = imap.Imap.fetchParse(message)
+    auto fields = imap.Imap.fetchCursorInit(fetch, message)
+    auto x, next, uid = imap.Imap.fetchNext(fields, message)
+    auto y, tail, tags = imap.Imap.fetchNext(next, message)
+    assert x == mail.XMAIL_NEXT_ITEM and uid.Value.Number == first.Number
+    assert y == mail.XMAIL_NEXT_ITEM and string.slice(message, int(tags.Attribute.Offset), int(tags.Attribute.Size)) == "FLAGS"
+    auto flags = string.slice(message, int(tags.Value.Source.Offset), int(tags.Value.Source.Size))
+    auto flag = imap.Imap.flagCursorInit(flags)
+    auto a, one, seen = imap.Imap.flagNext(flag, flags)
+    auto b, two, color = imap.Imap.flagNext(one, flags)
+    assert a == mail.XMAIL_NEXT_ITEM and b == mail.XMAIL_NEXT_ITEM
+    complete(client)
+    // 保留删除标记，退出选择状态。
+    client.unselect()
+    client.logout()
+    println(first.Number, string.slice(flags, int(seen.Offset), int(seen.Size)),
+        string.slice(flags, int(color.Offset), int(color.Size)))
+end
+
+func send(TcpStream peer, bytes data)
+    assert peer.send(data) == NetStatus.ok
+    assert peer.wait(TcpWait.drain, 15000) == NetStatus.ok
+end
+
+func expect(TcpStream peer, bytes wire)
+    bytes data = b""
+    while data.length < wire.length
+        auto chunk = peer.recv(wire.length - data.length, 15000)
+        assert chunk.length > 0
+        data = data + chunk
+    end
+    assert data == wire
+end
+
+func exchange(TcpStream peer, bytes command, bytes response)
+    expect(peer, command + b"\r\n")
+    send(peer, response + b"\r\n")
+end
+
+// 教学服务器只在回环地址校验预先约定的命令。所有数据都是本机样本。
+func server(TcpListener listener) as int
+    auto peer = listener.accept(15000)
+    try
+        send(peer, b"* PREAUTH ready\r\n")
+        exchange(peer, b"A00000001 CAPABILITY", b"* CAPABILITY IMAP4rev1 UNSELECT\r\nA00000001 OK caps")
+        exchange(peer, b"A00000002 SELECT \"INBOX\"", b"* 3 EXISTS\r\nA00000002 OK [READ-WRITE] selected")
+        exchange(peer, b"A00000003 UID SEARCH ALL", b"* SEARCH 9\r\nA00000003 OK search")
+        exchange(peer, b"A00000004 UID FETCH 9 FLAGS", b"* 1 FETCH (UID 9 FLAGS (\\Seen blue))\r\nA00000004 OK fetched")
+        exchange(peer, b"A00000005 UNSELECT", b"A00000005 OK unselected")
+        exchange(peer, b"A00000006 LOGOUT", b"* BYE closing\r\nA00000006 OK bye")
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto resolver = NetResolver()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        auto worker = thread(func() as int
+            return server(listener)
+        end)
+        auto cfg = imap.clientConfigInit()
+        cfg.Port = c_ushort(listener.localAddress().port)
+        auto client = imap.Client.open(engine, resolver, "127.0.0.1", cfg)
+        try
+            readMailbox(client)
+        finally
+            client.release()
+        end
+        assert worker.waitTimeout(15000) and worker.wait() and worker.exitCode() == 0
+    finally
+        listener.close()
+        resolver.close()
+        assert resolver.wait(15000)
+        engine.close()
+        assert engine.wait(15000)
+    end
+    return 0
+end
