@@ -33,11 +33,14 @@
 ```sh
 ./xl run extlibs/xws-client/examples/connect_with_future.xl
 ./xl run extlibs/xws-client/examples/connect_synchronously.xl
+./xl run extlibs/xws-client/examples/inspect_result.xl
 ```
 
 [异步连接](examples/connect_with_future.xl)输出 `101 ready`。`Client.connectAsync` 接受 URL 或自定义请求。调用 `waitFor` 等待结束，检查 `state` 并用 `raiseCause()` 取得失败原因。超时后仍可继续等待或显式调用 `cancel()`。关闭 Future 释放当前引用。需要取消挂起的握手时应先请求取消。
 
 [同步连接](examples/connect_synchronously.xl)输出 `online`。`Client.connectSync` 直接返回 `ConnectResult`。调用同步连接和阻塞等待时请避开网络 Worker。
+
+[取出响应与连接](examples/inspect_result.xl)直接用 URL 发起同步连接，再分别取出 HTTP 响应和 WebSocket 连接。关闭握手结果后读取状态码与子协议，输出 `101 events.v1`，并通过连接向回环对端发送消息。
 
 ## 观察和取走资源
 

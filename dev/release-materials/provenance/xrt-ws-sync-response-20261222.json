@@ -1,0 +1,76 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xws-client/examples/inspect_result.xl": "df4d45fc1c5ae053143174859219bb53606c275f9ced39d2006090f60b1b8bb9",
+    "lib/bindings/xws-client/README.md": "a8515026f74b7b29000d7b5757b650be2be4d498d3d6a6475212ffbcc43b325e",
+    "tools/check_xws_client.py": "5bf79ef7a0a067e54bc5db652c2db557232d13bf5f8d353a768038440914d189",
+    "dev/extlibs/portable.lock.json": "71a27112d49c64747814752467cafbca57adea34482710e78eb263d5297da1f3"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "3ab4ef54bb176b27321bbc5d75cbd9916968bfe7ea5f0df8b71cb06d6100c162"
+    },
+    "providers": {
+      "xhttp": {
+        "dynamic": "2389378883b5a44714db99166f5ba5eb7f50b8e22bfe437a95a845906333e241",
+        "static": "7fd68bed077809575447a4b5672e018a0b1057fbfae20fa48cf2063fddc2d641"
+      },
+      "xhttp-policy": {
+        "dynamic": "bd5e6d8264efe79e83bfcb549114febe931ea4678df645846411daf984cb4d71",
+        "static": "23898a4274f0130d36ec22520c7ca944db1444d46cf8cc3ad1928541cb83f038"
+      },
+      "xhttp-client": {
+        "dynamic": "f6254db7ec525468925584e8a585f0bfd315e1bd2d62bafe8dc47fe00a248ef7",
+        "static": "8ef2b1c29f10b5e79992093a7ab1febcd3bf9c39b61e379f5510b08467c37004"
+      },
+      "xws": {
+        "dynamic": "6f3c842e9f2748eacb41aa85ebc2b6acbbf80176d9952eafc5f8d3ba220f32f7",
+        "static": "2e2f10f4c498df00cb61edca2e8b1681da4a791f4d860a51a0b16546921fd7fe"
+      },
+      "xws-client": {
+        "dynamic": "03cae59691cce7ba6d7b749ffa4c9a3567afc9ced9c77a6b8508e282f215ef45",
+        "static": "e9cbde5cebb6af8d7f329738ab09f502488c9b3542e95a9f0793b981e7061e1f"
+      }
+    },
+    "jit": 8,
+    "standalone": 8,
+    "shared": {
+      "static": "6fb4c96306402ada6532039622fbf625b20da7685b940ddba49cca95f551f91f",
+      "dynamic": "a3c7ab073afdd3da222bd373dc5d4b234664ec0b5e0349fb215b252d59c214e5"
+    },
+    "observedBefore": 15,
+    "observedAfter": 17,
+    "programs": 7
+  },
+  "scope": "Synchronous loopback URL handshake, consuming the response once, transferring the connection and releasing the result before use. JIT and standalone via four profiles, shared result, cancellation and failure contracts, repeated calls and physical unload per module. Windows GCC counts include internal calls. Windows x64 only. Linux verification is tracked separately.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "gcov288/full1/report.json": "5c9a90b42beaf41e94d2e65cc445d09a84929d18b9222e52c5cdafb381ad00bb",
+    "gcov288/trial4/providers/xhttp/xhttp-hosted.gcno": "2852a3d413db89b7babfcb5a4b083bafcce7f3e2825f7c9196a2546c887d142f",
+    "gcov288/trial4/providers/xhttp-client/xhttp-client-hosted.gcno": "49f1f78b3aca5b608394435760f6ea76ac1597443f9b82b331a22173208a4fd7",
+    "gcov288/trial4/providers/xhttp-policy/xhttp-policy-hosted.gcno": "6bf69f49adae4075e43de2adea2bd6a0082f16ae43a3e31566f64b40237840d1",
+    "gcov288/trial4/providers/xws/xws-hosted.gcno": "2f6d8df9dba1f5809607b56bd73428361d51333694667c539f9dd776913455e2",
+    "gcov288/trial4/providers/xws-client/xws_client-hosted.gcno": "92a490fd0e908df81dbbc6eef6065e5174fb1689cdbf9fc7f2ee5fa90c9419b6",
+    "gcov288/trial4/providers.json": "f340443e0b801a84222e7eaa4937f52e2176147b2674c82bff29a0e506dff8a0",
+    "wsresult299/hit.py": "beff4d16346d046809ac18d85d1d884945467daca2f80ce8d6b3d5efec9c2e95",
+    "wsresult299/hits1/report.json": "36f37b99ccf9bff67a3f4c5245116b34f51efbe5955b6cdee48c6e3ef78c1627",
+    "wsresult299/hits1/xws-client/counters/xhttp-client-hosted.gcda": "a130f3d9ca0fb3adec70dce2e68aa64f33aead348afb98a30268e6c78cc35cfc",
+    "wsresult299/hits1/xws-client/counters/xhttp-hosted.gcda": "a2a7d38b63a3496c60064053eb267f8ede172d405012b1e4e181e1701fd12e34",
+    "wsresult299/hits1/xws-client/counters/xhttp-policy-hosted.gcda": "3e7b113a98466991a5b8672b3203a9ee46f93191c3861aad4e80b09a62275a41",
+    "wsresult299/hits1/xws-client/counters/xws-hosted.gcda": "a8d2de5529d944074fa0e0a860ee816eeba6fb2a811794c1d9e285bf60a07430",
+    "wsresult299/hits1/xws-client/counters/xws_client-hosted.gcda": "64bfff55557d9f5149b4b17e9af6c675e66f5a846cffee88524ae734d34a7447",
+    "wsresult299/hits1/xws-client/counts.json": "feb58367c592d53a729464745dabf7cfa26cca489709a834a0a83e2720f427e0",
+    "wsresult299/matrix.py": "52608861ea826e74592dc44775507a51ee74cf7ae445bdcaa3fd784171dce602",
+    "wsresult299/matrix1/native/report.json": "71a0a208718165bfa4a895c2e5252fc4d5cf1c68775523152fe2fd5b8a6421c5",
+    "wsresult299/matrix1/plain/report.json": "c8131335101721ea3fb0f6e240541bdef595b149133adb1307aa10604164226b",
+    "wsresult299/matrix1.log": "7bfd9eadb4e1029725a168f301aa0c7bf3bd19426bf58659d7ce5ef46e30c8ed",
+    "wsresult299/module1/report.json": "62b20a971a594d3b8c1b0772eec2f47b2eb7c3232291e1b99877adb66569708c"
+  }
+}

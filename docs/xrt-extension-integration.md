@@ -4988,3 +4988,9 @@ Windows 和 Linux x86_64 虚拟机分别运行 6 个 HTTP 应用的 JIT 和独�
 新增[读取主题和消息标识](../lib/bindings/xmail/examples/read_identity.xl)、[规范化正文行尾](../lib/bindings/xmail/examples/normalize_lines.xl)和[准备 SMTP DATA](../lib/bindings/xmail/examples/prepare_data.xl)。三个范例均可离线执行。[限制解析深度](../lib/bindings/xmail/examples/limit_tree.xl)另示范配置合法时，过深的邮件仍会触发限制。
 
 [验收记录](../dev/release-materials/provenance/xrt-mail-wire-examples-20261222.json)包括 Windows x64 的 32 次 JIT、32 次独立运行及 4 次共享模块调用与卸载检查。此批尚待 Linux 复验。早期统计中 XMAIL 自己的范例触达 80 个公开函数，另有两个只在 XIMAP 与 XSMTP 组中出现。现在单独运行 26 个 XMAIL 范例可观察到全部 89 个函数，含库内转调。
+
+## 2026-12-22 XWS-Client 取出握手响应和连接
+
+[本机回环范例](../lib/bindings/xws-client/examples/inspect_result.xl)使用 URL 同步握手。第一次取出响应后再次读取会得到空值，连接仍可取出。关闭结果后，读取 HTTP 状态码、检查子协议并发送消息。
+
+[验收记录](../dev/release-materials/provenance/xrt-ws-sync-response-20261222.json)覆盖 Windows x64 的 8 次 JIT、8 次独立运行和 4 次共享模块调用及卸载检查，包含 Future 取消和失败分支。此批尚待 Linux 复验。Windows 计数版的 7 个独立范例触达 17 个公开函数，含库内转调。

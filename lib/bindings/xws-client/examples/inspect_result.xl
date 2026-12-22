@@ -1,0 +1,78 @@
+// 仅使用本机回环地址。预期输出 101 events.v1。
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "loopback_peer.xl" import requestHead, switchProtocol, receive
+
+func serve(TcpListener listener) as int
+    auto peer = listener.accept(5000)
+    try
+        auto request = requestHead(peer)
+        assert request.target == "/events"
+        assert peer.send(switchProtocol(request, "events.v1")) == NetStatus.ok
+        assert receive(peer, WsOpcode.text) == b"joined"
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func exchange(http.HttpClient client, TcpListener listener)
+    auto server = task.spawn(serve, listener)
+    string url = "ws://127.0.0.1:" + string(listener.localAddress().port) + "/events"
+    auto result = websocket.Client.connectSync(client, url, websocket.Client.defaults(), "events.v1")
+    try
+        // 从结果中取出 HTTP 响应。此时连接仍归结果持有。
+        auto response = result.takeResponse()
+        if response == null then throw RuntimeError "missing response" end
+        try
+            assert result.takeResponse() == null and result.info().HasConnection
+            auto connection = result.takeConnection()
+            if connection == null then throw RuntimeError "missing connection" end
+            try
+                result.close()
+                // 结果已关闭，两个取出的对象仍可独立使用。
+                assert response.status == 101
+                println(int(response.status), connection.protocol() ?? "")
+                auto sent = connection.textAsync("joined")
+                try
+                    assert sent.waitFor(5000) == ws.XWAIT_OK
+                    sent.raiseCause()
+                finally
+                    sent.close()
+                end
+                assert server.wait()
+            finally
+                if connection.state != ws.XWS_CONN_CLOSED then connection.abort() end
+                connection.close()
+            end
+        finally
+            response.close()
+        end
+    finally
+        // 如果取出资源前发生错误，关闭结果也会释放尚未取出的对象。
+        result.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto httpClient = http.HttpClient.open(engine)
+            try
+                exchange(httpClient, listener)
+            finally
+                httpClient.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

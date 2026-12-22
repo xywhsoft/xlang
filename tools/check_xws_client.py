@@ -21,6 +21,7 @@ EXAMPLES = {
     "attach_upgraded_stream": "chat.v1 ready",
     "verify_upgrade": "tea.v1",
     "connect_with_future": "101 ready",
+    "inspect_result": "101 events.v1",
     "connect_synchronously": "online",
     "connect_over_loopback": "101 tea",
     "send_fragments": "hello, WebSocket",
