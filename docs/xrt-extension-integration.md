@@ -5108,3 +5108,7 @@ python tools/check_xrt_evidence.py --kit kit --abi abi.json --surfaces paths.jso
 ## 2026-12-22 调度器和 HTTP 表单的 Linux 调用计数
 
 [Linux x86_64 虚拟机计数](../dev/release-materials/provenance/xrt-cron-form-counters-linux-20261222.json)使用上传大小查询接入时的源码，核对了 15 个范例的输入与输出。12 个 XCRON 范例触达 16 个公开函数，其中 `xcronSchedulerPoll` 执行两次。3 个 XHTTP 表单范例触达 52 个公开函数，其中 `xrtFormDataFind` 执行三次。各库分别计数，包含库内转调。该结果只说明特定范例实际执行过的函数。
+
+## 2026-12-22 共享任务池和 C 字符串字面量优化后的全包复验
+
+[Windows 隔离复验](../dev/release-materials/provenance/xrt-combined-793-20261222.json)使用截至 `94af6e76b` 的 25 个扩展包，联合导入和 803 份源文件检查通过，含 10 份辅助代码。793 个程序均核对 JIT 和独立运行输出、构建输入与二进制摘要。785 个程序还核对了静态归档选择，XACME 的 8 个程序使用宿主实现。
