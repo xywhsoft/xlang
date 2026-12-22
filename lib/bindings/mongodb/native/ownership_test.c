@@ -398,6 +398,27 @@ static void test_binary_streams(void)
     assert(xl_bson_reader_next(source, &dst, chunked_bson, &feed) == 0);
     assert(!feed.remaining && !xl_bson_reader_reset(source));
     xl_bson_reader_close(source);
+
+    fail_next = 1;
+    assert(!xl_bson_reader_file("missing.bson", 4096, 0) && fail_next == 0);
+    assert(!xl_bson_reader_file(NULL, 4096, 0));
+    assert(!xl_bson_reader_file("", 4096, 0));
+    assert(!xl_bson_reader_file("missing.bson", 4096, -1));
+    MongoBsonInput *disk = xl_bson_reader_open(empty, 1, 4096);
+    assert(disk);
+    disk->file = tmpfile();
+    assert(disk->file && fwrite(batch.Data, 1, batch.Size, disk->file) == batch.Size);
+    assert(!mongo_stream_position(disk->file, (int64_t)batch.Size + 1));
+    assert(mongo_stream_position(disk->file, 0));
+    assert(xl_bson_reader_next(disk, &dst, NULL, NULL) == 1);
+    assert(bson_equal(&doc, &dst) && xl_bson_reader_tell(disk) == doc.len);
+    assert(!xl_bson_reader_reset(disk));
+    bson_reinit(&dst);
+    assert(xl_bson_reader_next(disk, &dst, NULL, NULL) == 1);
+    assert(xl_bson_reader_next(disk, &dst, NULL, NULL) == 0);
+    assert(xl_bson_reader_tell(disk) == (int64_t)batch.Size && bson_empty(&dst));
+    xl_bson_reader_close(disk);
+    puts("MongoDB bounded BSON file adapter ok");
     source = xl_bson_reader_open(batch, 0, 4096);
     assert(xl_bson_writer_reset(writer));
     xl_bson_writer_close(writer);

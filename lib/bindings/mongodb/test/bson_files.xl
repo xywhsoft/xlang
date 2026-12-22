@@ -1,0 +1,53 @@
+import mongodb
+
+func exercise(string name)
+    auto first = mongodb.Document()
+    first.appendString("part", "扫码\0甲")
+    auto second = mongodb.Document()
+    second.appendInt32("units", 14)
+    bytes a = first.toBytes()
+    bytes b = second.toBytes()
+    assert file.writeBytes(name, a + b)
+    auto reader = mongodb.BsonReader.fromFile(name, a.length)
+    assert reader.tell() == 0
+    auto kept = reader.next()
+    int checkpoint = reader.tell()
+    assert checkpoint == a.length
+    bool rejected = false
+    try
+        reader.reset()
+    catch RuntimeError
+        rejected = true
+    end
+    assert rejected and reader.tell() == checkpoint
+    reader.close()
+    reader.close()
+    auto rest = mongodb.BsonReader.fromFile(name, b.length, checkpoint)
+    assert rest.tell() == checkpoint
+    auto tail = rest.next()
+    assert rest.tell() == checkpoint + b.length
+    assert rest.next() == null and rest.next() == null
+    auto done = mongodb.BsonReader.fromFile(name, 5, rest.tell())
+    assert done.next() == null and done.tell() == a.length + b.length
+    done.close()
+    rest.close()
+    assert kept != null and kept.equal(first)
+    assert tail != null and tail.equal(second)
+end
+
+func main(...)
+    string folder = dir.temp("", "xl-mongo-bson-", "")
+    try
+        for name in ["data.bson", "入库单.bson"]
+            exercise(path.join(folder, name))
+        end
+        string empty = path.join(folder, "empty.bson")
+        assert file.writeBytes(empty, b"")
+        auto reader = mongodb.BsonReader.fromFile(empty)
+        assert reader.next() == null and reader.tell() == 0
+        reader.close()
+    finally
+        assert dir.delete(folder)
+    end
+    println("MongoDB BSON files and checkpoints ok")
+end

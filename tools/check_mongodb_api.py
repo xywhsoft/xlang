@@ -583,6 +583,15 @@ def main():
         if not required <= (names & available):
             raise ValueError(f'BSON stream import mismatch: {sorted(required - (names & available))}')
         report['streamImports'] = sorted(required)
+        if 'xl_bson_reader_file' in checked:
+            if not {'bson_reader_new_from_file', 'bson_reader_new_from_handle'} <= names:
+                raise ValueError('Missing libbson file or stream constructor')
+            report['boundedFileReader'] = {
+                'binding': 'BsonReader.fromFile',
+                'constructor': 'bson_reader_new_from_handle',
+                'reason': 'Validate the record length before buffer growth and read UTF-8 paths on Windows.',
+                'headerSha256': sha(sdk / 'bson-2.5.10/bson/bson-reader.h'),
+            }
     if 'xl_json_reader_next' in checked:
         required = {'bson_json_' + suffix for suffix in (
             'reader_new reader_new_from_file reader_read reader_destroy data_reader_new data_reader_ingest').split()}

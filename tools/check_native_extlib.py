@@ -227,6 +227,10 @@ def main():
                           'test/servers.xl': 'MongoDB server descriptions ok'})
             if os.environ.get('XLANG_MONGODB_REPLICA_SET') == '1':
                 cases['test/write_concern.xl'] = 'MongoDB write concern diagnostics ok'
+        if 'test/bson_files.xl' in metadata['coverage']['tests']:
+            cases.update({'test/bson_files.xl': 'MongoDB BSON files and checkpoints ok',
+                          'test/bson_file_errors.xl': 'MongoDB BSON file guards ok',
+                          'examples/resume_import.xl': 'A17 received 18 after resume'})
         if 'test/bson_streams.xl' in metadata['coverage']['tests']:
             cases.update({'examples/bson_batches.xl': '5 records in 3 batches',
                           'test/bson_streams.xl': 'MongoDB BSON streams ok',

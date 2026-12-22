@@ -1,6 +1,7 @@
 export typedef BsonInput = func(int) as bytes
 typedef _BsonRead = func(point, c_int) as c_int
 extern "xl_bson_reader_open" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(0) func _readerOpen(bytes source, c_int streaming, c_int limit) as point
+extern "xl_bson_reader_file" @header("mongodb_binding_abi.h") @no_raise func _readerFile(string path, c_int limit, int64 offset) as point
 extern "xl_bson_reader_close" @header("mongodb_binding_abi.h") @no_raise func _readerClose(point reader)
 extern "xl_bson_input_copy" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(2) func _readerCopy(point buffer, c_int capacity, bytes data) as c_int
 extern "xl_bson_reader_next" @header("mongodb_binding_abi.h") @c_sync_callback(2,-1,0,"first","mongodb_binding_abi.h") func _readerNext(point reader, point target, _BsonRead callback) as c_int
@@ -31,6 +32,18 @@ export class BsonReader
             self.handle = _readerOpen(b"", 1, c_int(maxDocumentBytes))
         end
         if self.handle == null then throw RuntimeError "Unable to allocate BSON reader" end
+    end
+
+    private create(string path, int limit, int offset)
+        _validate(path)
+        if path == "" or offset < 0 then throw ValueError "Invalid BSON file or start offset" end
+        if limit < 5 or limit > 1073741824 then throw ValueError "Invalid BSON document limit" end
+        self.handle = _readerFile(path, c_int(limit), int64(offset))
+        if self.handle == null then throw RuntimeError "Cannot open or position BSON input file" end
+    end
+
+    static func fromFile(string path, int maxDocumentBytes=16777216, int startOffset=0) as BsonReader
+        return BsonReader(path, maxDocumentBytes, startOffset)
     end
 
     destroy()
@@ -83,6 +96,7 @@ export class BsonReader
             if status == -3 then throw ValueError "Invalid BSON input chunk length" end
             if status == -4 then throw ValueError "Truncated BSON sequence" end
             if status == -5 then throw RuntimeError "Unable to retain BSON document" end
+            if status == -6 then throw RuntimeError "Cannot read BSON input file" end
             throw ValueError "Malformed or truncated BSON document"
         catch error
             self.failed = true

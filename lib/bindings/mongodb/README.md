@@ -330,6 +330,22 @@ format is a sequence of BSON documents with no array or JSON envelope.
   and retry the same document. Handle records larger than an empty batch.
   `reset()` retains the prefix. Remove any application-specific prefix before
   passing a batch to the reader.
+- `BsonReader.fromFile(path, maxDocumentBytes=16777216, startOffset=0)` owns
+  a binary file opened for reading. Use a seekable local file. Windows paths
+  are decoded as UTF-8 and opened with the wide API. `tell()` reports the
+  absolute byte position after the last complete, validated document. Pass
+  that position to a new reader to resume the same unchanged export. A
+  position at EOF is valid. A negative offset or one beyond EOF fails.
+  No scan is performed to find a record boundary. File readers cannot rewind.
+  `close()` releases the handle even when no document was read.
+- [Resume an import](examples/resume_import.xl) writes three records in a
+  temporary directory, stops after two and resumes at the saved offset. It
+  prints `A17 received 18 after resume` and removes its own files. No server
+  is required. In a persistent import, save the checkpoint and the inventory
+  change in one transaction. Replace the checkpoint if the source changes.
+- Both callback and file inputs use `bson_reader_new_from_handle` so that
+  the size limit applies before the driver grows its buffer. A failed read
+  raises RuntimeError. A partial header or body at EOF raises ValueError.
 - `BsonReader(data)` copies a byte sequence of up to 2,147,483,647 bytes.
   `reset()` rewinds it after success or failure. `BsonReader(null, input)`
   reads from a function receiving an upper bound and returning bytes.

@@ -1,12 +1,45 @@
 #include "mongodb_internal.h"
 #include "../include/mongodb_binding_abi.h"
+#ifndef _WIN32
+#include <sys/types.h>
+#endif
+#include <stdio.h>
 #include <limits.h>
 #ifdef _WIN32
 #include <windows.h>
 #endif
 
+/* Open in the same CRT that will read and close the stream. In particular
+ * the Windows driver uses narrow paths for its own file constructors. */
+static FILE *mongo_stream_open(const char *path)
+{
+#ifdef _WIN32
+    int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, NULL, 0);
+    wchar_t *wide = length > 0 ? malloc((size_t)length * sizeof(*wide)) : NULL;
+    FILE *file = NULL;
+    if (wide && MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, wide, length))
+        file = _wfopen(wide, L"rb");
+    free(wide);
+    return file;
+#else
+    return fopen(path, "rb");
+#endif
+}
+
+static bool mongo_stream_position(FILE *file, int64_t offset)
+{
+#ifdef _WIN32
+    return _fseeki64(file, 0, SEEK_END) == 0 && _ftelli64(file) >= offset &&
+           _fseeki64(file, offset, SEEK_SET) == 0;
+#else
+    return fseeko(file, 0, SEEK_END) == 0 && ftello(file) >= offset &&
+           fseeko(file, offset, SEEK_SET) == 0;
+#endif
+}
+
 typedef struct {
     bson_reader_t *reader;
+    FILE *file;
     uint8_t *owned;
     XlBsonRead read;
     void *user;
@@ -22,6 +55,7 @@ API void xl_bson_reader_close(void *handle)
     MongoBsonInput *input = handle;
     if (!input) return;
     if (input->reader) bson_reader_destroy(input->reader);
+    if (input->file) fclose(input->file);
     free(input->owned);
     free(input);
 }
@@ -46,6 +80,23 @@ fail:
     return NULL;
 }
 
+/* Keep the length-gated read callback for files too. The raw libbson file
+ * constructor lets each record choose the allocation size before validation. */
+API void *xl_bson_reader_file(const char *path, int limit, int64_t offset)
+{
+    if (!path || !*path || offset < 0) return NULL;
+    xbytesview empty = {0};
+    MongoBsonInput *input = xl_bson_reader_open(empty, 1, limit);
+    if (!input) return NULL;
+    input->file = mongo_stream_open(path);
+    if (!input->file || !mongo_stream_position(input->file, offset)) {
+        xl_bson_reader_close(input);
+        return NULL;
+    }
+    input->received = input->consumed = offset;
+    return input;
+}
+
 API int xl_bson_input_copy(void *buffer, int capacity, xbytesview bytes)
 {
     if (capacity < 0 || bytes.Size > (size_t)capacity ||
@@ -61,7 +112,16 @@ static ssize_t mongo_stream_fill(void *handle, void *data, size_t length)
     MongoBsonInput *input = handle;
     size_t wanted = input->remaining ? input->remaining : 4 - input->prefix;
     if (length > wanted) length = wanted;
-    int got = input->read(input->user, data, (int)length);
+    int got;
+    if (input->file) {
+        got = (int)fread(data, 1, length, input->file);
+        if (!got && ferror(input->file)) {
+            input->error = -6;
+            return -1;
+        }
+    } else {
+        got = input->read(input->user, data, (int)length);
+    }
     if (got < 0 || (size_t)got > length || input->received > INT64_MAX - got) {
         input->error = -3;
         return -1;
@@ -92,7 +152,7 @@ API int xl_bson_reader_next(void *handle, void *target, XlBsonRead read, void *u
 {
     MongoBsonInput *input = handle;
     if (input->error) return input->error;
-    if (!input->owned && !read) return -3;
+    if (!input->owned && !input->file && !read) return -3;
     // bson_reader_new_from_handle reads immediately. Bind the synchronous
     // callback before constructing the reader and forget it on every return.
     input->read = read;
@@ -119,7 +179,7 @@ API int64_t xl_bson_reader_tell(void *handle)
 {
     MongoBsonInput *input = handle;
     // off_t may be 32-bit. Keep the last complete, validated byte offset on failure.
-    if (input->reader && !input->error && input->consumed <= INT_MAX)
+    if (!input->file && input->reader && !input->error && input->consumed <= INT_MAX)
         return (int64_t)bson_reader_tell(input->reader);
     return input->consumed;
 }
@@ -231,11 +291,7 @@ API void *xl_json_reader_file(const char *path)
     const unsigned char *p = (const unsigned char *)path;
     while (*p && *p < 128) ++p;
     if (*p) {
-        int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, NULL, 0);
-        wchar_t *wide = length > 0 ? malloc((size_t)length * sizeof(*wide)) : NULL;
-        if (wide && MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, wide, length))
-            input->file = _wfopen(wide, L"rb");
-        free(wide);
+        input->file = mongo_stream_open(path);
         if (input->file)
             input->reader = bson_json_reader_new(input->file, mongo_json_file_read, NULL, true, 0);
     } else

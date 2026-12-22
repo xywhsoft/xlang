@@ -1,0 +1,67 @@
+import mongodb
+
+func broken(string name, bytes fragment, string message)
+    assert file.writeBytes(name, b"\x05\0\0\0\0" + fragment)
+    auto reader = mongodb.BsonReader.fromFile(name, 10)
+    assert reader.next() != null and reader.tell() == 5
+    int failures = 0
+    try
+        reader.next()
+    catch ValueError error
+        assert error.message == message
+        failures += 1
+    end
+    assert reader.tell() == 5
+    try
+        reader.next()
+    catch RuntimeError
+        failures += 1
+    end
+    reader.close()
+    assert failures == 2
+end
+
+func main(...)
+    string folder = dir.temp("", "xl-mongo-bad-bson-", "")
+    try
+        string name = path.join(folder, "damaged.bson")
+        int failures = 0
+        try
+            mongodb.BsonReader.fromFile(name)
+        catch RuntimeError
+            failures += 1
+        end
+        broken(name, b"\x08\0", "Truncated BSON sequence")
+        broken(name, b"\x08\0\0\0\x0a", "Truncated BSON sequence")
+        broken(name, b"\xff\xff\xff\x7f", "BSON document exceeds the byte limit")
+        broken(name, b"\x05\0\0\0\x01", "Malformed or truncated BSON document")
+        try
+            mongodb.BsonReader.fromFile(name, 10, 11)
+        catch RuntimeError
+            failures += 1
+        end
+        for pathName in ["", name + "\0suffix"]
+            try
+                mongodb.BsonReader.fromFile(pathName)
+            catch ValueError
+                failures += 1
+            end
+        end
+        for limit in [4, 1073741825]
+            try
+                mongodb.BsonReader.fromFile(name, limit)
+            catch ValueError
+                failures += 1
+            end
+        end
+        try
+            mongodb.BsonReader.fromFile(name, 5, -1)
+        catch ValueError
+            failures += 1
+        end
+        assert failures == 7
+    finally
+        assert dir.delete(folder)
+    end
+    println("MongoDB BSON file guards ok")
+end

@@ -1,0 +1,45 @@
+import mongodb
+
+// Save the byte offset alongside committed stock. Reopen the same unmodified
+// export after a shift change and count only records beyond the checkpoint.
+func receive(string name, int checkpoint, int limit) as (int,int)
+    auto reader = mongodb.BsonReader.fromFile(name, 16384, checkpoint)
+    int units = 0
+    int position = checkpoint
+    try
+        for index in range(limit)
+            auto entry = reader.next()
+            if entry == null then break end
+            if entry.requireField("sku").asString() == "A17" then
+                units += int(entry.requireField("units").asInt32())
+            end
+            entry.close()
+        end
+        position = reader.tell()
+    finally
+        reader.close()
+    end
+    return units, position
+end
+
+func main(...)
+    string folder = dir.temp("", "xl-receive-", "")
+    try
+        string name = path.join(folder, "收货.bson")
+        auto batch = mongodb.BsonWriter(1024)
+        for row in ["{\"sku\":\"A17\",\"units\":7}", "{\"sku\":\"B21\",\"units\":5}", "{\"sku\":\"A17\",\"units\":11}"]
+            if not batch.tryAppend(mongodb.Document(row)) then throw RuntimeError "Batch is full" end
+        end
+        if not file.writeBytes(name, batch.toBytes()) then throw RuntimeError "Cannot save export" end
+        batch.close()
+
+        auto morning, offset = receive(name, 0, 2)
+        auto afternoon, done = receive(name, offset, 100)
+        auto more, unchanged = receive(name, done, 100)
+        assert morning == 7 and afternoon == 11 and more == 0
+        assert offset > 0 and done > offset and done == unchanged
+        println("A17 received", morning + afternoon, "after resume")
+    finally
+        assert dir.delete(folder)
+    end
+end

@@ -180,6 +180,7 @@ xbytesview xl_bson_nested(const bson_iter_t *);
 bool xl_bson_append_field(bson_t *, const char *, bson_iter_t *);
 typedef int (*XlBsonRead)(void *, void *, int);
 void *xl_bson_reader_open(xbytesview, int, int);
+void *xl_bson_reader_file(const char *, int, int64_t);
 void xl_bson_reader_close(void *);
 int xl_bson_input_copy(void *, int, xbytesview);
 int xl_bson_reader_next(void *, void *, XlBsonRead, void *);
