@@ -237,13 +237,28 @@ static inline bool xl_imgui_checkbox(const char *label, bool value) {
     return value;
 }
 
-/* InputScalar synchronously edits exact-width storage. Let ImGui choose the
- * platform-specific integer format and use round-trip precision for reals. */
+/* InputScalar edits exact-width storage. A group gets its own mutable
+ * copy for InputScalarN. ImGui selects the integer formats and the two
+ * floating formats retain enough digits for round trips. */
 #define XL_IMGUI_SCALAR(kind, type, format) \
 static inline type xl_imgui_input_##kind(const char *label, type value, type step, type fast, int flags) { \
     ImGui_InputScalarEx(label, ImGuiDataType_##kind, &value, \
                         step ? &step : NULL, fast ? &fast : NULL, format, flags); \
     return value; \
+} \
+static inline void *xl_imgui_components_##kind(const char *label, const type *input, int count, \
+                                               type step, type fast, int flags) { \
+    if (!input || count < 1 || count > INT_MAX / (int)sizeof(type)) return NULL; \
+    size_t size = (size_t)count * sizeof(type); \
+    type *values = (type *)malloc(size); \
+    if (!values) return NULL; \
+    memcpy(values, input, size); \
+    ImGui_InputScalarNEx(label, ImGuiDataType_##kind, values, count, \
+                         step ? &step : NULL, fast ? &fast : NULL, format, flags); \
+    return values; \
+} \
+static inline type xl_imgui_component_##kind(void *values, int index) { \
+    return ((type *)values)[index]; \
 }
 XL_IMGUI_SCALAR(S8, ImS8, NULL)
 XL_IMGUI_SCALAR(U8, ImU8, NULL)
@@ -256,6 +271,10 @@ XL_IMGUI_SCALAR(U64, ImU64, NULL)
 XL_IMGUI_SCALAR(Float, float, "%.9g")
 XL_IMGUI_SCALAR(Double, double, "%.17g")
 #undef XL_IMGUI_SCALAR
+
+static inline void xl_imgui_components_free(void *values) {
+    free(values);
+}
 
 static inline int xl_imgui_slider_int(const char *label, int value, int low, int high) {
     ImGui_SliderInt(label, &value, low, high);

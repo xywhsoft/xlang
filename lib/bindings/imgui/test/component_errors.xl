@@ -1,0 +1,64 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    int rejected = 0
+    array<c_double> pair = [3, 7]
+    array<c_int> empty = []
+    array<c_uint> counts = [1, 2, 3, 4, 5, 6]
+    try
+        ui.inputDoubleN("Inactive", pair)
+    catch RuntimeError
+        rejected += 1
+    end
+    ui.focus(true)
+    ui.newFrame(760, 520)
+    ui.beginWindow("Checks", 620, 230)
+    try
+        ui.inputInt32N("Empty", empty)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.inputUInt32N("Invalid", counts, 0, 1)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.inputDoubleN("Invalid flag", pair, 0, 0, imgui.ImGuiInputTextFlags_CallbackEdit)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.inputDoubleN("No\0suffix", pair)
+    catch ValueError
+        rejected += 1
+    end
+    auto unchanged = ui.inputUInt32N("Counts", counts)
+    assert unchanged.length == 6 and unchanged[5] == 6
+    ui.endWindow()
+    ui.render()
+    for frame in range(5)
+        if frame == 2 then ui.addText("1e999") end
+        if frame == 3 then ui.key(imgui.ImGuiKey_Escape, true) end
+        if frame == 4 then ui.key(imgui.ImGuiKey_Escape, false) end
+        ui.newFrame(760, 520)
+        ui.beginWindow("Checks", 620, 230)
+        if frame == 0 then imgui.ImGui_SetKeyboardFocusHereEx(1) end
+        try
+            auto result = ui.inputDoubleN("Weight", pair)
+            assert result[0] == 3 and result[1] == 7
+        catch ValueError
+            assert frame == 2
+            rejected += 1
+        end
+        assert pair[0] == 3 and pair[1] == 7
+        auto next = ui.inputUInt32N("Recovered", counts)
+        assert next.length == 6
+        ui.endWindow()
+        ui.render()
+    end
+    ui.close()
+    assert rejected == 6
+    println("ImGui component errors and frame recovery ok")
+end

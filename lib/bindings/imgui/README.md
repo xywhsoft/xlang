@@ -12,6 +12,27 @@ Both examples work without a display. Widgets return the new value. Save it
 for the next frame. Use `imgui.ImGui_IsItemEdited()` immediately after the
 widget to query edits.
 
+## Edit several values in one row
+
+Run `xl run examples/carton.xl` to edit the width in a set of three carton
+dimensions. The example uses `ImGui_SetKeyboardFocusHereEx(1)` to select
+the second field. Its updated volume is 18,000 cubic centimetres.
+
+```xl
+array<imgui.ImS32> sides = [40, 20, 15]
+sides = ui.inputInt32N("L W H (cm)", sides)
+```
+
+All ten numeric methods support the `N` suffix. Give each method a nonempty
+array of the matching scalar type. Each returns a new array of the same length.
+The optional step, fast step and flags apply to each component. Keep the
+returned values between frames. Use separate labels for separate groups.
+The wrapper copies the array for editing and releases that storage before
+returning, also when a floating-point edit overflows. The input array stays
+unchanged. Sizes are checked against the signed 32-bit temporary byte limit
+using the widest supported component. These widgets are intended for short
+rows of related values.
+
 ## Edit a quantity or measurement
 
 Run `xl run examples/recount.xl` to change a count from 18 to 25. The first

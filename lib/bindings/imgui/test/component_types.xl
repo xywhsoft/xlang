@@ -1,0 +1,83 @@
+import imgui
+
+// Edit only the middle component and keep each native width.
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.focus(true)
+        for index in range(10)
+            string sample = ["-300", "299", "-32100", "65432", "-2000000001", "4000000000", "-9007199254740993", "18446744073709551615", "-1.25e2", "1.0000000000000002"][index]
+            for frame in range(4)
+                if frame == 2 then ui.addText(sample) end
+                ui.newFrame(820, 510)
+                ui.beginWindow("Values", 660, 340)
+                if frame == 0 then imgui.ImGui_SetKeyboardFocusHereEx(1) end
+                if index == 0 then
+                    array<imgui.ImS8> original = [7, 1, 3]
+                    auto edited = ui.inputInt8N("S8", original)
+                    assert original[1] == 1 and edited.length == 3 and edited[0] == 7 and edited[2] == 3
+                    if frame == 2 then assert edited[1] == -128 end
+                end
+                if index == 1 then
+                    array<imgui.ImU8> original = [7, 1, 3]
+                    auto edited = ui.inputUInt8N("U8", original)
+                    assert original[1] == 1 and edited.length == 3 and edited[0] == 7 and edited[2] == 3
+                    if frame == 2 then assert edited[1] == 255 end
+                end
+                if index == 2 then
+                    array<imgui.ImS16> original = [7, 1, 3]
+                    auto edited = ui.inputInt16N("S16", original)
+                    assert original[1] == 1 and edited.length == 3 and edited[0] == 7 and edited[2] == 3
+                    if frame == 2 then assert edited[1] == -32100 end
+                end
+                if index == 3 then
+                    array<imgui.ImU16> original = [7, 1, 3]
+                    auto edited = ui.inputUInt16N("U16", original)
+                    assert original[1] == 1 and edited.length == 3 and edited[0] == 7 and edited[2] == 3
+                    if frame == 2 then assert edited[1] == 65432 end
+                end
+                if index == 4 then
+                    array<imgui.ImS32> original = [7, 1, 3]
+                    auto edited = ui.inputInt32N("S32", original)
+                    assert original[1] == 1 and edited.length == 3 and edited[0] == 7 and edited[2] == 3
+                    if frame == 2 then assert edited[1] == -2000000001 end
+                end
+                if index == 5 then
+                    array<imgui.ImU32> original = [7, 1, 3]
+                    auto edited = ui.inputUInt32N("U32", original)
+                    assert original[1] == 1 and edited.length == 3 and edited[0] == 7 and edited[2] == 3
+                    if frame == 2 then assert edited[1] == 4000000000 end
+                end
+                if index == 6 then
+                    array<imgui.ImS64> original = [7, 1, 3]
+                    auto edited = ui.inputInt64N("S64", original)
+                    assert original[1] == 1 and edited.length == 3 and edited[0] == 7 and edited[2] == 3
+                    if frame == 2 then assert edited[1] == -9007199254740993 end
+                end
+                if index == 7 then
+                    array<imgui.ImU64> original = [7, 1, 3]
+                    auto edited = ui.inputUInt64N("U64", original)
+                    assert original[1] == 1 and edited.length == 3 and edited[0] == 7 and edited[2] == 3
+                    if frame == 2 then assert edited[1] == uint64(0xffffffffffffffff) end
+                end
+                if index == 8 then
+                    array<c_float> original = [7, 1, 3]
+                    auto edited = ui.inputFloatN("Float", original)
+                    assert original[1] == 1 and edited.length == 3 and edited[0] == 7 and edited[2] == 3
+                    if frame == 2 then assert edited[1] == -125 end
+                end
+                if index == 9 then
+                    array<c_double> original = [7, 1, 3]
+                    auto edited = ui.inputDoubleN("Double", original)
+                    assert original[1] == 1 and edited.length == 3 and edited[0] == 7 and edited[2] == 3
+                    if frame == 2 then assert edited[1] == 1.0000000000000002 end
+                end
+                ui.endWindow()
+                ui.render()
+            end
+        end
+    finally
+        ui.close()
+    end
+    println("ImGui component widths and independent values ok")
+end

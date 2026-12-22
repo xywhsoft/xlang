@@ -26,6 +26,27 @@ extern "xl_imgui_input_S64" @header("imgui_widgets.h") @no_raise func _inputInt6
 extern "xl_imgui_input_U64" @header("imgui_widgets.h") @no_raise func _inputUInt64(string label, ImU64 value, ImU64 step, ImU64 fastStep, c_int flags) as ImU64
 extern "xl_imgui_input_Float" @header("imgui_widgets.h") @no_raise func _inputFloat(string label, c_float value, c_float step, c_float fastStep, c_int flags) as c_float
 extern "xl_imgui_input_Double" @header("imgui_widgets.h") @no_raise func _inputDouble(string label, c_double value, c_double step, c_double fastStep, c_int flags) as c_double
+extern "xl_imgui_components_S8" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const ImS8*","value") func _componentsInt8(string label, array<ImS8> source, int count, ImS8 step, ImS8 fast, c_int flags) as point
+extern "xl_imgui_component_S8" @header("imgui_widgets.h") @no_raise func _componentInt8(point values, c_int index) as ImS8
+extern "xl_imgui_components_U8" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const ImU8*","value") func _componentsUInt8(string label, array<ImU8> source, int count, ImU8 step, ImU8 fast, c_int flags) as point
+extern "xl_imgui_component_U8" @header("imgui_widgets.h") @no_raise func _componentUInt8(point values, c_int index) as ImU8
+extern "xl_imgui_components_S16" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const ImS16*","value") func _componentsInt16(string label, array<ImS16> source, int count, ImS16 step, ImS16 fast, c_int flags) as point
+extern "xl_imgui_component_S16" @header("imgui_widgets.h") @no_raise func _componentInt16(point values, c_int index) as ImS16
+extern "xl_imgui_components_U16" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const ImU16*","value") func _componentsUInt16(string label, array<ImU16> source, int count, ImU16 step, ImU16 fast, c_int flags) as point
+extern "xl_imgui_component_U16" @header("imgui_widgets.h") @no_raise func _componentUInt16(point values, c_int index) as ImU16
+extern "xl_imgui_components_S32" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const ImS32*","value") func _componentsInt32(string label, array<ImS32> source, int count, ImS32 step, ImS32 fast, c_int flags) as point
+extern "xl_imgui_component_S32" @header("imgui_widgets.h") @no_raise func _componentInt32(point values, c_int index) as ImS32
+extern "xl_imgui_components_U32" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const ImU32*","value") func _componentsUInt32(string label, array<ImU32> source, int count, ImU32 step, ImU32 fast, c_int flags) as point
+extern "xl_imgui_component_U32" @header("imgui_widgets.h") @no_raise func _componentUInt32(point values, c_int index) as ImU32
+extern "xl_imgui_components_S64" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const ImS64*","value") func _componentsInt64(string label, array<ImS64> source, int count, ImS64 step, ImS64 fast, c_int flags) as point
+extern "xl_imgui_component_S64" @header("imgui_widgets.h") @no_raise func _componentInt64(point values, c_int index) as ImS64
+extern "xl_imgui_components_U64" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const ImU64*","value") func _componentsUInt64(string label, array<ImU64> source, int count, ImU64 step, ImU64 fast, c_int flags) as point
+extern "xl_imgui_component_U64" @header("imgui_widgets.h") @no_raise func _componentUInt64(point values, c_int index) as ImU64
+extern "xl_imgui_components_Float" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const float*","value") func _componentsFloat(string label, array<c_float> source, int count, c_float step, c_float fast, c_int flags) as point
+extern "xl_imgui_component_Float" @header("imgui_widgets.h") @no_raise func _componentFloat(point values, c_int index) as c_float
+extern "xl_imgui_components_Double" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const double*","value") func _componentsDouble(string label, array<c_double> source, int count, c_double step, c_double fast, c_int flags) as point
+extern "xl_imgui_component_Double" @header("imgui_widgets.h") @no_raise func _componentDouble(point values, c_int index) as c_double
+extern "xl_imgui_components_free" @header("imgui_widgets.h") @no_raise func _freeComponents(point values)
 extern "xl_imgui_slider_int" @header("imgui_widgets.h") @no_raise func _sliderInt(string label, c_int value, c_int low, c_int high) as c_int
 extern "xl_imgui_slider_float" @header("imgui_widgets.h") @no_raise func _sliderFloat(string label, c_float value, c_float low, c_float high) as c_float
 extern "xl_imgui_edit_color" @header("imgui_widgets.h") @no_raise func _editColor(string label, ImVec4 value) as ImVec4
@@ -1562,6 +1583,184 @@ export class Context
         c_double edited = _inputDouble(cstring(label), value, step, fastStep, flags)
         finiteScalar(edited)
         return edited
+    end
+
+    private func componentCount(int count)
+        if count < 1 or count > 268435455 then throw ValueError "Invalid number of ImGui input components" end
+    end
+
+    func inputInt8N(string label, array<ImS8> source, ImS8 step=0, ImS8 fastStep=0, c_int flags=0) as array<ImS8>
+        flags = self.scalarFlags(flags, false, step < 0 or fastStep < 0 or (step == 0 and fastStep != 0))
+        self.componentCount(source.length)
+        point data = _componentsInt8(cstring(label), source, source.length, step, fastStep, flags)
+        if data == null then throw RuntimeError "Cannot allocate ImGui input components" end
+        try
+            array<ImS8> result = []
+            for i in range(source.length)
+                result.append(_componentInt8(data, c_int(i)))
+            end
+            return result
+        finally
+            _freeComponents(data)
+        end
+    end
+
+    func inputUInt8N(string label, array<ImU8> source, ImU8 step=0, ImU8 fastStep=0, c_int flags=0) as array<ImU8>
+        flags = self.scalarFlags(flags, false, step == 0 and fastStep != 0)
+        self.componentCount(source.length)
+        point data = _componentsUInt8(cstring(label), source, source.length, step, fastStep, flags)
+        if data == null then throw RuntimeError "Cannot allocate ImGui input components" end
+        try
+            array<ImU8> result = []
+            for i in range(source.length)
+                result.append(_componentUInt8(data, c_int(i)))
+            end
+            return result
+        finally
+            _freeComponents(data)
+        end
+    end
+
+    func inputInt16N(string label, array<ImS16> source, ImS16 step=0, ImS16 fastStep=0, c_int flags=0) as array<ImS16>
+        flags = self.scalarFlags(flags, false, step < 0 or fastStep < 0 or (step == 0 and fastStep != 0))
+        self.componentCount(source.length)
+        point data = _componentsInt16(cstring(label), source, source.length, step, fastStep, flags)
+        if data == null then throw RuntimeError "Cannot allocate ImGui input components" end
+        try
+            array<ImS16> result = []
+            for i in range(source.length)
+                result.append(_componentInt16(data, c_int(i)))
+            end
+            return result
+        finally
+            _freeComponents(data)
+        end
+    end
+
+    func inputUInt16N(string label, array<ImU16> source, ImU16 step=0, ImU16 fastStep=0, c_int flags=0) as array<ImU16>
+        flags = self.scalarFlags(flags, false, step == 0 and fastStep != 0)
+        self.componentCount(source.length)
+        point data = _componentsUInt16(cstring(label), source, source.length, step, fastStep, flags)
+        if data == null then throw RuntimeError "Cannot allocate ImGui input components" end
+        try
+            array<ImU16> result = []
+            for i in range(source.length)
+                result.append(_componentUInt16(data, c_int(i)))
+            end
+            return result
+        finally
+            _freeComponents(data)
+        end
+    end
+
+    func inputInt32N(string label, array<ImS32> source, ImS32 step=0, ImS32 fastStep=0, c_int flags=0) as array<ImS32>
+        flags = self.scalarFlags(flags, false, step < 0 or fastStep < 0 or (step == 0 and fastStep != 0))
+        self.componentCount(source.length)
+        point data = _componentsInt32(cstring(label), source, source.length, step, fastStep, flags)
+        if data == null then throw RuntimeError "Cannot allocate ImGui input components" end
+        try
+            array<ImS32> result = []
+            for i in range(source.length)
+                result.append(_componentInt32(data, c_int(i)))
+            end
+            return result
+        finally
+            _freeComponents(data)
+        end
+    end
+
+    func inputUInt32N(string label, array<ImU32> source, ImU32 step=0, ImU32 fastStep=0, c_int flags=0) as array<ImU32>
+        flags = self.scalarFlags(flags, false, step == 0 and fastStep != 0)
+        self.componentCount(source.length)
+        point data = _componentsUInt32(cstring(label), source, source.length, step, fastStep, flags)
+        if data == null then throw RuntimeError "Cannot allocate ImGui input components" end
+        try
+            array<ImU32> result = []
+            for i in range(source.length)
+                result.append(_componentUInt32(data, c_int(i)))
+            end
+            return result
+        finally
+            _freeComponents(data)
+        end
+    end
+
+    func inputInt64N(string label, array<ImS64> source, ImS64 step=0, ImS64 fastStep=0, c_int flags=0) as array<ImS64>
+        flags = self.scalarFlags(flags, false, step < 0 or fastStep < 0 or (step == 0 and fastStep != 0))
+        self.componentCount(source.length)
+        point data = _componentsInt64(cstring(label), source, source.length, step, fastStep, flags)
+        if data == null then throw RuntimeError "Cannot allocate ImGui input components" end
+        try
+            array<ImS64> result = []
+            for i in range(source.length)
+                result.append(_componentInt64(data, c_int(i)))
+            end
+            return result
+        finally
+            _freeComponents(data)
+        end
+    end
+
+    func inputUInt64N(string label, array<ImU64> source, ImU64 step=0, ImU64 fastStep=0, c_int flags=0) as array<ImU64>
+        flags = self.scalarFlags(flags, false, step == 0 and fastStep != 0)
+        self.componentCount(source.length)
+        point data = _componentsUInt64(cstring(label), source, source.length, step, fastStep, flags)
+        if data == null then throw RuntimeError "Cannot allocate ImGui input components" end
+        try
+            array<ImU64> result = []
+            for i in range(source.length)
+                result.append(_componentUInt64(data, c_int(i)))
+            end
+            return result
+        finally
+            _freeComponents(data)
+        end
+    end
+
+    func inputFloatN(string label, array<c_float> source, c_float step=0, c_float fastStep=0, c_int flags=0) as array<c_float>
+        flags = self.scalarFlags(flags, true, step < 0 or fastStep < 0 or (step == 0 and fastStep != 0))
+        self.componentCount(source.length)
+        finiteScalar(step)
+        finiteScalar(fastStep)
+        for index in range(source.length)
+            finiteScalar(source[index])
+        end
+        point data = _componentsFloat(cstring(label), source, source.length, step, fastStep, flags)
+        if data == null then throw RuntimeError "Cannot allocate ImGui input components" end
+        try
+            array<c_float> result = []
+            for i in range(source.length)
+                auto value = _componentFloat(data, c_int(i))
+                finiteScalar(value)
+                result.append(value)
+            end
+            return result
+        finally
+            _freeComponents(data)
+        end
+    end
+
+    func inputDoubleN(string label, array<c_double> source, c_double step=0, c_double fastStep=0, c_int flags=0) as array<c_double>
+        flags = self.scalarFlags(flags, true, step < 0 or fastStep < 0 or (step == 0 and fastStep != 0))
+        self.componentCount(source.length)
+        finiteScalar(step)
+        finiteScalar(fastStep)
+        for index in range(source.length)
+            finiteScalar(source[index])
+        end
+        point data = _componentsDouble(cstring(label), source, source.length, step, fastStep, flags)
+        if data == null then throw RuntimeError "Cannot allocate ImGui input components" end
+        try
+            array<c_double> result = []
+            for i in range(source.length)
+                auto value = _componentDouble(data, c_int(i))
+                finiteScalar(value)
+                result.append(value)
+            end
+            return result
+        finally
+            _freeComponents(data)
+        end
     end
 
     func sliderInt(string label, c_int value, c_int low, c_int high) as c_int

@@ -1,0 +1,29 @@
+import imgui
+
+// Correct the width of a carton, then calculate volume from the edited dimensions.
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.focus(true)
+        array<imgui.ImS32> carton = [40, 20, 15]
+        auto draft = carton
+        for frame in range(6)
+            if frame == 2 then ui.addText("30") end
+            if frame == 3 then ui.key(imgui.ImGuiKey_Enter, true) end
+            if frame == 4 then ui.key(imgui.ImGuiKey_Enter, false) end
+            ui.newFrame(680, 400)
+            if ui.beginWindow("Carton", 480, 200) then
+                if frame == 0 then imgui.ImGui_SetKeyboardFocusHereEx(1) end
+                draft = ui.inputInt32N("L W H (cm)", draft)
+                int volume = int(draft[0]) * int(draft[1]) * int(draft[2])
+                ui.text("Volume " + string(volume) + " cm3")
+            end
+            ui.endWindow()
+            ui.render()
+        end
+        assert carton[1] == 20 and draft[0] == 40 and draft[1] == 30 and draft[2] == 15
+        println("Carton", draft[0], draft[1], draft[2], "cm", int(draft[0]) * int(draft[1]) * int(draft[2]), "cm3")
+    finally
+        ui.close()
+    end
+end

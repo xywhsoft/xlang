@@ -407,6 +407,13 @@ def main():
             cases.update({'test/table.xl': 'ImGui clipped table ok',
                           'test/table_lifetime.xl': 'ImGui table lifetime ok',
                           'test/table_input.xl': 'ImGui table input ok'})
+        if 'test/component_types.xl' in metadata['coverage']['tests']:
+            cases.update({'test/component_types.xl': 'ImGui component widths and independent values ok',
+                          'test/component_steps.xl': 'ImGui component steps and read only ok',
+                          'test/component_errors.xl': 'ImGui component errors and frame recovery ok',
+                          'examples/carton.xl': 'Carton 40 30 15 cm 18000 cm3'})
+        if 'test/desktop_components.xl' in metadata['coverage']['tests']:
+            cases['test/desktop_components.xl'] = 'ImGui desktop paired scales ok'
         if 'test/scalar_types.xl' in metadata['coverage']['tests']:
             cases.update({'test/scalar_types.xl': 'ImGui ten typed scalar inputs ok',
                           'test/scalar_steps.xl': 'ImGui exact steps and numeric limits ok',
