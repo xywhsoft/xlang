@@ -29,7 +29,7 @@ CASES = {
     "xacme": Case("workload", ("count", "id")),
     "xcron": Case("workload", ("compile", "match")),
     "xhttp": Case("query", ("direct", "snapshot"), "query_reference"),
-    "xhttp-client": Case("client_workload", ("open", "stats"), "client_reference", HTTP[:-1]),
+    "xhttp-client": Case("client_workload", ("open", "open-tls", "stats"), "client_reference", HTTP[:-1]),
     "xhttp-policy": Case("guard_workload", ("replay", "cache"), "guard_reference", ("xhttp",)),
     "xhttp-server": Case("retained_workload", ("state", "retain"), "retained_reference", ("xhttp",)),
     "ximap": Case("wire", ("reply", "buffer"), dependencies=("xmail",)),

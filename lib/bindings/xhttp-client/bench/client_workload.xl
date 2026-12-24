@@ -149,10 +149,11 @@ func cold(string mode, NetEngine engine, TlsClientContext trust)
         auto reference = cOpenTls(engine, trust, 1)
         println("C", reference.Seconds, reference.Allocations, reference.Reallocations, reference.Checksum)
     else
-        assert mode == "cold-xlang" or mode == "cold-tls-xlang"
+        bool plain = mode == "cold-xlang"
+        assert plain or mode == "cold-tls-xlang"
         auto before = heap()
         c_double start = now()
-        uint64 checksum = mode == "cold-xlang" ? openLoop(engine, 1) : openTlsLoop(engine, trust, 1)
+        uint64 checksum = plain ? openLoop(engine, 1) : openTlsLoop(engine, trust, 1)
         c_double elapsed = now() - start
         auto after = heap()
         assert before.Enabled and after.Enabled
@@ -160,26 +161,42 @@ func cold(string mode, NetEngine engine, TlsClientContext trust)
     end
 end
 
-// Standalone paired samples do not need a listener or a TLS context.
-func paired(NetEngine engine, bool native, int warm, string scenario)
-    assert warm > 0 and warm <= 100000
-    assert scenario == "open" or scenario == "stats"
-    bool opening = scenario == "open"
+// Prepare the optional TLS context outside the sample. No connection is made.
+func pairedOpen(NetEngine engine, TlsClientContext? trust, bool native, int warm)
+    for phase in range(2)
+        int count = phase == 0 ? 1 : warm
+        if native then
+            auto sample = trust == null ? cOpen(engine, uint64(count)) : cOpenTls(engine, trust, uint64(count))
+            assert sample.Checksum == uint64(count)
+            println(count, sample.Seconds, sample.Allocations, sample.Reallocations)
+        else
+            auto before = heap()
+            auto start = now()
+            auto checksum = trust == null ? openLoop(engine, count) : openTlsLoop(engine, trust, count)
+            auto elapsed = now() - start
+            auto after = heap()
+            assert before.Enabled and after.Enabled and checksum == uint64(count)
+            println(count, elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount)
+        end
+    end
+end
+
+func pairedStats(NetEngine engine, bool native, int warm)
     auto http = client.HttpClient.open(engine)
     try
         for phase in range(2)
             int count = phase == 0 ? 1 : warm
             if native then
-                auto sample = opening ? cOpen(engine, uint64(count)) : cStats(http, uint64(count))
-                assert sample.Checksum == (opening ? uint64(count) : uint64(0))
+                auto sample = cStats(http, uint64(count))
+                assert sample.Checksum == uint64(0)
                 println(count, sample.Seconds, sample.Allocations, sample.Reallocations)
             else
                 auto before = heap()
                 auto start = now()
-                auto checksum = opening ? openLoop(engine, count) : statsLoop(http, count)
+                auto checksum = statsLoop(http, count)
                 auto elapsed = now() - start
                 auto after = heap()
-                assert checksum == (opening ? uint64(count) : uint64(0))
+                assert before.Enabled and after.Enabled and checksum == uint64(0)
                 println(count, elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount)
             end
         end
@@ -196,7 +213,17 @@ func main(...) as int
         array args = os.args()
         if args.length == 4 then
             assert args[1] == "c" or args[1] == "xlang"
-            paired(engine, args[1] == "c", int(args[2]), string(args[3]))
+            bool native = args[1] == "c"
+            int warm = int(args[2])
+            assert warm > 0 and warm <= 100000
+            if args[3] == "open" then
+                pairedOpen(engine, null, native, warm)
+            elseif args[3] == "open-tls" then
+                pairedOpen(engine, lessonClientContext(), native, warm)
+            else
+                assert args[3] == "stats"
+                pairedStats(engine, native, warm)
+            end
             return 0
         end
         auto trust = lessonClientContext()

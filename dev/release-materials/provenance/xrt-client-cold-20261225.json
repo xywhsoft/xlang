@@ -1,0 +1,83 @@
+{
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {
+    "lib/bindings/xhttp-client/bench/client_workload.xl": "7aee488c53e1cf7178cff63186565c427d6f3f2130d46719b05705dc578a3737",
+    "tools/check_xrt_bench.py": "e6909afcd7ce78a783ae738e370d76698f3e906d9e036e18c9563470aba76042",
+    "dev/extlibs/portable.lock.json": "32bd4ec060b1d7d130197af5da40d3260879822f9d672d7d0257f4a6d423c869"
+  },
+  "beforeSourceSha256": "fe729daeb0b87ea24c2280a7ebbfd008638100bf409ee7296dfb9953d32fd0bb",
+  "windows": {
+    "compared": {
+      "tls_lesson_identity.xl": "065ac2258efb219c7a2de85f7edb0474da5677d9b0cf98c01529f1924df96ed2",
+      "client_reference.h": "ee566f599e5f35cba33d866c595f3901a5c2ee0d68c62ac56536712c665281b9",
+      "client_reference.c": "35e59afd89a7ab1fafb0fcbdd3309c5e83cb5c842022162bc67b1e8dd1f3cf40",
+      "libxhttp_client_native.a": "72d8fd5338717ee2c699bf5ec62c2a65c0c02e4440cdb19e4a2cf1ddd2ed1489",
+      "libxhttp_policy_native.a": "661978f4017769bea17a56bc4264f757ba868e073063c0655a89fb967c227129",
+      "libxhttp_native.a": "98d673727669e99f8e8703b6f90a7c472ef799b8a89d4999d4cda7bb2ab2ca86"
+    },
+    "tools": 31,
+    "standalone": {
+      "pairs": 7,
+      "warm": 32,
+      "processes": 84,
+      "allocationsPerIteration": {
+        "static": {
+          "open": {
+            "c": 99,
+            "xlang": 101
+          },
+          "open-tls": {
+            "c": 9,
+            "xlang": 11
+          },
+          "stats": {
+            "c": 0,
+            "xlang": 0
+          }
+        },
+        "dynamic": {
+          "open": {
+            "c": 99,
+            "xlang": 101
+          },
+          "open-tls": {
+            "c": 9,
+            "xlang": 11
+          },
+          "stats": {
+            "c": 0,
+            "xlang": 0
+          }
+        }
+      }
+    },
+    "cold": {
+      "repetitions": 5,
+      "processes": 40,
+      "allocations": {
+        "before": {
+          "cold-c": 99,
+          "cold-xlang": 103,
+          "cold-tls-c": 9,
+          "cold-tls-xlang": 13
+        },
+        "after": {
+          "cold-c": 99,
+          "cold-xlang": 101,
+          "cold-tls-c": 9,
+          "cold-tls-xlang": 11
+        }
+      }
+    },
+    "invalidCountsRejected": 12
+  },
+  "scope": "Isolated Windows x64. Same installed providers and reference for both static cold builds. Paired measurements include creation, state, drain and release, with TLS context prepared outside the measurement. No network traffic. Counts are XRT allocation events. Not a runtime improvement or a throughput claim.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "client341/bench1/report.json": "18850c6431a0158ba92e21c108f6132628dad6885488f992a04c841a6c77f3f0",
+    "client341/tests1.err": "eb46ab5a6c4125939f22a9cb39321f8ec7a0eb121f54d194edc676372941122b",
+    "client341/cold1/report.json": "b67c1251938fe16576dfc49a20cdd0dc06b96901d49ca23ec0bcb898e7cb5c38",
+    "client341/cold1/old-inputs.json": "80bf7cfbb9f5d1eb3c9f10fe247facea373fd159b293ed2efe58269c86692e99",
+    "client341/cold.py": "57067994fdcf5b1bee07a31bdeb0f31420a8f85e64e7de760dbe7933034ced43"
+  }
+}
