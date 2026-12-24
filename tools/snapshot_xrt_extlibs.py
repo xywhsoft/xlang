@@ -36,18 +36,24 @@ def read_blobs(repository, revision, paths):
     return blobs
 
 
-def collect(repository, ref):
-    revision = git(repository, "rev-parse", "--verify", f"{ref}^{{commit}}").decode().strip()
+def product_trees(repository, revision):
+    """Only the 25 migration targets. xcp936 is a standalone codec without a product manifest."""
     trees = {}
     for entry in git(repository, "ls-tree", "-z", f"{revision}:extlibs").split(b"\0"):
         if entry:
             metadata, name = entry.decode().split("\t", 1)
             _, kind, oid = metadata.split()
-            if kind == "tree" and name != "xruntime":
+            if kind == "tree" and name not in {"xruntime", "xcp936"}:
                 trees[name] = oid
     if len(trees) != 25:
         raise ValueError(f"Expected 25 independent products, found {len(trees)}: {', '.join(trees)}")
 
+    return trees
+
+
+def collect(repository, ref):
+    revision = git(repository, "rev-parse", "--verify", f"{ref}^{{commit}}").decode().strip()
+    trees = product_trees(repository, revision)
     manifest_paths = {name: f"extlibs/{name}/{MANIFEST}" for name in trees}
     blobs = read_blobs(repository, revision, list(manifest_paths.values()))
     manifests = {name: json.loads(blobs[path]) for name, path in manifest_paths.items()}

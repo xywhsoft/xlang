@@ -1,0 +1,141 @@
+{
+  "amalgamateSha256": "96af2cb32b7366f0749cba513faee6985b876e139cdceb7836dc06240e1e50aa",
+  "archiveSha256": "41d808ed552fd87533160b14c6d644af0cf12f856464367c8a3d9f95722c6142",
+  "baselineChanges": {
+    "coreManifestChanged": false,
+    "products": {
+      "xllm": {
+        "changedInputs": [
+          "declarationHeader",
+          "implementationHeader",
+          "tree"
+        ],
+        "declarations": {
+          "enumerators": {
+            "added": [
+              "XLLM_BLOCK_REDACTED_THINKING"
+            ],
+            "changed": [],
+            "removed": []
+          },
+          "functions": {
+            "added": [
+              "xllmMessageHasReplay"
+            ],
+            "changed": [],
+            "removed": []
+          },
+          "macros": {
+            "added": [
+              "XLLM_ANTHROPIC_REPLAY_PREFIX",
+              "XLLM_CAP_REASONING_REPLAY",
+              "XLLM_CAP_SCOPED_HISTORY",
+              "XLLM_COMPLETIONS_REPLAY_PREFIX",
+              "XLLM_RESPONSES_REPLAY_PREFIX"
+            ],
+            "changed": [],
+            "removed": []
+          },
+          "records": {
+            "added": [],
+            "changed": [
+              "xllm_block_kind",
+              "xllm_request",
+              "xllm_response"
+            ],
+            "removed": []
+          }
+        }
+      },
+      "xllm-session": {
+        "changedInputs": [
+          "declarationHeader",
+          "implementationHeader",
+          "tree"
+        ],
+        "declarations": {
+          "functions": {
+            "added": [
+              "xllmSessionCanDeferCheckpoint"
+            ],
+            "changed": [],
+            "removed": []
+          }
+        }
+      },
+      "xwork": {
+        "changedInputs": [
+          "declarationHeader",
+          "implementationHeader",
+          "manifest",
+          "tree"
+        ],
+        "declarations": {
+          "enumerators": {
+            "added": [
+              "XWORK_EOL_FOLLOW_FILE",
+              "XWORK_EOL_SYSTEM"
+            ],
+            "changed": [],
+            "removed": []
+          },
+          "functions": {
+            "added": [
+              "xworkProcessOutputPreview"
+            ],
+            "changed": [],
+            "removed": []
+          },
+          "macros": {
+            "added": [],
+            "changed": [
+              "XWORK_ABI_VERSION",
+              "XWORK_VERSION_MINOR",
+              "XWORK_VERSION_TEXT"
+            ],
+            "removed": []
+          },
+          "records": {
+            "added": [
+              "xwork_process_limits",
+              "xwork_read_recovery"
+            ],
+            "changed": [
+              "xwork_agent_config",
+              "xwork_agent_definition_config",
+              "xwork_eol_policy",
+              "xwork_process_output_options"
+            ],
+            "removed": []
+          }
+        }
+      }
+    },
+    "rootLicenseChanged": false
+  },
+  "changedProductTrees": [
+    "xllm",
+    "xllm-session",
+    "xwork"
+  ],
+  "differences": {},
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "inputHeaderCount": 50,
+  "logSha256": "f02fe05f7d9e7c742c62459a4694c5aeddd20bb9e8ad13d92d3be8ba2686a83f",
+  "recipeSha256": "bf8152c34ffefb724e54464ae4550f014f50e5d38aea923b0ceba42a066dac0b",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "snapshotSha256": "de080c11ce7c06495b34ddfc8a19e8b3bfa09d537e056dddea7c86e11acf67b2",
+  "sourceBaseline": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "sourceBaselineSha256": "c3573ecc2dc2a3f84e40467b6d223c6ed950c0929fdf3ed07de39530b6cfa0e7",
+  "sourceSha256": {
+    "tools/snapshot_xrt_extlibs.py": "343fa337bdbc037947db9012a6ca3e3a887f7aafdb8ea3c783511a53f950f276",
+    "tools/test_snapshot_xrt_extlibs.py": "90b616e42c5894079625f310b65a37c4bc87ac11613525cb83aa3ecacfd4e872"
+  },
+  "evidenceSha256": {
+    "refresh337/compare1.log": "608e81a92b9dabde4ecfb057e0384cd9d1deba9302d888a344c3dcf819d142bb",
+    "refresh337/regenerate1/report.json": "9da3884fc1dfdd578b7b812b9bb93e730002f26866654506e1b31451ca620220",
+    "refresh337/regenerate1/committed.json": "de080c11ce7c06495b34ddfc8a19e8b3bfa09d537e056dddea7c86e11acf67b2",
+    "refresh337/regenerate1/generate.log": "f02fe05f7d9e7c742c62459a4694c5aeddd20bb9e8ad13d92d3be8ba2686a83f"
+  },
+  "scope": "Pre-migration comparison only. xruntime and xcp936 outside the 25-package migration. Test suite includes the previous snapshot and rejects unexpected product trees."
+}
