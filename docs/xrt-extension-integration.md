@@ -4981,7 +4981,7 @@ Windows 和 Linux x86_64 虚拟机分别运行 6 个 HTTP 应用的 JIT 和独�
 
 [会话范例](../lib/bindings/xtp/examples/resume_lane.xl)将两帧一次交给接收通道，收下一帧后暂停。用 `resume` 恢复原通道后，从第一次返回的 `Used` 继续投递。当传输层读到流末尾时，用 `finish` 检查残缺的帧。契约另验证错误通道、过期绑定、截断时只通知一次故障且不会交付半帧。
 
-[验收记录](../dev/release-materials/provenance/xrt-tp-lane-resume-20261222.json)包括 Windows x64 的 8 次 JIT、8 次独立运行与 4 次共享模块调用，并核对卸载。此批尚待 Linux 复验。Windows 计数版运行了 27 个范例，其中包括 WebSocket 互操作。观察到的 XTP 函数由 40 个增至 42 个，包含库内转调。
+[验收记录](../dev/release-materials/provenance/xrt-tp-lane-resume-20261222.json)包括 Windows x64 的 8 次 JIT、8 次独立运行与 4 次共享模块调用，并核对卸载。[Linux x86_64 虚拟机复验](../dev/release-materials/provenance/xrt-linux-lanes-groups-literals-20261225.json)另通过 8 次 JIT、8 次独立运行及 4 次共享模块调用和卸载。Windows 计数版运行了 27 个范例，其中包括 WebSocket 互操作。观察到的 XTP 函数由 40 个增至 42 个，包含库内转调。
 
 ## 2026-12-22 XMAIL 从邮件头到 SMTP DATA
 
@@ -4993,7 +4993,7 @@ Windows 和 Linux x86_64 虚拟机分别运行 6 个 HTTP 应用的 JIT 和独�
 
 [本机回环范例](../lib/bindings/xws-client/examples/inspect_result.xl)使用 URL 同步握手。第一次取出响应后再次读取会得到空值，连接仍可取出。关闭结果后，读取 HTTP 状态码、检查子协议并发送消息。
 
-[验收记录](../dev/release-materials/provenance/xrt-ws-sync-response-20261222.json)覆盖 Windows x64 的 8 次 JIT、8 次独立运行和 4 次共享模块调用及卸载检查，包含 Future 取消和失败分支。此批尚待 Linux 复验。Windows 计数版的 7 个独立范例触达 17 个公开函数，含库内转调。
+[验收记录](../dev/release-materials/provenance/xrt-ws-sync-response-20261222.json)覆盖 Windows x64 的 8 次 JIT、8 次独立运行和 4 次共享模块调用及卸载检查，包含 Future 取消和失败分支。[Linux x86_64 虚拟机复验](../dev/release-materials/provenance/xrt-linux-lanes-groups-literals-20261225.json)另通过 8 次 JIT、8 次独立运行及 4 次共享模块调用和卸载。Windows 计数版的 7 个独立范例触达 17 个公开函数，含库内转调。
 
 ## 2026-12-22 XRPC 请求收尾、错误与乱序响应
 
@@ -5005,7 +5005,7 @@ Windows 和 Linux x86_64 虚拟机分别运行 6 个 HTTP 应用的 JIT 和独�
 
 直接写在 `@c_bytes_view` 实参位置的字节字面量可以借用静态数据，传递原始长度，保留内嵌零字节。IR 核对原始调用、参数位置和字面量来源。普通表达式和转换仍按原有方式管理生命周期。此优化没有给原生函数增加跨调用保留视图的权限。
 
-[编译和对照记录](../dev/release-materials/provenance/xrt-byte-view-literals-20261222.json)中，每轮查找两个同名上传字段并确认结束，字节键写在循环内部。Windows 静态链接下，`findInfo` 的 XRT 分配从 3 次降到 0 次，耗时中位数由 5.55 微秒降至 1.54 微秒，手写 C 为 0.16 微秒。返回完整结果的 `find` 从 13 次降至 10 次。这两项仍有时间成本。此批尚待 Linux 复验。
+[编译和对照记录](../dev/release-materials/provenance/xrt-byte-view-literals-20261222.json)中，每轮查找两个同名上传字段并确认结束，字节键写在循环内部。Windows 静态链接下，`findInfo` 的 XRT 分配从 3 次降到 0 次，耗时中位数由 5.55 微秒降至 1.54 微秒，手写 C 为 0.16 微秒。返回完整结果的 `find` 从 13 次降至 10 次。这两项仍有时间成本。[Linux x86_64 虚拟机复验](../dev/release-materials/provenance/xrt-linux-lanes-groups-literals-20261225.json)另通过字节视图程序的 C 生成、JIT 和独立运行，以及 8 次上传相关 JIT 和 8 次独立运行。静态与动态查找信息均无 XRT 分配。
 
 第一次完整契约检查在持久化计划断言处失败。直接桥接表仍保存增加七个文件系统操作之前的编号。修复生成器后按枚举名编译，逐项核对 3,715 条声明。两次完整构建分别使用校正编号和枚举名，每次编译 1,530 份源码。O0 和 O2 各拒绝 99 个字节视图变更，持久化计划原断言保留。
 
@@ -5031,7 +5031,7 @@ Windows 和 Linux x86_64 虚拟机分别运行 6 个 HTTP 应用的 JIT 和独�
 
 [4 个回环范例](../lib/bindings/xws-group/README.md#检查成员发送和关闭)演示保留组引用、从快照取回已移除的连接、区分批量完成和单项拒绝、分开取消等待与操作，并在两端检查控制帧和关闭握手。
 
-[验收记录](../dev/release-materials/provenance/xrt-ws-group-lessons-20261222.json)覆盖 Windows x64 的 32 次 JIT、32 次独立运行和 4 次共享模块调用及卸载检查。此批尚待 Linux 复验。Windows 计数版运行 7 个范例，观察到的函数从 19 个增至全部 38 个，含库内转调。
+[验收记录](../dev/release-materials/provenance/xrt-ws-group-lessons-20261222.json)覆盖 Windows x64 的 32 次 JIT、32 次独立运行和 4 次共享模块调用及卸载检查。[Linux x86_64 虚拟机复验](../dev/release-materials/provenance/xrt-linux-lanes-groups-literals-20261225.json)另通过 32 次 JIT、32 次独立运行及 4 次共享模块调用和卸载。Windows 计数版运行 7 个范例，观察到的函数从 19 个增至全部 38 个，含库内转调。
 
 ## 2026-12-22 Cookie 快照、字段写入和缓存验证
 
@@ -5103,7 +5103,7 @@ python tools/check_xrt_evidence.py --kit kit --abi abi.json --surfaces paths.jso
 
 对直接传入非空 C 字符串参数的字面量，编译器复用带结尾零字节的静态存储。调用仍会检查内部零字节，变量、转换和可空参数沿用原有逻辑。没有更改运行时或 ABI。
 
-[Windows x64 复验](../dev/release-materials/provenance/xrt-cstr-literals-20261222.json)从源码全新构建 1,530 个编译单元，20 项专项检查通过，含 4 项语义拒绝。另核对空串、中文、内嵌零字节、方法调用及四组互操作程序生成的 C、JIT 和各 10 次独立运行。此批尚待 Linux 复验。XHTTP-Server 静态和动态链接各测 9 对进程，每轮预热后执行 48 次。打开文件并返回句柄的 xlang 分配中位数从 17 降至 16 次，只读大小从 15 降至 14 次。两种 C 对照均为 12 次。
+[Windows x64 复验](../dev/release-materials/provenance/xrt-cstr-literals-20261222.json)从源码全新构建 1,530 个编译单元，20 项专项检查通过，含 4 项语义拒绝。另核对空串、中文、内嵌零字节、方法调用及四组互操作程序生成的 C、JIT 和各 10 次独立运行。[Linux x86_64 虚拟机复验](../dev/release-materials/provenance/xrt-linux-lanes-groups-literals-20261225.json)另核对 4 个程序的 C 生成、JIT 和独立运行，静态与动态链接各测 6 个文件池场景。Windows 的 XHTTP-Server 静态和动态链接各测 9 对进程，每轮预热后执行 48 次。打开文件并返回句柄的 xlang 分配中位数从 17 降至 16 次，只读大小从 15 降至 14 次。两种 C 对照均为 12 次。
 
 ## 2026-12-22 调度器和 HTTP 表单的 Linux 调用计数
 
