@@ -1,0 +1,255 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "sourceSha256": {},
+  "windowsSourceReceipt": {
+    "path": "dev/release-materials/provenance/xrt-work-snapshot-values-20261222.json",
+    "sha256": "a398b21b773c72e5da21eb56609d09028ee1242119acdcbdabddc4c4f042cb8f"
+  },
+  "scope": "Linux x86_64 QEMU guest. Earlier XWORK snapshot candidate from rows317. Not an acceptance result for the later 199-entry binding. Source hashes of all 14 changed binding, test and tool files match the Windows receipt. The workspace lock file was not a guest input.",
+  "compiler": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+  "libraries": {
+    "libxl.so": "5fa103e3a9c88067c84c9bec85c1717c64f113876f8d7e285a15972756639a83",
+    "libxlc.so": "38824a602463b8607596cc0a204c5d289410badb47b552577bd259e38d9394b5"
+  },
+  "providers": {
+    "xhttp": {
+      "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+      "static": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+    },
+    "xhttp-policy": {
+      "dynamic": "d1a3503ac8d988384aa9085c8b85f4e0be3e0b680fc3c3cc6736dd58528d8fc1",
+      "static": "5df9e5560258f5e4a54f41027978cb604262c12dbef2d0a0583b6a19a26410a1"
+    },
+    "xhttp-client": {
+      "dynamic": "8f24d379240c0be828ebf7f2d2b1cbbc00f45b1a9acdd58afa7ca413d85c62ba",
+      "static": "034bd71fe1ea2c1110b4b1a08eb121d20ccd48fd2f62dc402c87acf240e13e45"
+    },
+    "xllm": {
+      "dynamic": "3afa5337c05b0196de6785290e18387fc59f341728175a73c6cab9c1541aa8e1",
+      "static": "5ef090d0053cad8ddb402f2a2534d4d8c4a76f5b3fe81ba82425b6bb97ef0378"
+    },
+    "xllm-session": {
+      "dynamic": "c56cda426eb36dbb8f40de0e7f729b21524bf71ebe481c8c48d88d1a9af30207",
+      "static": "c7e1e295c03d020954aa4a096c73069b28f39ec66fc887e58e9e97e865478593"
+    },
+    "xwork": {
+      "dynamic": "1775f68bad424fcffe505c896c557009da6c79d45aebed8ed221ad264bcfe9bf",
+      "static": "19114199f06bd0fbbd55330915ea42108f6c558b47395fac367bfee00d95fc8b"
+    }
+  },
+  "checks": {
+    "cases": {
+      "snapshot_values": "xwork task status and event summaries survive closure and reject missing rows",
+      "snapshot_threads": "xwork task and event snapshot readers outlive the runtime passed",
+      "runtime": "xwork retained runtime, snapshots and diagnostics passed",
+      "task_progress": "0 1 2",
+      "task_snapshot": "整理书目 0",
+      "event_gap": "1 2 3"
+    },
+    "modes": [
+      "source",
+      "auto",
+      "static",
+      "dynamic"
+    ],
+    "jit": 24,
+    "standalone": 24,
+    "module": {
+      "compilerSha256": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "testSha256": "4b901282b6c78f69276b89dd38e3c5915abcac578f138282e320607b49da442b",
+      "moduleSourceSha256": "db78f4716b678387681205b23693ba4afcbda2355a24fd7bb5210cc81732a269",
+      "harnessSha256": "54cf67d2ef0592920228fc81c418dcf6e5d7a69016a0a3d213403fb83955e4e0",
+      "variants": {
+        "static": {
+          "imports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ],
+          "imageSha256": "57620665c684ec862f274db8801668aa09e12a8867763fd6741ab7de42003675",
+          "inputsSha256": "fec160189ce3b6985ed4f3f303e7bd7301d4c69185b50dac0155638fd841c1ff",
+          "providerSha256": "19114199f06bd0fbbd55330915ea42108f6c558b47395fac367bfee00d95fc8b",
+          "output": [
+            "shared consumer and selected providers physically unloaded",
+            "xwork task status and event summaries survive closure and reject missing rows",
+            "xwork task status and event summaries survive closure and reject missing rows"
+          ],
+          "dependencySha256": {
+            "xhttp": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985",
+            "xhttp-policy": "5df9e5560258f5e4a54f41027978cb604262c12dbef2d0a0583b6a19a26410a1",
+            "xhttp-client": "034bd71fe1ea2c1110b4b1a08eb121d20ccd48fd2f62dc402c87acf240e13e45",
+            "xllm": "5ef090d0053cad8ddb402f2a2534d4d8c4a76f5b3fe81ba82425b6bb97ef0378",
+            "xllm-session": "c7e1e295c03d020954aa4a096c73069b28f39ec66fc887e58e9e97e865478593"
+          }
+        },
+        "dynamic": {
+          "imports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libxhttp_native.so",
+            "libxhttp_policy_native.so",
+            "libxhttp_client_native.so",
+            "libxllm_native.so",
+            "libxllm_session_native.so",
+            "libxwork_native.so",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ],
+          "imageSha256": "5f9570b4f5cdf1073c6e412a64b8bd01771fece0e0260c984b622753d659c05b",
+          "inputsSha256": "2ee81b9645bdf93cd1b3a313ba53e08706eb1e2b17108c18ab4ae6fd5876f6e3",
+          "providerSha256": "1775f68bad424fcffe505c896c557009da6c79d45aebed8ed221ad264bcfe9bf",
+          "output": [
+            "shared consumer and selected providers physically unloaded",
+            "xwork task status and event summaries survive closure and reject missing rows",
+            "xwork task status and event summaries survive closure and reject missing rows"
+          ],
+          "dependencySha256": {
+            "xhttp": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+            "xhttp-policy": "d1a3503ac8d988384aa9085c8b85f4e0be3e0b680fc3c3cc6736dd58528d8fc1",
+            "xhttp-client": "8f24d379240c0be828ebf7f2d2b1cbbc00f45b1a9acdd58afa7ca413d85c62ba",
+            "xllm": "3afa5337c05b0196de6785290e18387fc59f341728175a73c6cab9c1541aa8e1",
+            "xllm-session": "c56cda426eb36dbb8f40de0e7f729b21524bf71ebe481c8c48d88d1a9af30207"
+          }
+        }
+      }
+    }
+  },
+  "performance": {
+    "pairs": 5,
+    "snapshotWarm": 64,
+    "subagentWarm": 16,
+    "units": "C then xlang. Each array gives median emulated microseconds, XRT allocations and reallocations per iteration. Guest summary, no native timing inference.",
+    "warm": {
+      "dynamic/snapshot-row": [
+        [
+          1.67031,
+          0.0,
+          0.0
+        ],
+        [
+          88.06875,
+          0.0,
+          0.0
+        ]
+      ],
+      "dynamic/snapshot-value": [
+        [
+          1.89063,
+          0.0,
+          0.0
+        ],
+        [
+          29.8375,
+          0.0,
+          0.0
+        ]
+      ],
+      "static/snapshot-row": [
+        [
+          1.9625,
+          0.0,
+          0.0
+        ],
+        [
+          87.82656,
+          0.0,
+          0.0
+        ]
+      ],
+      "static/snapshot-value": [
+        [
+          1.46875,
+          0.0,
+          0.0
+        ],
+        [
+          22.65937,
+          0.0,
+          0.0
+        ]
+      ],
+      "dynamic/subagent-row": [
+        [
+          28.01875,
+          0.0,
+          0.0
+        ],
+        [
+          721.26875,
+          8.0,
+          0.0
+        ]
+      ],
+      "dynamic/subagent-policy": [
+        [
+          27.56875,
+          0.0,
+          0.0
+        ],
+        [
+          87.175,
+          0.0,
+          0.0
+        ]
+      ],
+      "dynamic/subagent-literal": [
+        [
+          25.4875,
+          0.0,
+          0.0
+        ],
+        [
+          97.86875,
+          0.0,
+          0.0
+        ]
+      ],
+      "static/subagent-row": [
+        [
+          30.03125,
+          0.0,
+          0.0
+        ],
+        [
+          534.925,
+          8.0,
+          0.0
+        ]
+      ],
+      "static/subagent-policy": [
+        [
+          17.5875,
+          0.0,
+          0.0
+        ],
+        [
+          41.55625,
+          0.0,
+          0.0
+        ]
+      ],
+      "static/subagent-literal": [
+        [
+          20.5125,
+          0.0,
+          0.0
+        ],
+        [
+          78.64375,
+          0.0,
+          0.0
+        ]
+      ]
+    }
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-317/qualify.py": "773ab1f69f1a119f1e1fa681f8fa6999ac665dab5bb5634e2d3807156c20d533",
+    "pass25e-317/image.py": "62fca6da09ea74c0d9555225846cb4f4cf362f4b7aea651b7e281030b9a0965c",
+    "pass25e-317/image.log": "40ad5e790f078dc67c23ca43f902e85e3bc327c60868ab9c20aa526879ef77e4",
+    "pass25e-317/boot.py": "2772acb23e3ab488b6283b03898ab1b86566d5503fb2a332c90b987ce9cbef49",
+    "pass25e-317/boot.log": "b915e078af1e2f5d28206b296c8cf595bdc5b27debe7f7851bfffef98ac14ab0",
+    "pass25e-317/vm.log": "fddabb11627421de844bb87149a1bd1b3095c2c2716ccdc2a8fd095954615860"
+  }
+}
