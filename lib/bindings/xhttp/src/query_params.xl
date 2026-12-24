@@ -46,6 +46,10 @@ export extern "xqueryparams*" class QueryParams @header("xlang_xhttp_query_param
     extern "xl6XhttpQueryNameAt" @no_raise @c_const(0) @c_result("text_view") func nameAt(int index) as string
     extern "xl6XhttpQueryHasValueAt" @no_raise @c_const(0) func hasValueAt(int index) as bool
     extern "xl6XhttpQueryValueAt" @no_raise @c_const(0) @c_result("text_view") func valueAt(int index) as string?
+    extern "xl6XhttpQueryMatchBare" @no_raise @c_const(0) @c_text_view(1) func matchesAt(int index, string name) as bool
+    extern "xl6XhttpQueryMatchValue" @no_raise @c_const(0) @c_text_view(1) @c_text_view(2) func matchesAt(int index, string name, string value) as bool
+    extern "xl6XhttpQueryMatchBareBytes" @no_raise @c_const(0) @c_bytes_view(1) func matchesAt(int index, bytes name) as bool
+    extern "xl6XhttpQueryMatchValueBytes" @no_raise @c_const(0) @c_bytes_view(1) @c_bytes_view(2) func matchesAt(int index, bytes name, bytes value) as bool
     extern "xl6XhttpQueryLength" @no_raise @c_const(0) func __len__() as int
     extern "xl6XhttpQueryParamsGet" @no_raise @c_const(0) @c_text_view(0) @c_outputs(2,3,4) @c_status(0) @c_output_view(3,"bytes") @c_output_view(4,"bytes") func lookup(string name) as (c_int,bytes?,bytes?)
     extern "xl6XhttpQueryParamsValue" @no_raise @c_const(0) @c_text_view(0) @c_result("text_view") func get(string name, int64 occurrence=0) as string?

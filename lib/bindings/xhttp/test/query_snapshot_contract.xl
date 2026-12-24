@@ -126,7 +126,54 @@ func checkFields()
     url.close()
 end
 
+func checkMatches()
+    auto q = xhttp.QueryParams.parse("tag=tea&flag&empty=&=blank&tag=tea+pot&%E8%8C%B6=A%00B&%ff=%fe&v=%ff&%ff")
+    try
+        assert q.matchesAt(0, "tag", "tea") and not q.matchesAt(0, "tag")
+        assert not q.matchesAt(0, "Tag", "tea") and not q.matchesAt(0, "tag", "te")
+        assert q.matchesAt(1, "flag") and not q.matchesAt(1, "flag", "")
+        assert q.matchesAt(1, b"flag") and not q.matchesAt(1, b"flag", b"")
+        assert q.matchesAt(2, "empty", "") and not q.matchesAt(2, "empty")
+        assert q.matchesAt(2, b"empty", b"") and not q.matchesAt(2, b"empty")
+        assert q.matchesAt(3, "", "blank") and q.matchesAt(3, b"", b"blank")
+        assert q.matchesAt(4, "tag", "tea pot") and not q.matchesAt(4, "tag", "tea")
+        assert q.matchesAt(5, "茶", "A\0B") and not q.matchesAt(5, "茶", "A")
+        assert q.matchesAt(6, b"\xff", b"\xfe") and q.matchesAt(7, b"v", b"\xff")
+        assert q.matchesAt(8, b"\xff") and not q.matchesAt(8, b"\xff", b"")
+
+        int caught = 0
+        try
+            q.matchesAt(-1, "tag")
+        catch IndexError
+            caught += 1
+        end
+        try
+            q.matchesAt(q.length, b"v", b"")
+        catch IndexError
+            caught += 1
+        end
+        try
+            q.matchesAt(6, "tag", "tea")
+        catch ValueError
+            caught += 1
+        end
+        try
+            q.matchesAt(7, "v")
+        catch ValueError
+            caught += 1
+        end
+        assert caught == 4
+        q.clear()
+        assert q.appendName("flag") and q.matchesAt(0, "flag")
+        assert q.set("flag", "on") and q.matchesAt(0, "flag", "on")
+        assert not q.matchesAt(0, "flag")
+    finally
+        q.close()
+    end
+end
+
 func main(...) as int
+    checkMatches()
     checkLifetime()
     checkBounds()
     checkBytes()

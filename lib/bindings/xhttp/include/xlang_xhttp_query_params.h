@@ -2,6 +2,7 @@
 #define XLANG_XHTTP_QUERY_PARAMS_H
 
 #include "xlang_xhttp_query.h"
+#include <string.h>
 #include <__xl_runtime/xl6_foreign_view.h>
 
 extern const XL6_ForeignViewDescriptorV1 xl6XhttpQueryParamsPolicy;
@@ -48,6 +49,51 @@ static inline bool xl6XhttpRequirePair(const xqueryparams* params, int64 index,
     xerror* error = xrtErrorBuildView(&desc);
     if (error) xrtSetErrorTake(error);
     return false;
+}
+
+/* Compare decoded spans while the receiver is borrowed. A bare key and a
+   present zero-length value have different flags, even if both spans are empty. */
+static inline bool xl6XhttpQueryEqualSpan(xstrview actual, xstrview expected)
+{
+    return actual.Size == expected.Size &&
+        (!actual.Size || !memcmp(actual.Data, expected.Data, actual.Size));
+}
+
+static inline bool xl6XhttpQueryMatch(const xqueryparams* params, int64 index,
+    xstrview name, xstrview value, bool present, bool text)
+{
+    xquerypair pair;
+    if (!xl6XhttpRequirePair(params, index, &pair)) return false;
+    bool hasValue = (pair.Flags & XQUERY_HAS_VALUE) != 0;
+    if (text && ((pair.Key.Size && !xrtUtf8Valid(pair.Key, NULL)) ||
+            (hasValue && pair.Value.Size && !xrtUtf8Valid(pair.Value, NULL)))) {
+        xrtSetErrorKind(XERR_ARGUMENT);
+        return false;
+    }
+    return present == hasValue && xl6XhttpQueryEqualSpan(pair.Key, name) &&
+        (!present || xl6XhttpQueryEqualSpan(pair.Value, value));
+}
+
+static inline bool xl6XhttpQueryMatchBare(const xqueryparams* params, int64 index, xstrview name)
+{
+    return xl6XhttpQueryMatch(params, index, name, (xstrview){0}, false, true);
+}
+
+static inline bool xl6XhttpQueryMatchValue(const xqueryparams* params, int64 index, xstrview name, xstrview value)
+{
+    return xl6XhttpQueryMatch(params, index, name, value, true, true);
+}
+
+static inline bool xl6XhttpQueryMatchBareBytes(const xqueryparams* params, int64 index, xbytesview name)
+{
+    return xl6XhttpQueryMatch(params, index, xl6XhttpBytesAsTextView(name), (xstrview){0}, false, false);
+}
+
+static inline bool xl6XhttpQueryMatchValueBytes(const xqueryparams* params, int64 index,
+    xbytesview name, xbytesview value)
+{
+    return xl6XhttpQueryMatch(params, index, xl6XhttpBytesAsTextView(name),
+        xl6XhttpBytesAsTextView(value), true, false);
 }
 
 static inline xstrview xl6XhttpQueryField(xstrview text)

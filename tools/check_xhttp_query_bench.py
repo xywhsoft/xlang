@@ -4,7 +4,7 @@ from check_xhttp_server_bench import measure_installed, run_cli
 from check_xhttp_url import PACKAGE
 
 
-WORKLOADS = {"query": ("direct", "snapshot", "flags_text", "flags")}
+WORKLOADS = {"query": ("direct", "snapshot", "match", "flags_text", "flags")}
 
 
 def measure(xl, out, workload, mode, pairs, warm):

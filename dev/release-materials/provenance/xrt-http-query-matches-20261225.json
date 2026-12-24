@@ -1,0 +1,200 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp/examples/match_query_fields.xl": "0babec07b3f0e3bae19db7df342ce539c0e055373072efa1a7c5e53e790ad11e",
+    "lib/bindings/xhttp/include/xlang_xhttp_query_params.h": "943e9a431f672ba6b400cd1edf9c4cd66130d663c05e89d70d7a54bdc398316a",
+    "lib/bindings/xhttp/src/query_params.xl": "22ae7fc819bc9be6818ae334601254fc60d902b03c75c43feb83ef1571558bc8",
+    "lib/bindings/xhttp/test/query_snapshot_contract.xl": "a3ea86ab744fb1439b45466939fad8a5db3410b7282c7c62a323ee55b71bcada",
+    "lib/bindings/xhttp/README.md": "3a9ff310c0ec982e3f403afb853ef983dd8c48aed7fc8f43f51e1aef72cde2b8",
+    "lib/bindings/xhttp/bench/query.xl": "c604bfb8a951eed6677046069f0e39653c9c3360977a5612fcae1a06b1bd608e",
+    "tools/check_xhttp_url.py": "ca2a5aba9aa555af765eae0c493cafc2ad3d57a91ef019bd6acf3f407bf20536",
+    "tools/check_xhttp_query_bench.py": "bb415823510eca46963d58e11c15f498483daf8fa82b89cc824e735697b4ea1b",
+    "dev/extlibs/portable.lock.json": "c2d1e98ef959fc7314cf9b3c9230d964c2fe5d14351426656bfdf010979138f3"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "15c9bb91f1357d788da331f7a81f1a6e895b3ea07abe258005c1cf41b9678b0b",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "providers": {
+      "xhttp": {
+        "dynamic": "eb7e2ca29308e1c13e34c764f50b13672035ca3dea49497c7b76f2079981ac45",
+        "static": "22e65be8d523c13886b47a0c3289fb1e2042efbf1a40ba19d8a17f8962f040cd"
+      }
+    },
+    "jit": 20,
+    "standalone": 20,
+    "shared": {
+      "static": "2e6403bec60d07972b0b2a6698fb2c606a95b4a7b1348f8d83b9a28101f9722e",
+      "dynamic": "0d153f1723ff317225e982bfb194c4d051d625ab5a471701d816437867273946"
+    },
+    "pairs": 7,
+    "warm": 128,
+    "costs": {
+      "static": {
+        "direct": {
+          "c": [
+            0.2664,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            23.632,
+            21.0,
+            0.0
+          ]
+        },
+        "snapshot": {
+          "c": [
+            3.9648,
+            3.0,
+            0.0
+          ],
+          "xlang": [
+            206.8594,
+            123.0,
+            0.0
+          ]
+        },
+        "match": {
+          "c": [
+            0.25,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            2.5953,
+            0.0,
+            0.0
+          ]
+        },
+        "flags": {
+          "c": [
+            0.0508,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            1.9461,
+            0.0,
+            0.0
+          ]
+        },
+        "flags_text": {
+          "c": [
+            0.0539,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            12.2094,
+            7.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "direct": {
+          "c": [
+            0.2688,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            23.5656,
+            21.0,
+            0.0
+          ]
+        },
+        "snapshot": {
+          "c": [
+            4.1766,
+            3.0,
+            0.0
+          ],
+          "xlang": [
+            208.1172,
+            123.0,
+            0.0
+          ]
+        },
+        "match": {
+          "c": [
+            0.2609,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            2.318,
+            0.0,
+            0.0
+          ]
+        },
+        "flags": {
+          "c": [
+            0.0578,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            2.0984,
+            0.0,
+            0.0
+          ]
+        },
+        "flags_text": {
+          "c": [
+            0.0586,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            12.3359,
+            7.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "scope": "Compare one query item by position while its containing view is alive. Windows x64. Costs are warm median microseconds, allocations and reallocations per four fields. Other emulated workloads were active. Linux retest tracked separately.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "compare334/matrix.py": "41988541ff7bed9fad213e162f9d8a6c27a0ca6cbf6d22175c4bc593f06835c4",
+    "compare334/matrix1/dynamic/direct/report.json": "300648b9260f49f2a147bb58ddd655bcaa621ed6392752e3c842a43f8090965f",
+    "compare334/matrix1/dynamic/direct/samples.jsonl": "8bcc92bbba3d1acafef836d95dae8007ab87f403f91faa4d983f73f848a3400d",
+    "compare334/matrix1/dynamic/flags/report.json": "79c50368fdb57b43e782c47b07dcdc1531fb484e48c0569df56f85bf4482a004",
+    "compare334/matrix1/dynamic/flags/samples.jsonl": "f492c0f6defe6ef7718a7a70db2482632b1bef8a01836c546512ba980ef2fbaa",
+    "compare334/matrix1/dynamic/flags_text/report.json": "1abb6c2f3dd79b691433c78b6939e3a3690610f34be0449129a23b3981d378bf",
+    "compare334/matrix1/dynamic/flags_text/samples.jsonl": "9594bf9155d50681b4ded4df6cbe92b1399eb728569d7734e171c1d9a61737d1",
+    "compare334/matrix1/dynamic/inputs.json": "d2eadbdb715b4a2348a1bb824d2032055f51fdab0981f1a63d4588263b120d94",
+    "compare334/matrix1/dynamic/match/report.json": "27de85f7673c8abb6c4ed443c3507179a9d730ff0003a7631f1271dd38ea6448",
+    "compare334/matrix1/dynamic/match/samples.jsonl": "cc8c43f6abfd813b6dd84431333e65af57d3ba33dacf3c74a2ca20476d9b5e12",
+    "compare334/matrix1/dynamic/snapshot/report.json": "47425b2dabbed97b3c299d9dd81670d8c87c6bc870964aa0b74f55e4dc175bca",
+    "compare334/matrix1/dynamic/snapshot/samples.jsonl": "29ce1b1ca9ed33e5c1cdde30a46bf4385a09e9e910d203ef3e877b9a3495b628",
+    "compare334/matrix1/native/report.json": "17c95fba6252c59ebd040744cf291afaad8b817be50468203c817b2218b113a3",
+    "compare334/matrix1/plain/report.json": "bb8640a0259736095dba190e482c46ace2c6088e1098d24eb08cd6a39eed4cf2",
+    "compare334/matrix1/static/direct/report.json": "85355af40f2dba174ed8c6d761f88acac6f6700068a3536b8be8faaa400fa5bd",
+    "compare334/matrix1/static/direct/samples.jsonl": "309692fa2dad5891c56f06f92cbaf4e984b4d667ab265ed97262391a3fb1e448",
+    "compare334/matrix1/static/flags/report.json": "3cfdb83d1b4b764061ed7bf36bd5db3d3517e8ce4b0a88e5faf4493ac2ab297c",
+    "compare334/matrix1/static/flags/samples.jsonl": "73a68645f2b9f85571e7c4964efb482b8538c9acb956267cae7d976ee5e78ff1",
+    "compare334/matrix1/static/flags_text/report.json": "8f08b939caea98d190e42ec5208b45ca5a59df03914e1c55a162e2c5b40d1463",
+    "compare334/matrix1/static/flags_text/samples.jsonl": "07ab759e15c2682e8d8d7300c8a98d058309b06376640ef5c799730093f0e5b5",
+    "compare334/matrix1/static/inputs.json": "f14815a54d751b2033acabad3b39ce7da8eaa84ab536de70cc0d39f6900a4976",
+    "compare334/matrix1/static/match/report.json": "5cc6119100aaaf672be2e0ca27d2339c91c8555f76dc1762a74d4d128a8b0682",
+    "compare334/matrix1/static/match/samples.jsonl": "698a561c0193945ae3348bfe684241283652b859a54d3c92084a46cbe3a75844",
+    "compare334/matrix1/static/snapshot/report.json": "daa048bb64ad67dce3681f1886f0696f63b8eac503087265eabae3ea02ce29fc",
+    "compare334/matrix1/static/snapshot/samples.jsonl": "67c56ea0e117c6928b1611e8635f5a1a820c49192a49fd69135d269b2cbc0be0",
+    "compare334/module1/report.json": "e109a4925316de65a3904d9b550cdb7ed00b29557c671af156efc11084932a24",
+    "compare334/run1.log": "fdac0edb4844acb5d901d0d4bfde751b8244bc1984db6370d1128836dfe6f543"
+  }
+}

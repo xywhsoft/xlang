@@ -84,15 +84,38 @@ func measureFlags(xhttp.QueryParams input, bool native, bool copyFields, int cou
     println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
 end
 
+func measureMatch(xhttp.QueryParams input, bool native, int count)
+    auto before = heap()
+    auto start = now()
+    if native then
+        assert reference(input, false, c_size(count))
+    else
+        for i in range(count)
+            assert input.matchesAt(0, "fruit", "apple")
+            assert input.matchesAt(1, "flag")
+            assert input.matchesAt(2, "tag", "")
+            assert input.matchesAt(3, "fruit", "pear")
+            assert input.length == 4
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
 func main(...) as int
     auto args = os.args()
     assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
     bool flags = args[3] == "flags" or args[3] == "flags_text"
-    assert flags or args[3] == "direct" or args[3] == "snapshot"
+    bool matchFields = args[3] == "match"
+    assert matchFields or flags or args[3] == "direct" or args[3] == "snapshot"
     auto input = xhttp.QueryParams.parse("fruit=apple&flag&tag=&fruit=pear")
     bool native = args[1] == "c"
     bool snapshot = args[3] == "snapshot"
-    if flags then
+    if matchFields then
+        measureMatch(input, native, 1)
+        measureMatch(input, native, int(args[2]))
+    elseif flags then
         bool copyFields = args[3] == "flags_text"
         measureFlags(input, native, copyFields, 1)
         measureFlags(input, native, copyFields, int(args[2]))

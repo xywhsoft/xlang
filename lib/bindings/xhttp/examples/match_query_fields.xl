@@ -1,0 +1,16 @@
+// xl run lib/bindings/xhttp/examples/match_query_fields.xl
+// 预期输出 true false true 和 true true。按位置比较解码后的键值，保留重复项。
+import xhttp
+
+func main(...) as int
+    auto query = xhttp.QueryParams.parse("compact&format=&tag=hot+pot&tag=%E8%8C%B6&raw=%00%FF")
+    try
+        // compact 没有等号，format= 有一个长度为零的值。
+        println(query.matchesAt(0, "compact"), query.matchesAt(1, "format"), query.matchesAt(1, "format", ""))
+        assert query.matchesAt(4, b"raw", b"\x00\xff")
+        println(query.matchesAt(2, "tag", "hot pot"), query.matchesAt(3, "tag", "茶"))
+    finally
+        query.close()
+    end
+    return 0
+end

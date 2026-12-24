@@ -36,6 +36,12 @@
 
 ## 预检、解析器重配与响应快照
 
+[按位置匹配](examples/match_query_fields.xl)在调用期间直接比较已解码的名称和值，不创建返回字符串。下标从 0 开始。
+
+- `q.matchesAt(i, "flag")` 只匹配没有等号的 `flag`。`q.matchesAt(i, "flag", "")` 只匹配 `flag=`。名称和值均区分大小写。
+- 文本形式要求该位置的名称和值都是有效的 UTF-8，格式错误抛出 `ValueError`。比较任意字节可以用 `q.matchesAt(i, b"raw", b"\x00\xff")`，无等号时也可以只传字节名称。
+- 两种形式在下标越界时都抛出 `IndexError`。重复键按当前位置判断。只关心任一位置是否存在该键时可以用 `q.has(name)`。
+
 [只读需要的字段](examples/query_fields.xl)演示按下标筛选无等号项。保留旧包的 `query.length`、`nameAt(i)`、`hasValueAt(i)` 和 `valueAt(i)`。指定下标必须在 0 到 `length - 1` 之间，越界抛出 `IndexError`。名称和值分别校验 UTF-8，只有实际读取的字段会复制。检查是否有等号不会解码或复制键值。Windows 下对四个参数计数，读取两个文本字段会产生 7 次 XRT 分配，只读 `hasValueAt` 无分配。读取期间如需修改容器，先创建一份快照。
 
 `query.toString()` 与 `query.build()` 都返回序列化参数，`url.toString()` 与 `url.text()` 都返回原始 URL。旧代码里的 `string(query)`、`string(url)` 改用这些显式方法。需要单个参数对象时将 `query[i]` 改为 `xhttp.QueryParam.read(query, i)`。
