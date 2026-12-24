@@ -1,0 +1,58 @@
+import "xhttp-client" as client
+from "fixtures/http_peer.xl" import answer, waitStopped
+
+// 对端一次写出两条消息。处理第一条后暂停订阅，给消费者留出处理时间。
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto http = client.HttpClient.open(engine)
+    try
+        auto config = client.SseSession.defaults()
+        config.MaxReconnects = c_size(0)
+        auto paused = sem(0, 1)
+        auto second = sem(0, 1)
+        auto closed = sem(0, 1)
+        string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/tasks"
+        auto session = client.SseSession.connect(http, url, config, func(client.SseControl control, client.SseMessageView message) as bool
+            if message.data() == b"start" then
+                control.pause()
+                assert paused.post()
+            else
+                assert message.data() == b"finish"
+                assert second.post()
+                control.stop()
+            end
+            return true
+        end, null, null, null, null, func(client.SseControl control, c_uint reason, client.SseErrorView? error)
+            assert closed.post()
+        end)
+        try
+            auto peer = listener.accept(10000)
+            try
+                answer(peer, "GET", b"/tasks", b"", b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\ndata: start\n\ndata: finish\n\n")
+                assert paused.waitTimeout(10000)
+                assert session.paused and not second.tryWait()
+
+                // 只在主线程持有会话。回调返回后不要保留 control 或 message。
+                session.resume()
+                assert second.waitTimeout(10000) and closed.waitTimeout(10000)
+                session.raiseCause()
+                auto info = session.info()
+                assert info.Messages == uint64(2) and info.Reconnects == c_size(0)
+                println("resumed", info.Messages)
+            finally
+                peer.close()
+            end
+        finally
+            session.close()
+        end
+        waitStopped(http)
+    finally
+        http.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

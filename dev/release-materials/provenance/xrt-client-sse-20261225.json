@@ -1,0 +1,76 @@
+{
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {
+    "lib/bindings/xhttp-client/examples/pause_sse.xl": "786783033ceeb1f93532181b16f92789d4e7f2a62147a58197d863ef452bd157",
+    "lib/bindings/xhttp-client/examples/reconnect_sse.xl": "e2fc808195e673d492d118b8728dc58b70545db3180c83a92c31c87eda12571a",
+    "lib/bindings/xhttp-client/examples/fixtures/http_peer.xl": "c37644fb940bddd879893f5118254b8709f2a765ac3d63dfbcfb97b7ec70a476",
+    "lib/bindings/xhttp-client/test/sse_contract.xl": "63e1086dbdb4f7d7177403059750f62d375ba41af845631989233021aa535591",
+    "lib/bindings/xhttp-client/README.md": "136a877ba674aa6b35cc65a7f27bea01bd022dcddd2d2a61c2beb77bbd556bb9",
+    "tools/check_xhttp_client.py": "7e29d03265336a57a70f4d7d971e68c3a104f2f5dd0bc2db315b9c86a5e72905",
+    "dev/extlibs/portable.lock.json": "d3d7aa8f54b2e6f2a554d5bb29d7f286253c345f34f586b3bc966667070d0990"
+  },
+  "windows": {
+    "compilerSha256": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+    "toolchain": {
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "15c9bb91f1357d788da331f7a81f1a6e895b3ea07abe258005c1cf41b9678b0b"
+    },
+    "cases": {
+      "pause_sse": "resumed 2",
+      "reconnect_sse": "reconnects 1 status 204",
+      "sse_contract": "xhttp-client SSE reconnect, pause and callback lifetimes passed",
+      "sse_failures": "xhttp-client SSE callback errors, cancellation and allocation rollback passed",
+      "reuse_connection": "requests 2 opened 1 reused 1",
+      "follow_redirect": "redirects 1 here",
+      "send_binary_methods": "POST PATCH PUT 3",
+      "receive_sse_over_loopback": "reading 21.5 7"
+    },
+    "modes": {
+      "auto": {
+        "jit": 8,
+        "standalone": 8
+      },
+      "dynamic": {
+        "jit": 8,
+        "standalone": 8
+      },
+      "static": {
+        "jit": 8,
+        "standalone": 8
+      },
+      "source": {
+        "jit": 8,
+        "standalone": 8
+      }
+    },
+    "standaloneRepeats": 120,
+    "staticContractJitRepeats": 12,
+    "tools": 54
+  },
+  "catalog": {
+    "packages": 25,
+    "programs": 853,
+    "support": 12,
+    "httpClientPrograms": 19
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "sse348/cases.json": "869c693310ed19536375729dc1f91c7699e9fc205d83d5166877c2c8b42282db",
+    "sse348/matrix.py": "189631ee868c2cc37b3cfba87d711b816040b91236a65289277376be3585e45f",
+    "sse348/tests2.err": "22e871894938196167c1aacbefb4b37ff8972764fb6605c234573ae9a48fa27c",
+    "sse348/native1.err": "ca65d263c52b0cbdff400e15819bbe7f138b428ec84fa56741f323efede4308b",
+    "sse348/trace1.log": "365321c860140bb0bc25456c003a46363df72cf062b8f7aedbc6e0f20b1952f0",
+    "sse348/debug-sse/sse_contract.xl": "91a0a64ad1be235e772e58c8c0b5aa893ca3daac30d58299f421cafdb859dd32",
+    "sse348/repro1.log": "7b34b303e2fe923be4dec75a1e45bafe8969c3684e3783b2b1a23b87a1d3acab",
+    "sse348/repro2.log": "917356002a137f9d95682cf4031e4b590d1bb9193268833a5d570c72351a17c4",
+    "sse348/native2/report.json": "e1d9882b6091bbe1255c182d37ec825690f60ae9df1c39a0a787d7c939c45746",
+    "sse348/plain2/report.json": "e9757281640333ef8bffb717bca56de948f0665d3e6b9e78b8d5c19156818353",
+    "sse348/soak.py": "369629ca2335c6a78156f912cef31ad19b79391d5032f79d77e1b60c57ddf6a4",
+    "sse348/soak-record.jsonl": "3c6d5a17f0c55b5c9a59bb86ad853a21be315a44b2f3c8c4d02cb793c23dc7a2",
+    "sse348/soak1.log": "cb937518125f006318073dabf482520b16a536383d2c5770b14af043a1e97272",
+    "sse348/kit1/kit/report.json": "989a3ee9515c8bb6984c2e099e5fa11931163d2e4f2c912724fce5847c2fc03d",
+    "sse348/pack.py": "7df5a13d2444202186982ff0937b0bcedb639c9b3a3a70cfeae1e20a5e240416",
+    "sse348/repro.py": "1a53b712c1afba59dae513af0963caf4a75a943c115f653eb2cd76c40a8bcb06"
+  },
+  "scope": "Windows SSE callback timing, pause and reconnect. Original static JIT contract failed twice in five repeats. Counts advance after callback acceptance. Check accepted messages at callback entry and after close. Compiled and ran six examples and two contracts in four modes. No ABI changes. Linux verification pending."
+}

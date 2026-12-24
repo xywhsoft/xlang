@@ -30,6 +30,19 @@
 
 第六个例子使用直接 Call 接收分块正文，输出 `streamed 9 hello sse`。第七个提交请求后再生成正文，输出 `uploaded 7`。第八个在 HTTP 101 后取得 TCP 流，读取和响应头一起收到的三字节协议数据，输出 `buffered 3`。第九个直接提交固定长度的二进制 POST，输出 `accepted 202`。
 
+## SSE 暂停和断线重连
+
+两个范例都监听临时回环端口。用配套 SDK 的命令行从 SDK 根目录运行。
+
+```sh
+./xl run extlibs/xhttp-client/examples/pause_sse.xl
+./xl run extlibs/xhttp-client/examples/reconnect_sse.xl
+```
+
+[暂停与恢复](examples/pause_sse.xl)让服务端一次发来两条消息。第一条到达时在回调里调用 `control.pause()`，再通知主线程。主线程确认第二条尚未送达后调用 `session.resume()`。收到第二条后停止订阅，输出 `resumed 2`。跨线程只传递通知，回调参数留在回调内使用。消息计数在回调成功返回后更新。主线程收到通知时，计数可能还没有增加。
+
+[断线重连](examples/reconnect_sse.xl)让服务端发出编号 42 的事件并断开。客户端将服务端建议的 5 毫秒重试间隔调整到配置下限 20 毫秒。第二次请求到达时，服务端核对 `Last-Event-ID: 42`，返回 HTTP 204 结束订阅。输出 `reconnects 1 status 204`。
+
 ## 连接池、重定向与客户端配置
 
 下列程序各自独立运行。前三个在本机动态端口验证真实的请求和响应。[测试对端](examples/fixtures/http_peer.xl)负责解析请求并按字节核对正文。最后一个只检查配置。

@@ -64,6 +64,8 @@ func verifyReconnect(client.HttpClient http, TcpListener listener, string url)
     auto request = xhttp.HttpRequest.open("GET", url)
     assert request.addHeader(b"x-example", b"clone"), "request.addHeader(b'x-example', b'clone')"
     auto temporary = client.SseSession.connectRequest(http, request, config, func(client.SseControl control, client.SseMessageView message) as bool
+        // XRT 在消息回调成功返回后才累计本条消息。这里仅计算此前已接受的消息。
+        assert control.info().Messages == uint64(observed.messages)
         observed.messages += 1
         assert message.lastEventId() == b"7", "message.lastEventId() == b'7'"
         if observed.messages == 1 then
@@ -112,7 +114,8 @@ func verifyReconnect(client.HttpClient http, TcpListener listener, string url)
             sendSse(first, eventHead)
             sendSse(first, b"id: 7\nevent: reading\ndata: one\n\n: heartbeat\nretry: 5\ndata: two\n\n")
             assert firstMessage.waitTimeout(5000), "firstMessage.waitTimeout(5000)"
-            assert session.paused and session.info().Messages == uint64(1), "session.paused and session.info().Messages == uint64(1)"
+            // 通知可能先于第一条回调返回。暂停标志已生效，计数仍可能是 0。
+            assert session.paused, "session.paused"
             assert not secondMessage.tryWait(), "not secondMessage.tryWait()"
             session.resume()
             assert secondMessage.waitTimeout(5000), "secondMessage.waitTimeout(5000)"

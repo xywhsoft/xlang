@@ -1,0 +1,56 @@
+import "xhttp-client" as client
+from "fixtures/http_peer.xl" import answer, waitStopped
+
+// 第一条连接传递事件编号。重连请求带回该编号后，对端用 HTTP 204 结束订阅。
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto http = client.HttpClient.open(engine)
+    try
+        auto config = client.SseSession.defaults()
+        config.MaxReconnects = c_size(1)
+        config.RetryMin = uint64(20)
+        config.RetryMax = uint64(100)
+        auto closed = sem(0, 1)
+        string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/updates"
+        auto session = client.SseSession.connect(http, url, config, func(client.SseControl control, client.SseMessageView message) as bool
+            assert message.lastEventId() == b"42" and message.data() == b"saved"
+            return true
+        end, null, null, null, func(client.SseControl control, c_size attempt, uint64 delay, client.SseErrorView? error)
+            // 对端建议 5 毫秒。客户端采用配置允许的最短间隔。
+            assert attempt == c_size(1) and delay == uint64(20)
+        end, func(client.SseControl control, c_uint reason, client.SseErrorView? error)
+            assert closed.post()
+        end)
+        try
+            auto first = listener.accept(10000)
+            try
+                answer(first, "GET", b"/updates", b"", b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\nretry: 5\nid: 42\ndata: saved\n\n")
+            finally
+                first.close()
+            end
+            auto next = listener.accept(10000)
+            try
+                answer(next, "GET", b"/updates", b"", b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n", b"42")
+            finally
+                next.close()
+            end
+            assert closed.waitTimeout(10000)
+            session.raiseCause()
+            auto info = session.info()
+            assert info.Messages == uint64(1) and info.Reconnects == c_size(1)
+            assert info.Status == c_ushort(204) and info.Retry == uint64(5)
+            println("reconnects", info.Reconnects, "status", info.Status)
+        finally
+            session.close()
+        end
+        waitStopped(http)
+    finally
+        http.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

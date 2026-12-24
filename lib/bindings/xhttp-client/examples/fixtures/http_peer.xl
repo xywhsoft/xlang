@@ -2,7 +2,7 @@ import xhttp
 import "xhttp-client" as client
 
 // 演示用的本地对端。只处理一个小请求，按实际分片解析，逐字节核对正文。
-export func answer(TcpStream peer, string method, bytes target, bytes payload, bytes reply)
+export func answer(TcpStream peer, string method, bytes target, bytes payload, bytes reply, bytes? lastEventId=null)
     auto parser = xhttp.Http1ServerExchange.open()
     try
         for attempt in range(64)
@@ -16,6 +16,9 @@ export func answer(TcpStream peer, string method, bytes target, bytes payload, b
                 try
                     assert request.method() == method and request.target() == target
                     assert (request.body() ?? b"") == payload
+                    if lastEventId != null then
+                        assert (request.header("last-event-id") ?? b"") == lastEventId
+                    end
                 finally
                     request.close()
                 end
