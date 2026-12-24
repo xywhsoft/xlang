@@ -103,16 +103,68 @@ func measureMatch(xhttp.QueryParams input, bool native, int count)
     println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
 end
 
+// All three paths keep the same independent snapshot and check four fields.
+func measureCopy(xhttp.QueryParams input, bool native, bool cursor, bool matchCopy, int count)
+    auto before = heap()
+    auto start = now()
+    if native then
+        assert reference(input, true, c_size(count))
+    elseif cursor then
+        for i in range(count)
+            auto fields = xhttp.QueryParamsIter(input)
+            int index = 0
+            while true
+                auto state, name, value = fields.nextText()
+                if name == null then break end
+                check(index, name, value)
+                index += 1
+            end
+            assert index == 4
+            fields.close()
+        end
+    else
+        for i in range(count)
+            auto copy = input.clone()
+            if matchCopy then
+                assert copy.matchesAt(0, "fruit", "apple")
+                assert copy.matchesAt(1, "flag")
+                assert copy.matchesAt(2, "tag", "")
+                assert copy.matchesAt(3, "fruit", "pear")
+                assert copy.length == 4
+            else
+                int index = 0
+                while true
+                    auto state, name, value = copy.textAt(c_size(index))
+                    if name == null then break end
+                    check(index, name, value)
+                    index += 1
+                end
+                assert index == 4
+            end
+            copy.close()
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
 func main(...) as int
     auto args = os.args()
     assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
     bool flags = args[3] == "flags" or args[3] == "flags_text"
     bool matchFields = args[3] == "match"
-    assert matchFields or flags or args[3] == "direct" or args[3] == "snapshot"
+    bool cursor = args[3] == "snapshot_cursor"
+    bool matchCopy = args[3] == "snapshot_match"
+    bool copy = cursor or matchCopy or args[3] == "snapshot_text"
+    assert copy or matchFields or flags or args[3] == "direct" or args[3] == "snapshot"
     auto input = xhttp.QueryParams.parse("fruit=apple&flag&tag=&fruit=pear")
     bool native = args[1] == "c"
     bool snapshot = args[3] == "snapshot"
-    if matchFields then
+    if copy then
+        measureCopy(input, native, cursor, matchCopy, 1)
+        measureCopy(input, native, cursor, matchCopy, int(args[2]))
+    elseif matchFields then
         measureMatch(input, native, 1)
         measureMatch(input, native, int(args[2]))
     elseif flags then

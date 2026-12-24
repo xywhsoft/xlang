@@ -48,6 +48,10 @@
 
 [查询参数快照](examples/query_snapshot.xl)保留原顺序和重复键。旧包的 `for field in query` 改为 `for field in xhttp.QueryParamsIter(query)`。快照深复制一次，原容器随后可以改写或关闭。迭代器有自己的游标，提前跳出后再次遍历会从下一项继续，随机读取 `entries.at(index)` 不影响游标。需要及时释放快照时采用示例中的 `try` 和 `finally`。
 
+[交替读取文本和二进制参数](examples/query_mixed_fields.xl)用同一个快照处理标题、二进制内容和开关。`entries.nextText()` 与 `entries.nextBytes()` 均返回状态、可空的名称和可空的值。读到一项时状态是 `XQUERY_NEXT_ITEM`。没有等号时值为 `null`，空值和空名称仍有长度为零的内容。读完后返回 `XQUERY_NEXT_END` 和两个 `null`。两种读法与 `for` 共用游标，`at(index)` 不移动游标。
+
+文本解码失败会抛出 `ValueError`。游标留在原处，可以用 `nextBytes()` 读取这一项的解码字节。两种方法均复制字段，关闭快照后仍可使用。它们省去了每次创建 `QueryParam` 对象的步骤。若只需与已知键值比较，使用 `query.matchesAt`。需要与原容器隔离时可先 `clone()`，在副本上调用 `matchesAt`，最后关闭副本。
+
 旧包按索引返回对象的调用改用 `xhttp.QueryParam.read(query, index)`。返回值保留 `name`、`value` 和 `hasValue`，下标越界抛出 `IndexError`。无等号的 `flag` 对应空引用，带等号的 `tag=` 对应空字符串。只读一项也可以用 `query.textAt(c_size(index))` 直接取得状态、名称和可空值。文本接口要求 UTF-8，遇到任意字节请用 `query.at` 保留原始内容。两种读取方式都会复制返回的字段。
 
 `tools/check_xhttp_query_bench.py` 分别比较直接读取和创建快照后读取四项的代价。两组 C 对照均在借用期内校验字段，快照组也执行一次克隆和释放。xlang 返回的字符串可以在快照关闭后继续使用。

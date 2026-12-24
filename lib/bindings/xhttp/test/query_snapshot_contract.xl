@@ -172,7 +172,69 @@ func checkMatches()
     end
 end
 
+func checkMixedCursor()
+    auto q = xhttp.QueryParams.parse("title=hot+tea&flag&tag=&bad=%00%ff&%ff=x&=blank&final=A%00B")
+    auto fields = xhttp.QueryParamsIter(q)
+    q.clear()
+    q.close()
+    auto first, title, text = fields.nextText()
+    assert first == xhttp.XQUERY_NEXT_ITEM
+    assert fields.count == 7 and fields.at(2).hasValue
+    auto second, flag, absent = fields.nextBytes()
+    assert second == xhttp.XQUERY_NEXT_ITEM and (flag ?? b"") == b"flag" and absent == null
+    auto third, tag, empty = fields.nextText()
+    assert third == xhttp.XQUERY_NEXT_ITEM and (tag ?? "") == "tag" and (empty ?? "-") == ""
+    int errors = 0
+    for i in range(2)
+        try
+            fields.nextText()
+        catch ValueError
+            errors += 1
+        end
+    end
+    assert errors == 2
+    auto fourth, bad, raw = fields.nextBytes()
+    assert fourth == xhttp.XQUERY_NEXT_ITEM and (bad ?? b"") == b"bad"
+    try
+        fields.nextText()
+    catch ValueError
+        errors += 1
+    end
+    assert errors == 3
+    auto fifth, key, val = fields.nextBytes()
+    assert fifth == xhttp.XQUERY_NEXT_ITEM and (key ?? b"") == b"\xff" and (val ?? b"") == b"x"
+    for field in fields
+        assert field.name == "" and (field.value ?? "") == "blank"
+        break
+    end
+    auto last, name, data = fields.nextText()
+    assert last == xhttp.XQUERY_NEXT_ITEM and (name ?? "") == "final" and (data ?? "") == "A\0B"
+    auto done, n, v = fields.nextText()
+    assert done == xhttp.XQUERY_NEXT_END and n == null and v == null
+    auto endState, k, b = fields.nextBytes()
+    assert endState == xhttp.XQUERY_NEXT_END and k == null and b == null
+    for field in fields
+        throw RuntimeError "Cursor restarted after byte read"
+    end
+    fields.close()
+    assert (title ?? "") == "title" and (text ?? "") == "hot tea"
+    assert (raw ?? b"") == b"\x00\xff"
+    int closed = 0
+    try
+        fields.nextText()
+    catch Error
+        closed += 1
+    end
+    try
+        fields.nextBytes()
+    catch Error
+        closed += 1
+    end
+    assert closed == 2
+end
+
 func main(...) as int
+    checkMixedCursor()
     checkMatches()
     checkLifetime()
     checkBounds()

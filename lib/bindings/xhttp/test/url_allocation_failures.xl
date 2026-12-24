@@ -60,6 +60,42 @@ func check(func() workload)
     assert(after.DoubleFreeCount == before.DoubleFreeCount and after.InvalidFreeCount == before.InvalidFreeCount)
 end
 
+func checkQueryCursor(xhttp.QueryParams query, bool raw)
+    for budget in range(32)
+        auto cursor = xhttp.QueryParamsIter(query)
+        try
+            bool rejected = false
+            bool injected = false
+            assert failAfter(uint64(budget))
+            try
+                if raw then
+                    auto state, key, value = cursor.nextBytes()
+                    assert state == xhttp.XQUERY_NEXT_ITEM
+                else
+                    auto state, key, value = cursor.nextText()
+                    assert state == xhttp.XQUERY_NEXT_ITEM
+                end
+            catch Error
+                rejected = true
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            assert rejected == injected
+            auto state, key, value = cursor.nextText()
+            assert state == xhttp.XQUERY_NEXT_ITEM and (key ?? "") == "tag"
+            if not injected then
+                assert budget > 0 and (value ?? "") == "hot pot"
+                return
+            end
+            assert (value ?? "") == "tea"
+        finally
+            cursor.close()
+        end
+    end
+    throw RuntimeError "Query field copy did not complete"
+end
+
 func checkQueryParams()
     check(func()
         auto parsed = xhttp.QueryParams.parse("tag=tea&tag=hot+pot&flag&empty=")
@@ -96,6 +132,8 @@ func checkQueryParams()
             clearFailure()
         end
         assert(not unexpected)
+        checkQueryCursor(query, false)
+        checkQueryCursor(query, true)
         // A failed conversion must leave the next item available for retry.
         auto snap = xhttp.QueryParamsIter(query)
         bool failed = false

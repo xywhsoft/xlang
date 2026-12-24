@@ -101,6 +101,19 @@ export class QueryParamsIter
         return QueryParam.read(self.snapshot, index)
     end
 
+    // A conversion failure leaves the same field available for a byte read.
+    func nextText() as (c_int, string?, string?)
+        auto state, name, value = self.snapshot.textAt(c_size(self.index))
+        if state == XQUERY_NEXT_ITEM then self.index += 1 end
+        return state, name, value
+    end
+
+    func nextBytes() as (c_int, bytes?, bytes?)
+        auto state, name, value = self.snapshot.at(c_size(self.index))
+        if state == XQUERY_NEXT_ITEM then self.index += 1 end
+        return state, name, value
+    end
+
     func __iter__() as QueryParamsIter
         return self
     end

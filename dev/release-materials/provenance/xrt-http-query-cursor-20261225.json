@@ -1,0 +1,245 @@
+{
+  "scope": "Windows x64. Independent HTTP query snapshots, paired C and xlang benchmarks and language server probes. Linux pending.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {
+    "lib/bindings/xhttp/src/query_params.xl": "b1d7e04c26d50eb2fd890c4333b8b37fe65e6dcf3308516d3bc5bf9e3b4fcbc6",
+    "lib/bindings/xhttp/examples/query_mixed_fields.xl": "20c6a84fa04b4222bedf5422fca6e03182b0d5f62dfa04b031febc430cadc7cd",
+    "lib/bindings/xhttp/test/query_snapshot_contract.xl": "46121c013ce9b1b061648875b1a2e7e0dd5a3e50ac7023ed940448da4646069b",
+    "lib/bindings/xhttp/test/url_allocation_failures.xl": "b6532a0b18783ed51da7775e9d035928fb77a4d6df15fc04c8e596b3326bbe75",
+    "lib/bindings/xhttp/bench/query.xl": "4f6d3571791e9d54294049e7760be1cbb0fd20cac944b648d78164da8e5c29ce",
+    "lib/bindings/xhttp/README.md": "75ff95e2a3bac46dda655a5ce03ff77f51c16dfeba0a456adf8bf158a3a495f1",
+    "tools/check_xhttp_query_bench.py": "f51083519a34a25e41fc2cb7195e5284fe92bc238a3b0df8ed2b0f7ac8142398",
+    "tools/check_xhttp_url.py": "2ad6d1f06a7df84dfa639ba1857b22e4fd95ce83ddc797a9d80ecdefbe6a494d",
+    "tools/check_xrt_bench.py": "54d2b57fb392e13251cb2ad7254c7aaff2f711684585729d6d8ba279d552bf8b",
+    "dev/extlibs/portable.lock.json": "a055a46d30929f25e7ecf80f7dc09dec2e57fa6ae422af522666718a17105ee4"
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "query375/audit1.json": "58a692fae88d20a0e51cd34cf2c0a02c8764b36641c5c8b65f82fff209509ab5",
+    "query375/tools2.log": "5b5d5c3e7a7f97a7fb88abd27ae7e83a7ee16e1591ad21164e3b4485ad3d192e",
+    "query375/build3/build.json": "2a6c0a84fb63a90d221582d8a94f519a309050ff240b6ce9f7fed319215748b9",
+    "query375/matrix1/plain/report.json": "2bc81e2f9b4cda447dbd64bdacf80fd25907b0005e7ca0ac1da14baf2b23ec9c",
+    "query375/matrix2/clean/report.json": "97ce5d3d5053d19fee11a22995a0d5be6a732e7cb9347576e0d20bf012d2ec46",
+    "query375/matrix.py": "8a4de96c6a51c13128808916613ffd612c01d53658b907b444bceb2112391dff",
+    "query375/shared1/report.json": "5cb602dd67d190126403c98d67ded9e3b18feec1ed291f2b2221fc9468afe0cb",
+    "query375/bench3/report.json": "ddc9eeacdce3688b2a1d45954ef86932db27aa4e99f743c77fe99c14b2e91540",
+    "query375/probe1/probe.xl": "83bc25ca3b2976b53f8187b7f424282de50eb1dbcf80ff31275ef05999517d2a",
+    "query375/probe1.log": "6264bdd33fd016d5ac539dd34395e44d56f7188e8ee07a2eae13edde0615d635",
+    "query375/catalog2/generation-report.json": "264ca5e98fdf567cfa694bf564753c395f64213b407d6f642f6d2c66dc23137d",
+    "query375/checkcat2.log": "0fc1cc75b35d3cb7dfe29cd7d6bc98f68c717e48b6838509a2de454ae586cf13",
+    "query375/lsp1/report.json": "d014a5f26eddd8c075031adebbb0c4d2757fc47553a4ee841fc23f2314f61943",
+    "query375/lsp.py": "433f610d2409b24b46311802fb7110512bb856bdabf9cdada9120c2c7c9eae1a",
+    "query375/bench3/xhttp/dynamic/direct/samples.jsonl": "93ff096afd8cee4b2738ce634988f9e23c128174ce4356f506b20eb31999309d",
+    "query375/bench3/xhttp/dynamic/match/samples.jsonl": "c1c84c182dac74edea34fcd019652fbeb1ab7181198bb04fbb2edc3ddaca778e",
+    "query375/bench3/xhttp/dynamic/snapshot/samples.jsonl": "8c9541005984a255b46d3d33fbd5be47e2236f45c209d9a2c0bd3cf3c08b5b7c",
+    "query375/bench3/xhttp/dynamic/snapshot_cursor/samples.jsonl": "d532232c60dfadfd5ffd0b77cc72fd7aca3f67e979f8ad768b1b3445d55e3050",
+    "query375/bench3/xhttp/dynamic/snapshot_match/samples.jsonl": "8d65c77a239ef55a600232f1372ba54c966d129eb8774d1a69e8a170418e3af5",
+    "query375/bench3/xhttp/dynamic/snapshot_text/samples.jsonl": "b1ed59d3564089fd269f9c8404286c0aadd26e3eb6e1d1579ef2cd2b6c2d2f20",
+    "query375/bench3/xhttp/static/direct/samples.jsonl": "3432898fc51607cca2756150851cff6963439392aa1f296a7ff443616fa6c3dc",
+    "query375/bench3/xhttp/static/match/samples.jsonl": "0bc731417ed48e0e090bcdde6f0ab59abaa620d4b94788bf88556e33fd01920b",
+    "query375/bench3/xhttp/static/snapshot/samples.jsonl": "6aa021e16de2354314e31780abeb6562e933ee09b8a7a304609677ea6f0a4908",
+    "query375/bench3/xhttp/static/snapshot_cursor/samples.jsonl": "b53041c722c933bb55bbef65ff0bd9fb61db51ea7f65df7fd9bed81c6509337e",
+    "query375/bench3/xhttp/static/snapshot_match/samples.jsonl": "61b64b2805271ee878036ed76494b9901c7bbb5b4c47dd2234961313d2897d17",
+    "query375/bench3/xhttp/static/snapshot_text/samples.jsonl": "abad2e893a70630a930657dab33d2c788ddcc61430d5855493a50ff77eea15e2"
+  },
+  "sdkSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+  "toolchain": {
+    "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+    "xlc.dll": "e8e4b8aafa8375ee698d9affb475bc080b8ac54ffbf6caae40a03593cd3e74f5",
+    "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+    "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6"
+  },
+  "providerSha256": {
+    "static": "1d2a7a0618197bab15bdcd064893c2fdbb576f2f4f36bb2151057b280de2d056",
+    "dynamic": "c7192d7247496f2d1a6bf69064db7dd11f396bf49b3fe61d972b09b85eb30660"
+  },
+  "packageSha256": "f184df6238bf43525794b65fdff6a257c9b813a71fd3c0eb4efe8aae9d47994c",
+  "testRuns": {
+    "jit": 32,
+    "standalone": 32
+  },
+  "sharedConsumerCalls": 4,
+  "physicalUnloads": 2,
+  "outputs": {
+    "query_snapshot_contract": "xhttp query snapshot checks passed",
+    "query_params_contract": "xhttp query parameter checks passed",
+    "url_allocation_failures": "xhttp allocation failure checks passed",
+    "query_fields": "compact\nreverse\nformat=[]",
+    "query_snapshot": "fruit=apple\nflag\ntag=\nfruit=pear",
+    "query_mixed_fields": "hot tea\ndata bytes 2\npreview false",
+    "match_query_fields": "true false true\ntrue true",
+    "repeated_query_params": "hot pot\ntag=tea&tag=hot+pot&flag&empty=&page=2"
+  },
+  "toolTests": 214,
+  "editor": {
+    "catalog": {
+      "status": "passed",
+      "catalogSha256": "8fa65a040bd60b88b3b7bcc5b73e8ae9bbf23caaf8285f1cb6530eaf7beb23b3",
+      "sourceIndexSha256": "a17599ea5a069aaef9f807c61ca2d27d30d33770b485c694430780e3addfd43c",
+      "preservedNonExtensionEntries": 6188,
+      "publicPackages": 25,
+      "excludedPrivate": [],
+      "extensionEntries": 16109,
+      "addedEntries": 2,
+      "removedEntries": 0,
+      "documents": 42,
+      "availableSources": 255,
+      "extensionExporterSha256": "de00f1f5a2a0b668ce30aaa0c55aa256311ec1e424a0aa3f05ad6dd67ea84be6",
+      "inputsUnchanged": true
+    },
+    "calls": {
+      "nextText": {
+        "example": "混合查询字段.xl",
+        "sourceSha256": "20c6a84fa04b4222bedf5422fca6e03182b0d5f62dfa04b031febc430cadc7cd",
+        "catalogId": "extension:xhttp.QueryParamsIter.nextText:cd0ff9a32c85aa7e",
+        "symbol": "xhttp.QueryParamsIter.nextText",
+        "definition": "release/win_x64/extlibs/xhttp/src/query_params.xl",
+        "line": 105,
+        "signature": "fields.nextText() as (c_int, string?, string?)",
+        "completion": "func() as (c_int,string?,string?)",
+        "transcriptSha256": "1b8aa5c15a683bec899e2b52118307ae8c1b7b6f7296eaa369918fc8285bac36"
+      },
+      "nextBytes": {
+        "example": "混合查询字段.xl",
+        "sourceSha256": "20c6a84fa04b4222bedf5422fca6e03182b0d5f62dfa04b031febc430cadc7cd",
+        "catalogId": "extension:xhttp.QueryParamsIter.nextBytes:28da696f0c62b15e",
+        "symbol": "xhttp.QueryParamsIter.nextBytes",
+        "definition": "release/win_x64/extlibs/xhttp/src/query_params.xl",
+        "line": 111,
+        "signature": "fields.nextBytes() as (c_int, bytes?, bytes?)",
+        "completion": "func() as (c_int,bytes?,bytes?)",
+        "transcriptSha256": "f04b83d250642d1c42451975170f766fcda0db3e7eb8bf304909c175ae16f6a7"
+      }
+    }
+  },
+  "pairs": 7,
+  "warm": 256,
+  "processes": 168,
+  "units": "Warm C, xlang pairs. Each pair contains the median microseconds per iteration and XRT allocations, all reallocations zero. Four decoded query fields. Concurrent load, timings for context only.",
+  "warmMedians": {
+    "static": {
+      "direct": [
+        [
+          0.1418,
+          0
+        ],
+        [
+          14.7066,
+          21
+        ]
+      ],
+      "match": [
+        [
+          0.1672,
+          0
+        ],
+        [
+          1.4719,
+          0
+        ]
+      ],
+      "snapshot": [
+        [
+          2.4594,
+          3
+        ],
+        [
+          153.3223,
+          123
+        ]
+      ],
+      "snapshot_cursor": [
+        [
+          2.4301,
+          3
+        ],
+        [
+          54.7215,
+          42
+        ]
+      ],
+      "snapshot_text": [
+        [
+          3.9137,
+          3
+        ],
+        [
+          32.932,
+          26
+        ]
+      ],
+      "snapshot_match": [
+        [
+          2.2332,
+          3
+        ],
+        [
+          12.2777,
+          5
+        ]
+      ]
+    },
+    "dynamic": {
+      "direct": [
+        [
+          0.141,
+          0
+        ],
+        [
+          15.5914,
+          21
+        ]
+      ],
+      "match": [
+        [
+          0.1422,
+          0
+        ],
+        [
+          1.4051,
+          0
+        ]
+      ],
+      "snapshot": [
+        [
+          2.3148,
+          3
+        ],
+        [
+          158.9008,
+          123
+        ]
+      ],
+      "snapshot_cursor": [
+        [
+          2.2078,
+          3
+        ],
+        [
+          58.452,
+          42
+        ]
+      ],
+      "snapshot_text": [
+        [
+          2.1402,
+          3
+        ],
+        [
+          21.3656,
+          26
+        ]
+      ],
+      "snapshot_match": [
+        [
+          2.2148,
+          3
+        ],
+        [
+          8.8219,
+          5
+        ]
+      ]
+    }
+  }
+}

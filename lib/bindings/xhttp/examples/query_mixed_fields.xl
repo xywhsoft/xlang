@@ -1,0 +1,34 @@
+import xhttp
+
+func main(...) as int
+    // 这里约定第一个参数是标题，第二个是二进制数据，最后是可选标记。
+    auto query = xhttp.QueryParams.parse("title=hot+tea&data=%00%FF&preview")
+    try
+        auto fields = xhttp.QueryParamsIter(query)
+        try
+            query.clear()
+
+            // 名称和值都已解码。文本读取会检查 UTF-8。
+            auto state, name, title = fields.nextText()
+            assert state == xhttp.XQUERY_NEXT_ITEM and (name ?? "") == "title"
+            println(title ?? "")
+
+            // 二进制内容按字节读取，保留开头的零字节。
+            auto found, key, data = fields.nextBytes()
+            assert found == xhttp.XQUERY_NEXT_ITEM and (key ?? b"") == b"data"
+            auto payload = data ?? b""
+            assert payload == b"\x00\xff"
+            println("data bytes", payload.length)
+
+            // for 从同一个游标继续。preview 没有等号。
+            for item in fields
+                println(item.name, item.hasValue)
+            end
+        finally
+            fields.close()
+        end
+    finally
+        query.close()
+    end
+    return 0
+end
