@@ -84,6 +84,7 @@ OFFLINE = {
     'jieba': {
         'cut': 'Jieba cut ok',
         'dictionary': 'Jieba dictionary example ok',
+        'scan_fields': 'A-17 005 units n v',
         'dictionary_review': '3 entries, 2 tagged, 1 weighted',
         'highlights': '长江大桥 / 南京市 / 长江',
         'index_text': 'Jieba indexing ok',
@@ -209,6 +210,7 @@ OFFLINE = {
         'column_families': 'RocksDB column families example ok',
         'indexed': 'RocksDB indexed write example ok',
         'ingest': 'RocksDB external SST example ok',
+        'choose_dock': 'A17 truck-1, B03 truck-2',
         'read_cost': 'Snapshot 2\nRecords 330 bytes\nLabels 80 bytes',
         'read_replica': 'RocksDB secondary report ok',
         'recovery': 'RocksDB recovery example ok',
@@ -319,7 +321,7 @@ def fixtures(folder, stem):
         yield 'IMGUI_FONT', folder / 'test/fixtures/metrics_fixture.ttf'
     if folder.name == 'jieba':
         yield 'JIEBA_DICT', folder / 'resources'
-        if stem in ('route_terms', 'route_snapshot', 'import_terms'):
+        if stem in ('route_terms', 'route_snapshot', 'import_terms', 'scan_fields'):
             yield None, folder / 'examples/logistics.utf8'
         if stem == 'ticket_keywords':
             yield None, folder / 'examples/ticket.idf'

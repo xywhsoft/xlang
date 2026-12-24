@@ -1,6 +1,6 @@
 # 十五个扩展库的范例索引
 
-[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261222-99.json)覆盖 393 个范例。其中 231 个在合并目录中离线运行，另有 154 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
+[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261222-100.json)覆盖 396 个范例。其中 233 个在合并目录中离线运行，另有 155 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
 
 按包名和范例名查找源码。[运行指南](extlib-examples.md)说明如何准备候选目录与测试环境。Linux 版本和验收范围见[双平台进度](extlib-api-parity.md)。
 
@@ -80,11 +80,11 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## RocksDB
 
-版本 2.35.0，共 35 个范例。
+版本 2.36.0，共 36 个范例。
 
-**合并目录离线运行（35）**
+**合并目录离线运行（36）**
 
-[archive_picks](../lib/bindings/kv_native/examples/archive_picks.xl)、[archive_routes](../lib/bindings/kv_native/examples/archive_routes.xl)、[audit_compaction](../lib/bindings/kv_native/examples/audit_compaction.xl)、[basic](../lib/bindings/kv_native/examples/basic.xl.in)、[batches](../lib/bindings/kv_native/examples/batches.xl)、[cache](../lib/bindings/kv_native/examples/cache.xl)、[check_buffers](../lib/bindings/kv_native/examples/check_buffers.xl)、[closing_stock](../lib/bindings/kv_native/examples/closing_stock.xl)、[column_families](../lib/bindings/kv_native/examples/column_families.xl)、[compact_stock](../lib/bindings/kv_native/examples/compact_stock.xl)、[compact_tracking](../lib/bindings/kv_native/examples/compact_tracking.xl)、[compaction_plan](../lib/bindings/kv_native/examples/compaction_plan.xl)、[dispatch_book](../lib/bindings/kv_native/examples/dispatch_book.xl)、[dispatch_changes](../lib/bindings/kv_native/examples/dispatch_changes.xl)、[flush_health](../lib/bindings/kv_native/examples/flush_health.xl)、[import_log](../lib/bindings/kv_native/examples/import_log.xl)、[indexed](../lib/bindings/kv_native/examples/indexed.xl)、[ingest](../lib/bindings/kv_native/examples/ingest.xl)、[label_buffer](../lib/bindings/kv_native/examples/label_buffer.xl)、[parcel_route](../lib/bindings/kv_native/examples/parcel_route.xl)、[prune_catalog](../lib/bindings/kv_native/examples/prune_catalog.xl)、[read_cost](../lib/bindings/kv_native/examples/read_cost.xl)、[read_replica](../lib/bindings/kv_native/examples/read_replica.xl)、[recover_stock](../lib/bindings/kv_native/examples/recover_stock.xl)、[recovery](../lib/bindings/kv_native/examples/recovery.xl)、[retire_bins](../lib/bindings/kv_native/examples/retire_bins.xl)、[retire_labels](../lib/bindings/kv_native/examples/retire_labels.xl)、[scan](../lib/bindings/kv_native/examples/scan.xl)、[short_codes](../lib/bindings/kv_native/examples/short_codes.xl)、[stock_events](../lib/bindings/kv_native/examples/stock_events.xl)、[stop_indexer](../lib/bindings/kv_native/examples/stop_indexer.xl)、[transactions](../lib/bindings/kv_native/examples/transactions.xl)、[tuning](../lib/bindings/kv_native/examples/tuning.xl)、[wal_replay](../lib/bindings/kv_native/examples/wal_replay.xl)、[warehouse_scan](../lib/bindings/kv_native/examples/warehouse_scan.xl)
+[archive_picks](../lib/bindings/kv_native/examples/archive_picks.xl)、[archive_routes](../lib/bindings/kv_native/examples/archive_routes.xl)、[audit_compaction](../lib/bindings/kv_native/examples/audit_compaction.xl)、[basic](../lib/bindings/kv_native/examples/basic.xl.in)、[batches](../lib/bindings/kv_native/examples/batches.xl)、[cache](../lib/bindings/kv_native/examples/cache.xl)、[check_buffers](../lib/bindings/kv_native/examples/check_buffers.xl)、[choose_dock](../lib/bindings/kv_native/examples/choose_dock.xl)、[closing_stock](../lib/bindings/kv_native/examples/closing_stock.xl)、[column_families](../lib/bindings/kv_native/examples/column_families.xl)、[compact_stock](../lib/bindings/kv_native/examples/compact_stock.xl)、[compact_tracking](../lib/bindings/kv_native/examples/compact_tracking.xl)、[compaction_plan](../lib/bindings/kv_native/examples/compaction_plan.xl)、[dispatch_book](../lib/bindings/kv_native/examples/dispatch_book.xl)、[dispatch_changes](../lib/bindings/kv_native/examples/dispatch_changes.xl)、[flush_health](../lib/bindings/kv_native/examples/flush_health.xl)、[import_log](../lib/bindings/kv_native/examples/import_log.xl)、[indexed](../lib/bindings/kv_native/examples/indexed.xl)、[ingest](../lib/bindings/kv_native/examples/ingest.xl)、[label_buffer](../lib/bindings/kv_native/examples/label_buffer.xl)、[parcel_route](../lib/bindings/kv_native/examples/parcel_route.xl)、[prune_catalog](../lib/bindings/kv_native/examples/prune_catalog.xl)、[read_cost](../lib/bindings/kv_native/examples/read_cost.xl)、[read_replica](../lib/bindings/kv_native/examples/read_replica.xl)、[recover_stock](../lib/bindings/kv_native/examples/recover_stock.xl)、[recovery](../lib/bindings/kv_native/examples/recovery.xl)、[retire_bins](../lib/bindings/kv_native/examples/retire_bins.xl)、[retire_labels](../lib/bindings/kv_native/examples/retire_labels.xl)、[scan](../lib/bindings/kv_native/examples/scan.xl)、[short_codes](../lib/bindings/kv_native/examples/short_codes.xl)、[stock_events](../lib/bindings/kv_native/examples/stock_events.xl)、[stop_indexer](../lib/bindings/kv_native/examples/stop_indexer.xl)、[transactions](../lib/bindings/kv_native/examples/transactions.xl)、[tuning](../lib/bindings/kv_native/examples/tuning.xl)、[wal_replay](../lib/bindings/kv_native/examples/wal_replay.xl)、[warehouse_scan](../lib/bindings/kv_native/examples/warehouse_scan.xl)
 
 ## FreeType
 
@@ -96,15 +96,15 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## GLAD
 
-版本 2.11.0，共 14 个范例。
+版本 2.12.0，共 15 个范例。
 
 **合并目录离线运行（1）**
 
 [renderer_plan](../lib/bindings/glad/examples/renderer_plan.xl)
 
-**逐包运行（13）**
+**逐包运行（14）**
 
-[compute](../lib/bindings/glad/examples/compute.xl)、[context](../lib/bindings/glad/examples/context.xl)、[debug_events](../lib/bindings/glad/examples/debug_events.xl)、[debug_log](../lib/bindings/glad/examples/debug_log.xl)、[driver_features](../lib/bindings/glad/examples/driver_features.xl)、[label_preview](../lib/bindings/glad/examples/label_preview.xl)、[pick_grid](../lib/bindings/glad/examples/pick_grid.xl)、[program_reload](../lib/bindings/glad/examples/program_reload.xl)、[rack_signal](../lib/bindings/glad/examples/rack_signal.xl)、[shelf_map](../lib/bindings/glad/examples/shelf_map.xl)、[texture_budget](../lib/bindings/glad/examples/texture_budget.xl)、[texture_quality](../lib/bindings/glad/examples/texture_quality.xl)、[triangle](../lib/bindings/glad/examples/triangle.xl)
+[atlas_preview](../lib/bindings/glad/examples/atlas_preview.xl)、[compute](../lib/bindings/glad/examples/compute.xl)、[context](../lib/bindings/glad/examples/context.xl)、[debug_events](../lib/bindings/glad/examples/debug_events.xl)、[debug_log](../lib/bindings/glad/examples/debug_log.xl)、[driver_features](../lib/bindings/glad/examples/driver_features.xl)、[label_preview](../lib/bindings/glad/examples/label_preview.xl)、[pick_grid](../lib/bindings/glad/examples/pick_grid.xl)、[program_reload](../lib/bindings/glad/examples/program_reload.xl)、[rack_signal](../lib/bindings/glad/examples/rack_signal.xl)、[shelf_map](../lib/bindings/glad/examples/shelf_map.xl)、[texture_budget](../lib/bindings/glad/examples/texture_budget.xl)、[texture_quality](../lib/bindings/glad/examples/texture_quality.xl)、[triangle](../lib/bindings/glad/examples/triangle.xl)
 
 ## ImGui
 
@@ -120,11 +120,11 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## Jieba
 
-版本 2.16.0，共 15 个范例。
+版本 2.17.0，共 16 个范例。
 
-**合并目录离线运行（15）**
+**合并目录离线运行（16）**
 
-[bin_code](../lib/bindings/jieba/examples/bin_code.xl)、[cut](../lib/bindings/jieba/examples/cut.xl)、[dictionary](../lib/bindings/jieba/examples/dictionary.xl)、[dictionary_review](../lib/bindings/jieba/examples/dictionary_review.xl)、[highlights](../lib/bindings/jieba/examples/highlights.xl)、[import_terms](../lib/bindings/jieba/examples/import_terms.xl)、[index_text](../lib/bindings/jieba/examples/index_text.xl)、[route_rules](../lib/bindings/jieba/examples/route_rules.xl)、[route_snapshot](../lib/bindings/jieba/examples/route_snapshot.xl)、[route_terms](../lib/bindings/jieba/examples/route_terms.xl)、[search_trace](../lib/bindings/jieba/examples/search_trace.xl)、[segments](../lib/bindings/jieba/examples/segments.xl)、[taxonomy](../lib/bindings/jieba/examples/taxonomy.xl)、[ticket_keywords](../lib/bindings/jieba/examples/ticket_keywords.xl)、[weight_update](../lib/bindings/jieba/examples/weight_update.xl)
+[bin_code](../lib/bindings/jieba/examples/bin_code.xl)、[cut](../lib/bindings/jieba/examples/cut.xl)、[dictionary](../lib/bindings/jieba/examples/dictionary.xl)、[dictionary_review](../lib/bindings/jieba/examples/dictionary_review.xl)、[highlights](../lib/bindings/jieba/examples/highlights.xl)、[import_terms](../lib/bindings/jieba/examples/import_terms.xl)、[index_text](../lib/bindings/jieba/examples/index_text.xl)、[route_rules](../lib/bindings/jieba/examples/route_rules.xl)、[route_snapshot](../lib/bindings/jieba/examples/route_snapshot.xl)、[route_terms](../lib/bindings/jieba/examples/route_terms.xl)、[scan_fields](../lib/bindings/jieba/examples/scan_fields.xl)、[search_trace](../lib/bindings/jieba/examples/search_trace.xl)、[segments](../lib/bindings/jieba/examples/segments.xl)、[taxonomy](../lib/bindings/jieba/examples/taxonomy.xl)、[ticket_keywords](../lib/bindings/jieba/examples/ticket_keywords.xl)、[weight_update](../lib/bindings/jieba/examples/weight_update.xl)
 
 ## PDFio
 
