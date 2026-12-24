@@ -21,6 +21,37 @@ class CounterTests(unittest.TestCase):
             dict(functions=[dict(name=name, execution_count=count)], lines=[dict(count=56)]),
             dict(functions=[dict(name="wake", execution_count=0)])])
 
+    def test_contract_inputs_use_only_known_source_tests(self):
+        groups = calls.workloads(None, None, None, True)
+        self.assertEqual(set(groups), {"xhttp", "xhttp-client", "xws"})
+        for name, programs in groups.items():
+            self.assertTrue(programs)
+            self.assertEqual(len(programs), len({src.stem for src, _ in programs}))
+            for src, expected in programs:
+                self.assertEqual(src.parent, calls.BINDINGS / name / "test")
+                self.assertTrue(src.is_file())
+                self.assertTrue(isinstance(expected, str) and expected.strip())
+        self.assertIn("compress_contract", {src.stem for src, _ in groups["xws"]})
+        self.assertEqual(calls.workloads(None, None, ["xws"], True), {"xws": groups["xws"]})
+
+    def test_examples_and_contracts_have_separate_selections(self):
+        with patch.object(calls, "example_groups", return_value={"xws": []}) as examples:
+            self.assertEqual(calls.workloads(self.root, {}, ["xws"], False), {"xws": []})
+            examples.assert_called_once_with(self.root, {}, ["xws"])
+            with patch.object(calls, "contract_groups", return_value={"xws": []}) as contracts:
+                calls.workloads(None, None, ["xws"], True)
+                contracts.assert_called_once_with(["xws"])
+            self.assertEqual(examples.call_count, 1)
+
+    def test_invalid_workloads_are_rejected_before_execution(self):
+        for contracts, names in [(True, ["xjwt"]), (True, ["xhttp", "xhttp"]),
+                                 (False, ["xacme"]), (False, ["xws", "xws"])]:
+            with self.subTest(contracts=contracts, names=names), self.assertRaises(ValueError):
+                calls.workloads(None, None, names, contracts)
+        with patch.object(calls, "BINDINGS", self.root):
+            with self.assertRaises((ValueError, OSError)):
+                calls.contract_groups(["xws"])
+
     def test_only_entries_count(self):
         for version in (1, "2"):
             self.assertEqual(calls.gcov_functions(self.document(version=version)), {"poll": 2, "wake": 0})

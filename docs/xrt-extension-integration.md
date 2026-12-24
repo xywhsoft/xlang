@@ -6,6 +6,8 @@
 
 [Windows 接口核对](../dev/release-materials/provenance/xrt-abi-paths-20261225.json)按产品计入 3,334 个函数声明，其中 3,278 项有静态调用或引用路径，9 项采用等价实现，4 项跨包共用，43 项由宿主内置。该统计包括共用声明，不能用作运行覆盖率。后续增加了 [XMAIL 报文位置查询](../dev/release-materials/provenance/xrt-mail-message-info-20261225.json)，[XHTTP-Client 新增 4 个本机范例](../dev/release-materials/provenance/xrt-client-lessons-20261225.json)。[客户端计量复核](../dev/release-materials/provenance/xrt-client-cold-20261225.json)仍测得每次创建多 2 次分配。
 
+[Windows 全量运行](../dev/release-materials/provenance/xrt-samples-854-20261225.json)通过 854 个范例的 JIT 与独立运行。[动态调用记录](../dev/release-materials/provenance/xrt-contract-calls-20261225.json)包含范例、103 项契约测试与 XWORK 本机 MCP 专项，合计观察到 2,914 项函数声明。
+
 可在独立目录[试用含 854 个范例的 Windows x64 命令行包](#2026-12-25-windows-x64-邮件分段试用包)。当前仍在验证 Windows 和 Linux 组合运行、生命周期、性能和旧包升级。正式运行包尚未切换。以下分批记录保留各自的版本、范围和结论。
 
 ## 上游基线
@@ -5404,3 +5406,20 @@ Windows 新建原生包、试用包和保留的 Linux 原生包三者的该头�
 [逐包结果](../dev/release-materials/provenance/xrt-samples-854-20261225.json)与 [Windows 试用包](../dev/release-materials/provenance/xrt-trial-854-20261225.json)的命令行、运行库和扩展目录摘要一致。866 个文件通过检查，其中 854 个独立程序全部通过 JIT 和独立运行，12 个是配套源码。逐例核对输出、源码、清单、构建输入与程序摘要。846 个程序确认链接对应静态库，8 个 XACME 程序使用宿主内置实现。
 
 另对 846 个程序使用动态库重新计数。3,334 项声明中，本包范例触发 2,544 项，只有其他包范例触发 110 项，635 项计数为零，45 项无独立计数器。包含原生库内部调用。XHTTP-Client 的 SSE 暂停、查询暂停状态和恢复各观察到一次。上一批 853 个程序也已分别通过两种运行方式。增加 XMAIL 分段统计范例后，实测能触发的函数集合保持一致。
+
+## 2026-12-25 区分范例和契约测试的原生调用
+
+[分包计数](../dev/release-materials/provenance/xrt-contract-calls-20261225.json)使用上节同一套动态插桩库。教学范例观察到 2,654 项声明，另跑 77 项 XHTTP、21 项 XHTTP-Client 和 5 项 XWS 契约测试，共观察到 899 项，其中新增 254 项。XWORK 的本机 MCP 专项再增加 6 项。按包名与函数名去重后共观察到 2,914 项，375 项计数为零，45 项没有独立计数器。XHTTP 观察到 708/719，XHTTP-Client 87/87，XWS 66/68，XWORK 199/199。计数包括间接调用，不能证明已穷尽行为、生命周期或性能。
+
+以 `check_xrt_calls.py build` 生成的目录为 `$counterKit`，在仓库根目录执行下列命令。各次输出使用新的目录。`--contracts` 只运行上述三包的契约测试，结果保存在 `contracts.json`，不会写入范例的 `report.json`。可加 `--package xws` 只运行一个包。
+
+```powershell
+python tools/check_xrt_calls.py run --contracts --xrt $xrt --stage $counterKit --out build/xrt-contract-calls --timeout 900
+```
+
+用配套的试用包命令行作为 `$xl` 可单独复验 MCP。第一条命令用 [Python 本地服务](../lib/bindings/xwork/test/mcp/peer.py) 配合 [标准输入输出程序](../lib/bindings/xwork/test/mcp/stdio.xl)，检查发现工具、参数验证、关闭客户端后代理继续调用、按需加载与读取资源。第二条命令运行 [HTTP 回环程序](../lib/bindings/xwork/test/mcp/http.xl)，检查收到一次 401 后刷新授权。两者均在普通包和插桩包分别通过静态与动态的 JIT 和独立运行。
+
+```powershell
+python tools/check_xwork_mcp.py --xl $xl --out build/xrt-mcp-stdio
+python tools/check_xwork_mcp.py --xl $xl --out build/xrt-mcp-http --http
+```

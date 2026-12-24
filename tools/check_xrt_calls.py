@@ -125,6 +125,33 @@ def example_groups(packages, products, names):
     return groups
 
 
+CONTRACT_PACKAGES = frozenset({"xhttp", "xhttp-client", "xws"})
+
+
+def contract_groups(names):
+    """Use the regular test oracles and run only cases with no extra peer inputs."""
+    from check_xhttp_client import CONTRACTS
+    from check_xhttp_url import contract_cases
+    from check_xws import FRAME_CONTRACTS
+
+    suites = {"xhttp": contract_cases(), "xhttp-client": CONTRACTS, "xws": FRAME_CONTRACTS}
+    groups = {}
+    for name in names:
+        if name not in suites or not suites[name]:
+            raise ValueError(f"no contract suite for {name}")
+        groups[name] = [(member(BINDINGS / name / "test", stem + ".xl"), expected)
+                        for stem, expected in suites[name].items()]
+    return groups
+
+
+def workloads(packages, products, names, contracts):
+    available = CONTRACT_PACKAGES if contracts else set(XRT_BINDINGS) - {"xacme"}
+    chosen = sorted(names or available)
+    if len(set(chosen)) != len(chosen) or not set(chosen) <= available:
+        raise ValueError("select distinct packages available for the chosen workload")
+    return contract_groups(chosen) if contracts else example_groups(packages, products, chosen)
+
+
 def run_group(xl, name, lessons, stage, out, notes, timeout):
     work = out / name
     raw = work / "counters"
@@ -156,7 +183,7 @@ def run_group(xl, name, lessons, stage, out, notes, timeout):
     return name, data
 
 
-def measure(xrt, stage, out, names, jobs, timeout):
+def measure(xrt, stage, out, names, jobs, timeout, *, contracts=False):
     if out.is_relative_to(stage) or out.is_relative_to(ROOT / "release"):
         raise ValueError("choose a fresh coverage output outside the installed tree")
     report = read(stage / "providers.json")
@@ -182,10 +209,7 @@ def measure(xrt, stage, out, names, jobs, timeout):
                 raise ValueError(f"coverage compiler changed: {key}")
 
     validate()
-    chosen = sorted(set(XRT_BINDINGS) - {"xacme"}) if not names else sorted(names)
-    if len(set(chosen)) != len(chosen) or not set(chosen) <= set(XRT_BINDINGS) - {"xacme"}:
-        raise ValueError("select distinct packages with external providers")
-    examples = example_groups(packages, report["packages"], chosen)
+    programs = workloads(packages, report["packages"], names, contracts)
     out.mkdir(parents=True)
     baseline = read(BASELINE)
     inventory = collect(xrt, baseline, out / "declarations")
@@ -194,10 +218,10 @@ def measure(xrt, stage, out, names, jobs, timeout):
     declarations = {name: read(out / "declarations" / (name + ".json"))["functions"] for name in XRT_BINDINGS}
 
     def process(name):
-        return run_group(xl, name, examples[name], stage, out, report["notes"], timeout)
+        return run_group(xl, name, programs[name], stage, out, report["notes"], timeout)
 
     with ThreadPoolExecutor(jobs) as pool:
-        groups = dict(pool.map(process, chosen))
+        groups = dict(pool.map(process, programs))
     validate()
     result = summarize(declarations, groups)
     totals = dict(programs=sum(len(group["cases"]) for group in groups.values()),
@@ -205,10 +229,12 @@ def measure(xrt, stage, out, names, jobs, timeout):
                   observed=sum(row["observed"] for row in result.values()),
                   zero=sum(len(row["zero"]) for row in result.values()),
                   noCounter=sum(len(row["noCounter"]) for row in result.values()))
-    save(out / "report.json", dict(revision=report["revision"], platform=platform,
+    filename = "contracts.json" if contracts else "report.json"
+    workload = "contract tests" if contracts else "examples"
+    save(out / filename, dict(revision=report["revision"], platform=platform,
         providersSha256=digest(stage / "providers.json"), inventorySha256=digest(DEFAULT_OUT),
         groupSha256={k: digest(out / k / "counts.json") for k in groups}, packages=result, totals=totals,
-        scope="Dynamic JIT examples only. Counts include calls internal to a provider. No proof of complete "
+        scope=f"Dynamic JIT {workload} only. Counts include calls internal to a provider. No proof of complete "
               "behavior, direct binding, performance, or release status. Resident XACME is not instrumented."))
     print(json.dumps(totals, sort_keys=True))
 
@@ -224,6 +250,8 @@ if __name__ == "__main__":
     build.add_argument("--sdk", required=True, type=Path)
     build.add_argument("--xl", required=True, type=Path)
     build.add_argument("--static-clang", type=Path)
+    run.add_argument("--contracts", action="store_true",
+                     help="count isolated xhttp, xhttp-client and xws tests separately in contracts.json")
     run.add_argument("--stage", required=True, type=Path)
     run.add_argument("--package", dest="names", action="append", choices=sorted(set(XRT_BINDINGS) - {"xacme"}))
     run.add_argument("--jobs", type=int, default=2)
@@ -236,6 +264,7 @@ if __name__ == "__main__":
         else:
             if args.jobs < 1 or args.timeout < 1:
                 parser.error("--jobs and --timeout must be positive")
-            measure(args.xrt.resolve(), args.stage.resolve(), args.out.resolve(), args.names, args.jobs, args.timeout)
+            measure(args.xrt.resolve(), args.stage.resolve(), args.out.resolve(), args.names, args.jobs, args.timeout,
+                    contracts=args.contracts)
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         parser.exit(1, f"XRT call coverage failed: {exc}\n")

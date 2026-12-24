@@ -198,7 +198,54 @@ def verify(xl, out, default_package, timeout=120):
         "defaultPackage": str(package) if default_package else None,
         "cases": {},
     }
-    cases = {
+    for name, expected in contract_cases().items():
+        source = PACKAGE / "test" / f"{name}.xl"
+        run_command([xl, "check", source], out, package_env, "ok")
+        run_command([xl, "run", source], out, package_env, expected)
+        deploy = out / name
+        deploy.mkdir()
+        binary = deploy / ("check.exe" if os.name == "nt" else "check")
+        report = out / f"{name}-input.json"
+        run_command([xl, "build", source, "-o", binary, "--input-report", report], out, package_env)
+        inputs = json.loads(report.read_bytes())
+        files = {Path(entry["path"]).resolve() for entry in inputs["files"]}
+        if (not inputs["complete"] or not {package / "xlang.package.json", header}.issubset(files)
+                or (default_package and inputs.get("XLANG_PACKAGE_PATH"))):
+            raise ValueError(f"{name} did not build with the pinned xhttp package")
+        run_command([binary], deploy, base_env, expected)
+        evidence["cases"][name] = {
+            "passed": ["check", "JIT", "standalone AOT"],
+            "inputReportSha256": sha256(report),
+            "aotSha256": sha256(binary),
+        }
+        print(f"{name}: check, JIT and standalone AOT passed", flush=True)
+
+    examples = URL_EXAMPLES
+    for name, expected in examples.items():
+        run_command([xl, "run", package / "examples" / name], out, package_env, expected)
+    evidence["examples"] = list(examples)
+    new_examples = MESSAGE_EXAMPLES
+    evidence["standaloneExamples"] = {}
+    for name, expected in new_examples.items():
+        source = package / "examples" / name
+        run_command([xl, "run", source], out, package_env, expected)
+        deploy = out / source.stem
+        deploy.mkdir()
+        binary = deploy / ("example.exe" if os.name == "nt" else "example")
+        report = deploy / "inputs.json"
+        run_command([xl, "build", source, "-o", binary, "--input-report", report], out, package_env)
+        inputs = json.loads(report.read_bytes())
+        files = {Path(entry["path"]).resolve() for entry in inputs["files"]}
+        if not inputs["complete"] or not {package / "xlang.package.json", header}.issubset(files):
+            raise ValueError(f"{name} did not build with the pinned xhttp package")
+        run_command([binary], deploy, base_env, expected)
+        evidence["standaloneExamples"][name] = {"inputReportSha256": sha256(report), "aotSha256": sha256(binary)}
+    return evidence
+
+
+def contract_cases():
+    """Self-contained JIT and standalone checks shared with the native call counter."""
+    return {
         "body_transfer_contract": "xhttp replay readers, chunk lifetime and stream take rollback passed",
         "wire_transfer_contract": "xhttp request overlay, encoded replies and lease transfer rollback passed",
         "parser_options_contract": "xhttp URL, origin, multipart probes and SSE reconfiguration passed",
@@ -277,49 +324,6 @@ def verify(xl, out, default_package, timeout=120):
         "form_data_contract": "xhttp form data ownership and client/server round trips passed",
         "multipart_failures": "xhttp multipart diagnostics, short buffers and allocation rollback passed",
     }
-    for name, expected in cases.items():
-        source = PACKAGE / "test" / f"{name}.xl"
-        run_command([xl, "check", source], out, package_env, "ok")
-        run_command([xl, "run", source], out, package_env, expected)
-        deploy = out / name
-        deploy.mkdir()
-        binary = deploy / ("check.exe" if os.name == "nt" else "check")
-        report = out / f"{name}-input.json"
-        run_command([xl, "build", source, "-o", binary, "--input-report", report], out, package_env)
-        inputs = json.loads(report.read_bytes())
-        files = {Path(entry["path"]).resolve() for entry in inputs["files"]}
-        if (not inputs["complete"] or not {package / "xlang.package.json", header}.issubset(files)
-                or (default_package and inputs.get("XLANG_PACKAGE_PATH"))):
-            raise ValueError(f"{name} did not build with the pinned xhttp package")
-        run_command([binary], deploy, base_env, expected)
-        evidence["cases"][name] = {
-            "passed": ["check", "JIT", "standalone AOT"],
-            "inputReportSha256": sha256(report),
-            "aotSha256": sha256(binary),
-        }
-        print(f"{name}: check, JIT and standalone AOT passed", flush=True)
-
-    examples = URL_EXAMPLES
-    for name, expected in examples.items():
-        run_command([xl, "run", package / "examples" / name], out, package_env, expected)
-    evidence["examples"] = list(examples)
-    new_examples = MESSAGE_EXAMPLES
-    evidence["standaloneExamples"] = {}
-    for name, expected in new_examples.items():
-        source = package / "examples" / name
-        run_command([xl, "run", source], out, package_env, expected)
-        deploy = out / source.stem
-        deploy.mkdir()
-        binary = deploy / ("example.exe" if os.name == "nt" else "example")
-        report = deploy / "inputs.json"
-        run_command([xl, "build", source, "-o", binary, "--input-report", report], out, package_env)
-        inputs = json.loads(report.read_bytes())
-        files = {Path(entry["path"]).resolve() for entry in inputs["files"]}
-        if not inputs["complete"] or not {package / "xlang.package.json", header}.issubset(files):
-            raise ValueError(f"{name} did not build with the pinned xhttp package")
-        run_command([binary], deploy, base_env, expected)
-        evidence["standaloneExamples"][name] = {"inputReportSha256": sha256(report), "aotSha256": sha256(binary)}
-    return evidence
 
 
 def main():

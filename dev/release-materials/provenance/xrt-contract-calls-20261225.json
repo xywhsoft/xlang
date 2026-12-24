@@ -1,0 +1,267 @@
+{
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "platform": "win_x64",
+  "sourceSha256": {
+    "tools/check_xrt_calls.py": "b6cf64a7956247aa9c51bdaf03e0b7fa9ea7a67678407605c170d6ff6172f026",
+    "tools/check_xhttp_url.py": "e2a2d2f08d68c52789e0263ab490cbcdbc683e95ee0bf41fe606c80b0a1070e1",
+    "tools/test_check_xrt_calls.py": "4532186780d146281a6672f2880771ef1f812f0b325e5350129d00d388d5f3d8"
+  },
+  "toolTests": 49,
+  "providerReportSha256": "e061f53841e338d14c1cf576864282898a2f618886b6edaef901e23fd943542b",
+  "examplePrograms": 846,
+  "contractPrograms": {
+    "xhttp": 77,
+    "xhttp-client": 21,
+    "xws": 5
+  },
+  "contractObserved": 899,
+  "mcp": {
+    "transports": [
+      "stdio",
+      "loopback-http"
+    ],
+    "normalJit": 4,
+    "normalStandalone": 4,
+    "instrumentedJit": 4,
+    "instrumentedStandalone": 4,
+    "additional": [
+      "xworkAgentLoadMcpTool",
+      "xworkMcpClientCallTool",
+      "xworkMcpClientConnect",
+      "xworkMcpClientRefreshTools",
+      "xworkRuntimeMcpRead",
+      "xworkRuntimeRefreshMcpServer"
+    ]
+  },
+  "totals": {
+    "examples": 2654,
+    "additionalContracts": 254,
+    "additionalMcp": 6,
+    "observed": 2914,
+    "zero": 375,
+    "noCounter": 45
+  },
+  "byPackage": {
+    "xacme": {
+      "examples": 0,
+      "additionalContracts": 0,
+      "additionalMcp": 0,
+      "observed": 0,
+      "zero": 0,
+      "noCounter": 43
+    },
+    "xcron": {
+      "examples": 16,
+      "additionalContracts": 0,
+      "additionalMcp": 0,
+      "observed": 16,
+      "zero": 0,
+      "noCounter": 0
+    },
+    "xhttp": {
+      "examples": 474,
+      "additionalContracts": 234,
+      "additionalMcp": 0,
+      "observed": 708,
+      "zero": 11,
+      "noCounter": 0
+    },
+    "xhttp-client": {
+      "examples": 70,
+      "additionalContracts": 17,
+      "additionalMcp": 0,
+      "observed": 87,
+      "zero": 0,
+      "noCounter": 0
+    },
+    "xhttp-policy": {
+      "examples": 115,
+      "additionalContracts": 0,
+      "additionalMcp": 0,
+      "observed": 115,
+      "zero": 20,
+      "noCounter": 0
+    },
+    "xhttp-server": {
+      "examples": 99,
+      "additionalContracts": 0,
+      "additionalMcp": 0,
+      "observed": 99,
+      "zero": 42,
+      "noCounter": 0
+    },
+    "ximap": {
+      "examples": 101,
+      "additionalContracts": 0,
+      "additionalMcp": 0,
+      "observed": 101,
+      "zero": 0,
+      "noCounter": 0
+    },
+    "xjwt": {
+      "examples": 20,
+      "additionalContracts": 0,
+      "additionalMcp": 0,
+      "observed": 20,
+      "zero": 4,
+      "noCounter": 0
+    },
+    "xllm": {
+      "examples": 72,
+      "additionalContracts": 0,
+      "additionalMcp": 0,
+      "observed": 72,
+      "zero": 0,
+      "noCounter": 0
+    },
+    "xllm-session": {
+      "examples": 98,
+      "additionalContracts": 0,
+      "additionalMcp": 0,
+      "observed": 98,
+      "zero": 0,
+      "noCounter": 2
+    },
+    "xmail": {
+      "examples": 89,
+      "additionalContracts": 0,
+      "additionalMcp": 0,
+      "observed": 89,
+      "zero": 0,
+      "noCounter": 0
+    },
+    "xmqtt": {
+      "examples": 160,
+      "additionalContracts": 0,
+      "additionalMcp": 0,
+      "observed": 160,
+      "zero": 68,
+      "noCounter": 0
+    },
+    "xoauth2": {
+      "examples": 26,
+      "additionalContracts": 0,
+      "additionalMcp": 0,
+      "observed": 26,
+      "zero": 1,
+      "noCounter": 0
+    },
+    "xpop3": {
+      "examples": 47,
+      "additionalContracts": 0,
+      "additionalMcp": 0,
+      "observed": 47,
+      "zero": 0,
+      "noCounter": 0
+    },
+    "xredis": {
+      "examples": 161,
+      "additionalContracts": 0,
+      "additionalMcp": 0,
+      "observed": 161,
+      "zero": 54,
+      "noCounter": 0
+    },
+    "xrpc": {
+      "examples": 63,
+      "additionalContracts": 0,
+      "additionalMcp": 0,
+      "observed": 63,
+      "zero": 0,
+      "noCounter": 0
+    },
+    "xrudp": {
+      "examples": 163,
+      "additionalContracts": 0,
+      "additionalMcp": 0,
+      "observed": 163,
+      "zero": 57,
+      "noCounter": 0
+    },
+    "xsmtp": {
+      "examples": 43,
+      "additionalContracts": 0,
+      "additionalMcp": 0,
+      "observed": 43,
+      "zero": 0,
+      "noCounter": 0
+    },
+    "xssh": {
+      "examples": 470,
+      "additionalContracts": 0,
+      "additionalMcp": 0,
+      "observed": 470,
+      "zero": 116,
+      "noCounter": 0
+    },
+    "xtp": {
+      "examples": 42,
+      "additionalContracts": 0,
+      "additionalMcp": 0,
+      "observed": 42,
+      "zero": 0,
+      "noCounter": 0
+    },
+    "xwork": {
+      "examples": 193,
+      "additionalContracts": 0,
+      "additionalMcp": 6,
+      "observed": 199,
+      "zero": 0,
+      "noCounter": 0
+    },
+    "xws": {
+      "examples": 63,
+      "additionalContracts": 3,
+      "additionalMcp": 0,
+      "observed": 66,
+      "zero": 2,
+      "noCounter": 0
+    },
+    "xws-client": {
+      "examples": 17,
+      "additionalContracts": 0,
+      "additionalMcp": 0,
+      "observed": 17,
+      "zero": 0,
+      "noCounter": 0
+    },
+    "xws-group": {
+      "examples": 38,
+      "additionalContracts": 0,
+      "additionalMcp": 0,
+      "observed": 38,
+      "zero": 0,
+      "noCounter": 0
+    },
+    "xws-server": {
+      "examples": 14,
+      "additionalContracts": 0,
+      "additionalMcp": 0,
+      "observed": 14,
+      "zero": 0,
+      "noCounter": 0
+    }
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "mail353/evidence1/instrumented/providers.json": "e061f53841e338d14c1cf576864282898a2f618886b6edaef901e23fd943542b",
+    "mail353/evidence1/hits/report.json": "abadabd4b5f617278d0f29833062c0d6a803613597a86aa08d8db91db65ca950",
+    "contract357/check3/contracts.json": "e0794a5baaea2e49526fc2e9de702f76d1af0706d2feea29aa0a0f8aff7699ed",
+    "contract357/examples1/report.json": "29f5997c0a4024d0fabc4df74fe1a53d7a0c04c31a6197d3c6b5d3c3e5673640",
+    "contract357/unit1.log": "2ab70aeefb7a9e6a4b44737a74c228acdb13663ade046d9bc4d4ad1b1a04c571",
+    "contract357/check3/xhttp/counts.json": "77a538fd755f9aa756aabb605c5ff3985ee4c645e6a6e36834b1cf4b736f90e9",
+    "contract357/check3/xhttp-client/counts.json": "0c5756aa836a0db6dc82f2841934c87d494ef04193d5a6c4257c698ff62a9777",
+    "contract357/check3/xws/counts.json": "7aa8b505351a7df66ce45684e7fd1e6cb6d28828f74b089e4eac27f0a734238f",
+    "mail353/mcp-coverage1/summary.json": "d33416220d9de08ba0231d31a3492b8d9328c4bc5e439eeb5a90ef4f8545b255",
+    "mail353/observe_mcp.py": "1ebe973dafa6a328822aa2645cd1450fea559aa3166bce39a8c8c79c18e44cae",
+    "mail353/observe1.log": "0636bdfe887edbb61b74005887f2a1ba873b7f73678c48ceeae231ae0a127cb3",
+    "mail353/mcp-coverage1/stdio/run/report.json": "2013d102147008924a98ccbabddbb0634cf942c602b43753c64157ce17dc64ea",
+    "mail353/mcp-stdio1/report.json": "74177253d79e9a3e2f03787fc881c62fb06e4c2d49cd2c85ca368af98acbe385",
+    "mail353/mcp-coverage1/stdio/counts.json": "f92fd40f43b090c343832f4392fabb25b00e02d5228f15145a5429c001669a78",
+    "mail353/mcp-coverage1/http/run/report.json": "a4b0f952d8adb63b01d7ddd7efab70d4ec02443e6e88c415058b7d4de4d38be7",
+    "mail353/mcp-http1/report.json": "266b427bc22cc4ee9aa3f7e0729365c8e163f32cdebc57549c2cc4eeab66e9af",
+    "mail353/mcp-coverage1/http/counts.json": "ccb539dacb4bcbb0baf027bdb0acf25589f77ed255c4b79f18d0e80d018dc101"
+  },
+  "scope": "Union by package and declared function. Replayed contract and MCP gcov counters separately against the same provider notes as the 846 dynamic examples. Includes internal calls. Three package suites only, not all tests. No timing or delivery claim."
+}
