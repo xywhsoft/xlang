@@ -12,6 +12,7 @@ class Pair
     int dropped = 0
     int closed = 0
     int trusted = 0
+    int cancelled = 0
 end
 
 func dial(r.Endpoint? server, r.Endpoint? client, Buffer pin, Buffer scope)
@@ -24,6 +25,12 @@ func dial(r.Endpoint? server, r.Endpoint? client, Buffer pin, Buffer scope)
     assert before == r.XRUDP_BACKPRESSURE and count == 0
     auto pending, empty = p.sessionState()
     assert pending == r.XRUDP_BACKPRESSURE
+    assert p.probePath(identity.Local) == r.XRUDP_BACKPRESSURE
+    assert p.shutdown(c_uint(2000)) == r.XRUDP_BACKPRESSURE
+    assert p.stop(c_uint(1)) == r.XRUDP_BACKPRESSURE
+    assert p.streamStop(c_uint(1), c_uint(7)) == r.XRUDP_BACKPRESSURE
+    assert p.streamReset(c_uint(1), c_uint(7)) == r.XRUDP_BACKPRESSURE
+    assert p.streamRetire(c_uint(1)) == r.XRUDP_BACKPRESSURE
     p.release()
 end
 
@@ -52,6 +59,10 @@ func main(...) as int
         auto server = r.Endpoint.configInit()
         auto client = r.Endpoint.configInit()
         server.Listen = true
+        server.Session.StreamCapacity = c_uint(2)
+        server.Session.Local.MaxStreams = c_uint(2)
+        client.Session.StreamCapacity = c_uint(2)
+        client.Session.Local.MaxStreams = c_uint(2)
         auto opened = func(r.EndpointView e)
             pair.opened = pair.opened + 1
             if pair.opened == 2 then dial(pair.server, pair.client, pubA, scope) end
@@ -62,9 +73,23 @@ func main(...) as int
             assert status == r.XRUDP_OK and address.Port > 0
             pair.accepted = pair.accepted + 1
             if handshake.Role == r.XRUDP_INITIATOR
+                // A reset on a separate stream must leave the default stream usable.
+                assert p.probePath(address) == r.XRUDP_DUPLICATE
+                auto created, id = p.streamOpen(r.Session.streamConfigInit())
+                assert created == r.XRUDP_OK and id != 1
+                assert p.streamRetire(id) == r.XRUDP_BACKPRESSURE
+                assert p.streamStop(id, c_uint(7)) == r.XRUDP_OK
+                assert p.streamReset(id, c_uint(9)) == r.XRUDP_OK
+                assert p.streamReset(id, c_uint(9)) == r.XRUDP_DUPLICATE
+                assert p.streamReset(id, c_uint(10)) == r.XRUDP_ARGUMENT
+                assert p.streamRetire(c_uint(1)) == r.XRUDP_ARGUMENT
+                assert p.stop(c_uint(1)) == r.XRUDP_OK
                 auto wrote, count = p.write(b"hello")
                 assert wrote == r.XRUDP_OK and count == 5
                 assert p.finish() == r.XRUDP_OK
+                assert p.shutdown(c_uint(999)) == r.XRUDP_ARGUMENT
+                assert p.shutdown(c_uint(2000)) == r.XRUDP_OK
+                assert p.shutdown(c_uint(2000)) == r.XRUDP_DUPLICATE
             else
                 pair.remote = p.retain()
                 pair.expired = p
@@ -83,6 +108,14 @@ func main(...) as int
                 auto data = Buffer(5)
                 assert data.resize(5)
                 auto status, count = p.read(data)
+                auto valid, identity, address = p.info()
+                assert valid == r.XRUDP_OK
+                if identity.Role == r.XRUDP_INITIATOR
+                    // Stopping our receive half also signals READ_READY.
+                    assert status == r.XRUDP_CANCELLED and count == 0
+                    pair.cancelled = pair.cancelled + 1
+                    return
+                end
                 assert status == r.XRUDP_OK and count == 5
                 assert data.toBytes() == b"hello"
                 received.set()
@@ -102,6 +135,7 @@ func main(...) as int
     assert finished.wait(5000)
     engine.stop()
     assert ok and engine.failureCount == 0
+    assert pair.cancelled == 1
     assert pair.accepted == 2 and pair.dropped == 2 and pair.closed == 2 and pair.trusted == 1
     auto snapshot = pair.remote
     if snapshot == null then throw RuntimeError "missing peer" end
@@ -112,6 +146,12 @@ func main(...) as int
     assert available == r.XRUDP_OK
     auto denied, n = snapshot.write(b"no")
     assert denied == r.XRUDP_CLOSED and n == 0
+    assert snapshot.probePath(address) == r.XRUDP_CLOSED
+    assert snapshot.shutdown(c_uint(2000)) == r.XRUDP_CLOSED
+    assert snapshot.stop(c_uint(1)) == r.XRUDP_CLOSED
+    assert snapshot.streamStop(c_uint(1), c_uint(7)) == r.XRUDP_CLOSED
+    assert snapshot.streamReset(c_uint(1), c_uint(7)) == r.XRUDP_CLOSED
+    assert snapshot.streamRetire(c_uint(1)) == r.XRUDP_CLOSED
     assert snapshot.abort() == r.XRUDP_DONE
     snapshot.release()
     auto borrowed = pair.expired

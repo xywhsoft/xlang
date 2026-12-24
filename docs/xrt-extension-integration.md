@@ -5455,3 +5455,9 @@ python tools/check_xrt_calls.py run --contracts --stage $instrumented --xrt $xrt
 ```
 
 可用 `--package xrudp` 限定到单包，默认使用全部已登记的契约组。测试单独生成 `contracts.json`，保留范例统计的独立口径。
+
+## 2026-12-25 XRUDP 端点控制和关闭后快照
+
+[Windows 结果](../dev/release-materials/provenance/xrt-rudp-controls-20261225.json)中，单工作线程的一对真实回环端点在协商前后及关闭后分别检验六个控制入口。另开流执行停止和重置，验证重复原因、冲突原因和忙碌流的回收结果。默认流停止接收仍能发出五字节报文。发起方收到取消通知，对端收到完整报文。路径探测只验证重复地址，未执行迁移。
+
+端点测试在源码、自动、静态、动态四种模式通过 JIT 与独立运行，四个独立程序各追加 40 次运行。新版 84 项动态契约单独观察到全部 220 个声明，含内部调用。

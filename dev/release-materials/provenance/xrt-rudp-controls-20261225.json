@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-25",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "platform": "windows-x64",
+  "package": "xrudp",
+  "sourceSha256": {
+    "lib/bindings/xrudp/test/endpoint_peer.xl": "f67e3a9ec1031635491333c2c52b45899657a09a235187c7e59676389fa617d0",
+    "dev/extlibs/portable.lock.json": "a0c1d96121c4dab8e989bc18319af285ddfd29cada145e51de6e5bb804c819f6"
+  },
+  "packageSha256": "c009ca0020a3f4004989e77468f639c5c70028b5593d3cfe55879f6e70d91180",
+  "matrix": {
+    "cases": [
+      "endpoint_peer"
+    ],
+    "modes": [
+      "source",
+      "auto",
+      "static",
+      "dynamic"
+    ],
+    "jit": 4,
+    "standalone": 4,
+    "repeatPerImage": 40,
+    "extraStandalone": 160
+  },
+  "dynamic": {
+    "contracts": 84,
+    "observed": 220,
+    "declared": 220,
+    "newlyObserved": [
+      "xrtRudpPeerProbePath",
+      "xrtRudpPeerShutdown",
+      "xrtRudpPeerStop",
+      "xrtRudpPeerStreamReset",
+      "xrtRudpPeerStreamRetire",
+      "xrtRudpPeerStreamStop"
+    ]
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "rudp361/matrix.py": "d73ab7044605e7638c36db4a188442a9f43f2086c5ae08575620fcd4c969e1b7",
+    "rudp361/matrix2.log": "996f48857e9c9ef11143ebba3e52ac987d4cd0434186c54e3f428fc802a6059a",
+    "rudp361/matrix2/plain/report.json": "781fd1c91cb4a1c7e08dd834fb3860aa2ff5b44beb78e9242bf9ef5423e59e3e",
+    "rudp361/matrix2/native/report.json": "17eba0bdc5546330e37d1668069e96e47c7796784797959964e7488abacc71f3",
+    "mail353/evidence1/instrumented/providers.json": "e061f53841e338d14c1cf576864282898a2f618886b6edaef901e23fd943542b",
+    "rudp361/count1/xrudp/counts.json": "1d0aa5b5abfc9358a30d0a2bc35c2e991301098b22234d498cf2db3f0ae36fff",
+    "rudp361/count1/contracts.json": "9eee6a96f1bd314acdd8967da20dafb83c11a97e70cec352c1e9e37399e2b684",
+    "mail353/evidence1/hits/report.json": "abadabd4b5f617278d0f29833062c0d6a803613597a86aa08d8db91db65ca950",
+    "rudp361/repeat.py": "8579774b817ad080d9785c2044ee6320278af22b778bd7ac390a509b89b359f0",
+    "rudp361/repeat1.log": "5889fef222261229f55657e4c6f56447e61da275f495f2f1c3b110fe3c36dbe2",
+    "calls359/batch1/xrudp/contracts.json": "545195290e8c56b39558617fedbfbbe250cc1fe480aa66c0be994a71d2570665"
+  },
+  "scope": "Real loopback, single-worker endpoint pair. Check pressure before confirmation, stop and reset on a separate stream, default receive cancellation with outbound delivery, duplicate path and shutdown, and rejection through a retained closed peer.",
+  "limits": [
+    "No path migration is performed. Stream retirement is checked on a busy stream and the default stream.",
+    "The counts include internal calls. Windows only."
+  ]
+}
