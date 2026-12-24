@@ -234,6 +234,7 @@ OFFLINE = {
         'route_limits': 'Line 2 column 13 capacity must be positive',
         'dock_manifest': 'Dock 3 unload 72 boxes',
         'slot_manifest': 'Dock A offset 64 Dock B offset 128',
+        'label_batches': 'Printed B03, active batches 2',
         'reprint_queue': '1 pending label for B03',
         'manifest_progress': '4 checked, 1 rejected, 24 units',
         'review_picks': 'B03: 2',

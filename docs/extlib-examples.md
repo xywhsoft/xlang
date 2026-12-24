@@ -7,13 +7,13 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win101b/extlibs').Path
+$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win102a/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
 ```
 
-程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 14 个库的 236 个离线范例。
+程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 14 个库的 237 个离线范例。
 
 ```powershell
 python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-offline --jobs 2 --timeout 1200
@@ -37,7 +37,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 | 库与版本 | 范例 | 单独运行时的输入与预期 |
 | --- | --- | --- |
-| YAML 2.54.0 | [按区域选择服务](../lib/bindings/yaml/examples/region.xl) | 内置三地配置，只构造 west 的文档。 |
+| YAML 2.55.0 | [按区域选择服务](../lib/bindings/yaml/examples/region.xl) | 内置三地配置，只构造 west 的文档。 |
 | LevelDB 2.23.0 | [客户备注](../lib/bindings/kv_native/examples/optional_note.xl) | 将 `XLANG_KV_PATH` 指向未使用的路径。依次验证继承、隐藏、自定义、重置。 |
 | RocksDB 2.36.0 | [读取成本](../lib/bindings/kv_native/examples/read_cost.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中分别读取十次，返回值合计为 330 和 80 字节。该指标不计磁盘实际读取量。 |
 | RocksDB 2.36.0 | [释放备选月台](../lib/bindings/kv_native/examples/choose_dock.xl) | 另设全新的 `XLANG_KV_PATH`。第一辆车占用 A17 后撤销对 B03 的读锁，第二辆车可在首笔事务提交前占用 B03。 |
@@ -80,7 +80,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | FreeType 2.26.0 | [资源包字体](../lib/bindings/freetype/examples/font_slice.xl) | 指定字体所在的文件区间，按需读取字形数据并渲染字母 A。 |
 | FreeType 2.26.0 | [字体菜单](../lib/bindings/freetype/examples/font_menu.xl) | 用同一个字体比较排印名称和传统菜单名称。开启 XLANG_FONT_REPORT=1 显示两组标签。 |
 | FreeType 2.26.0 | [字形来源](../lib/bindings/freetype/examples/glyph_source.xl) | 用 `XLANG_FONT_FIXTURE` 指定随包字体。优先尝试匹配 16 像素的内嵌位图，没有合适位图时渲染轮廓，输出 `A outline at 16 px`。 |
-| YAML 2.54.0 | [分配任务](../lib/bindings/yaml/examples/workers.xl) | 使用内置配置，预读并统计 6 项任务，得到 3 个工作线程。 |
+| YAML 2.55.0 | [分配任务](../lib/bindings/yaml/examples/workers.xl) | 使用内置配置，预读并统计 6 项任务，得到 3 个工作线程。 |
 | LevelDB 2.23.0 | [初始化目录](../lib/bindings/kv_native/examples/start_catalog.xl) | 使用全新的 `XLANG_KV_PATH`。第一次建库写入版本 1，第二次尝试会保留原有数据。 |
 | LevelDB 2.23.0 | [商品价目表](../lib/bindings/kv_native/examples/price_table.xl) | 使用全新的 `XLANG_KV_PATH`，让两个读者共用缓存，查得牛奶 190 美分、茶叶 240 美分。 |
 | LevelDB 2.23.0 | [库存交接](../lib/bindings/kv_native/examples/stock_handoff.xl) | 将 `XLANG_KV_PATH` 指向新目录，检查两次开库的锁交接。设置 `XLANG_LEVELDB_REPORT=1` 可查看锁计数和文件操作。 |
@@ -122,49 +122,50 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | Jieba 2.17.0 | [两班配送](../lib/bindings/jieba/examples/route_snapshot.xl) | 将 `examples/logistics.utf8` 与 `resources` 放在同级目录下。刷新物流词表，保留上一班分词器里的临时用语，新班次按磁盘词条接单。 |
 | Jieba 2.17.0 | [分块导入调度词](../lib/bindings/jieba/examples/import_terms.xl) | 用包内词典和三段输入拼出“夜间班车”和“紧急补货”，检查两条词性记录。 |
 | Jieba 2.17.0 | [库位与重量](../lib/bindings/jieba/examples/bin_code.xl) | 将 XLANG_JIEBA_DICT 指向包内词典。按点号拆分 A17.32，恢复空白分隔后保留重量的小数点，输出 Aisle A17 slot 32, weight 17.32。 |
-| YAML 2.54.0 | [检查端口配置](../lib/bindings/yaml/examples/lint_port.xl) | 在 `service.yml` 第 2 行第 7 列定位 `70000`。范例主动打印这条诊断，程序正常结束。 |
-| YAML 2.54.0 | [生成配置模板](../lib/bindings/yaml/examples/worker_config.xl) | 生成带中文说明的配置，工作线程数设为 3，重试间隔为 5 秒。 |
-| YAML 2.54.0 | [生成任务配置](../lib/bindings/yaml/examples/job_manifest.xl) | 把编号、环境变量和参数按文本写入，重新解析后仍保留前导零和方括号。 |
-| YAML 2.54.0 | [更新部署目标](../lib/bindings/yaml/examples/deploy_override.xl) | 分别更新版本标签和目标列表，读取第二个区域的完整路径。 |
-| YAML 2.54.0 | [共用重试策略](../lib/bindings/yaml/examples/share_retry.xl) | 让两个服务引用同一份配置，重新解析后各自读到 3 次尝试。 |
-| YAML 2.54.0 | [路由评审](../lib/bindings/yaml/examples/route_owners.xl) | 只给内存中的路由附加负责团队，确认写出的 YAML 未发生变化。 |
-| YAML 2.54.0 | [迁移配置](../lib/bindings/yaml/examples/migrate_config.xl) | 将端口字段改名并检查顺序，输出 /http/listenPort 8080。 |
-| YAML 2.54.0 | [请求头核对](../lib/bindings/yaml/examples/check_headers.xl) | 忽略两项请求头配置的大小写和键顺序，检出连接策略变化，输出 Connection changed to close。 |
-| YAML 2.54.0 | [冷链分拣](../lib/bindings/yaml/examples/dispatch_zone.xl) | 用地区和温层组成的复合键选取运输路线，核对冷链月台编号为 3。 |
-| YAML 2.54.0 | [清单检查](../lib/bindings/yaml/examples/manifest_audit.xl) | 根据完整标签校验任务列表，再用起止令牌定位到第 3 至第 7 行。 |
-| YAML 2.54.0 | [上线检查](../lib/bindings/yaml/examples/deploy_check.xl) | 在生产配置中检查调试开关，将违规值定位到第 3 行第 10 列。 |
-| YAML 2.54.0 | [工单标签](../lib/bindings/yaml/examples/ticket_buffer.xl) | 把工单节点写成紧凑 JSON，限制为 64 字节并读回核对产线和数量。 |
-| YAML 2.54.0 | [订单日志](../lib/bindings/yaml/examples/record_log.xl) | 给两张订单加上 UTF-8 字节数前缀，跳过首条正文，读取发往苏州的 71 号订单。 |
-| YAML 2.54.0 | [拣货批次](../lib/bindings/yaml/examples/pick_batch.xl) | 预留批次数量，写入两张带长度的拣货单，再回填数量并检查整个批次。 |
-| YAML 2.54.0 | [仓库扫码](../lib/bindings/yaml/examples/scan_batch.xl) | 按仓库和货号去重，五次扫码中保留三条记录，识别两次重复。 |
-| YAML 2.54.0 | [按仓库选单](../lib/bindings/yaml/examples/route_preview.xl) | 在逐事件构建中读取仓库名称，跳过西仓订单，取出东仓的牛奶和面包。 |
-| YAML 2.54.0 | [出货单检查](../lib/bindings/yaml/examples/inspect_shipments.xl) | 检查三份输入并保留共享日志，找出箱数格式有误的一份。 |
-| YAML 2.54.0 | [配送路线文件](../lib/bindings/yaml/examples/route_files.xl) | 将 `XLANG_YAML_ROUTES` 指向包内 `examples/route_files.yaml`，逐份读取路线，检查两条路线共有五站。 |
-| YAML 2.54.0 | [导出配送计划](../lib/bindings/yaml/examples/dispatch_plan.xl) | 将 `XLANG_YAML_OUTPUT` 指向新文件，保存路线后核对三站，输出 Dispatch D-17 via west。 |
-| YAML 2.54.0 | [按标签分流](../lib/bindings/yaml/examples/route_schema.xl) | 按两份文档中各自的 `%TAG` 声明区分同名记录，输出 `Stock R-02` 和 `Return T-17`。 |
-| YAML 2.54.0 | [生成拣货单](../lib/bindings/yaml/examples/pick_list.xl) | 逐行构建可修改的清单，补上装货口，重读后核对货号中的冒号、井号和前导零，输出 `East 3 lines`。 |
-| YAML 2.54.0 | [沿用标签指令](../lib/bindings/yaml/examples/dispatch_tags.xl) | 关闭原入库单，用保存的版本和标签前缀生成发货单，复核货号和装货口。 |
-| YAML 2.54.0 | [分发托盘](../lib/bindings/yaml/examples/split_load.xl) | 从两份清单各取一棵子树，合成多文档流。重读时核对同名标签的不同前缀。 |
-| YAML 2.54.0 | [并行检查入库单](../lib/bindings/yaml/examples/inspect_manifests.xl) | 用两个工作线程并行解析三份清单，找出需要复核的西区记录，另外两份合计 19 件。 |
-| YAML 2.54.0 | [混合收货](../lib/bindings/yaml/examples/intake_formats.xl) | 同批解析手工 YAML 和严格 JSON，保留文件顺序并标记终端发送的错误格式。 |
-| YAML 2.54.0 | [读取调度记录](../lib/bindings/yaml/examples/dispatch_record.xl) | 从记录开头的内嵌 YAML 读取东区托盘数，保留后面的装车指令和时间。 |
-| YAML 2.54.0 | [装运清单](../lib/bindings/yaml/examples/shipment_manifest.xl) | 组合两份订单里的配送子树，不带内部备注。读回清单核对两个装货口共 10 箱。 |
-| YAML 2.54.0 | [校验订货数量](../lib/bindings/yaml/examples/check_quantity.xl) | 根据数量节点生成结构化诊断，关闭文档后显示订单上数量为零的位置和原因。 |
-| YAML 2.54.0 | [检查重试策略的影响](../lib/bindings/yaml/examples/anchor_impact.xl) | 配置中两次定义了同名策略，第一份只影响 /build 和 /test，部署任务使用第二份。 |
-| YAML 2.54.0 | [只解析变化的配置](../lib/bindings/yaml/examples/config_changes.xl) | 比较连续输入的原始字节摘要，三次输入只解析两次，输出 north 2 和 west 3。 |
-| YAML 2.54.0 | [合并重复货号](../lib/bindings/yaml/examples/keep_latest.xl) | 每个货号保留最后一次登记的库位，重新解析后输出 Kept B21 B02, A17 B03。 |
-| YAML 2.54.0 | [收货扫码](../lib/bindings/yaml/examples/first_scan.xl) | 构造明细前检查条码，跳过重复的 A17。输出 Accepted A17 12 and B21 7, skipped 1。 |
-| YAML 2.54.0 | [交接库存](../lib/bindings/yaml/examples/stock_export.xl) | 保存大于有符号 64 位上限的扫码计数和调整量，保留库位前导零，输出 Bin 007 adjustment -3, recount pending。 |
-| YAML 2.54.0 | [排班交接](../lib/bindings/yaml/examples/shift_routes.xl) | 排班表关闭时一并关闭两份线路文件。交接副本保留西线的 4 趟，输出 Morning trips 9 west next shift 4。 |
-| YAML 2.54.0 | [装箱备注](../lib/bindings/yaml/examples/packing_note.xl) | 从订单挑选库位和数量，以片段形式写入备注，输出 A17 2 packages 9 units。 |
-| YAML 2.54.0 | [路线容量](../lib/bindings/yaml/examples/route_limits.xl) | 把零容量标注到事件原位置，输出 Line 2 column 13 capacity must be positive。 |
-| YAML 2.54.0 | [卸货清单](../lib/bindings/yaml/examples/dock_manifest.xl) | 从带单位的字段取出月台、托盘数和每托箱数，输出 Dock 3 unload 72 boxes。 |
-| YAML 2.54.0 | [月台分区清单](../lib/bindings/yaml/examples/slot_manifest.xl) | 在同一块缓冲区内按 64 字节对齐打包两个清单，核对各段内容，输出 Dock A offset 64 Dock B offset 128。 |
-| YAML 2.54.0 | [验收送货文件](../lib/bindings/yaml/examples/incoming_files.xl) | 按文件后缀选择 JSON 或 YAML 解析，退回格式不符的清单，输出 24 accepted, review return.json。 |
-| YAML 2.54.0 | [清单转换器](../lib/bindings/yaml/examples/manifest_pipe.xl) | 从标准输入逐份读取发货单并逐行写出 JSON。使用离线验收命令时自动输入 A17 和 B03 两份清单。 |
-| YAML 2.54.0 | [拣货复核](../lib/bindings/yaml/examples/review_picks.xl) | 忽略已拣齐的 A17，按终端能力显示 B03 缺少的 2 件。重定向时显示 B03: 2。 |
-| YAML 2.54.0 | [收货进度](../lib/bindings/yaml/examples/manifest_progress.xl) | 在工作线程中解析四份清单。按完成情况统计 1 份拒收和 24 件到货。 |
-| YAML 2.54.0 | [标签补印](../lib/bindings/yaml/examples/reprint_queue.xl) | 为每张标签保留独立的字节块，确认打印后逐张释放。B03 仍需补印。 |
+| YAML 2.55.0 | [检查端口配置](../lib/bindings/yaml/examples/lint_port.xl) | 在 `service.yml` 第 2 行第 7 列定位 `70000`。范例主动打印这条诊断，程序正常结束。 |
+| YAML 2.55.0 | [生成配置模板](../lib/bindings/yaml/examples/worker_config.xl) | 生成带中文说明的配置，工作线程数设为 3，重试间隔为 5 秒。 |
+| YAML 2.55.0 | [生成任务配置](../lib/bindings/yaml/examples/job_manifest.xl) | 把编号、环境变量和参数按文本写入，重新解析后仍保留前导零和方括号。 |
+| YAML 2.55.0 | [更新部署目标](../lib/bindings/yaml/examples/deploy_override.xl) | 分别更新版本标签和目标列表，读取第二个区域的完整路径。 |
+| YAML 2.55.0 | [共用重试策略](../lib/bindings/yaml/examples/share_retry.xl) | 让两个服务引用同一份配置，重新解析后各自读到 3 次尝试。 |
+| YAML 2.55.0 | [路由评审](../lib/bindings/yaml/examples/route_owners.xl) | 只给内存中的路由附加负责团队，确认写出的 YAML 未发生变化。 |
+| YAML 2.55.0 | [迁移配置](../lib/bindings/yaml/examples/migrate_config.xl) | 将端口字段改名并检查顺序，输出 /http/listenPort 8080。 |
+| YAML 2.55.0 | [请求头核对](../lib/bindings/yaml/examples/check_headers.xl) | 忽略两项请求头配置的大小写和键顺序，检出连接策略变化，输出 Connection changed to close。 |
+| YAML 2.55.0 | [冷链分拣](../lib/bindings/yaml/examples/dispatch_zone.xl) | 用地区和温层组成的复合键选取运输路线，核对冷链月台编号为 3。 |
+| YAML 2.55.0 | [清单检查](../lib/bindings/yaml/examples/manifest_audit.xl) | 根据完整标签校验任务列表，再用起止令牌定位到第 3 至第 7 行。 |
+| YAML 2.55.0 | [上线检查](../lib/bindings/yaml/examples/deploy_check.xl) | 在生产配置中检查调试开关，将违规值定位到第 3 行第 10 列。 |
+| YAML 2.55.0 | [工单标签](../lib/bindings/yaml/examples/ticket_buffer.xl) | 把工单节点写成紧凑 JSON，限制为 64 字节并读回核对产线和数量。 |
+| YAML 2.55.0 | [订单日志](../lib/bindings/yaml/examples/record_log.xl) | 给两张订单加上 UTF-8 字节数前缀，跳过首条正文，读取发往苏州的 71 号订单。 |
+| YAML 2.55.0 | [拣货批次](../lib/bindings/yaml/examples/pick_batch.xl) | 预留批次数量，写入两张带长度的拣货单，再回填数量并检查整个批次。 |
+| YAML 2.55.0 | [仓库扫码](../lib/bindings/yaml/examples/scan_batch.xl) | 按仓库和货号去重，五次扫码中保留三条记录，识别两次重复。 |
+| YAML 2.55.0 | [按仓库选单](../lib/bindings/yaml/examples/route_preview.xl) | 在逐事件构建中读取仓库名称，跳过西仓订单，取出东仓的牛奶和面包。 |
+| YAML 2.55.0 | [出货单检查](../lib/bindings/yaml/examples/inspect_shipments.xl) | 检查三份输入并保留共享日志，找出箱数格式有误的一份。 |
+| YAML 2.55.0 | [配送路线文件](../lib/bindings/yaml/examples/route_files.xl) | 将 `XLANG_YAML_ROUTES` 指向包内 `examples/route_files.yaml`，逐份读取路线，检查两条路线共有五站。 |
+| YAML 2.55.0 | [导出配送计划](../lib/bindings/yaml/examples/dispatch_plan.xl) | 将 `XLANG_YAML_OUTPUT` 指向新文件，保存路线后核对三站，输出 Dispatch D-17 via west。 |
+| YAML 2.55.0 | [按标签分流](../lib/bindings/yaml/examples/route_schema.xl) | 按两份文档中各自的 `%TAG` 声明区分同名记录，输出 `Stock R-02` 和 `Return T-17`。 |
+| YAML 2.55.0 | [生成拣货单](../lib/bindings/yaml/examples/pick_list.xl) | 逐行构建可修改的清单，补上装货口，重读后核对货号中的冒号、井号和前导零，输出 `East 3 lines`。 |
+| YAML 2.55.0 | [沿用标签指令](../lib/bindings/yaml/examples/dispatch_tags.xl) | 关闭原入库单，用保存的版本和标签前缀生成发货单，复核货号和装货口。 |
+| YAML 2.55.0 | [分发托盘](../lib/bindings/yaml/examples/split_load.xl) | 从两份清单各取一棵子树，合成多文档流。重读时核对同名标签的不同前缀。 |
+| YAML 2.55.0 | [并行检查入库单](../lib/bindings/yaml/examples/inspect_manifests.xl) | 用两个工作线程并行解析三份清单，找出需要复核的西区记录，另外两份合计 19 件。 |
+| YAML 2.55.0 | [混合收货](../lib/bindings/yaml/examples/intake_formats.xl) | 同批解析手工 YAML 和严格 JSON，保留文件顺序并标记终端发送的错误格式。 |
+| YAML 2.55.0 | [读取调度记录](../lib/bindings/yaml/examples/dispatch_record.xl) | 从记录开头的内嵌 YAML 读取东区托盘数，保留后面的装车指令和时间。 |
+| YAML 2.55.0 | [装运清单](../lib/bindings/yaml/examples/shipment_manifest.xl) | 组合两份订单里的配送子树，不带内部备注。读回清单核对两个装货口共 10 箱。 |
+| YAML 2.55.0 | [校验订货数量](../lib/bindings/yaml/examples/check_quantity.xl) | 根据数量节点生成结构化诊断，关闭文档后显示订单上数量为零的位置和原因。 |
+| YAML 2.55.0 | [检查重试策略的影响](../lib/bindings/yaml/examples/anchor_impact.xl) | 配置中两次定义了同名策略，第一份只影响 /build 和 /test，部署任务使用第二份。 |
+| YAML 2.55.0 | [只解析变化的配置](../lib/bindings/yaml/examples/config_changes.xl) | 比较连续输入的原始字节摘要，三次输入只解析两次，输出 north 2 和 west 3。 |
+| YAML 2.55.0 | [合并重复货号](../lib/bindings/yaml/examples/keep_latest.xl) | 每个货号保留最后一次登记的库位，重新解析后输出 Kept B21 B02, A17 B03。 |
+| YAML 2.55.0 | [收货扫码](../lib/bindings/yaml/examples/first_scan.xl) | 构造明细前检查条码，跳过重复的 A17。输出 Accepted A17 12 and B21 7, skipped 1。 |
+| YAML 2.55.0 | [交接库存](../lib/bindings/yaml/examples/stock_export.xl) | 保存大于有符号 64 位上限的扫码计数和调整量，保留库位前导零，输出 Bin 007 adjustment -3, recount pending。 |
+| YAML 2.55.0 | [排班交接](../lib/bindings/yaml/examples/shift_routes.xl) | 排班表关闭时一并关闭两份线路文件。交接副本保留西线的 4 趟，输出 Morning trips 9 west next shift 4。 |
+| YAML 2.55.0 | [装箱备注](../lib/bindings/yaml/examples/packing_note.xl) | 从订单挑选库位和数量，以片段形式写入备注，输出 A17 2 packages 9 units。 |
+| YAML 2.55.0 | [路线容量](../lib/bindings/yaml/examples/route_limits.xl) | 把零容量标注到事件原位置，输出 Line 2 column 13 capacity must be positive。 |
+| YAML 2.55.0 | [卸货清单](../lib/bindings/yaml/examples/dock_manifest.xl) | 从带单位的字段取出月台、托盘数和每托箱数，输出 Dock 3 unload 72 boxes。 |
+| YAML 2.55.0 | [月台分区清单](../lib/bindings/yaml/examples/slot_manifest.xl) | 在同一块缓冲区内按 64 字节对齐打包两个清单，核对各段内容，输出 Dock A offset 64 Dock B offset 128。 |
+| YAML 2.55.0 | [验收送货文件](../lib/bindings/yaml/examples/incoming_files.xl) | 按文件后缀选择 JSON 或 YAML 解析，退回格式不符的清单，输出 24 accepted, review return.json。 |
+| YAML 2.55.0 | [清单转换器](../lib/bindings/yaml/examples/manifest_pipe.xl) | 从标准输入逐份读取发货单并逐行写出 JSON。使用离线验收命令时自动输入 A17 和 B03 两份清单。 |
+| YAML 2.55.0 | [拣货复核](../lib/bindings/yaml/examples/review_picks.xl) | 忽略已拣齐的 A17，按终端能力显示 B03 缺少的 2 件。重定向时显示 B03: 2。 |
+| YAML 2.55.0 | [收货进度](../lib/bindings/yaml/examples/manifest_progress.xl) | 在工作线程中解析四份清单。按完成情况统计 1 份拒收和 24 件到货。 |
+| YAML 2.55.0 | [标签补印](../lib/bindings/yaml/examples/reprint_queue.xl) | 为每张标签保留独立的字节块，确认打印后逐张释放。B03 仍需补印。 |
+| YAML 2.55.0 | [分批打印](../lib/bindings/yaml/examples/label_batches.xl) | 东区和西区共享两个分组。西区批次关闭后仍能打印 B03，释放完成后退件批次复用空出的标签。 |
 | GLAD 2.12.0 | [渲染模块预检](../lib/bindings/glad/examples/renderer_plan.xl) | 读取包内的命令和扩展，不创建窗口。设置 `XLANG_GLAD_REPORT=1` 可查看编译选项。 |
 | GLAD 2.12.0 | [货架信号灯](../lib/bindings/glad/examples/rack_signal.xl) | 申请 OpenGL 3.3 兼容模式，用固定管线绘制两个货架的库存状态，回读并核对红绿像素。 |
 | GLAD 2.12.0 | [标签预览](../lib/bindings/glad/examples/label_preview.xl) | 需要图形环境。绘制黑白条纹并回读像素，检查 80 个像素中有 40 个深色像素。 |
@@ -215,7 +216,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | FreeType | 28 | 字形来源、字体菜单、自动提示、字形、字体表、字距、轮廓、可变字体、SVG 和内存预算 |
 | LevelDB | 23 | 文件状态、批量写入、快照、迭代器、后台任务、独立表和缓存 |
 | RocksDB | 36 | 释放备选月台、事务统计、批量建列族、事务、合并记录、日结检查点、备份恢复、日志、后台任务和压缩过滤 |
-| YAML | 55 | 补印标签、解析进度、管道和终端展示、文件格式识别、对齐分区、流式选单、扫码去重、按路径读取标量、批量打包、片段输出、变长记录、定长缓冲区、生成、解析、合并、改名、比较、别名、标签指令、行号、标注和诊断 |
+| YAML | 56 | 分批打印、补印标签、解析进度、管道和终端展示、文件格式识别、对齐分区、流式选单、扫码去重、按路径读取标量、批量打包、片段输出、变长记录、定长缓冲区、生成、解析、合并、改名、比较、别名、标签指令、行号、标注和诊断 |
 | PDFio | 17 | 生成、调色板与索引映射、图片与透明度、字体、合并、回调和审阅 |
 | Jieba | 16 | 扫描标签、模型权重回滚、分隔符切换、分词、词典审核、索引、检索跟踪和高亮 |
 | ImGui | 24 | 工位配色、月台历史、竖向滑块、标签裁剪、多选列表、手柄输入回放、纯 CPU 界面帧、控件、尺寸约束、数值和文本输入、本地剪贴板和商品目录 |
