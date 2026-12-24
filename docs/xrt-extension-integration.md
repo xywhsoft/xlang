@@ -5380,3 +5380,9 @@ python tools/check_xrt_sample_runs.py --stage build/xrt-checked --reviewed --tim
 现有安装的 `xl.dll` 缺少 `xl6ForeignNetDeferViewsV1` 和 `xl6NetRefFromBytesV1`，24 个原生包的 SDK 也不匹配。不要直接复制扩展覆盖原安装。配套宿主通过 39 个符号与 24 个 SDK 检查。隔离目录从 218 包变为 224 包，保留 196 包，迁移 3 个依赖方，替换 6 包，移除 13 个旧包，新增 19 包。原有 `xge_shape_ex` 对 `_xge_native` 的版本冲突单列保留。
 
 25 包联合导入、55 个迁移课程、4 组 MQTT 与 Redis 对照、6 个 HTTP 应用和 4 个 HTTP C 程序均通过。逐项复核 JIT 与独立运行结果，HTTP C 程序各独立运行 5 次。原安装未修改。
+
+## 2026-12-25 Linux XMAIL 报文与头字段位置复验
+
+[Linux x64 离线结果](../dev/release-materials/provenance/xrt-linux-mail-info-20261225.json)与 [Windows 报文位置查询](../dev/release-materials/provenance/xrt-mail-message-info-20261225.json)采用同一批源码。核对 89 项上游声明，3 项契约测试与 2 个范例在源码、自动、静态和动态模式下通过 20 次 JIT 与 20 次独立运行。静态和动态共享模块各调用两次，均确认实际卸载。
+
+在 QEMU 中运行 14 组对照，每组 5 对进程，分别测首次和 64 次热调用。只查报文或头字段位置，xlang 和 C 的分配次数均为零。创建邮件对象、查字段和使用分段游标的热调用仍分别多 3、5、6 次分配。虚拟机耗时不作性能结论。这组使用 27 个 XMAIL 范例的版本，后加的分段统计另行验收。

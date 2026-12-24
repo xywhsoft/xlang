@@ -1,0 +1,199 @@
+{
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "platform": "linux_x64",
+  "bindingRevision": "ca1df7d49fa45517547fe75525bfa6d0f8e65a1e",
+  "sourceSha256": {
+    "lib/bindings/xmail/README.md": "f3b66d7e4cdb2d1b755de5947d0b7717fa5d10a30b5891c83e8f5a6ea2aa5c76",
+    "lib/bindings/xmail/bench/message.xl": "e3689ee86da3e681f32cf44dfc5ccdf096e904d1d180cd5517c95ab3ac0fdaa7",
+    "lib/bindings/xmail/examples/inspect_message.xl": "3b7ab657b17c1c8aa4950da0a92e26319fa147bfd2adc0654f55e09f69c09bbc",
+    "lib/bindings/xmail/include/xlang_xmail_message.h": "d1809c076ab1b6f2014c8d39d49b9774f5802ef70348df37fc4431da9cac3c60",
+    "lib/bindings/xmail/src/message.xl": "90a4f1d0eda7dd3cd2a96f79d3b42737a9d58ed62e3f49fe497751c9d8464291",
+    "lib/bindings/xmail/test/message_info.xl": "07fec805d62db1399e77e683e39fba6ca52a7a3b0a17c678dfacfbc4d55e51aa",
+    "tools/check_xmail_bench.py": "7d8d91034507cbb8cc932c47374910ed2ac55b07aeb009bd6804820a6b48bbf3",
+    "tools/check_xmail_content.py": "927ffae7445d8fad26fedea419509ee200ba6a4d7da4dfd1d1d35667ceae3f07",
+    "tools/check_xmail_products.py": "ed23228542e83e44fb319e3d1c6bf13c97c96c12e21683db65032ec0ede2e696",
+    "tools/test_check_xmail_products.py": "593bbf04a9f5dc1db81dadb3bbf1d479092f9241f8e0222255808b654936c7f8",
+    "tools/check_xrt_bench.py": "90e8b76be8b769cef58d648adfc603edc00ab8fb85e44c0176771a67b8c591a5",
+    "dev/extlibs/portable.lock.json": "d356cde641b4eaf223691840a12e4058cf86cdfd9a97ca15fc711fc0b63590d7"
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-340/image.py": "b71af3b0a28686a991683a3218ff816828a3610f8641ee2c31682f3ff771f419",
+    "pass25e-340/image.log": "cfda084fee0dc35f6325cea1e81117babfbed70112c859093dd4ac6331d53d6c",
+    "pass25e-340/overlay.gz": "4602eae54415b85b1296ddd970af9230edf129c1d51e7aa5e29e490521e68ee9",
+    "pass25e-340/boot.py": "ed378905becf9cadd51b6dfcfdcfe430b0d96d3709826297bac2dc4642fed42b",
+    "pass25e-340/vm.log": "3c1fac2410a628857429be54e5aa433957eda5e289103fd3f9511ed819bfa951",
+    "pass25e-340/qualify.py": "264321adc50ecd1ed530a86858c07ca03ddf385b68c74d506768133407d4a43e",
+    "pass25e-340/sitecustomize.py": "086c924b678fd969cab3acf046b0804876a7d8dad7a5d5ae7dee67ed2bb5b506"
+  },
+  "toolchain": {
+    "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+    "libxlc.so": "38824a602463b8607596cc0a204c5d289410badb47b552577bd259e38d9394b5",
+    "libxl.so": "5fa103e3a9c88067c84c9bec85c1717c64f113876f8d7e285a15972756639a83",
+    "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6"
+  },
+  "buildSha256": "189a2733e08544b0b8e03741bb001602ea9f3b876c465335fbbe4f1bbf4a1335",
+  "auditSha256": "44f7855bd098b5511688e0127a97de80ecf3823e6edc750ecab7cede27932641",
+  "declarations": {
+    "aliases": 1,
+    "callbackFields": 0,
+    "callbacks": 1,
+    "enumerators": 53,
+    "functions": 89,
+    "macros": 21,
+    "records": 38
+  },
+  "cases": {
+    "message_info": "xmail offsets, empty fields, folds and limits passed",
+    "message_contract": "xmail message, independent cursors and binary parts passed",
+    "message_failures": "xmail malformed fields, limits, closure and allocation recovery passed",
+    "inspect_message": "headers 2 tag bytes 6 body bytes 4",
+    "read_message": "decoded bytes 4"
+  },
+  "jit": 20,
+  "standalone": 20,
+  "modes": [
+    "source",
+    "auto",
+    "static",
+    "dynamic"
+  ],
+  "sharedModule": {
+    "compilerSha256": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+    "testSha256": "07fec805d62db1399e77e683e39fba6ca52a7a3b0a17c678dfacfbc4d55e51aa",
+    "moduleSourceSha256": "7cd239509aa22704050280fe57bc970c9403e9e6ef1a09b8e100e79877c9fb5d",
+    "harnessSha256": "54cf67d2ef0592920228fc81c418dcf6e5d7a69016a0a3d213403fb83955e4e0",
+    "variants": {
+      "static": {
+        "imports": [
+          "libm.so.6",
+          "libmvec.so.1",
+          "libc.so.6",
+          "ld-linux-x86-64.so.2"
+        ],
+        "imageSha256": "0fe238e76551b0ed02d711d3a4cdd8bf7e9b93ddc97d420208ea2da342fedfd6",
+        "inputsSha256": "99367901c2c88a8695023f9e1d85c352efeddc209f376834e7b86d5d44b77cd0",
+        "providerSha256": "0348d36ec6cc066249925867c2294252bc2c41be85f7b5e772c990be83104b64",
+        "output": [
+          "shared consumer and selected providers physically unloaded",
+          "xmail offsets, empty fields, folds and limits passed",
+          "xmail offsets, empty fields, folds and limits passed"
+        ]
+      },
+      "dynamic": {
+        "imports": [
+          "libm.so.6",
+          "libmvec.so.1",
+          "libxmail_native.so",
+          "libc.so.6",
+          "ld-linux-x86-64.so.2"
+        ],
+        "imageSha256": "c20faf56d1d9056997e1781873d94de054c21d2ae9b87d4be252e44c12b1ae5a",
+        "inputsSha256": "c3a4455e5e0520e0ef64a135708b336785918eb4a3929e58623af9f23bd4899b",
+        "providerSha256": "bf13c3331c2407c9409e1b04c3f0852c3b46a38d14d974381794e43674c420cd",
+        "output": [
+          "shared consumer and selected providers physically unloaded",
+          "xmail offsets, empty fields, folds and limits passed",
+          "xmail offsets, empty fields, folds and limits passed"
+        ]
+      }
+    }
+  },
+  "benchmark": {
+    "pairs": 5,
+    "warm": 64,
+    "columns": [
+      "cold C",
+      "cold xlang",
+      "warm C",
+      "warm xlang"
+    ],
+    "medianAllocations": {
+      "static/info": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "static/header-info": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "static/inspect": [
+        0.0,
+        3.0,
+        0.0,
+        3.0
+      ],
+      "static/lookup": [
+        0.0,
+        5.0,
+        0.0,
+        5.0
+      ],
+      "static/multipart": [
+        0.0,
+        6.0,
+        0.0,
+        6.0
+      ],
+      "static/owned": [
+        2.0,
+        5.0,
+        2.0,
+        2.046875
+      ],
+      "static/reuse": [
+        0.0,
+        5.0,
+        0.0,
+        2.046875
+      ],
+      "dynamic/info": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dynamic/header-info": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dynamic/inspect": [
+        0.0,
+        3.0,
+        0.0,
+        3.0
+      ],
+      "dynamic/lookup": [
+        0.0,
+        5.0,
+        0.0,
+        5.0
+      ],
+      "dynamic/multipart": [
+        0.0,
+        6.0,
+        0.0,
+        6.0
+      ],
+      "dynamic/owned": [
+        2.0,
+        5.0,
+        2.0,
+        2.046875
+      ],
+      "dynamic/reuse": [
+        0.0,
+        5.0,
+        0.0,
+        2.046875
+      ]
+    }
+  },
+  "scope": "Linux x86-64 under QEMU TCG, no external networking. Message and header information only. The later multipart summary is excluded. Allocation counts are comparable, timing is not."
+}
