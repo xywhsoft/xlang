@@ -6,7 +6,7 @@
 
 [Windows 接口核对](../dev/release-materials/provenance/xrt-abi-paths-20261225.json)按产品计入 3,334 个函数声明，其中 3,278 项有静态调用或引用路径，9 项采用等价实现，4 项跨包共用，43 项由宿主内置。该统计包括共用声明，不能用作运行覆盖率。后续增加了 [XMAIL 报文位置查询](../dev/release-materials/provenance/xrt-mail-message-info-20261225.json)，[XHTTP-Client 新增 4 个本机范例](../dev/release-materials/provenance/xrt-client-lessons-20261225.json)。[客户端计量复核](../dev/release-materials/provenance/xrt-client-cold-20261225.json)仍测得每次创建多 2 次分配。
 
-可在独立目录[试用含 851 个范例的 Windows x64 命令行包](#2026-12-25-windows-x64-命令行试用包)。当前仍在验证 Windows 和 Linux 组合运行、生命周期、性能和旧包升级。正式运行包尚未切换。以下分批记录保留各自的版本、范围和结论。
+可在独立目录[试用含 853 个范例的 Windows x64 命令行包](#2026-12-25-windows-x64-试用包更新)。当前仍在验证 Windows 和 Linux 组合运行、生命周期、性能和旧包升级。正式运行包尚未切换。以下分批记录保留各自的版本、范围和结论。
 
 ## 上游基线
 
@@ -5322,3 +5322,16 @@ XHTTP-Client 的首次试验在计时区内比较场景名称，引入了每批 
 原契约在 5 次静态 JIT 复测中失败 2 次。回调通知主线程后，XRT 仍要等回调成功返回才增加消息计数。原断言可能在计数更新之前失败，暂停中的连接又导致清理超时。修订后在两次回调开始时分别核对已接收 0 条和 1 条，关闭后核对共 2 条。暂停期间仍核对第二条未送达。
 
 [Windows 复验](../dev/release-materials/provenance/xrt-client-sse-20261225.json)覆盖 6 个范例和 2 项契约。源码、自动、静态、动态共通过 32 次 JIT 和 32 次独立运行。另对修订后的契约连续复测 12 次静态 JIT，并对两个新范例和该契约重复运行独立程序 120 次。54 项工具测试通过。XHTTP-Client 增至 19 个独立范例，25 包合计 853 个，另有 12 个辅助文件。Linux 待复验。
+
+## 2026-12-25 Windows x64 试用包更新
+
+[853 个范例的试用包](../dev/release-materials/provenance/xrt-trial-853-20261225.json)包含新增的两个 SSE 程序。将记录里的 `evidenceRoot` 与 `archive` 拼接即可在本机找到 ZIP。文件大小 38,539,109 字节，SHA-256 为 `768370615940b68055c76b4047b4470746b1576730fdc6c49fd4d152899536f7`。
+
+请解压到新的可写目录，进入 `xlang-xrt25-windows-x64-853`，使用随包的编译器。在 PowerShell 中运行下面的程序，预期输出分别为 `resumed 2` 和 `reconnects 1 status 204`。更多练习见包内 `examples/README.md`。
+
+```powershell
+.\xl.exe run extlibs/xhttp-client/examples/pause_sse.xl
+.\xl.exe run extlibs/xhttp-client/examples/reconnect_sse.xl
+```
+
+已在含中文和空格的路径逐项校验全部 1,930 个文件，运行了上述程序、邮件读取、连接复用和进程限额范例。联合导入通过编译检查、JIT 和独立运行，输入清单包含解压目录内的 25 个包清单和 24 个静态库。XACME 使用宿主内置实现。正式运行树保持原状。
