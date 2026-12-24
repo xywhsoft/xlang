@@ -1,0 +1,58 @@
+import "xhttp-client" as client
+import "xhttp-policy" as policy
+from "fixtures/http_peer.xl" import answer, waitStopped
+
+// 只为这一条 GET 开启自动跟随，验证相对地址解析以及最终正文。
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto http = client.HttpClient.open(engine)
+    try
+        auto options = client.HttpClient.callDefaults()
+        options.Redirect = policy.XHTTP_REDIRECT_FOLLOW
+        string origin = "http://127.0.0.1:" + string(listener.localAddress().port)
+        auto pending = http.getAsync(origin + "/old", options)
+        try
+            auto first = listener.accept(10000)
+            try
+                answer(first, "GET", b"/old", b"", b"HTTP/1.1 302 Found\r\nLocation: /new\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+            finally
+                first.close()
+            end
+            auto second = listener.accept(10000)
+            try
+                answer(second, "GET", b"/new", b"", b"HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\nhere")
+            finally
+                second.close()
+            end
+
+            assert pending.waitFor(10000) == client.XWAIT_OK
+            pending.raiseCause()
+            auto result = pending.result()
+            if result == null then throw RuntimeError "missing final reply" end
+            try
+                assert result.redirects == 1
+                auto response = result.takeResponse()
+                if response == null then throw RuntimeError "missing response" end
+                try
+                    assert response.status == 200 and response.bodyText() == "here"
+                    println("redirects", result.redirects, response.bodyText())
+                finally
+                    response.close()
+                end
+            finally
+                result.close()
+            end
+        finally
+            pending.close()
+        end
+        waitStopped(http)
+    finally
+        http.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

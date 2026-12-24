@@ -1,0 +1,45 @@
+import "xhttp-client" as client
+import "xhttp-policy" as policy
+from "fixtures/http_peer.xl" import waitStopped
+
+// 只读取代理设置，不建立代理连接。客户端和调用者各自持有缓存与 Cookie 容器。
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto jar = policy.CookieJar.open()
+        auto cache = policy.Cache.open()
+        auto route = NetProxy(NetProxyType.httpConnect, "127.0.0.1", 8080)
+        auto http = client.HttpClient.openConfigured(engine, client.HttpClient.defaults(), route, jar, cache)
+        jar.close()
+        cache.close()
+
+        auto cookies = http.cookieJar()
+        auto saved = http.cache()
+        try
+            auto present, kind, host, port, auth = http.proxyInfo()
+            assert present and (host ?? b"") == b"127.0.0.1" and port == c_ushort(8080)
+            waitStopped(http)
+        finally
+            http.close()
+        end
+
+        // 重新取得的两个引用在客户端关闭后仍可使用，用完后分别释放。
+        if cookies == null or saved == null then throw RuntimeError "missing client policy" end
+        try
+            string url = "https://books.example.test/guide"
+            auto stored, reason = cookies.storeUrl(url, b"theme=blue; Path=/")
+            assert stored == policy.XCOOKIE_STORE_STORED and reason == policy.XCOOKIE_REJECT_NONE
+            assert cookies.buildUrl(url) == b"theme=blue"
+            assert saved.stats().Entries == 0
+            println("cookies", cookies.count, "cached", saved.stats().Entries)
+        finally
+            saved.close()
+            cookies.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

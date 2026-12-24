@@ -1,0 +1,56 @@
+import "xhttp-client" as client
+from "fixtures/http_peer.xl" import answer, waitStopped
+
+// 一次 accept 对应两次请求。第一条响应给出长度，并让连接保持可用。
+func checkReuse(client.HttpFuture pending, bool reused)
+    assert pending.waitFor(10000) == client.XWAIT_OK
+    pending.raiseCause()
+    auto result = pending.result()
+    if result == null then throw RuntimeError "missing reply" end
+    try
+        assert result.info().ReusedConnection == reused
+    finally
+        result.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    string origin = "http://127.0.0.1:" + string(listener.localAddress().port)
+    auto http = client.HttpClient.open(engine)
+    try
+        auto first = http.getAsync(origin + "/read")
+        auto peer = listener.accept(10000)
+        try
+            try
+                answer(peer, "GET", b"/read", b"", b"HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\ntea")
+                checkReuse(first, false)
+            finally
+                first.close()
+            end
+            auto second = http.postAsync(origin + "/save", b"A\x00B", "application/octet-stream")
+            try
+                answer(peer, "POST", b"/save", b"A\x00B", b"HTTP/1.1 204 No Content\r\n\r\n")
+                checkReuse(second, true)
+            finally
+                second.close()
+            end
+
+            auto stats = http.stats()
+            assert stats.RequestsCompleted == 2 and stats.ConnectionsOpened == 1 and stats.ConnectionsReused == 1
+            println("requests", stats.RequestsCompleted, "opened", stats.ConnectionsOpened, "reused", stats.ConnectionsReused)
+            assert http.closeIdle() == 1
+        finally
+            peer.close()
+        end
+        waitStopped(http)
+    finally
+        http.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

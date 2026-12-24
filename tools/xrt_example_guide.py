@@ -40,6 +40,7 @@ FIRST = {
 # Top-level statements can run without a main function. Some examples export
 # helpers AND have their own entry point, so never classify by imports alone.
 SUPPORT = {
+    "xhttp-client/examples/fixtures/http_peer.xl",
     "xhttp-server/examples/read_file_body.xl", "xhttp-server/examples/tls_lesson_identity.xl",
     "xredis/examples/fixtures/tls_lesson_identity.xl", "xrudp/examples/fixtures/loopback.xl",
     "xrudp/examples/fixtures/session_pair.xl", "xws-client/examples/loopback_peer.xl",

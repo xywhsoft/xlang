@@ -1,0 +1,70 @@
+{
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {
+    "lib/bindings/xhttp-client/examples/fixtures/http_peer.xl": "31bc7248e6fd2862122c89cd60597616d9d4e5c5d9f9beda7db7fa3d7dfeead3",
+    "lib/bindings/xhttp-client/examples/reuse_connection.xl": "d966d23ccf70d4c7d9e2a41ae633e9444c7bc3afd472aee9138db92f5e4b6281",
+    "lib/bindings/xhttp-client/examples/follow_redirect.xl": "997219fc9bcdbb4f5a37c86ea31a90a48020c1df1b231d72478e44a6daf73294",
+    "lib/bindings/xhttp-client/examples/send_binary_methods.xl": "8aa5d3a0fcd737e20ff4da6981eb60e90c390b3f2690ebed0cbf2364173fa4e8",
+    "lib/bindings/xhttp-client/examples/retain_client_policy.xl": "9f10ad9526ec9118058cd86245eb296ac24665c94a3d4a6239f2ba3eb454a224",
+    "lib/bindings/xhttp-client/README.md": "bc4d035b8a9076dedcd519cb37c8a55f08c65f44f8a2be6b44c541af69ccb956",
+    "tools/check_xhttp_client.py": "a24cd5a6d02b384396df3474eb6a1f7e892e6a61703f7327366b9392016bc439",
+    "tools/xrt_example_guide.py": "b3d5b4170abb3204271857c111cb5800494cc9254038704e664449033475dd94",
+    "dev/extlibs/portable.lock.json": "4598930413a687e2d836888ba82c41e0efddec35c4ce585a7ff92898c3cc499c"
+  },
+  "windows": {
+    "compilerSha256": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+    "toolchain": {
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "15c9bb91f1357d788da331f7a81f1a6e895b3ea07abe258005c1cf41b9678b0b"
+    },
+    "tools": 41,
+    "runs": {
+      "plain": {
+        "cases": 6,
+        "jit": 6,
+        "standalone": 6,
+        "providers": {}
+      },
+      "native": {
+        "cases": 6,
+        "jit": 18,
+        "standalone": 18,
+        "providers": {
+          "xhttp": {
+            "dynamic": "200f370d284d381e43ed36d2b84ef4239bd0c7e37e8c1a8068cd8af26566b138",
+            "static": "98d673727669e99f8e8703b6f90a7c472ef799b8a89d4999d4cda7bb2ab2ca86"
+          },
+          "xhttp-policy": {
+            "dynamic": "24ebd44110a8d2bb55264b3cc60cc8fd763554c68a3171c719b516db701b7c5a",
+            "static": "661978f4017769bea17a56bc4264f757ba868e073063c0655a89fb967c227129"
+          },
+          "xhttp-client": {
+            "dynamic": "314e83f902dc9582f4d302ffb6101a6a46bb112a5d9dc67255ea59c7e16a8c25",
+            "static": "72d8fd5338717ee2c699bf5ec62c2a65c0c02e4440cdb19e4a2cf1ddd2ed1489"
+          }
+        }
+      }
+    },
+    "outputs": {
+      "reuse_connection": "requests 2 opened 1 reused 1",
+      "follow_redirect": "redirects 1 here",
+      "send_binary_methods": "POST PATCH PUT 3",
+      "retain_client_policy": "cookies 1 cached 0"
+    },
+    "packageExamples": 17,
+    "kitPrograms": 851,
+    "supportFiles": 12
+  },
+  "scope": "Isolated Windows x64, four new HTTP client lessons and the client and policy contracts. Each was run in source, auto, static and dynamic modes. JIT and standalone stdout validated, helper verified in compiler inputs. The 25-package guide is counted separately from runtime coverage.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "client344/cases.json": "75f9da1b5ac3c2e9be6ee830a514d5e93feeb1bf7624a32cb098ba1c85ee1acd",
+    "client344/combined2/kit/report.json": "d9f0cd7d500796378ef9bf5c7c786dbe8526d8b9c70f40f44598866a7983e5e2",
+    "client344/rekit2.py": "d12f347c31767f2a6f8f878ce22c50d111149ad1b57936b56d69d2625351c039",
+    "client344/matrix.py": "bef48930545e4f01ec0afd807be67eec43bac3d5d9c18dc3d4b1bd6420df7b4c",
+    "client344/tests1.err": "680443f147da58238b528fd93aec5fe22720eb6463684890e50a1717f1754673",
+    "client344/smoke2.log": "b3a80690e5a67aaae75b7cde6e85e7a65d7c5cdc22c9fac573d03cc026716ca0",
+    "client344/plain1/report.json": "60b24a48a5dbdb2d8e89e9ae788109f3b0d4b531d5284f40b080361ff70a246e",
+    "client344/native1/report.json": "de420e17ff6c5c6d139b18aafbea4f44a90a7282c7825ae0c8eb8037f28323b7"
+  }
+}

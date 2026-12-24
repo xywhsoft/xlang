@@ -1,0 +1,67 @@
+import "xhttp-client" as client
+from "fixtures/http_peer.xl" import answer, waitStopped
+
+// 同步调用会等待响应，因此把本地服务放到另一个任务里。
+func serve(TcpListener listener, string method, bytes body) as int
+    auto peer = listener.accept(10000)
+    try
+        answer(peer, method, b"/blob", body, b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok")
+    finally
+        peer.close()
+    end
+    return 0
+end
+
+func checkReply(client.HttpResult result)
+    try
+        auto response = result.takeResponse()
+        if response == null then throw RuntimeError "missing response" end
+        try
+            assert response.status == 200 and (response.body() ?? b"") == b"ok"
+        finally
+            response.close()
+        end
+    finally
+        result.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto http = client.HttpClient.open(engine)
+    try
+        string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/blob"
+        bytes payload = b"\x00\xff\x10"
+        string mime = "application/octet-stream"
+        auto post = task.spawn(serve, listener, "POST", payload)
+        checkReply(http.postSync(url, payload, mime))
+        assert post.wait()
+        auto patch = task.spawn(serve, listener, "PATCH", payload)
+        checkReply(http.sendBytesSync("PATCH", url, payload, mime))
+        assert patch.wait()
+
+        // 异步提交后，当前任务可以先接收并检查请求。
+        auto pending = http.sendBytesAsync("PUT", url, payload, mime)
+        try
+            serve(listener, "PUT", payload)
+            assert pending.waitFor(10000) == client.XWAIT_OK
+            pending.raiseCause()
+            auto result = pending.result()
+            if result == null then throw RuntimeError "missing PUT result" end
+            checkReply(result)
+        finally
+            pending.close()
+        end
+        assert http.stats().RequestsCompleted == 3
+        waitStopped(http)
+        println("POST PATCH PUT", payload.length)
+    finally
+        http.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

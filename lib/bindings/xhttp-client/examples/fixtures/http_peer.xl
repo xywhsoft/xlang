@@ -1,0 +1,44 @@
+import xhttp
+import "xhttp-client" as client
+
+// 演示用的本地对端。只处理一个小请求，按实际分片解析，逐字节核对正文。
+export func answer(TcpStream peer, string method, bytes target, bytes payload, bytes reply)
+    auto parser = xhttp.Http1ServerExchange.open()
+    try
+        for attempt in range(64)
+            bytes part = peer.recv(128, 10000)
+            assert part.length > 0
+            auto status, consumed = parser.feed(part)
+            assert consumed == c_size(part.length)
+            if status == xhttp.XHTTP1_SERVER_FEED_COMPLETE then
+                auto request = parser.request()
+                if request == null then throw RuntimeError "missing request" end
+                try
+                    assert request.method() == method and request.target() == target
+                    assert (request.body() ?? b"") == payload
+                finally
+                    request.close()
+                end
+                assert peer.send(reply) == NetStatus.ok
+                assert peer.wait(TcpWait.drain, 10000) == NetStatus.ok
+                return
+            end
+            assert status == xhttp.XHTTP1_SERVER_FEED_MORE
+        end
+        throw RuntimeError "incomplete request"
+    finally
+        parser.close()
+    end
+end
+
+// 先停止接收新请求，再等已有请求结束。由调用方负责关闭客户端。
+export func waitStopped(client.HttpClient http)
+    assert http.drain()
+    auto stopped = http.waitAsync()
+    try
+        assert stopped.waitFor(10000) == client.XWAIT_OK
+        assert http.state == client.XHTTP_CLIENT_CLOSED
+    finally
+        stopped.close()
+    end
+end

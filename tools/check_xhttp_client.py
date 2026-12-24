@@ -40,6 +40,10 @@ CONTRACTS = {
     "easy_failures": "xhttp-client convenience validation and allocation rollback passed",
 }
 EXAMPLES = {"request_over_tunnel": "tunnel 200",
+            "reuse_connection": "requests 2 opened 1 reused 1",
+            "follow_redirect": "redirects 1 here",
+            "send_binary_methods": "POST PATCH PUT 3",
+            "retain_client_policy": "cookies 1 cached 0",
             "share_resolver": "two clients shared one resolver",
             "inspect_http_engine": "HTTP workers 2", "inspect_before_take": "status 200 format csv",
             "get_over_loopback": "200 hello", "cancel_pending_request": "request cancelled",

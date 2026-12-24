@@ -20,11 +20,26 @@
 ./xl run extlibs/xhttp-client/examples/inspect_before_take.xl
 ./xl run extlibs/xhttp-client/examples/share_resolver.xl
 ./xl run extlibs/xhttp-client/examples/request_over_tunnel.xl
+./xl run extlibs/xhttp-client/examples/reuse_connection.xl
+./xl run extlibs/xhttp-client/examples/follow_redirect.xl
+./xl run extlibs/xhttp-client/examples/send_binary_methods.xl
+./xl run extlibs/xhttp-client/examples/retain_client_policy.xl
 ```
 
 第一个示例从回环服务读取状态和正文，输出 `200 hello`。第二个在服务端尚未发送响应时取消请求，输出 `request cancelled`。第三个给客户端配置缓存，关闭回环服务后再读取同一 URL，输出 `200 cached`。第四个让客户端在收到一次 503 后重试 GET，输出 `200 ready 1`。第五个接收一条服务器发送事件，输出 `reading 21.5 7`，随后主动停止订阅。
 
 第六个例子使用直接 Call 接收分块正文，输出 `streamed 9 hello sse`。第七个提交请求后再生成正文，输出 `uploaded 7`。第八个在 HTTP 101 后取得 TCP 流，读取和响应头一起收到的三字节协议数据，输出 `buffered 3`。第九个直接提交固定长度的二进制 POST，输出 `accepted 202`。
+
+## 连接池、重定向与客户端配置
+
+下列程序各自独立运行。前三个在本机动态端口验证真实的请求和响应。[测试对端](examples/fixtures/http_peer.xl)负责解析请求并按字节核对正文。最后一个只检查配置。
+
+| 程序 | 操作 | 预期输出 |
+| --- | --- | --- |
+| [复用连接](examples/reuse_connection.xl) | 同一个 TCP 连接先读后写，用返回值和池统计核对复用次数 | `requests 2 opened 1 reused 1` |
+| [跟随重定向](examples/follow_redirect.xl) | 单次 GET 跟随 302 的相对地址，检查跳数和最终正文 | `redirects 1 here` |
+| [提交二进制数据](examples/send_binary_methods.xl) | 同步 POST、PATCH 在独立任务中接受请求，异步 PUT 由当前任务接收。正文含零字节 | `POST PATCH PUT 3` |
+| [保留客户端策略](examples/retain_client_policy.xl) | 读取代理地址，关闭客户端后继续使用独立持有的 Cookie 容器和缓存 | `cookies 1 cached 0` |
 
 ## 请求和关闭
 
