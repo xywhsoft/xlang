@@ -1,0 +1,45 @@
+import sciter
+
+#if XL_OS_WINDOWS
+extern "CreateWindowExA" @no_raise func createControl(c_uint extended, string kind, string title, c_uint style, c_int x, c_int y, c_int width, c_int height, point parent, point menu, point instance, point data) as point
+extern "DestroyWindow" @no_raise func destroyControl(point child) as c_int
+#end
+
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto ui = sciter.Window(sciter.enginePath(engines))
+    string weight = "12.50 kg"
+    try
+        assert ui.loadHtml("<html><body style='width:210px;height:40px'>" + weight + "</body></html>") == sciter.HV_OK
+        auto status, root = ui.rootElement()
+        if status != sciter.SCDOM_OK or root == null then throw RuntimeError "Missing document" end
+        auto found, display = root.childByTag("body")
+        if found != sciter.SCDOM_OK or display == null then throw RuntimeError "Missing scale display" end
+#if XL_OS_WINDOWS
+        // A scale driver may provide its own child control. Use a standard
+        // Win32 label here so the example can run without a scale.
+        auto ownerStatus, host = display.nativeWindow()
+        if ownerStatus != 0 or host == null then throw RuntimeError "Missing parent" end
+        auto label = createControl(0, "STATIC", weight, 0x50000001, 0, 0, 1, 1, host, null, null, null)
+        if label == null then throw RuntimeError "Cannot create scale label" end
+        try
+            assert display.attachNativeWindow(label) == sciter.SCDOM_OK
+            try
+                assert ui.updateWindow() == 0
+                auto read, control = display.nativeWindow(false)
+                assert read == 0 and control == label
+            finally
+                assert display.detachNativeWindow() == sciter.SCDOM_OK
+            end
+        finally
+            assert destroyControl(label) != 0
+        end
+#else
+        auto read, value = display.text()
+        assert read == 0 and (value ?? "") == weight
+#end
+        println("Scale", weight)
+    finally
+        ui.close()
+    end
+end

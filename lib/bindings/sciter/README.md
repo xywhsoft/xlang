@@ -602,6 +602,23 @@ platform handle. Pass an element from the same window to
 `Window.setHighlightedElement()` to highlight it. Omit the element to
 clear the highlight.
 
+### Hosting a native control on Windows
+
+`element.attachNativeWindow(child)` lets Sciter position a Win32 control in
+the element's content area. Create the control on the UI thread as a
+`WS_CHILD` of the handle returned by `element.nativeWindow()`. Call
+`window.updateWindow()` and use `element.nativeWindow(false)` to retrieve
+the nearest control. The handle is borrowed. Call
+`element.detachNativeWindow()` before moving the element, replacing the
+document, or destroying the control. The caller still owns the control
+after it is detached. Win32 can destroy children when their parent closes.
+
+A null, expired or foreign child handle returns `BAD_INPUT`. A stale
+element returns `CLOSED` for a live child or a detach request. A missing
+engine entry or a non-Windows build returns `UNSUPPORTED`. The current
+binding has no GTK control adapter. [Scale display](examples/scale_display.xl)
+uses a Win32 label for a scale reading and ordinary DOM text on Linux.
+
 `Window.subscribe(handler, mask?)` and `Element.subscribe(handler, mask?)`
 register persistent DOM listeners. Keep the returned `EventSubscription`
 to query its state or detach it with `close()`. Element listeners follow a

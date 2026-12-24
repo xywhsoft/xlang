@@ -118,6 +118,7 @@ int xl_sciter_dom_element_scroll_to_view(void *element, unsigned flags);
 int xl_sciter_dom_element_set_capture(void *element);
 int xl_sciter_dom_element_release_capture(void *element);
 int xl_sciter_dom_element_native_window(void *element, int root_window, void **result);
+int xl_sciter_dom_element_attach_window(void *element, void *child);
 int xl_sciter_dom_get_highlighted(void *window, void **result);
 int xl_sciter_dom_set_highlighted(void *window, void *element);
 

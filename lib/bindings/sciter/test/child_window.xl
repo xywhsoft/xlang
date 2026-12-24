@@ -1,0 +1,57 @@
+import sciter
+
+#if XL_OS_WINDOWS
+extern "CreateWindowExA" @no_raise func createControl(c_uint extended, string kind, string title, c_uint style, c_int x, c_int y, c_int width, c_int height, point parent, point menu, point instance, point data) as point
+extern "DestroyWindow" @no_raise func destroyControl(point child) as c_int
+extern "IsWindow" @no_raise func isWindow(point child) as c_int
+#end
+
+func field(sciter.Window ui) as sciter.Element
+    assert ui.loadHtml("<html><body><div style='width:120px;height:32px'></div></body></html>") == sciter.HV_OK
+    auto status, root = ui.rootElement()
+    if status != sciter.SCDOM_OK or root == null then throw RuntimeError "Missing root" end
+    auto read, body = root.childByTag("body")
+    if read != sciter.SCDOM_OK or body == null then throw RuntimeError "Missing body" end
+    auto found, target = body.childByTag("div")
+    if found != sciter.SCDOM_OK or target == null then throw RuntimeError "Missing field" end
+    return target
+end
+
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    for classic in [true,false]
+        auto ui = sciter.Window(sciter.enginePath(engines, classic), classic)
+        auto target = field(ui)
+        assert target.attachNativeWindow(null) == sciter.BAD_INPUT
+#if XL_OS_WINDOWS
+        auto hostStatus, host = target.nativeWindow()
+        assert hostStatus == sciter.SCDOM_OK and host != null
+        assert target.attachNativeWindow(host) == sciter.BAD_INPUT
+        auto peer = sciter.Window(sciter.enginePath(engines, classic), classic)
+        auto foreign = field(peer)
+        auto child = createControl(0, "STATIC", "Scale", 0x40000000, 0, 0, 1, 1, host, null, null, null)
+        assert child != null
+        assert foreign.attachNativeWindow(child) == sciter.BAD_INPUT
+        peer.close()
+        for i in range(3)
+            assert target.attachNativeWindow(child) == sciter.SCDOM_OK
+            assert ui.updateWindow() == 0
+            auto rootStatus, root = target.nativeWindow()
+            auto localStatus, local = target.nativeWindow(false)
+            assert rootStatus == 0 and root == host and localStatus == 0 and local == child
+            assert target.detachNativeWindow() == sciter.SCDOM_OK and isWindow(child) != 0
+            auto detached, nearest = target.nativeWindow(false)
+            assert detached == 0 and nearest == host
+        end
+        assert destroyControl(child) != 0 and isWindow(child) == 0
+        assert target.attachNativeWindow(child) == sciter.BAD_INPUT
+#else
+        assert target.detachNativeWindow() == sciter.UNSUPPORTED
+#end
+        assert ui.loadHtml("<html><body>Next</body></html>") == sciter.HV_OK
+        assert target.detachNativeWindow() == sciter.CLOSED
+        ui.close()
+        assert target.detachNativeWindow() == sciter.CLOSED
+    end
+    println("Sciter child window ownership ok")
+end

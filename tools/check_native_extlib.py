@@ -1445,6 +1445,9 @@ def main():
             cases.update({'examples/bin_hint.xl': 'P-42 Bin B-07',
                           'test/popup_classic.xl': 'Sciter classic popup ok',
                           'test/popup_standard.xl': 'Sciter standard popup ok'})
+        if 'test/child_window.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/scale_display.xl': 'Scale 12.50 kg',
+                          'test/child_window.xl': 'Sciter child window ownership ok'})
         if 'test/links_standard.xl' in metadata['coverage']['tests']:
             cases.update({'examples/parts_link.xl': 'Parts app://warehouse/files/P-42.pdf',
                           'test/links_classic.xl': 'Sciter classic document links ok',
@@ -1804,6 +1807,8 @@ def main():
         test_fixtures.append(package / 'test/diagnostic_native.cpp')
     if args.name == 'sciter' and 'test/popup_standard.xl' in cases:
         test_fixtures.extend((package / 'test/popup_fixture.xl', package / 'test/popup_native.cpp'))
+    if args.name == 'sciter' and 'test/child_window.xl' in cases:
+        test_fixtures.append(package / 'test/child_window_native.cpp')
     if args.name == 'sciter' and 'test/links_standard.xl' in cases:
         test_fixtures.extend((package / 'test/links_fixture.xl', package / 'test/links_native.cpp'))
     if args.name == 'sciter' and 'test/arrival_standard.xl' in cases:

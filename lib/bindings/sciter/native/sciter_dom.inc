@@ -928,6 +928,34 @@ int dom_native_window(void *opaque, int root_window, void **result)
     });
 }
 
+// A null handle removes the association. Sciter lays out the child but
+// the caller still owns it and must detach before destroying it.
+int dom_attach_window(void *opaque, void *child)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) -> int {
+#ifdef _WIN32
+        const auto *api = window->api;
+        if (!api->SciterAttachHwndToElement || !api->SciterGetElementHwnd) return XL_SCITER_UNSUPPORTED;
+        const DWORD thread = GetCurrentThreadId();
+        if (GetWindowThreadProcessId(window->handle, nullptr) != thread) return XL_SCITER_BAD_INPUT;
+        HWND control = static_cast<HWND>(child);
+        if (control && (GetWindowThreadProcessId(control, nullptr) != thread ||
+                        !(GetWindowLongPtrW(control, GWL_STYLE) & WS_CHILD) ||
+                        GetParent(control) != window->handle)) return XL_SCITER_BAD_INPUT;
+        HWINDOW root = nullptr;
+        int status = api->SciterGetElementHwnd(element, &root, TRUE);
+        if (status != SCDOM_OK) return status;
+        if (root != window->handle) return SCDOM_INVALID_HWND;
+        return api->SciterAttachHwndToElement(element, control);
+#else
+        (void)window;
+        (void)element;
+        (void)child;
+        return XL_SCITER_UNSUPPORTED;
+#endif
+    });
+}
+
 int dom_set_highlighted(void *opaque, void *target)
 {
     auto *window = static_cast<Window *>(opaque);
@@ -1378,6 +1406,7 @@ const SciterDomOperations dom_operations = {
     dom_element_action<&ISciterAPI::SciterSetCapture>,
     dom_element_action<&ISciterAPI::SciterReleaseCapture>,
     dom_native_window,
+    dom_attach_window,
     window_dom_root<&ISciterAPI::SciterGetHighlightedElement>,
     dom_set_highlighted,
     element_image,

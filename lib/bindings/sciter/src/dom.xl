@@ -119,6 +119,7 @@ extern "xl_sciter_dom_element_set_scroll_position" @header("sciter_dom_abi.h") @
 extern "xl_sciter_dom_element_scroll_to_view" @header("sciter_dom_abi.h") @no_raise func _domScrollToView(_DomHandle? element, c_uint flags) as c_int
 extern "xl_sciter_dom_element_set_capture" @header("sciter_dom_abi.h") @no_raise func _domSetCapture(_DomHandle? element) as c_int
 extern "xl_sciter_dom_element_release_capture" @header("sciter_dom_abi.h") @no_raise func _domReleaseCapture(_DomHandle? element) as c_int
+extern "xl_sciter_dom_element_attach_window" @header("sciter_dom_abi.h") @no_raise func _domAttachWindow(_DomHandle? element, point child) as c_int
 extern "xl_sciter_dom_element_native_window" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,2) func _domNativeWindow(_DomHandle? element, c_int rootWindow) as (c_int,point)
 extern "xl_sciter_dom_get_highlighted" @header("sciter_dom_abi.h") @no_raise @c_outputs(-1,1) func _domGetHighlighted(_WindowHandle? window) as (c_int,_DomHandle?)
 extern "xl_sciter_dom_set_highlighted" @header("sciter_dom_abi.h") @no_raise func _domSetHighlighted(_WindowHandle? window, _DomHandle? element) as c_int
@@ -735,6 +736,16 @@ export class Element
 
     func releaseCapture() as c_int
         return _domReleaseCapture(self.handle)
+    end
+
+    // Borrow a Win32 child of this element's host until explicitly detached.
+    func attachNativeWindow(point child) as c_int
+        if child == null then return BAD_INPUT end
+        return _domAttachWindow(self.handle, child)
+    end
+
+    func detachNativeWindow() as c_int
+        return _domAttachWindow(self.handle, null)
     end
 
     func nativeWindow(bool rootWindow=true) as (c_int,point)

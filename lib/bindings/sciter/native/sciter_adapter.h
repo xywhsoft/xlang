@@ -169,6 +169,7 @@ struct SciterDomOperations {
     int (*element_set_capture)(void *element);
     int (*element_release_capture)(void *element);
     int (*element_native_window)(void *element, int root_window, void **result);
+    int (*element_attach_window)(void *element, void *child);
     int (*get_highlighted)(void *window, void **result);
     int (*set_highlighted)(void *window, void *element);
     int (*element_image)(void *, void **);

@@ -1345,6 +1345,12 @@ XL_EXPORT int xl_sciter_dom_element_native_window(void *element, int root_window
     return wrapped ? wrapped->ops->element_native_window(element, root_window, result) : XL_SCITER_CLOSED;
 }
 
+XL_EXPORT int xl_sciter_dom_element_attach_window(void *element, void *child)
+{
+    auto *wrapped = static_cast<SciterDomHandle *>(element);
+    return wrapped ? wrapped->ops->element_attach_window(element, child) : XL_SCITER_CLOSED;
+}
+
 XL_EXPORT int xl_sciter_dom_get_highlighted(void *window, void **result)
 {
     auto *wrapped = static_cast<SciterWindow *>(window);

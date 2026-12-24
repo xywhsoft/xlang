@@ -140,7 +140,11 @@ def verified_hashes(name, platform, entry, report, files, read):
             for member, expected in guest['sha256'].items():
                 if hashes.setdefault(member, expected) != expected:
                     raise ValueError(f'Conflicting QEMU USB hash for {member}')
-    covered = set(manifest['artifact']['xlSources'] + manifest['links'] + manifest['loadlibs'])
+    # A bare Win32 import library is resolved by the toolchain. File links
+    # and runtime loadlibs must still be present in the verified package.
+    system_links = {'user32'} if (name, platform) == ('sciter', 'win_x64') else set()
+    covered = set(manifest['artifact']['xlSources'] + manifest['loadlibs'])
+    covered.update(set(manifest['links']) - system_links)
     covered.update(member for member in files if member.startswith(('src/', 'include/', 'native/', 'resources/')))
     if covered - hashes.keys():
         raise ValueError(f'Unverified package code in {name}: {sorted(covered - hashes.keys())}')
