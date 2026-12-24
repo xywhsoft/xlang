@@ -18,6 +18,7 @@
 
 - 传入 `--windows <Windows目录清单.json> --linux <Linux目录清单.json>` 可核对实际 SDK。使用 `tools/catalog_extlib_header.py` 分别对匹配平台的头文件生成清单，指定 `--header libfyaml.h --public-root libfyaml`。锁定的两份清单仅在 22 个接受 `va_list` 的函数上有类型拼写差异。绑定不跨平台传递可变参数指针。
 - 可重复传入 `--receipt <验收记录.json>` 校验 `tools/check_yaml_extlib.py` 生成的逐包记录。检查时使用同一版本的绑定源码，核对来源哈希、静态检查、JIT、独立 AOT 和原生分配失败用例。单端记录仅证明该平台运行过相应测试。
+- 加上 `--runtime-dir <运行时目录>` 可核对执行验收的命令行程序和两个动态库。Windows 检查 `xl.exe`、`xl.dll`、`xlc.dll`，Linux 检查 `xl`、`libxl.so`、`libxlc.so`。早期记录若将 `route_files.yaml` 列入运行时清单，会被此选项拒绝。省略该参数仍可复核原有的绑定和用例。
 - `tools/check_yaml_api.py` 另行统计在绑定源码中直接出现的函数名。适配器可使用带长度的入口替代零结尾变体，或通过事件流组合出操作，故两类统计口径不同。
 
 ## 内存、长度和摘要

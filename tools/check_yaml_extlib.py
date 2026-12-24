@@ -341,7 +341,8 @@ def main():
              ('examples/select_manifest.xl', 'api app:2\nworker jobs:3')]
     cases.extend((case, expected[case]) for case in manifest['coverage']['tests'])
     route_file = package / 'examples/route_files.yaml'
-    inputs = [cli, route_file, *(cli.with_name(name) for name in runtime_names), manifest_path, binary,
+    runtime = [cli, *(cli.with_name(name) for name in runtime_names)]
+    inputs = [*runtime, route_file, manifest_path, binary,
               *(package / source for source in manifest['artifact']['xlSources']),
               *sorted(path for path in (package / 'include').glob('**/*') if path.is_file()),
               *(package / case for case, _ in cases), source_root / 'test/native.c']
@@ -469,7 +470,7 @@ def main():
             raise RuntimeError(f'Input changed during validation: {path}')
     report = {'platform': manifest['native']['platform'], 'version': version,
               'package': manifest['name'], 'packageVersion': manifest['version'],
-              'runtime_sha256': {path.name: input_hashes[path] for path in inputs[:3]},
+              'runtime_sha256': {path.name: input_hashes[path] for path in runtime},
               'manifest_sha256': input_hashes[manifest_path], 'backend_sha256': digest,
               'source_sha256': {path.relative_to(package).as_posix(): input_hashes[path] for path in inputs
                                 if path.is_relative_to(package) and path not in (manifest_path, binary)},

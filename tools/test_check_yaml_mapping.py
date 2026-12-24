@@ -58,6 +58,29 @@ class MappingTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'No call named'):
             self.changed('`ByteArena.aligned`', '`Reader.resetFd`')
 
+    def test_runtime_identity_and_fixture_separation(self):
+        for name in ('src', 'native', 'include'):
+            (self.root / name).mkdir()
+        path = self.root / 'receipt.json'
+        for platform, names in (('win_x64', ('xl.exe', 'xl.dll', 'xlc.dll')),
+                                ('linux_x64', ('xl', 'libxl.so', 'libxlc.so'))):
+            with self.subTest(platform=platform):
+                for name in names:
+                    (self.root / name).write_bytes(name.encode())
+                hashes = {name: digest(name.encode()) for name in names}
+                data = dict(package='yaml', platform=platform, packageVersion='test',
+                            source_sha256={}, native_test_sha256={}, results=[], runtime_sha256=hashes)
+                path.write_text(json.dumps(data), encoding='utf-8')
+                self.assertEqual((platform, 'test'), check_receipt(path, self.root, set(), self.root))
+                (self.root / names[-1]).write_bytes(b'new compiler')
+                with self.assertRaisesRegex(ValueError, 'changed YAML test runtime'):
+                    check_receipt(path, self.root, set(), self.root)
+                hashes['route_files.yaml'] = hashes.pop(names[-1])
+                path.write_text(json.dumps(data), encoding='utf-8')
+                with self.assertRaisesRegex(ValueError, 'Expected exactly'):
+                    check_receipt(path, self.root, set(), self.root)
+                self.assertEqual((platform, 'test'), check_receipt(path, self.root, set()))
+
     def test_qualification_rejects_stale_and_partial_results(self):
         for name in ('src', 'native', 'include', 'test'):
             (self.root / name).mkdir()

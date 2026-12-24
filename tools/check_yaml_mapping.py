@@ -112,10 +112,20 @@ def check_catalogs(windows, linux, names):
     return differences
 
 
-def check_receipt(receipt, binding, tests):
+def check_receipt(receipt, binding, tests, runtime_dir=None):
     data = json.loads(receipt.read_bytes())
     if data['package'] != 'yaml' or data['platform'] not in ('win_x64', 'linux_x64'):
         raise ValueError(f'Unexpected package or target in {receipt}')
+    if runtime_dir is not None:
+        names = (('xl.exe', 'xl.dll', 'xlc.dll') if data['platform'] == 'win_x64'
+                 else ('xl', 'libxl.so', 'libxlc.so'))
+        actual = data.get('runtime_sha256', {})
+        if set(actual) != set(names):
+            raise ValueError(f'Expected exactly {", ".join(names)} in runtime hashes for {receipt}')
+        for name in names:
+            path = runtime_dir / name
+            if not path.is_file() or digest(path.read_bytes()) != actual[name]:
+                raise ValueError(f'Missing or changed YAML test runtime file {name}')
     results = {row['case']: row for row in data['results']}
     files = data['source_sha256'] | data['native_test_sha256']
     for folder in ('src', 'native', 'include'):
@@ -138,7 +148,10 @@ def main():
     parser.add_argument('--windows', type=Path)
     parser.add_argument('--linux', type=Path)
     parser.add_argument('--receipt', action='append', type=Path, default=[])
+    parser.add_argument('--runtime-dir', type=Path, help='Verify the CLI and both runtime libraries for each receipt')
     args = parser.parse_args()
+    if args.runtime_dir and not args.receipt:
+        parser.error('--runtime-dir requires a receipt')
     if bool(args.windows) != bool(args.linux):
         parser.error('Provide both --windows and --linux')
     names, methods, tests, counts, groups = review(args.mapping, args.binding)
@@ -148,7 +161,7 @@ def main():
         n = check_catalogs(args.windows, args.linux, names)
         print(f'Matched Windows and Linux signatures with {n} va_list differences')
     for receipt in args.receipt:
-        platform, version = check_receipt(receipt, args.binding, tests)
+        platform, version = check_receipt(receipt, args.binding, tests, args.runtime_dir)
         print(f'{platform} YAML {version} passed the linked tests with matching sources')
 
 
