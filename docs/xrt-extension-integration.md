@@ -6,7 +6,7 @@
 
 [Windows 接口核对](../dev/release-materials/provenance/xrt-abi-paths-20261225.json)按产品计入 3,334 个函数声明，其中 3,278 项有静态调用或引用路径，9 项采用等价实现，4 项跨包共用，43 项由宿主内置。该统计包括共用声明，不能用作运行覆盖率。后续增加了 [XMAIL 报文位置查询](../dev/release-materials/provenance/xrt-mail-message-info-20261225.json)，[XHTTP-Client 新增 4 个本机范例](../dev/release-materials/provenance/xrt-client-lessons-20261225.json)。[客户端计量复核](../dev/release-materials/provenance/xrt-client-cold-20261225.json)仍测得每次创建多 2 次分配。
 
-[Windows 全量运行](../dev/release-materials/provenance/xrt-samples-854-20261225.json)通过 854 个范例的 JIT 与独立运行。[动态调用记录](../dev/release-materials/provenance/xrt-contract-suites-20261225.json)包含范例、626 项契约测试与 XWORK 本机 MCP 专项，合计观察到 3,204 项函数声明。
+[Windows 全量运行](../dev/release-materials/provenance/xrt-samples-854-20261225.json)通过 854 个范例的 JIT 与独立运行。[动态调用记录](../dev/release-materials/provenance/xrt-workloads-20261225.json)合并 846 个动态范例、627 项契约测试和六组专项，观察到 3,280 项函数声明，另有 9 项等价实现和 45 项无独立计数。计数包括库内调用。
 
 可以[离线查阅范例与接口](#2026-12-25-离线范例和接口手册)，也可在独立目录[试用含 854 个范例的 Windows x64 命令行包](#2026-12-25-windows-x64-邮件分段试用包)。当前仍在验证 Windows 和 Linux 组合运行、生命周期、性能和旧包升级。正式运行包尚未切换。以下分批记录保留各自的版本、范围和结论。
 
@@ -5475,3 +5475,17 @@ python tools/check_xrt_calls.py run --contracts --stage $instrumented --xrt $xrt
 性能核验现在检查初始调用及后续七轮实际先后顺序，并拒绝越界轮次或负分配计数。源码、静态、动态三种模式的 JIT 与独立程序共生成 24 份日志，按新规则复核了 1,344 个计时、168 个堆计数和 144 个生命周期样本。
 
 每 128 次配置签发，循环外将密钥转换成可空参数的方案比 C 多一次分配，预先准备好该参数后计数一致。每次解析并关闭公钥多两次分配，回到调用方时这两次分配都已释放。复用公钥、公钥集的热循环计数与 C 相同。计时受并行任务影响，以上结果不代表整体零开销。
+
+## 2026-12-25 全套动态调用联合复验
+
+[逐包统计与原始证据索引](../dev/release-materials/provenance/xrt-workloads-20261225.json)所列 Windows 结果从同一组 24 个计数库读取。重新运行 10 个包的 627 项契约，以及 XJWT、XOAUTH2、XMQTT 传输、XMQTT 存储、XWORK MCP 标准输入输出和 HTTP 六组专项。重新校验 846 个动态范例的原始计数与输出。按包和声明名去重，范例观察到 2,654 项，契约新增 560 项，专项新增 66 项。
+
+3,334 项声明中，观察到 3,280 项。余下 9 个独立计数为零的入口均有等价实现，分别为 XHTTP-Server 路由和中间件 8 个、XMQTT 会话重置 1 个。其余 45 项无独立计数，其中 XACME 43 项由宿主提供，XLLM-Session 2 项使用 XLLM 的实现。计数包括内部调用，未检验所有分支。116 项工具测试通过。
+
+以下命令复用已生成的完整 SDK、ABI、语言入口、计数库及范例记录。每次使用新的契约目录、专项目录及联合报告文件。报告为每条声明保留触发它的范例包、契约组和专项组。
+
+```powershell
+python tools/check_xrt_calls.py run --contracts --stage $instrumented --xrt $xrt --out $contracts --timeout 900
+python tools/check_xrt_workloads.py run --stage $instrumented --out $suites --timeout 900
+python tools/check_xrt_workloads.py join --stage $instrumented --kit $kit --abi $abi --surfaces $paths --calls $hits --contracts $contracts --suites $suites --out $union --timeout 900
+```

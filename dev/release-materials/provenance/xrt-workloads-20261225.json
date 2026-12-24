@@ -1,0 +1,236 @@
+{
+  "date": "2026-12-25",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "platform": "windows-x64",
+  "sourceSha256": {
+    "tools/check_xrt_calls.py": "f7980cc733f87e660d42fc7e5a5563b6106240524e6c4ae1b468d718a37513be",
+    "tools/check_xrt_workloads.py": "4ee74e4a7f4279753287668d1050443d5002c62ec3e9e9c09063e41fcc74f5fb",
+    "tools/test_check_xrt_workloads.py": "ce2f566a51d1641c7e4d790d11e7413dfbc48c8aacafb78baaf4e1b7d009ec74"
+  },
+  "unitTests": 116,
+  "programs": {
+    "dynamicExamples": 846,
+    "contracts": 627
+  },
+  "supplementaryCaseCounts": {
+    "http": 2,
+    "jwt": 6,
+    "mqtt": 38,
+    "oauth": 23,
+    "stdio": 2,
+    "store": 9
+  },
+  "summary": {
+    "additionalContracts": 560,
+    "additionalSuites": 66,
+    "declared": 3334,
+    "equivalentZero": 9,
+    "examples": 2654,
+    "noCounter": 45,
+    "observed": 3280,
+    "unobserved": 0
+  },
+  "packages": {
+    "xacme": {
+      "declared": 43,
+      "noCounter": 43,
+      "observed": 0
+    },
+    "xcron": {
+      "declared": 16,
+      "examples": 16,
+      "observed": 16
+    },
+    "xhttp": {
+      "additionalContracts": 245,
+      "declared": 719,
+      "examples": 474,
+      "observed": 719
+    },
+    "xhttp-client": {
+      "additionalContracts": 17,
+      "declared": 87,
+      "examples": 70,
+      "observed": 87
+    },
+    "xhttp-policy": {
+      "additionalContracts": 20,
+      "declared": 135,
+      "examples": 115,
+      "observed": 135
+    },
+    "xhttp-server": {
+      "additionalContracts": 34,
+      "declared": 141,
+      "equivalentZero": 8,
+      "examples": 99,
+      "observed": 133
+    },
+    "ximap": {
+      "declared": 101,
+      "examples": 101,
+      "observed": 101
+    },
+    "xjwt": {
+      "additionalSuites": 4,
+      "declared": 24,
+      "examples": 20,
+      "observed": 24
+    },
+    "xllm": {
+      "declared": 72,
+      "examples": 72,
+      "observed": 72
+    },
+    "xllm-session": {
+      "declared": 100,
+      "examples": 98,
+      "noCounter": 2,
+      "observed": 98
+    },
+    "xmail": {
+      "declared": 89,
+      "examples": 89,
+      "observed": 89
+    },
+    "xmqtt": {
+      "additionalContracts": 12,
+      "additionalSuites": 55,
+      "declared": 228,
+      "equivalentZero": 1,
+      "examples": 160,
+      "observed": 227
+    },
+    "xoauth2": {
+      "additionalSuites": 1,
+      "declared": 27,
+      "examples": 26,
+      "observed": 27
+    },
+    "xpop3": {
+      "declared": 47,
+      "examples": 47,
+      "observed": 47
+    },
+    "xredis": {
+      "additionalContracts": 54,
+      "declared": 215,
+      "examples": 161,
+      "observed": 215
+    },
+    "xrpc": {
+      "declared": 63,
+      "examples": 63,
+      "observed": 63
+    },
+    "xrudp": {
+      "additionalContracts": 57,
+      "declared": 220,
+      "examples": 163,
+      "observed": 220
+    },
+    "xsmtp": {
+      "declared": 43,
+      "examples": 43,
+      "observed": 43
+    },
+    "xssh": {
+      "additionalContracts": 116,
+      "declared": 586,
+      "examples": 470,
+      "observed": 586
+    },
+    "xtp": {
+      "declared": 42,
+      "examples": 42,
+      "observed": 42
+    },
+    "xwork": {
+      "additionalSuites": 6,
+      "declared": 199,
+      "examples": 193,
+      "observed": 199
+    },
+    "xws": {
+      "additionalContracts": 5,
+      "declared": 68,
+      "examples": 63,
+      "observed": 68
+    },
+    "xws-client": {
+      "declared": 17,
+      "examples": 17,
+      "observed": 17
+    },
+    "xws-group": {
+      "declared": 38,
+      "examples": 38,
+      "observed": 38
+    },
+    "xws-server": {
+      "declared": 14,
+      "examples": 14,
+      "observed": 14
+    }
+  },
+  "equivalentOnly": {
+    "xhttp-server": [
+      "xrtHttpServerAny",
+      "xrtHttpServerDelete",
+      "xrtHttpServerGet",
+      "xrtHttpServerPatch",
+      "xrtHttpServerPost",
+      "xrtHttpServerPut",
+      "xrtHttpServerRoute",
+      "xrtHttpServerUse"
+    ],
+    "xmqtt": [
+      "xmqttServerCompleteSessionReset"
+    ]
+  },
+  "unprofiled": {
+    "xacme": "43 declarations resident in host",
+    "xllm-session": [
+      "xllmEstimateMessageTokens",
+      "xllmEstimateTextTokens"
+    ]
+  },
+  "scope": "Replayed gcov data from 24 instrumented providers. Product declarations include cross-package entries and internal calls. Suite sizes count runner report keys, including linkage keys for MCP. Counts do not establish branch, ABI, lifetime, performance or release acceptance.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "union363/join1.json": "3dcaa0c12a9efb5862ea78421fac04920fd46f4e12aef8199abd613db26cd663",
+    "union363/join1.log": "1b15c28835580c8bee9f925be1d8020d19cf6b3b4e4527906f38f21a40517b3e",
+    "union363/unit2.log": "7cb5667d1f293675e66af6304b3c62dc5f701a419f47fed6a6e84a71b7b42b12",
+    "mail353/evidence1/hits/report.json": "abadabd4b5f617278d0f29833062c0d6a803613597a86aa08d8db91db65ca950",
+    "union363/count1/contracts.json": "95fbd09755aeab151010af657267b4a209e886a6c774c5f9b44246c282222baf",
+    "union363/suites1/suites.json": "b193e3ac8e9a31274736f43aa83b3fe91fa33dd0aa4bd3b8652003c375499960",
+    "union363/suites1.log": "8b117df5ebb03a6a257336e28d1944f8c850f60067476f55c0292e354d70a0a7",
+    "union363/count1.log": "2fde86d193f3fbd2b21d6063cbaf3d88041d11f17731cc3fe77ac7d653a86349",
+    "union363/suites1/http/counts.json": "247aee558fbeccce04d0a4aad42c2710181552e3d200333aff6f8673b7bd0e8c",
+    "union363/suites1/http/run/report.json": "ebc9be442613c5c684d5b06d2561032705d81ec2e1c4b9928d592631685725b5",
+    "union363/suites1/jwt/counts.json": "7548a3bffce5c7c689d884eaa004183cf463b5d522bfe807af92bb09468c9132",
+    "union363/suites1/jwt/run/checks.json": "b31441f423727b0baeb0e336a27ec6b52fde32911e4d2fdeb1ba9569635ee027",
+    "union363/suites1/mqtt/counts.json": "3a94b254ed284fa10080f5f33478876ea51638e28f50378985d21895417e4f26",
+    "union363/suites1/mqtt/run/checks.json": "bc8413e81d49aea660d8bfd558043664e1ea1b2e6bf41af4db478ea8c40ed316",
+    "union363/suites1/oauth/counts.json": "99a9914eeb1f5a5d8c9f78f4f9261380dafb7404205311ffccbddde38b1bb080",
+    "union363/suites1/oauth/run/report.json": "b65091346d893fc891011f04285d75d5f6e94b8571c26ee543f8482ec5fe26bf",
+    "union363/suites1/stdio/counts.json": "866253033f742df01a7665ea7baf00be49bc62763357c9f1aee0b16895c5fe2b",
+    "union363/suites1/stdio/run/report.json": "cc61ea5bd92eea4958b01ee3030cbb627866e1f61714e107ba666e320a0942fb",
+    "union363/suites1/store/counts.json": "fa7d2ea9c5da1941236b174e1de45fdbfb46cfacebf3883de7ff8dec708df49c",
+    "union363/suites1/store/run/checks.json": "48ea06d311b4e1784c00c620bc4df5838ef96e201468dca172c55c9a540cb1e2",
+    "union363/count1/xhttp/counts.json": "dab63eb2d5d3449e8634525479f7fc89376299b11589f7e476acf1d30c4df9fc",
+    "union363/count1/xhttp-client/counts.json": "a79b0f2fcc255f79e763d95335dc8956986dcc722d57b0994612872caadb28c6",
+    "union363/count1/xhttp-policy/counts.json": "dad16b6a7214070872e929091ee3e4a9895964f8d71d483b8caba3eb73a02a5a",
+    "union363/count1/xhttp-server/counts.json": "16b69ac911cca3ff5618f204ff534f8506e2fc037b1bc0f77495688bb15d3c34",
+    "union363/count1/xmqtt/counts.json": "d64184c2fdbab66e631f5eb6de6117a26498821d2fe7c970e648cad2c7efafa5",
+    "union363/count1/xredis/counts.json": "694c7a6b6e1d65543f264285b07978d048a4b7a334fdbc64e7f8c41921b112fd",
+    "union363/count1/xrudp/counts.json": "7d7af857932ea2c3bb7a0c2c50b73de90cdaa8c378b3dafaefa19672a584d390",
+    "union363/count1/xssh/counts.json": "ffd820ee314981502830509313a5675231a478dc3a27a20be2b5f2b7dffc32aa",
+    "union363/count1/xws/counts.json": "cec9c4d4510e0cefb11b0d9dbe4bcdbd5622d3536af2935be3128520ca0bac37",
+    "union363/count1/xws-client/counts.json": "0d376fb57f5c3cda6fa81fa871432adb2d7d684629c10c77d3bf3df93de23c84",
+    "mail353/audit1/abi.json": "acfba957a1ee2edb596edaa9d2bc5420fa4298e6c4f7528714331b73466ce889",
+    "mail353/kit1/kit/report.json": "78cb5738729c69418f971f8675a39c12b819290a0716ee1c0b386acd4c2fb8bd",
+    "mail353/evidence1/instrumented/providers.json": "e061f53841e338d14c1cf576864282898a2f618886b6edaef901e23fd943542b",
+    "mail353/audit1/paths.json": "872fdb36166560c56c1d2f38840d1db27040489965087cdbd58429df80aac354"
+  }
+}

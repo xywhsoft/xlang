@@ -208,9 +208,7 @@ def run_group(xl, name, lessons, stage, out, notes, timeout):
     return name, data
 
 
-def measure(xrt, stage, out, names, jobs, timeout, *, contracts=False):
-    if out.is_relative_to(stage) or out.is_relative_to(ROOT / "release"):
-        raise ValueError("choose a fresh coverage output outside the installed tree")
+def checked_stage(stage):
     report = read(stage / "providers.json")
     platform = "win_x64" if os.name == "nt" else "linux_x64"
     if report["platform"] != platform or set(report["packages"]) != set(XRT_BINDINGS):
@@ -223,6 +221,8 @@ def measure(xrt, stage, out, names, jobs, timeout, *, contracts=False):
         raise ValueError("missing or unexpected coverage provider")
 
     def validate():
+        if report != read(stage / "providers.json"):
+            raise ValueError("coverage manifest changed")
         for stem, row in report["notes"].items():
             path = member(stage, row["file"])
             if path.name != stem + ".gcno" or digest(path) != row["sha256"]:
@@ -234,6 +234,14 @@ def measure(xrt, stage, out, names, jobs, timeout, *, contracts=False):
                 raise ValueError(f"coverage compiler changed: {key}")
 
     validate()
+    return report, packages, xl, validate
+
+
+def measure(xrt, stage, out, names, jobs, timeout, *, contracts=False):
+    if out.is_relative_to(stage) or out.is_relative_to(ROOT / "release"):
+        raise ValueError("choose a fresh coverage output outside the installed tree")
+    report, packages, xl, validate = checked_stage(stage)
+    platform = report["platform"]
     programs = workloads(packages, report["packages"], names, contracts)
     out.mkdir(parents=True)
     baseline = read(BASELINE)
