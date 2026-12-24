@@ -29,13 +29,16 @@ class SourceReferences(unittest.TestCase):
             self.assertEqual(inlines, {"xrtHeaderHelper": "include/memory.h"})
             self.assertEqual(_api_headers(header), {"xrtExternal": "include/memory.h"})
             (root / "src").mkdir()
-            (root / "release/include").mkdir(parents=True)
-            (root / "release/win_x64/include/xl_runtime.h").write_text("", encoding="utf-8")
+            for platform in ("win_x64", "linux_x64"):
+                runtime = root / "release" / platform / "include/xl_runtime.h"
+                runtime.parent.mkdir(parents=True)
+                runtime.write_text("xrtHeaderHelper(p);", encoding="utf-8")
             (root / "src/call.c").write_text(
                 "xrtHeaderHelper(p); xrtExternal(); xrtUnknownFutureApi(x); "
                 "xrtPrivateHelper(); xrtImplementationOnly();", encoding="utf-8")
             present, missing = _source_references(root, {"xrtExternal"} | set(inlines))
             self.assertEqual(set(present), {"xrtHeaderHelper", "xrtExternal"})
+            self.assertEqual(present["xrtHeaderHelper"], ["release/include/xl_runtime.h", "src/call.c"])
             self.assertEqual(set(missing), {"xrtUnknownFutureApi", "xrtPrivateHelper", "xrtImplementationOnly"})
 
 
