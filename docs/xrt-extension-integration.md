@@ -5630,3 +5630,11 @@ python tools/check_xrt_desktop.py --runtime $runtime --out $desktopOut
 $kit = Get-Content -Raw -LiteralPath $kitReport | ConvertFrom-Json
 python tools/check_xrt_portable.py --archive $archive --prefix xlang-xrt25-windows-x64-855 --platform win_x64 --runtime-sha256 $kit.runtimeSha256
 ```
+
+## 2026-12-25 Windows 855 个范例版升级复验
+
+[隔离迁移记录](../dev/release-materials/provenance/xrt-upgrade-855-20261225.json)对应[新版 Windows 试用目录](#2026-12-25-windows-x64-试用-855-个范例)。以当前本机安装的 218 个包为起点，保留 196 个，迁移三个火山引擎包，替换 6 个，移除 13 个旧名称，新增 19 个，得到 224 个。以上变动均在外部验证目录内。已复核原运行目录的扩展库与范例摘要未变。原有的 `xge_shape_ex` 要求 `_xge_native` ABI 1，现有依赖提供 ABI 2，这项冲突仍保留。
+
+当前安装的宿主缺少 `xl6ForeignNetDeferViewsV1` 和 `xl6NetRefFromBytesV1`，24 个原生 SDK 也与这次候选不匹配。请从独立试用目录运行，避免单独复制 `extlibs` 到原安装。
+
+试用宿主通过 39 个运行时符号和 24 个原生 SDK 检查。一个程序同时导入 25 个扩展包并通过 JIT 和独立运行。55 节迁移课程全部通过，无跳过。另核对四组 MQTT 与 Redis 的 xlang 和 C 程序输出、六个 HTTP 应用及四个 C 程序。未在用户安装上执行替换。
