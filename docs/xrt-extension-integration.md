@@ -5392,3 +5392,9 @@ python tools/check_xrt_sample_runs.py --stage build/xrt-checked --reviewed --tim
 [原生包复核](../dev/release-materials/provenance/xrt-mqtt-header-20261225.json)发现一次 Linux 验收将源码版本的 `include/xlang_xmqtt.h` 覆盖到了原生包。该文件缺少日志工作线程等模块定义，TCC 在 `xmqttcommitstatus` 处报错。请使用 `tools/stage_xmqtt_native.py` 在空包位生成完整安装包。执行共享模块和 MQTT 安装包检查时，工具会在编译前核对原生头文件，并在混用时提示重建。构建时也会拒绝缺失、重复或已展开的插入位置。
 
 Windows 新建原生包、试用包和保留的 Linux 原生包三者的该头文件逐字节相同。将源码头覆盖到新包副本后，校验按预期拒绝。42 项工具测试通过，Windows 试用包检查 47 个 MQTT 文件，TCP、TLS 和 WebSocket 三个回环程序通过 3 次 JIT 和 9 次独立运行。静态与动态共享模块各调用两次并实际卸载。Linux 混用失败的结果单独保留，不计为通过。
+
+## 2026-12-25 XHTTP 请求头写入失败回滚
+
+[复验记录](../dev/release-materials/provenance/xrt-http-auth-rollback-20261225.json)对应 [请求头回滚测试](../lib/bindings/xhttp/test/client_auth_failures.xl)。源码、静态、动态和插桩运行均复现了旧断言失败。原测试使用短 Bearer 值，XRT 可在 256 字节栈缓冲和已有请求头空间内完成写入，没有触发分配失败。
+
+测试在注入失败之前准备好 576 字节数据，使四种写入都必须先分配临时空间。逐项核对异常、故障触发标志、两项原请求头的数量与内容，并在清除注入后验证重试。修订版和正常写入测试共通过 8 次 JIT 和 8 次独立运行。只更新测试与源码包摘要，试用包无需重装。

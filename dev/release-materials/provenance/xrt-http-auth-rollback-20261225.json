@@ -1,0 +1,40 @@
+{
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "platform": "win_x64",
+  "sourceSha256": {
+    "lib/bindings/xhttp/test/client_auth_failures.xl": "598c13077ddb6a58ebe044b5647edac9e9d45a030672dcfce39140a281d50f22",
+    "dev/extlibs/portable.lock.json": "d158120e06d0182d105ac3c4e2cd3009db66b673b4c23c4fc1e41933cc7bd696"
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "contract357/check1.err": "df11bcb6452412dd68f1008fad9595c49206f2e0de36fa920386db04972ed3e3",
+    "contract357/check1/xhttp/client_auth_failures/stderr": "401d1c0178204ab2924e6d3a4563afa3604ea1121afe1a7a2855914da27227f5",
+    "contract357/repro.py": "7f05db506e08225ace9dbafc0c5c3beed7b741d6b63cb9baa45d54808f7443ab",
+    "contract357/repro1.log": "156598b731b1f4999300fc037619b7a510b85e7341e51200c965a3a181bd82df",
+    "contract357/repro2.log": "2a407c01cd48ccfe030f2897dc4d9ff5ed150a3fe091abeddf94fa322d3f27f6",
+    "contract357/auth.py": "5bb2a7cbf0654713648effb0aafc56ced1c2e49cf21ae79751f5b9e11250199b",
+    "contract357/auth2/native/report.json": "a7c601309b5d058bc0c0806df04db2446dcf189945e8d584606a9cd5cfae25f0",
+    "contract357/auth2/plain/report.json": "d53bd7d58ecb000607e483bab4b2666e1fd538fea7f466135456987fa96a6754"
+  },
+  "compilerSha256": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+  "providers": {
+    "native": {
+      "xhttp": {
+        "dynamic": "e2eabccc46ddb41f628ace7d9a4a13fc0fe67a42266078b01f7932e6b7103a7b",
+        "static": "7177281e620095001e6094aaadcf09c27aca35c1310a234e32c06b3eeef80a7e"
+      }
+    },
+    "plain": {}
+  },
+  "localBytes": 256,
+  "fieldBytes": 576,
+  "writers": [
+    "generic",
+    "proxy-basic",
+    "bearer",
+    "proxy-digest"
+  ],
+  "jit": 8,
+  "standalone": 8,
+  "scope": "Test inputs only. The original short bearer replacement succeeded without allocation in all four diagnostic modes. Re-verified rollback with longer fields and both unchanged response tests. No runtime or installed package change."
+}

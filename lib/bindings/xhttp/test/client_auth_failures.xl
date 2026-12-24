@@ -24,26 +24,28 @@ func checkRequestFailures()
     assert request.setAuth(b"Example", b"original") and request.setProxyAuth(b"Example", b"original-hop")
     auto prior = request.header("Authorization")
     auto priorProxy = request.header("Proxy-Authorization")
-    bytes password = b"fictional"
+    bytes largeField = b"fictional"
     for power in range(6)
-        password = password + password
+        largeField = largeField + largeField
     end
     bytes hash = b"0123456789abcdef0123456789abcdef"
-    // Each switch hits the same native replacement boundary with a different writer.
+    // XRT writes up to 256 bytes on the stack. Force every writer to allocate
+    // its temporary value before replacing a header, even if the old slot fits.
+    assert largeField.length > 256
     for operation in range(4)
         bool rejected = false
         bool triggered = false
         assert failAfter(uint64(0))
         try
             if operation == 0 then
-                request.setAuth(b"Example", password)
+                request.setAuth(b"Example", largeField)
             elseif operation == 1 then
-                request.setProxyBasicAuth(b"sample", password)
+                request.setProxyBasicAuth(b"sample", largeField)
             elseif operation == 2 then
-                request.setBearerAuth(b"changed-token")
+                request.setBearerAuth(largeField)
             else
                 request.setProxyDigestAuth(c_uint(0), xhttp.XHTTP_DIGEST_ALGORITHM_MD5,
-                    xhttp.XHTTP_DIGEST_QOP_AUTH, c_uint(1), b"u", b"r", b"n", b"/", b"c", hash)
+                    xhttp.XHTTP_DIGEST_QOP_AUTH, c_uint(1), largeField, b"r", b"n", b"/", b"c", hash)
             end
         catch failure
             rejected = true
