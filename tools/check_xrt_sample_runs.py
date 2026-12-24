@@ -62,7 +62,51 @@ end
     return local
 
 
-def run_samples(stage, out, jobs, *, timeout=240, packages=None, practice=False, reviewed=False):
+def verified_build(work, package, lesson, static):
+    """Bind a successful compilation to its installed inputs and actual executable."""
+    inputs = member(work, "inputs.json")
+    image = member(work, "example.exe" if os.name == "nt" else "example")
+    proof = json.loads(inputs.read_bytes())
+    recorded = {Path(f["path"]).resolve(): f.get("sha256", "").lower() for f in proof["files"]}
+    if (not proof["complete"] or proof.get("XLANG_PACKAGE_PATH")
+            or any(recorded.get(p.resolve()) != digest(p) for p in (lesson, package / "xlang.package.json"))):
+        raise ValueError("expected the installed package and example")
+    result = dict(inputSha256=digest(inputs), imageSha256=digest(image))
+    artifact = proof["artifact"]
+    if (Path(artifact["path"]).resolve() != image.resolve()
+            or artifact["sha256"].lower() != result["imageSha256"]):
+        raise ValueError("input report does not describe the standalone program")
+    if static:
+        archive = member(package, static["file"])
+        if recorded.get(archive.resolve()) != static["sha256"] or digest(archive) != static["sha256"]:
+            raise ValueError(f"{package.name} did not link the installed static archive")
+        result["archiveSha256"] = static["sha256"]
+    return result
+
+
+def reuse_case(roots, identity, key, package, lesson, static, stem, expected):
+    """Read prior successes only from explicitly selected local runs. Never run an old image."""
+    for root in roots:
+        try:
+            work = member(root, key, directory=True)
+            checkpoint = json.loads(member(work, "passed.json").read_bytes())
+            if checkpoint["identity"] != identity or checkpoint["key"] != key:
+                continue
+            # Rebuild the expected row. Do not trust prior success flags or follow saved paths.
+            row = dict(example=stem, jit=expected, aot=expected)
+            if key == "xacme/read_account":
+                row["fixture"] = "synthetic XACME store"
+            row.update(verified_build(work, package, lesson, static))
+            if checkpoint["case"] == row:
+                return dict(row, reusedFrom=str(work))
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            # Interrupted, malformed or stale entries get a fresh JIT and AOT run.
+            continue
+    return None
+
+
+def run_samples(stage, out, jobs, *, timeout=240, packages=None, practice=False, reviewed=False,
+                resume_from=()):
     if practice and reviewed:
         raise ValueError("choose either practice or reviewed programs")
     if jobs < 1 or timeout < 1:
@@ -70,7 +114,15 @@ def run_samples(stage, out, jobs, *, timeout=240, packages=None, practice=False,
     selection = list(CASES if packages is None else packages)
     if not selection or len(set(selection)) != len(selection) or not set(selection) <= CASES.keys():
         raise ValueError("select one or more distinct XRT package names")
-    checks = json.loads((stage / "report.json").read_bytes())
+    stage_file = stage / "report.json"
+    stage_digest = digest(stage_file)
+    checks = json.loads(stage_file.read_bytes())
+    roots = [Path(p).resolve() for p in resume_from]
+    if roots and "extlibsSha256" not in checks:
+        raise ValueError("resuming requires an assembled kit with a complete package digest")
+    for root in roots:
+        if not root.is_dir() or out.resolve().is_relative_to(root):
+            raise ValueError("use existing prior runs and a fresh output outside them")
     if checks["passed"] != checks["total"] or CASES.keys() != checks["packages"].keys():
         raise ValueError("stage all XRT packages with check_xrt_examples.py first")
     if reviewed:
@@ -94,6 +146,8 @@ def run_samples(stage, out, jobs, *, timeout=240, packages=None, practice=False,
         from eco_packages import digest as tree_hash
         if tree_hash(runtime / "extlibs") != checks["extlibsSha256"]:
             raise ValueError("installed XRT packages changed after xl check")
+    identity = dict(stagingSha256=stage_digest, stage=str(stage.resolve()), platform=os.name,
+                    runnerSha256=digest(Path(__file__)), timeoutSeconds=timeout)
     env = dict(os.environ)
     env.pop("XLANG_SDK_ROOT", None)
     env.pop("XLANG_PACKAGE_PATH", None)
@@ -111,7 +165,6 @@ def run_samples(stage, out, jobs, *, timeout=240, packages=None, practice=False,
         package = runtime / "extlibs" / name
         lesson = package / "examples" / f"{stem}.xl"
         work = out / key
-        work.mkdir(parents=True)
         inputs = work / "inputs.json"
         image = work / ("example.exe" if windows else "example")
         row = dict(example=stem)
@@ -122,6 +175,12 @@ def run_samples(stage, out, jobs, *, timeout=240, packages=None, practice=False,
             manifest = package / "xlang.package.json"
             if digest(lesson) != entry["sha256"] or digest(manifest) != checks["packages"][name]["manifestSha256"]:
                 raise ValueError("input changed after staging")
+            static = checks["packages"][name].get("static")
+            cached = reuse_case(roots, identity, key, package, lesson, static, stem, expected)
+            if cached is not None:
+                print(key, "verified prior JIT + AOT", flush=True)
+                return key, cached
+            work.mkdir(parents=True)
             run_env = env
             if key == "xacme/read_account":
                 run_env = account_fixture(work, xl, invoke, env)
@@ -130,22 +189,16 @@ def run_samples(stage, out, jobs, *, timeout=240, packages=None, practice=False,
             if row["jit"] != expected:
                 raise ValueError(f"unexpected JIT result: {row['jit']}")
             invoke([xl, "build", lesson, "--input-report", inputs, "-o", image], work, run_env)
-            proof = json.loads(inputs.read_bytes())
-            recorded = {Path(f["path"]).resolve(): f.get("sha256", "").lower() for f in proof["files"]}
-            if (not proof["complete"] or proof.get("XLANG_PACKAGE_PATH")
-                    or any(recorded.get(p) != digest(p) for p in (lesson, manifest))):
-                raise ValueError("expected the installed package and example")
-            static = checks["packages"][name].get("static")
-            if static:
-                archive = member(package, static["file"])
-                if recorded.get(archive.resolve()) != static["sha256"] or digest(archive) != static["sha256"]:
-                    raise ValueError(f"{name} did not link the installed static archive")
-                row["archiveSha256"] = static["sha256"]
-            row.update(inputSha256=digest(inputs), imageSha256=digest(image))
+            row.update(verified_build(work, package, lesson, static))
             row["aot"] = invoke([image], work, run_env)
             if row["aot"] != expected:
                 raise ValueError(f"unexpected standalone result: {row['aot']}")
-        except (ValueError, OSError, subprocess.TimeoutExpired) as error:
+            if "extlibsSha256" in checks:
+                checkpoint = dict(identity=identity, key=key, case=row)
+                partial = work / "passed.tmp"
+                partial.write_text(json.dumps(checkpoint, ensure_ascii=False) + "\n", encoding="utf8")
+                partial.replace(work / "passed.json")
+        except (ValueError, OSError, KeyError, TypeError, AttributeError, subprocess.TimeoutExpired) as error:
             row["error"] = str(error)
         print(key, row.get("error", "JIT + AOT passed"), flush=True)
         return key, row
@@ -153,9 +206,14 @@ def run_samples(stage, out, jobs, *, timeout=240, packages=None, practice=False,
     with ThreadPoolExecutor(jobs) as pool:
         cases = dict(pool.map(test, cases_to_run))
     passed = sum("error" not in row for row in cases.values())
-    result = dict(stagingSha256=digest(stage / "report.json"), revision=checks["revision"],
+    if digest(stage_file) != stage_digest:
+        raise ValueError("stage report changed during sample run")
+    result = dict(stagingSha256=stage_digest, revision=checks["revision"],
                   cases=cases, passed=passed, total=len(cases),
                   timeoutSeconds=timeout, allPackages=set(selection) == CASES.keys())
+    if roots:
+        result.update(reused=sum("reusedFrom" in row for row in cases.values()),
+                      resumeFrom=[str(root) for root in roots])
     if practice:
         result.update(practice=True, packageCount=len(selection))
     if reviewed:
@@ -171,6 +229,8 @@ if __name__ == "__main__":
     parser.add_argument("--stage", type=Path, required=True, help="output of check_xrt_examples.py")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--jobs", type=int, default=3)
+    parser.add_argument("--resume-from", type=Path, action="append", default=[],
+                        help="reuse verified kit results from this prior output directory, repeat for more runs")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--reviewed", action="store_true",
                        help="run every reviewed installed program, failing on missing or unknown programs")
@@ -185,5 +245,6 @@ if __name__ == "__main__":
     if args.packages and len(set(args.packages)) != len(args.packages):
         parser.error("duplicate --package")
     ok = run_samples(args.stage.resolve(), args.out.resolve(), args.jobs,
-                     timeout=args.timeout, packages=args.packages, practice=args.practice, reviewed=args.reviewed)
+                     timeout=args.timeout, packages=args.packages, practice=args.practice, reviewed=args.reviewed,
+                     resume_from=args.resume_from)
     raise SystemExit(0 if ok else 1)

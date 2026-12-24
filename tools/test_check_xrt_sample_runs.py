@@ -32,6 +32,12 @@ class SampleRunTests(unittest.TestCase):
         self.report = self.stage / "report.json"
         self.report.write_text(json.dumps(self.checks), encoding="utf8")
 
+    @staticmethod
+    def record_build(inputs, image, files):
+        image.write_bytes(b"program")
+        artifact = dict(path=str(image), sha256=digest(image))
+        inputs.write_text(json.dumps(dict(complete=True, files=files, artifact=artifact)), encoding="utf8")
+
     def test_reviewed_outputs_cover_each_guided_program_and_mqtt_profile(self):
         from xrt_example_outputs import catalog
 
@@ -140,8 +146,7 @@ class SampleRunTests(unittest.TestCase):
             if "build" in args:
                 inputs = args[args.index("--input-report") + 1]
                 files = [{"path": str(p), "sha256": digest(p)} for p in (args[2], self.manifest)]
-                inputs.write_text(json.dumps(dict(complete=True, files=files)), encoding="utf8")
-                args[-1].write_bytes(b"program")
+                self.record_build(inputs, args[-1], files)
             return subprocess.CompletedProcess(args, 0, outputs[case].encode(), b"")
 
         with patch("check_xrt_sample_runs.subprocess.run", side_effect=command) as proc:
@@ -167,8 +172,7 @@ class SampleRunTests(unittest.TestCase):
             if "build" in args:
                 inputs = args[args.index("--input-report") + 1]
                 files = [{"path": str(p), "sha256": digest(p)} for p in (self.lesson, self.manifest)]
-                inputs.write_text(json.dumps(dict(complete=True, files=files)), encoding="utf8")
-                args[-1].write_bytes(b"program")
+                self.record_build(inputs, args[-1], files)
             return subprocess.CompletedProcess(args, 0, CASES["xwork"][1].encode(), b"")
 
         with patch("check_xrt_sample_runs.subprocess.run", side_effect=command) as proc:
@@ -217,6 +221,99 @@ class SampleRunTests(unittest.TestCase):
             run_samples(self.stage, self.out, 1, packages=["xwork"])
         proc.assert_not_called()
 
+    def staged_kit(self):
+        from eco_packages import digest as tree_hash
+
+        self.archive = self.work / "test.a"
+        self.archive.write_bytes(b"archive")
+        self.checks["packages"]["xwork"]["static"] = dict(file=self.archive.name, sha256=digest(self.archive))
+        self.checks["extlibsSha256"] = tree_hash(self.runtime / "extlibs")
+        self.xl = self.runtime / ("xl.exe" if os.name == "nt" else "xl")
+        self.xl.write_bytes(b"compiler")
+        self.checks["toolchain"][self.xl.name] = digest(self.xl)
+        self.report.write_text(json.dumps(self.checks))
+
+    def sample_command(self, args, **kwargs):
+        if "build" in args:
+            files = [dict(path=str(p), sha256=digest(p)) for p in (self.lesson, self.manifest, self.archive)]
+            self.record_build(args[args.index("--input-report") + 1], args[-1], files)
+        return subprocess.CompletedProcess(args, 0, CASES["xwork"][1].encode(), b"")
+
+    def test_resume_after_interruption_without_a_final_report(self):
+        self.staged_kit()
+        with patch("check_xrt_sample_runs.subprocess.run", side_effect=self.sample_command):
+            self.assertTrue(run_samples(self.stage, self.out, 1, packages=["xwork"]))
+        recorded = (self.out / "xwork/passed.json").read_bytes()
+        (self.out / "report.json").unlink()
+        fresh = self.stage / "next"
+        with patch("check_xrt_sample_runs.subprocess.run") as proc:
+            self.assertTrue(run_samples(self.stage, fresh, 1, packages=["xwork"], resume_from=[self.out]))
+            proc.assert_not_called()
+        self.assertEqual(recorded, (self.out / "xwork/passed.json").read_bytes())
+        report = json.loads((fresh / "report.json").read_bytes())
+        self.assertEqual(report["reused"], 1)
+        self.assertEqual(report["cases"]["xwork"]["reusedFrom"], str(self.out / "xwork"))
+        self.assertEqual(report["cases"]["xwork"]["archiveSha256"], digest(self.archive))
+        self.assertFalse((fresh / "xwork").exists())
+
+    def test_resume_rechecks_checkpoint_image_and_inputs(self):
+        self.staged_kit()
+        with patch("check_xrt_sample_runs.subprocess.run", side_effect=self.sample_command) as proc:
+            self.assertTrue(run_samples(self.stage, self.out, 1, packages=["xwork"]))
+            first = self.out / "xwork"
+            saved = first / "passed.json"
+            checkpoint = json.loads(saved.read_bytes())
+            image = first / ("example.exe" if os.name == "nt" else "example")
+            changes = [(saved, b"{"), (image, b"stale"), (first / "inputs.json", b"{}")]
+            for field in ("jit", "aot", "inputSha256", "imageSha256", "archiveSha256"):
+                changed = dict(checkpoint, case={**checkpoint["case"], field: "wrong"})
+                changes.append((saved, json.dumps(changed).encode()))
+            changes.extend([(saved, json.dumps(dict(checkpoint, key="other")).encode()),
+                            (saved, json.dumps(dict(checkpoint, identity={})).encode()),
+                            (self.report, self.report.read_bytes() + b"\n")])
+            for i, (path, invalid) in enumerate(changes):
+                with self.subTest(i=i):
+                    original = path.read_bytes()
+                    path.write_bytes(invalid)
+                    proc.reset_mock()
+                    fresh = self.stage / f"retry-{i}"
+                    self.assertTrue(run_samples(self.stage, fresh, 1, packages=["xwork"], resume_from=[self.out]))
+                    self.assertEqual(proc.call_count, 3)
+                    self.assertEqual(json.loads((fresh / "report.json").read_bytes())["reused"], 0)
+                    self.assertEqual(path.read_bytes(), invalid)
+                    path.write_bytes(original)
+
+    def test_resume_guards_staging_and_previous_directory(self):
+        with self.assertRaisesRegex(ValueError, "assembled kit"):
+            run_samples(self.stage, self.out, 1, resume_from=[self.stage])
+        self.staged_kit()
+        with self.assertRaisesRegex(ValueError, "outside"):
+            run_samples(self.stage, self.out, 1, resume_from=[self.stage])
+        first = self.stage / "old"
+        first.mkdir()
+        self.xl.write_bytes(b"compiler changed")
+        with self.assertRaisesRegex(ValueError, "compiler changed"):
+            run_samples(self.stage, self.out, 1, resume_from=[first])
+        self.assertFalse(self.out.exists())
+
+    def test_failed_or_mismatched_executable_never_gets_a_checkpoint(self):
+        self.staged_kit()
+
+        def changed(command, **kwargs):
+            result = self.sample_command(command, **kwargs)
+            if "build" in command:
+                command[-1].write_bytes(b"changed")
+            return result
+
+        with patch("check_xrt_sample_runs.subprocess.run", side_effect=changed) as proc:
+            self.assertFalse(run_samples(self.stage, self.out, 1, packages=["xwork"]))
+            self.assertEqual(proc.call_count, 2)
+            self.assertFalse((self.out / "xwork/passed.json").exists())
+        with patch("check_xrt_sample_runs.subprocess.run", side_effect=self.sample_command) as proc:
+            self.assertTrue(run_samples(self.stage, self.stage / "retry", 1, packages=["xwork"],
+                                        resume_from=[self.out]))
+            self.assertEqual(proc.call_count, 3)
+
     def test_native_kit_requires_recorded_archive(self):
         archive = self.work / "test.a"
         archive.write_bytes(b"test")
@@ -227,8 +324,7 @@ class SampleRunTests(unittest.TestCase):
             if "build" in args:
                 inputs = args[args.index("--input-report") + 1]
                 files = [{"path": str(p), "sha256": digest(p)} for p in (self.lesson, self.manifest)]
-                inputs.write_text(json.dumps(dict(complete=True, files=files)), encoding="utf8")
-                args[-1].write_bytes(b"program")
+                self.record_build(inputs, args[-1], files)
             return subprocess.CompletedProcess(args, 0, CASES["xwork"][1].encode(), b"")
 
         with patch("check_xrt_sample_runs.subprocess.run", side_effect=command) as proc:

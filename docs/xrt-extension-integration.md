@@ -5335,3 +5335,16 @@ XHTTP-Client 的首次试验在计时区内比较场景名称，引入了每批 
 ```
 
 已在含中文和空格的路径逐项校验全部 1,930 个文件，运行了上述程序、邮件读取、连接复用和进程限额范例。联合导入通过编译检查、JIT 和独立运行，输入清单包含解压目录内的 25 个包清单和 24 个静态库。XACME 使用宿主内置实现。正式运行树保持原状。
+
+## 2026-12-25 按范例恢复 JIT 和独立运行验收
+
+使用 `check_xrt_examples.py --kit` 生成带扩展目录摘要的编译检查目录后，范例工具会在每个程序通过 JIT 和独立运行后立即保存 `passed.json`。即使整组报告尚未生成，也能从已完成的程序继续。下面两条命令演示首次执行和恢复。恢复时用新的输出目录，保留前面的目录。
+
+```sh
+python tools/check_xrt_sample_runs.py --stage build/xrt-checked --reviewed --timeout 900 --out build/run1
+python tools/check_xrt_sample_runs.py --stage build/xrt-checked --reviewed --timeout 900 --out build/run2 --resume-from build/run1
+```
+
+使用相同的编译检查目录和时限。多次中断可重复传入 `--resume-from`，指向各次原始输出。只使用自己保存的本机验收材料。工具先核对编译器和扩展目录，再按程序比对运行脚本、预期输出、输入清单、包清单、静态库与执行文件摘要。缺失、损坏或不匹配的记录会重新运行。新报告用 `reused` 和 `reusedFrom` 区分复用记录及其原始目录。省略恢复参数可全新运行。
+
+[Windows 复验](../dev/release-materials/provenance/xrt-sample-recovery-20261225.json)先运行 8 个 XACME 范例和 3 个 HTTP 客户端练习。扩展到两包全部 27 个范例时复用 11 项，补跑 16 项。再次核对时复用全部 27 项。复用记录不计入新增运行次数。86 项工具测试通过。

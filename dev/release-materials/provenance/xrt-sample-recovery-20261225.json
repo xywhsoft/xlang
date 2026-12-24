@@ -1,0 +1,84 @@
+{
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {
+    "tools/check_xrt_sample_runs.py": "c6a10c3882b7c6ec7f6de0fa5797a3b752a9bd7e666e9e2b92e6f90b5ef20ba5",
+    "tools/test_check_xrt_sample_runs.py": "c7382e54fc7dc33edcf7e81980ab058bccaafea0ad563ca181522733ffeb226a"
+  },
+  "windows": {
+    "tests": 86,
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "15c9bb91f1357d788da331f7a81f1a6e895b3ea07abe258005c1cf41b9678b0b",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "programs": 27,
+    "summary": {
+      "first": {
+        "ran": 8,
+        "reused": 0,
+        "total": 8
+      },
+      "some": {
+        "ran": 3,
+        "reused": 0,
+        "total": 3
+      },
+      "later": {
+        "ran": 16,
+        "reused": 11,
+        "total": 27
+      },
+      "final": {
+        "ran": 0,
+        "reused": 27,
+        "total": 27
+      }
+    }
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "checkpoints352/verify.py": "c5fe657c3e07156644268f3aca250da8d29e2d97520b07f95c81c58e676961b8",
+    "checkpoints352/test2.err": "9397434743fec5ff946839c9c413540660af36930799aec68635d7e95345bc3f",
+    "checkpoints352/check1.log": "2283f7fe21192d98bf3eeb3bb40d5e265de76ee9a822c554a9e9e7d4765d7e2c",
+    "sse348/kit1/checked/report.json": "77a0b2e59c9688e9c0458f7589ed0d1699f1241419d05d06a6b614e7c860b4f6",
+    "checkpoints352/run1/first/report.json": "fbb6236005a0042e928ab7bacfddd6c88cb2af5ca3764f6fb17a517c6e2d60a6",
+    "checkpoints352/run1/first.log": "d0a1c858db962e953046fc7c05ed175868598b45dc5b3bd9518004206071168e",
+    "checkpoints352/run1/first/xacme/account_store/passed.json": "71d27278cb15b6d17bfbfc83cf1496af6584bb0f09d532fad3d749a5323796be",
+    "checkpoints352/run1/first/xacme/cert_origin/passed.json": "7e589cce018475c7d5be86181cb5d62c949e298fb192f8b32e2a6d38523bc5cc",
+    "checkpoints352/run1/first/xacme/local_callback/passed.json": "731a94cc4fac859e8b65ebb4e87fe9fbf5c4f6e8ef97a3ba2cba17cd4664afc5",
+    "checkpoints352/run1/first/xacme/propagation/passed.json": "6b6c12476be62ad5c4338aa1311a6dbe8880d70ae957ffa1ea60d5e826ad1822",
+    "checkpoints352/run1/first/xacme/read_account/passed.json": "049de55d2c0a49bd72c1ecba6449a5bc37eb24a9ac2a37e26c03219b6e00d60e",
+    "checkpoints352/run1/first/xacme/registry/passed.json": "b7baf4e36c96e29da8ef206e393b1e3e9735d049c30588bde964ce1f41e8967f",
+    "checkpoints352/run1/first/xacme/settings/passed.json": "27844df5774ccad67455a59fa3a0762c3695b1097f05a8b2195778c3c3eb87dc",
+    "checkpoints352/run1/first/xacme/update_grant/passed.json": "d834481e9c3c173a8dc1d09c4edfa3ae5850c4c204b65384602f14bac0066bd1",
+    "checkpoints352/run1/some/report.json": "8cb96d42e7743c6a83fd33730574868a62b1022e0d687e662db81f2eca60d7f3",
+    "checkpoints352/run1/some.log": "c323873fedda12a70a53bd2040e968392c91d897cfb875986dcf4f301ffbd557",
+    "checkpoints352/run1/some/xhttp-client/get_over_loopback/passed.json": "3559676f8a5827b6d3e873613d150b5adddd34bc57d8cb73d04ccfce6e8b65ae",
+    "checkpoints352/run1/some/xhttp-client/post_over_loopback/passed.json": "f48928ebd91a86a5ed35debc0dafc588ea19c141fa1d39652bfb2ecae2a49f19",
+    "checkpoints352/run1/some/xhttp-client/inspect_before_take/passed.json": "de07db6466a58c172deb400661a8edac0971d1712b400cd2af3a202843ead1a0",
+    "checkpoints352/run1/later/report.json": "2d43d98e3ec7734dae30b4a9f84ceb844bc3beb4946533011687222080bb56e7",
+    "checkpoints352/run1/later.log": "5f8c8a520c9b6e23331a6fac1de9b27969abd8a377db86f40aceb7e171055ff9",
+    "checkpoints352/run1/later/xhttp-client/cancel_pending_request/passed.json": "f3fc34c1794df4823a07d5fe0f0d138c292c0b50cc4a37a56f636278a48421cf",
+    "checkpoints352/run1/later/xhttp-client/follow_redirect/passed.json": "25306e0cf79e634d38ca0f84b73f91fc183964c3f511c6261ddfaeddc20ec8b1",
+    "checkpoints352/run1/later/xhttp-client/inspect_http_engine/passed.json": "69bb21f7fe0bbc4dcb274b528891c3fa2be64a9bb7ff8c62abb2fc1ef5bddc63",
+    "checkpoints352/run1/later/xhttp-client/pause_sse/passed.json": "0ffbd8550b3acd42836fced32e18f92a62042541ac91de165c390767499c44c1",
+    "checkpoints352/run1/later/xhttp-client/post_generated_body/passed.json": "d2ec5494425588cefa0f7b294b3e83faf8aff13a0bef7fd8283fc5cf609f3523",
+    "checkpoints352/run1/later/xhttp-client/receive_sse_over_loopback/passed.json": "92e5486f649e4a5e7786faf9c5915344acbf1f7c58a9cdcff553e59d168cc357",
+    "checkpoints352/run1/later/xhttp-client/reconnect_sse/passed.json": "55c61ba53d8840fa4abea579c32edeca6eadffff03c6b50e4d3cde559b979ccd",
+    "checkpoints352/run1/later/xhttp-client/request_over_tunnel/passed.json": "4f5ee17d5a6cb5367530e58af30c827b996bf7a319dfadba7892903339939553",
+    "checkpoints352/run1/later/xhttp-client/retain_client_policy/passed.json": "3677757e6657aa266dc913fc2e8d058a9e74ba8c8de57c786558a0d55fb1700b",
+    "checkpoints352/run1/later/xhttp-client/retry_get_over_loopback/passed.json": "f373f4e31ec9c06d37ddf764499908ade545823e042a8f487cf854fbb9b27db3",
+    "checkpoints352/run1/later/xhttp-client/reuse_cached_response/passed.json": "bf4e0048792aee6d5108de2cf2f5c6a506aadbbc2b08f058bc97d1494aed7db2",
+    "checkpoints352/run1/later/xhttp-client/reuse_connection/passed.json": "f72a70b7851e98db3759148257817da81faf9c054dfb3a06a8b36dfc7cf55792",
+    "checkpoints352/run1/later/xhttp-client/send_binary_methods/passed.json": "a166591e26a49c4ced2bcce402b58f39fb55eabee1b3884ec487f4be184dcc08",
+    "checkpoints352/run1/later/xhttp-client/share_resolver/passed.json": "84c58971ebe723aab6b3c86d6d71ceb3a9a22e787d2d82b375545b62e1dd9905",
+    "checkpoints352/run1/later/xhttp-client/stream_response_body/passed.json": "cb33420846771ef26a025ad3480d36ef8081c15d0e8a015d0d3089bc1833d38b",
+    "checkpoints352/run1/later/xhttp-client/upgrade_tcp_over_loopback/passed.json": "3a8d98a13604ae75d5ca5659e9785ecd7aad78f99447c00fb173f4e1d35c1bc0",
+    "checkpoints352/run1/final/report.json": "c5699637928b85a3debe7624a21363b09fe31206aeb15c7b04f8daf1d4b9ad5a",
+    "checkpoints352/run1/final.log": "efc3d9d6ca616399b48c1e68fcf5532d8911aeba19dc6cd1759008871702ab1a"
+  },
+  "scope": "Local validation on 8 XACME and 19 XHTTP-Client examples. Prior results rechecked against identical installed inputs. Reused rows are explicitly marked and are not additional runtime tests."
+}
