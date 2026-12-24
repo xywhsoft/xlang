@@ -1,0 +1,286 @@
+{
+  "schema": "xlang-extlib-windows-api-review-v1",
+  "date": "2026-12-25",
+  "platform": "win_x64",
+  "published": false,
+  "installedReleaseChanged": false,
+  "suite": "extlib-api-parity-windows-examples-20261225-104.json",
+  "suiteSha256": "b75d0d42a8e838e5f74fea7684e2ca103be64a8bfe2e34ea5d532c3b3f2ba842",
+  "packageRoot": "E:/xlang-ext15-20261221/examples/joint19win104a/extlibs",
+  "runtimeSha256": {
+    "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+    "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+    "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+  },
+  "scope": "Six Windows packages from the same merged tree. Each API checker ran again and its output was compared with the individual result. DLL imports, source references and generated call sites alone do not prove behavior. The Sciter check reused the engine pointer measurements for the same SDK. No new USB device or Linux tests are part of this review.",
+  "packages": {
+    "pdf": {
+      "version": "2.18.0",
+      "sdk": "PDFio 1.6.6",
+      "manifestSha256": "9bcd48ed3ac3f511b895448e1dff33b67572918976d77b69caabe1d1fdd76e5d",
+      "treeSha256": "c81d20fa8059daa37faed899ffc49ff6d7cf13d1032291fa8b0d3812a9efa084",
+      "tool": "tools/check_pdf_api.py",
+      "toolSha256": "34fd45a95cf0525ffa8c393a00589d3ea9aecf9df6a48e9bf4b26246182ac2f2",
+      "result": "E:/xlang-ext15-20261221/continuation25/api104/pdf.json",
+      "resultSha256": "7c993f753faad324fdf79af6bb51df09772ac6406a53c3b392cfe03831caaecf",
+      "priorResult": "E:/xlang-ext15-20261221/continuation25/pdf218c-api.json",
+      "priorResultSha256": "7c993f753faad324fdf79af6bb51df09772ac6406a53c3b392cfe03831caaecf",
+      "public": 195,
+      "direct": 146,
+      "additionalBridgeImports": 49,
+      "generatedSitesForFunctions": 195,
+      "catalogSha256": "d973dd2f49f36986e7eca48c47e018a1e07f1f8c79a987bc5e18510292003209",
+      "catalogInput": "pdf218-catalog.json",
+      "catalogOrigin": "Pinned PDFio 1.6.6 catalog restored from the Linux build snapshot. Both public headers match the Windows package byte for byte. Signature assertions were compiled on Windows.",
+      "contracts": {
+        "fields": 4,
+        "enums": 55,
+        "callbacks": 4
+      },
+      "previewSha256": "89f23d7bd9c0daf9d25b92671b49226ec229621d3b2d90ace69277fa00b4d15d"
+    },
+    "sciter": {
+      "version": "2.36.0",
+      "sdk": "Sciter classic ABI 9 + standard 6.0.5.7 ABI 10",
+      "manifestSha256": "2cb80264cc0ab9a136df00b3e13c986010dc14a939feb36528f5edafe0f3bda7",
+      "treeSha256": "e6b5c6af4153053fc2bab23cecaa33218b93e473cffad30afacbfc225c31b480",
+      "tool": "tools/check_sciter_api.py",
+      "toolSha256": "7033c046a5c52499e1cc52a2bfe9ec734a983d259f913c6022f166409bf971eb",
+      "result": "E:/xlang-ext15-20261221/continuation25/api104/sciter.json",
+      "resultSha256": "8a5bc65eefc70448be0f26bc8cf86f9923f9c9d02420e9cd20469603a3c59112",
+      "priorResult": "E:/xlang-ext15-20261221/continuation25/sc237c-api.json",
+      "priorResultSha256": "8a5bc65eefc70448be0f26bc8cf86f9923f9c9d02420e9cd20469603a3c59112",
+      "bridge": {
+        "compatibility": {
+          "xl_sciter_run": "xl_sciter_run_checked"
+        },
+        "exports": 276,
+        "headerFunctions": 276,
+        "runtimeSha256": "984ffab3ba211cd0e81d772f683e08a1d459a5b9841d57948d344e297a914864",
+        "xlangFunctions": 275
+      },
+      "controlConstants": 46,
+      "engines": {
+        "legacy": {
+          "probeSha256": "496824e6ee84008ef9f4012d9e8bf2b5533211d53e51ed603a036259f7690187",
+          "engineSha256": "4d97528e157c55ef1fabe9e37a9697116ab66660d7da6163f90a3a7abf80dd56",
+          "controlIds": 42,
+          "tables": {
+            "api": {
+              "available": 177,
+              "mentioned": 165,
+              "unmentioned": [
+                "SciterProc",
+                "SciterProcND",
+                "SciterTranslateMessage",
+                "SciterRenderD2D",
+                "SciterD2DFactory",
+                "SciterDWFactory",
+                "SciterGetObject",
+                "SciterGetElementNamespace",
+                "SciterCreateOnDirectXWindow",
+                "SciterRenderOnDirectXWindow",
+                "SciterRenderOnDirectXTexture",
+                "SciterProcX"
+              ],
+              "null": {},
+              "notDeclared": {
+                "mentioned": [],
+                "unmentioned": [
+                  "SciterCreateNSView",
+                  "SciterCreateWidget"
+                ]
+              }
+            },
+            "graphics": {
+              "available": 70,
+              "mentioned": 70,
+              "unmentioned": [],
+              "null": {},
+              "notDeclared": {}
+            },
+            "request": {
+              "available": 28,
+              "mentioned": 28,
+              "unmentioned": [],
+              "null": {},
+              "notDeclared": {}
+            }
+          }
+        },
+        "standard": {
+          "probeSha256": "2d26a9b07857aa257a1c36b449540b7584d29925d1ea3687c4eb4a1f3457ea69",
+          "engineSha256": "c4f602ac049c99dc7f11df4a78219f32e260861499c465c4065dce9e930ea72a",
+          "controlIds": 43,
+          "tables": {
+            "api": {
+              "available": 174,
+              "mentioned": 168,
+              "unmentioned": [
+                "SciterProcND",
+                "SciterGetObject",
+                "SciterGetElementNamespace",
+                "SciterProcX",
+                "SciterEGLGetProcAddress",
+                "SciterEGLSendEvent"
+              ],
+              "null": {
+                "mentioned": [
+                  "SciterGetViewExpando"
+                ],
+                "unmentioned": [
+                  "SciterProc"
+                ]
+              },
+              "notDeclared": {}
+            },
+            "graphics": {
+              "available": 72,
+              "mentioned": 72,
+              "unmentioned": [],
+              "null": {},
+              "notDeclared": {}
+            },
+            "request": {
+              "available": 29,
+              "mentioned": 29,
+              "unmentioned": [],
+              "null": {},
+              "notDeclared": {
+                "mentioned": [],
+                "unmentioned": [
+                  "Request"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "freetype": {
+      "version": "2.26.0",
+      "sdk": "FreeType 2.15.0",
+      "manifestSha256": "ac550f8695360146b507af26ff1ea7dcb3f1eb812017b88dc7bfc6eb3cd22790",
+      "treeSha256": "2e0ff293abc451500bc747cfa5cae96588ba72d65a11be62c7a3151b3a3c5111",
+      "tool": "tools/check_freetype_api.py",
+      "toolSha256": "ee5f693ed65b5e7aecdb16909393d8c3c037e2d5c811dbcb58bc71d718fe3564",
+      "result": "E:/xlang-ext15-20261221/continuation25/api104/freetype.json",
+      "resultSha256": "66ae767bde54ba08be75302b237c508c48ab43e2df6d4baba40d2ff6d3fdca73",
+      "priorResult": "E:/xlang-ext15-20261221/continuation25/freetype-25-api.json",
+      "priorResultSha256": "66ae767bde54ba08be75302b237c508c48ab43e2df6d4baba40d2ff6d3fdca73",
+      "exported": 218,
+      "matchedNames": 218,
+      "excludedMacOnly": [
+        "FT_GetFilePath_From_Mac_ATS_Name",
+        "FT_GetFile_From_Mac_ATS_Name",
+        "FT_GetFile_From_Mac_Name",
+        "FT_New_Face_From_FOND",
+        "FT_New_Face_From_FSRef",
+        "FT_New_Face_From_FSSpec"
+      ],
+      "facePredicates": [
+        "FT_HAS_HORIZONTAL",
+        "FT_HAS_VERTICAL",
+        "FT_HAS_KERNING",
+        "FT_IS_SCALABLE",
+        "FT_IS_SFNT",
+        "FT_IS_FIXED_WIDTH",
+        "FT_HAS_FIXED_SIZES",
+        "FT_HAS_FAST_GLYPHS",
+        "FT_HAS_GLYPH_NAMES",
+        "FT_HAS_MULTIPLE_MASTERS",
+        "FT_IS_NAMED_INSTANCE",
+        "FT_IS_VARIATION",
+        "FT_IS_CID_KEYED",
+        "FT_IS_TRICKY",
+        "FT_HAS_COLOR",
+        "FT_HAS_SVG",
+        "FT_HAS_SBIX",
+        "FT_HAS_SBIX_OVERLAY"
+      ]
+    },
+    "rocksdb": {
+      "version": "2.36.0",
+      "sdk": "RocksDB 11.1.1",
+      "manifestSha256": "75830c6510f21839f30d4331d206459c1eabc060da2dc855f8648ecbe00903d7",
+      "treeSha256": "941611c23eaa45a939d02000121e897bfc82cc4ace42181c309b0e6f0412f9fc",
+      "tool": "tools/check_rocksdb_api.py",
+      "toolSha256": "1b7ae829b6030934ba4d18418f3c75298f729f42bc90d695da82220c67a36624",
+      "result": "E:/xlang-ext15-20261221/continuation25/api104/rocksdb.json",
+      "resultSha256": "d07f485bb7d5b635103fcf9bbe67b6828c612bd24243e154f198d296293c1cdd",
+      "priorResult": "E:/xlang-ext15-20261221/continuation25/rocksdb-25-impl.json",
+      "priorResultSha256": "d07f485bb7d5b635103fcf9bbe67b6828c612bd24243e154f198d296293c1cdd",
+      "public": 1049,
+      "directOrImported": 1043,
+      "gaps": {
+        "rocksdb_compactionfilterfactory_destroy": "options-own-filter-factory",
+        "rocksdb_writebatch_wi_create_from": "missing-export",
+        "rocksdb_writebatch_wi_delete_range": "unsupported-by-sdk",
+        "rocksdb_writebatch_wi_delete_range_cf": "unsupported-by-sdk",
+        "rocksdb_writebatch_wi_delete_rangev": "unsupported-by-sdk",
+        "rocksdb_writebatch_wi_delete_rangev_cf": "unsupported-by-sdk"
+      },
+      "performance": {
+        "metrics": 83,
+        "sdkSentinel": 85,
+        "compiledConstantChecks": 90,
+        "sourceSha256": "e1880917f79f5838ce2873b86b3dca965b53390f34860ffd108190e21e8e0613",
+        "checkedNativeFields": 83,
+        "implementationSha256": "3e513ee412f140da8aa7d7a6d8fc92b69bb03a774829532073e9610673399b13",
+        "transaction": {
+          "states": 8,
+          "checkedHandleLayout": true,
+          "checkedColumnLayout": true
+        }
+      },
+      "implementation": "E:/xlang-ext15-20261221/continuation25/rocksdb-11.1.1-c.cc",
+      "sourceUrl": "https://raw.githubusercontent.com/facebook/rocksdb/v11.1.1/db/c.cc"
+    },
+    "libusb": {
+      "version": "2.20.0",
+      "sdk": "MSYS2 libusb 1.0.30-1",
+      "manifestSha256": "f83398e859bce85a48d58c5f419e8e7b2c1dafb49009e3a18427dd91788351ee",
+      "treeSha256": "162fe9d3234e8a16c8c70b6e896502f4c7d00f7cf3be8ebb16c454c09f10fa4a",
+      "tool": "tools/check_libusb_api.py",
+      "toolSha256": "eba0b6dbefc108e7dcc2c505490ee120f18f8da4fa3ebf664f00fa32d453f68a",
+      "result": "E:/xlang-ext15-20261221/continuation25/api104/libusb.json",
+      "resultSha256": "67badc746fd580e36f96a9832d1c3aa702bf4cb1462e93d507ca3199399a27d0",
+      "priorResult": "E:/xlang-ext15-20261221/continuation25/libusb-25-api.json",
+      "priorResultSha256": "67badc746fd580e36f96a9832d1c3aa702bf4cb1462e93d507ca3199399a27d0",
+      "exported": 104,
+      "inline": 14,
+      "aliases": {
+        "libusb_le16_to_cpu": "libusb_cpu_to_le16"
+      },
+      "mappedNames": 119,
+      "windowsUnsupported": [
+        "libusb_free_pollfds",
+        "libusb_get_pollfds",
+        "libusb_set_pollfd_notifiers"
+      ],
+      "equivalents": {
+        "libusb_init": "libusb_init_context",
+        "libusb_get_port_path": "libusb_get_port_numbers",
+        "libusb_set_debug": "libusb_set_option"
+      }
+    },
+    "imgui": {
+      "version": "2.28.0",
+      "sdk": "Dear ImGui 1.92.5; Dear Bindings 20fd3a9189a7e5e5f40940450667f2e2b5f19c56",
+      "manifestSha256": "073c4c275d286090342fea252961e94ad7cea1fab763dd8ac636c70807c6e834",
+      "treeSha256": "ad84c614f569c20176d5fcf6adda9c159674f302651b4d9bbae8e0e1491289fe",
+      "tool": "tools/check_imgui_api.py",
+      "toolSha256": "2fbced7dd39391a04c5fc2362577bd40374b30cbe69d0e0bc5474718243e57b6",
+      "result": "E:/xlang-ext15-20261221/continuation25/api104/imgui.json",
+      "resultSha256": "632159f8964dcff40df30a1997848acc489aca8066f2ead125e26a07fc2eba01",
+      "priorResult": "E:/xlang-ext15-20261221/continuation25/im228b-api.json",
+      "priorResultSha256": "632159f8964dcff40df30a1997848acc489aca8066f2ead125e26a07fc2eba01",
+      "exports": 744,
+      "declarations": 1144,
+      "fields": 592,
+      "constants": 733,
+      "jit": true,
+      "standalone": true
+    }
+  }
+}
