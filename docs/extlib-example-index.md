@@ -1,6 +1,6 @@
 # 十五个扩展库的范例索引
 
-[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-102.json)覆盖 401 个范例。其中 237 个在合并目录中离线运行，另有 156 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
+[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-103.json)覆盖 402 个范例。其中 238 个在合并目录中离线运行，另有 156 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
 
 按包名和范例名查找源码。[运行指南](extlib-examples.md)说明如何准备候选目录与测试环境。Linux 版本和验收范围见[双平台进度](extlib-api-parity.md)。
 
@@ -128,11 +128,11 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## PDFio
 
-版本 2.17.0，共 17 个范例。
+版本 2.18.0，共 18 个范例。
 
-**合并目录离线运行（17）**
+**合并目录离线运行（18）**
 
-[bin_capacity](../lib/bindings/pdf/examples/bin_capacity.xl)、[compose](../lib/bindings/pdf/examples/compose.xl)、[content_audit](../lib/bindings/pdf/examples/content_audit.xl)、[document](../lib/bindings/pdf/examples/document.xl)、[document_options](../lib/bindings/pdf/examples/document_options.xl)、[draw](../lib/bindings/pdf/examples/draw.xl)、[embed_font](../lib/bindings/pdf/examples/embed_font.xl)、[gray_strip](../lib/bindings/pdf/examples/gray_strip.xl)、[image](../lib/bindings/pdf/examples/image.xl)、[inspect](../lib/bindings/pdf/examples/inspect.xl)、[invoice](../lib/bindings/pdf/examples/invoice.xl)、[merge](../lib/bindings/pdf/examples/merge.xl)、[negative](../lib/bindings/pdf/examples/negative.xl)、[scan_rows](../lib/bindings/pdf/examples/scan_rows.xl)、[stamp_coverage](../lib/bindings/pdf/examples/stamp_coverage.xl)、[stock_heatmap](../lib/bindings/pdf/examples/stock_heatmap.xl)、[stream_output](../lib/bindings/pdf/examples/stream_output.xl)
+[bin_capacity](../lib/bindings/pdf/examples/bin_capacity.xl)、[compose](../lib/bindings/pdf/examples/compose.xl)、[content_audit](../lib/bindings/pdf/examples/content_audit.xl)、[document](../lib/bindings/pdf/examples/document.xl)、[document_options](../lib/bindings/pdf/examples/document_options.xl)、[draw](../lib/bindings/pdf/examples/draw.xl)、[embed_font](../lib/bindings/pdf/examples/embed_font.xl)、[gray_strip](../lib/bindings/pdf/examples/gray_strip.xl)、[image](../lib/bindings/pdf/examples/image.xl)、[inspect](../lib/bindings/pdf/examples/inspect.xl)、[invoice](../lib/bindings/pdf/examples/invoice.xl)、[merge](../lib/bindings/pdf/examples/merge.xl)、[negative](../lib/bindings/pdf/examples/negative.xl)、[scan_rows](../lib/bindings/pdf/examples/scan_rows.xl)、[seat_changes](../lib/bindings/pdf/examples/seat_changes.xl)、[stamp_coverage](../lib/bindings/pdf/examples/stamp_coverage.xl)、[stock_heatmap](../lib/bindings/pdf/examples/stock_heatmap.xl)、[stream_output](../lib/bindings/pdf/examples/stream_output.xl)
 
 ## Sciter
 
