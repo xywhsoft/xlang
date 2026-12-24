@@ -1,0 +1,196 @@
+{
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "bindingRevision": "de51870ed9dacbce095b3353c78339280ca45455",
+  "platform": "win_x64",
+  "sourceSha256": {
+    "dev/extlibs/portable.lock.json": "9cae76745442002eba6de02aaa0c288da705548357fe8d8e1fecfcd56b44cade",
+    "tools/check_xrt_companions.py": "8a69af438a7480d3c6258f51f7191a65c40d4eccdd6733428045630ad122917d",
+    "tools/check_xrt_http_apps.py": "e2b99cc31ad3314330fb6b35a3bf5997919474c75e1a3f4d566df4efe119afb6",
+    "tools/check_xrt_http_c.py": "4937f4b4962dddb91e881bbd18382713878299c0c9d077f477dc62b0937f8cdb",
+    "tools/check_xrt_kit_abi.py": "dcc96a0be19ca06fb5d49a62d2f4718e4300be898597aa689b3012f4853ae573",
+    "tools/check_xrt_surfaces.py": "3cdb5b01b40d3c84b96d31cd585c501a0b2567a21b173c520639edaa17649d69",
+    "tools/check_xrt_upgrade.py": "ca872548c403dcff3475229c7288280bb143a32e5cca2258ebe454a2905dabb8",
+    "tools/stage_xrt_upgrade.py": "9ab2414882982e1a16c3294f8c8283d3f2e570f7e9ff44aa26215cd82e3209ea"
+  },
+  "archiveSha256": "7317a98ebb2d48838cbffd68574b033a6a8da4fddb92015d2ae2b10bd35e1757",
+  "kitReportSha256": "78cb5738729c69418f971f8675a39c12b819290a0716ee1c0b386acd4c2fb8bd",
+  "extlibsSha256": "1091ed7e9b45b8956c2bc0098aa00deb5611af25edd74c3a81924f137d8cea2d",
+  "abi": {
+    "aliases": 160,
+    "callbackFields": 87,
+    "callbacks": 117,
+    "enumerators": 2347,
+    "fields": 5225,
+    "functions": 3334,
+    "inline": 42,
+    "macros": 696,
+    "records": 1168
+  },
+  "languageConstants": {
+    "functionMacros": 3,
+    "matched": 3040,
+    "missing": 0,
+    "otherExports": 271
+  },
+  "staticPaths": {
+    "declared": 3334,
+    "equivalent": 9,
+    "paths": 3278,
+    "resident": 43,
+    "shared": 4,
+    "untraced": 0
+  },
+  "mailPrograms": {
+    "ximap": 29,
+    "xmail": 28,
+    "xpop3": 13,
+    "xsmtp": 14
+  },
+  "mailJit": 84,
+  "mailStandalone": 84,
+  "mailInputsAndImagesSha256": "ceb4e959d013e7674ebfa72dd94c1237c69f48c514d3132cef45716b2b09deb5",
+  "toolchain": {
+    "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+    "xlc.dll": "15c9bb91f1357d788da331f7a81f1a6e895b3ea07abe258005c1cf41b9678b0b",
+    "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+    "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "previousRuntime": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6",
+    "include/xrt.h": "df3339a5bf2d22c6690ae0e81f95376231586133771f42aaab1f4e61ce11bf0d"
+  },
+  "missingExports": [
+    "xl6ForeignNetDeferViewsV1",
+    "xl6NetRefFromBytesV1"
+  ],
+  "incompatibleNativeSdks": 24,
+  "matchedSymbols": 39,
+  "matchedNativeSdks": 24,
+  "upgrade": {
+    "added": [
+      "xcron",
+      "xhttp-client",
+      "xhttp-policy",
+      "ximap",
+      "xjwt",
+      "xllm",
+      "xllm-session",
+      "xmqtt",
+      "xoauth2",
+      "xpop3",
+      "xredis",
+      "xrpc",
+      "xrudp",
+      "xsmtp",
+      "xtp",
+      "xwork",
+      "xws-client",
+      "xws-group",
+      "xws-server"
+    ],
+    "kitSha256": "04bce3e6722ba17439280c6203ec4f4928cfe64314b4fc5b723b9609d137cf7d",
+    "lessons": 1805,
+    "migrated": [
+      "volc.core",
+      "volc.phone",
+      "volc.sts"
+    ],
+    "oldTreeSha256": {
+      "examples": "42939d900d56529f53e2bd1ecbc5ddbb7e2bd84636643730173f8dc07c68f746",
+      "extlibs": "93cc0454c45571559aeff3f4bde1a8a3dcc6021ebcf180aa217400d993e657c1"
+    },
+    "original": 218,
+    "replaced": [
+      "xacme",
+      "xhttp",
+      "xhttp-server",
+      "xmail",
+      "xssh",
+      "xws"
+    ],
+    "retired": [
+      "crontab",
+      "mqtt",
+      "redis",
+      "xhttp.body",
+      "xhttp.body_async",
+      "xhttp.body_codec",
+      "xhttp.body_decode",
+      "xhttp.body_file",
+      "xhttp.body_stream",
+      "xhttp.client",
+      "xhttp.form_data",
+      "xhttp.multipart",
+      "xhttp.protocol"
+    ],
+    "runtimeSha256": "36edc6f1d1a622126c3f98530f16ddc0f70db3c5b9ae4c8fbb00388e1854ef7e",
+    "total": 224,
+    "unrelatedDependencyIssues": [
+      {
+        "actual": {
+          "abiVersion": "2",
+          "version": "3.0.0"
+        },
+        "package": "xge_shape_ex",
+        "required": {
+          "abiVersion": "1",
+          "name": "_xge_native",
+          "version": "2.0.0"
+        }
+      }
+    ]
+  },
+  "preserved": 196,
+  "combined": {
+    "jit": 1,
+    "standalone": 1,
+    "packages": 25,
+    "archives": 24
+  },
+  "lessons": {
+    "selected": 55,
+    "jit": 55,
+    "standalone": 55
+  },
+  "companionPairs": 4,
+  "httpApps": {
+    "jit": 6,
+    "standalone": 6
+  },
+  "httpC": {
+    "jit": 4,
+    "standalone": 20
+  },
+  "scope": "Isolated migration of the 854-program Windows trial with a matching CLI. Includes compiled ABI and static paths. Mail examples are a subset of the trial. No in-place upgrade, no Linux or performance claim.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "mail353/migration1.log": "7bfb2f862ca630c4a2d2bc4a2393c41a304eb21f596977af31bb55151436b982",
+    "mail353/api1.log": "b5ecb07f52c005091478b9cf1f358a4c5b31585c3256bb06307548b821923d49",
+    "mail353/validateMail.log": "61eb18ffe9e3bdd87611dfbb993a6ab9f4d28d174d97180193750278db196c45",
+    "mail353/kit1/kit/report.json": "78cb5738729c69418f971f8675a39c12b819290a0716ee1c0b386acd4c2fb8bd",
+    "mail353/upgrade1/upgrade/report.json": "87bfd1ab4e03cbcf2cb57f3f8b432093a8ea2b1a1a65af36cf940ee5a63f70da",
+    "mail353/upgrade1/run/host.json": "15d7ef0ba35a435a02ed5efcafb53a3f93f1a0c0b40e0d72784d0c3540d3347c",
+    "mail353/upgrade1/old.json": "0de4e4ffe7633977080347165f9d47522cc36766b49500ecba7ccc3e25aa7244",
+    "mail353/upgrade1/old.log": "50e6576716ee1dd93f18c962ed0763e2384a5c8fc84b84cbb2013fcd7c2facc2",
+    "mail353/upgrade1/run/combined.json": "c959bd29c50609ef5603bd0af27a131cd37d8adcbd83aeec77670adb3c36339d",
+    "mail353/upgrade1/run/lessons.json": "2027bcdb5171e910e4e7a238adbe87a95237606a5395b2a8fa70c07ca6cb8d79",
+    "mail353/upgrade1/run/pairs/results.json": "40cdcd150d68fdc684164ef00c9a0b0d94c501b5fc0d1658256d6b939ab9d9c0",
+    "mail353/upgrade1/run/http/report.json": "98dc4ec776100ec8f6f7494c08c0d06604b0688fc0a7f45136071cb8c919950a",
+    "mail353/upgrade1/run/http-c/results.json": "fd14d18d671a9ec06063da61370db8797f0034f117c820ef3b82c5e525c472c8",
+    "mail353/audit1/abi.json": "acfba957a1ee2edb596edaa9d2bc5420fa4298e6c4f7528714331b73466ce889",
+    "mail353/audit1/paths.json": "872fdb36166560c56c1d2f38840d1db27040489965087cdbd58429df80aac354",
+    "mail353/verifiedMail.json": "6712571cb6fd236969f3cef0c48589dbdc344921016e6724834c102a91da767d",
+    "mail353/kit1/checked/report.json": "2ba78c669f5270857acf1a5de46104ff1ee2c96460aa96880e86c7ce746435e9",
+    "mail353/kit1/ximap/report.json": "f87a28072fb7cc104075f37e146d3db51b36752275cddd64dc2397ca28e8a725",
+    "mail353/kit1/xmail/report.json": "6a14b2a72d0d4e042fa0bd4623b172106e76df4de16257dfffb2cac43363248b",
+    "mail353/kit1/xpop3/report.json": "375d20aebcfc61ca40d0ddfc815fc0569eec6c3be32671beb05368b350a169ea",
+    "mail353/kit1/xsmtp/report.json": "7fc2a5c83cf82455fe31653ea7e5b453838f832ba4416f323ffedbf25a2e85d6",
+    "mail353/migration.py": "4f0f5e55a3d31c317425bf1cad76b8396279de3af3fc7b26720bd1a61642a851",
+    "mail353/api.py": "5a5c0f2ccfead4df70b45be65526dc62528db51e92ad92007a47f755d1cebfcf",
+    "verify345.py": "bcfa6c98273e2f238921b9b764422870101f98223b2020c0647cb70ea59df53a"
+  }
+}

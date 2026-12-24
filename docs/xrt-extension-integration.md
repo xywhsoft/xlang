@@ -5372,3 +5372,11 @@ python tools/check_xrt_sample_runs.py --stage build/xrt-checked --reviewed --tim
 ```
 
 预期输出为 `parts 2 body bytes 7`。包内 `README.md` 介绍 6 个入门程序，`examples/README.md` 可进入全部 25 个包的范例目录。归档使用 `de51870ed` 的代码，包含 854 个程序和 12 个辅助文件。已在含中文和空格的目录逐项核对 1,931 个文件，运行 6 个入门程序，检查联合导入、JIT、独立运行、25 个清单和 24 个静态库的实际选择。仓库内另将 XMAIL 的 28 条命令和编号对齐。
+
+## 2026-12-25 逐包复核 Windows 试用包与旧包迁移
+
+[隔离升级记录](../dev/release-materials/provenance/xrt-upgrade-854-20261225.json)使用上节试用包的同一组扩展和配套命令行。25 包核对 3,334 个函数声明、5,225 个字段、117 种回调和 3,040 个语言常量。静态路径分类与本页开头一致。XMAIL、XIMAP、XPOP3、XSMTP 合计 84 个范例全部通过 JIT 和独立运行，逐例核实输入与产物摘要。
+
+现有安装的 `xl.dll` 缺少 `xl6ForeignNetDeferViewsV1` 和 `xl6NetRefFromBytesV1`，24 个原生包的 SDK 也不匹配。不要直接复制扩展覆盖原安装。配套宿主通过 39 个符号与 24 个 SDK 检查。隔离目录从 218 包变为 224 包，保留 196 包，迁移 3 个依赖方，替换 6 包，移除 13 个旧包，新增 19 包。原有 `xge_shape_ex` 对 `_xge_native` 的版本冲突单列保留。
+
+25 包联合导入、55 个迁移课程、4 组 MQTT 与 Redis 对照、6 个 HTTP 应用和 4 个 HTTP C 程序均通过。逐项复核 JIT 与独立运行结果，HTTP C 程序各独立运行 5 次。原安装未修改。
