@@ -1,0 +1,51 @@
+{
+  "date": "2026-12-25",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "platform": "windows-x64",
+  "scope": "HTTP/1 client timeout release and upgrade input ownership, trailer mutation and response state. Include existing SSE and loopback authentication tests in HTTP contracts.",
+  "sourceSha256": {
+    "lib/bindings/xhttp/test/exchange_contract.xl": "122112f9932fe6b03daf75710f29d86d96ecc65aa36d03ac9c864dee3e7b6268",
+    "lib/bindings/xhttp/test/server_core_contract.xl": "52711927e2b82ecd8dd5a903083c6ba4b4cfdca86b1ecc0523e37dd92a268218",
+    "tools/check_xhttp_url.py": "e1c8aa3ddae1c55c60684fd04a449dc63add3d641edfd40c6be49f0ecb0718ae",
+    "dev/extlibs/portable.lock.json": "4e236bc00609bec316374912a4a1c46a1d72b6f77e8f4f630359f67957cdfc49"
+  },
+  "packageSha256": "db7896c93b5a55a40e03f98b69c995e5492bc3dd2c1b5d96f54ae3c772dfa7f3",
+  "matrix": {
+    "cases": [
+      "exchange_contract",
+      "server_core_contract",
+      "sse_retry_contract",
+      "sse_retry_failures",
+      "client_auth_loopback"
+    ],
+    "modes": [
+      "source",
+      "auto",
+      "static",
+      "dynamic"
+    ],
+    "jit": 20,
+    "standalone": 20
+  },
+  "dynamic": {
+    "contracts": 80,
+    "observed": 707,
+    "examplesAndContracts": 719,
+    "declared": 719
+  },
+  "limits": [
+    "Counters include internal calls and do not measure every branch or ABI behavior.",
+    "Windows only. This does not update the distributed runtime."
+  ],
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "http360/matrix.py": "a44a071a10af858c019f57e86872f539637cae1bb8ca179916aa5b72423f8a54",
+    "http360/matrix1.log": "1a50c40a89bd56bd1eb1cbc550ff6fd587e329c508befe9b97fba0b012a387dc",
+    "http360/matrix1/plain/report.json": "ee55644c34588868a252340935786de3ad849f6a29ba57f0c2fdbb3212c3eeba",
+    "http360/matrix1/native/report.json": "5087bb82b4005bda1e76442424c97ef17968d45fd03ea644ace07ffefac0fc2a",
+    "mail353/evidence1/instrumented/providers.json": "e061f53841e338d14c1cf576864282898a2f618886b6edaef901e23fd943542b",
+    "http360/count1/xhttp/counts.json": "c573a55bd75cc427fd071507de4c1c221022e6eb863d663a84154cce6b3f7c0b",
+    "http360/count1/contracts.json": "cf239992e79290f21e9ea6a64512206fdd37771cbe3f37bdce849396622d7a74",
+    "mail353/evidence1/hits/report.json": "abadabd4b5f617278d0f29833062c0d6a803613597a86aa08d8db91db65ca950"
+  }
+}

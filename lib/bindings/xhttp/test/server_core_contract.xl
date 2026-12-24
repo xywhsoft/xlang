@@ -124,7 +124,10 @@ func checkReply()
         assert (existing.firstValue("x-demo") ?? b"") == b"kept"
     end
     auto trailers = reply.editTrailers()
-    assert trailers.add(b"X-Sum", b"three") and reply.trailerCount == c_size(1)
+    assert trailers.add(b"X-Sum", b"one")
+    assert reply.addTrailer(b"x-sum", b"two") and trailers.count == c_size(2)
+    assert reply.setTrailer(b"X-Sum", b"three") and reply.trailerCount == c_size(1)
+    assert trailers.count == c_size(1) and (reply.trailer("x-sum") ?? b"") == b"three"
     auto name, value = reply.trailerAt(c_size(0))
     auto fromData, fromDataValue = reply.trailerDataAt(c_size(0))
     assert name == fromData and value == fromDataValue
@@ -161,6 +164,7 @@ func checkOutput()
     response.outputConsume(c_size(0))
     bytes wire = collect(response)
     assert wire == b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nX-Mode: sample\r\nContent-Length: 3\r\n\r\ntea"
+    assert not response.hasError and response.errorCode == 0
     assert not response.closeConnection and not response.tunnel and not response.informational
     response.close()
 

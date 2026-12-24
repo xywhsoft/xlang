@@ -5437,3 +5437,9 @@ python tools/check_xwork_mcp.py --xl $xl --out build/xrt-mcp-http --http
 ```powershell
 python tools/xrt_example_browser.py --stage $checked --catalog $commands --platform win_x64 --out build/xrt-examples.html
 ```
+
+## 2026-12-25 HTTP/1 继续发送、升级和尾字段
+
+[Windows 验收](../dev/release-materials/provenance/xrt-http-wire-20261225.json)覆盖等待 100 Continue 超时后主动发送、协议升级时未消耗输入的所有权、同名尾字段追加与替换，以及正常响应的错误码。把现有 SSE、Retry-After 故障回滚和认证回环测试纳入统一入口。五项程序在源码、自动、静态、动态模式各通过 JIT 和独立运行，共 20 + 20 次。
+
+80 项 XHTTP 动态测试观察到 707 个声明，与同版范例合并后为 719/719。计数包括库内调用，未逐分支验证。此次只修改测试、核验工具和源码包锁定记录。

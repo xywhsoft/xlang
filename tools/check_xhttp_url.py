@@ -246,6 +246,9 @@ def verify(xl, out, default_package, timeout=120):
 def contract_cases():
     """Self-contained JIT and standalone checks shared with the native call counter."""
     return {
+        "sse_retry_contract": "xhttp Retry-After and SSE wire, parser and HTTP contracts passed",
+        "sse_retry_failures": "xhttp SSE parser, publication and Retry-After allocation rollback passed",
+        "client_auth_loopback": "xhttp client authentication over loopback passed",
         "body_transfer_contract": "xhttp replay readers, chunk lifetime and stream take rollback passed",
         "wire_transfer_contract": "xhttp request overlay, encoded replies and lease transfer rollback passed",
         "parser_options_contract": "xhttp URL, origin, multipart probes and SSE reconfiguration passed",
