@@ -1,0 +1,82 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    auto red = imgui.vec4(1, 0, 0, 1)
+    auto bad = imgui.vec4(0, 0, c_float(math.nan), 1)
+    int rejected = 0
+    try
+        ui.pickColor("No frame", red)
+    catch RuntimeError
+        rejected += 1
+    end
+    try
+        ui.setColorEditOptions(imgui.ImGuiColorEditFlags_DataTypeMask_)
+    catch ValueError
+        rejected += 1
+    end
+    ui.newFrame(600, 410)
+    ui.beginWindow("Checks", 420, 300)
+    try
+        ui.editColor("Format", red, imgui.ImGuiColorEditFlags_DisplayMask_)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.pickColor("Input", red, imgui.ImGuiColorEditFlags_InputMask_)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.pickColorFrom("Picker", red, red, imgui.ImGuiColorEditFlags_PickerMask_)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.editColor("Unsupported", red, 1)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.pickColor("Bad\0id", red)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.pickColorFrom("Original", red, bad)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.colorButton("NaN", bad)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.editColor("Overflow", imgui.vec4(1, 0, 9000000, 1))
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.colorButton("Size", red, 0, -1, 24)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.colorButton("Too thin", red, 0, 1.0e-10, 24)
+    catch ValueError
+        rejected += 1
+    end
+    auto hdr = ui.editColor("Bright", imgui.vec4(2, 0, 0, 1), imgui.ImGuiColorEditFlags_HDR | imgui.ImGuiColorEditFlags_Float)
+    assert hdr.x == 2
+    ui.endWindow()
+    ui.render()
+    ui.close()
+    try
+        ui.setColorEditOptions()
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 13
+    println("ImGui color validation and recovery ok")
+end

@@ -1,0 +1,39 @@
+import imgui
+
+// Apply a status preset to a map marker while preserving its opacity.
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.focus(true)
+        ui.setColorEditOptions(imgui.ImGuiColorEditFlags_DisplayHex)
+        auto marker = imgui.vec4(1, 0, 0, 0.75)
+        auto ready = imgui.vec4(0, 1, 0, 1)
+        c_float x = 0
+        c_float y = 0
+        for frame in range(6)
+            if frame == 2 then ui.mousePosition(x, y) end
+            if frame == 3 then ui.mouseButton(0, true) end
+            if frame == 4 then ui.mouseButton(0, false) end
+            ui.newFrame(620, 520)
+            if ui.beginWindow("Station B03", 430, 390) then
+                if ui.colorButton("Ready", ready, 0, 64, 30) then
+                    marker = imgui.vec4(ready.x, ready.y, ready.z, marker.w)
+                end
+                auto start = imgui.ImGui_GetItemRectMin()
+                x = start.x + 32
+                y = start.y + 15
+                ui.sameLine()
+                ui.text("Ready")
+                marker = ui.editColor("Marker", marker, imgui.ImGuiColorEditFlags_NoAlpha)
+                imgui.ImGui_SetNextItemWidth(180)
+                marker = ui.pickColorFrom("Map", marker, ready, imgui.ImGuiColorEditFlags_NoAlpha | imgui.ImGuiColorEditFlags_NoInputs)
+            end
+            ui.endWindow()
+            ui.render()
+        end
+        assert marker.x == 0 and marker.y == 1 and marker.z == 0 and marker.w == 0.75
+        println("Station B03 ready RGB", int(marker.x * 255), int(marker.y * 255), int(marker.z * 255), "opacity", string(int(marker.w * 100)) + "%")
+    finally
+        ui.close()
+    end
+end

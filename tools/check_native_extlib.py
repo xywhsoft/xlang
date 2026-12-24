@@ -437,6 +437,13 @@ def main():
                           'examples/dock_history.xl': 'Last 20 min 108 accepted, 4 damaged'})
         if 'test/desktop_plots.xl' in metadata['coverage']['tests']:
             cases['test/desktop_plots.xl'] = 'ImGui desktop rotated histogram pixels ok'
+        if 'test/color_input.xl' in metadata['coverage']['tests']:
+            cases.update({'test/color_input.xl': 'ImGui RGB and alpha input ok',
+                          'test/color_restore.xl': 'ImGui original color and options ok',
+                          'test/color_errors.xl': 'ImGui color validation and recovery ok',
+                          'examples/station_colors.xl': 'Station B03 ready RGB 0 255 0 opacity 75%'})
+        if 'test/desktop_colors.xl' in metadata['coverage']['tests']:
+            cases['test/desktop_colors.xl'] = 'ImGui desktop color swatches ok'
         if 'test/vertical_types.xl' in metadata['coverage']['tests']:
             cases.update({'test/vertical_types.xl': 'ImGui vertical slider endpoints ok',
                           'test/vertical_scale.xl': 'ImGui vertical linear and log scales ok',

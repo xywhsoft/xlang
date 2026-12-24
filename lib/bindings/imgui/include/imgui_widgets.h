@@ -291,9 +291,25 @@ static inline float xl_imgui_slider_float(const char *label, float value, float 
     return value;
 }
 
-static inline ImVec4 xl_imgui_edit_color(const char *label, ImVec4 color) {
+static inline ImVec4 xl_imgui_edit_color(const char *label, ImVec4 color, ImGuiColorEditFlags flags) {
     float rgba[] = {color.x, color.y, color.z, color.w};
-    ImGui_ColorEdit4(label, rgba, ImGuiColorEditFlags_None);
+    if (flags & ImGuiColorEditFlags_NoAlpha)
+        ImGui_ColorEdit3(label, rgba, flags);
+    else
+        ImGui_ColorEdit4(label, rgba, flags);
+    ImVec4 result = {rgba[0], rgba[1], rgba[2], rgba[3]};
+    return result;
+}
+
+/* ImGui only borrows these two arrays for the duration of the call. */
+static inline ImVec4 xl_imgui_pick_color(const char *label, ImVec4 color, ImGuiColorEditFlags flags,
+                                       ImVec4 original, bool has_original) {
+    float rgba[] = {color.x, color.y, color.z, color.w};
+    const float ref[] = {original.x, original.y, original.z, original.w};
+    if (!has_original && (flags & ImGuiColorEditFlags_NoAlpha))
+        ImGui_ColorPicker3(label, rgba, flags);
+    else
+        ImGui_ColorPicker4(label, rgba, flags, has_original ? ref : NULL);
     ImVec4 result = {rgba[0], rgba[1], rgba[2], rgba[3]};
     return result;
 }

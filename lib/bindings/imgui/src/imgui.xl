@@ -59,7 +59,8 @@ extern "xl_imgui_vertical_Float" @header("imgui_widgets.h") @no_raise func _vert
 extern "xl_imgui_vertical_Double" @header("imgui_widgets.h") @no_raise func _verticalDouble(string label, ImVec2 size, c_double value, c_double low, c_double high, c_int flags) as c_double
 extern "xl_imgui_slider_int" @header("imgui_widgets.h") @no_raise func _sliderInt(string label, c_int value, c_int low, c_int high) as c_int
 extern "xl_imgui_slider_float" @header("imgui_widgets.h") @no_raise func _sliderFloat(string label, c_float value, c_float low, c_float high) as c_float
-extern "xl_imgui_edit_color" @header("imgui_widgets.h") @no_raise func _editColor(string label, ImVec4 value) as ImVec4
+extern "xl_imgui_edit_color" @header("imgui_widgets.h") @no_raise func _editColor(string label, ImVec4 value, c_int flags) as ImVec4
+extern "xl_imgui_pick_color" @header("imgui_widgets.h") @no_raise func _pickColor(string label, ImVec4 value, c_int flags, ImVec4 original, bool hasOriginal) as ImVec4
 export typedef PopupAction = func()
 extern "xl_imgui_popup_level" @no_raise func _popupLevel() as c_int
 extern "xl_imgui_window_available" @no_raise func _windowAvailable(string title, c_int modal) as c_int
@@ -366,6 +367,33 @@ end
 
 func finite(c_float value)
     if not math.isFinite(float(value)) then throw ValueError "Expected a finite ImGui coordinate or value" end
+end
+
+func colorChoice(c_int options)
+    if (options & (options - 1)) != 0 then throw ValueError "Conflicting ImGui color options" end
+end
+
+func colorFlags(c_int flags, bool picker)
+    c_int choices = ImGuiColorEditFlags_DisplayMask_ | ImGuiColorEditFlags_DataTypeMask_ | ImGuiColorEditFlags_PickerMask_ | ImGuiColorEditFlags_InputMask_
+    c_int controls = ImGuiColorEditFlags_NoPicker | ImGuiColorEditFlags_NoOptions | ImGuiColorEditFlags_NoSmallPreview | ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoLabel | ImGuiColorEditFlags_NoSidePreview | ImGuiColorEditFlags_NoDragDrop | ImGuiColorEditFlags_NoBorder
+    c_int allowed = choices | controls | ImGuiColorEditFlags_AlphaMask_ | ImGuiColorEditFlags_AlphaBar | ImGuiColorEditFlags_HDR
+    if (flags & allowed) != flags then throw ValueError "Unsupported ImGui color flags" end
+    if not picker then colorChoice(flags & ImGuiColorEditFlags_DisplayMask_) end
+    colorChoice(flags & ImGuiColorEditFlags_DataTypeMask_)
+    colorChoice(flags & ImGuiColorEditFlags_PickerMask_)
+    colorChoice(flags & ImGuiColorEditFlags_InputMask_)
+end
+
+// The native editor computes signed integer components even for float inputs.
+func colorComponent(c_float value)
+    if not (value >= -8388607 and value <= 8388607) then throw ValueError "Invalid ImGui color component" end
+end
+
+func colorValue(ImVec4 value)
+    colorComponent(value.x)
+    colorComponent(value.y)
+    colorComponent(value.z)
+    colorComponent(value.w)
 end
 
 func sizeRange(c_float low, c_float high)
@@ -1880,13 +1908,44 @@ export class Context
         return _sliderFloat(cstring(label), value, low, high)
     end
 
-    func editColor(string label, ImVec4 color) as ImVec4
+    func setColorEditOptions(c_int flags=0)
+        self.makeCurrent()
+        colorFlags(flags, false)
+        ImGui_SetColorEditOptions(flags)
+    end
+
+    func editColor(string label, ImVec4 color, c_int flags=0) as ImVec4
         self.selectWindow()
-        finite(color.x)
-        finite(color.y)
-        finite(color.z)
-        finite(color.w)
-        return _editColor(cstring(label), color)
+        colorFlags(flags, false)
+        colorValue(color)
+        return _editColor(cstring(label), color, flags)
+    end
+
+    func pickColor(string label, ImVec4 color, c_int flags=0) as ImVec4
+        self.selectWindow()
+        colorFlags(flags, true)
+        colorValue(color)
+        return _pickColor(cstring(label), color, flags, color, false)
+    end
+
+    func pickColorFrom(string label, ImVec4 color, ImVec4 original, c_int flags=0) as ImVec4
+        self.selectWindow()
+        colorFlags(flags, true)
+        colorValue(color)
+        colorValue(original)
+        return _pickColor(cstring(label), color, flags, original, true)
+    end
+
+    func colorButton(string label, ImVec4 color, c_int flags=0, c_float width=0, c_float height=0) as bool
+        self.selectWindow()
+        colorFlags(flags, false)
+        colorValue(color)
+        // The checkerboard steps by a fraction of the smaller side.
+        if not ((width == 0 or (width >= 1 and width <= 65535)) and (height == 0 or (height >= 1 and height <= 65535))) then
+            throw ValueError "Invalid ImGui color button dimensions"
+        end
+        if width == 0 and height == 0 then return ImGui_ColorButton(cstring(label), color, flags) end
+        return ImGui_ColorButtonEx(cstring(label), color, flags, vec2(width, height))
     end
 
     private func plotOptions(PlotOptions? options, int count) as PlotOptions

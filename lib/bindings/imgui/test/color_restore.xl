@@ -1,0 +1,42 @@
+import imgui
+
+// Clicking Original replaces only the editable channels.
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.focus(true)
+        ui.setColorEditOptions(imgui.ImGuiColorEditFlags_PickerHueWheel | imgui.ImGuiColorEditFlags_Float)
+        c_float x = 0
+        c_float y = 0
+        auto saved = imgui.vec4(0.125, 0.75, 0.25, 0.5)
+        for mode in range(2)
+            auto draft = imgui.vec4(1, 0, 0, 1)
+            c_int flags = imgui.ImGuiColorEditFlags_NoLabel | imgui.ImGuiColorEditFlags_DisplayRGB | imgui.ImGuiColorEditFlags_DisplayHex
+            if mode == 0 then flags = flags | imgui.ImGuiColorEditFlags_NoAlpha end
+            for frame in range(6)
+                if frame == 2 then ui.mousePosition(x, y) end
+                if frame == 3 then ui.mouseButton(0, true) end
+                if frame == 4 then ui.mouseButton(0, false) end
+                ui.newFrame(620, 510)
+                ui.beginWindow("Restore", 450, 400)
+                imgui.ImGui_SetNextItemWidth(200)
+                draft = ui.pickColorFrom("Preview", draft, saved, flags)
+                if frame < 4 then assert draft.x == 1 and draft.w == 1 end
+                if frame == 4 then assert imgui.ImGui_IsItemEdited() end
+                auto start = imgui.ImGui_GetItemRectMin()
+                x = start.x + 222
+                y = start.y + imgui.ImGui_GetTextLineHeightWithSpacing() * 2 + imgui.ImGui_GetFrameHeight() * 3 + 4
+                assert not ui.colorButton("Default", draft)
+                ui.endWindow()
+                ui.render()
+            end
+            assert draft.x == saved.x and draft.y == saved.y and draft.z == saved.z
+            if mode == 0 then assert draft.w == 1 else assert draft.w == saved.w end
+            assert saved.x == 0.125 and saved.w == 0.5
+            ui.setColorEditOptions()
+        end
+    finally
+        ui.close()
+    end
+    println("ImGui original color and options ok")
+end

@@ -1,0 +1,46 @@
+import imgui
+
+// Drive the saturation square and the alpha bar independently.
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.focus(true)
+        c_float x = 0
+        c_float y = 0
+        for mode in range(2)
+            auto ink = imgui.vec4(1, 0, 0, 0.25)
+            c_int flags = imgui.ImGuiColorEditFlags_NoSidePreview | imgui.ImGuiColorEditFlags_NoInputs | imgui.ImGuiColorEditFlags_PickerHueBar
+            if mode == 0 then
+                flags = flags | imgui.ImGuiColorEditFlags_NoAlpha
+            else
+                flags = flags | imgui.ImGuiColorEditFlags_AlphaBar
+            end
+            for frame in range(6)
+                if frame == 2 then ui.mousePosition(x, y) end
+                if frame == 3 then ui.mouseButton(0, true) end
+                if frame == 4 then ui.mouseButton(0, false) end
+                ui.newFrame(600, 470)
+                ui.beginWindow("Palette", 420, 350)
+                imgui.ImGui_SetNextItemWidth(220)
+                ink = ui.pickColor("##color", ink, flags)
+                if frame == 3 then assert imgui.ImGui_IsItemEdited() end
+                auto start = imgui.ImGui_GetItemRectMin()
+                x = start.x + 1
+                if mode == 1 then x = start.x + 220 - imgui.ImGui_GetFrameHeight() / 2 end
+                y = start.y + 1
+                auto copy = ui.editColor("Channels", ink, flags)
+                assert copy.x == ink.x and copy.y == ink.y and copy.z == ink.z and copy.w == ink.w
+                ui.endWindow()
+                ui.render()
+            end
+            if mode == 0 then
+                assert ink.x > 0.95 and ink.y > 0.95 and ink.z > 0.95 and ink.w == 0.25
+            else
+                assert ink.x == 1 and ink.y == 0 and ink.z == 0 and ink.w > 0.95
+            end
+        end
+    finally
+        ui.close()
+    end
+    println("ImGui RGB and alpha input ok")
+end

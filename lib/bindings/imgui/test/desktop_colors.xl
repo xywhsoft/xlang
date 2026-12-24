@@ -1,0 +1,35 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.openDesktop(510, 340, "Colors", false)
+        for frame in range(6)
+            assert ui.desktopFrame()
+            ui.beginWindow("Indicators", 340, 210)
+            auto ink = imgui.vec4(1, 0, 0, 0)
+            c_int flags = imgui.ImGuiColorEditFlags_NoAlpha
+            if frame == 3 then flags = imgui.ImGuiColorEditFlags_AlphaOpaque end
+            if frame >= 4 then
+                ink = imgui.vec4(0.5, 1, 1, 0)
+                flags = imgui.ImGuiColorEditFlags_InputHSV | imgui.ImGuiColorEditFlags_AlphaOpaque
+            end
+            ui.colorButton("Indicator", ink, flags, 140, 60)
+            auto start = imgui.ImGui_GetItemRectMin()
+            auto size = imgui.ImGui_GetItemRectSize()
+            assert size.x == 140 and size.y == 60
+            ui.endWindow()
+            ui.drawDesktop()
+            auto snap = ui.drawSnapshot()
+            int rgb = ui.desktopPixel(int((start.x + 70) * snap.scaleX), int((start.y + 30) * snap.scaleY))
+            // NoAlpha hides editing controls. Only AlphaOpaque forces the preview opaque.
+            if frame == 2 then assert rgb == 0x808080 or rgb == 0xcccccc end
+            if frame == 3 then assert rgb == 0xff0000 end
+            if frame >= 4 then assert rgb == 0x00ffff end
+            ui.presentDesktop()
+        end
+    finally
+        ui.close()
+    end
+    println("ImGui desktop color swatches ok")
+end

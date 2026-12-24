@@ -12,6 +12,29 @@ Both examples work without a display. Widgets return the new value. Save it
 for the next frame. Use `imgui.ImGui_IsItemEdited()` immediately after the
 widget to query edits.
 
+## Edit a station marker
+
+Run `xl run examples/station_colors.xl` without a display. A click on the
+green preset changes B03 from busy to ready and keeps its opacity at 75%.
+Use `colorButton(label, color, flags, width, height)` to offer a preset.
+Set each dimension to zero for the native default or to 1..65535 pixels.
+The button returns true on activation. Use `ImGuiColorEditFlags_AlphaOpaque`
+for a fully opaque preview, even with a zero input alpha.
+
+Keep the returned `ImVec4` from `editColor(label, color, flags)` or
+`pickColor(label, color, flags)` for the next frame. The default input is
+RGBA in 0..1. Use `ImGuiColorEditFlags_InputHSV` for HSVA.
+`pickColorFrom(label, color, original, flags)` also shows an Original
+swatch unless the side preview is hidden. Clicking it copies the original
+channels back. With `ImGuiColorEditFlags_NoAlpha`, all three widgets leave
+the fourth component unchanged. Neither input is retained by the wrapper.
+
+Call `setColorEditOptions(flags)` on a context to change its defaults.
+Calling it without arguments resets them. Select at most one input format,
+numeric format and picker style. Only pickers can show multiple display
+formats at once. The wrappers reject unsupported flags, non-finite values
+and components outside ±8388607 before the native integer conversion.
+
 ## Plot a rolling history
 
 Run `xl run examples/dock_history.xl` without a display. The last four
