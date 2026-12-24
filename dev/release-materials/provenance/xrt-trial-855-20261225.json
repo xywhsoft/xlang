@@ -1,0 +1,115 @@
+{
+  "scope": "Local Windows x64 candidate. Clean archive, GUI, LSP, catalog and combined imports. Full check of all programs, 92 XHTTP JIT/AOT pairs. Other packages have separate runs. No in-place change.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {},
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "query375/manifest.json": "b9de0da02f9ca06897bfce5081efa9c5ebb73f3d30637b68a8ab461b67553581",
+    "query375/desktop.py": "b5f68b4b5836f08f4d72dbf2aed7d9c3cd48264494f2ded7a343ba9f1e89dfe4",
+    "query375/tools2.log": "5b5d5c3e7a7f97a7fb88abd27ae7e83a7ee16e1591ad21164e3b4485ad3d192e",
+    "query375/desktop1.log": "876ab50adabc53af7afcfc8731758590164b428b3b27bedc8162804b5df39b17",
+    "query375/desktop1/desktop/report.json": "bc9845223e435be0a164c5b1744cf39b11ae52c5dc4328a27b87ad8d616925b2",
+    "query375/desktop1/editor/report.json": "6d0888dbf97e9ab7d6c8a84ca8fab4a20a391c1bd205b71a3fc33d15f23e7db3",
+    "query375/preview/lessons/xws-client/loopback_peer.xl": "997930c3f1a3021b921321d0277c008a5799187a906b0d433ed232eba5bb607f",
+    "query375/preview/release/win_x64/README.md": "93e098dc0ea7101c748fe224b72d6990ad5d122ea55a01129a3174212fc088d4",
+    "query375/preview/README.md": "c3e8529dfae2a9c30a1929af9b3d89357e138e809330970eeb332faa328132ca",
+    "query375/preview/xrt25-855.html": "4922809c59e6482dc7087761a1c0573fa738caf29f910271808203a63cd59663",
+    "query375/spot1/result.json": "82218e88ece02cd8747ad639e01b240ac513dfe02cbbe0ca20f06372b5dd04e8",
+    "query375/spot.py": "def695a932d8a7116f309f1c18000a425e6b0c7652e4d845347174d18495bed7",
+    "query375/spot1/query_mixed_fields/stdout.log": "ab4be0cd1c04773d4f7b75084b65ed6eab88e3e14cf669462366d84d95f1b5d6",
+    "query375/spot1/public_suffix/stdout.log": "0ce0f801080251653850a69222912a47f3c3ce942241a9d32ddc9eb80ceb1470",
+    "query375/kit2/checked/report.json": "42f4475d81233e4cb9dbc3dc23d8a91720267709342e6647ea0d112dc75436c3",
+    "query375/kit2/xhttp/report.json": "2d7545433d6bdf92a1dec23ee35aea357bda4fe5045495fc7452337a96f625da",
+    "query375/kit2/xhttp.log": "36f3439eb22794c0768f998c88cc43e1156ffaae4b8774c362e2f28e5f3275e1",
+    "query375/trial1/xlang-xrt25-windows-x64-855.zip": "713004de29ec7611568bb8dbca861d4dbd739b88ebfdb2760ce20d844b186e47",
+    "query375/xrt25-855.html": "4922809c59e6482dc7087761a1c0573fa738caf29f910271808203a63cd59663",
+    "query375/trial1/receipt.json": "1d489930a8d9f6f1048cbe856a024606c28b82f9bc7a7b0a018f9965c91b3985",
+    "query375/trial1/inputs.json": "5622d524bb3c660bee87700b7ca015fcd4140b76ea0c105d9f8d6b212316a82c",
+    "query375/trial.py": "820bc24a4c60c3badb6d18f7bec40ba57e40c2dab9f7937ee33af96ea9778310",
+    "query375/headless.cjs": "1a754e31ea5a629a200010a8132f6bad64a517020ba22e0449dd9ce9c7f10ba1",
+    "query375/ui1.log": "073fc4ab504f1f9bbd146d4ace6f3f3319479c42de00596803a049c79d65551e",
+    "query375/trial1.log": "d894896145ead72858ecc26b31e62720b570678c9ff8109d5dbafaa5cb6e50e9",
+    "query375/catalog2/generation-report.json": "264ca5e98fdf567cfa694bf564753c395f64213b407d6f642f6d2c66dc23137d",
+    "query375/checkcat2.log": "0fc1cc75b35d3cb7dfe29cd7d6bc98f68c717e48b6838509a2de454ae586cf13",
+    "query375/kit2/kit/report.json": "8123139ce3b2acefad902eb67fc3980bb44ad9319038951e4169ef68272f0963",
+    "query375/pack2.py": "6fa9b78dc86eba55dddebacf74dcf3b6f954121f856f15fb4526836d2499367a",
+    "query375/pack2.log": "015cf4af4c6d8ad50a594be2408371619270fb56df8afac158004a7b6000031e"
+  },
+  "packageTreeSha256": "a92d7aff6c7fe35eedc9f4ae33f2b71ef794ae3ab06be97d4c2b35a4ac747e10",
+  "toolchain": {
+    "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+    "xlc.dll": "e8e4b8aafa8375ee698d9affb475bc080b8ac54ffbf6caae40a03593cd3e74f5",
+    "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+    "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "archive": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/query375/trial1/xlang-xrt25-windows-x64-855.zip",
+  "sha256": "713004de29ec7611568bb8dbca861d4dbd739b88ebfdb2760ce20d844b186e47",
+  "bytes": 39075947,
+  "entries": 1933,
+  "cleanExtractionRuns": {
+    "xmail/examples/inspect_message.xl": "headers 2 tag bytes 6 body bytes 4",
+    "xmail/examples/inspect_multipart.xl": "parts 2 body bytes 7",
+    "xhttp-client/examples/reuse_connection.xl": "requests 2 opened 1 reused 1",
+    "xwork/examples/process_limits.xl": "512 4096 65536",
+    "xhttp-client/examples/pause_sse.xl": "resumed 2",
+    "xhttp-client/examples/reconnect_sse.xl": "reconnects 1 status 204",
+    "xhttp-policy/examples/public_suffix.xl": "public suffix rejected",
+    "xcron/examples/describe_local.xl": "minute=5/15; hour=9-17; day=*; month=*; weekday=1-5",
+    "xhttp/examples/query_mixed_fields.xl": "hot tea\ndata bytes 2\npreview false"
+  },
+  "combined": {
+    "packages": 25,
+    "static": 24,
+    "resident": [
+      "xacme"
+    ],
+    "jitAndAot": "xrt import check",
+    "binarySha256": "f61c175bf724269c246377989db31ee90bb822d475ca43999d13e83975b68f39"
+  },
+  "checked": 867,
+  "programs": 855,
+  "support": 12,
+  "xhttp": {
+    "jit": 92,
+    "standalone": 92,
+    "static": 92
+  },
+  "preview": {
+    "root": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/query375/preview",
+    "entries": 2269,
+    "editablePrograms": 27,
+    "support": 1,
+    "editorCases": 25,
+    "guiCases": 25,
+    "extraGuiRuns": {
+      "query_mixed_fields": "hot tea\ndata bytes 2\npreview false",
+      "public_suffix": "public suffix rejected"
+    },
+    "inputsSha256": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "e8e4b8aafa8375ee698d9affb475bc080b8ac54ffbf6caae40a03593cd3e74f5",
+      "xge.dll": "171b6e52f3f480d1b96d0b13ba5e9191be7cdc31abbf8bf042ab0a58f2bce6a7",
+      "xlangs.exe": "471b3e3ec851540b6b96d8108cbeb2cdd6b3549ef2fb46b32360c1fa621ca55e",
+      "xlang_ide.exe": "461eab8bd07185d6dce0aeed3cd1e12126ed71e5ec912d6c35b7bdd48f48e0a8",
+      "include": "e395c5f6d0569e863d62d2303e29d5596cdc410d444fcc4b340ef573cb5e43c6",
+      "extlibs": "a92d7aff6c7fe35eedc9f4ae33f2b71ef794ae3ab06be97d4c2b35a4ac747e10",
+      "data/commands.json": "8fa65a040bd60b88b3b7bcc5b73e8ae9bbf23caaf8285f1cb6530eaf7beb23b3",
+      "data/catalog-sources": "e7be73ab2e5453d974b4b6325fba8b9ec919e7f3c39765b3c129eb92cfa121ba"
+    }
+  },
+  "offline": {
+    "path": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/query375/xrt25-855.html",
+    "sha256": "4922809c59e6482dc7087761a1c0573fa738caf29f910271808203a63cd59663",
+    "bytes": 3766885,
+    "extensionEntries": 16109,
+    "viewports": [
+      1280,
+      820,
+      390,
+      340
+    ]
+  }
+}
