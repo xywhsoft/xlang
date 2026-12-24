@@ -172,7 +172,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 2 | `xws-client` | `xws`, `xhttp-client` | 17/17 个原生函数可从公开语言接口静态追踪。7 个范例。支持接管已升级的 TCP/TLS 流、WS/WSS、URL 和自定义请求、握手校验、回调、Future、同步连接和连接与响应的独立移交。结果句柄有额外分配。[客户端验收记录](../dev/release-materials/provenance/xrt-xws-client-future-candidate-20261220.json) |
 | 2 | `xws-group` | `xws` | 双平台候选覆盖 38 个原生入口。类型化语言层覆盖组成员、稳定快照、复制广播、控制帧、逐槽结果、等待与取消。真实回环广播、部分拒绝和取消通过双平台 JIT 与独立 AOT，静态和动态示例通过恢复安装包后的复核。已接入三项共享引用广播，静态追踪覆盖 38/38。快照和广播仍有附加分配。[共享引用回执](../dev/release-materials/provenance/xrt-xws-transport-candidate-20261220.json) [组管理候选回执](../dev/release-materials/provenance/xrt-xws-group-candidate-20261207.json) |
 | 2 | `xws-server` | `xws`, `xhttp-server`（传递依赖 `xhttp`） | 双平台候选提供 14 个原生入口。语言层已验证配置、握手检查、拒绝响应、回调式 Upgrade、预校验提交、附加响应头、101 Reply 和自定义压缩策略。回环验收覆盖早到帧、TLS、策略拒绝和异常，以及用修改后的窗口压缩和解压消息。候选编译器按包声明的依赖排列静态归档。Windows 和 Linux 的静态与动态 JIT 均实跑两种导入顺序，压缩窗口示例输出一致。上游清单中的 `xws-client` 供集成测试使用。`Server.upgradeAsync` 可在请求 Worker 提交，交给等待线程后只取走一次连接。两端已验证取消、结果丢弃和分配失败回滚。四组回环对照的稳态分配次数中位数比手写 C 多 6.46 至 6.71 次。`Server.route` 已对接 `HttpServerRouter`，支持 Origin、授权和连接事件。14 个原生函数中，13 个已有完整候选映射。可在取走连接前[读取值快照或在回调中观察](../dev/release-materials/provenance/xrt-xws-preview-20261221.json)。Future 暂未接入消息事件。 [基础候选](../dev/release-materials/provenance/xrt-xws-server-candidate-20261207.json) · [预校验提交回执](../dev/release-materials/provenance/xrt-xws-server-accept-candidate-20261207.json) · [压缩策略回执](../dev/release-materials/provenance/xrt-xws-server-deflate-candidate-20261208.json) · [静态归档顺序回执](../dev/release-materials/provenance/xrt-xws-server-static-order-candidate-20261208.json) · [Future 接口、验收与性能回执](../dev/release-materials/provenance/xrt-xws-server-future-candidate-20261214.json) · [固定路由回执](../dev/release-materials/provenance/xrt-xws-server-routes-candidate-20261214.json) |
-| 3 | `xmail` | | 候选映射 89/89 个函数，含 22 个范例。已接入 22 个缓冲区写入接口及[网络配置初始化和校验](#2026-12-19-xmail-网络配置)。耗时、体积和交付仍待验收。[传输宿主已验证](#2026-12-19-邮件传输宿主) · [写入回执](../dev/release-materials/provenance/xrt-mail-writers-candidate-20261219.json) |
+| 3 | `xmail` | | 候选映射 89/89 个函数，含 27 个范例。可[直接读取字段偏移与长度](../lib/bindings/xmail/examples/inspect_message.xl)。已接入 22 个缓冲区写入接口及[网络配置初始化和校验](#2026-12-19-xmail-网络配置)。耗时、体积和交付仍待验收。[传输宿主已验证](#2026-12-19-邮件传输宿主) · [写入回执](../dev/release-materials/provenance/xrt-mail-writers-candidate-20261219.json) |
 | 3 | `ximap` | `xmail` | 候选映射 101/101 个函数，含 17 个范例。支持登录、TLS、邮箱操作、IDLE、正文、MIME 树、上传与压缩。[会话验收](#2026-12-19-ximap-会话与邮箱) · [写入回执](../dev/release-materials/provenance/xrt-mail-writers-candidate-20261219.json) |
 | 3 | `xpop3` | `xmail` | 候选映射 47/47 个函数，含 8 个范例。支持直接 TLS、STLS、登录、列表、多行响应、流式收信和 MIME 树。性能、外部互通和交付待验收。[会话复验](#2026-12-19-xpop3-会话与收信) |
 | 3 | `xsmtp` | `xmail` | 候选映射 43/43 个函数，含 8 个范例。已接入直接 TLS、STARTTLS、认证、DATA、BDAT 和 XMAIL 消息提交。性能、外部互通和交付待验收。[会话复验](#2026-12-19-xsmtp-会话与提交) |
@@ -5250,3 +5250,11 @@ XHTTP-Client 的首次试验在计时区内比较场景名称，引入了每批 
 [逐包结果](../dev/release-materials/provenance/xrt-abi-paths-20261225.json)使用 xlang `8d81f75e6` 与 XRT `140bd179` 的独立候选目录。24 个扩展包核对了动态库导出和静态库符号，另有 XACME 内置实现。C 声明核对覆盖 3,334 个函数、5,225 个字段、117 个回调类型和 87 个回调字段。3,040 个常量逐值通过 JIT 和独立程序验证，另有 3 个函数式宏单独计数。
 
 按每个产品的声明分别统计，3,278 项可由调用或引用关系追踪到，9 项由等价实现提供，4 项跨包共用，43 项由内置实现提供。静态分析未发现缺口。这里统计的是声明和调用关系，实际执行范围、性能、Linux 复验和正式安装另记。
+
+## 2026-12-25 XMAIL 按字节定位字段
+
+[收件队列范例](../lib/bindings/xmail/examples/inspect_message.xl)使用 `messageInfo` 和 `messageHeaderInfo` 读取字段数量、正文范围和指定字段的位置。重复查询同一封邮件可用 `MessageView.headerInfo`。这些结果只包含数值。已有的 `header` 仍可取出独立字节串。测试覆盖重复字段、大小写、空值和缺项、折行、二进制正文、损坏的后续字段、限额与关闭后的访问。
+
+[Windows x64 验收](../dev/release-materials/provenance/xrt-mail-message-info-20261225.json)包括 27 个独立范例。源码版 47 次 JIT、47 次独立程序运行，原生版 143 次 JIT、142 次独立程序运行。静态和动态共享模块各调用两次并卸载。42 项工具测试通过。25 包上游清单复核通过，独立范例目录合计 847 个程序。新增范例已加入全量运行清单，Linux 专项待复验。
+
+同一封邮件上，原有的持有视图和复制字段路径每次分别分配 3 次和 5 次。只返回位置和长度的两个路径与手写 C 在静态和动态链接下均为 0 次 XRT 分配和重分配。每种场景各取 7 对样本，每对分别测首次调用和 256 次热调用。静态热调用中位数约为 0.32 和 0.52 微秒，手写 C 约为 0.20 和 0.36 微秒。并行构建会影响计时。

@@ -13,6 +13,7 @@
 ./xl run extlibs/xmail/examples/format_envelope.xl
 ./xl run extlibs/xmail/examples/read_address_group.xl
 ./xl run extlibs/xmail/examples/read_message.xl
+./xl run extlibs/xmail/examples/inspect_message.xl
 ./xl run extlibs/xmail/examples/read_parameter.xl
 ./xl run extlibs/xmail/examples/read_multipart.xl
 ./xl run extlibs/xmail/examples/read_tree.xl
@@ -61,6 +62,8 @@
 24. [规范化正文行尾](examples/normalize_lines.xl)查询缓冲区大小，将三种行尾统一写成 CRLF，去掉文本结尾的零。输出 `body bytes 9`。
 25. [准备 SMTP DATA](examples/prepare_data.xl)拼装带字符集的邮件头，写入正文，再转义行首的点并追加结束行。输出 `message 57 wire 61`。
 26. [组装并读回纯文本邮件](examples/roundtrip_text.xl)从解析树读取主题和正文，依次输出 `true` 和 `1`。
+
+27. [按字节定位邮件字段](examples/inspect_message.xl)核对字段总数、第二个标签的位置和正文大小。输出 `headers 2 tag bytes 6 body bytes 4`。
 
 ## 在本机练习发信与收信
 
@@ -124,6 +127,14 @@ bool valid = mail.netConfigValid(engine, resolver, "mail.example", c_ushort(587)
 `Param.find(parameters, name)` 接收分号开头的参数字节和不带星号的基础名称。名称匹配忽略 ASCII 大小写，分段按编号合并。缺失返回 `null`，空参数的 `data()` 返回 `b""`，重复段、缺段及错误的百分号编码会抛出异常。`sections` 是分段数，`extended` 和 `continued` 分别表示使用扩展编码和连续段。
 
 解码后的字节沿用原字符集。读取 `charset()` 和 `language()` 时按需复制，未提供的标签是 `null`，提供了空语言标签时是 `b""`。找到结果后用 `try/finally` 关闭它，已取得的字节在关闭后仍可使用。参见[查找和寿命](test/param_contract.xl)及[错误和分配故障](test/param_failures.xl)。
+
+## 只读位置与长度
+
+在收件队列里按大小筛选邮件时，调用 `messageInfo(wire)`。`HeaderCount` 是字段数，`HeaderBytes` 是原始字段块长度，`BodyOffset` 和 `BodyBytes` 是未解码的正文起点和长度。正文起点已经跳过分隔空行。
+
+`messageHeaderInfo(wire, name, occurrence)` 返回指定字段的 `NameOffset`、`NameBytes`、`ValueOffset` 和 `ValueBytes`。字段名忽略大小写，序号从 0 开始。`Status` 为 `XMAIL_NEXT_ITEM` 时字段存在，即使值长度为 0。缺少该字段时状态为 `XMAIL_NEXT_END`，四个数值均为 0。折行仍按原始字节计数。两种查询都会校验整个字段块，可在末尾传入 `maxHeaderBytes`、`maxHeaders` 限制输入。格式错误或超限时抛出异常。
+
+这些位置都从本次报文的第 0 个字节算起。结果只包含数值，不持有报文。重复查询同一封邮件时，可先创建 `MessageView`，再用 `headerInfo(name, occurrence)` 避免重复解析。需要复制字段内容时使用 `header`。
 
 ## 消息和游标的寿命
 

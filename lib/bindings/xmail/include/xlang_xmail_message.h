@@ -8,6 +8,52 @@ extern const XL6_ForeignViewDescriptorV1 xl6MailWriteReportPolicy;
 static inline void xl6MailWriteReportInit(XL6MailWriteReport* report) { *report = (XL6MailWriteReport){0}; }
 static inline void xl6MailWriteReportDrop(XL6MailWriteReport* report) { (void)report; }
 
+/* These records may escape the call. All byte offsets refer to the
+ * original wire message, never to a decoded or unfolded copy. */
+typedef struct XL6MailMessageInfo {
+    size_t HeaderCount, HeaderBytes, BodyOffset, BodyBytes;
+} XL6MailMessageInfo;
+
+typedef struct XL6MailHeaderInfo {
+    int Status;
+    size_t NameOffset, NameBytes, ValueOffset, ValueBytes;
+} XL6MailHeaderInfo;
+
+static inline int xl6MailMessageInfo(xbytesview source, size_t maxHeaderBytes, size_t maxHeaders,
+    XL6MailMessageInfo* output)
+{
+    xmailmessageview message;
+    if (!xrtMailMessageParse(xl6MailAsText(source), maxHeaderBytes, maxHeaders, &message)) return 0;
+    *output = (XL6MailMessageInfo){message.HeaderCount, message.Headers.Size,
+        source.Size - message.Body.Size, message.Body.Size};
+    return 1;
+}
+
+static inline int xl6MailHeaderInfo(const xmailmessageview* message, xstrview name, size_t occurrence,
+    XL6MailHeaderInfo* output)
+{
+    xmailheaderview header;
+    xmailnext status = xrtMailMessageHeader(message, name, occurrence, &header);
+    if (status == XMAIL_NEXT_ERROR) return 0;
+    *output = (XL6MailHeaderInfo){.Status = status};
+    if (status == XMAIL_NEXT_ITEM) {
+        /* The native cursor returns slices of Source even for an empty value. */
+        output->NameOffset = (size_t)(header.Name.Data - message->Source.Data);
+        output->NameBytes = header.Name.Size;
+        output->ValueOffset = (size_t)(header.Value.Data - message->Source.Data);
+        output->ValueBytes = header.Value.Size;
+    }
+    return 1;
+}
+
+static inline int xl6MailMessageHeaderInfo(xbytesview source, xstrview name, size_t occurrence,
+    size_t maxHeaderBytes, size_t maxHeaders, XL6MailHeaderInfo* output)
+{
+    xmailmessageview message;
+    return xrtMailMessageParse(xl6MailAsText(source), maxHeaderBytes, maxHeaders, &message) &&
+        xl6MailHeaderInfo(&message, name, occurrence, output);
+}
+
 extern const XL6_ForeignViewDescriptorV1 xl6MailMessagePolicy;
 int xl6MailMessageParse(xvalue* source, size_t maxHeaderBytes, size_t maxHeaders, xmailmessageview** output);
 void xl6MailMessageDrop(xmailmessageview* message);

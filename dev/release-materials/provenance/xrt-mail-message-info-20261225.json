@@ -1,0 +1,148 @@
+{
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {
+    "lib/bindings/xmail/README.md": "f3b66d7e4cdb2d1b755de5947d0b7717fa5d10a30b5891c83e8f5a6ea2aa5c76",
+    "lib/bindings/xmail/bench/message.xl": "e3689ee86da3e681f32cf44dfc5ccdf096e904d1d180cd5517c95ab3ac0fdaa7",
+    "lib/bindings/xmail/examples/inspect_message.xl": "3b7ab657b17c1c8aa4950da0a92e26319fa147bfd2adc0654f55e09f69c09bbc",
+    "lib/bindings/xmail/include/xlang_xmail_message.h": "d1809c076ab1b6f2014c8d39d49b9774f5802ef70348df37fc4431da9cac3c60",
+    "lib/bindings/xmail/src/message.xl": "90a4f1d0eda7dd3cd2a96f79d3b42737a9d58ed62e3f49fe497751c9d8464291",
+    "lib/bindings/xmail/test/message_info.xl": "07fec805d62db1399e77e683e39fba6ca52a7a3b0a17c678dfacfbc4d55e51aa",
+    "tools/check_xmail_bench.py": "7d8d91034507cbb8cc932c47374910ed2ac55b07aeb009bd6804820a6b48bbf3",
+    "tools/check_xmail_content.py": "927ffae7445d8fad26fedea419509ee200ba6a4d7da4dfd1d1d35667ceae3f07",
+    "tools/check_xmail_products.py": "ed23228542e83e44fb319e3d1c6bf13c97c96c12e21683db65032ec0ede2e696",
+    "tools/test_check_xmail_products.py": "593bbf04a9f5dc1db81dadb3bbf1d479092f9241f8e0222255808b654936c7f8",
+    "tools/check_xrt_bench.py": "90e8b76be8b769cef58d648adfc603edc00ab8fb85e44c0176771a67b8c591a5",
+    "dev/extlibs/portable.lock.json": "d356cde641b4eaf223691840a12e4058cf86cdfd9a97ca15fc711fc0b63590d7"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "15c9bb91f1357d788da331f7a81f1a6e895b3ea07abe258005c1cf41b9678b0b",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6"
+    },
+    "provider": "cd86d3213bfa7e3bc82d75588424220dae1342db9d3dd5f15f8c4d2084c1a68c",
+    "archive": "f02017337da2f17a3aec7791203b23572a9680db705cda1f233270ee3d507215",
+    "tools": 42,
+    "examples": 27,
+    "runs": {
+      "source": {
+        "cases": 47,
+        "jit": 47,
+        "standalone": 47
+      },
+      "content": {
+        "cases": 48,
+        "jit": 143,
+        "standalone": 142
+      }
+    },
+    "sharedCalls": 4,
+    "physicalUnloads": 2,
+    "pairs": 7,
+    "warm": 256,
+    "processes": 112,
+    "units": [
+      "median microseconds per iteration",
+      "median XRT allocations per iteration"
+    ],
+    "results": {
+      "static": {
+        "inspect": {
+          "c": [
+            0.20117,
+            0.0
+          ],
+          "xlang": [
+            9.77461,
+            3.0
+          ]
+        },
+        "lookup": {
+          "c": [
+            0.34688,
+            0.0
+          ],
+          "xlang": [
+            12.17266,
+            5.0
+          ]
+        },
+        "info": {
+          "c": [
+            0.19844,
+            0.0
+          ],
+          "xlang": [
+            0.32227,
+            0.0
+          ]
+        },
+        "header-info": {
+          "c": [
+            0.3582,
+            0.0
+          ],
+          "xlang": [
+            0.51758,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "inspect": {
+          "c": [
+            0.19922,
+            0.0
+          ],
+          "xlang": [
+            10.23047,
+            3.0
+          ]
+        },
+        "lookup": {
+          "c": [
+            0.34414,
+            0.0
+          ],
+          "xlang": [
+            12.34062,
+            5.0
+          ]
+        },
+        "info": {
+          "c": [
+            0.20039,
+            0.0
+          ],
+          "xlang": [
+            0.31875,
+            0.0
+          ]
+        },
+        "header-info": {
+          "c": [
+            0.33711,
+            0.0
+          ],
+          "xlang": [
+            0.49805,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "scope": "Windows x64 isolated package. The same C parse and header lookups checked byte counts in all four scenarios. inspect and lookup retain views and copy results where needed. info and header-info return only numeric offsets and sizes. All cold and warm samples checked for XRT allocations and reallocations. Timings under concurrent builds. Linux, remaining workloads and release excluded.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "mail340/audit1.json": "32e70cc734746ab8fa5202426d8158d137acf9cf0dcd8f954bcb5ad9b38d828d",
+    "mail340/source1/report.json": "e907bc4a4262228d7152adbb88929d319c02d77e691df4977e7c17d0e45ab60a",
+    "mail340/content1/report.json": "fdef64b91d43df77c42c6505873bbcfd6088604ab536e21aa4bc842d8fa734e1",
+    "mail340/tests3.err": "05748191e92e12d94a3416277632f2c7d03f2fe720c763e96a18faca56c04d3f",
+    "mail340/build3/build.json": "b4a3f8ca54b3a3eafc2016f367a1c0442e9a09accc3878b427040ee1cc8c75b9",
+    "mail340/build3/audit/report.json": "34fbcca78726f6c90bdb997ecbe5f0c5f982acbbf53bd96c3114f5214cb8365f",
+    "mail340/shared1/report.json": "91151103c61358328af25052cf5babd425d5fbdb177346f9c5e9e664814eb5df",
+    "mail340/bench1/report.json": "04d7106b2478cfc53f7490c57b092776f3ddd0434d1815b27aeebef1efa76a9c"
+  }
+}

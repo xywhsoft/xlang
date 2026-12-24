@@ -232,6 +232,35 @@ def network_mapping(table, source, adapter, artifact):
     }
 
 
+INFO_RECORDS = {
+    "XL6MailMessageInfo": ("MessageInfo", "HeaderCount HeaderBytes BodyOffset BodyBytes"),
+    "XL6MailHeaderInfo": ("HeaderInfo", "Status NameOffset NameBytes ValueOffset ValueBytes"),
+}
+
+
+def message_info_mapping(source, adapter):
+    """The two projections expose byte counts and offsets, never the borrowed pointers."""
+    for native, (alias, names) in INFO_RECORDS.items():
+        fields = ["    " + ("c_int" if name == "Status" else "c_size") + " " + name for name in names.split()]
+        record = [f'export extern "{native}" struct {alias} @header("xlang_xmail_message.h")', *fields, "end"]
+        if source.count("\n".join(record)) != 1:
+            raise ValueError(f"invalid mail offset record {alias}")
+    parse = "xrtMailMessageParse(xl6MailAsText(source), maxHeaderBytes, maxHeaders, &message)"
+    for symbol, required in {
+        "xl6MailMessageInfo": (parse, "source.Size - message.Body.Size"),
+        "xl6MailHeaderInfo": ("xrtMailMessageHeader(message, name, occurrence, &header)",
+                              "header.Name.Data - message->Source.Data", "header.Value.Data - message->Source.Data"),
+        "xl6MailMessageHeaderInfo": (parse, "xl6MailHeaderInfo(&message, name, occurrence, output)"),
+    }.items():
+        body = re.search(rf"\b{symbol}\([^;{{]*\)\s*\{{(.*?)^\}}", adapter, re.S | re.M)
+        if not body or any(token not in body[1] for token in required):
+            raise ValueError(f"invalid mail offset adapter {symbol}")
+    return {
+        "xrtMailMessageParse": {"members": {"messageInfo": "wire sizes", "messageHeaderInfo": "checked input"}},
+        "xrtMailMessageHeader": {"members": {"messageHeaderInfo": "wire offsets", "MessageView.headerInfo": "wire offsets"}},
+    }
+
+
 def language_mapping(table):
     artifact = json.loads((PACKAGE / "xlang.package.json").read_bytes())["artifact"]
     source = "\n".join((PACKAGE / f).read_text(encoding="utf8") for f in artifact["xlSources"])
@@ -241,6 +270,10 @@ def language_mapping(table):
     callbacks = stream_mapping(table, source, adapter)
     mapping, paths = composition_mapping(table, source, adapter)
     mapping.update(network_mapping(table, source, adapter, artifact))
+    mapping.update(message_info_mapping(source, adapter))
+    pending_info = {"messageInfo": ("xl6MailMessageInfo", "@c_bytes_view(0) @c_output(3,1)"),
+                    "messageHeaderInfo": ("xl6MailMessageHeaderInfo", "@c_bytes_view(0) @c_text_view(1) @c_output(5,1)"),
+                    "MessageView.headerInfo": ("xl6MailHeaderInfo", "@c_const(0) @c_text_view(0) @c_output(3,1)")}
     constants, fields = {}, {}
     owner = ""
     for raw in source.splitlines():
@@ -264,7 +297,7 @@ def language_mapping(table):
         if line == "end":
             owner = ""
         if record := re.match(r'export extern "(\w+)" struct (\w+) ', line):
-            if record[1] in NET_RECORDS:
+            if record[1] in NET_RECORDS or record[1] in INFO_RECORDS:
                 continue
             if record[1] not in table["records"]:
                 raise ValueError(f"unknown mail record: {record[1]}")
@@ -279,6 +312,11 @@ def language_mapping(table):
             continue
         symbol, method = re.fullmatch(r'(?:export |static )?extern "(\w+)" .* (?:func|get) (\w+)\(.*', line).groups()
         member = owner + "." + method if owner else method
+        if member in pending_info:
+            expected, annotations = pending_info.pop(member)
+            if symbol != expected or annotations not in line:
+                raise ValueError(f"invalid mail offset entry {member}")
+            continue
         if method in ("netConfigInit", "netConfigValid"):
             continue
         if method == "close" and symbol == "xl6ForeignViewCloseV1":
@@ -404,6 +442,8 @@ def language_mapping(table):
             raise ValueError(f"duplicate declaration: {member}")
         existing[member] = kind
 
+    if pending_info:
+        raise ValueError(f"missing mail offset entries: {sorted(pending_info)}")
     if constants.keys() != table["enumerators"].keys() | table["macros"].keys() or mapping.keys() != table["functions"].keys():
         raise ValueError("incomplete mail surface")
     return mapping, constants, fields, callbacks, paths

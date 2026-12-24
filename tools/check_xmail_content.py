@@ -9,6 +9,7 @@ from check_xhttp_client import BINDINGS, verify
 
 
 CONTRACTS = {
+    "message_info": "xmail offsets, empty fields, folds and limits passed",
     "network": "xmail network defaults, byte limits and closed owners passed",
     "write_report": "xmail report rollback, diagnostic, retry and close passed",
     "write_buffer": "xmail 22 buffer writers and parameter metadata passed",
@@ -29,6 +30,7 @@ CONTRACTS = {
              "stream_allocations": "xmail stream callback allocation recovery passed"}
 NATIVE_CONTROLS = {"write_controls": ("write_peer.c", "mail native write controls passed")}
 EXAMPLES = {
+    "inspect_message": "headers 2 tag bytes 6 body bytes 4",
     "roundtrip_text": "true\n1",
     "check_mail_settings": "mail write limit checked",
     "check_mail_tls": "TLS and STARTTLS settings checked",

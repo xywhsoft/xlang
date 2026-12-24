@@ -91,6 +91,22 @@ class MailSurfaceTests(unittest.TestCase):
                               ("ParamFind", "Param.findWrite"), ("MultipartMark", "multipartMarkWrite")):
             self.assertIn(method, mapping["xrtMail" + entry + "Write"]["members"])
 
+    def test_message_positions_share_upstream_operations_and_preserve_input_offsets(self):
+        mapping, *_ = mail.language_mapping(self.table)
+        self.assertEqual(set(mapping["xrtMailMessageParse"]["members"]),
+                         {"MessageView.parse", "messageInfo", "messageHeaderInfo"})
+        self.assertEqual(set(mapping["xrtMailMessageHeader"]["members"]),
+                         {"MessageView.header", "messageHeaderInfo", "MessageView.headerInfo"})
+        with patch.object(mail, "PACKAGE", self.package):
+            self.mutate("src/message.xl", "c_size ValueOffset", "c_int ValueOffset")
+            with self.assertRaisesRegex(ValueError, "offset record"):
+                mail.language_mapping(self.table)
+            self.mutate("src/message.xl", "c_int ValueOffset", "c_size ValueOffset")
+            self.mutate("include/xlang_xmail_message.h", "header.Value.Data - message->Source.Data",
+                        "header.Value.Data - message->Body.Data")
+            with self.assertRaisesRegex(ValueError, "offset adapter"):
+                mail.language_mapping(self.table)
+
     def test_name_matches_use_counted_text_and_the_base_field(self):
         _, _, fields, _, _ = mail.language_mapping(self.table)
         for owner in ("HeaderCursor", "ParamCursor"):

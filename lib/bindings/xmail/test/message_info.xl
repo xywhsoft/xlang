@@ -1,0 +1,66 @@
+import "xmail" as mail
+
+func invalid(bytes wire, mail.MessageView message)
+    for k in range(7)
+        bool rejected = false
+        try
+            if k == 0 then mail.messageInfo(b"bad\n") end
+            if k == 1 then mail.messageInfo(wire, c_size(4)) end
+            if k == 2 then mail.messageInfo(wire, c_size(0), c_size(3)) end
+            if k == 3 then mail.messageHeaderInfo(wire, "X-Tag", c_size(0), c_size(0), c_size(3)) end
+            if k == 4 then mail.messageHeaderInfo(wire, "bad:name") end
+            if k == 5 then message.headerInfo("bad:name") end
+            if k == 6 then mail.messageHeaderInfo(b"X: ok\r\nmissing colon\r\n\r\n", "X") end
+        catch Error
+            rejected = true
+        end
+        assert rejected
+    end
+end
+
+func main(...) as int
+    bytes wire = b"X-Tag: alpha\r\nx-TAG:\t beta  \r\nX-E:\r\nFold: a\r\n b\r\n\r\nA\x00B\xff"
+    auto info = mail.messageInfo(wire, c_size(128), c_size(4))
+    assert info.HeaderCount == 4 and info.HeaderBytes == 49
+    assert info.BodyOffset == 51 and info.BodyBytes == 4
+    auto again = mail.messageInfo(b"X: a\r\n\r\n")
+    assert again.BodyBytes == 0 and again.BodyOffset == 8
+    auto first = mail.messageHeaderInfo(wire, "x-tag")
+    assert first.NameOffset == 0 and first.NameBytes == 5
+    assert first.ValueOffset == 7 and first.ValueBytes == 5
+    auto last = mail.messageHeaderInfo(wire, "X-Tag", c_size(1))
+    assert last.Status == mail.XMAIL_NEXT_ITEM and last.NameOffset == 14
+    assert last.ValueOffset == 22 and last.ValueBytes == 4
+    auto absent = mail.messageHeaderInfo(wire, "X-Tag", c_size(2))
+    assert absent.Status == mail.XMAIL_NEXT_END
+    assert absent.NameOffset == 0 and absent.ValueOffset == 0
+    assert absent.NameBytes == 0 and absent.ValueBytes == 0
+    auto empty = mail.messageHeaderInfo(wire, "X-E")
+    assert empty.Status == mail.XMAIL_NEXT_ITEM and empty.ValueOffset == 34 and empty.ValueBytes == 0
+
+    auto message = mail.MessageView.parse(wire)
+    auto folded = message.headerInfo("fold")
+    try
+        assert message.headerCount == info.HeaderCount
+        assert message.headerInfo("absent").Status == mail.XMAIL_NEXT_END
+        auto check = message.headerInfo("X-Tag", c_size(1))
+        assert check.ValueOffset == last.ValueOffset and check.ValueBytes == last.ValueBytes
+        auto status, name, value = message.header("Fold")
+        assert status == folded.Status and (value ?? b"") == b"a\r\n b"
+        assert (name ?? b"") == b"Fold"
+        invalid(wire, message)
+    finally
+        message.close()
+    end
+    assert folded.NameOffset == 36 and folded.NameBytes == 4
+    assert folded.ValueOffset == 42 and folded.ValueBytes == 5
+    bool rejected = false
+    try
+        message.headerInfo("Fold")
+    catch Error
+        rejected = true
+    end
+    assert rejected
+    println("xmail offsets, empty fields, folds and limits passed")
+    return 0
+end

@@ -11,6 +11,25 @@ export extern "XL6MailWriteReport*" class WriteReport @header("xlang_xmail_messa
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
+// 只保留原始报文中的字节位置和长度，不借用输入。
+export extern "XL6MailMessageInfo" struct MessageInfo @header("xlang_xmail_message.h")
+    c_size HeaderCount
+    c_size HeaderBytes
+    c_size BodyOffset
+    c_size BodyBytes
+end
+
+export extern "XL6MailHeaderInfo" struct HeaderInfo @header("xlang_xmail_message.h")
+    c_int Status
+    c_size NameOffset
+    c_size NameBytes
+    c_size ValueOffset
+    c_size ValueBytes
+end
+
+export extern "xl6MailMessageInfo" @header("xlang_xmail_message.h") @no_raise @c_bytes_view(0) @c_output(3,1) func messageInfo(bytes source, c_size maxHeaderBytes=0, c_size maxHeaders=0) as MessageInfo
+export extern "xl6MailMessageHeaderInfo" @header("xlang_xmail_message.h") @no_raise @c_bytes_view(0) @c_text_view(1) @c_output(5,1) func messageHeaderInfo(bytes source, string name, c_size occurrence=0, c_size maxHeaderBytes=0, c_size maxHeaders=0) as HeaderInfo
+
 extern "xl6MailMessageDrop" @header("xlang_xmail_message.h") @no_raise @nonblocking @c_result("local_drop") func _dropMessage(MessageView view)
 
 export extern "xmailmessageview*" class MessageView @header("xlang_xmail_message.h") @lifetime("owned") @policy("xl6MailMessagePolicy")
@@ -21,6 +40,7 @@ export extern "xmailmessageview*" class MessageView @header("xlang_xmail_message
     extern "xl6MailMessageSource" @no_raise @c_const(0) @c_result("bytes_view") func source() as bytes
     extern "xl6MailMessageHeaders" @no_raise @c_const(0) @c_result("bytes_view") func headers() as bytes
     extern "xl6MailMessageRawBody" @no_raise @c_const(0) @c_result("bytes_view") func rawBody() as bytes
+    extern "xl6MailHeaderInfo" @no_raise @c_const(0) @c_text_view(0) @c_output(3,1) func headerInfo(string name, c_size occurrence=0) as HeaderInfo
     extern "xl6MailMessageHeader" @no_raise @c_const(0) @c_text_view(0) @c_outputs(3,4,5) @c_status(0) @c_output_view(4,"bytes") @c_output_view(5,"bytes") func header(string name, c_size occurrence=0) as (c_int,bytes?,bytes?)
     extern "xl6MailMessageTransfer" @no_raise @c_const(0) @c_output(1,1) func transfer() as c_uint
     extern "xl6MailMessageBody" @no_raise @c_const(0) @c_output_bytes(3,4,"unsigned char*","size_t","xrt",0) func body(c_uint transfer, c_uint flags=0) as bytes

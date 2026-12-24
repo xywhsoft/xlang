@@ -1,0 +1,16 @@
+import "xmail" as mail
+
+// 收件队列只需检查字段数量、第二个标签的位置与正文大小。
+func main(...) as int
+    bytes wire = b"X-Tag: first\r\nX-Tag: second\r\n\r\nA\x00B\xff"
+    auto info = mail.messageInfo(wire)
+    assert info.HeaderCount == 2 and info.BodyBytes == 4
+    assert int(info.BodyOffset + info.BodyBytes) == wire.length
+
+    // 查找不区分大小写。序号从 0 开始，位置以原始报文的字节为单位。
+    auto tag = mail.messageHeaderInfo(wire, "x-tag", c_size(1))
+    assert tag.Status == mail.XMAIL_NEXT_ITEM
+    assert tag.ValueOffset == 21 and tag.ValueBytes == 6
+    println("headers", info.HeaderCount, "tag bytes", tag.ValueBytes, "body bytes", info.BodyBytes)
+    return 0
+end
