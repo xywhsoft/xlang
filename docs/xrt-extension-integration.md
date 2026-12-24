@@ -8,6 +8,8 @@
 
 [Windows 全量运行](../dev/release-materials/provenance/xrt-samples-854-20261225.json)通过 854 个范例的 JIT 与独立运行。[动态调用记录](../dev/release-materials/provenance/xrt-workloads-20261225.json)合并 846 个动态范例、627 项契约测试和六组专项，观察到 3,280 项函数声明，另有 9 项等价实现和 45 项无独立计数。计数包括库内调用。
 
+[双平台分配对照](#2026-12-25-linux-与-windows-的-104-组分配对照)覆盖所有包的 104 组热调用。两端均有 73 组与手写 C 的分配计数相同，31 组仍有额外分配。
+
 可以[离线查阅范例与接口](#2026-12-25-离线范例和接口手册)，也可在独立目录[试用含 854 个范例的 Windows x64 命令行包](#2026-12-25-windows-x64-邮件分段试用包)。当前仍在验证 Windows 和 Linux 组合运行、生命周期、性能和旧包升级。正式运行包尚未切换。以下分批记录保留各自的版本、范围和结论。
 
 ## 上游基线
@@ -5505,3 +5507,11 @@ python tools/check_xrt_workloads.py join --stage $instrumented --kit $kit --abi 
 ```powershell
 python tools/check_xrt_editor.py --server $server --runtime $runtime --catalog $catalog --out $evidence
 ```
+
+## 2026-12-25 Linux 与 Windows 的 104 组分配对照
+
+[Linux 原始样本索引和逐项结果](../dev/release-materials/provenance/xrt-linux-bench-104-20261225.json)对应 XRT `140bd179`、853 个独立程序和 12 个辅助文件的候选 SDK。Linux 使用 QEMU TCG，关闭外部网络。重新核对安装目录、25 个包、49 个程序的输入记录及各组样本。41 项工具测试通过。每组交替启动 5 对进程，各测首次调用和 32 次热调用，共 1,040 个进程。XACME 使用内置实现，其他 24 个包分别测试静态和动态链接。
+
+与 [Windows 对照](../dev/release-materials/provenance/xrt-bench-104-20261225.json)逐项核对了基准程序和手写 C 文件的散列，并从两端的原始进程输出重算中位数。104 组热调用在两端的分类一致。73 组的分配和重新分配计数相同，另 31 组中 xlang 有额外分配，涉及 12 个包。两端的运行环境和循环次数不同，不能直接比较耗时。
+
+其中 100 组的绝对计数也相同。XHTTP-Client 创建操作在 Windows 上每次分配 99/101 次，Linux 上为 1,032/1,034 次，顺序均为 C、xlang。静态和动态方式均相差两次。XWS-Server 分发的两组差值随样本而变化。结果尚不足以认定零桥接开销，不含后来增加的 XMAIL 分段查询。
