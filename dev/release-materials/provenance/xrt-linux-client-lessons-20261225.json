@@ -1,0 +1,128 @@
+{
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "platform": "linux_x64",
+  "scope": "Debian x86_64 QEMU guest without an external network. Static archives and shared libraries match the 853-program SDK for all three dependencies. The execution counts exclude three separate static JIT prechecks. The benchmark records guest medians, not raw timings.",
+  "sourceSha256": {},
+  "compiler": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+  "toolchain": {
+    "libxl.so": "5fa103e3a9c88067c84c9bec85c1717c64f113876f8d7e285a15972756639a83",
+    "libxlc.so": "38824a602463b8607596cc0a204c5d289410badb47b552577bd259e38d9394b5"
+  },
+  "providers": {
+    "xhttp": {
+      "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+      "static": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+    },
+    "xhttp-policy": {
+      "dynamic": "d1a3503ac8d988384aa9085c8b85f4e0be3e0b680fc3c3cc6736dd58528d8fc1",
+      "static": "5df9e5560258f5e4a54f41027978cb604262c12dbef2d0a0583b6a19a26410a1"
+    },
+    "xhttp-client": {
+      "dynamic": "8f24d379240c0be828ebf7f2d2b1cbbc00f45b1a9acdd58afa7ca413d85c62ba",
+      "static": "034bd71fe1ea2c1110b4b1a08eb121d20ccd48fd2f62dc402c87acf240e13e45"
+    }
+  },
+  "lessons": {
+    "pause_sse": "resumed 2",
+    "reconnect_sse": "reconnects 1 status 204",
+    "reuse_connection": "requests 2 opened 1 reused 1",
+    "follow_redirect": "redirects 1 here",
+    "send_binary_methods": "POST PATCH PUT 3",
+    "retain_client_policy": "cookies 1 cached 0"
+  },
+  "contracts": {
+    "sse_contract": "xhttp-client SSE reconnect, pause and callback lifetimes passed",
+    "sse_failures": "xhttp-client SSE callback errors, cancellation and allocation rollback passed",
+    "client_contract": "xhttp-client real loopback, pool, redirect and ownership passed",
+    "client_policy_contract": "xhttp-client proxy, cookies, response decoding and partitioned cache passed"
+  },
+  "checks": {
+    "jit": 40,
+    "standalone": 40,
+    "prechecks": 3,
+    "modes": [
+      "source",
+      "auto",
+      "static",
+      "dynamic"
+    ]
+  },
+  "bench": {
+    "pairs": 5,
+    "warm": 16,
+    "units": "Rows give C followed by xlang. Each pair contains the median allocations and reallocations per iteration.",
+    "results": {
+      "static/open": [
+        [
+          1032.0,
+          8.0
+        ],
+        [
+          1034.0,
+          8.0
+        ]
+      ],
+      "static/open-tls": [
+        [
+          9.0,
+          0.0
+        ],
+        [
+          11.0,
+          0.0
+        ]
+      ],
+      "static/stats": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "dynamic/open": [
+        [
+          1032.0,
+          8.0
+        ],
+        [
+          1034.0,
+          8.0
+        ]
+      ],
+      "dynamic/open-tls": [
+        [
+          9.0,
+          0.0
+        ],
+        [
+          11.0,
+          0.0
+        ]
+      ],
+      "dynamic/stats": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ]
+    }
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-348/vm.log": "cb5e243f41f9ac246818d687ed6bb701b4471e71751267105e3d8b1a643ea720",
+    "pass25e-348/image.log": "003b1452dc5cb012a6cd1162ff8c6aab92ba71c918305cb0344b51f0ad87be01",
+    "pass25e-348/qualify.py": "6189a2d46b0d60b5b1d8e51c98a85a09a2b01232f01356ffa2a57e2c61a84f3b",
+    "pass25e-348/image.py": "5ed0c01dbcc52532ccab3ce7a5cbedc8d948e9e072ca79d5e81d19eab04fd75f",
+    "pass25e-348/boot.py": "8242b446e2ae23e1b56cefde91e2e3c4b908bdeefa22c621f1f6cdbfa5b9f631",
+    "pass25e-348/boot.log": "edc6699fd9fb264d3316c91823ae4447152b308607e7d6b328ad4c06f2f28384",
+    "pass25e-348/sitecustomize.py": "086c924b678fd969cab3acf046b0804876a7d8dad7a5d5ae7dee67ed2bb5b506",
+    "linux371/package/kit/report.json": "3e1a173d377fc48f32859ecedec2e3ae321714f6107e84d7f3b87a1f7ecba103"
+  }
+}

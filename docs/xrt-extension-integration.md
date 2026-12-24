@@ -5527,3 +5527,9 @@ python tools/check_xrt_editor.py --server $server --runtime $runtime --catalog $
 复验扩展包的光标查询时，Windows MinGW 下两个导航测试在进入故障注入之前超时。测试拦截分配函数时读取了模拟的线程局部计数器，而初始化计数器本身可能调用同一分配函数。现在仅在注入开启时检查计数器，仍按线程排除 XRT 内部申请。
 
 [验证记录](../dev/release-materials/provenance/xrt-nav-faults-20261225.json)覆盖文档块增量解析修改前后的两套分析库。每套分别重建两个测试程序，各按原超时限制运行三次。每次完成 177,093 和 135,775 项断言，覆盖直接分配失败、查询结果、缓存释放及四读者并发。仅修改测试。
+
+## 2026-12-25 Linux 复验 XHTTP-Client 范例与回调
+
+[Linux x86_64 回执](../dev/release-materials/provenance/xrt-linux-client-lessons-20261225.json)核对六个教学程序和四个契约，包含 SSE 暂停和重连、回调异常、取消、分配失败后的回滚，以及连接复用、重定向、二进制请求、Cookie 和缓存。源码、自动、静态和动态方式共通过 40 次 JIT 与 40 次独立运行，未计入另外三次静态 JIT 预检。全部使用回环或离线数据。
+
+XHTTP、XHTTP-Policy 和 XHTTP-Client 的三个静态库、三个动态库与 Linux 853 个范例候选包中的文件逐一匹配。按 5 对进程、16 轮热调用复测，开启客户端及使用预备 TLS 上下文开启客户端均比手写 C 多两次分配。读取统计没有分配。
