@@ -13,7 +13,6 @@
 ./xl run extlibs/xmail/examples/format_envelope.xl
 ./xl run extlibs/xmail/examples/read_address_group.xl
 ./xl run extlibs/xmail/examples/read_message.xl
-./xl run extlibs/xmail/examples/inspect_message.xl
 ./xl run extlibs/xmail/examples/read_parameter.xl
 ./xl run extlibs/xmail/examples/read_multipart.xl
 ./xl run extlibs/xmail/examples/read_tree.xl
@@ -34,6 +33,8 @@
 ./xl run extlibs/xmail/examples/normalize_lines.xl
 ./xl run extlibs/xmail/examples/prepare_data.xl
 ./xl run extlibs/xmail/examples/roundtrip_text.xl
+./xl run extlibs/xmail/examples/inspect_message.xl
+./xl run extlibs/xmail/examples/inspect_multipart.xl
 ```
 
 1. [展开字段](examples/compose_header.xl)先验证名称和值，再把折行还原成一行。输出 `Weekly report`。生成的新字段包含末尾的 CRLF。
@@ -64,6 +65,7 @@
 26. [组装并读回纯文本邮件](examples/roundtrip_text.xl)从解析树读取主题和正文，依次输出 `true` 和 `1`。
 
 27. [按字节定位邮件字段](examples/inspect_message.xl)核对字段总数、第二个标签的位置和正文大小。输出 `headers 2 tag bytes 6 body bytes 4`。
+28. [汇总分段邮件](examples/inspect_multipart.xl)统计两段正文，包含零字节与非文本字节。输出 `parts 2 body bytes 7`。
 
 ## 在本机练习发信与收信
 

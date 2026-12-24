@@ -6,7 +6,7 @@
 
 [Windows 接口核对](../dev/release-materials/provenance/xrt-abi-paths-20261225.json)按产品计入 3,334 个函数声明，其中 3,278 项有静态调用或引用路径，9 项采用等价实现，4 项跨包共用，43 项由宿主内置。该统计包括共用声明，不能用作运行覆盖率。后续增加了 [XMAIL 报文位置查询](../dev/release-materials/provenance/xrt-mail-message-info-20261225.json)，[XHTTP-Client 新增 4 个本机范例](../dev/release-materials/provenance/xrt-client-lessons-20261225.json)。[客户端计量复核](../dev/release-materials/provenance/xrt-client-cold-20261225.json)仍测得每次创建多 2 次分配。
 
-可在独立目录[试用含 853 个范例的 Windows x64 命令行包](#2026-12-25-windows-x64-试用包更新)。当前仍在验证 Windows 和 Linux 组合运行、生命周期、性能和旧包升级。正式运行包尚未切换。以下分批记录保留各自的版本、范围和结论。
+可在独立目录[试用含 854 个范例的 Windows x64 命令行包](#2026-12-25-windows-x64-邮件分段试用包)。当前仍在验证 Windows 和 Linux 组合运行、生命周期、性能和旧包升级。正式运行包尚未切换。以下分批记录保留各自的版本、范围和结论。
 
 ## 上游基线
 
@@ -5362,3 +5362,13 @@ python tools/check_xrt_sample_runs.py --stage build/xrt-checked --reviewed --tim
 [Windows 专项验收](../dev/release-materials/provenance/xrt-mail-multipart-info-20261225.json)核对 89 个上游函数。源码与安装包共通过 194 次 JIT、193 次独立运行，静态和动态共享模块分别调用两次并卸载。43 项工具测试通过。XMAIL 共 28 个独立范例，25 包合计 854 个程序与 12 个辅助文件。
 
 在两段邮件上，创建邮件与游标并数完各段要分配 6 次。新接口同时检查段数、正文、前言和尾声的字节数，静态与动态均未增加 XRT 分配。每种链接方式分别运行 7 对进程，每个进程测首次调用和 256 次热调用。静态热调用中位数为 xlang 0.53 微秒、C 0.38 微秒，动态为 0.51 和 0.36 微秒。测试时有并发任务，计时仅供参考。Linux 新接口待复验。
+
+## 2026-12-25 Windows x64 邮件分段试用包
+
+[试用记录](../dev/release-materials/provenance/xrt-trial-854-20261225.json)中的 `evidenceRoot` 和 `archive` 拼接后得到 ZIP 本机路径。文件大小 38,540,415 字节，SHA-256 为 `7317a98ebb2d48838cbffd68574b033a6a8da4fddb92015d2ae2b10bd35e1757`。请解压到新目录，在 `xlang-xrt25-windows-x64-854` 中运行配套的命令行。不要覆盖已有安装。
+
+```powershell
+.\xl.exe run extlibs/xmail/examples/inspect_multipart.xl
+```
+
+预期输出为 `parts 2 body bytes 7`。包内 `README.md` 介绍 6 个入门程序，`examples/README.md` 可进入全部 25 个包的范例目录。归档使用 `de51870ed` 的代码，包含 854 个程序和 12 个辅助文件。已在含中文和空格的目录逐项核对 1,931 个文件，运行 6 个入门程序，检查联合导入、JIT、独立运行、25 个清单和 24 个静态库的实际选择。仓库内另将 XMAIL 的 28 条命令和编号对齐。
