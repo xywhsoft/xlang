@@ -3,7 +3,10 @@
 import json
 import unittest
 
-from assemble_extlib_candidates import digest, verified_hashes
+if __package__:
+    from .assemble_extlib_candidates import digest, verified_hashes
+else:
+    from assemble_extlib_candidates import digest, verified_hashes
 
 
 class PackageLinksTest(unittest.TestCase):

@@ -1,0 +1,119 @@
+// 一张拣货单同时使用 YAML、LevelDB 和 PDFio。每次运行使用独立目录。
+import yaml
+import leveldb
+import pdf
+
+// 样例库存以货号为键，用一个字节保存现货数量。重新打开后再查询。
+func seed(string folder)
+    auto db = leveldb.open(folder, exclusive=true, syncWrite=true)
+    try
+        db.put(b"R-10", b"\x08")
+        db.put(b"C-22", b"\x03")
+        db.put(b"L-07", b"\x0c")
+    finally
+        db.close()
+    end
+end
+
+func label(pdf.WriteStream page, int x, int y, string value, int size=12)
+    page.beginText()
+    page.setTextFont("Sans", c_double(size))
+    page.moveTextTo(c_double(x), c_double(y))
+    page.showText(value)
+    page.endText()
+end
+
+// 每行先查现货，缺少的货号按零库存处理。数量合计只计实际可拣的件数。
+func fill(pdf.WriteStream page, yaml.Document order, leveldb.Database inventory) as (int,int)
+    page.setFillColorDeviceRGB(0.10, 0.19, 0.28)
+    page.rectangle(0, 260, 440, 68)
+    page.fill()
+    page.setFillColorDeviceGray(1)
+    label(page, 26, 286, "Pick list", 23)
+    label(page, 318, 289, "Order " + (order.scalar("/order") ?? ""), 15)
+    page.setFillColorDeviceRGB(0.31, 0.39, 0.45)
+    label(page, 26, 230, "PART")
+    label(page, 150, 230, "ORDERED")
+    label(page, 266, 230, "PICK")
+    label(page, 350, 230, "SHORT")
+
+    int picked = 0
+    int missing = 0
+    for i in range(order.count("/lines"))
+        string key = "/lines/" + string(i)
+        string part = order.requireNode(key + "/part").scalar() ?? ""
+        int amount = int(order.requireNode(key + "/qty").scalar() ?? "0")
+        if part == "" or amount <= 0 then throw ValueError "Invalid order line" end
+        auto stock = inventory.get(string.bytes(part))
+        int available = 0
+        if stock != null then
+            if stock.length != 1 then throw ValueError "Invalid inventory record" end
+            available = int(stock[0])
+        end
+        int take = amount
+        if take > available then take = available end
+        picked += take
+        missing += amount - take
+        int y = 196 - i * 34
+        page.setFillColorDeviceRGB(0.87, 0.90, 0.92)
+        page.rectangle(26, c_double(y + 20), 388, 1)
+        page.fill()
+        page.setFillColorDeviceRGB(0.10, 0.19, 0.28)
+        label(page, 26, y, part, 14)
+        label(page, 150, y, string(amount), 14)
+        label(page, 266, y, string(take), 14)
+        if take < amount then page.setFillColorDeviceRGB(0.76, 0.24, 0.06) end
+        label(page, 350, y, string(amount - take), 14)
+    end
+    page.setFillColorDeviceRGB(0.86, 0.95, 0.93)
+    page.rectangle(26, 24, 388, 44)
+    page.fill()
+    page.setFillColorDeviceRGB(0.05, 0.32, 0.30)
+    label(page, 40, 40, "Ready to pick    " + string(picked), 15)
+    label(page, 250, 40, "Backorder    " + string(missing), 15)
+    return picked, missing
+end
+
+func render(string output, yaml.Document order, leveldb.Database inventory) as (int,int)
+    auto document = pdf.create(output, "Pick list")
+    try
+        auto sheet = document.createDictionary()
+        sheet.setRectangle("MediaBox", pdf.Rectangle(0, 0, 440, 328))
+        sheet.addFont("Sans", document.createBaseFont("Helvetica-Bold"))
+        auto page = document.createPage(sheet)
+        try
+            return fill(page, order, inventory)
+        finally
+            page.close()
+        end
+    finally
+        document.close()
+    end
+end
+
+func main(...)
+    string source = "order: '0042'\nlines:\n  - {part: R-10, qty: 4}\n  - {part: C-22, qty: 5}\n  - {part: L-07, qty: 6}\n  - {part: D-01, qty: 1}\n"
+    string directory = dir.temp("", "xlang-pick-", "")
+    string folder = path.join(directory, "stock")
+    string output = path.join(directory, "pick-list.pdf")
+    seed(folder)
+    auto order = yaml.parse(source)
+    try
+        auto inventory = leveldb.open(folder, createIfMissing=false)
+        try
+            auto picked, missing = render(output, order, inventory)
+            println("Pick", picked, "backorder", missing)
+        finally
+            inventory.close()
+        end
+    finally
+        order.close()
+    end
+    auto result = pdf.open(output)
+    try
+        if result.pageCount() != 1 then throw RuntimeError "Expected one page" end
+    finally
+        result.close()
+    end
+    println(output)
+end

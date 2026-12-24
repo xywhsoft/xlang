@@ -10,7 +10,10 @@ import tarfile
 import tempfile
 import zipfile
 
-from check_extlib_parity_progress import PACKAGES, PLATFORMS, ROOT, verify, xlang_cases
+if __package__:
+    from .check_extlib_parity_progress import PACKAGES, PLATFORMS, ROOT, verify, xlang_cases
+else:
+    from check_extlib_parity_progress import PACKAGES, PLATFORMS, ROOT, verify, xlang_cases
 
 
 def digest(data):
