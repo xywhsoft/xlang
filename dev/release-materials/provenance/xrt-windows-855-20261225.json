@@ -1,0 +1,206 @@
+{
+  "scope": "Windows x64 trial with 855 programs. Disjoint XHTTP and remaining 24 runs. JIT and standalone outputs, build inputs and images checked against all original checkpoints. ABI counts include common declarations. Runtime call coverage is separate.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {},
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "query375/kit2/checked/report.json": "42f4475d81233e4cb9dbc3dc23d8a91720267709342e6647ea0d112dc75436c3",
+    "query375/kit2/xhttp/report.json": "2d7545433d6bdf92a1dec23ee35aea357bda4fe5045495fc7452337a96f625da",
+    "query375/remaining1/report.json": "a7a77f32ec03f8493016c7b320259a2a3f3c0d8838a9a8ccd5076bb103bfc10c",
+    "query375/remaining1.log": "b15f482972260cb6df49f894ee9bee7b116acd58605fae7d325f7b952468a3ee",
+    "query375/kit2/xhttp.log": "36f3439eb22794c0768f998c88cc43e1156ffaae4b8774c362e2f28e5f3275e1",
+    "query375/abi1/abi.json": "e81d4e6fe2d54f4903e2a25dd4f31d65075eaae3acccb1aec1ceb6e745860f91",
+    "query375/abi1/paths.json": "59138a99ef8051be81c4f482203b777fd2c44c1629f69a0ae7495c3d39907d44",
+    "query375/kit2/kit/report.json": "8123139ce3b2acefad902eb67fc3980bb44ad9319038951e4169ef68272f0963",
+    "query375/api.py": "b415c9e932dcde463c4e4b9537da6193166a86b82f79d80c9ebdcc1902b0a27f",
+    "query375/abi1.log": "a765eb60e699ae8e443fb428509bfe7b48fc6f147937f2bf4d48c9d82fa2bb8b",
+    "query375/abi1/abi.log": "fa9cfcb8278759567e1372564227ab37489c868b4b80927ec8557392521cb25a",
+    "query375/abi1/paths.log": "20ad32480b04148df86b024a3dea766a0aa92ec4920b388fe7eab46ae27b718b",
+    "query375/verified-855.json": "fcc35f11cf1dce7c97d4ad1522146b57e5548f34fc265f30e729f4508e23b1bc",
+    "query375/review-runs.py": "0d1a7b37a67cee9bf380d0f1130921f95bb209b0072eb104357865f9c83fdeb1",
+    "query375/verify1.log": "c6e3f7bc56383d2650abf993db3e12696c852e5ea1f6adb0c86b04134efbd386",
+    "query375/combined1/report.json": "625bf6f22877dceb20f00585fce2e228cfcf6797f18bec4817981ac19b4686be",
+    "query375/merge-runs.py": "ced165a5dabe16e10a2869395e10848f34d063eb1a8d379f4624fe81368f1bda",
+    "query375/merge1.log": "bf2b82b6e6c421e1aaddae81b5fab3988c112405ef2f40fd26f15760bcfefc0c",
+    "query375/manifest.json": "b9de0da02f9ca06897bfce5081efa9c5ebb73f3d30637b68a8ab461b67553581",
+    "query375/candidate/tools/check_xrt_sample_runs.py": "c6a10c3882b7c6ec7f6de0fa5797a3b752a9bd7e666e9e2b92e6f90b5ef20ba5",
+    "query375/candidate/tools/xrt_example_outputs.py": "5206f0c4cbf226e0a65ff55b1c1a544dc1097c9022d58d933348b6193a2d0c47"
+  },
+  "toolchain": {
+    "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+    "xlc.dll": "e8e4b8aafa8375ee698d9affb475bc080b8ac54ffbf6caae40a03593cd3e74f5",
+    "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+    "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "extlibsSha256": "a92d7aff6c7fe35eedc9f4ae33f2b71ef794ae3ab06be97d4c2b35a4ac747e10",
+  "checked": 867,
+  "jit": 855,
+  "standalone": 855,
+  "static": 847,
+  "resident": 8,
+  "packages": {
+    "xacme": {
+      "checkedPrograms": 8,
+      "functions": 43,
+      "constants": 38
+    },
+    "xcron": {
+      "checkedPrograms": 12,
+      "functions": 16,
+      "constants": 39
+    },
+    "xhttp": {
+      "checkedPrograms": 92,
+      "functions": 719,
+      "constants": 419
+    },
+    "xhttp-client": {
+      "checkedPrograms": 19,
+      "functions": 87,
+      "constants": 128
+    },
+    "xhttp-policy": {
+      "checkedPrograms": 25,
+      "functions": 135,
+      "constants": 255
+    },
+    "xhttp-server": {
+      "checkedPrograms": 50,
+      "functions": 141,
+      "constants": 118
+    },
+    "ximap": {
+      "checkedPrograms": 29,
+      "functions": 101,
+      "constants": 84
+    },
+    "xjwt": {
+      "checkedPrograms": 10,
+      "functions": 24,
+      "constants": 22
+    },
+    "xllm": {
+      "checkedPrograms": 52,
+      "functions": 72,
+      "constants": 109
+    },
+    "xllm-session": {
+      "checkedPrograms": 62,
+      "functions": 100,
+      "constants": 71
+    },
+    "xmail": {
+      "checkedPrograms": 28,
+      "functions": 89,
+      "constants": 74
+    },
+    "xmqtt": {
+      "checkedPrograms": 45,
+      "functions": 228,
+      "constants": 305
+    },
+    "xoauth2": {
+      "checkedPrograms": 11,
+      "functions": 27,
+      "constants": 14
+    },
+    "xpop3": {
+      "checkedPrograms": 13,
+      "functions": 47,
+      "constants": 27
+    },
+    "xredis": {
+      "checkedPrograms": 40,
+      "functions": 215,
+      "constants": 297
+    },
+    "xrpc": {
+      "checkedPrograms": 21,
+      "functions": 63,
+      "constants": 108
+    },
+    "xrudp": {
+      "checkedPrograms": 35,
+      "functions": 220,
+      "constants": 177
+    },
+    "xsmtp": {
+      "checkedPrograms": 14,
+      "functions": 43,
+      "constants": 28
+    },
+    "xssh": {
+      "checkedPrograms": 146,
+      "functions": 586,
+      "constants": 451
+    },
+    "xtp": {
+      "checkedPrograms": 27,
+      "functions": 42,
+      "constants": 72
+    },
+    "xwork": {
+      "checkedPrograms": 81,
+      "functions": 199,
+      "constants": 150
+    },
+    "xws": {
+      "checkedPrograms": 14,
+      "functions": 68,
+      "constants": 29
+    },
+    "xws-client": {
+      "checkedPrograms": 7,
+      "functions": 17,
+      "constants": 2
+    },
+    "xws-group": {
+      "checkedPrograms": 7,
+      "functions": 38,
+      "constants": 11
+    },
+    "xws-server": {
+      "checkedPrograms": 7,
+      "functions": 14,
+      "constants": 12
+    }
+  },
+  "abi": {
+    "checked": {
+      "aliases": 160,
+      "callbackFields": 87,
+      "callbacks": 117,
+      "enumerators": 2347,
+      "fields": 5225,
+      "functions": 3334,
+      "inline": 42,
+      "macros": 696,
+      "records": 1168
+    },
+    "excluded": {}
+  },
+  "constants": {
+    "functionMacros": 3,
+    "matched": 3040,
+    "missing": 0,
+    "otherExports": 271
+  },
+  "paths": {
+    "declared": 3334,
+    "equivalent": 9,
+    "paths": 3278,
+    "resident": 43,
+    "shared": 4,
+    "untraced": 0
+  },
+  "sourceCounts": {
+    "src": 183,
+    "test": 1094,
+    "bench": 204
+  },
+  "trialSha256": "713004de29ec7611568bb8dbca861d4dbd739b88ebfdb2760ce20d844b186e47",
+  "verifiedPreviewFiles": 2269,
+  "rechecked": 855
+}
