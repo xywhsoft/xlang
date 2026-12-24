@@ -55,6 +55,37 @@ The sample checks the bounds before seeking. It reads one requested block at a t
   same library and its faces from a callback. Do not retain a read request, use
   the same face concurrently, or capture the face in its own callbacks.
 
+## Choosing a glyph source
+
+[Label preview](examples/glyph_source.xl) looks for an embedded sbix strike
+at exactly 16 pixels per em. FreeType reports `Strike.yPpem` in 26.6 units.
+When a foreground overlay is required, the preview renders just the outline.
+It reopens the font with `IGNORE_SBIX` and loads the outline with
+`FT_LOAD_NO_BITMAP`. Run it with the packaged `XLANG_FONT_FIXTURE` to see
+`A outline at 16 px`. Fonts that require compositing need a renderer for
+the second layer.
+
+`face.info()` snapshots the current face flags and face index. Its predicate
+methods still work after closing the face and library. Read a fresh snapshot
+after changing variation coordinates or selecting an instance.
+
+| Query | Methods on `FaceInfo` |
+| --- | --- |
+| Layout | `hasHorizontal()`, `hasVertical()`, `hasKerning()`, `isFixedWidth()` |
+| Outline and bitmap sources | `isScalable()`, `hasFixedSizes()`, `hasColor()`, `hasSvg()`, `hasSbix()`, `hasSbixOverlay()` |
+| Format and naming | `isSfnt()`, `isCidKeyed()`, `hasGlyphNames()`, `isTricky()` |
+| Font variations | `hasMultipleMasters()`, `isNamedInstance()`, `isVariation()` |
+| Deprecated macro | `hasFastGlyphs()` always returns false, like `FT_HAS_FAST_GLYPHS` |
+
+The named instance check tests bits 16 through 30 of the face index.
+The other active predicates inspect individual flag bits. Color support
+on a face does not guarantee a bitmap for every character. After loading
+a glyph, check the slot format and pixel mode. The sbix test decodes a
+2 by 2 PNG, checks premultiplied BGRA including transparent pixels and
+reads a second glyph that refers to the same image. The naming test
+varies the OS/2 WWS bit while keeping separate weight, width and slope
+names in the font.
+
 ## Font discovery and fallback
 
 `fontDirectories()` lists candidate directories for the compiled target.

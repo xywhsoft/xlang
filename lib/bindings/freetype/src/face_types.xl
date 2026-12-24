@@ -164,6 +164,80 @@ export class FaceInfo
         self.underlinePosition = face.underlinePosition
         self.underlineThickness = face.underlineThickness
     end
+
+    // The same predicates as the FreeType face macros, on this snapshot.
+    func hasHorizontal() as bool
+        return (self.flags & FT_FACE_FLAG_HORIZONTAL) != 0
+    end
+
+    func hasVertical() as bool
+        return (self.flags & FT_FACE_FLAG_VERTICAL) != 0
+    end
+
+    func hasKerning() as bool
+        return (self.flags & FT_FACE_FLAG_KERNING) != 0
+    end
+
+    func isScalable() as bool
+        return (self.flags & FT_FACE_FLAG_SCALABLE) != 0
+    end
+
+    func isSfnt() as bool
+        return (self.flags & FT_FACE_FLAG_SFNT) != 0
+    end
+
+    func isFixedWidth() as bool
+        return (self.flags & FT_FACE_FLAG_FIXED_WIDTH) != 0
+    end
+
+    func hasFixedSizes() as bool
+        return (self.flags & FT_FACE_FLAG_FIXED_SIZES) != 0
+    end
+
+    // The deprecated FT_HAS_FAST_GLYPHS macro is always false.
+    func hasFastGlyphs() as bool
+        return false
+    end
+
+    func hasGlyphNames() as bool
+        return (self.flags & FT_FACE_FLAG_GLYPH_NAMES) != 0
+    end
+
+    func hasMultipleMasters() as bool
+        return (self.flags & FT_FACE_FLAG_MULTIPLE_MASTERS) != 0
+    end
+
+    func isNamedInstance() as bool
+        return (self.faceIndex & c_long(0x7fff0000)) != 0
+    end
+
+    func isVariation() as bool
+        return (self.flags & FT_FACE_FLAG_VARIATION) != 0
+    end
+
+    func isCidKeyed() as bool
+        return (self.flags & FT_FACE_FLAG_CID_KEYED) != 0
+    end
+
+    func isTricky() as bool
+        return (self.flags & FT_FACE_FLAG_TRICKY) != 0
+    end
+
+    func hasColor() as bool
+        return (self.flags & FT_FACE_FLAG_COLOR) != 0
+    end
+
+    func hasSvg() as bool
+        return (self.flags & FT_FACE_FLAG_SVG) != 0
+    end
+
+    func hasSbix() as bool
+        return (self.flags & FT_FACE_FLAG_SBIX) != 0
+    end
+
+    func hasSbixOverlay() as bool
+        return (self.flags & FT_FACE_FLAG_SBIX_OVERLAY) != 0
+    end
 end
 
 export class SizeMetrics

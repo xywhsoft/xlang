@@ -1,0 +1,55 @@
+import freetype
+
+// Prefer an exact embedded strike for a non-overlay sbix font. For overlay
+// faces use the outline alone, since this preview has no layer compositor.
+func useStrike(freetype.Face face, int height) as bool
+    auto info = face.info()
+    if not info.hasSbix() or info.hasSbixOverlay() then return false end
+    for i in range(int(info.strikeCount))
+        auto size = face.strike(c_int(i))
+        if size != null and size.yPpem == c_long(height * 64) then
+            if face.selectSize(c_int(i)) != 0 then return false end
+            if face.loadChar(c_ulong(65), freetype.FT_LOAD_COLOR) != 0 then return false end
+            auto image = face.glyphBitmap()
+            return image != null and image.pixels.length > 0
+        end
+    end
+    return false
+end
+
+func preview(freetype.Library library, string path, int height) as string
+    auto status, font = library.openFace(path)
+    if status != 0 or font == null then throw RuntimeError "Cannot open label font" end
+    try
+        if useStrike(font, height) then return "bitmap" end
+    finally
+        font.close()
+    end
+
+    auto code, fallback = library.openFace(path, 0, freetype.IGNORE_SBIX)
+    if code != 0 or fallback == null then throw RuntimeError "No outline face" end
+    try
+        if not fallback.info().isScalable() then throw RuntimeError "No scalable fallback" end
+        fallback.setPixelSize(height)
+        if fallback.loadChar(c_ulong(65), freetype.FT_LOAD_NO_BITMAP) != 0 then
+            throw RuntimeError "Cannot load label glyph"
+        end
+        if fallback.renderGlyph() != 0 then throw RuntimeError "Cannot render label glyph" end
+        auto image = fallback.glyphBitmap()
+        if image == null or image.pixels.length == 0 then throw RuntimeError "Empty glyph" end
+        return "outline"
+    finally
+        fallback.close()
+    end
+end
+
+func main(...)
+    auto path = env.get("XLANG_FONT_FIXTURE") ?? ""
+    auto status, library = freetype.Library.open()
+    if status != 0 or library == null then throw RuntimeError "Cannot start FreeType" end
+    try
+        println("A", preview(library, path, 16), "at 16 px")
+    finally
+        library.close()
+    end
+end

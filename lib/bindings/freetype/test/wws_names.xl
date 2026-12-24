@@ -1,0 +1,55 @@
+import freetype
+
+func big16(Buffer font, int at) as int
+    return font.byteAt(at) * 256 + font.byteAt(at + 1)
+end
+
+// Give the bundled fixture distinct WWS family and subfamily names.
+// The OS/2 WWS bit tells the engine whether those names are redundant.
+func names(bytes source, bool wws) as bytes
+    auto font = Buffer(source)
+    int name = 0
+    int os = 0
+    for i in range(big16(font, 4))
+        int entry = 12 + i * 16
+        int tag = big16(font, entry)
+        int tail = big16(font, entry + 2)
+        if tag == 0x6e61 and tail == 0x6d65 then name = big16(font, entry + 10) end
+        if tag == 0x4f53 and tail == 0x2f32 then os = big16(font, entry + 10) end
+    end
+    assert name > 0 and os > 0
+    assert font.setByte(os + 62, int(wws))
+    for j in range(big16(font, name + 2))
+        int id = name + 6 + j * 12 + 6
+        if big16(font, id) == 3 then
+            assert font.setByte(id + 1, 21)
+        elseif big16(font, id) == 4 then
+            assert font.setByte(id + 1, 22)
+        end
+    end
+    return font.toBytes()
+end
+
+func main(...)
+    auto path = env.get("XLANG_FONT_FIXTURE") ?? ""
+    auto bytesIn = file.readBytes(path)
+    auto status, library = freetype.Library.open()
+    if status != 0 or library == null then throw RuntimeError "No library" end
+    for i in range(8)
+        bool wws = i >= 4
+        auto data = names(bytesIn, wws)
+        auto code, face = library.openFace(data, 0, c_uint(i & 3))
+        if code != 0 or face == null then throw RuntimeError "No test face" end
+        auto info = face.info()
+        face.close()
+        if wws then
+            assert (info.family ?? "") == "XGE OpenType Fixture"
+            assert (info.style ?? "") == "Regular"
+        else
+            assert (info.family ?? "") == "XGE-OpenType-Fixture-1"
+            assert (info.style ?? "") == "XGE OpenType Fixture"
+        end
+    end
+    library.close()
+    println("FreeType WWS family and subfamily selection ok")
+end

@@ -35,6 +35,41 @@ def source(path):
     return re.sub(r'/\*.*?\*/|//[^\n]*', '', path.read_text(encoding='utf-8'), flags=re.S)
 
 
+FACE_PREDICATES = {
+    'FT_HAS_HORIZONTAL': 'hasHorizontal',
+    'FT_HAS_VERTICAL': 'hasVertical',
+    'FT_HAS_KERNING': 'hasKerning',
+    'FT_IS_SCALABLE': 'isScalable',
+    'FT_IS_SFNT': 'isSfnt',
+    'FT_IS_FIXED_WIDTH': 'isFixedWidth',
+    'FT_HAS_FIXED_SIZES': 'hasFixedSizes',
+    'FT_HAS_FAST_GLYPHS': 'hasFastGlyphs',
+    'FT_HAS_GLYPH_NAMES': 'hasGlyphNames',
+    'FT_HAS_MULTIPLE_MASTERS': 'hasMultipleMasters',
+    'FT_IS_NAMED_INSTANCE': 'isNamedInstance',
+    'FT_IS_VARIATION': 'isVariation',
+    'FT_IS_CID_KEYED': 'isCidKeyed',
+    'FT_IS_TRICKY': 'isTricky',
+    'FT_HAS_COLOR': 'hasColor',
+    'FT_HAS_SVG': 'hasSvg',
+    'FT_HAS_SBIX': 'hasSbix',
+    'FT_HAS_SBIX_OVERLAY': 'hasSbixOverlay',
+}
+
+
+def face_predicates(package, sdk):
+    names = set(re.findall(r'^\s*#define\s+(FT_(?:HAS|IS)_\w+)\s*\(',
+                           source(sdk / 'freetype.h'), re.MULTILINE))
+    if names != set(FACE_PREDICATES):
+        raise ValueError(f'Unexpected face macros: {sorted(names ^ set(FACE_PREDICATES))}')
+    face = source(package / 'src/face_types.xl').split('export class FaceInfo', 1)[1].split('\nend', 1)[0]
+    methods = set(re.findall(r'\bfunc\s+(\w+)\(\) as bool\b', face))
+    missing = set(FACE_PREDICATES.values()) - methods
+    if missing:
+        raise ValueError(f'Missing FaceInfo methods: {sorted(missing)}')
+    return dict(FACE_PREDICATES)
+
+
 def verify(package):
     manifest = package / 'xlang.package.json'
     meta = json.loads(manifest.read_bytes())
@@ -71,9 +106,12 @@ def verify(package):
     if missing:
         raise ValueError(f'No binding reference for {missing}')
     files = [manifest, vendor, bridge, *xl_files, *wrappers, *headers]
-    return dict(platform=meta['native']['platform'], version=meta['version'],
-                exported=len(exports), excludedMacOnly=sorted(MAC_ONLY), imports=len(imports),
-                evidence=evidence, sha256={p.relative_to(package).as_posix(): digest(p) for p in files})
+    report = dict(platform=meta['native']['platform'], version=meta['version'],
+                  exported=len(exports), excludedMacOnly=sorted(MAC_ONLY), imports=len(imports),
+                  evidence=evidence, sha256={p.relative_to(package).as_posix(): digest(p) for p in files})
+    if 'test/face_predicates.xl' in meta['coverage']['tests']:
+        report['facePredicates'] = face_predicates(package, sdk)
+    return report
 
 
 def main():

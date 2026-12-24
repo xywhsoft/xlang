@@ -1,0 +1,108 @@
+import freetype
+
+func read16(Buffer data, int offset) as int
+    return data.byteAt(offset) * 256 + data.byteAt(offset + 1)
+end
+
+func set16(Buffer data, int offset, int value)
+    assert data.setByte(offset, (value >> 8) & 255)
+    assert data.setByte(offset + 1, value & 255)
+end
+
+func writeBytes(Buffer data, int offset, bytes value)
+    for i in range(value.length)
+        assert data.setByte(offset + i, int(value[i]))
+    end
+end
+
+// Use the 208 bytes of the test font's GSUB table for one 16 ppem strike.
+// The first glyph contains four RGBA samples. The next glyph aliases it.
+func tagged(bytes source, int a, int b, bool overlay) as bytes
+    auto font = Buffer(source)
+    int pos = 0
+    for i in range(read16(font, 4))
+        int entry = 12 + 16 * i
+        if read16(font, entry) == 0x4753 and read16(font, entry + 2) == 0x5542 then
+            assert read16(font, entry + 8) == 0 and read16(font, entry + 14) >= 207
+            pos = read16(font, entry + 10)
+            writeBytes(font, entry, b"sbix")
+        end
+    end
+    assert pos != 0 and a > 0 and b > a and b < 23
+    for i in range(208)
+        assert font.setByte(pos + i, 0)
+    end
+    set16(font, pos, 1)
+    set16(font, pos + 2, 1)
+    if overlay then set16(font, pos + 2, 3) end
+    set16(font, pos + 6, 1)
+    set16(font, pos + 10, 12)
+    int strike = pos + 12
+    set16(font, strike, 16)
+    set16(font, strike + 2, 72)
+    bytes png = b"\x89\x50\x4e\x47\x0d\x0a\x1a\x0a\x00\x00\x00\x0d\x49\x48\x44\x52\x00\x00\x00\x02" + b"\x00\x00\x00\x02\x08\x06\x00\x00\x00\x72\xb6\x0d\x24\x00\x00\x00\x14\x49\x44\x41" + b"\x54\x78\xda\x63\xf8\xcf\xc0\xf0\x1f\x08\x1b\x18\x80\x34\x98\x0d\x00\x3c\xda\x06" + b"\x7b\xec\xd2\xa9\xe2\x00\x00\x00\x00\x49\x45\x4e\x44\xae\x42\x60\x82"
+    int start = 100
+    for id in range(24)
+        set16(font, strike + 6 + id * 4, start)
+        if id == a then
+            set16(font, strike + start, -1)
+            set16(font, strike + start + 2, 1)
+            writeBytes(font, strike + start + 4, b"png " + png)
+            start += 8 + png.length
+        elseif id == b then
+            writeBytes(font, strike + start + 4, b"dupe")
+            set16(font, strike + start + 8, a)
+            start += 10
+        end
+    end
+    assert start == 195
+    return font.toBytes()
+end
+
+func readGlyph(freetype.Face face, int index) as freetype.GlyphBitmap
+    assert face.loadGlyph(c_uint(index), freetype.FT_LOAD_COLOR) == 0
+    assert face.glyphSlot().format == freetype.FT_GLYPH_FORMAT_BITMAP
+    auto image = face.glyphBitmap()
+    if image == null then throw RuntimeError "No color strike" end
+    assert image.width == 2 and image.rows == 2 and image.pitch == 8
+    assert image.pixelMode == freetype.FT_PIXEL_MODE_BGRA
+    return image
+end
+
+func verify(freetype.Library library, bytes data, int a, int b, bool overlay)
+    auto code, face = library.openFace(data)
+    if code != 0 or face == null then throw RuntimeError "Cannot open sbix strike" end
+    auto info = face.info()
+    assert info.hasSbix() and info.hasFixedSizes() and info.hasColor()
+    assert info.hasSbixOverlay() == overlay
+    assert face.selectSize(0) == 0
+    auto first = readGlyph(face, a)
+    auto alias = readGlyph(face, b)
+    face.close()
+    assert first.left == -1 and first.top == 3
+    assert first.pixels == b"\0\0\xff\xff\0\x80\0\x80\xff\0\0\xff\0\0\0\0"
+    assert alias.pixels == first.pixels
+
+    auto outlineCode, plain = library.openFace(data, 0, freetype.IGNORE_SBIX)
+    if outlineCode != 0 or plain == null then throw RuntimeError "Cannot open outlines" end
+    assert not plain.info().hasSbix() and plain.info().isScalable()
+    plain.setPixelSize(16)
+    assert plain.loadChar(c_ulong(65), freetype.FT_LOAD_NO_BITMAP) == 0
+    assert plain.glyphSlot().format == freetype.FT_GLYPH_FORMAT_OUTLINE
+    plain.close()
+end
+
+func main(...)
+    bytes data = file.readBytes(env.get("XLANG_FONT_FIXTURE") ?? "")
+    auto status, library = freetype.Library.open()
+    if status != 0 or library == null then throw RuntimeError "No library" end
+    auto code, face = library.openFace(data)
+    if code != 0 or face == null then throw RuntimeError "No fixture" end
+    int a = int(face.charIndex(c_ulong(65)))
+    int b = int(face.charIndex(c_ulong(86)))
+    face.close()
+    verify(library, tagged(data, a, b, false), a, b, false)
+    verify(library, tagged(data, a, b, true), a, b, true)
+    library.close()
+    println("FreeType sbix PNG, alias and outline fallback ok")
+end

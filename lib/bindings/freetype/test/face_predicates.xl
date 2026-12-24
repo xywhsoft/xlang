@@ -1,0 +1,55 @@
+import freetype
+
+func check(freetype.FaceInfo info)
+    assert info.hasHorizontal() == ((info.flags & freetype.FT_FACE_FLAG_HORIZONTAL) != 0)
+    assert info.hasVertical() == ((info.flags & freetype.FT_FACE_FLAG_VERTICAL) != 0)
+    assert info.hasKerning() == ((info.flags & freetype.FT_FACE_FLAG_KERNING) != 0)
+    assert info.isScalable() == ((info.flags & freetype.FT_FACE_FLAG_SCALABLE) != 0)
+    assert info.isSfnt() == ((info.flags & freetype.FT_FACE_FLAG_SFNT) != 0)
+    assert info.isFixedWidth() == ((info.flags & freetype.FT_FACE_FLAG_FIXED_WIDTH) != 0)
+    assert info.hasFixedSizes() == ((info.flags & freetype.FT_FACE_FLAG_FIXED_SIZES) != 0)
+    assert info.hasFastGlyphs() == (false)
+    assert info.hasGlyphNames() == ((info.flags & freetype.FT_FACE_FLAG_GLYPH_NAMES) != 0)
+    assert info.hasMultipleMasters() == ((info.flags & freetype.FT_FACE_FLAG_MULTIPLE_MASTERS) != 0)
+    assert info.isNamedInstance() == ((info.faceIndex & c_long(0x7fff0000)) != 0)
+    assert info.isVariation() == ((info.flags & freetype.FT_FACE_FLAG_VARIATION) != 0)
+    assert info.isCidKeyed() == ((info.flags & freetype.FT_FACE_FLAG_CID_KEYED) != 0)
+    assert info.isTricky() == ((info.flags & freetype.FT_FACE_FLAG_TRICKY) != 0)
+    assert info.hasColor() == ((info.flags & freetype.FT_FACE_FLAG_COLOR) != 0)
+    assert info.hasSvg() == ((info.flags & freetype.FT_FACE_FLAG_SVG) != 0)
+    assert info.hasSbix() == ((info.flags & freetype.FT_FACE_FLAG_SBIX) != 0)
+    assert info.hasSbixOverlay() == ((info.flags & freetype.FT_FACE_FLAG_SBIX_OVERLAY) != 0)
+end
+
+func main(...)
+    auto path = env.get("XLANG_FONT_FIXTURE") ?? ""
+    auto status, library = freetype.Library.open()
+    if status != 0 or library == null then throw RuntimeError "No library" end
+    auto code, face = library.openFace(path)
+    if code != 0 or face == null then throw RuntimeError "No test font" end
+    auto info = face.info()
+    face.close()
+    library.close()
+    assert info.isSfnt() and info.isScalable() and info.hasHorizontal()
+    assert not info.hasSbix() and not info.isNamedInstance()
+    check(info)
+
+    // Only mutate our private snapshot, including bits unrelated to face flags.
+    info.flags = 0
+    info.faceIndex = 0
+    check(info)
+    info.flags = -1
+    info.faceIndex = -1
+    check(info)
+    for bit in range(31)
+        info.flags = c_long(int64(1) << bit)
+        info.faceIndex = 0
+        check(info)
+        info.faceIndex = info.flags
+        info.flags = 0
+        check(info)
+    end
+    info.faceIndex = c_long(-2147483647 - 1)
+    check(info)
+    println("FreeType 18 face predicates and retained snapshot ok")
+end

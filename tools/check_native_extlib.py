@@ -1280,6 +1280,11 @@ def main():
         if 'test/pfr.xl' in metadata['coverage']['tests']:
             cases.update({'examples/label_spacing.xl': 'AV fits with kerning: 41 px -> 38 px',
                           'test/pfr.xl': 'FreeType PFR spacing and outlines ok'})
+        if 'test/face_predicates.xl' in metadata['coverage']['tests']:
+            cases.update({'test/face_predicates.xl': 'FreeType 18 face predicates and retained snapshot ok',
+                          'test/sbix_pixels.xl': 'FreeType sbix PNG, alias and outline fallback ok',
+                          'test/wws_names.xl': 'FreeType WWS family and subfamily selection ok',
+                          'examples/glyph_source.xl': 'A outline at 16 px'})
         if 'test/open_options.xl' in metadata['coverage']['tests']:
             cases.update({'test/open_options.xl': 'FreeType name selection and sbix override ok',
                           'test/open_options_errors.xl': 'FreeType open parameter errors and recovery ok',
