@@ -1,6 +1,9 @@
 """Regression checks for the example guide and Windows evidence categories."""
 
+import hashlib
 import json
+from pathlib import Path
+import tempfile
 import unittest
 
 if __package__:
@@ -49,6 +52,35 @@ class ExampleIndexTests(unittest.TestCase):
         guide = (index.ROOT / 'docs/extlib-examples.md').read_text(encoding='utf-8')
         with self.assertRaisesRegex(ValueError, 'Guide example or version'):
             index.render(index.ROOT, self.path, self.report, guide)
+
+    def test_package_bytes_and_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            (folder / 'xlang.package.json').write_bytes(b'{}')
+            (folder / 'resources').mkdir()
+            data = folder / 'resources/词典'
+            data.write_bytes(b'\x00\xff')
+            manifest = hashlib.sha256(b'{}').hexdigest()
+            content = hashlib.sha256(b'\x00\xff').hexdigest()
+            encoded = r'{"resources/\u8bcd\u5178":"' + content + '","xlang.package.json":"' + manifest + '"}'
+            record = {'manifest': manifest, 'treeFiles': 2,
+                      'treeSha256': hashlib.sha256(encoded.encode('ascii')).hexdigest()}
+            index.verify_tree(folder, record)
+            data.write_bytes(b'\x00\xfe')
+            with self.assertRaisesRegex(ValueError, 'Candidate files differ'):
+                index.verify_tree(folder, record)
+            data.write_bytes(b'\x00\xff')
+            data.rename(data.with_name('moved'))
+            with self.assertRaisesRegex(ValueError, 'Candidate files differ'):
+                index.verify_tree(folder, record)
+            (folder / 'xlang.package.json').write_bytes(b'{ }')
+            with self.assertRaisesRegex(ValueError, 'Manifest mismatch'):
+                index.verify_tree(folder, record)
+
+    def test_missing_candidate(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaisesRegex(ValueError, 'Expected a candidate package'):
+                index.verify_tree(Path(directory) / 'missing', {})
 
     def test_duplicate_keys(self):
         with self.assertRaisesRegex(ValueError, 'Duplicate JSON key'):

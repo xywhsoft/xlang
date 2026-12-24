@@ -19,6 +19,8 @@ $env:XLANG_PACKAGE_PATH = $packages
 python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-offline --jobs 2 --timeout 1200
 ```
 
+如果使用本页对应的 Windows 合并目录，可先运行 `python tools/check_extlib_example_index.py --package-root $packages`。工具会核对 15 个包的清单、相对路径和文件内容，包括仅在图形环境、模拟设备或数据库测试中使用的资源。此命令只读文件，不执行范例。
+
 省略 `--run-offline` 只做静态检查。添加 `--receipt` 和一个尚不存在的文件名可保留输入摘要与通过清单。工具在离线执行时移除继承的 `XLANG_*` 设置，再为 JIT 和独立程序分别准备库、资源、数据库和 PDF 路径，逐个比对预期输出。独立程序仅使用复制到临时目录的包内动态库和夹具，运行时移除 `XLANG_PACKAGE_PATH`。
 
 ### 只检查或运行指定范例

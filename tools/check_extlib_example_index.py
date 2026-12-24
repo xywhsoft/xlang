@@ -2,6 +2,7 @@
 """Check the Windows example index against the latest combined candidate receipt."""
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -131,7 +132,45 @@ def render(root, report_path, report, guide):
     return guide, '\n'.join(lines) + '\n'
 
 
-def verify(root=ROOT, write=False):
+def package_files(folder):
+    """Hash all shipped bytes, including files not used by the offline runner."""
+    result = {}
+
+    def is_link(path):
+        return path.is_symlink() or (hasattr(path, 'is_junction') and path.is_junction())
+
+    def walk(directory):
+        for path in directory.iterdir():
+            require(not is_link(path), f'Unexpected link in candidate package: {path}')
+            if path.is_dir():
+                walk(path)
+            else:
+                require(path.is_file(), f'Unexpected entry in candidate package: {path}')
+                digest = hashlib.sha256()
+                with path.open('rb') as stream:
+                    for block in iter(lambda: stream.read(1024 * 1024), b''):
+                        digest.update(block)
+                result[path.relative_to(folder).as_posix()] = digest.hexdigest()
+
+    require(folder.is_dir() and not is_link(folder),
+            f'Expected a candidate package directory: {folder}')
+    walk(folder)
+    return result
+
+
+def tree_hash(files):
+    encoded = json.dumps(files, sort_keys=True, separators=(',', ':'), ensure_ascii=True)
+    return hashlib.sha256(encoded.encode('utf-8')).hexdigest()
+
+
+def verify_tree(folder, record):
+    files = package_files(folder)
+    require(files.get('xlang.package.json') == record['manifest'], f'Manifest mismatch in {folder}')
+    require(len(files) == record['treeFiles'] and tree_hash(files) == record['treeSha256'],
+            f'Candidate files differ from the verified package in {folder}')
+
+
+def verify(root=ROOT, write=False, package_root=None):
     docs = root / 'docs'
     progress = (docs / 'extlib-api-parity.md').read_text(encoding='utf-8')
     match = REPORT.search(progress)
@@ -139,6 +178,9 @@ def verify(root=ROOT, write=False):
     report = json.loads((root / match[1]).read_bytes(), object_pairs_hook=unique)
     guide = docs / 'extlib-examples.md'
     text, index = render(root, match[1], report, guide.read_text(encoding='utf-8'))
+    if package_root is not None:
+        for name, record in report['individualWindowsSuites']['packages'].items():
+            verify_tree(package_root / name, record)
     for target, expected in ((guide, text), (docs / 'extlib-example-index.md', index)):
         if not target.exists() or target.read_text(encoding='utf-8') != expected:
             require(write, f'Stale {target.name}. Rebuild with --write')
@@ -149,5 +191,10 @@ def verify(root=ROOT, write=False):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--write', action='store_true', help='Update index and offline counts in the guide')
-    total, offline = verify(write=parser.parse_args().write)
+    parser.add_argument('--package-root', type=Path,
+                        help='Also verify the 15 package trees against the latest Windows receipt')
+    args = parser.parse_args()
+    total, offline = verify(write=args.write, package_root=args.package_root)
+    if args.package_root is not None:
+        print(f'All {len(LABELS)} package trees match the Windows receipt')
     print(f'Windows example index verified for {total} examples including {offline} offline runs')
