@@ -453,6 +453,9 @@ remote delivery, redirects, proxies or TLS.
   容量以 UTF-16 编码单元计算，包含结尾零。容量为零、输入放不下或含有内嵌零时返回
   `BAD_INPUT`。SDK 报错时保留原码。结果缓冲区缺少结尾零时返回 `REJECTED`。
   请为解析后的完整地址预留空间，SDK 没有单独返回所需长度。
+  在 Windows 多字节代码页下，经典和标准引擎都可能截断非 ASCII 链接末尾。
+  适配器用两份等长 ASCII 文本交给引擎解析，再根据两次结果的差异还原原始字符。
+  原有的百分号转义保持不变。两次结果不匹配或还原后的地址放不下时返回 `REJECTED`。
 - `Element.typeName()` 复制 `SciterGetElementType` 返回的标签名称。已有的
   `tag()` 通过接收回调读取名称。两个结果都可在关闭元素后使用。
 - `Window.engineClassName()` 复制引擎类名，SDK 返回空指针时给出 `REJECTED` 和空值。

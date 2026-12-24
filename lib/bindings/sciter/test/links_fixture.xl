@@ -53,6 +53,17 @@ export func checkLinks(bool legacy)
         expectUrl(anchor, "item.htm#slot", "app://warehouse/catalog/item.htm#slot")
         expectUrl(anchor, "app://other/items/x", "app://other/items/x")
         expectUrl(anchor, "资料/目录.htm", "app://warehouse/catalog/资料/目录.htm")
+        expectUrl(anchor, "资料/目录.htm?next=文件#锚点", "app://warehouse/catalog/资料/目录.htm?next=文件#锚点")
+        expectUrl(anchor, "../甲/../收货.txt", "app://warehouse/收货.txt")
+        expectUrl(anchor, "____/8d27/%E8%AF%95/货1", "app://warehouse/catalog/____/8d27/%E8%AF%95/货1")
+        expectUrl(anchor, "é/𠀀.txt", "app://warehouse/catalog/é/𠀀.txt")
+        expectUrl(anchor, "app://other/资料/目录.htm", "app://other/资料/目录.htm")
+        auto exact, exactPath = anchor.combineUrl("资料/目录.htm", 34)
+        assert exact == sciter.SCDOM_OK and (exactPath ?? "") == "app://warehouse/catalog/资料/目录.htm"
+#if XL_OS_WINDOWS
+        auto small, noPath = anchor.combineUrl("资料/目录.htm", 33)
+        assert small == sciter.REJECTED and noPath == null
+#end
         expectUrl(anchor, "", "app://warehouse/catalog/")
         auto bad, invalid = anchor.combineUrl("docs\0/other")
         assert bad == sciter.BAD_INPUT and invalid == null

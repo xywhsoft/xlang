@@ -1078,6 +1078,65 @@ int dom_type_name(void *opaque, void **result, size_t *length)
     });
 }
 
+#ifdef _WIN32
+// Both Windows engines can truncate the tail of a link on a multibyte ANSI
+// code page. Resolve ASCII twice so that literal escapes and base URL text
+// are never mistaken for the UTF-16 units inserted here. The engine still
+// handles dot segments, including those that remove encoded characters.
+int combine_unicode_url(Window *window, HELEMENT element, std::basic_string<WCHAR> &url, unsigned capacity)
+{
+    constexpr char hex[] = "0123456789abcdef";
+    std::basic_string<WCHAR> encoded, mask;
+    size_t extra = 0;
+    for (WCHAR c : url)
+        if (c >= 128) extra += 3;
+    if (extra >= (std::numeric_limits<UINT>::max)() - capacity) return XL_SCITER_BAD_INPUT;
+    // One spare unit distinguishes a full result from truncation.
+    const UINT limit = capacity + static_cast<UINT>(extra) + 1;
+    encoded.reserve(limit);
+    mask.reserve(limit);
+    for (WCHAR c : url) {
+        if (c < 128) {
+            encoded.push_back(c);
+            mask.push_back(c);
+        } else {
+            for (int shift = 12; shift >= 0; shift -= 4)
+                encoded.push_back(hex[(c >> shift) & 15]);
+            mask.append(4, '_');
+        }
+    }
+
+    for (auto *part : {&encoded, &mask}) {
+        part->resize(limit, 0);
+        int status = window->api->SciterCombineURL(element, part->data(), limit);
+        if (status != SCDOM_OK) return status;
+        auto end = part->find(static_cast<WCHAR>(0));
+        if (end == part->npos || end + 1 >= limit) return XL_SCITER_REJECTED;
+        part->resize(end);
+    }
+    if (encoded.size() != mask.size()) return XL_SCITER_REJECTED;
+    url.clear();
+    for (size_t i = 0; i < encoded.size();) {
+        if (encoded[i] == mask[i]) {
+            url.push_back(encoded[i++]);
+            continue;
+        }
+        if (encoded.size() - i < 4) return XL_SCITER_REJECTED;
+        unsigned unit = 0;
+        for (int j = 0; j < 4; ++j, ++i) {
+            WCHAR c = encoded[i];
+            if (mask[i] != '_') return XL_SCITER_REJECTED;
+            if (c >= '0' && c <= '9') unit = unit * 16 + (c - '0');
+            else if (c >= 'a' && c <= 'f') unit = unit * 16 + (c - 'a' + 10);
+            else return XL_SCITER_REJECTED;
+        }
+        if (unit < 128) return XL_SCITER_REJECTED;
+        url.push_back(static_cast<WCHAR>(unit));
+    }
+    return url.size() < capacity ? SCDOM_OK : XL_SCITER_REJECTED;
+}
+#endif
+
 int dom_combine_url(void *opaque, const char *input, size_t size, unsigned capacity, void **result, size_t *length)
 {
     return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) -> int {
@@ -1088,6 +1147,13 @@ int dom_combine_url(void *opaque, const char *input, size_t size, unsigned capac
         if (status != SCDOM_OK) return status;
         if (buffer.size() >= capacity) return XL_SCITER_BAD_INPUT;
         try {
+#ifdef _WIN32
+            if (buffer.size() != size) {
+                status = combine_unicode_url(window, element, buffer, capacity);
+                if (status != SCDOM_OK) return status;
+                return copy_utf16(buffer.data(), static_cast<UINT>(buffer.size()), result, length);
+            }
+#endif
             buffer.resize(capacity, 0);
         } catch (const std::bad_alloc &) {
             return XL_SCITER_NO_MEMORY;

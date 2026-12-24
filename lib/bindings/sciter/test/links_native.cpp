@@ -21,10 +21,33 @@ SCDOM_RESULT SCAPI borrowed_type(HELEMENT, LPCSTR *out)
 
 SCDOM_RESULT SCAPI combine(HELEMENT, LPWSTR buffer, UINT capacity)
 {
+#ifdef _WIN32
+    assert(capacity == 12 && std::basic_string<WCHAR>(buffer) == L"8d271");
+#else
     assert(capacity == 8 && buffer[0] == 0x8d27 && buffer[1] == '1' && !buffer[2]);
+#endif
     for (UINT i = 0; i < capacity; ++i) buffer[i] = 'a';
     return ++writes == 1 ? SCDOM_OPERATION_FAILED : SCDOM_OK;
 }
+
+#ifdef _WIN32
+int path_mode, passes;
+
+SCDOM_RESULT SCAPI resolve_unicode(HELEMENT, LPWSTR buffer, UINT capacity)
+{
+    ++passes;
+    assert(capacity == 12);
+    if (passes == 1) {
+        assert(std::basic_string<WCHAR>(buffer) == L"8d271");
+    } else {
+        assert(passes == 2 && std::basic_string<WCHAR>(buffer) == L"____1");
+        if (path_mode == 1) return SCDOM_OPERATION_FAILED;
+        if (path_mode == 2) buffer[4] = '2';
+        if (path_mode == 3) buffer[3] = 0;
+    }
+    return SCDOM_OK;
+}
+#endif
 
 SBOOL SCAPI unavailable(UINT *caps)
 {
@@ -67,6 +90,23 @@ void boundaries()
     assert(dom_combine_url(&field, u8"货1", 4, 8, &text, &size) == SCDOM_OPERATION_FAILED);
     assert(dom_combine_url(&field, u8"货1", 4, 8, &text, &size) == XL_SCITER_REJECTED);
     assert(!text && !size && writes == 2);
+#ifdef _WIN32
+    api.SciterCombineURL = resolve_unicode;
+    for (path_mode = 0; path_mode < 4; ++path_mode) {
+        passes = 0;
+        int status = dom_combine_url(&field, u8"货1", 4, 8, &text, &size);
+        assert(passes == 2);
+        if (path_mode == 0) {
+            assert(status == SCDOM_OK && size == 4 && std::memcmp(text, u8"货1", size) == 0);
+            std::free(text);
+            text = nullptr;
+            size = 0;
+        } else {
+            assert(status == (path_mode == 1 ? SCDOM_OPERATION_FAILED : XL_SCITER_REJECTED));
+            assert(!text && !size);
+        }
+    }
+#endif
 }
 }
 

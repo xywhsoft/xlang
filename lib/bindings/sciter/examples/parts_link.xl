@@ -19,6 +19,9 @@ func main(...)
         // Resolve the link in the element's document without fetching it.
         auto resolved, path = link.combineUrl(href)
         if resolved != 0 or path == null then throw RuntimeError "Invalid part reference" end
+        // Check a localized manual reference with a revision and a section anchor.
+        auto localized, manual = link.combineUrl("../资料/P-42.htm?rev=2#安装")
+        assert localized == 0 and (manual ?? "") == "app://warehouse/资料/P-42.htm?rev=2#安装"
         println("Parts " + path)
     finally
         ui.close()
