@@ -1,0 +1,211 @@
+{
+  "schema": "xlang-windows-example-bundle-v1",
+  "date": "2026-12-25",
+  "revision": "bf863f43c",
+  "platform": "win_x64",
+  "published": false,
+  "installedReleaseChanged": false,
+  "suite": "extlib-api-parity-windows-examples-20261225-104.json",
+  "suiteSha256": "b75d0d42a8e838e5f74fea7684e2ca103be64a8bfe2e34ea5d532c3b3f2ba842",
+  "zip": "E:/xlang-ext15-20261221/xlang-ext15-win-x64-20261225-104.zip",
+  "zipBytes": 42584461,
+  "zipSha256": "74ea6c6338c9e6aa642c69d959c3ae2c7c0d9cd6a44dfa3ed1d1e6bf94c2f03b",
+  "extractedRoot": "E:/xlang-ext15-20261221/examples/win104bundle",
+  "rebuild": "E:/xlang-ext15-20261221/continuation25/packed104rebuild.zip",
+  "rebuildSha256": "74ea6c6338c9e6aa642c69d959c3ae2c7c0d9cd6a44dfa3ed1d1e6bf94c2f03b",
+  "members": 1909,
+  "portableLinks": 419,
+  "compilerBundled": false,
+  "packageExamples": 403,
+  "crossPackageExamples": 1,
+  "offlineJitAndAot": 238,
+  "packages": {
+    "imgui": {
+      "version": "2.28.0",
+      "treeFiles": 135,
+      "treeSha256": "ad84c614f569c20176d5fcf6adda9c159674f302651b4d9bbae8e0e1491289fe",
+      "examples": 31
+    },
+    "mongodb": {
+      "version": "2.43.0",
+      "treeFiles": 188,
+      "treeSha256": "6250aa3b41fad9d92ae1835b3ef8af88ca9ef3af19adf61196b08683347343e0",
+      "examples": 45
+    },
+    "postgresql": {
+      "version": "2.19.0",
+      "treeFiles": 95,
+      "treeSha256": "a806c611906d5f8a6e08505ca99aefeab808eb73817b7fb308beb46e8e9bbaf0",
+      "examples": 20
+    },
+    "sciter": {
+      "version": "2.36.0",
+      "treeFiles": 165,
+      "treeSha256": "e6b5c6af4153053fc2bab23cecaa33218b93e473cffad30afacbfc225c31b480",
+      "examples": 36
+    },
+    "libusb": {
+      "version": "2.20.0",
+      "treeFiles": 78,
+      "treeSha256": "162fe9d3234e8a16c8c70b6e896502f4c7d00f7cf3be8ebb16c454c09f10fa4a",
+      "examples": 18
+    },
+    "yaml": {
+      "version": "2.55.0",
+      "treeFiles": 209,
+      "treeSha256": "961e0685230e66b9e0da52f20db1762cc466f70296e16696acbfe45b15129266",
+      "examples": 56
+    },
+    "leveldb": {
+      "version": "2.23.0",
+      "treeFiles": 96,
+      "treeSha256": "6ece2080ac5323b377310d5f67ccf6a4cc3314141935e5124aed0ffcd3b79b16",
+      "examples": 23
+    },
+    "mysql": {
+      "version": "2.27.0",
+      "treeFiles": 109,
+      "treeSha256": "8f89de2cc097e1bc273496890e02f131780e2a5a516a50e063913865ab834a92",
+      "examples": 29
+    },
+    "rabbitmq": {
+      "version": "2.19.0",
+      "treeFiles": 92,
+      "treeSha256": "84044928c3043c4afe205f0b02f84ba7ac9dce472214f896c3f016e77024163b",
+      "examples": 20
+    },
+    "rocksdb": {
+      "version": "2.36.0",
+      "treeFiles": 201,
+      "treeSha256": "941611c23eaa45a939d02000121e897bfc82cc4ace42181c309b0e6f0412f9fc",
+      "examples": 36
+    },
+    "freetype": {
+      "version": "2.26.0",
+      "treeFiles": 260,
+      "treeSha256": "2e0ff293abc451500bc747cfa5cae96588ba72d65a11be62c7a3151b3a3c5111",
+      "examples": 28
+    },
+    "glad": {
+      "version": "2.12.0",
+      "treeFiles": 50,
+      "treeSha256": "b84cb38f015b0b181b0b86d639477855da44c7cf7dce84f0a350cc9ed680a8c1",
+      "examples": 15
+    },
+    "jieba": {
+      "version": "2.17.0",
+      "treeFiles": 94,
+      "treeSha256": "4b86d721abdbcf79679c0dce2ece6c6833166c72a54fd1dbc271509f42414c34",
+      "examples": 16
+    },
+    "pdf": {
+      "version": "2.18.0",
+      "treeFiles": 89,
+      "treeSha256": "c81d20fa8059daa37faed899ffc49ff6d7cf13d1032291fa8b0d3812a9efa084",
+      "examples": 18
+    },
+    "webview": {
+      "version": "2.14.0",
+      "treeFiles": 46,
+      "treeSha256": "222b2e4b6184400f256b28d51b5eaf5fdc41112f9d460b4fa206ffe10ba580ba",
+      "examples": 12
+    }
+  },
+  "recheck": {
+    "extractedPackageRoot": "E:/xlang-ext15-20261221/examples/extracted104/extlibs",
+    "fileSha256": {
+      "E:/xlang-ext15-20261221/continuation25/recheck104/baseline.json": "3ca47e34e68863423f33c978e7ae9b5ac3a91304b506657bb279233273ffc752",
+      "E:/xlang-ext15-20261221/continuation25/recheck104/check.json": "1b7244c0d6be3cb0aa6ceaef21ebe1a6b66868d6c516325d200af14805c83055",
+      "E:/xlang-ext15-20261221/continuation25/recheck104/offline.json": "1c0d6577a8e46c957eee028655440151a0dbe1fbde34f1f43c7d657e7ff4c059",
+      "E:/xlang-ext15-20261221/continuation25/extract104.py": "1ebe12d54f5095a88412eb5be4085aa204f18aaf79b2d9f21f18f262ebcddf1b"
+    },
+    "scope": "The 403 static checks and 238 offline JIT and standalone AOT runs used the extracted package tree before adding the top-level cross-package example. Each of the 15 trees matches both the final ZIP and the merged Windows receipt. Inputs and results match the pre-archive run. Simulator, hardware, GUI and service evidence retains the scope of the original suite."
+  },
+  "releaseSmoke": {
+    "runtime": {
+      "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+    },
+    "tests": {
+      "yaml/region": {
+        "sha256": "bbab3100fea99b2e9c49f0ccb57581ae705e50f9bc4bd94aab1e717792ff04e6",
+        "check": true,
+        "run": true
+      },
+      "yaml/label_batches": {
+        "sha256": "be49c5f8c302b200bca6be5761e67e32686b8bdf2cfe78bcc4d374eaf75ab06c",
+        "check": true,
+        "run": true
+      },
+      "pdf/seat_changes": {
+        "sha256": "9b3a3a9b1f8ab6a8a804fb30482ad2e75bbdc5c509ba230c8a718da54ae3fee6",
+        "check": true,
+        "run": true
+      },
+      "sciter/scale_display": {
+        "sha256": "d49af937ce262a966b89319e08bdd25e9ca08935a07241a7bc02f08d06789f08",
+        "check": true,
+        "run": true
+      }
+    }
+  },
+  "pickList": [
+    {
+      "compiler": "E:/xlang-ext15-20261221/continuation25/compiler19d",
+      "receipt": "E:/xlang-ext15-20261221/continuation25/pick104/receipt.json",
+      "receiptSha256": "70fe88d1ace99d76915f37f94970efa91492dbee7db3285cff8c64b817b8c942",
+      "results": {
+        "runtimeSha256": {
+          "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+          "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+          "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+        },
+        "sourceSha256": "6577a1cafeaefdfdd1a94ad705690dfed2c781c9859bb05f8b09513c7381ddec",
+        "pdfSha256": {
+          "jit": "741bd6c911b6f8c45e85c6268a24e1085f3174f74f6c227f98ce7ab7ff711b31",
+          "aot": "92a076098b32cf28c7e65caf93fad56f2ff8e459f56906df2c13698c94d2a408"
+        },
+        "check": true,
+        "jit": true,
+        "aot": true
+      }
+    },
+    {
+      "compiler": "release/win_x64",
+      "receipt": "E:/xlang-ext15-20261221/continuation25/pick104-runtime/receipt.json",
+      "receiptSha256": "3fe87f0f6d07c7925231a943e46c0a5da47feb19bdeb95ab7f4e2b7b03c73986",
+      "results": {
+        "runtimeSha256": {
+          "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+          "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+          "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+        },
+        "sourceSha256": "6577a1cafeaefdfdd1a94ad705690dfed2c781c9859bb05f8b09513c7381ddec",
+        "pdfSha256": {
+          "jit": "6064e76eed5a7eebc20d0f614df5ae399624234743fb6a31a6bce502dfef2b00",
+          "aot": "be5f2f0f24a55cf9862e9f5194e83734dad2290daec3e6d4c5f6cc38a2819aa7"
+        },
+        "check": true,
+        "jit": true,
+        "aot": true
+      }
+    }
+  ],
+  "pickListVerification": {
+    "expected": "Pick list Order 0042 PART ORDERED PICK SHORT R-10 4 4 0 C-22 5 3 2 L-07 6 6 0 D-01 1 0 1 Ready to pick 13 Backorder 3",
+    "pages": 1,
+    "pixels": [
+      880,
+      656
+    ],
+    "sameRenderedPixels": true,
+    "scope": "Ran the additional example from the final extracted ZIP with the qualification and local release compilers. Parsed page counts and normalized text using pypdf. Compared all four renderings at 2x scale using PDFium. Each run created a new LevelDB database and PDF."
+  },
+  "toolSha256": {
+    "tools/assemble_extlib_windows_examples.py": "175adf3cd15b65689afec336ace4396ee400a271b12a9ba696bb9c378f8778a9",
+    "tools/assemble_extlib_candidates.py": "826c5d8e43bb905ac20f9cad0926bd80cccfedb10251cd5a84751880219bb500",
+    "tools/check_extlib_pick_list.py": "365a459f0922d02f9b5061d1d8ae9d310bac76a0e9a4e3362623f6a9950783c0",
+    "tools/check_extlib_example_index.py": "d376ded813186df0f90d09802b4015e99b2a871b4ca56de64759c77de4a30026"
+  }
+}

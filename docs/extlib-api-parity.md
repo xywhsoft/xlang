@@ -13,6 +13,14 @@
 [范例运行指南](extlib-examples.md)列出 15 个扩展库的运行条件和预期结果。
 [范例索引](extlib-example-index.md)按库列出所有通过合并目录检查的源码，区分离线运行、逐包运行、模拟设备和仅验证启动。
 
+### Windows x64 本地范例包
+
+[压缩包验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261225-104.json)和[运行说明](../examples/extlibs/README.md)对应第 104 轮。文件保存在本机 `E:/xlang-ext15-20261221/xlang-ext15-win-x64-20261225-104.zip`。压缩包保留 15 个候选包的源码、声明、原生库、资源和许可说明，未包含编译器，未改动安装目录。解压后从根目录的 `README.md` 进入 403 个包内范例和 1 个跨库范例。
+
+[拣货单](../examples/extlibs/pick_list.xl)用 YAML、LevelDB 和 PDFio 处理一张四行订单。验收工具链和仓库的本地运行时均通过静态检查、JIT 和独立 AOT。四份 PDF 的文字、页数和两倍分辨率渲染结果一致，合计可拣 13 件，缺货 3 件。该范例单独计数。
+
+解压出的扩展库目录重新执行了 403 项静态检查和 238 项离线 JIT、独立 AOT 测试，输入和结果与第 104 轮一致。随后加入跨库范例并核对 15 个完整文件树。最终包的 1909 个文件逐一比对，419 个本地文件链接全部有效。用解压后的库重新构建得到相同的 ZIP，SHA-256 为 `74ea6c6338c9e6aa642c69d959c3ae2c7c0d9cd6a44dfa3ed1d1e6bf94c2f03b`。
+
 ### Windows x64 接口复核
 
 [第 104 轮接口记录](../dev/release-materials/provenance/extlib-api-parity-windows-interfaces-20261225-104.json)复核了以下六个包。每项工具都在合并目录重新执行，输出与对应包单独检查时的文件逐字节一致。各行采用各自的上游口径，不能相加得出功能覆盖率。
