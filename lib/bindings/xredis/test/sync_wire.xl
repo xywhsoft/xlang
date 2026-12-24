@@ -1,0 +1,223 @@
+import concurrent
+import "xredis" as redis
+from "./fixtures/pool_peer.xl" import member, openPool, borrow, returned, openShared, retireShared, expect, send, expectValue
+
+// Drive the wire from this thread. Each blocking caller holds a separate reference.
+func pong(redis.Request request)
+    auto done, result = request.poll()
+    assert done == 1 and result.Status == redis.XREDIS_REQUEST_OK
+    auto reply = request.reply()
+    request.clear()
+    expectValue(reply, b"PONG")
+end
+
+func asking(redis.AskingRequest request)
+    auto done, result = request.poll()
+    assert done == 1 and result.ControlReceived
+    assert result.Control.Status == redis.XREDIS_REQUEST_OK and result.Query.Status == redis.XREDIS_REQUEST_SERVER_ERROR
+    auto control = request.controlReply()
+    auto query = request.reply()
+    request.clear()
+    expectValue(control, b"OK")
+    expectValue(query, b"ERR query")
+end
+
+func committed(redis.TransactionRequest tx)
+    auto done, result = tx.poll()
+    assert done == 1 and result.Execution == redis.XREDIS_TRANSACTION_EXECUTED and result.Queued == 1
+    auto reply = tx.reply()
+    tx.clear()
+    if reply == null then throw RuntimeError "missing transaction reply" end
+    auto root, raw = reply.get(reply.info().Root)
+    assert root.Type == redis.XREDIS_REPLY_ARRAY
+    auto item, text = reply.get(c_size(1))
+    reply.release()
+    assert item.Type == redis.XREDIS_REPLY_SIMPLE_STRING and (text ?? b"") == b"PONG"
+end
+
+func leased(redis.Pool pool) as func() as int
+    return func() as int
+        auto request = redis.Request.allocate()
+        auto ask = redis.AskingRequest.allocate()
+        auto tx = redis.TransactionRequest.allocate()
+        auto start = redis.WatchRequest.allocate()
+        try
+            auto lease = borrow(pool)
+            assert lease.call([b"PING"], -1, 5000, request) == redis.XREDIS_ADMISSION_ACCEPTED
+            pong(request)
+            assert lease.askingCall([b"PING"], -1, 5000, ask) == redis.XREDIS_ADMISSION_ACCEPTED
+            asking(ask)
+            assert lease.transaction([b"PING"], -1, [c_size(1)], -1, 5000, tx) == redis.XREDIS_ADMISSION_ACCEPTED
+            committed(tx)
+            assert returned(lease).Reusable
+
+            auto next = borrow(pool)
+            assert next.watch([b"k\x00x"], -1, start) == redis.XREDIS_ADMISSION_ACCEPTED
+            auto scope = start.watch()
+            start.clear()
+            auto closed = scope.closed()
+            try
+                assert scope.call([b"PING"], -1, 5000, request) == redis.XREDIS_ADMISSION_ACCEPTED
+                pong(request)
+                assert scope.commit([b"PING"], -1, [c_size(1)], -1, 5000, tx) == redis.XREDIS_ADMISSION_ACCEPTED
+                committed(tx)
+                assert closed.waitFor(5000) == redis.XWAIT_OK
+                auto done, result = closed.poll()
+                assert done == 1 and result.Reusable
+            finally
+                closed.close()
+                scope.release()
+            end
+            assert returned(next).Reusable
+        finally
+            start.close()
+            tx.close()
+            ask.close()
+            request.close()
+            pool.release()
+        end
+        return 11
+    end
+end
+
+func multiplexed(redis.SharedPool pool) as func() as int
+    return func() as int
+        auto request = redis.Request.allocate()
+        auto ask = redis.AskingRequest.allocate()
+        try
+            assert pool.askingCall([b"PING"], -1, 5000, ask) == redis.XREDIS_ADMISSION_ACCEPTED
+            asking(ask)
+            assert pool.call([b"PING"], -1, 5000, request) == redis.XREDIS_ADMISSION_ACCEPTED
+            pong(request)
+        finally
+            ask.close()
+            request.close()
+            pool.release()
+        end
+        return 12
+    end
+end
+
+func tracked(redis.Client client) as func() as int
+    return func() as int
+        auto cache = redis.CachingRequest.allocate()
+        auto call = redis.TrackingRequest.allocate()
+        try
+            assert client.cachingCall(true, [b"GET", b"k\x00x"], -1, 5000, cache) == redis.XREDIS_ADMISSION_ACCEPTED
+            auto done, pair = cache.poll()
+            assert done == 1 and pair.ControlReceived
+            assert pair.Control.Request.Status == redis.XREDIS_REQUEST_OK and pair.Control.Sequence == 2
+            assert pair.Query.Request.Status == redis.XREDIS_REQUEST_OK and pair.Query.Sequence == 3
+            expectValue(cache.controlReply(), b"OK")
+            expectValue(cache.reply(), b"a\x00b")
+            assert client.trackingCall([b"PING"], -1, 5000, call) == redis.XREDIS_ADMISSION_ACCEPTED
+            auto received, result = call.poll()
+            assert received == 1 and result.Request.Status == redis.XREDIS_REQUEST_OK and result.Sequence == 4
+            expectValue(call.reply(), b"PONG")
+        finally
+            call.close()
+            cache.close()
+            client.release()
+        end
+        return 13
+    end
+end
+
+func ping(TcpStream peer)
+    expect(peer, b"*1\r\n$4\r\nPING\r\n")
+    send(peer, b"+PONG\r\n")
+end
+
+func redirect(TcpStream peer)
+    expect(peer, b"*1\r\n$6\r\nASKING\r\n*1\r\n$4\r\nPING\r\n")
+    send(peer, b"+OK\r\n-ERR query\r\n")
+end
+
+func transaction(TcpStream peer)
+    expect(peer, b"*1\r\n$5\r\nMULTI\r\n")
+    send(peer, b"+OK\r\n")
+    expect(peer, b"*1\r\n$4\r\nPING\r\n")
+    send(peer, b"+QUEUED\r\n")
+    expect(peer, b"*1\r\n$4\r\nEXEC\r\n")
+    send(peer, b"*1\r\n+PONG\r\n")
+end
+
+func pools(NetEngine engine, TcpListener listener)
+    auto client = member(engine, listener)
+    auto peer = listener.accept(5000)
+    auto pool = openPool(engine, client)
+    client.release()
+    auto worker = thread(leased(pool.retain()))
+    ping(peer)
+    redirect(peer)
+    transaction(peer)
+    expect(peer, b"*2\r\n$5\r\nWATCH\r\n$3\r\nk\x00x\r\n")
+    send(peer, b"+OK\r\n")
+    ping(peer)
+    transaction(peer)
+    assert worker.waitTimeout(10000) and worker.wait() and worker.exitCode() == 11
+    auto barrier = pool.closed()
+    pool.close()
+    pool.release()
+    assert barrier.waitFor(5000) == redis.XWAIT_OK
+    barrier.close()
+    peer.close()
+
+    auto shared = openShared(engine, listener)
+    auto second = listener.accept(5000)
+    auto other = thread(multiplexed(shared.retain()))
+    redirect(second)
+    ping(second)
+    assert other.waitTimeout(10000) and other.wait() and other.exitCode() == 12
+    retireShared(shared, second)
+end
+
+func tracking(NetEngine engine, TcpListener listener)
+    auto client = redis.Client.connectInit(engine, listener.localAddress(), uint64(0), redis.Client.initConfigInit())
+    auto ready = client.ready()
+    auto peer = listener.accept(5000)
+    expect(peer, b"*2\r\n$5\r\nHELLO\r\n$1\r\n3\r\n")
+    send(peer, b"%3\r\n+server\r\n+redis\r\n+version\r\n+fixture\r\n+proto\r\n:3\r\n")
+    assert ready.waitFor(5000) == redis.XWAIT_OK
+    auto done, setup = ready.poll()
+    assert done == 1 and setup.Status == redis.XREDIS_READY_OK and setup.Protocol == redis.XREDIS_RESP3
+    ready.close()
+    assert client.trackingObserve() == redis.XREDIS_ADMISSION_ACCEPTED
+    auto config = redis.Tracking.configInit()
+    config.Flags = redis.XREDIS_TRACKING_OPTIN
+    auto enable = redis.TrackingRequest.allocate()
+    assert client.trackingConfigureAsync(config, [], -1, 5000, enable) == redis.XREDIS_ADMISSION_ACCEPTED
+    expect(peer, b"*4\r\n$6\r\nCLIENT\r\n$8\r\nTRACKING\r\n$2\r\nON\r\n$5\r\nOPTIN\r\n")
+    send(peer, b"+OK\r\n")
+    assert enable.waitFor(5000) == redis.XWAIT_OK
+    auto configured, result = enable.poll()
+    assert configured == 1 and result.Request.Status == redis.XREDIS_REQUEST_OK and result.Sequence == 1
+    enable.close()
+    auto worker = thread(tracked(client.retain()))
+    expect(peer, b"*3\r\n$6\r\nCLIENT\r\n$7\r\nCACHING\r\n$3\r\nYES\r\n*2\r\n$3\r\nGET\r\n$3\r\nk\x00x\r\n")
+    send(peer, b"+OK\r\n$3\r\na\x00b\r\n")
+    ping(peer)
+    assert worker.waitTimeout(10000) and worker.wait() and worker.exitCode() == 13
+    auto closed = client.closed()
+    client.close()
+    client.release()
+    assert closed.waitFor(5000) == redis.XWAIT_OK
+    closed.close()
+    peer.close()
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    try
+        pools(engine, listener)
+        tracking(engine, listener)
+    finally
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("xredis synchronous leases, watched commit, shared queries and tracking passed")
+    return 0
+end

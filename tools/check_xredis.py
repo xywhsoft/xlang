@@ -96,6 +96,7 @@ CONTRACTS = {"compat_contract": "xredis legacy RESP2 values, prefixes and limits
              "tls_allocations": "xredis TLS allocation rollback and retry passed",
              "pool_contract": "xredis pool acquisition, FIFO, physical return and retirement passed",
              "pool_shared": "xredis shared pool quota, selection and ASKING outcomes passed",
+             "sync_wire": "xredis synchronous leases, watched commit, shared queries and tracking passed",
              "pool_sessions": "xredis leased WATCH and transaction barriers passed",
              "pool_connect": "xredis private pool factory, backoff, replacement and drop passed",
              "pool_connect_failures": "xredis pool rejection, outage deadlines, cancellation and shutdown passed",

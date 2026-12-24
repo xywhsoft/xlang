@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-25",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "platform": "windows-x64",
+  "package": "xredis",
+  "sourceSha256": {
+    "lib/bindings/xredis/test/sync_wire.xl": "2f503c20bdda5bf7fda9eaba13a98f52e9191a422dcc1bbca163bd061be9b393",
+    "tools/check_xredis.py": "3cb53734ffedbddddae31d8a68baba509ce5b3f88215fe0c11281865a11a922e",
+    "dev/extlibs/portable.lock.json": "e8d3cf86247f15ba67f19e6b766e0fdd6d1e709723541de672722f06d78ba03b"
+  },
+  "packageSha256": "916565b201b56587d1fd27a44154c81a02cbad8cdc9ac856e93d5c3193cb4444",
+  "matrix": {
+    "cases": [
+      "sync_wire"
+    ],
+    "modes": [
+      "source",
+      "auto",
+      "static",
+      "dynamic"
+    ],
+    "jit": 4,
+    "standalone": 4,
+    "repeatPerImage": 40,
+    "extraStandalone": 160
+  },
+  "dynamic": {
+    "contracts": 84,
+    "observed": 213,
+    "declared": 215,
+    "newlyObserved": [
+      "xredisClientCachingCall",
+      "xredisClientTrackingCall",
+      "xredisLeaseAskingCall",
+      "xredisLeaseCall",
+      "xredisLeaseTransaction",
+      "xredisLeaseWatch",
+      "xredisSharedPoolAskingCall",
+      "xredisSharedPoolCall",
+      "xredisWatchCall",
+      "xredisWatchCommit"
+    ],
+    "examplesAndContracts": 215
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "redis362/matrix.py": "0224ddce41e89ceb1d4eea7c67c019d144b2d28a7bea1ba49fd858713c7b0d78",
+    "redis362/matrix1.log": "16c84846be53f5eeee5860da322ebbf2dce1b67244ced0e1af56e8a2bfaed716",
+    "redis362/matrix1/plain/report.json": "d69963b4620167eda2fb95495dbdb613923de2155cea1a4f0c05670ee167e6ac",
+    "redis362/matrix1/native/report.json": "56047cdf3fb483014c37bfba8661ea0ff375907e911dfaa717ed19e16447410c",
+    "mail353/evidence1/instrumented/providers.json": "e061f53841e338d14c1cf576864282898a2f618886b6edaef901e23fd943542b",
+    "redis362/count1/xredis/counts.json": "3352317c03056261de17d5648555de2765f58ddd5d66015003ecd02cea24b3ff",
+    "redis362/count1/contracts.json": "d92b6cf3e0b53e277f25e5bf93d012f881bc489c4c72f923fd20e1a745b7bc91",
+    "mail353/evidence1/hits/report.json": "abadabd4b5f617278d0f29833062c0d6a803613597a86aa08d8db91db65ca950",
+    "redis362/repeat.py": "248b7bc8155729a8d7fa183794467f7cf23900fcb37dccb42ae7196090ecb244",
+    "redis362/repeat1.log": "0c8a8080bc8dae62a7ac3c89c183b96ef4c0d40f6002c4fd69844792ea9e7c37",
+    "calls359/batch1/xredis/contracts.json": "37358dc09250ed3d9a8fca2c711e74f8b54f5f4d6e675fbf8c8996f9e6445c5c"
+  },
+  "scope": "Scripted RESP2/3 peers over IPv4 loopback and independent caller threads. Watch and commit, shared and leased queries, partial failure of ASKING plus PING, tracking sequence and binary values.",
+  "limits": [
+    "This is not a run against a Redis server.",
+    "Counters include internal calls. Windows only."
+  ]
+}
