@@ -7,7 +7,7 @@
 #include "analysis/frontend_cancel.h"
 #include "analysis/frontend_completion_path.h"
 #include "src/lexer/xl6_lexer_api.h"
-#include "src/preprocess/xl6_preprocess.h"
+#include "analysis/syntax_preprocess.h"
 #include "src/sem/xl6_completion.h"
 #include <limits.h>
 #include <string.h>
@@ -216,10 +216,15 @@ static xls_syntax* trailingSyntax(const char* path,xls_text* text,const xls_synt
     return s;
 failed:xlsSyntaxRelease(s);return NULL;
 }
+static int fragmentPair(const char* path,const xls_text* text,const xls_syntax* old)
+{
+    return old && old->accepted && old->incremental &&
+           xlsSyntaxInputUnchanged(path,xlsTextData(text)) &&
+           xlsSyntaxInputUnchanged(path,xlsTextData(old->text));
+}
 static xls_syntax* incremental(const char* path,xls_text* text,const xls_syntax* old,
     XL6_CompletionQuery* query,xls_parse_work* work,int mode,xls_syntax_parse_fn parser,void* user)
 {
-    if(xl6PpNeeded(xlsTextData(text)) || (old && xl6PpNeeded(xlsTextData(old->text))))return NULL;
     if(!old || !old->accepted || !old->incremental || old->cursor!=(query ? mode : 0) ||
        strcmp(path,old->path) || bom(text)!=bom(old->text)) return NULL;
     xls_text_edit edit; if(xlsTextDiff(old->text,text,&edit)!=1) return NULL;
@@ -317,10 +322,14 @@ static xls_syntax* build(const char* path,xls_text* text,const xls_syntax* previ
     XL6_CompletionQuery* query,xls_parse_work* work)
 {
     if(!path || !*path || !text || !work) return NULL;
-    xls_syntax* s=incremental(path,text,previous,query,work,1,NULL,NULL); if(s) return s;
+    xls_syntax* s;
+    if(fragmentPair(path,text,previous)){
+        s=incremental(path,text,previous,query,work,1,NULL,NULL);
+        if(s)return s;
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
-    if(!query && !xl6PpNeeded(xlsTextData(text)) && (!previous || !xl6PpNeeded(xlsTextData(previous->text))) && (s=incrementalMultiple(path,text,previous,work)))return s;
+        if(!query && (s=incrementalMultiple(path,text,previous,work)))return s;
 #endif
+    }
     s=allocate(path,text); if(!s) return NULL;
     ++work->full; work->bytes+=xlsTextSize(text);
     s->accepted=query ? xl6ParseSourceWithCompletion(xlsTextData(text),s->path,&s->parse,query) :
@@ -354,7 +363,7 @@ failed: xlsSyntaxRelease(s); return NULL;
 }
 xls_syntax* xlsSyntaxTryFunction(const char* path,xls_text* text,const xls_syntax* previous,xls_parse_work* work)
 {
-    if(!path || !*path || !text || !work || !previous || previous->cursor) return NULL;
+    if(!path || !*path || !text || !work || !previous || previous->cursor || !fragmentPair(path,text,previous))return NULL;
 #ifdef XLS_NATIVE_AST_PACKAGE_FIELDS
     xls_syntax* parsed=incremental(path,text,previous,NULL,work,0,NULL,NULL);
     return parsed ? parsed : incrementalMultiple(path,text,previous,work);
@@ -446,6 +455,7 @@ xls_syntax* xlsSyntaxTrySignatureFunction(const char* path,xls_text* text,const 
     XL6_CompletionQuery* query,xls_syntax_parse_fn parser,void* user,xls_parse_work* work)
 {
     if(!path || !text || !previous || previous->cursor!=2 || !parser || !work || !emptyQuery(query) || !xl6CompletionTarget(query,path))return NULL;
+    if(!fragmentPair(path,text,previous))return NULL;
     return incremental(path,text,previous,query,work,2,parser,user);
 }
 xls_syntax* xlsSyntaxCaptureSignature(const char* path,xls_text* text,const XL6_AstNode* root,const XL6_CompletionQuery* query,size_t bytes)

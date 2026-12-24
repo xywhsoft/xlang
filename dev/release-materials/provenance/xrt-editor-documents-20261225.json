@@ -1,0 +1,102 @@
+{
+  "scope": "Windows isolated #doc syntax and completion regression. The pinned language service and GUI were rebuilt for the trial compiler. No release switch. Native tests were checked in batches, not in a single clean run.",
+  "sourceSha256": {
+    "ide/src/analysis/syntax.c": "5b35f8aaa3782462a161fb1565b6ac5a2e63e046138099fc2f3ab9a0a5cb6fa2",
+    "ide/tests/analysis_incremental_syntax_test.c": "56bdbeafe8c59e5d47e7fb381952b873ac552e42c08151d121f305c2a7412313",
+    "ide/src/analysis/frontend_entry_cache.c": "bcdb55953bea8ec6afe97a187c3e637a4498d737ca30ad811908da33b3ce3c66",
+    "ide/src/analysis/syntax_preprocess.h": "32bb0750271d7d393121c4bae621684177c5aaf30f033fa4b958b6f7bdacc0e3"
+  },
+  "beforeSourceSha256": {
+    "ide/src/analysis/syntax.c": "19f00a0c6bdeb360911009eb977eb1d56011549e62ba0a81787427a6459602e1",
+    "ide/tests/analysis_incremental_syntax_test.c": "ef2ceda2fb829000b7f82c05c471f3a07db791c7960f0eb933a5fbc014ab941f",
+    "ide/src/analysis/frontend_entry_cache.c": "845dc9d465ce848aba8b0817fb31f372adaae1a5dcb745bd35ca6404de9e4d36"
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "syntax369/full1.err": "1e492a0b04575e901b7c5f61367cf4d8a2a1d5accbedba914d28c88f58bb1392",
+    "syntax369/probe2.py": "0232e2371e89b9f42ce67357d98b9771ff94fb9d1c769821b0b73e4d4fb07a9b",
+    "syntax369/probe2.json": "0a91b56117074d18688f36b964c2623847a154a443709c9bd14be90cdf2c1423",
+    "syntax369/dispatch1/cursor_syntax/result.json": "94b93ed797403063c0a16bc1ab8a2ba075e24dc5f7268d0062bd4b80798ebfd3",
+    "syntax369/dispatch1/completion_import_errors/result.json": "519d51709b6066fcd29fed48e4c781b638645ce41f6a46a03e1fc4d8036896eb",
+    "syntax369/dispatch1/imported_cursor_syntax/result.json": "ff1fca6d96fd6e6d9b051e9a66066aa0a6b71e03559af1566247ba9e5d67a525",
+    "syntax369/dispatch1/signature_help/result.json": "9e980a159050cbad904291becb8d5d322223c81a320281723ef1773606ef6181",
+    "syntax369/dispatch1/namespace_completion/result.json": "34ca5f28bf8401507e287fd7710e3597269d556d93620959c5288859de37ccfa",
+    "syntax369/dispatch1/native_completion/result.json": "108c16f3e3db597654fa7ae13948765b45370530320c5fedda6cbc014cd83f00",
+    "syntax369/dispatch1/editor/report.json": "37cb821f767ca46574d4c51c6aaf23d75cc8a684992c129108bae98d9627bc4c",
+    "syntax369/dispatch.py": "08d214eb7ad69047be0ce3ae6595c5cb9618b0eccee1a8466216cbec003cb019",
+    "syntax369/standalone.log": "2b74414da43e34850a75ca27636efe38ee1c519b24d1eef7df7f3b5c35ebcd5a",
+    "syntax369/gui1/report.json": "a9d099245db1fcf66f4e577b86da6f417e3bc5debdb69c20bd8609d31de50b98",
+    "syntax369/gui1/input_test.log": "49ea0c6458bcbb23b2d3a37e64d82dfc527ca4a555a2055465ab7552ff184373",
+    "syntax369/gui1/editor_view_test.log": "4d508004fb235d83f8364d1001f6fc932c4ff3e918a92f554fea8058b8f57075",
+    "syntax369/gui1/view-cron.log": "ea1378ce0ef09236fdd3cf45aa6eb7b9e07c1f4fb833b9a27c0d6d94618f1f29",
+    "syntax369/gui1/checks/cron/view.png": "db3ed91eea57eb8c7e5f08e3a8b59130010dd47ec899104d559453eaa9503d3c",
+    "syntax369/gui1/view-mail.log": "ea1378ce0ef09236fdd3cf45aa6eb7b9e07c1f4fb833b9a27c0d6d94618f1f29",
+    "syntax369/gui1/checks/mail/view.png": "1d9e2c075bee41d858a7d0588c70f19b43ef0a039ed83ebb3cdf5a27c869ac1c",
+    "syntax369/gui1/gui.log": "70d48004b0222ec154e3ea7135d3b501036f787461ecfffab6ab17eafcdc519a",
+    "syntax369/gui.py": "9e6f3cfe71de2c2174f78d9ca57d377382c3f6295fdce8a0fa6da8a6a7a0d948",
+    "syntax369/dispatch1.log": "9aadc42ca043f61131cadbfe65366dcf44fdfbc909cca81be9d453458f7fff57",
+    "syntax369/dispatch1/gui.log": "82b2b9b2c6331bc9ca5c87efc9dc19953bfb0f5c06c2baf75405209ccc2611ab",
+    "syntax369/resume2.json": "d8e473b831f1c2745c682c4d03081685595d30cad511d2ac60fa17c0249202e4",
+    "syntax369/resume.py": "057f2df51fcf254df668892f137ff78c550870de04fbdbb51ce963838c936ffb",
+    "syntax369/resume2.log": "4c6eb624186ac2f40f710d95c777aa694bb33590e22a81cde00d2c87bc311e71",
+    "syntax369/standard.py": "7205263b531bb9feed12ed019b78bd24ddcd36f9cf5ea42f4457ff9073057a6d",
+    "syntax369/standard1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "syntax369/standard1.err": "b66747d63b1282bcb6db2425ec5ad5fe921fb7ecb893b6af880f75fde280b2dc"
+  },
+  "buildSha256": {
+    "ide/build/Release/xrt25-syntax369/full1/build-result.json": "dda65a583ac42a06f50fe74a0cf063d3df6dd0d7f6a7ff971e2169f8dd2f3178",
+    "ide/build/Release/xrt25-syntax369/standalone/build-result.json": "3998a8b80de4f2017ab4fbc64759c8a8940ce407e9511b496568690737425915",
+    "ide/build/Release/xrt25-syntax369/repo/ide/build/Release/gui-candidate-build-inputs.json": "01fa4055cbc15c210f573d7f2127f1cc56a38cf6ffad73bd5fcadc5c714745d1"
+  },
+  "native": {
+    "tests": 249,
+    "initialPassed": 45,
+    "statusOfFirstCommand": "failed",
+    "resumedPassed": 202,
+    "resumeMinimumTimeout": 300,
+    "standardTimeoutExceeded": [
+      "analysis_ir_persistent_test"
+    ],
+    "irPersistentStandardRetryPassed": false,
+    "originalFaultFixtureTimeouts": [
+      "navigation_cache_test",
+      "navigation_function_reuse_test"
+    ],
+    "rebuiltFixturesPassed": 2,
+    "updatedNavigationTests": {
+      "receipt": "dev/release-materials/provenance/xrt-nav-faults-20261225.json",
+      "sha256": "7069b38a3de104435d3d4b9e73e43f7e304f22ce7a340c0b723e9b94c6ce47e0"
+    },
+    "coreInputs": 1382
+  },
+  "protocol": {
+    "serverSha256": "471b3e3ec851540b6b96d8108cbeb2cdd6b3549ef2fb46b32360c1fa621ca55e",
+    "inputs": 1048,
+    "clientSuites": {
+      "cursor_syntax": 20,
+      "completion_import_errors": 8,
+      "imported_cursor_syntax": 16,
+      "signature_help": 74,
+      "namespace_completion": 19,
+      "native_completion": 19
+    },
+    "installedPackages": 25
+  },
+  "gui": {
+    "inputs": 1428,
+    "objects": 213,
+    "hashes": {
+      "input_test": "dd77a8b6cb89196f50819af024e227bacf782cd9fd32ce573105ba6b086010cc",
+      "editor_view_test": "99926f62e9302a86b071a4c3222373be743631ff4948f899f50f1c78c413eef8",
+      "cron": "db3ed91eea57eb8c7e5f08e3a8b59130010dd47ec899104d559453eaa9503d3c",
+      "mail": "1d9e2c075bee41d858a7d0588c70f19b43ef0a039ed83ebb3cdf5a27c869ac1c",
+      "xge.dll": "171b6e52f3f480d1b96d0b13ba5e9191be7cdc31abbf8bf042ab0a58f2bce6a7",
+      "xlangs.exe": "471b3e3ec851540b6b96d8108cbeb2cdd6b3549ef2fb46b32360c1fa621ca55e",
+      "xlang_ide.exe": "461eab8bd07185d6dce0aeed3cd1e12126ed71e5ec912d6c35b7bdd48f48e0a8",
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "e8e4b8aafa8375ee698d9affb475bc080b8ac54ffbf6caae40a03593cd3e74f5",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "data/commands.json": "3d0055d8671e2ac578afd0134e3321fa61ac3776a0b603c7454ca1aa91038bab"
+    }
+  }
+}

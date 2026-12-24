@@ -113,6 +113,9 @@ static int run(void)
     const char* unicode="\xef\xbb\xbf" "// header😀\r\nfunc edited(int 值) as int\r\n string 文本 = f\"😀={值}\"\r\n bytes raw = b\"a\\0b\"; string empty = \"\"\r\n return 7\r\nend\r\nfunc tail() as int\r\n return 9\r\nend\r\n";
     CHECK(corpus(unicode,"return 7","if true\r\n  string 新值 = \"😀\\0\"\r\n  return 7\r\n end\r\n return 0",1));
     CHECK(corpus("#doc\nfunction documentation\n#end\nfunc edited() as int\n return 7\nend\nfunc tail()\nend\n","return 7","return 8",1));
+    CHECK(corpus("#define RET 7\n#doc\ndesc:\n example\n#end\nfunc edited() as int\n return RET\nend\nfunc tail()\nend\n","return RET","return 8",0));
+    CHECK(corpus("#doc\ndesc:\n example\n#end\nfunc edited() as int\n return 7\nend\nfunc tail()\nend\n","return 7","return __LINE__",0));
+    CHECK(corpus("#doc\ndesc:\n example\n#end\nfunc edited() as int\n return 7\nend\nfunc tail()\nend\n","return 7","#if 1\n return 8\n#end",0));
     CHECK(corpus("func edited<T>(T value) as T\n return value\nend\nfunc tail()\nend\n","return value","auto other = value\n return other",1));
     CHECK(corpus("export \"exported\" func edited(int value) as int\n return value\nend\nfunc tail()\nend\n","return value","auto other = value\n return other",1));
     CHECK(corpus("async func edited() as int\n return 7\nend\nfunc tail()\nend\n","return 7","return 8",1));
