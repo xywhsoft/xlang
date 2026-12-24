@@ -5286,3 +5286,11 @@ XHTTP-Client 的首次试验在计时区内比较场景名称，引入了每批 
 [复用连接](../lib/bindings/xhttp-client/examples/reuse_connection.xl)在一次 TCP 连接上先读后写，核对两次请求和一次复用。[重定向](../lib/bindings/xhttp-client/examples/follow_redirect.xl)跟随相对地址并检查最终正文。[二进制提交](../lib/bindings/xhttp-client/examples/send_binary_methods.xl)分别使用同步 POST、PATCH 和异步 PUT，接收端核对包含零字节的正文。[策略对象](../lib/bindings/xhttp-client/examples/retain_client_policy.xl)读取代理设置，在客户端关闭后继续使用 Cookie 容器和缓存。
 
 [Windows 专项验收](../dev/release-materials/provenance/xrt-client-lessons-20261225.json)核对 4 个范例和 2 项契约测试。源码、自动、静态和动态各通过 6 次 JIT 和 6 次独立运行。41 项工具测试通过。随包的 [HTTP 对端](../lib/bindings/xhttp-client/examples/fixtures/http_peer.xl)按辅助文件计数。XHTTP-Client 共有 17 个独立范例，25 包的完整原生目录共 851 个程序和 12 个辅助文件。Linux 待复验。
+
+## 2026-12-25 Windows 旧包迁移复验
+
+[迁移记录](../dev/release-materials/provenance/xrt-upgrade-847-20261225.json)使用 xlang `5b906acf8` 和 XRT `140bd179` 的 847 个独立范例版本，不含后加的 4 个客户端范例。以 `release/win_x64` 为只读输入，隔离目录从 218 包变为 224 包。退役旧包 13 个，替换同名包 6 个，新增 19 个，迁移 `volc.core`、`volc.phone`、`volc.sts`，其余 196 个包逐一比对摘要。原有 `xge_shape_ex` 依赖 `_xge_native` 2.0.0、ABI 1，目录内为 3.0.0、ABI 2，仍需独立处理。
+
+现用 `xl.dll` 缺少 `xl6ForeignNetDeferViewsV1` 与 `xl6NetRefFromBytesV1`，其 `include/xrt.h` 与构建 24 个原生包的 SDK 摘要也不一致。配套候选宿主匹配 39 个运行时符号和 24 个原生 SDK。不要单独覆盖现用扩展包目录。
+
+配套运行树通过 25 包联合导入、55 个课程程序、4 组 xlang 与 C 配套范例及 6 个 HTTP 应用。另有 4 个 HTTP C 程序通过 JIT，独立程序每个运行 5 次。检查了编译输入、输出和静态库选择。正式运行树未改动。

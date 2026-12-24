@@ -1,0 +1,148 @@
+{
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "xlang": "5b906acf8f293cdde98b26576f60713bfe5781a4",
+  "sourceSha256": {
+    "tools/check_xrt_companions.py": "8a69af438a7480d3c6258f51f7191a65c40d4eccdd6733428045630ad122917d",
+    "tools/stage_xrt_upgrade.py": "9ab2414882982e1a16c3294f8c8283d3f2e570f7e9ff44aa26215cd82e3209ea",
+    "tools/check_xrt_upgrade.py": "ca872548c403dcff3475229c7288280bb143a32e5cca2258ebe454a2905dabb8",
+    "tools/check_xrt_http_apps.py": "e2b99cc31ad3314330fb6b35a3bf5997919474c75e1a3f4d566df4efe119afb6",
+    "tools/check_xrt_http_c.py": "4937f4b4962dddb91e881bbd18382713878299c0c9d077f477dc62b0937f8cdb",
+    "dev/extlibs/portable.lock.json": "32bd4ec060b1d7d130197af5da40d3260879822f9d672d7d0257f4a6d423c869"
+  },
+  "windows": {
+    "toolchain": {
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "15c9bb91f1357d788da331f7a81f1a6e895b3ea07abe258005c1cf41b9678b0b"
+    },
+    "previousRuntime": {
+      "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6",
+      "include/xrt.h": "df3339a5bf2d22c6690ae0e81f95376231586133771f42aaab1f4e61ce11bf0d"
+    },
+    "missingExports": [
+      "xl6ForeignNetDeferViewsV1",
+      "xl6NetRefFromBytesV1"
+    ],
+    "matchedSymbols": 39,
+    "matchedNativeSdks": 24,
+    "upgrade": {
+      "added": [
+        "xcron",
+        "xhttp-client",
+        "xhttp-policy",
+        "ximap",
+        "xjwt",
+        "xllm",
+        "xllm-session",
+        "xmqtt",
+        "xoauth2",
+        "xpop3",
+        "xredis",
+        "xrpc",
+        "xrudp",
+        "xsmtp",
+        "xtp",
+        "xwork",
+        "xws-client",
+        "xws-group",
+        "xws-server"
+      ],
+      "kitSha256": "ad7c8943e9456e70cc7b0e22cdb860ea0d3eee66c6508bc5ed870ff99eb776a5",
+      "lessons": 1805,
+      "migrated": [
+        "volc.core",
+        "volc.phone",
+        "volc.sts"
+      ],
+      "oldTreeSha256": {
+        "examples": "42939d900d56529f53e2bd1ecbc5ddbb7e2bd84636643730173f8dc07c68f746",
+        "extlibs": "93cc0454c45571559aeff3f4bde1a8a3dcc6021ebcf180aa217400d993e657c1"
+      },
+      "original": 218,
+      "replaced": [
+        "xacme",
+        "xhttp",
+        "xhttp-server",
+        "xmail",
+        "xssh",
+        "xws"
+      ],
+      "retired": [
+        "crontab",
+        "mqtt",
+        "redis",
+        "xhttp.body",
+        "xhttp.body_async",
+        "xhttp.body_codec",
+        "xhttp.body_decode",
+        "xhttp.body_file",
+        "xhttp.body_stream",
+        "xhttp.client",
+        "xhttp.form_data",
+        "xhttp.multipart",
+        "xhttp.protocol"
+      ],
+      "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+      "runtimeSha256": "1e2807c2e0b55524e8901e4696c2a7344ad64bcac63bf1ca677b36300493dc1d",
+      "total": 224,
+      "unrelatedDependencyIssues": [
+        {
+          "actual": {
+            "abiVersion": "2",
+            "version": "3.0.0"
+          },
+          "package": "xge_shape_ex",
+          "required": {
+            "abiVersion": "1",
+            "name": "_xge_native",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "preserved": 196,
+    "combined": {
+      "jit": 1,
+      "standalone": 1,
+      "packages": 25,
+      "archives": 24
+    },
+    "lessons": {
+      "selected": 55,
+      "jit": 55,
+      "standalone": 55
+    },
+    "companionPairs": 4,
+    "httpApps": {
+      "jit": 6,
+      "standalone": 6
+    },
+    "httpC": {
+      "jit": 4,
+      "standalone": 20
+    }
+  },
+  "scope": "Isolated Windows migration using the 847-program candidate. The unchanged pre-existing runtime failed the compatibility check. Matched host validated separately. No in-place release installation. The four later XHTTP-Client lessons are excluded.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "client341/full1/kit/report.json": "e8a763eb50484df914404c46a133bcf060adec87f54eb9e3e231c139ecb4801e",
+    "client341/migrate1/stage.log": "0042f4ae8d1ea2d08bcfb5897442f9a34d77ba798e08ccc55f2ea7d9a725e0c4",
+    "client341/migrate1/old.json": "0de4e4ffe7633977080347165f9d47522cc36766b49500ecba7ccc3e25aa7244",
+    "client341/migrate1/old.log": "50e6576716ee1dd93f18c962ed0763e2384a5c8fc84b84cbb2013fcd7c2facc2",
+    "client341/migrate1/matched.log": "7ea20465dc927523a8280e37bcae0b477c6a3d211de20a3c0f0fd482f9431188",
+    "client341/migrate1/upgrade/report.json": "a0679568da22c0aecb977beda3c363e91e390b199cdeff340aa53b692012b1a0",
+    "client341/migration.py": "41fa7da88ffe6dcaa6cd0e000857a31af98891dccb3c5ed01d956a92284ae97e",
+    "client341/migrate1.log": "6aac14685253d2dfc595e7cabf63e6199320df13ae2ed9bb84329dbfcb3bcc33",
+    "client341/migrate1/run/combined.json": "8169176591e304bb49f9979a489842c21836d1ebdccdf61a84813a740e910515",
+    "client341/migrate1/run/host.json": "15d7ef0ba35a435a02ed5efcafb53a3f93f1a0c0b40e0d72784d0c3540d3347c",
+    "client341/migrate1/run/lessons.json": "62885ae0697f5da5896c8231f2ae35114eacf652eb0bc511398144e9777d9cab",
+    "client341/migrate1/run/pairs/results.json": "ddf167e3937b51400b77b5d40181067b9fc6b36bbc89ddf17dd68d6751a5e448",
+    "client341/migrate1/run/http/report.json": "e9ee71271cc597fda5a82fc60685a2407f31e09660ccd78934e1079c7a261ce1",
+    "client341/migrate1/run/http-c/results.json": "aff3e8f18dcfe7adcc681efbaa0980601e96703cdf886a1f6ae6dc697b7d2944"
+  }
+}
