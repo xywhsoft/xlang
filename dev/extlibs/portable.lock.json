@@ -551,7 +551,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "a0faf6fbc81d932d11d52898b919949afe313eea26be5892a2db283098c56568",
+      "sha256": "5bc3b060ecee4d94b90552a0124fd9eb3b12e6bc49c0335e88ad920332caa77c",
       "version": "1.0.0"
     },
     "xhttp": {
@@ -580,7 +580,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "a5b14e5ccbdcb5f146bf63ecf0202441e78776563ee49a3e4d80714a3594721e",
+      "sha256": "40984917b5973fb122ceb25c50436a82a7b71d26799e41395291e26c2a38ef9f",
       "version": "1.0.0"
     },
     "xhttp-download": {
@@ -623,7 +623,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "bc87e77acbbe33c8f9cb879f18d93676b9fd0281141183305b319782720eefd7",
+      "sha256": "f2bb0fe828d47dd300366661aa99ab0e968b2e7cdea19fec519bde3cc32eaeb6",
       "version": "1.0.0"
     },
     "xhttp-server": {
@@ -690,7 +690,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "73a556f7b6374514d39fa34eb0d5848942785783d02b623798d10b604dbf1a80",
+      "sha256": "634e5d3a28172f9484ecc60970d738d4a897e1cabbdb5a6597f58f849873a5f3",
       "version": "1.0.0"
     },
     "xllm": {
@@ -780,7 +780,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "8cdad1314a09684e9f09255ce5346915f2127ff1fda0edd1ba7ccf1274acbbe8",
+      "sha256": "d9efd18a9f0b3bdd00eb3e45f5ff4b15544eb920366eea0360ecc832af3d1467",
       "version": "2.0.0"
     },
     "xpop3": {

@@ -1,0 +1,158 @@
+"""Compare selected XRT bindings against hand-written C in the same standalone image."""
+
+import argparse
+from dataclasses import dataclass
+import json
+import os
+from pathlib import Path
+import subprocess
+
+from check_xhttp_server_bench import measure_installed, summarize
+from check_xrt_package_inputs import BINDINGS, ROOT, digest, read
+from eco_packages import XRT_BINDINGS, digest as tree_hash
+
+
+@dataclass(frozen=True)
+class Case:
+    source: str
+    scenarios: tuple
+    reference: str = "reference"
+    dependencies: tuple = ()
+
+
+HTTP = ("xhttp", "xhttp-policy", "xhttp-client")
+WS = (*HTTP, "xws", "xws-client")
+
+# Scenarios are reviewed together with each program's argument parser. A single
+# scenario uses the original two-argument driver (implementation and count).
+CASES = {
+    "xacme": Case("workload", ("count", "id")),
+    "xcron": Case("workload", ("compile", "match")),
+    "xhttp": Case("query", ("direct", "snapshot"), "query_reference"),
+    "xhttp-client": Case("client_workload", ("open", "stats"), "client_reference", HTTP[:-1]),
+    "xhttp-policy": Case("guard_workload", ("replay", "cache"), "guard_reference", ("xhttp",)),
+    "xhttp-server": Case("retained_workload", ("state", "retain"), "retained_reference", ("xhttp",)),
+    "ximap": Case("wire", ("reply", "buffer"), dependencies=("xmail",)),
+    "xjwt": Case("workload", ("verify", "header")),
+    "xllm": Case("workload", ("text", "message")),
+    "xllm-session": Case("workload", ("state", "configOwner"), dependencies=("xllm",)),
+    "xmail": Case("message", ("inspect", "lookup")),
+    "xmqtt": Case("compat", ("header", "publish"), "compat_reference"),
+    "xoauth2": Case("workload", ("defaults", "client")),
+    "xpop3": Case("wire", ("reply", "buffer"), dependencies=("xmail",)),
+    "xredis": Case("command", ("size", "write")),
+    "xrpc": Case("encode", ("size", "write")),
+    "xrudp": Case("wire", ("decode", "encode")),
+    "xsmtp": Case("wire", ("reply", "buffer"), dependencies=("xmail",)),
+    "xssh": Case("wire", ("read", "buffer")),
+    "xtp": Case("workload", ("table", "decode"), dependencies=("xws", "xrudp")),
+    "xwork": Case("workload", ("snapshot-row", "snapshot-value"), dependencies=(*HTTP, "xllm", "xllm-session")),
+    "xws": Case("close_workload", ("snapshot", "visit"), "payload_reference", (*HTTP, "xws-client")),
+    "xws-client": Case("writer_workload", ("writer",), "writer_reference", WS[:-1]),
+    "xws-group": Case("result_workload", ("callback", "status"), dependencies=WS),
+    "xws-server": Case("route_workload", ("empty", "dispatch"), dependencies=("xhttp", "xhttp-server", "xws")),
+}
+
+
+def selection(names, linkage):
+    if set(CASES) != set(XRT_BINDINGS):
+        raise ValueError("update the XRT benchmark selection")
+    chosen = list(names or CASES)
+    if len(set(chosen)) != len(chosen) or set(chosen) - CASES.keys():
+        raise ValueError("select distinct XRT packages")
+    if linkage not in ("both", "static", "dynamic"):
+        raise ValueError("invalid benchmark linkage")
+    modes = ("static", "dynamic") if linkage == "both" else (linkage,)
+    return [(name, mode) for name in sorted(chosen)
+            for mode in (("resident",) if name == "xacme" else modes)]
+
+
+def toolchain(xl):
+    libraries = ("xlc.dll", "xl.dll") if os.name == "nt" else ("libxlc.so", "libxl.so")
+    return {name: digest(xl.parent / name) for name in (xl.name, *libraries, "include/xrt.h")}
+
+
+def verify_sources(inputs, packages, name, case, source, reference):
+    proof = read(inputs)
+    if not proof["complete"] or proof.get("XLANG_PACKAGE_PATH"):
+        raise ValueError("incomplete or overridden benchmark inputs")
+    files = {Path(row["path"]).resolve(): row["sha256"].lower() for row in proof["files"]}
+    required = {source, reference}
+    required.update(packages / peer / "xlang.package.json" for peer in (*case.dependencies, name))
+    if name == "xacme":
+        required.add(packages / "xacme/upstream/xacme_decl.h")
+    # Include local helper modules and C headers, even when outside this benchmark directory.
+    required.update(path for path in files if path.is_relative_to(ROOT) and path.suffix in (".xl", ".c", ".h"))
+    for path in required:
+        if files.get(path) != digest(path):
+            raise ValueError(f"missing or changed benchmark input: {path}")
+
+
+def verify_pair(folder, image, compiler, mode, pairs, warm):
+    """Recompute results from raw stdout before publishing a summary."""
+    report = read(folder / "report.json")
+    raw = folder / "samples.jsonl"
+    if (report["linkage"] != mode or report["pairs"] != pairs or report["warm"] != warm
+            or report["compilerSha256"] != compiler or report["imageSha256"] != digest(image)
+            or report["inputsSha256"] != digest(folder.parent / "inputs.json")
+            or report["samplesSha256"] != digest(raw)
+            or report["measurements"] != summarize(raw, pairs, warm)):
+        raise ValueError(f"stale benchmark output at {folder}")
+    return report
+
+
+def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None):
+    selected = selection(names, linkage)
+    if (out.is_relative_to(xl.parent) or out.is_relative_to((ROOT / "release").resolve())
+            or out.is_relative_to(BINDINGS.resolve())):
+        raise ValueError("use a fresh benchmark directory outside the SDK and bindings")
+    if pairs < 1 or not 1 <= warm <= 1000:
+        raise ValueError("use positive pairs and 1 to 1000 warm iterations")
+    packages = xl.parent / "extlibs"
+    chain = toolchain(xl)
+    compiler = chain[xl.name]
+    installed = tree_hash(packages)
+    results = {}
+    out.mkdir(parents=True)
+    for name, mode in selected:
+        case = CASES[name]
+        bench = BINDINGS / name / "bench"
+        source = bench / (case.source + ".xl")
+        ref = bench / (case.reference + ".c")
+        work = out / name / mode
+        peers = () if mode == "resident" else (*case.dependencies, name)
+        print(f"Building {name} ({mode})", flush=True)
+        measure_installed(xl, work, name, mode, pairs, warm, source=source, reference=ref,
+                          peers=peers, scenarios=case.scenarios, xhttp_build=xhttp_build)
+        verify_sources(work / "inputs.json", packages, name, case, source, ref)
+        image = work / (name + ("-bench.exe" if os.name == "nt" else "-bench"))
+        cases = {}
+        for scenario in case.scenarios:
+            folder = work / scenario
+            report = verify_pair(folder, image, compiler, mode, pairs, warm)
+            cases[scenario] = dict(reportSha256=digest(folder / "report.json"), measurements=report["measurements"])
+        results.setdefault(name, {})[mode] = dict(
+            sourceSha256=digest(source), referenceSha256=digest(ref), imageSha256=digest(image),
+            inputsSha256=digest(work / "inputs.json"), scenarios=cases)
+    if tree_hash(packages) != installed or toolchain(xl) != chain:
+        raise ValueError("the installed kit changed during benchmarking")
+    result = dict(schema=1, toolchain=chain, extlibsSha256=installed, pairs=pairs, warm=warm,
+                  packages=results, scope="Selected workloads. Cold is the first measured call after setup.")
+    (out / "report.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf8")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--xl", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--package", action="append", choices=sorted(CASES))
+    parser.add_argument("--linkage", choices=("static", "dynamic", "both"), default="both")
+    parser.add_argument("--pairs", type=int, default=5)
+    parser.add_argument("--warm", type=int, default=128)
+    parser.add_argument("--xhttp-build", type=Path)
+    args = parser.parse_args()
+    try:
+        measure(args.xl.resolve(), args.out.resolve(), args.package, args.linkage, args.pairs, args.warm,
+                args.xhttp_build)
+    except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
+        parser.exit(1, f"XRT paired benchmark failed: {error}\n")

@@ -160,11 +160,45 @@ func cold(string mode, NetEngine engine, TlsClientContext trust)
     end
 end
 
+// Standalone paired samples do not need a listener or a TLS context.
+func paired(NetEngine engine, bool native, int warm, string scenario)
+    assert warm > 0 and warm <= 100000
+    assert scenario == "open" or scenario == "stats"
+    bool opening = scenario == "open"
+    auto http = client.HttpClient.open(engine)
+    try
+        for phase in range(2)
+            int count = phase == 0 ? 1 : warm
+            if native then
+                auto sample = opening ? cOpen(engine, uint64(count)) : cStats(http, uint64(count))
+                assert sample.Checksum == (opening ? uint64(count) : uint64(0))
+                println(count, sample.Seconds, sample.Allocations, sample.Reallocations)
+            else
+                auto before = heap()
+                auto start = now()
+                auto checksum = opening ? openLoop(engine, count) : statsLoop(http, count)
+                auto elapsed = now() - start
+                auto after = heap()
+                assert checksum == (opening ? uint64(count) : uint64(0))
+                println(count, elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount)
+            end
+        end
+    finally
+        assert http.drain()
+        http.close()
+    end
+end
+
 func main(...) as int
     auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
     engine.start()
     try
         array args = os.args()
+        if args.length == 4 then
+            assert args[1] == "c" or args[1] == "xlang"
+            paired(engine, args[1] == "c", int(args[2]), string(args[3]))
+            return 0
+        end
         auto trust = lessonClientContext()
         if args.length == 2 then
             cold(string(args[1]), engine, trust)

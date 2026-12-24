@@ -1,5 +1,6 @@
 import "xhttp-policy" as policy
 import xhttp
+from "../../../../test/xrt/paired_sample.xl" import heap, now
 
 extern "xhttpPolicyGuardBenchTicks" @header("guard_reference.h") @no_raise func ticks() as uint64
 extern "xhttpPolicyGuardBenchFrequency" @header("guard_reference.h") @no_raise func frequency() as uint64
@@ -110,7 +111,40 @@ func sample(c_int workload, c_int mode, c_int count, bytes wire, bytes nonce, by
     println("sample", workload, mode, trial, count, elapsed, frequency(), result)
 end
 
+// One side per process. Setup and checksum verification stay outside the timer.
+func paired(array args) as int
+    assert args[1] == "c" or args[1] == "xlang"
+    c_int mode = c_int(args[1] == "c" ? 0 : 1)
+    int warm = int(args[2])
+    assert warm > 0 and warm <= 100000
+    assert args[3] == "replay" or args[3] == "cache"
+    c_int kind = c_int(args[3] == "replay" ? 1 : 4)
+    auto replay = policy.DigestReplay.open()
+    auto source = policy.Cache.open()
+    auto cache = source.readOnly()
+    auto output = Buffer(64)
+    assert output.resize(64)
+    bytes wire = b"offline"
+    bytes nonce = b"local"
+    bytes client = b"sample"
+    for phase in range(2)
+        c_int count = c_int(phase == 0 ? 1 : warm)
+        auto before = heap()
+        auto start = now()
+        auto result = run(kind, mode, count, wire, nonce, client, output, replay, cache, cache)
+        auto elapsed = now() - start
+        auto after = heap()
+        assert result == count
+        println(count, elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount)
+    end
+    cache.close()
+    source.close()
+    replay.close()
+    return 0
+end
+
 func main(...) as int
+    if arg.length == 4 then return paired(arg) end
     assert(arg.length == 2)
     c_int initial = c_int(int(arg[1]))
     assert(initial == 0 or initial == 1)

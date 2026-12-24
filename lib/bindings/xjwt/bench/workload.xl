@@ -1,4 +1,5 @@
 import xjwt
+from "../../../../test/xrt/paired_sample.xl" import heap, now
 
 extern "xjwtBenchTicks" @header("reference.h") @no_raise func ticks() as uint64
 extern "xjwtBenchFrequency" @header("reference.h") @no_raise func frequency() as uint64
@@ -60,7 +61,34 @@ func sample(c_int workload, c_int mode, c_int count, var claims, string token, s
     println("sample", workload, mode, round, count, elapsed, frequency(), result)
 end
 
+// One side per process. Setup and checksum verification stay outside the timer.
+func paired(array args) as int
+    assert args[1] == "c" or args[1] == "xlang"
+    c_int mode = c_int(args[1] == "c" ? 0 : 1)
+    int warm = int(args[2])
+    assert warm > 0 and warm <= 100000
+    assert args[3] == "verify" or args[3] == "header"
+    c_int kind = c_int(args[3] == "verify" ? 1 : 2)
+    var claims = json.parse(`{"sub":"local-benchmark"}`)
+    string token = prepareToken(claims)
+    string pem = ""
+    string secret = "local-xjwt-bench-key"
+    string? kid = "bench"
+    for phase in range(2)
+        c_int count = c_int(phase == 0 ? 1 : warm)
+        auto before = heap()
+        auto start = now()
+        auto result = run(kind, mode, count, claims, token, pem, secret, kid)
+        auto elapsed = now() - start
+        auto after = heap()
+        assert result == (kind == 2 ? 3 : 1) * int(count)
+        println(count, elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount)
+    end
+    return 0
+end
+
 func main(...) as int
+    if arg.length == 4 then return paired(arg) end
     assert(arg.length == 3)
     string pem = file.readText(string(arg[1]))
     c_int initial = c_int(int(arg[2]))

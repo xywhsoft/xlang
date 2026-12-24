@@ -5198,3 +5198,15 @@ python tools/check_xrt_evidence.py --kit kit --abi abi.json --surfaces paths.jso
 [拆分 UTF-8](../lib/bindings/xws/examples/split_utf8.xl)在续帧到达后再解码。[移交缓冲区](../lib/bindings/xws/examples/move_buffers.xl)和[失败后重试](../lib/bindings/xws/examples/retry_buffer.xl)分别验证接管成功后的别名和发送失败后的原数据。[传输观察](../lib/bindings/xws/examples/watch_transport.xl)、[队列排空](../lib/bindings/xws/examples/drain_queue.xl)和[压缩记录](../lib/bindings/xws/examples/compress_records.xl)在本机对端核对帧。回环辅助源码单列。目录测试改用可同时导入的两个包名，验证联合导入及每个文件的角色。
 
 [Windows x64 验收](../dev/release-materials/provenance/xrt-ws-frame-lessons-20261222.json)覆盖 6 个范例、3 个测试和 25 个工具单测，36 次 JIT、36 次独立运行及 4 次共享模块调用和卸载。此批尚待 Linux 复验。14 个 XWS 范例实测触达 53/68 个函数。将先前记录中源码未变的 XTP、XWS 客户端、服务端及组范例计入后共 63 个。另在压缩、Writer 与 TCP/TLS 接管测试中观察到 5 个，合计 68/68，包含库内转调。
+
+## 2026-12-25 统一手写 C 对照
+
+在含全部原生扩展的隔离 SDK 中运行 [性能对照工具](../tools/check_xrt_bench.py)。可重复指定 `--package` 只测部分包。XACME 使用内置实现，其余包默认分别构建静态和动态独立程序。以 `--linkage static` 或 `--linkage dynamic` 选择单一链接方式。每对进程运行同一映像中的两份实现，相邻两对交换启动顺序。首次调用在场景初始化后测量，另记录随后多次调用的均值。报告保留样本范围及中位数。复核会重新计算原始输出，检查编译器、输入与映像摘要。
+
+```powershell
+python tools/check_xrt_bench.py --xl SDK/win_x64/xl.exe --out build/xrt-pairs --pairs 7 --warm 128
+```
+
+[Windows x64 记录](../dev/release-materials/provenance/xrt-paired-samples-20261225.json)包含 25 个包、49 个映像、96 个场景与链接方式组合，共 1,344 次独立进程运行。67 组预热后的每轮分配与重分配中位数和 C 一致，29 组仍有额外分配。测量期间另有虚拟机构建任务，耗时供定位使用。这些是选定工作负载，不能从中推断整个包零开销。
+
+XHTTP-Client 的首次试验在计时区内比较场景名称，引入了每批 2 次分配。将场景选择和输入准备提前后重新运行全部组合。统计读取两边均为 0 次，打开、排空并释放客户端每轮仍多 2 次。XHTTP 的四个查询字段直接读取比 C 多 21 次，遍历独立快照多 120 次。快照和返回文本允许脱离原始容器，使用时应按实际生命周期选择。

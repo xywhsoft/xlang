@@ -78,15 +78,22 @@ def measure_installed(xl, out, workload, mode, pairs, warm, *, source, reference
     packages = xl.parent / "extlibs"
     if "xhttp-server" in peers:
         check_server_adapters(packages, xhttp_build)
+    if mode == "resident":
+        if peers or workload != "xacme":
+            raise ValueError("resident measurement requires XACME without external providers")
+        linkage = ["--inc-path", packages / "xacme/upstream"]
+    else:
+        linkage = ["--native-linkage", mode]
     providers = {name: artifacts(packages / name) for name in peers}
     out.mkdir(parents=True)
     env = dict(os.environ)
     env.pop("XLANG_PACKAGE_PATH", None)
+    env.pop("XLANG_SDK_ROOT", None)
     image = out / (workload + ("-bench.exe" if os.name == "nt" else "-bench"))
     inputs = out / "inputs.json"
     run([xl, "build", source, reference, "--inc-path", source.parent,
          *(arg for name in providers for arg in ("--inc-path", packages / name / "include")),
-         "--native-linkage", mode, "--input-report", inputs, "-o", image], out, env, timeout=360)
+         *linkage, "--input-report", inputs, "-o", image], out, env, timeout=360)
     proof = json.loads(inputs.read_bytes())
     paths = {Path(row["path"]).resolve(): row.get("sha256", "").lower() for row in proof["files"]}
     if not proof["complete"] or proof.get("XLANG_PACKAGE_PATH"):
