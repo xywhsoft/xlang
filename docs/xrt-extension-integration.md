@@ -5188,3 +5188,7 @@ python tools/check_xrt_evidence.py --kit kit --abi abi.json --surfaces paths.jso
 [保存制品](../lib/bindings/xwork/examples/save_tool_artifact.xl)按工具调用编号找回文件内容。[返回图片](../lib/bindings/xwork/examples/return_tool_image.xl)检验会话关闭后保存的图片字节。[只读子任务](../lib/bindings/xwork/examples/read_only_child.xl)、[历史压缩](../lib/bindings/xwork/examples/compact_history.xl)和[恢复策略](../lib/bindings/xwork/examples/limit_recovery.xl)使用本地回调，分别检查父会话、摘要代次和取消行为。已有范例补充事件保活和 MCP 目录查询。
 
 [Windows x64 验收](../dev/release-materials/provenance/xrt-work-result-lessons-20261222.json)包括 7 个范例和 6 个测试，共 52 次 JIT、52 次独立运行和 4 次共享模块调用及卸载。此批尚待 Linux 复验。此批尚待 Linux 复验。Windows 计数版单独执行全部 79 个范例，观察到 192/198 个公开函数。另用 [MCP 标准输入输出测试](../lib/bindings/xwork/test/mcp/stdio.xl)与仓库内的本机进程核对 11 条消息，补足 6 个函数。合计触达 198 个，包含库内转调，不能据此推断所有行为与性能均已验证。
+
+## 2026-12-22 Windows 合包复验至 829 个程序
+
+[合包验收](../dev/release-materials/provenance/xrt-combined-829-20261222.json)固定在 `8b982ef83`，包含邮件会话和 XWORK 目录范例。联合导入 25 个包成功，829 个程序和 10 个配套文件均通过编译检查。829 个程序分别通过 JIT 和独立程序运行，逐项核对预期输出、编译输入与映像摘要。821 个程序同时核对静态库，另 8 个 XACME 程序使用内置实现。结果来自隔离的 Windows x64 目录，后续新增范例另行记录。
