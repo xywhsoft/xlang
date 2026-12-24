@@ -1781,7 +1781,15 @@ static int xl6ParserCompletionToken(XL6_ParseTokenStream* stream,const char* raw
  if (q->offset>size||(q->offset<size&&((unsigned char)text[q->offset]&0xc0)==0x80)) {q->error="cursor offset is outside a UTF-8 scalar boundary";return 0;}
  for (i=0;i<stream->count;++i) {
   token=stream->tokens[i];
-  if (token.kind==XL6_TK_IDENT&&token.startOffset<=q->offset&&q->offset<=token.endOffset) {chosen=i;break;}
+  if (token.startOffset>q->offset||token.endOffset<q->offset) continue;
+  /* A partially typed member can spell a keyword, e.g. crontab.isValid
+   * after deleting "Valid". Only replace it in this cursor query. */
+  if (token.kind==XL6_TK_IDENT ||
+      (i>0 && xl6TokenIsKeyword(token.kind) &&
+       (stream->tokens[i-1].kind==XL6_TK_DOT || stream->tokens[i-1].kind==XL6_TK_SAFE_DOT))) {
+   chosen=i;
+   break;
+  }
  }
  if (chosen==(size_t)-1) {
   for (i=0;i<stream->count;++i) {

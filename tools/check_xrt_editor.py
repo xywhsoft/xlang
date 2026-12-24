@@ -1,0 +1,172 @@
+"""Exercise installed XRT example calls through xlangs and compare them with the IDE catalog."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import sys
+from unittest.mock import patch
+
+from check_xrt_package_inputs import ROOT, digest, member, read
+from eco_packages import XRT_BINDINGS, digest as tree_hash
+
+sys.path.insert(0, str(ROOT / "ide/tools"))
+from check_language_definitions import position
+from check_lsp_automatic_diagnostics import AutomaticClient
+
+
+# Each call has one public declaration. Keep aliases as written in the lesson.
+CASES = {
+    "xacme": ("registry.xl", "xacme.DnsProvider.ProviderId(", "xacme.DnsProvider.ProviderId"),
+    "xcron": ("describe_local.xl", "crontab.isValid(", "xcron.isValid"),
+    "xhttp": ("inspect_set_cookie.xl", "xhttp.parseSetCookie(", "xhttp.parseSetCookie"),
+    "xhttp-client": ("reuse_cached_response.xl", "client.HttpClient.defaults(", "xhttp_client.HttpClient.defaults"),
+    "xhttp-policy": ("choose_retry_delay.xl", "policy.RetryPolicy.statusDefault(", "xhttp_policy.RetryPolicy.statusDefault"),
+    "xhttp-server": ("configure_event_reply.xl", "server.sendComment(", "xhttp_server.sendComment"),
+    "ximap": ("watch_local_mailbox.xl", "imap.mailboxInfoUpdate(", "ximap.mailboxInfoUpdate"),
+    "xjwt": ("require_issuer_and_audience.xl", "xjwt.sign(", "xjwt.sign"),
+    "xllm": ("estimate_text.xl", "model.Llm.estimateTextTokens(", "xllm.Llm.estimateTextTokens"),
+    "xllm-session": ("output_budget.xl", "session.Session.computeOutputReserve(", "xllm_session.Session.computeOutputReserve"),
+    "xmail": ("inspect_multipart.xl", "mail.messageMultipartInfo(", "xmail.messageMultipartInfo"),
+    "xmqtt": ("compat_subscribe.xl", "mqtt.subscribe(", "xmqtt.subscribe"),
+    "xoauth2": ("reuse_transport.xl", "oauth.cleanupPending(", "xoauth2.cleanupPending"),
+    "xpop3": ("capability_line.xl", "pop.Pop3.capability(", "xpop3.Pop3.capability"),
+    "xredis": ("compat_arguments.xl", "redis.encode(", "xredis.encode"),
+    "xrpc": ("methods_lookup.xl", "rpc.Methods.open(", "xrpc.Methods.open"),
+    "xrudp": ("transport_parameters.xl", "r.Handshake.parametersEncode(", "xrudp.Handshake.parametersEncode"),
+    "xsmtp": ("reply_sequence.xl", "smtp.Smtp.replyParserInit(", "xsmtp.Smtp.replyParserInit"),
+    "xssh": ("methods_identity.xl", "s.AuthMethod.hostNameValid(", "xssh.AuthMethod.hostNameValid"),
+    "xtp": ("tls_preferences.xl", "t.Session.tlsPolicyInit(", "xtp.Session.tlsPolicyInit"),
+    "xwork": ("error_names.xl", "work.Work.errorCodeName(", "xwork.Work.errorCodeName"),
+    "xws": ("configure_connection.xl", "ws.ConnectionOptions.defaults(", "xws.ConnectionOptions.defaults"),
+    "xws-client": ("connect_synchronously.xl", "websocket.Client.request(", "xws_client.Client.request"),
+    "xws-group": ("group_lifecycle.xl", "groups.Group.open(", "xws_group.Group.open"),
+    "xws-server": ("configure_server.xl", "websocket.Server.valid(", "xws_server.Server.valid"),
+}
+
+
+def require(test, message):
+    if not test:
+        raise ValueError(message)
+
+
+def location(runtime, package, row, name):
+    prefix = f"release/{runtime.name}/extlibs/{package}/"
+    source = row["source"]
+    require(source.startswith(prefix), f"unexpected catalog path for {name}")
+    target = member(runtime / "extlibs" / package, source[len(prefix):])
+    number = row["sourceLine"] - 1
+    lines = target.read_text("utf8").splitlines()
+    require(0 <= number < len(lines), f"bad source line for {name}")
+    text = lines[number]
+    token = text.index("func " + name + "(") + len("func ")
+    start = position(text, token)
+    start["line"] = number
+    end = dict(start, character=start["character"] + len(name))
+    return dict(uri=target.as_uri(), range=dict(start=start, end=end))
+
+
+def completion(result, word, span, declaration):
+    require(result["available"], f"completion unavailable for {word}")
+    matches = [item for item in result["items"] if item["label"] == word]
+    require(len(matches) == 1, f"ambiguous or absent completion for {word}")
+    item = matches[0]
+    edit = item["textEdit"]
+    require(edit["range"] == span and edit["newText"] == word, f"incorrect replacement for {word}")
+    require(item["data"]["declaration"] == declaration, f"incorrect completion target for {word}")
+    return item["detail"]
+
+
+def probe(client, entry, call, row, target):
+    body = entry.read_text("utf8")
+    word = row["name"].split(".")[-1]
+    offset = body.index(call) + len(call) - 1
+    start = offset - len(word)
+    span = dict(start=position(body, start), end=position(body, offset))
+    document = dict(uri=entry.as_uri())
+
+    def check(version):
+        result = client.call("xlang/check", dict(textDocument=document, version=version))
+        require(result["ok"] and not result["diagnostics"], f"{entry.name}: {result['diagnostics'][:1]}")
+
+    def cursor(method, pos, version=1):
+        return client.call("textDocument/" + method, dict(textDocument=document, version=version, position=pos))
+
+    client.initialize()
+    client.open(entry, body)
+    check(1)
+    require(cursor("definition", span["start"]) == target, f"incorrect definition for {word}")
+    hover = cursor("hover", span["start"])
+    require(hover["range"] == span and word in hover["contents"]["value"], f"incorrect hover for {word}")
+    detail = completion(cursor("completion", span["start"]), word, span, target)
+    help_result = cursor("signatureHelp", position(body, offset + 1))
+    active = help_result["signatures"][help_result["activeSignature"]]
+    require(active["label"].startswith(call) and len(active["parameters"]) == len(row["parameters"]),
+            f"signature mismatch for {word}")
+
+    # Delete the end of the identifier, then apply the language server edit.
+    cut = start + min(2, len(word) - 1)
+    draft = body[:cut] + body[offset:]
+    client.change(entry, draft, 2)
+    prefix = dict(start=span["start"], end=position(draft, cut))
+    result = cursor("completion", prefix["end"], 2)
+    require(completion(result, word, prefix, target) == detail, f"completion changed after edit for {word}")
+    edit = next(item["textEdit"] for item in result["items"] if item["label"] == word)
+    restored = draft[:start] + edit["newText"] + draft[cut:]
+    require(restored == body, f"edit did not restore {word}")
+    client.change(entry, restored, 3)
+    check(3)
+    require(cursor("definition", span["start"], 3) == target, f"stale definition for {word}")
+    return dict(example=entry.name, sourceSha256=digest(entry), catalogId=row["id"], symbol=row["name"],
+                definition=row["source"], line=row["sourceLine"], signature=active["label"], completion=detail)
+
+
+def verify(server, runtime, catalog, out):
+    compiler = runtime / ("xl.exe" if os.name == "nt" else "xl")
+    packages = runtime / "extlibs"
+    require(set(CASES) == set(XRT_BINDINGS), "the XRT example list is incomplete")
+    require(not any(out.is_relative_to(p) for p in (runtime, ROOT / "release", server.parent)),
+            "keep test output outside the runtime")
+    out.mkdir(parents=True)
+
+    def inputs():
+        return dict(server=digest(server), compiler=digest(compiler), packages=tree_hash(packages), catalog=digest(catalog))
+
+    original = inputs()
+    index = read(catalog)
+    rows = {}
+    for item in index["entries"]:
+        if item["category"] == "extension":
+            rows.setdefault((item["module"], item["name"]), []).append(item)
+    cases = {}
+    for package, (filename, call, symbol) in CASES.items():
+        found = rows.get((package, symbol), [])
+        require(len(found) == 1, f"expected one catalog item for {symbol}")
+        row = found[0]
+        target = location(runtime, package, row, symbol.split(".")[-1])
+        work = out / package
+        lessons = work / "示例"
+        shutil.copytree(packages / package / "examples", lessons)
+        with patch.dict(os.environ, XLANG_PACKAGE_PATH=str(packages)):
+            os.environ.pop("XLANG_SDK_ROOT", None)
+            client = AutomaticClient(server, compiler, work)
+        try:
+            cases[package] = probe(client, lessons / filename, call, row, target)
+        finally:
+            error = client.stop()
+            (work / "transcript.json").write_text(json.dumps(client.transcript, ensure_ascii=False), encoding="utf8")
+        require(client.process.returncode == 0 and not error, f"{package}: language server exit {error[:240]}")
+        cases[package]["transcriptSha256"] = digest(work / "transcript.json")
+        print(package, symbol, "passed", flush=True)
+    require(inputs() == original, "server, runtime or catalog changed during validation")
+    result = dict(inputsSha256=original, cases=cases, scope="One call per package, real stdio server. No GUI validation.")
+    (out / "report.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    for key in ("server", "runtime", "catalog", "out"):
+        parser.add_argument("--" + key, required=True, type=Path)
+    args = parser.parse_args()
+    verify(args.server.resolve(), args.runtime.resolve(), args.catalog.resolve(), args.out.resolve())

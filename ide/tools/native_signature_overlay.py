@@ -109,7 +109,13 @@ def parser(frontend: Path, output: Path) -> tuple[Path, Path, dict]:
               '    if(previous!=XL6_TK_DOT && previous!=XL6_TK_SAFE_DOT)return 0;\n'
               '    return ' + conditions + ';\n}\n\n')
     source = source.replace(member, helper + member)
-    source = source.replace(pick,'xlsCursorIdentifier(token.kind,i ? stream->tokens[i-1].kind : XL6_TK_EOF)&&token.startOffset<=q->offset')
+    # A prefix such as crontab.is can be a keyword before the name is complete.
+    # Limit this recovery to the token under the caret. Call parsing still
+    # admits only the contextual member keywords listed in the grammar.
+    source = source.replace(pick, (
+        '(token.kind==XL6_TK_IDENT || (i && xl6TokenIsKeyword(token.kind) && '
+        '(stream->tokens[i-1].kind==XL6_TK_DOT || stream->tokens[i-1].kind==XL6_TK_SAFE_DOT)))'
+        '&&token.startOffset<=q->offset'))
     marker = 'static int xl6ParseSourceInternal('
     assert source.count(marker) == 1
     source = source.replace(marker, '#include "analysis/frontend_signature_parser.inc"\n\n' + marker)

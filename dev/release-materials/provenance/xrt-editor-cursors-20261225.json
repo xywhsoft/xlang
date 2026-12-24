@@ -1,0 +1,162 @@
+{
+  "scope": "Local Windows x64 version comparison only. The 854-program CLI trial predates this change. No runtime installation.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {
+    "src/parser/xl6_parser_api.c": "90a08138955be90dd410d0211b4fca3036dde00ff264eebc4116ae94bb51a73a",
+    "tools/check_completion_query.py": "0073df02df51dcaaf1a1dcf559864760858e888197437e1ac58ec713b0a4de4a",
+    "ide/tools/native_signature_overlay.py": "4bf5327fb7cd77caf0c292d69437c675e06c6601ac020a65193de58208439c80",
+    "tools/check_xrt_editor.py": "5617d8dd4b073c1737f56aabd9946148ea95e78af1f9fecb16d464bf54034cfd",
+    "tools/test_check_xrt_editor.py": "0afad78d4b0028c8417a1466988c131f1a95298fdbf0f9b8730965cdcb144f40"
+  },
+  "beforeSourceSha256": {
+    "src/parser/xl6_parser_api.c": "76cfa65d7e73a9f85776cbabf7840f3e0290e1e2288f84685318e98094db01a3",
+    "tools/check_completion_query.py": "b53edfd63792b506c53403010eb908f169b62231f306fb3914f23dc68b160596",
+    "ide/tools/native_signature_overlay.py": "6948f9aba0afd18b9b2889a341761aedbc5da8370b985f9d5528181187a207c3"
+  },
+  "baseline": {
+    "server": "60662dfcdf64094693e4a46f0fa19000788e1229cbfad8fc2cd8a2aaf1e718e1",
+    "threeCharacterPrefixes": 25,
+    "missingTwoCharacterPrefix": "crontab.is"
+  },
+  "compiler": {
+    "cursorCases": 49,
+    "originalCandidateObservations": 12,
+    "unchangedInvalidSyntax": [
+      "rule.is",
+      "cfg?.in"
+    ],
+    "noStandaloneKeywordCompletion": "return",
+    "checkedPrograms": 854,
+    "checkedHelpers": 12,
+    "combinedImportArchives": 24,
+    "jitAndStandalone": {
+      "combined": "",
+      "cron": "minute=5/15; hour=9-17; day=*; month=*; weekday=1-5",
+      "mail": "parts 2 body bytes 7"
+    }
+  },
+  "languageServer": {
+    "identities": {
+      "server": "7fd4c5e0fb5d9988cabcc3fa0365fca93a4bce93adfbec6b61fb9c02cd360f82",
+      "compiler": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "packages": "1091ed7e9b45b8956c2bc0098aa00deb5611af25edd74c3a81924f137d8cea2d",
+      "catalog": "3d0055d8671e2ac578afd0134e3321fa61ac3776a0b603c7454ca1aa91038bab"
+    },
+    "objects": 139,
+    "inputs": 1047,
+    "suites": {
+      "cursor_syntax": 20,
+      "completion_import_errors": 8,
+      "imported_cursor_syntax": 16,
+      "signature_help": 74,
+      "namespace_completion": 19,
+      "native_completion": 19
+    },
+    "packageProbes": {
+      "xacme": "xacme.DnsProvider.ProviderId",
+      "xcron": "xcron.isValid",
+      "xhttp": "xhttp.parseSetCookie",
+      "xhttp-client": "xhttp_client.HttpClient.defaults",
+      "xhttp-policy": "xhttp_policy.RetryPolicy.statusDefault",
+      "xhttp-server": "xhttp_server.sendComment",
+      "ximap": "ximap.mailboxInfoUpdate",
+      "xjwt": "xjwt.sign",
+      "xllm": "xllm.Llm.estimateTextTokens",
+      "xllm-session": "xllm_session.Session.computeOutputReserve",
+      "xmail": "xmail.messageMultipartInfo",
+      "xmqtt": "xmqtt.subscribe",
+      "xoauth2": "xoauth2.cleanupPending",
+      "xpop3": "xpop3.Pop3.capability",
+      "xredis": "xredis.encode",
+      "xrpc": "xrpc.Methods.open",
+      "xrudp": "xrudp.Handshake.parametersEncode",
+      "xsmtp": "xsmtp.Smtp.replyParserInit",
+      "xssh": "xssh.AuthMethod.hostNameValid",
+      "xtp": "xtp.Session.tlsPolicyInit",
+      "xwork": "xwork.Work.errorCodeName",
+      "xws": "xws.ConnectionOptions.defaults",
+      "xws-client": "xws_client.Client.request",
+      "xws-group": "xws_group.Group.open",
+      "xws-server": "xws_server.Server.valid"
+    },
+    "toolUnitTests": 3
+  },
+  "gui": {
+    "objects": 213,
+    "inputs": 1427,
+    "hashes": {
+      "input_test": "83d80685220b69f4b05912de23c5e259cd0e0a44e0545d4563fd05c7b9bfa6de",
+      "editor_view_test": "7de445ababa79b46a049c53963f6a146ffe35d04164d753ee28ae424a8e7237d",
+      "cron": "829552ac041558c6733700538a98091f61745c0831aeae0ded8dad9e4d4e1481",
+      "mail": "1d9e2c075bee41d858a7d0588c70f19b43ef0a039ed83ebb3cdf5a27c869ac1c",
+      "xge.dll": "171b6e52f3f480d1b96d0b13ba5e9191be7cdc31abbf8bf042ab0a58f2bce6a7",
+      "xlangs.exe": "7fd4c5e0fb5d9988cabcc3fa0365fca93a4bce93adfbec6b61fb9c02cd360f82",
+      "xlang_ide.exe": "ecb8955e62a5fb24f4994908c57abef9243fe42c1eb7dcccedd21a2fa1142879",
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "e8e4b8aafa8375ee698d9affb475bc080b8ac54ffbf6caae40a03593cd3e74f5",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "data/commands.json": "3d0055d8671e2ac578afd0134e3321fa61ac3776a0b603c7454ca1aa91038bab"
+    },
+    "hiddenFramesPerSample": 90,
+    "cLsp": false
+  },
+  "initialNativeRegression": {
+    "unchangedFailures": [
+      "analysis_completion_unit_test",
+      "analysis_cursor_syntax_test",
+      "analysis_multifunction_syntax_test"
+    ],
+    "explanation": "Full native suite stopped on #doc incremental parsing. Reproduced in the unmodified overlay. In a paired selection of 18 related tests, 16 passed and two using the same #doc cursor fixture failed on both builds.",
+    "fullSuitePassed": false
+  },
+  "limitations": [
+    "One call per package. LSP import aliases are covered. CLI --completion-at has no comparable module-alias completion in these checks.",
+    "No Linux or delivery claim."
+  ],
+  "buildSha256": {
+    "ide/build/Release/xrt25-cursor368/standalone/build-result.json": "79e998cffbbd6a67fa8a15e642a9fa72c0680d35d43c3edcfe75c5754102e1ab",
+    "ide/build/Release/xrt25-cursor368/repo/ide/build/Release/gui-candidate-build-inputs.json": "c92158685e7dfee0073d806f900b1b0b04b7a50ae51032244258e751ba3221b6",
+    "ide/build/Release/xrt25-cursor368/server6/build-result.json": "13cd199f6b70601ab5548ef44382bccc632563b1c6e0b9e5741445d0ed237b6c"
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "cursor368/checks3.log": "c823161b67b0b65cfcbf9e7186bbc4cf2f241b2f8cff908d17f5f86bbe2e18f0",
+    "cursor368/candidate/build/test/completion-query-47a26130-e7c1-4014-8750-44e30598b477/evidence.json": "a0f0f58b4e0abd5f469e37959c4cd7e6ec9386fd1439684c36991e2fc16632f2",
+    "cursor368/direct1/checks.json": "3206ebaa598797d5538544029c09482552d908c273ef8a3e50acb09116856aee",
+    "cursor368/compiler.py": "0a639530da2eda2a81cfc8bc95491cea7136d46df66afdc602fccaf4048e3ebf",
+    "cursor368/compiler1.log": "14cb317c0414f6ed7bb7e98dee88bf83121ca306ff79efd8029dfcdd190a4493",
+    "cursor368/compiler1/compiler.rsp": "a3b13848360423f339c56d12189828833e74e949745ababccb6f345c79a52d8b",
+    "cursor368/direct.py": "719264618b782a47c63f0769f00b2649ccaa613c2dcacc9c10806387c6ae1b4c",
+    "cursor368/standalone.log": "df5bf72e0af44f2d91971faa90a118f1532296512f4731f87701b721112ec3d3",
+    "cursor368/dispatch.py": "d6b37195bd6a6840aa8dad4d833fef166daa68b70a2b1171c738dc8bb2f56852",
+    "lsp367/verify1/xcron/transcript.json": "f0f295b1815bb6fd255274acaaa22fee0bad11d1fe7f062631725f6dfe533a9e",
+    "lsp367/verify2/report.json": "d2195ee72f370f16a29439beeddeeeb88b95693b4192c41135da2312be97ae18",
+    "cursor368/dispatch1/cursor_syntax/result.json": "92158c783deb40411569204375eedb5242932192464d89ff08ca686cc662503b",
+    "cursor368/dispatch1/completion_import_errors/result.json": "34d2a06d734784ed009b315abf6b3ffd7a294b0c806e7c3d1110bccb678b6065",
+    "cursor368/dispatch1/imported_cursor_syntax/result.json": "8a000a10a23a8842e108afdc0a9390c9f25976993848f1526e79879e71826dca",
+    "cursor368/dispatch1/signature_help/result.json": "cbbb1e3fcff3f846ab29523cf1fab9c60691c232d48664f1e7e5da76498a765f",
+    "cursor368/dispatch1/namespace_completion/result.json": "36e49b24fc430a3b0606ef23c7d444975ba1c16d12b1145724a2a36bd5bcc61d",
+    "cursor368/dispatch1/native_completion/result.json": "5f8eed6adecc40bd1308d66270ece1715c511c8de73f41805e60fc4f2b4c10ea",
+    "cursor368/dispatch1/editor/report.json": "945bcf5b6a50f687e3cbca0805d6fa30ccddb67bc7357ddcb98bcb7f1953feb0",
+    "cursor368/examples1/report.json": "7d5dff7f8e4a2208fc771870c6982c9b74233b271c16c7cc006fa0e2066451a5",
+    "cursor368/combined.py": "b02ee5001161fc1a788b195f7656bf31c34125ed1a0282e92beb67bad902ec70",
+    "cursor368/combine1/report.json": "92412d36e39b37c8b2ec7067dce52417c610b3e4f61e3c142f7738f44d8ab31d",
+    "lsp367/unit1.log": "30364e2504ee04e69a65687ea4079544962ac2f8fee56301387809f1182e8123",
+    "cursor368/gui1/report.json": "76b09a125f37118c98a5df1875dd888e4e67f0c3e4a889ce0162c6e90aaadbf1",
+    "cursor368/gui1/input_test.log": "49ea0c6458bcbb23b2d3a37e64d82dfc527ca4a555a2055465ab7552ff184373",
+    "cursor368/gui1/editor_view_test.log": "4d508004fb235d83f8364d1001f6fc932c4ff3e918a92f554fea8058b8f57075",
+    "cursor368/gui1/view-cron.log": "ea1378ce0ef09236fdd3cf45aa6eb7b9e07c1f4fb833b9a27c0d6d94618f1f29",
+    "cursor368/gui1/checks/cron/view.png": "829552ac041558c6733700538a98091f61745c0831aeae0ded8dad9e4d4e1481",
+    "cursor368/gui1/view-mail.log": "ea1378ce0ef09236fdd3cf45aa6eb7b9e07c1f4fb833b9a27c0d6d94618f1f29",
+    "cursor368/gui1/checks/mail/view.png": "1d9e2c075bee41d858a7d0588c70f19b43ef0a039ed83ebb3cdf5a27c869ac1c",
+    "cursor368/gui1/gui.log": "4266792456037f483a68368ab00828a224942a3e36c11fe075af2e7b7d54cea9",
+    "cursor368/gui.py": "7fb5f5edfd8cdba0e7315238f7e6a208a3a6a6ef763c1e606c2f641b01fa3e60",
+    "cursor368/dispatch1.log": "7e4a6a21079db91683585790f2e0d4ecfcfb4a97d7f9c01a8b944bd296fca3e6",
+    "cursor368/dispatch1/gui.log": "f0397aece3d25ca6a1abba3171a120fa77d6b722cdf694a2e1a9bbd4569da95f",
+    "cursor368/control.json": "92046c32ff3b71985171081f4d47e5f6c4a34b8a9c2d63fe2687f48713f1d034",
+    "cursor368/paired2.json": "1ea3368ed9f2e20f79accf91e9ccd5436f20529778789904a2781a7d8075be3e",
+    "cursor368/control.py": "c99a5a083754914e26a56d2238bb46e8e321d9107f58e116dceb70778b896b21",
+    "cursor368/paired.py": "2512df413ea7b8d9b4eea800700f9fec7cfbbb354119ed3017d7a53bfc93f34f",
+    "cursor368/server6.err": "3288341d71dadba950456f7d97922a7d18c2e1a462656ba10832572b7ee647c2"
+  }
+}

@@ -1,0 +1,51 @@
+import tempfile
+from pathlib import Path
+import unittest
+
+from check_xrt_editor import CASES, completion, location
+from eco_packages import XRT_BINDINGS
+
+
+class EditorTests(unittest.TestCase):
+    def test_each_package_has_a_real_member_prefix(self):
+        self.assertEqual(CASES.keys(), set(XRT_BINDINGS))
+        for name, (source, call, symbol) in CASES.items():
+            self.assertTrue(source.endswith(".xl"))
+            self.assertEqual(call.split(".", 1)[1], symbol.split(".", 1)[1] + "(", name)
+        self.assertEqual(CASES["xcron"][1], "crontab.isValid(")
+
+    def test_catalog_coordinates_use_utf16_and_cannot_escape_package(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "win_x64"
+            source = root / "extlibs/one/demo.xl"
+            source.parent.mkdir(parents=True)
+            source.write_text('// hello\nextern "🌏" func field() as int\n', "utf8")
+            row = dict(source="release/win_x64/extlibs/one/demo.xl", sourceLine=2)
+            result = location(root, "one", row, "field")
+            self.assertEqual(result["uri"], source.as_uri())
+            self.assertEqual(result["range"]["start"], dict(line=1, character=17))
+            self.assertEqual(result["range"]["end"]["character"], 22)
+            for path in ("other/demo.xl", "one/../one/demo.xl"):
+                with self.assertRaises(ValueError):
+                    location(root, "one", dict(row, source="release/win_x64/extlibs/" + path), "field")
+            with self.assertRaises(ValueError):
+                location(root, "one", dict(row, sourceLine=0), "field")
+
+    def test_completion_must_have_correct_span_and_declaration(self):
+        span = dict(start=5, end=7)
+        declaration = dict(uri="file:///declaration.xl")
+        item = dict(label="isValid", textEdit=dict(newText="isValid", range=span), detail="test",
+                    data=dict(declaration=declaration))
+        response = dict(available=True, items=[item])
+        self.assertEqual(completion(response, "isValid", span, declaration), "test")
+        for bad in (dict(response, available=False), dict(response, items=[]), dict(response, items=[item, item])):
+            with self.assertRaises(ValueError):
+                completion(bad, "isValid", span, declaration)
+        with self.assertRaisesRegex(ValueError, "replacement"):
+            completion(response, "isValid", dict(start=5, end=8), declaration)
+        with self.assertRaisesRegex(ValueError, "target"):
+            completion(response, "isValid", span, dict(uri="file:///old.xl"))
+
+
+if __name__ == "__main__":
+    unittest.main()

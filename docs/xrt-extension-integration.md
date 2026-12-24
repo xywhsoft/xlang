@@ -5489,3 +5489,19 @@ python tools/check_xrt_calls.py run --contracts --stage $instrumented --xrt $xrt
 python tools/check_xrt_workloads.py run --stage $instrumented --out $suites --timeout 900
 python tools/check_xrt_workloads.py join --stage $instrumented --kit $kit --abi $abi --surfaces $paths --calls $hits --contracts $contracts --suites $suites --out $union --timeout 900
 ```
+
+## 2026-12-25 扩展包的编辑器补全
+
+在 XCRON 的 `describe_local.xl` 中把 `crontab.isValid` 删到 `crontab.is`，旧服务把 `is` 当作关键字，无法补全。现在仅在光标查询时识别 `.` 和 `?.` 后面的关键字前缀。选择 `isValid` 恰好替换两个字符。普通代码的语法与错误诊断保持原样。
+
+[Windows 编辑器核验](../dev/release-materials/provenance/xrt-editor-cursors-20261225.json)从每个包各取一个范例，通过实际语言服务核对诊断、悬停、定义跳转、签名、原名及两字符前缀的补全，再应用编辑并复查定义。25 个包、6 组 156 项语言服务测试和 49 项编译器光标测试通过。编译器用例覆盖对象成员，导入别名补全由语言服务验证。命令行 `--completion-at` 仍不能单独补全这类模块别名。
+
+候选编译器检查了 854 个程序和 12 个辅助文件。25 包合并导入、定时规则和邮件分段范例的 JIT 与独立程序输出一致。配套 IDE 通过 C 和 xlang 输入、删除、撤销、中文输入法及焦点测试，在隐藏窗口中分别打开两个范例。为比较版本并保护现有安装，使用独立候选目录，沿用根运行包的 XGE 库和匹配的 SDK。此前的命令行压缩包保持不变。
+
+原生全套测试在 `#doc` 多函数增量解析时中止。还原旧版解析器适配代码也能复现。另有两项光标相关测试在新旧版本均因文档块失败，单独处理。
+
+使用对应版本的语言服务、含 25 包的完整候选目录及其命令目录复验，输出路径应为运行目录外的新目录。
+
+```powershell
+python tools/check_xrt_editor.py --server $server --runtime $runtime --catalog $catalog --out $evidence
+```

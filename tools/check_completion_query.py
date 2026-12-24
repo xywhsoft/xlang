@@ -75,6 +75,16 @@ def main():
   nullable='class Box\n int value = 3\nend\n'
   p=put('nullable.xl',nullable+'func test(Box? box) as int\n auto result = box?.\n return 0\nend\n');q=query('safe-nullable-members',p,'result = box?.');assert named(q,'value')
   p=put('nullable-dot.xl',nullable+'func test(Box? box) as int\n auto result = box.\n return 0\nend\n');query('nullable-needs-narrowing',p,'result = box.',available=False)
+  # A prefix that happens to be a keyword still belongs to the member.
+  p=put('keyword-member.xl','class Rule\n bool isValid = true\nend\nfunc test(Rule rule) as bool\n return rule.is\nend\n')
+  q=query('keyword-member',p,'rule.is')
+  assert q['prefix']=='is' and named(q,'isValid') and q['replacementRange']['endOffset']-q['replacementRange']['startOffset']==2
+  run('keyword-is-not-a-name',[exe,'check',p,'--json'],1)
+  p=put('keyword-safe.xl','class Settings\n int inputCount = 0\nend\nfunc test(Settings? cfg) as int\n auto value = cfg?.in\n return 0\nend\n')
+  q=query('keyword-safe',p,'cfg?.in')
+  assert q['prefix']=='in' and named(q,'inputCount')
+  p=put('keyword-alone.xl','func test() as int\n return 0\nend\n')
+  query('standalone-keyword',p,'return',available=False)
   p=put('flow.xl',nullable+'func test(Box? box) as int\n if box != null\n  auto result = box.\n end\n return 0\nend\n');q=query('flow-narrowed-members',p,'result = box.');assert named(q,'value')
   p=put('unsupported.xl','func test() as int\n string text = "ready"\n auto result = text.\n return 0\nend\n');query('unsupported-receiver',p,'result = text.',available=False)
   p=put('invalid-receiver.xl','func test() as int\n auto result = missing.\n return 0\nend\n');query('undeclared-receiver',p,'result = missing.',available=False)
