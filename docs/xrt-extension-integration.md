@@ -10,7 +10,7 @@
 
 [双平台分配对照](#2026-12-25-linux-与-windows-的-104-组分配对照)覆盖所有包的 104 组热调用。两端均有 73 组与手写 C 的分配计数相同，31 组仍有额外分配。
 
-[Windows 本机 IDE 试用](#2026-12-25-windows-x64-本机-ide-试用)包含配套编译器、语言服务和 25 个可编辑范例。每包各有一个范例通过 IDE 的编译运行检查。另可[离线查阅范例与接口](#2026-12-25-离线范例和接口手册)，也可在独立目录[试用含 854 个范例的 Windows x64 命令行包](#2026-12-25-windows-x64-邮件分段试用包)。当前仍在验证 Windows 和 Linux 组合运行、生命周期、性能和旧包升级。正式运行包尚未切换。以下分批记录保留各自的版本、范围和结论。
+[Windows 本机 IDE 试用](#2026-12-25-windows-x64-本机-ide-试用)包含配套编译器、语言服务和 25 个可编辑范例。每包各有一个范例通过 IDE 的编译运行检查。另可[离线查阅范例与接口](#2026-12-25-离线范例和接口手册)，也可在独立目录[试用含 854 个范例的 Windows x64 命令行包](#2026-12-25-windows-x64-命令行试用包第二版)。当前仍在验证 Windows 和 Linux 组合运行、生命周期、性能和旧包升级。正式运行包尚未切换。以下分批记录保留各自的版本、范围和结论。
 
 ## 上游基线
 
@@ -5562,3 +5562,18 @@ XHTTP、XHTTP-Policy 和 XHTTP-Client 的三个静态库、三个动态库与 Li
 python tools/check_xrt_editor.py --runtime $runtime --server "$runtime/xlangs.exe" --catalog "$runtime/data/commands.json" --out $editorOut
 python tools/check_xrt_desktop.py --runtime $runtime --out $desktopOut
 ```
+
+## 2026-12-25 Windows x64 命令行试用包第二版
+
+[本机试用包记录](../dev/release-materials/provenance/xrt-trial-854-r2-20261225.json)的 `archive` 指向 `xlang-xrt25-windows-x64-854-r2.zip`。解压到新的可写目录，在 `xl.exe` 所在目录打开 PowerShell。打开同目录的 `xrt25-854.html` 可离线查阅 25 个包的范例和接口。
+
+```powershell
+.\xl.exe run extlibs/xhttp-policy/examples/public_suffix.xl
+.\xl.exe run extlibs/xmail/examples/inspect_multipart.xl
+```
+
+第一条验证 CookieJar 的公共后缀回调，输出 `public suffix rejected`。第二条读取 MIME 邮件，输出 `parts 2 body bytes 7`。
+
+逐项比对了压缩包与解压后的 1,932 个文件。与首版相比，1,929 个文件内容一致，替换编译器和说明，增加离线手册。编译器与本机 IDE 试用目录配套，修复了 `rule.is` 和 `cfg?.in` 的对象成员补全。该压缩包仅含命令行工具及配套材料。
+
+在带中文和空格的解压路径中运行 8 个范例，逐个核对输出。另以单个程序导入 25 个包，核对 24 个静态库和内置的 XACME，JIT 和独立程序均输出 `xrt import check`。两项对象成员补全查询均通过。另行复核上游版本和 214 项 XRT 工具测试。

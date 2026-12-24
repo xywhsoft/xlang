@@ -1,0 +1,64 @@
+{
+  "scope": "Windows x64 portable CLI trial 2, clean extraction with Unicode and spaces. No change to the installed release.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {},
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "desktop370/portable.py": "72ea58382589a15db6973c9795a67fb92679e57f975a5a60c56c81c9de9d06d1",
+    "desktop370/cli2.log": "82c6c586707d404d96e0181d41b12d45737cba078f2cb056e421ef819b361038",
+    "desktop370/cli2/receipt.json": "2c72b3689bef9ef6644d16187176e9e5bd12afa4de89915172fe90cf23b8e00b",
+    "desktop370/cli2/inputs.json": "0f7dae0bb6edc69f6052cd78771d9550b21cf895be262f7ce1a5658bc8590f1d",
+    "desktop370/cli2/xlang-xrt25-windows-x64-854-r2.zip": "abaf77fd94be8ff8f4ad84fac9ececd8a54431c1857187abd48dc10d887eb02f",
+    "desktop370/cli2/probe/combined/inputs.json": "c6f4886da4011719b8cb5331c2fe61b702bdcf65853569a8bae1e34022e407f6",
+    "desktop370/cli2/probe/combined/jit.out": "26b51d40ac170827430a7be0e28fd35b0c58f355730c66761fe5fa949cf9012a",
+    "desktop370/cli2/probe/combined/aot.out": "26b51d40ac170827430a7be0e28fd35b0c58f355730c66761fe5fa949cf9012a",
+    "desktop370/cli2/probe/keyword-member.json": "e65af528b03316566fc76284edf87ce562ff731d1e83f269b4cb7175cdd3e104",
+    "desktop370/cli2/probe/keyword-safe.json": "5b139e3a436f30725e52d127c458cc6b8a943d359bca081ead9653e116c1bf93",
+    "desktop370/final-checks/tools2.log": "8c0b5dc6884abdca4aeef6d36d4c38287cdf738c5cf920e5484b535e0bbcefa3",
+    "desktop370/final-checks/snapshot.log": "115668194306f346d924026e0468b20dc37dc05d6b00db88db22a666395c16be"
+  },
+  "archive": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desktop370/cli2/xlang-xrt25-windows-x64-854-r2.zip",
+  "sha256": "abaf77fd94be8ff8f4ad84fac9ececd8a54431c1857187abd48dc10d887eb02f",
+  "bytes": 39085457,
+  "entries": 1932,
+  "fromFirstTrial": {
+    "unchanged": 1929,
+    "replaced": [
+      "README.md",
+      "xlc.dll"
+    ],
+    "added": [
+      "xrt25-854.html"
+    ]
+  },
+  "sdk": {
+    "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+    "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+    "xlc.dll": "e8e4b8aafa8375ee698d9affb475bc080b8ac54ffbf6caae40a03593cd3e74f5",
+    "xrt25-854.html": "472312e9e32ee2a6816402bd9adb26750ec451ec96e139e81a68dd9fd6a7f896"
+  },
+  "runs": {
+    "xmail/examples/inspect_message.xl": "headers 2 tag bytes 6 body bytes 4",
+    "xmail/examples/inspect_multipart.xl": "parts 2 body bytes 7",
+    "xhttp-client/examples/reuse_connection.xl": "requests 2 opened 1 reused 1",
+    "xwork/examples/process_limits.xl": "512 4096 65536",
+    "xhttp-client/examples/pause_sse.xl": "resumed 2",
+    "xhttp-client/examples/reconnect_sse.xl": "reconnects 1 status 204",
+    "xhttp-policy/examples/public_suffix.xl": "public suffix rejected",
+    "xcron/examples/describe_local.xl": "minute=5/15; hour=9-17; day=*; month=*; weekday=1-5"
+  },
+  "combined": {
+    "importCount": 25,
+    "staticArchives": 24,
+    "resident": [
+      "xacme"
+    ],
+    "jitAndStandaloneOutput": "xrt import check",
+    "binarySha256": "5145490b47f9016f7bd3cc5ced9385b02a88188e598d4a74a442b3571d8aeecb"
+  },
+  "cursor": {
+    "rule.is": "isValid",
+    "cfg?.in": "inputCount"
+  },
+  "toolTests": 214
+}
