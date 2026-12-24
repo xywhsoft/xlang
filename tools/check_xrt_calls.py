@@ -125,31 +125,56 @@ def example_groups(packages, products, names):
     return groups
 
 
-CONTRACT_PACKAGES = frozenset({"xhttp", "xhttp-client", "xws"})
+def contract_suites():
+    """Share the expected output with the per-package test runners."""
+    import check_xhttp_client
+    import check_xhttp_policy as policy
+    import check_xhttp_server
+    import check_xhttp_url
+    import check_xmqtt_wire as mqtt
+    import check_xredis
+    import check_xrudp
+    import check_xssh
+    import check_xws
+    import check_xws_client
+
+    wire = {}
+    for cases in (mqtt.CASES, mqtt.PROPERTY_CASES, mqtt.COMPAT_CASES, mqtt.CODEC_CASES,
+                  mqtt.NEGOTIATION_CASES, mqtt.SESSION_CASES, mqtt.IMAGE_CASES, mqtt.JOURNAL_CASES):
+        if wire.keys() & cases.keys():
+            raise ValueError("duplicate MQTT test name")
+        wire.update(cases)
+    policy_tests = {src.stem: expected for src, peers, expected in policy.policy_cases(policy.PACKAGE).values()
+                    if not peers and src.parent == policy.PACKAGE / "test"}
+    return {"xhttp": check_xhttp_url.contract_cases(),
+            "xhttp-policy": policy_tests,
+            "xhttp-client": check_xhttp_client.CONTRACTS,
+            "xhttp-server": check_xhttp_server.CONTRACTS,
+            "xmqtt": wire, "xredis": check_xredis.CONTRACTS, "xrudp": check_xrudp.CONTRACTS,
+            "xssh": check_xssh.CONTRACTS, "xws": check_xws.FRAME_CONTRACTS,
+            "xws-client": check_xws_client.CONTRACTS}
 
 
 def contract_groups(names):
-    """Use the regular test oracles and run only cases with no extra peer inputs."""
-    from check_xhttp_client import CONTRACTS
-    from check_xhttp_url import contract_cases
-    from check_xws import FRAME_CONTRACTS
-
-    suites = {"xhttp": contract_cases(), "xhttp-client": CONTRACTS, "xws": FRAME_CONTRACTS}
+    """Select self-contained and local loopback tests without extra C peers."""
+    suites = contract_suites()
     groups = {}
-    for name in names:
-        if name not in suites or not suites[name]:
-            raise ValueError(f"no contract suite for {name}")
+    for name in sorted(names or suites):
+        if name in groups or not suites.get(name):
+            raise ValueError(f"unknown or repeated contract suite: {name}")
         groups[name] = [(member(BINDINGS / name / "test", stem + ".xl"), expected)
                         for stem, expected in suites[name].items()]
     return groups
 
 
 def workloads(packages, products, names, contracts):
-    available = CONTRACT_PACKAGES if contracts else set(XRT_BINDINGS) - {"xacme"}
+    if contracts:
+        return contract_groups(names)
+    available = set(XRT_BINDINGS) - {"xacme"}
     chosen = sorted(names or available)
     if len(set(chosen)) != len(chosen) or not set(chosen) <= available:
         raise ValueError("select distinct packages available for the chosen workload")
-    return contract_groups(chosen) if contracts else example_groups(packages, products, chosen)
+    return example_groups(packages, products, chosen)
 
 
 def run_group(xl, name, lessons, stage, out, notes, timeout):
@@ -251,7 +276,7 @@ if __name__ == "__main__":
     build.add_argument("--xl", required=True, type=Path)
     build.add_argument("--static-clang", type=Path)
     run.add_argument("--contracts", action="store_true",
-                     help="count isolated xhttp, xhttp-client and xws tests separately in contracts.json")
+                     help="count supported package tests separately in contracts.json")
     run.add_argument("--stage", required=True, type=Path)
     run.add_argument("--package", dest="names", action="append", choices=sorted(set(XRT_BINDINGS) - {"xacme"}))
     run.add_argument("--jobs", type=int, default=2)

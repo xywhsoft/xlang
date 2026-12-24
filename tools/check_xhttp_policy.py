@@ -68,18 +68,8 @@ def artifacts(package):
     return choice
 
 
-def check(xl, out, timeout):
-    out.mkdir(parents=True)
-    env = dict(os.environ)
-    env.pop("XLANG_PACKAGE_PATH", None)
-    execute = partial(run, timeout=timeout)
-    peer = xl.parent / "extlibs/xhttp"
-    package = xl.parent / "extlibs/xhttp-policy"
-    policy_artifacts = artifacts(package)
-    peer_artifacts = artifacts(peer)
-    images = [policy_artifacts["dynamic"], peer_artifacts["dynamic"]]
-    image_names = {file.name.lower() for file in images}
-    cases = {
+def policy_cases(package):
+    return {
         "custom-cache": (PACKAGE / "test/custom_cache_contract.xl", [],
                          "xhttp-policy custom cache replies, versions and scope passed"),
         "custom-cache-failures": (PACKAGE / "test/custom_cache_failures.xl", [],
@@ -157,6 +147,20 @@ def check(xl, out, timeout):
         "binding": (PACKAGE / "test/native_binding_contract.xl", [PACKAGE / "test/native_binding_peer.c"],
                     "xhttp-policy rejects mismatched ABI and dependency addresses"),
     }
+
+
+def check(xl, out, timeout):
+    out.mkdir(parents=True)
+    env = dict(os.environ)
+    env.pop("XLANG_PACKAGE_PATH", None)
+    execute = partial(run, timeout=timeout)
+    peer = xl.parent / "extlibs/xhttp"
+    package = xl.parent / "extlibs/xhttp-policy"
+    policy_artifacts = artifacts(package)
+    peer_artifacts = artifacts(peer)
+    images = [policy_artifacts["dynamic"], peer_artifacts["dynamic"]]
+    image_names = {file.name.lower() for file in images}
+    cases = policy_cases(package)
     report = {
         "compiler": execute([xl, "--version"], out, env),
         "toolchainSha256": {xl.name: sha256(xl), **{

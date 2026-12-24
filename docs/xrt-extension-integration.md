@@ -6,7 +6,7 @@
 
 [Windows 接口核对](../dev/release-materials/provenance/xrt-abi-paths-20261225.json)按产品计入 3,334 个函数声明，其中 3,278 项有静态调用或引用路径，9 项采用等价实现，4 项跨包共用，43 项由宿主内置。该统计包括共用声明，不能用作运行覆盖率。后续增加了 [XMAIL 报文位置查询](../dev/release-materials/provenance/xrt-mail-message-info-20261225.json)，[XHTTP-Client 新增 4 个本机范例](../dev/release-materials/provenance/xrt-client-lessons-20261225.json)。[客户端计量复核](../dev/release-materials/provenance/xrt-client-cold-20261225.json)仍测得每次创建多 2 次分配。
 
-[Windows 全量运行](../dev/release-materials/provenance/xrt-samples-854-20261225.json)通过 854 个范例的 JIT 与独立运行。[动态调用记录](../dev/release-materials/provenance/xrt-contract-calls-20261225.json)包含范例、103 项契约测试与 XWORK 本机 MCP 专项，合计观察到 2,914 项函数声明。
+[Windows 全量运行](../dev/release-materials/provenance/xrt-samples-854-20261225.json)通过 854 个范例的 JIT 与独立运行。[动态调用记录](../dev/release-materials/provenance/xrt-contract-suites-20261225.json)包含范例、626 项契约测试与 XWORK 本机 MCP 专项，合计观察到 3,204 项函数声明。
 
 可以[离线查阅范例与接口](#2026-12-25-离线范例和接口手册)，也可在独立目录[试用含 854 个范例的 Windows x64 命令行包](#2026-12-25-windows-x64-邮件分段试用包)。当前仍在验证 Windows 和 Linux 组合运行、生命周期、性能和旧包升级。正式运行包尚未切换。以下分批记录保留各自的版本、范围和结论。
 
@@ -5443,3 +5443,15 @@ python tools/xrt_example_browser.py --stage $checked --catalog $commands --platf
 [Windows 验收](../dev/release-materials/provenance/xrt-http-wire-20261225.json)覆盖等待 100 Continue 超时后主动发送、协议升级时未消耗输入的所有权、同名尾字段追加与替换，以及正常响应的错误码。把现有 SSE、Retry-After 故障回滚和认证回环测试纳入统一入口。五项程序在源码、自动、静态、动态模式各通过 JIT 和独立运行，共 20 + 20 次。
 
 80 项 XHTTP 动态测试观察到 707 个声明，与同版范例合并后为 719/719。计数包括库内调用，未逐分支验证。此次只修改测试、核验工具和源码包锁定记录。
+
+## 2026-12-25 十个包的动态契约测试
+
+[计数和复验记录](../dev/release-materials/provenance/xrt-contract-suites-20261225.json)把契约测试从 3 个包扩到 10 个包。统一入口复用各包原有的期望输出，按程序核对源码、实际输出和原生计数文件。XHTTP 的新 80 项替代原有 77 项，沿用 XHTTP-Client 21 项与 XWS 5 项，新增 XHTTP-Policy 20 项、XHTTP-Server 43 项、XMQTT 18 项、XRedis 83 项、XRUDP 84 项、XSSH 265 项。工具测试通过 111 项。
+
+Windows 同一组动态库中，846 个范例观察到 2,654 个声明，626 项契约测试新增 544 个，XWORK MCP 再增 6 个。按产品去重合计 3,204 个，包括 XHTTP 的 719 个和 XSSH 的 586 个。另有 85 个计数为零、45 个没有独立计数器。调用计数含内部调用，不表示每个入口的正常与故障路径都已验证。认证和传输专项另计。
+
+```powershell
+python tools/check_xrt_calls.py run --contracts --stage $instrumented --xrt $xrt --out $contracts
+```
+
+可用 `--package xrudp` 限定到单包，默认使用全部已登记的契约组。测试单独生成 `contracts.json`，保留范例统计的独立口径。

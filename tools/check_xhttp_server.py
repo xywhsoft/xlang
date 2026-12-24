@@ -101,6 +101,57 @@ def check_server_adapters(root, xhttp_build=None):
             raise ValueError(f"stale {path.as_posix()} in the candidate, restage {path.parts[0]} from this checkout")
 
 
+CONTRACTS = {
+    "address_contract": "xhttp-server IPv4 and IPv6 listener and connection values survive shutdown",
+    "connection_control_contract": "xhttp-server endpoint scopes, off-worker resume, close and abort passed",
+    "service_events_contract": "xhttp-server streaming, notices, fallback and callback scope passed",
+    "service_events_failures": "xhttp-server event rollback, callback errors, body limits and reuse passed",
+    "listener_options_contract": "xhttp-server listener defaults, native validation, retry and probe read passed",
+    "endpoints_contract": "xhttp-server five endpoints over HTTP and TLS with direct, router and mux callbacks passed",
+    "upgrade_contract": "xhttp-server tunnel rejection, handoff, buffered input and abort passed",
+    "upgrade_tls_contract": "xhttp-server TLS tunnel survives HTTP drain and releases once",
+    "site_contract": "xhttp-server static settings, ordered indexes and missing targets passed",
+    "shared_site": "xhttp-server shared site, queued responses and stop passed",
+    "shared_static_pool": "xhttp-server shared task pool, independent file and reply futures, cancellation and admission passed",
+    "site_lifetime": "xhttp-server static open futures, pool credits and late site rejection passed",
+    "file_future_contract":
+        "xhttp-server file future results, missing paths, invalid ranges and cancellation passed",
+    "respond_future_contract": "xhttp-server file Future handoff, rejection and fallback passed",
+    "send_file_contract": "xhttp-server accepted full and partial file replies over loopback",
+    "root_body": "xhttp-server rooted file bodies, failed adoption and retry passed",
+    "file_source": "xhttp-server direct file source, ownership, failure retries and multipart passed",
+    "file_contract": "xhttp-server file metadata, one-shot aliases, multipart and range reply passed",
+    "file_failures": "xhttp-server file rollback, closed roots and task pool shutdown passed",
+    "compress_contract": "xhttp-server identity, deflate, gzip, no-transform and retry passed",
+    "prepared_contract": "xhttp-server static snapshots, length checks and negotiated loopback passed",
+    "mux_contract": "xhttp-server pinned request, live Host swap and middleware order passed",
+    "mux_failures": "xhttp-server mux limits, scoped lookup and middleware rollback passed",
+    "dispatch_contract": "xhttp-server owned verb handlers, dispatch, reply and middleware failures passed",
+    "network_contract": "xhttp-server network references, allocation retry and post-shutdown statistics passed",
+    "wire_contract": "xhttp-server connection views, raw response transfers and informational replies passed",
+    "event_reply_contract": "xhttp-server SSE reply fields, independent ownership and queue snapshot passed",
+    "event_reply_allocations": "xhttp-server SSE pair creation and publication rollback passed",
+    "event_reply_job": "xhttp-server deferred event stream limits and configuration retry passed",
+    "sse_contract": "xhttp-server SSE comment, multiline event, queue limit and retry passed",
+    "static_contract": "xhttp-server static path, conditions, ranges and response fields passed",
+    "static_failures": "xhttp-server static path rollback, short buffers and visitor errors passed",
+    "route_input_contract": "xhttp-server invalid paths, capacity, method views and allocation retry passed",
+    "route_values_contract": "xhttp-server typed route values, retry and release passed",
+    "route_index_contract": "xhttp-server route templates, index, method selection and scoped reads passed",
+    "route_index_failures": "xhttp-server index rollback, output failures and close during visit passed",
+    "route_events_contract":
+    "xhttp-server route phases, body policies, pause, copied bytes and scoped views passed",
+    "route_events_failures":
+    "xhttp-server route callback failures, body limit, registration rollback and release passed",
+    "service_contract": "xhttp-server keep-alive, request scope and shutdown passed",
+    "service_failures": "xhttp-server start rollback, callback failure and abort passed",
+    "router_contract": "xhttp-server router ownership, dispatch, scoped params and rollback passed",
+    "service_tls_contract": "xhttp-server direct and routed HTTPS trust, selector lifetime and resumption passed",
+    "service_tls_failures":
+    "xhttp-server direct and routed HTTPS ALPN rejection, allocation rollback and handshake timeout passed",
+}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--xl", required=True, type=Path)
@@ -114,55 +165,7 @@ def main():
             check_server_adapters(args.xl.resolve().parent / "extlibs", args.xhttp_build)
         verify(args.xl.resolve(), args.out.resolve(), args.source, args.timeout,
                source_root=BINDINGS / "xhttp-server", peers=("xhttp", "xhttp-server"),
-               contracts={
-                   "address_contract": "xhttp-server IPv4 and IPv6 listener and connection values survive shutdown",
-                   "connection_control_contract": "xhttp-server endpoint scopes, off-worker resume, close and abort passed",
-                   "service_events_contract": "xhttp-server streaming, notices, fallback and callback scope passed",
-                   "service_events_failures": "xhttp-server event rollback, callback errors, body limits and reuse passed",
-                   "listener_options_contract": "xhttp-server listener defaults, native validation, retry and probe read passed",
-                   "endpoints_contract": "xhttp-server five endpoints over HTTP and TLS with direct, router and mux callbacks passed",
-                   "upgrade_contract": "xhttp-server tunnel rejection, handoff, buffered input and abort passed",
-                   "upgrade_tls_contract": "xhttp-server TLS tunnel survives HTTP drain and releases once",
-                   "site_contract": "xhttp-server static settings, ordered indexes and missing targets passed",
-                   "shared_site": "xhttp-server shared site, queued responses and stop passed",
-                   "shared_static_pool": "xhttp-server shared task pool, independent file and reply futures, cancellation and admission passed",
-                   "site_lifetime": "xhttp-server static open futures, pool credits and late site rejection passed",
-                   "file_future_contract":
-                       "xhttp-server file future results, missing paths, invalid ranges and cancellation passed",
-                   "respond_future_contract": "xhttp-server file Future handoff, rejection and fallback passed",
-                   "send_file_contract": "xhttp-server accepted full and partial file replies over loopback",
-                   "root_body": "xhttp-server rooted file bodies, failed adoption and retry passed",
-                   "file_source": "xhttp-server direct file source, ownership, failure retries and multipart passed",
-                   "file_contract": "xhttp-server file metadata, one-shot aliases, multipart and range reply passed",
-                   "file_failures": "xhttp-server file rollback, closed roots and task pool shutdown passed",
-                   "compress_contract": "xhttp-server identity, deflate, gzip, no-transform and retry passed",
-                   "prepared_contract": "xhttp-server static snapshots, length checks and negotiated loopback passed",
-                   "mux_contract": "xhttp-server pinned request, live Host swap and middleware order passed",
-                   "mux_failures": "xhttp-server mux limits, scoped lookup and middleware rollback passed",
-                   "dispatch_contract": "xhttp-server owned verb handlers, dispatch, reply and middleware failures passed",
-                   "network_contract": "xhttp-server network references, allocation retry and post-shutdown statistics passed",
-                   "wire_contract": "xhttp-server connection views, raw response transfers and informational replies passed",
-                   "event_reply_contract": "xhttp-server SSE reply fields, independent ownership and queue snapshot passed",
-                   "event_reply_allocations": "xhttp-server SSE pair creation and publication rollback passed",
-                   "event_reply_job": "xhttp-server deferred event stream limits and configuration retry passed",
-                   "sse_contract": "xhttp-server SSE comment, multiline event, queue limit and retry passed",
-                   "static_contract": "xhttp-server static path, conditions, ranges and response fields passed",
-                   "static_failures": "xhttp-server static path rollback, short buffers and visitor errors passed",
-                   "route_input_contract": "xhttp-server invalid paths, capacity, method views and allocation retry passed",
-                   "route_values_contract": "xhttp-server typed route values, retry and release passed",
-                   "route_index_contract": "xhttp-server route templates, index, method selection and scoped reads passed",
-                   "route_index_failures": "xhttp-server index rollback, output failures and close during visit passed",
-                   "route_events_contract":
-                   "xhttp-server route phases, body policies, pause, copied bytes and scoped views passed",
-                   "route_events_failures":
-                   "xhttp-server route callback failures, body limit, registration rollback and release passed",
-                   "service_contract": "xhttp-server keep-alive, request scope and shutdown passed",
-                   "service_failures": "xhttp-server start rollback, callback failure and abort passed",
-                   "router_contract": "xhttp-server router ownership, dispatch, scoped params and rollback passed",
-                   "service_tls_contract": "xhttp-server direct and routed HTTPS trust, selector lifetime and resumption passed",
-                   "service_tls_failures":
-                   "xhttp-server direct and routed HTTPS ALPN rejection, allocation rollback and handshake timeout passed",
-               }, examples=EXAMPLES)
+               contracts=CONTRACTS, examples=EXAMPLES)
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"xhttp-server verification failed: {error}\n")
     print(args.out / "report.json")

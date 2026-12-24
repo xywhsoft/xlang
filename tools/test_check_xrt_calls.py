@@ -23,7 +23,8 @@ class CounterTests(unittest.TestCase):
 
     def test_contract_inputs_use_only_known_source_tests(self):
         groups = calls.workloads(None, None, None, True)
-        self.assertEqual(set(groups), {"xhttp", "xhttp-client", "xws"})
+        self.assertEqual(set(groups), {"xhttp", "xhttp-client", "xhttp-server", "xmqtt",
+                                       "xhttp-policy", "xredis", "xrudp", "xssh", "xws", "xws-client"})
         for name, programs in groups.items():
             self.assertTrue(programs)
             self.assertEqual(len(programs), len({src.stem for src, _ in programs}))
@@ -31,6 +32,10 @@ class CounterTests(unittest.TestCase):
                 self.assertEqual(src.parent, calls.BINDINGS / name / "test")
                 self.assertTrue(src.is_file())
                 self.assertTrue(isinstance(expected, str) and expected.strip())
+        policy = {src.stem for src, _ in groups["xhttp-policy"]}
+        self.assertIn("public_suffix_contract", policy)
+        self.assertNotIn("cookie_psl_contract", policy)
+        self.assertNotIn("custom_cache", policy)
         self.assertIn("compress_contract", {src.stem for src, _ in groups["xws"]})
         self.assertEqual(calls.workloads(None, None, ["xws"], True), {"xws": groups["xws"]})
 
@@ -42,6 +47,12 @@ class CounterTests(unittest.TestCase):
                 calls.workloads(None, None, ["xws"], True)
                 contracts.assert_called_once_with(["xws"])
             self.assertEqual(examples.call_count, 1)
+
+    def test_mqtt_suites_cannot_overwrite_a_test(self):
+        import check_xmqtt_wire as mqtt
+        with patch.object(mqtt, "JOURNAL_CASES", mqtt.CASES):
+            with self.assertRaisesRegex(ValueError, "duplicate MQTT"):
+                calls.contract_suites()
 
     def test_invalid_workloads_are_rejected_before_execution(self):
         for contracts, names in [(True, ["xjwt"]), (True, ["xhttp", "xhttp"]),
