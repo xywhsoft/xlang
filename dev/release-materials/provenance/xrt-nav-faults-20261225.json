@@ -1,0 +1,74 @@
+{
+  "scope": "Windows MinGW navigation test fixtures only. No production code changed. Before and after the #doc incremental parsing change, both consumer tests were rebuilt with the guarded allocator wrappers. Three repetitions each, using standard test timeout.",
+  "sourceSha256": {
+    "ide/tests/navigation_point_faults.inc": "b831a6859d3d3383164baee263fad829b4a92076a600832e158b18ab16694664"
+  },
+  "beforeSourceSha256": {
+    "ide/tests/navigation_point_faults.inc": "3a83429677590e9e34076b6afeb19738cac2a533d878504f226d9f5e46d762c3"
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "nav373/nav1.json": "215998bba51099c3e9208b39bd9a4fbcb5f35cb0f9b7bcdfa1bb6a6a094e6ced",
+    "nav373/nav2.json": "4814ee514a2b814f55695eecaafe692ce04e8c207588de3e1555736ad896f9a2",
+    "nav373/probe.py": "473e90925b0a94a2f77910db5e7c16ec94f8958cdaf3151be389687960245cab",
+    "nav373/baseline.py": "ebc5b918c711ae1f224e381155246c12268b51d0539d5aa949e15075f8a1f59d",
+    "nav373/before.log": "f1affffe0c371fe3d33f1a080f791d3c5091090daa6924d91ddda0614828b2b8",
+    "nav373/verify1.log": "b73865ab0cd2327297fb74819b216444df41492a9977aa0fdd1e1a86e51a2458",
+    "syntax369/trace1.err": "8db21549607612e29b0b3cf8e5b0d4d1b9d71a5fdb9a86bb2eeff62a8096311b",
+    "syntax369/trace.py": "190436ad644bb29f193a31d66f7453ffd579c788a462a23adaebcb668978835f"
+  },
+  "includeConsumers": {
+    "navigation_function_reuse_test": "b02773a31684e5fc0558303c9f15404ea4c05e5ca9c24f3ec16efbdcf1dca2e6",
+    "navigation_cache_test": "b43bb00af7cca8a5915ffd4c9d5652ea799975a29edc5fd966e3729fcc25b886"
+  },
+  "tests": {
+    "beforeDocChange": {
+      "navigation_function_reuse_test": {
+        "repeats": 3,
+        "assertions": 177093,
+        "mallocFaultPositions": 3,
+        "callocFaultPositions": 8,
+        "duration": [
+          0.922,
+          0.796,
+          0.922
+        ]
+      },
+      "navigation_cache_test": {
+        "repeats": 3,
+        "assertions": 135775,
+        "mallocFaultPositions": 5,
+        "callocFaultPositions": 8,
+        "duration": [
+          0.688,
+          0.734,
+          0.766
+        ]
+      }
+    },
+    "afterDocChange": {
+      "navigation_function_reuse_test": {
+        "repeats": 3,
+        "assertions": 177093,
+        "mallocFaultPositions": 3,
+        "callocFaultPositions": 8,
+        "duration": [
+          0.89,
+          0.875,
+          0.891
+        ]
+      },
+      "navigation_cache_test": {
+        "repeats": 3,
+        "assertions": 135775,
+        "mallocFaultPositions": 5,
+        "callocFaultPositions": 8,
+        "duration": [
+          0.75,
+          0.735,
+          0.75
+        ]
+      }
+    }
+  }
+}

@@ -7,8 +7,10 @@ static void* pointCrt[256];static size_t pointCrtCount;static int pointTrackAllo
 static void* pointTrack(void* p)
 {if(p && pointTrackAlloc && !pointCrtIndirect){if(pointCrtCount==256)abort();pointCrt[pointCrtCount++]=p;}return p;}
 void* __real_malloc(size_t);void* __real_calloc(size_t,size_t);void __real_free(void*);
-void* __wrap_malloc(size_t n){return !pointCrtIndirect && captureRefuse(4) ? NULL : pointTrack(__real_malloc(n));}
-void* __wrap_calloc(size_t n,size_t size){return !pointCrtIndirect && captureRefuse(5) ? NULL : pointTrack(__real_calloc(n,size));}
+/* MinGW emulated TLS may call malloc/calloc while acquiring the counter
+ * itself. Outside fault injection the CRT wrappers must not read it. */
+void* __wrap_malloc(size_t n){return captureFaultActive && !pointCrtIndirect && captureRefuse(4) ? NULL : pointTrack(__real_malloc(n));}
+void* __wrap_calloc(size_t n,size_t size){return captureFaultActive && !pointCrtIndirect && captureRefuse(5) ? NULL : pointTrack(__real_calloc(n,size));}
 void __wrap_free(void* p)
 {for(size_t i=0;i<pointCrtCount;++i)if(pointCrt[i]==p){pointCrt[i]=pointCrt[--pointCrtCount];break;}__real_free(p);}
 void* __real_xrtMalloc(size_t);void* __real_xrtRealloc(void*,size_t);
