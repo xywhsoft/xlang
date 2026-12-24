@@ -38,6 +38,19 @@
 
 从已经验证的 HTTP 升级槽接管 TCP/TLS，见 [xws-client](../xws-client/README.md)。任意外部流和跨回调保留 Writer 仍未开放。
 
+## 回环练习
+
+这些程序都能单独运行，例如 `./xl run extlibs/xws/examples/split_utf8.xl`。配套的 [回环连接](examples/loopback_exchange.xl)负责启动引擎、监听本机临时端口并回收连接。接收端解析实际传输的帧。
+
+| 程序 | 练习 | 输出 |
+| --- | --- | --- |
+| [拆分 UTF-8](examples/split_utf8.xl) | 用引用发送两个分片，拼好再解码 | `你好` |
+| [移交缓冲区](examples/move_buffers.xl) | 查看接管后的别名，再发送二进制首帧与续帧 | `tag 4` |
+| [失败后重试](examples/retry_buffer.xl) | 文本校验失败后，用原缓冲区发送二进制内容 | `retained 2` |
+| [观察传输](examples/watch_transport.xl) | 在 Worker 回应控制帧，在调用线程内同步查看 TCP 状态 | `tcp ready` |
+| [等待排空](examples/drain_queue.xl) | 分别等待可写、提交和排空，读取异步队列长度与字节数 | `queued 0 0` |
+| [压缩记录](examples/compress_records.xl) | 协商压缩，连续解压文本分片和二进制消息，再核对异步发送结果 | `block 3 saved` |
+
 ## 发送 NetBytes 的一段内容
 
 [二进制区间范例](examples/send_net_bytes.xl)从五字节消息中取出中间三字节，其中包含一个零字节。

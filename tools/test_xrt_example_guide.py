@@ -20,21 +20,21 @@ class GuideTests(unittest.TestCase):
         self.extlibs = root / "extlibs"
         self.examples = root / "examples"
         (self.examples / "learn").mkdir(parents=True)
-        lessons = [dict(title="Learn", path="extlibs/b/lesson.xl", extension=dict(name="b"))]
+        lessons = [dict(title="Learn", path="extlibs/xb/lesson.xl", extension=dict(name="xb"))]
         (self.examples / "learn/catalog.json").write_text(json.dumps(dict(lessons=lessons)))
         self.products = {}
-        for name in ("a", "b"):
+        for name in ("xa", "xb"):
             package = self.extlibs / name
             (package / "examples").mkdir(parents=True)
-            deps = [dict(name="a")] if name == "b" else []
+            deps = [dict(name="xa")] if name == "xb" else []
             (package / "xlang.package.json").write_text(json.dumps(dict(dependencies=deps)))
             (package / "examples/run.xl").write_text("println(1)")
-            self.products[name] = dict(examples=2 if name == "a" else 1)
-        self.helper = "a/examples/part.xl"
+            self.products[name] = dict(examples=2 if name == "xa" else 1)
+        self.helper = "xa/examples/part.xl"
         (self.extlibs / self.helper).write_text("export func value() as int\n    return 1\nend\n")
-        self.source = self.extlibs / "b/examples/run.xl"
-        self.source.write_text('from "../../a/examples/part.xl" import value\nprintln(value())\n')
-        overrides = patch.multiple(guide, SUPPORT={self.helper}, FIRST=dict(a="First", b="Next"),
+        self.source = self.extlibs / "xb/examples/run.xl"
+        self.source.write_text('from "../../xa/examples/part.xl" import value\nprintln(value())\n')
+        overrides = patch.multiple(guide, SUPPORT={self.helper}, FIRST=dict(xa="First", xb="Next"),
                                    exercises=lambda name, first: (),
                                    CASES=dict.fromkeys(self.products, ("run", "1")))
         overrides.start()
@@ -42,15 +42,15 @@ class GuideTests(unittest.TestCase):
 
     def test_practice_commands_and_expected_output(self):
         for stem in ("next", "last"):
-            (self.extlibs / f"a/examples/{stem}.xl").write_text("println(1)")
-        self.products["a"]["examples"] += 2
+            (self.extlibs / f"xa/examples/{stem}.xl").write_text("println(1)")
+        self.products["xa"]["examples"] += 2
         rows = (("next", "Read a value.", "1"), ("last", "Read two values.", "1\n2"))
-        with patch.object(guide, "exercises", side_effect=lambda name, _: rows if name == "a" else ()):
+        with patch.object(guide, "exercises", side_effect=lambda name, _: rows if name == "xa" else ()):
             guide.write_guides(self.examples, self.products)
-        text = (self.examples / "packages/a.md").read_text(encoding="utf8")
-        self.assertEqual(text.count("./xl run extlibs/a/examples/"), 3)
+        text = (self.examples / "packages/xa.md").read_text(encoding="utf8")
+        self.assertEqual(text.count("./xl run extlibs/xa/examples/"), 3)
         for stem, description, output in rows:
-            self.assertIn(f"./xl run extlibs/a/examples/{stem}.xl", text)
+            self.assertIn(f"./xl run extlibs/xa/examples/{stem}.xl", text)
             self.assertIn(description, text)
             self.assertIn("```text\n" + output + "\n```", text)
 
@@ -63,18 +63,18 @@ class GuideTests(unittest.TestCase):
 
     def test_top_level_program_with_a_shared_helper(self):
         counts = kit.write_guide(self.examples, self.products, [])
-        self.assertEqual(counts, {"a": dict(programs=1, support=1), "b": dict(programs=1, support=0)})
+        self.assertEqual(counts, {"xa": dict(programs=1, support=1), "xb": dict(programs=1, support=0)})
         index = (self.examples / "README.md").read_text(encoding="utf8")
         self.assertIn("共 2 个范例入口和 1 个", index)
-        self.assertIn("| [a](packages/a.md) | 1 | 1 | [2]", index)
-        text = (self.examples / "packages/b.md").read_text(encoding="utf8")
-        self.assertIn("./xl run extlibs/b/examples/run.xl", text)
-        self.assertIn("[Learn](../learn/extlibs/b/lesson.xl)", text)
-        self.assertIn("[a](a.md)", text)
-        self.assertIn("../../extlibs/a/examples/part.xl", text)
-        other = (self.examples / "packages/a.md").read_text(encoding="utf8")
+        self.assertIn("| [xa](packages/xa.md) | 1 | 1 | [2]", index)
+        text = (self.examples / "packages/xb.md").read_text(encoding="utf8")
+        self.assertIn("./xl run extlibs/xb/examples/run.xl", text)
+        self.assertIn("[Learn](../learn/extlibs/xb/lesson.xl)", text)
+        self.assertIn("[xa](xa.md)", text)
+        self.assertIn("../../extlibs/xa/examples/part.xl", text)
+        other = (self.examples / "packages/xa.md").read_text(encoding="utf8")
         self.assertEqual(other.count("part.xl"), 2)
-        self.assertNotIn("./xl run extlibs/a/examples/part.xl", other)
+        self.assertNotIn("./xl run extlibs/xa/examples/part.xl", other)
 
     def test_native_mqtt_guide(self):
         folder = self.extlibs / "xmqtt"
@@ -96,26 +96,26 @@ class GuideTests(unittest.TestCase):
             self.assertEqual(text.count("../../extlibs/" + key), 2)
 
     def test_imported_program_remains_an_entry(self):
-        entry = self.extlibs / "a/examples/run.xl"
+        entry = self.extlibs / "xa/examples/run.xl"
         entry.write_text("export func value() as int\n    return 1\nend\nprintln(value())\n")
-        self.source.write_text(self.source.read_text() + 'import "../../a/examples/run.xl" as program\n')
+        self.source.write_text(self.source.read_text() + 'import "../../xa/examples/run.xl" as program\n')
         counts = guide.write_guides(self.examples, self.products)
-        self.assertEqual(counts["a"], dict(programs=1, support=1))
+        self.assertEqual(counts["xa"], dict(programs=1, support=1))
 
     def test_helper_can_import_another_helper(self):
-        second = "a/examples/second.xl"
+        second = "xa/examples/second.xl"
         (self.extlibs / second).write_text("export func value() as int\n    return 1\nend\n")
         (self.extlibs / self.helper).write_text('import "./second.xl" as inner\n')
-        self.products["a"]["examples"] += 1
+        self.products["xa"]["examples"] += 1
         with patch.object(guide, "SUPPORT", {self.helper, second}):
             counts = guide.write_guides(self.examples, self.products)
-            self.assertEqual(counts["a"], dict(programs=1, support=2))
+            self.assertEqual(counts["xa"], dict(programs=1, support=2))
 
     def test_unreachable_support_cycle_rejected(self):
-        second = "a/examples/second.xl"
+        second = "xa/examples/second.xl"
         (self.extlibs / second).write_text('import "./part.xl" as part\n')
         (self.extlibs / self.helper).write_text('import "./second.xl" as inner\n')
-        self.products["a"]["examples"] += 1
+        self.products["xa"]["examples"] += 1
         self.source.write_text("println(1)")
         with patch.object(guide, "SUPPORT", {self.helper, second}):
             with self.assertRaisesRegex(ValueError, "unreachable"):
@@ -139,12 +139,15 @@ class GuideTests(unittest.TestCase):
             results = json.loads((output / "report.json").read_bytes())
             self.assertEqual(results["exampleCounts"], counts)
             self.assertEqual(results["examples"]["extlibs/" + self.helper]["role"], "support")
-            self.assertEqual(results["examples"]["extlibs/a/examples/run.xl"]["role"], "program")
-            counts["a"].update(programs=2, support=0)
+            self.assertEqual(results["examples"]["extlibs/xa/examples/run.xl"]["role"], "program")
+            counts["xa"].update(programs=2, support=0)
             kit.save(root / "report.json", report)
             with self.assertRaisesRegex(ValueError, "program and support"):
                 runner.check(root / "xl", root, root.parent / "stale", 1, kit=root)
-            self.assertEqual(run.call_count, 3)
+            # One combined import probe, followed by the three source files.
+            self.assertEqual(results["combinedImports"]["packages"], ["xa", "xb"])
+            self.assertTrue(results["combinedImports"]["passed"])
+            self.assertEqual(run.call_count, 4)
 
     def test_unresolved_relative_import(self):
         self.source.write_text('import "./unknown.xl" as other')
@@ -153,12 +156,12 @@ class GuideTests(unittest.TestCase):
 
     def test_missing_program_or_guide(self):
         with self.assertRaisesRegex(ValueError, "first program"):
-            guide.write_guides(self.examples, {"a": self.products["a"]})
-        with patch.dict(guide.CASES, a=("absent", "")), self.assertRaisesRegex(ValueError, "first program"):
+            guide.write_guides(self.examples, {"xa": self.products["xa"]})
+        with patch.dict(guide.CASES, xa=("absent", "")), self.assertRaisesRegex(ValueError, "first program"):
             guide.write_guides(self.examples, self.products)
 
     def test_changed_directory_rejected(self):
-        (self.extlibs / "a/examples/one_more.xl").write_text("println(2)")
+        (self.extlibs / "xa/examples/one_more.xl").write_text("println(2)")
         with self.assertRaisesRegex(ValueError, "count changed"):
             guide.write_guides(self.examples, self.products)
 

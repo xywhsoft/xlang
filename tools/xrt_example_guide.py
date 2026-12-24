@@ -43,6 +43,7 @@ SUPPORT = {
     "xhttp-server/examples/read_file_body.xl", "xhttp-server/examples/tls_lesson_identity.xl",
     "xredis/examples/fixtures/tls_lesson_identity.xl", "xrudp/examples/fixtures/loopback.xl",
     "xrudp/examples/fixtures/session_pair.xl", "xws-client/examples/loopback_peer.xl",
+    "xws/examples/loopback_exchange.xl",
     "xws-group/examples/loopback_members.xl", "xws-server/examples/loopback_wire.xl",
 }
 MQTT_SUPPORT = {"xmqtt/examples/tls_lesson_identity.xl", "xmqtt/examples/ws_loopback_peer.xl"}

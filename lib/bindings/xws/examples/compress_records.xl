@@ -1,0 +1,94 @@
+// xl run lib/bindings/xws/examples/compress_records.xl
+// 预期输出 block 3 saved。对端分别解压跨帧文本、二进制和异步确认消息。
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "../../xws-client/examples/loopback_peer.xl" import requestHead, receive, frame
+from "loopback_exchange.xl" import complete
+
+func sendRecord(ws.ConnectionView view)
+    view.withTextCompressedWriter(func(ws.WriterView writer)
+        assert writer.write(b"bl") == ws.XNET_RESULT_OK
+        assert writer.finish(b"ock") == ws.XNET_RESULT_OK
+    end)
+    view.withBinaryCompressedWriter(func(ws.WriterView writer)
+        assert writer.finish(b"\x01\x00\x02") == ws.XNET_RESULT_OK
+    end)
+end
+
+func readMessage(TcpStream peer, WsInflater inflater, WsOpcode opcode) as bytes
+    auto output = Buffer()
+    inflater.begin()
+    inflater.writeInto(receive(peer, opcode, true, true), output)
+    inflater.endInto(output)
+    return output.toBytes()
+end
+
+func exchange(http.HttpClient client, TcpListener listener)
+    auto config = websocket.Client.defaults()
+    config.EnableDeflate = true
+    config.RequireDeflate = true
+    string url = "ws://127.0.0.1:" + string(listener.localAddress().port) + "/note"
+    auto attempt = websocket.Client.connect(client, url, config, "", null, null, null, sendRecord)
+    try
+        auto peer = listener.accept(5000)
+        try
+            auto upgrade = WsUpgrade.server(requestHead(peer), WsServerOptions("", true))
+            auto deflate = upgrade.deflateResponse()
+            if deflate == null then throw RuntimeError "compression was not negotiated" end
+            auto response = Http1.responseHead(101, "Switching Protocols", upgrade.headers())
+            assert peer.send(response + frame(WsOpcode.text, b"go")) == NetStatus.ok
+            assert attempt.waitFor(5000) == ws.XWAIT_OK
+            attempt.raiseCause()
+            auto connection = attempt.takeConnection()
+            if connection == null then throw RuntimeError "no connection" end
+            try
+                assert connection.compression().Enabled
+                auto inflater = WsInflater(WsInflaterConfig().withDirection(deflate.direction(WsRole.server, false)))
+                // 仅首帧带 RSV1，续帧继续使用同一个解压上下文。
+                auto label = Buffer()
+                inflater.begin()
+                inflater.writeInto(receive(peer, WsOpcode.text, false, true), label)
+                inflater.writeInto(receive(peer, WsOpcode.continuation), label)
+                inflater.endInto(label)
+                auto payload = readMessage(peer, inflater, WsOpcode.binary)
+                assert payload == b"\x01\x00\x02"
+
+                complete(connection.sendCompressedAsync(ws.XWS_OPCODE_TEXT, b"saved"))
+                auto status = readMessage(peer, inflater, WsOpcode.text)
+                complete(connection.binaryCompressedAsync(payload))
+                assert readMessage(peer, inflater, WsOpcode.binary) == payload
+                println(label.text(), payload.length, encoding.decodeUtf8(status))
+            finally
+                connection.abort()
+                connection.close()
+            end
+        finally
+            peer.close()
+        end
+    finally
+        attempt.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto httpClient = http.HttpClient.open(engine)
+            try
+                exchange(httpClient, listener)
+            finally
+                httpClient.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

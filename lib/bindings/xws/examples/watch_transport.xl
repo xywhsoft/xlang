@@ -1,0 +1,34 @@
+// xl run lib/bindings/xws/examples/watch_transport.xl
+// 预期输出 tcp ready。Worker 中发控制帧，调用线程只在访问回调内读取 TCP 状态。
+import "xhttp-client" as http
+import "xws" as ws
+from "loopback_exchange.xl" import Loopback
+from "../../xws-client/examples/loopback_peer.xl" import receive
+
+func reply(ws.ConnectionView view)
+    assert view.hasTcp and not view.hasTls
+    assert view.ping(b"probe") == ws.XNET_RESULT_OK
+    assert view.pong(b"alive") == ws.XNET_RESULT_OK
+    assert view.send(ws.XWS_OPCODE_TEXT, b"ready") == ws.XNET_RESULT_OK
+end
+
+func inspectReply(ws.Connection connection, TcpStream peer)
+    assert receive(peer, WsOpcode.ping) == b"probe"
+    assert receive(peer, WsOpcode.pong) == b"alive"
+    auto message = receive(peer, WsOpcode.text)
+    assert connection.withWorker(func(ws.WorkerView worker) as bool
+        return not worker.current
+    end)
+    assert connection.withTcp(func(ws.TcpView tcp) as bool
+        return tcp.state == http.XHTTP_TCP_OPEN
+    end)
+    assert not connection.withTls(func(ws.TlsView tls) as bool
+        return true
+    end)
+    println("tcp", encoding.decodeUtf8(message))
+end
+
+func main(...) as int
+    Loopback.run(reply, inspectReply)
+    return 0
+end

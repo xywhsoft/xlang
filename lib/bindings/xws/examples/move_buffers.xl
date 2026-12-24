@@ -1,0 +1,33 @@
+// xl run lib/bindings/xws/examples/move_buffers.xl
+// 预期输出 tag 4。传输接管成功后，原缓冲区和它的别名都变空。
+import "xws" as ws
+from "loopback_exchange.xl" import Loopback
+from "../../xws-client/examples/loopback_peer.xl" import receive
+
+func reply(ws.ConnectionView view)
+    auto label = Buffer(b"tag")
+    auto alias = label
+    assert view.textTake(label) == ws.XNET_RESULT_OK
+    assert alias.length == 0
+
+    view.withBinaryWriter(func(ws.WriterView writer)
+        auto first = Buffer(b"\x00\x01")
+        auto last = Buffer(b"\x02\x03")
+        assert writer.writeTake(first) == ws.XNET_RESULT_OK
+        assert first.length == 0 and last.length == 2
+        assert writer.finishTake(last) == ws.XNET_RESULT_OK
+        assert last.length == 0 and writer.finished
+    end)
+end
+
+func inspectReply(ws.Connection connection, TcpStream peer)
+    auto tag = receive(peer, WsOpcode.text)
+    auto data = receive(peer, WsOpcode.binary, false) + receive(peer, WsOpcode.continuation)
+    assert data == b"\x00\x01\x02\x03"
+    println(encoding.decodeUtf8(tag), data.length)
+end
+
+func main(...) as int
+    Loopback.run(reply, inspectReply)
+    return 0
+end

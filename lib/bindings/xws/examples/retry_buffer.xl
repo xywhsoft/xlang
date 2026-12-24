@@ -1,0 +1,30 @@
+// xl run lib/bindings/xws/examples/retry_buffer.xl
+// 预期输出 retained 2。发送被拒绝后，缓冲区仍可用于下一次提交。
+import "xws" as ws
+from "loopback_exchange.xl" import Loopback
+from "../../xws-client/examples/loopback_peer.xl" import receive
+
+func reply(ws.ConnectionView view)
+    auto data = Buffer(b"\xff\x00")
+    // 首字节不是合法的 UTF-8。失败的文本发送不会接管 data。
+    bool refused = false
+    try
+        refused = view.sendTake(ws.XWS_OPCODE_TEXT, data) == ws.XNET_RESULT_ERROR
+    catch Error
+        refused = true
+    end
+    assert refused and data.toBytes() == b"\xff\x00"
+    assert view.binaryTake(data) == ws.XNET_RESULT_OK
+    assert data.length == 0
+end
+
+func inspectReply(ws.Connection connection, TcpStream peer)
+    bytes data = receive(peer, WsOpcode.binary)
+    assert data == b"\xff\x00"
+    println("retained", data.length)
+end
+
+func main(...) as int
+    Loopback.run(reply, inspectReply)
+    return 0
+end

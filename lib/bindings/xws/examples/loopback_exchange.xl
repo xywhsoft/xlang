@@ -1,0 +1,63 @@
+// 建立一对本机连接。对端发送 go 触发 Worker 回调，随后在调用线程检查线路上的帧。
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "../../xws-client/examples/loopback_peer.xl" import requestHead, switchProtocol, frame
+
+func exchange(http.HttpClient client, TcpListener listener, func(ws.ConnectionView) worker, func(ws.Connection, TcpStream) check)
+    string url = "ws://127.0.0.1:" + string(listener.localAddress().port) + "/frames"
+    auto attempt = websocket.Client.connect(client, url, websocket.Client.defaults(), "", null, null, null, worker)
+    try
+        auto peer = listener.accept(5000)
+        try
+            auto response = switchProtocol(requestHead(peer), "")
+            assert peer.send(response + frame(WsOpcode.text, b"go")) == NetStatus.ok
+            assert attempt.waitFor(5000) == ws.XWAIT_OK
+            attempt.raiseCause()
+            auto connection = attempt.takeConnection()
+            if connection == null then throw RuntimeError "missing connection" end
+            try
+                check(connection, peer)
+            finally
+                connection.abort()
+                connection.close()
+            end
+        finally
+            peer.close()
+        end
+    finally
+        attempt.close()
+    end
+end
+
+export class Loopback
+    static func run(func(ws.ConnectionView) worker, func(ws.Connection, TcpStream) check)
+        auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+        engine.start()
+        try
+            auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+            try
+                auto client = http.HttpClient.open(engine)
+                try
+                    exchange(client, listener, worker, check)
+                finally
+                    client.close()
+                end
+            finally
+                listener.close()
+            end
+        finally
+            engine.close()
+            assert engine.wait(10000)
+        end
+    end
+end
+
+export func complete(ws.ConnectionFuture pending)
+    try
+        assert pending.waitFor(5000) == ws.XWAIT_OK
+        pending.raiseCause()
+    finally
+        pending.close()
+    end
+end

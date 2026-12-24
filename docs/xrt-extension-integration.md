@@ -5192,3 +5192,9 @@ python tools/check_xrt_evidence.py --kit kit --abi abi.json --surfaces paths.jso
 ## 2026-12-22 Windows 合包复验至 829 个程序
 
 [合包验收](../dev/release-materials/provenance/xrt-combined-829-20261222.json)固定在 `8b982ef83`，包含邮件会话和 XWORK 目录范例。联合导入 25 个包成功，829 个程序和 10 个配套文件均通过编译检查。829 个程序分别通过 JIT 和独立程序运行，逐项核对预期输出、编译输入与映像摘要。821 个程序同时核对静态库，另 8 个 XACME 程序使用内置实现。结果来自隔离的 Windows x64 目录，后续新增范例另行记录。
+
+## 2026-12-22 XWS 回环发送与接管
+
+[拆分 UTF-8](../lib/bindings/xws/examples/split_utf8.xl)在续帧到达后再解码。[移交缓冲区](../lib/bindings/xws/examples/move_buffers.xl)和[失败后重试](../lib/bindings/xws/examples/retry_buffer.xl)分别验证接管成功后的别名和发送失败后的原数据。[传输观察](../lib/bindings/xws/examples/watch_transport.xl)、[队列排空](../lib/bindings/xws/examples/drain_queue.xl)和[压缩记录](../lib/bindings/xws/examples/compress_records.xl)在本机对端核对帧。回环辅助源码单列。目录测试改用可同时导入的两个包名，验证联合导入及每个文件的角色。
+
+[Windows x64 验收](../dev/release-materials/provenance/xrt-ws-frame-lessons-20261222.json)覆盖 6 个范例、3 个测试和 25 个工具单测，36 次 JIT、36 次独立运行及 4 次共享模块调用和卸载。此批尚待 Linux 复验。14 个 XWS 范例实测触达 53/68 个函数。将先前记录中源码未变的 XTP、XWS 客户端、服务端及组范例计入后共 63 个。另在压缩、Writer 与 TCP/TLS 接管测试中观察到 5 个，合计 68/68，包含库内转调。

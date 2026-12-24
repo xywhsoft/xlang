@@ -1,0 +1,27 @@
+// xl run lib/bindings/xws/examples/split_utf8.xl
+// 预期输出 你好。UTF-8 字符可以跨分片，收齐续帧后再解码。
+import "xws" as ws
+from "loopback_exchange.xl" import Loopback
+from "../../xws-client/examples/loopback_peer.xl" import receive
+
+func reply(ws.ConnectionView view)
+    view.withTextWriter(func(ws.WriterView writer)
+        // “你”的首字节放在第一帧，余下两个字节与“好”一起发送。
+        assert writer.writeRef(b"\xe4") == ws.XNET_RESULT_OK
+        assert not writer.finished
+        assert writer.finishRef(b"\xbd\xa0\xe5\xa5\xbd") == ws.XNET_RESULT_OK
+        assert writer.finished
+    end)
+end
+
+func inspectReply(ws.Connection connection, TcpStream peer)
+    bytes first = receive(peer, WsOpcode.text, false)
+    bytes rest = receive(peer, WsOpcode.continuation)
+    assert first.length == 1 and rest.length == 5
+    println(encoding.decodeUtf8(first + rest))
+end
+
+func main(...) as int
+    Loopback.run(reply, inspectReply)
+    return 0
+end

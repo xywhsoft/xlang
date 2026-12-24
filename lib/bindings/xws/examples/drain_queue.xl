@@ -1,0 +1,28 @@
+// xl run lib/bindings/xws/examples/drain_queue.xl
+// 预期输出 queued 0 0。提交完成后另等排空，再查看异步队列。
+import "xws" as ws
+from "loopback_exchange.xl" import Loopback, complete
+from "../../xws-client/examples/loopback_peer.xl" import receive
+
+func reply(ws.ConnectionView view)
+    assert view.textRef(b"ready") == ws.XNET_RESULT_OK
+    assert view.binaryRef(b"\x00") == ws.XNET_RESULT_OK
+end
+
+func inspectReply(ws.Connection connection, TcpStream peer)
+    assert receive(peer, WsOpcode.text) == b"ready"
+    assert receive(peer, WsOpcode.binary) == b"\x00"
+    complete(connection.waitAsync(ws.XWS_CONN_WAIT_WRITE))
+    assert connection.writable > c_size(0)
+    complete(connection.textRefAsync(b"queued"))
+    complete(connection.binaryAsync(b"\x01\x02"))
+    complete(connection.waitAsync(ws.XWS_CONN_WAIT_DRAIN))
+    auto label = receive(peer, WsOpcode.text)
+    assert receive(peer, WsOpcode.binary) == b"\x01\x02"
+    println(encoding.decodeUtf8(label), connection.asyncCount, connection.asyncBytes)
+end
+
+func main(...) as int
+    Loopback.run(reply, inspectReply)
+    return 0
+end

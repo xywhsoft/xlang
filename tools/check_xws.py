@@ -22,6 +22,12 @@ FRAME_LESSONS = {
     "send_ping": "ping received",
     "pause_and_resume": "two messages",
     "send_compressed": "compressed note",
+    "split_utf8": "你好",
+    "move_buffers": "tag 4",
+    "watch_transport": "tcp ready",
+    "retry_buffer": "retained 2",
+    "drain_queue": "queued 0 0",
+    "compress_records": "block 3 saved",
 }
 
 
