@@ -1,0 +1,191 @@
+{
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {
+    "lib/bindings/xmail/README.md": "0bc1950ee788ee6c14f230b848f190c6364d26bd676dd7e8cc9bd1c24abe0b92",
+    "lib/bindings/xmail/bench/message.xl": "8aa6c1720b7ccf649862e680457359be8538e404af7e2af6e6bcbcac62180542",
+    "lib/bindings/xmail/bench/reference.c": "bc46e6c76ffb40aa9c901eb211a59aa4e340daf8506198482ffc8597e5283d98",
+    "lib/bindings/xmail/bench/reference.h": "d37ba5ad9ee93b0f94331c0acd2bcd46fd3cd9b99db700af393c4506ba602c48",
+    "lib/bindings/xmail/examples/inspect_multipart.xl": "4a99330298658a73e3fc31abec197559221e4fb206ab2d975d996d48b0330ca3",
+    "lib/bindings/xmail/include/xlang_xmail_message.h": "70e6d7f9a819aa44c7fc20749816b3cd21ac27a7482ce43bc918a84fe53ada20",
+    "lib/bindings/xmail/src/message.xl": "dd3cd48fa01d01a9c3c0b6f1ac3fcdec4bb184d43b985dbfd96e840d4bbd294f",
+    "lib/bindings/xmail/test/message_info.xl": "ce58c4c51524c44d9819d1c446356d36b10be0c0411ce4c8e1d8c9b7c15024f2",
+    "tools/check_xmail_bench.py": "dae2dba4bb843a7feb891293994420fb11d45c084c6d70154115980e382f300e",
+    "tools/check_xmail_content.py": "20afdff536d3c2b81f1c5a1445f37b6139cf7665cf0ccc8ea2f1f252f9f07557",
+    "tools/check_xmail_products.py": "4def4fc1eb14f7a16508ceba55cb9e446428cc6503ea4fa776fb5101146496ae",
+    "tools/test_check_xmail_products.py": "bbe0c4c9265ca024e3d3956f701863cf45940edd0d9d55a2a124e8cc313a866c",
+    "tools/check_xrt_bench.py": "0c34ffac5b5ada0c22f737ba42584151937de77bf9c0d99f10fd196998a2a3be",
+    "dev/extlibs/portable.lock.json": "9cae76745442002eba6de02aaa0c288da705548357fe8d8e1fecfcd56b44cade"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "15c9bb91f1357d788da331f7a81f1a6e895b3ea07abe258005c1cf41b9678b0b",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6"
+    },
+    "provider": "ba116ad1c4470520eb3d0e07619f4f1a4b47265b408a1dd515d00292eb180611",
+    "archive": "d91412c919ea77261f53858b6a34e57d67cbadc5817dd350948157ac82f89064",
+    "tools": 43,
+    "examples": 28,
+    "runs": {
+      "source": {
+        "cases": 48,
+        "jit": 48,
+        "standalone": 48
+      },
+      "content": {
+        "cases": 49,
+        "jit": 146,
+        "standalone": 145
+      }
+    },
+    "sharedCalls": 4,
+    "physicalUnloads": 2,
+    "pairs": 7,
+    "warm": 256,
+    "processes": 168,
+    "units": [
+      "median microseconds per iteration",
+      "median XRT allocations per iteration"
+    ],
+    "results": {
+      "static": {
+        "inspect": {
+          "c": [
+            0.19336,
+            0.0
+          ],
+          "xlang": [
+            9.73203,
+            3.0
+          ]
+        },
+        "lookup": {
+          "c": [
+            0.33984,
+            0.0
+          ],
+          "xlang": [
+            12.54375,
+            5.0
+          ]
+        },
+        "info": {
+          "c": [
+            0.19609,
+            0.0
+          ],
+          "xlang": [
+            0.31484,
+            0.0
+          ]
+        },
+        "header-info": {
+          "c": [
+            0.34492,
+            0.0
+          ],
+          "xlang": [
+            0.51094,
+            0.0
+          ]
+        },
+        "multipart": {
+          "c": [
+            0.36992,
+            0.0
+          ],
+          "xlang": [
+            20.41094,
+            6.0
+          ]
+        },
+        "multipart-info": {
+          "c": [
+            0.37539,
+            0.0
+          ],
+          "xlang": [
+            0.5293,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "inspect": {
+          "c": [
+            0.19102,
+            0.0
+          ],
+          "xlang": [
+            9.46016,
+            3.0
+          ]
+        },
+        "lookup": {
+          "c": [
+            0.30586,
+            0.0
+          ],
+          "xlang": [
+            11.3918,
+            5.0
+          ]
+        },
+        "info": {
+          "c": [
+            0.18789,
+            0.0
+          ],
+          "xlang": [
+            0.30469,
+            0.0
+          ]
+        },
+        "header-info": {
+          "c": [
+            0.31992,
+            0.0
+          ],
+          "xlang": [
+            0.47852,
+            0.0
+          ]
+        },
+        "multipart": {
+          "c": [
+            0.35938,
+            0.0
+          ],
+          "xlang": [
+            19.25977,
+            6.0
+          ]
+        },
+        "multipart-info": {
+          "c": [
+            0.35703,
+            0.0
+          ],
+          "xlang": [
+            0.5082,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "scope": "Windows x64 isolated package. Six scenarios per linkage. C and xlang check the number of MIME parts and total body, preamble and epilogue byte counts for multipart-info. The earlier cursor comparison (multipart) only counts parts. Concurrent test load. Linux and installed release excluded.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "mail353/pack.py": "27603823be1d5f5467ba791c9255bd24f3fa8d41431d5968b6fff20830a12bb2",
+    "mail353/kit1/kit/report.json": "78cb5738729c69418f971f8675a39c12b819290a0716ee1c0b386acd4c2fb8bd",
+    "mail353/source1/report.json": "429ae868c0537519155030c088baaf250fd47a19d77e431a59f7d7d01450b78c",
+    "mail353/content1/report.json": "3f78983f29eefd90c78fcaafcab8c38fb05a55563afcab6a3ded9f276d3980c8",
+    "mail353/tests2.err": "493cd65ef51e916ebc81b136131b90b18f40a44f10bddb5b7f3b21fb0cbd75d5",
+    "mail353/build1/build.json": "79b2504e417cf30c308cbb82acee6150bfa0b9803f21ddab61f9dd0a3537cce0",
+    "mail353/build1/audit/report.json": "5ceeab6228b99326d092f883175402593a6b572f58a4f7fa3f8d045070b39e77",
+    "mail353/shared1/report.json": "f6338de9cbf691c7414ed9a172d50d8fc84fb5f37b1e8174eca87ed511d43e3a",
+    "mail353/bench1/report.json": "9e2871444d6e7c34c6e9fbdd0a50cc1196940f7082e4e8216debb193745f2a8a"
+  }
+}

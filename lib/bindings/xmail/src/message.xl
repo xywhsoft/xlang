@@ -27,6 +27,16 @@ export extern "XL6MailHeaderInfo" struct HeaderInfo @header("xlang_xmail_message
     c_size ValueBytes
 end
 
+// 只汇总当前层。BodyBytes 是各段未解码正文的总字节数。
+export extern "XL6MailMultipartInfo" struct MultipartInfo @header("xlang_xmail_message.h")
+    c_size Parts
+    c_size BodyBytes
+    c_size PreambleBytes
+    c_size EpilogueBytes
+end
+
+export extern "xl6MailMessageMultipartInfo" @header("xlang_xmail_message.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) @c_output(5,1) func messageMultipartInfo(bytes source, bytes boundary, c_size maxParts=0, c_size maxHeaderBytes=0, c_size maxHeaders=0) as MultipartInfo
+
 export extern "xl6MailMessageInfo" @header("xlang_xmail_message.h") @no_raise @c_bytes_view(0) @c_output(3,1) func messageInfo(bytes source, c_size maxHeaderBytes=0, c_size maxHeaders=0) as MessageInfo
 export extern "xl6MailMessageHeaderInfo" @header("xlang_xmail_message.h") @no_raise @c_bytes_view(0) @c_text_view(1) @c_output(5,1) func messageHeaderInfo(bytes source, string name, c_size occurrence=0, c_size maxHeaderBytes=0, c_size maxHeaders=0) as HeaderInfo
 
@@ -46,6 +56,7 @@ export extern "xmailmessageview*" class MessageView @header("xlang_xmail_message
     extern "xl6MailMessageBody" @no_raise @c_const(0) @c_output_bytes(3,4,"unsigned char*","size_t","xrt",0) func body(c_uint transfer, c_uint flags=0) as bytes
     extern "xl6MailMessageBodyWrite" @no_raise @c_const(0) @c_span(2,"void*","size_t") @c_output(6,1) func bodyWrite(c_uint transfer, c_uint flags=0, Buffer? output=null, WriteReport? report=null) as c_size
     extern "xl6MailHeaderFromMessage" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHeaderCursor) func headerCursor() as HeaderCursor
+    extern "xl6MailMultipartInfo" @no_raise @c_const(0) @c_bytes_view(0) @c_output(3,1) func multipartInfo(bytes boundary, c_size maxParts=0) as MultipartInfo
     extern "xl6MailMultipartFromMessage" @no_raise @c_const(0) @c_result("owned_view") @factory(3,0,_dropMultipartCursor) func multipartCursor(bytes boundary, c_size maxParts=0) as MultipartCursor
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end

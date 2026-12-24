@@ -77,6 +77,20 @@ bool xmailBenchOwned(xbytesview source, xstrview name, int count)
     return true;
 }
 
+bool xmailBenchMultipartInfo(xbytesview source, xbytesview boundary)
+{
+    xmailmessageview message;
+    xmailmultipartcursor cursor;
+    xmailmultipartview part;
+    if (!xrtMailMessageParse(asText(source), 0, 0, &message) ||
+        !xrtMailMultipartCursorInit(&cursor, message.Body, asText(boundary), 2)) return false;
+    xmailnext status;
+    size_t total = 0;
+    while ((status = xrtMailMultipartNext(&cursor, &part)) == XMAIL_NEXT_ITEM) total += part.Body.Size;
+    return status == XMAIL_NEXT_END && cursor.Parts == 2 && total == 6 &&
+           cursor.Preamble.Size == 0 && cursor.Epilogue.Size == 0;
+}
+
 bool xmailBenchMultipart(xbytesview source, xbytesview boundary)
 {
     xmailmessageview message;

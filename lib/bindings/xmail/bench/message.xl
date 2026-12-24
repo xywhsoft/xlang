@@ -11,6 +11,7 @@ extern "xmailBenchInspect" @header("reference.h") @no_raise @c_bytes_view(0) fun
 extern "xmailBenchLookup" @header("reference.h") @no_raise @c_bytes_view(0) @c_text_view(1) func lookup(bytes source, string name) as bool
 extern "xmailBenchReuse" @header("reference.h") @no_raise @c_bytes_view(0) @c_text_view(1) func reuse(bytes source, string name, c_int count) as bool
 extern "xmailBenchOwned" @header("reference.h") @no_raise @c_bytes_view(0) @c_text_view(1) func owned(bytes source, string name, c_int count) as bool
+extern "xmailBenchMultipartInfo" @header("reference.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) func multipartInfo(bytes source, bytes boundary) as bool
 extern "xmailBenchMultipart" @header("reference.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) func multipart(bytes source, bytes boundary) as bool
 
 func measure(bool native, bool infoOnly, bool countOnly, bool find, bool repeat, bool copy, int count, bytes source, string name, bytes boundary)
@@ -76,9 +77,19 @@ func measure(bool native, bool infoOnly, bool countOnly, bool find, bool repeat,
             end
         end
     else
-        if native then
+        if native and infoOnly then
+            for i in range(count)
+                assert multipartInfo(source, boundary)
+            end
+        elseif native then
             for i in range(count)
                 assert multipart(source, boundary)
+            end
+        elseif infoOnly then
+            for i in range(count)
+                auto info = mail.messageMultipartInfo(source, boundary, c_size(2))
+                assert info.Parts == 2 and info.BodyBytes == 6
+                assert info.PreambleBytes == 0 and info.EpilogueBytes == 0
             end
         else
             for i in range(count)
@@ -110,10 +121,10 @@ func main(...) as int
     assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
     bool copy = args[3] == "owned"
     bool repeat = args[3] == "reuse" or copy
-    bool infoOnly = args[3] == "info" or args[3] == "header-info"
+    bool infoOnly = args[3] == "info" or args[3] == "header-info" or args[3] == "multipart-info"
     bool countOnly = args[3] == "inspect" or args[3] == "info"
     bool find = args[3] == "lookup" or args[3] == "header-info"
-    assert countOnly or find or args[3] == "multipart" or repeat
+    assert countOnly or find or args[3] == "multipart" or infoOnly or repeat
     int count = int(args[2])
     assert count >= 1 and count <= 1000
     bytes source = b"X-Tag: alpha\r\nX-Tag: beta\r\n\r\n--m\r\n\r\none\r\n--m\r\n\r\ntwo\r\n--m--\r\n"

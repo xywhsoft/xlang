@@ -21,6 +21,7 @@ bool xmailBenchInspect(xbytesview source);
 bool xmailBenchLookup(xbytesview source, xstrview name);
 bool xmailBenchReuse(xbytesview source, xstrview name, int count);
 bool xmailBenchOwned(xbytesview source, xstrview name, int count);
+bool xmailBenchMultipartInfo(xbytesview source, xbytesview boundary);
 bool xmailBenchMultipart(xbytesview source, xbytesview boundary);
 int xmailBufferReference(size_t count, bool query, MailSample* sample);
 

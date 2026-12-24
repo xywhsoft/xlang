@@ -1,0 +1,10 @@
+import "xmail" as mail
+
+// 只需判断分段数量和正文大小时，不必复制各段内容。
+func main(...) as int
+    bytes wire = b"Content-Type: multipart/mixed; boundary=demo\r\n\r\n--demo\r\n\r\ntea\r\n--demo\r\n\r\nA\x00B\xff\r\n--demo--\r\n"
+    auto summary = mail.messageMultipartInfo(wire, b"demo", c_size(2))
+    assert summary.Parts == 2 and summary.BodyBytes == 7
+    println("parts", summary.Parts, "body bytes", summary.BodyBytes)
+    return 0
+end

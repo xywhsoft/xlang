@@ -83,7 +83,10 @@ class MailSurfaceTests(unittest.TestCase):
         self.assertEqual(set(mapping["xrtMailAddressValid"]["members"]), {"addressValid", "addressParts"})
         for kind in ("Header", "Multipart"):
             actual = set(mapping["xrtMail" + kind + "CursorInit"]["members"])
-            self.assertEqual(actual, {kind + "Cursor.open", "MessageView." + kind.lower() + "Cursor"})
+            expected = {kind + "Cursor.open", "MessageView." + kind.lower() + "Cursor"}
+            if kind == "Multipart":
+                expected.update({"messageMultipartInfo", "MessageView.multipartInfo"})
+            self.assertEqual(actual, expected)
         self.assertEqual(self.table["functions"].keys(), mapping.keys())
         self.assertEqual(set(mapping["xrtMailNetConfigInit"]["members"]), {"netConfigInit"})
         self.assertEqual(set(mapping["xrtMailNetConfigValid"]["members"]), {"netConfigValid"})
@@ -91,10 +94,21 @@ class MailSurfaceTests(unittest.TestCase):
                               ("ParamFind", "Param.findWrite"), ("MultipartMark", "multipartMarkWrite")):
             self.assertIn(method, mapping["xrtMail" + entry + "Write"]["members"])
 
+    def test_multipart_summary_requires_complete_traversal(self):
+        mapping, *_ = mail.language_mapping(self.table)
+        for name in ("xrtMailMultipartCursorInit", "xrtMailMultipartNext"):
+            self.assertTrue({"messageMultipartInfo", "MessageView.multipartInfo"}
+                            <= mapping[name]["members"].keys())
+        with patch.object(mail, "PACKAGE", self.package):
+            self.mutate("include/xlang_xmail_message.h", "bytesInParts += part.Body.Size",
+                        "bytesInParts += part.Source.Size")
+            with self.assertRaisesRegex(ValueError, "offset adapter"):
+                mail.language_mapping(self.table)
+
     def test_message_positions_share_upstream_operations_and_preserve_input_offsets(self):
         mapping, *_ = mail.language_mapping(self.table)
         self.assertEqual(set(mapping["xrtMailMessageParse"]["members"]),
-                         {"MessageView.parse", "messageInfo", "messageHeaderInfo"})
+                         {"MessageView.parse", "messageInfo", "messageHeaderInfo", "messageMultipartInfo"})
         self.assertEqual(set(mapping["xrtMailMessageHeader"]["members"]),
                          {"MessageView.header", "messageHeaderInfo", "MessageView.headerInfo"})
         with patch.object(mail, "PACKAGE", self.package):

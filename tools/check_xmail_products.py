@@ -234,12 +234,13 @@ def network_mapping(table, source, adapter, artifact):
 
 INFO_RECORDS = {
     "XL6MailMessageInfo": ("MessageInfo", "HeaderCount HeaderBytes BodyOffset BodyBytes"),
+    "XL6MailMultipartInfo": ("MultipartInfo", "Parts BodyBytes PreambleBytes EpilogueBytes"),
     "XL6MailHeaderInfo": ("HeaderInfo", "Status NameOffset NameBytes ValueOffset ValueBytes"),
 }
 
 
 def message_info_mapping(source, adapter):
-    """The two projections expose byte counts and offsets, never the borrowed pointers."""
+    """These projections expose byte counts and offsets, never the borrowed pointers."""
     for native, (alias, names) in INFO_RECORDS.items():
         fields = ["    " + ("c_int" if name == "Status" else "c_size") + " " + name for name in names.split()]
         record = [f'export extern "{native}" struct {alias} @header("xlang_xmail_message.h")', *fields, "end"]
@@ -247,6 +248,11 @@ def message_info_mapping(source, adapter):
             raise ValueError(f"invalid mail offset record {alias}")
     parse = "xrtMailMessageParse(xl6MailAsText(source), maxHeaderBytes, maxHeaders, &message)"
     for symbol, required in {
+        "xl6MailMultipartInfo": ("xrtMailMultipartCursorInit(&cursor, message->Body, xl6MailAsText(boundary), maxParts)",
+                                "xrtMailMultipartNext(&cursor, &part)", "bytesInParts += part.Body.Size",
+                                "if (status != XMAIL_NEXT_END) return 0",
+                                "cursor.Parts, bytesInParts, cursor.Preamble.Size, cursor.Epilogue.Size"),
+        "xl6MailMessageMultipartInfo": (parse, "xl6MailMultipartInfo(&message, boundary, maxParts, output)"),
         "xl6MailMessageInfo": (parse, "source.Size - message.Body.Size"),
         "xl6MailHeaderInfo": ("xrtMailMessageHeader(message, name, occurrence, &header)",
                               "header.Name.Data - message->Source.Data", "header.Value.Data - message->Source.Data"),
@@ -255,8 +261,12 @@ def message_info_mapping(source, adapter):
         body = re.search(rf"\b{symbol}\([^;{{]*\)\s*\{{(.*?)^\}}", adapter, re.S | re.M)
         if not body or any(token not in body[1] for token in required):
             raise ValueError(f"invalid mail offset adapter {symbol}")
+    multipart = {"messageMultipartInfo": "wire summary", "MessageView.multipartInfo": "wire summary"}
     return {
-        "xrtMailMessageParse": {"members": {"messageInfo": "wire sizes", "messageHeaderInfo": "checked input"}},
+        "xrtMailMultipartCursorInit": {"members": dict(multipart)},
+        "xrtMailMultipartNext": {"members": dict(multipart)},
+        "xrtMailMessageParse": {"members": {"messageInfo": "wire sizes", "messageHeaderInfo": "checked input",
+                                            "messageMultipartInfo": "checked input"}},
         "xrtMailMessageHeader": {"members": {"messageHeaderInfo": "wire offsets", "MessageView.headerInfo": "wire offsets"}},
     }
 
@@ -273,6 +283,8 @@ def language_mapping(table):
     mapping.update(message_info_mapping(source, adapter))
     pending_info = {"messageInfo": ("xl6MailMessageInfo", "@c_bytes_view(0) @c_output(3,1)"),
                     "messageHeaderInfo": ("xl6MailMessageHeaderInfo", "@c_bytes_view(0) @c_text_view(1) @c_output(5,1)"),
+                    "messageMultipartInfo": ("xl6MailMessageMultipartInfo", "@c_bytes_view(0) @c_bytes_view(1) @c_output(5,1)"),
+                    "MessageView.multipartInfo": ("xl6MailMultipartInfo", "@c_const(0) @c_bytes_view(0) @c_output(3,1)"),
                     "MessageView.headerInfo": ("xl6MailHeaderInfo", "@c_const(0) @c_text_view(0) @c_output(3,1)")}
     constants, fields = {}, {}
     owner = ""

@@ -18,7 +18,52 @@ func invalid(bytes wire, mail.MessageView message)
     end
 end
 
+func multipartInfo()
+    bytes wire = b"X: a\r\nY: b\r\n\r\npre\r\n--mix\r\nX: hi\r\n\r\na\x00b\r\n--mix\r\n\r\npart2\r\n--mix--\r\npost"
+    auto info = mail.messageMultipartInfo(wire, b"mix", c_size(2), c_size(32), c_size(2))
+    assert info.Parts == 2 and info.BodyBytes == 8
+    assert info.PreambleBytes == 3 and info.EpilogueBytes == 4
+
+    auto message = mail.MessageView.parse(wire)
+    auto saved = message.multipartInfo(b"mix")
+    try
+        for k in range(8)
+            bool rejected = false
+            try
+                if k == 0 then mail.messageMultipartInfo(wire, b"") end
+                if k == 1 then mail.messageMultipartInfo(wire, b"mix", c_size(1)) end
+                if k == 2 then mail.messageMultipartInfo(wire, b"mix", c_size(0), c_size(3)) end
+                if k == 3 then mail.messageMultipartInfo(wire, b"mix", c_size(0), c_size(0), c_size(1)) end
+                if k == 4 then mail.messageMultipartInfo(b"X: a\r\n\r\n--m\r\n\r\nok\r\n--m\r\n\r\nlost", b"m") end
+                if k == 5 then message.multipartInfo(b"wrong") end
+                if k == 6 then message.multipartInfo(b"mix", c_size(1)) end
+                if k == 7 then mail.messageMultipartInfo(b"X: a\r\n\r\n--m\r\nbad\r\n\r\nx\r\n--m--\r\n", b"m") end
+            catch Error
+                rejected = true
+            end
+            assert rejected
+        end
+        assert message.multipartInfo(b"mix").BodyBytes == 8
+    finally
+        message.close()
+    end
+    assert saved.Parts == info.Parts and saved.BodyBytes == info.BodyBytes
+    assert saved.PreambleBytes == 3 and saved.EpilogueBytes == 4
+    bool expired = false
+    try
+        message.multipartInfo(b"mix")
+    catch Error
+        expired = true
+    end
+    assert expired
+
+    auto zero = mail.messageMultipartInfo(b"X: a\r\n\r\n--m--\r\n", b"m")
+    assert zero.Parts == 0 and zero.BodyBytes == 0
+    assert zero.PreambleBytes == 0 and zero.EpilogueBytes == 0
+end
+
 func main(...) as int
+    multipartInfo()
     bytes wire = b"X-Tag: alpha\r\nx-TAG:\t beta  \r\nX-E:\r\nFold: a\r\n b\r\n\r\nA\x00B\xff"
     auto info = mail.messageInfo(wire, c_size(128), c_size(4))
     assert info.HeaderCount == 4 and info.HeaderBytes == 49

@@ -723,7 +723,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "6a36f98b6bd5fd28946da168db94726f5df4b10761b0bf78dff4476c6677e629",
+      "sha256": "c1abb0ad89e725f6aae06da78f68f10fbd8ae5c996dafcfcd46039aac5f0ada8",
       "version": "1.0.0"
     },
     "xml.dom": {

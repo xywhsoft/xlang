@@ -130,6 +130,10 @@ bool valid = mail.netConfigValid(engine, resolver, "mail.example", c_ushort(587)
 
 ## 只读位置与长度
 
+[统计 MIME 分段](examples/inspect_multipart.xl)使用 `messageMultipartInfo(wire, boundary, maxParts, maxHeaderBytes, maxHeaders)`。传入不含前导 `--` 的分隔符。后三个上限可省略，零表示采用上游默认值。已解析邮件可直接调用 `message.multipartInfo(boundary, maxParts)`。两者都完整遍历当前层，仅在结束分隔线有效后返回。超出上限、字段格式错误或报文截断会抛出异常。
+
+`Parts` 是当前层分段数，`BodyBytes` 是各段未解码正文的字节数之和，不含字段、分隔线、前言和尾声。`PreambleBytes` 与 `EpilogueBytes` 分别记录前言和尾声的字节数。结果只含数字，关闭邮件后仍可使用。需要实际读取各段内容时用 `multipartCursor`。
+
 在收件队列里按大小筛选邮件时，调用 `messageInfo(wire)`。`HeaderCount` 是字段数，`HeaderBytes` 是原始字段块长度，`BodyOffset` 和 `BodyBytes` 是未解码的正文起点和长度。正文起点已经跳过分隔空行。
 
 `messageHeaderInfo(wire, name, occurrence)` 返回指定字段的 `NameOffset`、`NameBytes`、`ValueOffset` 和 `ValueBytes`。字段名忽略大小写，序号从 0 开始。`Status` 为 `XMAIL_NEXT_ITEM` 时字段存在，即使值长度为 0。缺少该字段时状态为 `XMAIL_NEXT_END`，四个数值均为 0。折行仍按原始字节计数。两种查询都会校验整个字段块，可在末尾传入 `maxHeaderBytes`、`maxHeaders` 限制输入。格式错误或超限时抛出异常。

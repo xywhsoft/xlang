@@ -19,6 +19,36 @@ typedef struct XL6MailHeaderInfo {
     size_t NameOffset, NameBytes, ValueOffset, ValueBytes;
 } XL6MailHeaderInfo;
 
+typedef struct XL6MailMultipartInfo {
+    size_t Parts, BodyBytes, PreambleBytes, EpilogueBytes;
+} XL6MailMultipartInfo;
+
+/* The cursor returns disjoint slices of the wire body, so their sum fits in size_t.
+ * Only publish a result after the closing delimiter has been validated. */
+static inline int xl6MailMultipartInfo(const xmailmessageview* message, xbytesview boundary,
+    size_t maxParts, XL6MailMultipartInfo* output)
+{
+    xmailmultipartcursor cursor;
+    xmailmultipartview part;
+    size_t bytesInParts = 0;
+    if (!xrtMailMultipartCursorInit(&cursor, message->Body, xl6MailAsText(boundary), maxParts)) return 0;
+    xmailnext status;
+    while ((status = xrtMailMultipartNext(&cursor, &part)) == XMAIL_NEXT_ITEM) {
+        bytesInParts += part.Body.Size;
+    }
+    if (status != XMAIL_NEXT_END) return 0;
+    *output = (XL6MailMultipartInfo){cursor.Parts, bytesInParts, cursor.Preamble.Size, cursor.Epilogue.Size};
+    return 1;
+}
+
+static inline int xl6MailMessageMultipartInfo(xbytesview source, xbytesview boundary, size_t maxParts,
+    size_t maxHeaderBytes, size_t maxHeaders, XL6MailMultipartInfo* output)
+{
+    xmailmessageview message;
+    return xrtMailMessageParse(xl6MailAsText(source), maxHeaderBytes, maxHeaders, &message) &&
+        xl6MailMultipartInfo(&message, boundary, maxParts, output);
+}
+
 static inline int xl6MailMessageInfo(xbytesview source, size_t maxHeaderBytes, size_t maxHeaders,
     XL6MailMessageInfo* output)
 {
