@@ -99,6 +99,9 @@
 49. [请求选项和结束原因](examples/request_limits.xl) 设置推理强度、停止串和附加字段，读回 `high <end>`、`{"seed":7}`。最后将长度限制的结束原因转换为 `length`。
 50. [配对工具结果](examples/tool_result_paths.xl) 分别向请求和历史记录追加工具调用与结果。两次都输出 `sum-1 5`。在同一份对话里只需要追加一次。
 51. [保存提供方的附加内容](examples/message_metadata.xl) 区分消息字段和片段字段，原消息关闭后从历史记录读回 `demo {"trace":7}` 和 `note`。
+52. [识别续传记录](examples/replay_history.xl) 输出 `history hello`。`Message.hasReplay()` 仅识别助手消息的原生格式前缀，不验证来源。正式请求使用提供方返回的原始数据，不要手写示例标记。通过 `Response.responsesReplay` 读取可选元数据，或复用 `copyTo` 复制整个消息。
+
+本批 xllm 包 ABI 为 2，须使用同批构建的 xllm-session 和 xwork。`Request.setReplayIdentity` 接收至多 64 字节、不含零字节的非机密身份标记。以空串恢复上游默认行为。不要传入密钥。只有支持将推理字段作为输入的端点才应开启 `XLLM_CAP_REASONING_REPLAY`。`XLLM_CAP_SCOPED_HISTORY` 跳过来源无法确认的旧签名。`XLLM_BLOCK_REDACTED_THINKING` 是不透明的原生数据，不能作为增量文本拼接。
 
 `request.stream` 控制发往服务的请求。给 `complete` 或 `start` 传入第三个参数即可订阅这次调用的事件。省略时只收集完整应答。回调返回 `true` 继续，返回 `false` 请求停止。实时 SSE 可能在引擎工作线程回调。若提交时传输已经就绪，也可能在调用线程内直接回调。完成事件及由应答正文钩子推迟的解析可能在等待线程回调。用尽量短的处理函数，只在调用完成后读取收集的内容。不要在回调里等待、关闭当前调用或重入其客户端。
 
@@ -150,4 +153,4 @@
 - `Client.complete(request, issue)` 同步等待，返回的 `Completion.result` 保留上游成功、错误、超时或取消状态。请同时检查 `response` 是否为空。失败时从 `issue` 读取详细原因。请求在上游调用期间必须有效。返回后可关闭客户端及请求。
 - 只读 `Response` 从属于 `Completion`，在创建线程使用。多次读取时建议保留 `auto reply = outcome.response`。最后一个视图离开作用域后，重新取得视图会再次分配控制记录。关闭结果会释放上游响应，之前取得的所有别名随之失效。可先保存独立字符串或 `usage`、`stats` 值。用 `blockCount`、`toolCallCount` 检查索引范围，块顺序由上游决定。工具块的索引指向工具调用表。
 - `copyTo(message)` 要求目标消息没有已分配的文本、片段和工具表。非空时返回 `false` 并保留旧值，复制时分配失败会清理部分结果。成功后新消息独立拥有文本、片段和工具参数。
-- 当前候选已有 71/71 个函数的语言入口和 103 个模型常量，另有 10 个 XRT 信号及等待状态常量。已验证离线回放、本机回环、同步与异步事件。支持共享网络引擎和不可变的证书信任库快照。
+- 当前候选已有 72/72 个函数的语言入口和 109 个模型常量，另有 10 个 XRT 信号及等待状态常量。已验证离线回放、本机回环、同步与异步事件。支持共享网络引擎和不可变的证书信任库快照。

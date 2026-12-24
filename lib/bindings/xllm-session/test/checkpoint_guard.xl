@@ -1,0 +1,38 @@
+import "xllm" as model
+import "xllm-session" as sessions
+
+func verify(string root)
+    auto issue = model.ModelError.open()
+    auto config = sessions.SessionConfig.open()
+    config.journalDurability = sessions.XLLM_SESSION_DURABILITY_FLUSH
+    auto session = sessions.Session.open(issue, config)
+    config.close()
+    if session == null then throw RuntimeError issue.message end
+    string snapshot = path.join(root, "saved.json")
+    string journal = path.join(root, "tail.jsonl")
+    assert not session.canDeferCheckpoint(snapshot)
+    assert session.enableJournal(journal, issue)
+    auto turn = session.beginTurn()
+    assert session.addText(turn, model.XLLM_ROLE_USER, "one")
+    assert not session.canDeferCheckpoint(snapshot)
+    assert session.checkpoint(snapshot, issue)
+    assert not session.canDeferCheckpoint(snapshot)
+    assert session.addText(turn, model.XLLM_ROLE_USER, "two")
+    assert session.canDeferCheckpoint(snapshot)
+    assert not session.canDeferCheckpoint(path.join(root, "other.json"))
+    assert session.checkpoint(snapshot, issue)
+    assert not session.canDeferCheckpoint(snapshot)
+    session.close()
+    issue.close()
+end
+
+func main(...) as int
+    auto root = dir.temp(prefix="session-checkpoint-")
+    try
+        verify(root)
+    finally
+        assert dir.delete(root)
+    end
+    println("xllm-session exclusive checkpoint and journal path checks passed")
+    return 0
+end

@@ -1,8 +1,8 @@
 {
   "format": "xlang-package-1",
   "name": "xwork",
-  "version": "3.11.0",
-  "abiVersion": "10",
+  "version": "3.12.0",
+  "abiVersion": "11",
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source",
@@ -19,6 +19,7 @@
     "xrtModules": [
       "XRT_MODULE_JSON_WRITE",
       "XRT_MODULE_REGEX",
+      "XRT_MODULE_CHARSET_DETECT",
       "XRT_MODULE_FILE_TEMP",
       "XRT_MODULE_FILE_TREE",
       "XRT_MODULE_PROCESS_RUN",
@@ -50,12 +51,12 @@
     {
       "name": "xllm",
       "version": "3.2.0",
-      "abiVersion": "1"
+      "abiVersion": "2"
     },
     {
       "name": "xllm-session",
       "version": "3.0.0-dev",
-      "abiVersion": "2"
+      "abiVersion": "3"
     }
   ]
 }

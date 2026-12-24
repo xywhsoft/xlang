@@ -3,7 +3,9 @@ import "xwork" as work
 func main(...) as int
     auto issue = work.WorkError.open()
     auto options = work.ProcessOptions.open()
-    assert options.size > 0 and options.inlineBytes == 12288 and options.maxBytes == 67108864
+    assert options.size > 0 and options.inlineBytes == 32768 and options.maxBytes == 67108864
+    assert options.storeBytes == 1073741824 and options.maxAgeSeconds == 604800
+    assert options.foldWarnings and not options.disableAutoSave
     assert not options.filesFromStart and not options.mergeStderr
     auto output = work.ProcessOutput.open(options, issue)
     if output == null then throw RuntimeError issue.message end

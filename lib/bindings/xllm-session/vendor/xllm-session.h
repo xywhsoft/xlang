@@ -727,6 +727,9 @@ XRT_API bool xllmSessionEnableJournal(xllm_session* pSession, const char* sJourn
 XRT_API bool xllmSessionFlushJournal(xllm_session* pSession, xllm_error* pError);
 XRT_API void xllmSessionDisableJournal(xllm_session* pSession);
 XRT_API const char* xllmSessionJournalPath(const xllm_session* pSession);
+/* Single writer only. Requires a durable baseline and a flushed journal.
+ * The caller must exclude concurrent modification or replacement of both files. */
+XRT_API bool xllmSessionCanDeferCheckpoint(const xllm_session* pSession, const char* sSnapshotPath);
 XRT_API bool xllmSessionCheckpoint(xllm_session* pSession, const char* sSnapshotPath, xllm_error* pError);
 /* Both paths are required and must be non-empty; a snapshot FILE that does
  * not exist yet selects the journal-only replay: the session is created from
@@ -964,6 +967,8 @@ struct xllm_session
     uint64_t uJournalSequence;
     char *sSummary;
     char *sJournalPath;
+    char *sCheckpointPath; /* baseline for this journal */
+    uint64_t uJournalBytes;
     char *sStyleStorage; /* owned config strings */
     char *sSnapshotPathStorage;
     xllm_error tLastPersistenceError;
@@ -2417,6 +2422,13 @@ bool xllmSessionApplyProfile(xllm_session *pSession, const xllm_session_config *
     tCandidate.uMaxOutputTokens = pPrepared->tConfig.uMaxOutputTokens;
     tCandidate.uOutputReserveTokens = pPrepared->tConfig.uOutputReserveTokens;
     tCandidate.uSafetyReserveTokens = pPrepared->tConfig.uSafetyReserveTokens;
+    /* Recovered sessions can predate larger structured process receipts.
+     * Only raise a finite admission cap, never invalidate historical rows. */
+    if (pOverrides && tCandidate.uToolResultCapBytes &&
+        pOverrides->uToolResultCapBytes > tCandidate.uToolResultCapBytes)
+        tCandidate.uToolResultCapBytes = pOverrides->uToolResultCapBytes;
+    if (pOverrides && pOverrides->uToolResultTotalCapBytes)
+        tCandidate.uToolResultTotalCapBytes = pOverrides->uToolResultTotalCapBytes;
     if (tCandidate.uSummaryMaxTokens > tCandidate.uMaxOutputTokens)
     {
         tCandidate.uSummaryMaxTokens = tCandidate.uMaxOutputTokens;
@@ -2428,6 +2440,21 @@ bool xllmSessionApplyProfile(xllm_session *pSession, const xllm_session_config *
     }
     /* Commit is allocation-free. The preserved owned paths/styles still point
      * to this session; failed validation cannot alter any ledger/cache field. */
+    /* Profile changes are not journal records. Require a new baseline
+     * before using the journal as a substitute for a full checkpoint. */
+    if (tCandidate.eWindowMode != pSession->tConfig.eWindowMode ||
+        tCandidate.uContextWindowTokens != pSession->tConfig.uContextWindowTokens ||
+        tCandidate.uMaxInputTokens != pSession->tConfig.uMaxInputTokens ||
+        tCandidate.uMaxOutputTokens != pSession->tConfig.uMaxOutputTokens ||
+        tCandidate.uOutputReserveTokens != pSession->tConfig.uOutputReserveTokens ||
+        tCandidate.uSafetyReserveTokens != pSession->tConfig.uSafetyReserveTokens ||
+        tCandidate.uToolResultCapBytes != pSession->tConfig.uToolResultCapBytes ||
+        tCandidate.uToolResultTotalCapBytes != pSession->tConfig.uToolResultTotalCapBytes ||
+        tCandidate.uSummaryMaxTokens != pSession->tConfig.uSummaryMaxTokens)
+    {
+        free(pSession->sCheckpointPath);
+        pSession->sCheckpointPath = NULL;
+    }
     pSession->tConfig = tCandidate;
     if (pSession->uProfileFingerprint != xllm_session__profile_fingerprint(pProfile))
     {
@@ -2934,6 +2961,7 @@ void xllmSessionDestroy(xllm_session *pSession)
     free(pSession->pEntries);
     free(pSession->sSummary);
     free(pSession->sJournalPath);
+    free(pSession->sCheckpointPath);
     free(pSession->sStyleStorage);
     free(pSession->sSnapshotPathStorage);
     for (i = 0u; i < pSession->iReadFileCount; ++i)
@@ -4457,147 +4485,119 @@ bool xllm_session__turn_is_safe(const xllm_session *pSession, uint64_t uTurn)
     return true;
 }
 
-/* A cut after uThrough is pair-complete when no tool result <= uThrough answers
- * a tool call > uThrough and vice versa. */
-bool xllm_session__plan_pair_safe(const xllm_session *pSession, uint64_t uThrough)
+/* Build the safe boundaries for one pass. Entries have increasing sequence
+ * numbers. A matched pair excludes [first,last), an unresolved call excludes
+ * [first,end). A prefix maximum merges overlapping ranges, including batches
+ * whose results arrive out of order. Never retain borrowed IDs across hooks. */
+typedef struct xllm_session_pair_ref
 {
-    size_t i;
-    if (!pSession)
-    {
-        return false;
-    }
-    for (i = 0u; i < pSession->iEntryCount; ++i)
-    {
-        const xllm_session_entry *pEntry = &pSession->pEntries[i];
-        size_t j;
-        if (pEntry->tMessage.eRole != XLLM_ROLE_ASSISTANT)
-            continue;
-        for (j = 0u; j < pEntry->tMessage.iToolCallCount; ++j)
-        {
-            const char *sId = pEntry->tMessage.pToolCalls[j].sId;
-            bool bCallSide = pEntry->uSequence <= uThrough;
-            size_t iResults = 0u;
-            size_t k;
-            if (!sId || !sId[0])
-            {
-                return false;
-            }
-            for (k = 0u; k < pSession->iEntryCount; ++k)
-            {
-                const xllm_session_entry *pTool = &pSession->pEntries[k];
-                if (pTool->uTurn != pEntry->uTurn || pTool->tMessage.eRole != XLLM_ROLE_TOOL ||
-                    !pTool->tMessage.sToolCallId || strcmp(pTool->tMessage.sToolCallId, sId) != 0)
-                    continue;
-                ++iResults;
-                if ((pTool->uSequence <= uThrough) != bCallSide)
-                {
-                    return false;
-                }
-            }
-            if (iResults > 1u || (bCallSide && iResults != 1u))
-            {
-                return false;
-            }
-        }
-    }
-    /* Fail closed for orphan results even if a malformed ledger reached this
-     * defensive boundary from an older host. */
-    for (i = 0u; i < pSession->iEntryCount; ++i)
-    {
-        const xllm_session_entry *pTool = &pSession->pEntries[i];
-        size_t iCalls = 0u;
-        size_t k;
-        if (pTool->tMessage.eRole != XLLM_ROLE_TOOL || !pTool->tMessage.sToolCallId ||
-            !pTool->tMessage.sToolCallId[0])
-        {
-            continue;
-        }
-        for (k = 0u; k < pSession->iEntryCount; ++k)
-        {
-            const xllm_session_entry *pCallEntry = &pSession->pEntries[k];
-            size_t j;
-            if (pCallEntry->uTurn != pTool->uTurn ||
-                pCallEntry->tMessage.eRole != XLLM_ROLE_ASSISTANT)
-            {
-                continue;
-            }
-            for (j = 0u; j < pCallEntry->tMessage.iToolCallCount; ++j)
-            {
-                const char *sId = pCallEntry->tMessage.pToolCalls[j].sId;
-                if (sId && strcmp(sId, pTool->tMessage.sToolCallId) == 0)
-                {
-                    ++iCalls;
-                }
-            }
-        }
-        if (iCalls != 1u)
-        {
-            return false;
-        }
-    }
-    return true;
+    uint64_t uTurn;
+    const char *sId;
+    size_t iEntry;
+    bool bResult;
+} xllm_session_pair_ref;
+
+static int xllm_session__pair_compare(const void *a, const void *b)
+{
+    const xllm_session_pair_ref *p = a, *q = b;
+    if (p->uTurn != q->uTurn)
+        return p->uTurn < q->uTurn ? -1 : 1;
+    return strcmp(p->sId, q->sId);
 }
 
-/* Shrink uThrough (candidates shrink, tail grows) until the cut no longer
- * splits an assistant tool call from its result. Returns 0 when nothing
- * pair-safe remains above uFloor. */
+static size_t *xllm_session__pair_limits(const xllm_session *pSession)
+{
+    size_t n = pSession->iEntryCount, count = 0u;
+    xllm_session_pair_ref *refs = NULL;
+    size_t *limits = NULL;
+    for (size_t i = 0u; i < n; ++i)
+    {
+        const xllm_session_entry *e = &pSession->pEntries[i];
+        size_t add = e->tMessage.eRole == XLLM_ROLE_ASSISTANT ? e->tMessage.iToolCallCount :
+                     (e->tMessage.eRole == XLLM_ROLE_TOOL && e->tMessage.sToolCallId &&
+                      e->tMessage.sToolCallId[0] ? 1u : 0u);
+        if ((i && e->uSequence <= pSession->pEntries[i-1u].uSequence) || add > SIZE_MAX-count)
+            return NULL;
+        count += add;
+    }
+    limits = (size_t *)xllm_session__calloc(n ? n : 1u, sizeof(*limits));
+    if (!limits || !count)
+        return limits;
+    refs = (xllm_session_pair_ref *)xllm_session__calloc(count, sizeof(*refs));
+    if (!refs)
+        goto invalid;
+    size_t pos = 0u;
+    for (size_t i = 0u; i < n; ++i)
+    {
+        const xllm_session_entry *e = &pSession->pEntries[i];
+        if (e->tMessage.eRole == XLLM_ROLE_ASSISTANT)
+        {
+            for (size_t j = 0u; j < e->tMessage.iToolCallCount; ++j)
+            {
+                const char *id = e->tMessage.pToolCalls[j].sId;
+                if (!id || !id[0])
+                    goto invalid;
+                refs[pos++] = (xllm_session_pair_ref){e->uTurn, id, i, false};
+            }
+        }
+        else if (e->tMessage.eRole == XLLM_ROLE_TOOL && e->tMessage.sToolCallId && e->tMessage.sToolCallId[0])
+            refs[pos++] = (xllm_session_pair_ref){e->uTurn, e->tMessage.sToolCallId, i, true};
+    }
+    qsort(refs, count, sizeof(*refs), xllm_session__pair_compare);
+    for (size_t i = 0u; i < count; )
+    {
+        size_t end = i, results = 0u, first = n, last = 0u;
+        do
+        {
+            const xllm_session_pair_ref *r = &refs[end++];
+            if (r->bResult) ++results;
+            if (r->iEntry < first) first = r->iEntry;
+            if (r->iEntry > last) last = r->iEntry;
+        } while (end < count && !xllm_session__pair_compare(&refs[i], &refs[end]));
+        /* Each result must have exactly one matching call, and vice versa
+         * except for pending calls which may only stay in the live tail. */
+        if (results && (results != 1u || end-i != 2u))
+            goto invalid;
+        if (!results) last = n;
+        if (limits[first] < last) limits[first] = last;
+        i = end;
+    }
+    free(refs);
+    for (size_t i = 1u; i < n; ++i)
+        if (limits[i] < limits[i-1u]) limits[i] = limits[i-1u];
+    return limits;
+invalid:
+    free(refs);
+    free(limits);
+    return NULL;
+}
+
+bool xllm_session__plan_pair_safe(const xllm_session *pSession, uint64_t uThrough)
+{
+    if (!pSession) return false;
+    size_t *limits = xllm_session__pair_limits(pSession);
+    if (!limits) return false;
+    size_t i = pSession->iEntryCount;
+    while (i && pSession->pEntries[i-1u].uSequence > uThrough) --i;
+    bool safe = !i || limits[i-1u] < i;
+    free(limits);
+    return safe;
+}
+
 static uint64_t xllm_session__pair_fix(const xllm_session *pSession, uint64_t uThrough,
                                        uint64_t uFloor)
 {
-    while (uThrough > uFloor)
+    size_t *limits = xllm_session__pair_limits(pSession);
+    if (!limits) return 0u;
+    for (size_t i = pSession->iEntryCount; i && uThrough > uFloor; --i)
     {
-        uint64_t uMinOffending = UINT64_MAX;
-        size_t i;
-        for (i = 0u; i < pSession->iEntryCount; ++i)
-        {
-            const xllm_session_entry *pEntry = &pSession->pEntries[i];
-            size_t j;
-            if (pEntry->tMessage.eRole != XLLM_ROLE_ASSISTANT || pEntry->uSequence > uThrough)
-                continue;
-            for (j = 0u; j < pEntry->tMessage.iToolCallCount; ++j)
-            {
-                const char *sId = pEntry->tMessage.pToolCalls[j].sId;
-                bool bResolved = false;
-                size_t k;
-                if (!sId || !sId[0])
-                {
-                    if (pEntry->uSequence < uMinOffending)
-                    {
-                        uMinOffending = pEntry->uSequence;
-                    }
-                    continue;
-                }
-                for (k = 0u; k < pSession->iEntryCount; ++k)
-                {
-                    const xllm_session_entry *pTool = &pSession->pEntries[k];
-                    if (pTool->uTurn != pEntry->uTurn || pTool->tMessage.eRole != XLLM_ROLE_TOOL ||
-                        !pTool->tMessage.sToolCallId ||
-                        strcmp(pTool->tMessage.sToolCallId, sId) != 0)
-                        continue;
-                    bResolved = true;
-                    if (pTool->uSequence <= uThrough)
-                    {
-                        continue;
-                    }
-                    /* this call sits in the candidates while its result is in the tail */
-                    if (pEntry->uSequence < uMinOffending)
-                    {
-                        uMinOffending = pEntry->uSequence;
-                    }
-                }
-                if (!bResolved && pEntry->uSequence < uMinOffending)
-                {
-                    uMinOffending = pEntry->uSequence;
-                }
-            }
-        }
-        if (uMinOffending == UINT64_MAX)
-        {
-            return uThrough;
-        }
-        uThrough = uMinOffending - 1u; /* push the call out to the tail */
+        uint64_t seq = pSession->pEntries[i-1u].uSequence;
+        if (seq > uThrough) continue;
+        if (limits[i-1u] < i) break;
+        uThrough = seq ? seq-1u : 0u;
     }
-    return 0u;
+    free(limits);
+    return uThrough > uFloor ? uThrough : 0u;
 }
 
 /* ------------------------------------------------------------------ */
@@ -4734,6 +4734,9 @@ static uint64_t xllm_session__split_prefix(const xllm_session *pSession, uint64_
     } /* prefix would be empty */
     /* Pi rule: the prefix ends on an assistant entry, never between a tool
      * call and its result (pair-completeness checked per candidate). */
+    size_t *limits = xllm_session__pair_limits(pSession);
+    if (!limits) return 0u;
+    uint64_t prefix = 0u;
     for (i = iSuffixStart - 1u; i > iFirst; --i)
     {
         const xllm_session_entry *pEntry = &pSession->pEntries[i];
@@ -4741,13 +4744,14 @@ static uint64_t xllm_session__split_prefix(const xllm_session *pSession, uint64_
         {
             continue;
         }
-        if (!xllm_session__plan_pair_safe(pSession, pEntry->uSequence))
+        if (limits[i] <= i)
         {
-            continue;
+            prefix = pEntry->uSequence;
+            break;
         }
-        return pEntry->uSequence;
     }
-    return 0u;
+    free(limits);
+    return prefix;
 }
 
 static bool xllm_session__default_plan(xllm_session *pSession, uint64_t uPrevThrough,
@@ -5270,6 +5274,12 @@ xllm_compaction *xllmSessionPrepareCompactionWithBudget(xllm_session *pSession, 
         if ((bForce || tStats.ePressure>=XLLM_SESSION_PRESSURE_COMPACT) && bDefault)
         {
             tPlan.uThroughSequence=0u; tPlan.uPrefixThroughSequence=0u;
+            size_t *limits = xllm_session__pair_limits(pSession);
+            if (!limits)
+            {
+                xllm_session__error(pError, XLLM_ERROR_PROTOCOL, "cannot index compaction tool pairs");
+                return NULL;
+            }
             /* Prefer keeping the newest user request verbatim. If the entire
              * task is one long turn, retain its newest complete tail instead. */
             for (unsigned pass=0u; pass<2u && !tPlan.uThroughSequence; ++pass)
@@ -5281,10 +5291,11 @@ xllm_compaction *xllmSessionPrepareCompactionWithBudget(xllm_session *pSession, 
                     if (pEntry->uSequence<=uFloor || pEntry->uSequence>=uCeiling ||
                         (pEntry->uFlags&XLLM_SESSION_ENTRY_PINNED) ||
                         (pEntry->tMessage.eRole!=XLLM_ROLE_ASSISTANT && pEntry->tMessage.eRole!=XLLM_ROLE_TOOL) ||
-                        !xllm_session__plan_pair_safe(pSession,pEntry->uSequence)) continue;
+                        limits[i] > i) continue;
                     tPlan.uThroughSequence=pEntry->uSequence;
                 }
             }
+            free(limits);
         }
         if (tPlan.uThroughSequence<=pSession->uCompactedThrough)
         {
@@ -5396,16 +5407,23 @@ retry_smaller_prefix:
         uint64_t uThrough = tPlan.uPrefixThroughSequence ? tPlan.uPrefixThroughSequence : tPlan.uThroughSequence;
         uint64_t uFloor = pSession->uCompactedThrough > pSession->uTailFloor ? pSession->uCompactedThrough : pSession->uTailFloor;
         uint64_t uMid = uFloor + (uThrough - uFloor) / 2u, uSmaller = 0u;
+        size_t *limits = xllm_session__pair_limits(pSession);
+        if (!limits)
+        {
+            xllm_session__error(pError, XLLM_ERROR_PROTOCOL, "cannot index compaction tool pairs");
+            return NULL;
+        }
         /* Never split a tool pair or truncate a large user message to fit. */
         for (size_t i = 0u; i < pSession->iEntryCount; ++i)
         {
             const xllm_session_entry *pEntry = &pSession->pEntries[i];
             if (pEntry->uSequence <= uFloor || pEntry->uSequence >= uThrough ||
                 (pEntry->uFlags & XLLM_SESSION_ENTRY_PINNED) || pEntry->tMessage.eRole == XLLM_ROLE_USER ||
-                !xllm_session__plan_pair_safe(pSession, pEntry->uSequence)) continue;
+                limits[i] > i) continue;
             if (!uSmaller || pEntry->uSequence <= uMid) uSmaller = pEntry->uSequence;
             if (pEntry->uSequence > uMid) break;
         }
+        free(limits);
         if (!uSmaller)
         {
             xllm_session__error(pError, XLLM_ERROR_LIMIT, "no complete compaction prefix fits the summary input budget");
@@ -6551,6 +6569,7 @@ static bool xllm_session__snapshot_request_clone(xllm_request *pTarget, const xl
     xllm_request tCopy;
     size_t i;
     xllmRequestInit(&tCopy);
+    memcpy(tCopy.sReplayIdentity, pSource->sReplayIdentity, sizeof(tCopy.sReplayIdentity));
     tCopy.uReasoningBudgetTokens = pSource->uReasoningBudgetTokens;
     tCopy.uMaxOutputTokens = pSource->uMaxOutputTokens;
     tCopy.fTemperature = pSource->fTemperature;
@@ -9023,6 +9042,7 @@ static bool xllm_session__journal_write(xllm_session *pSession, xllm_session_buf
         return false;
     }
     ++pSession->uJournalSequence;
+    pSession->uJournalBytes = iOriginalSize + pRecord->iLen;
     pSession->bStatsDirty = true;
     pSession->bHasLastPersistenceError = false;
     xllmErrorInit(&pSession->tLastPersistenceError);
@@ -9540,6 +9560,7 @@ static bool xllm_session__replay_journal(xllm_session *pSession, const char *sJo
                                     "failed to discard an incomplete session journal tail");
         return false;
     }
+    pSession->uJournalBytes = iComplete;
     xrtFree(pData);
     return true;
 }
@@ -9563,6 +9584,8 @@ static bool xllm_session__set_journal_path(xllm_session *pSession, const char *s
     }
     free(pSession->sJournalPath);
     pSession->sJournalPath = sCopy;
+    free(pSession->sCheckpointPath);
+    pSession->sCheckpointPath = NULL;
     return true;
 }
 
@@ -9680,11 +9703,34 @@ void xllmSessionDisableJournal(xllm_session *pSession)
     pSession->bStatsDirty = true;
     free(pSession->sJournalPath);
     pSession->sJournalPath = NULL;
+    free(pSession->sCheckpointPath);
+    pSession->sCheckpointPath = NULL;
+    pSession->uJournalBytes = 0u;
 }
 
 const char *xllmSessionJournalPath(const xllm_session *pSession)
 {
     return pSession ? pSession->sJournalPath : NULL;
+}
+
+bool xllmSessionCanDeferCheckpoint(const xllm_session *pSession, const char *sSnapshotPath)
+{
+    bool bExists;
+    uint64_t iSize;
+    /* Stay below the rollover threshold and away from the replay limit. An
+     * uncertain write or a replaced/truncated journal still requires repair. */
+    return pSession && sSnapshotPath && pSession->sCheckpointPath &&
+        strcmp(pSession->sCheckpointPath, sSnapshotPath) == 0 &&
+        pSession->sJournalPath &&
+        pSession->tConfig.eJournalDurability == XLLM_SESSION_DURABILITY_FLUSH &&
+        pSession->eState != XLLM_SESSION_STATE_RECOVERY_REQUIRED &&
+        pSession->eState != XLLM_SESSION_STATE_CORRUPT &&
+        pSession->uJournalBytes && pSession->uJournalBytes < 1024u * 1024u &&
+        pSession->uJournalBytes <= pSession->tConfig.uJournalMaxBytes / 2u &&
+        xllm_session__storage_path_info(sSnapshotPath, &bExists, &iSize) &&
+        bExists && iSize &&
+        xllm_session__storage_path_info(pSession->sJournalPath, &bExists, &iSize) &&
+        bExists && iSize == pSession->uJournalBytes;
 }
 
 bool xllmSessionCheckpoint(xllm_session *pSession, const char *sSnapshotPath, xllm_error *pError)
@@ -9720,6 +9766,12 @@ bool xllmSessionCheckpoint(xllm_session *pSession, const char *sSnapshotPath, xl
             pError, XLLM_ERROR_STAGE_WRITE, "journal-delete", pSession->sJournalPath,
             "session checkpoint is durable but covered journal records could not be removed");
         return false;
+    }
+    pSession->uJournalBytes = 0u;
+    if (!pSession->sCheckpointPath || strcmp(pSession->sCheckpointPath, sSnapshotPath) != 0)
+    {
+        free(pSession->sCheckpointPath);
+        pSession->sCheckpointPath = xllm_session__strdup(sSnapshotPath);
     }
     xllm_session__event(pSession, XLLM_SESSION_EVENT_CHECKPOINT_SAVED, 0u, 0u, NULL);
     return true;
@@ -9769,6 +9821,8 @@ xllm_session *xllmSessionRecover(const char *sSnapshotPath, const char *sJournal
         return NULL;
     }
     pSession->bRestoring = false;
+    if (bSnapshotExists)
+        pSession->sCheckpointPath = xllm_session__strdup(sSnapshotPath);
     /* Snapshot/journal usage anchors remain valid across process restarts. */
     xllm_session__event(pSession, XLLM_SESSION_EVENT_SESSION_RECOVERED, 0u, 0u, NULL);
     return pSession;

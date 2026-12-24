@@ -21,9 +21,22 @@ func main(...) as int
     assert page.outputError == "output_limit"
     page.close()
     output.close()
-    options.inlineBytes = c_size(255)
+    // Small previews are now supported. Both extremes are checked.
+    options.inlineBytes = c_size(1)
+    auto tiny = work.ProcessOutput.open(options, issue)
+    if tiny == null then throw RuntimeError issue.message end
+    tiny.close()
+    options.inlineBytes = c_size(0)
     assert work.ProcessOutput.open(options, issue) == null
     assert issue.code == work.XWORK_ERROR_INVALID_ARGUMENT
+    options.inlineBytes = c_size(1048577)
+    assert work.ProcessOutput.open(options, issue) == null
+    assert issue.code == work.XWORK_ERROR_INVALID_ARGUMENT
+    options.inlineBytes = c_size(255)
+    options.storeBytes = uint64(4)
+    assert work.ProcessOutput.open(options, issue) == null
+    assert issue.code == work.XWORK_ERROR_INVALID_ARGUMENT
+    options.storeBytes = uint64(5)
     options.inlineBytes = c_size(256)
     options.maxBytes = uint64(0)
     assert work.ProcessOutput.open(options, issue) == null

@@ -1,0 +1,64 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+// 两次调用只操作本测试建立的空临时目录。第二次核对换行跟随已有文件。
+func reply(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
+    auto usage = llm.Usage()
+    if request.messageCount == 1 then
+        auto assistant = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
+        assert assistant.addToolCall("create", "write", "{\"path\":\"created.txt\",\"mode\":\"create\",\"content\":\"fresh\"}")
+        assert output.setMessageCopy(assistant, usage, llm.XLLM_FINISH_TOOL_CALLS)
+        assistant.close()
+    elseif request.messageCount == 3 then
+        auto assistant = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
+        assert assistant.addToolCall("update", "write", "{\"path\":\"existing.txt\",\"mode\":\"overwrite\",\"content\":\"A\\nB\\n\"}")
+        assert output.setMessageCopy(assistant, usage, llm.XLLM_FINISH_TOOL_CALLS)
+        assistant.close()
+    else
+        assert output.setTextCopy("done", usage)
+    end
+    return llm.XLLM_RESULT_OK
+end
+
+func inspect(string root)
+    auto existing = path.join(root, "existing.txt")
+    assert file.writeBytes(existing, b"one\r\ntwo\r\n")
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.openForTest(reply, model)
+    if session == null then throw RuntimeError model.message end
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = true
+    config.approvalMode = work.XWORK_APPROVAL_AUTO
+    config.eolPolicy = work.XWORK_EOL_FOLLOW_FILE
+    config.requireVerificationAfterWrite = false
+    auto agent = work.Agent.open(config, session, issue, root)
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    auto executor = work.Executor.bind(agent, issue)
+    if executor == null then throw RuntimeError issue.message end
+    auto answer = executor.runWithTools("local", issue, model)
+    if answer == null then throw RuntimeError issue.message end
+    if answer.result() != llm.XLLM_RESULT_OK then throw RuntimeError model.message end
+    assert answer.toolCalls == 2 and answer.rounds == 3
+    answer.close()
+    executor.unbind()
+    agent.close()
+    session.close()
+    issue.close()
+    model.close()
+    assert file.readBytes(path.join(root, "created.txt")) == b"fresh"
+    assert file.readBytes(existing) == b"A\r\nB\r\n"
+end
+
+func main(...) as int
+    auto temp = dir.temp(prefix="xwork-write-")
+    try
+        inspect(temp)
+    finally
+        assert dir.delete(temp)
+    end
+    println("xwork new document and existing line endings passed")
+    return 0
+end

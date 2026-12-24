@@ -9,14 +9,13 @@ func inspect(string temp)
     if stream == null then throw RuntimeError issue.message end
     directory.close()
     auto chunk = b"0123456789abcdef"
-    for i in range(5)
+    for i in range(4)
         assert stream.write(false, chunk)
     end
-    assert stream.write(false, b"12345")
     auto before = stream.snapshot(true)
     if before == null then throw RuntimeError "missing inline result" end
-    assert before.stdoutBytes == 85 and before.stdoutPath == ""
-    // At byte 86 the preview is full. The provider clones the root even
+    assert before.stdoutBytes == 64 and before.stdoutPath == ""
+    // The first byte past one quarter of the preview budget triggers spill. The provider clones the root even
     // when the caller closes its directory before the first write.
     assert stream.write(false, b"6")
     for i in range(64)
@@ -27,10 +26,10 @@ func inspect(string temp)
     if after == null then throw RuntimeError "missing file result" end
     stream.close()
     assert after.complete and after.stdoutPreviewOmitted
-    assert after.stdoutBytes == 1110 and after.stdoutSavedBytes == 1110
-    assert after.stdoutNativePath != "" and file.readBytes(after.stdoutNativePath).length == 1110
-    assert (after.stdoutText ?? "").length < 1110 and (after.stdoutText ?? "").length > 512
-    assert before.stdoutPath == "" and (before.stdoutText ?? "").length == 85
+    assert after.stdoutBytes == 1089 and after.stdoutSavedBytes == 1089
+    assert after.stdoutNativePath != "" and file.readBytes(after.stdoutNativePath).length == 1089
+    assert (after.stdoutText ?? "").length == 256
+    assert before.stdoutPath == "" and (before.stdoutText ?? "").length == 64
     auto collector = file.root(temp)
     assert work.ProcessOutput.collect(collector, uint64(2), uint64(0))
     assert not file.exists(after.stdoutNativePath)
@@ -40,14 +39,14 @@ func inspect(string temp)
     // Missing storage must remain visible, even though draining continues.
     auto memory = work.ProcessOutput.open(options, issue)
     if memory == null then throw RuntimeError issue.message end
-    for i in range(8)
+    for i in range(17)
         assert memory.write(false, chunk)
     end
     memory.finish()
     auto incomplete = memory.snapshot(false)
     if incomplete == null then throw RuntimeError "missing diagnostic" end
     assert not incomplete.complete and incomplete.outputError == "output_open_failed"
-    assert incomplete.stdoutBytes == 128 and incomplete.stdoutSavedBytes == 80
+    assert incomplete.stdoutBytes == 272 and incomplete.stdoutSavedBytes == 256
     incomplete.close()
     memory.close()
     options.close()

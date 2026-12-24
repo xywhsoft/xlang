@@ -1,6 +1,6 @@
 # xwork
 
-用 xwork 3.11.0 在内存里登记一个整理书目的任务，观察状态变化、分段读取结果，并尝试恢复中断的记录。包的 ABI 版本为 10，使用同批 xllm、xllm-session、xhttp、xhttp-policy 和 xhttp-client。练习不需要外网或模型账号。第 59、60 个练习使用进程内的回环服务。只有第 53 个练习会自动运行内置的只读工具，读取练习自身创建的临时文件。
+用 xwork 3.12.0 在内存里登记一个整理书目的任务，观察状态变化、分段读取结果，并尝试恢复中断的记录。包的 ABI 版本为 11，使用同批 xllm、xllm-session、xhttp、xhttp-policy 和 xhttp-client。练习不需要外网或模型账号。第 59、60 个练习使用进程内的回环服务。只有第 53 个练习会自动运行内置的只读工具，读取练习自身创建的临时文件。
 
 从安装目录执行命令，Linux 下把 `.\xl.exe` 换成 `./xl`。
 
@@ -156,6 +156,8 @@ RunConfig.deadline 使用单调时钟的绝对微秒值，默认不设截止时�
 77. 运行 `.\xl.exe run extlibs/xwork/examples/read_only_child.xl`，输出 `indexed 1 0`。固定响应来自本机钩子，子任务深度为 1，父会话没有新增记录。
 78. 运行 `.\xl.exe run extlibs/xwork/examples/limit_recovery.xl`，输出 `true false 2`。恢复策略只接受第一次请求。取消智能体后，再次申请恢复不会进入回调。
 79. 运行 `.\xl.exe run extlibs/xwork/examples/compact_history.xl`，输出 `0 1 true`。使用本地模型回调压缩历史，检查摘要代次和覆盖的记录序号。
+80. [优先预览错误输出](examples/preview_streams.xl) 将预算设为 8 字节，用 `preview(true)` 优先预览标准错误，输出 `pr failur`。改用 `preview(false)` 观察两路长度。`disableAutoSave` 禁止自动转存，超出预算可能丢失内容。通过 `foldWarnings` 控制警告折叠，`storeBytes` 和 `maxAgeSeconds` 分别设置存储配额和保留时长。
+81. [限制进程输出](examples/process_limits.xl) 用 `setProcessLimits` 向智能体和定义配置传入独立副本。输出 `512 4096 65536`。预览、每轮、捕获和存储上限以字节为单位，零采用库默认值。
 
 `agent.subagentPolicyAt(index)` 返回当前目录中一项的限制、权限、工具与技能数量。先检查 `ok`。索引无效或未取得目录时，`ok` 为假，其他字段归零。多次读取同一代目录时，先取得 `subagentCatalogSnapshot()`，再用快照的 `policyAt(index)`。结果是独立的数值与布尔字段，关闭快照后仍然有效。需要名称和提示词时用 `definitionAt` 保留完整记录。
 
@@ -175,7 +177,7 @@ RunConfig.deadline 使用单调时钟的绝对微秒值，默认不设截止时�
 - `ScheduleInfo` 和 `ScheduleClaim` 保存从运行时借来的文本，首次读到有效记录时会持有该运行时，关闭它们才会归还引用。查找失败时旧记录仍可读。每次领取都先检查 `ok` 和 `claimed`，再访问本次任务。并发占满时，队列策略会保留一个待领取的时间点，跳过策略会把游标推到未来。
 - `ToolOutput` 分别保存文本和图像。重设一项保留另一项，`reset()` 同时清除两项。MIME 最多保存 31 字节，过长时可能截断 UTF-8 字符，此时用 `imageMimeBytes()`。取出的文本和字节在关闭记录后仍可用。
 - `FileScope` 支持跨线程持有。其他新增对象在创建线程操作。传入目录时用标准库的 `FileRoot`。制品存储和进程输出各自在创建期间取得自己的目录引用。若指定标准输出或标准错误的显式路径，上游直接使用该路径创建新文件，路径不受传入目录约束，也不属于自动清理范围。
-- `ProcessOptions.inlineBytes` 取值 256 到 1048576，每条流预留其三分之一。超过这一阈值后需要存储目录，或提前指定输出路径。两条流共用 `maxBytes`。即使超出额度或保存失败，`write` 也可能继续接收数据。用 `finish()` 结束写入，检查快照的 `complete`、`outputError` 和 `systemCode`。
+- `ProcessOptions.inlineBytes` 取值 1 到 1048576，默认 32768。两路预览共用这份预算。启用自动保存时，一路超过预算的四分之一（上限 4096 字节）就尝试转存。二进制或需要折叠的输出可能更早转存。无法打开文件时会保留有限的内存前缀。两条流共用 `maxBytes`。即使超出额度或保存失败，`write` 也可能继续接收数据。用 `finish()` 结束写入，检查快照的 `complete`、`outputError` 和 `systemCode`。
 - 快照独立于写入对象。传 `true` 时文本是预览，可能含省略提示。传 `false` 时两个文本属性都为 `null`。自动文件的 `stdoutPath` 是逻辑路径，读取文件用 `stdoutNativePath`。清理按目录中各次写入的总量和年龄限制执行，活动记录按预留上限计，无法降至目标时返回假。
 - 选择 `Agent.open` 时使用 `AgentConfig`，选择 `Agent.openWithRuntime` 时提供运行时、定义和 `AgentOptions`。均可在工作目录参数之前传入取消令牌。需要自定义模型或观察运行阶段时可以用下文的回调组。本组例程不连接模型服务。
 - 需要在当前线程读取实时事件时，用 `Agent.openObserved` 或 `Agent.openObservedWithRuntime`，把 `AgentObserver` 放在工作目录之前。可选的取消令牌在回调之前。返回真继续，返回假请求取消。回调抛出的异常会回到调用方。回调期间不要再调用该代理的方法。

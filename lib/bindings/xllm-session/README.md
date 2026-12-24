@@ -1,6 +1,6 @@
 # xllm-session
 
-从会话预算、历史记录、只读快照到持久化、摘要和模型调用的练习。包名中有连字符，用 `import "xllm-session" as session` 导入。上游版本为 3.0.0-dev，ABI 为 2，依赖同批的 xllm 3.2.0。无需真实模型、账号或外部网络。
+从会话预算、历史记录、只读快照到持久化、摘要和模型调用的练习。包名中有连字符，用 `import "xllm-session" as session` 导入。上游版本为 3.0.0-dev，包 ABI 为 3，依赖同批的 xllm 3.2.0（包 ABI 2）。无需真实模型、账号或外部网络。
 
 从安装目录开始，Linux 下将 `.\xl.exe` 换成 `./xl`。
 
@@ -158,6 +158,7 @@
 59. [从快照读取预算](examples/snapshot_budget.xl) 关闭原会话后读出窗口大小和输入预算，确认尚无摘要。输出 `204800 164032` 和 `summary false 0`。
 60. [停止写入日志](examples/journal_stop.xl) 把第一条记录刷入临时日志，检查最近一次持久化错误，再停用日志并追加消息。输出 `persistence error false`、`memory 2`、`journal 1`。退出时清理本次创建的临时目录。
 61. [处理窗口溢出](examples/overflow_recovery.xl) 使用模拟用量和两轮短对话。未配置摘要服务时，观察自动压缩失败后的内置降级处理。输出 `compacted false` 和 `generation 1 entries 4`。
+62. [推迟重写快照](examples/defer_checkpoint.xl) 在日志 FLUSH 模式下建立基线，再追加一条记录。输出 `keep journal` 和 `restored 2`。只允许单个写入者独占快照和日志，判断期间不可并发替换文件。`Session.canDeferCheckpoint` 仅检查是否可以推迟，不会创建快照、写入或加锁。返回假时应按正常流程调用 `checkpoint` 并检查结果。
 
 - 在 `runWithTools(issue, receive, prompt, listTools, execute)` 中，`receive` 只观察本次运行的模型事件。使用取消令牌时，顺序是 `issue, token, receive, prompt`。第 45 课的会话钩子独立观察历史变化。
 - 模型事件可能由工作线程发送，工具执行和轮次回调仍在调用线程上运行。用传入的事件读取模型数据，避免在回调内操作会话。完整字段及取消结果见[模型第 38 至 43 课](../xllm/README.md#逐个读取应答事件)。
@@ -167,4 +168,4 @@
 - 在创建线程使用并关闭会话、配置、预算、统计及 `xllm.ModelError`。创建会话可能返回空值，请检查诊断。传入 `openForProfile` 的限制可以收窄模型范围。上下文、输入和输出字段显式置零表示继承。用 `initFromProfile` 开始，可以同时取得模型推荐值，初始化成功会清除原样式与路径。
 - `setSummaryStyleCopy` 和 `setSnapshotPathCopy` 分别保存一份独立文本。空串和未指定不同，后者用 `clearSummaryStyle` 和 `clearSnapshotPath`。这些设置不会立即写入文件。创建会话时上游再复制两项文本。`copyConfig` 把会话的生效配置复制回来，分配失败时保留目标原值。
 - `getBudget` 和 `getStats` 写入可复用的对象。检查返回值后再读取。会话发生变化后请重新取值。精确用量要先看 `fillExactValid`。追加失败不增加序号，`clear` 清空会话内容并保留配置。
-- 97 个会话函数均有语言入口，另有 69 个常量。可以订阅模型流事件，工具执行目前只支持串行。这些程序均可离线运行。
+- 98 个会话函数均有语言入口，另有 71 个常量。可以订阅模型流事件，工具执行目前只支持串行。这些程序均可离线运行。

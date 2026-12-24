@@ -498,6 +498,13 @@ typedef struct xllm_tool_call {
     char* sArgumentsJson;
 } xllm_tool_call;
 
+/* Ordered provider metadata stored in the existing message-native JSON slot.
+ * Text and call arguments remain in the normal, editable message fields. */
+#define XLLM_RESPONSES_REPLAY_PREFIX "{\"xllm_responses_v1\":\""
+
+#define XLLM_ANTHROPIC_REPLAY_PREFIX "{\"xllm_anthropic_v1\":\""
+#define XLLM_COMPLETIONS_REPLAY_PREFIX "{\"xllm_completions_v1\":\""
+
 typedef struct xllm_message {
     xllm_role eRole;
     /* Text content must be valid UTF-8; the setters reject anything else
@@ -557,7 +564,8 @@ typedef enum xllm_finish {
 typedef enum xllm_block_kind {
     XLLM_BLOCK_TEXT = 0,
     XLLM_BLOCK_REASONING,
-    XLLM_BLOCK_TOOL_CALL
+    XLLM_BLOCK_TOOL_CALL,
+    XLLM_BLOCK_REDACTED_THINKING  /* opaque JSON in sNative, never a text delta */
 } xllm_block_kind;
 
 /* Responses arrive as ordered blocks so callers can render interleaved
@@ -600,6 +608,7 @@ typedef struct xllm_response {
     uint32_t uHttpStatus;
     xllm_diagnostics tDiagnostics;
     xllm_stats tStats;
+    char* sResponsesReplay; /* owned, dialect-specific continuation for xllmMessageFromResponse */
 } xllm_response;
 
 /* ------------------------------------------------------------------ */
@@ -679,6 +688,10 @@ typedef uint64_t xllm_capability_flags;
 /* The dialect accepts binary media input parts. Despite the historical
  * name this bit gates image, audio, and file parts alike. */
 #define XLLM_CAP_IMAGE_IN              (1ull << 11)
+/* Opt in only when the Chat endpoint accepts reasoning_content on input. */
+#define XLLM_CAP_REASONING_REPLAY      (1ull << 12)
+/* Skip legacy assistant signatures whose source cannot be authenticated. */
+#define XLLM_CAP_SCOPED_HISTORY        (1ull << 13)
 
 typedef enum xllm_window_mode {
     XLLM_WINDOW_UNSPECIFIED = 0,
@@ -731,6 +744,9 @@ XRT_API bool xllmMessageSetReasoning(xllm_message* pMessage, const char* sReason
 XRT_API bool xllmMessageSetToolCallId(xllm_message* pMessage, const char* sToolCallId);
 XRT_API bool xllmMessageAddToolCall(xllm_message* pMessage, const char* sId, const char* sName, const char* sArgumentsJson);
 XRT_API bool xllmMessageAddPart(xllm_message* pMessage, const xllm_part* pPart);
+/* Recognizes the SDK's structured continuation metadata. Tool outputs are
+ * independent of this state and may still be reduced by history policies. */
+XRT_API bool xllmMessageHasReplay(const xllm_message* pMessage);
 XRT_API bool xllmMessageSetNative(xllm_message* pMessage, const char* sNativeJson);
 
 /* Convenience: build a history assistant message from a completed response
@@ -800,6 +816,9 @@ typedef struct xllm_request {
     void* pStablePrefixOwner;
     uint64_t uStablePrefixStamp;
     size_t iStableMessages;
+    /* Optional host-supplied non-secret identity digest for per-request
+     * authentication. Empty uses the configured API key. Never serialized. */
+    char sReplayIdentity[65];
 } xllm_request;
 
 XRT_API void xllmRequestInit(xllm_request* pRequest);
@@ -1356,6 +1375,7 @@ struct xllm_client
      * view-render stamp; the accumulator only grows between misses. */
     void *pPrefixCacheOwner;
     uint64_t uPrefixCacheStamp;
+    char sPrefixScope[65]; /* model overrides can change while the view stays stable */
     size_t iPrefixCacheMessages;
     char *sPrefixCacheInner;
     size_t iPrefixCacheLen;
@@ -1374,6 +1394,15 @@ typedef struct xllm_block_state
 {
     size_t iTextLen;
 } xllm_block_state;
+
+/* Created only for repeated, fragmented reasoning payloads. */
+typedef struct xllm_detail_buffer
+{
+    struct xllm_detail_buffer *pNext;
+    size_t iDetail;
+    const char *sField;
+    xllm_buf tBytes;
+} xllm_detail_buffer;
 
 struct xllm_call
 {
@@ -1469,12 +1498,17 @@ struct xllm_call
     struct xllm_item_map *pItemMap; /* provider item id -> tool index */
     size_t iItemCount;
     size_t iItemCap;
+    xllm_detail_buffer *pDetailBuffers;
+    xvalue *pReasoningDetails; /* ordered Chat Completions reasoning blocks */
+    xvalue *pGoogleSignatures; /* keyed by streaming tool index until ids are complete */
+    xvalue *pResponsesItems; /* SSE output_item.done fallback for sparse completed frames */
     uint32_t uHttpStatus;
     uint32_t uAttempt;
     uint32_t uRetryAfterMs;
     char sRequestId[160];
     char sContentType[160];
     char *sSelectedModel;
+    char sReplayIdentity[65];
     volatile long iCallbackActive;
     volatile long iClosing;
     bool bSse;
@@ -1582,6 +1616,14 @@ bool xllm__assemble_text(xllm_call *pCall, xllm_block_kind eKind, xstrview tText
 bool xllm__assemble_native(xllm_call *pCall, xllm_block_kind eKind, xstrview tNative);
 bool xllm__assemble_tool(xllm_call *pCall, size_t iIndex, xstrview tId, xstrview tName,
                          xstrview tArguments);
+bool xllm__replay_scope(const xllm_client *pClient, const char *sModel, const char *identity, char sHex[65]);
+bool xllm__replay_read(const xllm_message *pMessage, const char *sPrefix, const char *sScope,
+                       xvalue **ppReplay);
+bool xllm__write_value(xllm_buf *pBuf, xvalue *pValue);
+bool xllm__view_is(xstrview tValue, const char *s);
+bool xllm__anthropic_capture(xllm_call *pCall);
+bool xllm__completions_capture(xllm_call *pCall);
+bool xllm__assemble_block_open(xllm_call *pCall, xllm_block_kind eKind, size_t *piBlock);
 bool xllm__assemble_block_mark_tool(xllm_call *pCall, size_t iToolIndex);
 size_t xllm__assemble_map_block_tool(xllm_call *pCall, size_t iWireIndex);
 bool xllm__assemble_set_block_tool(xllm_call *pCall, size_t iWireIndex, size_t iToolIndex);
@@ -1591,6 +1633,8 @@ size_t xllm__assemble_add_item_tool(xllm_call *pCall, const char *sItemId, xstrv
 bool xllm__assemble_usage(xllm_call *pCall, const xllm_usage *pUsage);
 bool xllm__assemble_finish(xllm_call *pCall, xstrview tRaw);
 bool xllm__assemble_finalize(xllm_call *pCall);
+bool xllm__json_same(xvalue *a, xvalue *b);
+bool xllm__confirm_arguments(xllm_call *call, size_t index, xstrview final);
 bool xllm__assemble_refusal(xllm_call *pCall, xstrview tRefusal);
 void xllm__assemble_first_token(xllm_call *pCall);
 
@@ -3165,6 +3209,70 @@ bool xllm__part_is_thinking_signature(const xllm_part *pPart)
            strcmp(pPart->sNativeType, "thinking_signature") == 0;
 }
 
+bool xllm__view_is(xstrview tValue, const char *s)
+{
+    return tValue.Data && tValue.Size == strlen(s) && !memcmp(tValue.Data, s, tValue.Size);
+}
+
+/* A persisted conversation may be reopened with another model, provider or
+ * credential. Never forward state across those boundaries. */
+bool xllm__replay_scope(const xllm_client *pClient, const char *sModel, const char *identity, char sHex[65])
+{
+    static const char sDigits[] = "0123456789abcdef";
+    xsha256 tHash;
+    unsigned char aDigest[32];
+    size_t i;
+    if (!pClient || !pClient->sBaseUrl || !pClient->sApiKey || !sModel) return false;
+    xrtSha256Init(&tHash);
+    if (!xrtSha256Update(&tHash, pClient->sBaseUrl, strlen(pClient->sBaseUrl) + 1u) ||
+        !xrtSha256Update(&tHash, sModel, strlen(sModel) + 1u) ||
+        (identity && identity[0]
+             ? (!memchr(identity, 0, 65u) || !xrtSha256Update(&tHash, "\0host\0", 6u) ||
+                !xrtSha256Update(&tHash, identity, strlen(identity)))
+             : !xrtSha256Update(&tHash, pClient->sApiKey, strlen(pClient->sApiKey))) ||
+        !xrtSha256Final(&tHash, aDigest)) return false;
+    for (i = 0; i < sizeof(aDigest); ++i) {
+        sHex[2*i] = sDigits[aDigest[i] >> 4];
+        sHex[2*i+1] = sDigits[aDigest[i] & 15];
+    }
+    sHex[64] = 0;
+    return true;
+}
+
+bool xllm__write_value(xllm_buf *pBuf, xvalue *pValue)
+{
+    size_t n = 0;
+    char *s = xrtJsonStringify(pValue, false, &n);
+    bool ok = s && xllm__buf_append(pBuf, s, n);
+    xrtFree(s);
+    return ok;
+}
+
+/* Only open SDK-generated envelopes for this dialect and this exact scope.
+ * The prefix and digest have a fixed ASCII encoding. Skip stale envelopes
+ * without even allocating a parse tree for their encrypted data. */
+bool xllm__replay_read(const xllm_message *pMessage, const char *sPrefix, const char *sScope,
+                       xvalue **ppReplay)
+{
+    const char *s = pMessage->sNative;
+    size_t n = strlen(sPrefix);
+    *ppReplay = NULL;
+    if (pMessage->eRole != XLLM_ROLE_ASSISTANT || !s || strncmp(s, sPrefix, n) ||
+        !sScope || !sScope[0] || strncmp(s + n, sScope, 64u) || s[n + 64u] != '"')
+        return true;
+    *ppReplay = xrtJsonParse(xrtStrView(s));
+    return *ppReplay != NULL;
+}
+
+bool xllmMessageHasReplay(const xllm_message *pMessage)
+{
+    const char *s = pMessage ? pMessage->sNative : NULL;
+    return s && pMessage->eRole == XLLM_ROLE_ASSISTANT &&
+        (!strncmp(s, XLLM_RESPONSES_REPLAY_PREFIX, sizeof(XLLM_RESPONSES_REPLAY_PREFIX) - 1u) ||
+         !strncmp(s, XLLM_ANTHROPIC_REPLAY_PREFIX, sizeof(XLLM_ANTHROPIC_REPLAY_PREFIX) - 1u) ||
+         !strncmp(s, XLLM_COMPLETIONS_REPLAY_PREFIX, sizeof(XLLM_COMPLETIONS_REPLAY_PREFIX) - 1u));
+}
+
 bool xllmMessageFromResponse(const xllm_response *pResponse, xllm_message *pMessage)
 {
     size_t i;
@@ -3175,13 +3283,17 @@ bool xllmMessageFromResponse(const xllm_response *pResponse, xllm_message *pMess
         return false;
     }
     xllmMessageInit(pMessage, XLLM_ROLE_ASSISTANT);
+    if (pResponse->sResponsesReplay &&
+        !xllmMessageSetNative(pMessage, pResponse->sResponsesReplay))
+        goto fail;
     if (pResponse->sReasoningContent &&
         !xllmMessageSetReasoning(pMessage, pResponse->sReasoningContent))
         goto fail;
     for (i = 0u; i < pResponse->iBlockCount; ++i)
     {
         const xllm_block *pBlock = &pResponse->pBlocks[i];
-        if (pBlock->eKind == XLLM_BLOCK_REASONING && pBlock->sNative && pBlock->sNative[0])
+        if ((pBlock->eKind == XLLM_BLOCK_REASONING && pBlock->sNative && pBlock->sNative[0]) ||
+            pBlock->eKind == XLLM_BLOCK_REDACTED_THINKING)
             bSigned = true;
     }
     if (!bSigned)
@@ -3202,8 +3314,8 @@ bool xllmMessageFromResponse(const xllm_response *pResponse, xllm_message *pMess
             if (pBlock->eKind != XLLM_BLOCK_TEXT && pBlock->eKind != XLLM_BLOCK_REASONING)
                 continue;
             tPart.eKind = pBlock->eKind == XLLM_BLOCK_TEXT ? XLLM_PART_TEXT : XLLM_PART_REASONING;
-            if (!xllm__utf8_valid(pBlock->sText)) goto fail;
-            tPart.sText = pBlock->sText;
+            tPart.sText = pBlock->sText ? pBlock->sText : "";
+            if (!xllm__utf8_valid(tPart.sText)) goto fail;
             if (!xllmMessageAddPart(pMessage, &tPart))
                 goto fail;
             if (pBlock->eKind == XLLM_BLOCK_TEXT)
@@ -3219,7 +3331,7 @@ bool xllmMessageFromResponse(const xllm_response *pResponse, xllm_message *pMess
             }
         }
         /* Custom completed responses may only supply the joined text view. */
-        if (!bText && pResponse->sContent)
+        if (!bText && pResponse->sContent && pResponse->sContent[0])
         {
             xllm_part tPart = {0};
             tPart.eKind = XLLM_PART_TEXT;
@@ -3643,9 +3755,9 @@ uint64_t xllmEstimateMessageTokens(const xllm_message *pMessage)
         else
             uTokens += xllmEstimateTextTokens(pPart->sText);
     }
-    /* Native replay is opaque; retain a bounded text estimate rather than
-     * silently treating a structured message as zero input. */
-    uTokens += xllmEstimateTextTokens(pMessage->sNative);
+    /* Opaque continuation bytes are not prose. */
+    if (!xllmMessageHasReplay(pMessage))
+        uTokens += xllmEstimateTextTokens(pMessage->sNative);
     for (i = 0u; i < pMessage->iToolCallCount; ++i)
     {
         const xllm_tool_call *pCall = &pMessage->pToolCalls[i];
@@ -3673,6 +3785,7 @@ void xllmResponseDestroy(xllm_response *pResponse)
     xllm__free(pResponse->sRefusal);
     xllm__free(pResponse->sFinishReason);
     xllm__free(pResponse->sRequestId);
+    xllm__free(pResponse->sResponsesReplay);
     for (i = 0u; i < pResponse->iBlockCount; ++i)
     {
         xllm__free(pResponse->pBlocks[i].sText);
@@ -4480,7 +4593,7 @@ oom:
     return false;
 }
 
-static bool xllm__assemble_block_open(xllm_call *pCall, xllm_block_kind eKind, size_t *piBlock)
+bool xllm__assemble_block_open(xllm_call *pCall, xllm_block_kind eKind, size_t *piBlock)
 {
     xllm_response *pResponse = xllm__assemble_ensure(pCall);
     xllm_block *pNew;
@@ -4735,33 +4848,84 @@ bool xllm__assemble_finish(xllm_call *pCall, xstrview tRaw)
     return true;
 }
 
-bool xllm__assemble_refusal(xllm_call *pCall, xstrview tRefusal)
+bool xllm__assemble_refusal(xllm_call *pCall, xstrview text)
 {
-    xllm_response *pResponse = xllm__assemble_ensure(pCall);
-    char *sCopy = NULL;
-    if (!pResponse || !tRefusal.Data || !tRefusal.Size)
+    xllm_response *r = xllm__assemble_ensure(pCall);
+    size_t n;
+    if (!r) return false;
+    if (!text.Size) return true;
+    n = r->sRefusal ? strlen(r->sRefusal) : 0;
+    if (!xllm__append_tracked(&r->sRefusal, &n, text.Data, text.Size))
     {
-        return true;
-    }
-    if (tRefusal.Size == SIZE_MAX)
-    {
-        xllm__error_set(&pCall->tError, XLLM_ERROR_OUT_OF_MEMORY,
-                        "failed to record provider refusal");
+        xllm__error_set(&pCall->tError, XLLM_ERROR_OUT_OF_MEMORY, "failed to record provider refusal");
         return false;
     }
-    sCopy = (char *)xllm__malloc(tRefusal.Size + 1u);
-    if (!sCopy)
-    {
-        xllm__error_set(&pCall->tError, XLLM_ERROR_OUT_OF_MEMORY,
-                        "failed to record provider refusal");
-        return false;
-    }
-    memcpy(sCopy, tRefusal.Data, tRefusal.Size);
-    sCopy[tRefusal.Size] = 0;
-    xllm__free(pResponse->sRefusal);
-    pResponse->sRefusal = sCopy;
-    pResponse->eFinish = XLLM_FINISH_REFUSAL;
+    r->eFinish = XLLM_FINISH_REFUSAL;
     return true;
+}
+
+/* The compact library excludes graph APIs. Compare only parsed JSON trees,
+ * with object key order and insignificant whitespace ignored. */
+bool xllm__json_same(xvalue *a, xvalue *b)
+{
+    xstrview x, y;
+    size_t i;
+    int64 m, n;
+    uint64 u, v;
+    bool p, q;
+    double f, g;
+    if (!a || !b || xrtValueType(a) != xrtValueType(b)) return false;
+    switch (xrtValueType(a))
+    {
+    case XVALUE_NULL: return true;
+    case XVALUE_STRING:
+        return xrtValueGetString(a, &x) && xrtValueGetString(b, &y) &&
+               x.Size == y.Size && (!x.Size || !memcmp(x.Data, y.Data, x.Size));
+    case XVALUE_BOOL: return xrtValueGetBool(a, &p) && xrtValueGetBool(b, &q) && p == q;
+    case XVALUE_INT: return xrtValueGetInt(a, &m) && xrtValueGetInt(b, &n) && m == n;
+    case XVALUE_UINT: return xrtValueGetUInt(a, &u) && xrtValueGetUInt(b, &v) && u == v;
+    case XVALUE_FLOAT: return xrtValueGetFloat(a, &f) && xrtValueGetFloat(b, &g) && f == g;
+    case XVALUE_OBJECT:
+        if (xrtValueCount(a) != xrtValueCount(b)) return false;
+        for (i = 0; i < xrtValueCount(a); ++i)
+        {
+            xvalue *child = xrtValueObjectAt(a, i, &x);
+            if (!xllm__json_same(child, xrtValueObjectGet(b, x))) return false;
+        }
+        return true;
+    case XVALUE_ARRAY:
+        if (xrtValueCount(a) != xrtValueCount(b)) return false;
+        for (i = 0; i < xrtValueCount(a); ++i)
+            if (!xllm__json_same(xrtValueArrayGet(a, i), xrtValueArrayGet(b, i))) return false;
+        return true;
+    default: return false;
+    }
+}
+
+/* A complete item may supply missing deltas, but must not silently change
+ * the meaning of an already complete call. No hooks have run at this point. */
+bool xllm__confirm_arguments(xllm_call *call, size_t index, xstrview final)
+{
+    xllm_tool_call *tool = &call->pResponse->pToolCalls[index];
+    size_t n = call->pToolState[index].iArgsLen;
+    const char *old = tool->sArgumentsJson;
+    if (!final.Size) return true;
+    if (n == final.Size && !memcmp(old, final.Data, n)) return true;
+    if (!n || (n < final.Size && !memcmp(old, final.Data, n) &&
+               !xrtJsonValid((xstrview){old, n})))
+        return xllm__assemble_tool(call, index, (xstrview){0}, (xstrview){0},
+                                   (xstrview){final.Data + n, final.Size - n});
+    {
+        xvalue *a = xrtJsonParse((xstrview){old,n});
+        xvalue *b = xrtJsonParse(final);
+        bool same = a && b && xllm__json_same(a,b);
+        xrtValueRelease(a);
+        xrtValueRelease(b);
+        if (same) return true;
+    }
+    xllm__error_set(&call->tError, XLLM_ERROR_PROTOCOL, "conflicting provider tool arguments");
+    xllm__copy_text(call->tError.sProviderCode, sizeof(call->tError.sProviderCode), "tool_arguments_conflict");
+    return false;
 }
 
 static xllm_finish xllm__finish_from_reason(const char *sRaw, bool bHasToolCalls)
@@ -4785,6 +4949,8 @@ static xllm_finish xllm__finish_from_reason(const char *sRaw, bool bHasToolCalls
     {
         return XLLM_FINISH_TOOL_CALLS;
     }
+    if (!strcmp(sRaw, "refusal")) return XLLM_FINISH_REFUSAL;
+    if (!strcmp(sRaw, "model_context_window_exceeded")) return XLLM_FINISH_LENGTH;
     if (strcmp(sRaw, "content_filter") == 0)
     {
         return XLLM_FINISH_CONTENT_FILTER;
@@ -4879,8 +5045,30 @@ bool xllm__assemble_finalize(xllm_call *pCall)
      * applications that support continuing partial prose. */
     if (pResponse->eFinish == XLLM_FINISH_LENGTH && pResponse->iToolCallCount)
     {
-        xllm__error_set(&pCall->tError, XLLM_ERROR_OUTPUT_LIMIT,
-                        "model output limit interrupted tool-call generation");
+        /* Reissuing the same request cannot free a saturated context.
+         * Keep this separate from recoverable output-budget truncation. */
+        if (pResponse->sFinishReason && !strcmp(pResponse->sFinishReason, "model_context_window_exceeded"))
+        {
+            xllm__error_set(&pCall->tError, XLLM_ERROR_PROTOCOL,
+                            "model context window interrupted tool-call generation");
+            xllm__copy_text(pCall->tError.sProviderCode, sizeof(pCall->tError.sProviderCode),
+                            pResponse->sFinishReason);
+        }
+        else
+            xllm__error_set(&pCall->tError, XLLM_ERROR_OUTPUT_LIMIT,
+                            "model output limit interrupted tool-call generation");
+        return false;
+    }
+    if (pResponse->iToolCallCount &&
+        ((!pResponse->sFinishReason &&
+          (pCall->pDialect == xllm__dialect_completions() || pCall->pDialect == xllm__dialect_anthropic())) ||
+         pResponse->sRefusal || pResponse->eFinish == XLLM_FINISH_REFUSAL ||
+         pResponse->eFinish == XLLM_FINISH_CONTENT_FILTER || pResponse->eFinish == XLLM_FINISH_OTHER))
+    {
+        xllm__error_set(&pCall->tError, XLLM_ERROR_PROTOCOL, "provider did not finish the tool call");
+        xllm__copy_text(pCall->tError.sProviderCode, sizeof(pCall->tError.sProviderCode),
+                        pResponse->sRefusal || pResponse->eFinish == XLLM_FINISH_REFUSAL ||
+                        pResponse->eFinish == XLLM_FINISH_CONTENT_FILTER ? "content_filter" : "unfinished_tool_call");
         return false;
     }
     if (!pResponse->sRequestId && pCall->sRequestId[0])
@@ -4897,10 +5085,7 @@ bool xllm__assemble_finalize(xllm_call *pCall)
     }
     for (i = 0u; i < pResponse->iToolCallCount; ++i)
     {
-        xllm_block *pToolBlock;
         xllm_tool_call *pTool = &pResponse->pToolCalls[i];
-        bool bHasBlock = false;
-        size_t j;
         if (!pTool->sId || !pTool->sId[0])
         {
             (void)snprintf(sGeneratedId, sizeof(sGeneratedId), "call_%u", (unsigned)i);
@@ -4915,9 +5100,32 @@ bool xllm__assemble_finalize(xllm_call *pCall)
         }
         if (!pTool->sArgumentsJson || !pTool->sArgumentsJson[0])
         {
+            if (pCall->pDialect == xllm__dialect_responses())
+            {
+                xllm__error_set(&pCall->tError, XLLM_ERROR_PROTOCOL, "provider omitted tool arguments");
+                xllm__copy_text(pCall->tError.sProviderCode, sizeof(pCall->tError.sProviderCode),
+                                "unfinished_tool_call");
+                return false;
+            }
             if (!xllm__replace(&pTool->sArgumentsJson, "{}"))
                 goto oom;
         }
+        if (pCall->pDialect == xllm__dialect_responses() &&
+            !xrtJsonValid(xrtStrView(pTool->sArgumentsJson)))
+        {
+            xllm__error_set(&pCall->tError, XLLM_ERROR_PROTOCOL, "invalid final tool arguments");
+            xllm__copy_text(pCall->tError.sProviderCode, sizeof(pCall->tError.sProviderCode),
+                            "unfinished_tool_call");
+            return false;
+        }
+    }
+    /* Validate the whole batch before any per-tool hook observes it. */
+    for (i = 0u; i < pResponse->iToolCallCount; ++i)
+    {
+        xllm_block *pToolBlock;
+        xllm_tool_call *pTool = &pResponse->pToolCalls[i];
+        bool bHasBlock = false;
+        size_t j;
         if (pCall->bHasHooks && pCall->tHooks.pOnToolCall)
         {
             if (!pCall->tHooks.pOnToolCall(pCall->pClient, pTool, (uint32_t)i,
@@ -4965,6 +5173,12 @@ bool xllm__assemble_finalize(xllm_call *pCall)
         pResponse->pBlocks[pResponse->iBlockCount].iToolIndex = i;
         ++pResponse->iBlockCount;
     }
+    /* Bind signatures to complete accepted IDs before hook compaction
+     * renumbers tool slots. */
+    if ((pCall->pReasoningDetails || pCall->pGoogleSignatures ||
+         (pCall->pClient && pCall->pClient->pDialect == xllm__dialect_completions() &&
+          (pCall->pClient->tModelProfile.uCapabilities & XLLM_CAP_REASONING_REPLAY) &&
+          pResponse->iBlockCount)) && !xllm__completions_capture(pCall)) goto oom;
     { /* compaction pass: hooks may have dropped tool calls (sName NULL).
        * Block staleness consults the ORIGINAL tool array before any move;
        * prefix sums remap surviving TOOL_CALL block indexes. */
@@ -5025,6 +5239,8 @@ bool xllm__assemble_finalize(xllm_call *pCall)
         }
         pResponse->iToolCallCount = iKept;
     }
+    if (pCall->pDialect == xllm__dialect_anthropic() &&
+        !xllm__anthropic_capture(pCall)) goto oom;
     if (pResponse->sRefusal && pResponse->sRefusal[0])
     {
         pResponse->eFinish = XLLM_FINISH_REFUSAL;
@@ -5106,6 +5322,7 @@ const xllm_dialect_ops *xllm__dialect_ops_for(xllm_provider eProvider)
 
 typedef struct xllm_completions_dialect
 {
+    bool bScoped;
     bool bReasoningContentField;  /* assistant history carries reasoning_content */
     bool bThinkingObject;         /* reasoning control serializes as a thinking object */
     bool bToolStreamField;        /* tool_stream hint belongs to the wire contract */
@@ -5120,6 +5337,7 @@ static xllm_completions_dialect xllm__completions_flags(const xllm_client *pClie
 {
     xllm_completions_dialect tFlags;
     memset(&tFlags, 0, sizeof(tFlags));
+    tFlags.bScoped = pClient && (pClient->tModelProfile.uCapabilities & XLLM_CAP_SCOPED_HISTORY);
     if (pClient && pClient->eProvider == XLLM_PROVIDER_GLM)
     {
         tFlags.bReasoningContentField = true;
@@ -5139,6 +5357,8 @@ static xllm_completions_dialect xllm__completions_flags(const xllm_client *pClie
                 (pClient->tModelProfile.uCapabilities & XLLM_CAP_DEVELOPER_ROLE) != 0u;
         }
     }
+    if (pClient && (pClient->tModelProfile.uCapabilities & XLLM_CAP_REASONING_REPLAY))
+        tFlags.bReasoningContentField = true;
     return tFlags;
 }
 
@@ -5386,9 +5606,22 @@ static bool xllm__append_parts(xllm_buf *pBuf, const xllm_message *pMessage, xll
     return xllm__buf_append_char(pBuf, ']');
 }
 
-static bool xllm__append_message(xllm_buf *pBuf, const xllm_message *pMessage,
-                                 const xllm_completions_dialect *pFlags, xllm_error *pError)
+static bool xllm__completions_calls_match(const xllm_message *msg, xvalue *calls)
 {
+    size_t i;
+    if (!calls || xrtValueType(calls) != XVALUE_ARRAY ||
+        xrtValueCount(calls) != msg->iToolCallCount) return false;
+    for (i = 0; i < msg->iToolCallCount; ++i)
+        if (!msg->pToolCalls[i].sId ||
+            !xllm__view_is(xllm__json_text(xrtValueArrayGet(calls, i), "id"), msg->pToolCalls[i].sId))
+            return false;
+    return true;
+}
+
+static bool xllm__append_message(xllm_buf *pBuf, const xllm_message *pMessage,
+                                 const xllm_completions_dialect *pFlags, xvalue *replay, xllm_error *pError)
+{
+    xvalue *calls = xllm__json_get(replay, "calls");
     const char *sRole = xllm__role_name(pMessage->eRole, pFlags);
     size_t i;
     if (!sRole)
@@ -5412,7 +5645,17 @@ static bool xllm__append_message(xllm_buf *pBuf, const xllm_message *pMessage,
             return false;
     }
 
-    if (pFlags->bReasoningContentField && pMessage->eRole == XLLM_ROLE_ASSISTANT &&
+    if (calls && xllm__completions_calls_match(pMessage, calls))
+    {
+        xvalue *details = xllm__json_get(replay, "reasoning_details");
+        if (details && xrtValueType(details) == XVALUE_ARRAY &&
+            (!xllm__buf_append_cstr(pBuf, ",\"reasoning_details\":") ||
+             !xllm__write_value(pBuf, details))) return false;
+    }
+    else calls = NULL;
+
+    if (pFlags->bReasoningContentField && (calls || (!pFlags->bScoped && !pMessage->sNative)) &&
+        pMessage->eRole == XLLM_ROLE_ASSISTANT &&
         pMessage->sReasoningContent && pMessage->sReasoningContent[0])
     {
         if (!xllm__buf_append_cstr(pBuf, ",\"reasoning_content\":") ||
@@ -5427,6 +5670,7 @@ static bool xllm__append_message(xllm_buf *pBuf, const xllm_message *pMessage,
         for (i = 0u; i < pMessage->iToolCallCount; ++i)
         {
             const xllm_tool_call *pCall = &pMessage->pToolCalls[i];
+            xvalue *sig = calls ? xllm__json_get(xrtValueArrayGet(calls, i), "signature") : NULL;
             if (!pCall->sName || !pCall->sName[0])
             {
                 xllm__error_set(pError, XLLM_ERROR_INVALID_ARGUMENT,
@@ -5441,8 +5685,12 @@ static bool xllm__append_message(xllm_buf *pBuf, const xllm_message *pMessage,
                 !xllm__json_string(pBuf, pCall->sName) ||
                 !xllm__buf_append_cstr(pBuf, ",\"arguments\":") ||
                 !xllm__json_string(pBuf, pCall->sArgumentsJson ? pCall->sArgumentsJson : "{}") ||
-                !xllm__buf_append_cstr(pBuf, "}}"))
+                !xllm__buf_append_char(pBuf, '}'))
                 return false;
+            if (sig && xrtValueType(sig) == XVALUE_STRING &&
+                (!xllm__buf_append_cstr(pBuf, ",\"extra_content\":{\"google\":{\"thought_signature\":") ||
+                 !xllm__write_value(pBuf, sig) || !xllm__buf_append_cstr(pBuf, "}}"))) return false;
+            if (!xllm__buf_append_char(pBuf, '}')) return false;
         }
         if (!xllm__buf_append_char(pBuf, ']'))
             return false;
@@ -5571,6 +5819,7 @@ static char *xllm__completions_build_request_cached(xllm_client *pClient,
 {
     xllm_buf tBody = {0};
     xllm_completions_dialect tFlags;
+    char scope[65] = {0};
     const char *sModel;
     const char *sEffort;
     const char *sMaxTokensField;
@@ -5607,8 +5856,14 @@ static char *xllm__completions_build_request_cached(xllm_client *pClient,
     {
         if (pInner->iLen && !xllm__buf_append_char(pInner, ','))
             goto oom;
-        if (!xllm__append_message(pInner, &pRequest->pMessages[i], &tFlags, pError))
-            goto fail;
+        const xllm_message *msg = &pRequest->pMessages[i];
+        xvalue *replay = NULL;
+        bool ok;
+        if (msg->sNative && !scope[0]) (void)xllm__replay_scope(pClient, sModel, pRequest->sReplayIdentity, scope);
+        ok = xllm__replay_read(msg, XLLM_COMPLETIONS_REPLAY_PREFIX, scope, &replay) &&
+             xllm__append_message(pInner, msg, &tFlags, replay, pError);
+        xrtValueRelease(replay);
+        if (!ok) goto fail;
     }
     /* 2. Assemble the body: header + accumulator + footer. */
     if (!xllm__buf_append_cstr(&tBody, "{\"model\":") || !xllm__json_string(&tBody, sModel) ||
@@ -5771,7 +6026,9 @@ static void xllm__completions_fill_usage(xllm_usage *pUsage, xvalue *pUsageObjec
     pUsage->uTotalTokens = xllm__json_u64(pUsageObject, "total_tokens");
     pPromptDetails = xllm__json_get(pUsageObject, "prompt_tokens_details");
     pCompletionDetails = xllm__json_get(pUsageObject, "completion_tokens_details");
-    pUsage->uCachedInputTokens = xllm__json_u64(pPromptDetails, "cached_tokens");
+    pUsage->uCachedInputTokens = xllm__json_get(pPromptDetails, "cached_tokens")
+        ? xllm__json_u64(pPromptDetails, "cached_tokens")
+        : xllm__json_u64(pUsageObject, "prompt_cache_hit_tokens");
     pUsage->uReasoningTokens = xllm__json_u64(pCompletionDetails, "reasoning_tokens");
     if (pUsage->uReasoningTokens == 0u)
     {
@@ -5841,9 +6098,160 @@ static void xllm__completions_fill_error_body(xllm_call *pCall, xstrview tBody)
     xrtValueRelease(pRoot);
 }
 
+/* A tool signature can arrive after the function arguments or before the ID
+ * is complete. Collect it by stream slot, then bind it to the accepted ID. */
+static bool xllm__google_signature(xllm_call *call, size_t index, xvalue *tool)
+{
+    xvalue *google = xllm__json_get(xllm__json_get(tool, "extra_content"), "google");
+    xstrview sig = xllm__json_text(google, "thought_signature");
+    xstrview prev;
+    char key[32];
+    if (!sig.Size) return true;
+    if (!call->pGoogleSignatures && !(call->pGoogleSignatures = xrtValueObject())) return false;
+    snprintf(key, sizeof(key), "%llu", (unsigned long long)index);
+    prev = xllm__json_text(call->pGoogleSignatures, key);
+    if (prev.Size == sig.Size && !memcmp(prev.Data, sig.Data, sig.Size)) return true;
+    if (!prev.Size) return xrtValueObjectSet(call->pGoogleSignatures, xrtStrView(key),
+                                             xllm__json_get(google, "thought_signature"));
+    return xrtValueObjectSetNew(call->pGoogleSignatures, xrtStrView(key),
+                                xrtValueStringConcat(prev, sig));
+}
+
+/* An index identifies a stream block, not its array position. Keep first-seen
+ * order, unindexed blocks and unknown fields intact. Never coalesce a complete
+ * non-streaming list, even if a gateway repeats indexes. */
+static bool xllm__same_detail(xvalue *a, xvalue *b)
+{
+    int64 left, right;
+    xstrview ida = xllm__json_text(a, "id"), idb = xllm__json_text(b, "id");
+    xstrview ta = xllm__json_text(a, "type"), tb = xllm__json_text(b, "type");
+    if (ta.Size && tb.Size && (ta.Size != tb.Size || memcmp(ta.Data, tb.Data, ta.Size))) return false;
+    if (ida.Size && idb.Size && (ida.Size != idb.Size || memcmp(ida.Data, idb.Data, ida.Size))) return false;
+    if (xrtValueGetInt(xllm__json_get(a, "index"), &left) &&
+        xrtValueGetInt(xllm__json_get(b, "index"), &right)) return left == right;
+    return ida.Size && idb.Size;
+}
+
+/* Do not recopy all previous reasoning text on every token. The first
+ * fragment stays in its object until a second one arrives. */
+static bool xllm__detail_append(xllm_call *call, size_t index, const char *field,
+                                xstrview first, xstrview next)
+{
+    xllm_detail_buffer *buf = call->pDetailBuffers;
+    while (buf && (buf->iDetail != index || buf->sField != field)) buf = buf->pNext;
+    if (!buf)
+    {
+        buf = (xllm_detail_buffer *)xllm__calloc(1u, sizeof(*buf));
+        if (!buf) return false;
+        buf->pNext = call->pDetailBuffers;
+        call->pDetailBuffers = buf;
+        buf->iDetail = index;
+        buf->sField = field;
+        if (!xllm__buf_append(&buf->tBytes, first.Data, first.Size)) return false;
+    }
+    if (!strcmp(field, "signature") && buf->tBytes.iLen == next.Size &&
+        (!next.Size || !memcmp(buf->tBytes.pData, next.Data, next.Size))) return true;
+    return xllm__buf_append(&buf->tBytes, next.Data, next.Size);
+}
+
+static bool xllm__merge_detail(xllm_call *call, size_t index, xvalue *src)
+{
+    static const char *const fields[] = {"text", "summary", "data", "signature", NULL};
+    xvalue *dst = xrtValueArrayEdit(call->pReasoningDetails, index);
+    size_t i;
+    if (!dst) return false;
+    for (i = 0; i < xrtValueCount(src); ++i)
+    {
+        xstrview key, prev, next;
+        xvalue *value = xrtValueObjectAt(src, i, &key);
+        xvalue *old = xrtValueObjectGet(dst, key);
+        size_t j = 0;
+        if (old && xrtValueType(value) == XVALUE_NULL) continue;
+        while (fields[j] && !xllm__view_is(key, fields[j])) ++j;
+        if (fields[j] && old && xrtValueGetString(old, &prev) && xrtValueGetString(value, &next))
+        {
+            if (!xllm__detail_append(call, index, fields[j], prev, next)) return false;
+        }
+        else if (!xrtValueObjectSet(dst, key, value)) return false;
+    }
+    return true;
+}
+
+static bool xllm__reasoning_details(xllm_call *call, xvalue *details, bool stream)
+{
+    size_t i;
+    if (!details || xrtValueType(details) != XVALUE_ARRAY || !xrtValueCount(details)) return true;
+    if (!call->pReasoningDetails && !(call->pReasoningDetails = xrtValueArray())) return false;
+    for (i = 0; i < xrtValueCount(details); ++i)
+    {
+        xvalue *item = xrtValueArrayGet(details, i);
+        size_t j = xrtValueCount(call->pReasoningDetails);
+        if (!item || xrtValueType(item) != XVALUE_OBJECT) continue;
+        if (stream)
+            while (j && !xllm__same_detail(xrtValueArrayGet(call->pReasoningDetails, j - 1), item)) --j;
+        if (stream && j)
+        {
+            if (!xllm__merge_detail(call, j - 1, item)) return false;
+        }
+        else if (!xrtValueArrayAppend(call->pReasoningDetails, item)) return false;
+    }
+    return true;
+}
+
+bool xllm__completions_capture(xllm_call *call)
+{
+    xllm_response *r = call->pResponse;
+    xllm_buf buf = {0};
+    char scope[65];
+    size_t i, kept = 0;
+    xllm_detail_buffer *detail;
+    if (!call->pReasoningDetails && !call->pGoogleSignatures)
+    {
+        for (i = 0; i < r->iBlockCount; ++i)
+            if (r->pBlocks[i].eKind == XLLM_BLOCK_REASONING) break;
+        if (i == r->iBlockCount) return true;
+    }
+    if (!xllm__replay_scope(call->pClient, call->sSelectedModel, call->sReplayIdentity, scope)) return true;
+    for (detail = call->pDetailBuffers; detail; detail = detail->pNext)
+    {
+        xvalue *item = xrtValueArrayEdit(call->pReasoningDetails, detail->iDetail);
+        xstrview text = {detail->tBytes.pData, detail->tBytes.iLen};
+        if (!item || !xrtValueObjectSetNew(item, xrtStrView(detail->sField), xrtValueString(text)))
+            return false;
+    }
+    if (!xllm__buf_append_cstr(&buf, XLLM_COMPLETIONS_REPLAY_PREFIX) ||
+        !xllm__buf_append_cstr(&buf, scope) || !xllm__buf_append_cstr(&buf, "\",\"calls\":[")) goto fail;
+    for (i = 0; i < r->iToolCallCount; ++i)
+    {
+        char key[32];
+        xvalue *sig;
+        if (!r->pToolCalls[i].sName) continue;
+        snprintf(key, sizeof(key), "%llu", (unsigned long long)i);
+        sig = xllm__json_get(call->pGoogleSignatures, key);
+        if ((kept++ && !xllm__buf_append_char(&buf, ',')) ||
+            !xllm__buf_append_cstr(&buf, "{\"id\":") ||
+            !xllm__json_string(&buf, r->pToolCalls[i].sId)) goto fail;
+        if (sig && (!xllm__buf_append_cstr(&buf, ",\"signature\":") ||
+                    !xllm__write_value(&buf, sig))) goto fail;
+        if (!xllm__buf_append_char(&buf, '}')) goto fail;
+    }
+    if (!xllm__buf_append_char(&buf, ']')) goto fail;
+    if (call->pReasoningDetails &&
+        (!xllm__buf_append_cstr(&buf, ",\"reasoning_details\":") ||
+         !xllm__write_value(&buf, call->pReasoningDetails))) goto fail;
+    if (!xllm__buf_append_char(&buf, '}')) goto fail;
+    xllm__free(r->sResponsesReplay);
+    r->sResponsesReplay = xllm__buf_detach(&buf);
+    return r->sResponsesReplay != NULL;
+fail:
+    xllm__buf_reset(&buf);
+    return false;
+}
+
 static bool xllm__completions_apply_choice(xllm_call *pCall, xvalue *pChoice)
 {
     xvalue *pDelta = xllm__json_get(pChoice, "delta");
+    bool stream = pDelta && xrtValueType(pDelta) == XVALUE_OBJECT;
     xvalue *pToolCalls;
     xstrview tContent;
     xstrview tReasoning;
@@ -5854,11 +6262,13 @@ static bool xllm__completions_apply_choice(xllm_call *pCall, xvalue *pChoice)
     {
         return false;
     }
-    if (!pDelta || xrtValueType(pDelta) != XVALUE_OBJECT)
+    if (!stream)
     {
         /* Non-streaming messages carry the same fields one level up. */
         pDelta = xllm__json_get(pChoice, "message");
     }
+    if (!xllm__reasoning_details(pCall, xllm__json_get(pDelta, "reasoning_details"), stream))
+        goto oom;
     tContent = xllm__json_text(pDelta, "content");
     tReasoning = xllm__json_text(pDelta, "reasoning_content");
     if (!tReasoning.Data)
@@ -5898,6 +6308,7 @@ static bool xllm__completions_apply_choice(xllm_call *pCall, xvalue *pChoice)
             if (pIndex)
                 (void)xrtValueGetInt(pIndex, &iValue);
             iIndex = iValue >= 0 ? (size_t)iValue : (size_t)i;
+            if (!xllm__google_signature(pCall, iIndex, pToolCall)) goto oom;
             if (!xllm__assemble_tool(pCall, iIndex, xllm__json_text(pToolCall, "id"),
                                      xllm__json_text(pFunction, "name"),
                                      xllm__json_text(pFunction, "arguments")))
@@ -5914,6 +6325,9 @@ static bool xllm__completions_apply_choice(xllm_call *pCall, xvalue *pChoice)
         }
     }
     return true;
+oom:
+    xllm__error_set(&pCall->tError, XLLM_ERROR_OUT_OF_MEMORY, "cannot keep reasoning metadata");
+    return false;
 }
 
 static bool xllm__completions_decode_root(xllm_call *pCall, xvalue *pRoot)
@@ -6228,6 +6642,7 @@ typedef struct xllm__anthropic_writer
     xllm_buf *pBody;
     bool bAnyMessage;
     bool bPendingToolUser;
+    bool bScoped;
     xllm_error *pError;
 } xllm__anthropic_writer;
 
@@ -6247,13 +6662,98 @@ static bool xllm__anthropic_message_open(xllm__anthropic_writer *pWriter, const 
     return true;
 }
 
+/* Message parts already hold text and (thinking, signature) pairs. Store
+ * only the blocks to insert between those parts. Never save tool arguments. */
+bool xllm__anthropic_capture(xllm_call *pCall)
+{
+    xllm_response *r = pCall->pResponse;
+    xllm_buf buf = {0};
+    char scope[65];
+    size_t i, parts = 0, count = 0;
+    for (i = 0; i < r->iBlockCount; ++i)
+        if (r->pBlocks[i].sNative) break;
+    if (i == r->iBlockCount || !xllm__replay_scope(pCall->pClient, pCall->sSelectedModel, pCall->sReplayIdentity, scope))
+        return true;
+    if (!xllm__buf_append_cstr(&buf, XLLM_ANTHROPIC_REPLAY_PREFIX) ||
+        !xllm__buf_append_cstr(&buf, scope) || !xllm__buf_append_cstr(&buf, "\",\"insert\":[")) goto fail;
+    for (i = 0; i < r->iBlockCount; ++i)
+    {
+        const xllm_block *b = &r->pBlocks[i];
+        char number[48];
+        if (b->eKind == XLLM_BLOCK_TEXT || b->eKind == XLLM_BLOCK_REASONING)
+        {
+            parts += (b->eKind == XLLM_BLOCK_REASONING && b->sNative) ? 2u : 1u;
+            continue;
+        }
+        snprintf(number, sizeof(number), "%s{\"at\":%llu,", count++ ? "," : "", (unsigned long long)parts);
+        if (!xllm__buf_append_cstr(&buf, number)) goto fail;
+        if (b->eKind == XLLM_BLOCK_REDACTED_THINKING)
+        {
+            if (!xllm__buf_append_cstr(&buf, "\"block\":") ||
+                !xllm__buf_append_cstr(&buf, b->sNative)) goto fail;
+        }
+        else if (!xllm__buf_append_cstr(&buf, "\"id\":") ||
+                 !xllm__json_string(&buf, r->pToolCalls[b->iToolIndex].sId)) goto fail;
+        if (!xllm__buf_append_char(&buf, '}')) goto fail;
+    }
+    if (!xllm__buf_append_cstr(&buf, "]}")) goto fail;
+    xllm__free(r->sResponsesReplay);
+    r->sResponsesReplay = xllm__buf_detach(&buf);
+    return r->sResponsesReplay != NULL;
+fail:
+    xllm__buf_reset(&buf);
+    return false;
+}
+
+static bool xllm__anthropic_inserts_valid(xvalue *items, const xllm_message *msg)
+{
+    size_t i, tool = 0;
+    int64 at = 0;
+    if (!items || xrtValueType(items) != XVALUE_ARRAY) return false;
+    for (i = 0; i < xrtValueCount(items); ++i)
+    {
+        xvalue *item = xrtValueArrayGet(items, i);
+        xvalue *block = xllm__json_get(item, "block");
+        int64 prev = at;
+        if (!xrtValueGetInt(xllm__json_get(item, "at"), &at) || at < prev ||
+            (uint64)at > msg->iPartCount) return false;
+        if (block)
+        {
+            if (!xllm__view_is(xllm__json_text(block, "type"), "redacted_thinking") ||
+                !xllm__json_text(block, "data").Size) return false;
+        }
+        else if (tool >= msg->iToolCallCount || !msg->pToolCalls[tool].sId ||
+                 !xllm__view_is(xllm__json_text(item, "id"), msg->pToolCalls[tool++].sId))
+            return false;
+    }
+    return tool == msg->iToolCallCount;
+}
+
+static bool xllm__anthropic_write_tool(xllm_buf *body, const xllm_tool_call *tool)
+{
+    return xllm__buf_append_cstr(body, "{\"type\":\"tool_use\",\"id\":") &&
+           xllm__json_string(body, tool->sId ? tool->sId : "") &&
+           xllm__buf_append_cstr(body, ",\"name\":") &&
+           xllm__json_string(body, tool->sName ? tool->sName : "") &&
+           xllm__buf_append_cstr(body, ",\"input\":") &&
+           xllm__buf_append_cstr(body, tool->sArgumentsJson ? tool->sArgumentsJson : "{}") &&
+           xllm__buf_append_char(body, '}');
+}
+
 static bool xllm__anthropic_append_message(xllm__anthropic_writer *pWriter,
-                                           const xllm_message *pMessage)
+                                           const xllm_message *pMessage, xvalue *replay)
 {
     xllm_buf *pBody = pWriter->pBody;
     size_t i;
     if (pMessage->eRole == XLLM_ROLE_TOOL)
     {
+        /* xwork stores the outcome in the tool-result envelope. Do not
+         * infer failure from arbitrary error-like words inside tool output. */
+        const char *receipt = pMessage->sContent;
+        bool failed;
+        if (!receipt && pMessage->iPartCount && pMessage->pParts[0].eKind == XLLM_PART_TEXT)
+            receipt = pMessage->pParts[0].sText;
+        failed = receipt && !strncmp(receipt, "status: error\ntool: ", sizeof("status: error\ntool: ") - 1u);
         /* Tool results accumulate into a shared user message. */
         if (!pWriter->bPendingToolUser)
         {
@@ -6270,6 +6770,7 @@ static bool xllm__anthropic_append_message(xllm__anthropic_writer *pWriter,
         }
         if (!xllm__buf_append_cstr(pBody, "{\"type\":\"tool_result\",\"tool_use_id\":") ||
             !xllm__json_string(pBody, pMessage->sToolCallId ? pMessage->sToolCallId : "") ||
+            (failed && !xllm__buf_append_cstr(pBody, ",\"is_error\":true")) ||
             !xllm__buf_append_cstr(pBody, ",\"content\":"))
         {
             return false;
@@ -6319,80 +6820,57 @@ static bool xllm__anthropic_append_message(xllm__anthropic_writer *pWriter,
     }
     {
         bool bFirst = true;
-        if (pMessage->iPartCount > 0u)
+        xvalue *items = xllm__json_get(replay, "insert");
+        size_t cursor = 0, tool = 0;
+        bool scoped = pMessage->sNative && !strncmp(pMessage->sNative, XLLM_ANTHROPIC_REPLAY_PREFIX,
+                                                    sizeof(XLLM_ANTHROPIC_REPLAY_PREFIX) - 1u);
+        if (!xllm__anthropic_inserts_valid(items, pMessage)) items = NULL;
+        for (i = 0; ; ++i)
         {
-            for (i = 0u; i < pMessage->iPartCount; ++i)
+            const xllm_part *part;
+            while (items && cursor < xrtValueCount(items))
             {
-                const xllm_part *pPart = &pMessage->pParts[i];
-                if (pPart->eKind == XLLM_PART_REASONING)
-                {
-                    continue;
-                }
-                if (xllm__part_is_thinking_signature(pPart))
-                {
-                    /* New histories pair original reasoning and signature;
-                     * retain the joined-view fallback for legacy messages. An
-                     * empty thinking string is valid and still needs its sig. */
-                    const char *sThinking = pMessage->sReasoningContent;
-                    if (i && pMessage->pParts[i - 1u].eKind == XLLM_PART_REASONING)
-                        sThinking = pMessage->pParts[i - 1u].sText;
-                    if (!bFirst && !xllm__buf_append_char(pBody, ','))
-                    {
-                        return false;
-                    }
-                    if (!xllm__buf_append_cstr(pBody, "{\"type\":\"thinking\",\"thinking\":") ||
-                        !xllm__json_string(pBody, sThinking) ||
-                        !xllm__buf_append_cstr(pBody, ",\"signature\":") ||
-                        !xllm__json_string(pBody, pPart->sText ? pPart->sText : "") ||
-                        !xllm__buf_append_char(pBody, '}'))
-                    {
-                        return false;
-                    }
-                    bFirst = false;
-                    continue;
-                }
-                if (!bFirst && !xllm__buf_append_char(pBody, ','))
-                {
-                    return false;
-                }
-                if (!xllm__anthropic_append_part(pBody, pPart, pWriter->pError))
-                {
-                    return false;
-                }
+                xvalue *item = xrtValueArrayGet(items, cursor);
+                xvalue *block = xllm__json_get(item, "block");
+                if (xllm__json_u64(item, "at") != i) break;
+                if (!bFirst && !xllm__buf_append_char(pBody, ',')) return false;
+                if (block ? !xllm__write_value(pBody, block) :
+                    !xllm__anthropic_write_tool(pBody, &pMessage->pToolCalls[tool++])) return false;
+                ++cursor;
                 bFirst = false;
             }
+            if (i == pMessage->iPartCount) break;
+            part = &pMessage->pParts[i];
+            if (part->eKind == XLLM_PART_REASONING) continue;
+            if (xllm__part_is_thinking_signature(part))
+            {
+                const char *thinking = pMessage->sReasoningContent;
+                if ((pWriter->bScoped || scoped) && !items) continue;
+                if (i && pMessage->pParts[i - 1u].eKind == XLLM_PART_REASONING)
+                    thinking = pMessage->pParts[i - 1u].sText;
+                if ((!bFirst && !xllm__buf_append_char(pBody, ',')) ||
+                    !xllm__buf_append_cstr(pBody, "{\"type\":\"thinking\",\"thinking\":") ||
+                    !xllm__json_string(pBody, thinking ? thinking : "") ||
+                    !xllm__buf_append_cstr(pBody, ",\"signature\":") ||
+                    !xllm__json_string(pBody, part->sText ? part->sText : "") ||
+                    !xllm__buf_append_char(pBody, '}')) return false;
+            }
+            else if ((!bFirst && !xllm__buf_append_char(pBody, ',')) ||
+                     !xllm__anthropic_append_part(pBody, part, pWriter->pError)) return false;
+            bFirst = false;
         }
         if (pMessage->sContent && pMessage->sContent[0])
         {
-            if (!bFirst && !xllm__buf_append_char(pBody, ','))
-            {
-                return false;
-            }
-            if (!xllm__buf_append_cstr(pBody, "{\"type\":\"text\",\"text\":") ||
+            if ((!bFirst && !xllm__buf_append_char(pBody, ',')) ||
+                !xllm__buf_append_cstr(pBody, "{\"type\":\"text\",\"text\":") ||
                 !xllm__json_string(pBody, pMessage->sContent) || !xllm__buf_append_char(pBody, '}'))
-            {
                 return false;
-            }
             bFirst = false;
         }
-        for (i = 0u; i < pMessage->iToolCallCount; ++i)
+        for (; tool < pMessage->iToolCallCount; ++tool)
         {
-            const xllm_tool_call *pCall = &pMessage->pToolCalls[i];
-            if (!bFirst && !xllm__buf_append_char(pBody, ','))
-            {
-                return false;
-            }
-            if (!xllm__buf_append_cstr(pBody, "{\"type\":\"tool_use\",\"id\":") ||
-                !xllm__json_string(pBody, pCall->sId ? pCall->sId : "") ||
-                !xllm__buf_append_cstr(pBody, ",\"name\":") ||
-                !xllm__json_string(pBody, pCall->sName ? pCall->sName : "") ||
-                !xllm__buf_append_cstr(pBody, ",\"input\":") ||
-                !xllm__buf_append_cstr(pBody,
-                                       pCall->sArgumentsJson ? pCall->sArgumentsJson : "{}") ||
-                !xllm__buf_append_char(pBody, '}'))
-            {
-                return false;
-            }
+            if ((!bFirst && !xllm__buf_append_char(pBody, ',')) ||
+                !xllm__anthropic_write_tool(pBody, &pMessage->pToolCalls[tool])) return false;
             bFirst = false;
         }
         if (bFirst && !xllm__buf_append_cstr(pBody, "{\"type\":\"text\",\"text\":\"\"}"))
@@ -6413,6 +6891,7 @@ static char *xllm__anthropic_build_request(xllm_client *pClient, const xllm_requ
     xllm_buf tBody = {0};
     xllm_buf tSystem = {0};
     xllm__anthropic_writer tWriter;
+    char scope[65] = {0};
     const char *sModel;
     uint32_t uMaxTokens;
     size_t i;
@@ -6461,6 +6940,7 @@ static char *xllm__anthropic_build_request(xllm_client *pClient, const xllm_requ
     if (!xllm__buf_append_cstr(&tBody, ",\"messages\":["))
         goto oom;
     tWriter.pBody = &tBody;
+    tWriter.bScoped = (pClient->tModelProfile.uCapabilities & XLLM_CAP_SCOPED_HISTORY) != 0;
     tWriter.bAnyMessage = false;
     tWriter.bPendingToolUser = false;
     tWriter.pError = pError;
@@ -6471,7 +6951,13 @@ static char *xllm__anthropic_build_request(xllm_client *pClient, const xllm_requ
         {
             continue;
         }
-        if (!xllm__anthropic_append_message(&tWriter, pMessage))
+        xvalue *replay = NULL;
+        bool ok;
+        if (pMessage->sNative && !scope[0]) (void)xllm__replay_scope(pClient, sModel, pRequest->sReplayIdentity, scope);
+        ok = xllm__replay_read(pMessage, XLLM_ANTHROPIC_REPLAY_PREFIX, scope, &replay) &&
+             xllm__anthropic_append_message(&tWriter, pMessage, replay);
+        xrtValueRelease(replay);
+        if (!ok)
         {
             if (pError && pError->eCode == XLLM_ERROR_NONE)
             {
@@ -6520,15 +7006,15 @@ static char *xllm__anthropic_build_request(xllm_client *pClient, const xllm_requ
         switch (pRequest->eToolChoice)
         {
         case XLLM_TOOL_CHOICE_AUTO:
-            if (!xllm__buf_append_cstr(&tBody, "{\"type\":\"auto\"}"))
+            if (!xllm__buf_append_cstr(&tBody, "{\"type\":\"auto\""))
                 goto oom;
             break;
         case XLLM_TOOL_CHOICE_NONE:
-            if (!xllm__buf_append_cstr(&tBody, "{\"type\":\"none\"}"))
+            if (!xllm__buf_append_cstr(&tBody, "{\"type\":\"none\""))
                 goto oom;
             break;
         case XLLM_TOOL_CHOICE_REQUIRED:
-            if (!xllm__buf_append_cstr(&tBody, "{\"type\":\"any\"}"))
+            if (!xllm__buf_append_cstr(&tBody, "{\"type\":\"any\""))
                 goto oom;
             break;
         case XLLM_TOOL_CHOICE_NAMED:
@@ -6539,14 +7025,16 @@ static char *xllm__anthropic_build_request(xllm_client *pClient, const xllm_requ
                 goto fail;
             }
             if (!xllm__buf_append_cstr(&tBody, "{\"type\":\"tool\",\"name\":") ||
-                !xllm__json_string(&tBody, pRequest->sNamedTool) ||
-                !xllm__buf_append_char(&tBody, '}'))
+                !xllm__json_string(&tBody, pRequest->sNamedTool))
                 goto oom;
             break;
         default:
             xllm__error_set(pError, XLLM_ERROR_INVALID_ARGUMENT, "invalid tool choice");
             goto fail;
         }
+        if (!pRequest->bParallelToolCalls && pRequest->eToolChoice != XLLM_TOOL_CHOICE_NONE &&
+            !xllm__buf_append_cstr(&tBody, ",\"disable_parallel_tool_use\":true")) goto oom;
+        if (!xllm__buf_append_char(&tBody, '}')) goto oom;
     }
     if (pRequest->bHasTemperature)
     {
@@ -6569,10 +7057,54 @@ static char *xllm__anthropic_build_request(xllm_client *pClient, const xllm_requ
             !xllm__json_string(&tBody, pRequest->sStop) || !xllm__buf_append_char(&tBody, ']'))
             goto oom;
     }
-    if (pRequest->uReasoningBudgetTokens)
+    /* A provider-specific extra_body takes precedence. Preserve the
+     * explicit budget API for manual thinking on older Messages models. */
+    const char *effort = pRequest->sReasoningEffort && pRequest->sReasoningEffort[0]
+                           ? pRequest->sReasoningEffort :
+                         (pClient->tModelProfile.uCapabilities & XLLM_CAP_REASONING_CONTROL)
+                           ? pClient->sReasoningEffort : NULL;
+    bool hasThinking = false, hasOutput = false;
+    uint32_t budget = pRequest->uReasoningBudgetTokens;
+    if (pRequest->sExtraBodyJson && pRequest->sExtraBodyJson[0])
+    {
+        xvalue *extra = xrtJsonParse(xrtStrView(pRequest->sExtraBodyJson));
+        if (!extra) goto oom;
+        hasThinking = xllm__json_get(extra, "thinking") != NULL;
+        hasOutput = xllm__json_get(extra, "output_config") != NULL;
+        xrtValueRelease(extra);
+    }
+    if (!hasThinking && !budget && effort && *effort && strcmp(effort, "default"))
+    {
+        if (!strcmp(effort, "off") || !strcmp(effort, "none"))
+        {
+            if (!xllm__buf_append_cstr(&tBody, ",\"thinking\":{\"type\":\"disabled\"}")) goto oom;
+        }
+        else if (strstr(sModel, "claude-3-7") || strstr(sModel, "claude-3.7") ||
+                 strstr(sModel, "claude-sonnet-4-2025") || strstr(sModel, "claude-opus-4-2025") ||
+                 strstr(sModel, "claude-opus-4-1") || strstr(sModel, "claude-haiku-4-5") ||
+                 strstr(sModel, "claude-sonnet-4-5") || strstr(sModel, "claude-opus-4-5") ||
+                 strstr(sModel, "claude-sonnet-4.5") || strstr(sModel, "claude-opus-4.5"))
+        {
+            budget = !strcmp(effort, "low") ? 1024u : !strcmp(effort, "medium") ? 4096u : 8192u;
+            if (uMaxTokens <= 1024u)
+            {
+                xllm__error_set(pError, XLLM_ERROR_INVALID_ARGUMENT, "manual thinking needs max_tokens above 1024");
+                goto fail;
+            }
+            if (budget >= uMaxTokens) budget = uMaxTokens - 1u;
+        }
+        else
+        {
+            if (!xllm__buf_append_cstr(&tBody, ",\"thinking\":{\"type\":\"adaptive\"}")) goto oom;
+            if (!hasOutput && (!xllm__buf_append_cstr(&tBody, ",\"output_config\":{\"effort\":") ||
+                !xllm__json_string(&tBody, !strcmp(effort, "minimal") ? "low" : effort) ||
+                !xllm__buf_append_char(&tBody, '}'))) goto oom;
+        }
+    }
+    if (!hasThinking && budget)
     {
         char sValue[32];
-        (void)snprintf(sValue, sizeof(sValue), "%u", (unsigned)pRequest->uReasoningBudgetTokens);
+        (void)snprintf(sValue, sizeof(sValue), "%u", (unsigned)budget);
         if (!xllm__buf_append_cstr(&tBody,
                                    ",\"thinking\":{\"type\":\"enabled\",\"budget_tokens\":") ||
             !xllm__buf_append_cstr(&tBody, sValue) || !xllm__buf_append_char(&tBody, '}'))
@@ -6671,6 +7203,35 @@ overflow:
     return false;
 }
 
+/* Open a distinct block even for empty thinking. In omitted-display mode
+ * Claude may send just a signature, including after another thinking block. */
+static bool xllm__anthropic_begin_block(xllm_call *pCall, xvalue *pBlock, xstrview type)
+{
+    size_t i;
+    if (xllm__view_is(type, "redacted_thinking"))
+    {
+        xllm_buf buf = {0};
+        if (!xllm__json_text(pBlock, "data").Size) return true;
+        if (!xllm__assemble_block_open(pCall, XLLM_BLOCK_REDACTED_THINKING, &i)) return false;
+        if (xllm__write_value(&buf, pBlock))
+        {
+            pCall->pResponse->pBlocks[i].sNative = xllm__buf_detach(&buf);
+            return true;
+        }
+        xllm__buf_reset(&buf);
+        xllm__error_set(&pCall->tError, XLLM_ERROR_OUT_OF_MEMORY, "cannot keep redacted thinking");
+        return false;
+    }
+    if (xllm__view_is(type, "thinking"))
+        return xllm__assemble_block_open(pCall, XLLM_BLOCK_REASONING, &i) &&
+               xllm__assemble_text(pCall, XLLM_BLOCK_REASONING, xllm__json_text(pBlock, "thinking"), NULL) &&
+               xllm__assemble_native(pCall, XLLM_BLOCK_REASONING, xllm__json_text(pBlock, "signature"));
+    if (xllm__view_is(type, "text"))
+        return xllm__assemble_block_open(pCall, XLLM_BLOCK_TEXT, &i) &&
+               xllm__assemble_text(pCall, XLLM_BLOCK_TEXT, xllm__json_text(pBlock, "text"), NULL);
+    return true;
+}
+
 static bool xllm__anthropic_decode_sse(xllm_call *pCall, const xllm_sse_fields *pFields)
 {
     xvalue *pRoot;
@@ -6733,6 +7294,24 @@ static bool xllm__anthropic_decode_sse(xllm_call *pCall, const xllm_sse_fields *
                 bOk = false;
                 goto done;
             }
+            /* Native SSE starts with an empty object. Some bridges instead
+             * deliver a complete, nonempty input in this first frame. */
+            xvalue *input = xllm__json_get(pBlock, "input");
+            if (input && xrtValueType(input) == XVALUE_OBJECT && xrtValueCount(input))
+            {
+                size_t bytes = 0;
+                char *json = xrtJsonStringify(input, false, &bytes);
+                if (!json)
+                {
+                    xllm__error_set(&pCall->tError, XLLM_ERROR_OUT_OF_MEMORY, "cannot retain tool input");
+                    bOk = false;
+                    goto done;
+                }
+                bOk = xllm__assemble_tool(pCall, iTool, (xstrview){0}, (xstrview){0},
+                                           (xstrview){json, bytes});
+                xrtFree(json);
+                if (!bOk) goto done;
+            }
             if (!xllm__assemble_block_mark_tool(pCall, iTool) ||
                 !xllm__assemble_set_block_tool(pCall, (size_t)uIndex, iTool))
             {
@@ -6740,6 +7319,7 @@ static bool xllm__anthropic_decode_sse(xllm_call *pCall, const xllm_sse_fields *
                 goto done;
             }
         }
+        else bOk = xllm__anthropic_begin_block(pCall, pBlock, tBlockType);
         goto done;
     }
     if (XLLM_IS("content_block_delta"))
@@ -6896,31 +7476,15 @@ static bool xllm__anthropic_decode_json(xllm_call *pCall, xstrview tBody)
         {
             xvalue *pBlock = xrtValueArrayGet(pContent, i);
             xstrview tType = xllm__json_text(pBlock, "type");
-            if (tType.Size == 4u && memcmp(tType.Data, "text", 4u) == 0)
+            if (!xllm__view_is(tType, "tool_use"))
             {
-                if (!xllm__assemble_text(pCall, XLLM_BLOCK_TEXT, xllm__json_text(pBlock, "text"),
-                                         NULL))
+                if (!xllm__anthropic_begin_block(pCall, pBlock, tType))
                 {
                     bOk = false;
                     break;
                 }
             }
-            else if (tType.Size == 8u && memcmp(tType.Data, "thinking", 8u) == 0)
-            {
-                if (!xllm__assemble_text(pCall, XLLM_BLOCK_REASONING,
-                                         xllm__json_text(pBlock, "thinking"), NULL))
-                {
-                    bOk = false;
-                    break;
-                }
-                if (!xllm__assemble_native(pCall, XLLM_BLOCK_REASONING,
-                                           xllm__json_text(pBlock, "signature")))
-                {
-                    bOk = false;
-                    break;
-                }
-            }
-            else if (tType.Size == 8u && memcmp(tType.Data, "tool_use", 8u) == 0)
+            else
             {
                 xvalue *pInput = xllm__json_get(pBlock, "input");
                 str sInput = NULL;
@@ -7126,12 +7690,152 @@ static bool xllm__responses_append_content_part(xllm_buf *pBuf, const xllm_part 
     }
 }
 
+/* Stateless continuation. Keep the opaque items in their original positions.
+ * Store only spans for assistant text and references to accepted calls. Never
+ * replay an old command, or a second copy of text, from provider JSON. */
+static bool xllm__responses_copy_field(xllm_buf *pBuf, xvalue *pItem, const char *sKey)
+{
+    xvalue *pValue = xllm__json_get(pItem, sKey);
+    return !pValue || xrtValueType(pValue) != XVALUE_STRING || (
+        xllm__buf_append_char(pBuf, ',') && xllm__json_string(pBuf, sKey) &&
+        xllm__buf_append_char(pBuf, ':') && xllm__write_value(pBuf, pValue));
+}
+
+static bool xllm__responses_capture(xllm_call *pCall, xvalue *pOutput)
+{
+    xllm_buf tBuf = {0};
+    char sScope[65];
+    size_t i, n, count = 0;
+    bool needed = false;
+    xllm_response *pResponse;
+    if (!pOutput || xrtValueType(pOutput) != XVALUE_ARRAY) return true;
+    n = xrtValueCount(pOutput);
+    for (i = 0; i < n; ++i) {
+        xvalue *item = xrtValueArrayGet(pOutput, i);
+        if (xllm__view_is(xllm__json_text(item, "type"), "reasoning") ||
+            xllm__json_text(item, "phase").Size || xllm__json_text(item, "encrypted_content").Size) {
+            needed = true;
+            break;
+        }
+    }
+    if (!needed || !xllm__replay_scope(pCall->pClient, pCall->sSelectedModel, pCall->sReplayIdentity, sScope)) return true;
+    pResponse = xllm__assemble_ensure(pCall);
+    if (!pResponse || !xllm__buf_append_cstr(&tBuf, XLLM_RESPONSES_REPLAY_PREFIX) ||
+        !xllm__buf_append_cstr(&tBuf, sScope) || !xllm__buf_append_cstr(&tBuf, "\",\"items\":[")) goto fail;
+    for (i = 0; i < n; ++i) {
+        xvalue *item = xrtValueArrayGet(pOutput, i);
+        xstrview type = xllm__json_text(item, "type");
+        bool reasoning = xllm__view_is(type, "reasoning");
+        bool message = xllm__view_is(type, "message");
+        if (!reasoning && !message && !xllm__view_is(type, "function_call")) continue;
+        if (count++ && !xllm__buf_append_char(&tBuf, ',')) goto fail;
+        if (reasoning) {
+            if (!xllm__write_value(&tBuf, item)) goto fail;
+            continue;
+        }
+        if (message) {
+            xvalue *parts = xllm__json_get(item, "content");
+            size_t j, bytes = 0;
+            char number[32];
+            for (j = 0; parts && j < xrtValueCount(parts); ++j) {
+                xvalue *part = xrtValueArrayGet(parts, j);
+                if (xllm__view_is(xllm__json_text(part, "type"), "output_text"))
+                    bytes += xllm__json_text(part, "text").Size;
+            }
+            snprintf(number, sizeof(number), "%llu", (unsigned long long)bytes);
+            if (!xllm__buf_append_cstr(&tBuf, "{\"type\":\"message\",\"bytes\":") ||
+                !xllm__buf_append_cstr(&tBuf, number) ||
+                !xllm__responses_copy_field(&tBuf, item, "phase")) goto fail;
+        } else {
+            if (!xllm__buf_append_cstr(&tBuf, "{\"type\":\"function_call\"") ||
+                !xllm__responses_copy_field(&tBuf, item, "call_id")) goto fail;
+        }
+        if (!xllm__responses_copy_field(&tBuf, item, "id") ||
+            !xllm__responses_copy_field(&tBuf, item, "encrypted_content") ||
+            !xllm__buf_append_char(&tBuf, '}')) goto fail;
+    }
+    if (!xllm__buf_append_cstr(&tBuf, "]}")) goto fail;
+    xllm__free(pResponse->sResponsesReplay);
+    pResponse->sResponsesReplay = xllm__buf_detach(&tBuf);
+    if (pResponse->sResponsesReplay) return true;
+fail:
+    xllm__buf_reset(&tBuf);
+    xllm__error_set(&pCall->tError, XLLM_ERROR_OUT_OF_MEMORY, "cannot retain Responses continuation");
+    return false;
+}
+
+/* Return 0 to use normal history for unrelated/stale metadata, 1 on replay
+ * and -1 on serialization failure. Never emit a half-matched item sequence. */
+static int xllm__responses_replay(xllm_buf *pBuf, const xllm_message *pMessage, const char *sScope)
+{
+    const char *text = pMessage->sContent ? pMessage->sContent : "";
+    size_t left = strlen(text), i, calls = 0, start = pBuf->iLen;
+    int result = 0;
+    xvalue *root = xrtJsonParse(xrtStrView(pMessage->sNative));
+    xvalue *items = xllm__json_get(root, "items");
+    if (!root) return -1;
+    if (!xllm__view_is(xllm__json_text(root, "xllm_responses_v1"), sScope) ||
+        !items || xrtValueType(items) != XVALUE_ARRAY || !xrtValueCount(items)) goto done;
+    for (i = 0; i < xrtValueCount(items); ++i) {
+        xvalue *item = xrtValueArrayGet(items, i);
+        xstrview type = xllm__json_text(item, "type");
+        if (i && !xllm__buf_append_char(pBuf, ',')) goto fail;
+        if (xllm__view_is(type, "reasoning")) {
+            if (xllm__json_get(item, "role")) goto done;
+            if (!xllm__write_value(pBuf, item)) goto fail;
+            continue;
+        }
+        if (xllm__view_is(type, "function_call")) {
+            const xllm_tool_call *call;
+            if (calls >= pMessage->iToolCallCount) goto done;
+            call = &pMessage->pToolCalls[calls++];
+            if (!call->sId || !xllm__view_is(xllm__json_text(item, "call_id"), call->sId)) goto done;
+            if (!xllm__buf_append_cstr(pBuf, "{\"type\":\"function_call\",\"call_id\":") ||
+                !xllm__json_string(pBuf, call->sId) || !xllm__buf_append_cstr(pBuf, ",\"name\":") ||
+                !xllm__json_string(pBuf, call->sName) || !xllm__buf_append_cstr(pBuf, ",\"arguments\":") ||
+                !xllm__json_string(pBuf, call->sArgumentsJson ? call->sArgumentsJson : "{}")) goto fail;
+        } else if (xllm__view_is(type, "message")) {
+            int64 bytes;
+            xvalue *part;
+            bool ok;
+            if (!xrtValueGetInt(xllm__json_get(item, "bytes"), &bytes) || bytes < 0 ||
+                (uint64)bytes > left ||
+                ((uint64)bytes < left && ((unsigned char)text[bytes] & 0xc0) == 0x80)) goto done;
+            part = xrtValueString((xstrview){text, (size_t)bytes});
+            ok = part && xllm__buf_append_cstr(pBuf, "{\"type\":\"message\",\"role\":\"assistant\","
+                       "\"content\":[{\"type\":\"output_text\",\"text\":") &&
+                 xllm__write_value(pBuf, part) && xllm__buf_append_cstr(pBuf, "}]") &&
+                 xllm__responses_copy_field(pBuf, item, "phase");
+            xrtValueRelease(part);
+            if (!ok) goto fail;
+            text += bytes;
+            left -= (size_t)bytes;
+        } else goto done;
+        if (!xllm__responses_copy_field(pBuf, item, "id") ||
+            !xllm__responses_copy_field(pBuf, item, "encrypted_content") ||
+            !xllm__buf_append_char(pBuf, '}')) goto fail;
+    }
+    if (!left && calls == pMessage->iToolCallCount) result = 1;
+    goto done;
+fail:
+    result = -1;
+done:
+    if (result != 1) {
+        pBuf->iLen = start;
+        if (pBuf->pData) pBuf->pData[start] = 0;
+    }
+    xrtValueRelease(root);
+    return result;
+}
+
 static bool xllm__responses_append_items(xllm_buf *pBuf, const xllm_request *pRequest,
-                                         size_t iStartIndex, xllm_error *pError)
+                                         const xllm_client *pClient, const char *sModel,
+                                         xllm_error *pError)
 {
     size_t i;
+    char scope[65] = {0};
     bool bFirst = true;
-    for (i = iStartIndex; i < pRequest->iMessageCount; ++i)
+    for (i = 0; i < pRequest->iMessageCount; ++i)
     {
         const xllm_message *pMessage = &pRequest->pMessages[i];
         size_t j;
@@ -7144,6 +7848,15 @@ static bool xllm__responses_append_items(xllm_buf *pBuf, const xllm_request *pRe
             return false;
         }
         bFirst = false;
+        if (pMessage->eRole == XLLM_ROLE_ASSISTANT && !pMessage->iPartCount &&
+            pMessage->sNative && !strncmp(pMessage->sNative, XLLM_RESPONSES_REPLAY_PREFIX,
+                                           sizeof(XLLM_RESPONSES_REPLAY_PREFIX) - 1u)) {
+            int result;
+            if (!scope[0] && !xllm__replay_scope(pClient, sModel, pRequest->sReplayIdentity, scope)) return false;
+            result = xllm__responses_replay(pBuf, pMessage, scope);
+            if (result < 0) return false;
+            if (result > 0) continue;
+        }
         if (pMessage->eRole == XLLM_ROLE_TOOL)
         {
             if (!xllm__buf_append_cstr(pBuf, "{\"type\":\"function_call_output\",\"call_id\":") ||
@@ -7469,8 +8182,16 @@ static char *xllm__responses_build_request(xllm_client *pClient, const xllm_requ
             goto fail;
         }
     }
+    if (pRequest->iToolCount && !pRequest->bParallelToolCalls &&
+        (!pRequest->sExtraBodyJson || !strstr(pRequest->sExtraBodyJson, "\"parallel_tool_calls\"")) &&
+        !xllm__buf_append_cstr(&tBody, ",\"parallel_tool_calls\":false")) goto oom;
+    /* Older stateless endpoints require an explicit request for the opaque item. */
+    if (sEffort && sEffort[0] && strcmp(sEffort, "off") &&
+        (!pRequest->sExtraBodyJson || !strstr(pRequest->sExtraBodyJson, "\"include\"")) &&
+        !xllm__buf_append_cstr(&tBody, ",\"include\":[\"reasoning.encrypted_content\"]"))
+        goto oom;
     if (!xllm__buf_append_cstr(&tBody, ",\"input\":") || !xllm__buf_append_char(&tBody, '[') ||
-        !xllm__responses_append_items(&tBody, pRequest, 0u, pError) ||
+        !xllm__responses_append_items(&tBody, pRequest, pClient, sModel, pError) ||
         !xllm__buf_append_char(&tBody, ']'))
     {
         if (pError && pError->eCode == XLLM_ERROR_NONE)
@@ -7551,6 +8272,204 @@ static void xllm__responses_fill_usage(xllm_usage *pUsage, xvalue *pUsageObject)
     }
 }
 
+static bool xllm__responses_error(xllm_call *call, const char *why)
+{
+    xllm__error_set(&call->tError, XLLM_ERROR_PROTOCOL, why);
+    xllm__copy_text(call->tError.sProviderCode, sizeof(call->tError.sProviderCode), "unfinished_provider_item");
+    return false;
+}
+
+static bool xllm__responses_same_id(xvalue *a, xvalue *b)
+{
+    xstrview x = xllm__json_text(a, "id"), y = xllm__json_text(b, "id");
+    if (!x.Size || !y.Size)
+    {
+        x = xllm__json_text(a, "call_id");
+        y = xllm__json_text(b, "call_id");
+    }
+    return x.Size && x.Size == y.Size && !memcmp(x.Data, y.Data, x.Size);
+}
+
+/* completed.output may be only a subset of output_item.done. Its local
+ * array offsets must not displace items already bound to wire indices. */
+static bool xllm__responses_put(xllm_call *call, xvalue *item, size_t pos, bool indexed)
+{
+    xvalue *items, *old;
+    size_t n, i;
+    if (!item || xrtValueType(item) != XVALUE_OBJECT)
+        return xllm__responses_error(call, "invalid provider output item");
+    if (!call->pResponsesItems) call->pResponsesItems = xrtValueArray();
+    items = call->pResponsesItems;
+    if (!items) goto oom;
+    n = xrtValueCount(items);
+    for (i = 0; i < n; ++i)
+    {
+        if (!xllm__responses_same_id(xrtValueArrayGet(items, i), item)) continue;
+        if (indexed && pos != i) return xllm__responses_error(call, "provider changed output index");
+        pos = i;
+        break;
+    }
+    if (!indexed && i == n && pos < n && xrtValueIs(xrtValueArrayGet(items, pos), XVALUE_OBJECT))
+        pos = n;
+    if (pos > n && !indexed) pos = n;
+    if (pos >= 4096u) return xllm__responses_error(call, "provider output index exceeds limit");
+    while (n < pos)
+    {
+        if (!xrtValueArrayAppendNew(items, xrtValueNull())) goto oom;
+        ++n;
+    }
+    if (pos == n)
+    {
+        if (!xrtValueArrayAppend(items, item)) goto oom;
+        return true;
+    }
+    old = xrtValueArrayGet(items, pos);
+    if (!xrtValueIs(old, XVALUE_OBJECT))
+    {
+        if (!xrtValueArraySet(items, pos, item)) goto oom;
+        return true;
+    }
+    if (xllm__json_text(old, "id").Size && xllm__json_text(item, "id").Size &&
+        !xllm__responses_same_id(old, item))
+        return xllm__responses_error(call, "conflicting provider output identifiers");
+    old = xrtValueArrayEdit(items, pos);
+    if (!old) goto oom;
+    if (!xllm__json_get(item, "status") &&
+        xllm__view_is(xllm__json_text(old, "status"), "in_progress") &&
+        !xrtValueObjectRemove(old, xrtStrView("status"))) goto oom;
+    for (i = 0; i < xrtValueCount(item); ++i)
+    {
+        xstrview key;
+        xvalue *v = xrtValueObjectAt(item, i, &key);
+        xvalue *before = xrtValueObjectGet(old, key);
+        if (before && (xrtValueType(v) == XVALUE_NULL ||
+            (xrtValueType(v) == XVALUE_ARRAY && !xrtValueCount(v) && xrtValueCount(before)))) continue;
+        if (before && (xllm__view_is(key, "type") || xllm__view_is(key, "call_id") ||
+                       xllm__view_is(key, "name")) && !xllm__json_same(before, v))
+            return xllm__responses_error(call, "provider changed an output item identity");
+        if (!xrtValueObjectSet(old, key, v)) goto oom;
+    }
+    return true;
+oom:
+    xllm__error_set(&call->tError, XLLM_ERROR_OUT_OF_MEMORY, "cannot retain provider output");
+    return false;
+}
+
+static bool xllm__responses_tool(xllm_call *call, xvalue *item, bool added)
+{
+    xstrview id = xllm__json_text(item, "id"), cid = xllm__json_text(item, "call_id");
+    xstrview name = xllm__json_text(item, "name");
+    const xllm_tool_call *tool;
+    size_t index;
+    if (!id.Size) id = cid;
+    if (!cid.Size) cid = id;
+    if (!id.Size || !name.Size || id.Size >= sizeof(call->pItemMap[0].sId))
+        return xllm__responses_error(call, "missing or invalid provider call identity");
+    index = xllm__assemble_find_item_tool(call, id.Data);
+    if (index == SIZE_MAX)
+    {
+        index = xllm__assemble_add_item_tool(call, id.Data, cid, name);
+        if (index == SIZE_MAX || !xllm__assemble_block_mark_tool(call, index)) return false;
+    }
+    tool = &call->pResponse->pToolCalls[index];
+    if (!xllm__view_is(cid, tool->sId) || !xllm__view_is(name, tool->sName))
+        return xllm__responses_error(call, "conflicting provider tool identities");
+    return added || xllm__confirm_arguments(call, index, xllm__json_text(item, "arguments"));
+}
+
+static bool xllm__responses_status(xllm_call *call, xvalue *item)
+{
+    xstrview status = xllm__json_text(item, "status");
+    return !status.Size || xllm__view_is(status, "completed") ||
+           xllm__responses_error(call, "provider output is not complete");
+}
+
+static bool xllm__responses_refusal(xllm_call *call, xstrview text)
+{
+    xllm_response *r = xllm__assemble_ensure(call);
+    if (!r) return false;
+    if (!r->sRefusal || !text.Size) return xllm__assemble_refusal(call, text);
+    if (!xllm__view_is(text, r->sRefusal))
+    {
+        xllm__free(r->sRefusal);
+        r->sRefusal = NULL;
+        return xllm__assemble_refusal(call, text);
+    }
+    return true;
+}
+
+static bool xllm__responses_complete(xllm_call *call, xvalue *response)
+{
+    xvalue *output = xllm__json_get(response, "output");
+    xllm_response *r = xllm__assemble_ensure(call);
+    size_t i, j, sent = 0;
+    xllm_buf text = {0};
+    bool ok = false, prefix = true;
+    if (!r || !xllm__responses_status(call, response) ||
+        !xllm__assemble_metadata(call, xllm__json_text(response, "id"),
+                                  xllm__json_text(response, "model"))) return false;
+    for (i = 0; output && i < xrtValueCount(output); ++i)
+        if (!xllm__responses_put(call, xrtValueArrayGet(output, i), i, false)) return false;
+    output = call->pResponsesItems;
+    for (i = 0; output && i < xrtValueCount(output); ++i)
+    {
+        xvalue *item = xrtValueArrayGet(output, i);
+        xstrview type = xllm__json_text(item, "type");
+        if (xllm__view_is(type, "function_call"))
+        {
+            if (!xllm__responses_status(call, item) || !xllm__responses_tool(call, item, false)) goto done;
+        }
+        else if (xllm__view_is(type, "message"))
+        {
+            xvalue *parts = xllm__json_get(item, "content");
+            for (j = 0; parts && j < xrtValueCount(parts); ++j)
+            {
+                xvalue *part = xrtValueArrayGet(parts, j);
+                xstrview kind = xllm__json_text(part, "type");
+                if (xllm__view_is(kind, "output_text"))
+                {
+                    xstrview partText = xllm__json_text(part, "text");
+                    if (!xllm__buf_append(&text, partText.Data, partText.Size)) goto oom;
+                }
+                else if (xllm__view_is(kind, "refusal") &&
+                         !xllm__responses_refusal(call, xllm__json_text(part, "refusal"))) goto done;
+            }
+        }
+    }
+    /* Emit only the missing suffix. A gateway can omit an earlier message's
+     * deltas; in that case the ordered final view is authoritative for history. */
+    if (text.iLen)
+    {
+        for (i = 0; i < r->iBlockCount; ++i)
+        {
+            const xllm_block *b = &r->pBlocks[i];
+            size_t n;
+            if (b->eKind != XLLM_BLOCK_TEXT || !b->sText) continue;
+            n = strlen(b->sText);
+            if (n > text.iLen - sent || memcmp(text.pData + sent, b->sText, n))
+            {
+                prefix = false;
+                break;
+            }
+            sent += n;
+        }
+        if (!prefix)
+        {
+            xllm__free(r->sContent);
+            r->sContent = xllm__buf_detach(&text);
+        }
+        else if (sent < text.iLen && !xllm__assemble_text(call, XLLM_BLOCK_TEXT,
+                 (xstrview){text.pData + sent, text.iLen - sent}, NULL)) goto done;
+    }
+    ok = xllm__responses_capture(call, output);
+    goto done;
+oom:
+    xllm__error_set(&call->tError, XLLM_ERROR_OUT_OF_MEMORY, "cannot assemble final message");
+done:
+    xllm__buf_reset(&text);
+    return ok;
+}
+
 static bool xllm__responses_decode_sse(xllm_call *pCall, const xllm_sse_fields *pFields)
 {
     xvalue *pRoot;
@@ -7595,54 +8514,80 @@ static bool xllm__responses_decode_sse(xllm_call *pCall, const xllm_sse_fields *
             bOk = false;
         }
     }
-    else if (XLLM_IS("response.output_item.added"))
+    else if (XLLM_IS("response.output_text.done"))
     {
-        xvalue *pItem = xllm__json_get(pRoot, "item");
-        xstrview tItemType = xllm__json_text(pItem, "type");
-        xstrview tItemId = xllm__json_text(pItem, "id");
-        if (tItemType.Size == 13u && memcmp(tItemType.Data, "function_call", 13u) == 0)
+        /* Some bridges send no text deltas or output_item.done. Retain
+         * the completed part without displaying a second copy of it. */
+        xvalue *parts, *part, *msg = xrtValueObject();
+        xstrview id = xllm__json_text(pRoot, "item_id");
+        int64 pos = 0;
+        bool indexed = xrtValueGetInt(xllm__json_get(pRoot, "output_index"), &pos) && pos >= 0;
+        uint64 content = xllm__json_u64(pRoot, "content_index");
+        if (!indexed && !id.Size) pos = 0;
+        bOk = msg && xrtValueObjectSetNew(msg, xrtStrView("type"), xrtValueString(xrtStrView("message"))) &&
+              (!id.Size || xrtValueObjectSetNew(msg, xrtStrView("id"), xrtValueString(id))) &&
+              xllm__responses_put(pCall, msg, indexed ? (size_t)pos : SIZE_MAX, indexed);
+        if (bOk && !indexed)
         {
-            xstrview tCallId = xllm__json_text(pItem, "call_id");
-            xstrview tName = xllm__json_text(pItem, "name");
-            char sId[80];
-            size_t iTool;
-            if (!tCallId.Data && tItemId.Data && tItemId.Size < sizeof(sId))
-            {
-                memcpy(sId, tItemId.Data, tItemId.Size);
-                sId[tItemId.Size] = 0;
-                tCallId.Data = sId;
-                tCallId.Size = tItemId.Size;
-            }
-            iTool = xllm__assemble_add_item_tool(
-                pCall, tItemId.Data ? (const char *)tItemId.Data : "", tCallId, tName);
-            if (iTool == (size_t)-1 || !xllm__assemble_block_mark_tool(pCall, iTool))
-            {
-                bOk = false;
-            }
+            pos = (int64)xrtValueCount(pCall->pResponsesItems) - 1;
+            while (pos > 0 && id.Size && !xllm__responses_same_id(
+                   xrtValueArrayGet(pCall->pResponsesItems, (size_t)pos), msg)) --pos;
+        }
+        xrtValueRelease(msg);
+        msg = bOk ? xrtValueArrayEdit(pCall->pResponsesItems, (size_t)pos) : NULL;
+        if (msg && !xllm__json_get(msg, "content"))
+            bOk = xrtValueObjectSetNew(msg, xrtStrView("content"), xrtValueArray());
+        parts = bOk && msg ? xrtValueObjectEdit(msg, xrtStrView("content")) : NULL;
+        part = xrtValueObject();
+        bOk = parts && part && content < 4096u &&
+              xrtValueObjectSetNew(part, xrtStrView("type"), xrtValueString(xrtStrView("output_text"))) &&
+              xrtValueObjectSetNew(part, xrtStrView("text"), xrtValueString(xllm__json_text(pRoot, "text")));
+        while (bOk && xrtValueCount(parts) < content) bOk = xrtValueArrayAppendNew(parts, xrtValueNull());
+        if (bOk) bOk = content == xrtValueCount(parts) ? xrtValueArrayAppend(parts, part)
+                                                      : xrtValueArraySet(parts, (size_t)content, part);
+        xrtValueRelease(part);
+        if (!bOk && pCall->tError.eCode == XLLM_ERROR_NONE)
+            xllm__error_set(&pCall->tError, XLLM_ERROR_OUT_OF_MEMORY, "cannot retain final message part");
+    }
+    else if (XLLM_IS("response.refusal.delta"))
+        bOk = xllm__assemble_refusal(pCall, xllm__json_text(pRoot, "delta"));
+    else if (XLLM_IS("response.refusal.done"))
+        bOk = xllm__responses_refusal(pCall, xllm__json_text(pRoot, "refusal"));
+    else if (XLLM_IS("response.output_item.done") || XLLM_IS("response.output_item.added"))
+    {
+        xvalue *item = xllm__json_get(pRoot, "item");
+        bool added = XLLM_IS("response.output_item.added");
+        int64 pos = 0;
+        bool indexed = xrtValueGetInt(xllm__json_get(pRoot, "output_index"), &pos) && pos >= 0;
+        if (item)
+        {
+            bOk = xllm__responses_put(pCall, item, indexed ? (size_t)pos : SIZE_MAX, indexed);
+            if (bOk && xllm__view_is(xllm__json_text(item, "type"), "function_call"))
+                bOk = (added || xllm__responses_status(pCall, item)) &&
+                      xllm__responses_tool(pCall, item, added);
         }
     }
-    else if (XLLM_IS("response.function_call_arguments.delta"))
+    else if (XLLM_IS("response.function_call_arguments.delta") ||
+             XLLM_IS("response.function_call_arguments.done"))
     {
-        char sId[80];
-        size_t iTool;
-        xstrview tItemId = xllm__json_text(pRoot, "item_id");
-        if (tItemId.Data && tItemId.Size < sizeof(sId))
+        xstrview id = xllm__json_text(pRoot, "item_id");
+        size_t iTool = xllm__assemble_find_item_tool(pCall, id.Data);
+        if (iTool != SIZE_MAX)
         {
-            memcpy(sId, tItemId.Data, tItemId.Size);
-            sId[tItemId.Size] = 0;
-            iTool = xllm__assemble_find_item_tool(pCall, sId);
-            if (iTool != (size_t)-1 &&
-                !xllm__assemble_tool(pCall, iTool, (xstrview){0}, (xstrview){0},
-                                     xllm__json_text(pRoot, "delta")))
-            {
-                bOk = false;
-            }
+            if (XLLM_IS("response.function_call_arguments.done"))
+                bOk = xllm__confirm_arguments(pCall, iTool, xllm__json_text(pRoot, "arguments"));
+            else
+                bOk = xllm__assemble_tool(pCall, iTool, (xstrview){0}, (xstrview){0},
+                                           xllm__json_text(pRoot, "delta"));
         }
     }
     else if (XLLM_IS("response.completed"))
     {
         xvalue *pResponse = xllm__json_get(pRoot, "response");
         xllm_usage tUsage;
+        bOk = xllm__responses_complete(pCall, pResponse);
+        xrtValueRelease(pCall->pResponsesItems);
+        pCall->pResponsesItems = NULL;
         memset(&tUsage, 0, sizeof(tUsage));
         xllm__responses_fill_usage(&tUsage, xllm__json_get(pResponse, "usage"));
         if (tUsage.uTotalTokens || tUsage.uInputTokens || tUsage.uOutputTokens)
@@ -7670,7 +8615,7 @@ static bool xllm__responses_decode_sse(xllm_call *pCall, const xllm_sse_fields *
         xvalue *pDetails = xllm__json_get(pResponse, "incomplete_details");
         xstrview tReason = xllm__json_text(pDetails, "reason");
         if (!xllm__assemble_finish(pCall,
-                                   tReason.Data ? tReason : (xstrview){"max_output_tokens", 17u}))
+                                   tReason.Size ? tReason : (xstrview){"max_output_tokens", 17u}))
         {
             bOk = false;
         }
@@ -7754,7 +8699,16 @@ static bool xllm__responses_decode_json(xllm_call *pCall, xstrview tBody)
         xrtValueRelease(pRoot);
         return false;
     }
+    {
+        xstrview status = xllm__json_text(pRoot, "status");
+        if (!xllm__view_is(status, "incomplete") && !xllm__responses_status(pCall, pRoot))
+        {
+            xrtValueRelease(pRoot);
+            return false;
+        }
+    }
     pOutput = xllm__json_get(pRoot, "output");
+    if (bOk) bOk = xllm__responses_capture(pCall, pOutput);
     if (pOutput && xrtValueType(pOutput) == XVALUE_ARRAY)
     {
         size_t uCount = xrtValueCount(pOutput);
@@ -7774,7 +8728,9 @@ static bool xllm__responses_decode_json(xllm_call *pCall, xstrview tBody)
                     {
                         xvalue *pBlock = xrtValueArrayGet(pContent, j);
                         xstrview tBlockType = xllm__json_text(pBlock, "type");
-                        if (tBlockType.Size == 11u &&
+                        if (xllm__view_is(tBlockType, "refusal"))
+                            bOk = xllm__responses_refusal(pCall, xllm__json_text(pBlock, "refusal"));
+                        else if (tBlockType.Size == 11u &&
                             memcmp(tBlockType.Data, "output_text", 11u) == 0)
                         {
                             if (!xllm__assemble_text(pCall, XLLM_BLOCK_TEXT,
@@ -7788,7 +8744,7 @@ static bool xllm__responses_decode_json(xllm_call *pCall, xstrview tBody)
             }
             else if (tType.Size == 13u && memcmp(tType.Data, "function_call", 13u) == 0)
             {
-                if (!xllm__assemble_tool(
+                if (!xllm__responses_status(pCall, pItem) || !xllm__assemble_tool(
                         pCall, pResponse->iToolCallCount, xllm__json_text(pItem, "call_id"),
                         xllm__json_text(pItem, "name"), xllm__json_text(pItem, "arguments")))
                 {
@@ -7822,6 +8778,14 @@ static bool xllm__responses_decode_json(xllm_call *pCall, xstrview tBody)
     if (bOk)
     {
         xstrview tStatus = xllm__json_text(pRoot, "status");
+        /* Match response.incomplete in the streaming decoder. Preserve
+         * the reason before the generic status hides length or filtering. */
+        if (tStatus.Size == 10u && memcmp(tStatus.Data, "incomplete", 10u) == 0)
+        {
+            xvalue *pDetails = xllm__json_get(pRoot, "incomplete_details");
+            xstrview tReason = xllm__json_text(pDetails, "reason");
+            tStatus = tReason.Size ? tReason : (xstrview){"max_output_tokens", 17u};
+        }
         if (tStatus.Data && !xllm__assemble_finish(pCall, tStatus))
         {
             bOk = false;
@@ -10357,6 +11321,7 @@ bool xllm__request_clone(xllm_request *pDst, const xllm_request *pSrc)
     pDst->pStablePrefixOwner = NULL;
     pDst->uStablePrefixStamp = 0u;
     pDst->iStableMessages = 0u;
+    memcpy(pDst->sReplayIdentity, pSrc->sReplayIdentity, sizeof(pDst->sReplayIdentity));
     pDst->uReasoningBudgetTokens = pSrc->uReasoningBudgetTokens;
     pDst->uMaxOutputTokens = pSrc->uMaxOutputTokens;
     pDst->fTemperature = pSrc->fTemperature;
@@ -10426,7 +11391,11 @@ char *xllm__client_serialize_body(xllm_client *pClient, const xllm_request *pReq
     char *sBody;
     if (pClient->pDialect->BuildRequestCached && pRequest->pStablePrefixOwner)
     {
-        bool bHit = pClient->pPrefixCacheOwner == pRequest->pStablePrefixOwner &&
+        char scope[65] = {0};
+        const char *model = pRequest->sModel && pRequest->sModel[0] ? pRequest->sModel : pClient->sModel;
+        bool bHit = xllm__replay_scope(pClient, model, pRequest->sReplayIdentity, scope) &&
+                    !strcmp(scope, pClient->sPrefixScope) &&
+                    pClient->pPrefixCacheOwner == pRequest->pStablePrefixOwner &&
                     pClient->uPrefixCacheStamp == pRequest->uStablePrefixStamp &&
                     pClient->iPrefixCacheMessages <= pRequest->iStableMessages;
         xllm_buf tInner;
@@ -10436,6 +11405,7 @@ char *xllm__client_serialize_body(xllm_client *pClient, const xllm_request *pReq
             pClient->iPrefixCacheMessages = 0u;
             pClient->pPrefixCacheOwner = pRequest->pStablePrefixOwner;
             pClient->uPrefixCacheStamp = pRequest->uStablePrefixStamp;
+            memcpy(pClient->sPrefixScope, scope, sizeof(scope));
         }
         tInner.pData = pClient->sPrefixCacheInner;
         tInner.iLen = pClient->iPrefixCacheLen;
@@ -10609,6 +11579,7 @@ static xllm_call *xllm__client_start(xllm_client *pClient, const xllm_request *p
     xllmErrorInit(&pCall->tError);
     sModel = (pEffective->sModel && pEffective->sModel[0]) ? pEffective->sModel : pClient->sModel;
     pCall->sSelectedModel = xllm__strdup(sModel);
+    memcpy(pCall->sReplayIdentity, pEffective->sReplayIdentity, sizeof(pCall->sReplayIdentity));
     pCall->sRequestBody = sBody;
     sBody = NULL;
     pCall->uScopeDeadline = pEffective->uDeadline;
@@ -10967,6 +11938,16 @@ void xllmCallDestroy(xllm_call *pCall)
     xllm__free(pCall->pBlockState);
     xllm__free(pCall->pBlockMap);
     xllm__free(pCall->pItemMap);
+    while (pCall->pDetailBuffers)
+    {
+        xllm_detail_buffer *buf = pCall->pDetailBuffers;
+        pCall->pDetailBuffers = buf->pNext;
+        xllm__buf_reset(&buf->tBytes);
+        xllm__free(buf);
+    }
+    xrtValueRelease(pCall->pReasoningDetails);
+    xrtValueRelease(pCall->pGoogleSignatures);
+    xrtValueRelease(pCall->pResponsesItems);
     if (pCall->pExtraHeaderNames)
     {
         for (i = 0u; i < pCall->iExtraHeaderCount; ++i)

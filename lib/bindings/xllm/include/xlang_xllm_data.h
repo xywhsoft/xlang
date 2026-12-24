@@ -3,6 +3,25 @@
 
 #include "xlang_xllm.h"
 #include <__xl_runtime/xl6_foreign_view.h>
+#include <string.h>
+
+static inline const char* xl6XllmReplayIdentity(const xllm_request* request)
+{
+    return request->sReplayIdentity;
+}
+
+/* The identity is a non-secret scope label. Validate before replacing the previous value. */
+static inline bool xl6XllmSetReplayIdentity(xllm_request* request, xstrview identity)
+{
+    if (identity.Size >= sizeof(request->sReplayIdentity) ||
+        (identity.Size && memchr(identity.Data, 0, identity.Size))) {
+        xrtSetErrorInfo(XERR_VALUE, "xllm", 0, "replay identity must fit in 64 bytes without NUL");
+        return false;
+    }
+    if (identity.Size) memcpy(request->sReplayIdentity, identity.Data, identity.Size);
+    memset(request->sReplayIdentity + identity.Size, 0, sizeof(request->sReplayIdentity) - identity.Size);
+    return true;
+}
 
 extern const XL6_ForeignViewDescriptorV1 xl6XllmPartPolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6XllmMessagePolicy;

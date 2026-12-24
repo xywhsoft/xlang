@@ -164,6 +164,12 @@ static inline int xl6WorkProcessSnapshot(xwork_process_output* output, bool incl
     return 0;
 }
 
+static inline int xl6WorkProcessPreview(xwork_process_output* output, bool preferStderr, xvalue** result)
+{
+    *result = xworkProcessOutputPreview(output, preferStderr);
+    return 0;
+}
+
 /* Read the immutable provider result directly. Only requested text is
  * copied into xlang. A missing optional preview has a null string view. */
 #define XL6_WORK_SNAPSHOT_UINT(Name, Parent, Key) \

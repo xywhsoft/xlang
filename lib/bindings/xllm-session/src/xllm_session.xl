@@ -289,6 +289,7 @@ export extern "xllm_message*" class RenderMessage @header("xlang_xllm_session_da
     extern "xllmMessageAddToolCall" @no_raise @c_cstr(0) @c_cstr(1) @c_null(3,"const char*") func addToolCall(string id, string name) as bool
     extern "xllmMessageAddPart" @no_raise @c_const(1) func addPart(xllm.Part part) as bool
     extern "xllmMessageSetNative" @no_raise @c_cstr(0) func setNative(string json) as bool
+    extern "xllmMessageHasReplay" @no_raise @c_const(0) func hasReplay() as bool
     extern "xllmEstimateMessageTokens" @no_raise @c_const(0) func estimateTokens() as uint64
 end
 
@@ -567,6 +568,7 @@ export extern "const xllm_response*" class RoundResponse @header("xlang_xllm_ses
     extern "sFinishReason" @c_field @c_result("cstring") get finishReason() as string?
     extern "eFinish" @c_field get finish() as c_uint
     extern "sRequestId" @c_field @c_result("cstring") get requestId() as string?
+    extern "sResponsesReplay" @c_field @c_result("cstring") get responsesReplay() as string?
     extern "iBlockCount" @c_field get blockCount() as c_size
     extern "iToolCallCount" @c_field get toolCallCount() as c_size
     extern "iToolCallCap" @c_field get toolCallCapacity() as c_size
@@ -718,6 +720,7 @@ export extern "xllm_session*" class Session @header("xlang_xllm_session_data.h")
     extern "xllmSessionJournalPath" @no_raise @c_const(0) @c_result("cstring") get journalPath() as string?
     extern "xllmSessionGetLastPersistenceError" @no_raise @c_const(0) func getLastPersistenceError(xllm.ModelError issue) as bool
     extern "xl6SessionCheckpoint" @no_raise @c_cstr(0) func checkpoint(string filename, xllm.ModelError issue) as bool
+    extern "xllmSessionCanDeferCheckpoint" @no_raise @c_const(0) @c_cstr(0) func canDeferCheckpoint(string snapshotPath) as bool
     static extern "xl6SessionRecover" @no_raise @c_cstr(0) @c_cstr(1) @c_const(3) @c_result("owned_view") @factory(4,0,_dropSession) func recover(string snapshotPath, string journalPath, xllm.ModelError issue, SessionConfig? configIfNew=null) as Session?
     static extern "xl6SessionRestoreDefault" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"const void*","size_t") @c_null(5,"xvalue*") @c_const(3) @c_const(4) @c_result("owned_view") @factory(8,0,_dropSession) func restore(bytes snapshot, bytes journal, xllm.ModelError issue, SessionRestoreOptions? options=null, SessionConfig? configIfNew=null) as Session?
     static extern "xl6SessionRestore" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"const void*","size_t") @c_const(4) @c_const(5) @c_result("owned_view") @factory(8,0,_dropSession) func restore(bytes snapshot, bytes journal, xllm.ModelError issue, CancellationToken token, SessionRestoreOptions? options=null, SessionConfig? configIfNew=null) as Session?

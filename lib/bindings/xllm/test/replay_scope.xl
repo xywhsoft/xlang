@@ -1,0 +1,40 @@
+import "xllm" as model
+
+func reject(model.Request request, string invalid)
+    auto old = request.replayIdentity
+    bool rejected = false
+    try
+        request.setReplayIdentity(invalid)
+    catch ValueError
+        rejected = true
+    end
+    assert rejected and request.replayIdentity == old
+end
+
+func main(...) as int
+    auto request = model.Request.open()
+    assert request.replayIdentity == ""
+    string full = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    request.setReplayIdentity(full)
+    assert request.replayIdentity == full
+    reject(request, full + "x")
+    reject(request, "a\0b")
+    request.setReplayIdentity("next")
+    assert request.replayIdentity == "next"
+    request.setReplayIdentity("")
+    assert request.replayIdentity == ""
+    request.close()
+
+    auto user = model.Message.open(model.XLLM_ROLE_USER)
+    auto reply = model.Message.open(model.XLLM_ROLE_ASSISTANT)
+    assert not reply.hasReplay()
+    assert reply.setNative("{\"other\":\"xllm_responses_v1\"}") and not reply.hasReplay()
+    for payload in [model.XLLM_RESPONSES_REPLAY_PREFIX + "demo\"}", model.XLLM_COMPLETIONS_REPLAY_PREFIX + "demo\"}", model.XLLM_ANTHROPIC_REPLAY_PREFIX + "demo\"}"]
+        assert user.setNative(payload) and not user.hasReplay()
+        assert reply.setNative(payload) and reply.hasReplay()
+    end
+    reply.close()
+    user.close()
+    println("xllm replay roles, formats and identity bounds passed")
+    return 0
+end

@@ -5,9 +5,9 @@ import xhttp
 import "xhttp-client" as client
 
 export const c_int XWORK_VERSION_MAJOR = 3
-export const c_int XWORK_VERSION_MINOR = 11
+export const c_int XWORK_VERSION_MINOR = 12
 export const c_int XWORK_VERSION_PATCH = 0
-export const c_uint XWORK_ABI_VERSION = 10
+export const c_uint XWORK_ABI_VERSION = 11
 export const c_uint XWORK_EVENT_SCHEMA_VERSION = 3
 export const c_uint XWORK_EVENT_SNAPSHOT_MAX_RECORDS = 1024
 export const c_uint XWORK_MCP_SERVER_DISCONNECTED = 0
@@ -154,8 +154,10 @@ export const c_uint XWORK_EOL_AUTO = 0
 export const c_uint XWORK_EOL_FORCE_LF = 1
 export const c_uint XWORK_EOL_FORCE_CRLF = 2
 export const c_uint XWORK_EOL_PRESERVE = 3
+export const c_uint XWORK_EOL_FOLLOW_FILE = 4
+export const c_uint XWORK_EOL_SYSTEM = 5
 
-export const string XWORK_VERSION_TEXT = "3.11.0"
+export const string XWORK_VERSION_TEXT = "3.12.0"
 
 export extern "xwork_runtime_config" struct RuntimeConfig @header("xlang_xwork.h")
     c_uint uSize
@@ -860,6 +862,14 @@ export extern "xwork_process_output_options*" class ProcessOptions @header("xlan
     extern "FilesFromStart" @c_field let filesFromStart(bool value)
     extern "MergeStderr" @c_field get mergeStderr() as bool
     extern "MergeStderr" @c_field let mergeStderr(bool value)
+    extern "StoreBytes" @c_field get storeBytes() as uint64
+    extern "StoreBytes" @c_field let storeBytes(uint64 value)
+    extern "MaxAgeSeconds" @c_field get maxAgeSeconds() as uint64
+    extern "MaxAgeSeconds" @c_field let maxAgeSeconds(uint64 value)
+    extern "FoldWarnings" @c_field get foldWarnings() as bool
+    extern "FoldWarnings" @c_field let foldWarnings(bool value)
+    extern "DisableAutoSave" @c_field get disableAutoSave() as bool
+    extern "DisableAutoSave" @c_field let disableAutoSave(bool value)
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
@@ -873,6 +883,7 @@ export extern "xwork_process_output*" class ProcessOutput @header("xlang_xwork_o
     extern "xl6WorkProcessWrite" @no_raise @c_span(1,"const void*","size_t") func write(bool stderr, bytes data) as bool
     extern "xworkProcessOutputFinish" @no_raise func finish()
     extern "xl6WorkProcessSnapshot" @no_raise @c_result("owned_view") @factory(2,0,_dropOutputSnapshot) func snapshot(bool includeText) as OutputSnapshot?
+    extern "xl6WorkProcessPreview" @no_raise @c_result("owned_view") @factory(2,0,_dropOutputSnapshot) func preview(bool preferStderr) as OutputSnapshot?
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
@@ -1338,6 +1349,16 @@ export extern "xwork_tool_concurrency_config*" class ToolConcurrencyConfig @head
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
+    export extern "xwork_process_limits" struct ProcessLimits @header("xlang_xwork_agent.h")
+    c_size PreviewBytes
+    c_size TurnBytes
+    uint64 CaptureBytes
+    uint64 StoreBytes
+    uint64 MaxAgeSeconds
+    bool DisableAutoSave
+    bool DisableFolding
+end
+
 extern "xl6WorkDropDefinitionConfig" @header("xlang_xwork_agent.h") @no_raise @nonblocking @c_result("local_drop") func _dropAgentDefinitionConfig(AgentDefinitionConfig value)
 
 export extern "xwork_agent_definition_config*" class AgentDefinitionConfig @header("xlang_xwork_agent.h") @lifetime("owned") @policy("xl6WorkAgentDefinitionConfigPolicy")
@@ -1369,6 +1390,8 @@ export extern "xwork_agent_definition_config*" class AgentDefinitionConfig @head
     extern "uCompactionQualityRetries" @c_field let compactionQualityRetries(c_uint value)
     extern "iMaxInlineToolBytes" @c_field get maxInlineToolBytes() as c_size
     extern "iMaxInlineToolBytes" @c_field let maxInlineToolBytes(c_size value)
+    extern "ProcessLimits" @c_field get processLimits() as ProcessLimits
+    extern "xl6WorkSetDefinitionLimits" @no_raise @c_ref(0) func setProcessLimits(ProcessLimits limits)
     extern "iMaxCapturedCommandBytes" @c_field get maxCapturedCommandBytes() as c_size
     extern "iMaxCapturedCommandBytes" @c_field let maxCapturedCommandBytes(c_size value)
     extern "bRegisterBuiltinTools" @c_field get registerBuiltinTools() as bool
@@ -1440,6 +1463,8 @@ export extern "xwork_agent_config*" class AgentConfig @header("xlang_xwork_agent
     extern "uCompactionQualityRetries" @c_field let compactionQualityRetries(c_uint value)
     extern "iMaxInlineToolBytes" @c_field get maxInlineToolBytes() as c_size
     extern "iMaxInlineToolBytes" @c_field let maxInlineToolBytes(c_size value)
+    extern "ProcessLimits" @c_field get processLimits() as ProcessLimits
+    extern "xl6WorkSetAgentLimits" @no_raise @c_ref(0) func setProcessLimits(ProcessLimits limits)
     extern "iMaxCapturedCommandBytes" @c_field get maxCapturedCommandBytes() as c_size
     extern "iMaxCapturedCommandBytes" @c_field let maxCapturedCommandBytes(c_size value)
     extern "bRegisterBuiltinTools" @c_field get registerBuiltinTools() as bool

@@ -1,0 +1,34 @@
+import "xwork" as work
+
+func inspect(bool preferStderr)
+    auto options = work.ProcessOptions.open()
+    options.inlineBytes = c_size(8)
+    options.disableAutoSave = true
+    options.foldWarnings = false
+    auto issue = work.WorkError.open()
+    auto output = work.ProcessOutput.open(options, issue)
+    if output == null then throw RuntimeError issue.message end
+    options.close()
+    issue.close()
+    assert output.write(false, b"01234567")
+    assert output.write(true, b"abcdefgh")
+    output.finish()
+    auto page = output.preview(preferStderr)
+    if page == null then throw RuntimeError "no preview" end
+    output.close()
+    assert page.stdoutBytes == 8 and page.stderrBytes == 8
+    assert not page.complete and page.outputError == "auto_save_disabled"
+    if preferStderr then
+        assert (page.stdoutText ?? "") == "01" and (page.stderrText ?? "") == "abcdef"
+    else
+        assert (page.stdoutText ?? "") == "012345" and (page.stderrText ?? "") == "ab"
+    end
+    page.close()
+end
+
+func main(...) as int
+    inspect(true)
+    inspect(false)
+    println("xwork shared preview budget and detached snapshots passed")
+    return 0
+end

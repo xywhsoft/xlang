@@ -1,0 +1,23 @@
+import "xwork" as work
+
+// 预览、单轮预算和完整记录各有上限。零表示保留库默认值。
+func main(...) as int
+    auto limits = work.ProcessLimits()
+    limits.PreviewBytes = c_size(512)
+    limits.TurnBytes = c_size(4096)
+    limits.CaptureBytes = uint64(65536)
+    limits.StoreBytes = uint64(1048576)
+
+    auto config = work.AgentConfig.open()
+    config.setProcessLimits(limits)
+    auto definition = work.AgentDefinitionConfig.open()
+    definition.setProcessLimits(limits)
+    limits.PreviewBytes = c_size(0)
+    auto applied = config.processLimits
+    auto saved = definition.processLimits
+    config.close()
+    definition.close()
+    assert saved.PreviewBytes == 512 and applied.PreviewBytes == 512
+    println(applied.PreviewBytes, applied.TurnBytes, saved.CaptureBytes)
+    return 0
+end

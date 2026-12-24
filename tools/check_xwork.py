@@ -40,6 +40,7 @@ CONTRACTS = {"errors": "xwork error names passed", "config": "xwork runtime limi
     "tool_output": "xwork tool text, binary copies and replacement passed",
     "file_scope": "xwork file scope, independent retention and path checks passed",
     "artifact_store": "xwork anchored artifact store and closed directory rejection passed",
+    "preview_budget": "xwork shared preview budget and detached snapshots passed",
     "process_output": "xwork output snapshots and separate streams passed",
     "output_limit": "xwork merged output, byte quota and incomplete drain passed",
     "output_files": "xwork anchored output files, active claims and bounded cleanup passed",
@@ -70,6 +71,7 @@ CONTRACTS = {"errors": "xwork error names passed", "config": "xwork runtime limi
     "owner_spawn": "xwork process lease released after agent destruction and managed task release passed",
     "driver_isolated_child": "xwork isolated child session and independent tool catalog passed",
     "driver_forced_compact": "xwork forced compaction commits a validated summary passed",
+    "document_write": "xwork new document and existing line endings passed",
     "executor_tools": "xwork bound executor, real tool call, busy exclusion and owned summary passed",
     "executor_close": "xwork executor releases after closed session and run alias passed",
     "agent_phase_tools": "xwork six callback slots, tool phases and compaction guard passed",
@@ -126,6 +128,8 @@ EXAMPLES = {
     "tool_bytes": "image/png 3",
     "share_scope": "shared",
     "store_root": "ready",
+    "process_limits": "512 4096 65536",
+    "preview_streams": "pr failur",
     "separate_output": "ok warn",
     "output_budget": "6 4 output_limit",
     "collect_output": "active removed",
@@ -311,6 +315,7 @@ SIGNATURES = {
         "bool xworkProcessOutputWrite(xwork_process_output* Output, bool Stderr, const void* Bytes, size_t Size)",
         "void xworkProcessOutputFinish(xwork_process_output* Output)",
         "xvalue* xworkProcessOutputSnapshot(xwork_process_output* Output, bool IncludeText)",
+        "xvalue* xworkProcessOutputPreview(xwork_process_output* Output, bool PreferStderr)",
         "void xworkProcessOutputDestroy(xwork_process_output* Output)",
         "bool xworkProcessOutputCollect(xroot Directory, uint64_t MaxBytes, uint64_t MaxAgeSeconds)",
     ],
@@ -509,7 +514,8 @@ RECORDS = {
         "const char* sReasoningEffort;xwork_approval_mode eApprovalMode;xwork_eol_policy eEolPolicy;"
         "uint32_t uCommandTimeoutMs;uint32_t uMaxAgentTurns;uint32_t uRepeatedToolBatchLimit;"
         "uint32_t uConsecutiveFailureLimit;uint32_t uMaxManagedTasks;uint32_t uCompletionVerificationRetries;"
-        "uint32_t uCompactionQualityRetries;size_t iMaxInlineToolBytes;size_t iMaxCapturedCommandBytes;"
+        "uint32_t uCompactionQualityRetries;size_t iMaxInlineToolBytes;"
+        "xwork_process_limits ProcessLimits;xwork_read_recovery ReadRecovery;size_t iMaxCapturedCommandBytes;"
         "bool bRegisterBuiltinTools;bool bAutoSaveSession;bool bAllowArtifactWrites;"
         "bool bRequireVerificationAfterWrite;bool bInjectSystemPrompt;uint32_t uMaxParallelTools;"
         "uint32_t uMaxSubagentDepth;uint32_t uMaxConcurrentSubagents;",
@@ -523,6 +529,7 @@ RECORDS = {
         "void* pExtensionUserData;uint32_t uCommandTimeoutMs;uint32_t uMaxAgentTurns;"
         "uint32_t uRepeatedToolBatchLimit;uint32_t uConsecutiveFailureLimit;uint32_t uMaxManagedProcesses;"
         "uint32_t uCompletionVerificationRetries;uint32_t uCompactionQualityRetries;size_t iMaxInlineToolBytes;"
+        "xwork_process_limits ProcessLimits;xwork_read_recovery ReadRecovery;"
         "size_t iMaxCapturedCommandBytes;bool bRegisterBuiltinTools;bool bAutoSaveSession;"
         "bool bAllowArtifactWrites;bool bRequireVerificationAfterWrite;bool bInjectSystemPrompt;"
         "uint32_t uMaxParallelTools;uint32_t uMaxSubagentDepth;uint32_t uMaxConcurrentSubagents;"
@@ -548,8 +555,14 @@ RECORDS = {
         "size_t iUncollectedNotices;",
     "xwork_tool_output":
         "char* sContent;bool bSuccess;unsigned char* pImageBytes;size_t iImageSize;char sImageMime[32];",
+    "xwork_process_limits":
+        "size_t PreviewBytes, TurnBytes;uint64_t CaptureBytes, StoreBytes, MaxAgeSeconds;"
+        "bool DisableAutoSave, DisableFolding;",
+    "xwork_read_recovery":
+        "const char *GlobalAlias, *ProjectAlias, *Index, *LegacyPath;",
     "xwork_process_output_options":
-        "uint32_t Size;xroot Directory;const char* StdoutPath;const char* StderrPath;size_t InlineBytes;uint64_t MaxBytes;bool FilesFromStart;bool MergeStderr;",
+        "uint32_t Size;xroot Directory;const char* StdoutPath;const char* StderrPath;size_t InlineBytes;uint64_t MaxBytes;bool FilesFromStart;bool MergeStderr;"
+        "uint64_t StoreBytes;uint64_t MaxAgeSeconds;bool FoldWarnings;bool DisableAutoSave;",
     "xwork_runtime_config":
         "uint32_t uSize;uint32_t uAbiVersion;uint32_t uMaxTasks;uint32_t uMaxCatalogTools;"
         "size_t iMaxRetainedTaskBytes;uint32_t uMaxSchedules;uint32_t uMaxArtifacts;uint32_t uMaxEvents;"
@@ -1272,6 +1285,14 @@ def expected_methods():
         'extern "FilesFromStart" @c_field let filesFromStart(bool value)',
         'extern "MergeStderr" @c_field get mergeStderr() as bool',
         'extern "MergeStderr" @c_field let mergeStderr(bool value)',
+        'extern "StoreBytes" @c_field get storeBytes() as uint64',
+        'extern "StoreBytes" @c_field let storeBytes(uint64 value)',
+        'extern "MaxAgeSeconds" @c_field get maxAgeSeconds() as uint64',
+        'extern "MaxAgeSeconds" @c_field let maxAgeSeconds(uint64 value)',
+        'extern "FoldWarnings" @c_field get foldWarnings() as bool',
+        'extern "FoldWarnings" @c_field let foldWarnings(bool value)',
+        'extern "DisableAutoSave" @c_field get disableAutoSave() as bool',
+        'extern "DisableAutoSave" @c_field let disableAutoSave(bool value)',
         close,
         'end',
         'extern "xworkProcessOutputDestroy" @header("xlang_xwork_output.h") @no_raise func _dropProcessOutput(ProcessOutput value)',
@@ -1283,6 +1304,7 @@ def expected_methods():
         'extern "xl6WorkProcessWrite" @no_raise @c_span(1,"const void*","size_t") func write(bool stderr, bytes data) as bool',
         'extern "xworkProcessOutputFinish" @no_raise func finish()',
         'extern "xl6WorkProcessSnapshot" @no_raise @c_result("owned_view") @factory(2,0,_dropOutputSnapshot) func snapshot(bool includeText) as OutputSnapshot?',
+        'extern "xl6WorkProcessPreview" @no_raise @c_result("owned_view") @factory(2,0,_dropOutputSnapshot) func preview(bool preferStderr) as OutputSnapshot?',
         close,
         'end',
         'extern "xrtValueRelease" @header("xlang_xwork_output.h") @no_raise func _dropOutputSnapshot(OutputSnapshot value)',
@@ -1696,6 +1718,15 @@ def expected_methods():
         'extern "bParallelSafe" @c_field let parallelSafe(bool value)',
         close,
         'end',
+        'export extern "xwork_process_limits" struct ProcessLimits @header("xlang_xwork_agent.h")',
+        'c_size PreviewBytes',
+        'c_size TurnBytes',
+        'uint64 CaptureBytes',
+        'uint64 StoreBytes',
+        'uint64 MaxAgeSeconds',
+        'bool DisableAutoSave',
+        'bool DisableFolding',
+        'end',
         ('extern "xl6WorkDropDefinitionConfig" @header("xlang_xwork_agent.h") @no_raise @nonblocking @c_result("local_drop")'
          ' func _dropAgentDefinitionConfig(AgentDefinitionConfig value)'),
         ('export extern "xwork_agent_definition_config*" class AgentDefinitionConfig @header("xlang_xwork_agent.h")'
@@ -1730,6 +1761,8 @@ def expected_methods():
         'extern "uCompactionQualityRetries" @c_field let compactionQualityRetries(c_uint value)',
         'extern "iMaxInlineToolBytes" @c_field get maxInlineToolBytes() as c_size',
         'extern "iMaxInlineToolBytes" @c_field let maxInlineToolBytes(c_size value)',
+        'extern "ProcessLimits" @c_field get processLimits() as ProcessLimits',
+        'extern "xl6WorkSetDefinitionLimits" @no_raise @c_ref(0) func setProcessLimits(ProcessLimits limits)',
         'extern "iMaxCapturedCommandBytes" @c_field get maxCapturedCommandBytes() as c_size',
         'extern "iMaxCapturedCommandBytes" @c_field let maxCapturedCommandBytes(c_size value)',
         'extern "bRegisterBuiltinTools" @c_field get registerBuiltinTools() as bool',
@@ -1808,6 +1841,8 @@ def expected_methods():
         'extern "uCompactionQualityRetries" @c_field let compactionQualityRetries(c_uint value)',
         'extern "iMaxInlineToolBytes" @c_field get maxInlineToolBytes() as c_size',
         'extern "iMaxInlineToolBytes" @c_field let maxInlineToolBytes(c_size value)',
+        'extern "ProcessLimits" @c_field get processLimits() as ProcessLimits',
+        'extern "xl6WorkSetAgentLimits" @no_raise @c_ref(0) func setProcessLimits(ProcessLimits limits)',
         'extern "iMaxCapturedCommandBytes" @c_field get maxCapturedCommandBytes() as c_size',
         'extern "iMaxCapturedCommandBytes" @c_field let maxCapturedCommandBytes(c_size value)',
         'extern "bRegisterBuiltinTools" @c_field get registerBuiltinTools() as bool',
@@ -2025,8 +2060,15 @@ def provider_contract(vendor, adapter, unit):
     probes = re.findall(r"xrtPathStat\(([^)]+)\)", vendor)
     if (probes != ["sAbs, false, &Info", "sProbe, false, &Info", "sJournal, true, &tInfo",
                    "sResolved, false, &tInfo", "sResolved, false, &tInfo",
-                   "sResolved, false, &tRootInfo", "Resolved, true, &Info"]
-            or prefix.count("#define xrtPathStat(path, follow, info) xl6WorkProbe(path, follow, info)") != 1
+                   "sResolved, false, &tRootInfo", "Resolved, true, &Info",
+                   "Path,true,&D->Before", "Path,true,&Now"]
+            or vendor.count("MustExist || xrtErrorKind(xrtGetError())!=XERR_NOT_FOUND") != 1
+            or prefix.count('#define xrtErrorKind(error) xl6WorkProbeKind(error, __func__)') != 1
+            or prefix.count('#pragma push_macro("xrtErrorKind")') != 1
+            or prefix.count("#undef xrtErrorKind") != 1
+            or suffix.count("#undef xrtErrorKind") != 1
+            or suffix.count('#pragma pop_macro("xrtErrorKind")') != 1
+            or prefix.count("#define xrtPathStat(path, follow, info) xl6WorkProbe(path, follow, info, __func__)") != 1
             or prefix.count('#undef xrtPathStat') != 1
             or prefix.count('#pragma push_macro("xrtPathStat")') != 1
             or suffix.count('#pragma pop_macro("xrtPathStat")') != 1
@@ -2170,7 +2212,7 @@ def audit(xrt, sdk, out):
         if sha256(pkg / header) != spec["sha256"] or spec["sha256"] != proof["inputs"][spec["path"]]:
             raise ValueError(f"unexpected implementation for {name}")
         if name == "xwork":
-            if (data["name"] != name or data["version"] != "3.11.0" or data["abiVersion"] != "10"
+            if (data["name"] != name or data["version"] != "3.12.0" or data["abiVersion"] != "11"
                     or data["dependencies"] != deps):
                 raise ValueError("unexpected xwork package identity or dependencies")
             break

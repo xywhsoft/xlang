@@ -75,26 +75,44 @@ static inline size_t xl6WorkOptionalCount(const xvalue* items)
 #define XL6_WORK_RESTORE_COUNT
 #endif
 #define xrtValueCount(items) xl6WorkOptionalCount(items)
-/* Each of the seven path probes in the locked vendor file handles absence
- * itself, either by probing a parent or by returning a tool error. A missing
- * target must not abort the next language callback through the XRT error slot.
- * Preserve permission errors, I/O errors and any pre-existing error. */
-static inline bool xl6WorkProbe(const char* path, bool follow, xfileinfo* info)
+/* Optional file probes must not leak a handled miss into the next callback.
+ * The document opener reads the error kind to distinguish a new file from
+ * an I/O failure. In that function consume a miss only after that read. */
+static inline bool xl6WorkProbe(const char* path, bool follow, xfileinfo* info, const char* caller)
 {
     bool clean = !xrtGetError();
     bool found = xrtPathStat(path, follow, info);
-    if (!found && clean && xrtGetError() && xrtErrorKind(xrtGetError()) == XERR_NOT_FOUND)
-        xrtClearError();
+    if (!found && clean && xrtGetError() && xrtErrorKind(xrtGetError()) == XERR_NOT_FOUND &&
+        strcmp(caller, "xwork__document_open")) xrtClearError();
     return found;
 }
+
+static inline xerrkind xl6WorkProbeKind(const xerror* error, const char* caller)
+{
+    xerrkind kind = xrtErrorKind(error);
+    if (kind == XERR_NOT_FOUND && !strcmp(caller, "xwork__document_open") && error == xrtGetError())
+        xrtClearError();
+    return kind;
+}
+#ifdef xrtErrorKind
+#pragma push_macro("xrtErrorKind")
+#undef xrtErrorKind
+#define XL6_WORK_RESTORE_KIND
+#endif
+#define xrtErrorKind(error) xl6WorkProbeKind(error, __func__)
 #ifdef xrtPathStat
 #pragma push_macro("xrtPathStat")
 #undef xrtPathStat
 #define XL6_WORK_RESTORE_STAT
 #endif
-#define xrtPathStat(path, follow, info) xl6WorkProbe(path, follow, info)
+#define xrtPathStat(path, follow, info) xl6WorkProbe(path, follow, info, __func__)
 #define XWORK_IMPLEMENTATION
 #include "../vendor/xwork.h"
+#undef xrtErrorKind
+#ifdef XL6_WORK_RESTORE_KIND
+#pragma pop_macro("xrtErrorKind")
+#undef XL6_WORK_RESTORE_KIND
+#endif
 #undef xrtPathStat
 #ifdef XL6_WORK_RESTORE_STAT
 #pragma pop_macro("xrtPathStat")

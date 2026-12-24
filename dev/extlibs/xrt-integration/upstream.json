@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repository": "xrt",
-  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
   "coreManifest": {
     "path": "config/modules.json",
     "sha256": "52475e1b80bde13f759b324a52d477f60c1a636161b996a5da7fec5e6566ccef"
@@ -186,7 +186,7 @@
       "moduleStates": {}
     },
     "xllm-session": {
-      "tree": "95dc6c86e660bac8da5563cb5aa91c1fd31dc628",
+      "tree": "a36877e20ee40c4a42f14feed9cf4ada356e9015",
       "manifestProduct": "xllm_session",
       "manifest": {
         "path": "extlibs/xllm-session/config/modules.json",
@@ -194,11 +194,11 @@
       },
       "implementationHeader": {
         "path": "single/extlibs/xllm-session.h",
-        "sha256": "9a911acdf3a0b8212f88c64c35accbff5b39aeb3072d4b9b9cf485b721068ba1"
+        "sha256": "df958e0f1039a621c7abc054d840500e5319389a9277d811a5a87605bf02622b"
       },
       "declarationHeader": {
         "path": "single/extlibs/xllm-session_decl.h",
-        "sha256": "27465d762e64803a77fc77c7b2bf8d5d42fb286b73e354760f29540d738f142a"
+        "sha256": "8da34edb92d27cc3f2d04abda60fba97215be9bba572a30b178a750b3eea1dfd"
       },
       "licenses": [],
       "dependencyManifests": [
@@ -208,7 +208,7 @@
       "moduleStates": {}
     },
     "xllm": {
-      "tree": "e7657aa22a581046dadda153f773423faca86430",
+      "tree": "8ef19f9e46e6075f7510bb75eb04fe5db3543308",
       "manifestProduct": "xllm",
       "manifest": {
         "path": "extlibs/xllm/config/modules.json",
@@ -216,11 +216,11 @@
       },
       "implementationHeader": {
         "path": "single/extlibs/xllm.h",
-        "sha256": "f801e9adc8f3d6f628a62219d2f5695f9949cba297f04419e4a067a44413eadd"
+        "sha256": "7894bc2724e28b6819d50b88ecca860b7e9e51f2537e4f93c447a877fa67f090"
       },
       "declarationHeader": {
         "path": "single/extlibs/xllm_decl.h",
-        "sha256": "103d02d395a90ec245a10b5ca23e69b50f3cf7f7d7dd5673a1bdc38b91956d3a"
+        "sha256": "5410d867791f23c8d9e7abfac8558d7eb6d4f251fc16629d72e947d4f6f630ac"
       },
       "licenses": [],
       "dependencyManifests": [],
@@ -551,19 +551,19 @@
       }
     },
     "xwork": {
-      "tree": "724f0f713c774a005db8842d7539f77c3e6c59f7",
+      "tree": "ba70dd3e4776f626fa5087500f54b10ef4f9b48a",
       "manifestProduct": "xwork",
       "manifest": {
         "path": "extlibs/xwork/config/modules.json",
-        "sha256": "8efe06963f6e41bde58aa8545f4c4e7be056691bcc30724decd7b4bdff9d9b6a"
+        "sha256": "182d882c79c1c2a9441c74ee0318e0b9b7b7b1ec5629a6fc32945c666cf935d6"
       },
       "implementationHeader": {
         "path": "single/extlibs/xwork.h",
-        "sha256": "73c0ebc54597b5e6eb3fc81e0e07490c2dc787cf55ec9b2a56760483c9efd519"
+        "sha256": "ba038e77f59d35a9d1f9c3ce3374af42019549fefa1e557305cb571d99bfb2bd"
       },
       "declarationHeader": {
         "path": "single/extlibs/xwork_decl.h",
-        "sha256": "1a8ae7136daea641a0a97bb1f714b7fa401e639e0031789e7413780b9b27a7c5"
+        "sha256": "7c8f430a0bf2a349f821a8f9b740f216c3771e847b8c94e4459a630abd1122bd"
       },
       "licenses": [],
       "dependencyManifests": [

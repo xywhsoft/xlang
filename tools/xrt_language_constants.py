@@ -1,5 +1,6 @@
 """Match public literal constants in an installed xlang package to the selected XRT headers."""
 
+import json
 import re
 
 from check_xrt_package_inputs import member, read
@@ -39,10 +40,11 @@ def literals(sources):
                 # Both supported SDK targets use 64-bit size_t.
                 value = LIMITS[kind][1]
             elif kind == "string":
-                # No C or xlang escape processing, interpolation or embedded NULs.
-                if not (raw.isascii() and raw.isprintable() and re.fullmatch(r'"[^"\\]*"', raw)):
+                # Accept quoted ASCII and escaped quotes only. Reject other escape
+                # sequences rather than assuming that C and xlang interpret them alike.
+                if not (raw.isascii() and raw.isprintable() and re.fullmatch(r'"(?:[^"\\]|\\")*"', raw)):
                     raise ValueError(f"review string literal {name}")
-                value = raw[1:-1]
+                value = json.loads(raw)
             else:
                 cast = re.fullmatch(re.escape(kind) + r"\((.*)\)", raw)
                 token = cast[1] if cast else raw
@@ -59,8 +61,9 @@ def literals(sources):
 def assertion(name, entry):
     value = entry["value"]
     if isinstance(value, str):
-        expr = (f'sizeof({name}) == sizeof("{value}") && '
-                f'__builtin_memcmp(({name}), "{value}", sizeof("{value}")) == 0')
+        literal = json.dumps(value)
+        expr = (f'sizeof({name}) == sizeof({literal}) && '
+                f'__builtin_memcmp(({name}), {literal}, sizeof({literal})) == 0')
     elif value < 0:
         # Check sign before conversion. UINT64_MAX and -1 are distinct.
         expr = f"({name}) < 0 && (long long)({name}) == (-{-value - 1}LL - 1LL)"

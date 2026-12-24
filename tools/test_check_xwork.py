@@ -29,9 +29,9 @@ class WorkMapping(unittest.TestCase):
 
     def test_baseline(self):
         mapping, constants, fields = language_mapping(self.data, self.source)
-        self.assertEqual(len(mapping), 198)
-        self.assertEqual((len(constants), len(fields)), (148, 10))
-        self.assertEqual(constants["XWORK_VERSION_TEXT"], "3.11.0")
+        self.assertEqual(len(mapping), 199)
+        self.assertEqual((len(constants), len(fields)), (150, 10))
+        self.assertEqual(constants["XWORK_VERSION_TEXT"], "3.12.0")
 
     def test_snapshot_value_mappings(self):
         mapping, _, _ = language_mapping(self.data, self.source)
@@ -151,7 +151,8 @@ class WorkMapping(unittest.TestCase):
                    ("vendor/xwork.h", "include/xlang_xwork_data.h", "native/xwork.c")]
         provider_contract(*sources)
         for idx, value in [(0, "arrEvents[16]"), (1, "items[16]"), (0, "__atomic_add_fetch"),
-                           (0, "xrtPathStat(sProbe"), (2, "#undef xrtPathStat"),
+                           (0, "xrtPathStat(sProbe"), (0, "MustExist || xrtErrorKind"),
+                           (0, "xrtPathStat(Path,true,&D->Before)"), (2, "#undef xrtErrorKind\n#ifdef XL6_WORK_RESTORE_KIND"), (2, "#undef xrtPathStat"),
                            (0, "xrtValueCount(Required)"), (2, "#pragma pop_macro"),
                            (2, "#undef __GNUC__"), (2, "#define __atomic_load_n"), (2, "#include <inttypes.h>")]:
             broken = sources.copy()

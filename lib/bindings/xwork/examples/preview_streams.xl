@@ -1,0 +1,24 @@
+import "xwork" as work
+
+// 失败时优先展示错误输出。两条流共用 8 字节预览空间。
+func main(...) as int
+    auto options = work.ProcessOptions.open()
+    auto issue = work.WorkError.open()
+    options.inlineBytes = c_size(8)
+    options.disableAutoSave = true
+    options.foldWarnings = false
+    auto capture = work.ProcessOutput.open(options, issue)
+    if capture == null then throw RuntimeError issue.message end
+    assert capture.write(false, b"progress")
+    assert capture.write(true, b"failure!")
+    capture.finish()
+    auto result = capture.preview(true)
+    if result == null then throw RuntimeError "preview" end
+    capture.close()
+    // 快照有自己的生命周期，关闭采集器后仍然可读。
+    println(result.stdoutText ?? "", result.stderrText ?? "")
+    result.close()
+    options.close()
+    issue.close()
+    return 0
+end

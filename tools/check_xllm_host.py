@@ -24,7 +24,7 @@ NAMES = {
              "ErrorStage": ("xllm_error_stage", "stage"), "FinishReason": ("xllm_finish", "reason")},
     "xllm-session": {"SessionState": ("xllm_session_state", "state")},
 }
-VERSION = {"xllm": ("3.2.0", "1"), "xllm-session": ("3.0.0-dev", "2")}
+VERSION = {"xllm": ("3.2.0", "2"), "xllm-session": ("3.0.0-dev", "3")}
 
 
 def data_mapping(table, expected, functions):
@@ -54,6 +54,7 @@ def data_mapping(table, expected, functions):
             "char* sFinishReason", "xllm_finish eFinish", "char* sRequestId", "xllm_block* pBlocks",
             "size_t iBlockCount", "xllm_tool_call* pToolCalls", "size_t iToolCallCount", "size_t iToolCallCap",
             "xllm_usage tUsage", "uint32_t uHttpStatus", "xllm_diagnostics tDiagnostics", "xllm_stats tStats",
+            "char* sResponsesReplay",
         ],
         "xllm_client_config": [
             "const char* sBaseUrl", "const char* sApiKey", "const char* sModel", "const char* sReasoningEffort",
@@ -104,6 +105,7 @@ def data_mapping(table, expected, functions):
             "xllm_json_mode eJsonMode", "bool bStream", "const xllm_header* pExtraHeaders", "size_t iExtraHeaderCount",
             "char* sExtraBodyJson", "xcancel* pCancel", "uint64_t uDeadline", "int64_t iTimeout",
             "const xllm_hooks* pHooks", "void* pStablePrefixOwner", "uint64_t uStablePrefixStamp", "size_t iStableMessages",
+            "char sReplayIdentity[65]",
         ],
         "xllm_executor_ctx": [
             "xcancel* pCancel", "uint64_t uDeadline", "uint64_t uRound", "uint64_t uTurn", "uint32_t uReserved[4]",
@@ -226,6 +228,9 @@ def data_mapping(table, expected, functions):
                    "addToolCall(string id, string name) as bool")
             direct("AddPart", ["const xllm_part*"], "@c_const(1)", "addPart(Part part) as bool")
             direct("SetNative", [text], "@c_cstr(0)", "setNative(string json) as bool")
+            remember("xllmMessageHasReplay", "bool", ["const xllm_message*"], "hasReplay",
+                     "hasReplay() as bool", "@c_const(0)")
+            expected.append('extern "xllmMessageHasReplay" @no_raise @c_const(0) func hasReplay() as bool')
             remember("xllmEstimateMessageTokens", "uint64_t", ["const xllm_message*"], "estimateTokens",
                      "estimateTokens() as uint64", "@c_const(0)")
             expected.append('extern "xllmEstimateMessageTokens" @no_raise @c_const(0) func estimateTokens() as uint64')
@@ -390,6 +395,7 @@ def data_mapping(table, expected, functions):
         'extern "sFinishReason" @c_field @c_result("cstring") get finishReason() as string?',
         'extern "eFinish" @c_field get finish() as c_uint',
         'extern "sRequestId" @c_field @c_result("cstring") get requestId() as string?',
+        'extern "sResponsesReplay" @c_field @c_result("cstring") get responsesReplay() as string?',
         'extern "iBlockCount" @c_field get blockCount() as c_size',
         'extern "iToolCallCount" @c_field get toolCallCount() as c_size',
         'extern "iToolCallCap" @c_field get toolCallCapacity() as c_size',
@@ -490,6 +496,9 @@ def data_mapping(table, expected, functions):
         ("uDeadline", "deadline", "uint64", False),
         ("iTimeout", "timeout", "int64", False),
     ):
+        if member == "uDeadline":
+            expected.append('extern "xl6XllmReplayIdentity" @no_raise @c_const(0) @c_result("cstring") get replayIdentity() as string')
+            expected.append('extern "xl6XllmSetReplayIdentity" @no_raise @c_text_view(0) @c_result("bool_status") func setReplayIdentity(string identity)')
         field(member, name, kind)
         if writable:
             expected.append(f'extern "{member}" @c_field let {name}({kind} value)')
@@ -1119,6 +1128,7 @@ def session_records(table, expected):
         'extern "xllmMessageAddToolCall" @no_raise @c_cstr(0) @c_cstr(1) @c_null(3,"const char*") func addToolCall(string id, string name) as bool',
         'extern "xllmMessageAddPart" @no_raise @c_const(1) func addPart(xllm.Part part) as bool',
         'extern "xllmMessageSetNative" @no_raise @c_cstr(0) func setNative(string json) as bool',
+        'extern "xllmMessageHasReplay" @no_raise @c_const(0) func hasReplay() as bool',
         'extern "xllmEstimateMessageTokens" @no_raise @c_const(0) func estimateTokens() as uint64',
         'end',
         'export extern "const xllm_session_summary*" class SummaryView @header("xlang_xllm_session_data.h") @lifetime("callback")',
@@ -1374,6 +1384,7 @@ def session_records(table, expected):
         'extern "sFinishReason" @c_field @c_result("cstring") get finishReason() as string?',
         'extern "eFinish" @c_field get finish() as c_uint',
         'extern "sRequestId" @c_field @c_result("cstring") get requestId() as string?',
+        'extern "sResponsesReplay" @c_field @c_result("cstring") get responsesReplay() as string?',
         'extern "iBlockCount" @c_field get blockCount() as c_size',
         'extern "iToolCallCount" @c_field get toolCallCount() as c_size',
         'extern "iToolCallCap" @c_field get toolCallCapacity() as c_size',
@@ -1527,6 +1538,7 @@ def session_methods(table, expected, functions):
         'extern "xllmSessionJournalPath" @no_raise @c_const(0) @c_result("cstring") get journalPath() as string?',
         'extern "xllmSessionGetLastPersistenceError" @no_raise @c_const(0) func getLastPersistenceError(xllm.ModelError issue) as bool',
         'extern "xl6SessionCheckpoint" @no_raise @c_cstr(0) func checkpoint(string filename, xllm.ModelError issue) as bool',
+        'extern "xllmSessionCanDeferCheckpoint" @no_raise @c_const(0) @c_cstr(0) func canDeferCheckpoint(string snapshotPath) as bool',
         'static extern "xl6SessionRecover" @no_raise @c_cstr(0) @c_cstr(1) @c_const(3) @c_result("owned_view") @factory(4,0,_dropSession) func recover(string snapshotPath, string journalPath, xllm.ModelError issue, SessionConfig? configIfNew=null) as Session?',
         'static extern "xl6SessionRestoreDefault" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"const void*","size_t") @c_null(5,"xvalue*") @c_const(3) @c_const(4) @c_result("owned_view") @factory(8,0,_dropSession) func restore(bytes snapshot, bytes journal, xllm.ModelError issue, SessionRestoreOptions? options=null, SessionConfig? configIfNew=null) as Session?',
         'static extern "xl6SessionRestore" @no_raise @c_span(0,"const void*","size_t") @c_span(1,"const void*","size_t") @c_const(4) @c_const(5) @c_result("owned_view") @factory(8,0,_dropSession) func restore(bytes snapshot, bytes journal, xllm.ModelError issue, CancellationToken token, SessionRestoreOptions? options=null, SessionConfig? configIfNew=null) as Session?',
@@ -1633,6 +1645,8 @@ def session_methods(table, expected, functions):
          "Session.getLastPersistenceError", "copy into caller diagnostic"),
         ('XRT_API bool xllmSessionCheckpoint(xllm_session* pSession, const char* sSnapshotPath, xllm_error* pError);',
          "Session.checkpoint", "checked snapshot path and native diagnostic"),
+        ('XRT_API bool xllmSessionCanDeferCheckpoint(const xllm_session* pSession, const char* sSnapshotPath);',
+         "Session.canDeferCheckpoint", "checked snapshot path for an exclusive writer"),
         ('XRT_API xllm_session* xllmSessionRecover(const char* sSnapshotPath, const char* sJournalPath, const xllm_session_config* pConfigIfNew, xllm_error* pError);',
          "Session.recover", "owned session with reattached journal and optional initial config"),
         ('XRT_API void xllmSessionRestoreOptionsInit(xllm_session_restore_options* pOptions);',
@@ -1834,6 +1848,15 @@ def language_mapping(name, table, source):
             assertions.append(f'_Static_assert(__builtin_strcmp({key}, "{marker}") == 0, "{key}");')
         session_records(table, expected)
     else:
+        for dialect in ("RESPONSES", "ANTHROPIC", "COMPLETIONS"):
+            key = f"XLLM_{dialect}_REPLAY_PREFIX"
+            marker = '{"xllm_' + dialect.lower() + '_v1":"'
+            literal = json.dumps(marker)
+            if single(table["macros"][key]) != f"define {key} {literal}":
+                raise ValueError(f"unexpected replay prefix {key}")
+            constants[key] = marker
+            expected.append(f"export const string {key} = {literal}")
+            assertions.append(f'_Static_assert(__builtin_strcmp({key}, {literal}) == 0, "{key}");')
         expected.append("export class " + owner)
 
     def bind(symbol, result, args, declaration, conversion=""):

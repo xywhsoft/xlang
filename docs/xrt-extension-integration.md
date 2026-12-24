@@ -5234,3 +5234,13 @@ XHTTP-Client 的首次试验在计时区内比较场景名称，引入了每批 
 ## 2026-12-25 Windows 25 包联合回归
 
 [Windows x64 验收](../dev/release-materials/provenance/xrt-combined-841-20261225.json)固定在 xlang `642bf13b7`、XRT `e6823b6d`。25 个包联合导入成功，841 个程序和 11 个辅助文件均通过编译检查。先从中断前的日志核实 727 条 JIT 及独立程序输出匹配记录，再从剩余 5 个包的独立报告核实 114 条。两组无重叠，已逐个复核 841 个独立程序的编译输入、映像摘要及 833 个静态库选择。另 8 个 XACME 范例采用内置实现。前一组保留逐例通过结论，原始标准输出未写入汇总文件。后续新增的 XMQTT 发布缓冲区及上游变动另行验收。
+
+## 2026-12-25 XRT 三个 AI 包同步至 140bd179
+
+25 个产品的上游清单、声明清单和包锁同步至 `140bd17993ee17779da9618e9357fd234bc01e61`。XLLM、XLLM-Session 和 XWORK 包 ABI 分别为 2、3、11，按依赖顺序一起替换。XLLM 请求与响应增加字段，XLLM-Session 依赖新布局，XWORK 3.12.0 增加字符集检测依赖。其余产品的实现与声明头不变。XACME 和 XMQTT 同步来源标记。
+
+- XLLM 新增 [回放标记识别](../lib/bindings/xllm/examples/replay_history.xl)，覆盖 72 个函数。三个格式前缀含转义引号，检查工具逐字节核对。测试覆盖错误角色、非匹配元数据、64 字节身份标记、超长和内嵌零字节。
+- XLLM-Session 增加[独占写入时的检查点判断](../lib/bindings/xllm-session/examples/defer_checkpoint.xl)，覆盖 98 个独立函数。另有 2 个估算函数由 XLLM 共用。测试核对快照路径、追加日志、重写检查点和恢复。
+- XWORK 新增 [输出预览](../lib/bindings/xwork/examples/preview_streams.xl)和[进程限额](../lib/bindings/xwork/examples/process_limits.xl)，覆盖 199 个函数。调整可选文件检查的错误清理时机，实测在临时目录中创建新文件和按原 CRLF 覆盖文件。新结构 `ReadRecovery` 的字符串借用周期还需单独适配。
+
+[Windows x64 专项验收](../dev/release-materials/provenance/xrt-ai-upstream-20261225.json)记录 88 个工具测试、84 次 JIT、84 次独立运行、16 次共享模块调用及 8 次物理卸载。会话和工作包的运行使用加入三个公开前缀常量前的同版依赖，三个包均按最终清单重新构建，XLLM 的前缀常量另用源码、原生和共享模块复验。独立范例增至 846 个。此批尚待 Linux 复验。

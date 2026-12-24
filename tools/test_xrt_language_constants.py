@@ -8,6 +8,16 @@ from xrt_language_constants import compare, literals
 
 
 class PublicConstants(unittest.TestCase):
+    def test_escaped_json_prefix(self):
+        source = r'export const string PREFIX = "{\"kind\":\""'
+        native = r'#define PREFIX "{\"kind\":\""'
+        checks, code = compare("xllm", inventory(native + "\n"), {"message.xl": source})
+        self.assertEqual(checks["matched"]["PREFIX"]["PREFIX"]["value"], '{"kind":"')
+        self.assertIn(r'sizeof("{\"kind\":\"")', code)
+        for raw in (r'"a\\b"', r'"a\nb"', r'"a\0b"', '"a" + "b"', r'"a\"'):
+            with self.subTest(raw=raw), self.assertRaises(ValueError):
+                literals({"message.xl": "export const string BAD = " + raw})
+
     def test_manifest_literals(self):
         records = literals({"messages.xl": """// export const c_int STATUS = 2
 export const c_int STATUS = -1

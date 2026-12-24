@@ -542,7 +542,7 @@
       "notices": [
         "upstream/LICENSE"
       ],
-      "sha256": "af364b6e5246495abe1b5fdc0940c0fbc363ad33bc919491de90d5e867c91b54",
+      "sha256": "f973e2bd3649ed9f6e24655386cd95c6d008259cc6e89d4a04ed0f6ff5754a2f",
       "version": "1.0.0"
     },
     "xcron": {
@@ -694,19 +694,19 @@
       "version": "1.0.0"
     },
     "xllm": {
-      "abi": "1",
+      "abi": "2",
       "dependencies": [],
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "c6e0b4e983fe2a1db0cc80ab2c12cd78c7bb5e2096135fa3839e555c84f16e60",
+      "sha256": "85db3ace550af3471bb927c9161b7bc55fb734fd00f146f34b9903f11d59fd5c",
       "version": "3.2.0"
     },
     "xllm-session": {
-      "abi": "2",
+      "abi": "3",
       "dependencies": [
         {
-          "abiVersion": "1",
+          "abiVersion": "2",
           "name": "xllm",
           "version": "3.2.0"
         }
@@ -714,7 +714,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "fd0154522dcbfd73a6df7688226711326a9e9a3d2a160747f660e1f1edceaff0",
+      "sha256": "0164f13502aeb4abf9f4d4fe543affc28a40934e7b3b3ec8889822fe9d3aca55",
       "version": "3.0.0-dev"
     },
     "xmail": {
@@ -771,7 +771,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "b2deeb933a1a3ef0ebf9f5eafb8b24dcd5f7e540e97f1a7a811c747c4de67133",
+      "sha256": "4964eb9b7eb615b9315eac2b1b7897b173dd35c4a2499da14257209cf6685b3b",
       "version": "1.0.0"
     },
     "xoauth2": {
@@ -879,7 +879,7 @@
       "version": "3.0.0"
     },
     "xwork": {
-      "abi": "10",
+      "abi": "11",
       "dependencies": [
         {
           "abiVersion": "1",
@@ -897,12 +897,12 @@
           "version": "1.0.0"
         },
         {
-          "abiVersion": "1",
+          "abiVersion": "2",
           "name": "xllm",
           "version": "3.2.0"
         },
         {
-          "abiVersion": "2",
+          "abiVersion": "3",
           "name": "xllm-session",
           "version": "3.0.0-dev"
         }
@@ -911,8 +911,8 @@
         "test/notice_lifetime.xl",
         "vendor/LICENSE"
       ],
-      "sha256": "48dcffe497cecb5da5ddf6dc45eb5f1a92790e5ee32e92e92eec7a9be299c40e",
-      "version": "3.11.0"
+      "sha256": "85905ccb2733630c9eccfb70a7d1cd4a1d18faccc96ebfc3a76403e2341a904c",
+      "version": "3.12.0"
     },
     "xws": {
       "abi": "1",

@@ -9,6 +9,16 @@ extern const XL6_ForeignViewDescriptorV1 xl6WorkAgentDefinitionPolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6WorkAgentOptionsPolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6WorkAgentPolicy;
 
+static inline void xl6WorkSetDefinitionLimits(xwork_agent_definition_config* config, const xwork_process_limits* limits)
+{
+    config->ProcessLimits = *limits;
+}
+
+static inline void xl6WorkSetAgentLimits(xwork_agent_config* config, const xwork_process_limits* limits)
+{
+    config->ProcessLimits = *limits;
+}
+
 static inline void xl6WorkDropDefinitionConfig(xwork_agent_definition_config* config) { (void)config; }
 static inline void xl6WorkDropAgentOptions(xwork_agent_options* options) { (void)options; }
 

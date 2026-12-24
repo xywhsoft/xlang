@@ -2,7 +2,7 @@
   "format": "xlang-package-1",
   "name": "xllm",
   "version": "3.2.0",
-  "abiVersion": "1",
+  "abiVersion": "2",
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source",

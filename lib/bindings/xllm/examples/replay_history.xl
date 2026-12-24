@@ -1,0 +1,24 @@
+import "xllm" as model
+
+// 历史记录可能只有正文，也可能携带提供方生成的续传数据。
+func main(...) as int
+    auto message = model.Message.open(model.XLLM_ROLE_ASSISTANT)
+    auto request = model.Request.open()
+    try
+        assert message.setContent("hello")
+        assert not message.hasReplay()
+        // 这里只模拟已有记录的格式。真实应用应保留原始响应中的元数据。
+        assert message.setNative("{\"xllm_responses_v1\":\"sample\"}")
+        assert message.hasReplay()
+
+        // 传入不含凭据的身份摘要。这个字段仅用于区分请求上下文。
+        request.setReplayIdentity("demo-scope")
+        assert request.replayIdentity == "demo-scope"
+        println("history", message.content ?? "")
+        request.setReplayIdentity("")
+    finally
+        request.close()
+        message.close()
+    end
+    return 0
+end

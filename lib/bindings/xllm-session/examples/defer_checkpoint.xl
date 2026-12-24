@@ -1,0 +1,41 @@
+import "xllm" as model
+import "xllm-session" as sessions
+
+// 仅在同一个写入者独占快照和日志时，才能依据这个判断跳过一次重写。
+func main(...) as int
+    auto root = dir.temp(prefix="session-defer-")
+    auto issue = model.ModelError.open()
+    auto config = sessions.SessionConfig.open()
+    try
+        string snapshot = path.join(root, "state.json")
+        string journal = path.join(root, "tail.jsonl")
+        config.journalDurability = sessions.XLLM_SESSION_DURABILITY_FLUSH
+        auto writer = sessions.Session.open(issue, config)
+        if writer == null then throw RuntimeError issue.message end
+        try
+            assert writer.enableJournal(journal, issue)
+            auto turn = writer.beginTurn()
+            assert writer.addText(turn, model.XLLM_ROLE_USER, "first")
+            assert not writer.canDeferCheckpoint(snapshot)
+            assert writer.checkpoint(snapshot, issue)
+            assert writer.addText(turn, model.XLLM_ROLE_USER, "next")
+            if writer.canDeferCheckpoint(snapshot) then
+                println("keep journal")
+            else
+                assert writer.checkpoint(snapshot, issue)
+            end
+        finally
+            writer.close()
+        end
+
+        auto restored = sessions.Session.recover(snapshot, journal, issue)
+        if restored == null then throw RuntimeError issue.message end
+        println("restored", restored.entryCount)
+        restored.close()
+    finally
+        config.close()
+        issue.close()
+        assert dir.delete(root)
+    end
+    return 0
+end
