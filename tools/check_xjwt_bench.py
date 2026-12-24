@@ -18,6 +18,8 @@ MODES = ("c", "xlang")
 
 def summarize(lines, first_mode, *, workloads=WORKLOADS, group_sizes=(5000, 5000, 5000, 1000),
               checksums=(1, 1, 3, 1)):
+    if first_mode not in (0, 1):
+        raise ValueError("invalid starting mode")
     samples = {}
     counts = {}
     for line in lines.splitlines():
@@ -29,15 +31,22 @@ def summarize(lines, first_mode, *, workloads=WORKLOADS, group_sizes=(5000, 5000
             round_id, n, ticks, frequency, checksum = values
             sample = (workload, mode, round_id)
             expected = checksums[workload] * n
-            if sample in samples or checksum != expected or ticks < 0 or frequency <= 0:
+            if (round_id not in range(-1, 7) or sample in samples or checksum != expected
+                    or ticks < 0 or frequency <= 0):
                 raise ValueError(f"invalid timing sample: {line}")
             if n != (1 if round_id == -1 else group_sizes[workload]):
                 raise ValueError(f"incorrect iteration count: {line}")
+            # The first warm pair uses the initial order. Later pairs alternate.
+            first = (first_mode + max(0, round_id)) % 2
+            paired = (workload, 1 - mode, round_id) in samples
+            if not paired and mode != first:
+                raise ValueError(f"wrong timing pair order: {line}")
             samples[sample] = ticks * 1e9 / (frequency * n)
         elif kind == "counts":
             n, allocated, freed, reallocated, live_count, live_bytes = values
             sample = (workload, mode)
-            if sample in counts or n != 128 or allocated != freed or live_count or live_bytes:
+            if (sample in counts or n != 128 or min(allocated, freed, reallocated) < 0
+                    or allocated != freed or live_count or live_bytes):
                 raise ValueError(f"invalid heap sample: {line}")
             counts[sample] = {
                 "allocations": allocated,

@@ -1,0 +1,199 @@
+{
+  "date": "2026-12-25",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "platform": "windows-x64",
+  "sourceSha256": {
+    "tools/check_xjwt_bench.py": "8241d46383242f9f486f3e9022aa72967e54150dc13255a0cac0b7d328187599",
+    "tools/test_check_xjwt_bench.py": "dd9e6e210f32f8820b618a8cc05561cd6aed8cfa7d2ae0ffbba8dda152c1b404"
+  },
+  "compiler": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+  "provider": {
+    "static": "2d5226f778129662d55af1df92af2f7c1b2700c81bd9ceee5c3bf874914e85b6",
+    "dynamic": "b30b04b12b6528e25ae6212120ecc279d628b7ee01e63e5f0cf540d4d975b72f"
+  },
+  "contracts": 6,
+  "examples": 10,
+  "modes": {
+    "static": 16,
+    "auto": 16,
+    "dynamic": 16,
+    "source": 16
+  },
+  "checkedConstants": 22,
+  "jit": 64,
+  "standalone": 64,
+  "selectionCases": 8,
+  "sharedModules": [
+    "static",
+    "dynamic"
+  ],
+  "unitTests": 6,
+  "bench": {
+    "linkage": [
+      "source",
+      "static",
+      "dynamic"
+    ],
+    "execution": [
+      "jit",
+      "aot"
+    ],
+    "initialOrder": [
+      "c",
+      "xlang"
+    ],
+    "workloads": 7,
+    "pairedRounds": 7,
+    "timingSamples": 1344,
+    "heapSamples": 168,
+    "lifetimeSamples": 144,
+    "heapDeltaPer128Calls": {
+      "config_sign": [
+        1,
+        1,
+        0
+      ],
+      "hmac_verify": [
+        0,
+        0,
+        0
+      ],
+      "header_details": [
+        0,
+        0,
+        0
+      ],
+      "key_parse_close": [
+        256,
+        256,
+        0
+      ],
+      "prepared_config_sign": [
+        0,
+        0,
+        0
+      ],
+      "reuse_key": [
+        0,
+        0,
+        0
+      ],
+      "reuse_jwks": [
+        0,
+        0,
+        0
+      ]
+    },
+    "lifetimeDelta": {
+      "reuse_key": {
+        "parse": [
+          2,
+          0,
+          0
+        ],
+        "close": [
+          0,
+          0,
+          0
+        ],
+        "scopeExit": [
+          0,
+          2,
+          0
+        ]
+      },
+      "reuse_jwks": {
+        "parse": [
+          2,
+          0,
+          0
+        ],
+        "close": [
+          0,
+          0,
+          0
+        ],
+        "scopeExit": [
+          0,
+          2,
+          0
+        ]
+      }
+    },
+    "staticAotNsPerCall": {
+      "config_sign": [
+        44252.41,
+        43187.23
+      ],
+      "hmac_verify": [
+        34229.79,
+        35958.88
+      ],
+      "header_details": [
+        12694.12,
+        12990.59
+      ],
+      "key_parse_close": [
+        20685.3,
+        27981.0
+      ],
+      "prepared_config_sign": [
+        45241.9,
+        48681.9
+      ],
+      "reuse_key": [
+        5685789.06,
+        5397610.94
+      ],
+      "reuse_jwks": [
+        5548748.44,
+        5643443.75
+      ]
+    }
+  },
+  "units": "Deltas are xlang minus C in allocation, free, reallocation order. Times are C then xlang, median of two warm medians with opposite starting orders.",
+  "scope": "All 24 benchmark logs replayed against the stricter parser. Tests cover 4 modes. Benchmarks cover 3 modes. Concurrent load, Windows only. Matching heap counts do not imply matching CPU time.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "jwt364/full.py": "2b417993c5f9d1a777ee77f0b661e3ead888987daa511fc103e542c2bbcb0afe",
+    "jwt366/unit2.log": "41b83878dd0c0b4ec1f16e4c1390c0c3e73ecfd8d6cb6d359812aa3433f0bf30",
+    "jwt364/verify1/variants/selection.json": "f3421195554910aca68b5fca34ade2a452a7ffa8f64ae19405f6cbbb561fcbf9",
+    "jwt364/verify1/shared/artifacts.json": "1e6063383b3acdcb4ce1bf0e130021f1e71c1daa07852bb83254c1f92ad26ef8",
+    "jwt364/verify1/shared.log": "c0a593eb39ebf167b487cfa8dd7edcce370a6a2d3670d06cab2db4cd7fbaa7f8",
+    "jwt364/verify1/static/checks.json": "7f2085418aeda02c820b67f28619e97edeaebe4469ee825bb365d6be4980d5df",
+    "jwt364/verify1/static-standard/summary.json": "0cdf33e1df42ee0a28a2229d9b05fb1cb3ea6cbb6d3eee73f43c933c11102150",
+    "jwt364/verify1/static-standard/aot-c-first.log": "2c10e1a9f716ed2be2402913d3dcc1f4d9a90dcef92300d2acd8808ac8e03120",
+    "jwt364/verify1/static-standard/aot-xlang-first.log": "5af3594af64c53600c3e262908aaf1e89d8a244f051380cf79e3692803ffb68e",
+    "jwt364/verify1/static-standard/jit-c-first.log": "f85ed501a7b66c3bd1c77014e17cdf33f551ea5d96ab79a1818f43ffe2a9f6c0",
+    "jwt364/verify1/static-standard/jit-xlang-first.log": "aeb53a4772dc1ff394a740be61e477baa8af309034b6434a51e9b1dc6f0d54e1",
+    "jwt364/verify1/static-reuse/summary.json": "981dc925a595a13420dc265a0d55b3a5930e208de133c1a3b1b56b8aeb501d67",
+    "jwt364/verify1/static-reuse/aot-c-first.log": "2656403c268503290f1dc82087f23056bdc0e0f6b75fa77d99f52dcc5adad5c3",
+    "jwt364/verify1/static-reuse/aot-xlang-first.log": "b6192338f06b7ddbfa98ba12460b724ca7c7fc2ba74d691b4d6581a797006870",
+    "jwt364/verify1/static-reuse/jit-c-first.log": "d1162894fca991887b4bc89714f04cb9d63b4038c1329d1d33bad08243db5f81",
+    "jwt364/verify1/static-reuse/jit-xlang-first.log": "bbf71e33f59575296086173bf6f277b18d93b191c53f806170809bd440962ec9",
+    "jwt364/verify1/auto/checks.json": "add195ca6236abcd088645a56072cc8a88f17215a05d64bf0cb327c75b1d0bb0",
+    "jwt364/verify1/dynamic/checks.json": "43b1588cd9c64d29aeae467c395b313e21ff577af25e9c6d85ac195044713546",
+    "jwt364/verify1/dynamic-standard/summary.json": "6d25b09b323a14881c41678dbd6ed95378e87eb9968d063b97532a2419c57598",
+    "jwt364/verify1/dynamic-standard/aot-c-first.log": "3bc0593d639a83bd5e66c445bb37db888d8d185a9143bfad4cd6e4ff717e9e4d",
+    "jwt364/verify1/dynamic-standard/aot-xlang-first.log": "9fc7bee20ef87f979c4772f5fbc2345e3b86f4096703ae5684ddda5822feeffd",
+    "jwt364/verify1/dynamic-standard/jit-c-first.log": "aeb1957328790fabfcd091e2e6d90fa54682b5e60fa9b3edadc5447ea7f9c555",
+    "jwt364/verify1/dynamic-standard/jit-xlang-first.log": "e2b59e699b1e537d17878c9131c3cf17afcb61fd29fc0cf529a6be14e83fca4a",
+    "jwt364/verify1/dynamic-reuse/summary.json": "b7fe8e764e16f4a190f108b4a8cf2cbc453961a66324e5fba137c932f5dcc7d4",
+    "jwt364/verify1/dynamic-reuse/aot-c-first.log": "ac65125c493b7d5b7f4346ba21f38c1deeef7ae5a486bbdd836503a7096e81c2",
+    "jwt364/verify1/dynamic-reuse/aot-xlang-first.log": "18798f4e866023df4a71c81a0797df9fb8c4aa30b62867244ff2fa0e9f94fbf1",
+    "jwt364/verify1/dynamic-reuse/jit-c-first.log": "79570523d4f21d1a48e69f4f9c5e483a5f94d7a3dc8af7b0a8d9d2ec183b38af",
+    "jwt364/verify1/dynamic-reuse/jit-xlang-first.log": "28fe866c689739bebabda9900d051d1773f5301159c4c23bbdbd31a93b4b1c6b",
+    "jwt364/verify1/source/checks.json": "4b8da93e14aa60b3dab2a20ecbd7f16ee092ae2ce42b328ab5cad68f05476246",
+    "jwt364/verify1/source-standard/summary.json": "b64638ec4100ad9eca7da7ab2fdba3f9452a9098834c67d5b0d48807264f1bdd",
+    "jwt364/verify1/source-standard/aot-c-first.log": "6d1b8a153bae5df691b03156d5d64259f98037ac785a3609b4e7be8ad339938e",
+    "jwt364/verify1/source-standard/aot-xlang-first.log": "a391b57e79bb3bb1bc6b244264edd562c0528fc64d535e1fd6598bb5a62d1d40",
+    "jwt364/verify1/source-standard/jit-c-first.log": "c48ef0a4a58acdf8977ed3abe5030945d12eaef4ea4cce8ef1c22ff4ddd36504",
+    "jwt364/verify1/source-standard/jit-xlang-first.log": "ad44b8d0ea42d779a21675bf54f4a4fc1fc998c7fd3a5726c2bf3b3ac1e70b3a",
+    "jwt364/verify1/source-reuse/summary.json": "779596ed0178e1f1ce0802aa9b20812c8528f93cc75041d2aa7217df15db7238",
+    "jwt364/verify1/source-reuse/aot-c-first.log": "47965891aacfe913fa7c411312e7e23b7503e17672ee29bd404be03d80d12874",
+    "jwt364/verify1/source-reuse/aot-xlang-first.log": "07a0cd777663e6986f74c35b3bb761c2813f63f701eecd3ae8ab0cf8e219c8e2",
+    "jwt364/verify1/source-reuse/jit-c-first.log": "756b0dc8d9d15c0577afd45bc27f6ec5088ef22335fdcdeb7dc375acfd3272b1",
+    "jwt364/verify1/source-reuse/jit-xlang-first.log": "b9f1ee0dff59bfb0666ea83dea66b84be573e71eb0d4b56dbd0de17729cdac31",
+    "jwt364/verify1.log": "e01ae9addf5a81c55c9d358c68fe573a04f6aab685276f83ab54c3047515dbe6"
+  }
+}

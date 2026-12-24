@@ -5,13 +5,15 @@ import unittest
 from check_xjwt_bench import summarize_reuse
 
 
-def sample_log():
+def sample_log(first=0):
     rows = []
     for kind, size in enumerate((500, 32, 32)):
-        for mode in range(2):
-            for iteration in range(-1, 7):
+        for iteration in range(-1, 7):
+            start = (first + max(0, iteration)) % 2
+            for mode in (start, 1 - start):
                 count = 1 if iteration == -1 else size
                 rows.append(f"sample {kind} {mode} {iteration} {count} 10 1000 {count}")
+        for mode in range(2):
             rows.append(f"counts {kind} {mode} 128 256 256 0 0 0")
     for kind in (1, 2):
         rows.extend([
@@ -27,7 +29,7 @@ def sample_log():
 
 class ReuseTests(unittest.TestCase):
     def test_close_and_scope_exit_are_distinct(self):
-        data = summarize_reuse(sample_log(), 1)
+        data = summarize_reuse(sample_log(1), 1)
         self.assertNotIn("lifetime", data["prepared_config_sign"]["c"])
         for key in ("reuse_key", "reuse_jwks"):
             self.assertTrue(data[key]["xlang"]["measuredFirst"])
@@ -35,6 +37,21 @@ class ReuseTests(unittest.TestCase):
             self.assertEqual(life["close"]["frees"], 4)
             self.assertEqual(life["scopeExit"]["frees"], 2)
             self.assertEqual(life["parse"]["liveBytesDelta"], 900)
+
+    def test_report_must_match_measured_order(self):
+        with self.assertRaisesRegex(ValueError, "timing pair order"):
+            summarize_reuse(sample_log(1), 0)
+        lines = sample_log().splitlines()
+        lines[4], lines[5] = lines[5], lines[4]
+        with self.assertRaisesRegex(ValueError, "timing pair order"):
+            summarize_reuse("\n".join(lines), 0)
+
+    def test_invalid_round_and_negative_balanced_heap_counts(self):
+        with self.assertRaisesRegex(ValueError, "timing sample"):
+            summarize_reuse(sample_log().replace("sample 0 0 6 ", "sample 0 0 7 "), 0)
+        for row in ("-1 -1 0", "10 10 -1"):
+            with self.subTest(row=row), self.assertRaisesRegex(ValueError, "heap sample"):
+                summarize_reuse(sample_log().replace("256 256 0", row), 0)
 
     def test_missing_or_duplicate_phase(self):
         logs = sample_log()
