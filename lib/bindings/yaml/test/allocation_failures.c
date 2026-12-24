@@ -291,6 +291,33 @@ static void check_display(void)
     xl_yaml_close(doc);
 }
 
+static void check_group_allocation(void)
+{
+    assert(!xl_yaml_heap_limited(0) && !xl_yaml_heap_limited(32));
+    void *groups[31];
+    groups[0] = xl_yaml_heap_create();
+    assert(groups[0] && xl_yaml_heap_capacity(groups[0]) == 31);
+    fail_allocation = call_count + 1;
+    assert(!xl_yaml_heap_group(groups[0]) && call_count == fail_allocation);
+    fail_allocation = 0;
+    assert(xl_yaml_heap_groups(groups[0]) == 1);
+    for (unsigned i = 1; i < 31; ++i) {
+        groups[i] = xl_yaml_heap_group(groups[i - 1]);
+        assert(groups[i] && xl_yaml_heap_groups(groups[i]) == i + 1);
+    }
+    assert(!xl_yaml_heap_group(groups[0]));
+    void *block = xl_yaml_heap_allocate(groups[0], 7, 1);
+    assert(block);
+    xl_yaml_heap_close(groups[0]);
+    assert(!xl_yaml_heap_group(groups[0]));
+    assert(!xl_yaml_heap_group(groups[1]));
+    xl_yaml_block_close(block);
+    assert(xl_yaml_heap_groups(groups[1]) == 30);
+    groups[0] = xl_yaml_heap_group(groups[1]);
+    assert(groups[0] && xl_yaml_heap_groups(groups[0]) == 31);
+    for (unsigned i = 0; i < 31; ++i) xl_yaml_heap_close(groups[i]);
+}
+
 static void check_individual_blocks(void)
 {
     fail_allocation = call_count + 1;
@@ -2008,6 +2035,7 @@ int main(void)
 #endif
     check_path_scan();
     check_display();
+    check_group_allocation();
     check_individual_blocks();
     check_descriptors();
     check_file_output();

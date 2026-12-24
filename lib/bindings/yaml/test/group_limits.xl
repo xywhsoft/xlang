@@ -1,0 +1,52 @@
+import yaml
+
+func main(...)
+    int caught = 0
+    try
+        yaml.ByteAllocator(0)
+    catch ValueError
+        caught += 1
+    end
+    try
+        yaml.ByteAllocator(32)
+    catch ValueError
+        caught += 1
+    end
+    auto owner = yaml.ByteAllocator(2)
+    auto other = owner.group()
+    auto receipt = other.allocate(0)
+    other.close()
+    other.close()
+    try
+        owner.group()
+    catch RuntimeError
+        caught += 1
+    end
+    assert owner.activeGroups() == 2
+    receipt.close()
+    assert owner.activeGroups() == 1
+    auto reused = owner.group()
+    owner.close()
+    try
+        owner.group()
+    catch RuntimeError
+        caught += 1
+    end
+    try
+        owner.activeGroups()
+    catch RuntimeError
+        caught += 1
+    end
+    assert reused.activeGroups() == 1 and reused.maxGroups() == 2
+    reused.close()
+    auto single = yaml.ByteAllocator(1)
+    try
+        single.group()
+    catch RuntimeError
+        caught += 1
+    end
+    assert single.maxGroups() == 1
+    single.close()
+    assert caught == 6
+    println("YAML allocation group limits and closed handles ok")
+end

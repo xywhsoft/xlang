@@ -1,0 +1,34 @@
+import yaml
+
+func main(...)
+    auto first = yaml.ByteAllocator(3)
+    auto second = first.group()
+    auto third = second.group()
+    assert first.maxGroups() == 3 and first.activeGroups() == 3
+    auto label = first.allocate(4)
+    auto stamp = second.allocate(2, 64)
+    label.write(0, b"A-17")
+    stamp.write(0, b"OK")
+    assert first.liveBlocks() == 1 and second.liveBlocks() == 1 and third.liveBlocks() == 0
+    first.close()
+    second.close()
+    assert third.activeGroups() == 3
+    assert stamp.snapshot() == b"OK"
+    stamp.close()
+    assert third.activeGroups() == 2
+    for i in range(128)
+        auto next = third.group()
+        auto item = next.allocate(4)
+        assert item.snapshot() == b"\0\0\0\0"
+        item.write(0, b"NEXT")
+        next.close()
+        assert third.activeGroups() == 3 and label.snapshot() == b"A-17"
+        item.close()
+    end
+    assert third.activeGroups() == 2
+    third.close()
+    label.write(3, b"8")
+    assert label.snapshot() == b"A-18"
+    label.close()
+    println("YAML independent tag lifetimes and reuse ok")
+end

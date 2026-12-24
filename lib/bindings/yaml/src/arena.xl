@@ -2,6 +2,10 @@ extern "xl_yaml_allocator_next" @header("yaml_io_abi.h") @no_raise @c_result("cs
 extern "xl_yaml_allocator_available" @header("yaml_io_abi.h") @no_raise func _allocatorAvailable(string name) as c_int
 extern "xl_yaml_aligned_size" @header("yaml_io_abi.h") @no_raise func _alignedSize(c_size size, c_size alignment) as int64
 extern "xl_yaml_heap_create" @header("yaml_io_abi.h") @no_raise func _heapCreate() as point
+extern "xl_yaml_heap_limited" @header("yaml_io_abi.h") @no_raise func _heapLimited(c_uint maxGroups) as point
+extern "xl_yaml_heap_group" @header("yaml_io_abi.h") @no_raise func _heapGroup(point heap) as point
+extern "xl_yaml_heap_capacity" @header("yaml_io_abi.h") @no_raise func _heapCapacity(point heap) as c_uint
+extern "xl_yaml_heap_groups" @header("yaml_io_abi.h") @no_raise func _heapGroups(point heap) as c_uint
 extern "xl_yaml_heap_close" @header("yaml_io_abi.h") @no_raise func _heapClose(point heap)
 extern "xl_yaml_heap_count" @header("yaml_io_abi.h") @no_raise func _heapCount(point heap) as c_size
 extern "xl_yaml_heap_allocate" @header("yaml_io_abi.h") @no_raise func _heapAllocate(point heap, c_size size, c_size alignment) as point
@@ -104,9 +108,20 @@ end
 export class ByteAllocator
     private point handle
 
-    create()
-        self.handle = _heapCreate()
+    create(int maxGroups=31)
+        self.handle = null
+        if maxGroups < 1 or maxGroups > 31 then throw ValueError "Expected 1..31 YAML allocation groups" end
+        if maxGroups == 31 then
+            self.handle = _heapCreate()
+        else
+            self.handle = _heapLimited(c_uint(maxGroups))
+        end
         if self.handle == null then throw RuntimeError "Unable to open the YAML malloc allocator" end
+    end
+
+    private create(point owner)
+        self.handle = _heapGroup(owner)
+        if self.handle == null then throw RuntimeError "Unable to reserve a YAML allocation group" end
     end
 
     destroy()
@@ -120,6 +135,18 @@ export class ByteAllocator
 
     func allocate(int length, int alignment=1) as ByteBlock
         return ByteBlock._allocate(self.checked(), length, alignment)
+    end
+
+    func group() as ByteAllocator
+        return ByteAllocator(self.checked())
+    end
+
+    func maxGroups() as int
+        return int(_heapCapacity(self.checked()))
+    end
+
+    func activeGroups() as int
+        return int(_heapGroups(self.checked()))
     end
 
     func liveBlocks() as int

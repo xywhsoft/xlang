@@ -217,8 +217,15 @@ XL_YAML_API void xl_yaml_arena_dump(void *handle)
 // alongside the SDK sources whose hashes are checked before compilation.
 #include "fy-allocator-malloc.h"
 
+// libfyaml reserves tag zero. Each open group owns a separate tag and
+// retains the pool until close and release of its last outstanding block.
 typedef struct {
     struct fy_allocator *allocator;
+    unsigned groups;
+} XlYamlHeapPool;
+
+typedef struct {
+    XlYamlHeapPool *pool;
     int tag;
     bool closed;
     size_t live;
@@ -232,26 +239,71 @@ typedef struct {
 
 static void destroy_heap(XlYamlHeap *heap)
 {
-    if (heap->allocator) {
-        if (heap->tag >= 0) fy_allocator_release_tag(heap->allocator, heap->tag);
-        fy_allocator_destroy(heap->allocator);
-    }
+    XlYamlHeapPool *pool = heap->pool;
+    fy_allocator_release_tag(pool->allocator, heap->tag);
     free(heap);
+    if (--pool->groups == 0) {
+        fy_allocator_destroy(pool->allocator);
+        free(pool);
+    }
+}
+
+static XlYamlHeap *heap_group(XlYamlHeapPool *pool)
+{
+    int count = fy_allocator_get_tag_count(pool->allocator);
+    if (count <= 1 || pool->groups >= (unsigned)(count - 1)) return NULL;
+    XlYamlHeap *heap = calloc(1, sizeof(*heap));
+    if (!heap) return NULL;
+    heap->tag = fy_allocator_get_tag(pool->allocator);
+    if (heap->tag < 0) {
+        free(heap);
+        return NULL;
+    }
+    heap->pool = pool;
+    pool->groups++;
+    return heap;
+}
+
+XL_YAML_API void *xl_yaml_heap_limited(unsigned max_groups)
+{
+    // Configure the SDK before issuing any user tags. Never resize live tags.
+    if (!max_groups || max_groups >= FY_MALLOC_TAG_MAX) return NULL;
+    XlYamlHeapPool *pool = calloc(1, sizeof(*pool));
+    if (!pool) return NULL;
+    pool->allocator = fy_allocator_create("malloc", NULL);
+    if (pool->allocator &&
+        (fy_allocator_get_caps(pool->allocator) & FYACF_CAN_FREE_INDIVIDUAL) &&
+        !fy_allocator_set_tag_count(pool->allocator, max_groups + 1) &&
+        fy_allocator_get_tag_count(pool->allocator) == (int)(max_groups + 1)) {
+        XlYamlHeap *first = heap_group(pool);
+        if (first) return first;
+    }
+    if (pool->allocator) fy_allocator_destroy(pool->allocator);
+    free(pool);
+    return NULL;
 }
 
 XL_YAML_API void *xl_yaml_heap_create(void)
 {
-    XlYamlHeap *heap = calloc(1, sizeof(*heap));
-    if (!heap) return NULL;
-    heap->tag = -1;
-    heap->allocator = fy_allocator_create("malloc", NULL);
-    if (!heap->allocator || !(fy_allocator_get_caps(heap->allocator) & FYACF_CAN_FREE_INDIVIDUAL))
-        goto fail;
-    heap->tag = fy_allocator_get_tag(heap->allocator);
-    if (heap->tag >= 0) return heap;
-fail:
-    destroy_heap(heap);
-    return NULL;
+    return xl_yaml_heap_limited(FY_MALLOC_TAG_MAX - 1);
+}
+
+XL_YAML_API void *xl_yaml_heap_group(void *handle)
+{
+    XlYamlHeap *heap = handle;
+    return heap && !heap->closed ? heap_group(heap->pool) : NULL;
+}
+
+XL_YAML_API unsigned xl_yaml_heap_capacity(void *handle)
+{
+    XlYamlHeap *heap = handle;
+    return heap ? (unsigned)(fy_allocator_get_tag_count(heap->pool->allocator) - 1) : 0;
+}
+
+XL_YAML_API unsigned xl_yaml_heap_groups(void *handle)
+{
+    XlYamlHeap *heap = handle;
+    return heap ? heap->pool->groups : 0;
 }
 
 XL_YAML_API void xl_yaml_heap_close(void *handle)
@@ -276,7 +328,7 @@ XL_YAML_API void *xl_yaml_heap_allocate(void *handle, size_t length, size_t alig
     XlYamlBlock *block = malloc(sizeof(*block));
     if (!block) return NULL;
     size_t size = length ? length : 1;
-    void *data = fy_allocator_alloc(heap->allocator, heap->tag, size, alignment);
+    void *data = fy_allocator_alloc(heap->pool->allocator, heap->tag, size, alignment);
     if (!data) {
         free(block);
         return NULL;
@@ -318,7 +370,7 @@ XL_YAML_API void xl_yaml_block_close(void *handle)
     XlYamlHeap *heap = block->owner;
     // fy_malloc_tag_free in 0.9.6 uses container_of(data, ..., mem) and
     // frees entry->mem. It takes the address of that field for this backend.
-    fy_allocator_free(heap->allocator, heap->tag, &block->entry->mem);
+    fy_allocator_free(heap->pool->allocator, heap->tag, &block->entry->mem);
     free(block);
     heap->live--;
     if (heap->closed && !heap->live) destroy_heap(heap);

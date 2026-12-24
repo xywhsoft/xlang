@@ -1,0 +1,24 @@
+import yaml
+
+// Keep two label batches in one allocator. A queued label outlives its batch.
+func main(...)
+    auto east = yaml.ByteAllocator(2)
+    auto west = east.group()
+    auto pending = west.allocate(3)
+    pending.write(0, b"B03")
+    auto current = east.allocate(3)
+    current.write(0, b"A17")
+    west.close()
+    assert east.activeGroups() == 2
+    auto printed = pending.snapshot()
+    pending.close()
+    auto returns = east.group()
+    auto replacement = returns.allocate(3)
+    replacement.write(0, b"R12")
+    assert printed == b"B03" and current.snapshot() == b"A17" and replacement.snapshot() == b"R12"
+    println("Printed B03, active batches", east.activeGroups())
+    replacement.close()
+    returns.close()
+    current.close()
+    east.close()
+end
