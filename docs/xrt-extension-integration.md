@@ -5348,3 +5348,9 @@ python tools/check_xrt_sample_runs.py --stage build/xrt-checked --reviewed --tim
 使用相同的编译检查目录和时限。多次中断可重复传入 `--resume-from`，指向各次原始输出。只使用自己保存的本机验收材料。工具先核对编译器和扩展目录，再按程序比对运行脚本、预期输出、输入清单、包清单、静态库与执行文件摘要。缺失、损坏或不匹配的记录会重新运行。新报告用 `reused` 和 `reusedFrom` 区分复用记录及其原始目录。省略恢复参数可全新运行。
 
 [Windows 复验](../dev/release-materials/provenance/xrt-sample-recovery-20261225.json)先运行 8 个 XACME 范例和 3 个 HTTP 客户端练习。扩展到两包全部 27 个范例时复用 11 项，补跑 16 项。再次核对时复用全部 27 项。复用记录不计入新增运行次数。86 项工具测试通过。
+
+## 2026-12-25 Windows 851 个范例逐例复验
+
+[25 包运行记录](../dev/release-materials/provenance/xrt-samples-851-20261225.json)与 [851 个范例的命令行试用包](../dev/release-materials/provenance/xrt-trial-851-20261225.json)共用相同的编译器、运行库和扩展目录摘要。863 个文件通过编译检查，851 个独立程序全部通过 JIT 和独立运行。逐例核对两种运行方式的预期输出、源文件、包清单、构建输入和可执行文件摘要。843 个程序链接相应的静态扩展，另有 8 个 XACME 程序使用宿主内置实现。
+
+其中 XHTTP-Server 一组在应用重启后全部重新执行，仅计入完整的 50 个程序。该批次固定于 `373e52d1a` 的扩展包版本，未计入之后新增的两个 SSE 范例。
