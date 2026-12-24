@@ -219,6 +219,9 @@ def verify(xl, out, package, case, expected, *, additional=()):
     source_root = ROOT / "lib/bindings" / package
     test = source_root / "test" / (case + ".xl")
     installed = xl.parent / "extlibs" / package
+    if package == "xmqtt":
+        from stage_xmqtt_native import check_native_header
+        check_native_header(installed)
     providers = artifacts(installed)
     out.mkdir(parents=True)
     program = test.read_text(encoding="utf8")

@@ -1,0 +1,36 @@
+{
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "platform": "win_x64",
+  "sourceSha256": {
+    "tools/stage_xmqtt_native.py": "038c67073e2879190906b2bd6d77349159f1e4d146aff97960c389bf6b0b4b01",
+    "tools/check_xrt_mqtt_kit.py": "248031af8f4a97714a5e242aa4ca5edf826db13910fa648192b482dad68f97d9",
+    "tools/check_xrt_shared_consumer.py": "b4038f3eb127e85355e815d395f4dfde502965025e1fb850916740a7628ec3ad",
+    "tools/test_check_xrt_shared_consumer.py": "10f722a4f7298140d3f2d0621c49924272bc19869a127e5c9ba2eaf8af48b155"
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-339/vm.log": "25b93cb669efd3a26bdd28cdb5acd6d57aeeca6af14a88ab2b4bcdb6f30bc1eb",
+    "pass25e-339/image.log": "18e42cbbfe710123e82d09ee6a94a65a6df1e52a86bd6c8578fc76a6a3c3d548",
+    "mail353/kit1/checked/win_x64/extlibs/xmqtt/include/xlang_xmqtt.h": "8b64a001fc0bad56221238a7da464d9be14986f31db6e56de9e6b81c4875dcce",
+    "surface240/linux/kit/runtime/extlibs/xmqtt/include/xlang_xmqtt.h": "8b64a001fc0bad56221238a7da464d9be14986f31db6e56de9e6b81c4875dcce",
+    "mqtt356/stage1/extlibs/xmqtt/include/xlang_xmqtt.h": "8b64a001fc0bad56221238a7da464d9be14986f31db6e56de9e6b81c4875dcce",
+    "mqtt356/units1.log": "5d63a174cdaf8a62847c0c9e48bf8158036cd91f087681732a0141a38adfb4e5",
+    "mqtt356/stage1/build/build.json": "91d8a3fa156aa6144c8609e82c9eec3cc2c1e3c8150e6a24c0c471706b9e2570",
+    "mqtt356/modules1/report.json": "d4e402e372c4aadc022f877f8985231586e8736b216453adab014b19125e05c0",
+    "mqtt356/kit1/report.json": "055ad822d582e2b9203d65aa35b119acc1a87fc5ef3e15480ef7a9655a3570bb"
+  },
+  "sourceHeaderSha256": "56bbdbfb525c44f61c1a2e49a3d3c1b42ae5347193df94110404d9ac698054c2",
+  "nativeHeaderSha256": "8b64a001fc0bad56221238a7da464d9be14986f31db6e56de9e6b81c4875dcce",
+  "toolTests": 42,
+  "checked": 47,
+  "loopback": [
+    "forward_a_local_mqtt_message",
+    "forward_a_local_mqtt_message_over_tls",
+    "forward_a_local_mqtt_message_over_websocket"
+  ],
+  "jit": 3,
+  "standalone": 9,
+  "sharedCalls": 4,
+  "physicalUnloads": 2,
+  "scope": "Windows rebuild, negative overlay, installed trial and loopback tests. Linux reference header matches. The failed Linux mixed package is not counted as a pass. No change to the packaged header bytes."
+}

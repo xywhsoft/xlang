@@ -20,6 +20,9 @@ CASES = {
 
 
 def providers(package):
+    from stage_xmqtt_native import check_native_header
+
+    check_native_header(package)
     manifest = member(package, "xlang.package.json")
     data = json.loads(manifest.read_bytes())
     native = data["native"]

@@ -11,6 +11,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from check_xjwt import ROOT, run, sha256
+from check_xrt_package_inputs import member
 from xrt_native_archive import native_archive
 from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
 from xrt_gcov import add_gcov_option, compile_flags, link_flags
@@ -44,6 +45,34 @@ def write_tls_server_role(package, sdk):
     return {"inputSha256": inputs, "generatedHeaderSha256": sha256(header)}
 
 
+def native_header(source):
+    """Enable hosted APIs only in the native consumer header."""
+    marker = "#define XMQTT_MODULE_XMQTT_JOURNAL\n"
+    if source.count(marker) != 1 or "#define XMQTT_MODULE_XMQTT_JOURNAL_WORKER" in source:
+        raise ValueError("expected a single source-only MQTT journal definition")
+    return source.replace(
+        marker,
+        "#define XMQTT_MODULE_XMQTT_JOURNAL\n#define XMQTT_MODULE_XMQTT_JOURNAL_WORKER\n"
+        "#define XMQTT_MODULE_XMQTT_STORE_WRITE\n#define XMQTT_MODULE_XMQTT_STORE_CHECKPOINT_ONLINE\n"
+        "#define XMQTT_MODULE_XMQTT_CLIENT_STORE\n#define XMQTT_MODULE_XMQTT_CLIENT_SESSION_DIAL\n"
+        "#define XMQTT_MODULE_XMQTT_CLIENT_AUTH\n#define XMQTT_MODULE_XMQTT_CLIENT_SESSION_TLS\n"
+        "#define XMQTT_MODULE_XMQTT_CLIENT_STORE_TLS\n#define XMQTT_MODULE_XMQTT_CLIENT_TLS_RESUME\n"
+        "#define XMQTT_MODULE_XMQTT_CLIENT_WS_URI_TLS\n#define XMQTT_MODULE_XMQTT_CLIENT_STORE_WS\n"
+        "#define XMQTT_MODULE_XMQTT_CLIENT_WS_TLS_RESUME\n#define XMQTT_MODULE_XMQTT_RECONNECT\n"
+        "#define XMQTT_MODULE_XMQTT_RECONNECT_SUBSCRIPTIONS\n#define XMQTT_MODULE_XMQTT_RECONNECT_STORE\n"
+        "#define XMQTT_MODULE_XMQTT_SERVER\n#define XMQTT_MODULE_XMQTT_SERVER_TLS\n#define XMQTT_MODULE_XMQTT_SERVER_AUTH\n#define XMQTT_MODULE_XMQTT_SERVER_STORE\n"
+        "#define XMQTT_MODULE_XMQTT_SERVER_RETAINED_COMMIT\n#define XMQTT_MODULE_XMQTT_SERVER_WS_TLS\n")
+
+
+def check_native_header(package):
+    """Reject a source overlay before TCC encounters hosted types such as xmqttcommitstatus."""
+    key = "include/xlang_xmqtt.h"
+    expected = native_header((HOSTED.parent / key).read_text(encoding="utf-8"))
+    if member(package, key).read_text(encoding="utf-8") != expected:
+        raise ValueError("xmqtt native include/xlang_xmqtt.h differs from the staged header. "
+                         "Rebuild the full native package with stage_xmqtt_native.py.")
+
+
 def build_variants(package, sdk, work, static_clang=None, *, gcov=False):
     manifest_path = package / "xlang.package.json"
     manifest = json.loads(manifest_path.read_bytes())
@@ -56,18 +85,7 @@ def build_variants(package, sdk, work, static_clang=None, *, gcov=False):
                                   "xl6ForeignNetClientVisitV1", "xl6TlsIdentityHandlePolicyV1Get",
                                   "xl6TlsServerContextHandlePolicyV1Get", "xl6TlsStreamOptionsHandlePolicyV1Get"]
     header = package / "include/xlang_xmqtt.h"
-    write_text(header, header.read_text(encoding="utf-8").replace(
-        "#define XMQTT_MODULE_XMQTT_JOURNAL\n",
-        "#define XMQTT_MODULE_XMQTT_JOURNAL\n#define XMQTT_MODULE_XMQTT_JOURNAL_WORKER\n"
-        "#define XMQTT_MODULE_XMQTT_STORE_WRITE\n#define XMQTT_MODULE_XMQTT_STORE_CHECKPOINT_ONLINE\n"
-        "#define XMQTT_MODULE_XMQTT_CLIENT_STORE\n#define XMQTT_MODULE_XMQTT_CLIENT_SESSION_DIAL\n"
-        "#define XMQTT_MODULE_XMQTT_CLIENT_AUTH\n#define XMQTT_MODULE_XMQTT_CLIENT_SESSION_TLS\n"
-        "#define XMQTT_MODULE_XMQTT_CLIENT_STORE_TLS\n#define XMQTT_MODULE_XMQTT_CLIENT_TLS_RESUME\n"
-        "#define XMQTT_MODULE_XMQTT_CLIENT_WS_URI_TLS\n#define XMQTT_MODULE_XMQTT_CLIENT_STORE_WS\n"
-        "#define XMQTT_MODULE_XMQTT_CLIENT_WS_TLS_RESUME\n#define XMQTT_MODULE_XMQTT_RECONNECT\n"
-        "#define XMQTT_MODULE_XMQTT_RECONNECT_SUBSCRIPTIONS\n#define XMQTT_MODULE_XMQTT_RECONNECT_STORE\n"
-        "#define XMQTT_MODULE_XMQTT_SERVER\n#define XMQTT_MODULE_XMQTT_SERVER_TLS\n#define XMQTT_MODULE_XMQTT_SERVER_AUTH\n#define XMQTT_MODULE_XMQTT_SERVER_STORE\n"
-        "#define XMQTT_MODULE_XMQTT_SERVER_RETAINED_COMMIT\n#define XMQTT_MODULE_XMQTT_SERVER_WS_TLS\n"))
+    write_text(header, native_header(header.read_text(encoding="utf-8")))
     examples = json.loads((package / "vendor/checkpoint-examples.json").read_bytes())
     pinned = json.loads((package / "upstream.json").read_bytes())
     if examples["revision"] != pinned["revision"] or set(examples["files"]) != {"journal_slot.h", "store_compact_online.h"}:

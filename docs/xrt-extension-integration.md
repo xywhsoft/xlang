@@ -5386,3 +5386,9 @@ python tools/check_xrt_sample_runs.py --stage build/xrt-checked --reviewed --tim
 [Linux x64 离线结果](../dev/release-materials/provenance/xrt-linux-mail-info-20261225.json)与 [Windows 报文位置查询](../dev/release-materials/provenance/xrt-mail-message-info-20261225.json)采用同一批源码。核对 89 项上游声明，3 项契约测试与 2 个范例在源码、自动、静态和动态模式下通过 20 次 JIT 与 20 次独立运行。静态和动态共享模块各调用两次，均确认实际卸载。
 
 在 QEMU 中运行 14 组对照，每组 5 对进程，分别测首次和 64 次热调用。只查报文或头字段位置，xlang 和 C 的分配次数均为零。创建邮件对象、查字段和使用分段游标的热调用仍分别多 3、5、6 次分配。虚拟机耗时不作性能结论。这组使用 27 个 XMAIL 范例的版本，后加的分段统计另行验收。
+
+## 2026-12-25 XMQTT 原生包头文件校验
+
+[原生包复核](../dev/release-materials/provenance/xrt-mqtt-header-20261225.json)发现一次 Linux 验收将源码版本的 `include/xlang_xmqtt.h` 覆盖到了原生包。该文件缺少日志工作线程等模块定义，TCC 在 `xmqttcommitstatus` 处报错。请使用 `tools/stage_xmqtt_native.py` 在空包位生成完整安装包。执行共享模块和 MQTT 安装包检查时，工具会在编译前核对原生头文件，并在混用时提示重建。构建时也会拒绝缺失、重复或已展开的插入位置。
+
+Windows 新建原生包、试用包和保留的 Linux 原生包三者的该头文件逐字节相同。将源码头覆盖到新包副本后，校验按预期拒绝。42 项工具测试通过，Windows 试用包检查 47 个 MQTT 文件，TCP、TLS 和 WebSocket 三个回环程序通过 3 次 JIT 和 9 次独立运行。静态与动态共享模块各调用两次并实际卸载。Linux 混用失败的结果单独保留，不计为通过。

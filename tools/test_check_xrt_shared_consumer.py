@@ -12,6 +12,42 @@ from check_xrt_shared_consumer import (
 )
 
 
+class MqttNativeHeaderTests(unittest.TestCase):
+    def test_reject_source_overlays_before_compiling(self):
+        from check_xrt_mqtt_kit import providers
+        from check_xrt_shared_consumer import verify
+        from stage_xmqtt_native import HOSTED, check_native_header, native_header
+
+        key = "include/xlang_xmqtt.h"
+        source = (HOSTED.parent / key).read_text(encoding="utf-8")
+        expanded = native_header(source)
+        worker = "#define XMQTT_MODULE_XMQTT_JOURNAL_WORKER\n"
+        self.assertEqual(expanded.count(worker), 1)
+        with TemporaryDirectory() as temp:
+            sdk = Path(temp)
+            package = sdk / "extlibs/xmqtt"
+            path = package / key
+            path.parent.mkdir(parents=True)
+            path.write_text(expanded, encoding="utf-8", newline="\r\n")
+            check_native_header(package)
+            for data in (source, expanded.replace(worker, ""), expanded.replace(worker, worker * 2)):
+                with self.subTest(size=len(data)):
+                    path.write_text(data, encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, "xmqtt native include"):
+                        providers(package)
+                    with self.assertRaisesRegex(ValueError, "xmqtt native include"):
+                        verify(sdk / "xl", sdk / "out", "xmqtt", "compat_codec", "")
+                    self.assertFalse((sdk / "out").exists())
+
+    def test_reject_ambiguous_or_already_expanded_source(self):
+        from stage_xmqtt_native import native_header
+
+        marker = "#define XMQTT_MODULE_XMQTT_JOURNAL\n"
+        for text in ("", marker * 2, native_header(marker)):
+            with self.subTest(text=text), self.assertRaisesRegex(ValueError, "journal definition"):
+                native_header(text)
+
+
 class SharedLoaderTests(unittest.TestCase):
     output = b"passed\r\npassed\r\nshared consumer and selected providers physically unloaded\r\n"
 
