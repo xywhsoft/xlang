@@ -1,0 +1,139 @@
+{
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "windows": {
+    "beforePrefixes": {
+      "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+      "toolchain": {
+        "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+        "xlc.dll": "15c9bb91f1357d788da331f7a81f1a6e895b3ea07abe258005c1cf41b9678b0b",
+        "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+        "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+        "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+        "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+      },
+      "kitSha256": "2eabb0ae2b236d6d9d3b8517a9867a7066c9746c008ab00cf1c745f010d2e92e",
+      "extlibsSha256": "f998317c847ed14abd3f148b369c5f773e83a963d8410ef9b2bd5d7b51975571",
+      "combinedImportsSha256": "155355d0f0262464d17340f9a42ea444e96d0c6181ed62ce1ae8c6cb7810c0fb",
+      "programs": 846,
+      "helpers": 11,
+      "filesChecked": 857,
+      "packages": {
+        "xacme": 8,
+        "xcron": 12,
+        "xhttp": 91,
+        "xhttp-client": 13,
+        "xhttp-policy": 25,
+        "xhttp-server": 50,
+        "ximap": 29,
+        "xjwt": 10,
+        "xllm": 52,
+        "xllm-session": 62,
+        "xmail": 26,
+        "xmqtt": 45,
+        "xoauth2": 11,
+        "xpop3": 13,
+        "xredis": 40,
+        "xrpc": 21,
+        "xrudp": 35,
+        "xsmtp": 14,
+        "xssh": 146,
+        "xtp": 27,
+        "xwork": 81,
+        "xws": 14,
+        "xws-client": 7,
+        "xws-group": 7,
+        "xws-server": 7
+      },
+      "jit": 846,
+      "standalone": 846,
+      "archiveInputs": 838,
+      "inputsAndImagesSha256": "aad0b65cbece95be561b89118756f8fdaf2084144d2a6eb5df06164e3e9e9c9e",
+      "evidenceSha256": {
+        "ai338/assembled1/checked/report.json": "68682beb31c9b6a89f7c6d8b94236bec305cd7d4d8c3e566c302b2abd67638d5",
+        "ai338/assembled1/kit/report.json": "9f543d469b26fefe61c1b830f88d728af437b41519a71300a107c237a769ddbc",
+        "ai338/assembled1/xacme/report.json": "3906e3f19756a54c3edfe09d1faf0a6d8fedfeea9d71131937e842e497f137c1",
+        "ai338/assembled1/xcron/report.json": "56ddb3ae2765c357a0689b815a5cf3e6429ed073d63defc70ea80e771a102ea6",
+        "ai338/assembled1/xhttp/report.json": "4d6f799bf8894a01e3474e6d74ed5d3ccd2431965d5dc446c9728fbb9b6276a8",
+        "ai338/assembled1/xhttp-client/report.json": "4e505c62f514b0b47bd61bd48446e0a88fc796f03689c7fcdfb0115d13e0e8ed",
+        "ai338/assembled1/xhttp-policy/report.json": "f04fff56589374e076a84f55cbcc8064fbde41c46e4bdbcdb93bf2899f1863d7",
+        "ai338/assembled1/xhttp-server/report.json": "6ac72917ceffa641e3a2b54cb5bf640bd79f73f72ad138191b632a43564cfc18",
+        "ai338/assembled1/ximap/report.json": "f74395905a9a6b1065f65f749c37a4daa4762e2f85f214783bf58241ca0665e5",
+        "ai338/assembled1/xjwt/report.json": "ef88ce3410ad0d24dccc88e6ee3ecfff3cf8169b2ce8734135490ec921f57279",
+        "ai338/assembled1/xllm/report.json": "bdd8a3888c7e63aa3737ef9352757bed7f30954bbaa8eebe9c027876198a8c13",
+        "ai338/assembled1/xllm-session/report.json": "e654bf8efb60991108a17ded8993339b5e96ad5fee77225ce43d12cbf6464c0c",
+        "ai338/assembled1/xmail/report.json": "3258767d4e614d697cdace1a1c441657837a644c5e359ccd76ce14ea4a988a36",
+        "ai338/assembled1/xmqtt/report.json": "22a935aa4daa5ada9f75ba852c22c64d432234a0beb84ee59a27cd9a78b31e33",
+        "ai338/assembled1/xoauth2/report.json": "b9d3218f03ec6c97b970e82993ca52ddb1b97796255b07c1bbcde13b714db0a0",
+        "ai338/assembled1/xpop3/report.json": "d8be3c9e4b52d7f270934475d027ee247c14f001b37e62201e5b0a7621ab5900",
+        "ai338/assembled1/xredis/report.json": "ef269de7981cc5217115af72d3e0e7e31c91b921f47d46e618d57440a063c710",
+        "ai338/assembled1/xrpc/report.json": "151c9b63d9ed7773f0295beb7d63a1441465d8be9b51d0545bb7f97305c35f3b",
+        "ai338/assembled1/xrudp/report.json": "6a413801111aa7098c14ca05cec5c07e98f16cc697ae0d3e78baecb0479b3d09",
+        "ai338/assembled1/xsmtp/report.json": "94e2e3e04eb170645a5c52ade47a7936c8ce9b3c783acf74aeb24049e1c55599",
+        "ai338/assembled1/xssh/report.json": "f7d30184e304595ed0d7dc68f818e83655fd158119a289f45c2ff35fa44ba604",
+        "ai338/assembled1/xtp/report.json": "75afc4b506b7da75b168b14e1768c454e0ea10db102db84f51f6e557918b3a99",
+        "ai338/assembled1/xwork/report.json": "4d0b20acdf72653c7382a4fa10486325a8a4c9fbc0739fd4798b4055678daf94",
+        "ai338/assembled1/xws/report.json": "9a188fb1b2abaea9dc08b402cbd7f4404e272c9705bb9e9312f4e3260f81f3cc",
+        "ai338/assembled1/xws-client/report.json": "a2d491dc19cd35719fe321ba26bdc8c8b7db33e3ba9f608f358b50bebc1f1efe",
+        "ai338/assembled1/xws-group/report.json": "33544aa33f94903847ac903da4cb19d876920ef83636d9830579c09400849373",
+        "ai338/assembled1/xws-server/report.json": "f124f5154a98a584c2eddf5a5e1f1dfe89de44b41e33c0ffbce24ec1f3cb8f82"
+      }
+    },
+    "afterPrefixes": {
+      "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+      "toolchain": {
+        "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+        "xlc.dll": "15c9bb91f1357d788da331f7a81f1a6e895b3ea07abe258005c1cf41b9678b0b",
+        "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+        "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+        "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+        "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+      },
+      "kitSha256": "6b63aaa7621c0b3bed64e0bdcc09491e90455b99fd5fb50764906ee1656a883b",
+      "extlibsSha256": "11498f80c481479b78c70a42a7b8c1f3d008a3301b4e9e304a2a47e0455da8ae",
+      "combinedImportsSha256": "155355d0f0262464d17340f9a42ea444e96d0c6181ed62ce1ae8c6cb7810c0fb",
+      "programs": 846,
+      "helpers": 11,
+      "filesChecked": 857,
+      "packages": {
+        "xllm": 52,
+        "xllm-session": 62,
+        "xmqtt": 45,
+        "xwork": 81
+      },
+      "jit": 240,
+      "standalone": 240,
+      "archiveInputs": 240,
+      "inputsAndImagesSha256": "5a9d8d8ebb01478bb9d67ceedd95ed9f3fffd363735c7965e4b89e0bb455359d",
+      "evidenceSha256": {
+        "constants339/assembled1/checked/report.json": "93ceef4b829b45ad836f4d69d11df8ea9bfa484bd7f4cf4d42e8530f62265c8c",
+        "constants339/assembled1/kit/report.json": "99cf1fa58bf7675399777f44ee014356dbe0e9ea7b37ad6e0fd1342ad1ca9473",
+        "constants339/assembled1/xllm/report.json": "6901a5e8aafd020f11cf0faf69d989f72a33c32a89e90d60caa914e1215bc067",
+        "constants339/assembled1/xllm-session/report.json": "cbd89abcefe0c777c89a6d8b105adaff4a9bedc70aa4c40930b5cdfafb8dbd20",
+        "constants339/assembled1/xmqtt/report.json": "14ed37858d83ec80843624c86d70aa5273052d050dca7b422f59405bd079b545",
+        "constants339/assembled1/xwork/report.json": "385e5190f8130054af611d0812354c1eadab3d2ae32c3899bb62647ac3a32259"
+      }
+    }
+  },
+  "sourceSha256": {
+    "before": {
+      "dev/extlibs/portable.lock.json": "0baa6959fac3a757e5195fe82bc00cc7a5385df85abf8b9ebd27e6f003546731",
+      "lib/bindings/xllm/src/xllm.xl": "c7534c452121ae1ab2ad935df0d362520a1888e6ba38448d08b208c5899227e0"
+    },
+    "after": {
+      "dev/extlibs/portable.lock.json": "4dc051016405b7dea4047a67bd2ef82ae223d88b1f03c700c295be066fafb7de",
+      "lib/bindings/xllm/src/xllm.xl": "be092e26aef14ffa452d29cb38066ced93914006dca8e51773f48f387ace7044"
+    }
+  },
+  "scope": "Two distinct Windows x64 kits. The complete 846-program run predates the three additional public XLLM string constants. The second kit, built from the 8d81f75e6 package lock, rechecked all inputs and reran the 240 examples from the three AI packages and XMQTT. Those 240 are repeated coverage, not additional programs. Later XMAIL and HTTP examples are outside both sets.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "verify345.py": "bcfa6c98273e2f238921b9b764422870101f98223b2020c0647cb70ea59df53a",
+    "ai338/verified345.json": "93e6c95e2c1bef65eeb019425cc0d15fcab4b76734d542d8fe2cf36604a33da4",
+    "constants339/ai-recheck345.json": "63ab965090535c241775e3e894e5a4b3821def3da3937173473dcc2ac55542cb",
+    "ai338/assemble.py": "289351b9d092c1109e655f178bf4d16c97ad7c01f840e4402d42209ccf03fa72",
+    "ai338/assembled1.log": "436ed8cca773ef5d61dc2cd1eb1b698a6463c6c19cfebf7ef946b51e40855b91",
+    "constants339/final.py": "45156123d54198a0d939905426885bd3db046ceccd88c2e2c609bc515ad50164",
+    "client344/validate338.log": "9d15e907afa4101b77b7b23d6857fe38797a72536926fca61716952ed72043c5",
+    "client344/validate339.log": "e8f499e365a349395b1db3e75088790727ff69da294dd6f718744c98586c5c07"
+  }
+}
