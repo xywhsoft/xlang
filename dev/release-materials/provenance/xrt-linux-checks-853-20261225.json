@@ -1,0 +1,171 @@
+{
+  "scope": "Linux x64 QEMU TCG. Compile checks on the 853-program native kit only. Guest log frozen immediately after LESSONS_COMPLETE. Source comparison with Windows covers individual examples and helpers, not the SDK or package implementations.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {},
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-350/image.log": "cc28e4aead17ca9ebfc8455e3f69df2eabccf880ab54c77ef90c3baacfed4fb8",
+    "pass25e-350/qualify.py": "d093be88f33f65b71ba1dd694302d50195a4fcbc2e6e3010ee7f364aa8df6f6e",
+    "sse348/candidate/tools/check_xrt_examples.py": "97bb1b980c89b458de745b0015d8fd8b68b30132014a7b588243d9bb134e7b45",
+    "sse348/candidate/tools/xrt_example_outputs.py": "5206f0c4cbf226e0a65ff55b1c1a544dc1097c9022d58d933348b6193a2d0c47",
+    "sse348/candidate/tools/check_xrt_sample_runs.py": "6812b8bc35780bba05ae0ec23d2443eda09a4c7afc3753260a4e83ff5b149c70",
+    "linux371/through-checks.log": "3af0230ef4dbf24c4fff54a5b6471680060bafb36d38dfeee6f6f4c17575d6b6",
+    "linux371/package/kit/report.json": "3e1a173d377fc48f32859ecedec2e3ae321714f6107e84d7f3b87a1f7ecba103",
+    "linux371/costs/report.json": "415bea4d73198ea1ec105fd8089b300c8616a747a9502d8dd6eba6ec3426b7c9",
+    "recovery25/guest154/sources.gz": "834ce6c4c14edf0ac46708173aeadd88e3680aa2884cb53060d493e904fbe161",
+    "pass25e-350/boot.log": "2f3136d1f43bd5e58fb051550c24d7e6126b2be28dcc5a7fd178b461f69fd47e",
+    "query375/kit2/checked/report.json": "42f4475d81233e4cb9dbc3dc23d8a91720267709342e6647ea0d112dc75436c3",
+    "linux371/validate-checks.py": "e5b7b198a45c0e9b0b0992d8b41c3f2fa30d5dd281d5fcf94e85771ce8a9f126"
+  },
+  "toolchain": {
+    "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+    "libxlc.so": "38824a602463b8607596cc0a204c5d289410badb47b552577bd259e38d9394b5",
+    "libxl.so": "5fa103e3a9c88067c84c9bec85c1717c64f113876f8d7e285a15972756639a83",
+    "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "extlibsSha256": "0c34a71af5ad9467d809ce8c634a7ed02e27dca623478691d7ed06ef6c60484b",
+  "runtimeSha256": "09e083dcd77ae4954d1439199e0429806b39617c9ffe3d0ea19efb40248c1ebf",
+  "checks": 865,
+  "programs": 853,
+  "support": 12,
+  "packages": {
+    "xacme": {
+      "programs": 8,
+      "support": 0
+    },
+    "xcron": {
+      "programs": 12,
+      "support": 0
+    },
+    "xhttp": {
+      "programs": 91,
+      "support": 0
+    },
+    "xhttp-client": {
+      "programs": 19,
+      "support": 1
+    },
+    "xhttp-policy": {
+      "programs": 25,
+      "support": 0
+    },
+    "xhttp-server": {
+      "programs": 50,
+      "support": 2
+    },
+    "ximap": {
+      "programs": 29,
+      "support": 0
+    },
+    "xjwt": {
+      "programs": 10,
+      "support": 0
+    },
+    "xllm": {
+      "programs": 52,
+      "support": 0
+    },
+    "xllm-session": {
+      "programs": 62,
+      "support": 0
+    },
+    "xmail": {
+      "programs": 27,
+      "support": 0
+    },
+    "xmqtt": {
+      "programs": 45,
+      "support": 2
+    },
+    "xoauth2": {
+      "programs": 11,
+      "support": 0
+    },
+    "xpop3": {
+      "programs": 13,
+      "support": 0
+    },
+    "xredis": {
+      "programs": 40,
+      "support": 1
+    },
+    "xrpc": {
+      "programs": 21,
+      "support": 0
+    },
+    "xrudp": {
+      "programs": 35,
+      "support": 2
+    },
+    "xsmtp": {
+      "programs": 14,
+      "support": 0
+    },
+    "xssh": {
+      "programs": 146,
+      "support": 0
+    },
+    "xtp": {
+      "programs": 27,
+      "support": 0
+    },
+    "xwork": {
+      "programs": 81,
+      "support": 0
+    },
+    "xws": {
+      "programs": 14,
+      "support": 1
+    },
+    "xws-client": {
+      "programs": 7,
+      "support": 1
+    },
+    "xws-group": {
+      "programs": 7,
+      "support": 1
+    },
+    "xws-server": {
+      "programs": 7,
+      "support": 1
+    }
+  },
+  "combined": {
+    "packages": [
+      "xacme",
+      "xcron",
+      "xhttp",
+      "xhttp-client",
+      "xhttp-policy",
+      "xhttp-server",
+      "ximap",
+      "xjwt",
+      "xllm",
+      "xllm-session",
+      "xmail",
+      "xmqtt",
+      "xoauth2",
+      "xpop3",
+      "xredis",
+      "xrpc",
+      "xrudp",
+      "xsmtp",
+      "xssh",
+      "xtp",
+      "xwork",
+      "xws",
+      "xws-client",
+      "xws-group",
+      "xws-server"
+    ],
+    "sha256": "155355d0f0262464d17340f9a42ea444e96d0c6181ed62ce1ae8c6cb7810c0fb",
+    "passed": true
+  },
+  "matchingWindowsSources": 865,
+  "extraWindowsSources": [
+    "extlibs/xhttp/examples/query_mixed_fields.xl",
+    "extlibs/xmail/examples/inspect_multipart.xl"
+  ]
+}
