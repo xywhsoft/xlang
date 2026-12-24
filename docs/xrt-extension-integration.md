@@ -8,7 +8,7 @@
 
 [Windows 全量运行](../dev/release-materials/provenance/xrt-samples-854-20261225.json)通过 854 个范例的 JIT 与独立运行。[动态调用记录](../dev/release-materials/provenance/xrt-contract-calls-20261225.json)包含范例、103 项契约测试与 XWORK 本机 MCP 专项，合计观察到 2,914 项函数声明。
 
-可在独立目录[试用含 854 个范例的 Windows x64 命令行包](#2026-12-25-windows-x64-邮件分段试用包)。当前仍在验证 Windows 和 Linux 组合运行、生命周期、性能和旧包升级。正式运行包尚未切换。以下分批记录保留各自的版本、范围和结论。
+可以[离线查阅范例与接口](#2026-12-25-离线范例和接口手册)，也可在独立目录[试用含 854 个范例的 Windows x64 命令行包](#2026-12-25-windows-x64-邮件分段试用包)。当前仍在验证 Windows 和 Linux 组合运行、生命周期、性能和旧包升级。正式运行包尚未切换。以下分批记录保留各自的版本、范围和结论。
 
 ## 上游基线
 
@@ -5422,4 +5422,18 @@ python tools/check_xrt_calls.py run --contracts --xrt $xrt --stage $counterKit -
 ```powershell
 python tools/check_xwork_mcp.py --xl $xl --out build/xrt-mcp-stdio
 python tools/check_xwork_mcp.py --xl $xl --out build/xrt-mcp-http --http
+```
+
+## 2026-12-25 离线范例和接口手册
+
+[生成与验收记录](../dev/release-materials/provenance/xrt-example-browser-20261225.json)中的 `evidenceRoot` 和 `browser.file` 拼接后得到本机 HTML 路径。用浏览器打开，选择扩展包或输入文件名、源码片段、接口名。每个包有 3 个带中文说明的入门范例。可复制命令，在配套 SDK 根目录运行，对照手册的预期输出。12 个辅助文件仅供阅读。切换到“接口”可查导入语句、声明、文件位置和行号。按名称搜索用法可能包含同名项。
+
+本次对照了全部 854 个程序的实际 JIT 和独立运行输出。离线浏览测试覆盖分页、搜索、复制、辅助文件、空结果以及 340 至 1,280 像素的四种窗口宽度。37 项工具测试通过。
+
+对应的 IDE 索引在隔离目录中使用试用包的 25 个扩展、命令行及匹配的开发头文件生成。16,107 条记录的标识唯一，逐条核对 208 个源码或清单文件的行号。按模块签名生成的 25 条导入语句与组合回归程序一致，检查、JIT 和独立运行通过，并核对 24 个静态库。此项只验证索引和组合程序，未打开或更新现有 IDE。
+
+生成手册需要 `check_xrt_examples.py --kit` 生成的编译检查目录及 `ide/tools/refresh_extensions.py` 从相同版本生成的 `commands.json`。选择未使用的输出文件。
+
+```powershell
+python tools/xrt_example_browser.py --stage $checked --catalog $commands --platform win_x64 --out build/xrt-examples.html
 ```

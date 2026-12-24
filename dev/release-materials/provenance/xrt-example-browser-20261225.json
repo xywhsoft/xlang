@@ -1,0 +1,123 @@
+{
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "platform": "win_x64",
+  "sourceSha256": {
+    "tools/xrt_example_browser.py": "c93f0a43fa98d07f7dc6591ba85e1df5b195598d1b29436da405bab1fc952fc8",
+    "tools/xrt_example_browser.html": "73574358e6455daec576c8e835149caa3e317b7b93a1a566b783f50e09afb80f",
+    "tools/test_xrt_example_browser.py": "acb8902a55fe3a835a40a28026600eff757b3fef3c8f6dd3ce5f00ef345a4452"
+  },
+  "toolchain": {
+    "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+    "xlc.dll": "15c9bb91f1357d788da331f7a81f1a6e895b3ea07abe258005c1cf41b9678b0b",
+    "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+    "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "extlibsSha256": "1091ed7e9b45b8956c2bc0098aa00deb5611af25edd74c3a81924f137d8cea2d",
+  "catalog": {
+    "status": "passed",
+    "catalogSha256": "3d0055d8671e2ac578afd0134e3321fa61ac3776a0b603c7454ca1aa91038bab",
+    "sourceIndexSha256": "1d8e9f84ef057f865a5e9894beb8b42990f01424c90eb558f5cd8231f4c384ff",
+    "preservedNonExtensionEntries": 6188,
+    "publicPackages": 25,
+    "excludedPrivate": [],
+    "extensionEntries": 16107,
+    "addedEntries": 13231,
+    "removedEntries": 17855,
+    "documents": 42,
+    "availableSources": 255,
+    "extensionExporterSha256": "3541404a02d9d8a8908d6905fe261f4fb7e9fb510d1a28037d8d4f50443666ab",
+    "inputsUnchanged": true
+  },
+  "checked": {
+    "entries": 16107,
+    "indexedSources": 208,
+    "inputFiles": 257,
+    "byPackage": {
+      "xacme": 124,
+      "xcron": 102,
+      "xhttp": 1972,
+      "xhttp-client": 613,
+      "xhttp-policy": 607,
+      "xhttp-server": 835,
+      "ximap": 463,
+      "xjwt": 72,
+      "xllm": 709,
+      "xllm-session": 635,
+      "xmail": 378,
+      "xmqtt": 1701,
+      "xoauth2": 95,
+      "xpop3": 154,
+      "xredis": 1537,
+      "xrpc": 480,
+      "xrudp": 1120,
+      "xsmtp": 147,
+      "xssh": 2134,
+      "xtp": 427,
+      "xwork": 1355,
+      "xws": 212,
+      "xws-client": 58,
+      "xws-group": 71,
+      "xws-server": 106
+    },
+    "byKind": {
+      "module": 25,
+      "type": 1312,
+      "field": 3473,
+      "method": 7798,
+      "function": 188,
+      "constant": 3311
+    },
+    "checkedNames": [
+      "xmail.messageMultipartInfo",
+      "xmail.MessageView.multipartInfo",
+      "xwork.McpClient.callTool"
+    ],
+    "sourceSha256": "f94af9c2c4800c0e5f7434238061bfac06ff34917c26243ffb1b3fe5194c23f0",
+    "inputsSha256": "f7766ae7597399141c9bab390929c2f42e6ac528f0e85011592088df5c4d200c",
+    "imageSha256": "177cd7ae11ae2df4fba69d1272a6c205280ca9484696d2621a42d6db048a0253",
+    "manifests": 25,
+    "archives": 24,
+    "jit": 1,
+    "standalone": 1
+  },
+  "desktopOpened": false,
+  "browser": {
+    "file": "browser358/xrt25-854.html",
+    "bytes": 3765237,
+    "programs": 854,
+    "helpers": 12,
+    "introductoryPrograms": 75,
+    "verifiedOutputs": 854,
+    "offlineWidths": [
+      1280,
+      820,
+      390,
+      340
+    ],
+    "toolTests": 37
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "contract357/catalog2/generation-report.json": "048c172906f99228a163c5f398e7a9d230ff6eb6fcaa535f14506fd295a61ce0",
+    "contract357/catalog2/commands.json": "3d0055d8671e2ac578afd0134e3321fa61ac3776a0b603c7454ca1aa91038bab",
+    "contract357/catalog2/catalog-sources/index.json": "1d8e9f84ef057f865a5e9894beb8b42990f01424c90eb558f5cd8231f4c384ff",
+    "contract357/catalog2/frontend/build-report.json": "aa77f2777e93c4188c9e2319e232a08367cdee7df1516b609a3b1e672fa771e6",
+    "contract357/index_imports.py": "4efbc6c78a35239ff5863627c30660cf545b281181f4c390ca5391e14dfecac5",
+    "contract357/review2.log": "da85863ce3fb161655dd8922f3780c53c4ea3b98fda7639a482d74b2d1ff8a8c",
+    "contract357/review2/report.json": "572d5eef23be1af778387e4fd9cea2a94e1528e93bfe70c6448949e4a349168f",
+    "contract357/review2/imports.xl": "f94af9c2c4800c0e5f7434238061bfac06ff34917c26243ffb1b3fe5194c23f0",
+    "contract357/review2/inputs.json": "f7766ae7597399141c9bab390929c2f42e6ac528f0e85011592088df5c4d200c",
+    "contract357/validate2.log": "960285df89ccf3e39e359f2d6182ff64d82960f738862681c1ed8d28348a2c3e",
+    "browser358/headless.cjs": "aed0b1ee6f6f8a9a70b89cefe5bf935afb08c7227a42d9ffb7aad1d463e5f05d",
+    "browser358/unit1.log": "3a3b5fbc5a127fed16013ba635dbd11ba53775083ae91d6d9e8555ffb59df6dd",
+    "browser358/ui1.log": "d55864ee6be7af6fdec19208bf0510f9128ddbf5a86056ba1bedcbeb19f82909",
+    "browser358/offline-mail.png": "c4e630e6f4a4c9b6a5275ecf9ed875bc8515283107b106b64c6e0e2d83f86742",
+    "browser358/offline-phone.png": "007aa2a37ca7d57aca310ff49a18d8700ff0e5351e4ead4418d4d558304c9086",
+    "mail353/verified854.json": "fbc30b1695f3c961cc1d230df32502d34f0f0f7fd2ce984f97fa3c4ed3a1135b",
+    "mail353/kit1/checked/report.json": "2ba78c669f5270857acf1a5de46104ff1ee2c96460aa96880e86c7ce746435e9",
+    "browser358/xrt25-854.html": "472312e9e32ee2a6816402bd9adb26750ec451ec96e139e81a68dd9fd6a7f896"
+  },
+  "scope": "Isolated IDE catalog export with matching SDK development headers and trial toolchain. Checked declaration locations, exact imports, combined build and all expected outputs. Browser executed offline in headless Chrome. No live IDE install or UI verification."
+}
