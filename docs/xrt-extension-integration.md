@@ -6,7 +6,7 @@
 
 [Windows 接口核对](../dev/release-materials/provenance/xrt-abi-paths-20261225.json)按产品计入 3,334 个函数声明，其中 3,278 项有静态调用或引用路径，9 项采用等价实现，4 项跨包共用，43 项由宿主内置。该统计包括共用声明，不能用作运行覆盖率。后续增加了 [XMAIL 报文位置查询](../dev/release-materials/provenance/xrt-mail-message-info-20261225.json)，[XHTTP-Client 新增 4 个本机范例](../dev/release-materials/provenance/xrt-client-lessons-20261225.json)。[客户端计量复核](../dev/release-materials/provenance/xrt-client-cold-20261225.json)仍测得每次创建多 2 次分配。
 
-当前仍在验证 Windows 和 Linux 组合运行、生命周期、性能和旧包升级。正式运行包尚未切换。以下分批记录保留各自的版本、范围和结论。
+可在独立目录[试用 Windows x64 命令行包](#2026-12-25-windows-x64-命令行试用包)。当前仍在验证 Windows 和 Linux 组合运行、生命周期、性能和旧包升级。正式运行包尚未切换。以下分批记录保留各自的版本、范围和结论。
 
 ## 上游基线
 
@@ -5294,3 +5294,15 @@ XHTTP-Client 的首次试验在计时区内比较场景名称，引入了每批 
 现用 `xl.dll` 缺少 `xl6ForeignNetDeferViewsV1` 与 `xl6NetRefFromBytesV1`，其 `include/xrt.h` 与构建 24 个原生包的 SDK 摘要也不一致。配套候选宿主匹配 39 个运行时符号和 24 个原生 SDK。不要单独覆盖现用扩展包目录。
 
 配套运行树通过 25 包联合导入、55 个课程程序、4 组 xlang 与 C 配套范例及 6 个 HTTP 应用。另有 4 个 HTTP C 程序通过 JIT，独立程序每个运行 5 次。检查了编译输入、输出和静态库选择。正式运行树未改动。
+
+## 2026-12-25 Windows x64 命令行试用包
+
+[本机试用记录](../dev/release-materials/provenance/xrt-trial-851-20261225.json)中的 `evidenceRoot` 与 `archive` 拼接得到 ZIP 的本机路径。归档大小 38,520,563 字节，SHA-256 为 `c486dbef00271cf739c943b40e9031b1cdf2729ad0901348d76d6b820abfd4f1`。请解压到新的可写目录，保留随包的编译器、运行库和头文件。在解压后的 `xlang-xrt25-windows-x64` 目录打开 PowerShell。
+
+```powershell
+.\xl.exe run extlibs/xmail/examples/inspect_message.xl
+.\xl.exe run extlibs/xhttp-client/examples/reuse_connection.xl
+.\xl.exe run extlibs/xwork/examples/process_limits.xl
+```
+
+三个程序分别检查邮件字段、两次请求复用一条本机连接、进程输出限制。更多范例见包内 `examples/README.md`。打包前检查通过 851 个程序和 12 个辅助文件，17 个 HTTP 客户端范例通过 JIT 和独立运行。在含中文与空格的目录解压后逐一核对 1,928 个文件，运行上述三个程序，并通过 25 包联合导入的编译检查、JIT 和独立运行。独立程序选中包内全部 24 个静态库，XACME 由宿主提供。该试用包未安装到正式运行树。
