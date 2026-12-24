@@ -80,15 +80,39 @@ void* xl6MqttConnectText(xstrview client, xstrview user, xstrview pass, int64_t 
     return xl6MqttConnectFrame(client, user, (void*)pass.Data, pass.Size, keepalive, clean);
 }
 
+static bool preparePublish(xmqttpacket* packet, int64_t qos, xstrview topic, xbytesview payload, int64_t id, bool retain, bool dup)
+{
+    if (!inRange(qos, 0, 1) || !inRange(id, 0, UINT16_MAX)) return false;
+    if (!xmqttPacketInit(XMQTT_PACKET_PUBLISH, packet)) return false;
+    packet->Flags = (uint8)((qos << 1) | (dup ? 8 : 0) | (retain ? 1 : 0));
+    packet->Identifier = (uint16)id;
+    packet->Body.Publish = (xmqttpublishpacket){topic, payload};
+    return true;
+}
+
 void* xl6MqttPublishFrame(int64_t qos, xstrview topic, void* data, size_t size, int64_t id, bool retain, bool dup)
 {
     xmqttpacket packet;
-    if (!inRange(qos, 0, 1) || !inRange(id, 0, UINT16_MAX)) return NULL;
-    if (!xmqttPacketInit(XMQTT_PACKET_PUBLISH, &packet)) return NULL;
-    packet.Flags = (uint8)((qos << 1) | (dup ? 8 : 0) | (retain ? 1 : 0));
-    packet.Identifier = (uint16)id;
-    packet.Body.Publish = (xmqttpublishpacket){topic, {data, size}};
+    if (!preparePublish(&packet, qos, topic, (xbytesview){data, size}, id, retain, dup)) return NULL;
     return encode311(&packet);
+}
+
+int xl6MqttPublishSize(int64_t qos, xstrview topic, xbytesview payload, int64_t id, bool retain, bool dup, size_t* size)
+{
+    xmqttpacket packet;
+    xmqttcodecconfig config;
+    if (!preparePublish(&packet, qos, topic, payload, id, retain, dup)) return false;
+    codecDefaults(&config);
+    return xmqttPacketSize311(&packet, XMQTT_CLIENT_TO_SERVER, &config, size);
+}
+
+int xl6MqttPublishInto(void* output, size_t capacity, int64_t qos, xstrview topic, xbytesview payload, int64_t id, bool retain, bool dup, size_t* written)
+{
+    xmqttpacket packet;
+    xmqttcodecconfig config;
+    if (!preparePublish(&packet, qos, topic, payload, id, retain, dup)) return false;
+    codecDefaults(&config);
+    return xmqttPacketWrite311(output, capacity, &packet, XMQTT_CLIENT_TO_SERVER, &config, written);
 }
 
 void* xl6MqttPublishText(int64_t qos, xstrview topic, xstrview text, int64_t id, bool retain, bool dup)

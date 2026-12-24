@@ -488,6 +488,7 @@
 !/dev/release-materials/provenance/xrt-linux-lanes-groups-literals-20261225.json
 !/dev/release-materials/provenance/xrt-paired-samples-20261225.json
 !/dev/release-materials/provenance/xrt-http-query-matches-20261225.json
+!/dev/release-materials/provenance/xrt-mqtt-publish-reuse-20261225.json
 !/dev/release-materials/provenance/xrt-work-literal-cost-20261222.json
 !/dev/release-materials/provenance/xrt-work-snapshot-values-20261222.json
 !/dev/release-materials/provenance/xrt-kit-abi-20261222.json

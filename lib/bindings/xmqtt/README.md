@@ -77,6 +77,7 @@ Windows 静态归档要求原生 PE 线程局部存储。若打包时检测到 `
 把导入改为 `import xmqtt as mqtt` 后，可以保留原来的包名前缀。以下三个程序使用 MQTT 3.1.1，不需要安装消息服务器。
 
 - [发布二进制采样值](examples/compat_publish.xl) 调用 `publishFrame`、`parseFrame` 和 `payloadBytes`，清空原始数据后仍可读出 `0100ff`，再为消息 42 构造 PUBACK。
+- [复用发布缓冲区](examples/reuse_publish_frame.xl) 用 `publishFrameSize` 计算整帧字节数，按需调整 `Buffer` 长度，再用 `publishFrameInto` 写入文本或不可变的 `bytes` 负载。成功时返回有效字节数，缓冲区长度和剩余部分保持原样。若缓冲区过短或报文无效，函数抛出异常，保留原内容。仅发送已写入的前缀，确认上一帧使用完毕后再复用。
 - [订阅温度主题](examples/compat_subscribe.xl) 读取过滤器、申请的 QoS 和 SUBACK 中实际授予的 QoS。
 - [在已有连接上握手](examples/compat_handshake.xl) 用两个本地 TCP 端点演示 CONNACK 后紧跟 PUBLISH。握手只取第一帧，`recvFrame` 能继续读出 `status ready`。
 

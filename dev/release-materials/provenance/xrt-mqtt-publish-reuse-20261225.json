@@ -1,0 +1,181 @@
+{
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "core": {
+    "revision": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "headerSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "sourceCommit": "13890d3b2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xmqtt/native/compat.c": "0e65c75459b6fc82d384342228e3ff1010410f15a6ffa4de789d4962fc6ab3c4",
+    "lib/bindings/xmqtt/include/xlang_xmqtt_compat.h": "05fa93b21bf2edd1f5bcefee1346af834edd56e2a4724b1652f3a5a02ba5b7a1",
+    "lib/bindings/xmqtt/src/compat.xl": "04d04fd85d365ae754e6c7645fc729e489a0fd0bde945e861e1be69e62700096",
+    "lib/bindings/xmqtt/examples/reuse_publish_frame.xl": "747cd9d43c02648b5d77438ff317d2675869515638255b15cf70625ff047dfe4",
+    "lib/bindings/xmqtt/test/compat_codec.xl": "abe7009d5bacf66b7e0c5d23ff255fd0b77f578b250f055ed26473cd18815201",
+    "lib/bindings/xmqtt/bench/compat.xl": "92322591cdb157ef21319f21726bff0a58e8f245210b9119f06917be45f124d7",
+    "lib/bindings/xmqtt/bench/compat_reference.c": "a4642a611c882f3ad5a142bde3bedb42f5123ff8f3210852b91ef9f91ce8feee",
+    "lib/bindings/xmqtt/README.md": "792a1ad86cd1faed186184851576ec9ff658efbdfe8eadc46aa3b65b2ba0c7a6",
+    "tools/check_xmqtt_wire.py": "6e85bdd514a372a21e95995714cbfc93a3523d3dacaffa1ba1198b9ca100489e",
+    "tools/check_xmqtt_compat_bench.py": "6084ce4cab2e0b6181608e01f244b1e8042b557faba4c9a84a4287ebf3c6b573",
+    "tools/check_xrt_bench.py": "ac401bc23563ed348b6d980d0473405850c7a68c273a1a5b9fd6f61517e47779",
+    "dev/extlibs/portable.lock.json": "f6da49086b6badc4e827ec44ee0905355fe51d1962995e1797660d0cdc70c4e5"
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "15c9bb91f1357d788da331f7a81f1a6e895b3ea07abe258005c1cf41b9678b0b",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "providers": {
+      "xmqtt": {
+        "dynamic": "dc4667a58a3f0829f87fe9b003334c667295318c29a0df9b9b6e7890a1893fde",
+        "static": "37bc87c9e30a48efedcc7ecb46daaec29a76115b74bf69d8e48c40e1272888f5"
+      }
+    },
+    "jit": 24,
+    "standalone": 32,
+    "staticJitRejection": {
+      "case": "compat_codec",
+      "message": "tcc: tcc: error: live COFF section-relative access requires a PE image, not JIT memory"
+    },
+    "shared": {
+      "static": "e4f11cc9c89abd11cd6d25918686b3cd0be7c7965c5237f1d95844291b714abc",
+      "dynamic": "1dac445f7eb09e1e3ec8e7f852aff41d5561c292124fdd5a8ffc0bdc9c6801ec"
+    },
+    "toolTests": 41,
+    "pairs": 7,
+    "warm": 128,
+    "costs": {
+      "static": {
+        "header": {
+          "c": [
+            0.0305,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            3.5617,
+            0.0,
+            0.0
+          ]
+        },
+        "publish": {
+          "c": [
+            1.5523,
+            2.0,
+            0.0
+          ],
+          "xlang": [
+            17.982,
+            14.0,
+            0.0
+          ]
+        },
+        "payload": {
+          "c": [
+            1.4187,
+            2.0,
+            0.0
+          ],
+          "xlang": [
+            20.1719,
+            12.0,
+            0.0
+          ]
+        },
+        "reuse": {
+          "c": [
+            0.118,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            1.5414,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic": {
+        "header": {
+          "c": [
+            0.0383,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            3.7609,
+            0.0,
+            0.0
+          ]
+        },
+        "publish": {
+          "c": [
+            1.5688,
+            2.0,
+            0.0
+          ],
+          "xlang": [
+            19.0727,
+            14.0,
+            0.0
+          ]
+        },
+        "payload": {
+          "c": [
+            1.5125,
+            2.0,
+            0.0
+          ],
+          "xlang": [
+            22.6117,
+            12.0,
+            0.0
+          ]
+        },
+        "reuse": {
+          "c": [
+            0.1602,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            1.3828,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "scope": "MQTT 3.1.1 QoS 1 publish to a pre-sized buffer and original copying paths. Windows x64. Costs are warm median microseconds, allocations and reallocations per ten-byte frame. Other emulated workloads were active. Linux retest tracked separately.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "publish336/matrix.py": "aeb612bdc3ba197133a46b603d03810da078caa58cc9d333a38abfa32db1f2a2",
+    "publish336/matrix2/dynamic/header/report.json": "c793688133cdf53e7b523d110686faa1f40931ca6cdaaccf9a20c72e90ed2eb4",
+    "publish336/matrix2/dynamic/header/samples.jsonl": "4986c9802b8f200d43b15ef5d2974af58b3e01f4c5a84146670263e8b2d6c121",
+    "publish336/matrix2/dynamic/inputs.json": "d1d7f4bd63f764b943ccfbe60647c2a042c47a101f913fb1a7715f2640d0ecc4",
+    "publish336/matrix2/dynamic/payload/report.json": "129ffc048ae0f02afd674051da68e660b80d18c04944f9b952ce2b587c46640a",
+    "publish336/matrix2/dynamic/payload/samples.jsonl": "836e8f741845922d1deb05a8bd5f96305d7d094fa6b19f660737d470cbdbc0cb",
+    "publish336/matrix2/dynamic/publish/report.json": "f67d5c6284ec1f7e6c4cfd788f34f484ec51b34c809cbaefa17ec4a08dd6a9b0",
+    "publish336/matrix2/dynamic/publish/samples.jsonl": "539d61a9f398c4bf4c49fa089d6fa74168b3122bb1bc96a8548d44826dfe49be",
+    "publish336/matrix2/dynamic/reuse/report.json": "0437766c4c33bcd77e7f7a75850fea97dda22483df0aceb54f8e463fdff2bbdd",
+    "publish336/matrix2/dynamic/reuse/samples.jsonl": "b897aa9a74a3aa666378c1a156ed72393b50fc0a61129bfa8a51ce864e09012c",
+    "publish336/matrix2/native/report.json": "475dd47f25ff9f4b7b080bd26402f4fb73daafe80561bbfdfe30e7828a34ae7f",
+    "publish336/matrix2/plain/report.json": "6f2505aef679cd7db483b86522927d5db4838542a38f7008bc6101ef36526854",
+    "publish336/matrix2/static/header/report.json": "867e526f1e2b23c22b64ea7104e1f7e3d293be31153b3b621eea2fa01937c484",
+    "publish336/matrix2/static/header/samples.jsonl": "bc51661361cf14b559fd70a4992c4c4453e2e7b9e4765ef371007f3e473441e5",
+    "publish336/matrix2/static/inputs.json": "5183d290ae050a74386f95ad45d76027bd865b5d979826c514b8e0fb62e71ad6",
+    "publish336/matrix2/static/payload/report.json": "5f4828db3caa9e8bd100a2a3a61821dca93faa55fd974fed7e4aad64cfa45bd8",
+    "publish336/matrix2/static/payload/samples.jsonl": "de7d4ac785d3c74d16f847d1fc49f6eea6b041d4b5865a957315de94a8601a87",
+    "publish336/matrix2/static/publish/report.json": "b2895eb6e8e8105a325e6b187a73f59e55fb74244b45b0124d9646241d6fce0e",
+    "publish336/matrix2/static/publish/samples.jsonl": "219f01fe35f6de5fd71e2125b1baab2c65ebc6e215cdc59479f1b88794a9098b",
+    "publish336/matrix2/static/reuse/report.json": "e0108edd60377302f7e6269219a35fcb755870159dafcb46580ca033c1206aa3",
+    "publish336/matrix2/static/reuse/samples.jsonl": "74a86727c93d0ff6b66ab602d62b16a79a65d15c3999bf2e3043e21043b54ff3",
+    "publish336/module1/report.json": "aa44657ff3d533140772452478f01318627c1da552516c271488140559f67268",
+    "publish336/run2.log": "001be741384ef48528ecb8405498dc49ea500c2be7646d13c48cdc8134ec4c79",
+    "publish336/unittest1.log": "e16ee74e0cba2081999ffd670a494cc0eba45e270e0549040325d349b6bc043a"
+  }
+}

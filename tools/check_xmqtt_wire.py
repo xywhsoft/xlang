@@ -32,6 +32,7 @@ COMPAT_CASES = {
 COMPAT_EXAMPLES = {
     "compat_handshake": "status ready",
     "compat_publish": "meter/7 0100ff\n4002002a",
+    "reuse_publish_frame": "first 32080001740007610062\nnext 780079",
     "compat_subscribe": "room/+/temperature 1\ngranted 1",
 }
 CODEC_CASES = {"codec_contract": "xmqtt codec contract checks passed",

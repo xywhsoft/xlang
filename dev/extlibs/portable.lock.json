@@ -771,7 +771,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "2f1e24d0deb544d9252f6ea465a26b4c29e3fd039a03ba94732619a3342db9af",
+      "sha256": "b2deeb933a1a3ef0ebf9f5eafb8b24dcd5f7e540e97f1a7a811c747c4de67133",
       "version": "1.0.0"
     },
     "xoauth2": {

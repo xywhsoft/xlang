@@ -26,6 +26,14 @@ export func connectFrame(string clientId, string username, Buffer password, int 
     return __mq_buffer(__mq_connectFrame(clientId, username, password.data(), c_size(password.len()), keepalive, cleanSession))
 end
 
+// 计算完整 PUBLISH 报文的字节数。
+export extern "xl6MqttPublishSizeText" @header("xlang_xmqtt_compat.h") @no_raise @c_text_view(1) @c_text_view(2) @c_output(6,1) func publishFrameSize(int qos, string topic, string payload, int packetId = 0, bool retain = false, bool duplicate = false) as c_size
+export extern "xl6MqttPublishSize" @header("xlang_xmqtt_compat.h") @no_raise @c_text_view(1) @c_bytes_view(2) @c_output(6,1) func publishFrameSize(int qos, string topic, bytes payload, int packetId = 0, bool retain = false, bool duplicate = false) as c_size
+
+// 按 output.len() 限制写入，返回有效字节数，不改变缓冲区长度。
+export extern "xl6MqttPublishIntoText" @header("xlang_xmqtt_compat.h") @no_raise @c_span(0,"void*","size_t") @c_text_view(2) @c_text_view(3) @c_output(8,1) func publishFrameInto(Buffer output, int qos, string topic, string payload, int packetId = 0, bool retain = false, bool duplicate = false) as c_size
+export extern "xl6MqttPublishInto" @header("xlang_xmqtt_compat.h") @no_raise @c_span(0,"void*","size_t") @c_text_view(2) @c_bytes_view(3) @c_output(8,1) func publishFrameInto(Buffer output, int qos, string topic, bytes payload, int packetId = 0, bool retain = false, bool duplicate = false) as c_size
+
 export func publishFrame(int qos, string topic, string payload, int packetId = 0, bool retain = false, bool duplicate = false) as Buffer
     return __mq_buffer(__mq_publishText(qos, topic, payload, packetId, retain, duplicate))
 end

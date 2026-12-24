@@ -10,7 +10,64 @@ func reject(string encoded)
     assert caught, encoded
 end
 
+func rejectPublish(Buffer output, int qos, string topic, int id, bool invalidPacket)
+    auto original = output.hex()
+    bool rejected = false
+    try
+        mqtt.publishFrameInto(output, qos, topic, b"a\x00b", id)
+    catch Error
+        rejected = true
+    end
+    assert rejected and output.hex() == original
+    if invalidPacket then
+        rejected = false
+        try
+            mqtt.publishFrameSize(qos, topic, "a\0b", id)
+        catch Error
+            rejected = true
+        end
+        assert rejected
+    end
+end
+
+func checkReuse()
+    auto output = Buffer()
+    rejectPublish(output, 1, "t", 7, false)
+    assert output.append(b"123456789")
+    rejectPublish(output, 1, "t", 7, false)
+    assert output.append(b"0\xff")
+    assert mqtt.publishFrameInto(output, 1, "t", b"a\x00b", 7) == 10
+    assert output.hex() == "32080001740007610062ff"
+    rejectPublish(output, 1, "a\0b", 1, true)
+    rejectPublish(output, 2, "t", 1, true)
+    rejectPublish(output, 1, "t", 0, true)
+    rejectPublish(output, 1, "t", 65536, true)
+    rejectPublish(output, 0, "t", 1, true)
+
+    auto size = mqtt.publishFrameSize(1, "温度", b"a\x00b", 65535, true, true)
+    assert output.resize(int(size))
+    assert mqtt.publishFrameInto(output, 1, "温度", "a\0b", 65535, true, true) == size
+    assert output.hex() == mqtt.publishFrame(1, "温度", "a\0b", 65535, true, true).hex()
+    assert mqtt.publishFrameSize(0, "t", b"") == 5
+    assert output.resize(5)
+    assert mqtt.publishFrameInto(output, 0, "t", "") == 5
+    assert output.hex() == "3003000174"
+
+    // 剩余长度从 127 变为 128 时，长度字段本身也会增加一个字节。
+    string body = ""
+    for i in range(124)
+        body += "x"
+    end
+    assert mqtt.publishFrameSize(0, "t", body) == 129
+    body += "y"
+    assert mqtt.publishFrameSize(0, "t", body) == 131
+    assert output.resize(131)
+    assert mqtt.publishFrameInto(output, 0, "t", body) == 131
+    assert output.hex() == mqtt.publishFrame(0, "t", body).hex()
+end
+
 func main(...) as int
+    checkReuse()
     assert mqtt.connect("demo") == "101000044d5154540402003c000464656d6f"
     auto hello = mqtt.connectFrame("设备", keepalive = 0)
     assert mqtt.parseFrame(hello)["clientId"] == "设备"

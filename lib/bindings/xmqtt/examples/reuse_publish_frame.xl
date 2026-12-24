@@ -1,0 +1,18 @@
+import xmqtt as mqtt
+
+// 两条等长的采样记录共用一个发送缓冲区。第一帧用完后才能覆盖它。
+func main(...) as int
+    auto sample = b"a\x00b"
+    auto size = mqtt.publishFrameSize(1, "t", sample, 7)
+    auto output = Buffer()
+    assert output.resize(int(size))
+    assert mqtt.publishFrameInto(output, 1, "t", sample, 7) == size
+    assert output.hex() == "32080001740007610062"
+    println("first", output.hex())
+
+    // 文本也按字节长度编码，内嵌零不会截断内容。
+    assert mqtt.publishFrameInto(output, 1, "t", "x\0y", 8) == size
+    assert mqtt.parseFrame(output)["packetId"] == 8
+    println("next", mqtt.payloadBytes(output).hex())
+    return 0
+end
