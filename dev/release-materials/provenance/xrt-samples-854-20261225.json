@@ -1,0 +1,236 @@
+{
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "toolchain": {
+    "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+    "xlc.dll": "15c9bb91f1357d788da331f7a81f1a6e895b3ea07abe258005c1cf41b9678b0b",
+    "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+    "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "kitSha256": "04bce3e6722ba17439280c6203ec4f4928cfe64314b4fc5b723b9609d137cf7d",
+  "extlibsSha256": "1091ed7e9b45b8956c2bc0098aa00deb5611af25edd74c3a81924f137d8cea2d",
+  "combinedImportsSha256": "155355d0f0262464d17340f9a42ea444e96d0c6181ed62ce1ae8c6cb7810c0fb",
+  "programs": 854,
+  "helpers": 12,
+  "filesChecked": 866,
+  "jit": 854,
+  "standalone": 854,
+  "archiveInputs": 846,
+  "inputsAndImagesSha256": "720202d90594cb20002bfc90797f8bda6190fb492a8c0d06d3b89ddf9446abc9",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "bindingRevision": "de51870ed9dacbce095b3353c78339280ca45455",
+  "platform": "win_x64",
+  "archiveSha256": "7317a98ebb2d48838cbffd68574b033a6a8da4fddb92015d2ae2b10bd35e1757",
+  "byPackage": {
+    "xacme": {
+      "programs": 8,
+      "declared": 43,
+      "noCounter": 43
+    },
+    "xcron": {
+      "programs": 12,
+      "declared": 16,
+      "ownExamples": 16
+    },
+    "xhttp": {
+      "programs": 91,
+      "declared": 719,
+      "ownExamples": 390,
+      "zero": 245,
+      "otherExamplesOnly": 84
+    },
+    "xhttp-client": {
+      "programs": 19,
+      "declared": 87,
+      "ownExamples": 70,
+      "zero": 17
+    },
+    "xhttp-policy": {
+      "programs": 25,
+      "declared": 135,
+      "ownExamples": 100,
+      "zero": 20,
+      "otherExamplesOnly": 15
+    },
+    "xhttp-server": {
+      "programs": 50,
+      "declared": 141,
+      "ownExamples": 98,
+      "zero": 42,
+      "otherExamplesOnly": 1
+    },
+    "ximap": {
+      "programs": 29,
+      "declared": 101,
+      "ownExamples": 101
+    },
+    "xjwt": {
+      "programs": 10,
+      "declared": 24,
+      "ownExamples": 20,
+      "zero": 4
+    },
+    "xllm": {
+      "programs": 52,
+      "declared": 72,
+      "ownExamples": 72
+    },
+    "xllm-session": {
+      "programs": 62,
+      "declared": 100,
+      "ownExamples": 98,
+      "noCounter": 2
+    },
+    "xmail": {
+      "programs": 28,
+      "declared": 89,
+      "ownExamples": 89
+    },
+    "xmqtt": {
+      "programs": 45,
+      "declared": 228,
+      "ownExamples": 160,
+      "zero": 68
+    },
+    "xoauth2": {
+      "programs": 11,
+      "declared": 27,
+      "ownExamples": 26,
+      "zero": 1
+    },
+    "xpop3": {
+      "programs": 13,
+      "declared": 47,
+      "ownExamples": 47
+    },
+    "xredis": {
+      "programs": 40,
+      "declared": 215,
+      "zero": 54,
+      "ownExamples": 161
+    },
+    "xrpc": {
+      "programs": 21,
+      "declared": 63,
+      "ownExamples": 63
+    },
+    "xrudp": {
+      "programs": 35,
+      "declared": 220,
+      "ownExamples": 163,
+      "zero": 57
+    },
+    "xsmtp": {
+      "programs": 14,
+      "declared": 43,
+      "ownExamples": 43
+    },
+    "xssh": {
+      "programs": 146,
+      "declared": 586,
+      "zero": 116,
+      "ownExamples": 470
+    },
+    "xtp": {
+      "programs": 27,
+      "declared": 42,
+      "ownExamples": 42
+    },
+    "xwork": {
+      "programs": 81,
+      "declared": 199,
+      "ownExamples": 193,
+      "zero": 6
+    },
+    "xws": {
+      "programs": 14,
+      "declared": 68,
+      "ownExamples": 53,
+      "zero": 5,
+      "otherExamplesOnly": 10
+    },
+    "xws-client": {
+      "programs": 7,
+      "declared": 17,
+      "ownExamples": 17
+    },
+    "xws-group": {
+      "programs": 7,
+      "declared": 38,
+      "ownExamples": 38
+    },
+    "xws-server": {
+      "programs": 7,
+      "declared": 14,
+      "ownExamples": 14
+    }
+  },
+  "observations": {
+    "noCounter": 45,
+    "ownExamples": 2544,
+    "zero": 635,
+    "otherExamplesOnly": 110,
+    "declared": 3334,
+    "programs": 846
+  },
+  "observed": 2654,
+  "clientSse": {
+    "xrtHttpSseClientPause": 1,
+    "xrtHttpSseClientPaused": 1,
+    "xrtHttpSseClientResume": 1
+  },
+  "staticPaths": {
+    "declared": 3334,
+    "equivalent": 9,
+    "paths": 3278,
+    "resident": 43,
+    "shared": 4,
+    "untraced": 0
+  },
+  "evidenceSha256": {
+    "mail353/verified854.json": "fbc30b1695f3c961cc1d230df32502d34f0f0f7fd2ce984f97fa3c4ed3a1135b",
+    "mail353/verified854.runs": "692351853557457d4acc64bb1cbcb06aaaefa6d3fdbf455bdc257fccf2d7cb27",
+    "mail353/kit1/kit/report.json": "78cb5738729c69418f971f8675a39c12b819290a0716ee1c0b386acd4c2fb8bd",
+    "mail353/kit1/checked/report.json": "2ba78c669f5270857acf1a5de46104ff1ee2c96460aa96880e86c7ce746435e9",
+    "mail353/evidence1/evidence.json": "b6554eb6b9758891fceefdc841970d3d0b7b72b3071e0df59caeb464d4f83ed3",
+    "mail353/evidence1/hits/report.json": "abadabd4b5f617278d0f29833062c0d6a803613597a86aa08d8db91db65ca950",
+    "mail353/audit1/paths.json": "872fdb36166560c56c1d2f38840d1db27040489965087cdbd58429df80aac354",
+    "mail353/audit1/abi.json": "acfba957a1ee2edb596edaa9d2bc5420fa4298e6c4f7528714331b73466ce889",
+    "mail353/evidence1/instrumented/providers.json": "e061f53841e338d14c1cf576864282898a2f618886b6edaef901e23fd943542b",
+    "mail353/coverage1.log": "bddffe238963c6b2f99af6a527df985035fa33d086417960f78f76ca231f3d27",
+    "mail353/sweep1.log": "7027c6d11fc7c7530ba9dcdcf736e382059612eb98001912cc98d3d9bcdebeb2"
+  },
+  "scope": "Verified Windows JIT and standalone examples. A separate dynamic run records function counters, including internal calls. XACME is resident and has no dynamic counters. No inference of full behavior, Linux, cost or formal delivery.",
+  "prior853": {
+    "bindingRevision": "b83225d2b92ea10f2e1e047b99adf884f22e8f42",
+    "archiveSha256": "768370615940b68055c76b4047b4470746b1576730fdc6c49fd4d152899536f7",
+    "extlibsSha256": "aba7ce2879ba667c3c8946807f783ff9a8ae68db5d800b8e26e8449040e3fca1",
+    "jit": 853,
+    "standalone": 853,
+    "archiveInputs": 845,
+    "inputsAndImagesSha256": "0768a7fa8a306e1a4cc0069d4ee763606f7b3fba0069a2fa6248018a372f2b94",
+    "observations": {
+      "noCounter": 45,
+      "ownExamples": 2544,
+      "zero": 635,
+      "otherExamplesOnly": 110,
+      "declared": 3334,
+      "programs": 845
+    },
+    "observed": 2654,
+    "evidenceSha256": {
+      "sse348/verified853.json": "2b32ab3e24bb8e443a1584fb43b8ff8d8f34d39f11f24eb19c3ecb231fc340a8",
+      "sse348/verified853.runs": "08f25e55464cffb0d725b1c2295bdfc6b7cf9ed12aae7d731630a0b91a9d2847",
+      "sse348/kit1/kit/report.json": "989a3ee9515c8bb6984c2e099e5fa11931163d2e4f2c912724fce5847c2fc03d",
+      "sse348/kit1/checked/report.json": "77a0b2e59c9688e9c0458f7589ed0d1699f1241419d05d06a6b614e7c860b4f6",
+      "sse348/evidence1/evidence.json": "f8857a242ee634350d99b072fc7b897c9742fc8b8501f111590dccbb2f4da928",
+      "sse348/evidence1/hits/report.json": "342fbc8ad0c3eebed248b1557d198e5c09684909e7cee2b47635656f6e6e4c03",
+      "sse348/evidence1/paths.json": "41e1ee11be9574b9cc82448c9c8f27ae07f8d649c491c618ce04a3db1aaefba4",
+      "sse348/evidence1/abi.json": "8684ba8dd3613d75d354d211954d72299edf13d2900f66877464c383d471765f",
+      "sse348/evidence1/instrumented/providers.json": "0c76a8def8598ce9af3a04def8dd4f1f3583a359ded4c92ca8bfdb6b1ce781ff",
+      "sse348/coverage1.log": "f9574163a893d9020122c0d3ce1facceb168c78b8f1b901e23b86980c82db02b",
+      "sse348/sweep3.log": "986b195d7e5bb35faa6361e5a84445e258801596e55d5fb40395b40f10a17383"
+    }
+  }
+}
