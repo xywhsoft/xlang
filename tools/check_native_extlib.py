@@ -1135,6 +1135,10 @@ def main():
         cases.update({'test/image_rgba.xl': 'PDF RGBA samples and soft masks ok',
                       'test/image_rgba_errors.xl': 'PDF malformed image planes rejected',
                       'examples/stamp_coverage.xl': 'Stamp opaque 7 translucent 8'})
+    if args.name == 'pdf' and 'test/shared_palette.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases.update({'test/shared_palette.xl': 'PDF shared indexed colors and row sizes ok',
+                      'test/shared_palette_errors.xl': 'PDF palette ownership and invalid references ok',
+                      'examples/seat_changes.xl': 'Seats booked 3 released 1'})
     if args.name == 'pdf' and 'test/indexed_decode.xl' in metadata.get('coverage', {}).get('tests', []):
         cases.update({'test/indexed_decode.xl': 'PDF indexed mapping depths and independent alpha ok',
                       'test/indexed_decode_errors.xl': 'PDF indexed mapping rejection and recovery ok',

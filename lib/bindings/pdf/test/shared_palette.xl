@@ -1,0 +1,40 @@
+import pdf
+
+func paletteId(pdf.PdfObject image) as int
+    auto info = image.dictionary()
+    if info == null then throw RuntimeError "Missing image dictionary" end
+    assert info.typeAt("ColorSpace") == pdf.VALUE_INDIRECT
+    auto colors = info.objectValue("ColorSpace")
+    if colors == null then throw RuntimeError "Missing shared color space" end
+    return colors.number()
+end
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "shared_palette.pdf"
+    auto writer = pdf.create(path)
+    auto palette = writer.createIndexedPalette(b"abcXYZdef")
+    int first = writer.createIndexedImageWithPalette(b"\0\x01\x02\x02\0\x01", 3, 2, palette).number()
+    auto mapping = writer.createArray()
+    mapping.appendNumber(2)
+    mapping.appendNumber(0)
+    int second = writer.createIndexedImageWithPalette(b"\0\x01\x02\x03", 4, 1, palette, true, mapping).number()
+    writer.addTextPage("Shared colors")
+    writer.close()
+
+    auto reader = pdf.open(path)
+    auto a = reader.findObject(first)
+    auto b = reader.findObject(second)
+    if a == null or b == null then throw RuntimeError "Missing shared palette images" end
+    assert paletteId(a) == paletteId(b)
+    assert a.imageRowBytes() == 1 and b.imageRowBytes() == 1
+    assert a.visitImageRows(1, func(int index, bytes row) as bool
+        if index == 0 then assert row == b"\x18" else assert row == b"\x84" end
+        return true
+    end) == 2
+    auto pixels = a.readImageRgba8(24)
+    assert b.readImageRgba8(16) == b"def\xffXYZ\xffXYZ\xffabc\xff"
+    assert a.readImageRgba8(24) == pixels
+    reader.close()
+    assert pixels == b"abc\xffXYZ\xffdef\xffdef\xffabc\xffXYZ\xff"
+    println("PDF shared indexed colors and row sizes ok")
+end

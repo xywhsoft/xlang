@@ -253,21 +253,29 @@ export class PdfObject
         if matte or stencil or (mask and info.typeAt("SMask") != VALUE_NONE) then
             throw ValueError "Unsupported PDF image mapping or mask"
         end
-        string space = info.name("ColorSpace") ?? ""
-        int colors = 1
+        string space = ""
         PdfArray? palette = null
+        if info.typeAt("ColorSpace") == VALUE_INDIRECT then
+            auto reference = info.objectValue("ColorSpace")
+            if reference == null then throw ValueError "Missing PDF color space" end
+            palette = reference.arrayValue()
+            if palette == null then space = reference.name() ?? "" end
+        elseif info.typeAt("ColorSpace") == VALUE_ARRAY then
+            palette = info.arrayValue("ColorSpace")
+        else
+            space = info.name("ColorSpace") ?? ""
+        end
+        int colors = 1
         auto depth = info.number("BitsPerComponent") ?? 0.0
         if depth != 1 and depth != 2 and depth != 4 and depth != 8 and depth != 16 then
             throw ValueError "Unsupported PDF sample depth"
         end
         int bits = int(depth)
-        if not mask and info.typeAt("ColorSpace") == VALUE_ARRAY then
-            auto indexed = info.arrayValue("ColorSpace")
-            if indexed == null or indexed.size() != 4 or (indexed.name(0) ?? "") != "Indexed" then
+        if palette != null then
+            if mask or palette.size() != 4 or (palette.name(0) ?? "") != "Indexed" then
                 throw ValueError "Expected an indexed PDF color space"
             end
             if bits == 16 then throw ValueError "Unsupported PDF index depth" end
-            palette = indexed
         elseif not mask and space == "DeviceRGB" then
             colors = 3
         elseif space != "DeviceGray" then

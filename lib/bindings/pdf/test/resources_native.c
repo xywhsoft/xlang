@@ -25,6 +25,18 @@ int main(int argc, char **argv)
     assert(!xl_pdf_color_palette(file, pixels, 771));
     pdfio_array_t *palette = xl_pdf_color_palette(file, pixels, sizeof(pixels));
     assert(palette && pdfioArrayGetNumber(palette, 2) == 1.0);
+    // The width of a shared indexed image is in indices, even when its
+    // palette contains RGB triples. The last two bits pad the scanline.
+    pdfio_obj_t *space = pdfioFileCreateArrayObj(file, palette);
+    assert(space && pdfioObjClose(space));
+    pdfio_dict_t *indexed = pdfioDictCreate(file);
+    assert(indexed && pdfioDictSetNumber(indexed, "Width", 7));
+    assert(pdfioDictSetNumber(indexed, "BitsPerComponent", 2));
+    assert(pdfioDictSetObj(indexed, "ColorSpace", space));
+    pdfio_obj_t *shared = pdfioFileCreateObj(file, indexed);
+    assert(shared && xl_pdf_image_row_bytes(shared) == 2);
+    assert(pdfioObjClose(shared));
+
     const double matrix[9] = {1, 0, 0, 0, 1, 0, 0, 0, 1};
     assert(!xl_pdf_color_matrix(file, 3, 2.2, matrix, 8, NULL, 0));
     assert(!xl_pdf_color_matrix(file, 3, 2.2, matrix, 9, matrix, 4));

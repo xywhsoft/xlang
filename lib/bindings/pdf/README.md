@@ -136,7 +136,9 @@ image streams that require row alignment.
 
 - `document.createIndexedImage(indices, width, height, rgb, interpolate = false, decode = null)` 接收按行排列的索引，每个像素输入一个字节。调色板是连续的 1 至 256 个 RGB 三元组，编号从 0 开始。输入尺寸、数量或编号出错时抛出 `ValueError`，不会创建图像对象。
 - 写入时按调色板长度选择 1、2、4 或 8 位，从高位开始打包，每行末尾补零后用 Flate 压缩。`visitImageRows` 返回解压后的打包行，`readImageRgba8` 展开为 RGBA。
-- 读取支持直接的 `Indexed` 数组，基色为 `DeviceRGB` 或 `DeviceGray`。查找表可以是内嵌字节串或指向无过滤器或仅含 `FlateDecode` 的流的引用，不支持查找表的 `DecodeParms`。要求表长与最大编号一致。绘图时的色彩管理不在此转换范围内。
+- 读取支持直接或间接引用的 `Indexed` 数组，基色为 `DeviceRGB` 或 `DeviceGray`。查找表可以是内嵌字节串或指向无过滤器或仅含 `FlateDecode` 的流的引用，不支持查找表的 `DecodeParms`。要求表长与最大编号一致。绘图时的色彩管理不在此转换范围内。
+- 多幅图使用相同颜色时，用 `document.createIndexedPalette(rgb)` 写入一个共享颜色表。每幅图调用 `document.createIndexedImageWithPalette(indices, width, height, palette, interpolate = false, decode = null)`。各图可以有不同的尺寸和 `Decode`。颜色表属于创建它的文档，传给另一个文档会抛出 `ValueError`，原文档关闭后不能继续写入。
+- [座位预订变化](examples/seat_changes.xl)将早晚两个座位图并排写入 `seat_changes.pdf`。两张图共享一个颜色表。读回后对比 24 个座位，输出 `Seats booked 3 released 1`。
 - [仓位容量图](examples/bin_capacity.xl)用相同的两位样本绘制已用和可用容量，第二行设 `Decode` 为 `[3 0]`。读回时核对六个仓位共余 8 格。
 - 省略 `decode` 时，编号必须落在调色板内。传入同一文档创建的两个有限数值时，输入可覆盖整个位深。根据调色板数量选择 1、2、4 或 8 位，按两个端点线性映射后限制在调色板范围，再取最近的整数，半整数向上取整。例如三色表的两位编码 `0 1 2 3` 用 `[0 2]` 映射为 `0 1 1 2`。
 - `readImageRgba8` 支持直接或间接的映射数组，灰度软遮罩按自己的映射单独转换。扫描行读取保留原始编码和行尾填充。

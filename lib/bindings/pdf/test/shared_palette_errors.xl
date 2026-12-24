@@ -1,0 +1,87 @@
+import pdf
+
+func image(pdf.Document writer, pdf.PdfObject space, bytes data) as int
+    auto info = writer.createDictionary()
+    info.setName("Type", "XObject")
+    info.setName("Subtype", "Image")
+    info.setNumber("Width", 3)
+    info.setNumber("Height", 1)
+    info.setNumber("BitsPerComponent", 8)
+    info.setObject("ColorSpace", space)
+    auto object = writer.createObject(info)
+    auto stream = object.createStream()
+    stream.write(data)
+    stream.close()
+    return object.number()
+end
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "palette_recovery.pdf"
+    auto writer = pdf.create(path)
+    auto other = pdf.create(path + ".other")
+    auto palette = writer.createIndexedPalette(b"abcXYZ")
+    auto foreign = other.createIndexedPalette(b"abcXYZ")
+    other.addTextPage("Other palette")
+    other.close()
+
+    int rejected = 0
+    try
+        writer.createIndexedPalette(b"ab")
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        writer.createIndexedImageWithPalette(b"\0", 1, 1, foreign)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        writer.createIndexedImageWithPalette(b"\x02", 1, 1, palette)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        writer.createIndexedImageWithPalette(b"\0", 2, 1, palette)
+    catch ValueError error
+        rejected += 1
+    end
+    assert rejected == 4
+
+    int wrong = image(writer, writer.createNumberObject(42), b"abc")
+    auto incomplete = writer.createArray()
+    incomplete.appendName("Indexed")
+    int broken = image(writer, writer.createArrayObject(incomplete), b"abc")
+    int gray = image(writer, writer.createNameObject("DeviceGray"), b"\0\x80\xff")
+    int rgb = image(writer, writer.createNameObject("DeviceRGB"), b"abcdefghi")
+    int good = writer.createIndexedImageWithPalette(b"\x01", 1, 1, palette).number()
+    writer.addTextPage("Palette recovery")
+    writer.close()
+    try
+        writer.createIndexedImageWithPalette(b"\0", 1, 1, palette)
+    catch RuntimeError error
+        rejected += 1
+    end
+    assert rejected == 5
+
+    auto reader = pdf.open(path)
+    for id in [wrong, broken]
+        auto bad = reader.findObject(id)
+        if bad == null then throw RuntimeError "Missing invalid image" end
+        try
+            bad.readImageRgba8(12)
+        catch ValueError error
+            rejected += 1
+        end
+    end
+    assert rejected == 7
+    auto a = reader.findObject(gray)
+    auto b = reader.findObject(rgb)
+    auto c = reader.findObject(good)
+    if a == null or b == null or c == null then throw RuntimeError "Missing valid image" end
+    assert a.imageRowBytes() == 3 and b.imageRowBytes() == 9
+    assert a.readImageRgba8(12) == b"\0\0\0\xff\x80\x80\x80\xff\xff\xff\xff\xff"
+    assert b.readImageRgba8(12) == b"abc\xffdef\xffghi\xff"
+    assert c.readImageRgba8(4) == b"XYZ\xff"
+    reader.close()
+    println("PDF palette ownership and invalid references ok")
+end

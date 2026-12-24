@@ -26,6 +26,28 @@ export const c_int COLOR_P3_D65 = 1
 export const c_int COLOR_SRGB = 2
 export const c_int COLOR_CGATS001 = 3
 
+// A complete indirect color space belongs to exactly one output document.
+export class IndexedPalette
+    private PdfObject space
+    private int entries
+
+    private create(PdfObject space, int entries)
+        self.space = space
+        self.entries = entries
+    end
+
+    static func _make(Document owner, bytes rgb) as IndexedPalette
+        auto object = owner.createArrayObject(owner.createPaletteColorSpace(rgb))
+        object.finish()
+        return IndexedPalette(object, rgb.length / 3)
+    end
+
+    func _linked(Document document) as (PdfObject,int)
+        self.space._linked(document)
+        return self.space, self.entries
+    end
+end
+
 func checkedComponents(int components) as c_size
     if components != 1 and components != 3 and components != 4 then
         throw ValueError "PDF color component count must be 1, 3, or 4"

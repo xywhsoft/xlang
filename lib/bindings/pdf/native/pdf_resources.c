@@ -276,16 +276,28 @@ XL_EXPORT size_t xl_pdf_image_row_bytes(pdfio_obj_t *image)
     pdfio_dict_t *parameters = pdfioDictGetDict(dictionary, "DecodeParms");
     int width = image_integer(parameters, "Columns");
     if (!width) width = image_integer(dictionary, "Width");
-    if (width <= (INT_MAX - 7) / 64) return pdfioImageGetBytesPerLine(image);
+    /* PDFio 1.6.6 infers RGB for an unresolved color space. Resolve a
+     * shared color space before sizing a row, even for small images. */
+    bool indirect = pdfioDictGetType(dictionary, "ColorSpace") == PDFIO_VALTYPE_INDIRECT;
+    if (!indirect && width <= (INT_MAX - 7) / 64) return pdfioImageGetBytesPerLine(image);
 
-    /* Match the native query for wide rows without overflowing its signed intermediate. */
+    /* Avoid overflowing PDFio's signed intermediate for wide rows. */
     int bits = image_integer(parameters, "BitsPerComponent");
     if (!bits) bits = image_integer(dictionary, "BitsPerComponent");
     if (!bits) bits = 8;
     int colors = image_integer(parameters, "Colors");
     if (!colors) {
-        const char *name = pdfioDictGetName(dictionary, "ColorSpace");
-        if (!name) name = pdfioArrayGetName(pdfioDictGetArray(dictionary, "ColorSpace"), 0);
+        const char *name;
+        if (indirect) {
+            pdfio_obj_t *ref = pdfioDictGetObj(dictionary, "ColorSpace");
+            if (!ref) return 0;
+            name = pdfioObjGetName(ref);
+            if (!name) name = pdfioArrayGetName(pdfioObjGetArray(ref), 0);
+            if (!name) return 0;
+        } else {
+            name = pdfioDictGetName(dictionary, "ColorSpace");
+            if (!name) name = pdfioArrayGetName(pdfioDictGetArray(dictionary, "ColorSpace"), 0);
+        }
         colors = !name || strstr(name, "RGB") ? 3 : strstr(name, "CMYK") ? 4 : 1;
     }
     if (colors < 1 || colors > 4 || (bits != 1 && bits != 2 && bits != 4 && bits != 8 && bits != 16)) return 0;

@@ -667,13 +667,29 @@ export class Document
         return self.resourceObject(file, image, count, "Unable to write PDF image data")
     end
 
+    func createIndexedPalette(bytes rgb) as IndexedPalette
+        return IndexedPalette._make(self, rgb)
+    end
+
+    func createIndexedImageWithPalette(bytes indices, int width, int height, IndexedPalette palette,
+                                       bool interpolate = false, PdfArray? decode = null) as PdfObject
+        self._writeHandle()
+        auto space, entries = palette._linked(self)
+        return self.writeIndexed(indices, width, height, entries, null, space, interpolate, decode)
+    end
+
     func createIndexedImage(bytes indices, int width, int height, bytes rgb, bool interpolate = false,
                             PdfArray? decode = null) as PdfObject
         self._writeHandle()
-        if width < 1 or height < 1 or rgb.length == 0 or rgb.length % 3 != 0 or rgb.length > 768 then
-            throw ValueError "Invalid PDF image dimensions or RGB palette"
+        if rgb.length == 0 or rgb.length % 3 != 0 or rgb.length > 768 then
+            throw ValueError "Invalid PDF RGB palette"
         end
-        int codes = rgb.length / 3
+        return self.writeIndexed(indices, width, height, rgb.length / 3, rgb, null, interpolate, decode)
+    end
+
+    private func writeIndexed(bytes indices, int width, int height, int codes, bytes? rgb, PdfObject? sharedSpace,
+                              bool interpolate, PdfArray? decode) as PdfObject
+        if width < 1 or height < 1 then throw ValueError "Invalid PDF image dimensions" end
         if decode != null then
             if not _validDecode(decode._linked(self), c_size(1)) then throw ValueError "Invalid PDF index Decode array" end
             // With Decode the input is a code, not yet a palette index.
@@ -691,7 +707,9 @@ export class Document
         if status < 0 then throw ValueError "Invalid PDF palette index or sample count" end
         if status == 0 then throw RuntimeError "Unable to allocate PDF image indices" end
         auto packed = cbytes.take(data, int(length), _freePdfBytes)
-        return self.writeSamplePlane(packed, width, height, 1, int(depth), interpolate, self.createPaletteColorSpace(rgb), null, decode)
+        PdfArray? palette = null
+        if rgb != null then palette = self.createPaletteColorSpace(rgb) end
+        return self.writeSamplePlane(packed, width, height, 1, int(depth), interpolate, palette, null, decode, sharedSpace)
     end
 
     private func checkSamplePlane(bytes data, int width, int height, int components, int depth)
@@ -730,14 +748,17 @@ export class Document
     end
 
     private func writeSamplePlane(bytes packed, int width, int height, int components, int depth, bool interpolate,
-                                  PdfArray? palette, PdfObject? mask, PdfArray? decode = null) as PdfObject
+                                  PdfArray? palette, PdfObject? mask, PdfArray? decode = null,
+                                  PdfObject? sharedSpace = null) as PdfObject
         auto info = self.createDictionary()
         info.setName("Type", "XObject")
         info.setName("Subtype", "Image")
         info.setNumber("Width", c_double(width))
         info.setNumber("Height", c_double(height))
         info.setNumber("BitsPerComponent", c_double(depth))
-        if palette != null then
+        if sharedSpace != null then
+            info.setObject("ColorSpace", sharedSpace)
+        elseif palette != null then
             info.setArray("ColorSpace", palette)
         elseif components == 1 then
             info.setName("ColorSpace", "DeviceGray")

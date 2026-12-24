@@ -1,0 +1,77 @@
+import pdf
+
+func label(pdf.WriteStream page, string value, int x, int y, int size)
+    page.setFillColorDeviceRGB(0.09, 0.17, 0.25)
+    page.beginText()
+    page.setTextFont("Bold", c_double(size))
+    page.moveTextTo(c_double(x), c_double(y))
+    page.showText(value)
+    page.endText()
+end
+
+func chart(pdf.WriteStream page, string name, string time, int x)
+    label(page, time, x, 189, 13)
+    page.drawImage(name, c_double(x), 62, 168, 112)
+    // Six seats in each of four rows. The wider center gap is the aisle.
+    page.setFillColorDeviceGray(1)
+    for col in range(5)
+        int gap = 3
+        if col == 2 then gap = 10 end
+        page.rectangle(c_double(x + 28 * (col + 1) - gap / 2), 62, c_double(gap), 112)
+    end
+    for row in range(3)
+        page.rectangle(c_double(x), c_double(89 + 28 * row), 168, 3)
+    end
+    page.fill()
+end
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "seat_changes.pdf"
+    auto writer = pdf.create(path, "Auditorium reservations")
+    // Both plans use one color space. 0 = open, 1 = reserved, 2 = unavailable.
+    bytes colors = b"\xc8\xee\xe6\x16\x60\x8c\xe8\xab\x46"
+    auto palette = writer.createIndexedPalette(colors)
+    bytes early = b"\x01\x01\0\0\0\x02" + b"\0\x01\x01\x01\0\0" + b"\0\0\0\0\x01\x01" + b"\x02\0\0\0\0\0"
+    bytes late  = b"\x01\x01\x01\0\0\x02" + b"\0\x01\x01\x01\0\0" + b"\0\x01\x01\0\0\x01" + b"\x02\0\0\0\0\0"
+    auto before = writer.createIndexedImageWithPalette(early, 6, 4, palette)
+    auto after = writer.createIndexedImageWithPalette(late, 6, 4, palette)
+    int first = before.number()
+    int second = after.number()
+    auto sheet = writer.createDictionary()
+    sheet.setRectangle("MediaBox", pdf.Rectangle(0, 0, 424, 264))
+    sheet.addImage("Morning", before)
+    sheet.addImage("Evening", after)
+    sheet.addFont("Bold", writer.createBaseFont("Helvetica-Bold"))
+    auto page = writer.createPage(sheet)
+    label(page, "Auditorium reservations", 28, 225, 21)
+    chart(page, "Morning", "09:00", 28)
+    chart(page, "Evening", "17:00", 228)
+    auto legend = ["Open", "Reserved", "Unavailable"]
+    for i in range(3)
+        int j = i * 3
+        page.setFillColorDeviceRGB(c_double(float(colors[j]) / 255.0), c_double(float(colors[j + 1]) / 255.0),
+                                   c_double(float(colors[j + 2]) / 255.0))
+        page.rectangle(c_double(28 + i * 122), 26, 12, 12)
+        page.fill()
+        label(page, legend[i], 47 + i * 122, 28, 10)
+    end
+    page.close()
+    writer.close()
+
+    auto reader = pdf.open(path)
+    auto a = reader.findObject(first)
+    auto b = reader.findObject(second)
+    if a == null or b == null then throw RuntimeError "Seat plan missing" end
+    auto morning = a.readImageRgba8(96)
+    auto evening = b.readImageRgba8(96)
+    reader.close()
+    int booked = 0
+    int released = 0
+    for seat in range(24)
+        bool wasReserved = morning[4 * seat] == colors[3]
+        bool isReserved = evening[4 * seat] == colors[3]
+        if isReserved and not wasReserved then booked += 1 end
+        if wasReserved and not isReserved then released += 1 end
+    end
+    println("Seats booked", booked, "released", released)
+end
