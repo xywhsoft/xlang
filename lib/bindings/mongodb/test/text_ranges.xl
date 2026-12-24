@@ -1,0 +1,62 @@
+import mongodb
+
+func main(...)
+    auto doc = mongodb.Document()
+    auto arrayWriter = mongodb.ArrayBuilder()
+    doc.appendDecimal128Bytes("weight", b"\xff12.50E2", 1, 5)
+    assert doc.requireField("weight").asDecimal128() == "12.50"
+    doc.appendDecimal128Bytes("total", b"1e234", 0, 3)
+    assert doc.requireField("total").asDecimal128() == "1E+2"
+    doc.appendDecimal128Bytes("missing", b"xNaNjunk", 1, 3)
+    assert doc.requireField("missing").asDecimal128() == "NaN"
+    bytes line = string.bytes("\0^箱.*\0")
+    doc.appendRegexBytes("filter", line, 1, 6, "mi")
+    auto text, flags = doc.requireField("filter").asRegex()
+    assert text == "^箱.*" and flags == "im"
+    int failed = 0
+    try
+        doc.appendDecimal128Bytes("bad", b"2e3", 0, 2)
+    catch ValueError err
+        failed += 1
+    end
+    try
+        doc.appendRegexBytes("bad", line, 1, 3)
+    catch ValueError err
+        failed += 1
+    end
+    assert failed == 2 and doc.findField("bad") == null
+    try
+        arrayWriter.appendDecimal128Bytes(b"12\0.5")
+    catch ValueError err
+        failed += 1
+    end
+    try
+        arrayWriter.appendRegexBytes(line, 1, 7)
+    catch ValueError err
+        failed += 1
+    end
+    try
+        arrayWriter.appendDecimal128Bytes(b"")
+    catch ValueError err
+        failed += 1
+    end
+    assert failed == 5
+    arrayWriter.appendRegexBytes(b"")
+    arrayWriter.appendRegexBytes(b"--^a$", 2, -1, "i")
+    arrayWriter.appendDecimal128Bytes(b"xx-0.25!", 2, 5)
+    bytes padding = b"0000000000000000"
+    bytes longValue = padding + padding + padding + padding + padding + padding + padding + padding + b"7"
+    arrayWriter.appendDecimal128Bytes(longValue)
+    auto output = arrayWriter.build()
+    arrayWriter.close()
+    assert output.size() == 4
+    auto blank, noOptions = output.requireField("0").asRegex()
+    assert blank == "" and noOptions == ""
+    auto pattern, options = output.requireField("1").asRegex()
+    assert pattern == "^a$" and options == "i"
+    assert output.requireField("2").asDecimal128() == "-0.25"
+    assert output.requireField("3").asDecimal128() == "7"
+    output.close()
+    doc.close()
+    println("MongoDB bounded regex and decimal input ok")
+end

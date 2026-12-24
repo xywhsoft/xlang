@@ -65,6 +65,9 @@ def signature(attributes, inputs, result):
     if '@c_outputs(1,2)' in attributes and result == '(c_uint,c_uint)':
         params.extend(['unsigned int*', 'unsigned int*'])
         result = ''
+    if '@c_outputs(1,2)' in attributes and result == '(point,c_uint)':
+        params.extend(['void**', 'unsigned int*'])
+        result = ''
     if '@c_outputs(1,2,3)' in attributes and result == '(point,c_uint,c_uint)':
         params.extend(['void**', 'unsigned int*', 'unsigned int*'])
         result = ''
@@ -639,6 +642,17 @@ def main():
         if not required <= set(re.findall(r'\bbson_\w+', symbols.decode('utf-8', 'replace'))):
             raise ValueError('Missing bounded BSON or platform JSON constructor')
         report['descriptorReaderImports'] = sorted(required)
+    field_spans = {'xl_bson_fields_first_case', 'xl_bson_find_span', 'xl_bson_dup_utf8',
+                   'xl_bson_decimal_span', 'xl_bson_regex_span'}
+    if field_spans & checked:
+        required = {'bson_iter_init_find_case', 'bson_iter_find_w_len', 'bson_iter_dup_utf8',
+                    'bson_decimal128_from_string_w_len', 'bson_append_regex_w_len',
+                    'bson_array_builder_append_regex_w_len'}
+        if not field_spans <= checked or not required <= names:
+            raise ValueError('Incomplete BSON field range API')
+        if not required <= set(re.findall(r'\bbson_\w+', symbols.decode('utf-8', 'replace'))):
+            raise ValueError('Missing explicit-length BSON field imports')
+        report['fieldRangeImports'] = sorted(required)
     if 'xl_json_reader_next' in checked:
         required = {'bson_json_' + suffix for suffix in (
             'reader_new reader_new_from_file reader_read reader_destroy data_reader_new data_reader_ingest').split()}

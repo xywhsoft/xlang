@@ -121,6 +121,8 @@ void *xl_bson_id_read(bson_iter_t *iter);
 void xl_bson_id_overwrite(bson_iter_t *iter, void *id);
 
 bool xl_bson_append_oid(bson_t *, const char *, const char *);
+int xl_bson_decimal_span(bson_t *, bson_array_builder_t *, const char *, xbytesview, int64_t, int64_t);
+int xl_bson_regex_span(bson_t *, bson_array_builder_t *, const char *, xbytesview, int64_t, int64_t, const char *);
 bool xl_bson_append_decimal(bson_t *, const char *, const char *);
 bool xl_bson_append_array(bson_t *, const char *, const bson_t *);
 bool xl_bson_append_dbpointer(bson_t *, const char *, const char *, const char *);
@@ -131,6 +133,9 @@ bool xl_bson_binary_chunk(void *, xbytesview);
 bool xl_bson_write_child(bson_t *, bson_array_builder_t *, const char *, bool, XlBsonVisitor, void *);
 int xl_bson_visit(const bson_t *, XlBsonVisitor, void *);
 bson_iter_t *xl_bson_fields(const bson_t *);
+bool xl_bson_fields_first_case(bson_iter_t *, const char *);
+int xl_bson_find_span(bson_iter_t *, xbytesview, int64_t, int64_t);
+void xl_bson_dup_utf8(const bson_iter_t *, void **, unsigned int *);
 void xl_bson_fields_destroy(bson_iter_t *);
 bool xl_bson_descend(bson_iter_t *, const char *);
 bson_iter_t *xl_bson_branch(bson_iter_t *, bool);

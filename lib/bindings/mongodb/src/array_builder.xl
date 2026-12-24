@@ -188,6 +188,15 @@ export class ArrayBuilder
         _appended(_pushBinary(self.checked(), c_uint(subtype), value))
     end
 
+    func appendDecimal128Bytes(bytes data, int offset=0, int length=-1)
+        _spanWritten(_decimalSpan(null, self.checked(), "", data, int64(offset), int64(length)))
+    end
+
+    func appendRegexBytes(bytes data, int offset=0, int length=-1, string options="")
+        _validate(options)
+        _spanWritten(_regexSpan(null, self.checked(), "", data, int64(offset), int64(length), options))
+    end
+
     func appendDecimal128(string value)
         _validate(value)
         _appended(_pushDecimal(self.checked(), value))

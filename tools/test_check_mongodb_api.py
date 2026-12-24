@@ -1,7 +1,20 @@
 """Distinguish direct xlang declarations, SDK imports and unconfirmed entries."""
 import unittest
 
-from check_mongodb_api import catalog_evidence, vector_inline_paths
+from check_mongodb_api import catalog_evidence, signature, vector_inline_paths
+
+
+class FieldRangesTest(unittest.TestCase):
+    def test_owned_utf8_copy(self):
+        self.assertEqual(signature('@c_const(0) @c_outputs(1,2)', '_Iter field', '(point,c_uint)'),
+                         'void (*)(const bson_iter_t*, void**, unsigned int*)')
+
+    def test_key_view_is_not_a_c_string(self):
+        inputs = '_Iter? fields, bytes data, int64 offset, int64 length'
+        self.assertEqual(signature('@c_bytes_view(1)', inputs, 'c_int'),
+                         'int (*)(bson_iter_t*, xbytesview, int64_t, int64_t)')
+        with self.assertRaises(ValueError):
+            signature('@c_bytes_view(0)', inputs, 'c_int')
 
 
 class CatalogTest(unittest.TestCase):

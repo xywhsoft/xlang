@@ -237,6 +237,11 @@ def main():
             cases.update({'test/error_labels.xl': 'MongoDB driver error label semantics ok',
                           'test/reply_labels.xl': 'MongoDB saved error reply label guards ok',
                           'examples/retry_review.xl': 'Check commit 1 retry transaction 1 review 1'})
+        if 'test/key_bytes.xl' in metadata['coverage']['tests']:
+            cases.update({'test/key_bytes.xl': 'MongoDB byte ranges and copied UTF-8 ok',
+                          'test/key_byte_errors.xl': 'MongoDB invalid field spans preserve cursor ok',
+                          'test/text_ranges.xl': 'MongoDB bounded regex and decimal input ok',
+                          'examples/scan_lot.xl': 'Lot 0042 price 12.50'})
         if 'test/bson_pipe.xl' in metadata['coverage']['tests']:
             cases.update({'test/bson_pipe.xl': 'MongoDB bounded BSON pipe ok',
                           'test/json_pipe.xl': 'MongoDB JSON pipe and errors ok',

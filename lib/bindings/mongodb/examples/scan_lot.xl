@@ -1,0 +1,26 @@
+import mongodb
+
+// Select the lot number from a scanner frame and read the price from a
+// fixed-width record. The price cannot absorb the next field's exponent.
+func main(...)
+    auto label = mongodb.Document()
+    label.appendString("bin", "A17")
+    label.appendString("lot", "0042")
+    bytes frame = b"\x01\x03lot\0"
+    auto item = label.findFieldBytes(frame, 2, int(frame[1]))
+    label.close()
+    if item == null then throw RuntimeError "Unknown label field" end
+    string lotText = item.asString()
+    bytes lot = item.copyUtf8()
+    item.close()
+
+    auto ticket = mongodb.Document()
+    ticket.appendBinary("lot", lot)
+    ticket.appendDecimal128Bytes("price", b"$12.50E2", 1, 5)
+    ticket.appendRegexBytes("accept", b"^00[0-9]+$;end", 0, 10)
+    auto rule, options = ticket.requireField("accept").asRegex()
+    assert ticket.requireField("lot").asBinary() == b"0042"
+    assert rule == "^00[0-9]+$" and options == ""
+    println("Lot", lotText, "price", ticket.requireField("price").asDecimal128())
+    ticket.close()
+end

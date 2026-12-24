@@ -496,6 +496,41 @@ static void test_validation_and_json(void)
     puts("MongoDB validation and JSON modes ok");
 }
 
+static void test_field_ranges(void)
+{
+    bson_t *doc = bson_new();
+    assert(bson_append_utf8(doc, "A", 1, "a\0b", 3));
+    assert(bson_append_utf8(doc, "b", 1, "", 0));
+    assert(bson_append_int32(doc, "", 0, 27));
+    bson_iter_t *cursor = xl_bson_fields(doc);
+    bson_destroy(doc);
+    assert(cursor && xl_bson_fields_first_case(cursor, "a"));
+    void *data = NULL;
+    unsigned int n = 0;
+    xl_bson_dup_utf8(cursor, &data, &n);
+    assert(data && n == 3);
+    const unsigned char frame[] = {0xff, 'b', 0, 'b'};
+    xbytesview input = {frame, sizeof frame};
+    assert(xl_bson_find_span(cursor, input, 1, INT64_MAX) < 0);
+    assert(xl_bson_find_span(cursor, input, INT64_MIN, 1) < 0);
+    assert(xl_bson_find_span(cursor, input, 1, 2) < 0);
+    assert(xl_bson_find_span(cursor, (xbytesview){NULL, 4}, 0, 4) < 0);
+    assert(!strcmp(bson_iter_key(cursor), "A"));
+    assert(xl_bson_find_span(cursor, input, 1, 1) == 1);
+    void *empty = NULL;
+    xl_bson_dup_utf8(cursor, &empty, &n);
+    assert(empty && !n);
+    assert(xl_bson_find_span(cursor, (xbytesview){0}, 0, -1) == 1);
+    void *invalid = data;
+    n = 7;
+    xl_bson_dup_utf8(cursor, &invalid, &n);
+    assert(!invalid && !n);
+    xl_bson_fields_destroy(cursor);
+    assert(!memcmp(data, "a\0b\0", 4) && !*(char *)empty);
+    xl_mongo_free(data);
+    xl_mongo_free(empty);
+}
+
 static void test_field_branches(void)
 {
     const char input[] = "{\"jobs\":[{}, {\"id\":213,\"tag\":\"red\"}]}";
@@ -974,6 +1009,7 @@ int mongo_test_ownership(void)
     test_field_visits();
     test_object_ids();
     test_validation_and_json();
+    test_field_ranges();
     test_field_branches();
     test_field_edits();
     test_json_streams();

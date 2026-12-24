@@ -80,6 +80,8 @@ extern "bson_append_code_with_scope" @header("mongodb_binding_abi.h") @no_raise 
 extern "bson_append_undefined" @header("mongodb_binding_abi.h") @no_raise func _addUndefined(_Bson doc, string key, c_int length) as bool
 extern "xl_bson_append_symbol" @header("mongodb_binding_abi.h") @no_raise @c_span(2,"const char*","size_t") func _addSymbol(_Bson doc, string key, string value) as bool
 extern "xl_bson_append_dbpointer" @header("mongodb_binding_abi.h") @no_raise func _addPointer(_Bson doc, string key, string collection, string oid) as bool
+extern "xl_bson_decimal_span" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(3) func _decimalSpan(_Bson? doc, _ArrayNative? array, string key, bytes data, int64 offset, int64 length) as c_int
+extern "xl_bson_regex_span" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(3) func _regexSpan(_Bson? doc, _ArrayNative? array, string key, bytes data, int64 offset, int64 length, string options) as c_int
 extern "bson_append_regex" @header("mongodb_binding_abi.h") @no_raise func _addRegex(_Bson doc, string key, c_int length, string value, string extra) as bool
 extern "bson_append_document" @header("mongodb_binding_abi.h") @no_raise @c_const(3) func _addDoc(_Bson doc, string key, c_int length, _Bson value) as bool
 extern "xl_bson_append_utf8" @header("mongodb_binding_abi.h") @no_raise @c_span(2,"const char*","size_t") func _addString(_Bson doc, string key, string value) as bool
@@ -108,6 +110,9 @@ export typedef FieldVisitor = func(Fields) as bool
 extern "xl_bson_visit" @header("mongodb_binding_abi.h") @c_const(0) @c_sync_callback(1,-1,-1,"first","mongodb_binding_abi.h") func _visit(_Bson doc, _BsonVisitor callback) as c_int
 extern "xl_bson_fields" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _fields(_Bson doc) as _Iter?
 extern "xl_bson_fields_destroy" @header("mongodb_binding_abi.h") @no_raise func _dropFields(_Iter? fields)
+extern "xl_bson_fields_first_case" @header("mongodb_binding_abi.h") @no_raise func _firstKeyCase(_Iter fields, string key) as bool
+extern "xl_bson_find_span" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(1) func _findSpan(_Iter? fields, bytes buffer, int64 offset, int64 length) as c_int
+extern "xl_bson_dup_utf8" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_outputs(1,2) func _duplicateText(_Iter fields) as (point,c_uint)
 extern "bson_iter_find" @header("mongodb_binding_abi.h") @no_raise func _findKey(_Iter fields, string key) as bool
 extern "bson_iter_find_case" @header("mongodb_binding_abi.h") @no_raise func _findKeyCase(_Iter fields, string key) as bool
 extern "bson_iter_key_len" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _keyBytes(_Iter fields) as c_uint
@@ -138,6 +143,12 @@ extern "xl_bson_nested" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @
 
 func _appended(bool ok)
     if not ok then throw ValueError "Invalid or oversized BSON element" end
+end
+
+func _spanWritten(c_int status)
+    if status == -1 then throw ValueError "Invalid BSON text range or field value" end
+    if status == -2 then throw RuntimeError "Cannot allocate BSON text buffer" end
+    _appended(status == 1)
 end
 
 export typedef BinaryWriter = func(BinarySink)
@@ -407,8 +418,15 @@ export class Document
 
     // Literal keys may contain dots. Dotted traversal is opt-in.
     func findField(string key, bool ignoreCase=false) as Fields?
+        if ignoreCase then return Fields._findFirstCase(self, key) end
         auto cursor = self.fields()
-        if cursor.nextKey(key, ignoreCase) then return cursor end
+        if cursor.nextKey(key) then return cursor end
+        return null
+    end
+
+    func findFieldBytes(bytes buffer, int offset=0, int length=-1) as Fields?
+        auto cursor = self.fields()
+        if cursor.nextKeyBytes(buffer, offset, length) then return cursor end
         return null
     end
 
@@ -597,6 +615,17 @@ export class Document
         _appended(_addOid(self.checked(), key, value))
     end
 
+    func appendDecimal128Bytes(string key, bytes data, int offset=0, int length=-1)
+        _validate(key)
+        _spanWritten(_decimalSpan(self.checked(), null, key, data, int64(offset), int64(length)))
+    end
+
+    func appendRegexBytes(string key, bytes data, int offset=0, int length=-1, string options="")
+        _validate(key)
+        _validate(options)
+        _spanWritten(_regexSpan(self.checked(), null, key, data, int64(offset), int64(length), options))
+    end
+
     func appendDecimal128(string key, string value)
         _validate(key)
         _validate(value)
@@ -684,6 +713,26 @@ export class Fields
         auto fields = self.movable()
         if self.done then return false end
         self.valid = _advance(fields)
+        self.done = not self.valid
+        return self.valid
+    end
+
+    static func _findFirstCase(Document doc, string key) as Fields?
+        auto cursor = Fields(doc)
+        _validate(key)
+        if not _firstKeyCase(cursor.checked(), key) then return null end
+        cursor.valid = true
+        return cursor
+    end
+
+    // The selected bytes must form a complete UTF-8 key. An invalid span
+    // does not invalidate the current field or consume the next one.
+    func nextKeyBytes(bytes buffer, int offset=0, int length=-1) as bool
+        _Iter? fields = self.movable()
+        if self.done then fields = null end
+        auto found = _findSpan(fields, buffer, int64(offset), int64(length))
+        if found < 0 then throw ValueError "Invalid BSON key byte range or UTF-8" end
+        self.valid = found != 0
         self.done = not self.valid
         return self.valid
     end
@@ -865,6 +914,12 @@ export class Fields
 
     func asTimestamp() as (c_uint,c_uint)
         return _timestamp(self.require(BSON_TYPE_TIMESTAMP))
+    end
+
+    func copyUtf8() as bytes
+        auto copied, size = _duplicateText(self.require(BSON_TYPE_UTF8))
+        if copied == null then throw RuntimeError "Cannot duplicate BSON UTF-8 field" end
+        return cbytes.take(copied, int(size), _free)
     end
 
     func asString() as string

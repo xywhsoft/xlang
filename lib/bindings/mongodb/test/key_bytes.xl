@@ -1,0 +1,38 @@
+import mongodb
+
+func main(...)
+    auto doc = mongodb.Document()
+    doc.appendString("", "")
+    doc.appendString("件号X", "skip")
+    doc.appendString("件号", "盒\0子")
+    doc.appendString("件号", "箱")
+    doc.appendString("Sku", "A17")
+    doc.appendString("SKU", "B03")
+    auto fields = doc.fields()
+    assert fields.nextKeyBytes(b"") and fields.copyUtf8() == b""
+    bytes frame = b"\xff" + string.bytes("件号") + b"\0tail"
+    assert fields.nextKeyBytes(frame, 1, 6)
+    bytes label = fields.copyUtf8()
+    auto branch = fields.fork()
+    assert branch.nextKeyBytes(string.bytes(">件号"), 1)
+    assert branch.copyUtf8() == string.bytes("箱")
+    assert not branch.nextKeyBytes(frame, 1, 6)
+    assert not branch.nextKeyBytes(b"SKU")
+    branch.close()
+    auto item = doc.findFieldBytes(frame, 1, 6)
+    if item == null then throw RuntimeError "Missing selected field" end
+    assert item.asString() == "盒\0子"
+    assert doc.findFieldBytes(string.bytes("件")) == null
+    auto folded = doc.findField("sKu", true)
+    if folded == null then throw RuntimeError "Missing case-insensitive match" end
+    doc.close()
+    assert folded.asString() == "A17"
+    assert folded.nextKey("sku", true) and folded.asString() == "B03"
+    assert not folded.nextKey("sku", true)
+    folded.close()
+    assert item.nextKeyBytes(frame, 1, 6) and item.asString() == "箱"
+    item.close()
+    fields.close()
+    assert label == string.bytes("盒\0子")
+    println("MongoDB byte ranges and copied UTF-8 ok")
+end

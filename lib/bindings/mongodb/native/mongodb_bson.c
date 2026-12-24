@@ -358,6 +358,55 @@ API bool xl_bson_append_oid(bson_t *doc, const char *key, const char *text)
     return bson_append_oid(doc, key, -1, &oid);
 }
 
+// Only the selected bytes need to be UTF-8. A zero inside the span
+// would terminate the SDK's key comparison or decimal parser early.
+static int text_span(xbytesview buffer, int64_t offset, int64_t length, const char **text)
+{
+    if ((buffer.Size && !buffer.Data) || offset < 0 || (uint64_t)offset > buffer.Size || length < -1)
+        return -1;
+    size_t available = buffer.Size - (size_t)offset;
+    if (length >= 0 && (uint64_t)length > available) return -1;
+    size_t size = length == -1 ? available : (size_t)length;
+    if (size > INT_MAX) return -1;
+    const char *start = size ? (const char *)buffer.Data + offset : "";
+    if (memchr(start, 0, size) || !bson_utf8_validate(start, size, false)) return -1;
+    *text = start;
+    return (int)size;
+}
+
+API int xl_bson_decimal_span(bson_t *doc, bson_array_builder_t *array, const char *key,
+                             xbytesview buffer, int64_t offset, int64_t length)
+{
+    if ((doc != NULL) == (array != NULL) || (doc && !key)) return -1;
+    const char *start;
+    int size = text_span(buffer, offset, length, &start);
+    if (size <= 0) return -1;
+    // The pinned parser still examines the next character and scans
+    // exponents and special values as C strings. Isolate the requested span.
+    char local[128];
+    char *text = (size_t)size < sizeof local ? local : malloc((size_t)size + 1);
+    if (!text) return -2;
+    memcpy(text, start, (size_t)size);
+    text[size] = '\0';
+    bson_decimal128_t value;
+    bool parsed = bson_decimal128_from_string_w_len(text, size, &value);
+    if (text != local) free(text);
+    if (!parsed) return -1;
+    return doc ? bson_append_decimal128(doc, key, -1, &value)
+               : bson_array_builder_append_decimal128(array, &value);
+}
+
+API int xl_bson_regex_span(bson_t *doc, bson_array_builder_t *array, const char *key,
+                           xbytesview buffer, int64_t offset, int64_t length, const char *options)
+{
+    if ((doc != NULL) == (array != NULL) || (doc && !key)) return -1;
+    const char *start;
+    int size = text_span(buffer, offset, length, &start);
+    if (size < 0) return -1;
+    return doc ? bson_append_regex_w_len(doc, key, -1, start, size, options)
+               : bson_array_builder_append_regex_w_len(array, start, size, options);
+}
+
 API bool xl_bson_append_decimal(bson_t *doc, const char *key, const char *value)
 {
     bson_decimal128_t decimal;
@@ -571,6 +620,29 @@ API bson_iter_t *xl_bson_fields(const bson_t *doc)
         return NULL;
     }
     return &fields->iterator;
+}
+
+// Called on a fresh, owned Fields cursor. Never cast a visitor's borrowed
+// bson_iter_t to Fields. All subsequent searches advance from this hit.
+API bool xl_bson_fields_first_case(bson_iter_t *iter, const char *key)
+{
+    if (!iter || !key) return false;
+    return bson_iter_init_find_case(iter, ((Fields *)iter)->snapshot, key);
+}
+
+API int xl_bson_find_span(bson_iter_t *iter, xbytesview buffer, int64_t offset, int64_t length)
+{
+    const char *key;
+    int size = text_span(buffer, offset, length, &key);
+    if (size < 0) return -1;
+    return iter && bson_iter_find_w_len(iter, key, size) ? 1 : 0;
+}
+
+API void xl_bson_dup_utf8(const bson_iter_t *iter, void **data, unsigned int *length)
+{
+    if (data) *data = NULL;
+    if (length) *length = 0;
+    if (iter && data && length) *data = bson_iter_dup_utf8(iter, length);
 }
 
 API void xl_bson_fields_destroy(bson_iter_t *iter)

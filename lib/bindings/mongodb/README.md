@@ -5,6 +5,29 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 扫码后从字节记录中取字段
+
+[扫描批号](examples/scan_lot.xl)从扫码帧中取出字段名，查找批号 `0042`，再从
+定宽价签中取出 `12.50` 和筛选表达式。价签后面的 `E2` 属于下一个字段，
+不会成为价格的指数。这个范例可离线运行。
+
+- `doc.findFieldBytes(buffer, offset=0, length=-1)` 在文档副本中查找完整键名。
+  成功时返回已定位的 `Fields`，查不到返回空值。`fields.nextKeyBytes(...)`
+  从下一个字段继续，可逐项处理重名字段。键中有点号时按字面值匹配。
+  不区分大小写的字符串查找仍用 `doc.findField(key, true)`。
+- `fields.copyUtf8()` 取得字符串字段的字节副本。长度包含内容中的零字节，
+  不含末尾的 C 终止符。游标和原文档关闭后仍可使用。非字符串字段抛出
+  `ValueError`。
+- 文档支持 `appendDecimal128Bytes(key, data, offset=0, length=-1)` 和
+  `appendRegexBytes(key, data, offset=0, length=-1, options="")`。
+  在 `ArrayBuilder` 上省略第一个键名参数。数字交给驱动的 Decimal128 解析器，
+  先拷贝选中范围并补终止符，避免解析器继续读后续的指数或其他内容。
+  正则选项由驱动排序。失败的输入不占用数组位置。
+
+偏移从零开始，长度以字节为单位，`-1` 代表读到末尾。选中的键、数字和正则
+必须是完整 UTF-8，不允许内嵌零字节。范围外的内容可以是二进制数据。
+越界、截断字符或无法解析的数字抛出 `ValueError`。无效范围不会移动游标。
+
 ## 按错误标签分流
 
 [交接复核](examples/retry_review.xl)离线读取三份操作结果，区分需要核对提交、

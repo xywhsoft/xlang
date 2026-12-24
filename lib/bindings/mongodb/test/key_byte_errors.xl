@@ -1,0 +1,51 @@
+import mongodb
+
+func reject(mongodb.Fields fields, bytes buffer, int start, int size)
+    bool invalid = false
+    try
+        fields.nextKeyBytes(buffer, start, size)
+    catch ValueError err
+        invalid = true
+    end
+    assert invalid
+end
+
+func main(...)
+    auto doc = mongodb.Document()
+    doc.appendInt32("qty", 17)
+    doc.appendString("", "empty")
+    doc.appendString("bin", "A17")
+    auto current = doc.fields()
+    assert current.next()
+    reject(current, b"qty", -1, 1)
+    reject(current, b"qty", 4, 0)
+    reject(current, b"qty", 1, -2)
+    reject(current, b"qty", 1, 3)
+    reject(current, b"qty", 1, 4294967297)
+    reject(current, b"qty", 4294967296, 1)
+    reject(current, b"q\0y", 0, 3)
+    reject(current, string.bytes("件号"), 1, 3)
+    reject(current, string.bytes("件号"), 0, 5)
+    assert current.asInt32() == 17
+    bool wrong = false
+    try
+        current.copyUtf8()
+    catch ValueError err
+        wrong = true
+    end
+    assert wrong and current.nextKeyBytes(b"xxx", 3, 0)
+    assert current.asString() == "empty"
+    assert current.nextKeyBytes(b"bin\0", 0, 3)
+    assert not current.nextKeyBytes(b"bin")
+    reject(current, b"\0", 0, -1)
+    current.close()
+    bool closed = false
+    try
+        current.nextKeyBytes(b"bin")
+    catch RuntimeError err
+        closed = true
+    end
+    assert closed and doc.findField("absent", true) == null
+    doc.close()
+    println("MongoDB invalid field spans preserve cursor ok")
+end
