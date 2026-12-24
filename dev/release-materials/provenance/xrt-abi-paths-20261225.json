@@ -1,0 +1,294 @@
+{
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "xlang": "8d81f75e6a5d90d61a78ca29055809c4a70f3150",
+  "sourceSha256": {
+    "dev/extlibs/xrt-integration/declarations.json": "792933b5f0479a14bfe0c0fd6343fe4f06c69581c5bccd0b700306c3a008e128",
+    "dev/extlibs/xrt-integration/upstream.json": "a98730673a25f7009c0bc508e02a573a69190271122b8d32b4a21adbe40b140d",
+    "dev/extlibs/portable.lock.json": "4dc051016405b7dea4047a67bd2ef82ae223d88b1f03c700c295be066fafb7de",
+    "tools/check_xrt_kit_abi.py": "dcc96a0be19ca06fb5d49a62d2f4718e4300be898597aa689b3012f4853ae573",
+    "tools/check_xrt_surfaces.py": "3cdb5b01b40d3c84b96d31cd585c501a0b2567a21b173c520639edaa17649d69",
+    "tools/xrt_declaration_probe.py": "5082121ed665bde8514f43ec4fb7b23975bbeefdc78763b1c08c00e4ac21a7cc",
+    "tools/xrt_constant_runs.py": "a356f16ec200d8853856d5af7c9a06ed77cb0727e078a4a995917ed2ba182a0d",
+    "tools/xrt_language_constants.py": "4c09d4c62323431d29243ed472bf4b64b5640af15fcbed4db388ee0b200b09d0",
+    "tools/stage_xrt_distribution.py": "1a90311fcf5292962276d79ad322574903d488d4234ef8d07197ab8595c5bc64"
+  },
+  "windows": {
+    "compiler": "gcc (GCC) 15.2.0",
+    "target": "x86_64-w64-mingw32",
+    "toolchain": {
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "15c9bb91f1357d788da331f7a81f1a6e895b3ea07abe258005c1cf41b9678b0b"
+    },
+    "kitSha256": "99cf1fa58bf7675399777f44ee014356dbe0e9ea7b37ad6e0fd1342ad1ca9473",
+    "runtimeSha256": "6b63aaa7621c0b3bed64e0bdcc09491e90455b99fd5fb50764906ee1656a883b",
+    "checked": {
+      "aliases": 160,
+      "callbackFields": 87,
+      "callbacks": 117,
+      "enumerators": 2347,
+      "fields": 5225,
+      "functions": 3334,
+      "inline": 42,
+      "macros": 696,
+      "records": 1168
+    },
+    "providerFunctions": 3289,
+    "surface": {
+      "declared": 3334,
+      "equivalent": 9,
+      "paths": 3278,
+      "resident": 43,
+      "shared": 4,
+      "untraced": 0
+    },
+    "languageConstants": {
+      "functionMacros": 3,
+      "matched": 3040,
+      "missing": 0,
+      "otherExports": 271
+    },
+    "packages": {
+      "xacme": {
+        "declared": 43,
+        "paths": 0,
+        "shared": 0,
+        "equivalent": 0,
+        "resident": 43,
+        "fields": 49,
+        "constants": 38
+      },
+      "xcron": {
+        "declared": 16,
+        "paths": 16,
+        "shared": 0,
+        "equivalent": 0,
+        "resident": 0,
+        "fields": 14,
+        "constants": 39
+      },
+      "xhttp": {
+        "declared": 719,
+        "paths": 719,
+        "shared": 0,
+        "equivalent": 0,
+        "resident": 0,
+        "fields": 516,
+        "constants": 419
+      },
+      "xhttp-client": {
+        "declared": 87,
+        "paths": 87,
+        "shared": 0,
+        "equivalent": 0,
+        "resident": 0,
+        "fields": 145,
+        "constants": 128
+      },
+      "xhttp-policy": {
+        "declared": 135,
+        "paths": 135,
+        "shared": 0,
+        "equivalent": 0,
+        "resident": 0,
+        "fields": 206,
+        "constants": 255
+      },
+      "xhttp-server": {
+        "declared": 141,
+        "paths": 133,
+        "shared": 0,
+        "equivalent": 8,
+        "resident": 0,
+        "fields": 111,
+        "constants": 118
+      },
+      "ximap": {
+        "declared": 101,
+        "paths": 101,
+        "shared": 0,
+        "equivalent": 0,
+        "resident": 0,
+        "fields": 117,
+        "constants": 84
+      },
+      "xjwt": {
+        "declared": 24,
+        "paths": 24,
+        "shared": 0,
+        "equivalent": 0,
+        "resident": 0,
+        "fields": 12,
+        "constants": 22
+      },
+      "xllm": {
+        "declared": 72,
+        "paths": 72,
+        "shared": 0,
+        "equivalent": 0,
+        "resident": 0,
+        "fields": 244,
+        "constants": 109
+      },
+      "xllm-session": {
+        "declared": 100,
+        "paths": 98,
+        "shared": 2,
+        "equivalent": 0,
+        "resident": 0,
+        "fields": 140,
+        "constants": 71
+      },
+      "xmail": {
+        "declared": 89,
+        "paths": 89,
+        "shared": 0,
+        "equivalent": 0,
+        "resident": 0,
+        "fields": 145,
+        "constants": 74
+      },
+      "xmqtt": {
+        "declared": 228,
+        "paths": 227,
+        "shared": 0,
+        "equivalent": 1,
+        "resident": 0,
+        "fields": 632,
+        "constants": 305
+      },
+      "xoauth2": {
+        "declared": 27,
+        "paths": 27,
+        "shared": 0,
+        "equivalent": 0,
+        "resident": 0,
+        "fields": 32,
+        "constants": 14
+      },
+      "xpop3": {
+        "declared": 47,
+        "paths": 47,
+        "shared": 0,
+        "equivalent": 0,
+        "resident": 0,
+        "fields": 23,
+        "constants": 27
+      },
+      "xredis": {
+        "declared": 215,
+        "paths": 215,
+        "shared": 0,
+        "equivalent": 0,
+        "resident": 0,
+        "fields": 568,
+        "constants": 297
+      },
+      "xrpc": {
+        "declared": 63,
+        "paths": 63,
+        "shared": 0,
+        "equivalent": 0,
+        "resident": 0,
+        "fields": 170,
+        "constants": 108
+      },
+      "xrudp": {
+        "declared": 220,
+        "paths": 220,
+        "shared": 0,
+        "equivalent": 0,
+        "resident": 0,
+        "fields": 504,
+        "constants": 177
+      },
+      "xsmtp": {
+        "declared": 43,
+        "paths": 43,
+        "shared": 0,
+        "equivalent": 0,
+        "resident": 0,
+        "fields": 31,
+        "constants": 28
+      },
+      "xssh": {
+        "declared": 586,
+        "paths": 586,
+        "shared": 0,
+        "equivalent": 0,
+        "resident": 0,
+        "fields": 669,
+        "constants": 451
+      },
+      "xtp": {
+        "declared": 42,
+        "paths": 42,
+        "shared": 0,
+        "equivalent": 0,
+        "resident": 0,
+        "fields": 212,
+        "constants": 72
+      },
+      "xwork": {
+        "declared": 199,
+        "paths": 199,
+        "shared": 0,
+        "equivalent": 0,
+        "resident": 0,
+        "fields": 624,
+        "constants": 150
+      },
+      "xws": {
+        "declared": 68,
+        "paths": 66,
+        "shared": 2,
+        "equivalent": 0,
+        "resident": 0,
+        "fields": 30,
+        "constants": 29
+      },
+      "xws-client": {
+        "declared": 17,
+        "paths": 17,
+        "shared": 0,
+        "equivalent": 0,
+        "resident": 0,
+        "fields": 9,
+        "constants": 2
+      },
+      "xws-group": {
+        "declared": 38,
+        "paths": 38,
+        "shared": 0,
+        "equivalent": 0,
+        "resident": 0,
+        "fields": 3,
+        "constants": 11
+      },
+      "xws-server": {
+        "declared": 14,
+        "paths": 14,
+        "shared": 0,
+        "equivalent": 0,
+        "resident": 0,
+        "fields": 19,
+        "constants": 12
+      }
+    }
+  },
+  "scope": "Windows x64 isolated native kit. GCC declarations and static paths, provider symbols in 24 dynamic libraries and 24 static archives, XACME resident. Each matched constant checked by JIT and standalone AOT. Does not establish function execution, performance, Linux results or release status.",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "constants339/assembled1/kit/report.json": "99cf1fa58bf7675399777f44ee014356dbe0e9ea7b37ad6e0fd1342ad1ca9473",
+    "constants339/assembled1/abi.json": "69ed944b25755179440314e7e39750a5c1feb11a5563be8ab66fb3880e4b86c5",
+    "constants339/assembled1/paths.json": "62b87a499f85a9171bbd57a39993749680dbd8de10721221403d89858c2a70a6",
+    "constants339/assembled1/abi.log": "49d4f2eb6c47cd0e8794cbaa06b675b0390779d83ddb08ea5910d9fe31054a8d",
+    "constants339/assembled1/paths.log": "20ad32480b04148df86b024a3dea766a0aa92ec4920b388fe7eab46ae27b718b",
+    "constants339/assembled1/kit.log": "015309ee2438072bed586de030502b3912f454cf95986df5c4c68cc4d9c936c5",
+    "constants339/assemble.py": "8df356425b24a13fbcd7976192c3f506f02bde68b7ef09336b5428921c1a32e2",
+    "constants339/assembled1.log": "2d93eb02487d6652d290e80aefeba994cffb6f6967760c0d1bc6e712fea02520"
+  }
+}

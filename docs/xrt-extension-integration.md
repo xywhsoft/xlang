@@ -5244,3 +5244,9 @@ XHTTP-Client 的首次试验在计时区内比较场景名称，引入了每批 
 - XWORK 新增 [输出预览](../lib/bindings/xwork/examples/preview_streams.xl)和[进程限额](../lib/bindings/xwork/examples/process_limits.xl)，覆盖 199 个函数。调整可选文件检查的错误清理时机，实测在临时目录中创建新文件和按原 CRLF 覆盖文件。新结构 `ReadRecovery` 的字符串借用周期还需单独适配。
 
 [Windows x64 专项验收](../dev/release-materials/provenance/xrt-ai-upstream-20261225.json)记录 88 个工具测试、84 次 JIT、84 次独立运行、16 次共享模块调用及 8 次物理卸载。会话和工作包的运行使用加入三个公开前缀常量前的同版依赖，三个包均按最终清单重新构建，XLLM 的前缀常量另用源码、原生和共享模块复验。独立范例增至 846 个。此批尚待 Linux 复验。
+
+## 2026-12-25 Windows 25 包 ABI 与语言入口复核
+
+[逐包结果](../dev/release-materials/provenance/xrt-abi-paths-20261225.json)使用 xlang `8d81f75e6` 与 XRT `140bd179` 的独立候选目录。24 个扩展包核对了动态库导出和静态库符号，另有 XACME 内置实现。C 声明核对覆盖 3,334 个函数、5,225 个字段、117 个回调类型和 87 个回调字段。3,040 个常量逐值通过 JIT 和独立程序验证，另有 3 个函数式宏单独计数。
+
+按每个产品的声明分别统计，3,278 项可由调用或引用关系追踪到，9 项由等价实现提供，4 项跨包共用，43 项由内置实现提供。静态分析未发现缺口。这里统计的是声明和调用关系，实际执行范围、性能、Linux 复验和正式安装另记。
