@@ -5617,3 +5617,16 @@ python tools/check_xrt_desktop.py --runtime $runtime --out $desktopOut
 - 比对压缩包与带中文和空格的解压目录，共 1,933 个文件。解压后验证九个范例、两项补全和同时导入全部扩展的程序，确认静态链接 24 个包并使用内置 XACME。
 - 本机 IDE 包含 27 个可编辑范例和一个辅助文件。25 包各选一处调用，通过语言服务验证并由 IDE 打开、编译和运行。另在 IDE 中运行公共后缀回调和混合查询字段两个范例。
 - 离线手册含 16,109 条接口记录。浏览器断网运行，检查查询、接口到范例的跳转、复制、辅助源码、空结果和四种窗口宽度。
+
+## 2026-12-25 分开核对扩展清单和静态库清单
+
+[归档复核](../dev/release-materials/provenance/xrt-portable-index-20261225.json)覆盖 Linux 的 853 个程序候选目录，以及 Windows 的 854 和 855 个程序试用包。三个归档各有 25 份顶层包清单和 24 份静态变体清单。只计文件名会把静态变体再次算成扩展包。XACME 使用宿主内置实现。
+
+`tools/check_xrt_portable.py` 在 ZIP 和 tar 归档中逐项读取 `extlibs/` 和 `examples/`，重算候选目录摘要，再核对清单、平台和静动态文件散列。包名清单、变体路径、静态库内容或目标平台不匹配均会报错。命令行宿主、许可文件和实际运行结果另行验收。
+
+下面的 PowerShell 命令在仓库根目录运行。`$archive` 是压缩包路径，`$kitReport` 是相应构建目录的 `report.json`。使用 Linux 候选归档时，将前缀改为 `kit/runtime`，平台改为 `linux_x64`。
+
+```powershell
+$kit = Get-Content -Raw -LiteralPath $kitReport | ConvertFrom-Json
+python tools/check_xrt_portable.py --archive $archive --prefix xlang-xrt25-windows-x64-855 --platform win_x64 --runtime-sha256 $kit.runtimeSha256
+```

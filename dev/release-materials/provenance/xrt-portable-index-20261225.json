@@ -1,0 +1,54 @@
+{
+  "scope": "Read-only archive checks of extlibs/ and examples/ against the original kit runtimeSha256. No execution or verification of the command line host.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {
+    "tools/check_xrt_portable.py": "8f5163ec306015c7b2e64ccc9221850350cef3c480dc27097660a667ca13061a",
+    "tools/test_check_xrt_portable.py": "92e3cc24a7786bf1864923c81dd524b67cdcf0070ddfff409e34b62ef559f799"
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "archive377/tools2.log": "3aa97e2c6ea2ba94b29ead589b9184f5e228c84d0f692c2442a936456e9a11e3",
+    "linux371/package.tar.gz": "d0d1a6e2e8c7f0f4099d1e64972310f29dac164d3d958b336c7b61cb3607f457",
+    "linux371/package/kit/report.json": "3e1a173d377fc48f32859ecedec2e3ae321714f6107e84d7f3b87a1f7ecba103",
+    "desktop370/cli2/xlang-xrt25-windows-x64-854-r2.zip": "abaf77fd94be8ff8f4ad84fac9ececd8a54431c1857187abd48dc10d887eb02f",
+    "mail353/kit1/kit/report.json": "78cb5738729c69418f971f8675a39c12b819290a0716ee1c0b386acd4c2fb8bd",
+    "query375/trial1/xlang-xrt25-windows-x64-855.zip": "713004de29ec7611568bb8dbca861d4dbd739b88ebfdb2760ce20d844b186e47",
+    "query375/kit2/kit/report.json": "8123139ce3b2acefad902eb67fc3980bb44ad9319038951e4169ef68272f0963"
+  },
+  "checks": [
+    {
+      "programs": 853,
+      "archive": "linux371/package.tar.gz",
+      "kitReport": "linux371/package/kit/report.json",
+      "prefix": "kit/runtime",
+      "runtimeSha256": "09e083dcd77ae4954d1439199e0429806b39617c9ffe3d0ea19efb40248c1ebf",
+      "platform": "linux_x64",
+      "packages": 25,
+      "staticVariants": 24,
+      "files": 1881
+    },
+    {
+      "programs": 854,
+      "archive": "desktop370/cli2/xlang-xrt25-windows-x64-854-r2.zip",
+      "kitReport": "mail353/kit1/kit/report.json",
+      "prefix": "xlang-xrt25-windows-x64-854-r2",
+      "runtimeSha256": "04bce3e6722ba17439280c6203ec4f4928cfe64314b4fc5b723b9609d137cf7d",
+      "platform": "win_x64",
+      "packages": 25,
+      "staticVariants": 24,
+      "files": 1917
+    },
+    {
+      "programs": 855,
+      "archive": "query375/trial1/xlang-xrt25-windows-x64-855.zip",
+      "kitReport": "query375/kit2/kit/report.json",
+      "prefix": "xlang-xrt25-windows-x64-855",
+      "runtimeSha256": "7452f655038b4008447ad2092d0ddef59dca0e6847fc7d02ea874cf476a315db",
+      "platform": "win_x64",
+      "packages": 25,
+      "staticVariants": 24,
+      "files": 1918
+    }
+  ],
+  "toolTests": 218
+}
