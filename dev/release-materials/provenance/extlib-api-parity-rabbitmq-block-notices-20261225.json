@@ -1,0 +1,2860 @@
+{
+  "schema": 1,
+  "date": "2026-12-25",
+  "package": "rabbitmq",
+  "version": "2.19.0",
+  "status": "candidate",
+  "previousCandidate": "extlib-api-parity-rabbitmq-tcp-ownership-20261221.json",
+  "baseRevision": "a7be78bf92c8b6b519d12a88c686f521b175319a",
+  "linuxBuildInputsSha256NormalizedLF": {
+    "lib/bindings/rabbitmq/README.md": "0daa371346e6c44963b4d4304f8a54a3227e1f4c73e4a4fb225c1b6e380ffbf3",
+    "lib/bindings/rabbitmq/examples/arguments.xl": "817f18dedd09f1e609cfbe122bd88f96d495238fe1953e03542234b0ad7b7202",
+    "lib/bindings/rabbitmq/examples/channels.xl": "fd52907c04e8c3f4e7284be33f329dc15eea6eafe485d33995a99ef8da92a348",
+    "lib/bindings/rabbitmq/examples/check_broker.xl": "ff9794259c40217c4cb5f60f41c882cbfca3d1103fd5d8d245dd98ebc7746f7e",
+    "lib/bindings/rabbitmq/examples/consume.xl": "32d280637f67b4a262b0e18c3c426113b21d15a3ffa902db27fb0117cda17bf7",
+    "lib/bindings/rabbitmq/examples/decode_publish.xl": "95be36efb340c7c2eda40f990119d1b30b311442d4968b37b190094347075836",
+    "lib/bindings/rabbitmq/examples/dispatch_batch.xl": "9f93b47213ef966b7d751da35792840510e0bdc1d341465bcdf0491347491a2e",
+    "lib/bindings/rabbitmq/examples/header_batch.xl": "335ca595e34d7682a1abb646a5ba251e6461789f5b8ae55b73c670d291fc67e9",
+    "lib/bindings/rabbitmq/examples/message.xl": "10fa45426a64d6f3e7796e2d46d1776482ffe1a42aada53ab7831278156ff931",
+    "lib/bindings/rabbitmq/examples/pause_orders.xl": "a77f8403d694712490982071e108c10cbdba85360c15da613467930f7069e846",
+    "lib/bindings/rabbitmq/examples/properties.xl": "dcb8ea61263342d8d754526f62619a4f2e5f21211cf04717f153e6fa397d885f",
+    "lib/bindings/rabbitmq/examples/protocol_inbox.xl": "8e30e0c3e91330076a71c25e0dcdf0adafe2b851a5d3f9386bf0119cbfa1bf57",
+    "lib/bindings/rabbitmq/examples/publisher.xl": "57a18f01ae97f24efe782c89c4addd192d170a08a70c7d8a0f7271eece21b218",
+    "lib/bindings/rabbitmq/examples/queue_health.xl": "74a92f2035f78991bb4977b32eb129840409b3e78a5b4dffccd632eec9a99f71",
+    "lib/bindings/rabbitmq/examples/read_frames.xl": "673ba1526637e2afeb60d1273b742ed76e788ec80f5af55f53b967222462b5f1",
+    "lib/bindings/rabbitmq/examples/renew_worker.xl": "0ee6093d1f2ed83e3e794dd18b4fbe1ba37fb06ed079c4986c5f9e5702a5a3b4",
+    "lib/bindings/rabbitmq/examples/returns.xl": "00a978943f08947b77ef6648ed332290ed90dc07108ed97397c776f46d2ef095",
+    "lib/bindings/rabbitmq/examples/routing.xl": "a547d8b8098faf494d0ef9d993339e419483bd6e4225aa1a93dee8a22ba8fbd1",
+    "lib/bindings/rabbitmq/examples/tls.xl": "f9488df1c7be6df6027fe53533a19164457b8bba258413b5c934d6a400236275",
+    "lib/bindings/rabbitmq/examples/tls_preflight.xl": "9d796d814c7b2be443c25ffa4812226c1e565cb2ccb5e05432a2f1389ccc1ca3",
+    "lib/bindings/rabbitmq/examples/uri.xl": "d1f3a69a3c13caa3952781908cc996bd61e865323b288c077aa393f444f90a80",
+    "lib/bindings/rabbitmq/include/rabbitmq_binding_abi.h": "d91a969587ffec66744bee2cc6dc6e7e29342172093870a07c440eaca570f9db",
+    "lib/bindings/rabbitmq/include/rabbitmq_connection_abi.h": "6f59eb54aee0c3d49e1e1ec00b70376d79f6596e5d039479ab780beeafe2b220",
+    "lib/bindings/rabbitmq/include/rabbitmq_fields_abi.h": "2b929e1e31202a5b732e48c0f85bee3f1a00741a64ca31ec960b1f43f7f01fe9",
+    "lib/bindings/rabbitmq/include/rabbitmq_properties_abi.h": "bd07774e1592e4b8e44c9094d704054817fdaa9cf2a42cacbcdbc446c35d288b",
+    "lib/bindings/rabbitmq/include/rabbitmq_uri_abi.h": "92f0b669dce507d91d57a21b22b5e469167c854fe3a9a46e638069d2d484d0a5",
+    "lib/bindings/rabbitmq/include/rabbitmq_wire_abi.h": "b58e163f8930f31d51a15d3aa1eb39ae7e078dc9d7d237f663b5a26d52af603e",
+    "lib/bindings/rabbitmq/native/rabbitmq_binding.c": "d39a025e13dd5b7d65068d0cc12bf67ac8d4354ada17123b0672dc8d3d6ce654",
+    "lib/bindings/rabbitmq/native/rabbitmq_fields.c": "9536abe912e7fc5bd74e89a80ae96fbd1455eb561b6351297bb3de29e8772f73",
+    "lib/bindings/rabbitmq/native/rabbitmq_fields.h": "31ce28d4063a3fe56c1a903f3f4c184a48eb332c17bd74da97a742d81dba810f",
+    "lib/bindings/rabbitmq/native/rabbitmq_tls.c": "071acccc0c99a13a185f8cf295095463ec9a00303a0c224dee67403ff464390a",
+    "lib/bindings/rabbitmq/native/rabbitmq_tls.h": "d80b22d4fc2f3cd8613a4152137c13ab3e4646357d47b97c0d07506b34efccfe",
+    "lib/bindings/rabbitmq/native/rabbitmq_uri.c": "1cc96d5216b9bfc94b8903c53c2f3c24d57c61f817c27a4c88268a5f7499a232",
+    "lib/bindings/rabbitmq/native/rabbitmq_wire.c": "940408d9f7758126f6463c8a66776b82c2c573535993b6d19106d1b115402bb8",
+    "lib/bindings/rabbitmq/src/confirmations.xl": "fadf418816a5ba4bf911bc421f92751493371ebf736de4ce8e168f98985804fa",
+    "lib/bindings/rabbitmq/src/connection.xl": "a44e9b3882daccaffcdba79284690629fb3ab66766db54499f981f7e4f7b0bc3",
+    "lib/bindings/rabbitmq/src/consumer.xl": "9fd317381a780203757fb786d0f488c4b8d8f435d9fff6787822e1681811f87d",
+    "lib/bindings/rabbitmq/src/fields.xl": "c8b2a272fa299aeed5c4ca011174bfa2873b3cae30a0aba9554c79f57ea65cb3",
+    "lib/bindings/rabbitmq/src/frames.xl": "369b13344edf0232bad2e30f21909300165a82e1d73c4e57d01df3f05cc05823",
+    "lib/bindings/rabbitmq/src/properties.xl": "1627d1e8f0ed6f6e0d2131f68d617daa517426b28781eb7745cdb9a45f75bb70",
+    "lib/bindings/rabbitmq/src/protocol.xl": "a3cbb4982584c73695ee4999d0b50a744fa6e9cce23defdc302dca877645d408",
+    "lib/bindings/rabbitmq/src/rabbitmq.xl": "249b2cdb1a80efa62a0aa34ce7135b9f543d6bfb509a3bb4f614809e41c94b0d",
+    "lib/bindings/rabbitmq/src/returns.xl": "de7dd22339257197331c5dc1076fb96567994fc43d6d74a93f755ce2f03f0a58",
+    "lib/bindings/rabbitmq/src/status.xl": "4b767fe221a9bc121c52cf0ddbbb5df09e9c79f6bd53645e874329e54ab05b49",
+    "lib/bindings/rabbitmq/src/uri.xl": "bf6787e33760c37d85b4018faeaea62974b47cf5dfef5ea8d86eabdf6c65bfbe",
+    "lib/bindings/rabbitmq/src/wire.xl": "b99498a9d9a18f8bd67adcb5bc25e311778ff3fbde47bbd5c7d733d3fcd0b446",
+    "lib/bindings/rabbitmq/test/arguments.xl": "d9e3784b505a396747fcfa481efd86c9414fdcd6fe6019b7999c3a882a8aa0d4",
+    "lib/bindings/rabbitmq/test/block_notices.xl": "af3b8dfe183f728402a4c90a0d7f868ec5119d88819aa2cf3a33bd9d7c2f4fe5",
+    "lib/bindings/rabbitmq/test/channel_lifetime_native.c": "39c9ccffef510b7599e3bac38ebe737b2bf84b73f030c302373f1594608e9334",
+    "lib/bindings/rabbitmq/test/channels.xl": "396044f98651469e540195f83ffef5bfd7e9d4d649dc1065a74453e798acf64b",
+    "lib/bindings/rabbitmq/test/confirmations.xl": "e4dde434f115d6665a00ae38c9c6282f02aa974ca342b219f3ba6ddbf7d6eda6",
+    "lib/bindings/rabbitmq/test/connect_options.xl": "5ac76c663a22c76a88e767c6ba179dd0e9cac034045fe720cf564af343e1e00b",
+    "lib/bindings/rabbitmq/test/consumer_frames_native.c": "caa8aaf6bda83f5b04812ead93b658fdec5407c01f7b76faf44a0b485abc6745",
+    "lib/bindings/rabbitmq/test/consumers.xl": "c4c4137d15139869ed24bd19f0abf071bf57988d0754bde835a5be5da5d51ef9",
+    "lib/bindings/rabbitmq/test/failure_native.c": "77d630f446dca927550dae06ff43eaa70818e625210994978f81fecb6aaaa37e",
+    "lib/bindings/rabbitmq/test/field_codec_native.c": "dc16848c6d3e3b5df36d69fc402c5cb6a788ddbe8ac4d3c04f2a176b39217ade",
+    "lib/bindings/rabbitmq/test/fields.xl": "bb70a55bd7d0574a4470cc5fdeb5c1340f14399e1743dcee9c70e02a3f948805",
+    "lib/bindings/rabbitmq/test/flow.xl": "ba861cd34201003eada8a44824097b52e1fe662c7f677abc93dd9def6710bcc4",
+    "lib/bindings/rabbitmq/test/frame_errors.xl": "9ce9454dcc4d357bb3002d159d82df4c720dc54ada785900e289f73f1619a3cf",
+    "lib/bindings/rabbitmq/test/frames.xl": "bce8546c2b188d384bfbc7cbccf93246938d4e958bc7d85003477b46a40b7be1",
+    "lib/bindings/rabbitmq/test/handshake.xl": "0d9262e0a9f8f397bf166413f362be96399ab0fc8ece29e180949113885b6a9d",
+    "lib/bindings/rabbitmq/test/integration.xl": "c31a680fd76d2ad6ee210f99ed5c946a71792d3e901bf738a42d42695bdc5c38",
+    "lib/bindings/rabbitmq/test/message_properties_native.c": "03c7288d38c4e65a1ee4a68d1d96fc6caed9051dd790d68467bfcb03b2d90a6b",
+    "lib/bindings/rabbitmq/test/method_catalog.xl.in": "34491ff9fbf5b8328b6321d70fb158983fe3d68d05f12cbbd0407094a4a3062a",
+    "lib/bindings/rabbitmq/test/properties.xl": "dde7d5b136589c4b254f36758a7c6ff169ef9f5cf1726a99a4916f12e9a1590c",
+    "lib/bindings/rabbitmq/test/protocol_delivery.xl": "b25dbe2a5fc56aa3db22afe8dfa073d2779b5bd468f455efa2d4f02f46fb523f",
+    "lib/bindings/rabbitmq/test/protocol_envelope.xl": "5accdebbbcfe10c7db9b15a76e172ff7da926a10d748352b7e24f3d59124075c",
+    "lib/bindings/rabbitmq/test/protocol_errors.xl": "cc1ec83f715eb436cd65614075ae647c57893ff528eb072ee3f30bca2eab1fbe",
+    "lib/bindings/rabbitmq/test/publisher.xl": "383e3af24bc09f486dadd3926e5bbce769b8add6e1690d54975598f1d6c7b5ce",
+    "lib/bindings/rabbitmq/test/publisher_batch.xl": "83675adb0bd78b61629afbe5638b2be5c3ecea77090b52936996f788f43e5ece",
+    "lib/bindings/rabbitmq/test/publisher_events_native.c": "0bc4547d9f0b54b558ce1860252406b4c989623b24004719566b7c174c7bf613",
+    "lib/bindings/rabbitmq/test/recover.xl": "4f1c58ec59f51fb06a704220540afc5836cef95018e3a04f47c1eafb70c06fa0",
+    "lib/bindings/rabbitmq/test/returns.xl": "2af5895e7f618a3d55260b9732c2232715a95e3f0165f2d152b8d6364b28a822",
+    "lib/bindings/rabbitmq/test/status.xl": "c0fb337352818bcc6f52bfed11cbd9c27c00a99aab1bdb73c51a411e0835cbc2",
+    "lib/bindings/rabbitmq/test/table_reader.xl": "de74aff2a2d25d2ce6df06d3d71e24c97134887d4427b3b910de3b2515575aa1",
+    "lib/bindings/rabbitmq/test/tcp_native.c": "9cd2ec96099941c0f86cd3df48cb289db496317763e2a464a588ca0e685d2503",
+    "lib/bindings/rabbitmq/test/tcp_ownership.xl": "95cf54fcb5450375042e5893e240b0ecf9844ba7f84b1999f0cc6ed4919d8a1d",
+    "lib/bindings/rabbitmq/test/terminal_failure.xl": "89a593ffe851e08c260468b117e0e0deae3e26f94fd50d9f6801f3094be319e2",
+    "lib/bindings/rabbitmq/test/tls.xl": "c67e49bd63ae93c88b12076328e3b8004c1a28721660704b412cf5b4b9a4e8a1",
+    "lib/bindings/rabbitmq/test/tls_controls.xl": "4be2cf8956f79c93dd9788b04745c8602c9d84458034e7ca2430e9464c2800c6",
+    "lib/bindings/rabbitmq/test/tls_engine_native.c": "8b3f632ddec62bdb214461a2fe132207df8beba52f1d6c73aeeba8ccee7eb62f",
+    "lib/bindings/rabbitmq/test/tls_native.c": "ea04a34455477d0bc222a28355c72a1acedb6503b42607d16565d6272df8d69e",
+    "lib/bindings/rabbitmq/test/topology.xl": "8bdd479447b5e3d284de90a2d38c5a3af484a4a8bfc6e5fe53617573b12085be",
+    "lib/bindings/rabbitmq/test/transactions.xl": "ba9cd3c23462e6fa37db51ddba309ae7e89420812ddc002114c947a175bfc939",
+    "lib/bindings/rabbitmq/test/update_peer.py": "02895d0332bc727acc441c5793f9d20d016e3834cb25b33d55dd9646d7d7d3e2",
+    "lib/bindings/rabbitmq/test/update_secret.xl": "96ba165b453d5a9c6ccf091390d967c6761cea012b06bd4e0247bc6c9cd86059",
+    "lib/bindings/rabbitmq/test/uri.xl": "89b6aeb7d469695ffa8b9c7f9c279b54f805ad37ac26586bf80b62ef789eabf1",
+    "lib/bindings/rabbitmq/test/uri_native.c": "03ebe2b7d55ce1c0fca2dd51eb925da7f6cfc3bc4cedbb66b22f07e0bf5679d7",
+    "lib/bindings/rabbitmq/test/uri_tls.xl": "86870bc5030ac76eb9547945e64935cf915bc1081c90f6a719aba28603199b5a",
+    "lib/bindings/rabbitmq/test/wire.xl": "662840d26051a95e54287d37bfcf1ec49c1fe2f5070896962eb5a0cc49112bb3",
+    "lib/bindings/rabbitmq/test/wire_native.c": "8089be49db90c580a436ac638bc1a30b11b92a595298ad3f63a3ae9ec10d42c3",
+    "tools/check_native_extlib.py": "58f13db4f312d4ce70b1dc751a91a3de996fc6c5966273b2adf7f91e3bf31cc7",
+    "tools/check_rabbitmq_api.py": "54719eb31c4c7ae27a034506889c8177faa17249e3fc71cdbf2b7b198dbc3dfe",
+    "tools/rabbitmq_wire.py": "ef478bde87f0d29cfc01df03838a62c779dd862cf264b25fca806bae5b5387ef",
+    "tools/stage_service_extlib.py": "bc1f6e7a4a389a7cd5e564331fd01766f8281d8c82c6b06d78419f88981fde3b"
+  },
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  },
+  "pinnedDependencies": {
+    "rabbitmq-c": "0.18.1",
+    "sha256": "0779bd4f00175ff2f722f9dc43b542bea3bc606ed079e7099fa8a18627c2ddc9"
+  },
+  "inventory": {
+    "framing": {
+      "methods": 66,
+      "classes": 8,
+      "methodFields": 148,
+      "propertyFields": 14
+    },
+    "publicFunctionDeclarations": 114,
+    "namedCalls": 110,
+    "withoutDirectCall": [
+      "amqp_error_string",
+      "amqp_set_sockfd",
+      "amqp_ssl_socket_set_key_buffer",
+      "amqp_ssl_socket_set_verify"
+    ],
+    "basis": "Name comparison of Windows SDK catalog against C calls. Not an assertion of runtime or semantic completeness."
+  },
+  "qualification": {
+    "win_x64": {
+      "receipt": {
+        "package": "rabbitmq",
+        "platform": "win_x64",
+        "backend_version": "rabbitmq-c 0.18.1",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+          "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+          "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+        },
+        "manifest_sha256": "52594dc5dfccab08ac809b79cb21f4b5ddbd3cbb9fe90fd363d1e585ae0cef73",
+        "native_sha256": {
+          "libcrypto-4-x64.dll": "d34e6d1ae6fc1d6fd6e156de6458f3497edf90d44eed3f27b5a381d9714b2605",
+          "librabbitmq.4.dll": "54a83cf7df82be8015aa59003520f9a43fb6c6b30c4b19b74bdecf15b1d0acb4",
+          "libssl-4-x64.dll": "01118c3e42c9a57c8364488b52ceb1d70e55f6c70c6858caf0128f31ad7b20eb",
+          "xlang_rabbitmq.dll": "e11638d29bf4b205ab13e7e63173429c3639cd9cf3f540dd356f7d94e91d400d"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {
+          "test/channel_lifetime_native.c": "b791855e999662b605abe19c976ee3527040084d954c46086fe24776d58ae5a4",
+          "test/publisher_events_native.c": "bd8580af4aba68eafea4c2be1f3a7f1fb6e8b5ada1369db07e680f585de46f32",
+          "test/field_codec_native.c": "5d59bc26fbc85b4403178390b17c9ffab4490093ef47e6e881e5f1c57f6723c3",
+          "test/message_properties_native.c": "1b9146042b40920754c2e386876a6d108f05149262aa5dfef475cc8e52ac9c50",
+          "test/consumer_frames_native.c": "caa8aaf6bda83f5b04812ead93b658fdec5407c01f7b76faf44a0b485abc6745",
+          "test/tls_native.c": "aed182470483abb3f34ebe0652f70e35bccd7564909045957b2ef6ace59d346d",
+          "test/wire_native.c": "8089be49db90c580a436ac638bc1a30b11b92a595298ad3f63a3ae9ec10d42c3",
+          "test/update_peer.py": "02895d0332bc727acc441c5793f9d20d016e3834cb25b33d55dd9646d7d7d3e2",
+          "test/uri_native.c": "70c625a0418938b853540add200d4ffeddc4cccac03f43b906b71670fb1d70d8"
+        },
+        "source_sha256": {
+          "src/confirmations.xl": "fadf418816a5ba4bf911bc421f92751493371ebf736de4ce8e168f98985804fa",
+          "src/connection.xl": "a44e9b3882daccaffcdba79284690629fb3ab66766db54499f981f7e4f7b0bc3",
+          "src/consumer.xl": "cef9a89a85f6e689086b651533fe579af3dc5251eb7268cdb908178e7eab207a",
+          "src/fields.xl": "1e8ae491553b82bc74a710aff1b80d00ad5e73deb0aa42940523bf9de0be5784",
+          "src/frames.xl": "369b13344edf0232bad2e30f21909300165a82e1d73c4e57d01df3f05cc05823",
+          "src/properties.xl": "f74938131c7e3277b0a32f85e549059f2e01d3ff4784d33e51d58d3f79937d5e",
+          "src/protocol.xl": "a3cbb4982584c73695ee4999d0b50a744fa6e9cce23defdc302dca877645d408",
+          "src/rabbitmq.xl": "249b2cdb1a80efa62a0aa34ce7135b9f543d6bfb509a3bb4f614809e41c94b0d",
+          "src/returns.xl": "de65fe0d682fb4f5039bf3366c94f712db6361bebba52f40725e80ed89dc5260",
+          "src/status.xl": "4b767fe221a9bc121c52cf0ddbbb5df09e9c79f6bd53645e874329e54ab05b49",
+          "src/uri.xl": "78cb8a63839f8622c764f3c1daf52eae91499cd63a0c11dd088b6e1f160466f9",
+          "src/wire.xl": "b99498a9d9a18f8bd67adcb5bc25e311778ff3fbde47bbd5c7d733d3fcd0b446",
+          "src/wire_constants.xl": "576b4de663bc2d22f97d6f3c98161ff8b21de5ed17d663dde146b6d989121563",
+          "examples/message.xl": "eb6b785a277e4fff073102dac2a764d3b35a64fa65e6ecf000581b870df15cbf",
+          "test/integration.xl": "bae73e78776bb96c26cb4c64886a2bf93e3e96e8c2bae641fc08b43364ade7b1",
+          "examples/routing.xl": "ed528178c0cc409b62ff053f77ad5f8831f60d9f910724c34b1bec1ad70fb1a9",
+          "test/topology.xl": "7947ea17008beafabeb359fef58377182c1ddd0cd927a050fde991c85216f4b7",
+          "examples/channels.xl": "0dd83a2d7e6c3c23b138107d57820ac603d87bba583bf22895f7b3181299ec8c",
+          "test/channels.xl": "cd08222d950f2506db4cd009b2a3dd0c02c081f4e1f97cd508a1702dae8d65af",
+          "examples/publisher.xl": "0b21c2e0f994e324ecf3489048dd5b2bcae693ffbb640dba81771296eee0369a",
+          "test/publisher.xl": "19456d1991adfb94d6570948c99a9c6ecd6c5c93630ebd30e01d21d5abc3e89e",
+          "test/transactions.xl": "3ad29bce5594e927456e94507a8be7d30f6d10c263f6b88e87b4321323ba4897",
+          "examples/arguments.xl": "9ac8b176e1571cdf6fe9b8bf8f8a8efef686b845e7e3505dbd442e9b39d1f9d1",
+          "test/fields.xl": "15d4fa6dac5748c0962bb521de49ae9cfb7fdde9f9add676ebd8c994bbb5dc2b",
+          "test/arguments.xl": "2a737aa7bbf022a5c17a51861be3b1356dbd28ed392e075af52536d30cded822",
+          "examples/properties.xl": "b77675932a0aa6c0921f53326cfb23657d793388ee511072aba62b791695cfbf",
+          "test/properties.xl": "7c7dd3a5a1ddd49e2cbe2541a873e5c601ef210d410ba1ab900d2737bc293e3c",
+          "examples/consume.xl": "f5f4c88ddd858e53c37d4b04f60c55aaec159bea0bf538090e29f02cf1f2a0b7",
+          "test/consumers.xl": "5c7faf0ddf34f6a5ebf4210a14a31143d38bc2bf76d243ad83a19a450677292a",
+          "examples/returns.xl": "c990e77e52ef4ac1df5a9eff1464d2a4590746014541181fd83352c4f439fdfa",
+          "test/returns.xl": "34bcdc76fd342a047abba485c11a443e4d4c575a7858eeeb87ba0dd8885235bc",
+          "test/recover.xl": "e03a3cf664b3e82fd4f8406b5d26f5e85c0dbfde6a888b7867de391959b3df71",
+          "test/connect_options.xl": "5ac76c663a22c76a88e767c6ba179dd0e9cac034045fe720cf564af343e1e00b",
+          "examples/tls.xl": "fe24d6944e1ea080ce03a415ca2788dc2c29674e9a7af3cd772606613979f282",
+          "test/tls.xl": "bd27fbb7cacefb1460bf7fbb77fb9f8a4b13f36df614001189f221aaeb448134",
+          "examples/uri.xl": "82cfd2f1b4772b59541690dd3d8675d0085e7a7f35b2979f2b2cd37e9179035c",
+          "test/uri.xl": "2d9646f3654a2c1faff0e11a6b85a778c0aa4236769bee9e267673bde36c6074",
+          "examples/decode_publish.xl": "95be36efb340c7c2eda40f990119d1b30b311442d4968b37b190094347075836",
+          "test/method_catalog.xl": "47cec5b79b1fa1374d515cb2f7f1ed32099ce7393c89662a551c3320d0c56ec3",
+          "test/wire.xl": "662840d26051a95e54287d37bfcf1ec49c1fe2f5070896962eb5a0cc49112bb3",
+          "examples/read_frames.xl": "673ba1526637e2afeb60d1273b742ed76e788ec80f5af55f53b967222462b5f1",
+          "test/frames.xl": "bce8546c2b188d384bfbc7cbccf93246938d4e958bc7d85003477b46a40b7be1",
+          "test/frame_errors.xl": "9ce9454dcc4d357bb3002d159d82df4c720dc54ada785900e289f73f1619a3cf",
+          "examples/protocol_inbox.xl": "8e30e0c3e91330076a71c25e0dcdf0adafe2b851a5d3f9386bf0119cbfa1bf57",
+          "test/protocol_delivery.xl": "b25dbe2a5fc56aa3db22afe8dfa073d2779b5bd468f455efa2d4f02f46fb523f",
+          "test/protocol_errors.xl": "cc1ec83f715eb436cd65614075ae647c57893ff528eb072ee3f30bca2eab1fbe",
+          "test/protocol_envelope.xl": "5accdebbbcfe10c7db9b15a76e172ff7da926a10d748352b7e24f3d59124075c",
+          "test/block_notices.xl": "af3b8dfe183f728402a4c90a0d7f868ec5119d88819aa2cf3a33bd9d7c2f4fe5",
+          "examples/pause_orders.xl": "a77f8403d694712490982071e108c10cbdba85360c15da613467930f7069e846",
+          "test/confirmations.xl": "e4dde434f115d6665a00ae38c9c6282f02aa974ca342b219f3ba6ddbf7d6eda6",
+          "test/publisher_batch.xl": "83675adb0bd78b61629afbe5638b2be5c3ecea77090b52936996f788f43e5ece",
+          "examples/dispatch_batch.xl": "9f93b47213ef966b7d751da35792840510e0bdc1d341465bcdf0491347491a2e",
+          "test/tcp_ownership.xl": "95cf54fcb5450375042e5893e240b0ecf9844ba7f84b1999f0cc6ed4919d8a1d",
+          "examples/check_broker.xl": "ff9794259c40217c4cb5f60f41c882cbfca3d1103fd5d8d245dd98ebc7746f7e",
+          "test/handshake.xl": "0d9262e0a9f8f397bf166413f362be96399ab0fc8ece29e180949113885b6a9d",
+          "test/flow.xl": "ba861cd34201003eada8a44824097b52e1fe662c7f677abc93dd9def6710bcc4",
+          "examples/header_batch.xl": "335ca595e34d7682a1abb646a5ba251e6461789f5b8ae55b73c670d291fc67e9",
+          "test/table_reader.xl": "de74aff2a2d25d2ce6df06d3d71e24c97134887d4427b3b910de3b2515575aa1",
+          "test/status.xl": "c0fb337352818bcc6f52bfed11cbd9c27c00a99aab1bdb73c51a411e0835cbc2",
+          "test/terminal_failure.xl": "89a593ffe851e08c260468b117e0e0deae3e26f94fd50d9f6801f3094be319e2",
+          "examples/queue_health.xl": "74a92f2035f78991bb4977b32eb129840409b3e78a5b4dffccd632eec9a99f71",
+          "test/update_secret.xl": "96ba165b453d5a9c6ccf091390d967c6761cea012b06bd4e0247bc6c9cd86059",
+          "examples/renew_worker.xl": "0ee6093d1f2ed83e3e794dd18b4fbe1ba37fb06ed079c4986c5f9e5702a5a3b4",
+          "test/tls_controls.xl": "4be2cf8956f79c93dd9788b04745c8602c9d84458034e7ca2430e9464c2800c6",
+          "examples/tls_preflight.xl": "9d796d814c7b2be443c25ffa4812226c1e565cb2ccb5e05432a2f1389ccc1ca3",
+          "test/uri_tls.xl": "781c151c3de93fb6ee96772c2fd30302b4d1ded0f2084323535b635717bedc8b"
+        },
+        "results": [
+          {
+            "case": "examples/message.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/routing.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/topology.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/channels.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/channels.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/publisher.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/publisher.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/transactions.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/arguments.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/fields.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/arguments.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/properties.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/properties.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/consume.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/consumers.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/returns.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/returns.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/recover.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/connect_options.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/tls.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/tls.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/uri.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/uri.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/decode_publish.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/method_catalog.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/wire.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/read_frames.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/frames.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/frame_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/protocol_inbox.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/protocol_delivery.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/protocol_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/protocol_envelope.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/block_notices.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/pause_orders.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/confirmations.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/publisher_batch.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/dispatch_batch.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/tcp_ownership.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/check_broker.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/handshake.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/flow.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/header_batch.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/table_reader.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/status.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/terminal_failure.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/queue_health.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/update_secret.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/renew_worker.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/tls_controls.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/tls_preflight.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/uri_tls.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/rabbitmq_binding_abi.h": "d91a969587ffec66744bee2cc6dc6e7e29342172093870a07c440eaca570f9db",
+          "include/rabbitmq_connection_abi.h": "a37225a7b77ee9c65b871d8d6beef9fd6d504ceb8c0e61153d084e81be29aeaa",
+          "include/rabbitmq_fields_abi.h": "de969aea44bf0cb2d6106acce3ff5d7bc497fd5538d21aab476049700fd766fd",
+          "include/rabbitmq_properties_abi.h": "2bb6efedbe9bb739fa0acae06a5f2915e819266b3d7fb3db733b5d456469903e",
+          "include/rabbitmq_uri_abi.h": "c4dc811604ae9ccb7b835d153b89f882b897423688afe0ec0decbbe184d4c1cc",
+          "include/rabbitmq_wire_abi.h": "b58e163f8930f31d51a15d3aa1eb39ae7e078dc9d7d237f663b5a26d52af603e"
+        }
+      },
+      "api": {
+        "adapters": {
+          "amqp_error_string": {
+            "behavior": "With legacy=true the binding maps positive status codes to their negative equivalents and copies the text into an xlang string. No caller-owned C allocation crosses the ABI.",
+            "requires": [
+              "amqp_error_string2"
+            ]
+          },
+          "amqp_set_sockfd": {
+            "behavior": "Use fromTcp with takeOwnership=true for a fresh connected socket. Allocation failure keeps the descriptor with the caller. The default duplicates it.",
+            "requires": [
+              "amqp_tcp_socket_new",
+              "amqp_tcp_socket_set_sockfd"
+            ]
+          },
+          "amqp_ssl_socket_set_key_buffer": {
+            "behavior": "Use TlsOptions.keyPem with certificateFile. The OpenSSL loader handles an explicit length, optional passphrase, key ownership and certificate matching. It can accept additional key types.",
+            "requires": [
+              "amqp_ssl_socket_get_context"
+            ]
+          },
+          "amqp_ssl_socket_set_verify": {
+            "behavior": "setVerify updates both flags together. Each may be overridden before opening the connection.",
+            "requires": [
+              "amqp_ssl_socket_set_verify_peer",
+              "amqp_ssl_socket_set_verify_hostname"
+            ]
+          }
+        },
+        "bindingRoutes": {
+          "amqp_basic_ack": {
+            "entry": "Channel.ack",
+            "linkage": "import",
+            "relatedTest": "test/channels.xl"
+          },
+          "amqp_basic_cancel": {
+            "entry": "Consumer.cancel",
+            "linkage": "import",
+            "relatedTest": "test/consumers.xl"
+          },
+          "amqp_basic_consume": {
+            "entry": "Channel.consume",
+            "linkage": "import",
+            "relatedTest": "test/consumers.xl"
+          },
+          "amqp_basic_get": {
+            "entry": "Channel.get",
+            "linkage": "import",
+            "relatedTest": "test/properties.xl"
+          },
+          "amqp_basic_nack": {
+            "entry": "Channel.nack",
+            "linkage": "import",
+            "relatedTest": "test/channels.xl"
+          },
+          "amqp_basic_publish": {
+            "entry": "Channel.publish",
+            "linkage": "import",
+            "relatedTest": "test/integration.xl"
+          },
+          "amqp_basic_qos": {
+            "entry": "Channel.qos",
+            "linkage": "import",
+            "relatedTest": "test/consumers.xl"
+          },
+          "amqp_basic_recover": {
+            "entry": "Channel.recover",
+            "linkage": "import",
+            "relatedTest": "test/recover.xl"
+          },
+          "amqp_basic_reject": {
+            "entry": "Channel.reject",
+            "linkage": "import",
+            "relatedTest": "test/channels.xl"
+          },
+          "amqp_bytes_free": {
+            "entry": "TableReader.nextTable",
+            "linkage": "import",
+            "relatedTest": "test/table_reader.xl"
+          },
+          "amqp_bytes_malloc": {
+            "entry": "Consumer.poll",
+            "linkage": "import",
+            "relatedTest": "test/consumers.xl"
+          },
+          "amqp_bytes_malloc_dup": {
+            "entry": "TableReader.nextTable",
+            "linkage": "import",
+            "relatedTest": "test/table_reader.xl"
+          },
+          "amqp_channel_close": {
+            "entry": "Channel.close",
+            "linkage": "import",
+            "relatedTest": "test/channels.xl"
+          },
+          "amqp_channel_flow": {
+            "entry": "Channel.requestFlow",
+            "linkage": "import",
+            "relatedTest": "test/flow.xl"
+          },
+          "amqp_channel_open": {
+            "entry": "Connection.openChannel",
+            "linkage": "import",
+            "relatedTest": "test/channels.xl"
+          },
+          "amqp_confirm_select": {
+            "entry": "Channel.enablePublisherConfirms",
+            "linkage": "import",
+            "relatedTest": "test/publisher.xl"
+          },
+          "amqp_connection_close": {
+            "entry": "Connection.shutdown",
+            "linkage": "import",
+            "relatedTest": "test/uri.xl"
+          },
+          "amqp_connection_update_secret": {
+            "entry": "Connection.updateSecret",
+            "linkage": "import",
+            "relatedTest": "test/update_secret.xl"
+          },
+          "amqp_constant_is_hard_error": {
+            "entry": "isHardError",
+            "linkage": "import",
+            "relatedTest": "test/wire.xl"
+          },
+          "amqp_constant_name": {
+            "entry": "constantName",
+            "linkage": "import",
+            "relatedTest": "test/wire.xl"
+          },
+          "amqp_consume_message": {
+            "entry": "ProtocolConnection.readEnvelope",
+            "linkage": "import",
+            "relatedTest": "test/protocol_envelope.xl"
+          },
+          "amqp_cstring_bytes": {
+            "entry": "Channel.publish",
+            "linkage": "import",
+            "relatedTest": "test/integration.xl"
+          },
+          "amqp_data_in_buffer": {
+            "entry": "Consumer.poll",
+            "linkage": "import",
+            "relatedTest": "test/consumers.xl"
+          },
+          "amqp_decode_method": {
+            "entry": "decodeMethod",
+            "linkage": "import",
+            "relatedTest": "test/wire.xl"
+          },
+          "amqp_decode_properties": {
+            "entry": "decodeProperties",
+            "linkage": "import",
+            "relatedTest": "test/wire.xl"
+          },
+          "amqp_decode_table": {
+            "entry": "Field.decodeTable",
+            "linkage": "import",
+            "relatedTest": "test/fields.xl"
+          },
+          "amqp_default_connection_info": {
+            "entry": "ConnectionUri.defaults",
+            "linkage": "import",
+            "relatedTest": "test/uri.xl"
+          },
+          "amqp_destroy_connection": {
+            "entry": "connect",
+            "linkage": "import",
+            "relatedTest": "test/integration.xl"
+          },
+          "amqp_destroy_envelope": {
+            "entry": "ProtocolConnection.readEnvelope",
+            "linkage": "import",
+            "relatedTest": "test/protocol_envelope.xl"
+          },
+          "amqp_destroy_message": {
+            "entry": "Channel.get",
+            "linkage": "import",
+            "relatedTest": "test/properties.xl"
+          },
+          "amqp_encode_method": {
+            "entry": "encodeMethod",
+            "linkage": "import",
+            "relatedTest": "test/wire.xl"
+          },
+          "amqp_encode_properties": {
+            "entry": "encodeProperties",
+            "linkage": "import",
+            "relatedTest": "test/wire.xl"
+          },
+          "amqp_encode_table": {
+            "entry": "Field.encodeTable",
+            "linkage": "import",
+            "relatedTest": "test/table_reader.xl"
+          },
+          "amqp_error_string": {
+            "entry": "errorString",
+            "linkage": "adapter",
+            "relatedTest": "test/status.xl"
+          },
+          "amqp_error_string2": {
+            "entry": "errorString",
+            "linkage": "import",
+            "relatedTest": "test/status.xl"
+          },
+          "amqp_exchange_bind": {
+            "entry": "Channel.bindExchange",
+            "linkage": "import",
+            "relatedTest": "test/topology.xl"
+          },
+          "amqp_exchange_declare": {
+            "entry": "Channel.declareExchange",
+            "linkage": "import",
+            "relatedTest": "test/topology.xl"
+          },
+          "amqp_exchange_delete": {
+            "entry": "Channel.deleteExchange",
+            "linkage": "import",
+            "relatedTest": "test/topology.xl"
+          },
+          "amqp_exchange_unbind": {
+            "entry": "Channel.unbindExchange",
+            "linkage": "import",
+            "relatedTest": "test/topology.xl"
+          },
+          "amqp_frames_enqueued": {
+            "entry": "Consumer.poll",
+            "linkage": "import",
+            "relatedTest": "test/consumers.xl"
+          },
+          "amqp_get_channel_max": {
+            "entry": "Connection.channelMax",
+            "linkage": "import",
+            "relatedTest": "test/channels.xl"
+          },
+          "amqp_get_client_properties": {
+            "entry": "Connection.info",
+            "linkage": "import",
+            "relatedTest": "test/connect_options.xl"
+          },
+          "amqp_get_frame_max": {
+            "entry": "Connection.info",
+            "linkage": "import",
+            "relatedTest": "test/connect_options.xl"
+          },
+          "amqp_get_handshake_timeout": {
+            "entry": "Connection.timeouts",
+            "linkage": "import",
+            "relatedTest": "test/uri.xl"
+          },
+          "amqp_get_heartbeat": {
+            "entry": "Connection.info",
+            "linkage": "import",
+            "relatedTest": "test/connect_options.xl"
+          },
+          "amqp_get_rpc_reply": {
+            "entry": "Connection.openChannel",
+            "linkage": "import",
+            "relatedTest": "test/channels.xl"
+          },
+          "amqp_get_rpc_timeout": {
+            "entry": "Connection.timeouts",
+            "linkage": "import",
+            "relatedTest": "test/uri.xl"
+          },
+          "amqp_get_server_properties": {
+            "entry": "Connection.info",
+            "linkage": "import",
+            "relatedTest": "test/connect_options.xl"
+          },
+          "amqp_get_socket": {
+            "entry": "ProtocolConnection.socketDescriptor",
+            "linkage": "import",
+            "relatedTest": "test/protocol_delivery.xl"
+          },
+          "amqp_get_sockfd": {
+            "entry": "Connection.socketDescriptor",
+            "linkage": "import",
+            "relatedTest": "test/uri.xl"
+          },
+          "amqp_handle_input": {
+            "entry": "FrameDecoder.feed",
+            "linkage": "import",
+            "relatedTest": "test/frames.xl"
+          },
+          "amqp_initialize_ssl_library": {
+            "entry": "initializeTls",
+            "linkage": "import",
+            "relatedTest": "test/tls_controls.xl"
+          },
+          "amqp_login": {
+            "entry": "ProtocolConnection.login",
+            "linkage": "import",
+            "relatedTest": "test/handshake.xl"
+          },
+          "amqp_login_with_properties": {
+            "entry": "connectWithOptions",
+            "linkage": "import",
+            "relatedTest": "test/connect_options.xl"
+          },
+          "amqp_maybe_release_buffers": {
+            "entry": "Channel.declareQueue",
+            "linkage": "import",
+            "relatedTest": "test/topology.xl"
+          },
+          "amqp_maybe_release_buffers_on_channel": {
+            "entry": "Channel.consume",
+            "linkage": "import",
+            "relatedTest": "test/consumers.xl"
+          },
+          "amqp_method_has_content": {
+            "entry": "methodHasContent",
+            "linkage": "import",
+            "relatedTest": "test/wire.xl"
+          },
+          "amqp_method_name": {
+            "entry": "methodName",
+            "linkage": "import",
+            "relatedTest": "test/wire.xl"
+          },
+          "amqp_new_connection": {
+            "entry": "connect",
+            "linkage": "import",
+            "relatedTest": "test/integration.xl"
+          },
+          "amqp_open_socket": {
+            "entry": "ProtocolConnection",
+            "linkage": "import",
+            "relatedTest": "test/handshake.xl"
+          },
+          "amqp_parse_url": {
+            "entry": "parseUri",
+            "linkage": "import",
+            "relatedTest": "test/uri.xl"
+          },
+          "amqp_pool_alloc": {
+            "entry": "connectWithOptions",
+            "linkage": "import",
+            "relatedTest": "test/connect_options.xl"
+          },
+          "amqp_pool_alloc_bytes": {
+            "entry": "Consumer.poll",
+            "linkage": "import",
+            "relatedTest": "test/consumers.xl"
+          },
+          "amqp_publisher_confirm_wait": {
+            "entry": "ProtocolConnection.waitConfirm",
+            "linkage": "import",
+            "relatedTest": "test/protocol_delivery.xl"
+          },
+          "amqp_queue_bind": {
+            "entry": "Channel.bindQueue",
+            "linkage": "import",
+            "relatedTest": "test/topology.xl"
+          },
+          "amqp_queue_declare": {
+            "entry": "Channel.declareQueue",
+            "linkage": "import",
+            "relatedTest": "test/topology.xl"
+          },
+          "amqp_queue_delete": {
+            "entry": "Channel.deleteQueue",
+            "linkage": "import",
+            "relatedTest": "test/topology.xl"
+          },
+          "amqp_queue_purge": {
+            "entry": "Channel.purgeQueue",
+            "linkage": "import",
+            "relatedTest": "test/topology.xl"
+          },
+          "amqp_queue_unbind": {
+            "entry": "Channel.unbindQueue",
+            "linkage": "import",
+            "relatedTest": "test/topology.xl"
+          },
+          "amqp_read_message": {
+            "entry": "Channel.get",
+            "linkage": "import",
+            "relatedTest": "test/properties.xl"
+          },
+          "amqp_release_buffers": {
+            "entry": "FrameDecoder.feed",
+            "linkage": "import",
+            "relatedTest": "test/frames.xl"
+          },
+          "amqp_release_buffers_ok": {
+            "entry": "FrameDecoder.feed",
+            "linkage": "import",
+            "relatedTest": "test/frames.xl"
+          },
+          "amqp_send_frame": {
+            "entry": "ProtocolConnection.sendBody",
+            "linkage": "import",
+            "relatedTest": "test/protocol_delivery.xl"
+          },
+          "amqp_send_header": {
+            "entry": "ProtocolConnection.sendProtocolHeader",
+            "linkage": "import",
+            "relatedTest": "test/handshake.xl"
+          },
+          "amqp_send_method": {
+            "entry": "Channel.recoverAsync",
+            "linkage": "import",
+            "relatedTest": "test/recover.xl"
+          },
+          "amqp_set_handshake_timeout": {
+            "entry": "connectWithOptions",
+            "linkage": "import",
+            "relatedTest": "test/connect_options.xl"
+          },
+          "amqp_set_initialize_ssl_library": {
+            "entry": "setTlsAutoInit",
+            "linkage": "import",
+            "relatedTest": "test/tls_controls.xl"
+          },
+          "amqp_set_rpc_timeout": {
+            "entry": "Connection.setRpcTimeout",
+            "linkage": "import",
+            "relatedTest": "test/uri.xl"
+          },
+          "amqp_set_sockfd": {
+            "entry": "ProtocolConnection.fromTcp",
+            "linkage": "adapter",
+            "relatedTest": "test/tcp_ownership.xl"
+          },
+          "amqp_set_ssl_engine": {
+            "entry": "selectTlsEngine",
+            "linkage": "import",
+            "relatedTest": "test/tls_controls.xl"
+          },
+          "amqp_simple_rpc": {
+            "entry": "ProtocolConnection.rpc",
+            "linkage": "import",
+            "relatedTest": "test/protocol_delivery.xl"
+          },
+          "amqp_simple_rpc_decoded": {
+            "entry": "ProtocolConnection.rpc",
+            "linkage": "import",
+            "relatedTest": "test/protocol_delivery.xl"
+          },
+          "amqp_simple_wait_frame": {
+            "entry": "ProtocolConnection.readFrame",
+            "linkage": "import",
+            "relatedTest": "test/protocol_delivery.xl"
+          },
+          "amqp_simple_wait_frame_noblock": {
+            "entry": "ProtocolConnection.readFrame",
+            "linkage": "import",
+            "relatedTest": "test/protocol_delivery.xl"
+          },
+          "amqp_simple_wait_method": {
+            "entry": "ProtocolConnection.waitMethod",
+            "linkage": "import",
+            "relatedTest": "test/protocol_delivery.xl"
+          },
+          "amqp_socket_get_sockfd": {
+            "entry": "ProtocolConnection.socketDescriptor",
+            "linkage": "import",
+            "relatedTest": "test/protocol_delivery.xl"
+          },
+          "amqp_socket_open": {
+            "entry": "connectWithOptions",
+            "linkage": "import",
+            "relatedTest": "test/connect_options.xl"
+          },
+          "amqp_socket_open_noblock": {
+            "entry": "connectWithOptions",
+            "linkage": "import",
+            "relatedTest": "test/connect_options.xl"
+          },
+          "amqp_ssl_socket_enable_default_verify_paths": {
+            "entry": "TlsOptions",
+            "linkage": "import",
+            "relatedTest": "test/tls.xl"
+          },
+          "amqp_ssl_socket_get_context": {
+            "entry": "TlsOptions",
+            "linkage": "import",
+            "relatedTest": "test/tls.xl"
+          },
+          "amqp_ssl_socket_new": {
+            "entry": "TlsOptions",
+            "linkage": "import",
+            "relatedTest": "test/tls.xl"
+          },
+          "amqp_ssl_socket_set_cacert": {
+            "entry": "TlsOptions",
+            "linkage": "import",
+            "relatedTest": "test/tls.xl"
+          },
+          "amqp_ssl_socket_set_key": {
+            "entry": "TlsOptions",
+            "linkage": "import",
+            "relatedTest": "test/tls.xl"
+          },
+          "amqp_ssl_socket_set_key_buffer": {
+            "entry": "TlsOptions",
+            "linkage": "adapter",
+            "relatedTest": "test/tls.xl"
+          },
+          "amqp_ssl_socket_set_key_engine": {
+            "entry": "TlsOptions",
+            "linkage": "import",
+            "relatedTest": "test/tls_controls.xl"
+          },
+          "amqp_ssl_socket_set_key_passwd": {
+            "entry": "TlsOptions",
+            "linkage": "import",
+            "relatedTest": "test/tls.xl"
+          },
+          "amqp_ssl_socket_set_ssl_versions": {
+            "entry": "TlsOptions",
+            "linkage": "import",
+            "relatedTest": "test/tls.xl"
+          },
+          "amqp_ssl_socket_set_verify": {
+            "entry": "TlsOptions.setVerify",
+            "linkage": "adapter",
+            "relatedTest": "test/tls_controls.xl"
+          },
+          "amqp_ssl_socket_set_verify_hostname": {
+            "entry": "TlsOptions.setVerify",
+            "linkage": "import",
+            "relatedTest": "test/tls_controls.xl"
+          },
+          "amqp_ssl_socket_set_verify_peer": {
+            "entry": "TlsOptions.setVerify",
+            "linkage": "import",
+            "relatedTest": "test/tls_controls.xl"
+          },
+          "amqp_table_clone": {
+            "entry": "Consumer.poll",
+            "linkage": "import",
+            "relatedTest": "test/consumers.xl"
+          },
+          "amqp_table_entry_cmp": {
+            "entry": "connectWithOptions",
+            "linkage": "import",
+            "relatedTest": "test/connect_options.xl"
+          },
+          "amqp_tcp_socket_new": {
+            "entry": "connect",
+            "linkage": "import",
+            "relatedTest": "test/integration.xl"
+          },
+          "amqp_tcp_socket_set_sockfd": {
+            "entry": "ProtocolConnection.fromTcp",
+            "linkage": "import",
+            "relatedTest": "test/tcp_ownership.xl"
+          },
+          "amqp_tune_connection": {
+            "entry": "FrameDecoder.tune",
+            "linkage": "import",
+            "relatedTest": "test/frames.xl"
+          },
+          "amqp_tx_commit": {
+            "entry": "Channel.commitTransaction",
+            "linkage": "import",
+            "relatedTest": "test/transactions.xl"
+          },
+          "amqp_tx_rollback": {
+            "entry": "Channel.rollbackTransaction",
+            "linkage": "import",
+            "relatedTest": "test/transactions.xl"
+          },
+          "amqp_tx_select": {
+            "entry": "Channel.beginTransaction",
+            "linkage": "import",
+            "relatedTest": "test/transactions.xl"
+          },
+          "amqp_uninitialize_ssl_library": {
+            "entry": "uninitializeTls",
+            "linkage": "import",
+            "relatedTest": "test/tls_controls.xl"
+          },
+          "amqp_version": {
+            "entry": "version",
+            "linkage": "import",
+            "relatedTest": "test/status.xl"
+          },
+          "amqp_version_number": {
+            "entry": "versionNumber",
+            "linkage": "import",
+            "relatedTest": "test/status.xl"
+          },
+          "empty_amqp_pool": {
+            "entry": "TableReader.nextTable",
+            "linkage": "import",
+            "relatedTest": "test/table_reader.xl"
+          },
+          "init_amqp_pool": {
+            "entry": "TableReader.nextTable",
+            "linkage": "import",
+            "relatedTest": "test/table_reader.xl"
+          },
+          "recycle_amqp_pool": {
+            "entry": "TableReader.nextTable",
+            "linkage": "import",
+            "relatedTest": "test/table_reader.xl"
+          }
+        },
+        "dataImports": [
+          "amqp_empty_bytes",
+          "amqp_empty_table"
+        ],
+        "declaredExports": 114,
+        "functionImports": [
+          "amqp_basic_ack",
+          "amqp_basic_cancel",
+          "amqp_basic_consume",
+          "amqp_basic_get",
+          "amqp_basic_nack",
+          "amqp_basic_publish",
+          "amqp_basic_qos",
+          "amqp_basic_recover",
+          "amqp_basic_reject",
+          "amqp_bytes_free",
+          "amqp_bytes_malloc",
+          "amqp_bytes_malloc_dup",
+          "amqp_channel_close",
+          "amqp_channel_flow",
+          "amqp_channel_open",
+          "amqp_confirm_select",
+          "amqp_connection_close",
+          "amqp_connection_update_secret",
+          "amqp_constant_is_hard_error",
+          "amqp_constant_name",
+          "amqp_consume_message",
+          "amqp_cstring_bytes",
+          "amqp_data_in_buffer",
+          "amqp_decode_method",
+          "amqp_decode_properties",
+          "amqp_decode_table",
+          "amqp_default_connection_info",
+          "amqp_destroy_connection",
+          "amqp_destroy_envelope",
+          "amqp_destroy_message",
+          "amqp_encode_method",
+          "amqp_encode_properties",
+          "amqp_encode_table",
+          "amqp_error_string2",
+          "amqp_exchange_bind",
+          "amqp_exchange_declare",
+          "amqp_exchange_delete",
+          "amqp_exchange_unbind",
+          "amqp_frames_enqueued",
+          "amqp_get_channel_max",
+          "amqp_get_client_properties",
+          "amqp_get_frame_max",
+          "amqp_get_handshake_timeout",
+          "amqp_get_heartbeat",
+          "amqp_get_rpc_reply",
+          "amqp_get_rpc_timeout",
+          "amqp_get_server_properties",
+          "amqp_get_socket",
+          "amqp_get_sockfd",
+          "amqp_handle_input",
+          "amqp_initialize_ssl_library",
+          "amqp_login",
+          "amqp_login_with_properties",
+          "amqp_maybe_release_buffers",
+          "amqp_maybe_release_buffers_on_channel",
+          "amqp_method_has_content",
+          "amqp_method_name",
+          "amqp_new_connection",
+          "amqp_open_socket",
+          "amqp_parse_url",
+          "amqp_pool_alloc",
+          "amqp_pool_alloc_bytes",
+          "amqp_publisher_confirm_wait",
+          "amqp_queue_bind",
+          "amqp_queue_declare",
+          "amqp_queue_delete",
+          "amqp_queue_purge",
+          "amqp_queue_unbind",
+          "amqp_read_message",
+          "amqp_release_buffers",
+          "amqp_release_buffers_ok",
+          "amqp_send_frame",
+          "amqp_send_header",
+          "amqp_send_method",
+          "amqp_set_handshake_timeout",
+          "amqp_set_initialize_ssl_library",
+          "amqp_set_rpc_timeout",
+          "amqp_set_ssl_engine",
+          "amqp_simple_rpc",
+          "amqp_simple_rpc_decoded",
+          "amqp_simple_wait_frame",
+          "amqp_simple_wait_frame_noblock",
+          "amqp_simple_wait_method",
+          "amqp_socket_get_sockfd",
+          "amqp_socket_open",
+          "amqp_socket_open_noblock",
+          "amqp_ssl_socket_enable_default_verify_paths",
+          "amqp_ssl_socket_get_context",
+          "amqp_ssl_socket_new",
+          "amqp_ssl_socket_set_cacert",
+          "amqp_ssl_socket_set_key",
+          "amqp_ssl_socket_set_key_engine",
+          "amqp_ssl_socket_set_key_passwd",
+          "amqp_ssl_socket_set_ssl_versions",
+          "amqp_ssl_socket_set_verify_hostname",
+          "amqp_ssl_socket_set_verify_peer",
+          "amqp_table_clone",
+          "amqp_table_entry_cmp",
+          "amqp_tcp_socket_new",
+          "amqp_tcp_socket_set_sockfd",
+          "amqp_tune_connection",
+          "amqp_tx_commit",
+          "amqp_tx_rollback",
+          "amqp_tx_select",
+          "amqp_uninitialize_ssl_library",
+          "amqp_version",
+          "amqp_version_number",
+          "empty_amqp_pool",
+          "init_amqp_pool",
+          "recycle_amqp_pool"
+        ],
+        "functionsByHeader": {
+          "amqp_basic_ack": "amqp.h",
+          "amqp_basic_cancel": "framing.h",
+          "amqp_basic_consume": "framing.h",
+          "amqp_basic_get": "amqp.h",
+          "amqp_basic_nack": "amqp.h",
+          "amqp_basic_publish": "amqp.h",
+          "amqp_basic_qos": "framing.h",
+          "amqp_basic_recover": "framing.h",
+          "amqp_basic_reject": "amqp.h",
+          "amqp_bytes_free": "amqp.h",
+          "amqp_bytes_malloc": "amqp.h",
+          "amqp_bytes_malloc_dup": "amqp.h",
+          "amqp_channel_close": "amqp.h",
+          "amqp_channel_flow": "framing.h",
+          "amqp_channel_open": "framing.h",
+          "amqp_confirm_select": "framing.h",
+          "amqp_connection_close": "amqp.h",
+          "amqp_connection_update_secret": "framing.h",
+          "amqp_constant_is_hard_error": "framing.h",
+          "amqp_constant_name": "framing.h",
+          "amqp_consume_message": "amqp.h",
+          "amqp_cstring_bytes": "amqp.h",
+          "amqp_data_in_buffer": "amqp.h",
+          "amqp_decode_method": "framing.h",
+          "amqp_decode_properties": "framing.h",
+          "amqp_decode_table": "amqp.h",
+          "amqp_default_connection_info": "amqp.h",
+          "amqp_destroy_connection": "amqp.h",
+          "amqp_destroy_envelope": "amqp.h",
+          "amqp_destroy_message": "amqp.h",
+          "amqp_encode_method": "framing.h",
+          "amqp_encode_properties": "framing.h",
+          "amqp_encode_table": "amqp.h",
+          "amqp_error_string": "amqp.h",
+          "amqp_error_string2": "amqp.h",
+          "amqp_exchange_bind": "framing.h",
+          "amqp_exchange_declare": "framing.h",
+          "amqp_exchange_delete": "framing.h",
+          "amqp_exchange_unbind": "framing.h",
+          "amqp_frames_enqueued": "amqp.h",
+          "amqp_get_channel_max": "amqp.h",
+          "amqp_get_client_properties": "amqp.h",
+          "amqp_get_frame_max": "amqp.h",
+          "amqp_get_handshake_timeout": "amqp.h",
+          "amqp_get_heartbeat": "amqp.h",
+          "amqp_get_rpc_reply": "amqp.h",
+          "amqp_get_rpc_timeout": "amqp.h",
+          "amqp_get_server_properties": "amqp.h",
+          "amqp_get_socket": "amqp.h",
+          "amqp_get_sockfd": "amqp.h",
+          "amqp_handle_input": "amqp.h",
+          "amqp_initialize_ssl_library": "ssl_socket.h",
+          "amqp_login": "amqp.h",
+          "amqp_login_with_properties": "amqp.h",
+          "amqp_maybe_release_buffers": "amqp.h",
+          "amqp_maybe_release_buffers_on_channel": "amqp.h",
+          "amqp_method_has_content": "framing.h",
+          "amqp_method_name": "framing.h",
+          "amqp_new_connection": "amqp.h",
+          "amqp_open_socket": "amqp.h",
+          "amqp_parse_url": "amqp.h",
+          "amqp_pool_alloc": "amqp.h",
+          "amqp_pool_alloc_bytes": "amqp.h",
+          "amqp_publisher_confirm_wait": "amqp.h",
+          "amqp_queue_bind": "framing.h",
+          "amqp_queue_declare": "framing.h",
+          "amqp_queue_delete": "framing.h",
+          "amqp_queue_purge": "framing.h",
+          "amqp_queue_unbind": "framing.h",
+          "amqp_read_message": "amqp.h",
+          "amqp_release_buffers": "amqp.h",
+          "amqp_release_buffers_ok": "amqp.h",
+          "amqp_send_frame": "amqp.h",
+          "amqp_send_header": "amqp.h",
+          "amqp_send_method": "amqp.h",
+          "amqp_set_handshake_timeout": "amqp.h",
+          "amqp_set_initialize_ssl_library": "ssl_socket.h",
+          "amqp_set_rpc_timeout": "amqp.h",
+          "amqp_set_sockfd": "amqp.h",
+          "amqp_set_ssl_engine": "ssl_socket.h",
+          "amqp_simple_rpc": "amqp.h",
+          "amqp_simple_rpc_decoded": "amqp.h",
+          "amqp_simple_wait_frame": "amqp.h",
+          "amqp_simple_wait_frame_noblock": "amqp.h",
+          "amqp_simple_wait_method": "amqp.h",
+          "amqp_socket_get_sockfd": "amqp.h",
+          "amqp_socket_open": "amqp.h",
+          "amqp_socket_open_noblock": "amqp.h",
+          "amqp_ssl_socket_enable_default_verify_paths": "ssl_socket.h",
+          "amqp_ssl_socket_get_context": "ssl_socket.h",
+          "amqp_ssl_socket_new": "ssl_socket.h",
+          "amqp_ssl_socket_set_cacert": "ssl_socket.h",
+          "amqp_ssl_socket_set_key": "ssl_socket.h",
+          "amqp_ssl_socket_set_key_buffer": "ssl_socket.h",
+          "amqp_ssl_socket_set_key_engine": "ssl_socket.h",
+          "amqp_ssl_socket_set_key_passwd": "ssl_socket.h",
+          "amqp_ssl_socket_set_ssl_versions": "ssl_socket.h",
+          "amqp_ssl_socket_set_verify": "ssl_socket.h",
+          "amqp_ssl_socket_set_verify_hostname": "ssl_socket.h",
+          "amqp_ssl_socket_set_verify_peer": "ssl_socket.h",
+          "amqp_table_clone": "amqp.h",
+          "amqp_table_entry_cmp": "amqp.h",
+          "amqp_tcp_socket_new": "tcp_socket.h",
+          "amqp_tcp_socket_set_sockfd": "tcp_socket.h",
+          "amqp_tune_connection": "amqp.h",
+          "amqp_tx_commit": "framing.h",
+          "amqp_tx_rollback": "framing.h",
+          "amqp_tx_select": "framing.h",
+          "amqp_uninitialize_ssl_library": "ssl_socket.h",
+          "amqp_version": "amqp.h",
+          "amqp_version_number": "amqp.h",
+          "empty_amqp_pool": "amqp.h",
+          "init_amqp_pool": "amqp.h",
+          "recycle_amqp_pool": "amqp.h"
+        },
+        "inputs": {
+          "native/librabbitmq.4.dll": "54a83cf7df82be8015aa59003520f9a43fb6c6b30c4b19b74bdecf15b1d0acb4",
+          "native/xlang_rabbitmq.dll": "e11638d29bf4b205ab13e7e63173429c3639cd9cf3f540dd356f7d94e91d400d",
+          "src/confirmations.xl": "fadf418816a5ba4bf911bc421f92751493371ebf736de4ce8e168f98985804fa",
+          "src/connection.xl": "a44e9b3882daccaffcdba79284690629fb3ab66766db54499f981f7e4f7b0bc3",
+          "src/consumer.xl": "cef9a89a85f6e689086b651533fe579af3dc5251eb7268cdb908178e7eab207a",
+          "src/fields.xl": "1e8ae491553b82bc74a710aff1b80d00ad5e73deb0aa42940523bf9de0be5784",
+          "src/frames.xl": "369b13344edf0232bad2e30f21909300165a82e1d73c4e57d01df3f05cc05823",
+          "src/properties.xl": "f74938131c7e3277b0a32f85e549059f2e01d3ff4784d33e51d58d3f79937d5e",
+          "src/protocol.xl": "a3cbb4982584c73695ee4999d0b50a744fa6e9cce23defdc302dca877645d408",
+          "src/rabbitmq.xl": "249b2cdb1a80efa62a0aa34ce7135b9f543d6bfb509a3bb4f614809e41c94b0d",
+          "src/returns.xl": "de65fe0d682fb4f5039bf3366c94f712db6361bebba52f40725e80ed89dc5260",
+          "src/status.xl": "4b767fe221a9bc121c52cf0ddbbb5df09e9c79f6bd53645e874329e54ab05b49",
+          "src/uri.xl": "78cb8a63839f8622c764f3c1daf52eae91499cd63a0c11dd088b6e1f160466f9",
+          "src/wire.xl": "b99498a9d9a18f8bd67adcb5bc25e311778ff3fbde47bbd5c7d733d3fcd0b446",
+          "src/wire_constants.xl": "576b4de663bc2d22f97d6f3c98161ff8b21de5ed17d663dde146b6d989121563",
+          "test/channels.xl": "cd08222d950f2506db4cd009b2a3dd0c02c081f4e1f97cd508a1702dae8d65af",
+          "test/connect_options.xl": "5ac76c663a22c76a88e767c6ba179dd0e9cac034045fe720cf564af343e1e00b",
+          "test/consumers.xl": "5c7faf0ddf34f6a5ebf4210a14a31143d38bc2bf76d243ad83a19a450677292a",
+          "test/fields.xl": "15d4fa6dac5748c0962bb521de49ae9cfb7fdde9f9add676ebd8c994bbb5dc2b",
+          "test/flow.xl": "ba861cd34201003eada8a44824097b52e1fe662c7f677abc93dd9def6710bcc4",
+          "test/frames.xl": "bce8546c2b188d384bfbc7cbccf93246938d4e958bc7d85003477b46a40b7be1",
+          "test/handshake.xl": "0d9262e0a9f8f397bf166413f362be96399ab0fc8ece29e180949113885b6a9d",
+          "test/integration.xl": "bae73e78776bb96c26cb4c64886a2bf93e3e96e8c2bae641fc08b43364ade7b1",
+          "test/properties.xl": "7c7dd3a5a1ddd49e2cbe2541a873e5c601ef210d410ba1ab900d2737bc293e3c",
+          "test/protocol_delivery.xl": "b25dbe2a5fc56aa3db22afe8dfa073d2779b5bd468f455efa2d4f02f46fb523f",
+          "test/protocol_envelope.xl": "5accdebbbcfe10c7db9b15a76e172ff7da926a10d748352b7e24f3d59124075c",
+          "test/publisher.xl": "19456d1991adfb94d6570948c99a9c6ecd6c5c93630ebd30e01d21d5abc3e89e",
+          "test/recover.xl": "e03a3cf664b3e82fd4f8406b5d26f5e85c0dbfde6a888b7867de391959b3df71",
+          "test/status.xl": "c0fb337352818bcc6f52bfed11cbd9c27c00a99aab1bdb73c51a411e0835cbc2",
+          "test/table_reader.xl": "de74aff2a2d25d2ce6df06d3d71e24c97134887d4427b3b910de3b2515575aa1",
+          "test/tcp_ownership.xl": "95cf54fcb5450375042e5893e240b0ecf9844ba7f84b1999f0cc6ed4919d8a1d",
+          "test/tls.xl": "bd27fbb7cacefb1460bf7fbb77fb9f8a4b13f36df614001189f221aaeb448134",
+          "test/tls_controls.xl": "4be2cf8956f79c93dd9788b04745c8602c9d84458034e7ca2430e9464c2800c6",
+          "test/topology.xl": "7947ea17008beafabeb359fef58377182c1ddd0cd927a050fde991c85216f4b7",
+          "test/transactions.xl": "3ad29bce5594e927456e94507a8be7d30f6d10c263f6b88e87b4321323ba4897",
+          "test/update_secret.xl": "96ba165b453d5a9c6ccf091390d967c6761cea012b06bd4e0247bc6c9cd86059",
+          "test/uri.xl": "2d9646f3654a2c1faff0e11a6b85a778c0aa4236769bee9e267673bde36c6074",
+          "test/wire.xl": "662840d26051a95e54287d37bfcf1ec49c1fe2f5070896962eb5a0cc49112bb3",
+          "xlang.package.json": "52594dc5dfccab08ac809b79cb21f4b5ddbd3cbb9fe90fd363d1e585ae0cef73"
+        },
+        "numericConstants": 186,
+        "platform": "win_x64",
+        "sdkHeadersNormalizedLF": {
+          "amqp.h": "9d7d5e4e1ccf465af609e56a3b870b7dba9c2eb2dfee43961a959fbf4cdb32af",
+          "framing.h": "87995cf86e14e056ed39dd1cb783a3eadfc01ff4967fc93ecad06cdbbe7b7381",
+          "ssl_socket.h": "5c929431fd9405da6af2116acd76bef0988c0970b1ca4aca5ca31403da135a93",
+          "tcp_socket.h": "5bafd0abe56e175c52fafc27646a3ee9cc4df670cb9b51754cb1b31b493e9f09"
+        },
+        "version": "2.19.0",
+        "withoutImport": [
+          "amqp_error_string",
+          "amqp_set_sockfd",
+          "amqp_ssl_socket_set_key_buffer",
+          "amqp_ssl_socket_set_verify"
+        ]
+      }
+    },
+    "linux_x64": {
+      "receipt": {
+        "package": "rabbitmq",
+        "platform": "linux_x64",
+        "backend_version": "rabbitmq-c 0.18.1",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl": "eab35312936d5cbede6e5d76ebac82f9fff7544588383dbe5fe566a8e451202f",
+          "libxl.so": "af1d78e2588a3a0965e8c1653bcfc5680605880f6c9e2d11cf8db79127b5bc65",
+          "libxlc.so": "c3ad48118adc8037be39f10b3d45e1b0af24ed4d241a26b9f70f342d715b1cb9"
+        },
+        "manifest_sha256": "3b04c450c7398ec13805eaee1e8c162d8ad0c22033f540570514576edafa8297",
+        "native_sha256": {
+          "librabbitmq.so.4": "b014191774bf19c653c621f755129ea958335b1fbc577a147ea11716191fa1d2",
+          "libxlang_rabbitmq.so": "50913ee42789566828f82c83ca8dd07d0bbbf1564677054a2217d37feaf8684e"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {
+          "test/channel_lifetime_native.c": "b791855e999662b605abe19c976ee3527040084d954c46086fe24776d58ae5a4",
+          "test/publisher_events_native.c": "bd8580af4aba68eafea4c2be1f3a7f1fb6e8b5ada1369db07e680f585de46f32",
+          "test/field_codec_native.c": "5d59bc26fbc85b4403178390b17c9ffab4490093ef47e6e881e5f1c57f6723c3",
+          "test/message_properties_native.c": "1b9146042b40920754c2e386876a6d108f05149262aa5dfef475cc8e52ac9c50",
+          "test/consumer_frames_native.c": "caa8aaf6bda83f5b04812ead93b658fdec5407c01f7b76faf44a0b485abc6745",
+          "test/tls_native.c": "aed182470483abb3f34ebe0652f70e35bccd7564909045957b2ef6ace59d346d",
+          "test/wire_native.c": "8089be49db90c580a436ac638bc1a30b11b92a595298ad3f63a3ae9ec10d42c3",
+          "test/update_peer.py": "02895d0332bc727acc441c5793f9d20d016e3834cb25b33d55dd9646d7d7d3e2",
+          "test/uri_native.c": "70c625a0418938b853540add200d4ffeddc4cccac03f43b906b71670fb1d70d8"
+        },
+        "source_sha256": {
+          "src/confirmations.xl": "fadf418816a5ba4bf911bc421f92751493371ebf736de4ce8e168f98985804fa",
+          "src/connection.xl": "a44e9b3882daccaffcdba79284690629fb3ab66766db54499f981f7e4f7b0bc3",
+          "src/consumer.xl": "cef9a89a85f6e689086b651533fe579af3dc5251eb7268cdb908178e7eab207a",
+          "src/fields.xl": "1e8ae491553b82bc74a710aff1b80d00ad5e73deb0aa42940523bf9de0be5784",
+          "src/frames.xl": "369b13344edf0232bad2e30f21909300165a82e1d73c4e57d01df3f05cc05823",
+          "src/properties.xl": "f74938131c7e3277b0a32f85e549059f2e01d3ff4784d33e51d58d3f79937d5e",
+          "src/protocol.xl": "a3cbb4982584c73695ee4999d0b50a744fa6e9cce23defdc302dca877645d408",
+          "src/rabbitmq.xl": "249b2cdb1a80efa62a0aa34ce7135b9f543d6bfb509a3bb4f614809e41c94b0d",
+          "src/returns.xl": "de65fe0d682fb4f5039bf3366c94f712db6361bebba52f40725e80ed89dc5260",
+          "src/status.xl": "4b767fe221a9bc121c52cf0ddbbb5df09e9c79f6bd53645e874329e54ab05b49",
+          "src/uri.xl": "78cb8a63839f8622c764f3c1daf52eae91499cd63a0c11dd088b6e1f160466f9",
+          "src/wire.xl": "b99498a9d9a18f8bd67adcb5bc25e311778ff3fbde47bbd5c7d733d3fcd0b446",
+          "src/wire_constants.xl": "576b4de663bc2d22f97d6f3c98161ff8b21de5ed17d663dde146b6d989121563",
+          "examples/message.xl": "eb6b785a277e4fff073102dac2a764d3b35a64fa65e6ecf000581b870df15cbf",
+          "test/integration.xl": "bae73e78776bb96c26cb4c64886a2bf93e3e96e8c2bae641fc08b43364ade7b1",
+          "examples/routing.xl": "ed528178c0cc409b62ff053f77ad5f8831f60d9f910724c34b1bec1ad70fb1a9",
+          "test/topology.xl": "7947ea17008beafabeb359fef58377182c1ddd0cd927a050fde991c85216f4b7",
+          "examples/channels.xl": "0dd83a2d7e6c3c23b138107d57820ac603d87bba583bf22895f7b3181299ec8c",
+          "test/channels.xl": "cd08222d950f2506db4cd009b2a3dd0c02c081f4e1f97cd508a1702dae8d65af",
+          "examples/publisher.xl": "0b21c2e0f994e324ecf3489048dd5b2bcae693ffbb640dba81771296eee0369a",
+          "test/publisher.xl": "19456d1991adfb94d6570948c99a9c6ecd6c5c93630ebd30e01d21d5abc3e89e",
+          "test/transactions.xl": "3ad29bce5594e927456e94507a8be7d30f6d10c263f6b88e87b4321323ba4897",
+          "examples/arguments.xl": "9ac8b176e1571cdf6fe9b8bf8f8a8efef686b845e7e3505dbd442e9b39d1f9d1",
+          "test/fields.xl": "15d4fa6dac5748c0962bb521de49ae9cfb7fdde9f9add676ebd8c994bbb5dc2b",
+          "test/arguments.xl": "2a737aa7bbf022a5c17a51861be3b1356dbd28ed392e075af52536d30cded822",
+          "examples/properties.xl": "b77675932a0aa6c0921f53326cfb23657d793388ee511072aba62b791695cfbf",
+          "test/properties.xl": "7c7dd3a5a1ddd49e2cbe2541a873e5c601ef210d410ba1ab900d2737bc293e3c",
+          "examples/consume.xl": "f5f4c88ddd858e53c37d4b04f60c55aaec159bea0bf538090e29f02cf1f2a0b7",
+          "test/consumers.xl": "5c7faf0ddf34f6a5ebf4210a14a31143d38bc2bf76d243ad83a19a450677292a",
+          "examples/returns.xl": "c990e77e52ef4ac1df5a9eff1464d2a4590746014541181fd83352c4f439fdfa",
+          "test/returns.xl": "34bcdc76fd342a047abba485c11a443e4d4c575a7858eeeb87ba0dd8885235bc",
+          "test/recover.xl": "e03a3cf664b3e82fd4f8406b5d26f5e85c0dbfde6a888b7867de391959b3df71",
+          "test/connect_options.xl": "5ac76c663a22c76a88e767c6ba179dd0e9cac034045fe720cf564af343e1e00b",
+          "examples/tls.xl": "fe24d6944e1ea080ce03a415ca2788dc2c29674e9a7af3cd772606613979f282",
+          "test/tls.xl": "bd27fbb7cacefb1460bf7fbb77fb9f8a4b13f36df614001189f221aaeb448134",
+          "examples/uri.xl": "82cfd2f1b4772b59541690dd3d8675d0085e7a7f35b2979f2b2cd37e9179035c",
+          "test/uri.xl": "2d9646f3654a2c1faff0e11a6b85a778c0aa4236769bee9e267673bde36c6074",
+          "examples/decode_publish.xl": "95be36efb340c7c2eda40f990119d1b30b311442d4968b37b190094347075836",
+          "test/method_catalog.xl": "47cec5b79b1fa1374d515cb2f7f1ed32099ce7393c89662a551c3320d0c56ec3",
+          "test/wire.xl": "662840d26051a95e54287d37bfcf1ec49c1fe2f5070896962eb5a0cc49112bb3",
+          "examples/read_frames.xl": "673ba1526637e2afeb60d1273b742ed76e788ec80f5af55f53b967222462b5f1",
+          "test/frames.xl": "bce8546c2b188d384bfbc7cbccf93246938d4e958bc7d85003477b46a40b7be1",
+          "test/frame_errors.xl": "9ce9454dcc4d357bb3002d159d82df4c720dc54ada785900e289f73f1619a3cf",
+          "examples/protocol_inbox.xl": "8e30e0c3e91330076a71c25e0dcdf0adafe2b851a5d3f9386bf0119cbfa1bf57",
+          "test/protocol_delivery.xl": "b25dbe2a5fc56aa3db22afe8dfa073d2779b5bd468f455efa2d4f02f46fb523f",
+          "test/protocol_errors.xl": "cc1ec83f715eb436cd65614075ae647c57893ff528eb072ee3f30bca2eab1fbe",
+          "test/protocol_envelope.xl": "5accdebbbcfe10c7db9b15a76e172ff7da926a10d748352b7e24f3d59124075c",
+          "test/block_notices.xl": "af3b8dfe183f728402a4c90a0d7f868ec5119d88819aa2cf3a33bd9d7c2f4fe5",
+          "examples/pause_orders.xl": "a77f8403d694712490982071e108c10cbdba85360c15da613467930f7069e846",
+          "test/confirmations.xl": "e4dde434f115d6665a00ae38c9c6282f02aa974ca342b219f3ba6ddbf7d6eda6",
+          "test/publisher_batch.xl": "83675adb0bd78b61629afbe5638b2be5c3ecea77090b52936996f788f43e5ece",
+          "examples/dispatch_batch.xl": "9f93b47213ef966b7d751da35792840510e0bdc1d341465bcdf0491347491a2e",
+          "test/tcp_ownership.xl": "95cf54fcb5450375042e5893e240b0ecf9844ba7f84b1999f0cc6ed4919d8a1d",
+          "examples/check_broker.xl": "ff9794259c40217c4cb5f60f41c882cbfca3d1103fd5d8d245dd98ebc7746f7e",
+          "test/handshake.xl": "0d9262e0a9f8f397bf166413f362be96399ab0fc8ece29e180949113885b6a9d",
+          "test/flow.xl": "ba861cd34201003eada8a44824097b52e1fe662c7f677abc93dd9def6710bcc4",
+          "examples/header_batch.xl": "335ca595e34d7682a1abb646a5ba251e6461789f5b8ae55b73c670d291fc67e9",
+          "test/table_reader.xl": "de74aff2a2d25d2ce6df06d3d71e24c97134887d4427b3b910de3b2515575aa1",
+          "test/status.xl": "c0fb337352818bcc6f52bfed11cbd9c27c00a99aab1bdb73c51a411e0835cbc2",
+          "test/terminal_failure.xl": "89a593ffe851e08c260468b117e0e0deae3e26f94fd50d9f6801f3094be319e2",
+          "examples/queue_health.xl": "74a92f2035f78991bb4977b32eb129840409b3e78a5b4dffccd632eec9a99f71",
+          "test/update_secret.xl": "96ba165b453d5a9c6ccf091390d967c6761cea012b06bd4e0247bc6c9cd86059",
+          "examples/renew_worker.xl": "0ee6093d1f2ed83e3e794dd18b4fbe1ba37fb06ed079c4986c5f9e5702a5a3b4",
+          "test/tls_controls.xl": "4be2cf8956f79c93dd9788b04745c8602c9d84458034e7ca2430e9464c2800c6",
+          "examples/tls_preflight.xl": "9d796d814c7b2be443c25ffa4812226c1e565cb2ccb5e05432a2f1389ccc1ca3",
+          "test/uri_tls.xl": "781c151c3de93fb6ee96772c2fd30302b4d1ded0f2084323535b635717bedc8b"
+        },
+        "results": [
+          {
+            "case": "examples/message.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/integration.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/routing.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/topology.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/channels.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/channels.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/publisher.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/publisher.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/transactions.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/arguments.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/fields.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/arguments.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/properties.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/properties.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/consume.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/consumers.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/returns.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/returns.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/recover.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/connect_options.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/tls.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/tls.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/uri.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/uri.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/decode_publish.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/method_catalog.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/wire.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/read_frames.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/frames.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/frame_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/protocol_inbox.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/protocol_delivery.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/protocol_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/protocol_envelope.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/block_notices.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/pause_orders.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/confirmations.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/publisher_batch.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/dispatch_batch.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/tcp_ownership.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/check_broker.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/handshake.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/flow.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/header_batch.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/table_reader.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/status.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/terminal_failure.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/queue_health.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/update_secret.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/renew_worker.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/tls_controls.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/tls_preflight.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/uri_tls.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/rabbitmq_binding_abi.h": "d91a969587ffec66744bee2cc6dc6e7e29342172093870a07c440eaca570f9db",
+          "include/rabbitmq_connection_abi.h": "a37225a7b77ee9c65b871d8d6beef9fd6d504ceb8c0e61153d084e81be29aeaa",
+          "include/rabbitmq_fields_abi.h": "de969aea44bf0cb2d6106acce3ff5d7bc497fd5538d21aab476049700fd766fd",
+          "include/rabbitmq_properties_abi.h": "2bb6efedbe9bb739fa0acae06a5f2915e819266b3d7fb3db733b5d456469903e",
+          "include/rabbitmq_uri_abi.h": "c4dc811604ae9ccb7b835d153b89f882b897423688afe0ec0decbbe184d4c1cc",
+          "include/rabbitmq_wire_abi.h": "b58e163f8930f31d51a15d3aa1eb39ae7e078dc9d7d237f663b5a26d52af603e"
+        }
+      },
+      "api": {
+        "adapters": {
+          "amqp_error_string": {
+            "behavior": "With legacy=true the binding maps positive status codes to their negative equivalents and copies the text into an xlang string. No caller-owned C allocation crosses the ABI.",
+            "requires": [
+              "amqp_error_string2"
+            ]
+          },
+          "amqp_set_sockfd": {
+            "behavior": "Use fromTcp with takeOwnership=true for a fresh connected socket. Allocation failure keeps the descriptor with the caller. The default duplicates it.",
+            "requires": [
+              "amqp_tcp_socket_new",
+              "amqp_tcp_socket_set_sockfd"
+            ]
+          },
+          "amqp_ssl_socket_set_key_buffer": {
+            "behavior": "Use TlsOptions.keyPem with certificateFile. The OpenSSL loader handles an explicit length, optional passphrase, key ownership and certificate matching. It can accept additional key types.",
+            "requires": [
+              "amqp_ssl_socket_get_context"
+            ]
+          },
+          "amqp_ssl_socket_set_verify": {
+            "behavior": "setVerify updates both flags together. Each may be overridden before opening the connection.",
+            "requires": [
+              "amqp_ssl_socket_set_verify_peer",
+              "amqp_ssl_socket_set_verify_hostname"
+            ]
+          }
+        },
+        "bindingRoutes": {
+          "amqp_basic_ack": {
+            "entry": "Channel.ack",
+            "linkage": "import",
+            "relatedTest": "test/channels.xl"
+          },
+          "amqp_basic_cancel": {
+            "entry": "Consumer.cancel",
+            "linkage": "import",
+            "relatedTest": "test/consumers.xl"
+          },
+          "amqp_basic_consume": {
+            "entry": "Channel.consume",
+            "linkage": "import",
+            "relatedTest": "test/consumers.xl"
+          },
+          "amqp_basic_get": {
+            "entry": "Channel.get",
+            "linkage": "import",
+            "relatedTest": "test/properties.xl"
+          },
+          "amqp_basic_nack": {
+            "entry": "Channel.nack",
+            "linkage": "import",
+            "relatedTest": "test/channels.xl"
+          },
+          "amqp_basic_publish": {
+            "entry": "Channel.publish",
+            "linkage": "import",
+            "relatedTest": "test/integration.xl"
+          },
+          "amqp_basic_qos": {
+            "entry": "Channel.qos",
+            "linkage": "import",
+            "relatedTest": "test/consumers.xl"
+          },
+          "amqp_basic_recover": {
+            "entry": "Channel.recover",
+            "linkage": "import",
+            "relatedTest": "test/recover.xl"
+          },
+          "amqp_basic_reject": {
+            "entry": "Channel.reject",
+            "linkage": "import",
+            "relatedTest": "test/channels.xl"
+          },
+          "amqp_bytes_free": {
+            "entry": "TableReader.nextTable",
+            "linkage": "import",
+            "relatedTest": "test/table_reader.xl"
+          },
+          "amqp_bytes_malloc": {
+            "entry": "Consumer.poll",
+            "linkage": "import",
+            "relatedTest": "test/consumers.xl"
+          },
+          "amqp_bytes_malloc_dup": {
+            "entry": "TableReader.nextTable",
+            "linkage": "import",
+            "relatedTest": "test/table_reader.xl"
+          },
+          "amqp_channel_close": {
+            "entry": "Channel.close",
+            "linkage": "import",
+            "relatedTest": "test/channels.xl"
+          },
+          "amqp_channel_flow": {
+            "entry": "Channel.requestFlow",
+            "linkage": "import",
+            "relatedTest": "test/flow.xl"
+          },
+          "amqp_channel_open": {
+            "entry": "Connection.openChannel",
+            "linkage": "import",
+            "relatedTest": "test/channels.xl"
+          },
+          "amqp_confirm_select": {
+            "entry": "Channel.enablePublisherConfirms",
+            "linkage": "import",
+            "relatedTest": "test/publisher.xl"
+          },
+          "amqp_connection_close": {
+            "entry": "Connection.shutdown",
+            "linkage": "import",
+            "relatedTest": "test/uri.xl"
+          },
+          "amqp_connection_update_secret": {
+            "entry": "Connection.updateSecret",
+            "linkage": "import",
+            "relatedTest": "test/update_secret.xl"
+          },
+          "amqp_constant_is_hard_error": {
+            "entry": "isHardError",
+            "linkage": "import",
+            "relatedTest": "test/wire.xl"
+          },
+          "amqp_constant_name": {
+            "entry": "constantName",
+            "linkage": "import",
+            "relatedTest": "test/wire.xl"
+          },
+          "amqp_consume_message": {
+            "entry": "ProtocolConnection.readEnvelope",
+            "linkage": "import",
+            "relatedTest": "test/protocol_envelope.xl"
+          },
+          "amqp_cstring_bytes": {
+            "entry": "Channel.publish",
+            "linkage": "import",
+            "relatedTest": "test/integration.xl"
+          },
+          "amqp_data_in_buffer": {
+            "entry": "Consumer.poll",
+            "linkage": "import",
+            "relatedTest": "test/consumers.xl"
+          },
+          "amqp_decode_method": {
+            "entry": "decodeMethod",
+            "linkage": "import",
+            "relatedTest": "test/wire.xl"
+          },
+          "amqp_decode_properties": {
+            "entry": "decodeProperties",
+            "linkage": "import",
+            "relatedTest": "test/wire.xl"
+          },
+          "amqp_decode_table": {
+            "entry": "Field.decodeTable",
+            "linkage": "import",
+            "relatedTest": "test/fields.xl"
+          },
+          "amqp_default_connection_info": {
+            "entry": "ConnectionUri.defaults",
+            "linkage": "import",
+            "relatedTest": "test/uri.xl"
+          },
+          "amqp_destroy_connection": {
+            "entry": "connect",
+            "linkage": "import",
+            "relatedTest": "test/integration.xl"
+          },
+          "amqp_destroy_envelope": {
+            "entry": "ProtocolConnection.readEnvelope",
+            "linkage": "import",
+            "relatedTest": "test/protocol_envelope.xl"
+          },
+          "amqp_destroy_message": {
+            "entry": "Channel.get",
+            "linkage": "import",
+            "relatedTest": "test/properties.xl"
+          },
+          "amqp_encode_method": {
+            "entry": "encodeMethod",
+            "linkage": "import",
+            "relatedTest": "test/wire.xl"
+          },
+          "amqp_encode_properties": {
+            "entry": "encodeProperties",
+            "linkage": "import",
+            "relatedTest": "test/wire.xl"
+          },
+          "amqp_encode_table": {
+            "entry": "Field.encodeTable",
+            "linkage": "import",
+            "relatedTest": "test/table_reader.xl"
+          },
+          "amqp_error_string": {
+            "entry": "errorString",
+            "linkage": "adapter",
+            "relatedTest": "test/status.xl"
+          },
+          "amqp_error_string2": {
+            "entry": "errorString",
+            "linkage": "import",
+            "relatedTest": "test/status.xl"
+          },
+          "amqp_exchange_bind": {
+            "entry": "Channel.bindExchange",
+            "linkage": "import",
+            "relatedTest": "test/topology.xl"
+          },
+          "amqp_exchange_declare": {
+            "entry": "Channel.declareExchange",
+            "linkage": "import",
+            "relatedTest": "test/topology.xl"
+          },
+          "amqp_exchange_delete": {
+            "entry": "Channel.deleteExchange",
+            "linkage": "import",
+            "relatedTest": "test/topology.xl"
+          },
+          "amqp_exchange_unbind": {
+            "entry": "Channel.unbindExchange",
+            "linkage": "import",
+            "relatedTest": "test/topology.xl"
+          },
+          "amqp_frames_enqueued": {
+            "entry": "Consumer.poll",
+            "linkage": "import",
+            "relatedTest": "test/consumers.xl"
+          },
+          "amqp_get_channel_max": {
+            "entry": "Connection.channelMax",
+            "linkage": "import",
+            "relatedTest": "test/channels.xl"
+          },
+          "amqp_get_client_properties": {
+            "entry": "Connection.info",
+            "linkage": "import",
+            "relatedTest": "test/connect_options.xl"
+          },
+          "amqp_get_frame_max": {
+            "entry": "Connection.info",
+            "linkage": "import",
+            "relatedTest": "test/connect_options.xl"
+          },
+          "amqp_get_handshake_timeout": {
+            "entry": "Connection.timeouts",
+            "linkage": "import",
+            "relatedTest": "test/uri.xl"
+          },
+          "amqp_get_heartbeat": {
+            "entry": "Connection.info",
+            "linkage": "import",
+            "relatedTest": "test/connect_options.xl"
+          },
+          "amqp_get_rpc_reply": {
+            "entry": "Connection.openChannel",
+            "linkage": "import",
+            "relatedTest": "test/channels.xl"
+          },
+          "amqp_get_rpc_timeout": {
+            "entry": "Connection.timeouts",
+            "linkage": "import",
+            "relatedTest": "test/uri.xl"
+          },
+          "amqp_get_server_properties": {
+            "entry": "Connection.info",
+            "linkage": "import",
+            "relatedTest": "test/connect_options.xl"
+          },
+          "amqp_get_socket": {
+            "entry": "ProtocolConnection.socketDescriptor",
+            "linkage": "import",
+            "relatedTest": "test/protocol_delivery.xl"
+          },
+          "amqp_get_sockfd": {
+            "entry": "Connection.socketDescriptor",
+            "linkage": "import",
+            "relatedTest": "test/uri.xl"
+          },
+          "amqp_handle_input": {
+            "entry": "FrameDecoder.feed",
+            "linkage": "import",
+            "relatedTest": "test/frames.xl"
+          },
+          "amqp_initialize_ssl_library": {
+            "entry": "initializeTls",
+            "linkage": "import",
+            "relatedTest": "test/tls_controls.xl"
+          },
+          "amqp_login": {
+            "entry": "ProtocolConnection.login",
+            "linkage": "import",
+            "relatedTest": "test/handshake.xl"
+          },
+          "amqp_login_with_properties": {
+            "entry": "connectWithOptions",
+            "linkage": "import",
+            "relatedTest": "test/connect_options.xl"
+          },
+          "amqp_maybe_release_buffers": {
+            "entry": "Channel.declareQueue",
+            "linkage": "import",
+            "relatedTest": "test/topology.xl"
+          },
+          "amqp_maybe_release_buffers_on_channel": {
+            "entry": "Channel.consume",
+            "linkage": "import",
+            "relatedTest": "test/consumers.xl"
+          },
+          "amqp_method_has_content": {
+            "entry": "methodHasContent",
+            "linkage": "import",
+            "relatedTest": "test/wire.xl"
+          },
+          "amqp_method_name": {
+            "entry": "methodName",
+            "linkage": "import",
+            "relatedTest": "test/wire.xl"
+          },
+          "amqp_new_connection": {
+            "entry": "connect",
+            "linkage": "import",
+            "relatedTest": "test/integration.xl"
+          },
+          "amqp_open_socket": {
+            "entry": "ProtocolConnection",
+            "linkage": "import",
+            "relatedTest": "test/handshake.xl"
+          },
+          "amqp_parse_url": {
+            "entry": "parseUri",
+            "linkage": "import",
+            "relatedTest": "test/uri.xl"
+          },
+          "amqp_pool_alloc": {
+            "entry": "connectWithOptions",
+            "linkage": "import",
+            "relatedTest": "test/connect_options.xl"
+          },
+          "amqp_pool_alloc_bytes": {
+            "entry": "Consumer.poll",
+            "linkage": "import",
+            "relatedTest": "test/consumers.xl"
+          },
+          "amqp_publisher_confirm_wait": {
+            "entry": "ProtocolConnection.waitConfirm",
+            "linkage": "import",
+            "relatedTest": "test/protocol_delivery.xl"
+          },
+          "amqp_queue_bind": {
+            "entry": "Channel.bindQueue",
+            "linkage": "import",
+            "relatedTest": "test/topology.xl"
+          },
+          "amqp_queue_declare": {
+            "entry": "Channel.declareQueue",
+            "linkage": "import",
+            "relatedTest": "test/topology.xl"
+          },
+          "amqp_queue_delete": {
+            "entry": "Channel.deleteQueue",
+            "linkage": "import",
+            "relatedTest": "test/topology.xl"
+          },
+          "amqp_queue_purge": {
+            "entry": "Channel.purgeQueue",
+            "linkage": "import",
+            "relatedTest": "test/topology.xl"
+          },
+          "amqp_queue_unbind": {
+            "entry": "Channel.unbindQueue",
+            "linkage": "import",
+            "relatedTest": "test/topology.xl"
+          },
+          "amqp_read_message": {
+            "entry": "Channel.get",
+            "linkage": "import",
+            "relatedTest": "test/properties.xl"
+          },
+          "amqp_release_buffers": {
+            "entry": "FrameDecoder.feed",
+            "linkage": "import",
+            "relatedTest": "test/frames.xl"
+          },
+          "amqp_release_buffers_ok": {
+            "entry": "FrameDecoder.feed",
+            "linkage": "import",
+            "relatedTest": "test/frames.xl"
+          },
+          "amqp_send_frame": {
+            "entry": "ProtocolConnection.sendBody",
+            "linkage": "import",
+            "relatedTest": "test/protocol_delivery.xl"
+          },
+          "amqp_send_header": {
+            "entry": "ProtocolConnection.sendProtocolHeader",
+            "linkage": "import",
+            "relatedTest": "test/handshake.xl"
+          },
+          "amqp_send_method": {
+            "entry": "Channel.recoverAsync",
+            "linkage": "import",
+            "relatedTest": "test/recover.xl"
+          },
+          "amqp_set_handshake_timeout": {
+            "entry": "connectWithOptions",
+            "linkage": "import",
+            "relatedTest": "test/connect_options.xl"
+          },
+          "amqp_set_initialize_ssl_library": {
+            "entry": "setTlsAutoInit",
+            "linkage": "import",
+            "relatedTest": "test/tls_controls.xl"
+          },
+          "amqp_set_rpc_timeout": {
+            "entry": "Connection.setRpcTimeout",
+            "linkage": "import",
+            "relatedTest": "test/uri.xl"
+          },
+          "amqp_set_sockfd": {
+            "entry": "ProtocolConnection.fromTcp",
+            "linkage": "adapter",
+            "relatedTest": "test/tcp_ownership.xl"
+          },
+          "amqp_set_ssl_engine": {
+            "entry": "selectTlsEngine",
+            "linkage": "import",
+            "relatedTest": "test/tls_controls.xl"
+          },
+          "amqp_simple_rpc": {
+            "entry": "ProtocolConnection.rpc",
+            "linkage": "import",
+            "relatedTest": "test/protocol_delivery.xl"
+          },
+          "amqp_simple_rpc_decoded": {
+            "entry": "ProtocolConnection.rpc",
+            "linkage": "import",
+            "relatedTest": "test/protocol_delivery.xl"
+          },
+          "amqp_simple_wait_frame": {
+            "entry": "ProtocolConnection.readFrame",
+            "linkage": "import",
+            "relatedTest": "test/protocol_delivery.xl"
+          },
+          "amqp_simple_wait_frame_noblock": {
+            "entry": "ProtocolConnection.readFrame",
+            "linkage": "import",
+            "relatedTest": "test/protocol_delivery.xl"
+          },
+          "amqp_simple_wait_method": {
+            "entry": "ProtocolConnection.waitMethod",
+            "linkage": "import",
+            "relatedTest": "test/protocol_delivery.xl"
+          },
+          "amqp_socket_get_sockfd": {
+            "entry": "ProtocolConnection.socketDescriptor",
+            "linkage": "import",
+            "relatedTest": "test/protocol_delivery.xl"
+          },
+          "amqp_socket_open": {
+            "entry": "connectWithOptions",
+            "linkage": "import",
+            "relatedTest": "test/connect_options.xl"
+          },
+          "amqp_socket_open_noblock": {
+            "entry": "connectWithOptions",
+            "linkage": "import",
+            "relatedTest": "test/connect_options.xl"
+          },
+          "amqp_ssl_socket_enable_default_verify_paths": {
+            "entry": "TlsOptions",
+            "linkage": "import",
+            "relatedTest": "test/tls.xl"
+          },
+          "amqp_ssl_socket_get_context": {
+            "entry": "TlsOptions",
+            "linkage": "import",
+            "relatedTest": "test/tls.xl"
+          },
+          "amqp_ssl_socket_new": {
+            "entry": "TlsOptions",
+            "linkage": "import",
+            "relatedTest": "test/tls.xl"
+          },
+          "amqp_ssl_socket_set_cacert": {
+            "entry": "TlsOptions",
+            "linkage": "import",
+            "relatedTest": "test/tls.xl"
+          },
+          "amqp_ssl_socket_set_key": {
+            "entry": "TlsOptions",
+            "linkage": "import",
+            "relatedTest": "test/tls.xl"
+          },
+          "amqp_ssl_socket_set_key_buffer": {
+            "entry": "TlsOptions",
+            "linkage": "adapter",
+            "relatedTest": "test/tls.xl"
+          },
+          "amqp_ssl_socket_set_key_engine": {
+            "entry": "TlsOptions",
+            "linkage": "import",
+            "relatedTest": "test/tls_controls.xl"
+          },
+          "amqp_ssl_socket_set_key_passwd": {
+            "entry": "TlsOptions",
+            "linkage": "import",
+            "relatedTest": "test/tls.xl"
+          },
+          "amqp_ssl_socket_set_ssl_versions": {
+            "entry": "TlsOptions",
+            "linkage": "import",
+            "relatedTest": "test/tls.xl"
+          },
+          "amqp_ssl_socket_set_verify": {
+            "entry": "TlsOptions.setVerify",
+            "linkage": "adapter",
+            "relatedTest": "test/tls_controls.xl"
+          },
+          "amqp_ssl_socket_set_verify_hostname": {
+            "entry": "TlsOptions.setVerify",
+            "linkage": "import",
+            "relatedTest": "test/tls_controls.xl"
+          },
+          "amqp_ssl_socket_set_verify_peer": {
+            "entry": "TlsOptions.setVerify",
+            "linkage": "import",
+            "relatedTest": "test/tls_controls.xl"
+          },
+          "amqp_table_clone": {
+            "entry": "Consumer.poll",
+            "linkage": "import",
+            "relatedTest": "test/consumers.xl"
+          },
+          "amqp_table_entry_cmp": {
+            "entry": "connectWithOptions",
+            "linkage": "import",
+            "relatedTest": "test/connect_options.xl"
+          },
+          "amqp_tcp_socket_new": {
+            "entry": "connect",
+            "linkage": "import",
+            "relatedTest": "test/integration.xl"
+          },
+          "amqp_tcp_socket_set_sockfd": {
+            "entry": "ProtocolConnection.fromTcp",
+            "linkage": "import",
+            "relatedTest": "test/tcp_ownership.xl"
+          },
+          "amqp_tune_connection": {
+            "entry": "FrameDecoder.tune",
+            "linkage": "import",
+            "relatedTest": "test/frames.xl"
+          },
+          "amqp_tx_commit": {
+            "entry": "Channel.commitTransaction",
+            "linkage": "import",
+            "relatedTest": "test/transactions.xl"
+          },
+          "amqp_tx_rollback": {
+            "entry": "Channel.rollbackTransaction",
+            "linkage": "import",
+            "relatedTest": "test/transactions.xl"
+          },
+          "amqp_tx_select": {
+            "entry": "Channel.beginTransaction",
+            "linkage": "import",
+            "relatedTest": "test/transactions.xl"
+          },
+          "amqp_uninitialize_ssl_library": {
+            "entry": "uninitializeTls",
+            "linkage": "import",
+            "relatedTest": "test/tls_controls.xl"
+          },
+          "amqp_version": {
+            "entry": "version",
+            "linkage": "import",
+            "relatedTest": "test/status.xl"
+          },
+          "amqp_version_number": {
+            "entry": "versionNumber",
+            "linkage": "import",
+            "relatedTest": "test/status.xl"
+          },
+          "empty_amqp_pool": {
+            "entry": "TableReader.nextTable",
+            "linkage": "import",
+            "relatedTest": "test/table_reader.xl"
+          },
+          "init_amqp_pool": {
+            "entry": "TableReader.nextTable",
+            "linkage": "import",
+            "relatedTest": "test/table_reader.xl"
+          },
+          "recycle_amqp_pool": {
+            "entry": "TableReader.nextTable",
+            "linkage": "import",
+            "relatedTest": "test/table_reader.xl"
+          }
+        },
+        "dataImports": [
+          "amqp_empty_bytes",
+          "amqp_empty_table"
+        ],
+        "declaredExports": 114,
+        "functionImports": [
+          "amqp_basic_ack",
+          "amqp_basic_cancel",
+          "amqp_basic_consume",
+          "amqp_basic_get",
+          "amqp_basic_nack",
+          "amqp_basic_publish",
+          "amqp_basic_qos",
+          "amqp_basic_recover",
+          "amqp_basic_reject",
+          "amqp_bytes_free",
+          "amqp_bytes_malloc",
+          "amqp_bytes_malloc_dup",
+          "amqp_channel_close",
+          "amqp_channel_flow",
+          "amqp_channel_open",
+          "amqp_confirm_select",
+          "amqp_connection_close",
+          "amqp_connection_update_secret",
+          "amqp_constant_is_hard_error",
+          "amqp_constant_name",
+          "amqp_consume_message",
+          "amqp_cstring_bytes",
+          "amqp_data_in_buffer",
+          "amqp_decode_method",
+          "amqp_decode_properties",
+          "amqp_decode_table",
+          "amqp_default_connection_info",
+          "amqp_destroy_connection",
+          "amqp_destroy_envelope",
+          "amqp_destroy_message",
+          "amqp_encode_method",
+          "amqp_encode_properties",
+          "amqp_encode_table",
+          "amqp_error_string2",
+          "amqp_exchange_bind",
+          "amqp_exchange_declare",
+          "amqp_exchange_delete",
+          "amqp_exchange_unbind",
+          "amqp_frames_enqueued",
+          "amqp_get_channel_max",
+          "amqp_get_client_properties",
+          "amqp_get_frame_max",
+          "amqp_get_handshake_timeout",
+          "amqp_get_heartbeat",
+          "amqp_get_rpc_reply",
+          "amqp_get_rpc_timeout",
+          "amqp_get_server_properties",
+          "amqp_get_socket",
+          "amqp_get_sockfd",
+          "amqp_handle_input",
+          "amqp_initialize_ssl_library",
+          "amqp_login",
+          "amqp_login_with_properties",
+          "amqp_maybe_release_buffers",
+          "amqp_maybe_release_buffers_on_channel",
+          "amqp_method_has_content",
+          "amqp_method_name",
+          "amqp_new_connection",
+          "amqp_open_socket",
+          "amqp_parse_url",
+          "amqp_pool_alloc",
+          "amqp_pool_alloc_bytes",
+          "amqp_publisher_confirm_wait",
+          "amqp_queue_bind",
+          "amqp_queue_declare",
+          "amqp_queue_delete",
+          "amqp_queue_purge",
+          "amqp_queue_unbind",
+          "amqp_read_message",
+          "amqp_release_buffers",
+          "amqp_release_buffers_ok",
+          "amqp_send_frame",
+          "amqp_send_header",
+          "amqp_send_method",
+          "amqp_set_handshake_timeout",
+          "amqp_set_initialize_ssl_library",
+          "amqp_set_rpc_timeout",
+          "amqp_set_ssl_engine",
+          "amqp_simple_rpc",
+          "amqp_simple_rpc_decoded",
+          "amqp_simple_wait_frame",
+          "amqp_simple_wait_frame_noblock",
+          "amqp_simple_wait_method",
+          "amqp_socket_get_sockfd",
+          "amqp_socket_open",
+          "amqp_socket_open_noblock",
+          "amqp_ssl_socket_enable_default_verify_paths",
+          "amqp_ssl_socket_get_context",
+          "amqp_ssl_socket_new",
+          "amqp_ssl_socket_set_cacert",
+          "amqp_ssl_socket_set_key",
+          "amqp_ssl_socket_set_key_engine",
+          "amqp_ssl_socket_set_key_passwd",
+          "amqp_ssl_socket_set_ssl_versions",
+          "amqp_ssl_socket_set_verify_hostname",
+          "amqp_ssl_socket_set_verify_peer",
+          "amqp_table_clone",
+          "amqp_table_entry_cmp",
+          "amqp_tcp_socket_new",
+          "amqp_tcp_socket_set_sockfd",
+          "amqp_tune_connection",
+          "amqp_tx_commit",
+          "amqp_tx_rollback",
+          "amqp_tx_select",
+          "amqp_uninitialize_ssl_library",
+          "amqp_version",
+          "amqp_version_number",
+          "empty_amqp_pool",
+          "init_amqp_pool",
+          "recycle_amqp_pool"
+        ],
+        "functionsByHeader": {
+          "amqp_basic_ack": "amqp.h",
+          "amqp_basic_cancel": "framing.h",
+          "amqp_basic_consume": "framing.h",
+          "amqp_basic_get": "amqp.h",
+          "amqp_basic_nack": "amqp.h",
+          "amqp_basic_publish": "amqp.h",
+          "amqp_basic_qos": "framing.h",
+          "amqp_basic_recover": "framing.h",
+          "amqp_basic_reject": "amqp.h",
+          "amqp_bytes_free": "amqp.h",
+          "amqp_bytes_malloc": "amqp.h",
+          "amqp_bytes_malloc_dup": "amqp.h",
+          "amqp_channel_close": "amqp.h",
+          "amqp_channel_flow": "framing.h",
+          "amqp_channel_open": "framing.h",
+          "amqp_confirm_select": "framing.h",
+          "amqp_connection_close": "amqp.h",
+          "amqp_connection_update_secret": "framing.h",
+          "amqp_constant_is_hard_error": "framing.h",
+          "amqp_constant_name": "framing.h",
+          "amqp_consume_message": "amqp.h",
+          "amqp_cstring_bytes": "amqp.h",
+          "amqp_data_in_buffer": "amqp.h",
+          "amqp_decode_method": "framing.h",
+          "amqp_decode_properties": "framing.h",
+          "amqp_decode_table": "amqp.h",
+          "amqp_default_connection_info": "amqp.h",
+          "amqp_destroy_connection": "amqp.h",
+          "amqp_destroy_envelope": "amqp.h",
+          "amqp_destroy_message": "amqp.h",
+          "amqp_encode_method": "framing.h",
+          "amqp_encode_properties": "framing.h",
+          "amqp_encode_table": "amqp.h",
+          "amqp_error_string": "amqp.h",
+          "amqp_error_string2": "amqp.h",
+          "amqp_exchange_bind": "framing.h",
+          "amqp_exchange_declare": "framing.h",
+          "amqp_exchange_delete": "framing.h",
+          "amqp_exchange_unbind": "framing.h",
+          "amqp_frames_enqueued": "amqp.h",
+          "amqp_get_channel_max": "amqp.h",
+          "amqp_get_client_properties": "amqp.h",
+          "amqp_get_frame_max": "amqp.h",
+          "amqp_get_handshake_timeout": "amqp.h",
+          "amqp_get_heartbeat": "amqp.h",
+          "amqp_get_rpc_reply": "amqp.h",
+          "amqp_get_rpc_timeout": "amqp.h",
+          "amqp_get_server_properties": "amqp.h",
+          "amqp_get_socket": "amqp.h",
+          "amqp_get_sockfd": "amqp.h",
+          "amqp_handle_input": "amqp.h",
+          "amqp_initialize_ssl_library": "ssl_socket.h",
+          "amqp_login": "amqp.h",
+          "amqp_login_with_properties": "amqp.h",
+          "amqp_maybe_release_buffers": "amqp.h",
+          "amqp_maybe_release_buffers_on_channel": "amqp.h",
+          "amqp_method_has_content": "framing.h",
+          "amqp_method_name": "framing.h",
+          "amqp_new_connection": "amqp.h",
+          "amqp_open_socket": "amqp.h",
+          "amqp_parse_url": "amqp.h",
+          "amqp_pool_alloc": "amqp.h",
+          "amqp_pool_alloc_bytes": "amqp.h",
+          "amqp_publisher_confirm_wait": "amqp.h",
+          "amqp_queue_bind": "framing.h",
+          "amqp_queue_declare": "framing.h",
+          "amqp_queue_delete": "framing.h",
+          "amqp_queue_purge": "framing.h",
+          "amqp_queue_unbind": "framing.h",
+          "amqp_read_message": "amqp.h",
+          "amqp_release_buffers": "amqp.h",
+          "amqp_release_buffers_ok": "amqp.h",
+          "amqp_send_frame": "amqp.h",
+          "amqp_send_header": "amqp.h",
+          "amqp_send_method": "amqp.h",
+          "amqp_set_handshake_timeout": "amqp.h",
+          "amqp_set_initialize_ssl_library": "ssl_socket.h",
+          "amqp_set_rpc_timeout": "amqp.h",
+          "amqp_set_sockfd": "amqp.h",
+          "amqp_set_ssl_engine": "ssl_socket.h",
+          "amqp_simple_rpc": "amqp.h",
+          "amqp_simple_rpc_decoded": "amqp.h",
+          "amqp_simple_wait_frame": "amqp.h",
+          "amqp_simple_wait_frame_noblock": "amqp.h",
+          "amqp_simple_wait_method": "amqp.h",
+          "amqp_socket_get_sockfd": "amqp.h",
+          "amqp_socket_open": "amqp.h",
+          "amqp_socket_open_noblock": "amqp.h",
+          "amqp_ssl_socket_enable_default_verify_paths": "ssl_socket.h",
+          "amqp_ssl_socket_get_context": "ssl_socket.h",
+          "amqp_ssl_socket_new": "ssl_socket.h",
+          "amqp_ssl_socket_set_cacert": "ssl_socket.h",
+          "amqp_ssl_socket_set_key": "ssl_socket.h",
+          "amqp_ssl_socket_set_key_buffer": "ssl_socket.h",
+          "amqp_ssl_socket_set_key_engine": "ssl_socket.h",
+          "amqp_ssl_socket_set_key_passwd": "ssl_socket.h",
+          "amqp_ssl_socket_set_ssl_versions": "ssl_socket.h",
+          "amqp_ssl_socket_set_verify": "ssl_socket.h",
+          "amqp_ssl_socket_set_verify_hostname": "ssl_socket.h",
+          "amqp_ssl_socket_set_verify_peer": "ssl_socket.h",
+          "amqp_table_clone": "amqp.h",
+          "amqp_table_entry_cmp": "amqp.h",
+          "amqp_tcp_socket_new": "tcp_socket.h",
+          "amqp_tcp_socket_set_sockfd": "tcp_socket.h",
+          "amqp_tune_connection": "amqp.h",
+          "amqp_tx_commit": "framing.h",
+          "amqp_tx_rollback": "framing.h",
+          "amqp_tx_select": "framing.h",
+          "amqp_uninitialize_ssl_library": "ssl_socket.h",
+          "amqp_version": "amqp.h",
+          "amqp_version_number": "amqp.h",
+          "empty_amqp_pool": "amqp.h",
+          "init_amqp_pool": "amqp.h",
+          "recycle_amqp_pool": "amqp.h"
+        },
+        "inputs": {
+          "native/librabbitmq.so.4": "b014191774bf19c653c621f755129ea958335b1fbc577a147ea11716191fa1d2",
+          "native/libxlang_rabbitmq.so": "50913ee42789566828f82c83ca8dd07d0bbbf1564677054a2217d37feaf8684e",
+          "src/confirmations.xl": "fadf418816a5ba4bf911bc421f92751493371ebf736de4ce8e168f98985804fa",
+          "src/connection.xl": "a44e9b3882daccaffcdba79284690629fb3ab66766db54499f981f7e4f7b0bc3",
+          "src/consumer.xl": "cef9a89a85f6e689086b651533fe579af3dc5251eb7268cdb908178e7eab207a",
+          "src/fields.xl": "1e8ae491553b82bc74a710aff1b80d00ad5e73deb0aa42940523bf9de0be5784",
+          "src/frames.xl": "369b13344edf0232bad2e30f21909300165a82e1d73c4e57d01df3f05cc05823",
+          "src/properties.xl": "f74938131c7e3277b0a32f85e549059f2e01d3ff4784d33e51d58d3f79937d5e",
+          "src/protocol.xl": "a3cbb4982584c73695ee4999d0b50a744fa6e9cce23defdc302dca877645d408",
+          "src/rabbitmq.xl": "249b2cdb1a80efa62a0aa34ce7135b9f543d6bfb509a3bb4f614809e41c94b0d",
+          "src/returns.xl": "de65fe0d682fb4f5039bf3366c94f712db6361bebba52f40725e80ed89dc5260",
+          "src/status.xl": "4b767fe221a9bc121c52cf0ddbbb5df09e9c79f6bd53645e874329e54ab05b49",
+          "src/uri.xl": "78cb8a63839f8622c764f3c1daf52eae91499cd63a0c11dd088b6e1f160466f9",
+          "src/wire.xl": "b99498a9d9a18f8bd67adcb5bc25e311778ff3fbde47bbd5c7d733d3fcd0b446",
+          "src/wire_constants.xl": "576b4de663bc2d22f97d6f3c98161ff8b21de5ed17d663dde146b6d989121563",
+          "test/channels.xl": "cd08222d950f2506db4cd009b2a3dd0c02c081f4e1f97cd508a1702dae8d65af",
+          "test/connect_options.xl": "5ac76c663a22c76a88e767c6ba179dd0e9cac034045fe720cf564af343e1e00b",
+          "test/consumers.xl": "5c7faf0ddf34f6a5ebf4210a14a31143d38bc2bf76d243ad83a19a450677292a",
+          "test/fields.xl": "15d4fa6dac5748c0962bb521de49ae9cfb7fdde9f9add676ebd8c994bbb5dc2b",
+          "test/flow.xl": "ba861cd34201003eada8a44824097b52e1fe662c7f677abc93dd9def6710bcc4",
+          "test/frames.xl": "bce8546c2b188d384bfbc7cbccf93246938d4e958bc7d85003477b46a40b7be1",
+          "test/handshake.xl": "0d9262e0a9f8f397bf166413f362be96399ab0fc8ece29e180949113885b6a9d",
+          "test/integration.xl": "bae73e78776bb96c26cb4c64886a2bf93e3e96e8c2bae641fc08b43364ade7b1",
+          "test/properties.xl": "7c7dd3a5a1ddd49e2cbe2541a873e5c601ef210d410ba1ab900d2737bc293e3c",
+          "test/protocol_delivery.xl": "b25dbe2a5fc56aa3db22afe8dfa073d2779b5bd468f455efa2d4f02f46fb523f",
+          "test/protocol_envelope.xl": "5accdebbbcfe10c7db9b15a76e172ff7da926a10d748352b7e24f3d59124075c",
+          "test/publisher.xl": "19456d1991adfb94d6570948c99a9c6ecd6c5c93630ebd30e01d21d5abc3e89e",
+          "test/recover.xl": "e03a3cf664b3e82fd4f8406b5d26f5e85c0dbfde6a888b7867de391959b3df71",
+          "test/status.xl": "c0fb337352818bcc6f52bfed11cbd9c27c00a99aab1bdb73c51a411e0835cbc2",
+          "test/table_reader.xl": "de74aff2a2d25d2ce6df06d3d71e24c97134887d4427b3b910de3b2515575aa1",
+          "test/tcp_ownership.xl": "95cf54fcb5450375042e5893e240b0ecf9844ba7f84b1999f0cc6ed4919d8a1d",
+          "test/tls.xl": "bd27fbb7cacefb1460bf7fbb77fb9f8a4b13f36df614001189f221aaeb448134",
+          "test/tls_controls.xl": "4be2cf8956f79c93dd9788b04745c8602c9d84458034e7ca2430e9464c2800c6",
+          "test/topology.xl": "7947ea17008beafabeb359fef58377182c1ddd0cd927a050fde991c85216f4b7",
+          "test/transactions.xl": "3ad29bce5594e927456e94507a8be7d30f6d10c263f6b88e87b4321323ba4897",
+          "test/update_secret.xl": "96ba165b453d5a9c6ccf091390d967c6761cea012b06bd4e0247bc6c9cd86059",
+          "test/uri.xl": "2d9646f3654a2c1faff0e11a6b85a778c0aa4236769bee9e267673bde36c6074",
+          "test/wire.xl": "662840d26051a95e54287d37bfcf1ec49c1fe2f5070896962eb5a0cc49112bb3",
+          "xlang.package.json": "3b04c450c7398ec13805eaee1e8c162d8ad0c22033f540570514576edafa8297"
+        },
+        "numericConstants": 186,
+        "platform": "linux_x64",
+        "sdkHeadersNormalizedLF": {
+          "amqp.h": "9d7d5e4e1ccf465af609e56a3b870b7dba9c2eb2dfee43961a959fbf4cdb32af",
+          "framing.h": "87995cf86e14e056ed39dd1cb783a3eadfc01ff4967fc93ecad06cdbbe7b7381",
+          "ssl_socket.h": "5c929431fd9405da6af2116acd76bef0988c0970b1ca4aca5ca31403da135a93",
+          "tcp_socket.h": "5bafd0abe56e175c52fafc27646a3ee9cc4df670cb9b51754cb1b31b493e9f09"
+        },
+        "version": "2.19.0",
+        "withoutImport": [
+          "amqp_error_string",
+          "amqp_set_sockfd",
+          "amqp_ssl_socket_set_key_buffer",
+          "amqp_ssl_socket_set_verify"
+        ]
+      }
+    }
+  },
+  "connectionUpdate": {
+    "source": "lib/bindings/rabbitmq/test/update_peer.py",
+    "transport": "Isolated loopback fixture with fixed synthetic input. No external services.",
+    "confirmed": [
+      "Connection method 10.70 on channel zero, 10.71 response, exact 4096-byte request with 255 bytes of UTF-8 reason, oversized frame and invalid reason rejected locally, embedded NUL in binary data, empty values.",
+      "An interleaved channel.close is acknowledged and recorded before the next update. Connection.close 403 is acknowledged independently and remains inspectable after a channel-level error. EOF and 250 ms timeout cause library failures.",
+      "Worker demo performs a passive queue inspection after update confirmation and observes three jobs."
+    ],
+    "boundary": "No OAuth provider or real credential rotation tested. The live RabbitMQ instance is used only for the other broker tests."
+  },
+  "diagnostics": {
+    "fixture": "test/failure_native.c",
+    "result": "RabbitMQ close and transport diagnostics ok",
+    "cases": [
+      "255-byte short string containing NUL retained after source overwrite",
+      "Channel 404 followed by transport error. Sibling retains connection error.",
+      "Connection close with no failing method takes precedence over later socket status."
+    ]
+  },
+  "nativeProbe": {
+    "source": "lib/bindings/rabbitmq/test/wire_native.c",
+    "platforms": [
+      "win_x64",
+      "linux_x64"
+    ],
+    "directComparison": [
+      "basic.publish",
+      "basic properties"
+    ],
+    "splitPositions": 27,
+    "failureCoverage": "two table reader allocation retries with source overwrite and prior snapshot validation, three protocol failures including envelope allocation and RPC preflight, nine method and property allocations, decoder and frame construction failures, field snapshot failure and retry at every split position",
+    "linux": "ASan + UBSan on the bridge probe, uninstrumented rabbitmq-c"
+  },
+  "observations": [
+    "Plain TCP staged login with bounded and infinite socket timeout, tx.select on channel 1, explicit protocol header and connection.start snapshot, login refused for an absent vhost, invalid local options before retry, closed and pending connection state, no second protocol header or login.",
+    "Channel flow true is supported. Tests accept a successful pause and resume on supporting brokers or the explicit 540 rejection with connection closure.",
+    "TableReader owns a binary input copy and reuses a memory pool. Empty, binary, Unicode, truncated and nested table handling. Failure does not advance the offset. Retained values are independent of input and reader lifetime.",
+    "The deprecated set_sockfd aborts on failure to allocate a TCP wrapper; staged connections allocate the socket owner first and only transfer an open descriptor to a known TCP socket.",
+    "Run RabbitMQ 3.10.8 with Erlang OTP 25 in disposable QEMU guests. Windows uses loopback-only forwarding and Linux connects in the test guest. TLS 1.2 with client certificate verification, channel_max 4, overflow policy max-length 1 / reject-publish. No remote brokers."
+  ],
+  "reproduction": [
+    "From the staged package run python test/update_peer.py worker xl run examples/renew_worker.xl and python test/update_peer.py test xl run test/update_secret.xl.",
+    "Run tools/check_rabbitmq_api.py --package-root ROOT --headers SDK/include --receipt FILE. Compile test/failure_native.c with native/rabbitmq_fields.c, runtime and vendor includes, and link the vendor library.",
+    "Build the pinned rabbitmq-c archive with TLS. Stage using tools/stage_service_extlib.py rabbitmq --rabbitmq-tls and run tools/check_native_extlib.py rabbitmq with the broker fixtures described in the binding README.",
+    "For the C probe, write tools.rabbitmq_wire.generate(framing)[0] to rabbitmq_layouts.inc in the native build directory and compile the fixture against the same SDK and library."
+  ],
+  "tlsControls": {
+    "native": "lib/bindings/rabbitmq/test/tls_engine_native.c",
+    "status": "Isolated TLS controls test, live mutual TLS using a local server, policy preflight for two service addresses, and native simulation. SDK 0.18.1 initialization controls are no-ops. Engine selection failure or unsupported status and reset are checked with the real library. Selection success and key lookup are simulated with a real SSL context. Missing private key still fails. No external engine was configured.",
+    "compatibility": {
+      "amqp_error_string": "Use amqp_error_string2 with legacy positive status normalization and a language-owned result.",
+      "amqp_ssl_socket_set_verify": "Set both peer and hostname flags with TlsOptions.setVerify.",
+      "amqp_ssl_socket_set_key_buffer": "Use the OpenSSL context directly to avoid the SDK password callback that aborts. Exercise encrypted and plaintext inputs.",
+      "amqp_set_sockfd": "Staged plain TCP allocates the socket owner before opening the descriptor and uses amqp_tcp_socket_set_sockfd. ProtocolConnection.fromTcp adopts a connected TCP socket with an already-allocated wrapper or duplicates it."
+    }
+  },
+  "tcpOwnership": {
+    "source": "lib/bindings/rabbitmq/test/tcp_native.c",
+    "nativeSha256": "9cd2ec96099941c0f86cd3df48cb289db496317763e2a464a588ca0e685d2503",
+    "checks": [
+      "Caller retains the connected stream when socket allocation fails. Reject listener, unconnected TCP or connected UDP and keep the original valid. Validate close of the duplicate, successful ownership transfer, actual 8-byte protocol header and descriptor closure.",
+      "The live broker sends connection.start after either the original or the duplicate has closed. Check pre-handshake guard, range validation and repeat close. The example reads frame 10.10 on channel 0."
+    ],
+    "staging": "The standalone native probe was compiled separately on both platforms. Its C source arrived after Windows package staging. No Windows binary, xlang input or API receipt was replaced."
+  },
+  "remaining": [
+    "A stream must be fresh, connected and exclusively used for AMQP. No cross-process descriptor handling, established TLS streams, real ENGINE device, OAuth renewal or concurrent control from other native clients tested. Exhaustive allocation and concurrency paths remain open."
+  ],
+  "publisherBatch": {
+    "newCases": [
+      "examples/dispatch_batch.xl",
+      "test/confirmations.xl",
+      "test/publisher_batch.xl"
+    ],
+    "offline": "Grouped confirms including a zero delivery tag, out of order replies, negative and duplicate responses, validation and immutable stored outcomes.",
+    "service": "Dedicated channels, mandatory returns and independent publisher confirmations on a local test broker.",
+    "limits": "A timeout cannot prove the delivery outcome. Synthetic rejects are separate from broker acceptance and route failure."
+  },
+  "connectionAlarms": {
+    "cases": [
+      "test/block_notices.xl",
+      "examples/pause_orders.xl"
+    ],
+    "native": [
+      "RabbitMQ consumer frame timeout, ownership and allocation cleanup ok",
+      "RabbitMQ alarms, interleaved delivery and pending cleanup ok",
+      "RabbitMQ return frame timeout, reply metadata and allocation cleanup ok"
+    ],
+    "coverage": "Loopback protocol peer sends blocked and unblocked around confirm.select and basic.ack. Verify queued notifications, binary and empty reasons, timeouts and retained snapshots. A native script interleaves a delivery and exercises the allocation and pending-close paths. Normal service check verifies explicit opt-out and capability merging.",
+    "limits": "No real disk or memory alarm was triggered on a live broker."
+  }
+}

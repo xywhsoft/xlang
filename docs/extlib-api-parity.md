@@ -8,7 +8,7 @@
 回调以及资源的拥有和借用关系。逐项记录平台和验收状态。包的原生符号可见
 和 xlang 可调用是两项证据。硬件、外部服务和 GUI 的验收需用相应的实际夹具。
 
-## 2026-12-22 进度
+## 2026-12-25 进度
 
 [范例运行指南](extlib-examples.md)列出 15 个扩展库的运行条件和预期结果。
 [范例索引](extlib-example-index.md)按库列出所有通过合并目录检查的源码，区分离线运行、逐包运行、模拟设备和仅验证启动。
@@ -134,7 +134,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 891 个、Linux x64 有 889 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 917 个、Linux x64 有 915 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -146,11 +146,11 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | LevelDB | [2.18.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-env-factories-20261221.json) | 40 | 40 |
 | MongoDB | [2.27.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-field-conversions-20261222.json) | 105 | 105 |
 | MySQL | [2.25.1](../dev/release-materials/provenance/extlib-api-parity-mysql-timeout-abi-20261222.json) | 88 | 88 |
-| PostgreSQL | [2.16.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-pipeline-20261221.json) | 40 | 40 |
-| RabbitMQ | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-tcp-ownership-20261221.json) | 48 | 48 |
+| PostgreSQL | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-prepared-stream-20261225.json) | 50 | 50 |
+| RabbitMQ | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-block-notices-20261225.json) | 53 | 53 |
 | RocksDB | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-events-20261220.json) | 70 | 68 |
 | FreeType | [2.23.0](../dev/release-materials/provenance/extlib-api-parity-freetype-drivers-20261221.json) | 57 | 57 |
-| GLAD | [2.7.0](../dev/release-materials/provenance/extlib-api-parity-glad-inventory-20261221.json) | 24 | 24 |
+| GLAD | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-glad-upload-20261225.json) | 35 | 35 |
 | ImGui | [2.20.0](../dev/release-materials/provenance/extlib-api-parity-imgui-atlas-regions-20261222.json) | 78 | 78 |
 | Jieba | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-jieba-prune-20261221.json) | 37 | 37 |
 | PDF | [2.15.0](../dev/release-materials/provenance/extlib-api-parity-pdf-samples-20261221.json) | 40 | 40 |
@@ -643,6 +643,12 @@ Linux [原生测试](../lib/bindings/mongodb/native/ownership_test.c) 在 ASan�
 仍需逐项验证 C++ 公开面与绑定差异、持久回调、内存分配失败、原生借用生命周期和真实图形后端。
 本轮没有替换 `release/` 中的基础包。
 
+## GLAD 2.11.0 上传带行填充的 RGBA 纹理
+
+[拣货格](../lib/bindings/glad/examples/pick_grid.xl)用 `uploadRgba8` 上传 2 × 2 格子，绘制到后缓冲后核对四个区域的颜色。纹理由调用方删除。
+
+[双端各 35 项验收](../dev/release-materials/provenance/extlib-api-parity-glad-upload-20261225.json)包括兼容管线、区域读回、着色器热重载、行填充、上下方向和透明度。原生夹具模拟分配、绑定和上传失败，核查新纹理释放和解包状态恢复。Windows 另测四种核心配置。启用 13 个扩展的配置首次并行复测在窗口回收时超时，原包单项重跑五次通过，重新装配后串行 30 项通过。Linux 使用 Mesa 软件渲染。
+
 ## GLAD 2.7.0 离线查询渲染模块依赖
 
 [渲染模块预检](../lib/bindings/glad/examples/renderer_plan.xl)不用创建窗口。查询包内命令、首次引入它的核心版本、提供同一入口的扩展以及编译可选声明所需的宏。完整配置给出网格着色器的编译选项，精简包提示省略该模块。实际渲染前仍须用当前上下文检查驱动。
@@ -835,6 +841,12 @@ Windows 与 Linux 分别收录 236 和 235 个函数声明，包含内部辅助�
 直接声明的 17 个函数签名均通过编译检查。常量分别通过 55 和 54 项，Linux SDK 缺少 `MYSQL_TYPE_VECTOR`。
 仍需补齐多组结果逐组访问、流式读取、行定位、原生输出类型、批量回调、连接选项、非阻塞接口及其他声明和生命周期验证。
 
+## PostgreSQL 2.19.0 预处理语句分批读取和查询超时
+
+[库位盘点](../lib/bindings/postgresql/examples/bin_totals.xl)复用预处理语句，逐行汇总两个库位的库存。[按范围读运单附件](../lib/bindings/postgresql/examples/label_attachment.xl)演示分段读取大对象，[限时查询](../lib/bindings/postgresql/examples/stock_deadline.xl)演示取消与恢复。
+
+[双端各 50 项验收](../dev/release-materials/provenance/extlib-api-parity-postgresql-prepared-stream-20261225.json)检查了单行和分块返回的区别、提前停止后的错误、回调异常和连接复用。尚未注入提交时断线或底层部分写入。
+
 ## PostgreSQL 2.16.0 批量查询与同步错误
 
 [到货批次](../lib/bindings/postgresql/examples/order_batch.xl)向临时表登记两箱货并汇总数量。`runPipeline` 使用一个同步点，每条语句保留独立结果。提交时才发现的约束错误单独记录在 `syncError`。先检查 `batch.ok()` 再使用结果。
@@ -1022,6 +1034,12 @@ Windows x64 和 Linux x64 各通过 24 个静态检查、JIT 和独立 AOT 用�
 内置 OAuth 设备授权和 Kerberos 登录回归。Windows SSPI 实测覆盖了无凭据的拒绝路径。
 两个锁定版本的 **193 个原有公开 C 函数**均有 xlang 映射。类型、字段、常量与回调继续逐项验收。
 [2.11.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-fast-path-20261205.json)
+
+## RabbitMQ 2.19.0 批量发布确认和连接阻塞通知
+
+[批量派单](../lib/bindings/rabbitmq/examples/dispatch_batch.xl)区分发布确认和消息退回。[暂停与恢复](../lib/bindings/rabbitmq/examples/pause_orders.xl)在收到确认前后处理阻塞事件。
+
+[双端各 53 项验收](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-block-notices-20261225.json)涵盖批次确认、无法路由、通知排队、空原因和二进制原因。阻塞通知由回环协议夹具产生，未在真实代理上触发磁盘或内存告警。超时仍无法判定消息最终是否投递。
 
 ## RabbitMQ 2.17.0 接入现有 TCP 连接
 
