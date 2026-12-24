@@ -10,7 +10,7 @@
 
 [双平台分配对照](#2026-12-25-linux-与-windows-的-104-组分配对照)覆盖所有包的 104 组热调用。两端均有 73 组与手写 C 的分配计数相同，31 组仍有额外分配。
 
-可以[离线查阅范例与接口](#2026-12-25-离线范例和接口手册)，也可在独立目录[试用含 854 个范例的 Windows x64 命令行包](#2026-12-25-windows-x64-邮件分段试用包)。当前仍在验证 Windows 和 Linux 组合运行、生命周期、性能和旧包升级。正式运行包尚未切换。以下分批记录保留各自的版本、范围和结论。
+[Windows 本机 IDE 试用](#2026-12-25-windows-x64-本机-ide-试用)包含配套编译器、语言服务和 25 个可编辑范例。每包各有一个范例通过 IDE 的编译运行检查。另可[离线查阅范例与接口](#2026-12-25-离线范例和接口手册)，也可在独立目录[试用含 854 个范例的 Windows x64 命令行包](#2026-12-25-windows-x64-邮件分段试用包)。当前仍在验证 Windows 和 Linux 组合运行、生命周期、性能和旧包升级。正式运行包尚未切换。以下分批记录保留各自的版本、范围和结论。
 
 ## 上游基线
 
@@ -5541,3 +5541,24 @@ XHTTP、XHTTP-Policy 和 XHTTP-Client 的三个静态库、三个动态库与 Li
 [Windows 验证记录](../dev/release-materials/provenance/xrt-editor-documents-20261225.json)覆盖 25 个扩展包的编辑检查、156 项语言服务协议测试，以及配套 IDE 的输入、撤销、中文输入法、焦点和隐藏窗口检查。此前三个文档块用例均已通过。
 
 原生测试分批完成 249 项。首次命令通过 45 项，随后沿用同批对象继续验证，另有 202 项通过。使用[修正后的分配拦截](#2026-12-25-编辑器导航故障注入)重建两个导航测试后也通过。仅 `analysis_ir_persistent_test` 需要放宽本次执行的等待时间，耗时 36.89 秒。默认 30 秒限制下两次超时，保留了原始失败报告和仓库的默认设置。
+
+## 2026-12-25 Windows x64 本机 IDE 试用
+
+[本机验收记录](../dev/release-materials/provenance/xrt-desktop-trial-20261225.json)的 `preview.root` 指向独立试用目录。打开其中的 `README.md` 查看启动方式，`lessons` 内有 25 个可编辑范例和 WebSocket 所用的辅助模块。离线手册为 `xrt25-854.html`。运行目录是 `release/win_x64`，带本次修复后的编译器、IDE、语言服务、命令目录及全部 25 个包。使用本机字体，仅供本机验证。为保护现有安装和比较版本，未替换仓库中的运行目录。
+
+在试用目录打开 PowerShell，可运行邮件分段范例。终端应显示 `parts 2 body bytes 7`。
+
+```powershell
+.\release\win_x64\xlang_ide.exe --no-session --settings "$PWD\preview-settings.json" --open-file "$PWD\lessons\xmail\inspect_multipart.xl"
+```
+
+配套编译器已检查全部 866 个文件。854 个独立程序的 JIT、独立编译与运行均通过，输出与预期一致。重新核对每个程序的输入清单与可执行文件散列，846 个使用对应的静态库，其余 8 个使用内置的 XACME。
+
+25 个包各选一个程序，通过实际 IDE 的“运行当前文件”任务。每次检查目标文件、编译与执行状态、退出码和截图。使用相邻工具链，禁用会话恢复，设置和工作副本位于独立目录。另行验证公共后缀回调和带文档块的定时任务，两个程序均通过 Windows 命令行和 IDE。定时任务用例对比了 Windows 与 Linux 的宏展开，未在 Linux 上执行。
+
+在仓库根目录执行以下命令可复验。将 `$runtime` 设为试用目录里的 `release/win_x64`，输出目录使用运行包以外的新路径。
+
+```powershell
+python tools/check_xrt_editor.py --runtime $runtime --server "$runtime/xlangs.exe" --catalog "$runtime/data/commands.json" --out $editorOut
+python tools/check_xrt_desktop.py --runtime $runtime --out $desktopOut
+```
