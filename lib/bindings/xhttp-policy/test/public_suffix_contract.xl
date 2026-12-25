@@ -7,7 +7,56 @@ extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTr
 
 class Seen
     int calls = 0
+    int drops = 0
     policy.CookieDomain? stale = null
+end
+
+// Only the suffix callback keeps this object alive once the factory returns.
+class SuffixCapture
+    Seen seen
+    create(Seen state)
+        self.seen = state
+    end
+    destroy()
+        self.seen.drops += 1
+    end
+end
+
+func trackedJar(Seen state) as policy.CookieJar
+    auto capture = SuffixCapture(state)
+    return policy.CookieJar.open(policy.CookieJar.defaults(),
+        func(policy.CookieDomain entry) as bool
+            capture.seen.calls += 1
+            return entry.equals("example.test")
+        end)
+end
+
+func checkSurvivor(policy.CookieJar survivor, Seen seen)
+    assert seen.drops == 0
+    try
+        auto status, reason = survivor.storeUrl("https://a.example.test/", b"color=red; Domain=example.test")
+        assert status == policy.XCOOKIE_STORE_REJECTED and reason == policy.XCOOKIE_REJECT_PUBLIC_SUFFIX
+        assert seen.calls == 1 and seen.drops == 0
+    finally
+        survivor.close()
+    end
+    assert seen.drops == 1
+end
+
+func checkLastReference(bool releaseOriginalFirst)
+    auto seen = Seen()
+    auto original = trackedJar(seen)
+    auto middle = original.retain()
+    auto last = middle.retain()
+    middle.close()
+    if releaseOriginalFirst then
+        original.close()
+        checkSurvivor(last, seen)
+    else
+        last.close()
+        checkSurvivor(original, seen)
+    end
+    assert seen.drops == 1
 end
 
 func openJar(Seen seen) as policy.CookieJar
@@ -87,26 +136,36 @@ func compareDomains()
     end
 end
 
-func allocationFailures()
+func tryOpen(Seen state, int budget) as bool
     auto config = policy.CookieJar.defaults()
+    auto capture = SuffixCapture(state)
     auto check = func(policy.CookieDomain domain) as bool
+        capture.seen.calls += 1
         return true
     end
+    policy.CookieJar? result = null
+    bool failed = false
+    bool injected = false
+    assert failAfter(uint64(budget))
+    try
+        result = policy.CookieJar.open(config, check)
+    catch Error
+        failed = true
+    finally
+        injected = failureTriggered()
+        clearFailure()
+    end
+    if result != null then result.close() end
+    assert failed == injected
+    return injected
+end
+
+func allocationFailures()
     for budget in range(128)
-        policy.CookieJar? result = null
-        bool failed = false
-        bool injected = false
-        assert failAfter(uint64(budget))
-        try
-            result = policy.CookieJar.open(config, check)
-        catch Error
-            failed = true
-        finally
-            injected = failureTriggered()
-            clearFailure()
-        end
-        if result != null then result.close() end
-        assert failed == injected
+        auto seen = Seen()
+        bool injected = tryOpen(seen, budget)
+        // No local callback or capture remains after tryOpen returns.
+        assert seen.drops == 1 and seen.calls == 0
         if not injected then return end
     end
     throw RuntimeError "allocation sweep did not reach success"
@@ -114,6 +173,8 @@ end
 
 func main(...) as int
     checkRules()
+    checkLastReference(true)
+    checkLastReference(false)
     compareDomains()
     allocationFailures()
     checkRules()

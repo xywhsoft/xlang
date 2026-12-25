@@ -5881,3 +5881,9 @@ python tools/check_xrt_evidence.py --preflight --kit kit --stage instrumented --
 [Linux 复验](../dev/release-materials/provenance/xrt-linux-catalog-20261225.json)和[原 Windows 测试](../dev/release-materials/provenance/xrt-work-catalog-lessons-20261222.json)使用同一批 XWORK 头文件、绑定、5 个范例和 5 项契约。在 Linux x64 模拟环境中，自动、静态和动态三种方式分别通过全部程序，共 30 次 JIT 和 30 次独立运行。核对了 6 个原生库的摘要和动态导入，输出与 Windows 一致。
 
 [运行中替换工具](../lib/bindings/xwork/examples/replace_runtime_tools.xl)、[子智能体快照](../lib/bindings/xwork/examples/subagent_snapshot.xl)和[注册调度](../lib/bindings/xwork/examples/register_schedule.xl)展示了主要用法。工具替换的共享模块在两种链接方式下各执行两次，随后确认模块与所选原生库卸载。测试程序与当前文件一致，库本身属于上游 `e6823b6d` 批次。此处只计已完成的原生库组，未计入当前新版的 Linux 全包结果。
+
+## 2026-12-25 CookieJar 最后一个引用与回调捕获释放
+
+[公共后缀契约](../lib/bindings/xhttp-policy/test/public_suffix_contract.xl)新增捕获对象析构计数。连续两次 `retain()` 后先关闭中间引用，再分别保留原对象或最后取得的副本。两种情况下，存活引用都能调用公共后缀规则，最后一次关闭才释放捕获对象，且仅释放一次。创建时逐次注入内存分配失败，辅助函数返回后检查闭包已释放，规则从未被调用。
+
+[Windows 复验](../dev/release-materials/provenance/xrt-suffix-final-reference-20261225.json)在源码、自动、静态和动态四种模式下运行契约和[离线范例](../lib/bindings/xhttp-policy/examples/public_suffix.xl)。8 次 JIT、8 次独立运行通过。共享模块两种链接各执行两次并确认卸载。只修改测试及源码包摘要，试用版安装文件不变。新版契约的 Linux 验证另记。

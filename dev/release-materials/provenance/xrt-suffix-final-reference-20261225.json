@@ -1,0 +1,51 @@
+{
+  "scope": "Windows x64. Verify release of the xlang CookieJar suffix callback capture at the last reference, including construction failures. Tests only. Runtime kit unchanged. Linux qualification pending.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {
+    "lib/bindings/xhttp-policy/test/public_suffix_contract.xl": "19ff649a2ac603cd6aef601e0a394a8d9ff59047ce8dfbdfe108cdeabe80be8b",
+    "dev/extlibs/portable.lock.json": "f9b60293f3df14e1c0aac251cf0bb352929f16c5d628ebd4428117f85bcf575f"
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "suffix403/proof1.log": "c3d04e9d1f58d7b785cedc1ee5c9ec4e607888b82c341b8cf251a6a71f052bd7",
+    "suffix403/proof1/audit.json": "4a33498a5e06f5d100e5cc1518d01ddcc164783ebd393b1e368bd921f51f13cf",
+    "index391/pack2/kit/report.json": "0b6363a3faebd8431090ef882143ba6874294ee2aa7bc375d9ee26d709f055bc",
+    "suffix403/proof1/native/report.json": "df32afbd80a3e1b7d0b90c7916a92e752fd0d27ed6ce170435716fb7fe74e4c6",
+    "suffix403/proof1/plain/report.json": "b3bf63d2f6b0f12fb262807b8f806f00f47d9aec4a4eeae8c637fc5189537131",
+    "suffix403/proof1/module/report.json": "7e3e23344e5d11aab8356b89c92c1dd55beece1d065d4762110f6ab936e4d8c6",
+    "suffix403/prove.py": "5bf902ee043a8e6e24132a62b5d90d738b19bd3c335b0dd8a339243c1520f6af",
+    "suffix403/follow.py": "6acca1769220d35a1f26671b1c6ae7435d9d1cb1ac5d6a2526bac63b7fbaafba",
+    "suffix403/candidate/tools/check_xhttp_client.py": "7e29d03265336a57a70f4d7d971e68c3a104f2f5dd0bc2db315b9c86a5e72905",
+    "suffix403/candidate/tools/check_xrt_shared_consumer.py": "b4038f3eb127e85355e815d395f4dfde502965025e1fb850916740a7628ec3ad",
+    "pass25e-392/qualify.py": "ae724e05100d0886f208715bea88b071d4deca4fe0e205bdfcc48833465f9ffe",
+    "pass25e-392/pinned.json": "57e6c98615e4126770897fc480cb69e96b8d314f13e72115779e6ff989c0a87f"
+  },
+  "modes": {
+    "native": [
+      "auto",
+      "dynamic",
+      "static"
+    ],
+    "plain": [
+      "source"
+    ]
+  },
+  "programs": {
+    "public_suffix_contract": "xhttp-policy suffix lifetime, domain scope and failed checks passed",
+    "public_suffix": "public suffix rejected"
+  },
+  "providers": {
+    "xhttp": {
+      "dynamic": "fcae7cf36ecc5076a4a416d1f6f9eac5624ef8fce179b7f8e286a52028d7d258",
+      "static": "5a1f538037f23e774d1f2523f2e25f7ee035e3e772dda6abb99a2b594ef828e7"
+    },
+    "xhttp-policy": {
+      "dynamic": "e42477d53b3134b9e6f11c49bf61223925e56afd3369b25e4a264c5456afec82",
+      "static": "c61ae188e3d2c2d3d98cfc1e92c3ce4d1af3afd3df9849dfb4595c953d20277d"
+    }
+  },
+  "jit": 8,
+  "standalone": 8,
+  "sharedCalls": 4,
+  "unloads": 2
+}
