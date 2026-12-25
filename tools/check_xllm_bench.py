@@ -5,6 +5,16 @@ from check_xllm import check_installed
 from check_xllm_host import BINDINGS, PRODUCTS
 
 
+# Keep the enum, display text, reusable output and owned-copy cases together.
+SESSION_CORE = (
+    "state", "safety", "output", "configOwner", "budgetOwner", "statsOwner",
+    "createSession", "createNamed", "invalidWindow", "copyConfig", "copyNamed",
+    "copyStyle", "readStyle", "fillBudget", "readBudget", "fillStats", "readSession",
+    "profileInit", "profileOpen", "profileApply", "turnReset", "textReset",
+    "messageReset", "callReset", "copyOwned",
+)
+
+
 WORKLOADS = {"xllm": ("text", "long", "error", "domain", "stage", "finish", "part", "message", "tool",
                        "estimate", "write", "copy", "bytes", "append", "file", "json", "role",
                        "request", "times", "options", "model", "textMessage", "messageClone", "toolSchema",
@@ -29,11 +39,8 @@ WORKLOADS = {"xllm": ("text", "long", "error", "domain", "stage", "finish", "par
              "xllm-engine": ("sharedEngine", "invalidShared"),
              "xllm-future": ("futureDone", "keepFuture", "waitFuture", "futureState"),
              "xllm-lifetime": ("openClient", "openBuiltin", "complete", "startWait"),
-             "xllm-session": ("state", "safety", "output", "configOwner", "budgetOwner", "statsOwner",
-                              "createSession", "createNamed", "invalidWindow", "copyConfig", "copyNamed",
-                              "copyStyle", "readStyle", "fillBudget", "readBudget", "fillStats", "readSession",
-                              "profileInit", "profileOpen", "profileApply", "turnReset", "textReset",
-                              "messageReset", "callReset", "copyOwned",
+             "xllm-session-core": SESSION_CORE,
+             "xllm-session": (*SESSION_CORE,
                               "entrySequence", "entryText", "missingEntry", "entryArgument", "promptText",
                               "promptRepeat", "readPath", "dedupPath", "tailRole", "noSummary",
                               "pendingCount", "pendingName", "usageUpdate", "branchFull", "branchPrefix",
@@ -68,9 +75,9 @@ WORKLOADS = {"xllm": ("text", "long", "error", "domain", "stage", "finish", "par
 
 
 def measure(xl, out, workload, mode, pairs, warm):
-    peers = PRODUCTS if workload in ("xllm-session", "xllm-session-files", "xllm-session-loopback") else ("xllm",)
-    check_installed(xl.parent / "extlibs", peers)
     package = "xllm-session" if workload.startswith("xllm-session") else "xllm"
+    peers = PRODUCTS if package == "xllm-session" else ("xllm",)
+    check_installed(xl.parent / "extlibs", peers)
     bench = BINDINGS / package / "bench"
     measure_installed(xl, out, workload, mode, pairs, warm, source=bench / "workload.xl",
                       reference=bench / "reference.c", peers=peers, scenarios=WORKLOADS[workload])

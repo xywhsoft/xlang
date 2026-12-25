@@ -1,0 +1,1307 @@
+{
+  "scope": "Windows x64 XLLM-Session core benchmarks against the installed query trial. Each program measures one call after setup and 128 warm calls per process. State display and scalar session reads are distinct operations. Only copyOwned requires independent strings in both languages. Includes four groups also in the 128-group report.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {
+    "tools/check_xllm_bench.py": "dbadfbcbf0326f3321900828ae2820e9ebe30ec84df8aadd3194e3c5df5daaa0",
+    "tools/test_check_xllm.py": "69b4c5e778f55ca4dca1e9b67b7258bf853b7452cc59b8dff223745c93507dbf",
+    "tools/check_xllm.py": "11575ca62473e25c592bc190764ad5b95c4a7985af83ca54cfea46559e8b9f01",
+    "tools/xrt_runtime_readme.py": "ad6dfea4f0d257d89a641dbc5bf4bc0f23f48dd588fd35f91b8e14fc57c49520",
+    "tools/test_xrt_runtime_readme.py": "dea14ee66dba2cb9cb38b6cbdd48baa0b1db353be6968c1c7ad07651436b5571"
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "session409/guides1.log": "c0b8700e8dee65e075f9bffb1511003d6602afab71f2ca7540c45babe44bbf10",
+    "session409/guides1.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "session409/matrix1.log": "71f628005a3bdf93ed40e22a8c258462b34928d7a2fe4561153913107cbc0c3e",
+    "session409/matrix1.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "session409/matrix.py": "2e084d0927816eb26487c86f81d3471552d2f9eb0cfabbb826fc888a5c7cc6b4",
+    "session409/guides.py": "2a7e391cedd36c998bbe725054cd921cfeacc7893eff0b272cc037754ac84749",
+    "session409/candidate/tools/check_xhttp_server_bench.py": "51584ae175f6f30d8abc9dd658f385eb55023760c76d69e07420343292bdd47d",
+    "session409/candidate/tools/check_xrt_bench.py": "d7dff1791dcd6a47a3880bc7c0368ff6b5624ca3c1ace87993dcce9f21a58ae2",
+    "session409/candidate/tools/check_xllm_host.py": "2153ccf58f2f5140f56f35b9c50e2a58bbf10c71f16565fddef0d6ad455e79b8",
+    "session409/candidate/tools/check_xrt_sample_runs.py": "640d4a66dcf2b6762e24728c6d0a2299db82999cbbdc9118524c220206ef16b0",
+    "session409/guides1/guides.json": "255585230472379b995246596a3ef15ea4b4b37c83787cf9319efa43665d5546",
+    "index391/pack2/kit/report.json": "0b6363a3faebd8431090ef882143ba6874294ee2aa7bc375d9ee26d709f055bc",
+    "index391/sessionCost1/report.json": "1891f96534b17500fa6652ef823be895c511b4d828d456fc17ed4ae1c39492eb",
+    "session409/candidate/lib/bindings/xllm-session/bench/reference.c": "956bede6f961ce091339dd96e1e36fa6bb628398b46a894fcd4a923cfcfb92e4",
+    "session409/candidate/lib/bindings/xllm-session/bench/reference.h": "12fd173ed797c39d8cee3d3609b68cd036b9ca43ba420a5003fbb91ea40e40f9",
+    "session409/candidate/lib/bindings/xllm-session/bench/workload.xl": "e0b04bef66c5ea4ff34df67f27607f026a2a3bf2daa1a77442249b7d884f67fe",
+    "session409/matrix1/static/xllm-session-core-bench.exe": "df9513a0a7cb875c7ea5e40a6fbaaf0a512d0bf44f302cc9ea261816f1a961fb",
+    "session409/matrix1/static/inputs.json": "876f19f7487cc2d4cd813195cb6233ddb54179a4290db774a0f7f46f2029c0a9",
+    "session409/matrix1/static/state/report.json": "9a86c1cbcae31f72dccdb9bd18d1c1d988ad7a19adb6a271ecb07e896037c374",
+    "session409/matrix1/static/safety/report.json": "cadb5f09b5663cb45c56401c666763cb6b9c88366e431a5df1352a1ec4398021",
+    "session409/matrix1/static/output/report.json": "de6d753cac38b078f949bf50bc4bc5a8ee7e99e7a54f91c49049a3cabaf7565c",
+    "session409/matrix1/static/configOwner/report.json": "563e8d7eccb842b39e07ec6f4e4b96061fececdbfc166af0e77a78e4512f72a2",
+    "session409/matrix1/static/budgetOwner/report.json": "d11f5b280660061924fbdbb2b68c85a4c34588697893115b20fc0945e1685584",
+    "session409/matrix1/static/statsOwner/report.json": "894f412e44e464832c207c32af4aa3f14931031478f8170d231ebbfc62d37422",
+    "session409/matrix1/static/createSession/report.json": "0630b5bf1d86a6b6078666e5aa4323ff8f30f8cc350abcb7d3e1fa4be09753c5",
+    "session409/matrix1/static/createNamed/report.json": "9aee19207e8574442db7292e0cb524924a121f7c20d53fdbcf9fa0d169a0cd49",
+    "session409/matrix1/static/invalidWindow/report.json": "38d50456ef7a83dc0f525308888545fa73de78800219100a2a6380700f5626ce",
+    "session409/matrix1/static/copyConfig/report.json": "1d4a54f12e2a82f39e8647645256e134ac9eea29f6eaf12379ea05f8aa72e37d",
+    "session409/matrix1/static/copyNamed/report.json": "bb5bc01edd73b57772907a6448515ab2831939e38b8a3a98acd89ab8699743f8",
+    "session409/matrix1/static/copyStyle/report.json": "63b2dbf7db1800ccad707f9c575f4f209fff4b8e1cf0a36ed1893f5e2d7b2021",
+    "session409/matrix1/static/readStyle/report.json": "0750ddc0a7e9ae810e4b93b0085877ad602beabd700ebee48adcadaf59ec05cb",
+    "session409/matrix1/static/fillBudget/report.json": "110920e1e7ff57b876739746d7202e032a7e87d2f0f1d7e997fc7e6f47d75560",
+    "session409/matrix1/static/readBudget/report.json": "74d106d111ef4ac54a6c6f10db6030fee91c08e4ee35af797f51227de80db05d",
+    "session409/matrix1/static/fillStats/report.json": "80e76a69fe783b767e2df45a1ab59091710429fb785946269d7ec25d0e8cb2b2",
+    "session409/matrix1/static/readSession/report.json": "9bab8c4c7ff1555da8987203061ae91e1bf06bf56e9256f07ce20b7b4d926543",
+    "session409/matrix1/static/profileInit/report.json": "9bbbd7d8b855c007a4a969ec3cc5b59988f7a154e868a861e50c3f6240a017fb",
+    "session409/matrix1/static/profileOpen/report.json": "fb73349ab8a6f2964867068798af3fb816a662605709a0356681bd38341fa316",
+    "session409/matrix1/static/profileApply/report.json": "17ff25f77846f75eb8ffb4743b2bbe9c2853e45c6a1c30f84a1b889d44b65ab3",
+    "session409/matrix1/static/turnReset/report.json": "bb8798b5e8c7bba17c84eb1614c753bf252d9dbc6cd9434d8a4e64f6b19cc353",
+    "session409/matrix1/static/textReset/report.json": "35402917fcabce490d46b0068330d04d0cd06342f275ba14c7a1083124da6e65",
+    "session409/matrix1/static/messageReset/report.json": "9b5739791d71c526131487c50a8977ec24ebacebeb5a18c1b2eebf1968c24f2c",
+    "session409/matrix1/static/callReset/report.json": "03546e35827eee9795822a7633eeabed63bfd90f16f422a2dc975689c9112581",
+    "session409/matrix1/static/copyOwned/report.json": "e632134653b89ef0b1ad497b4acd43850029f55f006aa400e4fe513a0003542a",
+    "session409/matrix1/dynamic/xllm-session-core-bench.exe": "57eeb09a0aa3befe81813894bb10529c6390e21b30bb161bd32fe37e5bfb976c",
+    "session409/matrix1/dynamic/inputs.json": "0bbdcdc0a681926dcaf1e347c8a6ed2afde03ede5a11b2ffba6441f9b1512d38",
+    "session409/matrix1/dynamic/state/report.json": "525b35f80f09c7826498c415b662e7a53bef93c5b209d268a1455da57e459df9",
+    "session409/matrix1/dynamic/safety/report.json": "d3979b0739482064c6ad8b26adb1ba76907553d3d7f4799c0975ba8dac58988c",
+    "session409/matrix1/dynamic/output/report.json": "0146b7b745e73872f804af79ff4b13b6e6f8964d4d3c05a94a36a1d1602f0160",
+    "session409/matrix1/dynamic/configOwner/report.json": "9a0e0fea4a17372a9d8d251501a9df435e193dead052e51ccd1a9920e9a48f4f",
+    "session409/matrix1/dynamic/budgetOwner/report.json": "05c984f5a8c30b6c3b47a5bf864cbbe84c39700c3eadc929fd72ab1cd6a8bac8",
+    "session409/matrix1/dynamic/statsOwner/report.json": "e1ad8f06cd1f2960580557e5542c5cf52175615df631308949180783da705e67",
+    "session409/matrix1/dynamic/createSession/report.json": "1c3c066944485c34f337ae91ed108bc80bf08f3633ae1c70b15be96384075779",
+    "session409/matrix1/dynamic/createNamed/report.json": "b55110002db4dd53842a4bb7f6f05447acc72af2db335c7fb45fae3998174b5f",
+    "session409/matrix1/dynamic/invalidWindow/report.json": "be214134df7941ee85814ecdc0b642f8674d8af060dacaaf2ad048cf1ca53250",
+    "session409/matrix1/dynamic/copyConfig/report.json": "a3413902328f960b304c643542b6892e3c528e0dbda7d1c1221195fd69193441",
+    "session409/matrix1/dynamic/copyNamed/report.json": "86e03d4c52fb397f79f6c1b6ad0163c95b780c34c93dc9f06984c3c8eb4e166c",
+    "session409/matrix1/dynamic/copyStyle/report.json": "2bf309646a54ffbed88b518b90d4fe4d1ba73c7dbd958f6e1c1239ae10f8ea86",
+    "session409/matrix1/dynamic/readStyle/report.json": "38f137a78b2cbc580ce9142561beef1be7bfde4e58e1e1831b0240aaa3462dd5",
+    "session409/matrix1/dynamic/fillBudget/report.json": "b3efbc94199cac444d31c5501c6de3fa9e6e4e0faa1d081b2ebec754407f2d0d",
+    "session409/matrix1/dynamic/readBudget/report.json": "22e5c30010ae1bc3eff6a95c784500f7c2d08a12ab360ede3c39655fe0986100",
+    "session409/matrix1/dynamic/fillStats/report.json": "e2c79aac036038f95d9f8479649aa7bce2f8f3c75446214e7918de0f5356f37a",
+    "session409/matrix1/dynamic/readSession/report.json": "f6e8ca2737e88f948a36a8fa55eb81000ec971c4b61d708e26b9a9605248b983",
+    "session409/matrix1/dynamic/profileInit/report.json": "becabdc0645eaddcf9f2efa5112cc2e21e705f01ab46d3b058c7a2cf2c81251c",
+    "session409/matrix1/dynamic/profileOpen/report.json": "34fc313d80aabd6baa50d6515d8cb53fe1f1cf38da37cd8d0c9519a30b5b0930",
+    "session409/matrix1/dynamic/profileApply/report.json": "831a9d92f4096b9ffc186e7b4b1ccb845dcf972b0549ef75cb4347b3396478b8",
+    "session409/matrix1/dynamic/turnReset/report.json": "e1387d9ece37456ed52fefa3f9212e8da8d9c250c66179bf63f97a53980faea3",
+    "session409/matrix1/dynamic/textReset/report.json": "eaac61fb622e5f0d2cafe812f10150af42566194c59c9086439dc8df3f088e7c",
+    "session409/matrix1/dynamic/messageReset/report.json": "a435f7e58003cec4933a8f70b24b2624a39ea8f40894510060761ad416ddb149",
+    "session409/matrix1/dynamic/callReset/report.json": "46f646388a5215e824849f7b6cf28b3658164f7b082ca6b828206fe03087616e",
+    "session409/matrix1/dynamic/copyOwned/report.json": "41a560d72f9acdc767f2c00a5909f1aa26cffaf47ed4a9463bf651122e9c5892",
+    "session409/units2.err": "d37ddac80e2a9ba113b341e446823ac52561a1ddc1e057226fb55679331919d1",
+    "session409/units2.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "toolchain": {
+    "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+    "xlc.dll": "e8e4b8aafa8375ee698d9affb475bc080b8ac54ffbf6caae40a03593cd3e74f5",
+    "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+    "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6"
+  },
+  "extlibsSha256": "abef007a0fe9df377c3210680701577706fcd0fab61a945f2bc8a0ddcd7133a2",
+  "unitTests": 29,
+  "renderedReadmes": 25,
+  "scenarios": 25,
+  "groups": 50,
+  "pairs": 7,
+  "warm": 128,
+  "processes": 700,
+  "sameWarmAllocationMedians": 28,
+  "moreWarmAllocations": 22,
+  "units": "C then xlang, each row contains median microseconds, XRT allocations and reallocations per operation",
+  "warmResults": {
+    "static/state": [
+      [
+        0.051563,
+        0.0,
+        0.0
+      ],
+      [
+        0.754688,
+        1.0,
+        0.0
+      ]
+    ],
+    "static/safety": [
+      [
+        0.007031,
+        0.0,
+        0.0
+      ],
+      [
+        0.008594,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/output": [
+      [
+        0.007031,
+        0.0,
+        0.0
+      ],
+      [
+        0.014062,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/configOwner": [
+      [
+        0.017969,
+        0.0,
+        0.0
+      ],
+      [
+        10.215625,
+        3.0,
+        0.0
+      ]
+    ],
+    "static/budgetOwner": [
+      [
+        0.00625,
+        0.0,
+        0.0
+      ],
+      [
+        10.155469,
+        3.0,
+        0.0
+      ]
+    ],
+    "static/statsOwner": [
+      [
+        0.010938,
+        0.0,
+        0.0
+      ],
+      [
+        10.041406,
+        3.0,
+        0.0
+      ]
+    ],
+    "static/createSession": [
+      [
+        0.510156,
+        0.0,
+        0.0
+      ],
+      [
+        10.539844,
+        2.0,
+        0.0
+      ]
+    ],
+    "static/createNamed": [
+      [
+        0.857031,
+        0.0,
+        0.0
+      ],
+      [
+        11.076563,
+        2.0,
+        0.0
+      ]
+    ],
+    "static/invalidWindow": [
+      [
+        0.310937,
+        0.0,
+        0.0
+      ],
+      [
+        7.250781,
+        2.0,
+        0.0
+      ]
+    ],
+    "static/copyConfig": [
+      [
+        0.008594,
+        0.0,
+        0.0
+      ],
+      [
+        0.902344,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/copyNamed": [
+      [
+        0.010156,
+        0.0,
+        0.0
+      ],
+      [
+        2.165625,
+        2.0,
+        0.0
+      ]
+    ],
+    "static/copyStyle": [
+      [
+        0.008594,
+        0.0,
+        0.0
+      ],
+      [
+        1.064844,
+        1.0,
+        0.0
+      ]
+    ],
+    "static/readStyle": [
+      [
+        0.04375,
+        0.0,
+        0.0
+      ],
+      [
+        2.171875,
+        1.0,
+        0.0
+      ]
+    ],
+    "static/fillBudget": [
+      [
+        0.017969,
+        0.0,
+        0.0
+      ],
+      [
+        0.842969,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/readBudget": [
+      [
+        0.010156,
+        0.0,
+        0.0
+      ],
+      [
+        1.103906,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/fillStats": [
+      [
+        0.017187,
+        0.0,
+        0.0
+      ],
+      [
+        0.848437,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/readSession": [
+      [
+        0.021875,
+        0.0,
+        0.0
+      ],
+      [
+        2.564844,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/profileInit": [
+      [
+        0.16875,
+        0.0,
+        0.0
+      ],
+      [
+        0.892188,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/profileOpen": [
+      [
+        0.8375,
+        0.0,
+        0.0
+      ],
+      [
+        10.988281,
+        2.0,
+        0.0
+      ]
+    ],
+    "static/profileApply": [
+      [
+        0.953125,
+        0.0,
+        0.0
+      ],
+      [
+        2.439063,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/turnReset": [
+      [
+        0.125781,
+        0.0,
+        0.0
+      ],
+      [
+        1.502344,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/textReset": [
+      [
+        0.5125,
+        0.0,
+        0.0
+      ],
+      [
+        2.635938,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/messageReset": [
+      [
+        0.417187,
+        0.0,
+        0.0
+      ],
+      [
+        2.914062,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/callReset": [
+      [
+        0.292969,
+        0.0,
+        0.0
+      ],
+      [
+        3.369531,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/copyOwned": [
+      [
+        1.196875,
+        2.0,
+        0.0
+      ],
+      [
+        2.333594,
+        2.0,
+        0.0
+      ]
+    ],
+    "dynamic/state": [
+      [
+        0.053125,
+        0.0,
+        0.0
+      ],
+      [
+        0.776563,
+        1.0,
+        0.0
+      ]
+    ],
+    "dynamic/safety": [
+      [
+        0.008594,
+        0.0,
+        0.0
+      ],
+      [
+        0.010156,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/output": [
+      [
+        0.007813,
+        0.0,
+        0.0
+      ],
+      [
+        0.013281,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/configOwner": [
+      [
+        0.017188,
+        0.0,
+        0.0
+      ],
+      [
+        10.599219,
+        3.0,
+        0.0
+      ]
+    ],
+    "dynamic/budgetOwner": [
+      [
+        0.007031,
+        0.0,
+        0.0
+      ],
+      [
+        9.742969,
+        3.0,
+        0.0
+      ]
+    ],
+    "dynamic/statsOwner": [
+      [
+        0.010938,
+        0.0,
+        0.0
+      ],
+      [
+        10.508594,
+        3.0,
+        0.0
+      ]
+    ],
+    "dynamic/createSession": [
+      [
+        0.522656,
+        0.0,
+        0.0
+      ],
+      [
+        10.433594,
+        2.0,
+        0.0
+      ]
+    ],
+    "dynamic/createNamed": [
+      [
+        0.785156,
+        0.0,
+        0.0
+      ],
+      [
+        11.80625,
+        2.0,
+        0.0
+      ]
+    ],
+    "dynamic/invalidWindow": [
+      [
+        0.258594,
+        0.0,
+        0.0
+      ],
+      [
+        7.795313,
+        2.0,
+        0.0
+      ]
+    ],
+    "dynamic/copyConfig": [
+      [
+        0.010156,
+        0.0,
+        0.0
+      ],
+      [
+        0.851563,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/copyNamed": [
+      [
+        0.010937,
+        0.0,
+        0.0
+      ],
+      [
+        2.120313,
+        2.0,
+        0.0
+      ]
+    ],
+    "dynamic/copyStyle": [
+      [
+        0.007813,
+        0.0,
+        0.0
+      ],
+      [
+        1.075781,
+        1.0,
+        0.0
+      ]
+    ],
+    "dynamic/readStyle": [
+      [
+        0.04375,
+        0.0,
+        0.0
+      ],
+      [
+        2.11875,
+        1.0,
+        0.0
+      ]
+    ],
+    "dynamic/fillBudget": [
+      [
+        0.01875,
+        0.0,
+        0.0
+      ],
+      [
+        0.854687,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/readBudget": [
+      [
+        0.009375,
+        0.0,
+        0.0
+      ],
+      [
+        1.107031,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/fillStats": [
+      [
+        0.017969,
+        0.0,
+        0.0
+      ],
+      [
+        0.8875,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/readSession": [
+      [
+        0.026563,
+        0.0,
+        0.0
+      ],
+      [
+        2.642969,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/profileInit": [
+      [
+        0.150781,
+        0.0,
+        0.0
+      ],
+      [
+        0.932031,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/profileOpen": [
+      [
+        0.876563,
+        0.0,
+        0.0
+      ],
+      [
+        10.104687,
+        2.0,
+        0.0
+      ]
+    ],
+    "dynamic/profileApply": [
+      [
+        1.032813,
+        0.0,
+        0.0
+      ],
+      [
+        2.382031,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/turnReset": [
+      [
+        0.127344,
+        0.0,
+        0.0
+      ],
+      [
+        1.663281,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/textReset": [
+      [
+        0.529687,
+        0.0,
+        0.0
+      ],
+      [
+        2.760156,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/messageReset": [
+      [
+        0.422656,
+        0.0,
+        0.0
+      ],
+      [
+        2.71875,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/callReset": [
+      [
+        0.297656,
+        0.0,
+        0.0
+      ],
+      [
+        3.482031,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/copyOwned": [
+      [
+        1.158594,
+        2.0,
+        0.0
+      ],
+      [
+        2.196094,
+        2.0,
+        0.0
+      ]
+    ]
+  },
+  "coldResults": {
+    "static/state": [
+      [
+        3.000001,
+        0.0,
+        0.0
+      ],
+      [
+        5.000002,
+        1.0,
+        0.0
+      ]
+    ],
+    "static/safety": [
+      [
+        1.499997,
+        0.0,
+        0.0
+      ],
+      [
+        2.000001,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/output": [
+      [
+        1.500004,
+        0.0,
+        0.0
+      ],
+      [
+        1.9,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/configOwner": [
+      [
+        1.699998,
+        0.0,
+        0.0
+      ],
+      [
+        24.8,
+        3.0,
+        0.0
+      ]
+    ],
+    "static/budgetOwner": [
+      [
+        1.599998,
+        0.0,
+        0.0
+      ],
+      [
+        27.499998,
+        3.0,
+        0.0
+      ]
+    ],
+    "static/statsOwner": [
+      [
+        1.499997,
+        0.0,
+        0.0
+      ],
+      [
+        26.999995,
+        3.0,
+        0.0
+      ]
+    ],
+    "static/createSession": [
+      [
+        7.899995,
+        0.0,
+        0.0
+      ],
+      [
+        33.4,
+        2.0,
+        0.0
+      ]
+    ],
+    "static/createNamed": [
+      [
+        8.200004,
+        0.0,
+        0.0
+      ],
+      [
+        35.799996,
+        2.0,
+        0.0
+      ]
+    ],
+    "static/invalidWindow": [
+      [
+        7.899995,
+        0.0,
+        0.0
+      ],
+      [
+        29.700001,
+        2.0,
+        0.0
+      ]
+    ],
+    "static/copyConfig": [
+      [
+        2.300003,
+        0.0,
+        0.0
+      ],
+      [
+        10.299998,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/copyNamed": [
+      [
+        1.799999,
+        0.0,
+        0.0
+      ],
+      [
+        11.799995,
+        2.0,
+        0.0
+      ]
+    ],
+    "static/copyStyle": [
+      [
+        1.699998,
+        0.0,
+        0.0
+      ],
+      [
+        10.5,
+        1.0,
+        0.0
+      ]
+    ],
+    "static/readStyle": [
+      [
+        2.000001,
+        0.0,
+        0.0
+      ],
+      [
+        17.900005,
+        1.0,
+        0.0
+      ]
+    ],
+    "static/fillBudget": [
+      [
+        1.799999,
+        0.0,
+        0.0
+      ],
+      [
+        12.100005,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/readBudget": [
+      [
+        1.9,
+        0.0,
+        0.0
+      ],
+      [
+        14.800004,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/fillStats": [
+      [
+        4.900001,
+        0.0,
+        0.0
+      ],
+      [
+        15.700003,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/readSession": [
+      [
+        3.400004,
+        0.0,
+        0.0
+      ],
+      [
+        18.1,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/profileInit": [
+      [
+        2.199995,
+        0.0,
+        0.0
+      ],
+      [
+        15.099999,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/profileOpen": [
+      [
+        9.700001,
+        0.0,
+        0.0
+      ],
+      [
+        43.200002,
+        2.0,
+        0.0
+      ]
+    ],
+    "static/profileApply": [
+      [
+        10.600001,
+        0.0,
+        0.0
+      ],
+      [
+        24.000001,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/turnReset": [
+      [
+        8.300005,
+        0.0,
+        0.0
+      ],
+      [
+        26.999995,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/textReset": [
+      [
+        14.400001,
+        0.0,
+        0.0
+      ],
+      [
+        32.999997,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/messageReset": [
+      [
+        14.400001,
+        0.0,
+        0.0
+      ],
+      [
+        36.999998,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/callReset": [
+      [
+        7.899995,
+        0.0,
+        0.0
+      ],
+      [
+        30.399999,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/copyOwned": [
+      [
+        4.100002,
+        2.0,
+        0.0
+      ],
+      [
+        25.200003,
+        2.0,
+        0.0
+      ]
+    ],
+    "dynamic/state": [
+      [
+        5.300004,
+        0.0,
+        0.0
+      ],
+      [
+        7.100003,
+        1.0,
+        0.0
+      ]
+    ],
+    "dynamic/safety": [
+      [
+        3.599998,
+        0.0,
+        0.0
+      ],
+      [
+        3.499998,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/output": [
+      [
+        3.499998,
+        0.0,
+        0.0
+      ],
+      [
+        3.300003,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/configOwner": [
+      [
+        1.500004,
+        0.0,
+        0.0
+      ],
+      [
+        28.7,
+        3.0,
+        0.0
+      ]
+    ],
+    "dynamic/budgetOwner": [
+      [
+        1.500004,
+        0.0,
+        0.0
+      ],
+      [
+        25.8,
+        3.0,
+        0.0
+      ]
+    ],
+    "dynamic/statsOwner": [
+      [
+        1.500004,
+        0.0,
+        0.0
+      ],
+      [
+        30.200004,
+        3.0,
+        0.0
+      ]
+    ],
+    "dynamic/createSession": [
+      [
+        9.299998,
+        0.0,
+        0.0
+      ],
+      [
+        32.100004,
+        2.0,
+        0.0
+      ]
+    ],
+    "dynamic/createNamed": [
+      [
+        9.700001,
+        0.0,
+        0.0
+      ],
+      [
+        38.700004,
+        2.0,
+        0.0
+      ]
+    ],
+    "dynamic/invalidWindow": [
+      [
+        5.499998,
+        0.0,
+        0.0
+      ],
+      [
+        30.499999,
+        2.0,
+        0.0
+      ]
+    ],
+    "dynamic/copyConfig": [
+      [
+        1.600005,
+        0.0,
+        0.0
+      ],
+      [
+        12.299999,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/copyNamed": [
+      [
+        1.799999,
+        0.0,
+        0.0
+      ],
+      [
+        14.500001,
+        2.0,
+        0.0
+      ]
+    ],
+    "dynamic/copyStyle": [
+      [
+        1.699998,
+        0.0,
+        0.0
+      ],
+      [
+        13.800003,
+        1.0,
+        0.0
+      ]
+    ],
+    "dynamic/readStyle": [
+      [
+        3.299996,
+        0.0,
+        0.0
+      ],
+      [
+        20.600004,
+        1.0,
+        0.0
+      ]
+    ],
+    "dynamic/fillBudget": [
+      [
+        1.500004,
+        0.0,
+        0.0
+      ],
+      [
+        17.899998,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/readBudget": [
+      [
+        1.699998,
+        0.0,
+        0.0
+      ],
+      [
+        16.2,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/fillStats": [
+      [
+        4.099995,
+        0.0,
+        0.0
+      ],
+      [
+        19.700004,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/readSession": [
+      [
+        3.300003,
+        0.0,
+        0.0
+      ],
+      [
+        23.100001,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/profileInit": [
+      [
+        2.099994,
+        0.0,
+        0.0
+      ],
+      [
+        17.600003,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/profileOpen": [
+      [
+        12.000004,
+        0.0,
+        0.0
+      ],
+      [
+        47.699999,
+        2.0,
+        0.0
+      ]
+    ],
+    "dynamic/profileApply": [
+      [
+        11.399999,
+        0.0,
+        0.0
+      ],
+      [
+        28.7,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/turnReset": [
+      [
+        7.899995,
+        0.0,
+        0.0
+      ],
+      [
+        29.399998,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/textReset": [
+      [
+        19.600004,
+        0.0,
+        0.0
+      ],
+      [
+        38.899998,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/messageReset": [
+      [
+        19.200001,
+        0.0,
+        0.0
+      ],
+      [
+        35.700003,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/callReset": [
+      [
+        10.999996,
+        0.0,
+        0.0
+      ],
+      [
+        38.400001,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/copyOwned": [
+      [
+        4.499998,
+        2.0,
+        0.0
+      ],
+      [
+        26.499998,
+        2.0,
+        0.0
+      ]
+    ]
+  }
+}

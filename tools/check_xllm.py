@@ -10,6 +10,7 @@ from check_xhttp_client import verify
 from check_xhttp_policy import artifacts
 from check_xjwt import sha256
 from check_xllm_host import BINDINGS, PRODUCTS, VERSION
+from xrt_runtime_readme import check_readme
 
 
 CONTRACTS = {
@@ -238,8 +239,7 @@ def check_installed(root, peers):
             for path in (original / folder).rglob("*"):
                 if path.is_file() and path.name != ".gitattributes" and sha256(pkg / path.relative_to(original)) != sha256(path):
                     raise ValueError(f"stale {name} input: {path}")
-        if sha256(original / "README.md") != sha256(pkg / "README.md"):
-            raise ValueError(f"stale {name} lessons")
+        check_readme(pkg, original, native=True)
 
 
 def check_profile_rejections(xl, out, source):

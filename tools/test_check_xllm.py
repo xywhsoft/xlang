@@ -3,9 +3,39 @@
 import copy
 import re
 import unittest
+from unittest.mock import patch
 
+import check_xllm_bench as bench
 from check_xllm_host import BINDINGS, PRODUCTS, language_mapping
 from inventory_xrt_extlibs import inventory
+
+
+class ModelBenchmarks(unittest.TestCase):
+    def test_session_core_uses_the_first_25_session_operations(self):
+        program = (BINDINGS / "xllm-session/bench/workload.xl").read_text(encoding="utf8")
+        selectors = re.findall(r'if name == "(\w+)" then mode = (\d+) end', program)
+        core = bench.WORKLOADS["xllm-session-core"]
+        self.assertEqual(len(core), 25)
+        self.assertEqual(len(set(core)), len(core))
+        self.assertEqual([(name, str(i)) for i, name in enumerate(core)],
+                         [(name, mode) for name, mode in selectors if int(mode) < 25])
+        self.assertEqual(bench.WORKLOADS["xllm-session"][:len(core)], core)
+
+    def test_benchmark_source_and_provider_selection(self):
+        xl = BINDINGS / "xl"
+        for workload, scenarios in bench.WORKLOADS.items():
+            package = "xllm-session" if workload in {
+                "xllm-session", "xllm-session-core", "xllm-session-loopback", "xllm-session-files"
+            } else "xllm"
+            root = BINDINGS / package / "bench"
+            peers = PRODUCTS if package == "xllm-session" else ("xllm",)
+            with self.subTest(workload=workload), patch.object(bench, "check_installed") as check, \
+                    patch.object(bench, "measure_installed") as measure:
+                bench.measure(xl, root, workload, "dynamic", 7, 128)
+                check.assert_called_once_with(xl.parent / "extlibs", peers)
+                measure.assert_called_once_with(xl, root, workload, "dynamic", 7, 128,
+                                                source=root / "workload.xl", reference=root / "reference.c",
+                                                peers=peers, scenarios=scenarios)
 
 
 class ModelMappings(unittest.TestCase):

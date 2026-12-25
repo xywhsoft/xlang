@@ -25,6 +25,28 @@ class RuntimeReadmeTests(unittest.TestCase):
         self.readme.write_text("# xmqtt\n\n" + body, encoding="utf8")
         return docs.render(self.runtime, "xmqtt", native)
 
+    def test_check_staged_and_installed_readmes_against_original(self):
+        original = self.runtime.parent / "source/xmqtt"
+        original.mkdir(parents=True)
+        source = original / "README.md"
+        source.write_bytes(b"# xmqtt\r\n\r\n[tests](test/local.xl)\r\n")
+        self.readme.write_bytes(source.read_bytes())
+        docs.check_readme(self.package, original, native=True)
+        docs.install_readmes(self.runtime, {"xmqtt": {"sha256": docs.digest(self.package), "native": True}})
+        rendered = self.readme.read_bytes()
+        self.assertNotEqual(rendered, source.read_bytes())
+        docs.check_readme(self.package, original, native=True)
+        self.assertEqual(self.readme.read_bytes(), rendered)
+        for value in [rendered + b"extra", rendered.replace(b"[", b"!", 1),
+                      rendered.replace(b"test/local.xl", b"test/other.xl")]:
+            self.readme.write_bytes(value)
+            with self.assertRaisesRegex(ValueError, "stale xmqtt lessons"):
+                docs.check_readme(self.package, original, native=True)
+        self.readme.write_bytes(rendered)
+        self.guide.unlink()
+        with self.assertRaisesRegex(ValueError, "missing SDK path"):
+            docs.check_readme(self.package, original, native=True)
+
     def test_offline_guide_and_development_references(self):
         self.readme.write_text("# xmqtt\n\n[test](test/local.xl) [duplicate](test/local.xl) [bench](bench/local.c)\n"
                     "[peer](../xhttp/test/unit.xl) [details](../../../docs/README.md)\n"

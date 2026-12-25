@@ -41,9 +41,10 @@ def check_path(root, parent, path):
     return here
 
 
-def render(runtime, name, native):
+def render(runtime, name, native, *, source=None):
     package = f"extlibs/{name}"
-    source = runtime / package / "README.md"
+    if source is None:
+        source = runtime / package / "README.md"
     title, _, body = source.read_text(encoding="utf-8-sig").partition("\n")
     if not title.startswith("# "):
         raise ValueError(f"missing package title in {source}")
@@ -109,6 +110,19 @@ def render(runtime, name, native):
                       "以下路径供查阅实现、测试或构建记录时使用。运行范例无需这些文件。", ""])
         lines.extend(f"{number}. `{key}`" for key, number in refs.items())
     return "\n".join(lines).rstrip() + "\n"
+
+
+def check_readme(package, original, native):
+    """Accept only the staged README or the exact guide generated from its source."""
+    source = original / "README.md"
+    installed = (package / "README.md").read_bytes()
+    if installed == source.read_bytes():
+        return
+    if package.name == original.name and package.parent.name == "extlibs":
+        expected = render(package.parent.parent, package.name, native, source=source)
+        if installed == expected.encode("utf8"):
+            return
+    raise ValueError(f"stale {original.name} lessons")
 
 
 def install_readmes(runtime, products):
