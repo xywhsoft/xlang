@@ -1,0 +1,32 @@
+import mongodb
+
+func checkMode(mongodb.Document parent, c_uint mode)
+    assert parent.toJsonWithOptions(mode) == parent.toJsonWithOptions(mode, 4096)
+    assert parent.toJsonWithOptions(mode, arrayRoot=true) == parent.toJsonWithOptions(mode, 4096, true)
+end
+
+func main(...)
+    auto parent = mongodb.Document()
+    int rejected = 0
+    parent.writeDocument("child", func(mongodb.Document child)
+        try
+            parent.takeBytes()
+        catch RuntimeError
+            rejected += 1
+        end
+        try
+            child.takeBytes()
+        catch RuntimeError
+            rejected += 1
+        end
+        child.appendInt32("count", 9)
+    end)
+    assert rejected == 2
+    checkMode(parent, mongodb.BSON_JSON_MODE_LEGACY)
+    checkMode(parent, mongodb.BSON_JSON_MODE_CANONICAL)
+    checkMode(parent, mongodb.BSON_JSON_MODE_RELAXED)
+    auto again = mongodb.Document.fromBytes(parent.takeBytes())
+    assert again.has("child") and string.indexOf(again.toJson(true), "count") >= 0
+    again.close()
+    println("MongoDB nested BSON wire guards ok")
+end

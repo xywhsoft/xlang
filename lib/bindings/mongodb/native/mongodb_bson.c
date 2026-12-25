@@ -174,6 +174,19 @@ API xbytesview xl_bson_wire(const bson_t *doc)
     return (xbytesview){bson_get_data(doc), doc->len};
 }
 
+API int xl_bson_take_wire(bson_t *doc, void **wire, unsigned int *size)
+{
+    if (!wire || !size) return 0;
+    *wire = NULL;
+    *size = 0;
+    if (!doc) return 0;
+    uint32_t length = 0;
+    *wire = bson_destroy_with_steal(doc, true, &length);
+    if (!*wire) return 0;
+    *size = length;
+    return 1;
+}
+
 API void *xl_bson_json(const bson_t *doc, bool relaxed)
 {
     return relaxed ? bson_as_relaxed_extended_json(doc, NULL) : bson_as_canonical_extended_json(doc, NULL);
@@ -187,6 +200,16 @@ API bool xl_mongo_error_has_label(const bson_t *reply, const char *label)
 API void *xl_bson_json_options(const bson_t *doc, unsigned int mode, int limit, bool array)
 {
     if (!doc || mode > BSON_JSON_MODE_RELAXED || limit < BSON_MAX_LEN_UNLIMITED) return NULL;
+    if (limit == BSON_MAX_LEN_UNLIMITED) {
+        switch (mode) {
+        case BSON_JSON_MODE_LEGACY:
+            return array ? bson_array_as_legacy_extended_json(doc, NULL) : bson_as_legacy_extended_json(doc, NULL);
+        case BSON_JSON_MODE_RELAXED:
+            return array ? bson_array_as_relaxed_extended_json(doc, NULL) : bson_as_relaxed_extended_json(doc, NULL);
+        case BSON_JSON_MODE_CANONICAL:
+            return array ? bson_array_as_canonical_extended_json(doc, NULL) : bson_as_canonical_extended_json(doc, NULL);
+        }
+    }
     bson_json_opts_t *opts = bson_json_opts_new((bson_json_mode_t)mode, limit);
     if (!opts) return NULL;
     bson_json_opts_set_outermost_array(opts, array);

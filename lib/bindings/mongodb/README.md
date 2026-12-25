@@ -590,6 +590,12 @@ BSON 文档，无需数据库服务。两条明细的字段顺序不同，程序
 - `ValidationResult.valid` 表示通过。失败后可读 `message`、`domain`、`code` 和
   从零开始的字节偏移 `offset`。只检查到长度或终止字节无效时，驱动还未开始逐字段检查，
   `domain` 和 `code` 为 0，`offset` 为 -1。诊断是独立副本，关闭文档后仍可读。
+- [发货报文](examples/dispatch_packet.xl)用 `doc.takeBytes()` 将 BSON 交给发送队列。
+  仅限独立拥有的文档。操作后文档和全部别名都关闭，重复 `close()` 安全。
+  已创建的字段迭代器仍能读取自己的副本。需要继续修改文档时用 `toBytes()`。
+  写入子文档期间，父文档和借用的子文档都不可转移，拒绝后还能继续写入。
+  libbson 2.5.10 对内联数据分配并复制，对独立堆缓冲区直接移交所有权。
+  如果已进入驱动的销毁步骤，即使无法取得字节也不能重用原文档。
 - `doc.toJsonWithOptions(mode, maxBytes, arrayRoot)` 使用驱动的 Extended JSON 输出选项。
   模式有 `BSON_JSON_MODE_CANONICAL`（默认）、`BSON_JSON_MODE_RELAXED` 和
   `BSON_JSON_MODE_LEGACY`。指定 `arrayRoot=true` 按字段顺序输出值数组，忽略最外层键名。

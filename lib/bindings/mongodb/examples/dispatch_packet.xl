@@ -1,0 +1,27 @@
+import mongodb
+
+// Finish an outbound packet before placing it on the delivery queue.
+func pack(string sku, c_int count) as bytes
+    auto doc = mongodb.Document()
+    try
+        doc.appendString("sku", sku)
+        doc.appendInt32("qty", count)
+        return doc.takeBytes()
+    finally
+        doc.close()
+    end
+end
+
+func main(...)
+    bytes packet = pack("N12", 18)
+    auto incoming = mongodb.Document.fromBytes(packet)
+    auto fields = incoming.fields()
+    try
+        assert fields.nextKey("sku") and fields.asString() == "N12"
+        assert fields.nextKey("qty") and fields.asInt32() == 18
+        println("Ship " + string(int(fields.asInt32())) + " packs of N12")
+    finally
+        fields.close()
+        incoming.close()
+    end
+end

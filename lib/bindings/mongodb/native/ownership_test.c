@@ -61,6 +61,40 @@ static int grid_test_excess(void *user, void *target, int limit)
     return limit + 1;
 }
 
+static void test_wire_transfer(void)
+{
+    void *data = (void *)1;
+    unsigned int size = 42;
+    assert(!xl_bson_take_wire(NULL, &data, &size) && !data && !size);
+    for (int i = 0; i < 2; ++i) {
+        bson_t *doc = bson_new();
+        assert(doc && BSON_APPEND_INT32(doc, "qty", 7));
+        uint8_t large[4096] = {0};
+        if (i) assert(BSON_APPEND_BINARY(doc, "raw", BSON_SUBTYPE_BINARY, large, sizeof large));
+        bson_t *copy = bson_copy(doc);
+        const uintptr_t saved = (uintptr_t)bson_get_data(doc);
+        assert(xl_bson_take_wire(doc, &data, &size));
+        assert(size == copy->len && !memcmp(data, bson_get_data(copy), size));
+        if (i) assert((uintptr_t)data == saved);
+        else assert((uintptr_t)data != saved);
+        xl_mongo_free(data);
+        for (unsigned mode = 0; mode <= BSON_JSON_MODE_RELAXED; ++mode) {
+            for (int array = 0; array < 2; ++array) {
+                bson_json_opts_t *opts = bson_json_opts_new((bson_json_mode_t)mode, BSON_MAX_LEN_UNLIMITED);
+                assert(opts);
+                bson_json_opts_set_outermost_array(opts, array != 0);
+                char *expected = bson_as_json_with_opts(copy, NULL, opts);
+                char *actual = xl_bson_json_options(copy, mode, BSON_MAX_LEN_UNLIMITED, array != 0);
+                assert(expected && actual && !strcmp(actual, expected));
+                bson_free(expected);
+                xl_mongo_free(actual);
+                bson_json_opts_destroy(opts);
+            }
+        }
+        bson_destroy(copy);
+    }
+}
+
 static void test_bson_vectors(void)
 {
     fail_next = 1;
@@ -1212,6 +1246,7 @@ int mongo_test_ownership(void)
     test_input_descriptors();
     test_binary_streams();
     test_grid_callbacks();
+    test_wire_transfer();
     test_bson_vectors();
     const char *uri = getenv("XLANG_MONGODB_URI");
     const char *db = getenv("XLANG_MONGODB_TEST_DB");

@@ -69,6 +69,8 @@ bson_t *xl_bson_copy_excluding(const bson_t *, const bson_t *);
 bson_t *xl_bson_decode(xbytesview);
 xbytesview xl_bson_wire(const bson_t *);
 bool xl_mongo_error_has_label(const bson_t *, const char *);
+/* Consumes an owned document. Never pass a child, static view or active parent. */
+int xl_bson_take_wire(bson_t *, void **, unsigned int *);
 void *xl_bson_json_options(const bson_t *, unsigned int, int, bool);
 int xl_bson_validate_document(const bson_t *, unsigned int, unsigned int *, unsigned int *, unsigned int *, void **);
 int xl_bson_validate_bytes(xbytesview, unsigned int, unsigned int *, unsigned int *, unsigned int *, void **);

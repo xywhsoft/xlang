@@ -57,6 +57,7 @@ extern "xl_bson_parse" @header("mongodb_binding_abi.h") @no_raise @c_span(0,"con
 extern "xl_bson_copy_excluding" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_const(1) func _copyExcluding(_Bson source, _Bson? keys) as _Bson?
 extern "xl_bson_decode" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(0) func _decodeDoc(bytes wire) as _Bson?
 extern "xl_bson_wire" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_result("bytes_view") func _wire(_Bson doc) as bytes
+extern "xl_bson_take_wire" @header("mongodb_binding_abi.h") @no_raise @c_outputs(-1,1,2) func _takeWire(_Bson doc) as (c_int,point,c_uint)
 extern "xl_mongo_error_has_label" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _hasErrorLabel(_Bson reply, string label) as bool
 extern "xl_bson_json_options" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _jsonOptions(_Bson doc, c_uint mode, c_int limit, bool arrayRoot) as point
 extern "xl_bson_validate_document" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_outputs(-1,2,3,4,5) func _validateDocument(_Bson doc, c_uint flags) as (c_int,c_uint,c_uint,c_uint,point)
@@ -345,6 +346,16 @@ export class Document
 
     func nativeHandle() as point
         return self.checked().handle
+    end
+
+    // The driver destroys the document, including when no buffer is returned.
+    func takeBytes() as bytes
+        auto doc = self.checked()
+        if self.borrowed then throw RuntimeError "Cannot transfer a borrowed BSON document" end
+        self.data = null
+        auto ok, data, length = _takeWire(doc)
+        if ok == 0 then throw RuntimeError "Cannot transfer the BSON buffer" end
+        return cbytes.take(data, int(length), _free)
     end
 
     func toBytes() as bytes

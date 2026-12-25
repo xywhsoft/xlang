@@ -5,6 +5,10 @@ from check_mongodb_api import catalog_evidence, signature, vector_inline_paths
 
 
 class FieldRangesTest(unittest.TestCase):
+    def test_consuming_wire_output(self):
+        self.assertEqual(signature('@c_outputs(-1,1,2)', '_Bson doc', '(c_int,point,c_uint)'),
+                         'int (*)(bson_t*, void**, unsigned int*)')
+
     def test_owned_utf8_copy(self):
         self.assertEqual(signature('@c_const(0) @c_outputs(1,2)', '_Iter field', '(point,c_uint)'),
                          'void (*)(const bson_iter_t*, void**, unsigned int*)')

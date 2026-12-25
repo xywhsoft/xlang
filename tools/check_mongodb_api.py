@@ -71,6 +71,9 @@ def signature(attributes, inputs, result):
     if '@c_outputs(1,2,3)' in attributes and result == '(point,c_uint,c_uint)':
         params.extend(['void**', 'unsigned int*', 'unsigned int*'])
         result = ''
+    if '@c_outputs(-1,1,2)' in attributes and result == '(c_int,point,c_uint)':
+        params.extend(['void**', 'unsigned int*'])
+        result = 'c_int'
     if '@c_outputs(-1,1,2)' in attributes and result == '(c_int,c_uint,c_uint)':
         params.extend(['unsigned int*', 'unsigned int*'])
         result = 'c_int'

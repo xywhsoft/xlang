@@ -1,0 +1,47 @@
+import mongodb
+
+func main(...)
+    int rejected = 0
+    auto blank = mongodb.Document()
+    assert blank.takeBytes().length == 5
+    blank.close()
+    auto doc = mongodb.Document()
+    auto alias = doc
+    doc.appendInt32("qty", 7)
+    doc.appendString("sku", "箱\0子")
+    bytes stack = doc.toBytes()
+    auto cursor = doc.fields()
+    bytes detached = doc.takeBytes()
+    assert stack == detached
+    try
+        alias.takeBytes()
+    catch RuntimeError
+        rejected += 1
+    end
+    alias.close()
+    assert cursor.nextKey("sku") and cursor.asString() == "箱\0子"
+    cursor.close()
+
+    auto large = mongodb.Document.fromBytes(detached)
+    string part = "127-128-129-130-"
+    int i = 0
+    while i < 8
+        part = part + part
+        i += 1
+    end
+    large.appendBinary("block", string.bytes(part))
+    bytes wire = large.toBytes()
+    bytes transfer = large.takeBytes()
+    assert transfer == wire and transfer.length > 4096
+    try
+        large.appendNull("no")
+    catch RuntimeError
+        rejected += 1
+    end
+    large.close()
+    auto restored = mongodb.Document.fromBytes(transfer)
+    assert restored.toBytes() == wire and restored.has("block")
+    restored.close()
+    assert rejected == 2
+    println("MongoDB owned BSON wire transfer ok")
+end
