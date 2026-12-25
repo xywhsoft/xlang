@@ -1,0 +1,258 @@
+{
+  "scope": "Windows x64 857-program query buffer trial with XMAIL header and binding bytes from the installed kit. Replayed raw counters across examples, contract tests and specialist tests. Includes internal calls. No branch coverage or performance claims.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {},
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "calls416/coverage1.log": "336268c006651e285827f3e080190e599a51bfe35138ebd945cb527ab469d71d",
+    "calls416/coverage1/combined.json": "5512803fdf82f8a9ea5bffaadda7f48011fa0d3d634c733d9683251eb6a257cc",
+    "fields411/pack1/kit/report.json": "f673e427a3d925fd49d1e020141812e2c485e5f2070bda561f7c926a7bb9face",
+    "calls416/coverage1/instrumented/providers.json": "22076977a06593c95035367f1962fe6f3de0e2c450a2fc908ab458cfa0d75d9a",
+    "fields411/api1/abi.json": "e8161230f8e5ccc036595316d521b345ace8c06300910495c90d052838b1d8cd",
+    "fields411/api1/paths.json": "d3a38ea2c918470c17c0826a6ee4bc7552ba4d15f8226fb5530c2dead2956b5e",
+    "calls416/coverage1/hits/report.json": "d3ac8eb67c39ceba96b224e8c6aee08b099e3fb36232cc8fb56aab7e6e3b4836",
+    "calls416/coverage1/contracts/contracts.json": "d7efeac192c95b9e7ec584f58a49212bb3ac6cddc6f0c1849d5857c30174a278",
+    "calls416/coverage1/suites/suites.json": "2d2af545f4de6ecac9996024abf1eb8b373f7f09f050e315419097743704e8d5",
+    "calls416/candidate/dev/extlibs/xrt-integration/declarations.json": "792933b5f0479a14bfe0c0fd6343fe4f06c69581c5bccd0b700306c3a008e128",
+    "calls416/coverage.py": "a02996f8b1529370de7685eed6531873d7d1cf1789e638a78fbb2fdcd6d87286",
+    "calls416/coverage1/join.log": "1b15c28835580c8bee9f925be1d8020d19cf6b3b4e4527906f38f21a40517b3e",
+    "calls416/coverage1/suites.log": "4665dcbcc86934979c602c5684f6dcd108dad09bca40b3cb88b897ae5b399411",
+    "calls416/coverage1/contracts.log": "6106108dcc9d358d26b1520825a3cfa2c23f5202844fc463ffca39380ce543cf",
+    "calls416/coverage1/hits.log": "42649d152fba1ee56d846ca14f3b8f9f20d030e03ac85f0a40fd0e3945dca4a0",
+    "calls416/candidate/tools/check_xrt_calls.py": "f7980cc733f87e660d42fc7e5a5563b6106240524e6c4ae1b468d718a37513be",
+    "calls416/candidate/tools/check_xrt_workloads.py": "4ee74e4a7f4279753287668d1050443d5002c62ec3e9e9c09063e41fcc74f5fb",
+    "calls416/candidate/tools/check_xrt_evidence.py": "6f16b4254b1a5ee009e80cd4fc5c4e4f091204a2b35b06c361dbb2db79085477",
+    "calls416/coverage1/suites/http/counts.json": "02ca38e73c095472edb6a0716a71049aba1d70eafbde5a3a4da1797094b3634c",
+    "calls416/coverage1/suites/http/run/report.json": "2af9c54f9ff98febbb6671be65ba3bf71adddd9b55d80b316a9ba90ca1a8a4ab",
+    "calls416/coverage1/suites/jwt/counts.json": "0bf5c936cb7162935c764a87d82044052aa2a38be002a8d3a641f88e2650019e",
+    "calls416/coverage1/suites/jwt/run/checks.json": "cf4ffd773cf0df321c3409583995688b5af1d019bad0121cc49d998175c9d839",
+    "calls416/coverage1/suites/mqtt/counts.json": "f43c1e0fc3d00c67b67f8c878accc109c6a0563fc2d6edb1d7ae00b4699a13de",
+    "calls416/coverage1/suites/mqtt/run/checks.json": "820788216fd6672c3fab9d6e3c6cc13371a9d301310b17322e3e5e1177ae3699",
+    "calls416/coverage1/suites/oauth/counts.json": "9ec28dff6691f596fad92b8223f6a663097843f2fc9c744549b0f99065307453",
+    "calls416/coverage1/suites/oauth/run/report.json": "074af3d8d91d86e5c6eb1e0a610fe0c811f9e51d52ab34b729ad051e562ef081",
+    "calls416/coverage1/suites/stdio/counts.json": "7d1f1e3c56593f620c11804d5cc4202bc03fbf3c21a73791e17925ffad70d2c3",
+    "calls416/coverage1/suites/stdio/run/report.json": "4310345b780f0a5b417b39b72342d592c100fb7eff7a8e149b8700755c8afbfa",
+    "calls416/coverage1/suites/store/counts.json": "7498ec367ad41a7d6523ee02dacff668e019f1cd903fc5d3aaf0a7cf24375ba3",
+    "calls416/coverage1/suites/store/run/checks.json": "2662aeee2e276b3f6fa798d025facf59d6169ce6e2b695206379877a20dbe244",
+    "calls416/coverage1/evidence.json": "267be168f502c15440933d8677327116789152aa193d8d67bca4c3d8950b5198",
+    "calls416/coverage1/preflight.json": "4366758ff9c88340551547610879965a4ba59d08c026bc985ab8320264107bfd",
+    "calls416/coverage1/preflight.log": "b397c65699e61041ce78b6252836f3f9ac6ba3585b8fd19684496ba94dfc8a0a",
+    "calls416/coverage1/evidence.log": "93a6716ed3bb51f643af236e6cb94069c8d98ba6526bde7e43bd8d97509f30f7",
+    "calls416/changes.json": "6d808cf819d85b209d2cb1c6e9a6b2f1611224235f24b6edd9bbdea18ddee3b6",
+    "calls401/coverage1/hits/xhttp/counts.json": "46bda5ad340e955b04aab235b48dc269f347b8b73302d2163d43e68c2ff0392e",
+    "calls416/coverage1/hits/xhttp/counts.json": "997e09fbd8125579c4b208773795d8c62283a55b2f9ac07510f7f940eef949e5",
+    "calls401/coverage1/contracts/xhttp/counts.json": "525bb7ed4625f5916e14589d83a83937747f526848b8ec89a6907284a422ae0b",
+    "calls416/coverage1/contracts/xhttp/counts.json": "a22b8964efebbb0e7b4a73ee97fdc3203c6a937517db43939b8aec05cdabc2b2"
+  },
+  "programs": {
+    "dynamicExamples": 849,
+    "contracts": 627
+  },
+  "supplementaryCaseCounts": {
+    "http": 2,
+    "jwt": 6,
+    "mqtt": 38,
+    "oauth": 23,
+    "stdio": 2,
+    "store": 9
+  },
+  "summary": {
+    "additionalContracts": 560,
+    "additionalSuites": 66,
+    "declared": 3334,
+    "equivalentZero": 9,
+    "examples": 2654,
+    "noCounter": 45,
+    "observed": 3280,
+    "unobserved": 0
+  },
+  "packages": {
+    "xacme": {
+      "declared": 43,
+      "noCounter": 43,
+      "observed": 0
+    },
+    "xcron": {
+      "declared": 16,
+      "examples": 16,
+      "observed": 16
+    },
+    "xhttp": {
+      "additionalContracts": 245,
+      "declared": 719,
+      "examples": 474,
+      "observed": 719
+    },
+    "xhttp-client": {
+      "additionalContracts": 17,
+      "declared": 87,
+      "examples": 70,
+      "observed": 87
+    },
+    "xhttp-policy": {
+      "additionalContracts": 20,
+      "declared": 135,
+      "examples": 115,
+      "observed": 135
+    },
+    "xhttp-server": {
+      "additionalContracts": 34,
+      "declared": 141,
+      "equivalentZero": 8,
+      "examples": 99,
+      "observed": 133
+    },
+    "ximap": {
+      "declared": 101,
+      "examples": 101,
+      "observed": 101
+    },
+    "xjwt": {
+      "additionalSuites": 4,
+      "declared": 24,
+      "examples": 20,
+      "observed": 24
+    },
+    "xllm": {
+      "declared": 72,
+      "examples": 72,
+      "observed": 72
+    },
+    "xllm-session": {
+      "declared": 100,
+      "examples": 98,
+      "noCounter": 2,
+      "observed": 98
+    },
+    "xmail": {
+      "declared": 89,
+      "examples": 89,
+      "observed": 89
+    },
+    "xmqtt": {
+      "additionalContracts": 12,
+      "additionalSuites": 55,
+      "declared": 228,
+      "equivalentZero": 1,
+      "examples": 160,
+      "observed": 227
+    },
+    "xoauth2": {
+      "additionalSuites": 1,
+      "declared": 27,
+      "examples": 26,
+      "observed": 27
+    },
+    "xpop3": {
+      "declared": 47,
+      "examples": 47,
+      "observed": 47
+    },
+    "xredis": {
+      "additionalContracts": 54,
+      "declared": 215,
+      "examples": 161,
+      "observed": 215
+    },
+    "xrpc": {
+      "declared": 63,
+      "examples": 63,
+      "observed": 63
+    },
+    "xrudp": {
+      "additionalContracts": 57,
+      "declared": 220,
+      "examples": 163,
+      "observed": 220
+    },
+    "xsmtp": {
+      "declared": 43,
+      "examples": 43,
+      "observed": 43
+    },
+    "xssh": {
+      "additionalContracts": 116,
+      "declared": 586,
+      "examples": 470,
+      "observed": 586
+    },
+    "xtp": {
+      "declared": 42,
+      "examples": 42,
+      "observed": 42
+    },
+    "xwork": {
+      "additionalSuites": 6,
+      "declared": 199,
+      "examples": 193,
+      "observed": 199
+    },
+    "xws": {
+      "additionalContracts": 5,
+      "declared": 68,
+      "examples": 63,
+      "observed": 68
+    },
+    "xws-client": {
+      "declared": 17,
+      "examples": 17,
+      "observed": 17
+    },
+    "xws-group": {
+      "declared": 38,
+      "examples": 38,
+      "observed": 38
+    },
+    "xws-server": {
+      "declared": 14,
+      "examples": 14,
+      "observed": 14
+    }
+  },
+  "equivalentOnly": {
+    "xhttp-server": [
+      "xrtHttpServerAny",
+      "xrtHttpServerDelete",
+      "xrtHttpServerGet",
+      "xrtHttpServerPatch",
+      "xrtHttpServerPost",
+      "xrtHttpServerPut",
+      "xrtHttpServerRoute",
+      "xrtHttpServerUse"
+    ],
+    "xmqtt": [
+      "xmqttServerCompleteSessionReset"
+    ]
+  },
+  "unprofiled": {
+    "xacme": "43 declarations resident in host",
+    "xllm-session": [
+      "xllmEstimateMessageTokens",
+      "xllmEstimateTextTokens"
+    ]
+  },
+  "queryParamsCallDelta": {
+    "examples": {
+      "xrtQueryParamsAppendPair": 4,
+      "xrtQueryParamsAt": 7,
+      "xrtQueryParamsClone": 1,
+      "xrtQueryParamsConfigInit": 3,
+      "xrtQueryParamsCreate": 2,
+      "xrtQueryParamsDestroy": 2,
+      "xrtQueryParamsParse": 1,
+      "xrtQueryParamsReserve": 3
+    },
+    "contracts": {
+      "xrtQueryParamsAppendPair": 7,
+      "xrtQueryParamsAt": 18,
+      "xrtQueryParamsClone": 1,
+      "xrtQueryParamsConfigInit": 3,
+      "xrtQueryParamsCount": 2,
+      "xrtQueryParamsCreate": 2,
+      "xrtQueryParamsDestroy": 2,
+      "xrtQueryParamsParse": 1,
+      "xrtQueryParamsReserve": 3
+    }
+  },
+  "previousRecordSha256": "e4ceed8d34144ad199b3c987a997cecb987b0f90d0afbf2b534f5239781f4cce"
+}

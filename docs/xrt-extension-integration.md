@@ -6,7 +6,7 @@
 
 [Windows 接口核对](../dev/release-materials/provenance/xrt-trial-mqtt-20261225.json)按产品计入 3,334 个函数声明，其中 3,278 项有静态调用或引用路径，9 项采用等价实现，4 项跨包共用，43 项由宿主内置。该统计包括共用声明，不能用作运行覆盖率。本批包含 [XMAIL 报文位置查询](../dev/release-materials/provenance/xrt-mail-message-info-20261225.json)和 [XHTTP-Client 的 4 个新增本机范例](../dev/release-materials/provenance/xrt-client-lessons-20261225.json)。[客户端计量复核](../dev/release-materials/provenance/xrt-client-cold-20261225.json)仍测得每次创建多 2 次分配。
 
-[Windows 全量运行](#2026-12-25-windows-查询缓冲区版全量运行)已通过全部 857 个程序的 JIT 和独立运行。手册中的 857 份源码 ZIP 均已与实际编译输入核对。上一批 856 个程序版的[动态调用复核](#2026-12-25-windows-重复参数版动态调用复核)合并 848 个动态范例、627 项契约测试和六组专项，观察到 3,280 项函数声明，另有 9 项等价实现和 45 项无独立计数。计数包括库内调用。
+[Windows 全量运行](#2026-12-25-windows-查询缓冲区版全量运行)已通过全部 857 个程序的 JIT 和独立运行。手册中的 857 份源码 ZIP 均已与实际编译输入核对。857 个程序版的[动态调用复核](#2026-12-25-windows-查询缓冲区版动态调用复核)合并 849 个动态范例、627 项契约测试和六组专项，观察到 3,280 项函数声明，另有 9 项等价实现和 45 项无独立计数。计数包括库内调用。
 
 [最新 Windows 分配对照](#2026-12-25-windows-25-包-138-组性能对照)覆盖 25 包的 138 组操作，其中 93 组与手写 C 的分配计数相同，45 组仍有额外分配。[上一版](#2026-12-25-windows-856-个范例版性能复验)另测 16 组静态文件任务池操作。先前的[双平台分配对照](#2026-12-25-linux-与-windows-的-104-组分配对照)覆盖所有包的 104 组热调用。两端均有 73 组与手写 C 的分配计数相同，31 组仍有额外分配。
 
@@ -6153,3 +6153,9 @@ foreach ($platform in 'win_x64', 'linux_x64') {
 [升级记录](../dev/release-materials/provenance/xrt-upgrade-mqtt-20261225.json)另核对了升级后扩展包内的七个程序。包括[采样缓冲区](../lib/bindings/xmqtt/examples/publish_buffer.xl)、[复用缓冲区](../lib/bindings/xhttp/examples/query_buffer.xl)、[重复参数](../lib/bindings/xhttp/examples/repeated_query_params.xl)、[混合字段](../lib/bindings/xhttp/examples/query_mixed_fields.xl)、[公共后缀](../lib/bindings/xhttp-policy/examples/public_suffix.xl)、[多段邮件](../lib/bindings/xmail/examples/inspect_multipart.xl)和[组广播结果](../lib/bindings/xws-group/examples/inspect_results.xl)。七个入口及两个辅助文件的实际编译输入与候选一致，逐一通过编译检查、JIT 和独立运行。
 
 原有 `release/win_x64` 的扩展包和范例树摘要未变。旧版 `xl.dll` 缺少 `xl6ForeignNetDeferViewsV1` 和 `xl6NetRefFromBytesV1`，且 24 个原生 SDK 不匹配。原安装中 `xge_shape_ex` 要求的 `_xge_native` 是 2.0.0、ABI 1，实际为 3.0.0、ABI 2。该既有依赖冲突单独保留，未切换正式目录。
+
+## 2026-12-25 Windows 查询缓冲区版动态调用复核
+
+[复核记录](../dev/release-materials/provenance/xrt-workloads-buffer-20261225.json)对应 [857 程序试用版](#2026-12-25-windows-x64-查询缓冲区试用版)。849 个动态范例观察到 2,654 项函数声明，627 个契约程序再覆盖 560 项，6 组专项再覆盖 66 项，共 3,280 项，包含库内调用。另有 9 项使用等价实现。45 项没有独立计数，其中 43 项是由宿主提供的 XACME，另两项为 XLLM-Session 共用入口。
+
+与[前一批 856 程序版](#2026-12-25-windows-重复参数版动态调用复核)相比，25 个包的分类计数保持一致。XHTTP 范例组的 `xrtQueryParamsAt` 多调用 7 次，契约测试组多调用 18 次。这是两组的总差值，包含库内部访问和短缓冲区重试。新增的 MQTT 缓冲区范例在下一批统计。

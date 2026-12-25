@@ -614,6 +614,7 @@
 !/dev/release-materials/provenance/xrt-linux-cli-856-20261225.json
 !/dev/release-materials/provenance/xrt-workloads-856-20261225.json
 !/dev/release-materials/provenance/xrt-workloads-query-20261225.json
+!/dev/release-materials/provenance/xrt-workloads-buffer-20261225.json
 !/dev/release-materials/provenance/xrt-policy-variants-20261225.json
 !/dev/release-materials/provenance/xrt-session-core-20261225.json
 !/dev/release-materials/provenance/xrt-query-buffer-20261225.json
