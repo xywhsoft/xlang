@@ -270,6 +270,22 @@ end
 创建 GLFW 窗口时，先调用 `openDesktop`，再包围需要局部剪贴板的帧。所有操作须在同一 GUI 线程。
 其他上下文、原生系统剪贴板函数和后端自行处理的操作不受影响。复制结果使用 xlang 字符串，不要在下次写入或退出范围后使用原生借用指针。
 
+## 从桌面帧缓冲截取质检样本
+
+[质检取样](examples/inspection_sample.xl)把前一帧的矩形截取为 RGBA 数据，
+关闭原纹理，再用新纹理显示样本，检查上方绿色和下方红色是否保持不变。
+需要带 GLFW 和 OpenGL 3 后端的桌面包。
+
+- 在 `drawDesktop()` 后、`presentDesktop()` 前调用
+  `ui.desktopPixels(x, y, width, height)`。参数使用左上角为原点的帧缓冲像素，
+  可以用 `ui.drawSnapshot()` 中的 `scaleX`、`scaleY` 换算界面坐标。
+- 返回独立的 `bytes`，每行从左到右，最上一行在前。每个像素为 RGBA8，
+  无行尾填充，关闭窗口后仍可读取。可直接交给 `DesktopImage`。
+  宽高需要为正，矩形必须完全落在帧内，单次最多 64 MiB。范围错误抛出 `ValueError`。
+- 读回会同步等待 GPU。单点查询仍可用 `desktopPixel()`。两种调用会恢复原来的
+  读取目标、行距、对齐和起始偏移。请先解除外部像素打包缓冲区及自定义读帧缓冲区的绑定，
+  否则矩形读回抛出 `RuntimeError`。
+
 ## Run the desktop example
 
 Use a desktop package and a display with OpenGL 3.3 core. Run

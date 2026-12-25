@@ -1,0 +1,52 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.openDesktop(180, 120, "Readback guards", false)
+        int errors = 0
+        assert ui.desktopFrame()
+        try
+            ui.desktopPixels(0, 0, 1, 1)
+        catch RuntimeError
+            errors += 1
+        end
+        ui.drawDesktop(1, 0, 0)
+        try
+            ui.desktopPixels(0, 0, 0, 1)
+        catch ValueError
+            errors += 1
+        end
+        try
+            ui.desktopPixels(-1, 0, 1, 1)
+        catch ValueError
+            errors += 1
+        end
+        try
+            ui.desktopPixels(4294967296, 0, 1, 1)
+        catch ValueError
+            errors += 1
+        end
+        try
+            ui.desktopPixels(2147483647, 5, 10, 1)
+        catch ValueError
+            errors += 1
+        end
+        try
+            ui.desktopPixels(0, 0, 4096, 4097)
+        catch ValueError
+            errors += 1
+        end
+        assert ui.desktopPixels(0, 0, 3, 5).length == 60
+        ui.presentDesktop()
+        try
+            ui.desktopPixels(0, 0, 1, 1)
+        catch RuntimeError
+            errors += 1
+        end
+        assert errors == 7
+        println("ImGui framebuffer bounds and frame guards ok")
+    finally
+        ui.close()
+    end
+end

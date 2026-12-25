@@ -2,6 +2,8 @@ extern "xl_imgui_desktop_open" @no_raise func _desktopOpen(point context, c_int 
 extern "xl_imgui_desktop_frame" @no_raise func _desktopFrame(point context) as c_int
 extern "xl_imgui_desktop_draw" @no_raise func _desktopDraw(point context, c_float red, c_float green, c_float blue) as c_int
 extern "xl_imgui_desktop_pixel" @no_raise func _desktopPixel(point context, c_int x, c_int y) as c_int
+extern "xl_imgui_desktop_pixels" @no_raise @c_outputs(-1,5) func _desktopPixels(point context, c_int x, c_int y, c_int width, c_int height) as (c_int,point)
+extern "xl_imgui_desktop_pixels_free" @no_raise func _desktopPixelsFree(point pixels)
 extern "xl_imgui_desktop_swap" @no_raise func _desktopSwap(point context) as c_int
 extern "xl_imgui_desktop_request_close" @no_raise func _desktopRequestClose(point context)
 
@@ -224,6 +226,19 @@ end
         int rgb = int(_desktopPixel(handle, c_int(x), c_int(y)))
         if rgb < 0 then throw ValueError "Desktop pixel unavailable" end
         return rgb
+    end
+
+    // Snapshot of the current back buffer, tightly packed into top-down RGBA8 rows.
+    func desktopPixels(int x, int y, int width, int height) as bytes
+        point handle = self.desktopHandle()
+        if not self.backBuffer then throw RuntimeError "Read pixels after drawing and before presentation" end
+        if x < 0 or y < 0 or x > 2147483647 or y > 2147483647 or width < 1 or height < 1 or width > 16777216 or height > 16777216 or width * height > 16777216 then
+            throw ValueError "Invalid desktop region or more than 64 MiB of pixels"
+        end
+        auto status, data = _desktopPixels(handle, c_int(x), c_int(y), c_int(width), c_int(height))
+        if status == 0 then throw ValueError "Region outside desktop framebuffer" end
+        if status < 0 then throw RuntimeError "Cannot read desktop framebuffer" end
+        return cbytes.take(data, width * height * 4, _desktopPixelsFree)
     end
 
     func presentDesktop()

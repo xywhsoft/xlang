@@ -519,6 +519,10 @@ def main():
             cases.update({'test/font_faces.xl': 'ImGui collection faces and exclusions ok',
                           'test/font_faces_errors.xl': 'ImGui collection rollback ok',
                           'examples/zone_sign.xl': 'Signs A B C and aisle numbers ready'})
+        if 'test/desktop_pixels.xl' in metadata['coverage']['tests']:
+            cases.update({'test/desktop_pixels.xl': 'ImGui RGBA rows and retained pixels ok',
+                          'test/desktop_pixels_errors.xl': 'ImGui framebuffer bounds and frame guards ok',
+                          'examples/inspection_sample.xl': 'Inspection sample retained green above red'})
         if 'test/desktop_regions.xl' in metadata['coverage']['tests']:
             cases.update({'test/desktop_regions.xl': 'ImGui atlas region pixels ok',
                           'test/desktop_region_input.xl': 'ImGui atlas button targeting ok',

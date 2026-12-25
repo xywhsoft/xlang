@@ -1,6 +1,8 @@
 #include <imgui.h>
 #include <backends/imgui_impl_glfw.h>
 #include <backends/imgui_impl_opengl3.h>
+#include <algorithm>
+#include <cstdlib>
 #include <cstdint>
 #include <new>
 #include <GLFW/glfw3.h>
@@ -244,16 +246,81 @@ XL_EXPORT int xl_imgui_desktop_draw(ImGuiContext *context, float r, float g, flo
     return glGetError() == GL_NO_ERROR;
 }
 
+// Keep window coordinates separate from OpenGL's lower-left row index.
+static bool desktop_rect(ImGuiContext *context, int x, int y, int width, int height, int &bottom)
+{
+    if (!select_window(context)) return false;
+    int fw = 0, fh = 0;
+    glfwGetFramebufferSize(window, &fw, &fh);
+    if (x < 0 || y < 0 || width < 1 || height < 1 || width > fw || height > fh ||
+        x > fw - width || y > fh - height || width > (1 << 24) / height) return false;
+    bottom = fh - y - height;
+    return true;
+}
+
+// Do not interpret a host pointer as a PBO offset. Only read the window's
+// back buffer. Restore the caller's read buffer, row layout and skip state.
+static bool read_desktop(int x, int bottom, int width, int height, unsigned char *data)
+{
+    GLint pack = 0, framebuffer = 0, source = 0, alignment = 0, stride = 0, skip_x = 0, skip_y = 0;
+    glGetIntegerv(0x88ED /* GL_PIXEL_PACK_BUFFER_BINDING */, &pack);
+    glGetIntegerv(0x8CAA /* GL_READ_FRAMEBUFFER_BINDING */, &framebuffer);
+    glGetIntegerv(GL_READ_BUFFER, &source);
+    glGetIntegerv(GL_PACK_ALIGNMENT, &alignment);
+    glGetIntegerv(GL_PACK_ROW_LENGTH, &stride);
+    glGetIntegerv(GL_PACK_SKIP_PIXELS, &skip_x);
+    glGetIntegerv(GL_PACK_SKIP_ROWS, &skip_y);
+    if (glGetError() != GL_NO_ERROR || pack || framebuffer) return false;
+
+    glReadBuffer(GL_BACK);
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glPixelStorei(GL_PACK_ROW_LENGTH, 0);
+    glPixelStorei(GL_PACK_SKIP_PIXELS, 0);
+    glPixelStorei(GL_PACK_SKIP_ROWS, 0);
+    const bool ready = glGetError() == GL_NO_ERROR;
+    if (ready) glReadPixels(x, bottom, width, height, GL_RGBA, GL_UNSIGNED_BYTE, data);
+    glReadBuffer(static_cast<GLenum>(source));
+    glPixelStorei(GL_PACK_ALIGNMENT, alignment);
+    glPixelStorei(GL_PACK_ROW_LENGTH, stride);
+    glPixelStorei(GL_PACK_SKIP_PIXELS, skip_x);
+    glPixelStorei(GL_PACK_SKIP_ROWS, skip_y);
+    return glGetError() == GL_NO_ERROR && ready;
+}
+
 XL_EXPORT int xl_imgui_desktop_pixel(ImGuiContext *context, int x, int y)
 {
-    if (!select_window(context)) return -1;
-    int width, height;
-    glfwGetFramebufferSize(window, &width, &height);
-    if (x < 0 || y < 0 || x >= width || y >= height) return -1;
+    int bottom;
     unsigned char pixel[4] = {};
-    glReadPixels(x, height - 1 - y, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
-    if (glGetError() != GL_NO_ERROR) return -1;
+    if (!desktop_rect(context, x, y, 1, 1, bottom) || !read_desktop(x, bottom, 1, 1, pixel)) return -1;
     return (pixel[0] << 16) | (pixel[1] << 8) | pixel[2];
+}
+
+XL_EXPORT int xl_imgui_desktop_pixels(ImGuiContext *context, int x, int y,
+                                      int width, int height, void **output)
+{
+    if (!output) return -1;
+    *output = nullptr;
+    int bottom;
+    if (!desktop_rect(context, x, y, width, height, bottom)) return 0;
+    const size_t row = static_cast<size_t>(width) * 4;
+    auto *data = static_cast<unsigned char *>(std::malloc(row * height));
+    if (!data) return -1;
+    if (!read_desktop(x, bottom, width, height, data)) {
+        std::free(data);
+        return -1;
+    }
+    // OpenGL returns the lowest row first. DesktopImage uses a top-left origin.
+    for (int i = 0; i < height / 2; ++i) {
+        unsigned char *top = data + i * row;
+        std::swap_ranges(top, top + row, data + (height - 1 - i) * row);
+    }
+    *output = data;
+    return 1;
+}
+
+XL_EXPORT void xl_imgui_desktop_pixels_free(void *data)
+{
+    std::free(data);
 }
 
 XL_EXPORT int xl_imgui_desktop_swap(ImGuiContext *context)

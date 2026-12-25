@@ -316,7 +316,9 @@ def main():
                          'test/desktop_image.xl', 'test/desktop_image_lifetime.xl',
                          'examples/route_heatmap.xl', 'test/desktop_regions.xl',
                          'test/desktop_region_input.xl',
-                         'test/desktop_region_errors.xl', 'examples/icon_strip.xl')
+                         'test/desktop_region_errors.xl', 'examples/icon_strip.xl',
+                         'test/desktop_pixels.xl', 'test/desktop_pixels_errors.xl',
+                         'examples/inspection_sample.xl')
         if args.imgui_desktop:
             (package / 'src/imgui.xl').write_text(imgui_module, encoding='utf-8', newline='\n')
         else:
@@ -364,6 +366,13 @@ def main():
         for path in args.resource:
             shutil.copy2(path, package / 'resources' / path.name)
     shutil.copy2(source / 'README.md', package)
+    if args.name == 'imgui' and not args.imgui_desktop:
+        # Retain the desktop instructions without linking to omitted examples.
+        guide = package / 'README.md'
+        content = re.sub(r'\[([^\]\n]+)\]\((examples/\w+\.xl)\)',
+                         lambda m: f'{m[1]} (`{m[2]}`)' if m[2] in desktop_cases else m[0],
+                         guide.read_text(encoding='utf-8'))
+        guide.write_text(content, encoding='utf-8', newline='\n')
     (package / 'notices').mkdir()
     for original, path in zip(args.notice, notices):
         shutil.copy2(path, package / 'notices' / original.name)
@@ -372,7 +381,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.26.0', 'libusb': '2.20.0', 'pdf': '2.18.0', 'rabbitmq': '2.19.0',
                         'sciter': '2.37.0', 'webview': '2.15.0', 'mysql': '2.27.0', 'glad': '2.1.6',
-                        'imgui': '2.28.0', 'mongodb': '2.45.0', 'jieba': '2.18.0'}
+                        'imgui': '2.29.0', 'mongodb': '2.45.0', 'jieba': '2.18.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.13.0' if glad_profile == 'compatibility' else
                                     '2.7.5' if len(glad_extensions) == 619 else

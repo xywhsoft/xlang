@@ -1,0 +1,38 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.openDesktop(340, 260, "Readback orientation", false)
+        auto stamp = imgui.DesktopImage(ui, 2, 2, b"\xff\0\0\xff\0\xff\0\xff\0\0\xff\xff\xff\xff\xff\xff")
+        assert ui.desktopFrame()
+        ui.overlayImage(stamp, 20, 20, 120, 120)
+        ui.drawDesktop(0, 0, 0)
+        auto frame = ui.drawSnapshot()
+        int x = int(50 * frame.scaleX)
+        int y = int(50 * frame.scaleY)
+        int w = int(110 * frame.scaleX) - x + 1
+        int h = int(110 * frame.scaleY) - y + 1
+        bytes pixels = ui.desktopPixels(x, y, w, h)
+        assert pixels.length == w * h * 4
+        int right = (w - 1) * 4
+        int bottom = (h - 1) * w * 4
+        assert pixels[0] == 255 and pixels[1] == 0 and pixels[2] == 0 and pixels[3] == 255
+        assert pixels[right] == 0 and pixels[right+1] == 255 and pixels[right+2] == 0
+        assert pixels[bottom] == 0 and pixels[bottom+1] == 0 and pixels[bottom+2] == 255
+        assert pixels[bottom+right] == 255 and pixels[bottom+right+1] == 255 and pixels[bottom+right+2] == 255
+        assert ui.desktopPixels(x, y, 1, 1) == b"\xff\0\0\xff"
+        assert ui.desktopPixel(x, y) == 0xff0000
+        ui.presentDesktop()
+        stamp.close()
+        assert ui.desktopFrame()
+        ui.drawDesktop(0, 0, 0)
+        assert ui.desktopPixels(x, y, 1, 1) == b"\0\0\0\xff"
+        ui.presentDesktop()
+        ui.close()
+        assert pixels[0] == 255 and pixels[bottom+2] == 255
+        println("ImGui RGBA rows and retained pixels ok")
+    finally
+        ui.close()
+    end
+end

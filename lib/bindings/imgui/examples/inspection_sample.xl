@@ -1,0 +1,33 @@
+import imgui
+
+// Keep a two-color inspection sample visible after the source image is gone.
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.openDesktop(420, 240, "Inspection sample", false)
+        auto source = imgui.DesktopImage(ui, 1, 2, b"\0\xff\0\xff\xff\0\0\xff")
+        assert ui.desktopFrame()
+        ui.overlayImage(source, 20, 20, 160, 160)
+        ui.drawDesktop(0, 0, 0)
+        auto first = ui.drawSnapshot()
+        int width = int(80 * first.scaleX)
+        int height = int(120 * first.scaleY)
+        bytes sample = ui.desktopPixels(int(60 * first.scaleX), int(40 * first.scaleY), width, height)
+        ui.presentDesktop()
+        source.close()
+
+        auto proof = imgui.DesktopImage(ui, width, height, sample)
+        assert ui.desktopFrame()
+        ui.overlayImage(proof, 240, 30, 80, 120)
+        ui.drawDesktop(0, 0, 0)
+        auto second = ui.drawSnapshot()
+        int x = int(280 * second.scaleX)
+        assert ui.desktopPixel(x, int(55 * second.scaleY)) == 0x00ff00
+        assert ui.desktopPixel(x, int(125 * second.scaleY)) == 0xff0000
+        ui.presentDesktop()
+        proof.close()
+        println("Inspection sample retained green above red")
+    finally
+        ui.close()
+    end
+end
