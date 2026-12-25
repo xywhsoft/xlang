@@ -137,6 +137,19 @@ def check_bridge(root, library):
     return result
 
 
+def source_identifiers(native, engine):
+    # Exclude .inc files included directly by only the other adapter. Shared
+    # files still contain both sides of their own conditional compilation.
+    direct = {}
+    for name in ENGINES:
+        text = (native / f'sciter_{name}.cpp').read_text(encoding='utf-8-sig')
+        direct[name] = set(re.findall(r'^\s*#\s*include\s+"([^"]+\.inc)"', without_comments(text), re.M))
+    skip = set.union(*direct.values()) - direct[engine]
+    source = '\n'.join(without_comments(p.read_text(encoding='utf-8-sig'))
+                       for p in sorted(native.glob('*.inc')) if p.name not in skip)
+    return set(re.findall(r'\b\w+\b', source))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--sdk', required=True, type=Path, help='SDK include directory with legacy and standard')
@@ -149,13 +162,11 @@ def main():
     controls = {name: control_ids(args.sdk / name / 'sciter-x-dom.h') for name in ENGINES}
     result = {'bridge': check_bridge(args.source, args.runtime),
               'controlConstants': verify_controls(controls, args.source),
-              'scope': 'SCFN names in three pinned headers per SDK. Mentions include both source branches. '
+              'scope': 'SCFN names in three pinned headers per SDK. Shared includes contain both source branches. '
                        'Non-null pointers and textual references do not prove mapping or behavior.',
               'engines': {}}
-    paths = sorted((args.source / 'native').glob('*.inc'))
-    source = '\n'.join(without_comments(p.read_text(encoding='utf-8-sig')) for p in paths)
-    identifiers = set(re.findall(r'\b\w+\b', source))
     for engine in ENGINES:
+        identifiers = source_identifiers(args.source / 'native', engine)
         folder = args.sdk / engine
         tables = {table: declarations(folder / header) for table, header in TABLES.items()}
         if args.generate:

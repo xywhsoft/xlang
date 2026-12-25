@@ -1,0 +1,54 @@
+import sciter
+
+func main(...)
+    string folder = env.get("XLANG_SCITER_ENGINES") ?? ""
+    int rejected = 0
+    try
+        auto classic = sciter.BitmapView(sciter.enginePath(folder, true), 32, 32)
+        classic.close()
+    catch RuntimeError
+        rejected += 1
+    end
+    auto view = sciter.BitmapView(sciter.enginePath(folder), 32, 32)
+    view.loadHtml("<html style='background:#333333'><body></body></html>")
+    try
+        view.resize(16384, 16384)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        view.resize(4294967297, 1)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        view.loadHtml("x", "a\0b")
+    catch ValueError
+        rejected += 1
+    end
+    try
+        view.key(sciter.KEY_CHAR, 0xd800)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        view.mouse(sciter.MOUSE_MOVE, 0, 0, 16)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        view.heartbeat(-1)
+    catch ValueError
+        rejected += 1
+    end
+    assert view.paint().length == 4096
+    auto alias = view
+    view.close()
+    try
+        alias.paint()
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 8
+    println("Sciter bitmap guards and aliases ok")
+end

@@ -186,6 +186,40 @@ engine's narrow API. Store the returned uint64 only for that engine session.
 A failed lookup yields `REJECTED` and null. Use ASCII identifiers for portable
 round trips. The two engines may encode non-ASCII names differently.
 
+## 无窗口 HTML 位图
+
+`BitmapView` 通过标准引擎 ABI 10 的 `SciterProcX` 在内存中绘制 HTML。
+经典引擎的消息布局不同，传入经典引擎会在创建时触发 `RuntimeError`。
+[装箱进度条](examples/packing_strip.xl)演示了在自己的宿主中使用像素结果，
+无需创建系统窗口或调用 `Window.run()`。Linux 验收仍使用图形显示环境。
+
+```xlang
+auto panel = sciter.BitmapView(sciter.enginePath(engines), 160, 24)
+try
+    panel.loadHtml("<html style='background:#105030'><body></body></html>")
+    bytes frame = panel.paint()
+    assert frame.length == 160 * 24 * 4
+finally
+    panel.close()
+end
+```
+
+- 在主 GUI 线程创建、调用和关闭。一个视图持有一块绘制缓冲区。
+  宽高分别限制为 1 到 16384，像素总量最多 16,777,216。超过限制时抛出
+  `ValueError`。调整尺寸时新旧缓冲区会短暂共存。若引擎拒绝调整，旧帧仍可用。
+- `loadHtml(html, baseUrl)` 接收 UTF-8 文档和可选的资源基址。调用
+  `paint()` 取得整帧副本，从左到右逐行排列，每行恰好 `width * 4` 字节。
+  SDK 允许 BGRA 或 RGBA。配套 Windows 引擎实测为 BGRA。前一帧可在重绘、
+  调整尺寸和关闭后继续使用。宿主自行安排重绘和异步资源的等待。
+- `resolution(dpi)` 设置像素密度，`heartbeat(ticks)` 接受宿主的 32 位
+  毫秒计数。`focus(got)`、`mouse(event, x, y, buttons, modifiers)`
+  和 `key(event, code, modifiers)` 转发输入。使用标准引擎的
+  `KEYBOARD_STATE_*` 修饰位，`KEY_CHAR` 接收 Unicode 标量。
+  这些消息返回引擎的处理标记，未处理时宿主可继续分发。接口只提供
+  SDK 位图目标，未接入 OpenGL 或 DirectX 纹理输出。
+- `close()` 可重复调用，也会使同一视图的所有别名失效。对已关闭的视图
+  绘制或发送输入会抛出 `RuntimeError`。
+
 ## Offscreen images and drawing
 
 Run [the stock chart](examples/stock_chart.xl) with `XLANG_SCITER_ENGINES`

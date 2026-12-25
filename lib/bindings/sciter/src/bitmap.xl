@@ -1,0 +1,93 @@
+extern "void*" class _BitmapHandle @header("sciter_bitmap_abi.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_sciter_bitmap_open" @header("sciter_bitmap_abi.h") @no_raise func _bitmapOpen(string path, c_uint width, c_uint height) as _BitmapHandle?
+extern "xl_sciter_bitmap_close" @header("sciter_bitmap_abi.h") @no_raise func _bitmapClose(_BitmapHandle? handle) as c_int
+extern "xl_sciter_bitmap_resize" @header("sciter_bitmap_abi.h") @no_raise func _bitmapResize(_BitmapHandle? handle, c_uint width, c_uint height) as c_int
+extern "xl_sciter_bitmap_load" @header("sciter_bitmap_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _bitmapLoad(_BitmapHandle? handle, string html, string url) as c_int
+extern "xl_sciter_bitmap_paint" @header("sciter_bitmap_abi.h") @no_raise @c_outputs(-1,1,2) func _bitmapPaint(_BitmapHandle? handle) as (c_int,point,c_size)
+extern "xl_sciter_bitmap_resolution" @header("sciter_bitmap_abi.h") @no_raise func _bitmapResolution(_BitmapHandle? handle, c_uint dpi) as c_int
+extern "xl_sciter_bitmap_heartbeat" @header("sciter_bitmap_abi.h") @no_raise func _bitmapHeartbeat(_BitmapHandle? handle, c_uint ticks) as c_int
+extern "xl_sciter_bitmap_focus" @header("sciter_bitmap_abi.h") @no_raise func _bitmapFocus(_BitmapHandle? handle, c_int focused) as c_int
+extern "xl_sciter_bitmap_key" @header("sciter_bitmap_abi.h") @no_raise func _bitmapKey(_BitmapHandle? handle, c_uint event, c_uint code, c_uint modifiers) as c_int
+extern "xl_sciter_bitmap_mouse" @header("sciter_bitmap_abi.h") @no_raise func _bitmapMouse(_BitmapHandle? handle, c_uint event, c_int x, c_int y, c_uint buttons, c_uint modifiers) as c_int
+
+func _bitmapSize(int width, int height)
+    if width < 1 or height < 1 or width > 16384 or height > 16384 or width * height > 16777216 then
+        throw ValueError "Invalid Sciter bitmap dimensions or more than 64 MiB of pixels"
+    end
+end
+
+func _bitmapResult(c_int status) as bool
+    if status == BAD_INPUT then throw ValueError "Invalid Sciter bitmap message" end
+    if status == BUSY then throw RuntimeError "Use the creating thread for the Sciter bitmap" end
+    if status < 0 then throw RuntimeError "Sciter bitmap operation failed" end
+    return status != 0
+end
+
+export class BitmapView
+    private _BitmapHandle? handle
+
+    create(string engine, int width, int height)
+        _bitmapSize(width, height)
+        if engine == "" then throw ValueError "Missing Sciter engine path" end
+        self.handle = _bitmapOpen(text(engine), c_uint(width), c_uint(height))
+        if self.handle == null then throw RuntimeError "Sciter bitmap creation requires a compatible standard engine" end
+    end
+
+    destroy()
+        _bitmapClose(self.handle)
+    end
+
+    private func checked() as _BitmapHandle?
+        if self.handle == null then throw RuntimeError "Sciter bitmap is closed" end
+        return self.handle
+    end
+
+    func close()
+        if not _bitmapResult(_bitmapClose(self.handle)) then throw RuntimeError "Sciter could not destroy the bitmap" end
+        self.handle = null
+    end
+
+    func resize(int width, int height)
+        _bitmapSize(width, height)
+        if not _bitmapResult(_bitmapResize(self.checked(), c_uint(width), c_uint(height))) then
+            throw RuntimeError "Sciter could not resize the bitmap"
+        end
+    end
+
+    func loadHtml(string content, string baseUrl="")
+        if not _bitmapResult(_bitmapLoad(self.checked(), content, text(baseUrl))) then
+            throw RuntimeError "Sciter could not load the bitmap document"
+        end
+    end
+
+    func paint() as bytes
+        auto status, data, length = _bitmapPaint(self.checked())
+        if not _bitmapResult(status) then throw RuntimeError "Sciter did not paint the bitmap" end
+        return cbytes.take(data, int(length), _free)
+    end
+
+    func resolution(int dpi) as bool
+        if dpi < 1 or dpi > 4294967295 then throw ValueError "Invalid Sciter resolution" end
+        return _bitmapResult(_bitmapResolution(self.checked(), c_uint(dpi)))
+    end
+
+    func heartbeat(int ticks) as bool
+        if ticks < 0 or ticks > 4294967295 then throw ValueError "Invalid Sciter clock" end
+        return _bitmapResult(_bitmapHeartbeat(self.checked(), c_uint(ticks)))
+    end
+
+    func focus(bool focused) as bool
+        return _bitmapResult(_bitmapFocus(self.checked(), c_int(int(focused))))
+    end
+
+    func key(c_uint event, c_uint code, c_uint modifiers=0) as bool
+        return _bitmapResult(_bitmapKey(self.checked(), event, code, modifiers))
+    end
+
+    func mouse(c_uint event, c_int x, c_int y, c_uint buttons=0, c_uint modifiers=0) as bool
+        return _bitmapResult(_bitmapMouse(self.checked(), event, x, y, buttons, modifiers))
+    end
+end

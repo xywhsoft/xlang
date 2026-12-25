@@ -1,0 +1,37 @@
+import sciter
+
+func main(...)
+    string folder = env.get("XLANG_SCITER_ENGINES") ?? ""
+    string engine = sciter.enginePath(folder)
+    auto view = sciter.BitmapView(engine, 96, 72)
+    auto other = sciter.BitmapView(engine, 8, 4)
+    other.loadHtml("<html style='background-color:#999999'><body></body></html>")
+    assert view.resolution(96)
+    view.loadHtml("<html style='background-color:#1042a0'><body></body></html>", "app://shelf/")
+    assert view.heartbeat(320)
+    assert view.focus(true)
+    view.mouse(sciter.MOUSE_MOVE, 2, 3)
+    view.key(sciter.KEY_DOWN, 65, sciter.KEYBOARD_STATE_LSHIFT)
+    view.key(sciter.KEY_CHAR, 65)
+    view.key(sciter.KEY_UP, 65)
+    view.focus(false)
+    bytes original = view.paint()
+    assert original.length == 96 * 72 * 4
+    int i = 0
+    while i < original.length
+        assert original[i+1] == 66 and original[i+3] == 255
+        i += 4
+    end
+    view.resize(12, 6)
+    view.loadHtml("<html style='background-color:#212121'><body></body></html>")
+    bytes second = view.paint()
+    assert second.length == 12 * 6 * 4 and second[1] == 33
+    view.close()
+    view.close()
+    bytes last = other.paint()
+    other.close()
+    assert last.length == 8 * 4 * 4 and last[1] == 153
+    assert original[1] == 66 and original[original.length-3] == 66
+    assert second[second.length-3] == 33
+    println("Sciter offscreen bitmap frames ok")
+end

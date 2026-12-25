@@ -1,0 +1,21 @@
+import sciter
+
+// Generate a packing progress strip for a host that owns the screen.
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto strip = sciter.BitmapView(sciter.enginePath(engines), 160, 24)
+    try
+        strip.loadHtml("<html style='background:#303030'><body style='margin:0;padding:0'><div style='width:75%;height:24px;background:#10d060'></div></body></html>")
+        bytes frame = strip.paint()
+        int filled = 0
+        int x = 0
+        while x < 160
+            if frame[(12 * 160 + x) * 4 + 1] == 208 then filled += 1 end
+            x += 1
+        end
+        assert filled == 120
+        println("Packed " + string(filled) + " / 160 pixels")
+    finally
+        strip.close()
+    end
+end

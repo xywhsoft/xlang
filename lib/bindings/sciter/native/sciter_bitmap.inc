@@ -1,0 +1,167 @@
+// Standard ABI 10 only. Classic SXM_SIZE and SXM_PAINT have different layouts.
+#include "../include/sciter_bitmap_abi.h"
+#include "../include/sciter_binding_abi.h"
+
+#ifdef XL_SERVICE_BUILD_DLL
+#define BITMAP_EXPORT extern "C" __declspec(dllexport)
+#else
+#define BITMAP_EXPORT extern "C" __attribute__((visibility("default")))
+#endif
+
+namespace {
+
+bool bitmap_size_valid(unsigned width, unsigned height)
+{
+    return width && height && width <= 16384 && height <= 16384 && width * height <= (1u << 24);
+}
+
+struct BitmapHost {
+    const ISciterAPI *api;
+    std::thread::id owner = std::this_thread::get_id();
+    std::vector<unsigned char> pixels;
+    unsigned width = 0, height = 0;
+
+    // Like the SDK's sciter::lite, use a stable private address as the view id.
+    HWINDOW id() { return reinterpret_cast<HWINDOW>(this); }
+
+    template<class Message>
+    int send(Message message)
+    {
+        return api->SciterProcX(id(), &message.header) ? 1 : 0;
+    }
+
+    int resize(unsigned w, unsigned h)
+    {
+        if (!bitmap_size_valid(w, h)) return XL_SCITER_BAD_INPUT;
+        if (w == width && h == height) return 1;
+        try {
+            // The engine borrows the surface until another SIZE or DESTROY.
+            // Keep the old storage alive while it processes the new message.
+            std::vector<unsigned char> next(size_t(w) * h * 4);
+            SL_SURFACE target{};
+            target.bitmap.pixels = next.data();
+            target.bitmap.stride = w * 4;
+            if (!send(SCITER_X_MSG_SIZE(w, h, target))) return 0;
+            pixels.swap(next);
+            width = w;
+            height = h;
+            return 1;
+        } catch (...) {
+            return XL_SCITER_NO_MEMORY;
+        }
+    }
+};
+
+BitmapHost *bitmap_host(void *handle)
+{
+    auto *host = static_cast<BitmapHost *>(handle);
+    return host && host->owner == std::this_thread::get_id() ? host : nullptr;
+}
+
+} // namespace
+
+BITMAP_EXPORT void *xl_sciter_bitmap_open(const char *path, unsigned width, unsigned height)
+{
+    if (!path || !*path || !bitmap_size_valid(width, height)) return nullptr;
+    try {
+        auto host = std::make_unique<BitmapHost>();
+        host->api = load_engine(path);
+        if (!host->api || !host->api->SciterProcX || !host->api->SciterLoadHtml) return nullptr;
+        if (!host->send(SCITER_X_MSG_CREATE(SL_TARGET_BITMAP))) return nullptr;
+        if (host->resize(width, height) != 1) {
+            host->send(SCITER_X_MSG_DESTROY());
+            return nullptr;
+        }
+        return host.release();
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+BITMAP_EXPORT int xl_sciter_bitmap_close(void *handle)
+{
+    if (!handle) return 1;
+    auto *host = bitmap_host(handle);
+    if (!host) return XL_SCITER_BUSY;
+    if (!host->send(SCITER_X_MSG_DESTROY())) return 0;
+    delete host;
+    return 1;
+}
+
+BITMAP_EXPORT int xl_sciter_bitmap_resize(void *handle, unsigned width, unsigned height)
+{
+    auto *host = bitmap_host(handle);
+    return host ? host->resize(width, height) : XL_SCITER_BUSY;
+}
+
+BITMAP_EXPORT int xl_sciter_bitmap_load(void *handle, const char *data, size_t length, const char *url, size_t url_length)
+{
+    auto *host = bitmap_host(handle);
+    if (!host) return XL_SCITER_BUSY;
+    if (!length || !document_size_valid(data, length)) return XL_SCITER_BAD_INPUT;
+    try {
+        std::basic_string<WCHAR> base;
+        if (url_length && wide_window_text(url, url_length, base) != HV_OK) return XL_SCITER_BAD_INPUT;
+        return host->api->SciterLoadHtml(host->id(), reinterpret_cast<LPCBYTE>(data),
+                                         static_cast<UINT>(length), url_length ? base.c_str() : nullptr) ? 1 : 0;
+    } catch (...) {
+        return XL_SCITER_NO_MEMORY;
+    }
+}
+
+BITMAP_EXPORT int xl_sciter_bitmap_paint(void *handle, void **data, size_t *length)
+{
+    if (!data || !length) return XL_SCITER_BAD_INPUT;
+    *data = nullptr;
+    *length = 0;
+    auto *host = bitmap_host(handle);
+    if (!host) return XL_SCITER_BUSY;
+    RECT area{0, 0, static_cast<int>(host->width), static_cast<int>(host->height)};
+    if (!host->send(SCITER_X_MSG_PAINT(area))) return 0;
+    // Keep the mutable surface private, even when another frame is painted.
+    *data = std::malloc(host->pixels.size());
+    if (!*data) return XL_SCITER_NO_MEMORY;
+    *length = host->pixels.size();
+    std::memcpy(*data, host->pixels.data(), *length);
+    return 1;
+}
+
+BITMAP_EXPORT int xl_sciter_bitmap_resolution(void *handle, unsigned dpi)
+{
+    auto *host = bitmap_host(handle);
+    if (!dpi) return XL_SCITER_BAD_INPUT;
+    return host ? host->send(SCITER_X_MSG_RESOLUTION(dpi)) : XL_SCITER_BUSY;
+}
+
+BITMAP_EXPORT int xl_sciter_bitmap_heartbeat(void *handle, unsigned ticks)
+{
+    auto *host = bitmap_host(handle);
+    return host ? host->send(SCITER_X_MSG_HEARTBIT(ticks)) : XL_SCITER_BUSY;
+}
+
+BITMAP_EXPORT int xl_sciter_bitmap_focus(void *handle, int focused)
+{
+    auto *host = bitmap_host(handle);
+    return host ? host->send(SCITER_X_MSG_FOCUS(focused != 0)) : XL_SCITER_BUSY;
+}
+
+BITMAP_EXPORT int xl_sciter_bitmap_key(void *handle, unsigned event, unsigned code, unsigned modifiers)
+{
+    auto *host = bitmap_host(handle);
+    if (event > KEY_CHAR || (modifiers & ~0x7fc3u)) return XL_SCITER_BAD_INPUT;
+    if (event == KEY_CHAR && (code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff))) return XL_SCITER_BAD_INPUT;
+    return host ? host->send(SCITER_X_MSG_KEY(static_cast<KEY_EVENTS>(event), code,
+                          static_cast<KEYBOARD_STATES>(modifiers))) : XL_SCITER_BUSY;
+}
+
+BITMAP_EXPORT int xl_sciter_bitmap_mouse(void *handle, unsigned event, int x, int y, unsigned buttons, unsigned modifiers)
+{
+    auto *host = bitmap_host(handle);
+    if ((event > MOUSE_IDLE && event != MOUSE_TCLICK && event != MOUSE_CLICK) ||
+        buttons > 7 || (modifiers & ~0x7fc3u)) return XL_SCITER_BAD_INPUT;
+    return host ? host->send(SCITER_X_MSG_MOUSE(static_cast<MOUSE_EVENTS>(event),
+                       static_cast<MOUSE_BUTTONS>(buttons), static_cast<KEYBOARD_STATES>(modifiers),
+                       POINT{x, y})) : XL_SCITER_BUSY;
+}
+
+#undef BITMAP_EXPORT

@@ -5,3 +5,4 @@
 #define SCITER_OPERATIONS standard_sciter
 #define SCITER_STANDARD
 #include "sciter_engine.inc"
+#include "sciter_bitmap.inc"

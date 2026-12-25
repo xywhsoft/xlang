@@ -4,7 +4,7 @@ from pathlib import Path
 import unittest
 
 from tools.check_sciter_api import (check_bridge, control_ids, declarations, measurements,
-                                    verify_controls)
+                                    source_identifiers, verify_controls)
 
 
 class SciterInventoryTest(unittest.TestCase):
@@ -13,6 +13,14 @@ class SciterInventoryTest(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
         self.file = self.root / 'input'
+
+    def test_specific_adapter(self):
+        for engine in ('standard', 'legacy'):
+            (self.root / f'sciter_{engine}.cpp').write_text(f'#include "{engine}.inc"')
+            (self.root / f'{engine}.inc').write_text(engine)
+        (self.root / 'common.inc').write_text('common // omitted')
+        self.assertEqual(source_identifiers(self.root, 'legacy'), {'legacy', 'common'})
+        self.assertEqual(source_identifiers(self.root, 'standard'), {'standard', 'common'})
 
     def test_conditional_declarations(self):
         self.file.write_text('/* SCFN(ignored) */ SCFN( Live )();\n'

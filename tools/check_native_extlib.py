@@ -1458,6 +1458,10 @@ def main():
             cases.update({'examples/bin_hint.xl': 'P-42 Bin B-07',
                           'test/popup_classic.xl': 'Sciter classic popup ok',
                           'test/popup_standard.xl': 'Sciter standard popup ok'})
+        if 'test/bitmap.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/packing_strip.xl': 'Packed 120 / 160 pixels',
+                          'test/bitmap.xl': 'Sciter offscreen bitmap frames ok',
+                          'test/bitmap_errors.xl': 'Sciter bitmap guards and aliases ok'})
         if 'test/child_window.xl' in metadata['coverage']['tests']:
             cases.update({'examples/scale_display.xl': 'Scale 12.50 kg',
                           'test/child_window.xl': 'Sciter child window ownership ok'})
@@ -1820,6 +1824,8 @@ def main():
         test_fixtures.append(package / 'test/diagnostic_native.cpp')
     if args.name == 'sciter' and 'test/popup_standard.xl' in cases:
         test_fixtures.extend((package / 'test/popup_fixture.xl', package / 'test/popup_native.cpp'))
+    if args.name == 'sciter' and 'test/bitmap.xl' in cases:
+        test_fixtures.append(package / 'test/bitmap_native.cpp')
     if args.name == 'sciter' and 'test/child_window.xl' in cases:
         test_fixtures.append(package / 'test/child_window_native.cpp')
     if args.name == 'sciter' and 'test/links_standard.xl' in cases:
