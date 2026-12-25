@@ -36,6 +36,7 @@
 
 ### Windows 范例记录
 
+[第一百零五轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-105.json)覆盖 404 个范例和 1188 条逐包记录。MongoDB 2.44.0 的 164 项、独立 WebView 2.15.0 的 33 项重新执行，其余 13 个包与第 104 轮逐文件一致。404 个范例全部通过两轮静态检查，其中 14 个库的 239 个离线范例通过 JIT 和独立 AOT。逐包执行 396 个范例，另有 7 个使用模拟设备，1 个只检查无设备时的退出提示。第 104 轮归档包保持原样。
 [第一百零四轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-104.json)覆盖 403 个范例和 1185 条逐包记录。Sciter 2.36.0 的 108 项重新执行，其余 14 个包的完整文件树与第 103 轮一致。新增电子秤显示范例，验证挂接和解除 Windows 子窗口。403 个范例均通过两轮静态检查，其中 14 个库的 238 个离线范例在合并目录通过 JIT 和独立 AOT。逐包执行 395 个范例，另有 7 个只在模拟设备上运行，1 个只验证无设备时的退出提示。
 [第一百零三轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-103.json)覆盖 402 个范例和 1183 条逐包记录。PDFio 2.18.0 的 49 项重新执行，其余 14 个包的完整文件树与第 102 轮一致。新增座位预订变化范例，两张图引用同一个调色板。402 个范例均通过两轮静态检查，其中 14 个库的 238 个离线范例在合并目录通过 JIT 和独立 AOT。逐包执行 394 个范例，另有 7 个只在模拟设备上运行，1 个只验证无设备时的退出提示。
 [第一百零二轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-102.json)覆盖 401 个范例和 1180 条逐包记录。YAML 2.55.0 的 172 项重新执行，其余 14 个包的完整文件树与第 101 轮一致。新增分批打印范例，验证了关闭分组后排队中的标签仍能打印。401 个范例均通过两轮静态检查，其中 14 个库的 237 个离线范例在合并目录通过 JIT 和独立 AOT。逐包执行 393 个范例，另有 7 个只在模拟设备上运行，1 个只验证无设备时的退出提示。
@@ -433,6 +434,13 @@ release/win_x64/xl.exe run "$env:XLANG_PACKAGE_PATH/yaml/examples/manifests.xl"
 `--public-root` 纳入公开头引用的下级目录。使用 `--target` 选择目标平台，
 并用 `-I` 提供该平台的依赖头。输出包含头文件摘要、声明类型和指定前缀的宏，
 供后续绑定逐项对照。函数数量用于描述审计范围，可用性由 xlang 测试确认。
+
+## MongoDB 2.44.0 套接字与收货单
+
+[Windows 复核记录](../dev/release-materials/provenance/extlib-api-parity-windows-mongodb-sockets-20261225.json)逐项核对 C 驱动 2.5.10 的 17 个套接字函数，绑定签名和导出共 543 个。
+[收货单中转](../lib/bindings/mongodb/examples/scan_relay.xl)在本机回环连接上按 BSON 帧长读取单据并分段回复。原生测试另行注入分配失败，检查失败的接受操作不会取走排队的连接。
+同一份 SDK 目录中，调用链尚未确认的函数从 287 个降到 269 个，减少的 18 个包括单调时钟。
+这一口径包含禁用的可选功能，不能用来推算完整语义覆盖率。Linux 2.44.0 仍待验证。
 
 ## MongoDB 2.27.0 BSON 数值转换与二进制比较
 

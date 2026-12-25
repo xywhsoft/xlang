@@ -140,6 +140,7 @@ OFFLINE = {
         'resume_import': 'A17 received 18 after resume',
         'pick_list': 'P24 2 bins 11 units',
         'label_scan': 'A17 label 12 pixels 7 marked',
+        'scan_relay': 'A17 received 18 units',
         'merge_scans': 'A17 2 scans 18 units',
         'scan_lot': 'Lot 0042 price 12.50',
         'receive_pipe': '2 deliveries, 17 units, 2 rejected',
