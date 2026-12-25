@@ -1,0 +1,163 @@
+{
+  "scope": "Linux x64 QEMU TCG group for XLLM using local and offline exercises. Paired with the Windows query trial and current lesson catalog. No external model credentials or service validation.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {},
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "paired404/compare1.log": "91ff2dd114d3a5e0c8dd7d3fe1d82fdcc6d149bf96f76599299daf6e18761b2a",
+    "paired404/compare.py": "9fa1b6dd7be978127bea65498ce163b85aaae90e0667ccd7f5ab72ae14e1a4e7",
+    "index391/windows9/report.json": "a1bd2926ef9dd76c3deba2418122e8114b67906ac2fcb1ca27b737244ca6c12f",
+    "index391/windows8/report.json": "38aff290789da2750d099a9421bb6d8da30906919ad07e207d0e18006c88c635",
+    "linux371/review/xllm.json": "4e0dc7cecd1d0ff255ecf74dfb675a71764a5e8a0c51e9fddb6ce649f50d0296",
+    "index391/pack2/checked/report.json": "e60bc7c9fd6c1ce0ef031e27dec3c9367061a6d89d0bc8ed4666de380707e53d",
+    "linux371/review/stage.json": "cdaf546fb146686afa2e1472868b3b9de798d72d21c7f25c6be5a92bc5f7f891",
+    "linux371/group-xllm.log": "d2a0d84502714aab536f003bc790c001a31801bdf789a40affc037d1bdc231ab",
+    "paired404/compare1/llm.json": "419bab2b3968c3923615aacaaf886715e16d2a2e374d1600ec5556420771db44",
+    "paired404/compare1/all9.json": "e547ce25cbb972c7d01b25de7920705a67a8beb27a25e12ce2cab09fdd1ce857",
+    "linux371/review/xacme.json": "94b2ca0a0f86dceb633ca246c6d5d8a34823ec078c7b6d5fb54816e57fd8f3be",
+    "linux371/review/xcron.json": "e4218141be26f04e2cd805c2a10f7529510c906a850089ee8b49b03d5a70157e",
+    "linux371/review/xhttp.json": "655c9ff2699e8c93f824828aec924bf8f6e5dd06f70ce001e3d172b17657bba2",
+    "linux371/review/xhttp-client.json": "cbd5c8945b46e85db5bbf460f645f6535c384a2e329c1dcdfde2c133a1721041",
+    "linux371/review/xhttp-policy.json": "8babd617ebaf61b5aab09cd271d36c70a485e960cb2fac06a1a51b0e7d42f588",
+    "linux371/review/xhttp-server.json": "b3ff516cea3d30fd6a0ef880659f9733ba588dfc9c139b2b57b1cd865cc81a10",
+    "linux371/review/ximap.json": "ba546118fcc1a71d8a5b6a596502338c9fbfad2b2990b8a5b692d224fc74d99e",
+    "linux371/review/xjwt.json": "fbee39fbbcef949a68713883650a185ec6b41b479b9628beec63e8d687b471e3",
+    "parity398/candidate/tools/check_xrt_example_parity.py": "24f11ae65067f81ee8b28461e2c1811dfc19b9060b228878e7e4e933db1f9977"
+  },
+  "toolchain": {
+    "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+    "libxlc.so": "38824a602463b8607596cc0a204c5d289410badb47b552577bd259e38d9394b5",
+    "libxl.so": "5fa103e3a9c88067c84c9bec85c1717c64f113876f8d7e285a15972756639a83",
+    "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "kitSha256": "09e083dcd77ae4954d1439199e0429806b39617c9ffe3d0ea19efb40248c1ebf",
+  "package": "xllm",
+  "executableCases": [
+    "xllm/client_body",
+    "xllm/client_defaults",
+    "xllm/client_profile",
+    "xllm/client_recover",
+    "xllm/complete_local",
+    "xllm/complete_message",
+    "xllm/complete_timeout",
+    "xllm/complete_usage",
+    "xllm/diagnostic_names",
+    "xllm/estimate_text",
+    "xllm/file_part",
+    "xllm/history_request",
+    "xllm/history_response",
+    "xllm/history_text",
+    "xllm/hook_clone",
+    "xllm/hook_inherit",
+    "xllm/hook_review",
+    "xllm/hook_tool",
+    "xllm/media_parts",
+    "xllm/message_budget",
+    "xllm/message_metadata",
+    "xllm/profile_binding",
+    "xllm/profile_custom",
+    "xllm/profile_errors",
+    "xllm/profile_limits",
+    "xllm/profile_lookup",
+    "xllm/replay_history",
+    "xllm/request_cancel",
+    "xllm/request_limits",
+    "xllm/request_messages",
+    "xllm/request_options",
+    "xllm/request_time",
+    "xllm/request_tools",
+    "xllm/shared_engine",
+    "xllm/shared_message",
+    "xllm/shared_requests",
+    "xllm/shared_tools",
+    "xllm/start_cancel",
+    "xllm/start_local",
+    "xllm/start_reject",
+    "xllm/stream_live",
+    "xllm/stream_stop",
+    "xllm/stream_text",
+    "xllm/stream_tools",
+    "xllm/stream_usage",
+    "xllm/stream_wait",
+    "xllm/text_part",
+    "xllm/tool_arguments",
+    "xllm/tool_result_paths",
+    "xllm/trust_model",
+    "xllm/wait_transport",
+    "xllm/wire_replay"
+  ],
+  "jit": 52,
+  "standalone": 52,
+  "previous": 244,
+  "verifiedPrograms": 296,
+  "earlierSha256": "5466fd76e330d04ddd41d206db5854ba3d35e324af7b8c51aa02fdc354ec5b51",
+  "groups": [
+    "xacme",
+    "xcron",
+    "xhttp",
+    "xhttp-client",
+    "xhttp-policy",
+    "xhttp-server",
+    "ximap",
+    "xjwt",
+    "xllm"
+  ],
+  "comparison": {
+    "scope": "Reviewed JIT and standalone outputs, entry and imported example bytes. Validates reports and staged packages, does not execute binaries or compare binding code.",
+    "packages": [
+      "xacme",
+      "xcron",
+      "xhttp",
+      "xhttp-client",
+      "xhttp-policy",
+      "xhttp-server",
+      "ximap",
+      "xjwt",
+      "xllm"
+    ],
+    "windows": {
+      "stageSha256": "e60bc7c9fd6c1ce0ef031e27dec3c9367061a6d89d0bc8ed4666de380707e53d",
+      "runsSha256": [
+        "38aff290789da2750d099a9421bb6d8da30906919ad07e207d0e18006c88c635",
+        "a1bd2926ef9dd76c3deba2418122e8114b67906ac2fcb1ca27b737244ca6c12f"
+      ],
+      "programs": 297,
+      "extlibsSha256": "abef007a0fe9df377c3210680701577706fcd0fab61a945f2bc8a0ddcd7133a2",
+      "revision": "140bd17993ee17779da9618e9357fd234bc01e61"
+    },
+    "linux": {
+      "stageSha256": "cdaf546fb146686afa2e1472868b3b9de798d72d21c7f25c6be5a92bc5f7f891",
+      "runsSha256": [
+        "4e0dc7cecd1d0ff255ecf74dfb675a71764a5e8a0c51e9fddb6ce649f50d0296",
+        "655c9ff2699e8c93f824828aec924bf8f6e5dd06f70ce001e3d172b17657bba2",
+        "8babd617ebaf61b5aab09cd271d36c70a485e960cb2fac06a1a51b0e7d42f588",
+        "94b2ca0a0f86dceb633ca246c6d5d8a34823ec078c7b6d5fb54816e57fd8f3be",
+        "b3ff516cea3d30fd6a0ef880659f9733ba588dfc9c139b2b57b1cd865cc81a10",
+        "ba546118fcc1a71d8a5b6a596502338c9fbfad2b2990b8a5b692d224fc74d99e",
+        "cbd5c8945b46e85db5bbf460f645f6535c384a2e329c1dcdfde2c133a1721041",
+        "e4218141be26f04e2cd805c2a10f7529510c906a850089ee8b49b03d5a70157e",
+        "fbee39fbbcef949a68713883650a185ec6b41b479b9628beec63e8d687b471e3"
+      ],
+      "programs": 296,
+      "extlibsSha256": "0c34a71af5ad9467d809ce8c634a7ed02e27dca623478691d7ed06ef6c60484b",
+      "revision": "140bd17993ee17779da9618e9357fd234bc01e61"
+    },
+    "expected": 297,
+    "matchingOutputs": 296,
+    "matchingSourcesAndOutputs": 295,
+    "missing": {
+      "windows": [],
+      "linux": [
+        "xhttp/query_mixed_fields"
+      ]
+    },
+    "changedSources": {
+      "xhttp/repeated_query_params": [
+        "xhttp/examples/repeated_query_params.xl"
+      ]
+    },
+    "passed": false
+  }
+}
