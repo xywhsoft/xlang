@@ -37,6 +37,41 @@ def package_inputs(root, product):
     return files
 
 
+def check_kit_inputs(kit, release, stage, providers):
+    """Check the same consumer files before a long run and when joining its results."""
+    names = set(XRT_BINDINGS)
+    require(release["revision"] == providers["revision"]
+            and release["packages"].keys() == providers["packages"].keys() == names,
+            "incompatible package set or upstream revision")
+    platform = providers["platform"]
+    require(platform in ("win_x64", "linux_x64"), "unsupported coverage platform")
+    runtime = kit / "runtime"
+    instrumented = stage / platform / "extlibs"
+    require(tree_hash(runtime) == release["runtimeSha256"] and tree_hash(instrumented) == providers["extlibsSha256"],
+            "distribution or instrumented package tree changed")
+    for name in sorted(names):
+        left = package_inputs(runtime / "extlibs" / name, release["packages"][name])
+        right = package_inputs(instrumented / name, providers["packages"][name])
+        if left != right:
+            different = sorted(k for k in left.keys() | right.keys() if left.get(k) != right.get(k))
+            raise ValueError(f"{name}: language or provider inputs differ ({', '.join(different)})")
+
+
+def preflight(kit, stage):
+    from check_xrt_calls import checked_stage
+
+    kit_report, stage_report = kit / "report.json", stage / "providers.json"
+    inputs = dict(kit=digest(kit_report), providers=digest(stage_report))
+    release = read(kit_report)
+    providers, _, _, validate = checked_stage(stage)
+    check_kit_inputs(kit, release, stage, providers)
+    validate()
+    require(inputs == dict(kit=digest(kit_report), providers=digest(stage_report)), "input receipt changed")
+    return dict(schema=1, revision=release["revision"], platform=providers["platform"], inputsSha256=inputs,
+                summary=dict(matchingPackages=len(release["packages"]), coverageProviders=len(providers["notes"])),
+                scope="Consumer inputs and coverage installation only. No ABI, language path or call observations.")
+
+
 def routes(name, symbols, surface, products):
     """Keep native ownership independent from the package exposing the language entry."""
     paths = {}
@@ -156,18 +191,12 @@ def join(kit, abi, surfaces, stage, calls, timeout):
             "toolchain or SDK mismatch")
     for key, expected in tools.items():
         require(digest(member(stage / platform, key)) == expected, f"changed toolchain input {key}")
-    runtime = kit / "runtime"
-    instrumented = stage / platform / "extlibs"
-    require(tree_hash(runtime) == release["runtimeSha256"] and tree_hash(instrumented) == providers["extlibsSha256"],
-            "distribution or instrumented package tree changed")
+    check_kit_inputs(kit, release, stage, providers)
     declarations = {}
     for name in sorted(names):
         product = release["packages"][name]
         require(product["sha256"] == checks["packages"][name]["packageSha256"]
                 == graph["packages"][name]["packageSha256"], f"{name}: mixed kit audits")
-        left = package_inputs(runtime / "extlibs" / name, product)
-        right = package_inputs(instrumented / name, providers["packages"][name])
-        require(left == right, f"{name}: language or provider inputs differ")
         path = calls / "declarations" / (name + ".json")
         require(digest(path) == inventory["products"][name]["inventorySha256"], f"{name}: inventory changed")
         declarations[name] = read(path)
@@ -211,18 +240,30 @@ def join(kit, abi, surfaces, stage, calls, timeout):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("kit", "abi", "surfaces", "stage", "calls", "out"):
+    parser.add_argument("--preflight", action="store_true",
+                        help="compare the kit and coverage stage before running instrumented programs")
+    for name in ("kit", "stage", "out"):
         parser.add_argument("--" + name, type=Path, required=True)
+    for name in ("abi", "surfaces", "calls"):
+        parser.add_argument("--" + name, type=Path)
     parser.add_argument("--timeout", type=int, default=120, help="per gcov process in seconds")
     args = parser.parse_args()
+    measurements = (args.abi, args.surfaces, args.calls)
+    if args.preflight and any(measurements):
+        parser.error("--preflight does not accept --abi, --surfaces or --calls")
+    if not args.preflight and not all(measurements):
+        parser.error("joining evidence requires --abi, --surfaces and --calls")
     try:
         out = args.out.resolve()
         if out.exists() or any(out.is_relative_to(p.resolve()) for p in
-                               (ROOT / "release", args.kit, args.stage, args.calls)):
+                               (ROOT / "release", args.kit, args.stage, args.calls) if p is not None):
             raise ValueError("choose a fresh report outside runtime and measurement directories")
         if args.timeout <= 0:
             raise ValueError("expected a positive timeout")
-        result = join(args.kit, args.abi, args.surfaces, args.stage, args.calls, args.timeout)
+        if args.preflight:
+            result = preflight(args.kit, args.stage)
+        else:
+            result = join(args.kit, args.abi, args.surfaces, args.stage, args.calls, args.timeout)
         out.parent.mkdir(parents=True, exist_ok=True)
         with out.open("x", encoding="utf8", newline="\n") as stream:
             json.dump(result, stream, ensure_ascii=False, sort_keys=True, indent=2)

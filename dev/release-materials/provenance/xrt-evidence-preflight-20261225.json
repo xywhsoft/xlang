@@ -1,0 +1,49 @@
+{
+  "scope": "Preflight of 25 consumer packages against Windows instrumentation. Real mismatch before rebuilding XMAIL. Example observations include internal calls and predate QueryParams.indexOf. No contract or performance claims.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {
+    "tools/check_xrt_evidence.py": "6f16b4254b1a5ee009e80cd4fc5c4e4f091204a2b35b06c361dbb2db79085477",
+    "tools/test_check_xrt_evidence.py": "4abff795b188263a79e1274fd1f1bf5dd7457a879ed5e18a3baf4704715f4dcd"
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "preflight399/check1/units.log": "6c421e2f073053b0c7a8ae48f539fcb666f06a65fcd0911dba27a27dc8011cc4",
+    "preflight399/check1/mismatch.log": "ff469e7aa88083271f03233aa180e82e8eff5a50404a5e443a0d954575773d97",
+    "preflight399/check1/matched.json": "6b951229f7adcb752857b44772790ce10737f3c9cd713036d440ba6cd5c7906a",
+    "preflight399/check1/incomplete.log": "6924ae55ce66971b0a2d13307056df9e53256d6551b869fbf3f2b89d9049c9f4",
+    "preflight399/check1/conflict.log": "aa4f3482c6568bc3662266991746eb0fdec64118be8346e7532c9aa51537353a",
+    "preflight399/check1/join.json": "75ca6fd3f0b1950b9b0f1bdc5da1900c7805da34043d3354cc6d8e54e23dcc64",
+    "preflight399/driver.py": "f5e47b088c7e841762c671374d2d138a59ea8f8ba487a3d9513a4b756237b843",
+    "preflight399/check1.log": "67ceca65af77c38bd63c54eea44f66a278818f16c5b2e906823b8a0f7fedc89f",
+    "sources385/recover2/kit/report.json": "06d4943db61ae4546652969f6f4cf4133ac93f8b2ed335619675d962c03fa3b1",
+    "sources385/recover2/build-xmail/build.json": "8613bd5717f6156a89b88647e0dba17143e8f48109829ca6e0f34e62ad3381a4",
+    "sources385/recover2/abi.json": "f8a09d07d08ddf8a97f8c3f506c9413dc801c70e2945e38ee38b3474c571acb1",
+    "sources385/recover2/paths.json": "9521d8def2193a5e7fd24ccec9665e60b20175394827c31d78289c95276a6653",
+    "sources385/coverage2/hits/report.json": "4eda84bfa101fe098536e39380e06b1221663c4d83abb4d4dbc03610c142a883",
+    "sources385/coverage2/instrumented/providers.json": "684545dd938223962d78254cf5056c7b974929228a35e81b1fb66cc1f595eb66",
+    "watch380/kit3/kit/report.json": "e696bf547b01d8c946cf2d0f2443999b54bf02a36ee2e72d58481715ce92a792",
+    "sources385/recover2/evidence.json": "75ca6fd3f0b1950b9b0f1bdc5da1900c7805da34043d3354cc6d8e54e23dcc64",
+    "sources385/recover2.py": "cdda285a5fbf2269a270a3f0ef449c0e2379ebafef72d28324ac29de42512112",
+    "watch380/kit3/kit/runtime/extlibs/xmail/include/xlang_xmail_message.h": "70e6d7f9a819aa44c7fc20749816b3cd21ac27a7482ce43bc918a84fe53ada20",
+    "sources385/recover2/kit/runtime/extlibs/xmail/include/xlang_xmail_message.h": "8f4ecfe7b296173f0e23bdca273a9b9085ca81388c5339991a559712ff4dc0d0",
+    "watch380/kit3/kit/runtime/extlibs/xmail/src/message.xl": "dd3cd48fa01d01a9c3c0b6f1ac3fcdec4bb184d43b985dbfd96e840d4bbd294f",
+    "sources385/recover2/kit/runtime/extlibs/xmail/src/message.xl": "b149ec72a408075c55cd765e9205af428253b79fefce0c2e9a7dbbe99cca8c8c"
+  },
+  "tests": 73,
+  "rejected": "XRT evidence check failed: xmail: language or provider inputs differ (include/xlang_xmail_message.h, src/message.xl)",
+  "rebuilt": [
+    "xmail"
+  ],
+  "matched": {
+    "coverageProviders": 24,
+    "matchingPackages": 25
+  },
+  "examples": {
+    "declared": 3334,
+    "noCounter": 45,
+    "otherExamplesOnly": 110,
+    "ownExamples": 2544,
+    "programs": 848,
+    "zero": 635
+  }
+}

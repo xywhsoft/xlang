@@ -123,6 +123,45 @@ class EvidenceTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "package changed"):
                 evidence.package_inputs(b, product)
 
+    def test_preflight_compares_actual_bytes_and_lists_missing_or_different_files(self):
+        with TemporaryDirectory() as folder, patch.object(evidence, "XRT_BINDINGS", {"toy"}):
+            kit, stage = Path(folder) / "kit", Path(folder) / "coverage"
+            left, right = kit / "runtime/extlibs/toy", stage / "win_x64/extlibs/toy"
+            for package in (left, right):
+                package.mkdir(parents=True)
+                (package / "sample.xl").write_bytes(b"foo\n")
+            (left / "README.md").write_bytes(b"install guide")
+            release = dict(revision="v", packages={"toy": dict(sha256=evidence.tree_hash(left))},
+                           runtimeSha256=evidence.tree_hash(kit / "runtime"))
+            (kit / "report.json").write_text(json.dumps(release), "utf8")
+
+            def check():
+                providers = dict(platform="win_x64", revision="v", notes={"counter": {}},
+                                 extlibsSha256=evidence.tree_hash(right.parent),
+                                 packages={"toy": dict(sha256=evidence.tree_hash(right))})
+                (stage / "providers.json").write_text(json.dumps(providers), "utf8")
+                with patch("check_xrt_calls.checked_stage", return_value=(providers, None, None, lambda: None)):
+                    return evidence.preflight(kit, stage)
+
+            result = check()
+            self.assertEqual(result["summary"], {"matchingPackages": 1, "coverageProviders": 1})
+            self.assertEqual(result["inputsSha256"]["kit"], evidence.digest(kit / "report.json"))
+            self.assertNotIn("packages", result)
+            (right / "sample.xl").write_bytes(b"foo\r\n")
+            (right / "extra.h").write_bytes(b"header")
+            with self.assertRaisesRegex(ValueError, r"toy: .*extra\.h, sample\.xl"):
+                check()
+            (left / "sample.xl").write_bytes(b"edited")
+            with self.assertRaisesRegex(ValueError, "package tree changed"):
+                check()
+
+    def test_preflight_rejects_mixed_revisions_and_missing_products(self):
+        with patch.object(evidence, "XRT_BINDINGS", {"toy"}):
+            release = dict(revision="v1", packages={"toy": {}})
+            for provider in (dict(revision="v2", packages=release["packages"]), dict(revision="v1", packages={})):
+                with self.assertRaisesRegex(ValueError, "incompatible package"):
+                    evidence.check_kit_inputs(None, release, None, provider)
+
     def test_replay_requires_original_counter_values(self):
         with TemporaryDirectory() as temp:
             root = Path(temp)

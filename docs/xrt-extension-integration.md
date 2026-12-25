@@ -5846,3 +5846,15 @@ python tools/check_xrt_example_parity.py --windows-stage win/checked/report.json
 配套宿主匹配 39 个运行时符号和 24 个原生 SDK，联合导入 25 包并核对 24 份静态库。55 个迁移范例通过 JIT 和独立运行且无跳过。MQTT 和 Redis 的 4 对 xlang 与 C 程序输出一致，另核对 6 个 HTTP 范例和 4 个 C 程序。
 
 现有安装缺少 `xl6ForeignNetDeferViewsV1` 和 `xl6NetRefFromBytesV1`，24 个原生 SDK 不匹配。`xge_shape_ex` 仍依赖 `_xge_native` 2.0.0 的 ABI 1，保留目录提供 3.0.0 的 ABI 2。正式运行目录未切换。
+
+## 2026-12-25 动态调用计数前的输入检查
+
+生成计数版后，先用[验收工具](../tools/check_xrt_evidence.py)对照候选包。以下命令中的 `kit` 是发布候选目录，`instrumented` 是 `check_xrt_calls.py build` 的输出目录。
+
+```text
+python tools/check_xrt_evidence.py --preflight --kit kit --stage instrumented --out input-check.json
+```
+
+预检核对版本、包集合、工具链、计数文件、源码和清单。动态库和静态库分别按自身的清单核对，允许计数版本与普通版本的二进制不同。合并完整报告时仍会复查输入。预检本身不提供运行覆盖率。
+
+[复验记录](../dev/release-materials/provenance/xrt-evidence-preflight-20261225.json)保留了 856 个程序旧版的两次检查。XMAIL 的 `include/xlang_xmail_message.h` 和 `src/message.xl` 换行符不同，预检列出了两个文件。用一致的输入在隔离目录重新构建 XMAIL 后，25 包和 24 个计数版原生库通过。重新合并的报告与修改工具前的结果逐字节相同。848 个程序记录到 2,544 项所属包调用和 110 项仅其他包范例触发的调用，635 项计数为零，45 项无独立计数。计数包括库内调用，未包括契约测试或新增的 `indexOf` 范例代码。
