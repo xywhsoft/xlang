@@ -1,0 +1,299 @@
+{
+  "scope": "Windows x64 856-program trial. Fresh execution of 820 non-WebSocket examples plus 36 WebSocket examples run earlier against the same stage. All 856 builds independently replayed through the updated source verifier and compared to the embedded ZIPs without executing old images. Static/reference classification is not runtime coverage.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {},
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "watch380/kit3/checked/report.json": "2564e7fc6ed27eaf039672c025385f0e2f202ccca976f9e0f70140b9d035fb58",
+    "watch380/remaining1/report.json": "271594fd0bfaeca983b9956669e977af5582ca20757d0a49bc000da5e3203225",
+    "watch380/kit3/websockets/report.json": "a10b5796b5952508e59e62d4a4f174e4e18feed09e34ebde2cc1275c56127ada",
+    "watch380/remaining1.log": "d89530a8c721008c066275edec813faaf466fb64b5c12ccf3f9d4aaa3773cf79",
+    "watch380/kit3/websockets.log": "505c20b0147a374a1573b1b99cb38a4fb2ec4a7695b8112df3ddce862697fae8",
+    "watch380/api1/abi.json": "97180510e8912759425a87b1fb8e4acfc2113adeb1101d5e5f6e5c9e01c08d75",
+    "watch380/api1/paths.json": "6a7841b0e9fd99de344f583da92df8db2aa677cb6079506f4298306dc7b6a12d",
+    "watch380/kit3/kit/report.json": "e696bf547b01d8c946cf2d0f2443999b54bf02a36ee2e72d58481715ce92a792",
+    "watch380/api.py": "8c9f97b5e1a21210dcc441e22c0157aa5f169354e5810d5c70c71cba41daeae3",
+    "watch380/api1.log": "8227c17a918c6f951e7df8c432a485ea25d42d79e9da45d26f81768e5c49018b",
+    "watch380/api1/abi.log": "2a062017aebb6578e1b88e6bc6a646f59ce7a807593e68f4437843aff5248ce4",
+    "watch380/api1/paths.log": "20ad32480b04148df86b024a3dea766a0aa92ec4920b388fe7eab46ae27b718b",
+    "sources385/candidate/tools/check_xrt_sample_runs.py": "640d4a66dcf2b6762e24728c6d0a2299db82999cbbdc9118524c220206ef16b0",
+    "sources385/candidate/tools/xrt_example_guide.py": "6665961d9b6d74c64d7b663c1ee04354be07df0c18d2eacb642ce474d6db44e8",
+    "watch380/candidate/tools/check_xrt_sample_runs.py": "c6a10c3882b7c6ec7f6de0fa5797a3b752a9bd7e666e9e2b92e6f90b5ef20ba5",
+    "watch380/review-current.py": "66ac636fc5ddfae99cf34c52cb64798f853bf7e3bd2b40f147b9351bb1eda0d8",
+    "watch380/sources-856.json": "4bc905246da1c4f44c8a04ced692751983371f1578e247c6c6579c625ff8f653",
+    "watch380/verified-856.json": "32506b5d8c4a7e655883b6f16fbad38651be17dee7fb3d26aea4680eee301b25",
+    "watch380/review2.log": "da393f1954f99b6707f65f777faa8e4e96149825d982abd402624a61498343a1",
+    "lessons382/manifest.json": "6daf766e59958a8f9ca5f4d93be934e56516cbfca8d9d1710400f18755a62eac"
+  },
+  "toolchain": {
+    "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+    "xlc.dll": "e8e4b8aafa8375ee698d9affb475bc080b8ac54ffbf6caae40a03593cd3e74f5",
+    "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+    "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "extlibsSha256": "177ccfb7b0871bc9ec3eb3bf4bc7f897fd3497f5018273c0f4137f6df9ad55c7",
+  "checked": 868,
+  "jit": 856,
+  "standalone": 856,
+  "static": 848,
+  "resident": 8,
+  "packages": {
+    "xacme": {
+      "checkedPrograms": 8,
+      "functions": 43,
+      "constants": 38
+    },
+    "xcron": {
+      "checkedPrograms": 12,
+      "functions": 16,
+      "constants": 39
+    },
+    "xhttp": {
+      "checkedPrograms": 92,
+      "functions": 719,
+      "constants": 419
+    },
+    "xhttp-client": {
+      "checkedPrograms": 19,
+      "functions": 87,
+      "constants": 128
+    },
+    "xhttp-policy": {
+      "checkedPrograms": 25,
+      "functions": 135,
+      "constants": 255
+    },
+    "xhttp-server": {
+      "checkedPrograms": 50,
+      "functions": 141,
+      "constants": 118
+    },
+    "ximap": {
+      "checkedPrograms": 29,
+      "functions": 101,
+      "constants": 84
+    },
+    "xjwt": {
+      "checkedPrograms": 10,
+      "functions": 24,
+      "constants": 22
+    },
+    "xllm": {
+      "checkedPrograms": 52,
+      "functions": 72,
+      "constants": 109
+    },
+    "xllm-session": {
+      "checkedPrograms": 62,
+      "functions": 100,
+      "constants": 71
+    },
+    "xmail": {
+      "checkedPrograms": 28,
+      "functions": 89,
+      "constants": 74
+    },
+    "xmqtt": {
+      "checkedPrograms": 45,
+      "functions": 228,
+      "constants": 305
+    },
+    "xoauth2": {
+      "checkedPrograms": 11,
+      "functions": 27,
+      "constants": 14
+    },
+    "xpop3": {
+      "checkedPrograms": 13,
+      "functions": 47,
+      "constants": 27
+    },
+    "xredis": {
+      "checkedPrograms": 40,
+      "functions": 215,
+      "constants": 297
+    },
+    "xrpc": {
+      "checkedPrograms": 21,
+      "functions": 63,
+      "constants": 108
+    },
+    "xrudp": {
+      "checkedPrograms": 35,
+      "functions": 220,
+      "constants": 177
+    },
+    "xsmtp": {
+      "checkedPrograms": 14,
+      "functions": 43,
+      "constants": 28
+    },
+    "xssh": {
+      "checkedPrograms": 146,
+      "functions": 586,
+      "constants": 451
+    },
+    "xtp": {
+      "checkedPrograms": 27,
+      "functions": 42,
+      "constants": 72
+    },
+    "xwork": {
+      "checkedPrograms": 81,
+      "functions": 199,
+      "constants": 150
+    },
+    "xws": {
+      "checkedPrograms": 14,
+      "functions": 68,
+      "constants": 29
+    },
+    "xws-client": {
+      "checkedPrograms": 7,
+      "functions": 17,
+      "constants": 2
+    },
+    "xws-group": {
+      "checkedPrograms": 8,
+      "functions": 38,
+      "constants": 11
+    },
+    "xws-server": {
+      "checkedPrograms": 7,
+      "functions": 14,
+      "constants": 12
+    }
+  },
+  "abi": {
+    "checked": {
+      "aliases": 160,
+      "callbackFields": 87,
+      "callbacks": 117,
+      "enumerators": 2347,
+      "fields": 5225,
+      "functions": 3334,
+      "inline": 42,
+      "macros": 696,
+      "records": 1168
+    },
+    "excluded": {}
+  },
+  "constants": 3040,
+  "paths": {
+    "declared": 3334,
+    "equivalent": 9,
+    "paths": 3278,
+    "resident": 43,
+    "shared": 4,
+    "untraced": 0
+  },
+  "sourceCounts": {
+    "xacme": {
+      "programs": 8,
+      "support": 0
+    },
+    "xcron": {
+      "programs": 12,
+      "support": 0
+    },
+    "xhttp": {
+      "programs": 92,
+      "support": 0
+    },
+    "xhttp-client": {
+      "programs": 19,
+      "support": 1
+    },
+    "xhttp-policy": {
+      "programs": 25,
+      "support": 0
+    },
+    "xhttp-server": {
+      "programs": 50,
+      "support": 2
+    },
+    "ximap": {
+      "programs": 29,
+      "support": 0
+    },
+    "xjwt": {
+      "programs": 10,
+      "support": 0
+    },
+    "xllm": {
+      "programs": 52,
+      "support": 0
+    },
+    "xllm-session": {
+      "programs": 62,
+      "support": 0
+    },
+    "xmail": {
+      "programs": 28,
+      "support": 0
+    },
+    "xmqtt": {
+      "programs": 45,
+      "support": 2
+    },
+    "xoauth2": {
+      "programs": 11,
+      "support": 0
+    },
+    "xpop3": {
+      "programs": 13,
+      "support": 0
+    },
+    "xredis": {
+      "programs": 40,
+      "support": 1
+    },
+    "xrpc": {
+      "programs": 21,
+      "support": 0
+    },
+    "xrudp": {
+      "programs": 35,
+      "support": 2
+    },
+    "xsmtp": {
+      "programs": 14,
+      "support": 0
+    },
+    "xssh": {
+      "programs": 146,
+      "support": 0
+    },
+    "xtp": {
+      "programs": 27,
+      "support": 0
+    },
+    "xwork": {
+      "programs": 81,
+      "support": 0
+    },
+    "xws": {
+      "programs": 14,
+      "support": 1
+    },
+    "xws-client": {
+      "programs": 7,
+      "support": 1
+    },
+    "xws-group": {
+      "programs": 8,
+      "support": 1
+    },
+    "xws-server": {
+      "programs": 7,
+      "support": 1
+    }
+  },
+  "trialSha256": "16925dde42383408fae633cd5d8f7e4e257cb5d286dee38a9d64e75acfae4c6b",
+  "verifiedPreviewFiles": 2273,
+  "rechecked": 856,
+  "reusedWebSocket": 36,
+  "verifiedDownloads": 856
+}
