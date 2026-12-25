@@ -23,6 +23,13 @@ SBOOL SCAPI fake_message(HWINDOW id, SCITER_X_MSG *msg)
         return TRUE;
     }
     assert(borrowed && borrowed == host->pixels.data());
+    if (msg->msg == SXM_PAINT && host->width == 5) {
+        const auto &area = reinterpret_cast<SCITER_X_MSG_PAINT *>(msg)->rcPaint;
+        assert(area.left == 2 && area.top == 1 && area.right == 5 && area.bottom == 3);
+        if (reject) return FALSE;
+        for (unsigned i = 0; i < 60; ++i) borrowed[i] = static_cast<unsigned char>(i);
+        return TRUE;
+    }
     if (msg->msg == SXM_PAINT) {
         borrowed[0] = static_cast<unsigned char>(++paints);
         return TRUE;
@@ -114,6 +121,30 @@ void destroy_retry()
     xl_sciter_bitmap_discard(nullptr);
 }
 
+void region_lifetime()
+{
+    ISciterAPI api{};
+    api.SciterProcX = fake_message;
+    auto *host = new BitmapHost();
+    host->api = &api;
+    assert(xl_sciter_bitmap_resize(host, 5, 3) == 1);
+    size_t length = 1;
+    void *data = host;
+    assert(xl_sciter_bitmap_region(host, 2, 1, ~0u, 2, &data, &length) == XL_SCITER_BAD_INPUT);
+    assert(!data && !length);
+    reject = true;
+    assert(!xl_sciter_bitmap_region(host, 2, 1, 3, 2, &data, &length));
+    assert(!data && !length);
+    reject = false;
+    assert(xl_sciter_bitmap_region(host, 2, 1, 3, 2, &data, &length) == 1);
+    assert(length == 24 && xl_sciter_bitmap_close(host) == 1);
+    const auto *bytes = static_cast<const unsigned char *>(data);
+    for (unsigned i = 0; i < 12; ++i) assert(bytes[i] == 28 + i && bytes[12 + i] == 48 + i);
+    std::free(data);
+    borrowed = nullptr;
+    disposed = false;
+}
+
 void surface_lifetime()
 {
     ISciterAPI api{};
@@ -146,6 +177,7 @@ int main(int argc, char **argv)
     assert(argc == 3);
     loader_lifetime();
     destroy_retry();
+    region_lifetime();
     surface_lifetime();
     assert(!xl_sciter_bitmap_open(argv[1], 0xffffffffu, 0xffffffffu));
     auto *view = xl_sciter_bitmap_open(argv[1], 48, 24);
@@ -154,6 +186,7 @@ int main(int argc, char **argv)
         void *frame = view;
         size_t bytes = 1;
         assert(xl_sciter_bitmap_paint(view, &frame, &bytes) == XL_SCITER_BUSY && !frame && !bytes);
+        assert(xl_sciter_bitmap_region(view, 0, 0, 1, 1, &frame, &bytes) == XL_SCITER_BUSY && !frame && !bytes);
         assert(xl_sciter_bitmap_resize(view, 1, 1) == XL_SCITER_BUSY);
         assert(xl_sciter_bitmap_close(view) == XL_SCITER_BUSY);
     });

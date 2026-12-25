@@ -1,0 +1,27 @@
+import sciter
+
+// Copy just the status light for shelf B into a host-owned dashboard.
+func light(sciter.BitmapView board, string color) as bytes
+    board.loadHtml("<html style='background:#111'><body style='margin:0;padding:0'><div style='width:8px;height:4px;background:#19d060'></div><div style='width:8px;height:4px;background:" + color + "'></div></body></html>")
+    return board.paintRegion(0, 4, 8, 4)
+end
+
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto board = sciter.BitmapView(sciter.enginePath(engines), 24, 12)
+    try
+        bytes low = light(board, "#c03030")
+        bytes ready = light(board, "#19d060")
+        assert low.length == 128 and ready.length == 128
+        int greens = 0
+        int i = 1
+        while i < ready.length
+            if low[i] == 48 and ready[i] == 208 then greens += 1 end
+            i += 4
+        end
+        assert greens == 32
+        println("Shelf B restocked: " + string(greens) + " green pixels")
+    finally
+        board.close()
+    end
+end

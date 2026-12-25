@@ -211,6 +211,11 @@ end
   `paint()` 取得整帧副本，从左到右逐行排列，每行恰好 `width * 4` 字节。
   SDK 允许 BGRA 或 RGBA。配套 Windows 引擎实测为 BGRA。前一帧可在重绘、
   调整尺寸和关闭后继续使用。宿主自行安排重绘和异步资源的等待。
+- `paintRegion(x, y, width, height)` 以位图左上角为原点，按像素指定重绘矩形。
+  传给引擎的右边和下边为开区间。返回独立副本，每行 `width * 4` 字节，
+  没有左右填充。宽高必须为正，范围需完整落在当前视图内，越界抛出
+  `ValueError`。这能减少宿主复制的字节数，实际重绘范围由引擎决定。
+  [货架状态灯](examples/shelf_lights.xl)只读取第二盏灯的窗口并对比补货前后的结果。
 - `resolution(dpi)` 设置像素密度，`heartbeat(ticks)` 接受宿主的 32 位
   毫秒计数。`focus(got)`、`mouse(event, x, y, buttons, modifiers)`
   和 `key(event, code, modifiers)` 转发输入。使用标准引擎的

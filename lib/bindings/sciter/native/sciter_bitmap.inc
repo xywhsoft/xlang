@@ -154,21 +154,50 @@ BITMAP_EXPORT int xl_sciter_bitmap_load(void *handle, const char *data, size_t l
     }
 }
 
-BITMAP_EXPORT int xl_sciter_bitmap_paint(void *handle, void **data, size_t *length)
+namespace {
+
+int paint_bitmap(BitmapHost *host, unsigned x, unsigned y, unsigned width, unsigned height,
+                 void **data, size_t *length)
 {
     if (!data || !length) return XL_SCITER_BAD_INPUT;
     *data = nullptr;
     *length = 0;
-    auto *host = bitmap_host(handle);
     if (!host) return XL_SCITER_BUSY;
-    RECT area{0, 0, static_cast<int>(host->width), static_cast<int>(host->height)};
+    if (!width || !height || x >= host->width || y >= host->height ||
+        width > host->width - x || height > host->height - y) return XL_SCITER_BAD_INPUT;
+    RECT area{static_cast<int>(x), static_cast<int>(y),
+              static_cast<int>(x + width), static_cast<int>(y + height)};
     if (!host->send(SCITER_X_MSG_PAINT(area))) return 0;
-    // Keep the mutable surface private, even when another frame is painted.
-    *data = std::malloc(host->pixels.size());
-    if (!*data) return XL_SCITER_NO_MEMORY;
-    *length = host->pixels.size();
-    std::memcpy(*data, host->pixels.data(), *length);
+    // The target has the full surface stride even when only a tile is painted.
+    // Return tightly packed, separately owned rows.
+    const size_t stride = size_t(host->width) * 4;
+    const size_t row_bytes = size_t(width) * 4;
+    auto *out = static_cast<unsigned char *>(std::malloc(row_bytes * height));
+    if (!out) return XL_SCITER_NO_MEMORY;
+    const auto *first = host->pixels.data() + y * stride + x * 4;
+    if (stride == row_bytes) {
+        std::memcpy(out, first, row_bytes * height);
+    } else {
+        for (unsigned row = 0; row < height; ++row)
+            std::memcpy(out + row * row_bytes, first + row * stride, row_bytes);
+    }
+    *data = out;
+    *length = row_bytes * height;
     return 1;
+}
+
+} // namespace
+
+BITMAP_EXPORT int xl_sciter_bitmap_paint(void *handle, void **data, size_t *length)
+{
+    auto *host = bitmap_host(handle);
+    return paint_bitmap(host, 0, 0, host ? host->width : 0, host ? host->height : 0, data, length);
+}
+
+BITMAP_EXPORT int xl_sciter_bitmap_region(void *handle, unsigned x, unsigned y, unsigned width, unsigned height,
+                                         void **data, size_t *length)
+{
+    return paint_bitmap(bitmap_host(handle), x, y, width, height, data, length);
 }
 
 BITMAP_EXPORT int xl_sciter_bitmap_resolution(void *handle, unsigned dpi)

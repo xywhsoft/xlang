@@ -8,6 +8,7 @@ extern "xl_sciter_bitmap_close" @header("sciter_bitmap_abi.h") @no_raise func _b
 extern "xl_sciter_bitmap_resize" @header("sciter_bitmap_abi.h") @no_raise func _bitmapResize(_BitmapHandle? handle, c_uint width, c_uint height) as c_int
 extern "xl_sciter_bitmap_load" @header("sciter_bitmap_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _bitmapLoad(_BitmapHandle? handle, string html, string url) as c_int
 extern "xl_sciter_bitmap_paint" @header("sciter_bitmap_abi.h") @no_raise @c_outputs(-1,1,2) func _bitmapPaint(_BitmapHandle? handle) as (c_int,point,c_size)
+extern "xl_sciter_bitmap_region" @header("sciter_bitmap_abi.h") @no_raise @c_outputs(-1,5,6) func _bitmapRegion(_BitmapHandle? handle, c_uint x, c_uint y, c_uint width, c_uint height) as (c_int,point,c_size)
 extern "xl_sciter_bitmap_resolution" @header("sciter_bitmap_abi.h") @no_raise func _bitmapResolution(_BitmapHandle? handle, c_uint dpi) as c_int
 extern "xl_sciter_bitmap_heartbeat" @header("sciter_bitmap_abi.h") @no_raise func _bitmapHeartbeat(_BitmapHandle? handle, c_uint ticks) as c_int
 extern "xl_sciter_bitmap_focus" @header("sciter_bitmap_abi.h") @no_raise func _bitmapFocus(_BitmapHandle? handle, c_int focused) as c_int
@@ -67,6 +68,14 @@ export class BitmapView
     func paint() as bytes
         auto status, data, length = _bitmapPaint(self.checked())
         if not _bitmapResult(status) then throw RuntimeError "Sciter did not paint the bitmap" end
+        return cbytes.take(data, int(length), _free)
+    end
+
+    func paintRegion(int x, int y, int width, int height) as bytes
+        _bitmapSize(width, height)
+        if x < 0 or y < 0 or x >= 16384 or y >= 16384 then throw ValueError "Invalid Sciter bitmap origin" end
+        auto status, data, length = _bitmapRegion(self.checked(), c_uint(x), c_uint(y), c_uint(width), c_uint(height))
+        if not _bitmapResult(status) then throw RuntimeError "Sciter did not paint the requested region" end
         return cbytes.take(data, int(length), _free)
     end
 

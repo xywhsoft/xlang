@@ -1466,6 +1466,9 @@ def main():
             cases.update({'examples/bin_hint.xl': 'P-42 Bin B-07',
                           'test/popup_classic.xl': 'Sciter classic popup ok',
                           'test/popup_standard.xl': 'Sciter standard popup ok'})
+        if 'test/bitmap_region.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/shelf_lights.xl': 'Shelf B restocked: 32 green pixels',
+                          'test/bitmap_region.xl': 'Sciter bitmap regions ok'})
         if 'test/bitmap.xl' in metadata['coverage']['tests']:
             cases.update({'examples/packing_strip.xl': 'Packed 120 / 160 pixels',
                           'test/bitmap.xl': 'Sciter offscreen bitmap frames ok',

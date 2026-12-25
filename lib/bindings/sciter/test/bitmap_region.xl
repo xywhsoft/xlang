@@ -1,0 +1,49 @@
+import sciter
+
+func invalid(sciter.BitmapView view, int x, int y, int width, int height) as bool
+    try
+        view.paintRegion(x, y, width, height)
+    catch ValueError
+        return true
+    end
+    return false
+end
+
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto view = sciter.BitmapView(sciter.enginePath(engines), 11, 7)
+    view.loadHtml("<html style='background:#212121'><body style='margin:0;padding:0'><div style='width:6px;height:3px;background:#a0a0a0'></div></body></html>")
+    bytes part = view.paintRegion(4, 1, 7, 6)
+    assert part.length == 168
+    bytes whole = view.paint()
+    int y = 0
+    while y < 6
+        int i = 0
+        while i < 28
+            assert part[y*28+i] == whole[(y+1)*44+16+i]
+            i += 1
+        end
+        y += 1
+    end
+    assert part[1] == 160 and part[9] == 33 and part[57] == 33
+    assert view.paintRegion(10, 6, 1, 1)[1] == 33
+    assert view.paintRegion(0, 2, 11, 2).length == 88
+    assert invalid(view, -1, 0, 1, 1)
+    assert invalid(view, 0, 4294967296, 1, 1)
+    assert invalid(view, 0, 0, 4294967297, 1)
+    assert invalid(view, 0, 0, 1, 0)
+    assert invalid(view, 10, 0, 2, 1)
+    assert invalid(view, 0, 1, 1, 7)
+    view.resize(2, 1)
+    assert invalid(view, 0, 0, 3, 1)
+    assert view.paintRegion(0, 0, 2, 1).length == 8
+    view.close()
+    bool closed = false
+    try
+        view.paintRegion(0, 0, 1, 1)
+    catch RuntimeError
+        closed = true
+    end
+    assert closed and part[1] == 160 and part[57] == 33
+    println("Sciter bitmap regions ok")
+end
