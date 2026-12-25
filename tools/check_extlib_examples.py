@@ -21,7 +21,8 @@ else:
 # Explicit allowlist. Never infer that an example is offline from its name
 # or the absence of connection environment variables.
 OFFLINE = {
-    'sciter': {'packing_strip': 'Packed 120 / 160 pixels'},
+    'sciter': {'packing_strip': 'Packed 120 / 160 pixels',
+               'shelf_lights': 'Shelf B restocked: 32 green pixels'},
     'webview': {'shipping_fee': 'Shipping fee 840 fen'},
     'glad': {'renderer_plan': 'Renderer SDK inventory ready'},
     'mysql': {'batch_tags': 'Receiving B-14\nPacking B-15',
@@ -125,6 +126,7 @@ OFFLINE = {
         'inventory_note': 'B17 24 units saved once',
         'stock_handoff': 'Stock 48, lock released',
         'price_table': 'Milk 190, tea 240 cents',
+        'restock_table': 'Previous catalog has 18 tea packs',
         'table': 'leveldb table ok',
         'tenant_keys': 'leveldb tenant keys ok',
     },
@@ -325,7 +327,7 @@ def offline_cases(root, selected=None):
 
 
 def fixtures(folder, stem):
-    if folder.name == 'sciter' and stem == 'packing_strip':
+    if folder.name == 'sciter' and stem in ('packing_strip', 'shelf_lights'):
         yield 'SCITER_ENGINES', folder / 'resources'
     if folder.name == 'yaml' and stem == 'route_files':
         yield 'YAML_ROUTES', folder / 'examples/route_files.yaml'

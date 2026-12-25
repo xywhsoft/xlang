@@ -27,13 +27,16 @@ class OfflineExamples(unittest.TestCase):
         (self.package / 'native/bridge.dll').write_bytes(b'bridge')
         self.engine = self.package / 'resources/sciter-standard.engine'
         self.engine.write_bytes(b'engine')
-        self.selected = {'sciter/packing_strip'}
+        (self.package / 'examples/shelf_lights.xl').write_text('import sciter', encoding='utf-8')
+        self.selected = {'sciter/packing_strip', 'sciter/shelf_lights'}
 
     def test_skip_older_trees_and_unverified_backend(self):
         with patch.object(examples, 'os', SimpleNamespace(name='posix')):
             self.assertFalse(examples.offline_names(self.root))
         with patch.object(examples, 'os', SimpleNamespace(name='nt')):
             self.assertEqual(examples.offline_names(self.root), self.selected)
+            (self.package / 'examples/shelf_lights.xl').unlink()
+            self.assertEqual(examples.offline_names(self.root), {'sciter/packing_strip'})
             (self.package / 'examples/packing_strip.xl').unlink()
             self.assertFalse(examples.offline_names(self.root))
 
@@ -59,7 +62,8 @@ class OfflineExamples(unittest.TestCase):
             digests = examples.runtime_inputs(self.root, self.selected)
             self.assertEqual(digests['sciter/resources/' + self.engine.name], sha256(b'engine').hexdigest())
             results = examples.run_offline(self.root / 'xl.exe', self.root, 10, self.selected)
-        self.assertEqual(seen, ['jit', 'aot'])
+        self.assertEqual(seen, ['jit', 'aot'] * 2)
+        self.assertEqual(results['sciter/examples/shelf_lights.xl']['stdout'], 'Shelf B restocked: 32 green pixels')
         self.assertEqual(results['sciter/examples/packing_strip.xl']['stdout'], 'Packed 120 / 160 pixels')
 
 
