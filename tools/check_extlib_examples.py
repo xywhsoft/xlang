@@ -21,6 +21,7 @@ else:
 # Explicit allowlist. Never infer that an example is offline from its name
 # or the absence of connection environment variables.
 OFFLINE = {
+    'sciter': {'packing_strip': 'Packed 120 / 160 pixels'},
     'webview': {'shipping_fee': 'Shipping fee 840 fen'},
     'glad': {'renderer_plan': 'Renderer SDK inventory ready'},
     'mysql': {'batch_tags': 'Receiving B-14\nPacking B-15',
@@ -141,6 +142,7 @@ OFFLINE = {
         'resume_import': 'A17 received 18 after resume',
         'pick_list': 'P24 2 bins 11 units',
         'label_scan': 'A17 label 12 pixels 7 marked',
+        'scale_alerts': 'Scale warning A17 load 95%',
         'batch_relay': 'A17 2 parcels 550 grams',
         'scan_relay': 'A17 received 18 units',
         'merge_scans': 'A17 2 scans 18 units',
@@ -312,6 +314,9 @@ def offline_cases(root, selected=None):
             # Allow exercising older trees without their newer examples.
             if not source.is_file():
                 continue
+            # Linux engine startup still needs independent validation without a display.
+            if name == 'sciter' and os.name != 'nt':
+                continue
             if name == 'rabbitmq' and stem == 'tls_preflight':
                 manifest = json.loads((root / name / 'xlang.package.json').read_bytes())
                 if 'examples/tls_preflight.xl' not in manifest['coverage']['tests']:
@@ -320,6 +325,8 @@ def offline_cases(root, selected=None):
 
 
 def fixtures(folder, stem):
+    if folder.name == 'sciter' and stem == 'packing_strip':
+        yield 'SCITER_ENGINES', folder / 'resources'
     if folder.name == 'yaml' and stem == 'route_files':
         yield 'YAML_ROUTES', folder / 'examples/route_files.yaml'
     if folder.name == 'imgui' and stem == 'zone_sign':

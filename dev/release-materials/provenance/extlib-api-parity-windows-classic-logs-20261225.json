@@ -1,0 +1,70 @@
+{
+  "date": "2026-12-25",
+  "platform": "win_x64",
+  "scope": "MongoDB Windows rerun. Linux queued separately. The runtime delivery tree is unchanged.",
+  "runtimeSha256": {
+    "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+    "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+    "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+  },
+  "packages": {
+    "mongodb": {
+      "version": "2.46.0",
+      "revision": "e6c0df7b1db5c434df01ade9948c6f0927575f9b",
+      "root": "E:/xlang-ext15-20261221/continuation25/mg246a/mongodb",
+      "manifestSha256": "010206be4f7bfc414a043361b1a817b3e208330011dc17a169382a06733d4d4b",
+      "treeSha256": "444df71b395a385342358ba35f012a8eba4d081dce8c823cb34a9dd0598722e6",
+      "nativeSha256": {
+        "libbson2.dll": "2ce13a82887f31ed23bd6e936adec2b5b0152cb0d7aa1b346eb2064084ae7525",
+        "libmongoc2.dll": "ef02d0a95b06a814e0782cd46b6c65fe318ae7a8372055aecdd4b83dee4a488a",
+        "xlang_mongodb.dll": "6ecd9333baf203d42301b19a7ba8a1e21c9f34b2c82d73fe96abbbbe86b713af"
+      },
+      "staticJitAot": 170,
+      "exampleCount": 48,
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/mg246a-main.json": "a7b87bd307617baab12441eeeffdea2ee01a873e36eee92e8a87e2f09e0a5348",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/mg246a-api.json": "36a1e1b31b82be5ef3a190163f1c544f956639c7fb0102381953bed3a3321a5a",
+        "E:/xlang-ext15-20261221/continuation25/mg246a-frozen.json": "9002efe3c4177fea81b8e3c3a07eb4f3a2606240f9b5eb7458d22717aa74f241",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/mg245b-api.json": "767fb50d7ed9aec2befdba6b1c66455526892d26da5cd77d5ccc8ef6a11dcf8c",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/catalog.json": "7275487d01b3d59ababe8fb20d2937c8b443b4f95693f3849aebee368c64913a",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/classic246/classic-windows.c": "112b71b9da24661de81e1ffc0465d44ca2d578879f614546d0a64a5c3e7cc744",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/classic246/classic-windows.exe": "cdd0af2f7b58ba007cc8b97994bfcc8d4ad1f3b2ef754074a58d9016739dea9d",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/classic246/native-run.log": "61fd22525727892747b93cc98b17b33bd3d9c3712a37be5c866c02dee840b46e"
+      },
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/mg246a.gz",
+        "sha256": "82f677c7d34d4b4a80c91069cd332e45823293db117590a29d448fd0c045dcba"
+      },
+      "driver": "2.5.10",
+      "signatures": 559,
+      "standaloneSignatures": 357,
+      "classicLogImports": [
+        "mongoc_log",
+        "mongoc_log_default_handler",
+        "mongoc_log_level_str",
+        "mongoc_log_set_handler",
+        "mongoc_log_trace_disable",
+        "mongoc_log_trace_enable"
+      ],
+      "classicLogLevels": {
+        "ERROR": "0",
+        "CRITICAL": "1",
+        "WARNING": "2",
+        "MESSAGE": "3",
+        "INFO": "4",
+        "DEBUG": "5",
+        "TRACE": "6"
+      },
+      "catalogNames": 1121,
+      "notLinkedNames": 287,
+      "vectorInlineCalls": 32,
+      "pendingAfterVectorCalls": 255,
+      "sample": "examples/scale_alerts.xl",
+      "supplemental": [
+        "Fresh isolated loopback service. Classic log writes preserve percent signs. Checked duplicate subscription, queue limits, drop counts, handler reentry, exception and deferred delivery.",
+        "100 native iterations forced both queue allocation failures, invalid UTF-8, reader replacement, and a concurrent close while the driver callback held the dispatch lock."
+      ],
+      "limits": "Configure the process-wide handler before starting driver workers. No previous custom handler can be restored. Trace is compiled out in the Windows driver. The catalog measures name references and excludes behavioral claims."
+    }
+  }
+}

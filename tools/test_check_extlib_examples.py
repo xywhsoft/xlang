@@ -1,0 +1,67 @@
+"""Check offline eligibility and standalone files without loading a GUI or service."""
+
+from hashlib import sha256
+from pathlib import Path
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+if __package__:
+    from . import check_extlib_examples as examples
+    from . import check_native_extlib as native
+else:
+    import check_extlib_examples as examples
+    import check_native_extlib as native
+
+
+class OfflineExamples(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.package = self.root / 'sciter'
+        for folder in ('examples', 'native', 'resources'):
+            (self.package / folder).mkdir(parents=True)
+        (self.package / 'examples/packing_strip.xl').write_text('import sciter', encoding='utf-8')
+        (self.package / 'native/bridge.dll').write_bytes(b'bridge')
+        self.engine = self.package / 'resources/sciter-standard.engine'
+        self.engine.write_bytes(b'engine')
+        self.selected = {'sciter/packing_strip'}
+
+    def test_skip_older_trees_and_unverified_backend(self):
+        with patch.object(examples, 'os', SimpleNamespace(name='posix')):
+            self.assertFalse(examples.offline_names(self.root))
+        with patch.object(examples, 'os', SimpleNamespace(name='nt')):
+            self.assertEqual(examples.offline_names(self.root), self.selected)
+            (self.package / 'examples/packing_strip.xl').unlink()
+            self.assertFalse(examples.offline_names(self.root))
+
+    def test_isolated_engine_copy_and_recorded_input(self):
+        fake = SimpleNamespace(name='nt', environ={'XLANG_SCITER_ENGINES': 'wrong', 'XLANG_PACKAGE_PATH': 'wrong'})
+        seen = []
+
+        def check(command, environment, cwd, expected, timeout, **kwargs):
+            location = Path(environment['XLANG_SCITER_ENGINES'])
+            self.assertEqual((location / self.engine.name).read_bytes(), b'engine')
+            if 'run' in command:
+                self.assertEqual(location, self.engine.parent)
+                self.assertEqual(environment['XLANG_PACKAGE_PATH'], str(self.root))
+                seen.append('jit')
+            else:
+                self.assertEqual(location, cwd / 'resources')
+                self.assertNotIn('XLANG_PACKAGE_PATH', environment)
+                self.assertEqual((cwd / 'bridge.dll').read_bytes(), b'bridge')
+                seen.append('aot')
+            return expected
+
+        with patch.object(examples, 'os', fake), patch.object(native, 'check_output', check), patch.object(native, 'run'):
+            digests = examples.runtime_inputs(self.root, self.selected)
+            self.assertEqual(digests['sciter/resources/' + self.engine.name], sha256(b'engine').hexdigest())
+            results = examples.run_offline(self.root / 'xl.exe', self.root, 10, self.selected)
+        self.assertEqual(seen, ['jit', 'aot'])
+        self.assertEqual(results['sciter/examples/packing_strip.xl']['stdout'], 'Packed 120 / 160 pixels')
+
+
+if __name__ == '__main__':
+    unittest.main()

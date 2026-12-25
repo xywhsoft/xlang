@@ -29,6 +29,12 @@
 
 解压出的 15 个库逐文件核对，408 个范例的两轮静态检查和 241 个离线范例的 JIT、独立 AOT 与打包前一致。包内 1928 个文件全部比对通过，425 个本地文件链接有效。从解压目录重建得到相同 ZIP，SHA-256 为 `5bc65939b3b55ef42277808dc52a38d66250ead1fc51475ec4cf0d3a1d587339`。[第 106 轮历史归档](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261225-106.json)仍保留。
 
+### Windows x64 进程日志与离线范例
+
+[MongoDB 2.46.0](../dev/release-materials/provenance/extlib-api-parity-windows-classic-logs-20261225.json)的 170 个用例通过，包含 48 个范例。新增 6 个经典日志函数和 7 个级别的核对。驱动线程只向有界队列写入消息副本，处理函数可在读取时再次记录日志。[称重预警](../lib/bindings/mongodb/examples/scale_alerts.xl)从两种设备的日志中选取秤的告警。原生测试运行 100 轮，覆盖分配失败、重复订阅和接收期间关闭。Windows 驱动编译时未启用跟踪。
+
+[Sciter 装箱进度条](../lib/bindings/sciter/examples/packing_strip.xl)加入 Windows 离线运行清单。工具会将包内引擎复制到独立程序目录。Linux 不自动选择此项，仍需验证无显示环境的行为。
+
 ### Windows x64 换班容量与质检取样
 
 [两包的逐项验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-queue-readback-20261225.json)保留了版本、测试输入、候选包和 Linux 待验材料的哈希。下面的更新已在合并目录使用。上面的第 107 轮压缩包保留了旧版本。
@@ -61,6 +67,7 @@
 
 ### Windows 范例记录
 
+[第一百零九轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-109.json)覆盖 411 个范例。15 个库均可离线运行部分范例，合计 244 个通过 JIT 和独立 AOT。1205 条逐包记录中，MongoDB 重新执行 170 项，其余 14 个包按完整文件树核对后沿用第 108 轮记录。
 [第一百零八轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-108.json)核对 15 个包的 1202 条逐包记录。410 个范例通过两轮静态检查，242 个离线范例通过 JIT 和独立 AOT。YAML、ImGui 的 292 个用例重新执行，其余 13 个包的文件树与第 107 轮一致。四个 ImGui 字体测试更新前后，598 项静态输入和 80 项离线运行依赖完全相同。
 [第一百零七轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-107.json)覆盖 408 个范例和 1197 条逐包记录。MongoDB、Jieba 与 Sciter 重新执行 328 个用例，其余 12 个包与第 106 轮逐文件一致。全部范例通过两轮静态检查，14 个库的 241 个离线范例通过 JIT 和独立 AOT。逐包执行 400 个范例，另有 7 个使用模拟设备，1 个只检查无设备时的退出提示。跨库范例单独统计。
 [第一百零六轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-106.json)覆盖 405 个范例和 1189 条逐包记录。GLAD 2.13.0 的 39 项重新执行，其余 14 个包与第 105 轮逐文件一致。405 个范例全部通过两轮静态检查，其中 14 个库的 239 个离线范例通过 JIT 和独立 AOT。逐包执行 397 个范例，另有 7 个使用模拟设备，1 个只检查无设备时的退出提示。跨库范例单独统计。
