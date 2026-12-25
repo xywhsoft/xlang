@@ -222,6 +222,7 @@ XL_YAML_API void xl_yaml_arena_dump(void *handle)
 typedef struct {
     struct fy_allocator *allocator;
     unsigned groups;
+    unsigned limit;
 } XlYamlHeapPool;
 
 typedef struct {
@@ -250,8 +251,7 @@ static void destroy_heap(XlYamlHeap *heap)
 
 static XlYamlHeap *heap_group(XlYamlHeapPool *pool)
 {
-    int count = fy_allocator_get_tag_count(pool->allocator);
-    if (count <= 1 || pool->groups >= (unsigned)(count - 1)) return NULL;
+    if (pool->groups >= pool->limit) return NULL;
     XlYamlHeap *heap = calloc(1, sizeof(*heap));
     if (!heap) return NULL;
     heap->tag = fy_allocator_get_tag(pool->allocator);
@@ -266,15 +266,17 @@ static XlYamlHeap *heap_group(XlYamlHeapPool *pool)
 
 XL_YAML_API void *xl_yaml_heap_limited(unsigned max_groups)
 {
-    // Configure the SDK before issuing any user tags. Never resize live tags.
+    // Keep the SDK's default table. Shrinking the 0.9.6 malloc table
+    // discards higher tags, even those with live entries. Enforce a quota
+    // on reservations so that resizing cannot relocate or free user data.
     if (!max_groups || max_groups >= FY_MALLOC_TAG_MAX) return NULL;
     XlYamlHeapPool *pool = calloc(1, sizeof(*pool));
     if (!pool) return NULL;
     pool->allocator = fy_allocator_create("malloc", NULL);
     if (pool->allocator &&
         (fy_allocator_get_caps(pool->allocator) & FYACF_CAN_FREE_INDIVIDUAL) &&
-        !fy_allocator_set_tag_count(pool->allocator, max_groups + 1) &&
-        fy_allocator_get_tag_count(pool->allocator) == (int)(max_groups + 1)) {
+        fy_allocator_get_tag_count(pool->allocator) == FY_MALLOC_TAG_MAX) {
+        pool->limit = max_groups;
         XlYamlHeap *first = heap_group(pool);
         if (first) return first;
     }
@@ -297,7 +299,17 @@ XL_YAML_API void *xl_yaml_heap_group(void *handle)
 XL_YAML_API unsigned xl_yaml_heap_capacity(void *handle)
 {
     XlYamlHeap *heap = handle;
-    return heap ? (unsigned)(fy_allocator_get_tag_count(heap->pool->allocator) - 1) : 0;
+    return heap ? heap->pool->limit : 0;
+}
+
+XL_YAML_API int xl_yaml_heap_set_limit(void *handle, unsigned limit)
+{
+    XlYamlHeap *heap = handle;
+    if (!heap || heap->closed || !limit || limit >= FY_MALLOC_TAG_MAX) return -1;
+    // A closed group still owns its tag until the final block is released.
+    if (limit < heap->pool->groups) return 0;
+    heap->pool->limit = limit;
+    return 1;
 }
 
 XL_YAML_API unsigned xl_yaml_heap_groups(void *handle)

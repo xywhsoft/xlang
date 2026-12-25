@@ -53,7 +53,7 @@ def main():
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--jobs', type=int, default=4)
     parser.add_argument('--runtime-include', type=Path, help='xlang SDK include root for the callback owner ABI')
-    parser.add_argument('--package-version', default='2.55.0')
+    parser.add_argument('--package-version', default='2.56.0')
     args = parser.parse_args()
     host = platform.system()
     if host not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
@@ -137,7 +137,7 @@ def main():
              'test/compare_values.xl', 'test/compare_guards.xl',
              'test/lookup_values.xl', 'test/lookup_lifetime.xl',
              'test/byte_blocks.xl', 'test/block_bounds.xl',
-             'test/allocation_groups.xl', 'test/group_limits.xl',
+             'test/allocation_groups.xl', 'test/group_limits.xl', 'test/group_resize.xl',
              'test/pool_progress.xl', 'test/pool_poll.xl',
              'test/pool.xl', 'test/pool_jobs.xl',
              'test/mixed_pool.xl', 'test/mixed_pool_errors.xl',

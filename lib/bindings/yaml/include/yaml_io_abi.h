@@ -40,6 +40,7 @@ void *xl_yaml_heap_create(void);
 void *xl_yaml_heap_limited(unsigned max_groups);
 void *xl_yaml_heap_group(void *handle);
 unsigned xl_yaml_heap_capacity(void *handle);
+int xl_yaml_heap_set_limit(void *handle, unsigned limit);
 unsigned xl_yaml_heap_groups(void *handle);
 void xl_yaml_heap_close(void *handle);
 size_t xl_yaml_heap_count(void *handle);

@@ -1,0 +1,26 @@
+import yaml
+
+// Lower the number of active packing lanes only after the last label is acknowledged.
+func main(...)
+    auto shifts = yaml.parse("rush: 2\nnight: 1")
+    auto lanes = yaml.ByteAllocator(1)
+    try
+        int rush = int(shifts.scalar("/rush") ?? "1")
+        int night = int(shifts.scalar("/night") ?? "1")
+        if not lanes.setMaxGroups(rush) then throw RuntimeError "Cannot start rush shift" end
+        auto extra = lanes.group()
+        auto ticket = extra.allocate(3)
+        ticket.write(0, b"B03")
+        extra.close()
+
+        if not lanes.setMaxGroups(night) then
+            assert ticket.snapshot() == b"B03" and lanes.maxGroups() == rush
+            ticket.close()
+            if not lanes.setMaxGroups(night) then throw RuntimeError "Packing lane still busy" end
+        end
+        println("B03 acknowledged, back to " + string(lanes.maxGroups()) + " lane")
+    finally
+        lanes.close()
+        shifts.close()
+    end
+end

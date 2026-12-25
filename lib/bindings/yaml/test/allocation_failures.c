@@ -294,6 +294,36 @@ static void check_display(void)
 static void check_group_allocation(void)
 {
     assert(!xl_yaml_heap_limited(0) && !xl_yaml_heap_limited(32));
+    assert(xl_yaml_heap_set_limit(NULL, 1) < 0);
+    void *root = xl_yaml_heap_limited(1);
+    assert(root && !xl_yaml_heap_group(root));
+    assert(xl_yaml_heap_set_limit(root, 0) < 0 && xl_yaml_heap_set_limit(root, 32) < 0);
+    assert(xl_yaml_heap_set_limit(root, 31) == 1);
+    void *queue = xl_yaml_heap_group(root);
+    void *ticket = xl_yaml_heap_allocate(queue, 5, 256);
+    assert(ticket && xl_yaml_block_write(ticket, 0, (const uint8_t *)"A-117", 5));
+    xbytesview original, current;
+    xl_yaml_block_snapshot(ticket, &original);
+    xl_yaml_heap_close(root);
+    fail_allocation = call_count + 1;
+    for (unsigned i = 0; i < 64; ++i) {
+        assert(xl_yaml_heap_set_limit(queue, 1) == 1);
+        assert(!xl_yaml_heap_group(queue));
+        assert(xl_yaml_heap_set_limit(queue, 31) == 1);
+    }
+    assert(call_count + 1 == fail_allocation);
+    fail_allocation = 0;
+    xl_yaml_block_snapshot(ticket, &current);
+    assert(current.Size == 5 && current.Data == original.Data && !memcmp(current.Data, "A-117", 5));
+    root = xl_yaml_heap_group(queue);
+    assert(root);
+    xl_yaml_heap_close(queue);
+    assert(xl_yaml_heap_set_limit(queue, 1) < 0);
+    assert(!xl_yaml_heap_set_limit(root, 1) && xl_yaml_heap_capacity(root) == 31);
+    xl_yaml_block_close(ticket);
+    assert(xl_yaml_heap_set_limit(root, 1) == 1 && xl_yaml_heap_capacity(root) == 1);
+    xl_yaml_heap_close(root);
+
     void *groups[31];
     groups[0] = xl_yaml_heap_create();
     assert(groups[0] && xl_yaml_heap_capacity(groups[0]) == 31);

@@ -5,6 +5,7 @@ extern "xl_yaml_heap_create" @header("yaml_io_abi.h") @no_raise func _heapCreate
 extern "xl_yaml_heap_limited" @header("yaml_io_abi.h") @no_raise func _heapLimited(c_uint maxGroups) as point
 extern "xl_yaml_heap_group" @header("yaml_io_abi.h") @no_raise func _heapGroup(point heap) as point
 extern "xl_yaml_heap_capacity" @header("yaml_io_abi.h") @no_raise func _heapCapacity(point heap) as c_uint
+extern "xl_yaml_heap_set_limit" @header("yaml_io_abi.h") @no_raise func _heapSetLimit(point heap, c_uint limit) as c_int
 extern "xl_yaml_heap_groups" @header("yaml_io_abi.h") @no_raise func _heapGroups(point heap) as c_uint
 extern "xl_yaml_heap_close" @header("yaml_io_abi.h") @no_raise func _heapClose(point heap)
 extern "xl_yaml_heap_count" @header("yaml_io_abi.h") @no_raise func _heapCount(point heap) as c_size
@@ -143,6 +144,14 @@ export class ByteAllocator
 
     func maxGroups() as int
         return int(_heapCapacity(self.checked()))
+    end
+
+    // The limit is shared. A busy pool keeps its previous limit.
+    func setMaxGroups(int limit) as bool
+        if limit < 1 or limit > 31 then throw ValueError "Expected 1..31 YAML allocation groups" end
+        c_int result = _heapSetLimit(self.checked(), c_uint(limit))
+        if result < 0 then throw RuntimeError "Unable to resize YAML allocation groups" end
+        return result != 0
     end
 
     func activeGroups() as int

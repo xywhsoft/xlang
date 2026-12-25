@@ -1,0 +1,52 @@
+import yaml
+
+func main(...)
+    auto pool = yaml.ByteAllocator(1)
+    assert pool.setMaxGroups(3)
+    auto lane = pool.group()
+    auto last = lane.group()
+    auto label = last.allocate(3, 64)
+    label.write(0, b"B03")
+    assert not lane.setMaxGroups(2) and last.maxGroups() == 3
+    pool.close()
+    assert lane.setMaxGroups(2) and last.maxGroups() == 2
+    lane.close()
+    assert last.setMaxGroups(1)
+    int caught = 0
+    try
+        last.group()
+    catch RuntimeError
+        caught += 1
+    end
+    try
+        last.setMaxGroups(4294967297)
+    catch ValueError
+        caught += 1
+    end
+    try
+        last.setMaxGroups(0)
+    catch ValueError
+        caught += 1
+    end
+    try
+        pool.setMaxGroups(2)
+    catch RuntimeError
+        caught += 1
+    end
+    assert caught == 4 and last.maxGroups() == 1
+    for i in range(32)
+        assert last.setMaxGroups(31)
+        auto extra = last.group()
+        auto empty = extra.allocate(0)
+        extra.close()
+        assert not last.setMaxGroups(1)
+        assert last.activeGroups() == 2 and last.maxGroups() == 31
+        empty.close()
+        assert last.setMaxGroups(1)
+        assert label.snapshot() == b"B03"
+    end
+    last.close()
+    assert label.snapshot() == b"B03"
+    label.close()
+    println("YAML live allocation limits and delayed release ok")
+end
