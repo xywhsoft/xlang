@@ -10,7 +10,7 @@
 
 [最新 Windows 分配对照](#2026-12-25-windows-25-包-138-组性能对照)覆盖 25 包的 138 组操作，其中 93 组与手写 C 的分配计数相同，45 组仍有额外分配。[上一版](#2026-12-25-windows-856-个范例版性能复验)另测 16 组静态文件任务池操作。先前的[双平台分配对照](#2026-12-25-linux-与-windows-的-104-组分配对照)覆盖所有包的 104 组热调用。两端均有 73 组与手写 C 的分配计数相同，31 组仍有额外分配。
 
-[最新 Windows x64 试用入口](#2026-12-25-windows-x64-mqtt-缓冲区试用版)提供独立命令行包、本机 IDE 和离线手册。另有[可切换 Windows 和 Linux 命令的新版手册](#2026-12-25-离线手册切换-windows-和-linux-命令)。858 个程序和 12 个辅助文件全部通过 Windows 编译检查。每包各有一个范例通过 IDE 的编译运行检查，另测了[MQTT 负载重载](#2026-12-25-编辑器中的-mqtt-负载类型)、[查询缓冲区](#2026-12-25-编辑器中的查询缓冲区参数)和[重载补全](#2026-12-25-编辑器中的重载补全与签名选择)。[Linux x64 命令行试用包](#2026-12-25-linux-x64-命令行试用包)含 856 个程序，已验证 25 包联合导入和 30 个代表范例。[Linux 上一批 853 个程序和 12 个辅助文件](#2026-12-25-linux-853-个程序编译复验)已通过编译检查。同批已通过[25 包联合导入](#2026-12-25-linux-联合导入和前五包运行)和[前十四包 454 个程序的两种运行检查](#2026-12-25-linux-前十四包-454-个程序复验)。与 Windows 857 个程序版直接比对，454 个程序的输出全部一致，其中 453 个的范例源码也一致。[Windows 隔离升级](#2026-12-25-查询缓冲区版的隔离升级复验)通过 55 个旧范例和 6 个包内范例。两平台组合运行、生命周期和性能仍在验证。正式运行包尚未切换。以下分批记录保留各自的版本、范围和结论。
+[最新 Windows x64 试用入口](#2026-12-25-windows-x64-mqtt-缓冲区试用版)提供独立命令行包、本机 IDE 和离线手册。手册可[切换 Windows 和 Linux 命令](#2026-12-25-离线手册切换-windows-和-linux-命令)，并支持[直接从压缩包复验](#2026-12-25-直接复验试用包中的离线手册)。858 个程序和 12 个辅助文件全部通过 Windows 编译检查。每包各有一个范例通过 IDE 的编译运行检查，另测了[MQTT 负载重载](#2026-12-25-编辑器中的-mqtt-负载类型)、[查询缓冲区](#2026-12-25-编辑器中的查询缓冲区参数)和[重载补全](#2026-12-25-编辑器中的重载补全与签名选择)。[Linux x64 命令行试用包](#2026-12-25-linux-x64-命令行试用包)含 856 个程序，已验证 25 包联合导入和 30 个代表范例。[Linux 上一批 853 个程序和 12 个辅助文件](#2026-12-25-linux-853-个程序编译复验)已通过编译检查。同批已通过[25 包联合导入](#2026-12-25-linux-联合导入和前五包运行)和[前十四包 454 个程序的两种运行检查](#2026-12-25-linux-前十四包-454-个程序复验)。与 Windows 857 个程序版直接比对，454 个程序的输出全部一致，其中 453 个的范例源码也一致。[Windows 隔离升级](#2026-12-25-查询缓冲区版的隔离升级复验)通过 55 个旧范例和 6 个包内范例。两平台组合运行、生命周期和性能仍在验证。正式运行包尚未切换。以下分批记录保留各自的版本、范围和结论。
 
 ## 上游基线
 
@@ -6128,3 +6128,20 @@ cd xlang-xrt25-linux-x64-856
 [逐包核对](../dev/release-materials/provenance/xrt-linux-pop3-runs-20261225.json)在[十一包结果](#2026-12-25-linux-十一包与-windows-857-个程序版直接比对)基础上增加 XMQTT 45 个、XOAUTH2 11 个、XPOP3 13 个程序。在 Linux x64 虚拟机中分别检查 JIT、独立编译和独立程序输出，核对编译输入与程序摘要、逐包报告和原始串口记录。新增的 69 个程序与 Windows 857 程序版的范例源码和输出均一致。
 
 Linux 853 程序版在这十四包已通过 454 个程序，输出与 Windows 同名程序全部一致。453 个的范例源码也一致，`xhttp/repeated_query_params` 入口不同。Windows 857 程序版在这十四包里还有三个范例，分别是 `xhttp/query_buffer`、`xhttp/query_mixed_fields` 和 `xmail/inspect_multipart`。对照最新的 Windows 858 程序版源码，这十四包另增加了 `xmqtt/publish_buffer`。这四项均未计入本次 Linux 运行。
+
+## 2026-12-25 直接复验试用包中的离线手册
+
+[归档检查工具](../tools/check_xrt_portable.py)新增 `--guide`，接受压缩包内与 `xl` 同目录的 HTML 文件名。它从包内范例重建每个程序依赖的源码列表，核对手册显示的文本、程序与辅助文件分类、每个下载 ZIP 的完整文件列表和逐文件内容。仅统计 `extlibs/<包名>/examples/` 里的源码，原教学目录 `examples/learn/extlibs/` 另计。未提供 `--guide` 时保持原有检查和报告结构。
+
+在仓库根目录用 PowerShell 直接复验这两份试用包，无需解压或运行程序。
+
+```powershell
+$report = Get-Content -Raw dev/release-materials/provenance/xrt-portable-downloads-20261225.json | ConvertFrom-Json
+foreach ($platform in 'win_x64', 'linux_x64') {
+    $item = $report.archives.$platform
+    python tools/check_xrt_portable.py --archive $item.archive --prefix $item.prefix --platform $platform --runtime-sha256 $item.result.runtimeSha256 --guide $item.guide
+    if ($LASTEXITCODE) { throw "Failed to verify $platform" }
+}
+```
+
+[复验结果](../dev/release-materials/provenance/xrt-portable-downloads-20261225.json)覆盖 Windows 的 858 个程序和 Linux 的 856 个程序。两份手册各有 12 个辅助文件、95 个多文件下载包。测试包含缺失跨包辅助源码、下载内容或展示内容变更、手册位置错误等情况。此工具只核对文件，界面行为、预期输出和编译输入另行验证。

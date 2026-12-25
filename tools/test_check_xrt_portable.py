@@ -12,6 +12,7 @@ import zipfile
 
 import check_xrt_portable as portable
 from eco_packages import digest
+from xrt_example_browser import source_archive
 
 
 class PortableTreeTests(unittest.TestCase):
@@ -78,6 +79,54 @@ class PortableTreeTests(unittest.TestCase):
             portable.check_tree(archive, "kit", "linux_x64", self.expected)
         with self.assertRaisesRegex(ValueError, "static provider"):
             portable.check_tree(archive, "kit", "linux_x64", digest(self.runtime))
+
+    def guide(self):
+        entry = "xa/examples/main.xl"
+        helper = "xacme/examples/peer.xl"
+        files = {entry: b'import "../../xacme/examples/peer.xl"\n', helper: b"// helper\n"}
+        for key, data in files.items():
+            path = self.runtime / "extlibs" / key
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        other = self.runtime / "examples/learn/extlibs/xa/examples/main.xl"
+        other.parent.mkdir(parents=True)
+        other.write_bytes(b"unrelated")
+        examples = [[key.split("/")[0], "extlibs/" + key, 0, "", "ok" if key == entry else None, data.decode()]
+                    for key, data in files.items()]
+        return files, dict(examples=examples, bundles={"extlibs/" + entry: [list(files), source_archive(files, files)]})
+
+    @staticmethod
+    def html(data):
+        return '<script id="records" type="application/json">' + json.dumps(data) + '</script>'
+
+    @patch("xrt_example_guide.SUPPORT", {"xacme/examples/peer.xl"})
+    def test_downloads_are_limited_to_package_examples(self):
+        _, data = self.guide()
+        expected = digest(self.runtime)
+        (self.runtime / "guide.html").write_text(self.html(data), encoding="utf8")
+        for kind in (True, False):
+            with self.subTest(as_zip=kind):
+                report = portable.check_tree(self.archive(kind), "kit", "linux_x64", expected, guide="guide.html")
+                self.assertEqual(report["guide"], dict(programs=1, support=1, multiFile=1))
+
+    def test_missing_or_nested_guide_is_rejected(self):
+        for guide in ["guide.html", "../guide.html", "examples/guide.html"]:
+            with self.subTest(guide=guide), self.assertRaisesRegex(ValueError, "guide"):
+                portable.check_tree(self.archive(), "kit", "linux_x64", self.expected, guide=guide)
+
+    @patch("xrt_example_guide.SUPPORT", {"xacme/examples/peer.xl"})
+    def test_guide_rejects_incomplete_and_stale_downloads(self):
+        files, data = self.guide()
+        entry, helper = files
+        key = "extlibs/" + entry
+        stale = {**files, helper: b"// changed"}
+        for bundle in ({}, {key: [[entry], source_archive([entry], files)]},
+                       {key: [list(files), source_archive(files, stale)]}):
+            with self.subTest(bundle=bundle), self.assertRaises(ValueError):
+                portable.check_downloads(self.html(dict(data, bundles=bundle)), files)
+        data["examples"][0][-1] = "changed"
+        with self.assertRaisesRegex(ValueError, "incorrect example"):
+            portable.check_downloads(self.html(data), files)
 
     def test_duplicate_and_ambiguous_paths(self):
         for name in ("kit/examples/README.md", "kit/extlibs/../examples/extra.xl"):

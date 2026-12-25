@@ -1,9 +1,12 @@
 """Check the XRT package and example trees in a ZIP or tarball without extracting it."""
 
 import argparse
+import base64
 import hashlib
+import io
 import json
 from pathlib import Path
+import posixpath
 import stat
 import tarfile
 import zipfile
@@ -11,19 +14,89 @@ import zipfile
 from eco_packages import XRT_BINDINGS
 
 
-def check_tree(archive, prefix, platform, runtime_sha256):
+def check_downloads(html, sources):
+    """Verify example text and self-contained downloads against the installed package sources."""
+    from xrt_example_guide import IMPORT, MQTT_SUPPORT, SUPPORT, walk_sources
+
+    marker = '<script id="records" type="application/json">'
+    if html.count(marker) != 1:
+        raise ValueError("missing or ambiguous guide data")
+    data, end, _ = html.split(marker, 1)[1].partition("</script>")
+    if not end:
+        raise ValueError("unterminated guide data")
+    records = json.loads(data)
+    programs = sources.keys() - SUPPORT - MQTT_SUPPORT
+    seen = set()
+    for package, path, _, _, output, text in records["examples"]:
+        if not isinstance(path, str):
+            raise ValueError("invalid example path in guide")
+        key = path.removeprefix("extlibs/")
+        valid_output = isinstance(output, str) if key in programs else output is None
+        if (key == path or key in seen or key not in sources or package != key.split("/")[0]
+                or text != sources[key].decode("utf-8-sig")
+                or not valid_output):
+            raise ValueError(f"incorrect example or role in guide: {path}")
+        seen.add(key)
+    if not programs or seen != sources.keys() or set(records["bundles"]) != {"extlibs/" + k for k in programs}:
+        raise ValueError("incomplete guide inventory")
+
+    def imports(key):
+        for path in IMPORT.findall(sources[key].decode("utf-8-sig")):
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(key), path))
+            if target not in sources:
+                raise ValueError(f"{key} imports missing example source {path}")
+            yield target
+
+    reached = set()
+    multiple = 0
+    for key in sorted(programs):
+        listed, payload = records["bundles"]["extlibs/" + key]
+        required = walk_sources(key, imports)
+        with zipfile.ZipFile(io.BytesIO(base64.b64decode(payload, validate=True))) as bundle:
+            if listed != required or bundle.namelist() != required:
+                raise ValueError(f"incorrect source list for {key}")
+            for item in bundle.infolist():
+                source = sources[item.filename]
+                if (stat.S_ISLNK(item.external_attr >> 16) or item.file_size != len(source)
+                        or bundle.read(item) != source):
+                    raise ValueError(f"incorrect download for {key}: {item.filename}")
+        reached.update(required)
+        multiple += int(len(required) > 1)
+    if reached != sources.keys():
+        raise ValueError("unreachable guide support source")
+    return dict(programs=len(programs), support=len(sources) - len(programs), multiFile=multiple)
+
+
+def check_tree(archive, prefix, platform, runtime_sha256, *, guide=None):
     """Match the digest of stage_xrt_distribution's runtime, excluding the added CLI."""
     hashes = {}
     manifests = {}
+    sources = {}
+    html = None
+    if guide is not None and (not guide.endswith(".html") or "/" in guide or "\\" in guide):
+        raise ValueError("expected a guide filename in the kit root")
     prefix = prefix.rstrip("/") + "/"
 
     def record(path, stream):
+        nonlocal html
+        if guide is not None and path == prefix + guide:
+            if html is not None:
+                raise ValueError("duplicate guide in archive")
+            html = stream.read().decode("utf-8")
+            return
         key = path.removeprefix(prefix)
         if key == path or not key.startswith(("extlibs/", "examples/")):
             return
         if key in hashes or "\\" in key or any(p in ("", ".", "..") for p in key.split("/")):
             raise ValueError(f"duplicate or noncanonical kit path: {path}")
-        if key.endswith("/xlang.package.json"):
+        # examples/learn/extlibs/... belongs to a separate lesson catalog.
+        parts = key.split("/")
+        if (guide is not None and len(parts) >= 4 and parts[0] == "extlibs" and parts[1] in XRT_BINDINGS
+                and parts[2] == "examples" and key.endswith(".xl")):
+            content = stream.read()
+            sources[key.removeprefix("extlibs/")] = content
+            hashes[key] = hashlib.sha256(content).digest()
+        elif key.endswith("/xlang.package.json"):
             content = stream.read()
             hashes[key] = hashlib.sha256(content).digest()
             manifests[key] = json.loads(content)
@@ -88,8 +161,13 @@ def check_tree(archive, prefix, platform, runtime_sha256):
                     or base + path not in hashes or hashes[base + path].hex() != native["sha256"]):
                 raise ValueError(f"incorrect {mode} provider: {name}")
 
-    return dict(runtimeSha256=runtime_sha256, platform=platform, packages=len(names),
-                staticVariants=len(static), files=len(hashes))
+    result = dict(runtimeSha256=runtime_sha256, platform=platform, packages=len(names),
+                  staticVariants=len(static), files=len(hashes))
+    if guide is not None:
+        if html is None:
+            raise ValueError(f"missing guide in archive: {guide}")
+        result["guide"] = check_downloads(html, sources)
+    return result
 
 
 if __name__ == "__main__":
@@ -98,8 +176,9 @@ if __name__ == "__main__":
     parser.add_argument("--prefix", required=True, help="path containing extlibs/ and examples/ inside the archive")
     parser.add_argument("--platform", choices=("win_x64", "linux_x64"), required=True)
     parser.add_argument("--runtime-sha256", required=True, help="runtimeSha256 from the original kit report")
+    parser.add_argument("--guide", help="also check this HTML filename in the archive root and its source ZIPs")
     args = parser.parse_args()
     try:
-        print(json.dumps(check_tree(args.archive, args.prefix, args.platform, args.runtime_sha256)))
+        print(json.dumps(check_tree(args.archive, args.prefix, args.platform, args.runtime_sha256, guide=args.guide)))
     except (OSError, ValueError, KeyError, IndexError, TypeError, tarfile.TarError, zipfile.BadZipFile) as error:
         parser.exit(1, f"XRT archive check failed: {error}\n")
