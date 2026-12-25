@@ -1,9 +1,11 @@
 """Exercise the XRT paired workload index and the result verifier without a compiler."""
 
 import json
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 import check_xrt_bench as bench
 
@@ -105,6 +107,68 @@ class PairedBenchTests(unittest.TestCase):
                                    for kind in order))
             with self.assertRaises(ValueError):
                 bench.summarize(raw, 1, 4)
+
+    def test_replay_verifies_the_whole_run_without_building_or_rewriting(self):
+        xl = self.root / "sdk" / ("xl.exe" if os.name == "nt" else "xl")
+        packages = xl.parent / "extlibs"
+        manifest = packages / "xcron/xlang.package.json"
+        lib = ("xl.dll", "xlc.dll") if os.name == "nt" else ("libxl.so", "libxlc.so")
+        for path in (xl, manifest, xl.parent / "include/xrt.h", *(xl.parent / k for k in lib)):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"test")
+
+        def collect(compiler, work, name, mode, pairs, warm, *, source, reference, scenarios, **kwargs):
+            work.mkdir(parents=True)
+            image = work / (name + ("-bench.exe" if os.name == "nt" else "-bench"))
+            image.write_bytes(b"build")
+            files = [dict(path=str(p), sha256=bench.digest(p)) for p in (source, reference, manifest)]
+            artifact = dict(path=str(image), sha256=bench.digest(image))
+            inputs = work / "inputs.json"
+            inputs.write_text(json.dumps(dict(complete=True, files=files, artifact=artifact)))
+            for i, scenario in enumerate(scenarios):
+                folder = work / scenario
+                folder.mkdir()
+                raw = folder / "samples.jsonl"
+                raw.write_text("".join(json.dumps(dict(pair=1, kind=k, stdout=f"1 0.1 1 0\n4 0.2 4 {count}")) + "\n"
+                                       for k, count in (("c", 0), ("xlang", i))))
+                row = dict(linkage=mode, pairs=pairs, warm=warm, compilerSha256=bench.digest(compiler),
+                           imageSha256=bench.digest(image), inputsSha256=bench.digest(inputs),
+                           samplesSha256=bench.digest(raw), measurements=bench.summarize(raw, pairs, warm))
+                (folder / "report.json").write_text(json.dumps(row))
+
+        out = self.root / "results"
+        args = (xl, out, ["xcron"], "static", 1, 4)
+        with patch.object(bench, "measure_installed", side_effect=collect):
+            result = bench.measure(*args)
+        report = out / "report.json"
+        before = {f: (f.stat().st_mtime_ns, f.read_bytes()) for f in out.rglob("*") if f.is_file()}
+        with patch.object(bench, "measure_installed", side_effect=AssertionError("unexpected build")):
+            verified = bench.measure(*args, verify_only=True)
+            self.assertEqual(result, verified)
+            self.assertTrue(bench.allocation_summary(verified).startswith("1/2 "))
+            self.assertEqual(before, {f: (f.stat().st_mtime_ns, f.read_bytes()) for f in out.rglob("*") if f.is_file()})
+            for options in ((["xcron"], "both", 1, 4), (None, "static", 1, 4), (["xcron"], "static", 1, 8)):
+                with self.assertRaises(ValueError):
+                    bench.measure(xl, out, *options, verify_only=True)
+            with self.assertRaisesRegex(ValueError, "xhttp-build"):
+                bench.measure(*args, xhttp_build=out, verify_only=True)
+            for path in (xl, manifest, out / "xcron/static/compile/samples.jsonl"):
+                original = path.read_bytes()
+                path.write_bytes(b"changed")
+                with self.assertRaises(ValueError):
+                    bench.measure(*args, verify_only=True)
+                path.write_bytes(original)
+            result["packages"]["xcron"]["static"]["scenarios"].pop("compile")
+            report.write_text(json.dumps(result))
+            with self.assertRaisesRegex(ValueError, "summary differs"):
+                bench.measure(*args, verify_only=True)
+            report.write_bytes(before[report][1])
+            path = out / "xcron/static/inputs.json"
+            changed = bench.read(path)
+            changed["artifact"]["sha256"] = "0" * 64
+            path.write_text(json.dumps(changed))
+            with self.assertRaisesRegex(ValueError, "image does not match"):
+                bench.measure(*args, verify_only=True)
 
 
 if __name__ == "__main__":

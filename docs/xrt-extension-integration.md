@@ -5215,7 +5215,7 @@ python tools/check_xrt_evidence.py --kit kit --abi abi.json --surfaces paths.jso
 
 ## 2026-12-25 统一手写 C 对照
 
-在含全部原生扩展的隔离 SDK 中运行 [性能对照工具](../tools/check_xrt_bench.py)。可重复指定 `--package` 只测部分包。XACME 使用内置实现，其余包默认分别构建静态和动态独立程序。以 `--linkage static` 或 `--linkage dynamic` 选择单一链接方式。每对进程运行同一映像中的两份实现，相邻两对交换启动顺序。首次调用在场景初始化后测量，另记录随后多次调用的均值。报告保留样本范围及中位数。复核会重新计算原始输出，检查编译器、输入与映像摘要。
+在含全部原生扩展的隔离 SDK 中运行 [性能对照工具](../tools/check_xrt_bench.py)。可重复指定 `--package` 只测部分包。XACME 使用内置实现，其余包默认分别构建静态和动态独立程序。以 `--linkage static` 或 `--linkage dynamic` 选择单一链接方式。每对进程运行同一映像中的两份实现，相邻两对交换启动顺序。首次调用在场景初始化后测量，另记录随后多次调用的均值。报告保留样本范围及中位数。复核会重新计算原始输出，检查编译器、输入与映像摘要。已有报告可用 [`--verify-only` 只读复核](#2026-12-25-已有-xrt-性能报告的只读复核)。
 
 ```powershell
 python tools/check_xrt_bench.py --xl SDK/win_x64/xl.exe --out build/xrt-pairs --pairs 7 --warm 128
@@ -6048,3 +6048,13 @@ Windows 语言服务共通过 29 次检查，含原有 25 包各一例和两种 
 [升级记录](../dev/release-materials/provenance/xrt-upgrade-buffer-20261225.json)另核对了升级后扩展包内的六个程序。包括[复用缓冲区](../lib/bindings/xhttp/examples/query_buffer.xl)、[重复参数](../lib/bindings/xhttp/examples/repeated_query_params.xl)、[混合字段](../lib/bindings/xhttp/examples/query_mixed_fields.xl)、[公共后缀](../lib/bindings/xhttp-policy/examples/public_suffix.xl)、[多段邮件](../lib/bindings/xmail/examples/inspect_multipart.xl)和[组广播结果](../lib/bindings/xws-group/examples/inspect_results.xl)。六个入口及两个辅助文件的实际编译输入与候选一致，逐一通过编译检查、JIT 和独立运行。
 
 原有 `release/win_x64` 的扩展包和范例树摘要未变。旧版 `xl.dll` 缺少 `xl6ForeignNetDeferViewsV1` 和 `xl6NetRefFromBytesV1`，且 24 个原生 SDK 不匹配。原安装中 `xge_shape_ex` 要求的 `_xge_native` 是 2.0.0、ABI 1，实际为 3.0.0、ABI 2。该既有依赖冲突单独保留，未切换正式目录。
+
+## 2026-12-25 已有 XRT 性能报告的只读复核
+
+[对照工具](../tools/check_xrt_bench.py)增加 `--verify-only`。按原命令提供 SDK、报告目录、包、链接方式、进程对数和每进程热测轮数，去掉仅用于构建的 `--xhttp-build`。工具从原始进程输出重算中位数与范围，核对源文件、SDK、编译输入、程序文件、每组报告和汇总。需要保留当时的源码和目录位置。缺项、改动或参数不一致会报错，不会执行测试程序或更新报告。
+
+```powershell
+python tools/check_xrt_bench.py --xl SDK/win_x64/xl.exe --out build/xrt-pairs --pairs 7 --warm 128 --verify-only
+```
+
+[复核记录](../dev/release-materials/provenance/xrt-bench-recheck-20261225.json)包括 7 项工具测试，并重新校验了 25 包的 134 组结果。89 组的两种分配中位数均与 C 一致，422 个文件的大小与修改时间未变。另用 XCRON 静态与动态链接重新采集 4 组，再只读复核一遍，均通过。

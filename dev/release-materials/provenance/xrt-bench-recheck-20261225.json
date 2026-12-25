@@ -1,0 +1,44 @@
+{
+  "scope": "Windows x64. Verify existing XRT benchmark reports without compiling, invoking benchmark programs or rewriting results. The original SDK and source locations are required.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {
+    "tools/check_xrt_bench.py": "62dff590c5d3a67a74e2b8b36183ae199587fca2db4f1f3bf2c6969682bb356e",
+    "tools/test_check_xrt_bench.py": "f3b5439daecfd42938dcc722866b6c428a3fbb1238fbd8ab5d9246251535b33c"
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "fields411/paired1/report.json": "eba82fbdb2692266fc66140a1e3c9c111602e6c50d0a20d5edc736fbfe725b5b",
+    "recheck424/test2.log": "82e51b9d7dff129e057bd68fe7294aa990b7087102ef298b2116ccb2182739ac",
+    "recheck424/test2.err": "21831b5dc9348bca82548f9e961af078e4288723615329f22e50a718c84dfff4",
+    "recheck424/test2.py": "1d8d092cdbb37feb9c727dcedb7d66bcaabf6cee223d11f4a45825a2dbef1d7e",
+    "fields411/candidate/tools/check_xhttp_server_bench.py": "51584ae175f6f30d8abc9dd658f385eb55023760c76d69e07420343292bdd47d",
+    "fields411/candidate/tools/check_xrt_package_inputs.py": "287d8ecb6be7be7605f39c4a35c1b090adac141b11b674bc66349b2c9779b5f2",
+    "recheck424/fresh1/report.json": "f01382e2b4332b67f5ac6b22fc3ec755d7fb824b269c04283c6929a79aac627f",
+    "recheck424/fresh1/xcron/dynamic/compile/report.json": "28955a298bc1c72ef5f08283f08689999b3c36aa15f76070b7ae95fc74a6901e",
+    "recheck424/fresh1/xcron/dynamic/match/report.json": "dd0dd45f3b93f22f11618fc5be8649c9d19a747a06dae52b0fa7399deb03f5ee",
+    "recheck424/fresh1/xcron/static/compile/report.json": "86cd8174ab7d3b9d18a638478eb5244c1604fcbb2fca62d62609e5b0ab1ae7b7",
+    "recheck424/fresh1/xcron/static/match/report.json": "c0f2892d3f6ec5c991385b8b85f1c107c853094e69466f1371c32ff423afbd90",
+    "recheck424/fresh1/xcron/dynamic/compile/samples.jsonl": "155504038dd8f1e97a7aaf7b33c9ecd62aa2da64e7b2a0785a42bf895dfff88d",
+    "recheck424/fresh1/xcron/dynamic/match/samples.jsonl": "13622e0602c645841134295cd8d75823878212654cb28b79101227634383bda6",
+    "recheck424/fresh1/xcron/static/compile/samples.jsonl": "111ce924e20081e3b2b9fbe99e463928bf247349923323f423965b483dd9854b",
+    "recheck424/fresh1/xcron/static/match/samples.jsonl": "d1a3ccc287a2864beee716b535241a00e37c7accbc25ddf774cdbce9f8ecb8fb"
+  },
+  "unitTests": 7,
+  "fullReplay": {
+    "packages": 25,
+    "images": 49,
+    "scenarios": 134,
+    "pairs": 7,
+    "warm": 128,
+    "matched": 89,
+    "filesWithUnchangedSizeAndMtime": 422
+  },
+  "freshRunAndReplay": {
+    "package": "xcron",
+    "images": 2,
+    "scenarios": 4,
+    "pairs": 3,
+    "warm": 32,
+    "matched": 4
+  }
+}

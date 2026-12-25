@@ -89,6 +89,7 @@ def verify_sources(inputs, packages, name, case, source, reference):
     for path in required:
         if files.get(path) != digest(path):
             raise ValueError(f"missing or changed benchmark input: {path}")
+    return proof
 
 
 def verify_pair(folder, image, compiler, mode, pairs, warm):
@@ -104,19 +105,33 @@ def verify_pair(folder, image, compiler, mode, pairs, warm):
     return report
 
 
-def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None):
+def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None, *, verify_only=False):
+    """Check the same inputs, executables and samples on initial collection and later replay."""
     selected = selection(names, linkage)
     if (out.is_relative_to(xl.parent) or out.is_relative_to((ROOT / "release").resolve())
             or out.is_relative_to(BINDINGS.resolve())):
         raise ValueError("use a fresh benchmark directory outside the SDK and bindings")
     if pairs < 1 or not 1 <= warm <= 1000:
         raise ValueError("use positive pairs and 1 to 1000 warm iterations")
+    if verify_only and xhttp_build is not None:
+        raise ValueError("--xhttp-build is only used when compiling benchmarks")
     packages = xl.parent / "extlibs"
     chain = toolchain(xl)
     compiler = chain[xl.name]
     installed = tree_hash(packages)
     results = {}
-    out.mkdir(parents=True)
+    if verify_only:
+        saved = read(out / "report.json")
+        if (saved["schema"] != 1 or saved["toolchain"] != chain or saved["extlibsSha256"] != installed
+                or saved["pairs"] != pairs or saved["warm"] != warm):
+            raise ValueError("benchmark SDK or run parameters changed")
+        if not isinstance(saved["packages"], dict):
+            raise ValueError("invalid benchmark package summary")
+        actual = {(key, mode) for key, modes in saved["packages"].items() for mode in modes}
+        if set(selected) != actual:
+            raise ValueError("benchmark package or linkage selection changed")
+    else:
+        out.mkdir(parents=True)
     for name, mode in selected:
         case = CASES[name]
         bench = BINDINGS / name / "bench"
@@ -124,11 +139,15 @@ def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None):
         ref = bench / (case.reference + ".c")
         work = out / name / mode
         peers = () if mode == "resident" else (*case.dependencies, name)
-        print(f"Building {name} ({mode})", flush=True)
-        measure_installed(xl, work, name, mode, pairs, warm, source=source, reference=ref,
-                          peers=peers, scenarios=case.scenarios, xhttp_build=xhttp_build)
-        verify_sources(work / "inputs.json", packages, name, case, source, ref)
+        if not verify_only:
+            print(f"Building {name} ({mode})", flush=True)
+            measure_installed(xl, work, name, mode, pairs, warm, source=source, reference=ref,
+                              peers=peers, scenarios=case.scenarios, xhttp_build=xhttp_build)
+        proof = verify_sources(work / "inputs.json", packages, name, case, source, ref)
         image = work / (name + ("-bench.exe" if os.name == "nt" else "-bench"))
+        artifact = proof["artifact"]
+        if Path(artifact["path"]).resolve() != image.resolve() or artifact["sha256"].lower() != digest(image):
+            raise ValueError(f"benchmark image does not match compiler inputs: {image}")
         cases = {}
         for scenario in case.scenarios:
             folder = work / scenario
@@ -141,7 +160,25 @@ def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None):
         raise ValueError("the installed kit changed during benchmarking")
     result = dict(schema=1, toolchain=chain, extlibsSha256=installed, pairs=pairs, warm=warm,
                   packages=results, scope="Selected workloads. Cold is the first measured call after setup.")
-    (out / "report.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf8")
+    if verify_only:
+        if saved != result:
+            raise ValueError("benchmark summary differs from verified samples and inputs")
+    else:
+        (out / "report.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf8")
+    return result
+
+
+def allocation_summary(result):
+    """Count workloads whose warm XRT allocation and reallocation medians both match C."""
+    total = matched = 0
+    for modes in result["packages"].values():
+        for row in modes.values():
+            for scenario in row["scenarios"].values():
+                warm = scenario["measurements"]["warm"]
+                total += 1
+                matched += all(warm["c"][key] == warm["xlang"][key]
+                               for key in ("medianAllocations", "medianReallocations"))
+    return f"{matched}/{total} scenarios match both warm XRT allocation medians"
 
 
 if __name__ == "__main__":
@@ -153,9 +190,12 @@ if __name__ == "__main__":
     parser.add_argument("--pairs", type=int, default=5)
     parser.add_argument("--warm", type=int, default=128)
     parser.add_argument("--xhttp-build", type=Path)
+    parser.add_argument("--verify-only", action="store_true",
+                        help="recheck --out with the original SDK, sources and options without running programs")
     args = parser.parse_args()
     try:
-        measure(args.xl.resolve(), args.out.resolve(), args.package, args.linkage, args.pairs, args.warm,
-                args.xhttp_build)
-    except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
+        verified = measure(args.xl.resolve(), args.out.resolve(), args.package, args.linkage, args.pairs, args.warm,
+                           args.xhttp_build, verify_only=args.verify_only)
+        print(allocation_summary(verified))
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"XRT paired benchmark failed: {error}\n")
