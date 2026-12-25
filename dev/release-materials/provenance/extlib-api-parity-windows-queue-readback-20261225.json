@@ -1,0 +1,88 @@
+{
+  "date": "2026-12-25",
+  "platform": "win_x64",
+  "scope": "Windows candidate checks. Linux inputs queued separately. The runtime delivery tree is unchanged.",
+  "runtimeSha256": {
+    "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+    "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+    "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+  },
+  "packages": {
+    "yaml": {
+      "version": "2.56.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/y256b/yaml",
+      "treeSha256": "f13bbd2bfc72d0757f734965ba757b12753bea0ec60395644e9dbfa59f5dc549",
+      "manifestSha256": "d4b3a57f763bc2cbcadf98f94162cd1bea0cd452a63de93804ed6a7d8f880895",
+      "backendSha256": "1c80cef0001f6802e55ccbff5f1404ed80d82dbbeb2c5d4f6c6e73206a2be2d9",
+      "staticJitAot": 174,
+      "exampleCount": 57,
+      "sample": "examples/shift_capacity.xl",
+      "revision": "750923241e8065ade7dda00c02a5e4d198ec720f",
+      "frozenFiles": 215,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/y256b.gz",
+        "sha256": "42d908b255863719bffc4afae21de86658e8d99c5a0c1630313db74ae3635876"
+      },
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/y256b-main.json": "7c8cff99f23bf632ca16719a2666fc45102bc7ff23a33f33b36100656d94cfbc",
+        "E:/xlang-ext15-20261221/continuation25/y256b-frozen.json": "6072c7e37d53b6d13a68a5d2810449aa9688115182871d02060e34d7d6122a4a",
+        "E:/xlang-ext15-20261221/continuation25/y256b-ver.log": "bad097914d73a9c7df5ef6d6407cc854fdbc932873ae29efec02aa8d7006459f"
+      },
+      "nativeChecks": [
+        "test/native.c",
+        "bindings",
+        "yaml_constants.c",
+        "test/allocation_failures.c"
+      ],
+      "limits": "Malloc allocator only. Max groups vary from 1 to 31. Reducing the limit cannot invalidate a group with live blocks. No concurrent access to a single allocator."
+    },
+    "imgui": {
+      "version": "2.29.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/im229e/imgui",
+      "treeSha256": "8a88a9f2e5195ed0bf107f3d3ba1dae1af10a959c5dc11b3507e90a4e39ab98a",
+      "manifestSha256": "e7fefd8c681815caf9b201f71b9d37ebaeae546412b411da5b46e0ee963bcdcd",
+      "staticJitAot": 118,
+      "exampleCount": 32,
+      "sample": "examples/inspection_sample.xl",
+      "revision": "01235836427ca1c3249a738c232ae4b8ea48e82f",
+      "frozenFiles": 139,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/im229e.gz",
+        "sha256": "adc3ac12a1d33a60b1db17f2fee1e0a1bc1df6f2931266a0ff3ba0a537ffed35"
+      },
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/im229e-frozen.json": "23bee78bb0a0266e8aaf57e0d3edaccb0409b8fa3aea722cb9e053c1036bd5a3",
+        "E:/xlang-ext15-20261221/continuation25/imgui229/gl-test.log": "da0bb38bcd5394175291cc1a1cf5c70ed8670b20369e678cd435fa0f59f1942f",
+        "E:/xlang-ext15-20261221/continuation25/imgui229/readback.exe": "34b072dd41cfa9c029cfbed3888110efb1ea1ea3a0ae2f5471f17748c700f98f",
+        "E:/xlang-ext15-20261221/continuation25/joint19win108a/refresh.json": "85bec50cbea452df2174bc515addc64dd042f82ece5fbe6daad17f6a0d9b29ef",
+        "E:/xlang-ext15-20261221/continuation25/im229e-api.json": "632159f8964dcff40df30a1997848acc489aca8066f2ead125e26a07fc2eba01",
+        "E:/xlang-ext15-20261221/continuation25/im229e-main.json": "63b15a7a86acc8bdc01dad060706c5c16e35be9767e9eaa703788fc7885fec09",
+        "E:/xlang-ext15-20261221/continuation25/im229a-api.json": "632159f8964dcff40df30a1997848acc489aca8066f2ead125e26a07fc2eba01",
+        "E:/xlang-ext15-20261221/continuation25/im229a-main.json": "108812796b3207faace8c4ac63c5747d54d94d0b08af5f8ba48c357ca97c4668",
+        "E:/xlang-ext15-20261221/continuation25/im229d-api.json": "632159f8964dcff40df30a1997848acc489aca8066f2ead125e26a07fc2eba01",
+        "E:/xlang-ext15-20261221/continuation25/im229d-main.json": "e5da05151d41ad253a54778b890d134c176e64d2db61ea217cf4fc833876c678"
+      },
+      "generatedApi": {
+        "exports": 744,
+        "declarations": 1144,
+        "fields": 592,
+        "constants": 733,
+        "jit": true,
+        "standalone": true
+      },
+      "cpuOnly": {
+        "staticJitAot": 91,
+        "exampleCount": 24,
+        "manifestSha256": "464bfc4f04cdbf97ed47b9a5d2f3e2ec9b93ba5cabd6c85495e8f37d28964be5",
+        "treeSha256": "168318942a59e4a2390f3879ed12899525efc82ca82ae918dea1f85bf92904f8",
+        "root": "E:/xlang-ext15-20261221/continuation25/im229d/imgui"
+      },
+      "desktopSinglePixel": "0b92eb8082cc09b436181d25e25beae3b1ab0b01a8be868aee70619f4124cefa",
+      "supplemental": [
+        "Windows GLFW and OpenGL. Preserved GL_FRONT and pack layout and rejected FBO/PBO bindings. Snapshot survived teardown.",
+        "Four font cases passed with scalar readback and with rectangle readback at the same logical pixel centers."
+      ],
+      "limits": "Tested the default back buffer only. Capture before presentation. CPU-only results and repeated font cases are excluded from the combined total."
+    }
+  }
+}

@@ -23,6 +23,13 @@
 
 解压出的 15 个库逐文件核对，408 个范例的两轮静态检查和 241 个离线范例的 JIT、独立 AOT 与打包前一致。包内 1928 个文件全部比对通过，425 个本地文件链接有效。从解压目录重建得到相同 ZIP，SHA-256 为 `5bc65939b3b55ef42277808dc52a38d66250ead1fc51475ec4cf0d3a1d587339`。[第 106 轮历史归档](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261225-106.json)仍保留。
 
+### Windows x64 换班容量与质检取样
+
+[两包的逐项验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-queue-readback-20261225.json)保留了版本、测试输入、候选包和 Linux 待验材料的哈希。下面的更新已在合并目录使用。上面的第 107 轮压缩包保留了旧版本。
+
+- YAML 2.56.0 的 174 个 xlang 用例和 4 项原生检查通过。[换班容量](../lib/bindings/yaml/examples/shift_capacity.xl)验证已关闭的分组仍有票据时无法缩减上限，最后一张票据释放后再缩至一组。
+- ImGui 2.29.0 桌面包的 118 个用例通过。[质检取样](../lib/bindings/imgui/examples/inspection_sample.xl)在交换缓冲区前保存 RGBA 区域，关闭原纹理后重新显示。四个字体测试分别用逐点读取和区域读取执行，使用相同的采样坐标和阈值。纯 CPU 包另通过 91 个用例，不重复计入合并统计。
+
 ### Windows x64 套接字流、词典回滚与无窗口位图
 
 [三个候选包的验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-streams-dictionary-bitmap-20261225.json)包含源码版本、候选包哈希、原生专项记录和待验的 Linux 输入。328 个 Windows 用例均通过静态检查、JIT 和独立 AOT，其中 101 个是范例。
@@ -48,6 +55,7 @@
 
 ### Windows 范例记录
 
+[第一百零八轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-108.json)核对 15 个包的 1202 条逐包记录。410 个范例通过两轮静态检查，242 个离线范例通过 JIT 和独立 AOT。YAML、ImGui 的 292 个用例重新执行，其余 13 个包的文件树与第 107 轮一致。四个 ImGui 字体测试更新前后，598 项静态输入和 80 项离线运行依赖完全相同。
 [第一百零七轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-107.json)覆盖 408 个范例和 1197 条逐包记录。MongoDB、Jieba 与 Sciter 重新执行 328 个用例，其余 12 个包与第 106 轮逐文件一致。全部范例通过两轮静态检查，14 个库的 241 个离线范例通过 JIT 和独立 AOT。逐包执行 400 个范例，另有 7 个使用模拟设备，1 个只检查无设备时的退出提示。跨库范例单独统计。
 [第一百零六轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-106.json)覆盖 405 个范例和 1189 条逐包记录。GLAD 2.13.0 的 39 项重新执行，其余 14 个包与第 105 轮逐文件一致。405 个范例全部通过两轮静态检查，其中 14 个库的 239 个离线范例通过 JIT 和独立 AOT。逐包执行 397 个范例，另有 7 个使用模拟设备，1 个只检查无设备时的退出提示。跨库范例单独统计。
 [第一百零五轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-105.json)覆盖 404 个范例和 1188 条逐包记录。MongoDB 2.44.0 的 164 项、独立 WebView 2.15.0 的 33 项重新执行，其余 13 个包与第 104 轮逐文件一致。404 个范例全部通过两轮静态检查，其中 14 个库的 239 个离线范例通过 JIT 和独立 AOT。逐包执行 396 个范例，另有 7 个使用模拟设备，1 个只检查无设备时的退出提示。第 104 轮归档包保持原样。

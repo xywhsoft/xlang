@@ -240,6 +240,7 @@ OFFLINE = {
         'slot_manifest': 'Dock A offset 64 Dock B offset 128',
         'label_batches': 'Printed B03, active batches 2',
         'reprint_queue': '1 pending label for B03',
+        'shift_capacity': 'B03 acknowledged, back to 1 lane',
         'manifest_progress': '4 checked, 1 rejected, 24 units',
         'review_picks': 'B03: 2',
         'manifest_pipe': '{"dock": "A17", "units": 24}\n{"dock": "B03", "units": 8}',
