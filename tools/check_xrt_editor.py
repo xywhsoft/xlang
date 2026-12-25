@@ -67,21 +67,27 @@ def location(runtime, package, row, name):
     return dict(uri=target.as_uri(), range=dict(start=start, end=end))
 
 
-def completion(result, word, span, declaration):
+def completion(result, word, span, declaration, alternatives=()):
+    """Require exactly one edit for each allowed declaration, in any order."""
     require(result["available"], f"completion unavailable for {word}")
     matches = [item for item in result["items"] if item["label"] == word]
-    require(len(matches) == 1, f"ambiguous or absent completion for {word}")
-    item = matches[0]
-    edit = item["textEdit"]
-    require(edit["range"] == span and edit["newText"] == word, f"incorrect replacement for {word}")
-    require(item["data"]["declaration"] == declaration, f"incorrect completion target for {word}")
-    return item["detail"]
+    expected = [declaration, *alternatives]
+    require(len(matches) == len(expected), f"ambiguous or absent completion for {word}")
+    for item in matches:
+        edit = item["textEdit"]
+        require(edit["range"] == span and edit["newText"] == word, f"incorrect replacement for {word}")
+    for target in expected:
+        choices = [item for item in matches if item["data"]["declaration"] == target]
+        require(len(choices) == 1, f"incorrect completion target for {word}")
+        if target == declaration:
+            selected = choices[0]["detail"]
+    return selected
 
 
-def probe(client, entry, call, row, target):
+def probe(client, entry, call, row, target, *, alternatives=(), typed=""):
     body = entry.read_text("utf8")
     word = row["name"].split(".")[-1]
-    offset = body.index(call) + len(call) - 1
+    offset = body.index(call + typed) + len(call) - 1
     start = offset - len(word)
     span = dict(start=position(body, start), end=position(body, offset))
     document = dict(uri=entry.as_uri())
@@ -99,11 +105,17 @@ def probe(client, entry, call, row, target):
     require(cursor("definition", span["start"]) == target, f"incorrect definition for {word}")
     hover = cursor("hover", span["start"])
     require(hover["range"] == span and word in hover["contents"]["value"], f"incorrect hover for {word}")
-    detail = completion(cursor("completion", span["start"]), word, span, target)
-    help_result = cursor("signatureHelp", position(body, offset + 1))
+    detail = completion(cursor("completion", span["start"]), word, span, target, alternatives)
+    help_result = cursor("signatureHelp", position(body, offset + 1 + len(typed)))
     active = help_result["signatures"][help_result["activeSignature"]]
     require(active["label"].startswith(call) and len(active["parameters"]) == len(row["parameters"]),
             f"signature mismatch for {word}")
+
+    if alternatives:
+        types = [p["type"] for p in row["parameters"]]
+        require([p["label"] for p in active["parameters"]] == types and
+                help_result["activeParameter"] == 1 and detail == f"func({','.join(types)}) as int",
+                f"incorrect active overload for {word}")
 
     # Delete the end of the identifier, then apply the language server edit.
     cut = start + min(2, len(word) - 1)
@@ -111,8 +123,9 @@ def probe(client, entry, call, row, target):
     client.change(entry, draft, 2)
     prefix = dict(start=span["start"], end=position(draft, cut))
     result = cursor("completion", prefix["end"], 2)
-    require(completion(result, word, prefix, target) == detail, f"completion changed after edit for {word}")
-    edit = next(item["textEdit"] for item in result["items"] if item["label"] == word)
+    require(completion(result, word, prefix, target, alternatives) == detail, f"completion changed after edit for {word}")
+    edit = next(item["textEdit"] for item in result["items"]
+                if item["label"] == word and item["data"]["declaration"] == target)
     restored = draft[:start] + edit["newText"] + draft[cut:]
     require(restored == body, f"edit did not restore {word}")
     client.change(entry, restored, 3)
@@ -120,6 +133,31 @@ def probe(client, entry, call, row, target):
     require(cursor("definition", span["start"], 3) == target, f"stale definition for {word}")
     return dict(example=entry.name, sourceSha256=digest(entry), catalogId=row["id"], symbol=row["name"],
                 definition=row["source"], line=row["sourceLine"], signature=active["label"], completion=detail)
+
+
+def query_overloads(runtime, rows, out, run_probe):
+    symbol = "xhttp.QueryParams.indexOf"
+    found = rows.get(("xhttp", symbol), [])
+    choices = {row["parameters"][0]["type"]: row for row in found}
+    require(len(found) == 2 and set(choices) == {"string", "bytes"}, f"expected two overloads for {symbol}")
+    targets = {kind: location(runtime, "xhttp", row, "indexOf") for kind, row in choices.items()}
+    require(targets["bytes"] != targets["string"], "duplicate indexOf declaration")
+    source = runtime / "extlibs/xhttp/examples/repeated_query_params.xl"
+    result = {}
+    for kind, row in choices.items():
+        work = out / f"indexOf-{kind}"
+        work.mkdir()
+        entry = work / source.name
+        prefix = 'b"tag", ' if kind == "bytes" else '"tag", '
+        if kind == "bytes":
+            body = source.read_text("utf8").replace('query.indexOf("tag"', 'query.indexOf(b"tag"')
+            entry.write_text(body, encoding="utf8", newline="\n")
+        else:
+            shutil.copyfile(source, entry)
+        other = "string" if kind == "bytes" else "bytes"
+        result[kind] = run_probe(work, entry, "query.indexOf(", row, targets[kind],
+                                 alternatives=(targets[other],), typed=prefix)
+    return result
 
 
 def verify(server, runtime, catalog, out):
@@ -139,6 +177,20 @@ def verify(server, runtime, catalog, out):
     for item in index["entries"]:
         if item["category"] == "extension":
             rows.setdefault((item["module"], item["name"]), []).append(item)
+
+    def run_probe(work, entry, call, row, target, **options):
+        with patch.dict(os.environ, XLANG_PACKAGE_PATH=str(packages)):
+            os.environ.pop("XLANG_SDK_ROOT", None)
+            client = AutomaticClient(server, compiler, work)
+        try:
+            case = probe(client, entry, call, row, target, **options)
+        finally:
+            error = client.stop()
+            (work / "transcript.json").write_text(json.dumps(client.transcript, ensure_ascii=False), encoding="utf8")
+        require(client.process.returncode == 0 and not error, f"{entry}: language server exit {error[:240]}")
+        case["transcriptSha256"] = digest(work / "transcript.json")
+        return case
+
     cases = {}
     for package, (filename, call, symbol) in CASES.items():
         found = rows.get((package, symbol), [])
@@ -148,19 +200,14 @@ def verify(server, runtime, catalog, out):
         work = out / package
         lessons = work / "示例"
         shutil.copytree(packages / package / "examples", lessons)
-        with patch.dict(os.environ, XLANG_PACKAGE_PATH=str(packages)):
-            os.environ.pop("XLANG_SDK_ROOT", None)
-            client = AutomaticClient(server, compiler, work)
-        try:
-            cases[package] = probe(client, lessons / filename, call, row, target)
-        finally:
-            error = client.stop()
-            (work / "transcript.json").write_text(json.dumps(client.transcript, ensure_ascii=False), encoding="utf8")
-        require(client.process.returncode == 0 and not error, f"{package}: language server exit {error[:240]}")
-        cases[package]["transcriptSha256"] = digest(work / "transcript.json")
+        cases[package] = run_probe(work, lessons / filename, call, row, target)
         print(package, symbol, "passed", flush=True)
+    # At the opening parenthesis both overloads are valid. Move past the
+    # first argument before asking the server to select the active signature.
+    overloads = query_overloads(runtime, rows, out, run_probe)
     require(inputs() == original, "server, runtime or catalog changed during validation")
-    result = dict(inputsSha256=original, cases=cases, scope="One call per package, real stdio server. No GUI validation.")
+    result = dict(inputsSha256=original, cases=cases, queryOverloads=overloads,
+                  scope="One call per package and two XHTTP overloads via stdio. No GUI validation.")
     (out / "report.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
 
 

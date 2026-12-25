@@ -1,0 +1,57 @@
+{
+  "scope": "Windows x64, stdio editor integration. Both runs used matching binaries, catalog and extensions. No language server changes.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {
+    "tools/check_xrt_editor.py": "5266e42385e4acbc387c50894294f107d296143475bf207db1e279aa361c2462",
+    "tools/test_check_xrt_editor.py": "65538e021d83133c7630e2ebcf2f192108995a59f3abe7a3fe088002e8632e3e"
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "index391/catalog1/commands.json": "547ba574aa8d46c15d5c5883e4cd689343171c6f82ecdfb76ad29b87e1594714",
+    "index391/catalog1/generation-report.json": "c7df76fdbe4e7c2acb29291a60f2deecaeb80141ed5dd06cf07daa078b0d137a",
+    "index391/tests2.err": "d4c2c45577ebf06ea0cc7f3fc5718234deb9c3713280a899e8762ebc1d0d309d",
+    "index391/catalog1.log": "10459f57da2efd1dac6cf21513897b1212b82d1d31131ea97f01d03c7aac4c7d",
+    "index391/pack2/kit/report.json": "0b6363a3faebd8431090ef882143ba6874294ee2aa7bc375d9ee26d709f055bc",
+    "index391/editor1/report.json": "e3954cb33a5bb992c4e60dfaf723f9f4a1c20c281989de972b6ec9088d112c76",
+    "index391/editor1/indexOf-string/transcript.json": "824736cb9ddb960ed005ce9b0b9136cafe54807098197fd087010a0004de877d",
+    "index391/editor1/indexOf-bytes/transcript.json": "a4130777f9205617d781c8528d70c67ff8586ea3c8c0c9a173420f86395bbe31",
+    "index391/desktop1/editor/report.json": "6f92531a006a14f86512620e1f6e46a665982c6b85ce9655d59756bb41385a80",
+    "index391/desktop1/editor/indexOf-string/transcript.json": "0ff603458701835a313fe2c8dd51eabca1e91735f5bdc82007eded93bf572954",
+    "index391/desktop1/editor/indexOf-bytes/transcript.json": "fa81f1bcb4b873bcc528d5af3aea0cbaded90045411fbaffc7733cd313554404"
+  },
+  "inputs": {
+    "server": "471b3e3ec851540b6b96d8108cbeb2cdd6b3549ef2fb46b32360c1fa621ca55e",
+    "compiler": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+    "packages": "abef007a0fe9df377c3210680701577706fcd0fab61a945f2bc8a0ddcd7133a2",
+    "catalog": "547ba574aa8d46c15d5c5883e4cd689343171c6f82ecdfb76ad29b87e1594714"
+  },
+  "catalogEntries": 16113,
+  "added": 2,
+  "removed": 0,
+  "ordinaryCases": 25,
+  "queryOverloads": {
+    "string": {
+      "example": "repeated_query_params.xl",
+      "sourceSha256": "615a46fd8810dfd01d21f267151f21b94f1c0193a9a7d5c16c94400c94c85f1f",
+      "catalogId": "extension:xhttp.QueryParams.indexOf:229856a4623830f4",
+      "symbol": "xhttp.QueryParams.indexOf",
+      "definition": "release/win_x64/extlibs/xhttp/src/query_params.xl",
+      "line": 57,
+      "signature": "query.indexOf(string, int) as int",
+      "completion": "func(string,int) as int",
+      "transcriptSha256": "0ff603458701835a313fe2c8dd51eabca1e91735f5bdc82007eded93bf572954"
+    },
+    "bytes": {
+      "example": "repeated_query_params.xl",
+      "sourceSha256": "c34c69d2c0789df2daa438bed13c66a442ccd2caf5de6d59e6f042b10bbf97fb",
+      "catalogId": "extension:xhttp.QueryParams.indexOf:bbd9eee73b941837",
+      "symbol": "xhttp.QueryParams.indexOf",
+      "definition": "release/win_x64/extlibs/xhttp/src/query_params.xl",
+      "line": 58,
+      "signature": "query.indexOf(bytes, int) as int",
+      "completion": "func(bytes,int) as int",
+      "transcriptSha256": "fa81f1bcb4b873bcc528d5af3aea0cbaded90045411fbaffc7733cd313554404"
+    }
+  },
+  "toolTests": 99
+}

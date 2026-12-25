@@ -2,7 +2,7 @@ import tempfile
 from pathlib import Path
 import unittest
 
-from check_xrt_editor import CASES, completion, location
+from check_xrt_editor import CASES, completion, location, query_overloads
 from eco_packages import XRT_BINDINGS
 
 
@@ -45,6 +45,32 @@ class EditorTests(unittest.TestCase):
             completion(response, "isValid", dict(start=5, end=8), declaration)
         with self.assertRaisesRegex(ValueError, "target"):
             completion(response, "isValid", span, dict(uri="file:///old.xl"))
+
+    def test_choose_overload_by_declaration_and_check_every_edit(self):
+        text = dict(uri="file:///query.xl", range=dict(start=56))
+        raw = dict(uri="file:///query.xl", range=dict(start=57))
+        span = dict(start=3, end=5)
+
+        def item(target, detail):
+            return dict(label="indexOf", data=dict(declaration=target), detail=detail,
+                        textEdit=dict(range=span, newText="indexOf"))
+
+        first, second = item(text, "string"), item(raw, "bytes")
+        response = dict(available=True, items=[second, first])
+        self.assertEqual(completion(response, "indexOf", span, text, (raw,)), "string")
+        self.assertEqual(completion(response, "indexOf", span, raw, (text,)), "bytes")
+        broken = dict(second, textEdit=dict(range=span, newText="indexOf()"))
+        for items in ([first], [first, first], [first, second, first], [first, broken],
+                      [first, item(dict(uri="file:///stale.xl"), "bytes")]):
+            with self.subTest(items=items), self.assertRaises(ValueError):
+                completion(dict(response, items=items), "indexOf", span, text, (raw,))
+
+    def test_query_overloads_reject_incomplete_and_duplicate_catalogs(self):
+        key = ("xhttp", "xhttp.QueryParams.indexOf")
+        row = dict(parameters=[dict(type="string")])
+        for records in ([], [row], [row, row]):
+            with self.subTest(records=records), self.assertRaisesRegex(ValueError, "two overloads"):
+                query_overloads(None, {key: records}, None, None)
 
 
 if __name__ == "__main__":
