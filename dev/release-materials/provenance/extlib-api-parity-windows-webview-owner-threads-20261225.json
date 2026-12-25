@@ -1,0 +1,112 @@
+{
+  "date": "2026-12-25",
+  "package": "webview",
+  "version": "2.15.0",
+  "platform": "win_x64",
+  "scope": "Windows-only candidate. WebView2 actual hosted and main tests on an isolated desktop. The two-thread regression uses real threads and simulated event pumps, not two native GUI loops. No new Linux result or final semantic qualification.",
+  "sdk": "webview 0.12.0",
+  "sdkHeaderSha256": "b1ff6e11431d031e5f7917e5301f4bcdf3910a2763a0720abfd291994eee7f7b",
+  "nativeSha256": {
+    "libwebview-0.12.dll": "ce788fbd2d6473fc2d6d564167aec30e91944217b04c9c13c2022d1632aaa7c7",
+    "xlang_webview.dll": "6d58269e4bcf107727a2a42013bb440549d710c840db7892b2005c5e78e297f7"
+  },
+  "runtimeSha256": {
+    "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+    "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+    "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+  },
+  "standaloneCases": 33,
+  "mainCases": 29,
+  "hostCases": 4,
+  "examples": 12,
+  "staticJitAot": [
+    "examples/batch_signoff.xl",
+    "examples/dispatch_manual.xl",
+    "examples/expand_label.xl",
+    "examples/order_preview.xl",
+    "examples/packing_preview.xl",
+    "examples/pick_list.xl",
+    "examples/shift_handover.xl",
+    "examples/shipping_fee.xl",
+    "examples/startup.xl",
+    "examples/stock_report.xl",
+    "examples/synchronous.xl",
+    "examples/window.xl",
+    "test/binding_scope.xl",
+    "test/callback_errors.xl",
+    "test/close_retry.xl",
+    "test/creation.xl",
+    "test/file_navigation.xl",
+    "test/file_url.xl",
+    "test/hosted.xl",
+    "test/integration.xl",
+    "test/json_bridge.xl",
+    "test/json_handler.xl",
+    "test/native_close.xl",
+    "test/owner_cleanup.xl",
+    "test/reply_values.xl",
+    "test/sibling_errors.xl",
+    "test/siblings.xl",
+    "test/status.xl",
+    "test/synchronous.xl",
+    "test/unavailable.xl",
+    "test/window_layout.xl",
+    "test/worker.xl",
+    "test/worker_close.xl"
+  ],
+  "api": {
+    "functions": 17,
+    "constants": 21,
+    "versionFields": 6,
+    "coverage": "Pinned C signatures, version layout, constants, linked symbols, xlang declarations and representative passing tests. No inference of exhaustive runtime branch coverage."
+  },
+  "injection": "COM MTA instead of STA",
+  "replyPairs": 6,
+  "closeRetryAfterDrain": true,
+  "nativeOwnerThreads": {
+    "old": {
+      "repetitions": 1,
+      "sourceSha256": "dc79b2f31685cafc031c2836e8c5cf66b3327b650873b425f6775451d218c4b0",
+      "testSha256": "efbe8098ceb1373b5863448b8af8254736285bcda0b86ae592c3dc48d3cd76e8",
+      "exeSha256": "7a431173f4985a07ea8ee38bb8ab7b7cfda4f23f49f1d5c7cb6744f97916a888",
+      "exit": 1,
+      "observed": "expected !local->stopped assertion"
+    },
+    "repaired": {
+      "repetitions": 100,
+      "sourceSha256": "a70f146730bd5025a67c1d02fa00ba648f4271dad5bcc13d4fef975373aa4587",
+      "testSha256": "efbe8098ceb1373b5863448b8af8254736285bcda0b86ae592c3dc48d3cd76e8",
+      "exeSha256": "ca9a80c55322b04441fdfb906566c323ec4b0e3c763cfc084df21096f8ccda5e",
+      "exit": 0,
+      "observed": "WebView cross-thread stop and collection ok"
+    }
+  },
+  "originalRevision": "a7cd07c20",
+  "reproduction": [
+    "Stage with tools/stage_service_extlib.py webview --webview-diagnostics and the pinned runtime and headers.",
+    "Run tools/check_native_extlib.py webview and tools/check_webview_host.py. Compile test/owner_threads.c with the same flags as the host checker, selecting the original or repaired native source directory. Run with a timeout.",
+    "Run tools/check_webview_api.py on the staged package with the main receipt."
+  ],
+  "limits": [
+    "The raw xl_webview_stop entry has no managed session owner. The fix targets Window.stop and Window.stopStatus.",
+    "No physical removal of WebView2, arbitrary GUI thread termination, or general concurrent GUI support claim."
+  ],
+  "candidate": "E:/xlang-ext15-20261221/continuation25/wv215b/webview",
+  "treeSha256": "5df1d956580a0779d638b47797908231bc176cd39ba58c104a7b7d90c7e2ac26",
+  "inputsSha256": {
+    "E:/xlang-ext15-20261221/continuation25/wv215b-main.json": "568ceeb5f3670020e621665f6563bda9f65791d64ff60b156a468bae0f1e2bee",
+    "E:/xlang-ext15-20261221/continuation25/wv215b-host.json": "d229014d6dc4fb883fb8f0452d5aba4e97308ee7e00e51e3a0374afccb004317",
+    "E:/xlang-ext15-20261221/continuation25/wv215b-api.json": "3d8354937a92c0a87f8bc5264006df0a3481034c7d7021dbaacdc8f02bb2984d",
+    "E:/xlang-ext15-20261221/continuation25/wv215b-frozen.json": "ba0b2b985a1c07d0c97a97b97b3dea6786a386a547b1eebd78203784836cf585",
+    "E:/xlang-ext15-20261221/continuation25/wv215b-verified.json": "fe09d19a1da74067b84782e2a4d43939a68ed4b360a9f476fcb79b0789fc5e39",
+    "E:/xlang-ext15-20261221/continuation25/wv215/owner-regression.json": "9e04fd3faf6abec256de8788e8384b9f5caa5a3f175930e6fef974993402b6d6",
+    "E:/xlang-ext15-20261221/continuation25/wv215/desktop.c": "7fa201d0dd4e9e6772ec34fdd110a1912c61ff41573c4ea534abc99f633e24de",
+    "E:/xlang-ext15-20261221/continuation25/wv215/win.py": "4584f3330582a1c8125af5143a7499bc21a52ba8381e9644f42b0e419889731f",
+    "tools/check_webview_host.py": "43bc57828708e9d1657659710107fe7d177a932467a407997b2c990ed918963c",
+    "tools/check_webview_api.py": "f6a2092039ccca5635d44118d78631987edf6f37c7d317fc3229ecc952d8a7b7",
+    "tools/stage_service_extlib.py": "3c11bf90483d9c9b8203c972b4924e7da632d4be29ca66fb96fae2f6a80fd5de",
+    "tools/check_native_extlib.py": "de52747a6b71ae630a829cc5383c20282dbf2077bc524c54d1c85cbc4fd8657a",
+    "lib/bindings/webview/native/webview_binding.c": "a70f146730bd5025a67c1d02fa00ba648f4271dad5bcc13d4fef975373aa4587",
+    "lib/bindings/webview/test/owner_threads.c": "efbe8098ceb1373b5863448b8af8254736285bcda0b86ae592c3dc48d3cd76e8"
+  }
+}

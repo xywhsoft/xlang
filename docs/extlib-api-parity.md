@@ -1291,6 +1291,11 @@ Windows x64 和 Linux x64 各通过 25 个静态检查、JIT 和独立 AOT 用�
 
 ## WebView 0.12.0 的运行时公开接口
 
+[Windows 2.15.0 专项记录](../dev/release-materials/provenance/extlib-api-parity-windows-webview-owner-threads-20261225.json)覆盖 29 个主用例、4 个宿主用例和 17 项接口核对。
+当调用者也有活动消息循环时，`Window.stop()` 和 `stopStatus()` 现在把请求投递到目标窗口的创建线程。
+旧实现误停了调用方的循环。同一测试在修复后连续运行 100 次，两个线程都正确回收了本线程的窗口。
+双线程测试使用模拟消息队列。原生 WebView2 窗口在独立桌面上另行验收。Linux 2.15.0 尚未验收。
+
 | 上游入口 | xlang 调用 |
 | --- | --- |
 | `webview_create`、`webview_destroy` | `Window(debug, host)`、`Window.close()` |

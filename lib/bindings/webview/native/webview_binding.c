@@ -657,7 +657,11 @@ XL_EXPORT int xl_webview_session_stop(void *opaque)
 {
     webview_t w = session_enter(opaque, true);
     if (!w) return WEBVIEW_ERROR_INVALID_STATE;
-    return session_leave(opaque, xl_webview_stop(w));
+    // A caller running its own GUI loop is still a worker for a window
+    // created elsewhere. Only the destination thread can choose its pump.
+    int status = session_owner(opaque) ? xl_webview_stop(w) :
+                 xl_webview_dispatch(w, stop_on_gui_thread, w, &borrowed_owner);
+    return session_leave(opaque, status);
 }
 
 XL_EXPORT int xl_webview_session_return(void *opaque, const char *id, int status, const char *json)

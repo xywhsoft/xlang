@@ -62,6 +62,9 @@ def main():
                                                     'slot_lifetime.c'))]
     if 'creationDiagnostics' in package['native']:
         inputs.append(binding.parent / 'webview_diagnostics.h')
+    threads = source / 'test/owner_threads.c'
+    if threads.exists():
+        inputs.append(threads)
     before = {path: sha256(path) for path in inputs}
     results = []
     with tempfile.TemporaryDirectory(prefix='webview-host-') as tmp:
@@ -100,6 +103,13 @@ def main():
         slot_output = execute([slots], {**env, search: str(work)}, work)
         if retry and 'WebView failed close, dispatch drain and retry ok' not in slot_output.splitlines():
             raise RuntimeError('Missing WebView failed close and retry coverage')
+        if threads in before:
+            owners = work / ('owners.exe' if windows else 'owners')
+            execute([*flags, *slot_flags, '-isystem', cli.parent / 'include', '-isystem', headers,
+                     '-I', binding.parent, view / 'test/owner_threads.c', vendor, '-o', owners], env, work)
+            text = execute([owners], {**env, search: str(work)}, work)
+            if 'WebView cross-thread stop and collection ok' not in text.splitlines():
+                raise RuntimeError('Missing WebView cross-thread stop and cleanup coverage')
         for case, expected in cases.items():
             launch = env.copy()
             if case == 'test/unavailable.xl':
@@ -122,6 +132,8 @@ def main():
               'failureCondition': 'COM MTA instead of STA' if windows else 'no GTK display',
               'inputs': {p.relative_to(source).as_posix(): digest for p, digest in before.items()
                          if p.is_relative_to(source)}}
+    if threads in before:
+        report['simulatedOwnerThreads'] = 2
     if retry:
         report['replyPairs'] = 6
         report['balancedReplyOwners'] = True
