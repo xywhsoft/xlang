@@ -1,0 +1,88 @@
+{
+  "scope": "Linux x64 QEMU TCG. XWORK catalog native providers from the e6823b6d series. Native group closed in the guest log. Source mode is separate. Does not qualify the newer XWORK implementation.",
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "sourceSha256": {},
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-325/boot.py": "48b0a4b63200a5071d84a880be51f1396a438c931a595afc1d3fbb80909e16d3",
+    "pass25e-325/image.py": "13c9b4eaefedfc2a77ea04521e39b5e7f56cd7e8fe667049f1d5a2364ac7c713",
+    "pass25e-325/qualify.py": "6a8d23e9e7ffc7082a27ba2a700ba983670bd2ffef8b3ed1c632bbfcabade107",
+    "pass25e-325/image.log": "63e9d597afb852402c01ff1d9ec35471109e0cd6f392553aab289df86a3c6845",
+    "catalog325/linux-native.log": "f27a8057ac470647a71655e5684c35a3e44fa11dcd13a7943c8dc3580269f369",
+    "catalog325/matrix1/native/report.json": "b1b23f937a9588763d192198489d7d8a1d8c84d4ff0b962a00b418dbb09eb0b4",
+    "catalog325/module1/report.json": "a6d4a816f89523a3e945e015c226c0342e13b466a4a13d53c9c94a00c3d7a24a"
+  },
+  "windowsRecordSha256": "5ded4d1fa9954bbdaf794b312a59a35767fa8651aef3d0908a3d3ae0351d36b1",
+  "toolchain": {
+    "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+    "libxl.so": "5fa103e3a9c88067c84c9bec85c1717c64f113876f8d7e285a15972756639a83",
+    "libxlc.so": "38824a602463b8607596cc0a204c5d289410badb47b552577bd259e38d9394b5",
+    "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6"
+  },
+  "providers": {
+    "xhttp": {
+      "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+      "static": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+    },
+    "xhttp-policy": {
+      "dynamic": "d1a3503ac8d988384aa9085c8b85f4e0be3e0b680fc3c3cc6736dd58528d8fc1",
+      "static": "5df9e5560258f5e4a54f41027978cb604262c12dbef2d0a0583b6a19a26410a1"
+    },
+    "xhttp-client": {
+      "dynamic": "8f24d379240c0be828ebf7f2d2b1cbbc00f45b1a9acdd58afa7ca413d85c62ba",
+      "static": "034bd71fe1ea2c1110b4b1a08eb121d20ccd48fd2f62dc402c87acf240e13e45"
+    },
+    "xllm": {
+      "dynamic": "3afa5337c05b0196de6785290e18387fc59f341728175a73c6cab9c1541aa8e1",
+      "static": "5ef090d0053cad8ddb402f2a2534d4d8c4a76f5b3fe81ba82425b6bb97ef0378"
+    },
+    "xllm-session": {
+      "dynamic": "c56cda426eb36dbb8f40de0e7f729b21524bf71ebe481c8c48d88d1a9af30207",
+      "static": "c7e1e295c03d020954aa4a096c73069b28f39ec66fc887e58e9e97e865478593"
+    },
+    "xwork": {
+      "dynamic": "1775f68bad424fcffe505c896c557009da6c79d45aebed8ed221ad264bcfe9bf",
+      "static": "19114199f06bd0fbbd55330915ea42108f6c558b47395fac367bfee00d95fc8b"
+    }
+  },
+  "testedSourcesSha256": {
+    "test/agent_catalog.xl": "d5c62f12f281557a6ba819ac5177264a27e9c8c3c5e7c443a938d60c05f2489a",
+    "test/toolcb_replace.xl": "f968f38a54eb9baf4bcc124ed62957182cfd0151166d92a996aee6103e5bc9f2",
+    "test/workspace.xl": "7ddc17c0ec931cd8ee94a38d5f6009a825f59a42d7355548c9b9a9050412440d",
+    "test/subagent_catalog.xl": "9ac20de26320162914f733abed31307ec28c4b492d2c2be3dcbae453092e122a",
+    "test/schedule_registry.xl": "b6cabb6d384cc13283fdcdbe75e59737616632d91af44816e52b6087c406de2a",
+    "examples/workspace_scope.xl": "5dcf3c296da0d7117448b68cd80b78b465c204c92468451741d4758fef6649f1",
+    "examples/catalog_sources.xl": "9cc33f424c5e95a834a9c9b482a1436d88ee69cc1ff0cd680c4bf102deb5350c",
+    "examples/replace_runtime_tools.xl": "97da1d9b4f21cde45347a9d86e5e56824a71e727a9c568b8e34b3bdfb9cde244",
+    "examples/subagent_snapshot.xl": "000b71230cf7c1b3af635d28458b2664382f4f5b144f3c3d2a9c644f4b8839b0",
+    "examples/register_schedule.xl": "260502064b828aea75f3af46d51b0b52511378eac471b564c84b3a1f8d0b2ca6"
+  },
+  "headerSha256": "73c0ebc54597b5e6eb3fc81e0e07490c2dc787cf55ec9b2a56760483c9efd519",
+  "bindingSha256": "ae1b4634d8bcfe0810b10c6948187248967ed6b39bf46d129e59329bda2db4f8",
+  "contracts": [
+    "agent_catalog",
+    "toolcb_replace",
+    "workspace",
+    "subagent_catalog",
+    "schedule_registry"
+  ],
+  "examples": [
+    "workspace_scope",
+    "catalog_sources",
+    "replace_runtime_tools",
+    "subagent_snapshot",
+    "register_schedule"
+  ],
+  "modes": [
+    "auto",
+    "static",
+    "dynamic"
+  ],
+  "jit": 30,
+  "standalone": 30,
+  "sharedConsumer": {
+    "test": "toolcb_replace",
+    "calls": 4,
+    "unloads": 2
+  }
+}

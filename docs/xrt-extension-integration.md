@@ -5875,3 +5875,9 @@ python tools/check_xrt_evidence.py --preflight --kit kit --stage instrumented --
 | 动态 | 字节查位置 | 0.076 | 1.567 | 0 / 0 |
 
 原有 122 组中，只有 XWS-Server 的两项回环分发在分配中位数上有变化，差距仍约为每轮一次。另行记录的任务池专项未计入。
+
+## 2026-12-25 Linux XWORK 工具目录和子智能体专项
+
+[Linux 复验](../dev/release-materials/provenance/xrt-linux-catalog-20261225.json)和[原 Windows 测试](../dev/release-materials/provenance/xrt-work-catalog-lessons-20261222.json)使用同一批 XWORK 头文件、绑定、5 个范例和 5 项契约。在 Linux x64 模拟环境中，自动、静态和动态三种方式分别通过全部程序，共 30 次 JIT 和 30 次独立运行。核对了 6 个原生库的摘要和动态导入，输出与 Windows 一致。
+
+[运行中替换工具](../lib/bindings/xwork/examples/replace_runtime_tools.xl)、[子智能体快照](../lib/bindings/xwork/examples/subagent_snapshot.xl)和[注册调度](../lib/bindings/xwork/examples/register_schedule.xl)展示了主要用法。工具替换的共享模块在两种链接方式下各执行两次，随后确认模块与所选原生库卸载。测试程序与当前文件一致，库本身属于上游 `e6823b6d` 批次。此处只计已完成的原生库组，未计入当前新版的 Linux 全包结果。
