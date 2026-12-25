@@ -62,15 +62,38 @@ end
     return local
 
 
+def verify_example_inputs(root, lesson, recorded):
+    """Match every local helper, including imports through other packages."""
+    from xrt_example_guide import local_imports, walk_sources
+
+    expected = set(walk_sources(lesson.resolve(), lambda path: local_imports(path, root)))
+    found = set()
+    for path in recorded:
+        if path.suffix.lower() != ".xl":
+            continue
+        if not path.is_relative_to(root):
+            raise ValueError(f"unexpected external xlang source {path}")
+        parts = path.relative_to(root).parts
+        if len(parts) >= 3 and parts[1] == "examples":
+            found.add(path)
+    if found != expected:
+        raise ValueError(f"unexpected example sources for {lesson}: {sorted(found ^ expected)}")
+    for path in expected:
+        if recorded[path] != digest(path):
+            raise ValueError(f"example source changed after compilation: {path}")
+
+
 def verified_build(work, package, lesson, static):
     """Bind a successful compilation to its installed inputs and actual executable."""
     inputs = member(work, "inputs.json")
     image = member(work, "example.exe" if os.name == "nt" else "example")
     proof = json.loads(inputs.read_bytes())
     recorded = {Path(f["path"]).resolve(): f.get("sha256", "").lower() for f in proof["files"]}
-    if (not proof["complete"] or proof.get("XLANG_PACKAGE_PATH")
-            or any(recorded.get(p.resolve()) != digest(p) for p in (lesson, package / "xlang.package.json"))):
+    manifest = package / "xlang.package.json"
+    if (not proof["complete"] or proof.get("XLANG_PACKAGE_PATH") or len(recorded) != len(proof["files"])
+            or recorded.get(manifest.resolve()) != digest(manifest)):
         raise ValueError("expected the installed package and example")
+    verify_example_inputs(package.parent.resolve(), lesson, recorded)
     result = dict(inputSha256=digest(inputs), imageSha256=digest(image))
     artifact = proof["artifact"]
     if (Path(artifact["path"]).resolve() != image.resolve()

@@ -1,0 +1,62 @@
+{
+  "scope": "Windows x64. Compare each archived example download with the actual compiler input report, including recursive imports across extension packages. Reuse earlier builds only for this source comparison. The separate XWS-Group run and checkpoint replay use the updated validation tool.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {
+    "tools/xrt_example_guide.py": "6665961d9b6d74c64d7b663c1ee04354be07df0c18d2eacb642ce474d6db44e8",
+    "tools/check_xrt_sample_runs.py": "640d4a66dcf2b6762e24728c6d0a2299db82999cbbdc9118524c220206ef16b0",
+    "tools/test_check_xrt_sample_runs.py": "8e18e6062ddc978d44227600154facedb622a3f85839c5ceac9b104a51729e8a"
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "sources385/tests3.err": "157dcb8cfbdc7908ac0a911200e06666ad199b484c35d81b738d7852709ecab4",
+    "sources385/audit2.py": "e04c5246668a03c1cd1ab0d648385e2397223afd230056c1eb5535ca432dc812",
+    "sources385/audit2.log": "eb82325a6c878051d97b6d959d1e0de6dedafbd13063ea1274076d6895749ff6",
+    "sources385/group1.log": "4748de06a7c532de92222e6b2cb8afae6927cb11f729a36b8fd7463ad71ce117",
+    "sources385/group2.log": "a7741a3447c3132e2bc879c982ec5a71e85d0886f23fb9e94c47107a20224463",
+    "sources385/audit2/audit.json": "dc1b9ef1caef81d42d45f7c79abaf1f3bb85f2788ae37f3fa4ec77c02244ac6f",
+    "query375/remaining1/report.json": "a7a77f32ec03f8493016c7b320259a2a3f3c0d8838a9a8ccd5076bb103bfc10c",
+    "query375/kit2/xhttp/report.json": "2d7545433d6bdf92a1dec23ee35aea357bda4fe5045495fc7452337a96f625da",
+    "watch380/kit3/websockets/report.json": "a10b5796b5952508e59e62d4a4f174e4e18feed09e34ebde2cc1275c56127ada",
+    "watch380/kit3/checked/report.json": "2564e7fc6ed27eaf039672c025385f0e2f202ccca976f9e0f70140b9d035fb58",
+    "sources385/group1/report.json": "3707a8e238fa4e7a02637aad14aaec5bce5ec2d56491b5c9f716979dab075822",
+    "sources385/group2/report.json": "ed2098c7dccf8226b4251375f50fed717f2d6921ff6395b62b9079ccbe9617ef"
+  },
+  "offlineSha256": "a6bfeab43bd65370e18d877fedb516f401bad8313dbd261b6d32db631141d503",
+  "sourceFilesPerArchive": {
+    "1": 761,
+    "2": 77,
+    "3": 18
+  },
+  "inputReports": {
+    "query375/remaining1": 728,
+    "query375/kit2/xhttp": 92,
+    "watch380/kit3/websockets": 36
+  },
+  "programs": 856,
+  "multiFile": 95,
+  "crossPackage": 21,
+  "indirectImports": [
+    "xhttp-server/examples/serve_shared_site.xl",
+    "xllm-session/examples/offline_tools.xl",
+    "xws-group/examples/binary_partial.xl",
+    "xws-group/examples/broadcast_immutable.xl",
+    "xws-group/examples/broadcast_over_loopback.xl",
+    "xws-group/examples/cancel_wait.xl",
+    "xws-group/examples/inspect_results.xl",
+    "xws-group/examples/member_snapshot.xl"
+  ],
+  "indirectAcrossPackages": [
+    "xws-group/examples/binary_partial.xl",
+    "xws-group/examples/broadcast_immutable.xl",
+    "xws-group/examples/broadcast_over_loopback.xl",
+    "xws-group/examples/cancel_wait.xl",
+    "xws-group/examples/inspect_results.xl",
+    "xws-group/examples/member_snapshot.xl"
+  ],
+  "xwsGroup": {
+    "jit": 8,
+    "standalone": 8,
+    "verifiedReuse": 8
+  },
+  "unitTests": 62
+}

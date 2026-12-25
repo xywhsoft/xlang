@@ -57,6 +57,16 @@ def source_link(key):
     return f"[`{title}`](../../extlibs/{key})"
 
 
+def local_imports(path, root):
+    """Resolve direct imports within this installation's example directories."""
+    for filename in IMPORT.findall(path.read_text(encoding="utf-8-sig")):
+        target = (path.parent / filename).resolve()
+        parts = target.relative_to(root).parts
+        if len(parts) < 3 or parts[1] != "examples" or not target.is_file():
+            raise ValueError(f"{path.name} imports missing example source {filename}")
+        yield target
+
+
 def examples_by_package(root, products):
     """Check all local source references, including helpers in other packages."""
     files = {}
@@ -67,25 +77,29 @@ def examples_by_package(root, products):
         files.update((p.relative_to(root).as_posix(), p) for p in paths)
     includes = defaultdict(list)
     for key, path in files.items():
-        for filename in IMPORT.findall(path.read_text(encoding="utf-8-sig")):
-            target = (path.parent / filename).resolve().relative_to(root).as_posix()
+        for source in local_imports(path, root):
+            target = source.relative_to(root).as_posix()
             if target not in files:
-                raise ValueError(f"{key} imports missing example source {filename}")
+                raise ValueError(f"{key} imports missing example source {target}")
             if target not in includes[key]:
                 includes[key].append(target)
     return files, includes
 
 
-def example_sources(entry, includes):
+def walk_sources(entry, imports):
     """List the entry first, then its local imports in breadth-first order."""
     sources = [entry]
     seen = {entry}
     for key in sources:
-        for target in includes.get(key, ()):
+        for target in imports(key):
             if target not in seen:
                 seen.add(target)
                 sources.append(target)
     return sources
+
+
+def example_sources(entry, includes):
+    return walk_sources(entry, lambda key: includes.get(key, ()))
 
 
 def example_layout(root, products):

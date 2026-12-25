@@ -239,6 +239,75 @@ class SampleRunTests(unittest.TestCase):
             self.record_build(args[args.index("--input-report") + 1], args[-1], files)
         return subprocess.CompletedProcess(args, 0, CASES["xwork"][1].encode(), b"")
 
+    def test_build_requires_the_exact_local_import_graph(self):
+        from check_xrt_sample_runs import verified_build
+
+        # An entry imports a local helper which in turn needs another package.
+        helper = self.lesson.with_name("members.xl")
+        peer = self.work.parent / "xws-client/examples/peer.xl"
+        peer.parent.mkdir(parents=True)
+        peer.write_bytes(b"// shared peer")
+        helper.write_bytes(b'from "../../xws-client/examples/peer.xl" import Peer')
+        self.lesson.write_bytes(b'import "members.xl" as members')
+        spare = helper.with_name("spare.xl")
+        spare.write_bytes(b"// spare")
+        foreign = self.stage / "peer.xl"
+        foreign.write_bytes(peer.read_bytes())
+        src = self.work / "src/entry.xl"
+        src.parent.mkdir()
+        src.write_bytes(b"// package source")
+        self.out.mkdir()
+        inputs = self.out / "inputs.json"
+        image = self.out / ("example.exe" if os.name == "nt" else "example")
+
+        def check(*paths):
+            self.record_build(inputs, image, [dict(path=str(p), sha256=digest(p)) for p in paths])
+            return verified_build(self.out, self.work, self.lesson, None)
+
+        required = [self.manifest, self.lesson, src, helper]
+        self.assertEqual(check(*required, peer)["imageSha256"], digest(image))
+        peer.write_bytes(b"// changed")
+        with self.assertRaisesRegex(ValueError, "changed after compilation"):
+            verified_build(self.out, self.work, self.lesson, None)
+        for extra in [[], [foreign], [peer, foreign], [peer, spare], [peer, peer]]:
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                check(*required, *extra)
+        peer.unlink()
+        with self.assertRaisesRegex(ValueError, "imports missing example source"):
+            check(*required)
+
+    def test_resume_rejects_missing_helper_even_if_report_hash_matches(self):
+        helper = self.lesson.with_name("helper.xl")
+        helper.write_bytes(b"// local source")
+        self.lesson.write_bytes(b'import "helper.xl" as helper')
+        self.checks["examples"][self.lesson.relative_to(self.runtime).as_posix()]["sha256"] = digest(self.lesson)
+        self.staged_kit()
+
+        def build(args, **kwargs):
+            result = self.sample_command(args, **kwargs)
+            if "build" in args:
+                path = args[args.index("--input-report") + 1]
+                data = json.loads(path.read_bytes())
+                data["files"].append(dict(path=str(helper), sha256=digest(helper)))
+                path.write_text(json.dumps(data))
+            return result
+
+        with patch("check_xrt_sample_runs.subprocess.run", side_effect=build) as proc:
+            self.assertTrue(run_samples(self.stage, self.out, 1, packages=["xwork"]))
+            inputs = self.out / "xwork/inputs.json"
+            saved = self.out / "xwork/passed.json"
+            data = json.loads(inputs.read_bytes())
+            data["files"].pop()
+            inputs.write_text(json.dumps(data))
+            state = json.loads(saved.read_bytes())
+            state["case"]["inputSha256"] = digest(inputs)
+            saved.write_text(json.dumps(state))
+            proc.reset_mock()
+            fresh = self.stage / "recheck"
+            self.assertTrue(run_samples(self.stage, fresh, 1, packages=["xwork"], resume_from=[self.out]))
+            self.assertEqual(proc.call_count, 3)
+            self.assertEqual(json.loads((fresh / "report.json").read_bytes())["reused"], 0)
+
     def test_resume_after_interruption_without_a_final_report(self):
         self.staged_kit()
         with patch("check_xrt_sample_runs.subprocess.run", side_effect=self.sample_command):
