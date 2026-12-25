@@ -1,0 +1,135 @@
+{
+  "scope": "Linux x64 QEMU TCG. First five complete groups of the 853-program kit, plus combined 25-package run with checked build inputs. Guest-verified hashes of inputs and executables, host replay of case outputs and group report hashes. The separate policy matrix uses an earlier xlang source fixture and toolchain and matches the two current provider images in each linkage.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {},
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-307/image.py": "7347073f5738be13a8a7e5feeba54f3b3024b2f16d0db81cf5cb668fae74597f",
+    "pass25e-307/image.log": "2a90b7bda9a39ecd142d51e107200249287fe3f7c7eec76e72bc17791b51dbf8",
+    "pass25e-307/boot.py": "4dd6bf3b3047aeba9c59a2d129ee9839d664a977174acd801d170cc49e43f2d4",
+    "pass25e-307/boot.log": "75e2e251ca3dbd13eabac4e53fd76087c07c64047b39d7cf3dcedd96f8f08f3e",
+    "pass25e-307/vm.log": "3af11dbd8c591254363ff4bb9737d2da29e647d5a2d1a59db480b893f5c928ff",
+    "pass25e-307/qualify.py": "b3935443034fcaf53e76967eb72f0eb8824796a567d71beb68a442ff937fc18a",
+    "linux371/review/stage.json": "cdaf546fb146686afa2e1472868b3b9de798d72d21c7f25c6be5a92bc5f7f891",
+    "linux371/review/combined.json": "0a7a28729d93cbf13b198967128ec0851bb4228d13264760d2e4c30e7b7d03e5",
+    "linux371/combined-and-first-five.log": "0c7c13d148dc8ad1e041671e822c51fccdaa83a7421643cee54417319b2ed8ab",
+    "linux371/watch-review.py": "9a4961abcf5c3c6e4e896439be0d04801d3fe30ca2654845a3f071930822d287",
+    "linux371/through-checks.log": "3af0230ef4dbf24c4fff54a5b6471680060bafb36d38dfeee6f6f4c17575d6b6",
+    "linux371/validate-checks.py": "e5b7b198a45c0e9b0b0992d8b41c3f2fa30d5dd281d5fcf94e85771ce8a9f126",
+    "query375/combined1/report.json": "625bf6f22877dceb20f00585fce2e228cfcf6797f18bec4817981ac19b4686be",
+    "watch380/kit3/checked/report.json": "2564e7fc6ed27eaf039672c025385f0e2f202ccca976f9e0f70140b9d035fb58",
+    "linux371/review/xacme.json": "94b2ca0a0f86dceb633ca246c6d5d8a34823ec078c7b6d5fb54816e57fd8f3be",
+    "linux371/review/xcron.json": "e4218141be26f04e2cd805c2a10f7529510c906a850089ee8b49b03d5a70157e",
+    "linux371/review/xhttp.json": "655c9ff2699e8c93f824828aec924bf8f6e5dd06f70ce001e3d172b17657bba2",
+    "linux371/review/xhttp-client.json": "cbd5c8945b46e85db5bbf460f645f6535c384a2e329c1dcdfde2c133a1721041",
+    "linux371/review/xhttp-policy.json": "8babd617ebaf61b5aab09cd271d36c70a485e960cb2fac06a1a51b0e7d42f588"
+  },
+  "toolchain": {
+    "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+    "libxlc.so": "38824a602463b8607596cc0a204c5d289410badb47b552577bd259e38d9394b5",
+    "libxl.so": "5fa103e3a9c88067c84c9bec85c1717c64f113876f8d7e285a15972756639a83",
+    "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "kitSha256": "09e083dcd77ae4954d1439199e0429806b39617c9ffe3d0ea19efb40248c1ebf",
+  "combined": {
+    "sourceSha256": "f94af9c2c4800c0e5f7434238061bfac06ff34917c26243ffb1b3fe5194c23f0",
+    "inputsSha256": "146ef59ed98d8ce56ee6540836623257101b7bb1452b36a81a6d0898b351a2ca",
+    "imageSha256": "21ae8fe6adbb6ad637e89480451731bab29e96d41e6da1b91eb0f0ca0e49ce29",
+    "files": 990,
+    "packages": [
+      "xacme",
+      "xcron",
+      "xhttp",
+      "xhttp-client",
+      "xhttp-policy",
+      "xhttp-server",
+      "ximap",
+      "xjwt",
+      "xllm",
+      "xllm-session",
+      "xmail",
+      "xmqtt",
+      "xoauth2",
+      "xpop3",
+      "xredis",
+      "xrpc",
+      "xrudp",
+      "xsmtp",
+      "xssh",
+      "xtp",
+      "xwork",
+      "xws",
+      "xws-client",
+      "xws-group",
+      "xws-server"
+    ]
+  },
+  "jit": 155,
+  "standalone": 155,
+  "programs": {
+    "xacme": 8,
+    "xcron": 12,
+    "xhttp": 91,
+    "xhttp-client": 19,
+    "xhttp-policy": 25
+  },
+  "policy": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "e87cca05af05385c29015b101d7f3a8231692b1932350ab1ded37dc916abc872",
+      "libxl.so": "75eb031f39195395c5315a00dad2d8fea5212d926ff9b70897a0937e3a008785"
+    },
+    "originSha256": "696f9b497bfaa03670a2b2b2c8af79b072c2c31b93def5537156122e61a1d836",
+    "verifiedSourceRevision": "840188b6c902a57e87bcbe1ec18f916aab850adc",
+    "sourceSha256": {
+      "lib/bindings/xhttp-policy/examples/cookie_snapshot.xl": "b56cbf23f25b5ffbbab13ba7fd91a2df3f156ada8219b096793047b171bad6e9",
+      "lib/bindings/xhttp-policy/examples/cookie_buffer.xl": "d366f87599c8f523c76a5a624bf64253f66d4fb0e618ee444ec414a4d633a06f",
+      "lib/bindings/xhttp-policy/examples/cache_parts.xl": "dda562bded64f9ee9810c378aa30c264d8e5860ea18dd744a6fb496fb57bafba",
+      "lib/bindings/xhttp-policy/examples/cache_remove.xl": "ee6ac8ff76c1ddb3f743d720559d5e2f34c5e33c3e4a6341743d027fbb25d9dc",
+      "lib/bindings/xhttp-policy/examples/cache_preconditions.xl": "7b3ef6f997f939bdd567424696432e38a602e753bd61c8d4f27f93977f6b6aff",
+      "lib/bindings/xhttp-policy/examples/cache_head_update.xl": "9141db868ff81aa296372c73e3d9eafe959555cba9ccaff8ff34ebc3461937b1",
+      "lib/bindings/xhttp-policy/examples/find_uncached_bytes.xl": "edb40a3a6208ea785f31e2c6aac19a818100db2fb4520ee10ef03f9470b05b6f",
+      "lib/bindings/xhttp-policy/README.md": "68e72cca96badcb4909516466babbf88ff611180261141ae357ffa728df68829",
+      "tools/check_xhttp_policy.py": "b7d8d435791c26fb6843597dafda90b2688fbca4cb07b7a4704e376871c34069",
+      "dev/extlibs/portable.lock.json": "8169947d92da23515f4613a8b6e416b1a7caa12ea915329fa247a70c7471e3e1"
+    },
+    "jit": 48,
+    "standalone": 48,
+    "providers": {
+      "xhttp": {
+        "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+        "static": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+      },
+      "xhttp-policy": {
+        "dynamic": "d1a3503ac8d988384aa9085c8b85f4e0be3e0b680fc3c3cc6736dd58528d8fc1",
+        "static": "5df9e5560258f5e4a54f41027978cb604262c12dbef2d0a0583b6a19a26410a1"
+      }
+    },
+    "programs": [
+      "cache_head_update",
+      "cache_parts",
+      "cache_preconditions",
+      "cache_range_contract",
+      "cache_remove",
+      "cache_store_contract",
+      "cache_validate_contract",
+      "cookie_buffer",
+      "cookie_jar_contract",
+      "cookie_snapshot",
+      "find_uncached_bytes",
+      "public_suffix_contract"
+    ],
+    "shared": {
+      "static": "1fdf516d485b93c0a59207bf228d5d8cbe455a6f3b1e5dbf672728451010622b",
+      "dynamic": "ac3223b393baefe3d35557d743c7d1942bc877768346daf1d0e24d769624cc63"
+    },
+    "sharedTest": "public_suffix_contract",
+    "toolchainDifferences": [
+      "libxlc.so",
+      "libxl.so"
+    ],
+    "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b"
+  }
+}
