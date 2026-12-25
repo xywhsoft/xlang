@@ -39,6 +39,10 @@ pre.code{background:#122d39;color:#eef7f8;padding:17px 18px}
 .path{font:13px/1.6 Consolas,monospace;color:#4a6570;overflow-wrap:anywhere;margin-bottom:16px}
 footer{padding:9px 0 15px;justify-content:space-between}
 #notice{color:var(--teal)}
+.download{display:inline-block;color:white;background:var(--teal);border-radius:7px;padding:8px 13px;text-decoration:none;font-weight:600}
+.download:hover{background:#064b47}.download+.path{margin-top:9px}
+details{margin-bottom:18px}summary{color:var(--teal);cursor:pointer;font-weight:600}
+details .bar{margin-top:12px}details h2{font:13px/1.6 Consolas,monospace;overflow-wrap:anywhere}
 @media(max-width:820px){
 .layout{display:block}header{padding-block:13px;gap:8px}#totals{width:100%;margin:0}
 nav{gap:8px}input{flex-basis:100%;order:-1}select{min-width:0;flex:1}
@@ -79,6 +83,7 @@ const examples=data.examples.map(([pkg,path,order,description,output,source])=>(
  note:output===null?'辅助源码':order?'入门 '+order:'范例',
  terms:[pkg,path,description,source].join(' ').toLowerCase()
 })).sort((a,b)=>(a.order||9)-(b.order||9)||a.pkg.localeCompare(b.pkg)||a.path.localeCompare(b.path));
+const sourceText=new Map(examples.map(item=>[item.path,item.source]));
 const symbols=data.symbols.map(([pkg,title,kind,signature,path,line])=>({
  pkg,title,kind,signature,path,line,note:types[kind]||kind,
  terms:[title,signature,types[kind]].join(' ').toLowerCase()
@@ -114,6 +119,24 @@ function show(item){
   if(item.output!==null){
    code('在配套 SDK 根目录运行',(data.platform==='win_x64'?'.\\xl.exe run ':'./xl run ')+item.path);
    code('预期输出',item.output);
+   const [sources,archive]=data.bundles[item.path];
+   const download=node('a','下载源码 ZIP · '+sources.length+' 个文件','download');
+   download.download=sources[0].replace('/examples/','-').replaceAll('/','-').replace(/\.xl$/,'.zip');
+   download.href='data:application/zip;base64,'+archive;
+   box.append(download);
+   const hint=node('p','解压后保留文件夹结构，使用配套 SDK 运行 '+sources[0]+'。','path');
+   box.append(hint);
+   if(sources.length>1){
+    const details=node('details','');
+    details.append(node('summary','查看配套源码（'+(sources.length-1)+'）'));
+    for(const key of sources.slice(1)){
+     const pre=node('pre',sourceText.get('extlibs/'+key),'code');
+     const bar=node('div','','bar');
+     bar.append(node('h2',key),copyButton(pre.textContent,pre));
+     details.append(bar,pre);
+    }
+    box.append(details);
+   }
   }else box.append(node('p','此文件供其他范例导入，不能单独运行。'));
   code('源码',item.source,'code');
  }

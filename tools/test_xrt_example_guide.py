@@ -149,6 +149,20 @@ class GuideTests(unittest.TestCase):
             self.assertTrue(results["combinedImports"]["passed"])
             self.assertEqual(run.call_count, 4)
 
+    def test_nested_imports_link_all_sources_once(self):
+        root = "xb/examples/run.xl"
+        nested = "xa/examples/run.xl"
+        (self.extlibs / self.helper).write_text('import "./run.xl" as shared\n', encoding="utf-8-sig")
+        self.source.write_text('from "../../xa/examples/part.xl" import value\n'
+                               'import "../../xa/examples/part.xl" as part\n')
+        guide.write_guides(self.examples, self.products)
+        page = (self.examples / "packages/xb.md").read_text(encoding="utf8")
+        self.assertEqual(page.count("../../extlibs/" + self.helper), 1)
+        self.assertEqual(page.count("../../extlibs/" + nested), 1)
+        edges = {root: [self.helper, self.helper], self.helper: [root, nested], nested: [nested]}
+        self.assertEqual(guide.example_sources(root, edges), [root, self.helper, nested])
+        self.assertEqual(guide.example_sources(root, {}), [root])
+
     def test_unresolved_relative_import(self):
         self.source.write_text('import "./unknown.xl" as other')
         with self.assertRaisesRegex(ValueError, "missing example"):

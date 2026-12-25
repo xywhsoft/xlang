@@ -1,11 +1,14 @@
 """The offline reference must bind declarations to the same SDK as its examples."""
 
+from base64 import b64decode
+from io import BytesIO
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from zipfile import ZipFile
 
-from xrt_example_browser import declarations, digest, render
+from xrt_example_browser import declarations, digest, render, source_archive
 
 
 class BrowserTests(unittest.TestCase):
@@ -56,6 +59,27 @@ class BrowserTests(unittest.TestCase):
         self.meta["inputs"] = {"release/win_x64/extlibs/../src/main.xl": digest(self.source)}
         with self.assertRaisesRegex(ValueError, "invalid package path"):
             self.check()
+
+    def test_download_preserves_paths_and_source_bytes(self):
+        files = {
+            "xb/examples/run.xl": b'\xef\xbb\xbffrom "../../xa/examples/part.xl" import value\r\n',
+            "xa/examples/part.xl": b'from "nested/helper.xl" import value\n',
+            "xa/examples/nested/helper.xl": 'println("示例")\n'.encode(),
+            "xb/examples/unused.xl": b"unused",
+        }
+        keys = list(files)[:3]
+        data = source_archive(keys, files)
+        self.assertEqual(data, source_archive(keys, files))
+        with ZipFile(BytesIO(b64decode(data, validate=True))) as archive:
+            self.assertEqual(archive.namelist(), keys)
+            for key in keys:
+                self.assertEqual(archive.read(key), files[key])
+
+    def test_download_rejects_non_example_paths(self):
+        for key in ("../xa/examples/run.xl", "xa/examples/../run.xl", "/xa/examples/run.xl",
+                    "xa/examples/a\\b.xl", "xa/examples/file.exe", "xa/src/run.xl"):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "archive path"):
+                source_archive([key], {key: b""})
 
     def test_embedded_markup_remains_data(self):
         payload = {"example": "</script><script>throw 1</script>\n中文 & \\u003c"}

@@ -67,13 +67,25 @@ def examples_by_package(root, products):
         files.update((p.relative_to(root).as_posix(), p) for p in paths)
     includes = defaultdict(list)
     for key, path in files.items():
-        for filename in IMPORT.findall(path.read_text(encoding="utf8")):
+        for filename in IMPORT.findall(path.read_text(encoding="utf-8-sig")):
             target = (path.parent / filename).resolve().relative_to(root).as_posix()
             if target not in files:
                 raise ValueError(f"{key} imports missing example source {filename}")
             if target not in includes[key]:
                 includes[key].append(target)
     return files, includes
+
+
+def example_sources(entry, includes):
+    """List the entry first, then its local imports in breadth-first order."""
+    sources = [entry]
+    seen = {entry}
+    for key in sources:
+        for target in includes.get(key, ()):
+            if target not in seen:
+                seen.add(target)
+                sources.append(target)
+    return sources
 
 
 def example_layout(root, products):
@@ -166,8 +178,9 @@ def write_guides(examples, products):
             if key in helpers:
                 continue
             line = "- " + source_link(key)
-            if includes[key]:
-                line += " · 配套源码 " + "、".join(map(source_link, includes[key]))
+            companions = example_sources(key, includes)[1:]
+            if companions:
+                line += " · 配套源码 " + "、".join(map(source_link, companions))
             lines.append(line)
         support = [key for key in sources if key in helpers]
         if support:

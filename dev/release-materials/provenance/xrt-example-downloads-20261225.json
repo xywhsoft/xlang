@@ -1,0 +1,75 @@
+{
+  "scope": "Windows x64 856-program checked kit. All individual offline source ZIPs compared with the checked sources. Multi-file examples checked in isolation, downloaded group sample run with JIT and standalone. No compiler or native library inside the source ZIPs.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {
+    "tools/xrt_example_guide.py": "5f1c91f127dd201b32789351b68e95e079a1ae96366500672715228b510d06f0",
+    "tools/xrt_example_browser.py": "745c5c9567c305708b098561d9a7d900a06d47e7e2d28e49acd19e9e456f6ab7",
+    "tools/xrt_example_browser.html": "7f896613f5c70795f1a304cdadb858d6cccd74f03777ab9552778fa9461615fe",
+    "tools/test_xrt_example_guide.py": "ec52d0c9927bf11e0fce3973cd6ae6011704a476cca087b05a776a16232d5eca",
+    "tools/test_xrt_example_browser.py": "9ad6bf30d961867d76995a46dbc012fa7271089579022bcd8aba745d49191bb2"
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "watch380/kit3/checked/report.json": "2564e7fc6ed27eaf039672c025385f0e2f202ccca976f9e0f70140b9d035fb58",
+    "watch380/kit3/kit/report.json": "e696bf547b01d8c946cf2d0f2443999b54bf02a36ee2e72d58481715ce92a792",
+    "lessons382/proof1/report.json": "a715419286351346ea04557383ed552bf4bb66504a3ae1e26aec3fe6be5d9326",
+    "lessons382/xrt25-856.html": "a6bfeab43bd65370e18d877fedb516f401bad8313dbd261b6d32db631141d503",
+    "lessons382/web1-group.zip": "caadf7dadf8612d6e06cd1322b2dc41a5d64698f73f005444f7a901530fe2dc6",
+    "lessons382/web1-group-1280.png": "4eb5f4a029c0dc4047187ed3b40fc3396be956f53f27bc78878171c649c55778",
+    "lessons382/web1-group-390.png": "38070022371ceac24edd05862f9b509c1bfae6abcc38e2b371ba16011a0dfdc1",
+    "lessons382/headless.cjs": "17bfb722e6541c9e2668911ce11d2f196016cc53d2e602f47dbb4db6ca51c097",
+    "lessons382/proof.py": "a48a5943a2a39b575eaf83717ad3843f67ebb99a3026d1aac9fbe33e005166fd",
+    "lessons382/proof1.log": "c79ccb8683d6a035a57b54a1bb4d9acdcaddbac35cb5bc46ff3ad905608ef11f",
+    "lessons382/tests2.err": "e6b0ae0220a0541b1b12664b026b524351a516c558ddadacc8287a24c7cb0bb5",
+    "lessons382/web1.log": "0d1a84fd082b624ffbdd125eddb2c6b41ed055b710aa5bd3728075ca05637ffc",
+    "lessons382/html2.log": "af740b5b0bf88397de2a9528f9fadfe87729d11a21b6a7b9f2f544e6943a63bf"
+  },
+  "stageKitSha256": "6368d9e37ea4e14340f0095e9abe3d3043693379c949d67b2b3db0fa5eb1ff39",
+  "toolchain": {
+    "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+    "xlc.dll": "e8e4b8aafa8375ee698d9affb475bc080b8ac54ffbf6caae40a03593cd3e74f5",
+    "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+    "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "html": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/lessons382/xrt25-856.html",
+  "bundles": 856,
+  "sourceFilesPerArchive": {
+    "1": 761,
+    "2": 77,
+    "3": 18
+  },
+  "indirectImports": [
+    "xhttp-server/examples/serve_shared_site.xl",
+    "xllm-session/examples/offline_tools.xl",
+    "xws-group/examples/binary_partial.xl",
+    "xws-group/examples/broadcast_immutable.xl",
+    "xws-group/examples/broadcast_over_loopback.xl",
+    "xws-group/examples/cancel_wait.xl",
+    "xws-group/examples/inspect_results.xl",
+    "xws-group/examples/member_snapshot.xl"
+  ],
+  "guideChanges": [
+    "xhttp-server",
+    "xllm-session",
+    "xws-group"
+  ],
+  "isolatedChecks": 95,
+  "downloaded": {
+    "paths": [
+      "xws-group/examples/inspect_results.xl",
+      "xws-group/examples/loopback_members.xl",
+      "xws-client/examples/loopback_peer.xl"
+    ],
+    "image": "c083dd930d9d80d3f236e61c400c9a45d7b28dcc5be6e4eb4ebb25bc501c79e9",
+    "inputs": "cee5829425c1c04e60270a5760352a64115257bcf2b0fffaecb11c91582ea2df",
+    "output": "1 1\n2 0"
+  },
+  "offlineViewports": [
+    1280,
+    820,
+    390,
+    340
+  ]
+}
