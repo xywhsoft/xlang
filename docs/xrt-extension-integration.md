@@ -5734,3 +5734,16 @@ Linux x64 虚拟机中的 853 个程序版已通过 25 包同时导入的检查�
 [试用版宿主](#2026-12-25-windows-x64-试用-856-个范例)通过 39 个运行时符号和 24 个原生 SDK 检查。25 包联合导入通过 JIT 和独立运行，55 节迁移课程全部通过，无跳过。逐项复核四组 MQTT 和 Redis 的 xlang 与 C 输出、六个 HTTP 应用和四个 C 程序。
 
 原安装仍缺少 `xl6ForeignNetDeferViewsV1`、`xl6NetRefFromBytesV1`，24 个原生 SDK 与候选不匹配。保留包 `xge_shape_ex` 要求 `_xge_native` ABI 1，现有依赖提供 ABI 2。继续使用独立的试用目录，未切换正式运行目录。[隔离迁移记录](../dev/release-materials/provenance/xrt-upgrade-856-20261225.json)。
+
+## 2026-12-25 Linux 静态文件任务池与 C 对照
+
+XHTTP-Server 的三个范例和四个契约程序覆盖共享任务池、文件打开、范围响应、排队取消、站点关闭和文件失败回滚。源码、自动选择、静态和动态四种方式共通过 28 次 JIT 和 28 次独立运行。静态与动态两种共享模块各调用两次，确认卸载。逐项核对 [Windows 原记录](../dev/release-materials/provenance/xrt-http-static-pool-20261222.json)的源码、输出和原生库名称。
+
+下表是每轮热调用的 XRT 分配次数中位数，顺序为手写 C、xlang。静态与动态方式结果相同。Linux 每组 5 对进程，每进程热测 16 轮。Windows 每组 9 对进程，每进程热测 48 轮。
+
+| 操作 | Windows | Linux | xlang 额外分配 |
+| --- | --- | --- | --- |
+| 任务池打开文件 | 12 / 17 | 11 / 16 | 5 |
+| 任务池生成 206 响应 | 34 / 38 | 33 / 37 | 4 |
+
+Linux 使用 QEMU 软件模拟，不直接比较两台宿主的耗时。本次专项对应 XRT `e6823b6d`。XHTTP 和 XHTTP-Server 的静态库、动态库均与 Linux 853 个程序版一致，编译器库和运行库不同。结果单列，未计入新版逐例运行。[分组数据和工具链摘要](../dev/release-materials/provenance/xrt-linux-pooled-20261225.json)。
