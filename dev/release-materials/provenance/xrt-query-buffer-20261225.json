@@ -1,0 +1,778 @@
+{
+  "scope": "Windows x64, XHTTP decoded query bytes into a caller-owned buffer. All four modes. Each benchmark process executes one initial and 128 warm operations, each over four fields. The buffer pairs include checking the copied bytes and flags. The output buffer is allocated before measurement. The existing object and string results have independent lifetimes.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {
+    "lib/bindings/xhttp/src/query_params.xl": "adbce1b338e17b4b16d0f319fa6b1c445373c8d8c300fb4177166570418c4821",
+    "lib/bindings/xhttp/include/xlang_xhttp_query_params.h": "8544f837410c19fe4652b8b4ce669281d9d2d95e07fcf37f2928241b3b3eb373",
+    "lib/bindings/xhttp/test/query_snapshot_contract.xl": "3a8e661beae709bc19d0a608cb31c150c3c6dc54ac0ac489edc65fae55e93512",
+    "lib/bindings/xhttp/test/url_allocation_failures.xl": "fd0d70095a1b6d9ad6988ab68629ca7daa31e5b6985a61820a5c321d33967e98",
+    "lib/bindings/xhttp/examples/query_buffer.xl": "a9c0d62894207c53d58bdf63a2421ab81592e6b3ecd3dc1aae18ebe472953a97",
+    "lib/bindings/xhttp/bench/query.xl": "48344230a218146c0d3bd1c98c8f6a0a1382865362c292f9b8a734243c887c3f",
+    "lib/bindings/xhttp/bench/query_reference.c": "cd25ccd06b5c665cf84bf683f0ff82fce1a9eb7bebfc802e61609cef1c512597",
+    "lib/bindings/xhttp/bench/query_reference.h": "e0974b033dca8c57d27c1441bab5bb89a306b4a0c27ff3da0b0c974dc9f4cd50",
+    "lib/bindings/xhttp/README.md": "cf7b122aba27e66685c9bcc4ca71026cda7397400819680e137f81e13a89fe5a",
+    "tools/check_xhttp_query_bench.py": "28cff6dadc557b87d02b9df29fcea8332e93d9c4f79ef3d187968323ebefa85d",
+    "tools/check_xrt_bench.py": "cf8abd2acfd5c83a86a4f0e5b008970f87ea8bb5c7594af63a51e215ce6df6cb",
+    "tools/check_xhttp_url.py": "bbd3a0cf97f0c25351d436baf78df3055181ab25bf064b5dd339ca59eee864d1",
+    "dev/extlibs/portable.lock.json": "b04729ddd6491d137d3d848318c94f8e526608a1460d955e0e6d28d45863872d"
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "fields411/build2.log": "9f87230f01fa511c62b729ac319847c0f291648e14f10d25b0ce2028cc80dfd0",
+    "fields411/plain1.log": "e968b93e7b90e16bb3a17cfa22af5f59234afd1f3df5a4a5d0430782e2e5ddec",
+    "fields411/bench1.log": "39e3714f950b687ab2f6f3ce95cd5c9daa8d52ed6e1c26fd5c1f8300099ff83e",
+    "fields411/shared1.log": "b45ab39248b9211b4b8fe84731bad6592844727ef48899d98c97fcb868224b91",
+    "fields411/matrix.py": "8d0d8da564ceb6d214786bfb150512b141152b6849790d1be2d154b7f7dec37a",
+    "fields411/bench.py": "378d80daa0ec30d0aa59631e5d6413d3ec2ac82d7bb373fbaa7d9b063a80c056",
+    "fields411/candidate/tools/stage_xhttp_native.py": "fe7eb3e8c8fdb89d62452a16b7cc2976340a09b78898756733ceca8781a8055e",
+    "fields411/candidate/tools/check_xhttp_client.py": "7e29d03265336a57a70f4d7d971e68c3a104f2f5dd0bc2db315b9c86a5e72905",
+    "fields411/candidate/tools/check_xhttp_server_bench.py": "51584ae175f6f30d8abc9dd658f385eb55023760c76d69e07420343292bdd47d",
+    "fields411/candidate/tools/check_xrt_shared_consumer.py": "b4038f3eb127e85355e815d395f4dfde502965025e1fb850916740a7628ec3ad",
+    "fields411/units1.err": "98632e55dbeef99ba0017689672dd08852a2bb4f42f2108fbfdaec94d12e296d",
+    "fields411/pack1/kit/report.json": "f673e427a3d925fd49d1e020141812e2c485e5f2070bda561f7c926a7bb9face",
+    "index391/pack2/kit/report.json": "0b6363a3faebd8431090ef882143ba6874294ee2aa7bc375d9ee26d709f055bc",
+    "fields411/build2/build.json": "2f11b9da9cdeb2736720c312fed5e585fb253521542031f205f2f6073974f288",
+    "fields411/shared1/report.json": "2f5e9a0f6f62ad84c3c21c0b4f944df5a2cae014b2572473d5ef0534b6552e42",
+    "fields411/bench1/static/query-bench.exe": "cd3f833b2c7c2533911b16108a34cee18b7441e2212bd64c95030a9f85b00bed",
+    "fields411/bench1/static/direct/report.json": "a0e9a6d436149aece8b348aeb3d902c79eb8880145de49ff054a181b5a6d585b",
+    "fields411/bench1/static/snapshot/report.json": "b5e9e30252c7fd4fd93ac3587c9c26421bc7e4ec7393aaf1c5191cf81b14c90b",
+    "fields411/bench1/static/match/report.json": "4020122168a1ccc8556b46e90820b443e2071a12086c736f349003407b137a22",
+    "fields411/bench1/static/flags_text/report.json": "fd711b6633b0df5ae52843e1e621e8b059eeeddcd4266ee53ff15b4020269292",
+    "fields411/bench1/static/flags/report.json": "8c19c229d58de09e921deef649492f7f7840f59b3cb9a47d6d95e68e62c2b33b",
+    "fields411/bench1/static/snapshot_cursor/report.json": "dec4fe0d007817576496bf12242c867804d56bcf4c840c5711a2ab6d13bde93c",
+    "fields411/bench1/static/snapshot_text/report.json": "3da5879b0cfd54fd28df53b3bc75860addf0be02b821bc1234fc316e0a3cbb2c",
+    "fields411/bench1/static/snapshot_match/report.json": "ba33e24a80fabfbf743bc260cc27feab503ed92da3f42e5d20307f6d98eff947",
+    "fields411/bench1/static/find_fields/report.json": "10357537b2a9a3c7b32573a33bb33c64d3829963b333d18dc82e826030da3c3e",
+    "fields411/bench1/static/find_index/report.json": "4dcf444285aec0c8ee7bfa8e41ab9f80d4474cea2c9df07fc469d627f3c27eeb",
+    "fields411/bench1/static/find_bytes/report.json": "715785aff714408c5017d36325908408eba94dc04985f92dc3f450842e77049a",
+    "fields411/bench1/static/buffer/report.json": "38e4cea262285ca2e76b2b99bd731be7985b399eda8f71e75714f1bd8d7c89dc",
+    "fields411/bench1/static/snapshot_buffer/report.json": "4f5dfed3917a643841c7857934e3980dc7062cbca2643bf5a4c0e7995dde336d",
+    "fields411/bench1/static/clone_buffer/report.json": "6e120e890312b21dd568b7f755599d273594cfe33c95df902ccc2d31e101b825",
+    "fields411/bench1/dynamic/query-bench.exe": "c8b9f673fce1e0da8ee303f304970c4630392fc4b8aac278d64dbfab2afe0113",
+    "fields411/bench1/dynamic/direct/report.json": "e0fe1e23f7298b2b909f18fd653c807651f863eed68f205c3523f1109f445c75",
+    "fields411/bench1/dynamic/snapshot/report.json": "5a3c5cce4e026617ec36cf74f824fb4811a383b7e71d59bfbc7b2a8c8ba2c99d",
+    "fields411/bench1/dynamic/match/report.json": "874ef96e4480106efd72ea373f2cb149b9a1b0c7d45bf77e2831c32b2746e700",
+    "fields411/bench1/dynamic/flags_text/report.json": "1655ec801d5f874f43c78215868664b37d93b09e9cef11866e5a4b13a7e81771",
+    "fields411/bench1/dynamic/flags/report.json": "918c4db6e1a73c84b744cb32105d5edf3383d85da2606a099efa4745dfe6e557",
+    "fields411/bench1/dynamic/snapshot_cursor/report.json": "6fcc5ddad82cad8c6dea93f53c0a95937a2eadb40031934708076f019fd241b5",
+    "fields411/bench1/dynamic/snapshot_text/report.json": "ce483fe84dfb3d99b106b6c50a013467f4df7478d32319908a65b9b9806fa59a",
+    "fields411/bench1/dynamic/snapshot_match/report.json": "258803ad3029a07a61fc431676cdcc29f61be9fe38614bdeed0628cad2044b8b",
+    "fields411/bench1/dynamic/find_fields/report.json": "bae357e7dd99231b6368a906aafc117ddd15135567c46ba7453ca0a31a4f1ea6",
+    "fields411/bench1/dynamic/find_index/report.json": "153ac93a5cf06d17be442254e58c19196d8c2e264c853cd2d325bcdbeb4477a8",
+    "fields411/bench1/dynamic/find_bytes/report.json": "4c87989a08d1435e939815eb3d6430c787c995f648c12ca2da6a5a45089ed5f6",
+    "fields411/bench1/dynamic/buffer/report.json": "a2a22ff166394cf2521b5cdc94b653e86d8a17ed86f2180e162d62b9dc9674bd",
+    "fields411/bench1/dynamic/snapshot_buffer/report.json": "151245656d439a97a4477fe7137eab19d8708ae7b4fe069b0929bac77486e485",
+    "fields411/bench1/dynamic/clone_buffer/report.json": "a855bcb61bdf125eafade50d0bc6211d1d19f1a302f95fc1f17464b5477a7725",
+    "fields411/plain1/plain/report.json": "9530f5f537dec57f399dd03e618d9393751fda932c7c787ee40a9f9eb3b5add4",
+    "fields411/matrix1.log": "99d2f7998003dc1dec9b59afd805703b6e51970a9699f3b1ed55a6f271dfe4c0",
+    "fields411/matrix1/clean/report.json": "2e37794a386572f7945590f45f7334feca82a469a32d9989fff5ff213441a14c"
+  },
+  "toolchain": {
+    "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+    "xlc.dll": "e8e4b8aafa8375ee698d9affb475bc080b8ac54ffbf6caae40a03593cd3e74f5",
+    "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+    "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6"
+  },
+  "unitTests": 41,
+  "programs": {
+    "query_snapshot_contract": "xhttp query snapshot checks passed",
+    "query_params_contract": "xhttp query parameter checks passed",
+    "url_allocation_failures": "xhttp allocation failure checks passed",
+    "query_buffer": "value 4 2\nflag 4\nvalue 5 0\nvalue 4 3\nsaved 0 255",
+    "query_fields": "compact\nreverse\nformat=[]",
+    "query_snapshot": "fruit=apple\nflag\ntag=\nfruit=pear",
+    "query_mixed_fields": "hot tea\ndata bytes 2\npreview false",
+    "match_query_fields": "true false true\ntrue true",
+    "repeated_query_params": "hot pot\ntag=tea&tag=hot+pot&flag&empty=&page=2"
+  },
+  "jit": 36,
+  "standalone": 36,
+  "sharedCalls": 4,
+  "unloads": 2,
+  "providers": {
+    "static": "80636e337c6c7eee51583b31efa43a2c412f11b816a352c6f484d940cf464158",
+    "dynamic": "43bf2f9f88d4d31067ce1f8b648d40d338d684dec0e80c3ac05800d398a1a528"
+  },
+  "benchmarks": {
+    "pairs": 7,
+    "warm": 128,
+    "processes": 392,
+    "units": "C then xlang, median microseconds, XRT allocations and reallocations per iteration",
+    "coldResults": {
+      "static/direct": [
+        [
+          27.400005,
+          0.0,
+          0.0
+        ],
+        [
+          57.500001,
+          21.0,
+          0.0
+        ]
+      ],
+      "static/snapshot": [
+        [
+          32.399999,
+          3.0,
+          0.0
+        ],
+        [
+          309.100004,
+          123.0,
+          0.0
+        ]
+      ],
+      "static/match": [
+        [
+          28.900002,
+          0.0,
+          0.0
+        ],
+        [
+          10.199998,
+          0.0,
+          0.0
+        ]
+      ],
+      "static/flags_text": [
+        [
+          25.199995,
+          0.0,
+          0.0
+        ],
+        [
+          39.400002,
+          7.0,
+          0.0
+        ]
+      ],
+      "static/flags": [
+        [
+          24.199995,
+          0.0,
+          0.0
+        ],
+        [
+          8.700001,
+          0.0,
+          0.0
+        ]
+      ],
+      "static/snapshot_cursor": [
+        [
+          29.100003,
+          3.0,
+          0.0
+        ],
+        [
+          167.600003,
+          42.0,
+          0.0
+        ]
+      ],
+      "static/snapshot_text": [
+        [
+          30.700001,
+          3.0,
+          0.0
+        ],
+        [
+          82.2,
+          26.0,
+          0.0
+        ]
+      ],
+      "static/snapshot_match": [
+        [
+          29.700001,
+          3.0,
+          0.0
+        ],
+        [
+          34.100005,
+          5.0,
+          0.0
+        ]
+      ],
+      "static/find_fields": [
+        [
+          29.799994,
+          0.0,
+          0.0
+        ],
+        [
+          21.600004,
+          4.0,
+          0.0
+        ]
+      ],
+      "static/find_index": [
+        [
+          27.7,
+          0.0,
+          0.0
+        ],
+        [
+          13.299999,
+          0.0,
+          0.0
+        ]
+      ],
+      "static/find_bytes": [
+        [
+          29.6,
+          0.0,
+          0.0
+        ],
+        [
+          12.899996,
+          0.0,
+          0.0
+        ]
+      ],
+      "static/buffer": [
+        [
+          29.199997,
+          0.0,
+          0.0
+        ],
+        [
+          55.800003,
+          0.0,
+          0.0
+        ]
+      ],
+      "static/snapshot_buffer": [
+        [
+          36.599995,
+          3.0,
+          0.0
+        ],
+        [
+          128.0,
+          21.0,
+          0.0
+        ]
+      ],
+      "static/clone_buffer": [
+        [
+          31.399999,
+          3.0,
+          0.0
+        ],
+        [
+          76.4,
+          5.0,
+          0.0
+        ]
+      ],
+      "dynamic/direct": [
+        [
+          30.900002,
+          0.0,
+          0.0
+        ],
+        [
+          61.499995,
+          21.0,
+          0.0
+        ]
+      ],
+      "dynamic/snapshot": [
+        [
+          37.100006,
+          3.0,
+          0.0
+        ],
+        [
+          336.799996,
+          123.0,
+          0.0
+        ]
+      ],
+      "dynamic/match": [
+        [
+          32.000004,
+          0.0,
+          0.0
+        ],
+        [
+          13.800003,
+          0.0,
+          0.0
+        ]
+      ],
+      "dynamic/flags_text": [
+        [
+          28.300004,
+          0.0,
+          0.0
+        ],
+        [
+          42.0,
+          7.0,
+          0.0
+        ]
+      ],
+      "dynamic/flags": [
+        [
+          30.299998,
+          0.0,
+          0.0
+        ],
+        [
+          11.900003,
+          0.0,
+          0.0
+        ]
+      ],
+      "dynamic/snapshot_cursor": [
+        [
+          39.999999,
+          3.0,
+          0.0
+        ],
+        [
+          210.300001,
+          42.0,
+          0.0
+        ]
+      ],
+      "dynamic/snapshot_text": [
+        [
+          39.799997,
+          3.0,
+          0.0
+        ],
+        [
+          92.099996,
+          26.0,
+          0.0
+        ]
+      ],
+      "dynamic/snapshot_match": [
+        [
+          37.999998,
+          3.0,
+          0.0
+        ],
+        [
+          44.999993,
+          5.0,
+          0.0
+        ]
+      ],
+      "dynamic/find_fields": [
+        [
+          31.300006,
+          0.0,
+          0.0
+        ],
+        [
+          23.9,
+          4.0,
+          0.0
+        ]
+      ],
+      "dynamic/find_index": [
+        [
+          27.300004,
+          0.0,
+          0.0
+        ],
+        [
+          13.999997,
+          0.0,
+          0.0
+        ]
+      ],
+      "dynamic/find_bytes": [
+        [
+          27.399998,
+          0.0,
+          0.0
+        ],
+        [
+          13.600002,
+          0.0,
+          0.0
+        ]
+      ],
+      "dynamic/buffer": [
+        [
+          35.099998,
+          0.0,
+          0.0
+        ],
+        [
+          64.599997,
+          0.0,
+          0.0
+        ]
+      ],
+      "dynamic/snapshot_buffer": [
+        [
+          37.499995,
+          3.0,
+          0.0
+        ],
+        [
+          136.100003,
+          21.0,
+          0.0
+        ]
+      ],
+      "dynamic/clone_buffer": [
+        [
+          39.099999,
+          3.0,
+          0.0
+        ],
+        [
+          86.600005,
+          5.0,
+          0.0
+        ]
+      ]
+    },
+    "warmResults": {
+      "static/direct": [
+        [
+          0.271094,
+          0.0,
+          0.0
+        ],
+        [
+          22.710938,
+          21.0,
+          0.0
+        ]
+      ],
+      "static/snapshot": [
+        [
+          4.134375,
+          3.0,
+          0.0
+        ],
+        [
+          203.694531,
+          123.0,
+          0.0
+        ]
+      ],
+      "static/match": [
+        [
+          0.264844,
+          0.0,
+          0.0
+        ],
+        [
+          2.396094,
+          0.0,
+          0.0
+        ]
+      ],
+      "static/flags_text": [
+        [
+          0.054687,
+          0.0,
+          0.0
+        ],
+        [
+          12.977344,
+          7.0,
+          0.0
+        ]
+      ],
+      "static/flags": [
+        [
+          0.053125,
+          0.0,
+          0.0
+        ],
+        [
+          2.003906,
+          0.0,
+          0.0
+        ]
+      ],
+      "static/snapshot_cursor": [
+        [
+          4.157031,
+          3.0,
+          0.0
+        ],
+        [
+          83.875781,
+          42.0,
+          0.0
+        ]
+      ],
+      "static/snapshot_text": [
+        [
+          4.199219,
+          3.0,
+          0.0
+        ],
+        [
+          37.013281,
+          26.0,
+          0.0
+        ]
+      ],
+      "static/snapshot_match": [
+        [
+          4.197656,
+          3.0,
+          0.0
+        ],
+        [
+          14.726562,
+          5.0,
+          0.0
+        ]
+      ],
+      "static/find_fields": [
+        [
+          0.074219,
+          0.0,
+          0.0
+        ],
+        [
+          7.4,
+          4.0,
+          0.0
+        ]
+      ],
+      "static/find_index": [
+        [
+          0.075781,
+          0.0,
+          0.0
+        ],
+        [
+          1.3125,
+          0.0,
+          0.0
+        ]
+      ],
+      "static/find_bytes": [
+        [
+          0.075781,
+          0.0,
+          0.0
+        ],
+        [
+          1.450781,
+          0.0,
+          0.0
+        ]
+      ],
+      "static/buffer": [
+        [
+          0.21875,
+          0.0,
+          0.0
+        ],
+        [
+          21.441406,
+          0.0,
+          0.0
+        ]
+      ],
+      "static/snapshot_buffer": [
+        [
+          4.157812,
+          3.0,
+          0.0
+        ],
+        [
+          75.234375,
+          21.0,
+          0.0
+        ]
+      ],
+      "static/clone_buffer": [
+        [
+          4.026562,
+          3.0,
+          0.0
+        ],
+        [
+          36.0125,
+          5.0,
+          0.0
+        ]
+      ],
+      "dynamic/direct": [
+        [
+          0.267187,
+          0.0,
+          0.0
+        ],
+        [
+          23.014844,
+          21.0,
+          0.0
+        ]
+      ],
+      "dynamic/snapshot": [
+        [
+          4.079688,
+          3.0,
+          0.0
+        ],
+        [
+          205.427344,
+          123.0,
+          0.0
+        ]
+      ],
+      "dynamic/match": [
+        [
+          0.267187,
+          0.0,
+          0.0
+        ],
+        [
+          2.367188,
+          0.0,
+          0.0
+        ]
+      ],
+      "dynamic/flags_text": [
+        [
+          0.060156,
+          0.0,
+          0.0
+        ],
+        [
+          12.0125,
+          7.0,
+          0.0
+        ]
+      ],
+      "dynamic/flags": [
+        [
+          0.060938,
+          0.0,
+          0.0
+        ],
+        [
+          2.095312,
+          0.0,
+          0.0
+        ]
+      ],
+      "dynamic/snapshot_cursor": [
+        [
+          4.438281,
+          3.0,
+          0.0
+        ],
+        [
+          85.928125,
+          42.0,
+          0.0
+        ]
+      ],
+      "dynamic/snapshot_text": [
+        [
+          4.139844,
+          3.0,
+          0.0
+        ],
+        [
+          36.294531,
+          26.0,
+          0.0
+        ]
+      ],
+      "dynamic/snapshot_match": [
+        [
+          4.057813,
+          3.0,
+          0.0
+        ],
+        [
+          14.709375,
+          5.0,
+          0.0
+        ]
+      ],
+      "dynamic/find_fields": [
+        [
+          0.085937,
+          0.0,
+          0.0
+        ],
+        [
+          7.764063,
+          4.0,
+          0.0
+        ]
+      ],
+      "dynamic/find_index": [
+        [
+          0.075,
+          0.0,
+          0.0
+        ],
+        [
+          1.375,
+          0.0,
+          0.0
+        ]
+      ],
+      "dynamic/find_bytes": [
+        [
+          0.075781,
+          0.0,
+          0.0
+        ],
+        [
+          1.474219,
+          0.0,
+          0.0
+        ]
+      ],
+      "dynamic/buffer": [
+        [
+          0.203906,
+          0.0,
+          0.0
+        ],
+        [
+          21.8375,
+          0.0,
+          0.0
+        ]
+      ],
+      "dynamic/snapshot_buffer": [
+        [
+          4.078125,
+          3.0,
+          0.0
+        ],
+        [
+          77.784375,
+          21.0,
+          0.0
+        ]
+      ],
+      "dynamic/clone_buffer": [
+        [
+          4.165625,
+          3.0,
+          0.0
+        ],
+        [
+          35.514063,
+          5.0,
+          0.0
+        ]
+      ]
+    }
+  }
+}

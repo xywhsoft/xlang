@@ -13,6 +13,34 @@ int xl6XhttpParseParamsWithMode(xstrview text, bool lenient, xqueryparams** outp
 int xl6XhttpCloneParams(const xqueryparams* params, xqueryparams** output);
 int xl6XhttpQueryParamsAt(const xqueryparams* params, size_t index, int* state,
     xbytesview* name, xbytesview* value);
+typedef struct XL6XhttpQueryFieldInfo {
+    size_t NameBytes;
+    size_t ValueBytes;
+    bool Found;
+    bool HasValue;
+    bool Written;
+} XL6XhttpQueryFieldInfo;
+
+/* Copy both decoded spans or neither. Empty fields still consume a position.
+   Validate the lengths separately to avoid wrapping their sum. */
+static inline void xl6XhttpQueryParamsAtInto(const xqueryparams* params,
+    size_t index, void* output, size_t capacity, XL6XhttpQueryFieldInfo* info)
+{
+    xquerypair pair;
+    *info = (XL6XhttpQueryFieldInfo){0};
+    if (!xrtQueryParamsAt(params, index, &pair)) return;
+    info->Found = true;
+    info->HasValue = (pair.Flags & XQUERY_HAS_VALUE) != 0;
+    info->NameBytes = pair.Key.Size;
+    info->ValueBytes = info->HasValue ? pair.Value.Size : 0;
+    if (info->NameBytes > capacity || info->ValueBytes > capacity - info->NameBytes)
+        return;
+    if (info->NameBytes) memcpy(output, pair.Key.Data, info->NameBytes);
+    if (info->ValueBytes)
+        memcpy((unsigned char*)output + info->NameBytes, pair.Value.Data, info->ValueBytes);
+    info->Written = true;
+}
+
 /* Distinguish no item, a name without '=', and an explicitly empty
    name or value. Both spans are copied before leaving the call scope. */
 static inline int xl6XhttpQueryParamsTextAt(const xqueryparams* params, size_t index,

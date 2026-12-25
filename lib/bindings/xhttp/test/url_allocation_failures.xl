@@ -96,6 +96,25 @@ func checkQueryCursor(xhttp.QueryParams query, bool raw)
     throw RuntimeError "Query field copy did not complete"
 end
 
+func checkQueryBuffer(xhttp.QueryParams query)
+    auto out = Buffer(4)
+    assert out.resize(4)
+    bool injected = false
+    assert failAfter(uint64(0))
+    try
+        auto short = query.atInto(c_size(0), out)
+        assert short.Found and not short.Written and short.NameBytes == 3 and short.ValueBytes == 3
+        auto flag = query.atInto(c_size(2), out)
+        assert flag.Written and not flag.HasValue and flag.NameBytes == 4
+        auto done = query.atInto(query.count, out)
+        assert not done.Found
+    finally
+        injected = failureTriggered()
+        clearFailure()
+    end
+    assert not injected and out.toBytes() == b"flag"
+end
+
 func checkQueryParams()
     check(func()
         auto parsed = xhttp.QueryParams.parse("tag=tea&tag=hot+pot&flag&empty=")
@@ -132,6 +151,7 @@ func checkQueryParams()
             clearFailure()
         end
         assert(not unexpected)
+        checkQueryBuffer(query)
         checkQueryCursor(query, false)
         checkQueryCursor(query, true)
         // A failed conversion must leave the next item available for retry.

@@ -9,6 +9,8 @@ extern "queryHeap" @header("query_reference.h") @no_raise @c_output(0) func heap
 extern "queryIndexReference" @header("query_reference.h") @no_raise @c_const(0) func indexReference(xhttp.QueryParams params, c_size count) as bool
 extern "queryFlagsReference" @header("query_reference.h") @no_raise @c_const(0) func flagsReference(xhttp.QueryParams params, c_size count) as bool
 extern "queryReference" @header("query_reference.h") @no_raise @c_const(0) func reference(xhttp.QueryParams params, bool snapshot, c_size count) as bool
+extern "queryBufferReference" @header("query_reference.h") @no_raise @c_const(0) @c_span(2,"void*","size_t") func bufferReference(xhttp.QueryParams params, bool snapshot, Buffer output, c_size count) as bool
+extern "queryBufferCheck" @header("query_reference.h") @no_raise @c_span(0,"const void*","size_t") func bufferCheck(Buffer output, c_size nameSize, c_size valueSize, bool hasValue, c_size index) as bool
 extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
 
 func check(int index, string name, string? value)
@@ -85,6 +87,54 @@ func measureIndex(xhttp.QueryParams input, bool native, bool copyFields, bool ra
             assert first == 0
             int second = input.indexOf("fruit", first + 1)
             assert second == 3 and input.indexOf("fruit", second + 1) == -1
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func readBuffer(xhttp.QueryParams input, Buffer output)
+    int index = 0
+    while true
+        auto info = input.atInto(c_size(index), output)
+        if not info.Found then break end
+        assert info.Written and bufferCheck(output, info.NameBytes, info.ValueBytes, info.HasValue, c_size(index))
+        index += 1
+    end
+    assert index == 4
+end
+
+// The C and xlang paths share one pre-sized buffer and check the same bytes.
+func measureBuffer(xhttp.QueryParams input, bool native, bool snapshot, bool cursor, int count)
+    auto output = Buffer(16)
+    assert output.resize(16)
+    auto before = heap()
+    auto start = now()
+    if native then
+        assert bufferReference(input, snapshot, output, c_size(count))
+    elseif cursor then
+        for i in range(count)
+            auto fields = xhttp.QueryParamsIter(input)
+            int index = 0
+            while true
+                auto info = fields.nextInto(output)
+                if not info.Found then break end
+                assert info.Written and bufferCheck(output, info.NameBytes, info.ValueBytes, info.HasValue, c_size(index))
+                index += 1
+            end
+            assert index == 4
+            fields.close()
+        end
+    elseif snapshot then
+        for i in range(count)
+            auto copy = input.clone()
+            readBuffer(copy, output)
+            copy.close()
+        end
+    else
+        for i in range(count)
+            readBuffer(input, output)
         end
     end
     auto elapsed = now() - start
@@ -195,11 +245,17 @@ func main(...) as int
     bool matchCopy = args[3] == "snapshot_match"
     bool copy = cursor or matchCopy or args[3] == "snapshot_text"
     bool findIndex = args[3] == "find_fields" or args[3] == "find_index" or args[3] == "find_bytes"
-    assert findIndex or copy or matchFields or flags or args[3] == "direct" or args[3] == "snapshot"
+    bool buffered = args[3] == "buffer" or args[3] == "snapshot_buffer" or args[3] == "clone_buffer"
+    assert buffered or findIndex or copy or matchFields or flags or args[3] == "direct" or args[3] == "snapshot"
     auto input = xhttp.QueryParams.parse("fruit=apple&flag&tag=&fruit=pear")
     bool native = args[1] == "c"
     bool snapshot = args[3] == "snapshot"
-    if findIndex then
+    if buffered then
+        bool clone = args[3] != "buffer"
+        bool iterate = args[3] == "snapshot_buffer"
+        measureBuffer(input, native, clone, iterate, 1)
+        measureBuffer(input, native, clone, iterate, int(args[2]))
+    elseif findIndex then
         bool copyFields = args[3] == "find_fields"
         bool raw = args[3] == "find_bytes"
         measureIndex(input, native, copyFields, raw, 1)

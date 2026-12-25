@@ -233,7 +233,72 @@ func checkMixedCursor()
     assert closed == 2
 end
 
+func checkBuffer()
+    auto query = xhttp.QueryParams.parse("k=%00%FF&flag&empty=&=n&%FF=v&=&ok=end")
+    auto fields = xhttp.QueryParamsIter(query)
+    auto out = Buffer(8)
+    assert out.resize(2)
+    auto before = out.toBytes()
+    auto short = query.atInto(c_size(0), out)
+    assert short.Found and not short.Written and short.HasValue
+    assert short.NameBytes == 1 and short.ValueBytes == 2
+    assert out.toBytes() == before
+    auto endInfo = query.atInto(query.count, out)
+    assert not endInfo.Found and not endInfo.Written and not endInfo.HasValue
+    assert endInfo.NameBytes == 0 and endInfo.ValueBytes == 0 and out.toBytes() == before
+    assert out.resize(3)
+    auto exact = query.atInto(c_size(0), out)
+    assert exact.Found and exact.Written and out.toBytes() == b"k\x00\xff"
+    query.close()
+    int errors = 0
+    try
+        query.atInto(c_size(0), out)
+    catch Error
+        errors += 1
+    end
+    assert out.resize(0)
+    for i in range(2)
+        auto need = fields.nextInto(out)
+        assert need.Found and not need.Written and need.HasValue
+        assert need.NameBytes == 1 and need.ValueBytes == 2
+    end
+    assert out.resize(5)
+    auto data = fields.nextInto(out)
+    assert data.Written and data.ValueBytes == 2
+    auto bare = fields.nextInto(out)
+    assert bare.Written and not bare.HasValue and bare.NameBytes == 4 and bare.ValueBytes == 0
+    auto empty = fields.nextInto(out)
+    assert empty.Written and empty.HasValue and empty.ValueBytes == 0 and out.toBytes() == b"empty"
+    auto blank = fields.nextInto(out)
+    assert blank.Written and blank.HasValue and blank.NameBytes == 0 and blank.ValueBytes == 1
+    assert out.toBytes() == b"nmpty"
+    try
+        fields.nextText()
+    catch ValueError
+        errors += 1
+    end
+    auto raw = fields.nextInto(out)
+    assert raw.Written and raw.NameBytes == 1 and raw.ValueBytes == 1 and out.toBytes() == b"\xffvpty"
+    assert out.resize(0)
+    auto zero = fields.nextInto(out)
+    assert zero.Written and zero.HasValue and zero.NameBytes == 0 and zero.ValueBytes == 0
+    auto status, name, value = fields.nextBytes()
+    assert status == xhttp.XQUERY_NEXT_ITEM and (name ?? b"") == b"ok" and (value ?? b"") == b"end"
+    for i in range(2)
+        auto done = fields.nextInto(out)
+        assert not done.Found and not done.Written
+    end
+    fields.close()
+    try
+        fields.nextInto(out)
+    catch Error
+        errors += 1
+    end
+    assert errors == 3
+end
+
 func main(...) as int
+    checkBuffer()
     checkMixedCursor()
     checkMatches()
     checkLifetime()

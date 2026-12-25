@@ -25,6 +25,7 @@ URL_EXAMPLES = {
     "request_target.xl": "/search?q=tea",
     "resolve_reference.xl": "https://example.test/items?limit=2#notes\n/items?limit=2",
     "match_query_fields.xl": "true false true\ntrue true",
+    "query_buffer.xl": "value 4 2\nflag 4\nvalue 5 0\nvalue 4 3\nsaved 0 255",
     "query_mixed_fields.xl": "hot tea\ndata bytes 2\npreview false",
     "query_fields.xl": "compact\nreverse\nformat=[]",
     "query_snapshot.xl": "fruit=apple\nflag\ntag=\nfruit=pear",

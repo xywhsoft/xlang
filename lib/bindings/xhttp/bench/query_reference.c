@@ -66,3 +66,42 @@ bool queryIndexReference(const xqueryparams* params, size_t count)
     }
     return true;
 }
+
+bool queryBufferCheck(const void* storage, size_t capacity, size_t nameSize,
+    size_t valueSize, bool hasValue, size_t index)
+{
+    static const char* const names[] = {"fruit", "flag", "tag", "fruit"};
+    static const char* const values[] = {"apple", NULL, "", "pear"};
+    if (index >= 4 || !storage || nameSize > capacity || valueSize > capacity - nameSize)
+        return false;
+    const char* buffer = storage;
+    return nameSize == strlen(names[index]) && !memcmp(buffer, names[index], nameSize) &&
+        hasValue == (values[index] != NULL) &&
+        valueSize == (hasValue ? strlen(values[index]) : 0) &&
+        (!valueSize || !memcmp(buffer + nameSize, values[index], valueSize));
+}
+
+bool queryBufferReference(const xqueryparams* params, bool snapshot,
+    void* storage, size_t capacity, size_t count)
+{
+    for (size_t i = 0; i < count; ++i) {
+        xqueryparams* copy = snapshot ? xrtQueryParamsClone(params) : NULL;
+        if (snapshot && !copy) return false;
+        const xqueryparams* input = snapshot ? copy : params;
+        size_t j = 0;
+        xquerypair pair;
+        while (xrtQueryParamsAt(input, j, &pair)) {
+            bool hasValue = (pair.Flags & XQUERY_HAS_VALUE) != 0;
+            size_t valueSize = hasValue ? pair.Value.Size : 0;
+            if (pair.Key.Size > capacity || valueSize > capacity - pair.Key.Size) break;
+            if (pair.Key.Size) memcpy(storage, pair.Key.Data, pair.Key.Size);
+            if (valueSize) memcpy((char*)storage + pair.Key.Size, pair.Value.Data, valueSize);
+            if (!queryBufferCheck(storage, capacity, pair.Key.Size, valueSize, hasValue, j)) break;
+            ++j;
+        }
+        bool ok = j == 4 && !xrtQueryParamsAt(input, j, &pair);
+        if (copy) xrtQueryParamsDestroy(copy);
+        if (!ok) return false;
+    }
+    return true;
+}

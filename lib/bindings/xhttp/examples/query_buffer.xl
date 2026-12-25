@@ -1,0 +1,38 @@
+import xhttp
+
+func main(...) as int
+    auto query = xhttp.QueryParams.parse("data=%00%FF&flag&empty=&data=abc")
+    auto fields = xhttp.QueryParamsIter(query)
+    try
+        // 单独读取第一项。前四字节是 data，紧随其后的是两个原始字节。
+        auto output = Buffer(6)
+        assert output.resize(6)
+        auto first = query.atInto(c_size(0), output)
+        assert first.Written and first.HasValue and first.ValueBytes == 2
+        // 需要在工作区复用后保留数据时，才保存一个副本。
+        auto saved = output.toBytes()
+        query.close()
+
+        // 在独立快照上反复使用同一块工作区。
+        while true
+            auto field = fields.nextInto(output)
+            if not field.Found then break end
+            if not field.Written then
+                // 最后一项需要七字节。扩容后重试，游标未前进。
+                assert output.resize(int(field.NameBytes + field.ValueBytes))
+                continue
+            end
+            if field.HasValue then
+                println("value", int(field.NameBytes), int(field.ValueBytes))
+            else
+                println("flag", int(field.NameBytes))
+            end
+        end
+        assert saved == b"data\x00\xff"
+        println("saved", int(saved[int(first.NameBytes)]), int(saved[int(first.NameBytes) + 1]))
+    finally
+        fields.close()
+        query.close()
+    end
+    return 0
+end

@@ -52,6 +52,12 @@
 
 [查询参数快照](examples/query_snapshot.xl)保留原顺序和重复键。旧包的 `for field in query` 改为 `for field in xhttp.QueryParamsIter(query)`。快照深复制一次，原容器随后可以改写或关闭。迭代器有自己的游标，提前跳出后再次遍历会从下一项继续，随机读取 `entries.at(index)` 不影响游标。需要及时释放快照时采用示例中的 `try` 和 `finally`。
 
+[复用查询字段缓冲区](examples/query_buffer.xl)用 `params.atInto(index, output)` 随机读取，或用 `entries.nextInto(output)` 顺序读取快照。两者都返回 `QueryFieldInfo`。名称和值是已经解码的原始字节，无需有效 UTF-8。输出从位置 0 开始，先写名称的 `NameBytes` 个字节，紧跟值的 `ValueBytes` 个字节，中间没有等号，末尾不补零。只读取本次写入的范围，后面的旧数据会保留。
+
+- `Found` 为假表示没有这一项。字段存在时，`HasValue` 可区分没有等号的 `flag` 与值为空的 `flag=`。
+- 先用 `resize` 设置缓冲区的可写长度。若 `Found` 为真且 `Written` 为假，按两段长度之和扩容后重试。原内容和游标都不会改变。
+- `Written` 为真表示已完整写入。即使两段长度都为零，顺序读取也会前进一项。与 `nextText()`、`nextBytes()` 和 `for` 共用游标。
+
 [交替读取文本和二进制参数](examples/query_mixed_fields.xl)用同一个快照处理标题、二进制内容和开关。`entries.nextText()` 与 `entries.nextBytes()` 均返回状态、可空的名称和可空的值。读到一项时状态是 `XQUERY_NEXT_ITEM`。没有等号时值为 `null`，空值和空名称仍有长度为零的内容。读完后返回 `XQUERY_NEXT_END` 和两个 `null`。两种读法与 `for` 共用游标，`at(index)` 不移动游标。
 
 文本解码失败会抛出 `ValueError`。游标留在原处，可以用 `nextBytes()` 读取这一项的解码字节。两种方法均复制字段，关闭快照后仍可使用。它们省去了每次创建 `QueryParam` 对象的步骤。若只需与已知键值比较，使用 `query.matchesAt`。需要与原容器隔离时可先 `clone()`，在副本上调用 `matchesAt`，最后关闭副本。
