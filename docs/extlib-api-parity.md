@@ -27,13 +27,14 @@
 
 ### Windows x64 本地范例包
 
-[第 109 轮压缩包验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261225-109.json)和[运行说明](../examples/extlibs/README.md)对应本机 `E:/xlang-ext15-20261221/xlang-ext15-win-x64-20261225-109.zip`。压缩包保留 15 个候选包的源码、声明、原生库、资源和许可说明，未包含编译器，未改动安装目录。解压后从根目录的 `README.md` 进入 411 个包内范例和 2 个跨库范例。
+[第 112 轮压缩包验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261225-112.json)和[运行说明](../examples/extlibs/README.md)对应本机 `E:/xlang-ext15-20261221/xlang-ext15-win-x64-20261225-112.zip`。压缩包保留 15 个候选包的源码、声明、原生库、资源和许可说明，未包含编译器，未改动安装目录。解压后从根目录的 `README.md` 进入 415 个包内范例和 3 个跨库范例。
 
+- [装车复核卡](../examples/extlibs/dispatch_card.xl)用 YAML 跳过归档订单，通过 MongoDB 的 BSON 接口交接当前订单，截取 Sciter 位图中的货位图，再用 PDFio 写入并读回。四份复核卡都显示 N12、06 号闸口、18 个已装货位和 6 个空位。文字和两倍分辨率的渲染结果一致。
 - [拣货单](../examples/extlibs/pick_list.xl)用 YAML、LevelDB 和 PDFio 处理四行订单。四份 PDF 的文字、页数和两倍分辨率渲染结果一致，合计可拣 13 件，缺货 3 件。
 - [工单检索](../examples/extlibs/ticket_search.xl)用 MongoDB 的 BSON 接口保存工单，用 Jieba 和 RocksDB 建立倒排索引。两组中文查询和一个空结果查询均核对通过。重复词只命中一次。
-- 两个跨库范例在验收工具链和仓库本地运行时均通过静态检查、JIT 和独立 AOT。它们单独计数。
+- 三个跨库范例在验收工具链和仓库本地运行时均通过静态检查、JIT 和独立 AOT。它们单独计数。
 
-解压出的 15 个库逐文件核对，411 个范例的两轮静态检查和 244 个离线范例的 JIT、独立 AOT 与打包前一致。包内 1937 个文件全部比对通过，428 个本地文件链接有效。从解压目录重建得到相同 ZIP，SHA-256 为 `4a376a5b0d5836493f3bedda1c3884704dbd5590e9f4f634cdbfc1ef1a6f1d5c`。[第 107 轮历史归档](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261225-107.json)仍保留。
+解压出的 15 个库逐文件核对，415 个范例的两轮静态检查和 248 个离线范例的 JIT、独立 AOT 与打包前一致。包内 1949 个文件全部比对通过，433 个本地文件链接有效。从解压目录重建得到相同 ZIP，SHA-256 为 `b89f86eb5cf86a7d4ef9de994f3cf4801c5f2dfc6dcc7c496868dfb4f7787651`。[第 109 轮历史归档](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261225-109.json)仍保留。
 
 ### Windows x64 独立 WebView 脚本更新
 
