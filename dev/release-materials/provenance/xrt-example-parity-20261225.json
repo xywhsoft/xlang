@@ -1,0 +1,132 @@
+{
+  "scope": "Current Windows 856-program and earlier Linux 853-program trials. Only the first eight package groups ran this comparison. Source parity is false for XHTTP. Validates reports and archived packages without executing any saved image.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {
+    "tools/check_xrt_example_parity.py": "24f11ae65067f81ee8b28461e2c1811dfc19b9060b228878e7e4e933db1f9977",
+    "tools/test_check_xrt_example_parity.py": "800db709211f3850f380b28e34d7cf62e0bdf5efd76f312e1cbdefecd9d4c59b"
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "parity398/units2.log": "726a2e5abcff7f2792f6ca722254ad923f3f450244a20d10c6ce363cc9e68ae1",
+    "parity398/matching7.json": "3cda2e3b579d2b8bc666020ee50d32992c0f4a0296610a6f97ba8216e75f1f67",
+    "parity398/all8.json": "42c9630676560d63b43a3902d279248ad0f5fdc012f63a8dbdb1eea137a382de",
+    "index391/pack2/checked/report.json": "e60bc7c9fd6c1ce0ef031e27dec3c9367061a6d89d0bc8ed4666de380707e53d",
+    "index391/windows8/report.json": "38aff290789da2750d099a9421bb6d8da30906919ad07e207d0e18006c88c635",
+    "linux371/review/stage.json": "cdaf546fb146686afa2e1472868b3b9de798d72d21c7f25c6be5a92bc5f7f891",
+    "linux371/package/kit/report.json": "3e1a173d377fc48f32859ecedec2e3ae321714f6107e84d7f3b87a1f7ecba103",
+    "index391/pack2/kit/report.json": "0b6363a3faebd8431090ef882143ba6874294ee2aa7bc375d9ee26d709f055bc",
+    "index391/windows8.log": "fa1f075f9f4cdb424a069057561897b15103730a98998a8d60ddfeea991fae48",
+    "linux371/review/xacme.json": "94b2ca0a0f86dceb633ca246c6d5d8a34823ec078c7b6d5fb54816e57fd8f3be",
+    "linux371/review/xcron.json": "e4218141be26f04e2cd805c2a10f7529510c906a850089ee8b49b03d5a70157e",
+    "linux371/review/xhttp.json": "655c9ff2699e8c93f824828aec924bf8f6e5dd06f70ce001e3d172b17657bba2",
+    "linux371/review/xhttp-client.json": "cbd5c8945b46e85db5bbf460f645f6535c384a2e329c1dcdfde2c133a1721041",
+    "linux371/review/xhttp-policy.json": "8babd617ebaf61b5aab09cd271d36c70a485e960cb2fac06a1a51b0e7d42f588",
+    "linux371/review/xhttp-server.json": "b3ff516cea3d30fd6a0ef880659f9733ba588dfc9c139b2b57b1cd865cc81a10",
+    "linux371/review/ximap.json": "ba546118fcc1a71d8a5b6a596502338c9fbfad2b2990b8a5b692d224fc74d99e",
+    "linux371/review/xjwt.json": "fbee39fbbcef949a68713883650a185ec6b41b479b9628beec63e8d687b471e3",
+    "index391/candidate/tools/xrt_example_guide.py": "6665961d9b6d74c64d7b663c1ee04354be07df0c18d2eacb642ce474d6db44e8",
+    "index391/candidate/tools/check_xrt_package_inputs.py": "287d8ecb6be7be7605f39c4a35c1b090adac141b11b674bc66349b2c9779b5f2",
+    "index391/candidate/tools/xrt_example_outputs.py": "5206f0c4cbf226e0a65ff55b1c1a544dc1097c9022d58d933348b6193a2d0c47",
+    "index391/candidate/tools/check_xrt_sample_runs.py": "640d4a66dcf2b6762e24728c6d0a2299db82999cbbdc9118524c220206ef16b0",
+    "index391/candidate/tools/eco_packages.py": "f59abc9c636a487d2682b6fe72c9e65253040e5a8a868bad6159b6a02f7e7d44"
+  },
+  "units": 43,
+  "sevenPackages": {
+    "scope": "Reviewed JIT and standalone outputs, entry and imported example bytes. Validates reports and staged packages, does not execute binaries or compare binding code.",
+    "packages": [
+      "xacme",
+      "xcron",
+      "xhttp-client",
+      "xhttp-policy",
+      "xhttp-server",
+      "ximap",
+      "xjwt"
+    ],
+    "windows": {
+      "stageSha256": "e60bc7c9fd6c1ce0ef031e27dec3c9367061a6d89d0bc8ed4666de380707e53d",
+      "runsSha256": [
+        "38aff290789da2750d099a9421bb6d8da30906919ad07e207d0e18006c88c635"
+      ],
+      "programs": 153,
+      "extlibsSha256": "abef007a0fe9df377c3210680701577706fcd0fab61a945f2bc8a0ddcd7133a2",
+      "revision": "140bd17993ee17779da9618e9357fd234bc01e61"
+    },
+    "linux": {
+      "stageSha256": "cdaf546fb146686afa2e1472868b3b9de798d72d21c7f25c6be5a92bc5f7f891",
+      "runsSha256": [
+        "8babd617ebaf61b5aab09cd271d36c70a485e960cb2fac06a1a51b0e7d42f588",
+        "94b2ca0a0f86dceb633ca246c6d5d8a34823ec078c7b6d5fb54816e57fd8f3be",
+        "b3ff516cea3d30fd6a0ef880659f9733ba588dfc9c139b2b57b1cd865cc81a10",
+        "ba546118fcc1a71d8a5b6a596502338c9fbfad2b2990b8a5b692d224fc74d99e",
+        "cbd5c8945b46e85db5bbf460f645f6535c384a2e329c1dcdfde2c133a1721041",
+        "e4218141be26f04e2cd805c2a10f7529510c906a850089ee8b49b03d5a70157e",
+        "fbee39fbbcef949a68713883650a185ec6b41b479b9628beec63e8d687b471e3"
+      ],
+      "programs": 153,
+      "extlibsSha256": "0c34a71af5ad9467d809ce8c634a7ed02e27dca623478691d7ed06ef6c60484b",
+      "revision": "140bd17993ee17779da9618e9357fd234bc01e61"
+    },
+    "expected": 153,
+    "matchingOutputs": 153,
+    "matchingSourcesAndOutputs": 153,
+    "missing": {
+      "windows": [],
+      "linux": []
+    },
+    "changedSources": {},
+    "passed": true
+  },
+  "eightPackages": {
+    "scope": "Reviewed JIT and standalone outputs, entry and imported example bytes. Validates reports and staged packages, does not execute binaries or compare binding code.",
+    "packages": [
+      "xacme",
+      "xcron",
+      "xhttp",
+      "xhttp-client",
+      "xhttp-policy",
+      "xhttp-server",
+      "ximap",
+      "xjwt"
+    ],
+    "windows": {
+      "stageSha256": "e60bc7c9fd6c1ce0ef031e27dec3c9367061a6d89d0bc8ed4666de380707e53d",
+      "runsSha256": [
+        "38aff290789da2750d099a9421bb6d8da30906919ad07e207d0e18006c88c635"
+      ],
+      "programs": 245,
+      "extlibsSha256": "abef007a0fe9df377c3210680701577706fcd0fab61a945f2bc8a0ddcd7133a2",
+      "revision": "140bd17993ee17779da9618e9357fd234bc01e61"
+    },
+    "linux": {
+      "stageSha256": "cdaf546fb146686afa2e1472868b3b9de798d72d21c7f25c6be5a92bc5f7f891",
+      "runsSha256": [
+        "655c9ff2699e8c93f824828aec924bf8f6e5dd06f70ce001e3d172b17657bba2",
+        "8babd617ebaf61b5aab09cd271d36c70a485e960cb2fac06a1a51b0e7d42f588",
+        "94b2ca0a0f86dceb633ca246c6d5d8a34823ec078c7b6d5fb54816e57fd8f3be",
+        "b3ff516cea3d30fd6a0ef880659f9733ba588dfc9c139b2b57b1cd865cc81a10",
+        "ba546118fcc1a71d8a5b6a596502338c9fbfad2b2990b8a5b692d224fc74d99e",
+        "cbd5c8945b46e85db5bbf460f645f6535c384a2e329c1dcdfde2c133a1721041",
+        "e4218141be26f04e2cd805c2a10f7529510c906a850089ee8b49b03d5a70157e",
+        "fbee39fbbcef949a68713883650a185ec6b41b479b9628beec63e8d687b471e3"
+      ],
+      "programs": 244,
+      "extlibsSha256": "0c34a71af5ad9467d809ce8c634a7ed02e27dca623478691d7ed06ef6c60484b",
+      "revision": "140bd17993ee17779da9618e9357fd234bc01e61"
+    },
+    "expected": 245,
+    "matchingOutputs": 244,
+    "matchingSourcesAndOutputs": 243,
+    "missing": {
+      "windows": [],
+      "linux": [
+        "xhttp/query_mixed_fields"
+      ]
+    },
+    "changedSources": {
+      "xhttp/repeated_query_params": [
+        "xhttp/examples/repeated_query_params.xl"
+      ]
+    },
+    "passed": false
+  }
+}
