@@ -66,8 +66,69 @@ func checkReuse()
     assert output.hex() == mqtt.publishFrame(0, "t", body).hex()
 end
 
+func checkBinaryPublish()
+    auto data = b"\x00\xff\x80"
+    auto payload = Buffer(data)
+    auto owned = mqtt.publishFrame(1, "温度", data, 65535, true, true)
+    auto fromBuffer = mqtt.publishFrame(1, "温度", payload, 65535, true, true)
+    assert owned.hex() == "3b0d0006e6b8a9e5baa6ffff00ff80"
+    assert fromBuffer.hex() == owned.hex()
+    auto size = mqtt.publishFrameSize(1, "温度", payload, 65535, true, true)
+    assert size == 15 and size == mqtt.publishFrameSize(1, "温度", data, 65535, true, true)
+
+    // 目标短一个字节、无效报文与读写别名都不能改变原始字节。
+    auto out = Buffer()
+    assert out.resize(14, 165)
+    auto original = out.hex()
+    bool rejected = false
+    try
+        mqtt.publishFrameInto(out, 1, "温度", payload, 65535, true, true)
+    catch Error
+        rejected = true
+    end
+    assert rejected and out.hex() == original and payload.hex() == "00ff80"
+    assert out.resize(16, 165)
+    original = out.hex()
+    rejected = false
+    try
+        mqtt.publishFrameInto(out, 1, "t", payload, 0)
+    catch Error
+        rejected = true
+    end
+    assert rejected and out.hex() == original
+    auto alias = out
+    rejected = false
+    try
+        mqtt.publishFrameInto(out, 1, "t", alias, 1)
+    catch Error
+        rejected = true
+    end
+    assert rejected and alias.hex() == original
+    assert mqtt.publishFrameInto(out, 1, "温度", payload, 65535, true, true) == size
+    assert out.hex() == owned.hex() + "a5" and payload.hex() == "00ff80"
+
+    // 双方均已结束借用。修改源和目的后，独立返回的帧仍可用。
+    assert payload.clear() and out.clear()
+    assert mqtt.payloadBytes(owned).hex() == "00ff80"
+    assert mqtt.payloadBytes(fromBuffer).hex() == "00ff80"
+    assert mqtt.publishFrameSize(0, "t", payload) == 5
+    assert out.resize(5)
+    assert mqtt.publishFrameInto(out, 0, "t", payload) == 5
+    assert out.hex() == mqtt.publishFrame(0, "t", b"").hex()
+
+    // 再增加一个负载字节，剩余长度字段从一个字节变成两个字节。
+    assert payload.resize(124, 255)
+    assert mqtt.publishFrameSize(0, "t", payload) == 129
+    assert payload.append(b"\x00")
+    assert mqtt.publishFrameSize(0, "t", payload) == 131
+    assert out.resize(131)
+    assert mqtt.publishFrameInto(out, 0, "t", payload) == 131
+    assert out.hex() == mqtt.publishFrame(0, "t", payload).hex()
+end
+
 func main(...) as int
     checkReuse()
+    checkBinaryPublish()
     assert mqtt.connect("demo") == "101000044d5154540402003c000464656d6f"
     auto hello = mqtt.connectFrame("设备", keepalive = 0)
     assert mqtt.parseFrame(hello)["clientId"] == "设备"

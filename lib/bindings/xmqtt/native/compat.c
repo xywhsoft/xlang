@@ -90,7 +90,7 @@ static bool preparePublish(xmqttpacket* packet, int64_t qos, xstrview topic, xby
     return true;
 }
 
-void* xl6MqttPublishFrame(int64_t qos, xstrview topic, void* data, size_t size, int64_t id, bool retain, bool dup)
+void* xl6MqttPublishFrame(int64_t qos, xstrview topic, const void* data, size_t size, int64_t id, bool retain, bool dup)
 {
     xmqttpacket packet;
     if (!preparePublish(&packet, qos, topic, (xbytesview){data, size}, id, retain, dup)) return NULL;
@@ -117,7 +117,7 @@ int xl6MqttPublishInto(void* output, size_t capacity, int64_t qos, xstrview topi
 
 void* xl6MqttPublishText(int64_t qos, xstrview topic, xstrview text, int64_t id, bool retain, bool dup)
 {
-    return xl6MqttPublishFrame(qos, topic, (void*)text.Data, text.Size, id, retain, dup);
+    return xl6MqttPublishFrame(qos, topic, text.Data, text.Size, id, retain, dup);
 }
 
 void* xl6MqttPuback(int64_t id)

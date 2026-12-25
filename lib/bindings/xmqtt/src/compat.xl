@@ -1,7 +1,8 @@
 extern "xl6MqttConnectText" @header("xlang_xmqtt_compat.h") func __mq_connectText(cstring clientId, cstring username, cstring password, int keepalive, bool cleanSession) as point
 extern "xl6MqttConnectFrame" @header("xlang_xmqtt_compat.h") func __mq_connectFrame(cstring clientId, cstring username, point password, c_size size, int keepalive, bool cleanSession) as point
 extern "xl6MqttPublishText" @header("xlang_xmqtt_compat.h") func __mq_publishText(int qos, cstring topic, cstring payload, int packetId, bool retain, bool duplicate) as point
-extern "xl6MqttPublishFrame" @header("xlang_xmqtt_compat.h") func __mq_publishFrame(int qos, cstring topic, point payload, c_size size, int packetId, bool retain, bool duplicate) as point
+extern "xl6MqttPublishFrame" @header("xlang_xmqtt_compat.h") @c_text_view(1) @c_span(2,"const void*","size_t") func __mq_publishFrame(int qos, string topic, Buffer payload, int packetId, bool retain, bool duplicate) as point
+extern "xl6MqttPublishFrame" @header("xlang_xmqtt_compat.h") @c_text_view(1) @c_span(2,"const void*","size_t") func __mq_publishFrame(int qos, string topic, bytes payload, int packetId, bool retain, bool duplicate) as point
 extern "xl6MqttPuback" @header("xlang_xmqtt_compat.h") func __mq_puback(int packetId) as point
 extern "xl6MqttSubscribe" @header("xlang_xmqtt_compat.h") func __mq_subscribe(int packetId, cstring topic, int qos) as point
 extern "xl6MqttPing" @header("xlang_xmqtt_compat.h") func __mq_pingreq() as point
@@ -29,17 +30,24 @@ end
 // 计算完整 PUBLISH 报文的字节数。
 export extern "xl6MqttPublishSizeText" @header("xlang_xmqtt_compat.h") @no_raise @c_text_view(1) @c_text_view(2) @c_output(6,1) func publishFrameSize(int qos, string topic, string payload, int packetId = 0, bool retain = false, bool duplicate = false) as c_size
 export extern "xl6MqttPublishSize" @header("xlang_xmqtt_compat.h") @no_raise @c_text_view(1) @c_bytes_view(2) @c_output(6,1) func publishFrameSize(int qos, string topic, bytes payload, int packetId = 0, bool retain = false, bool duplicate = false) as c_size
+export extern "xl6MqttPublishSizeBuffer" @header("xlang_xmqtt_compat.h") @no_raise @c_text_view(1) @c_span(2,"const void*","size_t") @c_output(7,1) func publishFrameSize(int qos, string topic, Buffer payload, int packetId = 0, bool retain = false, bool duplicate = false) as c_size
 
 // 按 output.len() 限制写入，返回有效字节数，不改变缓冲区长度。
+// 可变负载只在调用期间借用，不能和输出共用同一个 Buffer。
 export extern "xl6MqttPublishIntoText" @header("xlang_xmqtt_compat.h") @no_raise @c_span(0,"void*","size_t") @c_text_view(2) @c_text_view(3) @c_output(8,1) func publishFrameInto(Buffer output, int qos, string topic, string payload, int packetId = 0, bool retain = false, bool duplicate = false) as c_size
 export extern "xl6MqttPublishInto" @header("xlang_xmqtt_compat.h") @no_raise @c_span(0,"void*","size_t") @c_text_view(2) @c_bytes_view(3) @c_output(8,1) func publishFrameInto(Buffer output, int qos, string topic, bytes payload, int packetId = 0, bool retain = false, bool duplicate = false) as c_size
+export extern "xl6MqttPublishIntoBuffer" @header("xlang_xmqtt_compat.h") @no_raise @c_span(0,"void*","size_t") @c_text_view(2) @c_span(3,"const void*","size_t") @c_output(9,1) func publishFrameInto(Buffer output, int qos, string topic, Buffer payload, int packetId = 0, bool retain = false, bool duplicate = false) as c_size
 
 export func publishFrame(int qos, string topic, string payload, int packetId = 0, bool retain = false, bool duplicate = false) as Buffer
     return __mq_buffer(__mq_publishText(qos, topic, payload, packetId, retain, duplicate))
 end
 
+export func publishFrame(int qos, string topic, bytes payload, int packetId = 0, bool retain = false, bool duplicate = false) as Buffer
+    return __mq_buffer(__mq_publishFrame(qos, topic, payload, packetId, retain, duplicate))
+end
+
 export func publishFrame(int qos, string topic, Buffer payload, int packetId = 0, bool retain = false, bool duplicate = false) as Buffer
-    return __mq_buffer(__mq_publishFrame(qos, topic, payload.data(), c_size(payload.len()), packetId, retain, duplicate))
+    return __mq_buffer(__mq_publishFrame(qos, topic, payload, packetId, retain, duplicate))
 end
 
 export func pubackFrame(int packetId) as Buffer

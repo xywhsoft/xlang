@@ -1,0 +1,238 @@
+{
+  "scope": "Windows x64 MQTT publish Buffer overloads. Scoped borrows are tested on the consumer. Warm XRT allocation counts exclude the preparation of both reusable buffers. Forced static JIT is a separate negative check.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {
+    "lib/bindings/xmqtt/src/compat.xl": "5a2341572f94a65dd73a39497e8ab75a86ae88d28fe10b42dabd75d9bd760aca",
+    "lib/bindings/xmqtt/include/xlang_xmqtt_compat.h": "5e4606d3539fa7abdae5f146cbb88cde19f051c8054fc92b86095f97118b1e20",
+    "lib/bindings/xmqtt/native/compat.c": "07e6c7c78e21a3f1309a5353b0bec1785e7d523e601655c05415390c5e0ee3c2",
+    "lib/bindings/xmqtt/test/compat_codec.xl": "cbd8027e055cfde4d2b6c9a95cda9ec0304c35cfe401d18f45b0088a2a6d36c7",
+    "lib/bindings/xmqtt/test/compat_allocations.xl": "f97d5c18659f522b9bb5b8480cf32b07357eda9dd42032f1f7bc1d2ac436a550",
+    "lib/bindings/xmqtt/bench/compat.xl": "aefedca01945a539f79fdd4f3d70c678d84b248f2f23e0f1678a3cdb1a921456",
+    "lib/bindings/xmqtt/bench/compat_reference.c": "549ca8542ed43caffe7974492afec16608ed23f2daadf658cd497bd48096569e",
+    "lib/bindings/xmqtt/README.md": "51d9c32307accfb6731738574dc52d0590c55a10d7b1d3720b4bf4af4dab91ac",
+    "lib/bindings/xmqtt/examples/publish_buffer.xl": "d2d4710088d1550c2adb2cfbe8b7d29ca6a1070a6ff73ee92d2061c13476d166",
+    "tools/check_xrt_bench.py": "9f55bae59eee4d8cf4293edc25a2fec968a3ef292ca238349bbc3d75d750037f",
+    "tools/check_xmqtt_wire.py": "4624d19a5102214dbe1026d7601dfe21c415e048c14defaf80787c22400c3210",
+    "tools/check_xmqtt_compat_bench.py": "e24c93cc585f1b20de111a6bf4d2e9aac8413e9213bc71f9e3d58d9001c3515b",
+    "dev/extlibs/portable.lock.json": "c8efe38f3d162984d21f14d74fb48af2c52db6dbb70a0f0b70e8e1cbc24563ae"
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "mqtt427/build4/build.json": "abe92adde241ab9ce30afa592b7aa010a6c1054d340da80a12b7189a9dc3cd25",
+    "mqtt427/tests1.err": "874b9e029ac05aed6a03f02a7d71c4b6ba2b7ff4b623249ec25af473020682e3",
+    "mqtt427/catalog1.log": "0b0d625112bfb6395dabe0c24c04e6d5bf8f7193c9983995d44ab3d771588375",
+    "mqtt427/matrix2.log": "8886bf854873e2f4d6253e3f773b83806e871046827d46af60494c289a72eb9a",
+    "mqtt427/shared2.log": "83990747e999bca5de25b14c8e85a9872b12e72aeea008c48bcc960b4a882e99",
+    "mqtt427/bench2.log": "46ce55303476e2904ad24267fc6d1f5d9f81f366d97be2cfc7e581e9de0ea282",
+    "mqtt427/matrix.py": "b4989140f620d3e0ac7e97d26be3d3fcb8d2b06c68eff2f936c93e8a935d1b76",
+    "mqtt427/matrix-built.py": "61ec1a9fdc3cf1685fc4443a84f3355ffefb883b1a7c95b5a68df94a3c5dc0d3",
+    "mqtt427/shared-built.py": "aedbfdf7f4e711b0ef5487f2ac05cba024b57b8adf74a10b680754bae1b28f23",
+    "mqtt427/bench-built.py": "293ac90461e13e7461207993b042afd27026cce3c83be9dd983ac8c3e0eaf855",
+    "mqtt427/catalog.py": "1b512b29c5ceb46cac74904dafdad361c1fdae8912361ffaa433a0effdfdba02",
+    "mqtt427/pack.py": "1945757282f220a06479bedaee23b6e4df4c21d7becb142eaed3d1115dcb4f18",
+    "mqtt427/matrix1/plain/report.json": "0c68b7ea2c6790242826e5e030c8a16ec345f335aa148bec8eb675e49e5a6ac6",
+    "mqtt427/matrix2/built/report.json": "babba938d1fccb4287a14c69f42ded0b07904194dcf8b86428beb3225809c199",
+    "mqtt427/shared2/compat_codec/report.json": "a3e0a9805f50c2350c2e2923541bd9bd677bae111c60fac8345ee1f75b4719cf",
+    "mqtt427/shared2/compat_allocations/report.json": "d9ab59a6b0b7028f11af29c33c6e1aa140903e3e508f422b710b760564fb90cc",
+    "mqtt427/bench2/static/buffer/report.json": "32090f23e721eabef99e84db0d0d36cf1a4f75b9c10b0ce27837282e02b90153",
+    "mqtt427/bench2/static/buffer_size/report.json": "2f1225fc36f410d7553221fc749f650f99b6af75292bbb1a185891276b431af4",
+    "mqtt427/bench2/static/header/report.json": "d8023eb1251e446a11e685aeb4367627a760208f37ee4834f010a9f4b7481699",
+    "mqtt427/bench2/static/payload/report.json": "6529672f1faa0e0c8533cf13805c19cd1fe7b2ad670d26ff3a6a00766e6e615d",
+    "mqtt427/bench2/static/publish/report.json": "013c885eee3531f8fc9e4a12ee108131511516f37a3b31a72f64ab93425788b2",
+    "mqtt427/bench2/static/reuse/report.json": "add4ba96aee6ff7e1e77c563ad9b259b79e041e7a57680747f42fb02d8937869",
+    "mqtt427/bench2/dynamic/buffer/report.json": "ce459863c18f06fa23c02c32ef9a2361c8f3767a73e7ff4e0ccd0c336b20a0b9",
+    "mqtt427/bench2/dynamic/buffer_size/report.json": "6911a13630eb377f3190619d6bbaa8751a582ed6bb1d510a96f360c50d209526",
+    "mqtt427/bench2/dynamic/header/report.json": "2572b2951e4a89b14bcf7b298e08a0266a8e2a25a59c38354567c96322f17ea2",
+    "mqtt427/bench2/dynamic/payload/report.json": "512c1ebd8fcaa5a6918f2eef12030438107218f0bc7ef0cc31836974bfb1cf36",
+    "mqtt427/bench2/dynamic/publish/report.json": "061e098a9110bf57aab434f750516084085743115334e12ffbe28178ecbfe5f1",
+    "mqtt427/bench2/dynamic/reuse/report.json": "2c71b67141cd51a0b4f737c7851c52181aae7af22a0f7fb68854b35370a8aa2d",
+    "mqtt427/pack1/checked/report.json": "ee6c2764b11b10cf41373ac85cca269fd4db3f485df85cafae8777609f607896",
+    "mqtt427/api1/paths.json": "e77ef08a5ab3f0d3a57984d905ccae7a63fc5ffde59e102ce77a010a84cf15d2",
+    "mqtt427/api1/abi.json": "ae1783803a68e55b29337328a351f2b3d8c2841955bc72516d1973aaf7f98f1f",
+    "mqtt427/pack1/xmqtt/report.json": "8fccba67c1119ca2430400d8244f78c23339cb4008514d1b1c2a993120791d57"
+  },
+  "toolchain": {
+    "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+    "xlc.dll": "e8e4b8aafa8375ee698d9affb475bc080b8ac54ffbf6caae40a03593cd3e74f5"
+  },
+  "compilerSha256": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+  "providers": {
+    "static": "c9fd5f3285a6edce554012700f4fc543ec7c6983f68e1e29a780960cbf9f9e45",
+    "dynamic": "5cc0dd0f046cba271d249e7299c9d33f40ffa6eeb7b0083c210070a07a561844"
+  },
+  "tests": 302,
+  "expected": {
+    "compat_codec": "xmqtt legacy fields, subscriptions and binary copies passed",
+    "compat_allocations": "xmqtt legacy allocation recovery passed",
+    "compat_stream": "xmqtt legacy handshake, split frames and cancellation passed",
+    "compat_abort": "xmqtt partial frames, receive limits and rejected handshakes abort the stream",
+    "compat_handshake": "status ready",
+    "publish_buffer": "first 00ff01\nnext 8000",
+    "compat_publish": "meter/7 0100ff\n4002002a",
+    "reuse_publish_frame": "first 32080001740007610062\nnext 780079",
+    "compat_subscribe": "room/+/temperature 1\ngranted 1"
+  },
+  "jit": 27,
+  "standalone": 36,
+  "staticJitRejection": {
+    "case": "compat_codec",
+    "message": "tcc: tcc: error: live COFF section-relative access requires a PE image, not JIT memory"
+  },
+  "sharedCalls": 8,
+  "physicalUnloads": 4,
+  "pairs": 7,
+  "warm": 128,
+  "processes": 168,
+  "units": "Each result is [C, xlang]. Each item is [median microseconds, median XRT allocations, median XRT reallocations] per iteration.",
+  "warmResults": {
+    "static/buffer": [
+      [
+        0.122656,
+        0.0,
+        0.0
+      ],
+      [
+        2.580469,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/buffer_size": [
+      [
+        0.0875,
+        0.0,
+        0.0
+      ],
+      [
+        1.482812,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/header": [
+      [
+        0.033594,
+        0.0,
+        0.0
+      ],
+      [
+        3.892969,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/payload": [
+      [
+        1.589062,
+        2.0,
+        0.0
+      ],
+      [
+        21.141406,
+        12.0,
+        0.0
+      ]
+    ],
+    "static/publish": [
+      [
+        1.60625,
+        2.0,
+        0.0
+      ],
+      [
+        18.805469,
+        14.0,
+        0.0
+      ]
+    ],
+    "static/reuse": [
+      [
+        0.125,
+        0.0,
+        0.0
+      ],
+      [
+        1.597656,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/buffer": [
+      [
+        0.166406,
+        0.0,
+        0.0
+      ],
+      [
+        2.750781,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/buffer_size": [
+      [
+        0.115625,
+        0.0,
+        0.0
+      ],
+      [
+        1.545313,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/header": [
+      [
+        0.0375,
+        0.0,
+        0.0
+      ],
+      [
+        3.8,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/payload": [
+      [
+        1.56875,
+        2.0,
+        0.0
+      ],
+      [
+        20.419531,
+        12.0,
+        0.0
+      ]
+    ],
+    "dynamic/publish": [
+      [
+        1.6375,
+        2.0,
+        0.0
+      ],
+      [
+        18.971094,
+        14.0,
+        0.0
+      ]
+    ],
+    "dynamic/reuse": [
+      [
+        0.165625,
+        0.0,
+        0.0
+      ],
+      [
+        1.486719,
+        0.0,
+        0.0
+      ]
+    ]
+  },
+  "nativePackageExamples": {
+    "programs": 46,
+    "jit": 46,
+    "standalone": 46
+  }
+}

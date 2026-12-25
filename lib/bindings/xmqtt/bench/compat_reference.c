@@ -7,7 +7,7 @@ void mqttCompatHeap(CompatHeap* out)
     *out = (CompatHeap){heap.AllocCount, heap.ReallocCount};
 }
 
-static bool publish(const xmqttcodecconfig* config, uint8_t* output)
+static bool publish(const xmqttcodecconfig* config, uint8_t* output, xbytesview payload, bool sizeOnly)
 {
     xmqttpacket packet;
     size_t size;
@@ -15,7 +15,9 @@ static bool publish(const xmqttcodecconfig* config, uint8_t* output)
     packet.Flags = 2;
     packet.Identifier = 7;
     packet.Body.Publish.Topic = XRT_STR_LITERAL("t");
-    packet.Body.Publish.Payload = (xbytesview){(cbytes)"a\0b", 3};
+    packet.Body.Publish.Payload = payload;
+    if (sizeOnly)
+        return xmqttPacketSize311(&packet, XMQTT_CLIENT_TO_SERVER, config, &size) && size == 10;
     if (output)
         return xmqttPacketWrite311(output, 10, &packet, XMQTT_CLIENT_TO_SERVER, config, &size) && size == 10;
     if (!xmqttPacketSize311(&packet, XMQTT_CLIENT_TO_SERVER, config, &size) || size != 10) return false;
@@ -42,7 +44,7 @@ static bool inspect(int scenario, xbytesview wire)
     if (!xmqttCodecConfigInit(&codec)) return false;
     codec.MaxPacketBytes = XMQTT_PACKET_MAX_BYTES;
     codec.MaxPayloadBytes = codec.MaxTopics = XMQTT_VARIABLE_MAX;
-    if (scenario == 1) return publish(&codec, NULL);
+    if (scenario == 1) return publish(&codec, NULL, (xbytesview){(cbytes)"a\0b", 3}, false);
     xmqttpacket packet;
     if (xmqttPacketRead311(wire, XMQTT_CLIENT_TO_SERVER, &codec, NULL, &packet, NULL) != XMQTT_CODEC_DONE)
         return false;
@@ -58,14 +60,16 @@ double mqttCompatRun(int scenario, size_t count)
     static const uint8_t bytes[] = {0x32, 8, 0, 1, 't', 0, 7, 'a', 0, 'b'};
     xbytesview wire = {bytes, sizeof(bytes)};
     uint8_t output[sizeof(bytes)];
+    uint8_t payload[] = {'a', 0, 'b'};
+    xbytesview input = {scenario == 3 ? (cbytes)"a\0b" : payload, sizeof(payload)};
     double start = xrtTimer();
-    if (scenario == 3) {
+    if (scenario >= 3 && scenario <= 5) {
         for (size_t i = 0; i < count; ++i) {
             xmqttcodecconfig config;
             if (!xmqttCodecConfigInit(&config)) return -1;
             config.MaxPacketBytes = XMQTT_PACKET_MAX_BYTES;
             config.MaxPayloadBytes = config.MaxTopics = XMQTT_VARIABLE_MAX;
-            if (!publish(&config, output)) return -1;
+            if (!publish(&config, output, input, scenario == 5)) return -1;
         }
         return xrtTimer() - start;
     }

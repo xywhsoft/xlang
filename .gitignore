@@ -518,6 +518,7 @@
 !/dev/release-materials/provenance/xrt-paired-samples-20261225.json
 !/dev/release-materials/provenance/xrt-http-query-matches-20261225.json
 !/dev/release-materials/provenance/xrt-mqtt-publish-reuse-20261225.json
+!/dev/release-materials/provenance/xrt-mqtt-buffer-20261225.json
 !/dev/release-materials/provenance/xrt-product-trees-20261225.json
 !/dev/release-materials/provenance/xrt-combined-841-20261225.json
 !/dev/release-materials/provenance/xrt-ai-upstream-20261225.json

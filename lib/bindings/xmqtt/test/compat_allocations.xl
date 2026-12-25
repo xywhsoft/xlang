@@ -10,7 +10,8 @@ func main(...) as int
         assert many.append(b"\x00\x01+\x00")
     end
     auto sample = mqtt.publishFrame(1, "samples", "a\0b", 7)
-    for operation in range(4)
+    auto payload = Buffer.fromHex("00ff80")
+    for operation in range(6)
         int failures = 0
         for index in range(192)
             bool caught = false
@@ -22,6 +23,10 @@ func main(...) as int
                     mqtt.parseFrame(sample)
                 elseif operation == 2 then
                     mqtt.payloadBytes(sample)
+                elseif operation == 4 then
+                    mqtt.publishFrame(1, "samples", b"\x00\xff\x80", 7)
+                elseif operation == 5 then
+                    mqtt.publishFrame(1, "samples", payload, 7)
                 else
                     mqtt.publishFrame(1, "samples", "a\0b", 7)
                 end
@@ -37,6 +42,7 @@ func main(...) as int
         end
         assert failures > 0 and failures < 192
     end
+    assert payload.hex() == "00ff80" and payload.clear()
     assert mqtt.parseFrame(many)["subscriptions"].length == 9
     assert mqtt.payloadBytes(sample).hex() == "610062"
     println("xmqtt legacy allocation recovery passed")

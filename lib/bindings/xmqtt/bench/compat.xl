@@ -9,7 +9,7 @@ extern "mqttCompatHeap" @header("compat_reference.h") @no_raise @c_output(0) fun
 extern "mqttCompatRun" @header("compat_reference.h") @no_raise func reference(c_int scenario, c_size count) as c_double
 extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
 
-func measure(bool native, int scenario, int count, Buffer frame)
+func measure(bool native, int scenario, int count, Buffer frame, Buffer payload)
     c_double elapsed = 0
     auto before = heap()
     if native then
@@ -27,6 +27,14 @@ func measure(bool native, int scenario, int count, Buffer frame)
         elseif scenario == 2 then
             for i in range(count)
                 assert mqtt.payloadBytes(frame).len() == 3
+            end
+        elseif scenario == 4 then
+            for i in range(count)
+                assert mqtt.publishFrameInto(frame, 1, "t", payload, 7) == 10
+            end
+        elseif scenario == 5 then
+            for i in range(count)
+                assert mqtt.publishFrameSize(1, "t", payload, 7) == 10
             end
         else
             for i in range(count)
@@ -52,11 +60,16 @@ func main(...) as int
         scenario = 2
     elseif opts[3] == "reuse" then
         scenario = 3
+    elseif opts[3] == "buffer" then
+        scenario = 4
+    elseif opts[3] == "buffer_size" then
+        scenario = 5
     else
         assert opts[3] == "header"
     end
     auto frame = Buffer.fromHex("32080001740007610062")
-    measure(opts[1] == "c", scenario, 1, frame)
-    measure(opts[1] == "c", scenario, count, frame)
+    auto payload = Buffer(b"a\x00b")
+    measure(opts[1] == "c", scenario, 1, frame, payload)
+    measure(opts[1] == "c", scenario, count, frame, payload)
     return 0
 end

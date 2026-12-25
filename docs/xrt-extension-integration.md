@@ -2,7 +2,7 @@
 
 ## 当前候选进度
 
-截至 2026-12-25，xlang 已接入 [25 个扩展包](#产品与首轮工作顺序)，上游为 XRT `140bd179`。点击表中产品名可进入各包的接口说明和范例。完整原生候选目录有 857 个独立程序和 12 个辅助文件，新增[复用查询字段缓冲区](#2026-12-25-xhttp-复用查询字段缓冲区)，另含[逐项统计广播结果](#2026-12-25-xws-group-遍历广播结果)和[交替读取文本和字节的查询快照范例](#2026-12-25-xhttp-快照交替读取文本和字节)。XMQTT 计入原生安装时增加的示例，源码模式可用的程序较少。
+截至 2026-12-25，xlang 已接入 [25 个扩展包](#产品与首轮工作顺序)，上游为 XRT `140bd179`。点击表中产品名可进入各包的接口说明和范例。完整原生候选目录有 858 个独立程序和 12 个辅助文件，新增[用两个缓冲区组装 MQTT 发布报文](#2026-12-25-xmqtt-用两个缓冲区组装发布报文)。近期范例包括[复用查询字段缓冲区](#2026-12-25-xhttp-复用查询字段缓冲区)，另含[逐项统计广播结果](#2026-12-25-xws-group-遍历广播结果)和[交替读取文本和字节的查询快照范例](#2026-12-25-xhttp-快照交替读取文本和字节)。XMQTT 计入原生安装时增加的示例，源码模式可用的程序较少。
 
 [Windows 接口核对](../dev/release-materials/provenance/xrt-windows-buffer-20261225.json)按产品计入 3,334 个函数声明，其中 3,278 项有静态调用或引用路径，9 项采用等价实现，4 项跨包共用，43 项由宿主内置。该统计包括共用声明，不能用作运行覆盖率。本批包含 [XMAIL 报文位置查询](../dev/release-materials/provenance/xrt-mail-message-info-20261225.json)和 [XHTTP-Client 的 4 个新增本机范例](../dev/release-materials/provenance/xrt-client-lessons-20261225.json)。[客户端计量复核](../dev/release-materials/provenance/xrt-client-cold-20261225.json)仍测得每次创建多 2 次分配。
 
@@ -169,7 +169,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-本表按[Windows 运行记录](../dev/release-materials/provenance/xrt-windows-buffer-20261225.json)统计独立范例，排除公共辅助文件。[分配一致](#2026-12-25-windows-25-包-134-组性能对照)一列显示热调用中两种分配计数均与 C 一致的组数和实测组数。每种链接方式单独计数。此列仅反映已测操作的分配次数，不代表整个包的性能。25 个包的 `src`、`test`、`bench` 目录分别含 183、1,095、204 个 `.xl` 文件，包含辅助代码。
+本表按[Windows 运行记录](../dev/release-materials/provenance/xrt-windows-buffer-20261225.json)和 [XMQTT 复验](../dev/release-materials/provenance/xrt-mqtt-buffer-20261225.json)统计独立范例，排除公共辅助文件。[分配一致](#2026-12-25-windows-25-包-134-组性能对照)一列显示热调用中两种分配计数均与 C 一致的组数和实测组数。每种链接方式单独计数。此列仅反映已测操作的分配次数，不代表整个包的性能。25 个包的 `src`、`test`、`bench` 目录分别含 183、1,095、204 个 `.xl` 文件，包含辅助代码。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
@@ -191,7 +191,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 3 | [xpop3](../lib/bindings/xpop3/README.md) | `xmail` | 47 | 13 | 4/4 | 候选映射 47/47 个函数。支持直接 TLS、STLS、登录、列表、多行响应、流式收信和 MIME 树。性能、外部互通和交付待验收。[会话复验](#2026-12-19-xpop3-会话与收信) |
 | 3 | [xsmtp](../lib/bindings/xsmtp/README.md) | `xmail` | 43 | 14 | 4/4 | 候选映射 43/43 个函数。已接入直接 TLS、STARTTLS、认证、DATA、BDAT 和 XMAIL 消息提交。性能、外部互通和交付待验收。[会话复验](#2026-12-19-xsmtp-会话与提交) |
 | 4 | [xcron](../lib/bindings/xcron/README.md) |  | 16 | 12 | 4/4 | 已映射 16/16 个函数，含 7 个调度器入口。已增加[本地时间与描述兼容入口](../dev/release-materials/provenance/xrt-xcron-local-20261221.json)。每次调度器注册、移除和关闭仍比 C 多 7 次分配。旧包退役及正式交付待验收 |
-| 4 | [xmqtt](../lib/bindings/xmqtt/README.md) |  | 228 | 45 | 4/6 | 228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。[已升级的 WS 和 WSS 流](../dev/release-materials/provenance/xrt-xmqtt-handoff-candidate-20261221.json)可独占移交给 MQTT 客户端。原生函数中可追踪 227 个调用路径，另有 1 个等价入口。[旧 `mqtt` 的 3.1.1 报文与握手入口](../dev/release-materials/provenance/xrt-xmqtt-compat-20261221.json)已验证。显式传入原生取消指针的程序要改用取消令牌。历史 Inbox 恢复沿用原生离线接口 |
+| 4 | [xmqtt](../lib/bindings/xmqtt/README.md) |  | 228 | 46 | 4/6 | [采样缓冲区](../lib/bindings/xmqtt/examples/publish_buffer.xl)可直接用于构造二进制发布报文。228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。[已升级的 WS 和 WSS 流](../dev/release-materials/provenance/xrt-xmqtt-handoff-candidate-20261221.json)可独占移交给 MQTT 客户端。原生函数中可追踪 227 个调用路径，另有 1 个等价入口。[旧 `mqtt` 的 3.1.1 报文与握手入口](../dev/release-materials/provenance/xrt-xmqtt-compat-20261221.json)已验证。显式传入原生取消指针的程序要改用取消令牌。历史 Inbox 恢复沿用原生离线接口 |
 | 4 | [xredis](../lib/bindings/xredis/README.md) |  | 215 | 40 | 4/4 | 已映射 215 个函数、297 个常量、568 个字段和 12 种回调。双平台候选覆盖命令、回复、发布订阅、订阅恢复与自动重连、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING、自动补连、客户端缓存跟踪、ROLE、Sentinel 发现、主节点连接池与切换订阅、集群拓扑、逐次路由、节点连接池、地图刷新与托管集群客户端。[工作线程退出](../dev/release-materials/provenance/xrt-xredis-worker-20261221.json)已通过双平台回归。[旧包的 RESP2 入口和 5 个快捷命令](../dev/release-materials/provenance/xrt-xredis-compat-20261221.json)已接入。旧包退役、额外分配和正式交付待处理。[客户端回执](../dev/release-materials/provenance/xrt-xredis-cluster-client-candidate-20261215.json) |
 | 4 | [xrpc](../lib/bindings/xrpc/README.md) |  | 63 | 21 | 4/4 | 已映射 63/63 个函数、108 个常量和 170 个字段。方法索引可独立保留，回调按分派传入。创建和保留索引的额外分配待优化。[方法表验收记录](../dev/release-materials/provenance/xrt-rpc-methods-candidate-20261219.json) |
 | 4 | [xrudp](../lib/bindings/xrudp/README.md) |  | 220 | 35 | 4/4 | 双端候选覆盖 220/220 个函数，含端点、Peer、异步 Future。[工作线程退出](../dev/release-materials/provenance/xrt-xrudp-retirement-20261221.json)与常规卸载已通过复验，历史中断原因仍未确认。Cipher 创建和更新成本、旧包迁移与正式交付待处理。[端点回执摘要](../dev/release-materials/xrudp-endpoint-20261215-index.json) |
@@ -6085,3 +6085,11 @@ cd xlang-xrt25-linux-x64-856
 ```
 
 邮件范例输出 `parts 2 body bytes 7`。查询范例依次输出 `hot tea`、`data bytes 2` 和 `preview false`。手册下载的源码与包内 868 个文件逐一匹配。另有 47 个文件位于 `examples/learn/extlibs`，单独统计。此处 30 个程序的运行结果与 853 程序版的分组结果分开记录。
+
+## 2026-12-25 XMQTT 用两个缓冲区组装发布报文
+
+[传感器采样范例](../lib/bindings/xmqtt/examples/publish_buffer.xl)用 `publishFrameSize` 算出完整长度，再将 `publishFrameInto` 的结果写到另一个 `Buffer`。组装结束后，下一次采样可以覆盖输入区。发送区需要等到上一帧用完后再复用。若要单独保留一帧，`publishFrame` 可直接接收 `bytes` 或 `Buffer` 并返回独立副本。
+
+[Windows x64 记录](../dev/release-materials/provenance/xrt-mqtt-buffer-20261225.json)核对了 XMQTT 的 46 个范例，全部通过 JIT 和独立运行。另对 4 个契约和 5 个范例组合验证了 27 次 JIT 和 36 次独立运行，涉及源码模式、自动和显式链接。强制静态 JIT 仍因原生线程局部存储需要 PE 映像而被拒绝，未计入通过数。两个契约各测静态和动态链接，共 8 次共享调用、4 次实际卸载。覆盖同一缓冲区别名、短目标、报文长度编码边界、内存不足后重试和二进制内容。
+
+同映像对照每组运行 7 对进程，每个进程热测 128 轮。预备好两个缓冲区后，计算长度与写入报文的 XRT 分配和重分配中位数均为零。静态链接下，写入每帧的中位耗时为 C 0.123 微秒、xlang 2.580 微秒，动态链接分别为 0.166 和 2.751 微秒。原有文本负载返回独立报文的路径仍为 C 2 次分配、xlang 14 次。

@@ -6,18 +6,26 @@
 void* xl6MqttConnectText(xstrview client, xstrview user, xstrview pass, int64_t keepalive, bool clean);
 void* xl6MqttConnectFrame(xstrview client, xstrview user, void* data, size_t size, int64_t keepalive, bool clean);
 void* xl6MqttPublishText(int64_t qos, xstrview topic, xstrview text, int64_t id, bool retain, bool dup);
-void* xl6MqttPublishFrame(int64_t qos, xstrview topic, void* data, size_t size, int64_t id, bool retain, bool dup);
+void* xl6MqttPublishFrame(int64_t qos, xstrview topic, const void* data, size_t size, int64_t id, bool retain, bool dup);
 
 int xl6MqttPublishSize(int64_t qos, xstrview topic, xbytesview payload, int64_t id, bool retain, bool dup, size_t* size);
 static inline int xl6MqttPublishSizeText(int64_t qos, xstrview topic, xstrview payload, int64_t id, bool retain, bool dup, size_t* size)
 {
     return xl6MqttPublishSize(qos, topic, (xbytesview){(cbytes)payload.Data, payload.Size}, id, retain, dup, size);
 }
+static inline int xl6MqttPublishSizeBuffer(int64_t qos, xstrview topic, const void* data, size_t length, int64_t id, bool retain, bool dup, size_t* size)
+{
+    return xl6MqttPublishSize(qos, topic, (xbytesview){(cbytes)data, length}, id, retain, dup, size);
+}
 
 int xl6MqttPublishInto(void* output, size_t capacity, int64_t qos, xstrview topic, xbytesview payload, int64_t id, bool retain, bool dup, size_t* written);
 static inline int xl6MqttPublishIntoText(void* output, size_t capacity, int64_t qos, xstrview topic, xstrview payload, int64_t id, bool retain, bool dup, size_t* written)
 {
     return xl6MqttPublishInto(output, capacity, qos, topic, (xbytesview){(cbytes)payload.Data, payload.Size}, id, retain, dup, written);
+}
+static inline int xl6MqttPublishIntoBuffer(void* output, size_t capacity, int64_t qos, xstrview topic, const void* data, size_t length, int64_t id, bool retain, bool dup, size_t* written)
+{
+    return xl6MqttPublishInto(output, capacity, qos, topic, (xbytesview){(cbytes)data, length}, id, retain, dup, written);
 }
 
 void* xl6MqttPuback(int64_t id);

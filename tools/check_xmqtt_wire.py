@@ -31,6 +31,7 @@ COMPAT_CASES = {
 }
 COMPAT_EXAMPLES = {
     "compat_handshake": "status ready",
+    "publish_buffer": "first 00ff01\nnext 8000",
     "compat_publish": "meter/7 0100ff\n4002002a",
     "reuse_publish_frame": "first 32080001740007610062\nnext 780079",
     "compat_subscribe": "room/+/temperature 1\ngranted 1",

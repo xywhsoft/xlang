@@ -1,0 +1,20 @@
+import xmqtt as mqtt
+
+// 采样设备反复写入源缓冲区。发送缓冲区只保存这一次的完整报文。
+func main(...) as int
+    auto sample = Buffer.fromHex("00ff01")
+    auto wire = Buffer()
+    auto size = mqtt.publishFrameSize(1, "meter/7", sample, 42)
+    assert wire.resize(int(size))
+    assert mqtt.publishFrameInto(wire, 1, "meter/7", sample, 42) == size
+
+    // 写入完成后即可取得下一次采样，上一帧的负载保持不变。
+    assert sample.assign(b"\x80\x00")
+    println("first", mqtt.payloadBytes(wire).hex())
+
+    // 第一帧使用完毕后才覆盖它。第二帧更短，先按新长度缩小发送区。
+    assert wire.resize(int(mqtt.publishFrameSize(1, "meter/7", sample, 43)))
+    assert mqtt.publishFrameInto(wire, 1, "meter/7", sample, 43) == wire.len()
+    println("next", mqtt.payloadBytes(wire).hex())
+    return 0
+end

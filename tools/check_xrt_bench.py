@@ -40,7 +40,7 @@ CASES = {
     "xllm": Case("workload", ("text", "message")),
     "xllm-session": Case("workload", ("state", "configOwner"), dependencies=("xllm",)),
     "xmail": Case("message", ("inspect", "lookup", "info", "header-info", "multipart", "multipart-info")),
-    "xmqtt": Case("compat", ("header", "publish", "reuse"), "compat_reference"),
+    "xmqtt": Case("compat", ("header", "publish", "reuse", "buffer", "buffer_size"), "compat_reference"),
     "xoauth2": Case("workload", ("defaults", "client")),
     "xpop3": Case("wire", ("reply", "buffer"), dependencies=("xmail",)),
     "xredis": Case("command", ("size", "write")),
