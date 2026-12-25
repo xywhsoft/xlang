@@ -53,6 +53,9 @@ export extern "xqueryparams*" class QueryParams @header("xlang_xhttp_query_param
     extern "xl6XhttpQueryLength" @no_raise @c_const(0) func __len__() as int
     extern "xl6XhttpQueryParamsGet" @no_raise @c_const(0) @c_text_view(0) @c_outputs(2,3,4) @c_status(0) @c_output_view(3,"bytes") @c_output_view(4,"bytes") func lookup(string name) as (c_int,bytes?,bytes?)
     extern "xl6XhttpQueryParamsValue" @no_raise @c_const(0) @c_text_view(0) @c_result("text_view") func get(string name, int64 occurrence=0) as string?
+    // Search from an inclusive field index. Return -1 when no name matches.
+    extern "xl6XhttpQueryIndexOf" @no_raise @c_const(0) @c_text_view(0) func indexOf(string name, int start=0) as int
+    extern "xl6XhttpQueryIndexOfBytes" @no_raise @c_const(0) @c_bytes_view(0) func indexOf(bytes name, int start=0) as int
     extern "xl6XhttpQueryParamsFind" @no_raise @c_const(0) @c_text_view(0) @c_outputs(3,4,5,6) @c_status(0) @c_output_view(5,"bytes") @c_output_view(6,"bytes") func find(string name, c_size start=0) as (c_int,c_size,bytes?,bytes?)
     extern "xl6XhttpQueryParamsFindRaw" @no_raise @c_const(0) @c_bytes_view(0) @c_outputs(3,4,5,6) @c_status(0) @c_output_view(5,"bytes") @c_output_view(6,"bytes") func findRaw(bytes name, c_size start=0) as (c_int,c_size,bytes?,bytes?)
     extern "xrtQueryParamsParseAppend" @no_raise @c_text_view(0) @c_null(2,"size_t*") func parseAppend(string text) as bool

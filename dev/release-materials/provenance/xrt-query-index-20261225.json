@@ -1,0 +1,395 @@
+{
+  "scope": "Windows x64 candidate. XHTTP QueryParams.indexOf over decoded query names, source and native builds. No change to native ABI.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {
+    "lib/bindings/xhttp/src/query_params.xl": "96c8238923eca69f9adaaed9f6eb89936e295d726f9c738ccebc2fe0522b6550",
+    "lib/bindings/xhttp/include/xlang_xhttp_query_params.h": "f115b9ffb821e4add968235ceb27f45c3997b283996894d6baafc57d4092aac6",
+    "lib/bindings/xhttp/examples/repeated_query_params.xl": "615a46fd8810dfd01d21f267151f21b94f1c0193a9a7d5c16c94400c94c85f1f",
+    "lib/bindings/xhttp/test/query_params_contract.xl": "3207186df56649429e202a749d684f6539a5d738dfe898d54b0e6375262bce3d",
+    "lib/bindings/xhttp/bench/query.xl": "011cb6a12a90ee8c22ad0defbc1b95b88b7fa66cb2ae85a4bd67dd4121d0236b",
+    "lib/bindings/xhttp/bench/query_reference.c": "8ca91c089b6d846f26a640f95195db57941e140963f7d382eab45d6941ccce90",
+    "lib/bindings/xhttp/bench/query_reference.h": "0d5459f2cd72f135b01970a6754c82989d2c96557136147472efe4cd8d1dc457",
+    "lib/bindings/xhttp/README.md": "0627f2aea667c0e6ade9dc630545d69ba7145b8a25ac61f27e6c91af8dda1bf1",
+    "tools/check_xhttp_query_bench.py": "6cb6357d7b5bd5b2b498fc85dccd8ff69d0d66d8a1dabfcebc0b3eb81a104e1d",
+    "tools/check_xrt_bench.py": "d7dff1791dcd6a47a3880bc7c0368ff6b5624ca3c1ace87993dcce9f21a58ae2",
+    "dev/extlibs/portable.lock.json": "925ea8577f54c30ea8702648a6ffc3aea99a775858054897ee5274b69a1761e6"
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "index391/audit1.json": "9aa6c6faafd20d767472f473379c1aa22be0d5d7e945693623cd7844982f1bc5",
+    "index391/tests2.err": "d4c2c45577ebf06ea0cc7f3fc5718234deb9c3713280a899e8762ebc1d0d309d",
+    "index391/matrix.py": "8a4de96c6a51c13128808916613ffd612c01d53658b907b444bceb2112391dff",
+    "index391/build2/build.json": "63bef24a7075c424896546eb6595fdbd5549813e4c8d4710ea2811e71b0f12e9",
+    "index391/source1/plain/report.json": "17f4bc7e7a8def21cda8c7048fcfa093a1b39ca6724f47173d217ff17760cff2",
+    "index391/clean2/clean/report.json": "529f0895d8a8e1d793e17008c1e1f71c845412d4912569ffaaa912ceb882a24e",
+    "index391/module2/report.json": "6f835961644815274190530e4b5833bc629129d99f480e13970814e56afdc81b",
+    "index391/counterwin/build/build.json": "bc1e39bdd6fc2e31ec771d7f7a563d71b444ee7f82daa0a94c9f60c1aa7cfff2",
+    "index391/counter1/summary.json": "24c72ba11017e24a9d64e1eb2c55dd75d540c5f68e3740411a10323c7db316aa",
+    "index391/verify-counter.py": "c4b2a2a61896748648fb2b8b929cf44c46789ebe64b432ada6b18456beb29d11",
+    "index391/pack2/kit/report.json": "0b6363a3faebd8431090ef882143ba6874294ee2aa7bc375d9ee26d709f055bc",
+    "index391/pack2/checked/report.json": "e60bc7c9fd6c1ce0ef031e27dec3c9367061a6d89d0bc8ed4666de380707e53d",
+    "index391/pack2/xhttp/report.json": "79cd58258fecc60ac2c8bcedcaf45b95585f6a6900af8b69500636a2387d09b2",
+    "index391/api2/abi.json": "5b52bae163ad28261eda42d94bae5f34809d8c310086c6ecfc0c23a2d855012a",
+    "index391/api2/paths.json": "726b307daf86e48d08c60cc0b70e7efb1553aabebc45dbd8d07ae61be9dc4739",
+    "index391/pack2.py": "3852a8d22f2bf97fa091245049b8820d0726e7d54ccee955dd541b9d37342c16",
+    "index391/counter1/repeated_query_params/xhttp/counts.json": "6f796f27fd9399f33df8f8af586bf703fa7511afaf5376d32d5f1d8fb732a7ad",
+    "index391/counter1/query_params_contract/xhttp/counts.json": "124b039868bbcc06f5c6ef30f650aeb328cb28319175d370e4ea2280bbb9b477",
+    "index391/counter1/query_mixed_fields/xhttp/counts.json": "f99f386394c6db373c5d1065471f7310b7b266cfac09ff32fb89a02ad599cad4",
+    "index391/counter1/query_snapshot/xhttp/counts.json": "a3bc7d3001a6522ca4ee114e15a799be5169e345c6aa3cac6d5c824c11723435",
+    "index391/counter1/query_snapshot_contract/xhttp/counts.json": "1c06b73f0c3c7cb18abe77305ce5b746ed221ec75198ff4dab3faf4f0a58a96c",
+    "index391/counter1/url_allocation_failures/xhttp/counts.json": "01d89d3a47f05e240f74235e45f6f5db57f75b595ebdd277b73d2c3b26305654",
+    "index391/bench2/static/direct/report.json": "0115253e61201e6da8a75146b8c75cc664c34379fbe181d2beffcd96769842c7",
+    "index391/bench2/static/snapshot/report.json": "a901f15a63924d1299399ddecac5434da811f699260027fd573f98a11345cc9c",
+    "index391/bench2/static/match/report.json": "91e617d82e8d927eeab716dff5d8b8fd7c85881bc08caa4ca5207fc2c6f2b088",
+    "index391/bench2/static/flags_text/report.json": "db6e2fb156597c707308826266dc868c8a853ca6f114fe4cfbb52f4aa8113198",
+    "index391/bench2/static/flags/report.json": "4f19f9ce0570f0069c7f7dd2d34309d148cad22c7462e326ee496d6d5eebd980",
+    "index391/bench2/static/snapshot_cursor/report.json": "fdb311a57a744d7a483f7eba691c26b4902c84544ddece6ef3da99908db45879",
+    "index391/bench2/static/snapshot_text/report.json": "dc5b44b6e5a9a796f4d401b86ad4c40fe9ffd9c02cf68ae653201136486f2f2d",
+    "index391/bench2/static/snapshot_match/report.json": "206d4199981bc9c1cf6f2577a547ae889678e201c1561e919f046285c0a10202",
+    "index391/bench2/static/find_fields/report.json": "0f032fdf27a42b2a09b9779f0926bbd04475a8f6118de25a4984061f250f386b",
+    "index391/bench2/static/find_index/report.json": "cdf122b81bdd9cab3e73d2e37047ac022c4efea0117a33c06104e9b174d5859e",
+    "index391/bench2/static/find_bytes/report.json": "08a9b52538528573e1fc96705736121043f08986c0c0743788dddea5922d9fae",
+    "index391/bench2/dynamic/direct/report.json": "e853e04e017b695697312de160a9311a781debab992f476ca9c90185e80b5936",
+    "index391/bench2/dynamic/snapshot/report.json": "afd119f519de01aedd880112028eefbb0a277d56230b911bae70f8e1eba02787",
+    "index391/bench2/dynamic/match/report.json": "56237d975bd92349e2e02cb03b2e4058838b5f7557274a3e1a30ab1e3e50eac2",
+    "index391/bench2/dynamic/flags_text/report.json": "ef8164cb7d51447c37a93f1a778f4bed330d011c599a136973ba445a09170491",
+    "index391/bench2/dynamic/flags/report.json": "2b74bfaa06eaf5ac0af1934122854d863c05b744cf2113cdbfdc38b760e5c9b5",
+    "index391/bench2/dynamic/snapshot_cursor/report.json": "dd664b2b9238cac7b73bf1577ae8c44ad4e5d6377731b4d1b5cb468ca0abfb13",
+    "index391/bench2/dynamic/snapshot_text/report.json": "44520bfce91355d24a34ec1ab2bb0f896d8eb0c043702fa48ecdde0c6ccb1945",
+    "index391/bench2/dynamic/snapshot_match/report.json": "17aa7027e827cab3507322aec5062c7483d1b4832c7fdaba06f844afccafffae",
+    "index391/bench2/dynamic/find_fields/report.json": "39d53eff90c08e76175d2dc76bfc877395920722357aa1f14a1a6e63b9c0daa9",
+    "index391/bench2/dynamic/find_index/report.json": "8b9974bb05f6a9a08eca882f1ed3c498b666f3b324afe5af0ebbe4af118b3f79",
+    "index391/bench2/dynamic/find_bytes/report.json": "fb3deac8383ef9ba889f4563795a5641d4091e808f6f792518287f35e1973bbc"
+  },
+  "packageSha256": "8c850034e7ba8022735e31bb954adb5cdf70ac3a808f0ca6b688c355f30be706",
+  "providers": {
+    "static": "5a1f538037f23e774d1f2523f2e25f7ee035e3e772dda6abb99a2b594ef828e7",
+    "dynamic": "fcae7cf36ecc5076a4a416d1f6f9eac5624ef8fce179b7f8e286a52028d7d258"
+  },
+  "toolTests": 99,
+  "programs": [
+    "match_query_fields",
+    "query_fields",
+    "query_mixed_fields",
+    "query_params_contract",
+    "query_snapshot",
+    "query_snapshot_contract",
+    "repeated_query_params",
+    "url_allocation_failures"
+  ],
+  "modes": [
+    "source",
+    "auto",
+    "static",
+    "dynamic"
+  ],
+  "passed": {
+    "jit": 32,
+    "standalone": 32
+  },
+  "modules": {
+    "callsPerLink": 2,
+    "unloads": 2
+  },
+  "instrumentedFindCallsIncludingInternal": {
+    "repeated_query_params": 7,
+    "query_params_contract": 36,
+    "query_mixed_fields": 0,
+    "query_snapshot": 0,
+    "query_snapshot_contract": 0,
+    "url_allocation_failures": 6
+  },
+  "checkedFiles": 868,
+  "verifiedHttpProgramsPerMode": 92,
+  "staticPaths": {
+    "declared": 3334,
+    "equivalent": 9,
+    "paths": 3278,
+    "resident": 43,
+    "shared": 4,
+    "untraced": 0
+  },
+  "constants": {
+    "functionMacros": 3,
+    "matched": 3040,
+    "missing": 0,
+    "otherExports": 271
+  },
+  "performance": {
+    "scope": "Warm loop. Each row is [[C microseconds, allocations, reallocations], [xlang microseconds, allocations, reallocations]]. XRT counters only. No zero time overhead claim.",
+    "pairs": 7,
+    "iterations": 256,
+    "groups": 22,
+    "results": {
+      "static": {
+        "direct": [
+          [
+            0.2695,
+            0,
+            0
+          ],
+          [
+            23.2031,
+            21,
+            0
+          ]
+        ],
+        "snapshot": [
+          [
+            4.0406,
+            3,
+            0
+          ],
+          [
+            211.1215,
+            123,
+            0
+          ]
+        ],
+        "match": [
+          [
+            0.2746,
+            0,
+            0
+          ],
+          [
+            2.3508,
+            0,
+            0
+          ]
+        ],
+        "flags_text": [
+          [
+            0.0484,
+            0,
+            0
+          ],
+          [
+            12.4746,
+            7,
+            0
+          ]
+        ],
+        "flags": [
+          [
+            0.048,
+            0,
+            0
+          ],
+          [
+            2.0207,
+            0,
+            0
+          ]
+        ],
+        "snapshot_cursor": [
+          [
+            3.9301,
+            3,
+            0
+          ],
+          [
+            84.9574,
+            42,
+            0
+          ]
+        ],
+        "snapshot_text": [
+          [
+            3.9172,
+            3,
+            0
+          ],
+          [
+            35.5227,
+            26,
+            0
+          ]
+        ],
+        "snapshot_match": [
+          [
+            4.0043,
+            3,
+            0
+          ],
+          [
+            14.0266,
+            5,
+            0
+          ]
+        ],
+        "find_fields": [
+          [
+            0.0664,
+            0,
+            0
+          ],
+          [
+            7.3187,
+            4,
+            0
+          ]
+        ],
+        "find_index": [
+          [
+            0.0668,
+            0,
+            0
+          ],
+          [
+            1.2465,
+            0,
+            0
+          ]
+        ],
+        "find_bytes": [
+          [
+            0.0656,
+            0,
+            0
+          ],
+          [
+            1.4473,
+            0,
+            0
+          ]
+        ]
+      },
+      "dynamic": {
+        "direct": [
+          [
+            0.2695,
+            0,
+            0
+          ],
+          [
+            24.0555,
+            21,
+            0
+          ]
+        ],
+        "snapshot": [
+          [
+            4.1656,
+            3,
+            0
+          ],
+          [
+            216.6262,
+            123,
+            0
+          ]
+        ],
+        "match": [
+          [
+            0.2594,
+            0,
+            0
+          ],
+          [
+            2.3246,
+            0,
+            0
+          ]
+        ],
+        "flags_text": [
+          [
+            0.0508,
+            0,
+            0
+          ],
+          [
+            11.8844,
+            7,
+            0
+          ]
+        ],
+        "flags": [
+          [
+            0.0496,
+            0,
+            0
+          ],
+          [
+            1.9445,
+            0,
+            0
+          ]
+        ],
+        "snapshot_cursor": [
+          [
+            4.1199,
+            3,
+            0
+          ],
+          [
+            83.5207,
+            42,
+            0
+          ]
+        ],
+        "snapshot_text": [
+          [
+            4.198,
+            3,
+            0
+          ],
+          [
+            36.0207,
+            26,
+            0
+          ]
+        ],
+        "snapshot_match": [
+          [
+            4.0902,
+            3,
+            0
+          ],
+          [
+            14.4098,
+            5,
+            0
+          ]
+        ],
+        "find_fields": [
+          [
+            0.068,
+            0,
+            0
+          ],
+          [
+            7.4605,
+            4,
+            0
+          ]
+        ],
+        "find_index": [
+          [
+            0.0687,
+            0,
+            0
+          ],
+          [
+            1.3234,
+            0,
+            0
+          ]
+        ],
+        "find_bytes": [
+          [
+            0.0668,
+            0,
+            0
+          ],
+          [
+            1.5016,
+            0,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "pending": "New Linux build and full Windows rerun tracked separately. No changes to release or upstream."
+}

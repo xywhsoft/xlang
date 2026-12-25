@@ -46,6 +46,10 @@
 
 `query.toString()` 与 `query.build()` 都返回序列化参数，`url.toString()` 与 `url.text()` 都返回原始 URL。旧代码里的 `string(query)`、`string(url)` 改用这些显式方法。需要单个参数对象时将 `query[i]` 改为 `xhttp.QueryParam.read(query, i)`。
 
+[按名称定位重复字段](examples/repeated_query_params.xl)可用 `params.indexOf(name, start)`。`start` 默认为 0，包含当前位置，等于字段总数时返回 -1，负数或超过总数会报错。命中时返回原表中从零开始的位置，未命中返回 -1。遍历时将下一次起点设为 `position + 1`。名称可以是字符串或字节，按解码后的字节区分大小写，值不参与匹配，也不会被复制或解码。修改、删除或排序后位置可能变化。
+
+只需判断有没有等号时，可在命中后调用 `hasValueAt(position)`。需要字段副本时用 `find` 或 `findRaw`，它们返回的是下一次搜索的起点。`get(name, occurrence)` 则按同名字段的出现序号取值。
+
 [查询参数快照](examples/query_snapshot.xl)保留原顺序和重复键。旧包的 `for field in query` 改为 `for field in xhttp.QueryParamsIter(query)`。快照深复制一次，原容器随后可以改写或关闭。迭代器有自己的游标，提前跳出后再次遍历会从下一项继续，随机读取 `entries.at(index)` 不影响游标。需要及时释放快照时采用示例中的 `try` 和 `finally`。
 
 [交替读取文本和二进制参数](examples/query_mixed_fields.xl)用同一个快照处理标题、二进制内容和开关。`entries.nextText()` 与 `entries.nextBytes()` 均返回状态、可空的名称和可空的值。读到一项时状态是 `XQUERY_NEXT_ITEM`。没有等号时值为 `null`，空值和空名称仍有长度为零的内容。读完后返回 `XQUERY_NEXT_END` 和两个 `null`。两种读法与 `for` 共用游标，`at(index)` 不移动游标。

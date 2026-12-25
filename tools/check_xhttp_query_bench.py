@@ -5,7 +5,8 @@ from check_xhttp_url import PACKAGE
 
 
 WORKLOADS = {"query": ("direct", "snapshot", "match", "flags_text", "flags",
-                       "snapshot_cursor", "snapshot_text", "snapshot_match")}
+                       "snapshot_cursor", "snapshot_text", "snapshot_match",
+                       "find_fields", "find_index", "find_bytes")}
 
 
 def measure(xl, out, workload, mode, pairs, warm):

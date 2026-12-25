@@ -6,6 +6,7 @@ extern "QueryHeap" struct Heap @header("query_reference.h")
 end
 
 extern "queryHeap" @header("query_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "queryIndexReference" @header("query_reference.h") @no_raise @c_const(0) func indexReference(xhttp.QueryParams params, c_size count) as bool
 extern "queryFlagsReference" @header("query_reference.h") @no_raise @c_const(0) func flagsReference(xhttp.QueryParams params, c_size count) as bool
 extern "queryReference" @header("query_reference.h") @no_raise @c_const(0) func reference(xhttp.QueryParams params, bool snapshot, c_size count) as bool
 extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
@@ -48,6 +49,42 @@ func measure(xhttp.QueryParams input, bool native, bool snapshot, int count)
                 index += 1
             end
             assert index == 4
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+// Search the same two occurrences and the end in all three variants.
+func measureIndex(xhttp.QueryParams input, bool native, bool copyFields, bool raw, int count)
+    auto key = b"fruit"
+    auto before = heap()
+    auto start = now()
+    if native then
+        assert indexReference(input, c_size(count))
+    elseif copyFields then
+        for i in range(count)
+            auto first, next, name, value = input.find("fruit")
+            assert first == xhttp.XQUERY_NEXT_ITEM and next == 1
+            auto second, tail, name2, value2 = input.find("fruit", next)
+            assert second == xhttp.XQUERY_NEXT_ITEM and tail == 4
+            auto done, afterLast, name3, value3 = input.find("fruit", tail)
+            assert done == xhttp.XQUERY_NEXT_END
+        end
+    elseif raw then
+        for i in range(count)
+            int first = input.indexOf(key)
+            assert first == 0
+            int second = input.indexOf(key, first + 1)
+            assert second == 3 and input.indexOf(key, second + 1) == -1
+        end
+    else
+        for i in range(count)
+            int first = input.indexOf("fruit")
+            assert first == 0
+            int second = input.indexOf("fruit", first + 1)
+            assert second == 3 and input.indexOf("fruit", second + 1) == -1
         end
     end
     auto elapsed = now() - start
@@ -157,11 +194,17 @@ func main(...) as int
     bool cursor = args[3] == "snapshot_cursor"
     bool matchCopy = args[3] == "snapshot_match"
     bool copy = cursor or matchCopy or args[3] == "snapshot_text"
-    assert copy or matchFields or flags or args[3] == "direct" or args[3] == "snapshot"
+    bool findIndex = args[3] == "find_fields" or args[3] == "find_index" or args[3] == "find_bytes"
+    assert findIndex or copy or matchFields or flags or args[3] == "direct" or args[3] == "snapshot"
     auto input = xhttp.QueryParams.parse("fruit=apple&flag&tag=&fruit=pear")
     bool native = args[1] == "c"
     bool snapshot = args[3] == "snapshot"
-    if copy then
+    if findIndex then
+        bool copyFields = args[3] == "find_fields"
+        bool raw = args[3] == "find_bytes"
+        measureIndex(input, native, copyFields, raw, 1)
+        measureIndex(input, native, copyFields, raw, int(args[2]))
+    elseif copy then
         measureCopy(input, native, cursor, matchCopy, 1)
         measureCopy(input, native, cursor, matchCopy, int(args[2]))
     elseif matchFields then

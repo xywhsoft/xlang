@@ -126,6 +126,26 @@ static inline xstrview xl6XhttpQueryValueAt(const xqueryparams* params, int64 in
     return xl6XhttpQueryField(pair.Value);
 }
 
+/* Find advances next past the match. Keep both borrowed spans local so
+   callers scanning names do not need a copy of the key or its value. */
+static inline int64 xl6XhttpQueryIndexOf(const xqueryparams* params, xstrview name, int64 start)
+{
+    if (start < 0 || (uint64)start > SIZE_MAX) {
+        xrtSetErrorKind(XERR_ARGUMENT);
+        return -1;
+    }
+    size_t next = (size_t)start;
+    xquerypair pair;
+    if (xrtQueryParamsFind(params, name, &next, &pair) != XQUERY_NEXT_ITEM)
+        return -1;
+    return (int64)(next - 1);
+}
+
+static inline int64 xl6XhttpQueryIndexOfBytes(const xqueryparams* params, xbytesview name, int64 start)
+{
+    return xl6XhttpQueryIndexOf(params, xl6XhttpBytesAsTextView(name), start);
+}
+
 static inline int64 xl6XhttpQueryLength(const xqueryparams* params)
 {
     return (int64)xrtQueryParamsCount(params);

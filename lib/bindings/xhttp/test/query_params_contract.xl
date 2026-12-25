@@ -32,6 +32,60 @@ func checkLookups()
     assert((value ?? b"") == b"tea" and (binaryValue ?? b"") == b"\xfe")
 end
 
+func checkPositions()
+    auto query = xhttp.QueryParams.parse("tag&skip=1&%74ag=&TAG&tag=%ff&%00%ff=v&=empty&%e8%8c%b6=tea")
+    try
+        assert query.indexOf("tag") == 0
+        assert query.indexOf(b"tag", 0) == 0
+        assert query.indexOf("tag", 1) == 2
+        assert query.indexOf("tag", 2) == 2
+        assert query.indexOf(b"tag", 3) == 4
+        assert query.indexOf("tag", 5) == -1
+        assert query.indexOf("TAG") == 3
+        assert query.indexOf(b"\x00\xff") == 5
+        assert query.indexOf("") == 6 and query.indexOf(b"") == 6
+        assert query.indexOf("茶") == 7
+        assert query.indexOf("tea") == -1
+        assert query.indexOf("tag", query.length) == -1
+        assert not query.hasValueAt(query.indexOf("tag"))
+        assert query.matchesAt(query.indexOf("tag", 1), "tag", "")
+        assert query.matchesAt(query.indexOf("tag", 3), b"tag", b"\xff")
+        bool negative = false
+        try
+            query.indexOf("tag", -1)
+        catch Error
+            negative = true
+        end
+        bool past = false
+        try
+            query.indexOf(b"tag", query.length + 1)
+        catch Error
+            past = true
+        end
+        assert negative and past and query.indexOf("tag") == 0
+        auto copy = query.clone()
+        try
+            assert query.remove("skip") == c_size(1)
+            assert query.indexOf("tag", 1) == 1
+            assert copy.indexOf("tag", 1) == 2
+            query.clear()
+            assert query.indexOf("tag") == -1
+            assert copy.indexOf(b"\x00\xff") == 5
+        finally
+            copy.close()
+        end
+    finally
+        query.close()
+    end
+    bool closed = false
+    try
+        query.indexOf("tag")
+    catch Error
+        closed = true
+    end
+    assert closed
+end
+
 func checkMutations()
     auto query = xhttp.QueryParams.createEmpty()
     assert(query.reserve(c_size(10), c_size(80)))
@@ -86,6 +140,7 @@ end
 
 func main(...) as int
     checkLookups()
+    checkPositions()
     checkMutations()
     checkConfig()
     println("xhttp query parameter checks passed")

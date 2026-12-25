@@ -53,3 +53,16 @@ bool queryFlagsReference(const xqueryparams* params, size_t count)
     }
     return true;
 }
+
+bool queryIndexReference(const xqueryparams* params, size_t count)
+{
+    xstrview name = {"fruit", 5};
+    for (size_t i = 0; i < count; ++i) {
+        size_t next = 0;
+        xquerypair pair;
+        if (xrtQueryParamsFind(params, name, &next, &pair) != XQUERY_NEXT_ITEM || next != 1 ||
+            xrtQueryParamsFind(params, name, &next, &pair) != XQUERY_NEXT_ITEM || next != 4 ||
+            xrtQueryParamsFind(params, name, &next, &pair) != XQUERY_NEXT_END) return false;
+    }
+    return true;
+}

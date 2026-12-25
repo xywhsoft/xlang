@@ -9,6 +9,7 @@ typedef struct QueryHeap {
 } QueryHeap;
 
 void queryHeap(QueryHeap*);
+bool queryIndexReference(const xqueryparams* params, size_t count);
 bool queryFlagsReference(const xqueryparams* params, size_t count);
 bool queryReference(const xqueryparams* params, bool snapshot, size_t count);
 
