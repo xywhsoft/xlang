@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-25",
+  "platform": "win_x64",
+  "scope": "Independent WebView Windows rerun. Linux queued separately. The runtime delivery tree is unchanged.",
+  "runtimeSha256": {
+    "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+    "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+    "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+  },
+  "packages": {
+    "webview": {
+      "version": "2.15.1",
+      "root": "E:/xlang-ext15-20261221/continuation25/wv216b/webview",
+      "treeSha256": "e60295b4fc413be6ee4794528f9d2487a720189bb24681e118fa0331dd14158f",
+      "manifestSha256": "a0df7b270aaafc5494959be77afd81eda7db1e98af745bb09954eb2301d8e0a7",
+      "nativeSha256": {
+        "libwebview-0.12.dll": "ce788fbd2d6473fc2d6d564167aec30e91944217b04c9c13c2022d1632aaa7c7",
+        "xlang_webview.dll": "5b3a10880d91d82c05cf00943e9f18a72669f70d622bb2cfdd988efc112a82b4"
+      },
+      "staticJitAot": 33,
+      "exampleCount": 12,
+      "sample": "examples/batch_signoff.xl",
+      "revision": "32296e8e815ac8f15ca2548eb5762dbe7028f150",
+      "frozenFiles": 51,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/wv216b.gz",
+        "sha256": "f9f20860c2ca06ded1f070edfaccb24c78f0ece13e1eca66dac546350be8ca9a"
+      },
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/wv216b-verified.json": "7a3d678b6fd902d5d5b0aed9eacc5886716e273bd427dad5592ab40b6c8b1450",
+        "E:/xlang-ext15-20261221/continuation25/wv216b-main.json": "75c0060c9425cfa00d58a21e87444a17b2bc44d5ab998a6c44d02a8f3e7c9213",
+        "E:/xlang-ext15-20261221/continuation25/wv216b-host.json": "0252c6dea9deb70e52dc3dc3b31781432d0d3ee12868b57dae4932ea3c9c2c2e",
+        "E:/xlang-ext15-20261221/continuation25/wv216b-api.json": "dfa78ff7771f430b098faf60714588b14ebe81117edf38b8d6dc62870d4c8387",
+        "E:/xlang-ext15-20261221/continuation25/wv216b-frozen.json": "c18c323fcfb206297b883c241c1694b0fda90191d33779da9b3b1ec3cec4df6a",
+        "E:/xlang-ext15-20261221/continuation25/wv216/old.exe.log": "024e0b7980f6f58279a00d1c382bef85f37260278738e4431b89f486752b4490",
+        "E:/xlang-ext15-20261221/continuation25/wv216/new.exe.log": "cda8834a60508fa1914af8f4dd95d98b4a8bc010ec6701dea56aee7ac6367617",
+        "E:/xlang-ext15-20261221/continuation25/wv216/reentry.json": "5b1dcbb2ff1c52295b8c43e7710ee47f1d883e369849c6a2181665ad0b0c1aba"
+      },
+      "functions": 17,
+      "constants": 21,
+      "supplemental": [
+        "Isolated Windows desktop, real WebView2 engine. 29 main cases and four host cases. SDK layout, UI handles, native close, balanced callback owners and failed-close recovery.",
+        "Reproduced a nested close with the previous bridge in a deterministic fixture. The new fixture passed 100 consecutive times. Checked registration, initialization, failed unbind and retry, and independent script updates in sibling views."
+      ],
+      "limits": "The nested pump timing is simulated. The real WebView2 run does not force that callback order."
+    }
+  }
+}

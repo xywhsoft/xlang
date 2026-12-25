@@ -35,6 +35,10 @@
 
 解压出的 15 个库逐文件核对，411 个范例的两轮静态检查和 244 个离线范例的 JIT、独立 AOT 与打包前一致。包内 1937 个文件全部比对通过，428 个本地文件链接有效。从解压目录重建得到相同 ZIP，SHA-256 为 `4a376a5b0d5836493f3bedda1c3884704dbd5590e9f4f634cdbfc1ef1a6f1d5c`。[第 107 轮历史归档](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261225-107.json)仍保留。
 
+### Windows x64 独立 WebView 脚本更新
+
+[WebView 2.15.1](../dev/release-materials/provenance/extlib-api-parity-windows-webview-reentry-20261225.json)在隔离桌面运行 29 个主套件和 4 个宿主用例。安装脚本时，同一窗口的关闭和再次修改请求返回无效状态，其他窗口可继续安装脚本。可控回调在旧桥接层复现了提前关闭，修复后连续 100 轮通过。真实 WebView2 运行单独记录，未强制复现嵌套消息顺序。Linux 仍待验证。
+
 ### Windows x64 路径回调与发货报文
 
 [两库验证记录](../dev/release-materials/provenance/extlib-api-parity-windows-compose-wire-20261225.json)对应以下 Windows 候选版。Linux 仍待验证。
@@ -87,6 +91,7 @@
 
 ### Windows 范例记录
 
+[第一百一十二轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-112.json)两次静态检查覆盖 415 个范例，248 个离线范例通过 JIT 和独立 AOT。1216 条逐包记录中，本轮重跑独立 WebView 的 33 项，另外 14 个包逐文件核对后沿用第 111 轮记录。
 [第一百一十一轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-111.json)两次静态检查覆盖 415 个范例，248 个离线范例通过 JIT 和独立 AOT。1216 条逐包记录中，本轮重跑 YAML 和 MongoDB 的 350 项，另外 13 个包按文件树沿用第 110 轮记录。
 [第一百一十轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-110.json)两次静态检查覆盖 413 个范例，246 个离线范例通过 JIT 和独立 AOT。1210 条逐包记录中，本轮重跑 LevelDB 和 Sciter 的 167 项，另外 13 个包逐文件核对后沿用第 109 轮记录。
 [第一百零九轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-109.json)覆盖 411 个范例。15 个库均可离线运行部分范例，合计 244 个通过 JIT 和独立 AOT。1205 条逐包记录中，MongoDB 重新执行 170 项，其余 14 个包按完整文件树核对后沿用第 108 轮记录。
