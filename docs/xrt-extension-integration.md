@@ -5726,3 +5726,11 @@ Linux x64 虚拟机中的 853 个程序版已通过 25 包同时导入的检查�
 比对 856 份离线源码 ZIP 与真实构建输入，761 份单文件、77 份双文件和 18 份三文件全部一致，其中 21 份需要跨包引用，8 份存在间接引用，两者重叠 6 份。XTP 的 `interop/ws_write.xl` 也保留了子目录。此次比对使用 855 个程序版中 820 个非 WebSocket 范例的输入记录，以及 856 个程序版中 36 个 WebSocket 范例的输入记录，仅验证源文件对应关系。
 
 更新后的工具在 Windows 上重新运行 XWS-Group 全部 8 个范例的 JIT 和独立程序，并再次完整验证、复用这 8 条记录。62 项工具测试通过。[来源与测试记录](../dev/release-materials/provenance/xrt-example-inputs-20261225.json)。
+
+## 2026-12-25 Windows 856 个范例版升级复验
+
+以本机 218 个包为起点，在隔离目录中保留 196 个，迁移三个火山引擎包，替换 6 个，退役 13 个旧名称，新增 19 个，得到 224 个包。前后两次核对原安装的扩展库和范例目录摘要，内容未变。
+
+[试用版宿主](#2026-12-25-windows-x64-试用-856-个范例)通过 39 个运行时符号和 24 个原生 SDK 检查。25 包联合导入通过 JIT 和独立运行，55 节迁移课程全部通过，无跳过。逐项复核四组 MQTT 和 Redis 的 xlang 与 C 输出、六个 HTTP 应用和四个 C 程序。
+
+原安装仍缺少 `xl6ForeignNetDeferViewsV1`、`xl6NetRefFromBytesV1`，24 个原生 SDK 与候选不匹配。保留包 `xge_shape_ex` 要求 `_xge_native` ABI 1，现有依赖提供 ABI 2。继续使用独立的试用目录，未切换正式运行目录。[隔离迁移记录](../dev/release-materials/provenance/xrt-upgrade-856-20261225.json)。
