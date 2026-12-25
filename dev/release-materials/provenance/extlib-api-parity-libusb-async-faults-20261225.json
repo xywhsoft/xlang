@@ -1,0 +1,71 @@
+{
+  "date": "2026-12-25",
+  "package": "libusb",
+  "version": "2.20.0",
+  "parent": "extlib-api-parity-libusb-memory-slices-20261222.json",
+  "scope": "Supplemental native checks only. No xlang suite counts changed. No new hardware or throughput qualification.",
+  "tests": [
+    "10 allocation failures for the setup buffer and three types of asynchronous transfers",
+    "4 stream pool and device memory reservation failures, 3 stream transfer failures",
+    "5 snapshot failures followed by retries against completed control and isochronous transfers and shared memory",
+    "Rejected callback ownership and rejected native submission, followed by a successful transfer and balanced cleanup"
+  ],
+  "replay": "python tools/check_libusb_async_allocations.py --package-root EXT_LIBS --runtime-include SDK_INCLUDE --receipt output.json",
+  "linux": "Add --sanitize for ASan, LSan and UBSan. The Linux run used an isolated QEMU guest without a network or USB passthrough.",
+  "records": {
+    "win_x64": {
+      "platform": "win_x64",
+      "sdk": "1.0.30",
+      "version": "2.20.0",
+      "allocationFailures": 22,
+      "ownerRefusal": true,
+      "submissionRollback": true,
+      "sanitizer": false,
+      "scope": "Real libusb transfer allocation. Simulated stream, DMA, submission and completion. No hardware.",
+      "inputsSha256": {
+        "async_allocation_test.c": "52ff268cb2412cc610cfc41724c0e8ae0da877355d85e422141e96e295dc90f0",
+        "libusb_async.c": "138dc6d06ae56e68f0d95dd2abad0dc0cc3ede687b326d5a58f4d2da5dd39a3b",
+        "libusb_internal.h": "2df1cf3ec1675c032158706d6b3fa207dcb968c36ea5ce3f2b34ae3922fa6c38",
+        "libusb_async_abi.h": "1c7c1c9f7b6c4c0a58f5d65572f0317a9da9440ac6deea1690c1c0961813b4fd",
+        "libusb.h": "a61260ab145b051b86df2b0575956f01810190abe2c7df6aca831c33bdc8082c",
+        "libusb-1.0.dll": "bc18f430b2639c2f63961a51724adb910ac8ed4a045ad2dcfd504e67ea52c460",
+        "xlang.package.json": "f83398e859bce85a48d58c5f419e8e7b2c1dafb49009e3a18427dd91788351ee",
+        "xrt_decl.h": "450a0bcce01af2e99c02737d9afd0fc4d77cbe75080c2fa4936fd496c76ec398",
+        "check_libusb_async_allocations.py": "eae920454595eded294b9c850b42a9e218b10a2a8a7b5832683125ee8bf73a06",
+        "check_libusb_api.py": "eba0b6dbefc108e7dcc2c505490ee120f18f8da4fa3ebf664f00fa32d453f68a"
+      },
+      "root": "E:/xlang-ext15-20261221/examples/joint19win108b/extlibs/libusb"
+    },
+    "linux_x64": {
+      "platform": "linux_x64",
+      "sdk": "1.0.29",
+      "version": "2.20.0",
+      "allocationFailures": 22,
+      "ownerRefusal": true,
+      "submissionRollback": true,
+      "sanitizer": true,
+      "scope": "Real libusb transfer allocation. Simulated stream, DMA, submission and completion. No hardware.",
+      "inputsSha256": {
+        "async_allocation_test.c": "52ff268cb2412cc610cfc41724c0e8ae0da877355d85e422141e96e295dc90f0",
+        "libusb_async.c": "138dc6d06ae56e68f0d95dd2abad0dc0cc3ede687b326d5a58f4d2da5dd39a3b",
+        "libusb_internal.h": "2df1cf3ec1675c032158706d6b3fa207dcb968c36ea5ce3f2b34ae3922fa6c38",
+        "libusb_async_abi.h": "1c7c1c9f7b6c4c0a58f5d65572f0317a9da9440ac6deea1690c1c0961813b4fd",
+        "libusb.h": "8c77e192d53960966c42d5f6ef204e3be88c9ff3ca431acdd5c6039689b3fe0b",
+        "libusb-1.0.so.0": "e422dc361a501e8175a94e16228704de7ca6376037fc29a0e7272e8fe2c8edc1",
+        "xlang.package.json": "815966948376f8b46b8627aa7163074b6707c78f5c8b114e0cac29511759ec5d",
+        "xrt_decl.h": "450a0bcce01af2e99c02737d9afd0fc4d77cbe75080c2fa4936fd496c76ec398",
+        "check_libusb_async_allocations.py": "eae920454595eded294b9c850b42a9e218b10a2a8a7b5832683125ee8bf73a06",
+        "check_libusb_api.py": "eba0b6dbefc108e7dcc2c505490ee120f18f8da4fa3ebf664f00fa32d453f68a"
+      },
+      "root": "E:/xlang-ext15-20261221/candidates-20261225-25/linux_x64/extlibs/libusb"
+    }
+  },
+  "evidenceSha256": {
+    "E:/xlang-ext15-20261221/continuation25/u220fault/win.json": "d278eb06aa2ac358c4a66f5c33f20469e44458d1b7b316d86f7d5171ddd7023f",
+    "E:/xlang-ext15-20261221/continuation25/linux/us220a.log": "4e589e26fe52c974adcb4d02e05178d610e1f33e9d5b48a1eccf83b6e4c7f77b",
+    "E:/xlang-ext15-20261221/continuation25/linux/us220a.tar": "41f6f179aaebe0182cb66ba12e96baed8374a5fd18d88380ce4eb14274b88971",
+    "E:/xlang-ext15-20261221/continuation25/linux/us220a.gz": "8035413fb5db76ecf99ee7f94c06aca240ee4b6913cdd18b8f1168f079a8945b",
+    "E:/xlang-ext15-20261221/continuation25/linux/us220areplay.py": "dd71173b0714a32fa0b6d9934cd73e49d4ff2a1c1a38eab58ff76ce82ef61157",
+    "dev/release-materials/provenance/extlib-api-parity-libusb-memory-slices-20261222.json": "7bc4094ee5bc6fc1f1ca94857ac4a3119b8be38a02a1378d11b7fe9db7b2a57f"
+  }
+}

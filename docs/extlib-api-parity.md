@@ -13,6 +13,12 @@
 [范例运行指南](extlib-examples.md)列出 15 个扩展库的运行条件和预期结果。
 [范例索引](extlib-example-index.md)按库列出所有通过合并目录检查的源码，区分离线运行、逐包运行、模拟设备和仅验证启动。
 
+### libusb 异步分配失败与回调所有权
+
+[双端原生专项记录](../dev/release-materials/provenance/extlib-api-parity-libusb-async-faults-20261225.json)覆盖 Windows 1.0.30 和 Linux 1.0.29。每个平台分别注入 22 次分配失败，检查流、设备内存、传输和结果副本的引用回收。回调所有者拒绝保留、提交失败后，再次提交和读取均成功。Linux 启用地址、泄漏和未定义行为检查。
+
+运行 `python tools/check_libusb_async_allocations.py --package-root <扩展库目录> --runtime-include <运行时头文件目录> --receipt <结果文件>` 可复测，Linux 另加 `--sanitize`。测试调用配套 libusb 的传输对象分配和释放函数，模拟设备、DMA、提交及完成事件。未访问物理设备，未增加 xlang 用例计数。
+
 ### Windows x64 本地范例包
 
 [第 107 轮压缩包验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261225-107.json)和[运行说明](../examples/extlibs/README.md)对应本机 `E:/xlang-ext15-20261221/xlang-ext15-win-x64-20261225-107.zip`。压缩包保留 15 个候选包的源码、声明、原生库、资源和许可说明，未包含编译器，未改动安装目录。解压后从根目录的 `README.md` 进入 408 个包内范例和 2 个跨库范例。
