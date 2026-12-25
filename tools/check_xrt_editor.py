@@ -84,7 +84,7 @@ def completion(result, word, span, declaration, alternatives=()):
     return selected
 
 
-def probe(client, entry, call, row, target, *, alternatives=(), typed="", buffer_output=False):
+def probe(client, entry, call, row, target, *, alternatives=(), typed="", buffer_output=False, payload=None):
     body = entry.read_text("utf8")
     word = row["name"].split(".")[-1]
     offset = body.index(call + typed) + len(call) - 1
@@ -111,7 +111,9 @@ def probe(client, entry, call, row, target, *, alternatives=(), typed="", buffer
     require(active["label"].startswith(call) and len(active["parameters"]) == len(row["parameters"]),
             f"signature mismatch for {word}")
 
-    if alternatives:
+    if payload:
+        check_publish_signature(row, active, help_result["activeParameter"], detail, payload)
+    elif alternatives:
         types = [p["type"] for p in row["parameters"]]
         require([p["label"] for p in active["parameters"]] == types and
                 help_result["activeParameter"] == 1 and detail == f"func({','.join(types)}) as int",
@@ -152,6 +154,52 @@ def check_buffer_signature(row, active, parameter, detail):
     types = ",".join(kind for _, kind in expected)
     require(detail == f"func({types}) as xhttp.QueryFieldInfo"
             and active["label"].endswith(" as xhttp.QueryFieldInfo"), f"incorrect result type for {symbol}")
+
+
+def check_publish_signature(row, active, parameter, detail, kind):
+    symbol = row["name"]
+    expected = [("output", "Buffer", "")] if symbol == "xmqtt.publishFrameInto" else []
+    expected += [("qos", "int", ""), ("topic", "string", ""), ("payload", kind, ""),
+                 ("packetId", "int", "0"), ("retain", "bool", "false"), ("duplicate", "bool", "false")]
+    result = "Buffer" if symbol == "xmqtt.publishFrame" else "c_size"
+    require([(p["name"], p["type"], p["default"]) for p in row["parameters"]] == expected
+            and row["returns"] == result, f"incorrect catalog signature for {symbol}")
+    labels = [f"{t} {n}" + (" = ..." if default else "") for n, t, default in expected]
+    require(parameter == len(expected) - 3 and [p["label"] for p in active["parameters"]] == labels,
+            f"incorrect active overload or packetId position for {symbol} with {kind}")
+    types = ",".join(t for _, t, _ in expected)
+    require(detail == f"func({types}) as {result}" and active["label"].endswith(" as " + result),
+            f"incorrect completion or result for {symbol} with {kind}")
+
+
+def publish_overloads(runtime, rows, out, run_probe):
+    # Ask for the next parameter only after supplying the distinguishing payload.
+    payloads = {"Buffer": "sample", "string": '"abc"', "bytes": r'b"\x00\xff\x01"'}
+    results = {}
+    for method in ("publishFrameSize", "publishFrameInto", "publishFrame"):
+        symbol = "xmqtt." + method
+        found = rows.get(("xmqtt", symbol), [])
+        choices = {p["type"]: row for row in found for p in row["parameters"] if p["name"] == "payload"}
+        require(len(found) == 3 and choices.keys() == payloads.keys(), f"expected three overloads for {symbol}")
+        targets = {k: location(runtime, "xmqtt", row, method) for k, row in choices.items()}
+        source = runtime / "extlibs/xmqtt/examples/publish_buffer.xl"
+        call = "mqtt." + method + "("
+        for kind, value in payloads.items():
+            work = out / method / kind
+            work.mkdir(parents=True)
+            entry = work / source.name
+            body = source.read_text("utf8")
+            if method == "publishFrame":
+                body = body.replace("auto wire = Buffer()", 'auto wire = mqtt.publishFrame(1, "meter/7", sample, 42)')
+            prefix = ("wire, " if method == "publishFrameInto" else "") + '1, "meter/7", '
+            original = call + prefix + "sample, "
+            require(original in body, f"missing {symbol} call in {source.name}")
+            typed = prefix + value + ", "
+            entry.write_text(body.replace(original, call + typed, 1), encoding="utf8", newline="\n")
+            others = [target for k, target in targets.items() if k != kind]
+            results.setdefault(method, {})[kind] = run_probe(
+                work, entry, call, choices[kind], targets[kind], alternatives=others, typed=typed, payload=kind)
+    return results
 
 
 def query_buffers(runtime, rows, out, run_probe):
@@ -244,9 +292,11 @@ def verify(server, runtime, catalog, out):
     # first argument before asking the server to select the active signature.
     overloads = query_overloads(runtime, rows, out, run_probe)
     buffers = query_buffers(runtime, rows, out, run_probe)
+    publish = publish_overloads(runtime, rows, out, run_probe)
     require(inputs() == original, "server, runtime or catalog changed during validation")
     result = dict(inputsSha256=original, cases=cases, queryOverloads=overloads, queryBuffers=buffers,
-                  scope="One call per package, two XHTTP overloads and two query buffer calls via stdio. No GUI validation.")
+                  publishOverloads=publish,
+                  scope="One call per package, four XHTTP and nine MQTT probes via stdio. No GUI validation.")
     (out / "report.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
 
 

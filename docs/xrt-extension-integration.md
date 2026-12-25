@@ -6093,3 +6093,9 @@ cd xlang-xrt25-linux-x64-856
 [Windows x64 记录](../dev/release-materials/provenance/xrt-mqtt-buffer-20261225.json)核对了 XMQTT 的 46 个范例，全部通过 JIT 和独立运行。另对 4 个契约和 5 个范例组合验证了 27 次 JIT 和 36 次独立运行，涉及源码模式、自动和显式链接。强制静态 JIT 仍因原生线程局部存储需要 PE 映像而被拒绝，未计入通过数。两个契约各测静态和动态链接，共 8 次共享调用、4 次实际卸载。覆盖同一缓冲区别名、短目标、报文长度编码边界、内存不足后重试和二进制内容。
 
 同映像对照每组运行 7 对进程，每个进程热测 128 轮。预备好两个缓冲区后，计算长度与写入报文的 XRT 分配和重分配中位数均为零。静态链接下，写入每帧的中位耗时为 C 0.123 微秒、xlang 2.580 微秒，动态链接分别为 0.166 和 2.751 微秒。原有文本负载返回独立报文的路径仍为 C 2 次分配、xlang 14 次。
+
+## 2026-12-25 编辑器中的 MQTT 负载类型
+
+打开[二进制发布范例](../lib/bindings/xmqtt/examples/publish_buffer.xl)，在 `mqtt.publishFrameSize(1, "meter/7", sample, 42)` 的 `42` 前查看参数提示。当前参数是 `packetId`，所选签名应显示 `Buffer payload`。将 `sample` 换成 `b"abc"` 或 `"abc"` 后应分别选中 `bytes` 和 `string`。`publishFrameInto` 比另外两种调用多一个开头的输出参数。
+
+[语言服务验收工具](../tools/check_xrt_editor.py)从安装目录复制范例，再在单独目录中测试这三种输入和 `publishFrameSize`、`publishFrameInto`、`publishFrame` 的九种组合。每项均核对三条补全各自指向的声明，检查参数、默认值、返回类型，并删除方法名后半段，应用补全后重新检查定义位置。[Windows 复验](../dev/release-materials/provenance/xrt-editor-mqtt-20261225.json)通过 25 包各一个调用、4 项 XHTTP 和 9 项 XMQTT 检查，共 38 项，另通过 8 项工具单元测试。

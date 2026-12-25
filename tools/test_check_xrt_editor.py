@@ -2,7 +2,8 @@ import tempfile
 from pathlib import Path
 import unittest
 
-from check_xrt_editor import CASES, check_buffer_signature, completion, location, query_overloads
+from check_xrt_editor import (CASES, check_buffer_signature, check_publish_signature, completion,
+                              location, publish_overloads, query_overloads)
 from eco_packages import XRT_BINDINGS
 
 
@@ -83,6 +84,33 @@ class EditorTests(unittest.TestCase):
                      (dict(native, returns="Other"), call, 1, detail)]:
             with self.subTest(args=args), self.assertRaises(ValueError):
                 check_buffer_signature(*args)
+
+    def test_mqtt_active_signature_must_select_the_payload_and_packet_id(self):
+        params = [("output", "Buffer", ""), ("qos", "int", ""), ("topic", "string", ""), ("payload", "bytes", ""),
+                  ("packetId", "int", "0"), ("retain", "bool", "false"), ("duplicate", "bool", "false")]
+        row = dict(name="xmqtt.publishFrameInto", returns="c_size",
+                   parameters=[dict(name=n, type=t, default=d) for n, t, d in params])
+        labels = ["Buffer output", "int qos", "string topic", "bytes payload", "int packetId = ...",
+                  "bool retain = ...", "bool duplicate = ..."]
+        active = dict(label="mqtt.publishFrameInto(" + ", ".join(labels) + ") as c_size",
+                      parameters=[dict(label=s) for s in labels])
+        detail = "func(Buffer,int,string,bytes,int,bool,bool) as c_size"
+        check_publish_signature(row, active, 4, detail, "bytes")
+        wrong = dict(active, parameters=[dict(label=s.replace("bytes", "Buffer")) for s in labels])
+        changed = dict(row, parameters=[dict(p, default="1") if p["name"] == "packetId" else p
+                                        for p in row["parameters"]])
+        for args in [(row, wrong, 4, detail), (row, active, 3, detail), (changed, active, 4, detail),
+                     (row, active, 4, detail.replace("bytes", "string")),
+                     (row, dict(active, label=active["label"].replace("c_size", "int")), 4, detail)]:
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                check_publish_signature(*args, "bytes")
+
+    def test_mqtt_requires_a_distinct_catalog_row_for_each_payload(self):
+        key = ("xmqtt", "xmqtt.publishFrameSize")
+        rows = [dict(parameters=[dict(name="payload", type=t)]) for t in ("string", "bytes", "Buffer")]
+        for records in ([], rows[:2], [*rows[:2], rows[1]], [*rows, rows[0]]):
+            with self.subTest(records=records), self.assertRaisesRegex(ValueError, "three overloads"):
+                publish_overloads(None, {key: records}, None, None)
 
     def test_query_overloads_reject_incomplete_and_duplicate_catalogs(self):
         key = ("xhttp", "xhttp.QueryParams.indexOf")

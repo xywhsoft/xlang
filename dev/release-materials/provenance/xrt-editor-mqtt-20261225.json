@@ -1,0 +1,245 @@
+{
+  "scope": "Windows x64, 858-program MQTT trial. Installed language server, command catalog and compiler tested over stdio. Includes fresh definitions after applying the completion edit. GUI tasks checked separately.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {
+    "tools/check_xrt_editor.py": "b2a0a76c06d8aff442569d94c403df906c69d4654ad0ba4367be281bfd2ced2d",
+    "tools/test_check_xrt_editor.py": "81aed90256525018afa4b1ba5e46cec9cf83e5253a1e12b1f67c2069f6318377"
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "editor430/tests1.err": "63da2aeaf0f95e13e08e4f800c574490fce5d77c195f1107f8610d844464cdbe",
+    "editor430/editor1.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "editor430/editor1.log": "5745ef629da20d930a9fff7547254f333a223d4ee248f20bc987cf3b7041dfd5",
+    "editor430/editor1/report.json": "bf95c8912e92444cc8f1b723c481a9413ee184f2d72637894a272d03d41f0e70",
+    "mqtt427/desktop1/editor/report.json": "5fbcae526457ef2242ba958496ba7aab426592a2817d52d3ed74a423aaabac36",
+    "editor430/editor1/xacme/transcript.json": "010a488b95edb1614549fda25272d50fc3f79ffc2317a8d8544bfb8237e43f93",
+    "editor430/editor1/xcron/transcript.json": "f3a41f57de75182bb22c7735c077558090bf9fc4e4e7ae2923f3b72a770be118",
+    "editor430/editor1/xhttp/transcript.json": "84867fb376351b9d343e73ca551cc9358710467439b8659f41534746ead821f5",
+    "editor430/editor1/xhttp-client/transcript.json": "3dea0a8f6215a75af597666c77fbc9622315d050d3053e43e3eaa2cd135122eb",
+    "editor430/editor1/xhttp-policy/transcript.json": "efc7fdc180733f49dcf254833d095ca7356c503bfd0c6256f23a5c536367530a",
+    "editor430/editor1/xhttp-server/transcript.json": "fc77af23bc4de943ab5c4c02afd350b56d4eb03ba69ebad7e3a454bb6782d297",
+    "editor430/editor1/ximap/transcript.json": "19682db6b99e77dea393d33de1cca793733a2beb04b8e3659b7bcd8203255366",
+    "editor430/editor1/xjwt/transcript.json": "959c955bb5f709a0fb01864e72099a9b2d80140052ccefb7870b7713733e600b",
+    "editor430/editor1/xllm/transcript.json": "3b4bc368d28a4e5493625dd3de4b589c7dbdbba0074fffb290cc354ec324e3e1",
+    "editor430/editor1/xllm-session/transcript.json": "bc00b7b3004f1830f30dc18d2d120c85eabe4397b973c4194439a75adccdf31a",
+    "editor430/editor1/xmail/transcript.json": "d57e52d33c95a59b23e3a47acb7198397660e4107180bc2ffa8dcc601f9dfba5",
+    "editor430/editor1/xmqtt/transcript.json": "4415723e39f34ba0c646728bea9a26bde9c4c74adb896347457358b13fb8f247",
+    "editor430/editor1/xoauth2/transcript.json": "b98031f8ef048d213a0a489aeec1b5823b536834c0aee5f20bea3e95149d5557",
+    "editor430/editor1/xpop3/transcript.json": "e1bb27e7c99540de5a7feb42c4fd79bdeb9039677ccaed2ca8b3b2aad472c528",
+    "editor430/editor1/xredis/transcript.json": "4862694206733f2433fa4c2a921bc4ad5510b3539974930f2b1a5b14147d2612",
+    "editor430/editor1/xrpc/transcript.json": "b9396f6b01a1fc684057c8637b96a21892163fb6db08467e787fb6f6230b345a",
+    "editor430/editor1/xrudp/transcript.json": "0a807e87703bb571fd1c83360abb83b13275b3f6286e6f28a66c4eda7a78dbb6",
+    "editor430/editor1/xsmtp/transcript.json": "505e3103b311a445704b7fe95f6d5f91d47468f13082b27e70b069c4d8be1a78",
+    "editor430/editor1/xssh/transcript.json": "63af57ddb7e316301618e03844a6f39f05d7dde6dd461cf54c3784f8f39391ea",
+    "editor430/editor1/xtp/transcript.json": "64377c4e9e35e5e87077abf9f95f0e84ebd65ec02da7fb12ebbdc15016b19bbf",
+    "editor430/editor1/xwork/transcript.json": "6394a63599a927b559de49d0b3d2e0a3eb51c57663ed45d12c4fb33cf425b39a",
+    "editor430/editor1/xws/transcript.json": "709c861ef5c8bb07c1f4c1871e1a70531e6bf1802e6b3b00c04c5a14ea22acd4",
+    "editor430/editor1/xws-client/transcript.json": "f2b6e339c53859eacfdd9da5b6336ebd45750fd123711fd0539fff35c3619016",
+    "editor430/editor1/xws-group/transcript.json": "83f5adc8b0b1586dce484cda523ce55f980e98e18adafde677a61727a111dd89",
+    "editor430/editor1/xws-server/transcript.json": "9438effcc9fdddd6efb73506e84e15afa6e26e306e2acca2eb5f959e41cf8a49",
+    "editor430/editor1/indexOf-string/transcript.json": "ddf111ec06253e062e7a7902856ed6ff518f47eba7904ad1dddb1cb4c13ee371",
+    "editor430/editor1/indexOf-bytes/transcript.json": "2c96a2ad1ab72f72a56e477642173592d51639c4e16be9f063f348bd406777f1",
+    "editor430/editor1/query-buffer/atInto/transcript.json": "40c8ad69e6610e389dd372dfb92c8b1702b5e2d4bf045b141ceaf9fa945ec815",
+    "editor430/editor1/query-buffer/nextInto/transcript.json": "7ef5d5f2c9599de5dbc89968c0164d330b83323e6ef5fac9c86d1ab360464ba8",
+    "editor430/tests.py": "d9d0419befb5f2b8d175ae3c4d1a3910258a78b609f1ca42ebc52c0707f4ced3",
+    "editor430/editor.py": "22e91e71dccda0d53ac1c649df3e6e3573b61cddad8ac4847c521da5f197cd0d",
+    "editor430/editor1/publishFrameSize/Buffer/transcript.json": "d415e8a7c086cf673713c4e7ea0ba2edc0fe9db6a31675286d6ddb17e06de2b7",
+    "editor430/editor1/publishFrameSize/string/transcript.json": "b208bcffa98d2aeb51290c01be00b76b50d6b6202d88903978e2ca42db3819df",
+    "editor430/editor1/publishFrameSize/bytes/transcript.json": "e6af61bae9cd74139f0bf99dc5007cab41607e9028da0976f6a6322c1c209267",
+    "editor430/editor1/publishFrameInto/Buffer/transcript.json": "49de3646e670402616e7a44b7d61aab27adba526b22580fbd5eb3154c1e38b3e",
+    "editor430/editor1/publishFrameInto/string/transcript.json": "a463b3979119fd06fc2387a6713a9b645edaf71e0396f6f50ead1b98eb2c1660",
+    "editor430/editor1/publishFrameInto/bytes/transcript.json": "c65e6d923bc38d1ad9342782875bd93e350defb6a114b60b908018ca2d1211f9",
+    "editor430/editor1/publishFrame/Buffer/transcript.json": "8f1c3d569d961147d37061571534dafe12dfba97ad0f1cedf3123b0d01de42fe",
+    "editor430/editor1/publishFrame/string/transcript.json": "94cf396b67b96229e45768a3fb9c80bdef182bca9653126b89b3a398d0c3092e",
+    "editor430/editor1/publishFrame/bytes/transcript.json": "40fad3384276b3e7a641d0bf8411c05e0a6a33c1619732a3101ee468bde53d62"
+  },
+  "units": 8,
+  "inputs": {
+    "server": "471b3e3ec851540b6b96d8108cbeb2cdd6b3549ef2fb46b32360c1fa621ca55e",
+    "compiler": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+    "packages": "c9c338ffbe6d65599a17c7482f48c9693b1698398db435584c58f902e1915269",
+    "catalog": "46996c8bd733a0ae853a8a04279b80c629a64d0bdcc08d23a85812f146a1949b"
+  },
+  "packages": [
+    "xacme",
+    "xcron",
+    "xhttp",
+    "xhttp-client",
+    "xhttp-policy",
+    "xhttp-server",
+    "ximap",
+    "xjwt",
+    "xllm",
+    "xllm-session",
+    "xmail",
+    "xmqtt",
+    "xoauth2",
+    "xpop3",
+    "xredis",
+    "xrpc",
+    "xrudp",
+    "xsmtp",
+    "xssh",
+    "xtp",
+    "xwork",
+    "xws",
+    "xws-client",
+    "xws-group",
+    "xws-server"
+  ],
+  "queryOverloads": {
+    "string": {
+      "example": "repeated_query_params.xl",
+      "sourceSha256": "615a46fd8810dfd01d21f267151f21b94f1c0193a9a7d5c16c94400c94c85f1f",
+      "catalogId": "extension:xhttp.QueryParams.indexOf:229856a4623830f4",
+      "symbol": "xhttp.QueryParams.indexOf",
+      "definition": "release/win_x64/extlibs/xhttp/src/query_params.xl",
+      "line": 67,
+      "signature": "query.indexOf(string, int) as int",
+      "completion": "func(string,int) as int",
+      "transcriptSha256": "ddf111ec06253e062e7a7902856ed6ff518f47eba7904ad1dddb1cb4c13ee371"
+    },
+    "bytes": {
+      "example": "repeated_query_params.xl",
+      "sourceSha256": "c34c69d2c0789df2daa438bed13c66a442ccd2caf5de6d59e6f042b10bbf97fb",
+      "catalogId": "extension:xhttp.QueryParams.indexOf:bbd9eee73b941837",
+      "symbol": "xhttp.QueryParams.indexOf",
+      "definition": "release/win_x64/extlibs/xhttp/src/query_params.xl",
+      "line": 68,
+      "signature": "query.indexOf(bytes, int) as int",
+      "completion": "func(bytes,int) as int",
+      "transcriptSha256": "2c96a2ad1ab72f72a56e477642173592d51639c4e16be9f063f348bd406777f1"
+    }
+  },
+  "queryBuffers": {
+    "atInto": {
+      "example": "query_buffer.xl",
+      "sourceSha256": "a9c0d62894207c53d58bdf63a2421ab81592e6b3ecd3dc1aae18ebe472953a97",
+      "catalogId": "extension:xhttp.QueryParams.atInto:da37f94c10b612f2",
+      "symbol": "xhttp.QueryParams.atInto",
+      "definition": "release/win_x64/extlibs/xhttp/src/query_params.xl",
+      "line": 53,
+      "signature": "query.atInto(c_size, Buffer) as xhttp.QueryFieldInfo",
+      "completion": "func(c_size,Buffer) as xhttp.QueryFieldInfo",
+      "transcriptSha256": "40c8ad69e6610e389dd372dfb92c8b1702b5e2d4bf045b141ceaf9fa945ec815"
+    },
+    "nextInto": {
+      "example": "query_buffer.xl",
+      "sourceSha256": "a9c0d62894207c53d58bdf63a2421ab81592e6b3ecd3dc1aae18ebe472953a97",
+      "catalogId": "extension:xhttp.QueryParamsIter.nextInto:e344a5b346b75ab4",
+      "symbol": "xhttp.QueryParamsIter.nextInto",
+      "definition": "release/win_x64/extlibs/xhttp/src/query_params.xl",
+      "line": 131,
+      "signature": "fields.nextInto(Buffer output) as xhttp.QueryFieldInfo",
+      "completion": "func(Buffer) as xhttp.QueryFieldInfo",
+      "transcriptSha256": "7ef5d5f2c9599de5dbc89968c0164d330b83323e6ef5fac9c86d1ab360464ba8"
+    }
+  },
+  "publishOverloads": {
+    "publishFrameSize": {
+      "Buffer": {
+        "example": "publish_buffer.xl",
+        "sourceSha256": "d2d4710088d1550c2adb2cfbe8b7d29ca6a1070a6ff73ee92d2061c13476d166",
+        "catalogId": "extension:xmqtt.publishFrameSize:1d60cef5c62298e4",
+        "symbol": "xmqtt.publishFrameSize",
+        "definition": "release/win_x64/extlibs/xmqtt/src/compat.xl",
+        "line": 33,
+        "signature": "mqtt.publishFrameSize(int qos, string topic, Buffer payload, int packetId = ..., bool retain = ..., bool duplicate = ...) as c_size",
+        "completion": "func(int,string,Buffer,int,bool,bool) as c_size",
+        "transcriptSha256": "d415e8a7c086cf673713c4e7ea0ba2edc0fe9db6a31675286d6ddb17e06de2b7"
+      },
+      "string": {
+        "example": "publish_buffer.xl",
+        "sourceSha256": "e799a2697b38ac4281044beff562325a9e14f19b4719bcdb3d8c1b8bf15523eb",
+        "catalogId": "extension:xmqtt.publishFrameSize:5bad7f54c824f356",
+        "symbol": "xmqtt.publishFrameSize",
+        "definition": "release/win_x64/extlibs/xmqtt/src/compat.xl",
+        "line": 31,
+        "signature": "mqtt.publishFrameSize(int qos, string topic, string payload, int packetId = ..., bool retain = ..., bool duplicate = ...) as c_size",
+        "completion": "func(int,string,string,int,bool,bool) as c_size",
+        "transcriptSha256": "b208bcffa98d2aeb51290c01be00b76b50d6b6202d88903978e2ca42db3819df"
+      },
+      "bytes": {
+        "example": "publish_buffer.xl",
+        "sourceSha256": "4e44a7fde48f73725e57d01a4fea41b69d8379f60fa021f4ce557e7ad90bec9c",
+        "catalogId": "extension:xmqtt.publishFrameSize:c98a8418f027aca4",
+        "symbol": "xmqtt.publishFrameSize",
+        "definition": "release/win_x64/extlibs/xmqtt/src/compat.xl",
+        "line": 32,
+        "signature": "mqtt.publishFrameSize(int qos, string topic, bytes payload, int packetId = ..., bool retain = ..., bool duplicate = ...) as c_size",
+        "completion": "func(int,string,bytes,int,bool,bool) as c_size",
+        "transcriptSha256": "e6af61bae9cd74139f0bf99dc5007cab41607e9028da0976f6a6322c1c209267"
+      }
+    },
+    "publishFrameInto": {
+      "Buffer": {
+        "example": "publish_buffer.xl",
+        "sourceSha256": "d2d4710088d1550c2adb2cfbe8b7d29ca6a1070a6ff73ee92d2061c13476d166",
+        "catalogId": "extension:xmqtt.publishFrameInto:e7c7328cdf1edceb",
+        "symbol": "xmqtt.publishFrameInto",
+        "definition": "release/win_x64/extlibs/xmqtt/src/compat.xl",
+        "line": 39,
+        "signature": "mqtt.publishFrameInto(Buffer output, int qos, string topic, Buffer payload, int packetId = ..., bool retain = ..., bool duplicate = ...) as c_size",
+        "completion": "func(Buffer,int,string,Buffer,int,bool,bool) as c_size",
+        "transcriptSha256": "49de3646e670402616e7a44b7d61aab27adba526b22580fbd5eb3154c1e38b3e"
+      },
+      "string": {
+        "example": "publish_buffer.xl",
+        "sourceSha256": "4dccd8021c4e8139bef28a3b7ba5d59cf220b8be4dc4254c1f946781a7087adf",
+        "catalogId": "extension:xmqtt.publishFrameInto:2726f43f13519400",
+        "symbol": "xmqtt.publishFrameInto",
+        "definition": "release/win_x64/extlibs/xmqtt/src/compat.xl",
+        "line": 37,
+        "signature": "mqtt.publishFrameInto(Buffer output, int qos, string topic, string payload, int packetId = ..., bool retain = ..., bool duplicate = ...) as c_size",
+        "completion": "func(Buffer,int,string,string,int,bool,bool) as c_size",
+        "transcriptSha256": "a463b3979119fd06fc2387a6713a9b645edaf71e0396f6f50ead1b98eb2c1660"
+      },
+      "bytes": {
+        "example": "publish_buffer.xl",
+        "sourceSha256": "e55338c261a718131d57d6aab5b3e75c678911211ee77051ab0e68e4a7a9e10b",
+        "catalogId": "extension:xmqtt.publishFrameInto:c76cd005c31a47a5",
+        "symbol": "xmqtt.publishFrameInto",
+        "definition": "release/win_x64/extlibs/xmqtt/src/compat.xl",
+        "line": 38,
+        "signature": "mqtt.publishFrameInto(Buffer output, int qos, string topic, bytes payload, int packetId = ..., bool retain = ..., bool duplicate = ...) as c_size",
+        "completion": "func(Buffer,int,string,bytes,int,bool,bool) as c_size",
+        "transcriptSha256": "c65e6d923bc38d1ad9342782875bd93e350defb6a114b60b908018ca2d1211f9"
+      }
+    },
+    "publishFrame": {
+      "Buffer": {
+        "example": "publish_buffer.xl",
+        "sourceSha256": "7693a91e2b6f15ca77ecce862b476e7eff71c85fb2420bccb2c78ffc259a0a81",
+        "catalogId": "extension:xmqtt.publishFrame:7edde43eb4ae39d0",
+        "symbol": "xmqtt.publishFrame",
+        "definition": "release/win_x64/extlibs/xmqtt/src/compat.xl",
+        "line": 49,
+        "signature": "mqtt.publishFrame(int qos, string topic, Buffer payload, int packetId = ..., bool retain = ..., bool duplicate = ...) as Buffer",
+        "completion": "func(int,string,Buffer,int,bool,bool) as Buffer",
+        "transcriptSha256": "8f1c3d569d961147d37061571534dafe12dfba97ad0f1cedf3123b0d01de42fe"
+      },
+      "string": {
+        "example": "publish_buffer.xl",
+        "sourceSha256": "6b4ab8d0261e96a0ddfdb64c5d78c955ed6f1439a4116ff092cbea879b9a183f",
+        "catalogId": "extension:xmqtt.publishFrame:8a17f7a290406e15",
+        "symbol": "xmqtt.publishFrame",
+        "definition": "release/win_x64/extlibs/xmqtt/src/compat.xl",
+        "line": 41,
+        "signature": "mqtt.publishFrame(int qos, string topic, string payload, int packetId = ..., bool retain = ..., bool duplicate = ...) as Buffer",
+        "completion": "func(int,string,string,int,bool,bool) as Buffer",
+        "transcriptSha256": "94cf396b67b96229e45768a3fb9c80bdef182bca9653126b89b3a398d0c3092e"
+      },
+      "bytes": {
+        "example": "publish_buffer.xl",
+        "sourceSha256": "58cef5121018cc879d76cb20aeeadc16b7e5f7634adff26edbbb89422c18b319",
+        "catalogId": "extension:xmqtt.publishFrame:efa121748417a779",
+        "symbol": "xmqtt.publishFrame",
+        "definition": "release/win_x64/extlibs/xmqtt/src/compat.xl",
+        "line": 45,
+        "signature": "mqtt.publishFrame(int qos, string topic, bytes payload, int packetId = ..., bool retain = ..., bool duplicate = ...) as Buffer",
+        "completion": "func(int,string,bytes,int,bool,bool) as Buffer",
+        "transcriptSha256": "40fad3384276b3e7a641d0bf8411c05e0a6a33c1619732a3101ee468bde53d62"
+      }
+    }
+  }
+}
