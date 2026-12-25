@@ -1,0 +1,343 @@
+{
+  "scope": "Linux x64 QEMU. Five pinned December 22 candidates. Compared with matching Windows cases and outputs. The XLLM, XLLM-Session and XWORK native providers predate the 853-program kit.",
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "sourceSha256": {},
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "linux371/package/kit/report.json": "3e1a173d377fc48f32859ecedec2e3ae321714f6107e84d7f3b87a1f7ecba103",
+    "watch380/linux25e.py": "fef6e80f2fe1d58a62b3cca096dc78594466269e560ba44878ccfaf82c6b3671",
+    "pass25e-300/image.py": "6d8bf2ef4bb38d41ab303d7aad2f480ee5db74d1e571dd0b805af3d4a87318d4",
+    "pass25e-300/image.log": "71400d2ae1a17afd85ff216bd076b78bae317904e618d0168e6af8f56d12d777",
+    "pass25e-300/boot.py": "4d57ecfeba8b8ccc1e11edbdca20e8520805dbe08beb782bbf9f4d11a4be7133",
+    "pass25e-300/boot.log": "9c131c05c3afbe6592fd449806e13c8ea6e3d006bb8569058b67a73039a09735",
+    "pass25e-300/vm.log": "985f792431f86905ba1e782b3477c9c0aef837dbaf850da4b8e60628b32086d2",
+    "pass25e-300/qualify.py": "f07c8cd72e6af600226a91ebf156cb515ebfca9c61a6b59bbb4bc65ae1bb348b",
+    "pass25e-303/image.py": "de1e1b016eb5d1831e89362e4cee08da5613b970ec4d9d520505fbf2967cd0b1",
+    "pass25e-303/image.log": "7dd34cd2b66cf9d154e64d1d90b49137eb0a1e92c6b3f2c7ad8855f4c278b6e1",
+    "pass25e-303/boot.py": "5333db420afa0c0c738dc09859b825ca89e6361eb2bae7ccf64069ef8edc20d2",
+    "pass25e-303/boot.log": "dad5c99929ed0aa8966b69e03f873075cafbfa061eb99917290d591f39cc7578",
+    "pass25e-303/vm.log": "1f7e5f029edcada39b77ab3ead3d7f878de580e79b899e851c934c99eef84bb5",
+    "pass25e-303/qualify.py": "a9fb0c213d3f3f66ef44f31cb55b6f3487c8f8977e5cb1b4d3dfb5a545a1e189",
+    "pass25e-309/image.py": "5c459ef87c129e13df63323a324cbb2611d3a63960d671d2ba23ab6a1ee667c9",
+    "pass25e-309/image.log": "ac6d1f3bf5dffd3e362b5a29eb634906cfdd209d5432e1be30ac091060145a14",
+    "pass25e-309/boot.py": "73a909754bc2e479a0589f61a80b8be7e277b60a323a42b40da047308ce3576f",
+    "pass25e-309/boot.log": "e2896bd38e628ad5c05030cdfc7f86018d6096484c13ca032706fa97b0dec454",
+    "pass25e-309/vm.log": "0d881a22e06c0f91a6a566b2bb56118b8c30599b68fe96cb0f8a1b6882a98685",
+    "pass25e-309/qualify.py": "318e86be908894d1392f83addc7420495ed950bd8fad20255164b71f6914f781",
+    "pass25e-331/image.py": "b2393f4311015d37f31af1d5042ecc25076328dd3531373180ecadb4991a3449",
+    "pass25e-331/image.log": "dde3996e1afb7b295459ba311169bc81cd11c22b33bd63871261a07ffb1bfecf",
+    "pass25e-331/boot.py": "ade11d3eadf20276ccc65fb10b24cfc3e9390a44cf8384f54f1f9a6c0629608d",
+    "pass25e-331/boot.log": "b8c38eef94b00a3868587654a66f396bc640f568002f075e1c06785c5da1e702",
+    "pass25e-331/vm.log": "11be8b6b1ba2b67295b016ee07ad2b9c43a2785260901a3c07d77c71543e39fd",
+    "pass25e-331/qualify.py": "92db6b9a5e259ba0e84a7a07a29951abe19591006750a6740310e1c810bf88f5",
+    "pass25e-332/image.py": "6e6e6dbeaaeb231606ba11623105f0ef84e4b2158697a8dfe661399d782b2d5b",
+    "pass25e-332/image.log": "a7b7496fb7ba7384e0a95a0fb978402c962ce4dee583d0867e34b3b1325548e5",
+    "pass25e-332/boot.py": "7c63ed3a47c61334b879ed5a3b97af2fe4d62ab99f02d99e212ae436260e6bbb",
+    "pass25e-332/boot.log": "92f75c97a46f7579342ab49cc5672a173f3c7e1f0e9f5c19530a6428ec7611c0",
+    "pass25e-332/vm.log": "6c09440a46830582466d5b437666fcf56839a49c462d531e01c44f8e79b345cf",
+    "pass25e-332/qualify.py": "53d3ce1c6e8d0f953473debc4957f0e5433eda762b185b4256927871d8ee0ca7"
+  },
+  "programs": 45,
+  "jit": 180,
+  "standalone": 180,
+  "moduleCalls": 20,
+  "unloads": 10,
+  "checks": {
+    "rpc-dispatch-examples": {
+      "toolchain": {
+        "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+        "libxlc.so": "e87cca05af05385c29015b101d7f3a8231692b1932350ab1ded37dc916abc872",
+        "libxl.so": "75eb031f39195395c5315a00dad2d8fea5212d926ff9b70897a0937e3a008785"
+      },
+      "originSha256": "20978644cfda91063bb543400b8db31ee3b6b60efa61da7508c8a22b1a6b8bdc",
+      "verifiedSourceRevision": "d4f0a847b96c2ac114e87c2d8e98c4933e6a70ce",
+      "sourceSha256": {
+        "lib/bindings/xrpc/examples/pending_deadlines.xl": "f12bd442c5af6be5c15b387cea3377f5fc687e05320ffe8171289b6ac26be049",
+        "lib/bindings/xrpc/examples/dispatch_errors.xl": "2cb31ea8668af8a323d59a63e971340a367be9ee6e5c3dca3a98f791965d78ee",
+        "lib/bindings/xrpc/examples/duplex_batch_order.xl": "2cd3c93537e5c8382d4efcedbf7d11e692541d8f8d5feeef9347ca4931be4011",
+        "lib/bindings/xrpc/examples/call_cancel_demo.xl": "428968b0bff72cfb14a45a8c4c8380548530528da379b596b76d5e299e0bc216",
+        "lib/bindings/xrpc/README.md": "ca9378a79bfb093ed106ffb4af24f9afc0630c2b35b4abe7e34c152ddb6453e1",
+        "tools/check_xrpc.py": "e91f8b747ceedf3a70be920d64b97e38e5a90f1018e8f42d9e8d59f1b179a70e",
+        "dev/extlibs/portable.lock.json": "4cbd540f992f36d94c2db3d49be1fc07a9e32ca43fd540370ff74b1c22130436"
+      },
+      "jit": 32,
+      "standalone": 32,
+      "providers": {
+        "xrpc": {
+          "dynamic": "6b343ed6973be152eb86b796ef20c3a4b5ed1067acf67533f407610dd126cfb0",
+          "static": "bc9683484dd15fd08925b06d3595ff1273efaf1d2adc83613710e558b0047475"
+        }
+      },
+      "programs": [
+        "call_cancel",
+        "call_cancel_demo",
+        "dispatch_errors",
+        "dispatch_exceptions",
+        "duplex_batch",
+        "duplex_batch_order",
+        "pending_deadlines",
+        "pending_failures"
+      ],
+      "shared": {
+        "static": "1b364919e57524795e25df7619e572b4203aef3fb028d1812b78f6192239b556",
+        "dynamic": "9fa1f0a3831fdf602d692aa1f8be812b4f9d86c4f1262a85c84bf8b959a66cde"
+      },
+      "sharedTest": "dispatch_exceptions",
+      "differentProvidersFromLinux853": []
+    },
+    "session-snapshot-lessons": {
+      "toolchain": {
+        "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+        "libxlc.so": "e87cca05af05385c29015b101d7f3a8231692b1932350ab1ded37dc916abc872",
+        "libxl.so": "75eb031f39195395c5315a00dad2d8fea5212d926ff9b70897a0937e3a008785"
+      },
+      "originSha256": "04e9553323bedc0dcd91cfaa6d4df8b6830f31b6da1c0bb9a9c11f780e645737",
+      "verifiedSourceRevision": "2a598e2900292b00473c54b5410c54759f9d78d4",
+      "sourceSha256": {
+        "lib/bindings/xllm-session/examples/snapshot_pending.xl": "43261727b4693e5903e0a798d4e76b7708f347faf42310464ff03365a84109e1",
+        "lib/bindings/xllm-session/examples/snapshot_budget.xl": "2fcb94547c9cb05ede7d011f49518fa7ddabbf05b5b46d8c0a6ddd413cf456b5",
+        "lib/bindings/xllm-session/examples/journal_stop.xl": "ae1072553a01361ca534f87ef9bb41b16418ec4436c55d5dcea776328d81c2a3",
+        "lib/bindings/xllm-session/examples/overflow_recovery.xl": "fdecb7b7667ec4fdb4eafb30ac9f5d62810b984b24c80e4cd3542fe70d4c4ed0",
+        "lib/bindings/xllm-session/examples/plan_summary.xl": "ed3a42812bb35e5a6c6a84c28c6ed8b87927a7d963c6e5c5b9b6cb621e8ee77f",
+        "lib/bindings/xllm-session/README.md": "1acd433faacac327ee55488c9c28828b9f2570dcd0af341c9d026d5315b15055",
+        "tools/check_xllm.py": "cee660dbc3a48e651e3febec35e339376503cb5fef56a85680d3207bd0be12cb",
+        "dev/extlibs/portable.lock.json": "1723fd337c6d385a4f3f5f298f14b3162eac923085760c5bcc2c6b150b99923c"
+      },
+      "jit": 36,
+      "standalone": 36,
+      "providers": {
+        "xllm": {
+          "dynamic": "3afa5337c05b0196de6785290e18387fc59f341728175a73c6cab9c1541aa8e1",
+          "static": "5ef090d0053cad8ddb402f2a2534d4d8c4a76f5b3fe81ba82425b6bb97ef0378"
+        },
+        "xllm-session": {
+          "dynamic": "c56cda426eb36dbb8f40de0e7f729b21524bf71ebe481c8c48d88d1a9af30207",
+          "static": "c7e1e295c03d020954aa4a096c73069b28f39ec66fc887e58e9e97e865478593"
+        }
+      },
+      "programs": [
+        "compact_pressure",
+        "journal_stop",
+        "overflow_recovery",
+        "pending",
+        "plan_summary",
+        "snapshot",
+        "snapshot_budget",
+        "snapshot_pending",
+        "storage"
+      ],
+      "shared": {
+        "static": "ad4fb74b4ea2b74ecbdfeb8089c30176b7519bbadb387d24d7bf0246e5ff3258",
+        "dynamic": "2c548e4801ea41fabf2c425f6e134a703bf04ba7242680e6aa9acc441d6a26d6"
+      },
+      "sharedTest": "snapshot",
+      "differentProvidersFromLinux853": [
+        "xllm",
+        "xllm-session"
+      ]
+    },
+    "ws-group-status": {
+      "toolchain": {
+        "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+        "libxlc.so": "50dc630675e694929c0bca4de19842377efab9689f98469596ebef60c6f6e4c9",
+        "libxl.so": "0973f0b9590523fe6ced25f5fda8a6b6f9337a7c6e7acc6b4b06210b80d4bdd2"
+      },
+      "originSha256": "20d4e102f94209649c468631aaf6591a1c7f9b701ad58e7d6750179359755e46",
+      "verifiedSourceRevision": "4ad0a8bede9c1f9f93ad7b61c2e2112db5ab0a16",
+      "sourceSha256": {
+        "lib/bindings/xws-group/test/result_status.xl": "47bb69dae22586078ac0ee945ba3957c9a854c484d920f8ef020696fb335e4e3",
+        "tools/check_xws_group_bench.py": "29a9fb8f26ae0b3bc8159467a328ece080d836899a124fe0fd168a7fd480d576",
+        "lib/bindings/xws-group/bench/result_workload.xl": "0933a93ef3efcc63eb460a7826420fb062ef1b171dc70f1e8930efe991e762ee",
+        "lib/bindings/xws-group/src/group.xl": "c965afcd383e2b9e36fa6b6d52c8f14c8da78d266f94e0d8f4c7a65670c389eb",
+        "lib/bindings/xws-group/include/xlang_xws_group.h": "1dc3feb9327a27177fda2aa24d1738189aa978f6c910686dcd12e996114ba841",
+        "lib/bindings/xws-group/examples/binary_partial.xl": "36a1b087b0f973eff80846709aa9392b775406263349caa6f7ac9efa6c22e5e6",
+        "lib/bindings/xws-group/bench/broadcast_workload.xl": "159363f8b23da346bbcf48b06b944e70cc03ff7077df2047d3478ad30cdf9df7",
+        "lib/bindings/xws-group/README.md": "a775f709a90989c2660d6653b8b4ebecd86e8a3f634664fcc84d3ba6cfdb4571",
+        "tools/check_xws_group.py": "2afb33a46d8b652c71b984e810e71d0c4c34a68f95a6e44a48ad6400a18ec667",
+        "dev/extlibs/portable.lock.json": "0f2d5936bc6e53525424625450ca9e78744061c3d77589184a1e8950fdf8fb09",
+        "lib/bindings/xws-group/bench/reference.h": "a4a45011c22eab4b40b7a98001950e969f2144ee93e0ef4f3e0f540838dd59f6",
+        "lib/bindings/xws-group/bench/reference.c": "5101e647f22a859330455fd8c5a77dd393606830ac38bad8b51b039ce05a84af"
+      },
+      "jit": 24,
+      "standalone": 24,
+      "providers": {
+        "xhttp": {
+          "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+          "static": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+        },
+        "xhttp-policy": {
+          "dynamic": "d1a3503ac8d988384aa9085c8b85f4e0be3e0b680fc3c3cc6736dd58528d8fc1",
+          "static": "5df9e5560258f5e4a54f41027978cb604262c12dbef2d0a0583b6a19a26410a1"
+        },
+        "xhttp-client": {
+          "dynamic": "8f24d379240c0be828ebf7f2d2b1cbbc00f45b1a9acdd58afa7ca413d85c62ba",
+          "static": "034bd71fe1ea2c1110b4b1a08eb121d20ccd48fd2f62dc402c87acf240e13e45"
+        },
+        "xws": {
+          "dynamic": "3963a3538b8cf7f49466471219ce7376e3d4668d9ea0eb9e3c05f3da7cdc4134",
+          "static": "fb23bbc0f54b43f5df63291011b17c1da5b80f267265456c000d7586ad02886d"
+        },
+        "xws-client": {
+          "dynamic": "37bb83a212ac80d83ce3975fdf6eec8724bd77e24c8a5ec6a63d95a0dd75571a",
+          "static": "a6c20a0687fd5aa9e273d13672dc116a1588cd6e06db0f448ed3be188d9a0582"
+        },
+        "xws-group": {
+          "dynamic": "6c0747298cf5de6846d0b21de29aeb6838e4bb10d04348f637f013a52c789ba3",
+          "static": "4762aa6dd318b105941870f973f697ac982b318c94b338a6511b6b18bb1f15a9"
+        }
+      },
+      "programs": [
+        "binary_partial",
+        "cancel_wait",
+        "control_frames",
+        "group_contract",
+        "result_status",
+        "shared_ref_contract"
+      ],
+      "shared": {
+        "static": "590bccde54a38b14d714ace5dc4b99a7aae86e2e298f8ff1146564aec522de71",
+        "dynamic": "ced41420566e445d81517c077753e6b5aa77150ccecd5326972d33449d2e664e"
+      },
+      "sharedTest": "result_status",
+      "differentProvidersFromLinux853": []
+    },
+    "work-result-lessons": {
+      "toolchain": {
+        "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+        "libxlc.so": "38824a602463b8607596cc0a204c5d289410badb47b552577bd259e38d9394b5",
+        "libxl.so": "5fa103e3a9c88067c84c9bec85c1717c64f113876f8d7e285a15972756639a83"
+      },
+      "originSha256": "a443596544700f30a6c71f0be1b6372b7323a66e3d49a424207f95accbf0012a",
+      "verifiedSourceRevision": "d77e1ba3e930bcf36433cc83504b2604ac05c7d9",
+      "sourceSha256": {
+        "lib/bindings/xwork/examples/return_tool_image.xl": "ed35b28f1bbec380531b2d6d7e6e1a4a6c7f362cc4adb72c19e7e77d6b8d73ab",
+        "lib/bindings/xwork/examples/save_tool_artifact.xl": "82e818721d352022c4e69219546d8dbe08b5c1b83d54dc8f046ce82c03bd6802",
+        "lib/bindings/xwork/examples/read_only_child.xl": "e137f692bf74221092ff53b1ea6453903a907d448c472e1c169e7cbf59c52877",
+        "lib/bindings/xwork/examples/limit_recovery.xl": "cb6a826fa294c4ba06341e5c69d14d55cafef7caa8663a8e5ebd74ae683755eb",
+        "lib/bindings/xwork/examples/compact_history.xl": "70d47b2ac92ad658b21ebb5a546279ca4a1107e8828acb0d6fd00e741684136f",
+        "lib/bindings/xwork/examples/event_gap.xl": "3ff7a464819b969a4cab4d51607fcf87942dfcbb900873742a89990ea1d8933c",
+        "lib/bindings/xwork/examples/mcp_registry.xl": "932aec8db401451a3e1db207b203a6bbba54ee1a18e5f587d5c721c6b878ae51",
+        "lib/bindings/xwork/README.md": "979a4a568d27e0456a273ca28b38c8783583d3c032d360d699ad82237c0b594d",
+        "tools/check_xwork.py": "f4a204f708f80a05257064bed94c9ec1ed036ff5f5d9b12ad923db260eac0fbb",
+        "dev/extlibs/portable.lock.json": "409aaeec0972937da9353cce1422d239209aade6e5a7ed4ee3e2e0091fc54bf7"
+      },
+      "jit": 52,
+      "standalone": 52,
+      "providers": {
+        "xhttp": {
+          "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+          "static": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+        },
+        "xhttp-policy": {
+          "dynamic": "d1a3503ac8d988384aa9085c8b85f4e0be3e0b680fc3c3cc6736dd58528d8fc1",
+          "static": "5df9e5560258f5e4a54f41027978cb604262c12dbef2d0a0583b6a19a26410a1"
+        },
+        "xhttp-client": {
+          "dynamic": "8f24d379240c0be828ebf7f2d2b1cbbc00f45b1a9acdd58afa7ca413d85c62ba",
+          "static": "034bd71fe1ea2c1110b4b1a08eb121d20ccd48fd2f62dc402c87acf240e13e45"
+        },
+        "xllm": {
+          "dynamic": "3afa5337c05b0196de6785290e18387fc59f341728175a73c6cab9c1541aa8e1",
+          "static": "5ef090d0053cad8ddb402f2a2534d4d8c4a76f5b3fe81ba82425b6bb97ef0378"
+        },
+        "xllm-session": {
+          "dynamic": "c56cda426eb36dbb8f40de0e7f729b21524bf71ebe481c8c48d88d1a9af30207",
+          "static": "c7e1e295c03d020954aa4a096c73069b28f39ec66fc887e58e9e97e865478593"
+        },
+        "xwork": {
+          "dynamic": "1775f68bad424fcffe505c896c557009da6c79d45aebed8ed221ad264bcfe9bf",
+          "static": "19114199f06bd0fbbd55330915ea42108f6c558b47395fac367bfee00d95fc8b"
+        }
+      },
+      "programs": [
+        "agent_phase_contract",
+        "compact_history",
+        "driver_forced_compact",
+        "driver_isolated_child",
+        "event_gap",
+        "limit_recovery",
+        "mcp_catalog",
+        "mcp_registry",
+        "read_only_child",
+        "return_tool_image",
+        "save_tool_artifact",
+        "toolcb_image",
+        "toolcb_writer"
+      ],
+      "shared": {
+        "static": "f7937c2276b865da35fda99763c4ccf888f58c9d3233c29963bc94fe6a70cac1",
+        "dynamic": "bdc6f637df57e8e3321630accb35baabc3e82790ea305fd9c6e7778862475feb"
+      },
+      "sharedTest": "toolcb_image",
+      "differentProvidersFromLinux853": [
+        "xllm",
+        "xllm-session",
+        "xwork"
+      ]
+    },
+    "ws-frame-lessons": {
+      "toolchain": {
+        "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+        "libxlc.so": "38824a602463b8607596cc0a204c5d289410badb47b552577bd259e38d9394b5",
+        "libxl.so": "5fa103e3a9c88067c84c9bec85c1717c64f113876f8d7e285a15972756639a83"
+      },
+      "originSha256": "1b7d673ca24659917566b03f0b394316b988dacd9343b23f8944685d796840f9",
+      "verifiedSourceRevision": "6ae749172a80e76d0aa3d93b6b3877d99e8588da",
+      "sourceSha256": {
+        "lib/bindings/xws/examples/split_utf8.xl": "3acf558c7b65e5f7e44822384af0a7651bcd940c30f6191528ab5e509104b860",
+        "lib/bindings/xws/examples/move_buffers.xl": "736825e9a537e8276201b268f52d739c3a607d63897b5f9b548d455d2b6b37be",
+        "lib/bindings/xws/examples/watch_transport.xl": "811284a53d87da4719dba374a9b081035549a95e8fb86fccedda3b65cace5a2d",
+        "lib/bindings/xws/examples/retry_buffer.xl": "56f754e1a192b35f38e7b27c0d6454fe73ca0174f908abbb582590b1239b30c1",
+        "lib/bindings/xws/examples/drain_queue.xl": "8439accab3e3105a79a4a96b115bbf1e5dded866ec5f214b68bf2cfea9012835",
+        "lib/bindings/xws/examples/compress_records.xl": "9ade3569d7113edee821531e208aeb8a730ec91c7f46194e8e788d9905d0abf9",
+        "lib/bindings/xws/examples/loopback_exchange.xl": "d92dd0544346f5280fb7910bb25aa23ea01b94ff6ed1746591120984fe40e402",
+        "lib/bindings/xws/README.md": "1b36bbc74dd57d2b4f840b3a9111a74a5f7fb32b4ded89165cef03047e742a38",
+        "tools/check_xws.py": "af2d547e187b0d92e71973a1643bcacc90815d4bb22221d35b0139da5404f328",
+        "tools/xrt_example_guide.py": "f70085a63760b258589300e06739dece37e15b9914276cd5c7c0c59395b150f1",
+        "tools/test_xrt_example_guide.py": "8b40fe8392a056a10b861877d9529b5ddedec9eb3202c665a30fb4add4864af5",
+        "dev/extlibs/portable.lock.json": "7600251d4128a3d857af812a78997cf86dcb0df38646b36e8eae94382e8d459e"
+      },
+      "jit": 36,
+      "standalone": 36,
+      "providers": {
+        "xhttp": {
+          "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+          "static": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+        },
+        "xhttp-policy": {
+          "dynamic": "d1a3503ac8d988384aa9085c8b85f4e0be3e0b680fc3c3cc6736dd58528d8fc1",
+          "static": "5df9e5560258f5e4a54f41027978cb604262c12dbef2d0a0583b6a19a26410a1"
+        },
+        "xhttp-client": {
+          "dynamic": "8f24d379240c0be828ebf7f2d2b1cbbc00f45b1a9acdd58afa7ca413d85c62ba",
+          "static": "034bd71fe1ea2c1110b4b1a08eb121d20ccd48fd2f62dc402c87acf240e13e45"
+        },
+        "xws": {
+          "dynamic": "3963a3538b8cf7f49466471219ce7376e3d4668d9ea0eb9e3c05f3da7cdc4134",
+          "static": "fb23bbc0f54b43f5df63291011b17c1da5b80f267265456c000d7586ad02886d"
+        },
+        "xws-client": {
+          "dynamic": "37bb83a212ac80d83ce3975fdf6eec8724bd77e24c8a5ec6a63d95a0dd75571a",
+          "static": "a6c20a0687fd5aa9e273d13672dc116a1588cd6e06db0f448ed3be188d9a0582"
+        }
+      },
+      "programs": [
+        "compress_contract",
+        "compress_records",
+        "drain_queue",
+        "frames_contract",
+        "move_buffers",
+        "ref_contract",
+        "retry_buffer",
+        "split_utf8",
+        "watch_transport"
+      ],
+      "shared": {
+        "static": "27cdb0ba259ada1bdcfb420b4b3154da61c251cc6cfa681151dc97006e3f4efd",
+        "dynamic": "e24905c898ed14bd29696b4f99c0ebee80ed71cdccf2258f964a5706e0a5786a"
+      },
+      "sharedTest": "compress_contract",
+      "differentProvidersFromLinux853": []
+    }
+  }
+}

@@ -5662,3 +5662,17 @@ python tools/check_xrt_portable.py --archive $archive --prefix xlang-xrt25-windo
 [Linux 编译检查记录](../dev/release-materials/provenance/xrt-linux-checks-853-20261225.json)使用与 [104 组性能对照](../dev/release-materials/provenance/xrt-linux-bench-104-20261225.json)相同的 Linux x64 候选目录和编译器。QEMU TCG 虚拟机中 853 个独立程序和 12 个辅助文件全部通过 `xl check`，同时导入 25 包的单文件编译检查也已通过。记录保留到检查完成时的日志，核对构建清单、扩展目录、24 个静态库及每个源文件的摘要。
 
 与 [Windows 855 个程序版本](#2026-12-25-windows-855-个程序逐项复验)比较，共有的 865 个源文件内容及分类完全一致。本次 Linux 目录未包含新增的 [XMAIL 分段统计](../lib/bindings/xmail/examples/inspect_multipart.xl)和 [XHTTP 混合字段读取](../lib/bindings/xhttp/examples/query_mixed_fields.xl)。JIT、独立程序和新版 Linux 包的结果另行记录。
+
+## 2026-12-25 Linux 五组生命周期与卸载复验
+
+[Linux 逐项记录](../dev/release-materials/provenance/xrt-linux-five-lifetimes-20261225.json)对应 12 月 22 日锁定的 XRT `e6823b6d` 及各自版本的 xlang 源码。使用 QEMU TCG 和本机回环，核对程序、测试输入、提供方、期望输出和 Windows 同批记录。45 个范例及契约程序分别以源码、自动选择、静态和动态四种方式运行，共通过 180 次 JIT、180 次独立运行。
+
+| 包 | 程序数 | 重点行为 | 共享模块用例 |
+| --- | ---: | --- | --- |
+| XRPC | 8 | 取消、双向批量调用、异常转发 | `dispatch_exceptions` |
+| XLLM-Session | 9 | 待处理调用、快照、日志恢复与压缩 | `snapshot` |
+| XWS-Group | 6 | 共享数据、部分拒绝、取消与结果快照 | `result_status` |
+| XWORK | 13 | 工具返回图像、子任务隔离、阶段与工具目录 | `toolcb_image` |
+| XWS | 9 | 拆帧、缓冲区移交、压缩和流控 | `compress_contract` |
+
+每个包另以静态和动态链接分别构建共享模块，每个模块调用两次后检查卸载，合计 20 次调用和 10 次卸载。对照 [Linux 853 个程序候选目录](#2026-12-25-linux-853-个程序编译复验)，XRPC、XWS、XWS-Group 及它们实际加载的依赖库摘要相符。XLLM、XLLM-Session 与 XWORK 的原生库已经更新，旧版相关用例不计入这三个包新版的验收。
