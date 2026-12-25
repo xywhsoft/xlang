@@ -43,6 +43,33 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 - 收到 `UnknownTransactionCommitResult` 时先核实提交结果，不要直接重复整笔业务。
   [双客户端写冲突](test/transaction_retry.xl)在真实冲突及后续事务成功后分别核对旧回复。
 
+## 通过本机 TCP 中转 BSON 收货单
+
+运行 [收货单中转](examples/scan_relay.xl) 时，扫码端和接收端在同一进程里用
+`127.0.0.1` 的临时端口通信，无需数据库。接收端先读满 BSON 的四字节小端长度，
+把单据限制在 4096 字节内，再按剩余长度循环接收，验证数量并分段回送确认消息。
+预期输出为 `A17 received 18 units`。范例使用明文回环连接，不提供认证和 TLS。
+
+- `Socket.tcp()` 创建 IPv4 套接字，`Socket.tcp(true)` 选择 IPv6。
+  `bind(ip, port)` 和 `connect(ip, port, timeoutMs)` 接受数字地址，不能传主机名。
+  端口为 0 时由系统分配本地端口。`localAddress()` 返回驱动格式的地址
+  （如 `ipv4 127.0.0.1`）和端口。`peerName()` 可能阻塞于反查，失败返回 null。
+- `listen(backlog)` 后用 `accept(timeoutMs)` 得到独立连接。连接、接受、收发的等待时间
+  以毫秒计，0 表示立即尝试，-1 表示无限等待。受限等待使用单调时钟，每次调用单独计时。
+- `Socket.poll(sockets, events, timeoutMs)` 按输入顺序返回事件掩码，超时返回全零。
+  等待时间必须非负。输入可组合 `SOCKET_READ` 和 `SOCKET_WRITE`，输出还可能含
+  `SOCKET_ERROR`、`SOCKET_HANGUP` 或 `SOCKET_INVALID`。Windows 使用 select，
+  条目不能超过驱动的 FD_SETSIZE，同时就绪时驱动优先返回读事件。Linux 可以组合返回。
+- `send(data, timeoutMs)` 和 `sendv(chunks, timeoutMs)` 返回实际写入的字节数，
+  可能短写。空数据返回 0。`recv(capacity, timeoutMs, flags)` 只接收一次，
+  容量必须为正，TCP 上返回空数据表示对端结束发送。单次最多 64 MiB，分段数为 1 到 1024。
+  驱动返回失败时抛出 RuntimeError，`errorCode()` 读取驱动保存的原始错误码，
+  仅在相关调用失败后参考。失败时不能假定对端没有收到部分数据。
+- `setNoDelay(enabled)` 控制 TCP_NODELAY。`Socket.open(domain, socketType, protocol)`、
+  `setOption(level, name, value)` 及接收标志使用平台原生常量，选项值使用本机字节布局。
+  地址封装仅覆盖 IPv4 和 IPv6。`checkClosed()` 在本地关闭后返回 true，其他时候调用
+  驱动探测对端状态。`close()` 可重复调用。不要跨线程并发操作同一套接字或在轮询中关闭它。
+
 ## 分段读写本地 BSON 文件
 
 运行 `xl run examples/merge_scans.xl`，把两个扫码点的 BSON 记录依次保存到一个新文件，

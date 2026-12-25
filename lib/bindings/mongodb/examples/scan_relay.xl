@@ -1,0 +1,49 @@
+import mongodb
+
+// A scanner sends a BSON receipt to the local warehouse relay.
+// TCP can split a document anywhere, including inside its length field.
+func readExactly(mongodb.Socket connection, int count) as bytes
+    bytes result = b""
+    while result.length < count
+        bytes part = connection.recv(count - result.length, 5000)
+        if part.length == 0 then throw RuntimeError "Incomplete receipt" end
+        result = result + part
+    end
+    return result
+end
+
+func receiveReceipt(mongodb.Socket connection) as mongodb.Document
+    bytes header = readExactly(connection, 4)
+    int size = int(header[0]) + 256 * int(header[1]) + 65536 * int(header[2]) + 16777216 * int(header[3])
+    if size < 5 or size > 4096 then throw ValueError "Invalid receipt size" end
+    return mongodb.Document.fromBytes(header + readExactly(connection, size - 4))
+end
+
+func main(...)
+    auto relay = mongodb.Socket.tcp()
+    relay.bind("127.0.0.1", 0)
+    relay.listen(1)
+    auto address, port = relay.localAddress()
+    assert address == "ipv4 127.0.0.1"
+    auto scanner = mongodb.Socket.tcp()
+    scanner.connect("127.0.0.1", port, 5000)
+    auto incoming = relay.accept(5000)
+    relay.close()
+    try
+        auto receipt = mongodb.Document()
+        receipt.appendString("bin", "A17")
+        receipt.appendInt32("units", 18)
+        bytes wire = receipt.toBytes()
+        if scanner.send(wire, 5000) != wire.length then throw RuntimeError "Short receipt write" end
+        auto row = receiveReceipt(incoming)
+        string bin = row.requireField("bin").asString()
+        int units = int(row.requireField("units").asInt32())
+        if units <= 0 then throw ValueError "Expected a positive quantity" end
+        if incoming.sendv([b"OK", b"\n"], 5000) != 3 then throw RuntimeError "Short reply" end
+        if readExactly(scanner, 3) != b"OK\n" then throw RuntimeError "Missing confirmation" end
+        println(bin + " received " + string(units) + " units")
+    finally
+        incoming.close()
+        scanner.close()
+    end
+end

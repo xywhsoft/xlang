@@ -1,0 +1,206 @@
+extern "xl_mongo_socket_open" @header("mongodb_binding_abi.h") @no_raise func _socketOpen(c_int domain, c_int type, c_int protocol) as point
+extern "xl_mongo_socket_tcp" @header("mongodb_binding_abi.h") @no_raise func _socketTcp(bool ipv6) as point
+extern "xl_mongo_socket_accept" @header("mongodb_binding_abi.h") @no_raise func _socketAccept(point handle, c_int ms) as point
+extern "xl_mongo_socket_close" @header("mongodb_binding_abi.h") @no_raise func _socketClose(point handle) as bool
+extern "xl_mongo_socket_closed" @header("mongodb_binding_abi.h") @no_raise func _socketClosed(point handle) as bool
+extern "xl_mongo_socket_error" @header("mongodb_binding_abi.h") @no_raise func _socketError(point handle) as c_int
+extern "xl_mongo_socket_address" @header("mongodb_binding_abi.h") @no_raise func _socketAddress(point handle, string ip, c_int port, bool bind_local, c_int ms) as c_int
+extern "xl_mongo_socket_listen" @header("mongodb_binding_abi.h") @no_raise func _socketListen(point handle, c_int backlog) as bool
+extern "xl_mongo_socket_local" @header("mongodb_binding_abi.h") @no_raise func _socketLocal(point handle) as c_int
+extern "xl_mongo_socket_name" @header("mongodb_binding_abi.h") @no_raise @c_result("cstring") func _socketName(point handle, bool peer) as string?
+extern "xl_mongo_socket_option" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(3) func _socketOption(point handle, c_int level, c_int name, bytes value) as bool
+extern "xl_mongo_socket_nodelay" @header("mongodb_binding_abi.h") @no_raise func _socketNodelay(point handle, bool enabled) as bool
+extern "xl_mongo_socket_send" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(1) func _socketSend(point handle, bytes data, c_int ms) as c_int
+extern "xl_mongo_socket_sendv" @header("mongodb_binding_abi.h") @no_raise func _socketSendv(point handle, point parts, c_int ms) as c_int
+extern "xl_mongo_socket_recv" @header("mongodb_binding_abi.h") @no_raise func _socketRecv(point handle, point parts, c_int flags, c_int ms) as c_int
+extern "xl_mongo_poll_open" @header("mongodb_binding_abi.h") @no_raise func _pollOpen(c_int count) as point
+extern "xl_mongo_poll_add" @header("mongodb_binding_abi.h") @no_raise func _pollAdd(point poll_set, point handle, c_int events) as bool
+extern "xl_mongo_poll_wait" @header("mongodb_binding_abi.h") @no_raise func _pollWait(point poll_set, c_int ms) as c_int
+extern "xl_mongo_poll_events" @header("mongodb_binding_abi.h") @no_raise func _pollEvents(point poll_set, c_int index) as c_int
+extern "xl_mongo_poll_close" @header("mongodb_binding_abi.h") @no_raise func _pollClose(point poll_set)
+
+export const int SOCKET_READ = 1
+export const int SOCKET_WRITE = 2
+export const int SOCKET_ERROR = 4
+export const int SOCKET_HANGUP = 8
+export const int SOCKET_INVALID = 16
+
+func _socketTimeout(int ms) as c_int
+    if ms < -1 or ms > 2147483647 then throw ValueError "Invalid socket timeout in milliseconds" end
+    return c_int(ms)
+end
+
+// A single owner. The driver uses monotonic deadlines, not wall-clock time.
+export class Socket
+    private point handle
+
+    private create()
+        self.handle = null
+    end
+
+    static func tcp(bool ipv6=false) as Socket
+        auto result = Socket()
+        result.handle = _socketTcp(ipv6)
+        if result.handle == null then throw RuntimeError "Cannot create TCP socket" end
+        return result
+    end
+
+    static func open(c_int domain, c_int socketType, c_int protocol) as Socket
+        auto result = Socket()
+        result.handle = _socketOpen(domain, socketType, protocol)
+        if result.handle == null then throw RuntimeError "Cannot create MongoDB socket" end
+        return result
+    end
+
+    destroy()
+        _socketClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        if not _socketClose(old) then throw RuntimeError "Cannot close MongoDB socket" end
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "MongoDB socket is closed" end
+        return self.handle
+    end
+
+    func checkClosed() as bool
+        return _socketClosed(self.handle)
+    end
+
+    func errorCode() as int
+        return int(_socketError(self.checked()))
+    end
+
+    private func fail(string operation)
+        throw RuntimeError "MongoDB socket " + operation + " failed (driver errno " + string(self.errorCode()) + ")"
+    end
+
+    private func address(string ip, int port, bool localBind, int ms)
+        _validate(ip)
+        if port < 0 or port > 65535 then throw ValueError "Invalid socket port" end
+        int status = int(_socketAddress(self.checked(), ip, c_int(port), localBind, _socketTimeout(ms)))
+        if status == -2 then throw ValueError "Expected a numeric IPv4 or IPv6 address" end
+        if status != 0 then
+            if localBind then self.fail("bind") end
+            self.fail("connect")
+        end
+    end
+
+    func bind(string ip, int port)
+        self.address(ip, port, true, 0)
+    end
+
+    func connect(string ip, int port, int timeoutMs)
+        self.address(ip, port, false, timeoutMs)
+    end
+
+    func listen(int backlog=10)
+        if backlog < 0 or backlog > 2147483647 then throw ValueError "Invalid socket backlog" end
+        if not _socketListen(self.checked(), c_int(backlog)) then self.fail("listen") end
+    end
+
+    func accept(int timeoutMs) as Socket
+        auto result = Socket()
+        result.handle = _socketAccept(self.checked(), _socketTimeout(timeoutMs))
+        if result.handle == null then self.fail("accept") end
+        return result
+    end
+
+    func localAddress() as (string,int)
+        point s = self.checked()
+        int port = int(_socketLocal(s))
+        if port < 0 then self.fail("getsockname") end
+        auto name = _socketName(s, false)
+        if name == null then throw RuntimeError "Missing local address" end
+        return name, port
+    end
+
+    func peerName() as string?
+        return _socketName(self.checked(), true)
+    end
+
+    func setNoDelay(bool enabled)
+        if not _socketNodelay(self.checked(), enabled) then self.fail("TCP_NODELAY") end
+    end
+
+    func setOption(c_int level, c_int name, bytes value)
+        if value.length < 1 or value.length > 67108864 then throw ValueError "Invalid socket option length" end
+        if not _socketOption(self.checked(), level, name, value) then self.fail("setsockopt") end
+    end
+
+    func send(bytes data, int timeoutMs) as int
+        if data.length > 67108864 then throw ValueError "Socket write exceeds 64 MiB" end
+        int n = int(_socketSend(self.checked(), data, _socketTimeout(timeoutMs)))
+        if n < 0 then self.fail("send") end
+        return n
+    end
+
+    func sendv(array<bytes> chunks, int timeoutMs) as int
+        point s = self.checked()
+        c_int ms = _socketTimeout(timeoutMs)
+        if chunks.length < 1 or chunks.length > 1024 then throw ValueError "Expected 1 to 1024 parts" end
+        point batch = _partsOpen(c_int(chunks.length), true)
+        if batch == null then throw RuntimeError "Cannot allocate socket transfer" end
+        try
+            int total = 0
+            for chunk in chunks
+                if chunk.length > 67108864 - total then throw ValueError "Socket write exceeds 64 MiB" end
+                total += chunk.length
+                if not _partsAdd(batch, c_int(chunk.length), chunk) then throw RuntimeError "Cannot copy output part" end
+            end
+            int n = int(_socketSendv(s, batch, ms))
+            if n < 0 then self.fail("sendv") end
+            return n
+        finally
+            _partsClose(batch)
+        end
+    end
+
+    // Exactly one receive. Empty bytes indicate EOF on a TCP connection.
+    func recv(int capacity, int timeoutMs, c_int flags=0) as bytes
+        point s = self.checked()
+        c_int ms = _socketTimeout(timeoutMs)
+        if capacity < 1 or capacity > 67108864 then throw ValueError "Expected 1 to 67108864 bytes" end
+        point batch = _partsOpen(1, false)
+        if batch == null then throw RuntimeError "Cannot allocate socket transfer" end
+        try
+            if not _partsAdd(batch, c_int(capacity), b"") then throw RuntimeError "Cannot allocate input buffer" end
+            if _socketRecv(s, batch, flags, ms) < 0 then self.fail("recv") end
+            return _partsView(batch, 0)
+        finally
+            _partsClose(batch)
+        end
+    end
+
+    // One event mask per input socket. Only borrow handles during this call.
+    static func poll(array<Socket> sockets, array<int> events, int timeoutMs) as array<int>
+        int count = sockets.length
+        if count < 1 or count > 65536 or events.length != count then throw ValueError "Invalid socket poll arrays" end
+        if timeoutMs < 0 or timeoutMs > 2147483647 then throw ValueError "Expected a finite poll timeout" end
+        point batch = _pollOpen(c_int(count))
+        if batch == null then throw RuntimeError "Cannot allocate socket poll set or platform limit exceeded" end
+        try
+            int i = 0
+            for item in sockets
+                int mask = events[i]
+                if mask < 1 or mask > 3 then throw ValueError "Expected read or write events" end
+                if not _pollAdd(batch, item.checked(), c_int(mask)) then throw RuntimeError "Cannot add socket" end
+                i += 1
+            end
+            if _pollWait(batch, c_int(timeoutMs)) < 0 then throw RuntimeError "MongoDB socket poll failed" end
+            array<int> result = []
+            i = 0
+            while i < count
+                result.append(int(_pollEvents(batch, c_int(i))))
+                i += 1
+            end
+            return result
+        finally
+            _pollClose(batch)
+        end
+    end
+end

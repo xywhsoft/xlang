@@ -22,6 +22,7 @@ static void *test_calloc(size_t n, size_t size)
 #include "mongodb_gridfs.c"
 #include "mongodb_bulk.c"
 #include "mongodb_policy.c"
+#include "mongodb_socket.c"
 #include "mongodb_stream.c"
 #include "mongodb_monitor.c"
 #include "mongodb_namespace.c"
@@ -242,6 +243,52 @@ static void BSON_CALL test_file_failed(mongoc_stream_t *stream)
     (void)stream;
     assert(file_closed == 1);
     ++file_failed;
+}
+
+static void test_socket_ownership(void)
+{
+    fail_next = 1;
+    assert(!xl_mongo_socket_tcp(false) && !fail_next);
+    fail_next = 1;
+    assert(!xl_mongo_poll_open(2) && !fail_next);
+
+    void *listener = xl_mongo_socket_tcp(false);
+    void *client = xl_mongo_socket_tcp(false);
+    assert(listener && client && !xl_mongo_socket_name(listener, true));
+    assert(xl_mongo_socket_address(listener, "not-an-ip", 0, true, 0) == -2);
+    assert(!xl_mongo_socket_address(listener, "127.0.0.1", 0, true, 0));
+    int port = xl_mongo_socket_local(listener);
+    assert(port > 0 && !strcmp(xl_mongo_socket_name(listener, false), "ipv4 127.0.0.1"));
+    assert(xl_mongo_socket_listen(listener, 1));
+    assert(!xl_mongo_socket_address(client, "127.0.0.1", port, false, 5000));
+    fail_next = 1;
+    assert(!xl_mongo_socket_accept(listener, 0) && !fail_next);
+    void *accepted = xl_mongo_socket_accept(listener, 5000);
+    assert(accepted && xl_mongo_socket_close(listener));
+    assert(xl_mongo_socket_name(accepted, true) && xl_mongo_socket_name(accepted, true));
+
+    void *poll_set = xl_mongo_poll_open(1);
+    assert(poll_set && xl_mongo_poll_wait(poll_set, 0) == -1);
+    assert(!xl_mongo_poll_add(poll_set, accepted, 4));
+    assert(xl_mongo_poll_add(poll_set, accepted, 1));
+    assert(!xl_mongo_poll_add(poll_set, client, 2));
+    assert(xl_mongo_poll_events(poll_set, 0) == -1);
+    assert(!xl_mongo_poll_wait(poll_set, 0) && !xl_mongo_poll_events(poll_set, 0));
+    assert(xl_mongo_poll_wait(poll_set, 0) == -1);
+    assert(xl_mongo_poll_events(poll_set, 1) == -1);
+    xl_mongo_poll_close(poll_set);
+
+    void *in = xl_mongo_parts_open(1, false);
+    assert(in && xl_mongo_socket_recv(accepted, in, 0, 0) == -1);
+    assert(xl_mongo_parts_add(in, 0, (xbytesview){0}));
+    assert(xl_mongo_socket_recv(accepted, in, 0, 0) == -1);
+    assert(xl_mongo_socket_sendv(accepted, in, 0) == -1);
+    xl_mongo_parts_close(in);
+    assert(xl_mongo_socket_send(client, (xbytesview){NULL, 3}, 0) == -1);
+    assert(!xl_mongo_socket_option(client, SOL_SOCKET, SO_KEEPALIVE, (xbytesview){NULL, 3}));
+    assert(xl_mongo_socket_close(client) && xl_mongo_socket_close(accepted));
+    assert(xl_mongo_socket_close(NULL));
+    puts("MongoDB socket ownership ok");
 }
 
 static void test_file_vectors(void)
@@ -1002,6 +1049,7 @@ int mongo_test_ownership(void)
     test_cursor_ownership();
     test_session_defaults();
     test_event_lifetime();
+    test_socket_ownership();
     test_file_vectors();
     test_binary_writers();
     test_nested_writers();

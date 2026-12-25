@@ -1,0 +1,88 @@
+import mongodb
+
+func main(...)
+    int failures = 0
+    auto listener = mongodb.Socket.tcp()
+    for bad in ["", "127.0.0.1\0x", "127.0.0.300", "localhost"]
+        try
+            listener.bind(bad, 0)
+        catch ValueError
+            failures += 1
+        end
+    end
+    for bad in [-1, 65536, 4294967296]
+        try
+            listener.bind("127.0.0.1", bad)
+        catch ValueError
+            failures += 1
+        end
+    end
+    listener.bind("127.0.0.1", 0)
+    listener.listen(1)
+    auto ip, port = listener.localAddress()
+    assert port > 0 and ip == "ipv4 127.0.0.1"
+    try
+        listener.accept(0)
+    catch RuntimeError
+        assert listener.errorCode() != 0
+        failures += 1
+    end
+    auto client = mongodb.Socket.tcp()
+    client.connect("127.0.0.1", port, 5000)
+    auto server = listener.accept(5000)
+    for bad in [-2, 2147483648]
+        try
+            server.recv(1, bad)
+        catch ValueError
+            failures += 1
+        end
+    end
+    for bad in [0, 67108865]
+        try
+            server.recv(bad, 0)
+        catch ValueError
+            failures += 1
+        end
+    end
+    try
+        server.recv(1, 5)
+    catch RuntimeError
+        assert server.errorCode() != 0
+        failures += 1
+    end
+    try
+        client.setOption(0, 0, b"")
+    catch ValueError
+        failures += 1
+    end
+    try
+        mongodb.Socket.poll([server, client], [1, 4], 0)
+    catch ValueError
+        failures += 1
+    end
+    try
+        mongodb.Socket.poll([client], [1, 2], 0)
+    catch ValueError
+        failures += 1
+    end
+    assert client.send(b"x", 5000) == 1
+    assert server.recv(1, 5000) == b"x"
+    auto alias = client
+    client.close()
+    alias.close()
+    assert alias.checkClosed()
+    try
+        alias.send(b"", 0)
+    catch RuntimeError
+        failures += 1
+    end
+    try
+        mongodb.Socket.poll([server, client], [1, 1], 0)
+    catch RuntimeError
+        failures += 1
+    end
+    server.close()
+    listener.close()
+    assert failures == 18
+    println("MongoDB socket deadlines and ownership ok")
+end

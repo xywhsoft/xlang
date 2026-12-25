@@ -588,19 +588,10 @@ API bool xl_mongo_file_flush(void *file)
     return file && mongoc_stream_flush(file) == 0;
 }
 
-/* Keep the iovec and its contents local to one call. The VM may release a
- * bytes argument as soon as the individual add call returns. */
-typedef struct {
-    size_t total;
-    int count, added, used;
-    bool writing, submitted;
-    mongoc_iovec_t vectors[];
-} MongoFileBatch;
-
 API void *xl_mongo_parts_open(int count, bool writing)
 {
     if (count < 1 || count > 1024) return NULL;
-    MongoFileBatch *batch = calloc(1, sizeof(*batch) + (size_t)count * sizeof(mongoc_iovec_t));
+    MongoParts *batch = calloc(1, sizeof(*batch) + (size_t)count * sizeof(mongoc_iovec_t));
     if (!batch) return NULL;
     batch->count = count;
     batch->writing = writing;
@@ -609,7 +600,7 @@ API void *xl_mongo_parts_open(int count, bool writing)
 
 API void xl_mongo_parts_close(void *handle)
 {
-    MongoFileBatch *batch = handle;
+    MongoParts *batch = handle;
     if (!batch) return;
     for (int i = 0; i < batch->used; i++) free(batch->vectors[i].iov_base);
     free(batch);
@@ -617,7 +608,7 @@ API void xl_mongo_parts_close(void *handle)
 
 API bool xl_mongo_parts_add(void *handle, int length, xbytesview data)
 {
-    MongoFileBatch *batch = handle;
+    MongoParts *batch = handle;
     if (!batch || batch->submitted || batch->added == batch->count || length < 0 ||
         (size_t)length > (1u << 26) - batch->total ||
         data.Size != (batch->writing ? (size_t)length : 0) || (data.Size && !data.Data)) return false;
@@ -637,7 +628,7 @@ API bool xl_mongo_parts_add(void *handle, int length, xbytesview data)
 
 API int xl_mongo_parts_transfer(void *file, void *handle)
 {
-    MongoFileBatch *batch = handle;
+    MongoParts *batch = handle;
     if (!file || !batch || batch->submitted || batch->count != batch->added) return -1;
     batch->submitted = true;
     if (!batch->used) return 0;
@@ -660,7 +651,7 @@ API int xl_mongo_parts_transfer(void *file, void *handle)
 
 API xbytesview xl_mongo_parts_view(void *handle, int index)
 {
-    MongoFileBatch *batch = handle;
+    MongoParts *batch = handle;
     if (!batch || !batch->submitted || batch->writing || index < 0 || index >= batch->used)
         return (xbytesview){0};
     mongoc_iovec_t *v = &batch->vectors[index];

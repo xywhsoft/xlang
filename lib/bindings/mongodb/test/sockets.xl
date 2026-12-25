@@ -1,0 +1,38 @@
+import mongodb
+
+func main(...)
+    auto listener = mongodb.Socket.tcp()
+    listener.bind("127.0.0.1", 0)
+    listener.listen()
+    auto ip, port = listener.localAddress()
+    assert ip == "ipv4 127.0.0.1" and port > 0
+    auto client = mongodb.Socket.tcp()
+    client.connect("127.0.0.1", port, 5000)
+    auto server = listener.accept(5000)
+    listener.close()
+    client.setNoDelay(false)
+    client.setNoDelay(true)
+    auto peer = server.peerName()
+    assert peer == server.peerName()
+    assert peer != null
+    assert not server.checkClosed()
+    assert client.send(b"", 0) == 0
+    assert client.sendv([b"", b""], 0) == 0
+    auto idle = mongodb.Socket.poll([server, client], [mongodb.SOCKET_READ, mongodb.SOCKET_WRITE], 0)
+    assert idle[0] == 0 and idle[1] == mongodb.SOCKET_WRITE
+    assert client.sendv([b"a\0", b"", b"\xff"], 5000) == 3
+    auto ready = mongodb.Socket.poll([client, server], [mongodb.SOCKET_READ, mongodb.SOCKET_READ], 5000)
+    assert ready[0] == 0 and ready[1] == mongodb.SOCKET_READ
+    assert not server.checkClosed()
+    assert server.recv(1, 5000) == b"a"
+    assert server.recv(1, 5000) == b"\0"
+    assert server.recv(1, 5000) == b"\xff"
+    assert server.send(b"Y", 5000) == 1
+    assert client.recv(32, 5000) == b"Y"
+    client.close()
+    assert server.recv(32, 5000) == b""
+    assert server.checkClosed()
+    server.close()
+    assert ip == "ipv4 127.0.0.1" and peer != null
+    println("MongoDB socket transfers and polling ok")
+end

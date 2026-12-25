@@ -50,6 +50,15 @@ const mongoc_read_prefs_t *mongo_policy_prefs(void *policy);
 const mongoc_write_concern_t *mongo_policy_write(void *policy);
 void mongo_restore_policy(MongoConnection *connection);
 void xl_mongo_close(void *handle);
+/* Keep the iovec and its contents local to one call. The VM may release a
+ * bytes argument as soon as the individual add call returns. */
+typedef struct {
+    size_t total;
+    int count, added, used;
+    bool writing, submitted;
+    mongoc_iovec_t vectors[];
+} MongoParts;
+
 bool mongo_initialize(void);
 void *mongo_cursor(MongoConnection *connection, mongoc_cursor_t *cursor);
 void mongo_clear(MongoConnection *connection);

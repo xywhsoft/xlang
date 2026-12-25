@@ -217,6 +217,8 @@ def main():
                   '#include "mongodb_policy.c"', '#include "mongodb_stream.c"', '#include "mongodb_monitor.c"',
                   '#include "mongodb_namespace.c"', '#include "mongodb_modify.c"',
                   '_Static_assert(sizeof(void *) == 8, "x64 only");']
+    if 'src/socket.xl' in metadata['artifact']['xlSources']:
+        assertions.append('#include "mongodb_socket.c"')
     vectors = 'src/vector.xl' in metadata['artifact']['xlSources']
     if vectors:
         assertions.append('#include "mongodb_vector.c"')
@@ -352,6 +354,13 @@ def main():
         if 'mongoc_error_has_label' not in names & driver:
             raise ValueError('Missing driver error label lookup')
         report['errorLabelImport'] = 'mongoc_error_has_label'
+    if 'src/socket.xl' in sources:
+        header = sdk / 'mongoc-2.5.10/mongoc/mongoc-socket.h'
+        expected = set(re.findall(r'\b(mongoc_socket_\w+)\(', header.read_text(encoding='utf-8')))
+        imports = {name for name in driver if name.startswith('mongoc_socket_')}
+        if len(expected) != 17 or not expected <= names or expected != imports:
+            raise ValueError(f'Unexpected socket SDK inventory: {sorted(expected ^ imports)}')
+        report['socketImports'] = sorted(imports)
     if 'xl_mongo_file_open' in checked:
         files = {'mongoc_stream_' + suffix for suffix in (
             'file_new file_new_for_path file_get_fd get_base_stream readv writev flush close failed destroy').split()}
