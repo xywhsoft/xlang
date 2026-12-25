@@ -8,7 +8,7 @@
 
 ```powershell
 $xl = (Resolve-Path './release/win_x64/xl.exe').Path
-$bundle = (Resolve-Path 'E:/xlang-ext15-20261221/examples/win106bundle').Path
+$bundle = (Resolve-Path 'E:/xlang-ext15-20261221/examples/win107bundle').Path
 $env:XLANG_PACKAGE_PATH = "$bundle/extlibs"
 & $xl run "$bundle/pick_list.xl"
 ```
@@ -42,8 +42,8 @@ $env:XLANG_TICKET_TERM = '南京市'
 在同一窗口运行下列命令。请将 `$zip` 改为本地压缩包路径。第一条检查命令会核对索引、跨库范例、15 个包的清单和全部文件摘要。后两条分别运行拣货单和工单检索。独立 AOT 使用放在程序旁的原生库和配套资源。为拣货单检查命令传入 `--output` 和一个新目录可保留两份 PDF 和测试记录。
 
 ```powershell
-$zip = 'E:/xlang-ext15-20261221/xlang-ext15-win-x64-20261225-106.zip'
-$receipt = 'dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-106.json'
+$zip = 'E:/xlang-ext15-20261221/xlang-ext15-win-x64-20261225-107.zip'
+$receipt = 'dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-107.json'
 python tools/assemble_extlib_windows_examples.py --receipt $receipt --zip $zip --verify
 python tools/check_extlib_pick_list.py --cli $xl --bundle $bundle
 python tools/check_extlib_ticket_search.py --cli $xl --bundle $bundle
