@@ -1,0 +1,259 @@
+{
+  "scope": "Windows x64 isolated upgrade from 218 existing packages to the 857-program trial and six additional in-package programs. The existing release tree is an input only.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {},
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "fields411/upgrade1.log": "7d6354778953ed7ddd7f106370d796fd683fdbbe28662fa3070d2e1a56435204",
+    "fields411/migration.py": "a81d491f9015e52b45abc11146934991934a89394945f12bf418ea370ba284d7",
+    "fields411/upgrade1/stage.log": "0042f4ae8d1ea2d08bcfb5897442f9a34d77ba798e08ccc55f2ea7d9a725e0c4",
+    "fields411/upgrade1/matched.log": "b4003fc8c19662417530d7b68f182adf7ec273cd3e1e1a85780dff41938b628d",
+    "fields411/candidate/tools/stage_xrt_upgrade.py": "9ab2414882982e1a16c3294f8c8283d3f2e570f7e9ff44aa26215cd82e3209ea",
+    "fields411/candidate/tools/check_xrt_upgrade.py": "ca872548c403dcff3475229c7288280bb143a32e5cca2258ebe454a2905dabb8",
+    "fields411/trial1/kit/report.json": "f673e427a3d925fd49d1e020141812e2c485e5f2070bda561f7c926a7bb9face",
+    "fields411/upgrade1/upgrade/report.json": "e2cd48550d5077e99dac4e652d17031b0b668a8ac5fc43c45037fb80d8c5303a",
+    "fields411/upgrade1/before.json": "169b579e8b8bd65c76a4e318bc583cc4368e7f16b10453b981a905645525b768",
+    "fields411/upgrade1/old.json": "0de4e4ffe7633977080347165f9d47522cc36766b49500ecba7ccc3e25aa7244",
+    "fields411/upgrade1/old.log": "50e6576716ee1dd93f18c962ed0763e2384a5c8fc84b84cbb2013fcd7c2facc2",
+    "fields411/upgrade1/run/host.json": "15d7ef0ba35a435a02ed5efcafb53a3f93f1a0c0b40e0d72784d0c3540d3347c",
+    "fields411/upgrade1/run/combined.json": "634c587c0b0ba0ac306442f9f8f0174e5cd95ce9396c5a7a262ca596f11c8456",
+    "fields411/upgrade1/run/lessons.json": "c1463c40b0057c4c85d5095bfd341d0c7aa7483e6eb93574104231d42f2f6b58",
+    "fields411/upgrade1/extra.json": "2bd3f5bcbfa923dbda8d3992a80b2fe8b7afa0d20b12fe801ae7833597f72358",
+    "fields411/upgrade1/run/pairs/results.json": "748e34ce17abd4b0045ce712945b74873497fee236c5701823fe6905efc29ce6",
+    "fields411/upgrade1/run/http-c/results.json": "b13f716de87d441ea0d14b79ff300a78bb12929df53061c7417f151584a021a0",
+    "fields411/upgrade1/run/http/report.json": "db699c3d03cb2c4f23ec0577b89074feca90f20c7e077ab812ac2b396fedd07e"
+  },
+  "legacy": {
+    "inputs": {
+      "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6",
+      "include/xrt.h": "df3339a5bf2d22c6690ae0e81f95376231586133771f42aaab1f4e61ce11bf0d"
+    },
+    "trees": {
+      "extlibs": "93cc0454c45571559aeff3f4bde1a8a3dcc6021ebcf180aa217400d993e657c1",
+      "examples": "42939d900d56529f53e2bd1ecbc5ddbb7e2bd84636643730173f8dc07c68f746"
+    },
+    "missingExports": [
+      "xl6ForeignNetDeferViewsV1",
+      "xl6NetRefFromBytesV1"
+    ],
+    "mismatchedNativeSdks": 24
+  },
+  "upgrade": {
+    "original": 218,
+    "total": 224,
+    "migrated": [
+      "volc.core",
+      "volc.phone",
+      "volc.sts"
+    ],
+    "retired": [
+      "crontab",
+      "mqtt",
+      "redis",
+      "xhttp.body",
+      "xhttp.body_async",
+      "xhttp.body_codec",
+      "xhttp.body_decode",
+      "xhttp.body_file",
+      "xhttp.body_stream",
+      "xhttp.client",
+      "xhttp.form_data",
+      "xhttp.multipart",
+      "xhttp.protocol"
+    ],
+    "replaced": [
+      "xacme",
+      "xhttp",
+      "xhttp-server",
+      "xmail",
+      "xssh",
+      "xws"
+    ],
+    "added": [
+      "xcron",
+      "xhttp-client",
+      "xhttp-policy",
+      "ximap",
+      "xjwt",
+      "xllm",
+      "xllm-session",
+      "xmqtt",
+      "xoauth2",
+      "xpop3",
+      "xredis",
+      "xrpc",
+      "xrudp",
+      "xsmtp",
+      "xtp",
+      "xwork",
+      "xws-client",
+      "xws-group",
+      "xws-server"
+    ],
+    "unrelatedDependencyIssues": [
+      {
+        "actual": {
+          "abiVersion": "2",
+          "version": "3.0.0"
+        },
+        "package": "xge_shape_ex",
+        "required": {
+          "abiVersion": "1",
+          "name": "_xge_native",
+          "version": "2.0.0"
+        }
+      }
+    ]
+  },
+  "preserved": 196,
+  "matched": {
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+    "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+    "xlc.dll": "e8e4b8aafa8375ee698d9affb475bc080b8ac54ffbf6caae40a03593cd3e74f5"
+  },
+  "checks": {
+    "hostSymbols": 39,
+    "nativePackages": 24,
+    "combinedImports": 25,
+    "combinedArchives": 24,
+    "lessons": 55,
+    "skipped": [],
+    "pairedConsumers": [
+      "mqtt",
+      "mqtt_c",
+      "mqtt_tcp",
+      "mqtt_tcp_c",
+      "redis",
+      "redis_c",
+      "redis_live",
+      "redis_live_c"
+    ],
+    "http": [
+      "stdlib_http_client",
+      "stdlib_http_server",
+      "stdlib_http_server_app",
+      "stdlib_query",
+      "stdlib_url",
+      "url_batch_builder"
+    ],
+    "httpC": [
+      "stdlib_http_client_c",
+      "stdlib_http_server_c",
+      "stdlib_query_c",
+      "stdlib_url_c"
+    ]
+  },
+  "extra": {
+    "extlibs/xhttp-policy/examples/public_suffix.xl": {
+      "sourceSha256": "bec2dc5d01783ccff38fd35161f52fb738e0c9595a83a3c9aaf291c4f43d8dff",
+      "packages": [
+        "xhttp",
+        "xhttp-policy"
+      ],
+      "archives": {
+        "xhttp-policy": "c61ae188e3d2c2d3d98cfc1e92c3ce4d1af3afd3df9849dfb4595c953d20277d",
+        "xhttp": "80636e337c6c7eee51583b31efa43a2c412f11b816a352c6f484d940cf464158"
+      },
+      "binarySha256": "9679eff248fc8db74b1f857d6e1562b7ba77b4fe194ed5155a4ce337a644aa50",
+      "inputsSha256": "4594cb3d1cf0ce97bd73981ef5788fdb8b1a26832f6050ef1cc9951958284c00",
+      "outputSha256": "3e461bc180107e01126949e3dbd68d5c711e08e76ee8c09107471de20c9455aa",
+      "sources": [
+        "extlibs/xhttp-policy/examples/public_suffix.xl"
+      ]
+    },
+    "extlibs/xhttp/examples/query_buffer.xl": {
+      "sourceSha256": "a9c0d62894207c53d58bdf63a2421ab81592e6b3ecd3dc1aae18ebe472953a97",
+      "packages": [
+        "xhttp"
+      ],
+      "archives": {
+        "xhttp": "80636e337c6c7eee51583b31efa43a2c412f11b816a352c6f484d940cf464158"
+      },
+      "binarySha256": "3c3a9180a779ea2bd3ae4e38f84ac625195b97cbf4afe16af175ef99fd1d651b",
+      "inputsSha256": "46ca9da2943af38e7864f8ad9184fa0cdd6078ea1ad31bddcb97eb4267321064",
+      "outputSha256": "f6dc9232d98409136986494eebfaad7080d21992fad0cffc14c0cb9c925a765e",
+      "sources": [
+        "extlibs/xhttp/examples/query_buffer.xl"
+      ]
+    },
+    "extlibs/xhttp/examples/query_mixed_fields.xl": {
+      "sourceSha256": "20c6a84fa04b4222bedf5422fca6e03182b0d5f62dfa04b031febc430cadc7cd",
+      "packages": [
+        "xhttp"
+      ],
+      "archives": {
+        "xhttp": "80636e337c6c7eee51583b31efa43a2c412f11b816a352c6f484d940cf464158"
+      },
+      "binarySha256": "257333326f0bc996a1f1cbeb719fbaa1741fa4bea91b8bc8c9910219fcd4179b",
+      "inputsSha256": "92db6c31565177644bc0322252db5e7119987b9b42d69292953c4bc6355f896b",
+      "outputSha256": "11753deebf826856e9a01a036b3c9cea05ee3179e1e9b269d26be91e62cd988f",
+      "sources": [
+        "extlibs/xhttp/examples/query_mixed_fields.xl"
+      ]
+    },
+    "extlibs/xhttp/examples/repeated_query_params.xl": {
+      "sourceSha256": "615a46fd8810dfd01d21f267151f21b94f1c0193a9a7d5c16c94400c94c85f1f",
+      "packages": [
+        "xhttp"
+      ],
+      "archives": {
+        "xhttp": "80636e337c6c7eee51583b31efa43a2c412f11b816a352c6f484d940cf464158"
+      },
+      "binarySha256": "8f979218a1e8f317808046ed64640ba467bc75a85d3c26089101fac728eda6df",
+      "inputsSha256": "f6eab601c33b5d675a3d96bed1938670135988206684c4e023e443987ceef975",
+      "outputSha256": "e0a1b87ac42412183316320e6803eed49554b673cbc91b60773458f3ada40671",
+      "sources": [
+        "extlibs/xhttp/examples/repeated_query_params.xl"
+      ]
+    },
+    "extlibs/xmail/examples/inspect_multipart.xl": {
+      "sourceSha256": "4a99330298658a73e3fc31abec197559221e4fb206ab2d975d996d48b0330ca3",
+      "packages": [
+        "xmail"
+      ],
+      "archives": {
+        "xmail": "d91412c919ea77261f53858b6a34e57d67cbadc5817dd350948157ac82f89064"
+      },
+      "binarySha256": "efc8678cb5e9bf13e44bec2f1052e983a29f54feefddf8755e7637475e6dab1a",
+      "inputsSha256": "b7f16221e4e52277168bc5f6cb888de5a90c647c8525bcec972877a2947fd528",
+      "outputSha256": "57026ddc649a3ec5a74deb4a716fa1e245edc6fdb50239bc3619c9b7351c305c",
+      "sources": [
+        "extlibs/xmail/examples/inspect_multipart.xl"
+      ]
+    },
+    "extlibs/xws-group/examples/inspect_results.xl": {
+      "sourceSha256": "38c202127bfc358417b36cad8c2e41bb1dcff1df5a6adcd5d2d68806e641c33e",
+      "packages": [
+        "xhttp",
+        "xhttp-client",
+        "xhttp-policy",
+        "xws",
+        "xws-client",
+        "xws-group"
+      ],
+      "archives": {
+        "xws-group": "3ceb40de8e942888905d38180bf9b7d2847c49088d8632117b488b1138519326",
+        "xws": "8cc784f393cbfcca76fb78a5acddc8d8c459fd1e6b9707625efde16da9757132",
+        "xhttp-client": "3c794003ead98802e5b4d7e6f6211407ee5613e377437240896748fe7cc15352",
+        "xhttp": "80636e337c6c7eee51583b31efa43a2c412f11b816a352c6f484d940cf464158",
+        "xhttp-policy": "c61ae188e3d2c2d3d98cfc1e92c3ce4d1af3afd3df9849dfb4595c953d20277d",
+        "xws-client": "87e31cde41597bc26e7d2a1145af35187911c886a5a158daa6586e9609b816f8"
+      },
+      "binarySha256": "518d01d269b1670fb76c2bbaf49aa8769b17f6af792abb62aa009189861fc2a1",
+      "inputsSha256": "579a52118c9a835327318afdeab4060d68cd111850e22b65d214224a0c04e9f8",
+      "outputSha256": "d4db32afe729b0e53825daf6056e6d5d2230c20a69bb6c98b5c4f75c3a8bfbac",
+      "sources": [
+        "extlibs/xws-group/examples/inspect_results.xl",
+        "extlibs/xws-group/examples/loopback_members.xl",
+        "extlibs/xws-client/examples/loopback_peer.xl"
+      ]
+    }
+  },
+  "kitSha256": "b6916cc3276b84749e685f9699a44c427a2a3a8e1d28c795c83a63724fa68c7f",
+  "stagedRuntimeSha256": "0adb692ab76d5910efa78e7b5f964ff10e55e041dfbd3c301c9dca3024d30cb4"
+}
