@@ -27,13 +27,13 @@
 
 ### Windows x64 本地范例包
 
-[第 107 轮压缩包验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261225-107.json)和[运行说明](../examples/extlibs/README.md)对应本机 `E:/xlang-ext15-20261221/xlang-ext15-win-x64-20261225-107.zip`。压缩包保留 15 个候选包的源码、声明、原生库、资源和许可说明，未包含编译器，未改动安装目录。解压后从根目录的 `README.md` 进入 408 个包内范例和 2 个跨库范例。
+[第 109 轮压缩包验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261225-109.json)和[运行说明](../examples/extlibs/README.md)对应本机 `E:/xlang-ext15-20261221/xlang-ext15-win-x64-20261225-109.zip`。压缩包保留 15 个候选包的源码、声明、原生库、资源和许可说明，未包含编译器，未改动安装目录。解压后从根目录的 `README.md` 进入 411 个包内范例和 2 个跨库范例。
 
 - [拣货单](../examples/extlibs/pick_list.xl)用 YAML、LevelDB 和 PDFio 处理四行订单。四份 PDF 的文字、页数和两倍分辨率渲染结果一致，合计可拣 13 件，缺货 3 件。
 - [工单检索](../examples/extlibs/ticket_search.xl)用 MongoDB 的 BSON 接口保存工单，用 Jieba 和 RocksDB 建立倒排索引。两组中文查询和一个空结果查询均核对通过。重复词只命中一次。
 - 两个跨库范例在验收工具链和仓库本地运行时均通过静态检查、JIT 和独立 AOT。它们单独计数。
 
-解压出的 15 个库逐文件核对，408 个范例的两轮静态检查和 241 个离线范例的 JIT、独立 AOT 与打包前一致。包内 1928 个文件全部比对通过，425 个本地文件链接有效。从解压目录重建得到相同 ZIP，SHA-256 为 `5bc65939b3b55ef42277808dc52a38d66250ead1fc51475ec4cf0d3a1d587339`。[第 106 轮历史归档](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261225-106.json)仍保留。
+解压出的 15 个库逐文件核对，411 个范例的两轮静态检查和 244 个离线范例的 JIT、独立 AOT 与打包前一致。包内 1937 个文件全部比对通过，428 个本地文件链接有效。从解压目录重建得到相同 ZIP，SHA-256 为 `4a376a5b0d5836493f3bedda1c3884704dbd5590e9f4f634cdbfc1ef1a6f1d5c`。[第 107 轮历史归档](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261225-107.json)仍保留。
 
 ### Windows x64 进程日志与离线范例
 
@@ -43,7 +43,7 @@
 
 ### Windows x64 换班容量与质检取样
 
-[两包的逐项验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-queue-readback-20261225.json)保留了版本、测试输入、候选包和 Linux 待验材料的哈希。下面的更新已在合并目录使用。上面的第 107 轮压缩包保留了旧版本。
+[两包的逐项验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-queue-readback-20261225.json)保留了版本、测试输入、候选包和 Linux 待验材料的哈希。这两个包已纳入第 109 轮 Windows 压缩包。
 
 - YAML 2.56.0 的 174 个 xlang 用例和 4 项原生检查通过。[换班容量](../lib/bindings/yaml/examples/shift_capacity.xl)验证已关闭的分组仍有票据时无法缩减上限，最后一张票据释放后再缩至一组。
 - ImGui 2.29.0 桌面包的 118 个用例通过。[质检取样](../lib/bindings/imgui/examples/inspection_sample.xl)在交换缓冲区前保存 RGBA 区域，关闭原纹理后重新显示。四个字体测试分别用逐点读取和区域读取执行，使用相同的采样坐标和阈值。纯 CPU 包另通过 91 个用例，不重复计入合并统计。
