@@ -444,6 +444,19 @@ doc.close()
 `compose` 返回 `false`。读完返回 `true`。语法错误或不能表示路径时抛出 `ValueError`，回调异常传回调用者。
 结束、停止或失败后，再读前须 `reset()`。禁止在回调中关闭、重置或递归读取同一个读取器，可使用另一个读取器。
 
+[选择配送路线](examples/dispatch_route.xl)使用 `Reader.composeControlled(visit)` 跳过历史记录，读取后面的当前订单。
+访问器签名为 `func(PathEvent, PathContext) as int`。
+
+| 返回值 | 后续行为 |
+|---|---|
+| `PATH_CONTINUE` | 接收下一个事件 |
+| `PATH_STOP` | 提前停止，方法返回 `false` |
+| `PATH_SKIP_CHILDREN` | 仅用于映射或序列的开始事件。跳过内部回调，下一次收到匹配的结束事件 |
+
+其他返回值、在标量或结束事件上请求跳过都会抛出 `ValueError`。跳过只减少传给访问器的事件和快照。
+被跳过的内容仍需通过解析，语法错误照常报告。启用 `PARSE_RESOLVE_DOCUMENT` 后，后续别名仍能引用跳过部分的锚点。
+libfyaml 0.9.6 的 `fy_composer_return_is_ok` 只接受继续或停止，因此绑定层记录嵌套深度，并在结束事件恢复回调。
+
 - `PathEvent` 是可保存的快照。`event` 是当前事件，`key` 和 `keyTag` 保存映射键及其标签令牌。`text` 是 SDK 路径文本，
   `component` 是当前值的键文本或下标，`index` 从零开始，非序列成员为 -1。`depth` 包括集合本身。
 - `inKey`、`inValue`、`inMapping`、`inSequence`、`atRoot`、`collectionRoot` 分别判断键、值、映射、序列、根和集合边界。

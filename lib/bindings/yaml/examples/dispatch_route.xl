@@ -1,0 +1,23 @@
+import yaml
+
+// Read the active route without exporting the archived shipments to xlang.
+func main(...)
+    string manifest = "history: [{id: W10, gate: 1}, {id: W11, gate: 2}]\nactive: {id: N12, gate: 6}\n"
+    auto reader = yaml.Reader(manifest)
+    string shipment = ""
+    string gate = ""
+    try
+        bool done = reader.composeControlled(func(yaml.PathEvent p, yaml.PathContext ctx) as int
+            if p.event.kind == yaml.EVENT_SEQUENCE_START and p.text == "/history/" then
+                return yaml.PATH_SKIP_CHILDREN
+            end
+            if p.text == "/active/id" then shipment = p.event.text ?? "" end
+            if p.text == "/active/gate" then gate = p.event.text ?? "" end
+            return yaml.PATH_CONTINUE
+        end)
+        assert done and shipment == "N12" and gate == "6"
+        println("Dispatch " + shipment + " via gate " + gate)
+    finally
+        reader.close()
+    end
+end

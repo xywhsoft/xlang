@@ -1,0 +1,76 @@
+import yaml
+
+func verify(c_uint flags, bool resolved)
+    string data = "old: &items [{x: [hidden, {y: 3}]}, other]\nlive: *items\nempty: {}\nkeep: next\n---\nsecond: after\n"
+    auto reader = yaml.Reader(data, flags)
+    int skipped = 0
+    int ends = 0
+    int documents = 0
+    int hidden = 0
+    int matched = 0
+    bool waiting = false
+    bool done = reader.composeControlled(func(yaml.PathEvent p, yaml.PathContext ctx) as int
+        if waiting then
+            assert p.event.kind == yaml.EVENT_SEQUENCE_END or p.event.kind == yaml.EVENT_MAPPING_END
+            ends += 1
+            waiting = false
+        end
+        if p.event.kind == yaml.EVENT_DOCUMENT_START then documents += 1 end
+        if (p.event.kind == yaml.EVENT_SEQUENCE_START and p.text == "/old/") or (p.event.kind == yaml.EVENT_MAPPING_START and p.text == "/empty/") then
+            skipped += 1
+            waiting = true
+            return yaml.PATH_SKIP_CHILDREN
+        end
+        if (p.event.text ?? "") == "hidden" then
+            assert p.text == "/live/0/x/0"
+            hidden += 1
+        end
+        if p.text == "/keep" or p.text == "/second" then matched += 1 end
+        return yaml.PATH_CONTINUE
+    end)
+    assert done and skipped == 2 and ends == 2 and not waiting
+    assert documents == 2 and matched == 2
+    if resolved then assert hidden == 1 else assert hidden == 0 end
+
+    reader.reset("hidden: {nested: [{more: 3}]}\nnext: read\n")
+    int calls = 0
+    assert not reader.composeControlled(func(yaml.PathEvent p, yaml.PathContext ctx) as int
+        if p.event.kind == yaml.EVENT_MAPPING_START then return yaml.PATH_SKIP_CHILDREN end
+        if p.event.kind == yaml.EVENT_SCALAR then calls += 1 end
+        if p.event.kind == yaml.EVENT_MAPPING_END then return yaml.PATH_STOP end
+        return yaml.PATH_CONTINUE
+    end)
+    assert calls == 0
+    reader.close()
+end
+
+func complexKey()
+    auto r = yaml.Reader("old:\n  ? [red, {slot: 4}]\n  : value\nnext: visible\n")
+    int hidden = 0
+    int resumed = 0
+    int ends = 0
+    assert r.composeControlled(func(yaml.PathEvent p, yaml.PathContext ctx) as int
+        if p.text == "/old/" and p.event.kind == yaml.EVENT_MAPPING_START then
+            ctx.setLastData(38)
+            return yaml.PATH_SKIP_CHILDREN
+        end
+        if p.event.kind == yaml.EVENT_MAPPING_END then ends += 1 end
+        if p.event.kind == yaml.EVENT_SCALAR and not p.inKey then
+            if (p.event.text ?? "") == "visible" then
+                resumed += 1
+            else
+                hidden += 1
+            end
+        end
+        return yaml.PATH_CONTINUE
+    end)
+    assert hidden == 0 and resumed == 1 and ends == 2
+    r.close()
+end
+
+func main(...)
+    complexKey()
+    verify(0, false)
+    verify(yaml.PARSE_RESOLVE_DOCUMENT, true)
+    println("YAML path skip and resume ok")
+end

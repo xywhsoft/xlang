@@ -12,6 +12,9 @@ typedef struct XlYamlPath {
 
 typedef int (*XlYamlVisit)(void *event, void *key, void *tag, const XlYamlPath *path, void *context);
 int xl_yaml_compose(void *reader, XlYamlVisit visit, void *context);
+/* Controlled callbacks return 0 to stop, 1 to continue, 2 at a collection
+ * start to skip its children, or a negative value to abort. */
+int xl_yaml_compose_controlled(void *reader, XlYamlVisit visit, void *context);
 int xl_yaml_path_root(const XlYamlPath *path);
 void xl_yaml_path_set_root(const XlYamlPath *path, int data);
 int xl_yaml_path_last(const XlYamlPath *path);

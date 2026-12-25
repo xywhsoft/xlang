@@ -68,6 +68,8 @@ typedef struct {
     XlYamlVisit visit;
     void *context;
     int status;
+    bool controlled;
+    size_t skip_depth;
 } XlYamlComposition;
 
 static enum fy_composer_return compose_visit(struct fy_parser *parser, struct fy_event *event,
@@ -79,6 +81,18 @@ static enum fy_composer_return compose_visit(struct fy_parser *parser, struct fy
     if (event->type == FYET_NONE) return FYCR_OK_CONTINUE;
     if (state->status || state->reader->input_error || fy_parser_get_stream_error(parser))
         return FYCR_OK_STOP;
+
+    /* libfyaml 0.9.6 declares SKIP codes but fy_composer_return_is_ok()
+     * only accepts CONTINUE and STOP. Keep feeding the composer so it still
+     * validates input and tracks aliases, complex keys and the next sibling.
+     * Deliver the matching end to balance the caller's path stack. */
+    bool opening = event->type == FYET_SEQUENCE_START || event->type == FYET_MAPPING_START;
+    if (state->skip_depth) {
+        if (opening) ++state->skip_depth;
+        if (event->type == FYET_SEQUENCE_END || event->type == FYET_MAPPING_END)
+            --state->skip_depth;
+        if (state->skip_depth) return FYCR_OK_CONTINUE;
+    }
 
     struct fy_path *outer = fy_path_parent(path);
     struct fy_path_component *owner = fy_path_last_not_collection_root_component(path);
@@ -93,7 +107,7 @@ static enum fy_composer_return compose_visit(struct fy_parser *parser, struct fy
         .complex = fy_path_component_mapping_get_complex_key(owner) != NULL
     };
     /* libfyaml 0.9.6 recycles components without zeroing the cookies. */
-    if (event->type == FYET_SEQUENCE_START || event->type == FYET_MAPPING_START) {
+    if (opening) {
         struct fy_path_component *last = fy_path_last_component(path);
         fy_path_set_last_user_data(path, NULL);
         if (fy_path_component_is_mapping(last))
@@ -125,6 +139,10 @@ static enum fy_composer_return compose_visit(struct fy_parser *parser, struct fy
     } else {
         int rc = state->visit(event, key, tag, &view, state->context);
         if (rc <= 0) state->status = rc < 0 ? -1 : 1;
+        else if (state->controlled && rc != 1) {
+            if (rc == 2 && opening) state->skip_depth = 1;
+            else state->status = -1;
+        }
     }
     free(component);
     free(parent);
@@ -191,12 +209,12 @@ static int compose_stream(XlYamlComposition *state)
     return result;
 }
 
-XL_YAML_API int xl_yaml_compose(void *handle, XlYamlVisit visit, void *context)
+static int compose_reader(void *handle, XlYamlVisit visit, void *context, bool controlled)
 {
     XlYamlReader *reader = handle;
     if (!reader || !visit || reader->busy || reader->cursor || reader->builder ||
         reader->event || reader->token || xl_yaml_reader_failed(reader)) return -1;
-    XlYamlComposition state = {.reader = reader, .visit = visit, .context = context};
+    XlYamlComposition state = {.reader = reader, .visit = visit, .context = context, .controlled = controlled};
     reader->busy = true;
     /* Resolution is defined by the SDK's document-load and replay branch.
      * Raw streaming drives the composer directly so stopping midway through
@@ -205,5 +223,15 @@ XL_YAML_API int xl_yaml_compose(void *handle, XlYamlVisit visit, void *context)
         ? fy_parse_compose(reader->parser, compose_visit, &state) : compose_stream(&state);
     reader->busy = false;
     if (xl_yaml_reader_failed(reader) || rc < 0 || fy_diag_got_error(reader->diag)) return -1;
-    return state.status;
+    return state.skip_depth ? -1 : state.status;
+}
+
+XL_YAML_API int xl_yaml_compose(void *handle, XlYamlVisit visit, void *context)
+{
+    return compose_reader(handle, visit, context, false);
+}
+
+XL_YAML_API int xl_yaml_compose_controlled(void *handle, XlYamlVisit visit, void *context)
+{
+    return compose_reader(handle, visit, context, true);
 }

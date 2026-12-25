@@ -1,0 +1,51 @@
+import yaml
+
+func main(...)
+    auto r = yaml.Reader("x: text")
+    int errors = 0
+    try
+        r.composeControlled(func(yaml.PathEvent p, yaml.PathContext ctx) as int
+            if p.event.kind == yaml.EVENT_SCALAR then return yaml.PATH_SKIP_CHILDREN end
+            return yaml.PATH_CONTINUE
+        end)
+    catch ValueError
+        errors += 1
+    end
+    r.reset("[1]")
+    try
+        r.composeControlled(func(yaml.PathEvent p, yaml.PathContext ctx) as int
+            return 4294967297
+        end)
+    catch ValueError
+        errors += 1
+    end
+
+    r.reset("hidden: [1, 2, }")
+    try
+        r.composeControlled(func(yaml.PathEvent p, yaml.PathContext ctx) as int
+            if p.event.kind == yaml.EVENT_SEQUENCE_START then return yaml.PATH_SKIP_CHILDREN end
+            return yaml.PATH_CONTINUE
+        end)
+    catch ValueError
+        assert r.diagnostics().length > 0
+        errors += 1
+    end
+
+    r.reset("list: [1, 2]\nnext: safe")
+    try
+        r.composeControlled(func(yaml.PathEvent p, yaml.PathContext ctx) as int
+            if p.event.kind == yaml.EVENT_SEQUENCE_START then return yaml.PATH_SKIP_CHILDREN end
+            if p.text == "/next" then throw RuntimeError "cancel dispatch" end
+            return yaml.PATH_CONTINUE
+        end)
+    catch RuntimeError
+        errors += 1
+    end
+    r.reset("ok: ready")
+    assert r.compose(func(yaml.PathEvent p, yaml.PathContext ctx) as bool
+        return true
+    end)
+    r.close()
+    assert errors == 4
+    println("YAML path skip guards ok")
+end

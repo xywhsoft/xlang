@@ -283,6 +283,8 @@ def main():
                 'test/lookahead.xl': 'YAML lookahead and rollback ok',
                 'test/lookahead_errors.xl': 'YAML lookahead guards ok',
                 'test/subtree.xl': 'YAML selective subtree ok', 'test/subtree_errors.xl': 'YAML subtree recovery ok',
+                'test/compose_skip.xl': 'YAML path skip and resume ok',
+                'test/compose_skip_errors.xl': 'YAML path skip guards ok',
                 'test/compose.xl': 'YAML path snapshots ok', 'test/compose_alias.xl': 'YAML path alias resolution ok',
                 'test/compose_lifetime.xl': 'YAML path callback lifetime ok'}
     if sorted(manifest['coverage']['tests']) != sorted(expected):
@@ -313,6 +315,7 @@ def main():
              ('examples/route_schema.xl', 'Stock R-02\nReturn T-17'),
              ('examples/dispatch_plan.xl', 'Dispatch D-17 via west'),
              ('examples/label_batches.xl', 'Printed B03, active batches 2'),
+             ('examples/dispatch_route.xl', 'Dispatch N12 via gate 6'),
              ('examples/shift_capacity.xl', 'B03 acknowledged, back to 1 lane'),
              ('examples/reprint_queue.xl', '1 pending label for B03'),
              ('examples/manifest_progress.xl', '4 checked, 1 rejected, 24 units'),

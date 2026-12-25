@@ -791,6 +791,18 @@ export class Reader
         return rc == 0
     end
 
+    func composeControlled(PathController visit) as bool
+        point reader = self.checked(6)
+        if self.finished then throw RuntimeError "Reset the YAML reader before composing again" end
+        self.finished = true
+        auto rc = _composeControlled(reader, composeControl(visit, self.comments))
+        if rc < 0 then
+            self.checkError(reader)
+            throw ValueError "Unable to compose YAML paths"
+        end
+        return rc == 0
+    end
+
     func formatTo(Output output, c_uint emitterFlags=0, c_uint extraFlags=0)
         point reader = self.checked(3)
         if self.finished then throw RuntimeError "YAML stream has already been formatted" end
