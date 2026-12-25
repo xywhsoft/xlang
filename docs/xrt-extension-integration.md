@@ -5893,3 +5893,15 @@ python tools/check_xrt_evidence.py --preflight --kit kit --stage instrumented --
 XLLM 在 Linux x64 模拟环境新增 52 个程序，JIT 与独立运行均通过。与当前 Windows 试用版逐个核对预期输出、入口源码和导入的辅助文件，52 个程序均一致。可从[等待本机响应](../lib/bindings/xllm/examples/wait_transport.xl)、[停止流式处理](../lib/bindings/xllm/examples/stream_stop.xl)和[工具参数](../lib/bindings/xllm/examples/tool_arguments.xl)开始练习。验证使用离线数据和本机回环，不涉及外部模型服务。
 
 [九包比对记录](../dev/release-materials/provenance/xrt-linux-xllm-20261225.json)包含[前八包](#2026-12-25-linux-前八包-244-个程序复验)的 244 个程序。按当前目录应有 297 个程序，本批 Linux 运行了其中 296 个，输出全部一致。295 个程序的入口和辅助文件也逐字节一致。剩余差异仍是 XHTTP 少一个混合字段范例、一个重复参数范例版本较旧。
+
+## 2026-12-25 CookieJar 回调的原生调用复核
+
+[动态库计数](../dev/release-materials/provenance/xrt-suffix-counters-20261225.json)分别运行[教学范例](../lib/bindings/xhttp-policy/examples/public_suffix.xl)和[最后一个引用测试](#2026-12-25-cookiejar-最后一个引用与回调捕获释放)修改前后的契约。三个进程分别保留原始计数，使用构建动态库时生成的对应文件重新读取。新版试用包的 25 包输入和 24 个计数库已通过预检。
+
+| 程序 | CreateOwned | Retain | Release | StoreUrl |
+| --- | ---: | ---: | ---: | ---: |
+| 教学范例 | 1 | 0 | 1 | 2 |
+| 原契约 | 5 | 2 | 6 | 10 |
+| 新契约 | 7 | 6 | 12 | 12 |
+
+两种新增的关闭顺序合计多出 2 次创建、4 次保留、6 次释放和 2 次写入尝试。表中统计函数入口，创建次数包含故障注入时的失败尝试。捕获对象的实际释放时间和次数由 xlang 析构计数断言检查。

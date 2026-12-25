@@ -1,0 +1,64 @@
+{
+  "scope": "Windows x64. Three separate JIT processes with GCC counter data and dynamic providers. Native function entry counts include failed creations. Object destruction is asserted by the xlang contract, not derived from entry counts.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {},
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "calls401/coverage1/preflight.json": "1a1964025f7298bd6253c48608ac07e4d02a6d60fbde06826c40f4c7945eaf81",
+    "index391/pack2/kit/report.json": "0b6363a3faebd8431090ef882143ba6874294ee2aa7bc375d9ee26d709f055bc",
+    "calls401/coverage1/instrumented/providers.json": "f30e6d5bb4b82f486ad0b75a7c071ab4fc94b15e0f0a35ce1d19932e2af70643",
+    "suffix403/counts1.log": "2c44751655a1fa5dd4e7f20998d2cac82b2845fb2777bcea51808c26837504ae",
+    "suffix403/counter.py": "8cbb8128cebae6d07b0c52e9f946fe695053aca342c1d0e1d01e2d34f25dd1b5",
+    "suffix403/counts1/summary.json": "a6bb30ef405ab8528857fbfe16fa220bae4d764b107f5e35c57fac3a509e9f92",
+    "suffix403/counts1/example/xhttp-policy/counts.json": "73e41f2a4469b1c0f66e8d197325cc4efc8c9c22d9bca993b0f5695e53d927ee",
+    "suffix403/counts1/example/xhttp-policy/counters/xhttp-hosted.gcda": "586e10aa0c377f60dcfed9ea2406fde4dcef396eb0501ffae1158899f93f6be0",
+    "suffix403/counts1/example/xhttp-policy/counters/xhttp-policy-hosted.gcda": "9d74db543a6108c8ff28016a2f1d3d77d52e69998d3e38f99d0594575dd98560",
+    "suffix403/counts1/prior/xhttp-policy/counts.json": "4eb8e386b45caad876713ff6965d5e76a3d9e568b4adf0f1b6b2124f83b21876",
+    "suffix403/counts1/prior/xhttp-policy/counters/xhttp-hosted.gcda": "45ec617cfef6f2dd9bf4c41b9e7f150f174bb980b1d31d9cb0fdda00cfc81530",
+    "suffix403/counts1/prior/xhttp-policy/counters/xhttp-policy-hosted.gcda": "25ebf148ec4102e5448871daa661de61a147aed19703e3516f76fccfead90a12",
+    "suffix403/counts1/current/xhttp-policy/counts.json": "80249b0058e4ecddb512dc62c7e09cfcc724caf086f41dd059d36ee80f14fa92",
+    "suffix403/counts1/current/xhttp-policy/counters/xhttp-hosted.gcda": "0cb5024ba9e286a6b82dd13e6157be8f2ca5e128b9ad5d16ad9367d42d8ae571",
+    "suffix403/counts1/current/xhttp-policy/counters/xhttp-policy-hosted.gcda": "49427b35449ea8e6ac1f16b42490ed9394d8468a97b5809b33a9794222db5316"
+  },
+  "contractRecord": "c540bb61fddfbd3908d21ac943e22f66ece7f146516a6c18f21e0c777cdb1dbb",
+  "programs": {
+    "example": {
+      "outputSha256": "3e461bc180107e01126949e3dbd68d5c711e08e76ee8c09107471de20c9455aa",
+      "sourceSha256": "bec2dc5d01783ccff38fd35161f52fb738e0c9595a83a3c9aaf291c4f43d8dff"
+    },
+    "prior": {
+      "outputSha256": "81e559b9f3031cf7b1864e43b73d78c68200405e0556b035bcd8102b4c46eda9",
+      "sourceSha256": "91fe9015bcc664c18987fdad24eb5449d69f02cd5f22275ca8689a4462af72af"
+    },
+    "current": {
+      "outputSha256": "81e559b9f3031cf7b1864e43b73d78c68200405e0556b035bcd8102b4c46eda9",
+      "sourceSha256": "19ff649a2ac603cd6aef601e0a394a8d9ff59047ce8dfbdfe108cdeabe80be8b"
+    }
+  },
+  "observed": {
+    "example": {
+      "CreateOwned": 1,
+      "Retain": 0,
+      "Release": 1,
+      "StoreUrl": 2
+    },
+    "prior": {
+      "CreateOwned": 5,
+      "Retain": 2,
+      "Release": 6,
+      "StoreUrl": 10
+    },
+    "current": {
+      "CreateOwned": 7,
+      "Retain": 6,
+      "Release": 12,
+      "StoreUrl": 12
+    }
+  },
+  "delta": {
+    "CreateOwned": 2,
+    "Retain": 4,
+    "Release": 6,
+    "StoreUrl": 2
+  }
+}
