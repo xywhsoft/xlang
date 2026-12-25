@@ -13,11 +13,13 @@
 [范例运行指南](extlib-examples.md)列出 15 个扩展库的运行条件和预期结果。
 [范例索引](extlib-example-index.md)按库列出所有通过合并目录检查的源码，区分离线运行、逐包运行、模拟设备和仅验证启动。
 
-### Linux x64 MySQL 2.27.0
+### MySQL 2.27.0 双端验收
 
 [独立服务验收记录](../dev/release-materials/provenance/extlib-api-parity-mysql-227-linux-20261225.json)使用 MariaDB Connector/C 3.4.9。94 个用例全部通过静态检查、JIT 和独立 AOT，其中有 29 个范例。批量操作、直接执行、待处理结果、本地文件、连接属性、编码和指标另复测 49 次，均属于主套件已有用例。原生和批量操作原生检查也通过。
 
-这 94 份源码与第 109 轮 Windows 候选包中的同名文件在统一换行后相同。Windows 的汇总记录和完整文件树可核对，原始逐项回执未找回。本次只更新 Linux 结果，双端表仍使用原有记录。
+[双端验收记录](../dev/release-materials/provenance/extlib-api-parity-mysql-227-paired-20261225.json)采用本轮重跑的 Windows 回执。Windows 使用第 112 轮中的同一份 2.27.0 包、Connector/C 3.4.11 和临时 MariaDB 10.11.18 实例，94 个主用例、49 次复测及两组原生检查全部通过。两端的用例路径一致，统一换行后 94 份源码逐字节相同。其中[拣货单](../lib/bindings/mysql/examples/pick_ticket.xl)区分空标签和 SQL NULL，[交接班](../lib/bindings/mysql/examples/shift_change.xl)验证新会话不会继承上一班的状态。
+
+Windows 对 236 个 SDK 函数声明核对了运行库导出。其中 175 个有引用且已导出，26 个已导出但尚无引用，35 个未导出。另核对 18 个直连签名、5 个桥接签名和 68 个常量。两端数据库测试都使用隔离的 MariaDB 实例，未覆盖其他服务端实现。
 
 ### libusb 异步分配失败与回调所有权
 
@@ -225,7 +227,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 917 个、Linux x64 有 915 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 923 个、Linux x64 有 921 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -236,7 +238,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | YAML | [2.39.0](../dev/release-materials/provenance/extlib-api-parity-yaml-node-diagnostic-20261222.json) | 124 | 124 |
 | LevelDB | [2.18.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-env-factories-20261221.json) | 40 | 40 |
 | MongoDB | [2.27.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-field-conversions-20261222.json) | 105 | 105 |
-| MySQL | [2.25.1](../dev/release-materials/provenance/extlib-api-parity-mysql-timeout-abi-20261222.json) | 88 | 88 |
+| MySQL | [2.27.0](../dev/release-materials/provenance/extlib-api-parity-mysql-227-paired-20261225.json) | 94 | 94 |
 | PostgreSQL | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-prepared-stream-20261225.json) | 50 | 50 |
 | RabbitMQ | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-block-notices-20261225.json) | 53 | 53 |
 | RocksDB | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-events-20261220.json) | 70 | 68 |

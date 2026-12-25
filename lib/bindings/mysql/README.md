@@ -444,6 +444,8 @@ if not result.ok() then throw RuntimeError result.errorMessage end
 Linux 的 Connector/C 若将 `caching_sha2_password` 或 `sha256_password` 编译为独立插件，请在打包时用 `--plugin` 提供同批次的插件文件。连接从扩展库的原生目录加载这些插件。
 
 `examples/prepared_query.xl` 演示参数复用。运行 `python tools/check_native_extlib.py mysql --cli <xl> --package-root <候选根目录>` 检查示例和测试的静态检查、JIT 和独立 AOT。
+运行服务测试时，先在隔离实例里用 `SELECT @@character_set_database` 核对所选测试库的默认字符集。建议使用 `utf8mb4`。`test/prepared.xl` 等用例创建的临时表继承库的字符集。即便客户端连接使用 UTF-8，临时表的文本列也需要能保存中文。不要为运行测试改动已有业务实例。Windows 客户端要求 TLS 时，请给临时服务配置可验证的证书。
+
 普通测试需要测试账号在 `mysql` 库创建临时表。在全新隔离实例中执行一次 `test/procedures.sql`，设置 `XLANG_MYSQL_PROCEDURES=1` 可追加存储过程测试。该脚本会创建专用数据库和两个过程。
 
 开发树中的 `native/statement_test.c` 单独编译并链接相同的 Connector/C 库，测试桥接层分配失败、提前退出和关闭顺序。
