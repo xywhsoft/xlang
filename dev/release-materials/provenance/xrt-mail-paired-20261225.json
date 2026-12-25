@@ -1,0 +1,497 @@
+{
+  "scope": "Linux x64 QEMU TCG execution of the XMAIL message suite. Compiler, runtime and provider hashes match the previous 853-program Linux kit. Windows remeasurement uses the 856-program trial kit. Corresponding message sources and benchmark inputs checked against both versions. Linux measurements from guest reports. Windows medians recomputed from raw samples. Compare allocation counts across hosts, not timings.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {},
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-353/image.py": "cf5795d47d3bb3c1845b4f2a7b31ef64202544e3775208569e75072578893b90",
+    "pass25e-353/image.log": "6062ebd674498da3f668e457a7b238cd8df4b6b21da6bb2f4c2eef9015858b10",
+    "pass25e-353/boot.py": "c2fc26cd56f490266ac4b2ba2413bcb42805953d87550e76b17015e1b121e528",
+    "pass25e-353/boot.log": "e5f32819320203e83b53c389012689f16f45ec3edf131f1cc507163779b3bf47",
+    "pass25e-353/qualify.py": "f74c7e1f71f4912469a61931a47e48668d33e64ce69a8024764597d909d05cd5",
+    "pass25e-353/vm.log": "3563bb7573adf00976e5dcf3860a5ceba4afffa3c9a743bfcf147c4f319950d3",
+    "linux371/review/stage.json": "cdaf546fb146686afa2e1472868b3b9de798d72d21c7f25c6be5a92bc5f7f891",
+    "mail353/build1/audit/report.json": "5ceeab6228b99326d092f883175402593a6b572f58a4f7fa3f8d045070b39e77",
+    "mail353/content1/report.json": "3f78983f29eefd90c78fcaafcab8c38fb05a55563afcab6a3ded9f276d3980c8",
+    "mail353/source1/report.json": "429ae868c0537519155030c088baaf250fd47a19d77e431a59f7d7d01450b78c",
+    "mail353/shared1/report.json": "f6338de9cbf691c7414ed9a172d50d8fc84fb5f37b1e8174eca87ed511d43e3a",
+    "lessons382/trial1/kit/report.json": "84f030d563ac3c5e619cbd4f45135b54964f969501dc92b90018d19c0e6d0525",
+    "watch380/mailcost.py": "5ae57ac6ba0d951b77c6e2511ab9c43cf5554d2f3b4e9803b929c245300cae70",
+    "watch380/mailcost1.log": "b8dc7c8c9eb40b9be64e4fdf81045ea4237409711c75073143e1e273bf3082dd",
+    "watch380/candidate/tools/check_xmail_bench.py": "23acb11fed89a6c16d06ddf63bdf70bb565ccb3da8e341b5dc9ce54dcd52d907",
+    "watch380/candidate/tools/check_xrt_bench.py": "0ce3fda0d1743f4c6840585b0980bf9f64af967a5815017bef1d49a1af446152",
+    "linux371/package/kit/report.json": "3e1a173d377fc48f32859ecedec2e3ae321714f6107e84d7f3b87a1f7ecba103",
+    "watch380/mailcost1/static/inputs.json": "658154e88c4e961e484ce4e4c88b891ddd648a0ad897cd29534d490cc7657e79",
+    "watch380/mailcost1/static/inspect/report.json": "5aca2d8f6e0fe1daa7c780ca561847cdec887096d775fc796a7802f15695eed8",
+    "watch380/mailcost1/static/lookup/report.json": "e97808ec9dfacec21cacb754a1fea56699965ebc95d64d33ec5b954bc19f616a",
+    "watch380/mailcost1/static/info/report.json": "13f127e2b0964102302c6f826f6b3de78d7734822922eddcf997905d17e85b5e",
+    "watch380/mailcost1/static/header-info/report.json": "2c55952f0896c89478498b927bd2e09a0a967f92be19e47ff24b4814e742bdf1",
+    "watch380/mailcost1/static/multipart/report.json": "2e309fd9f016df914eb9075fef096e14cfb4e28dda53e6095faed68f4b1a4b44",
+    "watch380/mailcost1/static/multipart-info/report.json": "6d20b4c93334e2b683d1b2d20e59d8380a1a03bd696be90f3d17aaea2b5dff2a",
+    "watch380/mailcost1/static/reuse/report.json": "a8bd1259fe2d457bf98f83b81df0b50d0fce43ce37219ffa03c78db46030f2c8",
+    "watch380/mailcost1/static/owned/report.json": "5e42105fd2feb82fda454b2894b7edd576a59221a53f14c5cfa518c34de6e9a9",
+    "watch380/mailcost1/dynamic/inputs.json": "6e8c277cca21cfcc4f19954d50993598e84ec266a616120d3f55d6eaa93d322e",
+    "watch380/mailcost1/dynamic/inspect/report.json": "cc4ad95f17837c276636203ce17bfc448dd7754db95698d0a5266ef9058ad754",
+    "watch380/mailcost1/dynamic/lookup/report.json": "56bb154477a39472aeb7a79d7e2247faf23bd48d1fc59855ba7c2d855fc6a218",
+    "watch380/mailcost1/dynamic/info/report.json": "18c1bb51fc6b956182726952f73463816131926d5e6d6f2e59ae554dc1161a3f",
+    "watch380/mailcost1/dynamic/header-info/report.json": "4cb31f3e15582fccfff2f3be74274ef104f366fbe11b1ee2da7a42d31179945d",
+    "watch380/mailcost1/dynamic/multipart/report.json": "928b490912eed57b17925e74b3aa3f7f062dda1e2cea38f0bdbe230660ddad49",
+    "watch380/mailcost1/dynamic/multipart-info/report.json": "b153a2918bbd6e719604a1347350822382b220b1035917e1a8ad2b64b7c7c664",
+    "watch380/mailcost1/dynamic/reuse/report.json": "53199b2128f01f99525f9d11b8ee52fec6976af6320e4a24aa60f89699b84b61",
+    "watch380/mailcost1/dynamic/owned/report.json": "931d9c0847a3663d7162cb7d6edcf4b1b74a980044f63436cb64e0280760835c"
+  },
+  "windowsControl": "xrt-mail-multipart-info-20261225.json",
+  "controlSha256": "6c90ed345227e977ccd1ab61544ad36a23b959118536e03d51405d265056402a",
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "38824a602463b8607596cc0a204c5d289410badb47b552577bd259e38d9394b5",
+      "libxl.so": "5fa103e3a9c88067c84c9bec85c1717c64f113876f8d7e285a15972756639a83"
+    },
+    "providers": {
+      "dynamic": "bf13c3331c2407c9409e1b04c3f0852c3b46a38d14d974381794e43674c420cd",
+      "static": "0348d36ec6cc066249925867c2294252bc2c41be85f7b5e772c990be83104b64"
+    },
+    "cases": [
+      "message_info",
+      "message_contract",
+      "message_failures",
+      "inspect_multipart",
+      "inspect_message",
+      "read_message"
+    ],
+    "jit": 24,
+    "standalone": 24,
+    "sharedCalls": 4,
+    "physicalUnloads": 2,
+    "module": {
+      "compilerSha256": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "testSha256": "ce58c4c51524c44d9819d1c446356d36b10be0c0411ce4c8e1d8c9b7c15024f2",
+      "moduleSourceSha256": "6ffb74a4052d22748ee744e6fbdc66cbd34fa8237400d8552ae44b22d51f7fcb",
+      "harnessSha256": "54cf67d2ef0592920228fc81c418dcf6e5d7a69016a0a3d213403fb83955e4e0",
+      "variants": {
+        "static": {
+          "imports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ],
+          "imageSha256": "4a2e1011bc4f94114b6787544b774523fd108bb0dafa7d09971555920615fc51",
+          "inputsSha256": "8cce6fe40a872644e4ec9579171b5d654b85a707486bba7b0e73b1c3be98ff25",
+          "providerSha256": "0348d36ec6cc066249925867c2294252bc2c41be85f7b5e772c990be83104b64",
+          "output": [
+            "shared consumer and selected providers physically unloaded",
+            "xmail offsets, empty fields, folds and limits passed",
+            "xmail offsets, empty fields, folds and limits passed"
+          ]
+        },
+        "dynamic": {
+          "imports": [
+            "libm.so.6",
+            "libmvec.so.1",
+            "libxmail_native.so",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ],
+          "imageSha256": "2e053ba6cbbb9ce0f8cb08777a6275e658c25e9fe79b78a10d8189cca01f34cf",
+          "inputsSha256": "c708c0bef5ff141106b5e01ed8a77aa7c049d3c2db7b6a9b4993be631d7374f1",
+          "providerSha256": "bf13c3331c2407c9409e1b04c3f0852c3b46a38d14d974381794e43674c420cd",
+          "output": [
+            "shared consumer and selected providers physically unloaded",
+            "xmail offsets, empty fields, folds and limits passed",
+            "xmail offsets, empty fields, folds and limits passed"
+          ]
+        }
+      }
+    },
+    "buildSha256": "86c4cee86992243bb60eadab938a0284a5f5884d188fb0e32bfcf578740f1245",
+    "auditSha256": "f4bb9c09a008f0446c5604254a81c05f4bb2b0e424627708b756fa2914c9774e",
+    "counts": {
+      "aliases": 1,
+      "callbackFields": 0,
+      "callbacks": 1,
+      "enumerators": 53,
+      "functions": 89,
+      "macros": 21,
+      "records": 38
+    },
+    "benchHashes": {
+      "static": [
+        "c100e80dc27ffb7511c25ea4da4b4277a5a95477e42a712d380af451bba362bc",
+        "03abebe09da7cb1bf978fba535ebc239d0b744755b3effe19928e95a108a48aa"
+      ],
+      "dynamic": [
+        "09935efe8d3bff0ff03e2ed4953c7e0816fd46fedece5ab59656ceb93d75af82",
+        "06b655084c458796f80783f039a7acd28a9490ba5db3b5649168c7817d86335e"
+      ]
+    }
+  },
+  "windows": {
+    "toolchain": {
+      "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "xlc.dll": "e8e4b8aafa8375ee698d9affb475bc080b8ac54ffbf6caae40a03593cd3e74f5",
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6"
+    },
+    "packageSha256": "f1b8e3179c20bd57e8023be8167ee8cac7bfd5048ff0255258ccc45cfebeaf6e"
+  },
+  "pairs": 5,
+  "warm": 64,
+  "processesPerPlatform": 160,
+  "measurements": {
+    "static/inspect": {
+      "windows": [
+        [
+          0.20156,
+          0.0
+        ],
+        [
+          10.68594,
+          3.0
+        ]
+      ],
+      "linux": [
+        [
+          2.94375,
+          0.0
+        ],
+        [
+          225.3375,
+          3.0
+        ]
+      ]
+    },
+    "static/lookup": {
+      "windows": [
+        [
+          0.34844,
+          0.0
+        ],
+        [
+          12.4,
+          5.0
+        ]
+      ],
+      "linux": [
+        [
+          4.26875,
+          0.0
+        ],
+        [
+          284.12969,
+          5.0
+        ]
+      ]
+    },
+    "static/info": {
+      "windows": [
+        [
+          0.20312,
+          0.0
+        ],
+        [
+          0.3375,
+          0.0
+        ]
+      ],
+      "linux": [
+        [
+          2.81094,
+          0.0
+        ],
+        [
+          3.88281,
+          0.0
+        ]
+      ]
+    },
+    "static/header-info": {
+      "windows": [
+        [
+          0.37187,
+          0.0
+        ],
+        [
+          0.55313,
+          0.0
+        ]
+      ],
+      "linux": [
+        [
+          4.39375,
+          0.0
+        ],
+        [
+          6.05156,
+          0.0
+        ]
+      ]
+    },
+    "static/multipart": {
+      "windows": [
+        [
+          0.39375,
+          0.0
+        ],
+        [
+          22.19531,
+          6.0
+        ]
+      ],
+      "linux": [
+        [
+          6.0375,
+          0.0
+        ],
+        [
+          800.29375,
+          6.0
+        ]
+      ]
+    },
+    "static/multipart-info": {
+      "windows": [
+        [
+          0.38125,
+          0.0
+        ],
+        [
+          0.56719,
+          0.0
+        ]
+      ],
+      "linux": [
+        [
+          5.63438,
+          0.0
+        ],
+        [
+          8.23281,
+          0.0
+        ]
+      ]
+    },
+    "static/reuse": {
+      "windows": [
+        [
+          0.18125,
+          0.0
+        ],
+        [
+          3.88438,
+          2.046875
+        ]
+      ],
+      "linux": [
+        [
+          2.28906,
+          0.0
+        ],
+        [
+          68.50937,
+          2.046875
+        ]
+      ]
+    },
+    "static/owned": {
+      "windows": [
+        [
+          2.35312,
+          2.0
+        ],
+        [
+          4.09375,
+          2.046875
+        ]
+      ],
+      "linux": [
+        [
+          29.74062,
+          2.0
+        ],
+        [
+          56.61719,
+          2.046875
+        ]
+      ]
+    },
+    "dynamic/inspect": {
+      "windows": [
+        [
+          0.21094,
+          0.0
+        ],
+        [
+          10.2,
+          3.0
+        ]
+      ],
+      "linux": [
+        [
+          2.625,
+          0.0
+        ],
+        [
+          255.9125,
+          3.0
+        ]
+      ]
+    },
+    "dynamic/lookup": {
+      "windows": [
+        [
+          0.32344,
+          0.0
+        ],
+        [
+          12.86406,
+          5.0
+        ]
+      ],
+      "linux": [
+        [
+          4.53281,
+          0.0
+        ],
+        [
+          291.21875,
+          5.0
+        ]
+      ]
+    },
+    "dynamic/info": {
+      "windows": [
+        [
+          0.21406,
+          0.0
+        ],
+        [
+          0.27656,
+          0.0
+        ]
+      ],
+      "linux": [
+        [
+          2.55312,
+          0.0
+        ],
+        [
+          4.97187,
+          0.0
+        ]
+      ]
+    },
+    "dynamic/header-info": {
+      "windows": [
+        [
+          0.36406,
+          0.0
+        ],
+        [
+          0.525,
+          0.0
+        ]
+      ],
+      "linux": [
+        [
+          4.3625,
+          0.0
+        ],
+        [
+          7.02969,
+          0.0
+        ]
+      ]
+    },
+    "dynamic/multipart": {
+      "windows": [
+        [
+          0.39531,
+          0.0
+        ],
+        [
+          20.81719,
+          6.0
+        ]
+      ],
+      "linux": [
+        [
+          5.30469,
+          0.0
+        ],
+        [
+          482.26562,
+          6.0
+        ]
+      ]
+    },
+    "dynamic/multipart-info": {
+      "windows": [
+        [
+          0.37812,
+          0.0
+        ],
+        [
+          0.57187,
+          0.0
+        ]
+      ],
+      "linux": [
+        [
+          5.57656,
+          0.0
+        ],
+        [
+          7.375,
+          0.0
+        ]
+      ]
+    },
+    "dynamic/reuse": {
+      "windows": [
+        [
+          0.16406,
+          0.0
+        ],
+        [
+          3.77969,
+          2.046875
+        ]
+      ],
+      "linux": [
+        [
+          2.56875,
+          0.0
+        ],
+        [
+          76.25937,
+          2.046875
+        ]
+      ]
+    },
+    "dynamic/owned": {
+      "windows": [
+        [
+          2.40156,
+          2.0
+        ],
+        [
+          3.79688,
+          2.046875
+        ]
+      ],
+      "linux": [
+        [
+          39.99844,
+          2.0
+        ],
+        [
+          76.62344,
+          2.046875
+        ]
+      ]
+    }
+  },
+  "units": "Warm medians per iteration [microseconds, XRT allocations], C then xlang. XRT reallocation medians are zero."
+}
