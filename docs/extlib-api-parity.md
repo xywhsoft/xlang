@@ -35,6 +35,13 @@
 
 解压出的 15 个库逐文件核对，411 个范例的两轮静态检查和 244 个离线范例的 JIT、独立 AOT 与打包前一致。包内 1937 个文件全部比对通过，428 个本地文件链接有效。从解压目录重建得到相同 ZIP，SHA-256 为 `4a376a5b0d5836493f3bedda1c3884704dbd5590e9f4f634cdbfc1ef1a6f1d5c`。[第 107 轮历史归档](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261225-107.json)仍保留。
 
+### Windows x64 路径回调与发货报文
+
+[两库验证记录](../dev/release-materials/provenance/extlib-api-parity-windows-compose-wire-20261225.json)对应以下 Windows 候选版。Linux 仍待验证。
+
+- YAML 2.57.0 有 177 个用例和 4 项原生检查。[选择配送路线](../lib/bindings/yaml/examples/dispatch_route.xl)跳过历史订单，在集合结束时恢复路径回调。被跳过的内容仍会接受语法检查，后续别名也能引用其中的锚点。513 个声明中仍有 48 个受限。
+- MongoDB 2.47.0 使用独立的本地副本集通过 173 个用例。[发货报文](../lib/bindings/mongodb/examples/dispatch_packet.xl)将文档交给发送队列后，旧文档和别名全部关闭。100 轮原生检查确认小文档复制内联数据，4 KiB 负载复用堆缓冲区。560 个签名和导出核对通过，另有 251 个目录名称仍未在链接或向量内联证据中找到。
+
 ### Windows x64 独立表与局部位图
 
 [两库验证记录](../dev/release-materials/provenance/extlib-api-parity-windows-tables-regions-20261225.json)包含构建版本、源码、运行库及原生测试的核对结果。Linux 对应版本仍待验证。
@@ -80,6 +87,7 @@
 
 ### Windows 范例记录
 
+[第一百一十一轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-111.json)两次静态检查覆盖 415 个范例，248 个离线范例通过 JIT 和独立 AOT。1216 条逐包记录中，本轮重跑 YAML 和 MongoDB 的 350 项，另外 13 个包按文件树沿用第 110 轮记录。
 [第一百一十轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-110.json)两次静态检查覆盖 413 个范例，246 个离线范例通过 JIT 和独立 AOT。1210 条逐包记录中，本轮重跑 LevelDB 和 Sciter 的 167 项，另外 13 个包逐文件核对后沿用第 109 轮记录。
 [第一百零九轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-109.json)覆盖 411 个范例。15 个库均可离线运行部分范例，合计 244 个通过 JIT 和独立 AOT。1205 条逐包记录中，MongoDB 重新执行 170 项，其余 14 个包按完整文件树核对后沿用第 108 轮记录。
 [第一百零八轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-108.json)核对 15 个包的 1202 条逐包记录。410 个范例通过两轮静态检查，242 个离线范例通过 JIT 和独立 AOT。YAML、ImGui 的 292 个用例重新执行，其余 13 个包的文件树与第 107 轮一致。四个 ImGui 字体测试更新前后，598 项静态输入和 80 项离线运行依赖完全相同。

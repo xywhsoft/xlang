@@ -1,0 +1,85 @@
+{
+  "date": "2026-12-25",
+  "platform": "win_x64",
+  "scope": "MongoDB and YAML Windows reruns. Linux queued separately. The runtime delivery tree is unchanged.",
+  "runtimeSha256": {
+    "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+    "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+    "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+  },
+  "packages": {
+    "yaml": {
+      "version": "2.57.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/y257b/yaml",
+      "treeSha256": "5539c0d7e1d2d7ab361af8558565215c5604fcca2b49c801c31f6e7f1fb3276a",
+      "manifestSha256": "5c9e2ed0b45adb229c7bce3af15aa53302d3a23a446d16b8048d64667d2f40d9",
+      "backendSha256": "22aa7d6dd5365a575b832c06fb668ad98cc59eee6f369e56494bbe30960dfa3c",
+      "staticJitAot": 177,
+      "exampleCount": 58,
+      "sample": "examples/dispatch_route.xl",
+      "revision": "dad1b4e51a32e8801d2eb5cc384245feb4d989de",
+      "frozenFiles": 218,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/y257b.gz",
+        "sha256": "e7c99a4fcddb5e680111011160fe980c902a58b853f1fce577578a98dc226216"
+      },
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/y257b-main.json": "57bdd90db8a1cedeb056cc958c01b7f42e3a287ad4b2be103e63cefdebc1318a",
+        "E:/xlang-ext15-20261221/continuation25/y257b-frozen.json": "3c4fbc0453d2f8a4d7d1b250a19cfc084d26c29a239b9c488bcf19ea97fd10ef",
+        "E:/xlang-ext15-20261221/continuation25/y257b-ver.log": "147354ed9fcdd8ef70780c46f95b8ea9b99c9f615a3bd90f1e0e0298a0996a1a"
+      },
+      "nativeChecks": [
+        "test/native.c",
+        "bindings",
+        "yaml_constants.c",
+        "test/allocation_failures.c"
+      ],
+      "supplemental": [
+        "Raw and resolved path visitors skip nested sequences, mappings, complex keys and empty collections. Delivery resumes on the matching end. Checked aliases into skipped content, invalid actions, parse errors, exception propagation, reset and early stop."
+      ],
+      "limits": "Filtering callbacks does not bypass scanning or alias resolution. 48 of 513 SDK declarations remain restricted in the YAML mapping."
+    },
+    "mongodb": {
+      "version": "2.47.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/mg247b/mongodb",
+      "treeSha256": "ad23cd4c27c6b4778598537126cba9607b5f9730b0583cbf9c7c9b22c340aab0",
+      "manifestSha256": "0decd13f02d69325242e58b2a9b1f2e8829d8cf1ed02b16e7abf1c3800f14a4f",
+      "nativeSha256": {
+        "libbson2.dll": "2ce13a82887f31ed23bd6e936adec2b5b0152cb0d7aa1b346eb2064084ae7525",
+        "libmongoc2.dll": "ef02d0a95b06a814e0782cd46b6c65fe318ae7a8372055aecdd4b83dee4a488a",
+        "xlang_mongodb.dll": "51d993b9d7a75327a38f72d9205011395b5c1d4ba935a6207578b6ef1f06f6be"
+      },
+      "staticJitAot": 173,
+      "exampleCount": 49,
+      "sample": "examples/dispatch_packet.xl",
+      "revision": "3fe51befb5b6864af05ae78e77ccf80d7cd54918",
+      "frozenFiles": 220,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/mg247b.gz",
+        "sha256": "915e01bbe4c1258afdde994eb7230eda7d719357514afa2c3f9cf1a4e26f4d92"
+      },
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/mg247b-main.json": "3f3a7bc15f5c7f361ab359f895fdbd0b51517edb10b2cedd7fc80bbc80d845c8",
+        "E:/xlang-ext15-20261221/continuation25/mg247b-frozen.json": "97e8f45eaf6dec1c8445c8f1a0a8bab25b44a7560a4b673b94c50ce4e9d6e44c",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/mg247b-api.json": "d8554d2ef513aff1b3d6716bdb3fd40c8fe8e1d5988a28fd3036fce99e537b77",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/mg246a-api.json": "36a1e1b31b82be5ef3a190163f1c544f956639c7fb0102381953bed3a3321a5a",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/wire247/wire2-windows.c": "7dc0ee929b15f9b3b94e0ba90936bc5479cf8df9e3b943df44d19b718ac6cbfd",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/wire247/wire2-windows.exe": "1d0ecf7af946a3798e61655331804d099018e05d4f344a0cd5fc3ec913b3d38d",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/wire247/native-run.log": "2099677b9ba64ada4d5bcffa8ded2463746036971bc371964a5d8e6951dcff99"
+      },
+      "signatures": 560,
+      "linkedNames": [
+        "bson_array_as_legacy_extended_json",
+        "bson_array_as_relaxed_extended_json",
+        "bson_as_legacy_extended_json",
+        "bson_destroy_with_steal"
+      ],
+      "pendingAfterVectorCalls": 251,
+      "supplemental": [
+        "Isolated loopback replica set. Owned BSON consumption, alias invalidation, borrowed view and active parent guards, private iterator copies and 4096-byte round trip.",
+        "100 native repetitions checked identity for a transferred heap buffer, separate storage for inline fields, and all six unlimited Extended JSON document and array root modes against the options API."
+      ],
+      "limits": "The four new name references do not certify all catalog features. Only fully owned BSON documents can be consumed."
+    }
+  }
+}
