@@ -23,7 +23,7 @@ button:hover:not(:disabled){background:#eaf4f0}button:disabled{cursor:default;op
 aside,article{background:white;border:1px solid var(--line);border-radius:12px;min-width:0}
 aside{display:flex;flex-direction:column;overflow:hidden;height:calc(100dvh - 184px);min-height:440px}
 aside .bar{flex-shrink:0;padding:10px 14px;border-bottom:1px solid var(--line)}
-.bar button{padding:4px 10px;font-size:13px}#status{margin-right:auto}
+.bar button,.bar select{padding:4px 10px;font-size:13px}.bar select{min-width:0;flex:none}#status{margin-right:auto}
 #list{overflow:auto;padding-bottom:12px}
 #list button{display:block;width:100%;text-align:left;border:0;border-radius:0;padding:12px 16px;overflow-wrap:anywhere}
 #list button+button{border-top:1px solid #edf0f0}
@@ -77,7 +77,7 @@ const programs=data.examples.filter(item=>item[4]!==null).length;
 const packages=Object.keys(data.imports).sort();
 for(const name of packages)$('pkg').add(new Option(name,name));
 $('totals').textContent=packages.length+' 个扩展包　'+programs+' 个范例　'+(data.examples.length-programs)+' 个辅助文件　'+data.symbols.length.toLocaleString('en-US')+' 条接口记录';
-$('version').textContent='xlang  /  XRT '+data.revision.slice(0,8)+'  /  '+data.platform+'  ·  离线版';
+$('version').textContent='xlang  /  XRT '+data.revision.slice(0,8)+'  /  索引来源 '+data.platform+'  ·  离线版';
 const examples=data.examples.map(([pkg,path,order,description,output,source])=>({
  pkg,path,order,description,output,source,title:pathName(path),
  note:output===null?'辅助源码':order?'入门 '+order:'范例',
@@ -90,6 +90,26 @@ const symbols=data.symbols.map(([pkg,title,kind,signature,path,line])=>({
 }));
 let isApi=false,results=[],cursor=0;
 const size=50;
+const host=navigator.userAgentData?.platform||navigator.platform||'';
+let target=/^Win/i.test(host)?'win_x64':/^Linux/i.test(host)?'linux_x64':data.platform;
+function runCommand(box,path){
+ const bar=node('div','','bar'),pre=node('pre',''),platform=node('select','');
+ platform.setAttribute('aria-label','命令运行平台');
+ platform.add(new Option('Windows','win_x64'));
+ platform.add(new Option('Linux','linux_x64'));
+ platform.value=target;
+ bar.append(node('h2','在配套 SDK 根目录运行'),platform);
+ const refresh=()=>{
+  target=platform.value;
+  pre.textContent=(target==='win_x64'?'.\\xl.exe run ':'./xl run ')+path;
+  bar.querySelector('button')?.remove();
+  bar.append(copyButton(pre.textContent,pre));
+  $('notice').textContent='';
+ };
+ platform.onchange=refresh;
+ refresh();
+ box.append(bar,pre);
+}
 function copyButton(value,block){
  const btn=node('button','复制');
  btn.onclick=async()=>{
@@ -117,7 +137,7 @@ function show(item){
  }else{
   if(item.description)box.append(node('p',item.description));
   if(item.output!==null){
-   code('在配套 SDK 根目录运行',(data.platform==='win_x64'?'.\\xl.exe run ':'./xl run ')+item.path);
+   runCommand(box,item.path);
    code('预期输出',item.output);
    const [sources,archive]=data.bundles[item.path];
    const download=node('a','下载源码 ZIP · '+sources.length+' 个文件','download');

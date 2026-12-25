@@ -1,0 +1,37 @@
+{
+  "scope": "Offline XRT example manual. Execution command selection is separate from declaration source. Browser host platforms and clipboard are simulated in offline Chromium on Windows.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {
+    "tools/xrt_example_browser.html": "fc477eb684b07bd9bff60cd9a275f9e37c0f078de832a9ec988b7281000c77f6",
+    "tools/test_xrt_example_browser.cjs": "f1692e1c72ebc9c3ee21a7c7509ab3b24e81e51fd8f6f06963dc429fa26e823c"
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "browser419/render.py": "72b3e8624630f6f2f9d3644ce44f9959d6485f7c39603e0b49d0f2e9f7bf564f",
+    "browser419/render1.log": "05d775c442817912e500e34ec72e8ea34868ea71c6f8d8736d0c9cf714732138",
+    "browser419/render1.err": "35f8d433c8cef47191e7d65f520a63f7ca536964678a1979e9de26cdaf2d71e3",
+    "browser419/dom2.log": "3163231c9758d4644cdda6facd7eca09bad835d142bc143fcefeb1fe75e2559e",
+    "browser419/dom2.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "browser419/sources.json": "24d00c789a53ec6699d87976eb4f44a2b9d26ba2f09032eac82c465b923dddaa",
+    "browser419/candidate/tools/xrt_example_browser.py": "745c5c9567c305708b098561d9a7d900a06d47e7e2d28e49acd19e9e456f6ab7",
+    "browser419/candidate/tools/test_xrt_example_browser.py": "9ad6bf30d961867d76995a46dbc012fa7271089579022bcd8aba745d49191bb2",
+    "fields411/catalog1/commands.json": "8bbdc5b40a204e8aa40708e494f8e45db65058c5af7db42b7fedea32f795c7ec",
+    "fields411/xrt25-857.html": "f153033a5762c7c72634802e9efddcb2e048fc81fb73b64ceef08bd11e5b597a",
+    "fields411/pack1/checked/report.json": "25c2240f8997d5e4178d6972c6cd2f7128a680b7e7e2a18594dcd79db610dfee",
+    "browser419/xrt25-857.html": "3f0d3ec7a54eae44ee7fb0f89600720500139084ff9ef32e215cd621cc2ecc84"
+  },
+  "manual": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/browser419/xrt25-857.html",
+  "indexPlatform": "win_x64",
+  "unchangedRecordsSha256": "ef40f11e26e8cdb45de548c56b1b8b13a8b2b4d214028697eec6a789c850a032",
+  "programs": 857,
+  "support": 12,
+  "entries": 16121,
+  "packages": 25,
+  "pythonTests": 7,
+  "checks": [
+    "Linux x86_64 390 win_x64 passed",
+    "Win32 1280 win_x64 passed",
+    "unknown 800 win_x64 passed"
+  ],
+  "commandCopies": 12
+}
