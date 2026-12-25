@@ -1,0 +1,36 @@
+// Classic driver levels use a different numbering from the structured logger.
+export const c_int CLASSIC_ERROR = 0
+export const c_int CLASSIC_CRITICAL = 1
+export const c_int CLASSIC_WARNING = 2
+export const c_int CLASSIC_MESSAGE = 3
+export const c_int CLASSIC_INFO = 4
+export const c_int CLASSIC_DEBUG = 5
+export const c_int CLASSIC_TRACE = 6
+
+extern "xl_mongo_classic_logs" @header("mongodb_binding_abi.h") @no_raise func _classicLogs(c_int capacity, c_int limit) as point
+extern "xl_mongo_classic_stop" @header("mongodb_binding_abi.h") @no_raise func _classicStop(point handle) as bool
+extern "xl_mongo_classic_level" @header("mongodb_binding_abi.h") @no_raise @c_result("cstring") func _classicLevel(c_int level) as string
+extern "xl_mongo_classic_write" @header("mongodb_binding_abi.h") @no_raise func _classicWrite(c_int level, string domain, string message) as bool
+extern "xl_mongo_classic_trace" @header("mongodb_binding_abi.h") @no_raise func _classicTrace(bool enabled) as bool
+
+export func classicLogLevelName(c_int level) as string
+    return _classicLevel(level)
+end
+
+// Configure tracing before starting worker threads. Returns the effective state.
+export func setClassicTrace(bool enabled) as bool
+    return _classicTrace(enabled)
+end
+
+export func writeClassicLog(c_int level, string domain, string message)
+    if level < CLASSIC_ERROR or level > CLASSIC_TRACE then throw ValueError "Unknown classic MongoDB log level" end
+    if string.indexOf(domain, "\0") >= 0 or string.indexOf(message, "\0") >= 0 then
+        throw ValueError "Embedded NUL in MongoDB log"
+    end
+    if not _classicWrite(level, domain, message) then throw RuntimeError "Cannot initialize MongoDB logger" end
+end
+
+// One process-wide subscriber. The first installation must precede driver workers.
+export func classicLogs(int capacity=256, int maxBytes=4194304) as Monitor
+    return Monitor(capacity, maxBytes)
+end

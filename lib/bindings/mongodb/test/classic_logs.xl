@@ -1,0 +1,58 @@
+import mongodb
+
+func main(...)
+    assert mongodb.classicLogLevelName(mongodb.CLASSIC_ERROR) == "ERROR"
+    assert mongodb.classicLogLevelName(mongodb.CLASSIC_CRITICAL) == "CRITICAL"
+    assert mongodb.classicLogLevelName(mongodb.CLASSIC_WARNING) == "WARNING"
+    assert mongodb.classicLogLevelName(mongodb.CLASSIC_MESSAGE) == "MESSAGE"
+    assert mongodb.classicLogLevelName(mongodb.CLASSIC_INFO) == "INFO"
+    assert mongodb.classicLogLevelName(mongodb.CLASSIC_DEBUG) == "DEBUG"
+    assert mongodb.classicLogLevelName(mongodb.CLASSIC_TRACE) == "TRACE"
+    assert mongodb.classicLogLevelName(c_int(-1)) == "UNKNOWN"
+    auto logs = mongodb.classicLogs(capacity=2)
+    assert logs.attached() and logs.pending() == 0
+    assert not mongodb.setClassicTrace(false)
+    mongodb.writeClassicLog(mongodb.CLASSIC_TRACE, "scale", "skipped")
+    assert logs.pending() == 0
+    bool enabled = mongodb.setClassicTrace(true)
+    mongodb.writeClassicLog(mongodb.CLASSIC_TRACE, "scale", "trace")
+    assert logs.pending() == int(enabled)
+    if enabled then logs.next() end
+    assert not mongodb.setClassicTrace(false)
+
+    mongodb.writeClassicLog(mongodb.CLASSIC_WARNING, "称重", "95% %s %n")
+    mongodb.writeClassicLog(mongodb.CLASSIC_INFO, "", "")
+    mongodb.writeClassicLog(mongodb.CLASSIC_DEBUG, "scale", "overflow")
+    assert logs.pending() == 2 and logs.dropped() == 1 and logs.queuedBytes() > 0
+    assert logs.stopClassicLogs() and not logs.attached()
+    auto newer = mongodb.classicLogs()
+    assert not logs.stopClassicLogs()
+    mongodb.writeClassicLog(mongodb.CLASSIC_ERROR, "scale", "E1")
+    auto first = logs.next()
+    if first == null then throw RuntimeError "Missing warning" end
+    assert first.requireField("kind").asString() == "classicLog"
+    assert first.requireField("level").asInt32() == mongodb.CLASSIC_WARNING
+    assert first.requireField("domain").asString() == "称重"
+    auto second = logs.next()
+    if second == null then throw RuntimeError "Missing info" end
+    assert second.requireField("message").asString() == ""
+    assert logs.queuedBytes() == 0 and logs.next() == null
+    logs.close()
+    assert first.requireField("message").asString() == "95% %s %n"
+    assert newer.attached() and newer.pending() == 1
+    assert newer.drain(func(mongodb.Document event)
+        assert event.requireField("message").asString() == "E1"
+        mongodb.writeClassicLog(mongodb.CLASSIC_INFO, "scale", "retry")
+    end) == 1
+    assert newer.pending() == 1
+    assert newer.drain(func(mongodb.Document event)
+        assert event.requireField("message").asString() == "retry"
+        newer.close()
+    end) == 1
+    auto tiny = mongodb.classicLogs(maxBytes=5)
+    mongodb.writeClassicLog(mongodb.CLASSIC_DEBUG, "a", "too long")
+    mongodb.writeClassicLog(mongodb.CLASSIC_DEBUG, "a", "b")
+    assert tiny.dropped() == 2 and tiny.queuedBytes() == 0
+    tiny.close()
+    println("MongoDB classic log snapshots and deferred delivery ok")
+end

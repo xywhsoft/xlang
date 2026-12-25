@@ -213,6 +213,28 @@ end)
 空数据库名、内嵌 NUL 和越界的服务器 ID 会抛出 `ValueError`。
 重复使用或关闭连接不会改变已返回的结果。
 
+## 按来源筛选进程日志
+
+[称重预警](examples/scale_alerts.xl) 可以离线执行。秤和打印机共用驱动日志，
+只转发秤的警告，输出 `Scale warning A17 load 95%`。
+
+1. 在启动连接池和其他驱动工作线程之前调用 `classicLogs(capacity=256, maxBytes=4194304)`。
+   它返回一个 `Monitor`。驱动在整个进程只提供一个经典日志处理器，重复订阅抛出
+   `RuntimeError`。首次订阅会替换原生处理器，SDK 无法取回原处理器。
+   只在应用独占这个处理器时使用，之后也不要在别处调用原生的 `mongoc_log_set_handler`。
+2. `writeClassicLog(level, domain, message)` 按字面量写入消息，保留百分号，拒绝内嵌 NUL。
+   级别从 0 到 6 依次为 `CLASSIC_ERROR`、`CLASSIC_CRITICAL`、`CLASSIC_WARNING`、
+   `CLASSIC_MESSAGE`、`CLASSIC_INFO`、`CLASSIC_DEBUG`、`CLASSIC_TRACE`。
+   `classicLogLevelName` 对未知编号返回 `UNKNOWN`。它们与下节的结构化日志编号不同。
+   只能在没有并发日志操作时调用 `setClassicTrace(bool)`，返回实际启用状态。
+   未编入跟踪支持的驱动始终返回 `false`。跟踪内容可能包括通信数据，请勿公开。
+3. 驱动线程仅复制事件。用 `next()` 或 `drain()` 读取 `kind="classicLog"`、
+   `level`、`domain`、`message`。队列满、字节超限或文本不是有效 UTF-8 时计入
+   `dropped()`，保留先到的事件。处理函数中新写入的日志留给下一批。
+4. `stopClassicLogs()` 停止接收并保留尚未读取的事件。重复停止或对其他类型的监视器调用会返回
+   `false`。`close()` 还会丢弃未读事件。关闭旧订阅不会影响新订阅。没有订阅时，
+   分发器把日志交回 SDK 的默认处理器，可能输出到控制台。只在一个线程中读写和关闭同一监视器。
+
 ## 只记录需要的驱动日志
 
 [命令日志范例](examples/command_logs.xl) 使用测试服务，发送一次 `ping` 后输出

@@ -229,6 +229,14 @@ def main():
             raise ValueError('Incomplete BSON vector subtype, header or error constants')
         for key, value in vector_constants.items():
             assertions.append(f'_Static_assert({key} == {value}, "{key}");')
+    if 'src/classic_log.xl' in metadata['artifact']['xlSources']:
+        classic = dict(re.findall(r'^export const c_int CLASSIC_(\w+) = (\d+)$', source, re.M))
+        levels = sdk / 'mongoc-2.5.10/mongoc/mongoc-log.h'
+        names_in_header = set(re.findall(r'^\s+MONGOC_LOG_LEVEL_(\w+)\s*,', levels.read_text(encoding='utf-8'), re.M))
+        if len(classic) != 7 or set(classic) != names_in_header:
+            raise ValueError('Classic log levels differ from the driver')
+        for key, value in classic.items():
+            assertions.append(f'_Static_assert(MONGOC_LOG_LEVEL_{key} == {value}, "{key}");')
     if 'src/structured_log.xl' in metadata['artifact']['xlSources']:
         header = sdk / 'mongoc-2.5.10/mongoc/mongoc-structured-log.h'
         log_constants = dict(re.findall(r'^export const c_int (LOG_(?:COMPONENT|LEVEL)_\w+) = (\d+)$', source, re.M))
@@ -547,6 +555,11 @@ def main():
             raise ValueError(f'Unresolved cursor imports: {sorted(imports - exported)}')
         report.update(cursorImports=sorted(imports), cursorExports=sorted(exported),
                       cursorLegacyAliases=aliases, cursorHeaderSha256=sha(header))
+    if 'src/classic_log.xl' in sources:
+        expected = {key for key in names if key == 'mongoc_log' or key.startswith('mongoc_log_')}
+        if len(expected) != 6 or not expected <= driver:
+            raise ValueError(f'Check classic log imports: {sorted(expected - driver)}')
+        report.update(classicLogImports=sorted(expected), classicLogLevels=classic, classicLogHeaderSha256=sha(levels))
     if 'src/structured_log.xl' in sources:
         expected = {key for key in names if key.startswith('mongoc_structured_log_')}
         actual = {key for key in driver if key.startswith('mongoc_structured_log_')}

@@ -51,6 +51,20 @@ export class Monitor
         end
     end
 
+    // The process-wide log has no connection or pool handle.
+    create(int classicCapacity, int classicBytes)
+        if classicCapacity < 1 or classicCapacity > 65536 or classicBytes < 1 or classicBytes > 2147483647 then
+            throw ValueError "Invalid MongoDB classic log queue limits"
+        end
+        self.handle = _classicLogs(c_int(classicCapacity), c_int(classicBytes))
+        if self.handle == null then throw RuntimeError "Cannot install a second classic MongoDB logger or allocate its queue" end
+    end
+
+    // Keep already queued messages readable. Other monitor kinds are unaffected.
+    func stopClassicLogs() as bool
+        return _classicStop(self.checked())
+    end
+
     destroy()
         _monitorClose(self.handle)
     end

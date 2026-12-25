@@ -1,0 +1,24 @@
+import mongodb
+
+// Forward just the warnings from the scale. The receipt printer shares the log.
+func main(...)
+    auto events = mongodb.classicLogs(capacity=16, maxBytes=4096)
+    try
+        mongodb.writeClassicLog(mongodb.CLASSIC_INFO, "scale", "A17 ready")
+        mongodb.writeClassicLog(mongodb.CLASSIC_WARNING, "printer", "paper low")
+        mongodb.writeClassicLog(mongodb.CLASSIC_WARNING, "scale", "A17 load 95%")
+        assert events.stopClassicLogs()
+        string alert = ""
+        while events.pending() > 0
+            auto event = events.next()
+            if event == null then break end
+            if event.requireField("domain").asString() == "scale" and event.requireField("level").asInt32() == mongodb.CLASSIC_WARNING then
+                alert = event.requireField("message").asString()
+            end
+        end
+        assert alert == "A17 load 95%" and events.dropped() == 0
+        println("Scale warning " + alert)
+    finally
+        events.close()
+    end
+end

@@ -1,0 +1,62 @@
+import mongodb
+
+func main(...)
+    int refused = 0
+    try
+        mongodb.classicLogs(capacity=0)
+    catch ValueError e
+        refused += 1
+    end
+    try
+        mongodb.classicLogs(maxBytes=2147483648)
+    catch ValueError e
+        refused += 1
+    end
+    auto logs = mongodb.classicLogs()
+    try
+        mongodb.classicLogs()
+    catch RuntimeError e
+        refused += 1
+    end
+    try
+        mongodb.writeClassicLog(c_int(7), "scan", "")
+    catch ValueError e
+        refused += 1
+    end
+    try
+        mongodb.writeClassicLog(mongodb.CLASSIC_INFO, "s\0n", "")
+    catch ValueError e
+        refused += 1
+    end
+    try
+        mongodb.writeClassicLog(mongodb.CLASSIC_DEBUG, "scan", "a\0b")
+    catch ValueError e
+        refused += 1
+    end
+    assert refused == 6 and logs.pending() == 0 and logs.dropped() == 0
+    mongodb.writeClassicLog(mongodb.CLASSIC_MESSAGE, "scan", "first")
+    mongodb.writeClassicLog(mongodb.CLASSIC_MESSAGE, "scan", "second")
+    try
+        logs.drain(func(mongodb.Document event)
+            logs.next()
+        end)
+    catch RuntimeError e
+        refused += 1
+    end
+    assert refused == 7 and logs.pending() == 1
+    assert logs.drain(func(mongodb.Document event)
+        assert event.requireField("message").asString() == "second"
+    end) == 1
+    logs.close()
+    logs.close()
+    try
+        logs.stopClassicLogs()
+    catch RuntimeError e
+        refused += 1
+    end
+    assert refused == 8
+    auto nextReader = mongodb.classicLogs()
+    assert nextReader.attached()
+    nextReader.close()
+    println("MongoDB classic log registration and recursion guards ok")
+end

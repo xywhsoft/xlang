@@ -94,7 +94,13 @@ static void monitor_release(Monitor *m, bool driver)
 }
 
 void mongo_monitor_detach(struct MongoMonitor *m) { monitor_release(m, true); }
-API void xl_mongo_monitor_close(void *m) { monitor_release(m, false); }
+API bool xl_mongo_classic_stop(void *handle);
+
+API void xl_mongo_monitor_close(void *m)
+{
+    if (m) xl_mongo_classic_stop(m);
+    monitor_release(m, false);
+}
 
 API int64_t xl_mongo_monitor_stat(void *handle, int field)
 {
@@ -455,3 +461,4 @@ API void *xl_mongo_monitor_with_policy(void *client, void *pool_handle, int mask
 }
 
 #include "mongodb_structured_log.inc"
+#include "mongodb_classic_log.inc"

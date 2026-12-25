@@ -843,6 +843,113 @@ static void *test_late_event(void *arg)
     return NULL;
 }
 
+// Hold the queue lock until a driver callback has selected its reader.
+// A concurrent close must wait for that callback before freeing the queue.
+#ifdef _WIN32
+#define CLASSIC_THREAD DWORD WINAPI
+typedef HANDLE ClassicThread;
+typedef LPTHREAD_START_ROUTINE ClassicTask;
+static ClassicThread classic_start(ClassicTask fn, void *arg)
+{
+    HANDLE thread = CreateThread(NULL, 0, fn, arg, 0, NULL);
+    assert(thread);
+    return thread;
+}
+static void classic_join(ClassicThread thread)
+{
+    assert(WaitForSingleObject(thread, 30000) == WAIT_OBJECT_0);
+    assert(CloseHandle(thread));
+}
+static bool classic_busy(void)
+{
+    if (!TryAcquireSRWLockExclusive(&classic_gate)) return true;
+    classic_unlock();
+    Sleep(1);
+    return false;
+}
+#else
+#define CLASSIC_THREAD void *
+typedef pthread_t ClassicThread;
+static ClassicThread classic_start(void *(*fn)(void *), void *arg)
+{
+    pthread_t thread;
+    assert(!pthread_create(&thread, NULL, fn, arg));
+    return thread;
+}
+static void classic_join(ClassicThread thread) { assert(!pthread_join(thread, NULL)); }
+static bool classic_busy(void)
+{
+    if (pthread_mutex_trylock(&classic_gate) != 0) return true;
+    classic_unlock();
+    usleep(1000);
+    return false;
+}
+#endif
+
+static CLASSIC_THREAD classic_write_worker(void *unused)
+{
+    (void)unused;
+    mongoc_log(MONGOC_LOG_LEVEL_WARNING, "pack", "A17");
+    return 0;
+}
+
+static CLASSIC_THREAD classic_close_worker(void *arg)
+{
+    xl_mongo_monitor_close(arg);
+    return 0;
+}
+
+static void test_classic_close(void)
+{
+    Monitor *reader = xl_mongo_classic_logs(8, 512);
+    assert(reader);
+    monitor_lock(reader);
+    ClassicThread writer = classic_start(classic_write_worker, NULL);
+    int tries = 0;
+    while (!classic_busy()) assert(++tries < 30000);
+    ClassicThread closer = classic_start(classic_close_worker, reader);
+    monitor_unlock(reader);
+    classic_join(writer);
+    classic_join(closer);
+    assert(!classic_reader);
+}
+
+#undef CLASSIC_THREAD
+
+static void test_classic_logs(void)
+{
+    fail_next = 1;
+    assert(!xl_mongo_classic_logs(4, 512));
+    fail_next = 2;
+    assert(!xl_mongo_classic_logs(4, 512));
+    Monitor *first = xl_mongo_classic_logs(4, 512);
+    assert(first && !xl_mongo_classic_logs(4, 512));
+    const char invalid[] = {(char)0xff, 0};
+    mongoc_log(MONGOC_LOG_LEVEL_INFO, "reader", "%s", invalid);
+    mongoc_log(MONGOC_LOG_LEVEL_WARNING, invalid, "%d", 10);
+    assert(xl_mongo_monitor_stat(first, 0) == 0 && xl_mongo_monitor_stat(first, 1) == 2);
+    char label[] = "A17";
+    mongoc_log(MONGOC_LOG_LEVEL_INFO, label, "%s %d", label, 45);
+    label[0] = 'B';
+    assert(xl_mongo_classic_stop(first));
+    Monitor *second = xl_mongo_classic_logs(4, 512);
+    assert(second && !xl_mongo_classic_stop(first));
+    bson_t event = BSON_INITIALIZER;
+    bson_iter_t item;
+    assert(xl_mongo_monitor_next(first, &event) == 1);
+    assert(bson_iter_init_find(&item, &event, "domain") && !strcmp(bson_iter_utf8(&item, NULL), "A17"));
+    assert(bson_iter_init_find(&item, &event, "message") && !strcmp(bson_iter_utf8(&item, NULL), "A17 45"));
+    bson_destroy(&event);
+    xl_mongo_monitor_close(first);
+    assert(!xl_mongo_classic_write(-1, "scale", "bad level"));
+    assert(!xl_mongo_classic_write(0, NULL, "bad domain"));
+    assert(!xl_mongo_classic_write(0, "scale", NULL));
+    assert(xl_mongo_classic_write(0, "scale", "95%"));
+    assert(xl_mongo_monitor_stat(second, 0) == 1);
+    xl_mongo_monitor_close(second);
+    assert(!classic_reader);
+}
+
 static void test_event_lifetime(void)
 {
     fail_next = 1;
@@ -1086,6 +1193,8 @@ int mongo_test_ownership(void)
     test_server_api_ownership();
     test_cursor_ownership();
     test_session_defaults();
+    test_classic_close();
+    test_classic_logs();
     test_event_lifetime();
     test_net_ownership();
     test_socket_ownership();

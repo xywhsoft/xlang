@@ -376,4 +376,9 @@ unsigned int xl_mongo_cursor_server_id(void *handle);
 bool xl_mongo_cursor_set_server_id(void *handle, unsigned int id);
 unsigned int xl_mongo_cursor_max_await(void *handle);
 void xl_mongo_cursor_set_max_await(void *handle, unsigned int milliseconds);
+void *xl_mongo_classic_logs(int capacity, int limit);
+bool xl_mongo_classic_stop(void *handle);
+const char *xl_mongo_classic_level(int level);
+bool xl_mongo_classic_write(int level, const char *domain, const char *message);
+bool xl_mongo_classic_trace(bool enabled);
 #endif

@@ -246,6 +246,10 @@ def main():
             cases.update({'test/bson_pipe.xl': 'MongoDB bounded BSON pipe ok',
                           'test/json_pipe.xl': 'MongoDB JSON pipe and errors ok',
                           'examples/receive_pipe.xl': '2 deliveries, 17 units, 2 rejected'})
+        if 'test/classic_logs.xl' in metadata['coverage']['tests']:
+            cases.update({'test/classic_logs.xl': 'MongoDB classic log snapshots and deferred delivery ok',
+                          'test/classic_log_errors.xl': 'MongoDB classic log registration and recursion guards ok',
+                          'examples/scale_alerts.xl': 'Scale warning A17 load 95%'})
         if 'test/net_streams.xl' in metadata['coverage']['tests']:
             cases.update({'test/net_streams.xl': 'MongoDB buffered and direct socket streams ok',
                           'test/net_stream_errors.xl': 'MongoDB stream transfer and timeout guards ok',
