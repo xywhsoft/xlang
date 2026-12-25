@@ -17,13 +17,28 @@ def pick_list():
     return (index.ROOT / 'examples/extlibs/pick_list.xl').read_text(encoding='utf-8').encode('utf-8')
 
 
+def ticket_search():
+    return (index.ROOT / 'examples/extlibs/ticket_search.xl').read_text(encoding='utf-8').encode('utf-8')
+
+
+def cross_examples(report):
+    files = {'pick_list.xl': pick_list()}
+    # Earlier receipts and their ZIPs predate the second cross-package example.
+    if 'crossExamplesSha256' in report:
+        files['ticket_search.xl'] = ticket_search()
+        index.require(report['crossExamplesSha256'] == {name: digest(data) for name, data in files.items()},
+                      'Cross-package example digest mismatch')
+    return files
+
+
 def guide(report):
     rows = index.classify(report)
     packages = report['individualWindowsSuites']['packages']
     index.require('yaml/examples/region.xl' in report['offline'], 'Missing offline starter example')
+    extra = cross_examples(report)
     lines = [
         '# xlang 扩展库范例 · Windows x64', '',
-        f'本地候选包，含 {len(packages)} 个扩展库、{len(rows)} 个包内范例和 1 个跨库范例。'
+        f'本地候选包，含 {len(packages)} 个扩展库、{len(rows)} 个包内范例和 {len(extra)} 个跨库范例。'
         '请在独立目录解压，使用配套的 xlang 工具链。压缩包不含编译器。', '',
         '## 运行第一个范例', '',
         '在解压目录打开新的 PowerShell 窗口。下列命令假设 xl.exe 已加入 PATH。'
@@ -39,6 +54,17 @@ def guide(report):
         '[拣货单源码](pick_list.xl)用 YAML 读取订单，用 LevelDB 保存并重新打开库存，'
         '最后用 PDFio 生成一页拣货单。程序输出 `Pick 13 backorder 3` 和 PDF 的完整路径。'
         '每次运行都新建一个临时目录，保留库存和 PDF 供检查。', '',
+    ]
+    if 'ticket_search.xl' in extra:
+        lines.extend([
+            '## 检索工单', '',
+            '运行 `xl.exe run ./ticket_search.xl`。[检索源码](ticket_search.xl)用 Jieba 分词，'
+            '将 BSON 工单与词条索引一起写入临时 RocksDB 数据库。默认检索“长江大桥”，'
+            '找到 0042 和 0044 两张工单。无需启动 MongoDB。', '',
+            '将 `$env:XLANG_TICKET_TERM` 设为 `南京市` 后重新运行，结果是 0042 和 0043。'
+            '索引仅用于本次演示，程序退出前会清理。', '',
+        ])
+    lines += [
         '## 选择范例', '',
         '每个库的说明列出了运行条件。建议先选离线范例。'
         '涉及数据库、消息队列和桌面窗口的范例可能需要独立服务、测试数据或图形环境。'
@@ -75,11 +101,13 @@ def verify_zip(path, report):
         files = {name: {} for name in packages}
         index.require('README.md' in archive.namelist() and archive.read('README.md') == expected,
                       'Unexpected example guide')
-        index.require('pick_list.xl' in archive.namelist() and archive.read('pick_list.xl') == pick_list(),
-                      'Unexpected cross-package example')
+        extra = cross_examples(report)
+        for name, content in extra.items():
+            index.require(name in archive.namelist() and archive.read(name) == content,
+                          f'Unexpected cross-package example {name}')
         for entry in archive.infolist():
             index.require(entry.external_attr >> 16 == 0o100644, f'Unexpected ZIP attributes for {entry.filename}')
-            if entry.filename in ('README.md', 'pick_list.xl'):
+            if entry.filename == 'README.md' or entry.filename in extra:
                 continue
             folder, _, relative = entry.filename.partition('/')
             name, _, member = relative.partition('/')
@@ -105,7 +133,8 @@ def build(path, root, report):
         try:
             with zipfile.ZipFile(stream, 'w') as archive:
                 archive_file(archive, 'README.md', text)
-                archive_file(archive, 'pick_list.xl', pick_list())
+                for name, content in cross_examples(report).items():
+                    archive_file(archive, name, content)
                 for member, expected in sorted(inputs.items()):
                     data = (root / member).read_bytes()
                     index.require(digest(data) == expected, f'Changed input {member}')
@@ -128,7 +157,9 @@ def main():
     args = parser.parse_args()
     report = json.loads(args.receipt.read_bytes(), object_pairs_hook=index.unique)
     sha = verify_zip(args.zip, report) if args.verify else build(args.zip, args.package_root, report)
-    print(f'{report["checkedExamples"]} package examples and 1 cross-package example verified, SHA-256 {sha}')
+    count = len(cross_examples(report))
+    noun = 'example' if count == 1 else 'examples'
+    print(f'{report["checkedExamples"]} package examples and {count} cross-package {noun} verified, SHA-256 {sha}')
 
 
 if __name__ == '__main__':

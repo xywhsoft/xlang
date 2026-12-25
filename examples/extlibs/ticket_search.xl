@@ -1,0 +1,113 @@
+// 离线工单检索。用 BSON 保存原件，Jieba 生成词条，RocksDB 持久化倒排索引。
+import jieba
+import mongodb
+import rocksdb
+
+// 适用于首次导入。工单号唯一，重复词在同一工单内写到相同的键。
+func addTicket(rocksdb.WriteBatch batch, jieba.Segmenter engine, string code, string subject)
+    auto row = mongodb.Document()
+    try
+        row.appendString("code", code)
+        row.appendString("subject", subject)
+        bytes key = b"ticket/" + string.bytes(code)
+        batch.put(key, row.toBytes())
+        for word in engine.cutForSearch(subject, false)
+            if word.text != " " then
+                batch.put(b"term/" + string.bytes(word.text) + b"\0" + string.bytes(code), key)
+            end
+        end
+    finally
+        row.close()
+    end
+end
+
+// 工单与索引一次写入。关闭数据库后再打开，检查结果确实来自磁盘。
+func indexTickets(string folder, string dictionary)
+    auto engine = jieba.Segmenter(dictionary)
+    try
+        auto db = rocksdb.open(folder, exclusive=true, syncWrite=true)
+        try
+            auto batch = rocksdb.WriteBatch()
+            try
+                addTicket(batch, engine, "0042", "南京市 长江大桥 路面维修")
+                addTicket(batch, engine, "0043", "南京市 仓库照明")
+                addTicket(batch, engine, "0044", "长江大桥 桥面检查 长江大桥")
+                db.write(batch)
+            finally
+                batch.close()
+            end
+        finally
+            db.close()
+        end
+    finally
+        engine.close()
+    end
+end
+
+// 只扫描完整词条。零字节是词与工单号的分隔符，范围上界不包含在内。
+func search(rocksdb.Database db, string term) as array<string>
+    if term == "" or string.contains(term, "\0") then throw ValueError "需要一个完整词条" end
+    bytes prefix = b"term/" + string.bytes(term)
+    auto bounds = rocksdb.ReadOptions()
+    array<string> matches = []
+    try
+        bounds.setLowerBound(prefix + b"\0")
+        bounds.setUpperBound(prefix + b"\x01")
+        auto rows = db.iterator(bounds)
+        try
+            rows.first()
+            while rows.valid()
+                auto raw = db.get(rows.value())
+                if raw == null then throw RuntimeError "找不到索引指向的工单" end
+                auto ticket = mongodb.Document.fromBytes(raw)
+                try
+                    string code = ticket.requireField("code").asString()
+                    string title = ticket.requireField("subject").asString()
+                    matches.append(code + " " + title)
+                finally
+                    ticket.close()
+                end
+                rows.next()
+            end
+            rows.check()
+        finally
+            rows.close()
+        end
+    finally
+        bounds.close()
+    end
+    return matches
+end
+
+// 固定数据也用于核对分词、去重及空结果，再按用户选择打印工单。
+func listTickets(rocksdb.Database db, string term)
+    auto bridge = search(db, "长江大桥")
+    assert bridge.length == 2 and search(db, "南京市").length == 2
+    assert search(db, "隧道").length == 0
+    auto found = search(db, term)
+    if found.length == 0 then println("没有匹配的工单") end
+    for line in found
+        println(line)
+    end
+end
+
+func main(...)
+    string packages = env.get("XLANG_PACKAGE_PATH") ?? "extlibs"
+    string dict = env.get("XLANG_JIEBA_DICT") ?? path.join(packages, "jieba/resources")
+    string term = env.get("XLANG_TICKET_TERM") ?? "长江大桥"
+    string folder = dir.temp("", "xl-ticket-", "")
+    string database = path.join(folder, "index")
+    try
+        indexTickets(database, dict)
+        auto db = rocksdb.open(database, createIfMissing=false)
+        try
+            listTickets(db, term)
+        finally
+            db.close()
+        end
+    finally
+        // 仅清理本次创建的临时索引。
+        if dir.exists(database) then rocksdb.destroyDatabase(database) end
+        if not dir.delete(folder) then throw RuntimeError "临时目录清理失败" end
+    end
+end

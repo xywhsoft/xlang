@@ -36,6 +36,26 @@ class WindowsExamplesTests(unittest.TestCase):
             record.update(manifest=files['xlang.package.json'], treeFiles=len(files),
                           treeSha256=index.tree_hash(files))
 
+    def test_previous_bundle_and_ticket_search_are_distinct(self):
+        self.report.pop('crossExamplesSha256', None)
+        bundle.build(self.zip, self.root, self.report)
+        with zipfile.ZipFile(self.zip) as archive:
+            self.assertNotIn('ticket_search.xl', archive.namelist())
+            self.assertNotIn(b'ticket_search.xl', archive.read('README.md'))
+
+        self.report['crossExamplesSha256'] = {'pick_list.xl': bundle.digest(bundle.pick_list()),
+                                             'ticket_search.xl': bundle.digest(bundle.ticket_search())}
+        path = self.zip.with_suffix('.tickets.zip')
+        bundle.build(path, self.root, self.report)
+        with zipfile.ZipFile(path) as archive:
+            self.assertEqual(archive.read('ticket_search.xl'), bundle.ticket_search())
+            self.assertIn(b'(ticket_search.xl)', archive.read('README.md'))
+        with self.assertRaises(ValueError):
+            bundle.verify_zip(self.zip, self.report)
+        self.report['crossExamplesSha256']['ticket_search.xl'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'digest mismatch'):
+            bundle.verify_zip(path, self.report)
+
     def test_reproducible_archive_and_relative_links(self):
         first = bundle.build(self.zip, self.root, self.report)
         self.assertEqual(first, bundle.build(self.zip.with_suffix('.second.zip'), self.root, self.report))

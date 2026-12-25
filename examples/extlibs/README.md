@@ -15,6 +15,28 @@ $env:XLANG_PACKAGE_PATH = "$bundle/extlibs"
 
 第一行应输出 `Pick 13 backorder 3`。第二行是 PDF 的完整路径。样例包含四行且每个货号只出现一次，按单页固定版式绘制。库存样例以一个字节保存各货号的数量，程序只做查询和统计。关闭该 PowerShell 窗口后，候选目录设置随之失效。
 
+## 离线检索工单
+
+[工单检索](ticket_search.xl)使用三个扩展库。MongoDB 将工单号和标题编码为 BSON，
+Jieba 的搜索模式生成词条，RocksDB 把原文与倒排索引一次写入。检索前关闭并重新打开数据库。
+本例在单独的临时目录建库，结束时清理，无需启动 MongoDB 服务。输入是三张固定工单，
+示范的是首次导入。对已经建立的索引修改标题时还需删除旧词条。
+
+在仓库根目录设置 `XLANG_PACKAGE_PATH` 指向一个含这三个库的候选目录，然后运行以下命令。
+在含有 `ticket_search.xl` 的解压目录中运行时，可将脚本路径改为 `./ticket_search.xl`。
+
+```powershell
+& $xl run ./examples/extlibs/ticket_search.xl
+$env:XLANG_TICKET_TERM = '南京市'
+& $xl run ./examples/extlibs/ticket_search.xl
+```
+
+默认检索“长江大桥”，结果为 0042 和 0044。工单 0044 的标题中该词出现两次，仍只返回一条。
+第二次检索“南京市”，结果为 0042 和 0043。检索“隧道”会提示没有匹配的工单。
+索引只匹配分出的完整词条，按保留前导零的工单号排序。关闭该 PowerShell 窗口即可结束设置。
+独立 AOT 运行时，将三个库的原生 DLL 放在程序旁，设置 `XLANG_JIEBA_DICT` 指向
+`jieba/resources` 词典目录。
+
 ## 复核本地包
 
 在同一窗口运行下列命令。请将 `$zip` 改为本地压缩包路径。第一条检查命令会核对索引、跨库范例、15 个包的清单和全部文件摘要。第二条会在临时目录中运行跨库范例，独立 AOT 只使用放在可执行文件旁的原生库。传入 `--output` 和一个新目录可保留两份 PDF 和测试记录。
