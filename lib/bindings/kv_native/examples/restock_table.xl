@@ -1,0 +1,37 @@
+import leveldb
+
+// A short delivery file should not replace a usable catalog.
+func main(...)
+    string work = env.get("XLANG_KV_PATH") ?? ""
+    if work == "" then throw ValueError "Set XLANG_KV_PATH to a fresh directory" end
+    assert dir.create(work)
+    string latest = path.join(work, "latest.ldb")
+    string previous = path.join(work, "previous.ldb")
+    auto partial = leveldb.WritableFile(latest)
+    assert partial.append(b"incomplete").ok() and partial.close().ok()
+
+    auto output = leveldb.WritableFile(previous)
+    auto created, writer = leveldb.TableBuilder.openStatus(output)
+    if not created.ok() or writer == null then throw RuntimeError "Cannot build fallback catalog" end
+    assert writer.add(b"tea", b"18").ok()
+    assert writer.finish().ok()
+    writer.close()
+    assert output.close().ok()
+
+    for candidate in [latest, previous]
+        auto input = leveldb.RandomAccessFile(candidate)
+        auto status, catalog = leveldb.Table.openStatus(input, leveldb.fileSize(candidate))
+        input.close()
+        if status.isCorruption() then continue end
+        if not status.ok() or catalog == null then throw RuntimeError "Catalog unavailable" end
+        auto items = catalog.iterator(verifyChecksums=true)
+        catalog.close()
+        items.seek(b"tea")
+        assert candidate == previous and items.status().ok() and items.valid()
+        assert items.key() == b"tea" and items.value() == b"18"
+        items.close()
+        println("Previous catalog has 18 tea packs")
+        return
+    end
+    throw RuntimeError "No usable catalog"
+end

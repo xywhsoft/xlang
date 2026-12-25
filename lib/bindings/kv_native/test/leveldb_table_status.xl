@@ -1,0 +1,42 @@
+import leveldb
+
+func main(...)
+    string work = env.get("XLANG_KV_PATH") ?? ""
+    if work == "" then throw ValueError "Expected a fresh directory" end
+    assert dir.create(work)
+    string file = path.join(work, "catalog.ldb")
+    auto options = leveldb.OpenOptions()
+    options.setCache(leveldb.Cache(c_size(4096)))
+    auto writer = leveldb.WritableFile(file)
+    auto opts = leveldb.tableOptions()
+    opts.cache_bytes = c_size(2048)
+    auto conflict, none = leveldb.TableBuilder.openStatus(writer, opts, options)
+    assert conflict.isInvalidArgument() and conflict.detail.length > 0 and none == null
+    auto opened, builder = leveldb.TableBuilder.openStatus(writer, dependencies=options)
+    if not opened.ok() or builder == null then throw RuntimeError "Could not build table" end
+    auto busy, other = leveldb.TableBuilder.openStatus(writer)
+    assert busy.isInvalidArgument() and other == null
+    assert builder.add(b"a\0b", b"lot-9").ok()
+    assert builder.add(b"z", b"lot-10").ok()
+    assert builder.finish().ok()
+    auto size = builder.fileSize()
+    builder.close()
+    assert writer.close().ok()
+
+    auto input = leveldb.RandomAccessFile(file)
+    auto mismatch, invalid = leveldb.Table.openStatus(input, size, opts, options)
+    assert mismatch.isInvalidArgument() and invalid == null
+    auto shortRead, incomplete = leveldb.Table.openStatus(input, uint64(7))
+    assert shortRead.isCorruption() and shortRead.detail.length > 0 and incomplete == null
+    auto good, catalog = leveldb.Table.openStatus(input, size, dependencies=options)
+    if not good.ok() or catalog == null then throw RuntimeError "Valid table rejected" end
+    options.close()
+    input.close()
+    auto rows = catalog.iterator(verifyChecksums=true)
+    catalog.close()
+    rows.seek(b"a\0b")
+    assert rows.valid() and rows.key() == b"a\0b" and rows.value() == b"lot-9"
+    assert rows.status().ok() and shortRead.isCorruption() and conflict.isInvalidArgument()
+    rows.close()
+    println("leveldb table status and retained iterator ok")
+end

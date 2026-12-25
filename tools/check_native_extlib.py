@@ -1591,6 +1591,10 @@ def main():
             cases.update({'examples/stock_handoff.xl': 'Stock 48, lock released',
                           'test/leveldb_observe.xl': 'leveldb nested environments ok',
                           'test/leveldb_observe_lifetime.xl': 'leveldb observer dependency pins ok'})
+        if 'test/leveldb_table_status.xl' in tests:
+            cases.update({'examples/restock_table.xl': 'Previous catalog has 18 tea packs',
+                          'test/leveldb_table_status.xl': 'leveldb table status and retained iterator ok',
+                          'test/leveldb_table_status_errors.xl': 'leveldb table invalid footer and closed handles ok'})
         if 'test/leveldb_table_dependencies.xl' in tests:
             cases.update({'examples/price_table.xl': 'Milk 190, tea 240 cents',
                           'test/leveldb_table_dependencies.xl': 'leveldb table dependencies ok'})

@@ -317,6 +317,22 @@ for capacities 0, 1, 128 and 65536.
 
 ## Standalone tables and files
 
+[Restock table](examples/restock_table.xl) rejects an incomplete delivery
+and reads a previous catalog. Set `XLANG_KV_PATH` to a new directory. The
+expected output is `Previous catalog has 18 tea packs`.
+
+`Table.openStatus(file, size, options, dependencies)` and
+`TableBuilder.openStatus(file, options, dependencies)` take the same
+arguments as the constructors. Each returns a status and an optional handle.
+On failure the handle is null. Check `isCorruption()` for a truncated or
+invalid footer and `isInvalidArgument()` for a conflicting option or a
+writer already in use. An open failure leaves the input file with the caller.
+The constructors still raise on open failure. A closed writable file reports
+an invalid argument through the builder status method. Closed random access
+files and closed options raise in both forms. A successful open checks the
+table footer and index. Check the iterator's
+status as well when reading data blocks.
+
 [Price table](examples/price_table.xl) writes a sorted list of prices and looks
 up two entries using separate readers with a shared block cache. Set
 `XLANG_KV_PATH` to a fresh directory before running it.

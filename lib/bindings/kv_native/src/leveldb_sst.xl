@@ -360,15 +360,31 @@ end
 export class TableBuilder
     private point handle = null
 
+    private create()
+        self.handle = null
+    end
+
+    static func openStatus(WritableFile file, TableOptions? options = null, OpenOptions? dependencies = null) as (Status,TableBuilder?)
+        auto result = TableBuilder()
+        auto status = _cppStatus(result.acquire(file, options, dependencies))
+        if not status.ok() then return status, null end
+        return status, result
+    end
+
     create(WritableFile file, TableOptions? options = null, OpenOptions? dependencies = null)
+        _cppThrow(self.acquire(file, options, dependencies))
+    end
+
+    private func acquire(WritableFile file, TableOptions? options, OpenOptions? dependencies) as point
         auto builder, error = _builderOpen(file.nativeHandle(), options ?? tableOptions(), _tableOwner(dependencies))
-        _cppThrow(error)
+        if error != null then return error end
         try
             self.handle = builder
         catch error
             _builderDrop(builder)
             throw
         end
+        return null
     end
 
     destroy()
@@ -423,15 +439,31 @@ end
 export class Table
     private point handle = null
 
+    private create()
+        self.handle = null
+    end
+
+    static func openStatus(RandomAccessFile file, uint64 size, TableOptions? options = null, OpenOptions? dependencies = null) as (Status,Table?)
+        auto result = Table()
+        auto status = _cppStatus(result.acquire(file, size, options, dependencies))
+        if not status.ok() then return status, null end
+        return status, result
+    end
+
     create(RandomAccessFile file, uint64 size, TableOptions? options = null, OpenOptions? dependencies = null)
+        _cppThrow(self.acquire(file, size, options, dependencies))
+    end
+
+    private func acquire(RandomAccessFile file, uint64 size, TableOptions? options, OpenOptions? dependencies) as point
         auto table, error = _tableOpen(file.nativeHandle(), size, options ?? tableOptions(), _tableOwner(dependencies))
-        _cppThrow(error)
+        if error != null then return error end
         try
             self.handle = table
         catch error
             _tableDrop(table)
             throw
         end
+        return null
     end
 
     destroy()

@@ -1,0 +1,43 @@
+import leveldb
+
+func main(...)
+    string work = env.get("XLANG_KV_PATH") ?? ""
+    if work == "" then throw ValueError "Expected a fresh directory" end
+    assert dir.create(work)
+    string name = path.join(work, "invalid.ldb")
+    auto writer = leveldb.WritableFile(name)
+    assert writer.append(b"not an encoded table, including enough bytes to hold a footer and a bad magic number").ok()
+    assert writer.close().ok()
+    auto input = leveldb.RandomAccessFile(name)
+    auto size = leveldb.fileSize(name)
+    auto broken, none = leveldb.Table.openStatus(input, size)
+    assert broken.isCorruption() and none == null
+    int caught = 0
+    try
+        leveldb.Table(input, size)
+    catch RuntimeError e
+        caught += 1
+    end
+    auto closedWriter, missing = leveldb.TableBuilder.openStatus(writer)
+    assert closedWriter.isInvalidArgument() and missing == null
+    try
+        leveldb.TableBuilder(writer)
+    catch RuntimeError e
+        caught += 1
+    end
+    auto closed = leveldb.OpenOptions()
+    closed.close()
+    try
+        leveldb.Table.openStatus(input, size, dependencies=closed)
+    catch RuntimeError e
+        caught += 1
+    end
+    input.close()
+    try
+        leveldb.Table.openStatus(input, size)
+    catch RuntimeError e
+        caught += 1
+    end
+    assert caught == 4
+    println("leveldb table invalid footer and closed handles ok")
+end
