@@ -4,9 +4,9 @@
 
 截至 2026-12-25，xlang 已接入 [25 个扩展包](#产品与首轮工作顺序)，上游为 XRT `140bd179`。点击表中产品名可进入各包的接口说明和范例。完整原生候选目录有 858 个独立程序和 12 个辅助文件，新增[用两个缓冲区组装 MQTT 发布报文](#2026-12-25-xmqtt-用两个缓冲区组装发布报文)。近期范例包括[复用查询字段缓冲区](#2026-12-25-xhttp-复用查询字段缓冲区)，另含[逐项统计广播结果](#2026-12-25-xws-group-遍历广播结果)和[交替读取文本和字节的查询快照范例](#2026-12-25-xhttp-快照交替读取文本和字节)。XMQTT 计入原生安装时增加的示例，源码模式可用的程序较少。
 
-[Windows 接口核对](../dev/release-materials/provenance/xrt-trial-mqtt-20261225.json)按产品计入 3,334 个函数声明，其中 3,278 项有静态调用或引用路径，9 项采用等价实现，4 项跨包共用，43 项由宿主内置。该统计包括共用声明，不能用作运行覆盖率。本批包含 [XMAIL 报文位置查询](../dev/release-materials/provenance/xrt-mail-message-info-20261225.json)和 [XHTTP-Client 的 4 个新增本机范例](../dev/release-materials/provenance/xrt-client-lessons-20261225.json)。[客户端计量复核](../dev/release-materials/provenance/xrt-client-cold-20261225.json)仍测得每次创建多 2 次分配。
+[Windows 接口核对](../dev/release-materials/provenance/xrt-windows-mqtt-20261225.json)按产品计入 3,334 个函数声明，其中 3,278 项有静态调用或引用路径，9 项采用等价实现，4 项跨包共用，43 项由宿主内置。该统计包括共用声明，不能用作运行覆盖率。本批包含 [XMAIL 报文位置查询](../dev/release-materials/provenance/xrt-mail-message-info-20261225.json)和 [XHTTP-Client 的 4 个新增本机范例](../dev/release-materials/provenance/xrt-client-lessons-20261225.json)。[客户端计量复核](../dev/release-materials/provenance/xrt-client-cold-20261225.json)仍测得每次创建多 2 次分配。
 
-[Windows 全量运行](#2026-12-25-windows-查询缓冲区版全量运行)已通过全部 857 个程序的 JIT 和独立运行。手册中的 857 份源码 ZIP 均已与实际编译输入核对。857 个程序版的[动态调用复核](#2026-12-25-windows-查询缓冲区版动态调用复核)合并 849 个动态范例、627 项契约测试和六组专项，观察到 3,280 项函数声明，另有 9 项等价实现和 45 项无独立计数。计数包括库内调用。
+[Windows 全量运行](#2026-12-25-windows-mqtt-缓冲区版全量运行)已通过全部 858 个程序的 JIT 和独立运行。手册中的 858 份源码 ZIP 均已与实际编译输入核对。857 个程序版的[动态调用复核](#2026-12-25-windows-查询缓冲区版动态调用复核)合并 849 个动态范例、627 项契约测试和六组专项，观察到 3,280 项函数声明，另有 9 项等价实现和 45 项无独立计数。计数包括库内调用。
 
 [最新 Windows 分配对照](#2026-12-25-windows-25-包-138-组性能对照)覆盖 25 包的 138 组操作，其中 93 组与手写 C 的分配计数相同，45 组仍有额外分配。[上一版](#2026-12-25-windows-856-个范例版性能复验)另测 16 组静态文件任务池操作。先前的[双平台分配对照](#2026-12-25-linux-与-windows-的-104-组分配对照)覆盖所有包的 104 组热调用。两端均有 73 组与手写 C 的分配计数相同，31 组仍有额外分配。
 
@@ -169,7 +169,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-本表按[Windows 运行记录](../dev/release-materials/provenance/xrt-windows-buffer-20261225.json)和 [XMQTT 复验](../dev/release-materials/provenance/xrt-mqtt-buffer-20261225.json)统计独立范例，排除公共辅助文件。[分配一致](#2026-12-25-windows-25-包-138-组性能对照)一列显示热调用中两种分配计数均与 C 一致的组数和实测组数。每种链接方式单独计数。此列仅反映已测操作的分配次数，不代表整个包的性能。25 个包的 `src`、`test`、`bench` 目录分别含 183、1,095、204 个 `.xl` 文件，包含辅助代码。
+本表按[Windows 运行记录](../dev/release-materials/provenance/xrt-windows-mqtt-20261225.json)统计独立范例，排除公共辅助文件。[分配一致](#2026-12-25-windows-25-包-138-组性能对照)一列显示热调用中两种分配计数均与 C 一致的组数和实测组数。每种链接方式单独计数。此列仅反映已测操作的分配次数，不代表整个包的性能。25 个包的 `src`、`test`、`bench` 目录分别含 183、1,095、204 个 `.xl` 文件，包含辅助代码。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
@@ -6159,3 +6159,9 @@ foreach ($platform in 'win_x64', 'linux_x64') {
 [复核记录](../dev/release-materials/provenance/xrt-workloads-buffer-20261225.json)对应 [857 程序试用版](#2026-12-25-windows-x64-查询缓冲区试用版)。849 个动态范例观察到 2,654 项函数声明，627 个契约程序再覆盖 560 项，6 组专项再覆盖 66 项，共 3,280 项，包含库内调用。另有 9 项使用等价实现。45 项没有独立计数，其中 43 项是由宿主提供的 XACME，另两项为 XLLM-Session 共用入口。
 
 与[前一批 856 程序版](#2026-12-25-windows-重复参数版动态调用复核)相比，25 个包的分类计数保持一致。XHTTP 范例组的 `xrtQueryParamsAt` 多调用 7 次，契约测试组多调用 18 次。这是两组的总差值，包含库内部访问和短缓冲区重试。新增的 MQTT 缓冲区范例在下一批统计。
+
+## 2026-12-25 Windows MQTT 缓冲区版全量运行
+
+[858 个程序版](#2026-12-25-windows-x64-mqtt-缓冲区试用版)的 25 个包已逐个通过 JIT 与独立运行。先测 XMQTT 的 46 个程序，再在同一目录和工具链下测其余 812 个。850 个程序使用静态库，8 个 XACME 程序使用宿主。另有 12 个辅助文件通过编译检查。
+
+[全量记录](../dev/release-materials/provenance/xrt-windows-mqtt-20261225.json)核对了原始编译输入、程序文件、两次输出、3,334 项函数声明、3,040 项常量，以及本机预览目录的 2,278 个文件。手册中 763 份下载包含一个源文件，77 份包含两个，18 份包含三个。逐一与编译器实际读取的源码比对，覆盖 870 个不同的源码文件。另通过 307 项 XRT 工具测试。
