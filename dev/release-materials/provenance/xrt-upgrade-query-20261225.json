@@ -1,0 +1,149 @@
+{
+  "scope": "Windows x64 staged migration from the existing 218-package installation to the indexOf trial with matched compiler and SDK. No change to release.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {},
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "index391/upgrade1.log": "bbc4b9742b9a159764bb8aec263abb3f594fe430217aacae8045f218662aa9d1",
+    "index391/upgrade1/upgrade/report.json": "98e3cb6de9969bdb65a71b876b5a01b2dcda46a4e1005d444a032401ada85ef8",
+    "index391/trial1/kit/report.json": "0b6363a3faebd8431090ef882143ba6874294ee2aa7bc375d9ee26d709f055bc",
+    "index391/upgrade1/before.json": "169b579e8b8bd65c76a4e318bc583cc4368e7f16b10453b981a905645525b768",
+    "index391/upgrade1/old.json": "0de4e4ffe7633977080347165f9d47522cc36766b49500ecba7ccc3e25aa7244",
+    "index391/upgrade1/old.log": "50e6576716ee1dd93f18c962ed0763e2384a5c8fc84b84cbb2013fcd7c2facc2",
+    "index391/upgrade1/run/host.json": "15d7ef0ba35a435a02ed5efcafb53a3f93f1a0c0b40e0d72784d0c3540d3347c",
+    "index391/upgrade1/run/lessons.json": "56aa41023a3684eda2090e00a800508790c038675e976f147c5ffcc7d3e16d29",
+    "index391/upgrade1/run/combined.json": "4a05d58fb5fa202116a76f4aa1bf9593d8e8a9054a1f2e64abeb9160a79d2c8b",
+    "index391/upgrade1/run/pairs/results.json": "8d3971f840b9b42ef457c1617c45323cec0dd34d29599f5e88982f838cffa9c0",
+    "index391/upgrade1/run/http-c/results.json": "8f61f85931ba96a14ff5555817800630a5ba84d17249b93fcb4783b21e39103f",
+    "index391/upgrade1/run/http/report.json": "da6c7b4b2cb767c215176f80c1b58be964af6db8d9ca978d338a4ff172de05cf",
+    "index391/migration.py": "96365de515837649648fc419b9f5ebda0eb97896120db502c52e59daf22f6d45",
+    "index391/upgrade1/matched.log": "a6a34889d58d27b97729d6c7a13595e13bc81ccd3a2cbe39de55c05297dea214"
+  },
+  "kitSha256": "4025c4257def8205d9f78dae07d1458442345237e0d71f36d01fb4a8c280ed29",
+  "stagedRuntimeSha256": "c33af68c6fed6522c5553b2a4e379ad6cd4b547f93ce3ef419703dea1a26ab79",
+  "legacy": {
+    "inputs": {
+      "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6",
+      "include/xrt.h": "df3339a5bf2d22c6690ae0e81f95376231586133771f42aaab1f4e61ce11bf0d"
+    },
+    "trees": {
+      "examples": "42939d900d56529f53e2bd1ecbc5ddbb7e2bd84636643730173f8dc07c68f746",
+      "extlibs": "93cc0454c45571559aeff3f4bde1a8a3dcc6021ebcf180aa217400d993e657c1"
+    },
+    "missingExports": [
+      "xl6ForeignNetDeferViewsV1",
+      "xl6NetRefFromBytesV1"
+    ],
+    "mismatchedNativeSdks": 24
+  },
+  "upgrade": {
+    "original": 218,
+    "total": 224,
+    "migrated": [
+      "volc.core",
+      "volc.phone",
+      "volc.sts"
+    ],
+    "retired": [
+      "crontab",
+      "mqtt",
+      "redis",
+      "xhttp.body",
+      "xhttp.body_async",
+      "xhttp.body_codec",
+      "xhttp.body_decode",
+      "xhttp.body_file",
+      "xhttp.body_stream",
+      "xhttp.client",
+      "xhttp.form_data",
+      "xhttp.multipart",
+      "xhttp.protocol"
+    ],
+    "replaced": [
+      "xacme",
+      "xhttp",
+      "xhttp-server",
+      "xmail",
+      "xssh",
+      "xws"
+    ],
+    "added": [
+      "xcron",
+      "xhttp-client",
+      "xhttp-policy",
+      "ximap",
+      "xjwt",
+      "xllm",
+      "xllm-session",
+      "xmqtt",
+      "xoauth2",
+      "xpop3",
+      "xredis",
+      "xrpc",
+      "xrudp",
+      "xsmtp",
+      "xtp",
+      "xwork",
+      "xws-client",
+      "xws-group",
+      "xws-server"
+    ],
+    "unrelatedDependencyIssues": [
+      {
+        "actual": {
+          "abiVersion": "2",
+          "version": "3.0.0"
+        },
+        "package": "xge_shape_ex",
+        "required": {
+          "abiVersion": "1",
+          "name": "_xge_native",
+          "version": "2.0.0"
+        }
+      }
+    ]
+  },
+  "preserved": 196,
+  "matched": {
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+    "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+    "xlc.dll": "e8e4b8aafa8375ee698d9affb475bc080b8ac54ffbf6caae40a03593cd3e74f5"
+  },
+  "checks": {
+    "hostSymbols": 39,
+    "nativePackages": 24,
+    "combinedImports": 25,
+    "combinedArchives": 24,
+    "lessons": 55,
+    "skipped": [],
+    "pairedConsumers": [
+      "mqtt",
+      "mqtt_c",
+      "mqtt_tcp",
+      "mqtt_tcp_c",
+      "redis",
+      "redis_c",
+      "redis_live",
+      "redis_live_c"
+    ],
+    "http": [
+      "stdlib_http_client",
+      "stdlib_http_server",
+      "stdlib_http_server_app",
+      "stdlib_query",
+      "stdlib_url",
+      "url_batch_builder"
+    ],
+    "httpC": [
+      "stdlib_http_client_c",
+      "stdlib_http_server_c",
+      "stdlib_query_c",
+      "stdlib_url_c"
+    ]
+  }
+}
