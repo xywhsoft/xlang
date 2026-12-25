@@ -216,14 +216,8 @@ bool legacy_gtk()
 }
 #endif
 
-const ISciterAPI *load_engine(const char *path)
+const ISciterAPI *initialize_engine(const char *path)
 {
-    // Window procedures can outlive the last package window. Pin each
-    // validated engine in the process where its API has been initialized.
-    static std::map<std::string, const ISciterAPI *> loaded;
-    auto found = loaded.find(path);
-    if (found != loaded.end()) return found->second;
-    auto entry = loaded.emplace(path, nullptr).first;
 #ifdef _WIN32
     auto filename = wide(path, std::strlen(path));
     HMODULE library = LoadLibraryW(filename.c_str());
@@ -245,14 +239,50 @@ const ISciterAPI *load_engine(const char *path)
             dlclose(library);
 #endif
         }
-        loaded.erase(entry);
         return nullptr;
     }
 #ifdef SCITER_STANDARD
     api->SciterExec(SCITER_APP_INIT, 0, 0);
 #endif
-    entry->second = api;
     return api;
+}
+
+// Window procedures can outlive the last window. Pin each validated engine,
+// but never hold a cache lock while calling the OS loader or Sciter. A second
+// open during initialization (including reentry) can retry once it finishes.
+struct EngineCache {
+    std::mutex lock;
+    std::map<std::string, const ISciterAPI *> loaded;
+
+    const ISciterAPI *get(const char *path, const ISciterAPI *(*initialize)(const char *))
+    {
+        if (!path || !*path) return nullptr;
+        decltype(loaded)::iterator entry;
+        {
+            std::lock_guard<std::mutex> guard(lock);
+            entry = loaded.find(path);
+            if (entry != loaded.end()) return entry->second;
+            entry = loaded.emplace(path, nullptr).first;
+        }
+        const ISciterAPI *api = nullptr;
+        try {
+            api = initialize(path);
+        } catch (...) {
+            std::lock_guard<std::mutex> guard(lock);
+            loaded.erase(entry);
+            throw;
+        }
+        std::lock_guard<std::mutex> guard(lock);
+        if (api) entry->second = api;
+        else loaded.erase(entry);
+        return api;
+    }
+};
+
+const ISciterAPI *load_engine(const char *path)
+{
+    static EngineCache cache;
+    return cache.get(path, initialize_engine);
 }
 
 int apply_master_css(const ISciterAPI *api, const char *data, size_t length, bool append)

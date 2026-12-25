@@ -6,6 +6,7 @@ extern "C" {
 #endif
 
 void *xl_sciter_bitmap_open(const char *path, unsigned width, unsigned height);
+void xl_sciter_bitmap_discard(void *handle);
 int xl_sciter_bitmap_close(void *handle);
 int xl_sciter_bitmap_resize(void *handle, unsigned width, unsigned height);
 int xl_sciter_bitmap_load(void *handle, const char *data, size_t length, const char *url, size_t url_length);

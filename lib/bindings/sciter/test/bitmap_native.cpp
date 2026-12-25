@@ -34,6 +34,86 @@ SBOOL SCAPI fake_message(HWINDOW id, SCITER_X_MSG *msg)
     return TRUE;
 }
 
+EngineCache test_cache;
+ISciterAPI fake_api{};
+std::atomic<unsigned> loads{0};
+
+const ISciterAPI *test_init(const char *path)
+{
+    ++loads;
+    if (!std::strcmp(path, "retry")) return nullptr;
+    if (!std::strcmp(path, "throw")) throw std::bad_alloc();
+    assert(!test_cache.get(path, test_init));
+    std::thread peer([path] { assert(!test_cache.get(path, test_init)); });
+    peer.join();
+    return &fake_api;
+}
+
+void loader_lifetime()
+{
+    assert(!test_cache.get("retry", test_init));
+    assert(!test_cache.get("retry", test_init));
+    try {
+        test_cache.get("throw", test_init);
+        assert(false);
+    } catch (const std::bad_alloc &) {
+        assert(!test_cache.loaded.count("throw"));
+    }
+    assert(test_cache.get("ok", test_init) == &fake_api);
+    std::thread peers[6];
+    for (auto &peer : peers) peer = std::thread([] {
+        for (unsigned i = 0; i < 128; ++i) assert(test_cache.get("ok", test_init) == &fake_api);
+    });
+    for (auto &peer : peers) peer.join();
+    assert(loads == 4 && test_cache.loaded.size() == 1);
+}
+
+BitmapHost *active;
+unsigned creates, destroys;
+SBOOL SCAPI test_load(HWINDOW, LPCBYTE, UINT, LPCWSTR) { return TRUE; }
+
+SBOOL SCAPI failed_message(HWINDOW id, SCITER_X_MSG *msg)
+{
+    auto *host = reinterpret_cast<BitmapHost *>(id);
+    if (msg->msg == SXM_CREATE) {
+        assert(!active);
+        active = host;
+        ++creates;
+        return TRUE;
+    }
+    assert(active == host);
+    if (msg->msg == SXM_SIZE) return !reject;
+    assert(msg->msg == SXM_DESTROY);
+    ++destroys;
+    if (reject) return FALSE;
+    active = nullptr;
+    return TRUE;
+}
+
+void destroy_retry()
+{
+    fake_api.SciterProcX = failed_message;
+    fake_api.SciterLoadHtml = test_load;
+    reject = true;
+    assert(!create_bitmap(&fake_api, 6, 4));
+    assert(active && active == pending_bitmaps && active->pixels.empty());
+    assert(!create_bitmap(&fake_api, 6, 4));
+    assert(creates == 1 && destroys == 2);
+    std::thread other([] { assert(!pending_bitmaps && retry_bitmaps()); });
+    other.join();
+    reject = false;
+    auto *view = create_bitmap(&fake_api, 6, 4);
+    assert(active == view && view && !pending_bitmaps && destroys == 3);
+    view->pixels.back() = 37;
+    reject = true;
+    xl_sciter_bitmap_discard(view);
+    assert(active == pending_bitmaps && active->pixels.back() == 37);
+    assert(!retry_bitmaps() && active == view);
+    reject = false;
+    assert(retry_bitmaps() && !pending_bitmaps && !active && destroys == 6);
+    xl_sciter_bitmap_discard(nullptr);
+}
+
 void surface_lifetime()
 {
     ISciterAPI api{};
@@ -64,6 +144,8 @@ void surface_lifetime()
 int main(int argc, char **argv)
 {
     assert(argc == 3);
+    loader_lifetime();
+    destroy_retry();
     surface_lifetime();
     assert(!xl_sciter_bitmap_open(argv[1], 0xffffffffu, 0xffffffffu));
     auto *view = xl_sciter_bitmap_open(argv[1], 48, 24);

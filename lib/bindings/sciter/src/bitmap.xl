@@ -3,6 +3,7 @@ extern "void*" class _BitmapHandle @header("sciter_bitmap_abi.h") @lifetime("cal
 end
 
 extern "xl_sciter_bitmap_open" @header("sciter_bitmap_abi.h") @no_raise func _bitmapOpen(string path, c_uint width, c_uint height) as _BitmapHandle?
+extern "xl_sciter_bitmap_discard" @header("sciter_bitmap_abi.h") @no_raise func _bitmapDiscard(_BitmapHandle? handle)
 extern "xl_sciter_bitmap_close" @header("sciter_bitmap_abi.h") @no_raise func _bitmapClose(_BitmapHandle? handle) as c_int
 extern "xl_sciter_bitmap_resize" @header("sciter_bitmap_abi.h") @no_raise func _bitmapResize(_BitmapHandle? handle, c_uint width, c_uint height) as c_int
 extern "xl_sciter_bitmap_load" @header("sciter_bitmap_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _bitmapLoad(_BitmapHandle? handle, string html, string url) as c_int
@@ -37,7 +38,7 @@ export class BitmapView
     end
 
     destroy()
-        _bitmapClose(self.handle)
+        _bitmapDiscard(self.handle)
     end
 
     private func checked() as _BitmapHandle?

@@ -17,6 +17,7 @@ bool bitmap_size_valid(unsigned width, unsigned height)
 
 struct BitmapHost {
     const ISciterAPI *api;
+    BitmapHost *pending_next = nullptr;
     std::thread::id owner = std::this_thread::get_id();
     std::vector<unsigned char> pixels;
     unsigned width = 0, height = 0;
@@ -58,24 +59,68 @@ BitmapHost *bitmap_host(void *handle)
     return host && host->owner == std::this_thread::get_id() ? host : nullptr;
 }
 
+// A failed constructor or finalizer has no caller left to retry DESTROY.
+// Keep the engine's identity and surface valid without allocating on failure.
+// Never drain another GUI thread's list or accept new views while stuck.
+thread_local BitmapHost *pending_bitmaps = nullptr;
+
+void discard_bitmap(BitmapHost *host)
+{
+    if (host->send(SCITER_X_MSG_DESTROY())) {
+        delete host;
+    } else {
+        host->pending_next = pending_bitmaps;
+        pending_bitmaps = host;
+    }
+}
+
+bool retry_bitmaps()
+{
+    static thread_local bool draining = false;
+    if (draining) return false;
+    draining = true;
+    while (pending_bitmaps) {
+        auto *host = pending_bitmaps;
+        pending_bitmaps = host->pending_next;
+        if (!host->send(SCITER_X_MSG_DESTROY())) {
+            host->pending_next = pending_bitmaps;
+            pending_bitmaps = host;
+            break;
+        }
+        delete host;
+    }
+    draining = false;
+    return !pending_bitmaps;
+}
+
+BitmapHost *create_bitmap(const ISciterAPI *api, unsigned width, unsigned height)
+{
+    if (!api || !api->SciterProcX || !api->SciterLoadHtml || !retry_bitmaps()) return nullptr;
+    auto host = std::make_unique<BitmapHost>();
+    host->api = api;
+    if (!host->send(SCITER_X_MSG_CREATE(SL_TARGET_BITMAP))) return nullptr;
+    if (host->resize(width, height) != 1) {
+        discard_bitmap(host.release());
+        return nullptr;
+    }
+    return host.release();
+}
+
 } // namespace
 
 BITMAP_EXPORT void *xl_sciter_bitmap_open(const char *path, unsigned width, unsigned height)
 {
     if (!path || !*path || !bitmap_size_valid(width, height)) return nullptr;
     try {
-        auto host = std::make_unique<BitmapHost>();
-        host->api = load_engine(path);
-        if (!host->api || !host->api->SciterProcX || !host->api->SciterLoadHtml) return nullptr;
-        if (!host->send(SCITER_X_MSG_CREATE(SL_TARGET_BITMAP))) return nullptr;
-        if (host->resize(width, height) != 1) {
-            host->send(SCITER_X_MSG_DESTROY());
-            return nullptr;
-        }
-        return host.release();
+        return create_bitmap(load_engine(path), width, height);
     } catch (...) {
         return nullptr;
     }
+}
+
+BITMAP_EXPORT void xl_sciter_bitmap_discard(void *handle)
+{
+    if (auto *host = bitmap_host(handle)) discard_bitmap(host);
 }
 
 BITMAP_EXPORT int xl_sciter_bitmap_close(void *handle)
