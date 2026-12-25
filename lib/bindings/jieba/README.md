@@ -210,14 +210,33 @@ Both `Dictionary` and `Segmenter` expose the following operations.
   loaders apply edits incrementally, so an error can leave earlier edits
   visible. `deleteUserWord` accepts missing words, ignores the optional tag,
   and removes only the exact spelling. Deleting an override also hides
-  the base entry in this instance. The trie retains nodes until close.
+  the base entry in this instance. Unshared suffixes are pruned. Previously
+  published entry storage lives until the owning dictionary closes.
 
 Run `examples/dictionary.xl` with `XLANG_JIEBA_DICT` set as above. For the
 dictionary tests also set `XLANG_JIEBA_USER_DICT_FIXTURE` and point
 `XLANG_JIEBA_BAD_DICT` at `test/bad-dict.utf8`. The package test runner
 sets all three automatically. Keep operations on the same instance serialized.
-Use `tools/prepare_jieba_sdk.py` to apply the pinned dictionary, TextRank,
-trie and keyword fixes before building with `tools/stage_service_extlib.py jieba --cxx`.
+Run `python tools/prepare_jieba_sdk.py --limonp original-include --output prepared`
+with the original limonp 1.0.2 headers under `original-include/limonp/`.
+Pass `--cxx --headers prepared/include` when staging. The prepared directory
+contains both patched header sets. Use it for both `--headers` and `--limonp`
+with `tools/check_jieba_api.py`. The standalone probe in
+`test/dictionary_native.cpp` injects allocation failures through the C ABI.
+
+## 装箱标签与临时词条
+
+运行 `examples/unit_labels.xl` 可以看到三批货物使用的包装标签。首批
+保存“箱”的词条副本，第二批把标签从 `carton` 改为 `crate`。移除这个
+临时词条以后，“冷链箱”仍可独立查询。已经生成的词条和词图可以继续使用。
+
+- `Dictionary` 和 `Segmenter` 的单个用户词写入会同步更新词条和单字标记。
+  写入时内存分配失败会抛出 `RuntimeError`，原条目、单字标记和共享前缀
+  均保留，可以在同一实例上重试。词频超出允许范围会在调用前抛出 `ValueError`。
+- 文件读取中断会报错。导入文件、数组或集合时，错误发生前已成功写入的
+  行会保留。如需整批切换，请在独立实例上完成导入并验证，再替换使用中的实例。
+- 本包使用 CppJieba 5.6.7 和 limonp 1.0.2 的配套补丁。长词或词图的
+  数组扩容失败会保留旧内容。不要对同一实例并发读写。
 
 ## Inspect search terms
 

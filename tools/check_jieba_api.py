@@ -258,7 +258,6 @@ def main():
     pkg = root / 'jieba'
     sdk = args.headers.resolve(strict=True)
     limonp = args.limonp.resolve(strict=True)
-    dep_hash = headers(limonp / 'limonp', '1645fdb94108032c740c5865a9ecdaa42f062d23a599b813877d0489fd6fe6e4')
     manifest = pkg / 'xlang.package.json'
     meta = json.loads(manifest.read_bytes())
     sources = '\n'.join((pkg / p).read_text(encoding='utf8') for p in meta['artifact']['xlSources'])
@@ -287,7 +286,13 @@ def main():
         raise ValueError(f'Jieba bridge exports differ: {sorted(exports ^ (names | legacy))}')
     cases = ['examples/cut.xl', *meta['coverage']['tests']]
     # Match the exact parser used by each generation of the package.
-    if 'test/separators.xl' in cases:
+    atomic = 'test/word_edits.xl' in cases
+    dep_hash = headers(limonp / 'limonp', (
+        '3491f343766b69586e1b6d826a68e086cea5a826bdd83af4662117e6dee747d0' if atomic else
+        '1645fdb94108032c740c5865a9ecdaa42f062d23a599b813877d0489fd6fe6e4'))
+    if atomic:
+        sdk_digest = '61d34ad67b62abc213252386d86e93307233166b33aec7a30ee676612e5cb454'
+    elif 'test/separators.xl' in cases:
         sdk_digest = 'faa75dcfee12ea2678440f64cb64f6027824b284ebe5452c4623c4104fd24487'
     elif 'test/dictionary_refresh.xl' in cases:
         sdk_digest = 'd4ba3fc15fef83af6d86b9d4b525370c907701ca46b826a448c59bdd1ed579ca'

@@ -1,0 +1,33 @@
+import jieba
+
+func main(...)
+    string directory = env.get("XLANG_JIEBA_DICT") ?? ""
+    auto words = jieba.Dictionary(directory + "/../examples/logistics.utf8")
+    string longWord = "冷链配送专用箱入库验收编号临时标记"
+    words.loadUserLine("箱 9 carton")
+    words.loadUserSet(["箱盖 50 lid", longWord + " 20 long"])
+    assert words.isUserScalar(31665) and words.find("箱盖")
+    auto old = words.lookup("箱")
+    if old == null then throw RuntimeError "Missing carton" end
+    auto graph = words.graph("箱盖")
+    bool failed = false
+    try
+        words.insertUserWord("箱", 2147483648, "crate")
+    catch ValueError
+        failed = true
+    end
+    assert failed and words.isUserScalar(31665) and words.lookupTag("箱") == "carton"
+    assert words.insertUserWord("箱", 0, "crate") and words.lookupTag("箱") == "crate"
+    assert words.isUserScalar(31665) and words.deleteUserWord("箱")
+    assert not words.isUserScalar(31665) and not words.find("箱")
+    assert words.find("箱盖") and words.lookupTag(longWord) == "long"
+    assert words.deleteUserWord(longWord) and words.find("冷链配送")
+    words.loadUserWords(["箱 7 parcel"])
+    assert words.isUserScalar(31665) and words.lookupTag("箱") == "parcel"
+    words.close()
+
+    auto prior = graph[0].edges[0].entry
+    if prior == null then throw RuntimeError "Missing graph snapshot" end
+    assert old.tag == "carton" and prior.tag == old.tag
+    println("Jieba word replacement and snapshots ok")
+end

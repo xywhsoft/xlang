@@ -1,0 +1,21 @@
+import jieba
+
+// Keep the label printed at receiving even when the next shipment uses a new unit.
+func main(...)
+    string directory = env.get("XLANG_JIEBA_DICT") ?? ""
+    auto words = jieba.Dictionary(directory + "/../examples/logistics.utf8")
+    try
+        words.loadUserWords(["箱 70 carton", "冷链箱 90 insulated"])
+        auto first = words.lookup("箱")
+        if first == null then throw RuntimeError "Missing receiving unit" end
+        if not words.insertUserWord("箱", 40, "crate") then throw RuntimeError "Cannot change unit" end
+        string next = words.lookupTag("箱")
+
+        // Retire the temporary unit without touching the insulated product.
+        if not words.deleteUserWord("箱") then throw RuntimeError "Cannot retire unit" end
+        assert not words.find("箱") and words.find("冷链箱")
+        println("A17 " + first.tag + " / B05 " + next + " / C12 " + words.lookupTag("冷链箱"))
+    finally
+        words.close()
+    end
+end

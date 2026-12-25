@@ -1,6 +1,121 @@
 #include "allocation_failure.hpp"
 #include "../native/jieba_binding.cpp"
 
+// Include the C ABI boundary, so a C++ failure must become -1 before
+// checking both indexes and retrying on the same dictionary.
+enum class Edit { Default, Frequency, LoadLine, Replace, Prefix, LongWord };
+
+static size_t edit_failures(const std::string &path, Edit op)
+{
+    const std::string key = op == Edit::LongWord ? std::string(48, 'x') :
+                            op == Edit::Prefix ? u8"冷链仓区" : u8"箱";
+    const char *tag = "temporary-container-label";
+    const std::string line = key + " 71 " + tag;
+    const bool single = op != Edit::Prefix && op != Edit::LongWord;
+    const bool replacing = op == Edit::Replace;
+    cppjieba::RuneStrArray runes;
+    assert(cppjieba::DecodeUTF8RunesInString(key, runes));
+    for (size_t step = 1; step <= 512; ++step) {
+        size_t baseline = live_blocks;
+        auto *dict = xl_jieba_dict_open(path.c_str(), "", 1);
+        assert(dict);
+        auto *trie = xl_jieba_dict_trie(dict);
+        if (replacing) assert(xl_jieba_dict_insert(dict, key.c_str(), 9, "old") == 1);
+        const auto *before = trie->Find(runes.begin(), runes.end());
+        assert((before != nullptr) == replacing);
+        auto update = [&] {
+            if (op == Edit::LoadLine) return xl_jieba_dict_load_line(dict, line.c_str());
+            return xl_jieba_dict_insert(dict, key.c_str(), op == Edit::Default ? 0 : 71, tag);
+        };
+        injected = false;
+        fail_at = step;
+        int status = update();
+        fail_at = 0;
+        if (injected) {
+            assert(status == -1);
+            const auto *after = trie->Find(runes.begin(), runes.end());
+            assert(after == before && (!after || after->tag == "old"));
+            assert(trie->IsUserDictSingleChineseWord(0x7bb1) == replacing);
+            assert(xl_jieba_dict_find(dict, u8"冷链") && xl_jieba_dict_find(dict, u8"冷链配送"));
+            status = update();
+        }
+        const auto *entry = trie->Find(runes.begin(), runes.end());
+        assert(status == 1 && entry && entry->tag == tag);
+        assert(trie->IsUserDictSingleChineseWord(0x7bb1) == single);
+        assert(xl_jieba_dict_delete(dict, key.c_str(), "") == 1);
+        assert(!trie->Find(runes.begin(), runes.end()) && !trie->IsUserDictSingleChineseWord(0x7bb1));
+        xl_jieba_dict_close(dict);
+        assert(live_blocks == baseline);
+        if (!injected) return step - 1;
+    }
+    assert(false && "incomplete fault sweep");
+    return 0;
+}
+
+static void dictionary_edit_recovery(const std::string &path)
+{
+    size_t failures = 0;
+    for (auto op : {Edit::Default, Edit::Frequency, Edit::LoadLine, Edit::Replace, Edit::Prefix, Edit::LongWord}) {
+        size_t count = edit_failures(path, op);
+        assert(count > 0);
+        failures += count;
+    }
+    std::cout << "Jieba single-word rollback and " << failures << " allocation failures ok\n";
+}
+
+// The supplied user file has one row longer than the short-string buffer.
+// A failed getline may set badbit instead of propagating std::bad_alloc.
+static void user_file_failures(const std::string &path, const char *extra)
+{
+    size_t failures = 0;
+    for (size_t step = 1; step <= 512; ++step) {
+        auto *dict = xl_jieba_dict_open(path.c_str(), "", 1);
+        assert(dict && !xl_jieba_dict_find(dict, u8"紫晶航星站"));
+        injected = false;
+        fail_at = step;
+        int status = xl_jieba_dict_load_file(dict, extra);
+        fail_at = 0;
+        if (status == -1) {
+            assert(injected && !xl_jieba_dict_find(dict, u8"紫晶航星站"));
+            assert(xl_jieba_dict_load_file(dict, extra) == 1);
+            ++failures;
+        } else {
+            assert(status == 1);
+        }
+        assert(xl_jieba_dict_find(dict, u8"紫晶航星站"));
+        xl_jieba_dict_close(dict);
+        if (!injected) {
+            assert(failures > 0);
+            std::cout << "Jieba user file read and " << failures << " allocation failures ok\n";
+            return;
+        }
+    }
+    assert(false && "incomplete user file sweep");
+}
+
+static void local_vector_recovery()
+{
+    cppjieba::Unicode original(48, 9);
+    cppjieba::Unicode copy(32, 7);
+    const size_t baseline = live_blocks;
+    for (int op = 0; op < 3; ++op) {
+        fail_at = op == 2 ? 2 : 1;
+        try {
+            if (op == 0) copy = original;
+            if (op == 1) copy.reserve(96);
+            if (op == 2) cppjieba::Unicode growing(48, 1);
+            assert(false && "expected allocation failure");
+        } catch (const std::bad_alloc &) {
+            assert(!fail_at && live_blocks == baseline);
+            assert(copy.size() == 32 && copy[0] == 7 && copy[31] == 7);
+        }
+    }
+    copy.push_back(copy[0]);
+    assert(copy.size() == 33 && copy[32] == 7);
+    copy = original;
+    assert(copy.size() == 48 && copy[47] == 9);
+}
+
 static void buffered_input_failures()
 {
     std::string data(16384, 'x');
@@ -110,6 +225,9 @@ int main(int argc, char **argv)
     const auto pos = primary.find_last_of("/\\");
     const auto path = primary.substr(0, pos + 1) + "../examples/logistics.utf8";
     custom_tags(path);
+    local_vector_recovery();
+    dictionary_edit_recovery(path);
+    user_file_failures(path, argv[1]);
     assert(xl_jieba_refresh_dictionary(path.c_str()) == 1);
     size_t rejected = 0;
     for (size_t i = 1; i < 512; ++i) {

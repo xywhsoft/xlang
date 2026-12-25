@@ -187,11 +187,15 @@ def main():
         expected = {'HMMModel.hpp': '184b75872b5ec7e12435a92512f56aacc025563bfaed10657846bf94d0c6fe96',
                     'Jieba.hpp': '58a4643a35219f26156b0b616bd0b9484063182bae1b95f191e557c0dc143b42',
                     'SegmentBase.hpp': '7bace327c7b436f0943a14600c9147fe0a16c608ffed268423687b66b07b0263',
-                    'DictTrie.hpp': '69823eb78ffbeb3cf6487c7582edd158866de2b0502c36ea4fdcd013f0b19b8f',
+                    'DictTrie.hpp': '48941c0272c04c56f33320361cec40a9097a44d7514adc61a54d2559070e452a',
                     'KeywordExtractor.hpp': 'a711eaca8b82cd462c3a179bc4cb75f0f7f019336f3f5f57f6547166647c0010',
                     'Trie.hpp': 'dc60a62f8edb48a3fd3fec7e6674b9a502f8ed406917bbf95fce9ec59ee22a2b',
                     'TextRankExtractor.hpp': '4dda1a69ecc9435d9812f30d47a3516a7994cfe814b9e9718790151d8dd7e242'}
         sdk = next((p / 'cppjieba' for p in headers if (p / 'cppjieba/Jieba.hpp').is_file()), None)
+        vector = next((p / 'limonp/LocalVector.hpp' for p in headers if (p / 'limonp/LocalVector.hpp').is_file()), None)
+        if (not vector or hashlib.sha256(vector.read_bytes().replace(b'\r\n', b'\n')).hexdigest() !=
+                'f4a1d4f7edc8a6f155c09ce91f36802dfe851f788402b7fe5313fedc0b42f320'):
+            parser.error('Supply the limonp headers from tools/prepare_jieba_sdk.py')
         if (not args.cxx or not sdk or any(not (sdk / name).is_file() or
                 hashlib.sha256((sdk / name).read_bytes().replace(b'\r\n', b'\n')).hexdigest() != digest
                 for name, digest in expected.items())):
@@ -368,7 +372,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.26.0', 'libusb': '2.20.0', 'pdf': '2.18.0', 'rabbitmq': '2.19.0',
                         'sciter': '2.36.0', 'webview': '2.15.0', 'mysql': '2.27.0', 'glad': '2.1.6',
-                        'imgui': '2.28.0', 'mongodb': '2.45.0', 'jieba': '2.17.0'}
+                        'imgui': '2.28.0', 'mongodb': '2.45.0', 'jieba': '2.18.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.13.0' if glad_profile == 'compatibility' else
                                     '2.7.5' if len(glad_extensions) == 619 else
@@ -418,7 +422,8 @@ def main():
                                               'examples/scan_fields.xl',
                                               'test/separators.xl', 'examples/bin_code.xl',
                                               'test/dictionary_refresh.xl', 'test/dictionary_cache.xl',
-                                              'examples/route_snapshot.xl'))
+                                              'examples/route_snapshot.xl',
+                                              'test/word_edits.xl', 'examples/unit_labels.xl'))
     if args.name == 'mongodb':
         bson_spec = f'native/libbson2{mongo_suffix}'
         manifest['links'].append(bson_spec)

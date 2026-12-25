@@ -1,0 +1,44 @@
+--- a/include/cppjieba/DictTrie.hpp
++++ b/include/cppjieba/DictTrie.hpp
+@@ -54,3 +54 @@
+-    active_node_infos_.push_back(node_info);
+-    trie_->InsertNode(node_info.word, &active_node_infos_.back());
+-    if (node_info.word.size() == 1) user_dict_single_chinese_word_.insert(node_info.word[0]);
++    InsertActiveWord(node_info);
+@@ -66,3 +64 @@
+-    active_node_infos_.push_back(node_info);
+-    trie_->InsertNode(node_info.word, &active_node_infos_.back());
+-    if (node_info.word.size() == 1) user_dict_single_chinese_word_.insert(node_info.word[0]);
++    InsertActiveWord(node_info);
+@@ -142,5 +138,4 @@
+-      active_node_infos_.push_back(node_info);
+-      trie_->InsertNode(node_info.word, &active_node_infos_.back());
+-    } else {
+-      static_node_infos_.push_back(node_info);
+-    }
++      InsertActiveWord(node_info);
++      return;
++    }
++    static_node_infos_.push_back(node_info);
+@@ -179,0 +175 @@
++      XCHECK(ifs.eof() && !ifs.bad()) << "user dictionary read failed: " << files[i];
+@@ -184,0 +181,19 @@
++  // The single-rune marker and the stored value must be ready before
++  // Trie::InsertNode publishes a new value or replaces a previous one.
++  void InsertActiveWord(const DictUnit& info) {
++    const bool added = info.word.size() == 1 &&
++        user_dict_single_chinese_word_.insert(info.word[0]).second;
++    try {
++      active_node_infos_.push_back(info);
++      try {
++        trie_->InsertNode(info.word, &active_node_infos_.back());
++      } catch (...) {
++        active_node_infos_.pop_back();
++        throw;
++      }
++    } catch (...) {
++      if (added) user_dict_single_chinese_word_.erase(info.word[0]);
++      throw;
++    }
++  }
++

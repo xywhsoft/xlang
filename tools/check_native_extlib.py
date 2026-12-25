@@ -908,6 +908,9 @@ def main():
             cases.update({'test/chunk_input.xl': 'Jieba lazy chunks and buffered model input ok',
                           'test/chunk_errors.xl': 'Jieba reader retry and reentry ok',
                           'examples/import_terms.xl': 'Loaded 2 dispatch terms'})
+        if 'test/word_edits.xl' in metadata['coverage']['tests']:
+            cases.update({'test/word_edits.xl': 'Jieba word replacement and snapshots ok',
+                          'examples/unit_labels.xl': 'A17 carton / B05 crate / C12 insulated'})
         if 'test/dictionary_refresh.xl' in metadata['coverage']['tests']:
             cases.update({'test/dictionary_refresh.xl': 'Jieba dictionary refresh and rollback ok',
                           'test/dictionary_cache.xl': 'Jieba cache path and simultaneous opens ok',

@@ -25,13 +25,32 @@ PATCHES = {
     'cppjieba-5.6.7-prune.patch': ('Trie.hpp',),
     'cppjieba-5.6.7-cache.patch': ('DictTrie.hpp',),
     'cppjieba-5.6.7-separators.patch': ('SegmentBase.hpp', 'Jieba.hpp'),
+    'cppjieba-5.6.7-atomic.patch': ('DictTrie.hpp',),
 }
+
+
+def prepare_limonp(source, sdk):
+    # CppJieba's archive omits its submodule. Only copy the pinned header set.
+    files = sorted((source / 'limonp').glob('*.hpp'), key=lambda p: p.name)
+    contents = {p.name: p.read_bytes().replace(b'\r\n', b'\n') for p in files}
+    data = b''.join(name.encode() + b'\0' + value + b'\0' for name, value in contents.items())
+    if hashlib.sha256(data).hexdigest() != '1645fdb94108032c740c5865a9ecdaa42f062d23a599b813877d0489fd6fe6e4':
+        raise ValueError('Expected the unmodified limonp 1.0.2 headers under <source>/limonp')
+    target = sdk / 'include/limonp'
+    target.mkdir()
+    for name, value in contents.items():
+        (target / name).write_bytes(value)
+    patch = ROOT / 'lib/bindings/jieba/native/limonp-1.0.2-allocation.patch'
+    subprocess.run(['git', 'apply', '--unidiff-zero', '-'], cwd=sdk, check=True,
+                   input=patch.read_bytes().replace(b'\r\n', b'\n'))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--archive', type=Path)
+    parser.add_argument('--limonp', type=Path, required=True,
+                        help='directory containing the original limonp 1.0.2 limonp/*.hpp files')
     args = parser.parse_args()
     output = args.output.resolve()
     if output.exists():
@@ -57,6 +76,7 @@ def main():
             # A Windows checkout may convert the patch itself to CRLF as well.
             diff = (ROOT / 'lib/bindings/jieba/native' / patch).read_bytes().replace(b'\r\n', b'\n')
             subprocess.run(['git', 'apply', '--unidiff-zero', '-'], input=diff, cwd=sdk, check=True)
+        prepare_limonp(args.limonp, sdk)
         sdk.rename(output)
     print(output)
 
