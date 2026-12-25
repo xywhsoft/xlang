@@ -8,7 +8,7 @@
 
 [Windows 全量运行](#2026-12-25-windows-查询缓冲区版全量运行)已通过全部 857 个程序的 JIT 和独立运行。手册中的 857 份源码 ZIP 均已与实际编译输入核对。上一批 856 个程序版的[动态调用复核](#2026-12-25-windows-重复参数版动态调用复核)合并 848 个动态范例、627 项契约测试和六组专项，观察到 3,280 项函数声明，另有 9 项等价实现和 45 项无独立计数。计数包括库内调用。
 
-[最新 Windows 分配对照](#2026-12-25-windows-25-包-134-组性能对照)覆盖 25 包的 134 组操作，其中 89 组与手写 C 的分配计数相同，45 组仍有额外分配。[上一版](#2026-12-25-windows-856-个范例版性能复验)另测 16 组静态文件任务池操作。先前的[双平台分配对照](#2026-12-25-linux-与-windows-的-104-组分配对照)覆盖所有包的 104 组热调用。两端均有 73 组与手写 C 的分配计数相同，31 组仍有额外分配。
+[最新 Windows 分配对照](#2026-12-25-windows-25-包-138-组性能对照)覆盖 25 包的 138 组操作，其中 93 组与手写 C 的分配计数相同，45 组仍有额外分配。[上一版](#2026-12-25-windows-856-个范例版性能复验)另测 16 组静态文件任务池操作。先前的[双平台分配对照](#2026-12-25-linux-与-windows-的-104-组分配对照)覆盖所有包的 104 组热调用。两端均有 73 组与手写 C 的分配计数相同，31 组仍有额外分配。
 
 [最新 Windows x64 试用入口](#2026-12-25-windows-x64-mqtt-缓冲区试用版)提供独立命令行包、本机 IDE 和离线手册。另有[可切换 Windows 和 Linux 命令的新版手册](#2026-12-25-离线手册切换-windows-和-linux-命令)。858 个程序和 12 个辅助文件全部通过 Windows 编译检查。每包各有一个范例通过 IDE 的编译运行检查，另测了[MQTT 负载重载](#2026-12-25-编辑器中的-mqtt-负载类型)、[查询缓冲区](#2026-12-25-编辑器中的查询缓冲区参数)和[重载补全](#2026-12-25-编辑器中的重载补全与签名选择)。[Linux x64 命令行试用包](#2026-12-25-linux-x64-命令行试用包)含 856 个程序，已验证 25 包联合导入和 30 个代表范例。[Linux 上一批 853 个程序和 12 个辅助文件](#2026-12-25-linux-853-个程序编译复验)已通过编译检查。同批已通过[25 包联合导入](#2026-12-25-linux-联合导入和前五包运行)和[前十一包 385 个程序的两种运行检查](#2026-12-25-linux-前十一包-385-个程序复验)。[直接比对 Windows 857 个程序版](#2026-12-25-linux-十一包与-windows-857-个程序版直接比对)，这十一包已有 385 个程序的输出一致，其中 384 个的范例源码也一致。[Windows 隔离升级](#2026-12-25-查询缓冲区版的隔离升级复验)通过 55 个旧范例和 6 个包内范例。两平台组合运行、生命周期和性能仍在验证。正式运行包尚未切换。以下分批记录保留各自的版本、范围和结论。
 
@@ -169,7 +169,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-本表按[Windows 运行记录](../dev/release-materials/provenance/xrt-windows-buffer-20261225.json)和 [XMQTT 复验](../dev/release-materials/provenance/xrt-mqtt-buffer-20261225.json)统计独立范例，排除公共辅助文件。[分配一致](#2026-12-25-windows-25-包-134-组性能对照)一列显示热调用中两种分配计数均与 C 一致的组数和实测组数。每种链接方式单独计数。此列仅反映已测操作的分配次数，不代表整个包的性能。25 个包的 `src`、`test`、`bench` 目录分别含 183、1,095、204 个 `.xl` 文件，包含辅助代码。
+本表按[Windows 运行记录](../dev/release-materials/provenance/xrt-windows-buffer-20261225.json)和 [XMQTT 复验](../dev/release-materials/provenance/xrt-mqtt-buffer-20261225.json)统计独立范例，排除公共辅助文件。[分配一致](#2026-12-25-windows-25-包-138-组性能对照)一列显示热调用中两种分配计数均与 C 一致的组数和实测组数。每种链接方式单独计数。此列仅反映已测操作的分配次数，不代表整个包的性能。25 个包的 `src`、`test`、`bench` 目录分别含 183、1,095、204 个 `.xl` 文件，包含辅助代码。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
@@ -191,7 +191,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 3 | [xpop3](../lib/bindings/xpop3/README.md) | `xmail` | 47 | 13 | 4/4 | 候选映射 47/47 个函数。支持直接 TLS、STLS、登录、列表、多行响应、流式收信和 MIME 树。性能、外部互通和交付待验收。[会话复验](#2026-12-19-xpop3-会话与收信) |
 | 3 | [xsmtp](../lib/bindings/xsmtp/README.md) | `xmail` | 43 | 14 | 4/4 | 候选映射 43/43 个函数。已接入直接 TLS、STARTTLS、认证、DATA、BDAT 和 XMAIL 消息提交。性能、外部互通和交付待验收。[会话复验](#2026-12-19-xsmtp-会话与提交) |
 | 4 | [xcron](../lib/bindings/xcron/README.md) |  | 16 | 12 | 4/4 | 已映射 16/16 个函数，含 7 个调度器入口。已增加[本地时间与描述兼容入口](../dev/release-materials/provenance/xrt-xcron-local-20261221.json)。每次调度器注册、移除和关闭仍比 C 多 7 次分配。旧包退役及正式交付待验收 |
-| 4 | [xmqtt](../lib/bindings/xmqtt/README.md) |  | 228 | 46 | 4/6 | [采样缓冲区](../lib/bindings/xmqtt/examples/publish_buffer.xl)可直接用于构造二进制发布报文。228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。[已升级的 WS 和 WSS 流](../dev/release-materials/provenance/xrt-xmqtt-handoff-candidate-20261221.json)可独占移交给 MQTT 客户端。原生函数中可追踪 227 个调用路径，另有 1 个等价入口。[旧 `mqtt` 的 3.1.1 报文与握手入口](../dev/release-materials/provenance/xrt-xmqtt-compat-20261221.json)已验证。显式传入原生取消指针的程序要改用取消令牌。历史 Inbox 恢复沿用原生离线接口 |
+| 4 | [xmqtt](../lib/bindings/xmqtt/README.md) |  | 228 | 46 | 8/10 | [采样缓冲区](../lib/bindings/xmqtt/examples/publish_buffer.xl)可直接用于构造二进制发布报文。228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。[已升级的 WS 和 WSS 流](../dev/release-materials/provenance/xrt-xmqtt-handoff-candidate-20261221.json)可独占移交给 MQTT 客户端。原生函数中可追踪 227 个调用路径，另有 1 个等价入口。[旧 `mqtt` 的 3.1.1 报文与握手入口](../dev/release-materials/provenance/xrt-xmqtt-compat-20261221.json)已验证。显式传入原生取消指针的程序要改用取消令牌。历史 Inbox 恢复沿用原生离线接口 |
 | 4 | [xredis](../lib/bindings/xredis/README.md) |  | 215 | 40 | 4/4 | 已映射 215 个函数、297 个常量、568 个字段和 12 种回调。双平台候选覆盖命令、回复、发布订阅、订阅恢复与自动重连、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING、自动补连、客户端缓存跟踪、ROLE、Sentinel 发现、主节点连接池与切换订阅、集群拓扑、逐次路由、节点连接池、地图刷新与托管集群客户端。[工作线程退出](../dev/release-materials/provenance/xrt-xredis-worker-20261221.json)已通过双平台回归。[旧包的 RESP2 入口和 5 个快捷命令](../dev/release-materials/provenance/xrt-xredis-compat-20261221.json)已接入。旧包退役、额外分配和正式交付待处理。[客户端回执](../dev/release-materials/provenance/xrt-xredis-cluster-client-candidate-20261215.json) |
 | 4 | [xrpc](../lib/bindings/xrpc/README.md) |  | 63 | 21 | 4/4 | 已映射 63/63 个函数、108 个常量和 170 个字段。方法索引可独立保留，回调按分派传入。创建和保留索引的额外分配待优化。[方法表验收记录](../dev/release-materials/provenance/xrt-rpc-methods-candidate-20261219.json) |
 | 4 | [xrudp](../lib/bindings/xrudp/README.md) |  | 220 | 35 | 4/4 | 双端候选覆盖 220/220 个函数，含端点、Peer、异步 Future。[工作线程退出](../dev/release-materials/provenance/xrt-xrudp-retirement-20261221.json)与常规卸载已通过复验，历史中断原因仍未确认。Cipher 创建和更新成本、旧包迁移与正式交付待处理。[端点回执摘要](../dev/release-materials/xrudp-endpoint-20261215-index.json) |
@@ -6107,3 +6107,18 @@ cd xlang-xrt25-linux-x64-856
 - [离线手册](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/mqtt427/xrt25-858.html)收录 16,124 项扩展声明、858 个独立程序和 12 个辅助文件。已逐字节核对内嵌源码和 858 份下载 ZIP，其中 95 份包含多个源文件。
 
 [本机复验记录](../dev/release-materials/provenance/xrt-trial-mqtt-20261225.json)包括 870 个范例文件的编译检查、XMQTT 的 46 个独立程序的双模式运行，以及 25 包的 ABI、常量与声明路径核对。全量运行另行记录。正式运行目录未切换。
+
+## 2026-12-25 Windows 25 包 138 组性能对照
+
+[复算记录](../dev/release-materials/provenance/xrt-bench-138-20261225.json)对应 [MQTT 缓冲区试用版](#2026-12-25-windows-x64-mqtt-缓冲区试用版)。XACME 由宿主提供，其他 24 包分别测静态和动态链接。49 个程序共运行 1,932 次，每组 7 对进程，每进程热测 128 轮。使用 `--verify-only` 重新核对了原始样本、报告和编译输入。93 组的 XRT 分配与重分配中位数均和手写 C 相同，12 个包中的 45 组仍有额外分配。
+
+新增 4 组都使用已准备好的负载与目标空间，分配和重分配中位数均为零。每轮耗时中位数如下。
+
+| 链接 | 操作 | 手写 C 微秒 | xlang 微秒 |
+| --- | --- | ---: | ---: |
+| 静态 | 计算长度 | 0.082 | 1.526 |
+| 静态 | 写入报文 | 0.122 | 2.531 |
+| 动态 | 计算长度 | 0.119 | 1.569 |
+| 动态 | 写入报文 | 0.163 | 2.629 |
+
+与[上一批 134 组](#2026-12-25-windows-25-包-134-组性能对照)共有的操作中，仅 XWS-Server 两组回环分发的分配中位数有变化，仍多约一次。此次相同组数增加来自新增的测量项目，之前的 45 组差距仍然存在。
