@@ -7,13 +7,13 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win104a/extlibs').Path
+$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win107b/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
 ```
 
-程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 14 个库的 239 个离线范例。
+程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 14 个库的 241 个离线范例。
 
 ```powershell
 python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-offline --jobs 2 --timeout 1200
@@ -64,8 +64,8 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | ImGui 2.28.0 | [分区标牌](../lib/bindings/imgui/examples/zone_sign.xl) | 将 `XLANG_IMGUI_COLLECTION` 指向包内 `test/fixtures/labels.ttc`，在一份集合中为 A 选择三角标识，保留 B 和 C 的常规字形，用内置字体补齐数字。 |
 | libusb 2.20.0 | [多语言设备名](../lib/bindings/libusb/examples/languages.xl) | 解码内置描述符，得到 Sensor 和传感器，无需插入 USB 设备。 |
 | libusb 2.20.0 | [音频丢包统计](../lib/bindings/libusb/examples/audio_dropouts.xl) | 离线回放 3 个包。设备报告 400 字节，扣除失败包后可用 336 字节。 |
-| Jieba 2.17.0 | [审核用户词典](../lib/bindings/jieba/examples/dictionary_review.xl) | 将 `XLANG_JIEBA_DICT` 设为包内 `jieba/resources` 的绝对路径。随包词典有三条记录，其中两条带词性、一条指定频率。 |
-| Jieba 2.17.0 | [扫描标签](../lib/bindings/jieba/examples/scan_fields.xl) | 将 `XLANG_JIEBA_DICT` 设为包内 `jieba/resources` 的绝对路径，保留 `examples/logistics.utf8`。按竖线切分字段后标注词性，保留货号 A-17 和数量 005 的前导零。 |
+| Jieba 2.18.0 | [审核用户词典](../lib/bindings/jieba/examples/dictionary_review.xl) | 将 `XLANG_JIEBA_DICT` 设为包内 `jieba/resources` 的绝对路径。随包词典有三条记录，其中两条带词性、一条指定频率。 |
+| Jieba 2.18.0 | [扫描标签](../lib/bindings/jieba/examples/scan_fields.xl) | 将 `XLANG_JIEBA_DICT` 设为包内 `jieba/resources` 的绝对路径，保留 `examples/logistics.utf8`。按竖线切分字段后标注词性，保留货号 A-17 和数量 005 的前导零。 |
 | PDFio 2.18.0 | [灰度扫描](../lib/bindings/pdf/examples/scan_rows.xl) | 将 `XLANG_PDF_FIXTURE` 设为新的 PDF 输出文件路径。写入并逐行读取 4×3 图像，共五个暗像素。 |
 | PDFio 2.18.0 | [透明印章](../lib/bindings/pdf/examples/stamp_coverage.xl) | 设置新的 `XLANG_PDF_FIXTURE` 输出路径，写入勾号并读回软蒙版，共 7 个不透明像素和 8 个半透明像素。 |
 | PDFio 2.18.0 | [库存热力图](../lib/bindings/pdf/examples/stock_heatmap.xl) | 写入三色索引图，重新读取 32 个货架的颜色，核对缺货 4 个、库存偏低 6 个、充足 22 个。 |
@@ -114,15 +114,16 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | RocksDB 2.36.0 | [停止索引任务](../lib/bindings/kv_native/examples/stop_indexer.xl) | 使用新目录。写入进度、刷盘，取消后台工作并关闭，再打开核对货架 A-17。 |
 | RocksDB 2.36.0 | [检查导入日志](../lib/bindings/kv_native/examples/import_log.xl) | 另设全新的 `XLANG_KV_PATH`。导入 100 笔订单，检查日志队列中保留的错误。 |
 | RocksDB 2.36.0 | [核对写缓冲区](../lib/bindings/kv_native/examples/check_buffers.xl) | 另设全新的 `XLANG_KV_PATH`。每个列族取一个写缓冲区，合计配置值为 6 MiB。 |
-| Jieba 2.17.0 | [重叠命中高亮](../lib/bindings/jieba/examples/highlights.xl) | 无需外部词典，输出“长江大桥 / 南京市 / 长江”。 |
-| Jieba 2.17.0 | [检索跟踪](../lib/bindings/jieba/examples/search_trace.xl) | 使用随包词典，比较 TF-IDF 和 TextRank 返回的“南京市”在第 0 和第 23 字节的两处命中。 |
-| Jieba 2.17.0 | [冷链词权重更新](../lib/bindings/jieba/examples/weight_update.xl) | 使用随包模型，拒绝包含错误数字的更新，再以科学计数法写入新权重。只更新内存副本。 |
-| Jieba 2.17.0 | [物流工单关键词](../lib/bindings/jieba/examples/ticket_keywords.xl) | 将 `XLANG_JIEBA_DICT` 指向包内 `resources`，保留相邻的 `examples/ticket.idf`。输出“超温报警 / 配送站点”。 |
-| Jieba 2.17.0 | [合并配送术语](../lib/bindings/jieba/examples/route_terms.xl) | 保留 `examples/logistics.utf8` 和相邻的 `resources`，用 `XLANG_JIEBA_DICT` 指向资源目录。调整合并词的频率后输出“冷链 / 配送 -> 冷链配送”。 |
-| Jieba 2.17.0 | [停运后的线路选择](../lib/bindings/jieba/examples/route_rules.xl) | 无需词典。撤销冷链和南京市规则后重新匹配前缀，输出“冷链专线 -> 华东干线 -> 全国干线”。 |
-| Jieba 2.17.0 | [两班配送](../lib/bindings/jieba/examples/route_snapshot.xl) | 将 `examples/logistics.utf8` 与 `resources` 放在同级目录下。刷新物流词表，保留上一班分词器里的临时用语，新班次按磁盘词条接单。 |
-| Jieba 2.17.0 | [分块导入调度词](../lib/bindings/jieba/examples/import_terms.xl) | 用包内词典和三段输入拼出“夜间班车”和“紧急补货”，检查两条词性记录。 |
-| Jieba 2.17.0 | [库位与重量](../lib/bindings/jieba/examples/bin_code.xl) | 将 XLANG_JIEBA_DICT 指向包内词典。按点号拆分 A17.32，恢复空白分隔后保留重量的小数点，输出 Aisle A17 slot 32, weight 17.32。 |
+| Jieba 2.18.0 | [重叠命中高亮](../lib/bindings/jieba/examples/highlights.xl) | 无需外部词典，输出“长江大桥 / 南京市 / 长江”。 |
+| Jieba 2.18.0 | [检索跟踪](../lib/bindings/jieba/examples/search_trace.xl) | 使用随包词典，比较 TF-IDF 和 TextRank 返回的“南京市”在第 0 和第 23 字节的两处命中。 |
+| Jieba 2.18.0 | [冷链词权重更新](../lib/bindings/jieba/examples/weight_update.xl) | 使用随包模型，拒绝包含错误数字的更新，再以科学计数法写入新权重。只更新内存副本。 |
+| Jieba 2.18.0 | [物流工单关键词](../lib/bindings/jieba/examples/ticket_keywords.xl) | 将 `XLANG_JIEBA_DICT` 指向包内 `resources`，保留相邻的 `examples/ticket.idf`。输出“超温报警 / 配送站点”。 |
+| Jieba 2.18.0 | [合并配送术语](../lib/bindings/jieba/examples/route_terms.xl) | 保留 `examples/logistics.utf8` 和相邻的 `resources`，用 `XLANG_JIEBA_DICT` 指向资源目录。调整合并词的频率后输出“冷链 / 配送 -> 冷链配送”。 |
+| Jieba 2.18.0 | [停运后的线路选择](../lib/bindings/jieba/examples/route_rules.xl) | 无需词典。撤销冷链和南京市规则后重新匹配前缀，输出“冷链专线 -> 华东干线 -> 全国干线”。 |
+| Jieba 2.18.0 | [包装标签](../lib/bindings/jieba/examples/unit_labels.xl) | 设置 XLANG_JIEBA_DICT 为包内 resources，保留同级 examples/logistics.utf8。更换临时包装标签并保留首批记录，输出 `A17 carton / B05 crate / C12 insulated`。 |
+| Jieba 2.18.0 | [两班配送](../lib/bindings/jieba/examples/route_snapshot.xl) | 将 `examples/logistics.utf8` 与 `resources` 放在同级目录下。刷新物流词表，保留上一班分词器里的临时用语，新班次按磁盘词条接单。 |
+| Jieba 2.18.0 | [分块导入调度词](../lib/bindings/jieba/examples/import_terms.xl) | 用包内词典和三段输入拼出“夜间班车”和“紧急补货”，检查两条词性记录。 |
+| Jieba 2.18.0 | [库位与重量](../lib/bindings/jieba/examples/bin_code.xl) | 将 XLANG_JIEBA_DICT 指向包内词典。按点号拆分 A17.32，恢复空白分隔后保留重量的小数点，输出 Aisle A17 slot 32, weight 17.32。 |
 | YAML 2.55.0 | [检查端口配置](../lib/bindings/yaml/examples/lint_port.xl) | 在 `service.yml` 第 2 行第 7 列定位 `70000`。范例主动打印这条诊断，程序正常结束。 |
 | YAML 2.55.0 | [生成配置模板](../lib/bindings/yaml/examples/worker_config.xl) | 生成带中文说明的配置，工作线程数设为 3，重试间隔为 5 秒。 |
 | YAML 2.55.0 | [生成任务配置](../lib/bindings/yaml/examples/job_manifest.xl) | 把编号、环境变量和参数按文本写入，重新解析后仍保留前导零和方括号。 |
@@ -175,38 +176,39 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | GLAD 2.13.0 | [拣货格](../lib/bindings/glad/examples/pick_grid.xl) | 需要图形环境。上传带行填充的四格图，核对 2 格可拣、1 格暂缓和 1 格空闲。 |
 | GLAD 2.13.0 | [货架缩略图](../lib/bindings/glad/examples/atlas_preview.xl) | 需要图形环境。生成半尺寸的纹理层级，只用 8 字节读取两个货位的颜色。 |
 | 独立 WebView 2.15.0 | [按重量报价](../lib/bindings/webview/examples/shipping_fee.xl) | 直接调用页面使用的 JSON 处理函数，核对续重边界和 1750 克包裹的 840 分运费。 |
-| MongoDB 2.44.0 | [分批读取 BSON](../lib/bindings/mongodb/examples/bson_batches.xl) | 在内存里把五条记录分成三批。 |
-| MongoDB 2.44.0 | [入库单汇总](../lib/bindings/mongodb/examples/receiving.xl) | 逐份读取 Extended JSON，输出 `3 receipts, 20 units`。 |
-| MongoDB 2.44.0 | [一周库存预测](../lib/bindings/mongodb/examples/demand_vector.xl) | 用浮点和压缩位向量查得一周内有 3 个缺货日。 |
-| MongoDB 2.44.0 | [订单余额](../lib/bindings/mongodb/examples/order_balance.xl) | 从嵌套 BSON 读取商品代码与数量，输出 R-17 remaining 8。 |
-| MongoDB 2.44.0 | [订单重新报价](../lib/bindings/mongodb/examples/reprice_order.xl) | 更新 BSON 文档并保留原报价，核对 12.50 和 10.75。无需连接服务端。 |
-| MongoDB 2.44.0 | [结账策略](../lib/bindings/mongodb/examples/checkout_policy.xl) | 离线设置快照读、majority 写和 1500 毫秒提交预算，验证会话保留独立副本。 |
-| MongoDB 2.44.0 | [出货单分页](../lib/bindings/mongodb/examples/shipment_page.xl) | 设置 XLANG_MONGODB_URI。关闭命令回复和连接后，继续从首批数据读出 A-12 和 B-34。 |
-| MongoDB 2.44.0 | [服务健康检查](../lib/bindings/mongodb/examples/stable_health.xl) | 设置 XLANG_MONGODB_URI，在支持 Stable API v1 的服务器上用严格模式执行 ping，并输出两个本地运行库版本。 |
-| MongoDB 2.44.0 | [命令日志](../lib/bindings/mongodb/examples/command_logs.xl) | 对测试服务执行一次 ping，统计命令级事件及丢弃量，默认不记录命令正文。 |
-| MongoDB 2.44.0 | [探测读取节点](../lib/bindings/mongodb/examples/server_probe.xl) | 选取可读服务器，向该 ID 发送一次 ping，核对回复。 |
-| MongoDB 2.44.0 | [仓库库存通知](../lib/bindings/mongodb/examples/stock_feed.xl) | 需要有集群监听权限的副本集。轮询各库 stock 集合的一次变更，空批次正常退出。 |
-| MongoDB 2.44.0 | [扫码器连接池自检](../lib/bindings/mongodb/examples/scanner_health.xl) | 创建连接池前设置驱动信息和错误分类，从池中借连接并检查服务可用性。需要可连接的 MongoDB 服务。 |
-| MongoDB 2.44.0 | [库存连接设置](../lib/bindings/mongodb/examples/warehouse_uri.xl) | 离线设置数据库名、应用名和 1500 毫秒的读取超时，复制配置供日报使用并核对原配置。 |
-| MongoDB 2.44.0 | [导入前校验](../lib/bindings/mongodb/examples/check_import.xl) | 离线检查两行 BSON。输出 `Rejected row 2 at byte 13` 和 `Accepted rows 1`。 |
-| MongoDB 2.44.0 | [按生成时间筛选](../lib/bindings/mongodb/examples/import_window.xl) | 离线按 ObjectId 记录的生成秒数筛选 `[1700000000, 1700000060)`。五行中有两行命中、一行无效。生成时间与入库时间可能不同。 |
-| MongoDB 2.44.0 | [核对装箱单](../lib/bindings/mongodb/examples/inspect_carton.xl) | 离线按 BSON 字段顺序累加重复货号，碰到 B-48 的负数就停止，已核对 7 件。 |
-| MongoDB 2.44.0 | [合并订单](../lib/bindings/mongodb/examples/pack_orders.xl) | 离线构造三个包裹的 BSON 数组，关闭原始文档后核对六件货物。 |
-| MongoDB 2.44.0 | [合并扫码结果](../lib/bindings/mongodb/examples/scan_labels.xl) | 离线核对含零字节的条码和二进制子类型，汇总 int32 和 int64 两种数量，接收 15 件并拒绝一次错误扫码。 |
-| MongoDB 2.44.0 | [核对交接延误](../lib/bindings/mongodb/examples/handoff_delay.xl) | 离线写入并读回 BSON 日期，核对 B-17 的扫码时间比计划晚 2375 毫秒。 |
-| MongoDB 2.44.0 | [货架标签](../lib/bindings/mongodb/examples/shelf_preview.xl) | 离线比较标签的 7 字节和 8 字节预览，确保最后一个四字节字符完整。 |
-| MongoDB 2.44.0 | [装箱单副本](../lib/bindings/mongodb/examples/packing_slip.xl) | 离线排除成本和内部备注，关闭订单后从副本读出货号与数量，输出 Pack A17 x 24。 |
-| MongoDB 2.44.0 | [补打拣货票](../lib/bindings/mongodb/examples/reprint_ticket.xl) | 为隔离的测试库设置 XLANG_MONGODB_URI 和 XLANG_MONGODB_TEST_DB。跨块把 B21 数量从 04 改为 24，输出 Reprint B21 x 24，清理临时集合。 |
-| MongoDB 2.44.0 | [派单前检查](../lib/bindings/mongodb/examples/dispatch_ready.xl) | 为隔离测试库设置 XLANG_MONGODB_URI 和 XLANG_MONGODB_TEST_DB。用 ping 触发发现，检查读取策略和写入目标，输出 Dispatch database available。写入目标可用不代表账号有写权限。 |
-| MongoDB 2.44.0 | [分班收货](../lib/bindings/mongodb/examples/resume_import.xl) | 从上班次保存的字节位置继续读取同一份 BSON 导出，输出 A17 received 18 after resume。使用临时文件，无需数据库。 |
-| MongoDB 2.44.0 | [拣货单](../lib/bindings/mongodb/examples/pick_list.xl) | 嵌套写入两个库位的明细并从 BSON 读回，输出 P24 2 bins 11 units。无需数据库。 |
-| MongoDB 2.44.0 | [库位标签扫描](../lib/bindings/mongodb/examples/label_scan.xl) | 按行写入模拟扫描的二进制图像，读回并统计已标记的像素，输出 A17 label 12 pixels 7 marked。 |
-| MongoDB 2.44.0 | [收货单中转](../lib/bindings/mongodb/examples/scan_relay.xl) | 在本机回环临时端口接收一张 BSON 收货单，按帧长读满后返回确认。无需数据库，输出 `A17 received 18 units`。 |
-| MongoDB 2.44.0 | [合并扫码记录](../lib/bindings/mongodb/examples/merge_scans.xl) | 把两个扫码点的 BSON 记录分段写入新文件，按长度读回并核对货号与数量，输出 A17 2 scans 18 units。 |
-| MongoDB 2.44.0 | [交接复核](../lib/bindings/mongodb/examples/retry_review.xl) | 对三份离线回复按错误标签分流，分别有一份需要核实提交、重试事务或人工复核。 |
-| MongoDB 2.44.0 | [管道收货](../lib/bindings/mongodb/examples/receive_pipe.xl) | 从标准输入连续读取 JSON。离线验收命令自动提供四份记录，共接收两单 17 件，拒绝两单。 |
-| MongoDB 2.44.0 | [扫描批号](../lib/bindings/mongodb/examples/scan_lot.xl) | 离线读取固定宽度字段，保留批号前导零，避免将相邻字段当作价格的指数。输出 `Lot 0042 price 12.50`。 |
-| MongoDB 2.44.0 | [清点数据库](../lib/bindings/mongodb/examples/database_inventory.xl) | 使用 `XLANG_MONGODB_URI`，按名称清单和详情游标统计数据库，区分空结果和读取错误，只打印数量。 |
+| MongoDB 2.45.0 | [分批读取 BSON](../lib/bindings/mongodb/examples/bson_batches.xl) | 在内存里把五条记录分成三批。 |
+| MongoDB 2.45.0 | [入库单汇总](../lib/bindings/mongodb/examples/receiving.xl) | 逐份读取 Extended JSON，输出 `3 receipts, 20 units`。 |
+| MongoDB 2.45.0 | [一周库存预测](../lib/bindings/mongodb/examples/demand_vector.xl) | 用浮点和压缩位向量查得一周内有 3 个缺货日。 |
+| MongoDB 2.45.0 | [订单余额](../lib/bindings/mongodb/examples/order_balance.xl) | 从嵌套 BSON 读取商品代码与数量，输出 R-17 remaining 8。 |
+| MongoDB 2.45.0 | [订单重新报价](../lib/bindings/mongodb/examples/reprice_order.xl) | 更新 BSON 文档并保留原报价，核对 12.50 和 10.75。无需连接服务端。 |
+| MongoDB 2.45.0 | [结账策略](../lib/bindings/mongodb/examples/checkout_policy.xl) | 离线设置快照读、majority 写和 1500 毫秒提交预算，验证会话保留独立副本。 |
+| MongoDB 2.45.0 | [出货单分页](../lib/bindings/mongodb/examples/shipment_page.xl) | 设置 XLANG_MONGODB_URI。关闭命令回复和连接后，继续从首批数据读出 A-12 和 B-34。 |
+| MongoDB 2.45.0 | [服务健康检查](../lib/bindings/mongodb/examples/stable_health.xl) | 设置 XLANG_MONGODB_URI，在支持 Stable API v1 的服务器上用严格模式执行 ping，并输出两个本地运行库版本。 |
+| MongoDB 2.45.0 | [命令日志](../lib/bindings/mongodb/examples/command_logs.xl) | 对测试服务执行一次 ping，统计命令级事件及丢弃量，默认不记录命令正文。 |
+| MongoDB 2.45.0 | [探测读取节点](../lib/bindings/mongodb/examples/server_probe.xl) | 选取可读服务器，向该 ID 发送一次 ping，核对回复。 |
+| MongoDB 2.45.0 | [仓库库存通知](../lib/bindings/mongodb/examples/stock_feed.xl) | 需要有集群监听权限的副本集。轮询各库 stock 集合的一次变更，空批次正常退出。 |
+| MongoDB 2.45.0 | [扫码器连接池自检](../lib/bindings/mongodb/examples/scanner_health.xl) | 创建连接池前设置驱动信息和错误分类，从池中借连接并检查服务可用性。需要可连接的 MongoDB 服务。 |
+| MongoDB 2.45.0 | [库存连接设置](../lib/bindings/mongodb/examples/warehouse_uri.xl) | 离线设置数据库名、应用名和 1500 毫秒的读取超时，复制配置供日报使用并核对原配置。 |
+| MongoDB 2.45.0 | [导入前校验](../lib/bindings/mongodb/examples/check_import.xl) | 离线检查两行 BSON。输出 `Rejected row 2 at byte 13` 和 `Accepted rows 1`。 |
+| MongoDB 2.45.0 | [按生成时间筛选](../lib/bindings/mongodb/examples/import_window.xl) | 离线按 ObjectId 记录的生成秒数筛选 `[1700000000, 1700000060)`。五行中有两行命中、一行无效。生成时间与入库时间可能不同。 |
+| MongoDB 2.45.0 | [核对装箱单](../lib/bindings/mongodb/examples/inspect_carton.xl) | 离线按 BSON 字段顺序累加重复货号，碰到 B-48 的负数就停止，已核对 7 件。 |
+| MongoDB 2.45.0 | [合并订单](../lib/bindings/mongodb/examples/pack_orders.xl) | 离线构造三个包裹的 BSON 数组，关闭原始文档后核对六件货物。 |
+| MongoDB 2.45.0 | [合并扫码结果](../lib/bindings/mongodb/examples/scan_labels.xl) | 离线核对含零字节的条码和二进制子类型，汇总 int32 和 int64 两种数量，接收 15 件并拒绝一次错误扫码。 |
+| MongoDB 2.45.0 | [核对交接延误](../lib/bindings/mongodb/examples/handoff_delay.xl) | 离线写入并读回 BSON 日期，核对 B-17 的扫码时间比计划晚 2375 毫秒。 |
+| MongoDB 2.45.0 | [货架标签](../lib/bindings/mongodb/examples/shelf_preview.xl) | 离线比较标签的 7 字节和 8 字节预览，确保最后一个四字节字符完整。 |
+| MongoDB 2.45.0 | [装箱单副本](../lib/bindings/mongodb/examples/packing_slip.xl) | 离线排除成本和内部备注，关闭订单后从副本读出货号与数量，输出 Pack A17 x 24。 |
+| MongoDB 2.45.0 | [补打拣货票](../lib/bindings/mongodb/examples/reprint_ticket.xl) | 为隔离的测试库设置 XLANG_MONGODB_URI 和 XLANG_MONGODB_TEST_DB。跨块把 B21 数量从 04 改为 24，输出 Reprint B21 x 24，清理临时集合。 |
+| MongoDB 2.45.0 | [派单前检查](../lib/bindings/mongodb/examples/dispatch_ready.xl) | 为隔离测试库设置 XLANG_MONGODB_URI 和 XLANG_MONGODB_TEST_DB。用 ping 触发发现，检查读取策略和写入目标，输出 Dispatch database available。写入目标可用不代表账号有写权限。 |
+| MongoDB 2.45.0 | [分班收货](../lib/bindings/mongodb/examples/resume_import.xl) | 从上班次保存的字节位置继续读取同一份 BSON 导出，输出 A17 received 18 after resume。使用临时文件，无需数据库。 |
+| MongoDB 2.45.0 | [拣货单](../lib/bindings/mongodb/examples/pick_list.xl) | 嵌套写入两个库位的明细并从 BSON 读回，输出 P24 2 bins 11 units。无需数据库。 |
+| MongoDB 2.45.0 | [库位标签扫描](../lib/bindings/mongodb/examples/label_scan.xl) | 按行写入模拟扫描的二进制图像，读回并统计已标记的像素，输出 A17 label 12 pixels 7 marked。 |
+| MongoDB 2.45.0 | [批次中转](../lib/bindings/mongodb/examples/batch_relay.xl) | 本机回环连接转为带预读的流。用向量读写收取两份包裹记录，无需数据库。输出 `A17 2 parcels 550 grams`。 |
+| MongoDB 2.45.0 | [收货单中转](../lib/bindings/mongodb/examples/scan_relay.xl) | 在本机回环临时端口接收一张 BSON 收货单，按帧长读满后返回确认。无需数据库，输出 `A17 received 18 units`。 |
+| MongoDB 2.45.0 | [合并扫码记录](../lib/bindings/mongodb/examples/merge_scans.xl) | 把两个扫码点的 BSON 记录分段写入新文件，按长度读回并核对货号与数量，输出 A17 2 scans 18 units。 |
+| MongoDB 2.45.0 | [交接复核](../lib/bindings/mongodb/examples/retry_review.xl) | 对三份离线回复按错误标签分流，分别有一份需要核实提交、重试事务或人工复核。 |
+| MongoDB 2.45.0 | [管道收货](../lib/bindings/mongodb/examples/receive_pipe.xl) | 从标准输入连续读取 JSON。离线验收命令自动提供四份记录，共接收两单 17 件，拒绝两单。 |
+| MongoDB 2.45.0 | [扫描批号](../lib/bindings/mongodb/examples/scan_lot.xl) | 离线读取固定宽度字段，保留批号前导零，避免将相邻字段当作价格的指数。输出 `Lot 0042 price 12.50`。 |
+| MongoDB 2.45.0 | [清点数据库](../lib/bindings/mongodb/examples/database_inventory.xl) | 使用 `XLANG_MONGODB_URI`，按名称清单和详情游标统计数据库，区分空结果和读取错误，只打印数量。 |
 | RabbitMQ 2.19.0 | [统计重试帧](../lib/bindings/rabbitmq/examples/header_batch.xl) | 逐帧解析本地输入，报告两个需要重试的路由及字节位置。 |
 | RabbitMQ 2.19.0 | [部署前检查](../lib/bindings/rabbitmq/examples/tls_preflight.xl) | 使用支持 TLS 的包，离线检查两个服务的虚拟主机和证书策略。 |
 | PostgreSQL 2.19.0 | [构造查询结果](../lib/bindings/postgresql/examples/result_construction.xl) | 本地构造结果集并核对字段和行数据，无需连接服务器。 |
@@ -221,10 +223,10 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | RocksDB | 36 | 释放备选月台、事务统计、批量建列族、事务、合并记录、日结检查点、备份恢复、日志、后台任务和压缩过滤 |
 | YAML | 56 | 分批打印、补印标签、解析进度、管道和终端展示、文件格式识别、对齐分区、流式选单、扫码去重、按路径读取标量、批量打包、片段输出、变长记录、定长缓冲区、生成、解析、合并、改名、比较、别名、标签指令、行号、标注和诊断 |
 | PDFio | 18 | 生成、座位预订变化、调色板与索引映射、图片与透明度、字体、合并、回调和审阅 |
-| Jieba | 16 | 扫描标签、模型权重回滚、分隔符切换、分词、词典审核、索引、检索跟踪和高亮 |
+| Jieba | 17 | 扫描标签、模型权重回滚、分隔符切换、分词、词典审核、索引、检索跟踪和高亮 |
 | ImGui | 24 | 工位配色、月台历史、竖向滑块、标签裁剪、多选列表、手柄输入回放、纯 CPU 界面帧、控件、尺寸约束、数值和文本输入、本地剪贴板和商品目录 |
 | RabbitMQ | 4 | 离线发布记录、帧组装和部署前配置检查 |
-| MongoDB | 24 | 回环收货、扫描批号、管道收货、错误标签、事务策略、BSON 编解码、报价更新、分块写入、嵌套读写、向量、分批读取、文件续读、分段读写和连续 JSON 对象 |
+| MongoDB | 25 | 回环收货、扫描批号、管道收货、错误标签、事务策略、BSON 编解码、报价更新、分块写入、嵌套读写、向量、分批读取、文件续读、分段读写和连续 JSON 对象 |
 | MySQL | 4 | 文本行解码、批次连接属性、客户端缓冲区和标签净载荷预算 |
 | PostgreSQL | 2 | 结果构造和线程锁 |
 | libusb | 2 | 内置字符串描述符、等时音频丢包统计 |
@@ -248,7 +250,7 @@ python "$packages/rabbitmq/test/update_peer.py" pressure $xl run "$packages/rabb
 
 | 库与版本 | 范例 | 前提和行为 |
 | --- | --- | --- |
-| MongoDB 2.44.0 | [低库存清单](../lib/bindings/mongodb/examples/stock_audit.xl) | 配置 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB`。按 majority 读取 inventory 中 quantity 小于 5 的记录，显示总数和前十项。 |
+| MongoDB 2.45.0 | [低库存清单](../lib/bindings/mongodb/examples/stock_audit.xl) | 配置 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB`。按 majority 读取 inventory 中 quantity 小于 5 的记录，显示总数和前十项。 |
 | MySQL 2.27.0 | [整批到货](../lib/bindings/mysql/examples/bulk_stock.xl) | 配置 `XLANG_MYSQL_HOST`、`XLANG_MYSQL_PORT`、`XLANG_MYSQL_USER`、`XLANG_MYSQL_PASSWORD`，可选 `XLANG_MYSQL_SOCKET`。需在 mysql 库建 InnoDB 临时表的权限。写入前探测批量能力，失败时不重复导入。 |
 | MySQL 2.27.0 | [传感器读数](../lib/bindings/mysql/examples/sensor_rows.xl) | 建临时表，按设备汇总最高读数和标签数量。MariaDB 使用固定行距的批量写入，MySQL 使用单行写入。 |
 | MySQL 2.27.0 | [库存预览](../lib/bindings/mysql/examples/stock_preview.xl) | 模拟慢查询，只等一次 50 毫秒轮询。超过等待预算时关闭连接并显示缓存库存 42。 |
@@ -284,20 +286,21 @@ python "$packages/rabbitmq/test/update_peer.py" pressure $xl run "$packages/rabb
 | ImGui 2.28.0 | [排队热力图](../lib/bindings/imgui/examples/route_heatmap.xl) | 需要 GLFW 和 OpenGL 3.3。逐帧更新 12 个分拣口的等待量，红色代表至少十件。设置 `XLANG_IMGUI_DEMO=1` 后点击图像切换班次。 |
 | GLAD 2.13.0 | [纹理预算](../lib/bindings/glad/examples/texture_budget.xl) | 需要可创建 OpenGL 上下文的桌面。在隐藏窗口中比较两种纹理，设 `XLANG_GLAD_REPORT=1` 输出驱动选择的存储字节数。 |
 | GLAD 2.13.0 | [货架占用图](../lib/bindings/glad/examples/shelf_map.xl) | 在工作线程生成图像，在创建窗口的线程上传纹理。需要支持 OpenGL 的桌面，核对 256 格中有 136 格已占用。 |
-| Sciter 2.36.0 | [订单图标集](../lib/bindings/sciter/examples/icon_catalog.xl) | 设置 `XLANG_SCITER_ENGINES` 为包内 `sciter/resources` 的绝对路径。可用 `XLANG_SCITER_ICONS` 指定新的 PNG 输出文件。 |
-| Sciter 2.36.0 | [库存页面](../lib/bindings/sciter/examples/stock_bundle.xl) | 将 `XLANG_SCITER_WINDOW_FIXTURES` 指向包内 `test/fixtures`，设置引擎目录，读取归档，关闭后再显示页面。 |
-| Sciter 2.36.0 | [配送表单](../lib/bindings/sciter/examples/dispatch_form.xl) | 恢复草稿并读取控件当前值，输出 Dispatch route NW-08。 |
-| Sciter 2.36.0 | [配送队列](../lib/bindings/sciter/examples/shipping_queue.xl) | 按优先级排列配送方式，保留表头和合计，输出 Priority queue Air Rail Road。 |
-| Sciter 2.36.0 | [库存选择](../lib/bindings/sciter/examples/stock_selection.xl) | 在值列表中保存选中的行，恢复元素并显示商品编号 P-42。 |
-| Sciter 2.36.0 | [零件资料](../lib/bindings/sciter/examples/parts_link.xl) | 按目录页地址解析零件文档链接，校验中文路径、版本参数和安装章节锚点，输出 app://warehouse/files/P-42.pdf，无需联网。 |
-| Sciter 2.36.0 | [库位提示](../lib/bindings/sciter/examples/bin_hint.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内 `resources` 目录。在商品行右侧显示提示后自动关闭，输出 P-42 Bin B-07。 |
-| Sciter 2.36.0 | [库存告警](../lib/bindings/sciter/examples/stock_warning.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。读取标准引擎隐藏窗口的告警，输出 Stock warning B17 3。 |
-| Sciter 2.36.0 | [复核清单](../lib/bindings/sciter/examples/checklist.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。重复扫描 B21 不会取消勾选，输出 Checklist A17 B21 checked once。 |
-| Sciter 2.36.0 | [扫码计数](../lib/bindings/sciter/examples/scan_counter.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。隐藏窗口累计三次扫码，在下一帧更新一次，输出 A17 scanned 7 in one update。 |
-| Sciter 2.36.0 | [库位标签](../lib/bindings/sciter/examples/stock_labels.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。为两个打包台追加同一份主样式表，核对低库存标记，输出 A17 refill B21 ready。 |
-| Sciter 2.36.0 | [月台容量](../lib/bindings/sciter/examples/dock_limits.xl) | 使用标准引擎，两个窗口共享整数数组，更新容量后东区剩 3 个空位，西区剩 5 个。撤销后核对旧页面不再返回容量值。 |
-| Sciter 2.36.0 | [标签分流](../lib/bindings/sciter/examples/label_route.xl) | 在标准引擎中挂接并移除打印机标记。A17 先选择打印，移除后转为人工处理。无需连接打印机。 |
-| Sciter 2.36.0 | [电子秤显示](../lib/bindings/sciter/examples/scale_display.xl) | 设置 XLANG_SCITER_ENGINES 为包内 resources 目录。在 Windows 中挂接真实的子窗口显示重量，解除关联后销毁。Linux 路径使用网页文字。示例读数固定为 12.50 kg，无需连接电子秤。 |
+| Sciter 2.37.0 | [订单图标集](../lib/bindings/sciter/examples/icon_catalog.xl) | 设置 `XLANG_SCITER_ENGINES` 为包内 `sciter/resources` 的绝对路径。可用 `XLANG_SCITER_ICONS` 指定新的 PNG 输出文件。 |
+| Sciter 2.37.0 | [库存页面](../lib/bindings/sciter/examples/stock_bundle.xl) | 将 `XLANG_SCITER_WINDOW_FIXTURES` 指向包内 `test/fixtures`，设置引擎目录，读取归档，关闭后再显示页面。 |
+| Sciter 2.37.0 | [配送表单](../lib/bindings/sciter/examples/dispatch_form.xl) | 恢复草稿并读取控件当前值，输出 Dispatch route NW-08。 |
+| Sciter 2.37.0 | [配送队列](../lib/bindings/sciter/examples/shipping_queue.xl) | 按优先级排列配送方式，保留表头和合计，输出 Priority queue Air Rail Road。 |
+| Sciter 2.37.0 | [库存选择](../lib/bindings/sciter/examples/stock_selection.xl) | 在值列表中保存选中的行，恢复元素并显示商品编号 P-42。 |
+| Sciter 2.37.0 | [零件资料](../lib/bindings/sciter/examples/parts_link.xl) | 按目录页地址解析零件文档链接，校验中文路径、版本参数和安装章节锚点，输出 app://warehouse/files/P-42.pdf，无需联网。 |
+| Sciter 2.37.0 | [库位提示](../lib/bindings/sciter/examples/bin_hint.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内 `resources` 目录。在商品行右侧显示提示后自动关闭，输出 P-42 Bin B-07。 |
+| Sciter 2.37.0 | [库存告警](../lib/bindings/sciter/examples/stock_warning.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。读取标准引擎隐藏窗口的告警，输出 Stock warning B17 3。 |
+| Sciter 2.37.0 | [复核清单](../lib/bindings/sciter/examples/checklist.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。重复扫描 B21 不会取消勾选，输出 Checklist A17 B21 checked once。 |
+| Sciter 2.37.0 | [扫码计数](../lib/bindings/sciter/examples/scan_counter.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。隐藏窗口累计三次扫码，在下一帧更新一次，输出 A17 scanned 7 in one update。 |
+| Sciter 2.37.0 | [库位标签](../lib/bindings/sciter/examples/stock_labels.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。为两个打包台追加同一份主样式表，核对低库存标记，输出 A17 refill B21 ready。 |
+| Sciter 2.37.0 | [月台容量](../lib/bindings/sciter/examples/dock_limits.xl) | 使用标准引擎，两个窗口共享整数数组，更新容量后东区剩 3 个空位，西区剩 5 个。撤销后核对旧页面不再返回容量值。 |
+| Sciter 2.37.0 | [标签分流](../lib/bindings/sciter/examples/label_route.xl) | 在标准引擎中挂接并移除打印机标记。A17 先选择打印，移除后转为人工处理。无需连接打印机。 |
+| Sciter 2.37.0 | [装箱进度条](../lib/bindings/sciter/examples/packing_strip.xl) | 设置 XLANG_SCITER_ENGINES 为包内 resources。使用标准引擎绘制位图，统计一行内的填色像素，输出 `Packed 120 / 160 pixels`。 |
+| Sciter 2.37.0 | [电子秤显示](../lib/bindings/sciter/examples/scale_display.xl) | 设置 XLANG_SCITER_ENGINES 为包内 resources 目录。在 Windows 中挂接真实的子窗口显示重量，解除关联后销毁。Linux 路径使用网页文字。示例读数固定为 12.50 kg，无需连接电子秤。 |
 | 独立 WebView 2.15.0 | [交接班](../lib/bindings/webview/examples/shift_handover.xl) | 需要配套浏览器后端。在同一页面重新绑定处理函数，完成后自动退出并报告第 17 批共 84 件。 |
 | 独立 WebView 2.15.0 | [拣货单](../lib/bindings/webview/examples/pick_list.xl) | 使用系统浏览器后端，核对两条逆序回复。笔已预留 3 支，笔记本缺 2 本。 |
 | 独立 WebView 2.15.0 | [出库复核单](../lib/bindings/webview/examples/dispatch_manual.xl) | 将 `XLANG_WEBVIEW_MANUAL` 指向同目录 `dispatch_manual.html` 的绝对路径，页面报告 4 号工位和三项复核内容。 |

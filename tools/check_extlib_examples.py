@@ -86,6 +86,7 @@ OFFLINE = {
     'jieba': {
         'cut': 'Jieba cut ok',
         'dictionary': 'Jieba dictionary example ok',
+        'unit_labels': 'A17 carton / B05 crate / C12 insulated',
         'scan_fields': 'A-17 005 units n v',
         'dictionary_review': '3 entries, 2 tagged, 1 weighted',
         'highlights': '长江大桥 / 南京市 / 长江',
@@ -140,6 +141,7 @@ OFFLINE = {
         'resume_import': 'A17 received 18 after resume',
         'pick_list': 'P24 2 bins 11 units',
         'label_scan': 'A17 label 12 pixels 7 marked',
+        'batch_relay': 'A17 2 parcels 550 grams',
         'scan_relay': 'A17 received 18 units',
         'merge_scans': 'A17 2 scans 18 units',
         'scan_lot': 'Lot 0042 price 12.50',
@@ -327,7 +329,7 @@ def fixtures(folder, stem):
         yield 'IMGUI_FONT', folder / 'test/fixtures/metrics_fixture.ttf'
     if folder.name == 'jieba':
         yield 'JIEBA_DICT', folder / 'resources'
-        if stem in ('route_terms', 'route_snapshot', 'import_terms', 'scan_fields'):
+        if stem in ('route_terms', 'route_snapshot', 'import_terms', 'scan_fields', 'unit_labels'):
             yield None, folder / 'examples/logistics.utf8'
         if stem == 'ticket_keywords':
             yield None, folder / 'examples/ticket.idf'

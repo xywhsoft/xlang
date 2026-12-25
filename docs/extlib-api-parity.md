@@ -48,6 +48,7 @@
 
 ### Windows 范例记录
 
+[第一百零七轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-107.json)覆盖 408 个范例和 1197 条逐包记录。MongoDB、Jieba 与 Sciter 重新执行 328 个用例，其余 12 个包与第 106 轮逐文件一致。全部范例通过两轮静态检查，14 个库的 241 个离线范例通过 JIT 和独立 AOT。逐包执行 400 个范例，另有 7 个使用模拟设备，1 个只检查无设备时的退出提示。跨库范例单独统计。
 [第一百零六轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-106.json)覆盖 405 个范例和 1189 条逐包记录。GLAD 2.13.0 的 39 项重新执行，其余 14 个包与第 105 轮逐文件一致。405 个范例全部通过两轮静态检查，其中 14 个库的 239 个离线范例通过 JIT 和独立 AOT。逐包执行 397 个范例，另有 7 个使用模拟设备，1 个只检查无设备时的退出提示。跨库范例单独统计。
 [第一百零五轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-105.json)覆盖 404 个范例和 1188 条逐包记录。MongoDB 2.44.0 的 164 项、独立 WebView 2.15.0 的 33 项重新执行，其余 13 个包与第 104 轮逐文件一致。404 个范例全部通过两轮静态检查，其中 14 个库的 239 个离线范例通过 JIT 和独立 AOT。逐包执行 396 个范例，另有 7 个使用模拟设备，1 个只检查无设备时的退出提示。第 104 轮归档包保持原样。
 [第一百零四轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-104.json)覆盖 403 个范例和 1185 条逐包记录。Sciter 2.36.0 的 108 项重新执行，其余 14 个包的完整文件树与第 103 轮一致。新增电子秤显示范例，验证挂接和解除 Windows 子窗口。403 个范例均通过两轮静态检查，其中 14 个库的 238 个离线范例在合并目录通过 JIT 和独立 AOT。逐包执行 395 个范例，另有 7 个只在模拟设备上运行，1 个只验证无设备时的退出提示。
