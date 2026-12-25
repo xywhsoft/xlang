@@ -70,6 +70,29 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
   地址封装仅覆盖 IPv4 和 IPv6。`checkClosed()` 在本地关闭后返回 true，其他时候调用
   驱动探测对端状态。`close()` 可重复调用。不要跨线程并发操作同一套接字或在轮询中关闭它。
 
+## 套接字流与预读
+
+[分批接收称重记录](examples/batch_relay.xl)在本机临时端口上发送两个包裹的记录。
+每条记录包含三字节站点号和两字节大端重量。接收端启用 256 字节的预读缓冲，
+每次按两个字段读满一条记录，输出 `A17 2 parcels 550 grams`。不需要数据库服务。
+
+- 在已连接的 TCP 套接字上调用 `intoStream()` 得到直接流，传入正数（最多 64 MiB）
+  则增加一层预读缓冲。调用成功后原套接字及其别名均已失效，流独占连接。
+  容量检查失败不会转交所有权。`close()` 可以重复调用，销毁流也会关闭连接。
+- `writev(chunks, timeoutMs)` 返回实际发送的字节数。分段数为 1 到 1024，
+  总量最多 64 MiB。`flush()` 调用驱动的流刷新操作，不保证对端应用已经收到消息。
+- `readv(lengths, minimum, timeoutMs)` 按段返回数据副本，保留零长段。
+  直接流可在读到至少 minimum 字节后返回，最后一段可能不满，后续段可为空。
+  预读流遵循驱动 2.5.10 的行为，会尝试读满所有段，忽略较小的 minimum。
+  超时单位和单次传输上限与套接字相同。传入 0 作为 minimum 时，
+  直接流遇到超时或连接结束都可能返回空数据，请同时查看驱动状态。
+- `SocketStream.poll(streams, events, timeoutMs)` 沿用套接字的事件掩码。
+  轮询和 `checkClosed()` 探测底层连接，看不到预读缓冲中已收到的数据。
+  `setNoDelay()` 和 `setOption()` 作用于底层连接。
+- 操作失败后可立即读取 `errorCode()`、`timedOut()` 和 `shouldRetry()`。
+  直接流在未达到 minimum 就失败时可能已经消耗部分输入。不要盲目重放整条消息。
+  处理有边界的记录时，应在帧传输失败后丢弃该连接。此接口不启用 TLS。
+
 ## 分段读写本地 BSON 文件
 
 运行 `xl run examples/merge_scans.xl`，把两个扫码点的 BSON 记录依次保存到一个新文件，

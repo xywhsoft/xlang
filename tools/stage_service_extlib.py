@@ -209,6 +209,7 @@ def main():
         native_sources.extend(source / 'native' / name for name in
                               ('mongodb_operations.c', 'mongodb_bson.c', 'mongodb_gridfs.c', 'mongodb_bulk.c',
                                'mongodb_policy.c', 'mongodb_stream.c', 'mongodb_socket.c',
+                               'mongodb_net_stream.c',
                                'mongodb_monitor.c', 'mongodb_namespace.c',
                                'mongodb_modify.c', 'mongodb_vector.c'))
     if args.name == 'freetype':
@@ -367,7 +368,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.26.0', 'libusb': '2.20.0', 'pdf': '2.18.0', 'rabbitmq': '2.19.0',
                         'sciter': '2.36.0', 'webview': '2.15.0', 'mysql': '2.27.0', 'glad': '2.1.6',
-                        'imgui': '2.28.0', 'mongodb': '2.44.0', 'jieba': '2.17.0'}
+                        'imgui': '2.28.0', 'mongodb': '2.45.0', 'jieba': '2.17.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.13.0' if glad_profile == 'compatibility' else
                                     '2.7.5' if len(glad_extensions) == 619 else
@@ -425,6 +426,7 @@ def main():
         manifest['artifact']['xlSources'].extend(('src/uri.xl', 'src/cursor.xl', 'src/utf8.xl', 'src/object_id.xl', 'src/document.xl', 'src/gridfs.xl', 'src/grid_store.xl',
                                                   'src/bulk.xl',
                                                   'src/policy.xl', 'src/streams.xl', 'src/socket.xl',
+                                                  'src/socket_stream.xl',
                                                   'src/monitor.xl', 'src/structured_log.xl',
                                               'src/namespace.xl',
                                                   'src/modify.xl', 'src/vector.xl', 'src/array_builder.xl', 'src/session.xl',
@@ -446,6 +448,8 @@ def main():
                                               'test/file_streams.xl', 'test/file_stream_errors.xl',
                                               'examples/merge_scans.xl',
                                               'test/sockets.xl', 'test/socket_errors.xl', 'examples/scan_relay.xl',
+                                              'test/net_streams.xl', 'test/net_stream_errors.xl',
+                                              'examples/batch_relay.xl',
                                               'test/binary_writers.xl', 'test/binary_rollback.xl',
                                               'examples/label_scan.xl',
                                               'test/nested_writers.xl', 'test/nested_rollback.xl',

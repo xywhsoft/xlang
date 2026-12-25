@@ -1,0 +1,42 @@
+import mongodb
+
+func main(...)
+    auto listener = mongodb.Socket.tcp()
+    listener.bind("127.0.0.1", 0)
+    listener.listen(1)
+    auto ip, port = listener.localAddress()
+    auto outgoing = mongodb.Socket.tcp()
+    outgoing.connect("127.0.0.1", port, 5000)
+    auto incoming = listener.accept(5000)
+    listener.close()
+    auto alias = incoming
+    auto source = outgoing.intoStream()
+    auto sink = incoming.intoStream(64)
+    assert alias.checkClosed() and outgoing.checkClosed()
+    alias.close()
+    outgoing.close()
+    assert not source.checkClosed() and not sink.checkClosed()
+    source.setNoDelay(false)
+    sink.setNoDelay(true)
+    assert source.writev([b"", b"ab\0", b"cd", b"\xff"], 5000) == 6
+    source.flush()
+    auto ready = mongodb.SocketStream.poll([source, sink], [mongodb.SOCKET_READ, mongodb.SOCKET_READ], 5000)
+    assert ready[0] == 0 and ready[1] == mongodb.SOCKET_READ
+    auto first = sink.readv([1, 0, 2], 3, 5000)
+    assert first[0] == b"a" and first[1] == b"" and first[2] == b"b\0"
+    auto rest = sink.readv([2, 1], 3, 5000)
+    assert rest[0] == b"cd" and rest[1] == b"\xff"
+    assert sink.writev([b"1", b"2"], 5000) == 2
+    auto shortRead = source.readv([1, 3, 0, 1], 2, 5000)
+    assert shortRead[0] == b"1" and shortRead[1] == b"2"
+    assert shortRead[2] == b"" and shortRead[3] == b""
+    assert source.writev([b"", b""], 0) == 0
+    auto empty = sink.readv([0, 0], 0, 0)
+    assert empty.length == 2 and empty[0] == b"" and empty[1] == b""
+    sink.close()
+    auto eof = source.readv([1], 0, 5000)
+    assert eof[0] == b"" and source.checkClosed()
+    source.close()
+    assert rest[1] == b"\xff" and first[2] == b"b\0"
+    println("MongoDB buffered and direct socket streams ok")
+end

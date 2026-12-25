@@ -1,0 +1,71 @@
+import mongodb
+
+func main(...)
+    int failures = 0
+    auto listener = mongodb.Socket.tcp()
+    listener.bind("127.0.0.1", 0)
+    listener.listen()
+    auto ip, port = listener.localAddress()
+    auto socket = mongodb.Socket.tcp()
+    socket.connect("127.0.0.1", port, 5000)
+    auto peer = listener.accept(5000)
+    listener.close()
+    for size in [-1, 67108865]
+        try
+            socket.intoStream(size)
+        catch ValueError
+            failures += 1
+        end
+    end
+    auto stream = socket.intoStream()
+    try
+        socket.intoStream()
+    catch RuntimeError
+        failures += 1
+    end
+    try
+        socket.recv(1, 0)
+    catch RuntimeError
+        failures += 1
+    end
+    for n in [-1, 4]
+        try
+            stream.readv([1, 2], n, 0)
+        catch ValueError
+            failures += 1
+        end
+    end
+    try
+        stream.readv([1, -1], 1, 0)
+    catch ValueError
+        failures += 1
+    end
+    try
+        stream.readv([1], 1, 10)
+    catch RuntimeError
+        assert stream.timedOut() and stream.errorCode() != 0
+        failures += 1
+    end
+    auto result = stream.readv([1], 0, 0)
+    assert result[0] == b"" and stream.shouldRetry()
+    assert peer.send(b"r", 5000) == 1
+    auto retry = stream.readv([2], 1, 5000)
+    assert retry[0] == b"r" and not stream.timedOut() and not stream.shouldRetry()
+    auto alias = stream
+    stream.close()
+    alias.close()
+    assert alias.checkClosed()
+    try
+        alias.writev([b"x"], 100)
+    catch RuntimeError
+        failures += 1
+    end
+    try
+        mongodb.SocketStream.poll([stream], [1], 0)
+    catch RuntimeError
+        failures += 1
+    end
+    peer.close()
+    assert failures == 10
+    println("MongoDB stream transfer and timeout guards ok")
+end

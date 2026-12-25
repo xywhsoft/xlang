@@ -1,0 +1,124 @@
+extern "xl_mongo_net_close" @header("mongodb_binding_abi.h") @no_raise func _netClose(point handle) as bool
+extern "xl_mongo_net_flush" @header("mongodb_binding_abi.h") @no_raise func _netFlush(point handle) as bool
+extern "xl_mongo_net_closed" @header("mongodb_binding_abi.h") @no_raise func _netClosed(point handle) as bool
+extern "xl_mongo_net_timeout" @header("mongodb_binding_abi.h") @no_raise func _netTimeout(point handle) as bool
+extern "xl_mongo_net_retry" @header("mongodb_binding_abi.h") @no_raise func _netRetry(point handle) as bool
+extern "xl_mongo_net_error" @header("mongodb_binding_abi.h") @no_raise func _netError(point handle) as c_int
+extern "xl_mongo_net_option" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(3) func _netOption(point handle, c_int level, c_int name, bytes value) as bool
+extern "xl_mongo_net_nodelay" @header("mongodb_binding_abi.h") @no_raise func _netNodelay(point handle, bool enabled) as bool
+extern "xl_mongo_net_io" @header("mongodb_binding_abi.h") @no_raise func _netIo(point handle, point parts, c_int minimum, c_int ms) as c_int
+extern "xl_mongo_socket_move" @header("mongodb_binding_abi.h") @no_raise func _socketMove(point handle, c_int read_buffer) as point
+extern "xl_mongo_net_poll" @header("mongodb_binding_abi.h") @no_raise func _netPoll(c_int count) as point
+
+// The native stream owns the entire chain. No borrowed socket escapes to xlang.
+class _SocketStreamOwner
+    point handle
+
+    create()
+        self.handle = null
+    end
+
+    destroy()
+        _netClose(self.handle)
+    end
+end
+
+export class SocketStream
+    private _SocketStreamOwner state
+
+    create(_SocketStreamOwner owner)
+        self.state = owner
+    end
+
+    private func checked() as point
+        if self.state.handle == null then throw RuntimeError "MongoDB socket stream is closed" end
+        return self.state.handle
+    end
+
+    func close()
+        point old = self.state.handle
+        self.state.handle = null
+        if not _netClose(old) then throw RuntimeError "Cannot close MongoDB socket stream" end
+    end
+
+    func flush()
+        if not _netFlush(self.checked()) then throw RuntimeError "Cannot flush MongoDB socket stream" end
+    end
+
+    func checkClosed() as bool
+        return _netClosed(self.state.handle)
+    end
+
+    func timedOut() as bool
+        return _netTimeout(self.checked())
+    end
+
+    func shouldRetry() as bool
+        return _netRetry(self.checked())
+    end
+
+    func errorCode() as int
+        return int(_netError(self.checked()))
+    end
+
+    func setNoDelay(bool enabled)
+        if not _netNodelay(self.checked(), enabled) then throw RuntimeError "Cannot set TCP_NODELAY on stream" end
+    end
+
+    func setOption(c_int level, c_int name, bytes value)
+        if value.length < 1 or value.length > 67108864 then throw ValueError "Invalid stream option length" end
+        if not _netOption(self.checked(), level, name, value) then throw RuntimeError "Cannot set stream option" end
+    end
+
+    private func transfer(point batch, int minimum, c_int ms) as int
+        int n = int(_netIo(self.checked(), batch, c_int(minimum), ms))
+        if n == -2 then throw RuntimeError "Cannot allocate socket stream descriptors" end
+        if n < 0 then throw RuntimeError "MongoDB stream I/O failed (driver errno " + string(self.errorCode()) + ")" end
+        return n
+    end
+
+    func writev(array<bytes> chunks, int timeoutMs) as int
+        self.checked()
+        c_int ms = _socketTimeout(timeoutMs)
+        if chunks.length < 1 or chunks.length > 1024 then throw ValueError "Expected 1 to 1024 parts" end
+        point batch = _partsOpen(c_int(chunks.length), true)
+        if batch == null then throw RuntimeError "Cannot allocate socket stream output" end
+        try
+            _copyParts(batch, chunks)
+            return self.transfer(batch, 0, ms)
+        finally
+            _partsClose(batch)
+        end
+    end
+
+    func readv(array<int> lengths, int minimum, int timeoutMs) as array<bytes>
+        self.checked()
+        c_int ms = _socketTimeout(timeoutMs)
+        if lengths.length < 1 or lengths.length > 1024 then throw ValueError "Expected 1 to 1024 parts" end
+        point batch = _partsOpen(c_int(lengths.length), false)
+        if batch == null then throw RuntimeError "Cannot allocate socket stream input" end
+        try
+            int total = _allocateParts(batch, lengths)
+            if minimum < 0 or minimum > total then throw ValueError "Invalid socket stream read minimum" end
+            self.transfer(batch, minimum, ms)
+            return _partValues(batch, lengths)
+        finally
+            _partsClose(batch)
+        end
+    end
+
+    // Poll observes the underlying socket, not bytes already prefetched.
+    static func poll(array<SocketStream> streams, array<int> events, int timeoutMs) as array<int>
+        point batch = _pollStart(streams.length, events.length, timeoutMs, true)
+        try
+            int i = 0
+            for item in streams
+                _pollAppend(batch, item.checked(), events[i])
+                i += 1
+            end
+            return _pollReady(batch, streams.length, timeoutMs)
+        finally
+            _pollClose(batch)
+        end
+    end
+end

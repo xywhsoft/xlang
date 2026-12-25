@@ -59,6 +59,7 @@ typedef struct {
     mongoc_iovec_t vectors[];
 } MongoParts;
 
+void mongo_parts_limit(MongoParts *batch, size_t length);
 bool mongo_initialize(void);
 void *mongo_cursor(MongoConnection *connection, mongoc_cursor_t *cursor);
 void mongo_clear(MongoConnection *connection);

@@ -23,6 +23,7 @@ static void *test_calloc(size_t n, size_t size)
 #include "mongodb_bulk.c"
 #include "mongodb_policy.c"
 #include "mongodb_socket.c"
+#include "mongodb_net_stream.c"
 #include "mongodb_stream.c"
 #include "mongodb_monitor.c"
 #include "mongodb_namespace.c"
@@ -243,6 +244,43 @@ static void BSON_CALL test_file_failed(mongoc_stream_t *stream)
     (void)stream;
     assert(file_closed == 1);
     ++file_failed;
+}
+
+static ssize_t BSON_CALL test_net_read(mongoc_stream_t *stream, mongoc_iovec_t *iov,
+                                        size_t count, size_t minimum, int32_t timeout)
+{
+    (void)stream;
+    assert(count == 2 && minimum == 3 && timeout == 10);
+    assert(iov[0].iov_len == 2 && iov[1].iov_len == 2);
+    memcpy(iov[0].iov_base, "AB", 2);
+    memcpy(iov[1].iov_base, "C", 1);
+    /* Simulate the SDK consuming part of a vector before another read. */
+    iov[0].iov_base = (char *)iov[0].iov_base + 1;
+    iov[0].iov_len--;
+    return 3;
+}
+
+static void test_net_ownership(void)
+{
+    mongoc_stream_t stream = {0};
+    stream.readv = test_net_read;
+    MongoParts *batch = xl_mongo_parts_open(2, false);
+    assert(batch && xl_mongo_parts_add(batch, 2, (xbytesview){0}));
+    assert(xl_mongo_parts_add(batch, 2, (xbytesview){0}));
+    const void *original = batch->vectors[0].iov_base;
+    assert(xl_mongo_net_io(&stream, batch, 5, 10) == -1 && !batch->submitted);
+    fail_next = 1;
+    assert(xl_mongo_net_io(&stream, batch, 3, 10) == -2 && !fail_next && !batch->submitted);
+    assert(xl_mongo_net_io(&stream, batch, 3, 10) == 3);
+    assert(batch->vectors[0].iov_base == original);
+    xbytesview first = xl_mongo_parts_view(batch, 0), last = xl_mongo_parts_view(batch, 1);
+    assert(first.Size == 2 && !memcmp(first.Data, "AB", 2));
+    assert(last.Size == 1 && *last.Data == 'C');
+    assert(xl_mongo_net_io(&stream, batch, 3, 10) == -1);
+    xl_mongo_parts_close(batch);
+    assert(!xl_mongo_socket_move(NULL, 0));
+    assert(xl_mongo_net_close(NULL));
+    puts("MongoDB stream descriptor ownership ok");
 }
 
 static void test_socket_ownership(void)
@@ -1049,6 +1087,7 @@ int mongo_test_ownership(void)
     test_cursor_ownership();
     test_session_defaults();
     test_event_lifetime();
+    test_net_ownership();
     test_socket_ownership();
     test_file_vectors();
     test_binary_writers();

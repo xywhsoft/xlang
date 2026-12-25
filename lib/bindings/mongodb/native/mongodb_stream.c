@@ -626,6 +626,15 @@ API bool xl_mongo_parts_add(void *handle, int length, xbytesview data)
     return true;
 }
 
+void mongo_parts_limit(MongoParts *batch, size_t left)
+{
+    for (int i = 0; i < batch->used; i++) {
+        mongoc_iovec_t *v = &batch->vectors[i];
+        if (v->iov_len > left) v->iov_len = left;
+        left -= v->iov_len;
+    }
+}
+
 API int xl_mongo_parts_transfer(void *file, void *handle)
 {
     MongoParts *batch = handle;
@@ -638,14 +647,7 @@ API int xl_mongo_parts_transfer(void *file, void *handle)
     /* A short Windows write can omit the partial last span from n. Do
      * not retry from this count. The caller must discard the output. */
     if (n < 0 || (size_t)n > batch->total || (batch->writing && (size_t)n != batch->total)) return -1;
-    if (!batch->writing) {
-        size_t left = (size_t)n;
-        for (int i = 0; i < batch->used; i++) {
-            mongoc_iovec_t *v = &batch->vectors[i];
-            if (v->iov_len > left) v->iov_len = left;
-            left -= v->iov_len;
-        }
-    }
+    if (!batch->writing) mongo_parts_limit(batch, (size_t)n);
     return (int)n;
 }
 

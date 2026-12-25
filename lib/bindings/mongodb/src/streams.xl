@@ -286,6 +286,40 @@ extern "xl_mongo_parts_add" @header("mongodb_binding_abi.h") @no_raise @c_bytes_
 extern "xl_mongo_parts_transfer" @header("mongodb_binding_abi.h") @no_raise func _partsTransfer(point handle, point batch) as c_int
 extern "xl_mongo_parts_view" @header("mongodb_binding_abi.h") @no_raise @c_result("bytes_view") func _partsView(point batch, c_int index) as bytes
 
+func _copyParts(point batch, array<bytes> chunks) as int
+    int total = 0
+    for chunk in chunks
+        if chunk.length > 67108864 - total then throw ValueError "Write exceeds 64 MiB" end
+        total += chunk.length
+        if not _partsAdd(batch, c_int(chunk.length), chunk) then throw RuntimeError "Cannot copy output part" end
+    end
+    return total
+end
+
+func _allocateParts(point batch, array<int> lengths) as int
+    int total = 0
+    for length in lengths
+        if length < 0 or length > 67108864 - total then throw ValueError "Invalid read length or total over 64 MiB" end
+        total += length
+        if not _partsAdd(batch, c_int(length), b"") then throw RuntimeError "Cannot allocate input part" end
+    end
+    return total
+end
+
+func _partValues(point batch, array<int> lengths) as array<bytes>
+    int index = 0
+    array<bytes> result = []
+    for length in lengths
+        if length == 0 then
+            result.append(b"")
+        else
+            result.append(_partsView(batch, c_int(index)))
+            index += 1
+        end
+    end
+    return result
+end
+
 // A single owner for a regular file. Each transfer uses a fresh vector.
 export class FileStream
     private point handle
@@ -354,12 +388,7 @@ export class FileStream
     func writev(array<bytes> chunks) as int
         point batch = self.parts(chunks.length, true)
         try
-            int total = 0
-            for chunk in chunks
-                if chunk.length > 67108864 - total then throw ValueError "Write exceeds 64 MiB" end
-                total += chunk.length
-                if not _partsAdd(batch, c_int(chunk.length), chunk) then throw RuntimeError "Cannot copy output part" end
-            end
+            int total = _copyParts(batch, chunks)
             int written = int(_partsTransfer(self.handle, batch))
             if written != total then self.fail("Incomplete MongoDB output, discard the file") end
             return written
@@ -372,24 +401,9 @@ export class FileStream
     func readv(array<int> lengths) as array<bytes>
         point batch = self.parts(lengths.length, false)
         try
-            int total = 0
-            for length in lengths
-                if length < 0 or length > 67108864 - total then throw ValueError "Invalid read length or total over 64 MiB" end
-                total += length
-                if not _partsAdd(batch, c_int(length), b"") then throw RuntimeError "Cannot allocate input part" end
-            end
+            _allocateParts(batch, lengths)
             if _partsTransfer(self.handle, batch) < 0 then self.fail("Cannot read MongoDB file stream") end
-            int index = 0
-            array<bytes> result = []
-            for length in lengths
-                if length == 0 then
-                    result.append(b"")
-                else
-                    result.append(_partsView(batch, c_int(index)))
-                    index += 1
-                end
-            end
-            return result
+            return _partValues(batch, lengths)
         finally
             _partsClose(batch)
         end

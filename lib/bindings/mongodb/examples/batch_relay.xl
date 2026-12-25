@@ -1,0 +1,33 @@
+import mongodb
+
+// Each scale record has a three-byte station code and a two-byte reading.
+// Several records can arrive in one write. The buffer keeps the next reading.
+func main(...)
+    auto listener = mongodb.Socket.tcp()
+    listener.bind("127.0.0.1", 0)
+    listener.listen(1)
+    auto ip, port = listener.localAddress()
+    auto client = mongodb.Socket.tcp()
+    client.connect("127.0.0.1", port, 5000)
+    auto sender = client.intoStream()
+    auto reader = listener.accept(5000).intoStream(256)
+    listener.close()
+    try
+        if sender.writev([b"A17", b"\x00\xfa", b"A17", b"\x01\x2c"], 5000) != 10 then
+            throw RuntimeError "Incomplete scale transmission"
+        end
+        int total = 0
+        int received = 0
+        while received < 2
+            auto fields = reader.readv([3, 2], 5, 5000)
+            if fields[0] != b"A17" then throw ValueError "Unexpected station" end
+            bytes weight = fields[1]
+            total += 256 * int(weight[0]) + int(weight[1])
+            received += 1
+        end
+        println("A17 " + string(received) + " parcels " + string(total) + " grams")
+    finally
+        reader.close()
+        sender.close()
+    end
+end

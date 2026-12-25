@@ -192,6 +192,18 @@ void *xl_mongo_file_open(const char *, bool);
 bool xl_mongo_file_close(void *, bool);
 int64_t xl_mongo_file_size(void *);
 bool xl_mongo_file_flush(void *);
+bool xl_mongo_net_close(void *handle);
+bool xl_mongo_net_flush(void *handle);
+bool xl_mongo_net_closed(void *handle);
+bool xl_mongo_net_timeout(void *handle);
+bool xl_mongo_net_retry(void *handle);
+int xl_mongo_net_error(void *handle);
+bool xl_mongo_net_option(void *handle, int level, int name, xbytesview value);
+bool xl_mongo_net_nodelay(void *handle, bool enabled);
+int xl_mongo_net_io(void *handle, void *parts, int minimum, int ms);
+void *xl_mongo_socket_move(void *handle, int read_buffer);
+void *xl_mongo_net_poll(int count);
+
 void *xl_mongo_socket_open(int domain, int type, int protocol);
 void *xl_mongo_socket_tcp(bool ipv6);
 void *xl_mongo_socket_accept(void *handle, int ms);

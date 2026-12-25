@@ -246,6 +246,10 @@ def main():
             cases.update({'test/bson_pipe.xl': 'MongoDB bounded BSON pipe ok',
                           'test/json_pipe.xl': 'MongoDB JSON pipe and errors ok',
                           'examples/receive_pipe.xl': '2 deliveries, 17 units, 2 rejected'})
+        if 'test/net_streams.xl' in metadata['coverage']['tests']:
+            cases.update({'test/net_streams.xl': 'MongoDB buffered and direct socket streams ok',
+                          'test/net_stream_errors.xl': 'MongoDB stream transfer and timeout guards ok',
+                          'examples/batch_relay.xl': 'A17 2 parcels 550 grams'})
         if 'test/sockets.xl' in metadata['coverage']['tests']:
             cases.update({'test/sockets.xl': 'MongoDB socket transfers and polling ok',
                           'test/socket_errors.xl': 'MongoDB socket deadlines and ownership ok',

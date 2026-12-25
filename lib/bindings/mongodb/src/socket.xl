@@ -30,6 +30,35 @@ func _socketTimeout(int ms) as c_int
     return c_int(ms)
 end
 
+func _pollStart(int count, int requested, int timeoutMs, bool streams) as point
+    if count < 1 or count > 65536 or requested != count then throw ValueError "Invalid socket poll arrays" end
+    if timeoutMs < 0 or timeoutMs > 2147483647 then throw ValueError "Expected a finite poll timeout" end
+    point batch = null
+    if streams then
+        batch = _netPoll(c_int(count))
+    else
+        batch = _pollOpen(c_int(count))
+    end
+    if batch == null then throw RuntimeError "Cannot allocate socket poll set or platform limit exceeded" end
+    return batch
+end
+
+func _pollAppend(point batch, point item, int mask)
+    if mask < 1 or mask > 3 then throw ValueError "Expected read or write events" end
+    if not _pollAdd(batch, item, c_int(mask)) then throw RuntimeError "Cannot add socket" end
+end
+
+func _pollReady(point batch, int count, int timeoutMs) as array<int>
+    if _pollWait(batch, c_int(timeoutMs)) < 0 then throw RuntimeError "MongoDB socket poll failed" end
+    array<int> result = []
+    int i = 0
+    while i < count
+        result.append(int(_pollEvents(batch, c_int(i))))
+        i += 1
+    end
+    return result
+end
+
 // A single owner. The driver uses monotonic deadlines, not wall-clock time.
 export class Socket
     private point handle
@@ -65,6 +94,17 @@ export class Socket
     private func checked() as point
         if self.handle == null then throw RuntimeError "MongoDB socket is closed" end
         return self.handle
+    end
+
+    // Allocate all managed state before giving the driver ownership.
+    func intoStream(int readBufferBytes=0) as SocketStream
+        if readBufferBytes < 0 or readBufferBytes > 67108864 then throw ValueError "Invalid stream buffer capacity" end
+        auto owner = _SocketStreamOwner()
+        auto result = SocketStream(owner)
+        owner.handle = _socketMove(self.checked(), c_int(readBufferBytes))
+        if owner.handle == null then throw RuntimeError "Cannot move socket into stream" end
+        self.handle = null
+        return result
     end
 
     func checkClosed() as bool
@@ -146,12 +186,7 @@ export class Socket
         point batch = _partsOpen(c_int(chunks.length), true)
         if batch == null then throw RuntimeError "Cannot allocate socket transfer" end
         try
-            int total = 0
-            for chunk in chunks
-                if chunk.length > 67108864 - total then throw ValueError "Socket write exceeds 64 MiB" end
-                total += chunk.length
-                if not _partsAdd(batch, c_int(chunk.length), chunk) then throw RuntimeError "Cannot copy output part" end
-            end
+            _copyParts(batch, chunks)
             int n = int(_socketSendv(s, batch, ms))
             if n < 0 then self.fail("sendv") end
             return n
@@ -178,27 +213,14 @@ export class Socket
 
     // One event mask per input socket. Only borrow handles during this call.
     static func poll(array<Socket> sockets, array<int> events, int timeoutMs) as array<int>
-        int count = sockets.length
-        if count < 1 or count > 65536 or events.length != count then throw ValueError "Invalid socket poll arrays" end
-        if timeoutMs < 0 or timeoutMs > 2147483647 then throw ValueError "Expected a finite poll timeout" end
-        point batch = _pollOpen(c_int(count))
-        if batch == null then throw RuntimeError "Cannot allocate socket poll set or platform limit exceeded" end
+        point batch = _pollStart(sockets.length, events.length, timeoutMs, false)
         try
             int i = 0
             for item in sockets
-                int mask = events[i]
-                if mask < 1 or mask > 3 then throw ValueError "Expected read or write events" end
-                if not _pollAdd(batch, item.checked(), c_int(mask)) then throw RuntimeError "Cannot add socket" end
+                _pollAppend(batch, item.checked(), events[i])
                 i += 1
             end
-            if _pollWait(batch, c_int(timeoutMs)) < 0 then throw RuntimeError "MongoDB socket poll failed" end
-            array<int> result = []
-            i = 0
-            while i < count
-                result.append(int(_pollEvents(batch, c_int(i))))
-                i += 1
-            end
-            return result
+            return _pollReady(batch, sockets.length, timeoutMs)
         finally
             _pollClose(batch)
         end

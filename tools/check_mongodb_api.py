@@ -219,6 +219,8 @@ def main():
                   '_Static_assert(sizeof(void *) == 8, "x64 only");']
     if 'src/socket.xl' in metadata['artifact']['xlSources']:
         assertions.append('#include "mongodb_socket.c"')
+    if 'src/socket_stream.xl' in metadata['artifact']['xlSources']:
+        assertions.append('#include "mongodb_net_stream.c"')
     vectors = 'src/vector.xl' in metadata['artifact']['xlSources']
     if vectors:
         assertions.append('#include "mongodb_vector.c"')
@@ -361,6 +363,13 @@ def main():
         if len(expected) != 17 or not expected <= names or expected != imports:
             raise ValueError(f'Unexpected socket SDK inventory: {sorted(expected ^ imports)}')
         report['socketImports'] = sorted(imports)
+    if 'src/socket_stream.xl' in sources:
+        expected = {'mongoc_stream_' + suffix for suffix in (
+            'socket_new socket_get_socket buffered_new get_base_stream readv writev flush close destroy '
+            'poll setsockopt check_closed timed_out should_retry').split()}
+        if not expected <= names & driver:
+            raise ValueError(f'Missing socket stream imports: {sorted(expected - (names & driver))}')
+        report['socketStreamImports'] = sorted(expected)
     if 'xl_mongo_file_open' in checked:
         files = {'mongoc_stream_' + suffix for suffix in (
             'file_new file_new_for_path file_get_fd get_base_stream readv writev flush close failed destroy').split()}

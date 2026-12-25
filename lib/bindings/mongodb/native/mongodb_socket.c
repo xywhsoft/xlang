@@ -41,6 +41,20 @@ API void *xl_mongo_socket_accept(void *handle, int ms)
     return NULL;
 }
 
+API void *xl_mongo_socket_move(void *handle, int read_buffer)
+{
+    MongoSocket *s = handle;
+    if (!s || read_buffer < 0 || read_buffer > (1 << 26)) return NULL;
+    mongoc_stream_t *stream = mongoc_stream_socket_new(s->socket);
+    if (!stream) return NULL;
+    /* The pinned driver constructors use bson_malloc0, which aborts on
+     * allocation failure. No fallible binding allocations after transfer. */
+    if (read_buffer) stream = mongoc_stream_buffered_new(stream, (size_t)read_buffer);
+    bson_free(s->peer);
+    free(s);
+    return stream;
+}
+
 API bool xl_mongo_socket_close(void *handle)
 {
     MongoSocket *s = handle;
@@ -174,28 +188,48 @@ API int xl_mongo_socket_recv(void *handle, void *parts, int flags, int ms)
 typedef struct {
     int count, used;
     bool submitted;
-    mongoc_socket_poll_t slots[];
+    mongoc_socket_poll_t *sockets;
+    mongoc_stream_poll_t *streams;
 } MongoPoll;
 
-API void *xl_mongo_poll_open(int count)
+static MongoPoll *mongo_poll_create(int count, bool streams)
 {
     if (count < 1 || count > 65536) return NULL;
 #ifdef _WIN32
     if (count > FD_SETSIZE) return NULL;
 #endif
-    MongoPoll *p = calloc(1, sizeof(*p) + (size_t)count * sizeof(*p->slots));
-    if (p) p->count = count;
+    size_t stride = streams ? sizeof(mongoc_stream_poll_t) : sizeof(mongoc_socket_poll_t);
+    MongoPoll *p = calloc(1, sizeof(*p) + (size_t)count * stride);
+    if (!p) return NULL;
+    p->count = count;
+    if (streams) p->streams = (mongoc_stream_poll_t *)(p + 1);
+    else p->sockets = (mongoc_socket_poll_t *)(p + 1);
     return p;
+}
+
+API void *xl_mongo_poll_open(int count)
+{
+    return mongo_poll_create(count, false);
+}
+
+API void *xl_mongo_net_poll(int count)
+{
+    return mongo_poll_create(count, true);
 }
 
 API bool xl_mongo_poll_add(void *poll_set, void *handle, int events)
 {
     MongoPoll *p = poll_set;
-    MongoSocket *s = handle;
-    if (!s || !p || p->used >= p->count || events < 1 || events > 3) return false;
-    mongoc_socket_poll_t *slot = &p->slots[p->used++];
-    slot->socket = s->socket;
-    slot->events = (events & 1 ? POLLIN : 0) | (events & 2 ? POLLOUT : 0);
+    if (!handle || !p || p->used >= p->count || events < 1 || events > 3) return false;
+    int flags = (events & 1 ? POLLIN : 0) | (events & 2 ? POLLOUT : 0);
+    int index = p->used++;
+    if (p->streams) {
+        p->streams[index].stream = handle;
+        p->streams[index].events = flags;
+    } else {
+        p->sockets[index].socket = ((MongoSocket *)handle)->socket;
+        p->sockets[index].events = flags;
+    }
     return true;
 }
 
@@ -204,14 +238,15 @@ API int xl_mongo_poll_wait(void *poll_set, int ms)
     MongoPoll *p = poll_set;
     if (!p || p->used != p->count || p->submitted || ms < 0) return -1;
     p->submitted = true;
-    return (int)mongoc_socket_poll(p->slots, (size_t)p->count, ms);
+    if (p->streams) return (int)mongoc_stream_poll(p->streams, (size_t)p->count, ms);
+    return (int)mongoc_socket_poll(p->sockets, (size_t)p->count, ms);
 }
 
 API int xl_mongo_poll_events(void *poll_set, int index)
 {
     MongoPoll *p = poll_set;
     if (!p || !p->submitted || index < 0 || index >= p->count) return -1;
-    int flags = p->slots[index].revents;
+    int flags = p->streams ? p->streams[index].revents : p->sockets[index].revents;
     return (flags & POLLIN ? 1 : 0) | (flags & POLLOUT ? 2 : 0) |
            (flags & POLLERR ? 4 : 0) | (flags & POLLHUP ? 8 : 0) | (flags & POLLNVAL ? 16 : 0);
 }
