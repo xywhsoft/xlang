@@ -1,0 +1,154 @@
+{
+  "date": "2026-12-25",
+  "platform": "win_x64",
+  "scope": "Three isolated Windows reruns. Linux overlays are queued, not passes. No release tree changes.",
+  "runtimeSha256": {
+    "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+    "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+    "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+  },
+  "packages": {
+    "mongodb": {
+      "version": "2.45.0",
+      "revision": "b097225784cd9190391f2c6009d703997bc3aca7",
+      "root": "E:/xlang-ext15-20261221/continuation25/mg245b/mongodb",
+      "manifestSha256": "8d9cf3b830d20d1f8e8355a9a4dd29992eb44c24b895eb413013286acc54fb11",
+      "treeSha256": "7d074673176e46ded465b4b7ca6a9bc8a8446c124db1c3ea903e29eebc6b76b8",
+      "nativeSha256": {
+        "libbson2.dll": "2ce13a82887f31ed23bd6e936adec2b5b0152cb0d7aa1b346eb2064084ae7525",
+        "libmongoc2.dll": "ef02d0a95b06a814e0782cd46b6c65fe318ae7a8372055aecdd4b83dee4a488a",
+        "xlang_mongodb.dll": "e74727423ec5d3bc0588fb47822308a9310139732e147faa9fb630541a575cce"
+      },
+      "staticJitAot": 167,
+      "exampleCount": 47,
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/mg245b-main.json": "d10abf78c7fa10edc66020be097ac8a6de3b19cc598b1f3b2580fef400ce50f1",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/mg245b-api.json": "767fb50d7ed9aec2befdba6b1c66455526892d26da5cd77d5ccc8ef6a11dcf8c",
+        "E:/xlang-ext15-20261221/continuation25/mg245b-frozen.json": "1eb0b758255b4f3f66baa61a75fc86e584b4fe40a6097bab57d806a0793eb063",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/mg244b-api.json": "64b1514e9233640f0507777e3627ba4d4de24551035d15c711f35f7218d365ea",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/catalog.json": "7275487d01b3d59ababe8fb20d2937c8b443b4f95693f3849aebee368c64913a",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/ownership-net.c": "c7ebc488a4cbfe4d67fa24f511ec7f5eb397de55f0f548cf72a3055af5e2a7c9",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/ownership-net.exe": "d090d01458c2222021fdf424d8a97c41e77485c94749217d926838effd09ca41"
+      },
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/mg245b.gz",
+        "sha256": "ca75ec9d02f709ba0b0ddb74e66a5af67b10ccad7537b8b8d70a6c97540b6e6e"
+      },
+      "driver": "2.5.10",
+      "signatures": 554,
+      "standaloneSignatures": 352,
+      "streamImports": [
+        "mongoc_stream_buffered_new",
+        "mongoc_stream_check_closed",
+        "mongoc_stream_close",
+        "mongoc_stream_destroy",
+        "mongoc_stream_flush",
+        "mongoc_stream_get_base_stream",
+        "mongoc_stream_poll",
+        "mongoc_stream_readv",
+        "mongoc_stream_setsockopt",
+        "mongoc_stream_should_retry",
+        "mongoc_stream_socket_get_socket",
+        "mongoc_stream_socket_new",
+        "mongoc_stream_timed_out",
+        "mongoc_stream_writev"
+      ],
+      "newlyObserved": [
+        "mongoc_stream_buffered_new",
+        "mongoc_stream_check_closed",
+        "mongoc_stream_poll",
+        "mongoc_stream_setsockopt",
+        "mongoc_stream_should_retry",
+        "mongoc_stream_socket_get_socket",
+        "mongoc_stream_socket_new",
+        "mongoc_stream_timed_out"
+      ],
+      "catalogNames": 1121,
+      "notLinkedNames": 293,
+      "vectorInlineCalls": 32,
+      "pendingAfterVectorCalls": 261,
+      "sample": "examples/batch_relay.xl",
+      "supplemental": [
+        "Fresh loopback MongoDB service. Direct and buffered socket streams. Explicit transfer, polling, timeout and alias tests.",
+        "Windows C fixture advanced the descriptor and injected allocation failure. Seven transferred executables ran again with just candidate native files on PATH."
+      ],
+      "limits": "Plaintext loopback only. The pinned driver can abort when its allocator fails. Poll reports the underlying socket, excluding prefetched bytes. Catalog status measures imports, not behavioral equivalence."
+    },
+    "jieba": {
+      "version": "2.18.0",
+      "revision": "bba4d9fc2b72955800d64c3610dd7814e939dfdb",
+      "root": "E:/xlang-ext15-20261221/continuation25/jb218b/jieba",
+      "manifestSha256": "0be155a1cfa8557cf50e5af61619aad6a929abff070db9ab7442b74a406fcff8",
+      "treeSha256": "0a2e92ebf8b8fa11d59726a7c8a4f6517b546e25d97e8f35631f6d52bc5d2a18",
+      "nativeSha256": {
+        "xlang_jieba.dll": "5105030617174f7bded588afd716c74ab99b06f171d2ae82501b0668eb77dab1"
+      },
+      "staticJitAot": 50,
+      "exampleCount": 17,
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/jb218b-main.json": "3b4ba87cbb7589e5b48cccd1ee13e523d528a04324f2f6d9a98f9084a696e30a",
+        "E:/xlang-ext15-20261221/continuation25/jb218b-api.json": "eee9ea0844008cc225620891ffd39ea3805c5b53812673ef071907f4f65e668c",
+        "E:/xlang-ext15-20261221/continuation25/jb218b-frozen.json": "02c7fea1cc4ca5d44a5a6ca6a94595c422f72d39b4fcec41102a6445acee38ad",
+        "E:/xlang-ext15-20261221/continuation25/jieba218/v2-dictionary.run.log": "b3e3eadef4567afbe4b2d09e4c66cd689d48f3930ee603d5ca7bad50eab63536",
+        "E:/xlang-ext15-20261221/continuation25/jieba218/v2-segments.run.log": "0ef84eaa83800ccbf39ca8dfe33ecfc1e47976405a947346d0fd1cbb18cdfe8c",
+        "E:/xlang-ext15-20261221/continuation25/jieba218/v2-trie.run.log": "9a116c5ecab3c585392398b062a26962d83ba98829ade7e5265d76e34ceff3f2",
+        "E:/xlang-ext15-20261221/continuation25/jieba218/cppjieba-5.6.7.tar.gz": "08322f7c2a06a88e52eb0fdbc286ec86a85abae5b2a33b1e1430dba50b71960e",
+        "E:/xlang-ext15-20261221/continuation25/jieba218/dictionary_atomic_test.cpp": "789903545e18815f6e0b64564b00f0eef84be2c6c70dc88aa9012f0e42b02906"
+      },
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/jb218b.gz",
+        "sha256": "a5f3273954b43a4f989bb08d34dfadebfdaca932143bf850cbde1bdcbab7d9ef"
+      },
+      "cppjieba": "5.6.7",
+      "limonp": "1.0.2",
+      "cppjiebaHeaders": "61d34ad67b62abc213252386d86e93307233166b33aec7a30ee676612e5cb454",
+      "limonpHeaders": "3491f343766b69586e1b6d826a68e086cea5a826bdd83af4662117e6dee747d0",
+      "contracts": 161,
+      "constants": 17,
+      "imports": 174,
+      "sample": "examples/unit_labels.xl",
+      "supplemental": [
+        "Pre-fix fault injection published a failed insert. Rebuilt from the original archive. Swept 242 edit failures with retries, index and live-block checks through the C ABI.",
+        "Exercised 29 user-file read failures and vector growth, self-reference, constructor and copy rollback. Reran the segmenter and trie probes."
+      ],
+      "limits": "Single-word commit only. Completed rows of a multi-row import persist. Previously published values remain stored until dictionary close."
+    },
+    "sciter": {
+      "version": "2.37.0",
+      "revision": "a0b5b1459506bcd516cc60c172703df41579a4a5",
+      "root": "E:/xlang-ext15-20261221/continuation25/sc238b/sciter",
+      "manifestSha256": "81dfc8edc1981ad2572811044a61f8a5b2d7be91f1efb607eebea44cf514675a",
+      "treeSha256": "83a93b1e724fe45378be7fbecee69ba7c77596df170e6717425c94ae8c6fa6d7",
+      "nativeSha256": {
+        "xlang_sciter.dll": "aa969bbf03acb22b88e2d9a6b0cf098423631451a47e04331d7f1f2b7c81a8b5"
+      },
+      "staticJitAot": 111,
+      "exampleCount": 37,
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/sc238b-main.json": "de379c92dce14f04a67d284864485ebff8cad0582c4f82fba826287972dc1482",
+        "E:/xlang-ext15-20261221/continuation25/sc238b-api.json": "1922dc55ec7f7302bbcfafd109e615fa2fccc5c8d29a00be3dbdabbd77305c73",
+        "E:/xlang-ext15-20261221/continuation25/sc238b-frozen.json": "4fb91c608cf8977bf41e3273cb0438cd0220df336b886be6d47a7153a8e4fd0f",
+        "E:/xlang-ext15-20261221/continuation25/sc238b-standard-bitmap.log": "50c5fa95ad077f09410a48eba60c036942ed76a0b70dbee6c15a72f1e96690ef"
+      },
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/sc238b.gz",
+        "sha256": "783373a8627ef78dd671141ab9640cc4435a8db02fe6a220c57d5b83e762b05b"
+      },
+      "bridge": {
+        "compatibility": {
+          "xl_sciter_run": "xl_sciter_run_checked"
+        },
+        "exports": 286,
+        "headerFunctions": 286,
+        "runtimeSha256": "aa969bbf03acb22b88e2d9a6b0cf098423631451a47e04331d7f1f2b7c81a8b5",
+        "xlangFunctions": 285
+      },
+      "sample": "examples/packing_strip.xl",
+      "supplemental": [
+        "Real ABI 10 CPU bitmap. Checked green and alpha for every pixel in 96 by 72, independent views, resize and snapshots surviving close. A native run checked all four channels at 48 by 24 (BGRA).",
+        "Native host rejected wrong-thread work. Simulated refused resize and destroy, then retried. The packing example counted 120 colored pixels in a 160-pixel row."
+      ],
+      "limits": "Bitmap target only. ABI 9 is rejected. No DirectX, OpenGL or EGL coverage implied. The SDK table inventory uses prior measurements with matching headers."
+    }
+  }
+}

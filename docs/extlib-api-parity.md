@@ -23,6 +23,16 @@
 
 解压出的 15 个库逐文件核对，405 个范例的两轮静态检查和 239 个离线范例的 JIT、独立 AOT 与打包前一致。包内 1916 个文件全部比对通过，422 个本地文件链接有效。从解压目录重建得到相同 ZIP，SHA-256 为 `f504e8a46ba123458f8f2ce7ff914e1327ad713fb9e9e652baa3f7238ad58727`。[第 104 轮历史归档](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261225-104.json)仍保留。
 
+### Windows x64 套接字流、词典回滚与无窗口位图
+
+[三个候选包的验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-streams-dictionary-bitmap-20261225.json)包含源码版本、候选包哈希、原生专项记录和待验的 Linux 输入。328 个 Windows 用例均通过静态检查、JIT 和独立 AOT，其中 101 个是范例。
+
+| 候选包 | 实测 | 仍需区分的行为 |
+| --- | --- | --- |
+| MongoDB 2.45.0 | 167 个用例。用本地服务回归，用回环套接字测试所有权转交、预读、向量收发和超时。[批次中转](../lib/bindings/mongodb/examples/batch_relay.xl)统计两个包裹的总重量。 | 本轮只测明文流。轮询观察底层套接字，预读区已有的数据可能不触发可读事件。1121 个名称中，293 个未见直接链接，其中 32 个有内联调用路径，剩余 261 个仍待分类。 |
+| Jieba 2.18.0 | 50 个用例。用 C 接口逐次注入 242 个单词写入故障和 29 个用户文件读取故障。[包装标签](../lib/bindings/jieba/examples/unit_labels.xl)演示替换、撤销和保留旧词条。 | 单个词写入失败会回滚。批量导入已完成的行继续生效。 |
+| Sciter 2.37.0 | 111 个用例。标准引擎通过 `SciterProcX` 使用位图目标，实测像素顺序为 BGRA。[装箱进度条](../lib/bindings/sciter/examples/packing_strip.xl)检查 160 像素中填充的 120 像素。 | 经典引擎拒绝创建位图。尚未验证 OpenGL、DirectX 或 EGL 目标。标准主表可用指针中有 169/174 个名称被引用，经典为 165/177，引用数量不等同于行为覆盖率。 |
+
 ### Windows x64 接口复核
 
 [第 104 轮接口记录](../dev/release-materials/provenance/extlib-api-parity-windows-interfaces-20261225-104.json)复核了以下六个包。每项工具都在合并目录重新执行，输出与对应包单独检查时的文件逐字节一致。各行采用各自的上游口径，不能相加得出功能覆盖率。
