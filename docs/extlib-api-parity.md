@@ -15,11 +15,13 @@
 
 ### Windows x64 本地范例包
 
-[压缩包验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261225-104.json)和[运行说明](../examples/extlibs/README.md)对应第 104 轮。文件保存在本机 `E:/xlang-ext15-20261221/xlang-ext15-win-x64-20261225-104.zip`。压缩包保留 15 个候选包的源码、声明、原生库、资源和许可说明，未包含编译器，未改动安装目录。解压后从根目录的 `README.md` 进入 403 个包内范例和 1 个跨库范例。
+[第 106 轮压缩包验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261225-106.json)和[运行说明](../examples/extlibs/README.md)对应本机 `E:/xlang-ext15-20261221/xlang-ext15-win-x64-20261225-106.zip`。压缩包保留 15 个候选包的源码、声明、原生库、资源和许可说明，未包含编译器，未改动安装目录。解压后从根目录的 `README.md` 进入 405 个包内范例和 2 个跨库范例。
 
-[拣货单](../examples/extlibs/pick_list.xl)用 YAML、LevelDB 和 PDFio 处理一张四行订单。验收工具链和仓库的本地运行时均通过静态检查、JIT 和独立 AOT。四份 PDF 的文字、页数和两倍分辨率渲染结果一致，合计可拣 13 件，缺货 3 件。该范例单独计数。
+- [拣货单](../examples/extlibs/pick_list.xl)用 YAML、LevelDB 和 PDFio 处理四行订单。四份 PDF 的文字、页数和两倍分辨率渲染结果一致，合计可拣 13 件，缺货 3 件。
+- [工单检索](../examples/extlibs/ticket_search.xl)用 MongoDB 的 BSON 接口保存工单，用 Jieba 和 RocksDB 建立倒排索引。两组中文查询和一个空结果查询均核对通过。重复词只命中一次。
+- 两个跨库范例在验收工具链和仓库本地运行时均通过静态检查、JIT 和独立 AOT。它们单独计数。
 
-解压出的扩展库目录重新执行了 403 项静态检查和 238 项离线 JIT、独立 AOT 测试，输入和结果与第 104 轮一致。随后加入跨库范例并核对 15 个完整文件树。最终包的 1909 个文件逐一比对，419 个本地文件链接全部有效。用解压后的库重新构建得到相同的 ZIP，SHA-256 为 `74ea6c6338c9e6aa642c69d959c3ae2c7c0d9cd6a44dfa3ed1d1e6bf94c2f03b`。
+解压出的 15 个库逐文件核对，405 个范例的两轮静态检查和 239 个离线范例的 JIT、独立 AOT 与打包前一致。包内 1916 个文件全部比对通过，422 个本地文件链接有效。从解压目录重建得到相同 ZIP，SHA-256 为 `f504e8a46ba123458f8f2ce7ff914e1327ad713fb9e9e652baa3f7238ad58727`。[第 104 轮历史归档](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261225-104.json)仍保留。
 
 ### Windows x64 接口复核
 
