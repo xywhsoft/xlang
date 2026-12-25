@@ -1,0 +1,165 @@
+{
+  "date": "2026-12-25",
+  "platform": "win_x64",
+  "revision": "cf7bf76d7",
+  "package": "glad",
+  "version": "2.13.0",
+  "candidate": "E:/xlang-ext15-20261221/continuation25/gl213b/glad",
+  "nativeSha256": {
+    "glfw3.dll": "534ab15c88593f5846f819a6cf9b32b3592477bf40ca207188efe08a90c5b270",
+    "xlang_glad.dll": "460eba8d326bda19b3eea3d69ebfc29dc864bf5774998a642332ba405f65c07b"
+  },
+  "manifestSha256": "938a6368313d96628f60f853c9f86a794caf41a3774188beb13d1355f48ad9a9",
+  "runtimeSha256": {
+    "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+    "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+    "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+  },
+  "sdk": "GLAD 2.0.8 MX gl:compatibility=4.6 with 619 extensions",
+  "treeSha256": "d533d17c9c98977303eed43b310272da69957ff87ea73872f81da121db25ac86",
+  "staticJitAot": [
+    "examples/atlas_preview.xl",
+    "examples/compute.xl",
+    "examples/context.xl",
+    "examples/debug_events.xl",
+    "examples/debug_log.xl",
+    "examples/driver_features.xl",
+    "examples/frame_budget.xl",
+    "examples/label_preview.xl",
+    "examples/pick_grid.xl",
+    "examples/program_reload.xl",
+    "examples/rack_signal.xl",
+    "examples/renderer_plan.xl",
+    "examples/shelf_map.xl",
+    "examples/texture_budget.xl",
+    "examples/texture_quality.xl",
+    "examples/triangle.xl",
+    "test/buffers.xl",
+    "test/catalog.xl",
+    "test/command_inventory.xl",
+    "test/compatibility.xl",
+    "test/core4.xl",
+    "test/debug_lifetime.xl",
+    "test/debug_queue.xl",
+    "test/extensions.xl",
+    "test/integration.xl",
+    "test/lifetime.xl",
+    "test/memory.xl",
+    "test/owner_thread.xl",
+    "test/program_build.xl",
+    "test/program_errors.xl",
+    "test/read_back.xl",
+    "test/read_back_errors.xl",
+    "test/residency.xl",
+    "test/resolver.xl",
+    "test/retire.xl",
+    "test/texture_limits.xl",
+    "test/texture_read.xl",
+    "test/upload_errors.xl",
+    "test/upload_rgba.xl"
+  ],
+  "examples": 16,
+  "extensionCount": 619,
+  "typedProbe": {
+    "commands": 2975,
+    "argument_slots": 9821,
+    "constants": 5636,
+    "version_fields": 19,
+    "api": "gl:compatibility=4.6",
+    "loaders": [
+      "GLADloadfunc",
+      "GLADuserptrloadfunc"
+    ],
+    "fixture": "typed test entry points, no real driver",
+    "tested_versions": [
+      "3.3",
+      "4.0",
+      "4.1",
+      "4.2",
+      "4.3",
+      "4.4",
+      "4.5",
+      "4.6"
+    ],
+    "check": true,
+    "jit": true,
+    "standalone_aot": true
+  },
+  "inventory": {
+    "commands": 2975,
+    "optional": 1908,
+    "multiple_providers": 564,
+    "rows_sha256": "683ad36502dcb02e1fb57be4bc22f70e5af44a787a4ee4464fc83fb6d8f8673b",
+    "core_reference_sha256": "2fca8059da2bcfd85212603196d2d102ad064bd2a31b3d9f50105408b25d031b",
+    "gl_c_sha256": "a377e6f28ba0dd5ffaa994572322875e7c432453367adc9d377daf9007dd8bb9",
+    "check": true,
+    "jit": true,
+    "standalone_aot": true,
+    "inputs": {
+      "xlang.package.json": "938a6368313d96628f60f853c9f86a794caf41a3774188beb13d1355f48ad9a9",
+      "src/core.xl": "8600711dd51ec6f33c62eaeed6bc79a4a7b689083b6be5a3758f128cbba00c73",
+      "src/glad.xl": "2377ef5703f82737a4d7cc19df68131b009faeabea69f3f87d61a70b9e0ef89f",
+      "src/memory.xl": "a770b7ae31001618be9702b530b7f7d9579d40e7ebb4a7bca1dbf6c55d75d820",
+      "native/glfw3.dll": "534ab15c88593f5846f819a6cf9b32b3592477bf40ca207188efe08a90c5b270",
+      "native/xlang_glad.dll": "460eba8d326bda19b3eea3d69ebfc29dc864bf5774998a642332ba405f65c07b"
+    }
+  },
+  "coreOnly": {
+    "version": "2.3.7",
+    "profile": "gl:core=4.6 without extensions",
+    "verification": {
+      "checked": {
+        "test/debug_queue": [
+          "check",
+          "run",
+          "build",
+          "aot"
+        ],
+        "examples/frame_budget": [
+          "check",
+          "run",
+          "build",
+          "aot"
+        ]
+      },
+      "exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+      "manifest": "678e1129bef9a0b18e04af4ae7155e096cd4c51c60865ac4b30a274ed1cb6b9b",
+      "native": "77f0519042692276930b3445d6c1c4f7cc4d985fcdcc3ef51ace6be4e88ed2e6"
+    }
+  },
+  "reference": "https://registry.khronos.org/OpenGL/extensions/ARB/ARB_debug_output.txt",
+  "supplemental": [
+    "Compiled and executed native/debug_queue_test.c with the full compatibility header and the smaller core header.",
+    "The full header enables a simulated ARB-only callback table. The fixture checks missing query and insert paths, callback ownership, lengths including NUL, truncation, sync state restoration and stale messages. It disallows access to the core-only debug output switch."
+  ],
+  "reproduction": [
+    "Stage the matching GLFW and GLAD SDK with tools/stage_service_extlib.py glad and --glad-core-reference for the compatibility profile.",
+    "Run tools/check_native_extlib.py glad, tools/check_glad_inventory.py and tools/check_glad_api.py. Compile native/debug_queue_test.c separately with each generated header."
+  ],
+  "limits": [
+    "The live OpenGL example reads two diagnostics for a fixed frame trace. The ARB-only path uses a controlled dispatch table. No ARB-only hardware was tested.",
+    "The typed ABI probe checks calls to test functions, not behavior of every command on a real driver. No new Linux qualification."
+  ],
+  "inputsSha256": {
+    "E:/xlang-ext15-20261221/continuation25/gl213b-main.json": "20e8ad673c53513ac59afd80dcad8ec7e8aed7949e995821f9cfc9c6a9041322",
+    "E:/xlang-ext15-20261221/continuation25/gl213b-api.json": "79c04d97fe3d2e99f3feaef8b1757fd4e727c2f1879fafa0a7d45ad60457e888",
+    "E:/xlang-ext15-20261221/continuation25/gl213b-inventory.json": "5dce0b2496c092db82d351a5264eb40a30f9ac403bc8aa196b4b1502211fb359",
+    "E:/xlang-ext15-20261221/continuation25/gl4.6/gl213core.json": "b6a99fda8102de5e5ff0c4e026d69221e1c0e496c10ab4ff8f062f2a77d8da9c",
+    "E:/xlang-ext15-20261221/continuation25/gl213c-frozen.json": "ebf448a4a932532ac63b76540bbebb182cb832eebbe5ed549fae4c1209706417",
+    "lib/bindings/glad/native/debug_queue_test.c": "db7ea8ed7d670c765d5cdcb74c7a7cf01a89ee58c372fb0e977d44d2646a16da",
+    "lib/bindings/glad/src/glad.xl": "06acde95873f0151e65836c528d2ba419f5b54a61d845926e8f9e64b41e053f8",
+    "lib/bindings/glad/native/glad_debug.inc": "b37596137155c595738f5ee5d310e7b165d826ff7925638467c4f868a053ea6f",
+    "lib/bindings/glad/include/glad_binding_abi.h": "4d4e9274af04c19f2ab896c6c538755277696bfea638a891e292100d14f1c4b6",
+    "lib/bindings/glad/test/debug_queue.xl": "bcf564e7cf923a8d2a48fe6614e9ac8373ca34ed989c2c6acc7f8cf311ce6a7a",
+    "lib/bindings/glad/examples/frame_budget.xl": "4017af43fb58e8cb99fefbebc603f71751acf0f57975b07617dd0a62268b11f2",
+    "E:/xlang-ext15-20261221/continuation25/gl213/arb-final.exe": "498709584f5692ff606a64a51d6931b61e3e982c6b6198d249081e8b5e4bc6b5",
+    "E:/xlang-ext15-20261221/continuation25/gl213/core46.exe": "40481715326d706d21eeecaa39811e0ced1b29143dcdd430d62dc698d8e58020",
+    "E:/xlang-ext15-20261221/continuation25/gl213/win.py": "bfe50e3dbc87c9c8aa752f5723dd9f693400405609b785d1f589453f5053ee01",
+    "E:/xlang-ext15-20261221/continuation25/gl4.6/win213core.py": "979163fab76dd8311922f79a9e611580c4434244ddff72237aa4d294099125c0",
+    "tools/check_glad_api.py": "b3094be0f00f5015d75a16f138152f1fb99270d93271edd8ba057b8656e35399",
+    "tools/check_glad_inventory.py": "5de531840a185cdbd9ce6516075d42c26a53fe40d5b16238a6f5897193a77c99",
+    "tools/generate_glad_binding.py": "948e9ec0605513d98843243d76a519522fad55465764f777a421cd46e7bc663a",
+    "tools/stage_service_extlib.py": "b9d8cb7b814226b51195b0df82c4b95a0208761a5dd228bf49460ce217eecdab",
+    "tools/check_native_extlib.py": "c5d48fc23a71e7defcd9252f8452a06c69dcd72e2b2e543051b9198c1a62e1b3"
+  }
+}

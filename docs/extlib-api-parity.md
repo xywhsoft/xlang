@@ -36,6 +36,7 @@
 
 ### Windows 范例记录
 
+[第一百零六轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-106.json)覆盖 405 个范例和 1189 条逐包记录。GLAD 2.13.0 的 39 项重新执行，其余 14 个包与第 105 轮逐文件一致。405 个范例全部通过两轮静态检查，其中 14 个库的 239 个离线范例通过 JIT 和独立 AOT。逐包执行 397 个范例，另有 7 个使用模拟设备，1 个只检查无设备时的退出提示。跨库范例单独统计。
 [第一百零五轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-105.json)覆盖 404 个范例和 1188 条逐包记录。MongoDB 2.44.0 的 164 项、独立 WebView 2.15.0 的 33 项重新执行，其余 13 个包与第 104 轮逐文件一致。404 个范例全部通过两轮静态检查，其中 14 个库的 239 个离线范例通过 JIT 和独立 AOT。逐包执行 396 个范例，另有 7 个使用模拟设备，1 个只检查无设备时的退出提示。第 104 轮归档包保持原样。
 [第一百零四轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-104.json)覆盖 403 个范例和 1185 条逐包记录。Sciter 2.36.0 的 108 项重新执行，其余 14 个包的完整文件树与第 103 轮一致。新增电子秤显示范例，验证挂接和解除 Windows 子窗口。403 个范例均通过两轮静态检查，其中 14 个库的 238 个离线范例在合并目录通过 JIT 和独立 AOT。逐包执行 395 个范例，另有 7 个只在模拟设备上运行，1 个只验证无设备时的退出提示。
 [第一百零三轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-103.json)覆盖 402 个范例和 1183 条逐包记录。PDFio 2.18.0 的 49 项重新执行，其余 14 个包的完整文件树与第 102 轮一致。新增座位预订变化范例，两张图引用同一个调色板。402 个范例均通过两轮静态检查，其中 14 个库的 238 个离线范例在合并目录通过 JIT 和独立 AOT。逐包执行 394 个范例，另有 7 个只在模拟设备上运行，1 个只验证无设备时的退出提示。
@@ -684,6 +685,14 @@ Linux [原生测试](../lib/bindings/mongodb/native/ownership_test.c) 在 ASan�
 接口检查中的占位调用只参与编译和链接。两个平台另有 7 个实际行为用例通过静态检查、JIT 和独立 AOT。
 仍需逐项验证 C++ 公开面与绑定差异、持久回调、内存分配失败、原生借用生命周期和真实图形后端。
 本轮没有替换 `release/` 中的基础包。
+
+## GLAD 2.13.0 旧驱动调试回调与帧耗时诊断
+
+[Windows 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-glad-debug-20261225.json)核对 39 个用例，包括 16 个范例。
+[帧耗时诊断](../lib/bindings/glad/examples/frame_budget.xl)向 OpenGL 4.3 调试队列写入第 2 帧和第 4 帧超时的消息，再核对事件编号和内容。
+无扩展的 4.6 核心配置也通过该范例和队列测试。仅有 [ARB_debug_output](https://registry.khronos.org/OpenGL/extensions/ARB/ARB_debug_output.txt) 的路径用原生模拟函数表核对，没有在仅支持 ARB 的硬件上验证。
+全扩展兼容配置通过 2975 个命令、9821 个参数位置和 5636 个常量的调用约定测试。
+这项测试调用替代函数。实际图形操作以逐例测试为准。Linux 2.13.0 尚未验收。
 
 ## GLAD 2.11.0 上传带行填充的 RGBA 纹理
 
