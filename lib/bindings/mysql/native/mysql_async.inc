@@ -18,7 +18,8 @@ typedef enum {
     /* Keep the opcodes for existing AOT clients unchanged. */
     ASYNC_RESET_CONNECTION = 24, ASYNC_STATISTICS = 25,
     ASYNC_SEND = 26, ASYNC_READ_REPLY = 27,
-    ASYNC_MULTI_STATEMENTS = 28, ASYNC_LIST_FIELDS = 29, ASYNC_QUERY_TEXT = 30
+    ASYNC_MULTI_STATEMENTS = 28, ASYNC_LIST_FIELDS = 29, ASYNC_QUERY_TEXT = 30,
+    ASYNC_CHANGE_USER = 31
 } MysqlAsyncOp;
 
 typedef struct {
@@ -92,6 +93,10 @@ static int async_call(MysqlAsync *a, int events)
                       : mysql_real_connect_start(&a->connected, c, a->host, a->user, a->password,
                             *a->database ? a->database : NULL, a->port, *a->path ? a->path : NULL,
                             CLIENT_MULTI_RESULTS | CLIENT_PS_MULTI_RESULTS);
+    case ASYNC_CHANGE_USER:
+        return events ? mysql_change_user_cont(&a->flag, c, events)
+                      : mysql_change_user_start(&a->flag, c, a->user, a->password,
+                            *a->database ? a->database : NULL);
     case ASYNC_CHARSET:
         return events ? mysql_set_character_set_cont(&a->rc, c, events)
                       : mysql_set_character_set_start(&a->rc, c, a->input ? a->input : "utf8mb4");
@@ -290,6 +295,33 @@ API void *xl_mysql_async_open(const char *host, unsigned int port, const char *u
                               const char *db, const char *path, unsigned int timeout)
 {
     return xl_mysql_async_open_attributes(host, port, user, password, db, path, timeout, NULL);
+}
+
+API int xl_mysql_async_change_user(void *handle, const char *user, const char *password, const char *database)
+{
+    MysqlAsync *a = handle;
+    if (!a || !a->ready || a->op != ASYNC_IDLE || a->events || a->awaiting_reply ||
+        a->result || a->more || a->statement) return -1;
+    int status = session_change_status(a->client);
+    if (status) return status;
+
+    if (!user) user = "";
+    if (!password) password = "";
+    if (!database) database = "";
+    /* These pointers can be used again by the driver after a socket wait.
+     * Copy all three before starting, including an empty database name. */
+    a->user = async_copy(user, strlen(user));
+    a->password = async_copy(password, strlen(password));
+    a->database = async_copy(database, strlen(database));
+    if (!a->user || !a->password || !a->database) {
+        async_release_args(a);
+        return -4;
+    }
+    memset(&a->status, 0, sizeof(a->status));
+    a->flag = a->rc = a->prepared_result = 0;
+    a->op = ASYNC_CHANGE_USER;
+    async_drive(a, 0);
+    return 0;
 }
 
 API int xl_mysql_async_start(void *handle, int command, const char *text, size_t length, int enabled)

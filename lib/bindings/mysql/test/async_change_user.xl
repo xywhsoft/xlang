@@ -1,0 +1,91 @@
+import mysql
+
+func connectDb() as mysql.AsyncConnection
+    return mysql.connectStart(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func finish(mysql.AsyncConnection db)
+    while db.pending()
+        assert db.pollSocket() >= 0 and db.timeoutMs() >= -1
+        int events = db.pollEvents(250)
+        if events != 0 then db.resume(events) end
+    end
+    if db.errorCode() != 0 then throw RuntimeError db.errorMessage() end
+end
+
+func runSql(mysql.AsyncConnection db, string sql) as mysql.Result
+    db.query(sql)
+    finish(db)
+    return db.takeResult()
+end
+
+func expectBusy(mysql.AsyncConnection db)
+    bool blocked = false
+    try
+        db.changeUser(env.get("XLANG_MYSQL_USER") ?? "", env.get("XLANG_MYSQL_PASSWORD") ?? "", "mysql")
+    catch RuntimeError err
+        blocked = true
+    end
+    assert blocked
+end
+
+func main(...)
+    string account = env.get("XLANG_MYSQL_USER") ?? ""
+    string secret = env.get("XLANG_MYSQL_PASSWORD") ?? ""
+    auto db = connectDb()
+    try
+        finish(db)
+        auto before = runSql(db, "SELECT CONNECTION_ID(), @xl_lane:=9")
+        assert before.ok()
+        db.prepareNamed("bins", "SELECT 1")
+        finish(db)
+        expectBusy(db)
+        db.closeStatement()
+        finish(db)
+        db.sendQuery("SELECT 2")
+        finish(db)
+        expectBusy(db)
+        db.readQueryResult()
+        finish(db)
+        expectBusy(db)
+        assert db.takeResult().ok()
+        assert runSql(db, "START TRANSACTION").ok()
+        expectBusy(db)
+        db.rollback()
+        finish(db)
+        db.autocommit(false)
+        finish(db)
+        expectBusy(db)
+        db.autocommit(true)
+        finish(db)
+
+        bool invalid = false
+        try
+            db.changeUser(account, secret + "\0tail", "mysql")
+        catch ValueError err
+            invalid = true
+        end
+        assert invalid
+        db.changeUser(account, secret, "mysql")
+        if db.pending() then expectBusy(db) end
+        finish(db)
+        auto clean = runSql(db, "SELECT CONNECTION_ID(), @xl_lane, DATABASE()")
+        assert clean.ok() and (clean.cell(0, 0) ?? b"") == (before.cell(0, 0) ?? b"-")
+        assert clean.cell(0, 1) == null and (clean.cell(0, 2) ?? b"") == b"mysql"
+        db.changeUser(account, secret)
+        finish(db)
+        auto noDb = runSql(db, "SELECT DATABASE()")
+        assert noDb.ok() and noDb.cell(0, 0) == null
+        db.changeUser(account, secret, "xl_absent_schema_for_change_user")
+        while db.pending()
+            db.wait()
+        end
+        assert db.errorCode() != 0 and db.sqlState() != "00000"
+    finally
+        db.close()
+    end
+    expectBusy(db)
+    println("MySQL async user switch and pending guards ok")
+end

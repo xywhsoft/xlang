@@ -2,6 +2,16 @@
 
 使用 [MariaDB Connector/C](https://mariadb.com/docs/connectors/mariadb-connector-c) 连接 MySQL。连接默认使用 `utf8mb4`。一个连接同一时刻只允许一个调用。首次打开连接时，绑定会串行初始化 Connector/C。
 
+## 同一连接交给下一位操作员
+
+[收银台交接](examples/counter_handoff.xl)先放入 9 件商品并保存小票号，在同一连接上重新登录，再建立同名临时表。下一位操作员只能看到新放入的 2 件和 3 件。预期输出为 `Next operator 5 items`。
+
+- 在专用测试实例上运行。默认用当前账号重新登录。要验证两个不同账号之间的交接，请同时提供 `XLANG_MYSQL_NEXT_USER` 和 `XLANG_MYSQL_NEXT_PASSWORD`。两者都需要在测试库 `mysql` 中建立临时表的权限。范例通过 `CURRENT_USER()` 比较服务端身份，不打印账号和凭据。
+- `Connection.changeUser(user, password, database="")` 成功返回 `true`，会话变量和临时表随旧会话清除。省略数据库时不选择默认库。切换后按需重新设置字符集和其他会话选项。
+- `AsyncConnection.changeUser(...)` 启动异步切换，等待方式与异步查询相同。桥接层复制参数并保留到操作结束或关闭，不产生可领取的查询结果。等待结束后检查 `errorCode()`。
+- 参数含 NUL 时抛出 `ValueError`。请先提交或回滚事务、开启自动提交、取完所有结果并关闭行流和预处理语句。状态不允许时抛出 `RuntimeError`，不会向服务端发送切换请求。
+- 同步返回 `false` 或异步出现服务端错误时，先读取 `errorCode()`、`sqlState()` 和 `errorMessage()`，然后关闭连接。不要假设仍属于原账号，也不要把失败的连接交给下一位操作员。
+
 ## 读取离线文本行的字段长度
 
 [拣货单](examples/pick_ticket.xl)从已保存的四列文本行中依次取出库位、数量、

@@ -1,0 +1,44 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+// Hand a shared checkout terminal to the next operator on the same connection.
+func main(...)
+    string? nextAccount = env.get("XLANG_MYSQL_NEXT_USER")
+    string? nextSecret = env.get("XLANG_MYSQL_NEXT_PASSWORD")
+    if (nextAccount == null) != (nextSecret == null) then
+        throw ValueError "Supply both credentials for the next operator"
+    end
+    string account = nextAccount ?? (env.get("XLANG_MYSQL_USER") ?? "")
+    string secret = nextSecret ?? (env.get("XLANG_MYSQL_PASSWORD") ?? "")
+    auto db = connectDb()
+    try
+        auto terminal = db.threadId()
+        auto first = db.query("SELECT CURRENT_USER()")
+        assert first.ok() and first.cell(0, 0) != null
+        assert db.query("SET @last_receipt=487").ok()
+        assert db.query("CREATE TEMPORARY TABLE xl_basket(qty INT)").ok()
+        assert db.query("INSERT INTO xl_basket VALUES(9)").ok()
+
+        if not db.changeUser(account, secret, "mysql") then
+            throw RuntimeError "Cannot start the next checkout session"
+        end
+        assert db.threadId() == terminal
+        auto receipt = db.query("SELECT @last_receipt, CURRENT_USER()")
+        assert receipt.ok() and receipt.cell(0, 0) == null and receipt.cell(0, 1) != null
+        if nextAccount != null then
+            assert (receipt.cell(0, 1) ?? b"") != (first.cell(0, 0) ?? b"")
+        end
+        assert db.query("CREATE TEMPORARY TABLE xl_basket(qty INT)").ok()
+        assert db.query("INSERT INTO xl_basket VALUES(2),(3)").ok()
+        auto basket = db.query("SELECT SUM(qty) FROM xl_basket")
+        assert basket.ok() and (basket.cell(0, 0) ?? b"") == b"5"
+        println("Next operator 5 items")
+    finally
+        db.close()
+    end
+end

@@ -137,6 +137,50 @@ static void test_reconnect(void *db)
     puts("MySQL explicit reconnect option restoration ok");
 }
 
+static void test_change_user(void *db)
+{
+    size_t baseline = live;
+    const char *user = getenv("XLANG_MYSQL_USER");
+    const char *password = setting("XLANG_MYSQL_PASSWORD", "");
+    assert(user);
+    void *stmt = xl_mysql_prepare(db, "SELECT 1", 8);
+    assert(stmt && xl_mysql_statement_ready(stmt));
+    assert(xl_mysql_change_user(db, user, password, "mysql") == -1);
+    assert(xl_mysql_statement_ready(stmt));
+    xl_mysql_statement_close(stmt);
+    assert(!xl_mysql_change_user(db, user, password, "mysql"));
+    assert(live == baseline);
+
+    MysqlAsync *a = open_async();
+    wait_async(a);
+    size_t connected = live;
+    unsigned long original = mysql_thread_id(a->client);
+    for (unsigned int n = 1; n <= 3; ++n) {
+        fail_after = n;
+        assert(xl_mysql_async_change_user(a, user, password, "mysql") == -4);
+        assert(!fail_after && live == connected && !a->user && !a->password && !a->database);
+        assert(a->op == ASYNC_IDLE && !a->events && a->ready);
+    }
+
+    char database[] = "mysql";
+    assert(!xl_mysql_async_change_user(a, user, password, database));
+    if (a->events) {
+        assert(a->user != user && a->password != password && a->database != database);
+        memset(database, 'x', 5);
+        assert(!strcmp(a->database, "mysql"));
+        assert(xl_mysql_async_change_user(a, user, password, "mysql") == -1);
+    }
+    wait_async(a);
+    assert(live == connected && !a->user && !a->password && !a->database);
+    assert(mysql_thread_id(a->client) == original);
+    assert(a->client->db && !strcmp(a->client->db, "mysql"));
+    assert(!xl_mysql_async_change_user(a, user, password, NULL));
+    /* Release the handle while the connector can still own a suspended stack. */
+    xl_mysql_async_destroy(a);
+    assert(live == baseline);
+    puts("MySQL session switch argument rollback and close ok");
+}
+
 static void test_reset_and_statistics(void *db)
 {
     size_t baseline = live;
@@ -976,6 +1020,7 @@ int main(int argc, char **argv)
     assert(argc == 1 || bulk_only);
     test_metrics(db);
     test_reconnect(db);
+    test_change_user(db);
     test_reset_and_statistics(db);
     test_direct(db);
     test_async_catalog();

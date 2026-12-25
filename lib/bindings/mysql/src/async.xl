@@ -1,3 +1,4 @@
+extern "xl_mysql_async_change_user" @header("mysql_binding_abi.h") @no_raise @c_cstr(1) @c_cstr(2) @c_cstr(3) func _asyncChangeUser(point connection, string user, string password, string database) as c_int
 extern "xl_mysql_async_supports_batch" @no_raise func _asyncSupportsBatch(point connection) as c_int
 extern "xl_mysql_async_add_batch" @no_raise func _asyncAddBatch(point connection, c_int skip) as c_int
 extern "xl_mysql_async_statement_name" @header("mysql_binding_abi.h") @no_raise @c_result("cstring") func _asyncStatementName(point connection) as string?
@@ -390,6 +391,14 @@ export class AsyncConnection
         _checkTime(hour, minute, second, micros, 838)
         _bound(_bindTime(self.statement(), self.position(index), c_uint(hour), c_uint(minute), c_uint(second),
             c_uint(micros), c_int(int(negative))))
+    end
+
+    // Arguments are owned by the operation until it finishes or is cancelled.
+    func changeUser(string user, string password, string database="")
+        _text(user)
+        _text(password)
+        _text(database)
+        _checkChangeUser(int(_asyncChangeUser(self.checked(), user, password, database)))
     end
 
     func resetConnection()

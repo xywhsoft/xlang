@@ -744,6 +744,10 @@ def main():
             cases.update({'test/reconnect.xl': 'MySQL explicit reconnect and new session ok',
                           'test/reconnect_busy.xl': 'MySQL reconnect transaction and result guards ok',
                           'examples/shift_change.xl': 'New shift 8 cartons'})
+        if 'test/change_user.xl' in metadata['coverage']['tests']:
+            cases.update({'test/change_user.xl': 'MySQL user switch and session guards ok',
+                          'test/async_change_user.xl': 'MySQL async user switch and pending guards ok',
+                          'examples/counter_handoff.xl': 'Next operator 5 items'})
         if 'test/reset_connection.xl' in metadata['coverage']['tests']:
             cases.update({'test/reset_connection.xl': 'MySQL reset and statistics ok',
                           'test/async_reset_connection.xl': 'MySQL async reset and statistics ok',
@@ -807,6 +811,8 @@ def main():
             selected.extend(('test/async_pending.xl', 'test/async_pending_close.xl', 'examples/async_warehouse.xl'))
         if 'test/async_cancel.xl' in cases:
             selected.extend(('test/async_cancel.xl', 'examples/stock_preview.xl'))
+        if 'test/change_user.xl' in cases:
+            selected.extend(('test/change_user.xl', 'test/async_change_user.xl', 'examples/counter_handoff.xl'))
         if 'test/reconnect.xl' in cases:
             selected.extend(('test/reconnect.xl', 'test/reconnect_busy.xl', 'examples/shift_change.xl'))
         if 'test/query_text.xl' in cases:

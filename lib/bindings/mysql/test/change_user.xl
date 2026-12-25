@@ -1,0 +1,70 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func expectBusy(mysql.Connection db)
+    bool blocked = false
+    try
+        db.changeUser(env.get("XLANG_MYSQL_USER") ?? "", env.get("XLANG_MYSQL_PASSWORD") ?? "", "mysql")
+    catch RuntimeError err
+        blocked = true
+    end
+    assert blocked
+end
+
+func main(...)
+    string account = env.get("XLANG_MYSQL_USER") ?? ""
+    string secret = env.get("XLANG_MYSQL_PASSWORD") ?? ""
+    auto db = connectDb()
+    try
+        auto original = db.threadId()
+        assert db.query("SET @xl_lane=27").ok()
+        auto stmt = db.prepare("SELECT 1")
+        expectBusy(db)
+        assert stmt.execute().ok()
+        stmt.close()
+        auto stream = db.rows("SELECT 1 UNION ALL SELECT 2")
+        expectBusy(db)
+        assert stream.read() != null
+        stream.close()
+        auto sent = db.sendQuery("SELECT 3")
+        expectBusy(db)
+        assert sent.readResult().ok()
+
+        assert db.query("START TRANSACTION").ok()
+        expectBusy(db)
+        expectBusy(db)
+        assert db.rollback()
+        assert db.autocommit(false)
+        expectBusy(db)
+        assert db.autocommit(true)
+
+        bool invalid = false
+        try
+            db.changeUser(account, secret, "mysql\0truncated")
+        catch ValueError err
+            invalid = true
+        end
+        assert invalid
+        auto before = db.query("SELECT @xl_lane")
+        assert before.ok() and (before.cell(0, 0) ?? b"") == b"27"
+
+        assert db.changeUser(account, secret, "mysql")
+        assert db.threadId() == original
+        auto clean = db.query("SELECT @xl_lane, DATABASE()")
+        assert clean.ok() and clean.cell(0, 0) == null and (clean.cell(0, 1) ?? b"") == b"mysql"
+        assert db.changeUser(account, secret)
+        auto noDb = db.query("SELECT DATABASE()")
+        assert noDb.ok() and noDb.cell(0, 0) == null
+        assert not db.changeUser(account, secret, "xl_absent_schema_for_change_user")
+        assert db.errorCode() != 0 and db.sqlState() != "00000"
+    finally
+        db.close()
+    end
+    expectBusy(db)
+    println("MySQL user switch and session guards ok")
+end

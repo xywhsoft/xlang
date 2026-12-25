@@ -176,18 +176,35 @@ API int xl_mysql_ready(void *handle)
     return connection && connection->connected;
 }
 
-API int xl_mysql_reconnect(void *handle)
+/* Both operations replace server session state. Reject even a second
+ * attempt before the driver can clear its transaction flags. */
+static int session_change_status(MYSQL *client)
 {
-    MysqlConnection *connection = handle;
-    if (!connection || !connection->connected || connection->active || connection->statements) return -1;
-    MYSQL *client = connection->client;
-    /* The pinned driver clears IN_TRANS when it refuses a reconnect.
-     * Check first so that even repeated attempts preserve transaction state. */
     unsigned int status = 0;
     if (!client || !client->extension ||
         mariadb_get_infov(client, MARIADB_CONNECTION_SERVER_STATUS, &status)) return -3;
     if ((status & (SERVER_STATUS_IN_TRANS | SERVER_STATUS_IN_TRANS_READONLY)) ||
         !(status & SERVER_STATUS_AUTOCOMMIT)) return -2;
+    return 0;
+}
+
+API int xl_mysql_change_user(void *handle, const char *user, const char *password, const char *database)
+{
+    MysqlConnection *connection = handle;
+    /* The connector invalidates statements even when authentication fails. */
+    if (!connection || !connection->connected || connection->active || connection->statements) return -1;
+    int status = session_change_status(connection->client);
+    if (status) return status;
+    return mysql_change_user(connection->client, user, password, database && *database ? database : NULL) ? 1 : 0;
+}
+
+API int xl_mysql_reconnect(void *handle)
+{
+    MysqlConnection *connection = handle;
+    if (!connection || !connection->connected || connection->active || connection->statements) return -1;
+    MYSQL *client = connection->client;
+    int status = session_change_status(client);
+    if (status) return status;
 
     /* This option also controls automatic retries. Enable it only while
      * replacing the session and restore it on both driver return paths. */
