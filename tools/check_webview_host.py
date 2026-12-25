@@ -101,6 +101,9 @@ def main():
         execute([*flags, *slot_flags, '-isystem', cli.parent / 'include', '-isystem', headers,
              '-I', binding.parent, view / 'test/slot_lifetime.c', vendor, '-o', slots], env, work)
         slot_output = execute([slots], {**env, search: str(work)}, work)
+        reentry = 'test_script_reentry(' in (view / 'test/slot_lifetime.c').read_text(encoding='utf8')
+        if reentry and 'WebView nested script installation guards ok' not in slot_output.splitlines():
+            raise RuntimeError('Missing WebView nested script installation coverage')
         if retry and 'WebView failed close, dispatch drain and retry ok' not in slot_output.splitlines():
             raise RuntimeError('Missing WebView failed close and retry coverage')
         if threads in before:
@@ -134,6 +137,8 @@ def main():
                          if p.is_relative_to(source)}}
     if threads in before:
         report['simulatedOwnerThreads'] = 2
+    if reentry:
+        report['simulatedScriptReentry'] = True
     if retry:
         report['replyPairs'] = 6
         report['balancedReplyOwners'] = True

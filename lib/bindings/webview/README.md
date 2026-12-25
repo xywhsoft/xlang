@@ -114,6 +114,16 @@ WebView 0.12.0 的 `resolve` 把浏览器对象捕获到异步回调中。为避
 托管接口按同版本的 `onReply` 协议编码参数，交给可撤销的投递队列，在 GUI 线程调用
 `webview_eval`。原生兼容入口 `xl_webview_return` 仍直通 SDK，调用方须确保回复执行前浏览器一直有效。
 
+## 安装脚本时的嵌套消息
+
+WebView2 添加文档脚本时可能处理其他窗口的消息。若回调在此期间尝试关闭正在
+安装脚本的窗口，或再次对它调用 `initStatus`、`bindStatus`、`unbindStatus`，
+会得到 `WEBVIEW_ERROR_INVALID_STATE`。可通过 `dispatch` 等待安装结束后重试。
+其他窗口可以更新各自的脚本。普通页面请求仍可在回调中更换绑定。
+
+`test/slot_lifetime.c` 使用可控的嵌套回调验证初始化、注册、解除失败及重试，
+并检查注册引用的保留和释放。真实引擎运行无法保证嵌套消息的到达时刻。
+
 ## 请求中更换绑定
 
 运行 `examples/shift_handover.xl` 可查看交班流程。页面第一次调用 `shift()` 取得批次和件数，

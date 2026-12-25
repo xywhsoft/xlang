@@ -179,6 +179,33 @@ static _Thread_local unsigned script_depth;
 static _Thread_local struct slot *pending_head, *pending_tail;
 static void finish_script(void);
 
+// Direct requests and native callbacks can still run during a script call.
+// Keep a per-thread stack so another view may update its own scripts safely.
+static _Thread_local struct invocation *installations;
+
+static bool installing(webview_t w)
+{
+    for (struct invocation *scope = installations; scope; scope = scope->previous)
+        if (scope->window == w) return true;
+    return false;
+}
+
+static bool enter_script(struct invocation *scope, webview_t w)
+{
+    if (installing(w)) return false;
+    scope->previous = installations;
+    scope->window = w;
+    installations = scope;
+    ++script_depth;
+    return true;
+}
+
+static void leave_script(void)
+{
+    installations = installations->previous;
+    finish_script();
+}
+
 static struct slot *cancel_pending(webview_t window)
 {
     struct slot *retired = NULL;
@@ -224,7 +251,7 @@ static void restore_slots(struct slot **detached)
 
 XL_EXPORT int xl_webview_destroy(void *w)
 {
-    if ((w && active_loop == w) || in_callback(w)) return WEBVIEW_ERROR_INVALID_STATE;
+    if ((w && active_loop == w) || in_callback(w) || installing(w)) return WEBVIEW_ERROR_INVALID_STATE;
 
     // A native dispatch already queued by the engine only holds a serial
     // token. Detach slots before destroy can drain that queue.
@@ -241,7 +268,7 @@ XL_EXPORT int xl_webview_collect(void);
 
 XL_EXPORT int xl_webview_run(void *w)
 {
-    if (active_loop || invocations) return WEBVIEW_ERROR_INVALID_STATE;
+    if (active_loop || invocations || installations) return WEBVIEW_ERROR_INVALID_STATE;
     active_loop = w;
     int status = webview_run(w);
     active_loop = NULL;
@@ -262,9 +289,10 @@ XL_EXPORT int xl_webview_html(void *w, const char *html) { return webview_set_ht
 XL_EXPORT int xl_webview_url(void *w, const char *url) { return webview_navigate(w, url); }
 XL_EXPORT int xl_webview_init(void *w, const char *js)
 {
-    ++script_depth;
+    struct invocation scope;
+    if (!enter_script(&scope, w)) return WEBVIEW_ERROR_INVALID_STATE;
     int status = webview_init(w, js);
-    finish_script();
+    leave_script();
     return status;
 }
 XL_EXPORT int xl_webview_eval(void *w, const char *js) { return webview_eval(w, js); }
@@ -325,19 +353,22 @@ static int bind_handler(void *w, const char *name, xl_webview_handler handler, v
                         const xl_webview_callback_owner *owner, uintptr_t *registered)
 {
     if (!name || !handler) return WEBVIEW_ERROR_INVALID_ARGUMENT;
+    struct invocation scope;
+    if (!enter_script(&scope, w)) return WEBVIEW_ERROR_INVALID_STATE;
     struct slot *slot = make_slot(w, name, user, owner);
-    if (!slot) return WEBVIEW_ERROR_UNSPECIFIED;
-    slot->handler = handler;
-    uintptr_t serial = publish(slot);
-    if (!serial) {
-        release_slot(slot);
-        return WEBVIEW_ERROR_UNSPECIFIED;
+    int status = WEBVIEW_ERROR_UNSPECIFIED;
+    if (slot) {
+        slot->handler = handler;
+        uintptr_t serial = publish(slot);
+        if (serial) {
+            status = webview_bind(w, name, on_request, (void *)serial);
+            if (status != WEBVIEW_ERROR_OK) release_slot(take_slot(serial));
+            else if (registered) *registered = serial;
+        } else {
+            release_slot(slot);
+        }
     }
-    ++script_depth;
-    int status = webview_bind(w, name, on_request, (void *)serial);
-    finish_script();
-    if (status != WEBVIEW_ERROR_OK) release_slot(take_slot(serial));
-    else if (registered) *registered = serial;
+    leave_script();
     return status;
 }
 
@@ -349,17 +380,19 @@ XL_EXPORT int xl_webview_bind(void *w, const char *name, xl_webview_handler hand
 
 static int remove_script(void *w, const char *name)
 {
-    ++script_depth;
+    struct invocation scope;
+    if (!enter_script(&scope, w)) return WEBVIEW_ERROR_INVALID_STATE;
     int status = webview_unbind(w, name);
-    finish_script();
+    // Reposted actions must not see or retire the previous registration.
+    struct slot *retired = status == WEBVIEW_ERROR_OK ? retire_slots(w, name) : NULL;
+    leave_script();
+    release_slots(retired);
     return status;
 }
 
 XL_EXPORT int xl_webview_unbind(void *w, const char *name)
 {
-    int status = remove_script(w, name);
-    if (status == WEBVIEW_ERROR_OK) release_slots(retire_slots(w, name));
-    return status;
+    return remove_script(w, name);
 }
 
 static int stop_on_gui_thread(void *window);
@@ -536,7 +569,7 @@ static int call_synchronous(void *request, void *context)
 XL_EXPORT int xl_webview_run_binding(void *w, const char *name, xl_webview_handler handler, void *user)
 {
     if (!handler) return WEBVIEW_ERROR_INVALID_ARGUMENT;
-    if (active_loop || invocations) return WEBVIEW_ERROR_INVALID_STATE;
+    if (active_loop || invocations || installations) return WEBVIEW_ERROR_INVALID_STATE;
     struct synchronous_binding binding = {handler, user};
     uintptr_t serial = 0;
     int status = bind_handler(w, name, call_synchronous, &binding, &borrowed_owner, &serial);
@@ -677,7 +710,7 @@ XL_EXPORT int xl_webview_session_close(void *opaque, int repeated_ok)
     if (!s || !session_owner(s)) return WEBVIEW_ERROR_INVALID_STATE;
     lock_slots();
     webview_t w = s->window;
-    if (!w || s->users || active_loop == w || in_callback(w)) {
+    if (!w || s->users || active_loop == w || in_callback(w) || installing(w)) {
         unlock_slots();
         return !w && repeated_ok ? WEBVIEW_ERROR_OK : WEBVIEW_ERROR_INVALID_STATE;
     }
@@ -706,7 +739,7 @@ static void defer_session(struct webview_session *s)
 // more windows. Failed destroys remain owned and can be retried later.
 XL_EXPORT int xl_webview_collect(void)
 {
-    if (!gui_owner || collecting || invocations) return 0;
+    if (!gui_owner || collecting || invocations || installations) return 0;
     collecting = true;
     struct webview_session *ready = NULL;
     lock_slots();

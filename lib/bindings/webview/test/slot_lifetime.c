@@ -16,6 +16,7 @@ static void *allocate(size_t n, size_t size)
 
 #define calloc allocate
 #define webview_get_window test_get_window
+#define webview_init test_init
 #define webview_bind test_bind
 #define webview_unbind test_unbind
 #define webview_dispatch test_dispatch
@@ -67,10 +68,23 @@ static void *reposts[2];
 static unsigned repost_count;
 static int track_reposts;
 
+static struct webview_session *script_session;
+static unsigned nested_checks;
+static char sibling_view;
+static void during_install(webview_t w);
+
+webview_error_t test_init(webview_t w, const char *js)
+{
+    assert(js && (w == &instance || w == &sibling_view));
+    if (w == &instance) during_install(w);
+    return WEBVIEW_ERROR_OK;
+}
+
 webview_error_t test_bind(webview_t w, const char *name,
                           void (*fn)(const char *, const char *, void *), void *token)
 {
     assert(w == &instance && strcmp(name, "host") == 0);
+    during_install(w);
     request_callback = fn;
     request_token = token;
     if (close_while_binding) native_closed = 1;
@@ -96,6 +110,7 @@ webview_error_t test_dispatch(webview_t w, void (*fn)(webview_t, void *), void *
 webview_error_t test_unbind(webview_t w, const char *name)
 {
     assert(w == &instance && strcmp(name, "host") == 0);
+    during_install(w);
     return unbind_status;
 }
 
@@ -345,6 +360,50 @@ static int retained_handler(void *request, void *user)
     assert(!strcmp(xl_webview_id(request), "id"));
     assert(!slots && holds == drops + 1);
     return action(user);
+}
+
+// Model a direct call from a sibling's request while WebView2 waits for a
+// script update. A queued dispatch would be deferred by script_depth.
+static void during_install(webview_t w)
+{
+    if (!script_session) return;
+    struct webview_session *s = script_session;
+    script_session = NULL;
+    struct invocation scope = {invocations, &sibling_view};
+    invocations = &scope;
+    xl_webview_callback_owner owner = {.Hold = hold, .Drop = drop};
+    unsigned before = holds;
+    assert(xl_webview_session_close(s, 0) == WEBVIEW_ERROR_INVALID_STATE);
+    assert(xl_webview_destroy(w) == WEBVIEW_ERROR_INVALID_STATE);
+    assert(xl_webview_init(w, "recursive") == WEBVIEW_ERROR_INVALID_STATE);
+    assert(xl_webview_bind(w, "host", handler, w, &owner) == WEBVIEW_ERROR_INVALID_STATE);
+    assert(xl_webview_unbind(w, "host") == WEBVIEW_ERROR_INVALID_STATE);
+    assert(holds == before && xl_webview_session_window(s) == w);
+    assert(!xl_webview_init(&sibling_view, "independent"));
+    assert(xl_webview_init(w, "still busy") == WEBVIEW_ERROR_INVALID_STATE);
+    invocations = scope.previous;
+    script_session = s;
+    ++nested_checks;
+}
+
+static void test_script_reentry(void)
+{
+    struct webview_session *s = session_allocate();
+    assert(s);
+    s->window = &instance;
+    script_session = s;
+    xl_webview_callback_owner owner = {.Hold = hold, .Drop = drop};
+    assert(!xl_webview_init(s->window, "first"));
+    assert(!xl_webview_bind(s->window, "host", handler, s->window, &owner));
+    unbind_status = WEBVIEW_ERROR_UNSPECIFIED;
+    assert(xl_webview_unbind(s->window, "host") == unbind_status);
+    assert(slots && holds == drops + 1);
+    unbind_status = WEBVIEW_ERROR_OK;
+    assert(!xl_webview_unbind(s->window, "host"));
+    assert(!slots && holds == drops && !script_depth && nested_checks == 4);
+    script_session = NULL;
+    assert(!xl_webview_session_close(s, 0));
+    xl_webview_session_drop(s);
 }
 
 static void test_reentrant_owner(void)
@@ -620,6 +679,8 @@ int main(void)
     test_failed_close();
     test_deferred_actions();
     puts("WebView failed close, dispatch drain and retry ok");
+    test_script_reentry();
+    puts("WebView nested script installation guards ok");
     test_replies();
     return 0;
 }
