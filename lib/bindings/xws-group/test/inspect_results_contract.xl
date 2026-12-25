@@ -1,0 +1,114 @@
+import "xws-group" as groups
+import "xws" as ws
+from "../examples/loopback_members.xl" import LoopbackMember, withMembers
+
+class Visits
+    int count = 0
+    groups.ResultView? previous = null
+end
+
+func expectExpired(groups.ResultView? prior)
+    if prior == null then throw RuntimeError "missing result" end
+    bool expired = false
+    try
+        auto old = prior.state
+    catch Error
+        expired = true
+    end
+    assert expired
+end
+
+func exercise(LoopbackMember first, LoopbackMember second)
+    auto group = groups.Group.open()
+    try
+        auto visits = Visits()
+        groups.VisitResult check = func(c_size index, groups.ResultView item) as bool
+            if visits.count > 0 then expectExpired(visits.previous) end
+            if visits.count % 2 == 0 then
+                assert item.state == groups.XWS_GROUP_OP_RESOLVED and item.error == null
+            else
+                assert item.state == groups.XWS_GROUP_OP_REJECTED and item.error != null
+            end
+            visits.previous = item
+            assert index == c_size(visits.count % 2)
+            visits.count += 1
+            return true
+        end
+        auto empty = group.textAsync("empty")
+        try
+            assert empty.visitResults(check) == c_size(0)
+            assert visits.count == 0
+        finally
+            empty.close()
+        end
+
+        group.add(first.connection)
+        group.add(second.connection)
+        // 不等待底层操作。两次遍历之间，槽位从等待中变成已取消。
+        auto pending = group.waitAsync(ws.XWS_CONN_WAIT_CLOSE)
+        try
+            assert pending.visitResults(func(c_size index, groups.ResultView item) as bool
+                assert item.state == groups.XWS_GROUP_OP_PENDING
+                return true
+            end) == c_size(2)
+            assert pending.cancel() == c_size(2)
+            assert pending.waitFor(5000) == ws.XWAIT_OK
+            assert pending.visitResults(func(c_size index, groups.ResultView item) as bool
+                assert item.state == groups.XWS_GROUP_OP_CANCELLED
+                return true
+            end) == c_size(2)
+        finally
+            pending.close()
+        end
+
+        auto operation = group.textAsync("hello")
+        try
+            assert operation.waitFor(5000) == ws.XWAIT_OK
+            assert group.clear() == c_size(2)
+            auto stopped = operation.visitResults(func(c_size index, groups.ResultView item) as bool
+                assert index == c_size(0) and item.state == groups.XWS_GROUP_OP_RESOLVED
+                return false
+            end)
+            assert stopped == c_size(1)
+            auto interrupted = Visits()
+            bool caught = false
+            try
+                auto ignored = operation.visitResults(func(c_size index, groups.ResultView item) as bool
+                    interrupted.count += 1
+                    interrupted.previous = item
+                    throw RuntimeError "stop at first result"
+                end)
+            catch RuntimeError
+                caught = true
+            end
+            assert caught and interrupted.count == 1
+            expectExpired(interrupted.previous)
+
+            assert operation.visitResults(check) == c_size(2)
+            assert visits.count == 2
+            expectExpired(visits.previous)
+            assert operation.visitResults(check) == c_size(2)
+            assert visits.count == 4
+            expectExpired(visits.previous)
+            assert first.receiveFrame(WsOpcode.text) == b"hello"
+            operation.close()
+            bool closed = false
+            try
+                auto ignored = operation.visitResults(check)
+            catch Error
+                closed = true
+            end
+            assert closed and visits.count == 4
+        finally
+            operation.close()
+        end
+    finally
+        group.close()
+    end
+end
+
+func main(...) as int
+    withMembers(exercise, c_size(2))
+    println("xws-group result order, interruption, reuse and expiry passed")
+    return 0
+end

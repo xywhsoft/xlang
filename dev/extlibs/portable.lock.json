@@ -920,7 +920,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "4ce0aa5744d89078c86a45fd55db67b197cf84a237aa78c40ae57a32a8c47959",
+      "sha256": "799eceecf98ee82780f52d37cc537202fc9c4c1dd4a83ee50b3cb72d03c9303b",
       "version": "1.0.0"
     },
     "xws-client": {
@@ -955,7 +955,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "714a207db028d58d3f2d4b73982d73b644a60b46fbf313c89b8bd6d06e8e78c4",
+      "sha256": "555def5ec259ec87a2985494a316578020d6fb6d7548f36d813d35dcefb72a91",
       "version": "1.0.0"
     },
     "xws-server": {

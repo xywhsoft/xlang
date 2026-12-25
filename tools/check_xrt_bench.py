@@ -48,9 +48,9 @@ CASES = {
     "xssh": Case("wire", ("read", "buffer")),
     "xtp": Case("workload", ("table", "decode"), dependencies=("xws", "xrudp")),
     "xwork": Case("workload", ("snapshot-row", "snapshot-value"), dependencies=(*HTTP, "xllm", "xllm-session")),
-    "xws": Case("close_workload", ("snapshot", "visit"), "payload_reference", (*HTTP, "xws-client")),
+    "xws": Case("close_workload", ("snapshot", "visit", "reuse"), "payload_reference", (*HTTP, "xws-client")),
     "xws-client": Case("writer_workload", ("writer",), "writer_reference", WS[:-1]),
-    "xws-group": Case("result_workload", ("callback", "status"), dependencies=WS),
+    "xws-group": Case("result_workload", ("callback", "status", "reuse", "batch"), dependencies=WS),
     "xws-server": Case("route_workload", ("empty", "dispatch"), dependencies=("xhttp", "xhttp-server", "xws")),
 }
 

@@ -16,11 +16,17 @@ func check(ws.CloseView info) as bool
     return (info.flags & ws.XWS_CONN_CLOSE_CLEAN) != c_uint(0) and info.transport == ws.XNET_RESULT_OK and info.remoteCode == ws.XWS_CLOSE_NORMAL
 end
 
-func sample(ws.Connection connection, bool native, bool visit, int n)
+typedef CheckClose = func(ws.CloseView) as bool
+
+func sample(ws.Connection connection, bool native, bool visit, bool reuse, CheckClose bound, int n)
     auto before = heap()
     c_double start = now()
     if native then
         assert checkC(connection, n)
+    elseif reuse then
+        for i in range(n)
+            assert connection.withCloseInfo(bound)
+        end
     elseif visit then
         for i in range(n)
             assert connection.withCloseInfo(check)
@@ -37,7 +43,7 @@ func sample(ws.Connection connection, bool native, bool visit, int n)
     println(n, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
 end
 
-func exchange(http.HttpClient client, TcpListener listener, bool native, bool visit, int n)
+func exchange(http.HttpClient client, TcpListener listener, bool native, bool visit, bool reuse, int n)
     string url = "ws://127.0.0.1:" + string(listener.localAddress().port) + "/close"
     auto pending = websocket.Client.connectAsync(client, url, websocket.Client.defaults(), "close.v1")
     try
@@ -63,8 +69,9 @@ func exchange(http.HttpClient client, TcpListener listener, bool native, bool vi
                 finally
                     done.close()
                 end
-                sample(connection, native, visit, 1)
-                sample(connection, native, visit, n)
+                CheckClose bound = check
+                sample(connection, native, visit, reuse, bound, 1)
+                sample(connection, native, visit, reuse, bound, n)
             finally
                 if connection.state != ws.XWS_CONN_CLOSED then connection.abort() end
                 connection.close()
@@ -80,7 +87,7 @@ end
 func main(...) as int
     auto args = os.args()
     assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
-    assert args[3] == "snapshot" or args[3] == "visit"
+    assert args[3] == "snapshot" or args[3] == "visit" or args[3] == "reuse"
     auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
     engine.start()
     try
@@ -88,7 +95,7 @@ func main(...) as int
         try
             auto httpClient = http.HttpClient.open(engine)
             try
-                exchange(httpClient, listener, args[1] == "c", args[3] == "visit", int(args[2]))
+                exchange(httpClient, listener, args[1] == "c", args[3] == "visit", args[3] == "reuse", int(args[2]))
             finally
                 httpClient.close()
             end

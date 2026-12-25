@@ -18,6 +18,24 @@
 
 `GroupSnapshot.withMember` 在同步回调期间借出连接，`retainMember` 显式取得独立的 `xws.Connection` 原生引用。`GroupOperation.withResult` 借出指定槽位的状态、连接和原生错误。结果及其派生视图在回调结束时失效。`itemFuture` 对同步拒绝返回 `null`，`future` 返回批量完成 Future。`waitForCancel` 支持用标准库 `CancellationToken` 停止等待，`cancel` 向未结束的成员请求取消。
 
+## 遍历广播结果
+
+[逐项统计](examples/inspect_results.xl)用同一个回调检查两次广播。一个成员拒收长消息时输出 `1 1`，改发短消息后输出 `2 0`。下例只查到第一项拒收就停止。
+
+```xl
+auto visited = operation.visitResults(func(c_size index, groups.ResultView result) as bool
+    if result.state == groups.XWS_GROUP_OP_REJECTED then
+        println("rejected", index)
+        return false
+    end
+    return true
+end)
+```
+
+`visitResults` 按操作提交时的成员顺序同步访问，从下标 0 开始。返回值为实际访问个数，包含返回 `false` 的那一项。空组返回 0。回调抛错会中止遍历并向调用者传播异常。
+
+每项记录的是读取该槽位时的状态。遍历不会等待所有成员完成，可能读到 `XWS_GROUP_OP_PENDING`。需要最终结果时请先调用 `waitFor` 并检查返回值。结果、连接及错误视图仅在当前回调内有效。进入下一个回调时，上一个视图已失效。若要多次遍历，可在循环外保存 `groups.VisitResult`，每次传入同一个回调。
+
 ## 共享同一份字节
 
 [共享广播](examples/broadcast_immutable.xl)向两个独立回环对端发送同一份不可变数据，提交后立即改变调用方变量，两个对端仍收到原文。预期输出 `2 shared`。
@@ -50,3 +68,5 @@ python tools/check_xws_group_bench.py --xl /path/to/sdk/xl --linkage static --ou
 在仓库根目录执行。换用 `--linkage dynamic` 时指定新的输出目录。两种场景都向两个本地对端发送同一条消息并检查逐项结果，分别测量回调和按值读取。接收端逐帧核对发生在计时区间外。
 
 追加 `--workload result --warm 256` 可单独测量读取两个已完成的结果。发送、等待和两个对端接收都在计时与分配统计之前完成。
+
+读取对照保留四种用法。`callback` 逐项传入函数名，`reuse` 复用一个 `InspectResult`，`status` 只读状态值，`batch` 用一次 `visitResults` 访问两项。预先绑定的回调在计时前创建，四组均核对两个成员的状态和错误标记。

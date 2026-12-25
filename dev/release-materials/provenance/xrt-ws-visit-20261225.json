@@ -1,0 +1,460 @@
+{
+  "scope": "Windows x64 XWS and XWS-Group. Four-mode loopback matrix uses staged source and pre-existing native providers with the updated inline header. Rebuilt kit separately checked for ABI, examples, shared consumer, both linkage costs and language server. Prebound callbacks created before sampling.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {
+    "lib/bindings/xws/bench/close_workload.xl": "e9c9c6cdc7631d383bf4a4a0c1d337353bd78c2641664d2044b5495b60892125",
+    "lib/bindings/xws-group/bench/result_workload.xl": "ab7f6e0a6da81ebb65ef72767b27a5de597ffbcc285cb985f107cd402453c809",
+    "tools/check_xws_payload_bench.py": "729a2aa36674af2bbc74b61f12734ee2b36016e0520860f69cd3563446139ad8",
+    "tools/check_xws_group_bench.py": "91318945482ec79b5c8f7ba34afb725daae2a6e7e04b9a1feff7a81e47c9661e",
+    "tools/check_xrt_bench.py": "0ce3fda0d1743f4c6840585b0980bf9f64af967a5815017bef1d49a1af446152",
+    "lib/bindings/xws-group/src/group.xl": "a51b10554d4287203fe53c1546988c22ed8f11b3fe4e2688eb34e0b71bf8ad0b",
+    "lib/bindings/xws-group/examples/inspect_results.xl": "38c202127bfc358417b36cad8c2e41bb1dcff1df5a6adcd5d2d68806e641c33e",
+    "lib/bindings/xws-group/test/inspect_results_contract.xl": "ff01c7a2f97ab5cab892848c7a4df164fc69052c97cfb3f7a1cd48aa8663003a",
+    "lib/bindings/xws-group/README.md": "87ff121978b996219498d3cad286f1a5b615d2c8c720abdb48ea01eb3c84285b",
+    "lib/bindings/xws-group/include/xlang_xws_group.h": "bbe9c3965ecd0813005836ffc5a030cc1524d225cb2000fde936cdee3afe0ac2",
+    "lib/bindings/xws/README.md": "e655c9dbec7dbaaa99d05e9f7dbc0e5291aee0ec08788ca99a10f9061a242d3d",
+    "tools/check_xws_group.py": "ce1ab8fb881cd56bb2253f318ab9229898d9ae1bd96eafce0c9a942036f9de13",
+    "dev/extlibs/portable.lock.json": "abdf0643ed1960bec1096fa18f2dcecb9b69610e80967612b8d8e103dc4a9dc2"
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "watch380/kit3/kit/report.json": "e696bf547b01d8c946cf2d0f2443999b54bf02a36ee2e72d58481715ce92a792",
+    "watch380/kit3/checked/report.json": "2564e7fc6ed27eaf039672c025385f0e2f202ccca976f9e0f70140b9d035fb58",
+    "watch380/kit3/build-xws/build.json": "2e6f0f679d70eac70fca467664c47108b3ff102d0f9266cb3bc491a3bd60dba4",
+    "watch380/kit3/build-xws-group/build.json": "3464bc9ec80cf6a10db01bbcbef3c45050523ba93ea3686bcf91d9496dae947f",
+    "watch380/matrix.py": "5a0350c2070c747cb0fb383327764eaa84219572f736b1ff606b0b7f4752d42e",
+    "watch380/retake.py": "2545fe5680c57e25479b1c5bf29f95f64c87f43ea375b4dc58397c3856480eea",
+    "watch380/pack3.py": "779ab4f3d1d8a880a555e9f823d598e5b78d1796d7ebe5cdae554b6ea482f2f0",
+    "watch380/api.py": "8c9f97b5e1a21210dcc441e22c0157aa5f169354e5810d5c70c71cba41daeae3",
+    "watch380/pysuites1.err": "6f22af33ea99ca8e9b391e3dd3f94b4f4fdc1c55e62bde9859d508e3be38c6ad",
+    "watch380/matrix1.log": "caddeb1384acf155ee84ef6fa7f765b43ef871af2a5b483399a8ed8f20a0c349",
+    "watch380/module2.log": "0941348d9ccb79c47529c4d19ecebcf48f1cafb4bb86962085f9da8d9b8a0848",
+    "watch380/api1.log": "8227c17a918c6f951e7df8c432a485ea25d42d79e9da45d26f81768e5c49018b",
+    "watch380/pack3.log": "49c4db00ba592340d0437e98929038f1086350491f3d95af1a500117e681f042",
+    "watch380/kit3/websockets.log": "505c20b0147a374a1573b1b99cb38a4fb2ec4a7695b8112df3ddce862697fae8",
+    "watch380/checkcat.py": "ccd2f18f8637c5acbfd4cd0b46520378adf16ef09a9ee23622ed45b1561fbe38",
+    "watch380/checkcat1.log": "c6e87e30c7dbff74b74328b5e40ede58ebf0eec47879b6b3019ece19a7ef3c9b",
+    "watch380/lsp.py": "13d61e809ee8e2b24661a0cfe7f4480a06045dc0ab739491f63af04d4bda8a1b",
+    "watch380/lsp1.log": "bf85b09252e4ffef3d8b41836d04bd34ef1aeda4138b9a05de8ee15678c573d0",
+    "watch380/api1/abi.json": "97180510e8912759425a87b1fb8e4acfc2113adeb1101d5e5f6e5c9e01c08d75",
+    "watch380/api1/paths.json": "6a7841b0e9fd99de344f583da92df8db2aa677cb6079506f4298306dc7b6a12d",
+    "watch380/kit3/websockets/report.json": "a10b5796b5952508e59e62d4a4f174e4e18feed09e34ebde2cc1275c56127ada",
+    "watch380/matrix1/plain/report.json": "0934cfed61aaaeb2d1b99aa327c4b6d1084aae7546b9bb625b6467f557ea3b53",
+    "watch380/matrix1/native/report.json": "1584058231d1c358a161aff4267e27f3ea82089d96d2a5dbcd2722d06fea6b29",
+    "watch380/module2/shared/report.json": "de76e4945ddb55434b747ab9c0d614b6582e4ffedd5d2b5bd11a1134dcc12c00",
+    "watch380/bench2/report.json": "9f9a8df821f020ea60d4559a69fb53eaf5e54b1563d2fb155b6d52514ba98a39",
+    "watch380/bench2/xws/static/snapshot/report.json": "189d8b30e6b68d982bc611b580ebb63386c8e64301ea34eb9a4c6467783eb0c9",
+    "watch380/bench2/xws/static/visit/report.json": "e813ef1e6c66996a35395d4683e1636d77d44832802f60c85df2a7df48e9fcfb",
+    "watch380/bench2/xws/static/reuse/report.json": "245c1e5fa1b88dc92a1bf07d28fed57a68b58ae068aa4f222c65d01696be22c8",
+    "watch380/bench2/xws/dynamic/snapshot/report.json": "1c1320c49c43ead3f76f54eb563f57117ebd81e8fdbd4edf0ae289ad7d7c5e6e",
+    "watch380/bench2/xws/dynamic/visit/report.json": "95fc702b726a9302a147c7eed3bbddbf80b8eface46894b9d0959a71edd49ecb",
+    "watch380/bench2/xws/dynamic/reuse/report.json": "1c589ad3de5db4924251200f57fd1d843849e33aaaf7cd45376584cf63150cfd",
+    "watch380/bench2/xws-group/static/callback/report.json": "27fe12547e01f29a894665da833ede6d2ef53fc9c37909eb3ea5521872861389",
+    "watch380/bench2/xws-group/static/status/report.json": "b2dabbacf82950564c7f927f095bd38f7212cad542d8fd24c3e5f4dd8ee490fd",
+    "watch380/bench2/xws-group/static/reuse/report.json": "0df407eb9bff8b2b1a0e473c8df9b83d99a50fe3743f0e2fc74d7ab0262e45dc",
+    "watch380/bench2/xws-group/static/batch/report.json": "8577fc5c38850d50f7b2bea884e9031ce8b5b27baf93ea38230c4ec3a77a6c93",
+    "watch380/bench2/xws-group/dynamic/callback/report.json": "926cf50134d0091bbf69df3093303f5a1e9ec9fa13341e65be5a49e587f0ff6d",
+    "watch380/bench2/xws-group/dynamic/status/report.json": "97ad0ca0633e97cf3309d2ac718c03d4be8d87fa7d43fc01d54015e628d16991",
+    "watch380/bench2/xws-group/dynamic/reuse/report.json": "7b8f163c04da17733e7689994ca6a9d898209dd6728fa542d9bc7b8dea673fe6",
+    "watch380/bench2/xws-group/dynamic/batch/report.json": "40bbd45fd5a2e49e015e7d9d4ff9cb298242d69f643a0229f46c66004a7377bf",
+    "watch380/catalog1/generation-report.json": "7a5cd2c96317c4d21b8c2572be61f09eb194ca871ddceacfbfc06e963d1b7888",
+    "watch380/lsp1/report.json": "457e63e4a4787491182090a8689666964e1c3ec63d44d2e61ad1dcce44d00de7"
+  },
+  "toolchain": {
+    "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+    "xlc.dll": "e8e4b8aafa8375ee698d9affb475bc080b8ac54ffbf6caae40a03593cd3e74f5",
+    "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+    "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "kitSha256": "6368d9e37ea4e14340f0095e9abe3d3043693379c949d67b2b3db0fa5eb1ff39",
+  "examples": {
+    "programs": 8,
+    "support": 1
+  },
+  "compileChecks": 868,
+  "wsExamples": {
+    "xws": 14,
+    "xws-client": 7,
+    "xws-group": 8,
+    "xws-server": 7
+  },
+  "contractMatrix": {
+    "programs": {
+      "inspect_results_contract": "xws-group result order, interruption, reuse and expiry passed",
+      "result_status": "xws-group result snapshots, rejection, cancellation and bounds passed",
+      "group_contract": "xws-group snapshots, partial broadcast, scoped results and cancellation passed",
+      "shared_ref_contract": "xws-group immutable broadcast, empty and partial snapshots passed",
+      "member_snapshot": "0 1 first",
+      "binary_partial": "1 1",
+      "cancel_wait": "0 2",
+      "inspect_results": "1 1\n2 0",
+      "control_frames": "ping pong 1000",
+      "broadcast_over_loopback": "2 ready",
+      "broadcast_immutable": "2 shared"
+    },
+    "jit": 44,
+    "standalone": 44
+  },
+  "sharedCalls": 4,
+  "unloads": 2,
+  "catalog": 16111,
+  "editor": {
+    "example": "inspect_results.xl",
+    "sourceSha256": "38c202127bfc358417b36cad8c2e41bb1dcff1df5a6adcd5d2d68806e641c33e",
+    "catalogId": "extension:xws-group.GroupOperation.visitResults:8d18679f6f026126",
+    "symbol": "xws_group.GroupOperation.visitResults",
+    "definition": "release/win_x64/extlibs/xws-group/src/group.xl",
+    "line": 71,
+    "signature": "operation.visitResults(func(c_size,groups.ResultView) as bool) as c_size",
+    "completion": "func(func(c_size,groups.ResultView) as bool) as c_size",
+    "transcriptSha256": "064ac0e614f63873b4a2309d19412170379978d1e2637f1ca882a8cb3b362a27"
+  },
+  "bench": {
+    "pairs": 7,
+    "warm": 128,
+    "processes": 196,
+    "units": "Median per iteration [microseconds, XRT allocations, XRT reallocations], C then xlang",
+    "cold": {
+      "xws/static/snapshot": [
+        [
+          1.199995,
+          0.0,
+          0.0
+        ],
+        [
+          3.199995,
+          0.0,
+          0.0
+        ]
+      ],
+      "xws/static/visit": [
+        [
+          1.399996,
+          0.0,
+          0.0
+        ],
+        [
+          16.200007,
+          2.0,
+          0.0
+        ]
+      ],
+      "xws/static/reuse": [
+        [
+          1.200002,
+          0.0,
+          0.0
+        ],
+        [
+          9.299998,
+          0.0,
+          0.0
+        ]
+      ],
+      "xws/dynamic/snapshot": [
+        [
+          1.400003,
+          0.0,
+          0.0
+        ],
+        [
+          3.100002,
+          0.0,
+          0.0
+        ]
+      ],
+      "xws/dynamic/visit": [
+        [
+          1.400003,
+          0.0,
+          0.0
+        ],
+        [
+          16.500002,
+          2.0,
+          0.0
+        ]
+      ],
+      "xws/dynamic/reuse": [
+        [
+          1.400003,
+          0.0,
+          0.0
+        ],
+        [
+          12.500001,
+          0.0,
+          0.0
+        ]
+      ],
+      "xws-group/static/callback": [
+        [
+          8.100003,
+          0.0,
+          0.0
+        ],
+        [
+          26.599999,
+          2.0,
+          0.0
+        ]
+      ],
+      "xws-group/static/status": [
+        [
+          7.399998,
+          0.0,
+          0.0
+        ],
+        [
+          5.900001,
+          0.0,
+          0.0
+        ]
+      ],
+      "xws-group/static/reuse": [
+        [
+          8.000003,
+          0.0,
+          0.0
+        ],
+        [
+          19.400002,
+          0.0,
+          0.0
+        ]
+      ],
+      "xws-group/static/batch": [
+        [
+          8.499999,
+          0.0,
+          0.0
+        ],
+        [
+          14.899997,
+          0.0,
+          0.0
+        ]
+      ],
+      "xws-group/dynamic/callback": [
+        [
+          8.499999,
+          0.0,
+          0.0
+        ],
+        [
+          28.399998,
+          2.0,
+          0.0
+        ]
+      ],
+      "xws-group/dynamic/status": [
+        [
+          9.200005,
+          0.0,
+          0.0
+        ],
+        [
+          5.800001,
+          0.0,
+          0.0
+        ]
+      ],
+      "xws-group/dynamic/reuse": [
+        [
+          8.900002,
+          0.0,
+          0.0
+        ],
+        [
+          21.599997,
+          0.0,
+          0.0
+        ]
+      ],
+      "xws-group/dynamic/batch": [
+        [
+          8.399998,
+          0.0,
+          0.0
+        ],
+        [
+          16.399994,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "warmed": {
+      "xws/static/snapshot": [
+        [
+          0.157031,
+          0.0,
+          0.0
+        ],
+        [
+          0.585937,
+          0.0,
+          0.0
+        ]
+      ],
+      "xws/static/visit": [
+        [
+          0.152344,
+          0.0,
+          0.0
+        ],
+        [
+          7.890625,
+          2.0,
+          0.0
+        ]
+      ],
+      "xws/static/reuse": [
+        [
+          0.124219,
+          0.0,
+          0.0
+        ],
+        [
+          3.972656,
+          0.0,
+          0.0
+        ]
+      ],
+      "xws/dynamic/snapshot": [
+        [
+          0.163281,
+          0.0,
+          0.0
+        ],
+        [
+          0.646094,
+          0.0,
+          0.0
+        ]
+      ],
+      "xws/dynamic/visit": [
+        [
+          0.167188,
+          0.0,
+          0.0
+        ],
+        [
+          7.442969,
+          2.0,
+          0.0
+        ]
+      ],
+      "xws/dynamic/reuse": [
+        [
+          0.127344,
+          0.0,
+          0.0
+        ],
+        [
+          3.732031,
+          0.0,
+          0.0
+        ]
+      ],
+      "xws-group/static/callback": [
+        [
+          0.149219,
+          0.0,
+          0.0
+        ],
+        [
+          12.039844,
+          2.0,
+          0.0
+        ]
+      ],
+      "xws-group/static/status": [
+        [
+          0.151563,
+          0.0,
+          0.0
+        ],
+        [
+          0.938281,
+          0.0,
+          0.0
+        ]
+      ],
+      "xws-group/static/reuse": [
+        [
+          0.148438,
+          0.0,
+          0.0
+        ],
+        [
+          7.086719,
+          0.0,
+          0.0
+        ]
+      ],
+      "xws-group/static/batch": [
+        [
+          0.152344,
+          0.0,
+          0.0
+        ],
+        [
+          4.960937,
+          0.0,
+          0.0
+        ]
+      ],
+      "xws-group/dynamic/callback": [
+        [
+          0.136719,
+          0.0,
+          0.0
+        ],
+        [
+          12.426562,
+          2.0,
+          0.0
+        ]
+      ],
+      "xws-group/dynamic/status": [
+        [
+          0.148437,
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "xws-group/dynamic/reuse": [
+        [
+          0.1375,
+          0.0,
+          0.0
+        ],
+        [
+          7.307812,
+          0.0,
+          0.0
+        ]
+      ],
+      "xws-group/dynamic/batch": [
+        [
+          0.142969,
+          0.0,
+          0.0
+        ],
+        [
+          4.889062,
+          0.0,
+          0.0
+        ]
+      ]
+    }
+  }
+}

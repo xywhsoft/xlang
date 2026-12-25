@@ -68,6 +68,7 @@ export extern "xwsgroupop*" class GroupOperation @header("xlang_xws_group.h") @l
     extern "xrtWsGroupOpDoneCount" @no_raise @c_const(0) get doneCount() as c_size
     extern "xl6XwsGroupResultStatus" @no_raise @c_const(0) @c_output(2,0) func resultStatus(c_size index) as ResultStatus
     extern "xl6XwsGroupInspectResult" @no_raise @c_const(0) @c_sync_callback(1,-1,0,"first","xlang_xws_group.h") @c_result("bool_status") func withResult(c_size index, InspectResult inspect)
+    extern "xl6XwsGroupVisitResults" @no_raise @c_const(0) @c_sync_callback(0,-1,0,"first","xlang_xws_group.h") @c_output(3,1) func visitResults(VisitResult visit) as c_size
     extern "xl6XwsGroupItemFuture" @no_raise @c_const(0) @c_result("owned_view") @factory(2,0,_dropFuture) func itemFuture(c_size index) as ws.ConnectionFuture?
     extern "xl6XwsGroupFuture" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropFuture) func future() as ws.ConnectionFuture
     extern "xrtWsGroupOpCancel" @no_raise func cancel() as c_size
@@ -95,4 +96,5 @@ export extern "const xerror*" class ResultErrorView @header("xlang_xws_group.h")
 end
 
 export typedef InspectResult = func(ResultView)
+export typedef VisitResult = func(c_size, ResultView) as bool
 export typedef InspectMember = func(ws.ConnectionView)

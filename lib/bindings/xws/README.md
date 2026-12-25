@@ -73,3 +73,4 @@
 - 检查 `Flags` 是否包含 `XWS_CONN_CLOSE_CLEAN` 来确认双向握手完整。`XWS_CONN_CLOSE_SENT` 和 `XWS_CONN_CLOSE_RECEIVED` 分别表示已发送和已收到关闭帧。`XWS_CONN_CLOSE_REMOTE` 说明由对端发起。
 - `Transport` 表示底层传输结果。例如主动中止时结果为 `XNET_RESULT_CANCELLED`。对端只关闭 TCP 时传输结果可以为 `XNET_RESULT_OK`，此时仍须检查握手标志。
 - 需要对端关闭原因时，在 `connection.withCloseInfo` 的回调中调用 `info.reason()`。返回的字符串可以保存，`CloseView` 本身只在回调中有效。可在同一回调中读取 `info.transport`、关闭标志和两个状态码。
+- 对同一连接反复读取关闭信息时，可先将检查函数保存为 `func(ws.CloseView) as bool` 类型的变量，再把变量传给 `withCloseInfo`。参见源码仓库的关闭状态对照程序 `lib/bindings/xws/bench/close_workload.xl`，其中 `visit` 每次传入函数名，`reuse` 在计时前创建一次回调，`snapshot` 直接读取状态值。

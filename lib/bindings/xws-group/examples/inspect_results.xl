@@ -1,0 +1,58 @@
+// xl run lib/bindings/xws-group/examples/inspect_results.xl
+// 在两个本机连接上连续广播。预期依次输出 1 1 和 2 0。
+import "xws-group" as groups
+import "xws" as ws
+from "loopback_members.xl" import LoopbackMember, withMembers
+
+class Totals
+    int sent = 0
+    int rejected = 0
+end
+
+func announce(groups.Group group, string text, groups.VisitResult inspect)
+    auto operation = group.textAsync(text)
+    try
+        assert operation.waitFor(5000) == ws.XWAIT_OK
+        assert operation.visitResults(inspect) == operation.count
+    finally
+        operation.close()
+    end
+end
+
+func exercise(LoopbackMember first, LoopbackMember second)
+    auto group = groups.Group.open()
+    try
+        group.add(first.connection)
+        group.add(second.connection)
+        auto totals = Totals()
+        // 只绑定一次。每个结果只能在回调中查看，需要保留的数字写入 totals。
+        groups.VisitResult inspect = func(c_size index, groups.ResultView result) as bool
+            if result.state == groups.XWS_GROUP_OP_RESOLVED then
+                totals.sent += 1
+            else
+                assert result.state == groups.XWS_GROUP_OP_REJECTED and result.error != null
+                totals.rejected += 1
+            end
+            return true
+        end
+
+        // 第二个连接的发送上限为两个字节，第一条消息只有第一个连接能接收。
+        announce(group, "hello", inspect)
+        assert first.receiveFrame(WsOpcode.text) == b"hello"
+        println(totals.sent, totals.rejected)
+
+        totals.sent = 0
+        totals.rejected = 0
+        announce(group, "ok", inspect)
+        assert first.receiveFrame(WsOpcode.text) == b"ok"
+        assert second.receiveFrame(WsOpcode.text) == b"ok"
+        println(totals.sent, totals.rejected)
+    finally
+        group.close()
+    end
+end
+
+func main(...) as int
+    withMembers(exercise, c_size(2))
+    return 0
+end

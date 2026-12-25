@@ -15,6 +15,7 @@ BROADCAST_EXAMPLES = {
     "member_snapshot": "0 1 first",
     "binary_partial": "1 1",
     "cancel_wait": "0 2",
+    "inspect_results": "1 1\n2 0",
     "control_frames": "ping pong 1000",
     "broadcast_over_loopback": "2 ready", "broadcast_immutable": "2 shared",
 }
@@ -38,6 +39,7 @@ def main():
                peers=("xhttp", "xhttp-policy", "xhttp-client", "xws", "xws-client", "xws-group"),
                contracts={"result_status": "xws-group result snapshots, rejection, cancellation and bounds passed",
                           "shared_ref_contract": "xws-group immutable broadcast, empty and partial snapshots passed",
+                          "inspect_results_contract": "xws-group result order, interruption, reuse and expiry passed",
                           "group_contract": "xws-group snapshots, partial broadcast, scoped results and cancellation passed"},
                examples=BROADCAST_EXAMPLES, check_binding=False)
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:

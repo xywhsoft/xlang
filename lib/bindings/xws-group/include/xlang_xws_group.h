@@ -115,6 +115,23 @@ static inline int xl6XwsGroupFuture(const xwsgroupop* operation, xfuture** outpu
     return *output ? 0 : -1;
 }
 
+typedef bool (*XL6XwsGroupVisitResult)(ptr, size_t, const xwsgroupopresult*);
+
+/* Each callback borrows just one slot. Include the stopping slot in visited. */
+static inline int xl6XwsGroupVisitResults(const xwsgroupop* operation, XL6XwsGroupVisitResult visit,
+                                         ptr context, size_t* visited)
+{
+    const size_t count = xrtWsGroupOpCount(operation);
+    *visited = 0;
+    for (size_t index = 0; index < count; ++index) {
+        xwsgroupopresult result;
+        if (!xrtWsGroupOpResult(operation, index, &result)) return 0;
+        *visited = index + 1;
+        if (!visit(context, index, &result)) break;
+    }
+    return 1;
+}
+
 typedef struct XL6XwsGroupResultStatus {
     uint32 State;
     bool HasError;

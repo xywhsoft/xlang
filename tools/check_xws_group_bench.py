@@ -5,7 +5,7 @@ from check_xhttp_client import BINDINGS
 from check_xws_client import PEERS
 
 
-WORKLOADS = {"broadcast": ("callback", "status"), "result": ("callback", "status")}
+WORKLOADS = {"broadcast": ("callback", "status"), "result": ("callback", "status", "reuse", "batch")}
 
 
 def measure(xl, out, workload, mode, pairs, warm):

@@ -9,7 +9,7 @@ from check_xws import PEERS
 BENCH = Path(__file__).resolve().parents[1] / "lib/bindings/xws/bench"
 
 
-WORKLOADS = {"payload": ("direct", "convert"), "close": ("snapshot", "visit")}
+WORKLOADS = {"payload": ("direct", "convert"), "close": ("snapshot", "visit", "reuse")}
 
 
 def measure(xl, out, workload, mode, pairs, warm):

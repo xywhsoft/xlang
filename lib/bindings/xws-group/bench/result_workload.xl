@@ -15,11 +15,26 @@ func inspect(groups.ResultView item)
     assert item.state == groups.XWS_GROUP_OP_RESOLVED and item.error == null
 end
 
-func measure(groups.GroupOperation operation, bool native, bool status, int repetitions)
+func visit(c_size index, groups.ResultView item) as bool
+    assert item.state == groups.XWS_GROUP_OP_RESOLVED and item.error == null
+    return true
+end
+
+func measure(groups.GroupOperation operation, bool native, bool status, bool reuse, bool batch,
+             groups.InspectResult bound, groups.VisitResult visitor, int repetitions)
     auto before = heap()
     auto start = now()
     if native then
         assert nativeRead(operation, c_int(repetitions))
+    elseif batch then
+        for i in range(repetitions)
+            assert operation.visitResults(visitor) == c_size(2)
+        end
+    elseif reuse then
+        for i in range(repetitions)
+            operation.withResult(c_size(0), bound)
+            operation.withResult(c_size(1), bound)
+        end
     elseif status then
         for i in range(repetitions)
             auto first = operation.resultStatus(c_size(0))
@@ -45,7 +60,7 @@ func compare(LoopbackMember first, LoopbackMember second)
     int warm = int(args[2])
     assert warm > 0 and warm <= 1000
     string scenario = string(args[3])
-    assert scenario == "callback" or scenario == "status"
+    assert scenario == "callback" or scenario == "status" or scenario == "reuse" or scenario == "batch"
     auto group = groups.Group.open()
     try
         group.add(first.connection)
@@ -56,8 +71,13 @@ func compare(LoopbackMember first, LoopbackMember second)
             assert operation.waitFor(5000) == ws.XWAIT_OK
             assert first.receiveFrame(WsOpcode.text) == b"ready"
             assert second.receiveFrame(WsOpcode.text) == b"ready"
-            measure(operation, native, scenario == "status", 1)
-            measure(operation, native, scenario == "status", warm)
+            groups.InspectResult bound = inspect
+            groups.VisitResult visitor = visit
+            bool status = scenario == "status"
+            bool reuse = scenario == "reuse"
+            bool batch = scenario == "batch"
+            measure(operation, native, status, reuse, batch, bound, visitor, 1)
+            measure(operation, native, status, reuse, batch, bound, visitor, warm)
         finally
             operation.close()
         end
