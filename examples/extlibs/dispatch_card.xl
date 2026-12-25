@@ -1,0 +1,171 @@
+// 从当前订单生成一张装车复核卡。归档记录不进入发货报文。
+import yaml
+import mongodb
+import sciter
+import pdf
+
+func packet(string input) as bytes
+    auto reader = yaml.Reader(input)
+    auto doc = mongodb.Document()
+    try
+        bool complete = reader.composeControlled(func(yaml.PathEvent p, yaml.PathContext ctx) as int
+            if p.text == "/archive/" and p.event.kind == yaml.EVENT_SEQUENCE_START then
+                return yaml.PATH_SKIP_CHILDREN
+            end
+            if p.text == "/current/id" then doc.appendString("id", p.event.text ?? "") end
+            if p.text == "/current/gate" then doc.appendString("gate", p.event.text ?? "") end
+            if p.text == "/current/loaded" then doc.appendInt32("loaded", c_int(int(p.event.text ?? "-1"))) end
+            return yaml.PATH_CONTINUE
+        end)
+        if not complete or doc.size() != 3 then throw ValueError "Incomplete dispatch" end
+        return doc.takeBytes()
+    finally
+        doc.close()
+        reader.close()
+    end
+end
+
+// 每行十二个货位。用灰度区分货位，避免依赖引擎的红蓝通道顺序。
+func cargoMap(int loaded) as bytes
+    string html = "<html style='background:#fff'><body style='margin:4px;padding:0'>"
+    for row in range(2)
+        html += "<div style='flow:horizontal;height:26px'>"
+        for col in range(12)
+            string shade = "#ddd"
+            if row * 12 + col < loaded then shade = "#111" end
+            html += "<div style='margin:2px 0 2px 4px;width:24px;height:22px;background:" + shade + "'></div>"
+        end
+        html += "</div>"
+    end
+    auto board = sciter.BitmapView(sciter.enginePath(env.get("XLANG_SCITER_ENGINES") ?? ""), 344, 60)
+    try
+        assert board.resolution(96)
+        board.loadHtml(html + "</body></html>")
+        bytes region = board.paintRegion(4, 4, 336, 52)
+        auto rgb = Buffer()
+        assert rgb.resize(336 * 52 * 3)
+        for i in range(336 * 52)
+            int level = int(region[i * 4 + 1])
+            int r = 255
+            int g = 255
+            int b = 255
+            if level < 100 then
+                r = 0
+                g = 128
+                b = 117
+            elseif level < 245 then
+                r = 218
+                g = 228
+                b = 233
+            end
+            assert rgb.setByte(i * 3, r)
+            assert rgb.setByte(i * 3 + 1, g)
+            assert rgb.setByte(i * 3 + 2, b)
+        end
+        return rgb.toBytes()
+    finally
+        board.close()
+    end
+end
+
+func label(pdf.WriteStream page, int x, int y, string text, int size, string face="Bold")
+    page.beginText()
+    page.setTextFont(face, c_double(size))
+    page.moveTextTo(c_double(x), c_double(y))
+    page.showText(text)
+    page.endText()
+end
+
+func printCard(string output, string shipment, string gate, int loaded) as int
+    bytes pixels = cargoMap(loaded)
+    auto doc = pdf.create(output, "Dispatch " + shipment)
+    try
+        auto image = doc.createImage(pixels, 336, 52, 3)
+        auto paper = doc.createDictionary()
+        paper.setRectangle("MediaBox", pdf.Rectangle(0, 0, 396, 246))
+        paper.addFont("Bold", doc.createBaseFont("Helvetica-Bold"))
+        paper.addFont("Text", doc.createBaseFont("Helvetica"))
+        paper.addImage("Cargo", image)
+        auto page = doc.createPage(paper)
+        try
+            page.setFillColorDeviceRGB(0.06, 0.16, 0.23)
+            page.rectangle(0, 194, 396, 52)
+            page.fill()
+            page.setFillColorDeviceGray(1)
+            label(page, 30, 215, "Dispatch card", 17)
+            label(page, 300, 216, "GATE   " + gate, 12)
+            page.setFillColorDeviceRGB(0.32, 0.40, 0.46)
+            label(page, 30, 166, "SHIPMENT", 9)
+            label(page, 155, 166, "LOADED", 9)
+            label(page, 294, 166, "REMAINING", 9)
+            page.setFillColorDeviceRGB(0.06, 0.16, 0.23)
+            label(page, 30, 132, shipment, 28)
+            page.setFillColorDeviceRGB(0, 0.50, 0.46)
+            label(page, 155, 132, string(loaded) + " / 24", 28)
+            page.setFillColorDeviceRGB(0.06, 0.16, 0.23)
+            label(page, 294, 132, string(24 - loaded), 28)
+            page.drawImage("Cargo", 26, 57, 336, 52)
+            page.setFillColorDeviceRGB(0.32, 0.40, 0.46)
+            label(page, 30, 29, "Each block represents one pallet.", 10, "Text")
+            label(page, 232, 29, "Checked by", 10, "Text")
+            page.rectangle(294, 27, 68, 0.7)
+            page.fill()
+        finally
+            page.close()
+        end
+        return image.number()
+    finally
+        doc.close()
+    end
+end
+
+// 重新打开文件，校验每个货位中心的颜色，防止输出空白或上下翻转的图像。
+func verify(string output, int number, int loaded)
+    auto doc = pdf.open(output)
+    try
+        assert doc.pageCount() == 1
+        auto image = doc.findObject(number)
+        if image == null then throw RuntimeError "Missing cargo map" end
+        auto data = image.readImageRgba8(336 * 52 * 4)
+        for i in range(24)
+            int y = 13
+            if i >= 12 then y += 26 end
+            int pixel = (y * 336 + (i % 12) * 28 + 16) * 4
+            if i < loaded then
+                assert data[pixel] == 0 and data[pixel+1] == 128 and data[pixel+2] == 117
+            else
+                assert data[pixel] == 218 and data[pixel+1] == 228 and data[pixel+2] == 233
+            end
+        end
+    finally
+        doc.close()
+    end
+end
+
+func main(...)
+    string input = "archive: [{id: N11, gate: '04', loaded: 24}]\ncurrent: {id: N12, gate: '06', loaded: 18}\n"
+    auto doc = mongodb.Document.fromBytes(packet(input))
+    string id = ""
+    string gate = ""
+    int loaded = -1
+    try
+        auto fields = doc.fields()
+        try
+            while fields.next()
+                if fields.key() == "id" then id = fields.asString() end
+                if fields.key() == "gate" then gate = fields.asString() end
+                if fields.key() == "loaded" then loaded = int(fields.asInt32()) end
+            end
+        finally
+            fields.close()
+        end
+    finally
+        doc.close()
+    end
+    if loaded < 0 or loaded > 24 or id == "" or gate == "" then throw ValueError "Invalid dispatch" end
+    string output = path.join(dir.temp("", "xlang-card-", ""), "dispatch-card.pdf")
+    int number = printCard(output, id, gate, loaded)
+    verify(output, number, loaded)
+    println("Dispatch " + id + " gate " + gate + " loaded " + string(loaded) + "/24")
+    println(output)
+end

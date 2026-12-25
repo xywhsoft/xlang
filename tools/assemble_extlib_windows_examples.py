@@ -21,11 +21,17 @@ def ticket_search():
     return (index.ROOT / 'examples/extlibs/ticket_search.xl').read_text(encoding='utf-8').encode('utf-8')
 
 
+def dispatch_card():
+    return (index.ROOT / 'examples/extlibs/dispatch_card.xl').read_text(encoding='utf-8').encode('utf-8')
+
+
 def cross_examples(report):
     files = {'pick_list.xl': pick_list()}
     # Earlier receipts and their ZIPs predate the second cross-package example.
     if 'crossExamplesSha256' in report:
         files['ticket_search.xl'] = ticket_search()
+        if 'dispatch_card.xl' in report['crossExamplesSha256']:
+            files['dispatch_card.xl'] = dispatch_card()
         index.require(report['crossExamplesSha256'] == {name: digest(data) for name, data in files.items()},
                       'Cross-package example digest mismatch')
     return files
@@ -63,6 +69,17 @@ def guide(report):
             '找到 0042 和 0044 两张工单。无需启动 MongoDB。', '',
             '将 `$env:XLANG_TICKET_TERM` 设为 `南京市` 后重新运行，结果是 0042 和 0043。'
             '索引仅用于本次演示，程序退出前会清理。', '',
+        ])
+    if 'dispatch_card.xl' in extra:
+        lines.extend([
+            '## 打印装车复核卡', '',
+            '[复核卡源码](dispatch_card.xl)用 YAML 筛选当前订单，用 BSON 交接货号、闸口和数量。'
+            'Sciter 在内存中绘制货位，PDFio 写入复核卡后再读回 24 个货位的颜色。无需数据库服务。', '',
+            '```powershell',
+            "$env:XLANG_SCITER_ENGINES = (Resolve-Path './extlibs/sciter/resources').Path",
+            'xl.exe run ./dispatch_card.xl',
+            '```', '',
+            '输出 `Dispatch N12 gate 06 loaded 18/24` 和新建的 PDF 文件路径。', '',
         ])
     lines += [
         '## 选择范例', '',

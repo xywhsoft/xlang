@@ -1,4 +1,6 @@
-# 用三个扩展库生成拣货单
+# xlang 跨库范例
+
+## 生成拣货单
 
 [pick_list.xl](pick_list.xl) 读取一份内置的 YAML 订单，创建并重新打开 LevelDB 库存，再用 PDFio 生成一页拣货单。订单号 `0042` 保留前导零。C-22 现货不足，D-01 没有库存记录，合计可拣 13 件、缺货 3 件。程序会重新打开 PDF 检查页数，并输出文件路径。每次运行都新建一个临时目录，保留库存与 PDF 方便查看。
 
@@ -36,6 +38,25 @@ $env:XLANG_TICKET_TERM = '南京市'
 索引只匹配分出的完整词条，按保留前导零的工单号排序。关闭该 PowerShell 窗口即可结束设置。
 独立 AOT 运行时，将三个库的原生 DLL 放在程序旁，设置 `XLANG_JIEBA_DICT` 指向
 `jieba/resources` 词典目录。
+
+## 生成装车复核卡
+
+[dispatch_card.xl](dispatch_card.xl) 在 Windows 上使用四个扩展库，无需连接数据库。
+YAML 路径访问器跳过归档订单，MongoDB 的 BSON 文档将当前订单转成可交接的字节包。
+Sciter 用内存位图绘制两排货位，PDFio 写入一页复核卡。程序重新打开文件，逐个检查
+24 个货位的中心颜色。货号 N12 应在 06 号闸口装入 18 托，剩余 6 个货位为空。
+
+需要 YAML 2.57.0、MongoDB 2.47.0、Sciter 2.38.0 和 PDF 2.18.0 对应的候选包。
+使用上面的 PowerShell 窗口和已解压的配套范例包。
+
+```powershell
+$env:XLANG_SCITER_ENGINES = "$bundle/extlibs/sciter/resources"
+& $xl run "$bundle/dispatch_card.xl"
+```
+
+第一行应输出 `Dispatch N12 gate 06 loaded 18/24`，第二行是 PDF 的完整路径。
+修改 `main` 中的 `loaded` 可观察货位变化，允许 0 到 24。复核命令需要原始范例，
+试验时请另存副本。
 
 ## 复核本地包
 

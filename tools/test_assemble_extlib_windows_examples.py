@@ -56,6 +56,21 @@ class WindowsExamplesTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'digest mismatch'):
             bundle.verify_zip(path, self.report)
 
+    def test_dispatch_card_is_pinned_to_newer_receipts(self):
+        files = {'pick_list.xl': bundle.pick_list(), 'ticket_search.xl': bundle.ticket_search(),
+                 'dispatch_card.xl': bundle.dispatch_card()}
+        self.report['crossExamplesSha256'] = {name: bundle.digest(data) for name, data in files.items()}
+        bundle.build(self.zip, self.root, self.report)
+        with zipfile.ZipFile(self.zip) as archive:
+            self.assertEqual(archive.read('dispatch_card.xl'), files['dispatch_card.xl'])
+            self.assertIn(b'(dispatch_card.xl)', archive.read('README.md'))
+        self.report['crossExamplesSha256']['dispatch_card.xl'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'digest mismatch'):
+            bundle.verify_zip(self.zip, self.report)
+        del self.report['crossExamplesSha256']['dispatch_card.xl']
+        with self.assertRaises(ValueError):
+            bundle.verify_zip(self.zip, self.report)
+
     def test_reproducible_archive_and_relative_links(self):
         first = bundle.build(self.zip, self.root, self.report)
         self.assertEqual(first, bundle.build(self.zip.with_suffix('.second.zip'), self.root, self.report))
