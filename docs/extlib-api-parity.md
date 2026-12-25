@@ -255,6 +255,12 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 可从表中链接的历史记录复核候选版本、逐项结果和总数。加上 `--json` 可查看每个库的
 用例数及各平台独有的用例路径。此命令只读取验收记录，未重新执行测试。
 
+## 2026-12-25 第二十六批本地候选包
+
+[第二十六批归档记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261225-26.json)对应 Windows 923 项、Linux 921 项。本批将 MySQL 更新到双端验收过的 2.27.0，其余 14 个包与上一批一致。两个 ZIP 和各自的 `EXAMPLES.md` 位于 `E:/xlang-ext15-20261221/candidates-20261225-26/`，每端均核对 321 个范例和 336 个本地链接。两次组装得到的压缩包、文件索引和验收清单逐字节一致。
+
+Windows 合并目录的 321 个范例通过静态检查，14 个库的 171 个离线范例通过 JIT 和独立 AOT，其中新增了 MySQL 文本行解析范例。Linux 包使用逐库验收记录，本批没有重跑合并目录。Windows 有 7 个、Linux 有 6 个 USB 范例仅在模拟设备上通过。只读存储查询在 Linux 使用 QEMU，Windows 仅检查无设备时的退出提示。两端均未完成实体硬件验收。未替换安装目录或对外发布。
+
 ## 2026-12-25 第二十五批本地候选包
 
 [第二十五批归档记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261225-25.json)对应 Windows 917 项、Linux 915 项。本批纳入 PostgreSQL 2.19.0、RabbitMQ 2.19.0 和 GLAD 2.11.0。
