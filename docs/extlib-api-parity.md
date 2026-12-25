@@ -13,6 +13,12 @@
 [范例运行指南](extlib-examples.md)列出 15 个扩展库的运行条件和预期结果。
 [范例索引](extlib-example-index.md)按库列出所有通过合并目录检查的源码，区分离线运行、逐包运行、模拟设备和仅验证启动。
 
+### Windows x64 MySQL 会话交接
+
+[MySQL 2.28.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-mysql-change-user-20261225.json)包含 97 个主用例和 52 次专项复测。同步与异步 `changeUser` 在有未读结果、打开的语句或活动事务时拒绝切换。[收银台交接](../lib/bindings/mysql/examples/counter_handoff.xl)用两个临时账号验证服务端身份改变、连接 ID 保持不变、旧会话的小票和临时表都已清除。原生测试逐项注入了三次参数分配失败，检查回收、重试和关闭。
+
+锁定的 Windows SDK 中有 178 个函数已导出且有引用，23 个已导出但尚无引用，35 个未导出。Linux 同版本仍待验证，双端表继续采用 2.27.0。
+
 ### MySQL 2.27.0 双端验收
 
 [独立服务验收记录](../dev/release-materials/provenance/extlib-api-parity-mysql-227-linux-20261225.json)使用 MariaDB Connector/C 3.4.9。94 个用例全部通过静态检查、JIT 和独立 AOT，其中有 29 个范例。批量操作、直接执行、待处理结果、本地文件、连接属性、编码和指标另复测 49 次，均属于主套件已有用例。原生和批量操作原生检查也通过。
@@ -94,6 +100,7 @@ Windows 对 236 个 SDK 函数声明核对了运行库导出。其中 175 个有
 
 ### Windows 范例记录
 
+[第一百一十三轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-113.json)两次静态检查覆盖 416 个范例，248 个离线范例通过 JIT 和独立 AOT。1219 条逐包记录中，本轮重跑 MySQL 的 97 项，另外 14 个包逐文件核对后沿用第 112 轮记录。
 [第一百一十二轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-112.json)两次静态检查覆盖 415 个范例，248 个离线范例通过 JIT 和独立 AOT。1216 条逐包记录中，本轮重跑独立 WebView 的 33 项，另外 14 个包逐文件核对后沿用第 111 轮记录。
 [第一百一十一轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-111.json)两次静态检查覆盖 415 个范例，248 个离线范例通过 JIT 和独立 AOT。1216 条逐包记录中，本轮重跑 YAML 和 MongoDB 的 350 项，另外 13 个包按文件树沿用第 110 轮记录。
 [第一百一十轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-110.json)两次静态检查覆盖 413 个范例，246 个离线范例通过 JIT 和独立 AOT。1210 条逐包记录中，本轮重跑 LevelDB 和 Sciter 的 167 项，另外 13 个包逐文件核对后沿用第 109 轮记录。

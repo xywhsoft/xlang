@@ -1,6 +1,6 @@
 # 十五个扩展库的范例索引
 
-[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-112.json)覆盖 415 个范例。其中 248 个在合并目录中离线运行，另有 159 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
+[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261225-113.json)覆盖 416 个范例。其中 248 个在合并目录中离线运行，另有 160 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
 
 按包名和范例名查找源码。[运行指南](extlib-examples.md)说明如何准备候选目录与测试环境。Linux 版本和验收范围见[双平台进度](extlib-api-parity.md)。
 
@@ -44,15 +44,15 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## MySQL
 
-版本 2.27.0，共 29 个范例。
+版本 2.28.0，共 30 个范例。
 
 **合并目录离线运行（4）**
 
 [batch_tags](../lib/bindings/mysql/examples/batch_tags.xl)、[driver_profile](../lib/bindings/mysql/examples/driver_profile.xl)、[label_payload](../lib/bindings/mysql/examples/label_payload.xl)、[pick_ticket](../lib/bindings/mysql/examples/pick_ticket.xl)
 
-**逐包运行（25）**
+**逐包运行（26）**
 
-[async_arrivals](../lib/bindings/mysql/examples/async_arrivals.xl)、[async_pick](../lib/bindings/mysql/examples/async_pick.xl)、[async_reports](../lib/bindings/mysql/examples/async_reports.xl)、[async_restock](../lib/bindings/mysql/examples/async_restock.xl)、[async_warehouse](../lib/bindings/mysql/examples/async_warehouse.xl)、[bulk_stock](../lib/bindings/mysql/examples/bulk_stock.xl)、[carton_plan](../lib/bindings/mysql/examples/carton_plan.xl)、[check_import](../lib/bindings/mysql/examples/check_import.xl)、[compare_offers](../lib/bindings/mysql/examples/compare_offers.xl)、[delivery_columns](../lib/bindings/mysql/examples/delivery_columns.xl)、[dispatch_session](../lib/bindings/mysql/examples/dispatch_session.xl)、[freight_quote](../lib/bindings/mysql/examples/freight_quote.xl)、[inbound_csv](../lib/bindings/mysql/examples/inbound_csv.xl)、[prepared_query](../lib/bindings/mysql/examples/prepared_query.xl)、[print_label](../lib/bindings/mysql/examples/print_label.xl)、[query](../lib/bindings/mysql/examples/query.xl)、[query_budget](../lib/bindings/mysql/examples/query_budget.xl)、[read_pages](../lib/bindings/mysql/examples/read_pages.xl)、[sensor_rows](../lib/bindings/mysql/examples/sensor_rows.xl)、[session_visibility](../lib/bindings/mysql/examples/session_visibility.xl)、[shift_change](../lib/bindings/mysql/examples/shift_change.xl)、[shipment_pages](../lib/bindings/mysql/examples/shipment_pages.xl)、[stock_preview](../lib/bindings/mysql/examples/stock_preview.xl)、[stream_report](../lib/bindings/mysql/examples/stream_report.xl)、[warehouse_totals](../lib/bindings/mysql/examples/warehouse_totals.xl)
+[async_arrivals](../lib/bindings/mysql/examples/async_arrivals.xl)、[async_pick](../lib/bindings/mysql/examples/async_pick.xl)、[async_reports](../lib/bindings/mysql/examples/async_reports.xl)、[async_restock](../lib/bindings/mysql/examples/async_restock.xl)、[async_warehouse](../lib/bindings/mysql/examples/async_warehouse.xl)、[bulk_stock](../lib/bindings/mysql/examples/bulk_stock.xl)、[carton_plan](../lib/bindings/mysql/examples/carton_plan.xl)、[check_import](../lib/bindings/mysql/examples/check_import.xl)、[compare_offers](../lib/bindings/mysql/examples/compare_offers.xl)、[counter_handoff](../lib/bindings/mysql/examples/counter_handoff.xl)、[delivery_columns](../lib/bindings/mysql/examples/delivery_columns.xl)、[dispatch_session](../lib/bindings/mysql/examples/dispatch_session.xl)、[freight_quote](../lib/bindings/mysql/examples/freight_quote.xl)、[inbound_csv](../lib/bindings/mysql/examples/inbound_csv.xl)、[prepared_query](../lib/bindings/mysql/examples/prepared_query.xl)、[print_label](../lib/bindings/mysql/examples/print_label.xl)、[query](../lib/bindings/mysql/examples/query.xl)、[query_budget](../lib/bindings/mysql/examples/query_budget.xl)、[read_pages](../lib/bindings/mysql/examples/read_pages.xl)、[sensor_rows](../lib/bindings/mysql/examples/sensor_rows.xl)、[session_visibility](../lib/bindings/mysql/examples/session_visibility.xl)、[shift_change](../lib/bindings/mysql/examples/shift_change.xl)、[shipment_pages](../lib/bindings/mysql/examples/shipment_pages.xl)、[stock_preview](../lib/bindings/mysql/examples/stock_preview.xl)、[stream_report](../lib/bindings/mysql/examples/stream_report.xl)、[warehouse_totals](../lib/bindings/mysql/examples/warehouse_totals.xl)
 
 ## PostgreSQL
 

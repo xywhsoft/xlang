@@ -1,0 +1,153 @@
+{
+  "date": "2026-12-25",
+  "platform": "win_x64",
+  "scope": "Windows x64 MySQL isolated service qualification. The 52 supplemental checks repeat cases from the main suite. Linux queued independently.",
+  "runtimeSha256": {
+    "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+    "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+    "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+  },
+  "packages": {
+    "mysql": {
+      "version": "2.28.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/my228d/mysql",
+      "treeSha256": "e8d95cbde7f4d1fd138c870d600aa842958f27fda1de578038727f710f4b4c16",
+      "manifestSha256": "eb67cea92e2fdba99b3ae5854f619093b57d20ebf932090b42b8cccbe05b4934",
+      "nativeSha256": {
+        "libmariadb.dll": "bd8f8303076be45535a7d0db8eccbda4c322a769555892197766636f024c5483",
+        "xlang_mysql.dll": "0e0eaebe285d9dce166c5c3aa7fe1f0e62a39aca01572b08d293f8bc85021805"
+      },
+      "staticJitAot": 97,
+      "exampleCount": 30,
+      "sample": "examples/counter_handoff.xl",
+      "revision": "43aae6647262e471ba50feba7e31a8bb4968c26f",
+      "frozenFiles": 121,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/my228d.gz",
+        "sha256": "329bd4b75afe890ca4ad009eae995d5a82820e1f87124f356f8b944063b7a592"
+      },
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/mysql-win-run/trial7/main.json": "50f114bf13cb2b79937e7fd08a28bc7f3709976e1d478b60b852ad436c669b87",
+        "E:/xlang-ext15-20261221/continuation25/mysql-win-run/trial9/bulk.json": "64496f20fca729e1d523708872806a39a1190b799c9c88ff0a20024b595f5fe2",
+        "E:/xlang-ext15-20261221/continuation25/mysql-win-run/trial9/direct.json": "191dee0fed9af02b66c7f4dfbd9d57c1cd1af0418be8f6be1319726c903f1995",
+        "E:/xlang-ext15-20261221/continuation25/mysql-win-run/trial9/pending.json": "b01cd15ad8cad34450fcdb31eb8271e51b02e782fd9605f0b7456848455ed603",
+        "E:/xlang-ext15-20261221/continuation25/mysql-win-run/trial9/local.json": "a6fbd81b1afd18540a2ec27a30eec34a428c7ac9156e617e676f5087708c20ed",
+        "E:/xlang-ext15-20261221/continuation25/mysql-win-run/trial9/attributes.json": "aad80df227a4a8c2b05640189a13f5b5f856250d31b57706c13637c9ff40cb92",
+        "E:/xlang-ext15-20261221/continuation25/mysql-win-run/trial9/encoding.json": "d887d57a25683cc9735f9fa5900297382f32b28b72c21dc9ff560b6687d015d6",
+        "E:/xlang-ext15-20261221/continuation25/mysql-win-run/trial9/metrics.json": "4778dcc9b39c2fbf1a7083f1adc35e697bb0918890f06be0aff044bd35c87192",
+        "E:/xlang-ext15-20261221/continuation25/mysql-win-run/sdk/api228d.json": "37a66825c928b61d9d3f1ada54062b4e482f0e01d31736b2a2460d4a406a445a",
+        "E:/xlang-ext15-20261221/continuation25/my228d-frozen.json": "c65f7417b8ed08792b59dd0dbc29c7313d2a4db9764ca8dbca03ee48040a3aca",
+        "E:/xlang-ext15-20261221/continuation25/mysql-win-run/trial7/fixture.json": "431d8170cd5790dba014fcebb018783cb6e626118cc08cb72d93a65528d12f7b",
+        "E:/xlang-ext15-20261221/continuation25/mysql-win-run/sdk/statement228d.exe": "9cc5acde7bbcf42dd87257fb9cd8094c11a4fc39bd676b689938feca19e9c382",
+        "E:/xlang-ext15-20261221/continuation25/mysql-win-run/trial8/batch.log": "a780fc34f609b31794a4ae199062cc38c9accea9ee3180de5998451d2472b640",
+        "E:/xlang-ext15-20261221/continuation25/mysql-win-run/trial8/native.log": "c140bf321e3d76e4fa4a0cf5d760b8fae39bfaeaf8a453aeed1ff8f933b6e143"
+      },
+      "sdk": "MariaDB Connector/C 3.4.11",
+      "declarations": 236,
+      "directSignatures": 18,
+      "bridgeSignatures": 7,
+      "constants": 68,
+      "referencedExports": 178,
+      "remainingExports": 23,
+      "notExported": 35,
+      "addedReferences": [
+        "mysql_change_user",
+        "mysql_change_user_start",
+        "mysql_change_user_cont"
+      ],
+      "supplementalCases": {
+        "bulk": [
+          "examples/async_arrivals.xl",
+          "examples/bulk_stock.xl",
+          "examples/sensor_rows.xl",
+          "test/async_bulk.xl",
+          "test/async_bulk_errors.xl",
+          "test/bulk.xl",
+          "test/bulk_errors.xl"
+        ],
+        "direct": [
+          "examples/freight_quote.xl",
+          "test/direct.xl",
+          "test/statement_fields.xl"
+        ],
+        "pending": [
+          "examples/async_warehouse.xl",
+          "examples/carton_plan.xl",
+          "examples/counter_handoff.xl",
+          "examples/delivery_columns.xl",
+          "examples/session_visibility.xl",
+          "examples/shift_change.xl",
+          "examples/shipment_pages.xl",
+          "examples/stock_preview.xl",
+          "examples/warehouse_totals.xl",
+          "test/async_cancel.xl",
+          "test/async_catalog.xl",
+          "test/async_change_user.xl",
+          "test/async_multi_switch.xl",
+          "test/async_pending.xl",
+          "test/async_pending_close.xl",
+          "test/async_query_text.xl",
+          "test/change_user.xl",
+          "test/multi_switch.xl",
+          "test/pending_lifetime.xl",
+          "test/pending_query.xl",
+          "test/process_busy.xl",
+          "test/process_list.xl",
+          "test/query_text.xl",
+          "test/reconnect.xl",
+          "test/reconnect_busy.xl",
+          "test/row_page_groups.xl",
+          "test/row_pages.xl"
+        ],
+        "local": [
+          "examples/inbound_csv.xl",
+          "test/local_input.xl",
+          "test/local_input_errors.xl"
+        ],
+        "attributes": [
+          "examples/batch_tags.xl",
+          "test/attribute_errors.xl",
+          "test/attribute_sessions.xl",
+          "test/connection_attributes.xl"
+        ],
+        "encoding": [
+          "examples/print_label.xl",
+          "test/conversion.xl",
+          "test/conversion_errors.xl",
+          "test/escape_mode.xl"
+        ],
+        "metrics": [
+          "examples/driver_profile.xl",
+          "examples/query_budget.xl",
+          "test/async_metrics.xl",
+          "test/metrics.xl"
+        ]
+      },
+      "fixture": {
+        "server": "10.11.18-MariaDB",
+        "files": {
+          "procedures.sql": "e59d817b7cfe6ddcc2a3d1a947ca47e7e2aaf107421e81213386a9b17ee5e60f",
+          "mariadbd.exe": "5a955cfeb2a85b29f5f1e4b4423542dc228da9dfadf8f817e7ff14d787354327",
+          "mariadb-install-db.exe": "202b4630efa4ecba6725cacde81d9df8259c7829562fbca22fb99b3497379e21",
+          "check_native_extlib.py": "bd49f15c04d355a7e58f4d1ba97ffb00c9ac9b94d7a73496182418ec1ded36bf",
+          "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+          "xlang.package.json": "eb67cea92e2fdba99b3ae5854f619093b57d20ebf932090b42b8cccbe05b4934"
+        },
+        "loopbackOnly": true,
+        "dedicatedDataDirectory": true,
+        "windowsService": false,
+        "requireBatch": true,
+        "procedures": true,
+        "tls": true,
+        "schemaCharset": "utf8mb4",
+        "stopped": true
+      },
+      "supplemental": [
+        "The main run supplied two separate temporary accounts. CURRENT_USER changed while the thread ID remained stable. Previous session variables and the temporary table were cleared. The 27 pending cases also passed with one account.",
+        "The async and sync cases test empty and missing databases, pending results, statement lifetime, transaction guards and embedded NUL. Each negative server case ends by disposing the connection.",
+        "Both native modes injected each of three argument allocation failures, checked allocation counts, retried the switch and destroyed the connection after a second request."
+      ],
+      "limits": "No other server product or external service. Async suspension depends on the connector. No Linux 2.28.0 result included."
+    }
+  }
+}
