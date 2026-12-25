@@ -14,12 +14,18 @@ func area(imgui.Context ctx, string font, string glyph) as int
     ctx.endWindow()
     ctx.drawDesktop(0, 0, 0)
     auto frame = ctx.drawSnapshot()
+    // Read one rectangle, then sample the original logical pixel centers at this DPI.
+    int width = int((9.5 + 24) * frame.scaleX) + 1
+    int rows = int((9.5 + 28) * frame.scaleY) + 1
+    auto rgba = ctx.desktopPixels(0, 0, width, rows)
     int pixels = 0
     for y in range(28)
         for x in range(24)
             int sx = int((10.5 + x) * frame.scaleX)
             int sy = int((10.5 + y) * frame.scaleY)
-            if ctx.desktopPixel(sx, sy) > 8421504 then pixels += 1 end
+            int pos = (sy * width + sx) * 4
+            int rgb = int(rgba[pos]) * 65536 + int(rgba[pos + 1]) * 256 + int(rgba[pos + 2])
+            if rgb > 8421504 then pixels += 1 end
         end
     end
     ctx.presentDesktop()

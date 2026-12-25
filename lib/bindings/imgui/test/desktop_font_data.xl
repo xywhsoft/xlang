@@ -15,12 +15,18 @@ func glyphHeight(imgui.Context ctx, int pixels) as int
     ctx.endWindow()
     ctx.drawDesktop(0, 0, 0)
     auto frame = ctx.drawSnapshot()
+    // Read one rectangle, then sample the original logical pixel centers at this DPI.
+    int width = int((9.5 + pixels) * frame.scaleX) + 1
+    int rows = int((9.5 + pixels) * frame.scaleY) + 1
+    auto rgba = ctx.desktopPixels(0, 0, width, rows)
     int height = 0
     for y in range(pixels)
         for x in range(pixels)
             int sx = int((10.5 + x) * frame.scaleX)
             int sy = int((10.5 + y) * frame.scaleY)
-            if ctx.desktopPixel(sx, sy) > 8421504 then
+            int pos = (sy * width + sx) * 4
+            int rgb = int(rgba[pos]) * 65536 + int(rgba[pos + 1]) * 256 + int(rgba[pos + 2])
+            if rgb > 8421504 then
                 height += 1
                 break
             end
