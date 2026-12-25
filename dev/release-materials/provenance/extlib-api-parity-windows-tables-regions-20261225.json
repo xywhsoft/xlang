@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-25",
+  "platform": "win_x64",
+  "scope": "LevelDB and Sciter Windows reruns. Linux queued separately. The runtime delivery tree is unchanged.",
+  "runtimeSha256": {
+    "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+    "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+    "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+  },
+  "packages": {
+    "leveldb": {
+      "version": "2.24.0",
+      "revision": "710207e42cda6510f4ef29468c3816a9087eb2b9",
+      "root": "E:/xlang-ext15-20261221/continuation25/lv224b/leveldb",
+      "manifestSha256": "a93d23f8f5b8cc2fa9deb491aaa067b32a7faf583754754c1a7d3ca2b3475ae2",
+      "treeSha256": "33a142a1ff95d179cb809e8b63a84a289695703d7a2aacac4118f4bf83da2096",
+      "nativeSha256": {
+        "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+        "libleveldb.dll": "b87f5f303792f54fc84073526afac29f0abdd02867edc8fb4387b12ea26520a9",
+        "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+        "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+        "xlang_leveldb.dll": "19eed3c9df05633be4e477c3c0f30e149ef3128c0ad9e1085d01cdd15f73d5d6",
+        "xlang_leveldb_sst.dll": "39d83f9aa0911167aa629f4712bba8e671cc6a3a461b828a05456952424b5d26"
+      },
+      "staticJitAot": 54,
+      "exampleCount": 24,
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/lv224b-main.json": "f8d74c7031548b436554f5cef70d8d042cb582ea195f9dd26391375ed9ab7046",
+        "E:/xlang-ext15-20261221/continuation25/lv224b-native.json": "921b88df8789d6709765a0eec767357d7f054d084bc6932ad81509af9c17f694",
+        "E:/xlang-ext15-20261221/continuation25/lv224b-frozen.json": "1bd7b89844c9ddf8c98a89001865b9e4eeb68f953192e37d1581911658508d88",
+        "E:/xlang-ext15-20261221/continuation25/lv224b-providers.json": "f95ae9c6f46a8396a90fc2f7fe9b94f1a4fb2f73c5328ef5d767bb43b41f1a2b",
+        "E:/xlang-ext15-20261221/continuation25/lv224b-loader.json": "1e865af14ddc529a3bfab1872b37583b9e3636bcbd3cbd10e80b96ddaa5d862c"
+      },
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/lv224b.gz",
+        "sha256": "39815d729ffce48e52b30d836381143bf4d3edb6ab04bef0a7f804506261f3c5"
+      },
+      "sample": "examples/restock_table.xl",
+      "nativeChecks": [
+        "batch_status",
+        "cache",
+        "db_status",
+        "memory",
+        "observe",
+        "policies",
+        "table_dependencies"
+      ],
+      "supplemental": [
+        "Verified Table.openStatus and TableBuilder.openStatus against the SDK with invalid options, a closed writer, and a truncated footer. The example recovered an older stock catalog.",
+        "Rechecked providers in all three modes and the background loader after release."
+      ],
+      "limits": "These checks do not certify all C++ provider lifetimes or allocation failures."
+    },
+    "sciter": {
+      "version": "2.38.0",
+      "revision": "f38e49ee7f32631d80b884f61a1ebff3e16fd262",
+      "root": "E:/xlang-ext15-20261221/continuation25/sc239b/sciter",
+      "manifestSha256": "50c1ec6dbea924971d59636e5485cb52c58a3b173b63dae9689506b8239b67c1",
+      "treeSha256": "b5ba19d47d080dea5c9300a17ef1b3669ee62fa739a54625a95ec0ed5c035a0f",
+      "nativeSha256": {
+        "xlang_sciter.dll": "48d1b1c1b924c2ef962961feb49c7285f0350c59c0333da9c56e029045130af9"
+      },
+      "staticJitAot": 113,
+      "exampleCount": 38,
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/sc239b-main.json": "7c25d3b97af24c7444e9f75137c86a1e9e27d72748b9d22f06c1fba799316761",
+        "E:/xlang-ext15-20261221/continuation25/sc239b-api.json": "d109c2f03e9dafc112e42059fdaf12e6731ecc851661f9a3842c2fe2ec91f9a1",
+        "E:/xlang-ext15-20261221/continuation25/sc239b-frozen.json": "8cdf71d88aa42619cdd028cb43f1beb1f1373b39ff067fffde686ff4bb7fdaeb",
+        "E:/xlang-ext15-20261221/continuation25/sc239b-standard-bitmap.exe": "d2320fd0a355f5da48ae591db0f91a76bc7e76169eef1b12c665ee522c04806b",
+        "E:/xlang-ext15-20261221/continuation25/sc239b-standard-bitmap.log": "50c5fa95ad077f09410a48eba60c036942ed76a0b70dbee6c15a72f1e96690ef"
+      },
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/sc239b.gz",
+        "sha256": "60c1b938fb53abe3e2faf3ad2f5e9a37f063d74d5e2a27643dfad3b29056ee74"
+      },
+      "sample": "examples/shelf_lights.xl",
+      "bridge": {
+        "compatibility": {
+          "xl_sciter_run": "xl_sciter_run_checked"
+        },
+        "exports": 288,
+        "headerFunctions": 288,
+        "runtimeSha256": "48d1b1c1b924c2ef962961feb49c7285f0350c59c0333da9c56e029045130af9",
+        "xlangFunctions": 287
+      },
+      "supplemental": [
+        "Real Windows standard ABI 10 BGRA readback. Compared non-zero offsets, row stride and edge pixels with a full frame. Checked size changes, backing buffer ownership, wrong-thread rejection and invalid input.",
+        "Injected repeated teardown rejection during creation and finalization, reentrant and concurrent cache lookups, and loader exceptions."
+      ],
+      "limits": "Use the creating GUI thread. An engine that keeps refusing destruction can retain a view until process exit. No classic offscreen bitmap, OpenGL, DirectX or EGL validation in this run."
+    }
+  }
+}
