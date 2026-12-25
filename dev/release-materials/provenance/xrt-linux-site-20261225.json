@@ -1,0 +1,259 @@
+{
+  "scope": "XHTTP-Server shared site and pooled file tasks on Linux x64 under QEMU, historical binding snapshot. Linux guest reported medians. Different compiler versions and warm counts. Times are not compared.",
+  "revision": "e6823b6dae7de4f7b75543047dc854aec941dd7b",
+  "sourceSha256": {},
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-318/image.py": "06d0a602b2d40e899282c1834503c9b26f98933016f67841251aff92443839d4",
+    "pass25e-318/image.log": "c2e90b19c4e524b40e4cc4e709fde643f6a37edfe7e5e7521c3e69ebca9e9700",
+    "pass25e-318/boot.py": "ba743934a49e90bdca579384a4b114cefdba49d59b6cf50b2ce27b884cb32905",
+    "pass25e-318/boot.log": "850dd27b31e59bdbc1859fe3f9ef631ce88b2bd82109c7923810254e05c80ac5",
+    "pass25e-318/qualify.py": "b489d6ad9a23e386204b2c2bc0c5c3066ea26e00fb1d7175fc5df55a3a41957a",
+    "pass25e-318/vm.log": "86f21b5033fac5c8d07aa866496dd37af486560c6db76171867e905b45c79de4",
+    "surface240/linux/kit/report.json": "d5dfd7e878dc6835ae8e2f24cae14ea2d70b3ad22d64fb5d993e0ac8aa7e7914",
+    "poolsite318/matrix1/native/report.json": "2be35e821405bf97792618d7fb89a51ce210e309d4bfa062a912df6919f4327a",
+    "poolsite318/matrix1/plain/report.json": "50a60bb9a59d737f5db02b4b9be8cd9fc7003863726d99ac38db9293455d86e2",
+    "poolsite318/module1/report.json": "dc0cede90e38b792879c1f593ab1a583410e36a428746dbdbe809ddf923d9d08",
+    "poolsite318/bench1static/file/report.json": "20beaf94eec6c03e5a5254f5d4a624c4da71a35771aec5e921d84eaa15abacac",
+    "poolsite318/bench1static/reply/report.json": "42d135cd526437b3410c287c440884b8cdd815fc7bb191b0d3891e6fc0d819a2",
+    "poolsite318/bench1static/size/report.json": "23f84b034be9ee531b9d757269e71dc423afe7ad549351dfb05c14f2befea526",
+    "poolsite318/bench1static/status/report.json": "07dd84111bbbbc26b2da5f15e9578c2efa6e44a47d5a2e1ad3e6d23fbec3916e",
+    "poolsite318/bench1static/read_size/report.json": "cea5861c577ed9af34d844071aebe82e5b389100a2220ee7866608ed32b35f86",
+    "poolsite318/bench1static/read_status/report.json": "b55727d893807c52663089529768e1dd19160ab758319692e4e7a169148078b4",
+    "poolsite318/bench1static/site_status/report.json": "a3ac975338a554fc61db2682f642d18c4a47bfe5259269f536c8a5d4de9aa69a",
+    "poolsite318/bench1static/site_size/report.json": "d13ee00547afd8039e9f805bbd4ddcce78184f88510802b969822889032636c0",
+    "poolsite318/bench1dynamic/file/report.json": "708928d15c145e6a43651eb2c87b03ae5fd93a6c28ce4e37365695c232cbb9e8",
+    "poolsite318/bench1dynamic/reply/report.json": "0c4811cb066b03f098e06e63c6fdf00740fbf245d17ef099aa8f6d1dec155915",
+    "poolsite318/bench1dynamic/size/report.json": "9b0e0d949744595c5f6a388e8c8e2318b753d598010bc19e4eeb65fcc6b3e840",
+    "poolsite318/bench1dynamic/status/report.json": "2aa8a7ed4afcb4e58a38b37cee1339edc3b90bdb980bbca398f754c3c544c3c5",
+    "poolsite318/bench1dynamic/read_size/report.json": "c2954bf6c991b888cbf257f2fbbda85e9889abaacd5b8e5b28147ff112cea997",
+    "poolsite318/bench1dynamic/read_status/report.json": "232044f45a66b70d6c3c0635f4779cf92996ce9519f46ebdaee852e4ba3fbf34",
+    "poolsite318/bench1dynamic/site_status/report.json": "89a7d52d36ee5b6d11da110d461b7444001f0caba771721852f19a3e9be6b493",
+    "poolsite318/bench1dynamic/site_size/report.json": "514d1aabc9d688a55f5ade7e8c0a60ca545b824cb3b13a45ce3a9ec9716304f2"
+  },
+  "windowsControl": "dev/release-materials/provenance/xrt-http-shared-site-20261222.json",
+  "windowsControlSha256": "4cce44bee308cd05ee31e59ec55ea57260f974a60ad9d6f7c55108a75f549c9c",
+  "linux": {
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxl.so": "5fa103e3a9c88067c84c9bec85c1717c64f113876f8d7e285a15972756639a83",
+      "libxlc.so": "38824a602463b8607596cc0a204c5d289410badb47b552577bd259e38d9394b5"
+    },
+    "providers": {
+      "xhttp": {
+        "dynamic": "ff05e28328824484833850d3b496de9991c5a73278166b20293dffcf21dd22f0",
+        "static": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+      },
+      "xhttp-server": {
+        "dynamic": "4a09113d80971bb363dfa32b97b783738ad255e60e36da0cd9e04434cb5bb0fe",
+        "static": "426eaee5259ba9ea433f57671dfd8d4faa4c505c64ce39a073fe8388fb6b9912"
+      }
+    },
+    "sourceSha256": {
+      "lib/bindings/xhttp-server/test/shared_site.xl": "ac311a036afd5799667397e879b2d16abd739e5767f8d6d6d0d971e11732d8b2",
+      "lib/bindings/xhttp-server/examples/serve_shared_site.xl": "f74212e88a2864a0aa198e84940a5bbb036e457f66059ff3ee1c7d838bb124bc",
+      "lib/bindings/xhttp-server/native/mount.c": "e25ef3a519273a8605b383110eb294dc97a74d9a16f4bb12ce2f966677469159",
+      "lib/bindings/xhttp-server/include/xlang_http_mount.h": "058d427030c11946374f41fbe3770da5bd853c8ecb16a23e7d33ba0534a3e9ea",
+      "lib/bindings/xhttp-server/src/mount.xl": "ff427c9559008e85acd1826b49483e4bb7995d8959724eb07fa2a6153c6bc576",
+      "lib/bindings/xhttp-server/README.md": "33b5650d16188e98f4b1164c85d08d09646f0576783872eaaf5687c15ac3b26a",
+      "lib/bindings/xhttp-server/bench/pooled_workload.xl": "71f88cb223f71b16726b3b169986be42deccfcf74308f2cb50e3ee24a12defaa",
+      "tools/check_xhttp_server.py": "f809b57b12d95a897167934eacc6168f6b3bcbc49f668c345bc7c8739727395c",
+      "tools/check_xhttp_server_bench.py": "fc8b32d3e0e703a02b85a8ad74b53a5c28e8fa91e81b06f2382215d17d3cf32c",
+      "tools/check_xhttp_server_surface.py": "4b101533d4004d9181ba81cf24b8908ff6834c567238212b6ef62fb37cbc4dd4",
+      "tools/test_check_xhttp_server_surface.py": "8f24affc99c9117be7d634d04e4e52fbdd9a4707bdf1b4a7592a6167853ac61b",
+      "lib/bindings/xhttp-server/bench/pooled_reference.c": "e753c6b5c2ea3c5dd813304983e7ec47770a7eb0da8b3476e137c0904ea5b771",
+      "lib/bindings/xhttp-server/bench/pooled_reference.h": "896bae35857951388fc78b906f70f655ba508c54833ee0fdad1f0236c493bae4",
+      "lib/bindings/xhttp-server/test/shared_static_pool.xl": "812f5e1fbb363c0e4bb0284b8ed45910f9360d2b361235c3f53bed600449d9ba",
+      "lib/bindings/xhttp-server/test/file_future_contract.xl": "db337ac69e5a82e4fd74500b30d65df991db2b37a08932290a02d07d83c872bf",
+      "lib/bindings/xhttp-server/test/site_lifetime.xl": "08b957c4f56499b30fa4ed0e7fe8a3532e865066149b32f0b696c08c01b5be5d",
+      "lib/bindings/xhttp-server/test/respond_future_contract.xl": "6da0e823f25325ede7766cf138a3a31dc322311d5d0bdc4f900bb93929a93615",
+      "lib/bindings/xhttp-server/test/site_contract.xl": "7d39e778c830d3d771edd470a4ba4a8456e9ab5faedd6267346b5377195aa8f3",
+      "lib/bindings/xhttp-server/examples/serve_static_site.xl": "c7b2ac5f34e161b2f4a1c975e1d07a9dcc4122fafb627bb3c5c0e7b962cd71fd",
+      "lib/bindings/xhttp-server/examples/share_static_pool.xl": "f6b091d43d6926e037ab76238dfd9f365742e59de78b2a0e38d409fb47b90726",
+      "lib/bindings/xhttp-server/examples/open_site_index.xl": "f8b5fd0ce1c188e3a28712b55afdd44fb715eda6c3d88672f5c6cb3f5e023d5b"
+    },
+    "jit": 40,
+    "standalone": 40,
+    "sharedInvocations": 4,
+    "physicalUnloads": 2,
+    "cases": [
+      "file_future_contract",
+      "open_site_index",
+      "respond_future_contract",
+      "serve_shared_site",
+      "serve_static_site",
+      "share_static_pool",
+      "shared_site",
+      "shared_static_pool",
+      "site_contract",
+      "site_lifetime"
+    ]
+  },
+  "units": "Warm median XRT allocations per iteration [C, xlang]. Median reallocations zero.",
+  "linuxPairs": 5,
+  "linuxWarm": 16,
+  "windowsPairs": 9,
+  "windowsWarm": 48,
+  "measurements": {
+    "static/file": {
+      "linux": [
+        11.0,
+        15.0
+      ],
+      "windows": [
+        12.0,
+        16.0
+      ]
+    },
+    "static/reply": {
+      "linux": [
+        33.0,
+        37.0
+      ],
+      "windows": [
+        34.0,
+        38.0
+      ]
+    },
+    "static/size": {
+      "linux": [
+        11.0,
+        13.0
+      ],
+      "windows": [
+        12.0,
+        14.0
+      ]
+    },
+    "static/status": {
+      "linux": [
+        29.0,
+        31.0
+      ],
+      "windows": [
+        30.0,
+        32.0
+      ]
+    },
+    "static/read_size": {
+      "linux": [
+        0.0,
+        0.0
+      ],
+      "windows": [
+        0.0,
+        0.0
+      ]
+    },
+    "static/read_status": {
+      "linux": [
+        0.0,
+        0.0
+      ],
+      "windows": [
+        0.0,
+        0.0
+      ]
+    },
+    "static/site_status": {
+      "linux": [
+        29.0,
+        31.0
+      ],
+      "windows": [
+        30.0,
+        32.0
+      ]
+    },
+    "static/site_size": {
+      "linux": [
+        11.0,
+        13.0
+      ],
+      "windows": [
+        12.0,
+        14.0
+      ]
+    },
+    "dynamic/file": {
+      "linux": [
+        11.0,
+        15.0
+      ],
+      "windows": [
+        12.0,
+        16.0
+      ]
+    },
+    "dynamic/reply": {
+      "linux": [
+        33.0,
+        37.0
+      ],
+      "windows": [
+        34.0,
+        38.0
+      ]
+    },
+    "dynamic/size": {
+      "linux": [
+        11.0,
+        13.0
+      ],
+      "windows": [
+        12.0,
+        14.0
+      ]
+    },
+    "dynamic/status": {
+      "linux": [
+        29.0,
+        31.0
+      ],
+      "windows": [
+        30.0,
+        32.0
+      ]
+    },
+    "dynamic/read_size": {
+      "linux": [
+        0.0,
+        0.0
+      ],
+      "windows": [
+        0.0,
+        0.0
+      ]
+    },
+    "dynamic/read_status": {
+      "linux": [
+        0.0,
+        0.0
+      ],
+      "windows": [
+        0.0,
+        0.0
+      ]
+    },
+    "dynamic/site_status": {
+      "linux": [
+        29.0,
+        31.0
+      ],
+      "windows": [
+        30.0,
+        32.0
+      ]
+    },
+    "dynamic/site_size": {
+      "linux": [
+        11.0,
+        13.0
+      ],
+      "windows": [
+        12.0,
+        14.0
+      ]
+    }
+  }
+}
