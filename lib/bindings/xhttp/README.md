@@ -56,6 +56,7 @@
 
 - `Found` 为假表示没有这一项。字段存在时，`HasValue` 可区分没有等号的 `flag` 与值为空的 `flag=`。
 - 先用 `resize` 设置缓冲区的可写长度。若 `Found` 为真且 `Written` 为假，按两段长度之和扩容后重试。原内容和游标都不会改变。
+- `nextInto` 在写入前准备下一个位置。若为新位置分配内存失败，输出和当前位置保持原样，处理错误后可重试同一个字段。
 - `Written` 为真表示已完整写入。即使两段长度都为零，顺序读取也会前进一项。与 `nextText()`、`nextBytes()` 和 `for` 共用游标。
 
 [交替读取文本和二进制参数](examples/query_mixed_fields.xl)用同一个快照处理标题、二进制内容和开关。`entries.nextText()` 与 `entries.nextBytes()` 均返回状态、可空的名称和可空的值。读到一项时状态是 `XQUERY_NEXT_ITEM`。没有等号时值为 `null`，空值和空名称仍有长度为零的内容。读完后返回 `XQUERY_NEXT_END` 和两个 `null`。两种读法与 `for` 共用游标，`at(index)` 不移动游标。

@@ -1,0 +1,453 @@
+{
+  "scope": "Windows x64 isolated query cursor fix after the original 858-program MQTT archive. Fault injection compares identical JIT and standalone trials. In-place writes only occur after the next cursor position is ready.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {
+    "lib/bindings/xhttp/src/query_params.xl": "5234fc2323a9732dfca66f2180320f26c24896006e4610374b2484edca656364",
+    "lib/bindings/xhttp/test/url_allocation_failures.xl": "f5b567ad02cfe7c1203026d4f71d0dcefed7e5374a5e6d3f15cf1c43547d58c2",
+    "lib/bindings/xhttp/README.md": "b81adee735146fd4a654e0ad721ae7f88055b031e111bda067725bb2ff1f99a9",
+    "dev/extlibs/portable.lock.json": "16fedb7bc7289220f58d65d9adbf6990c22564e0a4871125403fee268d811b44"
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "fault439/matrix.py": "8d0d8da564ceb6d214786bfb150512b141152b6849790d1be2d154b7f7dec37a",
+    "fault439/matrix1.log": "0cfcb9f1f46294bd33381128fa1245f8b0ee885ac488890a0b035baea50ef53a",
+    "fault439/bench.py": "13a0a3f2ab71b9bb80f4ab06c64b3aa765e601d8d2dd306ad1dc6c97510c4642",
+    "fault439/bench1.log": "5a5f4c7293e1dbc87e02748d384fc58048485e85f87c658e65761145d53075f8",
+    "fault439/shared.py": "b5b8e80b7d232e117ee02c685d52c568e8642fc7768a29a3f3e9a045abcc45d9",
+    "fault439/shared1.log": "2a868acf97c8dc7d95012f566f40320bb310d76d4e9be17ed59a7f61b485e613",
+    "fault439/replay.py": "0a765449c0a6b449084cb4c88a93bbaed81326aa862f8de86a2b66377cdb08a4",
+    "fault439/replay1.log": "0e18bf2c5a13889aad26213bdd1fe834ef2de2e76e3def92523b151d77ccdc42",
+    "fault439/cursor438.check.json": "e74d44bdf27e98a201777d3f7558e14499bcbbdf45087f01d286c549c3e0ccfe",
+    "fault439/native.check.json": "ef23c58223ea4026cbcbb708c8789a61d481ea7f47efa251f56a8facd627ae40",
+    "cursor438/fault.xl": "d1c1bc75adc3e47845abedad991106b7630565bb24d277184a7f3fe50a8b27f4",
+    "fault439/replay1/previous/checked.json": "529fe0c84f6e743075825da011e6090413deed8122f9f27929b8a0333648f4e5",
+    "fault439/replay1/fixed/checked.json": "b8f1f26cb88f5f69698e4d006ab2f3337c90ca804bc12d7642bf7b09d6920067",
+    "fault439/matrix1/plain/report.json": "62cbed0e5de5090a56b09cd48761d56aa01ffc9c64d9227c86a522774802b497",
+    "fault439/matrix1/native/report.json": "626fc89c7228afe23e9fb6ae9c4d12bf187e0509d3faa874f557b6da6a83de09",
+    "fault439/shared1/query_snapshot_contract/report.json": "cdc8f5a5c16a353d92e110a3f15a546a2bb6647e62717b6ac9ea7f97e4df8a15",
+    "fault439/shared1/url_allocation_failures/report.json": "30375b191ab6d38724ce91272d1eb7c1c2d728fa3d87ea9b8e96ee2b548ab855",
+    "fault439/bench1/dynamic/direct/report.json": "c1dfe6f25c1c4b8558ef8731d55f24409dcaaaf578f026a0218e12e40525b729",
+    "fault439/bench1/dynamic/snapshot/report.json": "3a2c8cd52820b9aeb8c0e6d937f27dc77c2418879d26a595deb24b8f99dd1f35",
+    "fault439/bench1/dynamic/match/report.json": "0368d1298d7685defefbd8d0db7dcefb629eeaf182d0f69181353e0613b13b31",
+    "fault439/bench1/dynamic/flags_text/report.json": "b93d955c950a56af99bab163d3db56411effe6a113a6ced3c9f1b823c154b759",
+    "fault439/bench1/dynamic/flags/report.json": "40341bec0e9e0de678ec99bbdfe33e97a6654fbb8615de024727685d8aceb07c",
+    "fault439/bench1/dynamic/snapshot_cursor/report.json": "c9f60a4b43510ac5a85e2faf0022f72986c5a79ee08c77cf46d1b1503248c193",
+    "fault439/bench1/dynamic/snapshot_text/report.json": "9b86a0f7622a9805abfc4f5850c11f10fc096d2c4b707e983e0a4325a8ced496",
+    "fault439/bench1/dynamic/snapshot_match/report.json": "b4f6d98e0a358893accf96ffa54b5f5ec7be3d139db84271944466eaa0242bc1",
+    "fault439/bench1/dynamic/find_fields/report.json": "d9a7bb57f7de81789b52c53578b067556ef99700d4f89a6e8b854c8ef379c551",
+    "fault439/bench1/dynamic/find_index/report.json": "e4ded61e87b2278872502a7689e242a999a2e46873687beeee040f2cb0ffad9c",
+    "fault439/bench1/dynamic/find_bytes/report.json": "fe77bfce77a423b27d2a734c6323cd144056dbed35f9df02655a76151ac1e617",
+    "fault439/bench1/dynamic/buffer/report.json": "fb1e5b4bac5ffa2b6416604d41bd99f1d0f3f3abbb6ee8539ac0eab0b0c20383",
+    "fault439/bench1/dynamic/snapshot_buffer/report.json": "a0b302c052daf39c53439c03fe9aa86107418d182ad45a99cdc8f67c716795cb",
+    "fault439/bench1/dynamic/clone_buffer/report.json": "437ebf30312cb95662c9614c7865734a7a3909bf4a92f5754c2d317f8fa536e5",
+    "fault439/bench1/static/direct/report.json": "1379fc6aa08ba9b8efda67ff1e7992d6f614cf6bae6a19529da63eec488cdd21",
+    "fault439/bench1/static/snapshot/report.json": "4b5034d616f88f13d936ae621d10a3df585e773baa4922c4424b2a3c69bd14f9",
+    "fault439/bench1/static/match/report.json": "59fd48dfe3a14d4a1bc762b4825f7b5115878e2b146f55828c4fda645db04ffa",
+    "fault439/bench1/static/flags_text/report.json": "6140f8559a2322d0ae8452425793e81cfd5bbf0506e2b0d3f1f99a760a508894",
+    "fault439/bench1/static/flags/report.json": "120488065bba4a26218f202a1f2af8d648c6d2b5ed3a0cc0934621083f8fd894",
+    "fault439/bench1/static/snapshot_cursor/report.json": "5fb1f5c1d60d06c7e8e6035d099692f9f3586748f41fb9eede0bd0203a66e93a",
+    "fault439/bench1/static/snapshot_text/report.json": "208468d7d2506e95a5bf722700eb69bff261216b9c648f79438cb335d19b3d33",
+    "fault439/bench1/static/snapshot_match/report.json": "ab2cbe0c7e9269c7888e8a937e3fc9d99afed838adddba7bc76fff1260d955fd",
+    "fault439/bench1/static/find_fields/report.json": "e02b2b879918047da1289399a278fe915ffd44fab1116ea3898b91648e9e6498",
+    "fault439/bench1/static/find_index/report.json": "dd077ff4e491296c7d7d9193a05cd00187c3b6ad01cf32c16b71b9cd68c1cb25",
+    "fault439/bench1/static/find_bytes/report.json": "398220179f550cddea44a7dff9305f9d7c5dae7f1e7dcc235cd5ae4d28dffbad",
+    "fault439/bench1/static/buffer/report.json": "888bc20f2b32f876cf309be1b1f0df75b4370e504a0fe47cbd4e1d4e726409eb",
+    "fault439/bench1/static/snapshot_buffer/report.json": "9a7dcc9a4321900561f0f29b3617900d4425b89f42bc507108308f6f8906ad5a",
+    "fault439/bench1/static/clone_buffer/report.json": "92adc8c696d3fda7e14085fe7f3169966fe8b17eda3e073a8c52572cb92a22b6",
+    "corrected444/pack1/kit/report.json": "ef31ca9b0668e690d9782704da5244b8516f4d3262fbc41d48942d388d17edde"
+  },
+  "compiler": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+  "toolchain": {
+    "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+    "xlc.dll": "e8e4b8aafa8375ee698d9affb475bc080b8ac54ffbf6caae40a03593cd3e74f5"
+  },
+  "providers": {
+    "dynamic": "43bf2f9f88d4d31067ce1f8b648d40d338d684dec0e80c3ac05800d398a1a528",
+    "static": "80636e337c6c7eee51583b31efa43a2c412f11b816a352c6f484d940cf464158"
+  },
+  "kitChanges": {
+    "xhttp": "611336371fe7c4e601355b247ce8cd1a575f4da0639afa6ca6d1a4d374d2338a"
+  },
+  "expected": {
+    "query_snapshot_contract": "xhttp query snapshot checks passed",
+    "query_params_contract": "xhttp query parameter checks passed",
+    "url_allocation_failures": "xhttp allocation failure checks passed",
+    "query_buffer": "value 4 2\nflag 4\nvalue 5 0\nvalue 4 3\nsaved 0 255",
+    "query_fields": "compact\nreverse\nformat=[]",
+    "query_snapshot": "fruit=apple\nflag\ntag=\nfruit=pear",
+    "query_mixed_fields": "hot tea\ndata bytes 2\npreview false",
+    "match_query_fields": "true false true\ntrue true",
+    "repeated_query_params": "hot pot\ntag=tea&tag=hot+pot&flag&empty=&page=2"
+  },
+  "jit": 36,
+  "standalone": 36,
+  "sharedCalls": 8,
+  "physicalUnloads": 4,
+  "faultProbeColumns": "failure budget, triggered, exception, destination hex after call, destination hex after next call",
+  "faultProbe": {
+    "previous": [
+      "0 true true 746167746561 746167746561",
+      "1 false false 746167746561 746167706965",
+      "2 false false 746167746561 746167706965",
+      "3 false false 746167746561 746167706965",
+      "4 false false 746167746561 746167706965",
+      "5 false false 746167746561 746167706965",
+      "6 false false 746167746561 746167706965",
+      "7 false false 746167746561 746167706965"
+    ],
+    "fixed": [
+      "0 true true 2a2a2a2a2a2a 746167746561",
+      "1 false false 746167746561 746167706965",
+      "2 false false 746167746561 746167706965",
+      "3 false false 746167746561 746167706965",
+      "4 false false 746167746561 746167706965",
+      "5 false false 746167746561 746167706965",
+      "6 false false 746167746561 746167706965",
+      "7 false false 746167746561 746167706965"
+    ]
+  },
+  "benchmarks": 28,
+  "pairs": 7,
+  "warm": 128,
+  "processes": 392,
+  "comparedWith138": 24,
+  "units": "Each result is [C, xlang]. Each item is [median microseconds, median XRT allocations, median XRT reallocations] per iteration.",
+  "warmResults": {
+    "xhttp/dynamic/direct": [
+      [
+        0.275781,
+        0.0,
+        0.0
+      ],
+      [
+        23.705469,
+        21.0,
+        0.0
+      ]
+    ],
+    "xhttp/dynamic/snapshot": [
+      [
+        3.976562,
+        3.0,
+        0.0
+      ],
+      [
+        212.080469,
+        123.0,
+        0.0
+      ]
+    ],
+    "xhttp/dynamic/match": [
+      [
+        0.26875,
+        0.0,
+        0.0
+      ],
+      [
+        2.314062,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp/dynamic/flags_text": [
+      [
+        0.058594,
+        0.0,
+        0.0
+      ],
+      [
+        12.289844,
+        7.0,
+        0.0
+      ]
+    ],
+    "xhttp/dynamic/flags": [
+      [
+        0.059375,
+        0.0,
+        0.0
+      ],
+      [
+        2.159375,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp/dynamic/snapshot_cursor": [
+      [
+        4.141406,
+        3.0,
+        0.0
+      ],
+      [
+        92.757813,
+        42.0,
+        0.0
+      ]
+    ],
+    "xhttp/dynamic/snapshot_text": [
+      [
+        4.064844,
+        3.0,
+        0.0
+      ],
+      [
+        36.752344,
+        26.0,
+        0.0
+      ]
+    ],
+    "xhttp/dynamic/snapshot_match": [
+      [
+        4.14375,
+        3.0,
+        0.0
+      ],
+      [
+        14.465625,
+        5.0,
+        0.0
+      ]
+    ],
+    "xhttp/dynamic/find_fields": [
+      [
+        0.08125,
+        0.0,
+        0.0
+      ],
+      [
+        7.596875,
+        4.0,
+        0.0
+      ]
+    ],
+    "xhttp/dynamic/find_index": [
+      [
+        0.078125,
+        0.0,
+        0.0
+      ],
+      [
+        1.311719,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp/dynamic/find_bytes": [
+      [
+        0.077344,
+        0.0,
+        0.0
+      ],
+      [
+        1.528125,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp/dynamic/buffer": [
+      [
+        0.219531,
+        0.0,
+        0.0
+      ],
+      [
+        22.246094,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp/dynamic/snapshot_buffer": [
+      [
+        3.947656,
+        3.0,
+        0.0
+      ],
+      [
+        88.366406,
+        21.0,
+        0.0
+      ]
+    ],
+    "xhttp/dynamic/clone_buffer": [
+      [
+        3.915625,
+        3.0,
+        0.0
+      ],
+      [
+        32.026563,
+        5.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/direct": [
+      [
+        0.273437,
+        0.0,
+        0.0
+      ],
+      [
+        22.484375,
+        21.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/snapshot": [
+      [
+        4.004687,
+        3.0,
+        0.0
+      ],
+      [
+        212.59375,
+        123.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/match": [
+      [
+        0.266406,
+        0.0,
+        0.0
+      ],
+      [
+        2.3375,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/flags_text": [
+      [
+        0.051563,
+        0.0,
+        0.0
+      ],
+      [
+        11.75625,
+        7.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/flags": [
+      [
+        0.050781,
+        0.0,
+        0.0
+      ],
+      [
+        2.032813,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/snapshot_cursor": [
+      [
+        4.067969,
+        3.0,
+        0.0
+      ],
+      [
+        90.9125,
+        42.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/snapshot_text": [
+      [
+        3.983594,
+        3.0,
+        0.0
+      ],
+      [
+        34.984375,
+        26.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/snapshot_match": [
+      [
+        3.998438,
+        3.0,
+        0.0
+      ],
+      [
+        14.292969,
+        5.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/find_fields": [
+      [
+        0.073437,
+        0.0,
+        0.0
+      ],
+      [
+        7.294531,
+        4.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/find_index": [
+      [
+        0.075781,
+        0.0,
+        0.0
+      ],
+      [
+        1.285156,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/find_bytes": [
+      [
+        0.077344,
+        0.0,
+        0.0
+      ],
+      [
+        1.374219,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/buffer": [
+      [
+        0.208594,
+        0.0,
+        0.0
+      ],
+      [
+        22.480469,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/snapshot_buffer": [
+      [
+        4.027344,
+        3.0,
+        0.0
+      ],
+      [
+        91.464844,
+        21.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/clone_buffer": [
+      [
+        4.396875,
+        3.0,
+        0.0
+      ],
+      [
+        37.009375,
+        5.0,
+        0.0
+      ]
+    ]
+  }
+}

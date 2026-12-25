@@ -115,6 +115,59 @@ func checkQueryBuffer(xhttp.QueryParams query)
     assert not injected and out.toBytes() == b"flag"
 end
 
+// A failure while preparing the cursor must not publish bytes. The
+// following read must still return the same field, including at nonzero indices.
+func checkSnapshotBuffer(xhttp.QueryParams query)
+    auto fields = xhttp.QueryParamsIter(query)
+    auto output = Buffer(10)
+    assert output.resize(10, 42)
+    try
+        for index in range(2)
+            auto original = output.toBytes()
+            bool failed = false
+            bool injected = false
+            assert failAfter(uint64(0))
+            try
+                auto field = fields.nextInto(output)
+                assert field.Written
+            catch Error
+                failed = true
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            assert failed == injected
+            if failed then
+                assert output.toBytes() == original
+                auto retry = fields.nextInto(output)
+                assert retry.Written
+            end
+            if index == 0 then
+                assert output.toBytes() == b"tagtea****"
+            else
+                assert output.toBytes() == b"taghot pot"
+            end
+        end
+        auto flag = fields.nextInto(output)
+        auto empty = fields.nextInto(output)
+        assert flag.Written and not flag.HasValue
+        assert empty.Written and empty.HasValue and empty.ValueBytes == 0
+        auto last = output.toBytes()
+        bool triggered = false
+        assert failAfter(uint64(0))
+        try
+            auto done = fields.nextInto(output)
+            assert not done.Found
+        finally
+            triggered = failureTriggered()
+            clearFailure()
+        end
+        assert not triggered and output.toBytes() == last
+    finally
+        fields.close()
+    end
+end
+
 func checkQueryParams()
     check(func()
         auto parsed = xhttp.QueryParams.parse("tag=tea&tag=hot+pot&flag&empty=")
@@ -152,6 +205,7 @@ func checkQueryParams()
         end
         assert(not unexpected)
         checkQueryBuffer(query)
+        checkSnapshotBuffer(query)
         checkQueryCursor(query, false)
         checkQueryCursor(query, true)
         // A failed conversion must leave the next item available for retry.

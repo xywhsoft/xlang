@@ -100,7 +100,9 @@ end
 // must not consume a position, and previously returned strings stay valid.
 export class QueryParamsIter
     private QueryParams snapshot
-    private int index = 0
+    // Store the prepared integer directly. Assigning a typed int field would
+    // allocate a second box after writing into the caller's buffer.
+    private var index = 0
 
     create(QueryParams params)
         self.snapshot = params.clone()
@@ -116,21 +118,25 @@ export class QueryParamsIter
 
     // A conversion failure leaves the same field available for a byte read.
     func nextText() as (c_int, string?, string?)
-        auto state, name, value = self.snapshot.textAt(c_size(self.index))
-        if state == XQUERY_NEXT_ITEM then self.index += 1 end
+        auto state, name, value = self.snapshot.textAt(c_size(int(self.index)))
+        if state == XQUERY_NEXT_ITEM then self.index = int(self.index) + 1 end
         return state, name, value
     end
 
     func nextBytes() as (c_int, bytes?, bytes?)
-        auto state, name, value = self.snapshot.at(c_size(self.index))
-        if state == XQUERY_NEXT_ITEM then self.index += 1 end
+        auto state, name, value = self.snapshot.at(c_size(int(self.index)))
+        if state == XQUERY_NEXT_ITEM then self.index = int(self.index) + 1 end
         return state, name, value
     end
 
     // A short buffer leaves both the output and cursor unchanged.
     func nextInto(Buffer output) as QueryFieldInfo
-        auto info = self.snapshot.atInto(c_size(self.index), output)
-        if info.Written then self.index += 1 end
+        int position = int(self.index)
+        auto offset = c_size(position)
+        if offset >= self.snapshot.count then return self.snapshot.atInto(offset, output) end
+        var next = position + 1
+        auto info = self.snapshot.atInto(offset, output)
+        if info.Written then self.index = next end
         return info
     end
 
@@ -139,10 +145,10 @@ export class QueryParamsIter
     end
 
     func __next__() as (bool, QueryParam)
-        auto status, key, data = self.snapshot.textAt(c_size(self.index))
+        auto status, key, data = self.snapshot.textAt(c_size(int(self.index)))
         if key == null then return false, QueryParam("", null, false) end
         auto item = QueryParam(key, data, data != null)
-        self.index += 1
+        self.index = int(self.index) + 1
         return true, item
     end
 
