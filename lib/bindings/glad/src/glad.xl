@@ -123,6 +123,7 @@ class _State
 end
 
 extern "xl_gl_debug_start" @header("glad_binding_abi.h") @no_raise func _debugStart(point context, c_int capacity, c_int width, c_int synchronous) as c_int
+extern "xl_gl_debug_note" @header("glad_binding_abi.h") @no_raise @c_span(2,"const uint8_t*","size_t") func _debugNote(point context, c_uint id, bytes data) as c_int
 extern "xl_gl_debug_stop" @header("glad_binding_abi.h") @no_raise func _debugStop(point context)
 extern "xl_gl_debug_count" @header("glad_binding_abi.h") @no_raise func _debugCount(point context, c_int dropped) as uint64
 extern "xl_gl_debug_pop" @header("glad_binding_abi.h") @no_raise @c_outputs(1,2,3,4,5,6,7) func _debugPop(point context) as (point,c_uint,c_uint,c_uint,c_uint,c_int,c_int)
@@ -188,9 +189,15 @@ export class Context
             throw ValueError "Invalid OpenGL debug queue capacity or message size"
         end
         int result = int(_debugStart(self.checked(), c_int(capacity), c_int(bytesPerMessage), c_int(int(synchronous))))
-        if result == -1 then throw RuntimeError "Debug callbacks require OpenGL 4.3 or loaded GL_KHR_debug" end
+        if result == -1 then throw RuntimeError "Debug callbacks require OpenGL 4.3, GL_KHR_debug or GL_ARB_debug_output" end
         if result == -2 then throw RuntimeError "OpenGL context already has a debug callback" end
         if result != 1 then throw RuntimeError "Unable to allocate OpenGL debug queue" end
+    end
+
+    func debugNote(c_uint id, bytes data)
+        int status = int(_debugNote(self.checked(), id, data))
+        if status == -2 then throw ValueError "Debug message reaches the driver length limit" end
+        if status != 1 then throw RuntimeError "An active debug queue and message insertion support are required" end
     end
 
     func stopDebug()

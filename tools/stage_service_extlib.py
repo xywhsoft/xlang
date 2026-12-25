@@ -339,7 +339,8 @@ def main():
                 (package / path).unlink()
         if glad_version == '3.3':
             for path in ('examples/compute.xl', 'examples/debug_log.xl', 'test/core4.xl',
-                         'examples/debug_events.xl', 'test/debug_queue.xl', 'test/debug_lifetime.xl'):
+                         'examples/debug_events.xl', 'examples/frame_budget.xl',
+                         'test/debug_queue.xl', 'test/debug_lifetime.xl'):
                 (package / path).unlink()
         for header in ('glad/gl.h', 'KHR/khrplatform.h'):
             dest = package / 'include' / header
@@ -365,12 +366,12 @@ def main():
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.26.0', 'libusb': '2.20.0', 'pdf': '2.18.0', 'rabbitmq': '2.19.0',
-                        'sciter': '2.36.0', 'webview': '2.15.0', 'mysql': '2.27.0', 'glad': '2.1.5',
+                        'sciter': '2.36.0', 'webview': '2.15.0', 'mysql': '2.27.0', 'glad': '2.1.6',
                         'imgui': '2.28.0', 'mongodb': '2.44.0', 'jieba': '2.17.0'}
     if args.name == 'glad' and glad_version == '4.6':
-        default_versions['glad'] = ('2.12.0' if glad_profile == 'compatibility' else
-                                    '2.7.4' if len(glad_extensions) == 619 else
-                                    '2.4.6' if glad_extensions else '2.3.6')
+        default_versions['glad'] = ('2.13.0' if glad_profile == 'compatibility' else
+                                    '2.7.5' if len(glad_extensions) == 619 else
+                                    '2.4.7' if glad_extensions else '2.3.7')
     package_version = args.package_version or default_versions.get(args.name, '2.0.0')
     manifest = {
         'format': 'xlang-package-1', 'name': args.name, 'version': package_version,
@@ -571,7 +572,8 @@ def main():
                                               'test/program_build.xl', 'test/program_errors.xl'))
         if glad_version == '4.6':
             manifest['coverage']['tests'].extend(('examples/compute.xl', 'examples/debug_log.xl', 'test/core4.xl',
-                                                  'examples/debug_events.xl', 'test/debug_queue.xl',
+                                                  'examples/debug_events.xl', 'examples/frame_budget.xl',
+                                                  'test/debug_queue.xl',
                                                   'test/debug_lifetime.xl'))
         if glad_extensions:
             manifest['coverage']['tests'].extend(('examples/texture_quality.xl', 'test/extensions.xl',

@@ -18,6 +18,7 @@ int xl_gl_read_texture_rgba(void *handle, unsigned int texture, int level, int b
 int xl_gl_back_rgba(void *handle, int x, int y, int width, int height, int top_down, void **pixels);
 
 int xl_gl_debug_start(void *handle, int capacity, int width, int synchronous);
+int xl_gl_debug_note(void *handle, unsigned int id, const uint8_t *data, size_t length);
 void xl_gl_debug_stop(void *handle);
 uint64_t xl_gl_debug_count(void *handle, int dropped);
 void xl_gl_debug_pop(void *handle, void **data, unsigned int *source, unsigned int *type,

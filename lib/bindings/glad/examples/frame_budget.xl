@@ -1,0 +1,36 @@
+import glad
+
+// Pass measured frame times from a render loop. Use a fixed trace here so the
+// same two frames are late regardless of the machine running the example.
+func traceFrames(glad.Context window, array<int> times, int budget)
+    int frame = 0
+    for elapsed in times
+        frame += 1
+        if elapsed > budget then
+            string note = "frame " + string(frame) + " over by " + string(elapsed - budget) + " ms"
+            window.debugNote(c_uint(frame), string.bytes(note))
+        end
+    end
+end
+
+func main(...)
+    auto window = glad.Context(48, 48, "Frame budget", false, null, 4, 3, true)
+    try
+        auto gl = window.api()
+        gl.glDebugMessageControl(glad.GL_DONT_CARE, glad.GL_DONT_CARE, glad.GL_DONT_CARE, 0, null, glad.GL_FALSE)
+        gl.glDebugMessageControl(glad.GL_DEBUG_SOURCE_APPLICATION, glad.GL_DEBUG_TYPE_OTHER,
+            glad.GL_DEBUG_SEVERITY_MEDIUM, 0, null, glad.GL_TRUE)
+        window.startDebug()
+        traceFrames(window, [13, 21, 10, 24], 16)
+        auto first = window.readDebug()
+        auto second = window.readDebug()
+        assert first != null and first.id == 2 and first.data == b"frame 2 over by 5 ms"
+        assert second != null and second.id == 4 and second.data == b"frame 4 over by 8 ms"
+        assert window.debugPending() == 0 and window.debugDropped() == 0
+        window.stopDebug()
+        assert gl.glGetError() == glad.GL_NO_ERROR
+        println("Late frames 2 and 4")
+    finally
+        window.close()
+    end
+end

@@ -56,19 +56,32 @@ static void GLAD_API_PTR get_pointer(GLenum key, void **out)
     *out = key == GL_DEBUG_CALLBACK_FUNCTION ? (void *)callback : (void *)cookie;
 }
 
+static int arb_only;
+#ifdef GL_ARB_debug_output
+static int allow_query;
+static void (*glfwGetProcAddress(const char *name))(void)
+{
+    assert(current && !strcmp(name, "glGetPointerv"));
+    return allow_query ? (void (*)(void))get_pointer : NULL;
+}
+#endif
+
 static GLboolean GLAD_API_PTR state(GLenum key)
 {
+    assert(!arb_only || key == GL_DEBUG_OUTPUT_SYNCHRONOUS);
     return key == GL_DEBUG_OUTPUT ? enabled : synchronous;
 }
 
 static void GLAD_API_PTR enable(GLenum key)
 {
+    assert(!arb_only || key == GL_DEBUG_OUTPUT_SYNCHRONOUS);
     if (key == GL_DEBUG_OUTPUT) enabled = GL_TRUE;
     else synchronous = GL_TRUE;
 }
 
 static void GLAD_API_PTR disable(GLenum key)
 {
+    assert(!arb_only || key == GL_DEBUG_OUTPUT_SYNCHRONOUS);
     if (key == GL_DEBUG_OUTPUT) enabled = GL_FALSE;
     else synchronous = GL_FALSE;
 }
@@ -91,6 +104,11 @@ static GLenum error;
 static GLint fbo, source, pack;
 static GLint values[7];
 static int reads;
+/* The capture fixture simulates this driver extension independently of
+ * whether the generated header includes the Mesa extension set. */
+#ifndef GL_PACK_INVERT_MESA
+#define GL_PACK_INVERT_MESA 0x8758
+#endif
 static const GLenum params[] = { GL_PACK_ALIGNMENT, GL_PACK_ROW_LENGTH, GL_PACK_SKIP_ROWS,
                                  GL_PACK_SKIP_PIXELS, GL_PACK_IMAGE_HEIGHT, GL_PACK_SKIP_IMAGES,
                                  GL_PACK_INVERT_MESA };
@@ -357,10 +375,79 @@ static void *producer(void *ignored)
     return 0;
 }
 
+#ifdef GL_ARB_debug_output
+static void GLAD_API_PTR debug_limits(GLenum key, GLint *value)
+{
+    assert(key == GL_MAX_DEBUG_MESSAGE_LENGTH_ARB);
+    *value = 5;
+}
+
+static void GLAD_API_PTR insert_arb(GLenum source, GLenum type, GLuint id, GLenum severity,
+                                    GLsizei size, const GLchar *text)
+{
+    assert(source == GL_DEBUG_SOURCE_APPLICATION_ARB && type == GL_DEBUG_TYPE_OTHER_ARB);
+    assert(severity == GL_DEBUG_SEVERITY_MEDIUM_ARB && size >= 0 && size < 5 && text);
+    callback(source, type, id, severity, size, text, cookie);
+}
+
+static void check_arb_queue(GLFWwindow *window)
+{
+    xl_gl_context c = {.window = window};
+    c.gl.ARB_debug_output = 1;
+    c.gl.GetIntegerv = debug_limits;
+    c.gl.Enable = enable;
+    c.gl.Disable = disable;
+    c.gl.IsEnabled = state;
+    arb_only = 1;
+    assert(xl_gl_debug_start(&c, 8, 3, 1) == -1);
+    c.gl.DebugMessageCallbackARB = install;
+    assert(xl_gl_debug_start(&c, 8, 3, 1) == -1);
+    allow_query = 1;
+    install(receive_debug, window);
+    assert(xl_gl_debug_start(&c, 8, 3, 1) == -2 && cookie == window);
+    install(NULL, NULL);
+    assert(xl_gl_debug_start(&c, 8, 3, 1) == 1 && callback && synchronous);
+    assert(xl_gl_debug_note(&c, 7, NULL, 0) == -1);
+    c.gl.DebugMessageInsertARB = insert_arb;
+    const uint8_t msg[] = {1, 0, 2, 3, 4};
+    assert(xl_gl_debug_note(&c, 7, msg, 5) == -2);
+    assert(xl_gl_debug_note(&c, 7, NULL, 1) == -2);
+    assert(xl_gl_debug_note(&c, 8, msg, 4) == 1);
+    assert(xl_gl_debug_note(&c, 9, NULL, 0) == 1);
+    assert(xl_gl_debug_count(&c, 0) == 2);
+    void *data;
+    unsigned int source, type, id, severity;
+    int original, length;
+    xl_gl_debug_pop(&c, &data, &source, &type, &id, &severity, &original, &length);
+    assert(id == 8 && original == 4 && length == 3 && !memcmp(data, msg, 3));
+    free(data);
+    xl_gl_debug_pop(&c, &data, &source, &type, &id, &severity, &original, &length);
+    assert(id == 9 && original == 0 && length == 0 && data);
+    free(data);
+    GLDEBUGPROC late = callback;
+    const void *user = cookie;
+    xl_gl_debug_stop(&c);
+    assert(!synchronous && !callback && !cookie);
+    assert(xl_gl_debug_note(&c, 8, msg, 4) == -1);
+    synchronous = GL_TRUE;
+    assert(xl_gl_debug_start(&c, 8, 3, 0) == 1 && !synchronous);
+    late(1, 2, 3, 4, 3, "old", user);
+    assert(!xl_gl_debug_count(&c, 0));
+    xl_gl_debug_stop(&c);
+    assert(synchronous && !callback && !queues);
+    synchronous = GL_FALSE;
+    allow_query = arb_only = 0;
+    puts("GLAD ARB-only debug queue and state restoration ok");
+}
+#endif
+
 int main(void)
 {
     GLFWwindow window = {1}, other = {2};
     xl_gl_context c = {.window = &window};
+#ifdef GL_ARB_debug_output
+    check_arb_queue(&window);
+#endif
     check_capture(&c);
     check_upload(&c);
     check_texture_read(&c);

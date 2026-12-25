@@ -611,6 +611,8 @@ def main():
         if metadata['native']['glad']['api'] in ('gl:core=4.6', 'gl:compatibility=4.6'):
             cases.update({'examples/compute.xl': 'GLAD compute ok', 'examples/debug_log.xl': 'GLAD debug log ok',
                           'test/core4.xl': 'GLAD core versions ok'})
+            if 'examples/frame_budget.xl' in metadata['coverage']['tests']:
+                cases['examples/frame_budget.xl'] = 'Late frames 2 and 4'
             if 'test/debug_queue.xl' in metadata['coverage']['tests']:
                 cases.update({'examples/debug_events.xl': 'GLAD debug events ok',
                               'test/debug_queue.xl': 'GLAD debug queue ok',

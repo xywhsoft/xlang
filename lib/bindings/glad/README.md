@@ -241,11 +241,16 @@ any xlang callback.
 ## Debug messages
 
 The 4.6 package can capture messages from a GLFW `Context` with loaded
-GL_KHR_debug or OpenGL 4.3 or later. Request a debug context and use `glDebugMessageControl` to
+OpenGL 4.3, GL_KHR_debug or [GL_ARB_debug_output](https://registry.khronos.org/OpenGL/extensions/ARB/ARB_debug_output.txt).
+Core and KHR take precedence. On an ARB-only driver the queue requires
+`glDebugMessageCallbackARB` and the ability to query the existing callback
+through `glGetPointerv`. Request a debug context and use `glDebugMessageControl`
+(or `glDebugMessageControlARB` on an ARB-only driver) to
 choose the sources, kinds and severities. See [frame markers](examples/debug_events.xl).
 
 `window.startDebug(capacity=128, bytesPerMessage=4096, synchronous=true)`
-installs a native callback and enables debug output. It rejects an existing
+installs a native callback. It enables GL_DEBUG_OUTPUT only on core or KHR
+and controls the synchronous flag on either path. It rejects an existing
 callback. The queue holds at most 65,536 records and 64 MiB of payload space,
 with a limit of 1 MiB per message. A full queue discards newly arriving
 messages and increments `debugDropped()`. `debugPending()` counts unread
@@ -260,7 +265,14 @@ or raise an error. An error propagates without replaying that message.
 With asynchronous delivery the driver decides when messages arrive.
 The native callback never invokes xlang on driver threads.
 
-`stopDebug()` discards queued messages and restores the two enable flags
+Use `window.debugNote(id, data)` for application diagnostics while the queue
+is active. The ID is unsigned and the bytes must be shorter than the driver
+message limit. This uses the selected backend's insert command with source
+APPLICATION, type OTHER and severity MEDIUM. Filters still apply. Messages can
+be delayed or dropped. [Frame budget](examples/frame_budget.xl) uses OpenGL 4.3
+to replay four recorded frame times and identify the two that exceeded 16 ms.
+
+`stopDebug()` discards queued messages and restores the flags changed at startup
 if the registration is still owned by this queue. The window also detaches
 it on close. Message filters remain under caller control. Do not mix
 manual callback replacement with managed capture. After activation,
@@ -269,7 +281,9 @@ driver calls. A detached registration cannot deliver to a replacement.
 
 The development fixture `native/debug_queue_test.c` builds separately with
 the 4.6 header and C11 (add `-pthread` on Linux). It simulates installation
-failures and concurrent delivery during teardown and re-registration.
+failures and concurrent delivery during teardown and re-registration. With
+the full extension header it also emulates a driver with only ARB debug output
+and rejects attempts to query or modify the core-only output switch.
 
 ## Build and verify
 

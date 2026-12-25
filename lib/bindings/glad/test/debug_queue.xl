@@ -36,6 +36,9 @@ func main(...)
         rejected = true
     end
     assert rejected
+    // A note uses OTHER, so the marker-only filter suppresses it.
+    w.debugNote(20, b"filtered")
+    assert w.debugPending() == 0
     mark(gl, 1, b"alpha")
     mark(gl, 2, b"beta")
     mark(gl, 3, b"gamma")
@@ -54,6 +57,13 @@ func main(...)
     assert w.readDebug() == null
     w.stopDebug()
     w.stopDebug()
+    rejected = false
+    try
+        w.debugNote(20, b"inactive")
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
     assert gl.glIsEnabled(glad.GL_DEBUG_OUTPUT) == 0
     assert gl.glIsEnabled(glad.GL_DEBUG_OUTPUT_SYNCHRONOUS) == 0
     assert gl.glGetError() == glad.GL_NO_ERROR
