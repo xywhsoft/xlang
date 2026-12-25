@@ -1,0 +1,178 @@
+{
+  "scope": "Linux x64 QEMU TCG 853-program kit against the 856-program Windows runs. Checked the lesson files and imported helpers in all ten groups against the later 857-program kit, including its additional query_buffer.xl. Does not imply those programs were executed on Linux with the later bindings.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {},
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "index391/remaining1/report.json": "ec6f20cff62e0dcee39e5c89748a180390c8371b32fe2e95f53a31b0ae3e45fb",
+    "fields411/pack1/kit/report.json": "f673e427a3d925fd49d1e020141812e2c485e5f2070bda561f7c926a7bb9face",
+    "paired404/watch1/xacme-verified.json": "8a2ff94652117be700254e9b169ca98ec0a4e69c9a565345914e39d74c1cf61d",
+    "paired404/parity.py": "24f11ae65067f81ee8b28461e2c1811dfc19b9060b228878e7e4e933db1f9977",
+    "index391/candidate/tools/xrt_example_outputs.py": "5206f0c4cbf226e0a65ff55b1c1a544dc1097c9022d58d933348b6193a2d0c47",
+    "index391/candidate/tools/xrt_example_guide.py": "6665961d9b6d74c64d7b663c1ee04354be07df0c18d2eacb642ce474d6db44e8",
+    "index391/pack2/checked/report.json": "e60bc7c9fd6c1ce0ef031e27dec3c9367061a6d89d0bc8ed4666de380707e53d",
+    "linux371/review/stage.json": "cdaf546fb146686afa2e1472868b3b9de798d72d21c7f25c6be5a92bc5f7f891",
+    "linux371/review/xacme.json": "94b2ca0a0f86dceb633ca246c6d5d8a34823ec078c7b6d5fb54816e57fd8f3be",
+    "paired404/watch1/xacme.log": "244a69d3be75e46a4a4b24ec6882e760d28f4c3b9636efe7b86077f296fd55b2",
+    "paired404/watch1/xacme.json": "fc0b6da9eb5acdb5cc6b3e48a033ce23fd0fd69754977de107a0aaa08efd10b2",
+    "paired404/watch1/xcron-verified.json": "f19acd128a15346cb8a77f6fc767eb07b63a37b3f21e83e3fd01ff60aaf863a7",
+    "linux371/review/xcron.json": "e4218141be26f04e2cd805c2a10f7529510c906a850089ee8b49b03d5a70157e",
+    "paired404/watch1/xcron.log": "fff1936910d580d701fec9f2ae5487a9ceece2ea044d72fad9ef1c2d73dbb814",
+    "paired404/watch1/xcron.json": "004779bd3fb79e1f0756b85ef82659a707ef0693ff65baa45b2a20b3b9c5a3a5",
+    "paired404/watch1/xhttp-verified.json": "1740980d23b9b6348b14f3274c48f94f9f3364f67d440a4e3df846de4ce18cce",
+    "linux371/review/xhttp.json": "655c9ff2699e8c93f824828aec924bf8f6e5dd06f70ce001e3d172b17657bba2",
+    "paired404/watch1/xhttp.log": "b28b391955733429c0454ee27f164066fc1bfabd8b58ac684ecbd06ef33f9ccc",
+    "paired404/watch1/xhttp.json": "e4180f0c2eb3e83f678e8b9cb007cea11293fa3d6e71f7b51ac79ce55899dae1",
+    "paired404/watch1/xhttp-client-verified.json": "a17ca0f85ff2f1419c9980f1973aeb9d169391b8fff72f5db2e1b989b67b3260",
+    "linux371/review/xhttp-client.json": "cbd5c8945b46e85db5bbf460f645f6535c384a2e329c1dcdfde2c133a1721041",
+    "paired404/watch1/xhttp-client.log": "9b503ec0a849e91f99ecebef1b7c0aaf443e6ea6639a77058fc50cf9847d6c03",
+    "paired404/watch1/xhttp-client.json": "a3ce729dac7b1882a1913285ccb42c53b13757167946cd943596d2eb5ffefb45",
+    "paired404/watch1/xhttp-policy-verified.json": "63420ed47dbb54bb8421209e910c31e14b783f9a36ab840198df6e651fd97720",
+    "linux371/review/xhttp-policy.json": "8babd617ebaf61b5aab09cd271d36c70a485e960cb2fac06a1a51b0e7d42f588",
+    "paired404/watch1/xhttp-policy.log": "efa0702f663c8f9732794faabd8e46fb391ea0e25aa28fd1197048c269eb92a7",
+    "paired404/watch1/xhttp-policy.json": "310828a955de6e157a7544072813f75f2069bb83f6714d2bc2f7d424eb2dcae7",
+    "paired404/watch1/xhttp-server-verified.json": "febddfe0198b03e95c53e09526d7de37602c5ff7a0738458fe6cdbfd20683fb5",
+    "linux371/review/xhttp-server.json": "b3ff516cea3d30fd6a0ef880659f9733ba588dfc9c139b2b57b1cd865cc81a10",
+    "paired404/watch1/xhttp-server.log": "2f73c619c3eccbc3a96c90927c517e15034dc6e0c8632ee99a4c45ddced2c00c",
+    "paired404/watch1/xhttp-server.json": "f54b99efe4d1fa6319aecfb9a675947442c159da6c33ad108d27d376d13c5158",
+    "paired404/watch1/ximap-verified.json": "8d0a2769b349289d9ced2d068b1c54129d56284ae04306b7b691b093c84d3482",
+    "linux371/review/ximap.json": "ba546118fcc1a71d8a5b6a596502338c9fbfad2b2990b8a5b692d224fc74d99e",
+    "paired404/watch1/ximap.log": "a836d7f41a55189be46fe0a87d409dbfb21fc56a0e98b4e42b61fcbc4f0e9653",
+    "paired404/watch1/ximap.json": "519f0963d0290768c6e8bde02d3816961a510622c16ef366851e92187ac5a5b8",
+    "paired404/watch1/xjwt-verified.json": "4d4363c29458122edea036298869ffe220372cd7ac7c954fe335d23c795cd1ba",
+    "linux371/review/xjwt.json": "fbee39fbbcef949a68713883650a185ec6b41b479b9628beec63e8d687b471e3",
+    "paired404/watch1/xjwt.log": "cfd0fef82727ec47bf033605327d6e2124ee92462089fb215677dbb407647a72",
+    "paired404/watch1/xjwt.json": "f6577852858093eea7dcc7f3418da7915553f2ef55657ef183e14920b81ed7fa",
+    "paired404/watch1/xllm-verified.json": "ab0d31110ad28c83a0c6667ec68d895a2c2724fc9d26aa581bc73a6fecdf8b3c",
+    "linux371/review/xllm.json": "4e0dc7cecd1d0ff255ecf74dfb675a71764a5e8a0c51e9fddb6ce649f50d0296",
+    "paired404/watch1/xllm.log": "d2a0d84502714aab536f003bc790c001a31801bdf789a40affc037d1bdc231ab",
+    "paired404/watch1/xllm.json": "0c1a697be5386b9baf586d45d5129ed577de80adb298aa38ee5fe3bd4b2b171f",
+    "paired404/watch1/xllm-session-verified.json": "fbdd9ac782e4825ea4e3c692906187f1942c17fe4e441cbe27a9faf9f510a5a2",
+    "linux371/review/xllm-session.json": "b85c263d2400d27282f3a0743717a8d45f6a21ace9471c68644587cf2a17621c",
+    "paired404/watch1/xllm-session.log": "19b493c0a1bfb56e12ca65b8b501922d514276cc039b10165e638cd9df498ffb",
+    "paired404/watch1/xllm-session.json": "408354f76d622d2ecdcf2dfac515597fcf12651bb2da13881d5b4a200755f578"
+  },
+  "comparisons": {
+    "xacme": {
+      "matchingOutputs": 8,
+      "matchingSourcesAndOutputs": 8,
+      "expected": 8,
+      "missing": {
+        "windows": [],
+        "linux": []
+      },
+      "changedSources": {}
+    },
+    "xcron": {
+      "matchingOutputs": 12,
+      "matchingSourcesAndOutputs": 12,
+      "expected": 12,
+      "missing": {
+        "windows": [],
+        "linux": []
+      },
+      "changedSources": {}
+    },
+    "xhttp": {
+      "matchingOutputs": 91,
+      "matchingSourcesAndOutputs": 90,
+      "expected": 92,
+      "missing": {
+        "windows": [],
+        "linux": [
+          "xhttp/query_mixed_fields"
+        ]
+      },
+      "changedSources": {
+        "xhttp/repeated_query_params": [
+          "xhttp/examples/repeated_query_params.xl"
+        ]
+      }
+    },
+    "xhttp-client": {
+      "matchingOutputs": 19,
+      "matchingSourcesAndOutputs": 19,
+      "expected": 19,
+      "missing": {
+        "windows": [],
+        "linux": []
+      },
+      "changedSources": {}
+    },
+    "xhttp-policy": {
+      "matchingOutputs": 25,
+      "matchingSourcesAndOutputs": 25,
+      "expected": 25,
+      "missing": {
+        "windows": [],
+        "linux": []
+      },
+      "changedSources": {}
+    },
+    "xhttp-server": {
+      "matchingOutputs": 50,
+      "matchingSourcesAndOutputs": 50,
+      "expected": 50,
+      "missing": {
+        "windows": [],
+        "linux": []
+      },
+      "changedSources": {}
+    },
+    "ximap": {
+      "matchingOutputs": 29,
+      "matchingSourcesAndOutputs": 29,
+      "expected": 29,
+      "missing": {
+        "windows": [],
+        "linux": []
+      },
+      "changedSources": {}
+    },
+    "xjwt": {
+      "matchingOutputs": 10,
+      "matchingSourcesAndOutputs": 10,
+      "expected": 10,
+      "missing": {
+        "windows": [],
+        "linux": []
+      },
+      "changedSources": {}
+    },
+    "xllm": {
+      "matchingOutputs": 52,
+      "matchingSourcesAndOutputs": 52,
+      "expected": 52,
+      "missing": {
+        "windows": [],
+        "linux": []
+      },
+      "changedSources": {}
+    },
+    "xllm-session": {
+      "matchingOutputs": 62,
+      "matchingSourcesAndOutputs": 62,
+      "expected": 62,
+      "missing": {
+        "windows": [],
+        "linux": []
+      },
+      "changedSources": {}
+    }
+  },
+  "linux": 358,
+  "windowsBaseline": 359,
+  "currentPrograms": 360,
+  "currentMissing": [
+    "xhttp/query_buffer.xl",
+    "xhttp/query_mixed_fields.xl"
+  ],
+  "entryChanges": {
+    "xhttp/repeated_query_params.xl": [
+      "8b01c94344789e8933ecc37701b39a43f095865635146d8a293b7bd1280bee9a",
+      "615a46fd8810dfd01d21f267151f21b94f1c0193a9a7d5c16c94400c94c85f1f"
+    ]
+  },
+  "matchingOutputs": 358,
+  "matchingSourcesAndOutputs": 357
+}
