@@ -13,6 +13,12 @@
 [范例运行指南](extlib-examples.md)列出 15 个扩展库的运行条件和预期结果。
 [范例索引](extlib-example-index.md)按库列出所有通过合并目录检查的源码，区分离线运行、逐包运行、模拟设备和仅验证启动。
 
+### Linux x64 MySQL 2.27.0
+
+[独立服务验收记录](../dev/release-materials/provenance/extlib-api-parity-mysql-227-linux-20261225.json)使用 MariaDB Connector/C 3.4.9。94 个用例全部通过静态检查、JIT 和独立 AOT，其中有 29 个范例。批量操作、直接执行、待处理结果、本地文件、连接属性、编码和指标另复测 49 次，均属于主套件已有用例。原生和批量操作原生检查也通过。
+
+这 94 份源码与第 109 轮 Windows 候选包中的同名文件在统一换行后相同。Windows 的汇总记录和完整文件树可核对，原始逐项回执未找回。本次只更新 Linux 结果，双端表仍使用原有记录。
+
 ### libusb 异步分配失败与回调所有权
 
 [双端原生专项记录](../dev/release-materials/provenance/extlib-api-parity-libusb-async-faults-20261225.json)覆盖 Windows 1.0.30 和 Linux 1.0.29。每个平台分别注入 22 次分配失败，检查流、设备内存、传输和结果副本的引用回收。回调所有者拒绝保留、提交失败后，再次提交和读取均成功。Linux 启用地址、泄漏和未定义行为检查。
