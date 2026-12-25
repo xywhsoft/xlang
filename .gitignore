@@ -592,6 +592,7 @@
 !/dev/release-materials/provenance/xrt-example-parity-20261225.json
 !/dev/release-materials/provenance/xrt-upgrade-query-20261225.json
 !/dev/release-materials/provenance/xrt-upgrade-buffer-20261225.json
+!/dev/release-materials/provenance/xrt-upgrade-mqtt-20261225.json
 !/dev/release-materials/provenance/xrt-evidence-preflight-20261225.json
 !/dev/release-materials/provenance/xrt-bench-128-20261225.json
 !/dev/release-materials/provenance/xrt-bench-134-20261225.json
