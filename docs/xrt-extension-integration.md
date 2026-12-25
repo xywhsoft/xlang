@@ -5977,3 +5977,9 @@ XLLM 在 Linux x64 模拟环境新增 52 个程序，JIT 与独立运行均通�
 XLLM-Session 的 62 个程序已在 Linux x64 模拟环境通过 JIT 和独立运行，入口、导入的辅助文件及输出与 Windows 一致。可从[保存和重新加载](../lib/bindings/xllm-session/examples/save_reload.xl)、[快照预算](../lib/bindings/xllm-session/examples/snapshot_budget.xl)和[工具暂停](../lib/bindings/xllm-session/examples/tool_pause.xl)练习。这批测试使用离线数据和本机回环。
 
 [十包核对](../dev/release-materials/provenance/xrt-linux-session-lessons-20261225.json)逐项比对 Linux 853 程序版与 Windows 856 程序版。已运行的 358 项输出全部一致，357 项的入口和辅助文件也匹配。另与新生成的 857 程序版逐文件比较，这十包现有 360 个独立程序。Linux 仍缺 XHTTP 的混合字段和缓冲区范例，重复字段范例使用较早版本。
+
+## 2026-12-25 编辑器中的查询缓冲区参数
+
+[编辑器复验](../dev/release-materials/provenance/xrt-editor-query-buffer-20261225.json)使用[查询缓冲区范例](../lib/bindings/xhttp/examples/query_buffer.xl)分别检查 `query.atInto(c_size(0), output)` 与 `fields.nextInto(output)`。前者的第二个参数、后者的第一个参数都应提示 `Buffer`，结果均为 `xhttp.QueryFieldInfo`。验收工具允许原生签名省略参数名，显示名称时检查是否与声明一致。
+
+Windows 语言服务共通过 29 次检查，含原有 25 包各一例和两种 `indexOf` 重载。每项都核对悬停、跳转、补全和参数提示，应用补全后再次检查源码和定义位置。另有 6 项工具测试通过。

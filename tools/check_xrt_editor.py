@@ -84,7 +84,7 @@ def completion(result, word, span, declaration, alternatives=()):
     return selected
 
 
-def probe(client, entry, call, row, target, *, alternatives=(), typed=""):
+def probe(client, entry, call, row, target, *, alternatives=(), typed="", buffer_output=False):
     body = entry.read_text("utf8")
     word = row["name"].split(".")[-1]
     offset = body.index(call + typed) + len(call) - 1
@@ -117,6 +117,9 @@ def probe(client, entry, call, row, target, *, alternatives=(), typed=""):
                 help_result["activeParameter"] == 1 and detail == f"func({','.join(types)}) as int",
                 f"incorrect active overload for {word}")
 
+    if buffer_output:
+        check_buffer_signature(row, active, help_result["activeParameter"], detail)
+
     # Delete the end of the identifier, then apply the language server edit.
     cut = start + min(2, len(word) - 1)
     draft = body[:cut] + body[offset:]
@@ -133,6 +136,41 @@ def probe(client, entry, call, row, target, *, alternatives=(), typed=""):
     require(cursor("definition", span["start"], 3) == target, f"stale definition for {word}")
     return dict(example=entry.name, sourceSha256=digest(entry), catalogId=row["id"], symbol=row["name"],
                 definition=row["source"], line=row["sourceLine"], signature=active["label"], completion=detail)
+
+
+def check_buffer_signature(row, active, parameter, detail):
+    # Native signatures can omit parameter names. Source signatures include them.
+    symbol = row["name"]
+    expected = [("index", "c_size")] if symbol == "xhttp.QueryParams.atInto" else []
+    expected.append(("output", "Buffer"))
+    labels = [p["label"] for p in active["parameters"]]
+    require([(p["name"], p["type"]) for p in row["parameters"]] == expected
+            and row["returns"] == "QueryFieldInfo", f"incorrect catalog signature for {symbol}")
+    require(parameter == len(expected) - 1 and len(labels) == len(expected)
+            and all(label in (kind, f"{kind} {name}") for label, (name, kind) in zip(labels, expected)),
+            f"incorrect buffer parameter for {symbol}")
+    types = ",".join(kind for _, kind in expected)
+    require(detail == f"func({types}) as xhttp.QueryFieldInfo"
+            and active["label"].endswith(" as xhttp.QueryFieldInfo"), f"incorrect result type for {symbol}")
+
+
+def query_buffers(runtime, rows, out, run_probe):
+    source = runtime / "extlibs/xhttp/examples/query_buffer.xl"
+    results = {}
+    for owner, receiver, method, typed in (("QueryParams", "query", "atInto", "c_size(0), out"),
+                                            ("QueryParamsIter", "fields", "nextInto", "out")):
+        symbol = f"xhttp.{owner}.{method}"
+        found = rows.get(("xhttp", symbol), [])
+        require(len(found) == 1, f"expected one catalog item for {symbol}")
+        row = found[0]
+        target = location(runtime, "xhttp", row, method)
+        work = out / "query-buffer" / method
+        work.mkdir(parents=True)
+        entry = work / source.name
+        shutil.copyfile(source, entry)
+        results[method] = run_probe(work, entry, f"{receiver}.{method}(", row, target,
+                                    typed=typed, buffer_output=True)
+    return results
 
 
 def query_overloads(runtime, rows, out, run_probe):
@@ -205,9 +243,10 @@ def verify(server, runtime, catalog, out):
     # At the opening parenthesis both overloads are valid. Move past the
     # first argument before asking the server to select the active signature.
     overloads = query_overloads(runtime, rows, out, run_probe)
+    buffers = query_buffers(runtime, rows, out, run_probe)
     require(inputs() == original, "server, runtime or catalog changed during validation")
-    result = dict(inputsSha256=original, cases=cases, queryOverloads=overloads,
-                  scope="One call per package and two XHTTP overloads via stdio. No GUI validation.")
+    result = dict(inputsSha256=original, cases=cases, queryOverloads=overloads, queryBuffers=buffers,
+                  scope="One call per package, two XHTTP overloads and two query buffer calls via stdio. No GUI validation.")
     (out / "report.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
 
 

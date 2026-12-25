@@ -2,7 +2,7 @@ import tempfile
 from pathlib import Path
 import unittest
 
-from check_xrt_editor import CASES, completion, location, query_overloads
+from check_xrt_editor import CASES, check_buffer_signature, completion, location, query_overloads
 from eco_packages import XRT_BINDINGS
 
 
@@ -64,6 +64,25 @@ class EditorTests(unittest.TestCase):
                       [first, item(dict(uri="file:///stale.xl"), "bytes")]):
             with self.subTest(items=items), self.assertRaises(ValueError):
                 completion(dict(response, items=items), "indexOf", span, text, (raw,))
+
+    def test_buffer_signature_checks_output_slot_and_record(self):
+        native = dict(name="xhttp.QueryParams.atInto", returns="QueryFieldInfo",
+                      parameters=[dict(name="index", type="c_size"), dict(name="output", type="Buffer")])
+        source = dict(native, name="xhttp.QueryParamsIter.nextInto", parameters=native["parameters"][1:])
+        call = dict(label="query.atInto(c_size, Buffer) as xhttp.QueryFieldInfo",
+                    parameters=[dict(label="c_size"), dict(label="Buffer")])
+        detail = "func(c_size,Buffer) as xhttp.QueryFieldInfo"
+        check_buffer_signature(native, call, 1, detail)
+        check_buffer_signature(source, dict(label="fields.nextInto(Buffer output) as xhttp.QueryFieldInfo",
+                                            parameters=[dict(label="Buffer output")]),
+                               0, "func(Buffer) as xhttp.QueryFieldInfo")
+        wrong = dict(call, parameters=[dict(label="c_size"), dict(label="Buffer input")])
+        for args in [(native, call, 0, detail), (native, wrong, 1, detail),
+                     (native, dict(call, label="query.atInto(c_size, Buffer) as int"), 1, detail),
+                     (native, call, 1, "func(c_size,Buffer) as int"),
+                     (dict(native, returns="Other"), call, 1, detail)]:
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                check_buffer_signature(*args)
 
     def test_query_overloads_reject_incomplete_and_duplicate_catalogs(self):
         key = ("xhttp", "xhttp.QueryParams.indexOf")
