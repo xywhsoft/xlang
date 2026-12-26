@@ -1,0 +1,65 @@
+import sentencepiece
+
+try
+    sentencepiece.Processor("")
+    assert false
+catch ValueError
+end
+try
+    sentencepiece.Processor("test_model.model\0bad")
+    assert false
+catch ValueError
+end
+try
+    sentencepiece.Processor("missing.model")
+    assert false
+catch RuntimeError
+end
+try
+    sentencepiece.Processor(b"")
+    assert false
+catch ValueError
+end
+try
+    sentencepiece.Processor(b"invalid")
+    assert false
+catch ValueError
+end
+auto model = sentencepiece.Processor("test_model.model")
+try
+    model.decodePieces(["▁He", ""])
+    assert false
+catch ValueError
+end
+try
+    model.decode([1, -1, 2])
+    assert false
+catch ValueError
+end
+try
+    model.decode([5000000000])
+    assert false
+catch ValueError
+end
+try
+    model.idToPiece(model.vocabSize())
+    assert false
+catch ValueError
+end
+try
+    model.idToPiece(-1)
+    assert false
+catch ValueError
+end
+assert model.idToPiece(0) == "<unk>"
+model.close()
+try
+    model.tokenize("Hello")
+    assert false
+catch RuntimeError
+end
+try
+    model.decode([0])
+    assert false
+catch RuntimeError
+end

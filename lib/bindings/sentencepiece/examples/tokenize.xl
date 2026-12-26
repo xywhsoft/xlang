@@ -1,0 +1,13 @@
+import sentencepiece
+
+func main(...) as int
+    if arg.length != 3 then throw ValueError "Specify a .model path and input text" end
+    auto model = sentencepiece.Processor(string(arg[1]))
+    string input = string(arg[2])
+    for token in model.tokenize(input)
+        println(string(token.id) + " " + token.piece)
+    end
+    println(model.decode(model.encode(input)))
+    model.close()
+    return 0
+end

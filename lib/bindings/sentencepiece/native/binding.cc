@@ -1,0 +1,143 @@
+#include <sentencepiece_processor.h>
+#include <sentencepiece.pb.h>
+#include <limits>
+#include <memory>
+#include <vector>
+
+#include "xl_sentencepiece.h"
+
+namespace {
+using Processor = sentencepiece::SentencePieceProcessor;
+
+struct Result {
+    sentencepiece::SentencePieceText tokens;
+    std::string text;
+    std::vector<std::string> pieces;
+};
+
+xstrview view(const std::string &s) {
+    return {s.c_str(), s.size()};
+}
+
+bool valid_input(const char *p, size_t size) {
+    return (p || size == 0) && size <= std::numeric_limits<int>::max();
+}
+}
+
+void *xl_spm_load(const char *data, size_t size) {
+    if (!size || !valid_input(data, size)) return nullptr;
+    try {
+        auto processor = std::make_unique<Processor>();
+        if (!processor->LoadFromSerializedProto({data, size}).ok() || processor->GetPieceSize() <= 0)
+            return nullptr;
+        return processor.release();
+    } catch (...) { return nullptr; }
+}
+
+void xl_spm_close(void *handle) { delete static_cast<Processor *>(handle); }
+
+int xl_spm_size(void *handle) {
+    return handle ? static_cast<Processor *>(handle)->GetPieceSize() : 0;
+}
+
+int xl_spm_special(void *handle, int kind) {
+    auto *processor = static_cast<Processor *>(handle);
+    if (!processor) return -1;
+    switch (kind) {
+        case 0: return processor->unk_id();
+        case 1: return processor->bos_id();
+        case 2: return processor->eos_id();
+        case 3: return processor->pad_id();
+        default: return -1;
+    }
+}
+
+int xl_spm_lookup(void *handle, const char *piece, size_t size) {
+    if (!handle || !valid_input(piece, size)) return -1;
+    try {
+        return static_cast<Processor *>(handle)->PieceToId({piece ? piece : "", size});
+    } catch (...) { return -1; }
+}
+
+xstrview xl_spm_piece(void *handle, int id) {
+    if (id < 0 || id >= xl_spm_size(handle)) return {};
+    return view(static_cast<Processor *>(handle)->IdToPiece(id));
+}
+
+void *xl_spm_encode(void *handle, const char *text, size_t size) {
+    if (!handle || !valid_input(text, size)) return nullptr;
+    try {
+        auto output = std::make_unique<Result>();
+        auto status = static_cast<Processor *>(handle)->Encode({text ? text : "", size}, &output->tokens);
+        return status.ok() ? output.release() : nullptr;
+    } catch (...) { return nullptr; }
+}
+
+void *xl_spm_normalize(void *handle, const char *text, size_t size) {
+    if (!handle || !valid_input(text, size)) return nullptr;
+    try {
+        auto output = std::make_unique<Result>();
+        auto status = static_cast<Processor *>(handle)->Normalize({text ? text : "", size}, &output->text);
+        return status.ok() ? output.release() : nullptr;
+    } catch (...) { return nullptr; }
+}
+
+void *xl_spm_decode(void *handle, const int *ids, int count) {
+    if (!handle || count < 0 || (!ids && count)) return nullptr;
+    try {
+        int size = xl_spm_size(handle);
+        for (int i = 0; i < count; ++i)
+            if (ids[i] < 0 || ids[i] >= size) return nullptr;
+        auto output = std::make_unique<Result>();
+        std::vector<int> sequence;
+        if (count) sequence.assign(ids, ids + count);
+        auto status = static_cast<Processor *>(handle)->Decode(sequence, &output->text);
+        return status.ok() ? output.release() : nullptr;
+    } catch (...) { return nullptr; }
+}
+
+void *xl_spm_buffer(void) {
+    try { return new Result(); } catch (...) { return nullptr; }
+}
+
+int xl_spm_append(void *result, const char *piece, size_t size) {
+    if (!result || !size || !valid_input(piece, size)) return 0;
+    try {
+        static_cast<Result *>(result)->pieces.emplace_back(piece, size);
+        return 1;
+    } catch (...) { return 0; }
+}
+
+int xl_spm_decode_pieces(void *handle, void *result) {
+    if (!handle || !result) return 0;
+    try {
+        auto *output = static_cast<Result *>(result);
+        return static_cast<Processor *>(handle)->Decode(output->pieces, &output->text).ok();
+    } catch (...) { return 0; }
+}
+
+int xl_spm_count(void *result) {
+    return result ? static_cast<Result *>(result)->tokens.pieces_size() : 0;
+}
+
+int xl_spm_field(void *result, int index, int field) {
+    if (index < 0 || index >= xl_spm_count(result)) return -1;
+    const auto &piece = static_cast<Result *>(result)->tokens.pieces(index);
+    switch (field) {
+        case 0: return static_cast<int>(piece.id());
+        case 1: return static_cast<int>(piece.begin());
+        case 2: return static_cast<int>(piece.end());
+        default: return -1;
+    }
+}
+
+// xlang copies the length-delimited UTF-8 view before freeing the result.
+xstrview xl_spm_text(void *result, int index, int field) {
+    auto *output = static_cast<Result *>(result);
+    if (output && field == 0) return view(output->text);
+    if (index < 0 || index >= xl_spm_count(result)) return {};
+    const auto &piece = output->tokens.pieces(index);
+    return field == 1 ? view(piece.piece()) : view(piece.surface());
+}
+
+void xl_spm_free(void *result) { delete static_cast<Result *>(result); }

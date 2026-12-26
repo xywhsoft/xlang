@@ -1,0 +1,240 @@
+extern "xl_spm_load" @header("xl_sentencepiece.h") @no_raise @c_span(0,"const char*","size_t") func _load(bytes data) as point
+extern "xl_spm_close" @no_raise func _close(point model)
+extern "xl_spm_size" @no_raise func _size(point model) as c_int
+extern "xl_spm_special" @no_raise func _special(point model, c_int kind) as c_int
+extern "xl_spm_lookup" @header("xl_sentencepiece.h") @no_raise @c_span(1,"const char*","size_t") func _lookup(point model, string piece) as c_int
+extern "xl_spm_piece" @header("xl_sentencepiece.h") @no_raise @c_result("text_view") func _piece(point model, c_int id) as string
+extern "xl_spm_encode" @header("xl_sentencepiece.h") @no_raise @c_span(1,"const char*","size_t") func _encode(point model, string text) as point
+extern "xl_spm_normalize" @header("xl_sentencepiece.h") @no_raise @c_span(1,"const char*","size_t") func _normalize(point model, string text) as point
+extern "xl_spm_decode" @header("xl_sentencepiece.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const int*","value") func _decode(point model, array<c_int> ids, int count) as point
+extern "xl_spm_buffer" @no_raise func _buffer() as point
+extern "xl_spm_append" @header("xl_sentencepiece.h") @no_raise @c_span(1,"const char*","size_t") func _append(point result, string piece) as c_int
+extern "xl_spm_decode_pieces" @no_raise func _decodePieces(point model, point result) as c_int
+extern "xl_spm_count" @no_raise func _count(point result) as c_int
+extern "xl_spm_field" @no_raise func _field(point result, c_int index, c_int field) as c_int
+extern "xl_spm_text" @header("xl_sentencepiece.h") @no_raise @c_result("text_view") func _text(point result, c_int index, c_int field) as string
+extern "xl_spm_free" @no_raise func _free(point result)
+
+export class Token
+    int id
+    string piece
+    string surface
+    int beginByte
+    int endByte
+
+    create(int id, string piece, string surface, int beginByte, int endByte)
+        self.id = id
+        self.piece = piece
+        self.surface = surface
+        self.beginByte = beginByte
+        self.endByte = endByte
+    end
+end
+
+func loadModel(bytes model) as point
+    point handle = _load(model)
+    if handle == null then throw ValueError "Invalid SentencePiece model" end
+    return handle
+end
+
+func takeText(point result) as string
+    if result == null then throw RuntimeError "SentencePiece conversion failed" end
+    try
+        return _text(result, c_int(0), c_int(0))
+    finally
+        _free(result)
+    end
+end
+
+export class Processor
+    private point handle
+
+    create(string filename)
+        if filename == "" or string.contains(filename, "\0") then throw ValueError "Invalid model path" end
+        if not file.exists(filename) then throw RuntimeError "SentencePiece model not found" end
+        self.handle = loadModel(file.readBytes(filename))
+    end
+
+    create(bytes model)
+        self.handle = loadModel(model)
+    end
+
+    destroy()
+        _close(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _close(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "SentencePiece processor is closed" end
+        return self.handle
+    end
+
+    func vocabSize() as int
+        return int(_size(self.checked()))
+    end
+
+    func unkId() as int
+        return int(_special(self.checked(), c_int(0)))
+    end
+
+    func bosId() as int
+        return int(_special(self.checked(), c_int(1)))
+    end
+
+    func eosId() as int
+        return int(_special(self.checked(), c_int(2)))
+    end
+
+    func padId() as int
+        return int(_special(self.checked(), c_int(3)))
+    end
+
+    func pieceToId(string piece) as int
+        int id = int(_lookup(self.checked(), piece))
+        if id < 0 then throw RuntimeError "SentencePiece lookup failed" end
+        return id
+    end
+
+    func idToPiece(int id) as string
+        int size = self.vocabSize()
+        if id < 0 or id >= size then throw ValueError "Piece ID out of range" end
+        return _piece(self.checked(), c_int(id))
+    end
+
+    func normalize(string text) as string
+        return takeText(_normalize(self.checked(), text))
+    end
+
+    private func encoded(string text) as point
+        point result = _encode(self.checked(), text)
+        if result == null then throw RuntimeError "SentencePiece encoding failed" end
+        return result
+    end
+
+    func encode(string text) as array<int>
+        point result = self.encoded(text)
+        try
+            array<int> ids = []
+            int count = int(_count(result))
+            int i = 0
+            while i < count
+                ids.push(int(_field(result, c_int(i), c_int(0))))
+                i += 1
+            end
+            return ids
+        finally
+            _free(result)
+        end
+    end
+
+    func encodePieces(string text) as array<string>
+        point result = self.encoded(text)
+        try
+            array<string> pieces = []
+            int count = int(_count(result))
+            int i = 0
+            while i < count
+                pieces.push(_text(result, c_int(i), c_int(1)))
+                i += 1
+            end
+            return pieces
+        finally
+            _free(result)
+        end
+    end
+
+    func tokenize(string text) as array<Token>
+        point result = self.encoded(text)
+        try
+            array<Token> tokens = []
+            int count = int(_count(result))
+            int i = 0
+            while i < count
+                c_int at = c_int(i)
+                int id = int(_field(result, at, c_int(0)))
+                string piece = _text(result, at, c_int(1))
+                string surface = _text(result, at, c_int(2))
+                int start = int(_field(result, at, c_int(1)))
+                int stop = int(_field(result, at, c_int(2)))
+                tokens.push(Token(id, piece, surface, start, stop))
+                i += 1
+            end
+            return tokens
+        finally
+            _free(result)
+        end
+    end
+
+    func decode(array<int> ids) as string
+        int size = self.vocabSize()
+        if ids.length == 0 then return "" end
+        if ids.length > 2147483647 then throw ValueError "Too many piece IDs" end
+        array<c_int> values = []
+        for id in ids
+            if id < 0 or id >= size then throw ValueError "Piece ID out of range" end
+            values.push(c_int(id))
+        end
+        return takeText(_decode(self.checked(), values, values.length))
+    end
+
+    // Preserve out-of-vocabulary text by passing pieces directly to SentencePiece.
+    func decodePieces(array<string> pieces) as string
+        point model = self.checked()
+        if pieces.length == 0 then return "" end
+        if pieces.length > 2147483647 then throw ValueError "Too many pieces" end
+        point result = _buffer()
+        if result == null then throw RuntimeError "Cannot allocate SentencePiece buffer" end
+        try
+            for piece in pieces
+                if piece == "" then throw ValueError "Empty piece" end
+                if int(_append(result, piece)) != 1 then throw RuntimeError "Cannot append piece" end
+            end
+            if int(_decodePieces(model, result)) != 1 then throw RuntimeError "Cannot decode pieces" end
+            return _text(result, c_int(0), c_int(0))
+        finally
+            _free(result)
+        end
+    end
+end
+
+// Compatibility helpers from 1.0.0 use ASCII spaces and have no model.
+func label(array<string> names, int id) as string
+    if id < 0 or id >= names.length then return "Unknown" end
+    return names[id]
+end
+
+export func modelType(int id) as string
+    return label(["unigram", "bpe", "word", "char"], id)
+end
+
+export func controlSymbol(int id) as string
+    return label(["<unk>", "<s>", "</s>", "<pad>"], id)
+end
+
+export func vocabSize(int model_type) as int
+    if model_type == 0 or model_type == 1 then return 32000 end
+    if model_type == 2 then return 8000 end
+    if model_type == 3 then return 256 end
+    return 0
+end
+
+export func encode(string text) as string
+    array<string> parts = []
+    for word in string.split(text, " ")
+        if word != "" then parts.push("_" + word) end
+    end
+    return string.join(parts, "")
+end
+
+export func countPieces(string text) as int
+    int count = 0
+    for word in string.split(text, " ")
+        if word != "" then count += 1 end
+    end
+    return count
+end

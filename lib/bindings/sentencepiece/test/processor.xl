@@ -1,0 +1,56 @@
+import sentencepiece
+
+// The checker stages the two upstream 0.2.1 test models in the working directory.
+auto model = sentencepiece.Processor("test_model.model")
+assert model.vocabSize() == 1000
+assert model.unkId() == 0 and model.bosId() == 1
+assert model.eosId() == 2 and model.padId() == -1
+assert model.pieceToId("▁He") == 151
+assert model.pieceToId("not-in-dictionary") == model.unkId()
+assert model.normalize(" ＡＢＣ  Hello ") == "▁ABC▁Hello"
+assert model.encode("").length == 0 and model.tokenize("").length == 0
+array<int> empty = []
+assert model.decode(empty) == ""
+assert model.decodePieces(model.encodePieces("")) == ""
+assert model.decodePieces(model.encodePieces("🙂")) == "🙂"
+assert model.decode(model.encode("🙂")) != "🙂"
+assert model.decodePieces(model.encodePieces("中文分词")) == "中文分词"
+assert model.decode([model.bosId(), 151, 88, 21, model.eosId()]) == "Hello"
+auto tokens = model.tokenize("Hello world!")
+assert tokens.length == 5 and tokens[3].id == 887
+assert tokens[3].beginByte == 5 and tokens[3].endByte == 11
+assert tokens[3].surface == " world" and tokens[3].piece == "▁world"
+auto nul = model.tokenize("a\0b")
+assert nul.length == 3 and nul[1].surface == "\0" and nul[2].piece == "b"
+assert model.normalize("a\0b") == "▁a\0b"
+string longText = string.repeat("Hello world! ", 512) + "Hello world!"
+auto ids = model.encode(longText)
+assert ids.length > 512 and model.decode(ids) == longText
+string name = model.idToPiece(151)
+model.close()
+model.close()
+assert name == "▁He" and tokens[3].piece == "▁world" and tokens[3].surface == " world"
+
+bytes binary = file.readBytes("test_ja_model.model")
+auto japanese = sentencepiece.Processor(binary)
+assert japanese.vocabSize() == 8000
+auto spans = japanese.tokenize("東京の天気")
+assert spans[0].beginByte == 0 and spans[0].endByte == 0 and spans[0].surface == ""
+assert spans[1].surface == "東京" and spans[1].beginByte == 0 and spans[1].endByte == 6
+assert spans[2].surface == "の" and spans[2].beginByte == 6 and spans[2].endByte == 9
+assert japanese.decode(japanese.encode("東京の天気は晴れです。")) == "東京の天気は晴れです。"
+string work = dir.temp(prefix = "sentencepiece-")
+try
+    string nameOnDisk = path.join(work, "测试 模型.model")
+    assert file.writeBytes(nameOnDisk, binary)
+    auto restored = sentencepiece.Processor(nameOnDisk)
+    assert file.delete(nameOnDisk)
+    assert restored.encode("東京")[1] == spans[1].id
+    restored.close()
+finally
+    assert dir.delete(work)
+end
+
+assert sentencepiece.countPieces("  a   b  ") == 2
+assert sentencepiece.encode("  a   b  ") == "_a_b"
+assert sentencepiece.encode(string.repeat("茶", 600)) == "_" + string.repeat("茶", 600)

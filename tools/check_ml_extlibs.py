@@ -25,6 +25,8 @@ SOURCES = {
                 "cf61d7dd8dc9bfba7f4abe0ed26698e90ac9f49a0badb2e1b0f3ba89b72cf3bb"),
     "faiss": ("facebookresearch/faiss", "v1.10.0", "1.10.0", "LICENSE",
               "65b5493d6b8cb992f104677cab255a9b71ef1e1d2ea3b1500dc995c68b429949"),
+    "sentencepiece": ("google/sentencepiece", "v0.2.1", "0.2.1", "LICENSE",
+                      "c1a59e9259c9653ad0ade653dadff074cd31f0a6ff2a11316f67bee4189a8f1b"),
 }
 OPENBLAS = "OpenBLAS-0.3.29_x64.zip"
 BLAS_SHA = "b42a74d1c9c77bdab2cf2688031b9bc4a322ade71c549427f4950d85fd590fca"
@@ -33,12 +35,15 @@ EXPECTED = {
     "libsvm": {"examples/classify.xl": "-1\n1\n", "test/model_export.xl": "0\n1\n1\n0\n"},
     "hnswlib": {"examples/nearby.xl": "101 1.0\n103 4.0\n"},
     "faiss": {"examples/nearest.xl": "102 0.0\n103 1.0\n"},
+    "sentencepiece": {"examples/tokenize.xl": "151 ▁He\n88 ll\n21 o\n887 ▁world\n147 !\nHello world!\n"},
 }
 EXPORTS = {
     "libsvm": ("xl_svm_", "create add close train predict support_count export"),
     "hnswlib": ("xl_hnsw_", "create close count contains put remove grow ef query size label distance free"),
     "faiss": ("xl_faiss_", "create close load save width lists inner trained probes count contains "
                            "remove train add search stride id score free"),
+    "sentencepiece": ("xl_spm_", "load close size special lookup piece encode normalize decode "
+                                   "buffer append decode_pieces count field text free"),
 }
 
 
@@ -71,9 +76,9 @@ def compiler_identity():
     return {f.name: sha(f) for f in [XL, *(XL.parent / name for name in libraries)]}
 
 
-def command(args, cwd, env=None):
+def command(args, cwd, env=None, stdin=None):
     p = subprocess.run(args, cwd=cwd, env=env, capture_output=True, encoding="utf-8",
-                       errors="replace", timeout=240)
+                       errors="replace", timeout=240, input=stdin)
     if p.returncode:
         raise RuntimeError(f"{args} exited {p.returncode}\n{p.stdout}{p.stderr}")
     return p.stdout
@@ -106,7 +111,11 @@ def upstream(name, cache, work, fetch):
                          relative == "hnswlib/" + Path(relative).name and relative.endswith(".h"))
             is_faiss = (name == "faiss" and relative.startswith("faiss/") and entry.isfile() and
                         Path(relative).suffix in (".h", ".cpp", ".txt", ".inl", ".cuh"))
-            if not is_header and not is_faiss and relative not in (notice, "svm.cpp", "svm.h", "svm-predict.c"):
+            is_spm = (name == "sentencepiece" and entry.isfile() and
+                      (relative.startswith(("src/", "third_party/")) or relative in (
+                          "config.h.in", "python/test/test_model.model", "python/test/test_ja_model.model")))
+            if not is_header and not is_faiss and not is_spm and relative not in (
+                    notice, "svm.cpp", "svm.h", "svm-predict.c"):
                 continue
             if not entry.isfile() or not (source / relative).resolve().is_relative_to(source):
                 raise ValueError(entry.name)
@@ -168,6 +177,14 @@ def build(name, source, work, cxx, fetch):
         command([cxx, *flags, "-s", binding / "native/interop.cc", *units,
                  *(["-static"] if WINDOWS else []),
                  "-o", work / ("interop.exe" if WINDOWS else "interop")], source)
+    if name == "sentencepiece":
+        from build_sentencepiece import build_processor, build_references
+        archive, flags = build_processor(source, work.parent / "sentencepiece-cache", cxx)
+        build_references(source, work, cxx, flags, archive)
+        for license_file in (source / "third_party").glob("*/LICENSE"):
+            shutil.copy2(license_file, package / (license_file.parent.name + "-LICENSE"))
+        flags.extend(["-I", package / "include", "-I", XL.parent / "include"])
+        units = [archive]
     command([cxx, *flags, "-shared", "-s", binding / "native/binding.cc",
              *units, *link, "-o", library], source)
     if name == "libsvm":
@@ -254,6 +271,57 @@ def reference_faiss(work):
     return source, "\n".join(expected) + "\n"
 
 
+SPM_MODELS = ("test_model.model", "test_ja_model.model")
+SPM_TEXTS = ("Hello world!", "  One   two    three ", "ＡＢＣ", "中文分词和空格。",
+             "東京の天気は晴れです。", "🙂", "café déjà vu", "")
+
+
+def reference_sentencepiece(work, filename):
+    """Compare IDs and pieces with spm_encode, then decode IDs with spm_decode."""
+    model = work / "upstream/python/test" / filename
+
+    def cli(action, fmt, lines):
+        program = work / (f"spm_{action}.exe" if WINDOWS else f"spm_{action}")
+        option = "output" if action == "encode" else "input"
+        result = command([program, f"--model={model.relative_to(work).as_posix()}",
+                          f"--{option}_format={fmt}"], work, stdin="\n".join(lines) + "\n")
+        values = result.splitlines()
+        if len(values) != len(lines):
+            raise ValueError(f"Unexpected line count from {program}")
+        return values
+
+    ids = cli("encode", "id", SPM_TEXTS)
+    pieces = cli("encode", "piece", SPM_TEXTS)
+    decoded = cli("decode", "id", ids)
+    restored = cli("decode", "piece", pieces)
+    expected = "".join(f"{i}\n{p}\n{d}\n{r}\n" for i, p, d, r in zip(ids, pieces, decoded, restored))
+    source = work / ("compare_" + model.stem + ".xl")
+    source.write_text(f'''import sentencepiece
+auto processor = sentencepiece.Processor("{filename}")
+array<string> samples = {json.dumps(SPM_TEXTS, ensure_ascii=False)}
+for text in samples
+    auto ids = processor.encode(text)
+    array<string> numbers = []
+    for id in ids
+        numbers.push(string(id))
+    end
+    auto pieces = processor.encodePieces(text)
+    int i = 0
+    for token in processor.tokenize(text)
+        assert ids[i] == token.id and pieces[i] == token.piece
+        i += 1
+    end
+    assert pieces.length == ids.length and i == ids.length
+    println(string.join(numbers, " "))
+    println(string.join(pieces, " "))
+    println(processor.decode(ids))
+    println(processor.decodePieces(pieces))
+end
+processor.close()
+''', encoding="utf-8")
+    return source, expected
+
+
 def fixtures(package, work):
     yield ROOT / f"test/cases/extlib_{package.name}.xl", ""
     for part in ("examples", "test"):
@@ -268,6 +336,9 @@ def fixtures(package, work):
         yield reference_search(work)
     if package.name == "faiss":
         yield reference_faiss(work)
+    if package.name == "sentencepiece":
+        for filename in SPM_MODELS:
+            yield reference_sentencepiece(work, filename)
 
 
 def compare_export(work, case, mode, output):
@@ -293,15 +364,26 @@ def verify(package, library, work):
         if exchange:
             probe = work / ("interop.exe" if WINDOWS else "interop")
             command([probe, "produce", "input.faiss"], case)
-        jit_args = ["jit.model"] if export else ["input.faiss", "jit.faiss"] if exchange else []
-        aot_args = ["aot.model"] if export else ["input.faiss", "aot.faiss"] if exchange else []
+        def arguments(mode):
+            if export:
+                return [f"{mode}.model"]
+            if exchange:
+                return ["input.faiss", f"{mode}.faiss"]
+            if package.name == "sentencepiece" and source.name == "tokenize.xl":
+                return [SPM_MODELS[0], "Hello world!"]
+            return []
+
+        if package.name == "sentencepiece":
+            for filename in SPM_MODELS:
+                shutil.copy2(work / "upstream/python/test" / filename, case)
+        jit_args = arguments("jit")
         jit = command([XL, "run", source, *(["--", *jit_args] if jit_args else [])], case, env)
         command([XL, "build", source, "-o", binary], case, env)
         shutil.copy2(library, case)
         deploy = dict(os.environ)
         if not WINDOWS:
             deploy["LD_LIBRARY_PATH"] = str(case)
-        aot = command([binary, *aot_args], case, deploy)
+        aot = command([binary, *arguments("aot")], case, deploy)
         if exchange:
             for mode in ("jit", "aot"):
                 command([probe, "inspect", f"{mode}.faiss"], case)
@@ -354,7 +436,12 @@ def main():
                                  "Flat and full-probe IVFFlat top-5 IDs and scores after deletion: L2 and IP, 24 queries each"])
         report["blas"] = ({"archive": OPENBLAS, "sha256": BLAS_SHA, "licenseSha256": BLAS_NOTICE_SHA}
                           if WINDOWS else {"system": "openblas"})
-        report["builderSha256"] = sha(ROOT / "tools/build_faiss_cpu.py")
+    if args.name == "sentencepiece":
+        report["checks"].append("spm_encode and spm_decode in both ID and piece modes: 2 models, 8 inputs each")
+        report["models"] = {f: sha(source / "python/test" / f) for f in SPM_MODELS}
+    if args.name in ("faiss", "sentencepiece"):
+        builder = "build_faiss_cpu.py" if args.name == "faiss" else "build_sentencepiece.py"
+        report["builders"] = {f: sha(ROOT / "tools" / f) for f in ("build_native_archive.py", builder)}
     (work / "verification.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"Verified {len(tests)} cases in {package}")
 
