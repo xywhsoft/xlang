@@ -1,0 +1,112 @@
+{
+  "scope": "XLLM and XLLM-Session 4.0 Windows x64 native preview, selected migrated programs",
+  "revision": "e8ce7fdca44ea0b12aecabb3e83b1b144783bd75",
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "audit462/xlang-model-4-win-x64.zip": "a1e8175994d67a73f4e1df007d38207c9e8061b6f40e2990274880fbb010e6bd",
+    "audit462/session-4-windows-results.zip": "09a67c85e10f9e4e9cf279d7f3621f6f6f1f9f98aef7ec8bd3f98f8cf3ec3ee6",
+    "refs461/scan1/results.json": "ce387f5afc41d5a0cc1844eef8682367bf839231a55e1a5a51f0a56e2f758bd5",
+    "refs461/sessions1/report.json": "69ae1dea171d158807a72c81e98380ca2798a1a00bc5aca586b6373a0920f0a5",
+    "audit462/native1/report.json": "1743ddf48cdca17a4139a6836cee4b086e98e92394bc6cc5756b2cdf61054efc",
+    "audit462/roundtrip1/results.json": "f9d9bf8b840904757d666d9ef6e5c938eb4ecce7429fc3c53d0314f3e62c4a90",
+    "audit462/stage2/build.json": "bcb1cbae795a16a60defea02c1e3e9e32f2ec65c43b16b28e4aed5417071d4da",
+    "audit462/stage2/audit/report.json": "2d5255053225bc068c70d593642ca905ff5202ccc9da59805c676e8e5b3369ae"
+  },
+  "package": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/audit462/xlang-model-4-win-x64.zip",
+  "bytes": 29534565,
+  "sessionDeclarations": 94,
+  "sessionMapping": 92,
+  "shared": [
+    "xllmEstimateMessageTokens",
+    "xllmEstimateTextTokens"
+  ],
+  "toolchain": {
+    "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+    "xlc.dll": "e8e4b8aafa8375ee698d9affb475bc080b8ac54ffbf6caae40a03593cd3e74f5"
+  },
+  "providers": {
+    "xllm": {
+      "dynamic": "740eec41d675ea642f995578d9a836df030a5b19f52c442927000af76f43290a",
+      "static": "2ce1fd68e3771ac614711eac4eb01db07217a1a4c3054b8df35e3451e618e09c"
+    },
+    "xllm-session": {
+      "dynamic": "e176b25fca5f8da7e213500a3f18598087b59a570977a23c5176ab8f293a643f",
+      "static": "9d6dc242805d44f73aa1f55a30ea9d8fc3e5d6e2267349c5ab9a7d4b94be0a65"
+    }
+  },
+  "cases": [
+    "examples/abort_call.xl",
+    "examples/abort_summary.xl",
+    "examples/bind_request.xl",
+    "examples/borrow_messages.xl",
+    "examples/branch_turn.xl",
+    "examples/commit_summary.xl",
+    "examples/compact_cut.xl",
+    "examples/compact_decision.xl",
+    "examples/copy_or_borrow.xl",
+    "examples/file_notes.xl",
+    "examples/finish_borrow.xl",
+    "examples/first_turn.xl",
+    "examples/freeze_turn.xl",
+    "examples/observe_entries.xl",
+    "examples/pending_result.xl",
+    "examples/plan_summary.xl",
+    "examples/prefix_history.xl",
+    "examples/reference_asset.xl",
+    "examples/reference_entry.xl",
+    "examples/retain_snapshot.xl",
+    "examples/save_reload.xl",
+    "examples/task_delivery.xl",
+    "test/bind_request_contract.xl",
+    "test/pending.xl",
+    "test/prefix_checkpoint.xl",
+    "test/result_metadata.xl",
+    "test/view.xl",
+    "test/view_lifetime.xl",
+    "test/view_prefix.xl",
+    "test/view_replace.xl"
+  ],
+  "counts": {
+    "jit": 122,
+    "source": 30,
+    "standalone": 121,
+    "auto": 30,
+    "dynamic": 31,
+    "static": 30
+  },
+  "negativeCase": "native_binding_contract",
+  "distinctInputs": 116,
+  "windowsExtracted": {
+    "xllm": 55,
+    "session": 22,
+    "sessionContracts": 8,
+    "jit": 85,
+    "standalone": {
+      "bind_request": "35179eb1b53ea5c93795c7fc00fc155ed077b90c08e271a3a55d460bc81b0b60",
+      "task_delivery": "f48c1def146576c5a2bafe8f063785730fe699ec33bab4e5d0cf045cee238c49",
+      "reference_asset": "05cc74c4bc11066293f6c9b6852802148c90e92a90b6b99ba15002c8a7974dc1",
+      "result_metadata": "5be79a0409845fc08992fcae2fbaaf7b15dc380264cedb7b810bae60ad8cf803",
+      "checkpoint": "fd2113223828464c3855dfada4fd6d24f9bcf9401b6dd3d9bc1d82a8be55aabc"
+    }
+  },
+  "sourceCheck": {
+    "examples": {
+      "total": 66,
+      "compiles": 46
+    },
+    "test": {
+      "total": 74,
+      "compiles": 29
+    },
+    "bench": {
+      "total": 1,
+      "compiles": 0
+    }
+  },
+  "limits": [
+    "Partial migration. Source snapshot includes noncompiling old session examples and tests for follow-up, filtered out of the kit.",
+    "No XWORK 4 or production switch",
+    "No full Linux, lifetime or bridge cost approval"
+  ]
+}

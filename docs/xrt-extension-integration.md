@@ -4,7 +4,7 @@
 
 截至 2026-12-26，xlang 已接入 [25 个扩展包](#产品与首轮工作顺序)，上游为 XRT `140bd179`。点击表中产品名可进入各包的接口说明和范例。完整原生候选目录有 858 个独立程序和 12 个辅助文件，新增[用两个缓冲区组装 MQTT 发布报文](#2026-12-25-xmqtt-用两个缓冲区组装发布报文)。近期范例包括[复用查询字段缓冲区](#2026-12-25-xhttp-复用查询字段缓冲区)，另含[逐项统计广播结果](#2026-12-25-xws-group-遍历广播结果)和[交替读取文本和字节的查询快照范例](#2026-12-25-xhttp-快照交替读取文本和字节)。XMQTT 计入原生安装时增加的示例，源码模式可用的程序较少。当前源码另含 [XRUDP 分块读取修复](#2026-12-26-xrudp-分块读到-eof-后处理迟到通知)。Windows 试用包和源码均含 [XHTTP 快照写入失败修复](#2026-12-25-xhttp-快照缓冲区写入失败后重试)。
 
-[XLLM 4.0 独立试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/ai459/xlang-xllm-4-win-x64.zip)有 55 个 Windows x64 范例。此包使用 XRT `e8ce7fdc`，不能与上面 25 包试用目录中的旧版 XLLM-Session、XWORK 混装。另有[会话源码试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/ai459/xlang-session-4-source-preview.zip)，内含本批联合验证的 18 个会话范例。详见[接口变更与验收记录](#2026-12-26-xllm-40-独立试用)。
+[Windows x64 模型与会话联合试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/audit462/xlang-model-4-win-x64.zip)基于 XRT `e8ce7fdc`，含 55 个 XLLM 范例、22 个 XLLM-Session 范例和 8 个会话测试。请解压到独立目录，不要与 25 包版混装。详见[联合验收范围](#2026-12-26-xllm-和-xllm-session-40-联合试用)。
 
 [Windows 接口核对](../dev/release-materials/provenance/xrt-trial-cursor-20261225.json)按产品计入 3,334 个函数声明，其中 3,278 项有静态调用或引用路径，9 项采用等价实现，4 项跨包共用，43 项由宿主内置。该统计包括共用声明，不能用作运行覆盖率。本批包含 [XMAIL 报文位置查询](../dev/release-materials/provenance/xrt-mail-message-info-20261225.json)和 [XHTTP-Client 的 4 个新增本机范例](../dev/release-materials/provenance/xrt-client-lessons-20261225.json)。[客户端计量复核](../dev/release-materials/provenance/xrt-client-cold-20261225.json)仍测得每次创建多 2 次分配。
 
@@ -6245,3 +6245,19 @@ foreach ($platform in 'win_x64', 'linux_x64') {
 模型服务省略用量字段，或返回不符合预期的值时，客户端可能已成功解析响应，但当前线程仍留有参数错误。XRT `21ee82a1` 在读取可选整数前检查字段是否存在及其类型。修复后，缺失字段、显式零值和根据其他字段推导的数值仍可区分。
 
 [对照记录](../dev/release-materials/provenance/xrt-usage-linux-20261226.json)使用相同的四组输入、测试代码、编译选项和 Linux 虚拟机环境，只替换 XLLM 实现头文件。两版的用量值检查都通过。多余的线程错误从 3 次降至 0 次，与 Windows 回归一致。本项仅验证上游修复，XLLM 4.0 的 Linux 扩展包仍待验收。
+
+## 2026-12-26 XLLM 和 XLLM-Session 4.0 联合试用
+
+解压 [Windows x64 原生包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/audit462/xlang-model-4-win-x64.zip)，在 `xl.exe` 所在目录运行下面三个例子。第一个例子写入一条离线回答，第二个例子在关闭附件准备对象后读取独立副本，第三个例子演示如何标记同一任务的发出和交付。这些程序无需账号和远程服务。
+
+```powershell
+.\xl.exe run extlibs/xllm-session/examples/bind_request.xl
+.\xl.exe run extlibs/xllm-session/examples/reference_asset.xl
+.\xl.exe run extlibs/xllm-session/examples/task_delivery.xl
+```
+
+会话库 ABI 7 有 94 个原生声明。92 个由会话库提供，两个令牌估算函数与 XLLM 共用。`ResultRef` 可预留附件和任务标记的容量，还能记录完整来源或引用有效的历史条目。元数据在写入时复制。`test/result_metadata.xl` 检查无效来源、重复标记、UTF-8 字节边界、分支复制和保存后恢复。
+
+[联合验收记录](../dev/release-materials/provenance/xrt-session4-native-20261226.json)覆盖 22 个会话范例和 8 个测试。源码、自动选择、动态库、静态库模式输出一致。计入接口不匹配的拒绝测试后，Windows 通过 122 次 JIT、121 次独立运行。另在中文路径解压后运行了包内全部 85 个程序，并独立编译运行其中 5 个。
+
+旧版会话流程仍需迁移。对候选目录执行 `xl check`，66 个范例中 46 个通过，74 个测试中 29 个通过，原有性能程序尚未通过。编译通过不代表运行验收完成。本包只收录已经验证的程序。XWORK 尚未接入本版，主线仍沿用原来的 25 包清单。
