@@ -1,0 +1,341 @@
+{
+  "date": "2026-12-27",
+  "platform": "Windows x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "compilerFix": "b88a37622edc44af6de41e9ce555ad246f667c64",
+  "installed": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "candidate": {
+    "kind": "Incremental GCC public-source driver and CLI entry with matched test-only TinyCC provider, based on the dynamic float candidate.",
+    "baseEvidence": "extlib-maintenance-float-20261227.json",
+    "baseEvidenceSha256": "87396b2603bc47b05276826aa8e55c1da3e1642409f91208da53ebc60b67d4c5",
+    "rebuiltUnits": [
+      "src/runtime/xl6_array_erased.c",
+      "src/compile/xl6_compile_unit.c",
+      "src/api/xl_api_symbols.c",
+      "src/cgen/xl6_ir_cgen.c"
+    ],
+    "compilerFiles": {
+      "xl.exe": "e1545a502874be6e93c17d6188dff11b9307111dc33ae51854feb9020133dbf0",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "c88efbaf2cdabafdbbed242fd91d9b2ecca45b10062d7424d2f163aff314e3e8",
+      "leaf_driver.exe": "260743e2a408e5159f3cd5b670d3959be19cfce7b84452c7acd398e95ded0628"
+    },
+    "objectCount": 1663,
+    "objectManifestSha256": "11951f228fc76d3f3c2fd9dd631e489d950c5c76c28b2bbd6d6136b5dadeffe9",
+    "vfsSourceSha256": "a7529f423249840a6a47bfefa57069033f789bf47d0fa5a33b0428996764a799",
+    "sourceSha256": {
+      "src/runtime/xl6_array_erased.c": "e05c9ecd6335d584e58c2d83c4ca1dc40ad3128f252f67329461dba3d85c985f",
+      "src/runtime/xl6_array_erased.h": "d969fdbc6665b3f521fce507d9f8723fbeabf53ad185a51c4d42acef1dc985be",
+      "src/runtime/xl6_text_symbols.inc": "02a8b1859c6f22acbab4eeff405d36279538a5536396e14ac0b974a655867bbc",
+      "src/cgen/xl6_ir_cgen_emit_xvalue_ops.c": "b660010c51a4263c86f4a2f0e0ad09d3e6a221ed08e6c51e82935ac5a9191fee",
+      "src/cgen/xl6_ir_cgen_native_dependencies.c": "51367dd2bdec14301ab8778933c6740fce24b00b6ce8c887b3d9243b43538c44",
+      "src/compile/xl6_compile_unit.c": "2df4de8636c220260c377bcc5f25aabdd21bbdb701d301e152f2f4ba92962c37",
+      "src/cgen/xl6_ir_cgen_module_emit.c": "e732d4cbff0aeebf0d13530ecb21b7177429791fc8274de6a63f97215ae00dab"
+    },
+    "sourceNote": "Compiler source, serialized native objects and runtime files were staged privately. No package bytes were changed."
+  },
+  "cases": {
+    "mixed": {
+      "source": {
+        "check": 0,
+        "run": 0,
+        "build": 0,
+        "exe": 0
+      },
+      "installed": {
+        "check": 0,
+        "run": 1,
+        "build": 0,
+        "exe": 1
+      },
+      "cli": {
+        "check": 0,
+        "run": 0,
+        "build": 0,
+        "exe": 0
+      }
+    },
+    "money": {
+      "source": {
+        "check": 0,
+        "run": 0,
+        "build": 0,
+        "exe": 0
+      },
+      "installed": {
+        "check": 0,
+        "run": 1,
+        "build": 0,
+        "exe": 1
+      },
+      "cli": {
+        "check": 0,
+        "run": 0,
+        "build": 0,
+        "exe": 0
+      }
+    },
+    "shellwords": {
+      "source": {
+        "check": 0,
+        "run": 0,
+        "build": 0,
+        "exe": 0
+      },
+      "installed": {
+        "check": 0,
+        "run": 1,
+        "build": 0,
+        "exe": 1
+      },
+      "cli": {
+        "check": 0,
+        "run": 0,
+        "build": 0,
+        "exe": 0
+      }
+    },
+    "domain": {
+      "source": {
+        "check": 0,
+        "run": 0,
+        "build": 0,
+        "exe": 0
+      },
+      "installed": {
+        "check": 0,
+        "run": 1,
+        "build": 0,
+        "exe": 1
+      },
+      "cli": {
+        "check": 0,
+        "run": 0,
+        "build": 0,
+        "exe": 0
+      }
+    }
+  },
+  "caseVerification": "check/typed IR, run (JIT), build and direct executable exit codes. The installed compiler failed assertions with the same source inputs.",
+  "regressions": {
+    "entry": "dev/extlibs/qualification/check_mixed_arrays.py",
+    "jitAndExeOutputMatched": 12,
+    "sourceSha256": {
+      "dev/extlibs/qualification/check_mixed_arrays.py": "fe174e217b2a4d795237c04767c9535e302979d3adef20be56e8b2f1863d9f23",
+      "dev/extlib_blockers/native_array_equality.xl": "5fb6d3d7ed75c18b2e6e14fab2a16d9c51d34aa6b4def9bd067d485485929aa0",
+      "dev/extlib_blockers/native_array_equality_c.c": "4715fac93b7fda982d506e21c5e2623b832404b7c91a7fb9427d1bf30d6aa041",
+      "dev/extlib_blockers/native_array_domain.xl": "feefba3540ed7f48d19783a1533857dc9802e5c928cc61f345a3e52bd6c830c5",
+      "dev/extlib_blockers/native_array_domain_c.c": "444fcc71b71ced702af1e29c6fb91cf515ccedb381dbd5417e715e0c6a3befd5",
+      "dev/extlib_blockers/money_split_array_equality.xl": "616d5cfb36b06dffca62fe6e34461591796536a18c16a572434f371f6e5f71a9",
+      "dev/extlib_blockers/shellwords_split_array_equality.xl": "950f4c338dd7e13359f0d5f9e0ec0070aeff29f16809d418fd21417d0fbe1f0d",
+      "dev/extlib_blockers/shellwords_join_var_array_projection.xl": "6c8b1dbe5b44df6aa7c9504e200bafa3ca8bf4604fb7d9492581702467654779",
+      "test/cases/extlib_money.xl": "0448e451c285cd9006bfed83271829eba0cea64485f8031f7868dbaf1502aee6",
+      "test/cases/extlib_money_boundaries.xl": "cf7086806ced8155dc93d91943fb6391117d6209d68186e3399f0bcef5e94e9f",
+      "test/cases/extlib_shellwords.xl": "e76a95df4ab4e3287bfa3d98e3fd58ed9b5e4abf9a85c59662af05708c99dbe6",
+      "test/cases/stdlib_bytes_dynamic_equality_trim.xl": "e575de055c3ce1ba4648e0eec420f7dd36b4096376997a321dd6a40151edef6c",
+      "test/cases/stdlib_checked_bytes_trim.xl": "8859780e344e848cb07c23034c60de953752698aee2a71ddbf8bf663fb388c67",
+      "test/cases/stdlib_nullable_bytes_cast_trim.xl": "201f8bbfd089a0d2ea15282fee2e16bb8f17ab90ee5b515b9f7eb41bb2856139",
+      "test/cases/xlir_dynamic_compare_contract.xl": "bdf9203430cfd56ac6a0912d24c2f3057d9acac0fce7faa3c041e401428ad806"
+    },
+    "logSha256": "10718c4b2b0052fa6320140e247ab6fa1fbdb3d2d51ac02cb71abf30c6dbacce",
+    "nativeHosts": [
+      {
+        "file": "test/support/mixed_array_equality.c",
+        "sha256": "c7caec7bb08f0ae68ab7829ce66e6d0182a9462146a2bb4ee8bfa5372700f463",
+        "exitCode": 0,
+        "output": "mixed array pins, depth and allocation failure PASS"
+      },
+      {
+        "file": "test/cases/foreign_array_read_pin_runtime.c",
+        "sha256": "24d8d501c0c61d784ec4fb46785877042198a1a1de017564e5581dad899b13dc",
+        "exitCode": 0,
+        "output": "Array read-pin mutation gates: 27 + last-owner cleanup"
+      }
+    ],
+    "nativeLink": "Substitute each C main for the public driver main, keep all matched runtime and support objects.",
+    "bytePrograms": "All three standalone byte cases ran. Only dynamic byte equality required XRT_MODULE_VALUE_GRAPH. No XRUNTIME_MODULE_TYPED_ dependency in the three generated XRT implementations."
+  },
+  "treeDigest": "SHA-256 of sorted UTF-8 lines <sha256>  <file relative to package with forward slashes> LF.",
+  "packages": {
+    "money": {
+      "entry": "release/win_x64/extlibs/money/test/check.ps1",
+      "version": "1.0.0",
+      "packageTree": "e45eb8940d70d9dc63d98794d77334a41ca5437c47821e60962256352a92978f",
+      "guardSha256": "77acfc8a7b0cda041afd0a9dbd3ce1de662b7e8d280f6f253e7bb8016da5921c",
+      "start": "2026-12-27T05:39:43+0800",
+      "end": "2026-12-27T05:43:42+0800",
+      "rc": 0,
+      "checks": 54,
+      "aotSkipped": false,
+      "changedInputs": [],
+      "rawReportSha256": "ef8998db24d2830a21d9f8bf0964c3d7c9b16e739516c621c1b0b05c9619b1b8",
+      "logSha256": "5423a17f9b0671e9234018d18a18cd2b46f140260f608f32a437d72e9549f598",
+      "checkedNames": [
+        "compiler version",
+        "Python version",
+        "manifest-only build",
+        "manifest-only example",
+        "runtime build",
+        "native build",
+        "legacy C build",
+        "legacy C",
+        "boxed build",
+        "boxed boundary and allocation",
+        "gcc records",
+        "gcc integer oracle",
+        "direct records",
+        "direct integer oracle",
+        "owned JIT",
+        "owned cgen",
+        "all API cgen",
+        "nine generated prototypes",
+        "release/win_x64/extlibs/money/examples/money.c GCC build",
+        "release/win_x64/extlibs/money/examples/money.c GCC run",
+        "release/win_x64/extlibs/money/examples/money.c direct C",
+        "release/win_x64/extlibs/money/examples/settlement_c.c GCC build",
+        "release/win_x64/extlibs/money/examples/settlement_c.c GCC run",
+        "release/win_x64/extlibs/money/examples/settlement_c.c direct C",
+        "test/cases/extlib_money.xl JIT",
+        "test/cases/extlib_money_boundaries.xl JIT",
+        "release/win_x64/extlibs/money/test/error_kinds.xl JIT",
+        "release/win_x64/extlibs/money/examples/settlement.xl JIT",
+        "release/win_x64/examples/extlibs/algo/money.xl JIT",
+        "release/win_x64/extlibs/money/test/boxed_records_c.c build",
+        "release/win_x64/extlibs/money/test/boxed_records_c.c AOT",
+        "aot records",
+        "aot integer oracle",
+        "release/win_x64/extlibs/money/test/owned_format.xl build",
+        "release/win_x64/extlibs/money/test/owned_format.xl AOT",
+        "release/win_x64/extlibs/money/test/aot_core.xl build",
+        "release/win_x64/extlibs/money/test/aot_core.xl AOT",
+        "release/win_x64/extlibs/money/examples/money.c build",
+        "release/win_x64/extlibs/money/examples/money.c AOT",
+        "release/win_x64/extlibs/money/examples/settlement_c.c build",
+        "release/win_x64/extlibs/money/examples/settlement_c.c AOT",
+        "test/cases/extlib_money.xl build",
+        "test/cases/extlib_money.xl AOT",
+        "test/cases/extlib_money_boundaries.xl build",
+        "test/cases/extlib_money_boundaries.xl AOT",
+        "release/win_x64/extlibs/money/test/error_kinds.xl build",
+        "release/win_x64/extlibs/money/test/error_kinds.xl AOT",
+        "release/win_x64/extlibs/money/examples/settlement.xl build",
+        "release/win_x64/extlibs/money/examples/settlement.xl AOT",
+        "release/win_x64/examples/extlibs/algo/money.xl build",
+        "release/win_x64/examples/extlibs/algo/money.xl AOT",
+        "complete allocation JIT",
+        "complete allocation build",
+        "complete allocation AOT"
+      ]
+    },
+    "shellwords": {
+      "entry": "release/win_x64/extlibs/shellwords/test/check.ps1",
+      "version": "1.0.0",
+      "packageTree": "34e0ba1414067165cccc8731ca02c88f5b59ae0845c6aee44570b67d0d3ab3a4",
+      "guardSha256": "9156a13b5dda292bd852195066d28264da9292d1a752926ef7316c0b9f9a5600",
+      "start": "2026-12-27T05:38:03+0800",
+      "end": "2026-12-27T05:44:27+0800",
+      "rc": 0,
+      "checks": 81,
+      "aotSkipped": false,
+      "changedInputs": [],
+      "rawReportSha256": "2fcd92cc331d16aa67567a16fefb7b0acca1ba14ef43b69d864a38b8fc67c721",
+      "logSha256": "59a1c0ef787a3b156755ccda745cfa99e05279cbf52c0a03cef3562e8f322df7",
+      "checkedNames": [
+        "compiler version",
+        "Python version",
+        "public header",
+        "manifest syntax",
+        "selected XRT compile",
+        "native compile",
+        "test_shellwords compile",
+        "test_shellwords",
+        "quote_runs_c compile",
+        "quote_runs_c",
+        "split_matrix_c compile",
+        "split_matrix_c",
+        "windows_quote_c compile",
+        "windows_quote_c",
+        "Windows argv compile",
+        "Windows actual argv",
+        "Windows quote direct C",
+        "GCC quote records",
+        "GCC independent quote oracle",
+        "quote vectors direct C",
+        "TCC quote records",
+        "TCC independent quote oracle",
+        "direct input matrix TCC",
+        "GCC split records",
+        "GCC independent split oracle",
+        "TCC split records",
+        "TCC independent split oracle",
+        "basic C compile",
+        "basic GCC",
+        "basic direct C",
+        "basic XLang",
+        "command_plan C compile",
+        "command_plan GCC",
+        "command_plan direct C",
+        "command_plan XLang",
+        "lexical_text C compile",
+        "lexical_text GCC",
+        "lexical_text direct C",
+        "lexical_text XLang",
+        "text-only boundary/OOM JIT",
+        "complete API cgen",
+        "four actual prototypes",
+        "release/win_x64/extlibs/shellwords/test/quote_runs_c.c build",
+        "release/win_x64/extlibs/shellwords/test/quote_runs_c.c AOT",
+        "AOT quote records",
+        "AOT independent quote oracle",
+        "release/win_x64/extlibs/shellwords/test/split_matrix_c.c build",
+        "release/win_x64/extlibs/shellwords/test/split_matrix_c.c AOT",
+        "AOT split records",
+        "AOT independent split oracle",
+        "release/win_x64/extlibs/shellwords/test/text_paths.xl build",
+        "release/win_x64/extlibs/shellwords/test/text_paths.xl AOT",
+        "release/win_x64/extlibs/shellwords/test/windows_quote_c.c build",
+        "release/win_x64/extlibs/shellwords/test/windows_quote_c.c AOT",
+        "release/win_x64/extlibs/shellwords/examples/basic.c build",
+        "release/win_x64/extlibs/shellwords/examples/basic.c AOT",
+        "release/win_x64/examples/extlibs/data_format/shellwords.xl build",
+        "release/win_x64/examples/extlibs/data_format/shellwords.xl AOT",
+        "release/win_x64/extlibs/shellwords/examples/command_plan_c.c build",
+        "release/win_x64/extlibs/shellwords/examples/command_plan_c.c AOT",
+        "release/win_x64/extlibs/shellwords/examples/command_plan.xl build",
+        "release/win_x64/extlibs/shellwords/examples/command_plan.xl AOT",
+        "release/win_x64/extlibs/shellwords/examples/lexical_text_c.c build",
+        "release/win_x64/extlibs/shellwords/examples/lexical_text_c.c AOT",
+        "release/win_x64/extlibs/shellwords/examples/lexical_text.xl build",
+        "release/win_x64/extlibs/shellwords/examples/lexical_text.xl AOT",
+        "test/cases/extlib_shellwords.xl complete JIT",
+        "test/cases/extlib_shellwords.xl complete build",
+        "test/cases/extlib_shellwords.xl complete AOT",
+        "release/win_x64/extlibs/shellwords/test/boundaries.xl complete JIT",
+        "release/win_x64/extlibs/shellwords/test/boundaries.xl complete build",
+        "release/win_x64/extlibs/shellwords/test/boundaries.xl complete AOT",
+        "dev/extlib_blockers/shellwords_join_var_array_projection.xl complete JIT",
+        "dev/extlib_blockers/shellwords_join_var_array_projection.xl complete build",
+        "dev/extlib_blockers/shellwords_join_var_array_projection.xl complete AOT",
+        "release/win_x64/extlibs/shellwords/test/allocations.xl complete JIT",
+        "release/win_x64/extlibs/shellwords/test/allocations.xl complete build",
+        "release/win_x64/extlibs/shellwords/test/allocations.xl complete AOT",
+        "dev/extlib_blockers/shellwords_split_array_equality.xl complete JIT",
+        "dev/extlib_blockers/shellwords_split_array_equality.xl complete build",
+        "dev/extlib_blockers/shellwords_split_array_equality.xl complete AOT"
+      ]
+    }
+  },
+  "notes": [
+    "Money first failed when GCC wrote a temporary assembly file on the full system drive. The complete rerun used a D-drive temporary directory."
+  ],
+  "pending": [
+    "Matched installed SDK and compiler delivery and retest",
+    "Linux package and executable checks",
+    "Nested comparisons routed through same-backend XRT equality retain the existing XRT semantics."
+  ]
+}
