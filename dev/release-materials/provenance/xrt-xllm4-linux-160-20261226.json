@@ -1,0 +1,61 @@
+{
+  "scope": "XLLM and XLLM-Session 4 source suite / Linux x64 QEMU",
+  "baseline": "957e5d9612166800fc098b1c1d7b22597069dc60",
+  "previewCommit": "a920998a8",
+  "xrt": "e8ce7fdca44ea0b12aecabb3e83b1b144783bd75",
+  "verified": {
+    "verified": 160,
+    "registered": 233,
+    "groups": {
+      "xllm-session/examples": 67,
+      "xllm-session/test": 38,
+      "xllm/examples": 55
+    }
+  },
+  "jit": 160,
+  "standalone": 160,
+  "buildReports": 160,
+  "images": 160,
+  "toolchain": {
+    "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+    "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628",
+    "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3"
+  },
+  "pinnedInputs": 190,
+  "guestFiles": 186,
+  "windowsProgramSources": {
+    "previewMatches": 160,
+    "normalization": "CRLF and LF",
+    "scope": "entry and imported example/test .xl files only; older Windows reports can use different binding sources",
+    "reports": {
+      "ledger467/source1": 92,
+      "single469/source1": 13,
+      "source1": 55
+    }
+  },
+  "tests": {
+    "traceChecks": 6,
+    "partialCompletionRejected": true
+  },
+  "sourceSha256": {
+    "dev/extlibs/xrt-integration/xllm4-20261226/audit_guest.py": "50f5f7f774a0482679726b37fba1177548f7e6b9fc0a1b1b9ee5a7b11df471a5",
+    "dev/extlibs/xrt-integration/xllm4-20261226/test_guest.py": "cc55fc4a9b862c7ec83da20765ef9b87342fb389223dce7fde852772f45d3217",
+    "dev/extlibs/xrt-integration/xllm4-20261226/README.md": "01ec73c56db16d525920778bda5064a575483c55fc7e94ac70a19558e0434f62"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "ai459/xllm-4-windows-results.zip": "8b96b8ab536f5736eaadfa88b203e835b94b720e15ed5e7e0daa5879106fa910",
+    "single469/xllm4-session-windows-results.zip": "335540df7fa2d0e83e8a5762b955d085c45f84d1ec141c3b72e4b797109fb73e",
+    "single469/source1/report.json": "5315a5bc59a0c031e7ef6d358b89b56b940db1135ec38b0ba43b4e13a40b69f7",
+    "ai459/pass25e-403/vm.log": "9c02d96a8bae9f1efb0e473a08f7d9d9c5a8d420fc29da16d2049f1343b794cc",
+    "ai459/pass25e-403/pinned.json": "e7d2923f0aa9c5b8fd2a9262bf1e72d275644d30d93a12dc48d66ffdb97d6981",
+    "ai459/pass25e-403/inputs/cases.json": "e47153349a142947aae7dbfb528cf297cbf98c7308a21654c340015c6e6a493f",
+    "ai459/pass25e-403/inputs/files.json": "702a2552c719ba7617312fd2e953c745ced61fc2d8b39a806e72d3aeb72c1d62",
+    "ai459/linux3.log": "32094190840ce6a89f0f4bf30b44a52dc73df7ffa4693163682c76c039f44f28",
+    "joint499/audit.log": "0a3f64147704c52b236f9e34e1530562d8e24ae0e5a78d24e1cc82dbe7290430",
+    "joint499/unit.log": "357247fa4a18500223c0bf29daa2b8bdac563657339d187bb7c90b88f73308e0",
+    "joint499/matched.json": "57232b8519a7905e47bc2e85b966cd246ab335dfebd7af8da05080fe93f755d6",
+    "joint499/partial.err": "77d46723d18b0cbaff7ef07c64edff2351ca6c98802f75654b44649325883ff2",
+    "joint499/xllm-session-linux-160.zip": "ece5838a1289eda2542befd45c743ebd908f661f0800d3ddd0e5481d0a8e4990"
+  }
+}

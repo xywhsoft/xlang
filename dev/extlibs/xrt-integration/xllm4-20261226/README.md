@@ -28,6 +28,15 @@ python -B "$tools/check.py" --preview $preview --xl $xl --out "$work/dynamic" --
 
 将 `--mode native` 改成 `--mode source` 可检查源码包。去掉 `--smoke` 可复验全部范例、XLLM 的测试、两个包各自的 C 对照，以及 72 个会话测试。原生模式还检查接口不匹配时能否明确拒绝加载。检查脚本会先核对两包的测试、对照和范例清单。原生模式要求包内范例与源码一致，换行符允许不同。可运行 `python -B "$tools/test_inventory.py"` 单独检查清单校验逻辑。原有性能程序仍需迁移，当前可用的是下方单附件对照。
 
+## 核对 Linux 源码运行记录
+
+用 `audit_guest.py` 读取已有的 Linux 客体目录。目录包含 `pinned.json`、`inputs/` 和 `vm.log`。检查器核对输入文件摘要、还原源码、执行顺序、预期输出、独立程序编译输入和虚拟机退出状态。它不重新运行程序，也不验证原生链接模式。指定多个目录时，各批程序不能重复。加上 `--complete` 时，要求两包的 233 个源码程序全部通过。
+
+```powershell
+python -B "$tools/test_guest.py"
+python -B "$tools/audit_guest.py" --preview $preview "$guestRoot/pass25e-403"
+```
+
 ## 分叉会话与模型客户端
 
 [会话与回调测试](hooks.patch) 覆盖旧版的客户端绑定、请求回调和事件回调。4.0 的会话保存历史和策略。先用会话构建请求，再显式交给模型客户端执行。关闭客户端后，分叉会话仍然可以读写。客户端回调和单次请求回调的生效范围由提交请求的对象决定。会话事件回调则随分叉继承，父会话在回调中清除自己的处理器，不会清除分叉会话的处理器。
