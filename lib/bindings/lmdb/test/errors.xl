@@ -1,0 +1,98 @@
+import lmdb
+
+string folder = dir.temp(prefix = "lmdb-errors-")
+try
+    try
+        lmdb.Environment(folder, readOnly = true)
+        assert false
+    catch RuntimeError
+    end
+    try
+        lmdb.Environment(path.join(folder, "missing"))
+        assert false
+    catch RuntimeError
+    end
+    try
+        lmdb.Environment(folder + "\0junk")
+        assert false
+    catch ValueError
+    end
+    try
+        lmdb.Environment(folder, 16)
+        assert false
+    catch ValueError
+    end
+    auto env = lmdb.Environment(folder, 65536)
+    try
+        lmdb.Environment(path.join(folder, "."))
+        assert false
+    catch RuntimeError
+    end
+    auto txn = env.begin(true)
+    try
+        env.begin(true)
+        assert false
+    catch RuntimeError
+    end
+    try
+        txn.put(b"", b"empty")
+        assert false
+    catch ValueError
+    end
+    try
+        txn.get(Buffer(string.repeat("x", 512)).toBytes())
+        assert false
+    catch ValueError
+    end
+    assert txn.put(b"partial", b"must roll back")
+    try
+        txn.put(b"too big", Buffer(string.repeat("x", 131072)).toBytes())
+        assert false
+    catch RuntimeError err
+        assert string.contains(err.message, "MDB_MAP_FULL")
+    end
+    try
+        txn.commit()
+        assert false
+    catch RuntimeError
+    end
+    auto retry = env.begin(true)
+    assert retry.get(b"partial") == null
+    assert retry.put(b"ok", b"stored")
+    retry.commit()
+    try
+        retry.first()
+        assert false
+    catch RuntimeError
+    end
+    try
+        retry.commit()
+        assert false
+    catch RuntimeError
+    end
+    env.close()
+    try
+        env.begin()
+        assert false
+    catch RuntimeError
+    end
+    auto ro = lmdb.Environment(folder, readOnly = true)
+    try
+        ro.begin(true)
+        assert false
+    catch RuntimeError
+    end
+    auto view = ro.begin()
+    try
+        view.put(b"k", b"v")
+        assert false
+    catch RuntimeError
+    end
+    view.abort()
+    auto verify = ro.begin()
+    assert verify.count() == 1
+    verify.abort()
+    ro.close()
+finally
+    assert dir.delete(folder)
+end

@@ -35,7 +35,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 11 个 Windows x64 候选，其中 3 个为纯源码包，8 个携带上游原生库。另 48 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一包优先验证 `lmdb`。
+2026-12-27 已有 12 个 Windows x64 候选，其中 3 个为纯源码包，9 个携带上游原生库。另 47 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一包优先验证 `flatbuffers`。
 
 ### 原生机器学习包设计
 
@@ -77,6 +77,12 @@
 [taglib 2.0.0](../lib/bindings/taglib/README.md) 使用 TagLib 2.3.2，支持音频属性、文本标签、多值字段和封面。先在目标目录临时副本上编辑，重新打开核对属性和图片后替换目标。运行 `python -B tools/check_taglib_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
 [6 个入口](../dev/release-materials/provenance/core-audio-taglib-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。Mutagen 核对 MP3、FLAC、Ogg Vorbis、Ogg Opus 和 M4A 标签，以及 MP3 与 FLAC 封面增删。FFmpeg 解码的 14 个输出与各自原文件的 PCM 逐字节一致。验证了保存失败后重试、源文件变更和放弃编辑。复用同一静态 SDK 的两次归档相同。未覆盖压缩 ID3v2 帧、私有帧保真和 Linux 实机。
+
+### 数据库与存储候选
+
+[lmdb 2.0.0](../lib/bindings/lmdb/README.md) 绑定 LMDB 0.9.35，支持默认数据库的二进制键值、读写事务、快照、游标定位与正反向遍历。保留 16 个旧接口，移除记录编解码的固定长度缓冲区，增加异常长度检查。运行 `python -B tools/check_lmdb_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+
+[8 个入口](../dev/release-materials/provenance/core-storage-lmdb-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。用 mdb_load 写入 1026 条记录，分别经 JIT 和 AOT 修改后，mdb_dump 导出的 686 条记录均与预期逐项一致。覆盖空值、零字节、511 字节键、溢出页、只读重开、事务回滚、写锁冲突与映射空间耗尽后的重试。两次从源码重建的归档相同。后续验证命名子库、多进程并发和 Linux。
 
 ### 已验证的源码候选
 

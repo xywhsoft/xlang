@@ -1,0 +1,38 @@
+import lmdb
+
+func key(int number) as bytes
+    auto data = Buffer(b"k")
+    data.appendByte(number >> 8)
+    data.appendByte(number & 255)
+    return data.toBytes()
+end
+
+func main(...) as int
+    if arg.length != 2 then throw ValueError "Expected an mdb_load environment" end
+    auto env = lmdb.Environment(string(arg[1]), 8388608)
+    auto txn = env.begin(true)
+    assert txn.count() == 1026
+    auto binary = txn.get(b"\0k\xff")
+    assert binary != null and binary == b"\0v\xff"
+    auto empty = txn.get(b"a\0")
+    assert empty != null and empty == b""
+    auto current = txn.seek(b"k")
+    for i in range(1024)
+        assert current != null and current.key == key(i) and current.value == key(1023 - i)
+        current = txn.next()
+    end
+    assert current == null
+    for i in range(1024)
+        if i % 3 == 0
+            assert txn.remove(key(i))
+        elseif i % 3 == 1
+            assert txn.put(key(i), key(i))
+        end
+    end
+    assert txn.put(Buffer("中文").toBytes(), Buffer("值").toBytes())
+    assert txn.put(Buffer(string.repeat("s", 511)).toBytes(), Buffer(string.repeat("z", 32768)).toBytes())
+    assert txn.count() == 686
+    txn.commit()
+    env.close()
+    return 0
+end

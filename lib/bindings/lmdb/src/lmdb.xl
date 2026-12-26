@@ -1,0 +1,284 @@
+extern "xl_lmdb_env*" class _Env @header("xl_lmdb.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_lmdb_txn*" class _Txn @header("xl_lmdb.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_lmdb_error" @header("xl_lmdb.h") @no_raise func _error(c_int code) as string
+extern "xl_lmdb_open" @header("xl_lmdb.h") @no_raise @c_outputs(-1,3) func _open(string directory, c_longlong mapSize, c_int readOnly) as (c_int,_Env?)
+extern "xl_lmdb_close" @header("xl_lmdb.h") @no_raise func _close(_Env? env)
+extern "xl_lmdb_sync" @header("xl_lmdb.h") @no_raise func _sync(_Env env) as c_int
+extern "xl_lmdb_begin" @header("xl_lmdb.h") @no_raise @c_outputs(-1,2) func _begin(_Env env, c_int write) as (c_int,_Txn?)
+extern "xl_lmdb_end" @header("xl_lmdb.h") @no_raise func _end(_Txn? txn, c_int commit) as c_int
+extern "xl_lmdb_stat" @header("xl_lmdb.h") @no_raise @c_outputs(-1,1,2) func _stat(_Txn txn) as (c_int,c_longlong,c_longlong)
+extern "xl_lmdb_get" @header("xl_lmdb.h") @no_raise @c_span(1,"const char*","size_t") func _get(_Txn txn, bytes key) as c_int
+extern "xl_lmdb_put" @header("xl_lmdb.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _put(_Txn txn, bytes key, bytes value, c_int overwrite) as c_int
+extern "xl_lmdb_del" @header("xl_lmdb.h") @no_raise @c_span(1,"const char*","size_t") func _del(_Txn txn, bytes key) as c_int
+extern "xl_lmdb_move" @header("xl_lmdb.h") @no_raise @c_span(2,"const char*","size_t") func _move(_Txn txn, c_int operation, bytes key) as c_int
+extern "xl_lmdb_result" @header("xl_lmdb.h") @no_raise @c_result("bytes_view") func _result(_Txn txn, c_int key) as bytes
+
+func checkStatus(c_int code)
+    if int(code) != 0 then throw RuntimeError _error(code) + " (" + string(int(code)) + ")" end
+end
+
+func requireKey(bytes key)
+    if key.length < 1 or key.length > 511 then throw ValueError "Expected a 1 to 511 byte LMDB key" end
+end
+
+export class Entry
+    bytes key
+    bytes value
+
+    create(bytes key, bytes value)
+        self.key = key
+        self.value = value
+    end
+end
+
+export class Transaction
+    private _Txn? handle
+
+    create(_Env env, bool write)
+        auto code, handle = _begin(env, c_int(write))
+        checkStatus(code)
+        self.handle = handle
+    end
+
+    destroy()
+        self.abort()
+    end
+
+    private func checked() as _Txn
+        auto handle = self.handle
+        if handle == null then throw RuntimeError "Transaction has ended" end
+        return handle
+    end
+
+    func abort()
+        auto handle = self.handle
+        self.handle = null
+        _end(handle, c_int(0))
+    end
+
+    func commit()
+        auto handle = self.checked()
+        self.handle = null
+        checkStatus(_end(handle, c_int(1)))
+    end
+
+    func count() as int
+        auto code, entries, size = _stat(self.checked())
+        checkStatus(code)
+        return int(entries)
+    end
+
+    func pageSize() as int
+        auto code, entries, size = _stat(self.checked())
+        checkStatus(code)
+        return int(size)
+    end
+
+    func get(bytes key) as bytes?
+        requireKey(key)
+        auto txn = self.checked()
+        auto code = _get(txn, key)
+        if int(code) == -30798 then return null end
+        checkStatus(code)
+        return _result(txn, c_int(0))
+    end
+
+    func put(bytes key, bytes value, bool overwrite = true) as bool
+        requireKey(key)
+        auto code = _put(self.checked(), key, value, c_int(overwrite))
+        if int(code) == -30799 then return false end
+        if int(code) != 0 then self.abort() end
+        checkStatus(code)
+        return true
+    end
+
+    func remove(bytes key) as bool
+        requireKey(key)
+        auto code = _del(self.checked(), key)
+        if int(code) == -30798 then return false end
+        if int(code) != 0 then self.abort() end
+        checkStatus(code)
+        return true
+    end
+
+    private func step(int operation, bytes key) as Entry?
+        auto txn = self.checked()
+        auto code = _move(txn, c_int(operation), key)
+        if int(code) == -30798 then return null end
+        checkStatus(code)
+        return Entry(_result(txn, c_int(1)), _result(txn, c_int(0)))
+    end
+
+    func first() as Entry?
+        return self.step(0, b"")
+    end
+
+    func last() as Entry?
+        return self.step(1, b"")
+    end
+
+    func seek(bytes key) as Entry?
+        requireKey(key)
+        return self.step(2, key)
+    end
+
+    func next() as Entry?
+        return self.step(3, b"")
+    end
+
+    func prev() as Entry?
+        return self.step(4, b"")
+    end
+end
+
+export class Environment
+    private _Env? handle
+
+    create(string directory, int mapSize = 0, bool readOnly = false)
+        if directory == "" or string.contains(directory, "\0") then throw ValueError "Invalid database directory" end
+        if mapSize != 0 and mapSize < 65536 then throw ValueError "Expected a map of at least 65536 bytes" end
+        auto code, handle = _open(path.abs(directory), c_longlong(mapSize), c_int(readOnly))
+        checkStatus(code)
+        self.handle = handle
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        auto handle = self.handle
+        self.handle = null
+        _close(handle)
+    end
+
+    private func checked() as _Env
+        auto handle = self.handle
+        if handle == null then throw RuntimeError "Environment is closed" end
+        return handle
+    end
+
+    func begin(bool write = false) as Transaction
+        return Transaction(self.checked(), write)
+    end
+
+    func sync()
+        checkStatus(_sync(self.checked()))
+    end
+end
+
+// 1.0 compatibility helpers use an independent length-prefixed UTF-8 record.
+export func pageSize() as int
+    return 4096
+end
+
+export func pagesNeeded(int data_size, int page_size) as int
+    if data_size < 0 then throw ValueError "Negative payload size" end
+    if data_size == 0 then return 0 end
+    int size = page_size
+    if size <= 0 then size = pageSize() end
+    return 1 + int((data_size - 1) / size)
+end
+
+export func encodeKV(string key, string value) as string
+    int k = string.byteLen(key)
+    int v = string.byteLen(value)
+    if k > 65535 or v > 4294967295 then throw ValueError "Record too large" end
+    auto record = Buffer()
+    record.appendByte(k >> 8)
+    record.appendByte(k & 255)
+    record.append(key)
+    record.appendByte(v >> 24)
+    record.appendByte((v >> 16) & 255)
+    record.appendByte((v >> 8) & 255)
+    record.appendByte(v & 255)
+    record.append(value)
+    return record.hex()
+end
+
+func decodeRecord(string text, bool key) as string
+    auto data = Buffer.fromHex(text)
+    if data.length < 6 then throw ValueError "Truncated record" end
+    int k = data.byteAt(0) * 256 + data.byteAt(1)
+    int pos = 2 + k
+    if pos + 4 > data.length then throw ValueError "Truncated key" end
+    int v = 0
+    for i in range(4)
+        v = v * 256 + data.byteAt(pos + i)
+    end
+    if v != data.length - pos - 4 then throw ValueError "Invalid value length" end
+    if key
+        data.remove(0, 2)
+        return data.text(k)
+    end
+    data.remove(0, pos + 4)
+    return data.text()
+end
+
+export func decodeKey(string kv_hex) as string
+    return decodeRecord(kv_hex, true)
+end
+
+export func decodeValue(string kv_hex) as string
+    return decodeRecord(kv_hex, false)
+end
+
+export func keyCompare(string key1, string key2) as int
+    int order = Buffer(key1).compare(Buffer(key2))
+    if order < 0 then return -1 end
+    if order > 0 then return 1 end
+    return 0
+end
+
+export func validKey(string key) as int
+    int size = string.byteLen(key)
+    if size >= 1 and size <= 511 then return 1 end
+    return 0
+end
+
+export func dbSize(int entries, int avg_key_len, int avg_val_len) as int
+    if entries < 0 or avg_key_len < 0 or avg_val_len < 0 then throw ValueError "Negative database size" end
+    int limit = 9223372036854771712
+    if avg_key_len > limit - 14 or avg_val_len > limit - 14 - avg_key_len then throw ValueError "Record too large" end
+    int size = avg_key_len + avg_val_len + 14
+    if entries > int(limit / size) then throw ValueError "Database size overflow" end
+    return pagesNeeded(entries * size, 4096) * 4096
+end
+
+export func flagRdonly() as int
+    return 0x20000
+end
+
+export func flagNosync() as int
+    return 0x10000
+end
+
+export func flagNometasync() as int
+    return 0x40000
+end
+
+export func envFixedmap() as int
+    return 0x01
+end
+
+export func envNosubdir() as int
+    return 0x4000
+end
+
+export func envReadonly() as int
+    return 0x20000
+end
+
+export func maxKeySize() as int
+    return 511
+end
+
+export func maxDbsDefault() as int
+    return 128
+end

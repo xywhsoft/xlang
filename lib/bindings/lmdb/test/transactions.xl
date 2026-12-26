@@ -1,0 +1,79 @@
+import lmdb
+
+func abandoned(lmdb.Environment env)
+    auto txn = env.begin(true)
+    assert txn.put(b"not-committed", b"value")
+end
+
+string folder = dir.temp(prefix = "事务-")
+try
+    auto env = lmdb.Environment(folder, 8388608)
+    abandoned(env)
+    auto empty = env.begin()
+    assert empty.count() == 0 and empty.pageSize() > 0 and empty.first() == null
+    auto writer = env.begin(true)
+    assert writer.put(b"a", b"first")
+    assert writer.put(b"a\0", b"\0\xff")
+    assert writer.put(b"c", b"")
+    assert writer.put(b"\x80", b"last")
+    assert not writer.put(b"a", b"other", false)
+    auto old = writer.get(b"a")
+    assert old != null and old == b"first"
+    assert empty.get(b"a") == null
+    writer.commit()
+    assert empty.count() == 0 and empty.get(b"a") == null
+    empty.abort()
+    auto snapshot = env.begin()
+    assert snapshot.count() == 4
+    auto blank = snapshot.get(b"c")
+    assert blank != null and blank == b""
+    assert snapshot.get(b"d") == null and snapshot.next() == null
+    auto a = snapshot.first()
+    assert a != null and a.key == b"a" and a.value == b"first"
+    auto a0 = snapshot.next()
+    assert a0 != null and a0.key == b"a\0" and a0.value == b"\0\xff"
+    auto c = snapshot.seek(b"b")
+    assert c != null and c.key == b"c" and c.value == b""
+    auto last = snapshot.last()
+    assert last != null and last.key == b"\x80"
+    assert snapshot.next() == null and snapshot.next() == null
+    auto exact = snapshot.seek(b"a\0")
+    assert exact != null and exact.key == b"a\0"
+    auto previous = snapshot.prev()
+    assert previous != null and previous.key == b"a"
+    assert snapshot.prev() == null and snapshot.seek(b"\xff") == null
+    auto change = env.begin(true)
+    assert change.first() != null
+    assert change.put(b"a", b"new")
+    assert change.next() == null
+    assert change.remove(b"a\0") and not change.remove(b"a\0")
+    change.commit()
+    assert snapshot.count() == 4
+    auto saved = snapshot.get(b"a")
+    assert saved != null and saved == b"first"
+    auto cancelled = env.begin(true)
+    assert cancelled.remove(b"c")
+    cancelled.abort()
+    cancelled.abort()
+    env.sync()
+    env.close()
+    env.close()
+    assert snapshot.count() == 4
+    try
+        lmdb.Environment(folder)
+        assert false
+    catch RuntimeError
+    end
+    snapshot.abort()
+    auto readOnly = lmdb.Environment(folder, readOnly = true)
+    auto finalView = readOnly.begin()
+    assert finalView.count() == 3 and finalView.get(b"a\0") == null
+    auto fresh = finalView.get(b"a")
+    assert fresh != null and fresh == b"new"
+    finalView.commit()
+    readOnly.close()
+    assert a0 != null and a0.value == b"\0\xff"
+    assert old != null and old == b"first"
+finally
+    assert dir.delete(folder)
+end

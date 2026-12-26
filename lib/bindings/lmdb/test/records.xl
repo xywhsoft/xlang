@@ -1,0 +1,38 @@
+import lmdb
+
+string value = string.repeat("茶\0", 3000)
+string record = lmdb.encodeKV("a\0b", value)
+assert lmdb.decodeKey(record) == "a\0b"
+assert lmdb.decodeValue(record) == value
+assert lmdb.decodeKey("000000000000") == ""
+assert lmdb.decodeValue("000000000000") == ""
+assert lmdb.keyCompare("a\0b", "a\0a") == 1
+assert lmdb.validKey(string.repeat("a", 511)) == 1
+assert lmdb.validKey(string.repeat("a", 512)) == 0
+assert lmdb.pagesNeeded(4097, 0) == 2
+assert lmdb.pagesNeeded(9223372036854775807, 1) == 9223372036854775807
+assert lmdb.dbSize(0, 100, 100) == 0
+assert lmdb.dbSize(1000, 10, 100) == 126976
+try
+    lmdb.dbSize(9223372036854775807, 12, 12)
+    assert false
+catch ValueError
+end
+try
+    lmdb.encodeKV(string.repeat("k", 65536), "")
+    assert false
+catch ValueError
+end
+array<string> invalid = ["", "0000", "ffff00000000", "0000ffffffff", "00000000000000"]
+for text in invalid
+    try
+        lmdb.decodeValue(text)
+        assert false
+    catch ValueError
+    end
+end
+try
+    lmdb.decodeKey("gg")
+    assert false
+catch IOError
+end

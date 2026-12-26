@@ -1,0 +1,24 @@
+import lmdb
+
+string folder = dir.temp(prefix = "ledger-")
+try
+    auto env = lmdb.Environment(folder)
+    auto transfer = env.begin(write = true)
+    try
+        transfer.put(b"alice", b"80")
+        transfer.put(b"bob", b"20")
+        transfer.commit()
+    finally
+        transfer.abort()
+    end
+    auto snapshot = env.begin()
+    println(snapshot.count())
+    auto alice = snapshot.get(b"alice")
+    auto bob = snapshot.get(b"bob")
+    if alice != null then println(Buffer(alice).text()) end
+    if bob != null then println(Buffer(bob).text()) end
+    snapshot.abort()
+    env.close()
+finally
+    assert dir.delete(folder)
+end
