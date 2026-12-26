@@ -1,0 +1,70 @@
+"""Rebuild the isolated XLLM and XLLM-Session preview from two local Git commits."""
+
+import argparse
+import hashlib
+from io import BytesIO
+import json
+import os
+from pathlib import Path
+import subprocess
+from zipfile import ZipFile
+
+
+HERE = Path(__file__).resolve().parent
+XLANG = "957e5d9612166800fc098b1c1d7b22597069dc60"
+XRT = "e8ce7fdca44ea0b12aecabb3e83b1b144783bd75"
+INTEGRATION = "dev/extlibs/xrt-integration"
+PRODUCTS = ("xllm", "xllm-session")
+
+
+def git(root, *args, data=None):
+    env = dict(os.environ, GIT_CEILING_DIRECTORIES=str(root.parent))
+    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+        env.pop(name, None)
+    return subprocess.run(["git", *args], cwd=root, env=env, input=data, stdout=subprocess.PIPE, check=True).stdout
+
+
+def prepare(repository, xrt, out):
+    paths = ["tools", "src/runtime", f"{INTEGRATION}/upstream.json", f"{INTEGRATION}/declarations.json"]
+    paths.extend("lib/bindings/" + name for name in PRODUCTS)
+    snapshot = git(repository, "-c", "core.autocrlf=false", "archive", "--format=zip", XLANG, "--", *paths)
+    patch = (HERE / "package.patch").read_text(encoding="utf-8").encode()
+    if hashlib.sha256(patch).hexdigest() != "49d9781630c7b45ab219c36cdbbfbd8dabce346efb35cfbbb7614734f6137a4f":
+        raise ValueError("preview patch differs from the reviewed version")
+    out.mkdir(parents=True, exist_ok=False)
+    with ZipFile(BytesIO(snapshot)) as archive:
+        for item in archive.infolist():
+            if item.filename.startswith("tools/") and not item.filename.endswith(".py"):
+                continue
+            archive.extract(item, out)
+    # Preserve the final empty line of the two recorded loopback examples.
+    git(out, "-c", "core.whitespace=-blank-at-eof", "apply", "--check", "--whitespace=error", "-", data=patch)
+    git(out, "-c", "core.whitespace=-blank-at-eof", "apply", "--whitespace=error", "-", data=patch)
+    manifest = json.loads((out / INTEGRATION / "upstream.json").read_bytes())
+    if manifest["revision"] != XRT:
+        raise ValueError("unexpected preview revision")
+    for name in PRODUCTS:
+        package = out / "lib/bindings" / name
+        inputs = manifest["products"][name]
+        for kind in ("implementationHeader", "declarationHeader"):
+            header = inputs[kind]
+            content = git(xrt, "show", XRT + ":" + header["path"])
+            if hashlib.sha256(content).hexdigest() != header["sha256"]:
+                raise ValueError("upstream mismatch for " + header["path"])
+            if kind == "implementationHeader":
+                (package / "vendor" / (name + ".h")).write_bytes(content)
+    session = out / "lib/bindings/xllm-session"
+    for file in ("result_reference.h", "result_reference.c", "result_workload.xl"):
+        output = session / "bench" / file
+        output.write_bytes((HERE / "bench" / file).read_text(encoding="utf-8").encode())
+    (session / "README.md").write_bytes((HERE / "lessons.md.in").read_text(encoding="utf-8").encode())
+    print(out)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repository", type=Path, default=HERE.parents[3])
+    parser.add_argument("--xrt", required=True, type=Path)
+    parser.add_argument("--out", required=True, type=Path)
+    args = parser.parse_args()
+    prepare(args.repository.resolve(), args.xrt.resolve(), args.out.resolve())

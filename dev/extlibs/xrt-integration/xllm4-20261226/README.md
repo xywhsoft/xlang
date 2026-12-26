@@ -1,0 +1,44 @@
+# XLLM 和 XLLM-Session 4.0 源码预览
+
+这份补丁可在新目录还原两个 4.0 绑定、67 个会话范例和 55 个模型范例。两个包需要配套使用。XWORK 的迁移仍在进行中，现有 25 包和运行目录继续沿用原版本。
+
+## 还原源码
+
+需要本机有 xlang 的 `957e5d961` 和 XRT 的 `e8ce7fdc` 两个 Git 提交。脚本只从本地提交中取文件，核对补丁及两包的四份上游头文件，不会切换当前工作树。下面的 PowerShell 命令从 xlang 根目录执行。
+
+```powershell
+$tools = "dev/extlibs/xrt-integration/xllm4-20261226"
+$work = Join-Path $env:TEMP ("xlang-model-" + [guid]::NewGuid())
+$preview = Join-Path $work "preview"
+python -B "$tools/prepare.py" --xrt D:/git/xrt --out $preview
+```
+
+在生成的 `lib/bindings/xllm-session/README.md` 里按主题查找范例及预期输出。`offline_tools.xl` 演示工具调用，`offline_retry.xl` 示范超时后重试，`tool_pause.xl` 保留待执行调用并允许稍后继续。涉及 HTTP 的例子只访问本机。
+
+## 验证
+
+将 `$xl` 指向配套 Windows x64 命令行工具。源码模式使用不含同名原生包的匹配工具链。原生模式使用解压后的 4.0 联合试用包。各次验证写入独立目录。
+
+```powershell
+$xl = "D:/tools/xlang-model-4-win-x64/xl.exe"
+python -B "$tools/check.py" --preview $preview --xl $xl --out "$work/native" --mode native --smoke
+python -B "$tools/check.py" --preview $preview --xl $xl --out "$work/static" --mode static
+python -B "$tools/check.py" --preview $preview --xl $xl --out "$work/dynamic" --mode dynamic
+```
+
+将 `--mode native` 改成 `--mode source` 可检查源码包。去掉 `--smoke` 可复验全部范例、XLLM 的测试与 C 对照，以及 `check.py` 明确列出的 38 个会话测试。原生模式还检查接口不匹配时能否明确拒绝加载。其余旧会话测试、原有性能程序和模型执行器 C 对照仍保留在还原树里，尚未完成 4.0 迁移。请使用本目录的检查脚本选择已迁移项目。
+
+## 单附件的开销
+
+`bench` 中的 xlang 和手写 C 在同一个独立程序中运行。每项交替执行 7 对进程，每个进程先执行 1 次，再执行 10,000 次。写入组包含回退到同一条历史边界的开销。
+
+| 组 | 检查内容 |
+|---|---|
+| `hasResult`、`assetBytes` | 判断元数据是否存在，读取第一个附件的字节数 |
+| `reportedUsage` | 记录明确提供的输入与输出计数 |
+| `appendPrepared` | 写入已准备好的附件 |
+| `appendReuse` | 清空并重新填写之前分配的容器 |
+| `appendFresh` | 每次新建、填写和关闭一个容器 |
+| `appendSingle` | 用 `addReferenceAsset` 直接提交一份附件 |
+
+C 对照在栈上构造一份附件。xlang 直接提交也只在本次调用中借用栈空间，写入会话时复制元数据。这里计量 XRT 的分配和重分配次数。上游内部通过普通 `malloc` 分配的内存没有计入。即使两种语言的分配次数相同，也应单独比较耗时。

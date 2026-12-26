@@ -1,0 +1,605 @@
+{
+  "scope": "Reproducible XLLM / XLLM-Session 4.0 development overlay with single-attachment fast path and C controls",
+  "base": "957e5d9612166800fc098b1c1d7b22597069dc60",
+  "revision": "e8ce7fdca44ea0b12aecabb3e83b1b144783bd75",
+  "sourceSha256": {
+    "dev/extlibs/xrt-integration/xllm4-20261226/README.md": "b674799ed33f38d5acaafe38a4ec6b4881c4b2b94b939410ea1f2887467b2c68",
+    "dev/extlibs/xrt-integration/xllm4-20261226/bench/result_reference.c": "2078da8d7be3a5feade7335c5681b074f56df4f8d538023988f0621930e11a0b",
+    "dev/extlibs/xrt-integration/xllm4-20261226/bench/result_reference.h": "af3a15827756c4f7b9d73038a3dbdac0a39f98a1e11c360fc4881045d5abbe86",
+    "dev/extlibs/xrt-integration/xllm4-20261226/bench/result_workload.xl": "373de9416c36bfcdd0f07f3fbe1b04c2f39b9c60cf502b4ecd319ee00c925b92",
+    "dev/extlibs/xrt-integration/xllm4-20261226/check.py": "425fdd0f3d0c18d2a683527a66a54042c386d1f04c13ea53129c303346f66474",
+    "dev/extlibs/xrt-integration/xllm4-20261226/lessons.md.in": "289da6b8f424e8ade292e65be5f98152b6bbd8a99c8169418b1d510df29c0d54",
+    "dev/extlibs/xrt-integration/xllm4-20261226/package.patch": "49d9781630c7b45ab219c36cdbbfbd8dabce346efb35cfbbb7614734f6137a4f",
+    "dev/extlibs/xrt-integration/xllm4-20261226/prepare.py": "d1b8fa8d8331c305e4b9c287e58fc3bd9b00e18c7fe5fbbda26d4045cdd46d92"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "restore470/preview-4-results.zip": "fc698f03d868868166c3022170e3ab22669cb8adee439947c6807f53c65283d1",
+    "single469/source1/report.json": "5315a5bc59a0c031e7ef6d358b89b56b940db1135ec38b0ba43b4e13a40b69f7",
+    "single469/native1/report.json": "d8b806cc72c4c41a2c290f1c9b0a34fcf6e0c9aefd9b5ed6582164022c4fcb6e",
+    "single469/stage1/build.json": "d8a67e112da44795a689685352067b35a6b570ad0a87341fc421f8b4d4a5ad40",
+    "single469/stage1/audit/report.json": "489a2d917725b359317c25b3035a5ead01d59599d653d3fa6e5f905c40347c86",
+    "restore470/smoke1.log": "25d096435ff943bd6bb5c47b51115f80005f09b8dcdefc50dd04b7c3b67d4714"
+  },
+  "sourcePackages": [
+    "xllm",
+    "xllm-session"
+  ],
+  "examples": [
+    55,
+    67
+  ],
+  "migratedSessionContracts": 38,
+  "windowsTargeted": {
+    "counts": {
+      "jit": 54,
+      "source": 13,
+      "standalone": 53,
+      "auto": 13,
+      "dynamic": 14,
+      "static": 13
+    },
+    "distinctInputs": 79,
+    "cases": [
+      "ledger",
+      "ledger_usage",
+      "native_binding_contract",
+      "offline_tools",
+      "reference_asset",
+      "replace_request",
+      "result_metadata",
+      "session_allocations",
+      "single_asset",
+      "single_asset_copy",
+      "snapshot",
+      "storage",
+      "task_delivery",
+      "usage_feedback"
+    ],
+    "toolchain": {
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "e8e4b8aafa8375ee698d9affb475bc080b8ac54ffbf6caae40a03593cd3e74f5"
+    },
+    "providers": {
+      "xllm": {
+        "dynamic": "740eec41d675ea642f995578d9a836df030a5b19f52c442927000af76f43290a",
+        "static": "2ce1fd68e3771ac614711eac4eb01db07217a1a4c3054b8df35e3451e618e09c"
+      },
+      "xllm-session": {
+        "dynamic": "1123b25aab3ad895bbe0145057c0da1cf57e36a1a28b316be7201faa3ec2a9ec",
+        "static": "ecf8d51ebe26bbe316c54da039422e86bab3aa6afa5fb44d65b78da6eb9db340"
+      }
+    }
+  },
+  "reproducedFromCommits": {
+    "checkedSessionLinks": 67,
+    "jit": 32,
+    "standalone": 30
+  },
+  "measurements": {
+    "units": "XRT allocations and microseconds per write or lookup, warm phase. Includes truncate on writes.",
+    "processPairs": 7,
+    "iterations": 10000,
+    "windows": {
+      "static": {
+        "hasResult": {
+          "c": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 0.015229999553412199,
+            "microsecondsRange": [
+              0.013249999028630555,
+              0.01626000157557428
+            ]
+          },
+          "xlang": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 0.5097899993415922,
+            "microsecondsRange": [
+              0.4522800008999184,
+              0.548639998305589
+            ]
+          }
+        },
+        "assetBytes": {
+          "c": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 0.017290000687353313,
+            "microsecondsRange": [
+              0.014910000027157366,
+              0.017779998597688973
+            ]
+          },
+          "xlang": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 0.5419199995230883,
+            "microsecondsRange": [
+              0.4718299984233454,
+              0.5599900003289804
+            ]
+          }
+        },
+        "reportedUsage": {
+          "c": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 0.08131999929901212,
+            "microsecondsRange": [
+              0.07279000128619373,
+              0.08852000173646957
+            ]
+          },
+          "xlang": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 0.6281799986027181,
+            "microsecondsRange": [
+              0.5884599988348782,
+              5.250869999872521
+            ]
+          }
+        },
+        "appendPrepared": {
+          "c": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 1.4564000011887401,
+            "microsecondsRange": [
+              1.44678000069689,
+              1.481899997452274
+            ]
+          },
+          "xlang": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 10.447879999992438,
+            "microsecondsRange": [
+              7.954210002208129,
+              11.659740001778118
+            ]
+          }
+        },
+        "appendReuse": {
+          "c": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 1.4709700015373528,
+            "microsecondsRange": [
+              1.4046800002688542,
+              1.492409998900257
+            ]
+          },
+          "xlang": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 11.407470001722686,
+            "microsecondsRange": [
+              6.936779999523424,
+              12.012420000974089
+            ]
+          }
+        },
+        "appendFresh": {
+          "c": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 1.507219998165965,
+            "microsecondsRange": [
+              1.4516400027787313,
+              8.249420000356622
+            ]
+          },
+          "xlang": {
+            "medianAllocations": 3.0,
+            "medianMicroseconds": 37.81404999899678,
+            "microsecondsRange": [
+              23.300869998638518,
+              46.38237000035588
+            ]
+          }
+        },
+        "appendSingle": {
+          "c": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 1.4773700007935986,
+            "microsecondsRange": [
+              1.3895400014007464,
+              6.877179999719374
+            ]
+          },
+          "xlang": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 10.242040001321584,
+            "microsecondsRange": [
+              7.635480002500117,
+              11.415749997831881
+            ]
+          }
+        }
+      },
+      "dynamic": {
+        "hasResult": {
+          "c": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 0.017260000458918512,
+            "microsecondsRange": [
+              0.015100001473911107,
+              0.01784000196494162
+            ]
+          },
+          "xlang": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 0.5278700002236292,
+            "microsecondsRange": [
+              0.453669999842532,
+              0.5550300003960729
+            ]
+          }
+        },
+        "assetBytes": {
+          "c": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 0.017380001372657716,
+            "microsecondsRange": [
+              0.01595000212546438,
+              0.020810001296922565
+            ]
+          },
+          "xlang": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 0.5133099999511614,
+            "microsecondsRange": [
+              0.4660400009015575,
+              0.5409099976532161
+            ]
+          }
+        },
+        "reportedUsage": {
+          "c": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 0.07917000039014965,
+            "microsecondsRange": [
+              0.06538000016007572,
+              0.08296000014524907
+            ]
+          },
+          "xlang": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 0.5813600000692531,
+            "microsecondsRange": [
+              0.574570000753738,
+              0.6553300016093999
+            ]
+          }
+        },
+        "appendPrepared": {
+          "c": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 1.4833599998382851,
+            "microsecondsRange": [
+              1.3779500004602596,
+              1.6336500004399568
+            ]
+          },
+          "xlang": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 9.326599998166785,
+            "microsecondsRange": [
+              6.091960001504049,
+              10.127819998888299
+            ]
+          }
+        },
+        "appendReuse": {
+          "c": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 1.5583300002617761,
+            "microsecondsRange": [
+              1.3864499982446432,
+              1.6056399996159598
+            ]
+          },
+          "xlang": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 11.176259999047033,
+            "microsecondsRange": [
+              10.533670001314022,
+              13.970059997518547
+            ]
+          }
+        },
+        "appendFresh": {
+          "c": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 1.514339999994263,
+            "microsecondsRange": [
+              1.4627600001404062,
+              1.722219999646768
+            ]
+          },
+          "xlang": {
+            "medianAllocations": 3.0,
+            "medianMicroseconds": 38.75689000124112,
+            "microsecondsRange": [
+              29.093159997137263,
+              42.71256000210997
+            ]
+          }
+        },
+        "appendSingle": {
+          "c": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 1.5022200008388609,
+            "microsecondsRange": [
+              1.4313499996205792,
+              1.608129998203367
+            ]
+          },
+          "xlang": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 7.425949999014847,
+            "microsecondsRange": [
+              5.829330001142807,
+              9.029339998960495
+            ]
+          }
+        }
+      }
+    },
+    "restoredWindows": {
+      "static": {
+        "hasResult": {
+          "c": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 0.01537000061944127,
+            "microsecondsRange": [
+              0.013450000551529229,
+              0.016939998022280633
+            ]
+          },
+          "xlang": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 0.5398700013756752,
+            "microsecondsRange": [
+              0.5185500020161271,
+              0.5568599997786805
+            ]
+          }
+        },
+        "assetBytes": {
+          "c": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 0.017030001617968082,
+            "microsecondsRange": [
+              0.016469997353851795,
+              0.017309997929260135
+            ]
+          },
+          "xlang": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 0.5306500010192394,
+            "microsecondsRange": [
+              0.5156899977009743,
+              0.5500400002347305
+            ]
+          }
+        },
+        "reportedUsage": {
+          "c": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 0.07898999901954085,
+            "microsecondsRange": [
+              0.07261999999172986,
+              0.08568000048398972
+            ]
+          },
+          "xlang": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 0.6045099988114089,
+            "microsecondsRange": [
+              0.576929998351261,
+              0.6388500012690201
+            ]
+          }
+        },
+        "appendPrepared": {
+          "c": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 1.5397599985590205,
+            "microsecondsRange": [
+              1.4717700018081814,
+              1.5796199993928894
+            ]
+          },
+          "xlang": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 4.568189999554306,
+            "microsecondsRange": [
+              4.039549999288283,
+              5.763969998224638
+            ]
+          }
+        },
+        "appendReuse": {
+          "c": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 1.5797900006873533,
+            "microsecondsRange": [
+              1.3861300016287714,
+              1.6392200021073222
+            ]
+          },
+          "xlang": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 5.62414999876637,
+            "microsecondsRange": [
+              5.262699999730103,
+              6.689280000864528
+            ]
+          }
+        },
+        "appendFresh": {
+          "c": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 1.499970001168549,
+            "microsecondsRange": [
+              1.4614899992011487,
+              1.582660002168268
+            ]
+          },
+          "xlang": {
+            "medianAllocations": 3.0,
+            "medianMicroseconds": 17.288500000722706,
+            "microsecondsRange": [
+              15.734639999573119,
+              20.718850000412203
+            ]
+          }
+        },
+        "appendSingle": {
+          "c": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 1.5346900006989017,
+            "microsecondsRange": [
+              1.460570000926964,
+              1.574210001854226
+            ]
+          },
+          "xlang": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 3.9420199987944216,
+            "microsecondsRange": [
+              3.4905999986222014,
+              5.7543299975804985
+            ]
+          }
+        }
+      },
+      "dynamic": {
+        "hasResult": {
+          "c": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 0.017070001922547817,
+            "microsecondsRange": [
+              0.015919998986646533,
+              0.017630000365898013
+            ]
+          },
+          "xlang": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 0.5313300003763288,
+            "microsecondsRange": [
+              0.48106000176630914,
+              0.5450299999210984
+            ]
+          }
+        },
+        "assetBytes": {
+          "c": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 0.017690000822767615,
+            "microsecondsRange": [
+              0.016679998952895403,
+              0.018790000467561185
+            ]
+          },
+          "xlang": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 0.5297700001392514,
+            "microsecondsRange": [
+              0.5183000001125038,
+              0.5596300004981458
+            ]
+          }
+        },
+        "reportedUsage": {
+          "c": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 0.08194000110961497,
+            "microsecondsRange": [
+              0.07621999830007553,
+              0.08339000050909817
+            ]
+          },
+          "xlang": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 0.5981800000881776,
+            "microsecondsRange": [
+              0.5902000004425645,
+              0.6254999985685572
+            ]
+          }
+        },
+        "appendPrepared": {
+          "c": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 1.469019998330623,
+            "microsecondsRange": [
+              1.327080000191927,
+              1.5287000016542152
+            ]
+          },
+          "xlang": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 4.175659999600612,
+            "microsecondsRange": [
+              4.054590000305325,
+              4.429540000273846
+            ]
+          }
+        },
+        "appendReuse": {
+          "c": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 1.5004699991550297,
+            "microsecondsRange": [
+              1.4505800005281344,
+              1.5645400009816512
+            ]
+          },
+          "xlang": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 5.384470001445152,
+            "microsecondsRange": [
+              5.279099999461323,
+              6.184350000694394
+            ]
+          }
+        },
+        "appendFresh": {
+          "c": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 1.5429299994139,
+            "microsecondsRange": [
+              1.3855500001227483,
+              1.610500001697801
+            ]
+          },
+          "xlang": {
+            "medianAllocations": 3.0,
+            "medianMicroseconds": 16.944270001840778,
+            "microsecondsRange": [
+              15.609230002155527,
+              18.385390000184998
+            ]
+          }
+        },
+        "appendSingle": {
+          "c": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 1.4434300013817847,
+            "microsecondsRange": [
+              1.382640001247637,
+              1.7152200016425923
+            ]
+          },
+          "xlang": {
+            "medianAllocations": 0.0,
+            "medianMicroseconds": 3.548739998950623,
+            "microsecondsRange": [
+              3.503239998826757,
+              6.415789999300614
+            ]
+          }
+        }
+      }
+    }
+  },
+  "limits": [
+    "Provider malloc not included. Elapsed times vary under concurrent workloads. General ResultRef.open still needs three XRT allocations over the stack baseline.",
+    "Previously skipped session tests and benchmarks are still present in the source tree. Only check.py selection is migrated.",
+    "Does not switch the 25-package baseline or include a migrated XWORK."
+  ]
+}

@@ -6261,3 +6261,13 @@ foreach ($platform in 'win_x64', 'linux_x64') {
 [联合验收记录](../dev/release-materials/provenance/xrt-session4-native-20261226.json)覆盖 22 个会话范例和 8 个测试。源码、自动选择、动态库、静态库模式输出一致。计入接口不匹配的拒绝测试后，Windows 通过 122 次 JIT、121 次独立运行。另在中文路径解压后运行了包内全部 85 个程序，并独立编译运行其中 5 个。
 
 旧版会话流程仍需迁移。对候选目录执行 `xl check`，66 个范例中 46 个通过，74 个测试中 29 个通过，原有性能程序尚未通过。编译通过不代表运行验收完成。本包只收录已经验证的程序。XWORK 尚未接入本版，主线仍沿用原来的 25 包清单。
+
+## 2026-12-26 XLLM-Session 4.0 单附件与源码还原
+
+使用[源码还原脚本](../dev/extlibs/xrt-integration/xllm4-20261226/README.md)可以在空目录中重建 XLLM 和 XLLM-Session 的 4.0 预览版。脚本使用本地 xlang `957e5d961` 和 XRT `e8ce7fdc` 的 Git 对象，不依赖原验收盘。现有 25 包目录不变。生成的会话说明列出 67 个范例和预期输出。旧版自动执行器测试仍需迁移。
+
+`Session.addReferenceAsset` 在一次调用中提交单个附件的键、内容摘要及字节数。它与 `ResultRef.addAsset` 共用校验代码，元数据在写入时复制。`single_asset_copy.xl` 验证 255 字节键名、嵌入零字节、非法摘要、超过 4 GiB 的长度、连续写入、分支复制及持久化。
+
+[Windows 专项验收](../dev/release-materials/provenance/xrt-session4-asset-20261226.json)通过 6 个范例和 7 个会话测试，连同原生接口不匹配检查为 54 次 JIT、53 次独立运行。另从两个 Git 提交重建源码，抽验两包共 32 次 JIT、30 次独立运行。
+
+静态库和动态库均用手写 C 对照 7 组操作，每组交替启动 7 对进程，每个进程先执行一次，再重复一万次。每次新建 `ResultRef` 相对 C 栈对象多 3 次 XRT 分配。使用 `addReferenceAsset` 或复用容器时差额为 0。重新还原后再次测得同样的分配计数。上游的普通 `malloc` 没有计入，xlang 耗时仍高于手写 C。
