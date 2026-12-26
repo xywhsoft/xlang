@@ -75,6 +75,12 @@
 
 [第一百一十八轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261226-118.json)两轮静态检查覆盖 424 个范例，252 个离线范例通过 JIT 和独立 AOT。1,244 条逐包记录中 GLAD 重跑 42 条，其余 14 个包与第 117 轮逐文件一致。另行复测跨库检索和发货卡。
 
+### FreeType 2.26.0 双平台验收
+
+[Windows 和 Linux x64 验收记录](../dev/release-materials/provenance/extlib-api-parity-freetype-predicates-20261226.json)覆盖 68 个用例，含 28 个范例，均通过静态检查、JIT 和独立 AOT。[字体切片](../lib/bindings/freetype/examples/font_slice.xl)按需读取文件中的一段字体，[字体菜单](../lib/bindings/freetype/examples/font_menu.xl)选择字体名称，[字形预览](../lib/bindings/freetype/examples/glyph_source.xl)按目标尺寸选择内嵌位图或轮廓。
+
+两端均有 218 个导出函数的映射证据，排除 6 个 Apple 专用声明。三组原生测试输出一致，覆盖 65 组记录上的 18 个特征宏、自动微调及流回调的延迟读取和失败回滚。Linux 先前曾在编译字形预览时超时，本次只统计使用相同输入包完整跑通的结果。更新的 Windows 错误码接口尚未计入双平台表。
+
 ### LevelDB 2.24.0 双平台验收
 
 [Windows 和 Linux x64 验收记录](../dev/release-materials/provenance/extlib-api-parity-leveldb-table-status-20261226.json)覆盖相同的 54 个用例，包含 24 个范例，均通过静态检查、JIT 和独立 AOT。与上一份双平台报告相比，每端增加 14 项，涉及缓存命中、写入限制、共享日志、后台任务及文件和表的打开错误。
@@ -368,7 +374,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 946 个、Linux x64 有 944 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 957 个、Linux x64 有 955 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -383,7 +389,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | PostgreSQL | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-prepared-stream-20261225.json) | 50 | 50 |
 | RabbitMQ | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-block-notices-20261225.json) | 53 | 53 |
 | RocksDB | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-events-20261220.json) | 70 | 68 |
-| FreeType | [2.23.0](../dev/release-materials/provenance/extlib-api-parity-freetype-drivers-20261221.json) | 57 | 57 |
+| FreeType | [2.26.0](../dev/release-materials/provenance/extlib-api-parity-freetype-predicates-20261226.json) | 68 | 68 |
 | GLAD | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-glad-upload-20261225.json) | 35 | 35 |
 | ImGui | [2.20.0](../dev/release-materials/provenance/extlib-api-parity-imgui-atlas-regions-20261222.json) | 78 | 78 |
 | Jieba | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-jieba-prune-20261221.json) | 37 | 37 |
