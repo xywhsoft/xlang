@@ -1,0 +1,152 @@
+import xge
+import xui
+from xui import Surface
+import "./desk.xl" as desk
+import "./workspace.xl" as view
+
+func fontPath() as string
+    string font = "data/fonts/Consolas-with-Yahei_Nerd_Font.ttf"
+    for item in [path.join(path.dir(path.executable()),font),font,"release/win_x64/" + font,"../../../release/win_x64/" + font,"C:/Windows/Fonts/msyh.ttc","/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"]
+        if file.exists(item) then return path.abs(item) end
+    end
+    throw FileError "请从 SDK 目录运行，或者在应用旁提供 data/fonts 字体"
+end
+
+// Run commands on the same controls used by the interactive window.
+func exercise(view.Workspace scene)
+    assert scene.page.rows.length == 8
+    scene.act("schema")
+    assert scene.page.rows.length == 6 and scene.page.titles[0] == "name"
+    scene.act("filter","补货")
+    scene.act("table","",0)
+    assert scene.page.rows.length == 2
+    scene.editor.setText("UPDATE 库存 SET 数量=0 WHERE 编号=101")
+    scene.act("stage")
+    assert scene.data.pending
+    scene.editor.setText("SELECT 数量 FROM 库存 WHERE 编号=101")
+    scene.act("query")
+    assert scene.page.rows[0][0] == "0"
+    scene.act("rollback")
+    assert not scene.data.pending
+    assert scene.currentTable == "待补货" and scene.page.rows.length == 2
+    scene.refresh("库存")
+    assert scene.page.rows[0][3] == "42"
+    scene.editor.setText("SELECT * FROM missing_table")
+    scene.act("query")
+    assert scene.page.rows.length == 8
+    scene.refresh()
+    scene.info("内存示例库   ·   关闭后清空，可在此练习 SQL 与事务")
+end
+
+func window(desk.Desk data, bool test, string dump)
+    c_int flags = xge.XGE_INIT_RESIZABLE
+    if test then flags = xge.XGE_INIT_OFFSCREEN end
+    xge.init(1152,756,"表镜  /  SQLite",flags)
+    try
+        auto ui = xui.create()
+        try
+            auto font = ui.loadFont(fontPath(),18,c_uint(xui.XUI_FONT_FORMAT_TTF))
+            xui.Surface? surface = null
+            try
+                ui.setDefaultFont(font)
+                auto root = ui.widget()
+                assert ui.setRootWidget(root) == 0
+                auto scene = view.Workspace(ui,root,data)
+                int width = 0
+                int height = 0
+                int frames = 0
+                xge.run(func() as c_int
+                    assert xge.begin() == 0
+                    int w = int(xge.getWidth())
+                    int h = int(xge.getHeight())
+                    if w <= 0 or h <= 0 then
+                        xge.nativeEnd()
+                        return 0
+                    end
+                    // Use the same input and drawing rectangles when the
+                    // native window is smaller than the content viewport.
+                    int windowW = w
+                    int windowH = h
+                    if w < 868 then w = 868 end
+                    if h < 540 then h = 540 end
+                    if surface == null or width != w or height != h then
+                        if surface != null then
+                            auto old = surface as Surface
+                            old.close()
+                        end
+                        width = w
+                        height = h
+                        surface = ui.createSurfaceRGBA(c_int(w),c_int(h),flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+                        ui.setViewportSize(c_int(w),c_int(h))
+                        assert root.setRect(view.rect(0,0,w,h)) == 0
+                        scene.layout(w,h)
+                    end
+                    if test and frames == 1 then
+                        scene.layout(868,540)
+                        assert ui.layout() == 0
+                        exercise(scene)
+                        scene.layout(w,h)
+                    end
+                    if not test then
+                        assert ui.pumpInputRect(view.rect(0,0,windowW,windowH)) == 0
+                        assert ui.dispatchPendingEvents() == 0
+                        if xge.keyPressed(xge.XGE_KEY_F5) != 0 then scene.act("query") end
+                    end
+                    assert ui.layout() == 0
+                    assert ui.update(xge.getDelta()) == 0
+                    ui.clearSurface(surface,0xF3F7F7FF)
+                    assert ui.invalidateAll() == 0
+                    ui.render(surface as Surface)
+                    if test then
+                        assert ui.getRenderStats().iRecoveredErrors == 0
+                        if frames == 2 and dump != "" then
+                            assert xge.flush() == 0
+                            auto pixels = Buffer()
+                            assert pixels.resize(w*h*4)
+                            xui.readSurfaceRGBA(surface as Surface,pixels)
+                            assert file.writeBytes(dump,pixels.toBytes())
+                            println("RGBA",w,h)
+                        end
+                    end
+                    xge.clear(0xF3F7F7FF)
+                    ui.drawSurface(surface as Surface,view.rect(0,0,w,h),view.rect(0,0,windowW,windowH),0xFFFFFFFF,c_uint(xui.XUI_SURFACE_DRAW_SCREEN_SPACE))
+                    assert xge.nativeEnd() == 0
+                    frames += 1
+                    if test and frames >= 3 then return 1 end
+                    return 0
+                end)
+                if test then assert frames >= 3 end
+            finally
+                xge.setFrameCallback(null)
+                if surface != null then
+                    auto target = surface as Surface
+                    target.close()
+                end
+                ui.close()
+                font.close()
+            end
+        finally
+            ui.close()
+        end
+    finally
+        xge.unit()
+    end
+end
+
+func main(...) as int
+    auto data = desk.Desk()
+    try
+        bool test = arg.length > 1 and string(arg[1]) == "check"
+        string dump = ""
+        if test and arg.length == 3 then
+            dump = string(arg[2])
+            if file.exists(dump) then throw ValueError "请使用新的画面输出路径" end
+        end
+        if not test and arg.length > 1 then data.connect(string(arg[1])) end
+        window(data, test, dump)
+        if test then println("dbdesk UI OK") end
+    finally
+        data.close()
+    end
+    return 0
+end

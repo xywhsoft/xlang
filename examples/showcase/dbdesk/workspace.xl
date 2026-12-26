@@ -1,0 +1,389 @@
+import xui
+import "./desk.xl" as desk
+
+export func rect(int x, int y, int width, int height) as xui.Rect
+    auto area = xui.Rect()
+    area.fX = c_int(x)
+    area.fY = c_int(y)
+    area.fW = c_int(width)
+    area.fH = c_int(height)
+    return area
+end
+
+func place(xui.Widget child, int x, int y, int w, int h)
+    assert child.setRect(rect(x, y, w, h)) == 0
+end
+
+func label(xui.Context ui, xui.Widget root, string text, c_uint ink=0x24474BFF) as xui.Label
+    auto item = ui.labelNative()
+    item.setText(text)
+    item.setTextColor(ink)
+    item.setTextFlags(16)
+    assert root.addChild(item) == 0
+    return item
+end
+
+func input(xui.Context ui, xui.Widget root, string hint) as xui.Input
+    auto box = ui.inputNative()
+    box.setPlaceholder(hint)
+    box.setColors(0xFFFFFFFF,0x20373AFF,0xCCD9D9FF,0x138274FF)
+    box.setRadius(5)
+    assert root.addChild(box) == 0
+    return box
+end
+
+func button(xui.Context ui, xui.Widget root, string text, int kind=0) as xui.Button
+    auto item = ui.buttonNative()
+    item.setText(text)
+    item.setRadius(5)
+    item.setBorder(0,0)
+    item.setDisabledTextColor(0x839697FF)
+    if kind == 1 then
+        item.setColors(0x08796AFF,0x086A5EFF,0x06554BFF,0x08796AFF,0xE5ECECFF)
+        item.setTextColor(0xFFFFFFFF)
+    elseif kind == 2 then
+        item.setColors(0x245058FF,0x34656DFF,0x112F36FF,0x245058FF,0x224147FF)
+        item.setTextColor(0xFFFFFFFF)
+    else
+        item.setColors(0xE0EBEBFF,0xCDE0DEFF,0xBFD9D6FF,0xD6E6E6FF,0xE9EEEEFF)
+        item.setTextColor(0x204D50FF)
+    end
+    assert root.addChild(item) == 0
+    return item
+end
+
+export class Workspace
+    desk.Desk data
+    desk.Page page = desk.Page()
+    array<string> tables = []
+    bool updating = false
+    int resultWidth = 840
+    string currentTable = ""
+    xui.Canvas backdrop
+    xui.Label brand
+    xui.Label source
+    xui.Label heading
+    xui.Label queryTitle
+    xui.Label resultTitle
+    xui.Label notice
+    xui.Label mode
+    xui.Label transfer
+    xui.Input filter
+    xui.Input destination
+    xui.ListView list
+    xui.TextEdit editor
+    xui.TableView grid
+    xui.Button openDb
+    xui.Button newDb
+    xui.Button toggle
+    xui.Button runSql
+    xui.Button stageSql
+    xui.Button save
+    xui.Button undo
+    xui.Button prev
+    xui.Button next
+    xui.Button load
+    xui.Button exportFile
+    xui.Button schema
+    xui.FileDialog dbPicker
+    xui.FileDialog newPicker
+    xui.FileDialog csvPicker
+    xui.FileDialog exportPicker
+
+    create(xui.Context ui, xui.Widget root, desk.Desk data)
+        self.data = data
+        self.backdrop = ui.canvas()
+        assert root.addChild(self.backdrop) == 0
+        self.brand = label(ui, root, "表镜   /   SQLite", 0xFFFFFFFF)
+        self.source = label(ui, root, "", 0xC2DEDBFF)
+        self.mode = label(ui, root, "", 0x8DE5CBFF)
+        self.heading = label(ui, root, "表与视图")
+        self.queryTitle = label(ui, root, "SQL 编辑器")
+        self.resultTitle = label(ui, root, "查询结果")
+        self.transfer = label(ui, root, "CSV")
+        self.notice = label(ui, root, "")
+        self.filter = input(ui, root, "筛选表名")
+        self.destination = input(ui, root, "导入为新表，输入表名")
+        self.openDb = button(ui, root, "打开数据库", 2)
+        self.newDb = button(ui, root, "新建", 2)
+        self.toggle = button(ui, root, "启用写入", 2)
+        self.runSql = button(ui, root, "运行查询", 1)
+        self.stageSql = button(ui, root, "暂存写入")
+        self.save = button(ui, root, "提交", 1)
+        self.undo = button(ui, root, "撤销")
+        self.prev = button(ui, root, "上一页")
+        self.next = button(ui, root, "下一页")
+        self.load = button(ui, root, "导入 CSV")
+        self.exportFile = button(ui, root, "导出全部结果")
+        self.schema = button(ui, root, "查看表结构")
+        self.list = ui.listViewNative()
+        self.list.setMetrics(39,10,0)
+        self.list.setColors(0xFFFFFFFF,0xFFFFFFFF,0xBEDDD9FF,0xFFFFFFFF,0xEDF6F5FF,0x157567FF,0x1D4549FF,0x849697FF)
+        self.list.setNotifyRepeatSelect(1)
+        assert root.addChild(self.list) == 0
+        self.editor = ui.textEditNative()
+        self.editor.setLineNumbers(1,42)
+        self.editor.setColors(0xFFFFFFFF,0x1B3F46FF,0xCCD9D9FF,0x138274FF)
+        self.editor.setLineNumberColors(0x65858AFF,0xEDF4F4FF,0xDCE8E7FF)
+        self.editor.setPlaceholder("输入 SELECT 查询，或暂存一条写入语句")
+        assert root.addChild(self.editor) == 0
+        self.grid = ui.tableViewNative()
+        self.grid.setSelectionMode(xui.XUI_TABLE_VIEW_SELECTION_CELL)
+        self.grid.setDefaultMetrics(144,34,38)
+        self.grid.setColors(0xFFFFFFFF,0xE1EBEBFF,0xFFFFFFFF,0xBCEDDEFF,0xDDE7E7FF,0x1E4044FF)
+        assert root.addChild(self.grid) == 0
+        self.dbPicker = xui.createFileDialog(ui, title="打开 SQLite 数据库")
+        self.newPicker = xui.createFileDialog(ui, title="新建 SQLite 数据库", fileName="data.sqlite", mode=2)
+        self.csvPicker = xui.createFileDialog(ui, title="选择有表头的 UTF-8 CSV")
+        self.exportPicker = xui.createFileDialog(ui, title="导出到新文件", fileName="result.csv", mode=2)
+        self.bindControls()
+        self.refresh()
+        if self.data.filename == "" then
+            self.info("内存示例库   ·   关闭后清空，可在此练习 SQL 与事务")
+        end
+    end
+
+    func layout(int w, int h)
+        int left = 232
+        int right = w - 24
+        self.resultWidth = right - left
+        place(self.backdrop, 0, 0, w, h)
+        self.backdrop.setCanvasSize(c_float(w), c_float(h))
+        self.backdrop.clear(0xF3F7F7FF)
+        self.backdrop.drawRectFill(rect(0,0,214,h-42), 0xFFFFFFFF)
+        self.backdrop.drawRectFill(rect(0,0,w,66), 0x12363DFF)
+        self.backdrop.drawRectFill(rect(0,h-42,w,42), 0xE3EEEEFF)
+        for i in range(3)
+            self.backdrop.drawRectFill(rect(24,21+i*9,23-i*4,5), 0x6DE0C2FF)
+        end
+        place(self.brand, 60,14,162,38)
+        place(self.source, left,14,w-left-450,38)
+        place(self.mode, right-408,14,108,38)
+        place(self.openDb, right-300,15,112,36)
+        place(self.newDb, right-178,15,64,36)
+        place(self.toggle, right-104,15,104,36)
+        place(self.heading, 20,81,180,34)
+        place(self.filter, 16,124,182,36)
+        place(self.list, 16,174,182,h-288)
+        place(self.schema, 16,h-99,182,36)
+        place(self.queryTitle, left,81,190,34)
+        place(self.runSql, right-400,80,112,34)
+        place(self.stageSql, right-278,80,108,34)
+        place(self.save, right-160,80,75,34)
+        place(self.undo, right-75,80,75,34)
+        place(self.editor, left,124,right-left,104)
+        place(self.resultTitle, left,240,right-left-202,34)
+        place(self.prev, right-184,240,87,32)
+        place(self.next, right-87,240,87,32)
+        place(self.grid, left,282,right-left,h-406)
+        place(self.transfer, left,h-104,48,38)
+        place(self.destination, left+48,h-104,235,38)
+        place(self.load, left+294,h-104,114,38)
+        place(self.exportFile, right-158,h-104,158,38)
+        place(self.notice, 20,h-41,w-40,40)
+        self.columns()
+    end
+
+    func info(string text, bool failed=false)
+        self.notice.setText(text)
+        if failed then self.notice.setTextColor(0xA73427FF) else self.notice.setTextColor(0x235E5AFF) end
+    end
+
+    func sync()
+        bool edit = self.data.writable and not self.data.pending
+        self.runSql.setEnabled(1)
+        self.stageSql.setEnabled(c_int(edit))
+        self.load.setEnabled(c_int(edit))
+        self.undo.setEnabled(c_int(self.data.pending))
+        self.save.setEnabled(c_int(self.data.pending))
+        self.openDb.setEnabled(c_int(not self.data.pending))
+        self.newDb.setEnabled(c_int(not self.data.pending))
+        self.toggle.setEnabled(c_int(not self.data.pending and self.data.filename != ""))
+        self.prev.setEnabled(c_int(self.page.offset > 0))
+        self.next.setEnabled(c_int(self.page.more))
+        self.exportFile.setEnabled(c_int(self.page.sql != ""))
+        if self.data.filename == "" then self.source.setText("示例库  /  仓储管理") else self.source.setText(self.data.filename) end
+        if self.data.writable then
+            self.mode.setText("可写")
+            self.toggle.setText("切回只读")
+        else
+            self.mode.setText("只读")
+            self.toggle.setText("启用写入")
+        end
+        if self.data.pending then self.mode.setText("等待提交") end
+    end
+
+    func columns()
+        array<c_float> widths = []
+        int count = self.page.titles.length
+        if count == 0 then return end
+        int size = int((self.resultWidth - 18) / count)
+        if size < 134 then size = 134 end
+        for i in range(count)
+            widths.push(c_float(size))
+        end
+        self.grid.setColumns(self.page.titles, widths)
+    end
+
+    func display(string sql, int offset=0)
+        auto result = self.data.query(sql, offset)
+        self.page = result
+        self.columns()
+        self.grid.setOffset(0, 0)
+        self.grid.refreshAdapter()
+        self.resultTitle.setText("查询结果     " + result.summary())
+        self.sync()
+    end
+
+    func selectTable(int index)
+        if index < 0 or index >= self.tables.length then return end
+        self.currentTable = self.tables[index]
+        string sql = "SELECT * FROM " + desk.identifier(self.currentTable)
+        self.editor.setText(sql)
+        self.display(sql)
+        self.info("已打开   " + self.tables[index])
+    end
+
+    func filterTables(string search)
+        self.updating = true
+        try
+            self.tables = []
+            for name in self.data.catalog()
+                if search == "" or string.contains(string.lower(name),string.lower(search)) then self.tables.push(name) end
+            end
+            self.list.setItems(self.tables)
+            self.heading.setText("表与视图    " + string(self.tables.length))
+        finally
+            self.updating = false
+        end
+    end
+
+    func refresh(string preferred="")
+        self.filter.setText("")
+        self.filterTables("")
+        if self.tables.length == 0 then
+            self.currentTable = ""
+            self.editor.setText("")
+            self.display("SELECT name,sql FROM sqlite_master WHERE type='table'")
+            self.info("空数据库   ·   可暂存 CREATE TABLE，或从 CSV 导入新表")
+        else
+            int selected = 0
+            for i in range(self.tables.length)
+                if self.tables[i] == preferred then selected = i end
+            end
+            self.updating = true
+            self.list.setSelected(c_int(selected))
+            self.updating = false
+            self.selectTable(selected)
+        end
+    end
+
+    // The file pickers and regular buttons share the same error boundary.
+    func act(string command, string value="", int index=0)
+        try
+            if command == "query" then
+                self.display(self.editor.getText() ?? "")
+                self.info(self.page.summary())
+            elseif command == "page" then
+                self.display(self.page.sql, self.page.offset + index * desk.pageSize)
+                self.info(self.page.summary())
+            elseif command == "filter" then
+                self.filterTables(value)
+            elseif command == "table" then
+                self.selectTable(index)
+            elseif command == "schema" then
+                int active = int(self.list.getSelected())
+                if active < 0 or active >= self.tables.length then throw ValueError "请先选择左侧的表" end
+                string name = string.replace(self.tables[active], "'", "''")
+                string sql = "SELECT name, type, [notnull], dflt_value, pk FROM pragma_table_info('" + name + "')"
+                self.editor.setText(sql)
+                self.display(sql)
+                self.info("字段、类型、非空约束、默认值和主键")
+            elseif command == "stage" then
+                int count = self.data.stage(self.editor.getText() ?? "")
+                self.refresh(self.currentTable)
+                self.info(f"已暂存   ·   影响 {count} 行   ·   可继续查询核对，提交后才会保存")
+            elseif command == "commit" or command == "rollback" then
+                self.data.finish(command == "commit")
+                self.refresh(self.currentTable)
+                if command == "commit" then self.info("更改已提交") else self.info("更改已撤销") end
+            elseif command == "toggle" then
+                self.data.connect(self.data.filename, not self.data.writable)
+                self.refresh(self.currentTable)
+            elseif command == "open" then
+                self.data.connect(value)
+                self.refresh()
+            elseif command == "new" then
+                self.data.createFile(value)
+                self.refresh()
+            elseif command == "import" then
+                string name = string.trim(self.destination.getText() ?? "")
+                int count = self.data.importCsv(value, name)
+                self.refresh(name)
+                self.info(f"已导入 {count} 行到 {name}   ·   检查结果后提交或撤销")
+            elseif command == "export" then
+                int count = self.data.exportCsv(self.page.sql, value)
+                self.info(f"已导出 {count} 行到 {value}")
+            end
+        catch error
+            string detail = error.message
+            if self.data.pending then detail += "   ·   尚未提交，可撤销" end
+            self.info(detail, true)
+        finally
+            self.sync()
+        end
+    end
+
+    private func action(xui.Button item, string command, int index=0)
+        item.setClick(func(xui.Widget sender)
+            self.act(command,"",index)
+        end)
+    end
+
+    private func picker(xui.Button item, xui.FileDialog dialog, string command)
+        item.setClick(func(xui.Widget sender)
+            if command == "import" and string.trim(self.destination.getText() ?? "") == "" then
+                self.info("请先在 CSV 一栏输入要新建的表名", true)
+                return
+            end
+            dialog.setOpen(1)
+        end)
+        dialog.setResult(func(xui.CallbackFileDialog sender, c_int result, xui.CString selected)
+            if result == xui.XUI_FILE_DIALOG_RESULT_OK then self.act(command, selected.copy()) end
+        end)
+    end
+
+    private func bindControls()
+        self.picker(self.openDb,self.dbPicker,"open")
+        self.picker(self.newDb,self.newPicker,"new")
+        self.picker(self.load,self.csvPicker,"import")
+        self.picker(self.exportFile,self.exportPicker,"export")
+        self.action(self.toggle,"toggle")
+        self.action(self.runSql,"query")
+        self.action(self.stageSql,"stage")
+        self.action(self.save,"commit")
+        self.action(self.undo,"rollback")
+        self.action(self.prev,"page",-1)
+        self.action(self.next,"page",1)
+        self.action(self.schema,"schema")
+        self.filter.setChange(func(xui.Widget sender, xui.CString value)
+            if not self.updating then self.act("filter",value.copy()) end
+        end)
+        self.list.setSelect(func(xui.Widget sender, c_int index)
+            if not self.updating then self.act("table","",int(index)) end
+        end)
+        self.grid.setAdapter(func(xui.Widget sender) as c_int
+            return c_int(self.page.rows.length)
+        end, func(xui.Widget sender, c_int row, c_int column, xui.CallbackTableViewCellOutput cell) as c_int
+            if row >= 0 and int(row) < self.page.rows.length and column >= 0 and int(column) < self.page.titles.length then
+                cell.setText(self.page.rows[int(row)][int(column)])
+            end
+            return 0
+        end)
+        self.grid.setSelect(func(xui.Widget sender, c_int row, c_int column, c_int selected)
+            if selected != 0 and row >= 0 and int(row) < self.page.rows.length and column >= 0 and int(column) < self.page.titles.length then
+                self.info(self.page.titles[int(column)] + "    /    " + self.page.rows[int(row)][int(column)])
+            end
+        end)
+    end
+end
