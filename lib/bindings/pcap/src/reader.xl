@@ -1,0 +1,288 @@
+export class Reader
+    private File? stream
+    private int remaining
+    private int limit
+    private bool ng
+    private bool big
+    private int index
+    private int sectionEnd
+    private array<CaptureInterface> interfaces
+    private int network
+
+    create(string filename, int maxPacket = 16777216)
+        checkPath(filename)
+        if maxPacket < 1 or maxPacket > 4294967295 then throw ValueError "Invalid packet limit" end
+        self.limit = maxPacket
+        self.stream = file.open(filename)
+        bool ready = false
+        try
+            self.rewind()
+            ready = true
+        finally
+            if not ready then self.close() end
+        end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        auto input = self.stream
+        self.stream = null
+        if input != null then input.close() end
+    end
+
+    func isPcapng() as bool
+        return self.ng
+    end
+
+    func bigEndian() as bool
+        return self.big
+    end
+
+    func section() as int
+        return self.index
+    end
+
+    func interfaceCount() as int
+        return self.interfaces.length
+    end
+
+    private func device(int id) as CaptureInterface
+        if id < 0 or id >= self.interfaces.length then throw ValueError "Unknown capture interface" end
+        return self.interfaces[id]
+    end
+
+    func linkType(int id = 0) as int
+        return self.device(id).linkType
+    end
+
+    func snapLen(int id = 0) as int
+        return self.device(id).snapLen
+    end
+
+    func resolution(int id = 0) as int
+        return self.device(id).resolution
+    end
+
+    func fcsBytes() as int
+        if self.ng or (self.network & 0x04000000) == 0 then return -1 end
+        return (self.network >> 28) * 2
+    end
+
+    private func take(int length) as bytes
+        if length < 0 or length > self.remaining then throw ValueError "Truncated capture file" end
+        self.remaining = self.remaining - length
+        return opened(self.stream).readExact(length)
+    end
+
+    private func skip(int length)
+        if length < 0 or length > self.remaining then throw ValueError "Truncated capture block" end
+        if length == 0 then return end
+        auto input = opened(self.stream)
+        input.seek(int(input.pos) + length)
+        self.remaining = self.remaining - length
+    end
+
+    // Each new section can change byte order and resets the interface numbering.
+    private func sectionHeader(bytes header)
+        if self.sectionEnd >= 0 and self.sectionEnd != self.remaining + 12
+            throw ValueError "Invalid PCAPNG section boundary"
+        end
+        int bom = u32(header, 8, true)
+        if bom != 0x1a2b3c4d and bom != 0x4d3c2b1a then throw ValueError "Invalid section byte order" end
+        self.big = bom == 0x1a2b3c4d
+        int length = u32(header, 4, self.big)
+        if length < 28 or length % 4 != 0 or length - 12 > self.remaining
+            throw ValueError "Invalid section header length"
+        end
+        bytes fields = self.take(12)
+        if u16(fields, 0, self.big) != 1 or u16(fields, 2, self.big) != 0
+            throw ValueError "Unsupported PCAPNG version"
+        end
+        int following = i64(fields, 4, self.big)
+        self.options(length - 28, null)
+        self.trailer(length)
+        if following < -1 or following > self.remaining then throw ValueError "Invalid section size" end
+        self.sectionEnd = -1
+        if following >= 0 then self.sectionEnd = self.remaining - following end
+        self.index = self.index + 1
+        self.interfaces = []
+    end
+
+    private func trailer(int length)
+        if u32(self.take(4), 0, self.big) != length then throw ValueError "PCAPNG block length mismatch" end
+    end
+
+    private func addDevice(bytes head, int length)
+        if length < 20 then throw ValueError "Short interface block" end
+        auto device = CaptureInterface(u16(head, 8, self.big), u32(self.take(4), 0, self.big), 6)
+        self.options(length - 20, device)
+        self.trailer(length)
+        self.interfaces.push(device)
+    end
+
+    // Bound each option to its enclosing block even if its value is not used.
+    private func options(int length, CaptureInterface? device)
+        int left = length
+        bool resolutionSeen = false
+        bool offsetSeen = false
+        while left > 0
+            bytes option = self.take(4)
+            int code = u16(option, 0, self.big)
+            int size = u16(option, 2, self.big)
+            left = left - 4 - padded(size)
+            if left < 0 then throw ValueError "Truncated PCAPNG option" end
+            if code == 0
+                if size != 0 or left != 0 then throw ValueError "Invalid option terminator" end
+            elseif device != null and code == 9
+                if size != 1 or resolutionSeen then throw ValueError "Invalid timestamp resolution option" end
+                bytes field = self.take(4)
+                device.resolution = int(field[0])
+                resolutionSeen = true
+            elseif device != null and code == 14
+                if size != 8 or offsetSeen then throw ValueError "Invalid timestamp offset option" end
+                device.offset = i64(self.take(8), 0, self.big)
+                offsetSeen = true
+            else
+                self.skip(padded(size))
+            end
+        end
+    end
+
+    func rewind()
+        auto input = opened(self.stream)
+        input.seek(0)
+        self.remaining = int(input.size)
+        self.interfaces = []
+        self.sectionEnd = -1
+        self.index = -1
+        bytes head = self.take(12)
+        int magic = u32(head, 0, true)
+        self.ng = magic == 0x0a0d0d0a
+        if self.ng
+            self.sectionHeader(head)
+            return
+        end
+        int kind = magicType(magic)
+        if kind == 0 then throw ValueError "Unknown capture format" end
+        self.big = kind == 1 or kind == 3
+        if u16(head, 4, self.big) != 2 or u16(head, 6, self.big) != 4
+            throw ValueError "Expected PCAP version 2.4"
+        end
+        bytes rest = self.take(12)
+        int snap = u32(rest, 4, self.big)
+        if snap == 0 then throw ValueError "PCAP snapshot length is zero" end
+        self.network = u32(rest, 8, self.big)
+        int resolution = 6
+        if kind >= 3 then resolution = 9 end
+        self.interfaces.push(CaptureInterface(self.network & 65535, snap, resolution))
+        self.index = 0
+    end
+
+    private func packet(int id, int captured, int original) as Packet
+        auto device = self.device(id)
+        if captured > original or (device.snapLen != 0 and captured > device.snapLen)
+            throw ValueError "Invalid captured length"
+        end
+        if captured > self.limit then throw ValueError "Packet exceeds configured limit" end
+        auto packet = Packet(self.take(captured), original, device.linkType, device.snapLen)
+        packet.section = self.index
+        packet.interfaceId = id
+        return packet
+    end
+
+    private func classic() as Packet
+        bytes head = self.take(16)
+        int seconds = u32(head, 0, self.big)
+        int fraction = u32(head, 4, self.big)
+        int units = 1000000
+        int resolution = self.interfaces[0].resolution
+        if resolution == 9 then units = 1000000000 end
+        if fraction >= units then throw ValueError "Invalid timestamp fraction" end
+        auto packet = self.packet(0, u32(head, 8, self.big), u32(head, 12, self.big))
+        packet.hasTimestamp = true
+        packet.seconds = seconds
+        packet.nanoseconds = fraction * (1000000000 / units)
+        packet.ticks = uint64(seconds * units + fraction)
+        packet.resolution = resolution
+        return packet
+    end
+
+    private func timed(bytes head, int kind, int length) as Packet
+        if length < 32 then throw ValueError "Short packet block" end
+        int id = u32(head, 8, self.big)
+        if kind == 2 then id = u16(head, 8, self.big) end
+        auto device = self.device(id)
+        bytes fields = self.take(16)
+        uint64 ticks = (uint64(u32(fields, 0, self.big)) << 32) | uint64(u32(fields, 4, self.big))
+        int captured = u32(fields, 8, self.big)
+        if padded(captured) > length - 32 then throw ValueError "Truncated packet block" end
+        auto packet = self.packet(id, captured, u32(fields, 12, self.big))
+        applyTime(packet, ticks, device.resolution, device.offset)
+        self.skip(padded(captured) - captured)
+        self.options(length - 32 - padded(captured), null)
+        self.trailer(length)
+        return packet
+    end
+
+    private func simple(bytes head, int length) as Packet
+        int original = u32(head, 8, self.big)
+        int captured = original
+        int snap = self.device(0).snapLen
+        if snap > 0 and snap < captured then captured = snap end
+        if padded(captured) != length - 16 then throw ValueError "Invalid simple packet length" end
+        auto packet = self.packet(0, captured, original)
+        self.skip(padded(captured) - captured)
+        self.trailer(length)
+        return packet
+    end
+
+    private func readNext() as Packet?
+        while self.remaining > 0
+            if not self.ng then return self.classic() end
+            bytes head = self.take(12)
+            int kind = u32(head, 0, self.big)
+            if kind == 0x0a0d0d0a
+                self.sectionHeader(head)
+                continue
+            end
+            int length = u32(head, 4, self.big)
+            if length < 12 or length % 4 != 0 or length - 12 > self.remaining
+                throw ValueError "Invalid block length"
+            end
+            if self.sectionEnd >= 0 and self.remaining - (length - 12) < self.sectionEnd
+                throw ValueError "Block exceeds section"
+            end
+            if kind == 1
+                self.addDevice(head, length)
+            elseif kind == 6 or kind == 2
+                return self.timed(head, kind, length)
+            elseif kind == 3
+                return self.simple(head, length)
+            else
+                if length == 12
+                    if u32(head, 8, self.big) != length then throw ValueError "Invalid empty block" end
+                else
+                    self.skip(length - 16)
+                    self.trailer(length)
+                end
+            end
+        end
+        if self.sectionEnd > 0 then throw ValueError "Incomplete section" end
+        return null
+    end
+
+    func next() as Packet?
+        if self.stream == null then throw RuntimeError "Capture file is closed" end
+        bool ok = false
+        try
+            auto result = self.readNext()
+            ok = true
+            return result
+        finally
+            if not ok then self.close() end
+        end
+    end
+end

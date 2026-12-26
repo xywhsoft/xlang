@@ -1,0 +1,67 @@
+import pcap
+
+func copyCapture(string prefix, string name, bool ng, bool big, bool nano)
+    auto input = pcap.Reader(name)
+    assert input.bigEndian() == big and input.isPcapng() == ng
+    auto output = pcap.Writer(prefix + "-" + name, 1, 65535, nano, big, ng)
+    try
+        int count = 0
+        while true
+            auto packet = input.next()
+            if packet == null then break end
+            assert packet.hasTimestamp and packet.linkType == 1 and packet.interfaceId == 0
+            assert packet.seconds == 1700000000 + count
+            int expected = (123456 + count) * 1000
+            if nano then expected = expected + 789 end
+            assert packet.nanoseconds == expected
+            output.write(packet.data, packet.seconds, packet.nanoseconds, packet.originalLength)
+            count = count + 1
+        end
+        assert count == 1024
+        output.close()
+    finally
+        input.close()
+        output.abort()
+    end
+end
+
+func mixedSections()
+    auto input = pcap.Reader("mixed.pcapng")
+    try
+        auto one = input.next()
+        assert one != null and one.resolution == 138 and one.timeOffset == -2
+        assert one != null and one.seconds == 1 and one.nanoseconds == 500000000 and one.data == b"test"
+        assert one != null and one.section == 0 and one.interfaceId == 0 and one.linkType == 101
+        auto two = input.next()
+        assert two != null and two.section == 0 and two.interfaceId == 1 and two.linkType == 1
+        assert two != null and two.seconds == 12 and two.nanoseconds == 123456789
+        assert input.interfaceCount() == 2 and not input.bigEndian()
+        auto three = input.next()
+        assert three != null and three.section == 1 and three.interfaceId == 0 and three.linkType == 228
+        assert three != null and three.seconds == 2 and three.nanoseconds == 250000000
+        assert input.bigEndian() and input.interfaceCount() == 1
+        auto four = input.next()
+        assert four != null and four.data == b"abc" and four.originalLength == 14 and not four.hasTimestamp
+        auto five = input.next()
+        assert five != null and five.data == b"xyz" and five.seconds == 6 and five.nanoseconds == 125000000
+        assert input.next() == null
+        input.rewind()
+        assert input.section() == 0 and not input.bigEndian()
+        assert input.next() != null
+    finally
+        input.close()
+    end
+end
+
+func main(...) as int
+    if arg.length != 2 then throw ValueError "Specify the verifier output prefix" end
+    string prefix = string(arg[1])
+    copyCapture(prefix, "le-us.pcap", false, false, false)
+    copyCapture(prefix, "le-ns.pcap", false, false, true)
+    copyCapture(prefix, "be-us.pcap", false, true, false)
+    copyCapture(prefix, "be-ns.pcap", false, true, true)
+    copyCapture(prefix, "le-ns.pcapng", true, false, true)
+    copyCapture(prefix, "be-us.pcapng", true, true, false)
+    mixedSections()
+    return 0
+end

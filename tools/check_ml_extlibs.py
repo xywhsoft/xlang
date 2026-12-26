@@ -42,6 +42,7 @@ EXPECTED = {
     "taglib": {"examples/inspect.xl": "原题\nArtist\n48000\n2\n"},
     "lmdb": {"examples/ledger.xl": "2\n80\n20\n"},
     "flatbuffers": {"examples/order.xl": "ORDR\ntrue\n"},
+    "pcap": {"examples/records.xl": "ETHERNET\n125000000\n14\n60\n"},
 }
 EXPORTS = {
     "libsvm": ("xl_svm_", "create add close train predict support_count export"),
@@ -399,7 +400,8 @@ def verify(package, library, work, *, extra=(), prepare=None, companions=()):
         jit_args = arguments("jit")
         jit = command([XL, "run", source, *(["--", *jit_args] if jit_args else [])], case, env)
         command([XL, "build", source, "-o", binary], case, env)
-        shutil.copy2(library, case)
+        if library is not None:
+            shutil.copy2(library, case)
         for dependency in companions:
             shutil.copy2(dependency, case)
         deploy = dict(os.environ)

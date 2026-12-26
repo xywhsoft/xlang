@@ -1,0 +1,30 @@
+import pcap
+
+string work = dir.temp(prefix = "capture-")
+try
+    string pathOut = path.join(work, "记录.pcapng")
+    auto output = pcap.Writer(pathOut, snapLen = 14, pcapng = true)
+    try
+        bytes header = codec.hexDecode("0200000000010200000000020800")
+        output.write(header, 1700000000, 125000000, originalLength = 60)
+        output.close()
+    finally
+        output.abort()
+    end
+    auto input = pcap.Reader(pathOut)
+    try
+        auto packet = input.next()
+        if packet != null
+            println(pcap.linktypeName(packet.linkType))
+            println(packet.nanoseconds)
+            println(packet.data.length)
+            println(packet.originalLength)
+            assert packet.truncated()
+        end
+        assert input.next() == null
+    finally
+        input.close()
+    end
+finally
+    assert dir.delete(work)
+end

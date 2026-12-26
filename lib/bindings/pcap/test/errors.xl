@@ -1,0 +1,138 @@
+import pcap
+
+func abandon(string name)
+    auto writer = pcap.Writer(name)
+    writer.write(b"abc", 0)
+end
+
+func damaged(string name, bytes data, int limit = 16)
+    assert file.writeBytes(name, data)
+    try
+        auto reader = pcap.Reader(name, limit)
+        try
+            while reader.next() != null
+                continue
+            end
+        finally
+            reader.close()
+        end
+        assert false
+    catch ValueError
+    end
+end
+
+string folder = dir.temp(prefix = "capture-errors-")
+try
+    string name = path.join(folder, "keep.bin")
+    assert file.writeText(name, "keep")
+    abandon(name)
+    assert file.readText(name) == "keep"
+    auto writer = pcap.Writer(name, snapLen = 4)
+    try
+        writer.write(b"abc", 0, 1)
+        assert false
+    catch ValueError
+    end
+    try
+        writer.write(b"abc", 0, 0, 2)
+        assert false
+    catch ValueError
+    end
+    try
+        writer.write(b"12345", 0)
+        assert false
+    catch ValueError
+    end
+    try
+        writer.write(b"", 4294967296)
+        assert false
+    catch ValueError
+    end
+    try
+        writer.addInterface(101)
+        assert false
+    catch ValueError
+    end
+    writer.abort()
+    writer.close()
+    assert file.readText(name) == "keep" and dir.list(folder).length == 1
+    auto ng = pcap.Writer(name, snapLen = 3, nanosecond = true, pcapng = true)
+    try
+        ng.write(b"", 18446744073, 709551616)
+        assert false
+    catch ValueError
+    end
+    try
+        ng.writeSimple(b"ab", 10)
+        assert false
+    catch ValueError
+    end
+    try
+        ng.write(b"x", 0, interfaceId = 1)
+        assert false
+    catch ValueError
+    end
+    ng.write(b"abc", 12)
+    ng.close()
+    try
+        ng.write(b"a", 0)
+        assert false
+    catch RuntimeError
+    end
+    bytes valid = file.readBytes(name)
+    damaged(name, valid, 2)
+    damaged(name, Buffer(valid).toBytes(valid.length - 1))
+    auto broken = Buffer(valid)
+    broken[valid.length - 1] = 1
+    damaged(name, broken.toBytes())
+    broken = Buffer(valid)
+    broken[68] = 1
+    damaged(name, broken.toBytes())
+    broken = Buffer(valid)
+    broken[32] = 21
+    damaged(name, broken.toBytes())
+    broken = Buffer(valid)
+    broken[46] = 23
+    damaged(name, broken.toBytes())
+    broken = Buffer(valid)
+    broken[4] = 12
+    damaged(name, broken.toBytes())
+    // Last four packet bytes cannot hold a three-byte payload plus an option.
+    broken = Buffer(valid)
+    broken[80] = 0
+    broken[90] = 10
+    damaged(name, broken.toBytes())
+    auto unlimited = pcap.Writer(name, snapLen = 0, pcapng = true)
+    try
+        unlimited.writeSimple(b"", 4)
+        assert false
+    catch ValueError
+    end
+    unlimited.abort()
+    auto classic = pcap.Writer(name)
+    classic.write(b"abc", 11)
+    classic.close()
+    bytes sample = file.readBytes(name)
+    for i in range(sample.length)
+        if i != 24 then damaged(name, Buffer(sample).toBytes(i)) end
+    end
+    for i in [0, 4, 30, 35]
+        broken = Buffer(sample)
+        broken[i] = 255
+        damaged(name, broken.toBytes())
+    end
+    broken = Buffer(sample)
+    broken[36] = 2
+    damaged(name, broken.toBytes())
+    assert file.writeBytes(name, sample)
+    auto reader = pcap.Reader(name)
+    reader.close()
+    try
+        reader.next()
+        assert false
+    catch RuntimeError
+    end
+    assert dir.list(folder).length == 1
+finally
+    assert dir.delete(folder)
+end

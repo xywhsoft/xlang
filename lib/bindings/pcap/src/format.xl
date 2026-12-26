@@ -1,0 +1,141 @@
+// All multi-byte fields are unsigned on disk unless explicitly sign-extended.
+func u16(bytes b, int i, bool big) as int
+    if big then return (int(b[i]) << 8) | int(b[i+1]) end
+    return int(b[i]) | (int(b[i+1]) << 8)
+end
+
+func u32(bytes b, int i, bool big) as int
+    if big then return (u16(b, i, true) << 16) | u16(b, i+2, true) end
+    return u16(b, i, false) | (u16(b, i+2, false) << 16)
+end
+
+func i64(bytes b, int i, bool big) as int
+    int high = u32(b, i, big)
+    int low = u32(b, i+4, big)
+    if not big
+        high = u32(b, i+4, big)
+        low = u32(b, i, big)
+    end
+    if high >= 2147483648 then high = high - 4294967296 end
+    return high * 4294967296 + low
+end
+
+func put16(Buffer out, int n, bool big)
+    if big
+        out.appendByte((n >> 8) & 255)
+        out.appendByte(n & 255)
+    else
+        out.appendByte(n & 255)
+        out.appendByte((n >> 8) & 255)
+    end
+end
+
+func put32(Buffer out, int n, bool big)
+    if big
+        put16(out, n >> 16, true)
+        put16(out, n, true)
+    else
+        put16(out, n, false)
+        put16(out, n >> 16, false)
+    end
+end
+
+func padded(int n) as int
+    return (n + 3) & -4
+end
+
+func checkPath(string filename)
+    if filename == "" or string.contains(filename, "\0") then throw ValueError "Invalid capture filename" end
+end
+
+func opened(File? stream) as File
+    if stream == null then throw RuntimeError "Capture file is closed" end
+    return stream
+end
+
+export func magicType(int magic) as int
+    if magic == 0xa1b2c3d4 then return 1 end
+    if magic == 0xd4c3b2a1 then return 2 end
+    if magic == 0xa1b23c4d then return 3 end
+    if magic == 0x4d3cb2a1 then return 4 end
+    return 0
+end
+
+class CaptureInterface
+    int linkType
+    int snapLen
+    int resolution
+    int offset
+
+    create(int linkType, int snapLen, int resolution)
+        self.linkType = linkType
+        self.snapLen = snapLen
+        self.resolution = resolution
+    end
+end
+
+export class Packet
+    bytes data
+    int originalLength
+    int linkType
+    int snapLen
+    int section
+    int interfaceId
+    bool hasTimestamp
+    int seconds
+    int nanoseconds
+    uint64 ticks
+    int resolution
+    int timeOffset
+
+    create(bytes data, int originalLength, int linkType, int snapLen)
+        self.data = data
+        self.originalLength = originalLength
+        self.linkType = linkType
+        self.snapLen = snapLen
+    end
+
+    func truncated() as bool
+        return self.data.length < self.originalLength
+    end
+end
+
+// Use integer arithmetic throughout. PCAPNG timestamps may have finer
+// resolution than a nanosecond, so retain the original ticks as well.
+func applyTime(Packet packet, uint64 ticks, int resolution, int offset)
+    int exponent = resolution & 127
+    uint64 units = uint64(1)
+    int fraction = 0
+    if resolution >= 128
+        if exponent > 63 then throw ValueError "Unsupported binary timestamp resolution" end
+        units = uint64(1) << exponent
+        uint64 part = ticks % units
+        if exponent <= 32
+            fraction = int((part * uint64(1000000000)) >> exponent)
+        else
+            uint64 upper = (part >> 32) * uint64(1000000000)
+            uint64 lower = ((part & uint64(4294967295)) * uint64(1000000000)) >> 32
+            fraction = int((upper + lower) >> (exponent - 32))
+        end
+    else
+        if exponent > 18 then throw ValueError "Unsupported decimal timestamp resolution" end
+        for i in range(exponent)
+            units = units * uint64(10)
+        end
+        int sub = int(ticks % units)
+        if exponent <= 9
+            fraction = sub * (1000000000 / int(units))
+        else
+            fraction = sub / (int(units) / 1000000000)
+        end
+    end
+    uint64 whole = ticks / units
+    if whole > uint64(9223372036854775807) then throw ValueError "Timestamp seconds overflow" end
+    if offset > 0 and int(whole) > 9223372036854775807 - offset then throw ValueError "Timestamp offset overflow" end
+    packet.hasTimestamp = true
+    packet.ticks = ticks
+    packet.resolution = resolution
+    packet.timeOffset = offset
+    packet.seconds = int(whole) + offset
+    packet.nanoseconds = fraction
+end

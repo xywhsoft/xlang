@@ -1,0 +1,202 @@
+func interfaceFor(int linkType, int snapLen, bool nanosecond) as CaptureInterface
+    if linkType < 0 or linkType > 65535 then throw ValueError "Invalid link type" end
+    if snapLen < 0 or snapLen > 4294967295 then throw ValueError "Invalid snapshot length" end
+    int resolution = 6
+    if nanosecond then resolution = 9 end
+    return CaptureInterface(linkType, snapLen, resolution)
+end
+
+export class Writer
+    private File? stream
+    private string target
+    private string staging
+    private bool big
+    private bool ng
+    private array<CaptureInterface> interfaces
+
+    create(string filename, int linkType = 1, int snapLen = 65535, bool nanosecond = false, bool bigEndian = false, bool pcapng = false, int fcsBytes = -1)
+        checkPath(filename)
+        auto first = interfaceFor(linkType, snapLen, nanosecond)
+        if not pcapng and snapLen == 0 then throw ValueError "PCAP requires a positive snapshot length" end
+        if fcsBytes != -1 and (pcapng or fcsBytes < 0 or fcsBytes > 30 or fcsBytes % 2 != 0)
+            throw ValueError "Invalid PCAP FCS size"
+        end
+        self.big = bigEndian
+        self.ng = pcapng
+        self.target = path.abs(filename)
+        self.interfaces = []
+        auto output = file.temp(path.dir(self.target), "pcap-", ".tmp")
+        self.stream = output
+        self.staging = output.tempPath
+        bool ready = false
+        try
+            auto head = Buffer()
+            if pcapng
+                put32(head, 0x0a0d0d0a, self.big)
+                put32(head, 28, self.big)
+                put32(head, 0x1a2b3c4d, self.big)
+                put16(head, 1, self.big)
+                put16(head, 0, self.big)
+                put32(head, 0xffffffff, self.big)
+                put32(head, 0xffffffff, self.big)
+                put32(head, 28, self.big)
+                self.emit(head.toBytes(), b"", b"")
+                self.addInterface(linkType, snapLen, nanosecond)
+            else
+                int magic = 0xa1b2c3d4
+                if nanosecond then magic = 0xa1b23c4d end
+                put32(head, magic, self.big)
+                put16(head, 2, self.big)
+                put16(head, 4, self.big)
+                put32(head, 0, self.big)
+                put32(head, 0, self.big)
+                put32(head, snapLen, self.big)
+                int network = linkType
+                if fcsBytes != -1 then network = network | 0x04000000 | ((fcsBytes / 2) << 28) end
+                put32(head, network, self.big)
+                self.emit(head.toBytes(), b"", b"")
+                self.interfaces.push(first)
+            end
+            ready = true
+        finally
+            if not ready then self.abort() end
+        end
+    end
+
+    destroy()
+        self.abort()
+    end
+
+    func abort()
+        auto output = self.stream
+        self.stream = null
+        if output != null then output.close() end
+    end
+
+    func close()
+        auto output = self.stream
+        if output == null then return end
+        self.stream = null
+        bool published = false
+        try
+            if not output.keep() or not output.close() then throw RuntimeError "Cannot finish capture file" end
+            if not file.replace(self.staging, self.target) then throw RuntimeError "Cannot publish capture file" end
+            published = true
+        finally
+            if not published
+                output.close()
+                if file.exists(self.staging) then file.delete(self.staging) end
+            end
+        end
+    end
+
+    // Any failed write invalidates the staged capture, including partial writes.
+    private func emit(bytes head, bytes data, bytes tail)
+        auto output = opened(self.stream)
+        bool ok = false
+        try
+            if output.writeAll(head) != head.length then throw RuntimeError "Short header write" end
+            if data.length > 0 and output.writeAll(data) != data.length then throw RuntimeError "Short data write" end
+            if tail.length > 0 and output.writeAll(tail) != tail.length then throw RuntimeError "Short trailer write" end
+            ok = true
+        finally
+            if not ok then self.abort() end
+        end
+    end
+
+    func addInterface(int linkType, int snapLen = 65535, bool nanosecond = false) as int
+        if not self.ng then throw ValueError "Multiple interfaces require PCAPNG" end
+        auto info = interfaceFor(linkType, snapLen, nanosecond)
+        auto block = Buffer()
+        put32(block, 1, self.big)
+        put32(block, 32, self.big)
+        put16(block, linkType, self.big)
+        put16(block, 0, self.big)
+        put32(block, snapLen, self.big)
+        put16(block, 9, self.big)
+        put16(block, 1, self.big)
+        block.appendByte(info.resolution)
+        block.append(b"\0\0\0")
+        put32(block, 0, self.big)
+        put32(block, 32, self.big)
+        self.emit(block.toBytes(), b"", b"")
+        self.interfaces.push(info)
+        return self.interfaces.length - 1
+    end
+
+    private func lengths(int id, int captured, int original) as int
+        if self.stream == null then throw RuntimeError "Capture file is closed" end
+        if id < 0 or id >= self.interfaces.length then throw ValueError "Unknown capture interface" end
+        int snap = self.interfaces[id].snapLen
+        if captured > 4294967295 or (snap > 0 and captured > snap)
+            throw ValueError "Packet exceeds snapshot length"
+        end
+        if original == -1 then return captured end
+        if original < captured or original > 4294967295 then throw ValueError "Invalid original length" end
+        return original
+    end
+
+    private func block(Buffer head, bytes data, int length)
+        if length > 4294967295 then throw ValueError "Packet block too large" end
+        auto tail = Buffer()
+        for i in range(padded(data.length) - data.length)
+            tail.appendByte(0)
+        end
+        put32(tail, length, self.big)
+        self.emit(head.toBytes(), data, tail.toBytes())
+    end
+
+    func write(bytes data, int seconds, int nanoseconds = 0, int originalLength = -1, int interfaceId = 0)
+        int original = self.lengths(interfaceId, data.length, originalLength)
+        if seconds < 0 or nanoseconds < 0 or nanoseconds >= 1000000000
+            throw ValueError "Invalid timestamp"
+        end
+        int fraction = nanoseconds
+        int units = 1000000000
+        if self.interfaces[interfaceId].resolution == 6
+            if nanoseconds % 1000 != 0 then throw ValueError "Timestamp needs nanosecond resolution" end
+            fraction = nanoseconds / 1000
+            units = 1000000
+        end
+        auto head = Buffer()
+        if self.ng
+            uint64 maxTicks = (uint64(4294967295) << 32) | uint64(4294967295)
+            if uint64(seconds) > (maxTicks - uint64(fraction)) / uint64(units)
+                throw ValueError "Timestamp exceeds 64 bits"
+            end
+            uint64 ticks = uint64(seconds) * uint64(units) + uint64(fraction)
+            int length = 32 + padded(data.length)
+            put32(head, 6, self.big)
+            put32(head, length, self.big)
+            put32(head, interfaceId, self.big)
+            put32(head, int(ticks >> 32), self.big)
+            put32(head, int(ticks & uint64(4294967295)), self.big)
+            put32(head, data.length, self.big)
+            put32(head, original, self.big)
+            self.block(head, data, length)
+        else
+            if seconds > 4294967295 then throw ValueError "PCAP seconds exceed 32 bits" end
+            put32(head, seconds, self.big)
+            put32(head, fraction, self.big)
+            put32(head, data.length, self.big)
+            put32(head, original, self.big)
+            self.emit(head.toBytes(), data, b"")
+        end
+    end
+
+    // Simple Packet Blocks use interface 0 and contain no timestamp.
+    func writeSimple(bytes data, int originalLength = -1)
+        if not self.ng then throw ValueError "Simple packets require PCAPNG" end
+        int original = self.lengths(0, data.length, originalLength)
+        int snap = self.interfaces[0].snapLen
+        if data.length != original and (snap == 0 or data.length != snap)
+            throw ValueError "Simple packet length cannot be inferred"
+        end
+        int length = 16 + padded(data.length)
+        auto head = Buffer()
+        put32(head, 3, self.big)
+        put32(head, length, self.big)
+        put32(head, original, self.big)
+        self.block(head, data, length)
+    end
+end

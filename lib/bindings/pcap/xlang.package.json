@@ -1,0 +1,15 @@
+{
+  "format": "xlang-package-1",
+  "name": "pcap",
+  "version": "2.0.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "xlSources": ["src/format.xl", "src/reader.xl", "src/writer.xl", "src/legacy.xl"],
+    "cSources": []
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": []
+}

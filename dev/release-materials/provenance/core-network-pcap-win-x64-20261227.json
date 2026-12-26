@@ -1,0 +1,93 @@
+{
+  "name": "pcap",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/records.xl": "085de006efe0b60374f2da5b9c2593957e8116bd296c67f3783452a038d4d553",
+    "README.md": "7da152799ec261144d99b9a8fe8275a0260f6199302d2f7a8c86e9dd8f520ff6",
+    "src/format.xl": "e35c94049b6fff80098d6c2b2217b2a17731a01e5019041a1a20ad536742cf24",
+    "src/legacy.xl": "d07658a71f013de3be6c640ac7566417502bcf16d5f93c7a744f9da6d58a200f",
+    "src/reader.xl": "240b54f2cd435b0a3a6df5568944db2106730ffff54a3ae927f4201359dc5145",
+    "src/writer.xl": "0faa6326c2dce6ab1864f81a5a5c4097e73bcbd33082f51c2ceb4b1e0205c2fc",
+    "test/errors.xl": "d90e3604b10659c9849025a995a7af7dad4a0575c80fc9fcdbf769fced028cb6",
+    "test/exchange.xl": "fe76b25e9640ef79f28fd6750e156621f2a35f7a094d548c44650a439b4d926c",
+    "test/files.xl": "4117e74ce67079a3317320a6e74f6fa336df85a5ee103e1dded29d87bf945872",
+    "xlang.package.json": "39c17611bc19fbeb13a2354a1aa79b355a32859cb3145064dde5ce798d9c5f02"
+  },
+  "tests": [
+    {
+      "source": "extlib_pcap.xl",
+      "sha256": "db0dd2335d4311d4c837de48ddc35392aeb6f62d7a598975272256b328ffe103"
+    },
+    {
+      "source": "records.xl",
+      "sha256": "085de006efe0b60374f2da5b9c2593957e8116bd296c67f3783452a038d4d553"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "d90e3604b10659c9849025a995a7af7dad4a0575c80fc9fcdbf769fced028cb6"
+    },
+    {
+      "source": "exchange.xl",
+      "sha256": "fe76b25e9640ef79f28fd6750e156621f2a35f7a094d548c44650a439b4d926c"
+    },
+    {
+      "source": "files.xl",
+      "sha256": "4117e74ce67079a3317320a6e74f6fa336df85a5ee103e1dded29d87bf945872"
+    },
+    {
+      "source": "01_identify_the_pcap_timestamp_format.xl",
+      "sha256": "081ca775f51a2b33070e3583285203976c27eec235b95775de830e833b214df9"
+    },
+    {
+      "source": "02_read_mac_addresses_and_ethertype.xl",
+      "sha256": "381e0d6df23a55293512ad49c313fcb7e00c15521f75d877aadfc26f7b4f235d"
+    },
+    {
+      "source": "03_read_ipv4_addresses_and_protocol.xl",
+      "sha256": "af2ddc884028411805c5afa6cd2d8e9badd01d545c02ee76b3d226cc8472226a"
+    },
+    {
+      "source": "04_read_tcp_ports_and_flags.xl",
+      "sha256": "d74eae11cfb7187183f7d3056d6c9aa592908adbb6eeb75c21be561b83b6e4b2"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/pcap-win_x64-c6t93jcp/pcap-win_x64.zip",
+  "archiveSha256": "400801e1ad18fc84dad468259d1fb3cd5bcaea486f400472fb9e9e487c2eb952",
+  "reference": {
+    "wheel": "dpkt-1.9.8-py3-none-any.whl",
+    "wheelSha256": "4da4d111d7bf67575b571f5c678c71bddd2d8a01a3d57d489faf0a92c748fbfd",
+    "packetsPerFile": 1024,
+    "identicalOutputs": {
+      "le-us.pcap": "03b8fd58d19874da08692384e6600c18f27f21cde11f7aaa49ab55e0fe94f303",
+      "le-ns.pcap": "8b858f97f6e7645810c3edc94fc9bb1ffd3de8b8d56a21ce93749056de8c7289",
+      "be-us.pcap": "0c36eafaaa5fa80a436519989c61d04dab66b767ca72c4e2d25ab6a0392ef12c",
+      "be-ns.pcap": "696bee5557387443000e19926f6938a5e9efde050922e970eb96214d4b440019",
+      "le-ns.pcapng": "d61e94f8f35d3a246a02ef2f28dd6661c219ee395f23fe8c264b68937d2e032a",
+      "be-us.pcapng": "9e674a69ae6493d380d79579c7fb8e30ced4772fd74b31ea19e56a90c99436e9"
+    },
+    "mixedSectionsSha256": "4e9d5456f627b2619b54225dae83bf765dfefd5ed1d588f3fdba96f3646d9036"
+  },
+  "builders": {
+    "check_pcap_extlib.py": "8c7deb3ae6eaf94dfd5f98297e3d88b61666db7935451cd752b67f544604e7cf",
+    "check_ml_extlibs.py": "47d63281edcabcbd68542cfa55ce377abb782291c120521e287f2abc67e42a70"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "dpkt read and byte-identical write in six formats",
+    "mixed sections, multiple interfaces, decimal and binary resolutions, timestamp offset",
+    "enhanced, simple and legacy packet blocks, truncation, staged write and cancellation",
+    "byte-identical package rebuild in another directory"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/pcap-win_x64-repeat-0eec5zk6/pcap-win_x64.zip",
+    "archiveSha256": "400801e1ad18fc84dad468259d1fb3cd5bcaea486f400472fb9e9e487c2eb952"
+  }
+}

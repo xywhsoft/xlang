@@ -35,7 +35,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 13 个 Windows x64 候选，其中 3 个为纯源码包，10 个携带上游原生库。另 46 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一包优先验证 `pcap` 的离线文件读写。
+2026-12-27 已有 14 个 Windows x64 候选，其中 4 个为纯源码包，10 个携带上游原生库。另 45 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一包优先验证 `harfbuzz`。
 
 ### 原生机器学习包设计
 
@@ -89,6 +89,12 @@
 [flatbuffers 2.0.0](../lib/bindings/flatbuffers/README.md) 使用 FlatBuffers 25.12.19，按自包含 .fbs 文本编解码普通和带长度前缀的消息，检查结构并导出 BFBS。运行 `python -B tools/check_flatbuffers_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
 [7 个入口](../dev/release-materials/provenance/core-data-flatbuffers-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。上游 Python Builder 和 Table 与 xlang 双向交换嵌套表、结构体、向量、枚举、64 位整数及含零字节的中文字符串。核对 BFBS 根表和文件标识，拒绝两种布局下共 16 条损坏消息，验证错误后重试、默认值和新增字段兼容。两次从源码重建的归档相同。后续验证联合类型、64 位偏移、跨文件 schema 和 Linux。
+
+### 网络协议候选
+
+[pcap 2.0.0](../lib/bindings/pcap/README.md) 用纯 xlang 逐条读写离线 PCAP 2.4 和 PCAPNG 1.0，保留旧版 23 个辅助接口。支持两种字节序、微秒与纳秒写入、跨节读取、多接口及截短记录。运行 `python -B tools/check_pcap_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+
+[9 个入口](../dev/release-materials/provenance/core-network-pcap-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。使用 dpkt 构造并回读 6 份各 1024 条记录的文件，JIT 和 AOT 各自写出的文件均与原样本逐字节相同。另测混合字节序分节、十进制和二进制时间分辨率、负偏移、三种包块、文件损坏和写入取消。两次源码归档相同。后续验证 Linux、较大文件性能和更多 PCAPNG 选项的保留。
 
 ### 已验证的源码候选
 

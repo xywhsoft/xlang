@@ -1,0 +1,177 @@
+// Compatibility with the header-based helpers in 1.0. Keep the three
+// "last header" values separate. File readers never share this state.
+bytes lastEthernet = b""
+bytes lastIP = b""
+bytes lastTCP = b""
+
+func header(string text, int count) as bytes
+    string raw = string.replace(string.replace(text, " ", ""), "\t", "")
+    if string.byteLen(raw) < count * 2 then return b"" end
+    try
+        return codec.hexDecode(string.slice(raw, 0, count * 2))
+    catch IOError
+        return b""
+    end
+end
+
+func macPart(int start) as int
+    if lastEthernet.length == 0 then return 0 end
+    return (u16(lastEthernet, start, true) << 8) | int(lastEthernet[start + 2])
+end
+
+export func ethType(string frame_hex) as int
+    lastEthernet = header(frame_hex, 14)
+    if lastEthernet.length == 0 then return 0 end
+    return u16(lastEthernet, 12, true)
+end
+
+export func ethDstHi() as int
+    return macPart(0)
+end
+
+export func ethDstLo() as int
+    return macPart(3)
+end
+
+export func ethSrcHi() as int
+    return macPart(6)
+end
+
+export func ethSrcLo() as int
+    return macPart(9)
+end
+
+export func macStr(int hi, int lo) as string
+    auto data = Buffer()
+    data.appendByte((hi >> 16) & 255)
+    put16(data, hi, true)
+    data.appendByte((lo >> 16) & 255)
+    put16(data, lo, true)
+    string hex = data.hex()
+    string out = string.slice(hex, 0, 2)
+    for i in range(1, 6)
+        out = out + ":" + string.slice(hex, i * 2, 2)
+    end
+    return out
+end
+
+export func ipv4Proto(string ip_hex) as int
+    lastIP = header(ip_hex, 20)
+    if lastIP.length == 0 then return 0 end
+    return int(lastIP[9])
+end
+
+export func ipSrc() as int
+    if lastIP.length == 0 then return 0 end
+    return u32(lastIP, 12, true)
+end
+
+export func ipDst() as int
+    if lastIP.length == 0 then return 0 end
+    return u32(lastIP, 16, true)
+end
+
+export func ipTtl() as int
+    if lastIP.length == 0 then return 0 end
+    return int(lastIP[8])
+end
+
+export func ipLen() as int
+    if lastIP.length == 0 then return 0 end
+    return u16(lastIP, 2, true)
+end
+
+export func ipStr(int addr) as string
+    return string((addr >> 24) & 255) + "." + string((addr >> 16) & 255) + "." + string((addr >> 8) & 255) + "." + string(addr & 255)
+end
+
+export func tcpDstPort(string tcp_hex) as int
+    lastTCP = header(tcp_hex, 20)
+    if lastTCP.length == 0 then return 0 end
+    return u16(lastTCP, 2, true)
+end
+
+export func tcpSrcPort() as int
+    if lastTCP.length == 0 then return 0 end
+    return u16(lastTCP, 0, true)
+end
+
+export func tcpSeq() as int
+    if lastTCP.length == 0 then return 0 end
+    return u32(lastTCP, 4, true)
+end
+
+export func tcpAck() as int
+    if lastTCP.length == 0 then return 0 end
+    return u32(lastTCP, 8, true)
+end
+
+export func tcpFlags() as int
+    if lastTCP.length == 0 then return 0 end
+    return int(lastTCP[13])
+end
+
+export func tcpFlagsStr(int flags) as string
+    string result = ""
+    if (flags & 2) != 0 then result = result + "S" end
+    if (flags & 16) != 0 then result = result + "A" end
+    if (flags & 1) != 0 then result = result + "F" end
+    if (flags & 4) != 0 then result = result + "R" end
+    if (flags & 8) != 0 then result = result + "P" end
+    if (flags & 32) != 0 then result = result + "U" end
+    return result
+end
+
+export func linktypeName(int linktype) as string
+    if linktype == 0 then return "NULL" end
+    if linktype == 1 then return "ETHERNET" end
+    if linktype == 6 then return "TOKEN_RING" end
+    if linktype == 9 then return "PPP" end
+    if linktype == 101 then return "RAW_IP" end
+    if linktype == 105 then return "IEEE802_11" end
+    if linktype == 113 then return "LINUX_SLL" end
+    if linktype == 228 then return "IPV4" end
+    if linktype == 229 then return "IPV6" end
+    return "UNKNOWN"
+end
+
+export func ethertypeName(int ethertype) as string
+    if ethertype == 0x0800 then return "IPv4" end
+    if ethertype == 0x0806 then return "ARP" end
+    if ethertype == 0x86DD then return "IPv6" end
+    if ethertype == 0x8100 then return "VLAN" end
+    if ethertype == 0x8847 then return "MPLS" end
+    if ethertype == 0x88CC then return "LLDP" end
+    return "UNKNOWN"
+end
+
+export func protoName(int proto) as string
+    if proto == 1 then return "ICMP" end
+    if proto == 2 then return "IGMP" end
+    if proto == 6 then return "TCP" end
+    if proto == 17 then return "UDP" end
+    if proto == 47 then return "GRE" end
+    if proto == 50 then return "ESP" end
+    if proto == 58 then return "ICMPv6" end
+    if proto == 89 then return "OSPF" end
+    return "UNKNOWN"
+end
+
+export func portName(int port) as string
+    if port == 20 then return "FTP-DATA" end
+    if port == 21 then return "FTP" end
+    if port == 22 then return "SSH" end
+    if port == 23 then return "TELNET" end
+    if port == 25 then return "SMTP" end
+    if port == 53 then return "DNS" end
+    if port == 80 then return "HTTP" end
+    if port == 110 then return "POP3" end
+    if port == 143 then return "IMAP" end
+    if port == 443 then return "HTTPS" end
+    if port == 993 then return "IMAPS" end
+    if port == 3306 then return "MYSQL" end
+    if port == 5432 then return "POSTGRESQL" end
+    if port == 6379 then return "REDIS" end
+    if port == 8080 then return "HTTP-ALT" end
+    return "UNKNOWN"
+end
