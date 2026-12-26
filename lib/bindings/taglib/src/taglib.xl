@@ -1,0 +1,274 @@
+extern "xl_tag_open" @no_raise func _open(string filename) as point
+extern "xl_tag_close" @no_raise func _close(point handle)
+extern "xl_tag_info" @no_raise func _info(point handle, c_int field) as c_int
+extern "xl_tag_list" @no_raise func _list(point handle, string key) as c_int
+extern "xl_tag_item" @header("xl_taglib.h") @no_raise @c_result("text_view") func _item(point handle, c_int index) as string
+extern "xl_tag_push" @no_raise func _push(point handle, string value, c_int first) as c_int
+extern "xl_tag_apply" @no_raise func _apply(point handle, string key, c_int remove) as c_int
+extern "xl_tag_picture" @no_raise func _picture(point handle, c_int index) as c_int
+extern "xl_tag_data" @header("xl_taglib.h") @no_raise @c_result("bytes_view") func _data(point handle) as bytes
+extern "xl_tag_append" @header("xl_taglib.h") @no_raise @c_span(1,"const char*","size_t") func _append(point handle, bytes data, string mime, string description, string kind) as c_int
+extern "xl_tag_erase" @no_raise func _erase(point handle, c_int index) as c_int
+extern "xl_tag_stage" @no_raise func _stage(point handle, string filename) as c_int
+extern "xl_tag_error" @header("xl_taglib.h") @no_raise @c_result("text_view") func _error(point handle) as string
+
+func requireText(string text)
+    if text == "" or string.contains(text, "\0") then throw ValueError "Expected nonempty text without NUL" end
+end
+
+func requireKey(string key)
+    requireText(key)
+    if string.contains(key, "=") then throw ValueError "Invalid property key" end
+end
+
+func checked(point handle) as point
+    if handle == null then throw RuntimeError "Audio file is closed" end
+    return handle
+end
+
+func items(point handle, string key) as array<string>
+    int count = int(_list(checked(handle), key))
+    if count < 0 then throw RuntimeError "Cannot list audio properties" end
+    array<string> result = []
+    for i in range(count)
+        result.push(_item(handle, c_int(i)))
+    end
+    return result
+end
+
+export class Picture
+    bytes data
+    string mimeType
+    string description
+    string kind
+
+    create(bytes data, string mimeType, string description, string kind)
+        self.data = data
+        self.mimeType = mimeType
+        self.description = description
+        self.kind = kind
+    end
+end
+
+export class File
+    private point handle
+    private string filename
+
+    create(string filename)
+        requireText(filename)
+        self.filename = path.abs(filename)
+        self.handle = _open(self.filename)
+        if self.handle == null then throw RuntimeError "Cannot read audio file " + filename end
+    end
+
+    destroy()
+        _close(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _close(old)
+    end
+
+    func durationMs() as int
+        return int(_info(checked(self.handle), c_int(0)))
+    end
+
+    func rate() as int
+        return int(_info(checked(self.handle), c_int(1)))
+    end
+
+    func channels() as int
+        return int(_info(checked(self.handle), c_int(2)))
+    end
+
+    func bitrateKbps() as int
+        return int(_info(checked(self.handle), c_int(3)))
+    end
+
+    func keys() as array<string>
+        return items(self.handle, "")
+    end
+
+    func values(string key) as array<string>
+        requireKey(key)
+        return items(self.handle, key)
+    end
+
+    func get(string key) as string
+        auto list = self.values(key)
+        if list.length == 0 then return "" end
+        return list[0]
+    end
+
+    func setValues(string key, array<string> values)
+        requireKey(key)
+        if values.length == 0 then throw ValueError "Use remove to delete a field" end
+        point handle = checked(self.handle)
+        int first = 1
+        for value in values
+            requireText(value)
+            if int(_push(handle, value, c_int(first))) != 1 then throw RuntimeError "Cannot copy tag value" end
+            first = 0
+        end
+        if int(_apply(handle, key, c_int(0))) != 1 then throw RuntimeError "Cannot update field" end
+    end
+
+    func set(string key, string value)
+        self.setValues(key, [value])
+    end
+
+    func remove(string key) as bool
+        requireKey(key)
+        int result = int(_apply(checked(self.handle), key, c_int(1)))
+        if result < 0 then throw RuntimeError "Cannot delete field" end
+        return result == 1
+    end
+
+    func pictureCount() as int
+        return int(_info(checked(self.handle), c_int(4)))
+    end
+
+    func picture(int index = 0) as Picture
+        if index < 0 or index >= self.pictureCount() then throw ValueError "Invalid picture index" end
+        if int(_picture(self.handle, c_int(index))) != 1 then throw RuntimeError "Cannot read picture" end
+        return Picture(_data(self.handle), _item(self.handle, c_int(0)), _item(self.handle, c_int(1)), _item(self.handle, c_int(2)))
+    end
+
+    func addPicture(bytes data, string mimeType, string description = "", string kind = "Front Cover")
+        requireText(mimeType)
+        requireText(kind)
+        if data.length == 0 or data.length > 4294967295 or string.contains(description, "\0")
+            throw ValueError "Invalid picture"
+        end
+        if int(_append(checked(self.handle), data, mimeType, description, kind)) != 1 then throw RuntimeError "Cannot add picture" end
+    end
+
+    func removePicture(int index = 0)
+        if index < 0 or index >= self.pictureCount() then throw ValueError "Invalid picture index" end
+        if int(_erase(self.handle, c_int(index))) != 1 then throw RuntimeError "Cannot remove picture" end
+    end
+
+    func saveAs(string target)
+        point handle = checked(self.handle)
+        requireText(target)
+        string destination = path.abs(target)
+        string suffix = path.ext(destination)
+        if suffix == "" or string.lower(suffix) != string.lower(path.ext(self.filename))
+            throw ValueError "Keep the original audio extension"
+        end
+        auto temp = file.temp(path.dir(destination), "tag-", suffix)
+        string staging = temp.tempPath
+        bool published = false
+        try
+            if not temp.keep() or not temp.close() then throw RuntimeError "Cannot stage audio file" end
+            if int(_stage(handle, staging)) != 1 then throw RuntimeError _error(handle) end
+            if not file.replace(staging, destination) then throw RuntimeError "Cannot publish audio file" end
+            published = true
+            self.close()
+        finally
+            if not published and file.exists(staging) then file.delete(staging) end
+        end
+    end
+
+    func save()
+        self.saveAs(self.filename)
+    end
+end
+
+export func frameName(string id) as string
+    if id == "TIT2" then return "Title" end
+    if id == "TPE1" then return "Artist" end
+    if id == "TALB" then return "Album" end
+    if id == "TRCK" then return "Track Number" end
+    if id == "TYER" then return "Year" end
+    if id == "TDRC" then return "Recording Date" end
+    if id == "TCON" then return "Genre" end
+    if id == "COMM" then return "Comment" end
+    if id == "TPOS" then return "Disc Number" end
+    if id == "TCOM" then return "Composer" end
+    if id == "TPE2" then return "Album Artist" end
+    if id == "TBPM" then return "BPM" end
+    if id == "TKEY" then return "Initial Key" end
+    if id == "TLEN" then return "Length" end
+    if id == "TSRC" then return "ISRC" end
+    if id == "TCOP" then return "Copyright" end
+    if id == "TPUB" then return "Publisher" end
+    if id == "TENC" then return "Encoded By" end
+    if id == "APIC" then return "Attached Picture" end
+    if id == "USLT" then return "Lyrics" end
+    return "Unknown"
+end
+
+export func genreName(int id) as string
+    if id == 0 then return "Blues" end
+    if id == 1 then return "Classic Rock" end
+    if id == 2 then return "Country" end
+    if id == 3 then return "Dance" end
+    if id == 4 then return "Disco" end
+    if id == 5 then return "Funk" end
+    if id == 6 then return "Grunge" end
+    if id == 7 then return "Hip-Hop" end
+    if id == 8 then return "Jazz" end
+    if id == 9 then return "Metal" end
+    if id == 10 then return "New Age" end
+    if id == 11 then return "Oldies" end
+    if id == 12 then return "Other" end
+    if id == 13 then return "Pop" end
+    if id == 14 then return "R&B" end
+    if id == 15 then return "Rap" end
+    if id == 16 then return "Reggae" end
+    if id == 17 then return "Rock" end
+    if id == 18 then return "Techno" end
+    if id == 19 then return "Industrial" end
+    if id == 20 then return "Alternative" end
+    if id == 21 then return "Ska" end
+    if id == 22 then return "Death Metal" end
+    if id == 23 then return "Pranks" end
+    if id == 24 then return "Soundtrack" end
+    if id == 25 then return "Euro-Techno" end
+    if id == 26 then return "Ambient" end
+    if id == 27 then return "Trip-Hop" end
+    if id == 28 then return "Vocal" end
+    if id == 29 then return "Jazz+Funk" end
+    if id == 30 then return "Fusion" end
+    if id == 31 then return "Trance" end
+    if id == 32 then return "Classical" end
+    if id == 33 then return "Instrumental" end
+    if id == 34 then return "Acid" end
+    if id == 35 then return "House" end
+    if id == 36 then return "Game" end
+    if id == 37 then return "Sound Clip" end
+    if id == 38 then return "Gospel" end
+    if id == 39 then return "Noise" end
+    return "Unknown"
+end
+
+export func formatName(string ext) as string
+    if ext == "mp3" then return "MPEG Audio" end
+    if ext == "flac" then return "FLAC" end
+    if ext == "ogg" then return "Ogg Vorbis" end
+    if ext == "opus" then return "Ogg Opus" end
+    if ext == "m4a" then return "MP4" end
+    if ext == "aac" then return "AAC" end
+    if ext == "wav" then return "RIFF WAVE" end
+    if ext == "wma" then return "ASF/WMA" end
+    if ext == "aiff" then return "AIFF" end
+    if ext == "ape" then return "Monkey's Audio" end
+    if ext == "wv" then return "WavPack" end
+    if ext == "mpc" then return "Musepack" end
+    if ext == "aif" then return "AIFF" end
+    return "Unknown"
+end
+
+export func validIsrc(string isrc) as int
+    if string.byteLen(isrc) != 12 then return 0 end
+    for i in range(12)
+        string ch = string.slice(isrc, i, 1)
+        bool letter = string.contains("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", ch)
+        bool digit = string.contains("0123456789", ch)
+        if (i < 2 and not letter) or (i >= 5 and not digit) or (not letter and not digit) then return 0 end
+    end
+    return 1
+end

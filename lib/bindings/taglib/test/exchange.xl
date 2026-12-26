@@ -1,0 +1,60 @@
+import taglib
+
+func edit(string ext, string prefix, bytes cover)
+    string source = "reference." + ext
+    string target = prefix + "-成品." + ext
+    auto input = taglib.File(source)
+    assert input.rate() == 48000 and input.channels() == 2
+    assert input.durationMs() >= 980 and input.durationMs() <= 1050 and input.bitrateKbps() > 0
+    assert input.keys().length >= 4 and input.get("Title") == "原题"
+    assert input.get("ARTIST") == "Artist" and input.get("album") == "专辑"
+    assert input.get("no-such-key") == "" and input.values("no-such-key").length == 0
+    assert not input.remove("no-such-key")
+    assert input.get("Genre") == "Jazz" and input.remove("genre")
+    assert not input.remove("Genre")
+    input.set("title", "新标题")
+    input.set("tracknumber", "7")
+    if ext == "flac" then input.setValues("Artist", ["甲", "乙"]) end
+    if ext == "flac" or ext == "mp3"
+        input.addPicture(cover, "image/png", "正面")
+        assert input.pictureCount() == 1 and input.picture().data == cover
+    end
+    input.saveAs(target)
+    try
+        input.keys()
+        assert false
+    catch RuntimeError
+    end
+    auto result = taglib.File(target)
+    assert result.get("TITLE") == "新标题" and result.get("genre") == ""
+    assert result.get("album") == "专辑" and result.get("tracknumber") == "7"
+    if ext == "flac"
+        auto artists = result.values("artist")
+        assert artists.length == 2 and artists[0] == "甲" and artists[1] == "乙"
+    end
+    if ext == "flac" or ext == "mp3"
+        assert result.pictureCount() == 1
+        auto picture = result.picture()
+        result.removePicture()
+        assert result.pictureCount() == 0
+        result.saveAs(prefix + "-plain." + ext)
+        assert picture.kind == "Front Cover" and picture.description == "正面"
+        assert picture.data == cover and picture.mimeType == "image/png"
+    end
+    result.close()
+    auto inplace = taglib.File(target)
+    inplace.set("title", "最终标题")
+    inplace.save()
+    auto untouched = taglib.File(source)
+    assert untouched.get("title") == "原题" and untouched.pictureCount() == 0
+end
+
+func main(...) as int
+    if arg.length != 2 then throw ValueError "Specify the verifier output prefix" end
+    bytes cover = file.readBytes("cover.png")
+    array<string> formats = ["mp3", "flac", "ogg", "opus", "m4a"]
+    for ext in formats
+        edit(ext, string(arg[1]), cover)
+    end
+    return 0
+end

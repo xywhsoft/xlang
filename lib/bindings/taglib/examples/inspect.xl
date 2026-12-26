@@ -1,0 +1,12 @@
+import taglib
+
+func main(...) as int
+    if arg.length != 2 then throw ValueError "Specify an audio filename" end
+    auto audio = taglib.File(string(arg[1]))
+    println(audio.get("TITLE"))
+    println(audio.get("ARTIST"))
+    println(audio.rate())
+    println(audio.channels())
+    audio.close()
+    return 0
+end

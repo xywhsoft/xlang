@@ -39,6 +39,7 @@ EXPECTED = {
     "tokenizers": {"examples/encode.xl": "2 [CLS]\n5 hello\n8 read\n9 ##ing\n7 !\n3 [SEP]\nhello reading!\n"},
     "opus": {"examples/roundtrip.xl": "60\n320\n640\n"},
     "libsndfile": {"examples/blocks.xl": "WAV PCM_16\n16000\n4\n0.50 -0.50\n"},
+    "taglib": {"examples/inspect.xl": "原题\nArtist\n48000\n2\n"},
 }
 EXPORTS = {
     "libsvm": ("xl_svm_", "create add close train predict support_count export"),

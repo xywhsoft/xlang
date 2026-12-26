@@ -1,0 +1,111 @@
+{
+  "name": "taglib",
+  "platform": "win_x64",
+  "upstreamVersion": "2.3.2",
+  "upstreamSha256": "3ca2d8afaa7f1cf7f6ed10e511ebc368bfacd6dcaa3dbfa690b89e502e8963dc",
+  "staticLibrarySha256": "748ca14068a611d178c504e9eb0a3456e12b157e50db2fd69c7962415e7b9db8",
+  "zlib": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "cxx": "g++ (GCC) 15.2.0",
+  "cmake": "cmake version 3.31.6",
+  "ffmpeg": "ffmpeg version 7.1-essentials_build-www.gyan.dev Copyright (c) 2000-2024 the FFmpeg developers",
+  "ffmpegSha256": "2ce797a0f88d7f067180338fb227f7b1928ea727bd9a4d7a1d022f7c52af71a3",
+  "mutagen": "mutagen-1.47.0-py3-none-any.whl",
+  "mutagenSha256": "edd96f50c5907a9539d8e5bba7245f62c9f520aef333d13392a79a4f70aca719",
+  "tests": [
+    {
+      "source": "extlib_taglib.xl",
+      "sha256": "8e0eee426daa48f0554ef675fe75fe849786db0d9768538f5efa4636b4323e55"
+    },
+    {
+      "source": "inspect.xl",
+      "sha256": "5c18fa35b6d38d213e44f3c1c32fbd35a0cf80a540535c7ba517657643c0d704"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "d97be38070bc91c0468d016fe013e0d169990ac477a9e46488733d8573397d56"
+    },
+    {
+      "source": "exchange.xl",
+      "sha256": "646170e0d2bc4936a939f261c3e2ff740934e3817bfda5150c9efa5a75647ea5"
+    },
+    {
+      "source": "01_label_common_id3_fields.xl",
+      "sha256": "10fed0d234dafb4426ffa879b22a46f3c74675f0b199bbf04b57230032eacabd"
+    },
+    {
+      "source": "02_check_isrc_text_shape.xl",
+      "sha256": "a712f5db44e6370e082ffa03fc4494c259b5ecb16d42c1ae062b55e6e474e87f"
+    }
+  ],
+  "sources": {
+    "examples/inspect.xl": "5c18fa35b6d38d213e44f3c1c32fbd35a0cf80a540535c7ba517657643c0d704",
+    "include/xl_taglib.h": "2bf6339cd691a0b73f6b4565ef2cd4cfc09791e71a71d71c75a0b90b2e38cfce",
+    "native/binding.cc": "7debad46bf7419b2ff675e7bd17c3ebb819e5db0a1321d3c4de0927adb2493c2",
+    "README.md": "e29096c1f6c3284804360191d3fe4519356c4fc0e742680608b8ed92e04f4863",
+    "src/taglib.xl": "8574eaf4954d71fe3c633b18216aff1f8a7da26e97dd7a994c242d3c9a3e3f79",
+    "test/errors.xl": "d97be38070bc91c0468d016fe013e0d169990ac477a9e46488733d8573397d56",
+    "test/exchange.xl": "646170e0d2bc4936a939f261c3e2ff740934e3817bfda5150c9efa5a75647ea5"
+  },
+  "reference": {
+    "mp3": {
+      "sourceSha256": "fb257de8bd8e0ac6634bf427d793a08dce97c4b28dc8bd892520779289f2a268",
+      "decodedPcmSha256": "3a228f8c3b8d0bae81479bdd153a03b12d16f035450f39c478de10fb0661b804",
+      "identicalPcmOutputs": 4,
+      "checkedPictures": true
+    },
+    "flac": {
+      "sourceSha256": "fda4655b1b23d05e5b0f4b5090539dbf9840be0e4bbfeeb40d6edf25782f6514",
+      "decodedPcmSha256": "d2dd81641ed189cd31df15248615bc88d1008e15d82974fc97258829da734c62",
+      "identicalPcmOutputs": 4,
+      "checkedPictures": true
+    },
+    "ogg": {
+      "sourceSha256": "fab6b7ee2a040d6be4d8ef7bd37ee4521240e161b59572f90f918ca6489b2178",
+      "decodedPcmSha256": "e9e0911be8fb18a5354ab4ce4a2fd36ae1a76be0e60247954bae6306f8949dd2",
+      "identicalPcmOutputs": 2,
+      "checkedPictures": false
+    },
+    "opus": {
+      "sourceSha256": "07638bcc844e7c9c1a8ca05f5615cffb3f0ef2aebe5f4f69729253239363d558",
+      "decodedPcmSha256": "ed91c2a581ffb03834a73475213b9150df851d7389abe891ce60b992b66ca338",
+      "identicalPcmOutputs": 2,
+      "checkedPictures": false
+    },
+    "m4a": {
+      "sourceSha256": "1c5827e6dc17eab471067a5a40bc99ddeb89079c702e846827fd14de3bfc70a1",
+      "decodedPcmSha256": "05235b01a44f8475204d739f168d3a3aff43c5165ea364cd3791c18bbb240847",
+      "identicalPcmOutputs": 2,
+      "checkedPictures": false
+    }
+  },
+  "installed": false,
+  "native": {
+    "xlang_taglib.dll": "af76786b600227bb18c7d9b5339c6be17310b0146c2de557c20bb43a8dde1405"
+  },
+  "archive": "D:/xlang-dev-materials/core-extlibs/taglib-win_x64-zu8b4k7g/taglib-win_x64.zip",
+  "archiveSha256": "2f22178382176c3757f178e8a4edd51cb5f35e050a032354b55eca9c46fc51a1",
+  "builders": {
+    "build_taglib.py": "3e95050aeb67a645190bede841c7ea5e49f4f58baa701bc739e1272b5eeaff08",
+    "check_taglib_extlib.py": "a9a67080fb858644281c5aa34cb8b1660edb8f484bccdcc56172403111073ddf",
+    "check_libsndfile_extlib.py": "11737685bb8cbd241a5247a93d9f50dcc00b6bbb056b566a0e56091043e0b265",
+    "check_ml_extlibs.py": "5a115f2d8240206c5f758f2130647769bdcd78c5e3a7c010a05d2ebb8d00fa64"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "Mutagen input and output tags, MP3 and FLAC pictures",
+    "FFmpeg decoded PCM identity",
+    "invalid input, source changes and failed save recovery",
+    "byte-identical package rebuild using the same static SDK"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/taglib-win_x64-repeat-uwb08gf4/taglib-win_x64.zip",
+    "archiveSha256": "2f22178382176c3757f178e8a4edd51cb5f35e050a032354b55eca9c46fc51a1"
+  }
+}

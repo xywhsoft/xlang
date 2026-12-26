@@ -1,0 +1,102 @@
+import taglib
+
+assert taglib.validIsrc("abC012345678") == 1
+assert taglib.validIsrc("A1C012345678") == 0
+assert taglib.validIsrc("US?012345678") == 0
+assert taglib.validIsrc("USABC24X1234") == 0
+assert taglib.validIsrc("中国123456") == 0
+assert taglib.formatName("aif") == "AIFF" and taglib.genreName(40) == "Unknown"
+
+string work = dir.temp(prefix = "tag-test-")
+try
+    string name = path.join(work, "音轨.mp3")
+    try
+        taglib.File(name)
+        assert false
+    catch RuntimeError
+    end
+    assert file.writeText(name, "invalid")
+    try
+        taglib.File(name)
+        assert false
+    catch RuntimeError
+    end
+    try
+        taglib.File(name + "\0extra")
+        assert false
+    catch ValueError
+    end
+    bytes original = file.readBytes("reference.mp3")
+    assert file.writeBytes(name, original)
+    auto audio = taglib.File(name)
+    try
+        audio.set("a=b", "value")
+        assert false
+    catch ValueError
+    end
+    try
+        audio.setValues("title", ["ok", "bad\0value"])
+        assert false
+    catch ValueError
+    end
+    assert audio.get("title") == "原题"
+    try
+        audio.setValues("title", [])
+        assert false
+    catch ValueError
+    end
+    try
+        audio.picture(4294967296)
+        assert false
+    catch ValueError
+    end
+    try
+        audio.removePicture(-1)
+        assert false
+    catch ValueError
+    end
+    try
+        audio.addPicture(b"", "image/png")
+        assert false
+    catch ValueError
+    end
+    try
+        audio.saveAs(name + ".wav")
+        assert false
+    catch ValueError
+    end
+    audio.set("title", "取消")
+    audio.close()
+    audio.close()
+    assert file.readBytes(name) == original
+    try
+        audio.save()
+        assert false
+    catch RuntimeError
+    end
+    auto incompatible = taglib.File("reference.m4a")
+    incompatible.set("tracknumber", "not-a-number")
+    string target = path.join(work, "keep.m4a")
+    assert file.writeText(target, "keep")
+    try
+        incompatible.saveAs(target)
+        assert false
+    catch RuntimeError
+    end
+    assert file.readText(target) == "keep"
+    incompatible.set("tracknumber", "4")
+    incompatible.saveAs(target)
+    assert taglib.File(target).get("tracknumber") == "4"
+    auto stale = taglib.File(name)
+    stale.set("title", "stale")
+    assert file.writeText(name, "changed")
+    try
+        stale.save()
+        assert false
+    catch RuntimeError
+    end
+    assert file.readText(name) == "changed"
+    assert dir.list(work).length == 2
+finally
+    assert dir.delete(work)
+end
