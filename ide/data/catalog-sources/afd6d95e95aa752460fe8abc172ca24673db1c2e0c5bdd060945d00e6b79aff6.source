@@ -7,6 +7,7 @@
     "artifact": {
         "kind": "source",
         "cSources": ["consistent_hash_native.c"],
+        "nativeLeafDestructors": ["ConsistentHash.xchash_destroy"],
         "xlSources": ["src/consistent_hash.xl"],
         "xrtModules": ["XRT_MODULE_HASH64", "XRT_MODULE_MUTEX", "XRT_MODULE_STRING", "XRT_MODULE_UNICODE"]
     },

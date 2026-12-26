@@ -1,24 +1,24 @@
 {
     "format": "xlang-package-1",
-    "name": "cuckoo",
+    "name": "hyperloglog",
     "version": "1.0.0",
     "abiVersion": "1",
     "kind": "demo6-extlib",
     "artifact": {
         "kind": "source",
         "cSources": [
-            "cuckoo_native.c"
+            "hyperloglog_native.c"
         ],
+        "nativeLeafDestructors": ["HyperLogLog.xhll_destroy"],
         "xlSources": [
-            "src/cuckoo.xl"
+            "src/hyperloglog.xl"
         ],
-        "includeDirs": ["include"],
         "xrtModules": ["XRT_MODULE_HASH64"]
     },
     "links": [],
     "loadlibs": [],
     "dependencies": [],
-    "coverage": { "mode": "suite", "tests": ["test/high_load.xl", "test/allocations.xl", "test/global_lifetime.xl"] },
+    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/named_type.xl", "test/allocations.xl", "test/zero_allocations.xl", "examples/shard_union.xl"] },
     "native": {
         "singleton": false,
         "loadName": "",

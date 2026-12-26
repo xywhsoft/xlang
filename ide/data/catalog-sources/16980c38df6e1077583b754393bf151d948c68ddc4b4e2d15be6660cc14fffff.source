@@ -1,18 +1,19 @@
 {
     "format": "xlang-package-1",
-    "name": "sharedmem",
+    "name": "tabulate",
     "version": "1.0.0",
     "abiVersion": "1",
     "kind": "demo6-extlib",
     "artifact": {
         "kind": "source",
-        "cSources": ["sharedmem_native.c"],
-        "xlSources": ["src/sharedmem.xl"],
+        "cSources": ["tabulate_native.c", "tabulate_render.c"],
+        "nativeLeafDestructors": ["Table.xtab_destroy"],
+        "xlSources": ["src/tabulate.xl"],
         "xrtModules": ["XRT_MODULE_BUFFER", "XRT_MODULE_UNICODE"]
     },
     "links": [],
     "loadlibs": [],
     "dependencies": [],
-    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/allocations.xl", "examples/snapshots.xl"] },
+    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/allocations.xl", "test/render_budget.xl", "test/return_budget.xl"] },
     "native": { "singleton": false, "loadName": "", "version": "" }
 }

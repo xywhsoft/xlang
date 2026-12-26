@@ -8,6 +8,7 @@
         "kind": "source",
         "cSources": ["progress_native.c"],
         "includeDirs": ["include"],
+        "nativeLeafDestructors": ["ProgressBar.xprog_destroy"],
         "xlSources": ["src/progress.xl"],
         "xrtModules": ["XRT_MODULE_UNICODE"]
     },

@@ -43,6 +43,7 @@
                          "XRT_MODULE_VALUE",
                          "XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE"
                      ],
+                     "nativeLeafDestructors": ["LzmaCompressor.xlzma_compressor_destroy", "LzmaDecompressor.xlzma_decompressor_destroy"],
                      "xlSources":  [
                                        "src/lzma.xl"
                                    ]

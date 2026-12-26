@@ -13,6 +13,7 @@
                                   ],
                      "includeDirs": ["include"],
                      "xrtModules": ["XRT_MODULE_IO_BUFFER", "XRT_MODULE_IO_FILE", "XRT_MODULE_VALUE"],
+                     "nativeLeafDestructors": ["Xxhash64Hasher.xxxhash_hasher_destroy"],
                      "xlSources":  [
                                        "src/xxhash.xl"
                                    ]

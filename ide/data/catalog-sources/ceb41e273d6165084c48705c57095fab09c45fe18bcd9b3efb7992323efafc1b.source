@@ -8,6 +8,7 @@
         "kind": "source",
         "includeDirs": ["include"],
         "cSources": ["roaring_native.c"],
+        "nativeLeafDestructors": ["RoaringBitmap.xroaring_destroy"],
         "xlSources": ["src/roaring.xl"],
         "xrtModules": ["XRT_MODULE_VALUE_CONTAINER"]
     },

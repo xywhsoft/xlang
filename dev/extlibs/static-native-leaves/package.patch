@@ -1,0 +1,240 @@
+--- a/extlibs/blake2/xlang.package.json
++++ b/extlibs/blake2/xlang.package.json
+@@ -20,4 +20,5 @@
+                          "XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE"
+                      ],
++                     "nativeLeafDestructors": ["Blake2bHasher.xblake2b_hasher_destroy", "Blake2bKeyedHasher.xblake2b_hasher_destroy", "Blake2sHasher.xblake2s_hasher_destroy", "Blake2sKeyedHasher.xblake2s_hasher_destroy"],
+                      "xlSources":  [
+                                        "src/blake2.xl"
+--- a/extlibs/blake3/xlang.package.json
++++ b/extlibs/blake3/xlang.package.json
+@@ -14,4 +14,5 @@
+                      "includeDirs": ["include"],
+                      "xrtModules": ["XRT_MODULE_IO_BUFFER", "XRT_MODULE_IO_FILE", "XRT_MODULE_CODEC_HEX", "XRT_MODULE_TEMP_MEMORY", "XRT_MODULE_VALUE"],
++                     "nativeLeafDestructors": ["Blake3Hasher.xblake3_hasher_destroy", "Blake3KeyedHasher.xblake3_hasher_destroy"],
+                      "xlSources":  [
+                                        "src/blake3.xl"
+--- a/extlibs/brotli/xlang.package.json
++++ b/extlibs/brotli/xlang.package.json
+@@ -43,4 +43,5 @@
+                                       "third_party/enc/utf8_util.c"
+                                   ],
++                     "nativeLeafDestructors": ["BrotliCompressor.xbrotli_compressor_destroy", "BrotliDecompressor.xbrotli_decompressor_destroy"],
+                      "xlSources":  [
+                                        "src/brotli.xl"
+--- a/extlibs/bz2/xlang.package.json
++++ b/extlibs/bz2/xlang.package.json
+@@ -12,4 +12,5 @@
+             "bz2_native.c"
+         ],
++        "nativeLeafDestructors": ["Bz2Compressor.xbz2_compressor_destroy", "Bz2Decompressor.xbz2_decompressor_destroy"],
+         "xlSources": [
+             "src/bz2.xl"
+--- a/extlibs/consistent_hash/xlang.package.json
++++ b/extlibs/consistent_hash/xlang.package.json
+@@ -8,4 +8,5 @@
+         "kind": "source",
+         "cSources": ["consistent_hash_native.c"],
++        "nativeLeafDestructors": ["ConsistentHash.xchash_destroy"],
+         "xlSources": ["src/consistent_hash.xl"],
+         "xrtModules": ["XRT_MODULE_HASH64", "XRT_MODULE_MUTEX", "XRT_MODULE_STRING", "XRT_MODULE_UNICODE"]
+--- a/extlibs/crc32/xlang.package.json
++++ b/extlibs/crc32/xlang.package.json
+@@ -13,4 +13,5 @@
+                      "includeDirs": ["include"],
+                      "xrtModules": ["XRT_MODULE_IO_BUFFER", "XRT_MODULE_IO_FILE", "XRT_MODULE_TEMP_MEMORY", "XRT_MODULE_ONCE"],
++                     "nativeLeafDestructors": ["Crc32Hasher.xcrc32_hasher_destroy"],
+                      "xlSources":  [
+                                        "src/crc32.xl"
+--- a/extlibs/cuckoo/xlang.package.json
++++ b/extlibs/cuckoo/xlang.package.json
+@@ -10,4 +10,5 @@
+             "cuckoo_native.c"
+         ],
++        "nativeLeafDestructors": ["CuckooFilter.xcuckoo_destroy"],
+         "xlSources": [
+             "src/cuckoo.xl"
+--- a/extlibs/daemon/xlang.package.json
++++ b/extlibs/daemon/xlang.package.json
+@@ -9,4 +9,5 @@
+         "cSources": ["daemon_native.c"],
+         "includeDirs": ["include"],
++        "nativeLeafDestructors": ["Daemon.xdaemon_destroy"],
+         "xlSources": ["src/daemon.xl"],
+         "xrtModules": ["XRT_MODULE_ATOMIC", "XRT_MODULE_FILE_LOCK", "XRT_MODULE_PATH", "XRT_MODULE_STRING_FORMAT", "XRT_MODULE_UNICODE"]
+--- a/extlibs/dotenv/xlang.package.json
++++ b/extlibs/dotenv/xlang.package.json
+@@ -8,4 +8,5 @@
+         "kind": "source",
+         "cSources": ["xrt_dotenv.c", "dotenv_native.c"],
++        "nativeLeafDestructors": ["Config.xdotenv_destroy"],
+         "xlSources": ["src/dotenv.xl"],
+         "xrtModules": [
+--- a/extlibs/gzip/xlang.package.json
++++ b/extlibs/gzip/xlang.package.json
+@@ -11,4 +11,5 @@
+             "gzip_native.c"
+         ],
++        "nativeLeafDestructors": ["GzipCompressor.xgzip_compressor_destroy", "GzipDecompressor.xgzip_decompressor_destroy"],
+         "xlSources": [
+             "src/gzip.xl"
+--- a/extlibs/hyperloglog/xlang.package.json
++++ b/extlibs/hyperloglog/xlang.package.json
+@@ -10,4 +10,5 @@
+             "hyperloglog_native.c"
+         ],
++        "nativeLeafDestructors": ["HyperLogLog.xhll_destroy"],
+         "xlSources": [
+             "src/hyperloglog.xl"
+--- a/extlibs/lru/xlang.package.json
++++ b/extlibs/lru/xlang.package.json
+@@ -8,4 +8,5 @@
+         "kind": "source",
+         "cSources": ["lru_native.c"],
++        "nativeLeafDestructors": ["LruCache.xlru_destroy"],
+         "xlSources": ["src/lru.xl"],
+         "xrtModules": ["XRT_MODULE_MAP", "XRT_MODULE_MUTEX", "XRT_MODULE_STRING"]
+--- a/extlibs/lz4/xlang.package.json
++++ b/extlibs/lz4/xlang.package.json
+@@ -16,4 +16,5 @@
+       "third_party/lz4hc.c"
+     ],
++    "nativeLeafDestructors": ["Lz4Compressor.xlz4_compressor_destroy", "Lz4Decompressor.xlz4_decompressor_destroy"],
+     "xlSources": [
+       "src/lz4.xl"
+--- a/extlibs/lzma/xlang.package.json
++++ b/extlibs/lzma/xlang.package.json
+@@ -44,4 +44,5 @@
+                          "XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE"
+                      ],
++                     "nativeLeafDestructors": ["LzmaCompressor.xlzma_compressor_destroy", "LzmaDecompressor.xlzma_decompressor_destroy"],
+                      "xlSources":  [
+                                        "src/lzma.xl"
+--- a/extlibs/md5/xlang.package.json
++++ b/extlibs/md5/xlang.package.json
+@@ -11,4 +11,5 @@
+                                       "md5_native.c"
+                                   ],
++                     "nativeLeafDestructors": ["Md5Hasher.xmd5_hasher_destroy"],
+                      "xlSources":  [
+                                        "src/md5.xl"
+--- a/extlibs/miniz/xlang.package.json
++++ b/extlibs/miniz/xlang.package.json
+@@ -11,4 +11,5 @@
+                                       "miniz_native.c"
+                                   ],
++                     "nativeLeafDestructors": ["MinizCompressor.xminiz_compressor_destroy", "MinizDecompressor.xminiz_decompressor_destroy"],
+                      "xlSources":  [
+                                        "src/miniz.xl"
+--- a/extlibs/progress/xlang.package.json
++++ b/extlibs/progress/xlang.package.json
+@@ -9,4 +9,5 @@
+         "cSources": ["progress_native.c"],
+         "includeDirs": ["include"],
++        "nativeLeafDestructors": ["ProgressBar.xprog_destroy"],
+         "xlSources": ["src/progress.xl"],
+         "xrtModules": ["XRT_MODULE_UNICODE"]
+--- a/extlibs/roaring/xlang.package.json
++++ b/extlibs/roaring/xlang.package.json
+@@ -9,4 +9,5 @@
+         "includeDirs": ["include"],
+         "cSources": ["roaring_native.c"],
++        "nativeLeafDestructors": ["RoaringBitmap.xroaring_destroy"],
+         "xlSources": ["src/roaring.xl"],
+         "xrtModules": ["XRT_MODULE_VALUE_CONTAINER"]
+--- a/extlibs/rtree/xlang.package.json
++++ b/extlibs/rtree/xlang.package.json
+@@ -10,4 +10,5 @@
+         "xrtModules": ["XRT_MODULE_MATH", "XRT_MODULE_VALUE_CONTAINER"],
+         "includeDirs": ["include"],
++        "nativeLeafDestructors": ["RTree.xrtree_destroy"],
+         "xlSources": ["src/rtree.xl"]
+     },
+--- a/extlibs/sha3/xlang.package.json
++++ b/extlibs/sha3/xlang.package.json
+@@ -18,4 +18,5 @@
+                          "XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE"
+                      ],
++                     "nativeLeafDestructors": ["Sha3Hasher.xsha3_hasher_destroy", "ShakeHasher.xsha3_hasher_destroy"],
+                      "xlSources":  [
+                                        "src/sha3.xl"
+--- a/extlibs/sharedmem/xlang.package.json
++++ b/extlibs/sharedmem/xlang.package.json
+@@ -8,4 +8,5 @@
+         "kind": "source",
+         "cSources": ["sharedmem_native.c"],
++        "nativeLeafDestructors": ["SharedMemory.xshm_close"],
+         "xlSources": ["src/sharedmem.xl"],
+         "xrtModules": ["XRT_MODULE_BUFFER", "XRT_MODULE_UNICODE"]
+--- a/extlibs/siphash128/xlang.package.json
++++ b/extlibs/siphash128/xlang.package.json
+@@ -11,4 +11,5 @@
+                                       "siphash128_native.c"
+                                   ],
++                     "nativeLeafDestructors": ["SipHasher128.xsiphash128_hasher_destroy"],
+                      "xlSources":  [
+                                        "src/siphash128.xl"
+--- a/extlibs/skiplist/xlang.package.json
++++ b/extlibs/skiplist/xlang.package.json
+@@ -10,4 +10,5 @@
+         "xrtModules": ["XRT_MODULE_VALUE_CONTAINER", "XRT_MODULE_RANDOM_SECURE", "XRT_MODULE_RANDOM"],
+         "includeDirs": ["include"],
++        "nativeLeafDestructors": ["SkipList.xskiplist_destroy"],
+         "xlSources": ["src/skiplist.xl"]
+     },
+--- a/extlibs/snappy/xlang.package.json
++++ b/extlibs/snappy/xlang.package.json
+@@ -12,4 +12,5 @@
+                                       "third_party/xrt_snappy.c"
+                                   ],
++                     "nativeLeafDestructors": ["SnappyCompressor.xsnappy_compressor_destroy", "SnappyDecompressor.xsnappy_decompressor_destroy"],
+                      "xlSources":  [
+                                        "src/snappy.xl"
+--- a/extlibs/tabulate/xlang.package.json
++++ b/extlibs/tabulate/xlang.package.json
+@@ -8,4 +8,5 @@
+         "kind": "source",
+         "cSources": ["tabulate_native.c", "tabulate_render.c"],
++        "nativeLeafDestructors": ["Table.xtab_destroy"],
+         "xlSources": ["src/tabulate.xl"],
+         "xrtModules": ["XRT_MODULE_BUFFER", "XRT_MODULE_UNICODE"]
+--- a/extlibs/trie/xlang.package.json
++++ b/extlibs/trie/xlang.package.json
+@@ -10,4 +10,5 @@
+         "xrtModules": [],
+         "includeDirs": ["include"],
++        "nativeLeafDestructors": ["Trie.xtrie_destroy"],
+         "xlSources": ["src/trie.xl"]
+     },
+--- a/extlibs/watch/xlang.package.json
++++ b/extlibs/watch/xlang.package.json
+@@ -8,4 +8,5 @@
+         "kind": "source",
+         "cSources": ["watch_native.c"],
++        "nativeLeafDestructors": ["Watcher.xwatch_destroy"],
+         "xlSources": ["src/watch.xl"],
+         "xrtModules": ["XRT_MODULE_DIR", "XRT_MODULE_PATH", "XRT_MODULE_HASH64"]
+--- a/extlibs/xxhash/xlang.package.json
++++ b/extlibs/xxhash/xlang.package.json
+@@ -14,4 +14,5 @@
+                      "includeDirs": ["include"],
+                      "xrtModules": ["XRT_MODULE_IO_BUFFER", "XRT_MODULE_IO_FILE", "XRT_MODULE_VALUE"],
++                     "nativeLeafDestructors": ["Xxhash64Hasher.xxxhash_hasher_destroy"],
+                      "xlSources":  [
+                                        "src/xxhash.xl"
+--- a/extlibs/zip/xlang.package.json
++++ b/extlibs/zip/xlang.package.json
+@@ -13,4 +13,5 @@
+             "zip_native.c"
+         ],
++        "nativeLeafDestructors": ["ZipArchive.xzip_archive_destroy"],
+         "xlSources": [
+             "src/zip.xl"
+--- a/extlibs/zstd/xlang.package.json
++++ b/extlibs/zstd/xlang.package.json
+@@ -12,4 +12,5 @@
+                                       "third_party/zstd.c"
+                                   ],
++                     "nativeLeafDestructors": ["ZstdCompressor.xzstd_compressor_destroy", "ZstdDecompressor.xzstd_decompressor_destroy"],
+                      "xlSources":  [
+                                        "src/zstd.xl"

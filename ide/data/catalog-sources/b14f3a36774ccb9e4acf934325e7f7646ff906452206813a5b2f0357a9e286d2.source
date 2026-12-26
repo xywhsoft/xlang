@@ -9,6 +9,7 @@
         "cSources": ["trie_native.c"],
         "xrtModules": [],
         "includeDirs": ["include"],
+        "nativeLeafDestructors": ["Trie.xtrie_destroy"],
         "xlSources": ["src/trie.xl"]
     },
     "links": [],

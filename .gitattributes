@@ -352,3 +352,4 @@ release/examples/extlibs/md5_basic.expected.txt text eol=lf
 /dev/extlibs/tar/closed-rollback/package.patch -text -whitespace
 /dev/extlibs/rss/test-runtime/package.patch -text -whitespace
 /dev/extlibs/native-runtime-includes/package.patch -text -whitespace
+/dev/extlibs/static-native-leaves/package.patch -text -whitespace

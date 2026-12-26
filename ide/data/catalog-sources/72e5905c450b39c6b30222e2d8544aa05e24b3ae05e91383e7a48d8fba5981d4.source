@@ -19,6 +19,7 @@
                          "XRT_MODULE_VALUE",
                          "XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE"
                      ],
+                     "nativeLeafDestructors": ["Blake2bHasher.xblake2b_hasher_destroy", "Blake2bKeyedHasher.xblake2b_hasher_destroy", "Blake2sHasher.xblake2s_hasher_destroy", "Blake2sKeyedHasher.xblake2s_hasher_destroy"],
                      "xlSources":  [
                                        "src/blake2.xl"
                                    ]

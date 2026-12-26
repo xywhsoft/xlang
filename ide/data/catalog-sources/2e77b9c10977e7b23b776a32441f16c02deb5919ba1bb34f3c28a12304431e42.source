@@ -1,19 +1,21 @@
 {
     "format":  "xlang-package-1",
-    "name":  "crc32",
+    "name":  "blake3",
     "version":  "1.0.0",
     "abiVersion":  "1",
     "kind":  "demo6-extlib",
     "artifact":  {
                      "kind":  "source",
                      "cSources":  [
-                                      "xrt_crc32.c",
-                                      "crc32_native.c"
+                                      "blake3_portable.c",
+                                      "xrt_blake3.c",
+                                      "blake3_native.c"
                                   ],
                      "includeDirs": ["include"],
-                     "xrtModules": ["XRT_MODULE_IO_BUFFER", "XRT_MODULE_IO_FILE", "XRT_MODULE_TEMP_MEMORY", "XRT_MODULE_ONCE"],
+                     "xrtModules": ["XRT_MODULE_IO_BUFFER", "XRT_MODULE_IO_FILE", "XRT_MODULE_CODEC_HEX", "XRT_MODULE_TEMP_MEMORY", "XRT_MODULE_VALUE"],
+                     "nativeLeafDestructors": ["Blake3Hasher.xblake3_hasher_destroy", "Blake3KeyedHasher.xblake3_hasher_destroy"],
                      "xlSources":  [
-                                       "src/crc32.xl"
+                                       "src/blake3.xl"
                                    ]
                  },
     "links":  [
@@ -25,6 +27,7 @@
     "dependencies":  [
 
                      ],
+    "coverage": { "mode": "suite", "tests": ["test/vectors.xl"] },
     "native":  {
                    "singleton":  false,
                    "loadName":  "",

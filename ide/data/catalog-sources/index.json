@@ -1,6 +1,6 @@
 {
   "format": "xlang-catalog-sources-1",
-  "catalogSha256": "0dda7111372afa765310c4921dae724e97065ce22dee6413f82896635b82f197",
+  "catalogSha256": "b02cefc084f4c4fb9a78d68f48375e4699b168a671cd7c5b2aaba55a7898b05f",
   "entries": [
     {
       "path": "docs/HTTP标准库实施与验收.md",
@@ -164,7 +164,7 @@
     },
     {
       "path": "release/win_x64/extlibs/blake2/xlang.package.json",
-      "sha256": "8a62bd95607373e0e901fe53ce9fb885cba6cbbc271b91b9568356a97e9a7764",
+      "sha256": "72e5905c450b39c6b30222e2d8544aa05e24b3ae05e91383e7a48d8fba5981d4",
       "state": "available"
     },
     {
@@ -179,7 +179,7 @@
     },
     {
       "path": "release/win_x64/extlibs/blake3/xlang.package.json",
-      "sha256": "979e044dd29738aba928d1da510add99e18c492f474a7c272f0a571cd33c013f",
+      "sha256": "2e77b9c10977e7b23b776a32441f16c02deb5919ba1bb34f3c28a12304431e42",
       "state": "available"
     },
     {
@@ -209,7 +209,7 @@
     },
     {
       "path": "release/win_x64/extlibs/brotli/xlang.package.json",
-      "sha256": "98674353526de45d710d0696c4fabbe41907951aba7d91a82b497bdc1dc49ca5",
+      "sha256": "12149d3e7618aee0dc0f5e66e5ffaee7f3a59f33a1aba2d13077e54948d44f69",
       "state": "available"
     },
     {
@@ -239,7 +239,7 @@
     },
     {
       "path": "release/win_x64/extlibs/bz2/xlang.package.json",
-      "sha256": "d80d6a0e6d2d0f4eac816834d9fab38db9ec47871c76261e745179e95a8d3e12",
+      "sha256": "a762d65ba57143362905cfcde2c42be4cab494ac11b4021762e263fee8ad032c",
       "state": "available"
     },
     {
@@ -399,7 +399,7 @@
     },
     {
       "path": "release/win_x64/extlibs/consistent_hash/xlang.package.json",
-      "sha256": "a99598bd12bb7320edf7d15c3aa79dbad9950673463bc88371d108c3fa493b8e",
+      "sha256": "afd6d95e95aa752460fe8abc172ca24673db1c2e0c5bdd060945d00e6b79aff6",
       "state": "available"
     },
     {
@@ -414,7 +414,7 @@
     },
     {
       "path": "release/win_x64/extlibs/crc32/xlang.package.json",
-      "sha256": "e23bfbba4cae460b462a8a2cc59f6e71eb0d365b71587085bb7c2087c7641fd9",
+      "sha256": "03ceea547e19d2b0c558d5c2302cf0d49691d89222068393c4746ad34422f3d2",
       "state": "available"
     },
     {
@@ -474,7 +474,7 @@
     },
     {
       "path": "release/win_x64/extlibs/cuckoo/xlang.package.json",
-      "sha256": "7ecb46136e473b65af161ce21c60f8f547d46dd8b2f99164a35447a8e0ea7bf3",
+      "sha256": "0c6079ec2ef7dee1123845457f61b525a698c68f6ce6f19bd9e4baff2b289a10",
       "state": "available"
     },
     {
@@ -489,7 +489,7 @@
     },
     {
       "path": "release/win_x64/extlibs/daemon/xlang.package.json",
-      "sha256": "dc3133454970dd385b4144ad1c0af476b65e0ff2b24dd281fb0c0182ddd24f6d",
+      "sha256": "0e1bcebecfd2a8a3caea5381e5f80d9c6e0c56cc59b2ff42fe891bc505ef2890",
       "state": "available"
     },
     {
@@ -569,7 +569,7 @@
     },
     {
       "path": "release/win_x64/extlibs/dotenv/xlang.package.json",
-      "sha256": "828e210934deb7de5949217706942138d41a467e4f6754c7535308126ea76981",
+      "sha256": "9c3731a63755dab171bf6aec5cc7d47450d74e90e5f475d6190a93896401a8e7",
       "state": "available"
     },
     {
@@ -809,7 +809,7 @@
     },
     {
       "path": "release/win_x64/extlibs/gzip/xlang.package.json",
-      "sha256": "c673ec59b1516215de1a39b8e46fff2aae1cc90d146b02ed94fde3fc6f563615",
+      "sha256": "fda33ebc52f1677f642a36d190184b37a5245add0117a6656ed9b5750f7b81e7",
       "state": "available"
     },
     {
@@ -869,7 +869,7 @@
     },
     {
       "path": "release/win_x64/extlibs/hyperloglog/xlang.package.json",
-      "sha256": "21ce8c0251dc8d4dbbb7f5d3b2861b6d7cbe623e07c057d4c779ffa0f6a89b69",
+      "sha256": "4657d10d99bf7e86c46349396766d7f0a0db37fb6c2bb08b3b282ed6482e05a1",
       "state": "available"
     },
     {
@@ -1129,7 +1129,7 @@
     },
     {
       "path": "release/win_x64/extlibs/lru/xlang.package.json",
-      "sha256": "c029dbb37c23ab8d3d69e15b0aabc034c40a12a8bb2c7245e12282daf5e909a0",
+      "sha256": "6cb0d665f685cc005cd3f432196e2d3495fe65a174c64703159b20be432356f0",
       "state": "available"
     },
     {
@@ -1144,7 +1144,7 @@
     },
     {
       "path": "release/win_x64/extlibs/lz4/xlang.package.json",
-      "sha256": "e0b21ae4f4f2a245ac5aa91404f6e78768be75b4c3e6c44e3d4624ec75fa27b3",
+      "sha256": "1e442a52d1ea8b5ac94935eeac75ae1347d7889e020089f0e9c03f03631057f7",
       "state": "available"
     },
     {
@@ -1159,7 +1159,7 @@
     },
     {
       "path": "release/win_x64/extlibs/lzma/xlang.package.json",
-      "sha256": "7dead7aaf3ec481fa4e6cfae376afd4076a357083360bdaaf5ef582a202cc0ba",
+      "sha256": "ab70ae36be19f7ff1f4630a8daf1a5fd42ef982b077a0981f88ab4b910daf017",
       "state": "available"
     },
     {
@@ -1189,7 +1189,7 @@
     },
     {
       "path": "release/win_x64/extlibs/md5/xlang.package.json",
-      "sha256": "922846594e793270a2a785068349b72257bfaf3dbc3a7db53c26edf8eb1f4a1f",
+      "sha256": "9e0447d9fc9acc81860e2e0813fbc5d15aae6f0e0cab15a5808982f72245d64e",
       "state": "available"
     },
     {
@@ -1239,7 +1239,7 @@
     },
     {
       "path": "release/win_x64/extlibs/miniz/xlang.package.json",
-      "sha256": "1d66505caba5e0d1edd06b7f95245addaf47f1e3c78875ad4f9a64e31cb2f07e",
+      "sha256": "ff0587f9e8bf32cbadc4ebb6636feb7730b8d6a177d28bcc4721096a7a530420",
       "state": "available"
     },
     {
@@ -1654,7 +1654,7 @@
     },
     {
       "path": "release/win_x64/extlibs/progress/xlang.package.json",
-      "sha256": "b3aad8b3685782efaaea9d45f199274682792cd39a50083e72f817166ee1b688",
+      "sha256": "7314c9eb6fc80de183618dd6cbd91598d6df9b55e84ffbdbb0493b0d640b888a",
       "state": "available"
     },
     {
@@ -1734,7 +1734,7 @@
     },
     {
       "path": "release/win_x64/extlibs/roaring/xlang.package.json",
-      "sha256": "211164436242cc77809ee9f8a4459a076b58c9789304b9d543aaec0c20f54e63",
+      "sha256": "ceb41e273d6165084c48705c57095fab09c45fe18bcd9b3efb7992323efafc1b",
       "state": "available"
     },
     {
@@ -1789,7 +1789,7 @@
     },
     {
       "path": "release/win_x64/extlibs/rtree/xlang.package.json",
-      "sha256": "a0f439274a3fca3e71ddf8aef49be32708168e0045e0283adaf1e9ec4e967cba",
+      "sha256": "730b8fedb6c6e4402f5df949b25301f9a59ac497bff4aa5a1d8d410282a61517",
       "state": "available"
     },
     {
@@ -1859,7 +1859,7 @@
     },
     {
       "path": "release/win_x64/extlibs/sha3/xlang.package.json",
-      "sha256": "f14bb91a5182e8b937548ed95c28b5c159f8b779a61173ce70af42f5c932f3e0",
+      "sha256": "3c1b2f23b8b7b3495b67b6d0153b87ac3f1ef08fa809475b39ec085cffb31d73",
       "state": "available"
     },
     {
@@ -1874,7 +1874,7 @@
     },
     {
       "path": "release/win_x64/extlibs/sharedmem/xlang.package.json",
-      "sha256": "04582a3a6de53bde2ae3ee1b49ce0e420621ed9bc93a1bbd113be2382f834c89",
+      "sha256": "4211638ea95626ce42ac697c1ff3f34c2612ea1b24bdfff8d11c3f1ad090ea9d",
       "state": "available"
     },
     {
@@ -1919,7 +1919,7 @@
     },
     {
       "path": "release/win_x64/extlibs/siphash128/xlang.package.json",
-      "sha256": "c2a9c0b9490a73ef5634e53104bc2b18037def78cfddbbfe6a6e7e41fdb6d061",
+      "sha256": "1a6db81924de47106dddc013a4d0b1db10255c29d479a045f7848717459593b7",
       "state": "available"
     },
     {
@@ -1949,7 +1949,7 @@
     },
     {
       "path": "release/win_x64/extlibs/skiplist/xlang.package.json",
-      "sha256": "3eb26c5ca016aaaf4996f9e22c2757bb003842342e2996a0858bebee0b3f73e5",
+      "sha256": "38298e2054dc87cbb04dfa996828a20573cd4d6a3e992348333a2ef03856d5e0",
       "state": "available"
     },
     {
@@ -1979,7 +1979,7 @@
     },
     {
       "path": "release/win_x64/extlibs/snappy/xlang.package.json",
-      "sha256": "3f1973073e9fdf4d11a7669faa80d95e328994fa36f4b65bcf1fbd3fdf0fb769",
+      "sha256": "90487626568819e34450f0fe348c50b3db98b1fb3f9458c4d05305c16be788a8",
       "state": "available"
     },
     {
@@ -2144,7 +2144,7 @@
     },
     {
       "path": "release/win_x64/extlibs/tabulate/xlang.package.json",
-      "sha256": "498027ef49cb196beea206507a686a83ec57066850a05d8ee6d17257b80a2405",
+      "sha256": "16980c38df6e1077583b754393bf151d948c68ddc4b4e2d15be6660cc14fffff",
       "state": "available"
     },
     {
@@ -2259,7 +2259,7 @@
     },
     {
       "path": "release/win_x64/extlibs/trie/xlang.package.json",
-      "sha256": "48b27a0dbdac3d628dcbbfe8df75ccf5a635c555c19703d3bae1c32b015e74ac",
+      "sha256": "b14f3a36774ccb9e4acf934325e7f7646ff906452206813a5b2f0357a9e286d2",
       "state": "available"
     },
     {
@@ -2419,7 +2419,7 @@
     },
     {
       "path": "release/win_x64/extlibs/watch/xlang.package.json",
-      "sha256": "02b92a31d5e01157c9a19a1ffdd21fcaac184f9951be1775cc93eddc4e48b5fa",
+      "sha256": "e6d8ba8d58eae357a3efad4656771ac9ed3221b1a283c42a8e5e3d25ed61002f",
       "state": "available"
     },
     {
@@ -3689,7 +3689,7 @@
     },
     {
       "path": "release/win_x64/extlibs/xxhash/xlang.package.json",
-      "sha256": "61f24c1de0fd1ede1b487af9190c837b92d9a1fd2b3c93e41ed23beed90e3d48",
+      "sha256": "a00c48f12acc4a2208161b70b67e31916fe41f5a3040f2e9056f8451701c60b5",
       "state": "available"
     },
     {
@@ -3729,7 +3729,7 @@
     },
     {
       "path": "release/win_x64/extlibs/zip/xlang.package.json",
-      "sha256": "56fcfde22e44baadd53e6368ddd9da69b7b4c434ec87b7e3a1647bbf76ccb1e6",
+      "sha256": "69608fb2426a2b5b41c70950cf3a88c3f03f359cd4edc2213bada9a497aba023",
       "state": "available"
     },
     {
@@ -3744,7 +3744,7 @@
     },
     {
       "path": "release/win_x64/extlibs/zstd/xlang.package.json",
-      "sha256": "6fbcf4c1181b53993d40887ad49a28f6b33aac29f33ed87ec6f29aa7605ea9de",
+      "sha256": "cad181c666023af298f68fe3d4bfbc9ff09ce2222336f46d6d2fe91c14aec96f",
       "state": "available"
     },
     {

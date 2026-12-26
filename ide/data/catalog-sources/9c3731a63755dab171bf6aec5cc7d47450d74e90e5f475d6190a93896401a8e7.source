@@ -7,6 +7,7 @@
     "artifact": {
         "kind": "source",
         "cSources": ["xrt_dotenv.c", "dotenv_native.c"],
+        "nativeLeafDestructors": ["Config.xdotenv_destroy"],
         "xlSources": ["src/dotenv.xl"],
         "xrtModules": [
             "XRT_MODULE_ENVIRONMENT",

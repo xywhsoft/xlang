@@ -15,6 +15,7 @@
       "third_party/lz4.c",
       "third_party/lz4hc.c"
     ],
+    "nativeLeafDestructors": ["Lz4Compressor.xlz4_compressor_destroy", "Lz4Decompressor.xlz4_decompressor_destroy"],
     "xlSources": [
       "src/lz4.xl"
     ],

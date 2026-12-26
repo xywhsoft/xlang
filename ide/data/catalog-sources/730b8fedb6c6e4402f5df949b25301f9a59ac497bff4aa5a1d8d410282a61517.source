@@ -9,6 +9,7 @@
         "cSources": ["rtree_native.c"],
         "xrtModules": ["XRT_MODULE_MATH", "XRT_MODULE_VALUE_CONTAINER"],
         "includeDirs": ["include"],
+        "nativeLeafDestructors": ["RTree.xrtree_destroy"],
         "xlSources": ["src/rtree.xl"]
     },
     "links": [],

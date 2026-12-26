@@ -8,6 +8,7 @@
         "kind": "source",
         "cSources": ["daemon_native.c"],
         "includeDirs": ["include"],
+        "nativeLeafDestructors": ["Daemon.xdaemon_destroy"],
         "xlSources": ["src/daemon.xl"],
         "xrtModules": ["XRT_MODULE_ATOMIC", "XRT_MODULE_FILE_LOCK", "XRT_MODULE_PATH", "XRT_MODULE_STRING_FORMAT", "XRT_MODULE_UNICODE"]
     },

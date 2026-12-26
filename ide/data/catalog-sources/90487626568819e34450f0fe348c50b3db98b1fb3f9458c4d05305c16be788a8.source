@@ -1,22 +1,22 @@
 {
     "format":  "xlang-package-1",
-    "name":  "miniz",
+    "name":  "snappy",
     "version":  "1.0.0",
     "abiVersion":  "1",
     "kind":  "demo6-extlib",
     "artifact":  {
                      "kind":  "source",
                      "cSources":  [
-                                      "xrt_miniz.c",
-                                      "miniz_native.c"
+                                      "xrt_snappy.c",
+                                      "snappy_native.c",
+                                      "third_party/xrt_snappy.c"
                                   ],
+                     "nativeLeafDestructors": ["SnappyCompressor.xsnappy_compressor_destroy", "SnappyDecompressor.xsnappy_decompressor_destroy"],
                      "xlSources":  [
-                                       "src/miniz.xl"
+                                       "src/snappy.xl"
                                    ],
                      "includeDirs":  ["include"],
                      "xrtModules":  [
-                                        "XRT_MODULE_DEFLATE",
-                                        "XRT_MODULE_INFLATE",
                                         "XRT_MODULE_IO_BUFFER",
                                         "XRT_MODULE_IO_FILE",
                                         "XRT_MODULE_FILE_TEMP",
@@ -36,7 +36,7 @@
     "dependencies":  [
 
                      ],
-    "coverage": { "mode": "suite", "tests": ["test/file_ops.xl", "test/allocations.xl", "test/text_transfer.xl", "test/native_options.xl"] },
+    "coverage": { "mode": "suite", "tests": ["test/file_ops.xl", "test/allocations.xl", "test/text_transfer.xl", "test/empty_chunks.xl", "test/abi_surface.xl"] },
     "native":  {
                    "singleton":  false,
                    "loadName":  "",

@@ -12,6 +12,7 @@
             "xrt_zip_extract.c",
             "zip_native.c"
         ],
+        "nativeLeafDestructors": ["ZipArchive.xzip_archive_destroy"],
         "xlSources": [
             "src/zip.xl"
         ],

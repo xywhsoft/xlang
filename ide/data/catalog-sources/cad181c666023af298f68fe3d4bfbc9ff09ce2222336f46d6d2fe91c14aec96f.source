@@ -11,6 +11,7 @@
                                       "zstd_native.c",
                                       "third_party/zstd.c"
                                   ],
+                     "nativeLeafDestructors": ["ZstdCompressor.xzstd_compressor_destroy", "ZstdDecompressor.xzstd_decompressor_destroy"],
                      "xlSources":  [
                                        "src/zstd.xl"
                                    ],

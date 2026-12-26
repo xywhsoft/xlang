@@ -7,6 +7,7 @@
     "artifact": {
         "kind": "source",
         "cSources": ["watch_native.c"],
+        "nativeLeafDestructors": ["Watcher.xwatch_destroy"],
         "xlSources": ["src/watch.xl"],
         "xrtModules": ["XRT_MODULE_DIR", "XRT_MODULE_PATH", "XRT_MODULE_HASH64"]
     },

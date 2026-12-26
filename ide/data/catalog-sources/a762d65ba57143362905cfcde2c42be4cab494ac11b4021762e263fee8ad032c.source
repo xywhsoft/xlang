@@ -11,6 +11,7 @@
             "xrt_bz2_file.c",
             "bz2_native.c"
         ],
+        "nativeLeafDestructors": ["Bz2Compressor.xbz2_compressor_destroy", "Bz2Decompressor.xbz2_decompressor_destroy"],
         "xlSources": [
             "src/bz2.xl"
         ],

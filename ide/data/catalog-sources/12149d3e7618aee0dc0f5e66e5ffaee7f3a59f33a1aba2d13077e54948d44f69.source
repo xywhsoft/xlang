@@ -42,6 +42,7 @@
                                       "third_party/enc/static_dict.c",
                                       "third_party/enc/utf8_util.c"
                                   ],
+                     "nativeLeafDestructors": ["BrotliCompressor.xbrotli_compressor_destroy", "BrotliDecompressor.xbrotli_decompressor_destroy"],
                      "xlSources":  [
                                        "src/brotli.xl"
                                    ],

@@ -10,6 +10,7 @@
             "xrt_gzip.c",
             "gzip_native.c"
         ],
+        "nativeLeafDestructors": ["GzipCompressor.xgzip_compressor_destroy", "GzipDecompressor.xgzip_decompressor_destroy"],
         "xlSources": [
             "src/gzip.xl"
         ],
