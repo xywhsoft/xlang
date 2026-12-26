@@ -16,6 +16,15 @@
 
 从解压目录重新执行了 433 个范例的两轮静态检查和 258 个离线范例的 JIT、独立 AOT 测试。另用验收编译器和本地运行目录的编译器分别运行[拣货单](../examples/extlibs/pick_list.xl)、[发货卡](../examples/extlibs/dispatch_card.xl)和[票据检索](../examples/extlibs/ticket_search.xl)。每种单据在两种运行模式下的文本和二倍渲染像素均一致。包内未附带编译器，未替换运行目录，未对外发布。
 
+### Windows x64 清单更新和 DirectX 渲染
+
+[MongoDB 和 Sciter 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-directx-replacement-20261226.json)覆盖 310 个 xlang 用例，含 95 个范例，均通过静态检查、JIT 和独立 AOT。
+
+- MongoDB 2.51.0 通过 185 项。[拣货清单](../lib/bindings/mongodb/examples/last_manifest.xl)遇到截断记录时继续显示上次的 17 箱。另用原生接口执行 2,400 轮替换和复制，9,600 次无效输入与 7,200 次只读写入失败均保留原文档。拒绝只读目标没有覆盖内存分配失败。
+- Sciter 2.42.0 通过 125 项。[仓位占用条](../lib/bindings/sciter/examples/capacity_strip.xl)在经典引擎上用 DirectX WARP 绘制，读回 75 个占用像素和 25 个空闲像素。另用原生测试执行 4 轮窗口和纹理渲染，检查图层、线程和释放顺序。未验证实体 GPU、可见窗口呈现或外部交换链。
+
+[第 123 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261226-123.json)两轮静态检查覆盖 435 个范例，其中 259 个离线范例通过 JIT 和独立 AOT。逐包记录合计 1,279 项，另 13 个包与第 122 轮逐文件一致。跨库工单查询和发货卡另行复测。新版 Linux 测试待完成。
+
 ### Windows x64 批次标签扫描和宿主窗口嵌入
 
 [YAML 和 Sciter 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-scan-win32-host-20261226.json)覆盖 308 个 xlang 用例，含 102 个范例，均通过静态检查、JIT 和独立 AOT。

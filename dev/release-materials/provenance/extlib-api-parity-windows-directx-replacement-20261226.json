@@ -1,0 +1,141 @@
+{
+  "date": "2026-12-26",
+  "platform": "win_x64",
+  "scope": "310 xlang programs passed static checks, JIT and standalone AOT including 95 examples. Additional native checks are separate. Matching Linux inputs are queued. No runtime publication.",
+  "packages": {
+    "mongodb": {
+      "version": "2.51.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/mg251a/mongodb",
+      "treeSha256": "6aeb1ddf098d7a67312a1965ae6a459051cb4819622108e391c4521e4679ec61",
+      "manifestSha256": "f5d9cbd1c6d54d337fc56a5eccbcb633bc63a389e2b50e64e4a63d536f263137",
+      "staticJitAot": 185,
+      "exampleCount": 53,
+      "verifiedFiles": 213,
+      "revision": "2546ac7d266f8d10dfae96ebccdeb501716dd6b5",
+      "frozenFiles": 233,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/mg251a.gz",
+        "sha256": "88f28682462355b76e894d09342daf34ab39b4ab277a35eb859c893f08fc8f2c"
+      },
+      "sample": "examples/last_manifest.xl",
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/mg251a-main.json": "53c9d69f1c76da66bf91b3c9fcc5f4f4b536d90c7e89b17e36ae6e9f24d483a4",
+        "E:/xlang-ext15-20261221/continuation25/mg251a-frozen.json": "a653d1b18ec7a72fc618066b1ec2fbbf25ac811a7b5d4264fcfdc5201ae89555",
+        "E:/xlang-ext15-20261221/continuation25/linux/mg251areplay.py": "2001b9b6412f78dd952591ecabbf8764a5beaab83d73d1e09083ba0283ffeffd",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/mg251a-api.json": "70ae5aa501700645bf6e8a9597a8028122f92f86a38fb423b4ec7bb1d4c2059b",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/replace251/results.json": "8d334059775a69738d09bfa7120199f77be83b9ab361df7ed9183ce8f9938ee5",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/replace251/stress-b.py": "ba76c93c5af0a84822dae2d20b5985a1dd0946be3b615d0c21ac4909225576af",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/replace251/tools/check_native_extlib.py": "654f76e7d75ddba0e65a7c96f672fd05f3a4924dc838cdd64e472afe502b47ce"
+      },
+      "nativeSha256": {
+        "libbson2.dll": "2ce13a82887f31ed23bd6e936adec2b5b0152cb0d7aa1b346eb2064084ae7525",
+        "libmongoc2.dll": "ef02d0a95b06a814e0782cd46b6c65fe318ae7a8372055aecdd4b83dee4a488a",
+        "xlang_mongodb.dll": "607c05a9306e1187ea43868edceaa09055dcda7cab150006625f7feb78328362"
+      },
+      "checkedSignatures": 570,
+      "unresolvedAfterNumericCalls": 240,
+      "newReferences": [
+        "bson_copy_to",
+        "bson_init_from_json",
+        "bson_reserve_buffer",
+        "bson_validate_with_error"
+      ],
+      "stress": {
+        "embeddedNullString": true,
+        "cycles": 2400,
+        "stringSizes": [
+          0,
+          1,
+          5,
+          42,
+          77,
+          89,
+          94,
+          95,
+          96,
+          100,
+          103,
+          112,
+          115,
+          116,
+          117,
+          120,
+          128,
+          250,
+          320,
+          512,
+          1024,
+          8180,
+          65536,
+          4
+        ],
+        "invalidInputs": 9600,
+        "readOnlyFailures": 7200,
+        "independentSnapshots": 2400,
+        "libbson": "2ce13a82887f31ed23bd6e936adec2b5b0152cb0d7aa1b346eb2064084ae7525",
+        "adapter": "607c05a9306e1187ea43868edceaa09055dcda7cab150006625f7feb78328362"
+      },
+      "observations": [
+        "The manifest example rejects an incomplete third record and retains the last valid document. Validated independent copies and self-copy, malformed BSON and JSON, reserved capacity failures on a static read-only document, and a legal string with embedded NUL.",
+        "The initial negative fixture could be interpreted as a valid BSON string. The final probe checked this case separately and used an invalid element type for deterministic failure."
+      ],
+      "limits": "The 185-case matrix used a temporary loopback service. Native probes are separate. Refusal to grow a read-only target does not exercise allocator exhaustion. The unresolved inventory counts missing evidence and does not measure semantic coverage."
+    },
+    "sciter": {
+      "version": "2.42.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/sc243a/sciter",
+      "treeSha256": "e56ac72bc4de0bd7838e4ce1ae5292ed11604f8c70e34d22a099cd6706c1da25",
+      "manifestSha256": "1c7e250470318697086b72d51101e9adf45cf7134bc4df0a15d4aec3fa2c97d4",
+      "staticJitAot": 125,
+      "exampleCount": 42,
+      "verifiedFiles": 178,
+      "revision": "0549c9d6c00f5fd5b729028cf7086fbd0ffba8d8",
+      "frozenFiles": 207,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/sc243a.gz",
+        "sha256": "fc64d20c1e9d306d451f33a9756f74913205ae3bb801bad9a547a07134934dd4"
+      },
+      "sample": "examples/capacity_strip.xl",
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/sc243a-main.json": "0f43aeebe526383a0a8a9b958f83ba333b653521522691fddb511512dce78bf8",
+        "E:/xlang-ext15-20261221/continuation25/sc243a-frozen.json": "a26a79cbba8cd8e0a95f6e6c5e52f8be638618e3dae11354a5e7a1f1997d764d",
+        "E:/xlang-ext15-20261221/continuation25/linux/sc243areplay.py": "2038f189d804b03613fba9bd2eed0471d0bd8dac419a030043e31e6ac240d042",
+        "E:/xlang-ext15-20261221/continuation25/sc243a-api.json": "24f72c34318ca06cb569bda14f660e0c303c0263c7ee3638ed124b67e3de0d2f",
+        "E:/xlang-ext15-20261221/continuation25/sciter-dx243/native1/result.txt": "891243c8dc9d76a5613d0edace3d1ca13a1e042e5d9d3471bbf98bf4534e5926"
+      },
+      "nativeSha256": {
+        "xlang_sciter.dll": "aa3a47edb911696188c5f20f875dd341d0e637434fb6543b472a4e9273bd495c"
+      },
+      "bridgeExports": 298,
+      "references": {
+        "legacy": {
+          "mentioned": 174,
+          "unmentioned": [
+            "SciterGetObject",
+            "SciterGetElementNamespace",
+            "SciterProcX"
+          ]
+        },
+        "standard": {
+          "mentioned": 170,
+          "unmentioned": [
+            "SciterGetObject",
+            "SciterGetElementNamespace",
+            "SciterEGLGetProcAddress",
+            "SciterEGLSendEvent"
+          ]
+        }
+      },
+      "observations": [
+        "Four native WARP cycles checked four layer and destination combinations at 173 by 87 pixels, including lifetime and wrong-thread handling.",
+        "The capacity strip example counts 75 occupied pixels and 25 free pixels. The Windows implementation uses a hidden window and BGRA readback."
+      ],
+      "limits": "The Windows fixture used software DirectX in the classic engine. Physical GPUs, shared textures, external swap chains and visible presentation are unverified. Linux uses a bitmap view. API reference counts do not establish semantic parity."
+    }
+  },
+  "runtimeSha256": {
+    "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+    "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+    "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+  }
+}
