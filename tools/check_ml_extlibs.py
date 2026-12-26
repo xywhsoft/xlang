@@ -38,6 +38,7 @@ EXPECTED = {
     "sentencepiece": {"examples/tokenize.xl": "151 ▁He\n88 ll\n21 o\n887 ▁world\n147 !\nHello world!\n"},
     "tokenizers": {"examples/encode.xl": "2 [CLS]\n5 hello\n8 read\n9 ##ing\n7 !\n3 [SEP]\nhello reading!\n"},
     "opus": {"examples/roundtrip.xl": "60\n320\n640\n"},
+    "libsndfile": {"examples/blocks.xl": "WAV PCM_16\n16000\n4\n0.50 -0.50\n"},
 }
 EXPORTS = {
     "libsvm": ("xl_svm_", "create add close train predict support_count export"),
@@ -360,7 +361,7 @@ def compare_export(work, case, mode, output):
         raise RuntimeError(f"{mode} differs from upstream svm-predict")
 
 
-def verify(package, library, work, *, extra=(), prepare=None):
+def verify(package, library, work, *, extra=(), prepare=None, companions=()):
     from itertools import chain
 
     env = dict(os.environ, XLANG_PACKAGE_PATH=str(package.parent))
@@ -396,6 +397,8 @@ def verify(package, library, work, *, extra=(), prepare=None):
         jit = command([XL, "run", source, *(["--", *jit_args] if jit_args else [])], case, env)
         command([XL, "build", source, "-o", binary], case, env)
         shutil.copy2(library, case)
+        for dependency in companions:
+            shutil.copy2(dependency, case)
         deploy = dict(os.environ)
         if not WINDOWS:
             deploy["LD_LIBRARY_PATH"] = str(case)

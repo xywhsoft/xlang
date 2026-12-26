@@ -35,7 +35,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 9 个 Windows x64 候选，其中 3 个为纯源码包，6 个携带上游原生库。另 50 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一包优先验证 `libsndfile`。
+2026-12-27 已有 10 个 Windows x64 候选，其中 3 个为纯源码包，7 个携带上游原生库。另 49 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一包优先验证 `taglib`。
 
 ### 原生机器学习包设计
 
@@ -69,6 +69,10 @@
 [opus 2.0.0](../lib/bindings/opus/README.md) 使用 libopus 1.5.2。提供 PCM16LE 单声道与双声道的有状态编解码、码率与帧参数设置、包信息、带内纠错和丢包补偿。输入输出为原始包，容器读写和多声道仍待建设。Windows x64 使用 GCC 15.2.0 和 `python -B tools/check_opus_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 验收。Linux 待实跑。
 
 [8 个入口](../dev/release-materials/provenance/core-audio-opus-win-x64-20261227.json)通过检查、JIT 和 AOT。覆盖 5 种采样率、2 种声道布局与 6 种帧长，检测到带内冗余后比较了恢复和丢包补偿。使用同版上游 opus_demo 双向交换 12 帧双声道扫频信号，编码包、最终区间值和解码 PCM 均一致。补偿 312 个采样点的延迟后，两声道信噪比分别为 33.449 和 32.391 dB。共享依赖缓存的两次归档逐字节相同。候选未安装或发布。
+
+[libsndfile 2.0.0](../lib/bindings/libsndfile/README.md) 使用 libsndfile 1.2.2，支持音频文件分块读写、帧定位、浮点与 PCM16LE 样本、常用标签及取消写入。新接口使用上游格式名称，保留旧版数字表。运行 `python -B tools/check_libsndfile_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+
+[8 个入口](../dev/release-materials/provenance/core-audio-libsndfile-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT，两次归档逐字节一致。使用 Python wave 和 FFmpeg 对照，WAV、FLAC、AIFF、AU、CAF 双向测试的 PCM 完全一致。Ogg Vorbis、Ogg Opus、MP3 的双声道信号均为 48000 帧。针对上游 1.2.2 双声道 MP3 短整数路径的采样丢失，改用 32 位整数路径，测试信号的两声道写入信噪比分别为 41.037 和 41.211 dB。后续验证 Linux、更多声道布局及长文件。
 
 ### 已验证的源码候选
 

@@ -1,0 +1,53 @@
+import libsndfile
+
+string work = dir.temp(prefix = "snd-stream-")
+try
+    string filename = path.join(work, "立体声 测试.WAV")
+    auto writer = libsndfile.Writer(filename, 48000, 2)
+    writer.setTag("title", "海风测试")
+    writer.setTag("artist", "xlang")
+    bytes first = b"\0\x80\xff\x7f\0\xc0\0\x40"
+    assert writer.writePcm16(first) == 2
+    assert writer.writeSamples([0.0, 0.25, -0.25, 0.5]) == 2
+    assert writer.frames() == 4 and not file.exists(filename)
+    writer.close()
+    writer.close()
+
+    auto reader = libsndfile.Reader(filename)
+    assert reader.rate() == 48000 and reader.channels() == 2 and reader.frames() == 4
+    assert reader.nativeFormat() == 0x010002
+    assert reader.container() == "WAV" and reader.encoding() == "PCM_16"
+    string title = reader.tag("title")
+    assert title == "海风测试" and reader.tag("artist") == "xlang" and reader.tag("album") == ""
+    assert reader.seekable() and reader.tell() == 0
+    bytes saved = reader.readPcm16(2)
+    assert saved == first and reader.tell() == 2
+    auto tail = reader.readSamples(20)
+    assert tail.length == 4 and tail[1] == 0.25 and tail[2] == -0.25
+    assert reader.readPcm16(1) == b"" and reader.readSamples(4).length == 0
+    assert reader.tell() == 4 and reader.seek(-1, 2) == 3
+    assert reader.readSamples(1)[1] == 0.5
+    assert reader.seek(-3, 1) == 1
+    assert reader.readPcm16(1) == b"\0\xc0\0\x40"
+    assert reader.seek(0) == 0
+    assert reader.readSamples(1)[0] == -1.0
+    reader.close()
+    reader.close()
+    assert saved == first and title == "海风测试" and tail[1] == 0.25
+    try
+        reader.tell()
+        assert false
+    catch RuntimeError
+    end
+
+    string raw = path.join(work, "pcm.bin")
+    auto plain = libsndfile.Writer(raw, 8000, 2, "PCM_16", "RAW")
+    plain.writePcm16(first)
+    plain.close()
+    assert file.readBytes(raw) == first
+    auto source = libsndfile.Reader(raw, 8000, 2, "PCM_16")
+    assert source.container() == "RAW" and source.frames() == 2 and source.readPcm16(3) == first
+    source.close()
+finally
+    assert dir.delete(work)
+end

@@ -1,0 +1,53 @@
+import libsndfile
+
+assert libsndfile.isSupported("FLAC", "PCM_24", 44100, 2)
+assert not libsndfile.isSupported("FLAC", "FLOAT", 44100, 2)
+assert not libsndfile.isSupported("WAV", "invalid", 44100, 2)
+assert not libsndfile.isSupported("opus", "vorbis", 48000, 2)
+assert libsndfile.formatFromExt("flac") == 0x150000
+assert libsndfile.formatMajor(0x220000) == "MPEG"
+assert libsndfile.formatSubtype(0x00C0) == "OPUS"
+
+string work = dir.temp(prefix = "snd-format-")
+try
+    bytes block = b"\0\x80\0\xc0\0\x40\xff\x7f"
+    array<string> encodings = ["FLOAT", "DOUBLE", "PCM_16", "PCM_24", "PCM_32"]
+    for codec in encodings
+        string pathOut = path.join(work, "samples.wav")
+        auto output = libsndfile.Writer(pathOut, 16000, 1, codec)
+        output.writePcm16(block)
+        output.writeSamples([-1.0, -0.5, 0.5, 1.0])
+        output.close()
+        auto source = libsndfile.Reader(pathOut)
+        assert source.encoding() == codec and source.frames() == 8
+        auto samples = source.readSamples(10)
+        assert samples[0] == -1.0 and samples[3] == 0.999969482421875
+        assert samples[5] == -0.5 and samples[6] == 0.5
+        source.seek(0)
+        assert source.readPcm16(4) == block and source.readPcm16(4) == block
+        source.close()
+    end
+    array<string> types = ["FLAC", "AU", "AIFF", "CAF", "RF64", "WAVEX"]
+    for container in types
+        string name = path.join(work, "audio." + container)
+        auto output = libsndfile.Writer(name, 44100, 2)
+        output.writePcm16(block)
+        output.close()
+        auto source = libsndfile.Reader(name)
+        assert source.container() == container and source.frames() == 2
+        if container == "FLAC" then assert source.nativeFormat() == 0x170002 end
+        assert source.readPcm16(200) == block
+        source.close()
+    end
+    string floatFile = path.join(work, "levels.wav")
+    auto levels = libsndfile.Writer(floatFile, 48000, 1, "DOUBLE")
+    levels.writeSamples([-1.5, 1.5])
+    levels.close()
+    auto wide = libsndfile.Reader(floatFile)
+    assert wide.readSamples(2)[0] == -1.5
+    wide.seek(0)
+    assert wide.readPcm16(2) == b"\0\x80\xff\x7f"
+    wide.close()
+finally
+    assert dir.delete(work)
+end

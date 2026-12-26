@@ -1,0 +1,19 @@
+import libsndfile
+
+string work = dir.temp(prefix = "audio-")
+try
+    string filename = path.join(work, "短片段.wav")
+    auto writer = libsndfile.Writer(filename, 16000, 1)
+    writer.writeSamples([0.0, 0.5, -0.5, 0.0])
+    writer.close()
+    auto reader = libsndfile.Reader(filename)
+    println(reader.container() + " " + reader.encoding())
+    println(reader.rate())
+    println(reader.frames())
+    reader.seek(1)
+    auto block = reader.readSamples(2)
+    println(float.format(block[0], ".2") + " " + float.format(block[1], ".2"))
+    reader.close()
+finally
+    assert dir.delete(work)
+end

@@ -1,0 +1,31 @@
+import libsndfile
+
+// The checker supplies independent fixtures and decodes the resulting files.
+func convert(string inputName, string outputName)
+    auto input = libsndfile.Reader(inputName)
+    assert input.channels() == 2 and input.rate() == 48000
+    auto output = libsndfile.Writer(outputName, input.rate(), input.channels())
+    try
+        while true
+            bytes block = input.readPcm16(997)
+            if block.length == 0 then break end
+            assert output.writePcm16(block) * 4 == block.length
+        end
+        assert output.frames() == input.tell()
+        output.close()
+    finally
+        output.abort()
+        input.close()
+    end
+end
+
+func main(...) as int
+    if arg.length != 2 then throw ValueError "Specify the verifier output prefix" end
+    string prefix = string(arg[1])
+    array<string> extensions = ["wav", "flac", "aiff", "au", "caf", "ogg", "opus", "mp3"]
+    for ext in extensions
+        convert("reference.wav", prefix + "-out." + ext)
+        convert("reference." + ext, prefix + "-from-" + ext + ".wav")
+    end
+    return 0
+end

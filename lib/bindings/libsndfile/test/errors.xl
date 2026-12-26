@@ -1,0 +1,106 @@
+import libsndfile
+
+func abandoned(string name)
+    auto pending = libsndfile.Writer(name, 16000, 1)
+    pending.writeSamples([0.0, 0.1])
+end
+
+string work = dir.temp(prefix = "snd-failure-")
+try
+    string name = path.join(work, "keep.wav")
+    assert file.writeText(name, "unchanged")
+    try
+        libsndfile.Reader(name)
+        assert false
+    catch RuntimeError
+    end
+    try
+        libsndfile.Reader(name + "\0extra")
+        assert false
+    catch ValueError
+    end
+    try
+        libsndfile.Writer(name, 44100, 2, "FLOAT", "flac")
+        assert false
+    catch ValueError
+    end
+    try
+        libsndfile.Writer(name, 0, 0)
+        assert false
+    catch ValueError
+    end
+    abandoned(name)
+    assert file.readText(name) == "unchanged"
+    assert dir.list(work).length == 1
+    auto writer = libsndfile.Writer(name, 16000, 2)
+    try
+        writer.writePcm16(b"odd")
+        assert false
+    catch ValueError
+    end
+    try
+        writer.writeSamples([0.1, 0.2, 0.3])
+        assert false
+    catch ValueError
+    end
+    try
+        writer.writeSamples([0.0, math.inf])
+        assert false
+    catch ValueError
+    end
+    try
+        writer.writeSamples([0.0, 1.5])
+        assert false
+    catch ValueError
+    end
+    try
+        writer.setTag("title", "bad\0text")
+        assert false
+    catch ValueError
+    end
+    assert writer.frames() == 0
+    writer.writeSamples([0.0, 0.25])
+    try
+        writer.setTag("artist", "late")
+        assert false
+    catch ValueError
+    end
+    writer.abort()
+    writer.abort()
+    writer.close()
+    assert file.readText(name) == "unchanged"
+    assert dir.list(work).length == 1
+    try
+        writer.writePcm16(b"\0\0\0\0")
+        assert false
+    catch RuntimeError
+    end
+    auto good = libsndfile.Writer(name, 16000, 1)
+    good.writeSamples([0.25, 0.5])
+    good.close()
+    auto reader = libsndfile.Reader(name)
+    try
+        reader.readSamples(0)
+        assert false
+    catch ValueError
+    end
+    try
+        reader.seek(-1)
+        assert false
+    catch ValueError
+    end
+    try
+        reader.seek(1, 2)
+        assert false
+    catch ValueError
+    end
+    try
+        reader.seek(0, 3)
+        assert false
+    catch ValueError
+    end
+    assert reader.tell() == 0 and reader.readSamples(1)[0] == 0.25
+    reader.close()
+finally
+    assert dir.delete(work)
+end

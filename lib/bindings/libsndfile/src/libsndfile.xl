@@ -1,0 +1,366 @@
+extern "xl_snd_format" @no_raise func _format(string container, string encoding, c_int rate, c_int channels) as c_int
+extern "xl_snd_open" @no_raise func _open(string filename, c_int writing, c_int format, c_int rate, c_int channels) as point
+extern "xl_snd_close" @no_raise func _close(point handle) as c_int
+extern "xl_snd_value" @no_raise func _value(point handle, c_int key) as c_longlong
+extern "xl_snd_text" @header("xl_sndfile.h") @no_raise @c_result("text_view") func _text(point handle, c_int key) as string
+extern "xl_snd_tag" @no_raise func _tag(point handle, c_int key, string value) as c_int
+extern "xl_snd_seek" @no_raise func _seek(point handle, c_longlong offset, c_int mode) as c_longlong
+extern "xl_snd_read" @no_raise func _read(point handle, c_int frames, c_int pcm) as c_int
+extern "xl_snd_pcm" @header("xl_sndfile.h") @no_raise @c_result("bytes_view") func _pcm(point handle) as bytes
+extern "xl_snd_sample" @no_raise func _sample(point handle, c_int index) as c_double
+extern "xl_snd_write_pcm" @header("xl_sndfile.h") @no_raise @c_span(1,"const char*","size_t") func _writePcm(point handle, bytes data) as c_int
+extern "xl_snd_write_samples" @header("xl_sndfile.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const double*","value") func _writeSamples(point handle, array<c_double> data, int count) as c_int
+
+func validPath(string filename)
+    if filename == "" or string.contains(filename, "\0") then throw ValueError "Invalid audio filename" end
+end
+
+func tagId(string key) as c_int
+    string name = string.lower(key)
+    if name == "title" then return c_int(1) end
+    if name == "copyright" then return c_int(2) end
+    if name == "software" then return c_int(3) end
+    if name == "artist" then return c_int(4) end
+    if name == "comment" then return c_int(5) end
+    if name == "date" then return c_int(6) end
+    if name == "album" then return c_int(7) end
+    if name == "license" then return c_int(8) end
+    if name == "tracknumber" then return c_int(9) end
+    if name == "genre" then return c_int(16) end
+    throw ValueError "Unknown audio tag"
+end
+
+func formatCode(string container, string encoding, int rate, int channels) as int
+    if rate < 1 or rate > 2147483647 or channels < 1 or channels > 2147483647 then return 0 end
+    if string.contains(container, "\0") or string.contains(encoding, "\0") then return 0 end
+    string major = string.lower(container)
+    string subtype = encoding
+    if major == "aif" then major = "aiff" end
+    if major == "wave" then major = "wav" end
+    if major == "oga" then major = "ogg" end
+    if major == "opus"
+        if subtype != "" and string.lower(subtype) != "opus" then return 0 end
+        major = "ogg"
+        subtype = "OPUS"
+    end
+    if major == "mp3"
+        if subtype != "" and string.lower(subtype) != "mpeg_layer_iii" then return 0 end
+        major = "mpeg"
+        subtype = "MPEG_LAYER_III"
+    end
+    if subtype == ""
+        subtype = "PCM_16"
+        if major == "ogg" then subtype = "VORBIS" end
+        if major == "mpeg" then subtype = "MPEG_LAYER_III" end
+    end
+    return int(_format(major, subtype, c_int(rate), c_int(channels)))
+end
+
+export func isSupported(string container, string encoding, int rate, int channels) as bool
+    return formatCode(container, encoding, rate, channels) != 0
+end
+
+func openStream(string filename, int writing, int format, int rate, int channels) as point
+    point handle = _open(filename, c_int(writing), c_int(format), c_int(rate), c_int(channels))
+    if handle == null then throw RuntimeError "Cannot allocate audio stream" end
+    if int(_value(handle, c_int(0))) < 0
+        try
+            throw RuntimeError "Cannot open audio file: " + _text(handle, c_int(0))
+        finally
+            _close(handle)
+        end
+    end
+    return handle
+end
+
+func checked(point handle) as point
+    if handle == null then throw RuntimeError "Audio stream is closed" end
+    if int(_value(handle, c_int(0))) < 0 then throw RuntimeError _text(handle, c_int(0)) end
+    return handle
+end
+
+export class Reader
+    private point handle
+
+    create(string filename, int rawRate = 0, int rawChannels = 0, string rawEncoding = "")
+        validPath(filename)
+        int format = 0
+        if rawRate != 0 or rawChannels != 0 or rawEncoding != ""
+            format = formatCode("raw", rawEncoding, rawRate, rawChannels)
+            if format == 0 then throw ValueError "Invalid raw audio format" end
+        end
+        self.handle = openStream(path.abs(filename), 0, format, rawRate, rawChannels)
+    end
+
+    destroy()
+        _close(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _close(old)
+    end
+
+    func rate() as int
+        return int(_value(checked(self.handle), c_int(0)))
+    end
+
+    func channels() as int
+        return int(_value(checked(self.handle), c_int(1)))
+    end
+
+    func frames() as int
+        return int(_value(checked(self.handle), c_int(2)))
+    end
+
+    func tell() as int
+        return int(_value(checked(self.handle), c_int(3)))
+    end
+
+    func seekable() as bool
+        return int(_value(checked(self.handle), c_int(4))) != 0
+    end
+
+    func nativeFormat() as int
+        return int(_value(checked(self.handle), c_int(5)))
+    end
+
+    func container() as string
+        return _text(checked(self.handle), c_int(-1))
+    end
+
+    func encoding() as string
+        return _text(checked(self.handle), c_int(-2))
+    end
+
+    func tag(string key) as string
+        return _text(checked(self.handle), tagId(key))
+    end
+
+    func seek(int offset, int mode = 0) as int
+        if mode < 0 or mode > 2 then throw ValueError "Invalid seek mode" end
+        if not self.seekable() then throw RuntimeError "Stream is not seekable" end
+        int pos = int(_seek(self.handle, c_longlong(offset), c_int(mode)))
+        if pos < 0
+            checked(self.handle)
+            throw ValueError "Frame offset outside stream"
+        end
+        return pos
+    end
+
+    private func readBlock(int frames, int pcm) as int
+        if frames <= 0 or frames > 2147483647 or frames * self.channels() > 2147483647 then
+            throw ValueError "Invalid frame count"
+        end
+        int count = int(_read(self.handle, c_int(frames), c_int(pcm)))
+        if count < 0 then throw RuntimeError _text(self.handle, c_int(0)) end
+        return count
+    end
+
+    func readPcm16(int frames) as bytes
+        if self.readBlock(frames, 1) == 0 then return b"" end
+        return _pcm(self.handle)
+    end
+
+    func readSamples(int frames) as array<float>
+        int count = self.readBlock(frames, 0)
+        array<float> result = []
+        int i = 0
+        while i < count
+            result.push(float(_sample(self.handle, c_int(i))))
+            i += 1
+        end
+        return result
+    end
+end
+
+export class Writer
+    private point handle
+    private string staging = ""
+    private string target = ""
+
+    create(string filename, int rate, int channels, string encoding = "", string container = "")
+        validPath(filename)
+        string major = container
+        if major == "" then major = string.replace(path.ext(filename), ".", "") end
+        int format = formatCode(major, encoding, rate, channels)
+        if format == 0 then throw ValueError "Unsupported audio format or channel layout" end
+        self.target = path.abs(filename)
+        string folder = path.dir(self.target)
+        auto temp = file.temp(folder, "snd-", ".tmp")
+        self.staging = temp.tempPath
+        try
+            if not temp.keep() or not temp.close() then throw RuntimeError "Cannot stage audio file" end
+            self.handle = openStream(self.staging, 1, format, rate, channels)
+        finally
+            if self.handle == null then self.abort() end
+        end
+    end
+
+    destroy()
+        self.abort()
+    end
+
+    func abort()
+        point old = self.handle
+        self.handle = null
+        _close(old)
+        if self.staging != ""
+            if file.exists(self.staging) then file.delete(self.staging) end
+            self.staging = ""
+        end
+    end
+
+    // Publish only after libsndfile has finished the container header.
+    func close()
+        if self.handle == null then return end
+        point old = self.handle
+        self.handle = null
+        try
+            if int(_close(old)) == 0 then throw RuntimeError "Cannot finish audio file" end
+            if not file.replace(self.staging, self.target) then throw RuntimeError "Cannot publish audio file" end
+            self.staging = ""
+        finally
+            self.abort()
+        end
+    end
+
+    func frames() as int
+        return int(_value(checked(self.handle), c_int(2)))
+    end
+
+    func channels() as int
+        return int(_value(checked(self.handle), c_int(1)))
+    end
+
+    func setTag(string key, string value)
+        if string.contains(value, "\0") then throw ValueError "Invalid audio tag value" end
+        if self.frames() != 0 then throw ValueError "Set tags before writing samples" end
+        if int(_tag(self.handle, tagId(key), value)) != 1 then throw ValueError "Unsupported audio tag" end
+    end
+
+    func writePcm16(bytes pcm) as int
+        if pcm.length == 0 or pcm.length % (2 * self.channels()) != 0 or pcm.length > 4294967294 then
+            throw ValueError "Expected complete interleaved PCM16LE frames"
+        end
+        int n = int(_writePcm(self.handle, pcm))
+        if n < 0 then throw RuntimeError _text(self.handle, c_int(0)) end
+        return n
+    end
+
+    func writeSamples(array<float> samples) as int
+        if samples.length == 0 or samples.length % self.channels() != 0 or samples.length > 2147483647 then
+            throw ValueError "Expected complete interleaved audio frames"
+        end
+        string codec = _text(self.handle, c_int(-2))
+        array<c_double> values = []
+        for x in samples
+            if not math.isFinite(x) then throw ValueError "Expected a finite audio sample" end
+            if codec == "FLOAT"
+                if math.abs(x) > 3.4028234663852886e38 then throw ValueError "Sample outside float32 range" end
+            elseif codec != "DOUBLE" and (x < -1.0 or x > 1.0)
+                throw ValueError "Expected normalized samples between -1 and 1"
+            end
+            values.push(c_double(x))
+        end
+        int n = int(_writeSamples(self.handle, values, values.length))
+        if n < 0 then throw RuntimeError _text(self.handle, c_int(0)) end
+        return n
+    end
+end
+
+// Preserve the 1.0.0 names and numeric tables independently of native SF_FORMAT_*.
+export func formatMajor(int fmt) as string
+    if fmt == 0x010000 then return "WAV" end
+    if fmt == 0x020000 then return "AIFF" end
+    if fmt == 0x030000 then return "AU" end
+    if fmt == 0x040000 then return "RAW" end
+    if fmt == 0x050000 then return "PAF" end
+    if fmt == 0x060000 then return "SVX" end
+    if fmt == 0x070000 then return "NIST" end
+    if fmt == 0x080000 then return "VOC" end
+    if fmt == 0x0A0000 then return "IRCAM" end
+    if fmt == 0x0B0000 then return "W64" end
+    if fmt == 0x0C0000 then return "MAT4" end
+    if fmt == 0x0D0000 then return "MAT5" end
+    if fmt == 0x0E0000 then return "PVF" end
+    if fmt == 0x0F0000 then return "XI" end
+    if fmt == 0x100000 then return "HTK" end
+    if fmt == 0x110000 then return "SDS" end
+    if fmt == 0x120000 then return "AVR" end
+    if fmt == 0x130000 then return "WAVEX" end
+    if fmt == 0x140000 then return "SD2" end
+    if fmt == 0x150000 then return "FLAC" end
+    if fmt == 0x160000 then return "CAF" end
+    if fmt == 0x170000 then return "WVE" end
+    if fmt == 0x180000 then return "OGG" end
+    if fmt == 0x200000 then return "MPC2K" end
+    if fmt == 0x210000 then return "RF64" end
+    if fmt == 0x220000 then return "MPEG" end
+    return "Unknown"
+end
+
+export func formatSubtype(int sub) as string
+    if sub == 0x0001 then return "PCM_S8" end
+    if sub == 0x0002 then return "PCM_16" end
+    if sub == 0x0003 then return "PCM_24" end
+    if sub == 0x0004 then return "PCM_32" end
+    if sub == 0x0005 then return "PCM_U8" end
+    if sub == 0x0006 then return "FLOAT" end
+    if sub == 0x0007 then return "DOUBLE" end
+    if sub == 0x0010 then return "ULAW" end
+    if sub == 0x0011 then return "ALAW" end
+    if sub == 0x0020 then return "IMA_ADPCM" end
+    if sub == 0x0021 then return "MS_ADPCM" end
+    if sub == 0x0030 then return "GSM610" end
+    if sub == 0x0040 then return "VOX_ADPCM" end
+    if sub == 0x0060 then return "G721_32" end
+    if sub == 0x0061 then return "G723_24" end
+    if sub == 0x0062 then return "G723_40" end
+    if sub == 0x0080 then return "DWVW_12" end
+    if sub == 0x0081 then return "DWVW_16" end
+    if sub == 0x0082 then return "DWVW_24" end
+    if sub == 0x0083 then return "DWVW_N" end
+    if sub == 0x00A0 then return "DPCM_8" end
+    if sub == 0x00A1 then return "DPCM_16" end
+    if sub == 0x00B0 then return "VORBIS" end
+    if sub == 0x00C0 then return "OPUS" end
+    if sub == 0x00D0 then return "ALAC_16" end
+    if sub == 0x00D1 then return "ALAC_20" end
+    if sub == 0x00D2 then return "ALAC_24" end
+    if sub == 0x00D3 then return "ALAC_32" end
+    if sub == 0x00E0 then return "MPEG_LAYER_I" end
+    if sub == 0x00E1 then return "MPEG_LAYER_II" end
+    if sub == 0x00E2 then return "MPEG_LAYER_III" end
+    return "Unknown"
+end
+
+export func seekMode(int mode) as string
+    if mode == 0 then return "SET" end
+    if mode == 1 then return "CUR" end
+    if mode == 2 then return "END" end
+    return "Unknown"
+end
+
+export func errorName(int code) as string
+    if code == 0 then return "No error" end
+    if code == 1 then return "Unrecognised format" end
+    if code == 2 then return "System error" end
+    if code == 3 then return "Malformed file" end
+    if code == 4 then return "Unsupported encoding" end
+    return "Unknown"
+end
+
+export func formatFromExt(string ext) as int
+    if ext == "wav" then return 0x010000 end
+    if ext == "aif" then return 0x020000 end
+    if ext == "aiff" then return 0x020000 end
+    if ext == "au" then return 0x030000 end
+    if ext == "raw" then return 0x040000 end
+    if ext == "flac" then return 0x150000 end
+    if ext == "ogg" then return 0x180000 end
+    if ext == "caf" then return 0x160000 end
+    if ext == "mp3" then return 0x220000 end
+    return 0
+end
