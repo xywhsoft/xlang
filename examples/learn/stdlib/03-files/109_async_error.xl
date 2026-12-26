@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/03-files/109_async_error.xl
+// 这个临时目录没有订单文件。试在 try 之前创建它，看看程序走哪条分支。
+
+string work = dir.temp(prefix="xlang-async-error-")
+try
+    string name = path.join(work, "orders.txt")
+    try
+        auto pending = file.readTextAsync(name)
+        // 异步读取的失败可能在 await 时才传给当前程序。
+        println(await pending)
+    catch FileError e
+        println("could not read input")
+    end
+finally
+    dir.delete(work)
+end

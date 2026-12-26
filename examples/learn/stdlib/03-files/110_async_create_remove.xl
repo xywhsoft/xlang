@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/stdlib/03-files/110_async_create_remove.xl
+// 先确认目录创建成功，再检查它是否为空，最后移除它。
+
+string work = dir.temp(prefix="xlang-async-create-remove-")
+try
+    string output = path.join(work, "output")
+    if not (await dir.createAsync(output)) then
+        throw IOError "could not create output"
+    end
+    println(await dir.emptyAsync(output))
+    // 此时目录为空，移除它无需递归。
+    if not (await dir.removeAsync(output)) then
+        throw IOError "could not remove output"
+    end
+    println(dir.exists(output))
+finally
+    dir.delete(work)
+end

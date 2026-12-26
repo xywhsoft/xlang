@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/stdlib/03-files/111_async_tree_size.xl
+// 计算一个包含两级子目录和一个文件的目录树大小。
+
+string work = dir.temp(prefix="xlang-async-tree-size-")
+try
+    string folder = path.join(work, "year", "month")
+    if not (await dir.createAllAsync(folder)) then
+        throw IOError "could not prepare month"
+    end
+    if not file.writeText(path.join(folder, "item.txt"), "tea") then
+        throw IOError "could not write item"
+    end
+
+    // 完整统计提供文件数量和字节数。只关心字节数时也可以用 sizeAsync。
+    auto snapshot = await dir.statsAsync(work)
+    uint64 total = await dir.sizeAsync(work)
+    println(int(snapshot.files))
+    println(int(snapshot.bytes))
+    println(total == snapshot.bytes)
+finally
+    dir.delete(work)
+end

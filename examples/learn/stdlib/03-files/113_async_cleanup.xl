@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/stdlib/03-files/113_async_cleanup.xl
+// 所有操作都只针对新建的临时子目录。比较两次检查的结果。
+
+string work = dir.temp(prefix="xlang-async-cleanup-")
+try
+    string cache = path.join(work, "cache")
+    if not (await dir.ensureEmptyAsync(cache)) then
+        throw IOError "could not prepare cache"
+    end
+    if not file.touch(path.join(cache, "item.txt")) then
+        throw IOError "could not create item"
+    end
+
+    // cleanAsync 只删除内部条目，deleteAsync 还会移除目录。
+    auto cleaned = await dir.cleanAsync(cache)
+    println(int(cleaned.files))
+    println(dir.exists(cache))
+    await dir.deleteAsync(cache)
+    println(dir.exists(cache))
+finally
+    dir.delete(work)
+end

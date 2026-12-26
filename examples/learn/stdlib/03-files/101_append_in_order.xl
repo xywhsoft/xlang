@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/stdlib/03-files/101_append_in_order.xl
+// 如果订单必须按提交先后出现，就在发出下一次写入前等待上一次完成。
+
+string work = dir.temp(prefix="xlang-append-in-order-")
+try
+    string list = path.join(work, "items.csv")
+    if not (await file.writeTextAsync(list, "tea")) then
+        throw IOError "could not prepare list"
+    end
+    for item in ["rice", "soup"]
+        bool added = await file.appendTextAsync(list, "," + item)
+        if not added then
+            throw IOError "could not add item"
+        end
+    end
+    println(await file.readTextAsync(list))
+finally
+    dir.delete(work)
+end

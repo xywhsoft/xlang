@@ -1,0 +1,23 @@
+// 运行 xl run examples/learn/stdlib/03-files/107_async_size.xl
+// 调整前查询长度，再用 resize 返回的新长度决定读多少字节。
+
+string work = dir.temp(prefix="xlang-async-size-")
+try
+    string name = path.join(work, "sample.bin")
+    if not file.writeBytes(name, b"teacake") then
+        throw IOError "could not prepare sample"
+    end
+    auto stream = file.openAsync(name, file.asyncRead + file.asyncWrite)
+    try
+        uint64 before = await stream.size()
+        println(int(before))
+        uint64 after = await stream.resize(uint64(3))
+        println(int(after))
+        bytes data = await stream.readAt(uint64(0), int(after))
+        println(encoding.decodeUtf8(data))
+    finally
+        await stream.close()
+    end
+finally
+    dir.delete(work)
+end

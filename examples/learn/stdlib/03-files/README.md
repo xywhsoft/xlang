@@ -179,13 +179,38 @@
 - [为下一轮处理准备空目录](64_ensure_empty.xl)
 - [删除临时目录树时保留最外层](68_keep_tree_root.xl)
 
-## 异步读取
+## 异步文件与目录
 
-先取得等待中的结果，再使用 `await` 取回字节。最后两课负责关闭已经打开的句柄。
+先看[等待异步函数返回结果](../../language/09-async/01_await_value.xl)和[捕捉等待时的错误](../../language/09-async/03_catch_await_error.xl)。读写同一个文件时，先确认写入完成再读取。每一步都可以和上面的同步写法对照。
+
+### 整个文件
 
 - [等待异步文件读取](06_read_file_async.xl)
+- [等文本写入完成再读回](100_wait_for_write.xl)
+- [按顺序等待两次追加](101_append_in_order.xl)
+- [在等待文件内容时处理缺失输入](109_async_error.xl)
+- [观察提交写入时保存的字节副本](102_byte_snapshot.xl)
+- [只追加约定长度的字节](103_append_byte_prefix.xl)
+- [等待新文本和二进制版本分别发布](104_publish_async.xl)
+- [复制后移动副本并删除临时原稿](105_copy_and_move_async.xl)
+
+### 异步句柄
+
+先打开并关闭一个句柄，再学习如何把同步文件交给异步对象。最后两课观察长度和关闭过程。
+
 - [从指定字节偏移异步读文件](09_read_file_at_offset.xl)
+- [异步修改中间两个字节并刷新](106_async_write_at.xl)
 - [把打开的文件交给异步句柄](10_transfer_file_to_async_handle.xl)
+- [等待异步调整文件长度的结果](107_async_size.xl)
+- [关闭异步文件时等待已提交的读取](108_pending_read.xl)
+
+### 异步目录操作
+
+- [异步创建并移除空目录](110_async_create_remove.xl)
+- [等待多级目录创建完成再统计大小](111_async_tree_size.xl)
+- [异步复制目录并移动副本](112_async_copy_move.xl)
+- [比较异步清空和删除目录](113_async_cleanup.xl)
+- [删除副本后读取先前保存的复制统计](114_async_tree_snapshot.xl)
 
 ## 虚拟文件
 

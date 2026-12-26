@@ -1,0 +1,31 @@
+// 运行 xl run examples/learn/stdlib/03-files/108_pending_read.xl
+// 区分不再接受新操作和已提交的操作全部完成。
+
+string work = dir.temp(prefix="xlang-pending-read-")
+try
+    string name = path.join(work, "sample.bin")
+    if not file.writeBytes(name, b"tea") then
+        throw IOError "could not prepare sample"
+    end
+    auto stream = file.openAsync(name, file.asyncRead)
+    try
+        println(stream.flags == file.asyncRead)
+        auto pending = stream.readAt(uint64(0), 3)
+        auto closing = stream.close()
+        try
+            // 此时不能发起新操作，但先前已提交的读取仍有结果。
+            println(stream.closed)
+            bytes data = await pending
+            println(encoding.decodeUtf8(data))
+        finally
+            await closing
+        end
+    finally
+        // 如果提交读取时已经出错，仍需关闭句柄。
+        if not stream.closed then
+            await stream.close()
+        end
+    end
+finally
+    dir.delete(work)
+end

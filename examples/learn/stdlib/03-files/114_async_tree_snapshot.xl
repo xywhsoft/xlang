@@ -1,0 +1,23 @@
+// 运行 xl run examples/learn/stdlib/03-files/114_async_tree_snapshot.xl
+// 练习把异步返回的统计信息保存到本地，再清理临时副本。
+
+string work = dir.temp(prefix="xlang-async-tree-snapshot-")
+try
+    string source = path.join(work, "orders")
+    string target = path.join(work, "backup")
+    if not dir.create(source) then
+        throw IOError "could not create orders"
+    end
+    if not file.writeText(path.join(source, "item.txt"), "tea") then
+        throw IOError "could not write item"
+    end
+
+    auto copied = await file.copyTreeAsync(source, target)
+    await file.removeTreeAsync(target)
+    println(dir.exists(target))
+    // copied 描述的是复制完成那一刻，删除副本不会修改它。
+    println(int(copied.files))
+    println(int(copied.bytes))
+finally
+    dir.delete(work)
+end

@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/03-files/100_wait_for_write.xl
+// 先拿到一个表示写入结果的 future，再用 await 等待它。
+
+string work = dir.temp(prefix="xlang-wait-for-write-")
+try
+    string item = path.join(work, "item.txt")
+    future<bool> pending = file.writeTextAsync(item, "tea")
+    // 下一步依赖写入成功，先等待结果。
+    bool saved = await pending
+    if not saved then
+        throw IOError "could not save item"
+    end
+    string text = await file.readTextAsync(item)
+    println(text)
+finally
+    dir.delete(work)
+end

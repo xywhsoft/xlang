@@ -1502,6 +1502,81 @@
       "stderr": "1 row processed\n"
     },
     {
+      "path": "stdlib/03-files/100_wait_for_write.xl",
+      "title": "等文本写入完成再读回",
+      "stdout": "tea\n"
+    },
+    {
+      "path": "stdlib/03-files/101_append_in_order.xl",
+      "title": "按顺序等待两次追加",
+      "stdout": "tea,rice,soup\n"
+    },
+    {
+      "path": "stdlib/03-files/102_byte_snapshot.xl",
+      "title": "观察提交写入时保存的字节副本",
+      "stdout": "tea\nsea\n"
+    },
+    {
+      "path": "stdlib/03-files/103_append_byte_prefix.xl",
+      "title": "只追加约定长度的字节",
+      "stdout": "teapot\n"
+    },
+    {
+      "path": "stdlib/03-files/104_publish_async.xl",
+      "title": "等待新文本和二进制版本分别发布",
+      "stdout": "ready\ntrue\n"
+    },
+    {
+      "path": "stdlib/03-files/105_copy_and_move_async.xl",
+      "title": "复制后移动副本并删除临时原稿",
+      "stdout": "false\nfalse\ntea\n"
+    },
+    {
+      "path": "stdlib/03-files/106_async_write_at.xl",
+      "title": "异步修改中间两个字节并刷新",
+      "stdout": "2\naXYde\n"
+    },
+    {
+      "path": "stdlib/03-files/107_async_size.xl",
+      "title": "等待异步调整文件长度的结果",
+      "stdout": "7\n3\ntea\n"
+    },
+    {
+      "path": "stdlib/03-files/108_pending_read.xl",
+      "title": "关闭异步文件时等待已提交的读取",
+      "stdout": "true\ntrue\ntea\n"
+    },
+    {
+      "path": "stdlib/03-files/109_async_error.xl",
+      "title": "在等待文件内容时处理缺失输入",
+      "stdout": "could not read input\n"
+    },
+    {
+      "path": "stdlib/03-files/110_async_create_remove.xl",
+      "title": "异步创建并移除空目录",
+      "stdout": "true\nfalse\n"
+    },
+    {
+      "path": "stdlib/03-files/111_async_tree_size.xl",
+      "title": "等待多级目录创建完成再统计大小",
+      "stdout": "1\n3\ntrue\n"
+    },
+    {
+      "path": "stdlib/03-files/112_async_copy_move.xl",
+      "title": "异步复制目录并移动副本",
+      "stdout": "1\nfalse\ntrue\n"
+    },
+    {
+      "path": "stdlib/03-files/113_async_cleanup.xl",
+      "title": "比较异步清空和删除目录",
+      "stdout": "1\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/03-files/114_async_tree_snapshot.xl",
+      "title": "删除副本后读取先前保存的复制统计",
+      "stdout": "false\n1\n3\n"
+    },
+    {
       "path": "stdlib/04-time/02_parse_time.xl",
       "title": "将时间文本解析为 time",
       "stdout": "2024-02-29\n"

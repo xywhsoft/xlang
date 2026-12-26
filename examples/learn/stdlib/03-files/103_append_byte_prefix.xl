@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/03-files/103_append_byte_prefix.xl
+// 最后一个参数限制本次追加的字节数。把 3 改成 4 再读。
+
+string work = dir.temp(prefix="xlang-append-byte-prefix-")
+try
+    string target = path.join(work, "sample.bin")
+    if not (await file.writeBytesAsync(target, b"tea")) then
+        throw IOError "could not start sample"
+    end
+    if not (await file.appendBytesAsync(target, b"pot!", 3)) then
+        throw IOError "could not finish sample"
+    end
+    bytes result = await file.readBytesAsync(target)
+    println(encoding.decodeUtf8(result))
+finally
+    dir.delete(work)
+end

@@ -15,9 +15,9 @@
 | `text/stdlib_xlon.xl` | [读取稀疏下标](18-xlon/01_read_sparse_list.xl) | 原版还演示结构化写入器、按事件访问和文件往返。 |
 | `io/stdlib_path_file.xl`、`io/stdlib_fs_paths_text.xl`、`io/stdlib_fs_tree_temp.xl` | [提取文件名](03-files/01_path_parts.xl)、[解析两种路径风格](03-files/18_parse_two_styles.xl)、[计算相对路径](03-files/21_relative_route.xl)、[解析实际目录](03-files/29_resolve_existing_directory.xl)、[临时文件读写](03-files/02_temporary_text.xl) | 还可以练习[复制后修改原稿](03-files/37_copy_then_edit.xl)、[替换已备好的文件](03-files/40_publish_file.xl)和[自动识别编码](03-files/42_text_bom.xl)。 |
 | `io/stdlib_io.xl`、`io/stdlib_io_native.xl` | [定长读取](03-files/03_read_exact.xl)、[逐行读取](03-files/04_read_lines.xl)、[按上限复制](03-files/05_copy_up_to.xl) | 在[读取流](03-files/79_read_through_stream.xl)和[写入流](03-files/80_write_through_stream.xl)中观察关闭顺序。再对照[精确复制](03-files/94_copy_exact.xl)与[标准流](03-files/99_separate_diagnostics.xl)。 |
-| `io/stdlib_fs_async.xl` | [等待文件读取](03-files/06_read_file_async.xl) | 原子写入、句柄和指定偏移读取。 |
-| `io/stdlib_file_async.xl` | [从指定位置异步读取](03-files/09_read_file_at_offset.xl)、[等待文件读取](03-files/06_read_file_async.xl) | 原版还演示异步写入、刷新、调整长度和目录操作。 |
-| `io/stdlib_fs_async_extended.xl` | [把打开的文件交给异步句柄](03-files/10_transfer_file_to_async_handle.xl) | 原版还包含高级异步文件和目录操作。 |
+| `io/stdlib_fs_async.xl` | [等待文件读取](03-files/06_read_file_async.xl) | 对照[异步发布](03-files/104_publish_async.xl)和[指定偏移更新](03-files/106_async_write_at.xl)。 |
+| `io/stdlib_file_async.xl` | [从指定位置异步读取](03-files/09_read_file_at_offset.xl)、[等待文件读取](03-files/06_read_file_async.xl) | 继续[调整文件长度](03-files/107_async_size.xl)并观察[关闭时的未完成读取](03-files/108_pending_read.xl)。 |
+| `io/stdlib_fs_async_extended.xl` | [把打开的文件交给异步句柄](03-files/10_transfer_file_to_async_handle.xl) | 复习[输入快照](03-files/102_byte_snapshot.xl)、[目录统计](03-files/111_async_tree_size.xl)和[异步清理](03-files/113_async_cleanup.xl)。 |
 | `io/stdlib_fs_advanced.xl` | [原子替换文本](03-files/08_replace_text_atomically.xl)、[相对于目录打开文件](03-files/13_open_file_relative_to_root.xl) | 原版还讲路径规则、文件元数据、目录快照和平台特有文件。 |
 | `io/stdlib_fs_walk.xl` | [遍历时跳过子目录](03-files/12_skip_directory_during_walk.xl) | 从[目录快照](03-files/54_saved_entries.xl)到[访问顺序](03-files/60_visit_events.xl)、[提前结束](03-files/61_stop_at_first_file.xl)和[错误回调](03-files/62_walk_error.xl)。 |
 | `io/stdlib_vfs.xl` | [挂载内存资源](03-files/07_mount_memory.xl) | 挂载实体目录和归档，资源接管与释放。 |

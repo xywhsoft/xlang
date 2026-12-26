@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/stdlib/03-files/102_byte_snapshot.xl
+// 提交异步写入后再改动原来的字节串。文件里会保存哪个版本？
+
+string work = dir.temp(prefix="xlang-byte-snapshot-")
+try
+    string target = path.join(work, "sample.bin")
+    bytes data = b"tea"
+    auto pending = file.writeBytesAsync(target, data)
+    // 将第一个字节 t 改为 s。已经提交的写入使用先前的内容。
+    data[0] = uint8(115)
+    if not (await pending) then
+        throw IOError "could not write sample"
+    end
+    bytes saved = await file.readBytesAsync(target)
+    println(encoding.decodeUtf8(saved))
+    println(encoding.decodeUtf8(data))
+finally
+    dir.delete(work)
+end

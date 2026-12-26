@@ -1,0 +1,27 @@
+// 运行 xl run examples/learn/stdlib/03-files/105_copy_and_move_async.xl
+// 三个动作相互依赖。每次都确认成功后才进行下一步。
+
+string work = dir.temp(prefix="xlang-copy-and-move-async-")
+try
+    string source = path.join(work, "source.txt")
+    string backup = path.join(work, "backup.txt")
+    string finalName = path.join(work, "published.txt")
+    if not file.writeText(source, "tea") then
+        throw IOError "could not prepare sample"
+    end
+
+    if not (await file.copyAsync(source, backup)) then
+        throw IOError "could not copy"
+    end
+    if not (await file.moveAsync(backup, finalName)) then
+        throw IOError "could not move"
+    end
+    if not (await file.deleteAsync(source)) then
+        throw IOError "could not remove temporary original"
+    end
+    println(file.exists(source))
+    println(file.exists(backup))
+    println(file.readText(finalName))
+finally
+    dir.delete(work)
+end

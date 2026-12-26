@@ -1,0 +1,25 @@
+// 运行 xl run examples/learn/stdlib/03-files/112_async_copy_move.xl
+// 复制操作会返回统计信息。移动成功后再检查两个路径。
+
+string work = dir.temp(prefix="xlang-async-copy-move-")
+try
+    string source = path.join(work, "source")
+    string copy = path.join(work, "copy")
+    string archive = path.join(work, "archive")
+    if not dir.create(source) then
+        throw IOError "could not create source"
+    end
+    if not file.touch(path.join(source, "note.txt")) then
+        throw IOError "could not create note"
+    end
+
+    auto stats = await dir.copyAsync(source, copy)
+    println(int(stats.files))
+    if not (await dir.moveAsync(copy, archive)) then
+        throw IOError "could not archive copy"
+    end
+    println(dir.exists(copy))
+    println(file.exists(path.join(archive, "note.txt")))
+finally
+    dir.delete(work)
+end

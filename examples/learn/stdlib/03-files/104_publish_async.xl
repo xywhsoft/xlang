@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/stdlib/03-files/104_publish_async.xl
+// 两个文件分别完成原子写入。每次 await 只确认一个文件的结果。
+
+string work = dir.temp(prefix="xlang-publish-async-")
+try
+    string data = path.join(work, "record.bin")
+    string status = path.join(work, "status.txt")
+    // 先完成数据写入，再发布表示可读取的文字。
+    if not (await file.writeBytesAtomicAsync(data, b"A\0B")) then
+        throw IOError "could not publish record"
+    end
+    if not (await file.writeTextAtomicAsync(status, "ready")) then
+        throw IOError "could not update status"
+    end
+    println(await file.readTextAsync(status))
+    bytes saved = await file.readBytesAsync(data)
+    println(saved == b"A\0B")
+finally
+    dir.delete(work)
+end

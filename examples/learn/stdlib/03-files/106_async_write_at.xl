@@ -1,0 +1,29 @@
+// 运行 xl run examples/learn/stdlib/03-files/106_async_write_at.xl
+// 按偏移写入与同步版一样从零开始计数。
+
+string work = dir.temp(prefix="xlang-async-write-at-")
+try
+    string name = path.join(work, "sample.bin")
+    if not file.writeBytes(name, b"abcde") then
+        throw IOError "could not prepare sample"
+    end
+
+    int mode = file.asyncRead + file.asyncWrite
+    auto stream = file.openAsync(name, mode)
+    try
+        uint64 written = await stream.writeAt(uint64(1), b"XY")
+        println(int(written))
+        if written != uint64(2) then
+            throw IOError "incomplete update"
+        end
+        if not (await stream.flush()) then
+            throw IOError "could not flush sample"
+        end
+        bytes data = await stream.readAt(uint64(0), 5)
+        println(encoding.decodeUtf8(data))
+    finally
+        await stream.close()
+    end
+finally
+    dir.delete(work)
+end
