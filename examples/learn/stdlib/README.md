@@ -243,7 +243,7 @@
 
 从[装箱分组](06-math/02_divide_into_groups.xl)和[向上取整](06-math/18_finish_packing.xl)开始，再练习[比较误差](06-math/07_absolute_tolerance.xl)，最后写一个[核对测量距离的程序](06-math/15_check_measured_distance.xl)。
 
-[数值计算完整路线](06-math/README.md)还包括角度、指数、随机数和浮点边界。
+[数值计算完整路线](06-math/README.md)还包括[解析数字](06-math/README.md#从文本得到数字)、[定点金额](06-math/README.md#定点金额)、角度、指数、随机数和浮点边界。
 
 ## 环境与进程
 

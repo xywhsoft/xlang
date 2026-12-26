@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/06-math/53_integer_display.xl
+// 读数的增量要显式写出正号。
+println(int.toString(12, 10, int(IntegerTextFlags.plus)))
+int flags = int(IntegerTextFlags.upper) + int(IntegerTextFlags.prefix)
+println(int.toString(255, 16, flags))
+// 需要控制宽度时，用格式串。8 位宽度包括 0X 前缀。
+println(int.format(255, "#08X"))
+println(int.format(1234567, ",d"))

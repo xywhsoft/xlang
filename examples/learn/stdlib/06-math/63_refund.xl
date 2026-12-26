@@ -1,0 +1,5 @@
+// 运行 xl run examples/learn/stdlib/06-math/63_refund.xl
+// 流水中支出记作负数。收据上的退款金额只显示大小。
+currency entry = -$1.75
+println(currency.format(entry))
+println(currency.format(currency.abs(entry)))

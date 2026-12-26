@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/06-math/58_float_text.xl
+// 用可读回的形式保存数值。
+float ratio = float.parse("0.125")
+string saved = float.toString(ratio)
+println(float.parse(saved) == ratio)
+// 展示时可去掉多余的 .0，或改用百分数。
+println(float.toString(1.0, int(FloatTextFlags.compact)))
+println(float.format(ratio, ".2%"))

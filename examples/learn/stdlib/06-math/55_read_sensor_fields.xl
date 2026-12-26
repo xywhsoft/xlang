@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/06-math/55_read_sensor_fields.xl
+// 温度偏移可为负值，样本编号从零开始。
+int16 offset = int16.parse("-300")
+uint16 sequence = uint16.parse("65535")
+println(int(offset))
+println(int(sequence))
+// 两个值都比相应类型的上界大 1。试将它们各减 1。
+auto offsetOk, _ = int16.tryParse("32768")
+auto sequenceOk, _ = uint16.tryParse("65536")
+println(offsetOk)
+println(sequenceOk)

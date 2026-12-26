@@ -1,0 +1,5 @@
+// 运行 xl run examples/learn/stdlib/06-math/66_whole_units.xl
+// 先舍去小数，再观察正好位于两个整数中间的负数。
+println(currency.toInt(-$1.9, CurrencyRound.towardZero))
+println(currency.toInt(-$2.5, CurrencyRound.halfEven))
+println(currency.toInt(-$2.5, CurrencyRound.halfAwayFromZero))

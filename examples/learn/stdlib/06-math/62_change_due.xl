@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/06-math/62_change_due.xl
+// 单价从十进制文本读取，付款金额是整数。
+currency price = currency.parse("6.25")
+currency paid = currency.fromInt(20)
+// 两件商品需要多少钱？改成三件，观察找零。
+currency subtotal = price * 2
+println(currency.format(subtotal))
+println(currency.format(paid - subtotal))

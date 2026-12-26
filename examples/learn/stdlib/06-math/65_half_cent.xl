@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/06-math/65_half_cent.xl
+// 1.225 恰好在 1.22 和 1.23 中间。取偶时，选择末位为 2 的一侧。
+currency price = $1.225
+println(currency.format(currency.round(price, 2, CurrencyRound.halfEven)))
+println(currency.format(currency.round(price, 2, CurrencyRound.halfAwayFromZero)))
+// 同为取偶，换成 1.235 就选择 1.24。
+println(currency.format(currency.round($1.235, 2, CurrencyRound.halfEven)))

@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/06-math/60_numeric_fields.xl
+// 这两列已经约定为 3 和 4 个 ASCII 字节，后面紧跟单位。
+string count = "123pcs"
+string length = "1.25m"
+auto whole, _ = int.tryParse(count)
+println(whole)
+// 最后一个参数限定读取字节数。仅在已知字段边界时这样做。
+println(int.parse(count, 10, int(NumberParseFlags.none), 3))
+println(float.format(float.parse(length, int(NumberParseFlags.none), 4), ".2"))

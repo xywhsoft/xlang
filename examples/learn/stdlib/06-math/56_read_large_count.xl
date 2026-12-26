@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/06-math/56_read_large_count.xl
+// 一个计数器从 2147483647 开始再加 1。两种类型都能读回新值吗？
+int32 previous = int32.parse("2147483647")
+string next = "2147483648"
+uint32 current = uint32.parse(next)
+println(int(previous))
+println(int(current))
+auto signedOk, _ = int32.tryParse(next)
+auto unsignedOk, _ = uint32.tryParse(next)
+println(signedOk)
+println(unsignedOk)

@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/06-math/68_basket_total.xl
+// 两件商品各 5 分，都打九折。先试着手算每件的折后价。
+currency price = $0.05
+int count = 2
+
+// 先算一件的折后价。0.045 按中点取偶舍入到分得到 0.04。
+currency sale = currency.mulRatio(price, 9, 10)
+currency unitPrice = currency.round(sale, 2, CurrencyRound.halfEven)
+currency byItem = unitPrice * count
+
+// 先合计再打折只在结算时舍入一次。试把件数改为 3，看看两种结果。
+currency subtotal = price * count
+currency discounted = currency.mulRatio(subtotal, 9, 10)
+currency byOrder = currency.round(discounted, 2, CurrencyRound.halfEven)
+println(currency.format(byOrder))
+println(currency.format(byItem))

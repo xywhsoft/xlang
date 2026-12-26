@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/06-math/50_check_quantity.xl
+// 试把空串也加入输入。先看成功标志，才能判断是否应使用第二个值。
+array<string> inputs = ["0", "12kg", "12"]
+for text in inputs
+    auto ok, count = int.tryParse(text)
+    if ok then
+        println(count)
+    else
+        println("invalid")
+    end
+end

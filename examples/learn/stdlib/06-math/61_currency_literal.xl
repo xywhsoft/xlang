@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/06-math/61_currency_literal.xl
+// $ 前缀创建 currency 值。format 固定显示四位小数。
+currency total = $0.10 + $0.20
+println(currency.format(total))
+// 试把第一笔增加 0.0001，再检查是否等于原来的合计。
+println(total == $0.30)

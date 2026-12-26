@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/06-math/64_discount.xl
+// 九折表示乘以 9 再除以 10。用整数写出比例。
+currency original = $19.99
+currency discounted = currency.mulRatio(original, 9, 10)
+println(currency.format(discounted))
+// 结账时保留到分。格式化仍然显示四位小数。
+currency due = currency.round(discounted, 2)
+println(currency.format(due))

@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/06-math/59_special_readings.xl
+// 默认允许表示特殊值的文本。能解析成功的值仍可能是 NaN。
+auto parsed, reading = float.tryParse("nan")
+println(parsed)
+if parsed then
+    println(math.isNaN(reading))
+end
+// 禁用特殊值语法。将第二个输入换成 2.5 再试。
+auto strict, _ = float.tryParse("nan", int(NumberParseFlags.none))
+println(strict)

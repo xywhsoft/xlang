@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/06-math/67_reject_extra_digits.xl
+// 金额输入最多保留四位小数。异常分支也让下一行输入有机会继续处理。
+array<string> fields = ["1.0001", "1.00001", "2.50"]
+for text in fields
+    try
+        currency value = currency.parse(text)
+        println(currency.format(value))
+    catch ValueError e
+        println("invalid amount")
+    end
+end

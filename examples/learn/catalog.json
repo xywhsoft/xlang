@@ -1651,6 +1651,106 @@
       "stdout": "24\n3.1781\n"
     },
     {
+      "path": "stdlib/06-math/49_read_quantity.xl",
+      "title": "将十进制件数读成整数",
+      "stdout": "13\n"
+    },
+    {
+      "path": "stdlib/06-math/50_check_quantity.xl",
+      "title": "区分零库存和无法解析的输入",
+      "stdout": "0\ninvalid\n12\n"
+    },
+    {
+      "path": "stdlib/06-math/51_choose_base.xl",
+      "title": "按不同进制读写同一组数字",
+      "stdout": "10\n2\n16\nff\n"
+    },
+    {
+      "path": "stdlib/06-math/52_parse_flags.xl",
+      "title": "按需接受空白、分隔符和进制前缀",
+      "stdout": "false\n1234\n255\n"
+    },
+    {
+      "path": "stdlib/06-math/53_integer_display.xl",
+      "title": "为整数加符号、前缀和分组",
+      "stdout": "+12\n0XFF\n0X0000FF\n1,234,567\n"
+    },
+    {
+      "path": "stdlib/06-math/54_signed_byte.xl",
+      "title": "比较 8 位有符号数和无符号数",
+      "stdout": "-1\n255\nfalse\nfalse\n"
+    },
+    {
+      "path": "stdlib/06-math/55_read_sensor_fields.xl",
+      "title": "将 16 位温度偏移和样本编号分开读取",
+      "stdout": "-300\n65535\nfalse\nfalse\n"
+    },
+    {
+      "path": "stdlib/06-math/56_read_large_count.xl",
+      "title": "为超过有符号 32 位上限的计数选择类型",
+      "stdout": "2147483647\n2147483648\nfalse\ntrue\n"
+    },
+    {
+      "path": "stdlib/06-math/57_preserve_large_ids.xl",
+      "title": "让 64 位编号以文本形式往返",
+      "stdout": "-9000000000\n18446744073709551615\nFFFFFFFFFFFFFFFF\nfalse\ntrue\n"
+    },
+    {
+      "path": "stdlib/06-math/58_float_text.xl",
+      "title": "把小数写回文本再读回数值",
+      "stdout": "true\n1\n12.50%\n"
+    },
+    {
+      "path": "stdlib/06-math/59_special_readings.xl",
+      "title": "拒绝文本中的非有限读数",
+      "stdout": "true\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/06-math/60_numeric_fields.xl",
+      "title": "只解析约定长度的数字字段",
+      "stdout": "false\n123\n1.25\n"
+    },
+    {
+      "path": "stdlib/06-math/61_currency_literal.xl",
+      "title": "用定点数相加两笔金额",
+      "stdout": "0.3000\ntrue\n"
+    },
+    {
+      "path": "stdlib/06-math/62_change_due.xl",
+      "title": "从付款金额中减去商品小计",
+      "stdout": "12.5000\n7.5000\n"
+    },
+    {
+      "path": "stdlib/06-math/63_refund.xl",
+      "title": "区分流水方向和退款金额",
+      "stdout": "-1.7500\n1.7500\n"
+    },
+    {
+      "path": "stdlib/06-math/64_discount.xl",
+      "title": "先打折再把应付金额舍入到分",
+      "stdout": "17.9910\n17.9900\n"
+    },
+    {
+      "path": "stdlib/06-math/65_half_cent.xl",
+      "title": "为恰好半分的差额选择舍入规则",
+      "stdout": "1.2200\n1.2300\n1.2400\n"
+    },
+    {
+      "path": "stdlib/06-math/66_whole_units.xl",
+      "title": "比较负金额取整时的方向",
+      "stdout": "-1\n-2\n-3\n"
+    },
+    {
+      "path": "stdlib/06-math/67_reject_extra_digits.xl",
+      "title": "提示金额的小数位数超限",
+      "stdout": "1.0001\ninvalid amount\n2.5000\n"
+    },
+    {
+      "path": "stdlib/06-math/68_basket_total.xl",
+      "title": "汇总购物篮并比较两种结算顺序",
+      "stdout": "0.0900\n0.0800\n"
+    },
+    {
       "path": "stdlib/07-process/01_environment.xl",
       "title": "在当前进程读写环境变量",
       "stdout": "staging\n"

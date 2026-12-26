@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/06-math/54_signed_byte.xl
+// 同样占 8 位，int8 支持负数，uint8 可以容纳更大的正数。
+println(int(int8.parse("-1")))
+println(int(uint8.parse("ff", 16)))
+auto signedOk, _ = int8.tryParse("255")
+auto unsignedOk, _ = uint8.tryParse("-1")
+println(signedOk)
+println(unsignedOk)

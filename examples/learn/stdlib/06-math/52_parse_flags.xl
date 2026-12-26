@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/06-math/52_parse_flags.xl
+// 默认按完整的十进制文本检查。空白和下划线需要显式允许。
+string input = " 1_234 "
+auto plain, _ = int.tryParse(input)
+println(plain)
+int flags = int(NumberParseFlags.allowWhitespace) + int(NumberParseFlags.allowSeparator)
+println(int.parse(input, 10, flags))
+
+// 允许前缀并把进制设为 0，让 0x 决定进制。
+println(int.parse("0xff", 0, int(NumberParseFlags.allowPrefix)))

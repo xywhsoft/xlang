@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/06-math/51_choose_base.xl
+// 同样写作 10，数值取决于各位的权重。
+println(int.parse("10", 10))
+println(int.parse("10", 2))
+println(int.parse("10", 16))
+// 反过来，将十进制的 255 写成十六进制文本。
+println(int.toString(255, 16))
