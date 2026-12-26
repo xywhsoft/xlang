@@ -34,6 +34,12 @@
 
 [第 124 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261227-124.json)两轮静态检查覆盖 437 个范例，其中 260 个离线范例通过 JIT 和独立 AOT。逐包记录合计 1,285 项，另 13 个包与第 123 轮逐文件一致。跨库工单查询和发货卡另行复测。新版 Linux 测试待完成。
 
+### Jieba 2.18.0 双平台词典验收
+
+[Windows 和 Linux x64 验收记录](../dev/release-materials/provenance/extlib-api-parity-jieba-dictionary-edits-20261227.json)各覆盖 50 项，含 17 个范例，均通过静态检查、JIT 和独立 AOT。两端各核对 160 项 C++ 接口约定、17 个常量，并从独立程序中确认 174 个桥接符号。Windows 另核对了专用的 `Utf8ToWidePath`。
+
+[包装标签](../lib/bindings/jieba/examples/unit_labels.xl)演示词条替换、撤销与旧值保留。[扫描枪字段](../lib/bindings/jieba/examples/scan_fields.xl)和[路线快照](../lib/bindings/jieba/examples/route_snapshot.xl)演示保留数量前导零和班次间刷新词典。分词、词典和前缀树另有三组原生测试，Linux 启用 ASan、UBSan 和泄漏检测。单词写入在两端各注入 242 次分配失败，均能回滚。用户文件读取和刷新分别在 Windows 注入 29、17 次失败，在 Linux 注入 28、16 次。批量导入失败时已完成的行仍然有效。
+
 ### ImGui 2.29.0 双平台桌面验收
 
 [Windows 和 Linux x64 验收记录](../dev/release-materials/provenance/extlib-api-parity-imgui-desktop-pixels-20261227.json)各覆盖 118 项，含 32 个范例，均通过静态检查、JIT 和独立 AOT。Windows 纯 CPU 包另通过 91 项，全部包含在桌面包的用例中。两端分别核对了 744 个导出、1,144 项声明、592 个字段和 733 个常量。
@@ -415,7 +421,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 997 个、Linux x64 有 995 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 1010 个、Linux x64 有 1008 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -433,7 +439,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | FreeType | [2.26.0](../dev/release-materials/provenance/extlib-api-parity-freetype-predicates-20261226.json) | 68 | 68 |
 | GLAD | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-glad-upload-20261225.json) | 35 | 35 |
 | ImGui | [2.29.0](../dev/release-materials/provenance/extlib-api-parity-imgui-desktop-pixels-20261227.json) | 118 | 118 |
-| Jieba | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-jieba-prune-20261221.json) | 37 | 37 |
+| Jieba | [2.18.0](../dev/release-materials/provenance/extlib-api-parity-jieba-dictionary-edits-20261227.json) | 50 | 50 |
 | PDF | [2.18.0](../dev/release-materials/provenance/extlib-api-parity-pdf-palettes-20261226.json) | 49 | 49 |
 | Sciter | [2.29.2](../dev/release-materials/provenance/extlib-api-parity-sciter-gtk-loop-20261222.json) | 88 | 88 |
 | 独立 WebView | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-webview-native-layout-20261222.json) | 31 | 31 |
