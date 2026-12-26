@@ -6508,3 +6508,11 @@ XLLM 4.0 的 55 个范例、34 个测试、2 个 C 对照，以及 XLLM-Session 
 - 25 包通过同一编译单元的联合导入。856 个独立程序、10 个辅助文件全部通过 `xl check`。另含 46 个分步练习、6 个 HTTP 应用和 7 个迁移范例。每包三个入门程序通过 JIT 与独立运行，核对 75 个独立产物和 660 个不同的 SDK 输入。
 - 手册收录 15,182 条声明，逐项检查 856 份源码下载，其中 104 份需要多个源码文件。离线 Chromium 验证三个窗口宽度、命令平台切换和复制。试用包在中文路径解压后，1,714 个文件均与清单一致。使用该包复跑 7 个程序，其中 WebSocket 广播范例从手册的三文件下载包运行。
 - ZIP 的 SHA-256 为 `dbffab8afd68244fa9b986bef905183ac2aff52aca8f0b782a337f8a695f3c16`。这是 Windows 源码版的专项验收。全部程序运行、原生版、Linux 和性能对照单独记录。正式安装目录未变动。
+
+## 2026-12-27 补齐 25 包的性能和迁移测试文件
+
+[还原与复验命令](../dev/extlibs/xrt-integration/xwork4-20261226/README.md#复验迁移和性能程序) · [版本与结果](../dev/release-materials/provenance/xrt-work4-fixtures25-20261227.json)
+
+首次从还原目录构建 XCRON 性能程序时缺少 `test/xrt/paired_sample.xl`。现已补入这份计数声明、25 包联合导入程序、两个 HTTP 文件和 Redis 回环测试。Redis 案例使用 `import xredis as redis`，同步带入接受此写法的迁移检查和单元测试。全新还原共 8,856 个文件，扩展包内容与前一版相同。
+
+Windows 下，XCRON、XHTTP-Policy、XJWT 和 XOAUTH2 的四个计量程序通过导入检查。XCRON 表达式编译和匹配分别使用静态与动态链接，均按 7 对进程、每次热测 128 轮运行并通过结果复核。另通过 7 个工具测试、源码版 25 包联合运行和 4 项 HTTP 所有权及 Redis 连接迁移程序的 JIT 与独立运行。

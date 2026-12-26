@@ -28,8 +28,14 @@ def save(path, data, *, sort=False):
 def expand(repository, root, names):
     # Keep the six packages, tools and host runtime used in the joint preview.
     paths = ["lib/bindings/" + name for name in sorted(names - JOINT)]
+    # The Redis fixture now imports xredis directly. Use its matching verifier
+    # and tests instead of the older copies included in the six-package tree.
+    migration = ("tools/check_xrt_migration.py", "tools/test_check_xrt_migration.py")
+    paths.extend(migration)
     paths.extend(("dev/extlibs/portable.lock.json", "examples/learn", "examples/http_apps",
                   "examples/xrt_c", "tools/xrt_example_browser.html",
+                  "test/xrt/http_output.xl", "test/xrt/http_output_peer.h", "test/xrt/paired_sample.xl",
+                  "test/cases/xlir_extlib_xrt25_imports.xl", "test/cases/xlir_extlib_redis_current_tcp.xl",
                   "dev/release-materials/provenance/xrt-xhttp-server-native-preflight-20261206.json"))
     data = subprocess.check_output(["git", "-C", repository, "-c", "core.autocrlf=false",
                                     "archive", "--format=zip", BASE, "--", *paths])
@@ -38,7 +44,7 @@ def expand(repository, root, names):
             target = root / item.filename
             if item.is_dir():
                 continue
-            if target.exists():
+            if target.exists() and item.filename not in migration:
                 if target.read_bytes() != archive.read(item):
                     raise ValueError("incompatible preview input " + item.filename)
                 continue

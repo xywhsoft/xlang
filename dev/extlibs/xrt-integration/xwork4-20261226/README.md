@@ -113,3 +113,23 @@ Push-Location "$root-checked/win_x64"
 .\xl.exe run extlibs/xwork/examples/reconnect_model.xl
 Pop-Location
 ```
+
+## 复验迁移和性能程序
+
+完整还原目录包括 `test/xrt/paired_sample.xl`。XCRON、XHTTP-Policy、XJWT 和 XOAUTH2 的性能程序都通过相对路径导入这份计数声明。还原时须保留 `test` 与 `lib` 的相对位置。
+
+用上一节生成的源码版运行下列命令。第一条核对 HTTP 返回值所有权和 Redis 的本机分片、连接复用及超时行为。第二条在同一程序中导入 25 个包，成功后打印 `xrt import check`。
+
+```powershell
+$sourceXl = "$root-checked/win_x64/xl.exe"
+python -B "$root/tools/check_xrt_migration.py" --xl $sourceXl --out "$root-migration"
+& $sourceXl run "$root/test/cases/xlir_extlib_xrt25_imports.xl"
+```
+
+用配套的原生试用包测量 XCRON。将 `$nativeXl` 改为解压后的程序路径。每个程序在同一独立映像中提供手写 C 和 xlang 两种入口，分别测量表达式编译和匹配。复核时使用相同的参数和目录。
+
+```powershell
+$nativeXl = "D:/xlang-preview/win_x64/xl.exe"
+python -B "$root/tools/check_xrt_bench.py" --xl $nativeXl --out "$root-cron" --package xcron --pairs 7 --warm 128
+python -B "$root/tools/check_xrt_bench.py" --xl $nativeXl --out "$root-cron" --package xcron --pairs 7 --warm 128 --verify-only
+```

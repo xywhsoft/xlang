@@ -1,0 +1,73 @@
+{
+  "scope": "Restore the benchmark and migration fixtures required by the joint XRT kit",
+  "base": "62cbb3815c864b22a36fbc939654f56e292362cb",
+  "xrt": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "restore": {
+    "original": 8851,
+    "current": 8856,
+    "changed": {
+      "tools/check_xrt_migration.py": "a24d9927f43149646f56edc63eeb1c052bf1bee1e3517b708fa447c41eb19862",
+      "tools/test_check_xrt_migration.py": "c35f562b65917a147c8cd0179b45d1ea6b3acb4e2cbdbd7e75f4d62f99d5ec10"
+    },
+    "added": {
+      "test/cases/xlir_extlib_redis_current_tcp.xl": "81b9c8c43baf5f3d04c23df34d819f14b857280d2d752aa669ea6487af3d21c4",
+      "test/cases/xlir_extlib_xrt25_imports.xl": "f94af9c2c4800c0e5f7434238061bfac06ff34917c26243ffb1b3fe5194c23f0",
+      "test/xrt/http_output.xl": "902c1b195b526fb81c46421de7dbc6688dd23dff3ca2868541e26374f4e44382",
+      "test/xrt/http_output_peer.h": "154f5999ef84aeae6198984e481cd3e4555ad3c97d8442d4601f8233fd9e4e5c",
+      "test/xrt/paired_sample.xl": "5ce2f33423dcec05d4263e22e69833ed5ffa9fed6c92400c77cfaffed113f8c1"
+    },
+    "benchmarks": [
+      "lib/bindings/xcron/bench/workload.xl",
+      "lib/bindings/xhttp-policy/bench/guard_workload.xl",
+      "lib/bindings/xjwt/bench/workload.xl",
+      "lib/bindings/xoauth2/bench/workload.xl"
+    ]
+  },
+  "validation": {
+    "migrationToolTests": 7,
+    "migrationPrograms": [
+      "http_output",
+      "redis",
+      "body_text_owned",
+      "request_text_owned"
+    ],
+    "pairedWorkloads": 4,
+    "combinedImports": 25,
+    "xcron": {
+      "pairs": 7,
+      "warm": 128,
+      "linkage": [
+        "static",
+        "dynamic"
+      ],
+      "scenarios": [
+        "compile",
+        "match"
+      ],
+      "verifiedAgain": true
+    }
+  },
+  "sourceSha256": {
+    "dev/extlibs/xrt-integration/xwork4-20261226/prepare_all.py": "09f5484a8e957e03c4ed5d44790f2643ce5000fea498bf475fabb7a1bf2fd7f1",
+    "dev/extlibs/xrt-integration/xwork4-20261226/README.md": "e615701c90365ea6238eb864e62f2b6ab0452d991461e96f376d4eafe5614712"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "cohort516/matched.py": "f2fa1a34a5a1cf4db15dce97974e2b64e5318c57b30e0877476052b679167b22",
+    "cohort516/matched.json": "e3c87c71f8ec3aae74a8292c30cac3b2bb879e7863a23c15625de7c02db2fdf1",
+    "cohort516/matched1.log": "22106794e528669ff49c369352637ec2c5cbfb6d7d779cd2d74d4e149fb12ca1",
+    "cohort516/matched1.err": "f43c469683059e57c6307930a6cc1b09a0154c5b4e096545a23e6dfda897e585",
+    "cohort516/migrate1/report.json": "0b9e3954f720c62f768f242746e990d982b55cbe1b58ce8cb020eb12c8c0d690",
+    "cohort516/witness.py": "792327c440ecb4aade6bb5ec69a22657631ecf2aaf500e9be6cb606c830d5da9",
+    "cohort516/witness1.log": "60bf74f78dfb23de0bff5d3ddf2afd0f7317a2021fea30b8277468cba40d365c",
+    "cohort516/run25.py": "5659bdb42b8088c15c474d5ea0ad8f55feaf37c19390a8c2fcee1be75e52dffc",
+    "cohort516/run25s1.log": "ed30883a1f8774c1d302ae0814ab49a65d53190b5be93851a22574fcaaeaab63",
+    "cohort516/mini.py": "8bd818f98a79c2a1482affe894ed5e727ac45e2aee3ddef4bb2870f63f96e49a",
+    "cohort516/mini1.log": "008c2d0b90923b42b27b3e602fa926bf6153fcd3617954a0661ef173fffe8c97",
+    "cohort516/mini1/report.json": "6c2d2d9ac86d9f60e1150bc31450e135ecc41f8488f12912b79ae94efe4f6efa",
+    "cohort516/mini1/xcron/static/inputs.json": "1106a3d248910f66d90d55c11ac329932f4200e224a220c14ce1217f1ce5219b",
+    "cohort516/mini1/xcron/dynamic/inputs.json": "6b870c2a5cbc02740ac83dc74a2df35e65bcc6253a5e8558075997d016b92a60",
+    "cohort516/bench1.err": "a06d6d38b66e47523f75cd643e2ad571a36b6326bf53067f9018b5878eee13eb",
+    "cohort516/tested/dev/extlibs/xrt-integration/preview-inputs.json": "6f13b8444971106b7388659adfa053410e7f6ff4e19e2a82ce102d4cc08c161a"
+  }
+}
