@@ -35,7 +35,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 7 个 Windows x64 候选，其中 3 个为纯源码包，4 个携带上游原生库。另 52 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一包优先验证 `tokenizers`。
+2026-12-27 已有 8 个 Windows x64 候选，其中 3 个为纯源码包，5 个携带上游原生库。另 51 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一包优先验证 `opus`。
 
 ### 原生机器学习包设计
 
@@ -43,11 +43,12 @@
 - `hnswlib` 使用 hnswlib 0.8.0 的图索引，支持整数标签、向量写入和近邻检索。距离与上游一致，L2 返回平方距离。用暴力检索结果校验小型数据集，另测删除和更新。
 - `faiss` 接入 Faiss 1.10.0 CPU 库。面向带非负整数 ID 的定长向量，提供 Flat 精确检索和训练后可用的 IVFFlat 倒排检索。支持平方 L2 与内积、批量查询、删除和本地索引文件往返。用上游独立程序与穷举排序交叉验收。只允许加载可信来源的原生索引。
 - `sentencepiece` 通过 SentencePiece 0.2.1 从文件或内存字节加载模型。支持文本规范化、词表和特殊 ID 查询、按 ID 或词片编解码、原文 UTF-8 字节范围。用两份真实模型与独立的上游命令行程序对照。
+- `tokenizers` 使用 Hugging Face Tokenizers 0.22.2 的 Rust 库，加载与保存 tokenizer.json，支持单句、句对、特殊符号、截断与填充。返回模型输入数组、原文 UTF-8 字节位置和额外窗口。库内关闭并行迭代，避免 JIT 卸载时工作线程仍在运行。
 - 依赖源码归档按 SHA-256 锁定，工作树和动态库放在外部目录。测试通过候选包路径加载，分开验证检查、JIT 和携带动态库的 AOT。已安装包保留不动。
 
 ### 原生包验收
 
-在 Windows x64 上用 xlang 0.8.0 和 g++ 15.2.0 构建本地候选包。运行 `python -B tools/check_ml_extlibs.py 包名 --work D:/xlang-dev-materials/core-extlibs --fetch` 可重建，归档解包后核对文件并运行检查、JIT 和 AOT。记录中的路径指向本地文件，未安装或发布。
+在 Windows x64 上使用 xlang 0.8.0。前四个 C++ 包用 g++ 15.2.0 和 `python -B tools/check_ml_extlibs.py 包名 --work D:/xlang-dev-materials/core-extlibs --fetch` 重建。`tokenizers` 使用 Rust 1.88.0 的 Windows GNU 工具链和 `python -B tools/check_tokenizers_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild`。归档解包后核对文件并运行检查、JIT 和 AOT。记录中的路径指向本地文件，未安装或发布。
 
 | 包 | Windows x64 验收 | 后续工作 |
 | --- | --- | --- |
@@ -55,6 +56,7 @@
 | [hnswlib 2.0.0](../lib/bindings/hnswlib/README.md) | [6 个入口](../dev/release-materials/provenance/core-ml-hnswlib-win-x64-20261226.json)通过。检查更新、逻辑删除、扩容和标签恢复。96 个点中删去 1 个，三种度量的 12 次高 ef 查询均与独立穷举的前 5 个标签一致 | 索引持久化、规模化召回与性能评测、Linux 实跑 |
 | [faiss 2.0.0](../lib/bindings/faiss/README.md) | [9 个入口](../dev/release-materials/provenance/core-ml-faiss-win-x64-20261227.json)通过。与原生 Faiss 双向交换索引，核对中文路径和覆盖保存。Flat 和扫描全部分区的 IVFFlat 各用平方 L2 与内积，在删除 1 条记录后共 96 次查询的前 5 个 ID 和分数均与独立穷举一致 | 部分分区召回和性能评测、Linux 实跑 |
 | [sentencepiece 2.0.0](../lib/bindings/sentencepiece/README.md) | [7 个入口](../dev/release-materials/provenance/core-ml-sentencepiece-win-x64-20261227.json)通过。两份上游模型各用 8 条输入，与 spm_encode 和 spm_decode 核对 ID、词片及两种解码方式。另测原文位置、长文本、中文路径、空字符和错误输入 | 更多模型类型、训练与采样、Linux 实跑 |
+| [tokenizers 2.0.0](../lib/bindings/tokenizers/README.md) | [10 个入口](../dev/release-materials/provenance/core-ml-tokenizers-win-x64-20261227.json)通过。使用 BERT、GPT-2 和两个小词表，核对 4 种模型各 10 组输入及重叠窗口。官方 Python 包读回 8 个导出文件并复查词表、编码与解码。共享依赖缓存的双目录重建归档一致 | 训练与动态扩词、批量编码、Linux 实跑 |
 
 ### 原生包重复构建
 

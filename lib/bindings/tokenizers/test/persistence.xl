@@ -1,0 +1,25 @@
+import tokenizers
+
+auto source = tokenizers.Tokenizer(file.readBytes("wordpiece.json"))
+source.setTruncation(6)
+source.setPadding(6, source.tokenToId("[PAD]"))
+auto clone = tokenizers.Tokenizer(string.bytes(source.toJson()))
+assert clone.encode("a").ids.length == 6 and clone.encode("a b c d e f").ids.length == 6
+clone.disablePadding()
+assert clone.encode("a").ids.length == 3
+assert source.encode("a").ids.length == 6
+string work = dir.temp(prefix = "tokenizers-")
+try
+    string filename = path.join(work, "分词器 测试.json")
+    source.save(filename)
+    source.close()
+    auto restored = tokenizers.Tokenizer(filename)
+    assert restored.encode("a").tokens[5] == "[PAD]"
+    assert restored.decode(restored.encode("a b c d e f").ids) == "a b c d"
+    clone.save(filename)
+    auto replaced = tokenizers.Tokenizer(filename)
+    assert replaced.encode("a").ids.length == 3
+    assert restored.encode("a").ids.length == 6
+finally
+    assert dir.delete(work)
+end

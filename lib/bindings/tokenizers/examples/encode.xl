@@ -1,0 +1,15 @@
+import tokenizers
+
+func main(...) as int
+    if arg.length != 3 then throw ValueError "Specify tokenizer.json and text" end
+    auto model = tokenizers.Tokenizer(string(arg[1]))
+    auto result = model.encode(string(arg[2]))
+    int i = 0
+    while i < result.ids.length
+        println(string(result.ids[i]) + " " + result.tokens[i])
+        i += 1
+    end
+    println(model.decode(result.ids))
+    model.close()
+    return 0
+end

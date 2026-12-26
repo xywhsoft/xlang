@@ -1,0 +1,15 @@
+[package]
+name = "xlang_tokenizers"
+version = "2.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+path = "binding.rs"
+
+[dependencies]
+tokenizers = { version = "=0.22.2", default-features = false, features = ["onig"] }
+
+[profile.release]
+strip = "symbols"

@@ -36,6 +36,7 @@ EXPECTED = {
     "hnswlib": {"examples/nearby.xl": "101 1.0\n103 4.0\n"},
     "faiss": {"examples/nearest.xl": "102 0.0\n103 1.0\n"},
     "sentencepiece": {"examples/tokenize.xl": "151 ▁He\n88 ll\n21 o\n887 ▁world\n147 !\nHello world!\n"},
+    "tokenizers": {"examples/encode.xl": "2 [CLS]\n5 hello\n8 read\n9 ##ing\n7 !\n3 [SEP]\nhello reading!\n"},
 }
 EXPORTS = {
     "libsvm": ("xl_svm_", "create add close train predict support_count export"),
@@ -358,12 +359,15 @@ def compare_export(work, case, mode, output):
         raise RuntimeError(f"{mode} differs from upstream svm-predict")
 
 
-def verify(package, library, work):
+def verify(package, library, work, *, extra=(), prepare=None):
+    from itertools import chain
+
     env = dict(os.environ, XLANG_PACKAGE_PATH=str(package.parent))
     results = []
-    for i, (source, expected) in enumerate(fixtures(package, work)):
+    for i, (source, expected) in enumerate(chain(fixtures(package, work), extra)):
         case = work / f"case-{i}"
         case.mkdir()
+        case_args = prepare(case, source) if prepare else []
         binary = case / ("test.exe" if WINDOWS else "test")
         command([XL, "check", source], case, env)
         export = source.name == "model_export.xl"
@@ -382,7 +386,7 @@ def verify(package, library, work):
                 return ["input.faiss", f"{mode}.faiss"]
             if package.name == "sentencepiece" and source.name == "tokenize.xl":
                 return [SPM_MODELS[0], "Hello world!"]
-            return []
+            return case_args(mode) if callable(case_args) else case_args
 
         if package.name == "sentencepiece":
             for filename in SPM_MODELS:

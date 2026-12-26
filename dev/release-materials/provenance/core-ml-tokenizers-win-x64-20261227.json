@@ -1,0 +1,97 @@
+{
+  "name": "tokenizers",
+  "platform": "win_x64",
+  "upstreamVersion": "0.22.2",
+  "rustc": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+  "python": "3.12.16",
+  "cargo": "cargo 1.88.0 (873a06493 2025-05-10)",
+  "builders": {
+    "check_tokenizers_extlib.py": "4da5dc41ad4bc864ba69318270dba73b8ae0f42010647f1ba076eea8c26e33ae",
+    "check_ml_extlibs.py": "badb816fed44ec1f6f57351b35c9b7280c74713ebf839e8c50d68472c54fbcf0"
+  },
+  "wheelSha256": "c9ea31edff2968b44a88f97d784c2f16dc0729b8b143ed004699ebca91f05c48",
+  "models": {
+    "bert-base-uncased": "ce64fce797c24f68df90b40a3f74f579b336a493db14bd583fd520ea0d8c9a98",
+    "gpt2": "8414cab924d8b9b33013f0d221c5862f365ee9be39c5c2bfae8a5a9e970478a6",
+    "wordlevel": "a23792f4f77918f79e657ddee7db572535f975bb2aea6dd379d25a9eeaec8d63",
+    "unigram": "5cf795e0ae3cc732018188aaa5723c0248dce5e322da130eaa104dd1d11871a1"
+  },
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/encode.xl": "7f760293e3d6143ff99b986d6275efa2643b692b7bd25f405d78e774ab4eb9f6",
+    "examples/wordpiece.json": "4f75bd5b4c42c1b470a59c7fdd552526665da18421c6cf61cceecbfd9572eb7c",
+    "include/xl_tokenizers.h": "9b11ce3c42c9861188d3c917fbe4db2343015309bbbb9874a4d0a64cace815da",
+    "native/binding.rs": "e3dc44c5a4bd10aa6f27fcb065e454cd78001db1e4e7886213cd6bfa4d04a872",
+    "native/Cargo.lock": "e34a8e3fa23a79b4a5a134a42b3d155debe618ae6b4f1f4da15550e96c1949e4",
+    "native/Cargo.toml": "5ec03d08cc02e6524ccfc3ff96b0574a6ecd0d48afe3f335cea15927f717a05a",
+    "README.md": "987c0651a431c51d51b26ed947e75d484818709ec61577282493e5b1d01c0e77",
+    "src/tokenizers.xl": "c24c40fb2ed677bd65105fab5edab3fd9bb5b333f50795dad7b947af51146c35",
+    "test/errors.xl": "9ff17132e28d0069835b416f9d82b21389f2552448992d32502675a05b4b4c27",
+    "test/model.xl": "2a502290c83dcc71f5242772916e92538992123bc7185155e218c778f70feb6e",
+    "test/persistence.xl": "5ebae4df39136a82e6ec9dff329d8ba9c09dc5b06f21119ab259537fb26c2472"
+  },
+  "tests": [
+    {
+      "source": "extlib_tokenizers.xl",
+      "sha256": "d414061fb28075f9c0583f3b9bb677bf5835f08655689769d4d6b9934824d641"
+    },
+    {
+      "source": "encode.xl",
+      "sha256": "7f760293e3d6143ff99b986d6275efa2643b692b7bd25f405d78e774ab4eb9f6"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "9ff17132e28d0069835b416f9d82b21389f2552448992d32502675a05b4b4c27"
+    },
+    {
+      "source": "model.xl",
+      "sha256": "2a502290c83dcc71f5242772916e92538992123bc7185155e218c778f70feb6e"
+    },
+    {
+      "source": "persistence.xl",
+      "sha256": "5ebae4df39136a82e6ec9dff329d8ba9c09dc5b06f21119ab259537fb26c2472"
+    },
+    {
+      "source": "01_compare_text_counts.xl",
+      "sha256": "e7999ced457c79cdfce50732488a4b86cf93c49a9d000e43ef9b753d69c7a51e"
+    },
+    {
+      "source": "compare_bert-base-uncased.xl",
+      "sha256": "f2d1dd6c0436ed1f32335ab9ed44ba4f943c5c60011b0fa36111c8325dee46e3"
+    },
+    {
+      "source": "compare_gpt2.xl",
+      "sha256": "dd0cfd85b7ec23623374ae174edcb5a8b7735450dd2b7206e449225e260eba29"
+    },
+    {
+      "source": "compare_wordlevel.xl",
+      "sha256": "dd0cfd85b7ec23623374ae174edcb5a8b7735450dd2b7206e449225e260eba29"
+    },
+    {
+      "source": "compare_unigram.xl",
+      "sha256": "dd0cfd85b7ec23623374ae174edcb5a8b7735450dd2b7206e449225e260eba29"
+    }
+  ],
+  "installed": false,
+  "nativeSha256": "cd58565f6a7362f40aa4ffb4265f40834766c28ce242acb492ed73afdea81a1c",
+  "archive": "D:/xlang-dev-materials/core-extlibs/tokenizers-win_x64-cgzwpo3t/tokenizers-win_x64.zip",
+  "archiveSha256": "4af00735391061a718ee74533c0eff1e21183e91aa2f07e17ec71675f5f6ffc9",
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "no native source, Cargo home or target paths in library",
+    "Python reference for 4 model formats and 10 inputs each",
+    "tokens, IDs, masks, byte offsets, word/sequence IDs, both decodes and BERT overflow",
+    "load all 8 xlang exports in the official Python binding and compare vocabulary and encodings",
+    "byte-identical rebuild with shared Cargo dependency cache"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/tokenizers-win_x64-repeat-wh_6ovrz/tokenizers-win_x64.zip",
+    "archiveSha256": "4af00735391061a718ee74533c0eff1e21183e91aa2f07e17ec71675f5f6ffc9"
+  }
+}

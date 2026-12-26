@@ -1,0 +1,248 @@
+extern "xl_tok_load" @header("xl_tokenizers.h") @no_raise @c_span(0,"const char*","size_t") func _load(bytes data) as point
+extern "xl_tok_ready" @no_raise func _ready(point handle) as c_int
+extern "xl_tok_close" @no_raise func _close(point handle)
+extern "xl_tok_text" @header("xl_tokenizers.h") @no_raise @c_result("text_view") func _text(point handle) as string
+extern "xl_tok_size" @no_raise func _size(point handle, c_int added) as c_longlong
+extern "xl_tok_lookup" @header("xl_tokenizers.h") @no_raise @c_span(1,"const char*","size_t") func _lookup(point handle, string token) as c_longlong
+extern "xl_tok_name" @no_raise func _name(point handle, c_longlong id) as c_int
+extern "xl_tok_json" @no_raise func _json(point handle) as c_int
+extern "xl_tok_truncate" @no_raise func _truncate(point handle, c_int length, c_int stride, c_int strategy, c_int left) as c_int
+extern "xl_tok_pad" @no_raise func _pad(point handle, c_int length, c_longlong id, c_int left, c_int typeId) as c_int
+extern "xl_tok_encode" @header("xl_tokenizers.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _encode(point handle, string first, string second, c_int pair, c_int special) as point
+extern "xl_tok_decode" @header("xl_tokenizers.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const size_t*","value") func _decode(point handle, array<c_size> ids, int count, c_int skip) as c_int
+extern "xl_tok_windows" @no_raise func _windows(point result) as c_int
+extern "xl_tok_length" @no_raise func _length(point result, c_int window) as c_int
+extern "xl_tok_field" @no_raise func _field(point result, c_int window, c_int index, c_int field) as c_longlong
+extern "xl_tok_token" @header("xl_tokenizers.h") @no_raise @c_result("text_view") func _token(point result, c_int window, c_int index) as string
+extern "xl_tok_free" @no_raise func _free(point result)
+
+// Each field is indexed by token position. Offsets are UTF-8 bytes in the source sequence.
+export class Encoding
+    array<int> ids = []
+    array<string> tokens = []
+    array<int> typeIds = []
+    array<int> attentionMask = []
+    array<int> specialTokensMask = []
+    array<int> beginBytes = []
+    array<int> endBytes = []
+    array<int> wordIds = []
+    array<int> sequenceIds = []
+    array<Encoding> overflowing = []
+end
+
+func windowAt(point result, int window) as Encoding
+    auto output = Encoding()
+    c_int w = c_int(window)
+    int count = int(_length(result, w))
+    int i = 0
+    while i < count
+        c_int pos = c_int(i)
+        output.tokens.push(_token(result, w, pos))
+        output.ids.push(int(_field(result, w, pos, c_int(0))))
+        output.typeIds.push(int(_field(result, w, pos, c_int(1))))
+        output.attentionMask.push(int(_field(result, w, pos, c_int(2))))
+        output.specialTokensMask.push(int(_field(result, w, pos, c_int(3))))
+        output.beginBytes.push(int(_field(result, w, pos, c_int(4))))
+        output.endBytes.push(int(_field(result, w, pos, c_int(5))))
+        output.wordIds.push(int(_field(result, w, pos, c_int(6))))
+        output.sequenceIds.push(int(_field(result, w, pos, c_int(7))))
+        i += 1
+    end
+    return output
+end
+
+func loadModel(bytes data) as point
+    point handle = _load(data)
+    if handle == null then throw RuntimeError "Cannot allocate tokenizer" end
+    if int(_ready(handle)) == 0
+        try
+            throw ValueError _text(handle)
+        finally
+            _close(handle)
+        end
+    end
+    return handle
+end
+
+func leftSide(string direction) as c_int
+    if direction == "left" then return c_int(1) end
+    if direction == "right" then return c_int(0) end
+    throw ValueError "Expected left or right"
+end
+
+func checkPath(string filename)
+    if filename == "" or string.contains(filename, "\0") then throw ValueError "Invalid tokenizer path" end
+end
+
+export class Tokenizer
+    private point handle
+
+    create(string filename)
+        checkPath(filename)
+        if not file.exists(filename) then throw RuntimeError "Tokenizer file not found" end
+        self.handle = loadModel(file.readBytes(filename))
+    end
+
+    create(bytes data)
+        self.handle = loadModel(data)
+    end
+
+    destroy()
+        _close(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _close(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "Tokenizer is closed" end
+        return self.handle
+    end
+
+    func vocabSize(bool withAddedTokens = true) as int
+        int count = int(_size(self.checked(), c_int(int(withAddedTokens))))
+        if count < 0 then throw RuntimeError _text(self.handle) end
+        return count
+    end
+
+    func tokenToId(string token) as int
+        int id = int(_lookup(self.checked(), token))
+        if id < -1 then throw ValueError _text(self.handle) end
+        return id
+    end
+
+    func idToToken(int id) as string
+        if int(_name(self.checked(), c_longlong(id))) != 1 then throw ValueError _text(self.handle) end
+        return _text(self.handle)
+    end
+
+    func setTruncation(int maxLength, int stride = 0, string strategy = "longest_first", string direction = "right")
+        if maxLength < 1 or maxLength > 2147483647 or stride < 0 or stride >= maxLength then
+            throw ValueError "Invalid truncation length or stride"
+        end
+        int kind = 0
+        if strategy == "only_first"
+            kind = 1
+        elseif strategy == "only_second"
+            kind = 2
+        elseif strategy != "longest_first"
+            throw ValueError "Invalid truncation strategy"
+        end
+        if int(_truncate(self.checked(), c_int(maxLength), c_int(stride), c_int(kind), leftSide(direction))) != 1 then
+            throw ValueError _text(self.handle)
+        end
+    end
+
+    func disableTruncation()
+        if int(_truncate(self.checked(), c_int(0), c_int(0), c_int(0), c_int(0))) != 1 then
+            throw RuntimeError _text(self.handle)
+        end
+    end
+
+    func setPadding(int length, int padId, string direction = "right", int typeId = 0)
+        if length < 1 or length > 2147483647 or typeId < 0 or typeId > 2147483647 then
+            throw ValueError "Invalid padding length or type ID"
+        end
+        if int(_pad(self.checked(), c_int(length), c_longlong(padId), leftSide(direction), c_int(typeId))) != 1 then
+            throw ValueError _text(self.handle)
+        end
+    end
+
+    func disablePadding()
+        if int(_pad(self.checked(), c_int(0), c_longlong(0), c_int(0), c_int(0))) != 1 then
+            throw RuntimeError _text(self.handle)
+        end
+    end
+
+    private func convert(string text, string second, bool pair, bool special) as Encoding
+        point result = _encode(self.checked(), text, second, c_int(int(pair)), c_int(int(special)))
+        if result == null then throw ValueError _text(self.handle) end
+        try
+            auto output = windowAt(result, 0)
+            int count = int(_windows(result))
+            int i = 1
+            while i < count
+                output.overflowing.push(windowAt(result, i))
+                i += 1
+            end
+            return output
+        finally
+            _free(result)
+        end
+    end
+
+    func encode(string text, bool addSpecialTokens = true) as Encoding
+        return self.convert(text, "", false, addSpecialTokens)
+    end
+
+    func encodePair(string first, string second, bool addSpecialTokens = true) as Encoding
+        return self.convert(first, second, true, addSpecialTokens)
+    end
+
+    func decode(array<int> ids, bool skipSpecialTokens = true) as string
+        point model = self.checked()
+        if ids.length > 2147483647 then throw ValueError "Too many token IDs" end
+        if ids.length == 0 then return "" end
+        array<c_size> data = []
+        for id in ids
+            if id < 0 or id > 4294967295 then throw ValueError "Invalid token ID" end
+            data.push(c_size(id))
+        end
+        if int(_decode(model, data, data.length, c_int(int(skipSpecialTokens)))) != 1 then
+            throw ValueError _text(model)
+        end
+        return _text(model)
+    end
+
+    func toJson() as string
+        if int(_json(self.checked())) != 1 then throw RuntimeError _text(self.handle) end
+        return _text(self.handle)
+    end
+
+    func save(string filename)
+        checkPath(filename)
+        if not file.writeTextAtomic(filename, self.toJson()) then throw RuntimeError "Cannot save tokenizer" end
+    end
+end
+
+func label(array<string> names, int id) as string
+    if id < 0 or id >= names.length then return "Unknown" end
+    return names[id]
+end
+
+export func model(int id) as string
+    return label(["BPE", "WordPiece", "Unigram", "WordLevel"], id)
+end
+
+export func normalizer(int id) as string
+    return label(["NFC", "NFD", "NFKC", "NFKD", "Lowercase", "Strip"], id)
+end
+
+export func truncation(int id) as string
+    return label(["longest_first", "only_first", "only_second"], id)
+end
+
+export func padding(int id) as string
+    return label(["right", "left"], id)
+end
+
+export func specialToken(int id) as string
+    return label(["[CLS]", "[SEP]", "[PAD]", "[UNK]", "[MASK]", "<s>", "</s>", "<pad>"], id)
+end
+
+// Preserve the byte and whitespace counts exposed by 1.0.0.
+export func charCount(string text) as int
+    return string.byteLen(text)
+end
+
+export func countTokens(string text) as int
+    string spaces = string.replace(string.replace(text, "\t", " "), "\n", " ")
+    int count = 0
+    for part in string.split(spaces, " ")
+        if part != "" then count += 1 end
+    end
+    return count
+end

@@ -1,0 +1,114 @@
+import tokenizers
+
+try
+    tokenizers.Tokenizer("")
+    assert false
+catch ValueError
+end
+try
+    tokenizers.Tokenizer("name\0extra")
+    assert false
+catch ValueError
+end
+try
+    tokenizers.Tokenizer(b"")
+    assert false
+catch ValueError
+end
+try
+    tokenizers.Tokenizer(b"not-json")
+    assert false
+catch ValueError
+end
+try
+    tokenizers.Tokenizer(b"{}")
+    assert false
+catch ValueError
+end
+try
+    tokenizers.Tokenizer("absent.json")
+    assert false
+catch RuntimeError
+end
+
+auto model = tokenizers.Tokenizer("wordpiece.json")
+try
+    model.idToToken(-1)
+    assert false
+catch ValueError
+end
+try
+    model.idToToken(4294967296)
+    assert false
+catch ValueError
+end
+try
+    model.decode([5, 100])
+    assert false
+catch ValueError
+end
+try
+    model.decode([-1])
+    assert false
+catch ValueError
+end
+try
+    model.decode([5000000000])
+    assert false
+catch ValueError
+end
+try
+    model.setPadding(5, 99)
+    assert false
+catch ValueError
+end
+try
+    model.setPadding(-1, 0)
+    assert false
+catch ValueError
+end
+try
+    model.setPadding(4, 0, "wrong")
+    assert false
+catch ValueError
+end
+try
+    model.setTruncation(2)
+    assert false
+catch ValueError
+end
+try
+    model.setTruncation(5, 3)
+    assert false
+catch ValueError
+end
+try
+    model.setTruncation(8, strategy = "bad")
+    assert false
+catch ValueError
+end
+try
+    model.setTruncation(8, direction = "wrong")
+    assert false
+catch ValueError
+end
+assert model.encode("hello").ids.length == 3
+model.setTruncation(3)
+try
+    model.encodePair("hello", "world")
+    assert false
+catch ValueError
+end
+model.disableTruncation()
+assert model.decode(model.encode("hello").ids) == "hello"
+model.close()
+try
+    model.encode("a")
+    assert false
+catch RuntimeError
+end
+try
+    model.decode([5])
+    assert false
+catch RuntimeError
+end
