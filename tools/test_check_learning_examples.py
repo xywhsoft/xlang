@@ -82,6 +82,50 @@ class ChapterTests(unittest.TestCase):
             with self.subTest(links=links), self.assertRaisesRegex(ValueError, "Learning index mismatch"):
                 lessons.load_catalog(["extlibs/xmail"])
 
+    def prepare_demo_runtime(self):
+        runtime = TemporaryDirectory()
+        self.addCleanup(runtime.cleanup)
+        self.runtime = Path(runtime.name).resolve()
+        for binary in (("xl.exe", "xl.dll", "xlc.dll") if os.name == "nt" else ("xl", "libxl.so", "libxlc.so")):
+            (self.runtime / binary).touch()
+        package = self.runtime / "extlibs/demo"
+        package.mkdir(parents=True)
+        manifest = dict(name="demo", version="1")
+        (package / "xlang.package.json").write_text(json.dumps(manifest), encoding="utf8")
+
+    def test_work_is_released_after_both_failed_and_successful_lessons(self):
+        self.prepare_demo_runtime()
+        builds = []
+
+        def run(command, work, env, **options):
+            if command[1] == "check":
+                self.assertFalse(any(path.exists() for path in builds))
+                artifact = work / "artifact"
+                artifact.touch()
+                builds.append(artifact)
+                if len(builds) == 1:
+                    raise ValueError("first check failed")
+            return "ok\n"
+
+        argv = ["check_learning_examples.py", "--runtime", str(self.runtime)]
+        with patch.object(sys, "argv", argv), patch.object(lessons, "run_command", side_effect=run):
+            self.assertEqual(lessons.main(), 1)
+        self.assertEqual(len(builds), len(self.rows))
+        self.assertFalse(any(path.exists() for path in builds))
+
+    def test_workspace_failure_is_recorded_in_the_report(self):
+        self.prepare_demo_runtime()
+        report = self.runtime / "report.json"
+        argv = ["check_learning_examples.py", "--runtime", str(self.runtime), "--report", str(report)]
+        with patch.object(sys, "argv", argv), patch.object(
+            lessons.tempfile, "TemporaryDirectory", side_effect=OSError("workspace unavailable")
+        ), patch.object(lessons, "run_command") as run:
+            self.assertEqual(lessons.main(), 1)
+            run.assert_not_called()
+        result = json.loads(report.read_text(encoding="utf8"))
+        self.assertFalse(result["passed"])
+        self.assertEqual([item["error"] for item in result["lessons"]], ["workspace unavailable"] * len(self.rows))
+
     def test_package_root_applies_to_checks_runs_and_transitive_manifests(self):
         for binary in (("xl.exe", "xl.dll", "xlc.dll") if os.name == "nt" else ("xl", "libxl.so", "libxlc.so")):
             (self.root / binary).touch()

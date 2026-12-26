@@ -497,37 +497,39 @@ def main():
         report['packageRoot'] = str(package_root)
     env = dict(os.environ, XLANG_PACKAGE_PATH=str(package_root))
 
-    with tempfile.TemporaryDirectory(prefix='xlang-learning-') as directory:
-        for lesson in lessons:
-            relative = Path(lesson['path'])
-            if relative.parts[0] not in selected or (selected_lessons and lesson['path'] not in selected_lessons):
-                continue
-            supported = lesson.get('platforms', PLATFORMS)
-            if platform not in supported:
-                report['skipped'].append({'path': lesson['path'], 'platforms': supported})
-                continue
-            service = lesson.get('localService')
-            if service and not args.with_local_services:
-                report['skipped'].append({'path': lesson['path'], 'localService': service})
-                print(f'SKIP {lesson["path"]}: requires local {service} and --with-local-services', flush=True)
-                continue
-            graphics = lesson.get('graphics')
-            if graphics and not args.with_graphics:
-                report['skipped'].append({'path': lesson['path'], 'graphics': graphics})
-                print(f'SKIP {lesson["path"]}: requires {graphics} graphics and --with-graphics', flush=True)
-                continue
-            fixture = lesson.get('examplePackage', {})
-            aot_only = fixture.get('aotOnly', False)
-            if aot_only and not args.aot:
-                report['skipped'].append({'path': lesson['path'], 'aotOnly': True})
-                print(f'SKIP {lesson["path"]}: requires --aot for an executable provider', flush=True)
-                continue
-            source = source_root / relative
-            work = Path(directory) / relative.with_suffix('')
-            work.mkdir(parents=True)
-            row = {'path': lesson['path'], 'sha256': digest(source), 'passed': False}
-            report['lessons'].append(row)
-            try:
+    for lesson in lessons:
+        relative = Path(lesson['path'])
+        if relative.parts[0] not in selected or (selected_lessons and lesson['path'] not in selected_lessons):
+            continue
+        supported = lesson.get('platforms', PLATFORMS)
+        if platform not in supported:
+            report['skipped'].append({'path': lesson['path'], 'platforms': supported})
+            continue
+        service = lesson.get('localService')
+        if service and not args.with_local_services:
+            report['skipped'].append({'path': lesson['path'], 'localService': service})
+            print(f'SKIP {lesson["path"]}: requires local {service} and --with-local-services', flush=True)
+            continue
+        graphics = lesson.get('graphics')
+        if graphics and not args.with_graphics:
+            report['skipped'].append({'path': lesson['path'], 'graphics': graphics})
+            print(f'SKIP {lesson["path"]}: requires {graphics} graphics and --with-graphics', flush=True)
+            continue
+        fixture = lesson.get('examplePackage', {})
+        aot_only = fixture.get('aotOnly', False)
+        if aot_only and not args.aot:
+            report['skipped'].append({'path': lesson['path'], 'aotOnly': True})
+            print(f'SKIP {lesson["path"]}: requires --aot for an executable provider', flush=True)
+            continue
+        source = source_root / relative
+        row = {'path': lesson['path'], 'passed': False}
+        report['lessons'].append(row)
+        try:
+            row['sha256'] = digest(source)
+            # Release each standalone build and its runtime copies before starting the next lesson.
+            with tempfile.TemporaryDirectory(prefix='xlang-learning-') as directory:
+                work = Path(directory) / relative.with_suffix('')
+                work.mkdir(parents=True)
                 packages = {}
                 runtime_files = {}
                 lesson_env = env
@@ -584,11 +586,11 @@ def main():
                         row['aot'] = True
                 if stderr is not None:
                     row['stderrVerified'] = True
-                row['passed'] = True
-                print(f'PASS {lesson["path"]}', flush=True)
-            except (OSError, ValueError, subprocess.TimeoutExpired) as error:
-                row['error'] = str(error)
-                print(f'FAIL {lesson["path"]}: {error}', flush=True)
+            row['passed'] = True
+            print(f'PASS {lesson["path"]}', flush=True)
+        except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+            row['error'] = str(error)
+            print(f'FAIL {lesson["path"]}: {error}', flush=True)
 
     rows = report['lessons']
     passed = sum(row['passed'] for row in rows)
