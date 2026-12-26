@@ -1,0 +1,334 @@
+import sqlite
+import "./money.xl" as cash
+
+// Each save creates an immutable revision. One entry can have several tips
+// when its replicas were edited separately. A resolution joins all those tips.
+export class Revision
+    derive value
+    string id = ""
+    string entry = ""
+    array<string> parents = []
+    string day = ""
+    int cents = 0
+    string category = ""
+    string note = ""
+    bool removed = false
+end
+
+export class Entry
+    array<Revision> tips = []
+    func current() as Revision
+        if self.tips.length != 1 then throw ValueError "请先处理版本冲突" end
+        return self.tips[0]
+    end
+end
+
+export class Statement
+    array<Entry> entries = []
+    array<Entry> conflicts = []
+    array<int> spending = []
+    int income = 0
+    int expense = 0
+end
+
+export class Packet
+    derive value
+    string format = ""
+    array<Revision> changes = []
+end
+
+export class Merge
+    int added = 0
+    int duplicates = 0
+    int conflicts = 0
+    int deleted = 0
+end
+
+func checkId(string value)
+    if string.len(value) != 32 then throw ValueError "无效的版本编号" end
+    for i in range(32)
+        if not string.contains("0123456789abcdef",string.slice(value,i,1)) then throw ValueError "版本编号格式有误" end
+    end
+end
+
+func validate(Revision record)
+    checkId(record.id)
+    checkId(record.entry)
+    if (record.parents.length == 0) != (record.id == record.entry) or (record.parents.length == 0 and record.removed) then
+        throw ValueError "初始版本关系无效"
+    end
+    cash.checkDay(record.day)
+    if record.cents == 0 or record.cents < -9999999999 or record.cents > 9999999999 then throw ValueError "金额超出范围" end
+    if not (record.category in cash.categories()) then throw ValueError "未知收支分类" end
+    if string.len(record.note) > 72 or string.contains(record.note,"\0") or string.contains(record.note,"\n") or string.contains(record.note,"\r") then
+        throw ValueError "备注最多 72 个字符，请勿换行"
+    end
+end
+
+func execute(sqlite.Database db, string sql)
+    if not db.execute(sql) then throw RuntimeError db.last_error() end
+end
+
+func prepare(sqlite.Database db, string sql) as sqlite.Statement
+    auto stmt = db.prepare(sql)
+    if not stmt.valid() then throw RuntimeError db.last_error() end
+    return stmt
+end
+
+func nextRow(sqlite.Statement stmt) as bool
+    int rc = stmt.step()
+    if rc == sqlite.SQLITE_ROW then return true end
+    if rc != sqlite.SQLITE_DONE then throw RuntimeError stmt.last_error() end
+    return false
+end
+
+func lookup(sqlite.Database db, string id) as string
+    auto stmt = prepare(db,"SELECT payload FROM revision WHERE id=?")
+    try
+        assert stmt.bind(1,id) == sqlite.SQLITE_OK
+        if nextRow(stmt) then return stmt.column_text(0) end
+        return ""
+    finally
+        stmt.finalize()
+    end
+end
+
+// Parents must already exist in this transaction. This makes the history
+// acyclic and guarantees that rowid order can be replayed on a blank device.
+func append(sqlite.Database db, Revision record) as bool
+    validate(record)
+    string payload = json.stringify(record)
+    string previous = lookup(db,record.id)
+    if previous != "" then
+        if previous != payload then throw ValueError "同一版本编号对应不同内容" end
+        return false
+    end
+    for parent in record.parents
+        checkId(parent)
+        string text = lookup(db,parent)
+        if text == "" then throw ValueError "缺少前序版本，请先导入前面的分包" end
+        auto prior = json.parse::<Revision>(text)
+        if prior.entry != record.entry then throw ValueError "前序版本属于另一笔账" end
+    end
+    auto stmt = prepare(db,"INSERT INTO revision(id,entry,day,payload) VALUES(?,?,?,?)")
+    try
+        assert stmt.bind(1,record.id) == sqlite.SQLITE_OK
+        assert stmt.bind(2,record.entry) == sqlite.SQLITE_OK
+        assert stmt.bind(3,record.day) == sqlite.SQLITE_OK
+        assert stmt.bind(4,payload) == sqlite.SQLITE_OK
+        assert not nextRow(stmt)
+    finally
+        stmt.finalize()
+    end
+    for parent in record.parents
+        auto link = prepare(db,"INSERT INTO edge(parent,child) VALUES(?,?)")
+        try
+            assert link.bind(1,parent) == sqlite.SQLITE_OK
+            assert link.bind(2,record.id) == sqlite.SQLITE_OK
+            assert not nextRow(link)
+        finally
+            link.finalize()
+        end
+    end
+    return true
+end
+
+func checkCurrent(sqlite.Database db, Entry expected)
+    if expected.tips.length == 0 then throw ValueError "请先选择一笔账" end
+    auto stmt = prepare(db,"SELECT id FROM tip WHERE entry=? ORDER BY id")
+    int i = 0
+    try
+        assert stmt.bind(1,expected.tips[0].entry) == sqlite.SQLITE_OK
+        while nextRow(stmt)
+            if i >= expected.tips.length or expected.tips[i].id != stmt.column_text(0) then throw ValueError "账目已变化，请刷新后重试" end
+            i += 1
+        end
+        if i != expected.tips.length then throw ValueError "账目已变化，请刷新后重试" end
+    finally
+        stmt.finalize()
+    end
+end
+
+export const int pageSize = 300
+
+export class Book
+    private sqlite.Database db
+
+    create(string filename)
+        self.db = sqlite.open(filename)
+        if not self.db.valid() then throw FileError "无法打开本地账本" end
+        auto db = self.db
+        try
+            db.busy_timeout(1500)
+            execute(db,"PRAGMA foreign_keys=ON")
+            execute(db,"BEGIN IMMEDIATE")
+            execute(db,"CREATE TABLE IF NOT EXISTS revision(id TEXT PRIMARY KEY,entry TEXT NOT NULL,day TEXT NOT NULL,payload TEXT NOT NULL)")
+            execute(db,"CREATE INDEX IF NOT EXISTS by_entry ON revision(entry)")
+            execute(db,"CREATE TABLE IF NOT EXISTS edge(parent TEXT REFERENCES revision(id),child TEXT REFERENCES revision(id),PRIMARY KEY(parent,child))")
+            execute(db,"CREATE VIEW IF NOT EXISTS tip AS SELECT * FROM revision r WHERE NOT EXISTS(SELECT 1 FROM edge e WHERE e.parent=r.id)")
+            execute(db,"COMMIT")
+        catch error
+            db.close()
+            throw RuntimeError error.message
+        end
+    end
+
+    func close()
+        self.db.close()
+    end
+
+    private func save(Entry? previous, string day, int cents, string category, string note, bool removed) as string
+        auto record = Revision()
+        record.id = string.lower(crypto.randomHex(16))
+        record.entry = record.id
+        record.day = day
+        record.cents = cents
+        record.category = category
+        record.note = string.trim(note)
+        record.removed = removed
+        auto db = self.db
+        execute(db,"BEGIN IMMEDIATE")
+        try
+            if previous != null then
+                checkCurrent(db,previous)
+                record.entry = previous.tips[0].entry
+                for old in previous.tips
+                    record.parents.push(old.id)
+                end
+            end
+            assert append(db,record)
+            execute(db,"COMMIT")
+            return record.entry
+        catch error
+            execute(db,"ROLLBACK")
+            throw ValueError error.message
+        end
+    end
+
+    func add(string day, int cents, string category, string note="") as string
+        return self.save(null,day,cents,category,note,false)
+    end
+
+    func edit(Entry previous, string day, int cents, string category, string note="")
+        previous.current()
+        self.save(previous,day,cents,category,note,false)
+    end
+
+    func remove(Entry previous)
+        auto record = previous.current()
+        self.save(previous,record.day,record.cents,record.category,record.note,true)
+    end
+
+    func resolve(Entry conflict, int index)
+        if conflict.tips.length < 2 or index < 0 or index >= conflict.tips.length then throw ValueError "请选择要保留的版本" end
+        auto chosen = conflict.tips[index]
+        self.save(conflict,chosen.day,chosen.cents,chosen.category,chosen.note,chosen.removed)
+    end
+
+    // All conflicts stay visible across month changes, including a disagreement
+    // about the date or a delete versus edit. Never count one twice.
+    func month(string month) as Statement
+        cash.checkDay(month + "-01")
+        auto page = Statement()
+        auto names = cash.categories()
+        for name in names
+            page.spending.push(0)
+        end
+        auto stmt = prepare(self.db,"SELECT entry,payload FROM tip ORDER BY max(day) OVER (PARTITION BY entry) DESC,entry,id")
+        try
+            array<Entry> groups = []
+            string last = ""
+            while nextRow(stmt)
+                string key = stmt.column_text(0)
+                if last != key then
+                    groups.push(Entry())
+                    last = key
+                end
+                auto item = groups[groups.length-1]
+                item.tips.push(json.parse::<Revision>(stmt.column_text(1)))
+            end
+            for item in groups
+                if item.tips.length > 1 then
+                    page.conflicts.push(item)
+                    continue
+                end
+                auto record = item.current()
+                if record.removed or not string.startsWith(record.day,month+"-") then continue end
+                page.entries.push(item)
+                if record.cents > 0 then
+                    page.income += record.cents
+                else
+                    page.expense -= record.cents
+                    for i in range(names.length)
+                        if names[i] == record.category then page.spending[i] -= record.cents end
+                    end
+                end
+            end
+        finally
+            stmt.finalize()
+        end
+        return page
+    end
+
+    func count() as int
+        auto stmt = prepare(self.db,"SELECT count(*) FROM revision")
+        try
+            assert nextRow(stmt)
+            return stmt.column_int(0)
+        finally
+            stmt.finalize()
+        end
+    end
+
+    func packet(int page=0) as string
+        if page < 0 then throw ValueError "分包编号无效" end
+        auto result = Packet()
+        result.format = "yuejian-1"
+        auto stmt = prepare(self.db,"SELECT payload FROM revision ORDER BY rowid LIMIT ? OFFSET ?")
+        try
+            assert stmt.bind(1,pageSize) == sqlite.SQLITE_OK
+            assert stmt.bind(2,page*pageSize) == sqlite.SQLITE_OK
+            while nextRow(stmt)
+                result.changes.push(json.parse::<Revision>(stmt.column_text(0)))
+            end
+        finally
+            stmt.finalize()
+        end
+        if result.changes.length == 0 then throw ValueError "没有可导出的记录" end
+        return json.stringify(result)
+    end
+
+    // Preview uses the same transaction as confirmation and always rolls back.
+    func merge(string text, bool commit=false) as Merge
+        if string.byteLen(text) > 786432 then throw ValueError "数据包过大" end
+        auto batch = json.parse::<Packet>(text)
+        if batch.format != "yuejian-1" or batch.changes.length == 0 or batch.changes.length > pageSize then
+            throw ValueError "无法识别月笺同步包"
+        end
+        auto db = self.db
+        auto result = Merge()
+        execute(db,"BEGIN IMMEDIATE")
+        try
+            for record in batch.changes
+                if append(db,record) then
+                    result.added += 1
+                    if record.removed then result.deleted += 1 end
+                else
+                    result.duplicates += 1
+                end
+            end
+            auto stmt = prepare(db,"SELECT count(*) FROM (SELECT entry FROM tip GROUP BY entry HAVING count(*) > 1)")
+            try
+                assert nextRow(stmt)
+                result.conflicts = stmt.column_int(0)
+            finally
+                stmt.finalize()
+            end
+            if commit then execute(db,"COMMIT") else execute(db,"ROLLBACK") end
+            return result
+        catch error
+            execute(db,"ROLLBACK")
+            throw ValueError error.message
+        end
+    end
+end

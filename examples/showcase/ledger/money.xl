@@ -1,0 +1,58 @@
+// Currency remains an integer number of cents in the UI, SQLite and sync packets.
+export func amount(string text) as int
+    string value = string.trim(text)
+    auto parts = string.split(value,".")
+    if parts.length > 2 or parts[0] == "" or string.len(parts[0]) > 8 then
+        throw ValueError "金额请输入 1 至 8 位整数，最多两位小数"
+    end
+    string fraction = ""
+    if parts.length == 2 then
+        fraction = parts[1]
+        if fraction == "" or string.len(fraction) > 2 then throw ValueError "小数部分需要一至两位数字" end
+    end
+    string digits = parts[0] + string.padRight(fraction,2,"0")
+    int result = 0
+    for i in range(string.len(digits))
+        int digit = string.indexOf("0123456789",string.slice(digits,i,1))
+        if digit < 0 then throw ValueError "请输入正数，在上方选择收支" end
+        result = result*10+digit
+    end
+    if result == 0 then throw ValueError "金额必须大于零" end
+    return result
+end
+
+export func money(int cents) as string
+    string prefix = ""
+    int value = cents
+    if value < 0 then
+        prefix = "-"
+        value = -value
+    end
+    string digits = string.padLeft(string(value),3,"0")
+    int n = string.len(digits)
+    return prefix + string.slice(digits,0,n-2) + "." + string.slice(digits,n-2)
+end
+
+export func today() as string
+    time instant = time.now()
+    return time.dateString(instant,time.timezoneOffset(instant))
+end
+
+export func checkDay(string day)
+    if string.len(day) != 10 then throw ValueError "日期格式为 YYYY-MM-DD" end
+    auto valid, parsed = time.tryParsePattern(day,"%Y-%m-%d")
+    if not valid or time.dateString(parsed) != day or time.year(parsed) < 1900 or time.year(parsed) > 2199 then
+        throw ValueError "请检查日期，支持 1900 至 2199 年"
+    end
+end
+
+export func moveMonth(string month, int delta) as string
+    checkDay(month + "-01")
+    string day = time.dateString(time.addMonths(time.parsePattern(month+"-01","%Y-%m-%d"),delta))
+    checkDay(day)
+    return string.slice(day,0,7)
+end
+
+export func categories() as array<string>
+    return ["餐饮","交通","居住","购物","休闲","医疗","学习","工资","其他"]
+end

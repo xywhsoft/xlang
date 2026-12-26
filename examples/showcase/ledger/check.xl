@@ -1,0 +1,162 @@
+import "./book.xl" as book
+import "./money.xl" as cash
+
+func amounts()
+    assert cash.amount("0.01") == 1 and cash.amount("12.3") == 1230
+    assert cash.amount("99999999.99") == 9999999999
+    assert cash.money(-1) == "-0.01" and cash.money(1000) == "10.00"
+    assert cash.moveMonth("2025-12",1) == "2026-01"
+    assert cash.moveMonth("2024-03",-1) == "2024-02"
+    cash.checkDay("2024-02-29")
+    cash.checkDay(cash.today())
+    for bad in ["0","0.00","-3.2","1.234","","12.","9e2",".10","1x","2..1","100000000"]
+        bool rejected = false
+        try
+            cash.amount(bad)
+        catch error
+            rejected = true
+        end
+        assert rejected,bad
+    end
+end
+
+func find(book.Book data, string key) as book.Entry
+    for item in data.month("2024-02").entries
+        if item.current().entry == key then return item end
+    end
+    throw ValueError "missing entry"
+end
+
+func offline(book.Book a, book.Book b)
+    string food = a.add("2024-02-29",-1240,"餐饮","面包 & 茶")
+    string train = a.add("2024-02-28",-557,"交通","K'001")
+    a.add("2024-02-27",750000,"工资")
+    a.add("2024-03-01",-1,"其他")
+    auto feb = a.month("2024-02")
+    assert feb.expense == 1797 and feb.income == 750000
+    assert feb.spending[0] == 1240 and feb.spending[1] == 557
+    assert feb.entries[0].current().note == "面包 & 茶"
+    assert a.month("2024-03").expense == 1
+    bool invalid = false
+    try
+        a.add("2023-02-29",-50,"学习")
+    catch error
+        invalid = true
+    end
+    assert invalid and a.count() == 4
+
+    string original = a.packet()
+    assert b.merge(original).added == 4 and b.count() == 0
+    assert b.merge(original,true).added == 4
+    assert b.merge(original,true).duplicates == 4 and b.count() == 4
+    auto stale = find(a,food)
+    a.edit(stale,"2024-02-29",-1300,"餐饮","现金")
+    bool blocked = false
+    try
+        a.remove(stale)
+    catch error
+        blocked = true
+    end
+    assert blocked and a.count() == 5
+    b.edit(find(b,food),"2024-02-28",-1340,"购物","收据")
+    a.remove(find(a,train))
+    b.edit(find(b,train),"2024-02-28",-570,"交通","改签")
+    string packA = a.packet()
+    string packB = b.packet()
+    assert b.merge(packA).conflicts == 2
+    assert b.month("2024-02").conflicts.length == 0
+    assert b.merge(packA,true).deleted == 1
+    assert a.merge(packB,true).conflicts == 2
+    auto view = b.month("2024-02")
+    assert view.expense == 0 and view.income == 750000 and view.conflicts.length == 2
+    for issue in view.conflicts
+        assert issue.tips.length == 2
+        for i in range(issue.tips.length)
+            auto record = issue.tips[i]
+            if record.removed or record.note == "收据" then
+                b.resolve(issue,i)
+                break
+            end
+        end
+    end
+    assert a.merge(b.packet(),true).conflicts == 0
+    assert a.merge(original,true).added == 0
+    auto closed = a.month("2024-02")
+    assert closed.entries.length == 2 and closed.expense == 1340 and closed.spending[3] == 1340
+    assert b.merge(a.packet(),true).added == 0
+    assert find(a,food).current().note == "收据" and a.count() == b.count()
+
+    // The first record would be new, but the second reuses an existing
+    // revision ID with altered content. The entire packet must roll back.
+    auto changed = json.parse::<book.Packet>(original)
+    auto fresh = changed.changes[0]
+    fresh.id = "11111111111111111111111111111111"
+    fresh.entry = fresh.id
+    auto clash = changed.changes[1]
+    clash.cents = 555
+    int before = a.count()
+    bool rejected = false
+    try
+        a.merge(json.stringify(changed),true)
+    catch error
+        rejected = true
+    end
+    assert rejected and a.count() == before
+    println("sync OK",before)
+end
+
+func pages()
+    auto a = book.Book(":memory:")
+    auto b = book.Book(":memory:")
+    try
+        string id = a.add("2024-02-29",-1,"居住")
+        for i in range(book.pageSize-1)
+            a.add("2024-03-01",-5,"其他")
+        end
+        a.edit(find(a,id),"2024-02-29",-99,"居住")
+        bool rejected = false
+        try
+            b.merge(a.packet(1),true)
+        catch e
+            rejected = true
+        end
+        assert rejected and b.count() == 0
+        assert b.merge(a.packet(),true).added == book.pageSize
+        assert b.merge(a.packet(1),true).added == 1
+        assert b.month("2024-02").expense == 99
+        assert b.month("2024-03").expense == 5*(book.pageSize-1)
+        println("pages OK",b.count())
+    finally
+        a.close()
+        b.close()
+    end
+end
+
+func main(...) as int
+    amounts()
+    string work = dir.temp(prefix="yuejian-sync-")
+    try
+        string first = path.join(work,"desktop.sqlite")
+        auto a = book.Book(first)
+        auto b = book.Book(path.join(work,"phone.sqlite"))
+        try
+            offline(a,b)
+        finally
+            a.close()
+            b.close()
+        end
+        auto restored = book.Book(first)
+        try
+            auto page = restored.month("2024-02")
+            assert page.entries.length == 2 and page.income-page.expense == 748660
+            assert page.conflicts.length == 0
+        finally
+            restored.close()
+        end
+        pages()
+        println("ledger OK")
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end
