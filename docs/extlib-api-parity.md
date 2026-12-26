@@ -8,6 +8,14 @@
 回调以及资源的拥有和借用关系。逐项记录平台和验收状态。包的原生符号可见
 和 xlang 可调用是两项证据。硬件、外部服务和 GUI 的验收需用相应的实际夹具。
 
+## 2026-12-27 进度
+
+### ImGui 2.29.0 双平台桌面验收
+
+[Windows 和 Linux x64 验收记录](../dev/release-materials/provenance/extlib-api-parity-imgui-desktop-pixels-20261227.json)各覆盖 118 项，含 32 个范例，均通过静态检查、JIT 和独立 AOT。Windows 纯 CPU 包另通过 91 项，全部包含在桌面包的用例中。两端分别核对了 744 个导出、1,144 项声明、592 个字段和 733 个常量。
+
+[质检取样](../lib/bindings/imgui/examples/inspection_sample.xl)在交换缓冲区前保存一块图像，原纹理释放后仍可显示。[工位色标](../lib/bindings/imgui/examples/station_colors.xl)演示颜色选择和透明度，[发货确认](../lib/bindings/imgui/examples/confirm_dispatch.xl)检查同一笔订单只扣减一次库存。两端另核对像素行序和读回状态。Linux 用 Xvfb 与 Mesa 软件渲染，四组内存、剪贴板和绘制测试启用 ASan 与 UBSan。实体显卡、真实输入法、高分屏切换和后续 Windows 版本中的树形控件等仍待验证。
+
 ## 2026-12-26 进度
 
 ### 第 122 轮 Windows x64 范例压缩包
@@ -383,7 +391,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 957 个、Linux x64 有 955 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 997 个、Linux x64 有 995 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -400,7 +408,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | RocksDB | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-events-20261220.json) | 70 | 68 |
 | FreeType | [2.26.0](../dev/release-materials/provenance/extlib-api-parity-freetype-predicates-20261226.json) | 68 | 68 |
 | GLAD | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-glad-upload-20261225.json) | 35 | 35 |
-| ImGui | [2.20.0](../dev/release-materials/provenance/extlib-api-parity-imgui-atlas-regions-20261222.json) | 78 | 78 |
+| ImGui | [2.29.0](../dev/release-materials/provenance/extlib-api-parity-imgui-desktop-pixels-20261227.json) | 118 | 118 |
 | Jieba | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-jieba-prune-20261221.json) | 37 | 37 |
 | PDF | [2.18.0](../dev/release-materials/provenance/extlib-api-parity-pdf-palettes-20261226.json) | 49 | 49 |
 | Sciter | [2.29.2](../dev/release-materials/provenance/extlib-api-parity-sciter-gtk-loop-20261222.json) | 88 | 88 |
