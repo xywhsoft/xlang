@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/stdlib/07-process/15_switch_directory.xl
+// 工作目录影响整个进程。这里只在单线程示例中短暂切换。
+string previous = os.cwd()
+string work = dir.temp(prefix="xlang-working-folder-")
+try
+    if not os.setCwd(work) then
+        throw IOError "could not enter temporary directory"
+    end
+    if not file.writeText("stock.txt", "tea") then
+        throw IOError "could not write stock"
+    end
+    println(file.readText(path.join(work, "stock.txt")))
+finally
+    // 先离开临时目录，才能安全地清理它。
+    if not os.setCwd(previous) then
+        throw IOError "could not restore working directory"
+    end
+    dir.delete(work)
+end
+println(os.cwd() == previous)

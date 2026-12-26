@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/07-process/19_separate_error_text.xl
+// 1>&2 将 echo 本来要写到标准输出的文字改送到错误输出。
+// 向错误输出写文字并不会自动把退出码改成失败。
+auto result = process.run("echo missing 1>&2", 5000)
+println(result.stdout.length == 0)
+println(string.trim(result.stderrText()))
+println(result.success)

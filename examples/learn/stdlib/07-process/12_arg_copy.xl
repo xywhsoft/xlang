@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/07-process/12_arg_copy.xl -- tea
+// os.args 返回整个进程的参数。按课首命令运行时，最后一个参数是 tea。
+// 修改这份数组，再取一份副本，比较同一位置上的内容。
+
+array values = os.args()
+int last = values.length - 1
+if last >= 0 then
+    values[last] = "rice"
+    println(string(values[last]))
+    array original = os.args()
+    println(string(original[last]))
+end

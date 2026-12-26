@@ -1,4 +1,4 @@
-// xl run examples/learn/stdlib/07-process/10_dispatch_one_signal_callback.xl
+// 运行 xl run examples/learn/stdlib/07-process/10_dispatch_one_signal_callback.xl
 // 预期输出 handled、1、true，各占一行。
 // 练习：修改回调的文字，再核对分派次数和订阅状态。
 

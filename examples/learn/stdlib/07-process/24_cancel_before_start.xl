@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/07-process/24_cancel_before_start.xl
+// 取消请求留在本次选项中。下次需要正常运行时应另建选项。
+auto options = ProcessRunOptions(timeoutMs=5000)
+println(options.requested)
+options.cancel()
+println(options.requested)
+
+auto result = process.shell("echo skipped").run(options)
+println(result.cancelled)
+println(result.success)
+// 没有正常退出的子进程，直接读取 exitCode 会报错。
+println(result.inputWritten)

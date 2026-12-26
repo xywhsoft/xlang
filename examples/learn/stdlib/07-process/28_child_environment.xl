@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/07-process/28_child_environment.xl
+// 两个平台的 shell 引用环境变量的写法不同。命令本身保持固定。
+string key = "XLANG_LEARN_CHILD_DRINK"
+auto before = env.get(key)
+string show = "echo $XLANG_LEARN_CHILD_DRINK"
+if os.platform() == "windows" then
+    show = "echo %XLANG_LEARN_CHILD_DRINK%"
+end
+
+auto command = process.shell(show)
+command.env(key, "tea")
+auto result = command.run(timeoutMs=5000)
+println(string.trim(result.stdoutText()))
+println(before == env.get(key))

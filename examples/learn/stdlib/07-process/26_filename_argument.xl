@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/07-process/26_filename_argument.xl
+// 需要系统 sort。参数数组中的每一项都是独立参数，文件名不必手工加引号。
+
+string work = dir.temp(prefix="xlang-filename-argument-")
+try
+    string source = path.join(work, "stock list.txt")
+    if not file.writeText(source, "beta\nalpha\n") then
+        throw IOError "could not prepare input"
+    end
+    auto result = process.runFile("sort", [source], timeoutMs=5000)
+    assert result.success
+    for line in string.splitLines(string.trim(result.stdoutText()))
+        println(line)
+    end
+finally
+    dir.delete(work)
+end

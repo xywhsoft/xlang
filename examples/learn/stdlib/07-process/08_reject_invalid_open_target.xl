@@ -1,4 +1,4 @@
-// xl run examples/learn/stdlib/07-process/08_reject_invalid_open_target.xl
+// 运行 xl run examples/learn/stdlib/07-process/08_reject_invalid_open_target.xl
 // 预期输出 invalid target。示例在验证阶段结束。
 // 练习：保留内嵌零字节，改动其后文本，再检查结果。
 

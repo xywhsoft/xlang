@@ -2,6 +2,15 @@
 // 预期输出 staging。试着读取另一个名称，观察默认文本。
 
 string key = "XLANG_LEARNING_EXAMPLE_PROFILE"
-env.set(key, "staging")
-println(env.get(key) ?? "default")
-env.remove(key)
+// 先保存旧值，结束时恢复，避免影响本进程后续的操作。
+auto before = env.get(key)
+try
+    env.set(key, "staging")
+    println(env.get(key) ?? "default")
+finally
+    if before == null then
+        env.remove(key)
+    else
+        env.set(key, before)
+    end
+end

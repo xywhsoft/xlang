@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/07-process/18_finished_result.xl
+// 只运行一次命令，保留结果供后续检查。
+auto result = process.run("echo tea", 5000)
+println(result.success)
+println(result.exitCode)
+println(string.trim(result.stdoutText()))
+println(result.timedOut)
+println(result.cancelled)

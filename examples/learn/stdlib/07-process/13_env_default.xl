@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/07-process/13_env_default.xl
+// 只在当前进程中演示。先保存旧值，最后按原样恢复。
+string key = "XLANG_LEARN_DRINK"
+auto before = env.get(key)
+try
+    env.remove(key)
+    println(os.env(key, "tea"))
+    env.set(key, "茶")
+    println(os.env(key, "tea"))
+finally
+    if before == null then
+        env.remove(key)
+    else
+        env.set(key, before)
+    end
+end

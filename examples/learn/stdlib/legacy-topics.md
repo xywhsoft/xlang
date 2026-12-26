@@ -37,8 +37,8 @@
 | `core/stdlib_random.xl`、`core/stdlib_random_extended.xl` | [复现随机序列](06-math/13_replay_random_sequence.xl)、[比较随机区间](06-math/14_compare_random_ranges.xl) | 先练习[填充缓冲区](06-math/76_random_bytes.xl)、[重放洗牌](06-math/73_repeat_shuffle.xl)和[独立序列](06-math/74_random_streams.xl)。原版还介绍加密随机源。 |
 | `core/stdlib_future.xl` | [转换成功结果](15-concurrent/09_map_future_result.xl)、[等待任务组](15-concurrent/10_join_task_group.xl) | 用 Future 的 `catch` 恢复错误，用 `finally` 执行清理。 |
 | `process/stdlib_environment.xl`、`process/stdlib_process_run.xl` | [环境变量](07-process/01_environment.xl)、[子进程输出](07-process/02_capture_output.xl)、[退出码](07-process/03_check_exit_code.xl) | 区分缺失与空值、保留精确输出字节。 |
-| `core/stdlib_crt_env.xl` | [区分空环境变量和缺失值](07-process/04_distinguish_empty_environment.xl) | 原版还写入并读取 Unicode 值。 |
-| `process/stdlib_os.xl` | [运行 shell 命令](07-process/02_capture_output.xl)、[读取退出状态](07-process/03_check_exit_code.xl) | 原版还从 `os` 命名空间读取工作目录，直接启动文件或运行 shell。 |
+| `core/stdlib_crt_env.xl` | [区分空环境变量和缺失值](07-process/04_distinguish_empty_environment.xl) | 再试[默认值与 Unicode](07-process/13_env_default.xl)。 |
+| `process/stdlib_os.xl` | [运行 shell 命令](07-process/02_capture_output.xl)、[读取退出状态](07-process/03_check_exit_code.xl) | 继续练习[当前目录](07-process/14_current_directory.xl)、[运行命令](07-process/22_os_shortcuts.xl)和[单独传递文件名](07-process/26_filename_argument.xl)。 |
 | `process/stdlib_process.xl` | [给子进程传入字节](07-process/05_pass_bytes_to_child.xl)、[查找管道失败阶段](07-process/07_find_failed_pipeline_stage.xl) | 原版还开启独立的输入、输出和错误流，并等待子进程退出。 |
 | `process/stdlib_process_pipeline.xl` | [连接两个管道阶段](07-process/06_connect_pipeline_stages.xl)、[读取每个阶段的退出码](07-process/07_find_failed_pipeline_stage.xl) | 原版还检查管道清空后保留的阶段结果。 |
 | `process/stdlib_process_support.xl` | [验证无效启动目标](07-process/08_reject_invalid_open_target.xl) | 原版同时查询当前平台的伪终端能力。 |

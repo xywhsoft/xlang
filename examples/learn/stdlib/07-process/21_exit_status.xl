@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/07-process/21_exit_status.xl
+// 子进程主动以 7 退出。观察退出码与信号字段的不同。
+auto result = process.run("exit 7", 5000)
+auto status = result.status
+println(status.code)
+println(status.signal)
+println(status.stop)
+println(status.coreDumped)

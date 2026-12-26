@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/07-process/20_read_output_prefix.xl
+// readStdout(2) 取前两个字节，已保存的完整结果仍然可用。
+auto out = process.run("echo tea", 5000)
+println(encoding.decodeUtf8(out.readStdout(2)))
+println(string.trim(encoding.decodeUtf8(out.stdout)))
+
+auto err = process.run("echo missing 1>&2", 5000)
+println(encoding.decodeUtf8(err.readStderr(2)))
+println(string.trim(encoding.decodeUtf8(err.stderr)))

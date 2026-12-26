@@ -100,16 +100,9 @@
 
 ## 环境与进程
 
-- [在当前进程读写环境变量](07-process/01_environment.xl)
-- [区分环境变量为空和不存在](07-process/04_distinguish_empty_environment.xl)
-- [运行子进程并读取标准输出](07-process/02_capture_output.xl)
-- [读取子进程的退出码和成功状态](07-process/03_check_exit_code.xl)
-- [把输入字节传给子进程](07-process/05_pass_bytes_to_child.xl)
-- [连接进程管道的两个阶段](07-process/06_connect_pipeline_stages.xl)
-- [找出进程管道中失败的阶段](07-process/07_find_failed_pipeline_stage.xl)
-- [捕捉无效启动目标导致的参数错误](07-process/08_reject_invalid_open_target.xl)
-- [查询信号支持与名称](07-process/09_read_signal_name.xl)
-- [显式分派一次性信号回调](07-process/10_dispatch_one_signal_callback.xl)
+先[读取参数](07-process/11_read_args.xl)和[环境变量](07-process/01_environment.xl)，再[运行第一条命令](07-process/16_echo_text.xl)，最后[检查退出码](07-process/03_check_exit_code.xl)。
+
+[环境与进程完整路线](07-process/README.md)还包括工作目录、标准输入与输出、取消、管道和信号。
 
 ## 运行环境、内存统计和对象池
 

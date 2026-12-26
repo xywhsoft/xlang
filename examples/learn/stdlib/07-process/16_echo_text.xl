@@ -1,0 +1,5 @@
+// 运行 xl run examples/learn/stdlib/07-process/16_echo_text.xl
+// echo 由系统 shell 执行。命令使用固定文本，最长等待 5 秒。
+string output = process.exec("echo tea", 5000)
+// echo 会在末尾加换行。
+println(string.trim(output))

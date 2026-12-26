@@ -3,6 +3,7 @@
 // 这里只执行固定命令。需要传入用户数据时，优先用 process.cmd 传递独立参数。
 
 auto command = process.shell("echo child output")
+// 分别限制等待时间（毫秒）、标准输出和错误输出（字节）。
 auto options = ProcessRunOptions(5000, 1024, 1024)
 auto result = command.run(options)
 assert result.success

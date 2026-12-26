@@ -1,4 +1,4 @@
-// xl run examples/learn/stdlib/07-process/06_connect_pipeline_stages.xl
+// 运行 xl run examples/learn/stdlib/07-process/06_connect_pipeline_stages.xl
 // 前置条件：系统 shell 和 PATH 中的 sort。
 // 预期输出 true、2、tea，各占一行。
 // 练习：改动第一个阶段的 echo 文本，观察最后一行。

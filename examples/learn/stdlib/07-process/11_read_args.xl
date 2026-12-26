@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/07-process/11_read_args.xl -- tea 3
+// main 收到程序自己的参数。xl run 启动时，os.args 还包含启动器的参数。
+// 在函数里临时加上 println(os.args()) 和 println(arg) 即可比较两者。
+
+func main(...) as int
+    if arg.length < 3 then
+        println("expected item and quantity")
+        return 1
+    end
+    println(string(arg[1]))
+    println(string(arg[2]))
+    return 0
+end

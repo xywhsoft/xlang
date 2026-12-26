@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/stdlib/07-process/27_child_directory.xl
+// 需要系统 sort。子进程可以在指定目录查找相对路径，父进程保持原目录。
+
+string work = dir.temp(prefix="xlang-child-directory-")
+try
+    string before = os.cwd()
+    if not file.writeText(path.join(work, "stock.txt"), "tea\n") then
+        throw IOError "could not prepare input"
+    end
+    auto command = process.cmd("sort", ["stock.txt"])
+    command.workDir(work)
+    auto result = command.run(timeoutMs=5000)
+    assert result.success
+    println(string.trim(result.stdoutText()))
+    println(os.cwd() == before)
+finally
+    dir.delete(work)
+end

@@ -1,4 +1,4 @@
-// xl run examples/learn/stdlib/07-process/05_pass_bytes_to_child.xl
+// 运行 xl run examples/learn/stdlib/07-process/05_pass_bytes_to_child.xl
 // 前置条件：系统的 sort 命令可从 PATH 找到。
 // 预期输出 alpha 和 beta，各占一行。
 // 练习：增加一行 gamma，观察子进程读取和排序的结果。

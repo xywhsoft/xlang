@@ -2942,6 +2942,103 @@
       "title": "把 SHA-256 摘要显示成十六进制",
       "stdout": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\n"
     },
+    {
+      "path": "stdlib/07-process/11_read_args.xl",
+      "title": "读取命令行中传入的两个参数",
+      "stdout": "tea\n3\n",
+      "args": [
+        "tea",
+        "3"
+      ]
+    },
+    {
+      "path": "stdlib/07-process/12_arg_copy.xl",
+      "title": "修改参数副本再重新读取",
+      "stdout": "rice\ntea\n",
+      "args": [
+        "tea"
+      ]
+    },
+    {
+      "path": "stdlib/07-process/13_env_default.xl",
+      "title": "为缺失的环境变量指定默认值",
+      "stdout": "tea\n茶\n"
+    },
+    {
+      "path": "stdlib/07-process/14_current_directory.xl",
+      "title": "判断当前工作目录与相对路径的关系",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/07-process/15_switch_directory.xl",
+      "title": "临时切换工作目录并在结束时恢复",
+      "stdout": "tea\ntrue\n"
+    },
+    {
+      "path": "stdlib/07-process/16_echo_text.xl",
+      "title": "只收集一条固定命令的输出",
+      "stdout": "tea\n"
+    },
+    {
+      "path": "stdlib/07-process/17_short_status.xl",
+      "title": "只检查成功状态或退出码",
+      "stdout": "true\nfalse\n7\n"
+    },
+    {
+      "path": "stdlib/07-process/18_finished_result.xl",
+      "title": "从一次运行同时读取输出和状态",
+      "stdout": "true\n0\ntea\nfalse\nfalse\n"
+    },
+    {
+      "path": "stdlib/07-process/19_separate_error_text.xl",
+      "title": "分别读取标准输出和错误输出",
+      "stdout": "true\nmissing\ntrue\n"
+    },
+    {
+      "path": "stdlib/07-process/20_read_output_prefix.xl",
+      "title": "只读取已收集输出的前几个字节",
+      "stdout": "te\ntea\nmi\nmissing\n"
+    },
+    {
+      "path": "stdlib/07-process/21_exit_status.xl",
+      "title": "检查正常退出和信号终止的区别",
+      "stdout": "7\n0\n0\nfalse\n"
+    },
+    {
+      "path": "stdlib/07-process/22_os_shortcuts.xl",
+      "title": "通过 os 接口获取文本和完整结果",
+      "stdout": "tea\nrice\ntrue\n"
+    },
+    {
+      "path": "stdlib/07-process/23_limit_output.xl",
+      "title": "限制收集的输出并检查截断标记",
+      "stdout": "tea\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/07-process/24_cancel_before_start.xl",
+      "title": "在启动前请求取消并判断结果",
+      "stdout": "false\ntrue\ntrue\nfalse\n0\n"
+    },
+    {
+      "path": "stdlib/07-process/25_wait_and_exit.xl",
+      "title": "分开检查等待结果和程序退出码",
+      "stdout": "true\n0\n7\ntrue\n"
+    },
+    {
+      "path": "stdlib/07-process/26_filename_argument.xl",
+      "title": "把含空格的文件名作为单独参数",
+      "stdout": "alpha\nbeta\n"
+    },
+    {
+      "path": "stdlib/07-process/27_child_directory.xl",
+      "title": "只改变子进程的工作目录",
+      "stdout": "tea\ntrue\n"
+    },
+    {
+      "path": "stdlib/07-process/28_child_environment.xl",
+      "title": "单独设置子进程的环境变量",
+      "stdout": "tea\ntrue\n"
+    },
       {
         "path": "stdlib/08-crypto/02_hash_lookup_key.xl",
         "title": "观察文本键的散列值",

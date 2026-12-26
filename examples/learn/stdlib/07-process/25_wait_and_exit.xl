@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/07-process/25_wait_and_exit.xl
+// 子进程在时间限制内结束，等待操作完成，程序自己返回了 7。
+auto result = process.run("exit 7", 5000)
+println(not result.timedOut)
+println(result.waitResult)
+println(result.exitCode)
+// 时间随机器负载变化。两个属性都按毫秒表示本次耗时。
+println(result.durationMs == result.duration)
