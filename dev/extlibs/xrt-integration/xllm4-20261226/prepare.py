@@ -40,6 +40,14 @@ def prepare(repository, xrt, out):
     # Preserve the final empty line of the two recorded loopback examples.
     git(out, "-c", "core.whitespace=-blank-at-eof", "apply", "--check", "--whitespace=error", "-", data=patch)
     git(out, "-c", "core.whitespace=-blank-at-eof", "apply", "--whitespace=error", "-", data=patch)
+    # The original patch can produce CRLF on Windows. Apply the next diff against LF.
+    checker = out / "tools/check_xllm.py"
+    checker.write_bytes(checker.read_bytes().replace(b"\r\n", b"\n"))
+    hooks = (HERE / "hooks.patch").read_text(encoding="utf-8").encode()
+    if hashlib.sha256(hooks).hexdigest() != "245fb145786a9451f0059470bf460d6dd5d47f3c529ef4d7cc2ecd12ccaec67c":
+        raise ValueError("session hook patch differs from the reviewed version")
+    git(out, "-c", "core.autocrlf=false", "apply", "--check", "--whitespace=error", "-", data=hooks)
+    git(out, "-c", "core.autocrlf=false", "apply", "--whitespace=error", "-", data=hooks)
     manifest = json.loads((out / INTEGRATION / "upstream.json").read_bytes())
     if manifest["revision"] != XRT:
         raise ValueError("unexpected preview revision")

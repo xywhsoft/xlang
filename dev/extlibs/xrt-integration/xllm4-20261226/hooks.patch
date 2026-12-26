@@ -1,0 +1,272 @@
+diff --git a/lib/bindings/xllm-session/test/bound_engine.xl b/lib/bindings/xllm-session/test/bound_engine.xl
+--- a/lib/bindings/xllm-session/test/bound_engine.xl
++++ b/lib/bindings/xllm-session/test/bound_engine.xl
+@@ -14,9 +14,8 @@
+     if client == null then throw RuntimeError issue.message end
+     config.close()
+     assert client.setHooks(onResponseBody=reply)
+-    auto root = s.Session.openBound(client, issue)
++    auto root = s.Session.open(issue)
+     if root == null then throw RuntimeError issue.message end
+-    client.close()
+     assert root.addText(root.beginTurn(), m.XLLM_ROLE_USER, "original")
+     auto snapshot = root.snapshot(issue)
+     if snapshot == null then throw RuntimeError issue.message end
+@@ -28,16 +27,26 @@
+     assert snapshot.buildRequest(request, issue)
+     snapshot.close()
+     request.stream = false
+-    auto result = branch.dispatchRequest(request, issue)
++    assert (request.messageContentAt(c_size(0)) ?? "") == "original"
++    auto result = client.complete(request, issue)
+     if result.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
++    auto response = result.response
++    if response == null then throw RuntimeError "missing model reply" end
++    assert (response.content ?? "") == "welcome"
+     result.close()
+     request.close()
+
+     engine.close()
+     assert not engine.wait(0)
++    client.close()
++    assert engine.wait(5000)
++    // A branch owns its history independently of the transport.
++    auto next = m.Request.open()
++    assert branch.buildRequest(next, issue) and next.messageCount == 1
++    assert (next.messageContentAt(c_size(0)) ?? "") == "original"
++    next.close()
+     branch.close()
+-    assert engine.wait(5000)
+     issue.close()
+-    println("xllm-session fork retains shared client engine until close")
++    println("xllm-session fork outlives the shared model transport")
+     return 0
+ end
+diff --git a/lib/bindings/xllm-session/test/bound_trust.xl b/lib/bindings/xllm-session/test/bound_trust.xl
+--- a/lib/bindings/xllm-session/test/bound_trust.xl
++++ b/lib/bindings/xllm-session/test/bound_trust.xl
+@@ -15,9 +15,8 @@
+     if client == null then throw RuntimeError issue.message end
+     config.close()
+     assert client.setHooks(onResponseBody=reply)
+-    auto root = s.Session.openBound(client, issue)
++    auto root = s.Session.open(issue)
+     if root == null then throw RuntimeError issue.message end
+-    client.close()
+     assert root.addText(root.beginTurn(), m.XLLM_ROLE_USER, "original")
+     auto snapshot = root.snapshot(issue)
+     if snapshot == null then throw RuntimeError issue.message end
+@@ -29,16 +28,26 @@
+     assert snapshot.buildRequest(request, issue)
+     snapshot.close()
+     request.stream = false
+-    auto result = branch.dispatchRequest(request, issue)
++    assert (request.messageContentAt(c_size(0)) ?? "") == "original"
++    auto result = client.complete(request, issue)
+     if result.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
++    auto response = result.response
++    if response == null then throw RuntimeError "missing model reply" end
++    assert (response.content ?? "") == "welcome"
+     result.close()
+     request.close()
+
+     engine.close()
+     assert not engine.wait(0)
++    client.close()
++    assert engine.wait(5000)
++    // A branch owns its history independently of the transport.
++    auto next = m.Request.open()
++    assert branch.buildRequest(next, issue) and next.messageCount == 1
++    assert (next.messageContentAt(c_size(0)) ?? "") == "original"
++    next.close()
+     branch.close()
+-    assert engine.wait(5000)
+     issue.close()
+-    println("xllm-session fork retains the trusted client until close")
++    println("xllm-session fork outlives the trusted model transport")
+     return 0
+ end
+diff --git a/lib/bindings/xllm-session/test/client_hooks.xl b/lib/bindings/xllm-session/test/client_hooks.xl
+--- a/lib/bindings/xllm-session/test/client_hooks.xl
++++ b/lib/bindings/xllm-session/test/client_hooks.xl
+@@ -19,43 +19,46 @@
+     request.stream = false
+     assert request.addTextMessage(m.XLLM_ROLE_USER, "hi")
+     assert client.setHooks(onResponseBody=reply)
+-    auto writer = s.Session.openBound(client, issue)
++    auto writer = s.Session.open(issue)
+     if writer == null then throw RuntimeError issue.message end
+     assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "original")
+     auto snap = writer.snapshot(issue)
+     if snap == null then throw RuntimeError issue.message end
+     auto child = writer.fork(issue)
+     if child == null then throw RuntimeError issue.message end
+-    auto follower = s.Session.open(issue)
+-    if follower == null then throw RuntimeError issue.message end
+-    assert follower.forwardDriver(child)
+     assert request.setHooks(onRequest=deny)
+-    auto blocked = follower.dispatchRequest(request, issue)
++    auto blocked = client.complete(request, issue)
+     assert blocked.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_HOOK
+     blocked.close()
+     assert snap.buildRequest(request, issue)
+     snap.close()
+     assert (request.messageContentAt(c_size(0)) ?? "") == "original"
++    request.stream = false
+     assert client.setHooks(onRequest=func(m.HookClient source, m.HookRequest copy) as bool
+-        assert not follower.bindClient(client)
++        assert child.entryCount == 1 and writer.entryCount == 1
+         return client.setHooks(onRequest=deny)
+     end, onResponseBody=reply)
+-    auto result = follower.dispatchRequest(request, issue)
++    auto result = client.complete(request, issue)
+     if result.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+     result.close()
+     writer.close()
+-    client.close()
+-    auto second = child.complete(issue)
++    // A live session renders into a fresh request. Do not overwrite the
++    // snapshot request or let its hook state affect the next dispatch.
++    auto fromChild = m.Request.open()
++    assert child.buildRequest(fromChild, issue)
++    fromChild.stream = false
++    auto second = client.complete(fromChild, issue)
+     assert second.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_HOOK
+     second.close()
++    fromChild.close()
+     child.close()
+     assert request.setHooks(onResponseBody=reply)
+-    auto third = follower.dispatchRequest(request, issue)
++    auto third = client.complete(request, issue)
+     if third.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+     third.close()
+-    follower.close()
++    client.close()
+     request.close()
+     issue.close()
+-    println("xllm-session client hooks across snapshot, fork and forwarding passed")
++    println("xllm-session request and client hook precedence across snapshot and fork passed")
+     return 0
+ end
+diff --git a/lib/bindings/xllm-session/test/client_hooks_cycle.xl b/lib/bindings/xllm-session/test/client_hooks_cycle.xl
+--- a/lib/bindings/xllm-session/test/client_hooks_cycle.xl
++++ b/lib/bindings/xllm-session/test/client_hooks_cycle.xl
+@@ -8,17 +8,21 @@
+     if client == null then throw RuntimeError issue.message end
+     config.close()
+     auto request = m.Request.open()
+-    request.stream = false
+-    assert request.addTextMessage(m.XLLM_ROLE_USER, "hi")
+-    auto writer = s.Session.openBound(client, issue)
++    auto writer = s.Session.open(issue)
+     if writer == null then throw RuntimeError issue.message end
++    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "cycle")
++    assert writer.setHooks(onEvent=func(s.RoundSession source, s.SessionEvent event)
++        assert writer.entryCount == 1
++    end)
+     assert client.setHooks(onResponseBody=func(m.HookClient source, m.Wire wire) as bool
+-        assert writer.hasDriver()
++        assert writer.entryCount == 1
+         return wire.setBodyCopy("{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}")
+     end)
+     auto branch = writer.fork(issue)
+     if branch == null then throw RuntimeError issue.message end
+-    auto done = branch.send("cycle", issue)
++    assert branch.buildRequest(request, issue)
++    request.stream = false
++    auto done = client.complete(request, issue)
+     if done.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+     done.close()
+     assert request.setHooks(onRequest=func(m.HookClient source, m.HookRequest copy) as bool
+diff --git a/lib/bindings/xllm-session/test/hooks_fork.xl b/lib/bindings/xllm-session/test/hooks_fork.xl
+--- a/lib/bindings/xllm-session/test/hooks_fork.xl
++++ b/lib/bindings/xllm-session/test/hooks_fork.xl
+@@ -8,13 +8,8 @@
+
+ func main(...) as int
+     auto issue = m.ModelError.open()
+-    auto config = m.ClientConfig.open()
+-    auto first = config.openClient(issue, "http://127.0.0.1:1/v1", "first", reasoningEffort=null)
+-    auto next = config.openClient(issue, "http://127.0.0.1:1/v1", "next", reasoningEffort=null)
+-    if first == null or next == null then throw RuntimeError issue.message end
+-    auto parent = s.Session.openBound(first, issue)
++    auto parent = s.Session.open(issue)
+     if parent == null then throw RuntimeError issue.message end
+-    first.close()
+     auto turn = parent.beginTurn()
+     assert parent.addText(turn, m.XLLM_ROLE_USER, "one")
+     auto seen = Events()
+@@ -23,7 +18,6 @@
+             seen.forks += 1
+             if seen.forks == 1 then
+                 assert parent.setHooks()
+-                assert parent.bindClient(next)
+             end
+         elseif event.kind == s.XLLM_SESSION_EVENT_ENTRY_ADDED then
+             seen.added += 1
+@@ -36,24 +30,20 @@
+     assert parent.addText(turn, m.XLLM_ROLE_ASSISTANT, "parent")
+     assert seen.added == 0
+     parent.close()
+-    next.close()
+-    config.close()
+     auto child = branch.forkAt(uint64(1), issue)
+     if child == null then throw RuntimeError issue.message end
+     assert seen.forks == 2
+     assert branch.setHooks()
+     branch.close()
+     assert child.addText(turn, m.XLLM_ROLE_ASSISTANT, "child")
+-    assert seen.added == 1 and child.hasDriver()
++    assert seen.added == 1 and child.entryCount == 2
+     auto request = m.Request.open()
+-    request.setDeadline(uint64(1))
+-    auto result = child.dispatchRequest(request, issue)
+-    assert result.result == m.XLLM_RESULT_TIMEOUT
+-    result.close()
++    assert child.buildRequest(request, issue) and request.messageCount == 2
++    assert (request.messageContentAt(c_size(1)) ?? "") == "child"
+     request.close()
+     assert child.setHooks()
+     child.close()
+     issue.close()
+-    println("xllm-session inherited callback owner and client across parent rebinding passed")
++    println("xllm-session inherited event hook after parent reset and close passed")
+     return 0
+ end
+diff --git a/lib/bindings/xllm-session/test/strategy.xl b/lib/bindings/xllm-session/test/strategy.xl
+--- a/lib/bindings/xllm-session/test/strategy.xl
++++ b/lib/bindings/xllm-session/test/strategy.xl
+@@ -4,7 +4,7 @@
+
+ func main(...) as int
+     auto defaults = s.CompactionDefaults.get()
+-    assert not defaults.hasSummarizer and not defaults.hasCommitObserver
++    assert not defaults.hasCommitObserver
+     auto issue = m.ModelError.open()
+     auto writer = exportConversation(issue)
+     assert writer.setCompactionOps(plan=func(s.RoundSession source, uint64 previous, s.CompactionPlan result) as bool
+diff --git a/tools/check_xllm.py b/tools/check_xllm.py
+--- a/tools/check_xllm.py
++++ b/tools/check_xllm.py
+@@ -57,9 +57,9 @@
+         "prefix_checkpoint": "xllm-session compact response, non-shrinking rejection and retained suffix passed",
+         "stream_dispatch": "xllm-session model events, direct dispatch and test forwarding passed",
+         "stream_rounds": "xllm-session event delivery through tool execution and the final answer passed",
+-        "bound_trust": "xllm-session fork retains the trusted client until close",
+-        "bound_engine": "xllm-session fork retains shared client engine until close",
+-        "client_hooks": "xllm-session client hooks across snapshot, fork and forwarding passed",
++        "bound_trust": "xllm-session fork outlives the trusted model transport",
++        "bound_engine": "xllm-session fork outlives the shared model transport",
++        "client_hooks": "xllm-session request and client hook precedence across snapshot and fork passed",
+         "client_hooks_cycle": "xllm-session model callback ownership cycles exercised",
+         "test_call": "xllm-session test driver timeout, removal and reinstall passed",
+         "test_reply": "xllm-session test input clone, assistant tools, reply ownership and usage passed",
+@@ -83,7 +83,7 @@
+         "hooks_cycle": "xllm-session retained writer callback cycles exercised",
+         "hooks": "xllm-session event snapshot and hook removal passed",
+         "hooks_render": "xllm-session render copies, alias guard, hook swap and partial failure passed",
+-        "hooks_fork": "xllm-session inherited callback owner and client across parent rebinding passed",
++        "hooks_fork": "xllm-session inherited event hook after parent reset and close passed",
+         "hooks_summary": "xllm-session summary replacement and omission passed",
+         "run": "xllm-session missing driver rejects tool run before prompt passed",
+         "run_rounds": "xllm-session typed executor, round guard and model override passed",

@@ -6,12 +6,13 @@ import sys
 
 
 SESSION_TESTS = """
-allocations bind_request_contract checkpoint_guard compact compact_close compact_log
-compact_pressure flush_error hooks hooks_abort hooks_cycle import_only ledger ledger_usage
-pending prefix_checkpoint profile_contract reserve_contract restore result_metadata session
-session_allocations session_profiles single_asset_copy snapshot snapshot_pressure snapshot_threads
-state_contract storage strategy_branch strategy_cycle strategy_plan view view_async view_dispatch
-view_lifetime view_prefix view_replace
+allocations bind_request_contract bound_engine bound_trust checkpoint_guard client_hooks
+client_hooks_cycle compact compact_close compact_log compact_pressure flush_error hooks hooks_abort
+hooks_cycle hooks_fork import_only ledger ledger_usage pending prefix_checkpoint profile_contract
+reserve_contract restore result_metadata session session_allocations session_profiles
+single_asset_copy snapshot snapshot_pressure snapshot_threads state_contract storage strategy
+strategy_branch strategy_cycle strategy_plan view view_async view_dispatch view_lifetime
+view_prefix view_replace
 """.split()
 SCENARIOS = ("hasResult", "assetBytes", "reportedUsage", "appendPrepared", "appendReuse",
              "appendFresh", "appendSingle")

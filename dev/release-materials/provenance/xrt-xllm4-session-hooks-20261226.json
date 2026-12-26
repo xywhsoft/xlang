@@ -1,0 +1,87 @@
+{
+  "preview": "XLLM-Session 4.0",
+  "platform": "windows-x64",
+  "packaging": "isolated preview only",
+  "baseline": "957e5d9612166800fc098b1c1d7b22597069dc60",
+  "xrt": "e8ce7fdca44ea0b12aecabb3e83b1b144783bd75",
+  "migrated": [
+    "bound_engine",
+    "bound_trust",
+    "client_hooks",
+    "client_hooks_cycle",
+    "hooks_fork",
+    "strategy"
+  ],
+  "contracts": 72,
+  "registered": 44,
+  "pending": [
+    "driver",
+    "driver_calls",
+    "driver_compact",
+    "driver_recover",
+    "hooks_cache",
+    "hooks_pair",
+    "hooks_render",
+    "hooks_summary",
+    "run",
+    "run_cancel",
+    "run_disconnect",
+    "run_fail",
+    "run_limit",
+    "run_resume",
+    "run_rounds",
+    "strategy_flow",
+    "strategy_history",
+    "strategy_retry",
+    "stream_dispatch",
+    "stream_rounds",
+    "test_call",
+    "test_checkpoint",
+    "test_cycle",
+    "test_forward",
+    "test_proxy",
+    "test_reply",
+    "test_rounds",
+    "test_scope"
+  ],
+  "tests": {
+    "source": {
+      "jit": 6,
+      "standalone": 6,
+      "evidencePath": "sessions491/source1/report.json"
+    },
+    "nativeIncludingMismatch": {
+      "jit": 20,
+      "standalone": 19,
+      "evidencePath": "sessions491/native1/report.json"
+    },
+    "sourceRestored": {
+      "jit": 6,
+      "standalone": 6,
+      "evidencePath": "hooks492/source2/report.json"
+    }
+  },
+  "combinedRestore": {
+    "checkedWorkFiles": 223,
+    "updatedInputs": 7
+  },
+  "sourceSha256": {
+    "dev/extlibs/xrt-integration/xllm4-20261226/hooks.patch": "245fb145786a9451f0059470bf460d6dd5d47f3c529ef4d7cc2ecd12ccaec67c",
+    "dev/extlibs/xrt-integration/xllm4-20261226/prepare.py": "a08305d6c8d3d4fb2c6f779644047d6b910044a6ec155fdcac6a2fe118a9596f",
+    "dev/extlibs/xrt-integration/xllm4-20261226/check.py": "67a58a615bea8f1eaefab9acf600cac24b03b762666d30a933bed8f77eb3f9cd",
+    "dev/extlibs/xrt-integration/xllm4-20261226/README.md": "b4f8f15851b8827ce244b1ca2676af96f8aa6bc213a49a5dc4a9f35c5a793c42"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "sessions491/source1/report.json": "448aed3e0a43909aefe0cfaa1433e8717c125c1127fe29911e45e2b80a357f14",
+    "sessions491/native1/report.json": "a44ef1d34912167d466895b788b1c1f1497d0958069caed9f95fc32f1277f94a",
+    "hooks492/source2/report.json": "c9f86a33c894c982f05b31027fcdae4c6f9b8568e5d0c6d40f7c987891a69df5",
+    "sessions491/trial1/summary.json": "91c896d0367eae90bb25e0d84adcd3c915e1ec2785382fce4ec7d8f494628352",
+    "sessions491/check.py": "d5ebdb8f911d56fcea0e7cf4cca82e9d8585efd4911a39a547f38cda1ea0757f",
+    "sessions491/verify.py": "9bec6eccb33a2c3475d13bc76f28f61494ebb1ed1ff3c432445b04be83878f4c",
+    "hooks492/restore.py": "a6d968520e9ea413dcb33170ce736e198718620f8e6ed1bd6d374e582aa42a13",
+    "hooks492/verify.py": "0b0efe6e265f82a72426f48406fdb3447d758d58330fc2ea0e159b2233654add",
+    "hooks492/work.py": "8d8e3cf998e878a9eede87f464a12999bd7579425c19079715543ed2363ed301",
+    "hooks492/combined.json": "c6c98768d16514107bdc83ff0914c25d413dcecc0da80ef5a3c8035f977e1448"
+  }
+}
