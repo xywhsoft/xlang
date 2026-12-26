@@ -10,6 +10,12 @@
 
 ## 2026-12-26 进度
 
+### 第 116 轮 Windows x64 范例压缩包
+
+[第 116 轮压缩包验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261226-116.json)对应本地文件 `E:/xlang-ext15-20261221/xlang-ext15-win-x64-20261226-116.zip`。共 1969 个文件，入口文档的 439 个链接均可在包内找到。解压后按相同规则重新打包，SHA-256 均为 `f83ad304cf0526a245d0bfc1c985352cbcc1e365bbfe25bffb215e1ec5307108`。
+
+从解压目录重新执行了 421 个范例的两轮静态检查和 251 个离线范例的 JIT、独立 AOT 测试。另用验收编译器和本地运行目录的编译器分别运行[拣货单](../examples/extlibs/pick_list.xl)、[发货卡](../examples/extlibs/dispatch_card.xl)和[票据检索](../examples/extlibs/ticket_search.xl)。每种单据在两种运行模式下的文本和二倍渲染像素均一致。包内未附带编译器，未替换运行目录，未对外发布。
+
 ### Windows x64 树形清单
 
 [ImGui 2.30.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-imgui-tree-20261226.json)覆盖隔离桌面上 GLFW/OpenGL3 包的 122 个用例，含 33 个范例。CPU 包另跑了其中 95 个用例，含 25 个范例。两包均通过静态检查、JIT 和独立 AOT。两个 API 探针分别核对 744 个导出、1144 项声明、592 个字段和 733 个常量。
