@@ -40,4 +40,4 @@ assert direction[0] > 0.7
 
 ## 回归
 
-运行 `python -B tools/check_vector_packages.py`。覆盖[数值及副本](test/vectors.xl)、[非法输入](test/errors.xl)、旧版用例、既有教学课程和跨包检索。
+运行 `python -B tools/check_core_extlibs.py --suite vectors`。覆盖[数值及副本](test/vectors.xl)、[非法输入](test/errors.xl)、旧版用例、既有教学课程和跨包检索。

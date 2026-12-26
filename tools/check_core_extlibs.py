@@ -1,12 +1,13 @@
-"""Check the local vector packages against the installed compiler and an independent ranking."""
+"""Exercise the source candidates listed in docs/extlib-core-progress.md."""
+import argparse
 import json
-from itertools import zip_longest
 import math
 import os
-from pathlib import Path
 import random
 import subprocess
 import tempfile
+from itertools import zip_longest
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = ROOT / "lib" / "bindings"
@@ -46,7 +47,7 @@ def reference_case(work):
     return source, "\n".join(expected) + "\n"
 
 
-def cases(work):
+def vector_cases(work):
     db = PACKAGES / "vectordb"
     embeddings = PACKAGES / "embeddings"
     yield ROOT / "test/cases/extlib_embeddings.xl", ""
@@ -54,10 +55,6 @@ def cases(work):
     yield embeddings / "test/errors.xl", ""
     yield (embeddings / "examples/drinks.xl", "茶 牛奶 -> 奶茶\n咖啡 牛奶 -> 拿铁\n茶 -> 绿茶\n",
            embeddings / "examples/drinks.vec")
-    lessons = ROOT / "examples/learn"
-    for lesson in json.loads((lessons / "catalog.json").read_text(encoding="utf-8"))["lessons"]:
-        if lesson["path"].startswith(("extlibs/embeddings/", "extlibs/vectordb/")):
-            yield lessons / lesson["path"], lesson["stdout"]
     yield ROOT / "test/cases/extlib_vectordb.xl", ""
     yield db / "test/index.xl", ""
     yield db / "test/persistence.xl", ""
@@ -65,9 +62,35 @@ def cases(work):
     yield reference_case(work)
 
 
+def table_cases():
+    frame = PACKAGES / "dataframe"
+    yield ROOT / "test/cases/extlib_dataframe.xl", ""
+    yield frame / "test/tables.xl", ""
+    yield frame / "test/errors.xl", ""
+    yield frame / "examples/orders.xl", "tea 2 40.00\ncoffee 1 23.00\n"
+
+
+def cases(work, suite):
+    packages = []
+    if suite in ("all", "dataframe"):
+        packages.append("dataframe")
+        yield from table_cases()
+    if suite in ("all", "vectors"):
+        packages.extend(["embeddings", "vectordb"])
+        yield from vector_cases(work)
+    lessons = ROOT / "examples/learn"
+    prefixes = tuple(f"extlibs/{name}/" for name in packages)
+    for lesson in json.loads((lessons / "catalog.json").read_text(encoding="utf-8"))["lessons"]:
+        if lesson["path"].startswith(prefixes):
+            yield lessons / lesson["path"], lesson["stdout"]
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--suite", choices=("all", "vectors", "dataframe"), default="all")
+    options = parser.parse_args()
     env = dict(os.environ, XLANG_PACKAGE_PATH=str(PACKAGES))
-    with tempfile.TemporaryDirectory(prefix="xlang-vectors-") as folder:
+    with tempfile.TemporaryDirectory(prefix="xlang-core-extlibs-") as folder:
         work = Path(folder)
 
         def run(*args):
@@ -78,7 +101,7 @@ def main():
             return result.stdout
 
         print(run(XL, "--version").strip(), flush=True)
-        for number, (source, expected, *args) in enumerate(cases(work), 1):
+        for number, (source, expected, *args) in enumerate(cases(work, options.suite), 1):
             run(XL, "check", source)
             binary = work / (f"test{number}.exe" if WINDOWS else f"test{number}")
             jit = run(XL, "run", source, *(["--", *args] if args else []))

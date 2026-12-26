@@ -32,4 +32,4 @@ println(best[0].id)
 
 维度不符、非有限数、余弦零向量、无效度量、得分超出范围或 k 非正会抛出错误。全表扫描使用有界堆，n 条 d 维向量的检索时间为 O(n × d + n × log(k+1))，查询额外空间为 O(d + min(n, k))。多线程访问需要调用方同步。没有后台持久化、事务或远程服务。旧的名称查询和 `recallEstimate` 保留兼容，后者仅为历史估算。
 
-从仓库根目录运行 `python -B tools/check_vector_packages.py`。脚本通过临时目录执行兼容用例、[增删查改](test/index.xl)、[快照](test/persistence.xl)、范例与独立 Python 排序对照。
+从仓库根目录运行 `python -B tools/check_core_extlibs.py --suite vectors`。脚本通过临时目录执行兼容用例、[增删查改](test/index.xl)、[快照](test/persistence.xl)、范例与独立 Python 排序对照。

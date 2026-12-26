@@ -31,12 +31,14 @@
 
 1. `vectordb` 提供定长向量的本地精确检索。按字符串 ID 覆盖、删除和查询，支持余弦相似度、内积、欧氏距离。按得分和 ID 确定结果次序。保存后可重建索引。原有召回估计仅作兼容。
 2. `embeddings` 读取带词数与维数的词向量文本，支持查词、对分词结果做均值池化和单位化。用一份可手算的词表联测文本检索。此范围不包含 Transformer 推理。
+3. `dataframe` 接收有列名的矩形文本表，复制输入，按列投影、筛选、同名键内连接，对指定列做严格数值解析并分组统计。以已付款订单关联商品分类后汇总为验收场景。CSV 方言交给专门的文件解析库。
 
 ### 已验证的源码候选
 
-在仓库根目录运行 `python -B tools/check_vector_packages.py`，脚本将子进程的包路径指向 `lib/bindings`，使用根运行目录的编译器。验证期间不替换已安装包。
+2026-12-26 首批有 3 个包具备可运行的源码候选，另 56 个待建设或逐一复核。在仓库根目录运行 `python -B tools/check_core_extlibs.py`，脚本将子进程的包路径指向 `lib/bindings`，使用根运行目录的编译器。验证期间不替换已安装包。可加 `--suite vectors` 或 `--suite dataframe` 单独验证。
 
 | 包 | Windows x64，xlang 0.8.0 | 后续工作 |
 | --- | --- | --- |
 | [vectordb 1.1.0](../lib/bindings/vectordb/README.md) | 原接口、增删改查、快照、检索范例和独立排序对照均通过检查、JIT 及 AOT。对照涵盖 33 条 7 维记录、3 种度量和 4 个 k 值 | Linux 实跑、较大数据集的性能与内存测量 |
 | [embeddings 1.1.0](../lib/bindings/embeddings/README.md) | 带头词表、查词、均值池化、未知词、数值与格式边界、既有范例及与 vectordb 的饮品检索联测通过检查、JIT 及 AOT。两包共 12 个入口 | Linux 实跑、流式读取大词表、另行设计神经网络后端 |
+| [dataframe 1.1.0](../lib/bindings/dataframe/README.md) | 订单筛选与关联、重复键、分组统计、长序列中位数、非法输入和兼容性共 5 个入口通过检查、JIT 及 AOT | Linux 实跑、缺失值策略、更多连接方式 |

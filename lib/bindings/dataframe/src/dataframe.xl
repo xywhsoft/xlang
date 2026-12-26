@@ -1,0 +1,271 @@
+func label(array<string> choices, int id) as string
+    if id < 0 or id >= choices.length then return "Unknown" end
+    return choices[id]
+end
+
+export func agg(int id) as string
+    return label(["count", "sum", "mean", "median", "std", "var", "min", "max", "first", "last", "nunique", "prod"], id)
+end
+
+export func joinType(int id) as string
+    return label(["inner", "left", "right", "outer", "cross", "semi", "anti"], id)
+end
+
+export func sortOrder(int id) as string
+    return label(["ascending", "descending"], id)
+end
+
+export func fillMethod(int id) as string
+    return label(["ffill", "bfill", "interpolate", "zero", "mean"], id)
+end
+
+export func windowFunc(int id) as string
+    return label(["rolling_mean", "rolling_sum", "rolling_std", "cumsum", "cumprod", "cummax", "cummin", "shift", "diff", "pct_change"], id)
+end
+
+func number(string text) as float
+    auto ok, value = float.tryParse(string.trim(text))
+    if not ok or not math.isFinite(value) then throw ValueError "Expected a finite number" end
+    return value
+end
+
+// Preserve low-order terms when values of different magnitudes cancel.
+class Total
+    float sum = 0.0
+    float correction = 0.0
+
+    func add(float x)
+        float next = self.sum + x
+        if math.abs(self.sum) >= math.abs(x) then
+            self.correction += (self.sum - next) + x
+        else
+            self.correction += (x - next) + self.sum
+        end
+        self.sum = next
+    end
+
+    func result() as float
+        float value = self.sum + self.correction
+        if not math.isFinite(value) then throw ValueError "Total out of range" end
+        return value
+    end
+end
+
+export func mean(string data) as float
+    if data == "" then return 0.0 end
+    Total total = Total()
+    array<string> fields = string.split(data, ",")
+    for field in fields
+        total.add(number(field))
+    end
+    return total.result() / float(fields.length)
+end
+
+// Sort a private copy in O(n log n), including inputs longer than 128 values.
+func sortValues(array<float> values, array<float> buffer, int start, int limit)
+    if limit - start < 2 then return end
+    int mid = (start + limit) >> 1
+    sortValues(values, buffer, start, mid)
+    sortValues(values, buffer, mid, limit)
+    int a = start
+    int b = mid
+    int i = start
+    while i < limit
+        if b == limit or (a < mid and values[a] <= values[b]) then
+            buffer[i] = values[a]
+            a += 1
+        else
+            buffer[i] = values[b]
+            b += 1
+        end
+        i += 1
+    end
+    i = start
+    while i < limit
+        values[i] = buffer[i]
+        i += 1
+    end
+end
+
+export func median(string data) as float
+    if data == "" then return 0.0 end
+    array<float> values = []
+    array<float> buffer = []
+    for field in string.split(data, ",")
+        values.push(number(field))
+        buffer.push(0.0)
+    end
+    sortValues(values, buffer, 0, values.length)
+    int mid = values.length >> 1
+    if values.length % 2 != 0 then return values[mid] end
+    float a = values[mid - 1]
+    float b = values[mid]
+    if a < 0.0 and b >= 0.0 then return (a + b) * 0.5 end
+    return a + (b - a) * 0.5
+end
+
+export class Group
+    string key
+    int count = 0
+    float sum = 0.0
+    float mean = 0.0
+    float minimum
+    float maximum
+
+    create(string key, float first)
+        self.key = key
+        self.minimum = first
+        self.maximum = first
+    end
+end
+
+func copyFields(array<string> fields) as array<string>
+    array<string> result = []
+    for field in fields
+        result.push(field)
+    end
+    return result
+end
+
+export class Frame
+    private array<string> headers = []
+    private dict<int> positions = {}
+    private array<array<string>> rows = []
+
+    create(array<string> columns)
+        if columns.length == 0 then throw ValueError "Expected columns" end
+        for name in columns
+            if name == "" or self.positions.contains(name) then
+                throw ValueError "Expected unique non-empty column names"
+            end
+            self.positions[name] = self.headers.length
+            self.headers.push(name)
+        end
+    end
+
+    private func position(string name) as int
+        if not self.positions.contains(name) then throw ValueError "Unknown column " + name end
+        return self.positions[name]
+    end
+
+    func columns() as array<string>
+        return copyFields(self.headers)
+    end
+
+    func count() as int
+        return self.rows.length
+    end
+
+    func append(array<string> fields)
+        if fields.length != self.headers.length then throw ValueError "Row width mismatch" end
+        self.rows.push(copyFields(fields))
+    end
+
+    func row(int index) as array<string>
+        if index < 0 or index >= self.rows.length then throw ValueError "Row out of range" end
+        return copyFields(self.rows[index])
+    end
+
+    func column(string name) as array<string>
+        int pos = self.position(name)
+        array<string> result = []
+        for fields in self.rows
+            result.push(fields[pos])
+        end
+        return result
+    end
+
+    func select(array<string> names) as Frame
+        Frame result = Frame(names)
+        array<int> selected = []
+        for name in names
+            selected.push(self.position(name))
+        end
+        for fields in self.rows
+            array<string> projected = []
+            for pos in selected
+                projected.push(fields[pos])
+            end
+            result.rows.push(projected)
+        end
+        return result
+    end
+
+    func filterEqual(string name, string value) as Frame
+        int pos = self.position(name)
+        Frame result = Frame(self.headers)
+        for fields in self.rows
+            if fields[pos] == value then result.append(fields) end
+        end
+        return result
+    end
+
+    // Bucket every matching right row. Duplicated keys retain their multiplicity.
+    func innerJoin(Frame right, string key) as Frame
+        int leftPos = self.position(key)
+        int rightPos = right.position(key)
+        array<string> names = self.columns()
+        for name in right.headers
+            if name != key then names.push(name) end
+        end
+        Frame result = Frame(names)
+        dict<array<int>> buckets = {}
+        int index = 0
+        for fields in right.rows
+            string value = fields[rightPos]
+            if not buckets.contains(value) then
+                array<int> bucket = []
+                buckets[value] = bucket
+            end
+            buckets[value].push(index)
+            index += 1
+        end
+        for left in self.rows
+            string value = left[leftPos]
+            if not buckets.contains(value) then continue end
+            for matchIndex in buckets[value]
+                array<string> joined = copyFields(left)
+                array<string> other = right.rows[matchIndex]
+                int i = 0
+                while i < other.length
+                    if i != rightPos then joined.push(other[i]) end
+                    i += 1
+                end
+                result.rows.push(joined)
+            end
+        end
+        return result
+    end
+
+    // Emit one summary per key in the order of first appearance.
+    func groupBy(string key, string numericColumn) as array<Group>
+        int keyPos = self.position(key)
+        int valuePos = self.position(numericColumn)
+        dict<int> positions = {}
+        array<Group> groups = []
+        array<Total> totals = []
+        for fields in self.rows
+            string name = fields[keyPos]
+            float value = number(fields[valuePos])
+            if not positions.contains(name) then
+                positions[name] = groups.length
+                groups.push(Group(name, value))
+                totals.push(Total())
+            end
+            int slot = positions[name]
+            Group group = groups[slot]
+            group.count += 1
+            if value < group.minimum then group.minimum = value end
+            if value > group.maximum then group.maximum = value end
+            totals[slot].add(value)
+        end
+        int i = 0
+        while i < groups.length
+            Group group = groups[i]
+            group.sum = totals[i].result()
+            group.mean = group.sum / float(group.count)
+            i += 1
+        end
+        return groups
+    end
+end

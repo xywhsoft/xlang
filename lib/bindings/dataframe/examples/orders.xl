@@ -1,0 +1,18 @@
+import dataframe
+
+auto orders = dataframe.Frame(["sku", "amount", "state"])
+orders.append(["T01", "18", "paid"])
+orders.append(["T02", "22", "paid"])
+orders.append(["C01", "23", "paid"])
+orders.append(["C01", "17", "cancelled"])
+
+auto items = dataframe.Frame(["sku", "category"])
+items.append(["T01", "tea"])
+items.append(["T02", "tea"])
+items.append(["C01", "coffee"])
+
+auto paid = orders.filterEqual("state", "paid").select(["sku", "amount"])
+auto sales = paid.innerJoin(items, "sku")
+for group in sales.groupBy("category", "amount")
+    println(group.key + " " + string(group.count) + " " + float.format(group.sum, ".2"))
+end
