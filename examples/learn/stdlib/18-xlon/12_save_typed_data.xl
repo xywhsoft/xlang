@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/18-xlon/12_save_typed_data.xl
+// 把库存标签和原始数据一起写入临时文件，读回时分别核对。
+
+string work = dir.temp(prefix="xlang-save-typed-data-")
+try
+    string target = path.join(work, "stock.xlon")
+    var record = {"label": '茶', "sample": b"A\0B"}
+    if not xlon.write(target, record) then
+        throw IOError "could not save stock"
+    end
+    var saved = xlon.read(target)
+    println(saved["label"] == '茶')
+    println(saved["sample"] == b"A\0B")
+finally
+    dir.delete(work)
+end

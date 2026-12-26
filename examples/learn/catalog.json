@@ -17303,6 +17303,116 @@
       ]
     },
     {
+      "path": "stdlib/18-xlon/03_first_record.xl",
+      "title": "从 XLON 订单中读取字段",
+      "stdout": "tea\n3\n"
+    },
+    {
+      "path": "stdlib/18-xlon/04_char_or_string.xl",
+      "title": "比较单个字符和单字字符串",
+      "stdout": "true\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/18-xlon/05_bytes_round_trip.xl",
+      "title": "保留字节串中间的零字节",
+      "stdout": "bytes(\"QQBC\")\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/18-xlon/06_price_round_trip.xl",
+      "title": "让单价读回后仍是定点金额",
+      "stdout": "currency(\"3.1250\")\ntrue\n6.2500\n"
+    },
+    {
+      "path": "stdlib/18-xlon/07_delivery_time.xl",
+      "title": "保存并恢复送达时间",
+      "stdout": "true\n2026\n"
+    },
+    {
+      "path": "stdlib/18-xlon/08_set_membership.xl",
+      "title": "按成员查询一组货架号",
+      "stdout": "true\nfalse\n"
+    },
+    {
+      "path": "stdlib/18-xlon/09_valid_tag.xl",
+      "title": "用校验结果识别可解码的标记",
+      "stdout": "true\nfalse\n"
+    },
+    {
+      "path": "stdlib/18-xlon/10_format_record.xl",
+      "title": "调整排版并读回带类型的字段",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/18-xlon/11_compatible_input.xl",
+      "title": "只在约定允许时忽略不支持的标记",
+      "stdout": "false\ntrue\n3\n"
+    },
+    {
+      "path": "stdlib/18-xlon/12_save_typed_data.xl",
+      "title": "将字符和二进制数据保存到同一文件",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/18-xlon/13_read_typed_rows.xl",
+      "title": "逐行读入不同类型的记录",
+      "stdout": "true\n2\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/18-xlon/14_encode_rows.xl",
+      "title": "把多条带类型的值写成 XLON Lines",
+      "stdout": "{\"kind\":char(\"茶\")}\n{\"kind\":bytes(\"QQ==\")}\n"
+    },
+    {
+      "path": "stdlib/18-xlon/15_file_of_records.xl",
+      "title": "读写按行保存的库存记录",
+      "stdout": "2\ntrue\n"
+    },
+    {
+      "path": "stdlib/18-xlon/16_write_shelves.xl",
+      "title": "给不连续的货架编号写入名称",
+      "stdout": "tea\nrice\n"
+    },
+    {
+      "path": "stdlib/18-xlon/17_write_set.xl",
+      "title": "将可用货架号写成集合",
+      "stdout": "true\nfalse\n"
+    },
+    {
+      "path": "stdlib/18-xlon/18_write_array.xl",
+      "title": "按顺序写入布尔值、空值和读数",
+      "stdout": "4\ntrue\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/18-xlon/19_write_dictionary.xl",
+      "title": "在同一张记录里写入标签、字节串和已有数组",
+      "stdout": "true\ntrue\n2\n"
+    },
+    {
+      "path": "stdlib/18-xlon/20_write_time.xl",
+      "title": "对照时间值和内部整数形式的写入",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/18-xlon/21_custom_tag.xl",
+      "title": "写入自定义标记并在回调里还原",
+      "stdout": "order-42\n"
+    },
+    {
+      "path": "stdlib/18-xlon/22_visit_index.xl",
+      "title": "从访问事件取出稀疏下标",
+      "stdout": "2\n5\ntrue\n"
+    },
+    {
+      "path": "stdlib/18-xlon/23_collect_typed_output.xl",
+      "title": "收集单个 XLON 值的字节片段",
+      "stdout": "true\n"
+    },
+    {
+      "path": "stdlib/18-xlon/24_collect_rows.xl",
+      "title": "通过同一个回调接收多条 XLON 记录",
+      "stdout": "2\ntrue\n"
+    },
+    {
       "path": "stdlib/17-collections/07_remove_from_dynamic_dict.xl",
       "title": "从混合类型的字典里删除一个字段",
       "stdout": "true\nfalse\ntea\n"

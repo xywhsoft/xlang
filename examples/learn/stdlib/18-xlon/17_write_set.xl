@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/18-xlon/17_write_set.xl
+// 与列表对照。这里只需要写入成员本身，不用给每项指定下标。
+auto writer = xlon.writer()
+if not writer.beginSet() then
+    throw ValueError "could not start set"
+end
+if not writer.writeInt(2) or not writer.writeInt(5) then
+    throw ValueError "could not add shelves"
+end
+if not writer.endSet() then
+    throw ValueError "could not finish set"
+end
+var available = xlon.parse(writer.finish())
+println(5 in available)
+println(3 in available)

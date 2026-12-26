@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/stdlib/18-xlon/18_write_array.xl
+// 一个数组里有四个位置。用 null 保留未采集到的那一项。
+auto writer = xlon.writer()
+if not writer.beginArray() then
+    throw ValueError "could not start array"
+end
+if not writer.writeBool(true) or not writer.writeNull() then
+    throw ValueError "could not write flags"
+end
+if not writer.writeUInt(uint64(12)) or not writer.writeFloat(2.5) then
+    throw ValueError "could not write readings"
+end
+if not writer.endArray() then
+    throw ValueError "could not finish array"
+end
+var values = xlon.parse(writer.finish())
+println(values.length)
+println(values[0] == true)
+println(values[1] == null)
+println(values[3] == 2.5)

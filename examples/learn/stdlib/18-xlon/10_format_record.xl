@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/18-xlon/10_format_record.xl
+// 使用类型明确的 XlonOptions 保留同一套排版设置。
+var record = {"label": '茶'}
+XlonOptions options = xlon.options(pretty=true)
+string text = xlon.stringify(record, options)
+println(string.contains(text, "\n"))
+var restored = xlon.parse(text, options)
+println(restored["label"] == '茶')

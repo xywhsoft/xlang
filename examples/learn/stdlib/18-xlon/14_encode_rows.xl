@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/18-xlon/14_encode_rows.xl
+// 每个对象单独占一行，字符和字节串分别带有自己的标记。
+var rows = [{"kind": '茶'}, {"kind": b"A"}]
+string text = xlonl.stringify(rows)
+// 输出已经包含行尾，使用 write 避免多出空行。
+write(text)

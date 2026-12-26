@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/18-xlon/11_compatible_input.xl
+// 示例中的旧字段可以舍弃，但数量必须保留。
+string text = `{"legacy":ptr("123"),"quantity":3}`
+println(xlon.valid(text))
+// 允许忽略无法解码的值会丢失信息。必须保留的字段应另行处理。
+auto options = xlon.options(ignoreUnsupportedDecode=true)
+println(xlon.valid(text, options))
+var order = xlon.parse(text, options)
+println(int(order["quantity"]))

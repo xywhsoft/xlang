@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/18-xlon/20_write_time.xl
+// 两种写法表达同一时刻。通常已有 time 时直接用 writeTime。
+time delivery = #2026-06-18 12:00:00#
+auto writer = xlon.writer()
+if not writer.beginArray() then
+    throw ValueError "could not start times"
+end
+if not writer.writeTime(delivery) then
+    throw ValueError "could not write delivery"
+end
+// writeTimeRaw 需要 time 的内部值，不能直接换成 Unix 秒数。
+if not writer.writeTimeRaw(int(delivery)) or not writer.endArray() then
+    throw ValueError "could not finish times"
+end
+var restored = xlon.parse(writer.finish())
+println(restored[0] is time)
+println(restored[0] == restored[1])

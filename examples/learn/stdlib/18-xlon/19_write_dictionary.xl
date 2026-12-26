@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/18-xlon/19_write_dictionary.xl
+// 字典按名称写入每个字段，已有数组可直接作为一个值写入。
+auto writer = xlon.writer()
+if not writer.beginDict() then
+    throw ValueError "could not start record"
+end
+if not writer.writeChar("label", '茶') or not writer.writeBytes("code", b"T") then
+    throw ValueError "could not write item"
+end
+var sizes = [1, 2]
+if not writer.writeValue("sizes", sizes) or not writer.endDict() then
+    throw ValueError "could not finish record"
+end
+var record = xlon.parse(writer.finish())
+println(record["label"] == '茶')
+println(record["code"] == b"T")
+println(record["sizes"].length)

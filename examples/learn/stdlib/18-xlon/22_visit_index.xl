@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/18-xlon/22_visit_index.xl
+// 回调只处理字符串事件。试把 5 改成 8，观察收到的下标。
+func showShelf(var event) as bool
+    if event["type"] == "string" then
+        println(int(event["index"]))
+    end
+    return true
+end
+
+int status = xlon.visit(`intmap{2:"tea",5:"rice"}`, showShelf)
+println(status == xlon.visitComplete)

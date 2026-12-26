@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/18-xlon/13_read_typed_rows.xl
+// 每行一条记录。第一条保存字符，第二条保存字节串。
+string text = """{"kind":char("茶")}
+{"kind":bytes("QQ==")}
+"""
+println(xlonl.valid(text))
+var rows = xlonl.parse(text)
+println(rows.length)
+println(rows[0]["kind"] == '茶')
+println(rows[1]["kind"] == b"A")

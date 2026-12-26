@@ -90,10 +90,9 @@
 
 ## XLON
 
-用短输入观察 XLON 怎么表示稀疏下标，再决定如何解释带标记的值。
+用同一笔订单比较[字符与字符串](18-xlon/04_char_or_string.xl)、[字节串](18-xlon/05_bytes_round_trip.xl)和[定点金额](18-xlon/06_price_round_trip.xl)的保存形式。
 
-- [读取 XLON 中的稀疏下标](18-xlon/01_read_sparse_list.xl)
-- [用回调解释 XLON 标记值](18-xlon/02_decode_tagged_value.xl)
+[XLON 和 XLON Lines 完整路线](18-xlon/README.md)还包括稀疏列表、集合、文件和自定义标记。
 
 ## 路径和文件
 

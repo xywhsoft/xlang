@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/18-xlon/21_custom_tag.xl
+// 保存订单编号。读回时按自己的规则解释载荷。
+func decodeOrder(var tag) as var
+    if tag["tag"] != "order" then
+        throw ValueError "unknown tag"
+    end
+    return "order-" + string(tag["payload"])
+end
+
+auto writer = xlon.writer()
+if not writer.writeTag("order", "42") then
+    throw ValueError "could not write order tag"
+end
+string text = writer.finish()
+println(xlon.parseWith(text, decodeOrder))

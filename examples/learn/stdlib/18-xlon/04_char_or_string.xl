@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/18-xlon/04_char_or_string.xl
+// 这两个值显示出来都像“茶”，解析得到的类型不同。
+var letter = xlon.parse(`char("茶")`)
+var text = xlon.parse(`"茶"`)
+println(letter is char)
+println(text is string)
+println(letter == '茶')

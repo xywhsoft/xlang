@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/18-xlon/06_price_round_trip.xl
+// 单价有三位小数。让金额类型随数值一起保存。
+var price = $3.125
+string text = xlon.stringify(price)
+println(text)
+var restored = xlon.parse(text)
+println(restored is currency)
+if restored is currency then
+    currency unitPrice = restored as currency
+    println(currency.format(unitPrice * 2))
+end

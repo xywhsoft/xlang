@@ -1,0 +1,4 @@
+// 运行 xl run examples/learn/stdlib/18-xlon/09_valid_tag.xl
+// bytes 是可直接还原的类型。ptr 需要程序明确决定怎样处理。
+println(xlon.valid(`bytes("QQ==")`))
+println(xlon.valid(`ptr("123")`))

@@ -1,0 +1,5 @@
+// 运行 xl run examples/learn/stdlib/18-xlon/08_set_membership.xl
+// 集合适合回答“某个编号在不在”。试把 4 加入已占用的编号。
+var occupied = xlon.parse(`set[2,5]`)
+println(2 in occupied)
+println(4 in occupied)

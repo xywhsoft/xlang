@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/18-xlon/07_delivery_time.xl
+// 将送达时间写成 XLON，读回后仍然可以使用时间函数。
+var delivery = #2026-06-18 12:00:00#
+string text = xlon.stringify(delivery)
+var saved = xlon.parse(text)
+println(saved is time)
+if saved is time then
+    println(time.year(saved as time))
+end

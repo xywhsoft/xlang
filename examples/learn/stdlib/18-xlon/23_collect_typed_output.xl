@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/18-xlon/23_collect_typed_output.xl
+// 将每段字节按顺序追加到缓冲区，收齐以后再按文本解析。
+Buffer output = Buffer()
+func collect(var chunk) as bool
+    return output.append(chunk as bytes)
+end
+
+var record = {"label": '茶'}
+if not xlon.writeTo(record, collect) then
+    throw IOError "could not write record"
+end
+var saved = xlon.parse(output.text())
+println(saved["label"] == '茶')

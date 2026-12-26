@@ -1,9 +1,11 @@
-// xl run examples/learn/stdlib/18-xlon/02_decode_tagged_value.xl
+// 运行 xl run examples/learn/stdlib/18-xlon/02_decode_tagged_value.xl
 // 预期输出 ref=123。
-// 练习：把标签的载荷改成 "456"，观察回调返回值。
+// 把标签的载荷改成 "456"，观察回调返回值。
 
 func decodeTag(var tag) as var
-    assert tag["tag"] == "ptr"
+    if tag["tag"] != "ptr" then
+        throw ValueError "unexpected tag"
+    end
     return "ref=" + string(tag["payload"])
 end
 

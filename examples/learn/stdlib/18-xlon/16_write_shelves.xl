@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/18-xlon/16_write_shelves.xl
+// beginList 在这里创建可带空档的整数下标列表。
+auto writer = xlon.writer()
+if not writer.beginList() then
+    throw ValueError "could not start shelves"
+end
+// 下标由第一项参数指定。两个商品之间没有填充占位值。
+if not writer.writeString(2, "tea") or not writer.writeString(5, "rice") then
+    throw ValueError "could not write shelves"
+end
+if not writer.endList() then
+    throw ValueError "could not finish shelves"
+end
+var shelves = xlon.parse(writer.finish())
+println(string(shelves[2]))
+println(string(shelves[5]))

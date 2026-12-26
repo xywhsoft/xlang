@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/18-xlon/15_file_of_records.xl
+// 将两笔库存记录写到文件。试改第二行的字节串，再做比较。
+
+string work = dir.temp(prefix="xlang-file-of-records-")
+try
+    string target = path.join(work, "stock.xlonl")
+    var rows = [{"sample": b"A"}, {"sample": b"B"}]
+    if not xlonl.write(target, rows) then
+        throw IOError "could not save samples"
+    end
+    var saved = xlonl.read(target)
+    println(saved.length)
+    println(saved[1]["sample"] == b"B")
+finally
+    dir.delete(work)
+end

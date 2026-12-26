@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/18-xlon/05_bytes_round_trip.xl
+// XLON 用 bytes 标记和 Base64 文本保存二进制数据。
+var original = b"A\0B"
+string text = xlon.stringify(original)
+println(text)
+var restored = xlon.parse(text)
+println(restored is bytes)
+println(restored == original)
