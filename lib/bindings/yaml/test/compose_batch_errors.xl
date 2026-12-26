@@ -1,0 +1,84 @@
+import yaml
+
+func keep(yaml.PathEvent p, yaml.PathContext ctx) as int
+    return yaml.PATH_CONTINUE
+end
+
+func main(...)
+    auto reader = yaml.Reader("[a, b, c]")
+    int rejected = 0
+    for budget in [-1, 0, 2147483648]
+        try
+            reader.composeBatch(budget, keep)
+        catch ValueError
+            rejected += 1
+        end
+    end
+    assert rejected == 3
+    yaml.PathContext? escaped = null
+    assert reader.composeBatch(1, func(yaml.PathEvent p, yaml.PathContext ctx) as int
+        escaped = ctx
+        try
+            reader.composeBatch(1, keep)
+        catch RuntimeError
+            rejected += 1
+        end
+        try
+            reader.reset("x")
+        catch RuntimeError
+            rejected += 1
+        end
+        return yaml.PATH_CONTINUE
+    end) == yaml.COMPOSE_MORE
+    assert rejected == 5
+    try
+        auto ctx = escaped
+        if ctx != null then ctx.setRootData(99) end
+    catch RuntimeError
+        rejected += 1
+    end
+    try
+        reader.nextEvent()
+    catch ValueError
+        rejected += 1
+    end
+    assert rejected == 7
+    try
+        reader.composeBatch(20, func(yaml.PathEvent p, yaml.PathContext ctx) as int
+            if (p.event.text ?? "") == "b" then throw IndexError "cancel record" end
+            return yaml.PATH_CONTINUE
+        end)
+    catch IndexError
+        rejected += 1
+    end
+    try
+        reader.composeBatch(1, keep)
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 9
+    reader.reset("? [x, y]\n: value\n")
+    assert reader.composeBatch(4, keep) == yaml.COMPOSE_MORE
+    reader.reset("[one, two")
+    try
+        while reader.composeBatch(1, keep) == yaml.COMPOSE_MORE
+        end
+    catch ValueError
+        rejected += 1
+    end
+    assert rejected == 10
+    reader.reset("ok")
+    assert reader.composeBatch(32, keep) == yaml.COMPOSE_FINISHED
+    reader.reset("[a, b]")
+    assert reader.composeBatch(1, keep) == yaml.COMPOSE_MORE
+    reader.close()
+    auto resolved = yaml.Reader("a: &v 3\nb: *v", yaml.PARSE_RESOLVE_DOCUMENT)
+    try
+        resolved.composeBatch(1, keep)
+    catch ValueError
+        rejected += 1
+    end
+    assert rejected == 11 and resolved.composeControlled(keep)
+    resolved.close()
+    println("YAML composition pause lifetime and rollback ok")
+end

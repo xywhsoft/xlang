@@ -792,6 +792,27 @@ export class Reader
         return rc == 0
     end
 
+    // Suspend at a parser event boundary. A callback can fail before the
+    // native status returns, so only a successful pause permits resumption.
+    func composeBatch(int maxEvents, PathController visit) as int
+        if maxEvents < 1 or maxEvents > 2147483647 then throw ValueError "Invalid YAML event budget" end
+        point reader = self.checked(8)
+        if self.finished then throw RuntimeError "Reset the YAML reader before composing again" end
+        self.finished = true
+        auto rc = _composeBatch(reader, c_int(maxEvents), composeControl(visit, self.comments))
+        if rc == -2 then
+            self.mode = 0
+            self.finished = false
+            throw ValueError "Use composeControlled for resolved YAML documents"
+        end
+        if rc < 0 then
+            self.checkError(reader)
+            throw ValueError "Unable to compose YAML paths"
+        end
+        if rc == COMPOSE_MORE then self.finished = false end
+        return int(rc)
+    end
+
     func composeControlled(PathController visit) as bool
         point reader = self.checked(6)
         if self.finished then throw RuntimeError "Reset the YAML reader before composing again" end

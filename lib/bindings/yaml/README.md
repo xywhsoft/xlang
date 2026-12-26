@@ -450,6 +450,17 @@ doc.close()
 `compose` 返回 `false`。读完返回 `true`。语法错误或不能表示路径时抛出 `ValueError`，回调异常传回调用者。
 结束、停止或失败后，再读前须 `reset()`。禁止在回调中关闭、重置或递归读取同一个读取器，可使用另一个读取器。
 
+[在界面刷新间隙统计箱数](examples/manifest_slices.xl)用 `reader.composeBatch(4, visit)`
+分批处理清单，忽略历史记录，合计当前两份清单的 12 箱。每次调用可以换一个访问函数。
+
+- 每批消费至多 `maxEvents` 个底层解析事件，取值 1 到 2147483647。集合中被跳过的事件也计入预算，
+  因此某一批可能没有回调。事件数不限制单个标量的字节数或读取耗时。
+- 返回 `COMPOSE_MORE` 时继续调用，路径状态和跳过深度会保留。回调返回 `PATH_STOP` 时得到
+  `COMPOSE_STOPPED`，正常结束得到 `COMPOSE_FINISHED`。停止、出错或读完后用 `reset` 更换输入。
+- 每个 `PathContext` 只在当前回调有效。暂停后可以重置或关闭读取器，回调内不能重入。
+  只支持原始解析事件。启用 `PARSE_RESOLVE_DOCUMENT` 时请用 `composeControlled`，
+  这种配置需要整份文档回放，分批接口会在读取前拒绝。
+
 [选择配送路线](examples/dispatch_route.xl)使用 `Reader.composeControlled(visit)` 跳过历史记录，读取后面的当前订单。
 访问器签名为 `func(PathEvent, PathContext) as int`。
 

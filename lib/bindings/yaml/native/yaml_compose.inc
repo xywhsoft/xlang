@@ -63,7 +63,8 @@ XL_YAML_API void xl_yaml_path_set_owner(const XlYamlPath *p, int data)
         fy_path_component_set_mapping_user_data(owner, (void *)(intptr_t)data);
 }
 
-typedef struct {
+typedef struct XlYamlComposition {
+    struct fy_composer *composer;
     XlYamlReader *reader;
     XlYamlVisit visit;
     void *context;
@@ -181,7 +182,7 @@ static enum fy_composer_return compose_event(struct fy_composer *composer, struc
     return compose_visit(state->reader->parser, event, path, state);
 }
 
-static int compose_stream(XlYamlComposition *state)
+static int compose_open(XlYamlComposition *state)
 {
     static const struct fy_composer_ops ops = {
         .process_event = compose_event, .create_document_builder = compose_key
@@ -195,24 +196,87 @@ static int compose_stream(XlYamlComposition *state)
         fy_diag_unref(cfg.diag);
         return -1;
     }
-    int result = 0;
+    state->composer = composer;
+    return 0;
+}
+
+static void discard_composition(XlYamlReader *reader)
+{
+    XlYamlComposition *state = reader->composition;
+    if (!state) return;
+    reader->composition = NULL;
+    if (state->composer) fy_composer_destroy(state->composer);
+    free(state);
+}
+
+/* Zero budget is reserved for the original one-shot reader. Charge every
+ * parser event, including events whose callbacks are suppressed. */
+static int compose_events(XlYamlComposition *state, int budget)
+{
+    XlYamlReader *reader = state->reader;
     for (;;) {
         struct fy_event *event = fy_parser_parse(reader->parser);
-        if (!event) break;
+        if (!event) return 0;
+        bool last = event->type == FYET_STREAM_END;
         enum fy_composer_return rc = reader->input_error ? FYCR_ERROR :
-            fy_composer_process_event(composer, event);
+            fy_composer_process_event(state->composer, event);
         fy_parser_event_free(reader->parser, event);
-        if (!fy_composer_return_is_ok(rc)) result = -1;
-        if (rc != FYCR_OK_CONTINUE || state->status) break;
+        if (!fy_composer_return_is_ok(rc)) return -1;
+        if (rc != FYCR_OK_CONTINUE || state->status || last) return 0;
+        if (budget && !--budget) return 2;
     }
-    fy_composer_destroy(composer);
+}
+
+static int compose_stream(XlYamlComposition *state)
+{
+    if (compose_open(state)) return -1;
+    int result = compose_events(state, 0);
+    fy_composer_destroy(state->composer);
     return result;
+}
+
+XL_YAML_API int xl_yaml_compose_batch(void *handle, int budget, XlYamlVisit visit, void *context)
+{
+    XlYamlReader *reader = handle;
+    if (!reader || !visit || budget < 1 || reader->busy || reader->cursor || reader->builder ||
+        reader->event || reader->token || xl_yaml_reader_failed(reader)) return -1;
+    // Resolved aliases require the SDK to build and replay a whole document.
+    if (fy_parser_get_cfg(reader->parser)->flags & FYPCF_RESOLVE_DOCUMENT) return -2;
+    reader->busy = true;
+    XlYamlComposition *state = reader->composition;
+    if (!state) {
+        state = calloc(1, sizeof(*state));
+        if (!state) {
+            reader->busy = false;
+            return -1;
+        }
+        reader->composition = state;
+        state->reader = reader;
+        state->controlled = true;
+        if (compose_open(state)) {
+            discard_composition(reader);
+            reader->busy = false;
+            return -1;
+        }
+    }
+
+    // The composer keeps path state across calls, never a borrowed closure.
+    state->visit = visit;
+    state->context = context;
+    int rc = compose_events(state, budget);
+    state->visit = NULL;
+    state->context = NULL;
+    if (xl_yaml_reader_failed(reader) || rc < 0 || fy_diag_got_error(reader->diag)) rc = -1;
+    else if (rc != 2) rc = state->skip_depth ? -1 : state->status;
+    if (rc != 2) discard_composition(reader);
+    reader->busy = false;
+    return rc;
 }
 
 static int compose_reader(void *handle, XlYamlVisit visit, void *context, bool controlled)
 {
     XlYamlReader *reader = handle;
-    if (!reader || !visit || reader->busy || reader->cursor || reader->builder ||
+    if (!reader || !visit || reader->busy || reader->composition || reader->cursor || reader->builder ||
         reader->event || reader->token || xl_yaml_reader_failed(reader)) return -1;
     XlYamlComposition state = {.reader = reader, .visit = visit, .context = context, .controlled = controlled};
     reader->busy = true;

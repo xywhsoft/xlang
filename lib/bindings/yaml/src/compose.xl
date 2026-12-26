@@ -47,10 +47,14 @@ export typedef PathVisitor = func(PathEvent, PathContext) as bool
 export const int PATH_STOP = 0
 export const int PATH_CONTINUE = 1
 export const int PATH_SKIP_CHILDREN = 2
+export const int COMPOSE_FINISHED = 0
+export const int COMPOSE_STOPPED = 1
+export const int COMPOSE_MORE = 2
 export typedef PathController = func(PathEvent, PathContext) as int
 
 typedef _ComposeVisit = func(point, point, point, PathContext) as c_int
 extern "xl_yaml_compose" @header("yaml_compose_abi.h") @no_raise @c_sync_callback(1,-1,-1,"last","yaml_compose_abi.h") func _compose(point reader, _ComposeVisit visit) as c_int
+extern "xl_yaml_compose_batch" @header("yaml_compose_abi.h") @no_raise @c_sync_callback(2,-1,-1,"last","yaml_compose_abi.h") func _composeBatch(point reader, c_int budget, _ComposeVisit visit) as c_int
 extern "xl_yaml_compose_controlled" @header("yaml_compose_abi.h") @no_raise @c_sync_callback(1,-1,-1,"last","yaml_compose_abi.h") func _composeControlled(point reader, _ComposeVisit visit) as c_int
 
 func composeInfo(point native, point key, point tag, PathContext path, bool comments) as PathEvent

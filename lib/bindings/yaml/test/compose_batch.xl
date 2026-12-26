@@ -1,0 +1,46 @@
+import yaml
+
+func main(...)
+    string source = "? [x, y]\n: complex\nskip: [a, {b: [c, hidden]}]\nscan: &s [one, two]\nref: *s\n---\nnext: done\n"
+    auto reader = yaml.Reader(source)
+    array<string> expected = []
+    assert reader.composeControlled(func(yaml.PathEvent p, yaml.PathContext ctx) as int
+        expected.push(p.text + ":" + string(p.event.kind) + ":" + (p.event.text ?? ""))
+        if p.event.kind == yaml.EVENT_SEQUENCE_START and p.text == "/skip/" then return yaml.PATH_SKIP_CHILDREN end
+        return yaml.PATH_CONTINUE
+    end)
+    assert expected.length > 15
+    for budget in [1, 2, 3, 7, 1000]
+        reader.reset(source)
+        int calls = 0
+        int step = 0
+        int blanks = 0
+        int status = yaml.COMPOSE_MORE
+        while status == yaml.COMPOSE_MORE
+            int before = calls
+            step += 1
+            assert step < 100
+            status = reader.composeBatch(budget, func(yaml.PathEvent p, yaml.PathContext ctx) as int
+                if p.event.kind == yaml.EVENT_STREAM_START then ctx.setRootData(37) end
+                assert ctx.rootData() == 37
+                assert expected[calls] == p.text + ":" + string(p.event.kind) + ":" + (p.event.text ?? "")
+                calls += 1
+                if p.event.kind == yaml.EVENT_SEQUENCE_START and p.text == "/skip/" then return yaml.PATH_SKIP_CHILDREN end
+                return yaml.PATH_CONTINUE
+            end)
+            if calls == before then blanks += 1 end
+        end
+        assert status == yaml.COMPOSE_FINISHED and calls == expected.length
+        if budget == 1 then assert blanks >= 4 end
+        if budget == 1000 then assert step == 1 end
+    end
+    reader.reset("[x, y, z]")
+    assert reader.composeBatch(2, func(yaml.PathEvent p, yaml.PathContext ctx) as int
+        return yaml.PATH_CONTINUE
+    end) == yaml.COMPOSE_MORE
+    assert reader.composeBatch(5, func(yaml.PathEvent p, yaml.PathContext ctx) as int
+        return yaml.PATH_STOP
+    end) == yaml.COMPOSE_STOPPED
+    reader.close()
+    println("YAML composition resumes across path batches ok")
+end

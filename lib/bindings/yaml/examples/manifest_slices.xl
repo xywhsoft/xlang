@@ -1,0 +1,25 @@
+import yaml
+
+// Give the UI a chance to repaint between batches, even inside a skipped list.
+func main(...)
+    auto reader = yaml.Reader("archive: [{cartons: 36}, {cartons: 18}]\ncartons: 7\n---\ncartons: 5\n")
+    int total = 0
+    int ticks = 0
+    try
+        int status = yaml.COMPOSE_MORE
+        while status == yaml.COMPOSE_MORE
+            status = reader.composeBatch(4, func(yaml.PathEvent p, yaml.PathContext ctx) as int
+                if p.text == "/archive/" and p.event.kind == yaml.EVENT_SEQUENCE_START then
+                    return yaml.PATH_SKIP_CHILDREN
+                end
+                if p.text == "/cartons" then total += int(p.event.text ?? "0") end
+                return yaml.PATH_CONTINUE
+            end)
+            ticks += 1
+        end
+        assert status == yaml.COMPOSE_FINISHED and ticks > 2 and total == 12
+        println("Active cartons", total)
+    finally
+        reader.close()
+    end
+end

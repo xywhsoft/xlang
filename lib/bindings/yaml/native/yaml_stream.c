@@ -27,6 +27,7 @@
 typedef struct XlYamlReader {
     struct fy_parser *parser;
     unsigned requested_flags;
+    struct XlYamlComposition *composition;
     struct fy_document_builder *builder;
     bool builder_failed;
     void *shared_log;
@@ -76,6 +77,8 @@ static const char *reader_error(XlYamlReader *reader, int *line, int *column)
     return "libfyaml could not read the stream";
 }
 
+static void discard_composition(XlYamlReader *reader);
+
 static void discard_checkpoint(XlYamlReader *reader)
 {
     if (!reader->checkpoint) return;
@@ -100,6 +103,7 @@ XL_YAML_API void xl_yaml_reader_close(XlYamlReader *reader)
         reader->retired = true;
         return;
     }
+    discard_composition(reader);
     discard_checkpoint(reader);
     fy_document_builder_destroy(reader->builder);
     if (reader->event) fy_parser_event_free(reader->parser, reader->event);
@@ -127,6 +131,7 @@ XL_YAML_API int xl_yaml_reader_set_log(XlYamlReader *reader, void *log)
 {
     if (!reader || reader->busy || reader->cursor || reader->retired) return -1;
     if (reader->shared_log == log) return 0;
+    if (reader->composition) return -1;
     if (log && !xl_yaml_log_retain(log)) return -1;
     if (fy_parser_set_diag(reader->parser, log ? yaml_log_sink(log) : reader->diag)) {
         xl_yaml_log_close(log);
@@ -278,6 +283,7 @@ static int replace_stream(XlYamlReader *reader, XlYamlReader *fresh)
     }
     // Commit only after the new stream and parser are ready. Keep the existing
     // reader address stable while dropping the previous callback or file.
+    discard_composition(reader);
     XlYamlReader previous = *reader;
     *reader = *fresh;
     *fresh = previous;

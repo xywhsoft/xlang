@@ -15,6 +15,9 @@ int xl_yaml_compose(void *reader, XlYamlVisit visit, void *context);
 /* Controlled callbacks return 0 to stop, 1 to continue, 2 at a collection
  * start to skip its children, or a negative value to abort. */
 int xl_yaml_compose_controlled(void *reader, XlYamlVisit visit, void *context);
+/* Consume at most budget raw input events. 2 resumes, 1 stopped, 0 EOF.
+ * Negative results indicate an error (-2 for document resolution). */
+int xl_yaml_compose_batch(void *reader, int budget, XlYamlVisit visit, void *context);
 int xl_yaml_path_root(const XlYamlPath *path);
 void xl_yaml_path_set_root(const XlYamlPath *path, int data);
 int xl_yaml_path_last(const XlYamlPath *path);
