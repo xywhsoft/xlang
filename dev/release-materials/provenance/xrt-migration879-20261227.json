@@ -1,0 +1,206 @@
+{
+  "scope": "Windows x64 multi-package ABI and isolated migration from a copy of the local SDK.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "mainline": "444e90329",
+  "inputs": "395b8ae9f49de464bff65cd63df1290c4bdd8b6b1df68cfb535ce9976d67d690",
+  "surface": {
+    "declared": 3352,
+    "equivalent": 9,
+    "paths": 3296,
+    "resident": 43,
+    "shared": 4,
+    "untraced": 0
+  },
+  "abi": {
+    "checked": {
+      "aliases": 161,
+      "callbackFields": 85,
+      "callbacks": 118,
+      "enumerators": 2363,
+      "fields": 5370,
+      "functions": 3352,
+      "inline": 42,
+      "macros": 704,
+      "records": 1189
+    },
+    "excluded": {}
+  },
+  "languageConstants": {
+    "functionMacros": 3,
+    "matched": 3064,
+    "missing": 0,
+    "otherExports": 271
+  },
+  "constantRuns": {
+    "jitAndStandalone": {
+      "xacme": 38,
+      "xcron": 39,
+      "xhttp": 419,
+      "xhttp-client": 128,
+      "xhttp-policy": 255,
+      "xhttp-server": 118,
+      "ximap": 84,
+      "xjwt": 22,
+      "xllm": 117,
+      "xllm-session": 65,
+      "xmail": 74,
+      "xmqtt": 305,
+      "xoauth2": 14,
+      "xpop3": 27,
+      "xredis": 297,
+      "xrpc": 108,
+      "xrudp": 177,
+      "xsmtp": 28,
+      "xssh": 451,
+      "xtp": 72,
+      "xwork": 172,
+      "xws": 29,
+      "xws-client": 2,
+      "xws-group": 11,
+      "xws-server": 12
+    }
+  },
+  "sharedConsumers": {
+    "static": 25,
+    "dynamic": 25,
+    "callsPerConsumer": 2,
+    "unloaded": 50
+  },
+  "hostSymbols": 39,
+  "combined": {
+    "packages": 25,
+    "archives": 24
+  },
+  "migration": {
+    "original": 218,
+    "total": 224,
+    "preserved": 196,
+    "replaced": [
+      "xacme",
+      "xhttp",
+      "xhttp-server",
+      "xmail",
+      "xmqtt",
+      "xredis",
+      "xssh",
+      "xws"
+    ],
+    "retired": [
+      "crontab",
+      "xhttp.body",
+      "xhttp.body_async",
+      "xhttp.body_codec",
+      "xhttp.body_decode",
+      "xhttp.body_file",
+      "xhttp.body_stream",
+      "xhttp.client",
+      "xhttp.form_data",
+      "xhttp.multipart",
+      "xhttp.protocol"
+    ],
+    "added": [
+      "xcron",
+      "xhttp-client",
+      "xhttp-policy",
+      "ximap",
+      "xjwt",
+      "xllm",
+      "xllm-session",
+      "xoauth2",
+      "xpop3",
+      "xrpc",
+      "xrudp",
+      "xsmtp",
+      "xtp",
+      "xwork",
+      "xws-client",
+      "xws-group",
+      "xws-server"
+    ],
+    "migrated": [
+      "volc.core",
+      "volc.phone",
+      "volc.sts"
+    ],
+    "unrelatedDependencyIssues": [
+      {
+        "actual": {
+          "abiVersion": "2",
+          "version": "3.0.0"
+        },
+        "package": "xge_shape_ex",
+        "required": {
+          "abiVersion": "1",
+          "name": "_xge_native",
+          "version": "2.0.0"
+        }
+      }
+    ],
+    "selectedLessons": 55,
+    "skipped": 0,
+    "pairs": [
+      "mqtt",
+      "mqtt_c",
+      "mqtt_tcp",
+      "mqtt_tcp_c",
+      "redis",
+      "redis_c",
+      "redis_live",
+      "redis_live_c"
+    ],
+    "httpApps": [
+      "stdlib_http_client",
+      "stdlib_http_server",
+      "stdlib_http_server_app",
+      "stdlib_query",
+      "stdlib_url",
+      "url_batch_builder"
+    ],
+    "httpComparisons": [
+      "stdlib_http_client_c",
+      "stdlib_http_server_c",
+      "stdlib_query_c",
+      "stdlib_url_c"
+    ]
+  },
+  "notes": [
+    "The three model packages were tested together. The source pin and all 25 binding locks were checked again after the mainline commit.",
+    "The ABI, shared and upgrade runs used the pre-trim kit. The only lesson changes after those runs remove a final blank line in watch_rounds and tool_pause. Both final lessons were exercised again in source and installed modes.",
+    "The Windows SDK and the unrelated XGE dependency were left in place. No global activation. Type and ABI coverage does not imply all behaviors or zero overhead."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "promotion531/group.py": "a1f424733cd68359a56d9350728e449ee3ffaf8c823aa2495f729b3bbdcfa4df",
+    "promotion531/qualify.py": "b2a4a1ea7c4ebc1c7f16da3e0481759362926c114eb4f35199a94fc43241041e",
+    "promotion531/checkall1.log": "a5a2e3817d39f671bdea70d3bcedb2279be8d7b2e450966c372fcc73b3669ebe",
+    "promotion531/group1.log": "f90c64e5e4d557dfbf99c9e447961a74982ab396c4e2dc4ed196eafb2cacfe3d",
+    "promotion531/upgrade1.log": "87a6ce567627b272a87e26f028cad202cce4efe58b581c66ef29e5906988c837",
+    "promotion531/kit/report.json": "0a906da6ee218e5b41ff692592462bdc0395f24ff9237aa305042bbcf0a7aee0",
+    "promotion531/checked/report.json": "108d71cb555149f7baa0df9ccd5449e9d254ae26fa8ad8c2394966fa5eb1e572",
+    "promotion531/trace1.json": "ce89e05793c37dedb01235fe46c50ddcf9e66f78968631d6d0dd7693d2208a69",
+    "promotion531/abi1.json": "77d45da45c783ae6dd70d137a0460096a2b30256609ca5190fac6489096cac7a",
+    "promotion531/joint1/report.json": "37fa51ce2aaa1f4f11a78c82cee07b6c60dbf46771c84a75db0e87841b1f6b9e",
+    "promotion531/combined1/passed.json": "37b767f50ac47144bdbaa2860c1133826f41464be77f69179eef0be07764f77f",
+    "promotion531/main-final.json": "bec2e11780a46c452c39f08e229195fad8464aa819eb7f786c89c7e7e2ec44ab",
+    "promotion531/upgrade1-staged/report.json": "4e9350ddcf5c643a72d41afdaace067f9e53f57e64066ff327dcb39271a6171a",
+    "promotion531/upgrade1/host.json": "15d7ef0ba35a435a02ed5efcafb53a3f93f1a0c0b40e0d72784d0c3540d3347c",
+    "promotion531/upgrade1/lessons.json": "d3a7a6624d383f0bf95b11955368541cbde16fc11fb97f2a8bfa7666386e60bc",
+    "promotion531/upgrade1/combined.json": "2b4e2d64202da5e43270f6710a0610afc271b2c122de7f0c9e855f43272d57c8",
+    "promotion531/upgrade1/pairs/results.json": "890488b146d4eca6bc0611f4944ed39c39284557ad6868b2707341f91b25685d",
+    "promotion531/upgrade1/http/report.json": "cd61991b77792dd5e8c0c94146780a27628e2bda93ba268800cfad869f35952a",
+    "promotion531/upgrade1/http-c/results.json": "3a31be005368eba4f3c683964462f0dbb66f633de00d92876c79eff5ac1291eb",
+    "promotion531/lesson2/report.json": "7055a70d976e34ff0b1f380903786df4ebc462a0513929c2fc36282e46f7005b",
+    "promotion531/finalkit/report.json": "5da2fbc14703d25a090be7c9185d2970659e76b0e62848ab48f0e4ee3fa1b36a",
+    "promotion531/setup.py": "c30efa9e970bf551502d007ad2ce845d56693db22a59fc98be2989c64d0cd101",
+    "promotion531/current/tools/check_xrt_examples.py": "97bb1b980c89b458de745b0015d8fd8b68b30132014a7b588243d9bb134e7b45",
+    "promotion531/current/tools/check_xrt_kit_abi.py": "dcc96a0be19ca06fb5d49a62d2f4718e4300be898597aa689b3012f4853ae573",
+    "promotion531/current/tools/check_xrt_native_runs.py": "a6c719e0177792b6f55d26cf0198080a54710dab0af759496d7569b4911539dc",
+    "promotion531/current/tools/check_xrt_surfaces.py": "3cdb5b01b40d3c84b96d31cd585c501a0b2567a21b173c520639edaa17649d69",
+    "promotion531/current/tools/stage_xrt_upgrade.py": "9ab2414882982e1a16c3294f8c8283d3f2e570f7e9ff44aa26215cd82e3209ea",
+    "promotion531/current/tools/check_xrt_upgrade.py": "ca872548c403dcff3475229c7288280bb143a32e5cca2258ebe454a2905dabb8",
+    "promotion531/current/tools/check_xrt_companions.py": "8a69af438a7480d3c6258f51f7191a65c40d4eccdd6733428045630ad122917d",
+    "promotion531/current/tools/check_xrt_http_apps.py": "e2b99cc31ad3314330fb6b35a3bf5997919474c75e1a3f4d566df4efe119afb6",
+    "promotion531/current/tools/check_xrt_http_c.py": "4937f4b4962dddb91e881bbd18382713878299c0c9d077f477dc62b0937f8cdb"
+  }
+}
