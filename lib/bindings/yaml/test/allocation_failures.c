@@ -198,7 +198,7 @@ int xl_yaml_test_close(FILE *file)
 
 static void check_path_scan(void)
 {
-    const char source[] = "row: {count: 42pk, rate: 2.75, code: ' A17 label', bits: 0x3F, long: '"
+    const char source[] = "row: {count: 42pk, rate: 2.75, code: ' A17 label', bits: 0x3F, batch: 'LOT-2048/A', tax: '5%:3.75', long: '"
                           "123.50..........................................................................."
                           "...........................................................................'}";
     void *doc = xl_yaml_open(source, sizeof(source) - 1);
@@ -230,6 +230,29 @@ static void check_path_scan(void)
     assert(kind == 2 && u == bits && bits == 63);
     xl_yaml_scan_field(row, sub, strlen(sub), next, &kind, &next, &s, &u, &real, &text);
     assert(!kind && !text.Size && text.Data);
+    const char batch[] = "/row/batch %*3c-%u /row/tax %*u%%:%lf";
+    unsigned lot;
+    double tax;
+    assert(fy_document_scanf(tree, batch, &lot, &tax) == 2);
+    xl_yaml_scan_field(root, batch, strlen(batch), 0, &kind, &next, &s, &u, &real, &text);
+    assert(kind == 2 && u == lot && lot == 2048 && !s && !real && !text.Size);
+    xl_yaml_scan_field(root, batch, strlen(batch), next, &kind, &next, &s, &u, &real, &text);
+    assert(kind == 3 && real == tax && tax == 3.75 && !u && next == strlen(batch));
+    const char lane[] = "/batch %*[^-]-%*u/%c /rate %*f:%u";
+    char letter = 0;
+    assert(fy_node_scanf(row, lane, &letter, &lot) == 1);
+    xl_yaml_scan_field(row, lane, strlen(lane), 0, &kind, &next, &s, &u, &real, &text);
+    assert(kind == 4 && text.Size == 1 && text.Data[0] == letter && letter == 'A' && !u);
+    xl_yaml_scan_field(row, lane, strlen(lane), next, &kind, &next, &s, &u, &real, &text);
+    assert(!kind && !real && !text.Size && next == strlen(lane));
+
+    const char skipped[] = "/long %*lf%2c";
+    fail_allocation = call_count + 1;
+    xl_yaml_scan_field(row, skipped, strlen(skipped), 0, &kind, &next, &s, &u, &real, &text);
+    assert(kind == -3 && call_count == fail_allocation && !next && !text.Size);
+    fail_allocation = 0;
+    xl_yaml_scan_field(row, skipped, strlen(skipped), 0, &kind, &next, &s, &u, &real, &text);
+    assert(kind == 4 && text.Size == 2 && !memcmp(text.Data, "..", 2) && !real);
     const char large[] = "/long %lf";
     fail_allocation = call_count + 1;
     xl_yaml_scan_field(row, large, strlen(large), 0, &kind, &next, &s, &u, &real, &text);

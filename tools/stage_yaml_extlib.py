@@ -53,7 +53,7 @@ def main():
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--jobs', type=int, default=4)
     parser.add_argument('--runtime-include', type=Path, help='xlang SDK include root for the callback owner ABI')
-    parser.add_argument('--package-version', default='2.59.0')
+    parser.add_argument('--package-version', default='2.60.0')
     args = parser.parse_args()
     host = platform.system()
     if host not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
@@ -153,6 +153,7 @@ def main():
              'test/tree_directives.xl', 'test/tree_directive_errors.xl',
              'test/accept_key.xl', 'test/accept_key_errors.xl',
              'test/aligned_arena.xl', 'test/aligned_limits.xl',
+             'test/scan_prefix.xl', 'test/scan_prefix_errors.xl',
              'test/scan_values.xl', 'test/scan_limits.xl',
              'test/located_log.xl', 'test/located_log_errors.xl',
              'test/fragment.xl', 'test/fragment_errors.xl',

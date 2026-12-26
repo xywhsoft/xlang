@@ -1,0 +1,21 @@
+import yaml
+
+func main(...)
+    auto doc = yaml.parse("row: {batch: 'LOT-2048/A', place: 'N12:03', price: '15%off:7.5', size: '2.5kg', path: 'lane B /017', color: 'blue'}")
+    auto fields = doc.scan("/row/batch %*3[A-Z]-%u /row/place %*c%*u:%d /row/price %*u%%off:%lf")
+    assert fields.length == 3
+    assert fields[0].kind == yaml.SCAN_UNSIGNED and fields[0].unsignedValue == 2048
+    assert fields[1].kind == yaml.SCAN_SIGNED and fields[1].signedValue == 3
+    assert fields[2].kind == yaml.SCAN_REAL and fields[2].realValue == 7.5
+    auto row = doc.requireNode("/row")
+    auto labels = row.scan("/batch %*[^-]-%*u/%c /size %*lf%2s /path %*[a-zA-Z ]/%i")
+    assert labels.length == 3
+    assert labels[0].bytesValue == b"A" and labels[1].bytesValue == b"kg"
+    assert labels[2].signedValue == 15
+    auto node = doc.requireNode("/row/place")
+    assert node.scan("%*3c:%2s")[0].bytesValue == b"03"
+    assert row.scan("/color %s /batch %*3c:%d /place %s").length == 1
+    doc.close()
+    assert labels[0].bytesValue == b"A" and labels[1].bytesValue == b"kg"
+    println("YAML skipped scan prefixes and literals ok")
+end

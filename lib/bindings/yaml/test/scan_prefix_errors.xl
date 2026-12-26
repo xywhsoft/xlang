@@ -1,0 +1,25 @@
+import yaml
+
+func main(...)
+    auto doc = yaml.parse("{tag: 'A%7', missing: null, line: '9:', code: '99999999999999999999999999:11', size: 'A256', hex: '0x1Fa/43', nul: \"x\\0:8\"}")
+    for format in ["/tag %*", "/tag %*c", "/tag %*c%%", "/tag %*c%%%d%u",
+        "/tag %*0s%d", "/tag %*s %u", "/tag %*c%%%", "/tag %**c%%%d",
+        "/tag %*c%%%n", "/tag %*n%d", "/tag %*[^f]%p", "/tag %*i:%q",
+        "/absent %*3c%*", "/size %*c%hhu"]
+        bool rejected = false
+        try
+            doc.scan(format)
+        catch ValueError err
+            rejected = true
+        end
+        assert rejected
+    end
+    for format in ["/tag %*d%%%s", "/tag %*4c%d", "/tag %*3c%c",
+        "/missing %*d:%d", "/absent %*d:%d", "/line %*u:%d", "/nul %*c:%d"]
+        assert doc.scan(format).length == 0
+    end
+    assert doc.scan("/tag %*c%%%d")[0].signedValue == 7
+    assert doc.scan("/code %*u:%u")[0].unsignedValue == 11
+    assert doc.scan("/hex %*i/%d")[0].signedValue == 43
+    println("YAML skipped scan bounds and errors ok")
+end

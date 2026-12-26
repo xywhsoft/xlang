@@ -1,15 +1,17 @@
-/* Parse a single libfyaml-style "relative path %conversion" field. Never
+/* Parse one libfyaml path and one assignment, with optional skipped fields. Never
  * forward a format string or an untyped output pointer to libc scanf. */
 #include <errno.h>
 
 enum {
     SCAN_BAD_FORMAT = -1, SCAN_RANGE = -2, SCAN_NOMEM = -3,
+    SCAN_SKIP = 5,
     SCAN_STOP = 0, SCAN_SIGNED = 1, SCAN_UNSIGNED = 2, SCAN_REAL = 3, SCAN_BYTES = 4
 };
 
 typedef struct {
     size_t width;
     int bits;
+    int suppressed;
     char conversion;
     unsigned char accepted[256];
 } XlYamlSpec;
@@ -51,6 +53,8 @@ static const char *scan_set(XlYamlSpec *spec, const char *p, const char *end)
 static const char *scan_spec(XlYamlSpec *spec, const char *p, const char *end)
 {
     size_t width = 0;
+    spec->suppressed = p < end && *p == '*';
+    if (spec->suppressed) ++p;
     const char *digits = p;
     while (p < end && *p >= '0' && *p <= '9') {
         unsigned d = (unsigned)(*p++ - '0');
@@ -84,7 +88,8 @@ static const char *scan_spec(XlYamlSpec *spec, const char *p, const char *end)
     return c == 's' || c == 'c' ? p : NULL;
 }
 
-static int scan_integer(const XlYamlSpec *spec, const char *p, size_t n, int64_t *s, uint64_t *u)
+static int scan_integer(const XlYamlSpec *spec, const char *p, size_t n, const char **cursor,
+                        int64_t *s, uint64_t *u)
 {
     char c = spec->conversion;
     int sign = c == 'd' || c == 'i';
@@ -108,10 +113,13 @@ static int scan_integer(const XlYamlSpec *spec, const char *p, size_t n, int64_t
     for (; i < n; ++i) {
         int digit = scan_digit(p[i]);
         if (digit >= base) break;
+        if (spec->suppressed) continue;
         if (value > (max - digit) / base) return SCAN_RANGE;
         value = value * base + digit;
     }
     if (!i) return SCAN_STOP;
+    *cursor = p + i;
+    if (spec->suppressed) return SCAN_SKIP;
     if (!sign) {
         *u = negative ? (0 - value) & mask : value;
         return SCAN_UNSIGNED;
@@ -121,7 +129,7 @@ static int scan_integer(const XlYamlSpec *spec, const char *p, size_t n, int64_t
     return SCAN_SIGNED;
 }
 
-static int scan_real(const XlYamlSpec *spec, const char *p, size_t n, double *out)
+static int scan_real(const XlYamlSpec *spec, const char *p, size_t n, const char **cursor, double *out)
 {
     char local[128], *tail;
     if (n == SIZE_MAX) return SCAN_RANGE;
@@ -131,22 +139,28 @@ static int scan_real(const XlYamlSpec *spec, const char *p, size_t n, double *ou
     text[n] = '\0';
     int previous = errno;
     errno = 0;
-    *out = spec->bits == 32 ? (double)strtof(text, &tail) : strtod(text, &tail);
-    int result = tail == text ? SCAN_STOP : errno == ERANGE ? SCAN_RANGE : SCAN_REAL;
+    double value = spec->bits == 32 ? (double)strtof(text, &tail) : strtod(text, &tail);
+    int result = SCAN_STOP;
+    if (tail != text) {
+        *cursor = p + (tail - text);
+        if (spec->suppressed) result = SCAN_SKIP;
+        else if (errno == ERANGE) result = SCAN_RANGE;
+        else {
+            *out = value;
+            result = SCAN_REAL;
+        }
+    }
     errno = previous;
     if (text != local) free(text);
     return result;
 }
 
-static int scan_value(struct fy_node *node, const XlYamlSpec *spec,
+static int scan_value(const char **cursor, const char *stop, const XlYamlSpec *spec,
                       int64_t *s, uint64_t *u, double *real, xbytesview *bytes)
 {
-    if (!node || fy_node_get_type(node) != FYNT_SCALAR) return SCAN_STOP;
-    size_t n = 0;
-    const char *p = fy_node_get_scalar(node, &n);
-    if (!p || !n) return SCAN_STOP;
-    const char *zero = memchr(p, 0, n);
-    if (zero) n = (size_t)(zero - p);
+    const char *p = *cursor;
+    if (!p) return SCAN_STOP;
+    size_t n = (size_t)(stop - p);
     char c = spec->conversion;
     if (c != 'c' && c != '[') {
         while (n && scan_space(*p)) {
@@ -156,8 +170,8 @@ static int scan_value(struct fy_node *node, const XlYamlSpec *spec,
     }
     if (!n) return SCAN_STOP;
     if (n > spec->width) n = spec->width;
-    if (strchr("diuoxX", c)) return scan_integer(spec, p, n, s, u);
-    if (strchr("fFeEgGaA", c)) return scan_real(spec, p, n, real);
+    if (strchr("diuoxX", c)) return scan_integer(spec, p, n, cursor, s, u);
+    if (strchr("fFeEgGaA", c)) return scan_real(spec, p, n, cursor, real);
     size_t length = 0;
     if (c == 's') {
         while (length < n && !scan_space(p[length])) ++length;
@@ -168,6 +182,8 @@ static int scan_value(struct fy_node *node, const XlYamlSpec *spec,
         length = n;
     }
     if (!length) return SCAN_STOP;
+    *cursor = p + length;
+    if (spec->suppressed) return SCAN_SKIP;
     *bytes = (xbytesview){(const uint8_t *)p, length};
     return SCAN_BYTES;
 }
@@ -192,12 +208,44 @@ XL_YAML_API void xl_yaml_scan_field(struct fy_node *base, const char *format, si
     if (!percent) return;
     const char *limit = percent;
     while (limit > key && scan_space(limit[-1])) --limit;
-    XlYamlSpec spec;
-    const char *after = scan_spec(&spec, percent + 1, end);
-    if (!after || (after < end && !scan_space(*after))) return;
     struct fy_node *target = base;
     if (base && limit > key)
         target = fy_node_by_path(base, key, (size_t)(limit - key), FYNWF_DONT_FOLLOW);
-    *kind = scan_value(target, &spec, s, u, real, bytes);
-    *next = (size_t)(after - format);
+    size_t length = 0;
+    const char *cursor = target && fy_node_get_type(target) == FYNT_SCALAR
+                       ? fy_node_get_scalar(target, &length) : NULL;
+    const char *stop = cursor ? memchr(cursor, 0, length) : NULL;
+    if (cursor && !stop) stop = cursor + length;
+
+    // libfyaml advances one output pointer per path. A suppressed conversion
+    // consumes input but must share its format with one final assignment.
+    for (;;) {
+        XlYamlSpec spec;
+        const char *after = scan_spec(&spec, percent + 1, end);
+        if (!after) return;
+        if (!spec.suppressed) {
+            if (after < end && !scan_space(*after)) return;
+            *kind = scan_value(&cursor, stop, &spec, s, u, real, bytes);
+            *next = (size_t)(after - format);
+            return;
+        }
+        int result = scan_value(&cursor, stop, &spec, s, u, real, bytes);
+        if (result < 0) {
+            *kind = result;
+            return;
+        }
+        // Keep validating the rest of this group after a mismatch.
+        if (result == SCAN_STOP) cursor = NULL;
+        percent = after;
+        while (percent < end && !scan_space(*percent)) {
+            if (*percent == '%') {
+                if (end - percent < 2 || percent[1] != '%') break;
+                ++percent;
+            }
+            if (cursor && cursor < stop && *cursor == *percent) ++cursor;
+            else cursor = NULL;
+            ++percent;
+        }
+        if (percent == end || *percent != '%') return;
+    }
 }

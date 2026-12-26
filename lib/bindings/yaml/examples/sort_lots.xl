@@ -1,0 +1,21 @@
+import yaml
+
+// A lot number and a sorting lane share the same printed label.
+func main(...)
+    auto doc = yaml.parse("labels: ['LOT-2048/A', 'LOT-2049/B', 'LOT-2050/A', 'LOT-?/A']")
+    int routed = 0
+    int review = 0
+    for i in range(4)
+        auto label = doc.requireNode("/labels/" + string(i))
+        auto fields = label.scan("%*3[A-Z]-%u %*3[A-Z]-%*u/%c")
+        if fields.length != 2 then
+            review += 1
+        elseif fields[1].bytesValue == b"A" then
+            routed += 1
+            println("Lane A lot", fields[0].unsignedValue)
+        end
+    end
+    doc.close()
+    assert routed == 2 and review == 1
+    println("Manual review", review)
+end
