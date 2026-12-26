@@ -1,0 +1,219 @@
+{
+  "scope": "Local Windows x64 IDE comparison with 878-program native preview and separate session settings",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "preview": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desktop522/preview",
+  "rawTests": "D:/git/x-lang/ide/build/Release/xrt25-preview522",
+  "manifestFiles": 2325,
+  "catalog": 16185,
+  "desktop": {
+    "xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+    "xlangs.exe": "471b3e3ec851540b6b96d8108cbeb2cdd6b3549ef2fb46b32360c1fa621ca55e",
+    "xlang_ide.exe": "461eab8bd07185d6dce0aeed3cd1e12126ed71e5ec912d6c35b7bdd48f48e0a8",
+    "data/commands.json": "6c8db228d6fd714d76f9e558be960ff7711be0b753bedaa1edc637a7181a8ca6"
+  },
+  "languageServer": {
+    "packages": 25,
+    "http": 4,
+    "mqtt": 9,
+    "reconnect": {
+      "example": "reconnect_model.xl",
+      "sourceSha256": "1e86519f993db1416c59422ff2b49cfc7c3c7726d389a309f53c3a20ea0c2ed9",
+      "catalogId": "extension:xwork.ModelRoute.enableReconnect:83824c7b4f912a12",
+      "symbol": "xwork.ModelRoute.enableReconnect",
+      "definition": "release/win_x64/extlibs/xwork/src/xwork.xl",
+      "line": 1857,
+      "signature": "route.enableReconnect(string, string) as bool",
+      "completion": "func(string,string) as bool",
+      "transcriptSha256": "28e8a23c74585a40bbb0c5c7a9a84777d325dea0fdaa570200d8cee9169ab346",
+      "manifest": "064af58b1718da00a3735073ad022e3bf18fc25b38702e5a7be7edd411a3c906"
+    }
+  },
+  "successfulTasks": {
+    "xacme": {
+      "run": "gui3",
+      "example": "registry.xl"
+    },
+    "xcron": {
+      "run": "gui2",
+      "example": "describe_local.xl"
+    },
+    "xhttp": {
+      "run": "gui3",
+      "example": "inspect_set_cookie.xl"
+    },
+    "xhttp-client": {
+      "run": "gui3",
+      "example": "reuse_cached_response.xl"
+    },
+    "xhttp-policy": {
+      "run": "gui3",
+      "example": "choose_retry_delay.xl"
+    },
+    "xhttp-server": {
+      "run": "gui3",
+      "example": "configure_event_reply.xl"
+    },
+    "ximap": {
+      "run": "gui3",
+      "example": "watch_local_mailbox.xl"
+    },
+    "xjwt": {
+      "run": "gui3",
+      "example": "require_issuer_and_audience.xl"
+    },
+    "xllm": {
+      "run": "gui3",
+      "example": "estimate_text.xl"
+    },
+    "xllm-session": {
+      "run": "gui3",
+      "example": "output_budget.xl"
+    },
+    "xmail": {
+      "run": "gui3",
+      "example": "inspect_multipart.xl"
+    },
+    "xmqtt": {
+      "run": "gui3",
+      "example": "compat_subscribe.xl"
+    },
+    "xoauth2": {
+      "run": "gui3",
+      "example": "reuse_transport.xl"
+    },
+    "xpop3": {
+      "run": "gui3",
+      "example": "capability_line.xl"
+    },
+    "xredis": {
+      "run": "gui3",
+      "example": "compat_arguments.xl"
+    },
+    "xrpc": {
+      "run": "gui3",
+      "example": "methods_lookup.xl"
+    },
+    "xrudp": {
+      "run": "gui2",
+      "example": "transport_parameters.xl"
+    },
+    "xsmtp": {
+      "run": "gui2",
+      "example": "reply_sequence.xl"
+    },
+    "xssh": {
+      "run": "gui2",
+      "example": "methods_identity.xl"
+    },
+    "xtp": {
+      "run": "gui2",
+      "example": "tls_preferences.xl"
+    },
+    "xwork": {
+      "run": "gui2",
+      "example": "error_names.xl"
+    },
+    "xws": {
+      "run": "gui2",
+      "example": "configure_connection.xl"
+    },
+    "xws-client": {
+      "run": "gui2",
+      "example": "connect_synchronously.xl"
+    },
+    "xws-group": {
+      "run": "gui2",
+      "example": "group_lifecycle.xl"
+    },
+    "xws-server": {
+      "run": "gui2",
+      "example": "configure_server.xl"
+    }
+  },
+  "guideWithAutomaticDiagnosticsOff": {
+    "xwork": "reconnect_model.xl",
+    "xllm": "request_conditions.xl",
+    "xllm-session": "compact_gain.xl"
+  },
+  "attempts": {
+    "gui2": {
+      "passed": 10,
+      "nonzeroExit": [
+        "xacme",
+        "xhttp",
+        "xhttp-client",
+        "xhttp-policy",
+        "xhttp-server",
+        "ximap",
+        "xjwt",
+        "xllm",
+        "xllm-session",
+        "xmail",
+        "xmqtt",
+        "xoauth2",
+        "xpop3",
+        "xredis",
+        "xrpc"
+      ]
+    },
+    "gui3": {
+      "passed": 15,
+      "nonzeroExit": []
+    },
+    "guide1": {
+      "passed": 0,
+      "nonzeroExit": [
+        "xllm",
+        "xllm-session",
+        "xwork"
+      ]
+    },
+    "guide2": {
+      "passed": 3,
+      "nonzeroExit": []
+    }
+  },
+  "limits": [
+    "Per-package successes include retries with unchanged settings. No uninterrupted pass. GUI runs 1 and 4 stopped early.",
+    "During the three extra guide runs with default diagnostics all task logs showed success but GUI processes returned 1. All three passed with --no-auto-diagnostics. The GUI has a 30-second diagnostic task limit. Some runs were under load.",
+    "All 52 captures logged a libpng iCCP warning. The preview retains local resources for testing and does not replace release/."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "desktop522/manifest.json": "064af58b1718da00a3735073ad022e3bf18fc25b38702e5a7be7edd411a3c906",
+    "desktop522/compose.py": "ab1b86979cbb02a36dd53e039b47f5159314834605fff101cae5233e3ed47477",
+    "desktop522/verify.py": "460d374809aef01bb6949e96b3717f85c6953303ce0d0249eec68aae89a8ff4c",
+    "desktop522/probe.py": "31c595bb2d81c8c833f51098534df108267c354b6584e10887491e68fe896277",
+    "desktop522/run.py": "14396142a70f4d2f9a577c7a5987ebee9eaef7310d5f65e94d9886da6486b35a",
+    "desktop522/retry.py": "ddd67d66d0dcc29c5649e12122e00a504ce31f424e48f0214994423109ec3c11",
+    "desktop522/guide.py": "098c0dbeafea21ae746aa31a1fe945f379acd64b89537ee0a8faed6afb42e378",
+    "desktop522/light.py": "2b3bbbd9ccc6b43c513e1c7c68258aa4bc79288be3b71316442e0554b7655177",
+    "desktop522/diagnostic.py": "0df8f04cc0e5e51b62927389136b787c3b4cacf2272534cbeae444f7a5ccbdea",
+    "desktop522/continuous.py": "7f56793cc1cf8226038bf7772ffa7aa467c6d7821120394684a173fb8553174c",
+    "desktop522/audit.py": "ace52e8811f2140aa45ca2a23683d2b5c6af156131bc1151db2b3d42c0b1200b",
+    "desktop522/make1.log": "a41265c29de67b2daa534fb83f81ffa08adabafc868fae097e6fcd22a2e0f686",
+    "desktop522/gui1.err": "d8b026e5a6417d5a3cd122c959b721be40726ba7916c9476d3e26e7be54e0468",
+    "desktop522/gui2.log": "1d38e274520b204b4e6dfa8ee4abd8b51ef755dad5a568e139d456f8076835fd",
+    "desktop522/gui3.log": "ac8feb38b4e5d741370c0dbf5ffcfb45c87ee317ebe4dbe0d815d1de8f8057ef",
+    "desktop522/gui4.err": "9d2c01270e8000bb80c26492351d9cb108c16bec16806c643ee7eb085d6ae408",
+    "desktop522/guide1.log": "6109a2bcd263fc6eb69d6b0b7047924f14c4feff6ceb017364958be7316d5d23",
+    "desktop522/guide2.log": "e9fc2d39df8193ce2958c1d186d3ea86398605d56bb73d779eb04bf930595730",
+    "desktop522/lsp1.log": "f55d07cf3c2540afca6a26e04416c60421715e3ea5ca7e545ae0a70c1b67ccf8",
+    "desktop522/reconnect1.log": "e7da1cac1b3117244bdbb6d32077a3eb293798eb5ccf26183e2505c9a9ff4e1c",
+    "desktop522/proof-2/desktop.json": "ea40883126bdccf1eafc6bb9025e5de3eadfc4cb74e90110a5078daa7c9512f5",
+    "desktop522/proof-2/gui2.json": "ba60633f86ee7cea2151e33692e420aa3a329b44f91496ebe78bc779497fad73",
+    "desktop522/proof-2/gui3.json": "33b24725befade930ca13b33643a727049344b7a1fcd14d869a456c89b4dbd88",
+    "desktop522/proof-2/guide1.json": "1f9b689c1490fd48cc6de70d2be6674ba7b2a0481679177fb2d8fc5b9003a463",
+    "desktop522/proof-2/guide2.json": "76b62dfabea07af28c63146b4da49d52d4d0badd42b646867134ea96be411216",
+    "desktop522/proof-2/lsp1.json": "1e416d289e60597a3c36ae17b14446162fd72b5fc9fb483cbaadf2c3ec397a50",
+    "desktop522/proof-2/reconnect-model.png": "68d7d85cd021d8ca9e75a9a3e93aeaf509682ad356e43f5d22230892baceb95c",
+    "desktop522/proof-2/reconnect1.json": "7ca36ae1fec6e87e4925a057bd9ab07ee3364a032ebeb2dfb0997c1b9d67bfa6",
+    "desktop522/preview/README.md": "4ea0921901c85655c15a6c785767bb7da9824e01633d1b05b647e1f8e5f8d169",
+    "desktop522/preview/lessons/xwork/examples/reconnect_model.xl": "1e86519f993db1416c59422ff2b49cfc7c3c7726d389a309f53c3a20ea0c2ed9",
+    "cohort516/ntrial1/inputs.json": "ded6e0c9dc4230bbc37c178c2934faed102458674d33904d5eada7664f8d3686",
+    "cohort516/ntrial1/trial.json": "ed07bdcb12b57b00b90c17adbb6b57551dacadf504fd9381e229cbdca46c9f25",
+    "cohort516/tested/tools/check_xrt_desktop.py": "4f34a51001cda0b0fa67134e57ef0f6a7f020ebc3a7e0deaab0cfd47cb4eba48",
+    "cohort516/tested/tools/check_xrt_editor.py": "b2a0a76c06d8aff442569d94c403df906c69d4654ad0ba4367be281bfd2ced2d"
+  }
+}
