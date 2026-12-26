@@ -1,6 +1,6 @@
 # XWORK 4.0 本地预览
 
-这是 25 个扩展包接入过程中的一份独立源码。它把 XWORK、XLLM、XLLM-Session 和三项 HTTP 依赖还原到新目录。主线已安装的包不会变动。需要本地 xlang、XRT 仓库和可用的 Git、Python、xl。
+[六包还原脚本](prepare.py) 将 XWORK、XLLM、XLLM-Session 和三项 HTTP 依赖还原到新目录。需要完整套件时，请看[一起还原 25 个包](#一起还原-25-个包)。主线已安装的包不会变动。需要本地 xlang、XRT 仓库和可用的 Git、Python、xl。
 
 在 xlang 仓库根目录执行下列 PowerShell 命令。$root 和验收输出应指向尚不存在的目录。请把 $xl 换成与预览匹配、没有预装同名包的开发工具链。
 
@@ -84,3 +84,32 @@ python -B "$preview/check.py" --root $root --xl $xl --out "$root-reconnect" --ca
 - 同一路由只能成功设置一次。XWORK 在再次发送前比较键和身份，限制等待时间、重发次数和已交付输出的处理。等待开始时 `diagnosticRetryAfterMs` 为正，正常结束时为零。等待被取消时不会再发起本次调用。
 - `test/model_reconnect.xl` 还检查更换键、更换身份、省略键、403、拒绝路由、异常和过期视图。测试只使用进程内的模拟网关。
 - `test/reconnect_nested.xl` 让两个智能体共用一组回调。普通请求复用创建回调组时预留的存储，嵌套请求另行申请。测试在内层注入一次分配失败并重试，核对外层仍使用原键，下一次取路由时仍可复用原存储。
+
+## 一起还原 25 个包
+
+[prepare_all.py](prepare_all.py) 可单独运行。它先还原六包预览，再从固定的 xlang 提交 `62cbb3815` 补齐其余 19 个包和分步练习。在新目录内生成配套的 `portable.lock.json` 和 `dev/extlibs/xrt-integration/preview-inputs.json`，核对上游文件、依赖版本、ABI 和声明清单。原仓库的锁文件和已安装 SDK 保持不变。
+
+在 xlang 仓库根目录执行。将 `$xl` 指向配套的命令行工具。以下输出目录须尚未创建。若要附带原有 SDK 中的七个迁移范例，请在打包命令末尾加上 `--legacy-sdk release/win_x64`。
+
+```powershell
+$preview = "dev/extlibs/xrt-integration/xwork4-20261226"
+$root = "D:/xlang-preview/all25"
+$xrt = "D:/git/xrt"
+$xl = "D:/xlang-preview/plain/win_x64/xl.exe"
+python -B "$preview/prepare_all.py" --xrt $xrt --out $root
+python -B "$root/tools/stage_xrt_distribution.py" --xrt $xrt --out "$root-kit"
+python -B "$root/tools/check_xrt_examples.py" --xl $xl --xrt $xrt --kit "$root-kit" --out "$root-checked"
+python -B "$root/tools/check_xrt_sample_runs.py" --stage "$root-checked" --out "$root-run" --practice
+```
+
+`check_xrt_examples.py` 先联合导入 25 个包，再逐个检查范例及辅助源码。`--practice` 每包运行三个程序，分别验证 JIT 和独立构建。用 `--reviewed` 代替它可运行当前安装目录登记的全部程序。源码版有 856 个独立程序和 10 个配套文件，XMQTT 的网络和后台工作线程范例随原生版提供。
+
+在 Windows 验收目录单独运行新范例时，使用下面的命令。Linux 使用对应平台的工具链和 `linux_x64/xl`。
+
+```powershell
+Push-Location "$root-checked/win_x64"
+.\xl.exe run extlibs/xllm/examples/client_defaults.xl
+.\xl.exe run extlibs/xllm-session/examples/compact_gain.xl
+.\xl.exe run extlibs/xwork/examples/reconnect_model.xl
+Pop-Location
+```

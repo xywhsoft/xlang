@@ -4,7 +4,7 @@
 
 截至 2026-12-27，xlang 已接入 [25 个扩展包](#产品与首轮工作顺序)，上游为 XRT `140bd179`。点击表中产品名可进入各包的接口说明和范例。完整原生候选目录有 858 个独立程序和 12 个辅助文件，新增[用两个缓冲区组装 MQTT 发布报文](#2026-12-25-xmqtt-用两个缓冲区组装发布报文)。近期范例包括[复用查询字段缓冲区](#2026-12-25-xhttp-复用查询字段缓冲区)，另含[逐项统计广播结果](#2026-12-25-xws-group-遍历广播结果)和[交替读取文本和字节的查询快照范例](#2026-12-25-xhttp-快照交替读取文本和字节)。XMQTT 计入原生安装时增加的示例，源码模式可用的程序较少。当前源码另含 [XRUDP 分块读取修复](#2026-12-26-xrudp-分块读到-eof-后处理迟到通知)。Windows 试用包和源码均含 [XHTTP 快照写入失败修复](#2026-12-25-xhttp-快照缓冲区写入失败后重试)。
 
-[XWORK 4.0 联合预览](../dev/extlibs/xrt-integration/xwork4-20261226/README.md)基于 XRT `e4fc359f`，与上面的 25 包版分开构建。包含 55 个 XLLM 范例、69 个 XLLM-Session 范例和 91 个 XWORK 范例。三者与配套的 XHTTP、XHTTP-Policy、XHTTP-Client 一起还原。新增[使用幂等键重连模型网关](#2026-12-27-xwork-40-使用幂等键重连模型网关)。
+[25 包源码试用版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/cohort516/xlang-xrt25-source-windows-x64-856-work4.zip)使用 XRT `e4fc359f`，将 XLLM、XLLM-Session 和 XWORK 一起升级到 4.0。[配套手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/cohort516/xrt25-856.html)包含 856 个独立程序。源码版未附带 XMQTT 原生网络和后台线程范例。请解压到新目录，勿与 858 程序原生版混装。参见[源码还原](../dev/extlibs/xrt-integration/xwork4-20261226/README.md#一起还原-25-个包)和[验收范围](#2026-12-27-25-包源码版联合试用)。
 
 [Windows 接口核对](../dev/release-materials/provenance/xrt-trial-cursor-20261225.json)按产品计入 3,334 个函数声明，其中 3,278 项有静态调用或引用路径，9 项采用等价实现，4 项跨包共用，43 项由宿主内置。该统计包括共用声明，不能用作运行覆盖率。本批包含 [XMAIL 报文位置查询](../dev/release-materials/provenance/xrt-mail-message-info-20261225.json)和 [XHTTP-Client 的 4 个新增本机范例](../dev/release-materials/provenance/xrt-client-lessons-20261225.json)。[客户端计量复核](../dev/release-materials/provenance/xrt-client-cold-20261225.json)仍测得每次创建多 2 次分配。
 
@@ -6493,3 +6493,18 @@ XLLM 4.0 的 55 个范例、34 个测试、2 个 C 对照，以及 XLLM-Session 
 路由回调结束后，网关仍可在释放路由前使用键和身份。普通调用复用回调组中预留的空间，嵌套调用单独分配。故障注入验证内层分配失败、再试和外层键保持有效。此验证只覆盖这段存储的分配行为。
 
 本次还原锁定 XRT `e4fc359f`，较分页版仅两个 XWORK 输入头有变化。核对 217 项函数、172 项常量和 16 项工具测试。Windows x64 专项的 8 个程序全部通过源码 JIT 和独立运行。原生包自动、静态和动态模式加上 ABI 与符号不匹配的反向测试，共通过 26 次 JIT 和 25 次独立运行。复核编译输入、产物和解压后 623 个文件。尚未计入重连版全量、Linux 或真实网关结果，未替换运行目录。
+
+## 2026-12-27 25 包源码版联合试用
+
+[Windows x64 源码试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/cohort516/xlang-xrt25-source-windows-x64-856-work4.zip) · [离线范例和接口手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/cohort516/xrt25-856.html) · [复验记录](../dev/release-materials/provenance/xrt-work4-source25-20261227.json)
+
+解压后在含 `xl.exe` 的目录运行以下命令。不需要模型账号。模拟网关第一次返回 503，重连后输出第二行 `收到 2 0`。有关键和身份的使用条件见[重连说明](#2026-12-27-xwork-40-使用幂等键重连模型网关)。
+
+```powershell
+.\xl.exe run extlibs/xwork/examples/reconnect_model.xl
+```
+
+- [完整还原脚本](../dev/extlibs/xrt-integration/xwork4-20261226/prepare_all.py)保留六包预览的依赖关系，补齐其余 19 个扩展包。更新 XACME 的来源与 API 映射版本以及 XMQTT 检查点记录后，逐项复核上游输入、声明和包依赖。两次独立还原的 8,851 个文件内容一致。
+- 25 包通过同一编译单元的联合导入。856 个独立程序、10 个辅助文件全部通过 `xl check`。另含 46 个分步练习、6 个 HTTP 应用和 7 个迁移范例。每包三个入门程序通过 JIT 与独立运行，核对 75 个独立产物和 660 个不同的 SDK 输入。
+- 手册收录 15,182 条声明，逐项检查 856 份源码下载，其中 104 份需要多个源码文件。离线 Chromium 验证三个窗口宽度、命令平台切换和复制。试用包在中文路径解压后，1,714 个文件均与清单一致。使用该包复跑 7 个程序，其中 WebSocket 广播范例从手册的三文件下载包运行。
+- ZIP 的 SHA-256 为 `dbffab8afd68244fa9b986bef905183ac2aff52aca8f0b782a337f8a695f3c16`。这是 Windows 源码版的专项验收。全部程序运行、原生版、Linux 和性能对照单独记录。正式安装目录未变动。

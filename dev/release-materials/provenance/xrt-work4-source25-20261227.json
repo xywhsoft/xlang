@@ -1,0 +1,92 @@
+{
+  "scope": "Windows x64 XRT 25 source distribution with XLLM, XLLM-Session and XWORK 4.0",
+  "base": "62cbb3815c864b22a36fbc939654f56e292362cb",
+  "xrt": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "restored": {
+    "packages": 25,
+    "sourceFiles": 8851,
+    "portableLockMatches": 25,
+    "programs": 856,
+    "support": 10,
+    "lessons": 46,
+    "httpApps": 6,
+    "migrated": 7
+  },
+  "sourceChecks": {
+    "combinedImports": 25,
+    "typeChecks": 866,
+    "practicePerPackage": 3,
+    "jit": 75,
+    "standalone": 75,
+    "distinctImages": 75,
+    "distinctSdkInputs": 660
+  },
+  "manual": {
+    "programs": 856,
+    "support": 10,
+    "multiFile": 104,
+    "entries": 15182,
+    "catalogSha256": "5866f28a2ed4dc081ba419b47416ae78ac617f6bc998b721ea90bdd967bcb091",
+    "guideSha256": "bd33e8b584fab63787498aa50b27e7baf933074f5eb0fb5942e1b506af0353ba",
+    "extlibsSha256": "7a76c99f9163727c0a6b64e4da4adfd93bc06f81a041eaac10e864039db3dca0"
+  },
+  "archive": {
+    "name": "xlang-xrt25-source-windows-x64-856-work4.zip",
+    "sha256": "dbffab8afd68244fa9b986bef905183ac2aff52aca8f0b782a337f8a695f3c16",
+    "bytes": 34735794,
+    "files": 1714,
+    "smoke": {
+      "extlibs/xllm/examples/client_defaults.xl": "1800000 65536\n5000 512",
+      "extlibs/xllm-session/examples/borrow_messages.xl": "2 今天",
+      "extlibs/xllm-session/examples/compact_gain.xl": "compaction_no_gain\n0 核对两行。\n1 核对两行。",
+      "extlibs/xllm-session/examples/round_limit.xl": "1 1 false 3\n1 0 done 4",
+      "extlibs/xwork/examples/reconnect_model.xl": "重连\n收到 2 0",
+      "extlibs/xrudp/examples/endpoint_chunks.xl": "received hello before EOF",
+      "extlibs/xws-group/examples/inspect_results.xl": "1 1\n2 0"
+    }
+  },
+  "notes": [
+    "The new release directory was staged outside the repository. The running SDK was not changed.",
+    "All example paths were checked. Runtime results here cover 75 guided examples and seven archive checks, not all 856 programs. MQTT hosted examples require the native kit.",
+    "The browser was checked on Windows with three simulated platform IDs and widths. No Linux results are included in this record."
+  ],
+  "sourceSha256": {
+    "dev/extlibs/xrt-integration/xwork4-20261226/prepare_all.py": "13e1e08b5adbcebadf54e79f73d60f85718ed00906d6db50a23edce032341837",
+    "dev/extlibs/xrt-integration/xwork4-20261226/README.md": "0957428b12d89d9ec87a02a157093621002c362715ebb848b6bf118305f561a1"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "cohort516/xlang-xrt25-source-windows-x64-856-work4.zip": "dbffab8afd68244fa9b986bef905183ac2aff52aca8f0b782a337f8a695f3c16",
+    "cohort516/xrt25-856.html": "bd33e8b584fab63787498aa50b27e7baf933074f5eb0fb5942e1b506af0353ba",
+    "cohort516/tree2/dev/extlibs/xrt-integration/preview-inputs.json": "6f13b8444971106b7388659adfa053410e7f6ff4e19e2a82ce102d4cc08c161a",
+    "cohort516/tree2/dev/extlibs/portable.lock.json": "89de5478fb0cbfd01ea2e0b8c2e44b99e4b760d67693f121ee666e1120f7217d",
+    "cohort516/tree2/dev/extlibs/xrt-integration/upstream.json": "f76a969385221fe1c270bc4e513179077cfba07aa8fe0302fe6d84ff41d1ea90",
+    "cohort516/tree2/dev/extlibs/xrt-integration/declarations.json": "0e10a96ddc5adce51c2980c52542b87831cfea1541a60caaa2fb700b2a25aca8",
+    "cohort516/schecked/win_x64/extlibs/xwork/examples/reconnect_model.xl": "1e86519f993db1416c59422ff2b49cfc7c3c7726d389a309f53c3a20ea0c2ed9",
+    "cohort516/source/report.json": "a6bdf33792af5883e006536ebca5ff6c7cb6aca457c583bd5d601060653f74cb",
+    "cohort516/schecked/report.json": "e60c52c9c075375db1f70d01b18dcaf3138510aca33ca04b8923883bc88ad7e1",
+    "cohort516/schecked/combined-imports.xl": "155355d0f0262464d17340f9a42ea444e96d0c6181ed62ce1ae8c6cb7810c0fb",
+    "cohort516/srun1/report.json": "8933c3e76016648638918ac7dd951a2eb76583c6d057bade7f79c5e3bd082dba",
+    "cohort516/s-runs-audit.json": "95c3b5ddf498eaeddac9d9f55faf6d7b1113a367317fbf9bf844fd4a34bbfc0d",
+    "cohort516/sourcecat1-catalog/commands.json": "5866f28a2ed4dc081ba419b47416ae78ac617f6bc998b721ea90bdd967bcb091",
+    "cohort516/sourcecat1-catalog/generation-report.json": "b5ce44356aea3dd42664b6cf56ebaa7f47c7e8295b3bfe640929f7b81b18465a",
+    "cohort516/strial1/inputs.json": "e1abf77677a75da3f4b8b6d518035a7624bc297191fbac9093233efce0c9250b",
+    "cohort516/strial1/trial.json": "10f288542810cb8cb8ca43054f5709d8a28aee44c27d511df3311e736fe832c0",
+    "cohort516/sbrowser1.json": "17beb662f068578b53d4a58ee58d9d646f4ab0b7c4eb2c19adad1d0d61b37fd9",
+    "cohort516/clean3.json": "b4ea567cb65a15769a494d371ab41da63c7de82f3811d059c87e44a4de88ce34",
+    "cohort516/clean3.log": "cd9e560d79e362fc0257f1d6bec1d2d85373b063d64247e1a113ea0974b0d492",
+    "cohort516/source1.log": "f0589d45202ce304e0c235d44225c675ff74144a03b42f6aa9b4fd3232459666",
+    "cohort516/shand1.log": "3163231c9758d4644cdda6facd7eca09bad835d142bc143fcefeb1fe75e2559e",
+    "cohort516/strial1.log": "2f5ecec5bac20fde3d07a4d9ba0f31d17557d6a1583e15fc3b39a08f10590954",
+    "cohort516/sourcecat1.log": "3059eb4c32208ea0d27790776d934a5c83997904a5448c4d63d0c19b4895bd78",
+    "cohort516/srun1.log": "3e2e8fc40db7c1c09c7776e944ddde0d108c05fef2d25f1b9689c32e4e3d505b",
+    "cohort516/repeat.py": "7964374278c7f3b66e4733e050d6e254abf0b57b13e41c8a936195850cf78865",
+    "cohort516/catalog.py": "275377c6f74770339e1c1643bcdd247c526d0a652a5854116e09aa00735743f3",
+    "cohort516/browser.py": "211f786032ecf0033ad355a05b8909ea49ec1f2fa713427ec3965401015cacab",
+    "cohort516/hand.py": "721311d03a49ebd1da4d01a0e5084a46b3463677bcf5dbef2b08158655bc3965",
+    "cohort516/pack.py": "ae3dc52551d7416638d9c7daf0f179616ae3df0a33361826c81c879223f546a1",
+    "cohort516/proof.py": "259c3994b86505ed0bd43ddf8a4fc3f1d964aec37242efa55c10877b82658a06",
+    "cohort516/build.py": "cdd58dc7321f622a5fb8fef2df0e15c1f95c277c2e8b52e63bb73bedac6aebf0",
+    "cohort516/assemble.py": "f669b864663bdcb685230f9df34d7b30b756b4a5f6b5d4858ec069d6bfadd42b"
+  }
+}
