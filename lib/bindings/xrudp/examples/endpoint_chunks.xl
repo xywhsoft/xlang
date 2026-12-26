@@ -2,27 +2,23 @@ import concurrent
 import "xrudp" as r
 from "./fixtures/loopback.xl" import Loopback
 
-// 发送方写完后关闭写方向。接收方一次最多读两个字节，直到读到流末尾。
-func main(...) as int
-    auto finished = Event(false)
-    auto content = Buffer(5)
-    auto chunk = Buffer(2)
-    auto ready = func(r.EndpointView e, r.PeerView peer)
-        auto status, handshake, address = peer.info()
-        if status != r.XRUDP_OK then throw RuntimeError "读取角色失败" end
-        if handshake.Role == r.XRUDP_INITIATOR
-            auto code, n = peer.write(b"hello")
-            if code != r.XRUDP_OK or n != 5 then throw RuntimeError "未能一次写入示例的五个字节" end
-            if peer.finish() != r.XRUDP_OK then throw RuntimeError "发送结束标记失败" end
-        end
-    end
-    auto changed = func(r.EndpointView e, r.PeerView peer, c_uint hints)
+// 回调由同一工作线程串行调用。读取最后几个字节时，还可能排入一次 EOF 通知。
+export class Receiver
+    Buffer content = Buffer(5)
+    Buffer chunk = Buffer(2)
+    Event finished = Event(false)
+    bool eof = false
+
+    func drain(r.PeerView peer, c_uint hints)
+        // 主线程收到完成信号后就可以关闭端点，迟到的通知不能再触发读取。
+        if eof then return end
         if (hints & (r.XRUDP_PEER_READ_READY | r.XRUDP_PEER_READ_EOF)) == 0 then return end
         while true
             if not chunk.resize(2) then throw RuntimeError "无法准备读缓冲区" end
             auto code, n = peer.read(chunk)
             if code == r.XRUDP_BACKPRESSURE then return end
             if code == r.XRUDP_DONE
+                self.eof = true
                 finished.set()
                 return
             end
@@ -33,8 +29,25 @@ func main(...) as int
             end
         end
     end
-    Loopback().run(r.Endpoint.configInit(), finished, ready, changed)
-    if content.toBytes() != b"hello" then throw RuntimeError "内容不完整" end
+end
+
+// 发送方写完后关闭写方向。接收方一次最多读两个字节，直到读到流末尾。
+func main(...) as int
+    auto receiver = Receiver()
+    auto ready = func(r.EndpointView e, r.PeerView peer)
+        auto status, handshake, address = peer.info()
+        if status != r.XRUDP_OK then throw RuntimeError "读取角色失败" end
+        if handshake.Role == r.XRUDP_INITIATOR
+            auto code, n = peer.write(b"hello")
+            if code != r.XRUDP_OK or n != 5 then throw RuntimeError "未能一次写入示例的五个字节" end
+            if peer.finish() != r.XRUDP_OK then throw RuntimeError "发送结束标记失败" end
+        end
+    end
+    auto changed = func(r.EndpointView e, r.PeerView peer, c_uint hints)
+        receiver.drain(peer, hints)
+    end
+    Loopback().run(r.Endpoint.configInit(), receiver.finished, ready, changed)
+    if receiver.content.toBytes() != b"hello" then throw RuntimeError "内容不完整" end
     println("received hello before EOF")
     return 0
 end

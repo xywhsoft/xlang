@@ -1,0 +1,135 @@
+{
+  "scope": "Late XRUDP readiness after clean EOF. Forced close before another read hint on the same worker. The initial 853-case run remains failed for this lesson. The original archives have not changed.",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {
+    "lib/bindings/xrudp/examples/endpoint_chunks.xl": "3b24697dd8ecd8430aef5abf688250e5ad4be289ed390d9bffab155c6bcd2828",
+    "lib/bindings/xrudp/test/endpoint_eof.xl": "fe994031fe7ad2fc06cfdbf45c12eb337635f8775b10a8d55245300b4b06364c",
+    "lib/bindings/xrudp/README.md": "9e39092f336d152368725838c6b0157628d82ccd50256f4765ae8b3a4bada1ff",
+    "tools/check_xrudp.py": "64e7c4e91f4b000c8176b30d62addd3994731a0dfb9f135ef4cd059d00b06511",
+    "dev/extlibs/portable.lock.json": "b8d6e282b0d84c0c1bf7e7c5abb06a69223dd8bd36fc9de9aa025271ed62ca06"
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "chunks451/all1/runs/report.json": "4d5f1866335873dee6ce3863b94111311a8e9186f1efa8a15876225f7f8e1255",
+    "chunks451/all1/audit/report.json": "858b3c4243446009c0fcd19a6bf198a5d2adeec3eb994b9729572184b038771a",
+    "chunks451/all1.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "chunks451/stress1.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "chunks451/linux1.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "chunks451/all1.log": "c9249630884863c80ed51c57cbb03aba88a883dc54429bbc658b089ba007b3cd",
+    "pass25e-400/pinned.json": "02aac270cb1093ecc981e4ac6ab393e5df5d9592f3fb739ca166a6207842b729",
+    "pass25e-400/image.py": "0b68330d6f4b8f9a49a7b97a00ac2c23f671a3e3d2b59c21ba79dce3093f25b4",
+    "pass25e-400/boot.py": "d8e06ba9a5ff51bdea6260a44cdde39ad612b9d74aa6aa84096fb077b5cfb3a5",
+    "pass25e-400/image.log": "8b913c5022271bc9a03eb42c04eaa68a5ac4a712054f6dfa18978ca85f325127",
+    "pass25e-400/boot.log": "491c18110e16778f1e343348738709f6fc1ab23cffbc10e0ac7057925eb476bc",
+    "pass25e-400/start": "e21d71dda1a28ed07b09d97b4832c34164b1f9d184083014f95b64d7a7f6903b",
+    "pass25e-400/network.py": "c1e644bcd6a13f43f889acea4ec0ecf7eb269ee49033e9e7cb320e87ac503ebc",
+    "chunks451/stress.py": "1e392108aef4e8aadef675acad652962ee9c6e874c574d3653e58e64100e1b4d",
+    "chunks451/stress1.log": "8614edbef18ecbd157457d9021c9f93ca88591832b5d4df040ec5639be170106",
+    "chunks451/linux1.log": "a15b5f323eb4d0599bb197a9677670fc3d7f26af6ab2b85d28526d56da0041a0",
+    "pass25e-400/vm.log": "5fb23500179f22888430e0b01e97be579bfe396decf151bcb9511c05b33fed80",
+    "chunks451/stress1/result.json": "1a4eec2d23e73df6ff98e9799ace857a3a0e151a698a4a929b8a3478f3fe5a14",
+    "pass25e-350/vm.log": "d1559541f57db85da463e04b8d9a0ca7f996685ef4d80f80e0c667ca51677a67"
+  },
+  "initialFailure": {
+    "example": "endpoint_chunks",
+    "error": "exit 1: uncaught xlang error: RuntimeError: 读取失败\n  at /tmp/checks/checked/linux_x64/extlibs/xrudp/examples/endpoint_chunks.xl:29:50\n"
+  },
+  "windows": {
+    "programs": 121,
+    "contracts": 85,
+    "examples": 35,
+    "binding": 1,
+    "jit": 362,
+    "standalone": 361,
+    "providers": {
+      "xrudp": {
+        "dynamic": "3b906cdc03a9a783369e56edef398d247c478113bbfabb734d93ffe6aad9e5f9",
+        "static": "a6fefc50549391dec64cc40d7e9db88a6f1940c2be8081d35714a9012cd4b138"
+      }
+    },
+    "stress": {
+      "unguarded": {
+        "sources": {
+          "test/endpoint_eof.xl": "fe994031fe7ad2fc06cfdbf45c12eb337635f8775b10a8d55245300b4b06364c",
+          "examples/fixtures/loopback.xl": "abd443cf0e860f78dec209a0f5a9d9c39d07458a4dd9190744b2f87141e19b2c",
+          "examples/endpoint_chunks.xl": "b82ab8f1d61e81b15b6f98809942fc0f5ec433a57a49a36020cecaea596f006f"
+        },
+        "inputs": "d0cbd1a32cc43ef2f05f04c9b0a72adc95263d8f6b735fa62512e092f6438eb3",
+        "image": "4e9588e2c45d3bd0962c626e9fbd3130dbb44efe3a6ea7de566997430e70ef77",
+        "jit": "uncaught xlang error: RuntimeError: 读取失败\n  at E:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\chunks451\\stress1\\unguarded\\examples\\endpoint_chunks.xl:25:50",
+        "runs": 2,
+        "aot": "uncaught xlang error: RuntimeError: 读取失败\n  at E:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\chunks451\\stress1\\unguarded\\examples\\endpoint_chunks.xl:25:50",
+        "same": true
+      },
+      "eof": {
+        "sources": {
+          "test/endpoint_eof.xl": "fe994031fe7ad2fc06cfdbf45c12eb337635f8775b10a8d55245300b4b06364c",
+          "examples/fixtures/loopback.xl": "abd443cf0e860f78dec209a0f5a9d9c39d07458a4dd9190744b2f87141e19b2c",
+          "examples/endpoint_chunks.xl": "3b24697dd8ecd8430aef5abf688250e5ad4be289ed390d9bffab155c6bcd2828"
+        },
+        "inputs": "f9baba7a0950311c2a6d819df1441a16d05a1bf8174d7980899962efa848a23e",
+        "image": "fbb23a14624501d95aecaca03d658de62f2fb7b6885ed38c85fae0165244e306",
+        "jit": "xrudp late EOF after endpoint close passed",
+        "runs": 80,
+        "aot": "xrudp late EOF after endpoint close passed",
+        "same": true
+      },
+      "example": {
+        "sources": {
+          "examples/endpoint_chunks.xl": "3b24697dd8ecd8430aef5abf688250e5ad4be289ed390d9bffab155c6bcd2828",
+          "examples/fixtures/loopback.xl": "abd443cf0e860f78dec209a0f5a9d9c39d07458a4dd9190744b2f87141e19b2c"
+        },
+        "inputs": "00b894d0794c3279acd2749c3daf5c358e3b0b64aa539df4251d1b17c91cfc35",
+        "image": "95f3b92bc7fe83278649c96bf4394ed26ba40cb3ee84e1b87976997f3311ede8",
+        "jit": "received hello before EOF",
+        "runs": 80,
+        "aot": "received hello before EOF",
+        "same": true
+      }
+    }
+  },
+  "linux": {
+    "compiler": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+    "stress": {
+      "unguarded": {
+        "sources": {
+          "test/endpoint_eof.xl": "fe994031fe7ad2fc06cfdbf45c12eb337635f8775b10a8d55245300b4b06364c",
+          "examples/fixtures/loopback.xl": "abd443cf0e860f78dec209a0f5a9d9c39d07458a4dd9190744b2f87141e19b2c",
+          "examples/endpoint_chunks.xl": "b82ab8f1d61e81b15b6f98809942fc0f5ec433a57a49a36020cecaea596f006f"
+        },
+        "inputs": "cd1e3aaa1203dd078043c8d745ba9d6fce90bb20d44486d3bd75ba562b387a48",
+        "image": "208a431d782920d8299626b131825a93c66111b0539466ec6aefef76a57b9b8e",
+        "jit": "uncaught xlang error: RuntimeError: 读取失败\n  at /tmp/regression/unguarded/examples/endpoint_chunks.xl:25:50",
+        "runs": 2,
+        "aot": "uncaught xlang error: RuntimeError: 读取失败\n  at /tmp/regression/unguarded/examples/endpoint_chunks.xl:25:50",
+        "same": true
+      },
+      "eof": {
+        "sources": {
+          "test/endpoint_eof.xl": "fe994031fe7ad2fc06cfdbf45c12eb337635f8775b10a8d55245300b4b06364c",
+          "examples/fixtures/loopback.xl": "abd443cf0e860f78dec209a0f5a9d9c39d07458a4dd9190744b2f87141e19b2c",
+          "examples/endpoint_chunks.xl": "3b24697dd8ecd8430aef5abf688250e5ad4be289ed390d9bffab155c6bcd2828"
+        },
+        "inputs": "a39176329076497cbcab7252b8edcdc81e78295bcac8b01541c235d57ef3e2f2",
+        "image": "8fe45bbe181bf246a15d27ed53a766f8e4d05ed07945cc00bdfb2e54e7592ddc",
+        "jit": "xrudp late EOF after endpoint close passed",
+        "runs": 12,
+        "aot": "xrudp late EOF after endpoint close passed",
+        "same": true
+      },
+      "example": {
+        "sources": {
+          "examples/endpoint_chunks.xl": "3b24697dd8ecd8430aef5abf688250e5ad4be289ed390d9bffab155c6bcd2828",
+          "examples/fixtures/loopback.xl": "abd443cf0e860f78dec209a0f5a9d9c39d07458a4dd9190744b2f87141e19b2c"
+        },
+        "inputs": "82f2f56c78704e4f36ed959d902b2a465f00ab5d76d95cf204ebf17d70cdfd73",
+        "image": "3e8d9937775df42b8e975372c4a557b970473bee3dae3a5b67add77b7f75e202",
+        "jit": "received hello before EOF",
+        "runs": 12,
+        "aot": "received hello before EOF",
+        "same": true
+      }
+    }
+  },
+  "packageSha256": "01a45dbd344e426859a67b1f6ff4240d0caf7e6fc7e9958e3eb16ec3df10fa59"
+}

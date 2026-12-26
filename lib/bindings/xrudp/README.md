@@ -41,7 +41,7 @@
 | 31 | [使用消息流](examples/session_message.xl) | 双方交换控制包，接收端先查长度，再读出完整的 5 字节消息 |
 | 32 | [绑定临时端口](examples/endpoint_bind.xl) | 在引擎线程上绑定，释放构造引用后仍能收到打开和关闭通知 |
 | 33 | [发送一个字节](examples/endpoint_byte.xl) | 等身份确认后发送 X，在对端的可读通知中读回 |
-| 34 | [分块读取到流末尾](examples/endpoint_chunks.xl) | 用两字节缓冲区收齐 hello，再观察流结束 |
+| 34 | [分块读取到流末尾](examples/endpoint_chunks.xl) | 用两字节缓冲区收齐 hello，读到流末尾后跳过迟到的可读通知 |
 | 35 | [在主线程等待异步读取](examples/endpoint_future_read.xl) | 先等待操作完成，关闭端点后仍能读取保留的结果 |
 
 ## 读写报文

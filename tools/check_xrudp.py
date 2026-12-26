@@ -23,6 +23,7 @@ CONTRACTS = {
     "endpoint_owner": "xrudp endpoint io retains callbacks until final close passed",
     "endpoint_lifetime": "xrudp endpoint independent references, expired callbacks and engine-free snapshots passed",
     "endpoint_limits": "xrudp endpoint worker, fixed lengths, listener policy and limits passed",
+    "endpoint_eof": "xrudp late EOF after endpoint close passed",
     "endpoint_peer": "xrudp endpoint trusted loopback, peer transfer, expiry and closed snapshots passed",
     "endpoint_tasks": "xrudp endpoint task admission, deferred cancellation, ordering and expiry passed",
     "endpoint_future": "xrudp endpoint future cancellation, cross-thread submission, retained quota and read lifetime passed",

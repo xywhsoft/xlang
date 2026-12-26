@@ -831,7 +831,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "c009ca0020a3f4004989e77468f639c5c70028b5593d3cfe55879f6e70d91180",
+      "sha256": "01a45dbd344e426859a67b1f6ff4240d0caf7e6fc7e9958e3eb16ec3df10fa59",
       "version": "1.0.0"
     },
     "xsmtp": {

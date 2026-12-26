@@ -1,0 +1,33 @@
+import concurrent
+import "xrudp" as r
+from "../examples/fixtures/loopback.xl" import Loopback
+from "../examples/endpoint_chunks.xl" import Receiver
+
+// 稳定复现收到 EOF 后先关闭端点、再处理排队通知的顺序。
+func main(...) as int
+    auto checked = Event(false)
+    auto receiver = Receiver()
+    auto ready = func(r.EndpointView e, r.PeerView peer)
+        auto status, handshake, address = peer.info()
+        assert status == r.XRUDP_OK
+        if handshake.Role == r.XRUDP_INITIATOR
+            auto code, count = peer.write(b"abc")
+            assert code == r.XRUDP_OK and count == 3
+            assert peer.finish() == r.XRUDP_OK
+        end
+    end
+    auto changed = func(r.EndpointView e, r.PeerView peer, c_uint hints)
+        receiver.drain(peer, hints)
+        if not receiver.finished.tryWait() then return end
+        assert receiver.eof and receiver.content.toBytes() == b"abc"
+        assert e.close() == r.XRUDP_OK
+        auto code, count = peer.read(receiver.chunk)
+        assert code == r.XRUDP_CLOSED and count == 0
+        receiver.drain(peer, r.XRUDP_PEER_READ_EOF | r.XRUDP_PEER_READ_READY)
+        assert not receiver.finished.tryWait() and receiver.content.toBytes() == b"abc"
+        checked.set()
+    end
+    Loopback().run(r.Endpoint.configInit(), checked, ready, changed)
+    println("xrudp late EOF after endpoint close passed")
+    return 0
+end
