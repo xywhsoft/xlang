@@ -45,6 +45,10 @@ python -B -X utf8 dev/extlibs/qualification/check_constructor_access.py
 
 2026-12-27 在安装版完成 [3 个包的 98 项检查](../../dev/release-materials/provenance/extlib-maintenance-text-20261227.json)。cString 原有 c_size 插值失败未再出现，逐行比对了包含内嵌 NUL 的六行记录。chardet 在借用返回值的每个调用点核对复制路径，并用错误接管的反例验证检查有效。xregex 覆盖原生对象所有权与分配失败。三个包均运行了 C 和 xlang 示例及独立程序，其他平台单独验收。
 
+### 调度、文本与数值工具的 Windows 复验
+
+2026-12-27 用各包默认的 test/check.ps1 完整运行 crontab、css、floatEnv、fuzzy、langdetect、qr、slugify、units。八个包的示例和独立程序均通过。[逐包记录](../../dev/release-materials/provenance/extlib-maintenance-windows-core-20261227.json)保留了测试入口、原始日志摘要、整包文件指纹和验证重点。执行前后复核了编译器、脚本与包文件，未发现变动。Linux 的独立对照和内存检测仍按各包要求另验。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -143,20 +147,20 @@ python -B -X utf8 dev/extlibs/qualification/check_constructor_access.py
 | `clipboard` | Windows 剪贴板 | Windows 隔离窗口站验证，Linux 和 Android 实现缺失。 | 待复验 |
 | `color` | 颜色表示与转换 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `com` | Windows COM 调用与派发 | 限 Windows x64。 | Windows x64 包级复验通过 |
-| `crontab` | Cron 调度表达式 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
-| `css` | CSS 文本处理与注释移除 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
+| `crontab` | Cron 调度表达式 | 按公开范围有包级通过记录，升级后需复验。 | Windows 通过，已验长期调度与输入边界，Linux 待验 |
+| `css` | CSS 文本处理与注释移除 | 按公开范围有包级通过记录，升级后需复验。 | Windows 通过，已验并发扫描、注释边界和 6 项接口原型，Linux 待验 |
 | `diff` | 文本差异比较 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `dinov3` | DINOv3 图像特征 | 真实模型有历史证据，模型权重、Linux 图像后端另验。 | 待复验 |
 | `epub` | EPUB 电子书生成 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `fix` | FIX 金融报文 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
-| `floatEnv` | 线程浮点环境 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
-| `fuzzy` | 模糊字符串匹配 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
+| `floatEnv` | 线程浮点环境 | 按公开范围有包级通过记录，升级后需复验。 | Windows 通过，已验舍入环境恢复与内部接口访问限制，Linux 待验 |
+| `fuzzy` | 模糊字符串匹配 | 按公开范围有包级通过记录，升级后需复验。 | Windows 通过，已验未终止输入、并发及返回值所有权，Linux 待验 |
 | `geohash` | 地理位置编码 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `gettext` | 翻译目录与上下文查询 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `graph` | 图结构与图算法 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `ical` | 日历数据 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `json.patch` | JSON Patch 与合并补丁 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
-| `langdetect` | 语言识别 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
+| `langdetect` | 语言识别 | 按公开范围有包级通过记录，升级后需复验。 | Windows 通过，已验打分参考实现与语料对照，Linux 待验 |
 | `linalg` | 线性代数与数值计算 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `md4c` | Markdown 解析与渲染 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `onnxruntime` | ONNX 模型推理 | Windows 插件公开调用层有真实模型证据，具体模型和运行库需匹配。 | 待复验 |
@@ -165,12 +169,12 @@ python -B -X utf8 dev/extlibs/qualification/check_constructor_access.py
 | `pinyin` | 汉字拼音转换 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `plist` | 属性列表解析和生成 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `procps` | 进程信息与资源占用 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
-| `qr` | 二维码编码 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
+| `qr` | 二维码编码 | 按公开范围有包级通过记录，升级后需复验。 | Windows 通过，已验编码边界与 C / xlang 输出对照，Linux 待验 |
 | `rss` | RSS 与 Atom 数据 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `semver` | 语义版本解析与比较 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `serial` | 串口通信 | 含回环验证，目标设备及驱动另验。 | 待复验 |
 | `sitemap` | 站点地图 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
-| `slugify` | URL 短名生成 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
+| `slugify` | URL 短名生成 | 按公开范围有包级通过记录，升级后需复验。 | Windows 通过，已验并发、返回字符串接管和接口原型，Linux 待验 |
 | `srt` | 字幕解析与生成 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `statistics` | 统计计算 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `stb_image_write` | 图像编码与写入 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
@@ -179,7 +183,7 @@ python -B -X utf8 dev/extlibs/qualification/check_constructor_access.py
 | `totp` | 动态口令 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `ui.auto` | Windows UI 自动化 | 受控桌面窗口验证，第三方应用兼容性另验。 | 待复验 |
 | `uia` | Windows UI Automation | Windows 受控窗口验证，长时间压力另验。 | 待复验 |
-| `units` | 单位换算 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
+| `units` | 单位换算 | 按公开范围有包级通过记录，升级后需复验。 | Windows 通过，已验换算边界、分配失败与并发，Linux 待验 |
 | `vcard` | 电子名片 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `xfeat` | 图像特征提取与定位 | 有真实权重历史记录，最近一轮未完整复验真实权重。 | 待复验 |
 
