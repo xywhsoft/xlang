@@ -1,10 +1,10 @@
 # 从范例学 xlang
 
-先运行，再改一处输入，预测输出并验证。每课都给出可直接运行的命令、预期输出和练习。需要配套源码的课程会写明文件名。下面的顺序适合第一次学习。需要查某个用法时，可以直接跳到对应小节。
+先运行一课，对照课首给出的结果。然后只改一处输入，先预测，再运行。按下面的链接顺序学习，文件编号用来定位源码。需要配套文件的课程会标出文件名。
 
 ## 开始运行
 
-以下命令从仓库根目录运行，使用支持 `currency` 的 xlang 0.6.2 编译器。
+在仓库根目录选择当前平台的命令。下面的入门练习只用标准库，Windows 示例使用 xlang 0.8.0 验证。
 
 ```powershell
 ./release/win_x64/xl.exe run examples/learn/language/01-start/01_hello.xl
@@ -15,6 +15,22 @@
 ```
 
 你会看到 `hello, xlang`。从发布目录学习时，进入平台目录，将命令里的编译器路径换成 `./xl.exe`（Windows）或 `./xl`（Linux），源码路径仍为 `examples/learn/…`。扩展库课会注明所需版本。
+
+## 第一次练习
+
+先用两个数字算库存，再把它写成可读取文件的小工具。可以分几次完成，每次只增加一种写法。遇到新语法时先打开「准备」里的短例子。
+
+| 这一步要做什么 | 准备 | 练习与自查 |
+| --- | --- | --- |
+| 记住一个数量 | [变量](language/01-start/02_variables.xl) | [两种商品相加](stdlib/12-inventory/02_add_two_counts.xl)，先算出 3 + 7 |
+| 逐项累加 | [遍历数组](language/04-data/04_iterate_array.xl) | [观察每轮小计](stdlib/12-inventory/03_running_total.xl)，应先看到 3，再看到 10 |
+| 复用同一段程序 | [返回计算结果](language/03-functions/01_return_value.xl) | [写成合计函数](stdlib/12-inventory/04_total_function.xl)，增加数量 4 后得到 14 |
+| 给商品加上名称 | [按键读取字典](language/04-data/05_dict_keys.xl) | [读一条记录](stdlib/12-inventory/05_read_stock_row.xl)，再[遍历多条](stdlib/12-inventory/06_total_rows.xl)，总数仍是 10 |
+| 换用 JSON | [读取字段](stdlib/02-json/01_read_field.xl) | [解析库存文本](stdlib/12-inventory/07_parse_stock.xl)，核对结果与上一行相同 |
+| 检查输入 | [按条件选择](language/02-control/01_if_else.xl)与[处理错误](language/05-errors/01_catch_value_error.xl) | [检查库存记录](stdlib/12-inventory/README.md#给输入加上检查)，观察少了数量字段时的提示 |
+| 读入一个文件 | [命令行参数](language/01-start/06_command_line.xl) | [运行完整程序](stdlib/12-inventory/README.md#完整程序)，核对 `Total units: 10` |
+
+完成后可以试试[开放工单报告](stdlib/16-jsonl-report/README.md)。保留逐行计数的思路，这次只统计状态为 `open` 的记录，再算它占总数的百分比。
 
 ## 学习路线
 
