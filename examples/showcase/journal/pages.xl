@@ -1,0 +1,195 @@
+import xweb
+import "./posts.xl" as posts
+
+func render(string markup, var model) as string
+    auto options = TemplateRenderOptions()
+    options.escapeHtml = true
+    return template.render(markup,model,options)
+end
+
+func frame(string title) as string
+    string head = render("<!doctype html><html lang='zh-CN'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>{$title} · 沿岸</title>",{"title":title})
+    return head + """
+<style>
+:root{--paper:#fcfbf6;--ink:#172f32;--accent:#97522e;--muted:#536864;--line:#d7ddd5;--sage:#e7eee7}
+*{box-sizing:border-box}body{margin:auto;color:var(--ink);background:var(--paper);font:16px/1.7 system-ui,sans-serif}main{max-width:1040px;margin:auto;padding:0 clamp(18px,5vw,65px) 7vh}
+header,nav,.line,footer{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+header{border-bottom:2px solid var(--ink);padding:22px 0}
+a{color:inherit;text-decoration:none}a:hover{color:var(--accent);text-decoration:underline}
+.brand{font:bold 27px/1.3 serif;letter-spacing:.14em}.brand span{font:12px system-ui;letter-spacing:.22em;padding-left:10px}
+small,time,footer{font-size:14px;color:var(--muted)}h1,h2,h3{font-family:Georgia,"Noto Serif SC","SimSun",serif;line-height:1.35;overflow-wrap:anywhere}
+h1{font-size:clamp(30px,5vw,48px);margin:0}h2{font-size:26px;margin:10px 0}
+article{border-top:1px solid var(--line);padding:26px 0;overflow-wrap:anywhere}article p{margin:0;color:#445654}
+.hero{margin:50px 0 32px}.topic{color:var(--accent);font-weight:600}.prose{white-space:pre-wrap;overflow-wrap:anywhere;font:19px/2 Georgia,"Noto Serif SC","SimSun",serif;margin:30px 0}
+input,button,textarea,select{font:inherit;max-width:100%;padding:9px 14px;border-radius:6px;border:1px solid #b3c1ba;background:white;color:var(--ink)}
+button{cursor:pointer;background:var(--sage);border:1px solid transparent}button:hover{border-color:var(--muted)}
+button.primary{background:#18494a;color:white}button.warn{color:#913830;background:#f6e7e0}
+form.inline,.ops{display:flex;align-items:center;flex-wrap:wrap;gap:8px}form.inline input{flex:1;min-width:110px;width:190px}
+label{display:block;margin:14px 0}label input,textarea{display:block;width:100%}
+footer{padding-top:24px;border-top:1px solid var(--ink);margin-top:32px}
+dialog{color:var(--ink);width:min(800px,94vw);border:none;border-radius:12px;padding:26px}dialog::backdrop{background:#1934337a}
+output{display:block;color:var(--accent);overflow-wrap:anywhere}output:not(:empty){padding:10px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}.narrow{margin:11vh auto;max-width:395px}.narrow button{width:100%}
+[hidden]{display:none!important}@media(max-width:580px){.hero{margin:24px 0}.inline{width:100%}button{padding:8px 10px}article{padding:16px 0}}
+</style><main><header><a class="brand" href="/">沿岸<span>JOURNAL</span></a><nav><a href="/">全部文章</a><a href="/admin">编辑部</a></nav></header>"""
+end
+
+func endPage() as string
+    return "<footer><span>沿岸 · JOURNAL</span><span>xlang &nbsp; / &nbsp; xs + xweb</span></footer></main></html>"
+end
+
+func link(string term, string category, int page) as string
+    return "/?q=" + codec.percentEncode(term) + "&amp;category=" + codec.percentEncode(category) + "&amp;page=" + string(page)
+end
+
+export func index(xweb.Context ctx, array<posts.Post> list, string term, string category, int page, bool more)
+    string html = frame("文章")
+    string heading = "最新文章"
+    if category != "" then heading = category end
+    if term != "" then heading = "搜索结果" end
+    html += render("<section class='line hero'><h1>{$heading}</h1><form class='inline' action='/'><input aria-label='搜索文章' name='q' value='{$q}' placeholder='标题或正文'><input type='hidden' name='category' value='{$category}'><button class='primary'>搜索</button></form></section>", {"heading":heading,"q":term,"category":category})
+    if list.length == 0 then
+        html += "<article><h2>这里还没有文章</h2><p>试试其他关键词，或返回<a class='topic' href='/'>全部文章</a>。</p></article>"
+    end
+    for row in list
+        string excerpt = row.body
+        if string.len(excerpt) > 120 then excerpt = string.slice(excerpt,0,120) + "…" end
+        html += "<article><div class='line'><a class='topic' href='" + link("",row.category,1) + "'>"
+        html += render("{$category}</a><time>{$stamp} UTC</time></div><h2><a href='/post/{$id}'>{$title}</a></h2><p>{$excerpt}</p><div class='line'><small>{$owner}</small><a href='/post/{$id}'>阅读全文 →</a></div></article>", {"id":row.id,"title":row.title,"category":row.category,"stamp":row.stamp,"owner":row.owner,"excerpt":excerpt})
+    end
+    html += "<nav><small>第 " + string(page) + " 页</small>"
+    if page > 1 then html += "<a href='" + link(term,category,page-1) + "'>← 上一页</a>" end
+    if more then html += "<a href='" + link(term,category,page+1) + "'>下一页 →</a>" end
+    ctx.send(200,"text/html; charset=utf-8",encoding.encodeUtf8(html + "</nav>" + endPage()))
+end
+
+export func article(xweb.Context ctx, posts.Post row)
+    string html = frame(row.title)
+    html += "<section class='hero'><a class='topic' href='" + link("",row.category,1) + "'>"
+    html += render("{$category}</a><h1>{$title}</h1><small>{$owner}　·　{$stamp} UTC</small></section><div class='prose'>{$body}</div>",row)
+    if row.attachment == 1 then html += render("<a class='topic' href='/attachment/{$id}'>下载文章附件 ↓</a>",row) end
+    ctx.send(200,"text/html; charset=utf-8",encoding.encodeUtf8(html + endPage()))
+end
+
+export func dashboard() as string
+    return frame("编辑部") + """<section id="entry" class="narrow">
+<h1>编辑部</h1><p>使用管理员发给你的登录密钥。</p>
+<form id="login"><label>登录密钥<input type="password" id="key" required autocomplete="current-password"></label><button class="primary">登录</button></form></section>
+<output role="status" id="note"></output>
+<section id="desk" hidden>
+<div class="hero line"><div><small id="who"></small><h1>文稿</h1></div>
+<div class="ops"><button id="write" class="primary">写文章</button><button id="users">协作者</button><button id="log">审计</button><button id="exit">退出</button></div></div>
+<div class="line"><form class="inline" id="filter"><input id="query" placeholder="标题或正文" aria-label="搜索文稿"><button>查找</button></form>
+<div class="ops"><button id="prev">上一页</button><small id="num"></small><button id="next">下一页</button></div></div>
+<section id="articles"></section></section>
+<dialog id="compose"><form id="draft">
+<div class="line"><h2>文章</h2><button type="button" data-close>关闭</button></div>
+<input name="id" type="hidden"><input name="version" type="hidden">
+<label>标题<input name="title" maxlength="160" required></label>
+<label>分类<input name="category" maxlength="32" placeholder="随笔"></label>
+<label>正文<textarea name="body" rows="10" required></textarea></label>
+<output role="status"></output><button class="primary" id="save">保存草稿</button></form></dialog>
+<dialog id="members"><div class="line"><h2>协作者</h2><button data-close>关闭</button></div>
+<form id="invite" class="inline"><input name="name" placeholder="账号名称" required maxlength="48"><select name="role" aria-label="协作角色"><option value="author">作者</option><option value="reviewer">审稿人</option></select><button class="primary">创建账号</button></form>
+<output role="status"></output><pre id="issued"></pre><section id="people"></section></dialog>
+<dialog id="history"><div class="line"><h2>最近操作</h2><button data-close>关闭</button></div><section id="records"></section></dialog>
+<script>
+const el=id=>document.getElementById(id)
+let me,page=1
+const role={admin:'管理员',author:'作者',reviewer:'审稿人'}
+function wrap(f){return async e=>{
+ e.preventDefault()
+ const note=document.querySelector('dialog[open] output')||el('note')
+ note.textContent=''
+ try{await f()}catch(err){note.textContent=err.message}
+}}
+async function api(url,data){
+ const opts={cache:'no-store'}
+ if(data){opts.method='POST';opts.headers={'X-CSRF-Token':me?.csrf||''};opts.body=data instanceof File?data:new URLSearchParams(data)}
+ const result=await fetch(url,opts)
+ const text=await result.text()
+ if(!result.ok)throw Error(text)
+ return result.headers.get('content-type')?.includes('application/json')?JSON.parse(text):text
+}
+function add(parent,tag,text,style=''){let n=document.createElement(tag);n.className=style;n.textContent=text;parent.append(n);return n}
+function button(parent,text,f,style=''){add(parent,'button',text,style).onclick=wrap(f)}
+function openEditor(p={}){
+ const form=el('draft')
+ for(const k of ['id','version','title','body','category']){
+  form.elements[k].value=p[k]??''
+  form.elements[k].readOnly=me.role==='reviewer'
+ }
+ form.querySelector('output').textContent=''
+ el('save').hidden=me.role==='reviewer'
+ el('compose').showModal()
+}
+async function refresh(){
+ const data=await api('/admin/posts?page='+page+'&q='+encodeURIComponent(el('query').value))
+ const list=el('articles');list.replaceChildren()
+ el('num').textContent='第 '+page+' 页';el('prev').hidden=page===1;el('next').hidden=!data.more
+ if(!data.items.length)add(list,'p','没有匹配的文稿。')
+ for(const p of data.items){
+  const row=add(list,'article','')
+  const label={draft:'草稿',review:'待审核',published:'已发布'}[p.state]
+  add(row,'small',p.owner+' · '+p.category+' · '+label+(p.online&&p.state!=='published'?'（旧版在线）':'')+' · v'+p.version)
+  add(row,'h2',p.title)
+  const ops=add(row,'div','','ops')
+  button(ops,me.role==='reviewer'?'阅读':'编辑',()=>openEditor(p))
+  if(p.online)add(ops,'a','公开页 ↗').href='/post/'+p.id
+  if(p.attachment)add(ops,'a','下载附件').href='/admin/attachment/'+p.id
+  function change(cmd,title,style=''){
+   button(ops,title,async()=>{
+    if(style==='warn'&&!confirm('确定'+title+'《'+p.title+'》？'))return
+    await api('/admin/post/'+cmd,{id:p.id,version:p.version});await refresh()
+   },style)
+  }
+  if(p.state==='draft'&&me.role!=='reviewer'){
+   change('submit','送审','primary')
+   if(!p.online){
+    const input=add(ops,'input','');input.type='file';input.hidden=true
+    input.onchange=wrap(async()=>{let f=input.files[0];if(!f)return;if(!f.size||f.size>32768)throw Error('附件大小限 1 至 32768 字节');await api('/admin/attachment/'+p.id,f);await refresh()})
+    button(ops,p.attachment?'替换附件':'上传附件',()=>input.click())
+   }
+  }
+  if(p.state==='review'&&me.role!=='author'){change('publish','审核发布','primary');change('return','退回')}
+  if(me.role==='admin')p.online?change('hide','下架','warn'):change('delete','删除','warn')
+ }
+}
+async function enter(){
+ me=await api('/admin/me')
+ el('entry').hidden=true;el('desk').hidden=false
+ el('who').textContent=me.name+' / '+role[me.role]
+ el('users').hidden=el('log').hidden=me.role!=='admin'
+ el('write').hidden=me.role==='reviewer'
+ await refresh()
+}
+async function people(){
+ const users=await api('/admin/accounts'),box=el('people');box.replaceChildren()
+ for(const u of users){
+  const row=add(box,'div','','line')
+  add(row,'p',u.name+' · '+role[u.role]+(u.active?'':' · 已停用'))
+  if(u.active&&!['admin','author'].includes(u.name))button(row,'停用',async()=>{
+   if(!confirm('停用 '+u.name+' 的访问权限？'))return
+   await api('/admin/accounts',{name:u.name,role:'disabled'});await people()
+  },'warn')
+ }
+}
+for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close()
+el('login').onsubmit=wrap(async()=>{await api('/login',{key:el('key').value});el('key').value='';await enter()})
+el('filter').onsubmit=wrap(async()=>{page=1;await refresh()})
+el('prev').onclick=wrap(async()=>{page--;await refresh()})
+el('next').onclick=wrap(async()=>{page++;await refresh()})
+el('write').onclick=wrap(()=>openEditor())
+el('draft').onsubmit=wrap(async()=>{await api('/admin/post/save',new FormData(el('draft')));el('compose').close();page=1;el('query').value='';await refresh()})
+el('exit').onclick=wrap(async()=>{await api('/logout',{});location.reload()})
+el('users').onclick=wrap(async()=>{await people();el('members').showModal()})
+el('members').onclose=()=>{el('issued').textContent=''}
+el('invite').onsubmit=wrap(async()=>{let u=await api('/admin/accounts',new FormData(el('invite')));el('issued').textContent='请保存 '+u.name+' 的密钥，关闭后不再显示 '+u.key;el('invite').reset();await people()})
+el('log').onclick=wrap(async()=>{
+ const rows=await api('/admin/audit'),box=el('records');box.replaceChildren()
+ for(const r of rows)add(box,'p',r.at+' UTC · '+r.name+' · '+r.action+(r.article?' #'+r.article:''))
+ el('history').showModal()
+})
+enter().catch(()=>{el('entry').hidden=false})
+</script>""" + endPage()
+end

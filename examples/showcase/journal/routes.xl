@@ -1,0 +1,142 @@
+import xweb
+import "xhttp-server" as http
+import "../../network/store.xl" as store
+import "../../network/accounts.xl" as accounts
+import "../../network/attachments.xl" as files
+import "./posts.xl" as posts
+import "./auth.xl" as auth
+import "./pages.xl" as pages
+
+func number(string text, int fallback) as int
+    if text == "" then return fallback end
+    int value = int.parse(text)
+    if value <= 0 then throw ValueError "invalid number" end
+    return value
+end
+
+func save(xweb.Context ctx, posts.Repository repo, accounts.Operator user)
+    auto post = posts.Post()
+    post.id = number(ctx.form("id"),0)
+    post.version = number(ctx.form("version"),0)
+    post.title = ctx.form("title")
+    post.category = ctx.form("category")
+    post.body = ctx.form("body")
+    int status = repo.change(user,ctx.param("action"),post)
+    if status == 200 then
+        ctx.json({"id":post.id,"version":post.version})
+    elseif status == 409 then
+        ctx.text("版本或审核状态已改变，请重新打开文章核对",409)
+    elseif status == 403 then
+        ctx.text("当前角色无权执行此操作",403)
+    else
+        ctx.text("文章或操作不存在",404)
+    end
+end
+
+func listing(xweb.Context ctx, posts.Repository repo, bool live, bool html, string author="")
+    string term = ctx.query("q")
+    string category = ctx.query("category")
+    int page = number(ctx.query("page"),1)
+    auto result = repo.list(live,term,category,"",page,author)
+    bool more = result.length > 10
+    if more then result.pop() end
+    if html then
+        pages.index(ctx,result,term,category,page,more)
+    else
+        ctx.json({"items":result,"page":page,"more":more})
+    end
+end
+
+func history(store.Store db, bool actors) as array<var>
+    string sql = "SELECT action,actor,coalesce(article,0),stamp FROM audit ORDER BY id DESC LIMIT 100"
+    if actors then sql = "SELECT role,name,active,'' FROM account ORDER BY active DESC,name LIMIT 100" end
+    auto query = db.db.prepare(sql)
+    array<var> rows = []
+    try
+        while query.row_ready()
+            if actors then
+                rows.push({"role":query.column_text(0),"name":query.column_text(1),"active":query.column_int(2)})
+            else
+                rows.push({"action":query.column_text(0),"name":query.column_text(1),"article":query.column_int(2),"at":query.column_text(3)})
+            end
+        end
+    finally
+        query.finalize()
+    end
+    return rows
+end
+
+export func register(http.HttpServerRouter router, xweb.Worker worker, store.Store data)
+    auto repo = posts.Repository(data)
+    auto sessions = auth.Sessions(data)
+    worker.route(router,"GET","/",func(xweb.Context ctx)
+        listing(ctx,repo,true,true)
+    end)
+    worker.route(router,"GET","/api/articles",func(xweb.Context ctx)
+        listing(ctx,repo,true,false)
+    end)
+    worker.route(router,"GET","/post/{id}",func(xweb.Context ctx)
+        auto found = repo.list(true,id=ctx.param("id"))
+        if found.length == 0 then ctx.text("文章不存在",404) else pages.article(ctx,found[0]) end
+    end)
+    worker.route(router,"GET","/attachment/{id}",func(xweb.Context ctx)
+        files.download(data,ctx,true)
+    end)
+    worker.route(router,"GET","/admin",func(xweb.Context ctx)
+        ctx.header("Cache-Control","no-store")
+        ctx.send(200,"text/html; charset=utf-8",encoding.encodeUtf8(pages.dashboard()))
+    end)
+    worker.route(router,"POST","/login",func(xweb.Context ctx)
+        sessions.login(ctx)
+    end)
+    worker.route(router,"POST","/logout",func(xweb.Context ctx)
+        sessions.logout(ctx)
+    end)
+    worker.route(router,"GET","/admin/me",func(xweb.Context ctx)
+        sessions.identity(ctx)
+    end)
+    worker.route(router,"GET","/admin/posts",func(xweb.Context ctx)
+        auto user = sessions.actor(ctx)
+        if user.name == "" then return end
+        string owner = ""
+        if user.role == "author" then owner = user.name end
+        listing(ctx,repo,false,false,owner)
+    end)
+    worker.route(router,"POST","/admin/post/{action}",func(xweb.Context ctx)
+        auto user = sessions.actor(ctx)
+        if user.name != "" then save(ctx,repo,user) end
+    end)
+    worker.route(router,"POST","/admin/attachment/{id}",func(xweb.Context ctx)
+        auto user = sessions.actor(ctx)
+        if user.name == "" then return end
+        auto article = repo.list(false,id=ctx.param("id"))
+        if article.length == 0 or article[0].state != "draft" or article[0].online != 0 then
+            ctx.text("只可替换尚未公开的草稿附件",409)
+            return
+        end
+        files.upload(data,ctx,user)
+    end)
+    worker.route(router,"GET","/admin/attachment/{id}",func(xweb.Context ctx)
+        auto user = sessions.actor(ctx)
+        if user.name == "" then return end
+        if user.role == "author" and data.scalar("SELECT owner FROM article WHERE id=?",ctx.param("id")) != user.name then
+            ctx.text("无权读取",403)
+            return
+        end
+        files.download(data,ctx,false)
+    end)
+    worker.route(router,"POST","/admin/accounts",func(xweb.Context ctx)
+        auto user = sessions.actor(ctx)
+        if user.name != "" then accounts.manage(data,ctx,user) end
+    end)
+    worker.route(router,"GET","/admin/accounts",func(xweb.Context ctx)
+        auto user = sessions.actor(ctx)
+        if user.name == "" then return end
+        if user.role == "admin" then ctx.json(history(data,true)) else ctx.text("仅管理员",403) end
+    end)
+    worker.route(router,"GET","/admin/audit",func(xweb.Context ctx)
+        auto user = sessions.actor(ctx)
+        if user.name == "" then return end
+        if user.role == "admin" then ctx.json(history(data,false)) else ctx.text("仅管理员",403) end
+    end)
+end

@@ -1,0 +1,52 @@
+# 沿岸 · 多用户博客
+
+沿岸是独立的 xlang 博客，使用 xs、xweb、SQLite 和标准库模板。复用[教学博客](../../network/blog.xl)的安装、账号、附件和存储代码，单独维护会话、文章对象映射、编辑状态和公开版本。前台和编辑部均不依赖外部网站。
+
+## Windows 快速启动
+
+从 xlang 仓库根目录运行。工程使用网络课程已经锁定的 Web 和 SQLite 包。新 SDK 缺少这个目录时，先执行下列安装步骤。
+
+```powershell
+$xl = ".\release\win_x64\xl.exe"
+$src = ".\examples\showcase\journal"
+$packages = ".\release\win_x64\examples\network\.xlang\pm\blog.xlp\win_x64"
+if (-not (Test-Path "$packages\xs\xlang.package.json")) {
+    & ".\release\win_x64\toolchains\apk\python\python.exe" tools/network_sdk.py
+}
+& $xl run "$src\journal.xlp" --extlibs $packages
+```
+
+访问 [文章首页](http://127.0.0.1:8090/) 和 [编辑部](http://127.0.0.1:8090/admin)。追加 `-- 8091` 可选择其他端口。按 Ctrl+C 停止。首次安装在当前工作目录创建 `journal.sqlite`，终端只显示一次初始管理员和作者的登录密钥。私下保存它们。独立程序直接接受端口参数。保持工作目录不变才能继续访问同一个数据库。
+
+## 发布第一篇文章
+
+1. 使用 author 密钥登录，点「写文章」，填写标题、分类、正文并保存草稿。可以上传一个不超过 32 KiB 的非空附件。点「送审」。
+2. 用另一个浏览器或独立用户配置登录 admin，点「审核发布」。管理员也可在「协作者」创建作者或审稿人，将只显示一次的密钥交给该用户。
+3. 访问首页，按标题或正文搜索，点分类查看同类文章。公开地址为 `/post/编号`，JSON 列表为 `/api/articles?q=关键词&category=分类&page=1`。每页最多 10 条。中文按字面匹配，拉丁字母按 SQLite 内置 lower 规则处理。
+4. 编辑已上线的文章并保存。旧版持续公开，草稿和未通过的修改仅在后台可见。审稿人可退回文章。审核发布会替换公开版本。需要更换已上线附件时请先下架。
+5. 管理员可下架及删除未上线的文章，查阅最近 100 条操作记录。删除不可恢复。停用新建的协作者后，其现有会话在下一次请求即被拒绝。
+
+会话按浏览器隔离，30 分钟到期，进程重启后都要重新登录。每次修改都验证会话及 CSRF 令牌。作者仅能管理自己的文章，审稿人可以审核全部投稿，管理员管理全部文稿和账号。两个编辑窗口保存同一版本时，后提交的窗口会收到 409，请先复制自己的修改再重新打开文章合并。
+
+## 验证和构建
+
+沿用上面的 PowerShell 变量。所有自动检查都只使用临时数据。
+
+```powershell
+& $xl run "$src\check_posts.xl" --extlibs $packages
+& $xl run "$src\journal.xlp" --extlibs $packages -- check
+$out = ".\build\showcase\journal"
+New-Item -ItemType Directory -Force -Path $out | Out-Null
+& $xl build "$src\journal.xlp" --extlibs $packages --cc clang -O0 -o "$out\journal.exe"
+& "$out\journal.exe" check
+```
+
+[模型检查](check_posts.xl) 预期 `journal editions OK`，覆盖重启、重复安装、版本冲突、越权、退回、重新发布、撤稿与删除。实际 HTTP 回环检查预期 `journal HTTP OK`，覆盖访客、管理员、作者和审稿人的独立会话，验证权限、转义、CSRF 和附件状态。
+
+已安装 Node、Playwright 和 Chromium 的环境还可执行 `node examples/showcase/journal/check_browser.cjs build/showcase/journal/journal.exe`。把命令中的 EXE 路径替换为 `examples/showcase/journal/journal.xlp` 可使用脚本入口。两种方式都可追加浏览器执行文件和 Playwright 模块的绝对路径。脚本仅启动一个使用临时工作目录的本机进程，运行结束后清理自己的测试进程与临时数据库。
+
+## 维护边界
+
+[文章仓储](posts.xl) 在单个 SQLite 事务内检查版本和权限，更新工作稿、发布快照和审计记录。[会话](auth.xl) 存在当前数据库连接的临时表中。[路由](routes.xl) 通过 xweb.Worker 将数据库工作交给应用线程。[页面](pages.xl) 使用转义后的纯文本正文。
+
+本地运行默认仅绑定回环 HTTP，协作者列表显示最多 100 个账号。请在服务停止后备份数据库，恢复时先用独立目录验证副本。本工程未接管任何既有站点，不能直接替换线上 C 版 xadmin 的数据库和插件。

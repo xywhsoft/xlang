@@ -1,0 +1,72 @@
+import xweb
+import "../../network/store.xl" as store
+import "../../network/accounts.xl" as accounts
+
+func sessionId(xweb.Context ctx) as string
+    for entry in string.split(ctx.cookie, ";")
+        auto pair = string.trim(entry)
+        if string.startsWith(pair,"journal=") then return crypto.sha256Hex(string.slice(pair,8)) end
+    end
+    return ""
+end
+
+// Each browser has its own short-lived credential. The temporary table lives
+// on the worker's connection and disappears on restart.
+export class Sessions
+    store.Store data
+
+    create(store.Store data)
+        self.data = data
+        data.exec("CREATE TEMP TABLE journal_session(id TEXT PRIMARY KEY, name TEXT, csrf TEXT, expires INTEGER)", [])
+    end
+
+    func login(xweb.Context ctx)
+        string digest = crypto.sha256Hex(ctx.form("key"))
+        string name = self.data.scalar("SELECT name FROM account WHERE digest=? AND active=1", digest)
+        if name == "" then
+            ctx.text("密钥无效或用户已停用",403)
+            return
+        end
+        string key = crypto.randomHex(32)
+        string token = crypto.randomHex(24)
+        self.data.exec("DELETE FROM journal_session WHERE id=? OR expires<=unixepoch()", [sessionId(ctx)])
+        self.data.exec("INSERT INTO journal_session VALUES(?,?,?,unixepoch()+1800)", [crypto.sha256Hex(key),name,token])
+        ctx.header("Set-Cookie", "journal=" + key + "; Path=/; HttpOnly; SameSite=Strict; Max-Age=1800")
+        ctx.header("Cache-Control","no-store")
+        ctx.json({"csrf": token})
+    end
+
+    func actor(xweb.Context ctx) as accounts.Operator
+        ctx.header("Cache-Control","no-store")
+        auto user = accounts.Operator()
+        auto query = self.data.db.prepare("SELECT a.name,a.role,s.csrf FROM journal_session s JOIN account a ON s.name=a.name WHERE s.id=? AND s.expires>unixepoch() AND a.active=1")
+        try
+            query.bind(1,sessionId(ctx))
+            if query.row_ready() then
+                if ctx.method == "GET" or ctx.csrf == query.column_text(2) then
+                    user.name = query.column_text(0)
+                    user.role = query.column_text(1)
+                    return user
+                end
+            end
+        finally
+            query.finalize()
+        end
+        ctx.text("请重新登录或刷新会话",403)
+        return user
+    end
+
+    func identity(xweb.Context ctx)
+        auto user = self.actor(ctx)
+        if user.name == "" then return end
+        string token = self.data.scalar("SELECT csrf FROM journal_session WHERE id=?",sessionId(ctx))
+        ctx.json({"name":user.name,"role":user.role,"csrf":token})
+    end
+
+    func logout(xweb.Context ctx)
+        if self.actor(ctx).name == "" then return end
+        self.data.exec("DELETE FROM journal_session WHERE id=?", [sessionId(ctx)])
+        ctx.header("Set-Cookie","journal=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0")
+        ctx.text("ok")
+    end
+end

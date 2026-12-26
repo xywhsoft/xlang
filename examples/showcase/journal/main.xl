@@ -1,0 +1,101 @@
+import xs
+import xweb
+import "../../network/store.xl" as store
+import "../../network/client.xl" as client
+import "./posts.xl" as posts
+import "./routes.xl" as routes
+
+func exercise(NetEngine engine, int port, xweb.Worker worker, array<string> keys)
+    auto guest = client.Browser()
+    auto owner = client.Browser()
+    auto author = client.Browser()
+    auto editor = client.Browser()
+    assert string.contains(guest.request(engine,port,worker,"GET","/admin","",200),"编辑部")
+    guest.request(engine,port,worker,"GET","/admin/posts","",403)
+    guest.request(engine,port,worker,"POST","/login","key=wrong",403)
+    owner.login(engine,port,worker,keys[0])
+    author.login(engine,port,worker,keys[1])
+    var invited = json.parse(owner.request(engine,port,worker,"POST","/admin/accounts","name=reader&role=reviewer",200))
+    editor.login(engine,port,worker,string(invited["key"]))
+    editor.request(engine,port,worker,"POST","/admin/post/save","title=wrong",403)
+    assert string.contains(author.request(engine,port,worker,"GET","/admin/me","",200),"author")
+    string saved = author.csrf
+    author.csrf = "other"
+    author.request(engine,port,worker,"POST","/admin/post/save","title=wrong",403)
+    author.csrf = saved
+    author.request(engine,port,worker,"POST","/admin/post/save","title=first%3Ctag%3E&category=note&body=public%26test",200)
+    author.request(engine,port,worker,"POST","/admin/attachment/1","notes",200)
+    assert not string.contains(guest.request(engine,port,worker,"GET","/","",200),"first")
+    guest.request(engine,port,worker,"GET","/post/1","",404)
+    guest.request(engine,port,worker,"GET","/attachment/1","",404)
+    author.request(engine,port,worker,"POST","/admin/post/submit","id=1&version=1",200)
+    author.request(engine,port,worker,"POST","/admin/post/publish","id=1&version=2",403)
+    author.request(engine,port,worker,"POST","/admin/attachment/1","different",409)
+    assert string.contains(editor.request(engine,port,worker,"GET","/admin/posts","",200),"review")
+    editor.request(engine,port,worker,"POST","/admin/post/publish","id=1&version=2",200)
+    assert string.contains(guest.request(engine,port,worker,"GET","/?q=first&category=note","",200),"first&lt;tag&gt;")
+    assert string.contains(guest.request(engine,port,worker,"GET","/post/1","",200),"public&amp;test")
+    assert guest.request(engine,port,worker,"GET","/attachment/1","",200) == "notes"
+    author.request(engine,port,worker,"POST","/admin/post/save","id=1&version=3&title=private&body=revision",200)
+    author.request(engine,port,worker,"POST","/admin/post/save","id=1&version=3&title=stale",409)
+    assert not string.contains(guest.request(engine,port,worker,"GET","/api/articles?q=revision","",200),"private")
+    assert string.contains(guest.request(engine,port,worker,"GET","/post/1","",200),"public&amp;test")
+    editor.request(engine,port,worker,"GET","/admin/accounts","",403)
+    owner.request(engine,port,worker,"POST","/admin/accounts","name=reader&role=disabled",200)
+    editor.request(engine,port,worker,"GET","/admin/me","",403)
+    assert string.contains(owner.request(engine,port,worker,"GET","/admin/audit","",200),"publish")
+    owner.request(engine,port,worker,"POST","/admin/post/hide","id=1&version=4",200)
+    guest.request(engine,port,worker,"GET","/attachment/1","",404)
+    guest.request(engine,port,worker,"GET","/post/1","",404)
+    author.request(engine,port,worker,"POST","/logout","",200)
+    author.request(engine,port,worker,"GET","/admin/me","",403)
+    owner.request(engine,port,worker,"GET","/admin/me","",200)
+end
+
+func serve(string filename, int port, bool check)
+    auto data = store.Store(filename)
+    try
+        auto keys = posts.install(data)
+        if not check and keys.length == 2 then
+            println("首次安装，请分别保存这两把密钥")
+            println("admin",keys[0])
+            println("author",keys[1])
+        end
+        auto settings = xs.Settings()
+        settings.port = port
+        auto host = xs.Host(settings)
+        auto worker = xweb.Worker()
+        try
+            routes.register(host.router,worker,data)
+            int bound = host.listen()
+            if check then
+                exercise(host.engine,bound,worker,keys)
+            else
+                println(f"http://127.0.0.1:{bound}/admin   Ctrl+C 退出")
+                worker.run()
+            end
+        finally
+            host.close()
+            worker.close()
+        end
+    finally
+        data.close()
+    end
+end
+
+func main(...) as int
+    if arg.length > 1 and string(arg[1]) == "check" then
+        auto folder = dir.temp(prefix="journal-web-")
+        try
+            serve(path.join(folder,"journal.sqlite"),0,true)
+        finally
+            assert dir.delete(folder)
+        end
+        println("journal HTTP OK")
+    else
+        int port = 8090
+        if arg.length > 1 then port = int.parse(string(arg[1])) end
+        serve("journal.sqlite",port,false)
+    end
+    return 0
+end
