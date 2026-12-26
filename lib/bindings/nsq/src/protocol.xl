@@ -1,0 +1,117 @@
+// Public helpers retained from 1.0. Feature names describe the wire protocol.
+export func cmdName(int cmd) as string
+    array<string> names = ["IDENTIFY", "SUB", "PUB", "MPUB", "DPUB", "RDY", "FIN", "REQ", "CLS", "NOP", "TOUCH", "AUTH"]
+    if cmd < 0 or cmd >= names.length then return "UNKNOWN" end
+    return names[cmd]
+end
+
+export func frameType(int type) as string
+    array<string> names = ["RESPONSE", "ERROR", "MESSAGE"]
+    if type < 0 or type >= names.length then return "UNKNOWN" end
+    return names[type]
+end
+
+export func errorName(int code) as string
+    array<string> names = ["E_INVALID", "E_BAD_TOPIC", "E_BAD_CHANNEL", "E_BAD_MESSAGE", "E_PUB_FAILED",
+        "E_MPUB_FAILED", "E_DPUB_FAILED", "E_FIN_FAILED", "E_REQ_FAILED", "E_TOUCH_FAILED",
+        "E_AUTH_FIRST", "E_AUTH_FAILED", "E_AUTH_DISABLED"]
+    if code < 0 or code >= names.length then return "E_UNKNOWN" end
+    return names[code]
+end
+
+export func magic() as string
+    return "  V2"
+end
+
+export func featureSupported(string feature) as int
+    for name in ["client_id", "hostname", "heartbeat_interval", "output_buffer_size", "output_buffer_timeout",
+        "feature_negotiation", "sample_rate", "deflate", "snappy", "tls_v1", "msg_timeout"]
+        if feature == name then return 1 end
+    end
+    return 0
+end
+
+export func validTopic(string name) as int
+    int n = string.byteLen(name)
+    if n < 1 or n > 64 then return 0 end
+    if string.endsWith(name, "#ephemeral") then n = n - 10 end
+    if n < 1 then return 0 end
+    bytes data = string.bytes(name)
+    for i in range(n)
+        int c = int(data[i])
+        if c >= 48 and c <= 57 then continue end
+        if c >= 65 and c <= 90 then continue end
+        if c >= 97 and c <= 122 then continue end
+        if c != 45 and c != 46 and c != 95 then return 0 end
+    end
+    return 1
+end
+
+export func validChannel(string name) as int
+    return validTopic(name)
+end
+
+export func validMsgId(string id) as int
+    if string.byteLen(id) != 16 then return 0 end
+    for value in string.bytes(id)
+        int c = int(value)
+        if c >= 48 and c <= 57 then continue end
+        if c >= 65 and c <= 70 then continue end
+        if c < 97 or c > 102 then return 0 end
+    end
+    return 1
+end
+
+func requireTopic(string topic)
+    if validTopic(topic) != 1 then throw ValueError "Invalid NSQ topic" end
+end
+
+func requireLimit(int size)
+    if size < 1 or size > 67108864 then throw ValueError "NSQ size limit must be 1 to 67108864" end
+end
+
+func requireDelay(int ms)
+    if ms < 0 or ms > 2147483647 then throw ValueError "Invalid NSQ delay" end
+end
+
+func writeLength(Buffer out, int n)
+    out.appendByte((n >> 24) & 255)
+    out.appendByte((n >> 16) & 255)
+    out.appendByte((n >> 8) & 255)
+    out.appendByte(n & 255)
+end
+
+func readNumber(Buffer data, int start, int length) as int
+    int n = 0
+    for i in range(length)
+        n = n * 256 + data.byteAt(start + i)
+    end
+    return n
+end
+
+func readType(Buffer frame) as int
+    if frame.length < 4 then throw IOError "Truncated NSQ frame type" end
+    int kind = readNumber(frame, 0, 4)
+    frame.remove(0, 4)
+    if kind == 1 then throw IOError "nsqd: " + frame.text(frame.length) end
+    if kind > 2 then throw IOError "Invalid NSQ frame type" end
+    return kind
+end
+
+export class Message
+    int timestampNs
+    int attempts
+    string id
+    bytes body
+
+    create(Buffer data)
+        if data.length < 27 or data.byteAt(0) >= 128 then throw IOError "Invalid NSQ message header" end
+        self.timestampNs = readNumber(data, 0, 8)
+        self.attempts = readNumber(data, 8, 2)
+        data.remove(0, 10)
+        self.id = data.text(16)
+        if validMsgId(self.id) == 0 then throw IOError "Invalid NSQ message ID" end
+        data.remove(0, 16)
+        self.body = data.toBytes()
+    end
+end

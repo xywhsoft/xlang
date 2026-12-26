@@ -1,0 +1,135 @@
+export class Publisher
+    private Session session
+    private int messageLimit
+    private int batchLimit
+
+    create(string host="127.0.0.1", int port=4150, int timeoutMs=5000, int maxMessageBytes=1048576, int maxBatchBytes=5242880)
+        requireLimit(maxMessageBytes)
+        requireLimit(maxBatchBytes)
+        self.messageLimit = maxMessageBytes
+        self.batchLimit = maxBatchBytes
+        int limit = maxBatchBytes
+        if maxMessageBytes > limit then limit = maxMessageBytes end
+        self.session = Session(host, port, timeoutMs, 65536, limit)
+        self.reconnect()
+    end
+
+    func reconnect()
+        self.session.connect()
+    end
+
+    func close()
+        self.session.close()
+    end
+
+    private func checkMessage(bytes data)
+        if data.length < 1 or data.length > self.messageLimit then throw ValueError "Invalid NSQ message size" end
+    end
+
+    func publish(string topic, bytes data, int delayMs=0)
+        requireTopic(topic)
+        self.checkMessage(data)
+        requireDelay(delayMs)
+        string command = "PUB " + topic
+        if delayMs > 0 then command = "DPUB " + topic + " " + string(delayMs) end
+        auto packet = Buffer(command + "\n")
+        writeLength(packet, data.length)
+        packet.append(data)
+        self.session.request(packet)
+    end
+
+    func publishBatch(string topic, array<bytes> messages)
+        requireTopic(topic)
+        if messages.length < 1 then throw ValueError "Empty NSQ batch" end
+        int size = 4
+        for data in messages
+            self.checkMessage(data)
+            size = size + 4 + data.length
+            if size > self.batchLimit then throw ValueError "NSQ batch too large" end
+        end
+        auto packet = Buffer("MPUB " + topic + "\n")
+        writeLength(packet, size)
+        writeLength(packet, messages.length)
+        for data in messages
+            writeLength(packet, data.length)
+            packet.append(data)
+        end
+        self.session.request(packet)
+    end
+end
+
+export class Consumer
+    private Session session
+    private string subscription
+    private int messageLimit
+    private int timeout
+    private bool waiting
+    private Message? current
+    private string deliveryId
+
+    create(string topic, string channel, string host="127.0.0.1", int port=4150, int timeoutMs=5000, int maxMessageBytes=1048576)
+        requireTopic(topic)
+        if validChannel(channel) != 1 then throw ValueError "Invalid NSQ channel" end
+        requireLimit(maxMessageBytes)
+        self.messageLimit = maxMessageBytes
+        self.timeout = timeoutMs
+        self.subscription = "SUB " + topic + " " + channel + "\n"
+        int limit = maxMessageBytes
+        if limit < 65536 then limit = 65536 end
+        self.session = Session(host, port, timeoutMs, limit, 1024)
+        self.reconnect()
+    end
+
+    func reconnect()
+        self.close()
+        self.session.connect(self.subscription)
+    end
+
+    func close()
+        self.current = null
+        self.waiting = false
+        self.session.close()
+    end
+
+    func receive(int timeoutMs=-1) as Message?
+        if self.current != null then throw RuntimeError "Finish or requeue the current NSQ message first" end
+        if timeoutMs == -1 then timeoutMs = self.timeout end
+        auto msg = self.session.receive(timeoutMs, not self.waiting, self.messageLimit)
+        self.waiting = msg == null
+        if msg != null
+            self.current = msg
+            self.deliveryId = msg.id
+        end
+        return msg
+    end
+
+    private func checkDelivery(Message msg)
+        auto current = self.current
+        if current == null then throw RuntimeError "No current NSQ delivery" end
+        if current != msg then throw RuntimeError "Stale NSQ delivery" end
+    end
+
+    func finish(Message msg)
+        self.checkDelivery(msg)
+        self.session.control("FIN " + self.deliveryId + "\n")
+        self.current = null
+    end
+
+    func requeue(Message msg, int delayMs=0)
+        self.checkDelivery(msg)
+        requireDelay(delayMs)
+        self.session.control("REQ " + self.deliveryId + " " + string(delayMs) + "\n")
+        self.current = null
+    end
+
+    func touch(Message msg)
+        self.checkDelivery(msg)
+        self.session.control("TOUCH " + self.deliveryId + "\n")
+    end
+
+    func stop()
+        if self.current != null or self.waiting then throw RuntimeError "Stop requires an idle NSQ consumer" end
+        self.session.request(Buffer("CLS\n"), "CLOSE_WAIT")
+        self.close()
+    end
+end

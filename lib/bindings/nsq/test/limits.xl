@@ -1,0 +1,52 @@
+import nsq
+
+func main(...) as int
+    int port = int(arg[1])
+    string topic = string(arg[2])
+    auto reader = nsq.Consumer(topic, "workers", port=port, maxMessageBytes=4)
+    auto writer = nsq.Publisher(port=port, maxMessageBytes=4, maxBatchBytes=12)
+    try
+        for bad in [b"", b"12345"]
+            try
+                writer.publish(topic, bad)
+                assert false
+            catch ValueError
+            end
+        end
+        try
+            writer.publish("x\nPUB other", b"a")
+            assert false
+        catch ValueError
+        end
+        try
+            writer.publish(topic, b"x", -1)
+            assert false
+        catch ValueError
+        end
+        try
+            writer.publishBatch(topic, [])
+            assert false
+        catch ValueError
+        end
+        try
+            writer.publishBatch(topic, [b"ok", b""])
+            assert false
+        catch ValueError
+        end
+        try
+            writer.publishBatch(topic, [b"12", b"34"])
+            assert false
+        catch ValueError
+        end
+        writer.publishBatch(topic, [b"abcd"])
+        auto msg = reader.receive()
+        if msg == null then throw TimeoutError "Missing valid message" end
+        assert msg.body == b"abcd"
+        reader.finish(msg)
+        reader.stop()
+    finally
+        writer.close()
+        reader.close()
+    end
+    return 0
+end

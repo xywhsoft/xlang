@@ -1,0 +1,83 @@
+import nsq
+
+func main(...) as int
+    int port = int(arg[1])
+    auto reader = nsq.Consumer("wire", "test", port=port)
+    try
+        // The peer holds back the rest of the frame until a second client signals it.
+        assert reader.receive(350) == null
+        auto writer = nsq.Publisher(port=port)
+        try
+            writer.publish("ready", b"continue")
+        finally
+            writer.close()
+        end
+        auto msg = reader.receive()
+        if msg == null then throw TimeoutError "Missing partial delivery" end
+        assert msg.timestampNs == 1700000000123456789
+        assert msg.attempts == 513 and msg.id == "0123456789abcdef"
+        assert msg.body == b"\xff\0test"
+        msg.id = "changed"
+        reader.touch(msg)
+        reader.finish(msg)
+        reader.stop()
+    finally
+        reader.close()
+    end
+
+    // Reconnect explicitly after each protocol failure. Never resend an uncertain publication.
+    auto client = nsq.Publisher(port=port)
+    try
+        for failure in ["error", "short", "type", "partial", "unknown"]
+            bool rejected = false
+            try
+                client.publish("bad", string.bytes(failure))
+            catch IOError
+                rejected = true
+            end
+            assert rejected
+            rejected = false
+            try
+                client.publish("bad", b"unexpected retry")
+            catch RuntimeError
+                rejected = true
+            end
+            assert rejected
+            client.reconnect()
+        end
+        try
+            client.publish("bad", b"oversize")
+            assert false
+        catch RangeError
+        end
+    finally
+        client.close()
+    end
+    auto silent = nsq.Publisher(port=port, timeoutMs=1500)
+    try
+        bool timedOut = false
+        try
+            silent.publish("bad", b"lost ack")
+        catch TimeoutError
+            timedOut = true
+        end
+        assert timedOut
+    finally
+        silent.close()
+    end
+    for invalid in ["badid", "truncated", "large"]
+        auto consumer = nsq.Consumer(invalid, "test", port=port, maxMessageBytes=6)
+        try
+            bool refused = false
+            try
+                consumer.receive()
+            catch IOError
+                refused = true
+            end
+            assert refused
+        finally
+            consumer.close()
+        end
+    end
+    return 0
+end

@@ -1,0 +1,100 @@
+import nsq
+
+func take(nsq.Consumer reader, bytes expected) as nsq.Message
+    auto msg = reader.receive(15000)
+    if msg == null then throw TimeoutError "Expected an NSQ delivery" end
+    assert msg.body == expected and msg.timestampNs > 0
+    assert nsq.validMsgId(msg.id) == 1
+    return msg
+end
+
+func main(...) as int
+    int port = int(arg[1])
+    string topic = string(arg[2])
+    auto reader = nsq.Consumer(topic, "workers", port=port)
+    auto writer = nsq.Publisher("localhost", port)
+    try
+        assert reader.receive(40) == null
+        assert reader.receive(40) == null
+        try
+            reader.stop()
+            assert false
+        catch RuntimeError
+        end
+        writer.publish(topic, b"a\0\xff")
+        auto first = take(reader, b"a\0\xff")
+        assert first.attempts == 1
+        reader.touch(first)
+        try
+            reader.receive(10)
+            assert false
+        catch RuntimeError
+        end
+        try
+            reader.requeue(first, -1)
+            assert false
+        catch ValueError
+        end
+        reader.requeue(first, 50)
+        auto retry = take(reader, b"a\0\xff")
+        assert retry.id == first.id and retry.attempts == 2
+        try
+            reader.finish(first)
+            assert false
+        catch RuntimeError
+        end
+        reader.finish(retry)
+        try
+            reader.finish(retry)
+            assert false
+        catch RuntimeError
+        end
+
+        string text = "x\0"
+        for i in range(19)
+            text = text + text
+        end
+        bytes block = string.bytes(text)
+        assert block.length == 1048576
+        array<bytes> batch = [string.bytes("消息"), block, b"\xff\xfe\0"]
+        writer.publishBatch(topic, batch)
+        for data in batch
+            auto delivery = take(reader, data)
+            assert delivery.attempts == 1
+            reader.finish(delivery)
+        end
+        assert first.body == b"a\0\xff"
+
+        writer.close()
+        writer.close()
+        try
+            writer.publish(topic, b"closed")
+            assert false
+        catch RuntimeError
+        end
+        writer.reconnect()
+        auto start = time.monotonic()
+        writer.publish(topic, b"delayed", 300)
+        auto later = take(reader, b"delayed")
+        assert time.monotonic() >= start + uint64(250)
+        reader.finish(later)
+
+        // Unfinished deliveries belong to the old connection. nsqd must redeliver.
+        writer.publish(topic, b"unfinished")
+        auto old = take(reader, b"unfinished")
+        reader.reconnect()
+        auto fresh = take(reader, b"unfinished")
+        assert fresh.id == old.id and fresh.attempts == 2
+        try
+            reader.finish(old)
+            assert false
+        catch RuntimeError
+        end
+        reader.finish(fresh)
+        reader.stop()
+    finally
+        writer.close()
+        reader.close()
+    end
+    return 0
+end

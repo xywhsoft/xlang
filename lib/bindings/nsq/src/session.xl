@@ -1,0 +1,159 @@
+func deadline(int timeoutMs) as uint64
+    if timeoutMs < 1 or timeoutMs > 2147483647 then throw ValueError "Invalid NSQ timeout" end
+    return time.monotonic() + uint64(timeoutMs)
+end
+
+func leftMillis(uint64 until) as int
+    uint64 now = time.monotonic()
+    if now >= until then return 0 end
+    return int(until - now)
+end
+
+// One serialized NSQ session. Uncertain writes or bad frames require an explicit reconnect.
+class Session
+    private string host
+    private int port
+    private int timeout
+    private int writeLimit
+    private NetEngine? engine
+    private TcpStream? stream
+    private NetLengthFramer frames
+
+    create(string host, int port, int timeoutMs, int maxRead, int maxWrite)
+        if host == "" or port < 1 or port > 65535 then throw ValueError "Invalid nsqd endpoint" end
+        deadline(timeoutMs)
+        self.host = host
+        self.port = port
+        self.timeout = timeoutMs
+        self.writeLimit = maxWrite + 256
+        self.frames = NetLengthFramer(0, 4, 0, 4, maxRead + 34)
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        auto stream = self.stream
+        self.stream = null
+        if stream != null then stream.close() end
+        auto engine = self.engine
+        self.engine = null
+        if engine != null
+            engine.close()
+            engine.wait(5000)
+        end
+        self.frames.clear()
+    end
+
+    private func checked() as TcpStream
+        auto stream = self.stream
+        if stream == null then throw RuntimeError "NSQ session is closed" end
+        return stream
+    end
+
+    func connect(string subscription="")
+        self.close()
+        bool ok = false
+        try
+            auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+            self.engine = engine
+            engine.start()
+            auto resolver = NetResolver(NetResolverOptions().withWorkers(1))
+            try
+                auto options = TcpStreamOptions().withWriteWatermarks(65536, 32768, uint64(self.writeLimit + 65536))
+                auto dial = TcpDialOptions().withStreamOptions(options).withTimeoutMillis(self.timeout)
+                self.stream = tcp.dial(engine, resolver, self.host, self.port, dial)
+            finally
+                resolver.close()
+                resolver.wait(5000)
+            end
+            auto request = Buffer(magic() + "IDENTIFY\n")
+            string metadata = "{\"client_id\":\"xlang\",\"hostname\":\"xlang\",\"feature_negotiation\":false"
+            if subscription == "" then metadata = metadata + ",\"heartbeat_interval\":-1" end
+            metadata = metadata + "}"
+            writeLength(request, string.byteLen(metadata))
+            request.append(metadata)
+            self.request(request)
+            if subscription != "" then self.request(Buffer(subscription)) end
+            ok = true
+        finally
+            if not ok then self.close() end
+        end
+    end
+
+    private func write(Buffer packet, uint64 until)
+        auto stream = self.checked()
+        if stream.send(packet) != NetStatus.ok then throw IOError "Cannot send NSQ command" end
+        if stream.wait(TcpWait.drain, leftMillis(until)) != NetStatus.ok then throw IOError "Cannot drain NSQ command" end
+    end
+
+    func control(string command)
+        bool ok = false
+        try
+            self.write(Buffer(command), deadline(self.timeout))
+            ok = true
+        finally
+            if not ok then self.close() end
+        end
+    end
+
+    // Keep partial frames across a normal receive timeout and bound heartbeat handling.
+    private func nextFrame(int expected, uint64 until) as Buffer?
+        auto stream = self.checked()
+        auto data = Buffer()
+        while true
+            while not self.frames.nextInto(data)
+                int ms = leftMillis(until)
+                if ms == 0 then return null end
+                try
+                    if stream.recvInto(self.frames, 65536, ms) == 0 then throw IOError "nsqd closed the connection" end
+                catch TimeoutError
+                    return null
+                end
+            end
+            int kind = readType(data)
+            if kind == 0 and data.length == 11 and data.text(11) == "_heartbeat_"
+                self.write(Buffer("NOP\n"), until)
+                data.clear()
+                if leftMillis(until) == 0 then return null end
+                continue
+            end
+            if kind != expected then throw IOError "Unexpected NSQ frame type" end
+            return data
+        end
+    end
+
+    func request(Buffer packet, string expected="OK")
+        bool ok = false
+        try
+            uint64 until = deadline(self.timeout)
+            self.write(packet, until)
+            auto reply = self.nextFrame(0, until)
+            if reply == null then throw TimeoutError "Timed out waiting for nsqd" end
+            if reply.text(reply.length) != expected then throw IOError "Unexpected nsqd response" end
+            ok = true
+        finally
+            if not ok then self.close() end
+        end
+    end
+
+    func receive(int timeoutMs, bool ready, int maxBytes) as Message?
+        uint64 until = deadline(timeoutMs)
+        bool ok = false
+        try
+            if ready then self.write(Buffer("RDY 1\n"), until) end
+            auto packet = self.nextFrame(2, until)
+            if packet == null
+                ok = true
+                return null
+            end
+            if packet.length > maxBytes + 26 then throw IOError "NSQ message too large" end
+            auto msg = Message(packet)
+            ok = true
+            return msg
+        finally
+            if not ok then self.close() end
+        end
+    end
+end

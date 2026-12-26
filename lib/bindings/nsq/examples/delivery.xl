@@ -1,0 +1,25 @@
+import nsq
+
+func main(...) as int
+    if arg.length != 3 then throw ValueError "Expected nsqd TCP port and a fresh test topic" end
+    int port = int(arg[1])
+    string topic = string(arg[2])
+    auto reader = nsq.Consumer(topic, "example", port=port)
+    try
+        auto writer = nsq.Publisher(port=port)
+        try
+            writer.publish(topic, b"hello\0nsq")
+            auto msg = reader.receive()
+            if msg == null then throw TimeoutError "Missing NSQ delivery" end
+            assert msg.body == b"hello\0nsq"
+            reader.finish(msg)
+            reader.stop()
+            println("NSQ delivery OK")
+        finally
+            writer.close()
+        end
+    finally
+        reader.close()
+    end
+    return 0
+end

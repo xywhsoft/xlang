@@ -1,0 +1,44 @@
+import nsq
+
+assert nsq.validTopic("#ephemeral") == 0
+assert nsq.validTopic("foo#ephemeral") == 1
+assert nsq.validTopic("foo#bar") == 0
+assert nsq.validChannel("foo#ephemeral#ephemeral") == 0
+assert nsq.validChannel("x\0y") == 0
+assert nsq.validMsgId("ABCDEF0123456789") == 1
+assert nsq.cmdName(-1) == "UNKNOWN" and nsq.frameType(3) == "UNKNOWN"
+assert nsq.errorName(12) == "E_AUTH_DISABLED" and nsq.errorName(13) == "E_UNKNOWN"
+string name = "a"
+for i in range(6)
+    name = name + name
+end
+assert nsq.validTopic(name) == 1 and nsq.validTopic(name + "b") == 0
+for bad in ["", "x y", "A\nPUB x", "a\0z", "#", "测试", name + "z"]
+    try
+        nsq.Consumer(bad, "ch")
+        assert false
+    catch ValueError
+    end
+    try
+        nsq.Consumer("topic", bad)
+        assert false
+    catch ValueError
+    end
+end
+for port in [0, -1, 65536, 4294967297]
+    try
+        nsq.Publisher(port=port)
+        assert false
+    catch ValueError
+    end
+end
+try
+    nsq.Publisher(timeoutMs=0)
+    assert false
+catch ValueError
+end
+try
+    nsq.Consumer("a", "b", maxMessageBytes=67108865)
+    assert false
+catch ValueError
+end
