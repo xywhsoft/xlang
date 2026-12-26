@@ -1,0 +1,112 @@
+{
+  "scope": "XWORK 4 tool result preview, skill identity, and MCP selection. Windows preview only.",
+  "prior": "96884d77d",
+  "xrt": "e35787083e5ad680f51825d7d644bc6916dc5d5a",
+  "sourceSha256": {
+    "dev/extlibs/xrt-integration/xwork4-20261226/selection.patch": "c2f11feed35c778d58e97f0ff140a41fcdca26ab68034c9fc05b09430b637468",
+    "dev/extlibs/xrt-integration/xwork4-20261226/prepare.py": "f5d8517d49678adb26224c59929c682ded5720b709357506c0128ef0ff840f73",
+    "dev/extlibs/xrt-integration/xwork4-20261226/README.md": "1e8ec4db3d356133a8b58b850bdee0d01b0f4ce898d4b13800e9e8dd1e0e16d7"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "selection481/mcp2/stdio/source/jit.log": "89bf7c41084eb94bd2ee31a0df5e6ac3648ef642028121d48c1da6be58cda9b8",
+    "selection481/mcp2/stdio/source/standalone.log": "89bf7c41084eb94bd2ee31a0df5e6ac3648ef642028121d48c1da6be58cda9b8",
+    "selection481/network1/stdio/static/jit.log": "89bf7c41084eb94bd2ee31a0df5e6ac3648ef642028121d48c1da6be58cda9b8",
+    "selection481/network1/stdio/static/standalone.log": "89bf7c41084eb94bd2ee31a0df5e6ac3648ef642028121d48c1da6be58cda9b8",
+    "selection481/network1/stdio/dynamic/jit.log": "89bf7c41084eb94bd2ee31a0df5e6ac3648ef642028121d48c1da6be58cda9b8",
+    "selection481/network1/stdio/dynamic/standalone.log": "89bf7c41084eb94bd2ee31a0df5e6ac3648ef642028121d48c1da6be58cda9b8",
+    "selection481/source1/report.json": "db5eef7ec867f6956fa8daf832e7f55c2a126200ef93c1be3a8ceb7f439cf6e6",
+    "selection481/native1/report.json": "42b2c6c6f3cae3168a8ecff8183332c64b913aa2ad0e19d22f0b17cffde9772b",
+    "selection481/network1/stdio/report.json": "6477ff26cb1010da02f13c2605e75dfd85b220859a2ac4621e678cdc6f204657",
+    "selection481/mcp2/stdio/report.json": "b72dd8eebc46c653ec1224ba3a72ed055844ae5b2330ba126789e8031483a44c",
+    "tool482/check1/report.json": "1b95ee4c6e53dacfb4e4cd97b216aa082278d48af1cd7403eae16ae6192f3219",
+    "tool482/fresh.log": "d5e66ced0b8d56fca37a17c1a6b219099ba6422ae0cb4dfc1c11e0926495d0b6",
+    "selection481/build6/xwork/audit/report.json": "ba6f37bb93eb493eda482d70cbcfdc2891265c369cae3b903d5a8fdb47f4a349",
+    "selection481/rebuild.py": "3833e7e56009fe9cd7c2d68198114dcc5a13e840780030ef30c59e112aca510a",
+    "selection481/build5/xhttp/build.json": "9eec200e9e9768ec31f1f99bff83972323479a6a0b59d0f18eca9a43efd1393d",
+    "selection481/build5/xhttp-policy/build.json": "bd278da6b93f2a4ee2a6f949ac718397505f1b31c667010b673b36114d373b7a",
+    "selection481/build5/xhttp-client/build.json": "fa1f5df6a235d0f87bf012acb61582e2d05759ccd0c5e9e6910911e39ad77526",
+    "selection481/build6/xllm/build.json": "ea3e63ea062d50bb38c21e426c678a1ff802b6a15e1229369393815fcbf2e0ea",
+    "selection481/build6/xllm-session/build.json": "c842471fa1849f8a3552044dbcdb813787dba3683091281645622f173633791b",
+    "selection481/build6/xwork/build.json": "d811eb92e1c282fdb9d85d57f99e0bfa6eaedd6b5b71dc1eb9a0a9f9d81356ca"
+  },
+  "mapped": 206,
+  "publicFunctions": 217,
+  "remaining": [
+    "xworkSkillCatalogCreate",
+    "xworkSkillCatalogDestroy",
+    "xworkSkillDestroy",
+    "xworkSkillExpand",
+    "xworkSkillHeaderBytes",
+    "xworkSkillInfo",
+    "xworkSkillInvoke",
+    "xworkSkillParse",
+    "xworkSkillRead",
+    "xworkSkillResourcePathValid",
+    "xworkSkillSearch"
+  ],
+  "windows": {
+    "registeredExamples": 85,
+    "registeredTests": 88,
+    "sourceAndNativeCases": [
+      "mcp_selection",
+      "mcp_selection_record",
+      "tool_preview",
+      "preview_limits",
+      "skill_reuse",
+      "skill_identity"
+    ],
+    "sourceJit": 6,
+    "sourceStandalone": 6,
+    "nativeJit": 20,
+    "nativeStandalone": 19,
+    "extraNativeCase": "native_binding_contract",
+    "restoredSourceChecks": [
+      "skill_identity",
+      "mcp_selection",
+      "preview_limits"
+    ],
+    "installedDependencies": [
+      "xhttp",
+      "xhttp-policy",
+      "xhttp-client",
+      "xllm",
+      "xllm-session",
+      "xwork"
+    ],
+    "hostTemplatesChecked": true,
+    "protocol": {
+      "stdioModes": [
+        "source",
+        "static",
+        "dynamic"
+      ],
+      "runs": 6,
+      "methods": [
+        "initialize",
+        "notifications/initialized",
+        "tools/list",
+        "tools/list",
+        "tools/call",
+        "tools/call",
+        "tools/call",
+        "initialize",
+        "notifications/initialized",
+        "tools/list",
+        "tools/list",
+        "tools/list",
+        "tools/list",
+        "tools/list",
+        "tools/list",
+        "tools/list",
+        "resources/list"
+      ],
+      "traceSha256": "89bf7c41084eb94bd2ee31a0df5e6ac3648ef642028121d48c1da6be58cda9b8"
+    }
+  },
+  "limits": [
+    "Not a release. Linux, lifecycle stress, allocation and timing comparisons remain.",
+    "The first local native attempt used older peer headers with different line endings. All six providers were rebuilt from one source tree using XHTTP source adapters.",
+    "The isolated restore now includes the native staging templates and Windows stack probe from the pinned xlang revision."
+  ]
+}

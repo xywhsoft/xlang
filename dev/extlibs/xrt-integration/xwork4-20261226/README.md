@@ -12,7 +12,9 @@ python -B "$preview/prepare.py" --xrt D:/git/xrt --out $root
 python -B "$preview/check.py" --root $root --xl $xl --out "$root-check" --case executor_tools --case finish_once --case resume_preflight --case resume_group --case finish_interrupted --case toolcb_image --case exchange_thread
 ```
 
-[prepare.py](prepare.py) 先还原[模型与会话预览](../xllm4-20261226)，再应用 [XWORK 变更](package.patch)。脚本从本地 Git 提交读取上游实现，并核对六个包的实现头、声明头和补丁摘要。Windows 和 Linux 使用各自平台的 xl。若已在隔离 SDK 中按相同版本构建并安装六个包，给 check.py 加上 `--native` 并使用该 SDK 的 xl 即可检验静态和动态链接。省略 `--case` 可运行已登记的 82 个范例、85 个顶层测试和两个原生对照。收录范围与已通过范围分别见脚本和验收记录。
+[prepare.py](prepare.py) 先还原[模型与会话预览](../xllm4-20261226)，再应用 [XWORK 变更](package.patch)。脚本从本地 Git 提交读取上游实现，并核对六个包的实现头、声明头和补丁摘要。Windows 和 Linux 使用各自平台的 xl。若已在隔离 SDK 中按相同版本构建并安装六个包，给 check.py 加上 `--native` 并使用该 SDK 的 xl 即可检验静态和动态链接。省略 `--case` 可运行已登记的 85 个范例、88 个顶层测试和两个原生对照。收录范围与已通过范围分别见脚本和验收记录。
+
+还原目录也包含原生包构建工具依赖的 `tools/xrt_hosted` 模板和 Windows 栈探测源码 `win_stack_probe.S`。请使用同一还原目录依次构建 XHTTP、XHTTP-Policy、XHTTP-Client、XLLM、XLLM-Session 和 XWORK。依赖头文件按原始字节核对，旧 SDK 中仅换行不同的文件也会导致校验失败。
 
 MCP 的进程管道和 HTTP 回环测试会启动配套的本地服务，并逐项检查协议记录。
 
@@ -31,6 +33,12 @@ python -B "$root/tools/check_xwork_mcp.py" --source --http --xl $xl --out "$root
 
 `executor_session.xl` 展示如何把工具定义复制给一个空请求，在本机临时目录执行读取，再取出结果。执行器交付了结果时 `execute` 返回真。工具操作是否成功由 `success` 给出。`executor_tools.xl` 还会验证文件不存在时保留诊断，后续读取能够正常完成。
 
+## 重新发现工具与复用技能
+
+[工具选择和结果写入](selection.patch) 增加了三个独立范例。先运行 `mcp_selection.xl` 了解如何保存工具身份，再查看 `test/mcp/stdio.xl` 如何重新发现并核对工具。恢复一项选择不会执行工具。工具的身份或授权发生变化时，请重新检查用户选择。
+
+`tool_preview.xl` 为超长结果提供摘要。`skill_reuse.xl` 演示如何给技能正文做标记。同一会话中，参数与正文均相同时可以复用已提交的内容。工具回调每次仍会运行。
+
 ## 边界
 
-本预览覆盖 217 个公共函数中的 201 个。技能目录、MCP 选择和部分工具结果写入仍在接入。运行阶段、模型路由和事件回调的测试见 [contracts.patch](contracts.patch)。旧性能基线仍需迁移。正式包切换需继续验证跨平台执行、生命周期与手写 C 对照。
+本预览覆盖 217 个公共函数中的 206 个。技能文档与目录还有 11 个入口在接入。运行阶段、模型路由和事件回调的测试见 [contracts.patch](contracts.patch)。旧性能基线仍需迁移。正式包切换需继续验证跨平台执行、生命周期与手写 C 对照。

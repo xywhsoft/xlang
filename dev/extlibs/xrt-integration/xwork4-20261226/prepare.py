@@ -26,10 +26,20 @@ def git(root, *args, data=None):
                           stdout=subprocess.PIPE, check=True).stdout
 
 
+PATCHES = (
+    ("package.patch", "94d058d28f082e341ccaebcb7878272be6ba74902b620ea2d7788dd24e638ea2"),
+    ("contracts.patch", "f24cd164c7fc09525aed15b2e80dcdc47821bee30486081004242dcd3436b164"),
+    ("selection.patch", "c2f11feed35c778d58e97f0ff140a41fcdca26ab68034c9fc05b09430b637468"),
+)
+
+
 def prepare(repository, xrt, out):
-    patch = (HERE / "package.patch").read_text(encoding="utf-8").encode()
-    if hashlib.sha256(patch).hexdigest() != "94d058d28f082e341ccaebcb7878272be6ba74902b620ea2d7788dd24e638ea2":
-        raise ValueError("unexpected XWORK patch")
+    patches = []
+    for name, digest in PATCHES:
+        data = (HERE / name).read_text(encoding="utf-8").encode()
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise ValueError("unexpected XWORK patch " + name)
+        patches.append(data)
     parent = repository / INTEGRATION / "xllm4-20261226/prepare.py"
     subprocess.run([sys.executable, "-B", parent, "--repository", repository,
                     "--xrt", xrt, "--out", out], check=True)
@@ -39,16 +49,15 @@ def prepare(repository, xrt, out):
         file = out / item
         file.write_bytes(file.read_bytes().replace(b"\r\n", b"\n"))
     paths = ["lib/bindings/" + name for name in DEPENDENCIES]
+    # Native staging also needs these non-Python inputs. The Windows stack
+    # probe is compiled only when the target object references ___chkstk_ms.
+    paths.extend(("tools/xrt_hosted", "lib/bindings/xmqtt/hosted/win_stack_probe.S"))
     snapshot = git(repository, "-c", "core.autocrlf=false", "archive", "--format=zip", XLANG, "--", *paths)
     with ZipFile(BytesIO(snapshot)) as archive:
         archive.extractall(out)
-    git(out, "-c", "core.autocrlf=false", "apply", "--check", "--whitespace=error", "-", data=patch)
-    git(out, "-c", "core.autocrlf=false", "apply", "--whitespace=error", "-", data=patch)
-    contracts = (HERE / "contracts.patch").read_text(encoding="utf-8").encode()
-    if hashlib.sha256(contracts).hexdigest() != "f24cd164c7fc09525aed15b2e80dcdc47821bee30486081004242dcd3436b164":
-        raise ValueError("unexpected XWORK regression patch")
-    git(out, "-c", "core.autocrlf=false", "apply", "--check", "--whitespace=error", "-", data=contracts)
-    git(out, "-c", "core.autocrlf=false", "apply", "--whitespace=error", "-", data=contracts)
+    for patch in patches:
+        git(out, "-c", "core.autocrlf=false", "apply", "--check", "--whitespace=error", "-", data=patch)
+        git(out, "-c", "core.autocrlf=false", "apply", "--whitespace=error", "-", data=patch)
     manifest = json.loads((out / INTEGRATION / "upstream.json").read_bytes())
     if manifest["revision"] != XRT or len(manifest["products"]) != 25:
         raise ValueError("unexpected XRT revision or product count")

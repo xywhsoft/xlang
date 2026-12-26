@@ -1,0 +1,654 @@
+diff --git a/tools/check_xwork_mcp.py b/tools/check_xwork_mcp.py
+--- a/tools/check_xwork_mcp.py
++++ b/tools/check_xwork_mcp.py
+@@ -23,7 +23,11 @@
+ METHODS = [
+     "initialize", "notifications/initialized", "tools/list", "tools/list",
+     "tools/call", "tools/call", "tools/call",
+-    "initialize", "notifications/initialized", "tools/list", "resources/list",
++    "initialize", "notifications/initialized", "tools/list",
++    # Each restore that gets past the local checks rediscovers the definition.
++    # Schema budget, effects, definition, wire name, restore, idempotent restore.
++    *(["tools/list"] * 6),
++    "resources/list",
+ ]
+
+
+diff --git a/lib/bindings/xwork/examples/mcp_selection.xl b/lib/bindings/xwork/examples/mcp_selection.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xwork/examples/mcp_selection.xl
+@@ -0,0 +1,14 @@
++import "xwork" as work
++
++// 从本地记录取回四个字段。这里用演示数据，不启动服务。
++func main(...) as int
++    auto row = work.McpSelection.open()
++    string digest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
++    assert row.set("library", "count", "library_count", digest)
++    auto server = row.server
++    auto remote = row.remote
++    auto size = row.definition.length
++    row.close()
++    println(server, remote, size)
++    return 0
++end
+diff --git a/lib/bindings/xwork/examples/skill_reuse.xl b/lib/bindings/xwork/examples/skill_reuse.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xwork/examples/skill_reuse.xl
+@@ -0,0 +1,51 @@
++import "xwork" as work
++import "xllm" as llm
++import "xllm-session" as sessions
++from "./run_offline.xl" import openLocalModel
++
++// 示例里的说明来自内存中已获准读取的文档。每次请求都执行回调。
++func guide(work.ToolInvocation request, work.ToolResultWriter writer) as c_int
++    string instructions = "书目核对说明 v1。以馆藏编号为准，同名图书保留各自的借阅记录。"
++    instructions += " 先按书架逐项核对，再统计总数，记录缺号、重号和归还区中尚未上架的图书。"
++    assert writer.writeText(instructions)
++    assert writer.setSuccess(true)
++    assert writer.markSkill("inventory", request.argumentsJson)
++    return work.XWORK_RESULT_OK
++end
++
++func main(...) as int
++    auto issue = work.WorkError.open()
++    auto model = llm.ModelError.open()
++    auto client = openLocalModel(model)
++    auto session = sessions.Session.open(model)
++    if session == null then throw RuntimeError model.message end
++    model.close()
++    auto config = work.AgentConfig.open()
++    config.registerBuiltinTools = false
++    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
++    auto agent = work.Agent.open(config, session, issue, ".", modelClient=client)
++    if agent == null then throw RuntimeError issue.message end
++    client.close()
++    config.close()
++    auto handler = work.ToolHandler.open(guide)
++    handler.effects = work.XWORK_TOOL_EFFECT_READ_ONLY
++    assert agent.registerTool(handler, issue, "read_guide", "查看书目核对说明", "{}")
++    auto result = work.RunResult.open()
++    for i in range(2)
++        auto turn = session.beginTurn()
++        assert session.addText(turn, llm.XLLM_ROLE_USER, "核对图书")
++        auto call = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
++        assert call.addToolCall("call-" + string(i), "read_guide", "{}")
++        assert session.addMessage(turn, call)
++        call.close()
++        if agent.resume(result, issue) != work.XWORK_RESULT_OK then throw RuntimeError issue.message end
++        auto text = session.entryContentAt(c_size(i * 4 + 2)) ?? ""
++        println(string.contains(text, "书目核对说明"), string.contains(text, "already_loaded"))
++    end
++    result.close()
++    agent.close()
++    handler.close()
++    session.close()
++    issue.close()
++    return 0
++end
+diff --git a/lib/bindings/xwork/examples/tool_preview.xl b/lib/bindings/xwork/examples/tool_preview.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xwork/examples/tool_preview.xl
+@@ -0,0 +1,45 @@
++import "xwork" as work
++import "xllm" as llm
++import "xllm-session" as sessions
++
++// 预览由工具提供。完整统计超过内联上限时，用户仍能先看到结论。
++func summary(work.ToolInvocation request, work.ToolResultWriter writer) as c_int
++    assert writer.setPreview("缺少 2 个编号")
++    for i in range(96)
++        assert writer.writeText("shelf row " + string(i) + "\n")
++    end
++    assert writer.setSuccess(true)
++    return work.XWORK_RESULT_OK
++end
++
++func main(...) as int
++    auto issue = work.WorkError.open()
++    auto model = llm.ModelError.open()
++    auto session = sessions.Session.open(model)
++    if session == null then throw RuntimeError model.message end
++    model.close()
++    auto config = work.AgentConfig.open()
++    config.registerBuiltinTools = false
++    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
++    config.allowArtifactWrites = false
++    auto limits = work.ResultLimits()
++    limits.MaxBytes = c_size(512)
++    config.setResultLimits(limits)
++    auto agent = work.Agent.open(config, session, issue, ".")
++    if agent == null then throw RuntimeError issue.message end
++    config.close()
++    auto handler = work.ToolHandler.open(summary)
++    handler.effects = work.XWORK_TOOL_EFFECT_READ_ONLY
++    assert agent.registerTool(handler, issue, "check_shelf", "检查书架", "{}")
++    auto executor = work.Executor.bind(agent, issue)
++    if executor == null then throw RuntimeError issue.message end
++    assert executor.execute("check", "check_shelf", "{}", uint64(1), issue)
++    auto text = executor.content ?? ""
++    println(executor.success, string.contains(text, "缺少 2 个编号"), string.contains(text, "shelf row 95"))
++    executor.unbind()
++    agent.close()
++    handler.close()
++    session.close()
++    issue.close()
++    return 0
++end
+diff --git a/lib/bindings/xwork/include/xlang_xwork_catalog.h b/lib/bindings/xwork/include/xlang_xwork_catalog.h
+--- a/lib/bindings/xwork/include/xlang_xwork_catalog.h
++++ b/lib/bindings/xwork/include/xlang_xwork_catalog.h
+@@ -175,6 +175,52 @@
+     return xworkAgentRegisterMcpDiscoveryTools(agent->native, issue);
+ }
+
++extern const XL6_ForeignViewDescriptorV1 xl6WorkMcpSelectionPolicy;
++
++static inline void xl6WorkInitMcpSelection(xwork_mcp_selection* row)
++{
++    memset(row, 0, sizeof(*row));
++}
++
++static inline void xl6WorkDropMcpSelection(xwork_mcp_selection* row) { (void)row; }
++
++static inline const char* xl6WorkSelectionServer(const xwork_mcp_selection* row) { return row->Server; }
++static inline const char* xl6WorkSelectionRemote(const xwork_mcp_selection* row) { return row->Remote; }
++static inline const char* xl6WorkSelectionWire(const xwork_mcp_selection* row) { return row->Wire; }
++static inline const char* xl6WorkSelectionDefinition(const xwork_mcp_selection* row) { return row->Definition; }
++
++/* A failed import clears the previous selection, just like a failed lookup. */
++static inline bool xl6WorkSetMcpSelection(xwork_mcp_selection* row, const char* server, const char* remote,
++                                          const char* wire, const char* definition)
++{
++    xl6WorkInitMcpSelection(row);
++    if (!server || !remote || !wire || !definition) return false;
++    size_t ns = strlen(server), nr = strlen(remote), nw = strlen(wire);
++    if (!ns || ns >= sizeof(row->Server) || !nr || nr >= sizeof(row->Remote) ||
++        !nw || nw >= sizeof(row->Wire) || strlen(definition) != sizeof(row->Definition) - 1 ||
++        strspn(definition, "0123456789abcdef") != sizeof(row->Definition) - 1) return false;
++    memcpy(row->Server, server, ns);
++    memcpy(row->Remote, remote, nr);
++    memcpy(row->Wire, wire, nw);
++    memcpy(row->Definition, definition, sizeof(row->Definition));
++    return true;
++}
++
++static inline bool xl6WorkAgentMcpSelection(XL6WorkAgent* agent, const char* wire, xwork_mcp_selection* row)
++{
++    return xworkAgentMcpSelection(agent->native, wire, row);
++}
++
++static inline bool xl6WorkAgentFindMcpSelection(XL6WorkAgent* agent, const char* server,
++                                                const char* remote, xwork_mcp_selection* row)
++{
++    return xworkAgentFindMcpSelection(agent->native, server, remote, row);
++}
++
++#define xl6WorkRestoreMcpDefault xl6WorkRestoreMcp
++bool xl6WorkRestoreMcp(XL6WorkAgent* agent, const xwork_mcp_selection* row, xwork_tool_effects allowed,
++                       size_t limit, uint64_t deadline, xvalue* token, xwork_error* issue);
++
+ static inline bool xl6WorkAgentLoadMcpTool(XL6WorkAgent* agent, const char* server, const char* name, xwork_error* issue)
+ {
+     return xworkAgentLoadMcpTool(agent->native, server, name, issue);
+diff --git a/lib/bindings/xwork/include/xlang_xwork_tools.h b/lib/bindings/xwork/include/xlang_xwork_tools.h
+--- a/lib/bindings/xwork/include/xlang_xwork_tools.h
++++ b/lib/bindings/xwork/include/xlang_xwork_tools.h
+@@ -50,6 +50,16 @@
+ static inline bool xl6WorkResultText(XL6WorkResultWriter* out, const char* text)
+ {
+     return xworkToolResultWriterWriteText(out->writer, text);
++}
++
++static inline bool xl6WorkResultPreview(XL6WorkResultWriter* out, const char* text)
++{
++    return xworkToolResultWriterSetPreview(out->writer, text);
++}
++
++static inline bool xl6WorkResultSkill(XL6WorkResultWriter* out, const char* name, const char* arguments)
++{
++    return xworkToolResultWriterMarkSkill(out->writer, name, arguments);
+ }
+
+ static inline bool xl6WorkResultImage(XL6WorkResultWriter* out, const uint8_t* data, size_t size, const char* mime)
+diff --git a/lib/bindings/xwork/native/data.c b/lib/bindings/xwork/native/data.c
+--- a/lib/bindings/xwork/native/data.c
++++ b/lib/bindings/xwork/native/data.c
+@@ -959,6 +959,29 @@
+     .family = "xwork.mcp-servers", .watchAlignment = 1, .callAlignment = 1,
+     .Destroy = destroyMcpServers, .DestroyUnadopted = destroyMcpServers
+ };
++
++const XL6_ForeignViewDescriptorV1 xl6WorkMcpSelectionPolicy = {
++    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
++    .family = "xwork.mcp-selection", .watchAlignment = 1, .callAlignment = 1,
++    .Destroy = freeRecord, .DestroyUnadopted = freeRecord
++};
++
++bool xl6WorkRestoreMcp(XL6WorkAgent* agent, const xwork_mcp_selection* row, xwork_tool_effects allowed,
++                       size_t limit, uint64_t deadline, xvalue* token, xwork_error* issue)
++{
++    XL6_NativeHandleAccessV1 access = {0};
++    if (token) {
++        xvalue* handle = xrtValueObjectGet(token, XRT_STR_LITERAL("handle"));
++        if (!xl6NativeHandleAccessBeginV1(handle, xl6CancellationTokenHandlePolicyV1Get(),
++                XL6_NATIVE_HANDLE_ACCESS_CALL_V1, &access)) return false;
++    }
++    /* Rediscovery can invoke the authorization provider. Keep the original
++     * selection stable if that callback reuses the caller's row. */
++    const xwork_mcp_selection expected = *row;
++    bool ok = xworkAgentRestoreMcpTool(agent->native, &expected, allowed, limit, access.raw, deadline, issue);
++    if (token && !xl6NativeHandleAccessEndV1(&access)) return false;
++    return ok;
++}
+
+ static bool destroyMcpServerInfo(void* raw)
+ {
+diff --git a/lib/bindings/xwork/README.md b/lib/bindings/xwork/README.md
+--- a/lib/bindings/xwork/README.md
++++ b/lib/bindings/xwork/README.md
+@@ -159,6 +159,11 @@
+ 80. [优先预览错误输出](examples/preview_streams.xl) 将预算设为 8 字节，用 `preview(true)` 优先预览标准错误，输出 `pr failur`。改用 `preview(false)` 观察两路长度。`disableAutoSave` 禁止自动转存，超出预算可能丢失内容。通过 `foldWarnings` 控制警告折叠，`storeBytes` 和 `maxAgeSeconds` 分别设置存储配额和保留时长。
+ 81. [限制进程输出](examples/process_limits.xl) 用 `setResultLimits` 和 `setProcessLimits` 向智能体和定义配置传入独立副本。输出 `512 4096 65536`。预览、每批、捕获和存储上限以字节为单位，零采用库默认值。
+ 82. [结束中断的对话](examples/finish_interrupted.xl) 记录会话末尾的序号，调用 `finishInterrupted`，输出 `true 0`。未完成的工具调用会标为结果不确定，随后追加一条合成回复。不调用模型，也不重试工具。返回零时请重新检查会话，写入可能已部分完成。
++83. [保存工具选择](examples/mcp_selection.xl) 用四个演示字段重建本地记录，关闭记录后打印 `library count 64`。实际使用时应通过 `agent.findMcpSelection` 按服务和工具名查找，或通过 `agent.mcpSelection` 按调用名查找。查找和导入失败会清空目标记录。只在相同项目和连接身份下重用记录，不保存请求参数、服务地址或授权头。
++84. [定制长结果的预览](examples/tool_preview.xl) 输出 `true true false`。正文超过内联上限时会采用工具给出的预览。本例关闭了制品写入，完整统计不会另存为文件。`setPreview` 只接受一次非空 UTF-8 文本，最多 8192 字节，超长或重复的请求会返回假。
++85. [复用技能说明](examples/skill_reuse.xl) 输出 `true false` 和 `false true`。仅在获准读取完整的纯文本技能说明后，用只读工具写入正文并标记成功，最后调用 `markSkill`。两次都执行工具回调。正文与参数相同且先前的完整记录仍有效时，第二次可以只写入对先前记录的引用。不要给搜索结果、检查信息或资源片段加此标记。
++
++`restoreMcpTool` 根据当前服务范围、调用名、定义摘要、允许的工具效果和参数定义字节上限重新核对选择。恢复不执行工具，也不能替代调用时的权限检查。使用支持取消的重载时，将 `CancellationToken` 放在 `WorkError` 前面。`test/mcp/stdio.xl` 在本机演示取消、超时、拒绝过期定义、恢复和重复恢复。
+
+ `agent.subagentPolicyAt(index)` 返回当前目录中一项的限制、权限、工具与技能数量。先检查 `ok`。索引无效或未取得目录时，`ok` 为假，其他字段归零。多次读取同一代目录时，先取得 `subagentCatalogSnapshot()`，再用快照的 `policyAt(index)`。结果是独立的数值与布尔字段，关闭快照后仍然有效。需要名称和提示词时用 `definitionAt` 保留完整记录。
+
+diff --git a/lib/bindings/xwork/src/xwork.xl b/lib/bindings/xwork/src/xwork.xl
+--- a/lib/bindings/xwork/src/xwork.xl
++++ b/lib/bindings/xwork/src/xwork.xl
+@@ -558,6 +558,19 @@
+     static extern "xl6WorkMcpServersInit" @no_raise @c_result("owned_view") @factory(0,_dropMcpServers) @c_inplace("XL6WorkMcpServers") func open() as McpServers
+     extern "count" @c_field get count() as c_size
+     extern "xl6WorkMcpTake" @no_raise func take(McpServerConfig config) as bool
++    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
++end
++
++extern "xl6WorkDropMcpSelection" @header("xlang_xwork_catalog.h") @no_raise @nonblocking @c_result("local_drop") func _dropMcpSelection(McpSelection value)
++
++export extern "xwork_mcp_selection*" class McpSelection @header("xlang_xwork_catalog.h") @lifetime("owned") @policy("xl6WorkMcpSelectionPolicy")
++    native point handle
++    static extern "xl6WorkInitMcpSelection" @no_raise @c_result("owned_view") @factory(0,_dropMcpSelection) @c_inplace("xwork_mcp_selection") func open() as McpSelection
++    extern "xl6WorkSetMcpSelection" @no_raise @c_cstr(0) @c_cstr(1) @c_cstr(2) @c_cstr(3) func set(string server, string remote, string wire, string definition) as bool
++    extern "xl6WorkSelectionServer" @no_raise @c_const(0) @c_result("cstring") get server() as string
++    extern "xl6WorkSelectionRemote" @no_raise @c_const(0) @c_result("cstring") get remote() as string
++    extern "xl6WorkSelectionWire" @no_raise @c_const(0) @c_result("cstring") get wire() as string
++    extern "xl6WorkSelectionDefinition" @no_raise @c_const(0) @c_result("cstring") get definition() as string
+     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+ end
+
+@@ -996,6 +1009,8 @@
+     extern "xl6WorkResultSuccess" @no_raise func setSuccess(bool success) as bool
+     extern "xl6WorkResultWrite" @no_raise @c_text_view(0) func write(string text) as bool
+     extern "xl6WorkResultText" @no_raise @c_cstr(0) func writeText(string text) as bool
++    extern "xl6WorkResultPreview" @no_raise @c_cstr(0) func setPreview(string text) as bool
++    extern "xl6WorkResultSkill" @no_raise @c_cstr(0) @c_cstr(1) func markSkill(string name, string arguments) as bool
+     extern "xl6WorkResultImage" @no_raise @c_span(0,"const uint8_t*","size_t") @c_cstr(1) func setImage(bytes data, string mime) as bool
+     extern "xl6WorkPrepareRequest" @no_raise @c_cstr(0) func prepareRequest(string scope, ToolRequestToken token, WorkError issue) as bool
+     extern "xl6WorkSaveArtifact" @no_raise @c_text_view(0) @c_cstr(1) func saveArtifact(string text, string mediaType, WorkError issue) as uint64
+@@ -1762,6 +1777,10 @@
+     extern "xl6WorkAgentConcurrency" @no_raise @c_cstr(2) @c_cstr(3) func configureToolConcurrency(ToolConcurrencyConfig config, WorkError issue, string name, string serialGroup) as bool
+     extern "xl6WorkAgentSetMcpServers" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_input(1,0,"const char* const*","c_string") func setMcpServers(array<string> ids, int count, WorkError issue) as bool
+     extern "xl6WorkAgentRegisterMcpDiscoveryTools" @no_raise func registerMcpDiscoveryTools(WorkError issue) as bool
++    extern "xl6WorkAgentMcpSelection" @no_raise @c_cstr(0) func mcpSelection(string wire, McpSelection row) as bool
++    extern "xl6WorkAgentFindMcpSelection" @no_raise @c_cstr(0) @c_cstr(1) func findMcpSelection(string server, string remote, McpSelection row) as bool
++    extern "xl6WorkRestoreMcpDefault" @no_raise @c_const(1) @c_null(5,"xvalue*") func restoreMcpTool(McpSelection row, uint64 allowedEffects, c_size maxSchemaBytes, uint64 deadline, WorkError issue) as bool
++    extern "xl6WorkRestoreMcp" @no_raise @c_const(1) func restoreMcpTool(McpSelection row, uint64 allowedEffects, c_size maxSchemaBytes, uint64 deadline, CancellationToken token, WorkError issue) as bool
+     extern "xl6WorkAgentLoadMcpTool" @no_raise @c_cstr(0) @c_cstr(1) func loadMcpTool(string serverId, string toolName, WorkError issue) as bool
+     extern "xl6WorkTakeTaskNotices" @no_raise func takeTaskNotices(TaskNotices output, c_size capacity) as bool
+     extern "xl6WorkRun" @no_raise @c_cstr(0) func run(string prompt, RunResult result, WorkError issue) as c_int
+diff --git a/lib/bindings/xwork/test/mcp/stdio.xl b/lib/bindings/xwork/test/mcp/stdio.xl
+--- a/lib/bindings/xwork/test/mcp/stdio.xl
++++ b/lib/bindings/xwork/test/mcp/stdio.xl
+@@ -76,6 +76,8 @@
+     auto server = work.McpServerConfig.open()
+     assert server.configure("library", "测试书目", executable, null, null, version)
+     assert server.setArguments(argv)
++    server.defaultToolEffects = work.XWORK_TOOL_EFFECT_READ_ONLY
++    server.trustReadOnlyAnnotations = true
+     server.startupTimeoutMs = c_uint(10000)
+     server.requestTimeoutMs = c_uint(10000)
+     assert runtime.registerMcpServer(server, issue)
+@@ -86,6 +88,57 @@
+     assert state.connected and state.toolsDiscovered and state.discoveredToolCount == 2
+     assert agent.setMcpServers(array<string>["library"], -1, issue)
+     if not agent.loadMcpTool("library", "count", issue) then throw RuntimeError issue.message end
++    auto selected = work.McpSelection.open()
++    assert agent.findMcpSelection("library", "count", selected)
++    assert selected.server == "library" and selected.remote == "count"
++    auto saved = selected.definition
++    auto wire = selected.wire
++    assert saved.length == 64 and wire != ""
++    auto imported = work.McpSelection.open()
++    assert imported.set(selected.server, selected.remote, wire, saved)
++    assert not agent.findMcpSelection("library", "not-listed", selected)
++    assert selected.definition == "" and selected.wire == ""
++    assert agent.mcpSelection(wire, selected) and selected.definition == saved
++    assert selected.server == "library" and selected.remote == "count"
++    selected.close()
++
++    assert agent.unregisterTool(wire, issue)
++    auto initial = agent.toolCount
++    auto allow = work.XWORK_TOOL_EFFECT_READ_ONLY
++    auto limit = c_size(4096)
++    assert not agent.restoreMcpTool(imported, allow, c_size(0), deadline, issue)
++    assert issue.code == work.XWORK_ERROR_INVALID_ARGUMENT
++    assert not agent.restoreMcpTool(imported, allow, c_size(1), deadline, issue)
++    assert issue.code == work.XWORK_ERROR_POLICY
++    assert not agent.restoreMcpTool(imported, uint64(0), limit, deadline, issue)
++    assert issue.code == work.XWORK_ERROR_POLICY
++    auto source = CancellationSource()
++    assert source.cancel()
++    assert not agent.restoreMcpTool(imported, allow, limit, deadline, source.token, issue)
++    assert issue.code == work.XWORK_ERROR_CANCELLED
++    assert not agent.restoreMcpTool(imported, allow, limit, uint64(1), issue)
++    assert issue.code == work.XWORK_ERROR_TIMEOUT
++    auto stale = work.McpSelection.open()
++    assert stale.set("library", "count", wire, "0000000000000000000000000000000000000000000000000000000000000000")
++    assert not agent.restoreMcpTool(stale, allow, limit, deadline, issue)
++    assert issue.code == work.XWORK_ERROR_POLICY
++    assert stale.set("library", "count", wire + "_old", saved)
++    assert not agent.restoreMcpTool(stale, allow, limit, deadline, issue)
++    assert issue.code == work.XWORK_ERROR_POLICY and agent.toolCount == initial
++    assert not agent.mcpSelection(wire, stale) and stale.wire == ""
++    assert agent.setMcpServers(array<string>[], -1, issue)
++    assert not agent.restoreMcpTool(imported, allow, limit, deadline, issue)
++    assert issue.code == work.XWORK_ERROR_POLICY and agent.toolCount == initial
++    assert agent.setMcpServers(array<string>["library"], -1, issue)
++    auto live = CancellationSource()
++    if not agent.restoreMcpTool(imported, allow, limit, deadline, live.token, issue) then
++        throw RuntimeError issue.message
++    end
++    assert agent.restoreMcpTool(imported, allow, limit, deadline, issue)
++    assert int(agent.toolCount) == int(initial) + 1
++    assert agent.mcpSelection(wire, stale) and stale.definition == saved
++    stale.close()
++    imported.close()
+     auto json = work.McpJson.open()
+     if not runtime.mcpRead("library", "resources/list", "{}", json, issue, deadline) then
+         throw RuntimeError issue.message
+diff --git a/lib/bindings/xwork/test/mcp_selection_record.xl b/lib/bindings/xwork/test/mcp_selection_record.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xwork/test/mcp_selection_record.xl
+@@ -0,0 +1,38 @@
++import "xwork" as work
++
++func main(...) as int
++    auto row = work.McpSelection.open()
++    string digest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
++    string server = ""
++    for i in range(96)
++        server += "a"
++    end
++    string wire = digest + digest
++    string remote = wire + wire
++    assert row.set(server, remote, wire, digest)
++    assert row.server == server and row.remote == remote
++    assert row.wire == wire and row.definition == digest
++    auto copy = row.wire
++    assert not row.set(server + "a", remote, wire, digest)
++    assert row.server == "" and row.definition == ""
++    assert not row.set(server, remote + "x", wire, digest)
++    assert not row.set(server, remote, wire + "x", digest)
++    assert not row.set(server, remote, wire, digest + "0")
++    assert not row.set(server, remote, wire, "abc")
++    assert not row.set(server, remote, wire, "xyzdefabcdefabcd0123456789abcdef0123456789abcdef0123456789abcdef")
++    assert not row.set("", remote, wire, digest)
++    assert not row.set(server, "", wire, digest)
++    assert not row.set(server, remote, "", digest)
++    assert row.set("library", "lookup", "library_lookup", digest)
++    row.close()
++    assert copy == wire
++    bool expired = false
++    try
++        auto value = row.remote
++    catch Error
++        expired = true
++    end
++    assert expired
++    println("xwork MCP selection copy and fixed field bounds passed")
++    return 0
++end
+diff --git a/lib/bindings/xwork/test/preview_limits.xl b/lib/bindings/xwork/test/preview_limits.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xwork/test/preview_limits.xl
+@@ -0,0 +1,70 @@
++import "xwork" as work
++import "xllm" as llm
++import "xllm-session" as sessions
++
++// 预览由工具提供。完整统计超过内联上限时，用户仍能先看到结论。
++class Capture
++    work.ToolResultWriter? view = null
++end
++
++func main(...) as int
++    auto issue = work.WorkError.open()
++    auto model = llm.ModelError.open()
++    auto session = sessions.Session.open(model)
++    if session == null then throw RuntimeError model.message end
++    model.close()
++    auto config = work.AgentConfig.open()
++    config.registerBuiltinTools = false
++    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
++    config.allowArtifactWrites = false
++    auto limits = work.ResultLimits()
++    limits.MaxBytes = c_size(512)
++    config.setResultLimits(limits)
++    auto agent = work.Agent.open(config, session, issue, ".")
++    if agent == null then throw RuntimeError issue.message end
++    config.close()
++    auto capture = Capture()
++    auto handler = work.ToolHandler.open(func(work.ToolInvocation request, work.ToolResultWriter writer) as c_int
++        capture.view = writer
++        string longText = "x"
++        for j in range(13)
++            longText += longText
++        end
++        assert not writer.setPreview("") and not writer.setPreview(longText + "z")
++        if request.argumentsJson == "{}" then
++            assert writer.setPreview("书目缺失") and not writer.setPreview("不可覆盖")
++            assert writer.writeText(longText)
++        else
++            assert writer.setPreview(longText)
++            assert writer.writeText("short result")
++        end
++        assert writer.setSuccess(true)
++        return work.XWORK_RESULT_OK
++    end)
++    handler.effects = work.XWORK_TOOL_EFFECT_READ_ONLY
++    assert agent.registerTool(handler, issue, "check_shelf", "检查书架", "{}")
++    auto executor = work.Executor.bind(agent, issue)
++    if executor == null then throw RuntimeError issue.message end
++    assert executor.execute("check", "check_shelf", "{}", uint64(1), issue)
++    auto text = executor.content ?? ""
++    assert executor.success and string.contains(text, "书目缺失")
++    assert not string.contains(text, "不可覆盖") and not string.contains(text, "xxxxxxxx")
++    assert executor.execute("second", "check_shelf", "{\"short\":true}", uint64(1), issue)
++    assert executor.success and string.contains(executor.content ?? "", "short result")
++    auto stale = capture.view
++    if stale == null then throw RuntimeError "missing writer" end
++    bool expired = false
++    try
++        stale.setPreview("late")
++    catch Error
++        expired = true
++    end
++    assert expired
++    println("xwork caller preview bounds, short result and writer expiry passed")
++    executor.unbind()
++    agent.close()
++    handler.close()
++    session.close()
++    issue.close()
++    return 0
++end
+diff --git a/lib/bindings/xwork/test/skill_identity.xl b/lib/bindings/xwork/test/skill_identity.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xwork/test/skill_identity.xl
+@@ -0,0 +1,64 @@
++import "xwork" as work
++import "xllm" as llm
++import "xllm-session" as sessions
++from "../examples/run_offline.xl" import openLocalModel
++
++func main(...) as int
++    auto issue = work.WorkError.open()
++    auto model = llm.ModelError.open()
++    auto client = openLocalModel(model)
++    auto session = sessions.Session.open(model)
++    if session == null then throw RuntimeError model.message end
++    model.close()
++    auto config = work.AgentConfig.open()
++    config.registerBuiltinTools = false
++    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
++    auto agent = work.Agent.open(config, session, issue, ".", modelClient=client)
++    if agent == null then throw RuntimeError issue.message end
++    client.close()
++    config.close()
++    auto invoked = AtomicInt32()
++    auto handler = work.ToolHandler.open(func(work.ToolInvocation request, work.ToolResultWriter writer) as c_int
++        auto revision = invoked.fetchAdd(1)
++        assert not writer.markSkill("inventory", request.argumentsJson)
++        string body = "inventory-guide v1: check the book list and keep every shelf record. "
++        for j in range(3)
++            body += "Read each shelf in the original order and identify duplicate numbers. "
++        end
++        if revision >= 3 then body += "Appendix" end
++        assert writer.writeText(body)
++        assert not writer.markSkill("inventory", request.argumentsJson)
++        assert writer.setSuccess(true)
++        assert not writer.markSkill("", request.argumentsJson)
++        assert writer.markSkill("inventory", request.argumentsJson)
++        assert not writer.markSkill("inventory", request.argumentsJson)
++        return work.XWORK_RESULT_OK
++    end)
++    handler.effects = work.XWORK_TOOL_EFFECT_READ_ONLY
++    assert agent.registerTool(handler, issue, "read_guide", "查看书目核对说明", "{}")
++    auto result = work.RunResult.open()
++    for i in range(5)
++        auto turn = session.beginTurn()
++        assert session.addText(turn, llm.XLLM_ROLE_USER, "核对图书")
++        auto call = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
++        string args = "{}"
++        if i == 2 then args = "{\"room\":2}" end
++        assert call.addToolCall("call-" + string(i), "read_guide", args)
++        assert session.addMessage(turn, call)
++        call.close()
++        if agent.resume(result, issue) != work.XWORK_RESULT_OK then throw RuntimeError issue.message end
++        auto text = session.entryContentAt(c_size(i * 4 + 2)) ?? ""
++        bool reuse = i == 1 or i == 4
++        assert string.contains(text, "already_loaded") == reuse
++        assert string.contains(text, "inventory-guide") != reuse
++        assert string.contains(text, "source_sequence") == reuse
++    end
++    assert invoked.load() == 5
++    println("xwork skill result reuse checks complete text and arguments passed")
++    result.close()
++    agent.close()
++    handler.close()
++    session.close()
++    issue.close()
++    return 0
++end
+diff --git a/tools/check_xwork.py b/tools/check_xwork.py
+--- a/tools/check_xwork.py
++++ b/tools/check_xwork.py
+@@ -89,6 +89,9 @@
+     "async_guards": "xwork asynchronous writer exclusion, repeated start and terminal release passed",
+     "async_loopback": "xwork worker copied user parts, timed wait, second wait and session release passed",
+     "mcp_catalog": "xwork MCP registration, offline status, disabled state and retained info passed",
++    "preview_limits": "xwork caller preview bounds, short result and writer expiry passed",
++    "skill_identity": "xwork skill result reuse checks complete text and arguments passed",
++    "mcp_selection_record": "xwork MCP selection copy and fixed field bounds passed",
+     "mcp_client": "xwork MCP stdio configuration and client-independent metadata passed",
+     "mcp_agent": "xwork MCP agent scope, discovery and idle mutation passed",
+     "mcp_replace": "xwork MCP atomic source replacement, HTTP config and duplicate rollback passed",
+@@ -171,6 +174,9 @@
+     "async_status": "true true false\n0",
+     "async_loop": "true true\nwelcome 5 2",
+     "async_resume": "true true 2",
++    "tool_preview": "true true false",
++    "skill_reuse": "true false\nfalse true",
++    "mcp_selection": "library count 64",
+     "mcp_stdio": "books false 0",
+     "mcp_registry": "本地书目 false false\ntrue true\n0",
+     "mcp_sources": "2 0 2\n2 0",
+@@ -394,6 +400,8 @@
+         "bool xworkToolResultWriterSetSuccess(xwork_tool_result_writer* pWriter, bool bSuccess)",
+         "bool xworkToolResultWriterWrite(xwork_tool_result_writer* pWriter, const char* pText, size_t iLength)",
+         "bool xworkToolResultWriterWriteText(xwork_tool_result_writer* pWriter, const char* sText)",
++        "bool xworkToolResultWriterSetPreview(xwork_tool_result_writer* pWriter, const char* sText)",
++        "bool xworkToolResultWriterMarkSkill(xwork_tool_result_writer* Writer, const char* Name, const char* Arguments)",
+         "bool xworkToolResultWriterSetImage(xwork_tool_result_writer* pWriter, const unsigned char* pData, size_t iSize, const char* sMime)",
+         "bool xworkToolResultWriterPrepareRequest(xwork_tool_result_writer* Writer, const xwork_tool_context* Context, const char* Scope, xwork_tool_request_token* Token, xwork_error* Error)",
+         "bool xworkToolResultWriterSaveArtifact(xwork_tool_result_writer* Writer, const xwork_tool_context* Context, const char* Text, size_t Size, const char* MediaType, xwork_artifact_info* Info, xwork_error* Error)",
+@@ -475,6 +483,10 @@
+         "size_t xworkAgentSubagentTypeCount(const xwork_agent* pAgent)",
+         "bool xworkAgentSetMcpServers(xwork_agent* pAgent, const char* const* psServerIds, size_t iCount, xwork_error* pError)",
+         "bool xworkAgentRegisterMcpDiscoveryTools(xwork_agent* pAgent, xwork_error* pError)",
++        "bool xworkAgentMcpSelection(xwork_agent *Agent, const char *Wire, xwork_mcp_selection *Selection)",
++        "bool xworkAgentFindMcpSelection(xwork_agent *Agent, const char *Server, const char *Remote, xwork_mcp_selection *Selection)",
++        ("bool xworkAgentRestoreMcpTool(xwork_agent *Agent, const xwork_mcp_selection *Selection,"
++         " xwork_tool_effects AllowedEffects, size_t MaxSchemaBytes, const xcancel *Cancel, uint64_t Deadline, xwork_error *Error)"),
+         "bool xworkAgentLoadMcpTool(xwork_agent* pAgent, const char* sServerId, const char* sRemoteToolName, xwork_error* pError)",
+         "size_t xworkAgentTakeTaskNotices(xwork_agent* pAgent, xwork_task_notice* pNotices, size_t iCapacity)",
+         "xwork_result xworkAgentRun(xwork_agent* pAgent, const char* sPrompt, xwork_run_result* pResult, xwork_error* pError)",
+@@ -529,6 +541,7 @@
+     "xwork_run_info": "uint32_t uSize;uint32_t uAbiVersion;uint64_t uRunId;xwork_run_state eState;xwork_result eResult;uint64_t uCreatedUs;uint64_t uStartedUs;uint64_t uEndedUs;bool bResume",
+     "xwork_mcp_stdio_config": "const char* sServerName;const char* sProgram;const char* const* psArguments;size_t iArgumentCount;const char* sWorkingDirectory;const char* sProtocolVersion;uint32_t uStartupTimeoutMs;uint32_t uRequestTimeoutMs;size_t iMaxMessageBytes;size_t iMaxTools;xwork_tool_effects uDefaultToolEffects;bool bTrustReadOnlyAnnotations;xcancel* pCancel;uint64_t uDeadline",
+     "xwork_mcp_info": "const char* sServerName;const char* sProtocolVersion;const char* sToolSource;size_t iToolCount;uint64_t uRequestsCompleted;bool bConnected;bool bServerSupportsToolListChanges",
++    "xwork_mcp_selection": "char Server[97];char Remote[257];char Wire[129];char Definition[65]",
+     "xwork_mcp_server_info": "uint32_t uSize;uint32_t uAbiVersion;const char* sServerId;const char* sSummary;const char* sProtocolVersion;const char* sToolSource;xwork_mcp_server_state eState;uint64_t uSchemaGeneration;uint64_t uSchemaExpiresUs;size_t iDiscoveredToolCount;uint64_t uRequestsCompleted;bool bEnabled;bool bConnected;bool bToolsDiscovered;bool bServerSupportsToolListChanges;xwork_mcp_transport eTransport;const char* sEndpoint",
+     "xwork_mcp_server_config": "uint32_t uSize;uint32_t uAbiVersion;const char* sServerId;const char* sSummary;const char* sProgram;const char* const* psArguments;size_t iArgumentCount;const char* sWorkingDirectory;const xwork_mcp_environment* pEnvironment;size_t iEnvironmentCount;bool bInheritEnvironment;const char* sProtocolVersion;uint32_t uStartupTimeoutMs;uint32_t uRequestTimeoutMs;size_t iMaxMessageBytes;size_t iMaxTools;xwork_tool_effects uDefaultToolEffects;bool bTrustReadOnlyAnnotations;const char* const* psAllowedTools;size_t iAllowedToolCount;const char* const* psDeniedTools;size_t iDeniedToolCount;bool bEnabled;bool bAutoReconnect;xcancel* pCancel;uint64_t uDeadline;xwork_mcp_transport eTransport;const char* sEndpoint;const xwork_mcp_http_header* pHttpHeaders;size_t iHttpHeaderCount",
+     "xwork_mcp_environment": "const char* sName;const char* sValue",
+@@ -1051,6 +1064,17 @@
+         'extern "xl6WorkMcpTake" @no_raise func take(McpServerConfig config) as bool',
+         close,
+         'end',
++        'extern "xl6WorkDropMcpSelection" @header("xlang_xwork_catalog.h") @no_raise @nonblocking @c_result("local_drop") func _dropMcpSelection(McpSelection value)',
++        'export extern "xwork_mcp_selection*" class McpSelection @header("xlang_xwork_catalog.h") @lifetime("owned") @policy("xl6WorkMcpSelectionPolicy")',
++        'native point handle',
++        'static extern "xl6WorkInitMcpSelection" @no_raise @c_result("owned_view") @factory(0,_dropMcpSelection) @c_inplace("xwork_mcp_selection") func open() as McpSelection',
++        'extern "xl6WorkSetMcpSelection" @no_raise @c_cstr(0) @c_cstr(1) @c_cstr(2) @c_cstr(3) func set(string server, string remote, string wire, string definition) as bool',
++        'extern "xl6WorkSelectionServer" @no_raise @c_const(0) @c_result("cstring") get server() as string',
++        'extern "xl6WorkSelectionRemote" @no_raise @c_const(0) @c_result("cstring") get remote() as string',
++        'extern "xl6WorkSelectionWire" @no_raise @c_const(0) @c_result("cstring") get wire() as string',
++        'extern "xl6WorkSelectionDefinition" @no_raise @c_const(0) @c_result("cstring") get definition() as string',
++        'extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()',
++        'end',
+         'extern "xl6WorkDropMcpServerInfo" @header("xlang_xwork_mcp.h") @no_raise @nonblocking @c_result("local_drop") func _dropMcpServerInfo(McpServerInfo value)',
+         'export extern "XL6WorkMcpServerInfo*" class McpServerInfo @header("xlang_xwork_mcp.h") @lifetime("owned") @policy("xl6WorkMcpServerInfoPolicy")',
+         'native point handle',
+@@ -1444,6 +1468,8 @@
+         'extern "xl6WorkResultSuccess" @no_raise func setSuccess(bool success) as bool',
+         'extern "xl6WorkResultWrite" @no_raise @c_text_view(0) func write(string text) as bool',
+         'extern "xl6WorkResultText" @no_raise @c_cstr(0) func writeText(string text) as bool',
++        'extern "xl6WorkResultPreview" @no_raise @c_cstr(0) func setPreview(string text) as bool',
++        'extern "xl6WorkResultSkill" @no_raise @c_cstr(0) @c_cstr(1) func markSkill(string name, string arguments) as bool',
+         'extern "xl6WorkResultImage" @no_raise @c_span(0,"const uint8_t*","size_t") @c_cstr(1) func setImage(bytes data, string mime) as bool',
+         'extern "xl6WorkPrepareRequest" @no_raise @c_cstr(0) func prepareRequest(string scope, ToolRequestToken token, WorkError issue) as bool',
+         'extern "xl6WorkSaveArtifact" @no_raise @c_text_view(0) @c_cstr(1) func saveArtifact(string text, string mediaType, WorkError issue) as uint64',
+@@ -2010,6 +2036,10 @@
+          ' configureToolConcurrency(ToolConcurrencyConfig config, WorkError issue, string name, string serialGroup) as bool'),
+         'extern "xl6WorkAgentSetMcpServers" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_input(1,0,"const char* const*","c_string") func setMcpServers(array<string> ids, int count, WorkError issue) as bool',
+         'extern "xl6WorkAgentRegisterMcpDiscoveryTools" @no_raise func registerMcpDiscoveryTools(WorkError issue) as bool',
++        'extern "xl6WorkAgentMcpSelection" @no_raise @c_cstr(0) func mcpSelection(string wire, McpSelection row) as bool',
++        'extern "xl6WorkAgentFindMcpSelection" @no_raise @c_cstr(0) @c_cstr(1) func findMcpSelection(string server, string remote, McpSelection row) as bool',
++        'extern "xl6WorkRestoreMcpDefault" @no_raise @c_const(1) @c_null(5,"xvalue*") func restoreMcpTool(McpSelection row, uint64 allowedEffects, c_size maxSchemaBytes, uint64 deadline, WorkError issue) as bool',
++        'extern "xl6WorkRestoreMcp" @no_raise @c_const(1) func restoreMcpTool(McpSelection row, uint64 allowedEffects, c_size maxSchemaBytes, uint64 deadline, CancellationToken token, WorkError issue) as bool',
+         'extern "xl6WorkAgentLoadMcpTool" @no_raise @c_cstr(0) @c_cstr(1) func loadMcpTool(string serverId, string toolName, WorkError issue) as bool',
+         'extern "xl6WorkTakeTaskNotices" @no_raise func takeTaskNotices(TaskNotices output, c_size capacity) as bool',
+         'extern "xl6WorkRun" @no_raise @c_cstr(0) func run(string prompt, RunResult result, WorkError issue) as c_int',
