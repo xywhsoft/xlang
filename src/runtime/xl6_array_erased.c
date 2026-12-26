@@ -16,6 +16,70 @@ static XL6_Sequence* begin(const xvalue* value, XL6_SequenceLayoutV1* layout,
 }
 static bool allocation(bool ok)
 { if (!ok && !xrtGetError()) xrtSetErrorKind(XERR_MEMORY); return ok; }
+/* A wire array and a language Array have different physical tags. Compare
+ * this pair only, holding both read scopes across every borrowed slot. XRT
+ * retains its ordinary equality rules for all other pairs, including two
+ * resident arrays (their declared element domains still matter). */
+static bool mixedArrayEqual(const xvalue* wire, const xvalue* native)
+{
+    XL6_Sequence* owner=NULL;
+    XL6_SequenceLayoutV1 layout;
+    const xvalueconverter* converter=NULL;
+    int status=xl6SequenceBeginErasedReadRoleV1(native,XL6_SEQUENCE_ARRAY_V1,
+        &owner,&layout,&converter);
+    if (status!=1) return false;
+
+    XL6_CollectionIdentityFrameV1 frame={0};
+    xvalueviewv1 view={0};
+    bool equal=false;
+    if (!xl6CollectionIdentityEnterV1(&frame)) goto done;
+    if (!xrtValueViewBeginV1(wire,&view)) goto leave;
+    xtypedarray* storage=xl6SequenceStorageV1(owner);
+    if (view.Count!=xrtTypedArrayCount(storage)) goto close;
+    for (size_t i=0;i<view.Count;++i) {
+        const xvalue* a=xrtValueViewAtV1(&view,i,NULL);
+        if (!a) goto close;
+        /* Borrow managed slots. For inline elements use the owner's
+         * canonical projection so XRT compares numbers without narrowing. */
+        const xvalue* b;
+        xvalue* temporary=NULL;
+        if (layout.transfer==3) {
+            const void* slot=xrtTypedArrayConstGet(storage,i);
+            if (!slot) goto close;
+            b=*(xvalue* const*)slot;
+            if (!b) b=xrtValueNull();
+        } else {
+            temporary=xl6SequenceProjectionTakeV1(owner,xrtTypedArrayGetValue(storage,i,converter));
+            if (!allocation(temporary!=NULL)) goto close;
+            b=temporary;
+        }
+        bool same=xl6ValueEqualV1(a,b);
+        if (temporary) {
+            xerror* failure=xrtTakeError();
+            xrtValueRelease(temporary);
+            if (failure) { xrtClearError(); xrtSetErrorTake(failure); }
+        }
+        if (!same || xrtGetError()) goto close;
+    }
+    equal=true;
+close:
+    if (!xrtValueViewEndV1(&view)) equal=false;
+leave:
+    xl6CollectionIdentityLeaveV1(&frame);
+done:
+    xl6SequenceEndV1(owner);
+    return equal && !xrtGetError();
+}
+
+bool xl6ValueEqualV1(const xvalue* left,const xvalue* right)
+{
+    if (!left || !right) return xl6SequenceReferenceEqualV1(left,right);
+    xvaluetype a=xrtValueType(left),b=xrtValueType(right);
+    if (a==XVALUE_ARRAY && b==XVALUE_HANDLE) return mixedArrayEqual(left,right);
+    if (b==XVALUE_ARRAY && a==XVALUE_HANDLE) return mixedArrayEqual(right,left);
+    return xrtValueEqual(left,right) || left==right;
+}
+
 static XL6_Sequence* beginRead(const xvalue* value,XL6_SequenceLayoutV1* layout,const xvalueconverter** converter)
 {
     XL6_Sequence* owner=NULL;

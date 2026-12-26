@@ -1,0 +1,40 @@
+extern "fixtureWireScalar" func scalar(c_int shape) as var
+
+func compare(var a, var b, bool expected)
+    assert (a == b) == expected
+    assert (b == a) == expected
+    assert (a != b) != expected
+    assert (b != a) != expected
+end
+
+func main(...) as int
+    array<int> numbers = [34]
+    array<int> wide = [9007199254740993]
+    array<float> rounded = [9007199254740992.0]
+    array<int> one = [1]
+    array<bool> flag = [true]
+    array<var> missing = [null]
+    array<string> text = ["a\0b"]
+    array<string> different = ["a\0c"]
+    var wire = scalar(c_int(1))
+    compare(wire, numbers, true)
+    compare(scalar(c_int(3)), numbers, true)
+    compare(scalar(c_int(2)), wide, true)
+    compare(scalar(c_int(2)), rounded, false)
+    compare(scalar(c_int(4)), one, false)
+    compare(scalar(c_int(4)), flag, true)
+    compare(scalar(c_int(5)), missing, true)
+    compare(scalar(c_int(6)), text, true)
+    compare(scalar(c_int(6)), different, false)
+    compare(scalar(c_int(7)), [numbers], true)
+    compare(scalar(c_int(0)), numbers, false)
+    compare(scalar(c_int(0)), {"key": 34}, false)
+    compare(wire, null, false)
+
+    // Both success and mismatch must close every borrow before mutation.
+    numbers[0] = 35
+    compare(wire, numbers, false)
+    numbers[0] = 34
+    compare(wire, numbers, true)
+    return 0
+end

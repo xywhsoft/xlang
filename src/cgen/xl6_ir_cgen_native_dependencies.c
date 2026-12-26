@@ -161,6 +161,34 @@ typedef enum XL6_IrCgenNativeGroup {
 
 static bool xl6IrCgenPrivateExecution(const XL6_IrModule*,const XL6_IrCgenOptions*);
 
+/* Closed programs whose only dynamic values come from scalar/byte
+ * carriers and forwarding operations cannot form a mixed Array pair.
+ * Keep graph equality there without pulling in typed storage. Any unknown
+ * producer, foreign boundary or public entry needs the resident bridge. */
+static bool xl6IrCgenNeedsArrayEquality(const XL6_IrModule* module,const XL6_IrCgenOptions* options)
+{
+    bool equality=false;
+    bool open=module->asyncMachineCount || module->generatorMachineCount ||
+        module->callbackBoundaryCount || module->abi.entryArgumentAbi==XL6_IR_C_ABI_RUNTIME_XVALUE_PTR ||
+        module->abi.readBoundaryAbi!=XL6_IR_MODULE_READ_BOUNDARY_NONE ||
+        !xl6IrCgenPrivateExecution(module,options);
+    for (size_t i=0;i<module->instructionCount;++i) {
+        if (!xl6IrCgenInstructionIsReachable(module,i)) continue;
+        const XL6_IrInstruction* op=&module->instructions[i];
+        if (op->kind==XL6_IR_INSTR_RUNTIME_CALL && op->runtimeOp==XL6_IR_RUNTIME_XVALUE_EQUAL)
+            equality=true;
+        if (equality && open) return true;
+        if (open || op->result==XL6_IR_VALUE_INVALID) continue;
+        const XL6_IrType* type=xl6IrTypeGet(&module->types,op->type);
+        if (type && type->cAbi==XL6_IR_C_ABI_RUNTIME_XVALUE_PTR &&
+            op->kind!=XL6_IR_INSTR_LOAD && op->kind!=XL6_IR_INSTR_VALUE &&
+            !(op->kind==XL6_IR_INSTR_RUNTIME_CALL && op->runtimeOp==XL6_IR_RUNTIME_XVALUE_RETAIN))
+            open=true;
+    }
+    return equality && open;
+}
+
+
 static int xl6IrCgenVisitNativeGroup(XL6_IrCgenNativeGroup group, uint64_t operations,
     unsigned privateReadyPayloads, bool coreBytes, XL6_IrCgenNativeModuleVisitor visitor, void* context)
 {
@@ -627,6 +655,8 @@ int xl6IrCgenVisitResidentSymbolsForPlan(const XL6_IrCgenPlan* plan,
     const XL6_IrCgenOptions* options = &plan->options;
     const XL6_IrCgenNeeds needs = plan->needs;
     bool nativeArray=false,arrayAppend=false,arraySet=false;
+    if (needs.needsXValueCompareRuntime && xl6IrCgenNeedsArrayEquality(module,options) &&
+        !visitor(context,"xl6ValueEqualV1")) return 0;
     if (xl6IrCgenNeedsTccRuntime(module) &&
         !visitor(context,"xl6ArrayInputAcquireBoundedV1")) return 0;
     if (needs.needsLocalReader && !visitor(context, "xl6_xrt_io_reader_destroy")) return 0;

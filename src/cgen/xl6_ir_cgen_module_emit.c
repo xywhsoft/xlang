@@ -566,7 +566,8 @@ static int xl6IrCgenEmitIndexedModule(XL6_Output* out, const XL6_IrModule* modul
     if ( needs.needsXlangRuntime ) xl6EmitXlangRuntimeComponent(out);
     if ( !xl6IrCgenEmitXValueCoreRuntime(out, module, &needs, diags) ) return 0;
     if ( !xl6IrCgenEmitXValueContainerRuntime(out, module, &needs, diags) ) return 0;
-    if ( !xl6IrCgenEmitXValueOperationRuntime(out, module, &needs, diags) ) return 0;
+    if ( !xl6IrCgenEmitXValueOperationRuntime(out, module, &needs,
+            needs.needsXValueCompareRuntime && xl6IrCgenNeedsArrayEquality(module,options), diags) ) return 0;
     if ( !xl6IrCgenEmitStdlibBridgeRuntime(out, module, &needs, diags) ) return 0;
     if ( !xl6IrCgenEmitStringBridgeRuntime(out, &needs) ) return 0;
     if ( needs.needsFileBridgeRuntime )

@@ -1,6 +1,6 @@
 static int xl6IrCgenEmitXValueOperationRuntime(
     XL6_Output* out, const XL6_IrModule* module,
-    const XL6_IrCgenNeeds* needs, XL6_DiagList* diags)
+    const XL6_IrCgenNeeds* needs, bool arrayEquality, XL6_DiagList* diags)
 {
     size_t i;
     size_t parameter;
@@ -94,9 +94,11 @@ static int xl6IrCgenEmitXValueOperationRuntime(
         if (needs->needsXValueAddRuntime)
             xl6OutputPuts("extern xvalue* xl6ValueAddV1(const xvalue*, const xvalue*);\n"
                 "extern xvalue* xl6ValueAddAnchoredV1(const xvalue*, const xvalue*);\n",out);
-        if ( needs->needsXValueCompareRuntime )
+        if ( needs->needsXValueCompareRuntime ) {
+            xl6OutputPuts(arrayEquality ?
+                "extern bool xl6ValueEqualV1(const xvalue*, const xvalue*);\n" :
+                "extern bool xrtValueEqual(const xvalue*, const xvalue*);\n",out);
             xl6OutputPuts(
-                "extern bool xrtValueEqual(const xvalue*, const xvalue*);\n"
                 "extern bool xrtValueGetTime(const xvalue*, int64_t*);\n"
                 "extern bool xrtTimeNear(int64_t, int64_t, uint64_t);\n"
                 "static inline bool xlir_xvalue_equal(const xvalue* left, const xvalue* right)\n"
@@ -105,8 +107,11 @@ static int xl6IrCgenEmitXValueOperationRuntime(
                 "        return (left == NULL || xrtValueType(left) == XVALUE_NULL) &&\n"
                 "               (right == NULL || xrtValueType(right) == XVALUE_NULL);\n"
                 "    if (xrtValueType(left) == XVALUE_FLOAT && xlir_xvalue_f64(left) != xlir_xvalue_f64(left)) return false;\n"
-                "    if (xrtValueType(right) == XVALUE_FLOAT && xlir_xvalue_f64(right) != xlir_xvalue_f64(right)) return false;\n"
-                "    return xrtValueEqual(left, right) || left == right;\n"
+                "    if (xrtValueType(right) == XVALUE_FLOAT && xlir_xvalue_f64(right) != xlir_xvalue_f64(right)) return false;\n",out);
+            xl6OutputPuts(arrayEquality ?
+                "    return xl6ValueEqualV1(left, right);\n" :
+                "    return xrtValueEqual(left, right) || left == right;\n",out);
+            xl6OutputPuts(
                 "}\n"
                 "static inline bool xlir_xvalue_order(const xvalue* left, const xvalue* right, int op)\n"
                 "{\n"
@@ -168,6 +173,7 @@ static int xl6IrCgenEmitXValueOperationRuntime(
                 "    }\n"
                 "    return xlir_i64_approx(xlir_xvalue_i64(left), xlir_xvalue_i64(right));\n"
                 "}\n", out);
+        }
         if (needs->needsXValueIntegerConvertRuntime)
             xl6OutputPuts("extern bool xl6IntegerValueConvertV1(const xvalue*, unsigned int, uint64_t, void*);\n", out);
         if ( needs->needsXCallRuntime ) {
