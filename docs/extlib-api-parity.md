@@ -10,6 +10,14 @@
 
 ## 2026-12-26 进度
 
+### Windows x64 纹理局部更新
+
+[GLAD 2.14.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-glad-update-20261226.json)覆盖 42 个 xlang 用例，含 17 个范例，均通过静态检查、JIT 和独立 AOT。[泊位指示灯](../lib/bindings/glad/examples/dock_lights.xl)只更新 A2 和 A3，读回验证其余六个泊位。隐藏桌面测试还核对了带填充的像素行、不同纹理层级、窗口切换和解包状态。原生测试注入分配、绑定、层级查询和写入失败，确认没有删除调用方的纹理。
+
+使用带类型的测试入口核对 2,975 个命令、9,821 个参数位置和 5,636 个常量。该检查不代表实际驱动支持所有扩展。Linux x64 同版已排队。
+
+[第一百一十八轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261226-118.json)两轮静态检查覆盖 424 个范例，252 个离线范例通过 JIT 和独立 AOT。1,244 条逐包记录中 GLAD 重跑 42 条，其余 14 个包与第 117 轮逐文件一致。另行复测跨库检索和发货卡。
+
 ### PDFio 2.18.0 双平台图像验收
 
 [Windows 和 Linux x64 验收记录](../dev/release-materials/provenance/extlib-api-parity-pdf-palettes-20261226.json)覆盖相同的 49 个用例，含 18 个范例。两端均通过静态检查、JIT 和独立 AOT。核对 PDFio 1.6.6 的 195 个函数，146 个直连，49 个仅经桥接调用。每个函数都找到生成的调用点，错误和生命周期语义仍需继续验证。
