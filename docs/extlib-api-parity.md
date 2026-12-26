@@ -10,6 +10,15 @@
 
 ## 2026-12-27 进度
 
+### Windows x64 设备下标和材质输入
+
+[MongoDB 和 GLAD 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-inputs-arrays-20261227.json)覆盖 233 个 xlang 用例，含 72 个范例，均通过静态检查、JIT 和独立 AOT。
+
+- MongoDB 2.52.0 通过 188 项。[称重台](../lib/bindings/mongodb/examples/scale_slots.xl)发现 1 号秤缺报后拒绝整组数据，接收重传后合计 1,250 克。另用独立编码核对 480 次原生写入，2,880 次非法下标和 480 次回调取消均未写入残缺数据。
+- GLAD 2.15.0 通过 45 项。[材质预览](../lib/bindings/glad/examples/material_check.xl)检查已链接程序的输入，在颜色类型不匹配时保留原材质，读回的中心像素为绿色。另用测试入口核对 2,975 个命令和 9,821 个参数位。实际桌面测试未覆盖所有显卡或扩展。
+
+[第 124 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261227-124.json)两轮静态检查覆盖 437 个范例，其中 260 个离线范例通过 JIT 和独立 AOT。逐包记录合计 1,285 项，另 13 个包与第 123 轮逐文件一致。跨库工单查询和发货卡另行复测。新版 Linux 测试待完成。
+
 ### ImGui 2.29.0 双平台桌面验收
 
 [Windows 和 Linux x64 验收记录](../dev/release-materials/provenance/extlib-api-parity-imgui-desktop-pixels-20261227.json)各覆盖 118 项，含 32 个范例，均通过静态检查、JIT 和独立 AOT。Windows 纯 CPU 包另通过 91 项，全部包含在桌面包的用例中。两端分别核对了 744 个导出、1,144 项声明、592 个字段和 733 个常量。

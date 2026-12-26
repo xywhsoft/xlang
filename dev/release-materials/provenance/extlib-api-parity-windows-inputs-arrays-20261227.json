@@ -1,0 +1,125 @@
+{
+  "date": "2026-12-27",
+  "platform": "win_x64",
+  "scope": "233 xlang programs passed static checks, JIT and standalone AOT including 72 examples. Additional native checks are separate. Matching Linux inputs are queued. No runtime publication.",
+  "packages": {
+    "mongodb": {
+      "version": "2.52.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/mg252a/mongodb",
+      "treeSha256": "9b87225428b663af009fa5f5a35d1763218e79af9d3c8261387d8038d0a6bfb1",
+      "manifestSha256": "5676fe8b3ca8ddc9e67d1ba021fd34da97ea5e1e333eb98bbb6ed3ab51c6ca19",
+      "staticJitAot": 188,
+      "exampleCount": 54,
+      "verifiedFiles": 216,
+      "revision": "3f7cd398b09dc37d273012996a9869410e6ed45c",
+      "frozenFiles": 236,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/mg252a.gz",
+        "sha256": "b7d97a633436c203be40969d5176e13450f72432be05cd225627a06de440316c"
+      },
+      "sample": "examples/scale_slots.xl",
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/mg252a-main.json": "3551b130fc9b586aed2acd05c1529111abc834f90cc5532e9f40dc640912f719",
+        "E:/xlang-ext15-20261221/continuation25/mg252a-frozen.json": "607f5f5f3f20bbb14ef4aa60330250400b27e75ed11a7a5309683b6119a03860",
+        "E:/xlang-ext15-20261221/continuation25/linux/mg252areplay.py": "168577bfec13ac364819968fe17a22bb6d71a3e283f888051c7bb9a32fa7d03c",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/mg252a-api.json": "7d42e3a436167f913b3c971b40064fcd412e0f6c638636e22e0f1f514af98356",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/indexed252/indexed.json": "9bb3b5693ba83c1763b71c60b8ce9a5614b9aac71a9eb62533d406fb5f26595d",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/indexed252/indexed.py": "6134979f8ca4e922a3e884343271962f5a4d1b046763bae4923c4f8915e100fa",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/indexed252/tools/check_native_extlib.py": "63032da8aa5f4b296de88e335a3ca56991bb0d5b94e07ed7b63b7b586c6d794c"
+      },
+      "nativeSha256": {
+        "libbson2.dll": "2ce13a82887f31ed23bd6e936adec2b5b0152cb0d7aa1b346eb2064084ae7525",
+        "libmongoc2.dll": "ef02d0a95b06a814e0782cd46b6c65fe318ae7a8372055aecdd4b83dee4a488a",
+        "xlang_mongodb.dll": "ce335a3c4f145a0160b9f6ca408cee147dd8b64c5218a854767f0265d0711883"
+      },
+      "checkedSignatures": 571,
+      "unresolvedAfterNumericCalls": 238,
+      "indexedArrayImports": [
+        "bson_append_array_end",
+        "bson_append_array_unsafe_begin",
+        "bson_array_builder_append_iter"
+      ],
+      "newReferences": [
+        "bson_append_array_end",
+        "bson_append_array_unsafe_begin"
+      ],
+      "stress": {
+        "rounds": 240,
+        "counts": [
+          0,
+          1,
+          2,
+          7,
+          9,
+          10,
+          11,
+          20,
+          99,
+          100,
+          101,
+          512
+        ],
+        "accepted": 480,
+        "invalidKeys": 2880,
+        "cancelled": 480,
+        "native": {
+          "libbson2.dll": "2ce13a82887f31ed23bd6e936adec2b5b0152cb0d7aa1b346eb2064084ae7525",
+          "libmongoc2.dll": "ef02d0a95b06a814e0782cd46b6c65fe318ae7a8372055aecdd4b83dee4a488a",
+          "xlang_mongodb.dll": "ce335a3c4f145a0160b9f6ca408cee147dd8b64c5218a854767f0265d0711883"
+        },
+        "script": "6134979f8ca4e922a3e884343271962f5a4d1b046763bae4923c4f8915e100fa"
+      },
+      "observations": [
+        "The scale reader rejects missing positions and accepts the retransmission. Verified the 480 native results against independently encoded BSON, 2880 rejected keys and 480 cancelled callbacks on document and array parents.",
+        "bson_append_array_begin is deprecated in 2.5.10 and delegates to bson_append_array_unsafe_begin. Explicit key validation is enforced before publishing, and only the latter entry point is counted."
+      ],
+      "limits": "The 188-case matrix used a temporary loopback service. Native probes are separate. The unresolved inventory counts missing evidence and does not measure semantic coverage."
+    },
+    "glad": {
+      "version": "2.15.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/gl215a/glad",
+      "treeSha256": "5ef9e754b872f0eb60d6cea7d833d4e7b605e942455da7288cdca122fcb91137",
+      "manifestSha256": "a7872df9f79cd6e9289f3df332648016b252f6916b6b2e4609118025dd99ccc4",
+      "staticJitAot": 45,
+      "exampleCount": 18,
+      "verifiedFiles": 54,
+      "revision": "c74840b66cdd6ac889e5b5b686f41079833e1132",
+      "frozenFiles": 58,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/gl215a.gz",
+        "sha256": "94c2a7e2f184ca3076753731f7bdbce78955341b72da79622909324b471693eb"
+      },
+      "sample": "examples/material_check.xl",
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/gl215a-main.json": "cbeecd7e18fd87d0b258ff39e0e1a211b7bb0bd144c6c29a2c7d9a6012ea7ceb",
+        "E:/xlang-ext15-20261221/continuation25/gl215a-frozen.json": "fff1a9747bc4f2e6875cf0aa89c16b6bcc6b8c3150b8af9b6673889b338b4dc2",
+        "E:/xlang-ext15-20261221/continuation25/linux/gl215areplay.py": "17bfb53c415d443158d2dea7dde5c81740925d6577c91180645caf29ff2f1ae3",
+        "E:/xlang-ext15-20261221/continuation25/gl215a-api.json": "60b216193f2bab8a6932b03aa93e07006feddbad74fb74147969aded6171b2a7",
+        "E:/xlang-ext15-20261221/continuation25/gl215a-inventory.json": "aad74199e7520968536962edd384676f4d10341ae4a40b6b0bee0bc41d46fe2c",
+        "E:/xlang-ext15-20261221/continuation25/gl215/native-1.log": "cf57a11e3bdc39f8ae64713011e341fe6d11e65126efb001bbab1d398abd2179",
+        "E:/xlang-ext15-20261221/continuation25/gl215/native.exe": "fdb4812f8b6eef5f1f2d5f9db09030e40dd509f3ba1264ecd34e3f53f6c20826",
+        "E:/xlang-ext15-20261221/continuation25/gl215/gl215a-material_check.log": "a7843734a3aa2fc4673909ef7ab5ec50e1b7e9b6d70db50c0f23df158559acf9"
+      },
+      "nativeSha256": {
+        "glfw3.dll": "534ab15c88593f5846f819a6cf9b32b3592477bf40ca207188efe08a90c5b270",
+        "xlang_glad.dll": "fd72ec297974a4114ace33dbc214adc5a17d6a5bdc1e6e0748f0f794ec7af8e8"
+      },
+      "typedCommands": 2975,
+      "extensions": 619,
+      "constants": 5636,
+      "argumentSlots": 9821,
+      "optional": 1908,
+      "multipleProviders": 564,
+      "observations": [
+        "Checked a uniform block member without a location, an array, and a vertex input with an explicit location. Verified the current program is unchanged. The sample refused a linked scalar tint and read back the previous material as a green pixel.",
+        "Rechecked native debug queue state, pack and unpack recovery paths. The typed command and inventory probes passed static, JIT and standalone AOT."
+      ],
+      "limits": "The desktop tests used hidden GLFW windows. The command inventory uses test entry points and does not imply support for all commands on real GPUs."
+    }
+  },
+  "runtimeSha256": {
+    "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+    "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+    "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+  }
+}
