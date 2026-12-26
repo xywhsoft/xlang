@@ -3,35 +3,32 @@ import "xllm" as llm
 import "xllm-session" as sessions
 
 // 用本地回调提供固定的模型回答和用量，不需要服务地址或密钥。
-func answer(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
-    auto usage = llm.Usage()
-    usage.uInputTokens = uint64(3)
-    usage.uOutputTokens = uint64(2)
-    usage.uTotalTokens = uint64(5)
-    if not output.setTextCopy("已完成", usage) then return llm.XLLM_RESULT_ERROR end
-    return llm.XLLM_RESULT_OK
-end
+from "./run_offline.xl" import openLocalModel
 
 func inspect(string temp)
     // 创建独立的临时工作区。内联上限很小，读文件的完整输出将保存为制品。
     assert file.writeBytes(path.join(temp, "books.txt"), b"0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz")
     auto issue = work.WorkError.open()
     auto model = llm.ModelError.open()
-    auto session = sessions.Session.openForTest(answer, model)
+    auto client = openLocalModel(model)
+    auto session = sessions.Session.open(model)
     if session == null then throw RuntimeError model.message end
     model.close()
     auto config = work.AgentDefinitionConfig.open()
     config.registerBuiltinTools = false
     config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
     config.allowArtifactWrites = true
-    config.maxInlineToolBytes = c_size(48)
+    auto limits = work.ResultLimits()
+    limits.ReadBytes = c_size(48)
+    config.setResultLimits(limits)
     auto def = work.AgentDefinition.open(config, issue, "books", "整理书目")
     if def == null then throw RuntimeError issue.message end
     config.close()
     auto runtime = work.Runtime.open(issue)
     if runtime == null then throw RuntimeError issue.message end
     auto options = work.AgentOptions.open()
-    auto agent = work.Agent.openWithRuntime(runtime, def, options, session, issue, temp)
+    auto agent = work.Agent.openWithRuntime(runtime, def, options, session, issue, temp, modelClient=client)
+    client.close()
     if agent == null then throw RuntimeError issue.message end
     options.close()
     def.close()

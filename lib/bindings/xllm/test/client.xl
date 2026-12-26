@@ -39,7 +39,7 @@ func defaults()
         rejected += 1
     end
     assert rejected == 3
-    auto client = config.openClient(issue, url, "local")
+    auto client = config.openClient(issue, url, "local", reasoningEffort="max")
     if client == null then throw RuntimeError issue.message end
     assert issue.code == m.XLLM_ERROR_NONE
     config.close()

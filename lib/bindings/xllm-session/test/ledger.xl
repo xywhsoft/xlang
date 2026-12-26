@@ -56,11 +56,14 @@ func main(...) as int
         rejected += 1
     end
     assert item.abortModelCall(issue)
+    auto prefix = m.Request.open()
+    assert prefix.addTextMessage(m.XLLM_ROLE_SYSTEM, "prefix")
+    assert not item.buildRequest(prefix, issue) and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+    assert prefix.messageCount == 1 and required(prefix.messageContentAt(zero)) == "prefix"
+    prefix.close()
     auto output = m.Request.open()
-    assert output.addTextMessage(m.XLLM_ROLE_SYSTEM, "prefix")
     assert item.buildRequest(output, issue)
-    assert output.messageCount == 5 and required(output.messageContentAt(zero)) == "prefix"
-    assert required(output.messageContentAt(one)) == "new"
+    assert output.messageCount == 4 and required(output.messageContentAt(zero)) == "new"
     auto copy = item.fork(issue)
     if copy == null then throw RuntimeError issue.message end
     auto part = item.forkAt(boundary, issue)
@@ -90,7 +93,7 @@ func main(...) as int
     assert required(part.systemPrompt) == prompt
     copy.close()
     part.close()
-    assert required(output.messageContentAt(c_size(3))) == text
+    assert required(output.messageContentAt(c_size(2))) == text
     output.close()
     issue.close()
     println("xllm-session ledger projections, branch boundaries and independent render passed")

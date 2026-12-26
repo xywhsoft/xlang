@@ -3,19 +3,13 @@ import "xllm" as llm
 import "xllm-session" as sessions
 
 // 用本地回调提供固定的模型回答和用量，不需要服务地址或密钥。
-func answer(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
-    auto usage = llm.Usage()
-    usage.uInputTokens = uint64(3)
-    usage.uOutputTokens = uint64(2)
-    usage.uTotalTokens = uint64(5)
-    if not output.setTextCopy("已完成", usage) then return llm.XLLM_RESULT_ERROR end
-    return llm.XLLM_RESULT_OK
-end
+from "../../examples/run_offline.xl" import openLocalModel
 
 func main(...) as int
     auto issue = work.WorkError.open()
     auto model = llm.ModelError.open()
-    auto session = sessions.Session.openForTest(answer, model)
+    auto modelClient = openLocalModel(model)
+    auto session = sessions.Session.open(model)
     if session == null then throw RuntimeError model.message end
     model.close()
     auto config = work.AgentDefinitionConfig.open()
@@ -27,7 +21,8 @@ func main(...) as int
     auto runtime = work.Runtime.open(issue)
     if runtime == null then throw RuntimeError issue.message end
     auto options = work.AgentOptions.open()
-    auto agent = work.Agent.openWithRuntime(runtime, def, options, session, issue, ".")
+    auto agent = work.Agent.openWithRuntime(runtime, def, options, session, issue, ".", modelClient=modelClient)
+    modelClient.close()
     if agent == null then throw RuntimeError issue.message end
     options.close()
     def.close()
@@ -81,6 +76,8 @@ func main(...) as int
     auto server = work.McpServerConfig.open()
     assert server.configure("library", "测试书目", executable, null, null, version)
     assert server.setArguments(argv)
+    server.defaultToolEffects = work.XWORK_TOOL_EFFECT_READ_ONLY
+    server.trustReadOnlyAnnotations = true
     server.startupTimeoutMs = c_uint(10000)
     server.requestTimeoutMs = c_uint(10000)
     assert runtime.registerMcpServer(server, issue)
@@ -91,6 +88,57 @@ func main(...) as int
     assert state.connected and state.toolsDiscovered and state.discoveredToolCount == 2
     assert agent.setMcpServers(array<string>["library"], -1, issue)
     if not agent.loadMcpTool("library", "count", issue) then throw RuntimeError issue.message end
+    auto selected = work.McpSelection.open()
+    assert agent.findMcpSelection("library", "count", selected)
+    assert selected.server == "library" and selected.remote == "count"
+    auto saved = selected.definition
+    auto wire = selected.wire
+    assert saved.length == 64 and wire != ""
+    auto imported = work.McpSelection.open()
+    assert imported.set(selected.server, selected.remote, wire, saved)
+    assert not agent.findMcpSelection("library", "not-listed", selected)
+    assert selected.definition == "" and selected.wire == ""
+    assert agent.mcpSelection(wire, selected) and selected.definition == saved
+    assert selected.server == "library" and selected.remote == "count"
+    selected.close()
+
+    assert agent.unregisterTool(wire, issue)
+    auto initial = agent.toolCount
+    auto allow = work.XWORK_TOOL_EFFECT_READ_ONLY
+    auto limit = c_size(4096)
+    assert not agent.restoreMcpTool(imported, allow, c_size(0), deadline, issue)
+    assert issue.code == work.XWORK_ERROR_INVALID_ARGUMENT
+    assert not agent.restoreMcpTool(imported, allow, c_size(1), deadline, issue)
+    assert issue.code == work.XWORK_ERROR_POLICY
+    assert not agent.restoreMcpTool(imported, uint64(0), limit, deadline, issue)
+    assert issue.code == work.XWORK_ERROR_POLICY
+    auto source = CancellationSource()
+    assert source.cancel()
+    assert not agent.restoreMcpTool(imported, allow, limit, deadline, source.token, issue)
+    assert issue.code == work.XWORK_ERROR_CANCELLED
+    assert not agent.restoreMcpTool(imported, allow, limit, uint64(1), issue)
+    assert issue.code == work.XWORK_ERROR_TIMEOUT
+    auto stale = work.McpSelection.open()
+    assert stale.set("library", "count", wire, "0000000000000000000000000000000000000000000000000000000000000000")
+    assert not agent.restoreMcpTool(stale, allow, limit, deadline, issue)
+    assert issue.code == work.XWORK_ERROR_POLICY
+    assert stale.set("library", "count", wire + "_old", saved)
+    assert not agent.restoreMcpTool(stale, allow, limit, deadline, issue)
+    assert issue.code == work.XWORK_ERROR_POLICY and agent.toolCount == initial
+    assert not agent.mcpSelection(wire, stale) and stale.wire == ""
+    assert agent.setMcpServers(array<string>[], -1, issue)
+    assert not agent.restoreMcpTool(imported, allow, limit, deadline, issue)
+    assert issue.code == work.XWORK_ERROR_POLICY and agent.toolCount == initial
+    assert agent.setMcpServers(array<string>["library"], -1, issue)
+    auto live = CancellationSource()
+    if not agent.restoreMcpTool(imported, allow, limit, deadline, live.token, issue) then
+        throw RuntimeError issue.message
+    end
+    assert agent.restoreMcpTool(imported, allow, limit, deadline, issue)
+    assert int(agent.toolCount) == int(initial) + 1
+    assert agent.mcpSelection(wire, stale) and stale.definition == saved
+    stale.close()
+    imported.close()
     auto json = work.McpJson.open()
     if not runtime.mcpRead("library", "resources/list", "{}", json, issue, deadline) then
         throw RuntimeError issue.message

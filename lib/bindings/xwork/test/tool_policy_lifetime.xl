@@ -1,6 +1,7 @@
 import "xwork" as work
 import "xllm" as llm
 import "xllm-session" as sessions
+from "../examples/run_offline.xl" import openLocalModel
 
 extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
 extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
@@ -12,15 +13,6 @@ end
 
 class Witness
     weak<Marker> alive = null
-end
-
-func answer(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
-    auto usage = llm.Usage()
-    usage.uInputTokens = uint64(3)
-    usage.uOutputTokens = uint64(2)
-    usage.uTotalTokens = uint64(5)
-    if not output.setTextCopy("已完成", usage) then return llm.XLLM_RESULT_ERROR end
-    return llm.XLLM_RESULT_OK
 end
 
 func createCallbacks(Witness witness) as work.AgentCallbacks
@@ -50,7 +42,7 @@ func attach(work.AgentCallbacks group, work.AgentConfig config, sessions.Session
     assert injected and (failed or item == null)
 end
 
-func bound(work.AgentCallbacks group, sessions.Session session, work.WorkError issue, bool withToken) as work.Agent
+func bound(work.AgentCallbacks group, sessions.Session session, work.WorkError issue, bool withToken, llm.Client client) as work.Agent
     auto config = work.AgentDefinitionConfig.open()
     config.registerBuiltinTools = false
     auto def = work.AgentDefinition.open(config, issue, "books", "books")
@@ -62,9 +54,9 @@ func bound(work.AgentCallbacks group, sessions.Session session, work.WorkError i
     auto cancel = CancellationSource()
     work.Agent? item = null
     if withToken then
-        item = work.Agent.openWithRuntimeCallbacks(runtime, def, options, session, issue, cancel.token, group, ".")
+        item = work.Agent.openWithRuntimeCallbacks(runtime, def, options, session, issue, cancel.token, group, ".", modelClient=client)
     else
-        item = work.Agent.openWithRuntimeCallbacks(runtime, def, options, session, issue, group, ".")
+        item = work.Agent.openWithRuntimeCallbacks(runtime, def, options, session, issue, group, ".", modelClient=client)
     end
     runtime.close()
     options.close()
@@ -90,9 +82,10 @@ func main(...) as int
     assert rejected
     auto issue = work.WorkError.open()
     auto model = llm.ModelError.open()
-    auto session = sessions.Session.openForTest(answer, model)
+    auto client = openLocalModel(model)
+    auto session = sessions.Session.open(model)
     if session == null then throw RuntimeError model.message end
-    auto other = sessions.Session.openForTest(answer, model)
+    auto other = sessions.Session.open(model)
     if other == null then throw RuntimeError model.message end
     auto plain = sessions.Session.open(model)
     if plain == null then throw RuntimeError model.message end
@@ -109,8 +102,9 @@ func main(...) as int
     end
     auto first = work.Agent.openWithCallbacks(config, plain, issue, group, ".")
     if first == null then throw RuntimeError issue.message end
-    auto second = bound(group, session, issue, true)
-    auto last = bound(group, other, issue, false)
+    auto second = bound(group, session, issue, true, client)
+    auto last = bound(group, other, issue, false, client)
+    client.close()
     group.close()
     rejected = false
     try
@@ -134,9 +128,9 @@ func main(...) as int
     assert second.run("test", result, issue) == work.XWORK_RESULT_OK
     second.close()
     session.close()
-    assert count(witness) == 4
+    assert count(witness) == 5
     assert last.run("test", result, issue) == work.XWORK_RESULT_OK
-    assert count(witness) == 8
+    assert count(witness) == 10
     last.close()
     assert witness.alive.lock() == null
     other.close()

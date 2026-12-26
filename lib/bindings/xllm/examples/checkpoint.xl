@@ -1,0 +1,36 @@
+import "xllm" as model
+
+// 模拟支持原生压缩的 Responses 服务。检查点保存了后续请求需要的上下文，不能当作助手消息展示。
+func main(...) as int
+    auto config = model.ClientConfig.open()
+    config.provider = model.XLLM_PROVIDER_OPENAI_RESPONSES
+    auto issue = model.ModelError.open()
+    auto exchange = func(model.ExchangeRequest input, model.ExchangeResponse output, model.ExchangeError error) as bool
+        if not string.contains(input.body, "compaction_trigger") then return false end
+        if string.contains(input.body, "max_output_tokens") then return false end
+        return output.reply(c_uint(200), "{\"status\":\"completed\",\"output\":[{\"type\":\"compaction\",\"id\":\"c1\",\"encrypted_content\":\"local-only\"}]}")
+    end
+    auto client = config.openExchange(issue, "http://127.0.0.1:1/v1", "local", exchange)
+    config.close()
+    if client == null then throw RuntimeError issue.message end
+    auto request = model.Request.open()
+    request.stream = false
+    assert request.addTextMessage(model.XLLM_ROLE_USER, "hello")
+    request.maxOutputTokens = c_uint(8192)
+    request.omitOutputLimit = true
+    request.compactionTrigger = true
+    auto result = client.complete(request, issue)
+    request.close()
+    client.close()
+    try
+        if result.result != model.XLLM_RESULT_OK then throw RuntimeError issue.message end
+        auto reply = result.response
+        if reply == null then throw RuntimeError "没有收到应答" end
+        println("checkpoint", model.Llm.checkpointValid(reply.checkpoint ?? ""))
+        println("assistant text", (reply.content ?? "") != "")
+    finally
+        result.close()
+        issue.close()
+    end
+    return 0
+end

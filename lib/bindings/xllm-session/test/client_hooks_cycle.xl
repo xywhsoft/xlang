@@ -8,17 +8,21 @@ func exercise()
     if client == null then throw RuntimeError issue.message end
     config.close()
     auto request = m.Request.open()
-    request.stream = false
-    assert request.addTextMessage(m.XLLM_ROLE_USER, "hi")
-    auto writer = s.Session.openBound(client, issue)
+    auto writer = s.Session.open(issue)
     if writer == null then throw RuntimeError issue.message end
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "cycle")
+    assert writer.setHooks(onEvent=func(s.RoundSession source, s.SessionEvent event)
+        assert writer.entryCount == 1
+    end)
     assert client.setHooks(onResponseBody=func(m.HookClient source, m.Wire wire) as bool
-        assert writer.hasDriver()
+        assert writer.entryCount == 1
         return wire.setBodyCopy("{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}")
     end)
     auto branch = writer.fork(issue)
     if branch == null then throw RuntimeError issue.message end
-    auto done = branch.send("cycle", issue)
+    assert branch.buildRequest(request, issue)
+    request.stream = false
+    auto done = client.complete(request, issue)
     if done.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
     done.close()
     assert request.setHooks(onRequest=func(m.HookClient source, m.HookRequest copy) as bool

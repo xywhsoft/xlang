@@ -18,8 +18,6 @@ typedef struct XL6WorkRun {
     /* A loan is made and returned by the creating thread. The native
      * worker has no language callback or language-owned output slot. */
     xllm_session* writer;
-    XL6XllmClient* driver;
-    XL6XllmClient marker;
 } XL6WorkRun;
 
 void xl6WorkDropRun(XL6WorkRun* run);
@@ -59,14 +57,43 @@ static inline bool xl6WorkCancelRun(XL6WorkRun* run)
 extern const XL6_ForeignViewDescriptorV1 xl6WorkExecutorPolicy;
 
 typedef struct XL6WorkExecutor {
-    xllm_executor native;
+    xwork_executor native;
+    xwork_executor_result last;
     XL6_ForeignView* owner;
     XL6WorkAgent* agent;
 } XL6WorkExecutor;
 
 void xl6WorkDropExecutor(XL6WorkExecutor* executor);
 int xl6WorkBindExecutor(XL6_ForeignView* owner, xwork_error* issue, XL6WorkExecutor** output);
-int xl6WorkExecuteSession(XL6WorkExecutor* executor, const char* prompt, xwork_error* issue, xllm_error* model,
-                          const xllm_run_policy* policy, xllm_run_summary** output);
+bool xl6WorkExecutorCopyTools(XL6WorkExecutor* executor, xllm_request* request, xwork_error* issue);
+bool xl6WorkExecutorExecute(XL6WorkExecutor* executor, const char* id, const char* name,
+                            const char* arguments, uint64_t turn, xwork_error* issue,
+                            uint64_t round, uint64_t deadline);
+
+static inline const char* xl6WorkExecutorContent(const XL6WorkExecutor* executor)
+{
+    return executor->last.sContent;
+}
+
+static inline bool xl6WorkExecutorSuccess(const XL6WorkExecutor* executor)
+{
+    return executor->last.bSuccess;
+}
+
+static inline bool xl6WorkExecutorApplied(const XL6WorkExecutor* executor)
+{
+    return (executor->last.uFlags & XWORK_EXECUTOR_RESULT_EFFECT_APPLIED) != 0;
+}
+
+static inline const char* xl6WorkExecutorMime(const XL6WorkExecutor* executor)
+{
+    return executor->last.sImageMime;
+}
+
+static inline void xl6WorkExecutorImage(const XL6WorkExecutor* executor, xbytesview* bytes)
+{
+    const xwork_executor_result* last = &executor->last;
+    *bytes = (xbytesview){last->iImageSize ? last->pImageBytes : (const uint8_t*)"", last->iImageSize};
+}
 
 #endif

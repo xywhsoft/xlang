@@ -1,3 +1,5 @@
+#include "xlang_xwork_skill_catalog.h"
+#include "xlang_xwork_skills.h"
 #include "xlang_xwork_schedule.h"
 #include "xlang_xwork_catalog.h"
 #include <__xl_runtime/xl6_native_handle.h>
@@ -13,6 +15,264 @@ const XL6_ForeignViewDescriptorV1 xl6WorkErrorPolicy = {
     .family = "xwork.error", .watchAlignment = 1, .callAlignment = 1,
     .Destroy = freeRecord, .DestroyUnadopted = freeRecord
 };
+
+static bool destroySkill(void* raw)
+{
+    xworkSkillDestroy(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkSkillPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.skill", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroySkill, .DestroyUnadopted = destroySkill
+};
+
+static bool destroySkillOutput(void* raw)
+{
+    xl6WorkDropSkillOutput(raw);
+    return freeRecord(raw);
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkSkillOutputPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.skill-output", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroySkillOutput, .DestroyUnadopted = destroySkillOutput
+};
+
+/* Catalogs are immutable and confined to the foreign view's creator thread.
+ * A page keeps the backing entries alive independently of the catalog view. */
+struct XL6WorkSkillCatalog {
+    xwork_skill_catalog* native;
+    size_t references;
+};
+
+struct XL6WorkSkillAccess {
+    XL6WorkSkillCallbacks callbacks;
+    XL6SessionCallbackOwner owner;
+    uint64_t thread;
+};
+
+int xl6WorkOpenSkillCatalog(const xwork_skill_source* sources, size_t count, xwork_error* issue,
+                            XL6WorkSkillCatalog** result)
+{
+    *result = NULL;
+    xwork_skill_catalog* native = xworkSkillCatalogCreate(sources, count, issue);
+    if (!native) return 0;
+    XL6WorkSkillCatalog* catalog = xrtMalloc(sizeof(*catalog));
+    if (!catalog) {
+        xworkSkillCatalogDestroy(native);
+        return -1;
+    }
+    *catalog = (XL6WorkSkillCatalog){native, 1};
+    *result = catalog;
+    return 0;
+}
+
+void xl6WorkDropSkillCatalog(XL6WorkSkillCatalog* catalog)
+{
+    if (catalog && !--catalog->references) {
+        xworkSkillCatalogDestroy(catalog->native);
+        xrtFree(catalog);
+    }
+}
+
+static bool destroySkillCatalog(void* raw)
+{
+    xl6WorkDropSkillCatalog(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkSkillCatalogPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.skill-catalog", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroySkillCatalog, .DestroyUnadopted = destroySkillCatalog
+};
+
+void xl6WorkDropSkillPage(XL6WorkSkillPage* page)
+{
+    if (!page) return;
+    xl6WorkDropSkillCatalog(page->owner);
+    xrtFree(page);
+}
+
+static bool destroySkillPage(void* raw)
+{
+    xl6WorkDropSkillPage(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkSkillPagePolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.skill-page", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroySkillPage, .DestroyUnadopted = destroySkillPage
+};
+
+int xl6WorkOpenSkillAccess(const XL6WorkSkillCallbacks* callbacks, const XL6SessionCallbackOwner* owner,
+                           XL6WorkSkillAccess** result)
+{
+    *result = NULL;
+    if (!callbacks || !callbacks->allow || !callbacks->user || !owner ||
+        !owner->reference.Data || !owner->Hold || !owner->Drop) {
+        xrtSetErrorKind(XERR_ARGUMENT);
+        return -1;
+    }
+    XL6WorkSkillAccess* access = xrtMalloc(sizeof(*access));
+    if (!access) return -1;
+    if (!owner->Hold(owner->reference.Data)) {
+        xrtFree(access);
+        return -1;
+    }
+    *access = (XL6WorkSkillAccess){*callbacks, *owner, xrtThreadCurrentId()};
+    *result = access;
+    return 0;
+}
+
+static bool destroySkillAccess(void* raw)
+{
+    XL6WorkSkillAccess* access = raw;
+    if (access) {
+        (void)access->owner.Drop(access->owner.reference.Data);
+        xrtFree(access);
+    }
+    return true;
+}
+
+void xl6WorkDropSkillAccess(XL6WorkSkillAccess* access)
+{
+    (void)destroySkillAccess(access);
+}
+
+static bool traceSkillAccess(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
+{
+    const XL6WorkSkillAccess* access = raw;
+    return visit(access->owner.reference, context);
+}
+
+const XL6_ForeignViewDescriptorV1 xl6WorkSkillAccessPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.skill-access", .watchAlignment = 1, .callAlignment = 1,
+    .TraceRaw = traceSkillAccess, .Destroy = destroySkillAccess, .DestroyUnadopted = destroySkillAccess
+};
+
+static bool skillAllowed(void* raw, const xwork_skill_selection* item, xwork_skill_requirement kind,
+                         const char* name)
+{
+    XL6WorkSkillAccess* access = raw;
+    if (access->thread != xrtThreadCurrentId()) return false;
+    XL6WorkSkillRequest request = {.item = item, .requirement = kind, .name = name};
+    return access->callbacks.allow(&request, access->callbacks.user) && !request.invalid;
+}
+
+/* Transfer exactly one xrtFree-compatible buffer to XWORK. Even when the
+ * reader fails after supplying it, XWORK consumes that buffer. */
+bool xl6WorkSkillSupply(XL6WorkSkillRequest* request, const uint8_t* data, size_t size)
+{
+    if (!request->data || request->supplied || request->invalid || size > request->limit ||
+        (size && !data)) {
+        request->invalid = true;
+        return false;
+    }
+    if (size) {
+        *request->data = xrtMalloc(size);
+        if (!*request->data) {
+            request->invalid = true;
+            return false;
+        }
+        memcpy(*request->data, data, size);
+    }
+    *request->bytes = size;
+    request->supplied = true;
+    return true;
+}
+
+static bool skillRead(void* raw, const xwork_skill_selection* item, const char* path, size_t limit,
+                      void** data, size_t* bytes)
+{
+    XL6WorkSkillAccess* access = raw;
+    if (access->thread != xrtThreadCurrentId() || !access->callbacks.read) return false;
+    *data = NULL;
+    *bytes = 0;
+    XL6WorkSkillRequest request = {.item = item, .requirement = XWORK_SKILL_READ_RESOURCE, .name = path,
+                                   .limit = limit, .data = data, .bytes = bytes};
+    return access->callbacks.read(&request, access->callbacks.user) && request.supplied && !request.invalid;
+}
+
+static xwork_skill_access skillAccess(XL6WorkSkillAccess* access, bool userSelected)
+{
+    return (xwork_skill_access){.Data = access, .OnAllow = skillAllowed,
+                                .OnRead = access->callbacks.read ? skillRead : NULL,
+                                .UserSelected = userSelected};
+}
+
+bool xl6WorkSkillSearchInto(XL6WorkSkillCatalog* catalog, XL6WorkSkillAccess* access,
+                            XL6WorkSkillPage* page, const char* query, size_t cursor, bool userSelected)
+{
+    if (page->busy || strlen(query) > 1024) return false;
+    XL6WorkSkillCatalog* previous = page->owner;
+    if (catalog != previous) {
+        if (catalog->references == SIZE_MAX) return false;
+        ++catalog->references;
+    }
+    /* Policy callbacks can inspect the same page. Hide partial results and
+     * reject nested writes until every borrowed pointer has a stable owner. */
+    page->busy = true;
+    page->count = 0;
+    page->index = 0;
+    xwork_skill_access checks = skillAccess(access, userSelected);
+    size_t stored = xworkSkillSearch(catalog->native, &checks, query, &cursor, page->items, page->capacity);
+    page->owner = catalog;
+    page->cursor = cursor;
+    page->count = stored;
+    page->busy = false;
+    if (catalog != previous) xl6WorkDropSkillCatalog(previous);
+    return true;
+}
+
+int xl6WorkSkillSearch(XL6WorkSkillCatalog* catalog, XL6WorkSkillAccess* access, const char* query,
+                       size_t cursor, size_t capacity, bool userSelected, XL6WorkSkillPage** result)
+{
+    *result = NULL;
+    if (!capacity || capacity > 1024) {
+        xrtSetErrorKind(XERR_ARGUMENT);
+        return -1;
+    }
+    XL6WorkSkillPage* page = xrtMalloc(sizeof(*page) + capacity * sizeof(*page->items));
+    if (!page) return -1;
+    *page = (XL6WorkSkillPage){.capacity = capacity};
+    if (!xl6WorkSkillSearchInto(catalog, access, page, query, cursor, userSelected)) {
+        xrtFree(page);
+        xrtSetErrorKind(XERR_ARGUMENT);
+        return -1;
+    }
+    *result = page;
+    return 0;
+}
+
+bool xl6WorkSkillInvoke(XL6WorkSkillCatalog* catalog, XL6WorkSkillAccess* access, const char* id,
+                        const char* digest, const char* arguments, XL6WorkSkillOutput* out,
+                        xwork_error* issue, bool userSelected)
+{
+    xwork_skill_access checks = skillAccess(access, userSelected);
+    char* text = xworkSkillInvoke(catalog->native, &checks, id, digest, arguments, issue);
+    return xl6WorkSkillSetText(out, text);
+}
+
+bool xl6WorkSkillRead(XL6WorkSkillCatalog* catalog, XL6WorkSkillAccess* access, const char* id,
+                      const char* digest, const char* path, size_t limit, XL6WorkSkillOutput* out,
+                      xwork_error* issue, bool userSelected)
+{
+    xwork_skill_access checks = skillAccess(access, userSelected);
+    void* data = NULL;
+    size_t size = 0;
+    bool ok = xworkSkillRead(catalog->native, &checks, id, digest, path, limit, &data, &size, issue);
+    xl6WorkDropSkillOutput(out);
+    if (ok) {
+        out->data = data;
+        out->size = size;
+    }
+    return ok;
+}
 
 static bool destroyRuntime(void* raw)
 {
@@ -267,8 +527,21 @@ struct XL6WorkObserver {
     XL6WorkAgentCallbacks callbacks;
     size_t bindings;
     bool dispatching;
-    bool inModel;
 };
+
+/* The model route outlives the script callback. Keep one slot with each
+ * model observer. A nested attempt can borrow the same observer while
+ * the outer request is still using its header. */
+typedef struct XL6WorkReconnect {
+    xllm_header header;
+    char key[97], identity[65];
+    XL6WorkObserver* owner;
+} XL6WorkReconnect;
+
+typedef struct XL6WorkModelObserver {
+    XL6WorkObserver base;
+    XL6WorkReconnect lease;
+} XL6WorkModelObserver;
 
 /* Native agents, including child agents, retain only the allocation. All
  * closure access and final language cleanup stay on the creating thread. */
@@ -289,7 +562,7 @@ static void releaseObserver(void* raw)
  * a group while one of its agents still needs it. */
 static bool attachObserver(XL6WorkObserver* observer)
 {
-    if (xrtThreadCurrentId() != observer->thread || !observer->bindings || observer->dispatching || observer->inModel) {
+    if (xrtThreadCurrentId() != observer->thread || !observer->bindings || observer->dispatching) {
         xrtSetErrorKind(XERR_STATE);
         return false;
     }
@@ -343,7 +616,7 @@ int xl6WorkNewCallbacks(const XL6WorkAgentCallbacks* callbacks, const XL6Session
         xrtSetErrorKind(XERR_ARGUMENT);
         return -1;
     }
-    XL6WorkObserver* observer = xrtCalloc(1, sizeof(*observer));
+    XL6WorkObserver* observer = xrtCalloc(1, callbacks->model ? sizeof(XL6WorkModelObserver) : sizeof(*observer));
     if (!observer) return -1;
     if (!owner->Hold(owner->reference.Data)) {
         xrtFree(observer);
@@ -368,10 +641,9 @@ static XL6WorkObserver* newObserver(XL6WorkObserve callback, void* user, const X
 
 /* Never consult mutable language state off thread, even when a native
  * subagent still has an owner reference after the last managed close. */
-static bool enterObserver(XL6WorkObserver* observer, bool event)
+static bool enterObserver(XL6WorkObserver* observer)
 {
-    if (xrtThreadCurrentId() != observer->thread || !observer->bindings || observer->dispatching ||
-        (observer->inModel && !event)) {
+    if (xrtThreadCurrentId() != observer->thread || !observer->bindings || observer->dispatching) {
         xrtSetErrorKind(XERR_STATE);
         return false;
     }
@@ -389,7 +661,7 @@ static void leaveObserver(XL6WorkObserver* observer, XL6SessionCallbackOwner own
 static bool observeEvent(void* data, const xwork_event* event)
 {
     XL6WorkObserver* observer = data;
-    if (!enterObserver(observer, true)) return false;
+    if (!enterObserver(observer)) return false;
     XL6SessionCallbackOwner owner = observer->owner;
     const XL6WorkEvent view = {.value = *event};
     bool ok = observer->callbacks.observe(&view, observer->callbacks.user);
@@ -397,33 +669,88 @@ static bool observeEvent(void* data, const xwork_event* event)
     return ok;
 }
 
+static void reconnectFailure(void* data, const xllm_error* error, bool exchanged, xwork_model_failure* failure)
+{
+    (void)data;
+    (void)error;
+    /* XWORK enforces delivery state, status, receipt identity, deadline
+     * and the retransmission limit. A refused acquisition must stay local. */
+    failure->eMode = exchanged ? XWORK_MODEL_RETRY_RECONNECT : XWORK_MODEL_RETRY_DENY;
+}
+
+static void releaseReconnect(void* data, xllm_result result, const xllm_usage* usage,
+                             uint64_t estimate, const xllm_error* error)
+{
+    (void)result;
+    (void)usage;
+    (void)estimate;
+    (void)error;
+    XL6WorkReconnect* lease = data;
+    XL6WorkObserver* observer = lease->owner;
+    if (lease == &((XL6WorkModelObserver*)observer)->lease)
+        lease->owner = NULL;
+    else
+        xrtFree(lease);
+    releaseObserver(observer);
+}
+
+bool xl6WorkEnableReconnect(xwork_model_route* route, xstrview key, xstrview identity)
+{
+    if (!route || !route->pLease || route->Release || route->OnFailure ||
+        route->pHeaders || route->iHeaderCount || route->sReplayIdentity) return false;
+    XL6WorkObserver* observer = route->pLease;
+    XL6WorkReconnect* lease = &((XL6WorkModelObserver*)observer)->lease;
+    if (!key.Data || !key.Size || key.Size >= sizeof(lease->key) ||
+        !identity.Data || !identity.Size || identity.Size >= sizeof(lease->identity)) return false;
+    for (size_t i = 0; i < key.Size; ++i) {
+        unsigned char c = (unsigned char)key.Data[i];
+        if (c < 33 || c > 126) return false;
+    }
+    for (size_t i = 0; i < identity.Size; ++i) {
+        unsigned char c = (unsigned char)identity.Data[i];
+        if (c < 32 || c == 127) return false;
+    }
+    if (identity.Data[0] == ' ' || identity.Data[identity.Size - 1] == ' ') return false;
+    if (!retainObserver(observer)) return false;
+    if (lease->owner) {
+        lease = xrtMalloc(sizeof(*lease));
+        if (!lease) {
+            releaseObserver(observer);
+            return false;
+        }
+    }
+    lease->owner = observer;
+    memcpy(lease->key, key.Data, key.Size);
+    lease->key[key.Size] = '\0';
+    memcpy(lease->identity, identity.Data, identity.Size);
+    lease->identity[identity.Size] = '\0';
+    lease->header = (xllm_header){"Idempotency-Key", lease->key};
+    route->pHeaders = &lease->header;
+    route->iHeaderCount = 1;
+    route->sReplayIdentity = lease->identity;
+    route->pLease = lease;
+    route->OnFailure = reconnectFailure;
+    route->Release = releaseReconnect;
+    return true;
+}
+
 /* A forwarded streaming request may synchronously re-enter the event
  * adapter. Keep agent methods blocked for the full model invocation. */
-static xllm_result completeModel(void* data, const xllm_request* request, const xllm_stream_callbacks* stream,
-                                  xllm_response** output, xllm_error* error)
+static bool acquireModel(void* data, const xwork_model_attempt* attempt,
+                         xwork_model_route* route, xllm_error* error)
 {
     XL6WorkObserver* observer = data;
-    if (!output || !enterObserver(observer, false)) return XLLM_RESULT_ERROR;
+    if (!enterObserver(observer)) return false;
     XL6SessionCallbackOwner owner = observer->owner;
-    observer->inModel = true;
-    observer->dispatching = false;
-    xllm_response* staged = NULL;
-    int status = observer->callbacks.model(request, stream, &staged, error, observer->callbacks.user);
-    observer->inModel = false;
+    route->pLease = observer;
+    bool ok = observer->callbacks.model(attempt, route, observer->callbacks.user);
+    if (!route->Release) route->pLease = NULL;
     leaveObserver(observer, owner);
-    if (status == XLLM_RESULT_OK && staged) {
-        *output = staged;
-        return XLLM_RESULT_OK;
-    }
-    if (staged) xllmResponseDestroy(staged);
-    if (status == XLLM_RESULT_TIMEOUT || status == XLLM_RESULT_CANCELLED) return (xllm_result)status;
-    if (error && error->eCode == XLLM_ERROR_NONE) {
+    if (!ok && error && error->eCode == XLLM_ERROR_NONE) {
         error->eCode = XLLM_ERROR_HOOK;
-        const char* reason = status == XLLM_RESULT_OK ? "agent model returned no reply" :
-                             "agent model callback failed";
-        memcpy(error->sMessage, reason, strlen(reason) + 1);
+        memcpy(error->sMessage, "model route refused", sizeof("model route refused"));
     }
-    return XLLM_RESULT_ERROR;
+    return ok;
 }
 
 /* Final destruction may happen on a worker or during language cleanup.
@@ -433,7 +760,7 @@ static xwork_result agentExtension(void* data, xwork_agent_extension_context* co
     if (context->ePhase == XWORK_AGENT_EXTENSION_RELEASE) return XWORK_RESULT_OK;
     XL6WorkObserver* observer = data;
     int status = XWORK_RESULT_ERROR;
-    if (enterObserver(observer, false)) {
+    if (enterObserver(observer)) {
         XL6SessionCallbackOwner owner = observer->owner;
         status = observer->callbacks.extension(context, observer->callbacks.user);
         leaveObserver(observer, owner);
@@ -453,7 +780,7 @@ static xwork_result agentExtension(void* data, xwork_agent_extension_context* co
 static bool approveTool(void* data, const char* tool, xwork_tool_effects effects, const char* arguments)
 {
     XL6WorkObserver* observer = data;
-    if (!enterObserver(observer, false)) return false;
+    if (!enterObserver(observer)) return false;
     XL6SessionCallbackOwner owner = observer->owner;
     const XL6WorkApproval request = {tool, effects, arguments};
     bool ok = observer->callbacks.approval(&request, observer->callbacks.user);
@@ -464,7 +791,7 @@ static bool approveTool(void* data, const char* tool, xwork_tool_effects effects
 static xwork_permission_decision checkPermission(void* data, const xwork_permission_request* request)
 {
     XL6WorkObserver* observer = data;
-    if (!enterObserver(observer, false)) return XWORK_PERMISSION_DENY;
+    if (!enterObserver(observer)) return XWORK_PERMISSION_DENY;
     XL6SessionCallbackOwner owner = observer->owner;
     int decision = observer->callbacks.permission(request, observer->callbacks.user);
     leaveObserver(observer, owner);
@@ -476,7 +803,7 @@ static xwork_permission_decision checkPermission(void* data, const xwork_permiss
 static xwork_hook_action toolHook(void* data, const xwork_hook_event* event)
 {
     XL6WorkObserver* observer = data;
-    if (!enterObserver(observer, false)) return XWORK_HOOK_CANCEL;
+    if (!enterObserver(observer)) return XWORK_HOOK_CANCEL;
     XL6SessionCallbackOwner owner = observer->owner;
     int action = observer->callbacks.hook(event, observer->callbacks.user);
     leaveObserver(observer, owner);
@@ -532,7 +859,7 @@ static bool beginAgent(void* raw, void* storage)
 {
     XL6WorkAgent* agent = raw;
     XL6WorkAgentScope* scope = storage;
-    if (agent->observer && (agent->observer->dispatching || agent->observer->inModel)) {
+    if (agent->observer && agent->observer->dispatching) {
         xrtSetErrorKind(XERR_STATE);
         return false;
     }
@@ -669,7 +996,7 @@ int xl6WorkAgentCreate(const xwork_agent_config* config, XL6_ForeignView* sessio
     (local).pApprovalUserData = (observer); \
     (local).OnHook = (observer)->callbacks.hook ? toolHook : NULL; \
     (local).pHookUserData = (observer); \
-    (local).OnModelComplete = (observer)->callbacks.model ? completeModel : NULL; \
+    (local).OnAcquireModel = (observer)->callbacks.model ? acquireModel : NULL; \
     (local).pModelUserData = (observer); \
     (local).OnExtension = (observer)->callbacks.extension ? agentExtension : NULL; \
     (local).pExtensionUserData = (observer); \
@@ -974,6 +1301,29 @@ const XL6_ForeignViewDescriptorV1 xl6WorkMcpServersPolicy = {
     .Destroy = destroyMcpServers, .DestroyUnadopted = destroyMcpServers
 };
 
+const XL6_ForeignViewDescriptorV1 xl6WorkMcpSelectionPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xwork.mcp-selection", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = freeRecord, .DestroyUnadopted = freeRecord
+};
+
+bool xl6WorkRestoreMcp(XL6WorkAgent* agent, const xwork_mcp_selection* row, xwork_tool_effects allowed,
+                       size_t limit, uint64_t deadline, xvalue* token, xwork_error* issue)
+{
+    XL6_NativeHandleAccessV1 access = {0};
+    if (token) {
+        xvalue* handle = xrtValueObjectGet(token, XRT_STR_LITERAL("handle"));
+        if (!xl6NativeHandleAccessBeginV1(handle, xl6CancellationTokenHandlePolicyV1Get(),
+                XL6_NATIVE_HANDLE_ACCESS_CALL_V1, &access)) return false;
+    }
+    /* Rediscovery can invoke the authorization provider. Keep the original
+     * selection stable if that callback reuses the caller's row. */
+    const xwork_mcp_selection expected = *row;
+    bool ok = xworkAgentRestoreMcpTool(agent->native, &expected, allowed, limit, access.raw, deadline, issue);
+    if (token && !xl6NativeHandleAccessEndV1(&access)) return false;
+    return ok;
+}
+
 static bool destroyMcpServerInfo(void* raw)
 {
     xl6WorkDropMcpServerInfo(raw);
@@ -1053,11 +1403,9 @@ const XL6_ForeignViewDescriptorV1 xl6WorkRunInfoPolicy = {
 static void finishWorkerLoan(XL6WorkRun* run)
 {
     if (!run->writer) return;
-    xl6SessionSetDriverData(run->writer, run->driver);
-    if (run->driver) --run->driver->workerReaders;
+    xl6SessionEndWorker(run->writer);
     if (run->agent->client) --run->agent->client->workerReaders;
     run->writer = NULL;
-    run->driver = NULL;
 }
 
 static bool destroyRun(void* raw)
@@ -1130,7 +1478,8 @@ int xl6WorkCreateRun(XL6_ForeignView* owner, const xwork_run_config* config, xwo
 
 static bool workerClientAllowed(const XL6XllmClient* client)
 {
-    return !client || (!client->hooks && !client->active && client->workerReaders <= SIZE_MAX - 2);
+    return !client || (!client->hooks && !client->exchange.Hold && !client->active &&
+                       client->workerReaders < SIZE_MAX);
 }
 
 bool xl6WorkStartRun(XL6WorkRun* run, xwork_error* issue)
@@ -1140,25 +1489,20 @@ bool xl6WorkStartRun(XL6WorkRun* run, xwork_error* issue)
     XL6_ForeignViewCallV1 call = {0};
     if (!xl6ForeignViewCallBeginV1(run->owner, &call, &scope, sizeof(scope))) return false;
     xllm_session* writer = scope.writer.raw;
-    XL6SessionDriver driver = xl6SessionGetDriver(writer);
     XL6XllmClient* client = run->agent->client;
     xllm_session_state state = xllmSessionGetState(writer);
     bool ok = false;
     /* No foreign-thread callback entry. Stable data owned by hooks or
      * an active compaction must not be mutated by the worker either. */
-    if (run->agent->observer || run->agent->active > 1 || driver.test || xl6SessionCallbacksOf(writer) ||
-        xl6SessionStrategyOf(writer) || !workerClientAllowed(driver.client) ||
-        !workerClientAllowed(client) || state == XLLM_SESSION_STATE_MODEL_IN_FLIGHT ||
-        state >= XLLM_SESSION_STATE_COMPACTION_PREPARED) {
+    if (run->agent->observer || run->agent->active > 1 || !workerClientAllowed(client) ||
+        state == XLLM_SESSION_STATE_MODEL_IN_FLIGHT || state >= XLLM_SESSION_STATE_COMPACTION_PREPARED ||
+        !xl6SessionBeginWorker(writer)) {
         xworkErrorInit(issue);
         issue->eCode = XWORK_ERROR_POLICY;
         strcpy(issue->sMessage, "asynchronous runs require an idle writer without language callbacks");
     } else {
         run->writer = writer;
-        run->driver = driver.client;
-        if (driver.client) ++driver.client->workerReaders;
         if (client) ++client->workerReaders;
-        xl6SessionSetDriverData(writer, &run->marker);
         ok = xworkRunStart(run->native, issue);
         if (!ok) finishWorkerLoan(run);
     }
@@ -1242,29 +1586,62 @@ int xl6WorkBindExecutor(XL6_ForeignView* owner, xwork_error* issue, XL6WorkExecu
     return status;
 }
 
-int xl6WorkExecuteSession(XL6WorkExecutor* executor, const char* prompt, xwork_error* issue, xllm_error* model,
-                          const xllm_run_policy* policy, xllm_run_summary** output)
+/* The executor's tool schema is a borrowed cache that changes with the
+ * registry. Copy once into an empty request before releasing the agent. */
+bool xl6WorkExecutorCopyTools(XL6WorkExecutor* executor, xllm_request* request, xwork_error* issue)
 {
-    *output = NULL;
+    if (request->pTools || request->pbToolBorrowed || request->iToolCount) return false;
     XL6WorkAgentScope scope = {0};
     XL6_ForeignViewCallV1 call = {0};
-    if (!xl6ForeignViewCallBeginV1(executor->owner, &call, &scope, sizeof(scope))) return -1;
-    int status = 0;
-    if (xworkAgentRunBegin(executor->agent->native, issue)) {
-        /* Use the session provider's normal hook, driver and compaction
-         * lifetime. XWORK retains its own executor result buffers. */
-        XL6SessionRunInput input = {0};
-        input.prompt = prompt;
-        input.nativeExecutor = &executor->native;
-        status = xl6SessionRun(scope.writer.raw, model, NULL, &input, policy, output);
+    if (!xl6ForeignViewCallBeginV1(executor->owner, &call, &scope, sizeof(scope))) return false;
+    bool ok = xworkAgentRunBegin(executor->agent->native, issue);
+    if (ok) {
+        xllm_request view, copy;
+        xllmRequestInit(&view);
+        xllmRequestInit(&copy);
+        ok = executor->native.pListTools(executor->native.pUserData, &view);
+        for (size_t i = 0; ok && i < view.iToolCount; ++i) {
+            const xllm_tool* tool = view.pTools + i;
+            ok = xllmRequestAddTool(&copy, tool->sName, tool->sDescription, tool->sParametersJson, tool->bStrict);
+        }
+        xllmRequestUnit(&view);
+        if (ok) {
+            request->pTools = copy.pTools;
+            request->iToolCount = copy.iToolCount;
+            request->iToolCap = copy.iToolCap;
+            request->pbToolBorrowed = copy.pbToolBorrowed;
+            copy.pTools = NULL;
+            copy.pbToolBorrowed = NULL;
+            copy.iToolCount = copy.iToolCap = 0;
+        }
+        xllmRequestUnit(&copy);
         xworkAgentRunEnd(executor->agent->native);
     }
-    if (!xl6ForeignViewCallEndV1(&call)) {
-        if (*output) xl6RunSummaryRelease(*output);
-        *output = NULL;
-        return -1;
+    return xl6ForeignViewCallEndV1(&call) && ok;
+}
+
+/* The executor owns the rolling result. Public getters copy strings and
+ * bytes while the handle is pinned. Never retain a failed call's output. */
+bool xl6WorkExecutorExecute(XL6WorkExecutor* executor, const char* id, const char* name,
+                            const char* arguments, uint64_t turn, xwork_error* issue,
+                            uint64_t round, uint64_t deadline)
+{
+    XL6WorkAgentScope scope = {0};
+    XL6_ForeignViewCallV1 call = {0};
+    if (!xl6ForeignViewCallBeginV1(executor->owner, &call, &scope, sizeof(scope))) return false;
+    bool ok = xworkAgentRunBegin(executor->agent->native, issue);
+    if (ok) {
+        xwork_executor_ctx context = {0};
+        context.uTurn = turn;
+        context.uRound = round;
+        context.uDeadline = deadline;
+        xllm_tool_call tool = {(char*)id, (char*)name, (char*)arguments};
+        memset(&executor->last, 0, sizeof(executor->last));
+        ok = executor->native.pExecute(executor->native.pUserData, &tool, &context, &executor->last);
+        if (!ok) memset(&executor->last, 0, sizeof(executor->last));
+        xworkAgentRunEnd(executor->agent->native);
     }
-    return status;
+    return xl6ForeignViewCallEndV1(&call) && ok;
 }
 
 /* Catalogs, snapshots and definition lists can outlive the language handle.

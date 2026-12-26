@@ -40,22 +40,80 @@ func main(...) as int
     settings.outputReserveTokens = c_uint(1000)
     settings.safetyReserveTokens = c_uint(500)
     settings.keepRecentTokens = c_uint(1)
-    auto writer = s.Session.openBound(client, issue, settings)
+    auto writer = s.Session.open(issue, settings)
     if writer == null then throw RuntimeError issue.message end
+    auto brief = s.Session.open(issue, settings)
+    if brief == null then throw RuntimeError issue.message end
     settings.close()
-    client.close()
     auto turn = writer.beginTurn()
-    assert writer.addText(turn, m.XLLM_ROLE_USER, "old request")
-    assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "old reply")
-    auto sent = writer.send("recent request", issue)
-    assert sent.result == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
-    assert string.contains(issue.message, "quality") and writer.entryCount == 4 and writer.summaryGeneration == 0
+    string details = "Export a filtered document."
+    for i in range(18)
+        details += " Keep the original column headers, row order and all Unicode characters in row " + string(i) + "."
+    end
+    assert writer.addText(turn, m.XLLM_ROLE_USER, details)
+    assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "The empty case passes.")
+    auto recent = writer.beginTurn()
+    assert writer.addText(recent, m.XLLM_ROLE_USER, "recent request")
+    assert writer.beginModelCall(issue)
+    auto prompt = m.Request.open()
+    assert writer.buildRequestView(prompt, issue)
+    assert writer.bindRequest(prompt, client.requestConditions(prompt, issue), issue)
+    auto sent = client.complete(prompt, issue)
+    prompt.close()
+    if sent.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
     auto answer = sent.response
     if answer == null then throw RuntimeError "missing primary response" end
+    assert writer.addAssistantResponse(recent, answer)
+    auto early = brief.beginTurn()
+    assert brief.addText(early, m.XLLM_ROLE_USER, "Export a filtered document.")
+    assert brief.addText(early, m.XLLM_ROLE_ASSISTANT, "The empty case passes.")
+    auto latest = brief.beginTurn()
+    assert brief.addText(latest, m.XLLM_ROLE_USER, "recent request")
+    assert brief.beginModelCall(issue) and brief.addAssistantResponse(latest, answer)
+    assert writer.entryCount == 4 and writer.summaryGeneration == 0
+
+    // A rejected summary must not roll back the primary response.
+    for attempt in range(2)
+        auto plan = writer.prepareCompaction(true, issue)
+        if plan == null then throw RuntimeError issue.message end
+        assert plan.throughSequence == 2 and plan.begin(issue)
+        auto summary = m.Request.open()
+        summary.stream = false
+        summary.maxOutputTokens = c_uint(1000)
+        assert plan.buildRequest("Summarize this conversation.", summary, issue)
+        auto generated = client.complete(summary, issue)
+        summary.close()
+        auto reply = generated.response
+        if reply == null then throw RuntimeError issue.message end
+        if attempt == 0 then
+            assert not writer.commitCompactResponse(plan, reply, issue)
+            assert issue.code == m.XLLM_ERROR_INVALID_ARGUMENT and string.contains(issue.message, "quality")
+            assert writer.summaryGeneration == 0 and writer.entryCount == 4
+            assert not writer.hasEntry(c_size(3))
+            assert plan.abort(issue)
+            assert (writer.entryContentAt(c_size(3)) ?? "") == "welcome"
+        else
+            // The same response costs more than the short exchange it would replace.
+            auto tiny = brief.prepareCompaction(true, issue)
+            if tiny == null then throw RuntimeError issue.message end
+            assert tiny.throughSequence == 2 and tiny.begin(issue)
+            assert not brief.commitCompactResponse(tiny, reply, issue)
+            assert issue.code == m.XLLM_ERROR_LIMIT and issue.providerCode == "compaction_no_gain"
+            assert tiny.abort(issue)
+            tiny.close()
+            assert brief.summaryGeneration == 0 and brief.entryCount == 4
+            assert (brief.entryContentAt(c_size(3)) ?? "") == "welcome"
+            if not writer.commitCompactResponse(plan, reply, issue) then throw RuntimeError issue.message end
+            assert issue.code == m.XLLM_ERROR_NONE
+        end
+        generated.close()
+        plan.close()
+    end
+    client.close()
     assert (answer.content ?? "") == "welcome" and answer.usage.uInputTokens == 18000
     sent.close()
-    auto choice = writer.maybeCompact(issue)
-    assert choice.ok and choice.compacted and issue.code == m.XLLM_ERROR_NONE
+    brief.close()
+    assert (writer.entryContentAt(c_size(3)) ?? "") == "welcome"
     assert writer.summaryGeneration == 1 and writer.summaryThroughSequence == 2
     assert writer.summaryPromptTokensAtBirth == 193 and writer.summaryOutputTokensAtBirth == 90
     writer.close()
@@ -64,6 +122,6 @@ func main(...) as int
     engine.close()
     assert engine.wait(5000)
     issue.close()
-    println("xllm-session retained primary answer after rejected auto summary and successful retry passed")
+    println("xllm-session primary reply retained through failed compaction and explicit retry passed")
     return 0
 end

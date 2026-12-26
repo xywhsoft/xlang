@@ -52,6 +52,16 @@ static inline bool xl6WorkResultText(XL6WorkResultWriter* out, const char* text)
     return xworkToolResultWriterWriteText(out->writer, text);
 }
 
+static inline bool xl6WorkResultPreview(XL6WorkResultWriter* out, const char* text)
+{
+    return xworkToolResultWriterSetPreview(out->writer, text);
+}
+
+static inline bool xl6WorkResultSkill(XL6WorkResultWriter* out, const char* name, const char* arguments)
+{
+    return xworkToolResultWriterMarkSkill(out->writer, name, arguments);
+}
+
 static inline bool xl6WorkResultImage(XL6WorkResultWriter* out, const uint8_t* data, size_t size, const char* mime)
 {
     return xworkToolResultWriterSetImage(out->writer, data, size, mime);

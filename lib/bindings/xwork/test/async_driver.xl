@@ -21,8 +21,7 @@ func main(...) as int
     auto config = work.AgentConfig.open()
     config.registerBuiltinTools = false
     config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
-    assert session.bindClient(client)
-    auto agent = work.Agent.open(config, session, issue, ".")
+    auto agent = work.Agent.open(config, session, issue, ".", modelClient=client)
     if agent == null then throw RuntimeError issue.message end
     config.close()
     auto settings = work.RunConfig.open()
@@ -56,9 +55,9 @@ func main(...) as int
     if run.wait(settings.deadline, output, issue) != work.XWORK_RESULT_OK then throw RuntimeError issue.message end
     assert client.setHooks()
     assert (output.finalText ?? "") == "welcome" and session.entryCount == 2
-    // 显式关闭会话前，先验证模型驱动仍能用于下一轮。
-    assert session.bindClient(client)
-    println("xwork worker restores session model and prevents concurrent hook installation passed")
+    // 终态已归还写权限，可以开始下一轮。
+    assert session.beginTurn() == 2
+    println("xwork worker releases writer and prevents concurrent hook installation passed")
     run.close()
     info.close()
     settings.close()

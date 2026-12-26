@@ -4,19 +4,18 @@ import "xwork" as work
 import "xllm" as llm
 import "xllm-session" as sessions
 
-// 本机响应钩子提供固定结果，整个示例不依赖外部模型。
-func nextReply(llm.HookClient source, llm.Wire wire) as bool
-    return wire.setBodyCopy("{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"indexed\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}")
+// 本机传输回调提供固定结果，整个示例不依赖外部模型。
+func nextReply(llm.ExchangeRequest input, llm.ExchangeResponse output, llm.ExchangeError error) as bool
+    return output.reply(c_uint(200), "{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"indexed\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}")
 end
 
 func main(...) as int
     auto issue = work.WorkError.open()
     auto model = llm.ModelError.open()
     auto transport = llm.ClientConfig.open()
-    auto client = transport.openClient(model, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+    auto client = transport.openExchange(model, "http://127.0.0.1:1/v1", "local", nextReply)
     if client == null then throw RuntimeError model.message end
     transport.close()
-    assert client.setHooks(onResponseBody=nextReply)
     auto session = sessions.Session.open(model)
     if session == null then throw RuntimeError model.message end
     model.close()

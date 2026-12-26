@@ -11,9 +11,10 @@ func main(...) as int
 
     auto out = m.Request.open()
     assert out.addTextMessage(m.XLLM_ROLE_USER, "first")
-    // 会话向末尾追加。快照成功时替换整份请求。
-    assert writer.buildRequest(out, issue)
-    println(out.messageCount)
+    // 会话只接受没有消息的请求。失败时，原消息仍归调用方所有。
+    assert not writer.buildRequest(out, issue) and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+    println(out.messageCount, out.messageContentAt(c_size(0)) ?? "")
+    // 快照可以替换整份请求。释放快照后仍能读取复制的消息。
     assert saved.buildRequest(out, issue)
     saved.close()
     writer.close()

@@ -1,0 +1,45 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+// 预览由工具提供。完整统计超过内联上限时，用户仍能先看到结论。
+func summary(work.ToolInvocation request, work.ToolResultWriter writer) as c_int
+    assert writer.setPreview("缺少 2 个编号")
+    for i in range(96)
+        assert writer.writeText("shelf row " + string(i) + "\n")
+    end
+    assert writer.setSuccess(true)
+    return work.XWORK_RESULT_OK
+end
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    config.allowArtifactWrites = false
+    auto limits = work.ResultLimits()
+    limits.MaxBytes = c_size(512)
+    config.setResultLimits(limits)
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    auto handler = work.ToolHandler.open(summary)
+    handler.effects = work.XWORK_TOOL_EFFECT_READ_ONLY
+    assert agent.registerTool(handler, issue, "check_shelf", "检查书架", "{}")
+    auto executor = work.Executor.bind(agent, issue)
+    if executor == null then throw RuntimeError issue.message end
+    assert executor.execute("check", "check_shelf", "{}", uint64(1), issue)
+    auto text = executor.content ?? ""
+    println(executor.success, string.contains(text, "缺少 2 个编号"), string.contains(text, "shelf row 95"))
+    executor.unbind()
+    agent.close()
+    handler.close()
+    session.close()
+    issue.close()
+    return 0
+end

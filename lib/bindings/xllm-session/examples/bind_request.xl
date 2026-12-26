@@ -1,0 +1,46 @@
+import "xllm" as model
+import "xllm-session" as ledger
+
+// 本地应答模拟模型服务。客户端负责调用，会话只管理消息和上下文预算。
+func main(...) as int
+    auto issue = model.ModelError.open()
+    auto writer = ledger.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    auto config = model.ClientConfig.open()
+    auto respond = func(model.ExchangeRequest input, model.ExchangeResponse output, model.ExchangeError error) as bool
+        if not string.contains(input.body, "hello") then return false end
+        return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"content\":\"welcome\"},\"finish_reason\":\"stop\"}]}", "local-1")
+    end
+    auto client = config.openExchange(issue, "http://127.0.0.1:1/v1", "local", respond)
+    config.close()
+    if client == null then throw RuntimeError issue.message end
+
+    auto turn = writer.beginTurn()
+    assert writer.addText(turn, model.XLLM_ROLE_USER, "hello")
+    assert writer.beginModelCall(issue)
+    auto request = model.Request.open()
+    request.stream = false
+    assert writer.buildRequestView(request, issue)
+    auto conditions = client.requestConditions(request, issue)
+    assert writer.bindRequest(request, conditions, issue)
+    // 写回消息之前先关闭借用视图。失败时撤销本次调用标记。
+    auto result = client.complete(request, issue)
+    request.close()
+    client.close()
+    try
+        if result.result != model.XLLM_RESULT_OK or result.response == null then
+            auto message = issue.message
+            assert writer.abortModelCall(issue)
+            throw RuntimeError message
+        end
+        auto reply = result.response
+        if reply == null then throw RuntimeError "模型未返回消息" end
+        assert writer.addAssistantResponse(turn, reply)
+        println(writer.entryCount, writer.entryContentAt(c_size(1)) ?? "")
+    finally
+        result.close()
+        writer.close()
+        issue.close()
+    end
+    return 0
+end

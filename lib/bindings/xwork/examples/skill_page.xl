@@ -1,0 +1,32 @@
+import "xwork" as work
+
+// 每页只读一项。把上次返回的 cursor 传给下一次查询。
+func main(...) as int
+    auto issue = work.WorkError.open()
+    string text = "---\nname: tutorial\ndescription: Local\n---\nRead"
+    array<string> ids = ["two", "one"]
+    array<string> origins = ["demo", "demo"]
+    array<string> dirs = ["second", "first"]
+    array<string> documents = [text, text]
+    array<c_int> priorities = [c_int(0), c_int(0)]
+    auto catalog = work.SkillCatalog.open(ids, origins, dirs, documents, priorities, -1, issue)
+    if catalog == null then throw RuntimeError issue.message end
+    auto access = work.SkillAccess.open(func(work.SkillRequest request) as bool
+        return request.origin == "demo" and request.requirement == work.XWORK_SKILL_ACCESS
+    end)
+    auto page = catalog.search(access, "", 0, 1)
+    assert page.count == 1 and page.capacity == 1
+    string first = page.id ?? ""
+    assert catalog.searchInto(access, page, "", page.cursor)
+    assert page.count == 1
+    string second = page.id ?? ""
+    assert catalog.searchInto(access, page, "", page.cursor)
+    assert page.count == 0 and page.id == null
+    assert first == "one" and second == "two"
+    println(first, second)
+    page.close()
+    access.close()
+    catalog.close()
+    issue.close()
+    return 0
+end

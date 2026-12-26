@@ -2,31 +2,31 @@ import "xwork" as work
 import "xllm" as llm
 import "xllm-session" as sessions
 
-func answer(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
-    auto usage = llm.Usage()
-    if request.messageCount == 1 then
-        auto assistant = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
+func answer(llm.ExchangeRequest input, llm.ExchangeResponse output, llm.ExchangeError error) as bool
+    if input.cancelled() then return false end
+    if not string.contains(input.body, "\"tool_call_id\"") then
 #if XL_OS_WINDOWS
-        string args = "{\"argv\":[\"cmd.exe\",\"/d\",\"/c\",\"echo\",\"lease-check\"]}"
+        return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"tool_calls\":[{\"id\":\"one\",\"type\":\"function\",\"function\":{\"name\":\"spawn\",\"arguments\":\"{\\\"argv\\\":[\\\"cmd.exe\\\",\\\"/d\\\",\\\"/c\\\",\\\"echo\\\",\\\"lease-check\\\"]}\"}}]},\"finish_reason\":\"tool_calls\"}]}")
 #else
-        string args = "{\"argv\":[\"/bin/echo\",\"lease-check\"]}"
+        return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"tool_calls\":[{\"id\":\"one\",\"type\":\"function\",\"function\":{\"name\":\"spawn\",\"arguments\":\"{\\\"argv\\\":[\\\"/bin/echo\\\",\\\"lease-check\\\"]}\"}}]},\"finish_reason\":\"tool_calls\"}]}")
 #end
-        assert assistant.addToolCall("one", "spawn", args)
-        assert output.setMessageCopy(assistant, usage, llm.XLLM_FINISH_TOOL_CALLS)
-        assistant.close()
-    else
-        auto data = request.messageContentAt(c_size(2)) ?? ""
-        assert string.contains(data, "task_id")
-        assert output.setTextCopy("done", usage)
     end
-    return llm.XLLM_RESULT_OK
+    auto results = string.split(input.body, "\"role\":\"tool\"")
+    assert results.length == 2
+    auto data = results[1]
+    assert string.contains(data, "task_id")
+    return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"done\"},\"finish_reason\":\"stop\"}]}")
 end
 
 func inspect(string temp)
     // 刻意不创建 books.txt。权限探测找不到目标时，回调仍可返回统计结果。
     auto issue = work.WorkError.open()
     auto model = llm.ModelError.open()
-    auto session = sessions.Session.openForTest(answer, model)
+    auto transport = llm.ClientConfig.open()
+    auto client = transport.openExchange(model, "http://127.0.0.1:1/v1", "local", answer)
+    transport.close()
+    if client == null then throw RuntimeError model.message end
+    auto session = sessions.Session.open(model)
     if session == null then throw RuntimeError model.message end
     model.close()
     auto config = work.AgentDefinitionConfig.open()
@@ -38,7 +38,8 @@ func inspect(string temp)
     auto runtime = work.Runtime.open(issue)
     if runtime == null then throw RuntimeError issue.message end
     auto options = work.AgentOptions.open()
-    auto agent = work.Agent.openWithRuntime(runtime, def, options, session, issue, temp)
+    auto agent = work.Agent.openWithRuntime(runtime, def, options, session, issue, temp, modelClient=client)
+    client.close()
     if agent == null then throw RuntimeError issue.message end
     options.close()
     def.close()

@@ -23,7 +23,11 @@ EXPECTED = "xwork local MCP stdio, proxy lifetime, managed resources and disconn
 METHODS = [
     "initialize", "notifications/initialized", "tools/list", "tools/list",
     "tools/call", "tools/call", "tools/call",
-    "initialize", "notifications/initialized", "tools/list", "resources/list",
+    "initialize", "notifications/initialized", "tools/list",
+    # Each restore that gets past the local checks rediscovers the definition.
+    # Schema budget, effects, definition, wire name, restore, idempotent restore.
+    *(["tools/list"] * 6),
+    "resources/list",
 ]
 
 

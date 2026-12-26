@@ -5,17 +5,24 @@ from "./bind_client.xl" import exampleClient
 func main(...) as int
     auto issue = m.ModelError.open()
     auto client = exampleClient(issue)
-    auto source = s.Session.openBound(client, issue)
+    auto source = s.Session.open(issue)
     if source == null then throw RuntimeError issue.message end
     assert source.addText(source.beginTurn(), m.XLLM_ROLE_USER, "第一条")
     auto branch = source.fork(issue)
     if branch == null then throw RuntimeError issue.message end
     auto target = s.Session.open(issue)
     if target == null then throw RuntimeError issue.message end
-    assert target.forwardDriver(source)
-    // 分支带着历史，转发只带来模型驱动。
-    println(branch.hasDriver(), branch.entryCount)
-    println(target.hasDriver(), target.entryCount)
+    // 分支继承历史。新会话可以共用同一客户端，但不会自动复制历史。
+    auto left = m.Request.open()
+    auto right = m.Request.open()
+    assert branch.buildRequest(left, issue)
+    assert target.buildRequest(right, issue)
+    auto a = client.requestConditions(left, issue)
+    auto b = client.requestConditions(right, issue)
+    println(a.uFingerprint != 0, left.messageCount)
+    println(a.uFingerprint == b.uFingerprint, right.messageCount)
+    left.close()
+    right.close()
     target.close()
     branch.close()
     source.close()

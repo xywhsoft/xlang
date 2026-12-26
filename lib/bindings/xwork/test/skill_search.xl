@@ -1,0 +1,62 @@
+import "xwork" as work
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    string publicText = "---\nname: alpha\ndescription: First\ntools: [view]\nmcp: [local]\npermissions: [read]\n---\nWelcome"
+    string otherText = "---\nname: beta\ndescription: Second\n---\nSecond"
+    string manual = "---\nname: explicit\ndescription: User only\ndisable-model-invocation: true\n---\nManual"
+    array<c_int> ranks = [c_int(0), c_int(1), c_int(2), c_int(2), c_int(0)]
+    array<string> ids = ["b", "a", "a", "a", "c"]
+    array<string> origins = ["books", "ignored", "first", "ignored", "user"]
+    array<string> dirs = ["b", "bad", "a", "ignored", "c"]
+    array<string> texts = [otherText, "invalid", publicText, "invalid", manual]
+    auto catalog = work.SkillCatalog.open(ids, origins, dirs, texts, ranks, -1, issue)
+    if catalog == null then throw RuntimeError issue.message end
+    texts[2] = "changed"
+    auto denied = AtomicInt32()
+    auto access = work.SkillAccess.open(func(work.SkillRequest request) as bool
+        if request.requirement == work.XWORK_SKILL_ACCESS then return request.requested == request.id end
+        if request.id != "a" or request.directory != "a" or request.origin != "first" then return false end
+        if request.requirement == work.XWORK_SKILL_REQUIRE_TOOL then return request.requested == "view" end
+        if request.requirement == work.XWORK_SKILL_REQUIRE_MCP then return request.requested == "local" end
+        return request.requirement == work.XWORK_SKILL_REQUIRE_PERMISSION and request.requested == "read" and denied.load() == 0
+    end)
+    auto page = catalog.search(access, "", 0, 1)
+    assert page.count == 1 and page.cursor == 1 and (page.id ?? "") == "a"
+    assert (page.origin ?? "") == "first" and (page.name ?? "") == "alpha"
+    assert (page.toolAt(0) ?? "") == "view" and (page.permissionAt(0) ?? "") == "read"
+    assert page.mcpAt(1) == null and not page.select(1)
+    auto rest = catalog.search(access, "", page.cursor, 2)
+    assert rest.count == 1 and rest.cursor == 3 and (rest.id ?? "") == "b"
+    rest.close()
+    auto all = catalog.search(access, "", 0, 3, true)
+    assert all.count == 3 and all.select(2) and (all.id ?? "") == "c"
+    assert not all.autoInvoke and all.userInvocable
+    auto result = work.SkillOutput.open()
+    assert not catalog.invoke(access, "c", all.digest ?? "", "", result, issue)
+    assert issue.code == work.XWORK_ERROR_POLICY
+    assert catalog.invoke(access, "c", all.digest ?? "", "", result, issue, true)
+    assert (result.text ?? "") == "Manual"
+    assert not catalog.invoke(access, "a", all.digest ?? "", "", result, issue)
+    assert result.text == null and issue.code == work.XWORK_ERROR_POLICY
+    all.close()
+    auto digest = page.digest ?? ""
+    assert catalog.invoke(access, "a", digest, "", result, issue)
+    assert (result.text ?? "") == "Welcome"
+    denied.store(1)
+    assert not catalog.invoke(access, "a", digest, "", result, issue)
+    auto empty = catalog.search(access, "alpha")
+    assert empty.count == 0 and empty.cursor == 3 and empty.id == null
+    assert empty.digest == null and empty.toolCount == 0 and not empty.select(0)
+    empty.close()
+    result.close()
+    access.close()
+    catalog.close()
+    assert (page.description ?? "") == "First" and (page.digest ?? "") == digest
+    page.close()
+    assert work.SkillCatalog.open(ids, origins, dirs, texts, ranks, -1, issue) == null
+    assert issue.code == work.XWORK_ERROR_INVALID_ARGUMENT
+    issue.close()
+    println("xwork skill priority, paging, version and dependency revocation passed")
+    return 0
+end

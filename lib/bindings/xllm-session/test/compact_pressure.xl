@@ -20,16 +20,23 @@ func main(...) as int
     assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "recent reply")
     auto stable = writer.state
     auto usage = m.Usage()
+    usage.uReported = m.XLLM_USAGE_INPUT | m.XLLM_USAGE_OUTPUT | m.XLLM_USAGE_TOTAL
     usage.uInputTokens = uint64(20000)
     usage.uTotalTokens = uint64(20000)
     assert writer.recordUsage(usage)
-    auto choice = writer.maybeCompact(issue)
-    assert not choice.ok and not choice.compacted and issue.code == m.XLLM_ERROR_HOOK
-    assert writer.state == stable and writer.summaryText == null
-    assert writer.overflowLadder(issue)
-    assert writer.summaryGeneration == 1 and writer.summaryThroughSequence == 0 and writer.entryCount == 4
+    auto request = m.Request.open()
+    assert not writer.buildRequest(request, issue) and issue.code == m.XLLM_ERROR_LIMIT
+    assert writer.state == stable and writer.summaryText == null and request.messageCount == 0
+    auto txn = writer.prepareCompaction(false, issue)
+    if txn == null then throw RuntimeError issue.message end
+    assert txn.throughSequence == 2
+    assert txn.abort(issue)
+    txn.close()
+    assert writer.summaryGeneration == 0 and writer.state == stable and writer.entryCount == 4
+    assert not writer.buildRequest(request, issue) and issue.code == m.XLLM_ERROR_LIMIT
+    request.close()
     writer.close()
     issue.close()
-    println("xllm-session pressure without a driver and structural tail reduction passed")
+    println("xllm-session overflow, compaction abort and preserved history passed")
     return 0
 end

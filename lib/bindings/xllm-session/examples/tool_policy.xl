@@ -1,39 +1,35 @@
 import "xllm" as m
 import "xllm-session" as s
+from "./bind_client.xl" import exampleClient
 
 export func openOffline(m.ModelError issue) as s.Session
-    auto config = m.ClientConfig.open()
-    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
-    if client == null then throw RuntimeError issue.message end
-    config.close()
-    auto writer = s.Session.openBound(client, issue)
-    client.close()
+    auto writer = s.Session.open(issue)
     if writer == null then throw RuntimeError issue.message end
     return writer
-end
-
-export func rejectList(s.ToolList request) as bool
-    return false
-end
-
-export func rejectCall(s.ToolCall call, s.ToolContext context, s.ToolResult output) as bool
-    return false
 end
 
 func main(...) as int
     auto issue = m.ModelError.open()
     auto writer = openOffline(issue)
-    auto policy = s.RunPolicy.open()
-    // 0 表示采用默认轮数。绝对截止时间 1 已过期，模型不会收到请求。
-    println(policy.maxRounds, policy.deadline)
-    policy.maxRounds = c_uint(2)
-    policy.deadline = uint64(1)
-    auto run = writer.runWithTools(issue, "你好", rejectList, rejectCall, policy=policy)
-    assert run.result() == m.XLLM_RESULT_TIMEOUT and issue.code == m.XLLM_ERROR_TIMEOUT
-    println(run.rounds, writer.entryCount)
-    run.close()
-    policy.close()
+    auto client = exampleClient(issue)
+    int completed = 0
+    auto request = m.Request.open()
+    println(completed, request.deadline > uint64(1))
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "你好")
+    // 调用方决定尝试次数。已过期的截止时间不会产生网络请求。
+    request.setDeadline(uint64(1))
+    assert writer.beginModelCall(issue)
+    assert writer.buildRequestView(request, issue)
+    assert writer.bindRequest(request, client.requestConditions(request, issue), issue)
+    auto result = client.complete(request, issue)
+    request.close()
+    if result.result == m.XLLM_RESULT_OK then completed += 1 end
+    assert result.result == m.XLLM_RESULT_TIMEOUT and issue.code == m.XLLM_ERROR_TIMEOUT
+    assert writer.abortModelCall(issue)
+    println(completed, writer.entryCount)
+    result.close()
     writer.close()
+    client.close()
     issue.close()
     return 0
 end

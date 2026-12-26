@@ -192,8 +192,8 @@ static int clientReference(size_t count, int scenario, XllmSample* sample)
             if (scenario == 49) ok = !json && issue.eCode == XLLM_ERROR_INVALID_ARGUMENT;
             else if (scenario == 48) {
                 const char* alias = json;
-                ok = alias && xrtUtf8Count(xrtStrView(alias)) == 176 && xrtUtf8Count(xrtStrView(json)) == 176;
-            } else ok = json && xrtUtf8Count(xrtStrView(json)) == 176;
+                ok = alias && xrtUtf8Count(xrtStrView(alias)) == 151 && xrtUtf8Count(xrtStrView(json)) == 151;
+            } else ok = json && xrtUtf8Count(xrtStrView(json)) == 151;
             if (json) xllmFree(json);
         }
     }

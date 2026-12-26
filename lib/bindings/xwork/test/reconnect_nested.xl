@@ -1,0 +1,103 @@
+import "xwork" as w
+import "xllm" as m
+import "xllm-session" as sessions
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 n) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func disarm()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func triggered() as bool
+
+class Calls
+    int outer = 0
+    int inner = 0
+    int probes = 0
+end
+
+func bindRoute(w.ModelRoute route, bool nested)
+    bool installed = false
+    bool failed = false
+    auto key = "outer"
+    auto identity = "team-a"
+    assert failAfter(uint64(0))
+    try
+        installed = route.enableReconnect(key, identity)
+    catch MemoryError
+        installed = false
+    finally
+        failed = triggered()
+        disarm()
+    end
+    if nested then
+        // Failed acquisition of the nested slot leaves the outer route intact.
+        assert failed and not installed
+        assert route.enableReconnect("inner", "team-b")
+    else
+        // The primary slot belongs to the callback group and needs no allocation.
+        assert not failed and installed
+    end
+end
+
+func main(...) as int
+    auto calls = Calls()
+    auto model = m.ModelError.open()
+    auto first = sessions.Session.open(model)
+    auto second = sessions.Session.open(model)
+    if first == null or second == null then throw RuntimeError model.message end
+    auto config = w.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.modelRetries = c_uint(0)
+    auto callbacks = w.AgentCallbacks.open(model=func(w.ModelAttempt attempt, w.ModelRoute route) as bool
+        calls.probes += 1
+        if calls.probes == 3 then assert attempt.kind == w.XWORK_MODEL_RECONNECT end
+        bindRoute(route, calls.probes == 2)
+        return true
+    end)
+    auto settings = m.ClientConfig.open()
+    settings.maxAttempts = c_uint(1)
+    auto issue = w.WorkError.open()
+    auto innerClient = settings.openExchange(model, "http://127.0.0.1:1/v1", "inner",
+        func(m.ExchangeRequest input, m.ExchangeResponse output, m.ExchangeError failure) as bool
+            calls.inner += 1
+            return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"inner\"},\"finish_reason\":\"stop\"}]}")
+        end)
+    if innerClient == null then throw RuntimeError model.message end
+    auto inner = w.Agent.openWithCallbacks(config, second, issue, callbacks, ".", modelClient=innerClient)
+    innerClient.close()
+    if inner == null then throw RuntimeError issue.message end
+    auto outerClient = settings.openExchange(model, "http://127.0.0.1:1/v1", "outer",
+        func(m.ExchangeRequest input, m.ExchangeResponse output, m.ExchangeError failure) as bool
+            calls.outer += 1
+            if calls.outer == 1 then
+                auto result = w.RunResult.open()
+                auto errorInfo = w.WorkError.open()
+                assert inner.run("nested", result, errorInfo) == w.XWORK_RESULT_OK
+                assert (result.finalText ?? "") == "inner"
+                errorInfo.close()
+                result.close()
+                return output.reply(c_uint(503), "{}")
+            end
+            return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"outer\"},\"finish_reason\":\"stop\"}]}")
+        end)
+    settings.close()
+    if outerClient == null then throw RuntimeError model.message end
+    auto outer = w.Agent.openWithCallbacks(config, first, issue, callbacks, ".", modelClient=outerClient)
+    outerClient.close()
+    callbacks.close()
+    config.close()
+    if outer == null then throw RuntimeError issue.message end
+    auto result = w.RunResult.open()
+    try
+        assert outer.run("first", result, issue) == w.XWORK_RESULT_OK
+        assert (result.finalText ?? "") == "outer" and result.modelCalls == 2
+        assert calls.outer == 2 and calls.inner == 1 and calls.probes == 3
+    finally
+        result.close()
+        outer.close()
+        inner.close()
+        issue.close()
+        first.close()
+        second.close()
+        model.close()
+    end
+    println("xwork shared observer, nested route rollback and slot reuse passed")
+    return 0
+end

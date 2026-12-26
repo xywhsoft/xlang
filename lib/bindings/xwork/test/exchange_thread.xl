@@ -1,0 +1,31 @@
+import "xwork" as work
+import "xllm" as m
+
+extern "xl6WorkProbeExchangeThread" @header("exchange_peer.h") @no_raise @c_const(0) func probe(m.Client client) as bool
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    config.maxAttempts = c_uint(1)
+    int calls = 0
+    auto client = config.openExchange(issue, "http://127.0.0.1:1/v1", "local",
+        func(m.ExchangeRequest input, m.ExchangeResponse output, m.ExchangeError error) as bool
+            calls += 1
+            return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"content\":\"ok\"},\"finish_reason\":\"stop\"}]}")
+        end)
+    config.close()
+    if client == null then throw RuntimeError issue.message end
+    assert work.XWORK_ABI_VERSION == 24
+    assert probe(client) and calls == 0
+    auto request = m.Request.open()
+    request.stream = false
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "test")
+    auto result = client.complete(request, issue)
+    assert result.result == m.XLLM_RESULT_OK and calls == 1
+    result.close()
+    request.close()
+    client.close()
+    issue.close()
+    println("xwork rejects off-thread exchange and preserves creator access")
+    return 0
+end

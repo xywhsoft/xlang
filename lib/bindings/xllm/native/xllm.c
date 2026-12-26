@@ -75,6 +75,30 @@ static char* copyHookText(xstrview text)
     return next;
 }
 
+/* XLLM releases the body with its own allocator, even on a rejected exchange.
+ * Validate both inputs before publishing a single, complete reply. */
+bool xl6XllmExchangeReply(xllm_exchange_response* response, unsigned int status, xstrview body, xstrview id)
+{
+    if (response->sBody || status < 100 || status > 599 || id.Size >= sizeof(response->sRequestId) ||
+        (id.Size && (!id.Data || memchr(id.Data, 0, id.Size)))) return false;
+    char* copy = copyHookText(body);
+    if (!copy) return false;
+    if (id.Size) memcpy(response->sRequestId, id.Data, id.Size);
+    response->sRequestId[id.Size] = 0;
+    response->uHttpStatus = status;
+    response->iBodySize = body.Size;
+    response->sBody = copy;
+    return true;
+}
+
+bool xl6XllmExchangeReport(xllm_error* issue, unsigned int code, const char* message)
+{
+    if (!issue || !message || code == XLLM_ERROR_NONE || code > XLLM_ERROR_OUTPUT_LIMIT ||
+        strlen(message) >= sizeof(issue->sMessage)) return false;
+    xllm__error_set(issue, (xllm_error_code)code, message);
+    return true;
+}
+
 bool xl6XllmWireCopy(xllm_wire* wire, xstrview text)
 {
     char* next = copyHookText(text);

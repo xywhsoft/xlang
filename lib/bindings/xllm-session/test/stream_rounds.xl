@@ -1,27 +1,7 @@
 import concurrent
 import "xllm" as m
 import "xllm-session" as s
-export func listTools(s.ToolList request) as bool
-    assert request.toolCount == 0 and (request.messageCount == 1 or request.messageCount == 3)
-    return request.addTool("count", "count", "{\"type\":\"object\"}", false)
-end
-
-export func execute(s.ToolCall call, s.ToolContext context, s.ToolResult result) as bool
-    assert (call.id ?? "") == "c1" and (call.name ?? "") == "count"
-    assert (call.argumentsJson ?? "") == "{}"
-    assert context.round == 1 and context.turn == 1 and not context.cancelled()
-    result.setTextCopy("count = " + string(context.round))
-    result.success = true
-    return true
-end
-
-func checkRound(s.RoundSession writer, c_uint round, s.RoundResponse response, c_size pending) as bool
-    assert writer.currentTurn == 1 and writer.entryCount == 2 and writer.pendingToolCallCount == 1
-    assert (response.toolNameAt(c_size(0)) ?? "") == "count"
-    assert round == 1 and pending == 1 and response.toolCallCount == 1
-    assert response.usage.uTotalTokens == 5
-    return true
-end
+from "../examples/tool_rounds.xl" import roundRequest, saveAnswer, execute
 
 class Stats
     int calls = 0
@@ -44,9 +24,9 @@ func runBoth(bool token)
         end
         return wire.setBodyCopy("{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}")
     end)
-    auto writer = s.Session.openBound(client, issue)
+    auto writer = s.Session.open(issue)
     if writer == null then throw RuntimeError issue.message end
-    client.close()
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "hello")
     auto receive = func(m.StreamEvent event) as bool
         if event.kind == m.XLLM_EVENT_TEXT_DELTA then
             seen.words += event.text()
@@ -57,27 +37,31 @@ func runBoth(bool token)
         end
         return true
     end
-    if token then
-        auto stop = CancellationSource()
-        auto summary = writer.runWithTools(issue, stop.token, receive, "hello", listTools, execute, checkRound, "override")
-        verify(summary, issue)
-    else
-        auto summary = writer.runWithTools(issue, receive, "hello", listTools, execute, checkRound, "override")
-        verify(summary, issue)
+    auto stop = CancellationSource()
+    for i in range(2)
+        auto request = roundRequest(writer, client, issue)
+        if token then request.setCancel(stop.token) end
+        auto result = client.complete(request, issue, receive)
+        request.close()
+        saveAnswer(writer, result, issue)
+        auto reply = result.response
+        if reply == null then throw RuntimeError issue.message end
+        assert reply.usage.uTotalTokens == 5
+        if i == 0 then
+            assert writer.entryCount == 2 and writer.pendingToolCallCount == 1
+            assert reply.toolCallCount == 1 and (reply.toolNameAt(c_size(0)) ?? "") == "count"
+            assert execute(writer, 1)
+        else
+            assert writer.pendingToolCallCount == 0 and (reply.content ?? "") == "welcome"
+        end
+        result.close()
     end
+    client.close()
     assert writer.entryCount == 4
     writer.close()
     assert seen.calls == 2 and seen.done == 2
     assert seen.words == "welcome" and seen.name == "count"
     issue.close()
-end
-
-func verify(s.RunSummary summary, m.ModelError issue)
-    if summary.result() != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
-    assert summary.rounds == 2 and summary.toolCalls == 1
-    assert not summary.stoppedByPolicy and (summary.finalText ?? "") == "welcome"
-    assert summary.lastUsage.uTotalTokens == 5
-    summary.close()
 end
 
 func main(...) as int

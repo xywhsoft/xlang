@@ -1,22 +1,30 @@
 import "xllm" as m
 import "xllm-session" as s
+from "../examples/offline_reply.xl" import answerOnce
 
 func capture(m.ModelError issue)
     auto writer = s.Session.open(issue)
     if writer == null then throw RuntimeError issue.message end
-    assert writer.setTestCall(func(s.TestRequest request, s.TestStream? stream, s.TestReply output, s.TestError? failure) as c_int
-        assert writer.hasDriver()
-        auto usage = m.Usage()
-        assert output.setTextCopy("ok", usage)
-        return m.XLLM_RESULT_OK
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "test")
+    auto config = m.ClientConfig.open()
+    auto handler = func(m.ExchangeRequest request, m.ExchangeResponse output, m.ExchangeError failure) as bool
+        assert writer.entryCount == 1 and string.contains(request.body, "test")
+        return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"content\":\"ok\"},\"finish_reason\":\"stop\"}]}")
+    end
+    auto client = config.openExchange(issue, "http://127.0.0.1:1/v1", "local", handler)
+    config.close()
+    if client == null then throw RuntimeError issue.message end
+    assert writer.setHooks(onEvent=func(s.RoundSession session, s.SessionEvent event)
+        if event.kind == s.XLLM_SESSION_EVENT_SESSION_FORKED then
+            assert client.setHooks()
+        end
     end)
     auto branch = writer.fork(issue)
     if branch == null then throw RuntimeError issue.message end
-    auto done = branch.send("test", issue)
-    assert done.result == m.XLLM_RESULT_OK
-    done.close()
+    assert answerOnce(branch, client, issue)
+    assert branch.entryCount == 2 and (branch.entryContentAt(c_size(1)) ?? "") == "ok"
     branch.close()
-    // Keep the writer-to-callback cycle for checked module teardown.
+    // Leave the writer -> event handler -> client -> exchange -> writer cycle to teardown.
 end
 
 func main(...) as int
@@ -25,6 +33,6 @@ func main(...) as int
         capture(issue)
     end
     issue.close()
-    println("xllm-session test driver capture cycles exercised")
+    println("xllm-session forked exchange and client to session callback cycles passed")
     return 0
 end

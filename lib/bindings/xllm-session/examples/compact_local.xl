@@ -8,13 +8,6 @@ func main(...) as int
 
     // 只对本课的固定输入生成简短摘要，方便离线观察用量和提交顺序。
     assert writer.setCompactionOps(
-        summarize=func(s.RoundSession source, s.CompactionText prompt, s.CompactionOutput output, s.SummaryUsage usage) as bool
-            if not string.contains(prompt.copy(), "old reply") then return false end
-            usage.inputTokens = uint64(30)
-            usage.outputTokens = uint64(5)
-            usage.totalTokens = uint64(35)
-            return output.setTextCopy("旧问题已回答")
-        end,
         evaluate=func(s.RoundSession source, s.CompactionText text, s.QualityReport report) as bool
             // 返回值表示评估是否完成，accepted 才表示内容是否合格。
             report.accepted = text.copy() == "旧问题已回答"
@@ -23,9 +16,20 @@ func main(...) as int
         onCommitted=func(s.RoundSession source, s.SummaryView summary)
             println(summary.throughSequence, summary.promptTokensAtBirth, summary.outputTokensAtBirth)
         end)
-    auto result = writer.maybeCompact(issue)
-    if not result.ok then throw RuntimeError issue.message end
-    println(result.compacted, writer.summaryText ?? "")
+    auto plan = writer.prepareCompaction(true, issue)
+    if plan == null then throw RuntimeError issue.message end
+    assert string.contains(plan.prompt ?? "", "old reply")
+    assert plan.begin(issue)
+    // 由调用者生成摘要，再把这次生成的用量随事务一并提交。
+    auto usage = m.Usage()
+    usage.uReported = m.XLLM_USAGE_INPUT + m.XLLM_USAGE_OUTPUT + m.XLLM_USAGE_TOTAL
+    usage.uInputTokens = uint64(30)
+    usage.uOutputTokens = uint64(5)
+    usage.uTotalTokens = uint64(35)
+    assert plan.setUsage(usage)
+    if not writer.commitCompaction(plan, "旧问题已回答", issue) then throw RuntimeError issue.message end
+    plan.close()
+    println(writer.summaryGeneration == 1, writer.summaryText ?? "")
     writer.close()
     issue.close()
     return 0

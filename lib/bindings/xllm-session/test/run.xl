@@ -1,31 +1,38 @@
 import "xllm" as m
 import "xllm-session" as s
 
-func listTools(s.ToolList request) as bool
-    return request.addTool("count", "count", "{}", false)
-end
-
-func execute(s.ToolCall call, s.ToolContext context, s.ToolResult result) as bool
-    result.setTextCopy("ok")
-    result.success = true
-    return true
-end
+from "../examples/round_limit.xl" import advance
+from "../examples/offline_reply.xl" import offlineClient
 
 func main(...) as int
     auto issue = m.ModelError.open()
     auto writer = s.Session.open(issue)
     if writer == null then throw RuntimeError issue.message end
-    auto policy = s.RunPolicy.open()
-    assert policy.maxRounds == 0 and policy.deadline == 0
-    policy.maxRounds = c_uint(2)
-    auto summary = writer.runWithTools(issue, "hello", listTools, execute, policy=policy)
-    assert summary.result() == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
-    assert summary.rounds == 0 and summary.toolCalls == 0 and summary.finalText == null
-    assert not summary.stoppedByPolicy and writer.entryCount == 0
-    summary.close()
-    policy.close()
+    auto client = offlineClient(issue)
+    for i in range(3)
+        bool rejected = false
+        try
+            if i == 0 then
+                advance(writer, null, issue, 1)
+            elseif i == 1 then
+                advance(writer, client, issue, 0)
+            else
+                advance(writer, client, issue, 1)
+            end
+        catch Error reason
+            if i == 0 then
+                rejected = reason.message == "missing client"
+            elseif i == 1 then
+                rejected = reason.message == "invalid round limit"
+            else
+                rejected = reason.message == "no pending prompt"
+            end
+        end
+        assert rejected and writer.entryCount == 0 and writer.state == s.XLLM_SESSION_STATE_IDLE
+    end
+    client.close()
     writer.close()
     issue.close()
-    println("xllm-session missing driver rejects tool run before prompt passed")
+    println("xllm-session missing client, empty prompt and invalid round limit refused before dispatch passed")
     return 0
 end

@@ -1,0 +1,38 @@
+import "xwork" as work
+
+func main(...) as int
+    auto row = work.McpSelection.open()
+    string digest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    string server = ""
+    for i in range(96)
+        server += "a"
+    end
+    string wire = digest + digest
+    string remote = wire + wire
+    assert row.set(server, remote, wire, digest)
+    assert row.server == server and row.remote == remote
+    assert row.wire == wire and row.definition == digest
+    auto copy = row.wire
+    assert not row.set(server + "a", remote, wire, digest)
+    assert row.server == "" and row.definition == ""
+    assert not row.set(server, remote + "x", wire, digest)
+    assert not row.set(server, remote, wire + "x", digest)
+    assert not row.set(server, remote, wire, digest + "0")
+    assert not row.set(server, remote, wire, "abc")
+    assert not row.set(server, remote, wire, "xyzdefabcdefabcd0123456789abcdef0123456789abcdef0123456789abcdef")
+    assert not row.set("", remote, wire, digest)
+    assert not row.set(server, "", wire, digest)
+    assert not row.set(server, remote, "", digest)
+    assert row.set("library", "lookup", "library_lookup", digest)
+    row.close()
+    assert copy == wire
+    bool expired = false
+    try
+        auto value = row.remote
+    catch Error
+        expired = true
+    end
+    assert expired
+    println("xwork MCP selection copy and fixed field bounds passed")
+    return 0
+end

@@ -2,7 +2,7 @@
   "products": {
     "xacme": {
       "functionDeclarations": 44,
-      "inventorySha256": "7522c8e6cdd3ad0e39a4ae3c883ab744a62495bc03a1cc467766a20d8525359f",
+      "inventorySha256": "c95cae314c4ee61743ddad10a8f9981682c4f1aaa2a11482db54bcde90ce8177",
       "uniqueNames": {
         "aliases": 2,
         "callbackFields": 0,
@@ -16,7 +16,7 @@
     },
     "xcron": {
       "functionDeclarations": 16,
-      "inventorySha256": "c628426a0a54e27446496a2d23fb357b796eed26edc74c7ee9cd4b6a7a704be6",
+      "inventorySha256": "b518def0e726119b7ed3e7d6643f9d6eb7344783a664e0ce007d38d07d5e5d8b",
       "uniqueNames": {
         "aliases": 2,
         "callbackFields": 0,
@@ -30,7 +30,7 @@
     },
     "xhttp": {
       "functionDeclarations": 719,
-      "inventorySha256": "009180f279a485687e0c47bb54e9a8c7406f6aae693848ba1a7132e68047bef9",
+      "inventorySha256": "166eab3de6ba120099645e7003adfffcfd9ed87713e2dee7e26978682e36bc79",
       "uniqueNames": {
         "aliases": 15,
         "callbackFields": 0,
@@ -44,7 +44,7 @@
     },
     "xhttp-client": {
       "functionDeclarations": 87,
-      "inventorySha256": "b4cb46efc875aceaefacbcd22f0f44e442c58095d11cff62b80d758ed7f20904",
+      "inventorySha256": "9511c49926643678b1cf8c51909dac7b4a060c1c0c78bfeb25ebe448ebccaa3f",
       "uniqueNames": {
         "aliases": 10,
         "callbackFields": 0,
@@ -58,7 +58,7 @@
     },
     "xhttp-policy": {
       "functionDeclarations": 135,
-      "inventorySha256": "f870a03eda0988c7372d333e8c3f2477652c8dce0ed64cc1eb5061ded5b5b057",
+      "inventorySha256": "1987ecf2f88791198a2c4642a918549f66ddde81be6ab473f2361b9393986a3e",
       "uniqueNames": {
         "aliases": 7,
         "callbackFields": 10,
@@ -72,7 +72,7 @@
     },
     "xhttp-server": {
       "functionDeclarations": 141,
-      "inventorySha256": "fe52a95fbfa3a5d8478bef135c644d4ee175a4c7f6f8c53b3fb411624ff05024",
+      "inventorySha256": "8d3950b63a0fa6539ecb343c61d91defb7b5908bb00f46f4584a3d397371215d",
       "uniqueNames": {
         "aliases": 8,
         "callbackFields": 7,
@@ -86,7 +86,7 @@
     },
     "ximap": {
       "functionDeclarations": 101,
-      "inventorySha256": "11cac596b113ec56540a09ce78df1e68d4b54682e56678e983fef742170f20a7",
+      "inventorySha256": "be9b1a3cf176ce6756288a7fc8df04b15892e30d8d336df540f2075757922593",
       "uniqueNames": {
         "aliases": 1,
         "callbackFields": 0,
@@ -100,7 +100,7 @@
     },
     "xjwt": {
       "functionDeclarations": 24,
-      "inventorySha256": "c06cfb2e2ac295da43e4b2355fedb98724ed3400285b04a900c89652c8a74e10",
+      "inventorySha256": "54346ffaf2a4fc1acfe6b9074c5c89a2b9e4629e215db24b3d0cbaf505f7037e",
       "uniqueNames": {
         "aliases": 3,
         "callbackFields": 0,
@@ -113,36 +113,36 @@
       }
     },
     "xllm": {
-      "functionDeclarations": 72,
-      "inventorySha256": "0e8cb87c3e923d9e88c7677a0da98e9918a39897a006793d9d73fdd9b640b7ad",
+      "functionDeclarations": 78,
+      "inventorySha256": "786ca20ff2a44a712f137b20dbec10a830626e9e29cf0a52d66e3872ff843dea",
       "uniqueNames": {
-        "aliases": 11,
-        "callbackFields": 8,
-        "callbacks": 3,
-        "enumerators": 86,
-        "functions": 72,
-        "inline": 1,
-        "macros": 24,
-        "records": 36
+        "aliases": 10,
+        "callbackFields": 6,
+        "callbacks": 2,
+        "enumerators": 93,
+        "functions": 78,
+        "inline": 0,
+        "macros": 25,
+        "records": 37
       }
     },
     "xllm-session": {
-      "functionDeclarations": 100,
-      "inventorySha256": "ff44aae3fad1da842a8e9a9a67a3f479560a2cfaedcd7c38e8df3d18acca5986",
+      "functionDeclarations": 94,
+      "inventorySha256": "11763f229c058dc4d6c364f333138440312eb67c785114d627f221870ada0547",
       "uniqueNames": {
         "aliases": 4,
-        "callbackFields": 12,
-        "callbacks": 1,
-        "enumerators": 41,
-        "functions": 100,
+        "callbackFields": 6,
+        "callbacks": 0,
+        "enumerators": 33,
+        "functions": 94,
         "inline": 0,
-        "macros": 30,
-        "records": 22
+        "macros": 32,
+        "records": 21
       }
     },
     "xmail": {
       "functionDeclarations": 89,
-      "inventorySha256": "dfe4de16578d52401700d2094dac7a8eb1a92d8e622c68059d055f22681b8d58",
+      "inventorySha256": "6d8ef1718a24d266316bdc40986f75133011efe8e32893bf301ddb38ea137cdd",
       "uniqueNames": {
         "aliases": 1,
         "callbackFields": 0,
@@ -156,7 +156,7 @@
     },
     "xmqtt": {
       "functionDeclarations": 228,
-      "inventorySha256": "6970d527b26e07bdfced25ce9acc3974fd46acb7f46bb14c07d397e28f2105a4",
+      "inventorySha256": "afe071acd395805d16579312395bbf3a6f24863df7780c19ef966729e01cd9c4",
       "uniqueNames": {
         "aliases": 20,
         "callbackFields": 0,
@@ -170,7 +170,7 @@
     },
     "xoauth2": {
       "functionDeclarations": 27,
-      "inventorySha256": "e36b75c827c38658b372cd3ad50a8ea4a4c1d6292392a4c7fa2750b1829e1097",
+      "inventorySha256": "2e085d79e96deccb28c196f4c604d232f7aab133dd3f133fc40ad79ed35e8898",
       "uniqueNames": {
         "aliases": 2,
         "callbackFields": 0,
@@ -184,7 +184,7 @@
     },
     "xpop3": {
       "functionDeclarations": 47,
-      "inventorySha256": "17932ea948fd759f1a83916265a733c4022b80c8af9e49a6a8b9a897fc82f725",
+      "inventorySha256": "ffbd29203628b5c484f001a44aaf7a119c2ef791e6701716d1c18d22aa799362",
       "uniqueNames": {
         "aliases": 1,
         "callbackFields": 0,
@@ -198,7 +198,7 @@
     },
     "xredis": {
       "functionDeclarations": 215,
-      "inventorySha256": "d5a7e45abe80dc51a556b5d0c8881e67be21368c75ef578c8026987e2f736d3f",
+      "inventorySha256": "30c72ba98b4182deabddc7cdebbbbc468260831c8f9a318db0d4d8f3521ca3f3",
       "uniqueNames": {
         "aliases": 18,
         "callbackFields": 0,
@@ -212,7 +212,7 @@
     },
     "xrpc": {
       "functionDeclarations": 63,
-      "inventorySha256": "76edafe11a6e16d2086a8c5ec7d10f8241bb91cd94fde3cee153640b13e6487f",
+      "inventorySha256": "d4da8ec71d0be4a2137c2467ffdaeebfafb450582c5344670057ce6fb51898b5",
       "uniqueNames": {
         "aliases": 7,
         "callbackFields": 3,
@@ -226,7 +226,7 @@
     },
     "xrudp": {
       "functionDeclarations": 220,
-      "inventorySha256": "f89f3f5827c5bcc5ba28e6902a0796fb3db6cd459305ad3c603ddc6c63cdf760",
+      "inventorySha256": "e23cf5bf88bf0e099787eda70f75651b4425cda1d00d032eb029e197d819645e",
       "uniqueNames": {
         "aliases": 11,
         "callbackFields": 6,
@@ -240,7 +240,7 @@
     },
     "xsmtp": {
       "functionDeclarations": 43,
-      "inventorySha256": "a544d17cf0a0fc84def9c36f51b6eaeaa44715a1882eea0c18b7de4d10b99fb3",
+      "inventorySha256": "858526092a96a41a6de6f5258d296ccae64f7c6744a92b891618c7c569d03d94",
       "uniqueNames": {
         "aliases": 1,
         "callbackFields": 0,
@@ -254,7 +254,7 @@
     },
     "xssh": {
       "functionDeclarations": 586,
-      "inventorySha256": "a429896e95a98aa32e1475ef7a88a5a12a1808ae4a6d822f9ef2e02b27a551a7",
+      "inventorySha256": "bd171e332295d677655ad83fc2d37c1aaece0bc2015d5d2a4351458342651686",
       "uniqueNames": {
         "aliases": 4,
         "callbackFields": 26,
@@ -268,7 +268,7 @@
     },
     "xtp": {
       "functionDeclarations": 42,
-      "inventorySha256": "b2a6afc323060abf3459845f4b7a54f7ddaa5851c4cb2ebb51babb67a23cff7e",
+      "inventorySha256": "b4b05e2c415cffa507d6ff2292206303e6e87ea94d7d3fba847c93fb45b82e71",
       "uniqueNames": {
         "aliases": 2,
         "callbackFields": 5,
@@ -281,22 +281,22 @@
       }
     },
     "xwork": {
-      "functionDeclarations": 199,
-      "inventorySha256": "d5c4c4a370ddd1a58b095e26383895fb3d965444ac709ed9d38feace98e3e43c",
+      "functionDeclarations": 217,
+      "inventorySha256": "c1e5512f627f3c1efa03a8766017b34cd9d5693320f2b6cdb440dda82d1a2b4b",
       "uniqueNames": {
-        "aliases": 23,
-        "callbackFields": 0,
-        "callbacks": 17,
-        "enumerators": 139,
-        "functions": 199,
-        "inline": 0,
-        "macros": 11,
-        "records": 74
+        "aliases": 25,
+        "callbackFields": 6,
+        "callbacks": 20,
+        "enumerators": 156,
+        "functions": 217,
+        "inline": 1,
+        "macros": 16,
+        "records": 95
       }
     },
     "xws": {
       "functionDeclarations": 68,
-      "inventorySha256": "16c28fde6163a83a65f23527a0bfc2e5d6c35bb997f7d2a2ff5f15c685b1a8dd",
+      "inventorySha256": "ce7acc750b4b106a31ff90c0c3a49d7af654c9651d16e8d59c149a9e464ece08",
       "uniqueNames": {
         "aliases": 2,
         "callbackFields": 10,
@@ -310,7 +310,7 @@
     },
     "xws-client": {
       "functionDeclarations": 17,
-      "inventorySha256": "d854d6b9667b317e0b655a1e7c8b449dd06a789425faef130bb8f803d70ddf20",
+      "inventorySha256": "340ef6d129651c4ea93c96dab00de02ee5a76f7e210a029256dc2f2472501d5c",
       "uniqueNames": {
         "aliases": 1,
         "callbackFields": 0,
@@ -324,7 +324,7 @@
     },
     "xws-group": {
       "functionDeclarations": 38,
-      "inventorySha256": "20bc3fecaff8efef0b6cf753388bc46956deca1f65209320bbdd5cfb35d365cf",
+      "inventorySha256": "9ebe70467a8ba63bcc45b7cffe40ae4b0d5b32ea9e7588d386ff56b567412021",
       "uniqueNames": {
         "aliases": 3,
         "callbackFields": 0,
@@ -338,7 +338,7 @@
     },
     "xws-server": {
       "functionDeclarations": 14,
-      "inventorySha256": "05e515954449a09293d9c35463c52c9eb999a02a3aff5eb2be005053490ba966",
+      "inventorySha256": "096e4a1feb0412ee204ddbacdbc8404d28ac5932bb8117141e6bc89019b88646",
       "uniqueNames": {
         "aliases": 1,
         "callbackFields": 0,
@@ -351,7 +351,7 @@
       }
     }
   },
-  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
   "schema": 1,
   "scope": "declarations-before-preprocessing"
 }

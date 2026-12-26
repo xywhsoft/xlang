@@ -1,0 +1,88 @@
+import "xllm" as m
+import "xllm-session" as s
+
+extern "ResultSample" struct Sample @header("result_reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "resultSampleHeap" @header("result_reference.h") @no_raise @c_output(0) func heap() as Sample
+extern "resultReference" @header("result_reference.h") @no_raise @c_output(2,1) func reference(c_size count, c_int scenario) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(bool native, int count, c_int mode)
+    if native then
+        auto sample = reference(c_size(count), mode)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    auto issue = m.ModelError.open()
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    string digest = "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+    auto info = s.ResultRef.open(assets=c_size(1))
+    assert info.addAsset("file.txt", digest, uint64(5))
+    auto turn = writer.beginTurn()
+    assert turn != 0 and writer.addText(turn, m.XLLM_ROLE_USER, "read")
+    auto boundary = writer.lastSequence
+    if mode <= 1 then assert writer.addReference(turn, "note", "hello", info) end
+    auto usage = m.Usage()
+    usage.uReported = m.XLLM_USAGE_INPUT | m.XLLM_USAGE_OUTPUT
+    usage.uInputTokens = uint64(120)
+    usage.uOutputTokens = uint64(8)
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if mode == 0 then
+            assert writer.hasResultRefAt(c_size(1))
+        elseif mode == 1 then
+            assert writer.resultAssetBytesAt(c_size(1), c_size(0)) == 5
+        elseif mode == 2 then
+            assert writer.recordUsage(usage)
+        elseif mode == 3 or mode == 4 then
+            if mode == 4 then
+                info.clear()
+                assert info.addAsset("file.txt", digest, uint64(5))
+            end
+            assert writer.addReference(turn, "note", "hello", info)
+            assert writer.truncateAfter(boundary, issue)
+        elseif mode == 5 then
+            auto local = s.ResultRef.open(assets=c_size(1))
+            assert local.addAsset("file.txt", digest, uint64(5))
+            assert writer.addReference(turn, "note", "hello", local)
+            assert writer.truncateAfter(boundary, issue)
+            local.close()
+        else
+            assert writer.addReferenceAsset(turn, "note", "hello", "file.txt", digest, uint64(5))
+            assert writer.truncateAfter(boundary, issue)
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    if mode <= 1 then assert writer.entryCount == 2 else assert writer.entryCount == 1 end
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    info.close()
+    writer.close()
+    issue.close()
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    auto name = args[3]
+    c_int mode = -1
+    if name == "hasResult" then mode = 0 end
+    if name == "assetBytes" then mode = 1 end
+    if name == "reportedUsage" then mode = 2 end
+    if name == "appendPrepared" then mode = 3 end
+    if name == "appendReuse" then mode = 4 end
+    if name == "appendFresh" then mode = 5 end
+    if name == "appendSingle" then mode = 6 end
+    assert mode >= 0
+    measure(args[1] == "c", 1, mode)
+    measure(args[1] == "c", count, mode)
+    return 0
+end

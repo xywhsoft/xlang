@@ -1,7 +1,8 @@
 import "xllm" as m
 import "xllm-session" as s
-from "./dispatch_local.xl" import openLocalSession
-from "./tool_rounds.xl" import listTools, execute, serveRounds
+from "./dispatch_local.xl" import openLocalClient
+
+from "./tool_rounds.xl" import execute, serveRounds, roundRequest, saveAnswer
 
 class Observed
     string tool = ""
@@ -17,7 +18,10 @@ func main(...) as int
     auto worker = thread(func() as int
         return serveRounds(listener)
     end)
-    auto writer = openLocalSession(issue, listener)
+    auto client = openLocalClient(issue, listener)
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "第几轮？")
     auto seen = Observed()
     auto receive = func(m.StreamEvent event) as bool
         // 每个模型应答都有完成事件。工具执行之后还会有下一轮。
@@ -30,10 +34,19 @@ func main(...) as int
         end
         return true
     end
-    auto run = writer.runWithTools(issue, receive, "第几轮？", listTools, execute, model="override")
-    if run.result() != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+    for i in range(2)
+        auto request = roundRequest(writer, client, issue)
+        auto result = client.complete(request, issue, receive)
+        request.close()
+        try
+            saveAnswer(writer, result, issue)
+        finally
+            result.close()
+        end
+        if i == 0 then assert execute(writer, 1) end
+    end
     println(seen.tool, seen.answer, seen.finished)
-    run.close()
+    client.close()
     writer.close()
     issue.close()
     assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0

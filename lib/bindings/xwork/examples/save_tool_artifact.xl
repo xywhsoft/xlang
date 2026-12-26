@@ -5,21 +5,7 @@ import "xllm" as llm
 import "xllm-session" as sessions
 
 // 本地会话驱动请求一次自定义 count_books，第二轮只验证真实返回的文本。
-func answer(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
-    auto usage = llm.Usage()
-    assert request.toolCount > 0
-    if request.messageCount == 1 then
-        auto assistant = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
-        assert assistant.addToolCall("one", "count_books", "{}")
-        assert output.setMessageCopy(assistant, usage, llm.XLLM_FINISH_TOOL_CALLS)
-        assistant.close()
-    else
-        auto data = request.messageContentAt(c_size(2)) ?? ""
-        assert string.contains(data, "book-count=3")
-        assert output.setTextCopy("三本书", usage)
-    end
-    return llm.XLLM_RESULT_OK
-end
+from "./toolcb_call.xl" import books
 
 // 在同一次工具调用中申请请求标识，保存完整结果，并向会话返回简短文字。
 func countBooks(work.ToolInvocation request, work.ToolResultWriter writer) as c_int
@@ -41,7 +27,11 @@ end
 func inspect(string temp)
     auto issue = work.WorkError.open()
     auto model = llm.ModelError.open()
-    auto session = sessions.Session.openForTest(answer, model)
+    auto transport = llm.ClientConfig.open()
+    auto client = transport.openExchange(model, "http://127.0.0.1:1/v1", "local", books)
+    transport.close()
+    if client == null then throw RuntimeError model.message end
+    auto session = sessions.Session.open(model)
     if session == null then throw RuntimeError model.message end
     model.close()
     auto config = work.AgentDefinitionConfig.open()
@@ -54,7 +44,8 @@ func inspect(string temp)
     auto runtime = work.Runtime.open(issue)
     if runtime == null then throw RuntimeError issue.message end
     auto options = work.AgentOptions.open()
-    auto agent = work.Agent.openWithRuntime(runtime, def, options, session, issue, temp)
+    auto agent = work.Agent.openWithRuntime(runtime, def, options, session, issue, temp, modelClient=client)
+    client.close()
     if agent == null then throw RuntimeError issue.message end
     options.close()
     def.close()

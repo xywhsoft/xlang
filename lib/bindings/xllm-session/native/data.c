@@ -1,154 +1,6 @@
 #include "xlang_xllm_session_data.h"
 #include <__xl_runtime/xl6_native_handle.h>
 
-static XL6SessionTestSlot* newTest(xllm_test_call_proc call, void* data, const XL6SessionCallbackOwner* owner,
-                                   XL6XllmClient* client)
-{
-    if (!call || !data || !owner || !owner->reference.Data || !owner->Hold || !owner->Drop) {
-        xrtSetErrorKind(XERR_ARGUMENT);
-        return NULL;
-    }
-    XL6SessionTestSlot* test = xrtMalloc(sizeof(*test));
-    if (!test) {
-        xrtSetErrorKind(XERR_MEMORY);
-        return NULL;
-    }
-    if (!owner->Hold(owner->reference.Data)) {
-        xrtFree(test);
-        return NULL;
-    }
-    *test = (XL6SessionTestSlot){call, data, *owner, client, 1};
-    return test;
-}
-
-void xl6SessionDropTest(XL6SessionTestSlot* test)
-{
-    XL6SessionCallbackOwner owner = test->owner;
-    if (!--test->writers) xrtFree(test);
-    xerror* previous = xrtTakeError();
-    (void)owner.Drop(owner.reference.Data);
-    if (previous) xrtSetErrorTake(previous);
-}
-
-int xl6SessionOpenTest(xllm_test_call_proc call, void* data, const XL6SessionCallbackOwner* owner,
-                       xllm_error* issue, const xllm_session_config* config, xllm_session** output)
-{
-    *output = NULL;
-    XL6SessionTestSlot* test = call ? newTest(call, data, owner, NULL) : NULL;
-    if (call && !test) return -1;
-    *output = xl6SessionNativeOpenTest(config, test, issue);
-    if (!*output && test) xl6SessionDropTest(test);
-    return 0;
-}
-
-bool xl6SessionSetTest(xllm_session* writer, xllm_test_call_proc call, void* data,
-                       const XL6SessionCallbackOwner* owner)
-{
-    XL6SessionDriver old = xl6SessionGetDriver(writer);
-    if (!call && !old.test) return xl6SessionNativeSetTest(writer, NULL, old.client);
-    XL6SessionTestSlot* next = call ? newTest(call, data, owner, old.client) : NULL;
-    if (call && !next) return false;
-    xrtownershipscope mutation = {0};
-    if (!xrtOwnershipMutationBegin(&mutation)) {
-        if (next) xl6SessionDropTest(next);
-        return false;
-    }
-    bool ok = xl6SessionNativeSetTest(writer, next, old.client);
-    bool ended = xrtOwnershipScopeEnd(&mutation);
-    XL6SessionTestSlot* displaced = ok ? old.test : next;
-    if (displaced) xl6SessionDropTest(displaced);
-    return ended && ok;
-}
-
-bool xl6SessionBindClient(xllm_session* writer, XL6XllmClient* client)
-{
-    XL6SessionDriver old = xl6SessionGetDriver(writer);
-    if (xl6XllmInFlight(old.client, writer)) return false;
-    if (old.client == client) return xllmSessionBindClient(writer, client->native);
-    if (client->references == SIZE_MAX) {
-        xrtSetErrorKind(XERR_RANGE);
-        return false;
-    }
-    /* A private copy is only needed when changing the fallback client
-     * on a shared test slot. Transfer the same traced callback reference. */
-    XL6SessionTestSlot* next = old.test;
-    if (old.test && old.test->writers > 1) {
-        next = xrtMalloc(sizeof(*next));
-        if (!next) {
-            xrtSetErrorKind(XERR_MEMORY);
-            return false;
-        }
-        *next = *old.test;
-        next->writers = 1;
-    }
-    if (!xl6XllmRetainClient(client)) {
-        if (next != old.test) xrtFree(next);
-        return false;
-    }
-    bool traced = client->hooks || (old.client && old.client->hooks);
-    xrtownershipscope mutation = {0};
-    if (traced && !xrtOwnershipMutationBegin(&mutation)) {
-        if (next != old.test) xrtFree(next);
-        xl6XllmReleaseClient(client);
-        return false;
-    }
-    if (!xllmSessionBindClient(writer, client->native)) {
-        if (traced) (void)xrtOwnershipScopeEnd(&mutation);
-        if (next != old.test) xrtFree(next);
-        xl6XllmReleaseClient(client);
-        return false;
-    }
-    if (next) {
-        if (next != old.test) {
-            --old.test->writers;
-            xl6SessionSetDriverData(writer, next);
-        }
-        next->client = client;
-    } else xl6SessionSetDriverData(writer, client);
-    bool ended = !traced || xrtOwnershipScopeEnd(&mutation);
-    if (old.client) xl6XllmReleaseClient(old.client);
-    return ended;
-}
-
-bool xl6SessionForwardDriver(xllm_session* writer, const xllm_session* source)
-{
-    XL6SessionDriver next = xl6SessionGetDriver(source);
-    XL6SessionDriver old = xl6SessionGetDriver(writer);
-    if (xl6XllmInFlight(old.client, writer)) return false;
-    bool changeTest = next.test != old.test;
-    bool changeClient = next.client != old.client;
-    if ((changeClient && next.client && next.client->references == SIZE_MAX) ||
-        (changeTest && next.test && next.test->writers == SIZE_MAX)) {
-        xrtSetErrorKind(XERR_RANGE);
-        return false;
-    }
-    xrtownershipscope mutation = {0};
-    if (changeTest && next.test) {
-        if (!next.test->owner.Hold(next.test->owner.reference.Data)) return false;
-        ++next.test->writers;
-    }
-    if (changeClient && next.client && !xl6XllmRetainClient(next.client)) {
-        if (changeTest && next.test) xl6SessionDropTest(next.test);
-        return false;
-    }
-    bool traced = changeTest || (changeClient &&
-        ((next.client && next.client->hooks) || (old.client && old.client->hooks)));
-    if (traced && !xrtOwnershipMutationBegin(&mutation)) {
-        if (changeTest && next.test) xl6SessionDropTest(next.test);
-        if (changeClient && next.client) xl6XllmReleaseClient(next.client);
-        return false;
-    }
-    bool ok = xllmSessionForwardDriver(writer, source);
-    if (ok && !next.test) xl6SessionSetDriverData(writer, next.client);
-    bool ended = !traced || xrtOwnershipScopeEnd(&mutation);
-    if (changeTest) {
-        XL6SessionTestSlot* displaced = ok ? old.test : next.test;
-        if (displaced) xl6SessionDropTest(displaced);
-    }
-    if (changeClient) xl6XllmReleaseClient(ok ? old.client : next.client);
-    return ended && ok;
-}
-
 void xl6SessionDropHooks(XL6SessionCallbacks* slot)
 {
     XL6SessionCallbackOwner owner = slot->owner;
@@ -241,10 +93,7 @@ static bool traceSession(const void* raw, XL6_ModuleOwnershipVisit visit, void* 
 {
     const XL6SessionCallbacks* slot = xl6SessionCallbacksOf(raw);
     const XL6SessionStrategy* strategy = xl6SessionStrategyOf(raw);
-    XL6SessionDriver driver = xl6SessionGetDriver(raw);
-    return xl6XllmTraceClient(driver.client, visit, context) &&
-           (!driver.test || visit(driver.test->owner.reference, context)) &&
-           (!slot || visit(slot->owner.reference, context)) &&
+    return (!slot || visit(slot->owner.reference, context)) &&
            (!strategy || visit(strategy->owner.reference, context));
 }
 
@@ -266,16 +115,10 @@ void xl6SessionClearStyle(xllm_session_config* config)
     config->sSummaryStyle = NULL;
 }
 
-void xl6SessionClearPath(xllm_session_config* config)
-{
-    if (config->sSnapshotPath) xrtFree((void*)config->sSnapshotPath);
-    config->sSnapshotPath = NULL;
-}
 
 static bool destroyConfig(void* raw)
 {
     xl6SessionClearStyle(raw);
-    xl6SessionClearPath(raw);
     xrtFree(raw);
     return true;
 }
@@ -313,6 +156,133 @@ const XL6_ForeignViewDescriptorV1 xl6SessionPolicy = {
     .TraceRaw = traceSession, .RequestClose = sessionClose,
     .Destroy = destroySession, .DestroyUnadopted = destroySession
 };
+
+/* One allocation sized for the requested capacities. The ledger copies
+ * only the populated prefix of each array before the append returns. */
+typedef struct XL6ResultRef {
+    xllm_session_result_ref value;
+    size_t assetLimit;
+    size_t deliveryLimit;
+} XL6ResultRef;
+
+const XL6_ForeignViewDescriptorV1 xl6ResultRefPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xllm-session.result-ref", .watchAlignment = 1, .callAlignment = 1,
+    .Destroy = destroyRecord, .DestroyUnadopted = destroyRecord
+};
+
+void xl6ResultRefClear(xllm_session_result_ref* value)
+{
+    XL6ResultRef* owner = (XL6ResultRef*)value;
+    xllm_session_asset* assets = (xllm_session_asset*)(owner + 1);
+    memset(value, 0, sizeof(*value));
+    if (owner->assetLimit) value->pAssets = assets;
+    if (owner->deliveryLimit)
+        value->pDeliveries = (xllm_session_delivery*)(assets + owner->assetLimit);
+}
+
+int xl6ResultRefOpen(size_t assets, size_t deliveries, xllm_session_result_ref** output)
+{
+    *output = NULL;
+    if (assets > XLLM_SESSION_MAX_RESULT_ASSETS || deliveries > XLLM_SESSION_MAX_DELIVERIES) {
+        xrtSetErrorKind(XERR_RANGE);
+        return -1;
+    }
+    XL6ResultRef* owner = xrtMalloc(sizeof(*owner) + assets * sizeof(xllm_session_asset) +
+                                  deliveries * sizeof(xllm_session_delivery));
+    if (!owner) {
+        xrtSetErrorKind(XERR_MEMORY);
+        return -1;
+    }
+    owner->assetLimit = assets;
+    owner->deliveryLimit = deliveries;
+    xl6ResultRefClear(&owner->value);
+    *output = &owner->value;
+    return 0;
+}
+
+void xl6ResultRefDrop(xllm_session_result_ref* value)
+{
+    xrtFree(value);
+}
+
+static bool validDigest(xstrview text)
+{
+    if (text.Size != 64 || !text.Data) return false;
+    for (size_t i = 0; i < text.Size; ++i) {
+        unsigned char c = text.Data[i];
+        if (!(c >= '0' && c <= '9') && !(c >= 'a' && c <= 'f')) return false;
+    }
+    return true;
+}
+
+static bool setResultSource(xllm_session_result_ref* value, xstrview id, uint64_t base,
+                             uint64_t start, uint64_t length)
+{
+    if (value->iDeliveryCount || !validDigest(id)) return false;
+    memcpy(value->sSourceId, id.Data, 64);
+    value->sSourceId[64] = 0;
+    value->uBaseSequence = base;
+    value->uBodyStart = start;
+    value->uBodyBytes = length;
+    return true;
+}
+
+bool xl6ResultRefSource(xllm_session_result_ref* value, xstrview id, uint64_t start, uint64_t length)
+{
+    return length && length <= UINT64_MAX - start && setResultSource(value, id, 0, start, length);
+}
+
+bool xl6ResultRefLink(xllm_session_result_ref* value, xstrview id, uint64_t sequence)
+{
+    return sequence && setResultSource(value, id, sequence, 0, 0);
+}
+
+bool xl6ResultRefAsset(xllm_session_result_ref* value, xstrview key, xstrview hash, uint64_t bytes)
+{
+    if (value->iAssetCount >= ((XL6ResultRef*)value)->assetLimit ||
+        !key.Data || !key.Size || key.Size >= sizeof(value->pAssets->sKey) ||
+        memchr(key.Data, 0, key.Size) || !validDigest(hash) || !xrtUtf8Valid(key, NULL)) return false;
+    for (size_t i = 0; i < value->iAssetCount; ++i) {
+        const char* existing = value->pAssets[i].sKey;
+        if (strlen(existing) == key.Size && !memcmp(existing, key.Data, key.Size)) return false;
+    }
+    xllm_session_asset* slot = (xllm_session_asset*)value->pAssets + value->iAssetCount;
+    memset(slot, 0, sizeof(*slot));
+    memcpy(slot->sKey, key.Data, key.Size);
+    memcpy(slot->sSha256, hash.Data, 64);
+    slot->uBytes = bytes;
+    ++value->iAssetCount;
+    return true;
+}
+
+/* A single attachment only needs storage until the journaled append
+ * returns. Use the same validation and copying path as ResultRef.addAsset. */
+bool xl6SessionAddReferenceAsset(xllm_session* session, uint64_t turn, const char* source,
+                                 const char* text, xstrview key, xstrview hash, uint64_t bytes)
+{
+    xllm_session_asset asset;
+    XL6ResultRef owner = {0};
+    owner.assetLimit = 1;
+    owner.value.pAssets = &asset;
+    return xl6ResultRefAsset(&owner.value, key, hash, bytes) &&
+           xl6SessionAddReference(session, turn, source, text, &owner.value);
+}
+
+bool xl6ResultRefDelivery(xllm_session_result_ref* value, xstrview id, uint64_t task, bool issued)
+{
+    if (value->iDeliveryCount >= ((XL6ResultRef*)value)->deliveryLimit ||
+        value->sSourceId[0] || !task || !validDigest(id)) return false;
+    for (size_t i = 0; i < value->iDeliveryCount; ++i)
+        if (!memcmp(value->pDeliveries[i].sId, id.Data, 64)) return false;
+    xllm_session_delivery* slot = (xllm_session_delivery*)value->pDeliveries + value->iDeliveryCount;
+    memset(slot, 0, sizeof(*slot));
+    memcpy(slot->sId, id.Data, 64);
+    slot->uTaskId = task;
+    slot->bIssued = issued;
+    ++value->iDeliveryCount;
+    return true;
+}
 
 const XL6_ForeignViewDescriptorV1 xl6SessionConfigPolicy = {
     .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
@@ -367,38 +337,23 @@ bool xl6SessionStyleCopy(xllm_session_config* config, xstrview text)
     return replaceText(&config->sSummaryStyle, text);
 }
 
-bool xl6SessionPathCopy(xllm_session_config* config, xstrview text)
-{
-    return replaceText(&config->sSnapshotPath, text);
-}
-
-/* Upstream validates first, then calls ConfigInit, clearing both text fields. */
+/* Upstream validates first, then calls ConfigInit, clearing the summary style. */
 bool xl6SessionConfigFromProfile(xllm_session_config* config, const xllm_model_profile* profile, xllm_error* error)
 {
     const char* style = config->sSummaryStyle;
-    const char* path = config->sSnapshotPath;
     if (!xllmSessionConfigInitFromProfile(config, profile, error)) return false;
     if (style) xrtFree((void*)style);
-    if (path) xrtFree((void*)path);
     return true;
 }
 
-/* GetConfig borrows the two strings. Commit independently owned copies together. */
+/* GetConfig borrows the style. Copy it before replacing the destination. */
 static inline int copyConfigStrings(xllm_session_config* config, xllm_session_config* output)
 {
     if (config->sSummaryStyle) {
         config->sSummaryStyle = copyText(config->sSummaryStyle, strlen(config->sSummaryStyle));
         if (!config->sSummaryStyle) return 0;
     }
-    if (config->sSnapshotPath) {
-        config->sSnapshotPath = copyText(config->sSnapshotPath, strlen(config->sSnapshotPath));
-        if (!config->sSnapshotPath) {
-            xl6SessionClearStyle(config);
-            return 0;
-        }
-    }
     xl6SessionClearStyle(output);
-    xl6SessionClearPath(output);
     *output = *config;
     return 1;
 }
@@ -528,109 +483,3 @@ const XL6_ForeignViewDescriptorV1 xl6CompactionQualityPolicy = {
     .family = "xllm-session.compaction-quality", .watchAlignment = 1, .callAlignment = 1,
     .Destroy = destroyRecord, .DestroyUnadopted = destroyRecord
 };
-
-bool xl6ToolSetText(xllm_executor_result* output, xstrview text)
-{
-    const char* value = output->sContent;
-    if (!replaceText(&value, text)) return false;
-    output->sContent = (char*)value;
-    return true;
-}
-
-void xl6ToolClearImage(xllm_executor_result* output)
-{
-    if (output->pImageBytes) xrtFree((void*)output->pImageBytes);
-    output->pImageBytes = NULL;
-    output->iImageSize = 0;
-    output->sImageMime = NULL;
-}
-
-bool xl6ToolSetImage(xllm_executor_result* output, const uint8_t* bytes, size_t size, xstrview mime)
-{
-    if (!size || !bytes || !mime.Size || !mime.Data || memchr(mime.Data, 0, mime.Size)) {
-        xrtSetErrorKind(XERR_ARGUMENT);
-        return false;
-    }
-    if (size == SIZE_MAX || mime.Size > SIZE_MAX - size - 1) {
-        xrtSetErrorKind(XERR_RANGE);
-        return false;
-    }
-    unsigned char* copy = xrtMalloc(size + mime.Size + 1);
-    if (!copy) {
-        xrtSetErrorKind(XERR_MEMORY);
-        return false;
-    }
-    memcpy(copy, bytes, size);
-    memcpy(copy + size, mime.Data, mime.Size);
-    copy[size + mime.Size] = 0;
-    xl6ToolClearImage(output);
-    output->pImageBytes = copy;
-    output->iImageSize = size;
-    output->sImageMime = (const char*)(copy + size);
-    return true;
-}
-
-void xl6RunSummaryRelease(xllm_run_summary* summary)
-{
-    if (summary) {
-        XL6SessionRunSummary* result = (XL6SessionRunSummary*)summary;
-        if (result->transportError) xrtErrorFree(result->transportError);
-        xllmRunSummaryUnit(summary);
-        xrtFree(summary);
-    }
-}
-
-static bool traceRunSummary(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
-{
-    const XL6SessionRunSummary* item = raw;
-    return !item->transportError || visit(xrtErrorOwnership(item->transportError), context);
-}
-
-static bool destroyRunSummary(void* raw)
-{
-    xl6RunSummaryRelease(raw);
-    return true;
-}
-
-const XL6_ForeignViewDescriptorV1 xl6RunSummaryPolicy = {
-    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
-    .family = "xllm-session.run-summary", .watchAlignment = 1, .callAlignment = 1,
-    .TraceRaw = traceRunSummary, .Destroy = destroyRunSummary, .DestroyUnadopted = destroyRunSummary
-};
-
-const XL6_ForeignViewDescriptorV1 xl6RunOptionsPolicy = {
-    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
-    .family = "xllm-session.run-policy", .watchAlignment = 1, .callAlignment = 1,
-    .Destroy = destroyRecord, .DestroyUnadopted = destroyRecord
-};
-
-int xl6SessionRunWithStream(xllm_session* writer, xllm_error* issue, xvalue* token, const XL6SessionRunInput* input,
-    const xllm_run_policy* options, xllm_run_summary** output, const xllm_stream_callbacks* callbacks)
-{
-    *output = NULL;
-    XL6_NativeHandleAccessV1 access = {0};
-    if (token) {
-        xvalue* handle = xrtValueObjectGet(token, XRT_STR_LITERAL("handle"));
-        if (!xl6NativeHandleAccessBeginV1(handle, xl6CancellationTokenHandlePolicyV1Get(),
-                XL6_NATIVE_HANDLE_ACCESS_CALL_V1, &access)) return -1;
-    }
-    XL6SessionRunSummary* result = xrtMalloc(sizeof(*result));
-    if (!result) {
-        if (token) (void)xl6NativeHandleAccessEndV1(&access);
-        xrtSetErrorKind(XERR_MEMORY);
-        return -1;
-    }
-    XL6XllmOperation operation;
-    xl6XllmEnter(&operation, xl6SessionGetDriver(writer).client, writer);
-    result->status = xl6SessionNativeRunEvents(writer, input, callbacks, options, token ? access.raw : NULL, &result->summary, issue);
-    result->transportError = xl6XllmTakeInterruption(result->status);
-    xl6XllmLeave(&operation);
-    const xerror* error = xrtGetError();
-    if (error) xl6SessionMatchJournalError(writer, error);
-    if (token && !xl6NativeHandleAccessEndV1(&access)) {
-        xl6RunSummaryRelease(&result->summary);
-        return -1;
-    }
-    *output = &result->summary;
-    return 0;
-}

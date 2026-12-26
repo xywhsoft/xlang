@@ -1,0 +1,28 @@
+import "xllm" as model
+
+// 用内存中的本地应答验证请求格式。注册 exchange 后不会向地址发起网络请求。
+func main(...) as int
+    auto config = model.ClientConfig.open()
+    auto issue = model.ModelError.open()
+    auto exchange = func(model.ExchangeRequest input, model.ExchangeResponse output, model.ExchangeError error) as bool
+        if input.cancelled() then return false end
+        if not string.contains(input.body, "hello") then return false end
+        return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"content\":\"welcome\"},\"finish_reason\":\"stop\"}]}", "local-1")
+    end
+    auto client = config.openExchange(issue, "http://127.0.0.1:1/v1", "local", exchange)
+    config.close()
+    if client == null then throw RuntimeError issue.message end
+    auto request = model.Request.open()
+    request.stream = false
+    assert request.addTextMessage(model.XLLM_ROLE_USER, "hello")
+    auto result = client.complete(request, issue)
+    request.close()
+    client.close()
+    if result.result != model.XLLM_RESULT_OK then throw RuntimeError issue.message end
+    issue.close()
+    auto reply = result.response
+    if reply == null then throw RuntimeError "没有收到应答" end
+    println(reply.httpStatus, reply.content ?? "")
+    result.close()
+    return 0
+end

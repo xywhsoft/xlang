@@ -2,28 +2,11 @@ import "xwork" as work
 import "xllm" as llm
 import "xllm-session" as sessions
 
-// 本地会话驱动请求一次内置 read，第二轮只验证真实返回的文本。
-func answer(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
-    auto usage = llm.Usage()
-    assert request.toolCount > 0
-    if request.messageCount == 1 then
-        auto assistant = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
-        assert assistant.addToolCall("one", "read", "{\"path\":\"books.txt\"}")
-        assert output.setMessageCopy(assistant, usage, llm.XLLM_FINISH_TOOL_CALLS)
-        assistant.close()
-    else
-        auto data = request.messageContentAt(c_size(2)) ?? ""
-        assert string.contains(data, "book-count=3")
-        assert output.setTextCopy("三本书", usage)
-    end
-    return llm.XLLM_RESULT_OK
-end
-
 func inspect(string temp)
     assert file.writeBytes(path.join(temp, "books.txt"), b"book-count=3")
     auto issue = work.WorkError.open()
     auto model = llm.ModelError.open()
-    auto session = sessions.Session.openForTest(answer, model)
+    auto session = sessions.Session.open(model)
     if session == null then throw RuntimeError model.message end
     auto config = work.AgentConfig.open()
     config.registerBuiltinTools = false
@@ -42,20 +25,38 @@ func inspect(string temp)
     end
     assert rejected
     assert agent.runBegin(issue)
-    assert executor.runWithTools("忙碌", issue, model) == null
+    auto request = llm.Request.open()
+    assert not executor.copyTools(request, issue)
+    assert not executor.execute("one", "read", "{}", uint64(1), issue)
     agent.runEnd()
-    assert session.entryCount == 0
-    auto answer = executor.runWithTools("书有多少本？", issue, model)
-    if answer == null then throw RuntimeError issue.message end
-    if answer.result() != llm.XLLM_RESULT_OK then throw RuntimeError model.message end
-    assert answer.toolCalls == 1 and answer.rounds == 2
+    assert request.toolCount == 0 and session.entryCount == 0
+    assert executor.copyTools(request, issue)
+    auto count = request.toolCount
+    assert count > 0 and not executor.copyTools(request, issue) and request.toolCount == count
+    assert executor.execute("one", "read", "{\"path\":\"books.txt\"}", uint64(1), issue)
+    assert executor.success and executor.effectApplied
+    auto saved = executor.content ?? ""
+    assert string.contains(saved, "book-count=3")
+    assert executor.imageMime == null and executor.imageBytes().length == 0
+    assert not executor.execute("late", "read", "{}", uint64(1), issue, deadline=uint64(1))
+    assert executor.content == null and not executor.success
+    assert executor.execute("missing", "read", "{\"path\":\"missing.txt\"}", uint64(1), issue)
+    assert not executor.success and not executor.effectApplied
+    auto failure = executor.content ?? ""
+    assert string.contains(failure, "read_failure:")
+    assert string.contains(failure, "file not found")
+    assert string.contains(failure, "filesystem_error:")
+    assert executor.execute("again", "read", "{\"path\":\"books.txt\"}", uint64(1), issue)
+    assert executor.success and string.contains(executor.content ?? "", "book-count=3")
+    assert string.contains(failure, "file not found")
     executor.unbind()
     agent.close()
     session.close()
     issue.close()
     model.close()
-    assert (answer.finalText ?? "") == "三本书"
-    answer.close()
+    assert request.toolCount == count and (request.toolNameAt(c_size(0)) ?? "") != ""
+    assert string.contains(saved, "book-count=3")
+    request.close()
 end
 
 func main(...) as int
@@ -65,6 +66,6 @@ func main(...) as int
     finally
         assert dir.delete(temp)
     end
-    println("xwork bound executor, real tool call, busy exclusion and owned summary passed")
+    println("xwork bound executor, real tool call, busy exclusion and copied schema passed")
     return 0
 end

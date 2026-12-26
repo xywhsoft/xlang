@@ -1,6 +1,6 @@
 import "xllm" as m
 import "xllm-session" as s
-from "./dispatch_local.xl" import replyOnce, openLocalSession
+from "./dispatch_local.xl" import replyOnce, openLocalClient
 
 func main(...) as int
     auto issue = m.ModelError.open()
@@ -10,15 +10,26 @@ func main(...) as int
     auto worker = thread(func() as int
         return replyOnce(listener)
     end)
-    auto writer = openLocalSession(issue, listener)
-    // 一次调用开始新轮次，写入问题并记录模型的回答。
-    auto answer = writer.send("你好", issue)
+    auto client = openLocalClient(issue, listener)
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    // 先写入问题，再借用历史，收到应答后才将回答写回。
+    auto turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "你好")
+    assert writer.beginModelCall(issue)
+    auto request = m.Request.open()
+    assert writer.buildRequestView(request, issue)
+    assert writer.bindRequest(request, client.requestConditions(request, issue), issue)
+    auto answer = client.complete(request, issue)
+    request.close()
     if answer.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
     auto reply = answer.response
     if reply == null then throw RuntimeError "缺少应答" end
+    assert writer.addAssistantResponse(turn, reply)
     println(reply.content ?? "", writer.entryCount)
     println(writer.entryContentAt(c_size(1)) ?? "")
     answer.close()
+    client.close()
     writer.close()
     issue.close()
     assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0

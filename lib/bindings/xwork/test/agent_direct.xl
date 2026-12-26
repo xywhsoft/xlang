@@ -8,7 +8,7 @@ func main(...) as int
     auto config = w.AgentConfig.open()
     assert config.maxManagedProcesses == 8 and config.maxParallelTools == 4
     assert config.approvalMode == w.XWORK_APPROVAL_AUTO and config.eolPolicy == w.XWORK_EOL_AUTO
-    assert config.maxInlineToolBytes == 65536 and config.commandTimeoutMs == 120000
+    assert config.resultLimits.MaxBytes == 0 and config.commandTimeoutMs == 120000
     config.registerBuiltinTools = false
     config.autoSaveSession = false
     config.allowArtifactWrites = false

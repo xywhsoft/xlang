@@ -1,6 +1,6 @@
 import "xllm" as m
 import "xllm-session" as s
-from "./dispatch_local.xl" import replyOnce, openLocalSession
+from "./dispatch_local.xl" import replyOnce, openLocalClient
 
 func main(...) as int
     auto issue = m.ModelError.open()
@@ -10,15 +10,21 @@ func main(...) as int
     auto worker = thread(func() as int
         return replyOnce(listener)
     end)
-    auto writer = openLocalSession(issue, listener)
+    auto client = openLocalClient(issue, listener)
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
     // 由会话渲染当前历史，调用者决定要不要保存回答。
     assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "你好")
-    auto answer = writer.complete(issue)
+    auto request = m.Request.open()
+    assert writer.buildRequest(request, issue)
+    auto answer = client.complete(request, issue)
+    request.close()
     if answer.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
     auto reply = answer.response
     if reply == null then throw RuntimeError "缺少应答" end
     println(reply.content ?? "", writer.entryCount)
     answer.close()
+    client.close()
     writer.close()
     issue.close()
     assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0

@@ -7,22 +7,23 @@ func main(...) as int
     auto config = s.SessionConfig.open()
     auto budget = s.SessionBudget.open()
     config.setSummaryStyleCopy("durable")
-    config.setSnapshotPathCopy("plan.json")
     assert not config.initFromProfile(profile, issue)
-    assert (config.snapshotPath ?? "") == "plan.json"
+    assert (config.summaryStyle ?? "") == "durable"
     profile.setIdentityCopy("offline", "local")
     profile.contextWindowTokens = uint64(120000)
     profile.maxInputTokens = uint64(115000)
     profile.maxOutputTokens = c_uint(24000)
     profile.recommendedOutputReserveTokens = c_uint(12000)
     profile.recommendedSummaryTokens = c_uint(1000)
-    profile.capabilities = m.XLLM_CAP_TEXT_IN | m.XLLM_CAP_TEXT_OUT
+    profile.capabilities = m.XLLM_CAP_TEXT_IN
     profile.windowMode = m.XLLM_WINDOW_SPLIT_INPUT_OUTPUT
     assert not profile.validate(issue) and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+    profile.capabilities = profile.capabilities | m.XLLM_CAP_TEXT_OUT
+    assert profile.validate(issue)
     profile.capabilities = profile.capabilities | m.XLLM_CAP_STREAM
     if not profile.validate(issue) then throw RuntimeError issue.message end
     assert config.initFromProfile(profile, issue)
-    assert config.snapshotPath == null and config.summaryStyle == null
+    assert config.summaryStyle == null
     assert config.summaryMaxTokens == 1000 and config.maxInputTokens == 115000
     auto item = s.Session.openForProfile(profile, issue)
     if item == null then throw RuntimeError issue.message end

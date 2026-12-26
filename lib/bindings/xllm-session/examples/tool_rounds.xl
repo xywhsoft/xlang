@@ -1,16 +1,51 @@
 import "xllm" as m
 import "xllm-session" as s
-from "./dispatch_local.xl" import openLocalSession
+from "./dispatch_local.xl" import openLocalClient
 
-export func listTools(s.ToolList tools) as bool
-    return tools.addTool("count", "返回当前轮次", "{\"type\":\"object\"}", false)
+export func listTools(m.Request request) as bool
+    return request.addTool("count", "返回当前轮次", "{\"type\":\"object\"}", false)
 end
 
-export func execute(s.ToolCall call, s.ToolContext context, s.ToolResult output) as bool
-    if context.cancelled() or (call.name ?? "") != "count" then return false end
-    output.setTextCopy("count = " + string(context.round))
-    output.success = true
-    return true
+// 本例只处理预期的一个工具，拒绝未知名称和重复交付。
+export func execute(s.Session writer, int round) as bool
+    if writer.pendingToolCallCount != 1 then return false end
+    auto first = c_size(0)
+    if (writer.pendingToolNameAt(first) ?? "") != "count" then return false end
+    auto id = writer.pendingToolIdAt(first)
+    if id == null then return false end
+    return writer.addToolResult(writer.pendingToolTurnAt(first), id, "count = " + string(round))
+end
+
+export func roundRequest(s.Session writer, m.Client client, m.ModelError issue) as m.Request
+    auto request = m.Request.open()
+    assert request.setModel("override") and listTools(request)
+    assert writer.beginModelCall(issue)
+    assert writer.buildRequestView(request, issue)
+    assert writer.bindRequest(request, client.requestConditions(request, issue), issue)
+    return request
+end
+
+export func saveAnswer(s.Session writer, m.Completion result, m.ModelError issue)
+    if result.result != m.XLLM_RESULT_OK then
+        auto message = issue.message
+        assert writer.abortModelCall(issue)
+        throw RuntimeError message
+    end
+    auto reply = result.response
+    if reply == null then throw RuntimeError "缺少应答" end
+    assert writer.addAssistantResponse(writer.currentTurn, reply)
+end
+
+export func nextRound(s.Session writer, m.Client client, m.ModelError issue, bool stream=true)
+    auto request = roundRequest(writer, client, issue)
+    request.stream = stream
+    auto result = client.complete(request, issue)
+    request.close()
+    try
+        saveAnswer(writer, result, issue)
+    finally
+        result.close()
+    end
 end
 
 func main(...) as int
@@ -21,14 +56,19 @@ func main(...) as int
     auto worker = thread(func() as int
         return serveRounds(listener)
     end)
-    auto writer = openLocalSession(issue, listener)
-    // 第一轮调用 count，第二轮读取回答。用 model 指定本次模型。
-    auto run = writer.runWithTools(issue, "第几轮？", listTools, execute, model="override")
-    if run.result() != m.XLLM_RESULT_OK or issue.code != m.XLLM_ERROR_NONE then throw RuntimeError issue.message end
-    if run.finalText == null then throw RuntimeError "缺少回答" end
-    println(run.rounds, run.toolCalls, run.finalText ?? "")
+    auto client = openLocalClient(issue, listener)
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "第几轮？")
+    // 第一次应答提出工具调用。先把工具结果写回，再请模型继续。
+    nextRound(writer, client, issue)
+    auto calls = writer.pendingToolCallCount
+    assert execute(writer, 1)
+    nextRound(writer, client, issue)
+    assert writer.pendingToolCallCount == 0
+    println(2, calls, writer.entryContentAt(c_size(3)) ?? "")
     println(writer.entryCount)
-    run.close()
+    client.close()
     writer.close()
     issue.close()
     assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0

@@ -6,16 +6,18 @@
 #include <__xl_runtime/xl6_foreign_view.h>
 #include <string.h>
 
-extern const XL6_ForeignViewDescriptorV1 xl6SessionPolicy;
+extern const XL6_ForeignViewDescriptorV1 xl6ResultRefPolicy;
+int xl6ResultRefOpen(size_t assets, size_t deliveries, xllm_session_result_ref** output);
+void xl6ResultRefDrop(xllm_session_result_ref* value);
+void xl6ResultRefClear(xllm_session_result_ref* value);
+bool xl6ResultRefSource(xllm_session_result_ref* value, xstrview id, uint64_t start, uint64_t length);
+bool xl6ResultRefLink(xllm_session_result_ref* value, xstrview id, uint64_t sequence);
+bool xl6ResultRefAsset(xllm_session_result_ref* value, xstrview key, xstrview hash, uint64_t bytes);
+bool xl6SessionAddReferenceAsset(xllm_session* session, uint64_t turn, const char* source,
+                                 const char* text, xstrview key, xstrview hash, uint64_t bytes);
+bool xl6ResultRefDelivery(xllm_session_result_ref* value, xstrview id, uint64_t task, bool issued);
 
-/* The provider stores binding-only driver ownership in pTestCallData when
- * no test callback is installed. A worker leaves the native pClient alone.
- * A marker has no native client and is never a language-owned client. */
-static inline bool xl6SessionWorkerActive(const xllm_session* writer)
-{
-    XL6SessionDriver driver = xl6SessionGetDriver(writer);
-    return !driver.test && driver.client && !driver.client->native;
-}
+extern const XL6_ForeignViewDescriptorV1 xl6SessionPolicy;
 
 extern const XL6_ForeignViewDescriptorV1 xl6SnapshotPolicy;
 int xl6SnapshotCopyConfig(const xllm_session_snapshot*, xllm_session_config*, bool*);
@@ -102,15 +104,15 @@ XL6_SESSION_JOURNALED(bool, AddAssistantResponse,
     (xllm_session* session, uint64_t uTurn, const xllm_response* pResponse),
     (session, uTurn, pResponse))
 XL6_SESSION_JOURNALED(bool, AddToolResult,
-    (xllm_session* session, uint64_t uTurn, const char* sToolCallId, const char* sContent),
-    (session, uTurn, sToolCallId, sContent))
+    (xllm_session* session, uint64_t uTurn, const char* sToolCallId, const char* sContent, const xllm_session_result_ref* ref),
+    (session, uTurn, sToolCallId, sContent, ref))
 XL6_SESSION_JOURNALED(bool, AddToolResultWithImage,
     (xllm_session* session, uint64_t uTurn, const char* sToolCallId, const char* sContent,
-    const unsigned char* pImageBytes, size_t iImageSize, const char* sImageMime),
-    (session, uTurn, sToolCallId, sContent, pImageBytes, iImageSize, sImageMime))
+    const unsigned char* pImageBytes, size_t iImageSize, const char* sImageMime, const xllm_session_result_ref* ref),
+    (session, uTurn, sToolCallId, sContent, pImageBytes, iImageSize, sImageMime, ref))
 XL6_SESSION_JOURNALED(bool, AddReference,
-    (xllm_session* session, uint64_t uTurn, const char* sSource, const char* sContent),
-    (session, uTurn, sSource, sContent))
+    (xllm_session* session, uint64_t uTurn, const char* sSource, const char* sContent, const xllm_session_result_ref* ref),
+    (session, uTurn, sSource, sContent, ref))
 XL6_SESSION_JOURNALED(bool, RecordUsage,
     (xllm_session* session, const xllm_usage* pUsage),
     (session, pUsage))
@@ -139,9 +141,7 @@ static inline void xl6SessionStatsRollback(xllm_session_stats* value) { (void)va
 static inline void xl6SessionStatsInit(xllm_session_stats* value) { memset(value, 0, sizeof(*value)); }
 
 bool xl6SessionStyleCopy(xllm_session_config*, xstrview);
-bool xl6SessionPathCopy(xllm_session_config*, xstrview);
 void xl6SessionClearStyle(xllm_session_config*);
-void xl6SessionClearPath(xllm_session_config*);
 bool xl6SessionConfigFromProfile(xllm_session_config*, const xllm_model_profile*, xllm_error*);
 int xl6SessionCopyConfig(const xllm_session*, xllm_session_config*, bool*);
 
@@ -167,66 +167,6 @@ static inline bool xl6SessionApplyProfile(xllm_session* session, const xllm_mode
 #define xl6SessionConfigFromBuiltin xl6SessionConfigFromProfile
 #define xl6SessionOpenForBuiltin xl6SessionOpenForProfile
 #define xl6SessionApplyBuiltin xl6SessionApplyProfile
-
-/* Each writer holds its own reference to both active driver components. */
-bool xl6SessionNativeCompact(xllm_session*, bool*, xllm_error*);
-bool xl6SessionNativeLadder(xllm_session*, xllm_error*);
-xllm_result xl6SessionNativeSend(xllm_session*, const char*, const xllm_stream_callbacks*, xllm_response**, xllm_error*);
-typedef xllm_response* XL6TestResponse;
-
-void xl6SessionDropTest(XL6SessionTestSlot* test);
-int xl6SessionOpenTest(xllm_test_call_proc call, void* data, const XL6SessionCallbackOwner* owner,
-                       xllm_error* issue, const xllm_session_config* config, xllm_session** output);
-bool xl6SessionSetTest(xllm_session* writer, xllm_test_call_proc call, void* data,
-                       const XL6SessionCallbackOwner* owner);
-bool xl6SessionBindClient(xllm_session* writer, XL6XllmClient* client);
-bool xl6SessionForwardDriver(xllm_session* writer, const xllm_session* source);
-
-static inline bool xl6SessionTestCancelled(const xllm_request* request)
-{
-    return request->pCancel && xrtCancelRequested(request->pCancel);
-}
-
-static inline bool xl6SessionTestStreamReady(const xllm_stream_callbacks* callbacks)
-{
-    return callbacks->OnEvent != NULL;
-}
-
-static inline bool xl6SessionTestMessage(xllm_error* issue, xstrview message)
-{
-    if (message.Size >= sizeof(issue->sMessage) ||
-        (message.Size && (!message.Data || memchr(message.Data, 0, message.Size)))) return false;
-    if (message.Size) memcpy(issue->sMessage, message.Data, message.Size);
-    issue->sMessage[message.Size] = 0;
-    return true;
-}
-
-static inline bool xl6SessionTestText(xllm_response** output, const char* text,
-                                      const xllm_usage* usage, unsigned int finish)
-{
-    const xllm_message input = {.eRole = XLLM_ROLE_ASSISTANT, .sContent = (char*)text};
-    return xl6XllmReplyCopy(output, &input, usage, finish);
-}
-
-static inline xllm_result xl6SessionTestForward(xllm_response** output, XL6XllmClient* client,
-                                                const xllm_request* request,
-                                                const xllm_stream_callbacks* callbacks, xllm_error* issue)
-{
-    if (*output) return XLLM_RESULT_ERROR;
-    XL6XllmOperation operation;
-    xl6XllmEnter(&operation, client, NULL);
-    xllm_result result = xllmClientComplete(client->native, request, callbacks, output, issue);
-    xl6XllmLeave(&operation);
-    return result;
-}
-
-static inline bool xl6SessionTestHasReply(xllm_response** output) { return *output != NULL; }
-
-static inline void xl6SessionTestClear(xllm_response** output)
-{
-    xllmResponseDestroy(*output);
-    *output = NULL;
-}
 
 typedef struct XL6SessionCallbacks {
     xllm_session_hooks hooks;
@@ -269,43 +209,25 @@ static inline bool xl6SessionEventStats(const xllm_session_event* event, xllm_se
 
 static inline void xl6SessionRelease(xllm_session* writer)
 {
-    XL6SessionDriver driver = xl6SessionGetDriver(writer);
     XL6SessionCallbacks* slot = xl6SessionCallbacksOf(writer);
     XL6SessionStrategy* strategy = xl6SessionStrategyOf(writer);
     xllmSessionDestroy(writer);
     if (strategy) xl6SessionDropStrategy(strategy);
     if (slot) xl6SessionDropHooks(slot);
-    if (driver.test) xl6SessionDropTest(driver.test);
-    if (driver.client) xl6XllmReleaseClient(driver.client);
-}
-
-static inline int xl6SessionOpenBound(XL6XllmClient* client, xllm_error* issue,
-                                      const xllm_session_config* config, xllm_session** output)
-{
-    *output = NULL;
-    if (!xl6XllmRetainClient(client)) return -1;
-    *output = xllmSessionCreateBound(config, client->native, issue);
-    if (*output) xl6SessionSetDriverData(*output, client);
-    else xl6XllmReleaseClient(client);
-    return 0;
 }
 
 /* ForkAt copies the borrowed pointers, then emits SESSION_FORKED on
  * the child before returning. Its callback may rebind the parent. */
 typedef struct XL6SessionForkRefs {
-    XL6SessionDriver driver;
     XL6SessionCallbacks* callbacks;
     XL6SessionStrategy* strategy;
 } XL6SessionForkRefs;
 
 static inline bool xl6SessionPrepareFork(const xllm_session* source, XL6SessionForkRefs* held)
 {
-    XL6SessionDriver driver = xl6SessionGetDriver(source);
     XL6SessionCallbacks* slot = xl6SessionCallbacksOf(source);
     XL6SessionStrategy* strategy = xl6SessionStrategyOf(source);
-    if ((driver.client && driver.client->references == SIZE_MAX) ||
-        (driver.test && driver.test->writers == SIZE_MAX) || (slot && slot->writers == SIZE_MAX) ||
-        (strategy && strategy->writers == SIZE_MAX)) {
+    if ((slot && slot->writers == SIZE_MAX) || (strategy && strategy->writers == SIZE_MAX)) {
         xrtSetErrorKind(XERR_RANGE);
         return false;
     }
@@ -320,21 +242,7 @@ static inline bool xl6SessionPrepareFork(const xllm_session* source, XL6SessionF
         }
         ++strategy->writers;
     }
-    if (driver.test) {
-        if (!driver.test->owner.Hold(driver.test->owner.reference.Data)) {
-            if (strategy) xl6SessionDropStrategy(strategy);
-            if (slot) xl6SessionDropHooks(slot);
-            return false;
-        }
-        ++driver.test->writers;
-    }
-    if (driver.client && !xl6XllmRetainClient(driver.client)) {
-        if (driver.test) xl6SessionDropTest(driver.test);
-        if (strategy) xl6SessionDropStrategy(strategy);
-        if (slot) xl6SessionDropHooks(slot);
-        return false;
-    }
-    *held = (XL6SessionForkRefs){driver, slot, strategy};
+    *held = (XL6SessionForkRefs){slot, strategy};
     return true;
 }
 
@@ -343,85 +251,9 @@ static inline int xl6SessionKeepFork(xllm_session* forked, XL6SessionForkRefs he
     if (!forked) {
         if (held.strategy) xl6SessionDropStrategy(held.strategy);
         if (held.callbacks) xl6SessionDropHooks(held.callbacks);
-        if (held.driver.test) xl6SessionDropTest(held.driver.test);
-        if (held.driver.client) xl6XllmReleaseClient(held.driver.client);
     }
     *output = forked;
     return 0;
-}
-
-static inline XL6XllmCompletion* xl6SessionReserveCompletion(XL6XllmCompletion** output)
-{
-    XL6XllmCompletion* result = xrtMalloc(sizeof(*result));
-    *output = result;
-    if (result) result->response = NULL;
-    else xrtSetErrorKind(XERR_MEMORY);
-    return result;
-}
-
-static inline int xl6SessionDispatchRequest(xllm_session* writer, const xllm_request* request,
-    const xllm_stream_callbacks* callbacks, XL6XllmCompletion** output, xllm_error* issue)
-{
-    XL6XllmCompletion* result = xl6SessionReserveCompletion(output);
-    if (!result) return -1;
-    XL6XllmOperation operation;
-    xl6XllmEnter(&operation, xl6SessionGetDriver(writer).client, writer);
-    result->result = xllmSessionDispatchRequest(writer, request, callbacks, &result->response, issue);
-    xl6XllmCaptureInterruption(result);
-    xl6XllmLeave(&operation);
-    return 0;
-}
-
-static inline int xl6SessionComplete(xllm_session* writer, const xllm_stream_callbacks* callbacks,
-                                      XL6XllmCompletion** output, xllm_error* issue)
-{
-    XL6XllmCompletion* result = xl6SessionReserveCompletion(output);
-    if (!result) return -1;
-    XL6XllmOperation operation;
-    xl6XllmEnter(&operation, xl6SessionGetDriver(writer).client, writer);
-    result->result = xllmSessionComplete(writer, callbacks, &result->response, issue);
-    xl6XllmCaptureInterruption(result);
-    xl6XllmLeave(&operation);
-    return 0;
-}
-
-static inline int xl6SessionSend(xllm_session* writer, const char* text,
-    const xllm_stream_callbacks* callbacks, XL6XllmCompletion** output, xllm_error* issue)
-{
-    XL6XllmCompletion* result = xl6SessionReserveCompletion(output);
-    if (!result) return -1;
-    XL6XllmOperation operation;
-    xl6XllmEnter(&operation, xl6SessionGetDriver(writer).client, writer);
-    result->result = xl6SessionNativeSend(writer, text, callbacks, &result->response, issue);
-    xl6XllmCaptureInterruption(result);
-    xl6XllmLeave(&operation);
-    const xerror* error = xrtGetError();
-    if (error) xl6SessionMatchJournalError(writer, error);
-    return 0;
-}
-
-static inline int xl6SessionDispatchRequestEvents(xllm_session* writer, const xllm_request* request, xllm_error* issue,
-    xllm_event_fn event, void* data, const XL6XllmCallbackOwner* owner, XL6XllmCompletion** output)
-{
-    (void)owner;
-    const xllm_stream_callbacks callbacks = {data, event};
-    return xl6SessionDispatchRequest(writer, request, &callbacks, output, issue);
-}
-
-static inline int xl6SessionSendEvents(xllm_session* writer, const char* text, xllm_error* issue,
-    xllm_event_fn event, void* data, const XL6XllmCallbackOwner* owner, XL6XllmCompletion** output)
-{
-    (void)owner;
-    const xllm_stream_callbacks callbacks = {data, event};
-    return xl6SessionSend(writer, text, &callbacks, output, issue);
-}
-
-static inline int xl6SessionCompleteEvents(xllm_session* writer, xllm_error* issue,
-    xllm_event_fn event, void* data, const XL6XllmCallbackOwner* owner, XL6XllmCompletion** output)
-{
-    (void)owner;
-    const xllm_stream_callbacks callbacks = {data, event};
-    return xl6SessionComplete(writer, &callbacks, output, issue);
 }
 
 static inline int xl6SessionFork(const xllm_session* session, xllm_error* issue, xllm_session** output)
@@ -475,6 +307,7 @@ static inline bool xl6SessionHasEntry(const xllm_session* session, size_t index)
 XL6_SESSION_ENTRY(xl6SessionSequenceAt, uSequence, uint64_t)
 XL6_SESSION_ENTRY(xl6SessionTurnAt, uTurn, uint64_t)
 XL6_SESSION_ENTRY(xl6SessionFlagsAt, uFlags, unsigned int)
+XL6_SESSION_ENTRY(xl6SessionEntryActiveAt, bActive, bool)
 XL6_SESSION_ENTRY(xl6SessionEntryRoleAt, pMessage->eRole, unsigned int)
 XL6_SESSION_ENTRY(xl6SessionEntryContentAt, pMessage->sContent, const char*)
 XL6_SESSION_ENTRY(xl6SessionEntryReasoningAt, pMessage->sReasoningContent, const char*)
@@ -485,6 +318,7 @@ XL6_SESSION_ENTRY(xl6SessionEntryToolCallCountAt, pMessage->iToolCallCount, size
 XL6_SESSION_ENTRY(xl6SessionEntryPartCapacityAt, pMessage->iPartCap, size_t)
 XL6_SESSION_ENTRY(xl6SessionEntryToolCallCapacityAt, pMessage->iToolCallCap, size_t)
 
+XL6_SESSION_ENTRY(xl6SessionHasResultRefAt, pResultRef != NULL, bool)
 #undef XL6_SESSION_ENTRY
 
 #define XL6_SESSION_CHILD(name, read, type)                                      \
@@ -508,6 +342,54 @@ XL6_SESSION_CHILD(xl6SessionEntryToolNameAt, xl6XllmToolNameAt, const char*)
 XL6_SESSION_CHILD(xl6SessionEntryToolArgumentsAt, xl6XllmToolArgumentsAt, const char*)
 
 #undef XL6_SESSION_CHILD
+
+/* Project a single scalar or copied string during the admitted read.
+ * Neither the borrowed reference nor a child pointer escapes the call. */
+static inline const xllm_session_result_ref* xl6ResultRefAt(const xllm_session* session, size_t index)
+{
+    xllm_session_entry_view entry;
+    if (!xl6SessionEntry(session, index, &entry, true)) return NULL;
+    if (!entry.pResultRef) xrtSetErrorKind(XERR_STATE);
+    return entry.pResultRef;
+}
+
+#define XL6_SESSION_RESULT(name, member, type)                                                       \
+    static inline int xl6Session##name##At(const xllm_session* session, size_t index,                \
+                                            type* output)                                            \
+    {                                                                                                \
+        const xllm_session_result_ref* ref = xl6ResultRefAt(session, index);                         \
+        if (!ref) return 0;                                                                          \
+        *output = ref->member;                                                                       \
+        return 1;                                                                                    \
+    }
+
+XL6_SESSION_RESULT(ResultSourceId, sSourceId, const char*)
+XL6_SESSION_RESULT(ResultBaseSequence, uBaseSequence, uint64_t)
+XL6_SESSION_RESULT(ResultBodyStart, uBodyStart, uint64_t)
+XL6_SESSION_RESULT(ResultBodyBytes, uBodyBytes, uint64_t)
+XL6_SESSION_RESULT(ResultAssetCount, iAssetCount, size_t)
+XL6_SESSION_RESULT(ResultDeliveryCount, iDeliveryCount, size_t)
+
+#undef XL6_SESSION_RESULT
+
+#define XL6_SESSION_ITEM(name, member, type, group, array)                                                  \
+    static inline int xl6Session##name##At(const xllm_session* session, size_t index,                \
+                                            size_t child, type* output)                              \
+    {                                                                                                \
+        const xllm_session_result_ref* ref = xl6ResultRefAt(session, index);                         \
+        if (!ref || !xl6XllmIndex(child, ref->i##group##Count)) return 0;                            \
+        *output = ref->array[child].member;                                                          \
+        return 1;                                                                                    \
+    }
+
+XL6_SESSION_ITEM(ResultAssetKey, sKey, const char*, Asset, pAssets)
+XL6_SESSION_ITEM(ResultAssetHash, sSha256, const char*, Asset, pAssets)
+XL6_SESSION_ITEM(ResultAssetBytes, uBytes, uint64_t, Asset, pAssets)
+XL6_SESSION_ITEM(ResultDeliveryId, sId, const char*, Delivery, pDeliveries)
+XL6_SESSION_ITEM(ResultDeliveryTask, uTaskId, uint64_t, Delivery, pDeliveries)
+XL6_SESSION_ITEM(ResultDeliveryIssued, bIssued, bool, Delivery, pDeliveries)
+
+#undef XL6_SESSION_ITEM
 
 static inline int xl6SnapshotCreate(const xllm_session* session, xllm_error* issue, xllm_session_snapshot** output)
 {
@@ -538,6 +420,12 @@ static inline int xl6SessionBuildRequestView(XL6_ForeignView* writer, xllm_reque
     uint8_t writerScope = 0;
     if (!xl6ForeignViewCallBeginV1(writer, &call, &writerScope, sizeof(writerScope))) return 0;
     const xllm_session* session = call.raw;
+    /* ABI 7 rejects a nonempty request without borrowing anything. Let the
+     * provider set the exact diagnostic before reserving a loan. */
+    if (request->iMessageCount) {
+        *built = xllmSessionBuildRequestView(session, request, issue);
+        return xl6ForeignViewCallEndV1(&call);
+    }
     const uint64_t* turn = NULL;
     const size_t* entries = NULL;
     const uint64_t* generation = xl6SessionRenderGeneration(session, &turn, &entries);
@@ -546,12 +434,24 @@ static inline int xl6SessionBuildRequestView(XL6_ForeignView* writer, xllm_reque
     if (ok) {
         size_t before = request->iMessageCount;
         *built = xllmSessionBuildRequestView(session, request, issue);
-        if (*built) xl6SessionCheckPrefix(session, request, before);
         /* A failed render can still append a borrowed prefix. */
         if (added && request->iMessageCount == before && request->pStablePrefixOwner != session)
             ok = xl6XllmRequestDropLoan(request, added);
     }
     return xl6ForeignViewCallEndV1(&call) && ok;
+}
+
+/* The request policy has already validated all loans. Only the view
+ * receiving the new stamp remains valid when the generation changes. */
+static inline bool xl6SessionBindRequest(xllm_session* writer, xllm_request* request,
+                                         const xllm_request_conditions* conditions, xllm_error* issue)
+{
+    if (!xllmSessionBindRequest(writer, request, conditions, issue)) return false;
+    const uint64_t* turn;
+    const size_t* entries;
+    const uint64_t* generation = xl6SessionRenderGeneration(writer, &turn, &entries);
+    xl6XllmRequestRefreshLoan(request, generation);
+    return true;
 }
 
 /* Native success replaces the initialized request in place. Native failure
@@ -589,6 +489,12 @@ static inline int xl6SnapshotBuildRequest(const xllm_session_snapshot* snapshot,
         return 1;                                                                                   \
     }
 
+static inline bool xl6SessionFindPendingToolCall(const xllm_session* session, uint64_t turn, const char* id)
+{
+    xllm_pending_tool_call call;
+    return xllmSessionFindPendingToolCall(session, turn, id, &call);
+}
+
 #define XL6_SESSION_PENDING(prefix, owner, api, name, member, type)                                 \
     static inline int prefix##name(const owner* session, size_t index, type* output)                \
     {                                                                                               \
@@ -617,6 +523,7 @@ static inline int xl6SnapshotBuildRequest(const xllm_session_snapshot* snapshot,
     XL6_SESSION_FILE(prefix, owner, api, Read, iReadFileCount, psReadFiles)                         \
     XL6_SESSION_FILE(prefix, owner, api, Modified, iModifiedFileCount, psModifiedFiles)             \
     XL6_SESSION_PENDING(prefix, owner, api, PendingTurnAt, uTurn, uint64_t)                         \
+    XL6_SESSION_PENDING(prefix, owner, api, PendingWindowAt, uIssuedWindow, uint64_t)               \
     XL6_SESSION_PENDING(prefix, owner, api, PendingIdAt, sId, const char*)                          \
     XL6_SESSION_PENDING(prefix, owner, api, PendingNameAt, sName, const char*)                      \
     XL6_SESSION_PENDING(prefix, owner, api, PendingArgumentsAt, sArgumentsJson, const char*)        \
@@ -633,11 +540,6 @@ XL6_SESSION_READERS(xl6Snapshot, xllm_session_snapshot, xllmSessionSnapshot)
 #undef XL6_SESSION_SUMMARY
 #undef XL6_SESSION_PENDING
 #undef XL6_SESSION_FILE
-
-typedef struct XL6SessionCompactionResult {
-    bool ok;
-    bool compacted;
-} XL6SessionCompactionResult;
 
 extern const XL6_ForeignViewDescriptorV1 xl6CompactionPolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6NormalizedSummaryPolicy;
@@ -663,6 +565,13 @@ static inline int xl6PrepareCompactionWithBudget(xllm_session* session, bool for
     return 0;
 }
 
+static inline int xl6PreparePrefixCompaction(xllm_session* session, bool force, uint64_t budget,
+                                                 xllm_error* issue, xllm_compaction** output)
+{
+    *output = xllmSessionPreparePrefixCompaction(session, force, budget, issue);
+    return 0;
+}
+
 /* False includes the already-valid case. The upstream output is NULL then. */
 static inline int xl6NormalizeSummary(const xllm_compaction* txn, const char* candidate,
                                       xllm_error* issue, char** output)
@@ -677,103 +586,17 @@ static inline bool xl6CommitCompaction(xllm_session* session, xllm_compaction* t
     return xl6SessionStorageResult(xllmSessionCommitCompaction(session, txn, summary, issue), issue);
 }
 
+static inline bool xl6CommitCompactResponse(xllm_session* session, xllm_compaction* txn,
+                                       const xllm_response* response, xllm_error* issue)
+{
+    return xl6SessionStorageResult(xllmSessionCommitCompactResponse(session, txn, response, issue), issue);
+}
+
 #define xl6EvaluateNormalized xllmCompactionEvaluateSummary
 #define xl6CommitNormalized xl6CommitCompaction
 
-static inline void xl6MaybeCompact(xllm_session* session, xllm_error* issue, XL6SessionCompactionResult* output)
-{
-    XL6XllmOperation operation;
-    xl6XllmEnter(&operation, xl6SessionGetDriver(session).client, session);
-    output->ok = xl6SessionStorageResult(xl6SessionNativeCompact(session, &output->compacted, issue), issue);
-    xl6XllmLeave(&operation);
-}
-
-static inline bool xl6OverflowLadder(xllm_session* session, xllm_error* issue)
-{
-    XL6XllmOperation operation;
-    xl6XllmEnter(&operation, xl6SessionGetDriver(session).client, session);
-    bool ok = xl6SessionStorageResult(xl6SessionNativeLadder(session, issue), issue);
-    xl6XllmLeave(&operation);
-    return ok;
-}
-
-extern const XL6_ForeignViewDescriptorV1 xl6RunSummaryPolicy;
-extern const XL6_ForeignViewDescriptorV1 xl6RunOptionsPolicy;
-
-static inline void xl6RunPolicyRollback(xllm_run_policy* value) { (void)value; }
-
-typedef struct XL6SessionRunSummary {
-    xllm_run_summary summary;
-    xllm_result status;
-    xerror* transportError;
-} XL6SessionRunSummary;
-
-static inline int xl6RunStatus(const xllm_run_summary* summary)
-{
-    return ((const XL6SessionRunSummary*)summary)->status;
-}
-
-static inline const char* xl6RunTransportMessage(const xllm_run_summary* summary)
-{
-    const XL6SessionRunSummary* item = (const XL6SessionRunSummary*)summary;
-    return item->transportError ? xrtErrorMessage(item->transportError) : NULL;
-}
-
-static inline const char* xl6RunTransportDomain(const xllm_run_summary* summary)
-{
-    const XL6SessionRunSummary* item = (const XL6SessionRunSummary*)summary;
-    return item->transportError ? xrtErrorDomain(item->transportError) : NULL;
-}
-
-static inline int xl6RunTransportCode(const xllm_run_summary* summary)
-{
-    const XL6SessionRunSummary* item = (const XL6SessionRunSummary*)summary;
-    return item->transportError ? xrtErrorCode(item->transportError) : 0;
-}
-
-static inline int xl6RunTransportKind(const xllm_run_summary* summary)
-{
-    const XL6SessionRunSummary* item = (const XL6SessionRunSummary*)summary;
-    return item->transportError ? (int)xrtErrorKind(item->transportError) : 0;
-}
-
-static inline bool xl6ToolCancelled(const xllm_executor_ctx* context)
-{
-    return context->pCancel && xrtCancelRequested(context->pCancel);
-}
-
-bool xl6ToolSetText(xllm_executor_result* output, xstrview text);
-bool xl6ToolSetImage(xllm_executor_result* output, const uint8_t* bytes, size_t size, xstrview mime);
-void xl6ToolClearImage(xllm_executor_result* output);
-void xl6RunSummaryRelease(xllm_run_summary* summary);
-#define xl6SessionRunDefault xl6SessionRun
-int xl6SessionRunWithStream(xllm_session* writer, xllm_error* issue, xvalue* token, const XL6SessionRunInput* input,
-    const xllm_run_policy* options, xllm_run_summary** output, const xllm_stream_callbacks* callbacks);
-
-static inline int xl6SessionRun(xllm_session* writer, xllm_error* issue, xvalue* token, const XL6SessionRunInput* input,
-                   const xllm_run_policy* options, xllm_run_summary** output)
-{
-    return xl6SessionRunWithStream(writer, issue, token, input, options, output, NULL);
-}
-
-#define xl6SessionRunEventsDefault xl6SessionRunEvents
-static inline int xl6SessionRunEvents(xllm_session* writer, xllm_error* issue, xvalue* token, xllm_event_fn event,
-    void* data, const XL6XllmCallbackOwner* owner, const XL6SessionRunInput* input,
-    const xllm_run_policy* options, xllm_run_summary** output)
-{
-    (void)owner;
-    const xllm_stream_callbacks callbacks = {data, event};
-    return xl6SessionRunWithStream(writer, issue, token, input, options, output, &callbacks);
-}
-
 /* Only the provider's immutable default table is returned by the
  * language class. Delegate selected stages from inside a callback. */
-static inline xllm_compact_decision xl6DefaultShould(const xllm_compaction_ops* ops, xllm_session* writer,
-                                                      const xllm_session_stats* stats)
-{
-    return ops->pShouldCompact(writer, stats, ops->pUserData);
-}
-
 static inline bool xl6DefaultPlan(const xllm_compaction_ops* ops, xllm_session* writer, uint64_t previous,
                                    xllm_compaction_plan* plan)
 {
@@ -806,7 +629,6 @@ static inline bool xl6DefaultEvaluate(const xllm_compaction_ops* ops, xllm_sessi
     return ops->pEvaluate(writer, text, quality, ops->pUserData);
 }
 
-static inline bool xl6DefaultHasSummarize(const xllm_compaction_ops* ops) { return ops->pSummarize != NULL; }
 static inline bool xl6DefaultHasCommitted(const xllm_compaction_ops* ops) { return ops->pOnCommitted != NULL; }
 
 static inline const char* xl6SessionOutputText(char** output) { return *output; }

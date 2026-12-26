@@ -4,32 +4,23 @@ from "../examples/compact_decision.xl" import crowdedConversation
 
 class Progress
     string stages = ""
-    s.StatsView? stats = null
     s.CompactionPlan? plan = null
     s.CompactionText? prompt = null
     s.CompactionOutput? result = null
-    s.SummaryUsage? usage = null
     s.QualityReport? report = null
     s.SummaryView? committed = null
 end
 
 func expired(Progress log)
-    auto stats = log.stats
     auto plan = log.plan
     auto prompt = log.prompt
     auto result = log.result
-    auto usage = log.usage
     auto report = log.report
     auto committed = log.committed
-    if stats == null or plan == null or prompt == null or result == null or usage == null or report == null or committed == null then
+    if plan == null or prompt == null or result == null or report == null or committed == null then
         throw RuntimeError "incomplete pipeline"
     end
     int count = 0
-    try
-        stats.pressure
-    catch Error
-        count += 1
-    end
     try
         plan.throughSequence = uint64(1)
     catch Error
@@ -46,11 +37,6 @@ func expired(Progress log)
         count += 1
     end
     try
-        usage.outputTokens = uint64(0)
-    catch Error
-        count += 1
-    end
-    try
         report.accepted = false
     catch Error
         count += 1
@@ -60,7 +46,7 @@ func expired(Progress log)
     catch Error
         count += 1
     end
-    assert count == 7
+    assert count == 5
 end
 
 func main(...) as int
@@ -68,24 +54,23 @@ func main(...) as int
     auto writer = crowdedConversation(issue)
     auto log = Progress()
     auto defaults = s.CompactionDefaults.get()
+    auto stats = s.SessionStats.open()
+    assert writer.getStats(stats) and stats.entryCount == 4
+    assert stats.pressure >= s.XLLM_SESSION_PRESSURE_COMPACT
+    stats.close()
     assert writer.setCompactionOps(
-        func(s.RoundSession source, s.StatsView stats) as c_uint
-            log.stats = stats
-            log.stages += "1"
-            assert stats.pressure >= s.XLLM_SESSION_PRESSURE_COMPACT and stats.entryCount == 4
-            assert not writer.setCompactionOps()
-            return defaults.shouldCompact(source, stats)
-        end,
         func(s.RoundSession source, uint64 previous, s.CompactionPlan plan) as bool
             log.plan = plan
-            log.stages += "2"
+            log.stages += "1"
+            assert not writer.setCompactionOps()
             assert previous == 0
             assert defaults.plan(source, previous, plan)
             assert plan.throughSequence == 2 and plan.prefixThroughSequence == 0
             return true
         end,
         func(s.RoundSession source, uint64 start, uint64 last, s.CompactionOutput output) as bool
-            log.stages += "3"
+            log.stages += "2"
+            log.result = output
             assert start == 0 and last == 2 and output.text == null
             assert source.lastSequence == 4 and not writer.hasEntry(c_size(0))
             assert source.summaryText == null and source.summaryThroughSequence == 0
@@ -94,26 +79,16 @@ func main(...) as int
             return output.setTextCopy("candidates")
         end,
         func(s.RoundSession source, s.CompactionText? previous, s.CompactionText? candidates, s.CompactionOutput output) as bool
-            log.stages += "4"
+            log.stages += "3"
+            log.prompt = candidates
             if previous != null or candidates == null then return false end
             assert candidates.length == 10 and candidates.copy() == "candidates"
             assert defaults.buildPrompt(source, previous, candidates, output)
             assert string.contains(output.text ?? "", "candidates")
             return output.setTextCopy("prompt")
         end,
-        func(s.RoundSession source, s.CompactionText prompt, s.CompactionOutput output, s.SummaryUsage usage) as bool
-            log.stages += "5"
-            log.prompt = prompt
-            log.usage = usage
-            log.result = output
-            assert prompt.copy() == "prompt" and output.text == null and usage.totalTokens == 0
-            usage.inputTokens = uint64(13)
-            usage.outputTokens = uint64(7)
-            usage.totalTokens = uint64(20)
-            return output.setTextCopy("generated")
-        end,
         func(s.RoundSession source, s.CompactionText text, s.QualityReport quality) as bool
-            log.stages += "6"
+            log.stages += "4"
             log.report = quality
             assert not quality.accepted and quality.minimumSummaryTokens == 0
             assert text.copy() == "generated" and defaults.evaluate(source, text, quality)
@@ -122,19 +97,28 @@ func main(...) as int
             return true
         end,
         func(s.RoundSession source, s.SummaryView committed)
-            log.stages += "7"
+            log.stages += "5"
             log.committed = committed
             assert (committed.text ?? "") == "generated" and committed.throughSequence == 2
             assert committed.promptTokensAtBirth == 13 and committed.outputTokensAtBirth == 7
         end)
-    auto result = writer.maybeCompact(issue)
-    if not result.ok then throw RuntimeError issue.message + " " + log.stages end
-    assert result.compacted and log.stages == "1234567"
+    auto txn = writer.prepareCompaction(true, issue)
+    if txn == null then throw RuntimeError issue.message + " " + log.stages end
+    assert log.stages == "123" and (txn.prompt ?? "") == "prompt"
+    auto usage = m.Usage()
+    usage.uReported = m.XLLM_USAGE_INPUT | m.XLLM_USAGE_OUTPUT | m.XLLM_USAGE_TOTAL
+    usage.uInputTokens = uint64(13)
+    usage.uOutputTokens = uint64(7)
+    usage.uTotalTokens = uint64(20)
+    assert txn.begin(issue) and txn.setUsage(usage)
+    if not writer.commitCompaction(txn, "generated", issue) then throw RuntimeError issue.message end
+    txn.close()
+    assert log.stages == "12345"
     assert writer.summaryGeneration == 1 and (writer.summaryText ?? "") == "generated"
     expired(log)
     assert writer.setCompactionOps()
     writer.close()
     issue.close()
-    println("xllm-session seven compaction stages, builtin delegation and expired views passed")
+    println("xllm-session five compaction callbacks, builtin delegation, explicit usage and expired views passed")
     return 0
 end

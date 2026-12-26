@@ -6,13 +6,21 @@ func main(...) as int
     auto issue = m.ModelError.open()
     auto writer = crowdedConversation(issue)
     try
-        // 没有绑定摘要服务，自动压缩无法生成新摘要。
-        auto result = writer.maybeCompact(issue)
-        assert not result.ok and issue.code == m.XLLM_ERROR_HOOK
-        println("compacted", result.compacted)
-
-        // 让会话按内置顺序尝试降级，核对摘要代数和保留下来的消息数。
-        if not writer.overflowLadder(issue) then throw RuntimeError issue.message end
+        auto request = m.Request.open()
+        // 预算溢出时直接发送会失败。先生成摘要，成功后再请求原来的最近一轮。
+        assert not writer.buildRequest(request, issue) and issue.code == m.XLLM_ERROR_LIMIT
+        println("compacted", writer.summaryGeneration > 0)
+        assert writer.setCompactionOps(evaluate=func(s.RoundSession source, s.CompactionText text, s.QualityReport report) as bool
+            report.accepted = text.copy() == "旧问题已回答"
+            return true
+        end)
+        auto plan = writer.prepareCompaction(true, issue)
+        if plan == null then throw RuntimeError issue.message end
+        assert writer.commitCompaction(plan, "旧问题已回答", issue)
+        plan.close()
+        assert writer.buildRequest(request, issue)
+        assert request.messageCount == 3
+        request.close()
         println("generation", writer.summaryGeneration, "entries", writer.entryCount)
     finally
         writer.close()

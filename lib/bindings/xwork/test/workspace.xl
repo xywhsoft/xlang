@@ -1,6 +1,7 @@
 import "xwork" as w
 import "xllm" as llm
 import "xllm-session" as sessions
+from "../examples/run_offline.xl" import openLocalModel
 
 func main(...) as int
     auto issue = w.WorkError.open()
@@ -23,11 +24,13 @@ func main(...) as int
     opts.abiVersion = w.XWORK_ABI_VERSION
     assert w.Agent.openWithRuntime(runtime, def, opts, session, issue, "") == null
     assert issue.code == w.XWORK_ERROR_INVALID_ARGUMENT
-    auto cc = llm.ClientConfig.open()
-    auto client = cc.openClient(model, "http://127.0.0.1:1/v1", "local")
-    if client == null then throw RuntimeError model.message end
-    cc.close()
-    auto item = w.Agent.openWithRuntime(runtime, def, opts, session, issue, ".", null, null, client)
+    auto client = openLocalModel(model)
+    auto job = w.ScheduledTaskConfig.open()
+    auto item = w.Agent.openObservedWithRuntime(runtime, def, opts, session, issue,
+        func(w.AgentEvent event) as bool
+            if event.kind == w.XWORK_EVENT_AGENT_START then job.ownerAgentId = event.agentId end
+            return true
+        end, ".", modelClient=client)
     client.close()
     if item == null then throw RuntimeError issue.message end
     assert item.allowExternalPaths(false, issue)
@@ -40,20 +43,27 @@ func main(...) as int
     assert not item.mountDirectory("books", ".", issue)
     auto digest = item.taskWatchdog()
     assert digest.ok and not digest.shouldWake and digest.runningTasks == 0
-    auto job = w.ScheduledTaskConfig.open()
+    auto unrelated = runtime.createScheduledTask(job, issue, "unowned")
+    assert unrelated.created and runtime.startScheduledTask(unrelated.taskId, issue)
+    auto result = w.RunResult.open()
+    assert item.run("登记任务", result, issue) == w.XWORK_RESULT_OK
+    result.close()
+    assert job.ownerAgentId != 0 and item.taskWatchdog().runningTasks == 0
     auto created = runtime.createScheduledTask(job, issue, "books")
     assert created.created and runtime.startScheduledTask(created.taskId, issue)
     auto active = item.taskWatchdog()
     assert active.ok and active.runningTasks == 1 and active.stalledTasks == 0
     assert runtime.finishScheduledTask(created.taskId, w.XWORK_RESULT_OK, issue)
     assert runtime.releaseTask(created.taskId, issue)
-    job.close()
+    assert runtime.finishScheduledTask(unrelated.taskId, w.XWORK_RESULT_OK, issue)
+    assert runtime.releaseTask(unrelated.taskId, issue)
     runtime.close()
     def.close()
     opts.close()
     assert item.workspaceRoot.length > 0 and item.toolCount == 0
     assert item.cancel()
     item.close()
+    job.close()
     session.close()
     model.close()
     issue.close()

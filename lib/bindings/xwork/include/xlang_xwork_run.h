@@ -110,6 +110,14 @@ static inline xwork_result xl6WorkResumeWithOptions(XL6WorkAgent* agent, XL6Work
     return xl6WorkFinishRun(target, &next, status);
 }
 
+/* A sequence of zero denotes failure. Even on failure callers must
+ * inspect the tail again because part of the batch may be durable. */
+static inline uint64_t xl6WorkFinishInterrupted(XL6WorkAgent* agent, uint64_t expected, xwork_error* issue)
+{
+    uint64_t finished = 0;
+    return xworkAgentFinishInterrupted(agent->native, expected, &finished, issue) ? finished : 0;
+}
+
 static inline xwork_result xl6WorkResumeOne(XL6WorkAgent* agent, const xwork_recovery_decision* decision,
                                             const char* id, xwork_run_result* target, xwork_error* error)
 {

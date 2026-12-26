@@ -5,13 +5,14 @@ func main(...) as int
     auto issue = m.ModelError.open()
     auto writer = s.Session.open(issue)
     if writer == null then throw RuntimeError issue.message end
-    println(writer.hasDriver())
-    // send 先记录问题，再尝试调用模型。
-    auto answer = writer.send("你好", issue)
-    println(answer.result == m.XLLM_RESULT_ERROR, writer.entryCount)
-    println(writer.entryContentAt(c_size(0)) ?? "")
-    answer.close()
+    // 没有模型服务也能记下问题，并把历史交给以后创建的客户端。
+    println(writer.entryCount != 0)
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "你好")
+    auto request = m.Request.open()
+    println(writer.buildRequest(request, issue), writer.entryCount)
     writer.close()
+    println(request.messageContentAt(c_size(0)) ?? "")
+    request.close()
     issue.close()
     return 0
 end

@@ -6,11 +6,9 @@ func main(...) as int
     auto issue = m.ModelError.open()
     auto config = s.SessionConfig.open()
     config.setSummaryStyleCopy("coding")
-    config.setSnapshotPathCopy("keep.json")
     auto writer = s.Session.open(issue, config)
     if writer == null then throw RuntimeError issue.message end
     config.clearSummaryStyle()
-    config.setSnapshotPathCopy("before.json")
     auto zero = c_size(0)
     auto one = c_size(1)
     auto turn = writer.beginTurn()
@@ -81,7 +79,7 @@ func main(...) as int
     assert view.buildRequest(target, issue)
     view.close()
     assert read == "read.txt" and (name ?? "") == "sum"
-    assert (config.summaryStyle ?? "") == "coding" and (config.snapshotPath ?? "") == "keep.json"
+    assert (config.summaryStyle ?? "") == "coding"
     assert target.deadline == uint64(18446744073709551615)
     assert target.messageCount == 2 and (target.messageContentAt(zero) ?? "") == "one"
     assert target.messageToolCallCountAt(one) == 1 and target.toolCount == 0

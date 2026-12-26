@@ -14,9 +14,8 @@ func main(...) as int
     if client == null then throw RuntimeError issue.message end
     config.close()
     assert client.setHooks(onResponseBody=reply)
-    auto root = s.Session.openBound(client, issue)
+    auto root = s.Session.open(issue)
     if root == null then throw RuntimeError issue.message end
-    client.close()
     assert root.addText(root.beginTurn(), m.XLLM_ROLE_USER, "original")
     auto snapshot = root.snapshot(issue)
     if snapshot == null then throw RuntimeError issue.message end
@@ -28,16 +27,26 @@ func main(...) as int
     assert snapshot.buildRequest(request, issue)
     snapshot.close()
     request.stream = false
-    auto result = branch.dispatchRequest(request, issue)
+    assert (request.messageContentAt(c_size(0)) ?? "") == "original"
+    auto result = client.complete(request, issue)
     if result.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+    auto response = result.response
+    if response == null then throw RuntimeError "missing model reply" end
+    assert (response.content ?? "") == "welcome"
     result.close()
     request.close()
 
     engine.close()
     assert not engine.wait(0)
-    branch.close()
+    client.close()
     assert engine.wait(5000)
+    // A branch owns its history independently of the transport.
+    auto next = m.Request.open()
+    assert branch.buildRequest(next, issue) and next.messageCount == 1
+    assert (next.messageContentAt(c_size(0)) ?? "") == "original"
+    next.close()
+    branch.close()
     issue.close()
-    println("xllm-session fork retains shared client engine until close")
+    println("xllm-session fork outlives the shared model transport")
     return 0
 end

@@ -25,7 +25,8 @@ class ModelBenchmarks(unittest.TestCase):
         xl = BINDINGS / "xl"
         for workload, scenarios in bench.WORKLOADS.items():
             package = "xllm-session" if workload in {
-                "xllm-session", "xllm-session-core", "xllm-session-loopback", "xllm-session-files"
+                "xllm-session", "xllm-session-core", "xllm-session-strategy",
+                "xllm-session-events", "xllm-session-files"
             } else "xllm"
             root = BINDINGS / package / "bench"
             peers = PRODUCTS if package == "xllm-session" else ("xllm",)
@@ -51,7 +52,7 @@ class ModelMappings(unittest.TestCase):
             cls.units[name] = source, data
 
     def test_surfaces(self):
-        for name, sizes in zip(PRODUCTS, ((72, 119), (98, 71)), strict=True):
+        for name, sizes in zip(PRODUCTS, ((78, 127), (92, 65)), strict=True):
             source, data = self.units[name]
             mapping, constants, _ = language_mapping(name, data, source)
             self.assertEqual((len(mapping), len(constants)), sizes)
@@ -59,8 +60,10 @@ class ModelMappings(unittest.TestCase):
     def test_shared_engine_create(self):
         source, table = self.units["xllm"]
         mapping, _, _ = language_mapping("xllm", table, source)
+        self.assertEqual(mapping["xllmClientCreate"]["method"], "ClientConfig.openExchange")
         self.assertEqual([row["method"] for row in mapping["xllmClientCreate"]["overloads"]],
-                         ["ClientConfig.openBuiltin", "ClientConfig.openClientOn", "ClientConfig.openBuiltinOn",
+                         ["ClientConfig.openClient", "ClientConfig.openBuiltin",
+                          "ClientConfig.openClientOn", "ClientConfig.openBuiltinOn",
                           "ClientConfig.openTrustedClient", "ClientConfig.openTrustedBuiltin",
                           "ClientConfig.openTrustedClientOn", "ClientConfig.openTrustedBuiltinOn"])
         for original, bad in (("NetEngine engine", "point engine"), ('@c_const(13)', '@c_const(12)'),
@@ -104,8 +107,9 @@ class ModelMappings(unittest.TestCase):
         for product, old, new in (("xllm", 'func(StreamEvent) as bool', 'func(StreamEvent) as c_int'),
                                   ("xllm", "c_uint XLLM_EVENT_USAGE", "c_int XLLM_EVENT_USAGE"),
                                   ("xllm", ',-1,"XL6XllmCallbackOwner",0,"first"', ',-1,"XL6XllmCallbackOwner",0'),
-                                  ("xllm-session", 'xl6SessionRunEventsDefault', 'xl6SessionRunDefault'),
-                                  ("xllm-session", 'xllm.EventHandler onEvent', 'xllm.EventHandler? onEvent')):
+                                  ("xllm", 'xl6XllmStartEvents', 'xl6XllmStart'),
+                                  ("xllm", 'xl6XllmCompleteEvents', 'xl6XllmComplete'),
+                                  ("xllm", 'EventHandler onEvent', 'EventHandler? onEvent')):
             source, table = self.units[product]
             self.assertIn(old, source)
             with self.assertRaises(ValueError):
@@ -128,33 +132,37 @@ class ModelMappings(unittest.TestCase):
             with self.assertRaises(ValueError):
                 language_mapping("xllm", table, source.replace(before, after))
 
-    def test_test_call_abi(self):
-        source, table = self.units["xllm-session"]
-        damaged = copy.deepcopy(table)
-        proc = damaged["callbacks"]["xllm_test_call_proc"][0]
-        self.assertIn("xllm_response**", proc["declaration"])
-        proc["declaration"] = proc["declaration"].replace("xllm_response**", "xllm_response*")
-        with self.assertRaises(ValueError):
-            language_mapping("xllm-session", damaged, source)
-        for before, after in ((',-1,"first"', ',0,"last"'),
-                              ('func(TestRequest, TestStream?', 'func(TestRequest, TestStream'),
-                              ('TestReply, TestError?', 'TestReply, TestError'),
-                              ('"const xllm_request*" class TestRequest', '"xllm_request*" class TestRequest')):
+    def test_exchange_callback_abi(self):
+        source, table = self.units["xllm"]
+        for before, after in (("const xllm_exchange_request*", "xllm_exchange_request*"),
+                              ("xllm_exchange_response*", "xllm_exchange_response**"),
+                              ("xllm_error*", "const xllm_error*")):
+            damaged = copy.deepcopy(table)
+            proc = damaged["callbacks"]["xllm_exchange_fn"][0]
+            self.assertIn(before, proc["declaration"])
+            proc["declaration"] = proc["declaration"].replace(before, after)
+            with self.assertRaises(ValueError):
+                language_mapping("xllm", damaged, source)
+        for before, after in (('@c_owned_callback(3,-1,"XL6XllmCallbackOwner",0,"first")', ""),
+                              ("ExchangeResponse, ExchangeError", "ExchangeResponse, ExchangeError?"),
+                              ('"const xllm_exchange_request*"', '"xllm_exchange_request*"'),
+                              ('@factory(7,0,_dropClient)', '@factory(6,0,_dropClient)'),
+                              ('@c_text_view(2) func reply', 'func reply')):
             self.assertIn(before, source)
             with self.assertRaises(ValueError):
-                language_mapping("xllm-session", table, source.replace(before, after))
+                language_mapping("xllm", table, source.replace(before, after))
 
     def test_compaction_callback_abi(self):
         source, table = self.units["xllm-session"]
         damaged = copy.deepcopy(table)
         fields = damaged["records"]["xllm_compaction_ops"][0]["fieldDeclarations"]
-        self.assertIn("char** psText", fields[2])
-        fields[2] = fields[2].replace("char** psText", "char* psText")
+        self.assertIn("char** psText", fields[1])
+        fields[1] = fields[1].replace("char** psText", "char* psText")
         with self.assertRaises(ValueError):
             language_mapping("xllm-session", damaged, source)
         for before, after in (('CompactionText?, CompactionText?', 'CompactionText, CompactionText?'),
-                              ('"pOnCommitted",6,"owned_callback"', '"pOnCommitted",6,"callback"'),
-                              ('xllm_compaction_ops",0,7', 'xllm_compaction_ops",0,6'),
+                              ('"pOnCommitted",4,"owned_callback"', '"pOnCommitted",4,"callback"'),
+                              ('xllm_compaction_ops",0,5', 'xllm_compaction_ops",0,4'),
                               ('let prefixThroughSequence(uint64', 'let prefixThroughSequence(c_uint')):
             self.assertIn(before, source)
             with self.assertRaises(ValueError):
@@ -168,29 +176,22 @@ class ModelMappings(unittest.TestCase):
             with self.assertRaises(ValueError):
                 language_mapping("xllm-session", damaged, source)
         for before, after in (('1,"pUserData",2,"optional"', '1,"pUserData",2'),
-                              ('"pRenderSummary",1,"owned_callback"', '"pRenderSummary",0,"owned_callback"'),
+                              ('"pOnEvent",0,"owned_callback"', '"pOnEvent",1,"callback"'),
+                              ('@c_pack(1,"xllm_session_hooks",0,1)', '@c_pack(1,"xllm_session_hooks",0,2)'),
+                              ('EventHook? onEvent=null', 'EventHook onEvent'),
                               ('@scope("uint8_t")', ''),
                               ('func(RoundSession, SessionEvent)', 'func(Session, SessionEvent)')):
             self.assertIn(before, source)
             with self.assertRaises(ValueError):
                 language_mapping("xllm-session", table, source.replace(before, after))
 
-    def test_executor_callbacks_and_outputs(self):
-        for product, record in (("xllm", "xllm_executor"), ("xllm", "xllm_executor_ctx"),
-                                ("xllm", "xllm_executor_result"), ("xllm-session", "xllm_run_policy"),
-                                ("xllm-session", "xllm_run_summary")):
-            source, table = self.units[product]
-            damaged = copy.deepcopy(table)
-            damaged["records"][record][0]["fieldDeclarations"].reverse()
-            with self.assertRaises(ValueError):
-                language_mapping(product, damaged, source)
-        source, table = self.units["xllm-session"]
-        for before, after in (('"executeData",3,"callback_user"', '"executeData",2,"callback_user"'),
-                              ('"guard",4,"callback"', '"guard",4,"value"'),
-                              ('func(RoundSession, c_uint,', 'func(RoundSession, c_int,')):
-            self.assertIn(before, source)
-            with self.assertRaises(ValueError):
-                language_mapping("xllm-session", table, source.replace(before, after))
+    def test_record_and_callback_inventory(self):
+        for name, (source, table) in self.units.items():
+            for group in ("records", "callbacks"):
+                damaged = copy.deepcopy(table)
+                damaged[group]["unreviewed"] = [{"kind": "struct", "fieldDeclarations": []}]
+                with self.subTest(name=name, group=group), self.assertRaises(ValueError):
+                    language_mapping(name, damaged, source)
 
     def test_no_extra_or_missing_members(self):
         for name, (source, table) in self.units.items():
@@ -234,27 +235,15 @@ class ModelMappings(unittest.TestCase):
                         language_mapping(name, data, source[:match.start()] + new + source[match.end():])
 
     def test_field_types_and_order(self):
-        source, table = self.units["xllm"]
-        for key in ("xllm_part", "xllm_tool_call", "xllm_message", "xllm_tool", "xllm_request",
-                    "xllm_error", "xllm_error_cause", "xllm_diagnostics", "xllm_model_profile", "xllm_client_config",
-                    "xllm_response", "xllm_block", "xllm_usage", "xllm_stats"):
-            for index in range(len(table["records"][key][0]["fieldDeclarations"])):
-                changed = copy.deepcopy(table)
-                changed["records"][key][0]["fieldDeclarations"][index] = "int revised"
-                with self.subTest(key=key, at=index), self.assertRaises(ValueError):
-                    language_mapping("xllm", changed, source)
-
-    def test_session_fields(self):
-        source, table = self.units["xllm-session"]
-        for key in ("xllm_session_config", "xllm_session_budget", "xllm_session_stats",
-                    "xllm_session_entry_view", "xllm_file_ledger", "xllm_session_tail",
-                    "xllm_pending_tool_call", "xllm_session_summary", "xllm_compaction_quality",
-                    "xllm_session_restore_options"):
-            for index in range(len(table["records"][key][0]["fieldDeclarations"])):
-                changed = copy.deepcopy(table)
-                changed["records"][key][0]["fieldDeclarations"][index] = "int revised"
-                with self.subTest(key=key, at=index), self.assertRaises(ValueError):
-                    language_mapping("xllm-session", changed, source)
+        for name, (source, table) in self.units.items():
+            for key, (record,) in table["records"].items():
+                if record["kind"] == "enum":
+                    continue
+                for index in range(len(record["fieldDeclarations"])):
+                    changed = copy.deepcopy(table)
+                    changed["records"][key][0]["fieldDeclarations"][index] = "int revised"
+                    with self.subTest(product=name, key=key, at=index), self.assertRaises(ValueError):
+                        language_mapping(name, changed, source)
 
     def test_c_types_and_arity(self):
         for name, (source, table) in self.units.items():

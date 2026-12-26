@@ -2,15 +2,19 @@
 
 ## 当前候选进度
 
+仓库主线已同步到 XRT `e4fc359f`。[模型、会话和智能体迁移指南](xrt-model-4-migration.md)列出 4.0 的版本、ABI 和调用变化。三个包需一起重建。主线共有 879 个独立程序，包含[查询备份复用](#2026-12-27-xhttp-复用查询备份)。[接入与测试记录](#2026-12-27-三个模型相关包同步至主线)区分了静态核对、程序执行与正式安装。
+
+### 878 程序试用版
+
 [Windows x64 原生试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/cohort516/xlang-xrt25-windows-x64-878-work4.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/cohort516/xrt25-878.html) · [接口和运行核对](#2026-12-27-25-包原生版联合试用) · [本机 IDE 试用](#2026-12-27-本机-ide-与语言服务)
 
 截至 2026-12-27，最新的 [25 包](#产品与首轮工作顺序)独立试用版采用 XRT `e4fc359f`。XLLM、XLLM-Session、XWORK 一起升级至 4.0，分别有 55、69、91 个独立范例。全包 878 个程序和 12 个辅助文件均通过编译检查。25 包的联合程序已通过 JIT 和独立运行，50 个共享模块完成调用与卸载。[手册新增的 20 个范例](#2026-12-27-手册新增范例与-xwork-源码回归)均已从下载文件运行。逐个运行 878 个程序的结果另计。[性能复核](#2026-12-27-原生试用版的-138-组性能对照)发现 12 个包的 45 组操作仍有额外分配。请解压到新目录，避免覆盖原 SDK。
 
 [源码试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/cohort516/xlang-xrt25-source-windows-x64-856-work4.zip)及[源码版手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/cohort516/xrt25-856.html)含 856 个独立程序，未附带 XMQTT 原生网络和后台线程范例。参见[源码还原](../dev/extlibs/xrt-integration/xwork4-20261226/README.md#一起还原-25-个包)和[源码验收范围](#2026-12-27-25-包源码版联合试用)。
 
-### 仓库主线与 858 程序版
+### 858 程序版与旧基线
 
-主线的 `lib/bindings` 和下方产品表仍对应 XRT `140bd179`。点击表中产品名可进入各包的接口说明和范例。主线新增的 [XHTTP 查询备份复用](#2026-12-27-xhttp-复用查询备份)尚未打进上方试用包。858 程序版含[用两个缓冲区组装 MQTT 发布报文](#2026-12-25-xmqtt-用两个缓冲区组装发布报文)、[复用查询字段缓冲区](#2026-12-25-xhttp-复用查询字段缓冲区)、[逐项统计广播结果](#2026-12-25-xws-group-遍历广播结果)和[交替读取文本和字节的查询快照](#2026-12-25-xhttp-快照交替读取文本和字节)。[XRUDP 分块读取修复](#2026-12-26-xrudp-分块读到-eof-后处理迟到通知)已随 878 程序版提供。两个原生试用版均含 [XHTTP 快照写入失败修复](#2026-12-25-xhttp-快照缓冲区写入失败后重试)。
+这批历史记录对应 XRT `140bd179`。858 程序版含[用两个缓冲区组装 MQTT 发布报文](#2026-12-25-xmqtt-用两个缓冲区组装发布报文)、[复用查询字段缓冲区](#2026-12-25-xhttp-复用查询字段缓冲区)、[逐项统计广播结果](#2026-12-25-xws-group-遍历广播结果)和[交替读取文本和字节的查询快照](#2026-12-25-xhttp-快照交替读取文本和字节)。[XRUDP 分块读取修复](#2026-12-26-xrudp-分块读到-eof-后处理迟到通知)已随 878 程序版提供。两个原生试用版均含 [XHTTP 快照写入失败修复](#2026-12-25-xhttp-快照缓冲区写入失败后重试)。
 
 [Windows 接口核对](../dev/release-materials/provenance/xrt-trial-cursor-20261225.json)按产品计入 3,334 个函数声明，其中 3,278 项有静态调用或引用路径，9 项采用等价实现，4 项跨包共用，43 项由宿主内置。该统计包括共用声明，不能用作运行覆盖率。本批包含 [XMAIL 报文位置查询](../dev/release-materials/provenance/xrt-mail-message-info-20261225.json)和 [XHTTP-Client 的 4 个新增本机范例](../dev/release-materials/provenance/xrt-client-lessons-20261225.json)。[客户端计量复核](../dev/release-materials/provenance/xrt-client-cold-20261225.json)仍测得每次创建多 2 次分配。
 
@@ -33,7 +37,7 @@
 2026-12-14 将接入基线更新到本地和远端主线 `4dec969e`。相对 12 月 7 日，`xllm-session` 更新了大型检查点加载和快照恢复时的工具状态处理。其余 24 个实现头及所有产品的声明头、模块清单与许可证保持一致。宿主 SDK 版本以各次运行回执为准。
 
 ```powershell
-python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref 140bd17993ee17779da9618e9357fd234bc01e61 --check
+python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref e4fc359fdde8999ed2be72fc64f0d9e157231d64 --check
 ```
 
 同日[在隔离目录重新生成 25 个产品的实现头和声明头](../dev/release-materials/provenance/xrt-extlibs-regeneration-20261214.json)。远端 `4dec969e` 的 50 个头文件均可逐字节复现。本地 `7ba052d3` 只有 `xwork` 的两个头文件与重生成结果不同，源码新增的 `XWORK_MCP_TRANSPORT_SSE` 和 `XWORK_MCP_TRANSPORT_LAN_HTTP` 尚未写入已提交的合并头。接入 `xwork` 前应复核届时的源码和合并头。
@@ -177,7 +181,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-本表按[Windows 运行记录](../dev/release-materials/provenance/xrt-windows-mqtt-20261225.json)统计独立范例，排除公共辅助文件。[分配一致](#2026-12-25-windows-25-包-138-组性能对照)一列显示热调用中两种分配计数均与 C 一致的组数和实测组数。每种链接方式单独计数。此列仅反映已测操作的分配次数，不代表整个包的性能。25 个包的 `src`、`test`、`bench` 目录分别含 183、1,095、204 个 `.xl` 文件，包含辅助代码。
+本表按[主线装包清单](../dev/release-materials/provenance/xrt-models-main-20261227.json)统计独立范例，排除公共辅助文件。[分配一致](#2026-12-27-原生试用版的-138-组性能对照)一列显示热调用中两种分配计数均与 C 一致的组数和实测组数。每种链接方式单独计数。此列仅反映已测操作的分配次数，不代表整个包的性能。25 个包的 `src`、`test`、`bench` 目录分别含 183、1,095、204 个 `.xl` 文件，包含辅助代码。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
@@ -205,9 +209,9 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 4 | [xrudp](../lib/bindings/xrudp/README.md) |  | 220 | 35 | 4/4 | 双端候选覆盖 220/220 个函数，含端点、Peer、异步 Future。[工作线程退出](../dev/release-materials/provenance/xrt-xrudp-retirement-20261221.json)与常规卸载已通过复验，历史中断原因仍未确认。Cipher 创建和更新成本、旧包迁移与正式交付待处理。[端点回执摘要](../dev/release-materials/xrudp-endpoint-20261215-index.json) |
 | 4 | [xssh](../lib/bindings/xssh/README.md) |  | 586 | 146 | 4/4 | 已核对 586 个原生函数，语言层覆盖线格式、编解码、通道管理、回复队列、消息、收发、终端参数、通道请求、多通道集合、传输层消息、KEXINIT、传输状态、更新策略、传输对象、公钥、指纹、主机记录检查、密钥交换、认证消息、资源限制、认证方法、认证会话、转发报文、连接会话、统一会话核心、TCP 传输、TCP 会话、会话读取器、OpenSSH 密钥容器、客户端核心、双向流式会话、事件驱动客户端、客户端通道、会话请求、异步等待、入站连接接管和主机名拨号的全部 586 个函数、451 个常量。完整性能验证、旧包替换和正式交付待完成。[客户端拨号验收记录](../dev/release-materials/provenance/xrt-ssh-client-dial-candidate-20261220.json) |
 | 4 | [xtp](../lib/bindings/xtp/README.md) | `xws`, `xrudp` | 42 | 27 | 4/4 | 已映射 42/42 个原生函数、6 个内联函数、72 个常量。TCP、TLS、WebSocket、XRUDP 写入均已有用例。TLS 的网络线程切换成本仍待优化。[双平台候选记录](../dev/release-materials/provenance/xrt-xtp-tls-candidate-20261219.json) |
-| 5 | [xllm](../lib/bindings/xllm/README.md) |  | 72 | 52 | 2/4 | 离线及本机回环候选，72/72 有语言入口，支持同步与异步请求、取消、响应、配置、工具、借用、兼容历史、六种生命周期钩子和七种模型事件。已接入[传输等待、共享网络引擎和信任库快照](../dev/release-materials/provenance/xrt-xllm-transport-20261221.json)。性能和交付待验收。[XLLM 范例](../lib/bindings/xllm/README.md) |
-| 5 | [xllm-session](../lib/bindings/xllm-session/README.md) | `xllm` | 100 | 62 | 0/4 | 离线及本机回环候选，98/98 个独立函数有语言入口，含历史、分支、复制和借用请求、快照、持久化、压缩策略、模型调度、串行工具循环、渲染、事件钩子、离线驱动和逐轮模型事件。另有两个估算函数由 XLLM 共用，计入本行的 100 项声明。[会话范例](../lib/bindings/xllm-session/README.md) |
-| 5 | [xwork](../lib/bindings/xwork/README.md) | `xllm-session`, `xhttp-client` | 199 | 81 | 4/4 | 199/199 个公开函数已有语言入口，150 个匹配的上游常量。部分回调方式受限。Windows 73 项共享模块用例通过静态和动态链接复验，异步超时未复现。仍需长时验证和桥接开销优化。[接入记录](#xwork-批次规划子智能体目录与恢复) |
+| 5 | [xllm](../lib/bindings/xllm/README.md) |  | 78 | 55 | 2/4 | 4.0 支持[本机交换回调](../lib/bindings/xllm/examples/offline_exchange.xl)、[预算与请求条件](../lib/bindings/xllm/examples/request_conditions.xl)和[检查点](../lib/bindings/xllm/examples/checkpoint.xl)。模型客户端负责提交请求。 |
+| 5 | [xllm-session](../lib/bindings/xllm-session/README.md) | `xllm` | 94 | 69 | 0/4 | 4.0 有 92 项独立函数和两项与 XLLM 共用的估算函数。会话管理历史、快照、预算和压缩。见[一次离线问答](../lib/bindings/xllm-session/examples/bind_request.xl)和[轮次限制](../lib/bindings/xllm-session/examples/round_limit.xl)。 |
+| 5 | [xwork](../lib/bindings/xwork/README.md) | `xllm-session`, `xhttp-client` | 217 | 91 | 4/4 | 4.0 支持[工具执行器](../lib/bindings/xwork/examples/executor_session.xl)、[技能目录](../lib/bindings/xwork/examples/skill_catalog.xl)、[中断恢复](../lib/bindings/xwork/examples/finish_interrupted.xl)和[模型重连](../lib/bindings/xwork/examples/reconnect_model.xl)。 |
 
 `xjwt` 已将静态归档和平台动态库纳入同一安装包。Windows 和 Linux 在隔离运行树验证三种选择模式的五组 JIT 与独立 AOT 合同、两个教学示例，并由原生宿主加载、调用和卸载两种下游共享模块。默认 JIT 使用动态库，默认 AOT 使用静态归档；所选产物缺失或 ABI 不匹配时报告错误。正式运行树安装仍待验收。 [接口及成本回执](../dev/release-materials/provenance/xrt-xjwt-api-and-cost-candidate-20261204.json) · [源码交付候选回执](../dev/release-materials/provenance/xrt-xjwt-source-delivery-20261204.json) · [动态交付候选回执](../dev/release-materials/provenance/xrt-xjwt-dynamic-candidate-20261204.json) · [统一安装包回执](../dev/release-materials/provenance/xrt-xjwt-unified-native-candidate-20261204.json)
 
@@ -6611,3 +6615,15 @@ Windows x64 下验证教学范例、快照契约和分配失败重试。源码�
 早先一组 59 个程序中有 58 个通过，`trust_loopback.xl` 因虚拟机缺少标准库教学范例里的 `tls_lesson_identity.xl` 而在导入阶段失败。本次在隔离环境中补齐该文件及其相对路径，核对独立程序的编译清单确实读到相同的源文件。
 
 4 个程序分别验证本机 HTTPS 信任设置与主机名不匹配、客户端默认值与四种离线 JSON 格式、交换响应的所有权及视图失效、固定缓冲区与重试判定。全部通过 JIT 和独立运行。虚拟机只启用回环网络。试用源码与另一组 229 个模型和会话程序的 265 份输入一致，结果分开记录。
+
+## 2026-12-27 三个模型相关包同步至主线
+
+[迁移指南](xrt-model-4-migration.md) · [25 包清单与验收记录](../dev/release-materials/provenance/xrt-models-main-20261227.json)
+
+主线绑定、依赖版本锁、声明清单与 XRT 上游基线一起升级。XLLM、XLLM-Session 和 XWORK 统一采用 4.0.0，包 ABI 分别为 3、7 和 24。XACME 和 XMQTT 的来源记录一并刷新。上游 50 份头文件与此前的主线相比有 6 份变化，分别是三个模型相关包的实现头和声明头。
+
+按产品计入 3,352 项函数声明，静态调用或引用可追踪 3,296 项，9 项等价实现、4 项共用、43 项由宿主提供。三包的字段校验覆盖 102 个非枚举记录，另核对了 22 个具名回调。新增检查会拒绝工具调用字段的类型变化、批量执行器的参数漂移及未登记的新记录。440 项工具测试通过。
+
+[生态联合用例](../test/eco/agents.xl)已改用会话保存系统提示，并分别核对系统和用户消息。原有写法在 4.0 的请求构建步骤返回失败。该用例和模型交换、会话问答、智能体重连、查询备份复用四个范例分别在 Windows x64 源码和原生包环境通过检查、JIT、独立编译及运行。对照编译输入确认了实际使用的包及其产物。
+
+879 个独立程序和 12 个辅助源文件通过编译检查，25 包联合导入通过。上方 878 程序版的下载内容保持原样。新的运行验收、旧包替换及正式安装另行记录。

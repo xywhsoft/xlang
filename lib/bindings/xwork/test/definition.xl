@@ -9,8 +9,8 @@ func main(...) as int
     assert cfg.maxParallelTools == 4 and cfg.maxSubagentDepth == 1 and cfg.maxConcurrentSubagents == 4
     assert cfg.maxAgentTurns == 0 and cfg.maxManagedTasks == 8
     assert cfg.commandTimeoutMs == 120000 and cfg.maxCapturedCommandBytes == 8388608
-    assert cfg.maxInlineToolBytes == 65536 and cfg.completionVerificationRetries == 2
-    assert cfg.compactionQualityRetries == 1 and cfg.repeatedToolBatchLimit == 3
+    assert cfg.resultLimits.MaxBytes == 0 and cfg.completionVerificationRetries == 2
+    assert cfg.compactionQualityRetries == 1 and cfg.repeatedToolBatchLimit == 8
     assert cfg.consecutiveFailureLimit == 5 and cfg.registerBuiltinTools and cfg.autoSaveSession
     assert cfg.allowArtifactWrites and cfg.requireVerificationAfterWrite and not cfg.injectSystemPrompt
     auto prompt = cfg.systemPrompt

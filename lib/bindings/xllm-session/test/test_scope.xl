@@ -2,9 +2,9 @@ import "xllm" as m
 import "xllm-session" as s
 
 class Stale
-    s.TestRequest? input = null
-    s.TestReply? output = null
-    s.TestError? error = null
+    m.ExchangeRequest? input = null
+    m.ExchangeResponse? output = null
+    m.ExchangeError? error = null
 end
 
 func check(Stale views)
@@ -14,61 +14,84 @@ func check(Stale views)
     if input == null or output == null or issue == null then throw RuntimeError "missing view" end
     int expired = 0
     try
-        input.messageCount
+        input.body
     catch Error
         expired += 1
     end
     try
-        output.clear()
+        output.reply(c_uint(200), "late")
     catch Error
         expired += 1
     end
     try
-        issue.code = m.XLLM_ERROR_NONE
+        issue.report(m.XLLM_ERROR_HOOK, "late")
     catch Error
         expired += 1
     end
     assert expired == 3
 end
 
-func main(...) as int
+func exercise(bool rateLimit)
     auto issue = m.ModelError.open()
     auto writer = s.Session.open(issue)
-    auto dest = s.Session.open(issue)
-    if writer == null or dest == null then throw RuntimeError issue.message end
+    if writer == null then throw RuntimeError issue.message end
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "hello")
     auto input = m.Request.open()
-    assert input.addTextMessage(m.XLLM_ROLE_USER, "hello")
+    input.stream = false
+    assert writer.beginModelCall(issue) and writer.buildRequestView(input, issue)
     auto views = Stale()
-    assert writer.setTestCall(func(s.TestRequest request, s.TestStream? stream, s.TestReply output, s.TestError? failure) as c_int
+    auto config = m.ClientConfig.open()
+    config.maxAttempts = c_uint(1)
+    auto handler = func(m.ExchangeRequest request, m.ExchangeResponse output, m.ExchangeError failure) as bool
         views.input = request
         views.output = output
         views.error = failure
-        if failure == null then return m.XLLM_RESULT_ERROR end
-        assert not writer.setTestCall() and not dest.forwardDriver(writer)
+        assert string.contains(request.body, "hello")
+        if rateLimit then
+            return output.reply(c_uint(429), "{\"error\":{\"code\":\"rate_limit\",\"message\":\"refused\"}}")
+        end
         bool rejected = false
         try
-            input.clearTools()
+            rejected = not failure.report(m.XLLM_ERROR_HOOK, "bad\x00tail")
         catch Error
             rejected = true
         end
         assert rejected
-        assert failure.setMessageCopy("refused")
-        assert not failure.setMessageCopy("bad\x00tail")
-        failure.code = m.XLLM_ERROR_HOOK
-        failure.httpStatus = c_int(429)
-        return m.XLLM_RESULT_ERROR
-    end)
-    auto result = writer.dispatchRequest(input, issue)
+        assert failure.report(m.XLLM_ERROR_HOOK, "refused")
+        return false
+    end
+    auto client = config.openExchange(issue, "http://127.0.0.1:1/v1", "local", handler)
+    config.close()
+    if client == null then throw RuntimeError issue.message end
+    auto result = client.complete(input, issue)
     check(views)
     assert result.response == null and result.result == m.XLLM_RESULT_ERROR
-    assert issue.code == m.XLLM_ERROR_HOOK and issue.httpStatus == 429 and issue.message == "refused"
+    if rateLimit then
+        assert issue.code == m.XLLM_ERROR_RATE_LIMIT and issue.httpStatus == 429
+    else
+        assert issue.code == m.XLLM_ERROR_HOOK and issue.message == "refused"
+    end
+    assert input.messageCount == 1 and (input.messageContentAt(c_size(0)) ?? "") == "hello"
     result.close()
-    assert writer.hasDriver() and not dest.hasDriver()
-    assert writer.setTestCall()
+    auto alias = input
+    assert writer.abortModelCall(issue) and writer.entryCount == 1
+    assert writer.clear(issue)
+    bool invalid = false
+    try
+        alias.messageContentAt(c_size(0))
+    catch Error
+        invalid = true
+    end
+    assert invalid
     input.close()
+    client.close()
     writer.close()
-    dest.close()
     issue.close()
-    println("xllm-session test request alias guard, error fields and expired callback views passed")
+end
+
+func main(...) as int
+    exercise(false)
+    exercise(true)
+    println("xllm-session exchange errors, rate limits and expired views passed")
     return 0
 end

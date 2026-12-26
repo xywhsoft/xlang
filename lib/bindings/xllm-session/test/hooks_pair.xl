@@ -10,21 +10,24 @@ func main(...) as int
     auto tool = m.Message.open(m.XLLM_ROLE_ASSISTANT)
     assert tool.addToolCall("t1", "count", "{}") and writer.addMessage(turn, tool)
     tool.close()
+    assert writer.pendingToolCallCount == 1 and not writer.beginModelCall(issue)
+    assert not writer.addToolResult(turn, "orphan", "ignored") and writer.entryCount == 2
     assert writer.addToolResult(turn, "t1", "one")
-    assert writer.setHooks(renderMessage=func(s.RoundSession session, uint64 sequence, uint64 atTurn, c_uint flags, s.RenderMessage work) as c_uint
-        if work.role == m.XLLM_ROLE_TOOL then return s.XLLM_RENDER_SKIP end
-        return s.XLLM_RENDER_KEEP
-    end)
+    // A cut after the assistant message would silently drop its paired tool result.
+    auto split = writer.entrySequenceAt(c_size(1))
+    assert writer.forkAt(split, issue) == null and not writer.truncateAfter(split, issue)
+    assert writer.pendingToolCallCount == 0 and writer.entryCount == 3
     auto request = m.Request.open()
-    assert not writer.buildRequestView(request, issue) and issue.code == m.XLLM_ERROR_PROTOCOL
-    assert request.messageCount == 2 and writer.entryCount == 3
+    assert writer.buildRequestView(request, issue) and request.messageCount == 3
+    assert request.messageToolCallCountAt(c_size(1)) == 1
+    assert request.messageRoleAt(c_size(2)) == m.XLLM_ROLE_TOOL
+    assert (request.messageToolCallIdAt(c_size(2)) ?? "") == "t1"
     request.close()
-    assert writer.setHooks()
     auto full = m.Request.open()
     assert writer.buildRequest(full, issue) and full.messageCount == 3
     full.close()
     writer.close()
     issue.close()
-    println("xllm-session skipped tool result breaks pairing and permits retry passed")
+    println("xllm-session orphan result and partial tool history refused before retry passed")
     return 0
 end

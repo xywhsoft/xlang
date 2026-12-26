@@ -1,0 +1,58 @@
+import "xwork" as work
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    string text = "---\nname: reference\ndescription: Local\narguments: [target]\n---\nRead $target"
+    auto doc = work.Skill.parse(text, issue)
+    if doc == null then throw RuntimeError issue.message end
+    auto output = work.SkillOutput.open()
+    assert doc.expandTemplate("Find $target", "docs", "page", output, issue)
+    assert (output.text ?? "") == "Find page"
+    output.close()
+    doc.close()
+
+    array<string> ids = ["new", "other"]
+    array<string> origins = ["demo", "demo"]
+    array<string> dirs = ["left", "right"]
+    array<string> documents = [text, text]
+    array<c_int> priorities = [c_int(1), c_int(2)]
+    auto previous = work.SkillCatalog.open(ids, origins, dirs, documents, priorities, 1, issue)
+    if previous == null then throw RuntimeError issue.message end
+    auto basic = work.SkillAccess.open(func(work.SkillRequest request) as bool
+        return request.origin == "demo" and request.requirement == work.XWORK_SKILL_ACCESS
+    end)
+    auto page = previous.search(basic, "", 0, 2)
+    previous.close()
+    assert page.capacity == 2 and page.count == 1
+    auto old = page.directory
+    dirs[0] = "changed"
+    auto catalog = work.SkillCatalog.open(ids, origins, dirs, documents, priorities, -1, issue)
+    if catalog == null then throw RuntimeError issue.message end
+    auto calls = AtomicInt32()
+    auto checking = work.SkillAccess.open(func(work.SkillRequest request) as bool
+        calls.fetchAdd(1)
+        assert page.count == 0 and page.id == null and not page.select(0)
+        assert not catalog.searchInto(basic, page)
+        return request.origin == "demo" and request.requirement == work.XWORK_SKILL_ACCESS
+    end)
+    assert catalog.searchInto(checking, page)
+    assert calls.load() == 2 and page.count == 2 and (page.directory ?? "") == "changed"
+    assert (old ?? "") == "left"
+    assert page.select(1) and (page.directory ?? "") == "right"
+    string query = "x"
+    for i in range(11)
+        query = query + query
+    end
+    assert not catalog.searchInto(basic, page, query)
+    assert page.count == 2 and page.index == 1
+    assert catalog.searchInto(basic, page, "new")
+    assert page.index == 0 and page.count == 1 and page.cursor == 2
+    checking.close()
+    basic.close()
+    catalog.close()
+    assert (page.directory ?? "") == "changed" and (page.argumentAt(0) ?? "") == "target"
+    page.close()
+    issue.close()
+    println("xwork skill page reuse and reentrant authorization passed")
+    return 0
+end

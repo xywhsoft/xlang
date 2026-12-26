@@ -1,7 +1,7 @@
 #ifndef XLANG_XWORK_RECOVERY_H
 #define XLANG_XWORK_RECOVERY_H
 
-#include "xlang_xwork_agent.h"
+#include "xlang_xwork_run.h"
 
 extern const XL6_ForeignViewDescriptorV1 xl6WorkRecoverySnapshotPolicy;
 extern const XL6_ForeignViewDescriptorV1 xl6WorkRecoveryInfoPolicy;
@@ -61,6 +61,32 @@ XL6_WORK_RECOVERY_GET(ArgumentsJson, const char*, sArgumentsJson)
 XL6_WORK_RECOVERY_GET(Effects, xwork_tool_effects, uEffects)
 XL6_WORK_RECOVERY_GET(ToolAvailable, bool, bToolAvailable)
 XL6_WORK_RECOVERY_GET(AutomaticRetrySafe, bool, bAutomaticRetrySafe)
+XL6_WORK_RECOVERY_GET(AssistantSequence, uint64_t, uAssistantSequence)
+XL6_WORK_RECOVERY_GET(IssuedWindow, uint64_t, uIssuedWindow)
+XL6_WORK_RECOVERY_GET(ResultSaved, bool, bResultSaved)
 #undef XL6_WORK_RECOVERY_GET
+
+static inline const char* xl6WorkExecutionId(const XL6WorkRecoveryInfo* row)
+{
+    return row->owner ? row->value.sExecutionId : NULL;
+}
+
+/* Keep the fixed-size execution identity by value. The tool call ID
+ * passed to resume or add must still match the inspected snapshot. */
+static inline bool xl6WorkIdentify(const XL6WorkRecoveryInfo* row, xwork_recovery_decision* decision)
+{
+    if (!row->owner || !row->value.sExecutionId[0]) {
+        memset(decision->sExecutionId, 0, sizeof(decision->sExecutionId));
+        return false;
+    }
+    memcpy(decision->sExecutionId, row->value.sExecutionId, sizeof(decision->sExecutionId));
+    return true;
+}
+
+static inline bool xl6WorkValidate(const xwork_recovery_snapshot* snapshot,
+                                   const XL6WorkResumeOptions* options, xwork_error* issue)
+{
+    return xworkRecoverySnapshotValidate(snapshot, &options->value, issue);
+}
 
 #endif

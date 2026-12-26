@@ -1,0 +1,14 @@
+import "xwork" as work
+
+// 从本地记录取回四个字段。这里用演示数据，不启动服务。
+func main(...) as int
+    auto row = work.McpSelection.open()
+    string digest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    assert row.set("library", "count", "library_count", digest)
+    auto server = row.server
+    auto remote = row.remote
+    auto size = row.definition.length
+    row.close()
+    println(server, remote, size)
+    return 0
+end

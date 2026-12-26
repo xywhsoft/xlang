@@ -1,0 +1,70 @@
+import "xwork" as work
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    string text = "---\nname: icon\ndescription: Sample\nassets: [assets/icon.bin]\n---\nImage"
+    array<c_int> priorities = [c_int(0)]
+    auto catalog = work.SkillCatalog.open(array<string>["icon"], array<string>["local"], array<string>["demo"], array<string>[text], priorities, -1, issue)
+    if catalog == null then throw RuntimeError issue.message end
+    auto mode = AtomicInt32()
+    auto reads = AtomicInt32()
+    auto access = work.SkillAccess.open(func(work.SkillRequest request) as bool
+        if request.id != "icon" or request.origin != "local" then return false end
+        if request.requirement == work.XWORK_SKILL_ACCESS then return true end
+        return request.requirement == work.XWORK_SKILL_READ_RESOURCE and request.requested == "assets/icon.bin" and mode.load() != 9
+    end, func(work.SkillRequest request) as bool
+        reads.fetchAdd(1)
+        assert request.limit == 3 and request.requirement == work.XWORK_SKILL_READ_RESOURCE
+        assert request.assetCount == 1 and (request.assetAt(0) ?? "") == request.requested
+        if mode.load() == 1 then return true end
+        if mode.load() == 2 then return request.provide(b"") end
+        if mode.load() == 3 then
+            assert not request.provide(b"long")
+            return true
+        end
+        assert request.provide(b"a\x00b")
+        if mode.load() == 4 then
+            assert not request.provide(b"x")
+            return true
+        end
+        if mode.load() == 5 then return false end
+        if mode.load() == 6 then mode.store(9) end
+        return true
+    end)
+    auto page = catalog.search(access)
+    auto digest = page.digest ?? ""
+    page.close()
+    auto output = work.SkillOutput.open()
+    string path = "assets/icon.bin"
+    assert not catalog.read(access, "icon", digest, "../icon.bin", 3, output, issue)
+    assert issue.code == work.XWORK_ERROR_INVALID_ARGUMENT
+    assert not catalog.read(access, "icon", digest, path, 0, output, issue)
+    assert not catalog.read(access, "icon", digest, "assets/other.bin", 3, output, issue)
+    assert not catalog.read(access, "icon", "changed", path, 3, output, issue)
+    assert reads.load() == 0
+    assert catalog.read(access, "icon", digest, path, 3, output, issue)
+    assert output.size == 3 and output.text == null
+    auto saved = output.dataBytes()
+    mode.store(1)
+    assert not catalog.read(access, "icon", digest, path, 3, output, issue)
+    assert issue.code == work.XWORK_ERROR_IO and output.size == 0
+    mode.store(2)
+    assert catalog.read(access, "icon", digest, path, 3, output, issue)
+    assert output.size == 0 and output.dataBytes().length == 0
+    for i in range(3)
+        mode.store(c_int(i + 3))
+        assert not catalog.read(access, "icon", digest, path, 3, output, issue)
+        assert issue.code == work.XWORK_ERROR_IO and output.size == 0
+    end
+    mode.store(6)
+    assert not catalog.read(access, "icon", digest, path, 3, output, issue)
+    assert issue.code == work.XWORK_ERROR_POLICY and output.size == 0
+    assert reads.load() == 7
+    access.close()
+    output.close()
+    issue.close()
+    catalog.close()
+    assert saved == b"a\x00b"
+    println("xwork skill resource boundaries and revocation during read passed")
+    return 0
+end

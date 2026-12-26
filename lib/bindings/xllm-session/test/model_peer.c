@@ -1,42 +1,40 @@
 #include "xlang_xllm_session.h"
 #include <string.h>
 
-static bool refuseList(void* user, xllm_request* request)
-{
-    (void)user;
-    (void)request;
-    return false;
-}
-
-static bool refuseCall(void* user, const xllm_tool_call* call, const xllm_executor_ctx* context,
-                       xllm_executor_result* output)
-{
-    (void)user;
-    (void)call;
-    (void)context;
-    (void)output;
-    return false;
-}
-
-/* A failed enumeration sets the error and leaves the preceding drain's
- * successful status. Check both against the provider, without the adapter. */
-static int rejectedTools(xllm_client* client, xllm_executor* executor)
+/* Drive the 4.0 pending-call ledger directly. The caller runs tools and
+ * delivers each result by turn and id, even when completions race. */
+static int toolContract(void)
 {
     xllm_error issue;
-    xllm_session* writer = xllmSessionCreateBound(NULL, client, &issue);
-    if (!writer) return 10;
-    xllm_run_policy policy;
-    xllmRunPolicyInit(&policy);
-    xllm_run_summary summary;
-    executor->pListTools = refuseList;
-    executor->pExecute = refuseCall;
-    xllm_result result = xllmSessionRunWithTools(writer, "refuse", executor, NULL, &policy, &summary, &issue);
-    bool ok = result == XLLM_RESULT_OK && issue.eCode == XLLM_ERROR_UPSTREAM &&
-              !strcmp(issue.sMessage, "executor failed to list tools for the model request") &&
-              !summary.uRounds && !summary.uToolCalls && !summary.sFinalText &&
-              !summary.bStoppedByPolicy && xllmSessionEntryCount(writer) == 1;
-    xllmRunSummaryUnit(&summary);
-    xllmSessionDestroy(writer);
+    xllm_session* session = xllmSessionCreate(NULL, &issue);
+    if (!session) return 10;
+    uint64_t turn = xllmSessionBeginTurn(session);
+    xllm_message tools;
+    xllmMessageInit(&tools, XLLM_ROLE_ASSISTANT);
+    bool ok = turn && xllmSessionAddText(session, turn, XLLM_ROLE_USER, "ask", 0) &&
+              xllmMessageAddToolCall(&tools, "a", "count", "{}") &&
+              xllmMessageAddToolCall(&tools, "b", "read", "{}") &&
+              xllmSessionAddMessage(session, turn, &tools, 0);
+    xllmMessageUnit(&tools);
+    xllm_pending_tool_call pending = {0};
+    ok = ok && xllmSessionPendingToolCallCount(session) == 2 &&
+         !xllmSessionAddToolResult(session, turn, "unknown", "wrong", NULL) &&
+         xllmSessionAddToolResult(session, turn, "b", "text", NULL) &&
+         !xllmSessionAddToolResult(session, turn, "b", "duplicate", NULL) &&
+         xllmSessionGetState(session) == XLLM_SESSION_STATE_TOOLS_PARTIAL &&
+         xllmSessionPendingToolCallAt(session, 0, &pending) &&
+         pending.uTurn == turn && pending.sId && !strcmp(pending.sId, "a") &&
+         pending.sName && !strcmp(pending.sName, "count") &&
+         xllmSessionAddToolResult(session, turn, "a", "1", NULL) &&
+         !xllmSessionPendingToolCallCount(session) && xllmSessionEntryCount(session) == 4;
+    xllm_request history;
+    xllmRequestInit(&history);
+    ok = ok && xllmSessionBuildRequest(session, &history, &issue);
+    xllmSessionDestroy(session);
+    ok = ok && history.iMessageCount == 4 &&
+         history.pMessages[3].eRole == XLLM_ROLE_TOOL && history.pMessages[3].sContent &&
+         !strcmp(history.pMessages[3].sContent, "1");
+    xllmRequestUnit(&history);
     return ok ? 0 : 11;
 }
 
@@ -65,8 +63,8 @@ static int strategyContract(void)
     xllm_session* session = xllmSessionCreate(NULL, &issue);
     if (!session) return 12;
     const xllm_compaction_ops* defaults = xllmSessionDefaultCompactionOps();
-    bool ok = defaults && defaults->pShouldCompact && defaults->pPlan && defaults->pSerialize &&
-              defaults->pBuildPrompt && !defaults->pSummarize && defaults->pEvaluate && !defaults->pOnCommitted;
+    bool ok = defaults && defaults->pPlan && defaults->pSerialize &&
+              defaults->pBuildPrompt && defaults->pEvaluate && !defaults->pOnCommitted;
     for (int i = 0; i < 2 && ok; ++i) {
         uint64_t turn = xllmSessionBeginTurn(session);
         ok = turn && xllmSessionAddText(session, turn, XLLM_ROLE_USER, "request", 0) &&
@@ -88,53 +86,56 @@ static int strategyContract(void)
     return ok ? 0 : 13;
 }
 
-static xllm_result offlineTimeout(void* data, const xllm_request* request,
-                                  const xllm_stream_callbacks* stream, xllm_response** response,
-                                  xllm_error* error)
+static bool offlineTimeout(void* data, const xllm_exchange_request* request,
+                           xllm_exchange_response* response, xllm_error* error)
 {
-    if (stream || !request || request->iMessageCount != 1 || !response || *response || !error)
-        return XLLM_RESULT_ERROR;
+    if (!request || !request->sBody || request->uAttempt != 1 ||
+        request->iBodySize != strlen(request->sBody) || !strstr(request->sBody, "\"content\":\"test\"") ||
+        !response || response->sBody || !error) return false;
     ++*(int*)data;
     error->eCode = XLLM_ERROR_TIMEOUT;
     memcpy(error->sMessage, "offline", sizeof("offline"));
-    return XLLM_RESULT_TIMEOUT;
+    return false;
 }
 
-static int testDriverContract(xllm_client* client)
+static int exchangeContract(void)
 {
     xllm_error issue;
-    xllm_session* empty = xllmSessionCreateForTest(NULL, NULL, NULL, &issue);
-    if (empty || issue.eCode != XLLM_ERROR_INVALID_ARGUMENT) {
-        xllmSessionDestroy(empty);
-        return 14;
-    }
     int calls = 0;
-    xllm_session* source = xllmSessionCreateForTest(NULL, offlineTimeout, &calls, &issue);
-    if (!source) return 15;
-    xllm_session* target = xllmSessionCreate(NULL, &issue);
+    xllm_client_config config;
+    xllmClientConfigInit(&config);
+    config.sBaseUrl = "http://127.0.0.1:1/v1";
+    config.sModel = "offline";
+    config.uMaxAttempts = 1;
+    config.OnExchange = offlineTimeout;
+    config.pExchangeData = &calls;
+    xllm_client* client = xllmClientCreate(&config, &issue);
+    if (!client) return 14;
+    xllm_session* source = xllmSessionCreate(NULL, &issue);
+    uint64_t turn = source ? xllmSessionBeginTurn(source) : 0;
+    xllm_session* target = turn && xllmSessionAddText(source, turn, XLLM_ROLE_USER, "test", 0) ?
+                           xllmSessionFork(source, &issue) : NULL;
+    if (source) xllmSessionDestroy(source);
     xllm_response* reply = NULL;
-    bool ok = target && xllmSessionBindClient(source, client) && xllmSessionForwardDriver(target, source) &&
-              xllmSessionSetTestCall(source, NULL, NULL) && xllmSessionHasDriver(source);
-    xllmSessionDestroy(source);
-    ok = ok && xllmSessionSend(target, "test", NULL, &reply, &issue) == XLLM_RESULT_TIMEOUT &&
-         calls == 1 && !reply && issue.eCode == XLLM_ERROR_TIMEOUT && !strcmp(issue.sMessage, "offline") &&
-         xllmSessionEntryCount(target) == 1 && xllmSessionSetTestCall(target, NULL, NULL) &&
-         xllmSessionHasDriver(target);
+    xllm_request request;
+    xllmRequestInit(&request);
+    request.bStream = false;
+    bool ok = target && xllmSessionBeginModelCall(target, &issue) &&
+              xllmSessionBuildRequestView(target, &request, &issue) &&
+              xllmClientComplete(client, &request, NULL, &reply, &issue) == XLLM_RESULT_TIMEOUT &&
+              calls == 1 && !reply && issue.eCode == XLLM_ERROR_TIMEOUT && !strcmp(issue.sMessage, "offline");
+    xllmRequestUnit(&request);
     xllmResponseDestroy(reply);
-    xllmSessionDestroy(target);
-    return ok ? 0 : 16;
+    xllmClientDestroy(client);
+    ok = ok && xllmSessionAbortModelCall(target, &issue) &&
+         xllmSessionGetState(target) == XLLM_SESSION_STATE_USER_APPENDED && xllmSessionEntryCount(target) == 1;
+    if (target) xllmSessionDestroy(target);
+    return ok ? 0 : 15;
 }
 
 /* Exercise the packaged C APIs without opening a connection. */
 int xl6ModelContract(void)
 {
-    xllm_executor executor;
-    memset(&executor, 0xff, sizeof(executor));
-    xllmExecutorInit(&executor);
-    if (executor.uAbiVersion != XLLM_EXECUTOR_ABI_VERSION ||
-        executor.uStructSize != sizeof(executor) || executor.pExecuteBatch ||
-        executor.pBatchResultsUnit || executor.uReserved[0] || executor.uReserved[1]) return 1;
-
     xllm_client_config config;
     xllm_error error;
     xllmClientConfigInit(&config);
@@ -153,9 +154,9 @@ int xl6ModelContract(void)
         if (json) xllmFree(json);
     }
     xllmRequestUnit(&request);
-    if (!result) result = rejectedTools(client, &executor);
+    if (!result) result = toolContract();
     if (!result) result = strategyContract();
-    if (!result) result = testDriverContract(client);
+    if (!result) result = exchangeContract();
     xllmClientDestroy(client);
     if (result) return result;
 

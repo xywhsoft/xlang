@@ -5,8 +5,9 @@ func main(...) as int
     auto issue = m.ModelError.open()
     auto writer = s.Session.open(issue)
     if writer == null then throw RuntimeError issue.message end
-    auto result = writer.maybeCompact(issue)
-    println(result.ok, result.compacted)
+    auto plan = writer.prepareCompaction(false, issue)
+    // 正常阈值未达到。即使强制执行，也要有能安全截取的前缀。
+    println(issue.code == m.XLLM_ERROR_INVALID_ARGUMENT, plan != null)
     // 空会话中还没有可以安全压缩的历史消息。
     assert writer.prepareCompaction(true, issue) == null
     println(issue.causeOperation == s.XLLM_SESSION_COMPACTION_NO_PREFIX)

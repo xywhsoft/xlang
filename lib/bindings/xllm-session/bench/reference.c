@@ -10,24 +10,15 @@ void xllm_sessionSampleHeap(XllmSessionSample* sample)
 }
 
 /* Compare with a caller that also needs an independent snapshot.
- * Both source strings in this workload are non-NULL. */
+ * The summary style in this workload is non-NULL. */
 static inline bool copyConfigText(xllm_session_config record, xllm_session_config* out)
 {
     size_t a = strlen(record.sSummaryStyle) + 1;
-    size_t b = strlen(record.sSnapshotPath) + 1;
     char* style = xrtMalloc(a);
     if (!style) return false;
-    char* path = xrtMalloc(b);
-    if (!path) {
-        xrtFree(style);
-        return false;
-    }
     memcpy(style, record.sSummaryStyle, a);
-    memcpy(path, record.sSnapshotPath, b);
     if (out->sSummaryStyle) xrtFree((void*)out->sSummaryStyle);
-    if (out->sSnapshotPath) xrtFree((void*)out->sSnapshotPath);
     record.sSummaryStyle = style;
-    record.sSnapshotPath = path;
     *out = record;
     return true;
 }
@@ -48,7 +39,6 @@ static int sessionReference(size_t count, int scenario, XllmSessionSample* sampl
     const xllm_model_profile* profile = xllmModelProfileBuiltin("glm-5.2");
     xllmSessionConfigInit(&config);
     config.sSummaryStyle = "general";
-    config.sSnapshotPath = "local.json";
     xllmSessionConfigInit(&out);
     xllmSessionConfigInit(&bad);
     bad.uContextWindowTokens = 0;
@@ -88,7 +78,12 @@ static int sessionReference(size_t count, int scenario, XllmSessionSample* sampl
         } else if (scenario == 10) {
             ok = xllmSessionGetConfig(named, &out);
         } else if (scenario == 11) {
-            out.sSummaryStyle = "general";
+            char* style = xrtStrDupN("general", 7);
+            if (!style) ok = false;
+            else {
+                if (out.sSummaryStyle) xrtFree((void*)out.sSummaryStyle);
+                out.sSummaryStyle = style;
+            }
         } else if (scenario == 12) {
             ok = xrtUtf8Count(xrtStrView(config.sSummaryStyle)) == 7;
         } else if (scenario == 13) {
@@ -99,7 +94,7 @@ static int sessionReference(size_t count, int scenario, XllmSessionSample* sampl
             ok = xllmSessionGetStats(session, &stats);
         } else if (scenario == 16) {
             ok = xllmSessionGetState(session) == XLLM_SESSION_STATE_IDLE &&
-                 !xllmSessionHasDriver(session) && xllmSessionCurrentTurn(session) == 0 &&
+                 xllmSessionCurrentTurn(session) == 0 &&
                  xllmSessionLastSequence(session) == 0 && xllmSessionEntryCount(session) == 0;
         } else if (scenario == 17) {
             ok = xllmSessionConfigInitFromProfile(&out, profile, &issue);
@@ -128,9 +123,8 @@ static int sessionReference(size_t count, int scenario, XllmSessionSample* sampl
     }
     double elapsed = xrtTimer() - start;
     xllm_sessionSampleHeap(sample);
-    if (scenario == 24) {
+    if (scenario == 11 || scenario == 24) {
         if (out.sSummaryStyle) xrtFree((void*)out.sSummaryStyle);
-        if (out.sSnapshotPath) xrtFree((void*)out.sSnapshotPath);
     }
     xllmMessageUnit(&message);
     xllmSessionDestroy(named);
@@ -147,7 +141,8 @@ static int ledgerReference(size_t count, int scenario, XllmSessionSample* sample
     xllm_session* source = xllmSessionCreate(NULL, &issue);
     xllm_message tool;
     xllmMessageInit(&tool, XLLM_ROLE_ASSISTANT);
-    xllm_usage usage = {.uInputTokens = 120, .uOutputTokens = 8, .uTotalTokens = 128};
+    xllm_usage usage = {.uReported = XLLM_USAGE_INPUT | XLLM_USAGE_OUTPUT | XLLM_USAGE_TOTAL,
+                            .uInputTokens = 120, .uOutputTokens = 8, .uTotalTokens = 128};
     const unsigned char image[] = {'a', 0, 'b'};
     bool ok = source && xllmMessageAddToolCall(&tool, "id", "sum", "{}") &&
               xllmSessionSetSystemPrompt(source, "short", &issue);
@@ -218,15 +213,15 @@ static int ledgerReference(size_t count, int scenario, XllmSessionSample* sample
             xllmRequestUnit(&request);
         } else if (scenario == 43) {
             uint64_t n = xllmSessionBeginTurn(source);
-            ok = n && xllmSessionAddReference(source, n, "in.txt", "hello") && xllmSessionClear(source, &issue);
+            ok = n && xllmSessionAddReference(source, n, "in.txt", "hello", NULL) && xllmSessionClear(source, &issue);
         } else if (scenario == 44) {
             uint64_t n = xllmSessionBeginTurn(source);
             ok = n && xllmSessionAddMessage(source, n, &tool, 0) &&
-                 xllmSessionAddToolResult(source, n, "id", "hello") && xllmSessionClear(source, &issue);
+                 xllmSessionAddToolResult(source, n, "id", "hello", NULL) && xllmSessionClear(source, &issue);
         } else if (scenario == 45) {
             uint64_t n = xllmSessionBeginTurn(source);
             ok = n && xllmSessionAddMessage(source, n, &tool, 0) &&
-                 xllmSessionAddToolResultWithImage(source, n, "id", "hello", image, sizeof(image), "image/png") &&
+                 xllmSessionAddToolResultWithImage(source, n, "id", "hello", image, sizeof(image), "image/png", NULL) &&
                  xllmSessionClear(source, &issue);
         } else ok = false;
     }
@@ -248,7 +243,6 @@ static int snapshotReference(size_t count, int scenario, XllmSessionSample* samp
     xllm_session_stats stats;
     xllmSessionConfigInit(&config);
     config.sSummaryStyle = "general";
-    config.sSnapshotPath = "local.json";
     xllmSessionConfigInit(&out);
     xllmSessionBudgetInit(&budget);
     xllm_session* source = xllmSessionCreate(&config, &issue);
@@ -263,7 +257,8 @@ static int snapshotReference(size_t count, int scenario, XllmSessionSample* samp
          xllmSessionNoteFileRead(source, "in.txt") && xllmSessionNoteFileModified(source, "out.txt") &&
          xllmSessionAddMessage(source, turn, &tool, 0) && xllmRequestAddTextMessage(&target, XLLM_ROLE_USER, "before");
     if (scenario == 61) {
-        xllm_usage usage = {.uInputTokens = 400000, .uTotalTokens = 400000};
+        xllm_usage usage = {.uReported = XLLM_USAGE_INPUT | XLLM_USAGE_OUTPUT | XLLM_USAGE_TOTAL,
+                                .uInputTokens = 400000, .uTotalTokens = 400000};
         ok = ok && xllmSessionRecordUsage(source, &usage);
     }
     xllm_session_snapshot* snap = ok ? xllmSessionSnapshotCreate(source, &issue) : NULL;
@@ -324,7 +319,6 @@ static int snapshotReference(size_t count, int scenario, XllmSessionSample* samp
     xllm_sessionSampleHeap(sample);
     if (scenario == 53) {
         if (out.sSummaryStyle) xrtFree((void*)out.sSummaryStyle);
-        if (out.sSnapshotPath) xrtFree((void*)out.sSnapshotPath);
     }
     xllmSessionSnapshotRelease(snap);
     xllmRequestUnit(&target);
@@ -358,7 +352,8 @@ static int compactReference(size_t count, int scenario, XllmSessionSample* sampl
     xllm_session* owner = xllmSessionFork(source, &issue);
     xllm_compaction* txn = xllmSessionPrepareCompaction(owner, true, &issue);
     xllm_compaction_quality quality = {0};
-    xllm_usage usage = {.uInputTokens = 401, .uOutputTokens = 118};
+    xllm_usage usage = {.uReported = XLLM_USAGE_INPUT | XLLM_USAGE_OUTPUT,
+                            .uInputTokens = 401, .uOutputTokens = 118};
     const char* candidate = "The user needs a plain text export. Save the current filtered rows in order and retain the header. The export already works with an empty selection. Next, check the row order and the output name with the user before publishing. Keep the current column names, the input order and the original Unicode text when generating the new document.";
     char* normalized = NULL;
     ok = ok && owner && txn && xllmCompactionNormalizeSummary(txn, candidate, &normalized, &issue);
@@ -367,8 +362,9 @@ static int compactReference(size_t count, int scenario, XllmSessionSample* sampl
     double start = xrtTimer();
     for (size_t i = 0; ok && i < count; ++i) {
         if (scenario == 79) {
-            bool did = true;
-            ok = xllmSessionMaybeCompact(source, &did, &issue) && !did;
+            xllm_compaction* prefix = xllmSessionPreparePrefixCompaction(source, true, 2048, &issue);
+            ok = prefix && xllmCompactionThroughSequence(prefix) > 0;
+            xllmCompactionDestroy(prefix);
         } else if (scenario == 80) {
             ok = !xllmSessionPrepareCompaction(source, false, &issue) && issue.eCode == XLLM_ERROR_INVALID_ARGUMENT;
         } else if (scenario == 81) {
@@ -419,7 +415,7 @@ static int compactReference(size_t count, int scenario, XllmSessionSample* sampl
             xllmSessionDestroy(local);
         } else if (scenario == 96) {
             xllm_session* local = xllmSessionFork(source, &issue);
-            ok = local && xllmSessionOverflowLadder(local, &issue);
+            ok = local && xllmSessionTruncateAfter(local, 2, &issue) && xllmSessionEntryCount(local) == 2;
             xllmSessionDestroy(local);
         } else ok = false;
     }
@@ -453,21 +449,25 @@ static int viewReference(size_t count, int scenario, XllmSessionSample* sample)
     xllm_session_snapshot* snap = ok ? xllmSessionSnapshotCreate(peer, &issue) : NULL;
     ok = ok && snap;
     if (scenario == 117) {
-        xllm_usage usage = {.uInputTokens = 400000, .uTotalTokens = 400000};
+        xllm_usage usage = {.uReported = XLLM_USAGE_INPUT | XLLM_USAGE_OUTPUT | XLLM_USAGE_TOTAL,
+                                .uInputTokens = 400000, .uTotalTokens = 400000};
         ok = ok && xllmSessionRecordUsage(writer, &usage);
     }
     xllm_request ready;
     xllmRequestInit(&ready);
     if (scenario == 119) ok = ok && xllmSessionBuildRequest(writer, &ready, &issue);
     if (scenario >= 120) ok = ok && xllmSessionBuildRequestView(writer, &ready, &issue);
-    if (scenario == 121) ok = ok && xllmSessionBuildRequestView(peer, &ready, &issue);
+    xllm_request second;
+    xllmRequestInit(&second);
+    if (scenario == 121) ok = ok && xllmSessionBuildRequestView(peer, &second, &issue);
     XllmSessionSample before;
     xllm_sessionSampleHeap(&before);
     double start = xrtTimer();
     for (size_t i = 0; ok && i < count; ++i) {
         if (scenario >= 119) {
             /* Keep the native load observable even in an optimized build. */
-            ok = ((volatile xllm_request*)&ready)->iMessageCount == (scenario == 121 ? 2u : 1u);
+            ok = ((volatile xllm_request*)&ready)->iMessageCount == 1u;
+            if (scenario == 121) ok = ok && ((volatile xllm_request*)&second)->iMessageCount == 1u;
             continue;
         }
         xllm_request request;
@@ -478,9 +478,10 @@ static int viewReference(size_t count, int scenario, XllmSessionSample* sample)
             ok = xllmSessionBuildRequest(writer, &request, &issue) && request.iMessageCount == (scenario == 114 ? 9u : 1u);
         else if (scenario == 115 || scenario == 116)
             ok = xllmSessionBuildRequestView(writer, &request, &issue) &&
-                 xllmSessionBuildRequestView(scenario == 115 ? writer : peer, &request, &issue) && request.iMessageCount == 2;
+                 !xllmSessionBuildRequestView(scenario == 115 ? writer : peer, &request, &issue) &&
+                 issue.eCode == XLLM_ERROR_INVALID_ARGUMENT && request.iMessageCount == 1;
         else if (scenario == 117)
-            ok = !xllmSessionBuildRequestView(writer, &request, &issue) && issue.eCode == XLLM_ERROR_PROTOCOL && !request.iMessageCount;
+            ok = !xllmSessionBuildRequestView(writer, &request, &issue) && issue.eCode == XLLM_ERROR_LIMIT && !request.iMessageCount;
         else if (scenario == 118)
             ok = xllmSessionBuildRequestView(writer, &request, &issue) &&
                  xllmSessionSnapshotBuildRequest(snap, &request, &issue) && request.iMessageCount == 1;
@@ -489,6 +490,7 @@ static int viewReference(size_t count, int scenario, XllmSessionSample* sample)
     }
     double elapsed = xrtTimer() - start;
     xllm_sessionSampleHeap(sample);
+    xllmRequestUnit(&second);
     xllmRequestUnit(&ready);
     xllmSessionSnapshotRelease(snap);
     xllmSessionDestroy(peer);
@@ -638,413 +640,6 @@ int xllm_sessionStorageReference(size_t count, int scenario, const char* filenam
     return ok;
 }
 
-static bool statusEvent(void* data, const xllm_event* event)
-{
-    (void)data;
-    return event->eKind != XLLM_EVENT_RESPONSE_DONE || event->as.tResponse.uHttpStatus == 200;
-}
-
-static const xllm_stream_callbacks streamEvents = {.OnEvent = statusEvent};
-
-int xllm_sessionDriverReference(size_t count, int scenario, const char* url, XllmSessionSample* sample)
-{
-    xllm_client_config config;
-    xllmClientConfigInit(&config);
-    config.sBaseUrl = url;
-    config.sModel = "local";
-    config.sReasoningEffort = NULL;
-    config.uMaxAttempts = 1;
-    config.uTimeoutMs = 4500;
-    xllm_error issue;
-    xllmErrorInit(&issue);
-    xllm_client* client = xllmClientCreate(&config, &issue);
-    xllm_client* second = xllmClientCreate(&config, &issue);
-    xllm_session* owner = xllmSessionCreateBound(NULL, client, &issue);
-    xllm_session* peer = xllmSessionCreateBound(NULL, second, &issue);
-    xllm_session* empty = xllmSessionCreate(NULL, &issue);
-    xllm_request request;
-    xllmRequestInit(&request);
-    bool ok = client && second && owner && peer && empty &&
-              xllmRequestAddTextMessage(&request, XLLM_ROLE_USER, "hello");
-    if (scenario == 107) xllmRequestSetDeadline(&request, 0);
-    if (scenario != 110 && scenario != 172 && ok) {
-        uint64_t turn = xllmSessionBeginTurn(owner);
-        ok = turn && xllmSessionAddText(owner, turn, XLLM_ROLE_USER, "hello", 0);
-    }
-    if (scenario == 102) ok = ok && xllmSessionBeginModelCall(owner, &issue);
-    XllmSessionSample before;
-    xllm_sessionSampleHeap(&before);
-    double start = xrtTimer();
-    for (size_t i = 0; i < count && ok; ++i) {
-        if (scenario == 97) {
-            xllm_session* trial = xllmSessionCreateBound(NULL, client, &issue);
-            ok = trial && xllmSessionHasDriver(trial);
-            xllmSessionDestroy(trial);
-        } else if (scenario == 98) {
-            ok = xllmSessionBindClient(owner, client);
-        } else if (scenario == 99) {
-            ok = xllmSessionBindClient(owner, second) && xllmSessionBindClient(owner, client);
-        } else if (scenario == 100) {
-            ok = xllmSessionForwardDriver(owner, peer) && xllmSessionBindClient(owner, client);
-        } else if (scenario == 101) {
-            ok = !xllmSessionForwardDriver(owner, empty);
-        } else if (scenario == 102) {
-            ok = !xllmSessionBindClient(owner, second);
-        } else if (scenario == 103) {
-            xllm_session* branch = xllmSessionFork(owner, &issue);
-            ok = branch && xllmSessionHasDriver(branch);
-            xllmSessionDestroy(branch);
-        } else if (scenario == 104) {
-            xllm_response* response = NULL;
-            xllm_result status = xllmSessionDispatchRequest(empty, &request, NULL, &response, &issue);
-            ok = status == XLLM_RESULT_ERROR && issue.eCode == XLLM_ERROR_INVALID_ARGUMENT;
-            xllmResponseDestroy(response);
-        } else if (scenario == 105) {
-            xllm_response* response = NULL;
-            xllm_result status = xllmSessionComplete(empty, NULL, &response, &issue);
-            ok = status == XLLM_RESULT_ERROR && issue.eCode == XLLM_ERROR_INVALID_ARGUMENT;
-            xllmResponseDestroy(response);
-        } else if (scenario == 106) {
-            xllm_response* response = NULL;
-            xllm_result status = xllmSessionSend(empty, "hello", NULL, &response, &issue);
-            ok = status == XLLM_RESULT_ERROR && issue.eCode == XLLM_ERROR_INVALID_ARGUMENT;
-            xllmResponseDestroy(response);
-            ok = ok && xllmSessionClear(empty, &issue);
-        } else if (scenario == 107) {
-            xllm_response* response = NULL;
-            xllm_result status = xllmSessionDispatchRequest(owner, &request, NULL, &response, &issue);
-            ok = status == XLLM_RESULT_TIMEOUT && issue.eCode == XLLM_ERROR_TIMEOUT;
-            xllmResponseDestroy(response);
-        } else if (scenario == 108 || scenario == 170) {
-            xllm_response* response = NULL;
-            xllm_result status = xllmSessionDispatchRequest(
-                owner, &request, scenario == 170 ? &streamEvents : NULL, &response, &issue);
-            ok = status == XLLM_RESULT_OK && issue.eCode == XLLM_ERROR_NONE;
-            xllmResponseDestroy(response);
-        } else if (scenario == 109 || scenario == 171) {
-            xllm_response* response = NULL;
-            xllm_result status = xllmSessionComplete(owner, scenario == 171 ? &streamEvents : NULL, &response, &issue);
-            ok = status == XLLM_RESULT_OK && issue.eCode == XLLM_ERROR_NONE;
-            xllmResponseDestroy(response);
-        } else if (scenario == 110 || scenario == 172) {
-            xllm_response* response = NULL;
-            xllm_result status = xllmSessionSend(owner, "hello", scenario == 172 ? &streamEvents : NULL, &response, &issue);
-            ok = status == XLLM_RESULT_OK && issue.eCode == XLLM_ERROR_NONE;
-            xllmResponseDestroy(response);
-            ok = ok && xllmSessionClear(owner, &issue);
-        } else ok = false;
-    }
-    double elapsed = xrtTimer() - start;
-    xllm_sessionSampleHeap(sample);
-    if (scenario == 102) ok = ok && xllmSessionAbortModelCall(owner, &issue);
-    xllmRequestUnit(&request);
-    xllmSessionDestroy(empty);
-    xllmSessionDestroy(peer);
-    xllmSessionDestroy(owner);
-    xllmClientDestroy(second);
-    xllmClientDestroy(client);
-    sample->Elapsed = elapsed;
-    sample->Allocations -= before.Allocations;
-    sample->Reallocations -= before.Reallocations;
-    return ok;
-}
-
-static bool noList(void* context, xllm_request* request)
-{
-    (void)context;
-    (void)request;
-    return false;
-}
-
-static bool listCount(void* context, xllm_request* request)
-{
-    (void)context;
-    return xllmRequestAddTool(request, "count", "count", "{\"type\":\"object\"}", false);
-}
-
-static bool countResult(void* context, const xllm_tool_call* call, const xllm_executor_ctx* settings,
-                        xllm_executor_result* output)
-{
-    (void)context;
-    (void)call;
-    (void)settings;
-    output->sContent = "count = 1";
-    output->bSuccess = true;
-    return true;
-}
-
-static bool imageResult(void* context, const xllm_tool_call* call, const xllm_executor_ctx* settings,
-                        xllm_executor_result* output)
-{
-    (void)context;
-    (void)call;
-    (void)settings;
-    output->sContent = "count = 1";
-    output->bSuccess = true;
-    output->pImageBytes = (const unsigned char*)"a\0b";
-    output->iImageSize = 3;
-    output->sImageMime = "image/png";
-    return true;
-}
-
-static bool noResult(void* context, const xllm_tool_call* call, const xllm_executor_ctx* settings,
-                     xllm_executor_result* output)
-{
-    (void)context;
-    (void)call;
-    (void)settings;
-    (void)output;
-    return false;
-}
-
-static bool pauseRound(xllm_session* session, uint32_t round, const xllm_response* response,
-                       size_t pending, void* context)
-{
-    (void)session;
-    (void)round;
-    (void)response;
-    (void)pending;
-    (void)context;
-    return false;
-}
-
-int xllm_sessionRunReference(size_t count, int scenario, const char* url, XllmSessionSample* sample)
-{
-    xllm_client_config config;
-    xllmClientConfigInit(&config);
-    config.sBaseUrl = url;
-    config.sModel = "local";
-    config.sReasoningEffort = NULL;
-    config.uMaxAttempts = 1;
-    config.uTimeoutMs = 4500;
-    xllm_error issue;
-    xllm_client* client = xllmClientCreate(&config, &issue);
-    xllm_session* owner = xllmSessionCreateBound(NULL, client, &issue);
-    xllm_session* empty = xllmSessionCreate(NULL, &issue);
-    xllm_message tool;
-    xllmMessageInit(&tool, XLLM_ROLE_ASSISTANT);
-    bool ok = client && owner && empty && xllmMessageAddToolCall(&tool, "c1", "count", "{}");
-    xllm_run_policy policy;
-    xllmRunPolicyInit(&policy);
-    policy.uDeadline = 1;
-    xllm_executor executor;
-    xllmExecutorInit(&executor);
-    executor.pListTools = scenario >= 130 ? listCount : noList;
-    executor.pExecute = scenario == 129 ? imageResult : (scenario >= 128 ? countResult : noResult);
-    xllm_run_policy loop;
-    xllmRunPolicyInit(&loop);
-    loop.sModel = "override";
-    xllm_run_policy paused = loop;
-    paused.pOnRound = pauseRound;
-    XllmSessionSample before;
-    xllm_sessionSampleHeap(&before);
-    double start = xrtTimer();
-    for (size_t i = 0; i < count && ok; ++i) {
-        xllm_run_summary output;
-        xllm_result result;
-        if (scenario == 122) {
-            xllm_run_policy local;
-            xllmRunPolicyInit(&local);
-            ok = local.uDeadline == 0 && local.uMaxRounds == 0;
-            continue;
-        } else if (scenario == 123 || scenario == 124) {
-            result = xllmSessionRunWithTools(scenario == 123 ? empty : owner,
-                scenario == 123 ? "one" : NULL, &executor, NULL, NULL, &output, &issue);
-            ok = result == XLLM_RESULT_ERROR && issue.eCode == XLLM_ERROR_INVALID_ARGUMENT;
-        } else if (scenario == 125) {
-            result = xllmSessionRunWithTools(owner, "one", &executor, NULL, &policy, &output, &issue);
-            ok = result == XLLM_RESULT_TIMEOUT && issue.eCode == XLLM_ERROR_TIMEOUT;
-        } else if (scenario == 126) {
-            result = xllmSessionRunWithTools(owner, "one", &executor, NULL, NULL, &output, &issue);
-            ok = result == XLLM_RESULT_OK && issue.eCode == XLLM_ERROR_UPSTREAM;
-        } else if (scenario <= 129) {
-            uint64_t turn = xllmSessionBeginTurn(owner);
-            ok = turn && xllmSessionAddText(owner, turn, XLLM_ROLE_USER, "one", 0) &&
-                 xllmSessionAddMessage(owner, turn, &tool, 0);
-            result = xllmSessionRunWithTools(owner, NULL, &executor, NULL, &policy, &output, &issue);
-            if (scenario == 127)
-                ok = ok && result == XLLM_RESULT_ERROR && issue.eCode == XLLM_ERROR_UPSTREAM;
-            else
-                ok = ok && result == XLLM_RESULT_TIMEOUT && output.uToolCalls == 1;
-        } else {
-            if (scenario == 131) {
-                result = xllmSessionRunWithTools(owner, "one", &executor, NULL, &paused, &output, &issue);
-                ok = result == XLLM_RESULT_OK && output.bStoppedByPolicy;
-                xllmRunSummaryUnit(&output);
-            }
-            result = xllmSessionRunWithTools(owner, scenario == 131 ? NULL : "one", &executor,
-                                              scenario == 173 ? &streamEvents : NULL, &loop, &output, &issue);
-            ok = ok && result == XLLM_RESULT_OK && issue.eCode == XLLM_ERROR_NONE &&
-                 output.uToolCalls == 1 && output.uRounds == (scenario == 131 ? 1u : 2u);
-        }
-        xllmRunSummaryUnit(&output);
-        if (scenario >= 125) ok = ok && xllmSessionClear(owner, &issue);
-    }
-    double elapsed = xrtTimer() - start;
-    xllm_sessionSampleHeap(sample);
-    xllmMessageUnit(&tool);
-    xllmSessionDestroy(empty);
-    xllmSessionDestroy(owner);
-    xllmClientDestroy(client);
-    sample->Elapsed = elapsed;
-    sample->Allocations -= before.Allocations;
-    sample->Reallocations -= before.Reallocations;
-    return ok;
-}
-
-typedef struct HookCount {
-    size_t entries;
-    bool valid;
-} HookCount;
-
-static void countEntry(xllm_session* writer, const xllm_session_event* event, void* data)
-{
-    (void)writer;
-    if (event->eType == XLLM_SESSION_EVENT_ENTRY_ADDED) ++((HookCount*)data)->entries;
-}
-
-static void checkEntry(xllm_session* writer, const xllm_session_event* event, void* data)
-{
-    (void)writer;
-    HookCount* count = data;
-    if (event->eType == XLLM_SESSION_EVENT_ENTRY_ADDED) {
-        if (!event->pStats || event->pStats->uEntryCount != 1) count->valid = false;
-        ++count->entries;
-    }
-}
-
-static xllm_render_action keepWork(xllm_session* writer, uint64_t sequence, uint64_t turn, uint32_t flags,
-                                    xllm_message* work, void* data)
-{
-    (void)writer;
-    (void)sequence;
-    (void)turn;
-    (void)flags;
-    (void)work;
-    (void)data;
-    return XLLM_RENDER_KEEP;
-}
-
-static xllm_render_action skipWork(xllm_session* writer, uint64_t sequence, uint64_t turn, uint32_t flags,
-                                    xllm_message* work, void* data)
-{
-    (void)writer;
-    (void)sequence;
-    (void)turn;
-    (void)flags;
-    (void)work;
-    (void)data;
-    return XLLM_RENDER_SKIP;
-}
-
-static xllm_render_action editWork(xllm_session* writer, uint64_t sequence, uint64_t turn, uint32_t flags,
-                                    xllm_message* work, void* data)
-{
-    (void)writer;
-    (void)sequence;
-    (void)turn;
-    (void)flags;
-    if (!xllmMessageSetContent(work, "edited")) ((HookCount*)data)->valid = false;
-    return XLLM_RENDER_MODIFIED;
-}
-
-static bool keepBridge(xllm_session* writer, const xllm_session_summary* summary, xllm_message* work, void* data)
-{
-    (void)writer;
-    (void)summary;
-    (void)work;
-    (void)data;
-    return true;
-}
-
-static bool addTail(xllm_session* writer, xllm_request* request, void* data)
-{
-    (void)writer;
-    (void)data;
-    return xllmRequestAddTextMessage(request, XLLM_ROLE_USER, "tail");
-}
-
-static bool refuseTail(xllm_session* writer, xllm_request* request, void* data)
-{
-    (void)writer;
-    (void)request;
-    (void)data;
-    return false;
-}
-
-int xllm_sessionHooksReference(size_t count, int scenario, XllmSessionSample* sample)
-{
-    xllm_error issue;
-    xllm_session* writer = xllmSessionCreate(NULL, &issue);
-    HookCount seen = {0, true};
-    xllm_session_hooks events = {.pOnEvent = countEntry, .pUserData = &seen};
-    xllm_session_hooks all = {keepWork, keepBridge, addTail, countEntry, &seen, {0}};
-    xllm_session_hooks active = {.pUserData = &seen};
-    bool ok = writer != NULL;
-    if (scenario >= 138) {
-        uint64_t turn = xllmSessionBeginTurn(writer);
-        ok = ok && turn && xllmSessionAddText(writer, turn, XLLM_ROLE_USER, "text", 0);
-    }
-    if (scenario == 136 || scenario == 143) active.pOnEvent = countEntry;
-    if (scenario == 137) active.pOnEvent = checkEntry;
-    if (scenario == 138) active.pRenderMessage = keepWork;
-    if (scenario == 139) active.pRenderMessage = skipWork;
-    if (scenario == 140) active.pRenderMessage = editWork;
-    if (scenario == 141) active.pRenderComplete = addTail;
-    if (scenario == 142) active.pRenderComplete = refuseTail;
-    if (scenario >= 136) ok = ok && xllmSessionSetHooks(writer, &active);
-    XllmSessionSample before;
-    xllm_sessionSampleHeap(&before);
-    double start = xrtTimer();
-    for (size_t i = 0; i < count && ok; ++i) {
-        if (scenario == 132) {
-            ok = xllmSessionSetHooks(writer, NULL);
-        } else if (scenario == 133 || scenario == 134) {
-            ok = xllmSessionSetHooks(writer, scenario == 133 ? &events : &all) &&
-                 xllmSessionSetHooks(writer, NULL);
-        } else if (scenario == 135) {
-            ok = xllmSessionSetHooks(writer, (i & 1) ? &all : &events);
-        } else if (scenario == 136 || scenario == 137) {
-            uint64_t turn = xllmSessionBeginTurn(writer);
-            ok = turn && xllmSessionAddText(writer, turn, XLLM_ROLE_USER, "text", 0) &&
-                 xllmSessionClear(writer, &issue);
-        } else if (scenario == 143) {
-            xllm_session* child = xllmSessionFork(writer, &issue);
-            ok = child && xllmSessionEntryCount(child) == 1;
-            xllmSessionDestroy(child);
-        } else {
-            xllm_request request;
-            xllmRequestInit(&request);
-            bool built = xllmSessionBuildRequestView(writer, &request, &issue);
-            size_t expected = scenario == 139 ? 0u : (scenario == 141 ? 2u : 1u);
-            ok = request.iMessageCount == expected && (scenario == 142
-                ? (!built && issue.eCode == XLLM_ERROR_HOOK) : built);
-            xllmRequestUnit(&request);
-        }
-    }
-    double elapsed = xrtTimer() - start;
-    xllm_sessionSampleHeap(sample);
-    if (scenario == 136 || scenario == 137) ok = ok && seen.entries == count;
-    xllmSessionDestroy(writer);
-    sample->Elapsed = elapsed;
-    sample->Allocations -= before.Allocations;
-    sample->Reallocations -= before.Reallocations;
-    return ok && seen.valid;
-}
-
-static xllm_compact_decision decideWork(xllm_session* writer, const xllm_session_stats* stats, void* data)
-{
-    (void)data;
-    return xllmSessionDefaultCompactionOps()->pShouldCompact(writer, stats, NULL);
-}
-
-static xllm_compact_decision vetoWork(xllm_session* writer, const xllm_session_stats* stats, void* data)
-{
-    (void)writer;
-    if (stats->ePressure >= XLLM_SESSION_PRESSURE_COMPACT) ++*(size_t*)data;
-    return XLLM_COMPACT_NO;
-}
-
 static bool cutWork(xllm_session* writer, uint64_t previous, xllm_compaction_plan* plan, void* data)
 {
     (void)writer;
@@ -1075,17 +670,6 @@ static bool frameWork(xllm_session* writer, const char* previous, const char* bo
     return xllmSessionDefaultCompactionOps()->pBuildPrompt(writer, previous, body, prompt, NULL);
 }
 
-/* Use the provider's serializer as a deterministic offline summary.
- * The producer and the eventual free share one allocator on both platforms. */
-static bool localWork(xllm_session* writer, const char* prompt, char** text, xllm_usage* usage, void* data)
-{
-    (void)data;
-    usage->uInputTokens = 30;
-    usage->uOutputTokens = 5;
-    usage->uTotalTokens = 35;
-    return strlen(prompt) != 0 && xllmSessionDefaultCompactionOps()->pSerialize(writer, 0, 2, text, NULL);
-}
-
 static bool acceptWork(xllm_session* writer, const char* text, xllm_compaction_quality* report, void* data)
 {
     (void)writer;
@@ -1095,10 +679,18 @@ static bool acceptWork(xllm_session* writer, const char* text, xllm_compaction_q
     return true;
 }
 
+typedef struct StrategyCount {
+    size_t entries;
+    bool checkUsage;
+} StrategyCount;
+
 static void observeWork(xllm_session* writer, const xllm_session_summary* summary, void* data)
 {
     (void)writer;
-    if (summary->uThroughSequence == 2) ++*(size_t*)data;
+    StrategyCount* seen = data;
+    if (summary->uThroughSequence != 2) return;
+    if (seen->checkUsage && (summary->uPromptTokensAtBirth != 30 || summary->uOutputTokensAtBirth != 5)) return;
+    ++seen->entries;
 }
 
 int xllm_sessionStrategyReference(size_t count, int scenario, XllmSessionSample* sample)
@@ -1118,15 +710,19 @@ int xllm_sessionStrategyReference(size_t count, int scenario, XllmSessionSample*
     turn = xllmSessionBeginTurn(source);
     ok = ok && turn && xllmSessionAddText(source, turn, XLLM_ROLE_USER, "recent request", 0) &&
          xllmSessionAddText(source, turn, XLLM_ROLE_ASSISTANT, "recent reply", 0);
-    size_t seen = 0;
+    StrategyCount seen = {0, scenario == 155};
     xllm_compaction_ops one = {.pPlan = cutWork};
     xllm_compaction_ops all = {
-        .pShouldCompact = decideWork, .pPlan = cutWork, .pSerialize = writeWork,
-        .pBuildPrompt = frameWork, .pSummarize = localWork, .pEvaluate = acceptWork,
+        .pPlan = cutWork, .pSerialize = writeWork,
+        .pBuildPrompt = frameWork, .pEvaluate = acceptWork,
         .pOnCommitted = observeWork, .pUserData = &seen
     };
     xllm_compaction_ops active = {.pUserData = &seen};
-    if (scenario == 149) active.pShouldCompact = vetoWork;
+    if (scenario == 149) {
+        active.pPlan = cutWork;
+        active.pEvaluate = acceptWork;
+        active.pOnCommitted = observeWork;
+    }
     if (scenario == 150) active.pPlan = cutWork;
     if (scenario == 151) active.pSerialize = writeWork;
     if (scenario == 152) active.pBuildPrompt = frameWork;
@@ -1137,15 +733,16 @@ int xllm_sessionStrategyReference(size_t count, int scenario, XllmSessionSample*
     }
     if (scenario == 155) active = all;
     if (scenario >= 149) ok = ok && xllmSessionSetCompactionOps(source, &active);
-    xllm_usage usage = {.uInputTokens = 20000, .uTotalTokens = 20000};
-    if (scenario == 149) ok = ok && xllmSessionRecordUsage(source, &usage);
+    xllm_usage usage = {.uReported = XLLM_USAGE_INPUT | XLLM_USAGE_OUTPUT | XLLM_USAGE_TOTAL,
+                        .uInputTokens = 30, .uOutputTokens = 5, .uTotalTokens = 35};
+    xllm_session_summary summary;
     XllmSessionSample before;
     xllm_sessionSampleHeap(&before);
     double start = xrtTimer();
     for (size_t i = 0; i < count && ok; ++i) {
         if (scenario == 144) {
             const xllm_compaction_ops* ops = xllmSessionDefaultCompactionOps();
-            ok = ops && !ops->pSummarize && !ops->pOnCommitted;
+            ok = ops && !ops->pOnCommitted;
         } else if (scenario == 145) {
             ok = xllmSessionSetCompactionOps(source, NULL);
         } else if (scenario == 146 || scenario == 147) {
@@ -1154,8 +751,9 @@ int xllm_sessionStrategyReference(size_t count, int scenario, XllmSessionSample*
         } else if (scenario == 148) {
             ok = xllmSessionSetCompactionOps(source, (i & 1) ? &all : &one);
         } else if (scenario == 149) {
-            bool did = true;
-            ok = xllmSessionMaybeCompact(source, &did, &issue) && !did;
+            xllm_session* branch = xllmSessionFork(source, &issue);
+            ok = branch && xllmSessionSetCompactionOps(branch, NULL);
+            xllmSessionDestroy(branch);
         } else if (scenario < 154) {
             xllm_compaction* txn = xllmSessionPrepareCompaction(source, true, &issue);
             ok = scenario == 153 ? (!txn && issue.eCode == XLLM_ERROR_PROTOCOL)
@@ -1163,21 +761,23 @@ int xllm_sessionStrategyReference(size_t count, int scenario, XllmSessionSample*
             if (txn) xllmCompactionDestroy(txn);
         } else {
             xllm_session* forked = xllmSessionFork(source, &issue);
-            if (scenario == 154) {
-                xllm_compaction* txn = forked ? xllmSessionPrepareCompaction(forked, true, &issue) : NULL;
-                ok = txn && xllmSessionCommitCompaction(forked, txn, "answer", &issue);
-                if (txn) xllmCompactionDestroy(txn);
-            } else {
-                bool did = false;
-                ok = forked && xllmSessionRecordUsage(forked, &usage) &&
-                     xllmSessionMaybeCompact(forked, &did, &issue) && did;
-            }
+            xllm_compaction* txn = forked ? xllmSessionPrepareCompaction(forked, true, &issue) : NULL;
+            ok = txn && (scenario != 155 || (xllmCompactionBegin(txn, &issue) && xllmCompactionSetUsage(txn, &usage))) &&
+                 xllmSessionCommitCompaction(forked, txn, "answer", &issue) &&
+                 xllmSessionGetSummary(forked, &summary) && summary.uGeneration == 1;
+            if (txn) xllmCompactionDestroy(txn);
             xllmSessionDestroy(forked);
         }
     }
     double elapsed = xrtTimer() - start;
     xllm_sessionSampleHeap(sample);
-    if (scenario == 149 || scenario >= 154) ok = ok && seen == count;
+    if (ok && scenario == 149) {
+        xllm_compaction* check = xllmSessionPrepareCompaction(source, true, &issue);
+        ok = check && xllmSessionCommitCompaction(source, check, "answer", &issue) && seen.entries == 1;
+        if (check) xllmCompactionDestroy(check);
+    }
+    if (scenario >= 154)
+        ok = ok && seen.entries == count && xllmSessionGetSummary(source, &summary) && !summary.uGeneration;
     xllmSessionDestroy(source);
     sample->Elapsed = elapsed;
     sample->Allocations -= before.Allocations;
@@ -1185,132 +785,97 @@ int xllm_sessionStrategyReference(size_t count, int scenario, XllmSessionSample*
     return ok;
 }
 
-static xllm_result testTimeout(void* data, const xllm_request* request, const xllm_stream_callbacks* stream,
-                               xllm_response** output, xllm_error* issue)
+typedef struct EventCount {
+    xllm_session_event_type target;
+    size_t hits;
+    size_t checked;
+    bool valid;
+} EventCount;
+
+static void recordSessionEvent(xllm_session* writer, const xllm_session_event* event, void* data)
 {
-    (void)data;
-    (void)request;
-    (void)stream;
-    (void)output;
-    issue->eCode = XLLM_ERROR_TIMEOUT;
-    return XLLM_RESULT_TIMEOUT;
+    (void)writer;
+    EventCount* seen = data;
+    if (event->eType == seen->target) ++seen->hits;
 }
 
-static xllm_result testRead(void* data, const xllm_request* request, const xllm_stream_callbacks* stream,
-                            xllm_response** output, xllm_error* issue)
+static void inspectSessionEvent(xllm_session* writer, const xllm_session_event* event, void* data)
 {
-    (void)data;
-    (void)stream;
-    (void)output;
-    if (request->iMessageCount != 1 || strcmp(request->pMessages[0].sContent, "hello"))
-        return XLLM_RESULT_ERROR;
-    issue->eCode = XLLM_ERROR_TIMEOUT;
-    memcpy(issue->sMessage, "timeout", sizeof("timeout"));
-    return XLLM_RESULT_TIMEOUT;
+    (void)writer;
+    EventCount* seen = data;
+    if (event->eType != XLLM_SESSION_EVENT_ENTRY_ADDED) return;
+    if (!event->pStats || event->pStats->uEntryCount != 1) seen->valid = false;
+    ++seen->checked;
 }
 
-static xllm_result testProxy(void* data, const xllm_request* request, const xllm_stream_callbacks* stream,
-                             xllm_response** output, xllm_error* issue)
+int xllm_sessionHooksReference(size_t count, int scenario, XllmSessionSample* sample)
 {
-    return xllmClientComplete(data, request, stream, output, issue);
-}
-
-/* Both packaged consumers use the same provider-side test builder for
- * synthetic replies. It is the allocator boundary for these two rows. */
-static xllm_result testText(void* data, const xllm_request* request, const xllm_stream_callbacks* stream,
-                            xllm_response** output, xllm_error* issue)
-{
-    (void)data;
-    (void)request;
-    (void)stream;
-    (void)issue;
-    const xllm_message answer = {.eRole = XLLM_ROLE_ASSISTANT, .sContent = "reply"};
-    xllm_usage usage = {.uInputTokens = 3, .uOutputTokens = 2, .uTotalTokens = 5};
-    return xl6XllmReplyCopy(output, &answer, &usage, XLLM_FINISH_STOP) ? XLLM_RESULT_OK : XLLM_RESULT_ERROR;
-}
-
-static xllm_result testTools(void* data, const xllm_request* request, const xllm_stream_callbacks* stream,
-                             xllm_response** output, xllm_error* issue)
-{
-    (void)request;
-    (void)stream;
-    (void)issue;
-    xllm_usage usage = {0};
-    return xl6XllmReplyCopy(output, data, &usage, XLLM_FINISH_TOOL_CALLS) ? XLLM_RESULT_OK : XLLM_RESULT_ERROR;
-}
-
-int xllm_sessionTestReference(size_t count, int scenario, const char* url, XllmSessionSample* sample)
-{
-    xllm_client_config config;
-    xllmClientConfigInit(&config);
-    config.sBaseUrl = url;
-    config.sModel = "local";
-    config.sReasoningEffort = NULL;
-    config.uMaxAttempts = 1;
-    config.uTimeoutMs = 4500;
     xllm_error issue;
-    xllm_client* client = xllmClientCreate(&config, &issue);
-    xllm_session* source = xllmSessionCreateForTest(NULL, testTimeout, NULL, &issue);
-    xllm_session* target = xllmSessionCreate(NULL, &issue);
-    xllm_request request;
-    xllmRequestInit(&request);
-    xllm_message assistant;
-    xllmMessageInit(&assistant, XLLM_ROLE_ASSISTANT);
-    bool ok = client && source && target && xllmRequestAddTextMessage(&request, XLLM_ROLE_USER, "hello") &&
-              xllmMessageAddToolCall(&assistant, "a", "count", "{}");
-    if (scenario == 162 || scenario == 165) {
-        uint64_t turn = xllmSessionBeginTurn(source);
-        ok = ok && turn && xllmSessionAddText(source, turn, XLLM_ROLE_USER, "hello", 0);
+    xllm_session* writer = xllmSessionCreate(NULL, &issue);
+    if (!writer) return 0;
+    EventCount seen = {XLLM_SESSION_EVENT_ENTRY_ADDED, 0, 0, true};
+    if (scenario == 138) seen.target = XLLM_SESSION_EVENT_TURN_BEGIN;
+    if (scenario == 139) seen.target = XLLM_SESSION_EVENT_SESSION_CLEARED;
+    if (scenario == 140) seen.target = XLLM_SESSION_EVENT_SESSION_TRUNCATED;
+    if (scenario == 143) seen.target = XLLM_SESSION_EVENT_SESSION_FORKED;
+    xllm_session_hooks record = {.pOnEvent = recordSessionEvent, .pUserData = &seen};
+    xllm_session_hooks inspect = {.pOnEvent = inspectSessionEvent, .pUserData = &seen};
+    bool ok = true;
+    if (scenario == 141 || scenario == 143) {
+        uint64_t turn = xllmSessionBeginTurn(writer);
+        ok = turn && xllmSessionAddText(writer, turn, XLLM_ROLE_USER, "base", 0);
     }
-    if (scenario == 162) ok = ok && xllmSessionBeginModelCall(source, &issue);
-    if (scenario == 164) ok = ok && xllmSessionSetTestCall(source, testRead, NULL);
-    if (scenario == 167) ok = ok && xllmSessionSetTestCall(source, testText, NULL);
-    if (scenario == 168) ok = ok && xllmSessionSetTestCall(source, testTools, &assistant);
-    if (scenario == 169) ok = ok && xllmSessionSetTestCall(source, testProxy, client);
+    if (scenario == 134)
+        ok = ok && xllmSessionSetHooks(writer, &record) && xllmSessionSetHooks(writer, NULL);
+    else if (scenario >= 136)
+        ok = ok && xllmSessionSetHooks(writer, scenario == 137 ? &inspect : &record);
+    if (scenario == 142)
+        ok = ok && xllmSessionBeginTurn(writer) && xllmSessionBeginModelCall(writer, &issue);
     XllmSessionSample before;
     xllm_sessionSampleHeap(&before);
     double start = xrtTimer();
-    for (size_t i = 0; i < count && ok; ++i) {
-        if (scenario == 156) {
-            xllm_session* local = xllmSessionCreateForTest(NULL, testTimeout, NULL, &issue);
-            ok = local && xllmSessionHasDriver(local);
-            xllmSessionDestroy(local);
-        } else if (scenario == 157) {
-            ok = xllmSessionSetTestCall(target, testTimeout, NULL) && xllmSessionSetTestCall(target, NULL, NULL);
-        } else if (scenario == 158) {
-            ok = xllmSessionSetTestCall(source, (i & 1) ? testTimeout : testRead, NULL);
-        } else if (scenario == 159) {
-            ok = xllmSessionForwardDriver(target, source) && xllmSessionSetTestCall(target, NULL, NULL);
-        } else if (scenario == 160 || scenario == 161) {
-            xllm_session* child = xllmSessionFork(source, &issue);
-            ok = child && xllmSessionHasDriver(child);
-            if (scenario == 161) ok = ok && xllmSessionBindClient(child, client);
+    for (size_t i = 0; ok && i < count; ++i) {
+        if (scenario == 132) ok = xllmSessionSetHooks(writer, NULL);
+        else if (scenario == 133) ok = xllmSessionSetHooks(writer, &record) && xllmSessionSetHooks(writer, NULL);
+        else if (scenario == 135) ok = xllmSessionSetHooks(writer, (i & 1) ? &inspect : &record);
+        else if (scenario == 142) ok = !xllmSessionSetHooks(writer, NULL);
+        else if (scenario == 141 || scenario == 143) {
+            xllm_session* child = xllmSessionFork(writer, &issue);
+            ok = child && xllmSessionEntryCount(child) == 1;
+            if (ok && scenario == 141) {
+                uint64_t turn = xllmSessionBeginTurn(child);
+                ok = turn && xllmSessionAddText(child, turn, XLLM_ROLE_USER, "next", 0);
+            }
             xllmSessionDestroy(child);
-        } else if (scenario == 162) {
-            ok = !xllmSessionSetTestCall(source, testRead, NULL);
         } else {
-            xllm_response* response = NULL;
-            xllm_result status;
-            if (scenario == 165) status = xllmSessionComplete(source, NULL, &response, &issue);
-            else if (scenario == 166) status = xllmSessionSend(source, "hello", NULL, &response, &issue);
-            else status = xllmSessionDispatchRequest(source, &request, NULL, &response, &issue);
-            if (scenario < 167) ok = status == XLLM_RESULT_TIMEOUT && issue.eCode == XLLM_ERROR_TIMEOUT;
-            else ok = status == XLLM_RESULT_OK && response &&
-                      (scenario == 168 ? response->iToolCallCount == 1 : response->tUsage.uTotalTokens == 5);
-            xllmResponseDestroy(response);
-            if (scenario == 166) ok = ok && xllmSessionClear(source, &issue);
+            uint64_t turn = xllmSessionBeginTurn(writer);
+            ok = turn && xllmSessionAddText(writer, turn, XLLM_ROLE_USER, "text", 0);
+            if (ok && scenario == 140) {
+                uint64_t boundary = xllmSessionLastSequence(writer);
+                turn = xllmSessionBeginTurn(writer);
+                ok = turn && xllmSessionAddText(writer, turn, XLLM_ROLE_USER, "later", 0) &&
+                     xllmSessionTruncateAfter(writer, boundary, &issue) && xllmSessionEntryCount(writer) == 1 &&
+                     xllmSessionLastSequence(writer) == boundary;
+            }
+            ok = ok && xllmSessionClear(writer, &issue);
         }
     }
     double elapsed = xrtTimer() - start;
     xllm_sessionSampleHeap(sample);
-    if (scenario == 162) ok = ok && xllmSessionAbortModelCall(source, &issue);
-    xllmSessionDestroy(source);
-    xllmSessionDestroy(target);
-    xllmMessageUnit(&assistant);
-    xllmRequestUnit(&request);
-    xllmClientDestroy(client);
+    if (scenario == 142) ok = ok && xllmSessionAbortModelCall(writer, &issue);
+    if (ok && (scenario == 133 || scenario == 135 || scenario == 142)) {
+        uint64_t turn = xllmSessionBeginTurn(writer);
+        ok = turn && xllmSessionAddText(writer, turn, XLLM_ROLE_USER, "probe", 0);
+    }
+    if (scenario == 135) ok = ok && seen.hits == count % 2 && seen.checked == 1 - count % 2;
+    else if (scenario == 137) ok = ok && seen.checked == count && !seen.hits;
+    else if (scenario == 142) ok = ok && seen.hits == 1;
+    else if (scenario >= 136) ok = ok && seen.hits == count;
+    else ok = ok && !seen.hits && !seen.checked;
+    if (scenario == 141 || scenario == 143) ok = ok && xllmSessionEntryCount(writer) == 1;
+    xllmSessionDestroy(writer);
     sample->Elapsed = elapsed;
     sample->Allocations -= before.Allocations;
     sample->Reallocations -= before.Reallocations;
-    return ok;
+    return ok && seen.valid;
 }

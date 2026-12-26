@@ -4,7 +4,7 @@ from "../examples/plan_summary.xl" import exportConversation
 
 func main(...) as int
     auto defaults = s.CompactionDefaults.get()
-    assert not defaults.hasSummarizer and not defaults.hasCommitObserver
+    assert not defaults.hasCommitObserver
     auto issue = m.ModelError.open()
     auto writer = exportConversation(issue)
     assert writer.setCompactionOps(plan=func(s.RoundSession source, uint64 previous, s.CompactionPlan result) as bool

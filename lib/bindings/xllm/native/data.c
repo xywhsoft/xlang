@@ -195,6 +195,13 @@ bool xl6XllmRequestHasLoans(const xllm_request* request)
     return ((const XL6XllmRequest*)request)->loans != NULL;
 }
 
+void xl6XllmRequestRefreshLoan(xllm_request* request, const uint64_t* generation)
+{
+    XL6XllmRequest* owner = (XL6XllmRequest*)request;
+    for (XL6XllmRequestLoan* item = owner->loans; item; item = item->next)
+        if (item->generation == generation) item->expectedGeneration = *generation;
+}
+
 bool xl6XllmRequestAttachLoan(xllm_request* request, XL6_ForeignView* writer, const uint64_t* generation,
                               const uint64_t* turn, const size_t* entries, XL6XllmRequestLoan** added)
 {
@@ -569,6 +576,54 @@ int xl6XllmClientOpenTrustedOn(const xllm_client_config* settings, xvalue* engin
     return openOnEngine(settings, engine, issue, text, profile, trust, output);
 }
 
+/* A native consumer can start its own thread for a nested model call.
+ * Never enter a language exchange, or touch its state, from that thread. */
+static bool exchangeOnCreator(void* data, const xllm_exchange_request* request,
+                              xllm_exchange_response* response, xllm_error* error)
+{
+    const XL6XllmClient* client = data;
+    if (xrtThreadCurrentId() != client->exchangeThread) {
+        if (error) {
+            xllmErrorInit(error);
+            error->eCode = XLLM_ERROR_HOOK;
+            memcpy(error->sMessage, "exchange requires creator thread", sizeof("exchange requires creator thread"));
+        }
+        return false;
+    }
+    return client->exchangeHandler(client->exchangeData, request, response, error);
+}
+
+int xl6XllmClientOpenExchange(const xllm_client_config* settings, xllm_error* issue,
+    const char* baseUrl, const char* model, xllm_exchange_fn handler, void* data,
+    const XL6XllmCallbackOwner* owner, XL6XllmClient** output)
+{
+    *output = NULL;
+    if (!handler || !data || !owner || !owner->reference.Data || !owner->Hold || !owner->Drop) {
+        xrtSetErrorKind(XERR_ARGUMENT);
+        return -1;
+    }
+    XL6XllmClient* client = xrtCalloc(1, sizeof(*client));
+    if (!client) { xrtSetErrorKind(XERR_MEMORY); return -1; }
+    client->exchangeThread = xrtThreadCurrentId();
+    client->exchangeHandler = handler;
+    client->exchangeData = data;
+    client->references = 1;
+    XL6XllmClientText text = {.sBaseUrl = baseUrl, .sModel = model};
+    xllm_client_config config = xl6XllmClientSettings(settings, &text, NULL);
+    config.OnExchange = exchangeOnCreator;
+    config.pExchangeData = client;
+    client->native = xllmClientCreate(&config, issue);
+    if (!client->native) { xrtFree(client); return 0; }
+    *output = client;
+    if (!owner->Hold(owner->reference.Data)) {
+        xl6XllmReleaseClient(*output);
+        *output = NULL;
+        return -1;
+    }
+    (*output)->exchange = *owner;
+    return 0;
+}
+
 bool xl6XllmRetainClient(XL6XllmClient* client)
 {
     if (client->references == SIZE_MAX) {
@@ -585,6 +640,12 @@ bool xl6XllmRetainClient(XL6XllmClient* client)
         unpinClientEngine(client->borrowed);
         return false;
     }
+    if (client->exchange.Hold && !client->exchange.Hold(client->exchange.reference.Data)) {
+        dropHooks(client->hooks, 1);
+        if (client->trust) xrtValueRelease(client->trust);
+        unpinClientEngine(client->borrowed);
+        return false;
+    }
     ++client->references;
     return true;
 }
@@ -595,6 +656,7 @@ bool xl6XllmTraceClient(const void* raw, XL6_ModuleOwnershipVisit visit, void* c
     if (!client) return true;
     if (client->borrowed && !visit(xrtNetEngineOwnership(client->borrowed), context)) return false;
     if (client->trust && !visit(xrtValueOwnership(client->trust), context)) return false;
+    if (client->exchange.Hold && !visit(client->exchange.reference, context)) return false;
     return !client->hooks || visit(client->hooks->owner.reference, context);
 }
 
@@ -788,10 +850,18 @@ int xl6XllmClientCopyProfile(const XL6XllmClient* client, xllm_model_profile* ou
     return 1;
 }
 
+static void dropEvents(const XL6XllmCallbackOwner* owner)
+{
+    xerror* previous = xrtTakeError();
+    (void)owner->Drop(owner->reference.Data);
+    if (previous) xrtSetErrorTake(previous);
+}
+
 void xl6XllmReleaseClient(XL6XllmClient* client)
 {
     if (!client) return;
     XL6XllmHooks* slot = client->hooks;
+    XL6XllmCallbackOwner exchange = client->exchange;
     xnetengine* borrowed = client->borrowed;
     xvalue* trust = client->trust;
     if (!--client->references) {
@@ -801,19 +871,13 @@ void xl6XllmReleaseClient(XL6XllmClient* client)
     if (trust) xrtValueRelease(trust);
     unpinClientEngine(borrowed);
     dropHooks(slot, 1);
+    if (exchange.Drop) dropEvents(&exchange);
 }
 
 static bool destroyClient(void* raw)
 {
     xl6XllmReleaseClient(raw);
     return true;
-}
-
-static void dropEvents(const XL6XllmCallbackOwner* owner)
-{
-    xerror* previous = xrtTakeError();
-    (void)owner->Drop(owner->reference.Data);
-    if (previous) xrtSetErrorTake(previous);
 }
 
 void xl6XllmReleaseCall(XL6XllmCall* call)

@@ -29,14 +29,13 @@ func main(...) as int
     assert options.maxValues == 262144 and options.maxRecords == 65536 and options.maxDepth == 64
     assert options.deadline == 0
     auto config = s.SessionConfig.open()
-    config.setSnapshotPathCopy("unused.json")
     config.setSummaryStyleCopy("coding")
     config.maxOutputTokens = c_uint(512)
     auto stop = CancellationSource()
     auto fresh = s.Session.restore(b"", b"", issue, stop.token, options, config)
     if fresh == null then throw RuntimeError issue.message end
     auto copy = s.SessionConfig.open()
-    assert fresh.copyConfig(copy) and copy.snapshotPath == null and (copy.summaryStyle ?? "") == "coding"
+    assert fresh.copyConfig(copy) and (copy.summaryStyle ?? "") == "coding"
     assert copy.maxOutputTokens == 512 and fresh.journalPath == null
     assert stop.cancel()
     assert fresh.addText(fresh.beginTurn(), m.XLLM_ROLE_USER, "still live")
@@ -78,8 +77,8 @@ func main(...) as int
     config.close()
     exact.close()
     assert restored.entryCount == 2 and restored.readFileAt(c_size(0)) == "one.txt"
-    assert not restored.hasDriver() and restored.journalPath == null
-    assert restored.copyConfig(copy) and copy.maxOutputTokens == 131072 and copy.snapshotPath == null
+    assert restored.branchId != null and restored.journalPath == null
+    assert restored.copyConfig(copy) and copy.maxOutputTokens == 131072
     assert (restored.entryContentAt(c_size(1)) ?? "") == "second"
     assert restored.addText(restored.currentTurn, m.XLLM_ROLE_USER, "third")
     restored.close()

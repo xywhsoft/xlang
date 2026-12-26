@@ -20,6 +20,8 @@ typedef struct XL6XllmWire {
 bool xl6XllmInstallHooks(xllm_client* client, const xllm_hooks* hooks);
 const char* xl6XllmHookModel(const xllm_client* client);
 unsigned int xl6XllmHookProvider(const xllm_client* client);
+bool xl6XllmExchangeReply(xllm_exchange_response* response, unsigned int status, xstrview body, xstrview id);
+bool xl6XllmExchangeReport(xllm_error* issue, unsigned int code, const char* message);
 bool xl6XllmWireCopy(xllm_wire* wire, xstrview text);
 bool xl6XllmToolIdCopy(xllm_tool_call* tool, xstrview text);
 bool xl6XllmToolNameCopy(xllm_tool_call* tool, xstrview text);

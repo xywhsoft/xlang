@@ -10,22 +10,19 @@ func main(...) as int
         auto builtin = m.BuiltinProfile.find("glm-5.2")
         if builtin == null then throw RuntimeError "profile missing" end
         auto config = m.ClientConfig.open()
-        auto first = config.openBuiltin(issue, builtin, "http://127.0.0.1:1/v1")
-        if first == null then throw RuntimeError issue.message end
         auto budget = s.SessionBudget.open()
-        auto bound = s.Session.openBound(first, issue)
+        auto bound = s.Session.openForProfile(builtin, issue)
         if bound == null then throw RuntimeError issue.message end
         assert bound.getBudget(budget) and budget.inputBudgetTokens == 904464
         auto limits = s.SessionConfig.open()
         assert limits.initFromProfile(builtin, issue)
         limits.maxInputTokens = uint64(200000)
-        auto writer = s.Session.openBound(first, issue, limits)
+        auto writer = s.Session.openForProfile(builtin, issue, limits)
         if writer == null then throw RuntimeError issue.message end
         assert writer.getBudget(budget)
         auto narrowed = budget.inputBudgetTokens
         assert narrowed < 904464
         limits.close()
-        first.close()
         bound.close()
         assert writer.enableJournal(journal, issue)
         auto turn = writer.beginTurn()
@@ -34,14 +31,16 @@ func main(...) as int
         writer.close()
         auto recovered = s.Session.recover(snapshot, journal, issue)
         if recovered == null then throw RuntimeError issue.message end
-        assert not recovered.hasDriver() and recovered.entryCount == 1 and recovered.readFileCount == 1
+        assert recovered.entryCount == 1 and recovered.readFileCount == 1
         auto next = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
         if next == null then throw RuntimeError issue.message end
-        assert recovered.bindClient(next) and recovered.getBudget(budget) and budget.inputBudgetTokens == narrowed
-        next.close()
+        assert recovered.getBudget(budget) and budget.inputBudgetTokens == narrowed
         auto request = m.Request.open()
+        assert recovered.buildRequest(request, issue) and request.messageCount == 1
+        assert (request.messageContentAt(c_size(0)) ?? "") == "persisted"
         request.setDeadline(uint64(0))
-        auto answer = recovered.dispatchRequest(request, issue)
+        auto answer = next.complete(request, issue)
+        next.close()
         assert answer.result == m.XLLM_RESULT_TIMEOUT and issue.code == m.XLLM_ERROR_TIMEOUT
         assert recovered.entryCount == 1 and (recovered.entryContentAt(c_size(0)) ?? "") == "persisted"
         answer.close()
@@ -53,6 +52,6 @@ func main(...) as int
     finally
         assert dir.delete(root)
     end
-    println("xllm-session bound profile, narrowed budget and explicit rebind after journal recovery passed")
+    println("xllm-session profile, narrowed budget and explicit client after journal recovery passed")
     return 0
 end

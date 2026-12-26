@@ -19,24 +19,40 @@ func main(...) as int
         throw RuntimeError issue.message
     end
     plan.close()
-    auto request = m.Request.open()
-    assert writer.setHooks(renderSummary=func(s.RoundSession source, s.SummaryView previous, s.RenderMessage work) as bool
-        assert previous.throughSequence == 2 and previous.generation == 1
-        assert (previous.text ?? "") == text and source.currentTurn == 2
-        return work.setContent("replacement")
-    end)
-    assert writer.buildRequest(request, issue)
-    assert request.messageCount == 3 and (request.messageContentAt(c_size(0)) ?? "") == "replacement"
-    assert (writer.summaryText ?? "") == text
-    request.close()
-    assert writer.setHooks(renderSummary=func(s.RoundSession source, s.SummaryView previous, s.RenderMessage work) as bool
-        return false
-    end)
-    auto noSummary = m.Request.open()
-    assert writer.buildRequestView(noSummary, issue) and noSummary.messageCount == 2
-    noSummary.close()
+    assert writer.summaryGeneration == 1 and writer.summaryThroughSequence == 2
+    assert writer.currentTurn == 2 and (writer.summaryText ?? "") == text
+    auto original = m.Request.open()
+    assert writer.buildRequestView(original, issue) and original.messageCount == 3
+    assert string.contains(original.messageContentAt(c_size(0)) ?? "", "## Goal")
+    // This fixture has two plain-text entries after the local summary.
+    auto replacement = m.Request.open()
+    auto omitted = m.Request.open()
+    assert replacement.addTextMessage(original.messageRoleAt(c_size(0)), "replacement")
+    for i in range(2)
+        auto j = c_size(i + 1)
+        auto message = original.messageContentAt(j)
+        if message == null then throw RuntimeError "missing text" end
+        assert original.messagePartCountAt(j) == 0 and original.messageToolCallCountAt(j) == 0
+        assert replacement.addTextMessage(original.messageRoleAt(j), message)
+        assert omitted.addTextMessage(original.messageRoleAt(j), message)
+    end
+    original.close()
+    auto unchanged = m.Request.open()
+    assert writer.buildRequest(unchanged, issue) and unchanged.messageCount == 3
+    assert (writer.summaryText ?? "") == text and writer.summaryGeneration == 1
     writer.close()
+    assert replacement.messageCount == 3 and (replacement.messageContentAt(c_size(0)) ?? "") == "replacement"
+    assert omitted.messageCount == 2 and omitted.messageRoleAt(c_size(0)) == m.XLLM_ROLE_USER
+    for i in range(2)
+        auto j = c_size(i + 1)
+        assert (omitted.messageContentAt(c_size(i)) ?? "") == (unchanged.messageContentAt(j) ?? "")
+        assert (replacement.messageContentAt(j) ?? "") == (unchanged.messageContentAt(j) ?? "")
+    end
+    assert string.contains(unchanged.messageContentAt(c_size(0)) ?? "", "## Goal")
+    replacement.close()
+    omitted.close()
+    unchanged.close()
     issue.close()
-    println("xllm-session summary replacement and omission passed")
+    println("xllm-session request-only summary replacement and omission preserve the ledger passed")
     return 0
 end

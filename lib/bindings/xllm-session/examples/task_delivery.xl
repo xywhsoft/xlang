@@ -1,0 +1,33 @@
+import "xllm" as model
+import "xllm-session" as session
+
+// 工具先提交异步任务，后续引用再登记结果。这里用固定编号模拟这两次操作。
+func main(...) as int
+    auto issue = model.ModelError.open()
+    auto writer = session.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    auto turn = writer.beginTurn()
+    assert writer.addText(turn, model.XLLM_ROLE_USER, "生成缩略图")
+    auto call = model.Message.open(model.XLLM_ROLE_ASSISTANT)
+    assert call.addToolCall("job", "thumbnail")
+    assert writer.addMessage(turn, call)
+    call.close()
+    assert writer.findPendingToolCall(turn, "job")
+
+    string id = "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+    auto info = session.ResultRef.open(deliveries=c_size(1))
+    assert info.addDelivery(id, uint64(42), true)
+    assert writer.addToolResult(turn, "job", "已排队", info)
+    info.clear()
+    assert info.addDelivery(id, uint64(42), false)
+    assert writer.addReference(turn, "缩略图已生成", info)
+    info.close()
+
+    auto child = c_size(0)
+    for entry in range(2, 4)
+        println(writer.resultDeliveryTaskAt(c_size(entry), child), writer.resultDeliveryIssuedAt(c_size(entry), child))
+    end
+    writer.close()
+    issue.close()
+    return 0
+end

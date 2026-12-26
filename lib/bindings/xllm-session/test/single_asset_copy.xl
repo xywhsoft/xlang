@@ -1,0 +1,50 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    auto turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "read")
+    string digest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    assert not writer.addReferenceAsset(turn, "a", "text", "", digest, uint64(1))
+    assert not writer.addReferenceAsset(turn, "a", "text", "a\x00b", digest, uint64(1))
+    assert not writer.addReferenceAsset(turn, "a", "text", "file", "bad", uint64(1))
+    assert not writer.addReferenceAsset(turn, "a", "text", "file", digest + "a", uint64(1))
+    string key = ""
+    for i in range(85)
+        key += "图"
+    end
+    assert not writer.addReferenceAsset(turn, "a", "text", key + "x", digest, uint64(1))
+    assert writer.entryCount == 1
+    assert writer.addReferenceAsset(turn, "a", "text", key, digest, uint64(4294967297))
+    assert writer.addReferenceAsset(turn, "b", "later", "第二个", digest, uint64(0))
+    auto copy = writer.fork(issue)
+    if copy == null then throw RuntimeError issue.message end
+    writer.close()
+    auto entry = c_size(1)
+    auto child = c_size(0)
+    assert copy.resultAssetCountAt(entry) == 1 and copy.resultDeliveryCountAt(entry) == 0
+    assert (copy.resultAssetKeyAt(entry, child) ?? "") == key
+    assert (copy.resultAssetHashAt(entry, child) ?? "") == digest
+    assert copy.resultAssetBytesAt(entry, child) == uint64(4294967297)
+    auto root = dir.temp(prefix="xllm-single-")
+    try
+        auto file = path.join(root, "history.json")
+        assert copy.save(file, issue)
+        copy.close()
+        auto restored = s.Session.load(file, issue)
+        if restored == null then throw RuntimeError issue.message end
+        assert (restored.resultAssetKeyAt(entry, child) ?? "") == key
+        assert restored.resultAssetBytesAt(entry, child) == uint64(4294967297)
+        assert (restored.resultAssetKeyAt(c_size(2), child) ?? "") == "第二个"
+        assert restored.resultAssetBytesAt(c_size(2), child) == 0
+        restored.close()
+    finally
+        assert dir.delete(root)
+    end
+    issue.close()
+    println("xllm-session single asset validation, independent copy and reload passed")
+    return 0
+end

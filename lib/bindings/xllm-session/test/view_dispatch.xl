@@ -1,6 +1,6 @@
 import "xllm" as m
 import "xllm-session" as s
-from "../examples/dispatch_local.xl" import replyOnce, openLocalSession
+from "../examples/dispatch_local.xl" import replyOnce, openLocalClient
 
 func main(...) as int
     auto issue = m.ModelError.open()
@@ -10,12 +10,15 @@ func main(...) as int
     auto worker = thread(func() as int
         return replyOnce(listener)
     end)
-    auto writer = openLocalSession(issue, listener)
+    auto client = openLocalClient(issue, listener)
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
     auto request = m.Request.open()
     assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "你好")
     assert writer.buildRequestView(request, issue)
-    auto answer = writer.dispatchRequest(request, issue)
+    auto answer = client.complete(request, issue)
     assert writer.entryCount == 1 and request.messageCount == 1
+    client.close()
     writer.close()
     request.close()
     if answer.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end

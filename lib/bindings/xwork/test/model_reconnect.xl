@@ -1,0 +1,144 @@
+import "xwork" as w
+import "xllm" as m
+import "xllm-session" as sessions
+
+class Trace
+    int sent = 0
+    int acquired = 0
+    int waits = 0
+    int resumed = 0
+    string first = ""
+    w.ModelRoute? last = null
+end
+
+// A new operation must never be substituted for the pending receipt.
+func exercise(int mode)
+    auto trace = Trace()
+    auto model = m.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    auto transport = m.ClientConfig.open()
+    transport.maxAttempts = c_uint(1)
+    auto client = transport.openExchange(model, "http://127.0.0.1:1/v1", "local",
+        func(m.ExchangeRequest input, m.ExchangeResponse output, m.ExchangeError failure) as bool
+            trace.sent += 1
+            if trace.sent == 1 then
+                trace.first = input.body
+                if mode == 5 then return output.reply(c_uint(403), "{}") end
+                return output.reply(c_uint(503), "{\"error\":{\"message\":\"recover\"}}")
+            end
+            assert mode == 0 and input.body == trace.first
+            return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"one\"},\"finish_reason\":\"stop\"}]}")
+        end)
+    transport.close()
+    if client == null then throw RuntimeError model.message end
+    auto watch = func(w.AgentEvent event) as bool
+        if event.kind == w.XWORK_EVENT_RECOVERY_WAIT then
+            assert event.httpStatus == 503
+            if event.diagnosticRetryAfterMs == 0 then
+                trace.resumed += 1
+                assert trace.waits == trace.resumed
+            else
+                assert event.diagnosticRetryAfterMs >= 1000
+                trace.waits += 1
+                if mode == 4 then return false end
+            end
+        end
+        return true
+    end
+    auto selectRoute = func(w.ModelAttempt attempt, w.ModelRoute route) as bool
+        trace.last = route
+        trace.acquired += 1
+        bool reconnect = attempt.kind == w.XWORK_MODEL_RECONNECT
+        assert attempt.purpose == w.XWORK_MODEL_AGENT
+        if trace.acquired == 1 then
+            assert attempt.kind == w.XWORK_MODEL_INITIAL
+            assert not route.enableReconnect("", "reader")
+            assert not route.enableReconnect("id", "")
+            assert not route.enableReconnect("bad\r\nfield", "reader")
+            assert not route.enableReconnect("bad field", "reader")
+            assert not route.enableReconnect("id", "bad\nowner")
+        else
+            assert reconnect and trace.acquired == 2
+        end
+        if mode == 3 then return true end
+        string key = "0123456789abcdef"
+        string identity = "0123456789abcdef"
+        key = key + key + key + key + key + key
+        identity = identity + identity + identity + identity
+        assert not route.enableReconnect(key + "x", identity)
+        assert not route.enableReconnect(key, identity + "x")
+        if reconnect and mode == 1 then key = "other" end
+        if reconnect and mode == 2 then identity = "other" end
+        if reconnect and mode == 6 then return true end
+        assert route.enableReconnect(key, identity)
+        assert not route.enableReconnect("replaced", "different")
+        if mode == 7 then return false end
+        if mode == 8 then throw RuntimeError "stop after binding" end
+        return true
+    end
+    auto opts = w.AgentCallbacks.open(observe=watch, model=selectRoute)
+    auto issue = w.WorkError.open()
+    auto config = w.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.modelRetries = c_uint(0)
+    auto agent = w.Agent.openWithCallbacks(config, session, issue, opts, ".", modelClient=client)
+    opts.close()
+    client.close()
+    config.close()
+    if agent == null then throw RuntimeError issue.message end
+    auto result = w.RunResult.open()
+    try
+        c_int status = w.XWORK_RESULT_ERROR
+        bool raised = false
+        try
+            status = agent.run("prompt", result, issue)
+        catch RuntimeError
+            raised = true
+        end
+        assert trace.resumed == trace.acquired - 1
+        assert raised == (mode == 8)
+        assert result.modelRetries == 0 and int(result.modelCalls) == trace.sent
+        if mode == 0 then
+            assert status == w.XWORK_RESULT_OK and (result.finalText ?? "") == "one"
+            assert trace.sent == 2 and trace.acquired == 2 and trace.waits == 1
+        elseif mode == 1 or mode == 2 or mode == 6 then
+            assert status == w.XWORK_RESULT_ERROR and trace.waits == 1
+            assert trace.acquired == 2 and trace.sent == 1
+            issue.copyModelError(model)
+            assert model.code == m.XLLM_ERROR_INVALID_ARGUMENT and model.message == "reconnect identity changed"
+        elseif mode == 4 then
+            assert status == w.XWORK_RESULT_CANCELLED and trace.waits == 1
+            assert trace.acquired == 1 and trace.sent == 1
+        elseif mode == 7 or mode == 8 then
+            assert status == w.XWORK_RESULT_ERROR and trace.waits == 0
+            assert trace.acquired == 1 and trace.sent == 0
+        else
+            assert status == w.XWORK_RESULT_ERROR and trace.waits == 0
+            assert trace.acquired == 1 and trace.sent == 1
+        end
+        auto last = trace.last
+        if last == null then throw RuntimeError "missing route" end
+        bool expired = false
+        try
+            last.enableReconnect("late", "reader")
+        catch Error
+            expired = true
+        end
+        assert expired
+    finally
+        result.close()
+        issue.close()
+        agent.close()
+        session.close()
+        model.close()
+    end
+end
+
+func main(...) as int
+    for mode in range(9)
+        exercise(mode)
+    end
+    println("xwork keyed reconnect, ownership, cancellation and refusal passed")
+    return 0
+end

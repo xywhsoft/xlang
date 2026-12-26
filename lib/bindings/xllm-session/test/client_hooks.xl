@@ -19,43 +19,46 @@ func main(...) as int
     request.stream = false
     assert request.addTextMessage(m.XLLM_ROLE_USER, "hi")
     assert client.setHooks(onResponseBody=reply)
-    auto writer = s.Session.openBound(client, issue)
+    auto writer = s.Session.open(issue)
     if writer == null then throw RuntimeError issue.message end
     assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "original")
     auto snap = writer.snapshot(issue)
     if snap == null then throw RuntimeError issue.message end
     auto child = writer.fork(issue)
     if child == null then throw RuntimeError issue.message end
-    auto follower = s.Session.open(issue)
-    if follower == null then throw RuntimeError issue.message end
-    assert follower.forwardDriver(child)
     assert request.setHooks(onRequest=deny)
-    auto blocked = follower.dispatchRequest(request, issue)
+    auto blocked = client.complete(request, issue)
     assert blocked.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_HOOK
     blocked.close()
     assert snap.buildRequest(request, issue)
     snap.close()
     assert (request.messageContentAt(c_size(0)) ?? "") == "original"
+    request.stream = false
     assert client.setHooks(onRequest=func(m.HookClient source, m.HookRequest copy) as bool
-        assert not follower.bindClient(client)
+        assert child.entryCount == 1 and writer.entryCount == 1
         return client.setHooks(onRequest=deny)
     end, onResponseBody=reply)
-    auto result = follower.dispatchRequest(request, issue)
+    auto result = client.complete(request, issue)
     if result.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
     result.close()
     writer.close()
-    client.close()
-    auto second = child.complete(issue)
+    // A live session renders into a fresh request. Do not overwrite the
+    // snapshot request or let its hook state affect the next dispatch.
+    auto fromChild = m.Request.open()
+    assert child.buildRequest(fromChild, issue)
+    fromChild.stream = false
+    auto second = client.complete(fromChild, issue)
     assert second.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_HOOK
     second.close()
+    fromChild.close()
     child.close()
     assert request.setHooks(onResponseBody=reply)
-    auto third = follower.dispatchRequest(request, issue)
+    auto third = client.complete(request, issue)
     if third.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
     third.close()
-    follower.close()
+    client.close()
     request.close()
     issue.close()
-    println("xllm-session client hooks across snapshot, fork and forwarding passed")
+    println("xllm-session request and client hook precedence across snapshot and fork passed")
     return 0
 end

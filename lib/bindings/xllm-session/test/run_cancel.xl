@@ -1,8 +1,8 @@
 import concurrent
 import "xllm" as m
 import "xllm-session" as s
-from "../examples/dispatch_local.xl" import openLocalSession
-from "../examples/tool_rounds.xl" import listTools, execute
+from "../examples/dispatch_local.xl" import openLocalClient
+from "../examples/tool_rounds.xl" import roundRequest
 
 func main(...) as int
     auto engine = NetEngine(NetEngineOptions().withWorkers(1))
@@ -23,26 +23,35 @@ func main(...) as int
         return 0
     end)
     auto issue = m.ModelError.open()
-    auto writer = openLocalSession(issue, listener)
-    auto summary = writer.runWithTools(issue, stop.token, "cancel", listTools, execute)
+    auto client = openLocalClient(issue, listener)
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "cancel")
+    auto request = roundRequest(writer, client, issue)
+    request.setCancel(stop.token)
+    auto result = client.complete(request, issue)
     assert finished.post()
-    assert summary.rounds == 0 and summary.toolCalls == 0 and summary.finalText == null
-    assert writer.entryCount == 1 and writer.state == s.XLLM_SESSION_STATE_USER_APPENDED
-    if summary.result() == m.XLLM_RESULT_CANCELLED then
+    request.close()
+    client.close()
+    assert result.response == null and writer.entryCount == 1
+    assert writer.pendingToolCallCount == 0 and writer.state == s.XLLM_SESSION_STATE_MODEL_IN_FLIGHT
+    if result.result == m.XLLM_RESULT_CANCELLED then
         assert issue.code == m.XLLM_ERROR_CANCELLED
-        auto detail = summary.transportMessage()
+        auto detail = result.transportMessage()
         if detail != null then
-            assert detail == "TCP stream wait did not complete" and (summary.transportDomain() ?? "") == "xrt.net"
-            assert summary.transportKind() != 0 and summary.transportCode() != 0
+            assert detail == "TCP stream wait did not complete" and (result.transportDomain() ?? "") == "xrt.net"
+            assert result.transportKind() != 0 and result.transportCode() != 0
         else
-            assert summary.transportKind() == 0 and summary.transportDomain() == null and summary.transportCode() == 0
+            assert result.transportKind() == 0 and result.transportDomain() == null and result.transportCode() == 0
         end
     else
-        assert summary.result() == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_NETWORK
+        assert result.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_NETWORK
         assert issue.diagnosticTransportPhase == "receive" and issue.diagnosticTransportError == "receive"
-        assert summary.transportMessage() == null
+        assert result.transportMessage() == null
     end
-    summary.close()
+    result.close()
+    assert writer.abortModelCall(issue) and writer.state == s.XLLM_SESSION_STATE_USER_APPENDED
+    assert writer.entryCount == 1 and writer.currentTurn == 1
     writer.close()
     issue.close()
     assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0

@@ -1,15 +1,6 @@
 import "xllm" as m
 import "xllm-session" as s
 from "../examples/plan_summary.xl" import exportConversation
-from "../examples/tool_policy.xl" import rejectCall
-
-func noTools(s.ToolList tools) as bool
-    return true
-end
-
-class Display
-    string value = ""
-end
 
 func main(...) as int
     auto issue = m.ModelError.open()
@@ -53,36 +44,42 @@ func main(...) as int
     auto client = config.openClient(issue, url, "local", reasoningEffort=null)
     if client == null then throw RuntimeError issue.message end
     config.close()
-    auto change = Display()
-    assert writer.setHooks(renderSummary=func(s.RoundSession source, s.SummaryView previous, s.RenderMessage work) as bool
-        return work.setContent(change.value)
-    end)
+    // Replace the pinned preface without changing the committed summary.
     for i in range(3)
-        change.value = "short" + string(i)
+        auto marker = "short" + string(i)
+        assert writer.setSystemPrompt(marker, issue)
         auto request = m.Request.open()
         assert writer.buildRequestView(request, issue)
-        assert (request.messageContentAt(c_size(0)) ?? "") == change.value
+        assert (request.messageContentAt(c_size(0)) ?? "") == marker
         auto body = m.Llm.buildRequestJson(client, request, issue)
         if body == null then throw RuntimeError issue.message end
-        assert string.contains(string(body), change.value)
-        if i > 0 then assert not string.contains(string(body), "short0") end
+        assert string.contains(string(body), marker)
+        if i > 0 then assert not string.contains(string(body), "short" + string(i - 1)) end
         request.close()
     end
-    assert writer.bindClient(client)
-    client.close()
     for i in range(2)
-        change.value = "short" + string(i + 3)
-        auto outcome = writer.runWithTools(issue, "continue", noTools, rejectCall)
-        if outcome.result() != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
-        assert (outcome.finalText ?? "") == "welcome"
-        outcome.close()
+        assert writer.setSystemPrompt("short" + string(i + 3), issue)
+        auto turn = writer.beginTurn()
+        assert writer.addText(turn, m.XLLM_ROLE_USER, "continue")
+        assert writer.beginModelCall(issue)
+        auto request = m.Request.open()
+        assert writer.buildRequestView(request, issue)
+        assert writer.bindRequest(request, client.requestConditions(request, issue), issue)
+        auto result = client.complete(request, issue)
+        request.close()
+        auto reply = result.response
+        if reply == null then throw RuntimeError issue.message end
+        assert (reply.content ?? "") == "welcome" and writer.addAssistantResponse(turn, reply)
+        result.close()
     end
+    assert writer.summaryGeneration == 1 and (writer.summaryText ?? "") == text
+    client.close()
     assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
     listener.close()
     engine.close()
     assert engine.wait(5000)
     writer.close()
     issue.close()
-    println("xllm-session changed summary hook serializes fresh text passed")
+    println("xllm-session latest pinned preface reaches the wire without replacing the summary passed")
     return 0
 end

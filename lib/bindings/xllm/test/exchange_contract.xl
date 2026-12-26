@@ -1,0 +1,109 @@
+import "xllm" as m
+
+class Seen
+    int calls = 0
+    m.ExchangeRequest? request = null
+    m.ExchangeResponse? response = null
+    m.ExchangeError? issue = null
+end
+
+func expired(Seen seen)
+    auto input = seen.request
+    auto output = seen.response
+    auto issue = seen.issue
+    if input == null or output == null or issue == null then throw RuntimeError "missing exchange" end
+    int stopped = 0
+    try
+        input.cancelled()
+    catch Error
+        stopped += 1
+    end
+    try
+        output.reply(c_uint(200), "stale")
+    catch Error
+        stopped += 1
+    end
+    try
+        issue.report(m.XLLM_ERROR_NETWORK, "stale")
+    catch Error
+        stopped += 1
+    end
+    assert stopped == 3
+end
+
+func makeClient(Seen seen, m.ModelError issue, int mode) as m.Client
+    auto config = m.ClientConfig.open()
+    config.maxAttempts = c_uint(1)
+    auto handler = func(m.ExchangeRequest input, m.ExchangeResponse output, m.ExchangeError error) as bool
+        seen.calls += 1
+        seen.request = input
+        seen.response = output
+        seen.issue = error
+        assert not input.cancelled() and input.bodyBytes > 0 and input.deadline != 0
+        assert input.attempt == 1 and string.contains(input.body, "hello")
+        if mode == 1
+            assert not error.report(m.XLLM_ERROR_NONE, "invalid")
+            assert error.report(m.XLLM_ERROR_NETWORK, "local failure")
+            return false
+        end
+        if mode == 2
+            return output.reply(c_uint(413), "{\"error\":{\"message\":\"too long\"}}")
+        end
+        assert not output.reply(c_uint(99), "bad")
+        assert not output.reply(c_uint(600), "bad")
+        assert not output.reply(c_uint(200), "bad\x00body")
+        assert not output.reply(c_uint(200), "bad", "bad\x00id")
+        assert not output.reply(c_uint(200), "bad", string.repeat("a", 160))
+        assert output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"content\":\"早安\"},\"finish_reason\":\"stop\"}]}", "local-1")
+        assert not output.reply(c_uint(200), "duplicate")
+        return true
+    end
+    auto client = config.openExchange(issue, "http://127.0.0.1:1/v1", "local", handler)
+    config.close()
+    if client == null then throw RuntimeError issue.message end
+    return client
+end
+
+func check(int mode)
+    auto seen = Seen()
+    auto issue = m.ModelError.open()
+    auto client = makeClient(seen, issue, mode)
+    auto request = m.Request.open()
+    request.stream = false
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "hello")
+    if mode == 0
+        auto call = client.start(request, issue)
+        if call == null then throw RuntimeError issue.message end
+        request.close()
+        client.close()
+        auto result = call.wait(issue)
+        call.close()
+        auto reply = result.response
+        if reply == null then throw RuntimeError issue.message end
+        assert (reply.content ?? "") == "早安" and (reply.requestId ?? "") == "local-1"
+        assert reply.usage.uReported == 0 and reply.estimateOutputTokens() > 0
+        result.close()
+    else
+        auto result = client.complete(request, issue)
+        assert result.result != m.XLLM_RESULT_OK
+        if mode == 1
+            assert issue.code == m.XLLM_ERROR_NETWORK and issue.message == "local failure"
+        else
+            assert issue.httpStatus == 413 and issue.isContextLimit()
+        end
+        result.close()
+        request.close()
+        client.close()
+    end
+    assert seen.calls == 1
+    expired(seen)
+    issue.close()
+end
+
+func main(...) as int
+    check(0)
+    check(1)
+    check(2)
+    println("xllm exchange, response ownership and expired views passed")
+    return 0
+end

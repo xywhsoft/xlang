@@ -29,9 +29,29 @@ class WorkMapping(unittest.TestCase):
 
     def test_baseline(self):
         mapping, constants, fields = language_mapping(self.data, self.source)
-        self.assertEqual(len(mapping), 199)
-        self.assertEqual((len(constants), len(fields)), (150, 10))
-        self.assertEqual(constants["XWORK_VERSION_TEXT"], "3.12.0")
+        self.assertEqual(len(mapping), 217)
+        self.assertEqual((len(constants), len(fields)), (172, 10))
+        self.assertEqual(constants["XWORK_VERSION_TEXT"], "4.0.0")
+        self.assertEqual(set(mapping), set(self.data["functions"]))
+
+    def test_skill_and_selection_projections(self):
+        mapping, _, _ = language_mapping(self.data, self.source)
+        for name, method in (("Search", "searchInto"), ("Expand", "expandTemplate")):
+            lines = mapping["xworkSkill" + name]["language"]
+            self.assertEqual(len(lines), 2)
+            self.assertEqual(sum(f" {method}(" in line for line in lines), 1)
+        info = mapping["xworkSkillInfo"]["language"]
+        self.assertEqual(len(info), 25)
+        for name in ("tool", "argument", "asset", "permission", "mcp", "template", "script"):
+            self.assertTrue(any(f" {name}At(c_size index)" in line for line in info))
+        restore = mapping["xworkAgentRestoreMcpTool"]["language"]
+        self.assertEqual(len(restore), 2)
+        self.assertEqual(sum("CancellationToken token" in line for line in restore), 1)
+        for marker in ('@c_array_span_field(0,"Text","Bytes",3,"const char*","size_t")',
+                       '@c_pack_field(0,"read",1,"owned_callback")',
+                       'class SkillRequest @header("xlang_xwork_skill_catalog.h") @lifetime("callback")'):
+            with self.subTest(marker=marker), self.assertRaises(ValueError):
+                language_mapping(self.data, self.source.replace(marker, ""))
 
     def test_snapshot_value_mappings(self):
         mapping, _, _ = language_mapping(self.data, self.source)
@@ -59,6 +79,7 @@ class WorkMapping(unittest.TestCase):
     def test_limited_profiles(self):
         mapping, _, _ = language_mapping(self.data, self.source)
         self.assertEqual({k for k, v in mapping.items() if "scope" in v}, {
+            "xworkSkillSearch", "xworkSkillInvoke", "xworkSkillRead",
             "xworkRuntimeSetMcpAuthorizationProvider", "xworkAgentSetProcessOwner",
             "xworkRuntimeRegisterTool", "xworkRuntimeReplaceToolsBySource",
             "xworkAgentRegisterTool", "xworkAgentReplaceToolsBySource",
@@ -90,12 +111,15 @@ class WorkMapping(unittest.TestCase):
 
     def test_agent_extension_borrowing(self):
         _, constants, _ = language_mapping(self.data, self.source)
-        self.assertIn("XWORK_AGENT_EXTENSION_MODEL_DISPATCH", constants)
+        self.assertNotIn("XWORK_AGENT_EXTENSION_MODEL_DISPATCH", constants)
+        self.assertIn("XWORK_AGENT_EXTENSION_RUN_PREPARE", constants)
+        self.assertIn("XWORK_AGENT_EXTENSION_RUN_FINISHED", constants)
         self.assertIn("XWORK_AGENT_EXTENSION_RECOVERY", constants)
         for marker in ('@c_pack_field(0,"model",4,"owned_callback")',
                        '@c_pack_field(0,"extension",5,"owned_callback")',
-                       '@c_result("scope_view",0) get request()',
-                       '@c_result("scope_view",0) get response()',
+                       'class ModelAttempt @header("xlang_xwork_agent.h") @lifetime("callback")',
+                       'class ModelRoute @header("xlang_xwork_agent.h") @lifetime("callback")',
+                       'class AgentContext @header("xlang_xwork_agent.h") @lifetime("callback")',
                        '@c_result("scope_view",0) get tool()'):
             with self.subTest(marker=marker), self.assertRaises(ValueError):
                 language_mapping(self.data, self.source.replace(marker, ""))
@@ -130,12 +154,27 @@ class WorkMapping(unittest.TestCase):
 
     def test_wrong_native_signature(self):
         for decl in (item for group in SIGNATURES.values() for item in group):
-            symbol = decl.split("(", 1)[0].split()[-1]
+            symbol = decl.split("(", 1)[0].split()[-1].lstrip("*")
             data = copy.deepcopy(self.data)
             entry, = data["functions"][symbol]
             entry["declaration"] = entry["declaration"].replace("(", "(unsigned flag, ")
             with self.assertRaises(ValueError):
                 language_mapping(data, self.source)
+
+    def test_callback_types_and_inventory(self):
+        self.assertEqual(len(self.data["callbacks"]), 20)
+        for name in self.data["callbacks"]:
+            with self.subTest(callback=name):
+                data = copy.deepcopy(self.data)
+                proc = data["callbacks"][name][0]
+                proc["declaration"] = proc["declaration"].replace(");", ", size_t extra);")
+                with self.assertRaisesRegex(ValueError, name):
+                    language_mapping(data, self.source)
+        for group in ("callbacks", "records"):
+            broken = copy.deepcopy(self.data)
+            broken[group]["unreviewed"] = [{"kind": "struct", "fieldDeclarations": []}]
+            with self.subTest(group=group), self.assertRaises(ValueError):
+                language_mapping(broken, self.source)
 
     def test_wrong_layout(self):
         for record in RECORDS:

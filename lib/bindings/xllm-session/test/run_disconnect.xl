@@ -1,7 +1,7 @@
 import "xllm" as m
 import "xllm-session" as s
-from "../examples/dispatch_local.xl" import openLocalSession
-from "../examples/tool_rounds.xl" import listTools, execute
+from "../examples/dispatch_local.xl" import openLocalClient
+from "../examples/tool_rounds.xl" import roundRequest
 
 func main(...) as int
     auto engine = NetEngine(NetEngineOptions().withWorkers(1))
@@ -18,14 +18,22 @@ func main(...) as int
         return 0
     end)
     auto issue = m.ModelError.open()
-    auto writer = openLocalSession(issue, listener)
-    auto summary = writer.runWithTools(issue, "closed", listTools, execute)
-    assert summary.rounds == 0 and summary.toolCalls == 0 and summary.finalText == null
-    assert writer.entryCount == 1 and writer.state == s.XLLM_SESSION_STATE_USER_APPENDED
-    assert summary.result() == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_NETWORK
-    assert issue.message == "model request failed" and summary.transportMessage() == null
+    auto client = openLocalClient(issue, listener)
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "closed")
+    auto request = roundRequest(writer, client, issue)
+    auto result = client.complete(request, issue)
+    request.close()
+    client.close()
+    assert result.response == null and writer.entryCount == 1
+    assert writer.pendingToolCallCount == 0 and writer.state == s.XLLM_SESSION_STATE_MODEL_IN_FLIGHT
+    assert result.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_NETWORK
+    assert issue.message == "model request failed" and result.transportMessage() == null
     assert issue.diagnosticTransportPhase == "headers" and issue.diagnosticTransportError == "unexpected_eof"
-    summary.close()
+    result.close()
+    assert writer.abortModelCall(issue) and writer.state == s.XLLM_SESSION_STATE_USER_APPENDED
+    assert writer.entryCount == 1 and writer.currentTurn == 1
     writer.close()
     issue.close()
     assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0

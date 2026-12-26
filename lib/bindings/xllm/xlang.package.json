@@ -1,8 +1,8 @@
 {
   "format": "xlang-package-1",
   "name": "xllm",
-  "version": "3.2.0",
-  "abiVersion": "2",
+  "version": "4.0.0",
+  "abiVersion": "3",
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source",

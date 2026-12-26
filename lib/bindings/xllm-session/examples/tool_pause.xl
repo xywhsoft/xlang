@@ -1,12 +1,8 @@
 import "xllm" as m
 import "xllm-session" as s
-from "./dispatch_local.xl" import openLocalSession
-from "./tool_rounds.xl" import serveRounds, listTools, execute
+from "./dispatch_local.xl" import openLocalClient
 
-func pause(s.RoundSession writer, c_uint round, s.RoundResponse answer, c_size pending) as bool
-    println(round, answer.toolNameAt(c_size(0)) ?? "", pending)
-    return false
-end
+from "./tool_rounds.xl" import serveRounds, execute, nextRound
 
 func main(...) as int
     auto issue = m.ModelError.open()
@@ -16,17 +12,21 @@ func main(...) as int
     auto worker = thread(func() as int
         return serveRounds(listener)
     end)
-    auto writer = openLocalSession(issue, listener)
-    // 暂停发生在记录模型回答之后、执行工具之前。
-    auto first = writer.runWithTools(issue, "第几轮？", listTools, execute, pause, "override")
-    assert first.result() == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
-    println(first.stoppedByPolicy, first.toolCalls, writer.pendingToolCallCount)
-    first.close()
-    // 用 null 恢复，保留原来的问题并补做待执行的工具。
-    auto next = writer.runWithTools(issue, null, listTools, execute, model="override")
-    assert next.result() == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
-    println(next.toolCalls, next.finalText ?? "", writer.entryCount)
-    next.close()
+    auto client = openLocalClient(issue, listener)
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "第几轮？")
+    nextRound(writer, client, issue)
+    // 展示待处理的工具。用户确认前不运行它，也不再发起模型调用。
+    println(1, writer.pendingToolNameAt(c_size(0)) ?? "", writer.pendingToolCallCount)
+    auto paused = writer.state == s.XLLM_SESSION_STATE_TOOLS_PENDING
+    int completed = 0
+    println(paused, completed, writer.pendingToolCallCount)
+    assert paused and execute(writer, 1)
+    completed += 1
+    nextRound(writer, client, issue)
+    println(completed, writer.entryContentAt(c_size(3)) ?? "", writer.entryCount)
+    client.close()
     writer.close()
     issue.close()
     assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0

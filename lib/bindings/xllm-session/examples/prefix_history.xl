@@ -1,0 +1,23 @@
+import "xllm" as m
+import "xllm-session" as s
+from "./compact_decision.xl" import crowdedConversation
+
+// 只把需要压缩的历史记录交给模型，最后一轮留在会话里。
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = crowdedConversation(issue)
+    auto plan = writer.preparePrefixCompaction(true, uint64(2048), issue)
+    if plan == null then throw RuntimeError issue.message end
+    auto request = m.Request.open()
+    assert plan.usesPrefix
+    assert plan.buildRequest("请简述前面的问答。", request, issue)
+    println(plan.throughSequence, request.messageCount)
+    assert plan.abort(issue)
+    plan.close()
+    writer.close()
+    // 请求包含独立副本，关闭原会话后仍可读取。
+    println(request.messageContentAt(c_size(0)) ?? "", request.messageContentAt(c_size(1)) ?? "")
+    request.close()
+    issue.close()
+    return 0
+end

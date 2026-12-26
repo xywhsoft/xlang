@@ -14,7 +14,7 @@ export func replyOnce(TcpListener listener) as int
     return 0
 end
 
-export func openLocalSession(m.ModelError issue, TcpListener listener) as s.Session
+export func openLocalClient(m.ModelError issue, TcpListener listener) as m.Client
     string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
     auto config = m.ClientConfig.open()
     config.timeoutMs = c_uint(4500)
@@ -22,10 +22,7 @@ export func openLocalSession(m.ModelError issue, TcpListener listener) as s.Sess
     auto client = config.openClient(issue, url, "local", reasoningEffort=null)
     config.close()
     if client == null then throw RuntimeError issue.message end
-    auto writer = s.Session.openBound(client, issue)
-    client.close()
-    if writer == null then throw RuntimeError issue.message end
-    return writer
+    return client
 end
 
 func main(...) as int
@@ -36,17 +33,20 @@ func main(...) as int
     auto worker = thread(func() as int
         return replyOnce(listener)
     end)
-    auto writer = openLocalSession(issue, listener)
+    auto client = openLocalClient(issue, listener)
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
     // 请求由调用者构造，调度不会向历史追加消息。
     auto request = m.Request.open()
     assert request.addTextMessage(m.XLLM_ROLE_USER, "你好")
-    auto answer = writer.dispatchRequest(request, issue)
+    auto answer = client.complete(request, issue)
     request.close()
     if answer.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
     auto reply = answer.response
     if reply == null then throw RuntimeError "缺少应答" end
     println(reply.content ?? "", writer.entryCount)
     answer.close()
+    client.close()
     writer.close()
     issue.close()
     assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0

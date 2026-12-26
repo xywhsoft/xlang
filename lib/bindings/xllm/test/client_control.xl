@@ -1,7 +1,7 @@
 import "xllm" as m
 
 extern "xl6XllmConfigDefaults" @header("client_peer.h") @no_raise @c_const(0) func defaults(m.ClientConfig config) as bool
-extern "xl6XllmReferenceBody" @header("client_peer.h") @no_raise @c_const(1) @c_cstr(2) func equal(c_uint provider, m.Request request, string body) as bool
+extern "xl6XllmReferenceBody" @header("client_peer.h") @no_raise @c_const(1) @c_cstr(2) func equal(c_uint provider, m.Request request, string body, c_uint maxOutputTokens) as bool
 
 func compare(c_uint provider)
     auto config = m.ClientConfig.open()
@@ -19,12 +19,31 @@ func compare(c_uint provider)
     auto body = m.Llm.buildRequestJson(client, request, issue)
     if body == null then throw RuntimeError issue.message end
     client.close()
-    assert equal(provider, request, body)
+    assert equal(provider, request, body, c_uint(2048))
     request.close()
     issue.close()
 end
 
+func compareDefault()
+    auto config = m.ClientConfig.open()
+    auto issue = m.ModelError.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local")
+    if client == null then throw RuntimeError issue.message end
+    auto request = m.Request.open()
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "hello")
+    auto body = m.Llm.buildRequestJson(client, request, issue)
+    if body == null then throw RuntimeError issue.message end
+    assert body.length == 151
+    assert string(body) == "{\"model\":\"local\",\"messages\":[{\"role\":\"user\",\"content\":\"hello\"}],\"store\":false,\"max_tokens\":65536,\"stream\":true,\"stream_options\":{\"include_usage\":true}}"
+    assert equal(config.provider, request, body, c_uint(0))
+    request.close()
+    client.close()
+    issue.close()
+    config.close()
+end
+
 func main(...) as int
+    compareDefault()
     compare(m.XLLM_PROVIDER_OPENAI_COMPAT)
     compare(m.XLLM_PROVIDER_GLM)
     compare(m.XLLM_PROVIDER_OPENAI_RESPONSES)

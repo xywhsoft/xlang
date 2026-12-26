@@ -2,98 +2,80 @@ import "xwork" as work
 import "xllm" as llm
 import "xllm-session" as sessions
 
-class LocalModel
-    int mode
-    int calls = 0
-    int fallback = 0
-    sessions.TestRequest? last = null
-    sessions.TestReply? reply = null
-    sessions.TestStream? stream = null
-    sessions.TestError? problem = null
+// 配置只对当前请求有效。拒绝路由时不能偷偷进入传输层。
+class Policy
+    int routed = 0
+    int sent = 0
+    work.ModelAttempt? attempt = null
+    work.ModelRoute? route = null
 
-    create(int mode)
-        self.mode = mode
-    end
-
-    func answer(sessions.TestRequest request, sessions.TestStream? stream,
-                sessions.TestReply reply, sessions.TestError? failure) as c_int
-        self.calls += 1
-        self.last = request
-        self.reply = reply
-        self.stream = stream
-        self.problem = failure
-        assert not request.cancelled() and request.messageCount == 1
-        assert (request.messageContentAt(c_size(0)) ?? "") == "prompt"
-        if stream == null or failure == null then throw RuntimeError "missing controls" end
-        assert stream.hasEvent and not reply.ready
-        if self.mode == 1 then return llm.XLLM_RESULT_OK end
-        auto usage = llm.Usage()
-        usage.uTotalTokens = uint64(5)
-        assert reply.setTextCopy("agent", usage) and reply.ready
-        if self.mode == 2 then
-            failure.code = llm.XLLM_ERROR_HOOK
-            failure.httpStatus = 409
-            assert failure.setMessageCopy("rejected")
-            return llm.XLLM_RESULT_ERROR
-        end
-        if self.mode == 3 then return llm.XLLM_RESULT_TIMEOUT end
-        if self.mode == 4 then return llm.XLLM_RESULT_CANCELLED end
-        if self.mode == 5 then return c_int(99) end
-        if self.mode == 6 then throw RuntimeError "model stopped" end
-        return llm.XLLM_RESULT_OK
+    func prepare(work.ModelAttempt attempt, work.ModelRoute route, int mode) as bool
+        self.routed += 1
+        self.attempt = attempt
+        self.route = route
+        assert attempt.purpose == work.XWORK_MODEL_AGENT and attempt.kind == work.XWORK_MODEL_INITIAL
+        assert not attempt.cancelled and attempt.agentId != 0 and attempt.estimatedInputTokens > 0
+        assert route.outputLimit == 0 and not route.disableTools
+        route.outputLimit = c_uint(128)
+        route.disableTools = true
+        route.disableParallel = true
+        route.requireStrictTools = true
+        assert route.outputLimit == 128 and route.disableTools and route.disableParallel and route.requireStrictTools
+        if mode == 1 then return false end
+        if mode == 2 then throw RuntimeError "route stopped" end
+        if mode == 3 then route.maxRequestBodyBytes = c_size(1) end
+        return true
     end
 
     func expired()
-        auto request = self.last
-        auto reply = self.reply
-        auto stream = self.stream
-        auto problem = self.problem
-        if request == null or reply == null or stream == null or problem == null then throw RuntimeError "no call" end
-        int errors = 0
+        auto attempt = self.attempt
+        auto route = self.route
+        if attempt == null or route == null then throw RuntimeError "missing views" end
+        int rejected = 0
         try
-            auto n = request.messageCount
+            auto id = attempt.agentId
         catch Error
-            errors += 1
+            rejected += 1
         end
         try
-            auto ready = reply.ready
+            auto limit = route.outputLimit
         catch Error
-            errors += 1
+            rejected += 1
         end
         try
-            auto flag = stream.hasEvent
+            route.disableTools = false
         catch Error
-            errors += 1
+            rejected += 1
         end
-        try
-            problem.code = llm.XLLM_ERROR_NONE
-        catch Error
-            errors += 1
-        end
-        assert errors == 4
+        assert rejected == 3
     end
 end
 
 func exercise(int mode)
-    auto provider = LocalModel(mode)
     auto issue = work.WorkError.open()
     auto model = llm.ModelError.open()
-    auto session = sessions.Session.openForTest(
-        func(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply reply,
-             sessions.TestError? failure) as c_int
-            provider.fallback += 1
-            assert reply.setTextCopy("session", llm.Usage())
-            return llm.XLLM_RESULT_OK
-        end, model)
+    auto session = sessions.Session.open(model)
     if session == null then throw RuntimeError model.message end
-    auto callbacks = work.AgentCallbacks.open(null, null, null, null,
-        func(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply reply,
-             sessions.TestError? failure) as c_int
-            return provider.answer(request, stream, reply, failure)
+    auto policy = Policy()
+    auto transport = llm.ClientConfig.open()
+    transport.maxAttempts = c_uint(1)
+    auto client = transport.openExchange(model, "http://127.0.0.1:1/v1", "local",
+        func(llm.ExchangeRequest input, llm.ExchangeResponse output, llm.ExchangeError error) as bool
+            policy.sent += 1
+            assert string.contains(input.body, "prompt")
+            if policy.sent == 1 then
+                assert string.contains(input.body, "128")
+            end
+            return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"agent\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}")
         end)
+    transport.close()
+    if client == null then throw RuntimeError model.message end
+    auto callbacks = work.AgentCallbacks.open(model=func(work.ModelAttempt attempt, work.ModelRoute route) as bool
+        return policy.prepare(attempt, route, mode)
+    end)
     auto config = work.AgentConfig.open()
     config.registerBuiltinTools = false
-    auto agent = work.Agent.openWithCallbacks(config, session, issue, callbacks, ".")
+    auto agent = work.Agent.openWithCallbacks(config, session, issue, callbacks, ".", modelClient=client)
     callbacks.close()
     if agent == null then throw RuntimeError issue.message end
     auto result = work.RunResult.open()
@@ -105,24 +87,19 @@ func exercise(int mode)
         catch RuntimeError
             raised = true
         end
-        assert provider.calls == 1 and provider.fallback == 0 and raised == (mode == 6)
-        provider.expired()
+        assert policy.routed == 1 and raised == (mode == 2)
+        policy.expired()
         if mode == 0 then
             assert status == work.XWORK_RESULT_OK and (result.finalText ?? "") == "agent"
-            assert result.lastUsage.uTotalTokens == 5
+            assert result.lastUsage.uTotalTokens == 5 and policy.sent == 1
         else
-            assert result.finalText == null
-            if mode == 3 then
-                assert status == work.XWORK_RESULT_TIMEOUT and issue.code == work.XWORK_ERROR_TIMEOUT
-            elseif mode == 4 then
-                assert status == work.XWORK_RESULT_CANCELLED and issue.code == work.XWORK_ERROR_CANCELLED
-            elseif mode != 6 then
+            assert result.finalText == null and policy.sent == 0
+            if mode == 1 then
                 assert status == work.XWORK_RESULT_ERROR and issue.code == work.XWORK_ERROR_MODEL
                 issue.copyModelError(model)
-                assert model.code == llm.XLLM_ERROR_HOOK
-                if mode == 2 then
-                    assert model.httpStatus == 409 and model.message == "rejected"
-                end
+                assert model.code == llm.XLLM_ERROR_HOOK and model.message == "model route refused"
+            elseif mode == 3 then
+                assert status != work.XWORK_RESULT_OK and issue.code != work.XWORK_ERROR_NONE
             end
         end
     finally
@@ -130,14 +107,15 @@ func exercise(int mode)
         agent.close()
     end
     if mode == 0 then
-        auto plain = work.Agent.open(config, session, issue, ".")
+        auto plain = work.Agent.open(config, session, issue, ".", modelClient=client)
         if plain == null then throw RuntimeError issue.message end
         auto next = work.RunResult.open()
         assert plain.run("again", next, issue) == work.XWORK_RESULT_OK
-        assert (next.finalText ?? "") == "session" and provider.fallback == 1
+        assert policy.sent == 2 and policy.routed == 1
         next.close()
         plain.close()
     end
+    client.close()
     config.close()
     model.close()
     session.close()
@@ -145,9 +123,9 @@ func exercise(int mode)
 end
 
 func main(...) as int
-    for i in range(7)
-        exercise(i)
+    for mode in range(4)
+        exercise(mode)
     end
-    println("xwork model override, failure replies and scoped arguments passed")
+    println("xwork route refusal, request limits and scoped views passed")
     return 0
 end

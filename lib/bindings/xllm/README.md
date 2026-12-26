@@ -1,6 +1,6 @@
 # xllm
 
-从四十三段离线和本机回环程序开始练习 `import "xllm" as model`。使用 XRT 的 xllm 3.2.0，无需账号或外部网络。从安装目录执行命令，Linux 下将 `.\xl.exe` 换成 `./xl`。
+从 55 段离线和本机回环程序开始练习 `import "xllm" as model`。使用 XRT 的 xllm 4.0.0，无需账号或外部网络。从安装目录执行命令，Linux 下将 `.\xl.exe` 换成 `./xl`。
 
 1. 运行 `.\xl.exe run extlibs/xllm/examples/estimate_text.xl`，输出 2 和 4。把 `hello` 缩短为四个字母，观察第一个结果变为 1。上游把所有 ASCII 字符合计后除以四并向上取整，再加上非 ASCII 字符数。这是近似估算，服务端使用的分词器可能给出不同结果。
 2. 运行 `.\xl.exe run extlibs/xllm/examples/diagnostic_names.xl`，输出 `xllm.parser parse parse`。依次读出错误来源、发生阶段和原因。试着把错误码换成 `XLLM_ERROR_TIMEOUT`，观察第三项的变化。
@@ -63,7 +63,7 @@
 - `addMessageView` 追加一条消息。`setToolsView` 替换整个工具表，传入空表也可清空。两者都复制外层记录，保留对底层内容的引用。检查返回值，失败时原有内容仍然有效。
 - 将同一个只读对象传给多个请求后即可关闭该对象。每个请求会单独保留引用，直到它关闭或工具表被替换。这些操作都在创建线程完成。
 - 来自 `xllm-session` 的 `Session.buildRequestView` 借用会话历史。用完请求前请保持所有来源会话存活且不变。若要跨越会话变更继续使用请求，请用 `Session.buildRequest` 复制。渲染回调只能通过传入的 `RenderRequest` 追加内容。在回调中通过别名再访问正在构造的 `Request` 会被拒绝。用法见 [会话第 38 至 40 课](../xllm-session/README.md#借用还是复制)。
-- 工具执行器使用版本常量 `XLLM_EXECUTOR_ABI_VERSION` 和结果标志 `XLLM_EXECUTOR_RESULT_EFFECT_APPLIED`。在 [会话第 41 至 44 课](../xllm-session/README.md#用工具完成多轮请求) 中练习列举工具、处理结果、暂停和恢复。
+- 4.0 把工具执行器移到了 xwork。需要一次模型调用时，使用本包的 `Client`。
 
 ## 单次模型调用的钩子
 
@@ -101,7 +101,18 @@
 51. [保存提供方的附加内容](examples/message_metadata.xl) 区分消息字段和片段字段，原消息关闭后从历史记录读回 `demo {"trace":7}` 和 `note`。
 52. [识别续传记录](examples/replay_history.xl) 输出 `history hello`。`Message.hasReplay()` 仅识别助手消息的原生格式前缀，不验证来源。正式请求使用提供方返回的原始数据，不要手写示例标记。通过 `Response.responsesReplay` 读取可选元数据，或复用 `copyTo` 复制整个消息。
 
-本批 xllm 包 ABI 为 2，须使用同批构建的 xllm-session 和 xwork。`Request.setReplayIdentity` 接收至多 64 字节、不含零字节的非机密身份标记。以空串恢复上游默认行为。不要传入密钥。只有支持将推理字段作为输入的端点才应开启 `XLLM_CAP_REASONING_REPLAY`。`XLLM_CAP_SCOPED_HISTORY` 跳过来源无法确认的旧签名。`XLLM_BLOCK_REDACTED_THINKING` 是不透明的原生数据，不能作为增量文本拼接。
+53. [比较请求条件和内容](examples/request_conditions.xl) 打印 `tool budget true`、`same conditions true` 和 `new content true`。普通消息改变内容指纹，条件指纹和工具预算保持不变。把 `XLLM_ROLE_USER` 改成 `XLLM_ROLE_SYSTEM`，第二行会变为 `same conditions false`。
+54. [离线应答](examples/offline_exchange.xl) 在回调里读取请求正文，返回本地构造的 JSON，输出 `200 welcome`。将 JSON 中的 `welcome` 换成 `早安`，再运行查看中文结果。
+55. [原生检查点](examples/checkpoint.xl) 用本地应答演示 Responses 的上下文压缩。输出 `checkpoint true` 和 `assistant text false`。保存检查点时保留完整内容，仅在同一服务与模型范围里重放，不要把它显示为助手回复。
+
+## 请求预算和离线传输
+
+- `Client.requestConditions` 会固定客户端配置。先设置配置，再读取条件。`Request.estimateToolTokens()` 估算工具定义的开销，`Response.estimateOutputTokens()` 估算本次输出。用 `usage.uReported` 与对应的 `XLLM_USAGE_*` 位标志判断提供方是否上报了该字段。显式上报零和没有上报含义不同。
+- `Request.maxRequestBodyBytes` 限制序列化后的正文大小，零表示不限制。`attemptLimit` 为零时沿用客户端设置，设为 1 时只尝试一次。`ModelError.isContextLimit()` 识别请求过大或输入上下文不足。输出达到上限单独处理。
+- `ClientConfig.openExchange` 接收同步传输回调。它可以看到序列化后的请求正文，请自行控制保留范围。检查 `cancelled()` 和 `deadline`，不要长时间阻塞。客户端和未结束的调用会保留回调。输入、输出和错误对象只能在当次回调内使用。
+- 调用 `output.reply(status, body, requestId)` 写入一次 HTTP 应答。正文和请求编号不能含零字节，编号不超过 159 字节。HTTP 错误也用 `reply` 返回。传输本身失败时可先调用 `error.report(code, message)`，再返回 `false`。注册回调后不会回退到网络。
+
+本批 xllm 包 ABI 为 3。与 xllm-session 或 xwork 一起使用时需要同批构建的 4.0 版本。`Request.setReplayIdentity` 接收至多 64 字节、不含零字节的非机密身份标记。以空串恢复上游默认行为。不要传入密钥。只有支持将推理字段作为输入的端点才应开启 `XLLM_CAP_REASONING_REPLAY`。`XLLM_CAP_SCOPED_HISTORY` 跳过来源无法确认的旧签名。`XLLM_BLOCK_REDACTED_THINKING` 是不透明的原生数据，不能作为增量文本拼接。
 
 `request.stream` 控制发往服务的请求。给 `complete` 或 `start` 传入第三个参数即可订阅这次调用的事件。省略时只收集完整应答。回调返回 `true` 继续，返回 `false` 请求停止。实时 SSE 可能在引擎工作线程回调。若提交时传输已经就绪，也可能在调用线程内直接回调。完成事件及由应答正文钩子推迟的解析可能在等待线程回调。用尽量短的处理函数，只在调用完成后读取收集的内容。不要在回调里等待、关闭当前调用或重入其客户端。
 
@@ -140,7 +151,7 @@
 
 ## 客户端与离线序列化
 
-- `ClientConfig.open()` 从上游默认值开始。先设置标量，再用 `openClient(issue, baseUrl, model)` 创建客户端。自定义配置用具名参数 `profile` 传入，内置项用 `openBuiltin(issue, profile, baseUrl)`。带配置时可省略模型名。字符串仅借用至创建返回，上游复制所需内容。默认推理强度为 `"max"`，显式传入 `reasoningEffort=null` 可省略。默认客户端拥有私有引擎。关闭配置不会关闭客户端。
+- `ClientConfig.open()` 从上游默认值开始。先设置标量，再用 `openClient(issue, baseUrl, model)` 创建客户端。自定义配置用具名参数 `profile` 传入，内置项用 `openBuiltin(issue, profile, baseUrl)`。带配置时可省略模型名。字符串仅借用至创建返回，上游复制所需内容。默认省略推理强度。需要指定时显式传入 `reasoningEffort="max"`，先确认模型支持该值。默认客户端拥有私有引擎。关闭配置不会关闭客户端。
 - 指定信任库时，使用 `config.openTrustedClient(issue, store.snapshot(), url, model)` 或 `openTrustedBuiltin(issue, snapshot, profile, url)`。已有引擎时用 `openTrustedClientOn` 或 `openTrustedBuiltinOn`，将引擎放在第一个参数。传入快照后可以继续修改原信任库，当前客户端仍使用该版本。调用和绑定会话会保留其客户端所用的快照。
 - HTTPS 客户端优先采用显式快照，忽略 `caPem`。空快照会导致创建失败。请使用服务证书涵盖的主机名。教学证书限本机练习，连接实际服务时请换用对应的根证书。
 - 复用已启动的 `NetEngine` 时使用 `config.openClientOn(engine, issue, url, model)` 或 `config.openBuiltinOn(engine, issue, profile, url)`。其余参数与私有引擎版本相同。不要在引擎自身的工作线程中创建客户端、同步请求或等待结果。

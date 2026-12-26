@@ -542,7 +542,7 @@
       "notices": [
         "upstream/LICENSE"
       ],
-      "sha256": "f973e2bd3649ed9f6e24655386cd95c6d008259cc6e89d4a04ed0f6ff5754a2f",
+      "sha256": "44aaeab1563d6589fc3fc63d9e3891918be4bdd58a16407e30b733d6dd8261b7",
       "version": "1.0.0"
     },
     "xcron": {
@@ -694,28 +694,28 @@
       "version": "1.0.0"
     },
     "xllm": {
-      "abi": "2",
+      "abi": "3",
       "dependencies": [],
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "85db3ace550af3471bb927c9161b7bc55fb734fd00f146f34b9903f11d59fd5c",
-      "version": "3.2.0"
+      "sha256": "9291383b13ee9f15439853738e663a360bd509537b1bdf09baeefe687e052740",
+      "version": "4.0.0"
     },
     "xllm-session": {
-      "abi": "3",
+      "abi": "7",
       "dependencies": [
         {
-          "abiVersion": "2",
+          "abiVersion": "3",
           "name": "xllm",
-          "version": "3.2.0"
+          "version": "4.0.0"
         }
       ],
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "0164f13502aeb4abf9f4d4fe543affc28a40934e7b3b3ec8889822fe9d3aca55",
-      "version": "3.0.0-dev"
+      "sha256": "1f028c45cd7b86a3beecd4afcd519db1d94fb6bd8efad41fe4afa1d978c66d25",
+      "version": "4.0.0"
     },
     "xmail": {
       "abi": "1",
@@ -771,7 +771,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "8d6831550112388b0fd0a236093548ffac65b3bc91a48c7c69f07e1c87d96cec",
+      "sha256": "c8c488e821bc616b8be330debc9dbaf5fe90b45f2b8cf9dfb44a695d55439dd3",
       "version": "1.0.0"
     },
     "xoauth2": {
@@ -879,7 +879,7 @@
       "version": "3.0.0"
     },
     "xwork": {
-      "abi": "11",
+      "abi": "24",
       "dependencies": [
         {
           "abiVersion": "1",
@@ -897,22 +897,22 @@
           "version": "1.0.0"
         },
         {
-          "abiVersion": "2",
+          "abiVersion": "3",
           "name": "xllm",
-          "version": "3.2.0"
+          "version": "4.0.0"
         },
         {
-          "abiVersion": "3",
+          "abiVersion": "7",
           "name": "xllm-session",
-          "version": "3.0.0-dev"
+          "version": "4.0.0"
         }
       ],
       "notices": [
         "test/notice_lifetime.xl",
         "vendor/LICENSE"
       ],
-      "sha256": "85905ccb2733630c9eccfb70a7d1cd4a1d18faccc96ebfc3a76403e2341a904c",
-      "version": "3.12.0"
+      "sha256": "d9fe8c31a5982b3750a3f5078a863efd76f62db144e0d95463d4ed291795a7f0",
+      "version": "4.0.0"
     },
     "xws": {
       "abi": "1",

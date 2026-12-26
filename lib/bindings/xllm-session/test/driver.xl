@@ -5,57 +5,42 @@ func main(...) as int
     auto issue = m.ModelError.open()
     auto writer = s.Session.open(issue)
     if writer == null then throw RuntimeError issue.message end
-    auto request = m.Request.open()
-    request.stream = false
-    assert request.addTextMessage(m.XLLM_ROLE_USER, "question")
-    auto dispatched = writer.dispatchRequest(request, issue)
-    assert dispatched.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
-    assert dispatched.response == null and writer.entryCount == 0
-    dispatched.close()
-    request.close()
-    auto plain = writer.complete(issue)
-    assert plain.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
-    assert plain.response == null and writer.entryCount == 0
-    plain.close()
-    auto sent = writer.send("hello", issue)
-    assert sent.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
-    assert sent.response == null and writer.entryCount == 1
-    assert (writer.entryContentAt(c_size(0)) ?? "") == "hello"
-    sent.close()
+    // Save the prompt before choosing a transport. Invalid input must not extend the turn.
+    auto turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "hello")
     auto config = m.ClientConfig.open()
     auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
     if client == null then throw RuntimeError issue.message end
     config.close()
-    auto bound = s.Session.openBound(client, issue)
-    if bound == null then throw RuntimeError issue.message end
-    assert writer.bindClient(client)
     bool rejected = false
     try
-        writer.send("question\x00tail", issue)
+        writer.addText(turn, m.XLLM_ROLE_USER, "question\x00tail")
     catch Error
         rejected = true
     end
     assert rejected and writer.entryCount == 1
-    auto empty = s.Session.open(issue)
-    if empty == null then throw RuntimeError issue.message end
-    assert not writer.forwardDriver(empty) and writer.hasDriver()
-    empty.close()
-    client.close()
-    assert writer.forwardDriver(bound)
+    auto saved = writer.state
+    assert writer.beginModelCall(issue)
+    assert not writer.beginModelCall(issue) and writer.entryCount == 1
+    assert writer.abortModelCall(issue) and writer.state == saved
     auto forked = writer.fork(issue)
     if forked == null then throw RuntimeError issue.message end
     writer.close()
-    bound.close()
-    assert forked.hasDriver()
+    assert forked.beginModelCall(issue)
     auto late = m.Request.open()
+    assert forked.buildRequestView(late, issue) and late.messageCount == 1
+    assert (late.messageContentAt(c_size(0)) ?? "") == "hello"
     late.setDeadline(uint64(0))
-    auto expired = forked.dispatchRequest(late, issue)
+    auto expired = client.complete(late, issue)
     assert expired.result == m.XLLM_RESULT_TIMEOUT and issue.code == m.XLLM_ERROR_TIMEOUT
     assert expired.response == null and forked.entryCount == 1
     expired.close()
     late.close()
+    assert forked.abortModelCall(issue) and forked.state == saved
+    assert (forked.entryContentAt(c_size(0)) ?? "") == "hello"
+    client.close()
     forked.close()
     issue.close()
-    println("xllm-session unbound dispatch, partial send, NUL rejection, fork and deadline passed")
+    println("xllm-session prompt retention, NUL rejection, busy guard, fork and deadline rollback passed")
     return 0
 end

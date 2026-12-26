@@ -1,44 +1,58 @@
 import "xllm" as m
 import "xllm-session" as s
 
+func simulated(m.ExchangeRequest request, m.ExchangeResponse output, m.ExchangeError failure) as bool
+    assert string.contains(request.body, "\"content\":\"input\"")
+    assert not output.reply(c_uint(99), "invalid")
+    string body = "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"result\",\"reasoning_content\":\"step\","
+    body += "\"tool_calls\":[{\"id\":\"a\",\"type\":\"function\",\"function\":{\"name\":\"count\",\"arguments\":\"{}\"}}]},"
+    body += "\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":7,\"completion_tokens\":2,\"total_tokens\":9}}"
+    assert output.reply(c_uint(200), body, "first")
+    assert not output.reply(c_uint(200), "replacement", "second")
+    return true
+end
+
 func main(...) as int
     auto issue = m.ModelError.open()
     auto writer = s.Session.open(issue)
     if writer == null then throw RuntimeError issue.message end
-    auto saved = m.Message.open(m.XLLM_ROLE_SYSTEM)
-    auto assistant = m.Message.open(m.XLLM_ROLE_ASSISTANT)
-    assert assistant.setContent("result") and assistant.setReasoning("step")
-    assert assistant.addToolCall("a", "count", "{}")
-    assert writer.setTestCall(func(s.TestRequest request, s.TestStream? stream, s.TestReply output, s.TestError? failure) as c_int
-        auto usage = m.Usage()
-        usage.uInputTokens = uint64(7)
-        usage.uOutputTokens = uint64(2)
-        usage.uTotalTokens = uint64(9)
-        assert not output.ready and output.setTextCopy("initial", usage)
-        assert output.ready and request.copyMessageAt(c_size(0), saved)
-        assert not request.copyMessageAt(c_size(1), saved)
-        assert not output.setMessageCopy(saved, usage) and output.ready
-        output.clear()
-        assert not output.ready
-        assert output.setTextCopy("replacement", usage)
-        assert output.setMessageCopy(assistant, usage, m.XLLM_FINISH_TOOL_CALLS)
-        return m.XLLM_RESULT_OK
-    end)
-    auto result = writer.send("input", issue)
+    auto config = m.ClientConfig.open()
+    auto client = config.openExchange(issue, "http://127.0.0.1:1/v1", "local", simulated)
+    config.close()
+    if client == null then throw RuntimeError issue.message end
+    auto turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "input")
+    auto saved = m.Request.open()
+    assert writer.buildRequest(saved, issue)
+    auto request = m.Request.open()
+    request.stream = false
+    assert request.addTool("count", "count", false)
+    assert writer.beginModelCall(issue) and writer.buildRequestView(request, issue)
+    auto result = client.complete(request, issue)
+    request.close()
+    client.close()
     assert result.result == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
-    assert writer.entryCount == 2 and writer.pendingToolCallCount == 1
-    writer.close()
-    assistant.close()
-    assert saved.role == m.XLLM_ROLE_USER and (saved.content ?? "") == "input"
-    saved.close()
     auto response = result.response
     if response == null then throw RuntimeError "missing reply" end
+    assert writer.addAssistantResponse(turn, response)
+    assert writer.entryCount == 2 and writer.pendingToolCallCount == 1
+    assert (writer.pendingToolNameAt(c_size(0)) ?? "") == "count"
+    writer.close()
+    assert saved.messageCount == 1 and saved.messageRoleAt(c_size(0)) == m.XLLM_ROLE_USER
+    assert (saved.messageContentAt(c_size(0)) ?? "") == "input"
+    saved.close()
+    assert (response.requestId ?? "") == "first"
     assert (response.content ?? "") == "result" and (response.reasoningContent ?? "") == "step"
     assert response.finish == m.XLLM_FINISH_TOOL_CALLS and (response.toolIdAt(c_size(0)) ?? "") == "a"
     assert (response.toolArgumentsAt(c_size(0)) ?? "") == "{}"
     assert response.usage.uTotalTokens == 9
+    auto copy = m.Message.open(m.XLLM_ROLE_SYSTEM)
+    assert response.copyTo(copy)
     result.close()
+    assert copy.role == m.XLLM_ROLE_ASSISTANT and (copy.content ?? "") == "result"
+    assert copy.toolCallCount == 1 and (copy.toolNameAt(c_size(0)) ?? "") == "count"
+    copy.close()
     issue.close()
-    println("xllm-session test input clone, assistant tools, reply ownership and usage passed")
+    println("xllm-session independent input, single reply, assistant tool copy and usage passed")
     return 0
 end

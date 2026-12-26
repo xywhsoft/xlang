@@ -1,0 +1,28 @@
+import "xllm" as model
+
+// 工具定义会占用上下文。追加普通对话只改变请求内容，工具预算保持不变。
+func main(...) as int
+    auto issue = model.ModelError.open()
+    auto config = model.ClientConfig.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+
+    auto request = model.Request.open()
+    try
+        assert request.addTool("today", "Read the day", true)
+        auto before = request.fingerprint()
+        auto first = client.requestConditions(request, issue)
+        println("tool budget", first.uToolTokens == request.estimateToolTokens() and first.uToolTokens > 0)
+
+        assert request.addTextMessage(model.XLLM_ROLE_USER, "What day is it?")
+        auto second = client.requestConditions(request, issue)
+        println("same conditions", first.uFingerprint == second.uFingerprint)
+        println("new content", before != request.fingerprint())
+    finally
+        request.close()
+        client.close()
+        issue.close()
+    end
+    return 0
+end

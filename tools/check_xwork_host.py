@@ -83,7 +83,11 @@ def negative_tests(flags, out, env):
         "callback": ("bool (*expected_xwork_mcp_authorization_fn)", "int (*expected_xwork_mcp_authorization_fn)"),
         "transport": ("expected_XWORK_MCP_TRANSPORT_SSE = 2", "expected_XWORK_MCP_TRANSPORT_SSE = 3"),
         "message": ("char sMessage[1024];", "char sMessage[1023];"),
-        "version": ('__builtin_memcmp(XWORK_VERSION_TEXT, "3.12.0"', '__builtin_memcmp(XWORK_VERSION_TEXT, "3.12.1"'),
+        "model": ("bool (*expected_xwork_model_acquire_fn)", "int (*expected_xwork_model_acquire_fn)"),
+        "skill": ("*expected_xworkSkillParse(const char *Text", "*expected_xworkSkillParse(char *Text"),
+        "execution": ("char sExecutionId[65];", "char sExecutionId[64];"),
+        "route": ("uint32_t uOutputLimit;", "uint64_t uOutputLimit;"),
+        "version": ('__builtin_memcmp(XWORK_VERSION_TEXT, "4.0.0"', '__builtin_memcmp(XWORK_VERSION_TEXT, "4.0.1"'),
     }
     probe = (out / "abi.c").read_text(encoding="utf8")
     cmd = [*flags, "-DXL_ABI_ONLY", "-fsyntax-only"]

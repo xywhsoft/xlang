@@ -1,0 +1,61 @@
+import "xllm" as m
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    auto other = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+    if other == null then throw RuntimeError issue.message end
+    config.provider = m.XLLM_PROVIDER_OPENAI_RESPONSES
+    auto exchange = func(m.ExchangeRequest input, m.ExchangeResponse output, m.ExchangeError error) as bool
+        auto item = "{\"type\":\"compaction\",\"encrypted_content\":\"local-only\"}"
+        if string.contains(input.body, "duplicate") then item = item + "," + item end
+        return output.reply(c_uint(200), "{\"status\":\"completed\",\"output\":[" + item + "]}")
+    end
+    auto client = config.openExchange(issue, "http://127.0.0.1:1/v1", "local", exchange)
+    config.close()
+    if client == null then throw RuntimeError issue.message end
+    auto request = m.Request.open()
+    request.stream = false
+    assert not request.compactionTrigger and not request.omitOutputLimit
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "hello")
+    auto first = client.requestConditions(request, issue)
+    request.compactionTrigger = true
+    auto second = client.requestConditions(request, issue)
+    assert second.uFingerprint != first.uFingerprint
+    assert m.Llm.buildRequestJson(other, request, issue) == null
+    request.omitOutputLimit = true
+    assert request.omitOutputLimit and request.compactionTrigger
+    auto result = client.complete(request, issue)
+    assert result.result == m.XLLM_RESULT_OK
+    auto reply = result.response
+    if reply == null then throw RuntimeError "缺少应答" end
+    auto saved = reply.checkpoint ?? ""
+    assert (reply.content ?? "") == ""
+    result.close()
+    assert m.Llm.checkpointValid(saved) and string.contains(saved, m.XLLM_CHECKPOINT_PREFIX)
+    assert not m.Llm.checkpointValid("") and not m.Llm.checkpointValid("{}")
+    assert not m.Llm.checkpointValid(m.XLLM_CHECKPOINT_PREFIX + "short")
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "duplicate")
+    auto invalid = client.complete(request, issue)
+    assert invalid.result != m.XLLM_RESULT_OK
+    invalid.close()
+    request.close()
+
+    auto follow = m.Request.open()
+    auto message = m.Message.open(m.XLLM_ROLE_ASSISTANT)
+    assert message.setNative(saved)
+    assert follow.addMessage(message)
+    message.close()
+    auto body = m.Llm.buildRequestJson(client, follow, issue)
+    if body == null then throw RuntimeError issue.message end
+    assert string.contains(string(body), "local-only") and not string.contains(string(body), "xllm_checkpoint")
+    assert m.Llm.buildRequestJson(other, follow, issue) == null
+    assert follow.setModel("unrelated")
+    assert m.Llm.buildRequestJson(client, follow, issue) == null
+    follow.close()
+    client.close()
+    other.close()
+    issue.close()
+    println("xllm scoped checkpoint, duplicate rejection and replay passed")
+    return 0
+end

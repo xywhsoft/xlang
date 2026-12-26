@@ -9,10 +9,6 @@ end
 
 func install(s.Session writer, Step step)
     assert writer.setCompactionOps(
-        func(s.RoundSession source, s.StatsView stats) as c_uint
-            if step.stop == 0 then return s.XLLM_COMPACT_NO end
-            return s.XLLM_COMPACT_YES
-        end,
         func(s.RoundSession source, uint64 previous, s.CompactionPlan plan) as bool
             if step.stop == 1 then return false end
             plan.throughSequence = uint64(2)
@@ -28,14 +24,9 @@ func install(s.Session writer, Step step)
             assert output.setTextCopy("prompt")
             return step.stop != 5
         end,
-        func(s.RoundSession source, s.CompactionText prompt, s.CompactionOutput output, s.SummaryUsage usage) as bool
-            if step.stop == 6 then return true end
-            assert output.setTextCopy("answer")
-            return step.stop != 7
-        end,
         func(s.RoundSession source, s.CompactionText text, s.QualityReport quality) as bool
-            quality.accepted = step.stop != 9
-            return step.stop != 8
+            quality.accepted = step.stop != 7
+            return step.stop != 6
         end,
         func(s.RoundSession source, s.SummaryView summary)
             step.commits += 1
@@ -44,34 +35,47 @@ end
 
 func main(...) as int
     auto issue = m.ModelError.open()
-    for i in range(10)
+    for i in range(8)
         auto writer = crowdedConversation(issue)
         auto stable = writer.state
         auto step = Step()
         step.stop = i
         install(writer, step)
-        auto refused = writer.maybeCompact(issue)
-        assert refused.ok == (i == 0)
-        if i == 0 or i == 8 then
-            assert issue.code == m.XLLM_ERROR_NONE
-        elseif i == 1 then
-            assert issue.code == m.XLLM_ERROR_PROTOCOL
-        elseif i < 6 then
-            assert issue.code == m.XLLM_ERROR_OUT_OF_MEMORY
-        elseif i < 8 then
-            assert issue.code == m.XLLM_ERROR_HOOK
+        auto refused = writer.prepareCompaction(true, issue)
+        if i == 0 or i >= 6 then
+            if refused == null then throw RuntimeError issue.message end
+            assert refused.begin(issue)
+            if i >= 6 then
+                assert not writer.commitCompaction(refused, "answer", issue)
+                if i == 6 then
+                    assert issue.code == m.XLLM_ERROR_NONE
+                else
+                    assert issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+                end
+            end
+            assert refused.abort(issue)
+            refused.close()
         else
-            assert issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+            assert refused == null
+            if i == 1 then
+                assert issue.code == m.XLLM_ERROR_PROTOCOL
+            else
+                assert issue.code == m.XLLM_ERROR_OUT_OF_MEMORY
+            end
         end
-        assert not refused.compacted and writer.state == stable and step.commits == 0
+        assert writer.state == stable and step.commits == 0
         assert writer.summaryText == null and writer.entryCount == 4
-        step.stop = 10
-        auto retry = writer.maybeCompact(issue)
-        assert retry.ok and retry.compacted and step.commits == 1
+        step.stop = 8
+        auto retry = writer.prepareCompaction(true, issue)
+        if retry == null then throw RuntimeError issue.message end
+        assert retry.begin(issue) and (retry.prompt ?? "") == "prompt"
+        assert writer.commitCompaction(retry, "answer", issue)
+        retry.close()
+        assert step.commits == 1
         assert writer.summaryThroughSequence == 2 and (writer.summaryText ?? "") == "answer"
         writer.close()
     end
     issue.close()
-    println("xllm-session strategy refusal, missing and rejected output, retry passed")
+    println("xllm-session explicit abort, plan failure, missing and rejected output, retry passed")
     return 0
 end

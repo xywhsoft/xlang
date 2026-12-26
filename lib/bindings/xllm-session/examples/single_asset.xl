@@ -1,0 +1,20 @@
+import "xllm" as model
+import "xllm-session" as session
+
+// 元数据跟随会话保存。这里只登记附件，不读取本地文件。
+func main(...) as int
+    auto issue = model.ModelError.open()
+    auto writer = session.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    auto turn = writer.beginTurn()
+    assert writer.addText(turn, model.XLLM_ROLE_USER, "附件里写了什么？")
+    // 这份附件内容为 hello。调用结束时会话已复制元数据。
+    string digest = "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+    assert writer.addReferenceAsset(turn, "附件", "hello", "笔记.txt", digest, uint64(5))
+    auto item = c_size(1)
+    auto first = c_size(0)
+    println(writer.resultAssetKeyAt(item, first) ?? "", writer.resultAssetBytesAt(item, first))
+    writer.close()
+    issue.close()
+    return 0
+end

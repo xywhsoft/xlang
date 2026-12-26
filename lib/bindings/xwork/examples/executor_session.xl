@@ -2,38 +2,43 @@ import "xwork" as work
 import "xllm" as llm
 import "xllm-session" as sessions
 
-// 用本地回调提供固定的模型回答和用量，不需要服务地址或密钥。
-func answer(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
-    auto usage = llm.Usage()
-    usage.uInputTokens = uint64(3)
-    usage.uOutputTokens = uint64(2)
-    usage.uTotalTokens = uint64(5)
-    if not output.setTextCopy("已完成", usage) then return llm.XLLM_RESULT_ERROR end
-    return llm.XLLM_RESULT_OK
-end
-
-func main(...) as int
+// 由应用程序决定调用哪个工具。本例只读取刚写入的临时文件。
+func inspect(string root)
+    assert file.writeBytes(path.join(root, "books.txt"), b"books=3")
     auto issue = work.WorkError.open()
     auto model = llm.ModelError.open()
-    auto session = sessions.Session.openForTest(answer, model)
+    auto session = sessions.Session.open(model)
     if session == null then throw RuntimeError model.message end
     auto config = work.AgentConfig.open()
     config.registerBuiltinTools = false
     config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
-    auto agent = work.Agent.open(config, session, issue, ".")
+    auto agent = work.Agent.open(config, session, issue, root)
     if agent == null then throw RuntimeError issue.message end
     config.close()
+    assert agent.registerBuiltinReadOnlyTools(issue)
     auto executor = work.Executor.bind(agent, issue)
     if executor == null then throw RuntimeError issue.message end
-    auto answer = executor.runWithTools("检查书目", issue, model)
-    if answer == null then throw RuntimeError issue.message end
-    if answer.result() != llm.XLLM_RESULT_OK then throw RuntimeError model.message end
+    auto request = llm.Request.open()
+    assert executor.copyTools(request, issue)
+    assert executor.execute("books", "read", "{\"path\":\"books.txt\"}", uint64(1), issue)
+    // 调用成功后再检查工具本身的结果。保存的文本可以在解绑后读取。
+    assert executor.success
+    auto saved = executor.content ?? ""
     executor.unbind()
-    println(answer.finalText ?? "", answer.rounds, answer.toolCalls)
-    answer.close()
     agent.close()
+    println(request.toolCount > 0, string.contains(saved, "books=3"), session.entryCount)
+    request.close()
     session.close()
     model.close()
     issue.close()
+end
+
+func main(...) as int
+    auto root = dir.temp(prefix="xwork-read-")
+    try
+        inspect(root)
+    finally
+        assert dir.delete(root)
+    end
     return 0
 end

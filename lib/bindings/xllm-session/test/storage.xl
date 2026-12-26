@@ -51,7 +51,7 @@ func main(...) as int
         auto loaded = s.Session.load(filename, issue)
         if loaded == null then throw RuntimeError issue.message end
         assert loaded.entryCount == 1 and (loaded.entryContentAt(zero) ?? "") == "第一条"
-        assert loaded.journalPath == null and not loaded.hasDriver()
+        assert loaded.journalPath == null and loaded.branchId != null
         loaded.close()
         auto complete = file.readText(journal)
         assert file.writeText(journal, complete + "{")

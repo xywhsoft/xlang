@@ -1,16 +1,7 @@
 import "xwork" as work
 import "xllm" as llm
 import "xllm-session" as sessions
-
-// 用本地回调提供固定的模型回答和用量，不需要服务地址或密钥。
-func answer(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
-    auto usage = llm.Usage()
-    usage.uInputTokens = uint64(3)
-    usage.uOutputTokens = uint64(2)
-    usage.uTotalTokens = uint64(5)
-    if not output.setTextCopy("已完成", usage) then return llm.XLLM_RESULT_ERROR end
-    return llm.XLLM_RESULT_OK
-end
+from "../examples/run_offline.xl" import openLocalModel
 
 class Log
     array<c_uint> kinds = []
@@ -52,10 +43,11 @@ class Log
     func check()
         assert self.kinds.length >= 2 and self.kinds[0] == work.XWORK_EVENT_AGENT_START
         if self.mode == 0 then
-            assert self.kinds.length == 4
+            assert self.kinds.length == 5
             assert self.kinds[1] == work.XWORK_EVENT_MODEL_START
-            assert self.kinds[2] == work.XWORK_EVENT_MODEL_DONE
-            assert self.kinds[3] == work.XWORK_EVENT_AGENT_DONE
+            assert self.kinds[2] == work.XWORK_EVENT_MODEL_TEXT_DELTA
+            assert self.kinds[3] == work.XWORK_EVENT_MODEL_DONE
+            assert self.kinds[4] == work.XWORK_EVENT_AGENT_DONE
         end
         auto event = self.last
         if event == null then throw RuntimeError "no event" end
@@ -77,7 +69,8 @@ end
 func direct(int mode)
     auto issue = work.WorkError.open()
     auto model = llm.ModelError.open()
-    auto session = sessions.Session.openForTest(answer, model)
+    auto client = openLocalModel(model)
+    auto session = sessions.Session.open(model)
     if session == null then throw RuntimeError model.message end
     model.close()
     auto config = work.AgentConfig.open()
@@ -88,7 +81,8 @@ func direct(int mode)
     auto item = work.Agent.openObserved(config, session, issue, cancel.token,
         func(work.AgentEvent event) as bool
             return log.observe(event)
-        end, ".")
+        end, ".", modelClient=client)
+    client.close()
     config.close()
     if item == null then throw RuntimeError issue.message end
     auto result = work.RunResult.open()
@@ -122,7 +116,8 @@ end
 func bound(bool withToken)
     auto issue = work.WorkError.open()
     auto model = llm.ModelError.open()
-    auto session = sessions.Session.openForTest(answer, model)
+    auto client = openLocalModel(model)
+    auto session = sessions.Session.open(model)
     if session == null then throw RuntimeError model.message end
     model.close()
     auto config = work.AgentDefinitionConfig.open()
@@ -140,10 +135,11 @@ func bound(bool withToken)
     end
     work.Agent? item = null
     if withToken then
-        item = work.Agent.openObservedWithRuntime(runtime, def, options, session, issue, cancel.token, observer, ".")
+        item = work.Agent.openObservedWithRuntime(runtime, def, options, session, issue, cancel.token, observer, ".", modelClient=client)
     else
-        item = work.Agent.openObservedWithRuntime(runtime, def, options, session, issue, observer, ".")
+        item = work.Agent.openObservedWithRuntime(runtime, def, options, session, issue, observer, ".", modelClient=client)
     end
+    client.close()
     runtime.close()
     options.close()
     def.close()

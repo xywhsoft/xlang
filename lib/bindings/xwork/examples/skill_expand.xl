@@ -1,0 +1,17 @@
+import "xwork" as work
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto output = work.SkillOutput.open()
+    array<string> names = array<string>["target"]
+    if not work.Skill.expand(names, -1, "Inspect build $target", "tutorial", "alpha", output, issue) then throw RuntimeError issue.message end
+    auto prompt = output.text
+    assert output.size == 19 and (prompt ?? "") == "Inspect build alpha"
+    assert work.Skill.resourcePathValid("assets/logo.png")
+    assert not work.Skill.resourcePathValid("../outside")
+    output.close()
+    issue.close()
+    assert (prompt ?? "") == "Inspect build alpha"
+    println("xwork literal skill expansion passed")
+    return 0
+end

@@ -2,21 +2,13 @@ import "xwork" as work
 import "xllm" as llm
 import "xllm-session" as sessions
 
-// 本地会话驱动请求一次自定义 count_books，第二轮只验证真实返回的文本。
-func answer(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
-    auto usage = llm.Usage()
-    assert request.toolCount > 0
-    if request.messageCount == 1 then
-        auto assistant = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
-        assert assistant.addToolCall("one", "count_books", "{}")
-        assert output.setMessageCopy(assistant, usage, llm.XLLM_FINISH_TOOL_CALLS)
-        assistant.close()
-    else
-        auto data = request.messageContentAt(c_size(2)) ?? ""
-        assert string.contains(data, "book-count=3")
-        assert output.setTextCopy("三本书", usage)
+// 两次本地应答分别请求工具、核对返回值，无需外部模型服务。
+func books(llm.ExchangeRequest input, llm.ExchangeResponse output, llm.ExchangeError error) as bool
+    if not string.contains(input.body, "count_books") then return false end
+    if string.contains(input.body, "book-count=3") then
+        return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"三本书\"},\"finish_reason\":\"stop\"}]}")
     end
-    return llm.XLLM_RESULT_OK
+    return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"tool_calls\":[{\"id\":\"one\",\"type\":\"function\",\"function\":{\"name\":\"count_books\",\"arguments\":\"{}\"}}]},\"finish_reason\":\"tool_calls\"}]}")
 end
 
 func describe(work.ToolInvocation request, work.PermissionResourceWriter resources) as c_int
@@ -62,7 +54,11 @@ end
 func main(...) as int
     auto issue = work.WorkError.open()
     auto model = llm.ModelError.open()
-    auto session = sessions.Session.openForTest(answer, model)
+    auto transport = llm.ClientConfig.open()
+    auto client = transport.openExchange(model, "http://127.0.0.1:1/v1", "local", books)
+    transport.close()
+    if client == null then throw RuntimeError model.message end
+    auto session = sessions.Session.open(model)
     if session == null then throw RuntimeError model.message end
     model.close()
     auto config = work.AgentConfig.open()
@@ -70,7 +66,8 @@ func main(...) as int
     config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
     // 可以用同一组回调创建多个代理。关闭本地句柄后，代理仍持有一份引用。
     auto callbacks = work.AgentCallbacks.open(null, allowBooks, null, record)
-    auto agent = work.Agent.openWithCallbacks(config, session, issue, callbacks, ".")
+    auto agent = work.Agent.openWithCallbacks(config, session, issue, callbacks, ".", modelClient=client)
+    client.close()
     callbacks.close()
     if agent == null then throw RuntimeError issue.message end
     config.close()

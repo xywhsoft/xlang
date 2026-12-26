@@ -1,0 +1,118 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    auto turn = writer.beginTurn()
+    auto zero = c_size(0)
+    auto one = c_size(1)
+    auto two = c_size(2)
+    string id = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    string other = "abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd"
+    bool refused = false
+    try
+        auto invalid = s.ResultRef.open(c_size(66), zero)
+        invalid.close()
+    catch Error
+        refused = true
+    end
+    assert refused
+    refused = false
+    try
+        auto invalid = s.ResultRef.open(zero, c_size(33))
+        invalid.close()
+    catch Error
+        refused = true
+    end
+    assert refused
+    auto info = s.ResultRef.open(two, two)
+    assert not info.addAsset("", id, uint64(1))
+    assert not info.addAsset("a\x00b", id, uint64(1))
+    assert not info.addAsset("src", "bad", uint64(1))
+    assert info.addAsset("src", id, uint64(0))
+    assert not info.addAsset("src", other, uint64(2))
+    assert info.addAsset("图.png", other, uint64(3))
+    assert not info.addAsset("overflow", id, uint64(3))
+    assert info.assetCount == 2 and info.deliveryCount == 0
+    assert not info.addDelivery(other, uint64(0), true)
+    assert info.addDelivery(other, uint64(12), true)
+    assert not info.addDelivery(other, uint64(13), false)
+    assert not info.setSource(id, uint64(0), uint64(1))
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "send")
+    assert not writer.addReference(turn, "issued on invalid role", info)
+    assert writer.entryCount == 1 and not writer.hasResultRefAt(zero)
+    auto call = m.Message.open(m.XLLM_ROLE_ASSISTANT)
+    assert call.addToolCall("first", "load")
+    assert call.addToolCall("second", "load")
+    assert call.addToolCall("last", "load")
+    assert writer.addMessage(turn, call)
+    call.close()
+    assert not writer.findPendingToolCall(turn, "missing")
+    assert writer.findPendingToolCall(turn, "first")
+    assert writer.addToolResultWithImage(turn, "first", "file", b"a\x00b", "image/png", info)
+    info.clear()
+    assert info.assetCount == 0 and info.deliveryCount == 0
+    assert writer.entryActiveAt(two) and writer.hasResultRefAt(two)
+    assert writer.resultAssetCountAt(two) == 2
+    assert writer.resultAssetBytesAt(two, one) == 3
+    assert (writer.resultAssetKeyAt(two, one) ?? "") == "图.png"
+    assert (writer.resultAssetHashAt(two, zero) ?? "") == id
+    assert writer.resultDeliveryCountAt(two) == 1
+    assert writer.resultDeliveryTaskAt(two, zero) == 12 and writer.resultDeliveryIssuedAt(two, zero)
+    assert (writer.resultDeliveryIdAt(two, zero) ?? "") == other
+    bool caught = false
+    try
+        writer.resultAssetKeyAt(two, two)
+    catch Error
+        caught = true
+    end
+    assert caught
+    assert not info.setSource("bad", uint64(0), uint64(1))
+    assert not info.setSource(id, uint64(0), uint64(0))
+    assert info.setSource(id, uint64(1), uint64(1))
+    assert not writer.addToolResult(turn, "second", "a中", info)
+    assert writer.entryCount == 3 and writer.pendingToolCallCount == 2
+    assert info.setSource(id, uint64(1), uint64(3))
+    assert not info.addDelivery(other, uint64(13), false)
+    assert writer.addToolResult(turn, "second", "a中", info)
+    auto base = c_size(3)
+    auto seq = writer.entrySequenceAt(base)
+    assert writer.resultBodyStartAt(base) == 1 and writer.resultBodyBytesAt(base) == 3
+    assert writer.resultBaseSequenceAt(base) == 0
+    assert not info.linkSource(id, uint64(0))
+    assert info.linkSource(other, seq)
+    assert not writer.addToolResult(turn, "last", "link", info)
+    assert writer.entryCount == 4 and writer.pendingToolCallCount == 1
+    assert info.linkSource(id, seq)
+    assert writer.addToolResult(turn, "last", "link", info)
+    info.close()
+    assert writer.resultBaseSequenceAt(c_size(4)) == seq
+    assert not writer.findPendingToolCall(turn, "last")
+    auto forked = writer.fork(issue)
+    if forked == null then throw RuntimeError issue.message end
+    writer.close()
+    assert (forked.resultSourceIdAt(base) ?? "") == id
+    assert (forked.resultAssetKeyAt(two, one) ?? "") == "图.png"
+    assert forked.resultDeliveryTaskAt(two, zero) == 12
+    assert forked.resultBaseSequenceAt(c_size(4)) == seq
+    auto root = dir.temp(prefix="xllm-metadata-")
+    try
+        string filename = path.join(root, "snapshot.json")
+        assert forked.save(filename, issue)
+        auto restored = s.Session.load(filename, issue)
+        if restored == null then throw RuntimeError issue.message end
+        assert (restored.resultSourceIdAt(base) ?? "") == id
+        assert (restored.resultAssetKeyAt(two, one) ?? "") == "图.png"
+        assert restored.resultDeliveryIssuedAt(two, zero)
+        assert restored.resultBaseSequenceAt(c_size(4)) == seq
+        restored.close()
+    finally
+        assert dir.delete(root)
+    end
+    forked.close()
+    issue.close()
+    println("xllm-session result assets, delivery, UTF-8 span and source references passed")
+    return 0
+end

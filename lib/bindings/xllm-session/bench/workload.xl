@@ -2,7 +2,6 @@ import "xllm" as m
 import concurrent
 from "../../xllm/examples/complete_local.xl" import localCompletion
 import "xllm-session" as p
-from "../examples/tool_rounds.xl" import serveRounds
 
 extern "XllmSessionSample" struct Sample @header("reference.h")
     c_double Elapsed
@@ -22,7 +21,6 @@ func sessions(int count, c_int scenario)
     auto style = "general"
     auto text = "hello"
     config.setSummaryStyleCopy(style)
-    config.setSnapshotPathCopy("local.json")
     auto out = p.SessionConfig.open()
     auto bad = p.SessionConfig.open()
     bad.contextWindowTokens = uint64(0)
@@ -76,7 +74,7 @@ func sessions(int count, c_int scenario)
         elseif scenario == 15 then
             assert session.getStats(stats)
         elseif scenario == 16 then
-            assert session.state == p.XLLM_SESSION_STATE_IDLE and not session.hasDriver()
+            assert session.state == p.XLLM_SESSION_STATE_IDLE
             assert session.currentTurn == 0 and session.lastSequence == 0 and session.entryCount == 0
         elseif scenario == 17 then
             assert out.initFromProfile(profile, issue)
@@ -131,6 +129,7 @@ func ledger(int count, c_int scenario)
     auto one = c_size(1)
     auto two = c_size(2)
     auto usage = m.Usage()
+    usage.uReported = m.XLLM_USAGE_INPUT | m.XLLM_USAGE_OUTPUT | m.XLLM_USAGE_TOTAL
     usage.uInputTokens = uint64(120)
     usage.uOutputTokens = uint64(8)
     usage.uTotalTokens = uint64(128)
@@ -249,7 +248,6 @@ func snapshots(int count, c_int scenario)
     auto issue = m.ModelError.open()
     auto config = p.SessionConfig.open()
     config.setSummaryStyleCopy("general")
-    config.setSnapshotPathCopy("local.json")
     auto out = p.SessionConfig.open()
     auto budget = p.SessionBudget.open()
     auto stats = p.SessionStats.open()
@@ -265,6 +263,7 @@ func snapshots(int count, c_int scenario)
     assert source.addMessage(turn, tool) and target.addTextMessage(m.XLLM_ROLE_USER, "before")
     if scenario == 61 then
         auto usage = m.Usage()
+        usage.uReported = m.XLLM_USAGE_INPUT | m.XLLM_USAGE_OUTPUT | m.XLLM_USAGE_TOTAL
         usage.uInputTokens = uint64(400000)
         usage.uTotalTokens = uint64(400000)
         assert source.recordUsage(usage)
@@ -473,6 +472,7 @@ func compact(int count, c_int scenario)
     if txn == null then throw RuntimeError issue.message end
     auto quality = p.CompactionQuality.open()
     auto usage = m.Usage()
+    usage.uReported = m.XLLM_USAGE_INPUT | m.XLLM_USAGE_OUTPUT
     usage.uInputTokens = uint64(401)
     usage.uOutputTokens = uint64(118)
     auto candidate = "The user needs a plain text export. Save the current filtered rows in order and retain the header. The export already works with an empty selection. Next, check the row order and the output name with the user before publishing. Keep the current column names, the input order and the original Unicode text when generating the new document."
@@ -483,8 +483,10 @@ func compact(int count, c_int scenario)
     auto start = now()
     for i in range(count)
         if scenario == 79 then
-            auto choice = source.maybeCompact(issue)
-            assert choice.ok and not choice.compacted
+            auto prefix = source.preparePrefixCompaction(true, uint64(2048), issue)
+            if prefix == null then throw RuntimeError issue.message end
+            assert prefix.throughSequence > 0
+            prefix.close()
         elseif scenario == 80 then
             assert source.prepareCompaction(false, issue) == null and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
         elseif scenario == 81 then
@@ -542,7 +544,7 @@ func compact(int count, c_int scenario)
         elseif scenario == 96 then
             auto local = source.fork(issue)
             if local == null then throw RuntimeError issue.message end
-            assert local.overflowLadder(issue)
+            assert local.truncateAfter(uint64(2), issue) and local.entryCount == 2
             local.close()
         end
     end
@@ -555,151 +557,6 @@ func compact(int count, c_int scenario)
     source.close()
     issue.close()
     println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
-end
-
-extern "xllm_sessionDriverReference" @header("reference.h") @no_raise @c_cstr(2) @c_output(3,1) func driverReference(c_size count, c_int scenario, string url) as Sample
-
-func statusEvent(m.StreamEvent event) as bool
-    return event.kind != m.XLLM_EVENT_RESPONSE_DONE or event.httpStatus() == 200
-end
-
-func drivers(bool native, int count, c_int scenario, string url)
-    if native then
-        auto sample = driverReference(c_size(count), scenario, url)
-        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
-        return
-    end
-    auto issue = m.ModelError.open()
-    auto config = m.ClientConfig.open()
-    config.timeoutMs = c_uint(4500)
-    config.maxAttempts = c_uint(1)
-    auto client = config.openClient(issue, url, "local", reasoningEffort=null)
-    if client == null then throw RuntimeError issue.message end
-    auto second = config.openClient(issue, url, "local", reasoningEffort=null)
-    if second == null then throw RuntimeError issue.message end
-    auto owner = p.Session.openBound(client, issue)
-    if owner == null then throw RuntimeError issue.message end
-    auto peer = p.Session.openBound(second, issue)
-    if peer == null then throw RuntimeError issue.message end
-    auto empty = p.Session.open(issue)
-    if empty == null then throw RuntimeError issue.message end
-    auto request = m.Request.open()
-    assert request.addTextMessage(m.XLLM_ROLE_USER, "hello")
-    if scenario == 107 then request.setDeadline(uint64(0)) end
-    if scenario != 110 and scenario != 172 then
-        auto turn = owner.beginTurn()
-        assert turn != 0 and owner.addText(turn, m.XLLM_ROLE_USER, "hello")
-    end
-    if scenario == 102 then assert owner.beginModelCall(issue) end
-    auto before = heap()
-    auto start = now()
-    for i in range(count)
-        if scenario == 97 then
-            auto trial = p.Session.openBound(client, issue)
-            if trial == null then throw RuntimeError issue.message end
-            assert trial.hasDriver()
-            trial.close()
-        elseif scenario == 98 then
-            assert owner.bindClient(client)
-        elseif scenario == 99 then
-            assert owner.bindClient(second) and owner.bindClient(client)
-        elseif scenario == 100 then
-            assert owner.forwardDriver(peer) and owner.bindClient(client)
-        elseif scenario == 101 then
-            assert not owner.forwardDriver(empty)
-        elseif scenario == 102 then
-            assert not owner.bindClient(second)
-        elseif scenario == 103 then
-            auto branch = owner.fork(issue)
-            if branch == null then throw RuntimeError issue.message end
-            assert branch.hasDriver()
-            branch.close()
-        elseif scenario == 104 then
-            auto completion = empty.dispatchRequest(request, issue)
-            assert completion.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
-            completion.close()
-        elseif scenario == 105 then
-            auto completion = empty.complete(issue)
-            assert completion.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
-            completion.close()
-        elseif scenario == 106 then
-            auto completion = empty.send("hello", issue)
-            assert completion.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
-            completion.close()
-            assert empty.clear(issue)
-        elseif scenario == 107 then
-            auto completion = owner.dispatchRequest(request, issue)
-            assert completion.result == m.XLLM_RESULT_TIMEOUT and issue.code == m.XLLM_ERROR_TIMEOUT
-            completion.close()
-        elseif scenario == 108 then
-            auto completion = owner.dispatchRequest(request, issue)
-            assert completion.result == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
-            completion.close()
-        elseif scenario == 109 then
-            auto completion = owner.complete(issue)
-            assert completion.result == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
-            completion.close()
-        elseif scenario == 110 then
-            auto completion = owner.send("hello", issue)
-            assert completion.result == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
-            completion.close()
-            assert owner.clear(issue)
-        elseif scenario == 170 then
-            auto completion = owner.dispatchRequest(request, issue, statusEvent)
-            assert completion.result == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
-            completion.close()
-        elseif scenario == 171 then
-            auto completion = owner.complete(issue, statusEvent)
-            assert completion.result == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
-            completion.close()
-        elseif scenario == 172 then
-            auto completion = owner.send("hello", issue, statusEvent)
-            assert completion.result == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
-            completion.close()
-            assert owner.clear(issue)
-        end
-    end
-    auto elapsed = now() - start
-    auto after = heap()
-    if scenario == 102 then assert owner.abortModelCall(issue) end
-    request.close()
-    empty.close()
-    peer.close()
-    owner.close()
-    second.close()
-    client.close()
-    config.close()
-    issue.close()
-    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
-end
-
-func driverLoopback(bool native, int count, c_int scenario)
-    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
-    engine.start()
-    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
-    string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
-    auto worker = thread(func() as int
-        for i in range(count)
-            auto peer = listener.accept(6000)
-            auto buffer = Buffer()
-            while not string.contains(buffer.text(), "\"include_usage\":true}}")
-                auto part = peer.recv(4096, 5000)
-                assert part.length > 0 and buffer.append(part)
-            end
-            assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nContent-Length: 234\r\nConnection: close\r\n\r\ndata: {\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\"}]}\n\ndata: {\"choices\":[],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}\n\ndata: [DONE]\n\n") == NetStatus.ok
-            peer.close()
-        end
-        return 0
-    end)
-    if scenario == 169 then
-        testRuns(native, count, scenario, url)
-    else
-        drivers(native, count, scenario, url)
-    end
-    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
-    listener.close()
-    engine.close()
-    assert engine.wait(5000)
 end
 
 func views(int count, c_int scenario)
@@ -725,6 +582,7 @@ func views(int count, c_int scenario)
     if snap == null then throw RuntimeError issue.message end
     if scenario == 117 then
         auto usage = m.Usage()
+        usage.uReported = m.XLLM_USAGE_INPUT | m.XLLM_USAGE_OUTPUT | m.XLLM_USAGE_TOTAL
         usage.uInputTokens = uint64(400000)
         usage.uTotalTokens = uint64(400000)
         assert writer.recordUsage(usage)
@@ -732,15 +590,16 @@ func views(int count, c_int scenario)
     auto ready = m.Request.open()
     if scenario == 119 then assert writer.buildRequest(ready, issue) end
     if scenario >= 120 then assert writer.buildRequestView(ready, issue) end
-    if scenario == 121 then assert peer.buildRequestView(ready, issue) end
+    auto second = m.Request.open()
+    if scenario == 121 then assert peer.buildRequestView(second, issue) end
     c_size expected = c_size(1)
     if scenario == 113 or scenario == 114 then expected = c_size(9) end
-    if scenario == 121 then expected = c_size(2) end
     auto before = heap()
     auto start = now()
     for i in range(count)
         if scenario >= 119 then
             assert ready.messageCount == expected
+            if scenario == 121 then assert second.messageCount == 1 end
         else
             auto request = m.Request.open()
             if scenario == 111 or scenario == 113 then
@@ -749,13 +608,15 @@ func views(int count, c_int scenario)
                 assert writer.buildRequest(request, issue) and request.messageCount == expected
             elseif scenario == 115 then
                 assert writer.buildRequestView(request, issue)
-                assert writer.buildRequestView(request, issue) and request.messageCount == 2
+                assert not writer.buildRequestView(request, issue)
+                assert issue.code == m.XLLM_ERROR_INVALID_ARGUMENT and request.messageCount == 1
             elseif scenario == 116 then
                 assert writer.buildRequestView(request, issue)
-                assert peer.buildRequestView(request, issue) and request.messageCount == 2
+                assert not peer.buildRequestView(request, issue)
+                assert issue.code == m.XLLM_ERROR_INVALID_ARGUMENT and request.messageCount == 1
             elseif scenario == 117 then
                 assert not writer.buildRequestView(request, issue)
-                assert issue.code == m.XLLM_ERROR_PROTOCOL and request.messageCount == 0
+                assert issue.code == m.XLLM_ERROR_LIMIT and request.messageCount == 0
             else
                 assert writer.buildRequestView(request, issue)
                 assert snap.buildRequest(request, issue) and request.messageCount == 1
@@ -765,6 +626,7 @@ func views(int count, c_int scenario)
     end
     auto elapsed = now() - start
     auto after = heap()
+    second.close()
     ready.close()
     snap.close()
     peer.close()
@@ -773,176 +635,11 @@ func views(int count, c_int scenario)
     println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
 end
 
-extern "xllm_sessionRunReference" @header("reference.h") @no_raise @c_cstr(2) @c_output(3,1) func runReference(c_size count, c_int scenario, string url) as Sample
-
-func noList(p.ToolList tools) as bool
-    return false
-end
-
-func listCount(p.ToolList tools) as bool
-    return tools.addTool("count", "count", "{\"type\":\"object\"}", false)
-end
-
-func noResult(p.ToolCall call, p.ToolContext context, p.ToolResult output) as bool
-    return false
-end
-
-func countResult(p.ToolCall call, p.ToolContext context, p.ToolResult output) as bool
-    output.setTextCopy("count = 1")
-    output.success = true
-    return true
-end
-
-func imageResult(p.ToolCall call, p.ToolContext context, p.ToolResult output) as bool
-    output.setTextCopy("count = 1")
-    output.success = true
-    output.setImageCopy(b"a\x00b", "image/png")
-    return true
-end
-
-func pauseRound(p.RoundSession writer, c_uint round, p.RoundResponse response, c_size count) as bool
-    return false
-end
-
-func toolRuns(bool native, int count, c_int scenario, string url)
-    if native then
-        auto sample = runReference(c_size(count), scenario, url)
-        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
-        return
-    end
-    auto issue = m.ModelError.open()
-    auto config = m.ClientConfig.open()
-    config.timeoutMs = c_uint(4500)
-    config.maxAttempts = c_uint(1)
-    auto client = config.openClient(issue, url, "local", reasoningEffort=null)
-    if client == null then throw RuntimeError issue.message end
-    auto owner = p.Session.openBound(client, issue)
-    if owner == null then throw RuntimeError issue.message end
-    auto empty = p.Session.open(issue)
-    if empty == null then throw RuntimeError issue.message end
-    auto tool = m.Message.open(m.XLLM_ROLE_ASSISTANT)
-    assert tool.addToolCall("c1", "count", "{}")
-    auto policy = p.RunPolicy.open()
-    policy.deadline = uint64(1)
-    auto before = heap()
-    auto start = now()
-    for i in range(count)
-        if scenario == 122 then
-            auto local = p.RunPolicy.open()
-            assert local.deadline == 0 and local.maxRounds == 0
-            local.close()
-        elseif scenario == 123 then
-            auto run = empty.runWithTools(issue, "one", noList, noResult)
-            assert run.result() == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
-            run.close()
-        elseif scenario == 124 then
-            auto run = owner.runWithTools(issue, null, noList, noResult)
-            assert run.result() == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
-            run.close()
-        elseif scenario == 125 then
-            auto run = owner.runWithTools(issue, "one", noList, noResult, policy=policy)
-            assert run.result() == m.XLLM_RESULT_TIMEOUT and issue.code == m.XLLM_ERROR_TIMEOUT
-            run.close()
-        elseif scenario == 126 then
-            auto run = owner.runWithTools(issue, "one", noList, noResult)
-            assert run.result() == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_UPSTREAM
-            run.close()
-        elseif scenario <= 129 then
-            auto turn = owner.beginTurn()
-            assert turn != 0 and owner.addText(turn, m.XLLM_ROLE_USER, "one") and owner.addMessage(turn, tool)
-            if scenario == 127 then
-                auto run = owner.runWithTools(issue, null, noList, noResult, policy=policy)
-                assert run.result() == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_UPSTREAM
-                run.close()
-            elseif scenario == 128 then
-                auto run = owner.runWithTools(issue, null, noList, countResult, policy=policy)
-                assert run.result() == m.XLLM_RESULT_TIMEOUT and run.toolCalls == 1
-                run.close()
-            else
-                auto run = owner.runWithTools(issue, null, noList, imageResult, policy=policy)
-                assert run.result() == m.XLLM_RESULT_TIMEOUT and run.toolCalls == 1
-                run.close()
-            end
-        elseif scenario == 130 then
-            auto run = owner.runWithTools(issue, "one", listCount, countResult, model="override")
-            assert run.result() == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
-            assert run.toolCalls == 1 and run.rounds == 2
-            run.close()
-        elseif scenario == 173 then
-            auto run = owner.runWithTools(issue, statusEvent, "one", listCount, countResult, model="override")
-            assert run.result() == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
-            assert run.toolCalls == 1 and run.rounds == 2
-            run.close()
-        else
-            auto paused = owner.runWithTools(issue, "one", listCount, countResult, pauseRound, "override")
-            assert paused.result() == m.XLLM_RESULT_OK and paused.stoppedByPolicy
-            paused.close()
-            auto run = owner.runWithTools(issue, null, listCount, countResult, model="override")
-            assert run.result() == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
-            assert run.toolCalls == 1 and run.rounds == 1
-            run.close()
-        end
-        if scenario >= 125 then assert owner.clear(issue) end
-    end
-    auto elapsed = now() - start
-    auto after = heap()
-    policy.close()
-    tool.close()
-    empty.close()
-    owner.close()
-    client.close()
-    config.close()
-    issue.close()
-    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
-end
-
-func toolLoopback(bool native, int count, c_int scenario)
-    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
-    engine.start()
-    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
-    string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
-    auto worker = thread(func() as int
-        for i in range(count)
-            assert serveRounds(listener) == 0
-        end
-        return 0
-    end)
-    toolRuns(native, count, scenario, url)
-    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
-    listener.close()
-    engine.close()
-    assert engine.wait(5000)
-end
-
 extern "xllm_sessionHooksReference" @header("reference.h") @no_raise @c_output(2,1) func hooksReference(c_size count, c_int scenario) as Sample
 
-class HookCount
-    int entries = 0
-end
-
-func keepWork(p.RoundSession owner, uint64 sequence, uint64 turn, c_uint flags, p.RenderMessage work) as c_uint
-    return p.XLLM_RENDER_KEEP
-end
-
-func skipWork(p.RoundSession owner, uint64 sequence, uint64 turn, c_uint flags, p.RenderMessage work) as c_uint
-    return p.XLLM_RENDER_SKIP
-end
-
-func editWork(p.RoundSession owner, uint64 sequence, uint64 turn, c_uint flags, p.RenderMessage work) as c_uint
-    assert work.setContent("edited")
-    return p.XLLM_RENDER_MODIFIED
-end
-
-func keepBridge(p.RoundSession owner, p.SummaryView summary, p.RenderMessage work) as bool
-    return true
-end
-
-func addTail(p.RoundSession owner, p.RenderRequest request) as bool
-    return request.addTextMessage(m.XLLM_ROLE_USER, "tail")
-end
-
-func refuseTail(p.RoundSession owner, p.RenderRequest request) as bool
-    return false
+class EventCount
+    int hits = 0
+    int checked = 0
 end
 
 func hookRuns(bool native, int count, c_int scenario)
@@ -954,71 +651,88 @@ func hookRuns(bool native, int count, c_int scenario)
     auto issue = m.ModelError.open()
     auto writer = p.Session.open(issue)
     if writer == null then throw RuntimeError issue.message end
-    auto seen = HookCount()
+    auto seen = EventCount()
     auto stats = p.SessionStats.open()
-    auto countEntry = func(p.RoundSession owner, p.SessionEvent event)
-        if event.kind == p.XLLM_SESSION_EVENT_ENTRY_ADDED then seen.entries += 1 end
+    auto target = p.XLLM_SESSION_EVENT_ENTRY_ADDED
+    if scenario == 138 then target = p.XLLM_SESSION_EVENT_TURN_BEGIN end
+    if scenario == 139 then target = p.XLLM_SESSION_EVENT_SESSION_CLEARED end
+    if scenario == 140 then target = p.XLLM_SESSION_EVENT_SESSION_TRUNCATED end
+    if scenario == 143 then target = p.XLLM_SESSION_EVENT_SESSION_FORKED end
+    auto record = func(p.RoundSession source, p.SessionEvent event)
+        if event.kind == target then seen.hits += 1 end
     end
-    auto checkEntry = func(p.RoundSession owner, p.SessionEvent event)
+    auto inspect = func(p.RoundSession source, p.SessionEvent event)
         if event.kind == p.XLLM_SESSION_EVENT_ENTRY_ADDED then
             assert event.getStats(stats) and stats.entryCount == 1
-            seen.entries += 1
+            seen.checked += 1
         end
     end
-    if scenario >= 138 then
-        assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "text")
+    if scenario == 141 or scenario == 143 then
+        assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "base")
     end
-    if scenario == 136 or scenario == 143 then assert writer.setHooks(onEvent=countEntry) end
-    if scenario == 137 then assert writer.setHooks(onEvent=checkEntry) end
-    if scenario == 138 then assert writer.setHooks(keepWork) end
-    if scenario == 139 then assert writer.setHooks(skipWork) end
-    if scenario == 140 then assert writer.setHooks(editWork) end
-    if scenario == 141 then assert writer.setHooks(renderComplete=addTail) end
-    if scenario == 142 then assert writer.setHooks(renderComplete=refuseTail) end
+    if scenario == 134 then
+        assert writer.setHooks(record) and writer.setHooks()
+    elseif scenario == 137 then
+        assert writer.setHooks(inspect)
+    elseif scenario >= 136 then
+        assert writer.setHooks(record)
+    end
+    if scenario == 142 then
+        assert writer.beginTurn() != 0 and writer.beginModelCall(issue)
+    end
     auto before = heap()
     auto start = now()
     for i in range(count)
         if scenario == 132 then
             assert writer.setHooks()
-        elseif scenario == 133 or scenario == 134 then
-            if scenario == 133 then
-                assert writer.setHooks(onEvent=countEntry)
-            else
-                assert writer.setHooks(keepWork, keepBridge, addTail, countEntry)
-            end
-            assert writer.setHooks()
+        elseif scenario == 133 then
+            assert writer.setHooks(record) and writer.setHooks()
         elseif scenario == 135 then
-            if i % 2 == 1 then
-                assert writer.setHooks(keepWork, keepBridge, addTail, countEntry)
+            if i % 2 == 0 then
+                assert writer.setHooks(record)
             else
-                assert writer.setHooks(onEvent=countEntry)
+                assert writer.setHooks(inspect)
             end
-        elseif scenario == 136 or scenario == 137 then
-            assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "text")
-            assert writer.clear(issue)
-        elseif scenario == 143 then
+        elseif scenario == 142 then
+            assert not writer.setHooks()
+        elseif scenario == 141 or scenario == 143 then
             auto child = writer.fork(issue)
             if child == null then throw RuntimeError issue.message end
             assert child.entryCount == 1
+            if scenario == 141 then
+                assert child.addText(child.beginTurn(), m.XLLM_ROLE_USER, "next")
+            end
             child.close()
         else
-            auto request = m.Request.open()
-            bool built = writer.buildRequestView(request, issue)
-            c_size expected = 1
-            if scenario == 139 then expected = c_size(0) end
-            if scenario == 141 then expected = c_size(2) end
-            assert request.messageCount == expected
-            if scenario == 142 then
-                assert not built and issue.code == m.XLLM_ERROR_HOOK
-            else
-                assert built
+            assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "text")
+            if scenario == 140 then
+                auto boundary = writer.lastSequence
+                assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "later")
+                assert writer.truncateAfter(boundary, issue) and writer.entryCount == 1
+                assert writer.lastSequence == boundary
             end
-            request.close()
+            assert writer.clear(issue)
         end
     end
     auto elapsed = now() - start
     auto after = heap()
-    if scenario == 136 or scenario == 137 then assert seen.entries == count end
+    // Confirm which callback survived, outside the timed section.
+    if scenario == 142 then assert writer.abortModelCall(issue) end
+    if scenario == 133 or scenario == 135 or scenario == 142 then
+        assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "probe")
+    end
+    if scenario == 135 then
+        assert seen.hits == count % 2 and seen.checked == 1 - count % 2
+    elseif scenario == 137 then
+        assert seen.checked == count and seen.hits == 0
+    elseif scenario == 142 then
+        assert seen.hits == 1
+    elseif scenario >= 136 then
+        assert seen.hits == count
+    else
+        assert seen.hits == 0 and seen.checked == 0
+    end
+    if scenario == 141 or scenario == 143 then assert writer.entryCount == 1 end
     writer.close()
     stats.close()
     issue.close()
@@ -1027,8 +741,8 @@ end
 
 extern "xllm_sessionStrategyReference" @header("reference.h") @no_raise @c_output(2,1) func strategyReference(c_size count, c_int scenario) as Sample
 
-func decideWork(p.RoundSession source, p.StatsView stats) as c_uint
-    return p.CompactionDefaults.get().shouldCompact(source, stats)
+class CommitCount
+    int entries = 0
 end
 
 func cutWork(p.RoundSession source, uint64 previous, p.CompactionPlan plan) as bool
@@ -1047,13 +761,6 @@ end
 
 func frameWork(p.RoundSession source, p.CompactionText? previous, p.CompactionText? body, p.CompactionOutput output) as bool
     return p.CompactionDefaults.get().buildPrompt(source, previous, body, output)
-end
-
-func localWork(p.RoundSession source, p.CompactionText prompt, p.CompactionOutput output, p.SummaryUsage usage) as bool
-    usage.inputTokens = uint64(30)
-    usage.outputTokens = uint64(5)
-    usage.totalTokens = uint64(35)
-    return prompt.length > 0 and p.CompactionDefaults.get().serialize(source, uint64(0), uint64(2), output)
 end
 
 func acceptWork(p.RoundSession source, p.CompactionText text, p.QualityReport report) as bool
@@ -1084,52 +791,54 @@ func strategyRuns(bool native, int count, c_int scenario)
     turn = source.beginTurn()
     assert source.addText(turn, m.XLLM_ROLE_USER, "recent request")
     assert source.addText(turn, m.XLLM_ROLE_ASSISTANT, "recent reply")
-    auto seen = HookCount()
+    auto seen = CommitCount()
     auto observeWork = func(p.RoundSession owner, p.SummaryView summary)
-        if summary.throughSequence == 2 then seen.entries += 1 end
+        if summary.throughSequence != 2 then return end
+        if scenario == 155 then
+            if summary.promptTokensAtBirth != 30 or summary.outputTokensAtBirth != 5 then return end
+        end
+        seen.entries += 1
     end
-    if scenario == 149 then
-        assert source.setCompactionOps(func(p.RoundSession owner, p.StatsView stats) as c_uint
-            if stats.pressure >= p.XLLM_SESSION_PRESSURE_COMPACT then seen.entries += 1 end
-            return p.XLLM_COMPACT_NO
-        end)
-    end
+    if scenario == 149 then assert source.setCompactionOps(plan=cutWork, evaluate=acceptWork, onCommitted=observeWork) end
     if scenario == 150 then assert source.setCompactionOps(plan=cutWork) end
     if scenario == 151 then assert source.setCompactionOps(serialize=writeWork) end
     if scenario == 152 then assert source.setCompactionOps(buildPrompt=frameWork) end
     if scenario == 153 then assert source.setCompactionOps(plan=refuseCut) end
     if scenario == 154 then assert source.setCompactionOps(evaluate=acceptWork, onCommitted=observeWork) end
     if scenario == 155 then
-        assert source.setCompactionOps(decideWork, cutWork, writeWork, frameWork, localWork, acceptWork, observeWork)
+        assert source.setCompactionOps(cutWork, writeWork, frameWork, acceptWork, observeWork)
     end
     auto usage = m.Usage()
-    usage.uInputTokens = uint64(20000)
-    usage.uTotalTokens = uint64(20000)
-    if scenario == 149 then assert source.recordUsage(usage) end
+    usage.uReported = m.XLLM_USAGE_INPUT | m.XLLM_USAGE_OUTPUT | m.XLLM_USAGE_TOTAL
+    usage.uInputTokens = uint64(30)
+    usage.uOutputTokens = uint64(5)
+    usage.uTotalTokens = uint64(35)
     auto before = heap()
     auto start = now()
     for i in range(count)
         if scenario == 144 then
             auto defaults = p.CompactionDefaults.get()
-            assert not defaults.hasSummarizer and not defaults.hasCommitObserver
+            assert not defaults.hasCommitObserver
         elseif scenario == 145 then
             assert source.setCompactionOps()
         elseif scenario == 146 or scenario == 147 then
             if scenario == 146 then
                 assert source.setCompactionOps(plan=cutWork)
             else
-                assert source.setCompactionOps(decideWork, cutWork, writeWork, frameWork, localWork, acceptWork, observeWork)
+                assert source.setCompactionOps(cutWork, writeWork, frameWork, acceptWork, observeWork)
             end
             assert source.setCompactionOps()
         elseif scenario == 148 then
             if i % 2 == 1 then
-                assert source.setCompactionOps(decideWork, cutWork, writeWork, frameWork, localWork, acceptWork, observeWork)
+                assert source.setCompactionOps(cutWork, writeWork, frameWork, acceptWork, observeWork)
             else
                 assert source.setCompactionOps(plan=cutWork)
             end
         elseif scenario == 149 then
-            auto decision = source.maybeCompact(issue)
-            assert decision.ok and not decision.compacted
+            auto branch = source.fork(issue)
+            if branch == null then throw RuntimeError issue.message end
+            assert branch.setCompactionOps()
+            branch.close()
         elseif scenario < 154 then
             auto txn = source.prepareCompaction(true, issue)
             if scenario == 153 then
@@ -1142,181 +851,38 @@ func strategyRuns(bool native, int count, c_int scenario)
         else
             auto forked = source.fork(issue)
             if forked == null then throw RuntimeError issue.message end
-            if scenario == 154 then
-                auto plan = forked.prepareCompaction(true, issue)
-                if plan == null then throw RuntimeError issue.message end
-                assert forked.commitCompaction(plan, "answer", issue)
-                plan.close()
-            else
-                assert forked.recordUsage(usage)
-                auto result = forked.maybeCompact(issue)
-                assert result.ok and result.compacted
+            auto plan = forked.prepareCompaction(true, issue)
+            if plan == null then throw RuntimeError issue.message end
+            if scenario == 155 then
+                assert plan.begin(issue) and plan.setUsage(usage)
             end
+            assert forked.commitCompaction(plan, "answer", issue) and forked.summaryGeneration == 1
+            plan.close()
             forked.close()
         end
     end
     auto elapsed = now() - start
     auto after = heap()
-    if scenario == 149 or scenario >= 154 then assert seen.entries == count end
+    // Clearing a fork must leave the original observer installed.
+    if scenario == 149 then
+        auto check = source.prepareCompaction(true, issue)
+        if check == null then throw RuntimeError issue.message end
+        assert source.commitCompaction(check, "answer", issue) and seen.entries == 1
+        check.close()
+    end
+    if scenario >= 154 then assert seen.entries == count and source.summaryGeneration == 0 end
     source.close()
-    issue.close()
-    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
-end
-
-extern "xllm_sessionTestReference" @header("reference.h") @no_raise @c_cstr(2) @c_output(3,1) func testReference(c_size count, c_int scenario, string url) as Sample
-
-func testTimeout(p.TestRequest request, p.TestStream? stream, p.TestReply output, p.TestError? failure) as c_int
-    if failure == null then return m.XLLM_RESULT_ERROR end
-    failure.code = m.XLLM_ERROR_TIMEOUT
-    return m.XLLM_RESULT_TIMEOUT
-end
-
-func testRead(p.TestRequest request, p.TestStream? stream, p.TestReply output, p.TestError? failure) as c_int
-    if failure == null or request.messageCount != 1 then return m.XLLM_RESULT_ERROR end
-    if (request.messageContentAt(c_size(0)) ?? "") != "hello" then return m.XLLM_RESULT_ERROR end
-    failure.code = m.XLLM_ERROR_TIMEOUT
-    assert failure.setMessageCopy("timeout")
-    return m.XLLM_RESULT_TIMEOUT
-end
-
-func testText(p.TestRequest request, p.TestStream? stream, p.TestReply output, p.TestError? failure) as c_int
-    auto usage = m.Usage()
-    usage.uInputTokens = uint64(3)
-    usage.uOutputTokens = uint64(2)
-    usage.uTotalTokens = uint64(5)
-    if not output.setTextCopy("reply", usage) then return m.XLLM_RESULT_ERROR end
-    return m.XLLM_RESULT_OK
-end
-
-func testRuns(bool native, int count, c_int scenario, string url)
-    if native then
-        auto sample = testReference(c_size(count), scenario, url)
-        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
-        return
-    end
-    auto issue = m.ModelError.open()
-    auto config = m.ClientConfig.open()
-    config.timeoutMs = c_uint(4500)
-    config.maxAttempts = c_uint(1)
-    auto client = config.openClient(issue, url, "local", reasoningEffort=null)
-    if client == null then throw RuntimeError issue.message end
-    config.close()
-    auto source = p.Session.openForTest(testTimeout, issue)
-    auto target = p.Session.open(issue)
-    if source == null or target == null then throw RuntimeError issue.message end
-    auto input = m.Request.open()
-    assert input.addTextMessage(m.XLLM_ROLE_USER, "hello")
-    auto assistant = m.Message.open(m.XLLM_ROLE_ASSISTANT)
-    assert assistant.addToolCall("a", "count", "{}")
-    if scenario == 162 or scenario == 165 then
-        assert source.addText(source.beginTurn(), m.XLLM_ROLE_USER, "hello")
-    end
-    if scenario == 162 then assert source.beginModelCall(issue) end
-    if scenario == 164 then assert source.setTestCall(testRead) end
-    if scenario == 167 then assert source.setTestCall(testText) end
-    if scenario == 168 then
-        assert source.setTestCall(func(p.TestRequest request, p.TestStream? stream, p.TestReply output, p.TestError? failure) as c_int
-            auto usage = m.Usage()
-            if not output.setMessageCopy(assistant, usage, m.XLLM_FINISH_TOOL_CALLS) then return m.XLLM_RESULT_ERROR end
-            return m.XLLM_RESULT_OK
-        end)
-    end
-    if scenario == 169 then
-        assert source.setTestCall(func(p.TestRequest request, p.TestStream? stream, p.TestReply output, p.TestError? failure) as c_int
-            return output.forward(client, request, stream, failure)
-        end)
-    end
-    auto before = heap()
-    auto start = now()
-    for i in range(count)
-        if scenario == 156 then
-            auto local = p.Session.openForTest(testTimeout, issue)
-            if local == null then throw RuntimeError issue.message end
-            assert local.hasDriver()
-            local.close()
-        elseif scenario == 157 then
-            assert target.setTestCall(testTimeout) and target.setTestCall()
-        elseif scenario == 158 then
-            if i % 2 == 1 then
-                assert source.setTestCall(testTimeout)
-            else
-                assert source.setTestCall(testRead)
-            end
-        elseif scenario == 159 then
-            assert target.forwardDriver(source) and target.setTestCall()
-        elseif scenario == 160 or scenario == 161 then
-            auto child = source.fork(issue)
-            if child == null then throw RuntimeError issue.message end
-            assert child.hasDriver()
-            if scenario == 161 then assert child.bindClient(client) end
-            child.close()
-        elseif scenario == 162 then
-            assert not source.setTestCall(testRead)
-        elseif scenario == 165 then
-            auto done = source.complete(issue)
-            assert done.result == m.XLLM_RESULT_TIMEOUT and issue.code == m.XLLM_ERROR_TIMEOUT
-            done.close()
-        elseif scenario == 166 then
-            auto done = source.send("hello", issue)
-            assert done.result == m.XLLM_RESULT_TIMEOUT and issue.code == m.XLLM_ERROR_TIMEOUT
-            done.close()
-            assert source.clear(issue)
-        else
-            auto done = source.dispatchRequest(input, issue)
-            if scenario < 167 then
-                assert done.result == m.XLLM_RESULT_TIMEOUT and issue.code == m.XLLM_ERROR_TIMEOUT
-            else
-                assert done.result == m.XLLM_RESULT_OK
-                auto response = done.response
-                if response == null then throw RuntimeError "missing output" end
-                if scenario == 168 then
-                    assert response.toolCallCount == 1
-                else
-                    assert response.usage.uTotalTokens == 5
-                end
-            end
-            done.close()
-        end
-    end
-    auto elapsed = now() - start
-    auto after = heap()
-    if scenario == 162 then assert source.abortModelCall(issue) end
-    source.close()
-    target.close()
-    assistant.close()
-    input.close()
-    client.close()
     issue.close()
     println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
 end
 
 func measure(bool native, int count, c_int scenario)
-    if scenario == 173 then
-        toolLoopback(native, count, scenario)
-        return
-    end
-    if scenario >= 169 and scenario <= 172 then
-        driverLoopback(native, count, scenario)
-        return
-    end
-    if scenario >= 156 then
-        testRuns(native, count, scenario, "http://127.0.0.1:1/v1")
+    if scenario >= 132 and scenario < 144 then
+        hookRuns(native, count, scenario)
         return
     end
     if scenario >= 144 then
         strategyRuns(native, count, scenario)
-        return
-    end
-    if scenario >= 132 then
-        hookRuns(native, count, scenario)
-        return
-    end
-    if scenario >= 130 then
-        toolLoopback(native, count, scenario)
-        return
-    end
-    if scenario >= 122 then
-        toolRuns(native, count, scenario, "http://127.0.0.1:1/v1")
         return
     end
     if scenario >= 111 then
@@ -1326,14 +892,6 @@ func measure(bool native, int count, c_int scenario)
         else
             views(count, scenario)
         end
-        return
-    end
-    if scenario >= 108 then
-        driverLoopback(native, count, scenario)
-        return
-    end
-    if scenario >= 97 then
-        drivers(native, count, scenario, "http://127.0.0.1:1/v1")
         return
     end
     if scenario >= 62 and scenario < 79 then
@@ -1469,7 +1027,7 @@ func main(...) as int
     if name == "attachJournal" then mode = 76 end
     if name == "flushFile" then mode = 77 end
     if name == "checkpointFile" then mode = 78 end
-    if name == "compactIdle" then mode = 79 end
+    if name == "compactPrefix" then mode = 79 end
     if name == "compactReject" then mode = 80 end
     if name == "compactBudget" then mode = 81 end
     if name == "compactClose" then mode = 82 end
@@ -1487,20 +1045,6 @@ func main(...) as int
     if name == "compactCommit" then mode = 94 end
     if name == "compactString" then mode = 95 end
     if name == "compactTruncate" then mode = 96 end
-    if name == "boundOpen" then mode = 97 end
-    if name == "boundAgain" then mode = 98 end
-    if name == "boundReplace" then mode = 99 end
-    if name == "boundForward" then mode = 100 end
-    if name == "boundRefuse" then mode = 101 end
-    if name == "boundActive" then mode = 102 end
-    if name == "boundBranch" then mode = 103 end
-    if name == "emptyDispatch" then mode = 104 end
-    if name == "emptyComplete" then mode = 105 end
-    if name == "emptySend" then mode = 106 end
-    if name == "boundDeadline" then mode = 107 end
-    if name == "boundDispatch" then mode = 108 end
-    if name == "boundComplete" then mode = 109 end
-    if name == "boundSend" then mode = 110 end
     if name == "viewOne" then mode = 111 end
     if name == "copyOne" then mode = 112 end
     if name == "viewLarge" then mode = 113 end
@@ -1512,58 +1056,30 @@ func main(...) as int
     if name == "plainCount" then mode = 119 end
     if name == "viewCount" then mode = 120 end
     if name == "twoViewCount" then mode = 121 end
-    if name == "runPolicy" then mode = 122 end
-    if name == "runUnbound" then mode = 123 end
-    if name == "runEmpty" then mode = 124 end
-    if name == "runLate" then mode = 125 end
-    if name == "runListError" then mode = 126 end
-    if name == "runExecuteError" then mode = 127 end
-    if name == "runText" then mode = 128 end
-    if name == "runImage" then mode = 129 end
-    if name == "runLoop" then mode = 130 end
-    if name == "runPause" then mode = 131 end
     if name == "hookEmpty" then mode = 132 end
     if name == "hookInstall" then mode = 133 end
-    if name == "hookAll" then mode = 134 end
+    if name == "hookDetached" then mode = 134 end
     if name == "hookReplace" then mode = 135 end
     if name == "hookEvent" then mode = 136 end
     if name == "hookStats" then mode = 137 end
-    if name == "hookKeep" then mode = 138 end
-    if name == "hookSkip" then mode = 139 end
-    if name == "hookRewrite" then mode = 140 end
-    if name == "hookTail" then mode = 141 end
-    if name == "hookRefuse" then mode = 142 end
+    if name == "hookTurn" then mode = 138 end
+    if name == "hookClear" then mode = 139 end
+    if name == "hookTruncate" then mode = 140 end
+    if name == "hookBranch" then mode = 141 end
+    if name == "hookBusy" then mode = 142 end
     if name == "hookFork" then mode = 143 end
     if name == "opsDefaults" then mode = 144 end
     if name == "opsEmpty" then mode = 145 end
     if name == "opsInstall" then mode = 146 end
     if name == "opsAll" then mode = 147 end
     if name == "opsReplace" then mode = 148 end
-    if name == "opsSkip" then mode = 149 end
+    if name == "opsForkReset" then mode = 149 end
     if name == "opsPlan" then mode = 150 end
     if name == "opsSerialize" then mode = 151 end
     if name == "opsPrompt" then mode = 152 end
     if name == "opsReject" then mode = 153 end
     if name == "opsCommit" then mode = 154 end
-    if name == "opsAuto" then mode = 155 end
-    if name == "testOpen" then mode = 156 end
-    if name == "testSet" then mode = 157 end
-    if name == "testSwap" then mode = 158 end
-    if name == "testForward" then mode = 159 end
-    if name == "testFork" then mode = 160 end
-    if name == "testRebind" then mode = 161 end
-    if name == "testBusy" then mode = 162 end
-    if name == "testTimeout" then mode = 163 end
-    if name == "testRead" then mode = 164 end
-    if name == "testComplete" then mode = 165 end
-    if name == "testSend" then mode = 166 end
-    if name == "testText" then mode = 167 end
-    if name == "testTools" then mode = 168 end
-    if name == "testProxy" then mode = 169 end
-    if name == "streamDispatch" then mode = 170 end
-    if name == "streamComplete" then mode = 171 end
-    if name == "streamSend" then mode = 172 end
-    if name == "streamRounds" then mode = 173 end
+    if name == "opsPipeline" then mode = 155 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

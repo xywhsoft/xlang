@@ -281,12 +281,12 @@ func measureClients(int count, c_int scenario)
         elseif scenario == 47 then
             auto json = p.Llm.buildRequestJson(client, request, issue)
             if json == null then throw RuntimeError issue.message end
-            assert json.length == 176
+            assert json.length == 151
         elseif scenario == 48 then
             auto json = p.Llm.buildRequestJson(client, request, issue)
             if json == null then throw RuntimeError issue.message end
             auto alias = json
-            assert alias.length == 176 and json.length == 176
+            assert alias.length == 151 and json.length == 151
         elseif scenario == 49 then
             assert p.Llm.buildRequestJson(client, request, issue) == null
             assert issue.code == p.XLLM_ERROR_INVALID_ARGUMENT

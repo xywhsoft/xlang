@@ -17,7 +17,7 @@ func main(...) as int
     assert writer.addText(turn, m.XLLM_ROLE_USER, "今天读什么？")
     assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "读一篇短文。")
 
-    // 四个回调参数都为空时，移除整组钩子。
+    // 清空事件回调，后续写入不再通知。
     assert writer.setHooks()
     assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "明天呢？")
     println("总数", writer.entryCount)

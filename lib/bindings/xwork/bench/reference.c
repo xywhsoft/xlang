@@ -295,18 +295,35 @@ static bool definitionCycle(void)
 }
 
 /* Both callbacks use the same test-response allocator in the XLLM provider. */
-static xllm_result modelReply(void* user, const xllm_request* request,
-                              const xllm_stream_callbacks* stream, xllm_response** output,
-                              xllm_error* failure)
+/* Use the same provider-owned reply allocation as ExchangeResponse.reply.
+ * The response is freed by XLLM, including in the dynamic build. */
+static bool modelReply(void* user, const xllm_exchange_request* request,
+                       xllm_exchange_response* response, xllm_error* failure)
 {
     (void)user;
     (void)request;
-    (void)stream;
     (void)failure;
-    xllm_usage usage = {0};
-    usage.uTotalTokens = 5;
-    const xllm_message message = {.eRole = XLLM_ROLE_ASSISTANT, .sContent = "done"};
-    return xl6XllmReplyCopy(output, &message, &usage, 0) ? XLLM_RESULT_OK : XLLM_RESULT_ERROR;
+    return xl6XllmExchangeReply(response, 200, XRT_STR_LITERAL("{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"done\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}"), XRT_STR_LITERAL(""));
+}
+
+static xllm_client* localClient(xllm_error* model)
+{
+    xllm_client_config config;
+    xllmClientConfigInit(&config);
+    config.sBaseUrl = "http://127.0.0.1:1/v1";
+    config.sModel = "local";
+    config.OnExchange = modelReply;
+    return xllmClientCreate(&config, model);
+}
+
+static bool checkRoute(void* data, const xwork_model_attempt* attempt,
+                       xwork_model_route* route, xllm_error* issue)
+{
+    (void)data;
+    (void)issue;
+    if (attempt->ePurpose != XWORK_MODEL_AGENT) return false;
+    route->uOutputLimit = 128;
+    return true;
 }
 
 /* Both paths begin with a new empty session and register no tools implicitly.
@@ -329,10 +346,10 @@ static xwork_result checkPhase(void* data, xwork_agent_extension_context* contex
 {
     (void)data;
     (void)issue;
-    if (context->ePhase == XWORK_AGENT_EXTENSION_REQUEST &&
-        (!context->pRequest || context->pRequest->iMessageCount != 1)) return XWORK_RESULT_ERROR;
-    if (context->ePhase == XWORK_AGENT_EXTENSION_RESPONSE &&
-        (!context->pResponse || context->pResponse->tUsage.uTotalTokens != 5)) return XWORK_RESULT_ERROR;
+    if (context->ePhase == XWORK_AGENT_EXTENSION_RUN_PREPARE && context->bResume)
+        return XWORK_RESULT_ERROR;
+    if (context->ePhase == XWORK_AGENT_EXTENSION_RUN_FINISHED && context->eRunResult != XWORK_RESULT_OK)
+        return XWORK_RESULT_ERROR;
     return XWORK_RESULT_OK;
 }
 
@@ -342,7 +359,8 @@ static bool observerCycle(int scenario)
     xllmErrorInit(&model);
     xllm_session* session = xllmSessionCreate(NULL, &model);
     if (!session) return false;
-    bool ok = scenario >= 49 || xllmSessionSetTestCall(session, modelReply, NULL);
+    xllm_client* client = localClient(&model);
+    bool ok = client != NULL;
     xwork_error issue;
     xworkErrorInit(&issue);
     xwork_agent_config config;
@@ -352,7 +370,8 @@ static bool observerCycle(int scenario)
     config.sWorkspaceRoot = ".";
     config.sSystemPrompt = "book";
     if (scenario == 47 || scenario == 48) config.OnEvent = checkEvent;
-    if (scenario >= 49) config.OnModelComplete = modelReply;
+    config.pClient = client;
+    if (scenario >= 49) config.OnAcquireModel = checkRoute;
     if (scenario == 50) config.OnExtension = checkPhase;
     xwork_agent* agent = ok ? xworkAgentCreate(&config, &issue) : NULL;
     xwork_run_result result = {0};
@@ -360,8 +379,16 @@ static bool observerCycle(int scenario)
          result.uModelCalls == 1 && result.tLastUsage.uTotalTokens == 5;
     xworkRunResultUnit(&result);
     if (agent) xworkAgentDestroy(agent);
+    if (client) xllmClientDestroy(client);
     xllmSessionDestroy(session);
     return ok;
+}
+
+static bool recordOwner(void* data, const xwork_event* event)
+{
+    xwork_scheduled_task_config* task = data;
+    if (event->eKind == XWORK_EVENT_AGENT_START) task->uOwnerAgentId = event->uAgentId;
+    return true;
 }
 
 static bool agentCycle(int scenario)
@@ -373,7 +400,10 @@ static bool agentCycle(int scenario)
     if (!session) return false;
     xwork_error issue;
     xworkErrorInit(&issue);
+    xwork_scheduled_task_config task;
+    xllm_client* client = NULL;
     xwork_agent* agent = NULL;
+    if ((scenario == 31 || scenario == 32 || scenario == 33) && !(client = localClient(&model))) goto done;
     if (scenario == 22) {
         xwork_agent_config config;
         xworkAgentConfigInit(&config);
@@ -395,15 +425,23 @@ static bool agentCycle(int scenario)
             xwork_agent_options options;
             xworkAgentOptionsInit(&options);
             options.pSession = session;
+            options.pClient = client;
             options.sWorkspaceRoot = ".";
+            if (scenario == 33) {
+                xworkScheduledTaskConfigInit(&task);
+                options.OnEvent = recordOwner;
+                options.pEventUserData = &task;
+            }
             agent = xworkAgentCreateWithRuntime(runtime, def, &options, &issue);
             if (agent && scenario == 33) {
-                xwork_scheduled_task_config task;
-                xworkScheduledTaskConfigInit(&task);
+                xwork_run_result result = {0};
+                xwork_result status = xworkAgentRun(agent, "prompt", &result, &issue);
+                xworkRunResultUnit(&result);
                 task.sLabel = "book";
                 uint64_t id;
                 xwork_task_notice row;
-                ok = xworkRuntimeCreateScheduledTask(runtime, &task, &id, &issue) &&
+                ok = status == XWORK_RESULT_OK && task.uOwnerAgentId && !xworkAgentToolCount(agent) &&
+                     xworkRuntimeCreateScheduledTask(runtime, &task, &id, &issue) &&
                      xworkRuntimeStartScheduledTask(runtime, id, &issue) &&
                      xworkRuntimeFinishScheduledTask(runtime, id, XWORK_RESULT_OK, "done", &issue) &&
                      xworkAgentTakeTaskNotices(agent, &row, 1) == 1 && row.uTaskId == id &&
@@ -441,7 +479,7 @@ static bool agentCycle(int scenario)
                  removed == 0 && xworkAgentUnregisterToolsBySource(agent, "books", &removed, &issue) && removed == 1;
         }
     } else if (scenario == 39) {
-        xllm_executor executor;
+        xwork_executor executor;
         ok = xworkExecutorBind(&executor, agent, &issue);
         if (ok) xworkExecutorUnbind(&executor);
     } else if (scenario == 37 || scenario == 38) {
@@ -461,7 +499,6 @@ static bool agentCycle(int scenario)
         }
         if (run) xworkRunDestroy(run);
     } else if (scenario == 31 || scenario == 32) {
-        if (!xllmSessionSetTestCall(session, modelReply, NULL)) goto done;
         xwork_run_result result = {0};
         xwork_result status = XWORK_RESULT_ERROR;
         if (scenario == 31) {
@@ -542,6 +579,7 @@ static bool agentCycle(int scenario)
     }
 done:
     if (agent) xworkAgentDestroy(agent);
+    if (client) xllmClientDestroy(client);
     xllmSessionDestroy(session);
     return ok;
 }
@@ -593,8 +631,101 @@ static bool measureSubagents(size_t count, XworkSample* sample)
     return ok;
 }
 
+/* Compare identical in-memory documents, checks and three-byte resources.
+ * Registration and the initial selection are outside each repeated operation. */
+static bool allowSkill(void* data, const xwork_skill_selection* item,
+                       xwork_skill_requirement requirement, const char* name)
+{
+    (void)data;
+    (void)item;
+    (void)name;
+    return requirement == XWORK_SKILL_ACCESS || requirement == XWORK_SKILL_READ_RESOURCE;
+}
+
+static bool readSkill(void* data, const xwork_skill_selection* item, const char* path,
+                      size_t limit, void** buffer, size_t* bytes)
+{
+    (void)data;
+    (void)item;
+    (void)path;
+    if (limit < 3 || !(*buffer = xrtMalloc(3))) return false;
+    memcpy(*buffer, "a\0b", 3);
+    *bytes = 3;
+    return true;
+}
+
+static int measureSkill(size_t count, int scenario, XworkSample* sample)
+{
+    const char header[] = "---\nname: verify\ndescription: Local\narguments: [target]\nassets: [assets/a.bin]\n---\n";
+    const char text[] = "---\nname: verify\ndescription: Local\narguments: [target]\nassets: [assets/a.bin]\n---\nInspect $target";
+    const char* names[] = {"target"};
+    xwork_error issue;
+    xworkErrorInit(&issue);
+    const xwork_skill_source source = {"verify", "tutorial", "demo", text, sizeof(text) - 1, 0};
+    const xwork_skill_access access = {.OnAllow = allowSkill, .OnRead = readSkill};
+    xwork_skill_catalog* catalog = xworkSkillCatalogCreate(&source, 1, &issue);
+    if (!catalog) return 0;
+    xwork_skill_selection first;
+    size_t cursor = 0;
+    bool ok = xworkSkillSearch(catalog, &access, "verify", &cursor, &first, 1) == 1;
+    const xwork_skill_strings parameters = first.Info.Arguments;
+    xwork_skill_selection reusable;
+    XworkSample before;
+    xworkSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        if (scenario == 54) {
+            ok = xworkSkillHeaderBytes(text, sizeof(text) - 1, true) == sizeof(header) - 1 &&
+                 xworkSkillResourcePathValid("assets/a.bin");
+        } else if (scenario == 55) {
+            xwork_skill_document* doc = xworkSkillParse(text, sizeof(text) - 1, &issue);
+            xwork_skill_info info;
+            ok = doc && xworkSkillInfo(doc, &info) && info.Arguments.Count == 1 && info.BodyBytes == 15;
+            xworkSkillDestroy(doc);
+        } else if (scenario == 56 || scenario == 59) {
+            char* result = scenario == 56
+                ? xworkSkillExpand("Inspect $target", "demo", "alpha", names, 1, &issue)
+                : xworkSkillInvoke(catalog, &access, "verify", first.Info.Digest, "alpha", &issue);
+            ok = result && strlen(result) == 13;
+            xrtFree(result);
+        } else if (scenario == 57) {
+            xwork_skill_catalog* next = xworkSkillCatalogCreate(&source, 1, &issue);
+            ok = next != NULL;
+            xworkSkillCatalogDestroy(next);
+        } else if (scenario == 58) {
+            xwork_skill_selection row;
+            cursor = 0;
+            ok = xworkSkillSearch(catalog, &access, "verify", &cursor, &row, 1) == 1 &&
+                 cursor == 1 && row.Info.Arguments.Count == 1;
+        } else if (scenario == 61) {
+            cursor = 0;
+            ok = xworkSkillSearch(catalog, &access, "verify", &cursor, &reusable, 1) == 1 &&
+                 cursor == 1 && reusable.Info.Arguments.Count == 1;
+        } else if (scenario == 62) {
+            char* result = xworkSkillExpand("Inspect $target", "demo", "alpha",
+                                            parameters.Items, parameters.Count, &issue);
+            ok = result && strlen(result) == 13;
+            xrtFree(result);
+        } else if (scenario == 60) {
+            void* buffer = NULL;
+            size_t bytes = 0;
+            ok = xworkSkillRead(catalog, &access, "verify", first.Info.Digest, "assets/a.bin",
+                                3, &buffer, &bytes, &issue) && bytes == 3;
+            xrtFree(buffer);
+        } else ok = false;
+    }
+    double elapsed = xrtTimer() - start;
+    xworkSampleHeap(sample);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    xworkSkillCatalogDestroy(catalog);
+    return ok;
+}
+
 int xworkReference(size_t count, int scenario, XworkSample* sample)
 {
+    if (scenario >= 54) return measureSkill(count, scenario, sample);
     if (scenario == 44 || scenario == 45 || scenario == 51) return measureSubagents(count, sample);
     XworkSample before;
     xworkSampleHeap(&before);

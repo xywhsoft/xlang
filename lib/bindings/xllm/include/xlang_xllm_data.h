@@ -111,6 +111,7 @@ typedef struct XL6XllmRequestScope {
     bool* active;
 } XL6XllmRequestScope;
 
+void xl6XllmRequestRefreshLoan(xllm_request* request, const uint64_t* generation);
 bool xl6XllmRequestAttachLoan(xllm_request* request, XL6_ForeignView* writer, const uint64_t* generation,
                               const uint64_t* turn, const size_t* entries, XL6XllmRequestLoan** added);
 bool xl6XllmRequestDropLoan(xllm_request* request, XL6XllmRequestLoan* added);
@@ -253,6 +254,10 @@ typedef struct XL6XllmOperation XL6XllmOperation;
 typedef struct XL6XllmClient {
     xllm_client* native;
     size_t references;
+    XL6XllmCallbackOwner exchange;
+    xllm_exchange_fn exchangeHandler;
+    void* exchangeData;
+    uint64_t exchangeThread;
     XL6XllmHooks* hooks;
     XL6XllmOperation* active;
     /* Managed only by the creator thread. While a native worker uses this
@@ -393,6 +398,12 @@ static inline bool xl6XllmFutureRaiseCause(const xfuture* future)
     return false;
 }
 
+static inline int xl6XllmClientRequestConditions(XL6XllmClient* client, const xllm_request* request,
+                                                  xllm_request_conditions* output, xllm_error* issue)
+{
+    return xllmClientRequestConditions(client->native, request, output, issue);
+}
+
 static inline bool xl6XllmClientSetProfile(XL6XllmClient* client, const xllm_model_profile* profile, xllm_error* error)
 {
     return xllmClientSetModelProfile(client->native, profile, error);
@@ -401,8 +412,8 @@ static inline bool xl6XllmClientSetProfile(XL6XllmClient* client, const xllm_mod
 /* The checked input text and optional profile live only through Create.
  * The provider copies the text it needs. NULL is an ordinary failed Create
  * with a populated issue, separate from a failed language owner admission. */
-static inline int xl6XllmClientOpen(const xllm_client_config* settings, xllm_error* issue,
-    const XL6XllmClientText* text, const xllm_model_profile* profile, XL6XllmClient** output)
+static inline xllm_client_config xl6XllmClientSettings(const xllm_client_config* settings,
+    const XL6XllmClientText* text, const xllm_model_profile* profile)
 {
     xllm_client_config config = *settings;
     config.pModelProfile = profile;
@@ -416,6 +427,13 @@ static inline int xl6XllmClientOpen(const xllm_client_config* settings, xllm_err
     config.sProxyUser = text->sProxyUser;
     config.sProxyPass = text->sProxyPass;
     config.sProxyBypass = text->sProxyBypass;
+    return config;
+}
+
+static inline int xl6XllmClientOpen(const xllm_client_config* settings, xllm_error* issue,
+    const XL6XllmClientText* text, const xllm_model_profile* profile, XL6XllmClient** output)
+{
+    xllm_client_config config = xl6XllmClientSettings(settings, text, profile);
     *output = NULL;
     xllm_client* native = xllmClientCreate(&config, issue);
     if (!native) return 0;
@@ -432,6 +450,15 @@ static inline int xl6XllmClientOpen(const xllm_client_config* settings, xllm_err
 
 #define xl6XllmClientSetBuiltin xl6XllmClientSetProfile
 #define xl6XllmClientOpenBuiltin xl6XllmClientOpen
+
+static inline bool xl6XllmExchangeCancelled(const xllm_exchange_request* request)
+{
+    return request->pCancel && xrtCancelRequested(request->pCancel);
+}
+
+int xl6XllmClientOpenExchange(const xllm_client_config* settings, xllm_error* issue,
+    const char* baseUrl, const char* model, xllm_exchange_fn handler, void* data,
+    const XL6XllmCallbackOwner* owner, XL6XllmClient** output);
 
 int xl6XllmClientOpenOn(const xllm_client_config* settings, xvalue* engine, xllm_error* issue,
     const XL6XllmClientText* text, const xllm_model_profile* profile, XL6XllmClient** output);

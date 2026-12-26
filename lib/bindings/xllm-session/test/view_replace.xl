@@ -18,6 +18,7 @@ func main(...) as int
     auto snapshot = next.snapshot(issue)
     if snapshot == null then throw RuntimeError issue.message end
     auto usage = m.Usage()
+    usage.uReported = m.XLLM_USAGE_INPUT + m.XLLM_USAGE_OUTPUT
     usage.uInputTokens = uint64(400000)
     usage.uTotalTokens = uint64(400000)
     assert next.recordUsage(usage)

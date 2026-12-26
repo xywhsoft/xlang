@@ -1,31 +1,29 @@
 import "xllm" as m
 import "xllm-session" as s
-from "./tool_rounds.xl" import listTools, execute
+from "./tool_rounds.xl" import nextRound, execute
 
-func scripted(s.TestRequest request, s.TestStream? stream, s.TestReply output, s.TestError? failure) as c_int
-    auto usage = m.Usage()
-    if request.messageCount == 1 then
-        // 第一轮只给出工具名和参数，执行工作交给 execute。
-        auto assistant = m.Message.open(m.XLLM_ROLE_ASSISTANT)
-        assert assistant.addToolCall("c1", "count", "{}")
-        assert output.setMessageCopy(assistant, usage, m.XLLM_FINISH_TOOL_CALLS)
-        assistant.close()
-    else
-        // 第二轮读取第 3 条消息，也就是刚才的执行结果。
-        auto text = request.messageContentAt(c_size(2)) ?? ""
-        assert output.setTextCopy("工具返回 " + text, usage)
+func scripted(m.ExchangeRequest input, m.ExchangeResponse output, m.ExchangeError error) as bool
+    if string.contains(input.body, "count = 1") then
+        return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"content\":\"工具返回 count = 1\"},\"finish_reason\":\"stop\"}]}")
     end
-    return m.XLLM_RESULT_OK
+    return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"tool_calls\":[{\"id\":\"c1\",\"type\":\"function\",\"function\":{\"name\":\"count\",\"arguments\":\"{}\"}}]},\"finish_reason\":\"tool_calls\"}]}")
 end
 
 func main(...) as int
     auto issue = m.ModelError.open()
-    auto writer = s.Session.openForTest(scripted, issue)
+    auto config = m.ClientConfig.open()
+    auto client = config.openExchange(issue, "http://127.0.0.1:1/v1", "local", scripted)
+    config.close()
+    if client == null then throw RuntimeError issue.message end
+    auto writer = s.Session.open(issue)
     if writer == null then throw RuntimeError issue.message end
-    auto run = writer.runWithTools(issue, "第几轮？", listTools, execute)
-    if run.result() != m.XLLM_RESULT_OK or issue.code != m.XLLM_ERROR_NONE then throw RuntimeError issue.message end
-    println(run.rounds, run.toolCalls, run.finalText ?? "")
-    run.close()
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "第几轮？")
+    nextRound(writer, client, issue, false)
+    auto pending = writer.pendingToolCallCount
+    assert execute(writer, 1)
+    nextRound(writer, client, issue, false)
+    println(2, pending, writer.entryContentAt(c_size(3)) ?? "")
+    client.close()
     writer.close()
     issue.close()
     return 0

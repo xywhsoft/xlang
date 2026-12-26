@@ -1,0 +1,44 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    // 不重复执行已经提交的调用。确认要结束的正是刚检查的那一条记录。
+    auto turn = session.beginTurn()
+    assert session.addText(turn, llm.XLLM_ROLE_USER, "整理书目")
+    auto message = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
+    assert message.addToolCall("stored", "update_books", "{}")
+    assert session.addMessage(turn, message)
+    message.close()
+    auto expected = session.lastSequence
+    assert agent.finishInterrupted(uint64(0), issue) == 0 and issue.code == work.XWORK_ERROR_INVALID_ARGUMENT
+    assert agent.finishInterrupted(expected - uint64(1), issue) == 0 and issue.code == work.XWORK_ERROR_CONTEXT
+    assert agent.runBegin(issue)
+    assert agent.finishInterrupted(expected, issue) == 0
+    agent.runEnd()
+    assert session.lastSequence == expected and session.pendingToolCallCount == 1
+    auto finished = agent.finishInterrupted(expected, issue)
+    if finished == 0 then throw RuntimeError issue.message end
+    assert session.lastSequence == finished and finished == expected + uint64(2)
+    assert session.pendingToolCallCount == 0 and session.entryCount == 4
+    assert session.entryRoleAt(c_size(2)) == llm.XLLM_ROLE_TOOL
+    assert session.entryRoleAt(c_size(3)) == llm.XLLM_ROLE_ASSISTANT
+    assert session.entryFlagsAt(c_size(3)) == sessions.XLLM_SESSION_ENTRY_SYNTHETIC
+    assert agent.finishInterrupted(finished, issue) == 0 and session.lastSequence == finished
+    println("xwork interrupted tail checks exact sequence and closes once")
+    agent.close()
+    session.close()
+    issue.close()
+    return 0
+end

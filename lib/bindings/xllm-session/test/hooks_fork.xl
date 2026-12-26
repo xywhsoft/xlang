@@ -8,13 +8,8 @@ end
 
 func main(...) as int
     auto issue = m.ModelError.open()
-    auto config = m.ClientConfig.open()
-    auto first = config.openClient(issue, "http://127.0.0.1:1/v1", "first", reasoningEffort=null)
-    auto next = config.openClient(issue, "http://127.0.0.1:1/v1", "next", reasoningEffort=null)
-    if first == null or next == null then throw RuntimeError issue.message end
-    auto parent = s.Session.openBound(first, issue)
+    auto parent = s.Session.open(issue)
     if parent == null then throw RuntimeError issue.message end
-    first.close()
     auto turn = parent.beginTurn()
     assert parent.addText(turn, m.XLLM_ROLE_USER, "one")
     auto seen = Events()
@@ -23,7 +18,6 @@ func main(...) as int
             seen.forks += 1
             if seen.forks == 1 then
                 assert parent.setHooks()
-                assert parent.bindClient(next)
             end
         elseif event.kind == s.XLLM_SESSION_EVENT_ENTRY_ADDED then
             seen.added += 1
@@ -36,24 +30,20 @@ func main(...) as int
     assert parent.addText(turn, m.XLLM_ROLE_ASSISTANT, "parent")
     assert seen.added == 0
     parent.close()
-    next.close()
-    config.close()
     auto child = branch.forkAt(uint64(1), issue)
     if child == null then throw RuntimeError issue.message end
     assert seen.forks == 2
     assert branch.setHooks()
     branch.close()
     assert child.addText(turn, m.XLLM_ROLE_ASSISTANT, "child")
-    assert seen.added == 1 and child.hasDriver()
+    assert seen.added == 1 and child.entryCount == 2
     auto request = m.Request.open()
-    request.setDeadline(uint64(1))
-    auto result = child.dispatchRequest(request, issue)
-    assert result.result == m.XLLM_RESULT_TIMEOUT
-    result.close()
+    assert child.buildRequest(request, issue) and request.messageCount == 2
+    assert (request.messageContentAt(c_size(1)) ?? "") == "child"
     request.close()
     assert child.setHooks()
     child.close()
     issue.close()
-    println("xllm-session inherited callback owner and client across parent rebinding passed")
+    println("xllm-session inherited event hook after parent reset and close passed")
     return 0
 end

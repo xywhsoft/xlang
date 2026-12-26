@@ -4,11 +4,44 @@ import "xllm-session" as sessions
 import xhttp
 import "xhttp-client" as client
 
-export const c_int XWORK_VERSION_MAJOR = 3
-export const c_int XWORK_VERSION_MINOR = 12
+export const c_int XWORK_VERSION_MAJOR = 4
+export const c_int XWORK_VERSION_MINOR = 0
 export const c_int XWORK_VERSION_PATCH = 0
-export const c_uint XWORK_ABI_VERSION = 11
-export const c_uint XWORK_EVENT_SCHEMA_VERSION = 3
+export const c_uint XWORK_AGENT_EXTENSION_RUN_PREPARE = 1
+export const c_uint XWORK_AGENT_EXTENSION_RUN_FINISHED = 2
+export const c_uint XWORK_AGENT_EXTENSION_CHILD = 3
+export const c_uint XWORK_AGENT_EXTENSION_BEFORE_TOOL = 4
+export const c_uint XWORK_AGENT_EXTENSION_AFTER_TOOL = 5
+export const c_uint XWORK_AGENT_EXTENSION_CONTEXT = 6
+export const c_uint XWORK_AGENT_EXTENSION_RELEASE = 7
+export const c_uint XWORK_AGENT_EXTENSION_CHILD_READY = 8
+export const c_uint XWORK_AGENT_EXTENSION_RECOVERY = 9
+export const c_uint XWORK_MODEL_AGENT = 0
+export const c_uint XWORK_MODEL_SUMMARY = 1
+export const c_uint XWORK_MODEL_INITIAL = 0
+export const c_uint XWORK_MODEL_RETRY = 1
+export const c_uint XWORK_MODEL_CORRECTION = 2
+export const c_uint XWORK_MODEL_RECONNECT = 3
+export const c_uint XWORK_MODEL_REFUSE = 0
+export const c_uint XWORK_MODEL_ADMIT = 1
+export const c_uint XWORK_MODEL_STORAGE_UNAVAILABLE = 2
+export const c_uint XWORK_MODEL_RETRY_DEFAULT = 0
+export const c_uint XWORK_MODEL_RETRY_DENY = 1
+export const c_uint XWORK_MODEL_RETRY_REACQUIRE = 2
+export const c_uint XWORK_MODEL_RETRY_RECONNECT = 3
+export const c_uint XWORK_SKILL_ACCESS = 0
+export const c_uint XWORK_SKILL_REQUIRE_TOOL = 1
+export const c_uint XWORK_SKILL_REQUIRE_MCP = 2
+export const c_uint XWORK_SKILL_REQUIRE_PERMISSION = 3
+export const c_uint XWORK_SKILL_READ_RESOURCE = 4
+export const c_uint XWORK_RECOVERY_RESTORE = 3
+export const c_uint XWORK_EXECUTOR_ABI_VERSION = 24
+export const c_uint XWORK_EXECUTOR_RESULT_EFFECT_APPLIED = 1
+export const c_uint XWORK_SKILL_HEADER_LIMIT = 65536
+export const c_uint XWORK_SKILL_RESOURCE_LIMIT = 8388608
+export const c_uint XWORK_SKILL_TEXT_LIMIT = 131072
+export const c_uint XWORK_ABI_VERSION = 24
+export const c_uint XWORK_EVENT_SCHEMA_VERSION = 4
 export const c_uint XWORK_EVENT_SNAPSHOT_MAX_RECORDS = 1024
 export const c_uint XWORK_MCP_SERVER_DISCONNECTED = 0
 export const c_uint XWORK_MCP_SERVER_READY = 1
@@ -125,17 +158,6 @@ export const c_uint XWORK_RESOURCE_ACCESS_EXECUTE = 4
 export const c_uint XWORK_RESOURCE_ACCESS_CONTROL = 8
 export const c_uint XWORK_RESOURCE_ACCESS_CONNECT = 16
 export const c_uint XWORK_RESOURCE_ACCESS_USE = 32
-export const c_uint XWORK_AGENT_EXTENSION_RUN = 1
-export const c_uint XWORK_AGENT_EXTENSION_REQUEST = 2
-export const c_uint XWORK_AGENT_EXTENSION_RESPONSE = 3
-export const c_uint XWORK_AGENT_EXTENSION_CHILD = 4
-export const c_uint XWORK_AGENT_EXTENSION_BEFORE_TOOL = 5
-export const c_uint XWORK_AGENT_EXTENSION_AFTER_TOOL = 6
-export const c_uint XWORK_AGENT_EXTENSION_CONTEXT = 7
-export const c_uint XWORK_AGENT_EXTENSION_RELEASE = 8
-export const c_uint XWORK_AGENT_EXTENSION_CHILD_READY = 9
-export const c_uint XWORK_AGENT_EXTENSION_MODEL_DISPATCH = 10
-export const c_uint XWORK_AGENT_EXTENSION_RECOVERY = 11
 export const c_int XWORK_PERMISSION_DEFAULT = 0
 export const c_int XWORK_PERMISSION_ALLOW = 1
 export const c_int XWORK_PERMISSION_DENY = 2
@@ -157,7 +179,7 @@ export const c_uint XWORK_EOL_PRESERVE = 3
 export const c_uint XWORK_EOL_FOLLOW_FILE = 4
 export const c_uint XWORK_EOL_SYSTEM = 5
 
-export const string XWORK_VERSION_TEXT = "3.12.0"
+export const string XWORK_VERSION_TEXT = "4.0.0"
 
 export extern "xwork_runtime_config" struct RuntimeConfig @header("xlang_xwork.h")
     c_uint uSize
@@ -538,6 +560,166 @@ export extern "XL6WorkMcpServers*" class McpServers @header("xlang_xwork_mcp.h")
     static extern "xl6WorkMcpServersInit" @no_raise @c_result("owned_view") @factory(0,_dropMcpServers) @c_inplace("XL6WorkMcpServers") func open() as McpServers
     extern "count" @c_field get count() as c_size
     extern "xl6WorkMcpTake" @no_raise func take(McpServerConfig config) as bool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xl6WorkDropSkillOutput" @header("xlang_xwork_skills.h") @no_raise @nonblocking @c_result("local_drop") func _dropSkillOutput(SkillOutput value)
+
+export extern "XL6WorkSkillOutput*" class SkillOutput @header("xlang_xwork_skills.h") @lifetime("owned") @policy("xl6WorkSkillOutputPolicy")
+    native point handle
+    static extern "xl6WorkInitSkillOutput" @no_raise @c_result("owned_view") @factory(0,_dropSkillOutput) @c_inplace("XL6WorkSkillOutput") func open() as SkillOutput
+    extern "size" @c_field get size() as c_size
+    extern "xl6WorkSkillText" @no_raise @c_const(0) @c_result("cstring") get text() as string?
+    extern "xl6WorkSkillBytes" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"bytes") func dataBytes() as bytes
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xworkSkillDestroy" @header("xlang_xwork_skills.h") @no_raise func _dropSkill(Skill value)
+
+export extern "xwork_skill_document*" class Skill @header("xlang_xwork_skills.h") @lifetime("owned") @policy("xl6WorkSkillPolicy")
+    native point handle
+    static extern "xl6WorkSkillParse" @no_raise @c_text_view(0) @c_result("owned_view") @factory(2,0,_dropSkill) func parse(string text, WorkError issue) as Skill?
+    static extern "xl6WorkSkillHeaderBytes" @no_raise @c_text_view(0) func headerBytes(string text, bool endOfFile=false) as c_size
+    static extern "xworkSkillResourcePathValid" @no_raise @c_cstr(0) func resourcePathValid(string path) as bool
+    static extern "xl6WorkSkillExpand" @no_raise @c_array_group(0,0,1,"size_t",1) @c_array_input(0,0,"const char* const*","c_string") @c_cstr(2) @c_cstr(3) @c_cstr(4) func expand(array<string> names, int count, string text, string directory, string arguments, SkillOutput output, WorkError issue) as bool
+    extern "xl6WorkSkillExpandTemplate" @no_raise @c_const(0) @c_cstr(0) @c_cstr(1) @c_cstr(2) func expandTemplate(string text, string directory, string arguments, SkillOutput output, WorkError issue) as bool
+    extern "xl6WorkSkillName" @no_raise @c_const(0) @c_result("cstring") get name() as string
+    extern "xl6WorkSkillDescription" @no_raise @c_const(0) @c_result("cstring") get description() as string
+    extern "xl6WorkSkillDigest" @no_raise @c_const(0) @c_result("cstring") get digest() as string
+    extern "xl6WorkSkillVersion" @no_raise @c_const(0) @c_result("cstring") get version() as string?
+    extern "xl6WorkSkillLicense" @no_raise @c_const(0) @c_result("cstring") get license() as string?
+    extern "xl6WorkSkillCompatibility" @no_raise @c_const(0) @c_result("cstring") get compatibility() as string?
+    extern "xl6WorkSkillArgumentHint" @no_raise @c_const(0) @c_result("cstring") get argumentHint() as string?
+    extern "xl6WorkSkillAutoInvoke" @no_raise @c_const(0) get autoInvoke() as bool
+    extern "xl6WorkSkillUserInvocable" @no_raise @c_const(0) get userInvocable() as bool
+    extern "xl6WorkSkillAutoResources" @no_raise @c_const(0) get autoResources() as bool
+    extern "xl6WorkSkillBodyBytes" @no_raise @c_const(0) get bodyBytes() as c_size
+    extern "xl6WorkSkillToolCount" @no_raise @c_const(0) get toolCount() as c_size
+    extern "xl6WorkSkillToolAt" @no_raise @c_const(0) @c_result("cstring") func toolAt(c_size index) as string?
+    extern "xl6WorkSkillMcpCount" @no_raise @c_const(0) get mcpCount() as c_size
+    extern "xl6WorkSkillMcpAt" @no_raise @c_const(0) @c_result("cstring") func mcpAt(c_size index) as string?
+    extern "xl6WorkSkillPermissionCount" @no_raise @c_const(0) get permissionCount() as c_size
+    extern "xl6WorkSkillPermissionAt" @no_raise @c_const(0) @c_result("cstring") func permissionAt(c_size index) as string?
+    extern "xl6WorkSkillArgumentCount" @no_raise @c_const(0) get argumentCount() as c_size
+    extern "xl6WorkSkillArgumentAt" @no_raise @c_const(0) @c_result("cstring") func argumentAt(c_size index) as string?
+    extern "xl6WorkSkillScriptCount" @no_raise @c_const(0) get scriptCount() as c_size
+    extern "xl6WorkSkillScriptAt" @no_raise @c_const(0) @c_result("cstring") func scriptAt(c_size index) as string?
+    extern "xl6WorkSkillTemplateCount" @no_raise @c_const(0) get templateCount() as c_size
+    extern "xl6WorkSkillTemplateAt" @no_raise @c_const(0) @c_result("cstring") func templateAt(c_size index) as string?
+    extern "xl6WorkSkillAssetCount" @no_raise @c_const(0) get assetCount() as c_size
+    extern "xl6WorkSkillAssetAt" @no_raise @c_const(0) @c_result("cstring") func assetAt(c_size index) as string?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6WorkSkillRequest*" class SkillRequest @header("xlang_xwork_skill_catalog.h") @lifetime("callback")
+    native point handle
+    extern "requirement" @c_field get requirement() as c_uint
+    extern "name" @c_field @c_result("cstring") get requested() as string
+    extern "limit" @c_field get limit() as c_size
+    extern "xl6WorkSkillSupply" @no_raise @c_span(0,"const uint8_t*","size_t") func provide(bytes data) as bool
+    extern "xl6WorkSkillRequestId" @no_raise @c_const(0) @c_result("cstring") get id() as string
+    extern "xl6WorkSkillRequestOrigin" @no_raise @c_const(0) @c_result("cstring") get origin() as string
+    extern "xl6WorkSkillRequestDirectory" @no_raise @c_const(0) @c_result("cstring") get directory() as string
+    extern "xl6WorkSkillRequestName" @no_raise @c_const(0) @c_result("cstring") get name() as string
+    extern "xl6WorkSkillRequestDescription" @no_raise @c_const(0) @c_result("cstring") get description() as string
+    extern "xl6WorkSkillRequestDigest" @no_raise @c_const(0) @c_result("cstring") get digest() as string
+    extern "xl6WorkSkillRequestVersion" @no_raise @c_const(0) @c_result("cstring") get version() as string?
+    extern "xl6WorkSkillRequestLicense" @no_raise @c_const(0) @c_result("cstring") get license() as string?
+    extern "xl6WorkSkillRequestCompatibility" @no_raise @c_const(0) @c_result("cstring") get compatibility() as string?
+    extern "xl6WorkSkillRequestArgumentHint" @no_raise @c_const(0) @c_result("cstring") get argumentHint() as string?
+    extern "xl6WorkSkillRequestAutoInvoke" @no_raise @c_const(0) get autoInvoke() as bool
+    extern "xl6WorkSkillRequestUserInvocable" @no_raise @c_const(0) get userInvocable() as bool
+    extern "xl6WorkSkillRequestAutoResources" @no_raise @c_const(0) get autoResources() as bool
+    extern "xl6WorkSkillRequestBodyBytes" @no_raise @c_const(0) get bodyBytes() as c_size
+    extern "xl6WorkSkillRequestToolCount" @no_raise @c_const(0) get toolCount() as c_size
+    extern "xl6WorkSkillRequestToolAt" @no_raise @c_const(0) @c_result("cstring") func toolAt(c_size index) as string?
+    extern "xl6WorkSkillRequestMcpCount" @no_raise @c_const(0) get mcpCount() as c_size
+    extern "xl6WorkSkillRequestMcpAt" @no_raise @c_const(0) @c_result("cstring") func mcpAt(c_size index) as string?
+    extern "xl6WorkSkillRequestPermissionCount" @no_raise @c_const(0) get permissionCount() as c_size
+    extern "xl6WorkSkillRequestPermissionAt" @no_raise @c_const(0) @c_result("cstring") func permissionAt(c_size index) as string?
+    extern "xl6WorkSkillRequestArgumentCount" @no_raise @c_const(0) get argumentCount() as c_size
+    extern "xl6WorkSkillRequestArgumentAt" @no_raise @c_const(0) @c_result("cstring") func argumentAt(c_size index) as string?
+    extern "xl6WorkSkillRequestScriptCount" @no_raise @c_const(0) get scriptCount() as c_size
+    extern "xl6WorkSkillRequestScriptAt" @no_raise @c_const(0) @c_result("cstring") func scriptAt(c_size index) as string?
+    extern "xl6WorkSkillRequestTemplateCount" @no_raise @c_const(0) get templateCount() as c_size
+    extern "xl6WorkSkillRequestTemplateAt" @no_raise @c_const(0) @c_result("cstring") func templateAt(c_size index) as string?
+    extern "xl6WorkSkillRequestAssetCount" @no_raise @c_const(0) get assetCount() as c_size
+    extern "xl6WorkSkillRequestAssetAt" @no_raise @c_const(0) @c_result("cstring") func assetAt(c_size index) as string?
+end
+
+export typedef CheckSkill = func(SkillRequest) as bool
+export typedef ReadSkill = func(SkillRequest) as bool
+
+extern "xl6WorkDropSkillAccess" @header("xlang_xwork_skill_catalog.h") @no_raise func _dropSkillAccess(SkillAccess value)
+
+export extern "XL6WorkSkillAccess*" class SkillAccess @header("xlang_xwork_skill_catalog.h") @lifetime("owned") @policy("xl6WorkSkillAccessPolicy")
+    native point handle
+    static extern "xl6WorkOpenSkillAccess" @no_raise @c_pack(0,"XL6WorkSkillCallbacks",0,2) @c_pack_callback_group(0,"user",1,"optional") @c_pack_field(0,"allow",0,"owned_callback") @c_pack_field(0,"read",1,"owned_callback") @c_owned_callback(0,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(1,-1,"XL6SessionCallbackOwner",0) @c_result("owned_view") @factory(2,0,_dropSkillAccess) func open(CheckSkill allow, ReadSkill? reader=null) as SkillAccess
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xl6WorkDropSkillPage" @header("xlang_xwork_skill_catalog.h") @no_raise func _dropSkillPage(SkillPage value)
+
+export extern "XL6WorkSkillPage*" class SkillPage @header("xlang_xwork_skill_catalog.h") @lifetime("owned") @policy("xl6WorkSkillPagePolicy")
+    native point handle
+    extern "count" @c_field get count() as c_size
+    extern "cursor" @c_field get cursor() as c_size
+    extern "index" @c_field get index() as c_size
+    extern "capacity" @c_field get capacity() as c_size
+    extern "xl6WorkSkillSelect" @no_raise func select(c_size index) as bool
+    extern "xl6WorkSkillPageId" @no_raise @c_const(0) @c_result("cstring") get id() as string?
+    extern "xl6WorkSkillPageOrigin" @no_raise @c_const(0) @c_result("cstring") get origin() as string?
+    extern "xl6WorkSkillPageDirectory" @no_raise @c_const(0) @c_result("cstring") get directory() as string?
+    extern "xl6WorkSkillPageName" @no_raise @c_const(0) @c_result("cstring") get name() as string?
+    extern "xl6WorkSkillPageDescription" @no_raise @c_const(0) @c_result("cstring") get description() as string?
+    extern "xl6WorkSkillPageDigest" @no_raise @c_const(0) @c_result("cstring") get digest() as string?
+    extern "xl6WorkSkillPageVersion" @no_raise @c_const(0) @c_result("cstring") get version() as string?
+    extern "xl6WorkSkillPageLicense" @no_raise @c_const(0) @c_result("cstring") get license() as string?
+    extern "xl6WorkSkillPageCompatibility" @no_raise @c_const(0) @c_result("cstring") get compatibility() as string?
+    extern "xl6WorkSkillPageArgumentHint" @no_raise @c_const(0) @c_result("cstring") get argumentHint() as string?
+    extern "xl6WorkSkillPageAutoInvoke" @no_raise @c_const(0) get autoInvoke() as bool
+    extern "xl6WorkSkillPageUserInvocable" @no_raise @c_const(0) get userInvocable() as bool
+    extern "xl6WorkSkillPageAutoResources" @no_raise @c_const(0) get autoResources() as bool
+    extern "xl6WorkSkillPageBodyBytes" @no_raise @c_const(0) get bodyBytes() as c_size
+    extern "xl6WorkSkillPageToolCount" @no_raise @c_const(0) get toolCount() as c_size
+    extern "xl6WorkSkillPageToolAt" @no_raise @c_const(0) @c_result("cstring") func toolAt(c_size index) as string?
+    extern "xl6WorkSkillPageMcpCount" @no_raise @c_const(0) get mcpCount() as c_size
+    extern "xl6WorkSkillPageMcpAt" @no_raise @c_const(0) @c_result("cstring") func mcpAt(c_size index) as string?
+    extern "xl6WorkSkillPagePermissionCount" @no_raise @c_const(0) get permissionCount() as c_size
+    extern "xl6WorkSkillPagePermissionAt" @no_raise @c_const(0) @c_result("cstring") func permissionAt(c_size index) as string?
+    extern "xl6WorkSkillPageArgumentCount" @no_raise @c_const(0) get argumentCount() as c_size
+    extern "xl6WorkSkillPageArgumentAt" @no_raise @c_const(0) @c_result("cstring") func argumentAt(c_size index) as string?
+    extern "xl6WorkSkillPageScriptCount" @no_raise @c_const(0) get scriptCount() as c_size
+    extern "xl6WorkSkillPageScriptAt" @no_raise @c_const(0) @c_result("cstring") func scriptAt(c_size index) as string?
+    extern "xl6WorkSkillPageTemplateCount" @no_raise @c_const(0) get templateCount() as c_size
+    extern "xl6WorkSkillPageTemplateAt" @no_raise @c_const(0) @c_result("cstring") func templateAt(c_size index) as string?
+    extern "xl6WorkSkillPageAssetCount" @no_raise @c_const(0) get assetCount() as c_size
+    extern "xl6WorkSkillPageAssetAt" @no_raise @c_const(0) @c_result("cstring") func assetAt(c_size index) as string?
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xl6WorkDropSkillCatalog" @header("xlang_xwork_skill_catalog.h") @no_raise func _dropSkillCatalog(SkillCatalog value)
+
+export extern "XL6WorkSkillCatalog*" class SkillCatalog @header("xlang_xwork_skill_catalog.h") @lifetime("owned") @policy("xl6WorkSkillCatalogPolicy")
+    native point handle
+    static extern "xl6WorkOpenSkillCatalog" @no_raise @c_array_group(0,0,5,"size_t",5) @c_array_record(0,"xwork_skill_source") @c_array_field(0,"Id",0,"c_string") @c_array_field(0,"Origin",1,"c_string") @c_array_field(0,"Directory",2,"c_string") @c_array_span_field(0,"Text","Bytes",3,"const char*","size_t") @c_array_field(0,"Priority",4,"value") @c_result("owned_view") @factory(3,0,_dropSkillCatalog) func open(array<string> ids, array<string> origins, array<string> directories, array<string> documents, array<c_int> priorities, int count, WorkError issue) as SkillCatalog?
+    extern "xl6WorkSkillSearch" @no_raise @c_cstr(1) @c_result("owned_view") @factory(6,0,_dropSkillPage) func search(SkillAccess access, string query="", c_size cursor=0, c_size capacity=16, bool userSelected=false) as SkillPage
+    extern "xl6WorkSkillSearchInto" @no_raise @c_cstr(2) func searchInto(SkillAccess access, SkillPage page, string query="", c_size cursor=0, bool userSelected=false) as bool
+    extern "xl6WorkSkillInvoke" @no_raise @c_cstr(1) @c_cstr(2) @c_cstr(3) func invoke(SkillAccess access, string id, string digest, string arguments, SkillOutput output, WorkError issue, bool userSelected=false) as bool
+    extern "xl6WorkSkillRead" @no_raise @c_cstr(1) @c_cstr(2) @c_cstr(3) func read(SkillAccess access, string id, string digest, string path, c_size limit, SkillOutput output, WorkError issue, bool userSelected=false) as bool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+extern "xl6WorkDropMcpSelection" @header("xlang_xwork_catalog.h") @no_raise @nonblocking @c_result("local_drop") func _dropMcpSelection(McpSelection value)
+
+export extern "xwork_mcp_selection*" class McpSelection @header("xlang_xwork_catalog.h") @lifetime("owned") @policy("xl6WorkMcpSelectionPolicy")
+    native point handle
+    static extern "xl6WorkInitMcpSelection" @no_raise @c_result("owned_view") @factory(0,_dropMcpSelection) @c_inplace("xwork_mcp_selection") func open() as McpSelection
+    extern "xl6WorkSetMcpSelection" @no_raise @c_cstr(0) @c_cstr(1) @c_cstr(2) @c_cstr(3) func set(string server, string remote, string wire, string definition) as bool
+    extern "xl6WorkSelectionServer" @no_raise @c_const(0) @c_result("cstring") get server() as string
+    extern "xl6WorkSelectionRemote" @no_raise @c_const(0) @c_result("cstring") get remote() as string
+    extern "xl6WorkSelectionWire" @no_raise @c_const(0) @c_result("cstring") get wire() as string
+    extern "xl6WorkSelectionDefinition" @no_raise @c_const(0) @c_result("cstring") get definition() as string
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
@@ -976,6 +1158,8 @@ export extern "XL6WorkResultWriter*" class ToolResultWriter @header("xlang_xwork
     extern "xl6WorkResultSuccess" @no_raise func setSuccess(bool success) as bool
     extern "xl6WorkResultWrite" @no_raise @c_text_view(0) func write(string text) as bool
     extern "xl6WorkResultText" @no_raise @c_cstr(0) func writeText(string text) as bool
+    extern "xl6WorkResultPreview" @no_raise @c_cstr(0) func setPreview(string text) as bool
+    extern "xl6WorkResultSkill" @no_raise @c_cstr(0) @c_cstr(1) func markSkill(string name, string arguments) as bool
     extern "xl6WorkResultImage" @no_raise @c_span(0,"const uint8_t*","size_t") @c_cstr(1) func setImage(bytes data, string mime) as bool
     extern "xl6WorkPrepareRequest" @no_raise @c_cstr(0) func prepareRequest(string scope, ToolRequestToken token, WorkError issue) as bool
     extern "xl6WorkSaveArtifact" @no_raise @c_text_view(0) @c_cstr(1) func saveArtifact(string text, string mediaType, WorkError issue) as uint64
@@ -1009,12 +1193,17 @@ export extern "XL6WorkDefinitions*" class ToolDefinitions @header("xlang_xwork_t
 end
 
 extern "xl6WorkDropExecutor" @header("xlang_xwork_async.h") @no_raise func _dropExecutor(Executor value)
-extern "xl6RunSummaryRelease" @header("xlang_xllm_session_data.h") @no_raise func _dropExecutorSummary(sessions.RunSummary value)
 
 export extern "XL6WorkExecutor*" class Executor @header("xlang_xwork_async.h") @lifetime("owned") @policy("xl6WorkExecutorPolicy")
     native point handle
     static extern "xl6WorkBindExecutor" @no_raise @c_control(0) @c_result("owned_view") @factory(2,0,_dropExecutor) func bind(Agent agent, WorkError issue) as Executor?
-    extern "xl6WorkExecuteSession" @no_raise @c_cstr(0) @c_const(4) @c_result("owned_view") @factory(5,0,_dropExecutorSummary) func runWithTools(string prompt, WorkError issue, xllm.ModelError modelIssue, sessions.RunPolicy? policy=null) as sessions.RunSummary?
+    extern "xl6WorkExecutorCopyTools" @no_raise func copyTools(xllm.Request output, WorkError issue) as bool
+    extern "xl6WorkExecutorExecute" @no_raise @c_cstr(0) @c_cstr(1) @c_cstr(2) func execute(string id, string name, string argumentsJson, uint64 turn, WorkError issue, uint64 round=1, uint64 deadline=0) as bool
+    extern "xl6WorkExecutorSuccess" @no_raise @c_const(0) get success() as bool
+    extern "xl6WorkExecutorApplied" @no_raise @c_const(0) get effectApplied() as bool
+    extern "xl6WorkExecutorContent" @no_raise @c_const(0) @c_result("cstring") get content() as string?
+    extern "xl6WorkExecutorMime" @no_raise @c_const(0) @c_result("cstring") get imageMime() as string?
+    extern "xl6WorkExecutorImage" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"bytes") func imageBytes() as bytes
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func unbind()
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
@@ -1084,6 +1273,7 @@ export extern "xwork_run_result*" class RunResult @header("xlang_xwork_run.h") @
     extern "sFinalText" @c_field @c_result("cstring") get finalText() as string?
     extern "uAgentTurns" @c_field get agentTurns() as uint64
     extern "uModelCalls" @c_field get modelCalls() as uint64
+    extern "uModelRetries" @c_field get modelRetries() as uint64
     extern "uToolCalls" @c_field get toolCalls() as uint64
     extern "uCompactions" @c_field get compactions() as uint64
     extern "uRejectedCompactionSummaries" @c_field get rejectedCompactionSummaries() as uint64
@@ -1145,6 +1335,11 @@ export extern "XL6WorkRecoveryInfo*" class RecoveryCallInfo @header("xlang_xwork
     extern "xl6WorkRecoveryEffects" @no_raise @c_const(0) get effects() as uint64
     extern "xl6WorkRecoveryToolAvailable" @no_raise @c_const(0) get toolAvailable() as bool
     extern "xl6WorkRecoveryAutomaticRetrySafe" @no_raise @c_const(0) get automaticRetrySafe() as bool
+    extern "xl6WorkRecoveryAssistantSequence" @no_raise @c_const(0) get assistantSequence() as uint64
+    extern "xl6WorkRecoveryIssuedWindow" @no_raise @c_const(0) get issuedWindow() as uint64
+    extern "xl6WorkExecutionId" @no_raise @c_const(0) @c_result("cstring") get executionId() as string?
+    extern "xl6WorkRecoveryResultSaved" @no_raise @c_const(0) get resultSaved() as bool
+    extern "xl6WorkIdentify" @no_raise @c_const(0) func identify(RecoveryDecision decision) as bool
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
@@ -1154,6 +1349,7 @@ export extern "xwork_recovery_snapshot*" class RecoverySnapshot @header("xlang_x
     native point handle
     extern "xworkRecoverySnapshotCount" @no_raise @c_const(0) get count() as c_size
     extern "xl6WorkRecoveryAt" @no_raise func at(c_size index, RecoveryCallInfo row) as bool
+    extern "xl6WorkValidate" @no_raise @c_const(0) @c_const(1) func validate(ResumeOptions options, WorkError issue) as bool
     extern "xl6WorkRetainRecovery" @no_raise @c_result("owned_view") @factory(1,0,_dropRecoverySnapshot) func retain() as RecoverySnapshot?
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
@@ -1297,6 +1493,7 @@ export extern "XL6WorkBatchItem*" class ToolBatchItemInfo @header("xlang_xwork_b
     extern "xl6WorkBatchEffects" @no_raise @c_const(0) get effects() as uint64
     extern "xl6WorkBatchParallelSafe" @no_raise @c_const(0) get parallelSafe() as bool
     extern "xl6WorkBatchSerialGroup" @no_raise @c_const(0) @c_result("cstring") get serialGroup() as string?
+    extern "xl6WorkBatchInlineBytes" @no_raise @c_const(0) get inlineBytes() as c_size
     extern "xl6WorkBatchResourceCount" @no_raise @c_const(0) get resourceCount() as c_size
     extern "xl6WorkBatchResourceKind" @no_raise @c_const(0) @c_output(2,1) func resourceKindAt(c_size index) as c_uint
     extern "xl6WorkBatchResourceAccess" @no_raise @c_const(0) @c_output(2,1) func resourceAccessAt(c_size index) as c_uint
@@ -1349,9 +1546,19 @@ export extern "xwork_tool_concurrency_config*" class ToolConcurrencyConfig @head
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
-    export extern "xwork_process_limits" struct ProcessLimits @header("xlang_xwork_agent.h")
+export extern "xwork_result_limits" struct ResultLimits @header("xlang_xwork_agent.h")
+    c_size BatchBytes
+    c_size MaxBytes
+    c_size ReadBytes
+    c_size SearchBytes
+    c_size ProcessBytes
+    c_size MutationBytes
+    c_size AgentBytes
+    c_size OtherBytes
+end
+
+export extern "xwork_process_limits" struct ProcessLimits @header("xlang_xwork_agent.h")
     c_size PreviewBytes
-    c_size TurnBytes
     uint64 CaptureBytes
     uint64 StoreBytes
     uint64 MaxAgeSeconds
@@ -1388,9 +1595,13 @@ export extern "xwork_agent_definition_config*" class AgentDefinitionConfig @head
     extern "uCompletionVerificationRetries" @c_field let completionVerificationRetries(c_uint value)
     extern "uCompactionQualityRetries" @c_field get compactionQualityRetries() as c_uint
     extern "uCompactionQualityRetries" @c_field let compactionQualityRetries(c_uint value)
-    extern "iMaxInlineToolBytes" @c_field get maxInlineToolBytes() as c_size
-    extern "iMaxInlineToolBytes" @c_field let maxInlineToolBytes(c_size value)
+    extern "uModelRetries" @c_field get modelRetries() as c_uint
+    extern "uModelRetries" @c_field let modelRetries(c_uint value)
+    extern "bAsyncCompaction" @c_field get asyncCompaction() as bool
+    extern "bAsyncCompaction" @c_field let asyncCompaction(bool value)
+    extern "ResultLimits" @c_field get resultLimits() as ResultLimits
     extern "ProcessLimits" @c_field get processLimits() as ProcessLimits
+    extern "xl6WorkSetDefinitionResults" @no_raise @c_ref(0) func setResultLimits(ResultLimits limits)
     extern "xl6WorkSetDefinitionLimits" @no_raise @c_ref(0) func setProcessLimits(ProcessLimits limits)
     extern "iMaxCapturedCommandBytes" @c_field get maxCapturedCommandBytes() as c_size
     extern "iMaxCapturedCommandBytes" @c_field let maxCapturedCommandBytes(c_size value)
@@ -1461,9 +1672,13 @@ export extern "xwork_agent_config*" class AgentConfig @header("xlang_xwork_agent
     extern "uCompletionVerificationRetries" @c_field let completionVerificationRetries(c_uint value)
     extern "uCompactionQualityRetries" @c_field get compactionQualityRetries() as c_uint
     extern "uCompactionQualityRetries" @c_field let compactionQualityRetries(c_uint value)
-    extern "iMaxInlineToolBytes" @c_field get maxInlineToolBytes() as c_size
-    extern "iMaxInlineToolBytes" @c_field let maxInlineToolBytes(c_size value)
+    extern "uModelRetries" @c_field get modelRetries() as c_uint
+    extern "uModelRetries" @c_field let modelRetries(c_uint value)
+    extern "bAsyncCompaction" @c_field get asyncCompaction() as bool
+    extern "bAsyncCompaction" @c_field let asyncCompaction(bool value)
+    extern "ResultLimits" @c_field get resultLimits() as ResultLimits
     extern "ProcessLimits" @c_field get processLimits() as ProcessLimits
+    extern "xl6WorkSetAgentResults" @no_raise @c_ref(0) func setResultLimits(ResultLimits limits)
     extern "xl6WorkSetAgentLimits" @no_raise @c_ref(0) func setProcessLimits(ProcessLimits limits)
     extern "iMaxCapturedCommandBytes" @c_field get maxCapturedCommandBytes() as c_size
     extern "iMaxCapturedCommandBytes" @c_field let maxCapturedCommandBytes(c_size value)
@@ -1614,16 +1829,35 @@ export extern "const xwork_hook_event*" class ToolHookEvent @header("xlang_xwork
     extern "bSuccess" @c_field get success() as bool
 end
 
-export extern "const xllm_response*" class AgentResponse @header("xlang_xwork_agent.h") @lifetime("callback")
+export extern "const xwork_model_attempt*" class ModelAttempt @header("xlang_xwork_agent.h") @lifetime("callback")
     native point handle
+    extern "ePurpose" @c_field get purpose() as c_uint
+    extern "eKind" @c_field get kind() as c_uint
+    extern "uAgentId" @c_field get agentId() as uint64
     extern "sModel" @c_field @c_result("cstring") get model() as string?
-    extern "sContent" @c_field @c_result("cstring") get content() as string?
-    extern "sFinishReason" @c_field @c_result("cstring") get finishReason() as string?
-    extern "eFinish" @c_field get finish() as c_uint
-    extern "iToolCallCount" @c_field get toolCallCount() as c_size
-    extern "uHttpStatus" @c_field get httpStatus() as c_uint
-    extern "xl6WorkReplyUsage" @no_raise get usage() as xllm.Usage
+    extern "sReasoningEffort" @c_field @c_result("cstring") get reasoningEffort() as string?
+    extern "uMaxOutputTokens" @c_field get maxOutputTokens() as c_uint
+    extern "uEstimatedInputTokens" @c_field get estimatedInputTokens() as uint64
+    extern "uDeadline" @c_field get deadline() as uint64
+    extern "xl6WorkAttemptCancelled" @no_raise get cancelled() as bool
 end
+
+export extern "xwork_model_route*" class ModelRoute @header("xlang_xwork_agent.h") @lifetime("callback")
+    native point handle
+    extern "uOutputLimit" @c_field get outputLimit() as c_uint
+    extern "uOutputLimit" @c_field let outputLimit(c_uint value)
+    extern "iMaxRequestBodyBytes" @c_field get maxRequestBodyBytes() as c_size
+    extern "iMaxRequestBodyBytes" @c_field let maxRequestBodyBytes(c_size value)
+    extern "bRequireStrictTools" @c_field get requireStrictTools() as bool
+    extern "bRequireStrictTools" @c_field let requireStrictTools(bool value)
+    extern "bDisableParallel" @c_field get disableParallel() as bool
+    extern "bDisableParallel" @c_field let disableParallel(bool value)
+    extern "bDisableTools" @c_field get disableTools() as bool
+    extern "bDisableTools" @c_field let disableTools(bool value)
+    extern "xl6WorkEnableReconnect" @no_raise @c_text_view(0) @c_text_view(1) func enableReconnect(string key, string identity) as bool
+end
+
+export typedef AcquireModel = func(ModelAttempt, ModelRoute) as bool
 
 export extern "xwork_agent_extension_context*" class AgentContext @header("xlang_xwork_agent.h") @lifetime("callback")
     native point handle
@@ -1631,12 +1865,11 @@ export extern "xwork_agent_extension_context*" class AgentContext @header("xlang
     extern "sDefinitionId" @c_field @c_result("cstring") get definitionId() as string?
     extern "uDeadline" @c_field get deadline() as uint64
     extern "xl6WorkExtensionCancelled" @no_raise get cancelled() as bool
-    extern "sPrompt" @c_field @c_result("cstring") get prompt() as string?
     extern "bResume" @c_field get resume() as bool
-    extern "xl6WorkContextRequest" @no_raise @c_result("scope_view",0) get request() as sessions.TestRequest?
-    extern "xl6WorkContextResponse" @no_raise @c_result("scope_view",0) get response() as AgentResponse?
+    extern "eRunResult" @c_field get runResult() as c_int
+    extern "xl6WorkFinishedCode" @no_raise get runErrorCode() as c_uint
+    extern "xl6WorkFinishedMessage" @no_raise @c_result("cstring") get runErrorMessage() as string?
     extern "pToolEvent" @c_field @c_result("scope_view",0) get tool() as ToolHookEvent?
-    extern "xl6WorkRequestCompaction" @no_raise func requestCompaction() as bool
     extern "sRecoveryStage" @c_field @c_result("cstring") get recoveryStage() as string?
     extern "uRecoveryAttempt" @c_field get recoveryAttempt() as c_uint
     extern "bRecoverySafe" @c_field get recoverySafe() as bool
@@ -1655,7 +1888,7 @@ export typedef ToolHook = func(ToolHookEvent) as c_int
 extern "xl6WorkDropCallbacks" @header("xlang_xwork_agent.h") @no_raise func _dropCallbacks(AgentCallbacks value)
 export extern "XL6WorkObserver*" class AgentCallbacks @header("xlang_xwork_agent.h") @lifetime("owned") @policy("xl6WorkCallbacksPolicy")
     native point handle
-    static extern "xl6WorkNewCallbacks" @no_raise @c_pack(0,"XL6WorkAgentCallbacks",0,6) @c_pack_callback_group(0,"user",1,"optional") @c_pack_field(0,"observe",0,"owned_callback") @c_pack_field(0,"permission",1,"owned_callback") @c_pack_field(0,"approval",2,"owned_callback") @c_pack_field(0,"hook",3,"owned_callback") @c_pack_field(0,"model",4,"owned_callback") @c_pack_field(0,"extension",5,"owned_callback") @c_owned_callback(0,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(1,-1,"XL6SessionCallbackOwner",-1) @c_owned_callback(2,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(3,-1,"XL6SessionCallbackOwner",-1) @c_owned_callback(4,-1,"XL6SessionCallbackOwner",-1) @c_owned_callback(5,-1,"XL6SessionCallbackOwner",-1) @c_result("owned_view") @factory(2,0,_dropCallbacks) func open(AgentObserver? observe=null, CheckPermission? permission=null, ApproveTool? approval=null, ToolHook? hook=null, sessions.TestCall? model=null, AgentExtension? extension=null) as AgentCallbacks
+    static extern "xl6WorkNewCallbacks" @no_raise @c_pack(0,"XL6WorkAgentCallbacks",0,6) @c_pack_callback_group(0,"user",1,"optional") @c_pack_field(0,"observe",0,"owned_callback") @c_pack_field(0,"permission",1,"owned_callback") @c_pack_field(0,"approval",2,"owned_callback") @c_pack_field(0,"hook",3,"owned_callback") @c_pack_field(0,"model",4,"owned_callback") @c_pack_field(0,"extension",5,"owned_callback") @c_owned_callback(0,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(1,-1,"XL6SessionCallbackOwner",-1) @c_owned_callback(2,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(3,-1,"XL6SessionCallbackOwner",-1) @c_owned_callback(4,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(5,-1,"XL6SessionCallbackOwner",-1) @c_result("owned_view") @factory(2,0,_dropCallbacks) func open(AgentObserver? observe=null, CheckPermission? permission=null, ApproveTool? approval=null, ToolHook? hook=null, AcquireModel? model=null, AgentExtension? extension=null) as AgentCallbacks
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
@@ -1694,10 +1927,15 @@ export extern "XL6WorkAgent*" class Agent @header("xlang_xwork_catalog.h") @life
     extern "xl6WorkAgentConcurrency" @no_raise @c_cstr(2) @c_cstr(3) func configureToolConcurrency(ToolConcurrencyConfig config, WorkError issue, string name, string serialGroup) as bool
     extern "xl6WorkAgentSetMcpServers" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_input(1,0,"const char* const*","c_string") func setMcpServers(array<string> ids, int count, WorkError issue) as bool
     extern "xl6WorkAgentRegisterMcpDiscoveryTools" @no_raise func registerMcpDiscoveryTools(WorkError issue) as bool
+    extern "xl6WorkAgentMcpSelection" @no_raise @c_cstr(0) func mcpSelection(string wire, McpSelection row) as bool
+    extern "xl6WorkAgentFindMcpSelection" @no_raise @c_cstr(0) @c_cstr(1) func findMcpSelection(string server, string remote, McpSelection row) as bool
+    extern "xl6WorkRestoreMcpDefault" @no_raise @c_const(1) @c_null(5,"xvalue*") func restoreMcpTool(McpSelection row, uint64 allowedEffects, c_size maxSchemaBytes, uint64 deadline, WorkError issue) as bool
+    extern "xl6WorkRestoreMcp" @no_raise @c_const(1) func restoreMcpTool(McpSelection row, uint64 allowedEffects, c_size maxSchemaBytes, uint64 deadline, CancellationToken token, WorkError issue) as bool
     extern "xl6WorkAgentLoadMcpTool" @no_raise @c_cstr(0) @c_cstr(1) func loadMcpTool(string serverId, string toolName, WorkError issue) as bool
     extern "xl6WorkTakeTaskNotices" @no_raise func takeTaskNotices(TaskNotices output, c_size capacity) as bool
     extern "xl6WorkRun" @no_raise @c_cstr(0) func run(string prompt, RunResult result, WorkError issue) as c_int
     extern "xl6WorkResume" @no_raise func resume(RunResult result, WorkError issue) as c_int
+    extern "xl6WorkFinishInterrupted" @no_raise func finishInterrupted(uint64 expectedSequence, WorkError issue) as uint64
     extern "xl6WorkResumeWithOptions" @no_raise func resumeWithOptions(ResumeOptions options, RunResult result, WorkError issue) as c_int
     extern "xl6WorkResumeOne" @no_raise @c_const(1) @c_cstr(1) func resumeWithOptions(RecoveryDecision decision, string toolCallId, RunResult result, WorkError issue) as c_int
     extern "xl6WorkCompact" @no_raise func compact(WorkError issue) as c_int

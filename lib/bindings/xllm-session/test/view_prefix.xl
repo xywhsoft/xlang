@@ -13,10 +13,11 @@ func main(...) as int
     for i in range(3)
         auto request = m.Request.open()
         if i > 0 then assert request.addTextMessage(m.XLLM_ROLE_SYSTEM, "prefix" + string(i)) end
-        assert writer.buildRequestView(request, issue)
+        auto accepted = writer.buildRequestView(request, issue)
+        assert accepted == (i == 0)
         auto body = m.Llm.buildRequestJson(client, request, issue)
         if body == null then throw RuntimeError issue.message end
-        assert string.contains(string(body), "history")
+        assert string.contains(string(body), "history") == (i == 0)
         if i > 0 then assert string.contains(string(body), "prefix" + string(i)) end
         if i == 2 then assert not string.contains(string(body), "prefix1") end
         request.close()
@@ -24,6 +25,6 @@ func main(...) as int
     writer.close()
     client.close()
     issue.close()
-    println("xllm-session composed request prefixes serialized independently passed")
+    println("xllm-session existing prefixes survive a rejected render unchanged")
     return 0
 end

@@ -136,7 +136,8 @@ end
 
 func hostFailures(work.WorkError issue)
     bool complete = false
-    int mutexFailures = 0
+    // Three mutexes and the delegate-ready condition variable.
+    int syncFailures = 0
     int viewFailures = 0
     for budget in range(24)
         bool rejected = false
@@ -160,13 +161,13 @@ func hostFailures(work.WorkError issue)
         // XRT propagates the allocator error even when the provider returned NULL.
         assert rejected
         if issue.code == work.XWORK_ERROR_OUT_OF_MEMORY then
-            mutexFailures += 1
+            syncFailures += 1
         else
             assert issue.code == work.XWORK_ERROR_NONE
             viewFailures += 1
         end
     end
-    assert complete and mutexFailures == 3 and viewFailures == 2
+    assert complete and syncFailures == 4 and viewFailures == 2
     auto retry = work.Runtime.open(issue)
     if retry == null then throw RuntimeError issue.message end
     retry.close()

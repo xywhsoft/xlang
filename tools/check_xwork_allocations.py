@@ -72,7 +72,10 @@ extern "xl6WorkTestLive" @header("test_allocator.h") @no_raise func live() as c_
     for scenario in WORKLOADS["xwork"]:
         results = {}
         for kind in ("c", "xlang"):
-            rows = run([image, kind, "160", scenario], out, clean, timeout=90).strip().splitlines()
+            # These full turns each construct and close an offline model client.
+            # Keep the same 160 iterations even on heavily loaded test hosts.
+            timeout = 1200 if scenario in ("run", "resume-turn", "notices") else 90
+            rows = run([image, kind, "160", scenario], out, clean, timeout=timeout).strip().splitlines()
             if len(rows) != 4:
                 raise ValueError(f"wrong counter output for {scenario}")
             first, total = [list(map(int, row.split())) for row in rows[1::2]]
@@ -88,6 +91,7 @@ extern "xl6WorkTestLive" @header("test_allocator.h") @no_raise func live() as c_
         if results["c"] != results["xlang"]:
             raise ValueError(f"provider allocation difference for {scenario}: {results}")
         samples[scenario] = results
+        print("verified provider allocations", scenario, flush=True)
     return dict(inputsSha256=sha256(inputs), imageSha256=sha256(image), samples=samples, iterations=161)
 
 

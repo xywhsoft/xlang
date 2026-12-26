@@ -3,22 +3,15 @@ import "xllm" as llm
 import "xllm-session" as sessions
 
 // 两次调用只操作本测试建立的空临时目录。第二次核对换行跟随已有文件。
-func reply(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
-    auto usage = llm.Usage()
-    if request.messageCount == 1 then
-        auto assistant = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
-        assert assistant.addToolCall("create", "write", "{\"path\":\"created.txt\",\"mode\":\"create\",\"content\":\"fresh\"}")
-        assert output.setMessageCopy(assistant, usage, llm.XLLM_FINISH_TOOL_CALLS)
-        assistant.close()
-    elseif request.messageCount == 3 then
-        auto assistant = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
-        assert assistant.addToolCall("update", "write", "{\"path\":\"existing.txt\",\"mode\":\"overwrite\",\"content\":\"A\\nB\\n\"}")
-        assert output.setMessageCopy(assistant, usage, llm.XLLM_FINISH_TOOL_CALLS)
-        assistant.close()
-    else
-        assert output.setTextCopy("done", usage)
+func answer(llm.ExchangeRequest input, llm.ExchangeResponse output, llm.ExchangeError error) as bool
+    if input.cancelled() then return false end
+    if not string.contains(input.body, "\"tool_call_id\"") then
+        return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"tool_calls\":[{\"id\":\"create\",\"type\":\"function\",\"function\":{\"name\":\"write\",\"arguments\":\"{\\\"path\\\":\\\"created.txt\\\",\\\"mode\\\":\\\"create\\\",\\\"content\\\":\\\"fresh\\\"}\"}}]},\"finish_reason\":\"tool_calls\"}]}")
     end
-    return llm.XLLM_RESULT_OK
+    if not string.contains(input.body, "existing.txt") then
+        return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"tool_calls\":[{\"id\":\"update\",\"type\":\"function\",\"function\":{\"name\":\"write\",\"arguments\":\"{\\\"path\\\":\\\"existing.txt\\\",\\\"mode\\\":\\\"overwrite\\\",\\\"content\\\":\\\"A\\\\nB\\\\n\\\"}\"}}]},\"finish_reason\":\"tool_calls\"}]}")
+    end
+    return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"done\"},\"finish_reason\":\"stop\"}]}")
 end
 
 func inspect(string root)
@@ -26,24 +19,25 @@ func inspect(string root)
     assert file.writeBytes(existing, b"one\r\ntwo\r\n")
     auto issue = work.WorkError.open()
     auto model = llm.ModelError.open()
-    auto session = sessions.Session.openForTest(reply, model)
+    auto transport = llm.ClientConfig.open()
+    auto client = transport.openExchange(model, "http://127.0.0.1:1/v1", "local", answer)
+    transport.close()
+    if client == null then throw RuntimeError model.message end
+    auto session = sessions.Session.open(model)
     if session == null then throw RuntimeError model.message end
     auto config = work.AgentConfig.open()
     config.registerBuiltinTools = true
     config.approvalMode = work.XWORK_APPROVAL_AUTO
     config.eolPolicy = work.XWORK_EOL_FOLLOW_FILE
     config.requireVerificationAfterWrite = false
-    auto agent = work.Agent.open(config, session, issue, root)
+    auto agent = work.Agent.open(config, session, issue, root, modelClient=client)
+    client.close()
     if agent == null then throw RuntimeError issue.message end
     config.close()
-    auto executor = work.Executor.bind(agent, issue)
-    if executor == null then throw RuntimeError issue.message end
-    auto answer = executor.runWithTools("local", issue, model)
-    if answer == null then throw RuntimeError issue.message end
-    if answer.result() != llm.XLLM_RESULT_OK then throw RuntimeError model.message end
-    assert answer.toolCalls == 2 and answer.rounds == 3
-    answer.close()
-    executor.unbind()
+    auto result = work.RunResult.open()
+    if agent.run("存档", result, issue) != work.XWORK_RESULT_OK then throw RuntimeError issue.message end
+    assert result.toolCalls == 2 and result.modelCalls == 3
+    result.close()
     agent.close()
     session.close()
     issue.close()

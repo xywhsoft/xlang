@@ -54,17 +54,24 @@ func main(...) as int
     assert (session.entryContentAt(c_size(1)) ?? "") == "welcome"
     assert stats.fillExactValid and stats.fillExact == 5
     auto usage = model.Usage()
+    usage.uReported = model.XLLM_USAGE_INPUT | model.XLLM_USAGE_OUTPUT | model.XLLM_USAGE_TOTAL | model.XLLM_USAGE_CACHE_READ
     usage.uInputTokens = uint64(423)
     usage.uCachedInputTokens = uint64(21)
     usage.uOutputTokens = uint64(9)
     usage.uTotalTokens = uint64(432)
+    auto reported = usage.uReported
+    usage.uReported = model.XLLM_USAGE_INPUT
+    assert session.recordUsage(usage) and session.getStats(stats)
+    assert stats.fillExact == 5
+    usage.uReported = reported
     assert session.recordUsage(usage) and session.getStats(stats)
     assert stats.fillExact == 432 and stats.cachedInputTokens == 21
     usage.uInputTokens = uint64(400000)
+    usage.uTotalTokens = uint64(400009)
     assert session.recordUsage(usage) and session.getStats(stats)
     assert stats.pressure == s.XLLM_SESSION_PRESSURE_OVERFLOW
     auto overflow = model.Request.open()
-    assert not session.buildRequest(overflow, issue) and issue.code == model.XLLM_ERROR_PROTOCOL
+    assert not session.buildRequest(overflow, issue) and issue.code == model.XLLM_ERROR_LIMIT
     assert overflow.messageCount == 0 and session.entryCount == 2
     overflow.close()
     session.close()

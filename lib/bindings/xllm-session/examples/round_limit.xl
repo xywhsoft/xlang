@@ -1,0 +1,92 @@
+import "xllm" as m
+import "xllm-session" as s
+from "./dispatch_local.xl" import openLocalClient
+from "./tool_rounds.xl" import serveRounds, listTools, execute
+
+export class Progress
+    int rounds = 0
+    int tools = 0
+    uint64 lastTokens = 0
+    bool finished = false
+    string answer = ""
+end
+
+// 限制这一次最多请求模型几轮。只能从已经写入提问或工具结果的状态开始。
+export func advance(s.Session writer, m.Client? client, m.ModelError issue, int limit) as Progress
+    if client == null then throw RuntimeError "missing client" end
+    if limit < 1 then throw RuntimeError "invalid round limit" end
+    if writer.state != s.XLLM_SESSION_STATE_USER_APPENDED then throw RuntimeError "no pending prompt" end
+    auto progress = Progress()
+    for i in range(limit)
+        auto request = m.Request.open()
+        bool released = false
+        try
+            assert request.setModel("override") and listTools(request)
+            if not writer.beginModelCall(issue) then throw RuntimeError issue.message end
+            if not writer.buildRequestView(request, issue) then throw RuntimeError issue.message end
+            auto conditions = client.requestConditions(request, issue)
+            if not writer.bindRequest(request, conditions, issue) then throw RuntimeError issue.message end
+            auto result = client.complete(request, issue)
+            try
+                // 结束借用后才可写回答。已写入的结果不会在恢复时再次执行。
+                request.close()
+                released = true
+                if result.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+                auto reply = result.response
+                if reply == null then throw RuntimeError "missing response" end
+                assert writer.addAssistantResponse(writer.currentTurn, reply)
+                progress.rounds += 1
+                progress.lastTokens = reply.usage.uTotalTokens
+                if writer.pendingToolCallCount == 0 then
+                    progress.finished = true
+                    progress.answer = reply.content ?? ""
+                    return progress
+                end
+            finally
+                result.close()
+            end
+        finally
+            if not released then request.close() end
+            if writer.state == s.XLLM_SESSION_STATE_MODEL_IN_FLIGHT then
+                auto rollback = m.ModelError.open()
+                assert writer.abortModelCall(rollback)
+                rollback.close()
+            end
+        end
+        // 本课只允许一个无参数的 count 工具。其他请求留给调用方判断。
+        if (writer.pendingToolArgumentsAt(c_size(0)) ?? "") != "{}" or not execute(writer, progress.rounds) then
+            throw RuntimeError "unexpected tool call"
+        end
+        progress.tools += 1
+    end
+    return progress
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    auto worker = thread(func() as int
+        return serveRounds(listener)
+    end)
+    auto client = openLocalClient(issue, listener)
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "第几轮？")
+    auto first = advance(writer, client, issue, 1)
+    println(first.rounds, first.tools, first.finished, writer.entryCount)
+    if not first.finished then
+        // 继续这一轮，不再写入同一个问题。
+        auto next = advance(writer, client, issue, 1)
+        println(next.rounds, next.tools, next.answer, writer.entryCount)
+    end
+    writer.close()
+    client.close()
+    issue.close()
+    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+    listener.close()
+    engine.close()
+    assert engine.wait(5000)
+    return 0
+end

@@ -1,0 +1,66 @@
+# 模型、会话和智能体升级到 4.0
+
+这三个包一起升级。修改项目的依赖清单后，重新构建引用它们的动态模块和独立程序。保留原 SDK 的完整副本，分别在两个目录运行旧程序和迁移后的程序。
+
+| 导入名 | 原版本及 ABI | 新版本及 ABI | 主要职责 |
+| --- | --- | --- | --- |
+| [xllm](../lib/bindings/xllm/README.md) | 3.2.0 / 2 | 4.0.0 / 3 | 客户端、请求、响应和模型事件 |
+| [xllm-session](../lib/bindings/xllm-session/README.md) | 3.0.0-dev / 3 | 4.0.0 / 7 | 历史、预算、压缩、分支与持久化 |
+| [xwork](../lib/bindings/xwork/README.md) | 3.12.0 / 11 | 4.0.0 / 24 | 工具执行、调度、技能和恢复 |
+
+## 先迁移系统提示
+
+旧代码曾在 `Request` 上先添加系统消息，再请求会话填充其余消息。4.0 要求传给 `buildRequest` 和 `buildRequestView` 的请求还没有任何消息。已有消息时，这两个方法返回 `false`，错误码为 `XLLM_ERROR_INVALID_ARGUMENT`。
+
+把提示放到会话里。下方摘自[三个包的联合测试](../test/eco/agents.xl)，`session` 是已创建的会话，`error` 是模型错误对象。
+
+```xl
+assert session.setSystemPrompt("请翻译", error)
+assert session.addText(session.beginTurn(), model.XLLM_ROLE_USER, "今天")
+auto request = model.Request.open()
+assert session.buildRequestView(request, error)
+assert request.messageCount == 2
+assert (request.messageContentAt(c_size(0)) ?? "") == "请翻译"
+assert (request.messageContentAt(c_size(1)) ?? "") == "今天"
+request.close()
+```
+
+`buildRequestView` 借用历史。用完后先关闭请求，再修改或关闭会话。若需要在会话变化后继续使用同一份消息，请用 [`buildRequest` 复制消息](../lib/bindings/xllm-session/examples/copy_or_borrow.xl)。
+
+## 从一次回答迁移到工具循环
+
+1. 将旧的 `Session.openBound`、`bindClient` 或 `Session.send` 调用拆开。用 `Session.open` 建立会话，另行创建客户端。在[一次离线问答](../lib/bindings/xllm-session/examples/bind_request.xl)中，先记录用户消息，调用 `beginModelCall`，再构建请求。用客户端的 `requestConditions` 计算调用条件，交给会话的 `bindRequest`。最后由 `Client.complete` 发出请求。
+2. 收到回答后，先释放借用请求，再用 `addAssistantResponse` 写回原轮次。调用失败时先保存错误信息，再调用 [`abortModelCall`](../lib/bindings/xllm-session/examples/abort_call.xl)。用户消息仍保留在会话里。
+3. 过去用 `openForTest` 或 `setTestCall` 注入的离线应答，现在可以在 [`ClientConfig.openExchange`](../lib/bindings/xllm/examples/offline_exchange.xl) 里根据请求正文返回固定响应。请求、响应和错误对象仅在回调内有效。
+4. 原来由 `runWithTools` 驱动的调用，可参考[逐轮执行工具](../lib/bindings/xllm-session/examples/offline_tools.xl)和[达到轮次上限后继续](../lib/bindings/xllm-session/examples/round_limit.xl)。按工具调用 ID 写回结果，避免把并发返回顺序当作调用顺序。
+5. 使用 XWORK 内置工具时，[绑定执行器](../lib/bindings/xwork/examples/executor_session.xl)，用 `copyTools` 填充请求。先检查 `execute` 的返回值，再检查 `success` 判断工具操作是否成功。最后解绑或关闭执行器。
+
+## 选择回调与恢复方式
+
+| 需求 | 4.0 中的做法 |
+| --- | --- |
+| 观察会话变化 | 用 [会话事件](../lib/bindings/xllm-session/examples/observe_entries.xl) 观察记录写入。会话分支可继承已安装的处理器，参见[分支回调](../lib/bindings/xllm-session/examples/fork_hooks.xl)。 |
+| 观察模型输出 | 将事件处理器交给模型客户端，参见[观察工具循环](../lib/bindings/xllm-session/examples/watch_rounds.xl)。 |
+| 处理上下文溢出 | 检查会话预算，按[压缩与恢复](../lib/bindings/xllm-session/examples/overflow_recovery.xl)处理失败和重试。 |
+| 按请求选择模型参数 | 用 [模型路由](../lib/bindings/xwork/examples/agent_model.xl) 设置本次调用的上限。 |
+| 重新获取同一操作的结果 | 仅当服务端支持幂等键时启用 [`enableReconnect`](../lib/bindings/xwork/examples/reconnect_model.xl)。不同操作使用不同的键。重连同一次操作时，保留原键、调用方身份和正文。 |
+
+## 在本地验证
+
+在仓库根目录打开 PowerShell。把 `$xl` 指向配套的 Windows x64 试用包中的 `xl.exe`。使用安装版时应清除当前进程中的包路径覆盖设置，下面的命令会在结束时恢复它们。
+
+```powershell
+$packages = $env:XLANG_PACKAGE_PATH
+$sdk = $env:XLANG_SDK_ROOT
+try {
+    $env:XLANG_PACKAGE_PATH = $null
+    $env:XLANG_SDK_ROOT = $null
+    & $xl run test/eco/agents.xl
+    if ($LASTEXITCODE -ne 0) { throw "agents.xl failed" }
+} finally {
+    $env:XLANG_PACKAGE_PATH = $packages
+    $env:XLANG_SDK_ROOT = $sdk
+}
+```
+
+通过时输出 `AGENTS_OK`。这个测试检查消息顺序和只读工具的资源声明，不执行文件读取，也不需要模型账户。

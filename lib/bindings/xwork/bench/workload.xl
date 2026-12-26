@@ -249,11 +249,22 @@ func definitionCycle()
     issue.close()
 end
 
-func modelReply(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
-    auto usage = llm.Usage()
-    usage.uTotalTokens = uint64(5)
-    if not output.setTextCopy("done", usage) then return llm.XLLM_RESULT_ERROR end
-    return llm.XLLM_RESULT_OK
+func modelReply(llm.ExchangeRequest request, llm.ExchangeResponse output, llm.ExchangeError failure) as bool
+    return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"done\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}")
+end
+
+func localClient(llm.ModelError model) as llm.Client
+    auto config = llm.ClientConfig.open()
+    auto client = config.openExchange(model, "http://127.0.0.1:1/v1", "local", modelReply)
+    config.close()
+    if client == null then throw RuntimeError model.message end
+    return client
+end
+
+func checkRoute(p.ModelAttempt attempt, p.ModelRoute route) as bool
+    if attempt.purpose != p.XWORK_MODEL_AGENT then return false end
+    route.outputLimit = c_uint(128)
+    return true
 end
 
 func bookCount(p.ToolInvocation request, p.ToolResultWriter writer) as c_int
@@ -267,35 +278,26 @@ end
 
 // Keep the model reply, prompt and session lifetime identical across both cases.
 func checkPhase(p.AgentContext context) as c_int
-    if context.phase == p.XWORK_AGENT_EXTENSION_REQUEST then
-        auto request = context.request
-        if request == null or request.messageCount != 1 then return p.XWORK_RESULT_ERROR end
-    elseif context.phase == p.XWORK_AGENT_EXTENSION_RESPONSE then
-        auto response = context.response
-        if response == null or response.usage.uTotalTokens != 5 then return p.XWORK_RESULT_ERROR end
-    end
+    if context.phase == p.XWORK_AGENT_EXTENSION_RUN_PREPARE and context.resume then return p.XWORK_RESULT_ERROR end
+    if context.phase == p.XWORK_AGENT_EXTENSION_RUN_FINISHED and context.runResult != p.XWORK_RESULT_OK then return p.XWORK_RESULT_ERROR end
     return p.XWORK_RESULT_OK
 end
 
 func observerCycle(c_int scenario, p.AgentCallbacks? callbacks)
     auto model = llm.ModelError.open()
-    sessions.Session? session = null
-    if scenario >= 49 then
-        session = sessions.Session.open(model)
-    else
-        session = sessions.Session.openForTest(modelReply, model)
-    end
+    auto session = sessions.Session.open(model)
     if session == null then throw RuntimeError model.message end
+    auto client = localClient(model)
     auto issue = p.WorkError.open()
     auto config = p.AgentConfig.open()
     config.registerBuiltinTools = false
     p.Agent? agent = null
     if callbacks != null then
-        agent = p.Agent.openWithCallbacks(config, session, issue, callbacks, ".", "book")
+        agent = p.Agent.openWithCallbacks(config, session, issue, callbacks, ".", "book", modelClient=client)
     elseif scenario == 47 then
-        agent = p.Agent.openObserved(config, session, issue, checkEvent, ".", "book")
+        agent = p.Agent.openObserved(config, session, issue, checkEvent, ".", "book", modelClient=client)
     else
-        agent = p.Agent.open(config, session, issue, ".", "book")
+        agent = p.Agent.open(config, session, issue, ".", "book", modelClient=client)
     end
     if agent == null then throw RuntimeError issue.message end
     auto result = p.RunResult.open()
@@ -303,6 +305,7 @@ func observerCycle(c_int scenario, p.AgentCallbacks? callbacks)
     assert result.modelCalls == 1 and result.lastUsage.uTotalTokens == 5
     result.close()
     agent.close()
+    client.close()
     config.close()
     issue.close()
     session.close()
@@ -330,12 +333,30 @@ func agentCycle(c_int scenario)
         auto runtime = p.Runtime.open(issue)
         if runtime == null then throw RuntimeError issue.message end
         auto opts = p.AgentOptions.open()
-        auto agent = p.Agent.openWithRuntime(runtime, def, opts, session, issue, ".")
+        llm.Client? client = null
+        if scenario == 31 or scenario == 32 or scenario == 33 then client = localClient(model) end
+        p.Agent? agent = null
+        p.ScheduledTaskConfig? owner = null
+        if scenario == 33 then
+            // XWORK delivers a notice only to the agent that owns its task.
+            auto task = p.ScheduledTaskConfig.open()
+            owner = task
+            agent = p.Agent.openObservedWithRuntime(runtime, def, opts, session, issue,
+                func(p.AgentEvent event) as bool
+                    if event.kind == p.XWORK_EVENT_AGENT_START then task.ownerAgentId = event.agentId end
+                    return true
+                end, ".", modelClient=client)
+        else
+            agent = p.Agent.openWithRuntime(runtime, def, opts, session, issue, ".", modelClient=client)
+        end
         if agent == null then throw RuntimeError issue.message end
         if scenario == 33 then
-            auto jobOptions = p.ScheduledTaskConfig.open()
-            auto job = runtime.createScheduledTask(jobOptions, issue, "book")
-            jobOptions.close()
+            auto result = p.RunResult.open()
+            assert agent.run("prompt", result, issue) == p.XWORK_RESULT_OK
+            result.close()
+            if owner == null then throw RuntimeError "missing notice owner" end
+            assert owner.ownerAgentId != 0
+            auto job = runtime.createScheduledTask(owner, issue, "book")
             assert job.created and runtime.startScheduledTask(job.taskId, issue)
             assert runtime.finishScheduledTask(job.taskId, p.XWORK_RESULT_OK, "done", issue)
             auto notices = p.TaskNotices.open()
@@ -394,7 +415,6 @@ func agentCycle(c_int scenario)
             info.close()
             settings.close()
         elseif scenario == 31 or scenario == 32 then
-            assert session.setTestCall(modelReply)
             auto result = p.RunResult.open()
             if scenario == 31 then
                 assert agent.run("prompt", result, issue) == p.XWORK_RESULT_OK
@@ -465,6 +485,8 @@ func agentCycle(c_int scenario)
             row.close()
         end
         agent.close()
+        if owner != null then owner.close() end
+        if client != null then client.close() end
     end
     session.close()
     model.close()
@@ -575,6 +597,82 @@ func measureSnapshots(bool native, bool values, int count)
     tasks.close()
 end
 
+// The catalog has one immutable in-memory fixture. The access checks
+// match the C benchmark. Production callers should also check the source.
+func measureSkill(int count, c_int scenario)
+    string header = "---\nname: verify\ndescription: Local\narguments: [target]\nassets: [assets/a.bin]\n---\n"
+    string body = "Inspect $target"
+    string text = header + body
+    string path = "assets/a.bin"
+    string name = "verify"
+    string directory = "demo"
+    string argument = "alpha"
+    bytes payload = b"a\0b"
+    array<string> names = ["target"]
+    array<string> ids = [name]
+    array<string> origins = ["tutorial"]
+    array<string> directories = [directory]
+    array<string> documents = [text]
+    array<c_int> priorities = [c_int(0)]
+    auto issue = p.WorkError.open()
+    auto output = p.SkillOutput.open()
+    auto catalog = p.SkillCatalog.open(ids, origins, directories, documents, priorities, -1, issue)
+    if catalog == null then throw RuntimeError issue.message end
+    auto access = p.SkillAccess.open(func(p.SkillRequest request) as bool
+        return request.requirement == p.XWORK_SKILL_ACCESS or request.requirement == p.XWORK_SKILL_READ_RESOURCE
+    end, func(p.SkillRequest request) as bool
+        return request.limit >= 3 and request.provide(payload)
+    end)
+    auto first = catalog.search(access, name, 0, 1)
+    assert first.count == 1
+    string digest = first.digest ?? ""
+    auto templateDoc = p.Skill.parse(text, issue)
+    if templateDoc == null then throw RuntimeError issue.message end
+    auto headerSize = header.length
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if scenario == 54 then
+            assert p.Skill.headerBytes(text, true) == headerSize and p.Skill.resourcePathValid(path)
+        elseif scenario == 55 then
+            auto doc = p.Skill.parse(text, issue)
+            if doc == null then throw RuntimeError issue.message end
+            assert doc.argumentCount == 1 and doc.bodyBytes == 15
+            doc.close()
+        elseif scenario == 56 then
+            assert p.Skill.expand(names, -1, body, directory, argument, output, issue) and output.size == 13
+        elseif scenario == 57 then
+            auto next = p.SkillCatalog.open(ids, origins, directories, documents, priorities, -1, issue)
+            if next == null then throw RuntimeError issue.message end
+            next.close()
+        elseif scenario == 58 then
+            auto page = catalog.search(access, name, 0, 1)
+            assert page.count == 1 and page.cursor == 1 and page.argumentCount == 1
+            page.close()
+        elseif scenario == 59 then
+            assert catalog.invoke(access, name, digest, argument, output, issue) and output.size == 13
+        elseif scenario == 61 then
+            assert catalog.searchInto(access, first, name, 0)
+            assert first.count == 1 and first.cursor == 1 and first.argumentCount == 1
+        elseif scenario == 62 then
+            assert templateDoc.expandTemplate(body, directory, argument, output, issue) and output.size == 13
+        elseif scenario == 60 then
+            assert catalog.read(access, name, digest, path, 3, output, issue) and output.size == 3
+        else
+            throw RuntimeError "unknown skill scenario"
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    first.close()
+    templateDoc.close()
+    output.close()
+    access.close()
+    catalog.close()
+    issue.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
 func measure(bool native, int count, c_int scenario)
     if scenario == 52 or scenario == 53 then
         measureSnapshots(native, scenario == 53, count)
@@ -585,6 +683,10 @@ func measure(bool native, int count, c_int scenario)
         println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
         return
     end
+    if scenario >= 54 then
+        measureSkill(count, scenario)
+        return
+    end
     if scenario == 44 or scenario == 45 or scenario == 51 then
         measureSubagents(count, scenario != 44, scenario == 51)
         return
@@ -592,8 +694,8 @@ func measure(bool native, int count, c_int scenario)
     // A prepared group has the same lifetime as the C function reused in the loop.
     p.AgentCallbacks? callbacks = null
     if scenario == 48 then callbacks = p.AgentCallbacks.open(checkEvent) end
-    if scenario == 49 then callbacks = p.AgentCallbacks.open(null, null, null, null, modelReply) end
-    if scenario == 50 then callbacks = p.AgentCallbacks.open(null, null, null, null, modelReply, checkPhase) end
+    if scenario == 49 then callbacks = p.AgentCallbacks.open(null, null, null, null, checkRoute) end
+    if scenario == 50 then callbacks = p.AgentCallbacks.open(null, null, null, null, checkRoute, checkPhase) end
     // Exact values are covered by the contracts. Consume only the length here
     // so the comparison itself needs no second string allocation.
     auto before = heap()
@@ -691,6 +793,15 @@ func main(...) as int
     if name == "subagent-literal" then mode = 51 end
     if name == "snapshot-row" then mode = 52 end
     if name == "snapshot-value" then mode = 53 end
+    if name == "skill-header" then mode = 54 end
+    if name == "skill-parse" then mode = 55 end
+    if name == "skill-expand" then mode = 56 end
+    if name == "skill-catalog" then mode = 57 end
+    if name == "skill-search" then mode = 58 end
+    if name == "skill-invoke" then mode = 59 end
+    if name == "skill-read" then mode = 60 end
+    if name == "skill-page" then mode = 61 end
+    if name == "skill-template" then mode = 62 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

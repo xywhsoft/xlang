@@ -6,11 +6,14 @@ func main(...) as int
     auto error = model.ModelError.open()
     auto session = sessions.Session.open(error)
     if session == null then throw RuntimeError error.message end
+    // The session owns the system prompt. The borrowed request starts empty.
+    assert session.setSystemPrompt("请翻译", error)
     assert session.addText(session.beginTurn(), model.XLLM_ROLE_USER, "今天")
     auto request = model.Request.open()
-    assert request.addTextMessage(model.XLLM_ROLE_SYSTEM, "请翻译")
     assert session.buildRequestView(request, error)
-    assert request.messageCount == 2 and (request.messageContentAt(c_size(1)) ?? "") == "今天"
+    assert request.messageCount == 2
+    assert (request.messageContentAt(c_size(0)) ?? "") == "请翻译"
+    assert (request.messageContentAt(c_size(1)) ?? "") == "今天"
     request.close()
     error.close()
 

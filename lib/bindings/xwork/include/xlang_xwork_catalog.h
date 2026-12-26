@@ -175,6 +175,52 @@ static inline bool xl6WorkAgentRegisterMcpDiscoveryTools(XL6WorkAgent* agent, xw
     return xworkAgentRegisterMcpDiscoveryTools(agent->native, issue);
 }
 
+extern const XL6_ForeignViewDescriptorV1 xl6WorkMcpSelectionPolicy;
+
+static inline void xl6WorkInitMcpSelection(xwork_mcp_selection* row)
+{
+    memset(row, 0, sizeof(*row));
+}
+
+static inline void xl6WorkDropMcpSelection(xwork_mcp_selection* row) { (void)row; }
+
+static inline const char* xl6WorkSelectionServer(const xwork_mcp_selection* row) { return row->Server; }
+static inline const char* xl6WorkSelectionRemote(const xwork_mcp_selection* row) { return row->Remote; }
+static inline const char* xl6WorkSelectionWire(const xwork_mcp_selection* row) { return row->Wire; }
+static inline const char* xl6WorkSelectionDefinition(const xwork_mcp_selection* row) { return row->Definition; }
+
+/* A failed import clears the previous selection, just like a failed lookup. */
+static inline bool xl6WorkSetMcpSelection(xwork_mcp_selection* row, const char* server, const char* remote,
+                                          const char* wire, const char* definition)
+{
+    xl6WorkInitMcpSelection(row);
+    if (!server || !remote || !wire || !definition) return false;
+    size_t ns = strlen(server), nr = strlen(remote), nw = strlen(wire);
+    if (!ns || ns >= sizeof(row->Server) || !nr || nr >= sizeof(row->Remote) ||
+        !nw || nw >= sizeof(row->Wire) || strlen(definition) != sizeof(row->Definition) - 1 ||
+        strspn(definition, "0123456789abcdef") != sizeof(row->Definition) - 1) return false;
+    memcpy(row->Server, server, ns);
+    memcpy(row->Remote, remote, nr);
+    memcpy(row->Wire, wire, nw);
+    memcpy(row->Definition, definition, sizeof(row->Definition));
+    return true;
+}
+
+static inline bool xl6WorkAgentMcpSelection(XL6WorkAgent* agent, const char* wire, xwork_mcp_selection* row)
+{
+    return xworkAgentMcpSelection(agent->native, wire, row);
+}
+
+static inline bool xl6WorkAgentFindMcpSelection(XL6WorkAgent* agent, const char* server,
+                                                const char* remote, xwork_mcp_selection* row)
+{
+    return xworkAgentFindMcpSelection(agent->native, server, remote, row);
+}
+
+#define xl6WorkRestoreMcpDefault xl6WorkRestoreMcp
+bool xl6WorkRestoreMcp(XL6WorkAgent* agent, const xwork_mcp_selection* row, xwork_tool_effects allowed,
+                       size_t limit, uint64_t deadline, xvalue* token, xwork_error* issue);
+
 static inline bool xl6WorkAgentLoadMcpTool(XL6WorkAgent* agent, const char* server, const char* name, xwork_error* issue)
 {
     return xworkAgentLoadMcpTool(agent->native, server, name, issue);

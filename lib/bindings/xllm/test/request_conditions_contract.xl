@@ -1,0 +1,59 @@
+import "xllm" as model
+from "../examples/complete_local.xl" import localCompletion
+
+func main(...) as int
+    auto issue = model.ModelError.open()
+    auto config = model.ClientConfig.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+    if client == null then throw RuntimeError issue.message end
+    config.close()
+    auto request = model.Request.open()
+    try
+        assert not issue.isContextLimit()
+        assert not request.allowOptionalControls and not request.requireStrictTools
+        assert request.maxRequestBodyBytes == 0 and request.attemptLimit == 0
+        assert request.estimateToolTokens() == 0
+        auto empty = client.requestConditions(request, issue)
+        assert empty.uFingerprint != 0 and empty.uToolTokens == 0
+        assert request.addTool("today", "Read the day", true)
+        auto withTool = client.requestConditions(request, issue)
+        assert withTool.uToolTokens == request.estimateToolTokens() and withTool.uToolTokens > 0
+        assert withTool.uFingerprint != empty.uFingerprint
+        request.allowOptionalControls = true
+        request.requireStrictTools = true
+        request.attemptLimit = c_uint(1)
+        request.maxRequestBodyBytes = c_size(1)
+        assert request.allowOptionalControls and request.requireStrictTools
+        assert request.attemptLimit == 1 and request.maxRequestBodyBytes == 1
+        auto strict = client.requestConditions(request, issue)
+        assert strict.uFingerprint != withTool.uFingerprint
+        auto first = request.fingerprint()
+        assert request.addTextMessage(model.XLLM_ROLE_USER, "hello")
+        auto tail = client.requestConditions(request, issue)
+        assert tail.uFingerprint == strict.uFingerprint and first != request.fingerprint()
+        request.requireStrictTools = false
+        request.stream = false
+        auto result = client.complete(request, issue)
+        assert result.result != model.XLLM_RESULT_OK
+        assert issue.isContextLimit()
+        result.close()
+        issue.reset()
+        assert not issue.isContextLimit()
+    finally
+        request.close()
+        client.close()
+        issue.close()
+    end
+
+    auto result = localCompletion()
+    auto reply = result.response
+    if reply == null then throw RuntimeError "没有收到应答" end
+    auto measured = reply.usage
+    auto estimate = reply.estimateOutputTokens()
+    assert estimate > 0 and reply.usage.uReported == measured.uReported
+    result.close()
+    assert measured.uReported == (model.XLLM_USAGE_INPUT | model.XLLM_USAGE_OUTPUT | model.XLLM_USAGE_TOTAL)
+    assert measured.uTotalTokens == 5
+    println("xllm request conditions, body limit and reported usage passed")
+    return 0
+end

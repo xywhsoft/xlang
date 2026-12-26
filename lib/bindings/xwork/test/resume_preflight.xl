@@ -3,19 +3,13 @@ import "xllm" as llm
 import "xllm-session" as sessions
 
 // 用本地回调提供固定的模型回答和用量，不需要服务地址或密钥。
-func answer(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
-    auto usage = llm.Usage()
-    usage.uInputTokens = uint64(3)
-    usage.uOutputTokens = uint64(2)
-    usage.uTotalTokens = uint64(5)
-    if not output.setTextCopy("已完成", usage) then return llm.XLLM_RESULT_ERROR end
-    return llm.XLLM_RESULT_OK
-end
+from "../examples/run_offline.xl" import openLocalModel
 
 func main(...) as int
     auto issue = work.WorkError.open()
     auto model = llm.ModelError.open()
-    auto session = sessions.Session.openForTest(answer, model)
+    auto client = openLocalModel(model)
+    auto session = sessions.Session.open(model)
     if session == null then throw RuntimeError model.message end
     model.close()
     auto config = work.AgentConfig.open()
@@ -23,7 +17,8 @@ func main(...) as int
     config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
     // 本练习只构造消息，没有运行过外部工具。真实工作区应保留默认的写后验证。
     config.requireVerificationAfterWrite = false
-    auto agent = work.Agent.open(config, session, issue, ".")
+    auto agent = work.Agent.open(config, session, issue, ".", modelClient=client)
+    client.close()
     if agent == null then throw RuntimeError issue.message end
     config.close()
     auto result = work.RunResult.open()
@@ -37,6 +32,26 @@ func main(...) as int
     assert agent.resume(result, issue) == work.XWORK_RESULT_ERROR and session.pendingToolCallCount == 2
     auto decision = work.RecoveryDecision.open()
     decision.action = work.XWORK_RECOVERY_RECORD_UNCERTAIN
+    auto snapshot = agent.recoverySnapshot(issue)
+    if snapshot == null then throw RuntimeError issue.message end
+    auto row = work.RecoveryCallInfo.open()
+    assert snapshot.at(c_size(0), row) and (row.toolCallId ?? "") == "pending-a"
+    assert row.identify(decision)
+    assert row.assistantSequence == session.lastSequence and not row.resultSaved
+    auto savedId = row.executionId ?? ""
+    assert savedId.length == 64
+    auto wrong = work.ResumeOptions.open()
+    assert wrong.add(decision, "pending-b") and not snapshot.validate(wrong, issue)
+    assert issue.code == work.XWORK_ERROR_INVALID_ARGUMENT
+    assert agent.resumeWithOptions(wrong, result, issue) == work.XWORK_RESULT_ERROR
+    assert session.pendingToolCallCount == 2
+    wrong.close()
+    decision.action = work.XWORK_RECOVERY_RESTORE
+    auto missing = work.ResumeOptions.open()
+    assert missing.add(decision, "pending-a") and not snapshot.validate(missing, issue)
+    assert issue.code == work.XWORK_ERROR_RECOVERY_REQUIRED
+    missing.close()
+    decision.action = work.XWORK_RECOVERY_RECORD_UNCERTAIN
     assert agent.resumeWithOptions(decision, "pending-a", result, issue) == work.XWORK_RESULT_ERROR
     assert session.pendingToolCallCount == 2
     auto invalid = work.ResumeOptions.open()
@@ -46,7 +61,12 @@ func main(...) as int
     assert session.pendingToolCallCount == 2 and result.finalText == null
     invalid.close()
     auto good = work.ResumeOptions.open()
-    assert good.add(decision, "pending-b") and good.add(decision, "pending-a")
+    assert good.add(decision, "pending-a")
+    assert snapshot.at(c_size(1), row) and (row.toolCallId ?? "") == "pending-b"
+    assert (row.executionId ?? "") != savedId and row.identify(decision)
+    assert good.add(decision, "pending-b") and snapshot.validate(good, issue)
+    row.close()
+    snapshot.close()
     decision.action = work.XWORK_RECOVERY_RETRY
     decision.close()
     assert good.count == 2

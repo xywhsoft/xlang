@@ -1,0 +1,45 @@
+import "xwork" as work
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    string start = "---\nname: sample\ndescription: Local test\n"
+    string options = "version: 1.2.3\nlicense: MIT\ncompatibility: local\nargument-hint: target\n"
+    string requires = "tools: [read]\nmcp: [build]\npermissions: [view]\narguments: [target]\n"
+    string files = "scripts: [scripts/test.sh]\ntemplates: [templates/a.txt]\nassets: [assets/a.txt]\n"
+    string header = start + options + requires + files + "---\n"
+    string input = header + "Check $target"
+    assert work.Skill.headerBytes(start, false) == 0
+    assert work.Skill.headerBytes(input, true) == header.length
+    auto doc = work.Skill.parse(input, issue)
+    if doc == null then throw RuntimeError issue.message end
+    assert (doc.version ?? "") == "1.2.3" and (doc.license ?? "") == "MIT"
+    assert (doc.compatibility ?? "") == "local" and (doc.argumentHint ?? "") == "target"
+    assert doc.autoInvoke and doc.userInvocable and not doc.autoResources
+    assert doc.bodyBytes == 13 and doc.digest.length == 64
+    assert doc.toolCount == 1 and (doc.toolAt(0) ?? "") == "read" and doc.toolAt(1) == null
+    assert doc.mcpCount == 1 and (doc.mcpAt(0) ?? "") == "build"
+    assert doc.permissionCount == 1 and (doc.permissionAt(0) ?? "") == "view"
+    assert doc.argumentCount == 1 and (doc.argumentAt(0) ?? "") == "target"
+    assert doc.scriptCount == 1 and (doc.scriptAt(0) ?? "") == "scripts/test.sh"
+    assert doc.templateCount == 1 and (doc.templateAt(0) ?? "") == "templates/a.txt"
+    assert doc.assetCount == 1 and (doc.assetAt(0) ?? "") == "assets/a.txt"
+    auto digest = doc.digest
+    doc.close()
+    auto next = work.Skill.parse(input + "!", issue)
+    if next == null then throw RuntimeError issue.message end
+    assert next.digest != digest
+    next.close()
+    assert work.Skill.parse(start, issue) == null
+    assert issue.code == work.XWORK_ERROR_INVALID_ARGUMENT
+    auto output = work.SkillOutput.open()
+    array<string> names = array<string>["target", "target"]
+    assert work.Skill.expand(names, 1, "$target", "local", "one", output, issue)
+    auto text = output.text
+    assert not work.Skill.expand(names, -1, "$target", "local", "two", output, issue)
+    assert issue.code == work.XWORK_ERROR_INVALID_ARGUMENT
+    assert output.text == null and output.size == 0 and (text ?? "") == "one"
+    output.close()
+    issue.close()
+    println("xwork skill fields and replacement bounds passed")
+    return 0
+end

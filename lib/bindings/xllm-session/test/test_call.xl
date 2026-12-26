@@ -1,31 +1,38 @@
 import "xllm" as m
 import "xllm-session" as s
+from "../examples/offline_reply.xl" import answerOnce, offlineClient
 
-func failCall(s.TestRequest request, s.TestStream? stream, s.TestReply output, s.TestError? issue) as c_int
-    assert request.messageCount == 1 and (request.messageContentAt(c_size(0)) ?? "") == "offline"
-    assert not request.cancelled() and stream == null and not output.ready
-    if issue == null then return m.XLLM_RESULT_ERROR end
-    issue.code = m.XLLM_ERROR_TIMEOUT
-    assert issue.setMessageCopy("offline timeout")
-    return m.XLLM_RESULT_TIMEOUT
+func timeout(m.ExchangeRequest request, m.ExchangeResponse output, m.ExchangeError failure) as bool
+    assert request.attempt == 1 and not request.cancelled()
+    assert string.contains(request.body, "\"content\":\"offline\"")
+    assert failure.report(m.XLLM_ERROR_TIMEOUT, "offline timeout")
+    return false
 end
 
 func main(...) as int
     auto issue = m.ModelError.open()
-    auto writer = s.Session.openForTest(failCall, issue)
+    auto writer = s.Session.open(issue)
     if writer == null then throw RuntimeError issue.message end
-    assert writer.hasDriver()
-    auto result = writer.send("offline", issue)
-    assert result.result == m.XLLM_RESULT_TIMEOUT
-    assert issue.code == m.XLLM_ERROR_TIMEOUT and issue.message == "offline timeout"
-    result.close()
-    assert writer.setTestCall() and not writer.hasDriver()
-    assert writer.setTestCall(failCall)
-    result = writer.complete(issue)
-    assert result.result == m.XLLM_RESULT_TIMEOUT and writer.entryCount == 1
-    result.close()
+    auto config = m.ClientConfig.open()
+    config.maxAttempts = c_uint(1)
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "offline")
+    auto original = writer.state
+    for i in range(2)
+        auto client = config.openExchange(issue, "http://127.0.0.1:1/v1", "local", timeout)
+        if client == null then throw RuntimeError issue.message end
+        assert not answerOnce(writer, client, issue)
+        assert issue.code == m.XLLM_ERROR_TIMEOUT and issue.message == "offline timeout"
+        client.close()
+        assert writer.entryCount == 1 and writer.state == original
+    end
+    config.close()
+    auto next = offlineClient(issue)
+    assert answerOnce(writer, next, issue)
+    next.close()
+    assert writer.currentTurn == 1 and writer.entryCount == 2
+    assert (writer.entryContentAt(c_size(1)) ?? "") == "你好"
     writer.close()
     issue.close()
-    println("xllm-session test driver timeout, removal and reinstall passed")
+    println("xllm-session exchange timeout rollback and replacement client passed")
     return 0
 end

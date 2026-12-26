@@ -1,10 +1,12 @@
 import "xwork" as work
 import "xllm" as llm
 import "xllm-session" as sessions
+from "./run_offline.xl" import openLocalModel
 
 func main(...) as int
     auto issue = work.WorkError.open()
     auto model = llm.ModelError.open()
+    auto client = openLocalModel(model)
     auto session = sessions.Session.open(model)
     if session == null then throw RuntimeError model.message end
     model.close()
@@ -17,16 +19,25 @@ func main(...) as int
     auto runtime = work.Runtime.open(issue)
     if runtime == null then throw RuntimeError issue.message end
     auto options = work.AgentOptions.open()
-    auto agent = work.Agent.openWithRuntime(runtime, def, options, session, issue, ".")
+    // 通过启动事件拿到真实的代理编号，把任务交给同一个代理。
+    auto owner = work.ScheduledTaskConfig.open()
+    auto agent = work.Agent.openObservedWithRuntime(runtime, def, options, session, issue,
+        func(work.AgentEvent event) as bool
+            if event.kind == work.XWORK_EVENT_AGENT_START then owner.ownerAgentId = event.agentId end
+            return true
+        end, ".", modelClient=client)
+    client.close()
     if agent == null then throw RuntimeError issue.message end
     options.close()
     def.close()
+    auto result = work.RunResult.open()
+    if agent.run("登记任务", result, issue) != work.XWORK_RESULT_OK then throw RuntimeError issue.message end
+    result.close()
+    assert owner.ownerAgentId != 0
     auto notices = work.TaskNotices.open()
-    auto job = work.ScheduledTaskConfig.open()
-    auto task = runtime.createScheduledTask(job, issue, "整理书目", null, "bookcase")
+    auto task = runtime.createScheduledTask(owner, issue, "整理书目", null, "bookcase")
     assert task.created and runtime.startScheduledTask(task.taskId, issue)
     assert runtime.finishScheduledTask(task.taskId, work.XWORK_RESULT_OK, "整理完成", issue)
-    job.close()
     // 领取后原生队列不再返回该通知，文本在本次调用内已经复制。
     assert agent.takeTaskNotices(notices, c_size(4))
     assert runtime.releaseTask(task.taskId, issue)
@@ -38,6 +49,7 @@ func main(...) as int
     notices.close()
     runtime.close()
     agent.close()
+    owner.close()
     session.close()
     issue.close()
     return 0

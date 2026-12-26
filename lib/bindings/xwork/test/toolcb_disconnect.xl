@@ -7,21 +7,26 @@ func unexpected(work.ToolInvocation request, work.ToolResultWriter writer) as c_
     return work.XWORK_RESULT_ERROR
 end
 
-func answer(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
-    assert string.contains(request.messageContentAt(c_size(2)) ?? "", "xlang tool handler is closed")
-    assert output.setTextCopy("unavailable", llm.Usage())
-    return llm.XLLM_RESULT_OK
+func answer(llm.ExchangeRequest input, llm.ExchangeResponse output, llm.ExchangeError error) as bool
+    if input.cancelled() then return false end
+    if not string.contains(input.body, "xlang tool handler is closed") then return false end
+    return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"unavailable\"},\"finish_reason\":\"stop\"}]}")
 end
 
 func disconnected()
     auto issue = work.WorkError.open()
     auto model = llm.ModelError.open()
-    auto session = sessions.Session.openForTest(answer, model)
+    auto transport = llm.ClientConfig.open()
+    auto client = transport.openExchange(model, "http://127.0.0.1:1/v1", "local", answer)
+    transport.close()
+    if client == null then throw RuntimeError model.message end
+    auto session = sessions.Session.open(model)
     if session == null then throw RuntimeError model.message end
     auto config = work.AgentConfig.open()
     config.registerBuiltinTools = false
     config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
-    auto agent = work.Agent.open(config, session, issue, ".")
+    auto agent = work.Agent.open(config, session, issue, ".", modelClient=client)
+    client.close()
     if agent == null then throw RuntimeError issue.message end
     config.close()
     auto handler = work.ToolHandler.open(unexpected)

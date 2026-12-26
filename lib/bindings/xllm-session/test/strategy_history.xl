@@ -27,15 +27,16 @@ func main(...) as int
             end
             return refused and saved == output.text
         end,
-        summarize=func(s.RoundSession source, s.CompactionText prompt, s.CompactionOutput output, s.SummaryUsage usage) as bool
-            return output.setTextCopy(prompt.copy())
-        end,
         evaluate=func(s.RoundSession source, s.CompactionText text, s.QualityReport report) as bool
             report.accepted = true
             return true
         end)
-    auto first = writer.maybeCompact(issue)
-    assert first.ok and first.compacted and writer.summaryThroughSequence == 2
+    auto first = writer.prepareCompaction(true, issue)
+    if first == null then throw RuntimeError issue.message end
+    assert first.begin(issue) and (first.prompt ?? "") == "first"
+    assert writer.commitCompaction(first, first.prompt ?? "", issue)
+    first.close()
+    assert writer.summaryThroughSequence == 2
     auto turn = writer.beginTurn()
     assert writer.addText(turn, m.XLLM_ROLE_USER, "third request")
     assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "third reply")
@@ -43,8 +44,12 @@ func main(...) as int
     usage.uInputTokens = uint64(20000)
     usage.uTotalTokens = uint64(20000)
     assert writer.recordUsage(usage)
-    auto next = writer.maybeCompact(issue)
-    assert next.ok and next.compacted and writer.summaryThroughSequence == 4
+    auto next = writer.prepareCompaction(true, issue)
+    if next == null then throw RuntimeError issue.message end
+    assert next.begin(issue) and (next.prompt ?? "") == "second"
+    assert writer.commitCompaction(next, next.prompt ?? "", issue)
+    next.close()
+    assert writer.summaryThroughSequence == 4
     assert writer.summaryGeneration == 2 and (writer.summaryText ?? "") == "second"
     writer.close()
     issue.close()

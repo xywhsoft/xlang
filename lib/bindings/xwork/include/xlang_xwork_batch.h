@@ -12,7 +12,7 @@ static inline int xl6WorkPlanCalls(XL6WorkAgent* agent, const xllm_tool_call* ca
                                    xwork_error* issue, uint64_t turn, uint64_t deadline,
                                    xwork_tool_batch_plan** output)
 {
-    xllm_executor_ctx context = {0};
+    xwork_executor_ctx context = {0};
     context.uTurn = turn;
     context.uDeadline = deadline;
     *output = xworkAgentPlanToolBatch(agent->native, calls, count, &context, issue);
@@ -83,6 +83,7 @@ XL6_WORK_BATCH_GET(ToolName, const char*, sToolName)
 XL6_WORK_BATCH_GET(Effects, xwork_tool_effects, uEffects)
 XL6_WORK_BATCH_GET(ParallelSafe, bool, bParallelSafe)
 XL6_WORK_BATCH_GET(SerialGroup, const char*, sSerialGroup)
+XL6_WORK_BATCH_GET(InlineBytes, size_t, iInlineBytes)
 XL6_WORK_BATCH_GET(ResourceCount, size_t, iResourceCount)
 #undef XL6_WORK_BATCH_GET
 

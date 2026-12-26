@@ -1,0 +1,55 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    auto config = m.ClientConfig.open()
+    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+    config.close()
+    if client == null then throw RuntimeError issue.message end
+    auto turn = writer.beginTurn()
+    assert writer.addText(turn, m.XLLM_ROLE_USER, "hello")
+    auto view = m.Request.open()
+    auto prior = m.Request.open()
+    auto copy = m.Request.open()
+    auto stats = s.SessionStats.open()
+    assert writer.buildRequestView(prior, issue)
+    assert writer.buildRequestView(view, issue)
+    assert writer.buildRequest(copy, issue)
+    assert view.addTool("clock", "Read the time", true)
+    auto conditions = client.requestConditions(view, issue)
+    assert conditions.uToolTokens > 0
+    assert not writer.bindRequest(view, conditions, issue)
+    assert view.messageCount == 1
+    assert writer.beginModelCall(issue)
+    assert not writer.bindRequest(copy, conditions, issue)
+    assert writer.bindRequest(view, conditions, issue)
+    assert view.messageCount == 1 and view.maxOutputTokens > 0
+    assert writer.getStats(stats)
+    assert stats.toolTokens == conditions.uToolTokens
+    assert stats.requestConditions == conditions.uFingerprint
+    assert not stats.fillExactValid and stats.demandTokens == stats.activeTokens and stats.activeTokens > stats.toolTokens
+    auto generation = stats.windowGeneration
+    assert writer.bindRequest(view, conditions, issue)
+    assert writer.getStats(stats) and stats.windowGeneration == generation
+    bool expired = false
+    try
+        prior.messageCount
+    catch Error
+        expired = true
+    end
+    assert expired and view.messageCount == 1 and copy.messageCount == 1
+    assert writer.abortModelCall(issue)
+    view.close()
+    prior.close()
+    stats.close()
+    writer.close()
+    assert copy.messageCount == 1
+    copy.close()
+    client.close()
+    issue.close()
+    println("xllm-session conditions, budgets and loan generations passed")
+    return 0
+end

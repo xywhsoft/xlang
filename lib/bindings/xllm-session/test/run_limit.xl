@@ -1,7 +1,8 @@
 import "xllm" as m
 import "xllm-session" as s
-from "../examples/dispatch_local.xl" import openLocalSession
-from "../examples/tool_rounds.xl" import serveRounds, listTools, execute
+from "../examples/dispatch_local.xl" import openLocalClient
+from "../examples/tool_rounds.xl" import serveRounds
+from "../examples/round_limit.xl" import advance
 
 func main(...) as int
     auto issue = m.ModelError.open()
@@ -11,21 +12,20 @@ func main(...) as int
     auto worker = thread(func() as int
         return serveRounds(listener)
     end)
-    auto writer = openLocalSession(issue, listener)
-    auto policy = s.RunPolicy.open()
-    policy.maxRounds = c_uint(1)
-    auto limited = writer.runWithTools(issue, "hello", listTools, execute, model="override", policy=policy)
-    assert limited.result() == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_LIMIT
-    assert limited.rounds == 1 and limited.toolCalls == 1 and not limited.stoppedByPolicy
-    assert limited.lastUsage.uTotalTokens == 5 and limited.finalText == null
+    auto client = openLocalClient(issue, listener)
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "hello")
+    auto limited = advance(writer, client, issue, 1)
+    assert not limited.finished and limited.rounds == 1 and limited.tools == 1
+    assert limited.lastTokens == 5 and limited.answer == ""
     assert writer.entryCount == 3 and writer.pendingToolCallCount == 0
-    limited.close()
-    auto final = writer.runWithTools(issue, null, listTools, execute, model="override", policy=policy)
-    assert final.result() == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
-    assert final.rounds == 1 and final.toolCalls == 0 and (final.finalText ?? "") == "done"
+    assert writer.state == s.XLLM_SESSION_STATE_USER_APPENDED
+    auto final = advance(writer, client, issue, 1)
+    assert final.finished and final.rounds == 1 and final.tools == 0 and final.answer == "done"
     assert writer.entryCount == 4 and writer.currentTurn == 1
-    final.close()
-    policy.close()
+    assert (writer.entryContentAt(c_size(2)) ?? "") == "count = 1"
+    client.close()
     writer.close()
     issue.close()
     assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0

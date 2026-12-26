@@ -72,11 +72,13 @@ CONTRACTS = {"errors": "xwork error names passed", "config": "xwork runtime limi
     "driver_isolated_child": "xwork isolated child session and independent tool catalog passed",
     "driver_forced_compact": "xwork forced compaction commits a validated summary passed",
     "document_write": "xwork new document and existing line endings passed",
-    "executor_tools": "xwork bound executor, real tool call, busy exclusion and owned summary passed",
+    "executor_tools": "xwork bound executor, real tool call, busy exclusion and copied schema passed",
     "executor_close": "xwork executor releases after closed session and run alias passed",
-    "agent_phase_tools": "xwork six callback slots, tool phases and compaction guard passed",
-    "agent_model_contract": "xwork model override, failure replies and scoped arguments passed",
-    "agent_phase_contract": "xwork agent phases, early stops and nested borrow expiry passed",
+    "agent_phase_tools": "xwork six callback slots, tool phases and prepare veto passed",
+    "agent_model_contract": "xwork route refusal, request limits and scoped views passed",
+    "model_reconnect": "xwork keyed reconnect, ownership, cancellation and refusal passed",
+    "reconnect_nested": "xwork shared observer, nested route rollback and slot reuse passed",
+    "agent_phase_contract": "xwork prepared runs, final status, recovery and expired views passed",
     "tool_policy_contract": "xwork permission, fallback, hooks and expiry passed",
     "tool_policy_lifetime": "xwork reusable callbacks, rollback and final release passed",
     "observer_contract": "xwork synchronous event views, cancellation and reentry passed",
@@ -84,11 +86,18 @@ CONTRACTS = {"errors": "xwork error names passed", "config": "xwork runtime limi
     "async_callbacks": "xwork worker rejects language callbacks before handing off writer passed",
     "async_cancel": "xwork idempotent cancellation of active model request passed",
     "async_closed": "xwork refuses worker start after writer closed passed",
-    "async_driver": "xwork worker restores session model and prevents concurrent hook installation passed",
+    "async_driver": "xwork worker releases writer and prevents concurrent hook installation passed",
     "async_drop": "xwork active run destruction joins worker before restoring writer passed",
     "async_guards": "xwork asynchronous writer exclusion, repeated start and terminal release passed",
     "async_loopback": "xwork worker copied user parts, timed wait, second wait and session release passed",
     "mcp_catalog": "xwork MCP registration, offline status, disabled state and retained info passed",
+    "preview_limits": "xwork caller preview bounds, short result and writer expiry passed",
+    "skill_identity": "xwork skill result reuse checks complete text and arguments passed",
+    "skill_reentry": "xwork skill page reuse and reentrant authorization passed",
+    "skill_search": "xwork skill priority, paging, version and dependency revocation passed",
+    "skill_read": "xwork skill resource boundaries and revocation during read passed",
+    "skill_fields": "xwork skill fields and replacement bounds passed",
+    "mcp_selection_record": "xwork MCP selection copy and fixed field bounds passed",
     "mcp_client": "xwork MCP stdio configuration and client-independent metadata passed",
     "mcp_agent": "xwork MCP agent scope, discovery and idle mutation passed",
     "mcp_replace": "xwork MCP atomic source replacement, HTTP config and duplicate rollback passed",
@@ -98,6 +107,7 @@ CONTRACTS = {"errors": "xwork error names passed", "config": "xwork runtime limi
     "run_lifetime": "xwork model reply, busy claim, cleared output and retained result passed",
     "run_child_limits": "xwork isolated child budgets and empty catalog guards passed",
     "resume_preflight": "xwork resume rejects partial or duplicate decisions and copies the batch passed",
+    "finish_once": "xwork interrupted tail checks exact sequence and closes once",
     "resume_verify": "xwork uncertain effects keep verification enabled passed",
     "recovery_calls": "xwork recovery snapshot retention and unavailable tools passed",
     "recovery_busy": "xwork recovery requires idle agent passed",
@@ -142,7 +152,8 @@ EXAMPLES = {
     "replace_runtime_tools": "books count_books db",
     "agent_generation": "read books",
     "agent_model": "收到 书目 3",
-    "agent_phases": "messages 1\ntokens 3\n收到 书目",
+    "reconnect_model": "重连\n收到 2 0",
+    "agent_phases": "prepare false\nfinished 0\n收到 书目",
     "tool_permissions": "allow count_books\nbefore count_books\nafter true\n三本书 2",
     "agent_events": "start 1\ntokens 5\ndone\n已完成",
     "agent_driver": "busy ready",
@@ -166,10 +177,18 @@ EXAMPLES = {
     "compact_history": "0 1 true",
     "owner_auth": "books",
     "owner_budget": "2 0 0 0",
-    "executor_session": "已完成 1 0",
+    "executor_session": "true true 0",
     "async_status": "true true false\n0",
     "async_loop": "true true\nwelcome 5 2",
     "async_resume": "true true 2",
+    "tool_preview": "true true false",
+    "skill_reuse": "true false\nfalse true",
+    "skill_catalog": "Inspect build alpha",
+    "skill_resource": "xwork skill resource read",
+    "skill_page": "one two",
+    "skill_document": "xwork skill document read",
+    "skill_expand": "xwork literal skill expansion passed",
+    "mcp_selection": "library count 64",
     "mcp_stdio": "books false 0",
     "mcp_registry": "本地书目 false false\ntrue true\n0",
     "mcp_sources": "2 0 2\n2 0",
@@ -179,15 +198,38 @@ EXAMPLES = {
     "run_offline": "已完成 1 5\n2",
     "resume_decision": "1\n0 已完成",
     "resume_group": "2 0 已完成",
+    "finish_interrupted": "true 0",
     "resume_turn": "已完成 2 1",
     "recovery_pending": "id-1 read true",
     "recovery_unknown": "read true true\nunavailable false false",
     "recovery_refresh": "1 0",
 }
-CONTROLS = {"runtime_control": ("runtime_peer.c", "0")}
+CONTROLS = {"runtime_control": ("runtime_peer.c", "0"),
+            "exchange_thread": ("exchange_peer.c", "xwork rejects off-thread exchange and preserves creator access")}
 
 
 SIGNATURES = {
+    "Skill": [
+        "xwork_skill_document *xworkSkillParse(const char *Text, size_t Bytes, xwork_error *Error)",
+        "void xworkSkillDestroy(xwork_skill_document *Document)",
+        "bool xworkSkillInfo(const xwork_skill_document *Document, xwork_skill_info *Info)",
+        "bool xworkSkillResourcePathValid(const char *Path)",
+        "size_t xworkSkillHeaderBytes(const char *Text, size_t Bytes, bool EndOfFile)",
+        ("char *xworkSkillExpand(const char *Text, const char *Directory, const char *Arguments, const char "
+         "*const *Names, size_t NameCount, xwork_error *Error)"),
+    ],
+    "SkillCatalog": [
+        ("xwork_skill_catalog *xworkSkillCatalogCreate(const xwork_skill_source *Sources, size_t Count, "
+         "xwork_error *Error)"),
+        "void xworkSkillCatalogDestroy(xwork_skill_catalog *Catalog)",
+        ("size_t xworkSkillSearch(const xwork_skill_catalog *Catalog, const xwork_skill_access *Access, const "
+         "char *Query, size_t *Cursor, xwork_skill_selection *Items, size_t Capacity)"),
+        ("char *xworkSkillInvoke(const xwork_skill_catalog *Catalog, const xwork_skill_access *Access, const "
+         "char *Id, const char *ExpectedDigest, const char *Arguments, xwork_error *Error)"),
+        ("bool xworkSkillRead(const xwork_skill_catalog *Catalog, const xwork_skill_access *Access, const "
+         "char *Id, const char *ExpectedDigest, const char *Path, size_t Limit, void **Buffer, size_t *Bytes, "
+         "xwork_error *Error)"),
+    ],
     "Work": [
         "bool xworkPathIsProtected(const char* sPath)",
         "void xworkRuntimeConfigInit(xwork_runtime_config* pConfig)",
@@ -391,13 +433,15 @@ SIGNATURES = {
         "bool xworkToolResultWriterSetSuccess(xwork_tool_result_writer* pWriter, bool bSuccess)",
         "bool xworkToolResultWriterWrite(xwork_tool_result_writer* pWriter, const char* pText, size_t iLength)",
         "bool xworkToolResultWriterWriteText(xwork_tool_result_writer* pWriter, const char* sText)",
+        "bool xworkToolResultWriterSetPreview(xwork_tool_result_writer* pWriter, const char* sText)",
+        "bool xworkToolResultWriterMarkSkill(xwork_tool_result_writer* Writer, const char* Name, const char* Arguments)",
         "bool xworkToolResultWriterSetImage(xwork_tool_result_writer* pWriter, const unsigned char* pData, size_t iSize, const char* sMime)",
         "bool xworkToolResultWriterPrepareRequest(xwork_tool_result_writer* Writer, const xwork_tool_context* Context, const char* Scope, xwork_tool_request_token* Token, xwork_error* Error)",
         "bool xworkToolResultWriterSaveArtifact(xwork_tool_result_writer* Writer, const xwork_tool_context* Context, const char* Text, size_t Size, const char* MediaType, xwork_artifact_info* Info, xwork_error* Error)",
     ],
     "Executor": [
-        "bool xworkExecutorBind(xllm_executor* pOut, xwork_agent* pAgent, xwork_error* pError)",
-        "void xworkExecutorUnbind(xllm_executor* pExecutor)",
+        "bool xworkExecutorBind(xwork_executor* pOut, xwork_agent* pAgent, xwork_error* pError)",
+        "void xworkExecutorUnbind(xwork_executor* pExecutor)",
     ],
     "RunConfig": ["void xworkRunConfigInit(xwork_run_config* pConfig)"],
     "RunInfo": ["void xworkRunInfoInit(xwork_run_info* pInfo)"],
@@ -418,6 +462,7 @@ SIGNATURES = {
     "RecoverySnapshot": [
         "xwork_recovery_snapshot* xworkRecoverySnapshotRef(xwork_recovery_snapshot* pSnapshot)",
         "void xworkRecoverySnapshotRelease(xwork_recovery_snapshot* pSnapshot)",
+        "bool xworkRecoverySnapshotValidate(const xwork_recovery_snapshot* pSnapshot, const xwork_resume_options* pOptions, xwork_error* pError)",
         "size_t xworkRecoverySnapshotCount(const xwork_recovery_snapshot* pSnapshot)",
         ("bool xworkRecoverySnapshotAt(const xwork_recovery_snapshot* pSnapshot, size_t iIndex,"
          " xwork_recovery_call_info* pInfo)"),
@@ -463,7 +508,7 @@ SIGNATURES = {
         "bool xworkAgentRunBegin(xwork_agent* pAgent, xwork_error* pError)",
         "void xworkAgentRunEnd(xwork_agent* pAgent)",
         ("xwork_tool_batch_plan* xworkAgentPlanToolBatch(xwork_agent* pAgent, const xllm_tool_call* pCalls,"
-         " size_t iCallCount, const xllm_executor_ctx* pContext, xwork_error* pError)"),
+         " size_t iCallCount, const xwork_executor_ctx* pContext, xwork_error* pError)"),
         "xwork_subagent_catalog* xworkAgentSubagentCatalogSnapshot(xwork_agent* pAgent)",
         "bool xworkAgentReplaceSubagentDefinitions(xwork_agent* pAgent, const xwork_subagent_definition_config* pDefinitions, size_t iCount, xwork_error* pError)",
         "bool xworkAgentRegisterSubagentType(xwork_agent* pAgent, const xwork_subagent_type* pType, xwork_error* pError)",
@@ -471,11 +516,16 @@ SIGNATURES = {
         "size_t xworkAgentSubagentTypeCount(const xwork_agent* pAgent)",
         "bool xworkAgentSetMcpServers(xwork_agent* pAgent, const char* const* psServerIds, size_t iCount, xwork_error* pError)",
         "bool xworkAgentRegisterMcpDiscoveryTools(xwork_agent* pAgent, xwork_error* pError)",
+        "bool xworkAgentMcpSelection(xwork_agent *Agent, const char *Wire, xwork_mcp_selection *Selection)",
+        "bool xworkAgentFindMcpSelection(xwork_agent *Agent, const char *Server, const char *Remote, xwork_mcp_selection *Selection)",
+        ("bool xworkAgentRestoreMcpTool(xwork_agent *Agent, const xwork_mcp_selection *Selection,"
+         " xwork_tool_effects AllowedEffects, size_t MaxSchemaBytes, const xcancel *Cancel, uint64_t Deadline, xwork_error *Error)"),
         "bool xworkAgentLoadMcpTool(xwork_agent* pAgent, const char* sServerId, const char* sRemoteToolName, xwork_error* pError)",
         "size_t xworkAgentTakeTaskNotices(xwork_agent* pAgent, xwork_task_notice* pNotices, size_t iCapacity)",
         "xwork_result xworkAgentRun(xwork_agent* pAgent, const char* sPrompt, xwork_run_result* pResult, xwork_error* pError)",
         "xwork_result xworkAgentResume(xwork_agent* pAgent, xwork_run_result* pResult, xwork_error* pError)",
         "xwork_result xworkAgentResumeWithOptions(xwork_agent* pAgent, const xwork_resume_options* pOptions, xwork_run_result* pResult, xwork_error* pError)",
+        "bool xworkAgentFinishInterrupted(xwork_agent* pAgent, uint64_t uExpectedSequence, uint64_t* pFinishedSequence, xwork_error* pError)",
         "xwork_result xworkAgentCompact(xwork_agent* pAgent, xwork_error* pError)",
         "bool xworkAgentWaitRecovery(xwork_agent* pAgent, const char* sStage, xwork_error* pError, uint32_t uAttempt)",
         "xwork_result xworkAgentRunReadOnlySubagent(xwork_agent* pParent, const xwork_readonly_subagent_config* pConfig, const char* sTask, xwork_run_result* pResult, xwork_error* pError )",
@@ -484,14 +534,149 @@ SIGNATURES = {
     ],
 }
 
+CALLBACKS = {
+    "xwork_executor_execute_batch_fn": (
+        "typedef bool (*xwork_executor_execute_batch_fn)(void* pUserData, const xllm_tool_call* pCalls, "
+        "size_t iCallCount, const xwork_executor_ctx* pCtx, xwork_executor_result* pResults);"),
+    "xwork_executor_batch_results_unit_fn": (
+        "typedef void (*xwork_executor_batch_results_unit_fn)(void* pUserData, xwork_executor_result* "
+        "pResults, size_t iResultCount);"),
+    "xwork_skill_allow_fn": (
+        "typedef bool (*xwork_skill_allow_fn)(void *Data, const xwork_skill_selection *Selection, "
+        "xwork_skill_requirement Requirement, const char *Name);"),
+    "xwork_skill_read_fn": (
+        "typedef bool (*xwork_skill_read_fn)(void *Data, const xwork_skill_selection *Selection, const "
+        "char *Path, size_t Limit, void **Buffer, size_t *Bytes);"),
+    "xwork_tool_execute_fn": (
+        "typedef xwork_result (*xwork_tool_execute_fn)( void* pUserData, const xwork_tool_context* "
+        "pContext, const char* sArgumentsJson, xwork_tool_output* pOutput, xwork_error* pError );"),
+    "xwork_tool_describe_permissions_fn": (
+        "typedef xwork_result (*xwork_tool_describe_permissions_fn)( void* pUserData, const "
+        "xwork_tool_context* pContext, const char* sArgumentsJson, xwork_permission_resource_writer* "
+        "pWriter, xwork_error* pError );"),
+    "xwork_tool_execute_v2_fn": (
+        "typedef xwork_result (*xwork_tool_execute_v2_fn)( void* pUserData, const xwork_tool_context* "
+        "pContext, const char* sArgumentsJson, xwork_tool_result_writer* pWriter, xwork_error* pError "
+        ");"),
+    "xwork_tool_owner_retain_fn": (
+        "typedef bool (*xwork_tool_owner_retain_fn)(void* pUserData);"),
+    "xwork_tool_owner_release_fn": (
+        "typedef void (*xwork_tool_owner_release_fn)(void* pUserData);"),
+    "xwork_event_fn": (
+        "typedef bool (*xwork_event_fn)(void* pUserData, const xwork_event* pEvent);"),
+    "xwork_approval_fn": (
+        "typedef bool (*xwork_approval_fn)( void* pUserData, const char* sToolName, xwork_tool_effects "
+        "uEffects, const char* sArgumentsJson );"),
+    "xwork_permission_fn": (
+        "typedef xwork_permission_decision (*xwork_permission_fn)( void* pUserData, const "
+        "xwork_permission_request* pRequest );"),
+    "xwork_hook_fn": (
+        "typedef xwork_hook_action (*xwork_hook_fn)(void* pUserData, const xwork_hook_event* pEvent);"),
+    "xwork_model_acquire_fn": (
+        "typedef bool (*xwork_model_acquire_fn)(void* pUserData, const xwork_model_attempt* pAttempt, "
+        "xwork_model_route* pRoute, xllm_error* pError);"),
+    "xwork_agent_owner_retain_fn": (
+        "typedef bool (*xwork_agent_owner_retain_fn)(void* pUserData);"),
+    "xwork_agent_owner_release_fn": (
+        "typedef void (*xwork_agent_owner_release_fn)(void* pUserData);"),
+    "xwork_agent_extension_fn": (
+        "typedef xwork_result "
+        "(*xwork_agent_extension_fn)(void*,xwork_agent_extension_context*,xwork_error*);"),
+    "xwork_process_owner_acquire_fn": (
+        "typedef bool (*xwork_process_owner_acquire_fn)(void* User,void** Lease);"),
+    "xwork_process_owner_release_fn": (
+        "typedef void (*xwork_process_owner_release_fn)(void* User,void* Lease);"),
+    "xwork_mcp_authorization_fn": (
+        "typedef bool (*xwork_mcp_authorization_fn)(void* pData, const char* sServerId, const char* "
+        "sEndpoint, bool bRefresh, xcancel* pCancel, uint64_t uDeadline, char* sHeader, size_t "
+        "iCapacity, xwork_error* pError);"),
+}
+
+
 RECORDS = {
+    "xwork_executor": (
+        "bool (*pListTools)(void* pUserData, xllm_request* pRequest);"
+        "bool (*pExecute)(void* pUserData, const xllm_tool_call* pCall,\n        const xwork_executor_ctx* pCtx, xwork_executor_result* pResult);"
+        "void* pUserData;uint32_t uAbiVersion;uint32_t uStructSize;uint32_t uReserved[2];"
+        "xwork_executor_execute_batch_fn pExecuteBatch;"
+        "xwork_executor_batch_results_unit_fn pBatchResultsUnit"),
+    "xwork_permission_request": (
+        "uint64_t uRequestId;uint64_t uAgentId;uint64_t uRunId;uint64_t uCatalogGeneration;"
+        "const char* sToolName;const char* sToolCallId;xwork_tool_effects uEffects;"
+        "xwork_risk_level eRisk;const xwork_permission_resource* pResources;size_t iResourceCount;"
+        "const char* sArgumentsJson;const char* sWorkspaceRoot;uint64_t uAgentTurn;xcancel* pCancel;"
+        "uint64_t uDeadline"),
+    "xwork_hook_event": (
+        "xwork_hook_phase ePhase;uint64_t uAgentTurn;const char* sToolName;xwork_tool_effects uEffects;"
+        "const char* sArgumentsJson;const char* sOutput;bool bSuccess"),
+    "xwork_model_message_view": (
+        "xllm_role eRole;const char* sContent;size_t iToolCallCount;size_t iPartCount;uint64_t uTokens"),
+    "xwork_model_tool_view": (
+        "const char* sName;const char* sDescription;const char* sParametersJson;bool bStrict"),
+    "xwork_model_view": (
+        "const xwork_model_message_view* pMessages;size_t iMessageCount;"
+        "const xwork_model_tool_view* pTools;size_t iToolCount;const char* sModel;"
+        "const char* sReasoningEffort;const char* sNamedTool;xllm_tool_choice eToolChoice;"
+        "uint32_t uMaxOutputTokens;uint64_t uDemandTokens;uint64_t uToolTokens;"
+        "uint64_t uWindowGeneration;uint64_t uRequestConditions"),
+    "xwork_model_failure": (
+        "xwork_model_retry_mode eMode;uint32_t uMinimumDelayMs;char sCategory[64]"),
+    "xwork_agent_extension_context": (
+        "xwork_agent_extension_phase ePhase;xwork_agent* pAgent;xwork_agent* pParent;"
+        "const xllm_session_snapshot* pParentSnapshot;char** psDelegationPrompt;"
+        "const char* sDefinitionId;xllm_session* pSession;xcancel* pCancel;uint64_t uDeadline;"
+        "const xwork_hook_event* pToolEvent;xwork_tool_output* pToolOutput;bool bResume;void* pRunData;"
+        "xwork_result eRunResult;const xwork_error* pRunError;const xwork_tool_catalog* pDelegationTools;"
+        "const void* pDelegationToolOwner;bool bOverrideDelegationApproval;"
+        "xwork_approval_mode eDelegationApproval;const char* sRecoveryStage;"
+        "const xwork_error* pRecoveryError;uint32_t uRecoveryAttempt;bool bRecoverySafe;"
+        "bool bRecoveryHandled;bool bRecoveryWaiting;uint32_t uRecoveryDelayMs;bool bRecoveryNeedsChange;"
+        "bool bRecoveryProbe;bool bRecoveryReady;uint64_t uRecoveryRevision"),
+    "xwork_result_limits": (
+        "size_t BatchBytes;size_t MaxBytes;size_t ReadBytes;size_t SearchBytes;size_t ProcessBytes;"
+        "size_t MutationBytes;size_t AgentBytes;size_t OtherBytes"),
+    "xwork_model_attempt": (
+        "xwork_agent* pAgent;xwork_model_purpose ePurpose;uint64_t uAgentId;xwork_model_attempt_kind eKind;"
+        "const char* sModel;const char* sReasoningEffort;uint32_t uMaxOutputTokens;uint64_t uEstimatedInputTokens;"
+        "xcancel* pCancel;uint64_t uDeadline"),
+    "xwork_model_route": (
+        "xllm_client* pClient;const xllm_header* pHeaders;size_t iHeaderCount;const char* sReplayIdentity;"
+        "size_t iMaxRequestBodyBytes;bool bAllowOptionalControls;bool bRequireStrictTools;xcancel* pCancel;"
+        "const char* sModel;const char* sReasoningEffort;uint32_t uOutputLimit;bool bHasTemperature;"
+        "double fTemperature;bool bHasTopP;double fTopP;const char* sExtraBodyJson;bool bDisableParallel;"
+        "bool bDisableTools;xllm_tool_choice eToolChoice;const char* sNamedTool;"
+        "bool (*IncludeTool)(void* pLease, const char* sName);"
+        "xwork_model_admission (*Admit)(void* pLease, const xwork_model_view* pView, xllm_error* pError);"
+        "void (*OnFailure)(void* pLease, const xllm_error* pError, bool bExchanged,\n        xwork_model_failure* pFailure);"
+        "void* pLease;"
+        "void (*Release)(void* pLease, xllm_result eResult, const xllm_usage* pUsage,\n        uint64_t uEstimatedOutputTokens, const xllm_error* pError)"),
+    "xwork_executor_ctx": (
+        "xcancel* pCancel;uint64_t uDeadline;uint64_t uRound;uint64_t uTurn;uint32_t uReserved[4]"),
+    "xwork_executor_result": (
+        "char* sContent;bool bSuccess;const unsigned char* pImageBytes;size_t iImageSize;const char* sImageMime;"
+        "uint32_t uFlags;uint32_t uReserved"),
     "xwork_tool_request_token": "uint32_t uSize;uint32_t uAbiVersion;char sId[33];int64_t iCreatedAt;bool bPersistent;bool bRecovered",
-    "xwork_tool_context": "xwork_agent* pAgent;const char* sWorkspaceRoot;const char* sToolName;const char* sToolCallId;xwork_tool_effects uEffects;uint64_t uAgentTurn;uint64_t uAgentId;uint64_t uRunId;uint64_t uCatalogGeneration;xcancel* pCancel;uint64_t uDeadline",
-    "xwork_tool_definition": "const char* sName;const char* sDescription;const char* sParametersJson;bool bStrict;xwork_tool_effects uEffects;xwork_tool_execute_fn OnExecute;void* pUserData;const char* sSource;xwork_tool_describe_permissions_fn OnDescribePermissions;xwork_tool_execute_v2_fn OnExecuteV2;size_t iMaxResultBytes;xwork_tool_owner_retain_fn OnOwnerRetain;xwork_tool_owner_release_fn OnOwnerRelease;bool bParallelSafe;const char* sSerialGroup",
+    "xwork_tool_context": (
+        "xwork_agent* pAgent;const char* sWorkspaceRoot;const char* sToolName;const char* sToolCallId;"
+        "xwork_tool_effects uEffects;uint64_t uAgentTurn;uint64_t uAgentId;uint64_t uRunId;"
+        "uint64_t uCatalogGeneration;xcancel* pCancel;uint64_t uDeadline;char sExecutionId[65];bool bDurableCall;"
+        "size_t iInlineBytes;struct xwork_retention* pRetention"),
+    "xwork_tool_definition": (
+        "const char* sName;const char* sDescription;const char* sParametersJson;bool bStrict;"
+        "xwork_tool_effects uEffects;xwork_tool_execute_fn OnExecute;void* pUserData;const char* sSource;"
+        "xwork_tool_describe_permissions_fn OnDescribePermissions;xwork_tool_execute_v2_fn OnExecuteV2;"
+        "size_t iMaxResultBytes;xwork_tool_owner_retain_fn OnOwnerRetain;xwork_tool_owner_release_fn OnOwnerRelease;"
+        "bool bParallelSafe;const char* sSerialGroup;uint64_t uImplementationVersion"),
     "xwork_run_config": "uint32_t uSize;uint32_t uAbiVersion;const char* sPrompt;bool bResume;xcancel* pCancel;uint64_t uDeadline;xwork_event_fn OnEvent;void* pEventUserData;const xwork_resume_options* pResumeOptions",
     "xwork_run_info": "uint32_t uSize;uint32_t uAbiVersion;uint64_t uRunId;xwork_run_state eState;xwork_result eResult;uint64_t uCreatedUs;uint64_t uStartedUs;uint64_t uEndedUs;bool bResume",
     "xwork_mcp_stdio_config": "const char* sServerName;const char* sProgram;const char* const* psArguments;size_t iArgumentCount;const char* sWorkingDirectory;const char* sProtocolVersion;uint32_t uStartupTimeoutMs;uint32_t uRequestTimeoutMs;size_t iMaxMessageBytes;size_t iMaxTools;xwork_tool_effects uDefaultToolEffects;bool bTrustReadOnlyAnnotations;xcancel* pCancel;uint64_t uDeadline",
     "xwork_mcp_info": "const char* sServerName;const char* sProtocolVersion;const char* sToolSource;size_t iToolCount;uint64_t uRequestsCompleted;bool bConnected;bool bServerSupportsToolListChanges",
+    "xwork_skill_strings": "const char *const *Items;size_t Count",
+    "xwork_skill_info": "const char *Name, *Description, *Version, *License, *Compatibility;const char *ArgumentHint;const char *Digest;bool AutoInvoke, UserInvocable;xwork_skill_strings Tools, Mcp, Permissions, Arguments;xwork_skill_strings Scripts, Templates, Assets;bool AutoResources;size_t BodyBytes",
+    "xwork_skill_source": "const char *Id, *Origin, *Directory, *Text;size_t Bytes;int32_t Priority",
+    "xwork_skill_selection": "const char *Id, *Origin, *Directory;xwork_skill_info Info",
+    "xwork_skill_access": "void *Data;xwork_skill_allow_fn OnAllow;xwork_skill_read_fn OnRead;bool UserSelected",
+    "xwork_mcp_selection": "char Server[97];char Remote[257];char Wire[129];char Definition[65]",
     "xwork_mcp_server_info": "uint32_t uSize;uint32_t uAbiVersion;const char* sServerId;const char* sSummary;const char* sProtocolVersion;const char* sToolSource;xwork_mcp_server_state eState;uint64_t uSchemaGeneration;uint64_t uSchemaExpiresUs;size_t iDiscoveredToolCount;uint64_t uRequestsCompleted;bool bEnabled;bool bConnected;bool bToolsDiscovered;bool bServerSupportsToolListChanges;xwork_mcp_transport eTransport;const char* sEndpoint",
     "xwork_mcp_server_config": "uint32_t uSize;uint32_t uAbiVersion;const char* sServerId;const char* sSummary;const char* sProgram;const char* const* psArguments;size_t iArgumentCount;const char* sWorkingDirectory;const xwork_mcp_environment* pEnvironment;size_t iEnvironmentCount;bool bInheritEnvironment;const char* sProtocolVersion;uint32_t uStartupTimeoutMs;uint32_t uRequestTimeoutMs;size_t iMaxMessageBytes;size_t iMaxTools;xwork_tool_effects uDefaultToolEffects;bool bTrustReadOnlyAnnotations;const char* const* psAllowedTools;size_t iAllowedToolCount;const char* const* psDeniedTools;size_t iDeniedToolCount;bool bEnabled;bool bAutoReconnect;xcancel* pCancel;uint64_t uDeadline;xwork_mcp_transport eTransport;const char* sEndpoint;const xwork_mcp_http_header* pHttpHeaders;size_t iHttpHeaderCount",
     "xwork_mcp_environment": "const char* sName;const char* sValue",
@@ -499,65 +684,86 @@ RECORDS = {
     "xwork_artifact_info": "uint32_t uSize;uint32_t uAbiVersion;uint64_t uArtifactId;xwork_artifact_kind eKind;int64_t iCreatedAtUs;uint64_t uAgentId;uint64_t uRunId;uint64_t uTaskId;const char* sSource;const char* sPath;const char* sMediaType;uint64_t uSizeBytes;char sSha256[65]",
     "xwork_artifact_chunk": "uint32_t uSize;uint32_t uAbiVersion;unsigned char* pData;size_t iSize;uint64_t uOffset;uint64_t uTotalSize;bool bEof",
     "xwork_task_notice": "uint64_t uTaskId;xwork_task_kind eKind;int32_t iExitCode;bool bExitedCleanly;const char* sNotify;const char* sPreview",
-    "xwork_recovery_decision": "uint32_t uSize;uint32_t uAbiVersion;const char* sToolCallId;xwork_recovery_action eAction",
-    "xwork_resume_options": "uint32_t uSize;uint32_t uAbiVersion;const xwork_recovery_decision* pDecisions;size_t iDecisionCount",
-    "xwork_run_result": "char* sFinalText;uint64_t uAgentTurns;uint64_t uModelCalls;uint64_t uToolCalls;uint64_t uCompactions;uint64_t uRejectedCompactionSummaries;uint32_t uAgentDepth;uint64_t uDelegationId;xllm_usage tLastUsage;xllm_session_stats tFinalSessionStats",
+    "xwork_recovery_decision": (
+        "uint32_t uSize;uint32_t uAbiVersion;const char* sToolCallId;char sExecutionId[65];"
+        "xwork_recovery_action eAction"),
+    "xwork_resume_options": (
+        "uint32_t uSize;uint32_t uAbiVersion;const xwork_recovery_decision* pDecisions;size_t iDecisionCount;"
+        "char sStoppedBatch[65]"),
+    "xwork_run_result": (
+        "char* sFinalText;uint64_t uAgentTurns;uint64_t uModelCalls;uint64_t uModelRetries;uint64_t uToolCalls;"
+        "uint64_t uCompactions;uint64_t uRejectedCompactionSummaries;uint32_t uAgentDepth;uint64_t uDelegationId;"
+        "xllm_usage tLastUsage;xllm_session_stats tFinalSessionStats;char sStoppedBatch[65]"),
     "xwork_readonly_subagent_config": "const char* sSystemPrompt;xwork_permission_fn OnPermission;void* pPermissionUserData;xwork_event_fn OnEvent;void* pEventUserData;uint64_t uParentAgentTurn;uint32_t uTimeoutMs;uint32_t uMaxAgentTurns;uint32_t uMaxOutputTokens;size_t iMaxFinalBytes",
-    "xwork_recovery_call_info": "uint32_t uSize;uint32_t uAbiVersion;uint64_t uTurn;uint64_t uCatalogGeneration;const char* sToolCallId;const char* sToolName;const char* sArgumentsJson;xwork_tool_effects uEffects;bool bToolAvailable;bool bAutomaticRetrySafe",
+    "xwork_recovery_call_info": (
+        "uint32_t uSize;uint32_t uAbiVersion;uint64_t uTurn;uint64_t uCatalogGeneration;const char* sToolCallId;"
+        "const char* sToolName;const char* sArgumentsJson;xwork_tool_effects uEffects;bool bToolAvailable;"
+        "bool bAutomaticRetrySafe;uint64_t uAssistantSequence;uint64_t uIssuedWindow;char sExecutionId[65];"
+        "bool bResultSaved"),
     "xwork_subagent_definition_config": "uint32_t uSize;uint32_t uAbiVersion;const char* sName;const char* sDescription;const char* sSystemPrompt;const char* const* psTools;size_t iToolCount;const char* const* psSkills;size_t iSkillCount;const char* sModel;const char* sReasoningEffort;uint64_t uContextWindowTokens;uint64_t uMaxInputTokens;uint32_t uMaxTurns;uint32_t uTimeoutMs;uint32_t uMaxOutputTokens;size_t iMaxFinalBytes;xwork_tool_effects uAllowedEffects;uint32_t uMaxDepth;bool bReadOnly;bool bAllowBackground;bool bAllowDelegation;bool bExplicitTools;bool bRequireVerificationAfterWrite",
     "xwork_subagent_definition_info": "uint32_t uSize;uint32_t uAbiVersion;uint64_t uCatalogGeneration;const char* sName;const char* sDescription;const char* sSystemPrompt;const char* const* psTools;size_t iToolCount;const char* const* psSkills;size_t iSkillCount;const char* sModel;const char* sReasoningEffort;uint64_t uContextWindowTokens;uint64_t uMaxInputTokens;uint32_t uMaxTurns;uint32_t uTimeoutMs;uint32_t uMaxOutputTokens;size_t iMaxFinalBytes;xwork_tool_effects uAllowedEffects;uint32_t uMaxDepth;bool bReadOnly;bool bAllowBackground;bool bAllowDelegation",
     "xwork_subagent_type": "const char* sName;const char* sDescription;const char* sSystemPrompt;const char* const* psTools;size_t iToolCount;const char* sModel;uint32_t uMaxTurns;uint32_t uTimeoutMs;uint32_t uMaxOutputTokens;size_t iMaxFinalBytes;bool bReadOnly",
-    "xwork_tool_batch_item_info": "uint32_t uSize;uint32_t uAbiVersion;size_t iSequence;uint32_t uWave;const char* sToolName;xwork_tool_effects uEffects;bool bParallelSafe;const char* sSerialGroup;const xwork_permission_resource* pResources;size_t iResourceCount",
+    "xwork_tool_batch_item_info": (
+        "uint32_t uSize;uint32_t uAbiVersion;size_t iSequence;uint32_t uWave;size_t iInlineBytes;"
+        "const char* sToolName;xwork_tool_effects uEffects;bool bParallelSafe;const char* sSerialGroup;"
+        "const xwork_permission_resource* pResources;size_t iResourceCount"),
     "xwork_permission_resource": "xwork_resource_kind eKind;xwork_resource_access uAccess;const char* sResource",
     "xwork_agent_definition_config":
+        (
         "uint32_t uSize;uint32_t uAbiVersion;const char* sId;const char* sSystemPrompt;const char* sModel;"
         "const char* sReasoningEffort;xwork_approval_mode eApprovalMode;xwork_eol_policy eEolPolicy;"
         "uint32_t uCommandTimeoutMs;uint32_t uMaxAgentTurns;uint32_t uRepeatedToolBatchLimit;"
         "uint32_t uConsecutiveFailureLimit;uint32_t uMaxManagedTasks;uint32_t uCompletionVerificationRetries;"
-        "uint32_t uCompactionQualityRetries;size_t iMaxInlineToolBytes;"
+        "bool bAsyncCompaction;uint32_t uCompactionQualityRetries;uint32_t uModelRetries;"
+        "xwork_result_limits ResultLimits;xwork_process_limits ProcessLimits;xwork_read_recovery ReadRecovery;"
+        "size_t iMaxCapturedCommandBytes;bool bRegisterBuiltinTools;bool bAutoSaveSession;bool bAllowArtifactWrites;"
+        "bool bRequireVerificationAfterWrite;bool bInjectSystemPrompt;uint32_t uMaxParallelTools;"
+        "uint32_t uMaxSubagentDepth;uint32_t uMaxConcurrentSubagents"),
+    "xwork_agent_config":
+        (
+        "xllm_client* pClient;xllm_session* pSession;const char* sWorkspaceRoot;const char* sExecutionScope;"
+        "const char* sSystemPrompt;const char* sSessionPath;const char* sArtifactDirectory;const char* sModel;"
+        "const char* sReasoningEffort;xcancel* pCancel;uint64_t uDeadline;xwork_approval_mode eApprovalMode;"
+        "xwork_approval_fn OnApproval;void* pApprovalUserData;xwork_permission_fn OnPermission;"
+        "void* pPermissionUserData;xwork_hook_fn OnHook;void* pHookUserData;xwork_eol_policy eEolPolicy;"
+        "xwork_event_fn OnEvent;void* pEventUserData;xwork_model_acquire_fn OnAcquireModel;void* pModelUserData;"
+        "xwork_agent_extension_fn OnExtension;void* pExtensionUserData;uint32_t uCommandTimeoutMs;"
+        "uint32_t uMaxAgentTurns;uint32_t uRepeatedToolBatchLimit;uint32_t uConsecutiveFailureLimit;"
+        "uint32_t uMaxManagedProcesses;uint32_t uCompletionVerificationRetries;bool bAsyncCompaction;"
+        "uint32_t uCompactionQualityRetries;uint32_t uModelRetries;xwork_result_limits ResultLimits;"
         "xwork_process_limits ProcessLimits;xwork_read_recovery ReadRecovery;size_t iMaxCapturedCommandBytes;"
         "bool bRegisterBuiltinTools;bool bAutoSaveSession;bool bAllowArtifactWrites;"
         "bool bRequireVerificationAfterWrite;bool bInjectSystemPrompt;uint32_t uMaxParallelTools;"
-        "uint32_t uMaxSubagentDepth;uint32_t uMaxConcurrentSubagents;",
-    "xwork_agent_config":
-        "xllm_client* pClient;xllm_session* pSession;const char* sWorkspaceRoot;const char* sSystemPrompt;"
-        "const char* sSessionPath;const char* sArtifactDirectory;const char* sModel;const char* sReasoningEffort;"
-        "xcancel* pCancel;uint64_t uDeadline;xwork_approval_mode eApprovalMode;xwork_approval_fn OnApproval;"
-        "void* pApprovalUserData;xwork_permission_fn OnPermission;void* pPermissionUserData;xwork_hook_fn OnHook;"
-        "void* pHookUserData;xwork_eol_policy eEolPolicy;xwork_event_fn OnEvent;void* pEventUserData;"
-        "xwork_model_complete_fn OnModelComplete;void* pModelUserData;xwork_agent_extension_fn OnExtension;"
-        "void* pExtensionUserData;uint32_t uCommandTimeoutMs;uint32_t uMaxAgentTurns;"
-        "uint32_t uRepeatedToolBatchLimit;uint32_t uConsecutiveFailureLimit;uint32_t uMaxManagedProcesses;"
-        "uint32_t uCompletionVerificationRetries;uint32_t uCompactionQualityRetries;size_t iMaxInlineToolBytes;"
-        "xwork_process_limits ProcessLimits;xwork_read_recovery ReadRecovery;"
-        "size_t iMaxCapturedCommandBytes;bool bRegisterBuiltinTools;bool bAutoSaveSession;"
-        "bool bAllowArtifactWrites;bool bRequireVerificationAfterWrite;bool bInjectSystemPrompt;"
-        "uint32_t uMaxParallelTools;uint32_t uMaxSubagentDepth;uint32_t uMaxConcurrentSubagents;"
-        "void* pOwnerUserData;xwork_agent_owner_retain_fn OnOwnerRetain;"
-        "xwork_agent_owner_release_fn OnOwnerRelease;xwork_artifact_store* pArtifactStore;",
+        "uint32_t uMaxSubagentDepth;uint32_t uMaxConcurrentSubagents;void* pOwnerUserData;"
+        "xwork_agent_owner_retain_fn OnOwnerRetain;xwork_agent_owner_release_fn OnOwnerRelease;"
+        "xwork_artifact_store* pArtifactStore"),
     "xwork_agent_options":
-        "uint32_t uSize;uint32_t uAbiVersion;xllm_client* pClient;xllm_session* pSession;"
-        "const char* sWorkspaceRoot;const char* sSessionPath;const char* sArtifactDirectory;xcancel* pCancel;"
+        (
+        "uint32_t uSize;uint32_t uAbiVersion;xllm_client* pClient;xllm_session* pSession;const char* sWorkspaceRoot;"
+        "const char* sExecutionScope;const char* sSessionPath;const char* sArtifactDirectory;xcancel* pCancel;"
         "uint64_t uDeadline;xwork_approval_fn OnApproval;void* pApprovalUserData;xwork_permission_fn OnPermission;"
         "void* pPermissionUserData;xwork_hook_fn OnHook;void* pHookUserData;xwork_event_fn OnEvent;"
-        "void* pEventUserData;xwork_model_complete_fn OnModelComplete;void* pModelUserData;"
+        "void* pEventUserData;xwork_model_acquire_fn OnAcquireModel;void* pModelUserData;"
         "xwork_agent_extension_fn OnExtension;void* pExtensionUserData;void* pOwnerUserData;"
         "xwork_agent_owner_retain_fn OnOwnerRetain;xwork_agent_owner_release_fn OnOwnerRelease;"
-        "xwork_artifact_store* pArtifactStore;",
+        "xwork_artifact_store* pArtifactStore"),
     "xwork_tool_concurrency_config":
         "uint32_t uSize;uint32_t uAbiVersion;const char* sToolName;bool bParallelSafe;const char* sSerialGroup;",
     "xwork_tool_info":
+        (
         "const char* sName;const char* sDescription;const char* sParametersJson;const char* sSource;bool bStrict;"
-        "xwork_tool_effects uEffects;uint64_t uCatalogGeneration;bool bDescribesPermissions;"
-        "bool bUsesResultWriter;size_t iMaxResultBytes;bool bParallelSafe;const char* sSerialGroup;",
+        "xwork_tool_effects uEffects;uint64_t uCatalogGeneration;bool bDescribesPermissions;bool bUsesResultWriter;"
+        "size_t iMaxResultBytes;bool bParallelSafe;const char* sSerialGroup;uint64_t uImplementationVersion"),
     "xwork_watchdog_digest":
         "bool bShouldWake;uint64_t uNextWakeMs;size_t iRunningTasks;size_t iStalledTasks;"
         "size_t iUncollectedNotices;",
     "xwork_tool_output":
-        "char* sContent;bool bSuccess;unsigned char* pImageBytes;size_t iImageSize;char sImageMime[32];",
+        (
+        "char* sContent;bool bSuccess;unsigned char* pImageBytes;size_t iImageSize;char sImageMime[32];"
+        "xllm_session_result_ref tSource;bool bRefreshSource;bool bFullSource;bool bUnchanged"),
     "xwork_process_limits":
-        "size_t PreviewBytes, TurnBytes;uint64_t CaptureBytes, StoreBytes, MaxAgeSeconds;"
-        "bool DisableAutoSave, DisableFolding;",
+        (
+        "size_t PreviewBytes;uint64_t CaptureBytes, StoreBytes, MaxAgeSeconds;bool DisableAutoSave, DisableFolding"),
     "xwork_read_recovery":
         "const char *GlobalAlias, *ProjectAlias, *Index, *LegacyPath;",
     "xwork_process_output_options":
@@ -606,20 +812,20 @@ RECORDS = {
         "uint64_t uStderrNext;bool bStderrDropped;char* sResult;size_t iResultSize;uint64_t uResultStart;"
         "uint64_t uResultNext;bool bResultDropped;bool bComplete;",
     "xwork_event":
+        (
         "xwork_event_kind eKind;uint64_t uAgentTurn;uint32_t uAgentDepth;uint64_t uDelegationId;"
-        "uint64_t uParentAgentTurn;const char* sText;size_t iTextLength;const char* sToolName;"
-        "const char* sToolCallId;const char* sArtifactPath;const char* sModel;"
-        "const char* sProviderRequestId;const char* sProviderCode;const char* sProviderMessage;"
-        "const char* sFinishReason;const char* sRequestFingerprint;size_t iMessageCount;"
-        "size_t iToolDefinitionCount;size_t iResponseToolCallCount;uint32_t uMaxOutputTokens;"
-        "uint32_t uHttpStatus;xllm_error_code eModelErrorCode;bool bSuccess;uint32_t uCompactionAttempt;"
+        "uint64_t uParentAgentTurn;const char* sText;size_t iTextLength;const char* sToolName;const char* sToolCallId;"
+        "const char* sArtifactPath;const char* sModel;const char* sProviderRequestId;const char* sProviderCode;"
+        "const char* sProviderMessage;const char* sFinishReason;const char* sRequestFingerprint;size_t iMessageCount;"
+        "size_t iToolDefinitionCount;size_t iResponseToolCallCount;uint32_t uMaxOutputTokens;uint32_t uHttpStatus;"
+        "xllm_error_code eModelErrorCode;bool bSuccess;uint32_t uCompactionAttempt;"
         "xllm_compaction_quality tCompactionQuality;xllm_usage tUsage;xllm_diagnostics tDiagnostics;"
         "xllm_session_stats tSessionStats;uint64_t uParentRunId;uint32_t uSchemaVersion;uint64_t uEventId;"
         "int64_t iOccurredAtUs;uint64_t uAgentId;uint64_t uRunId;uint64_t uTaskId;uint64_t uArtifactId;"
         "xwork_tool_effects uEffects;bool bEffectApplied;bool bTextTruncated;bool bMetadataTruncated;"
-        "size_t iOriginalTextLength;uint32_t eTaskEvent;uint32_t eTaskKind;uint32_t eTaskState;"
-        "uint64_t uTaskRevision;uint32_t eRecoveryAction;bool bRecoveryAutomatic;bool bRecoveryUncertain;"
-        "uint64_t uUserMessageSequence;",
+        "size_t iOriginalTextLength;uint32_t eTaskEvent;uint32_t eTaskKind;uint32_t eTaskState;uint64_t uTaskRevision;"
+        "uint32_t eRecoveryAction;bool bRecoveryAutomatic;bool bRecoveryUncertain;uint64_t uUserMessageSequence;"
+        "char sExecutionId[65];bool bResultSaved;bool bRestored"),
 }
 
 
@@ -992,6 +1198,152 @@ def expected_methods():
         'extern "count" @c_field get count() as c_size',
         'extern "xl6WorkMcpTake" @no_raise func take(McpServerConfig config) as bool',
         close,
+        'end',
+        'extern "xl6WorkDropSkillOutput" @header("xlang_xwork_skills.h") @no_raise @nonblocking @c_result("local_drop") func _dropSkillOutput(SkillOutput value)',
+        'export extern "XL6WorkSkillOutput*" class SkillOutput @header("xlang_xwork_skills.h") @lifetime("owned") @policy("xl6WorkSkillOutputPolicy")',
+        'native point handle',
+        'static extern "xl6WorkInitSkillOutput" @no_raise @c_result("owned_view") @factory(0,_dropSkillOutput) @c_inplace("XL6WorkSkillOutput") func open() as SkillOutput',
+        'extern "size" @c_field get size() as c_size',
+        'extern "xl6WorkSkillText" @no_raise @c_const(0) @c_result("cstring") get text() as string?',
+        'extern "xl6WorkSkillBytes" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"bytes") func dataBytes() as bytes',
+        close,
+        'end',
+        'extern "xworkSkillDestroy" @header("xlang_xwork_skills.h") @no_raise func _dropSkill(Skill value)',
+        'export extern "xwork_skill_document*" class Skill @header("xlang_xwork_skills.h") @lifetime("owned") @policy("xl6WorkSkillPolicy")',
+        'native point handle',
+        'static extern "xl6WorkSkillParse" @no_raise @c_text_view(0) @c_result("owned_view") @factory(2,0,_dropSkill) func parse(string text, WorkError issue) as Skill?',
+        'static extern "xl6WorkSkillHeaderBytes" @no_raise @c_text_view(0) func headerBytes(string text, bool endOfFile=false) as c_size',
+        'static extern "xworkSkillResourcePathValid" @no_raise @c_cstr(0) func resourcePathValid(string path) as bool',
+        'static extern "xl6WorkSkillExpand" @no_raise @c_array_group(0,0,1,"size_t",1) @c_array_input(0,0,"const char* const*","c_string") @c_cstr(2) @c_cstr(3) @c_cstr(4) func expand(array<string> names, int count, string text, string directory, string arguments, SkillOutput output, WorkError issue) as bool',
+        'extern "xl6WorkSkillExpandTemplate" @no_raise @c_const(0) @c_cstr(0) @c_cstr(1) @c_cstr(2) func expandTemplate(string text, string directory, string arguments, SkillOutput output, WorkError issue) as bool',
+        'extern "xl6WorkSkillName" @no_raise @c_const(0) @c_result("cstring") get name() as string',
+        'extern "xl6WorkSkillDescription" @no_raise @c_const(0) @c_result("cstring") get description() as string',
+        'extern "xl6WorkSkillDigest" @no_raise @c_const(0) @c_result("cstring") get digest() as string',
+        'extern "xl6WorkSkillVersion" @no_raise @c_const(0) @c_result("cstring") get version() as string?',
+        'extern "xl6WorkSkillLicense" @no_raise @c_const(0) @c_result("cstring") get license() as string?',
+        'extern "xl6WorkSkillCompatibility" @no_raise @c_const(0) @c_result("cstring") get compatibility() as string?',
+        'extern "xl6WorkSkillArgumentHint" @no_raise @c_const(0) @c_result("cstring") get argumentHint() as string?',
+        'extern "xl6WorkSkillAutoInvoke" @no_raise @c_const(0) get autoInvoke() as bool',
+        'extern "xl6WorkSkillUserInvocable" @no_raise @c_const(0) get userInvocable() as bool',
+        'extern "xl6WorkSkillAutoResources" @no_raise @c_const(0) get autoResources() as bool',
+        'extern "xl6WorkSkillBodyBytes" @no_raise @c_const(0) get bodyBytes() as c_size',
+        'extern "xl6WorkSkillToolCount" @no_raise @c_const(0) get toolCount() as c_size',
+        'extern "xl6WorkSkillToolAt" @no_raise @c_const(0) @c_result("cstring") func toolAt(c_size index) as string?',
+        'extern "xl6WorkSkillMcpCount" @no_raise @c_const(0) get mcpCount() as c_size',
+        'extern "xl6WorkSkillMcpAt" @no_raise @c_const(0) @c_result("cstring") func mcpAt(c_size index) as string?',
+        'extern "xl6WorkSkillPermissionCount" @no_raise @c_const(0) get permissionCount() as c_size',
+        'extern "xl6WorkSkillPermissionAt" @no_raise @c_const(0) @c_result("cstring") func permissionAt(c_size index) as string?',
+        'extern "xl6WorkSkillArgumentCount" @no_raise @c_const(0) get argumentCount() as c_size',
+        'extern "xl6WorkSkillArgumentAt" @no_raise @c_const(0) @c_result("cstring") func argumentAt(c_size index) as string?',
+        'extern "xl6WorkSkillScriptCount" @no_raise @c_const(0) get scriptCount() as c_size',
+        'extern "xl6WorkSkillScriptAt" @no_raise @c_const(0) @c_result("cstring") func scriptAt(c_size index) as string?',
+        'extern "xl6WorkSkillTemplateCount" @no_raise @c_const(0) get templateCount() as c_size',
+        'extern "xl6WorkSkillTemplateAt" @no_raise @c_const(0) @c_result("cstring") func templateAt(c_size index) as string?',
+        'extern "xl6WorkSkillAssetCount" @no_raise @c_const(0) get assetCount() as c_size',
+        'extern "xl6WorkSkillAssetAt" @no_raise @c_const(0) @c_result("cstring") func assetAt(c_size index) as string?',
+        close,
+        'end',
+        'export extern "XL6WorkSkillRequest*" class SkillRequest @header("xlang_xwork_skill_catalog.h") @lifetime("callback")',
+        'native point handle',
+        'extern "requirement" @c_field get requirement() as c_uint',
+        'extern "name" @c_field @c_result("cstring") get requested() as string',
+        'extern "limit" @c_field get limit() as c_size',
+        'extern "xl6WorkSkillSupply" @no_raise @c_span(0,"const uint8_t*","size_t") func provide(bytes data) as bool',
+        'extern "xl6WorkSkillRequestId" @no_raise @c_const(0) @c_result("cstring") get id() as string',
+        'extern "xl6WorkSkillRequestOrigin" @no_raise @c_const(0) @c_result("cstring") get origin() as string',
+        'extern "xl6WorkSkillRequestDirectory" @no_raise @c_const(0) @c_result("cstring") get directory() as string',
+        'extern "xl6WorkSkillRequestName" @no_raise @c_const(0) @c_result("cstring") get name() as string',
+        'extern "xl6WorkSkillRequestDescription" @no_raise @c_const(0) @c_result("cstring") get description() as string',
+        'extern "xl6WorkSkillRequestDigest" @no_raise @c_const(0) @c_result("cstring") get digest() as string',
+        'extern "xl6WorkSkillRequestVersion" @no_raise @c_const(0) @c_result("cstring") get version() as string?',
+        'extern "xl6WorkSkillRequestLicense" @no_raise @c_const(0) @c_result("cstring") get license() as string?',
+        'extern "xl6WorkSkillRequestCompatibility" @no_raise @c_const(0) @c_result("cstring") get compatibility() as string?',
+        'extern "xl6WorkSkillRequestArgumentHint" @no_raise @c_const(0) @c_result("cstring") get argumentHint() as string?',
+        'extern "xl6WorkSkillRequestAutoInvoke" @no_raise @c_const(0) get autoInvoke() as bool',
+        'extern "xl6WorkSkillRequestUserInvocable" @no_raise @c_const(0) get userInvocable() as bool',
+        'extern "xl6WorkSkillRequestAutoResources" @no_raise @c_const(0) get autoResources() as bool',
+        'extern "xl6WorkSkillRequestBodyBytes" @no_raise @c_const(0) get bodyBytes() as c_size',
+        'extern "xl6WorkSkillRequestToolCount" @no_raise @c_const(0) get toolCount() as c_size',
+        'extern "xl6WorkSkillRequestToolAt" @no_raise @c_const(0) @c_result("cstring") func toolAt(c_size index) as string?',
+        'extern "xl6WorkSkillRequestMcpCount" @no_raise @c_const(0) get mcpCount() as c_size',
+        'extern "xl6WorkSkillRequestMcpAt" @no_raise @c_const(0) @c_result("cstring") func mcpAt(c_size index) as string?',
+        'extern "xl6WorkSkillRequestPermissionCount" @no_raise @c_const(0) get permissionCount() as c_size',
+        'extern "xl6WorkSkillRequestPermissionAt" @no_raise @c_const(0) @c_result("cstring") func permissionAt(c_size index) as string?',
+        'extern "xl6WorkSkillRequestArgumentCount" @no_raise @c_const(0) get argumentCount() as c_size',
+        'extern "xl6WorkSkillRequestArgumentAt" @no_raise @c_const(0) @c_result("cstring") func argumentAt(c_size index) as string?',
+        'extern "xl6WorkSkillRequestScriptCount" @no_raise @c_const(0) get scriptCount() as c_size',
+        'extern "xl6WorkSkillRequestScriptAt" @no_raise @c_const(0) @c_result("cstring") func scriptAt(c_size index) as string?',
+        'extern "xl6WorkSkillRequestTemplateCount" @no_raise @c_const(0) get templateCount() as c_size',
+        'extern "xl6WorkSkillRequestTemplateAt" @no_raise @c_const(0) @c_result("cstring") func templateAt(c_size index) as string?',
+        'extern "xl6WorkSkillRequestAssetCount" @no_raise @c_const(0) get assetCount() as c_size',
+        'extern "xl6WorkSkillRequestAssetAt" @no_raise @c_const(0) @c_result("cstring") func assetAt(c_size index) as string?',
+        'end',
+        'export typedef CheckSkill = func(SkillRequest) as bool',
+        'export typedef ReadSkill = func(SkillRequest) as bool',
+        'extern "xl6WorkDropSkillAccess" @header("xlang_xwork_skill_catalog.h") @no_raise func _dropSkillAccess(SkillAccess value)',
+        'export extern "XL6WorkSkillAccess*" class SkillAccess @header("xlang_xwork_skill_catalog.h") @lifetime("owned") @policy("xl6WorkSkillAccessPolicy")',
+        'native point handle',
+        'static extern "xl6WorkOpenSkillAccess" @no_raise @c_pack(0,"XL6WorkSkillCallbacks",0,2) @c_pack_callback_group(0,"user",1,"optional") @c_pack_field(0,"allow",0,"owned_callback") @c_pack_field(0,"read",1,"owned_callback") @c_owned_callback(0,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(1,-1,"XL6SessionCallbackOwner",0) @c_result("owned_view") @factory(2,0,_dropSkillAccess) func open(CheckSkill allow, ReadSkill? reader=null) as SkillAccess',
+        close,
+        'end',
+        'extern "xl6WorkDropSkillPage" @header("xlang_xwork_skill_catalog.h") @no_raise func _dropSkillPage(SkillPage value)',
+        'export extern "XL6WorkSkillPage*" class SkillPage @header("xlang_xwork_skill_catalog.h") @lifetime("owned") @policy("xl6WorkSkillPagePolicy")',
+        'native point handle',
+        'extern "count" @c_field get count() as c_size',
+        'extern "cursor" @c_field get cursor() as c_size',
+        'extern "index" @c_field get index() as c_size',
+        'extern "capacity" @c_field get capacity() as c_size',
+        'extern "xl6WorkSkillSelect" @no_raise func select(c_size index) as bool',
+        'extern "xl6WorkSkillPageId" @no_raise @c_const(0) @c_result("cstring") get id() as string?',
+        'extern "xl6WorkSkillPageOrigin" @no_raise @c_const(0) @c_result("cstring") get origin() as string?',
+        'extern "xl6WorkSkillPageDirectory" @no_raise @c_const(0) @c_result("cstring") get directory() as string?',
+        'extern "xl6WorkSkillPageName" @no_raise @c_const(0) @c_result("cstring") get name() as string?',
+        'extern "xl6WorkSkillPageDescription" @no_raise @c_const(0) @c_result("cstring") get description() as string?',
+        'extern "xl6WorkSkillPageDigest" @no_raise @c_const(0) @c_result("cstring") get digest() as string?',
+        'extern "xl6WorkSkillPageVersion" @no_raise @c_const(0) @c_result("cstring") get version() as string?',
+        'extern "xl6WorkSkillPageLicense" @no_raise @c_const(0) @c_result("cstring") get license() as string?',
+        'extern "xl6WorkSkillPageCompatibility" @no_raise @c_const(0) @c_result("cstring") get compatibility() as string?',
+        'extern "xl6WorkSkillPageArgumentHint" @no_raise @c_const(0) @c_result("cstring") get argumentHint() as string?',
+        'extern "xl6WorkSkillPageAutoInvoke" @no_raise @c_const(0) get autoInvoke() as bool',
+        'extern "xl6WorkSkillPageUserInvocable" @no_raise @c_const(0) get userInvocable() as bool',
+        'extern "xl6WorkSkillPageAutoResources" @no_raise @c_const(0) get autoResources() as bool',
+        'extern "xl6WorkSkillPageBodyBytes" @no_raise @c_const(0) get bodyBytes() as c_size',
+        'extern "xl6WorkSkillPageToolCount" @no_raise @c_const(0) get toolCount() as c_size',
+        'extern "xl6WorkSkillPageToolAt" @no_raise @c_const(0) @c_result("cstring") func toolAt(c_size index) as string?',
+        'extern "xl6WorkSkillPageMcpCount" @no_raise @c_const(0) get mcpCount() as c_size',
+        'extern "xl6WorkSkillPageMcpAt" @no_raise @c_const(0) @c_result("cstring") func mcpAt(c_size index) as string?',
+        'extern "xl6WorkSkillPagePermissionCount" @no_raise @c_const(0) get permissionCount() as c_size',
+        'extern "xl6WorkSkillPagePermissionAt" @no_raise @c_const(0) @c_result("cstring") func permissionAt(c_size index) as string?',
+        'extern "xl6WorkSkillPageArgumentCount" @no_raise @c_const(0) get argumentCount() as c_size',
+        'extern "xl6WorkSkillPageArgumentAt" @no_raise @c_const(0) @c_result("cstring") func argumentAt(c_size index) as string?',
+        'extern "xl6WorkSkillPageScriptCount" @no_raise @c_const(0) get scriptCount() as c_size',
+        'extern "xl6WorkSkillPageScriptAt" @no_raise @c_const(0) @c_result("cstring") func scriptAt(c_size index) as string?',
+        'extern "xl6WorkSkillPageTemplateCount" @no_raise @c_const(0) get templateCount() as c_size',
+        'extern "xl6WorkSkillPageTemplateAt" @no_raise @c_const(0) @c_result("cstring") func templateAt(c_size index) as string?',
+        'extern "xl6WorkSkillPageAssetCount" @no_raise @c_const(0) get assetCount() as c_size',
+        'extern "xl6WorkSkillPageAssetAt" @no_raise @c_const(0) @c_result("cstring") func assetAt(c_size index) as string?',
+        close,
+        'end',
+        'extern "xl6WorkDropSkillCatalog" @header("xlang_xwork_skill_catalog.h") @no_raise func _dropSkillCatalog(SkillCatalog value)',
+        'export extern "XL6WorkSkillCatalog*" class SkillCatalog @header("xlang_xwork_skill_catalog.h") @lifetime("owned") @policy("xl6WorkSkillCatalogPolicy")',
+        'native point handle',
+        'static extern "xl6WorkOpenSkillCatalog" @no_raise @c_array_group(0,0,5,"size_t",5) @c_array_record(0,"xwork_skill_source") @c_array_field(0,"Id",0,"c_string") @c_array_field(0,"Origin",1,"c_string") @c_array_field(0,"Directory",2,"c_string") @c_array_span_field(0,"Text","Bytes",3,"const char*","size_t") @c_array_field(0,"Priority",4,"value") @c_result("owned_view") @factory(3,0,_dropSkillCatalog) func open(array<string> ids, array<string> origins, array<string> directories, array<string> documents, array<c_int> priorities, int count, WorkError issue) as SkillCatalog?',
+        'extern "xl6WorkSkillSearch" @no_raise @c_cstr(1) @c_result("owned_view") @factory(6,0,_dropSkillPage) func search(SkillAccess access, string query="", c_size cursor=0, c_size capacity=16, bool userSelected=false) as SkillPage',
+        'extern "xl6WorkSkillSearchInto" @no_raise @c_cstr(2) func searchInto(SkillAccess access, SkillPage page, string query="", c_size cursor=0, bool userSelected=false) as bool',
+        'extern "xl6WorkSkillInvoke" @no_raise @c_cstr(1) @c_cstr(2) @c_cstr(3) func invoke(SkillAccess access, string id, string digest, string arguments, SkillOutput output, WorkError issue, bool userSelected=false) as bool',
+        'extern "xl6WorkSkillRead" @no_raise @c_cstr(1) @c_cstr(2) @c_cstr(3) func read(SkillAccess access, string id, string digest, string path, c_size limit, SkillOutput output, WorkError issue, bool userSelected=false) as bool',
+        close,
+        'end',
+        'extern "xl6WorkDropMcpSelection" @header("xlang_xwork_catalog.h") @no_raise @nonblocking @c_result("local_drop") func _dropMcpSelection(McpSelection value)',
+        'export extern "xwork_mcp_selection*" class McpSelection @header("xlang_xwork_catalog.h") @lifetime("owned") @policy("xl6WorkMcpSelectionPolicy")',
+        'native point handle',
+        'static extern "xl6WorkInitMcpSelection" @no_raise @c_result("owned_view") @factory(0,_dropMcpSelection) @c_inplace("xwork_mcp_selection") func open() as McpSelection',
+        'extern "xl6WorkSetMcpSelection" @no_raise @c_cstr(0) @c_cstr(1) @c_cstr(2) @c_cstr(3) func set(string server, string remote, string wire, string definition) as bool',
+        'extern "xl6WorkSelectionServer" @no_raise @c_const(0) @c_result("cstring") get server() as string',
+        'extern "xl6WorkSelectionRemote" @no_raise @c_const(0) @c_result("cstring") get remote() as string',
+        'extern "xl6WorkSelectionWire" @no_raise @c_const(0) @c_result("cstring") get wire() as string',
+        'extern "xl6WorkSelectionDefinition" @no_raise @c_const(0) @c_result("cstring") get definition() as string',
+        'extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()',
         'end',
         'extern "xl6WorkDropMcpServerInfo" @header("xlang_xwork_mcp.h") @no_raise @nonblocking @c_result("local_drop") func _dropMcpServerInfo(McpServerInfo value)',
         'export extern "XL6WorkMcpServerInfo*" class McpServerInfo @header("xlang_xwork_mcp.h") @lifetime("owned") @policy("xl6WorkMcpServerInfoPolicy")',
@@ -1386,6 +1738,8 @@ def expected_methods():
         'extern "xl6WorkResultSuccess" @no_raise func setSuccess(bool success) as bool',
         'extern "xl6WorkResultWrite" @no_raise @c_text_view(0) func write(string text) as bool',
         'extern "xl6WorkResultText" @no_raise @c_cstr(0) func writeText(string text) as bool',
+        'extern "xl6WorkResultPreview" @no_raise @c_cstr(0) func setPreview(string text) as bool',
+        'extern "xl6WorkResultSkill" @no_raise @c_cstr(0) @c_cstr(1) func markSkill(string name, string arguments) as bool',
         'extern "xl6WorkResultImage" @no_raise @c_span(0,"const uint8_t*","size_t") @c_cstr(1) func setImage(bytes data, string mime) as bool',
         'extern "xl6WorkPrepareRequest" @no_raise @c_cstr(0) func prepareRequest(string scope, ToolRequestToken token, WorkError issue) as bool',
         'extern "xl6WorkSaveArtifact" @no_raise @c_text_view(0) @c_cstr(1) func saveArtifact(string text, string mediaType, WorkError issue) as uint64',
@@ -1413,11 +1767,16 @@ def expected_methods():
         close,
         'end',
         'extern "xl6WorkDropExecutor" @header("xlang_xwork_async.h") @no_raise func _dropExecutor(Executor value)',
-        'extern "xl6RunSummaryRelease" @header("xlang_xllm_session_data.h") @no_raise func _dropExecutorSummary(sessions.RunSummary value)',
         'export extern "XL6WorkExecutor*" class Executor @header("xlang_xwork_async.h") @lifetime("owned") @policy("xl6WorkExecutorPolicy")',
         'native point handle',
         'static extern "xl6WorkBindExecutor" @no_raise @c_control(0) @c_result("owned_view") @factory(2,0,_dropExecutor) func bind(Agent agent, WorkError issue) as Executor?',
-        'extern "xl6WorkExecuteSession" @no_raise @c_cstr(0) @c_const(4) @c_result("owned_view") @factory(5,0,_dropExecutorSummary) func runWithTools(string prompt, WorkError issue, xllm.ModelError modelIssue, sessions.RunPolicy? policy=null) as sessions.RunSummary?',
+        'extern "xl6WorkExecutorCopyTools" @no_raise func copyTools(xllm.Request output, WorkError issue) as bool',
+        'extern "xl6WorkExecutorExecute" @no_raise @c_cstr(0) @c_cstr(1) @c_cstr(2) func execute(string id, string name, string argumentsJson, uint64 turn, WorkError issue, uint64 round=1, uint64 deadline=0) as bool',
+        'extern "xl6WorkExecutorSuccess" @no_raise @c_const(0) get success() as bool',
+        'extern "xl6WorkExecutorApplied" @no_raise @c_const(0) get effectApplied() as bool',
+        'extern "xl6WorkExecutorContent" @no_raise @c_const(0) @c_result("cstring") get content() as string?',
+        'extern "xl6WorkExecutorMime" @no_raise @c_const(0) @c_result("cstring") get imageMime() as string?',
+        'extern "xl6WorkExecutorImage" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"bytes") func imageBytes() as bytes',
         'extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func unbind()',
         close,
         'end',
@@ -1477,6 +1836,7 @@ def expected_methods():
         'extern "sFinalText" @c_field @c_result("cstring") get finalText() as string?',
         'extern "uAgentTurns" @c_field get agentTurns() as uint64',
         'extern "uModelCalls" @c_field get modelCalls() as uint64',
+        'extern "uModelRetries" @c_field get modelRetries() as uint64',
         'extern "uToolCalls" @c_field get toolCalls() as uint64',
         'extern "uCompactions" @c_field get compactions() as uint64',
         'extern "uRejectedCompactionSummaries" @c_field get rejectedCompactionSummaries() as uint64',
@@ -1530,6 +1890,11 @@ def expected_methods():
         'extern "xl6WorkRecoveryEffects" @no_raise @c_const(0) get effects() as uint64',
         'extern "xl6WorkRecoveryToolAvailable" @no_raise @c_const(0) get toolAvailable() as bool',
         'extern "xl6WorkRecoveryAutomaticRetrySafe" @no_raise @c_const(0) get automaticRetrySafe() as bool',
+        'extern "xl6WorkRecoveryAssistantSequence" @no_raise @c_const(0) get assistantSequence() as uint64',
+        'extern "xl6WorkRecoveryIssuedWindow" @no_raise @c_const(0) get issuedWindow() as uint64',
+        'extern "xl6WorkExecutionId" @no_raise @c_const(0) @c_result("cstring") get executionId() as string?',
+        'extern "xl6WorkRecoveryResultSaved" @no_raise @c_const(0) get resultSaved() as bool',
+        'extern "xl6WorkIdentify" @no_raise @c_const(0) func identify(RecoveryDecision decision) as bool',
         close,
         'end',
         'extern "xworkRecoverySnapshotRelease" @header("xlang_xwork_recovery.h") @no_raise func _dropRecoverySnapshot(RecoverySnapshot value)',
@@ -1537,6 +1902,7 @@ def expected_methods():
         'native point handle',
         'extern "xworkRecoverySnapshotCount" @no_raise @c_const(0) get count() as c_size',
         'extern "xl6WorkRecoveryAt" @no_raise func at(c_size index, RecoveryCallInfo row) as bool',
+        'extern "xl6WorkValidate" @no_raise @c_const(0) @c_const(1) func validate(ResumeOptions options, WorkError issue) as bool',
         'extern "xl6WorkRetainRecovery" @no_raise @c_result("owned_view") @factory(1,0,_dropRecoverySnapshot) func retain() as RecoverySnapshot?',
         close,
         'end',
@@ -1667,6 +2033,7 @@ def expected_methods():
         'extern "xl6WorkBatchEffects" @no_raise @c_const(0) get effects() as uint64',
         'extern "xl6WorkBatchParallelSafe" @no_raise @c_const(0) get parallelSafe() as bool',
         'extern "xl6WorkBatchSerialGroup" @no_raise @c_const(0) @c_result("cstring") get serialGroup() as string?',
+        'extern "xl6WorkBatchInlineBytes" @no_raise @c_const(0) get inlineBytes() as c_size',
         'extern "xl6WorkBatchResourceCount" @no_raise @c_const(0) get resourceCount() as c_size',
         'extern "xl6WorkBatchResourceKind" @no_raise @c_const(0) @c_output(2,1) func resourceKindAt(c_size index) as c_uint',
         'extern "xl6WorkBatchResourceAccess" @no_raise @c_const(0) @c_output(2,1) func resourceAccessAt(c_size index) as c_uint',
@@ -1718,9 +2085,18 @@ def expected_methods():
         'extern "bParallelSafe" @c_field let parallelSafe(bool value)',
         close,
         'end',
+        'export extern "xwork_result_limits" struct ResultLimits @header("xlang_xwork_agent.h")',
+        'c_size BatchBytes',
+        'c_size MaxBytes',
+        'c_size ReadBytes',
+        'c_size SearchBytes',
+        'c_size ProcessBytes',
+        'c_size MutationBytes',
+        'c_size AgentBytes',
+        'c_size OtherBytes',
+        'end',
         'export extern "xwork_process_limits" struct ProcessLimits @header("xlang_xwork_agent.h")',
         'c_size PreviewBytes',
-        'c_size TurnBytes',
         'uint64 CaptureBytes',
         'uint64 StoreBytes',
         'uint64 MaxAgeSeconds',
@@ -1759,9 +2135,13 @@ def expected_methods():
         'extern "uCompletionVerificationRetries" @c_field let completionVerificationRetries(c_uint value)',
         'extern "uCompactionQualityRetries" @c_field get compactionQualityRetries() as c_uint',
         'extern "uCompactionQualityRetries" @c_field let compactionQualityRetries(c_uint value)',
-        'extern "iMaxInlineToolBytes" @c_field get maxInlineToolBytes() as c_size',
-        'extern "iMaxInlineToolBytes" @c_field let maxInlineToolBytes(c_size value)',
+        'extern "uModelRetries" @c_field get modelRetries() as c_uint',
+        'extern "uModelRetries" @c_field let modelRetries(c_uint value)',
+        'extern "bAsyncCompaction" @c_field get asyncCompaction() as bool',
+        'extern "bAsyncCompaction" @c_field let asyncCompaction(bool value)',
+        'extern "ResultLimits" @c_field get resultLimits() as ResultLimits',
         'extern "ProcessLimits" @c_field get processLimits() as ProcessLimits',
+        'extern "xl6WorkSetDefinitionResults" @no_raise @c_ref(0) func setResultLimits(ResultLimits limits)',
         'extern "xl6WorkSetDefinitionLimits" @no_raise @c_ref(0) func setProcessLimits(ProcessLimits limits)',
         'extern "iMaxCapturedCommandBytes" @c_field get maxCapturedCommandBytes() as c_size',
         'extern "iMaxCapturedCommandBytes" @c_field let maxCapturedCommandBytes(c_size value)',
@@ -1839,9 +2219,13 @@ def expected_methods():
         'extern "uCompletionVerificationRetries" @c_field let completionVerificationRetries(c_uint value)',
         'extern "uCompactionQualityRetries" @c_field get compactionQualityRetries() as c_uint',
         'extern "uCompactionQualityRetries" @c_field let compactionQualityRetries(c_uint value)',
-        'extern "iMaxInlineToolBytes" @c_field get maxInlineToolBytes() as c_size',
-        'extern "iMaxInlineToolBytes" @c_field let maxInlineToolBytes(c_size value)',
+        'extern "uModelRetries" @c_field get modelRetries() as c_uint',
+        'extern "uModelRetries" @c_field let modelRetries(c_uint value)',
+        'extern "bAsyncCompaction" @c_field get asyncCompaction() as bool',
+        'extern "bAsyncCompaction" @c_field let asyncCompaction(bool value)',
+        'extern "ResultLimits" @c_field get resultLimits() as ResultLimits',
         'extern "ProcessLimits" @c_field get processLimits() as ProcessLimits',
+        'extern "xl6WorkSetAgentResults" @no_raise @c_ref(0) func setResultLimits(ResultLimits limits)',
         'extern "xl6WorkSetAgentLimits" @no_raise @c_ref(0) func setProcessLimits(ProcessLimits limits)',
         'extern "iMaxCapturedCommandBytes" @c_field get maxCapturedCommandBytes() as c_size',
         'extern "iMaxCapturedCommandBytes" @c_field let maxCapturedCommandBytes(c_size value)',
@@ -1922,10 +2306,15 @@ def expected_methods():
          ' configureToolConcurrency(ToolConcurrencyConfig config, WorkError issue, string name, string serialGroup) as bool'),
         'extern "xl6WorkAgentSetMcpServers" @no_raise @c_array_group(1,0,1,"size_t",1) @c_array_input(1,0,"const char* const*","c_string") func setMcpServers(array<string> ids, int count, WorkError issue) as bool',
         'extern "xl6WorkAgentRegisterMcpDiscoveryTools" @no_raise func registerMcpDiscoveryTools(WorkError issue) as bool',
+        'extern "xl6WorkAgentMcpSelection" @no_raise @c_cstr(0) func mcpSelection(string wire, McpSelection row) as bool',
+        'extern "xl6WorkAgentFindMcpSelection" @no_raise @c_cstr(0) @c_cstr(1) func findMcpSelection(string server, string remote, McpSelection row) as bool',
+        'extern "xl6WorkRestoreMcpDefault" @no_raise @c_const(1) @c_null(5,"xvalue*") func restoreMcpTool(McpSelection row, uint64 allowedEffects, c_size maxSchemaBytes, uint64 deadline, WorkError issue) as bool',
+        'extern "xl6WorkRestoreMcp" @no_raise @c_const(1) func restoreMcpTool(McpSelection row, uint64 allowedEffects, c_size maxSchemaBytes, uint64 deadline, CancellationToken token, WorkError issue) as bool',
         'extern "xl6WorkAgentLoadMcpTool" @no_raise @c_cstr(0) @c_cstr(1) func loadMcpTool(string serverId, string toolName, WorkError issue) as bool',
         'extern "xl6WorkTakeTaskNotices" @no_raise func takeTaskNotices(TaskNotices output, c_size capacity) as bool',
         'extern "xl6WorkRun" @no_raise @c_cstr(0) func run(string prompt, RunResult result, WorkError issue) as c_int',
         'extern "xl6WorkResume" @no_raise func resume(RunResult result, WorkError issue) as c_int',
+        'extern "xl6WorkFinishInterrupted" @no_raise func finishInterrupted(uint64 expectedSequence, WorkError issue) as uint64',
         'extern "xl6WorkResumeWithOptions" @no_raise func resumeWithOptions(ResumeOptions options, RunResult result, WorkError issue) as c_int',
         'extern "xl6WorkResumeOne" @no_raise @c_const(1) @c_cstr(1) func resumeWithOptions(RecoveryDecision decision, string toolCallId, RunResult result, WorkError issue) as c_int',
         'extern "xl6WorkCompact" @no_raise func compact(WorkError issue) as c_int',
@@ -1996,28 +2385,44 @@ def expected_methods():
         'extern "sOutput" @c_field @c_result("cstring") get output() as string?',
         'extern "bSuccess" @c_field get success() as bool',
         'end',
-        'export extern "const xllm_response*" class AgentResponse @header("xlang_xwork_agent.h") @lifetime("callback")',
+        'export extern "const xwork_model_attempt*" class ModelAttempt @header("xlang_xwork_agent.h") @lifetime("callback")',
         'native point handle',
+        'extern "ePurpose" @c_field get purpose() as c_uint',
+        'extern "eKind" @c_field get kind() as c_uint',
+        'extern "uAgentId" @c_field get agentId() as uint64',
         'extern "sModel" @c_field @c_result("cstring") get model() as string?',
-        'extern "sContent" @c_field @c_result("cstring") get content() as string?',
-        'extern "sFinishReason" @c_field @c_result("cstring") get finishReason() as string?',
-        'extern "eFinish" @c_field get finish() as c_uint',
-        'extern "iToolCallCount" @c_field get toolCallCount() as c_size',
-        'extern "uHttpStatus" @c_field get httpStatus() as c_uint',
-        'extern "xl6WorkReplyUsage" @no_raise get usage() as xllm.Usage',
+        'extern "sReasoningEffort" @c_field @c_result("cstring") get reasoningEffort() as string?',
+        'extern "uMaxOutputTokens" @c_field get maxOutputTokens() as c_uint',
+        'extern "uEstimatedInputTokens" @c_field get estimatedInputTokens() as uint64',
+        'extern "uDeadline" @c_field get deadline() as uint64',
+        'extern "xl6WorkAttemptCancelled" @no_raise get cancelled() as bool',
         'end',
+        'export extern "xwork_model_route*" class ModelRoute @header("xlang_xwork_agent.h") @lifetime("callback")',
+        'native point handle',
+        'extern "uOutputLimit" @c_field get outputLimit() as c_uint',
+        'extern "uOutputLimit" @c_field let outputLimit(c_uint value)',
+        'extern "iMaxRequestBodyBytes" @c_field get maxRequestBodyBytes() as c_size',
+        'extern "iMaxRequestBodyBytes" @c_field let maxRequestBodyBytes(c_size value)',
+        'extern "bRequireStrictTools" @c_field get requireStrictTools() as bool',
+        'extern "bRequireStrictTools" @c_field let requireStrictTools(bool value)',
+        'extern "bDisableParallel" @c_field get disableParallel() as bool',
+        'extern "bDisableParallel" @c_field let disableParallel(bool value)',
+        'extern "bDisableTools" @c_field get disableTools() as bool',
+        'extern "bDisableTools" @c_field let disableTools(bool value)',
+        'extern "xl6WorkEnableReconnect" @no_raise @c_text_view(0) @c_text_view(1) func enableReconnect(string key, string identity) as bool',
+        'end',
+        'export typedef AcquireModel = func(ModelAttempt, ModelRoute) as bool',
         'export extern "xwork_agent_extension_context*" class AgentContext @header("xlang_xwork_agent.h") @lifetime("callback")',
         'native point handle',
         'extern "ePhase" @c_field get phase() as c_uint',
         'extern "sDefinitionId" @c_field @c_result("cstring") get definitionId() as string?',
         'extern "uDeadline" @c_field get deadline() as uint64',
         'extern "xl6WorkExtensionCancelled" @no_raise get cancelled() as bool',
-        'extern "sPrompt" @c_field @c_result("cstring") get prompt() as string?',
         'extern "bResume" @c_field get resume() as bool',
-        'extern "xl6WorkContextRequest" @no_raise @c_result("scope_view",0) get request() as sessions.TestRequest?',
-        'extern "xl6WorkContextResponse" @no_raise @c_result("scope_view",0) get response() as AgentResponse?',
+        'extern "eRunResult" @c_field get runResult() as c_int',
+        'extern "xl6WorkFinishedCode" @no_raise get runErrorCode() as c_uint',
+        'extern "xl6WorkFinishedMessage" @no_raise @c_result("cstring") get runErrorMessage() as string?',
         'extern "pToolEvent" @c_field @c_result("scope_view",0) get tool() as ToolHookEvent?',
-        'extern "xl6WorkRequestCompaction" @no_raise func requestCompaction() as bool',
         'extern "sRecoveryStage" @c_field @c_result("cstring") get recoveryStage() as string?',
         'extern "uRecoveryAttempt" @c_field get recoveryAttempt() as c_uint',
         'extern "bRecoverySafe" @c_field get recoverySafe() as bool',
@@ -2033,7 +2438,7 @@ def expected_methods():
         'extern "xl6WorkDropCallbacks" @header("xlang_xwork_agent.h") @no_raise func _dropCallbacks(AgentCallbacks value)',
         'export extern "XL6WorkObserver*" class AgentCallbacks @header("xlang_xwork_agent.h") @lifetime("owned") @policy("xl6WorkCallbacksPolicy")',
         'native point handle',
-        'static extern "xl6WorkNewCallbacks" @no_raise @c_pack(0,"XL6WorkAgentCallbacks",0,6) @c_pack_callback_group(0,"user",1,"optional") @c_pack_field(0,"observe",0,"owned_callback") @c_pack_field(0,"permission",1,"owned_callback") @c_pack_field(0,"approval",2,"owned_callback") @c_pack_field(0,"hook",3,"owned_callback") @c_pack_field(0,"model",4,"owned_callback") @c_pack_field(0,"extension",5,"owned_callback") @c_owned_callback(0,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(1,-1,"XL6SessionCallbackOwner",-1) @c_owned_callback(2,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(3,-1,"XL6SessionCallbackOwner",-1) @c_owned_callback(4,-1,"XL6SessionCallbackOwner",-1) @c_owned_callback(5,-1,"XL6SessionCallbackOwner",-1) @c_result("owned_view") @factory(2,0,_dropCallbacks) func open(AgentObserver? observe=null, CheckPermission? permission=null, ApproveTool? approval=null, ToolHook? hook=null, sessions.TestCall? model=null, AgentExtension? extension=null) as AgentCallbacks',
+        'static extern "xl6WorkNewCallbacks" @no_raise @c_pack(0,"XL6WorkAgentCallbacks",0,6) @c_pack_callback_group(0,"user",1,"optional") @c_pack_field(0,"observe",0,"owned_callback") @c_pack_field(0,"permission",1,"owned_callback") @c_pack_field(0,"approval",2,"owned_callback") @c_pack_field(0,"hook",3,"owned_callback") @c_pack_field(0,"model",4,"owned_callback") @c_pack_field(0,"extension",5,"owned_callback") @c_owned_callback(0,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(1,-1,"XL6SessionCallbackOwner",-1) @c_owned_callback(2,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(3,-1,"XL6SessionCallbackOwner",-1) @c_owned_callback(4,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(5,-1,"XL6SessionCallbackOwner",-1) @c_result("owned_view") @factory(2,0,_dropCallbacks) func open(AgentObserver? observe=null, CheckPermission? permission=null, ApproveTool? approval=null, ToolHook? hook=null, AcquireModel? model=null, AgentExtension? extension=null) as AgentCallbacks',
         'extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()',
         'end',
     ]
@@ -2075,7 +2480,7 @@ def provider_contract(vendor, adapter, unit):
             or suffix.count("#undef xrtPathStat") != 1):
         raise ValueError("review XWORK optional paths and handling of absent resources")
     if (vendor.count("xrtValueCount(Required)") != 2
-            or vendor.count("xrtValueCount(") != 27
+            or vendor.count("xrtValueCount(") != 33
             or prefix.count("#define xrtValueCount(items) xl6WorkOptionalCount(items)") != 1
             or prefix.count('#pragma push_macro("xrtValueCount")') != 1
             or suffix.count('#pragma pop_macro("xrtValueCount")') != 1
@@ -2100,14 +2505,14 @@ def language_mapping(table, source):
     types.update({k: "c_int" for k in table["enumerators"]
                   if k.startswith(("XWORK_RESULT_", "XWORK_PERMISSION_", "XWORK_HOOK_"))})
     types.update({k: "c_uint" for k in table["enumerators"]
-                  if k.startswith(("XWORK_RISK_", "XWORK_AGENT_EXTENSION_")) or k in ("XWORK_HOOK_BEFORE_TOOL", "XWORK_HOOK_AFTER_TOOL")})
+                  if k.startswith(("XWORK_RISK_", "XWORK_AGENT_EXTENSION_", "XWORK_MODEL_", "XWORK_SKILL_")) or k in ("XWORK_HOOK_BEFORE_TOOL", "XWORK_HOOK_AFTER_TOOL")})
     for k in table["enumerators"].keys() | table["macros"].keys():
         if k.startswith("XWORK_TOOL_EFFECT_"):
             types[k] = "uint64"
     for k in table["macros"]:
         if re.fullmatch(r"XWORK_VERSION_(MAJOR|MINOR|PATCH)", k):
             types[k] = "c_int"
-        if k.startswith(("XWORK_EVENT_", "XWORK_ARTIFACT_READ_")) or k == "XWORK_ABI_VERSION":
+        if k.startswith(("XWORK_EVENT_", "XWORK_ARTIFACT_READ_", "XWORK_SKILL_", "XWORK_EXECUTOR_")) or k == "XWORK_ABI_VERSION":
             types[k] = "c_uint"
     for line in lines:
         if match := re.fullmatch(r"export const (\w+) (\w+) = (-?\d+)", line):
@@ -2124,6 +2529,14 @@ def language_mapping(table, source):
         raise ValueError(f"unexpected xwork version: {version}")
     constants["XWORK_VERSION_TEXT"] = match[1]
     expected.append(f'export const string XWORK_VERSION_TEXT = "{match[1]}"')
+    records = {key for key, rows in table["records"].items() if any(row["kind"] != "enum" for row in rows)}
+    if records != RECORDS.keys():
+        raise ValueError(f"unmatched xwork records: {sorted(records ^ RECORDS.keys())}")
+    if table["callbacks"].keys() != CALLBACKS.keys():
+        raise ValueError("changed xwork callback inventory")
+    for name, declaration in CALLBACKS.items():
+        if " ".join(single(table["callbacks"][name]).split()) != declaration:
+            raise ValueError(f"changed xwork callback {name}")
     record, = table["records"]["xwork_runtime_config"]
     fields = {}
     expected.append('export extern "xwork_runtime_config" struct RuntimeConfig @header("xlang_xwork.h")')
@@ -2144,13 +2557,15 @@ def language_mapping(table, source):
         first = next(i for i, line in enumerate(methods) if re.search(rf"\bclass {owner}\b", line))
         members = methods[first + 1:methods.index("end", first)]
         for signature in declarations:
-            name = signature.split("(", 1)[0].split()[-1]
+            name = signature.split("(", 1)[0].split()[-1].lstrip("*")
             actual = " ".join(single(table["functions"][name]).split()).replace("( ", "(")
             if actual != f"XRT_API {signature};":
                 raise ValueError(f"changed xwork declaration {name}")
             suffix = name.removeprefix("xwork")
             if owner != "Work":
                 suffix = suffix.removeprefix(owner)
+            if owner == "SkillCatalog":
+                suffix = suffix.removeprefix("Skill")
             if suffix == "ScheduleNextOccurrence":
                 suffix = "NextOccurrence"
             method = {"Create": "open", "ErrorInit": "open", "Init": "open", "Unit": "close",
@@ -2160,6 +2575,16 @@ def language_mapping(table, source):
             entries = [line for line in members if f" {method}(" in line]
             projection = {"xworkTaskSnapshotTaskAt": "statusAt", "xworkTaskSnapshotFind": "statusOf",
                           "xworkEventSnapshotAt": "summaryAt"}.get(name)
+            if name == "xworkSkillExpand":
+                entries.extend(line for line in members if " expandTemplate(" in line)
+            if name == "xworkSkillSearch":
+                entries.extend(line for line in members if " searchInto(" in line)
+            if name == "xworkSkillInfo":
+                # A document exposes the borrowed view as individual reads.
+                entries = [line for line in members if line.startswith('extern "xl6WorkSkill')
+                           and "@c_const(0)" in line and " expandTemplate(" not in line]
+                if len(entries) != 25:
+                    raise ValueError("unexpected Skill metadata projections")
             if projection:
                 entries.extend(line for line in members if f" {projection}(" in line)
             if name in ("xworkAgentCreate", "xworkAgentCreateWithRuntime"):
@@ -2169,9 +2594,12 @@ def language_mapping(table, source):
             if not entries or name in mapping:
                 raise ValueError(f"missing or duplicate xwork entry {owner}.{method}")
             mapping[name] = dict(c=signature, language=entries, owner=owner)
+    for name in ("xworkSkillSearch", "xworkSkillInvoke", "xworkSkillRead"):
+        mapping[name]["scope"] = ("Creator-thread policy and resource callbacks. Pages retain the catalog. "
+                                  "The host must confine reads to the exact authorized version and directory.")
     for name in ("xworkAgentOptionsInit", "xworkAgentConfigInit", "xworkAgentCreate", "xworkAgentCreateWithRuntime"):
-        mapping[name]["scope"] = ("Creator-thread events, permissions, approval, hooks, model completion and extension phases. "
-                                  "Scoped request, response and tool views. Native cleanup stays internal. "
+        mapping[name]["scope"] = ("Creator-thread events, permissions, approval, hooks, model routing and extension phases. "
+                                  "Scoped model-attempt, route and tool views. Native cleanup stays internal. "
                                   "No replacement agent loop, writable session or raw delegation pointers.")
     for owner in ("Runtime", "Agent"):
         for suffix in ("RegisterTool", "ReplaceToolsBySource"):
@@ -2212,7 +2640,7 @@ def audit(xrt, sdk, out):
         if sha256(pkg / header) != spec["sha256"] or spec["sha256"] != proof["inputs"][spec["path"]]:
             raise ValueError(f"unexpected implementation for {name}")
         if name == "xwork":
-            if (data["name"] != name or data["version"] != "3.12.0" or data["abiVersion"] != "11"
+            if (data["name"] != name or data["version"] != "4.0.0" or data["abiVersion"] != "24"
                     or data["dependencies"] != deps):
                 raise ValueError("unexpected xwork package identity or dependencies")
             break
@@ -2282,7 +2710,7 @@ def check(xl, out, source):
     if {f.stem for f in (PACKAGE / "examples").glob("*.xl")} != EXAMPLES.keys():
         raise ValueError("missing xwork example or expectation")
     verify(xl, out, source, 420, source_root=PACKAGE, peers=PEERS, contracts=CONTRACTS,
-           examples=EXAMPLES, native_controls=CONTROLS)
+           examples=EXAMPLES, native_controls=CONTROLS, control_includes=(PACKAGE / "test",))
 
 
 if __name__ == "__main__":

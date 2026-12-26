@@ -39,7 +39,7 @@ func main(...) as int
     auto green = config.openClient(issue, url, "green", reasoningEffort=null)
     if green == null then throw RuntimeError issue.message end
     config.close()
-    auto writer = s.Session.openBound(blue, issue)
+    auto writer = s.Session.open(issue)
     if writer == null then throw RuntimeError issue.message end
     auto turn = writer.beginTurn()
     assert writer.addText(turn, m.XLLM_ROLE_USER, "initial")
@@ -47,32 +47,43 @@ func main(...) as int
     if branch == null then throw RuntimeError issue.message end
     auto other = s.Session.open(issue)
     if other == null then throw RuntimeError issue.message end
-    assert other.forwardDriver(writer) and other.forwardDriver(writer)
-    assert writer.bindClient(green) and writer.bindClient(green)
-    blue.close()
     assert branch.beginModelCall(issue)
-    assert not branch.bindClient(green) and not branch.forwardDriver(writer)
-    assert not writer.forwardDriver(branch)
+    assert not branch.beginModelCall(issue)
     assert branch.abortModelCall(issue)
-    green.close()
 
     auto request = m.Request.open()
     request.stream = false
     request.maxOutputTokens = c_uint(128)
     assert request.addTextMessage(m.XLLM_ROLE_USER, "dispatch")
-    auto direct = writer.dispatchRequest(request, issue)
+    auto direct = green.complete(request, issue)
     if direct.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
     assert writer.entryCount == 1 and request.messageCount == 1
     auto state = branch.state
-    auto answer = branch.complete(issue)
+    auto history = m.Request.open()
+    assert branch.buildRequest(history, issue)
+    assert (history.messageContentAt(c_size(0)) ?? "") == "initial"
+    auto answer = blue.complete(history, issue)
+    history.close()
     if answer.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
     assert branch.entryCount == 1 and branch.state == state
     branch.close()
-    auto sent = other.send("new", issue)
+    auto current = other.beginTurn()
+    assert other.addText(current, m.XLLM_ROLE_USER, "new")
+    assert other.beginModelCall(issue)
+    auto view = m.Request.open()
+    assert other.buildRequestView(view, issue)
+    assert other.bindRequest(view, blue.requestConditions(view, issue), issue)
+    auto sent = blue.complete(view, issue)
+    view.close()
+    blue.close()
+    auto reply = sent.response
+    if reply == null then throw RuntimeError issue.message end
+    assert other.addAssistantResponse(current, reply)
     if sent.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
     assert other.entryCount == 2 and (other.entryContentAt(c_size(1)) ?? "") == "welcome"
     other.close()
-    auto failed = writer.dispatchRequest(request, issue)
+    auto failed = green.complete(request, issue)
+    green.close()
     assert failed.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_RATE_LIMIT
     assert failed.response == null and writer.entryCount == 1
     failed.close()
@@ -92,6 +103,6 @@ func main(...) as int
     direct.close()
     answer.close()
     issue.close()
-    println("xllm-session rebind, forwarded and forked clients, dispatch, complete and send passed")
+    println("xllm-session two models, fork, borrowed prompt, retained replies and rate limit passed")
     return 0
 end

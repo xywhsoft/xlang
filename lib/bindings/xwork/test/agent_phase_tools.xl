@@ -2,22 +2,7 @@ import "xwork" as work
 import "xllm" as llm
 import "xllm-session" as sessions
 
-// 本地会话驱动请求一次自定义 count_books，第二轮只验证真实返回的文本。
-func answer(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
-    auto usage = llm.Usage()
-    assert request.toolCount > 0
-    if request.messageCount == 1 then
-        auto assistant = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
-        assert assistant.addToolCall("one", "count_books", "{}")
-        assert output.setMessageCopy(assistant, usage, llm.XLLM_FINISH_TOOL_CALLS)
-        assistant.close()
-    else
-        auto data = request.messageContentAt(c_size(2)) ?? ""
-        assert string.contains(data, "book-count=3")
-        assert output.setTextCopy("三本书", usage)
-    end
-    return llm.XLLM_RESULT_OK
-end
+from "../examples/toolcb_call.xl" import books
 
 func describe(work.ToolInvocation request, work.PermissionResourceWriter resources) as c_int
     assert request.toolName == "count_books"
@@ -87,10 +72,14 @@ class Tracker
     end
 end
 
-func exercise(bool compact)
+func exercise(bool veto)
     auto state = Tracker()
     auto issue = work.WorkError.open()
     auto model = llm.ModelError.open()
+    auto transport = llm.ClientConfig.open()
+    auto client = transport.openExchange(model, "http://127.0.0.1:1/v1", "local", books)
+    transport.close()
+    if client == null then throw RuntimeError model.message end
     auto session = sessions.Session.open(model)
     if session == null then throw RuntimeError model.message end
     model.close()
@@ -115,18 +104,18 @@ func exercise(bool compact)
             state.hooks += 1
             return work.XWORK_HOOK_CONTINUE
         end,
-        func(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply reply, sessions.TestError? errorInfo) as c_int
+        func(work.ModelAttempt attempt, work.ModelRoute route) as bool
             state.calls += 1
-            return answer(request, stream, reply, errorInfo)
+            return not attempt.cancelled and attempt.purpose == work.XWORK_MODEL_AGENT
         end,
         func(work.AgentContext context) as c_int
-            if compact and context.phase == work.XWORK_AGENT_EXTENSION_REQUEST then
-                assert context.requestCompaction()
-                assert not context.requestCompaction()
+            if veto and context.phase == work.XWORK_AGENT_EXTENSION_RUN_PREPARE then
+                return work.XWORK_RESULT_LIMIT
             end
             return state.track(context)
         end)
-    auto agent = work.Agent.openWithCallbacks(config, session, issue, group, ".")
+    auto agent = work.Agent.openWithCallbacks(config, session, issue, group, ".", modelClient=client)
+    client.close()
     group.close()
     config.close()
     if agent == null then throw RuntimeError issue.message end
@@ -136,12 +125,12 @@ func exercise(bool compact)
     auto result = work.RunResult.open()
     try
         auto status = agent.run("统计书籍", result, issue)
-        assert state.starts == 1 and state.approvals == 0
-        if compact then
-            // No previous turn is available to compact. The model must not run.
-            assert status == work.XWORK_RESULT_ERROR and issue.code == work.XWORK_ERROR_CONTEXT
-            assert state.calls == 0 and state.tools == 0
+        assert state.approvals == 0
+        if veto then
+            assert status == work.XWORK_RESULT_LIMIT and session.entryCount == 0
+            assert state.starts == 0 and state.calls == 0 and state.tools == 0
         else
+            assert state.starts == 1
             assert status == work.XWORK_RESULT_OK and (result.finalText ?? "") == "三本书"
             assert state.calls == 2 and state.checks == 1 and state.tools == 2
             state.checkExpired()
@@ -158,6 +147,6 @@ end
 func main(...) as int
     exercise(false)
     exercise(true)
-    println("xwork six callback slots, tool phases and compaction guard passed")
+    println("xwork six callback slots, tool phases and prepare veto passed")
     return 0
 end

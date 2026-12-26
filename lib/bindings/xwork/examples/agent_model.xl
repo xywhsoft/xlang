@@ -2,27 +2,39 @@ import "xwork" as work
 import "xllm" as llm
 import "xllm-session" as sessions
 
-// 为该代理提供一个离线模型。会话本身无需设置客户端或默认应答。
-func localAnswer(sessions.TestRequest request, sessions.TestStream? stream,
-                 sessions.TestReply reply, sessions.TestError? issue) as c_int
-    if request.cancelled() then return llm.XLLM_RESULT_CANCELLED end
-    auto text = request.messageContentAt(c_size(0)) ?? ""
-    auto usage = llm.Usage()
-    usage.uTotalTokens = uint64(3)
-    if not reply.setTextCopy("收到 " + text, usage) then return llm.XLLM_RESULT_ERROR end
-    return llm.XLLM_RESULT_OK
+// 本例用固定应答验证输出上限已写入请求。
+export func bookClient(llm.ModelError issue) as llm.Client
+    auto config = llm.ClientConfig.open()
+    auto client = config.openExchange(issue, "http://127.0.0.1:1/v1", "local",
+        func(llm.ExchangeRequest input, llm.ExchangeResponse output, llm.ExchangeError failure) as bool
+            if input.cancelled() or not string.contains(input.body, "书目") then return false end
+            if not string.contains(input.body, "128") then return false end
+            return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"收到 书目\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":2,\"completion_tokens\":1,\"total_tokens\":3}}")
+        end)
+    config.close()
+    if client == null then throw RuntimeError issue.message end
+    return client
+end
+
+// 调用前可以收紧当前轮的预算。回调中的参数只能在本次调用期间使用。
+export func limitAnswer(work.ModelAttempt attempt, work.ModelRoute route) as bool
+    if attempt.cancelled or attempt.purpose != work.XWORK_MODEL_AGENT then return false end
+    route.outputLimit = c_uint(128)
+    return true
 end
 
 func main(...) as int
     auto errorInfo = llm.ModelError.open()
     auto session = sessions.Session.open(errorInfo)
     if session == null then throw RuntimeError errorInfo.message end
+    auto client = bookClient(errorInfo)
     errorInfo.close()
     auto issue = work.WorkError.open()
     auto config = work.AgentConfig.open()
     config.registerBuiltinTools = false
-    auto callbacks = work.AgentCallbacks.open(null, null, null, null, localAnswer)
-    auto agent = work.Agent.openWithCallbacks(config, session, issue, callbacks, ".")
+    auto callbacks = work.AgentCallbacks.open(model=limitAnswer)
+    auto agent = work.Agent.openWithCallbacks(config, session, issue, callbacks, ".", modelClient=client)
+    client.close()
     config.close()
     callbacks.close()
     if agent == null then throw RuntimeError issue.message end

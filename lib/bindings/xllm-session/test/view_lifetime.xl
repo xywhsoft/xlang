@@ -8,7 +8,7 @@ func main(...) as int
     if client == null then throw RuntimeError issue.message end
     config.close()
     for mode in range(7)
-        auto writer = s.Session.openBound(client, issue)
+        auto writer = s.Session.open(issue)
         if writer == null then throw RuntimeError issue.message end
         auto request = m.Request.open()
         request.stream = false
@@ -21,7 +21,7 @@ func main(...) as int
         if json == null then throw RuntimeError issue.message end
         assert string.contains(string(json), "question") and string.contains(string(json), "followup")
         request.setDeadline(uint64(0))
-        auto expired = writer.dispatchRequest(request, issue)
+        auto expired = client.complete(request, issue)
         assert expired.result == m.XLLM_RESULT_TIMEOUT
         expired.close()
         if mode == 0 then
@@ -35,7 +35,11 @@ func main(...) as int
         elseif mode == 4 then
             assert writer.clear(issue)
         elseif mode == 5 then
+            // 文件账本不会改变对话内容，追加消息才会使现有视图过期。
             assert writer.noteFileRead("notes")
+            assert request.messageCount == 2
+            assert m.Llm.buildRequestJson(client, request, issue) != null
+            assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "changed after note")
         else
             assert writer.addText(turn, m.XLLM_ROLE_USER, "same turn")
         end
@@ -65,6 +69,6 @@ func main(...) as int
     end
     client.close()
     issue.close()
-    println("xllm-session expired view after writer close, append, truncate, turn, clear, file note and same-turn append passed")
+    println("xllm-session views survive file notes and expire after close, append, truncate, turn or clear")
     return 0
 end

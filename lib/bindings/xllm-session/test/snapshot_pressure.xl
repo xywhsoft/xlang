@@ -8,6 +8,7 @@ func main(...) as int
     auto turn = writer.beginTurn()
     assert writer.addText(turn, m.XLLM_ROLE_USER, "one")
     auto usage = m.Usage()
+    usage.uReported = m.XLLM_USAGE_INPUT | m.XLLM_USAGE_OUTPUT | m.XLLM_USAGE_TOTAL
     usage.uInputTokens = uint64(400000)
     usage.uTotalTokens = uint64(400000)
     assert writer.recordUsage(usage)

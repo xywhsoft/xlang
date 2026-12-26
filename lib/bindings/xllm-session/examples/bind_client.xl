@@ -15,11 +15,22 @@ func main(...) as int
     auto client = exampleClient(issue)
     auto writer = s.Session.open(issue)
     if writer == null then throw RuntimeError issue.message end
-    println(writer.hasDriver())
-    assert writer.bindClient(client)
+    auto stats = s.SessionStats.open()
+    assert writer.getStats(stats)
+    println(stats.requestConditions != 0)
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "今天")
+    assert writer.beginModelCall(issue)
+    auto view = m.Request.open()
+    assert writer.buildRequestView(view, issue)
+    auto conditions = client.requestConditions(view, issue)
+    assert writer.bindRequest(view, conditions, issue)
     client.close()
-    // 会话持有独立引用。
-    println(writer.hasDriver())
+    // 会话独立保存预算条件，不持有客户端。
+    assert writer.getStats(stats)
+    println(stats.requestConditions == conditions.uFingerprint)
+    view.close()
+    assert writer.abortModelCall(issue)
+    stats.close()
     writer.close()
     issue.close()
     return 0

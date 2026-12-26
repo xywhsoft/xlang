@@ -1,0 +1,81 @@
+import "xllm" as m
+import "xllm-session" as s
+
+// 固定模型回复，便于比较同一份摘要对长短两段历史的影响。
+func summarize(m.ExchangeRequest request, m.ExchangeResponse output, m.ExchangeError failure) as bool
+    if request.cancelled() then return false end
+    string text = "## Goal\\n将筛选结果导出为纯文本。\\n"
+    text += "## Constraints & Preferences\\n保留表头、行序和每一列的原始名称。\\n"
+    text += "## Progress\\n空表导出已经验证。\\n"
+    text += "## Key Decisions\\n按原始行序输出，不对筛选结果重新排序。\\n"
+    text += "## Next Steps\\n检查非空表中两行数据的顺序和列名。\\n"
+    text += "## Critical Context\\n表格包含中文字符，需要保留原始内容。"
+    auto body = "{\"choices\":[{\"message\":{\"content\":\"" + text + "\"},\"finish_reason\":\"stop\"}]}"
+    return output.reply(c_uint(200), body)
+end
+
+func compare(m.Client client, m.ModelError issue, int rows)
+    auto settings = s.SessionConfig.open()
+    settings.recentTurnsToKeep = c_uint(1)
+    settings.keepRecentTokens = c_uint(1)
+    auto writer = s.Session.open(issue, settings)
+    settings.close()
+    if writer == null then throw RuntimeError issue.message end
+    try
+        string task = "导出筛选结果，保留表头和行序。"
+        for i in range(rows)
+            task += "第" + string(i) + "行包含中文，请保留每一列的原始名称和内容。"
+        end
+        auto turn = writer.beginTurn()
+        assert writer.addText(turn, m.XLLM_ROLE_USER, task)
+        assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "空表通过。")
+        turn = writer.beginTurn()
+        assert writer.addText(turn, m.XLLM_ROLE_USER, "下一步呢？")
+        assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "核对两行。")
+
+        // 只将第一轮交给模型。第二轮保留在当前窗口中。
+        auto plan = writer.prepareCompaction(true, issue)
+        if plan == null then throw RuntimeError issue.message end
+        try
+            assert plan.throughSequence == 2 and plan.begin(issue)
+            auto request = m.Request.open()
+            request.stream = false
+            assert plan.buildRequest("概括已完成的导出任务。", request, issue)
+            auto result = client.complete(request, issue)
+            request.close()
+            try
+                auto reply = result.response
+                if reply == null then throw RuntimeError issue.message end
+                if not writer.commitCompactResponse(plan, reply, issue) then
+                    if issue.providerCode != "compaction_no_gain" then throw RuntimeError issue.message end
+                    println(issue.providerCode)
+                    // 摘要没有节省空间。先退出压缩事务，才能再次访问历史。
+                    assert plan.abort(issue)
+                end
+            finally
+                result.close()
+            end
+        finally
+            plan.close()
+        end
+        println(writer.summaryGeneration, writer.entryContentAt(c_size(3)) ?? "")
+    finally
+        writer.close()
+    end
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    auto client = config.openExchange(issue, "http://127.0.0.1:1/v1", "local", summarize)
+    config.close()
+    if client == null then throw RuntimeError issue.message end
+    try
+        compare(client, issue, 0)
+        compare(client, issue, 32)
+    finally
+        client.close()
+        issue.close()
+    end
+    return 0
+end

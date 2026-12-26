@@ -13,8 +13,8 @@ func main(...) as int
     auto stats = s.SessionStats.open()
     assert budget.size == 72 and budget.abiVersion == s.XLLM_SESSION_BUDGET_ABI_VERSION
     assert config.contextWindowTokens == 204800 and config.maxOutputTokens == 131072
-    assert config.pruneTrigger == 0.75 and config.compactTrigger == 0.95
-    assert config.summaryStyle == null and config.snapshotPath == null
+    assert config.compactTrigger == 0.95
+    assert config.summaryStyle == null
     auto defaults = s.Session.open(issue)
     if defaults == null then throw RuntimeError issue.message end
     assert defaults.getBudget(budget) and defaults.getStats(stats)
@@ -22,19 +22,18 @@ func main(...) as int
     assert budget.outputReserveTokens == 32768 and budget.safetyReserveTokens == 8000
     assert stats.pressure == s.XLLM_SESSION_PRESSURE_NONE and not stats.fillExactValid
     assert stats.fillExact == uint64("18446744073709551615")
-    assert defaults.state == s.XLLM_SESSION_STATE_IDLE and not defaults.hasDriver()
+    assert defaults.state == s.XLLM_SESSION_STATE_IDLE and defaults.branchId != null
     assert not defaults.beginModelCall(issue)
     defaults.close()
 
-    config.pruneTrigger = c_double(0.98)
+    config.compactTrigger = c_double(1.01)
     assert s.Session.open(issue, config) == null
     assert issue.message == "invalid session reserves or pressure thresholds"
-    config.pruneTrigger = c_double(0.60)
+    config.compactTrigger = c_double(0.95)
     config.setSummaryStyleCopy("invalid")
     assert s.Session.open(issue, config) == null
     assert issue.message == "summary style must be coding, general, or durable"
     config.setSummaryStyleCopy("general")
-    config.setSnapshotPathCopy("local-record.json")
     config.userMessageCapBytes = c_uint(5)
     config.journalMaxBytes = uint64(6000000000)
     config.journalDurability = s.XLLM_SESSION_DURABILITY_APPEND
@@ -42,8 +41,7 @@ func main(...) as int
     auto item = s.Session.open(issue, config)
     if item == null then throw RuntimeError issue.message end
     config.clearSummaryStyle()
-    config.clearSnapshotPath()
-    assert config.summaryStyle == null and config.snapshotPath == null
+    assert config.summaryStyle == null
     auto turn = item.beginTurn()
     assert turn == 1 and item.currentTurn == turn
     assert item.state == s.XLLM_SESSION_STATE_USER_APPENDED and item.entryCount == 0
@@ -65,7 +63,7 @@ func main(...) as int
     assert budget.contextWindowTokens == 1000000 and budget.inputBudgetTokens == 904464
     assert budget.maxOutputTokens == 131072 and budget.safetyReserveTokens == 30000
     assert item.copyConfig(config)
-    assert required(config.summaryStyle) == "general" and required(config.snapshotPath) == "local-record.json"
+    assert required(config.summaryStyle) == "general"
     assert config.journalMaxBytes == 6000000000 and config.userMessageCapBytes == 5
     assert config.compactionRequiredSections == 1280
     assert item.getStats(stats) and stats.inputBudgetTokens == budget.inputBudgetTokens and stats.entryCount == 2
@@ -88,7 +86,7 @@ func main(...) as int
     catch Error
         stale = true
     end
-    assert stale and required(config.snapshotPath) == "local-record.json"
+    assert stale and required(config.summaryStyle) == "general"
     assert budget.maxInputTokens == 999999 and stats.currentTurn == 0
     config.close()
     budget.close()

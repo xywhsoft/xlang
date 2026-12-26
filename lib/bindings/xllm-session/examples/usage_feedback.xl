@@ -9,6 +9,8 @@ func main(...) as int
     assert turn != 0 and item.addText(turn, model.XLLM_ROLE_USER, "hi")
     // 模拟一次服务端报告。缓存命中已经包含在输入中。
     auto usage = model.Usage()
+    // 用位标记区分服务端实际报告的计数和未提供的字段。
+    usage.uReported = model.XLLM_USAGE_INPUT | model.XLLM_USAGE_OUTPUT | model.XLLM_USAGE_TOTAL | model.XLLM_USAGE_CACHE_READ
     usage.uInputTokens = uint64(120)
     usage.uCachedInputTokens = uint64(32)
     usage.uOutputTokens = uint64(8)

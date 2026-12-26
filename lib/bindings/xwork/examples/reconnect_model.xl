@@ -1,0 +1,63 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+// 本地模拟支持幂等键、核对请求正文的网关。第一次返回 503，再次请求时取回原操作的结果。
+class Gateway
+    int calls = 0
+    string original = ""
+
+    func exchange(llm.ExchangeRequest input, llm.ExchangeResponse output) as bool
+        self.calls += 1
+        if self.calls == 1 then
+            self.original = input.body
+            return output.reply(c_uint(503), "{\"error\":{\"message\":\"reconnect\"}}")
+        end
+        assert self.original == input.body
+        return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"收到\"},\"finish_reason\":\"stop\"}]}")
+    end
+end
+
+func main(...) as int
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    auto gateway = Gateway()
+    auto transport = llm.ClientConfig.open()
+    transport.maxAttempts = c_uint(1)
+    auto client = transport.openExchange(model, "http://127.0.0.1:1/v1", "local",
+        func(llm.ExchangeRequest input, llm.ExchangeResponse output, llm.ExchangeError failure) as bool
+            return gateway.exchange(input, output)
+        end)
+    transport.close()
+    if client == null then throw RuntimeError model.message end
+    model.close()
+
+    auto callbacks = work.AgentCallbacks.open(model=func(work.ModelAttempt attempt, work.ModelRoute route) as bool
+        // 示例只有一个操作。实际应用为每个新操作分配独立的键，重连时沿用原键和非敏感身份。
+        if attempt.purpose != work.XWORK_MODEL_AGENT then return false end
+        if attempt.kind == work.XWORK_MODEL_RECONNECT then println("重连") end
+        return route.enableReconnect("lookup-42", "reader-7")
+    end)
+    auto issue = work.WorkError.open()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.modelRetries = c_uint(0)
+    auto agent = work.Agent.openWithCallbacks(config, session, issue, callbacks, ".", modelClient=client)
+    config.close()
+    client.close()
+    callbacks.close()
+    if agent == null then throw RuntimeError issue.message end
+    auto result = work.RunResult.open()
+    try
+        if agent.run("查询书目", result, issue) != work.XWORK_RESULT_OK then throw RuntimeError issue.message end
+        assert gateway.calls == 2
+        println(result.finalText ?? "", int(result.modelCalls), int(result.modelRetries))
+    finally
+        result.close()
+        agent.close()
+        session.close()
+        issue.close()
+    end
+    return 0
+end

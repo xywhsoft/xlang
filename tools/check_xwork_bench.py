@@ -4,7 +4,9 @@ from check_xhttp_server_bench import measure_installed, run_cli
 from check_xwork import PACKAGE, PEERS, check_installed
 
 
-WORKLOADS = {"snapshot": ("snapshot-row", "snapshot-value"),
+WORKLOADS = {"skill": ("skill-header", "skill-parse", "skill-expand", "skill-catalog",
+                       "skill-search", "skill-invoke", "skill-read", "skill-page", "skill-template"),
+             "snapshot": ("snapshot-row", "snapshot-value"),
              "subagent": ("subagent-row", "subagent-policy", "subagent-literal"),
              "model": ("plain-turn", "model-turn", "phase-turn"),
              "observer": ("plain-turn", "observed-turn", "reused-turn"),

@@ -1,0 +1,70 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+// 预览由工具提供。完整统计超过内联上限时，用户仍能先看到结论。
+class Capture
+    work.ToolResultWriter? view = null
+end
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    config.allowArtifactWrites = false
+    auto limits = work.ResultLimits()
+    limits.MaxBytes = c_size(512)
+    config.setResultLimits(limits)
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    auto capture = Capture()
+    auto handler = work.ToolHandler.open(func(work.ToolInvocation request, work.ToolResultWriter writer) as c_int
+        capture.view = writer
+        string longText = "x"
+        for j in range(13)
+            longText += longText
+        end
+        assert not writer.setPreview("") and not writer.setPreview(longText + "z")
+        if request.argumentsJson == "{}" then
+            assert writer.setPreview("书目缺失") and not writer.setPreview("不可覆盖")
+            assert writer.writeText(longText)
+        else
+            assert writer.setPreview(longText)
+            assert writer.writeText("short result")
+        end
+        assert writer.setSuccess(true)
+        return work.XWORK_RESULT_OK
+    end)
+    handler.effects = work.XWORK_TOOL_EFFECT_READ_ONLY
+    assert agent.registerTool(handler, issue, "check_shelf", "检查书架", "{}")
+    auto executor = work.Executor.bind(agent, issue)
+    if executor == null then throw RuntimeError issue.message end
+    assert executor.execute("check", "check_shelf", "{}", uint64(1), issue)
+    auto text = executor.content ?? ""
+    assert executor.success and string.contains(text, "书目缺失")
+    assert not string.contains(text, "不可覆盖") and not string.contains(text, "xxxxxxxx")
+    assert executor.execute("second", "check_shelf", "{\"short\":true}", uint64(1), issue)
+    assert executor.success and string.contains(executor.content ?? "", "short result")
+    auto stale = capture.view
+    if stale == null then throw RuntimeError "missing writer" end
+    bool expired = false
+    try
+        stale.setPreview("late")
+    catch Error
+        expired = true
+    end
+    assert expired
+    println("xwork caller preview bounds, short result and writer expiry passed")
+    executor.unbind()
+    agent.close()
+    handler.close()
+    session.close()
+    issue.close()
+    return 0
+end

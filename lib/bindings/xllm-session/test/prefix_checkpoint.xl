@@ -1,0 +1,79 @@
+import "xllm" as m
+import "xllm-session" as s
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    auto settings = m.ClientConfig.open()
+    settings.provider = m.XLLM_PROVIDER_OPENAI_RESPONSES
+    auto exchange = func(m.ExchangeRequest input, m.ExchangeResponse output, m.ExchangeError error) as bool
+        if string.contains(input.body, "retained") then return false end
+        if not string.contains(input.body, "compaction_trigger") then return false end
+        return output.reply(c_uint(200), "{\"status\":\"completed\",\"output\":[{\"type\":\"compaction\",\"id\":\"cc\",\"encrypted_content\":\"frozen\"}]}")
+    end
+    auto client = settings.openExchange(issue, "http://127.0.0.1:1/v1", "local", exchange)
+    if client == null then throw RuntimeError issue.message end
+    settings.close()
+    for n in range(2)
+        auto config = s.SessionConfig.open()
+        config.recentTurnsToKeep = c_uint(1)
+        config.keepRecentTokens = c_uint(1)
+        auto writer = s.Session.open(issue, config)
+        if writer == null then throw RuntimeError issue.message end
+        config.close()
+        string old = "old"
+        if n == 1 then
+            for i in range(120)
+                old += "the first message can be compressed. "
+            end
+        end
+        auto turn = writer.beginTurn()
+        assert writer.addText(turn, m.XLLM_ROLE_USER, old)
+        assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "answer")
+        turn = writer.beginTurn()
+        assert writer.addText(turn, m.XLLM_ROLE_USER, "retained")
+        assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "retained answer")
+        auto plan = writer.preparePrefixCompaction(true, uint64(8192), issue)
+        if plan == null then throw RuntimeError issue.message end
+        assert plan.usesPrefix and plan.throughSequence == 2
+        auto request = m.Request.open()
+        request.stream = false
+        assert plan.buildRequest("save history", request, issue)
+        assert not plan.buildRequest("cannot append", request, issue)
+        assert request.messageCount == 3 and (request.messageContentAt(c_size(0)) ?? "") == old
+        request.compactionTrigger = true
+        assert plan.begin(issue)
+        auto result = client.complete(request, issue)
+        request.close()
+        if result.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+        auto reply = result.response
+        if reply == null then throw RuntimeError "缺少检查点" end
+        auto saved = reply.checkpoint ?? ""
+        assert m.Llm.checkpointValid(saved)
+        auto accepted = writer.commitCompactResponse(plan, reply, issue)
+        assert accepted == (n == 1)
+        if not accepted then
+            assert writer.summaryGeneration == 0 and writer.entryCount == 4
+            assert plan.abort(issue)
+        else
+            assert not writer.commitCompactResponse(plan, reply, issue)
+        end
+        result.close()
+        plan.close()
+        auto actual = m.Request.open()
+        assert writer.buildRequest(actual, issue)
+        writer.close()
+        if accepted then
+            assert actual.messageCount == 3
+            assert (actual.messageNativeAt(c_size(0)) ?? "") == saved
+            assert (actual.messageContentAt(c_size(1)) ?? "") == "retained"
+        else
+            assert actual.messageCount == 4
+            assert (actual.messageContentAt(c_size(0)) ?? "") == old
+        end
+        actual.close()
+    end
+    client.close()
+    issue.close()
+    println("xllm-session compact response, non-shrinking rejection and retained suffix passed")
+    return 0
+end

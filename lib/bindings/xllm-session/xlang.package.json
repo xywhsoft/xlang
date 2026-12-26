@@ -1,8 +1,8 @@
 {
   "format": "xlang-package-1",
   "name": "xllm-session",
-  "version": "3.0.0-dev",
-  "abiVersion": "3",
+  "version": "4.0.0",
+  "abiVersion": "7",
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source",
@@ -33,8 +33,8 @@
   "dependencies": [
     {
       "name": "xllm",
-      "version": "3.2.0",
-      "abiVersion": "2"
+      "version": "4.0.0",
+      "abiVersion": "3"
     }
   ]
 }

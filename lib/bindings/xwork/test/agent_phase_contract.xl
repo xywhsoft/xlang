@@ -1,102 +1,80 @@
 import "xwork" as work
 import "xllm" as llm
 import "xllm-session" as sessions
-
-// 为该代理提供一个离线模型。会话本身无需设置客户端或默认应答。
-func localAnswer(sessions.TestRequest request, sessions.TestStream? stream,
-                 sessions.TestReply reply, sessions.TestError? issue) as c_int
-    if request.cancelled() then return llm.XLLM_RESULT_CANCELLED end
-    auto text = request.messageContentAt(c_size(0)) ?? ""
-    auto usage = llm.Usage()
-    usage.uTotalTokens = uint64(3)
-    if not reply.setTextCopy("收到 " + text, usage) then return llm.XLLM_RESULT_ERROR end
-    return llm.XLLM_RESULT_OK
-end
+from "../examples/agent_model.xl" import bookClient, limitAnswer
 
 class Policy
     int mode
+    int calls = 0
     array<c_uint> phases = []
     work.AgentContext? last = null
-    work.AgentResponse? answer = null
-    sessions.TestRequest? sent = null
-    int calls = 0
+    c_int finished = work.XWORK_RESULT_OK
+    c_uint code = work.XWORK_ERROR_NONE
 
     create(int mode)
         self.mode = mode
     end
 
     func inspect(work.AgentContext context) as c_int
-        self.phases.append(context.phase)
+        auto previous = self.last
+        if previous != null then
+            bool stale = false
+            try
+                auto ignored = previous.phase
+            catch Error
+                stale = true
+            end
+            assert stale
+        end
         self.last = context
-        assert not context.cancelled and not context.resume
-        assert context.tool == null and context.recoveryStage == null and context.recoveryMessage == null
+        self.phases.append(context.phase)
+        assert not context.resume and context.tool == null
+        assert context.recoveryStage == null and context.recoveryMessage == null
         assert context.recoveryCode == work.XWORK_ERROR_NONE and not context.recoverySafe
         assert not context.retryAfter(c_uint(0))
-        if context.phase != work.XWORK_AGENT_EXTENSION_REQUEST then
-            assert not context.requestCompaction()
-        end
-        if context.phase == work.XWORK_AGENT_EXTENSION_RUN then
-            assert (context.prompt ?? "") == "书目"
+        if context.phase == work.XWORK_AGENT_EXTENSION_RUN_PREPARE then
             if self.mode == 1 then return work.XWORK_RESULT_CANCELLED end
-        elseif context.phase == work.XWORK_AGENT_EXTENSION_REQUEST then
-            auto request = context.request
-            if request == null then throw RuntimeError "missing request" end
-            assert request.messageCount == 1 and context.response == null
-            self.sent = request
             if self.mode == 2 then return work.XWORK_RESULT_LIMIT end
-            if self.mode == 4 then throw RuntimeError "request stopped" end
-            if self.mode == 5 then return c_int(123) end
-        elseif context.phase == work.XWORK_AGENT_EXTENSION_MODEL_DISPATCH then
-            auto sent = self.sent
-            if sent == null then throw RuntimeError "missing previous request" end
-            auto request = context.request
-            if request == null then throw RuntimeError "missing dispatch" end
-            // The same native request is borrowed again for a different phase.
-            bool expired = false
-            try
-                auto size = sent.messageCount
-            catch Error
-                expired = true
+            if self.mode == 3 then return c_int(99) end
+            if self.mode == 4 then throw RuntimeError "stop at prepare" end
+        elseif context.phase == work.XWORK_AGENT_EXTENSION_CONTEXT then
+            if self.mode == 5 then return work.XWORK_RESULT_ERROR end
+        elseif context.phase == work.XWORK_AGENT_EXTENSION_RUN_FINISHED then
+            self.finished = context.runResult
+            self.code = context.runErrorCode
+            if self.code != work.XWORK_ERROR_NONE then
+                assert (context.runErrorMessage ?? "") != ""
             end
-            assert expired and request.messageCount == 1
-        elseif context.phase == work.XWORK_AGENT_EXTENSION_RESPONSE then
-            auto reply = context.response
-            if reply == null then throw RuntimeError "missing response" end
-            assert (reply.content ?? "") == "收到 书目" and reply.usage.uTotalTokens == 3
-            self.answer = reply
-            if self.mode == 3 then return work.XWORK_RESULT_ERROR end
+            // 结束通知的返回值不能覆盖已完成的结果。
+            return work.XWORK_RESULT_CANCELLED
+        else
+            throw RuntimeError "unexpected phase"
         end
         return work.XWORK_RESULT_OK
     end
 
     func check()
-        auto last = self.last
-        if last == null then throw RuntimeError "no phase" end
-        bool stale = false
-        try
-            auto kind = last.phase
-        catch Error
-            stale = true
+        assert self.phases[0] == work.XWORK_AGENT_EXTENSION_RUN_PREPARE
+        assert self.phases[self.phases.length - 1] == work.XWORK_AGENT_EXTENSION_RUN_FINISHED
+        if self.mode == 0 or self.mode == 5 then
+            assert self.phases.length == 3 and self.phases[1] == work.XWORK_AGENT_EXTENSION_CONTEXT
+        else
+            assert self.phases.length == 2
         end
-        assert stale and self.phases[0] == work.XWORK_AGENT_EXTENSION_RUN
-        if self.mode == 0 or self.mode == 3 then
-            assert self.calls == 1 and self.phases.length == 5
-            assert self.phases[1] == work.XWORK_AGENT_EXTENSION_CONTEXT
-            assert self.phases[2] == work.XWORK_AGENT_EXTENSION_REQUEST
-            assert self.phases[3] == work.XWORK_AGENT_EXTENSION_MODEL_DISPATCH
-            assert self.phases[4] == work.XWORK_AGENT_EXTENSION_RESPONSE
-            auto reply = self.answer
-            if reply == null then throw RuntimeError "reply was not recorded" end
-            stale = false
-            try
-                auto text = reply.content
-            catch Error
-                stale = true
-            end
-            assert stale
+        if self.mode == 0 then
+            assert self.calls == 1 and self.finished == work.XWORK_RESULT_OK and self.code == work.XWORK_ERROR_NONE
         else
             assert self.calls == 0
         end
+        auto last = self.last
+        if last == null then throw RuntimeError "missing finish" end
+        bool expired = false
+        try
+            auto code = last.runErrorCode
+        catch Error
+            expired = true
+        end
+        assert expired
     end
 end
 
@@ -104,6 +82,7 @@ func exercise(int mode)
     auto state = Policy(mode)
     auto issue = work.WorkError.open()
     auto model = llm.ModelError.open()
+    auto client = bookClient(model)
     auto session = sessions.Session.open(model)
     if session == null then throw RuntimeError model.message end
     model.close()
@@ -116,14 +95,15 @@ func exercise(int mode)
     if runtime == null then throw RuntimeError issue.message end
     auto options = work.AgentOptions.open()
     auto callbacks = work.AgentCallbacks.open(null, null, null, null,
-        func(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply reply, sessions.TestError? failure) as c_int
+        func(work.ModelAttempt attempt, work.ModelRoute route) as bool
             state.calls += 1
-            return localAnswer(request, stream, reply, failure)
+            return limitAnswer(attempt, route)
         end,
         func(work.AgentContext context) as c_int
             return state.inspect(context)
         end)
-    auto agent = work.Agent.openWithRuntimeCallbacks(runtime, def, options, session, issue, callbacks, ".")
+    auto agent = work.Agent.openWithRuntimeCallbacks(runtime, def, options, session, issue, callbacks, ".", modelClient=client)
+    client.close()
     runtime.close()
     options.close()
     def.close()
@@ -139,6 +119,9 @@ func exercise(int mode)
             raised = true
         end
         assert raised == (mode == 4)
+        if not raised then
+            assert state.finished == status and state.code == issue.code
+        end
         if mode == 0 then
             assert status == work.XWORK_RESULT_OK and (result.finalText ?? "") == "收到 书目"
         elseif mode == 1 then
@@ -169,13 +152,15 @@ func recovery()
     auto hooks = work.AgentCallbacks.open(null, null, null, null, null,
         func(work.AgentContext context) as c_int
             assert context.phase == work.XWORK_AGENT_EXTENSION_RECOVERY
-            assert context.recoverySafe and not context.recoveryProbe
+            assert context.recoverySafe == (context.recoveryAttempt == 1) and not context.recoveryProbe
             assert (context.recoveryStage ?? "") == "context"
-            assert context.request == null and context.response == null
+            assert context.tool == null and context.runErrorCode == work.XWORK_ERROR_NONE
             seen.calls += 1
             seen.last = context
             if context.recoveryAttempt == 1 then
                 assert context.retryAfter(c_uint(0))
+                assert not context.retryAfter(c_uint(0))
+            else
                 assert not context.retryAfter(c_uint(0))
             end
             return work.XWORK_RESULT_OK
@@ -206,6 +191,6 @@ func main(...) as int
     for mode in range(6)
         exercise(mode)
     end
-    println("xwork agent phases, early stops and nested borrow expiry passed")
+    println("xwork prepared runs, final status, recovery and expired views passed")
     return 0
 end

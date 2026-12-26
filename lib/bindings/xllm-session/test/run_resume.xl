@@ -1,16 +1,16 @@
 import "xllm" as m
 import "xllm-session" as s
-from "../examples/dispatch_local.xl" import openLocalSession
-from "../examples/tool_rounds.xl" import serveRounds, listTools
+from "../examples/dispatch_local.xl" import openLocalClient
+from "../examples/tool_rounds.xl" import serveRounds, nextRound, execute
+from "../examples/round_limit.xl" import advance
 
 class Saved
     s.RoundSession? writer = null
-    s.RoundResponse? response = null
-    s.ToolCall? call = null
-    s.ToolContext? context = null
-    s.ToolResult? output = null
-    s.ToolList? tools = null
-    int calls = 0
+    m.HookResponse? response = null
+    m.HookTool? call = null
+    m.HookClient? context = null
+    s.SessionEvent? event = null
+    m.HookRequest? tools = null
 end
 
 func checkExpired(Saved saved)
@@ -18,9 +18,9 @@ func checkExpired(Saved saved)
     auto response = saved.response
     auto call = saved.call
     auto context = saved.context
-    auto output = saved.output
+    auto event = saved.event
     auto tools = saved.tools
-    if writer == null or response == null or call == null or context == null or output == null or tools == null then
+    if writer == null or response == null or call == null or context == null or event == null or tools == null then
         throw RuntimeError "missing callback views"
     end
     int rejected = 0
@@ -35,17 +35,17 @@ func checkExpired(Saved saved)
         rejected += 1
     end
     try
-        context.cancelled()
+        context.model
     catch Error
         rejected += 1
     end
     try
-        output.setTextCopy("expired")
+        event.kind
     catch Error
         rejected += 1
     end
     try
-        tools.addTool("expired", "expired", "{}", false)
+        tools.toolCount
     catch Error
         rejected += 1
     end
@@ -65,49 +65,58 @@ func main(...) as int
     auto worker = thread(func() as int
         return serveRounds(listener)
     end)
-    auto writer = openLocalSession(issue, listener)
+    auto writer = s.Session.open(issue)
+    if writer == null then throw RuntimeError issue.message end
+    auto client = openLocalClient(issue, listener)
     auto saved = Saved()
-    auto execute = func(s.ToolCall call, s.ToolContext context, s.ToolResult output) as bool
-        saved.call = call
-        saved.context = context
-        saved.output = output
-        saved.calls += 1
-        assert (call.id ?? "") == "c1" and context.turn == 1 and context.round == 1
-        output.setTextCopy("temporary")
-        output.setTextCopy("count = 1")
-        output.success = false
+    assert writer.setHooks(onEvent=func(s.RoundSession source, s.SessionEvent event)
+        saved.writer = source
+        saved.event = event
+    end)
+    assert client.setHooks(onRequest=func(m.HookClient source, m.HookRequest request) as bool
+        saved.context = source
+        saved.tools = request
+        return request.toolCount == 1 and request.messageCount == 1
+    end, onToolCall=func(m.HookClient source, m.HookTool tool, c_uint index) as bool
+        saved.call = tool
+        assert (tool.id ?? "") == "c1" and (tool.name ?? "") == "count"
         return true
-    end
-    auto stopped = writer.runWithTools(issue, "hello",
-        func(s.ToolList request) as bool
-            saved.tools = request
-            assert not writer.clear(issue)
-            return listTools(request)
-        end, execute,
-        func(s.RoundSession source, c_uint round, s.RoundResponse response, c_size count) as bool
-            saved.writer = source
-            saved.response = response
-            assert response.toolCallCount == 1 and count == 1
-            return false
-        end, "override")
-    assert stopped.result() == m.XLLM_RESULT_OK and stopped.stoppedByPolicy
-    assert stopped.rounds == 1 and stopped.toolCalls == 0 and saved.calls == 0
+    end, onResponse=func(m.HookClient source, m.HookResponse response) as bool
+        saved.response = response
+        return response.toolCallCount == 1
+    end)
+    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "hello")
+    nextRound(writer, client, issue)
     assert writer.pendingToolCallCount == 1 and writer.entryCount == 2
-    stopped.close()
-    auto resumed = writer.runWithTools(issue, null, listTools, execute, model="override")
-    if resumed.result() != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
-    assert writer.pendingToolCallCount == 0 and writer.entryCount == 4 and writer.currentTurn == 1
-    assert saved.calls == 1 and resumed.toolCalls == 1 and resumed.rounds == 1
-    assert not resumed.stoppedByPolicy and (resumed.finalText ?? "") == "done"
-    assert (writer.entryContentAt(c_size(2)) ?? "") == "count = 1"
     checkExpired(saved)
-    resumed.close()
-    writer.close()
+    assert client.setHooks() and writer.setHooks()
+    // Persist a paused call. The pending record, not a callback view, survives loading.
+    auto root = dir.temp(prefix="xllm-pending-")
+    try
+        auto file = path.join(root, "session.json")
+        assert writer.save(file, issue)
+        writer.close()
+        auto resumed = s.Session.load(file, issue)
+        if resumed == null then throw RuntimeError issue.message end
+        assert resumed.pendingToolCallCount == 1 and resumed.currentTurn == 1
+        assert (resumed.pendingToolIdAt(c_size(0)) ?? "") == "c1"
+        assert not resumed.addToolResult(uint64(1), "wrong", "temporary")
+        assert resumed.pendingToolCallCount == 1 and resumed.entryCount == 2
+        assert execute(resumed, 1) and not execute(resumed, 1)
+        auto finish = advance(resumed, client, issue, 1)
+        assert finish.finished and finish.answer == "done" and finish.tools == 0
+        assert resumed.pendingToolCallCount == 0 and resumed.entryCount == 4 and resumed.currentTurn == 1
+        assert (resumed.entryContentAt(c_size(2)) ?? "") == "count = 1"
+        resumed.close()
+    finally
+        assert dir.delete(root)
+    end
+    client.close()
     issue.close()
     assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
     listener.close()
     engine.close()
     assert engine.wait(5000)
-    println("xllm-session policy stop, tool failure, resume and expired callback views passed")
+    println("xllm-session pause, persisted pending tool, single resume and six expired views passed")
     return 0
 end

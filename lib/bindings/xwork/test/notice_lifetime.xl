@@ -1,10 +1,12 @@
 import "xwork" as work
 import "xllm" as llm
 import "xllm-session" as sessions
+from "../examples/run_offline.xl" import openLocalModel
 
 func main(...) as int
     auto issue = work.WorkError.open()
     auto model = llm.ModelError.open()
+    auto client = openLocalModel(model)
     auto session = sessions.Session.open(model)
     if session == null then throw RuntimeError model.message end
     model.close()
@@ -17,19 +19,28 @@ func main(...) as int
     auto runtime = work.Runtime.open(issue)
     if runtime == null then throw RuntimeError issue.message end
     auto options = work.AgentOptions.open()
-    auto agent = work.Agent.openWithRuntime(runtime, def, options, session, issue, ".")
+    // 通过启动事件拿到真实的代理编号，把任务交给同一个代理。
+    auto owner = work.ScheduledTaskConfig.open()
+    auto agent = work.Agent.openObservedWithRuntime(runtime, def, options, session, issue,
+        func(work.AgentEvent event) as bool
+            if event.kind == work.XWORK_EVENT_AGENT_START then owner.ownerAgentId = event.agentId end
+            return true
+        end, ".", modelClient=client)
+    client.close()
     if agent == null then throw RuntimeError issue.message end
     options.close()
     def.close()
+    auto result = work.RunResult.open()
+    if agent.run("登记任务", result, issue) != work.XWORK_RESULT_OK then throw RuntimeError issue.message end
+    result.close()
+    assert owner.ownerAgentId != 0
     auto notices = work.TaskNotices.open()
-    auto job = work.ScheduledTaskConfig.open()
-    auto task = runtime.createScheduledTask(job, issue, "整理书目", null, "bookcase")
+    auto task = runtime.createScheduledTask(owner, issue, "整理书目", null, "bookcase")
     assert task.created and runtime.startScheduledTask(task.taskId, issue)
     assert runtime.finishScheduledTask(task.taskId, work.XWORK_RESULT_OK, "整理完成", issue)
-    auto second = runtime.createScheduledTask(job, issue, "复核书目")
+    auto second = runtime.createScheduledTask(owner, issue, "复核书目")
     assert second.created and runtime.startScheduledTask(second.taskId, issue)
     assert runtime.finishScheduledTask(second.taskId, work.XWORK_RESULT_ERROR, "没有通过", issue)
-    job.close()
     auto first = c_size(0)
     assert agent.takeTaskNotices(notices, first) and notices.count == 0
     assert agent.takeTaskNotices(notices, c_size(1)) and notices.count == 1 and notices.textComplete
@@ -42,6 +53,7 @@ func main(...) as int
     assert agent.takeTaskNotices(notices, c_size(3)) and notices.count == 1
     assert runtime.releaseTask(second.taskId, issue)
     agent.close()
+    owner.close()
     session.close()
     runtime.close()
     issue.close()

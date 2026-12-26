@@ -1,0 +1,32 @@
+import "xwork" as work
+
+// 教学资源来自内存。只向指定版本和指定路径交付数据。
+func main(...) as int
+    auto issue = work.WorkError.open()
+    string text = "---\nname: colors\ndescription: Local palette\nassets: [assets/palette.bin]\n---\nView colors"
+    auto source = work.Skill.parse(text, issue)
+    if source == null then throw RuntimeError issue.message end
+    auto digest = source.digest
+    source.close()
+    array<c_int> priorities = [c_int(0)]
+    auto catalog = work.SkillCatalog.open(array<string>["colors"], array<string>["tutorial"], array<string>["demo"], array<string>[text], priorities, -1, issue)
+    if catalog == null then throw RuntimeError issue.message end
+    auto access = work.SkillAccess.open(func(work.SkillRequest request) as bool
+        if request.origin != "tutorial" or request.id != "colors" or request.digest != digest then return false end
+        if request.requirement == work.XWORK_SKILL_ACCESS then return true end
+        return request.requirement == work.XWORK_SKILL_READ_RESOURCE and request.requested == "assets/palette.bin"
+    end, func(work.SkillRequest request) as bool
+        if request.digest != digest or request.requested != "assets/palette.bin" or request.limit < 3 then return false end
+        return request.provide(b"\x00\x7f\xff")
+    end)
+    auto output = work.SkillOutput.open()
+    assert catalog.read(access, "colors", digest, "assets/palette.bin", 3, output, issue)
+    auto palette = output.dataBytes()
+    output.close()
+    access.close()
+    catalog.close()
+    issue.close()
+    assert palette == b"\x00\x7f\xff"
+    println("xwork skill resource read")
+    return 0
+end
