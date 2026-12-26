@@ -187,6 +187,9 @@ def assemble(xrt, out, legacy=None, *, mqtt_sdk=None, native_sdk=None, static_cl
             copy_example(ROOT / "examples/http_apps" / name, examples / "http_apps" / name)
         converted = migrate(legacy, examples / "extlibs") if legacy else []
         counts = write_guide(examples, products, converted)
+        if products.get("xllm-session", {}).get("native"):
+            from check_xllm_host import check_session_contract
+            check_session_contract(packages)
         install_readmes(runtime, products)
         report = dict(revision=inputs["revision"], packages=products, lessons=count, exampleCounts=counts,
                       apps=sorted(APPS), httpC=sorted(HTTP_C), migrated=converted,

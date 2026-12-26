@@ -1873,6 +1873,30 @@ def deprecation(table, flags, out, env):
     return dict(branches=variants, probeSha256=sha256(source), defaultAccepted=True, enabledRejected=True)
 
 
+def model_headers(modules, file_hash):
+    """Keep the exact model header inputs identical for building and verifying a session."""
+    files = ("vendor/xllm.h", "include/xlang_xllm.h", "include/xllm_time.h", "include/xlang_xllm_data.h")
+    return {"xllm": dict(modules=modules, files={f: file_hash(f) for f in files})}
+
+
+def verify_session_contract(modules, file_hash, header):
+    """A digest of the whole kit cannot detect a session built against older inline model code."""
+    from stage_xrt_native import header_contract_sha256
+
+    inputs = model_headers(modules, lambda key: file_hash("xllm/" + key))
+    expected = header_contract_sha256(file_hash("xllm-session/vendor/xllm-session.h"), inputs)
+    defines = [line for line in header.splitlines()
+               if re.match(r"^\s*#\s*define\s+XL6_XLLM_SESSION_SHA256\b", line)]
+    if defines != [f'#define XL6_XLLM_SESSION_SHA256 "{expected}"']:
+        raise ValueError("xllm-session: stale XLLM header contract, rebuild the session provider")
+
+
+def check_session_contract(packages):
+    model = json.loads((packages / "xllm/xlang.package.json").read_bytes())
+    header = (packages / "xllm-session/include/xllm_session_host_sha.h").read_text(encoding="utf8")
+    verify_session_contract(model["artifact"]["xrtModules"], lambda key: sha256(packages / key), header)
+
+
 def audit(xrt, sdk, out, *, name):
     out.mkdir(parents=True)
     session = name == "xllm-session"
@@ -1946,8 +1970,7 @@ def audit(xrt, sdk, out, *, name):
     if session:
         if not SHARED.issubset(peers) or peers - base.keys():
             raise ValueError("session requires unknown xllm exports or lacks estimates")
-        files = ("vendor/xllm.h", "include/xlang_xllm.h", "include/xllm_time.h", "include/xlang_xllm_data.h")
-        extra["headers"] = {"xllm": dict(modules=modules["xllm"], files={f: sha256(BINDINGS / "xllm" / f) for f in files})}
+        extra["headers"] = model_headers(modules["xllm"], lambda key: sha256(BINDINGS / "xllm" / key))
         extra["linkDependencies"] = {"xllm": sorted(peers)}
     elif peers:
         raise ValueError("unexpected xllm peer references")

@@ -163,6 +163,9 @@ def upgrade(legacy, kit, out):
             or set(report["companions"]) != COMPANIONS.keys()
             or digest(source) != report["runtimeSha256"]):
         raise ValueError("use a complete XRT kit built with --legacy-sdk")
+    if report["packages"].get("xllm-session", {}).get("native"):
+        from check_xllm_host import check_session_contract
+        check_session_contract(source / "extlibs")
     old_root = legacy / "extlibs"
     previous = index(old_root)
     source_hashes = {name: digest(legacy / name) for name in ("examples", "extlibs")}

@@ -131,6 +131,8 @@ def check_tree(archive, prefix, platform, runtime_sha256, *, guide=None, stage_r
     toolchain = {}
     hashes = {}
     manifests = {}
+    session_header = "extlibs/xllm-session/include/xllm_session_host_sha.h"
+    session_contract = None
     sources = {}
     html = None
     if guide is not None and (not guide.endswith(".html") or "/" in guide or "\\" in guide):
@@ -138,7 +140,7 @@ def check_tree(archive, prefix, platform, runtime_sha256, *, guide=None, stage_r
     prefix = prefix.rstrip("/") + "/"
 
     def record(path, stream):
-        nonlocal html
+        nonlocal html, session_contract
         if guide is not None and path == prefix + guide:
             if html is not None:
                 raise ValueError("duplicate guide in archive")
@@ -164,6 +166,10 @@ def check_tree(archive, prefix, platform, runtime_sha256, *, guide=None, stage_r
             content = stream.read()
             sources[key.removeprefix("extlibs/")] = content
             hashes[key] = hashlib.sha256(content).digest()
+        elif key == session_header:
+            content = stream.read()
+            hashes[key] = hashlib.sha256(content).digest()
+            session_contract = content.decode("utf8")
         elif key.endswith("/xlang.package.json"):
             content = stream.read()
             hashes[key] = hashlib.sha256(content).digest()
@@ -203,6 +209,14 @@ def check_tree(archive, prefix, platform, runtime_sha256, *, guide=None, stage_r
     static = {f"extlibs/{n}/native/static/xlang.package.json" for n in variants}
     if set(manifests) != main | static:
         raise ValueError("unexpected package or static variant inventory")
+    if "xllm-session" in names:
+        from check_xllm_host import verify_session_contract
+
+        model = manifests["extlibs/xllm/xlang.package.json"]
+        if session_contract is None:
+            raise ValueError("missing xllm-session host contract")
+        verify_session_contract(model["artifact"]["xrtModules"],
+                                lambda key: hashes["extlibs/" + key].hex(), session_contract)
     for name in sorted(names):
         base = f"extlibs/{name}/"
         package = manifests[base + "xlang.package.json"]

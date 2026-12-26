@@ -58,6 +58,9 @@ def copy_kit(kit, runtime, inputs, header):
                 provider = native[kind]
                 if digest(member(package, provider["file"])) != provider["sha256"]:
                     raise ValueError(f"{name} {kind} provider changed")
+    if packages.get("xllm-session", {}).get("native"):
+        from check_xllm_host import check_session_contract
+        check_session_contract(source / "extlibs")
     shutil.copytree(source, runtime)
     if tree_hash(runtime) != data["runtimeSha256"]:
         raise ValueError("kit changed during staging")

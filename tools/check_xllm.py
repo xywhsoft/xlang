@@ -9,7 +9,7 @@ from pathlib import Path
 from check_xhttp_client import verify
 from check_xhttp_policy import artifacts
 from check_xjwt import sha256
-from check_xllm_host import BINDINGS, PRODUCTS, VERSION
+from check_xllm_host import BINDINGS, PRODUCTS, VERSION, check_session_contract
 from xrt_runtime_readme import check_readme
 
 
@@ -258,6 +258,8 @@ def check_installed(root, peers):
                 if path.is_file() and path.name != ".gitattributes" and sha256(pkg / path.relative_to(original)) != sha256(path):
                     raise ValueError(f"stale {name} input: {path}")
         check_readme(pkg, original, native=True)
+    if "xllm-session" in peers:
+        check_session_contract(root)
 
 
 def check_profile_rejections(xl, out, source):

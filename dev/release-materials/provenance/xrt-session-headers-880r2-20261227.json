@@ -1,0 +1,109 @@
+{
+  "scope": "Repair session provider built before the XLLM inline Message.reset helper. Windows x64 880 program R2 local trial.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "previous": "xrt-trial880-20261227.json",
+  "archive": "xlang-xrt25-windows-x64-880-work4-r2.zip",
+  "sha256": "88565c1662abf23749966cd80ce1cf50a756b0e52256804f11dc5c69162eee9d",
+  "bytes": 40044187,
+  "files": 1961,
+  "changedFiles": [
+    "README.md",
+    "extlibs/xllm-session/include/xllm_session_host_sha.h",
+    "extlibs/xllm-session/native/static/libxllm_session_native.a",
+    "extlibs/xllm-session/native/static/xlang.package.json",
+    "extlibs/xllm-session/native/xllm_session_native.dll",
+    "extlibs/xllm-session/xlang.package.json"
+  ],
+  "checks": {
+    "runtimeSha256": "3c889012463865850d780181b23e7b88186e90e6b152513497951ef0c2e52d03",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 1946,
+    "checkedFiles": 892,
+    "guide": {
+      "programs": 880,
+      "support": 12,
+      "multiFile": 109
+    }
+  },
+  "contractInputSha256": "640fe0f76962657bce845b4cc53a993aeccaccf8f3f339e1949319e078d9b5cd",
+  "unitTests": 96,
+  "rejectedOriginal": [
+    "native package verification",
+    "kit staging",
+    "ZIP verification"
+  ],
+  "preflight": {
+    "coverageProviders": 24,
+    "matchingPackages": 25
+  },
+  "smoke": {
+    "extlibs/xhttp/examples/reuse_query_snapshot.xl": "2 true false\n1 false true",
+    "extlibs/xllm-session/examples/borrow_messages.xl": "2 今天",
+    "extlibs/xllm-session/examples/compact_gain.xl": "compaction_no_gain\n0 核对两行。\n1 核对两行。",
+    "extlibs/xllm-session/examples/round_limit.xl": "1 1 false 3\n1 0 done 4",
+    "extlibs/xllm-session/examples/tool_pause.xl": "1 count 1\ntrue 0 1\n1 done 4",
+    "extlibs/xllm-session/examples/watch_rounds.xl": "count done 2",
+    "extlibs/xllm/examples/client_defaults.xl": "1800000 65536\n5000 512",
+    "extlibs/xllm/examples/reuse_message.xl": "几点出发？\n八点。",
+    "extlibs/xrudp/examples/endpoint_chunks.xl": "received hello before EOF",
+    "extlibs/xwork/examples/reconnect_model.xl": "重连\n收到 2 0",
+    "extlibs/xws-group/examples/inspect_results.xl": "1 1\n2 0"
+  },
+  "staticDynamicJit": [
+    "borrow_messages",
+    "watch_rounds",
+    "tool_pause"
+  ],
+  "standalone": {
+    "borrow_messages": "passed",
+    "tool_pause": "passed",
+    "watch_rounds": {
+      "first": "local model request timed out",
+      "retryPassed": 7,
+      "retries": 7,
+      "imageSha256": "320a1a5cdfbf25b063f7b077dfae9ec263c81fca10bbdfafe530935f2a483d33"
+    }
+  },
+  "notes": [
+    "All 892 files were checked again on the rebuilt kit. A separate full execution report is required.",
+    "The 11 smoke examples and 3 additional pairs of static and dynamic JIT executions ran after extracting to a new path. The repeated watch_rounds runs kept the original executable and timeout."
+  ],
+  "sourceSha256": {
+    "tools/check_xllm_host.py": "e8a9907cce13ad371f86d747194435f36380314e78d4816369a8cc593764ae63",
+    "tools/check_xllm.py": "7b588aef005280a8c7fb33686e06674507f01a026359a7f95170fe1fbd1bd13e",
+    "tools/check_xrt_examples.py": "b70745e375a853317a32fd087ed6b3453e6d8a778ae4a6297a63c04d8a09568b",
+    "tools/check_xrt_portable.py": "10198aedf943d94af8a363e822a47106c45debd6c705801f4b22012698930cc0",
+    "tools/stage_xrt_distribution.py": "9887f19ffbb06cf3a9b5fe5811ca91e1ae444e5905455cd4b10b2a44ae10a5ed",
+    "tools/stage_xrt_upgrade.py": "9527b5b66f8c9bcf738004271448deb55cc648006f8dbf6e675addc3e3e365fa",
+    "tools/test_check_xllm.py": "77ef76e35e19664c3d478d59aaf1bd2202bd929acc9a1308e05d37b1200faf99"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "rebuild543/ntrial1/inputs.json": "7ab9faf688d40e4c281c424bc9f17f25370be7b7e7d7cccd4fe83a45a3a9ed9d",
+    "rebuild543/ntrial1/trial.json": "7fc73fdf88b942e196d4dd12edb35fe99867f4b3eea03eecffa5952f5f8ccc24",
+    "rebuild543/ntrial1/delta.json": "d3e9f3a18d9a79646f43be38f03554151f6da94af5b0db29ad0f89822526ce23",
+    "rebuild543/ntrial1.log": "0f0d4f415102b225860db2fa5dd730eebb991a40b4d4d63ac0ae67336fd63ae9",
+    "rebuild543/review2.json": "f61707a269a92cca5836f6fea919b1436f3a98a82e14473b00e450f30c524dfe",
+    "rebuild543/stage/report.json": "ba3a582164b732056de6dd05b6fc193f7fd82c64a7149225ff7f49025db71397",
+    "rebuild543/kit/report.json": "1e6804639d477f678fdecabb78fd403c9caa14f064d1ceb45aad533322e04841",
+    "rebuild543/preflight.json": "ff8348f0e8d6977710730d614c9892f0fca806200e26de20ee2087440ad534cd",
+    "rebuild543/test1.log": "e19278f2fbf309604f3e7f1c26482ec3190e72327b2e5b9cc86432da80964b0c",
+    "rebuild543/test1.txt": "6fd30ad4035f8d783184528773b7edfb90a8d4c2dc8ba786e8e4587854691115",
+    "rebuild543/native/build.json": "5a51a1174199d63e7d5d5f32ed79f44e726a86aedfae9e5284eafc1a3d7f55fd",
+    "rebuild543/trace1.json": "956c030c4c5a58f1f195ef69adf8f541ac3d3fafb2a2a154cdc90e419c133eca",
+    "rebuild543/quick1.err": "140c5c01985e4f41d9113215478a93a48c263240be420a0e65e99e912e5dc129",
+    "rebuild543/quick1/watch_rounds/aot.err": "c78ff6ca0bdb82b561bed2070e9668d8fedf1e0c78d9e80ce3c19c24d58c9e54",
+    "rebuild543/repeat1/report.json": "21a326aa9bc44c97e40b8caf4da98de1ad6662bf73e0619699d6fbb489fbd023",
+    "rebuild543/quick1/watch_rounds/inputs.json": "06e8b1e5e9ce4be8d604266370571938ad539ad093e40095730b4c24de895d1a",
+    "rebuild543/quick1/borrow_messages/inputs.json": "5de0d011b22a8632226c2095f51d8136568b8b86e39be8efdd6c7c5c8d0634ff",
+    "rebuild543/quick1/tool_pause/inputs.json": "b72ff95bede9d9dbf0f5d82a098ea9a7b0c2664dfa21e3fd3915b3d867863980",
+    "rebuild543/xlang-xrt25-windows-x64-880-work4-r2.zip": "88565c1662abf23749966cd80ce1cf50a756b0e52256804f11dc5c69162eee9d",
+    "message536/xlang-xrt25-windows-x64-880-work4.zip": "2a6a09f395a46518d63b7f7e30dc3a4c4e1f6b944c150b0c4bc3c30e51eeef86",
+    "rebuild543/xrt25-880.html": "1dc64b67a3646e727d6278f431661470259cd24a0026f2150975ff926da6f366",
+    "calls540/preflight1.txt": "206b2b44e485d39503288dcb578a86172fb007a29e44bb0946e91f624cee9e6c",
+    "calls540/instrumented/providers.json": "d9bc7eefcc83fef24668ff82619ce82a03534d96fea75fcb8f5e40a0f50099c1",
+    "calls540/instrumented/providers/xllm-session/build.json": "43b08db39e0d593ad18d655bb0f88d1560388818cf0d10916dfc4fc6bb0806c7"
+  }
+}

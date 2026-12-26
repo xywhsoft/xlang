@@ -6,8 +6,30 @@ import unittest
 from unittest.mock import patch
 
 import check_xllm_bench as bench
-from check_xllm_host import BINDINGS, PRODUCTS, language_mapping
+from check_xllm_host import BINDINGS, PRODUCTS, language_mapping, verify_session_contract
+from stage_xrt_native import header_contract_sha256
 from inventory_xrt_extlibs import inventory
+
+
+class SessionContract(unittest.TestCase):
+    def test_each_consumed_header_and_the_module_order_are_bound(self):
+        modules = ["XRT_MODULE_FILE_WHOLE", "XRT_MODULE_DIR"]
+        peer = {"vendor/xllm.h": "upstream", "include/xlang_xllm.h": "abi",
+                "include/xllm_time.h": "time", "include/xlang_xllm_data.h": "inline"}
+        material = {"xllm": dict(modules=modules, files=peer)}
+        expected = header_contract_sha256("session", material)
+        header = f'#define XL6_XLLM_SESSION_SHA256 "{expected}"\n'
+        files = {"xllm/" + k: v for k, v in peer.items()}
+        files["xllm-session/vendor/xllm-session.h"] = "session"
+        verify_session_contract(modules, files.__getitem__, header)
+        for key in files:
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "rebuild"):
+                verify_session_contract(modules, {**files, key: "changed"}.__getitem__, header)
+        with self.assertRaisesRegex(ValueError, "rebuild"):
+            verify_session_contract(modules[::-1], files.__getitem__, header)
+        for invalid in ("", header * 2, header + "# define XL6_XLLM_SESSION_SHA256 0"):
+            with self.subTest(header=invalid), self.assertRaisesRegex(ValueError, "rebuild"):
+                verify_session_contract(modules, files.__getitem__, invalid)
 
 
 class ModelBenchmarks(unittest.TestCase):
