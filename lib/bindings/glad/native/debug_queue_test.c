@@ -318,6 +318,40 @@ static void GLAD_API_PTR texture_size(GLenum key, GLint level, GLenum field, GLi
     }
 }
 
+static int patches;
+
+static void GLAD_API_PTR patch_pixels(GLenum target, GLint level, GLint x, GLint y, GLsizei w,
+                                     GLsizei h, GLenum format, GLenum type, const void *data)
+{
+    assert(texture == 77 && target == GL_TEXTURE_2D && level == 1);
+    assert(x == 0 && y == 0 && w == 1 && h == 2);
+    assert(format == GL_RGBA && type == GL_UNSIGNED_BYTE && !memcmp(data, "EFGHabcd", 8));
+    assert(!unpack_buffer && unpack_values[0] == 1);
+    assert(!unpack_values[1] && !unpack_values[2] && !unpack_values[3]);
+    if (!patches++) error = GL_OUT_OF_MEMORY;
+}
+
+/* Reuse the unpack state and borrowed name from check_upload. Never delete it,
+ * even when staging, target binding, level lookup or the driver write fails. */
+static void check_update(xl_gl_context *c)
+{
+    c->gl.IsTexture = is_texture;
+    c->gl.GetTexLevelParameteriv = texture_size;
+    c->gl.TexSubImage2D = patch_pixels;
+    const uint8_t data[] = "abcd:EFGH";
+    const GLint original[] = {8, 7, 6, 5};
+    const int results[] = {-3, -3, -1, -1, 0, -3, 1};
+    for (read_mode = 0; read_mode < 7; ++read_mode) {
+        fail_bind = read_mode == 0;
+        fail_after = read_mode == 4;
+        GLint x = read_mode == 2 ? INT_MAX : 0;
+        int result = xl_gl_update_texture_rgba(c, 77, 1, x, 0, 1, 2, 5, 1, data, 9);
+        assert(result == results[read_mode] && !error && !fail_after);
+        assert(texture == 9 && unpack_buffer == 20 && !memcmp(original, unpack_values, sizeof(original)));
+        assert(deleted == 2 && uploads == 2 && patches == (read_mode < 5 ? 0 : read_mode - 4));
+    }
+}
+
 static void GLAD_API_PTR texture_data(GLenum target, GLint level, GLenum format, GLenum type, void *out)
 {
     assert(target == GL_TEXTURE_2D && texture == 77 && level == 1);
@@ -450,6 +484,7 @@ int main(void)
 #endif
     check_capture(&c);
     check_upload(&c);
+    check_update(&c);
     check_texture_read(&c);
     c.gl.DebugMessageCallback = install;
     c.gl.GetPointerv = get_pointer;

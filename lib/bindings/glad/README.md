@@ -156,6 +156,23 @@ Keep that window alive and current while using the address.
   进入前请检查并清空已有的 OpenGL 错误。检测到旧错误时方法会读取一个错误、
   中止上传并抛出 `RuntimeError`。内存分配或驱动操作失败也会抛出 `RuntimeError`。
 
+## 局部更新状态板
+
+[泊位指示灯](examples/dock_lights.xl)把八个泊位存到一张纹理中。扫码后只更新
+上排中间的两个像素，读回整张图核对 A2 就绪、A3 暂停，其余六个泊位保持原样。
+运行需要能创建 OpenGL 3.3 上下文的桌面环境。
+
+`window.updateRgba8(texture, x, y, width, height, data, rowBytes=0, topDown=true, level=0)`
+在现有 `GL_TEXTURE_2D` 的指定 `GL_RGBA8` 层级写入一个矩形。坐标以该层级
+**左下角**为原点，`topDown` 只影响输入行的排列。跨度和末行填充规则与上传相同。
+例如高度为 2 时，上排的 y 为 1。方法保留纹理名、采样参数、其他像素和其他层级，
+需要同步较小层级时，请自行重新生成 mipmap。
+
+调用方持有纹理并负责删除。方法使用窗口的上下文，恢复与上传相同的绑定和解包状态。
+无效纹理名、未定义层级、格式不符、矩形越界或数据长度不符会在写入前抛出
+`ValueError`。已有错误、驱动操作失败或临时分配失败抛出 `RuntimeError`，
+方法不会删除原纹理，也不保证回滚驱动已经执行的写入。
+
 ## 按预算读取纹理层级
 
 [货架缩略图](examples/atlas_preview.xl)先上传四列两行的货位图，再让 OpenGL

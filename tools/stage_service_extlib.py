@@ -380,12 +380,12 @@ def main():
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.26.0', 'libusb': '2.20.0', 'pdf': '2.18.0', 'rabbitmq': '2.19.0',
-                        'sciter': '2.39.0', 'webview': '2.15.1', 'mysql': '2.29.0', 'glad': '2.1.6',
+                        'sciter': '2.39.0', 'webview': '2.15.1', 'mysql': '2.29.0', 'glad': '2.1.7',
                         'imgui': '2.30.0', 'mongodb': '2.48.0', 'jieba': '2.18.0'}
     if args.name == 'glad' and glad_version == '4.6':
-        default_versions['glad'] = ('2.13.0' if glad_profile == 'compatibility' else
-                                    '2.7.5' if len(glad_extensions) == 619 else
-                                    '2.4.7' if glad_extensions else '2.3.7')
+        default_versions['glad'] = ('2.14.0' if glad_profile == 'compatibility' else
+                                    '2.7.6' if len(glad_extensions) == 619 else
+                                    '2.4.8' if glad_extensions else '2.3.8')
     package_version = args.package_version or default_versions.get(args.name, '2.0.0')
     manifest = {
         'format': 'xlang-package-1', 'name': args.name, 'version': package_version,
@@ -592,6 +592,8 @@ def main():
                                               'examples/renderer_plan.xl', 'test/command_inventory.xl',
                                               'test/texture_read.xl', 'test/texture_limits.xl',
                                               'examples/atlas_preview.xl',
+                                              'test/texture_update.xl', 'test/texture_update_errors.xl',
+                                              'examples/dock_lights.xl',
                                               'test/upload_rgba.xl', 'test/upload_errors.xl', 'examples/pick_grid.xl',
                                               'test/read_back.xl', 'test/read_back_errors.xl',
                                               'examples/label_preview.xl', 'examples/program_reload.xl',

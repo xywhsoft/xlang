@@ -1,0 +1,24 @@
+import glad
+
+// Keep the status board on the GPU. One scanner event changes just two adjacent bays.
+func main(...)
+    auto window = glad.Context(24, 24, "Dock lights", false)
+    auto gl = window.api()
+    auto name = glad.Memory(4)
+    bytes idle = b"\xd6\xe4\xeb\xff"
+    bytes ready = b"\x00\x80\x75\xff"
+    bytes hold = b"\xe7\x95\x31\xff"
+    bytes line = idle + idle + idle + idle
+    try
+        auto board = window.uploadRgba8(4, 2, line + line)
+        name.writeUInt(0, board)
+        window.updateRgba8(board, 1, 1, 2, 1, ready + hold)
+        auto width, height, pixels = window.readTextureRgba8(board, 32)
+        assert width == 4 and height == 2
+        assert pixels == idle + ready + hold + idle + line
+        println("Dock A2 ready, A3 hold, 6 unchanged")
+    finally
+        gl.glDeleteTextures(1, name.pointer())
+        window.close()
+    end
+end

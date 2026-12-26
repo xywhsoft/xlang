@@ -1,0 +1,58 @@
+import glad
+
+func main(...)
+    auto window = glad.Context(24, 24, "Texture updates", false)
+    auto gl = window.api()
+    auto name = glad.Memory(4)
+    auto prior = glad.Memory(4)
+    auto pbo = glad.Memory(4)
+    auto value = glad.Memory(4)
+    bytes row = b"....----____++++"
+    auto image = window.uploadRgba8(4, 4, row + row + row + row)
+    name.writeUInt(0, image)
+    gl.glBindTexture(glad.GL_TEXTURE_2D, image)
+    gl.glGenerateMipmap(glad.GL_TEXTURE_2D)
+    gl.glActiveTexture(glad.GL_TEXTURE1)
+    gl.glGenTextures(1, prior.pointer())
+    gl.glBindTexture(glad.GL_TEXTURE_2D, prior.readUInt())
+    gl.glGenBuffers(1, pbo.pointer())
+    gl.glBindBuffer(glad.GL_PIXEL_UNPACK_BUFFER, pbo.readUInt())
+    gl.glPixelStorei(glad.GL_UNPACK_ALIGNMENT, 8)
+    gl.glPixelStorei(glad.GL_UNPACK_ROW_LENGTH, 11)
+    gl.glPixelStorei(glad.GL_UNPACK_SKIP_PIXELS, 2)
+    gl.glPixelStorei(glad.GL_UNPACK_SKIP_ROWS, 3)
+    auto other = glad.Context(24, 24, "Separate context", false)
+    other.clear(0, 1, 0)
+
+    bytes upper = b"\xff\x80\0\0A1B2"
+    bytes lower = b"1234abcd"
+    window.updateRgba8(image, 1, 0, 2, 2, upper + b"pad" + lower, rowBytes=11)
+    window.updateRgba8(image, 0, 0, 2, 2, upper + lower, topDown=false, level=1)
+    gl.glGetIntegerv(glad.GL_ACTIVE_TEXTURE, value.pointer())
+    assert value.readUInt() == glad.GL_TEXTURE1
+    gl.glGetIntegerv(glad.GL_TEXTURE_BINDING_2D, value.pointer())
+    assert value.readUInt() == prior.readUInt()
+    gl.glGetIntegerv(glad.GL_PIXEL_UNPACK_BUFFER_BINDING, value.pointer())
+    assert value.readUInt() == pbo.readUInt()
+    gl.glGetIntegerv(glad.GL_UNPACK_ALIGNMENT, value.pointer())
+    assert value.readInt() == 8
+    gl.glGetIntegerv(glad.GL_UNPACK_ROW_LENGTH, value.pointer())
+    assert value.readInt() == 11
+    gl.glGetIntegerv(glad.GL_UNPACK_SKIP_PIXELS, value.pointer())
+    assert value.readInt() == 2
+    gl.glGetIntegerv(glad.GL_UNPACK_SKIP_ROWS, value.pointer())
+    assert value.readInt() == 3
+
+    auto w, h, pixels = window.readTextureRgba8(image, 64)
+    assert w == 4 and h == 4 and pixels == row + row + b"...." + upper + b"++++...." + lower + b"++++"
+    auto w1, h1, mip = window.readTextureRgba8(image, 16, level=1)
+    assert w1 == 2 and h1 == 2 and mip == lower + upper
+    assert other.readBackRgba8(0, 0, 1, 1, 4) == b"\0\xff\0\xff"
+    gl.glDeleteTextures(1, name.pointer())
+    gl.glDeleteTextures(1, prior.pointer())
+    gl.glDeleteBuffers(1, pbo.pointer())
+    assert gl.glGetError() == glad.GL_NO_ERROR
+    other.close()
+    window.close()
+    println("GLAD texture patches and unpack state ok")
+end

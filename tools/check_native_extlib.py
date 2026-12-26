@@ -619,6 +619,10 @@ def main():
             cases.update({'test/texture_read.xl': 'GLAD retained texture readback and pack state ok',
                           'test/texture_limits.xl': 'GLAD texture levels limits and recovery ok',
                           'examples/atlas_preview.xl': 'Shelf preview 2 bins, 8 bytes'})
+        if 'test/texture_update.xl' in metadata['coverage']['tests']:
+            cases.update({'test/texture_update.xl': 'GLAD texture patches and unpack state ok',
+                          'test/texture_update_errors.xl': 'GLAD invalid texture patches leave pixels intact',
+                          'examples/dock_lights.xl': 'Dock A2 ready, A3 hold, 6 unchanged'})
         if 'test/upload_rgba.xl' in metadata['coverage']['tests']:
             cases.update({'test/upload_rgba.xl': 'GLAD texture upload and unpack state ok',
                           'test/upload_errors.xl': 'GLAD texture size checks and recovery ok',

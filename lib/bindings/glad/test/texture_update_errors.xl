@@ -1,0 +1,66 @@
+import glad
+
+func reject(glad.Context window, c_uint image, int x, int y, int width, int height, bytes data, int stride=0, int level=0)
+    try
+        window.updateRgba8(image, x, y, width, height, data, stride, true, level)
+    catch ValueError
+        return
+    end
+    throw RuntimeError "Unexpected texture update"
+end
+
+func main(...)
+    auto window = glad.Context(24, 24, "Update boundaries", false)
+    auto gl = window.api()
+    auto name = glad.Memory(4)
+    auto other = glad.Memory(4)
+    auto state = glad.Memory(4)
+    bytes mark = b"1234"
+    bytes row = b"abcdefgh"
+    auto image = window.uploadRgba8(2, 1, row)
+    name.writeUInt(0, image)
+    gl.glGenTextures(1, other.pointer())
+    gl.glBindTexture(glad.GL_TEXTURE_2D, other.readUInt())
+    gl.glTexImage2D(glad.GL_TEXTURE_2D, 0, c_int(glad.GL_R8), 1, 1, 0, glad.GL_RED, glad.GL_UNSIGNED_BYTE, null)
+    reject(window, other.readUInt(), 0, 0, 1, 1, mark)
+    reject(window, image, 0, 0, 1, 1, mark, level=1)
+    reject(window, image, 0, 0, 1, 1, mark, level=2147483648)
+    reject(window, image, 1, 0, 2, 1, row)
+    reject(window, image, 0, 1, 1, 1, mark)
+    reject(window, image, 2147483647, 0, 1, 1, mark)
+    reject(window, image, 0, 2147483648, 1, 1, mark)
+    reject(window, image, -1, 0, 1, 1, mark)
+    reject(window, image, 0, 0, 0, 1, mark)
+    reject(window, 0, 0, 0, 1, 1, mark)
+    reject(window, image, 0, 0, 2, 1, row, 7)
+    reject(window, image, 0, 0, 2, 1, mark)
+    reject(window, image, 0, 0, 1, 1, row)
+    gl.glPixelStorei(glad.GL_UNPACK_ALIGNMENT, 3)
+    bool blocked = false
+    try
+        window.updateRgba8(image, 0, 0, 1, 1, mark)
+    catch RuntimeError
+        blocked = true
+    end
+    assert blocked and gl.glGetError() == glad.GL_NO_ERROR
+    gl.glGetIntegerv(glad.GL_TEXTURE_BINDING_2D, state.pointer())
+    assert state.readUInt() == other.readUInt()
+    auto w, h, initial = window.readTextureRgba8(image, 8)
+    assert initial == row
+    window.updateRgba8(image, 1, 0, 1, 1, mark)
+    auto a, b, changed = window.readTextureRgba8(image, 8)
+    assert changed == b"abcd1234"
+    gl.glDeleteTextures(1, name.pointer())
+    reject(window, image, 0, 0, 1, 1, mark)
+    gl.glDeleteTextures(1, other.pointer())
+    assert gl.glGetError() == glad.GL_NO_ERROR
+    window.close()
+    bool closed = false
+    try
+        window.updateRgba8(image, 0, 0, 1, 1, mark)
+    catch RuntimeError
+        closed = true
+    end
+    assert closed
+    println("GLAD invalid texture patches leave pixels intact")
+end

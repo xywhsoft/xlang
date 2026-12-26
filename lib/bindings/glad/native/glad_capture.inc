@@ -90,6 +90,23 @@ XL_EXPORT int xl_gl_back_rgba(void *handle, int x, int y, int width, int height,
     return read_rgba_pixels(gl, -1, x, y, width, height, top_down, pixels);
 }
 
+/* The caller restores the old binding even if the level query fails. */
+static int bind_rgba_level(GladGLContext *gl, GLuint texture, int level, GLint *width, GLint *height)
+{
+    GLboolean valid = gl->IsTexture(texture);
+    if (gl->GetError() != GL_NO_ERROR) return -3;
+    if (!valid) return -1;
+    /* Avoid creating a name, or looking up the previous level on a target mismatch. */
+    gl->BindTexture(GL_TEXTURE_2D, texture);
+    if (gl->GetError() != GL_NO_ERROR) return -3;
+    GLint format = 0;
+    gl->GetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_WIDTH, width);
+    gl->GetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_HEIGHT, height);
+    gl->GetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_INTERNAL_FORMAT, &format);
+    if (gl->GetError() != GL_NO_ERROR) return -3;
+    return *width > 0 && *height > 0 && format == GL_RGBA8 ? 1 : -1;
+}
+
 XL_EXPORT int xl_gl_read_texture_rgba(void *handle, unsigned int texture, int level, int budget, int top_down,
                                        int *width, int *height, void **pixels)
 {
@@ -101,22 +118,14 @@ XL_EXPORT int xl_gl_read_texture_rgba(void *handle, unsigned int texture, int le
     if (!gl) return -3;
     if (gl->GetError() != GL_NO_ERROR) return -2;
 
-    GLint bound = 0, w = 0, h = 0, format = 0;
+    GLint bound = 0, w = 0, h = 0;
     gl->GetIntegerv(GL_TEXTURE_BINDING_2D, &bound);
-    GLboolean valid = gl->IsTexture(texture);
     if (gl->GetError() != GL_NO_ERROR) return -3;
-    if (!valid) return -1;
-    /* Checking the name before binding prevents creating a new texture.
-     * A name of the wrong target fails to bind and leaves the old binding. */
-    gl->BindTexture(GL_TEXTURE_2D, texture);
-    if (gl->GetError() != GL_NO_ERROR) return -3;
-    gl->GetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_WIDTH, &w);
-    gl->GetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_HEIGHT, &h);
-    gl->GetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_INTERNAL_FORMAT, &format);
-    int status;
-    if (gl->GetError() != GL_NO_ERROR) status = -3;
-    else if (w < 1 || h < 1 || w > budget / 4 / h || format != GL_RGBA8) status = -1;
-    else status = read_rgba_pixels(gl, level, 0, 0, w, h, top_down, pixels);
+    int status = bind_rgba_level(gl, texture, level, &w, &h);
+    if (status == 1) {
+        if (w > budget / 4 / h) status = -1;
+        else status = read_rgba_pixels(gl, level, 0, 0, w, h, top_down, pixels);
+    }
     gl->BindTexture(GL_TEXTURE_2D, (GLuint)bound);
     if (gl->GetError() != GL_NO_ERROR) {
         free(*pixels);
@@ -132,11 +141,10 @@ XL_EXPORT int xl_gl_read_texture_rgba(void *handle, unsigned int texture, int le
 
 /* Source memory belongs to xlang. Force client-memory unpacking even when
  * the application has a pixel buffer bound. Never change the active unit. */
-XL_EXPORT int xl_gl_texture_rgba(void *handle, int width, int height, int stride, int top_down,
-                                 const uint8_t *data, size_t length, unsigned int *texture)
+static int write_rgba_pixels(void *handle, GLuint name, int level, int x, int y,
+                             int width, int height, int stride, int top_down,
+                             const uint8_t *data, size_t length, unsigned int *created)
 {
-    if (!texture) return -1;
-    *texture = 0;
     if (!handle || !data || width < 1 || height < 1 || width > INT_MAX / 4 / height || stride < 0)
         return -1;
     int row = width * 4;
@@ -170,19 +178,32 @@ XL_EXPORT int xl_gl_texture_rgba(void *handle, int width, int height, int stride
         data = staging;
     }
 
-    GLuint name = 0;
-    gl->GenTextures(1, &name);
-    if (gl->GetError() != GL_NO_ERROR || !name) {
-        free(staging);
-        if (name) gl->DeleteTextures(1, &name);
-        return -3;
+    if (created) {
+        gl->GenTextures(1, &name);
+        if (gl->GetError() != GL_NO_ERROR || !name) {
+            free(staging);
+            if (name) gl->DeleteTextures(1, &name);
+            return -3;
+        }
+        gl->BindTexture(GL_TEXTURE_2D, name);
+    } else {
+        GLint w = 0, h = 0;
+        int status = bind_rgba_level(gl, name, level, &w, &h);
+        if (status == 1 && (x > w - width || y > h - height)) status = -1;
+        if (status != 1) {
+            free(staging);
+            gl->BindTexture(GL_TEXTURE_2D, (GLuint)bound);
+            return gl->GetError() == GL_NO_ERROR ? status : -3;
+        }
     }
-    gl->BindTexture(GL_TEXTURE_2D, name);
     if (buffer) gl->BindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
     for (int i = 0; i < 4; ++i)
         if (saved[i] != tight[i]) gl->PixelStorei(keys[i], tight[i]);
     GLenum error = gl->GetError();
-    if (error == GL_NO_ERROR) {
+    if (error == GL_NO_ERROR && !created) {
+        gl->TexSubImage2D(GL_TEXTURE_2D, level, x, y, width, height, GL_RGBA, GL_UNSIGNED_BYTE, data);
+        error = gl->GetError();
+    } else if (error == GL_NO_ERROR) {
         gl->TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
         gl->TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
         gl->TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
@@ -196,9 +217,25 @@ XL_EXPORT int xl_gl_texture_rgba(void *handle, int width, int height, int stride
     if (buffer) gl->BindBuffer(GL_PIXEL_UNPACK_BUFFER, (GLuint)buffer);
     gl->BindTexture(GL_TEXTURE_2D, (GLuint)bound);
     if (gl->GetError() != GL_NO_ERROR || error != GL_NO_ERROR) {
-        gl->DeleteTextures(1, &name);
+        if (created) gl->DeleteTextures(1, &name);
         return -3;
     }
-    *texture = name;
+    if (created) *created = name;
     return 1;
+}
+
+XL_EXPORT int xl_gl_texture_rgba(void *handle, int width, int height, int stride, int top_down,
+                                 const uint8_t *data, size_t length, unsigned int *texture)
+{
+    if (!texture) return -1;
+    *texture = 0;
+    return write_rgba_pixels(handle, 0, 0, 0, 0, width, height, stride, top_down, data, length, texture);
+}
+
+XL_EXPORT int xl_gl_update_texture_rgba(void *handle, unsigned int texture, int level, int x, int y,
+                                        int width, int height, int stride, int top_down,
+                                        const uint8_t *data, size_t length)
+{
+    if (!texture || level < 0 || level > 30 || x < 0 || y < 0) return -1;
+    return write_rgba_pixels(handle, texture, level, x, y, width, height, stride, top_down, data, length, NULL);
 }
