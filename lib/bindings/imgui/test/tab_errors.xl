@@ -1,0 +1,112 @@
+import imgui
+
+func blocked(imgui.TabAction submit)
+    try
+        submit()
+    catch RuntimeError
+        return
+    end
+    throw ValueError "Expected an ImGui scope error"
+end
+
+func invalid(imgui.TabAction submit)
+    try
+        submit()
+    catch ValueError
+        return
+    end
+    throw RuntimeError "Expected invalid tab arguments"
+end
+
+func main(...)
+    auto ui = imgui.Context()
+    auto other = imgui.Context()
+    imgui.TabAction idle = func()
+        ui.text("ready")
+    end
+    blocked(func()
+        ui.tabBar("No frame", idle)
+    end)
+    int caught = 0
+    for frame in range(3)
+        ui.newFrame(640, 400)
+        assert ui.beginWindow("Tab recovery", 380, 300)
+        c_uint initial = imgui.ImGui_GetID("check")
+        invalid(func()
+            ui.tabBar("", idle)
+        end)
+        invalid(func()
+            ui.tabBar("Multiple", idle, imgui.ImGuiTabBarFlags_FittingPolicyShrink | imgui.ImGuiTabBarFlags_FittingPolicyScroll)
+        end)
+        invalid(func()
+            ui.tabBar("Hidden", idle, c_int(65536))
+        end)
+        blocked(func()
+            ui.tabItem("Outside", idle)
+        end)
+        blocked(func()
+            ui.tabItemButton("Outside")
+        end)
+        blocked(func()
+            ui.setTabItemClosed("Outside")
+        end)
+        try
+            ui.tabBar("A", func()
+                blocked(func()
+                    ui.close()
+                end)
+                blocked(func()
+                    ui.cancelFrame()
+                end)
+                blocked(func()
+                    ui.tabBar("No page", idle)
+                end)
+                invalid(func()
+                    ui.tabItem("", idle)
+                end)
+                invalid(func()
+                    ui.tabItem("A\0B", idle)
+                end)
+                invalid(func()
+                    ui.tabItem("Both", idle, imgui.ImGuiTabItemFlags_Leading | imgui.ImGuiTabItemFlags_Trailing)
+                end)
+                invalid(func()
+                    ui.tabItemButton("No", imgui.ImGuiTabItemFlags_SetSelected)
+                end)
+                invalid(func()
+                    ui.tabItemButton("Hidden", c_int(65536))
+                end)
+                ui.setTabItemClosed("Removed")
+                ui.tabItem("Valid", func()
+                    blocked(func()
+                        ui.endWindow()
+                    end)
+                    blocked(func()
+                        ui.tabItem("No bar", idle)
+                    end)
+                    ui.tabBar("Nested", func()
+                        other.makeCurrent()
+                        throw ValueError "Abort nested tabs"
+                    end)
+                end, closable=true)
+            end)
+        catch ValueError
+            caught += 1
+        end
+        assert imgui.ImGui_GetID("check") == initial
+        ui.tabBar("B", func()
+            ui.tabItemButton("Button")
+            blocked(func()
+                ui.setTabItemClosed("Too late")
+            end)
+            ui.tabItem("Recovery", idle)
+        end)
+        ui.endWindow()
+        auto stats = ui.render()
+        assert stats.vertices > 0
+    end
+    assert caught >= 2
+    ui.close()
+    other.close()
+    println("ImGui tab flags and exception unwinding ok")
+end

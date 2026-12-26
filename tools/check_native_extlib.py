@@ -500,6 +500,11 @@ def main():
                           'examples/confirm_dispatch.xl': 'Shipped 2048 once, A17 remaining 18'})
         if 'test/desktop_popup.xl' in metadata['coverage']['tests']:
             cases['test/desktop_popup.xl'] = 'ImGui desktop modal pixels and dismissal ok'
+        if 'test/tab_state.xl' in metadata['coverage']['tests']:
+            cases.update({'test/tab_state.xl': 'ImGui tab selection, nesting and external close ok',
+                          'test/tab_input.xl': 'ImGui tab button and middle click close ok',
+                          'test/tab_errors.xl': 'ImGui tab flags and exception unwinding ok',
+                          'examples/load_pages.xl': 'N12 ready 3 crates 17 kg'})
         if 'test/tree_state.xl' in metadata['coverage']['tests']:
             cases.update({'test/tree_state.xl': 'ImGui tree state, IDs and scoped headers ok',
                           'test/tree_input.xl': 'ImGui native tree arrow toggles ok',

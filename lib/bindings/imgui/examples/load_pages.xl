@@ -1,0 +1,33 @@
+import imgui
+
+// Switch from the inbound manifest to the truck due to leave next.
+func main(...)
+    auto ui = imgui.Context()
+    int pieces = 0
+    int mass = 0
+    for frame in range(5)
+        ui.newFrame(640, 360)
+        ui.beginWindow("Loading desk", 380, 200)
+        ui.tabBar("Routes", func()
+            ui.tabItem("Inbound", func()
+                ui.text("6 deliveries waiting")
+            end)
+            c_int action = 0
+            if frame == 2 then action = imgui.ImGuiTabItemFlags_SetSelected end
+            ui.tabItem("Truck N12", func()
+                pieces = 0
+                mass = 0
+                for kg in [4, 7, 6]
+                    pieces += 1
+                    mass += kg
+                end
+                ui.text(string(pieces) + " crates, " + string(mass) + " kg at gate 6")
+            end, action)
+        end)
+        ui.endWindow()
+        ui.render()
+    end
+    ui.close()
+    assert pieces == 3 and mass == 17
+    println("N12 ready", pieces, "crates", mass, "kg")
+end

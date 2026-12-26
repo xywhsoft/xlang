@@ -1,0 +1,51 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    ui.focus(true)
+    c_float x = 0
+    c_float y = 0
+    int buttons = 0
+    int closes = 0
+    for frame in range(13)
+        if frame == 3 or frame == 7 or frame == 10 then ui.mousePosition(x, y) end
+        if frame == 4 then ui.mouseButton(0, true) end
+        if frame == 5 then ui.mouseButton(0, false) end
+        if frame == 8 or frame == 11 then ui.mouseButton(2, true) end
+        if frame == 9 or frame == 12 then ui.mouseButton(2, false) end
+        ui.newFrame(640, 400)
+        assert ui.beginWindow("Tab input", 360, 260)
+        ui.tabBar("Loads", func()
+            ui.tabItem("Outbound", func()
+                ui.text("Keep open")
+            end)
+            if closes == 0 then
+                c_int flags = imgui.ImGuiTabItemFlags_UnsavedDocument
+                if frame < 10 then flags = flags | imgui.ImGuiTabItemFlags_NoCloseWithMiddleMouseButton end
+                auto shown, requested = ui.tabItem("Draft", func()
+                    ui.text("Save before closing")
+                end, flags, true)
+                if frame == 6 or frame == 9 then
+                    auto pos = imgui.ImGui_GetItemRectMin()
+                    x = pos.x + 7
+                    y = pos.y + 7
+                end
+                if requested then
+                    assert frame >= 11
+                    closes += 1
+                end
+            end
+            if ui.tabItemButton("Add", imgui.ImGuiTabItemFlags_Trailing) then buttons += 1 end
+            if frame == 2 then
+                auto pos = imgui.ImGui_GetItemRectMin()
+                x = pos.x + 7
+                y = pos.y + 7
+            end
+        end)
+        ui.endWindow()
+        ui.render()
+    end
+    ui.close()
+    assert buttons == 1 and closes == 1
+    println("ImGui tab button and middle click close ok")
+end

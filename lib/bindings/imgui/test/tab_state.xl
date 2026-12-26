@@ -1,0 +1,53 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    auto other = imgui.Context()
+    int visible = 0
+    for frame in range(7)
+        ui.newFrame(640, 400)
+        assert ui.beginWindow("Shipment", 360, 260)
+        c_uint original = imgui.ImGui_GetID("row")
+        assert ui.tabBar("Bays", func()
+            c_uint bar = imgui.ImGui_GetID("row")
+            if frame == 5 then ui.setTabItemClosed("B") end
+            int active = 0
+            auto a, closing = ui.tabItem("A", func()
+                active += 1
+                assert imgui.ImGui_GetID("row") != bar
+                ui.text("A")
+            end)
+            assert not closing
+            if frame < 5 then
+                c_int select = 0
+                if frame == 2 then select = imgui.ImGuiTabItemFlags_SetSelected end
+                auto b, request = ui.tabItem("B", func()
+                    active += 1
+                    assert imgui.ImGui_GetID("row") == bar
+                    ui.tabBar("Routes", func()
+                        ui.tabItem("Gate 6", func()
+                            visible += 1
+                            ui.text("Ready")
+                            other.makeCurrent()
+                        end)
+                    end, imgui.ImGuiTabBarFlags_FittingPolicyScroll)
+                    assert imgui.ImGui_GetID("row") == bar
+                end, select | imgui.ImGuiTabItemFlags_NoPushId, true)
+                assert not request
+                if frame == 1 then assert a and not b end
+                if frame == 4 then assert b and not a end
+            end
+            if frame == 6 then assert a end
+            if frame > 0 then assert active == 1 end
+            assert imgui.ImGui_GetID("row") == bar
+            other.makeCurrent()
+        end, imgui.ImGuiTabBarFlags_Reorderable | imgui.ImGuiTabBarFlags_DrawSelectedOverline)
+        assert imgui.ImGui_GetID("row") == original
+        ui.endWindow()
+        ui.render()
+    end
+    assert visible > 0
+    other.close()
+    ui.close()
+    println("ImGui tab selection, nesting and external close ok")
+end

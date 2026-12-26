@@ -15,6 +15,7 @@ extern "xl_imgui_indices" @no_raise func _indices(point draw) as c_int
 extern "xl_imgui_navigation" @header("imgui_widgets.h") @no_raise func _navigation(bool keyboard, bool gamepad, bool swap)
 extern "xl_imgui_gamepad_connection" @header("imgui_widgets.h") @no_raise func _connectGamepad(bool connected) as bool
 extern "xl_imgui_gamepad_value" @header("imgui_widgets.h") @no_raise func _gamepadValue(c_int key) as c_float
+extern "xl_imgui_tab_open" @header("imgui_widgets.h") @no_raise @c_outputs(-1,2) func _tabOpen(string label, c_int flags) as (c_int,c_int)
 extern "xl_imgui_checkbox" @header("imgui_widgets.h") @no_raise func _checkbox(string label, bool value) as bool
 extern "xl_imgui_input_S8" @header("imgui_widgets.h") @no_raise func _inputInt8(string label, ImS8 value, ImS8 step, ImS8 fastStep, c_int flags) as ImS8
 extern "xl_imgui_input_U8" @header("imgui_widgets.h") @no_raise func _inputUInt8(string label, ImU8 value, ImU8 step, ImU8 fastStep, c_int flags) as ImU8
@@ -64,6 +65,7 @@ extern "xl_imgui_pick_color" @header("imgui_widgets.h") @no_raise func _pickColo
 export typedef PopupAction = func()
 extern "xl_imgui_popup_level" @no_raise func _popupLevel() as c_int
 extern "xl_imgui_window_available" @no_raise func _windowAvailable(string title, c_int modal) as c_int
+export typedef TabAction = func()
 export typedef TreeAction = func()
 export typedef MenuAction = func()
 export typedef FontAction = func()
@@ -368,6 +370,22 @@ end
 
 func finite(c_float value)
     if not math.isFinite(float(value)) then throw ValueError "Expected a finite ImGui coordinate or value" end
+end
+
+func checkTabBarFlags(c_int flags)
+    c_int controls = ImGuiTabBarFlags_Reorderable | ImGuiTabBarFlags_AutoSelectNewTabs | ImGuiTabBarFlags_TabListPopupButton
+    c_int style = ImGuiTabBarFlags_NoCloseWithMiddleMouseButton | ImGuiTabBarFlags_NoTabListScrollingButtons | ImGuiTabBarFlags_NoTooltip | ImGuiTabBarFlags_DrawSelectedOverline
+    c_int fit = flags & ImGuiTabBarFlags_FittingPolicyMask_
+    if (flags & (controls | style | fit)) != flags then throw ValueError "Unsupported ImGui tab bar flags" end
+    if (fit & (fit - 1)) != 0 then throw ValueError "Choose a single ImGui tab fitting policy" end
+end
+
+func checkTabFlags(c_int flags)
+    c_int state = ImGuiTabItemFlags_UnsavedDocument | ImGuiTabItemFlags_SetSelected | ImGuiTabItemFlags_NoAssumedClosure
+    c_int behavior = ImGuiTabItemFlags_NoCloseWithMiddleMouseButton | ImGuiTabItemFlags_NoPushId | ImGuiTabItemFlags_NoTooltip | ImGuiTabItemFlags_NoReorder
+    c_int edges = ImGuiTabItemFlags_Leading | ImGuiTabItemFlags_Trailing
+    if (flags & (state | behavior | edges)) != flags then throw ValueError "Unsupported ImGui tab flags" end
+    if (flags & edges) == edges then throw ValueError "Choose one edge for an ImGui tab" end
 end
 
 func checkTreeOptions(c_int flags, c_int condition)
@@ -725,6 +743,9 @@ export class Context
     private int windows
     private int clipboardDepth
     private int popupDepth
+    private int tabDepth
+    // 0 outside a bar or in page contents, 1 before layout, 2 submitting headers.
+    private int tabStage
     private int treeDepth
     private int treeCallbacks
     private int menuDepth
@@ -749,6 +770,7 @@ export class Context
 
     private func checkScope()
         if self.popupDepth != 0 then throw RuntimeError "Cannot change ImGui windows during a popup callback" end
+        if self.tabDepth != 0 then throw RuntimeError "Cannot change ImGui windows during a tab callback" end
         if self.treeCallbacks != 0 then throw RuntimeError "Cannot change ImGui windows during a tree callback" end
         if self.menuDepth != 0 then throw RuntimeError "Cannot change ImGui windows during a menu callback" end
         if self.fontDepth != 0 then throw RuntimeError "Cannot change ImGui scopes during a font callback" end
@@ -1331,6 +1353,72 @@ export class Context
             self.menuDepth -= 1
         end
         return true
+    end
+
+    func tabBar(string id, TabAction body, c_int flags=0) as bool
+        self.selectWindow()
+        if self.tabStage != 0 then throw RuntimeError "Nest a tab bar inside a tab page" end
+        if cstring(id) == "" then throw ValueError "ImGui tab bar ID is empty" end
+        checkTabBarFlags(flags)
+        if not ImGui_BeginTabBar(id, flags) then return false end
+        self.tabDepth += 1
+        self.tabStage = 1
+        try
+            body()
+        finally
+            ImGui_SetCurrentContext(ImGuiContext(self.handle))
+            ImGui_EndTabBar()
+            self.tabStage = 0
+            self.tabDepth -= 1
+        end
+        return true
+    end
+
+    private func tabLabel(string label)
+        self.selectWindow()
+        if self.tabStage == 0 then throw RuntimeError "Submit tab headers inside a tab bar" end
+        if cstring(label) == "" then throw ValueError "ImGui tab label is empty" end
+    end
+
+    func setTabItemClosed(string label)
+        self.tabLabel(label)
+        if self.tabStage != 1 then throw RuntimeError "Notify closed tabs before the first header" end
+        ImGui_SetTabItemClosed(label)
+    end
+
+    func tabItemButton(string label, c_int flags=0) as bool
+        self.tabLabel(label)
+        checkTabFlags(flags)
+        if (flags & ImGuiTabItemFlags_SetSelected) != 0 then throw ValueError "An ImGui tab button cannot be selected" end
+        self.tabStage = 2
+        return ImGui_TabItemButton(label, flags)
+    end
+
+    // Visible and close requested are independent. The application owns the page.
+    func tabItem(string label, TabAction body, c_int flags=0, bool closable=false) as (bool,bool)
+        self.tabLabel(label)
+        checkTabFlags(flags)
+        self.tabStage = 2
+        bool visible = false
+        bool requested = false
+        if closable then
+            auto shown, closed = _tabOpen(label, flags)
+            visible = shown != 0
+            requested = closed != 0
+        else
+            visible = ImGui_BeginTabItem(label, null, flags)
+        end
+        if visible then
+            self.tabStage = 0
+            try
+                body()
+            finally
+                ImGui_SetCurrentContext(ImGuiContext(self.handle))
+                ImGui_EndTabItem()
+                self.tabStage = 2
+            end
+        end
+        return visible, requested
     end
 
     private func branch(string label, TreeAction body, c_int flags, c_int condition, bool expanded, bool header) as (bool,bool)

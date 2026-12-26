@@ -232,6 +232,13 @@ static inline int xl_imgui_sort_key(const ImGuiTableSortSpecs *specs, int i,
 }
 
 /* Keep scalar widget storage on the stack for the duration of the call. */
+static inline int xl_imgui_tab_open(const char *label, int flags, int *requested) {
+    bool open = true;
+    bool visible = ImGui_BeginTabItem(label, &open, flags);
+    *requested = !open;
+    return visible;
+}
+
 static inline bool xl_imgui_checkbox(const char *label, bool value) {
     ImGui_Checkbox(label, &value);
     return value;

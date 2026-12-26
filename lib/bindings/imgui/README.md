@@ -211,6 +211,28 @@ the active context from a callback. Exceptions propagate to the caller.
 - 绑定在回调抛错或切换上下文后恢复原上下文并配对结束弹窗。回调内不能切换本上下文的
   普通窗口、取消帧或销毁上下文。不要在回调中直接调用底层 `EndPopup`。
 
+## 标签页与关闭请求
+
+[装车工作台](examples/load_pages.xl)先显示到货清单，随后选中 N12 车辆页，
+汇总需送至 6 号门的三箱货物，合计 17 kg。CPU 包和桌面包都可以离线运行。
+
+- 在窗口中使用 `ui.tabBar(id, body, flags=0)`。返回值表示是否进入标签栏。
+  在 `body` 里逐项调用 `ui.tabItem(label, body, flags=0, closable=false)`。
+  只有可见页会执行内容回调。可在页内嵌套另一组标签。两个回调都是同步的，
+  抛出异常也会恢复当前上下文，并为每个成功的 Begin 调用对应的 End。
+- `tabItem` 返回两个布尔值，分别表示内容可见和用户请求关闭。第二个值为真时
+  由应用决定是否移除该页。传入 `closable=true` 显示关闭按钮。未保存的页可用
+  `ImGuiTabItemFlags_UnsavedDocument` 在移除前确认。程序从外部移除标签时，
+  可在标签栏内、提交任何标签或按钮前调用 `ui.setTabItemClosed(label)`。
+- 同一组内请使用唯一 ID，例如 `清单##A` 与 `清单##B`。选中某页时只在触发帧
+  传 `ImGuiTabItemFlags_SetSelected`，选择通常在下一帧布局时生效。
+  `ui.tabItemButton(label, flags=0)` 返回是否点击，可用于新增页或打开菜单。
+  按钮不能成为选中页。左右固定位置互斥，标签宽度策略也只能选一种。
+- `test/tab_input.xl` 用鼠标事件验证按钮、禁止中键关闭和关闭请求。
+  `test/tab_state.xl` 验证跨帧选择、嵌套、ID 作用域和外部关闭通知。
+  `test/tab_errors.xl` 验证非法参数和异常恢复。回调中请勿手动调用底层 End、
+  结束窗口或销毁上下文。
+
 ## 树形列表和折叠标题
 
 [分车装箱清单](examples/shipment_tree.xl)在两辆车下使用相同的箱组名称。首帧只展开 N12 的箱组，统计可见的两箱货物，共 12 kg。CPU 和桌面包都可以离线运行。
