@@ -7,13 +7,13 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win127a/extlibs').Path
+$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win128b/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
 ```
 
-程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 15 个库的 264 个离线范例。
+程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 15 个库的 266 个离线范例。
 
 ```powershell
 python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-offline --jobs 2 --timeout 1200
@@ -45,7 +45,8 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | RocksDB 2.39.0 | [刷新闸口屏](../lib/bindings/kv_native/examples/gate_refresh.xl) | 将 `XLANG_KV_PATH` 设为全新目录。保留调度记录的冲突检查，允许显示缓存被并发刷新，提交后核对 N12 和 06 号闸口。 |
 | RocksDB 2.39.0 | [封签装车](../lib/bindings/kv_native/examples/dispatch_seal.xl) | 将 `XLANG_KV_PATH` 设为全新的数据库目录。20 kg 限载下，保留 8 kg 和 4 kg 两箱，撤回 15 kg，输出 `Seal N12, 12 kg loaded`。 |
 | YAML 2.61.0 | [按区域选择服务](../lib/bindings/yaml/examples/region.xl) | 内置三地配置，只构造 west 的文档。 |
-| LevelDB 2.24.0 | [客户备注](../lib/bindings/kv_native/examples/optional_note.xl) | 将 `XLANG_KV_PATH` 指向未使用的路径。依次验证继承、隐藏、自定义、重置。 |
+| LevelDB 2.25.0 | [合并库位标签](../lib/bindings/kv_native/examples/join_labels.xl) | 将库位和箱数读入同一缓冲区，生成两张标签。默认使用内存，指定全新的 `XLANG_KV_PATH` 可将结果写入磁盘。 |
+| LevelDB 2.25.0 | [客户备注](../lib/bindings/kv_native/examples/optional_note.xl) | 将 `XLANG_KV_PATH` 指向未使用的路径。依次验证继承、隐藏、自定义、重置。 |
 | RocksDB 2.39.0 | [读取成本](../lib/bindings/kv_native/examples/read_cost.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中分别读取十次，返回值合计为 330 和 80 字节。该指标不计磁盘实际读取量。 |
 | RocksDB 2.39.0 | [释放备选月台](../lib/bindings/kv_native/examples/choose_dock.xl) | 另设全新的 `XLANG_KV_PATH`。第一辆车占用 A17 后撤销对 B03 的读锁，第二辆车可在首笔事务提交前占用 B03。 |
 | ImGui 2.32.0 | [到货复核](../lib/bindings/imgui/examples/locate_carton.xl) | 在有 60 箱货物的滚动区域定位第 37 箱，确认该行可见。无需显示器或输入设备。 |
@@ -95,17 +96,17 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | FreeType 2.27.0 | [字体菜单](../lib/bindings/freetype/examples/font_menu.xl) | 用同一个字体比较排印名称和传统菜单名称。开启 XLANG_FONT_REPORT=1 显示两组标签。 |
 | FreeType 2.27.0 | [字形来源](../lib/bindings/freetype/examples/glyph_source.xl) | 用 `XLANG_FONT_FIXTURE` 指定随包字体。优先尝试匹配 16 像素的内嵌位图，没有合适位图时渲染轮廓，输出 `A outline at 16 px`。 |
 | YAML 2.61.0 | [分配任务](../lib/bindings/yaml/examples/workers.xl) | 使用内置配置，预读并统计 6 项任务，得到 3 个工作线程。 |
-| LevelDB 2.24.0 | [初始化目录](../lib/bindings/kv_native/examples/start_catalog.xl) | 使用全新的 `XLANG_KV_PATH`。第一次建库写入版本 1，第二次尝试会保留原有数据。 |
-| LevelDB 2.24.0 | [商品价目表](../lib/bindings/kv_native/examples/price_table.xl) | 使用全新的 `XLANG_KV_PATH`，让两个读者共用缓存，查得牛奶 190 美分、茶叶 240 美分。 |
-| LevelDB 2.24.0 | [补货清单](../lib/bindings/kv_native/examples/restock_table.xl) | 使用全新的 XLANG_KV_PATH。最新库存表已截断，回退后输出 `Previous catalog has 18 tea packs`。 |
-| LevelDB 2.24.0 | [库存交接](../lib/bindings/kv_native/examples/stock_handoff.xl) | 将 `XLANG_KV_PATH` 指向新目录，检查两次开库的锁交接。设置 `XLANG_LEVELDB_REPORT=1` 可查看锁计数和文件操作。 |
-| LevelDB 2.24.0 | [货架索引分界](../lib/bindings/kv_native/examples/index_route.xl) | 将 `XLANG_KV_PATH` 指向新目录，按比较器计算分界键，检查输出 Separator aisle/B left 2 right 3。 |
-| LevelDB 2.24.0 | [库存复核](../lib/bindings/kv_native/examples/inventory_audit.xl) | 将 `XLANG_KV_PATH` 指向新目录。只读视图拒绝写入后，复核货位 A7 的原始数量 48。 |
-| LevelDB 2.24.0 | [收货备注](../lib/bindings/kv_native/examples/inventory_note.xl) | 根据文件打开状态决定是否记录本次收货。重复处理后只保存一次，输出 B17 24 units saved once。 |
-| LevelDB 2.24.0 | [货架查询](../lib/bindings/kv_native/examples/warehouse_cache.xl) | 将 XLANG_KV_PATH 指向新目录。两次查询同一货架的库存，验证块缓存未命中后再次读取成功命中。 |
-| LevelDB 2.24.0 | [等待后台写入](../lib/bindings/kv_native/examples/background.xl) | 将 XLANG_KV_PATH 指向新目录。等到回调返回并释放资源，读取生成的文件，检查内容为 generated。 |
-| LevelDB 2.24.0 | [只允许盘点读取](../lib/bindings/kv_native/examples/stock_review.xl) | 设置 XLANG_KV_PATH 为全新目录，写入 24 后以受限句柄重新打开，确认尝试清零时仍能读到 24。 |
-| LevelDB 2.24.0 | [收货记录](../lib/bindings/kv_native/examples/receiving_log.xl) | 设置 XLANG_KV_PATH 为全新目录，让应用和数据库共用一个日志，回读 B17 的 24 件收货记录。 |
+| LevelDB 2.25.0 | [初始化目录](../lib/bindings/kv_native/examples/start_catalog.xl) | 使用全新的 `XLANG_KV_PATH`。第一次建库写入版本 1，第二次尝试会保留原有数据。 |
+| LevelDB 2.25.0 | [商品价目表](../lib/bindings/kv_native/examples/price_table.xl) | 使用全新的 `XLANG_KV_PATH`，让两个读者共用缓存，查得牛奶 190 美分、茶叶 240 美分。 |
+| LevelDB 2.25.0 | [补货清单](../lib/bindings/kv_native/examples/restock_table.xl) | 使用全新的 XLANG_KV_PATH。最新库存表已截断，回退后输出 `Previous catalog has 18 tea packs`。 |
+| LevelDB 2.25.0 | [库存交接](../lib/bindings/kv_native/examples/stock_handoff.xl) | 将 `XLANG_KV_PATH` 指向新目录，检查两次开库的锁交接。设置 `XLANG_LEVELDB_REPORT=1` 可查看锁计数和文件操作。 |
+| LevelDB 2.25.0 | [货架索引分界](../lib/bindings/kv_native/examples/index_route.xl) | 将 `XLANG_KV_PATH` 指向新目录，按比较器计算分界键，检查输出 Separator aisle/B left 2 right 3。 |
+| LevelDB 2.25.0 | [库存复核](../lib/bindings/kv_native/examples/inventory_audit.xl) | 将 `XLANG_KV_PATH` 指向新目录。只读视图拒绝写入后，复核货位 A7 的原始数量 48。 |
+| LevelDB 2.25.0 | [收货备注](../lib/bindings/kv_native/examples/inventory_note.xl) | 根据文件打开状态决定是否记录本次收货。重复处理后只保存一次，输出 B17 24 units saved once。 |
+| LevelDB 2.25.0 | [货架查询](../lib/bindings/kv_native/examples/warehouse_cache.xl) | 将 XLANG_KV_PATH 指向新目录。两次查询同一货架的库存，验证块缓存未命中后再次读取成功命中。 |
+| LevelDB 2.25.0 | [等待后台写入](../lib/bindings/kv_native/examples/background.xl) | 将 XLANG_KV_PATH 指向新目录。等到回调返回并释放资源，读取生成的文件，检查内容为 generated。 |
+| LevelDB 2.25.0 | [只允许盘点读取](../lib/bindings/kv_native/examples/stock_review.xl) | 设置 XLANG_KV_PATH 为全新目录，写入 24 后以受限句柄重新打开，确认尝试清零时仍能读到 24。 |
+| LevelDB 2.25.0 | [收货记录](../lib/bindings/kv_native/examples/receiving_log.xl) | 设置 XLANG_KV_PATH 为全新目录，让应用和数据库共用一个日志，回读 B17 的 24 件收货记录。 |
 | RocksDB 2.39.0 | [复用读取缓冲区](../lib/bindings/kv_native/examples/label_buffer.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中重试过长的标签，区分空值和缺失。 |
 | RocksDB 2.39.0 | [查看后台任务](../lib/bindings/kv_native/examples/stock_events.xl) | 另设全新的 `XLANG_KV_PATH`。库存最后为 18，收到三次刷盘和至少一次压缩完成的通知。 |
 | RocksDB 2.39.0 | [整理商品目录](../lib/bindings/kv_native/examples/prune_catalog.xl) | 在新的 XLANG_KV_PATH 写入重叠记录，手动压缩时移除一条过期记录并更新一件商品的价格。过滤器会影响快照可见的数据。 |
@@ -240,8 +241,9 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | MongoDB 2.52.0 | [管道收货](../lib/bindings/mongodb/examples/receive_pipe.xl) | 从标准输入连续读取 JSON。离线验收命令自动提供四份记录，共接收两单 17 件，拒绝两单。 |
 | MongoDB 2.52.0 | [扫描批号](../lib/bindings/mongodb/examples/scan_lot.xl) | 离线读取固定宽度字段，保留批号前导零，避免将相邻字段当作价格的指数。输出 `Lot 0042 price 12.50`。 |
 | MongoDB 2.52.0 | [清点数据库](../lib/bindings/mongodb/examples/database_inventory.xl) | 使用 `XLANG_MONGODB_URI`，按名称清单和详情游标统计数据库，区分空结果和读取错误，只打印数量。 |
-| RabbitMQ 2.19.0 | [统计重试帧](../lib/bindings/rabbitmq/examples/header_batch.xl) | 逐帧解析本地输入，报告两个需要重试的路由及字节位置。 |
-| RabbitMQ 2.19.0 | [部署前检查](../lib/bindings/rabbitmq/examples/tls_preflight.xl) | 使用支持 TLS 的包，离线检查两个服务的虚拟主机和证书策略。 |
+| RabbitMQ 2.20.0 | [包裹路由](../lib/bindings/rabbitmq/examples/parcel_headers.xl) | 将两个包裹的消息头写入同一缓冲区，解码后区分冷链和普通线路。无需消息服务。 |
+| RabbitMQ 2.20.0 | [统计重试帧](../lib/bindings/rabbitmq/examples/header_batch.xl) | 逐帧解析本地输入，报告两个需要重试的路由及字节位置。 |
+| RabbitMQ 2.20.0 | [部署前检查](../lib/bindings/rabbitmq/examples/tls_preflight.xl) | 使用支持 TLS 的包，离线检查两个服务的虚拟主机和证书策略。 |
 | PostgreSQL 2.20.0 | [扫描标签](../lib/bindings/postgresql/examples/scanner_labels.xl) | 在本地检查三条扫描记录，分别统计可用条码、含零字节的待复核条码和缺失值。无需数据库服务。 |
 | PostgreSQL 2.20.0 | [构造查询结果](../lib/bindings/postgresql/examples/result_construction.xl) | 本地构造结果集并核对字段和行数据，无需连接服务器。 |
 | MySQL 2.29.0 | [开班检查](../lib/bindings/mysql/examples/dock_health.xl) | 将 `XLANG_MYSQL_TLS_CA` 指向受信任的 CA 文件，用 TCP 连接专用测试库，检查 TLS 密码套件和连接状态。 |
@@ -252,13 +254,13 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | 扩展库 | 离线范例数 | 批量运行覆盖 |
 | --- | ---: | --- |
 | FreeType | 29 | 字形来源、字体菜单、自动提示、字形、字体表、字距、轮廓、可变字体、SVG 和内存预算 |
-| LevelDB | 24 | 库存表回退、文件状态、批量写入、快照、迭代器、后台任务、独立表和缓存 |
+| LevelDB | 25 | 合并库位标签、库存表回退、文件状态、批量写入、快照、迭代器、后台任务、独立表和缓存 |
 | RocksDB | 39 | 释放备选月台、事务统计、批量建列族、事务、合并记录、日结检查点、备份恢复、日志、后台任务和压缩过滤 |
 | YAML | 62 | 配送路线、换班容量、分批打印、补印标签、解析进度、管道和终端展示、文件格式识别、对齐分区、流式选单、扫码去重、按路径读取标量、批量打包、片段输出、变长记录、定长缓冲区、生成、解析、合并、改名、比较、别名、标签指令、行号、标注和诊断 |
 | PDFio | 19 | 生成、座位预订变化、调色板与索引映射、图片与透明度、字体、合并、回调和审阅 |
 | Jieba | 17 | 扫描标签、模型权重回滚、分隔符切换、分词、词典审核、索引、检索跟踪和高亮 |
 | ImGui | 27 | 工位配色、月台历史、竖向滑块、标签裁剪、多选列表、手柄输入回放、纯 CPU 界面帧、控件、尺寸约束、数值和文本输入、本地剪贴板和商品目录 |
-| RabbitMQ | 4 | 离线发布记录、帧组装和部署前配置检查 |
+| RabbitMQ | 5 | 包裹路由、离线发布记录、帧组装和部署前配置检查 |
 | MongoDB | 30 | 发货报文、称重预警、回环收货、扫描批号、管道收货、错误标签、事务策略、BSON 编解码、报价更新、分块写入、嵌套读写、向量、分批读取、文件续读、分段读写和连续 JSON 对象 |
 | MySQL | 4 | 文本行解码、批次连接属性、客户端缓冲区和标签净载荷预算 |
 | PostgreSQL | 3 | 构造结果、复核扫描标签和验证线程锁 |
@@ -312,9 +314,9 @@ python "$packages/rabbitmq/test/update_peer.py" pressure $xl run "$packages/rabb
 | PostgreSQL 2.20.0 | [限时查询可售库存](../lib/bindings/postgresql/examples/stock_deadline.xl) | 用 `XLANG_PG_CONNINFO` 连接允许建临时表的数据库。等待上限 5 秒，正常输出 Available A-17 x 22。取消时保留服务端查询状态。 |
 | PostgreSQL 2.20.0 | [按范围读运单附件](../lib/bindings/postgresql/examples/label_attachment.xl) | 设置 XLANG_PG_CONNINFO 连接允许创建大对象的测试库。分块写入标签、跳过头部读回货号 A-17，退出时回滚。 |
 | PostgreSQL 2.20.0 | [库位盘点](../lib/bindings/postgresql/examples/bin_totals.xl) | 设置 XLANG_PG_CONNINFO 连接测试库。以 VALUES 提供样本，准备一次查询，逐行汇总两个库位，输出 A17 11 B21 4。 |
-| RabbitMQ 2.19.0 | [队列健康检查](../lib/bindings/rabbitmq/examples/queue_health.xl) | 连接回环地址，配置 `XLANG_RABBIT_PORT`、`XLANG_RABBIT_USER` 和 `XLANG_RABBIT_PASSWORD`。指定 `XLANG_RABBIT_HEALTH_QUEUE` 时只在单独通道被动查询。留空时创建并删除临时队列。 |
-| RabbitMQ 2.19.0 | [连接交接](../lib/bindings/rabbitmq/examples/check_broker.xl) | 设置 XLANG_RABBIT_PORT。将本机的 TCP 连接交给 AMQP 读取器，核对频道 0 收到 connection.start。 |
-| RabbitMQ 2.19.0 | [批量派单](../lib/bindings/rabbitmq/examples/dispatch_batch.xl) | 在测试服务上发送 3 条订单。查看每批的确认结果，单独核对其中 1 条无法路由的退回消息。 |
+| RabbitMQ 2.20.0 | [队列健康检查](../lib/bindings/rabbitmq/examples/queue_health.xl) | 连接回环地址，配置 `XLANG_RABBIT_PORT`、`XLANG_RABBIT_USER` 和 `XLANG_RABBIT_PASSWORD`。指定 `XLANG_RABBIT_HEALTH_QUEUE` 时只在单独通道被动查询。留空时创建并删除临时队列。 |
+| RabbitMQ 2.20.0 | [连接交接](../lib/bindings/rabbitmq/examples/check_broker.xl) | 设置 XLANG_RABBIT_PORT。将本机的 TCP 连接交给 AMQP 读取器，核对频道 0 收到 connection.start。 |
+| RabbitMQ 2.20.0 | [批量派单](../lib/bindings/rabbitmq/examples/dispatch_batch.xl) | 在测试服务上发送 3 条订单。查看每批的确认结果，单独核对其中 1 条无法路由的退回消息。 |
 | ImGui 2.32.0 | [调色板](../lib/bindings/imgui/examples/palette.xl) | 需要 GLFW 和 OpenGL 3.3。默认核对三种布局和背景像素，设置 `XLANG_IMGUI_DEMO=1` 后可拖动右下角改变列数，单击颜色切换背景。 |
 | ImGui 2.32.0 | [分区发货](../lib/bindings/imgui/examples/dispatch.xl) | 需要 GLFW 和 OpenGL 3.3。默认验证三个画面的数量限制和背景像素。设置 `XLANG_IMGUI_DEMO=1` 可手动选择分区。 |
 | ImGui 2.32.0 | [拣货班次](../lib/bindings/imgui/examples/dispatch_board.xl) | 需要 GLFW 和 OpenGL 3.3。设置 XLANG_IMGUI_DEMO=1 后将包裹拖至目标班次，悬停时预览，松开后确认分配。默认检查隐藏窗口的渲染。 |

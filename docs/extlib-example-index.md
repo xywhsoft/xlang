@@ -1,6 +1,6 @@
 # 十五个扩展库的范例索引
 
-[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261227-127.json)覆盖 441 个范例。其中 264 个在合并目录中离线运行，另有 169 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
+[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261227-128.json)覆盖 443 个范例。其中 266 个在合并目录中离线运行，另有 169 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
 
 按包名和范例名查找源码。[运行指南](extlib-examples.md)说明如何准备候选目录与测试环境。Linux 版本和验收范围见[双平台进度](extlib-api-parity.md)。
 
@@ -24,11 +24,11 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## LevelDB
 
-版本 2.24.0，共 24 个范例。
+版本 2.25.0，共 25 个范例。
 
-**合并目录离线运行（24）**
+**合并目录离线运行（25）**
 
-[background](../lib/bindings/kv_native/examples/background.xl)、[basic](../lib/bindings/kv_native/examples/basic.xl.in)、[batch_budget](../lib/bindings/kv_native/examples/batch_budget.xl)、[catalog_filter](../lib/bindings/kv_native/examples/catalog_filter.xl)、[dependencies](../lib/bindings/kv_native/examples/dependencies.xl)、[environment](../lib/bindings/kv_native/examples/environment.xl)、[index_route](../lib/bindings/kv_native/examples/index_route.xl)、[inventory_audit](../lib/bindings/kv_native/examples/inventory_audit.xl)、[inventory_note](../lib/bindings/kv_native/examples/inventory_note.xl)、[iterators](../lib/bindings/kv_native/examples/iterators.xl)、[maintenance](../lib/bindings/kv_native/examples/maintenance.xl)、[optional_note](../lib/bindings/kv_native/examples/optional_note.xl)、[preview](../lib/bindings/kv_native/examples/preview.xl)、[price_table](../lib/bindings/kv_native/examples/price_table.xl)、[receiving_log](../lib/bindings/kv_native/examples/receiving_log.xl)、[response_cache](../lib/bindings/kv_native/examples/response_cache.xl)、[restock_table](../lib/bindings/kv_native/examples/restock_table.xl)、[snapshot](../lib/bindings/kv_native/examples/snapshot.xl)、[start_catalog](../lib/bindings/kv_native/examples/start_catalog.xl)、[stock_handoff](../lib/bindings/kv_native/examples/stock_handoff.xl)、[stock_review](../lib/bindings/kv_native/examples/stock_review.xl)、[table](../lib/bindings/kv_native/examples/table.xl)、[tenant_keys](../lib/bindings/kv_native/examples/tenant_keys.xl)、[warehouse_cache](../lib/bindings/kv_native/examples/warehouse_cache.xl)
+[background](../lib/bindings/kv_native/examples/background.xl)、[basic](../lib/bindings/kv_native/examples/basic.xl.in)、[batch_budget](../lib/bindings/kv_native/examples/batch_budget.xl)、[catalog_filter](../lib/bindings/kv_native/examples/catalog_filter.xl)、[dependencies](../lib/bindings/kv_native/examples/dependencies.xl)、[environment](../lib/bindings/kv_native/examples/environment.xl)、[index_route](../lib/bindings/kv_native/examples/index_route.xl)、[inventory_audit](../lib/bindings/kv_native/examples/inventory_audit.xl)、[inventory_note](../lib/bindings/kv_native/examples/inventory_note.xl)、[iterators](../lib/bindings/kv_native/examples/iterators.xl)、[join_labels](../lib/bindings/kv_native/examples/join_labels.xl)、[maintenance](../lib/bindings/kv_native/examples/maintenance.xl)、[optional_note](../lib/bindings/kv_native/examples/optional_note.xl)、[preview](../lib/bindings/kv_native/examples/preview.xl)、[price_table](../lib/bindings/kv_native/examples/price_table.xl)、[receiving_log](../lib/bindings/kv_native/examples/receiving_log.xl)、[response_cache](../lib/bindings/kv_native/examples/response_cache.xl)、[restock_table](../lib/bindings/kv_native/examples/restock_table.xl)、[snapshot](../lib/bindings/kv_native/examples/snapshot.xl)、[start_catalog](../lib/bindings/kv_native/examples/start_catalog.xl)、[stock_handoff](../lib/bindings/kv_native/examples/stock_handoff.xl)、[stock_review](../lib/bindings/kv_native/examples/stock_review.xl)、[table](../lib/bindings/kv_native/examples/table.xl)、[tenant_keys](../lib/bindings/kv_native/examples/tenant_keys.xl)、[warehouse_cache](../lib/bindings/kv_native/examples/warehouse_cache.xl)
 
 ## MongoDB
 
@@ -68,11 +68,11 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## RabbitMQ
 
-版本 2.19.0，共 20 个范例。
+版本 2.20.0，共 21 个范例。
 
-**合并目录离线运行（4）**
+**合并目录离线运行（5）**
 
-[decode_publish](../lib/bindings/rabbitmq/examples/decode_publish.xl)、[header_batch](../lib/bindings/rabbitmq/examples/header_batch.xl)、[read_frames](../lib/bindings/rabbitmq/examples/read_frames.xl)、[tls_preflight](../lib/bindings/rabbitmq/examples/tls_preflight.xl)
+[decode_publish](../lib/bindings/rabbitmq/examples/decode_publish.xl)、[header_batch](../lib/bindings/rabbitmq/examples/header_batch.xl)、[parcel_headers](../lib/bindings/rabbitmq/examples/parcel_headers.xl)、[read_frames](../lib/bindings/rabbitmq/examples/read_frames.xl)、[tls_preflight](../lib/bindings/rabbitmq/examples/tls_preflight.xl)
 
 **逐包运行（16）**
 

@@ -10,6 +10,15 @@
 
 ## 2026-12-27 进度
 
+### Windows x64 仓库标签与包裹路由
+
+[两库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-bounded-buffers-20261227.json)覆盖 111 个主套件程序，含 46 个范例，均通过静态检查、JIT 和独立 AOT。
+
+- LevelDB 2.25.0 通过 56 个程序，含 25 个范例。[合并标签](../lib/bindings/kv_native/examples/join_labels.xl)在同一缓冲区内顺序读取库位、按偏移读取箱数，生成 `N12:18` 和 `B07:03`。另测自定义提供者、后台任务卸载和 7 组原生用例，包含重叠视图、读取失败和返回长度越界。
+- RabbitMQ 2.20.0 通过 55 个程序，含 21 个范例。[包裹路由](../lib/bindings/rabbitmq/examples/parcel_headers.xl)先测量两个消息头的长度，再一次分配、顺序编码和逐表解码。容量不足时，编码保留原有字节。原生测试还检查三处分配失败后的重试。Windows 使用隔离的 [RabbitMQ 3.10.8](https://github.com/rabbitmq/rabbitmq-server/releases/tag/v3.10.8) 和 [Erlang OTP 25.3.2.21](https://github.com/erlang/otp/releases/tag/OTP-25.3.2.21) 测试明文与 TLS 连接。未接入外部身份服务或硬件加密设备。
+
+[第 128 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261227-128.json)两轮静态检查覆盖 443 个范例，其中 266 个离线范例通过 JIT 和独立 AOT。逐包主套件合计 1,300 项，含 435 个范例。另 13 个包与第 127 轮逐文件一致，沿用其验收记录。工单查询和发货卡跨库复测单列。新版 Linux 验收另计。
+
 ### Windows x64 扫描标签和 PostgreSQL 文本长度
 
 [PostgreSQL 2.20.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-pg-text-20261227.json)覆盖 52 个程序，其中有 21 个范例，均通过静态检查、JIT 和独立 AOT。10 组原生测试和 102 个常量也已核验。[扫描标签](../lib/bindings/postgresql/examples/scanner_labels.xl)展示了本地构造的文本列包含零字节时，如何保留完整条码并转交复核。这个改动不放宽数据库对文本输入的限制。
