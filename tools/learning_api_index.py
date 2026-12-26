@@ -24,7 +24,11 @@ def public_names(catalog):
         category, kind, name = entry['category'], entry['kind'], entry['name']
         if category not in ('standard', 'extension'):
             continue
-        if kind in ('function', 'method'):
+        # The IDE stores mutable fields such as TemplateRenderOptions.escapeHtml
+        # alongside methods. Getters and generic functions have callable signatures.
+        if kind == 'method' and entry.get('signature', '').startswith(name + ' as '):
+            kind = 'field'
+        if kind in ('function', 'method', 'field'):
             groups[category + '.' + kind].add(name)
         if kind == 'type':
             # Imported class names include a flattened module path in the compiler.
@@ -35,7 +39,7 @@ def public_names(catalog):
 
 
 def references(result, source, names):
-    """Map checked calls and property reads to source lines in the entry file only."""
+    """Map checked calls, property reads and field accesses in the entry file only."""
     index = result['semanticIndex']
     if not (result['ok'] and index['complete'] and index['offsetEncoding'] == 'utf-8-after-bom'):
         raise ValueError('Missing complete UTF-8 semantic index')
@@ -67,7 +71,7 @@ def references(result, source, names):
             target = children[node['id']][0]
             if target['kind'] == 'generic_instant':
                 target = children[target['id']][0]
-        elif node['kind'] == 'member' and node.get('targetSymbolId'):
+        elif node['kind'] == 'member':
             target = node
         else:
             continue
@@ -96,7 +100,15 @@ def references(result, source, names):
                 continue
         if owner:
             name = owner + '.' + symbol
-            group = 'extension.method' if '.' in owner else 'standard.method'
+            category = 'extension' if '.' in owner else 'standard'
+            group = category + '.method'
+            if node['kind'] == 'member':
+                # Direct field reads and writes have no targetSymbolId. Require a
+                # catalog field on the checked receiver before counting either.
+                if name in groups.get(category + '.field', ()):
+                    group = category + '.field'
+                elif not node.get('targetSymbolId'):
+                    continue
         elif target['kind'] == 'name' and symbol.startswith('__xl_std_'):
             group, name = 'standard.function', spelling
         elif target['kind'] == 'name' and symbol.startswith('__xl6_import_'):

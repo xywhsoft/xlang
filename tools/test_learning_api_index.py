@@ -69,6 +69,39 @@ class IndexTests(unittest.TestCase):
             ('extension.method', 'csv.Reader.next', 2),
         ])
 
+    def test_fields_are_separate_from_getters_and_generic_calls(self):
+        self.catalog['entries'] += [
+            dict(category='standard', kind='method', name='Reader.strict',
+                 signature='Reader.strict as bool = true'),
+            dict(category='standard', kind='method', name='Reader.read',
+                 signature='Reader.read<T>() as T'),
+            dict(category='standard', kind='method', name='Reader.count',
+                 signature='Reader.count() as int'),
+        ]
+        reader = dict(canonical='__class_handle<Reader>')
+        source = 'r.strict = true; r.count; r.read::<int>(); x.strict'
+        nodes = [
+            self.node(1, 0, 'member', 'strict', 0, 8, targetSymbolId=0),
+            self.node(2, 1, 'name', 'r', type=reader),
+            self.node(3, 0, 'member', 'count', 17, 24, targetSymbolId=0),
+            self.node(4, 3, 'name', 'r', type=reader),
+            self.node(5, 0, 'call'),
+            self.node(6, 5, 'generic_instant'),
+            self.node(7, 6, 'member', 'read', 26, 32),
+            self.node(8, 7, 'name', 'r', type=reader),
+            self.node(9, 0, 'member', 'strict', 43, 51),
+            self.node(10, 9, 'name', 'x', type=dict(canonical='var')),
+        ]
+        groups, _ = api.public_names(self.catalog)
+        self.assertEqual(groups['standard.field'], {'Reader.strict'})
+        self.assertNotIn('Reader.strict', groups['standard.method'])
+        self.assertEqual(self.scan(source, nodes), [
+            ('standard.field', 'Reader.strict', 2),
+            ('standard.method', 'Reader.read', 2),
+        ])
+        nodes[2]['targetSymbolId'] = 15
+        self.assertIn(('standard.method', 'Reader.count', 2), self.scan(source, nodes))
+
     def test_static_members_and_constructors_require_resolved_type_targets(self):
         self.catalog['entries'] += [
             dict(category='standard', kind='method', name='Reader.create'),
