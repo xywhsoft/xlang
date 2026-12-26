@@ -316,12 +316,13 @@ def update_runtime_index(runtime):
         )
 
 
-def check_extension(runtime, extension):
+def check_extension(runtime, extension, *, package_root=None):
+    package_root = package_root or runtime / 'extlibs'
     name = extension['name']
     required = extension['version']
-    path = runtime / 'extlibs' / name / 'xlang.package.json'
+    path = package_root / name / 'xlang.package.json'
     if not path.is_file():
-        raise ValueError(f'Install {name} {required} in {runtime / "extlibs"}')
+        raise ValueError(f'Install {name} {required} in {package_root}')
     manifest = json.loads(path.read_text(encoding='utf-8-sig'))
     if (manifest['name'], manifest['version']) != (name, required):
         raise ValueError(f'Requires {name} {required}, found {manifest["name"]} {manifest["version"]}')
@@ -331,11 +332,11 @@ def check_extension(runtime, extension):
     return path, manifest
 
 
-def extension_inputs(runtime, root_requirement):
+def extension_inputs(runtime, root_requirement, *, package_root=None):
     pending = [root_requirement]
     resolved = {}
     while pending:
-        path, manifest = check_extension(runtime, pending.pop())
+        path, manifest = check_extension(runtime, pending.pop(), package_root=package_root)
         if path not in resolved:
             resolved[path] = manifest
             pending.extend(manifest.get('dependencies', ()))
@@ -449,6 +450,8 @@ def check_output(actual, expected):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runtime', type=Path)
+    parser.add_argument('--package-root', type=Path,
+                        help='Root for extension manifests, dependencies and XLANG_PACKAGE_PATH (default: runtime/extlibs)')
     parser.add_argument('--track', choices=TRACKS, action='append')
     parser.add_argument('--chapter', action='extend', nargs='+', default=[], metavar='TRACK/CHAPTER',
                         help='Check and run named chapters, e.g. extlibs/xmail extlibs/xhttp. '
@@ -470,6 +473,9 @@ def main():
     if not compiler.is_file():
         parser.error(f'Missing xlang compiler at {compiler}')
 
+    package_root = args.package_root.resolve() if args.package_root else runtime / 'extlibs'
+    if args.package_root and not package_root.is_dir():
+        parser.error(f'Not a package directory: {package_root}')
     selected = set(args.track or TRACKS)
     if args.install and args.chapter:
         load_catalog()  # install_lessons copies every track
@@ -487,7 +493,9 @@ def main():
               'catalogSha256': digest(source_root / 'catalog.json'), 'lessons': [], 'skipped': []}
     if args.chapter:
         report['chapters'] = sorted(set(args.chapter))
-    env = dict(os.environ, XLANG_PACKAGE_PATH=str(runtime / 'extlibs'))
+    if args.package_root:
+        report['packageRoot'] = str(package_root)
+    env = dict(os.environ, XLANG_PACKAGE_PATH=str(package_root))
 
     with tempfile.TemporaryDirectory(prefix='xlang-learning-') as directory:
         for lesson in lessons:
@@ -533,7 +541,7 @@ def main():
                     row['deploymentFiles'] = {file.name: digest(file) for file in scripts}
                 if 'extension' in lesson:
                     requirement = lesson['extension']
-                    packages = extension_inputs(runtime, requirement)
+                    packages = extension_inputs(runtime, requirement, package_root=package_root)
                     row['packageManifestSha256'] = digest(next(iter(packages)))
                     row['packageInputs'] = {path.parent.name: digest(path) for path in packages}
                     if requirement.get('runtimeFiles'):

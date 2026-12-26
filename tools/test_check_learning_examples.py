@@ -82,6 +82,31 @@ class ChapterTests(unittest.TestCase):
             with self.subTest(links=links), self.assertRaisesRegex(ValueError, "Learning index mismatch"):
                 lessons.load_catalog(["extlibs/xmail"])
 
+    def test_package_root_applies_to_checks_runs_and_transitive_manifests(self):
+        for binary in (("xl.exe", "xl.dll", "xlc.dll") if os.name == "nt" else ("xl", "libxl.so", "libxlc.so")):
+            (self.root / binary).touch()
+        alternate = self.root / "bindings"
+        for name in ("demo", "support"):
+            folder = alternate / name
+            folder.mkdir(parents=True)
+            deps = [dict(name="support", version="1")] if name == "demo" else []
+            manifest = dict(name=name, version="1", dependencies=deps)
+            (folder / "xlang.package.json").write_text(json.dumps(manifest), encoding="utf8")
+
+        report = self.root / "report.json"
+        argv = ["check_learning_examples.py", "--runtime", str(self.root), "--chapter", "extlibs/xmail",
+                "--package-root", str(alternate), "--report", str(report)]
+        with patch.object(sys, "argv", argv), patch.object(lessons, "run_command", return_value="ok\n") as run:
+            self.assertEqual(lessons.main(), 0)
+        self.assertEqual(run.call_count, 2)
+        for call in run.call_args_list:
+            self.assertEqual(call.args[2]["XLANG_PACKAGE_PATH"], str(alternate))
+        data = json.loads(report.read_text(encoding="utf8"))
+        self.assertEqual(data["packageRoot"], str(alternate))
+        self.assertEqual(sorted(data["lessons"][0]["packageInputs"]), ["demo", "support"])
+        with self.assertRaisesRegex(ValueError, "Install demo"):
+            lessons.extension_inputs(self.root, self.rows[0]["extension"])
+
     def test_platform_stderr_requires_explicit_default_and_valid_platform(self):
         self.rows[0]["alternateStderr"] = {"win_x64": "known warning\n"}
         self.save()

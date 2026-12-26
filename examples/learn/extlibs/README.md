@@ -8,6 +8,18 @@
 
 正在查阅旧发行范例时，可通过 [Windows 专题对照](legacy-topics.md)或 [Linux 原版扩展范例对照](legacy-linux.md)找到对应短课。
 
+### 从源码仓库选择配套包
+
+若发行目录缺少 `xcron`，或者 HTTP、邮件、XSSH 的课程在导入时提示找不到成员，可先对照包的导出名。比如 HTTP 正文课要用 `HttpBody.fromText`，XSSH 读写课要用 `WireReader.readString`。同名版本的旧包可能没有这些接口。
+
+在仓库根目录执行下列命令，可以使用当前源码树的扩展包验证这几组课程。命令中的 `--package-root` 指向包含各个包目录的父目录。验证使用本机 `release` 下的编译器，保留原有的发行包。
+
+```sh
+python -X utf8 tools/check_learning_examples.py --package-root lib/bindings --chapter extlibs/crontab extlibs/xmail extlibs/xssh extlibs/xhttp-body extlibs/xhttp-body-decode --aot --report build/learning-examples/bindings.json
+```
+
+需要逐个查看运行结果时，可按 [XSSH 的命令示例](pcap/README.md#确认所用的-xssh-包)临时设置 `XLANG_PACKAGE_PATH`。其他课程使用各自写明的扩展包。未指定 `--package-root` 时，验收器从当前平台发行目录的 `extlibs` 查包。查找调用位置的 `tools/learning_api_index.py` 也支持相同选项，另请确认命令目录与所选包的公开接口匹配。
+
 ## 配置与文档
 
 ### YAML 2.0.0

@@ -91,10 +91,10 @@ def references(result, source, names):
     return sorted(hits)
 
 
-def inspect_lesson(runtime, lesson, names):
+def inspect_lesson(runtime, lesson, names, package_root):
     source = SOURCE / lesson['path']
     compiler = runtime / ('xl.exe' if os.name == 'nt' else 'xl')
-    packages = source.parent / 'packages' if 'examplePackage' in lesson else runtime / 'extlibs'
+    packages = source.parent / 'packages' if 'examplePackage' in lesson else package_root
     result = subprocess.run(
         [compiler, 'check', source, '--json', '--semantic-index'],
         env=dict(os.environ, XLANG_PACKAGE_PATH=str(packages)),
@@ -112,10 +112,12 @@ def inspect_lesson(runtime, lesson, names):
     return references(json.loads(result.stdout), source, names)
 
 
-def build_index(runtime, lessons, catalog):
+def build_index(runtime, lessons, catalog, *, package_root=None):
     names = public_names(catalog)
     platform = 'win_x64' if os.name == 'nt' else 'linux_x64'
     report = dict(platform=platform, checked=[], otherPlatform=[], errors={}, groups={})
+    if package_root:
+        report['packageRoot'] = str(package_root)
     hits = defaultdict(lambda: defaultdict(list))
     for lesson in lessons:
         path = lesson['path']
@@ -123,7 +125,7 @@ def build_index(runtime, lessons, catalog):
             report['otherPlatform'].append(path)
             continue
         try:
-            locations = inspect_lesson(runtime, lesson, names)
+            locations = inspect_lesson(runtime, lesson, names, package_root or runtime / 'extlibs')
         except (OSError, ValueError, subprocess.TimeoutExpired) as error:
             report['errors'][path] = str(error)
             print(f'UNINDEXED {path}: {error}', file=sys.stderr)
@@ -141,6 +143,7 @@ def build_index(runtime, lessons, catalog):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runtime', type=Path)
+    parser.add_argument('--package-root', type=Path, help='Extension root (default: runtime/extlibs)')
     parser.add_argument('--catalog', type=Path, help='IDE commands.json (defaults to runtime/data)')
     parser.add_argument('--chapter', action='extend', nargs='+', default=[], metavar='TRACK/CHAPTER')
     parser.add_argument('--track', choices=TRACKS, action='append')
@@ -152,7 +155,10 @@ def main():
                if not args.track or item['path'].split('/')[0] in args.track]
     if not lessons:
         parser.error('No lessons match the requested scope')
-    report = build_index(runtime, lessons, json.loads(catalog.read_text(encoding='utf-8')))
+    if args.package_root and not args.package_root.is_dir():
+        parser.error(f'Not a package directory: {args.package_root}')
+    report = build_index(runtime, lessons, json.loads(catalog.read_text(encoding='utf-8')),
+                         package_root=args.package_root.resolve() if args.package_root else None)
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
     print(f"{len(report['checked'])} indexed, {len(report['otherPlatform'])} for other platforms, "
