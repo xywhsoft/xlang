@@ -1,0 +1,92 @@
+{
+  "date": "2026-12-26",
+  "platform": "win_x64",
+  "scope": "GLFW and OpenGL3 desktop package passed 122 xlang cases including 33 examples. CPU-only package passed its 95-case subset including 25 examples. Both used static checking, JIT and standalone AOT. ABI probes counted separately. Matching Linux desktop inputs queued. No publication.",
+  "packages": {
+    "imgui": {
+      "version": "2.30.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/im230c/imgui",
+      "treeSha256": "c91834342a0d168ad30530dac2509921b240c26584b53e997015336d9decaf93",
+      "manifestSha256": "f7df6c39e21c0d9e024b9c05a0cfaea37b17e5ca19415162b9eeb16f30bae34f",
+      "staticJitAot": 122,
+      "exampleCount": 33,
+      "verifiedFiles": 134,
+      "revision": "ef2aa447d70c4657c7df4d154a4a28e4e065f329",
+      "frozenFiles": 143,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/im230c.gz",
+        "sha256": "ae965dc03273b09c637e6b810c2c59cf088b153add3a1608b002e61f1b8c2efd"
+      },
+      "sample": "examples/shipment_tree.xl",
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/im230c-main.json": "aabb5524e34b92e8f0887b50d374008ed0082fbb74f6dfedf04fe28605d40020",
+        "E:/xlang-ext15-20261221/continuation25/im230c-frozen.json": "8ff5a6c2a796c0e825295b48b9872dd75c05f5778cbd75d342ee22258622f04f",
+        "E:/xlang-ext15-20261221/continuation25/linux/im230creplay.py": "0d366769a5f0c8f66c155cc45f92acfff58e139b68ccdf65d7ae3e0102ea06e4",
+        "E:/xlang-ext15-20261221/continuation25/im230c-api.json": "632159f8964dcff40df30a1997848acc489aca8066f2ead125e26a07fc2eba01",
+        "E:/xlang-ext15-20261221/continuation25/imgui230/im230c.py": "294e53ef09304cb5761f67a748141da11c9f4e3f6d084ffe5dfdb88b03422bd7",
+        "E:/xlang-ext15-20261221/continuation25/imgui230/tools/check_native_extlib.py": "fcf39e41433c9e1a905c3f03977a6345e4c211e2ac1437d082c5a990c29602d0",
+        "E:/xlang-ext15-20261221/continuation25/imgui230/tools/check_imgui_api.py": "2fbced7dd39391a04c5fc2362577bd40374b30cbe69d0e0bc5474718243e57b6",
+        "E:/xlang-ext15-20261221/continuation25/imgui230/tools/stage_service_extlib.py": "8cbd33854648ffc1a4bbe4d8107f2c2edd8b4da98de4891acc32ff8a35e59f3e",
+        "E:/xlang-ext15-20261221/continuation25/imgui230/tools/generate_imgui_binding.py": "0ea0dfa079a7e536708c97948186e4716ffdb9d42378cb520eb60dca207eea7e",
+        "E:/xlang-ext15-20261221/continuation25/linux/im230c.sh": "4729e423f9b6e8e65e06804aa0818d4131b09d1e70ac42f960fe5eb93adab793",
+        "E:/xlang-ext15-20261221/continuation25/wv215/desktop.c": "7fa201d0dd4e9e6772ec34fdd110a1912c61ff41573c4ea534abc99f633e24de",
+        "E:/xlang-ext15-20261221/continuation25/wv215/desktop.exe": "c8a96862c91f5a3b14e73ee410364971112f2e4594b67639df712698f6d20da2"
+      },
+      "nativeSha256": {
+        "glfw3.dll": "534ab15c88593f5846f819a6cf9b32b3592477bf40ca207188efe08a90c5b270",
+        "xlang_imgui.dll": "1ef0346e81ed5f2e9f319b1e890fe48c458ef26a736adea01622c61dfaff0724"
+      },
+      "abi": {
+        "exports": 744,
+        "declarations": 1144,
+        "fields": 592,
+        "constants": 733,
+        "jit": true,
+        "standalone": true
+      },
+      "cpuOnly": {
+        "version": "2.30.0",
+        "root": "E:/xlang-ext15-20261221/continuation25/im230b/imgui",
+        "treeSha256": "08878fc67d9ef31341827868944bc4ce261f20fd8fc2e6aeba5d957384d8a8fe",
+        "manifestSha256": "69c081376f62d7bd5ddcb368cc1a89f9fa2a6e551b2f97c10e2137823b19c7a7",
+        "staticJitAot": 95,
+        "exampleCount": 25,
+        "verifiedFiles": 106,
+        "abi": {
+          "exports": 744,
+          "declarations": 1144,
+          "fields": 592,
+          "constants": 733,
+          "jit": true,
+          "standalone": true
+        },
+        "inputsSha256": {
+          "E:/xlang-ext15-20261221/continuation25/im230b-api.json": "632159f8964dcff40df30a1997848acc489aca8066f2ead125e26a07fc2eba01",
+          "E:/xlang-ext15-20261221/continuation25/im230b-main.json": "ce3dbee074468602f2ab08feb95da791a148587e75e5c3a3c0b337c2793e8456",
+          "E:/xlang-ext15-20261221/continuation25/imgui230/im230b.py": "294e53ef09304cb5761f67a748141da11c9f4e3f6d084ffe5dfdb88b03422bd7",
+          "E:/xlang-ext15-20261221/continuation25/imgui230/tools/check_native_extlib.py": "fcf39e41433c9e1a905c3f03977a6345e4c211e2ac1437d082c5a990c29602d0",
+          "E:/xlang-ext15-20261221/continuation25/imgui230/tools/check_imgui_api.py": "2fbced7dd39391a04c5fc2362577bd40374b30cbe69d0e0bc5474718243e57b6",
+          "E:/xlang-ext15-20261221/continuation25/imgui230/tools/stage_service_extlib.py": "8cbd33854648ffc1a4bbe4d8107f2c2edd8b4da98de4891acc32ff8a35e59f3e",
+          "E:/xlang-ext15-20261221/continuation25/imgui230/tools/generate_imgui_binding.py": "0ea0dfa079a7e536708c97948186e4716ffdb9d42378cb520eb60dca207eea7e",
+          "E:/xlang-ext15-20261221/continuation25/linux/im230c.sh": "4729e423f9b6e8e65e06804aa0818d4131b09d1e70ac42f960fe5eb93adab793",
+          "E:/xlang-ext15-20261221/continuation25/wv215/desktop.c": "7fa201d0dd4e9e6772ec34fdd110a1912c61ff41573c4ea534abc99f633e24de",
+          "E:/xlang-ext15-20261221/continuation25/wv215/desktop.exe": "c8a96862c91f5a3b14e73ee410364971112f2e4594b67639df712698f6d20da2"
+        },
+        "nativeSha256": {
+          "xlang_imgui.dll": "27b986f4997a24abeca95ce0556df2223fcbd9ce190c1cf6261da7142e03da4d"
+        }
+      },
+      "checks": [
+        "Per-parent state for identically labelled child nodes, explicit open conditions and non-pushing leaves.",
+        "Injected ImGuiIO mouse clicks toggled a tree arrow twice and a header once. Child drawing did not mask the parent toggle.",
+        "A nested exception after switching contexts restored the original ID scope. Frame, window and context changes were blocked, including at the 32-level tree guard."
+      ],
+      "limits": "Isolated Windows desktops. Mouse events were injected through ImGuiIO. No physical input or driver matrix tested. The four new programs exercise the core in both package variants."
+    }
+  },
+  "runtimeSha256": {
+    "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+    "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+    "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+  }
+}

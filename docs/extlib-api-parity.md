@@ -10,6 +10,14 @@
 
 ## 2026-12-26 进度
 
+### Windows x64 树形清单
+
+[ImGui 2.30.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-imgui-tree-20261226.json)覆盖隔离桌面上 GLFW/OpenGL3 包的 122 个用例，含 33 个范例。CPU 包另跑了其中 95 个用例，含 25 个范例。两包均通过静态检查、JIT 和独立 AOT。两个 API 探针分别核对 744 个导出、1144 项声明、592 个字段和 733 个常量。
+
+[分车装箱清单](../lib/bindings/imgui/examples/shipment_tree.xl)展示同名子节点在不同车辆下保留各自的开合状态。测试向 ImGuiIO 注入鼠标事件，检查两次箭头切换和一次标题点击。另验证 32 层深度限制及回调抛出异常后的作用域恢复。尚未验证实物输入，Linux 同版在队列中。
+
+[第一百一十六轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261226-116.json)两轮静态检查覆盖 421 个范例，251 个离线范例通过 JIT 和独立 AOT。1235 条逐包记录中计入本轮 ImGui 桌面包的 122 条，其余 14 个包逐文件核对并沿用第 115 轮结果。另行复测跨库检索和发货卡。
+
 ### Windows x64 连接超时与窗口消息
 
 [两库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-timeout-pump-20261226.json)包含 292 个 xlang 用例，其中 89 个是范例。均通过静态检查、JIT 和独立 AOT。Linux x64 同版本输入已经准备好，尚待验收。
