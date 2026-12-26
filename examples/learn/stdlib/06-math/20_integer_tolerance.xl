@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/06-math/20_integer_tolerance.xl
+// 允许比订单多或少 2 件。正好相差 2 也算合格。
+int ordered = 100
+uint64 tolerance = uint64(2)
+println(math.intNear(ordered, 98, tolerance))
+println(math.intNear(ordered, 103, tolerance))

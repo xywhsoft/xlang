@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/06-math/28_bit_patterns.xl
+// 每一位都有两种取值。增加一位，组合数就会翻倍。
+float bits = 8.0
+float patterns = math.exp2(bits)
+println(int(patterns))
+// 这里的组合数恰好是 2 的整数次幂。
+println(float.format(math.log2(patterns), ".0"))

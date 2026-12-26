@@ -1,5 +1,5 @@
 // 运行 xl run examples/learn/stdlib/06-math/02_divide_into_groups.xl
-// 预期依次输出 3 和 5。把份数改成 24，观察剩余量。
+// 预期依次输出 3 和 5。把物品总数改成 24，观察剩余量。
 
 int items = 23
 int perBox = 6

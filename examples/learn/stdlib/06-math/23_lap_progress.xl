@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/06-math/23_lap_progress.xl
+// 每圈 400 米，跑到 950.5 米时已经完成两圈。
+float total = 950.5
+float lap = 400.0
+// 试把总距离改成 800.0，整圈时应回到起点。
+println(float.format(math.mod(total, lap), ".1"))

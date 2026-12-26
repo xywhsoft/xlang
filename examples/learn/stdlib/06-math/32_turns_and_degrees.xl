@@ -1,0 +1,4 @@
+// 运行 xl run examples/learn/stdlib/06-math/32_turns_and_degrees.xl
+// 半圈是 π 弧度，整圈是 2π 弧度。试把半圈改为四分之一圈。
+println(float.format(math.deg(math.pi), ".0"))
+println(float.format(math.deg(math.tau), ".0"))

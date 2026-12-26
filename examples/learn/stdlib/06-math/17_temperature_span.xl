@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/06-math/17_temperature_span.xl
+// 交换清晨和中午的读数，再看温差是否变化。
+float morning = -2.5
+float noon = 6.0
+float low = math.min(morning, noon)
+float high = math.max(morning, noon)
+println(float.format(low, ".1"))
+println(float.format(high, ".1"))
+println(float.format(high - low, ".1"))

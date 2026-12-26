@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/06-math/31_small_growth.xl
+// 变化量非常小时，先算 1 + change 可能丢掉变化量。
+float change = 1.0e-20
+println(1.0 + change == 1.0)
+// log1p 直接算 log(1+x)，expm1 直接算 exp(x)-1。
+float rate = math.log1p(change)
+float recovered = math.expm1(rate)
+println(math.isClose(change, recovered, 0.0, 1.0e-12))

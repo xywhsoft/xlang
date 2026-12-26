@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/06-math/16_step_direction.xl
+// 试把 -7 改成 7。方向会改变，路程相同。
+int steps = -7
+println(math.sign(float(steps)))
+println(math.abs(steps))
+// 停在原地时没有移动方向。
+println(math.sign(0.0))

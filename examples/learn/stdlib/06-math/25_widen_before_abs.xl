@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/06-math/25_widen_before_abs.xl
+// 先比较同一操作在不同位宽下的用法。
+println(int(math.abs(int8(-7))))
+println(int(math.abs(int16(-300))))
+println(int(math.abs(int32(-70000))))
+
+// int8 能表示 -128，正数上限却是 127。先转成 int 才能取到 128。
+int8 minimum = int8(-128)
+println(math.abs(int(minimum)))

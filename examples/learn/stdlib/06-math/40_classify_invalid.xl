@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/06-math/40_classify_invalid.xl
+// 无穷大可以和有限值比较。NaN 参与的大小比较没有确定次序。
+println(math.isInf(math.inf))
+println(math.isNaN(math.nan))
+println(math.isUnordered(1.0, math.nan))
+println(math.isUnordered(1.0, math.inf))

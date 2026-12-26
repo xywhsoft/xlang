@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/06-math/38_nearest_turn.xl
+// 朝同一方向转了 350 度，距一整圈还差 10 度。
+float angle = 350.0
+println(int(math.mod(angle, 360.0)))
+// remainder 用最接近的整数商计算余数。试把角度改为 370。
+println(int(math.remainder(angle, 360.0)))

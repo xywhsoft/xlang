@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/06-math/41_best_available.xl
+// 两个传感器中只有一个提供了数字。用 9.0 替换 missing 再观察。
+float missing = math.nan
+float reading = 7.5
+println(float.format(math.minNumber(missing, reading), ".1"))
+println(float.format(math.maxNumber(missing, reading), ".1"))
+// 两个读数都缺失时，无法得到有效的最小值。
+println(math.isNaN(math.minNumber(missing, missing)))

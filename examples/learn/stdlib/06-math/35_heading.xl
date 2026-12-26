@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/06-math/35_heading.xl
+// 向西 1 米再向北 1 米。从正东方向逆时针量角。
+float east = -1.0
+float north = 1.0
+// atan2 先接收 y，再接收 x。试把 east 换成 1.0。
+float angle = math.atan2(north, east)
+println(float.format(math.deg(angle), ".1"))

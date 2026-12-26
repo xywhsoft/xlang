@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/06-math/21_fraction_in_cell.xl
+// 数轴上 -1.25 落在 [-2, -1) 这一格。它离左端点有多远？
+float position = -1.25
+println(int(math.floor(position)))
+// fract 取相对左端点的偏移。把坐标改成 -2.0 再观察。
+println(float.format(math.fract(position), ".2"))

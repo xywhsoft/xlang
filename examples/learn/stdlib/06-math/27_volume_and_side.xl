@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/06-math/27_volume_and_side.xl
+// 先算立方，再取立方根。试将边长换成 4.0。
+float side = 3.0
+float volume = math.pow(side, 3.0)
+println(float.format(volume, ".1"))
+println(float.format(math.cbrt(volume), ".1"))

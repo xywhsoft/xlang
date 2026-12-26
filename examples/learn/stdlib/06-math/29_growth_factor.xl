@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/06-math/29_growth_factor.xl
+// 从 2 增至 2000 相当于连续乘 3 次 10。
+float start = 2.0
+float finish = 2000.0
+println(float.format(math.log10(finish / start), ".1"))
+// 若只增长了 100 倍呢？
+println(float.format(math.log10(100.0), ".1"))

@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/06-math/22_signed_parts.xl
+// 对照上一课的 0.75。这里的两个结果相加应还原原数。
+float position = -1.25
+// modf 先返回小数部分，再返回朝零截断的整数部分。
+auto fraction, whole = math.modf(position)
+println(float.format(fraction, ".2"))
+println(float.format(whole, ".2"))

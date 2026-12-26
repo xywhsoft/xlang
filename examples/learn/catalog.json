@@ -1486,6 +1486,171 @@
       ]
     },
     {
+      "path": "stdlib/06-math/16_step_direction.xl",
+      "title": "把位移拆成方向和步数",
+      "stdout": "-1\n7\n0\n"
+    },
+    {
+      "path": "stdlib/06-math/17_temperature_span.xl",
+      "title": "用最高温和最低温求温差",
+      "stdout": "-2.5\n6.0\n8.5\n"
+    },
+    {
+      "path": "stdlib/06-math/18_finish_packing.xl",
+      "title": "向上取整为余下的物品留一个箱子",
+      "stdout": "4\n3\n"
+    },
+    {
+      "path": "stdlib/06-math/19_shortfall.xl",
+      "title": "只计算未完成的差额",
+      "stdout": "2.5\n0.0\n"
+    },
+    {
+      "path": "stdlib/06-math/20_integer_tolerance.xl",
+      "title": "检查件数是否落在允许误差内",
+      "stdout": "true\nfalse\n"
+    },
+    {
+      "path": "stdlib/06-math/21_fraction_in_cell.xl",
+      "title": "求负坐标在单位格内的位置",
+      "stdout": "-2\n0.75\n"
+    },
+    {
+      "path": "stdlib/06-math/22_signed_parts.xl",
+      "title": "把负数拆成带符号的小数部分和整数部分",
+      "stdout": "-0.25\n-1.00\n"
+    },
+    {
+      "path": "stdlib/06-math/23_lap_progress.xl",
+      "title": "用余数计算本圈已经跑了多远",
+      "stdout": "150.5\n"
+    },
+    {
+      "path": "stdlib/06-math/24_signed_division.xl",
+      "title": "检查负数整除后的余数",
+      "stdout": "-2\n-1\ntrue\n"
+    },
+    {
+      "path": "stdlib/06-math/25_widen_before_abs.xl",
+      "title": "先扩大整数位宽再处理最小负数",
+      "stdout": "7\n300\n70000\n128\n"
+    },
+    {
+      "path": "stdlib/06-math/26_measurement_error.xl",
+      "title": "算出两次读数的绝对差",
+      "stdout": "0.25\n"
+    },
+    {
+      "path": "stdlib/06-math/27_volume_and_side.xl",
+      "title": "从边长算体积再求回边长",
+      "stdout": "27.0\n3.0\n"
+    },
+    {
+      "path": "stdlib/06-math/28_bit_patterns.xl",
+      "title": "由位数估算不同组合的数量",
+      "stdout": "256\n8\n"
+    },
+    {
+      "path": "stdlib/06-math/29_growth_factor.xl",
+      "title": "由增长倍数求十进制数量级",
+      "stdout": "3.0\n2.0\n"
+    },
+    {
+      "path": "stdlib/06-math/30_continuous_growth.xl",
+      "title": "用自然指数和对数换算增长量",
+      "stdout": "1.1052\n0.1000\n"
+    },
+    {
+      "path": "stdlib/06-math/31_small_growth.xl",
+      "title": "保留接近零的微小变化",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/06-math/32_turns_and_degrees.xl",
+      "title": "将半圈和整圈换算成角度",
+      "stdout": "180\n360\n"
+    },
+    {
+      "path": "stdlib/06-math/33_ramp_length.xl",
+      "title": "计算斜坡的水平跨度和坡度",
+      "stdout": "3.46\n0.58\n"
+    },
+    {
+      "path": "stdlib/06-math/34_recover_angle.xl",
+      "title": "从三角形的边长比例求锐角",
+      "stdout": "30.0\n60.0\n45.0\n"
+    },
+    {
+      "path": "stdlib/06-math/35_heading.xl",
+      "title": "根据两个方向的位移判断象限",
+      "stdout": "135.0\n"
+    },
+    {
+      "path": "stdlib/06-math/36_linear_conversion.xl",
+      "title": "用一次乘加把摄氏度换成华氏度",
+      "stdout": "68.0\n"
+    },
+    {
+      "path": "stdlib/06-math/37_rounding_mode.xl",
+      "title": "比较默认浮点舍入模式和中点远离零",
+      "stdout": "2\n3\n"
+    },
+    {
+      "path": "stdlib/06-math/38_nearest_turn.xl",
+      "title": "比较从上一个整圈和最近整圈算起的偏差",
+      "stdout": "350\n-10\n"
+    },
+    {
+      "path": "stdlib/06-math/39_quarter_turn.xl",
+      "title": "同时读取角度偏差与最近的直角编号",
+      "stdout": "10\n3\n"
+    },
+    {
+      "path": "stdlib/06-math/40_classify_invalid.xl",
+      "title": "区分无穷大与无法比较的读数",
+      "stdout": "true\ntrue\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/06-math/41_best_available.xl",
+      "title": "取两个读数中可用的最小值和最大值",
+      "stdout": "7.5\n7.5\ntrue\n"
+    },
+    {
+      "path": "stdlib/06-math/42_signed_zero.xl",
+      "title": "检查零的符号位",
+      "stdout": "true\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/06-math/43_adjacent_values.xl",
+      "title": "找出恰好低于上限的相邻浮点数",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/06-math/44_tiny_values.xl",
+      "title": "区分零、正规数与次正规数",
+      "stdout": "true\ntrue\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/06-math/45_binary_scale.xl",
+      "title": "按二的幂缩放并读取数量级",
+      "stdout": "12.0\n3.0\n3\n"
+    },
+    {
+      "path": "stdlib/06-math/46_hyperbolic_inverse.xl",
+      "title": "用双曲函数和反函数还原输入",
+      "stdout": "0.50\n0.50\n0.50\n"
+    },
+    {
+      "path": "stdlib/06-math/47_error_function.xl",
+      "title": "比较误差函数和余误差函数",
+      "stdout": "0.8427\n0.1573\n1.0000\n"
+    },
+    {
+      "path": "stdlib/06-math/48_factorial.xl",
+      "title": "用伽马函数计算小整数的阶乘",
+      "stdout": "24\n3.1781\n"
+    },
+    {
       "path": "stdlib/07-process/01_environment.xl",
       "title": "在当前进程读写环境变量",
       "stdout": "staging\n"

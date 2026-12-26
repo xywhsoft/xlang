@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/06-math/48_factorial.xl
+// 对非负整数 n，Γ(n+1) 等于 n!。四个不同物品有 24 种排列。
+int n = 4
+float argument = float(n + 1)
+println(float.format(math.gamma(argument), ".0"))
+// 只关心阶乘的数量级时，可以直接求它的自然对数。
+println(float.format(math.logGamma(argument), ".4"))

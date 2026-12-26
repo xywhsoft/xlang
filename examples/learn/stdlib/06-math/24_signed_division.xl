@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/06-math/24_signed_division.xl
+// 商向零截断。试将 -7 改成 7，观察余数的符号。
+int total = -7
+int groupSize = 3
+auto groups, leftover = math.divRem(total, groupSize)
+println(groups)
+println(leftover)
+// 用乘法和加法检验分组前后的总数一致。
+println(groups * groupSize + leftover == total)

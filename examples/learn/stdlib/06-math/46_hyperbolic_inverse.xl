@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/06-math/46_hyperbolic_inverse.xl
+// 从一个正数出发，逐行检查正向变换和逆变换。
+float x = 0.5
+println(float.format(math.asinh(math.sinh(x)), ".2"))
+// cosh 在正负两侧取值对称，acosh 只返回非负结果。试试 -0.5。
+println(float.format(math.acosh(math.cosh(x)), ".2"))
+println(float.format(math.atanh(math.tanh(x)), ".2"))

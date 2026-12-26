@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/06-math/30_continuous_growth.xl
+// 连续增长率乘以经过的时间，得到指数中的变化量。
+float rate = 0.05
+float years = 2.0
+float factor = math.exp(rate * years)
+println(float.format(factor, ".4"))
+// 自然对数将正的倍数换回累计变化量。
+println(float.format(math.log(factor), ".4"))

@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/06-math/36_linear_conversion.xl
+// 将 20 摄氏度乘以 1.8 再加 32。试算水的冰点和沸点。
+float celsius = 20.0
+// fma 将乘法与加法合在一起，只对最终结果舍入一次。
+float fahrenheit = math.fma(celsius, 1.8, 32.0)
+println(float.format(fahrenheit, ".1"))

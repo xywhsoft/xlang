@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/06-math/33_ramp_length.xl
+// 斜坡长 4 米，与水平面夹角 30 度。
+float length = 4.0
+float angle = math.rad(30.0)
+// 余弦给出水平跨度与斜边的比，正切给出高度与水平跨度的比。
+println(float.format(length * math.cos(angle), ".2"))
+println(float.format(math.tan(angle), ".2"))

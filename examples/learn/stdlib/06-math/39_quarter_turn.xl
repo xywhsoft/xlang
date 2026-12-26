@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/06-math/39_quarter_turn.xl
+// 280 度比 3 个直角多 10 度。这里用非负角度。
+auto offset, bits = math.remQuo(280.0, 90.0)
+println(int(offset))
+// 第二个结果只保证保留商的低位。每四个直角一圈，取模即可定位。
+println(bits % 4)

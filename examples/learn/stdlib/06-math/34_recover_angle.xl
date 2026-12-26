@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/06-math/34_recover_angle.xl
+// 反三角函数返回弧度。换成角度，便于对照量角器。
+float ratio = 0.5
+// 对边是斜边的一半，与邻边是斜边的一半，得到两个互余角。
+println(float.format(math.deg(math.asin(ratio)), ".1"))
+println(float.format(math.deg(math.acos(ratio)), ".1"))
+// 对边与邻边相等时，坡度为 1。
+println(float.format(math.deg(math.atan(1.0)), ".1"))

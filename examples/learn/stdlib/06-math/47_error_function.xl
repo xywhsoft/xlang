@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/06-math/47_error_function.xl
+// erf 与 erfc 的值互补。试把 x 改成 0.0。
+float x = 1.0
+float part = math.erf(x)
+// 当 erf 接近 1 时，直接用 erfc 可以避免用 1 减去一个很接近 1 的数。
+float rest = math.erfc(x)
+println(float.format(part, ".4"))
+println(float.format(rest, ".4"))
+println(float.format(part + rest, ".4"))

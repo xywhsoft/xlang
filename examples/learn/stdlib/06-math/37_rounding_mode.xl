@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/06-math/37_rounding_mode.xl
+// 在默认的就近取偶模式下，2.5 取相邻的偶数 2。
+float value = 2.5
+println(int(math.roundCurrent(value)))
+// round 的中点规则固定。把 2.5 改成 3.5 再比较。
+println(int(math.round(value)))

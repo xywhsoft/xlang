@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/06-math/18_finish_packing.xl
+// 19 件需要 4 箱，18 件正好装满 3 箱。
+float capacity = 6.0
+// 用浮点除法保留未满一箱的部分，再向上取整。
+println(int(math.ceil(19.0 / capacity)))
+println(int(math.ceil(18.0 / capacity)))

@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/06-math/42_signed_zero.xl
+// 从 -1.0 复制符号，保留 0.0 的大小。
+float negativeZero = math.copySign(0.0, -1.0)
+// 数值比较把两个零看成相等，signBit 还能读出符号。
+println(negativeZero == 0.0)
+println(math.signBit(negativeZero))
+println(math.signBit(0.0))
