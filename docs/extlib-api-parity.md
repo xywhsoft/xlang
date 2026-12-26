@@ -10,6 +10,15 @@
 
 ## 2026-12-26 进度
 
+### Windows x64 注释编辑和数据库 TLS
+
+[两库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-comments-tls-20261226.json)覆盖 283 个 xlang 用例，含 91 个范例。均通过静态检查、JIT 和独立 AOT。Linux x64 同版已排队。
+
+- YAML 2.59.0 通过 183 个 xlang 用例和 4 组原生检查。[末班取件时间](../lib/bindings/yaml/examples/pickup_cutoff.xl)修改副本中的线路说明和到达提示，再读回验证。原生测试在复制另外两处注释后连续 32 次模拟写入失败，原令牌和已读的文字都保持不变。拒绝修改别名与没有令牌的节点，文档输出仍有部分位置会省略注释。
+- MySQL 2.29.0 通过 100 个主用例和 55 次专项复测。[开班检查](../lib/bindings/mysql/examples/dock_health.xl)使用受信任的 CA 文件连接专用测试库。同步连接、重连和异步连接都协商到 TLS。两类连接均拒绝不存在的 CA 文件、另一张自签证书和未开启 TLS 的临时服务器。回环验证不涵盖远程主机名匹配和双向 TLS。锁定的 Windows Connector/C 有 179 个声明可在实际导出中核对到调用点，另有 22 个导出尚未引用，35 个声明未找到对应导出。
+
+[第一百一十七轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261226-117.json)两轮静态检查覆盖 423 个范例，252 个离线范例通过 JIT 和独立 AOT。1241 条逐包记录中上述两包重跑 283 条，其他 13 个包逐文件核对后沿用第 116 轮结果。另行复测跨库检索和发货卡。
+
 ### 第 116 轮 Windows x64 范例压缩包
 
 [第 116 轮压缩包验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261226-116.json)对应本地文件 `E:/xlang-ext15-20261221/xlang-ext15-win-x64-20261226-116.zip`。共 1969 个文件，入口文档的 439 个链接均可在包内找到。解压后按相同规则重新打包，SHA-256 均为 `f83ad304cf0526a245d0bfc1c985352cbcc1e365bbfe25bffb215e1ec5307108`。

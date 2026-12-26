@@ -1,0 +1,191 @@
+{
+  "date": "2026-12-26",
+  "platform": "win_x64",
+  "scope": "283 xlang cases passed static checking, JIT and standalone AOT including 91 examples. Native cases and supplemental runs are separate. Linux inputs queued. No publication.",
+  "packages": {
+    "yaml": {
+      "version": "2.59.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/y259b/yaml",
+      "treeSha256": "3b4ed6e2e9c5fa8bd4ad2789ab6f422155d786f908111c6e1edd522dac59a472",
+      "manifestSha256": "3bc5a5557a1132a5e807d7be334da739116468459b2bf743af484b5a4d186e94",
+      "staticJitAot": 183,
+      "exampleCount": 60,
+      "verifiedFiles": 218,
+      "revision": "21ddc824681a801d327ee32f644cdd881544559f",
+      "frozenFiles": 224,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/y259b.gz",
+        "sha256": "6e633f9942f2ea20dde1d90173b545e3a1b019b1ddd7ab9539d36a67cf381cb9"
+      },
+      "sample": "examples/pickup_cutoff.xl",
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/y259b-main.json": "ec28b3df64f9ceb81819cb0ef077ece68de5045a360eab5d239d613f5da8b277",
+        "E:/xlang-ext15-20261221/continuation25/y259b-frozen.json": "2b76ed686afb41273684f1f06b39f9f4884188a13b3225d4852a090282302237",
+        "E:/xlang-ext15-20261221/continuation25/linux/y259breplay.py": "11ca1dac836d75277e738170bd3cf1559074ac0f235f1acab223ecec8cf5b3fb",
+        "E:/xlang-ext15-20261221/continuation25/linux/y259b-asan.sh": "85fbb503891d18e11fd0ae4e13e7c423eef09e14c6ca4ab2362473a289d48ff1",
+        "E:/xlang-ext15-20261221/continuation25/linux/y259b.sh": "a5c5e90b8d9007e3e4fbfb8acfca2510e409a510bd1651f6160914197e502e72",
+        "E:/xlang-ext15-20261221/continuation25/y259b-ver.log": "be113341242a75229adc9956b939c6a399f96255c9b854a086c735b5c0e9971d",
+        "E:/xlang-ext15-20261221/continuation25/y259build/libfyaml-0.9.6/src/lib/fy-token.c": "dabdefbb675e77e33d46599c03a2bdbfff681e6f39edb53758884d182c582466",
+        "E:/xlang-ext15-20261221/continuation25/y259build/libfyaml-0.9.6/src/lib/fy-token.h": "ddc895a4e342554e5d77884f6d9ae9850b5168e4e23363a6d27abc1940dbe5a7",
+        "E:/xlang-ext15-20261221/continuation25/y259build/libfyaml-0.9.6/src/util/fy-utf8.h": "e7f96120c4f6a899ef03d96ee2df0f4fdb19b2f0713ae0d22df4f95e92790ec0",
+        "tools/check_yaml_mapping.py": "2f0c3a43095f767e8398264ff786113f3fab569e05c7e4ca3d9ca44fd3a10092",
+        "docs/extlib-yaml-api.md": "48786179a1781b9087fd6cb371002fdabf23afd8ccd149ce225eefcf4ba9dd02"
+      },
+      "nativeSha256": "aec743eda3f93dadc3bb54ea006eec7fbeeea988925946d2bce8e5c2e0071fae",
+      "nativeChecks": 4,
+      "commentTokenRollback": true,
+      "observations": [
+        "The test adapter refused 32 consecutive SDK writes after two other comment placements were copied. The live token, previously read text and other two placements stayed intact. Retrying succeeded.",
+        "Copies, retained snapshots and linked aliases, collection starts, embedded NUL in scalar text, invalid UTF-8, length bounds, closed/stale use and mutation inside a visitor were checked."
+      ],
+      "limits": "Aliases and nodes with no source token cannot be written. Document emission omits some placements. Setter failure injection does not cover every allocation inside libfyaml."
+    },
+    "mysql": {
+      "version": "2.29.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/my229b/mysql",
+      "treeSha256": "b9dfb8262602b36cd7fa46855dc48216b3b238362f11eac6e34c566673e47fcd",
+      "manifestSha256": "7cc96cd9b08461efb9cf980b8db5468e77a58f228ee4e99aa39c61adcc32e3ab",
+      "staticJitAot": 100,
+      "exampleCount": 31,
+      "verifiedFiles": 113,
+      "revision": "1f1b98dc12b1168c192fad9c9eb673084b81197f",
+      "frozenFiles": 124,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/my229b.gz",
+        "sha256": "efa262d3f47d24771ea4fd0489e2a74c392afa4d23398cb6c5add5f67b3c671c"
+      },
+      "sample": "examples/dock_health.xl",
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/my229b-main.json": "32e24dc0c54f472ea7d85f5b3cf3e2ac84b655ffe57bb6b1f85e7e3c85dc33d9",
+        "E:/xlang-ext15-20261221/continuation25/my229b-frozen.json": "fe7f715b4429fbb1f7871ddca766abf4ef04f634682c8c10cfd2390c7a3f3103",
+        "E:/xlang-ext15-20261221/continuation25/linux/my229breplay.py": "8c45c4f6e84f7fa6898faa01d6db094e99c2adc7c8bcb9010b8a14100d226a6f",
+        "E:/xlang-ext15-20261221/continuation25/my229b-tls.json": "13ab64d088e4f52aba338ce49ccaaa7104f10aecbc65f56c5056a6c104e2d3e6",
+        "E:/xlang-ext15-20261221/continuation25/my229b-metrics.json": "83f1170ee375134448c2a85efe45c999b31d1e3caac8ad0fd4edf599759cab66",
+        "E:/xlang-ext15-20261221/continuation25/my229b-encoding.json": "dfd2d3ab937c35ba15cb91282c2c714f317b51404a0c71eb52096dace634d17e",
+        "E:/xlang-ext15-20261221/continuation25/my229b-attributes.json": "75e5faf90db393a7dcfcdb41172b2dceb816d74b0af051e746cb48cf3e3dbd52",
+        "E:/xlang-ext15-20261221/continuation25/my229b-local.json": "367ae659fe6815bd1313ab4686516d97b2de8e6980e353e20465ca4674d5e498",
+        "E:/xlang-ext15-20261221/continuation25/my229b-pending.json": "ecfbae95cfe84a7f03f480b91908fa7e6aae10f4872e0995a11263ef74865510",
+        "E:/xlang-ext15-20261221/continuation25/my229b-direct.json": "938bed8fa2b487645891c253167a646c75a9a09366d67404d15117956c4344ff",
+        "E:/xlang-ext15-20261221/continuation25/my229b-bulk.json": "39c71d962af6aa11b958e280694f3bb36458efcad487a4ce14402135cf6f7cb8",
+        "E:/xlang-ext15-20261221/continuation25/mysql-win-run/tls229/my229b-api.json": "0b4b440b8e4ffe0fd859704478c771b26784e0413db8a77adb3a80cb14525480",
+        "E:/xlang-ext15-20261221/continuation25/mysql-win-run/tls229/my229b-native.exe": "738c7d295ebdb8cdfde49a8f9d63b26f96d4a17946e22b858d4fee51608848c4",
+        "E:/xlang-ext15-20261221/continuation25/mysql-win-run/tls229/plain16.xl": "85c1b41ff7a52fd0347d5c96ce204dff7ccab2a69e34356a7935114e2249bfcc",
+        "E:/xlang-ext15-20261221/continuation25/mysql-win-run/trial16/refused.json": "9a2afa73c6070ac80d94a7a5e603a5f59cccf618deee6bae0802cdfb901aae2d",
+        "E:/xlang-ext15-20261221/continuation25/mysql-win-run/trial15/native.log": "c140bf321e3d76e4fa4a0cf5d760b8fae39bfaeaf8a453aeed1ff8f933b6e143",
+        "E:/xlang-ext15-20261221/continuation25/mysql-win-run/trial15/batch.log": "a780fc34f609b31794a4ae199062cc38c9accea9ee3180de5998451d2472b640",
+        "E:/xlang-ext15-20261221/continuation25/mysql-win-run/trial14/fixture.json": "31da1b0d1b0dd526708ea840371113da2cdf9c6de6fadd0a3676ea1b30c59fda",
+        "E:/xlang-ext15-20261221/continuation25/mysql-win-run/trial15/fixture.json": "31da1b0d1b0dd526708ea840371113da2cdf9c6de6fadd0a3676ea1b30c59fda",
+        "E:/xlang-ext15-20261221/continuation25/mysql-win-run/trial16/fixture.json": "31da1b0d1b0dd526708ea840371113da2cdf9c6de6fadd0a3676ea1b30c59fda",
+        "E:/xlang-ext15-20261221/continuation25/mysql-win-run/sdk/mariadb-connector-c-3.4.11/libmariadb/mariadb_lib.c": "1d23615cffd88b191914d32d715306388ded44a3be0b7cdb7231c6ecdb8c9557",
+        "E:/xlang-ext15-20261221/continuation25/mysql-win-run/sdk/mariadb-connector-c-3.4.11/plugins/auth/my_auth.c": "fd8f7614066c147682e8c26c1922d54420b2b61ad57d337970c24c03448315f2",
+        "E:/xlang-ext15-20261221/continuation25/mysql-win-run/sdk/mariadb-connector-c-3.4.11/libmariadb/ma_tls.c": "a944248f2fed72c2de5e5877fc12c84e583696dc19cd8a82ca82107d352e5043",
+        "E:/xlang-ext15-20261221/continuation25/mysql-win-run/sdk/mariadb-connector-c-3.4.11/libmariadb/secure/schannel.c": "26be5f30639df30c9ed5bbb105d94587be67f18eb3c7b3f10121b09ef860ca94",
+        "E:/xlang-ext15-20261221/continuation25/linux/my229b.sh": "2db6719aaad97548c90d1f4f7e2e2f17209d56f926c4071900c0bb18b0bd6b33"
+      },
+      "nativeSha256": {
+        "libmariadb.dll": "bd8f8303076be45535a7d0db8eccbda4c322a769555892197766636f024c5483",
+        "xlang_mysql.dll": "cf66b7dac248f29905bfec6ea82fbd7492c37702cbd66f702eeb5cc84c99e11b"
+      },
+      "sdk": "MariaDB Connector/C 3.4.11",
+      "declarations": 236,
+      "bridgeSignatures": 9,
+      "directSignatures": 18,
+      "constants": 68,
+      "referencedExports": 179,
+      "remainingExports": 22,
+      "notExported": 35,
+      "newReference": "mysql_ssl_set",
+      "supplementalCases": {
+        "tls": [
+          "examples/dock_health.xl",
+          "test/tls_connection.xl",
+          "test/tls_options.xl"
+        ],
+        "metrics": [
+          "examples/driver_profile.xl",
+          "examples/query_budget.xl",
+          "test/async_metrics.xl",
+          "test/metrics.xl"
+        ],
+        "encoding": [
+          "examples/print_label.xl",
+          "test/conversion.xl",
+          "test/conversion_errors.xl",
+          "test/escape_mode.xl"
+        ],
+        "attributes": [
+          "examples/batch_tags.xl",
+          "test/attribute_errors.xl",
+          "test/attribute_sessions.xl",
+          "test/connection_attributes.xl"
+        ],
+        "local": [
+          "examples/inbound_csv.xl",
+          "test/local_input.xl",
+          "test/local_input_errors.xl"
+        ],
+        "pending": [
+          "examples/async_warehouse.xl",
+          "examples/carton_plan.xl",
+          "examples/counter_handoff.xl",
+          "examples/delivery_columns.xl",
+          "examples/session_visibility.xl",
+          "examples/shift_change.xl",
+          "examples/shipment_pages.xl",
+          "examples/stock_preview.xl",
+          "examples/warehouse_totals.xl",
+          "test/async_cancel.xl",
+          "test/async_catalog.xl",
+          "test/async_change_user.xl",
+          "test/async_multi_switch.xl",
+          "test/async_pending.xl",
+          "test/async_pending_close.xl",
+          "test/async_query_text.xl",
+          "test/change_user.xl",
+          "test/multi_switch.xl",
+          "test/pending_lifetime.xl",
+          "test/pending_query.xl",
+          "test/process_busy.xl",
+          "test/process_list.xl",
+          "test/query_text.xl",
+          "test/reconnect.xl",
+          "test/reconnect_busy.xl",
+          "test/row_page_groups.xl",
+          "test/row_pages.xl"
+        ],
+        "direct": [
+          "examples/freight_quote.xl",
+          "test/direct.xl",
+          "test/statement_fields.xl"
+        ],
+        "bulk": [
+          "examples/async_arrivals.xl",
+          "examples/bulk_stock.xl",
+          "examples/sensor_rows.xl",
+          "test/async_bulk.xl",
+          "test/async_bulk_errors.xl",
+          "test/bulk.xl",
+          "test/bulk_errors.xl"
+        ]
+      },
+      "supplementalRuns": 55,
+      "fixture": {
+        "loopbackOnly": true,
+        "dedicatedDataDirectories": true,
+        "windowsService": false,
+        "server": "MariaDB 10.11.18"
+      },
+      "observations": [
+        "A generated per-run CA file was supplied. Sync connect, explicit reconnect and async connect reported a TLS cipher. Attributes survived initial setup. Editing the options and closing the attribute holder after connectStart did not break the operation.",
+        "An absent CA file and a different self-signed certificate were rejected by both clients. Retrying with the original trust file succeeded. An independent server with TLS disabled was also rejected in JIT and standalone AOT.",
+        "Native statement and bulk fixtures ran separately. Supplemental xlang cases are repeated checks of the main suite."
+      ],
+      "limits": "Loopback trust checks do not establish remote host name verification. No client certificate authentication, remote database, or non-Windows TLS backend is claimed."
+    }
+  },
+  "runtimeSha256": {
+    "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+    "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+    "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+  }
+}
