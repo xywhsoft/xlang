@@ -38,6 +38,19 @@ XL_EXPORT void *xl_sciter_open(const char *engine, int legacy, int width, int he
     return nullptr;
 }
 
+XL_EXPORT void *xl_sciter_open_child(const char *engine, int legacy, void *parent, int width, int height, int default_proc)
+{
+    if (!engine || !*engine || !parent || width < 1 || height < 1 || sciter_active_callbacks) return nullptr;
+    if (default_proc && !legacy) return nullptr;
+    const SciterOperations *ops = legacy ? &legacy_sciter : &standard_sciter;
+    auto *window = new (std::nothrow) SciterWindow{ops, nullptr};
+    if (!window) return nullptr;
+    window->object = ops->open_child(engine, parent, width, height, default_proc != 0);
+    if (window->object) return window;
+    delete window;
+    return nullptr;
+}
+
 XL_EXPORT void xl_sciter_close(void *opaque)
 {
     auto *window = static_cast<SciterWindow *>(opaque);

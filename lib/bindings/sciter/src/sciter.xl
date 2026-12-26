@@ -40,6 +40,7 @@ end
 export typedef NativeFunctor = func(NativeCall) as c_int
 export typedef NativeFunctorRelease = func()
 
+extern "xl_sciter_open_child" @header("sciter_binding_abi.h") @no_raise func _openChild(string engine, c_int legacy, point parent, c_int width, c_int height, c_int defaultProc) as _WindowHandle?
 extern "xl_sciter_open" @header("sciter_binding_abi.h") @no_raise func _open(string engine, c_int legacy, c_int width, c_int height) as _WindowHandle?
 extern "xl_sciter_close" @header("sciter_binding_abi.h") @no_raise func _close(_WindowHandle? handle)
 extern "xl_sciter_html" @header("sciter_binding_abi.h") @no_raise func _html(_WindowHandle? handle, string content) as c_int
@@ -696,14 +697,33 @@ export class Diagnostic
     string message = ""
 end
 
+// A borrowed HWND. Closing the embedded view never closes its host.
+export class Win32Host
+    point parent
+    bool useDefaultProc
+
+    create(point parent, bool useDefaultProc=false)
+        if parent == null then throw ValueError "Expected a Win32 parent window" end
+        self.parent = parent
+        self.useDefaultProc = useDefaultProc
+    end
+end
+
 export class Window
     private _WindowHandle? handle
 
-    create(string engine, bool legacy=false, int width=640, int height=480)
+    create(string engine, bool legacy=false, int width=640, int height=480, Win32Host? host=null)
         if engine == "" or width < 1 or width > 2147483647 or height < 1 or height > 2147483647 then
             throw ValueError "Invalid Sciter engine path or window dimensions"
         end
-        self.handle = _open(text(engine), c_int(int(legacy)), c_int(width), c_int(height))
+        if host == null then
+            self.handle = _open(text(engine), c_int(int(legacy)), c_int(width), c_int(height))
+        else
+            if host.parent == null or (host.useDefaultProc and not legacy) then
+                throw ValueError "Invalid Sciter parent or window procedure"
+            end
+            self.handle = _openChild(text(engine), c_int(int(legacy)), host.parent, c_int(width), c_int(height), c_int(int(host.useDefaultProc)))
+        end
         if self.handle == null then throw RuntimeError "Sciter window creation failed or engine ABI is incompatible" end
     end
 
@@ -1008,7 +1028,7 @@ export class Window
     func run()
         c_int status = _run(self.checked())
         if status == BUSY then
-            throw RuntimeError "Cannot reenter a Sciter event loop or run it inside a callback"
+            throw RuntimeError "Cannot run a Sciter loop in a child window, callback or active loop"
         end
         if status == REJECTED then
             throw RuntimeError "Cannot install the Sciter window close handler"

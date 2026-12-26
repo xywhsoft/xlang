@@ -309,6 +309,7 @@ struct SciterOperations {
     int (*archive_item)(SciterArchive *, const char *, size_t, void **, size_t *);
     int (*archive_close)(SciterArchive *);
     int (*factory)(void *, bool, xl_sciter_factory_visitor, void *);
+    void *(*open_child)(const char *, void *, int, int, bool);
     int (*render_d2d)(void *, void *);
 };
 

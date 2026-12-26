@@ -1,0 +1,49 @@
+import sciter
+
+#if XL_OS_WINDOWS
+extern "CreateWindowExA" @no_raise func createHost(c_uint extended, string kind, string title, c_uint style, c_int x, c_int y, c_int width, c_int height, point parent, point menu, point instance, point data) as point
+extern "DestroyWindow" @no_raise func destroyHost(point window) as c_int
+#end
+
+// Update one dock panel without replacing its host or entering another loop.
+func refresh(sciter.Window panel)
+    panel.html("<html><body><p>Waiting for truck</p></body></html>")
+    auto status, root = panel.rootElement()
+    if status != 0 or root == null then throw RuntimeError "Missing panel" end
+    auto found, body = root.childByTag("body")
+    if found != 0 or body == null then throw RuntimeError "Missing panel body" end
+    auto read, line = body.childByTag("p")
+    if read != 0 or line == null then throw RuntimeError "Missing truck details" end
+    assert line.setText("Dock 3 / N12 / 6 pallets") == 0
+    assert panel.updateWindow() == 0
+    auto ok, text = line.text()
+    assert ok == 0 and (text ?? "") == "Dock 3 / N12 / 6 pallets"
+    println(text ?? "")
+end
+
+func main(...)
+    string engine = sciter.enginePath(env.get("XLANG_SCITER_ENGINES") ?? "")
+#if XL_OS_WINDOWS
+    // The hidden form stands in for the application's existing HWND.
+    point form = createHost(0, "STATIC", "Dispatch", 0, 0, 0, 420, 240, null, null, null, null)
+    if form == null then throw RuntimeError "Cannot open dispatch form" end
+    try
+        auto view = sciter.Window(engine, false, 320, 140, sciter.Win32Host(form))
+        try
+            view.show()
+            refresh(view)
+        finally
+            view.close()
+        end
+    finally
+        destroyHost(form)
+    end
+#else
+    auto view = sciter.Window(engine, false, 320, 140)
+    try
+        refresh(view)
+    finally
+        view.close()
+    end
+#end
+end

@@ -1,0 +1,66 @@
+import sciter
+
+#if XL_OS_WINDOWS
+extern "CreateWindowExA" @no_raise func createHost(c_uint extended, string kind, string title, c_uint style, c_int x, c_int y, c_int width, c_int height, point parent, point menu, point instance, point data) as point
+extern "DestroyWindow" @no_raise func destroyHost(point window) as c_int
+extern "IsWindow" @no_raise func alive(point window) as c_int
+extern "GetParent" @no_raise func getParent(point window) as point
+
+func exercise(string engines, bool classic, bool direct, bool parentFirst)
+    point parent = createHost(0, "STATIC", "Dock", 0, 0, 0, 350, 210, null, null, null, null)
+    assert parent != null
+    auto config = sciter.Win32Host(parent, direct)
+    auto ui = sciter.Window(sciter.enginePath(engines, classic), classic, 240, 130, config)
+    ui.html("<html><body>Dock A</body></html>")
+    auto ok, root = ui.rootElement()
+    if ok != 0 or root == null then throw RuntimeError "Missing root" end
+    auto read, handle = root.nativeWindow()
+    assert read == 0 and handle != null and getParent(handle) == parent
+    ui.show()
+    auto status, dispatched, quit = ui.pumpMessages(8)
+    assert status == sciter.HV_OK and not quit
+    if parentFirst then
+        assert destroyHost(parent) != 0
+        auto stopped, count, quitting = ui.pumpMessages()
+        assert stopped == sciter.CLOSED and count == 0 and not quitting
+        ui.close()
+    else
+        ui.close()
+        assert alive(parent) != 0
+        assert destroyHost(parent) != 0
+    end
+    assert alive(handle) == 0
+    auto stale, unused = root.nativeWindow()
+    assert stale == sciter.CLOSED and unused == null
+    ui.close()
+end
+#end
+
+func main(...)
+#if XL_OS_WINDOWS
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    for parentFirst in [true,false]
+        exercise(engines, false, false, parentFirst)
+        exercise(engines, true, false, parentFirst)
+        exercise(engines, true, true, parentFirst)
+    end
+#else
+    // The Win32 entry must decline without touching an X11 or GTK host.
+    auto ui = sciter.Window(sciter.enginePath(env.get("XLANG_SCITER_ENGINES") ?? ""))
+    ui.html("<html><body>Dock A</body></html>")
+    auto status, root = ui.rootElement()
+    if status != 0 or root == null then throw RuntimeError "Missing root" end
+    auto ok, native = root.nativeWindow()
+    assert ok == 0 and native != null
+    bool refused = false
+    try
+        auto child = sciter.Window(sciter.enginePath(env.get("XLANG_SCITER_ENGINES") ?? ""), host=sciter.Win32Host(native))
+        child.close()
+    catch RuntimeError err
+        refused = true
+    end
+    assert refused
+    ui.close()
+#end
+    println("Sciter Win32 embedding and host lifetime ok")
+end

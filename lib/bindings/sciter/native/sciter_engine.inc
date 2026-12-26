@@ -79,6 +79,7 @@ struct Window {
     bool sorting = false;
     bool loading_document;
     bool close_pending;
+    bool embedded = false;
     bool close_posted;
     bool disposing;
     bool running;
@@ -312,6 +313,93 @@ int master_css(const char *path, const char *data, size_t length, bool append)
     }
 }
 
+#ifdef _WIN32
+// A child can outlive a call into the host. Keep just the pinned API table
+// on its HWND, never a pointer to the xlang window wrapper or a stack frame.
+constexpr wchar_t child_api_key[] = L"xl.sciter.child.api";
+thread_local const ISciterAPI *creating_child = nullptr;
+
+template<bool DefaultProc>
+LRESULT CALLBACK child_proc(HWND child, UINT message, WPARAM wparam, LPARAM lparam)
+{
+    auto *api = static_cast<const ISciterAPI *>(GetPropW(child, child_api_key));
+    if (message == WM_NCCREATE) {
+        api = creating_child;
+        const auto *args = reinterpret_cast<const CREATESTRUCTW *>(lparam);
+        if (!api || args->lpCreateParams != api ||
+            !SetPropW(child, child_api_key, const_cast<ISciterAPI *>(api))) return FALSE;
+    }
+    if (!api) return DefWindowProcW(child, message, wparam, lparam);
+    SBOOL handled = FALSE;
+    LRESULT result;
+    if constexpr (DefaultProc) {
+        result = api->SciterProc(child, message, wparam, lparam);
+        handled = TRUE;
+    } else {
+        result = api->SciterProcND(child, message, wparam, lparam, &handled);
+    }
+    if (message == WM_NCDESTROY) RemovePropW(child, child_api_key);
+    return handled ? result : DefWindowProcW(child, message, wparam, lparam);
+}
+
+HWND create_child(const ISciterAPI *api, HWND parent, int width, int height, bool use_default)
+{
+    if (use_default ? !api->SciterProc : !api->SciterProcND) return nullptr;
+    WNDCLASSW cls{};
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                            child_api_key, &cls.hInstance)) return nullptr;
+#ifdef SCITER_STANDARD
+    cls.lpszClassName = L"xl.sciter.standard.child";
+#else
+    cls.lpszClassName = use_default ? L"xl.sciter.legacy.default" : L"xl.sciter.legacy.child";
+#endif
+    cls.lpfnWndProc = use_default ? child_proc<true> : child_proc<false>;
+    if (!RegisterClassW(&cls)) {
+        WNDCLASSW existing{};
+        if (GetLastError() != ERROR_CLASS_ALREADY_EXISTS ||
+            !GetClassInfoW(cls.hInstance, cls.lpszClassName, &existing) ||
+            existing.lpfnWndProc != cls.lpfnWndProc) return nullptr;
+    }
+    // The host owns the event loop and decides when to show the view.
+    const ISciterAPI *previous = creating_child;
+    creating_child = api;
+    HWND child = CreateWindowExW(WS_EX_NOPARENTNOTIFY, cls.lpszClassName, L"",
+                                 WS_CHILD | WS_CLIPSIBLINGS | WS_CLIPCHILDREN,
+                                 0, 0, width, height, parent, nullptr, cls.hInstance,
+                                 const_cast<ISciterAPI *>(api));
+    creating_child = previous;
+    return child;
+}
+#endif
+
+void *open_child(const char *path, void *parent, int width, int height, bool use_default)
+{
+#ifdef _WIN32
+    auto hwnd = static_cast<HWND>(parent);
+    if (GetWindowThreadProcessId(hwnd, nullptr) != GetCurrentThreadId()) return nullptr;
+    try {
+        auto *api = load_engine(path);
+        if (!api || GetWindowThreadProcessId(hwnd, nullptr) != GetCurrentThreadId()) return nullptr;
+        auto window = std::make_unique<Window>();
+        window->api = api;
+        window->embedded = true;
+        window->handle = create_child(api, hwnd, width, height, use_default);
+        if (!window->handle) return nullptr;
+        api->SciterSetCallback(window->handle, on_engine_notification, window.get());
+        return window.release();
+    } catch (...) {
+        return nullptr;
+    }
+#else
+    (void)path;
+    (void)parent;
+    (void)width;
+    (void)height;
+    (void)use_default;
+    return nullptr;
+#endif
+}
+
 void *open_window(const char *path, int width, int height)
 {
     try {
@@ -389,9 +477,16 @@ void finish_window_close(Window *window)
     // Keep the host callback installed until native teardown completes.
     if (window->handle) {
 #ifdef SCITER_STANDARD
-        window->api->SciterWindowExec(window->handle, SCITER_WINDOW_SET_STATE, SCITER_WINDOW_STATE_CLOSED, 1);
-        if (window->handle)
-            window->api->SciterSetCallback(window->handle, on_engine_notification, nullptr);
+#ifdef _WIN32
+        if (window->embedded) {
+            if (IsWindow(window->handle)) DestroyWindow(window->handle);
+        } else
+#endif
+        {
+            window->api->SciterWindowExec(window->handle, SCITER_WINDOW_SET_STATE, SCITER_WINDOW_STATE_CLOSED, 1);
+            if (window->handle)
+                window->api->SciterSetCallback(window->handle, on_engine_notification, nullptr);
+        }
 #elif defined(_WIN32)
         if (IsWindow(window->handle)) DestroyWindow(window->handle);
 #else
@@ -456,6 +551,12 @@ void show_window(void *opaque)
     auto *window = static_cast<Window *>(opaque);
     if (!window_accepts_values(window)) return;
     WindowCall call(window);
+#if defined(SCITER_STANDARD) && defined(_WIN32)
+    if (window->embedded) {
+        ShowWindow(window->handle, SW_SHOW);
+        return;
+    }
+#endif
 #ifdef SCITER_STANDARD
     window->api->SciterWindowExec(window->handle, SCITER_WINDOW_SET_STATE, SCITER_WINDOW_STATE_SHOWN, 0);
 #elif defined(_WIN32)
@@ -598,6 +699,7 @@ int run_window(void *opaque)
 {
     auto *window = static_cast<Window *>(opaque);
     if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    if (window->embedded) return XL_SCITER_BUSY;
     // Either engine's loop can dispatch destruction while a script callback
     // still owns borrowed values on this GUI thread.
     if (sciter_active_callbacks || window->running) return XL_SCITER_BUSY;
@@ -673,4 +775,4 @@ const SciterOperations SCITER_OPERATIONS = {open_window, close_window, set_html,
                                             text_wrap, text_unwrap, graphic_wrap, graphic_unwrap,
                                             image_open, set_resource_handler,
                                             open_archive, archive_item, close_archive,
-                                            visit_factory, render_d2d};
+                                            visit_factory, open_child, render_d2d};

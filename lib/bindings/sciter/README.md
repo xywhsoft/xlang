@@ -159,6 +159,30 @@ and returns 1340 cents.
   and discards the result. Keep script source trusted and pass application
   data through the argument list.
 
+## 在 Win32 宿主中嵌入 Sciter 面板
+
+[月台看板](examples/dock_panel.xl)把车次和托盘数写入一个独立的 HTML 面板。
+Windows 范例在隐藏的测试窗体内创建面板。接入应用时可直接传入现有窗体的 HWND。
+Linux 范例在普通 Sciter 窗口中复用同一段更新逻辑。
+
+```xl
+auto view = sciter.Window(engine, false, 320, 140, sciter.Win32Host(parent))
+view.html("<html><body>Dock 3</body></html>")
+view.show()
+```
+
+- `parent` 必须是当前 UI 线程上的有效 Win32 窗口。宿主保留父窗口的所有权。
+  子窗口从父窗口客户区左上角开始，初始隐藏，调用 `show()` 显示。
+  调整布局可通过根元素的 `nativeWindow()` 得到子 HWND，交给宿主布局代码。
+- 默认使用 `SciterProcND`，未处理的消息交给 `DefWindowProcW`。
+  经典引擎还可传入 `sciter.Win32Host(parent, true)` 直接使用 `SciterProc`。
+  标准引擎拒绝后一种模式。
+- 嵌入视图共用宿主的事件循环，调用 `run()` 抛出异常。需要处理定时任务时可在宿主循环
+  调用 `pumpMessages()`。关闭子视图不会退出宿主。若先销毁父窗口，已保留的 DOM 句柄
+  会失效，仍须调用 `view.close()` 释放包装对象。所有创建、使用和关闭操作都在 UI 线程执行。
+- `test/win32_host.xl`、`test/win32_host_errors.xl` 和 `test/win32_host_native.cpp`
+  覆盖两种关闭顺序、消息循环保护、错误线程和无效句柄。非 Windows 平台不创建 Win32 子窗口。
+
 ## 在现有 Windows 主循环中处理窗口消息
 
 [扫码入库](examples/scan_queue.xl)在标准引擎中投递两次称重事件，按帧处理，得到 12 kg。

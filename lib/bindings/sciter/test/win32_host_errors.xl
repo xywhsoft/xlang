@@ -1,0 +1,50 @@
+import sciter
+
+#if XL_OS_WINDOWS
+extern "CreateWindowExA" @no_raise func createHost(c_uint extended, string kind, string title, c_uint style, c_int x, c_int y, c_int width, c_int height, point parent, point menu, point instance, point data) as point
+extern "DestroyWindow" @no_raise func destroyHost(point window) as c_int
+#end
+
+func main(...)
+    bool bad = false
+    try
+        auto host = sciter.Win32Host(null)
+    catch ValueError err
+        bad = true
+    end
+    assert bad
+#if XL_OS_WINDOWS
+    string engine = sciter.enginePath(env.get("XLANG_SCITER_ENGINES") ?? "")
+    point parent = createHost(0, "STATIC", "", 0, 0, 0, 300, 200, null, null, null, null)
+    assert parent != null
+    bool wrong = false
+    try
+        auto invalid = sciter.Window(engine, host=sciter.Win32Host(parent, true))
+        invalid.close()
+    catch ValueError err
+        wrong = true
+    end
+    assert wrong
+    auto config = sciter.Win32Host(parent)
+    auto child = sciter.Window(engine, host=config)
+    bool blocked = false
+    try
+        child.run()
+    catch RuntimeError err
+        blocked = true
+    end
+    assert blocked
+    child.html("<html><body>recovered</body></html>")
+    child.close()
+    assert destroyHost(parent) != 0
+    bool stale = false
+    try
+        auto lost = sciter.Window(engine, host=config)
+        lost.close()
+    catch RuntimeError err
+        stale = true
+    end
+    assert stale
+#end
+    println("Sciter child input and event loop guards ok")
+end

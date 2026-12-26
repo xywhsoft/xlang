@@ -5,6 +5,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+void *xl_sciter_open_child(const char *engine, int legacy, void *parent, int width, int height, int default_proc);
 void *xl_sciter_open(const char *engine, int legacy, int width, int height);
 void xl_sciter_close(void *window);
 int xl_sciter_html(void *window, const char *html);
