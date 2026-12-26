@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/language/04-data/31_box_a_dict.xl
+// 预期依次输出 true 和 4。
+// 将库存从 4 改为 0，观察类型判断是否变化。
+
+dict<int> stock = dict{"tea": 4}
+var payload = stock
+// 确认字典类型后再恢复，键仍然是商品名。
+println(type(payload) == type(stock))
+dict<int> restored = payload as dict<int>
+println(restored["tea"])

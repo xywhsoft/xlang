@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/language/04-data/33_box_a_list.xl
+// 预期输出 2 和 window。
+// 将第二个下标改为 20，读回时应该用哪个下标？
+
+list<string> seats = list[0: "aisle", 8: "window"]
+var payload = seats
+// 恢复时原来的稀疏下标不会被改成连续编号。
+list<string> restored = payload as list<string>
+println(restored.length)
+println(restored[8])

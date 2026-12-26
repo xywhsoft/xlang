@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/language/04-data/25_add_and_update_keys.xl
+// 预期依次输出 7、3 和 2。
+// 再给 rice 赋一个新值，检查字典长度是否增加。
+
+dict<int> stock = dict{"tea": 4}
+// 首次写入会增加键。重新写入已有键只改变它的值。
+stock["rice"] = 3
+stock["tea"] = stock["tea"] + 3
+println(stock["tea"])
+println(stock["rice"])
+println(stock.length)

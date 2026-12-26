@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/language/04-data/24_check_before_reading.xl
+// 预期先输出 0，再输出 missing。
+// 为字典加上 "rice": 0，看看缺少记录和库存为零有何区别。
+
+dict<int> stock = dict{"tea": 0}
+array<string> requested = ["tea", "rice"]
+for product in requested
+    // in 检查键是否存在。即使值为 0，仍然可以读到这个键。
+    if product in stock then
+        println(stock[product])
+    else
+        println("missing")
+    end
+end

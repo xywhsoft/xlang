@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/language/04-data/23_join_arrays.xl
+// 预期依次输出 3、coffee 和 2。
+// 将 + 两边的数组对调，预测新清单的最后一项。
+
+array<string> morning = ["tea", "rice"]
+array<string> afternoon = ["coffee"]
+// + 按从左到右的顺序把两份清单放进新数组。
+auto all = morning + afternoon
+println(all.length)
+println(all[2])
+println(morning.length)

@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/language/04-data/21_index_and_item.xl
+// 预期分两行输出 0 tea 和 1 rice。
+// 只把输出里的 index 改为 index + 1，看看如何显示从 1 开始的序号。
+
+array<string> menu = ["tea", "rice"]
+// 第一个变量表示从 0 开始的位置，第二个变量直接给出该处的值。
+for index, item in menu
+    println(index, item)
+end

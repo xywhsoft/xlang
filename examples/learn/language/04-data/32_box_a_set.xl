@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/language/04-data/32_box_a_set.xl
+// 预期输出 2 和 true。
+// 将集合里的 3 换成 2，看看重复编号会怎样影响结果。
+
+set<int> attendees = set{2, 3}
+var payload = attendees
+// 恢复为集合后继续使用 in，检查的是成员本身。
+set<int> restored = payload as set<int>
+println(restored.length)
+println(3 in restored)

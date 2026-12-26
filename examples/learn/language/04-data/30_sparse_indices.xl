@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/language/04-data/30_sparse_indices.xl
+// 预期分两行输出 0 aisle 和 8 window。
+// 将第二项的下标从 8 改为 30，比较输出行数和第二行的下标。
+
+list<string> seats = list[0: "aisle", 8: "window"]
+// 只会访问确实存有值的位置。第二次循环直接拿到 8，跳过空缺的下标。
+for index, label in seats
+    println(index, label)
+end

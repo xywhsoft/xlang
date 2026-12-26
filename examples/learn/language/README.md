@@ -111,21 +111,37 @@
 先按下标读一项，再依次读完所有项。把循环搬进函数以后，试着给它一份空清单。
 
 - [按下标读取数组](04-data/01_array_index.xl)
+- [用下标修改一个数组元素](04-data/19_update_element.xl)
+- [从空数组开始追加](04-data/20_append_to_array.xl)
 - [遍历数组的值](04-data/04_iterate_array.xl)
+- [同时读取下标和元素](04-data/21_index_and_item.xl)
 - [把数组传给函数进行汇总](03-functions/25_sum_an_array.xl)
 - [判断数组中是否含有指定值](04-data/11_find_array_value.xl)
 - [用 in 检查字符串是否包含连续子串](04-data/16_find_substring.xl)
 - [插入数组元素并取走末尾元素](04-data/15_edit_array_contents.xl)
+- [比较共享数组和独立副本](04-data/22_copy_before_editing.xl)
+- [拼接数组并保留原有两份清单](04-data/23_join_arrays.xl)
 
-### 字典、集合与列表
+### 用商品名查库存
 
-先按名称取值，再判断一个值是否存在。需要保留空缺的编号时，可以试试稀疏列表。
+从查一个商品开始，再问库存为零和缺少记录有什么区别。最后把订单里的同名商品逐项计数。
 
 - [用键查找字典中的值](04-data/05_dict_keys.xl)
+- [区分缺少商品和库存为零](04-data/24_check_before_reading.xl)
+- [新增一项库存并更新已有项](04-data/25_add_and_update_keys.xl)
 - [遍历字典条目的键和值](04-data/08_iterate_dict.xl)
+- [边遍历订单边累计商品数量](04-data/26_count_orders.xl)
+
+### 集合与稀疏列表
+
+关心某个编号有没有出现时可以用集合。需要给不连续的编号各保存一个值时，试试稀疏列表。
+
 - [用集合判断成员是否存在](04-data/06_set_membership.xl)
 - [取两个集合的交集](04-data/12_intersect_sets.xl)
+- [合并两份名单，再找出缺席者](04-data/28_union_and_difference.xl)
+- [找出只在一份名单上的编号](04-data/29_symmetric_difference.xl)
 - [保留列表中不连续的索引](04-data/07_sparse_list.xl)
+- [遍历稀疏列表实际存放的下标](04-data/30_sparse_indices.xl)
 
 ## 程序入口与参数
 
@@ -167,9 +183,13 @@
 - [判空后把值传给非空参数](04-data/18_narrow_nullable_input.xl)
 - [只给 null 值赋一个默认值](04-data/09_fill_null.xl)
 - [用安全索引为缺失元素提供默认值](04-data/10_safe_index.xl)
+- [读取缺失键时给出备用数量](04-data/27_fallback_quantity.xl)
 - [用 currency 精确累加金额](04-data/03_currency.xl)
 - [检查并取出动态值中的整数](04-data/13_check_dynamic_type.xl)
 - [把有类型的数组放入动态值](04-data/17_box_typed_array.xl)
+- [把字典放进动态值后按键读取](04-data/31_box_a_dict.xl)
+- [把集合放进动态值后检查成员](04-data/32_box_a_set.xl)
+- [把稀疏列表放进动态值后读回原下标](04-data/33_box_a_list.xl)
 - [将函数保存在动态值中并调用](03-functions/13_dynamic_callable.xl)
 - [通过不同字段写入同一份 union 存储](04-data/14_choose_union_field.xl)
 

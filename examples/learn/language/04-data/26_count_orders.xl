@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/language/04-data/26_count_orders.xl
+// 预期输出 2 和 1。
+// 在订单末尾再加一份 rice，先写出两项统计值。
+
+array<string> order = ["tea", "rice", "tea"]
+dict<int> count = dict{}
+for product in order
+    // 第一次遇到这个名字时才补一个 0，已有计数会原样保留。
+    count[product] ?= 0
+    count[product] = count[product] + 1
+end
+// 按指定的键输出，无需依赖字典自身的遍历顺序。
+println(count["tea"])
+println(count["rice"])

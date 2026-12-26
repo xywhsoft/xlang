@@ -440,6 +440,81 @@
       "stdout": "Shelf A\nUnassigned\n"
     },
     {
+      "path": "language/04-data/19_update_element.xl",
+      "title": "用下标修改一个数组元素",
+      "stdout": "tea\ncoffee\n2\n"
+    },
+    {
+      "path": "language/04-data/20_append_to_array.xl",
+      "title": "从空数组开始追加",
+      "stdout": "0\n2\nrice\n"
+    },
+    {
+      "path": "language/04-data/21_index_and_item.xl",
+      "title": "同时读取下标和元素",
+      "stdout": "0 tea\n1 rice\n"
+    },
+    {
+      "path": "language/04-data/22_copy_before_editing.xl",
+      "title": "比较共享数组和独立副本",
+      "stdout": "9\n9\n2\n"
+    },
+    {
+      "path": "language/04-data/23_join_arrays.xl",
+      "title": "拼接数组并保留原有两份清单",
+      "stdout": "3\ncoffee\n2\n"
+    },
+    {
+      "path": "language/04-data/24_check_before_reading.xl",
+      "title": "区分缺少商品和库存为零",
+      "stdout": "0\nmissing\n"
+    },
+    {
+      "path": "language/04-data/25_add_and_update_keys.xl",
+      "title": "新增一项库存并更新已有项",
+      "stdout": "7\n3\n2\n"
+    },
+    {
+      "path": "language/04-data/26_count_orders.xl",
+      "title": "边遍历订单边累计商品数量",
+      "stdout": "2\n1\n"
+    },
+    {
+      "path": "language/04-data/27_fallback_quantity.xl",
+      "title": "读取缺失键时给出备用数量",
+      "stdout": "0\n1\nfalse\n"
+    },
+    {
+      "path": "language/04-data/28_union_and_difference.xl",
+      "title": "合并两份名单，再找出缺席者",
+      "stdout": "3\n1\ntrue\n"
+    },
+    {
+      "path": "language/04-data/29_symmetric_difference.xl",
+      "title": "找出只在一份名单上的编号",
+      "stdout": "2\nfalse\ntrue\ntrue\n"
+    },
+    {
+      "path": "language/04-data/30_sparse_indices.xl",
+      "title": "遍历稀疏列表实际存放的下标",
+      "stdout": "0 aisle\n8 window\n"
+    },
+    {
+      "path": "language/04-data/31_box_a_dict.xl",
+      "title": "把字典放进动态值后按键读取",
+      "stdout": "true\n4\n"
+    },
+    {
+      "path": "language/04-data/32_box_a_set.xl",
+      "title": "把集合放进动态值后检查成员",
+      "stdout": "2\ntrue\n"
+    },
+    {
+      "path": "language/04-data/33_box_a_list.xl",
+      "title": "把稀疏列表放进动态值后读回原下标",
+      "stdout": "2\nwindow\n"
+    },
+    {
       "path": "language/05-errors/01_catch_value_error.xl",
       "title": "捕捉输入验证错误",
       "stdout": "quantity must be positive\n"

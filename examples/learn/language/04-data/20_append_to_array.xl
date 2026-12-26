@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/language/04-data/20_append_to_array.xl
+// 预期依次输出 0、2 和 rice。
+// 再追加一项 "soup"，观察最后一行怎样变化。
+
+// 空数组还没有元素，声明中的 string 指明以后可以存入什么。
+array<string> order = []
+println(order.length)
+order.push("tea")
+order.push("rice")
+println(order.length)
+// 已追加两项，可以用长度减一得到末项的下标。
+println(order[order.length - 1])

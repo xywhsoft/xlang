@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/language/04-data/22_copy_before_editing.xl
+// 预期依次输出 9、9、2。
+// 改为给 snapshot[0] 赋值，先判断哪一行会变。
+
+array<int> quantities = [2, 3]
+// 直接赋值后，shared 和 quantities 指向同一个数组。
+auto shared = quantities
+// copy 为这一层数组另建存储。这里每项都是整数。
+auto snapshot = copy(quantities)
+shared[0] = 9
+println(quantities[0])
+println(shared[0])
+println(snapshot[0])

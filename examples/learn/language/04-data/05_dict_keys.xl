@@ -1,5 +1,6 @@
 // 运行 xl run examples/learn/language/04-data/05_dict_keys.xl
 // 预期输出 4。试着改用 "rice" 这个键读取数量。
 
+// "tea" 是键，4 是对应的值。dict<int> 指定每个值都是整数。
 dict<int> stock = dict{"tea": 4, "rice": 7}
 println(stock["tea"])

@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/language/04-data/28_union_and_difference.xl
+// 预期依次输出 3、1 和 true。
+// 把编号 2 加到 arrived，预测合并结果和缺席人数。
+
+set<int> invited = set{1, 2}
+set<int> arrived = set{1, 3}
+// | 包含任一名单出现过的人，编号 1 只算一次。
+auto everyone = invited | arrived
+println(everyone.length)
+// 从受邀者中减去已到场的人。临时到场的 3 不会进入缺席名单。
+auto absent = invited - arrived
+println(absent.length)
+println(2 in absent)

@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/language/04-data/27_fallback_quantity.xl
+// 预期依次输出 0、1 和 false。
+// 把备用值改为 5，预测哪个商品的结果会变化。
+
+dict<int> counts = dict{"tea": 0}
+// 安全索引在缺少键时给出 null，?? 只在这时才选择右侧的数量。
+println(counts?["tea"] ?? 1)
+println(counts?["rice"] ?? 1)
+// 读取时选用备用值，不会在字典中创建新键。
+println("rice" in counts)

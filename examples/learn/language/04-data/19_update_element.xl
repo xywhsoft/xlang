@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/language/04-data/19_update_element.xl
+// 预期依次输出 tea、coffee、2。
+// 把赋值左边的下标改为 1，比较第一项和数组长度。
+
+array<string> menu = ["tea", "rice"]
+println(menu[0])
+// 修改已经存在的位置，元素的总数保持不变。
+menu[0] = "coffee"
+println(menu[0])
+println(menu.length)
