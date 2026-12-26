@@ -10,6 +10,15 @@
 
 ## 2026-12-26 进度
 
+### Windows x64 读入扫码序号和定位清单
+
+[MongoDB 和 ImGui 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-numbers-scroll-20261226.json)覆盖 312 个 xlang 用例，含 87 个范例，均通过静态检查、JIT 和独立 AOT。
+
+- MongoDB 2.50.0 通过 182 项。[扫码序号](../lib/bindings/mongodb/examples/scan_counter.xl)把 9007199254740993 按 BSON int64 存入文档。另行对照 5,400 次整数转换、259 个字符码和 191 项容量输入。修正 Windows x64 上 4 GiB 以上的容量取整后重新验收。已核对 567 个绑定签名，仍有 244 个上游名称待补证或适配。服务测试只使用本机临时实例。
+- ImGui 2.32.0 桌面包通过 130 项，另测的 CPU 包 103 项与之重叠。[到货复核](../lib/bindings/imgui/examples/locate_carton.xl)从 60 箱中定位第 37 箱。测试覆盖双轴滚动、裁剪、嵌套异常、切换上下文及同帧重名窗口。
+
+[第 121 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261226-121.json)两轮静态检查覆盖 431 个范例，其中 257 个离线范例通过 JIT 和独立 AOT。逐包记录合计 1,267 项，另 13 个包与第 120 轮逐文件一致。跨库工单查询和发货卡另行复测。新版 Linux 测试待完成。
+
 ### 第 120 轮 Windows x64 范例压缩包
 
 [第 120 轮压缩包验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261226-120.json)对应本地文件 `E:/xlang-ext15-20261221/xlang-ext15-win-x64-20261226-120.zip`。共 1996 个文件，入口文档的 447 个链接均可在包内找到。解压后按相同规则重新打包，SHA-256 均为 `5bf14885fcdb5adb329912b29b15b45eb68b4bcf1da2eb457e6ffcf469ed20ff`。

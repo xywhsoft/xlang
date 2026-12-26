@@ -1,0 +1,123 @@
+{
+  "date": "2026-12-26",
+  "platform": "win_x64",
+  "scope": "312 xlang programs passed static checks, JIT and standalone AOT including 87 examples. Supplementary CPU runs and native checks are separate. Matching Linux inputs are queued. No runtime publication.",
+  "packages": {
+    "mongodb": {
+      "version": "2.50.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/mg250b/mongodb",
+      "treeSha256": "bb77328f302de766de631cb18896bc2678045e5bbf0ec696574e4524e1b1de64",
+      "manifestSha256": "8a9af4441be61d0398cb5e4283dabf4cb45119a1cc7ed0bfc536c99c6edf0db9",
+      "staticJitAot": 182,
+      "exampleCount": 52,
+      "verifiedFiles": 210,
+      "revision": "5ccad6d7246878a29168986d95a63f3b8e1eb3ac",
+      "frozenFiles": 230,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/mg250b.gz",
+        "sha256": "d0af22ac4fd87ae93048206afde3580e555157ebe5762c9583951c576e6d5cd6"
+      },
+      "sample": "examples/scan_counter.xl",
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/mg250b-main.json": "6d295f0478a9a4b4ea5cdb557b308bfb3251789f926cfa6e615eb07dec84a104",
+        "E:/xlang-ext15-20261221/continuation25/mg250b-frozen.json": "b6877238f9554d97b4b6b788032b2bfc765c3ed452f2c79e0e0c9caf248a2602",
+        "E:/xlang-ext15-20261221/continuation25/linux/mg250breplay.py": "95cc2a6dfdb41bf527d3a2e8fea49cbac6ea32139ee8dfb73b3681d10e9fcb94",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/mg250b-api.json": "a706abbaf39cb684edc3f819ef00da100e5879abd5d347d782ffce635a1eb7e8",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/numbers250b/numbers.json": "2f0c6edc1cb476d2c19f6f663cbca4efe1421dc6544d7dcc7d248ed946d825fd",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/numbers250b/numbers.py": "f958eac18b8475d86fd783d8a76007d0c776d4ce7f1055e9b8868d75676e707b",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/numbers250b/tools/check_native_extlib.py": "e8767d83af14a2d557ec8a4cb975dc43b87e2e01f0b83ba1dc4ca5c128508e28"
+      },
+      "nativeSha256": {
+        "libbson2.dll": "2ce13a82887f31ed23bd6e936adec2b5b0152cb0d7aa1b346eb2064084ae7525",
+        "libmongoc2.dll": "ef02d0a95b06a814e0782cd46b6c65fe318ae7a8372055aecdd4b83dee4a488a",
+        "xlang_mongodb.dll": "e05d587729f06b0567967d8eb1f2ddef33145cbaf7e5e21bfe23ff7dfaa7137a"
+      },
+      "checkedSignatures": 567,
+      "unresolvedAfterNumericCalls": 244,
+      "newReferences": [
+        "bson_ascii_strtoll",
+        "bson_is_power_of_two",
+        "bson_isspace",
+        "bson_next_power_of_two",
+        "bson_oid_parse_hex_char"
+      ],
+      "numericImports": [
+        "bson_ascii_strtoll",
+        "bson_isspace"
+      ],
+      "inlinePaths": {
+        "bson_is_power_of_two": [
+          "xl_bson_capacity_exact",
+          "bson_is_power_of_two"
+        ],
+        "bson_next_power_of_two": [
+          "xl_bson_buffer_capacity",
+          "bson_next_power_of_two"
+        ],
+        "bson_oid_parse_hex_char": [
+          "xl_bson_oid_digit",
+          "bson_oid_parse_hex_char"
+        ]
+      },
+      "observations": [
+        "The scanner example stores a sequence above the precision limit of a double as BSON int64. Independent Windows comparisons covered 5400 ASCII conversions, 259 character codes and 191 capacity inputs.",
+        "The first candidate failed a buffer growth check above 4 GiB. The accepted Win64 adapter uses the SDK on two 32-bit halves where the pinned header only checks LP64."
+      ],
+      "limits": "Only the corrected 182-case matrix against the disposable local service is counted. Numeric checks are separate. The unresolved inventory counts missing evidence, not a measure of semantic coverage."
+    },
+    "imgui": {
+      "version": "2.32.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/im232c/imgui",
+      "treeSha256": "685e7ad0f7d13811d9d7fa81fd9dce8f1c43daeb0182f820d993e7a5d19ca5fd",
+      "manifestSha256": "faf5492479eddcf7d5d937ebc7bb87dd583e640152bb292bbffbe933cb7c1592",
+      "staticJitAot": 130,
+      "exampleCount": 35,
+      "verifiedFiles": 142,
+      "revision": "f4f84449788ad8ee7904632e3346d94805108b96",
+      "frozenFiles": 151,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/im232c.gz",
+        "sha256": "39e4938a23e4ec586e8cf801f638457d050b8bf34562de751bc1992b23e21f78"
+      },
+      "sample": "examples/locate_carton.xl",
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/im232c-main.json": "3497904c77426306d43fb7413e0a081fa6eb4c1d3ce1b2d8784fd2146a263516",
+        "E:/xlang-ext15-20261221/continuation25/im232c-frozen.json": "53f25046c8c373c1d99331b8de3724887c5cdd9ebc98d955392d5c1006884230",
+        "E:/xlang-ext15-20261221/continuation25/linux/im232creplay.py": "0e11949ee110b85c194633cd6acb6b6ed11496f8c1688942c9bcf9cd15f017e1",
+        "E:/xlang-ext15-20261221/continuation25/im232b-main.json": "5713d262239efef818b1625cb809849cd922cf69e632c23e5896fc433f82e313",
+        "E:/xlang-ext15-20261221/continuation25/im232b-api.json": "632159f8964dcff40df30a1997848acc489aca8066f2ead125e26a07fc2eba01",
+        "E:/xlang-ext15-20261221/continuation25/im232c-api.json": "632159f8964dcff40df30a1997848acc489aca8066f2ead125e26a07fc2eba01"
+      },
+      "nativeSha256": {
+        "glfw3.dll": "534ab15c88593f5846f819a6cf9b32b3592477bf40ca207188efe08a90c5b270",
+        "xlang_imgui.dll": "c63b46ef634bfe67bd11a85427efca7c1389eadc56cbf3425a706b1d93d57f77"
+      },
+      "additionalCpu": {
+        "version": "2.32.0",
+        "root": "E:/xlang-ext15-20261221/continuation25/im232b/imgui",
+        "treeSha256": "ab535429a8ff8790ae255fde7087ff26ac9c340a747808d931bd43cd2ec18ae1",
+        "manifestSha256": "f83d5773844b3287b461072885290aee561f184dc6b7a79addaf2b4b02a0e88d",
+        "staticJitAot": 103,
+        "exampleCount": 27,
+        "verifiedFiles": 114
+      },
+      "api": {
+        "exports": 744,
+        "declarations": 1144,
+        "fields": 592,
+        "constants": 733,
+        "jit": true,
+        "standalone": true
+      },
+      "limits": "The 103 CPU cases overlap the desktop set and are excluded from the total. Child placement and scrolling use controlled frame sequences.",
+      "observations": [
+        "Callbacks can nest and restore the original context after exceptions. Offscreen children release their window stack entry. Tests exercise both axes, delayed scroll targets and collisions with ordinary window titles in either order."
+      ]
+    }
+  },
+  "runtimeSha256": {
+    "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+    "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+    "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+  }
+}
