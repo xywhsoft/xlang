@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/stdlib/03-files/56_limit_directory_listing.xl
+// 上限是对整个结果集的约束。试着把它改为 2。
+
+string work = dir.temp(prefix="xlang-limit-directory-listing-")
+try
+    for name in ["a", "b"]
+        if not file.touch(path.join(work, name)) then
+            throw IOError "could not create item"
+        end
+    end
+    try
+        // 超过上限会抛出异常，不能把它当成只取第一页的操作。
+        auto entries = dir.list(work, maxEntries=1)
+        println(entries.length)
+    catch RangeError e
+        println("too many entries")
+    end
+    println(dir.list(work).length)
+finally
+    dir.delete(work)
+end

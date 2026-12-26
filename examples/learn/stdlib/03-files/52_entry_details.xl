@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/03-files/52_entry_details.xl
+// 只准备一个文件，观察目录条目中已有的信息。
+
+string work = dir.temp(prefix="xlang-entry-details-")
+try
+    if not file.writeText(path.join(work, "tea.txt"), "tea") then
+        throw IOError "could not write item"
+    end
+    auto entries = dir.entries(work)
+    for entry in entries
+        println(entry.name)
+        println(int(entry.size))
+        println(entry.isFile)
+    end
+finally
+    dir.delete(work)
+end

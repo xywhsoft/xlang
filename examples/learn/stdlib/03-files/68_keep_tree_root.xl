@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/stdlib/03-files/68_keep_tree_root.xl
+// 先删除内容，再移除留下的空目录。
+
+string work = dir.temp(prefix="xlang-keep-tree-root-")
+try
+    string cache = path.join(work, "cache")
+    if not dir.create(cache) then
+        throw IOError "could not create cache"
+    end
+    if not file.touch(path.join(cache, "item.bin")) then
+        throw IOError "could not create item"
+    end
+
+    // keepRoot 只保留指定的 cache 目录，里面的文件会被删除。
+    auto removed = file.removeTree(cache, keepRoot=true)
+    println(int(removed.files))
+    println(dir.empty(cache))
+    if not dir.remove(cache) then
+        throw IOError "could not remove empty cache"
+    end
+    println(dir.exists(cache))
+finally
+    dir.delete(work)
+end

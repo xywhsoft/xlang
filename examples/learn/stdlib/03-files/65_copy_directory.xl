@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/stdlib/03-files/65_copy_directory.xl
+// 把目标目录放在原目录旁边。原目录应该保留。
+
+string work = dir.temp(prefix="xlang-copy-directory-")
+try
+    string source = path.join(work, "source")
+    string target = path.join(work, "backup")
+    if not dir.create(source) then
+        throw IOError "could not create source"
+    end
+    if not file.writeText(path.join(source, "order.txt"), "tea") then
+        throw IOError "could not create order"
+    end
+
+    if not dir.copy(source, target, false) then
+        throw IOError "could not copy directory"
+    end
+    println(dir.exists(source))
+    println(file.readText(path.join(target, "order.txt")))
+finally
+    dir.delete(work)
+end

@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/stdlib/03-files/55_directory_iterator.xl
+// 目录迭代器前进成功后，才可以访问当前条目。
+
+string work = dir.temp(prefix="xlang-directory-iterator-")
+try
+    if not file.touch(path.join(work, "item.txt")) then
+        throw IOError "could not create item"
+    end
+    auto cursor = dir.open(work)
+    try
+        if cursor.advance() then
+            println(cursor.current().name)
+        end
+        // 此目录只有一个文件，第二次前进应当到达末尾。
+        println(cursor.advance())
+    finally
+        cursor.close()
+    end
+finally
+    dir.delete(work)
+end

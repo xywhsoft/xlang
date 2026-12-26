@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/stdlib/03-files/60_visit_events.xl
+// 目录只有一个文件。先预测回调会执行几次。
+
+string work = dir.temp(prefix="xlang-visit-events-")
+try
+    if not file.touch(path.join(work, "note.txt")) then
+        throw IOError "could not create note"
+    end
+    file.walk(work, func(WalkEntry entry) as int
+        // 同一目录会有进入、离开两次通知。普通文件只访问一次。
+        if entry.enter then
+            println("enter")
+        elseif entry.leave then
+            println("leave")
+        elseif entry.isFile then
+            println(entry.name)
+        end
+        return file.walkContinue
+    end)
+finally
+    dir.delete(work)
+end

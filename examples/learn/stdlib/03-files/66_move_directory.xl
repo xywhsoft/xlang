@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/stdlib/03-files/66_move_directory.xl
+// 对照上一课的复制。移动后原目录是否还在？
+
+string work = dir.temp(prefix="xlang-move-directory-")
+try
+    string source = path.join(work, "source")
+    string target = path.join(work, "archive")
+    if not dir.create(source) then
+        throw IOError "could not create source"
+    end
+    if not file.writeText(path.join(source, "order.txt"), "tea") then
+        throw IOError "could not create order"
+    end
+
+    if not dir.move(source, target, false) then
+        throw IOError "could not move directory"
+    end
+    println(dir.exists(source))
+    println(file.readText(path.join(target, "order.txt")))
+finally
+    dir.delete(work)
+end

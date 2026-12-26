@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/stdlib/03-files/58_directory_stats.xl
+// 试着增加一个空文件，看看哪两项计数会变化。
+
+string work = dir.temp(prefix="xlang-directory-stats-")
+try
+    string folder = path.join(work, "orders")
+    if not dir.create(folder) then
+        throw IOError "could not create folder"
+    end
+    if not file.writeText(path.join(folder, "item.txt"), "tea") then
+        throw IOError "could not create item"
+    end
+    // stats 把作为起点的 work 也算作一个目录。
+    auto stats = dir.stats(work)
+    println(int(stats.directories))
+    println(int(stats.files))
+    println(int(stats.items))
+    println(int(stats.bytes))
+finally
+    dir.delete(work)
+end

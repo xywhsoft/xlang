@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/03-files/51_filename_pattern.xl
+// 先匹配后缀，再限制主名长度。试将 tea.txt 改成 b.txt。
+
+string work = dir.temp(prefix="xlang-filename-pattern-")
+try
+    for name in ["tea.txt", "a.txt", "a.csv"]
+        if not file.touch(path.join(work, name)) then
+            throw IOError "could not prepare file"
+        end
+    end
+    // 星号匹配任意长度，问号只匹配一个字符。
+    println(dir.glob(work, "*.txt").length)
+    println(dir.glob(work, "?.txt").length)
+    println(dir.glob(work, "*.log").length)
+finally
+    dir.delete(work)
+end

@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/stdlib/03-files/57_depth_and_name.xl
+// 将 item.txt 直接放到 work 下，观察深度变化。
+
+string work = dir.temp(prefix="xlang-depth-and-name-")
+try
+    string folder = path.join(work, "orders")
+    if not dir.create(folder) then
+        throw IOError "could not create folder"
+    end
+    if not file.touch(path.join(folder, "item.txt")) then
+        throw IOError "could not create item"
+    end
+    // work 的深度是 0，orders 是 1，里面的文件是 2。
+    for entry in dir.walk(work, "*.txt")
+        if entry.isFile then
+            println(entry.name)
+            println(int(entry.depth))
+        end
+    end
+finally
+    dir.delete(work)
+end

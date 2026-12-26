@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/stdlib/03-files/54_saved_entries.xl
+// 先列出目录，再删除这次创建的文件。保留的条目还能读到什么？
+
+string work = dir.temp(prefix="xlang-saved-entries-")
+try
+    string item = path.join(work, "tea.txt")
+    if not file.touch(item) then
+        throw IOError "could not create item"
+    end
+    auto saved = dir.entries(work)
+    if not file.delete(item) then
+        throw IOError "could not delete item"
+    end
+
+    println(saved.length)
+    println(dir.entries(work).length)
+    // 保存下来的名称描述的是查询那一刻，不能证明文件现在仍然存在。
+    println(saved[0].name)
+finally
+    dir.delete(work)
+end

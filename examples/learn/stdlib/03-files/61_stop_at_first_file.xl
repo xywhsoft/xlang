@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/stdlib/03-files/61_stop_at_first_file.xl
+// 这里有两个文件。试把 walkStop 换成 walkContinue。
+
+string work = dir.temp(prefix="xlang-stop-at-first-file-")
+try
+    for name in ["tea", "rice"]
+        if not file.touch(path.join(work, name)) then
+            throw IOError "could not create item"
+        end
+    end
+
+    auto stats = file.walk(work, func(WalkEntry entry) as int
+        if entry.isFile then
+            return file.walkStop
+        end
+        return file.walkContinue
+    end)
+    println(stats.stopped)
+    println(int(stats.files))
+finally
+    dir.delete(work)
+end

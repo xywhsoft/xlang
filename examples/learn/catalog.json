@@ -1236,6 +1236,116 @@
       "stdout": "true\n"
     },
     {
+      "path": "stdlib/03-files/47_system_roots.xl",
+      "title": "检查系统能否列出根目录",
+      "stdout": "true\n"
+    },
+    {
+      "path": "stdlib/03-files/48_nested_directories.xl",
+      "title": "一次创建两级目录",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/03-files/49_list_entries.xl",
+      "title": "按文件和子目录分别计数",
+      "stdout": "3\n2\n1\n"
+    },
+    {
+      "path": "stdlib/03-files/50_recursive_count.xl",
+      "title": "比较当前层和整棵目录树的数量与大小",
+      "stdout": "1\n2\n0\n3\n"
+    },
+    {
+      "path": "stdlib/03-files/51_filename_pattern.xl",
+      "title": "用通配符选出文件名",
+      "stdout": "2\n1\n0\n"
+    },
+    {
+      "path": "stdlib/03-files/52_entry_details.xl",
+      "title": "列出文件名和字节数",
+      "stdout": "tea.txt\n3\ntrue\n"
+    },
+    {
+      "path": "stdlib/03-files/53_match_and_sum.xl",
+      "title": "只累计匹配的文本文件大小",
+      "stdout": "7\n"
+    },
+    {
+      "path": "stdlib/03-files/54_saved_entries.xl",
+      "title": "区分保存的条目快照和重新查询的结果",
+      "stdout": "1\n0\ntea.txt\n"
+    },
+    {
+      "path": "stdlib/03-files/55_directory_iterator.xl",
+      "title": "逐条读取目录中的文件信息",
+      "stdout": "item.txt\nfalse\n"
+    },
+    {
+      "path": "stdlib/03-files/56_limit_directory_listing.xl",
+      "title": "处理条目数超过查询上限的情况",
+      "stdout": "too many entries\n2\n"
+    },
+    {
+      "path": "stdlib/03-files/57_depth_and_name.xl",
+      "title": "读取递归查找结果的深度",
+      "stdout": "item.txt\n2\n"
+    },
+    {
+      "path": "stdlib/03-files/58_directory_stats.xl",
+      "title": "一次查询目录、文件和字节总数",
+      "stdout": "2\n1\n3\n3\n"
+    },
+    {
+      "path": "stdlib/03-files/59_limit_depth.xl",
+      "title": "限制统计时进入的目录深度",
+      "stdout": "0\n1\n2\n"
+    },
+    {
+      "path": "stdlib/03-files/60_visit_events.xl",
+      "title": "观察遍历进入和离开目录的顺序",
+      "stdout": "enter\nnote.txt\nleave\n"
+    },
+    {
+      "path": "stdlib/03-files/61_stop_at_first_file.xl",
+      "title": "找到第一个文件后停止整次遍历",
+      "stdout": "true\n1\n"
+    },
+    {
+      "path": "stdlib/03-files/62_walk_error.xl",
+      "title": "在遍历失败时定位缺失的目录",
+      "stdout": "missing\ntrue\n"
+    },
+    {
+      "path": "stdlib/03-files/63_clean_directory.xl",
+      "title": "清空内容并保留目录本身",
+      "stdout": "false\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/03-files/64_ensure_empty.xl",
+      "title": "为下一轮处理准备空目录",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/03-files/65_copy_directory.xl",
+      "title": "将一个目录连同文件一起复制",
+      "stdout": "true\ntea\n"
+    },
+    {
+      "path": "stdlib/03-files/66_move_directory.xl",
+      "title": "用移动操作归档整个目录",
+      "stdout": "false\ntea\n"
+    },
+    {
+      "path": "stdlib/03-files/67_count_copied_bytes.xl",
+      "title": "核对目录树的复制结果",
+      "stdout": "1\n3\ntea\n"
+    },
+    {
+      "path": "stdlib/03-files/68_keep_tree_root.xl",
+      "title": "删除临时目录树时保留最外层",
+      "stdout": "1\ntrue\nfalse\n"
+    },
+    {
       "path": "stdlib/04-time/02_parse_time.xl",
       "title": "将时间文本解析为 time",
       "stdout": "2024-02-29\n"

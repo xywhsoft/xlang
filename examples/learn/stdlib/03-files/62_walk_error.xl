@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/stdlib/03-files/62_walk_error.xl
+// 故意传入未创建的子目录。错误回调只打印最后一段路径。
+
+string work = dir.temp(prefix="xlang-walk-error-")
+try
+    string missing = path.join(work, "missing")
+    // 普通条目和访问错误分别交给两个函数处理。
+    auto visit = func(WalkEntry entry) as int
+        return file.walkContinue
+    end
+    auto onError = func(WalkError problem) as int
+        println(path.name(problem.path))
+        return file.walkStopError
+    end
+    auto stats = file.walk(missing, visit, onError)
+    println(stats.stopped)
+finally
+    dir.delete(work)
+end

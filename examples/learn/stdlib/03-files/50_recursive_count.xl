@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/stdlib/03-files/50_recursive_count.xl
+// 一层子目录和里面的一个文件，总共几个条目？
+
+string work = dir.temp(prefix="xlang-recursive-count-")
+try
+    string folder = path.join(work, "orders")
+    if not dir.create(folder) then
+        throw IOError "could not create folder"
+    end
+    if not file.writeText(path.join(folder, "item.txt"), "tea") then
+        throw IOError "could not write item"
+    end
+
+    // 显式传入是否递归。count 统计条目，size 只累计文件内容的字节数。
+    println(int(dir.count(work, false)))
+    println(int(dir.count(work, true)))
+    println(int(dir.size(work, false)))
+    println(int(dir.size(work, true)))
+finally
+    dir.delete(work)
+end

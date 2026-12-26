@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/03-files/48_nested_directories.xl
+// 只向 createAll 传入最深的一层。再检查父目录是否也被创建。
+
+string work = dir.temp(prefix="xlang-nested-directories-")
+try
+    string year = path.join(work, "2026")
+    string month = path.join(year, "12")
+    if not dir.createAll(month) then
+        throw IOError "could not prepare month"
+    end
+    println(dir.exists(year))
+    println(dir.exists(month))
+finally
+    dir.delete(work)
+end

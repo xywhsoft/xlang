@@ -19,7 +19,7 @@
 | `io/stdlib_file_async.xl` | [从指定位置异步读取](03-files/09_read_file_at_offset.xl)、[等待文件读取](03-files/06_read_file_async.xl) | 原版还演示异步写入、刷新、调整长度和目录操作。 |
 | `io/stdlib_fs_async_extended.xl` | [把打开的文件交给异步句柄](03-files/10_transfer_file_to_async_handle.xl) | 原版还包含高级异步文件和目录操作。 |
 | `io/stdlib_fs_advanced.xl` | [原子替换文本](03-files/08_replace_text_atomically.xl)、[相对于目录打开文件](03-files/13_open_file_relative_to_root.xl) | 原版还讲路径规则、文件元数据、目录快照和平台特有文件。 |
-| `io/stdlib_fs_walk.xl` | [遍历时跳过子目录](03-files/12_skip_directory_during_walk.xl) | 原版保存遍历条目快照，并在删除目录后读取快照。 |
+| `io/stdlib_fs_walk.xl` | [遍历时跳过子目录](03-files/12_skip_directory_during_walk.xl) | 从[目录快照](03-files/54_saved_entries.xl)到[访问顺序](03-files/60_visit_events.xl)、[提前结束](03-files/61_stop_at_first_file.xl)和[错误回调](03-files/62_walk_error.xl)。 |
 | `io/stdlib_vfs.xl` | [挂载内存资源](03-files/07_mount_memory.xl) | 挂载实体目录和归档，资源接管与释放。 |
 | `io/stdlib_fs_file.xl` | [定位并读取挂载文件](03-files/11_seek_in_mounted_file.xl) | 原版还演示文件元数据和目录项快照。 |
 | `io/stdlib_console.xl` | [分别写入标准输出和标准错误](20-console/01_choose_output_stream.xl)、[给状态行设置样式](20-console/02_apply_named_style.xl) | 原版还探测终端尺寸，并在可交互终端中演示短会话。 |

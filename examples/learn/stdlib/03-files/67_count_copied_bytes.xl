@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/stdlib/03-files/67_count_copied_bytes.xl
+// 先看复制统计，再打开副本核对内容。试将 tea 换为 rice。
+
+string work = dir.temp(prefix="xlang-count-copied-bytes-")
+try
+    string source = path.join(work, "source")
+    string target = path.join(work, "backup")
+    if not dir.create(source) then
+        throw IOError "could not create source"
+    end
+    if not file.writeText(path.join(source, "item.txt"), "tea") then
+        throw IOError "could not create item"
+    end
+
+    auto copied = file.copyTree(source, target)
+    println(int(copied.files))
+    println(int(copied.bytes))
+    println(file.readText(path.join(target, "item.txt")))
+finally
+    dir.delete(work)
+end

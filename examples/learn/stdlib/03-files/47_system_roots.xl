@@ -1,0 +1,5 @@
+// 运行 xl run examples/learn/stdlib/03-files/47_system_roots.xl
+// Windows 通常会列出盘符，其他系统可能只有一个根目录。
+// 只比较数量，避免依赖某台机器的目录布局。
+array<string> roots = dir.roots()
+println(roots.length > 0)

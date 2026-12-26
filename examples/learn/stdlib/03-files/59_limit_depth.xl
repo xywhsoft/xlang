@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/stdlib/03-files/59_limit_depth.xl
+// 分别只看根目录、再看一层和看完整棵树。
+
+string work = dir.temp(prefix="xlang-limit-depth-")
+try
+    string child = path.join(work, "child")
+    if not dir.create(child) then
+        throw IOError "could not create child"
+    end
+    for folder in [work, child]
+        if not file.touch(path.join(folder, "note.txt")) then
+            throw IOError "could not create note"
+        end
+    end
+    // 起点为第 0 层，两个文件分别位于第 1、2 层。
+    println(int(file.walkStats(work, maxDepth=0).files))
+    println(int(file.walkStats(work, maxDepth=1).files))
+    println(int(file.walkStats(work).files))
+finally
+    dir.delete(work)
+end

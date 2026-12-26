@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/stdlib/03-files/64_ensure_empty.xl
+// 不论临时输出目录刚创建还是已有内容，都为下一轮留下空目录。
+
+string work = dir.temp(prefix="xlang-ensure-empty-")
+try
+    string output = path.join(work, "output")
+    // 第一次调用会创建缺少的目录。
+    if not dir.ensureEmpty(output) then
+        throw IOError "could not prepare output"
+    end
+    println(dir.exists(output))
+    if not file.touch(path.join(output, "result.txt")) then
+        throw IOError "could not create result"
+    end
+    // 已存在时会删除里面的内容。只对可丢弃的临时数据使用。
+    if not dir.ensureEmpty(output) then
+        throw IOError "could not reset output"
+    end
+    println(dir.empty(output))
+finally
+    dir.delete(work)
+end

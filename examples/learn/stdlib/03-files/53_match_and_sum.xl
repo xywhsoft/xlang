@@ -1,0 +1,25 @@
+// 运行 xl run examples/learn/stdlib/03-files/53_match_and_sum.xl
+// 两个文本文件共 7 字节。将模式换成 *.csv，再算一次。
+
+string work = dir.temp(prefix="xlang-match-and-sum-")
+try
+    for name in ["tea", "rice"]
+        if not file.writeText(path.join(work, name + ".txt"), name) then
+            throw IOError "could not write item"
+        end
+    end
+    if not file.writeText(path.join(work, "extra.csv"), "soup") then
+        throw IOError "could not write table"
+    end
+
+    int total = 0
+    for entry in dir.matchEntries(work, "*.txt")
+        // 同名模式也可能匹配目录，只汇总文件。
+        if entry.isFile then
+            total += int(entry.size)
+        end
+    end
+    println(total)
+finally
+    dir.delete(work)
+end

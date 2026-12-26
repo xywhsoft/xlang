@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/stdlib/03-files/63_clean_directory.xl
+// 只清空本课新建的子目录。比较 empty 的检查结果和 clean 的作用。
+
+string work = dir.temp(prefix="xlang-clean-directory-")
+try
+    string cache = path.join(work, "cache")
+    if not dir.create(cache) then
+        throw IOError "could not create cache"
+    end
+    if not file.touch(path.join(cache, "old.txt")) then
+        throw IOError "could not create item"
+    end
+    println(dir.empty(cache))
+    if not dir.clean(cache) then
+        throw IOError "could not clear cache"
+    end
+    println(dir.exists(cache))
+    println(dir.empty(cache))
+finally
+    dir.delete(work)
+end

@@ -31,6 +31,7 @@
 - [区分根目录和从根目录出发的路径](25_root_or_rooted.xl)
 - [找到当前进程的可执行文件和程序目录](26_locate_executable.xl)
 - [查询用户目录和临时目录](27_home_and_temp.xl)
+- [检查系统能否列出根目录](47_system_roots.xl)
 - [给临时文件名保留前缀和扩展名](28_random_candidate.xl)
 - [解析一个真实存在的临时目录](29_resolve_existing_directory.xl)
 - [临时切换工作目录并在退出时恢复](30_restore_working_directory.xl)
@@ -82,7 +83,42 @@
 
 ## 遍历目录
 
+### 先列出一层
+
+创建目录后，先看有几个条目，再筛选特定名称和类型。读取多个文件时，练习只输出总数或合计大小，避免依赖文件系统的返回顺序。
+
+- [一次创建两级目录](48_nested_directories.xl)
+- [按文件和子目录分别计数](49_list_entries.xl)
+- [比较当前层和整棵目录树的数量与大小](50_recursive_count.xl)
+- [用通配符选出文件名](51_filename_pattern.xl)
+- [列出文件名和字节数](52_entry_details.xl)
+- [只累计匹配的文本文件大小](53_match_and_sum.xl)
+- [区分保存的条目快照和重新查询的结果](54_saved_entries.xl)
+- [逐条读取目录中的文件信息](55_directory_iterator.xl)
+- [处理条目数超过查询上限的情况](56_limit_directory_listing.xl)
+
+### 深度与遍历顺序
+
+先用现成的统计函数。需要决定是否继续访问时，再让回调函数返回操作指令。注意“跳过当前目录”和“结束整次遍历”的区别。
+
+- [读取递归查找结果的深度](57_depth_and_name.xl)
+- [一次查询目录、文件和字节总数](58_directory_stats.xl)
+- [限制统计时进入的目录深度](59_limit_depth.xl)
+- [观察遍历进入和离开目录的顺序](60_visit_events.xl)
 - [遍历文件时跳过一个子目录](12_skip_directory_during_walk.xl)
+- [找到第一个文件后停止整次遍历](61_stop_at_first_file.xl)
+- [在遍历失败时定位缺失的目录](62_walk_error.xl)
+
+### 复制、移动和清理
+
+下面的清理操作会删除内容。每课只使用刚创建的临时子目录。比较前两课的源目录是否保留，然后练习核对复制数量和保留空目录。
+
+- [将一个目录连同文件一起复制](65_copy_directory.xl)
+- [用移动操作归档整个目录](66_move_directory.xl)
+- [核对目录树的复制结果](67_count_copied_bytes.xl)
+- [清空内容并保留目录本身](63_clean_directory.xl)
+- [为下一轮处理准备空目录](64_ensure_empty.xl)
+- [删除临时目录树时保留最外层](68_keep_tree_root.xl)
 
 ## 异步读取
 

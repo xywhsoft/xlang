@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/stdlib/03-files/49_list_entries.xl
+// 同一层里准备两个文件和一个目录。比较三个列表的长度。
+
+string work = dir.temp(prefix="xlang-list-entries-")
+try
+    if not dir.create(path.join(work, "archive")) then
+        throw IOError "could not create archive"
+    end
+    for name in ["tea.txt", "rice.txt"]
+        if not file.touch(path.join(work, name)) then
+            throw IOError "could not add file"
+        end
+    end
+
+    // 列表顺序随文件系统而异，分类计数不依赖排列顺序。
+    println(dir.list(work).length)
+    println(dir.files(work).length)
+    println(dir.dirs(work).length)
+finally
+    dir.delete(work)
+end
