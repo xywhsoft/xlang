@@ -36,6 +36,14 @@ PCAP、FTP、RTMP 和 SOCKS 课使用 Windows x64 发行目录。XSSH 课使用 
 - [先检查应答状态，再使用绑定地址](../socks/03_check_reply_status_before_using_bound_address.xl)
 - [用本机回环交换两阶段 SOCKS5 报文](../socks/04_exchange_fixed_frames_on_loopback.xl)
 
+在 Windows 发行目录中，可以用下面的命令单独运行 SOCKS 回环课。
+
+```powershell
+.\xl.exe run examples/learn/extlibs/socks/04_exchange_fixed_frames_on_loopback.xl
+```
+
+每课源码开头给出预期输出和一项可以变化的输入。
+
 ## XSSH 的编码与增量解析
 
 `WireReader.readString` 返回状态、正文范围和下一次读取的位置。先检查状态，再按范围读取原始字节。
@@ -47,10 +55,24 @@ PCAP、FTP、RTMP 和 SOCKS 课使用 Windows x64 发行目录。XSSH 课使用 
 - [区分不完整和完整的 SSH 标识行](../xssh/03_distinguish_partial_and_complete_identification.xl)
 - [按首选方的顺序选择共同算法](../xssh/04_select_the_first_common_algorithm.xl)
 
-在 Windows 发行目录中运行一课，例如：
+### 确认所用的 XSSH 包
+
+这四课只读写内存里的固定数据，无需连接 SSH 服务。配套的 XRT 包在 `xlang.package.json` 中声明 `"kind": "xlang-extlib"`，并导出 `WireWriter.writeString`、`WireReader.readString` 和 `XSSH_OK`。旧包也可能标为 1.0.0、ABI 1，使用 `demo6-extlib` 和另一套接口。若看到 `import package has no such exported symbol`，先核对清单和实际导出。
+
+在源码仓库根目录，可以临时选用 `lib/bindings` 下的配套包。以下命令运行第一课。替换最后的文件名即可继续练习。
 
 ```powershell
-.\xl.exe run examples/learn/extlibs/socks/04_exchange_fixed_frames_on_loopback.xl
+$previousPackages = $env:XLANG_PACKAGE_PATH
+try {
+    $env:XLANG_PACKAGE_PATH = (Resolve-Path ./lib/bindings).Path
+    ./release/win_x64/xl.exe run examples/learn/extlibs/xssh/01_write_and_read_a_length_prefixed_string.xl
+} finally {
+    $env:XLANG_PACKAGE_PATH = $previousPackages
+}
 ```
 
-每课源码开头给出预期输出和一项可以变化的输入。
+```sh
+XLANG_PACKAGE_PATH="$PWD/lib/bindings" ./release/linux_x64/xl run examples/learn/extlibs/xssh/01_write_and_read_a_length_prefixed_string.xl
+```
+
+第一行的 `00000003` 是三个字节的长度，余下的 `746561` 是正文。第二行输出 `tea`。最后的 `0` 表示读完这个字段后没有剩余字节。第二课刻意少给一个字节，对照游标是否移动。

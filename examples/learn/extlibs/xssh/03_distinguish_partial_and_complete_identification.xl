@@ -1,6 +1,6 @@
 // xl run examples/learn/extlibs/xssh/03_distinguish_partial_and_complete_identification.xl
 // 需要 XRT 版 xssh 1.0.0。
-// 预期输出 true；true；SSH-2.0-xlang_workshop。
+// 预期分三行输出 true、true 和 SSH-2.0-xlang_workshop。
 // 给第一次解析的输入也加上 CRLF，核对第一行改成 false。
 
 import xssh
@@ -8,8 +8,10 @@ import xssh
 func main(...) as int
     bytes partial = b"SSH-2.0-xlang_workshop"
     bytes complete = b"SSH-2.0-xlang_workshop\r\n"
-    auto waiting, prefix, used = xssh.Banner.read(partial)
-    auto result, line, consumed = xssh.Banner.read(complete)
+    // 第一段还没收到行尾。等待更多字节时，只看状态。
+    auto waiting, _, _ = xssh.Banner.read(partial)
+    // 完整标识行在 CRLF 前结束。返回的正文范围不包含这两个行尾字节。
+    auto result, line, _ = xssh.Banner.read(complete)
     println(waiting == xssh.XSSH_NEED_MORE)
     println(result == xssh.XSSH_OK)
     assert result == xssh.XSSH_OK

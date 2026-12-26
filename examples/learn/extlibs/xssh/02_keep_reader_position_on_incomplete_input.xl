@@ -1,6 +1,6 @@
 // xl run examples/learn/extlibs/xssh/02_keep_reader_position_on_incomplete_input.xl
 // 需要 XRT 版 xssh 1.0.0。
-// 预期输出 true；6；6。
+// 预期分三行输出 true、6 和 6。
 // 把末尾补上字节 c，核对读入成功，剩余长度降为 0。
 
 import xssh
@@ -9,8 +9,10 @@ func main(...) as int
     // 长度前缀承诺三字节正文，当前只给 a 和 b。
     bytes data = b"\x00\x00\x00\x03ab"
     c_size before = 0
-    auto status, body, after = xssh.WireReader.readString(data, before)
+    // 正文尚未完整时不用读取它，用 _ 忽略第二个返回值。
+    auto status, _, after = xssh.WireReader.readString(data, before)
     println(status == xssh.XSSH_NEED_MORE)
+    // 比较前后剩余字节数。两次都是 6，补齐输入后仍能从原位置重读长度。
     println(data.length - int(before))
     println(data.length - int(after))
     return 0

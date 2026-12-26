@@ -1,6 +1,6 @@
 // xl run examples/learn/extlibs/xssh/04_select_the_first_common_algorithm.xl
 // 需要 XRT 版 xssh 1.0.0。
-// 预期输出 ssh-ed25519；rsa-sha2-256。
+// 预期依次输出 ssh-ed25519 和 rsa-sha2-256。
 // 把第一份列表的顺序反转，观察两次选择都变为 rsa-sha2-256。
 
 import xssh
@@ -14,5 +14,6 @@ end
 
 string preferred = "ssh-ed25519,rsa-sha2-256"
 string offered = "rsa-sha2-256,ssh-ed25519"
+// 两份列表包含相同名称。交换实参后，决定优先次序的列表也会交换。
 println(first(preferred, offered))
 println(first(offered, preferred))

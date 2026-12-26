@@ -1,6 +1,6 @@
 // xl run examples/learn/extlibs/xssh/01_write_and_read_a_length_prefixed_string.xl
 // 需要 XRT 版 xssh 1.0.0。
-// 预期输出 00000003746561；tea；0。
+// 预期分三行输出 00000003746561、tea 和 0。
 // 把文本换成 rice，核对开头四字节表示长度 4。
 
 import xssh
@@ -9,7 +9,9 @@ func main(...) as int
     bytes text = b"tea"
     // 四字节大端长度后面紧接正文，预留两部分的空间。
     auto packet = Buffer(4 + text.length)
-    assert packet.resize(4 + text.length)
+    if not packet.resize(4 + text.length) then
+        throw IOError "could not allocate the length-prefixed string"
+    end
     auto status, size = xssh.WireWriter.writeString(packet, text)
     assert status == xssh.XSSH_OK
     println(codec.hexEncode(packet.toBytes()))
@@ -19,8 +21,11 @@ func main(...) as int
     assert result == xssh.XSSH_OK
     // 只将已知是 UTF-8 的正文转成文本，长度前缀保持二进制。
     auto payload = Buffer()
-    assert payload.copyFrom(0, packet, int(body.Offset), int(body.Size))
+    if not payload.copyFrom(0, packet, int(body.Offset), int(body.Size)) then
+        throw IOError "could not copy the string body"
+    end
     println(payload.text())
+    // 写入的总字节数减去下一次读取的位置，就是尚未消费的字节数。
     println(int(size) - int(after))
     return 0
 end
