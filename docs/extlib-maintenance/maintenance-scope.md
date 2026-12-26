@@ -69,6 +69,10 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File dev/extlibs/qualificatio
 
 [安装目录修正](../../dev/extlibs/tar/windows-layout/package.patch)和[关闭后回滚](../../dev/extlibs/tar/closed-rollback/package.patch)以平台目录为根。旧包在独立副本用 git -c core.autocrlf=false apply --check 校验后应用补丁，并按上节复核脚本编码。验收日志须包含 closed transaction rollback OOM 通过记录。
 
+### RSS 测试运行库
+
+2026-12-27 两次复现 RSS 用全量 XRT 编译 C 测试运行库时超过 180 秒。[补丁](../../dev/extlibs/rss/test-runtime/package.patch)改用 RSS、xml.dom、xml.sax、_expat 清单声明的模块，再加上测试所需的内存诊断。保持原超时、优化选项和断言。Windows 默认测试的 [85 项检查](../../dev/release-materials/provenance/extlib-maintenance-rss-20261227.json)全部通过，包含 RSS、Atom、三组 C 和 xlang 示例，以及原语言对象投影用例。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -190,7 +194,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File dev/extlibs/qualificatio
 | `plist` | 属性列表解析和生成 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `procps` | 进程信息与资源占用 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `qr` | 二维码编码 | 按公开范围有包级通过记录，升级后需复验。 | Windows 通过，已验编码边界与 C / xlang 输出对照，Linux 待验 |
-| `rss` | RSS 与 Atom 数据 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
+| `rss` | RSS 与 Atom 数据 | 按公开范围有包级通过记录，升级后需复验。 | Windows 85 项通过，含 Atom 关系、对象投影和示例，Linux 待验 |
 | `semver` | 语义版本解析与比较 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `serial` | 串口通信 | 含回环验证，目标设备及驱动另验。 | 待复验 |
 | `sitemap` | 站点地图 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
