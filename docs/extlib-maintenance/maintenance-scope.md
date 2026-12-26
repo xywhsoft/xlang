@@ -73,6 +73,10 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File dev/extlibs/qualificatio
 
 2026-12-27 两次复现 RSS 用全量 XRT 编译 C 测试运行库时超过 180 秒。[补丁](../../dev/extlibs/rss/test-runtime/package.patch)改用 RSS、xml.dom、xml.sax、_expat 清单声明的模块，再加上测试所需的内存诊断。保持原超时、优化选项和断言。Windows 默认测试的 [85 项检查](../../dev/release-materials/provenance/extlib-maintenance-rss-20261227.json)全部通过，包含 RSS、Atom、三组 C 和 xlang 示例，以及原语言对象投影用例。
 
+### 原生依赖与独立程序复验
+
+2026-12-27 修复了 crc32、md5、murmur3、sha3、siphash128 的 [XRT 头文件依赖与测试数据路径](../../dev/extlibs/native-runtime-includes/package.patch)，并更新目录迁移后的示例入口。[Windows 逐包记录](../../dev/release-materials/provenance/extlib-maintenance-native-20261227.json)区分了完整通过和中途失败的步骤。murmur3 完整通过。crc32、md5 的中央用例正常，但带顶层哈希器的公开示例在退出时失败。siphash128 核心用例也有退出异常。这三个包与原 M2 集合分开统计。sha3 仍要求安装版编译器拒绝两个私有构造器。Linux 脚本只做了语法检查。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -109,7 +113,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File dev/extlibs/qualificatio
 | `sharedmem` | 共享内存 | 顶层对象退出异常，私有构造器限制仍需验证。 | M2、M3 源码通过 |
 | `shellwords` | 命令行拆分与引用 | 普通样例通过，跨来源数组比较用例失败。 | 待复验 |
 | `singleinstance` | 单实例控制 | 双 XL_Context 并行执行仍有失败记录。 | 待复验 |
-| `siphash128` | SipHash-128 | 历史冻结候选，本轮核心用例即时运行通过，独立程序退出码为 1。 | 待复验 |
+| `siphash128` | SipHash-128 | 历史冻结候选，本轮核心用例即时运行通过，独立程序退出码为 1。 | 已修复原生编译，核心用例 AOT 退出仍异常 |
 | `skiplist` | 跳表 | 顶层原生对象的独立程序退出异常，需复测清理顺序。 | M2 |
 | `snappy` | Snappy 压缩与解压 | 顶层原生对象的独立程序退出异常，需复测清理顺序。另有文件事务风险记录。 | M2 |
 | `stb_image` | 图像解码 | 私有构造器负例仍被接受，未执行该负例。 | M3 源码通过 |
@@ -152,12 +156,12 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File dev/extlibs/qualificatio
 | `aho_corasick` | 多模式字符串匹配 | 曾列入冻结候选。本次核心样例在两种运行方式下通过。 | 待复验 |
 | `bloom` | 布隆过滤器 | 曾列入冻结候选。本次核心样例在两种运行方式下通过。 | 待复验 |
 | `chardet` | 字符编码探测 | 限已支持的 Unicode 编码等范围。 | Windows 34 项通过，含借用字符串与 DLL 复用，Linux 待验 |
-| `crc32` | CRC32 校验 | 曾列入冻结候选。本次核心样例在两种运行方式下通过。 | 待复验 |
+| `crc32` | CRC32 校验 | 曾列入冻结候选。本次核心样例在两种运行方式下通过。 | Windows 原生与中央用例通过，公开示例 AOT 退出异常 |
 | `dns` | 系统地址解析、DNS 名称编码 | 本机解析与名称工具可用，完整 DNS 报文客户端、缓存和 IDNA 不在范围内。 | 待复验 |
-| `md5` | MD5 兼容校验 | 曾列入冻结候选。本次核心样例在两种运行方式下通过。 | 待复验 |
+| `md5` | MD5 兼容校验 | 曾列入冻结候选。本次核心样例在两种运行方式下通过。 | Windows 原生与中央用例通过，公开示例 AOT 退出异常 |
 | `mobile` | 移动宿主与资源访问 | Windows、Linux 有运行记录，Android 有构建和打包记录，真机生命周期待验。 | 待复验 |
-| `murmur3` | MurmurHash3 | 曾列入冻结候选。本次核心样例在两种运行方式下通过。 | 待复验 |
-| `sha3` | SHA-3 与 SHAKE | 曾列入冻结候选。本次核心样例在两种运行方式下通过。 | M3 源码通过 |
+| `murmur3` | MurmurHash3 | 曾列入冻结候选。本次核心样例在两种运行方式下通过。 | Windows 37 项通过，含 23 项接口原型，Linux 待验 |
+| `sha3` | SHA-3 与 SHAKE | 曾列入冻结候选。本次核心样例在两种运行方式下通过。 | Windows 原生通过，M3 源码通过，安装版未拒绝私有调用 |
 | `xregex` | 正则表达式匹配与替换 | 遵守匹配器并发使用限制。 | Windows 37 项通过，含分配失败及 50 项原型，Linux 待验 |
 
 ## A 组（46）

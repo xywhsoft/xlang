@@ -39,7 +39,7 @@ for name in basic files; do
     if [[ "$name" == files ]]; then stem=murmur3; fi
     "$cc" "${flags[@]}" "$pkg/examples/$name.c" "${objects[@]}" "$work/runtime.o" -lm -ldl -o "$work/$name"
     timeout 30s "$work/$name" > "$work/$name.log"
-    diff -u "release/win_x64/examples/extlibs/$stem.expected.txt" "$work/$name.log"
+    diff -u "release/win_x64/examples/extlibs/algo/$stem.expected.txt" "$work/$name.log"
 done
 mapfile -d '' after < <(input_paths | sort -z)
 sha256sum "${after[@]}" > "$work/inputs.after.sha256"

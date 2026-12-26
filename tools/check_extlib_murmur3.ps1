@@ -77,8 +77,8 @@ try {
     $null = Check 'generated-prototypes' $gcc ($flags + @('-Irelease/win_x64/extlibs/murmur3/include','-fsyntax-only',$abi))
 
     foreach ($name in @('murmur3','murmur3_basic')) {
-        $golden = [IO.File]::ReadAllText((Join-Path $Root "release/win_x64/examples/extlibs/$name.expected.txt")).Replace("`r`n","`n").TrimEnd("`n")
-        $case = "release/win_x64/examples/extlibs/$name.xl"; $binary = Join-Path $work "$name-example.exe"
+        $golden = [IO.File]::ReadAllText((Join-Path $Root "release/win_x64/examples/extlibs/algo/$name.expected.txt")).Replace("`r`n","`n").TrimEnd("`n")
+        $case = "release/win_x64/examples/extlibs/algo/$name.xl"; $binary = Join-Path $work "$name-example.exe"
         $output = Check "$name-example-jit" $xl @('run',$case)
         $null = Check "$name-example-build" $xl @('build',$case,'-o',$binary)
         $aot = Check "$name-example-aot" $binary @()
@@ -86,7 +86,7 @@ try {
     }
     foreach ($name in @('basic','files')) {
         $stem = if ($name -eq 'basic') { 'murmur3_basic' } else { 'murmur3' }
-        $golden = [IO.File]::ReadAllText((Join-Path $Root "release/win_x64/examples/extlibs/$stem.expected.txt")).Replace("`r`n","`n").TrimEnd("`n")
+        $golden = [IO.File]::ReadAllText((Join-Path $Root "release/win_x64/examples/extlibs/algo/$stem.expected.txt")).Replace("`r`n","`n").TrimEnd("`n")
         $example = "release/win_x64/extlibs/murmur3/examples/$name.c"; $binary = Join-Path $work "c-$name.exe"
         $null = Check "c-$name-build" $gcc ($flags + @($example) + $objects + $links + @('-o',$binary))
         $c = Check "c-$name" $binary @()

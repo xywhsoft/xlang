@@ -78,7 +78,7 @@ try {
 
     $golden = [IO.File]::ReadAllText((Join-Path $Root 'release/win_x64/examples/extlibs/algo/crc32_basic.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
     foreach ($name in @('crc32','crc32_basic')) {
-        $case = "release/win_x64/examples/extlibs/$name.xl"; $binary = Join-Path $work "$name-example.exe"
+        $case = "release/win_x64/examples/extlibs/algo/$name.xl"; $binary = Join-Path $work "$name-example.exe"
         $output = Check "$name-example-jit" $xl @('run',$case)
         $null = Check "$name-example-build" $xl @('build',$case,'-o',$binary)
         $aot = Check "$name-example-aot" $binary @()

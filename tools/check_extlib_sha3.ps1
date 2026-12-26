@@ -96,8 +96,8 @@ try {
     $null = Check 'generated-prototypes' $gcc ($flags + @('-Irelease/win_x64/extlibs/sha3/include','-fsyntax-only',$abi))
 
     foreach ($name in @('sha3','sha3_basic')) {
-        $golden = [IO.File]::ReadAllText((Join-Path $Root "release/win_x64/examples/extlibs/$name.expected.txt")).Replace("`r`n","`n").TrimEnd("`n")
-        $case = "release/win_x64/examples/extlibs/$name.xl"; $binary = Join-Path $work "$name-example.exe"
+        $golden = [IO.File]::ReadAllText((Join-Path $Root "release/win_x64/examples/extlibs/crypto/$name.expected.txt")).Replace("`r`n","`n").TrimEnd("`n")
+        $case = "release/win_x64/examples/extlibs/crypto/$name.xl"; $binary = Join-Path $work "$name-example.exe"
         $output = Check "$name-example-jit" $xl @('run',$case)
         if (!$SkipAot) {
             $null = Check "$name-example-build" $xl @('build',$case,'-o',$binary)
@@ -116,7 +116,7 @@ try {
     }
     foreach ($name in @('basic','files')) {
         $stem = if ($name -eq 'basic') { 'sha3_basic' } else { 'sha3' }
-        $golden = [IO.File]::ReadAllText((Join-Path $Root "release/win_x64/examples/extlibs/$stem.expected.txt")).Replace("`r`n","`n").TrimEnd("`n")
+        $golden = [IO.File]::ReadAllText((Join-Path $Root "release/win_x64/examples/extlibs/crypto/$stem.expected.txt")).Replace("`r`n","`n").TrimEnd("`n")
         $example = "release/win_x64/extlibs/sha3/examples/$name.c"; $binary = Join-Path $work "c-$name.exe"
         $null = Check "c-$name-build" $gcc ($flags + @('-DNDEBUG',$example) + $objects + $links + @('-o',$binary))
         $c = Check "c-$name" $binary @()

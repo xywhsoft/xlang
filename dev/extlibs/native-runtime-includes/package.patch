@@ -1,0 +1,106 @@
+--- a/extlibs/crc32/crc32_native.c
++++ b/extlibs/crc32/crc32_native.c
+@@ -8,4 +8,8 @@
+ #define XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE
+ #endif
++#ifndef XRT_MODULE_VALUE
++#define XRT_MODULE_VALUE
++#endif
++#include "xrt.h"
+ #include "xruntime.h"
+ #include "include/xrt_crc32.h"
+--- a/extlibs/crc32/test/test_crc32_native.c
++++ b/extlibs/crc32/test/test_crc32_native.c
+@@ -91,5 +91,5 @@
+     unsigned int kind, i, failures = 0, successes = 0;
+     char file_hash[9];
+-    const char* path = "release/extlibs/crc32/xlang.package.json";
++    const char* path = "release/win_x64/extlibs/crc32/xlang.package.json";
+     strcpy(file_hash, xcrc32_file_hex(path, 0, NULL));
+     assert(file_hash[0] && xrtTempClear() && xrtTempTrim(xrtTempCurrent(), 0));
+--- a/extlibs/md5/md5_native.c
++++ b/extlibs/md5/md5_native.c
+@@ -17,4 +17,8 @@
+ #define XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE
+ #endif
++#ifndef XRT_MODULE_VALUE
++#define XRT_MODULE_VALUE
++#endif
++#include "xrt.h"
+ #include "xruntime.h"
+ #include "include/xrt_md5.h"
+--- a/extlibs/md5/test/test_md5_native.c
++++ b/extlibs/md5/test/test_md5_native.c
+@@ -99,5 +99,5 @@
+     unsigned int kind, i, failures = 0, successes = 0;
+     char file_hash[33];
+-    const char* path = "release/extlibs/md5/xlang.package.json";
++    const char* path = "release/win_x64/extlibs/md5/xlang.package.json";
+     strcpy(file_hash, xmd5_file_hex(path, 0, NULL));
+     assert(file_hash[0] && xrtTempClear() && xrtTempTrim(xrtTempCurrent(), 0));
+--- a/extlibs/murmur3/murmur3_native.c
++++ b/extlibs/murmur3/murmur3_native.c
+@@ -14,4 +14,8 @@
+ #define XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE
+ #endif
++#ifndef XRT_MODULE_VALUE
++#define XRT_MODULE_VALUE
++#endif
++#include "xrt.h"
+ #include "xruntime.h"
+ #include "include/xrt_murmur3.h"
+--- a/extlibs/murmur3/test/test_murmur3_native.c
++++ b/extlibs/murmur3/test/test_murmur3_native.c
+@@ -17,4 +17,8 @@
+ #define XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE
+ #endif
++#ifndef XRT_MODULE_VALUE
++#define XRT_MODULE_VALUE
++#endif
++#include "xrt.h"
+ #include "xruntime.h"
+ #include "../include/murmur3_native.h"
+@@ -26,5 +30,5 @@
+ static const uint8 abc32bytes[4] = {0xfa,0x93,0xdd,0xb3};
+ static const uint8 abc128bytes[16] = {0xd6,0xf7,0xcf,0xb3,0x9f,0x08,0x85,0x0d,0x30,0x3d,0x35,0x42,0x2b,0x71,0x10,0x75};
+-static const char* test_file = "release/extlibs/murmur3/xlang.package.json";
++static const char* test_file = "release/win_x64/extlibs/murmur3/xlang.package.json";
+ 
+ // ----------------------------- 两条分配路径的故障注入 -----------------------------
+--- a/extlibs/sha3/sha3_native.c
++++ b/extlibs/sha3/sha3_native.c
+@@ -14,4 +14,8 @@
+ #define XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE
+ #endif
++#ifndef XRT_MODULE_VALUE
++#define XRT_MODULE_VALUE
++#endif
++#include "xrt.h"
+ #include "xruntime.h"
+ #include "include/xrt_sha3.h"
+--- a/extlibs/sha3/test/test_sha3_native.c
++++ b/extlibs/sha3/test/test_sha3_native.c
+@@ -20,4 +20,8 @@
+ #define XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE
+ #endif
++#ifndef XRT_MODULE_VALUE
++#define XRT_MODULE_VALUE
++#endif
++#include "xrt.h"
+ #include "xruntime.h"
+ #include "../include/xrt_sha3.h"
+@@ -28,5 +32,5 @@
+ 
+ static const char* abc = "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532";
+-static const char* test_file = "release/extlibs/sha3/xlang.package.json";
++static const char* test_file = "release/win_x64/extlibs/sha3/xlang.package.json";
+ 
+ // ----------------------------- 普通内存与临时区的独立故障注入 -----------------------------
+--- a/extlibs/siphash128/siphash128_native.c
++++ b/extlibs/siphash128/siphash128_native.c
+@@ -5,4 +5,5 @@
+ #define XRT_MODULE_BUFFER
+ #endif
++#include "xrt.h"
+ #include "xruntime.h"
+ #include "third_party/siphash.h"

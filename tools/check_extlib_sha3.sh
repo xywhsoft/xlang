@@ -41,7 +41,7 @@ for name in basic files; do
     if [[ "$name" == files ]]; then stem=sha3; fi
     "$cc" "${flags[@]}" -DNDEBUG "$pkg/examples/$name.c" "${objects[@]}" "$work/runtime.o" -lm -ldl -o "$work/$name"
     timeout 30s "$work/$name" > "$work/$name.log"
-    diff -u "release/win_x64/examples/extlibs/$stem.expected.txt" "$work/$name.log"
+    diff -u "release/win_x64/examples/extlibs/crypto/$stem.expected.txt" "$work/$name.log"
 done
 for name in extlib_sha3 extlib_sha3_progress; do
     timeout 90s ./release/xl run "test/cases/$name.xl" > "$work/$name.log"
@@ -55,8 +55,8 @@ status=0
 ./release/xl check "$pkg/test/private_adopt_constructor_negative.xl" > "$work/private_adopt.log" 2>&1 || status=$?
 [[ $status == 1 && $(grep -Fc 'private class member is not accessible' "$work/private_adopt.log") == 2 ]]
 for name in sha3 sha3_basic; do
-    timeout 90s ./release/xl run "release/win_x64/examples/extlibs/$name.xl" > "$work/$name.log"
-    diff -u "release/win_x64/examples/extlibs/$name.expected.txt" "$work/$name.log"
+    timeout 90s ./release/xl run "release/win_x64/examples/extlibs/crypto/$name.xl" > "$work/$name.log"
+    diff -u "release/win_x64/examples/extlibs/crypto/$name.expected.txt" "$work/$name.log"
 done
 timeout 90s ./release/xl run "$pkg/test/owned_text.xl" > "$work/owned_text.log"
 grep -Fxq 'sha3 owned text ok' "$work/owned_text.log"
