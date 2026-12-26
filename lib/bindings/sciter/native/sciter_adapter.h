@@ -217,6 +217,7 @@ struct SciterOperations {
     int (*html)(void *, const char *);
     int (*eval)(void *, const char *, int *);
     void (*show)(void *);
+    int (*pump)(void *, unsigned, unsigned *, int *);
     int (*run)(void *);
     int (*eval_value)(void *, const char *, size_t, SciterValue **);
     int (*new_value)(void *, SciterValue **);

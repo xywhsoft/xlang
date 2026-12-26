@@ -1,0 +1,46 @@
+import sciter
+
+class Observed
+    bool busy
+    bool done
+end
+
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto ui = sciter.Window(sciter.enginePath(engines))
+    ui.html("<html><body>Finish</body></html>")
+    auto status, root = ui.rootElement()
+    if status != sciter.SCDOM_OK or root == null then throw RuntimeError "Missing document" end
+    auto seen = Observed()
+    auto sub, listener = root.subscribe(func(sciter.EventView event) as c_int
+        if event.group() == sciter.HANDLE_BEHAVIOR_EVENT then
+            auto read, command, reason = event.behavior()
+            if read == 0 and command == sciter.FIRST_APPLICATION_EVENT_CODE + 23 then
+                auto nested, n, quitting = ui.pumpMessages()
+                seen.busy = nested == sciter.BUSY and n == 0 and not quitting
+                seen.done = true
+                ui.close()
+            end
+        end
+        return 0
+    end, sciter.HANDLE_BEHAVIOR_EVENT)
+    if sub != 0 or listener == null then throw RuntimeError "Expected subscription" end
+#if XL_OS_WINDOWS
+    assert root.postEvent(sciter.FIRST_APPLICATION_EVENT_CODE + 23, root) == 0
+    for step in range(300)
+        auto code, count, quit = ui.pumpMessages(2)
+        assert not quit and count <= 2
+        if seen.done then
+            assert code == sciter.CLOSED
+            break
+        end
+        assert code == sciter.HV_OK
+    end
+#else
+    auto sent, handled = root.sendEvent(sciter.FIRST_APPLICATION_EVENT_CODE + 23, root)
+#end
+    assert seen.done and seen.busy and not listener.active()
+    auto closed, dispatched, stopping = ui.pumpMessages()
+    assert closed == sciter.CLOSED and dispatched == 0 and not stopping
+    println("Sciter nested message dispatch and close ok")
+end

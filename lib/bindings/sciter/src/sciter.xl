@@ -32,6 +32,7 @@ extern "xl_sciter_close" @header("sciter_binding_abi.h") @no_raise func _close(_
 extern "xl_sciter_html" @header("sciter_binding_abi.h") @no_raise func _html(_WindowHandle? handle, string content) as c_int
 extern "xl_sciter_eval_integer" @header("sciter_binding_abi.h") @no_raise @c_output(2,1) func _eval(_WindowHandle? handle, string source) as c_int
 extern "xl_sciter_show" @header("sciter_binding_abi.h") @no_raise func _show(_WindowHandle? handle)
+extern "xl_sciter_pump_messages" @header("sciter_binding_abi.h") @no_raise @c_outputs(-1,2,3) func _pumpMessages(_WindowHandle? handle, c_uint limit) as (c_int,c_uint,c_int)
 extern "xl_sciter_run_checked" @header("sciter_binding_abi.h") @no_raise func _run(_WindowHandle? handle) as c_int
 
 export extern "xl_sciter_engine_version" struct EngineVersion @header("sciter_window_abi.h")
@@ -971,6 +972,12 @@ export class Window
 
     func show()
         _show(self.checked())
+    end
+
+    func pumpMessages(int limit=32) as (c_int,int,bool)
+        if limit < 1 or limit > 4294967295 then return BAD_INPUT, 0, false end
+        auto status, dispatched, quit = _pumpMessages(self.handle, c_uint(limit))
+        return status, int(dispatched), quit != 0
     end
 
     func run()

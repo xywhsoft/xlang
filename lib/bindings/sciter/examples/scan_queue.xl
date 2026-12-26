@@ -1,0 +1,46 @@
+import sciter
+
+const c_uint SCANNED = sciter.FIRST_APPLICATION_EVENT_CODE + 55
+
+class Shipment
+    int loaded
+end
+
+// The application already owns a frame loop, so do not open a second loop.
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto ui = sciter.Window(sciter.enginePath(engines))
+    try
+        ui.html("<html><body>Scanner ready</body></html>")
+        auto status, root = ui.rootElement()
+        if status != sciter.SCDOM_OK or root == null then throw RuntimeError "Missing scanner page" end
+        auto shipment = Shipment()
+        auto subscribed, listener = root.subscribe(func(sciter.EventView event) as c_int
+            if event.group() == sciter.HANDLE_BEHAVIOR_EVENT then
+                auto read, code, weight = event.behavior()
+                if read == sciter.SCDOM_OK and code == SCANNED then shipment.loaded += int(weight) end
+            end
+            return 0
+        end, sciter.HANDLE_BEHAVIOR_EVENT)
+        if subscribed != sciter.SCDOM_OK or listener == null then throw RuntimeError "Cannot attach scanner" end
+        for weight in [8, 4]
+#if XL_OS_WINDOWS
+            assert root.postEvent(SCANNED, root, c_uintptr(weight)) == sciter.SCDOM_OK
+#else
+            auto sent, handled = root.sendEvent(SCANNED, root, c_uintptr(weight))
+            assert sent == sciter.SCDOM_OK
+#end
+        end
+#if XL_OS_WINDOWS
+        for frame in range(300)
+            auto code, dispatched, quit = ui.pumpMessages(4)
+            if quit or code != sciter.HV_OK then throw RuntimeError "Scanner window stopped" end
+            if shipment.loaded == 12 then break end
+        end
+#end
+        assert listener.active() and shipment.loaded == 12
+        println("Two scans, " + string(shipment.loaded) + " kg")
+    finally
+        ui.close()
+    end
+end

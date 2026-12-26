@@ -11,6 +11,7 @@ int xl_sciter_html(void *window, const char *html);
 int xl_sciter_eval_integer(void *window, const char *source, int *result);
 void xl_sciter_show(void *window);
 void xl_sciter_run(void *window);
+int xl_sciter_pump_messages(void *window, unsigned limit, unsigned *dispatched, int *quit);
 int xl_sciter_run_checked(void *window);
 
 enum {

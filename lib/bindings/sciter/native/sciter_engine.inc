@@ -481,6 +481,69 @@ void on_gtk_close(void *top, void *opaque)
 }
 #endif
 
+#ifdef _WIN32
+void dispatch_message(Window *window, MSG &message)
+{
+#ifndef SCITER_STANDARD
+    // Classic popup handling may consume translation, not dispatch.
+    auto translate = window->api->SciterTranslateMessage;
+    if (!translate || !translate(&message)) TranslateMessage(&message);
+#else
+    (void)window;
+    TranslateMessage(&message);
+#endif
+    DispatchMessageW(&message);
+}
+#endif
+
+int pump_messages(void *opaque, unsigned limit, unsigned *dispatched, int *quit)
+{
+    auto *window = static_cast<Window *>(opaque);
+    if (window->resource_thread != std::this_thread::get_id()) return XL_SCITER_BUSY;
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    if (sciter_active_callbacks || window->active_calls || window->running) return XL_SCITER_BUSY;
+#ifdef _WIN32
+    // Both PeekMessage and DispatchMessage can call back into xlang. Defer
+    // disposal until the final status and count have been copied out.
+    WindowCall call(window);
+    const HWND target = window->handle;
+    MSG message = {};
+    // A quit belongs to the entire UI thread. Leave the original message
+    // and its exit code in the queue for the outer event loop.
+    if (PeekMessageW(&message, nullptr, WM_QUIT, WM_QUIT, PM_NOREMOVE)) {
+        *quit = 1;
+        if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+        return HV_OK;
+    }
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+#ifdef SCITER_STANDARD
+    // Sciter queues DOM posts and timers outside the HWND message queue.
+    // Poll its scheduler without entering SCITER_APP_LOOP_ITERATION.
+    if (window->api->SciterExec)
+        window->api->SciterExec(SCITER_APP_LOOP_HEARTBIT, 0, 0);
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+#endif
+    while (*dispatched < limit && window_accepts_values(window) &&
+           PeekMessageW(&message, target, 0, 0, PM_REMOVE)) {
+        if (message.message == WM_QUIT) {
+            PostQuitMessage(static_cast<int>(message.wParam));
+            *quit = 1;
+            break;
+        }
+        if (!window_accepts_values(window)) break;
+        dispatch_message(window, message);
+        ++*dispatched;
+    }
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    return HV_OK;
+#else
+    (void)limit;
+    (void)dispatched;
+    (void)quit;
+    return XL_SCITER_UNSUPPORTED;
+#endif
+}
+
 int run_window(void *opaque)
 {
     auto *window = static_cast<Window *>(opaque);
@@ -496,8 +559,7 @@ int run_window(void *opaque)
 #elif defined(_WIN32)
         MSG message = {};
         while (IsWindow(window->handle) && GetMessageW(&message, nullptr, 0, 0) > 0) {
-            TranslateMessage(&message);
-            DispatchMessageW(&message);
+            dispatch_message(window, message);
         }
         if (message.message == WM_QUIT) PostQuitMessage(static_cast<int>(message.wParam));
 #else
@@ -522,7 +584,7 @@ int run_window(void *opaque)
 }  // namespace
 
 const SciterOperations SCITER_OPERATIONS = {open_window, close_window, set_html, eval_integer,
-                                            show_window, run_window, eval_value, new_value,
+                                            show_window, pump_messages, run_window, eval_value, new_value,
                                             close_value, value_type, value_get<&ISciterAPI::ValueIntData, int>,
                                             value_get<&ISciterAPI::ValueInt64Data, INT64, int64_t>,
                                             value_get<&ISciterAPI::ValueFloatData, double>, value_text,

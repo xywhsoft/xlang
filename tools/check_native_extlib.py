@@ -1484,6 +1484,10 @@ def main():
             cases.update({'examples/bin_hint.xl': 'P-42 Bin B-07',
                           'test/popup_classic.xl': 'Sciter classic popup ok',
                           'test/popup_standard.xl': 'Sciter standard popup ok'})
+        if 'test/pump_messages.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/scan_queue.xl': 'Two scans, 12 kg',
+                          'test/pump_messages.xl': 'Sciter scoped message budget and quit preservation ok',
+                          'test/pump_callback.xl': 'Sciter nested message dispatch and close ok'})
         if 'test/bitmap_region.xl' in metadata['coverage']['tests']:
             cases.update({'examples/shelf_lights.xl': 'Shelf B restocked: 32 green pixels',
                           'test/bitmap_region.xl': 'Sciter bitmap regions ok'})
@@ -1859,6 +1863,8 @@ def main():
         test_fixtures.extend((package / 'test/popup_fixture.xl', package / 'test/popup_native.cpp'))
     if args.name == 'sciter' and 'test/bitmap.xl' in cases:
         test_fixtures.append(package / 'test/bitmap_native.cpp')
+    if args.name == 'sciter' and 'test/pump_messages.xl' in cases:
+        test_fixtures.append(package / 'test/pump_native.cpp')
     if args.name == 'sciter' and 'test/child_window.xl' in cases:
         test_fixtures.append(package / 'test/child_window_native.cpp')
     if args.name == 'sciter' and 'test/links_standard.xl' in cases:

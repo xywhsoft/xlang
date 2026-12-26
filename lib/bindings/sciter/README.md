@@ -159,6 +159,21 @@ and returns 1340 cents.
   and discards the result. Keep script source trusted and pass application
   data through the argument list.
 
+## 在现有 Windows 主循环中处理窗口消息
+
+[扫码入库](examples/scan_queue.xl)在标准引擎中投递两次称重事件，按帧处理，得到 12 kg。
+有自己的帧循环时，用 `Window.pumpMessages(limit=32)` 代替阻塞的 `run()`。
+返回值依次为状态、已分发的 Win32 消息条数、是否看到线程退出请求。
+
+- 窗口不会自动显示。需要界面时先调用 `show()`，然后在创建窗口的线程按帧调用。
+  只从目标窗口和子控件取消息。其他窗口仍由宿主程序处理。发现 `WM_QUIT` 时停止，
+  将退出码留给外层循环。返回时窗口可能已经关闭，注意检查 `CLOSED`。
+- 标准引擎每次还会执行一次应用级调度，检查待处理任务和计时器。因此消息条数为零时，
+  脚本或其他标准引擎窗口的回调仍可能运行。条数上限只约束从队列取出的 Win32 消息，
+  不约束回调个数或耗时。经典引擎先调用自己的消息翻译器，再按需使用系统翻译器。
+- 上限必须在 1 到 4294967295 之间，否则返回 `BAD_INPUT`。跨线程、回调重入或已有窗口
+  循环时返回 `BUSY`。Linux 返回 `UNSUPPORTED`，范例在该平台改用同步投递。
+
 ## Window variables and atom names
 
 [The reorder example](examples/reorder.xl) passes the quantity on hand into a

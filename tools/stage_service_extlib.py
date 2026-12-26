@@ -380,7 +380,7 @@ def main():
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.26.0', 'libusb': '2.20.0', 'pdf': '2.18.0', 'rabbitmq': '2.19.0',
-                        'sciter': '2.38.0', 'webview': '2.15.1', 'mysql': '2.28.0', 'glad': '2.1.6',
+                        'sciter': '2.39.0', 'webview': '2.15.1', 'mysql': '2.28.0', 'glad': '2.1.6',
                         'imgui': '2.29.0', 'mongodb': '2.48.0', 'jieba': '2.18.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.13.0' if glad_profile == 'compatibility' else
@@ -809,6 +809,8 @@ def main():
         if windows:
             # The native control example calls Win32 directly from xlang.
             manifest['links'].append('user32')
+        manifest['coverage']['tests'].extend(('examples/scan_queue.xl', 'test/pump_messages.xl',
+                                              'test/pump_callback.xl'))
         manifest['coverage']['tests'].extend(('examples/shelf_lights.xl', 'test/bitmap_region.xl'))
         manifest['coverage']['tests'].extend(('examples/packing_strip.xl', 'test/bitmap.xl',
                                               'test/bitmap_errors.xl'))

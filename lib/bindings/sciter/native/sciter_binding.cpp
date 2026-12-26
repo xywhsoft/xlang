@@ -61,6 +61,17 @@ XL_EXPORT void xl_sciter_run(void *opaque)
     xl_sciter_run_checked(opaque);
 }
 
+XL_EXPORT int xl_sciter_pump_messages(void *opaque, unsigned limit, unsigned *dispatched, int *quit)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    if (!dispatched || !quit) return XL_SCITER_BAD_INPUT;
+    *dispatched = 0;
+    *quit = 0;
+    if (!window) return XL_SCITER_CLOSED;
+    if (!limit) return XL_SCITER_BAD_INPUT;
+    return window->ops->pump(window->object, limit, dispatched, quit);
+}
+
 XL_EXPORT int xl_sciter_run_checked(void *opaque)
 {
     auto *window = static_cast<SciterWindow *>(opaque);

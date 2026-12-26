@@ -1,0 +1,61 @@
+import sciter
+
+#if XL_OS_WINDOWS
+extern "PostMessageW" @no_raise func post(point window, c_uint message, c_uintptr wp, c_intptr lp) as c_int
+extern "PostQuitMessage" @no_raise func quitWith(c_int exitCode)
+#end
+
+func exercise(sciter.Window ui)
+    auto invalid, none, stopping = ui.pumpMessages(0)
+    assert invalid == sciter.BAD_INPUT and none == 0 and not stopping
+    auto overflow, zero, pending = ui.pumpMessages(4294967296)
+    assert overflow == sciter.BAD_INPUT and zero == 0 and not pending
+#if XL_OS_WINDOWS
+    ui.html("<html><body>Bounded messages</body></html>")
+    auto status, root = ui.rootElement()
+    if status != sciter.SCDOM_OK or root == null then throw RuntimeError "Missing document" end
+    auto hostStatus, host = root.nativeWindow()
+    if hostStatus != sciter.SCDOM_OK or host == null then throw RuntimeError "Missing native host" end
+    // WM_NULL messages preserve the document and exercise the per-frame budget.
+    for i in range(12)
+        assert post(host, 0, 0, 0) != 0
+    end
+    for i in range(4)
+        auto code, count, quit = ui.pumpMessages(3)
+        assert code == sciter.HV_OK and count == 3 and not quit
+    end
+#else
+    auto code, count, quit = ui.pumpMessages()
+    assert code == sciter.UNSUPPORTED and count == 0 and not quit
+#end
+end
+
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto a = sciter.Window(sciter.enginePath(engines, true), true)
+    auto b = sciter.Window(sciter.enginePath(engines))
+    exercise(a)
+    exercise(b)
+#if XL_OS_WINDOWS
+    // A posted quit can surface after earlier work on both windows.
+    // Once visible, it must remain available to the other host.
+    quitWith(37)
+    bool preserved = false
+    for step in range(8)
+        auto first, firstCount, firstQuit = a.pumpMessages(512)
+        auto second, secondCount, secondQuit = b.pumpMessages(512)
+        assert first == sciter.HV_OK and second == sciter.HV_OK
+        assert firstCount <= 512 and secondCount <= 512
+        if firstQuit and secondQuit then
+            preserved = true
+            break
+        end
+    end
+    assert preserved
+#end
+    b.close()
+    a.close()
+    auto closed, count, quit = a.pumpMessages()
+    assert closed == sciter.CLOSED and count == 0 and not quit
+    println("Sciter scoped message budget and quit preservation ok")
+end
