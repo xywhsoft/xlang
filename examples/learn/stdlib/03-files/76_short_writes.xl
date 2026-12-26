@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/03-files/76_short_writes.xl
+// 预期逐行输出 3、1、cat。
 // 先写 car，再把最后一个字节换成 t。试换一个同长度的词。
 
 auto stream = file.temp()

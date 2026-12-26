@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/03-files/94_copy_exact.xl
+// 预期逐行输出 3、tea、rice。
 // 已经知道第一段恰好占 3 个字节。把 3 改成 2 再看切分位置。
 auto reader = io.fromBytes(b"tearice")
 auto writer = io.bufferWriter()

@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/03-files/125_linux_root_link.xl
+// 预期逐行输出 tea.txt、true、3。
 // 需要 Linux x64 和支持相应操作的本地文件系统。
 // 对照链接本身和它指向的文件。查询时可选择是否跟随链接。
 

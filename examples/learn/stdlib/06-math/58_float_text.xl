@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/06-math/58_float_text.xl
+// 预期逐行输出 true、1、12.50%。
 // 用可读回的形式保存数值。
 float ratio = float.parse("0.125")
 string saved = float.toString(ratio)

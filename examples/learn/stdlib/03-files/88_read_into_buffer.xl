@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/03-files/88_read_into_buffer.xl
+// 预期逐行输出 2、1、item=tea。
 // 目标中提前放好字段名。两次读取都把新数据追加到末尾。
 Buffer target = Buffer("item=")
 auto reader = io.fromBytes(b"tea")

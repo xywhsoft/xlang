@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/03-files/92_patch_record.xl
+// 预期逐行输出 5、1、3:tea。
 // 先留出一位，写完内容再回填字节数。这里的长度只有一位。
 auto writer = io.bufferWriter()
 try

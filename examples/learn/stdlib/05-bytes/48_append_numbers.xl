@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/05-bytes/48_append_numbers.xl
+// 预期输出 id=ff price=3.50。
 // 先把编号写成十六进制，再为价格保留两位小数。
 Buffer label = Buffer("id=")
 if not label.appendNumber(255, 16) then

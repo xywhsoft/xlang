@@ -1,4 +1,10 @@
 // 运行 xl run examples/learn/stdlib/02-json/12_validate_order.xl
+// 预期输出如下，每项各占一行。
+//   invalid syntax
+//   expected object
+//   missing quantity
+//   expected integer
+//   6
 // 每个失败分支只解释一个问题，全部检查通过后再计算小计。
 func subtotal(string text)
     if not json.valid(text) then

@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/18-xlon/15_file_of_records.xl
+// 预期逐行输出 2、true。
 // 将两笔库存记录写到文件。试改第二行的字节串，再做比较。
 
 string work = dir.temp(prefix="xlang-file-of-records-")

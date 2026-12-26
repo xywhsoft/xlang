@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/06-math/26_measurement_error.xl
+// 预期输出 0.25。
 // 试着交换两次读数的顺序。变化方向不同，误差大小相同。
 float expected = 5.0
 float observed = 4.75

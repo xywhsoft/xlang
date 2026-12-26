@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/02-json/17_pretty_print.xl
+// 预期逐行输出 false、true、tea。
 // 用 contains 检查是否分行，不依赖具体缩进宽度。
 var order = {"drink": "tea"}
 string compact = json.stringify(order)

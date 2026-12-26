@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/05-bytes/50_compress_round_trip.xl
+// 预期逐行输出 tea,tea,tea、true。
 // 压缩结果是二进制数据。解压后再按原来的 UTF-8 约定解释。
 string original = "tea,tea,tea"
 bytes packet = compress.encode(original)

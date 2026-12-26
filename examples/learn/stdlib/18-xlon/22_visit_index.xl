@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/18-xlon/22_visit_index.xl
+// 预期逐行输出 2、5、true。
 // 回调只处理字符串事件。试把 5 改成 8，观察收到的下标。
 func showShelf(var event) as bool
     if event["type"] == "string" then

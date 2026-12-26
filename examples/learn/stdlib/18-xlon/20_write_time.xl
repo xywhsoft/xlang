@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/18-xlon/20_write_time.xl
+// 预期逐行输出 true、true。
 // 两种写法表达同一时刻。通常已有 time 时直接用 writeTime。
 time delivery = #2026-06-18 12:00:00#
 auto writer = xlon.writer()

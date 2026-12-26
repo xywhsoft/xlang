@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/18-xlon/19_write_dictionary.xl
+// 预期逐行输出 true、true、2。
 // 字典按名称写入每个字段，已有数组可直接作为一个值写入。
 auto writer = xlon.writer()
 if not writer.beginDict() then

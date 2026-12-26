@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/06-math/41_best_available.xl
+// 预期逐行输出 7.5、7.5、true。
 // 两个传感器中只有一个提供了数字。用 9.0 替换 missing 再观察。
 float missing = math.nan
 float reading = 7.5

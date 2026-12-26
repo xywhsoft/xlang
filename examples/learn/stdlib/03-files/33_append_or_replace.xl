@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/03-files/33_append_or_replace.xl
+// 预期逐行输出 tea、rice、soup。
 // 先记录两笔订单，再用新订单覆盖。试把最后一次写入换成追加。
 
 string work = dir.temp(prefix="xlang-append-or-replace-")

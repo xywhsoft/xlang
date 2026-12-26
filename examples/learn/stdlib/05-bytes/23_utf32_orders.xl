@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/05-bytes/23_utf32_orders.xl
+// 预期逐行输出 4100000036830000、0000004100008336、true、true。
 // UTF-32 用 4 字节表示一个 Unicode 标量，字节序要与读取端一致。
 string text = "A茶"
 bytes little = encoding.encodeUtf32LE(text)

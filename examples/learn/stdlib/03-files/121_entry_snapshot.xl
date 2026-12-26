@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/03-files/121_entry_snapshot.xl
+// 预期逐行输出 true、true、true。
 // 条目同时记录父目录、完整路径和文件名。试着修改文件名。
 
 string work = dir.temp(prefix="xlang-entry-snapshot-")

@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/03-files/114_async_tree_snapshot.xl
+// 预期逐行输出 false、1、3。
 // 练习把异步返回的统计信息保存到本地，再清理临时副本。
 
 string work = dir.temp(prefix="xlang-async-tree-snapshot-")

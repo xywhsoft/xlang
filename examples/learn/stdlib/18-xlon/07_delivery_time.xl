@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/18-xlon/07_delivery_time.xl
+// 预期逐行输出 true、2026。
 // 将送达时间写成 XLON，读回后仍然可以使用时间函数。
 var delivery = #2026-06-18 12:00:00#
 string text = xlon.stringify(delivery)

@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/18-xlon/21_custom_tag.xl
+// 预期输出 order-42。
 // 保存订单编号。读回时按自己的规则解释载荷。
 func decodeOrder(var tag) as var
     if tag["tag"] != "order" then

@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/02-json/20_count_valid_rows.xl
+// 预期逐行输出 2、1。
 // 输入中有三条合法 JSON，只有两条提供了整数数量。
 string text = """{"quantity":1}
 {"quantity":"2"}

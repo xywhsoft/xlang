@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/05-bytes/52_select_format.xl
+// 预期逐行输出 true、true、true。
 // 同一段数据依次使用原始 DEFLATE、zlib 和 gzip 封装。
 bytes original = b"one,two,three"
 for format in [compress.raw, compress.zlib, compress.gzip]

@@ -1,4 +1,11 @@
 // 运行 xl run examples/learn/stdlib/03-files/131_pack_limits.xl
+// 预期输出如下，每项各占一行。
+//   true
+//   10
+//   4096
+//   1024
+//   8192
+//   2048
 // 假设每张图标解码后最多 1024 字节，缓存只准备同时保留两张。
 auto options = vfs.packOptions(maxEntries=uint64(10), maxIndexBytes=uint64(4096),
     maxEntryBytes=uint64(1024), maxDecodedBytes=uint64(8192), cacheBytes=uint64(2048))

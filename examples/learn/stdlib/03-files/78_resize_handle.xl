@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/03-files/78_resize_handle.xl
+// 预期逐行输出 3、tea。
 // 直接指定所需字节数，再通过同一个句柄检查结果。
 
 auto stream = file.temp()

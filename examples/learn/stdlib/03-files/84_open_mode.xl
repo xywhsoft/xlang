@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/03-files/84_open_mode.xl
+// 预期逐行输出 true、true、tea。
 // 打开已有文件并显式指定只读模式。
 
 string work = dir.temp(prefix="xlang-open-mode-")

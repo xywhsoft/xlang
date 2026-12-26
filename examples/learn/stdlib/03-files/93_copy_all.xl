@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/03-files/93_copy_all.xl
+// 预期逐行输出 4、rice。
 // 跳过开头 3 个字节。copy 从当前位置一直复制到末尾。
 auto reader = io.fromBytes(b"tearice")
 auto writer = io.bufferWriter()

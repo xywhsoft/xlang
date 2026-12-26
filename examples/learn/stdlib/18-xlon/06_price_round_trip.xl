@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/18-xlon/06_price_round_trip.xl
+// 预期逐行输出 currency("3.1250")、true、6.2500。
 // 单价有三位小数。让金额类型随数值一起保存。
 var price = $3.125
 string text = xlon.stringify(price)

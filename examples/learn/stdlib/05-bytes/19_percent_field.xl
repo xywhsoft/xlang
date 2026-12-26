@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/05-bytes/19_percent_field.xl
+// 预期逐行输出 tea%20shop%2F1、tea shop/1。
 // 这里只编码一个字段。斜杠是字段内容的一部分，也要转义。
 string label = "tea shop/1"
 string escaped = codec.percentEncode(label)

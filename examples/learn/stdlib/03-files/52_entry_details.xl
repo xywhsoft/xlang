@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/03-files/52_entry_details.xl
+// 预期逐行输出 tea.txt、3、true。
 // 只准备一个文件，观察目录条目中已有的信息。
 
 string work = dir.temp(prefix="xlang-entry-details-")

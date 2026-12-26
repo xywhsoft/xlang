@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/02-json/23_visit_strings.xl
+// 预期逐行输出 drink、tea、true。
 // 回调会收到多种事件，本例只取字符串事件。
 func showText(var event) as bool
     if string(event["type"]) == "string" then

@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/03-files/54_saved_entries.xl
+// 预期逐行输出 1、0、tea.txt。
 // 先列出目录，再删除这次创建的文件。保留的条目还能读到什么？
 
 string work = dir.temp(prefix="xlang-saved-entries-")

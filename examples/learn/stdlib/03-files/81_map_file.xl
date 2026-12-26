@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/03-files/81_map_file.xl
+// 预期逐行输出 8、rice。
 // 先写入内容再建立映射。试将取样范围改成偏移 0、长度 3。
 
 auto stream = file.temp()

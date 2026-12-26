@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/05-bytes/36_invalid_byte.xl
+// 预期逐行输出 invalid byte、invalid offset、A。
 // 字节可取 0 到 255。这个缓冲区目前只有下标 0。
 Buffer letter = Buffer("A")
 try

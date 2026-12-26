@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/03-files/130_resource_priority.xl
+// 预期逐行输出 large、tea、small。
 // 默认设置有两个字段，临时设置只覆盖其中一个。
 auto defaults = vfs.memory()
 if not defaults.put("size", "small") or not defaults.put("drink", "tea") then

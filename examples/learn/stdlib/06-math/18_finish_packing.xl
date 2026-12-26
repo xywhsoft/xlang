@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/06-math/18_finish_packing.xl
+// 预期逐行输出 4、3。
 // 19 件需要 4 箱，18 件正好装满 3 箱。
 float capacity = 6.0
 // 用浮点除法保留未满一箱的部分，再向上取整。

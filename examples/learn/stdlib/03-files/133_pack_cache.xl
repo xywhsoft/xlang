@@ -1,4 +1,12 @@
 // 运行 xl run examples/learn/stdlib/03-files/133_pack_cache.xl
+// 预期输出如下，每项各占一行。
+//   0
+//   true
+//   true
+//   true
+//   true
+//   true
+//   true
 // 同一个条目连续读取两次。观察加载、未命中和命中次数的变化。
 
 from "./lesson_pack.xl" import writeLessonPack

@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/06-math/68_basket_total.xl
+// 预期逐行输出 0.0900、0.0800。
 // 两件商品各 5 分，都打九折。先试着手算每件的折后价。
 currency price = $0.05
 int count = 2

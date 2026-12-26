@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/03-files/96_raw_io.xl
+// 预期逐行输出 4、true。
 // 创建一条包含零字节的记录。追加结束符时不要覆盖已有内容。
 
 string work = dir.temp(prefix="xlang-raw-io-")

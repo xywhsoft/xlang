@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/06-math/45_binary_scale.xl
+// 预期逐行输出 12.0、3.0、3。
 // 将 1.5 放大 2 的 3 次方倍。
 float value = math.scaleByPowerOfTwo(1.5, 3)
 println(float.format(value, ".1"))

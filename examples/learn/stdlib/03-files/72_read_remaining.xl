@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/03-files/72_read_remaining.xl
+// 预期逐行输出 3、2、true。
 // 只有 5 个字节，每次最多取 3 个。第二次还够读满吗？
 
 auto stream = file.temp()

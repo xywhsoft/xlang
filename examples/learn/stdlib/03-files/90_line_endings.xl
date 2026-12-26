@@ -1,4 +1,11 @@
 // 运行 xl run examples/learn/stdlib/03-files/90_line_endings.xl
+// 预期输出如下，每项各占一行。
+//   tea
+//   CRLF
+//   rice
+//   LF
+//   soup
+//   none
 // 最后一行省略换行符。为它加上 \n，再看最后一行的标记。
 auto lines = io.lines(io.fromBytes(b"tea\r\nrice\nsoup"))
 try

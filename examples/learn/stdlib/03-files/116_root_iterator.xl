@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/03-files/116_root_iterator.xl
+// 预期逐行输出 tea.txt、3。
 // openDir 接收相对目录名，迭代器负责读取里面的记录。
 
 string work = dir.temp(prefix="xlang-root-iterator-")

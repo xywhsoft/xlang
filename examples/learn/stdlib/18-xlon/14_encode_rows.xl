@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/18-xlon/14_encode_rows.xl
+// 预期逐行输出 {"kind":char("茶")}、{"kind":bytes("QQ==")}。
 // 每个对象单独占一行，字符和字节串分别带有自己的标记。
 var rows = [{"kind": '茶'}, {"kind": b"A"}]
 string text = xlonl.stringify(rows)

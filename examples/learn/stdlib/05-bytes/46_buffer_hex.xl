@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/05-bytes/46_buffer_hex.xl
+// 预期逐行输出 tea、546561。
 // 每两位十六进制数字还原一个字节，先试着看懂开头的 74。
 Buffer label = Buffer.fromHex("746561")
 println(label.text())

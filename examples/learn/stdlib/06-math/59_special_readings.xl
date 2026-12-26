@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/06-math/59_special_readings.xl
+// 预期逐行输出 true、true、false。
 // 默认允许表示特殊值的文本。能解析成功的值仍可能是 NaN。
 auto parsed, reading = float.tryParse("nan")
 println(parsed)

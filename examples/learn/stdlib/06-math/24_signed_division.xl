@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/06-math/24_signed_division.xl
+// 预期逐行输出 -2、-1、true。
 // 商向零截断。试将 -7 改成 7，观察余数的符号。
 int total = -7
 int groupSize = 3

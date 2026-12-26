@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/02-json/21_limit_records.xl
+// 预期逐行输出 true、false、record limit exceeded。
 // 允许两条记录。第二个输入的最后一行只有左花括号，语法不完整。
 var options = {"maxRecords": 2}
 println(jsonl.valid("1\n2\n", options))

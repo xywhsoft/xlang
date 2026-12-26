@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/05-bytes/15_hex_pair.xl
+// 预期逐行输出 00ff41、3、true。
 // 依次保存 0、255 和大写字母 A。前导零也占一对数字。
 bytes source = b"\0\xffA"
 string text = codec.hexEncode(source)

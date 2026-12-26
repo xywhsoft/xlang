@@ -1,4 +1,10 @@
 // 运行 xl run examples/learn/stdlib/06-math/57_preserve_large_ids.xl
+// 预期输出如下，每项各占一行。
+//   -9000000000
+//   18446744073709551615
+//   FFFFFFFFFFFFFFFF
+//   false
+//   true
 // 有符号的变化量可以为负。无符号的最大编号需要完整的 64 位。
 int64 delta = int64.parse("-9000000000")
 string source = "18446744073709551615"

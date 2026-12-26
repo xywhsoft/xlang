@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/03-files/118_hard_link.xl
+// 预期逐行输出 true、true、teapot。
 // 在支持硬链接的同一文件系统中操作。两个名字指向同一个文件。
 
 string work = dir.temp(prefix="xlang-hard-link-")
