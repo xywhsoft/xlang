@@ -38,6 +38,30 @@ XL_EXPORT void *xl_sciter_open(const char *engine, int legacy, int width, int he
     return nullptr;
 }
 
+XL_EXPORT void *xl_sciter_open_directx(const char *engine, int width, int height, int driver)
+{
+    if (!engine || !*engine || width < 1 || height < 1 || width > 16384 || height > 16384 ||
+        width > 16777216 / height || (driver != 1 && driver != 2) || sciter_active_callbacks) return nullptr;
+    auto *window = new (std::nothrow) SciterWindow{&legacy_sciter, nullptr};
+    if (!window) return nullptr;
+    window->object = window->ops->open_directx(engine, width, height, driver);
+    if (window->object) return window;
+    delete window;
+    return nullptr;
+}
+
+XL_EXPORT int xl_sciter_paint_directx(void *opaque, void *element, int mode, void **data, size_t *length)
+{
+    *data = nullptr;
+    *length = 0;
+    auto *window = static_cast<SciterWindow *>(opaque);
+    auto *target = static_cast<SciterDomHandle *>(element);
+    if (!window) return XL_SCITER_CLOSED;
+    if (target && target->ops != window->ops->dom) return XL_SCITER_WRONG_ENGINE;
+    if (mode < 0 || mode > 2) return XL_SCITER_BAD_INPUT;
+    return window->ops->paint_directx(window->object, target, mode, data, length);
+}
+
 XL_EXPORT void *xl_sciter_open_child(const char *engine, int legacy, void *parent, int width, int height, int default_proc)
 {
     if (!engine || !*engine || !parent || width < 1 || height < 1 || sciter_active_callbacks) return nullptr;

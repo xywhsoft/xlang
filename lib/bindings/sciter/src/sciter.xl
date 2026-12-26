@@ -40,6 +40,8 @@ end
 export typedef NativeFunctor = func(NativeCall) as c_int
 export typedef NativeFunctorRelease = func()
 
+extern "xl_sciter_open_directx" @header("sciter_binding_abi.h") @no_raise func _openDirectX(string engine, c_int width, c_int height, c_int driver) as _WindowHandle?
+extern "xl_sciter_paint_directx" @header("sciter_binding_abi.h") @no_raise @c_outputs(-1,3,4) func _paintDirectX(_WindowHandle? window, _DomHandle? element, c_int mode) as (c_int,point,c_size)
 extern "xl_sciter_open_child" @header("sciter_binding_abi.h") @no_raise func _openChild(string engine, c_int legacy, point parent, c_int width, c_int height, c_int defaultProc) as _WindowHandle?
 extern "xl_sciter_open" @header("sciter_binding_abi.h") @no_raise func _open(string engine, c_int legacy, c_int width, c_int height) as _WindowHandle?
 extern "xl_sciter_close" @header("sciter_binding_abi.h") @no_raise func _close(_WindowHandle? handle)
@@ -697,6 +699,9 @@ export class Diagnostic
     string message = ""
 end
 
+export const c_int DX_WARP = 1
+export const c_int DX_HARDWARE = 2
+
 // A borrowed HWND. Closing the embedded view never closes its host.
 export class Win32Host
     point parent
@@ -712,11 +717,17 @@ end
 export class Window
     private _WindowHandle? handle
 
-    create(string engine, bool legacy=false, int width=640, int height=480, Win32Host? host=null)
+    create(string engine, bool legacy=false, int width=640, int height=480, Win32Host? host=null, c_int directX=0)
         if engine == "" or width < 1 or width > 2147483647 or height < 1 or height > 2147483647 then
             throw ValueError "Invalid Sciter engine path or window dimensions"
         end
-        if host == null then
+        if directX != 0 then
+            if not legacy or host != null or (directX != DX_WARP and directX != DX_HARDWARE) then
+                throw ValueError "DirectX requires the classic engine and its own window"
+            end
+            _bitmapSize(width, height)
+            self.handle = _openDirectX(text(engine), c_int(width), c_int(height), directX)
+        elseif host == null then
             self.handle = _open(text(engine), c_int(int(legacy)), c_int(width), c_int(height))
         else
             if host.parent == null or (host.useDefaultProc and not legacy) then
@@ -913,6 +924,15 @@ export class Window
 
     func withDirectWriteFactory(FactoryVisitor visit) as c_int
         return _windowFactory(self.handle, 1, visit)
+    end
+
+    // Copies tightly packed rows of BGRA pixels before presentation.
+    func paintDirectXWindow(Element? element=null, bool frontLayer=false) as (c_int,bytes?)
+        return Element.paintLayer(self.handle, element, c_int(int(frontLayer)))
+    end
+
+    func paintDirectXTexture(Element? element=null) as (c_int,bytes?)
+        return Element.paintLayer(self.handle, element, 2)
     end
 
     func renderDirect2D(point target) as c_int

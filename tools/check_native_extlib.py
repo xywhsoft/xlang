@@ -1539,6 +1539,10 @@ def main():
             cases.update({'examples/bin_hint.xl': 'P-42 Bin B-07',
                           'test/popup_classic.xl': 'Sciter classic popup ok',
                           'test/popup_standard.xl': 'Sciter standard popup ok'})
+        if 'test/directx.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/capacity_strip.xl': 'Occupied 75 free 25',
+                          'test/directx.xl': 'Sciter DirectX window and texture readback ok',
+                          'test/directx_errors.xl': 'Sciter DirectX input and document guards ok'})
         if 'test/win32_host.xl' in metadata['coverage']['tests']:
             cases.update({'examples/dock_panel.xl': 'Dock 3 / N12 / 6 pallets',
                           'test/win32_host.xl': 'Sciter Win32 embedding and host lifetime ok',
@@ -1928,6 +1932,8 @@ def main():
         test_fixtures.extend((package / 'test/popup_fixture.xl', package / 'test/popup_native.cpp'))
     if args.name == 'sciter' and 'test/bitmap.xl' in cases:
         test_fixtures.append(package / 'test/bitmap_native.cpp')
+    if args.name == 'sciter' and 'test/directx.xl' in cases:
+        test_fixtures.append(package / 'test/directx_native.cpp')
     if args.name == 'sciter' and 'test/win32_host.xl' in cases:
         test_fixtures.append(package / 'test/win32_host_native.cpp')
     if args.name == 'sciter' and 'test/factories.xl' in cases:

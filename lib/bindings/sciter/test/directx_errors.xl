@@ -1,0 +1,51 @@
+import sciter
+
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    string legacy = sciter.enginePath(engines, true)
+    int failures = 0
+    try
+        auto view = sciter.Window(legacy, true, 16384, 2000, directX=sciter.DX_WARP)
+        view.close()
+    catch ValueError err
+        failures += 1
+    end
+    try
+        auto view = sciter.Window(legacy, true, directX=3)
+        view.close()
+    catch ValueError err
+        failures += 1
+    end
+    try
+        auto view = sciter.Window(sciter.enginePath(engines), directX=sciter.DX_HARDWARE)
+        view.close()
+    catch ValueError err
+        failures += 1
+    end
+    assert failures == 3
+    auto standard = sciter.Window(sciter.enginePath(engines))
+    standard.html("<html><body>Standard</body></html>")
+    auto status, empty = standard.paintDirectXTexture()
+    assert status == sciter.UNSUPPORTED and empty == null
+#if XL_OS_WINDOWS
+    auto view = sciter.Window(legacy, true, 48, 36, directX=sciter.DX_WARP)
+    auto other = sciter.Window(legacy, true)
+    other.html("<html><body>Other</body></html>")
+    view.html("<html><body>Test</body></html>")
+    auto s1, foreign = standard.rootElement()
+    auto s2, wrong = other.rootElement()
+    if s1 != 0 or s2 != 0 or foreign == null or wrong == null then throw RuntimeError "No document" end
+    auto a, image = view.paintDirectXTexture(foreign)
+    assert a == sciter.WRONG_ENGINE and image == null
+    auto b, data = view.paintDirectXWindow(wrong)
+    assert b == sciter.BAD_INPUT and data == null
+    other.close()
+    auto c, stale = view.paintDirectXTexture(wrong)
+    assert c == sciter.CLOSED and stale == null
+    auto ok, recovered = view.paintDirectXTexture()
+    assert ok == 0 and recovered != null
+    view.close()
+#end
+    standard.close()
+    println("Sciter DirectX input and document guards ok")
+end

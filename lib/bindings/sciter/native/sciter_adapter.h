@@ -311,6 +311,8 @@ struct SciterOperations {
     int (*factory)(void *, bool, xl_sciter_factory_visitor, void *);
     void *(*open_child)(const char *, void *, int, int, bool);
     int (*render_d2d)(void *, void *);
+    void *(*open_directx)(const char *, int, int, int);
+    int (*paint_directx)(void *, void *, int, void **, size_t *);
 };
 
 extern const SciterOperations legacy_sciter;

@@ -60,6 +60,10 @@ struct DebugLog {
 
 struct IntegerAsset;
 
+#if defined(_WIN32) && !defined(SCITER_STANDARD)
+struct DirectXFrame;
+#endif
+
 struct Window {
     const ISciterAPI *api;
     HWINDOW handle;
@@ -79,6 +83,9 @@ struct Window {
     bool sorting = false;
     bool loading_document;
     bool close_pending;
+#if defined(_WIN32) && !defined(SCITER_STANDARD)
+    std::shared_ptr<DirectXFrame> directx;
+#endif
     bool embedded = false;
     bool close_posted;
     bool disposing;
@@ -399,6 +406,8 @@ void *open_child(const char *path, void *parent, int width, int height, bool use
     return nullptr;
 #endif
 }
+
+#include "sciter_directx.inc"
 
 void *open_window(const char *path, int width, int height)
 {
@@ -775,4 +784,4 @@ const SciterOperations SCITER_OPERATIONS = {open_window, close_window, set_html,
                                             text_wrap, text_unwrap, graphic_wrap, graphic_unwrap,
                                             image_open, set_resource_handler,
                                             open_archive, archive_item, close_archive,
-                                            visit_factory, open_child, render_d2d};
+                                            visit_factory, open_child, render_d2d, open_directx, paint_directx};

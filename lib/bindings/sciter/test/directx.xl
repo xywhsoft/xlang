@@ -1,0 +1,50 @@
+import sciter
+
+func verify(c_int status, bytes? pixels)
+    if status != sciter.HV_OK or pixels == null then throw RuntimeError "No DirectX image" end
+    assert pixels.length == 173 * 87 * 4
+    int i = 0
+    while i < pixels.length
+        assert pixels[i] == 118 and pixels[i+1] == 45 and pixels[i+2] == 164 and pixels[i+3] == 255
+        i += 4
+    end
+end
+
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    string classic = sciter.enginePath(engines, true)
+    auto regular = sciter.Window(classic, true)
+    auto unsupported, none = regular.paintDirectXWindow()
+    assert unsupported == sciter.UNSUPPORTED and none == null
+    regular.close()
+#if XL_OS_WINDOWS
+    auto view = sciter.Window(classic, true, 173, 87, directX=sciter.DX_WARP)
+    view.html("<html style='background:#a42d76'><body style='background:#a42d76'></body></html>")
+    auto read, root = view.rootElement()
+    if read != 0 or root == null then throw RuntimeError "No root element" end
+    auto a, back = view.paintDirectXWindow()
+    auto b, front = view.paintDirectXWindow(root, true)
+    auto c, texture = view.paintDirectXTexture()
+    auto d, layer = view.paintDirectXTexture(root)
+    view.html("<html><body>Changed</body></html>")
+    auto stale, old = view.paintDirectXWindow(root)
+    assert stale == sciter.CLOSED and old == null
+    view.close()
+    verify(a, back)
+    verify(b, front)
+    verify(c, texture)
+    verify(d, layer)
+    auto closed, invalid = view.paintDirectXTexture()
+    assert closed == sciter.CLOSED and invalid == null
+#else
+    bool refused = false
+    try
+        auto view = sciter.Window(classic, true, 173, 87, directX=sciter.DX_WARP)
+        view.close()
+    catch RuntimeError err
+        refused = true
+    end
+    assert refused
+#end
+    println("Sciter DirectX window and texture readback ok")
+end

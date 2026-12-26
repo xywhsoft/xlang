@@ -225,6 +225,32 @@ engine's narrow API. Store the returned uint64 only for that engine session.
 A failed lookup yields `REJECTED` and null. Use ASCII identifiers for portable
 round trips. The two engines may encode non-ASCII names differently.
 
+## 在 DirectX 窗口和纹理上绘制
+
+[仓位占用条](examples/capacity_strip.xl)把 75 个已占用的仓位绘制到 100 像素宽的纹理上，
+在视图关闭后读取中间一行，核对已占用与剩余数量。Windows 路径使用经典引擎和
+D3D11 的 WARP 软件驱动，Linux 路径使用标准引擎的无窗口位图。
+
+```xl
+auto view = sciter.Window(sciter.enginePath(folder, true), true, 320, 160, directX=sciter.DX_WARP)
+view.html("<html><body>Dock 3</body></html>")
+auto status, pixels = view.paintDirectXTexture()
+view.close()
+```
+
+- `directX` 默认为 0。仅 Windows 经典引擎支持非零值。`DX_WARP` 用软件设备，
+  `DX_HARDWARE` 请求硬件设备，创建失败时不自动降级。每边至多 16,384 像素，
+  总像素数至多 16,777,216，实际可用尺寸还受设备能力限制。此模式自建固定尺寸
+  的窗口和交换链，不能同时指定 `Win32Host`。
+- `paintDirectXWindow(element=null, frontLayer=false)` 绘制到后台缓冲，窗口已经
+  显示时提交画面。经典 ABI 9 对空元素的窗口绘制返回失败，省略元素时绑定显式取根。
+  `paintDirectXTexture(element=null)` 每次在同一设备上创建独立纹理，缺省绘制整个文档。
+  元素必须仍属于当前文档。两者均返回状态及可空字节串，成功时是从上到下的 BGRA 数据，
+  每行恰为宽度乘 4 字节，可在重绘和关闭后保留。
+- `test/directx.xl`、`test/directx_errors.xl` 和 `test/directx_native.cpp` 测试
+  WARP 下的窗口与纹理读回、元素归属、跨线程调用和文档失效。这里没有验证硬件驱动、
+  可见窗口的显示效果或跨设备纹理共享。接口不接管外部交换链。
+
 ## Windows 经典引擎的 Direct2D 和 DirectWrite
 
 [标签工作站](examples/label_station.xl)检查系统中是否有 Segoe UI，

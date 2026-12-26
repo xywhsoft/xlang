@@ -449,6 +449,17 @@ export class Element
         return status, result
     end
 
+    static func paintLayer(_WindowHandle? window, Element? element, c_int mode) as (c_int,bytes?)
+        _DomHandle? target = null
+        if element != null then
+            if element.handle == null then return CLOSED, null end
+            target = element.handle
+        end
+        auto status, data, size = _paintDirectX(window, target, mode)
+        if status != HV_OK or data == null then return status, null end
+        return status, cbytes.take(data, int(size), _free)
+    end
+
     static func setWindowHighlight(_WindowHandle? window, Element? element) as c_int
         if element == null then return _domSetHighlighted(window, null) end
         if element.handle == null then return CLOSED end

@@ -1,0 +1,38 @@
+import sciter
+
+// Confirm that the warehouse status strip shows 75 occupied positions out of 100.
+func paint(string folder, string html) as bytes
+#if XL_OS_WINDOWS
+    auto view = sciter.Window(sciter.enginePath(folder, true), true, 100, 24, directX=sciter.DX_WARP)
+    try
+        view.html(html)
+        auto status, pixels = view.paintDirectXTexture()
+        if status != sciter.HV_OK or pixels == null then throw RuntimeError "Missing capacity strip" end
+        return pixels
+    finally
+        view.close()
+    end
+#else
+    auto view = sciter.BitmapView(sciter.enginePath(folder), 100, 24)
+    try
+        view.loadHtml(html)
+        return view.paint()
+    finally
+        view.close()
+    end
+#end
+end
+
+func main(...)
+    int occupied = 75
+    string html = "<html style='background:#202020'><body style='margin:0;padding:0'><div style='height:24px;background:#20c060;width:" + string(occupied) + "px'></div></body></html>"
+    auto frame = paint(env.get("XLANG_SCITER_ENGINES") ?? "", html)
+    assert frame.length == 100 * 24 * 4
+    int filled = 0
+    for x in range(100)
+        int green = int(frame[(12 * 100 + x) * 4 + 1])
+        if green == 192 then filled += 1 end
+    end
+    assert filled == occupied
+    println("Occupied", filled, "free", 100 - filled)
+end
