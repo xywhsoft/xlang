@@ -1,0 +1,95 @@
+{
+  "scope": "Windows x64 trial with 880 programs. Isolated host, combined imports, native ABI, runtime constants, paired consumer modules.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "trial": "xrt-trial880-20261227.json",
+  "runtimeSha256": "af72e5987a32ac1f97d6df634b04a11afd6712072f24ddf74acdb8d9efe3908b",
+  "checked": 892,
+  "declarations": {
+    "checked": {
+      "aliases": 161,
+      "callbackFields": 85,
+      "callbacks": 118,
+      "enumerators": 2363,
+      "fields": 5370,
+      "functions": 3352,
+      "inline": 42,
+      "macros": 704,
+      "records": 1189
+    },
+    "excluded": {}
+  },
+  "languageConstants": {
+    "functionMacros": 3,
+    "matched": 3064,
+    "missing": 0,
+    "otherExports": 271
+  },
+  "pairedConstantAssertions": {
+    "xacme": 38,
+    "xcron": 39,
+    "xhttp": 419,
+    "xhttp-client": 128,
+    "xhttp-policy": 255,
+    "xhttp-server": 118,
+    "ximap": 84,
+    "xjwt": 22,
+    "xllm": 117,
+    "xllm-session": 65,
+    "xmail": 74,
+    "xmqtt": 305,
+    "xoauth2": 14,
+    "xpop3": 27,
+    "xredis": 297,
+    "xrpc": 108,
+    "xrudp": 177,
+    "xsmtp": 28,
+    "xssh": 451,
+    "xtp": 72,
+    "xwork": 172,
+    "xws": 29,
+    "xws-client": 2,
+    "xws-group": 11,
+    "xws-server": 12
+  },
+  "paths": {
+    "declared": 3352,
+    "equivalent": 9,
+    "paths": 3296,
+    "resident": 43,
+    "shared": 4,
+    "untraced": 0
+  },
+  "combined": {
+    "imports": 25,
+    "staticArchives": 24,
+    "output": "xrt import check"
+  },
+  "shared": {
+    "passed": 25,
+    "linkages": [
+      "static",
+      "dynamic"
+    ],
+    "callsPerConsumer": 2,
+    "verifiedPhysicalUnload": true
+  },
+  "notes": [
+    "Symbol and ABI checks include resident XACME. Paths count mappings, not runtime observations.",
+    "Module smoke tests do not establish that every callback or application lifetime is sound. These checks do not measure cost or activate a global installation."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "message536/kit/report.json": "598ddb9b1c9df7662e23d7be6f033803ea8c4fd7e230d0fee439db1bf7a0bc3b",
+    "message536/stage/report.json": "1cf3e0ddcc5c78a4b3425f70b03bd8343ee54250e46fe76961d8b9b3fd0a9630",
+    "message536/checkall2.log": "226d3714cea26ca0ed731648ee654d94a6894787fab879f8a860274d8d5f0ef7",
+    "message536/trace2.json": "820cc642ac4c3a5afa284104d93071879cc2f9ffb62d943496478548823f5d8f",
+    "message536/combined1/passed.json": "a4b5ffd6422256cc607a2d2aef9d5fed8443ece717be8f4b2296f3e925c8ec48",
+    "message536/abi1.json": "04de24f38ec0034456a758168177da502914b75c8821affe6af2c1ca3570129e",
+    "message536/joint1/report.json": "56bff069ad0a43213b3ba762aa7057954d05b27d9ffdae4f29196cc9f18d2acb",
+    "message536/abi1-check.log": "bb0cc441fb5d9ba5d8e7700dee09cf9b6f3e365cd25dc6504d5b6c513dbe5366",
+    "message536/joint1-check.log": "e058bcb051856e16b82899a818666cac742ec4d9c5ce20181dc401651aeae255",
+    "message536/combined1-check.log": "9cfdf6d0a03b8146e7a52861ed745565003bf1ad18555d512934e5b7b22abde0",
+    "message536/trace2-check.log": "37e3267bfe26603f4744418c0249b43d32908886ad50e6c2c48f82e27f4f5661"
+  }
+}
