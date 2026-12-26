@@ -49,6 +49,18 @@ python -B -X utf8 dev/extlibs/qualification/check_constructor_access.py
 
 2026-12-27 用各包默认的 test/check.ps1 完整运行 crontab、css、floatEnv、fuzzy、langdetect、qr、slugify、units。八个包的示例和独立程序均通过。[逐包记录](../../dev/release-materials/provenance/extlib-maintenance-windows-core-20261227.json)保留了测试入口、原始日志摘要、整包文件指纹和验证重点。执行前后复核了编译器、脚本与包文件，未发现变动。Linux 的独立对照和内存检测仍按各包要求另验。
 
+### Windows PowerShell 脚本编码
+
+2026-12-27 将 Windows PowerShell 5.1 的实际解析结果与 UTF-8 解析结果逐个对照。119 份脚本中有 14 份在代码页 936 下丢失可执行语句，其中 7 份报语法错误。其余脚本可能跳过检查，例如 TAR 的关闭后回滚。仅为对应的 14 份包内脚本补充 UTF-8 BOM，正文未改。修复后 119 份均通过解析对照。
+
+在旧安装目录执行以下命令可以复核。需要修复时加 -AddBom。该选项只修复维护范围内解码有差异的包内测试脚本，中央脚本只读。
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File dev/extlibs/qualification/check_windows_guards.ps1
+```
+
+[编码对照与包级记录](../../dev/release-materials/provenance/extlib-maintenance-guard-encoding-20261227.json)保留修复前后的摘要。重新运行 gettext、pinyin、srt、md4c 的完整 Windows 默认检查，共 223 项通过。其中 gettext 独立程序完成 156 个 PO 用例和 98 次真实分配失败检查。其他十个包的功能验收单列，脚本解析通过只说明执行语句已恢复。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -156,17 +168,17 @@ python -B -X utf8 dev/extlibs/qualification/check_constructor_access.py
 | `floatEnv` | 线程浮点环境 | 按公开范围有包级通过记录，升级后需复验。 | Windows 通过，已验舍入环境恢复与内部接口访问限制，Linux 待验 |
 | `fuzzy` | 模糊字符串匹配 | 按公开范围有包级通过记录，升级后需复验。 | Windows 通过，已验未终止输入、并发及返回值所有权，Linux 待验 |
 | `geohash` | 地理位置编码 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
-| `gettext` | 翻译目录与上下文查询 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
+| `gettext` | 翻译目录与上下文查询 | 按公开范围有包级通过记录，升级后需复验。 | Windows 70 项通过，已验 PO 解析和空参数传递，Linux 待验 |
 | `graph` | 图结构与图算法 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `ical` | 日历数据 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `json.patch` | JSON Patch 与合并补丁 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `langdetect` | 语言识别 | 按公开范围有包级通过记录，升级后需复验。 | Windows 通过，已验打分参考实现与语料对照，Linux 待验 |
 | `linalg` | 线性代数与数值计算 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
-| `md4c` | Markdown 解析与渲染 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
+| `md4c` | Markdown 解析与渲染 | 按公开范围有包级通过记录，升级后需复验。 | Windows 48 项通过，已验 12 个原型及渲染边界，Linux 待验 |
 | `onnxruntime` | ONNX 模型推理 | Windows 插件公开调用层有真实模型证据，具体模型和运行库需匹配。 | 待复验 |
 | `op` | Windows 自动化插件 | 仅覆盖插件公开调用层，设备和驱动兼容性需另验。 | 待复验 |
 | `opencv` | OpenCV 图像处理 | Windows 插件的读图、缩放和 ABI 路径有实测。 | 待复验 |
-| `pinyin` | 汉字拼音转换 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
+| `pinyin` | 汉字拼音转换 | 按公开范围有包级通过记录，升级后需复验。 | Windows 42 项通过，已验 完整返回值及直接接管，Linux 待验 |
 | `plist` | 属性列表解析和生成 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `procps` | 进程信息与资源占用 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `qr` | 二维码编码 | 按公开范围有包级通过记录，升级后需复验。 | Windows 通过，已验编码边界与 C / xlang 输出对照，Linux 待验 |
@@ -175,7 +187,7 @@ python -B -X utf8 dev/extlibs/qualification/check_constructor_access.py
 | `serial` | 串口通信 | 含回环验证，目标设备及驱动另验。 | 待复验 |
 | `sitemap` | 站点地图 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `slugify` | URL 短名生成 | 按公开范围有包级通过记录，升级后需复验。 | Windows 通过，已验并发、返回字符串接管和接口原型，Linux 待验 |
-| `srt` | 字幕解析与生成 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
+| `srt` | 字幕解析与生成 | 按公开范围有包级通过记录，升级后需复验。 | Windows 63 项通过，已验 字幕构造与原始数组输入，Linux 待验 |
 | `statistics` | 统计计算 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `stb_image_write` | 图像编码与写入 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `sysinfo` | 系统信息查询 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |

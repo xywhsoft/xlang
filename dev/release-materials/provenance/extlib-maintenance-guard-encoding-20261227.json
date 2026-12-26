@@ -1,0 +1,185 @@
+{
+  "date": "2026-12-27",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "packages": {
+    "gettext": {
+      "version": "1.0.0",
+      "entry": "release/win_x64/extlibs/gettext/test/check.ps1",
+      "guardSha256": "cd7101f5bb75f7d09c94a164813f00fa163ce2d5561a329212db0ab5e07eb084",
+      "fileCount": 39,
+      "treeSha256": "686036148732515bdbcaeef1ef20bf03b47f0648dc7af0abb0a348bbe40977e2",
+      "started": "2026-12-27T01:14:57.8382921+08:00",
+      "ended": "2026-12-27T01:18:37.8926637+08:00",
+      "exitCode": 0,
+      "changedInputs": [],
+      "rawLogSha256": "99881217097d9d45a6cb7516fd97ff02915bd498106fc421c896beffc1f7ca60",
+      "focus": "PO 解析和空参数传递",
+      "checksPassed": 70,
+      "nativeReportSha256": "27e711b782a1d4d6e70bceed45bf75739b9a15a0b25d7db980353e9d52cdb7a0",
+      "standalonePoSpans": "gettext PO spans: 156 cases, 98 real OOM, 0 failures"
+    },
+    "pinyin": {
+      "version": "1.0.0",
+      "entry": "release/win_x64/extlibs/pinyin/test/check.ps1",
+      "guardSha256": "9dc538ded4fcef44f2f6a301b74f032f827a96ae1278cda36e62de1aed807fdd",
+      "fileCount": 20,
+      "treeSha256": "4b169feb3e1cf22ee99f945c994686f5c0602a10c128917cb258bd291147c719",
+      "started": "2026-12-27T01:06:30.5464222+08:00",
+      "ended": "2026-12-27T01:08:26.8046849+08:00",
+      "exitCode": 0,
+      "changedInputs": [],
+      "rawLogSha256": "8241ff7fcb6943db4ec7ee06e9264f408de237d2c43936ac375ba53bff2b4d7c",
+      "focus": "完整返回值及直接接管",
+      "checksPassed": 42,
+      "nativeReportSha256": "ff674e55077ccb632f46fc9a0e8ba31ba1c1ad37b30721ec3640fd695ae7b388"
+    },
+    "srt": {
+      "version": "1.0.0",
+      "entry": "release/win_x64/extlibs/srt/test/check.ps1",
+      "guardSha256": "ee2ca9025241b91ebed995ed07d97e0142cc8fcf58b4e10141ddcae2cb8273f1",
+      "fileCount": 24,
+      "treeSha256": "953c29368d2895f5c5d6232d624d00ce742c6a19d791650899b8d4b532850a31",
+      "started": "2026-12-27T01:11:39.8533796+08:00",
+      "ended": "2026-12-27T01:14:57.7382711+08:00",
+      "exitCode": 0,
+      "changedInputs": [],
+      "rawLogSha256": "f651df4aa622d1d3bba6e155c1c3907546b2ee9237a63882ac4d29587779b0d5",
+      "focus": "字幕构造与原始数组输入",
+      "checksPassed": 63,
+      "nativeReportSha256": "8f516a64c11216fd3cb5ac1d99559427417dd13aae48f36469741ddb5d860a52"
+    },
+    "md4c": {
+      "version": "0.1.0",
+      "entry": "release/win_x64/extlibs/md4c/test/check.ps1",
+      "guardSha256": "53e39fba8eb76f08d4db6d2f6fd9fe4543eb5547d91464da6abcb44edf5c227c",
+      "fileCount": 30,
+      "treeSha256": "490089e2ec55df8a56941c91b16c7b7d6e59de940e7c44685f2d2718af4f5dd3",
+      "started": "2026-12-27T01:08:26.9723961+08:00",
+      "ended": "2026-12-27T01:11:39.7246312+08:00",
+      "exitCode": 0,
+      "changedInputs": [],
+      "rawLogSha256": "893f8fbb3b5de9d4c28190a0dddda67a721caafb8cdc1f3cf52a0f4b7bd14b41",
+      "focus": "12 个原型及渲染边界",
+      "checksPassed": 48,
+      "nativeReportSha256": "2f1f82375e28eb328da99cb09b803c090519567801c477f21cf117a6b5fcc4f0"
+    }
+  },
+  "encodingCheck": {
+    "entry": "dev/extlibs/qualification/check_windows_guards.ps1",
+    "guardSha256": "fae746d107df189374263346ff6efcae5d6490acd6d09b3fc2e579f92bc54eb9",
+    "windowsPowerShell": "5.1",
+    "legacyCodePage": 936,
+    "checked": 119,
+    "beforeMismatches": 14,
+    "afterMismatches": 0,
+    "beforeParseErrorFiles": 7,
+    "beforeLostExecutableTokens": 198,
+    "updated": [
+      {
+        "path": "extlibs/dotenv/test/check.ps1",
+        "beforeSha256": "da3bfe0cff1edb1d93e3e3c0901972f482f047f3fe9170e45ec221a67ef89711",
+        "withBomSha256": "d5310659f048a8e91598392bfeab81f50b470e285f4e5116c061b381ee5d1c0c",
+        "missingTokenCount": 15,
+        "parseErrors": 0
+      },
+      {
+        "path": "extlibs/hyperloglog/test/check.ps1",
+        "beforeSha256": "d6aeca727d53035995a2d49b12d342aba0ab9c77db42abcbbf33d47fd03068c7",
+        "withBomSha256": "8e785dcd3475aeec331e0b8074542bfa6a8f6923ee438e9fc3a64290e7b93c57",
+        "missingTokenCount": 9,
+        "parseErrors": 0
+      },
+      {
+        "path": "extlibs/shellwords/test/check.ps1",
+        "beforeSha256": "bc74fbdf7bffae799ec702ec43c6f1acd310d16d3f34800a198d932a29aaa680",
+        "withBomSha256": "9156a13b5dda292bd852195066d28264da9292d1a752926ef7316c0b9f9a5600",
+        "missingTokenCount": 9,
+        "parseErrors": 6
+      },
+      {
+        "path": "extlibs/skiplist/test/check.ps1",
+        "beforeSha256": "504149acb832afd3c4181b62b59d78167ca5ea910687f1047f580fe7b869b55d",
+        "withBomSha256": "156ee4f57869f25a2db612c3dc7edff2cc22de55cb7ad53966a6400bdc9d3d53",
+        "missingTokenCount": 10,
+        "parseErrors": 0
+      },
+      {
+        "path": "extlibs/toml/test/check.ps1",
+        "beforeSha256": "9eafb2cda70a42e5ab17f0a06fcb456c5433b87624b6cd6696f73f912887d7c9",
+        "withBomSha256": "99aed8580142c75b1454f60a22e33562c6381c6061a54e732ce2779f717e3e6d",
+        "missingTokenCount": 21,
+        "parseErrors": 6
+      },
+      {
+        "path": "extlibs/zip/test/check.ps1",
+        "beforeSha256": "3e4e3c55c356bd9215b6a8b3391427fbb123d8c08dc0b21f28a9fdcf5aedd1dd",
+        "withBomSha256": "602017bdbc4988efcde55b5f085bba31789d44fa3b08f672d81052d3f1bb292f",
+        "missingTokenCount": 3,
+        "parseErrors": 5
+      },
+      {
+        "path": "extlibs/hcl/test/check.ps1",
+        "beforeSha256": "39fc5723b11c29e36c98541a938caa859e131c3525777dec3e122c88efe4e8e3",
+        "withBomSha256": "ecdd50729d69c7a61e7183ebd870784508d2b44b9e60776005b5e3b4c160ffd3",
+        "missingTokenCount": 15,
+        "parseErrors": 5
+      },
+      {
+        "path": "extlibs/tar/test/check_writer.ps1",
+        "beforeSha256": "9dbb63eae557df2f183dcb293959846e38d58337f239f79ef9042459e6516c40",
+        "withBomSha256": "48a17ef2e89b0fd54d19f934d1aec4cad9d3c834b3994f8a3504e45f0f387e2a",
+        "missingTokenCount": 10,
+        "parseErrors": 0
+      },
+      {
+        "path": "extlibs/fix/test/check.ps1",
+        "beforeSha256": "7ccc0d60077b6d3ef313e8934cb00958980e7b28437683c724742d3c0d739e73",
+        "withBomSha256": "5c5b4a13521fb29dbad4646e2229e80492e183048bc0018d5704fbbecb942450",
+        "missingTokenCount": 9,
+        "parseErrors": 6
+      },
+      {
+        "path": "extlibs/gettext/test/check.ps1",
+        "beforeSha256": "328cd79031466b382b23b74378efe74954f941bbda9fc879ccda59525d626a0d",
+        "withBomSha256": "cd7101f5bb75f7d09c94a164813f00fa163ce2d5561a329212db0ab5e07eb084",
+        "missingTokenCount": 12,
+        "parseErrors": 0
+      },
+      {
+        "path": "extlibs/md4c/test/check.ps1",
+        "beforeSha256": "48c147302f27cafe06f12590ba303a57229fba3b7f84745885209bb1c639959f",
+        "withBomSha256": "53e39fba8eb76f08d4db6d2f6fd9fe4543eb5547d91464da6abcb44edf5c227c",
+        "missingTokenCount": 5,
+        "parseErrors": 0
+      },
+      {
+        "path": "extlibs/pinyin/test/check.ps1",
+        "beforeSha256": "09f25420284a0da9d7aa6fdc087fdc884410696303d38f3214a6c0fdf0925633",
+        "withBomSha256": "9dc538ded4fcef44f2f6a301b74f032f827a96ae1278cda36e62de1aed807fdd",
+        "missingTokenCount": 26,
+        "parseErrors": 0
+      },
+      {
+        "path": "extlibs/plist/test/check.ps1",
+        "beforeSha256": "81094b7128e6353bc853ac0a9b32b6e77993a4a349a973f6e87ae9725155a809",
+        "withBomSha256": "ee2d7c49144b1021a6ef0c85f8bf028eff63f65ba89925d51e81fa35b914039a",
+        "missingTokenCount": 18,
+        "parseErrors": 3
+      },
+      {
+        "path": "extlibs/srt/test/check.ps1",
+        "beforeSha256": "8324ffdf68a55771cf5dce35f21b431d39bbfa1cca818ce8336639e4bc0e3c60",
+        "withBomSha256": "ee2ca9025241b91ebed995ed07d97e0142cc8fcf58b4e10141ddcae2cb8273f1",
+        "missingTokenCount": 36,
+        "parseErrors": 6
+      }
+    ]
+  },
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8."
+}
