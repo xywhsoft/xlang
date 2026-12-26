@@ -1,0 +1,21 @@
+import "./mcp.xl" as mcp
+func main(...) as int
+    auto tool = mcp.discover(string(arg[1]),[])
+    assert tool.name == "text_stats"
+    string args = json.stringify({"text":"风\nink"})
+    int denied = 0
+    for test in range(3)
+        try
+            if test == 0 then mcp.invoke(tool,tool.name,args,false) end
+            if test == 1 then mcp.invoke(tool,"unknown",args,true) end
+            if test == 2 then mcp.invoke(tool,tool.name,"{}",true) end
+        catch e
+            denied += 1
+        end
+    end
+    assert denied == 3
+    string answer = mcp.invoke(tool,tool.name,args,true)
+    assert answer == "字符 5  ·  行 2"
+    println("MCP OK",answer)
+    return 0
+end

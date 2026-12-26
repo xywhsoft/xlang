@@ -1,0 +1,105 @@
+import "./session.xl" as chat
+
+func receive(TcpStream peer) as var
+    auto wire = Buffer()
+    while true
+        auto part = peer.recv(8192,5000)
+        assert part.length > 0 and wire.append(part)
+        auto msg = Http1Message.request(wire)
+        if msg != null then
+            assert msg.head().target == "/v1/chat/completions"
+            return json.parse(encoding.decodeUtf8(msg.body()))
+        end
+    end
+end
+
+func event(var delta, var finish) as string
+    return "data: " + json.stringify({"choices":[{"index":0,"delta":delta,"finish_reason":finish}]}) + "\n\n"
+end
+
+func beginStream(TcpStream peer, string first, string rest)
+    string length = string(encoding.encodeUtf8(first + rest).length)
+    string header = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nContent-Length: " + length + "\r\nConnection: close\r\n\r\n"
+    assert peer.send(encoding.encodeUtf8(header + first)) == NetStatus.ok
+end
+
+func exercise(chat.Session session, TcpListener listener)
+    string ending = "data: [DONE]\n\n"
+    session.ask("你好")
+    auto peer = listener.accept(5000)
+    try
+        var req = receive(peer)
+        assert req["stream"] == true and req["messages"][1]["content"] == "你好"
+        string rest = event({"content":"风"},"stop") + ending
+        beginStream(peer,event({"content":"海"},null),rest)
+        for i in range(500)
+            if session.job.snapshot() == "海" then break end
+            time.sleep(5)
+        end
+        // The rest of the response is withheld until we see the first delta.
+        assert session.job.snapshot() == "海" and not session.poll()
+        assert peer.send(encoding.encodeUtf8(rest)) == NetStatus.ok
+        assert session.poll(5000) and session.job.answer == "海风",session.job.failure
+    finally
+        peer.close()
+    end
+
+    session.ask("停止")
+    auto stalled = listener.accept(5000)
+    try
+        var req = receive(stalled)
+        assert req["messages"][2]["content"] == "海风"
+        beginStream(stalled,event({"content":"半句"},null),ending)
+        session.stop()
+        assert session.poll(5000) and session.job.failure != "" and session.history.length == 2
+    finally
+        stalled.close()
+    end
+
+    session.ask("调用工具")
+    auto proposal = listener.accept(5000)
+    try
+        var req = receive(proposal)
+        assert req["tools"][0]["function"]["name"] == "text_stats"
+        var call = {"index":0,"id":"step","type":"function","function":{"name":"text_stats","arguments":"{\"text\":\"abc\"}"}}
+        beginStream(proposal,event({"tool_calls":[call]},"tool_calls") + ending,"")
+        assert session.poll(5000) and session.pending,session.job.failure
+        assert session.history.length == 2 and session.job.name == "text_stats"
+    finally
+        proposal.close()
+    end
+    session.decide(true)
+    auto follow = listener.accept(10000)
+    try
+        var req = receive(follow)
+        assert req["messages"][4]["tool_calls"][0]["id"] == "step"
+        assert req["messages"][5]["tool_call_id"] == "step"
+        assert req["messages"][5]["content"] == "字符 3  ·  行 1"
+        beginStream(follow,event({"content":"统计完成"},"stop") + ending,"")
+        assert session.poll(5000) and session.job.answer == "统计完成",session.job.failure
+        assert session.history.length == 4 and not session.pending
+    finally
+        follow.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    auto listener = TcpListener(engine,TcpListenOptions(NetAddress.loopback(4,0)))
+    auto session = chat.Session()
+    try
+        session.settings.url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
+        session.settings.model = "fixture"
+        session.connect(string(arg[1]),[])
+        assert session.poll(12000) and session.job.failure == "",session.job.failure
+        exercise(session,listener)
+        println("SSE OK | first delta, cancellation, history, MCP confirmation and follow-up")
+    finally
+        session.close()
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

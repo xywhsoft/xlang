@@ -1,0 +1,105 @@
+// One short stdio session per discovery or confirmed action.
+export class Tool
+    string name = ""
+    string description = ""
+    string schema = ""
+    string program = ""
+    array<string> args = []
+end
+
+func send(IoWriter input, var message)
+    input.writeAll(encoding.encodeUtf8(json.stringify(message) + "\n"))
+    input.flush()
+end
+
+func rpc(IoWriter input, IoLineReader lines, int id, string method, var params) as var
+    send(input,{"jsonrpc":"2.0","id":id,"method":method,"params":params})
+    for i in range(32)
+        auto found, raw, ending = lines.next()
+        if not found then throw RuntimeError "MCP 进程已关闭" end
+        var msg = json.parse(encoding.decodeUtf8(raw))
+        if not (msg is dict) or msg["jsonrpc"] != "2.0" then throw ValueError "MCP 消息格式错误" end
+        if not ("id" in msg) and "method" in msg then continue end
+        if msg["id"] != id or not ("result" in msg) then throw RuntimeError "MCP 返回错误或消息编号不符" end
+        return msg["result"]
+    end
+    throw RuntimeError "MCP 通知过多"
+end
+
+func exchange(Tool tool, bool run, string arguments) as string
+    auto cmd = process.cmd(tool.program,tool.args)
+    cmd.inheritEnv(false)
+    for key in ["SystemRoot","PATH","TEMP","TMP","HOME","USERPROFILE","LANG"]
+        auto value = env.get(key)
+        if value != null then cmd.env(key,value) end
+    end
+    cmd.hideWindow(true)
+    cmd.processGroup(true)
+    cmd.stdio(process.stderr,process.stdioNull)
+    auto child = process.start(cmd)
+    auto guard = thread(func() as int
+        if child.wait(10000) == null then
+            if child.running then child.killTree() end
+            return 1
+        end
+        return 0
+    end)
+    try
+        auto input = child.stdinWriter()
+        auto output = child.stdoutReader()
+        auto lines = io.lines(output,262144)
+        try
+            var init = rpc(input,lines,1,"initialize",{"protocolVersion":"2025-06-18","clientInfo":{"name":"ink","version":"1.0"},"capabilities":{}})
+            if init["protocolVersion"] != "2025-06-18" or not ("tools" in init["capabilities"]) then
+                throw RuntimeError "MCP 协议版本或工具能力不匹配"
+            end
+            send(input,{"jsonrpc":"2.0","method":"notifications/initialized"})
+            var listing = rpc(input,lines,2,"tools/list",{})
+            bool matched = false
+            for item in listing["tools"]
+                if tool.name != "" and tool.name != item["name"] then continue end
+                string schema = json.stringify(item["inputSchema"])
+                if run and schema != tool.schema then throw RuntimeError "工具定义已变动，请重新连接" end
+                if not run then
+                    tool.name = string(item["name"])
+                    tool.schema = schema
+                    if "description" in item then tool.description = string(item["description"]) end
+                end
+                matched = true
+                break
+            end
+            if not matched or tool.name == "" then throw RuntimeError "未找到指定的 MCP 工具" end
+            if not run then return "" end
+            var args = json.parse(arguments)
+            if not (args is dict) then throw ValueError "MCP 参数必须为对象" end
+            var response = rpc(input,lines,3,"tools/call",{"name":tool.name,"arguments":args})
+            if "isError" in response and response["isError"] == true then throw RuntimeError "工具执行失败，请检查参数" end
+            string answer = ""
+            for part in response["content"]
+                if part["type"] == "text" then answer += string(part["text"]) + "\n" end
+            end
+            if answer == "" or string.len(answer) > 8000 then throw ValueError "工具未返回文本或结果过长" end
+            return string.trim(answer)
+        finally
+            input.close()
+            lines.close()
+        end
+    finally
+        if not guard.waitTimeout(400) and child.running then child.killTree() end
+        guard.wait()
+    end
+end
+
+export func discover(string program, array<string> args, string preferred="") as Tool
+    auto tool = Tool()
+    tool.program = program
+    tool.args = args
+    tool.name = preferred
+    exchange(tool,false,"")
+    return tool
+end
+
+export func invoke(Tool tool, string name, string arguments, bool approved) as string
+    if not approved or name == "" or name != tool.name then throw ValueError "工具调用未经确认" end
+    return exchange(tool,true,arguments)
+end

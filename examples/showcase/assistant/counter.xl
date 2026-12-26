@@ -1,0 +1,42 @@
+// A standalone stdio MCP server. stdout is reserved for JSON-RPC.
+func reply(int id, var body)
+    console.writeLine(json.stringify({"jsonrpc":"2.0","id":id,"result":body}))
+    console.flush()
+end
+
+func main(...) as int
+    bool ready = false
+    bool started = false
+    while true
+        auto line = console.readLine(262144)
+        if line == null then break end
+        var request = json.parse(line)
+        string action = string(request["method"])
+        if action == "notifications/initialized" then
+            ready = started
+            continue
+        end
+        if not ("id" in request) then continue end
+        int id = int(request["id"])
+        if action == "initialize" then
+            reply(id,{"protocolVersion":"2025-06-18","capabilities":{"tools":{}},"serverInfo":{"name":"ink-counter","version":"1.0"}})
+            started = true
+        elseif ready and action == "tools/list" then
+            var schema = {"type":"object","properties":{"text":{"type":"string"}},"required":["text"],"additionalProperties":false}
+            reply(id,{"tools":[{"name":"text_stats","description":"统计给定文本的字符数和行数","inputSchema":schema}]})
+        elseif ready and action == "tools/call" and request["params"]["name"] == "text_stats" then
+            var args = request["params"]["arguments"]
+            if "text" in args then
+                string value = string(args["text"])
+                string answer = "字符 " + string(string.len(value)) + "  ·  行 " + string(string.split(value,"\n").length)
+                reply(id,{"content":[{"type":"text","text":answer}],"isError":false})
+            else
+                reply(id,{"content":[{"type":"text","text":"缺少 text 参数"}],"isError":true})
+            end
+        else
+            console.writeLine(json.stringify({"jsonrpc":"2.0","id":id,"error":{"code":-32601,"message":"Unknown method or tool"}}))
+            console.flush()
+        end
+    end
+    return 0
+end

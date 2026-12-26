@@ -1,0 +1,31 @@
+import "./library.xl" as lib
+
+string work = dir.temp(prefix="ink-test-")
+try
+    string index = path.join(work,"index.json")
+    string first = path.join(work,"book.md")
+    string second = path.join(work,"extra.txt")
+    string padding = ""
+    for i in range(418)
+        padding += "甲"
+    end
+    assert file.writeText(first,"不要附带这一段\n\n" + padding + "码头交接时间为九点")
+    assert file.writeText(second,"Paper schedule")
+    auto shelf = lib.Shelf(index)
+    shelf.add(first)
+    shelf.add(second)
+    auto copy = lib.Shelf(index)
+    assert copy.catalog.paths.length == 2
+    assert copy.search("PAPER").source == second
+    auto result = copy.search("码头几点交接")
+    assert string.contains(result.quote(),"九点") and not string.contains(result.quote(),"不要附带")
+    assert copy.search("fruit").score == 0
+    assert file.delete(second)
+    assert copy.search("交接").skipped == 1
+    copy.remove(0)
+    assert file.exists(first)
+    assert lib.Shelf(index).catalog.paths.length == 1
+    println("shelf OK")
+finally
+    assert dir.delete(work)
+end

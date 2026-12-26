@@ -1,0 +1,118 @@
+// Persist only references. Read the current contents when the user searches.
+export class Catalog
+    derive value
+    array<string> paths = []
+end
+
+export class Match
+    string source = ""
+    string excerpt = ""
+    int score = 0
+    int skipped = 0
+
+    func quote() as string
+        if self.score == 0 then throw ValueError "请先检索资料" end
+        return "【资料 · " + path.name(self.source) + "】\n" + self.excerpt + "\n【资料结束】"
+    end
+end
+
+func document(string filename) as string
+    string lower = string.lower(filename)
+    if not string.endsWith(lower,".txt") and not string.endsWith(lower,".md") then
+        throw ValueError "只支持 UTF-8 的 .txt 或 .md"
+    end
+    if file.size(filename) > uint64(262144) then throw ValueError "单份资料上限 256 KiB" end
+    string text = file.readText(filename)
+    if string.contains(text,"\0") or string.trim(text) == "" then throw ValueError "资料为空或含二进制数据" end
+    return text
+end
+
+func keywords(string query) as array<string>
+    array<string> terms = []
+    string text = string.lower(string.trim(query))
+    if string.len(text) > 96 or text == "" then throw ValueError "请输入 1 到 96 个字符检索" end
+    for word in string.split(text," ")
+        int n = string.len(word)
+        if n == 0 then continue end
+        terms.push(word)
+        if n < 3 then continue end
+        for i in range(n-1)
+            string pair = string.slice(word,i,2)
+            if not (pair in terms) then terms.push(pair) end
+        end
+    end
+    return terms
+end
+
+func rank(Match best, string filename, string chunk, array<string> terms)
+    string body = string.lower(chunk)
+    int score = 0
+    for key in terms
+        if string.contains(body,key) then score += string.len(key) end
+    end
+    if score > best.score then
+        best.source = filename
+        best.excerpt = string.trim(chunk)
+        best.score = score
+    end
+end
+
+export class Shelf
+    string index
+    Catalog catalog = Catalog()
+
+    create(string index)
+        self.index = index
+        if file.exists(index) then self.catalog = json.parse::<Catalog>(file.readText(index)) end
+    end
+
+    private func save(Catalog next)
+        dir.createAll(path.dir(self.index))
+        if not file.writeTextAtomic(self.index,json.stringify(next)) then throw FileError "无法保存资料索引" end
+        self.catalog = next
+    end
+
+    func add(string filename)
+        string full = path.abs(filename)
+        document(full)
+        if full in self.catalog.paths then throw ValueError "资料已收录" end
+        if self.catalog.paths.length >= 20 then throw ValueError "最多收录 20 份资料" end
+        auto next = Catalog()
+        for item in self.catalog.paths
+            next.paths.push(item)
+        end
+        next.paths.push(full)
+        self.save(next)
+    end
+
+    func remove(int index)
+        if index < 0 or index >= self.catalog.paths.length then throw ValueError "请选择资料" end
+        auto next = Catalog()
+        for i in range(self.catalog.paths.length)
+            if i != index then next.paths.push(self.catalog.paths[i]) end
+        end
+        self.save(next)
+    end
+
+    func search(string query) as Match
+        auto terms = keywords(query)
+        auto best = Match()
+        for filename in self.catalog.paths
+            try
+                string body = document(filename)
+                for paragraph in string.split(body,"\n\n")
+                    int n = string.len(paragraph)
+                    int offset = 0
+                    while offset < n
+                        rank(best,filename,string.slice(paragraph,offset,420),terms)
+                        if offset + 420 >= n then break end
+                        offset += 340
+                    end
+                end
+            catch e
+                best.skipped += 1
+            end
+        end
+        return best
+    end
+end

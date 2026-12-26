@@ -1,0 +1,28 @@
+import "./session.xl" as chat
+func main(...) as int
+    auto session = chat.Session()
+    session.connect(string(arg[1]),[])
+    assert session.poll(12000)
+    assert session.job.failure == "", session.job.failure
+    session.ask("/统计 hello")
+    assert session.poll(2000) and session.pending
+    session.decide(false)
+    assert not session.pending and session.history.length == 0
+    session.ask("/统计 世界")
+    assert session.poll(2000) and session.pending
+    session.decide(true)
+    assert session.poll(12000)
+    assert session.job.failure == "", session.job.failure
+    assert session.history[1] == "字符 2  ·  行 1"
+    session.ask("offline")
+    for i in range(200)
+        if session.job.snapshot() != "" then break end
+        time.sleep(5)
+    end
+    string live = session.job.snapshot()
+    session.close()
+    assert live != "", session.job.failure
+    assert session.history.length == 2
+    println("session OK")
+    return 0
+end
