@@ -14,7 +14,58 @@ import zipfile
 from eco_packages import XRT_BINDINGS
 
 
-def check_downloads(html, sources):
+def check_reports(stage_report, run_report, runtime_sha256, platform, hashes, sources, toolchain, manifests):
+    """Bind the archived SDK and guide to the matching check and execution reports."""
+    stage_bytes = stage_report.read_bytes()
+    stage = json.loads(stage_bytes)
+    executable = "xl.exe" if platform == "win_x64" else "xl"
+    if (stage["kitSha256"] != runtime_sha256 or set(stage["packages"]) != set(XRT_BINDINGS)
+            or executable not in toolchain or stage["toolchain"] != toolchain):
+        raise ValueError("stage report does not match the archived runtime or toolchain")
+    examples = stage["examples"]
+    if (stage["passed"] != len(sources) or stage["total"] != len(sources)
+            or set(examples) != {"extlibs/" + key for key in sources}):
+        raise ValueError("incomplete staged example inventory")
+    programs = {}
+    for path, record in examples.items():
+        if (record["passed"] is not True or record["role"] not in ("support", "program")
+                or record["sha256"] != hashes[path].hex()):
+            raise ValueError(f"unchecked or stale example: {path}")
+        if record["role"] == "program":
+            _, package, _, entry = path.split("/", 3)
+            programs[package + "/" + entry.removesuffix(".xl")] = path
+    if run_report is None:
+        return programs, None
+
+    runs = json.loads(run_report.read_bytes())
+    if not isinstance(runs, dict):
+        raise ValueError("expected an execution report")
+    if (runs["stagingSha256"] != hashlib.sha256(stage_bytes).hexdigest()
+            or runs["revision"] != stage["revision"]):
+        raise ValueError("execution report belongs to a different stage")
+    if (not isinstance(runs["cases"], dict) or runs.get("reviewed") is not True
+            or runs.get("allPackages") is not True
+            or runs.get("packageCount") != len(XRT_BINDINGS) or set(runs["cases"]) != set(programs)
+            or runs["passed"] != len(programs) or runs["total"] != len(programs)):
+        raise ValueError("expected a complete reviewed execution report")
+    outputs = {}
+    for key, path in programs.items():
+        package, stem = key.split("/", 1)
+        case = runs["cases"][key]
+        if (not isinstance(case, dict) or case["example"] != stem or "error" in case
+                or not isinstance(case["jit"], str) or case["jit"] != case["aot"]):
+            raise ValueError(f"inconsistent execution results for {key}")
+        archive = None
+        if package != "xacme":
+            manifest = manifests[f"extlibs/{package}/native/static/xlang.package.json"]
+            archive = manifest["native"]["sha256"]
+        if case.get("archiveSha256") != archive:
+            raise ValueError(f"execution used a different archive for {key}")
+        outputs[path] = case["jit"]
+    return programs, outputs
+
+
+def check_downloads(html, sources, *, staged=None, outputs=None):
     """Verify example text and self-contained downloads against the installed package sources."""
     from xrt_example_guide import IMPORT, MQTT_SUPPORT, SUPPORT, walk_sources
 
@@ -26,6 +77,8 @@ def check_downloads(html, sources):
         raise ValueError("unterminated guide data")
     records = json.loads(data)
     programs = sources.keys() - SUPPORT - MQTT_SUPPORT
+    if staged is not None and set(staged.values()) != {"extlibs/" + k for k in programs}:
+        raise ValueError("staged program roles differ from the guide")
     seen = set()
     for package, path, _, _, output, text in records["examples"]:
         if not isinstance(path, str):
@@ -36,6 +89,8 @@ def check_downloads(html, sources):
                 or text != sources[key].decode("utf-8-sig")
                 or not valid_output):
             raise ValueError(f"incorrect example or role in guide: {path}")
+        if outputs is not None and key in programs and output != outputs[path]:
+            raise ValueError(f"guide output differs from execution: {path}")
         seen.add(key)
     if not programs or seen != sources.keys() or set(records["bundles"]) != {"extlibs/" + k for k in programs}:
         raise ValueError("incomplete guide inventory")
@@ -67,8 +122,13 @@ def check_downloads(html, sources):
     return dict(programs=len(programs), support=len(sources) - len(programs), multiFile=multiple)
 
 
-def check_tree(archive, prefix, platform, runtime_sha256, *, guide=None):
+def check_tree(archive, prefix, platform, runtime_sha256, *, guide=None, stage_report=None, run_report=None):
     """Match the digest of stage_xrt_distribution's runtime, excluding the added CLI."""
+    if run_report is not None and stage_report is None:
+        raise ValueError("an execution report requires a stage report")
+    if stage_report is not None and guide is None:
+        raise ValueError("a stage report requires a guide")
+    toolchain = {}
     hashes = {}
     manifests = {}
     sources = {}
@@ -85,7 +145,15 @@ def check_tree(archive, prefix, platform, runtime_sha256, *, guide=None):
             html = stream.read().decode("utf-8")
             return
         key = path.removeprefix(prefix)
-        if key == path or not key.startswith(("extlibs/", "examples/")):
+        if key == path:
+            return
+        if stage_report is not None and (key.startswith("include/") or key in {
+                "xl.exe", "xlc.dll", "xl.dll", "xl", "libxlc.so", "libxl.so"}):
+            if key in toolchain:
+                raise ValueError(f"duplicate toolchain member: {key}")
+            toolchain[key] = hashlib.file_digest(stream, "sha256").hexdigest()
+            return
+        if not key.startswith(("extlibs/", "examples/")):
             return
         if key in hashes or "\\" in key or any(p in ("", ".", "..") for p in key.split("/")):
             raise ValueError(f"duplicate or noncanonical kit path: {path}")
@@ -166,7 +234,14 @@ def check_tree(archive, prefix, platform, runtime_sha256, *, guide=None):
     if guide is not None:
         if html is None:
             raise ValueError(f"missing guide in archive: {guide}")
-        result["guide"] = check_downloads(html, sources)
+        staged = outputs = None
+        if stage_report is not None:
+            staged, outputs = check_reports(stage_report, run_report, runtime_sha256, platform, hashes, sources,
+                                            toolchain, manifests)
+            result["checkedFiles"] = len(sources)
+            if outputs is not None:
+                result["verifiedOutputs"] = len(outputs)
+        result["guide"] = check_downloads(html, sources, staged=staged, outputs=outputs)
     return result
 
 
@@ -177,8 +252,12 @@ if __name__ == "__main__":
     parser.add_argument("--platform", choices=("win_x64", "linux_x64"), required=True)
     parser.add_argument("--runtime-sha256", required=True, help="runtimeSha256 from the original kit report")
     parser.add_argument("--guide", help="also check this HTML filename in the archive root and its source ZIPs")
+    parser.add_argument("--stage-report", type=Path, help="match the CLI, headers and lessons to check_xrt_examples.py")
+    parser.add_argument("--run-report", type=Path, help="match guide outputs to a full --reviewed sample run")
     args = parser.parse_args()
     try:
-        print(json.dumps(check_tree(args.archive, args.prefix, args.platform, args.runtime_sha256, guide=args.guide)))
+        result = check_tree(args.archive, args.prefix, args.platform, args.runtime_sha256, guide=args.guide,
+                            stage_report=args.stage_report, run_report=args.run_report)
+        print(json.dumps(result))
     except (OSError, ValueError, KeyError, IndexError, TypeError, tarfile.TarError, zipfile.BadZipFile) as error:
         parser.exit(1, f"XRT archive check failed: {error}\n")

@@ -80,10 +80,10 @@ class PortableTreeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "static provider"):
             portable.check_tree(archive, "kit", "linux_x64", digest(self.runtime))
 
-    def guide(self):
-        entry = "xa/examples/main.xl"
+    def guide(self, entry="xa/examples/main.xl"):
         helper = "xacme/examples/peer.xl"
-        files = {entry: b'import "../../xacme/examples/peer.xl"\n', helper: b"// helper\n"}
+        relative = "../" * entry.count("/") + helper
+        files = {entry: f'import "{relative}"\n'.encode(), helper: b"// helper\n"}
         for key, data in files.items():
             path = self.runtime / "extlibs" / key
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -127,6 +127,62 @@ class PortableTreeTests(unittest.TestCase):
         data["examples"][0][-1] = "changed"
         with self.assertRaisesRegex(ValueError, "incorrect example"):
             portable.check_downloads(self.html(data), files)
+
+    @patch("xrt_example_guide.SUPPORT", {"xacme/examples/peer.xl"})
+    def test_guide_outputs_match_the_exact_reviewed_run(self):
+        files, data = self.guide("xa/examples/interop/main.xl")
+        expected = digest(self.runtime)
+        path = self.runtime / "guide.html"
+        path.write_text(self.html(data), encoding="utf8")
+        archive = self.archive(True)
+        examples = {"extlibs/" + key: dict(sha256=hashlib.sha256(source).hexdigest(), passed=True,
+                                            role="support" if "peer" in key else "program")
+                    for key, source in files.items()}
+        cli = hashlib.sha256(b"cli").hexdigest()
+        stage = dict(kitSha256=expected, packages={"xa": {}, "xacme": {}}, toolchain={"xl": cli},
+                     revision="rev", examples=examples, passed=2, total=2)
+        staged = self.root / "stage.json"
+        staged.write_bytes(json.dumps(stage).encode())
+        case = dict(example="interop/main", jit="ok", aot="ok", archiveSha256=hashlib.sha256(b"static").hexdigest())
+        runs = dict(revision="rev", stagingSha256=digest(staged), passed=1, total=1, reviewed=True,
+                    allPackages=True, packageCount=2, cases={"xa/interop/main": case})
+        report = self.root / "runs.json"
+
+        def check(run_data):
+            report.write_bytes(json.dumps(run_data).encode())
+            return portable.check_tree(archive, "kit", "linux_x64", expected, guide="guide.html",
+                                       stage_report=staged, run_report=report)
+
+        result = check(runs)
+        self.assertEqual((result["checkedFiles"], result["verifiedOutputs"]), (2, 1))
+        for field, value in (("stagingSha256", "old"), ("revision", "old"), ("reviewed", False),
+                             ("allPackages", False), ("passed", 0), ("cases", {})):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                check({**runs, field: value})
+        for changes in (dict(example="main"), dict(jit="changed"), dict(archiveSha256="old"), dict(error="failed")):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                check(dict(runs, cases={"xa/interop/main": dict(case, **changes)}))
+
+        data["examples"][0][4] = "old text"
+        path.write_text(self.html(data), encoding="utf8")
+        archive = self.archive(True)
+        with self.assertRaisesRegex(ValueError, "guide output"):
+            check(runs)
+        for changes in (dict(toolchain={"xl": "old"}), dict(examples={}), dict(kitSha256="other")):
+            staged.write_bytes(json.dumps(dict(stage, **changes)).encode())
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                portable.check_tree(archive, "kit", "linux_x64", expected, guide="guide.html", stage_report=staged)
+        for changes in (dict(role="support"), dict(sha256="old"), dict(passed=False)):
+            changed = {k: dict(v, **changes) for k, v in examples.items()}
+            staged.write_bytes(json.dumps(dict(stage, examples=changed)).encode())
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                portable.check_tree(archive, "kit", "linux_x64", expected, guide="guide.html", stage_report=staged)
+
+    def test_reports_need_the_corresponding_inputs(self):
+        with self.assertRaisesRegex(ValueError, "stage report"):
+            portable.check_tree(self.archive(), "kit", "linux_x64", self.expected, run_report=self.root)
+        with self.assertRaisesRegex(ValueError, "guide"):
+            portable.check_tree(self.archive(), "kit", "linux_x64", self.expected, stage_report=self.root)
 
     def test_duplicate_and_ambiguous_paths(self):
         for name in ("kit/examples/README.md", "kit/extlibs/../examples/extra.xl"):

@@ -1,0 +1,49 @@
+{
+  "scope": "Optional portable SDK guide, stage and full run report checks. Existing archives re-read without extraction.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "tests": 58,
+  "matched878": {
+    "runtimeSha256": "ca373d97a57cdf99f06a055c5ed1d8d6131a0438e3bcd526c8e4ff249a3fc384",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 1944,
+    "checkedFiles": 890,
+    "verifiedOutputs": 878,
+    "guide": {
+      "programs": 878,
+      "support": 12,
+      "multiFile": 109
+    }
+  },
+  "stage879": {
+    "runtimeSha256": "d52a6e725e3786287d360849d92042f1e1fc1fa6cc154d695039286cf9ce5a7b",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 1945,
+    "checkedFiles": 891,
+    "guide": {
+      "programs": 879,
+      "support": 12,
+      "multiFile": 109
+    }
+  },
+  "rejected": "879 program archive with its stage report and 878 program execution report",
+  "sourceSha256": {
+    "tools/check_xrt_portable.py": "5a119e0295c665461ca576504e486e7480ba6ac888507b77f4c320b3cfa8964a",
+    "tools/test_check_xrt_portable.py": "d594daeef1e9ffcaa506b11726551f02cbd114425548c673aeb0d3e4475b71d8"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "promotion531/guide-tests1.log": "63397df3231a0996b976cfdcf04a83c846a974959d8dd135fcbdddf8db05bca6",
+    "promotion531/mixed1.log": "705f2648914060a2cd2f6e8860c1ad19bebf682b6ab9abfa3675f4b599a8196c",
+    "promotion531/review2-878.log": "823a1f45e22ddb7135076db3d8ba7dff5cd803ae345f32523010ee9413eb7a93",
+    "promotion531/review2-879.log": "cdf5fafaba6eac7c522471d832b210cbba20e2348abfdd711dd6039c8290bfae",
+    "cohort516/checked/report.json": "6fd0830bd3e201d7de3e252943e37bac94f8c8dafeb09f3e3af22d5a7bf463c0",
+    "cohort516/nrun1/report.json": "bd5588267a3eb8f19987b583830a0b185431bab6a4f35eadb7b01a1d5195d8f4",
+    "promotion531/checkfinal2/report.json": "290d8177a41ce104c1351094a8fcf3c5c39cf42a6fa47b584f979aab3a2884de",
+    "cohort516/xlang-xrt25-windows-x64-878-work4.zip": "c3e5cbcc21281938b731d4ba9935e6b2e294de99f2f3b231c72282a8baeadcd1",
+    "promotion531/xlang-xrt25-windows-x64-879-work4.zip": "f442e766a2ad61370751d2bde95c6f860521e80da2923d837fb1d4d5bd007b14"
+  }
+}
