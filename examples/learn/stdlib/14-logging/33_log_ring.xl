@@ -1,4 +1,11 @@
 // 运行 xl run examples/learn/stdlib/14-logging/33_log_ring.xl
+// 预期输出如下，每项各占一行。
+//   tea low
+//   rice low
+//   2
+//   0
+//   0
+//   true
 // 两条消息可以同时放入队列。先让后台处理完成，再检查是否有丢失。
 auto console = LogConsoleOptions()
 console.target = LogConsoleTarget.stdout

@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/01-text/53_match_snapshot.xl
+// 预期逐行输出 true、true、tea=2、2。
 // 只需要第一条时，可以取得结果后直接关闭迭代器。
 string row = "tea=2"
 auto matches = regex.compile("[0-9]+").all(row)

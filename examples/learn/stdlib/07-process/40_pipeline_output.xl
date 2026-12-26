@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/07-process/40_pipeline_output.xl
+// 预期逐行输出 11、al、true、false。
 // 流入第一段的字节数与最后一段的输出长度可能不同，例如行尾发生变化。
 auto pipeline = ProcessPipeline()
 pipeline.add(process.cmd("sort"))

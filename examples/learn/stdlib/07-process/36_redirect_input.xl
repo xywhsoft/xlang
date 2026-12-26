@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/07-process/36_redirect_input.xl
+// 预期逐行输出 alpha、beta。
 // 需要系统 sort。写入后把文件位置移回开头，排序程序才能读到两行。
 auto source = file.temp()
 try

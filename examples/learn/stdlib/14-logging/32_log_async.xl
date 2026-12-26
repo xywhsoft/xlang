@@ -1,4 +1,11 @@
 // 运行 xl run examples/learn/stdlib/14-logging/32_log_async.xl
+// 预期输出如下，每项各占一行。
+//   tea low
+//   1
+//   1
+//   1
+//   0
+//   true
 // 后台队列负责把消息交给控制台。先刷新并停止队列，再比较统计。
 auto console = LogConsoleOptions()
 console.target = LogConsoleTarget.stdout

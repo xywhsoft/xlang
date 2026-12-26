@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/01-text/49_capture_groups.xl
+// 预期逐行输出 ORD-42、ORD、42。
 // 每对圆括号捕获一部分。分组从 1 编号，0 留给完整匹配。
 auto order = regex.compile("([A-Z]+)-([0-9]+)").full("ORD-42")
 if order != null then

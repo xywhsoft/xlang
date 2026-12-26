@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/14-logging/29_json_log_file.xl
+// 预期逐行输出 tea low、3。
 // 先给记录附上数量，然后通过文件目标保留字段。
 
 string work = dir.temp(prefix="xlang-json-log-file-")

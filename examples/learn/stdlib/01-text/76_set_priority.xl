@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/01-text/76_set_priority.xl
+// 预期逐行输出 1、new、true、item。
 // new 也能被 {id} 捕获，给固定路径更高的优先级。
 array<PatternSpec> pages = [
     PatternSpec("/items/{id}", "item", 1),

@@ -1,4 +1,13 @@
 // 运行 xl run examples/learn/stdlib/13-templates/18_inspect_node.xl
+// 预期输出如下，每项各占一行。
+//   true
+//   2
+//   {$name}
+//   name
+//   2
+//   1
+//   6
+//   7
 // 第一段是带换行的普通文字，第二段是占位符。
 string source = "Order\n{$name}"
 auto page = template.compile(source)

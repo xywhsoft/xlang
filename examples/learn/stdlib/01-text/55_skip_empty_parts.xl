@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/01-text/55_skip_empty_parts.xl
+// 预期逐行输出 tea、rice、true。
 // 逗号有时连续出现。这里按商品名拆分，跳过空项。
 auto comma = regex.compile(",")
 auto items = comma.split(",tea,,rice,", flags=int(RegexSplitFlags.skipEmpty))

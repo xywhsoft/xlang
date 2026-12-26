@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/07-process/43_command_environment.xl
+// 预期输出 rice。
 // 所有改动只作用于这个命令。恢复继承后仍可给单个变量指定新值。
 string show = "echo $XLANG_LEARN_DRINK"
 if os.platform() == "windows" then

@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/01-text/69_name_segments.xl
+// 预期逐行输出 2、1、42、-1。
 // 按名称查找编号，调整表达式时就不必手动数位置。
 auto stock = pattern.compile("/shops/{shop}/items/{id}")
 auto row = stock.find("/shops/A/items/42")

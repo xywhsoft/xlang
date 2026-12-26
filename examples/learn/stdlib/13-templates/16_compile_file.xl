@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/13-templates/16_compile_file.xl
+// 预期逐行输出 Old: tea、New: tea。
 // 先编译再修改文件，已编译的模板会保留原来的文字。
 
 string work = dir.temp(prefix="xlang-compile-file-")

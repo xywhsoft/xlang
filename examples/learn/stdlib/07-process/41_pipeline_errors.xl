@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/07-process/41_pipeline_errors.xl
+// 预期逐行输出 missing、mi、false、true、0。
 // 第一段只向错误流写入。第二段的错误流与它相互独立。
 auto commands = [process.shell("echo missing 1>&2"), process.shell("echo done")]
 auto result = process.pipeline(commands, timeoutMs=5000)

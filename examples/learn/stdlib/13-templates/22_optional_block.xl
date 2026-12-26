@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/13-templates/22_optional_block.xl
+// 预期逐行输出 Order: paid、Order:。
 // 交给 renderBody 的正文仍然可以使用模板语法。
 func whenPaid(TemplateCall call) as bool
     if bool(call.eval(0)) then

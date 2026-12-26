@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/14-logging/08_record_metadata.xl
+// 预期逐行输出 inventory、1000、7。
 // 假设从旧记录中读取了日志器名称、时间值和线程编号。
 auto entry = log.record(LogLevel.info, "stock checked")
 entry.metadata("inventory", 1000, uint64(7))

@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/14-logging/27_connect_json_writer.xl
+// 预期逐行输出 2、rice low。
 // 加入 jsonNewline 后，每条消息末尾都会带一个换行。
 auto options = LogJsonOptions()
 options.flags = log.jsonMessage + log.jsonNewline

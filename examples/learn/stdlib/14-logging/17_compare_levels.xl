@@ -1,4 +1,12 @@
 // 运行 xl run examples/learn/stdlib/14-logging/17_compare_levels.xl
+// 预期输出如下，每项各占一行。
+//   TRACE
+//   DEBUG
+//   INFO
+//   WARN
+//   ERROR
+//   FATAL
+//   still running
 // 让回调只显示级别名称，方便比较六种写法。
 auto sink = log.customSink(func(LogRecord entry) as LogResult
     println(log.levelName(entry.level))

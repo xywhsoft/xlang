@@ -1,4 +1,11 @@
 // 运行 xl run examples/learn/stdlib/14-logging/30_rotate_by_size.xl
+// 预期输出如下，每项各占一行。
+//   1
+//   6
+//   1
+//   2
+//   12
+//   1
 // 两行各 6 字节，写入第二行时会超过 10 字节上限。
 
 string work = dir.temp(prefix="xlang-rotate-by-size-")

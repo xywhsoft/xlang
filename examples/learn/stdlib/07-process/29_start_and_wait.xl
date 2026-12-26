@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/07-process/29_start_and_wait.xl
+// 预期逐行输出 true、7、false、true。
 // start 先返回进程对象。wait 最多等 5 秒，超时会得到 null。
 auto child = process.start("exit 7")
 println(child.id > uint64(0))

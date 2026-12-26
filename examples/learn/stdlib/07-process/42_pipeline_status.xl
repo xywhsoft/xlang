@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/07-process/42_pipeline_status.xl
+// 预期逐行输出 false、false、0、0、true。
 // 两段命令都成功时，等待结果和退出码均为 0。试着修改第二段的退出码。
 auto commands = [process.shell("exit 0"), process.shell("exit 0")]
 auto result = process.pipeline(commands, timeoutMs=5000)

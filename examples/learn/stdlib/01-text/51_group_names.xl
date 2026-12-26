@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/01-text/51_group_names.xl
+// 预期逐行输出 3、2、kind、3、id。
 // 整体匹配也算一组。把 id 改名时，记得更新查询名称。
 auto order = regex.compile("(?<kind>[A-Z]+)-(?<id>[0-9]+)")
 println(order.captureCount)

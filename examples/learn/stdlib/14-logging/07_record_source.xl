@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/14-logging/07_record_source.xl
+// 预期逐行输出 stock.xl、12、checkStock。
 // 这里用固定的文件名和行号演示来源信息，换成自己的调用位置再试。
 auto entry = log.record(LogLevel.warn, "stock low")
 entry.source("stock.xl", 12, "checkStock")

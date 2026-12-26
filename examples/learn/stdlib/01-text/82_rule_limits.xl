@@ -1,4 +1,12 @@
 // 运行 xl run examples/learn/stdlib/01-text/82_rule_limits.xl
+// 预期输出如下，每项各占一行。
+//   /
+//   64
+//   4
+//   2
+//   true
+//   true
+//   true
 // 这组短路径最多有 4 条规则，每条最多 64 字节、2 个捕获。
 auto limits = PatternOptions("/", maxPatternBytes=64, maxPatterns=4, maxCaptures=2)
 println(limits.separators)

@@ -1,4 +1,11 @@
 // 运行 xl run examples/learn/stdlib/01-text/56_capture_separators.xl
+// 预期输出如下，每项各占一行。
+//   tea
+//   1
+//   3
+//   4
+//   ,
+//   rice
 // 把逗号放进捕获组。拆分结果里会多出一个来自第 1 组的片段。
 auto comma = regex.compile("(,)")
 auto parts = comma.split("tea,rice", flags=int(RegexSplitFlags.captures))

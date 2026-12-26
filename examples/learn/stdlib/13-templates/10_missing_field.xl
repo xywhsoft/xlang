@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/13-templates/10_missing_field.xl
+// 预期逐行输出 missing note、note=[]。
 // 默认情况下，数据里漏掉字段会报错。只有明确允许空值时才放宽检查。
 auto label = template.compile("note=[{$note}]")
 var data = {"name": "tea"}

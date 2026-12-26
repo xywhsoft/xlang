@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/14-logging/31_rotate_and_reopen.xl
+// 预期逐行输出 true、true、true、1。
 // 主动切换到新文件，再关闭并重新打开同一个输出目标。
 
 string work = dir.temp(prefix="xlang-rotate-and-reopen-")

@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/13-templates/28_custom_virtual_file.xl
+// 预期输出 Order: TEA。
 // 先把模板加入内存资源，再让同一个引擎编译并填充数据。
 func upper(TemplateCall call) as bool
     return call.write(string.upper(string(call.eval(0))))

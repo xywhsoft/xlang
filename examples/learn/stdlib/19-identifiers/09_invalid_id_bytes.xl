@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/19-identifiers/09_invalid_id_bytes.xl
+// 预期输出 need 24 bytes。
 // fromBytes 要求 24 个字节。文本编号应交给 parse 或 tryParse。
 try
     auto value = id.fromBytes(b"short")

@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/07-process/17_short_status.xl
+// 预期逐行输出 true、false、7。
 // 这三次调用各自启动一个子进程。只挑需要的那个结果即可。
 println(process.success("exit 0", 5000))
 println(process.success("exit 7", 5000))

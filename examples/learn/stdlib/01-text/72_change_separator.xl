@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/01-text/72_change_separator.xl
+// 预期逐行输出 .、true、false。
 // 一条消息只接受“库存.仓库.变动”三段。
 auto options = PatternOptions(".")
 auto topic = pattern.compile(options, "stock.{shop}.change")

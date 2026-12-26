@@ -1,4 +1,5 @@
 // 运行 xl run examples/learn/stdlib/07-process/23_limit_output.xl
+// 预期逐行输出 tea、true、false。
 // 保留开头 3 个字节，错误输出另有 64 字节额度。overflow=1 保留开头。
 auto options = ProcessRunOptions(5000, 3, 64, overflow=1)
 auto command = process.shell("echo tea and rice")
