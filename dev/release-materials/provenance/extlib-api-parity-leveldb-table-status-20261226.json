@@ -1,0 +1,2817 @@
+{
+  "schema": 1,
+  "package": "leveldb",
+  "status": "candidate",
+  "distribution": {
+    "installedReleaseReplaced": false,
+    "published": false
+  },
+  "backendInputs": {
+    "linux_x64": {
+      "libgflags2.2_2.2.2-3_amd64.deb": "f131366bab44e65868c5d809813c43f64101d9c7990159a51a1525fccb7485ba",
+      "libleveldb-dev_1.23-6_amd64.deb": "6ec4fcb060012e890324e48fbe191ef3e167d5159376d372c2227aa61734a597",
+      "libleveldb1d_1.23-6_amd64.deb": "2a1a2c15cd3c62ed47fa7e27bcbdc2a7ffa9e769c5b5e52308cde09e52d3c65b",
+      "librocksdb-dev_9.11.2-1_amd64.deb": "a2dd66b99953de8e1fe0c5704f80fe7caa36b71d511dd322506863a0237d9933",
+      "librocksdb9.11_9.11.2-1_amd64.deb": "d434fcf54c46de97fc1b4d2ebd546c7808741c5946f3dd518860ca59341c2c9b",
+      "libsnappy1v5_1.2.2-2_amd64.deb": "1679c696614780a0137e2b484ade47fc226177556e261bace9a779ae98b29346"
+    },
+    "win_x64": {
+      "mingw-w64-ucrt-x86_64-bzip2-1.0.8-4-any.pkg.tar.zst": "f03a2174034ddd2d96cecd34f617c5f8e2ef86c812b8d2bb3b8875257f2c8bfa",
+      "mingw-w64-ucrt-x86_64-leveldb-1.23-3-any.pkg.tar.zst": "c684a12490c5f8fcbcf2875c5816d91c6a1016d9ce2be4d4ca75200b919055dd",
+      "mingw-w64-ucrt-x86_64-libgcc-16.2.0-7-any.pkg.tar.zst": "bc0ae31c582e0847964b4c8c4b55bb2404a9b7ddce7ebf0b176b6693b76e0c62",
+      "mingw-w64-ucrt-x86_64-libstdc++-16.2.0-7-any.pkg.tar.zst": "4dd4b216b0e92ffa160127dd50620372609e98cb219ff1c5dcb9b3fbfe153253",
+      "mingw-w64-ucrt-x86_64-libwinpthread-14.0.0.r757.g7dceb7d77-1-any.pkg.tar.zst": "98b2130ef54b1ea4bddabd28e8764ae46f2f60b34997152c21ef88711bc191f4",
+      "mingw-w64-ucrt-x86_64-lz4-1.11.1-2-any.pkg.tar.zst": "b8cbe52b573a301cc03770d1521b0ba0ee554f276683c2f2cb61ca9ebecf09fb",
+      "mingw-w64-ucrt-x86_64-rocksdb-11.1.1-2-any.pkg.tar.zst": "23c05b9181a5ba16080c340a3036efe96479204f5530d4238b843b91ff610bc4",
+      "mingw-w64-ucrt-x86_64-zlib-1.4-2-any.pkg.tar.zst": "172541cf5e2391a402f092104988699b0163129d22be1d6b4b201bfb84af6fcf",
+      "mingw-w64-ucrt-x86_64-zstd-1.6.0-1-any.pkg.tar.zst": "d3595d9ea9f2f8dc40c497c7386a4a666479833d9b46cc3a4ea8b70cf524e0e5"
+    }
+  },
+  "upstream": {
+    "version": "1.23",
+    "source_archive_sha256": "9a37f8a6174f09bd622bc723b55881dc541cd50747cbd08831c2a82d620f6d76",
+    "interface": "https://github.com/google/leveldb/blob/1.23/include/leveldb/db.h",
+    "windows": "https://github.com/google/leveldb/blob/1.23/util/env_windows.cc",
+    "posix": "https://github.com/google/leveldb/blob/1.23/util/env_posix.cc",
+    "adapterLayout": "https://github.com/google/leveldb/blob/1.23/db/c.cc"
+  },
+  "native": {
+    "fixture": "tools/check_leveldb_native.py",
+    "scope": "Seven separate fixtures, adapter compiled into each. The vendor binary is uninstrumented. Linux address, undefined behavior and leak checks enabled."
+  },
+  "cppCatalog": {
+    "groups": {
+      "Cache": {
+        "declarations": [
+          {
+            "header": "leveldb/cache.h",
+            "kind": "CXXConstructorDecl",
+            "name": "Cache::Cache",
+            "pureVirtual": false,
+            "type": "void ()"
+          },
+          {
+            "header": "leveldb/cache.h",
+            "kind": "CXXMethodDecl",
+            "name": "Cache::Erase",
+            "pureVirtual": true,
+            "type": "void (const Slice &)"
+          },
+          {
+            "header": "leveldb/cache.h",
+            "kind": "CXXMethodDecl",
+            "name": "Cache::Insert",
+            "pureVirtual": true,
+            "type": "Handle *(const Slice &, void *, size_t, void (*)(const Slice &, void *))"
+          },
+          {
+            "header": "leveldb/cache.h",
+            "kind": "CXXMethodDecl",
+            "name": "Cache::Lookup",
+            "pureVirtual": true,
+            "type": "Handle *(const Slice &)"
+          },
+          {
+            "header": "leveldb/cache.h",
+            "kind": "CXXMethodDecl",
+            "name": "Cache::NewId",
+            "pureVirtual": true,
+            "type": "uint64_t ()"
+          },
+          {
+            "header": "leveldb/cache.h",
+            "kind": "CXXMethodDecl",
+            "name": "Cache::Prune",
+            "pureVirtual": false,
+            "type": "void ()"
+          },
+          {
+            "header": "leveldb/cache.h",
+            "kind": "CXXMethodDecl",
+            "name": "Cache::Release",
+            "pureVirtual": true,
+            "type": "void (Handle *)"
+          },
+          {
+            "header": "leveldb/cache.h",
+            "kind": "CXXMethodDecl",
+            "name": "Cache::TotalCharge",
+            "pureVirtual": true,
+            "type": "size_t () const"
+          },
+          {
+            "header": "leveldb/cache.h",
+            "kind": "CXXMethodDecl",
+            "name": "Cache::Value",
+            "pureVirtual": true,
+            "type": "void *(Handle *)"
+          },
+          {
+            "header": "leveldb/cache.h",
+            "kind": "CXXDestructorDecl",
+            "name": "Cache::~Cache",
+            "pureVirtual": false,
+            "type": "void ()"
+          },
+          {
+            "header": "leveldb/cache.h",
+            "kind": "FunctionDecl",
+            "name": "NewLRUCache",
+            "pureVirtual": false,
+            "type": "Cache *(size_t)"
+          }
+        ],
+        "route": "LruCache, CacheEntry and CacheDeleter for owned bytes. Cache.observe() and Cache.withProvider() wrap the engine block cache via leveldb::Cache. The factory returns a fresh owned C++ implementation and borrows its delegate."
+      },
+      "Comparator": {
+        "declarations": [
+          {
+            "header": "leveldb/comparator.h",
+            "kind": "FunctionDecl",
+            "name": "BytewiseComparator",
+            "pureVirtual": false,
+            "type": "const Comparator *()"
+          },
+          {
+            "header": "leveldb/comparator.h",
+            "kind": "CXXMethodDecl",
+            "name": "Comparator::Compare",
+            "pureVirtual": true,
+            "type": "int (const Slice &, const Slice &) const"
+          },
+          {
+            "header": "leveldb/comparator.h",
+            "kind": "CXXMethodDecl",
+            "name": "Comparator::FindShortSuccessor",
+            "pureVirtual": true,
+            "type": "void (std::string *) const"
+          },
+          {
+            "header": "leveldb/comparator.h",
+            "kind": "CXXMethodDecl",
+            "name": "Comparator::FindShortestSeparator",
+            "pureVirtual": true,
+            "type": "void (std::string *, const Slice &) const"
+          },
+          {
+            "header": "leveldb/comparator.h",
+            "kind": "CXXMethodDecl",
+            "name": "Comparator::Name",
+            "pureVirtual": true,
+            "type": "const char *() const"
+          },
+          {
+            "header": "leveldb/comparator.h",
+            "kind": "CXXDestructorDecl",
+            "name": "Comparator::~Comparator",
+            "pureVirtual": false,
+            "type": "void ()"
+          }
+        ],
+        "route": "Comparator supports bytewise, C callbacks and CppComparatorProvider. C++ implementations supply both key shortening methods."
+      },
+      "CompressionType": {
+        "declarations": [
+          {
+            "header": "leveldb/options.h",
+            "kind": "EnumConstantDecl",
+            "name": "CompressionType::kNoCompression",
+            "pureVirtual": false,
+            "type": "leveldb::CompressionType"
+          },
+          {
+            "header": "leveldb/options.h",
+            "kind": "EnumConstantDecl",
+            "name": "CompressionType::kSnappyCompression",
+            "pureVirtual": false,
+            "type": "leveldb::CompressionType"
+          }
+        ],
+        "route": "NO_COMPRESSION and SNAPPY_COMPRESSION."
+      },
+      "DB": {
+        "declarations": [
+          {
+            "header": "leveldb/db.h",
+            "kind": "CXXMethodDecl",
+            "name": "DB::CompactRange",
+            "pureVirtual": true,
+            "type": "void (const Slice *, const Slice *)"
+          },
+          {
+            "header": "leveldb/db.h",
+            "kind": "CXXConstructorDecl",
+            "name": "DB::DB",
+            "pureVirtual": false,
+            "type": "void ()"
+          },
+          {
+            "header": "leveldb/db.h",
+            "kind": "CXXMethodDecl",
+            "name": "DB::Delete",
+            "pureVirtual": true,
+            "type": "Status (const WriteOptions &, const Slice &)"
+          },
+          {
+            "header": "leveldb/db.h",
+            "kind": "CXXMethodDecl",
+            "name": "DB::Get",
+            "pureVirtual": true,
+            "type": "Status (const ReadOptions &, const Slice &, std::string *)"
+          },
+          {
+            "header": "leveldb/db.h",
+            "kind": "CXXMethodDecl",
+            "name": "DB::GetApproximateSizes",
+            "pureVirtual": true,
+            "type": "void (const Range *, int, uint64_t *)"
+          },
+          {
+            "header": "leveldb/db.h",
+            "kind": "CXXMethodDecl",
+            "name": "DB::GetProperty",
+            "pureVirtual": true,
+            "type": "bool (const Slice &, std::string *)"
+          },
+          {
+            "header": "leveldb/db.h",
+            "kind": "CXXMethodDecl",
+            "name": "DB::GetSnapshot",
+            "pureVirtual": true,
+            "type": "const Snapshot *()"
+          },
+          {
+            "header": "leveldb/db.h",
+            "kind": "CXXMethodDecl",
+            "name": "DB::NewIterator",
+            "pureVirtual": true,
+            "type": "Iterator *(const ReadOptions &)"
+          },
+          {
+            "header": "leveldb/db.h",
+            "kind": "CXXMethodDecl",
+            "name": "DB::Open",
+            "pureVirtual": false,
+            "type": "Status (const Options &, const std::string &, DB **)"
+          },
+          {
+            "header": "leveldb/db.h",
+            "kind": "CXXMethodDecl",
+            "name": "DB::Put",
+            "pureVirtual": true,
+            "type": "Status (const WriteOptions &, const Slice &, const Slice &)"
+          },
+          {
+            "header": "leveldb/db.h",
+            "kind": "CXXMethodDecl",
+            "name": "DB::ReleaseSnapshot",
+            "pureVirtual": true,
+            "type": "void (const Snapshot *)"
+          },
+          {
+            "header": "leveldb/db.h",
+            "kind": "CXXMethodDecl",
+            "name": "DB::Write",
+            "pureVirtual": true,
+            "type": "Status (const WriteOptions &, WriteBatch *)"
+          },
+          {
+            "header": "leveldb/db.h",
+            "kind": "CXXDestructorDecl",
+            "name": "DB::~DB",
+            "pureVirtual": false,
+            "type": "void ()"
+          },
+          {
+            "header": "leveldb/db.h",
+            "kind": "FunctionDecl",
+            "name": "DestroyDB",
+            "pureVirtual": false,
+            "type": "Status (const std::string &, const Options &)"
+          },
+          {
+            "header": "leveldb/db.h",
+            "kind": "FunctionDecl",
+            "name": "RepairDB",
+            "pureVirtual": false,
+            "type": "Status (const std::string &, const Options &)"
+          },
+          {
+            "header": "leveldb/db.h",
+            "kind": "VarDecl",
+            "name": "kMajorVersion",
+            "pureVirtual": false,
+            "type": "const int"
+          },
+          {
+            "header": "leveldb/db.h",
+            "kind": "VarDecl",
+            "name": "kMinorVersion",
+            "pureVirtual": false,
+            "type": "const int"
+          }
+        ],
+        "route": "Database, Snapshot and OpenOptions. getStatus, putStatus, removeStatus and writeStatus preserve typed DB results. Open, repair and destroy expose typed statuses. openWithProvider accepts a matched C++ DB subclass over a retained delegate. writeGuard rejects Put, Delete and Write."
+      },
+      "Env": {
+        "declarations": [
+          {
+            "header": "leveldb/dumpfile.h",
+            "kind": "FunctionDecl",
+            "name": "DumpFile",
+            "pureVirtual": false,
+            "type": "Status (Env *, const std::string &, WritableFile *)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "Env::CreateDir",
+            "pureVirtual": true,
+            "type": "Status (const std::string &)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "Env::Default",
+            "pureVirtual": false,
+            "type": "Env *()"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "Env::DeleteDir",
+            "pureVirtual": false,
+            "type": "Status (const std::string &)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "Env::DeleteFile",
+            "pureVirtual": false,
+            "type": "Status (const std::string &)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXConstructorDecl",
+            "name": "Env::Env",
+            "pureVirtual": false,
+            "type": "void ()"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "Env::FileExists",
+            "pureVirtual": true,
+            "type": "bool (const std::string &)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "Env::GetChildren",
+            "pureVirtual": true,
+            "type": "Status (const std::string &, std::vector<std::string> *)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "Env::GetFileSize",
+            "pureVirtual": true,
+            "type": "Status (const std::string &, uint64_t *)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "Env::GetTestDirectory",
+            "pureVirtual": true,
+            "type": "Status (std::string *)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "Env::LockFile",
+            "pureVirtual": true,
+            "type": "Status (const std::string &, FileLock **)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "Env::NewAppendableFile",
+            "pureVirtual": false,
+            "type": "Status (const std::string &, WritableFile **)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "Env::NewLogger",
+            "pureVirtual": true,
+            "type": "Status (const std::string &, Logger **)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "Env::NewRandomAccessFile",
+            "pureVirtual": true,
+            "type": "Status (const std::string &, RandomAccessFile **)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "Env::NewSequentialFile",
+            "pureVirtual": true,
+            "type": "Status (const std::string &, SequentialFile **)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "Env::NewWritableFile",
+            "pureVirtual": true,
+            "type": "Status (const std::string &, WritableFile **)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "Env::NowMicros",
+            "pureVirtual": true,
+            "type": "uint64_t ()"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "Env::RemoveDir",
+            "pureVirtual": false,
+            "type": "Status (const std::string &)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "Env::RemoveFile",
+            "pureVirtual": false,
+            "type": "Status (const std::string &)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "Env::RenameFile",
+            "pureVirtual": true,
+            "type": "Status (const std::string &, const std::string &)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "Env::Schedule",
+            "pureVirtual": true,
+            "type": "void (void (*)(void *), void *)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "Env::SleepForMicroseconds",
+            "pureVirtual": true,
+            "type": "void (int)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "Env::StartThread",
+            "pureVirtual": true,
+            "type": "void (void (*)(void *), void *)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "Env::UnlockFile",
+            "pureVirtual": true,
+            "type": "Status (FileLock *)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXDestructorDecl",
+            "name": "Env::~Env",
+            "pureVirtual": false,
+            "type": "void () noexcept"
+          },
+          {
+            "header": "leveldb/helpers/memenv.h",
+            "headerPlatforms": [
+              "linux_x64"
+            ],
+            "kind": "FunctionDecl",
+            "name": "NewMemEnv",
+            "pureVirtual": false,
+            "type": "Env *(Env *)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "FunctionDecl",
+            "name": "ReadFileToString",
+            "pureVirtual": false,
+            "type": "Status (Env *, const std::string &, std::string *)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "FunctionDecl",
+            "name": "WriteStringToFile",
+            "pureVirtual": false,
+            "type": "Status (Env *, const Slice &, const std::string &)"
+          }
+        ],
+        "route": "Environment, dependent files and background work. File factories also expose typed openStatus results. withProvider installs a native Env factory and retains its delegate. readOnly rejects file mutations."
+      },
+      "EnvWrapper": {
+        "declarations": [
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "EnvWrapper::CreateDir",
+            "pureVirtual": false,
+            "type": "Status (const std::string &)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXConstructorDecl",
+            "name": "EnvWrapper::EnvWrapper",
+            "pureVirtual": false,
+            "type": "void (Env *)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "EnvWrapper::FileExists",
+            "pureVirtual": false,
+            "type": "bool (const std::string &)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "EnvWrapper::GetChildren",
+            "pureVirtual": false,
+            "type": "Status (const std::string &, std::vector<std::string> *)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "EnvWrapper::GetFileSize",
+            "pureVirtual": false,
+            "type": "Status (const std::string &, uint64_t *)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "EnvWrapper::GetTestDirectory",
+            "pureVirtual": false,
+            "type": "Status (std::string *)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "EnvWrapper::LockFile",
+            "pureVirtual": false,
+            "type": "Status (const std::string &, FileLock **)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "EnvWrapper::NewAppendableFile",
+            "pureVirtual": false,
+            "type": "Status (const std::string &, WritableFile **)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "EnvWrapper::NewLogger",
+            "pureVirtual": false,
+            "type": "Status (const std::string &, Logger **)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "EnvWrapper::NewRandomAccessFile",
+            "pureVirtual": false,
+            "type": "Status (const std::string &, RandomAccessFile **)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "EnvWrapper::NewSequentialFile",
+            "pureVirtual": false,
+            "type": "Status (const std::string &, SequentialFile **)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "EnvWrapper::NewWritableFile",
+            "pureVirtual": false,
+            "type": "Status (const std::string &, WritableFile **)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "EnvWrapper::NowMicros",
+            "pureVirtual": false,
+            "type": "uint64_t ()"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "EnvWrapper::RemoveDir",
+            "pureVirtual": false,
+            "type": "Status (const std::string &)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "EnvWrapper::RemoveFile",
+            "pureVirtual": false,
+            "type": "Status (const std::string &)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "EnvWrapper::RenameFile",
+            "pureVirtual": false,
+            "type": "Status (const std::string &, const std::string &)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "EnvWrapper::Schedule",
+            "pureVirtual": false,
+            "type": "void (void (*)(void *), void *)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "EnvWrapper::SleepForMicroseconds",
+            "pureVirtual": false,
+            "type": "void (int)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "EnvWrapper::StartThread",
+            "pureVirtual": false,
+            "type": "void (void (*)(void *), void *)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "EnvWrapper::UnlockFile",
+            "pureVirtual": false,
+            "type": "Status (FileLock *)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "EnvWrapper::target",
+            "pureVirtual": false,
+            "type": "Env *() const"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXDestructorDecl",
+            "name": "EnvWrapper::~EnvWrapper",
+            "pureVirtual": false,
+            "type": "void () noexcept"
+          }
+        ],
+        "route": "Environment.observe, target and activity. The wrapper records each public forwarding operation."
+      },
+      "FileLock": {
+        "declarations": [
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXConstructorDecl",
+            "name": "FileLock::FileLock",
+            "pureVirtual": false,
+            "type": "void ()"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXDestructorDecl",
+            "name": "FileLock::~FileLock",
+            "pureVirtual": false,
+            "type": "void ()"
+          }
+        ],
+        "route": "Environment.lockFile, lockFileStatus and FileLock.release."
+      },
+      "FilterPolicy": {
+        "declarations": [
+          {
+            "header": "leveldb/filter_policy.h",
+            "kind": "CXXMethodDecl",
+            "name": "FilterPolicy::CreateFilter",
+            "pureVirtual": true,
+            "type": "void (const Slice *, int, std::string *) const"
+          },
+          {
+            "header": "leveldb/filter_policy.h",
+            "kind": "CXXMethodDecl",
+            "name": "FilterPolicy::KeyMayMatch",
+            "pureVirtual": true,
+            "type": "bool (const Slice &, const Slice &) const"
+          },
+          {
+            "header": "leveldb/filter_policy.h",
+            "kind": "CXXMethodDecl",
+            "name": "FilterPolicy::Name",
+            "pureVirtual": true,
+            "type": "const char *() const"
+          },
+          {
+            "header": "leveldb/filter_policy.h",
+            "kind": "CXXDestructorDecl",
+            "name": "FilterPolicy::~FilterPolicy",
+            "pureVirtual": false,
+            "type": "void ()"
+          },
+          {
+            "header": "leveldb/filter_policy.h",
+            "kind": "FunctionDecl",
+            "name": "NewBloomFilterPolicy",
+            "pureVirtual": false,
+            "type": "const FilterPolicy *(int)"
+          }
+        ],
+        "route": "FilterPolicy, FilterProvider and CppFilterProvider expose createFilter and keyMayMatch. Only the C provider requires a nonempty key set."
+      },
+      "Iterator": {
+        "declarations": [
+          {
+            "header": "leveldb/iterator.h",
+            "kind": "TypeAliasDecl",
+            "name": "Iterator::CleanupFunction",
+            "pureVirtual": false,
+            "type": "void (*)(void *, void *)"
+          },
+          {
+            "header": "leveldb/iterator.h",
+            "kind": "CXXConstructorDecl",
+            "name": "Iterator::Iterator",
+            "pureVirtual": false,
+            "type": "void ()"
+          },
+          {
+            "header": "leveldb/iterator.h",
+            "kind": "CXXMethodDecl",
+            "name": "Iterator::Next",
+            "pureVirtual": true,
+            "type": "void ()"
+          },
+          {
+            "header": "leveldb/iterator.h",
+            "kind": "CXXMethodDecl",
+            "name": "Iterator::Prev",
+            "pureVirtual": true,
+            "type": "void ()"
+          },
+          {
+            "header": "leveldb/iterator.h",
+            "kind": "CXXMethodDecl",
+            "name": "Iterator::RegisterCleanup",
+            "pureVirtual": false,
+            "type": "void (CleanupFunction, void *, void *)"
+          },
+          {
+            "header": "leveldb/iterator.h",
+            "kind": "CXXMethodDecl",
+            "name": "Iterator::Seek",
+            "pureVirtual": true,
+            "type": "void (const Slice &)"
+          },
+          {
+            "header": "leveldb/iterator.h",
+            "kind": "CXXMethodDecl",
+            "name": "Iterator::SeekToFirst",
+            "pureVirtual": true,
+            "type": "void ()"
+          },
+          {
+            "header": "leveldb/iterator.h",
+            "kind": "CXXMethodDecl",
+            "name": "Iterator::SeekToLast",
+            "pureVirtual": true,
+            "type": "void ()"
+          },
+          {
+            "header": "leveldb/iterator.h",
+            "kind": "CXXMethodDecl",
+            "name": "Iterator::Valid",
+            "pureVirtual": true,
+            "type": "bool () const"
+          },
+          {
+            "header": "leveldb/iterator.h",
+            "kind": "CXXMethodDecl",
+            "name": "Iterator::key",
+            "pureVirtual": true,
+            "type": "Slice () const"
+          },
+          {
+            "header": "leveldb/iterator.h",
+            "kind": "CXXMethodDecl",
+            "name": "Iterator::status",
+            "pureVirtual": true,
+            "type": "Status () const"
+          },
+          {
+            "header": "leveldb/iterator.h",
+            "kind": "CXXMethodDecl",
+            "name": "Iterator::value",
+            "pureVirtual": true,
+            "type": "Slice () const"
+          },
+          {
+            "header": "leveldb/iterator.h",
+            "kind": "CXXDestructorDecl",
+            "name": "Iterator::~Iterator",
+            "pureVirtual": false,
+            "type": "void ()"
+          },
+          {
+            "header": "leveldb/iterator.h",
+            "kind": "FunctionDecl",
+            "name": "NewEmptyIterator",
+            "pureVirtual": false,
+            "type": "Iterator *()"
+          },
+          {
+            "header": "leveldb/iterator.h",
+            "kind": "FunctionDecl",
+            "name": "NewErrorIterator",
+            "pureVirtual": false,
+            "type": "Iterator *(const Status &)"
+          }
+        ],
+        "route": "Iterator, cleanup registration, TableIterator and empty/error factories."
+      },
+      "Logger": {
+        "declarations": [
+          {
+            "header": "leveldb/env.h",
+            "kind": "FunctionDecl",
+            "name": "Log",
+            "pureVirtual": false,
+            "type": "void (Logger *, const char *, ...)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXConstructorDecl",
+            "name": "Logger::Logger",
+            "pureVirtual": false,
+            "type": "void ()"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "Logger::Logv",
+            "pureVirtual": true,
+            "type": {
+              "linux_x64": "void (const char *, __va_list_tag *)",
+              "win_x64": "void (const char *, std::va_list)"
+            }
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXDestructorDecl",
+            "name": "Logger::~Logger",
+            "pureVirtual": false,
+            "type": "void ()"
+          }
+        ],
+        "route": "Logger.writeLine uses a literal %s with Logv. FileLogger.openStatus preserves errors. LoggerProvider instances can be shared with OpenOptions.setLogger. Raw variadic formatting is not public."
+      },
+      "Options": {
+        "declarations": [
+          {
+            "header": "leveldb/options.h",
+            "kind": "CXXConstructorDecl",
+            "name": "Options::Options",
+            "pureVirtual": false,
+            "type": "void ()"
+          },
+          {
+            "header": "leveldb/options.h",
+            "kind": "FieldDecl",
+            "name": "Options::block_cache",
+            "pureVirtual": false,
+            "type": "Cache *"
+          },
+          {
+            "header": "leveldb/options.h",
+            "kind": "FieldDecl",
+            "name": "Options::block_restart_interval",
+            "pureVirtual": false,
+            "type": "int"
+          },
+          {
+            "header": "leveldb/options.h",
+            "kind": "FieldDecl",
+            "name": "Options::block_size",
+            "pureVirtual": false,
+            "type": "size_t"
+          },
+          {
+            "header": "leveldb/options.h",
+            "kind": "FieldDecl",
+            "name": "Options::comparator",
+            "pureVirtual": false,
+            "type": "const Comparator *"
+          },
+          {
+            "header": "leveldb/options.h",
+            "kind": "FieldDecl",
+            "name": "Options::compression",
+            "pureVirtual": false,
+            "type": "CompressionType"
+          },
+          {
+            "header": "leveldb/options.h",
+            "kind": "FieldDecl",
+            "name": "Options::create_if_missing",
+            "pureVirtual": false,
+            "type": "bool"
+          },
+          {
+            "header": "leveldb/options.h",
+            "kind": "FieldDecl",
+            "name": "Options::env",
+            "pureVirtual": false,
+            "type": "Env *"
+          },
+          {
+            "header": "leveldb/options.h",
+            "kind": "FieldDecl",
+            "name": "Options::error_if_exists",
+            "pureVirtual": false,
+            "type": "bool"
+          },
+          {
+            "header": "leveldb/options.h",
+            "kind": "FieldDecl",
+            "name": "Options::filter_policy",
+            "pureVirtual": false,
+            "type": "const FilterPolicy *"
+          },
+          {
+            "header": "leveldb/options.h",
+            "kind": "FieldDecl",
+            "name": "Options::info_log",
+            "pureVirtual": false,
+            "type": "Logger *"
+          },
+          {
+            "header": "leveldb/options.h",
+            "kind": "FieldDecl",
+            "name": "Options::max_file_size",
+            "pureVirtual": false,
+            "type": "size_t"
+          },
+          {
+            "header": "leveldb/options.h",
+            "kind": "FieldDecl",
+            "name": "Options::max_open_files",
+            "pureVirtual": false,
+            "type": "int"
+          },
+          {
+            "header": "leveldb/options.h",
+            "kind": "FieldDecl",
+            "name": "Options::paranoid_checks",
+            "pureVirtual": false,
+            "type": "bool"
+          },
+          {
+            "header": "leveldb/options.h",
+            "kind": "FieldDecl",
+            "name": "Options::reuse_logs",
+            "pureVirtual": false,
+            "type": "bool"
+          },
+          {
+            "header": "leveldb/options.h",
+            "kind": "FieldDecl",
+            "name": "Options::write_buffer_size",
+            "pureVirtual": false,
+            "type": "size_t"
+          }
+        ],
+        "route": "OpenOptions, settings snapshots, reuse_logs and dependency setters."
+      },
+      "RandomAccessFile": {
+        "declarations": [
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXConstructorDecl",
+            "name": "RandomAccessFile::RandomAccessFile",
+            "pureVirtual": false,
+            "type": "void ()"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "RandomAccessFile::Read",
+            "pureVirtual": true,
+            "type": "Status (uint64_t, size_t, Slice *, char *) const"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXDestructorDecl",
+            "name": "RandomAccessFile::~RandomAccessFile",
+            "pureVirtual": false,
+            "type": "void ()"
+          }
+        ],
+        "route": "RandomAccessFile.openStatus, read and close."
+      },
+      "Range": {
+        "declarations": [
+          {
+            "header": "leveldb/db.h",
+            "kind": "CXXConstructorDecl",
+            "name": "Range::Range",
+            "pureVirtual": false,
+            "type": "void ()"
+          },
+          {
+            "header": "leveldb/db.h",
+            "kind": "CXXConstructorDecl",
+            "name": "Range::Range",
+            "pureVirtual": false,
+            "type": "void (const Slice &, const Slice &)"
+          },
+          {
+            "header": "leveldb/db.h",
+            "kind": "FieldDecl",
+            "name": "Range::limit",
+            "pureVirtual": false,
+            "type": "Slice"
+          },
+          {
+            "header": "leveldb/db.h",
+            "kind": "FieldDecl",
+            "name": "Range::start",
+            "pureVirtual": false,
+            "type": "Slice"
+          }
+        ],
+        "route": "Range, Range.fromSlices, Database.approximateRanges and Database.approximateSizes."
+      },
+      "ReadOptions": {
+        "declarations": [
+          {
+            "header": "leveldb/options.h",
+            "kind": "CXXConstructorDecl",
+            "name": "ReadOptions::ReadOptions",
+            "pureVirtual": false,
+            "type": "void ()"
+          },
+          {
+            "header": "leveldb/options.h",
+            "kind": "FieldDecl",
+            "name": "ReadOptions::fill_cache",
+            "pureVirtual": false,
+            "type": "bool"
+          },
+          {
+            "header": "leveldb/options.h",
+            "kind": "FieldDecl",
+            "name": "ReadOptions::snapshot",
+            "pureVirtual": false,
+            "type": "const Snapshot *"
+          },
+          {
+            "header": "leveldb/options.h",
+            "kind": "FieldDecl",
+            "name": "ReadOptions::verify_checksums",
+            "pureVirtual": false,
+            "type": "bool"
+          }
+        ],
+        "route": "ReadOptions and Snapshot references."
+      },
+      "SequentialFile": {
+        "declarations": [
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "SequentialFile::Read",
+            "pureVirtual": true,
+            "type": "Status (size_t, Slice *, char *)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXConstructorDecl",
+            "name": "SequentialFile::SequentialFile",
+            "pureVirtual": false,
+            "type": "void ()"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "SequentialFile::Skip",
+            "pureVirtual": true,
+            "type": "Status (uint64_t)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXDestructorDecl",
+            "name": "SequentialFile::~SequentialFile",
+            "pureVirtual": false,
+            "type": "void ()"
+          }
+        ],
+        "route": "SequentialFile.openStatus, read, skip and close."
+      },
+      "Slice": {
+        "declarations": [
+          {
+            "header": "leveldb/slice.h",
+            "kind": "CXXConstructorDecl",
+            "name": "Slice::Slice",
+            "pureVirtual": false,
+            "type": "void ()"
+          },
+          {
+            "header": "leveldb/slice.h",
+            "kind": "CXXConstructorDecl",
+            "name": "Slice::Slice",
+            "pureVirtual": false,
+            "type": "void (const Slice &) noexcept"
+          },
+          {
+            "header": "leveldb/slice.h",
+            "kind": "CXXConstructorDecl",
+            "name": "Slice::Slice",
+            "pureVirtual": false,
+            "type": "void (const char *)"
+          },
+          {
+            "header": "leveldb/slice.h",
+            "kind": "CXXConstructorDecl",
+            "name": "Slice::Slice",
+            "pureVirtual": false,
+            "type": "void (const char *, size_t)"
+          },
+          {
+            "header": "leveldb/slice.h",
+            "kind": "CXXConstructorDecl",
+            "name": "Slice::Slice",
+            "pureVirtual": false,
+            "type": "void (const std::string &)"
+          },
+          {
+            "header": "leveldb/slice.h",
+            "kind": "CXXMethodDecl",
+            "name": "Slice::ToString",
+            "pureVirtual": false,
+            "type": "std::string () const"
+          },
+          {
+            "header": "leveldb/slice.h",
+            "kind": "CXXMethodDecl",
+            "name": "Slice::clear",
+            "pureVirtual": false,
+            "type": "void ()"
+          },
+          {
+            "header": "leveldb/slice.h",
+            "kind": "CXXMethodDecl",
+            "name": "Slice::compare",
+            "pureVirtual": false,
+            "type": "int (const Slice &) const"
+          },
+          {
+            "header": "leveldb/slice.h",
+            "kind": "CXXMethodDecl",
+            "name": "Slice::data",
+            "pureVirtual": false,
+            "type": "const char *() const"
+          },
+          {
+            "header": "leveldb/slice.h",
+            "kind": "CXXMethodDecl",
+            "name": "Slice::empty",
+            "pureVirtual": false,
+            "type": "bool () const"
+          },
+          {
+            "header": "leveldb/slice.h",
+            "kind": "CXXMethodDecl",
+            "name": "Slice::operator=",
+            "pureVirtual": false,
+            "type": "Slice &(const Slice &)"
+          },
+          {
+            "header": "leveldb/slice.h",
+            "kind": "CXXMethodDecl",
+            "name": "Slice::operator[]",
+            "pureVirtual": false,
+            "type": "char (size_t) const"
+          },
+          {
+            "header": "leveldb/slice.h",
+            "kind": "CXXMethodDecl",
+            "name": "Slice::remove_prefix",
+            "pureVirtual": false,
+            "type": "void (size_t)"
+          },
+          {
+            "header": "leveldb/slice.h",
+            "kind": "CXXMethodDecl",
+            "name": "Slice::size",
+            "pureVirtual": false,
+            "type": "size_t () const"
+          },
+          {
+            "header": "leveldb/slice.h",
+            "kind": "CXXMethodDecl",
+            "name": "Slice::starts_with",
+            "pureVirtual": false,
+            "type": "bool (const Slice &) const"
+          },
+          {
+            "header": "leveldb/slice.h",
+            "kind": "FunctionDecl",
+            "name": "operator!=",
+            "pureVirtual": false,
+            "type": "bool (const Slice &, const Slice &)"
+          },
+          {
+            "header": "leveldb/slice.h",
+            "kind": "FunctionDecl",
+            "name": "operator==",
+            "pureVirtual": false,
+            "type": "bool (const Slice &, const Slice &)"
+          }
+        ],
+        "route": "Slice retains bytes and exposes counted subviews. Use view() for independent cursors, data() for a byte copy. BatchSlice is borrowed in callbacks."
+      },
+      "Status": {
+        "declarations": [
+          {
+            "header": "leveldb/status.h",
+            "kind": "CXXMethodDecl",
+            "name": "Status::Corruption",
+            "pureVirtual": false,
+            "type": "Status (const Slice &, const Slice &)"
+          },
+          {
+            "header": "leveldb/status.h",
+            "kind": "CXXMethodDecl",
+            "name": "Status::IOError",
+            "pureVirtual": false,
+            "type": "Status (const Slice &, const Slice &)"
+          },
+          {
+            "header": "leveldb/status.h",
+            "kind": "CXXMethodDecl",
+            "name": "Status::InvalidArgument",
+            "pureVirtual": false,
+            "type": "Status (const Slice &, const Slice &)"
+          },
+          {
+            "header": "leveldb/status.h",
+            "kind": "CXXMethodDecl",
+            "name": "Status::IsCorruption",
+            "pureVirtual": false,
+            "type": "bool () const"
+          },
+          {
+            "header": "leveldb/status.h",
+            "kind": "CXXMethodDecl",
+            "name": "Status::IsIOError",
+            "pureVirtual": false,
+            "type": "bool () const"
+          },
+          {
+            "header": "leveldb/status.h",
+            "kind": "CXXMethodDecl",
+            "name": "Status::IsInvalidArgument",
+            "pureVirtual": false,
+            "type": "bool () const"
+          },
+          {
+            "header": "leveldb/status.h",
+            "kind": "CXXMethodDecl",
+            "name": "Status::IsNotFound",
+            "pureVirtual": false,
+            "type": "bool () const"
+          },
+          {
+            "header": "leveldb/status.h",
+            "kind": "CXXMethodDecl",
+            "name": "Status::IsNotSupportedError",
+            "pureVirtual": false,
+            "type": "bool () const"
+          },
+          {
+            "header": "leveldb/status.h",
+            "kind": "CXXMethodDecl",
+            "name": "Status::NotFound",
+            "pureVirtual": false,
+            "type": "Status (const Slice &, const Slice &)"
+          },
+          {
+            "header": "leveldb/status.h",
+            "kind": "CXXMethodDecl",
+            "name": "Status::NotSupported",
+            "pureVirtual": false,
+            "type": "Status (const Slice &, const Slice &)"
+          },
+          {
+            "header": "leveldb/status.h",
+            "kind": "CXXMethodDecl",
+            "name": "Status::OK",
+            "pureVirtual": false,
+            "type": "Status ()"
+          },
+          {
+            "header": "leveldb/status.h",
+            "kind": "CXXConstructorDecl",
+            "name": "Status::Status",
+            "pureVirtual": false,
+            "type": "void () noexcept"
+          },
+          {
+            "header": "leveldb/status.h",
+            "kind": "CXXConstructorDecl",
+            "name": "Status::Status",
+            "pureVirtual": false,
+            "type": "void (Status &&) noexcept"
+          },
+          {
+            "header": "leveldb/status.h",
+            "kind": "CXXConstructorDecl",
+            "name": "Status::Status",
+            "pureVirtual": false,
+            "type": "void (const Status &)"
+          },
+          {
+            "header": "leveldb/status.h",
+            "kind": "CXXMethodDecl",
+            "name": "Status::ToString",
+            "pureVirtual": false,
+            "type": "std::string () const"
+          },
+          {
+            "header": "leveldb/status.h",
+            "kind": "CXXMethodDecl",
+            "name": "Status::ok",
+            "pureVirtual": false,
+            "type": "bool () const"
+          },
+          {
+            "header": "leveldb/status.h",
+            "kind": "CXXMethodDecl",
+            "name": "Status::operator=",
+            "pureVirtual": false,
+            "type": "Status &(Status &&) noexcept"
+          },
+          {
+            "header": "leveldb/status.h",
+            "kind": "CXXMethodDecl",
+            "name": "Status::operator=",
+            "pureVirtual": false,
+            "type": "Status &(const Status &)"
+          },
+          {
+            "header": "leveldb/status.h",
+            "kind": "CXXDestructorDecl",
+            "name": "Status::~Status",
+            "pureVirtual": false,
+            "type": "void () noexcept"
+          }
+        ],
+        "route": "Status, status factories and typed classifications. Native assignment maps to value snapshots."
+      },
+      "Table": {
+        "declarations": [
+          {
+            "header": "leveldb/table.h",
+            "kind": "CXXMethodDecl",
+            "name": "Table::ApproximateOffsetOf",
+            "pureVirtual": false,
+            "type": "uint64_t (const Slice &) const"
+          },
+          {
+            "header": "leveldb/table.h",
+            "kind": "CXXMethodDecl",
+            "name": "Table::NewIterator",
+            "pureVirtual": false,
+            "type": "Iterator *(const ReadOptions &) const"
+          },
+          {
+            "header": "leveldb/table.h",
+            "kind": "CXXMethodDecl",
+            "name": "Table::Open",
+            "pureVirtual": false,
+            "type": "Status (const Options &, RandomAccessFile *, uint64_t, Table **)"
+          },
+          {
+            "header": "leveldb/table.h",
+            "kind": "CXXDestructorDecl",
+            "name": "Table::~Table",
+            "pureVirtual": false,
+            "type": "void ()"
+          }
+        ],
+        "route": "Table.openStatus preserves Table::Open errors. Table over RandomAccessFile, TableIterator, offsets and retained options dependencies."
+      },
+      "TableBuilder": {
+        "declarations": [
+          {
+            "header": "leveldb/table_builder.h",
+            "kind": "CXXMethodDecl",
+            "name": "TableBuilder::Abandon",
+            "pureVirtual": false,
+            "type": "void ()"
+          },
+          {
+            "header": "leveldb/table_builder.h",
+            "kind": "CXXMethodDecl",
+            "name": "TableBuilder::Add",
+            "pureVirtual": false,
+            "type": "void (const Slice &, const Slice &)"
+          },
+          {
+            "header": "leveldb/table_builder.h",
+            "kind": "CXXMethodDecl",
+            "name": "TableBuilder::ChangeOptions",
+            "pureVirtual": false,
+            "type": "Status (const Options &)"
+          },
+          {
+            "header": "leveldb/table_builder.h",
+            "kind": "CXXMethodDecl",
+            "name": "TableBuilder::FileSize",
+            "pureVirtual": false,
+            "type": "uint64_t () const"
+          },
+          {
+            "header": "leveldb/table_builder.h",
+            "kind": "CXXMethodDecl",
+            "name": "TableBuilder::Finish",
+            "pureVirtual": false,
+            "type": "Status ()"
+          },
+          {
+            "header": "leveldb/table_builder.h",
+            "kind": "CXXMethodDecl",
+            "name": "TableBuilder::Flush",
+            "pureVirtual": false,
+            "type": "void ()"
+          },
+          {
+            "header": "leveldb/table_builder.h",
+            "kind": "CXXMethodDecl",
+            "name": "TableBuilder::NumEntries",
+            "pureVirtual": false,
+            "type": "uint64_t () const"
+          },
+          {
+            "header": "leveldb/table_builder.h",
+            "kind": "CXXConstructorDecl",
+            "name": "TableBuilder::TableBuilder",
+            "pureVirtual": false,
+            "type": "void (const Options &, WritableFile *)"
+          },
+          {
+            "header": "leveldb/table_builder.h",
+            "kind": "CXXMethodDecl",
+            "name": "TableBuilder::status",
+            "pureVirtual": false,
+            "type": "Status () const"
+          },
+          {
+            "header": "leveldb/table_builder.h",
+            "kind": "CXXDestructorDecl",
+            "name": "TableBuilder::~TableBuilder",
+            "pureVirtual": false,
+            "type": "void ()"
+          }
+        ],
+        "route": "TableBuilder.openStatus, TableOptions, retained OpenOptions providers and rejection of conflicting filter or cache options."
+      },
+      "WritableFile": {
+        "declarations": [
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "WritableFile::Append",
+            "pureVirtual": true,
+            "type": "Status (const Slice &)"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "WritableFile::Close",
+            "pureVirtual": true,
+            "type": "Status ()"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "WritableFile::Flush",
+            "pureVirtual": true,
+            "type": "Status ()"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXMethodDecl",
+            "name": "WritableFile::Sync",
+            "pureVirtual": true,
+            "type": "Status ()"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXConstructorDecl",
+            "name": "WritableFile::WritableFile",
+            "pureVirtual": false,
+            "type": "void ()"
+          },
+          {
+            "header": "leveldb/env.h",
+            "kind": "CXXDestructorDecl",
+            "name": "WritableFile::~WritableFile",
+            "pureVirtual": false,
+            "type": "void ()"
+          }
+        ],
+        "route": "WritableFile.openStatus, append, flush, sync and close."
+      },
+      "WriteBatch": {
+        "declarations": [
+          {
+            "header": "leveldb/write_batch.h",
+            "kind": "CXXMethodDecl",
+            "name": "WriteBatch::Append",
+            "pureVirtual": false,
+            "type": "void (const WriteBatch &)"
+          },
+          {
+            "header": "leveldb/write_batch.h",
+            "kind": "CXXMethodDecl",
+            "name": "WriteBatch::ApproximateSize",
+            "pureVirtual": false,
+            "type": "size_t () const"
+          },
+          {
+            "header": "leveldb/write_batch.h",
+            "kind": "CXXMethodDecl",
+            "name": "WriteBatch::Clear",
+            "pureVirtual": false,
+            "type": "void ()"
+          },
+          {
+            "header": "leveldb/write_batch.h",
+            "kind": "CXXMethodDecl",
+            "name": "WriteBatch::Delete",
+            "pureVirtual": false,
+            "type": "void (const Slice &)"
+          },
+          {
+            "header": "leveldb/write_batch.h",
+            "kind": "CXXMethodDecl",
+            "name": "WriteBatch::Iterate",
+            "pureVirtual": false,
+            "type": "Status (Handler *) const"
+          },
+          {
+            "header": "leveldb/write_batch.h",
+            "kind": "CXXMethodDecl",
+            "name": "WriteBatch::Put",
+            "pureVirtual": false,
+            "type": "void (const Slice &, const Slice &)"
+          },
+          {
+            "header": "leveldb/write_batch.h",
+            "kind": "CXXConstructorDecl",
+            "name": "WriteBatch::WriteBatch",
+            "pureVirtual": false,
+            "type": "void ()"
+          },
+          {
+            "header": "leveldb/write_batch.h",
+            "kind": "CXXConstructorDecl",
+            "name": "WriteBatch::WriteBatch",
+            "pureVirtual": false,
+            "type": "void (const WriteBatch &)"
+          },
+          {
+            "header": "leveldb/write_batch.h",
+            "kind": "CXXMethodDecl",
+            "name": "WriteBatch::operator=",
+            "pureVirtual": false,
+            "type": "WriteBatch &(const WriteBatch &)"
+          },
+          {
+            "header": "leveldb/write_batch.h",
+            "kind": "CXXDestructorDecl",
+            "name": "WriteBatch::~WriteBatch",
+            "pureVirtual": false,
+            "type": "void ()"
+          }
+        ],
+        "route": "WriteBatch including assign, size, append and visitStatus."
+      },
+      "WriteBatch::Handler": {
+        "declarations": [
+          {
+            "header": "leveldb/write_batch.h",
+            "kind": "CXXMethodDecl",
+            "name": "WriteBatch::Handler::Delete",
+            "pureVirtual": true,
+            "type": "void (const Slice &)"
+          },
+          {
+            "header": "leveldb/write_batch.h",
+            "kind": "CXXMethodDecl",
+            "name": "WriteBatch::Handler::Put",
+            "pureVirtual": true,
+            "type": "void (const Slice &, const Slice &)"
+          },
+          {
+            "header": "leveldb/write_batch.h",
+            "kind": "CXXDestructorDecl",
+            "name": "WriteBatch::Handler::~Handler",
+            "pureVirtual": false,
+            "type": "void ()"
+          }
+        ],
+        "route": "BatchVisitor with synchronous borrowed views."
+      },
+      "WriteOptions": {
+        "declarations": [
+          {
+            "header": "leveldb/options.h",
+            "kind": "CXXConstructorDecl",
+            "name": "WriteOptions::WriteOptions",
+            "pureVirtual": false,
+            "type": "void ()"
+          },
+          {
+            "header": "leveldb/options.h",
+            "kind": "FieldDecl",
+            "name": "WriteOptions::sync",
+            "pureVirtual": false,
+            "type": "bool"
+          }
+        ],
+        "route": "WriteOptions.setSync."
+      }
+    },
+    "linux_x64": {
+      "catalogSha256": "9d00ba2036a5ec08240b5161534828bef1c715a38b2a1e0f04b249ac29668c4f",
+      "declarationsByKind": {
+        "CXXConstructorDecl": 26,
+        "CXXDestructorDecl": 17,
+        "CXXMethodDecl": 131,
+        "EnumConstantDecl": 2,
+        "FieldDecl": 21,
+        "FunctionDecl": 14,
+        "TypeAliasDecl": 1,
+        "VarDecl": 2
+      },
+      "headerSha256": {
+        "leveldb/cache.h": "a01b46d759c9bdb71f26fd70ed725ed627f00caac76b22a092c3327445dc7d32",
+        "leveldb/comparator.h": "c68da78cf3ee43ca797838b2ca3e1bf1ee6dda3d572dbfae4e48d847486bae16",
+        "leveldb/db.h": "e0d5c78895ae329b5382e8c9c32809e5c32868d5a5e929f922b6f5f64f057af5",
+        "leveldb/dumpfile.h": "77d42b02f85e01f32bd219ac562084ca5a13b8d1c4bdc23bfc53fb197863910d",
+        "leveldb/env.h": "7679523b84a83010e1810cd2185bf083a433afcf875274d67a5a832896296f8f",
+        "leveldb/export.h": "16d10725a7121568913e6b994c58c6a1227f459713065a8640c4d8f130cb5af7",
+        "leveldb/filter_policy.h": "6a906d597e2fab34570d4b1a214523a35422024300559079ebe6b0ab10fe5bcb",
+        "leveldb/helpers/memenv.h": "2955b13e4f6218f9bbb9cdfe125ff43ad047035a6057ebdad6f0fb8e64eb12f8",
+        "leveldb/iterator.h": "e6d53d3d2dae5cb8bfd859c0044ca527ea70ba3e5d95fd62fb2f282644fe9b9b",
+        "leveldb/options.h": "e21573bd1a639d5b9916da941195eb49c8d785b0c4b5fa3725c573b1450ee261",
+        "leveldb/slice.h": "941e054875d25ec001ad8442f01e46b0835dd16dfebe495ce87f7be27826bf84",
+        "leveldb/status.h": "9620ded7cf53e5cd4911c89c0012e7124ee6de789b3858e02b113cdaee787114",
+        "leveldb/table.h": "abfc0cdb1c30a268ea7139ce65544961139c8c9dac49cf309c5f9df4d47299f2",
+        "leveldb/table_builder.h": "5c9f3aff34834fc286a7984ff0b4fe5292e19c6a31c50832b9ef2521168fbcdd",
+        "leveldb/write_batch.h": "0ae1d1fb2620a3ffb76aa9b4330bd4a283f9c92e829afacd52ea65a11cc3d8ad"
+      }
+    },
+    "scope": "Public declarations by group, excluding private, protected, implicit and deleted members. Counts do not establish implementation or semantic parity. The Windows SDK omits the memenv header. The adapter uses the declaration from the pinned source.",
+    "win_x64": {
+      "catalogSha256": "d1818ded9a2fb92b11a1ab60181d21efd6fb2def87bcd74f016ad17a2136227d",
+      "declarationsByKind": {
+        "CXXConstructorDecl": 26,
+        "CXXDestructorDecl": 17,
+        "CXXMethodDecl": 131,
+        "EnumConstantDecl": 2,
+        "FieldDecl": 21,
+        "FunctionDecl": 13,
+        "TypeAliasDecl": 1,
+        "VarDecl": 2
+      },
+      "headerSha256": {
+        "leveldb/cache.h": "a01b46d759c9bdb71f26fd70ed725ed627f00caac76b22a092c3327445dc7d32",
+        "leveldb/comparator.h": "c68da78cf3ee43ca797838b2ca3e1bf1ee6dda3d572dbfae4e48d847486bae16",
+        "leveldb/db.h": "e0d5c78895ae329b5382e8c9c32809e5c32868d5a5e929f922b6f5f64f057af5",
+        "leveldb/dumpfile.h": "77d42b02f85e01f32bd219ac562084ca5a13b8d1c4bdc23bfc53fb197863910d",
+        "leveldb/env.h": "7679523b84a83010e1810cd2185bf083a433afcf875274d67a5a832896296f8f",
+        "leveldb/export.h": "16d10725a7121568913e6b994c58c6a1227f459713065a8640c4d8f130cb5af7",
+        "leveldb/filter_policy.h": "6a906d597e2fab34570d4b1a214523a35422024300559079ebe6b0ab10fe5bcb",
+        "leveldb/iterator.h": "e6d53d3d2dae5cb8bfd859c0044ca527ea70ba3e5d95fd62fb2f282644fe9b9b",
+        "leveldb/options.h": "e21573bd1a639d5b9916da941195eb49c8d785b0c4b5fa3725c573b1450ee261",
+        "leveldb/slice.h": "941e054875d25ec001ad8442f01e46b0835dd16dfebe495ce87f7be27826bf84",
+        "leveldb/status.h": "9620ded7cf53e5cd4911c89c0012e7124ee6de789b3858e02b113cdaee787114",
+        "leveldb/table.h": "abfc0cdb1c30a268ea7139ce65544961139c8c9dac49cf309c5f9df4d47299f2",
+        "leveldb/table_builder.h": "5c9f3aff34834fc286a7984ff0b4fe5292e19c6a31c50832b9ef2521168fbcdd",
+        "leveldb/write_batch.h": "0ae1d1fb2620a3ffb76aa9b4330bd4a283f9c92e829afacd52ea65a11cc3d8ad"
+      }
+    }
+  },
+  "reproduction": [
+    "Use the pinned inputs with tools/stage_kv_extlib.py leveldb in a fresh package root. Build the native fixture separately with matching headers and library.",
+    "Run tools/check_native_extlib.py leveldb with --cli, --package-root and --receipt. Use isolated database paths.",
+    "Run tools/check_leveldb_native.py with --package-root, --sdk-headers, --runtime-include and --receipt. On Windows it links the same UCRT runtime as the staged bridge.",
+    "Run tools/check_leveldb_providers.py with --cli, --package-root and --sdk-headers for matched native provider callbacks.",
+    "Run tools/check_leveldb_background_loader.py with --package-root and --receipt. For a failed stock catalog handoff, see examples/restock_table.xl in the staged package."
+  ],
+  "date": "2026-12-26",
+  "version": "2.24.0",
+  "previousCandidate": "2.18.0",
+  "baseRevision": "710207e42cda6510f4ef29468c3816a9087eb2b9",
+  "frozenFiles": 299,
+  "qualification": {
+    "win_x64": {
+      "receipt": {
+        "package": "leveldb",
+        "platform": "win_x64",
+        "backend_version": "LevelDB 1.23",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+          "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+          "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+        },
+        "manifest_sha256": "a93d23f8f5b8cc2fa9deb491aaa067b32a7faf583754754c1a7d3ca2b3475ae2",
+        "native_sha256": {
+          "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+          "libleveldb.dll": "b87f5f303792f54fc84073526afac29f0abdd02867edc8fb4387b12ea26520a9",
+          "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+          "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+          "xlang_leveldb.dll": "19eed3c9df05633be4e477c3c0f30e149ef3128c0ad9e1085d01cdd15f73d5d6",
+          "xlang_leveldb_sst.dll": "39d83f9aa0911167aa629f4712bba8e671cc6a3a461b828a05456952424b5d26"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/database.xl": "40a5d7e968f82595ca3f1157d68f3f859ec2cc21866b223e4ce0f26c34624376",
+          "src/leveldb_admin.xl": "f4a28153ccaf9bb3fae540d42184c21b1fc2ece10a642ca19eae4fa98da09de0",
+          "src/leveldb_advanced.xl": "7486a992f4ef1775e7daef6353378a577fa035358e04e211e8eefa414f4283ef",
+          "src/leveldb_cache.xl": "cb503c45dfa522cc202cae60651f5be8816f909f92ddeb35aa9ca92e33871be4",
+          "src/leveldb_dependencies.xl": "769a6580ece62b2809fc3f0a726bfb961a8bf7ddf8eefdf3928dd7e2b12f9406",
+          "src/leveldb_env.xl": "b67b3681a1780e3fc99b8d8ad26fe9aa1b51a9e099d0ab10b1b0dc221db6ee1f",
+          "src/leveldb_slice.xl": "d5f5c10d7ad7c1f68d22ff612fac39329042f84142f5e8b861908380517b8095",
+          "src/leveldb_sst.xl": "2c79ff5de5e954059e9fd892b21a8f20a35053c2970b6cbc6fb94be7cdf0a84a",
+          "examples/basic.xl": "72cc07ff02444ccda9e28a77e42ada81bd7ca6c82e7133a34e4422623bb06172",
+          "test/boundaries.xl": "07d3d002a9f202ab55e84bc4ea3728761b491a73b7aaf5e0089e07ca6684da99",
+          "examples/snapshot.xl": "654132613a3cf42a3b1a01c82f7ac31dc878f60f0fb86bc050148645373c93e2",
+          "test/leveldb_resources.xl": "ef7850a558284fc1ca428dfadba7961d4e72443302f980145c99926c3fdf7669",
+          "examples/maintenance.xl": "9c8f868ec35bc7534fffe122099528426153c12e6701e1a967d26e5aabafa36d",
+          "test/leveldb_admin.xl": "ea99bc7f0de16b8de13d0e2826ee2cb3cfffdc3172666456574bfc69eadf7374",
+          "examples/dependencies.xl": "4a0efc97912ffb4513d756d7dec612535973cc95569dc313d760c630949f892a",
+          "examples/table.xl": "1996e16bc6c9a152ade4498fa57b7592098c7d72e8d9e149facb28c0e449d91f",
+          "test/leveldb_sst.xl": "d4c704325337d9383f29713e655d293691dea2170b36f40d4efaf8827df08e28",
+          "examples/environment.xl": "963ab9e0eb246932dfe0c57fc84b26682d2d6dd78c6bb27f0aade239815cdcd5",
+          "test/leveldb_env.xl": "5869152b52834ac5243ee549dfae3857bbb1ca467dd94c4ff9f64e0446ddc305",
+          "examples/iterators.xl": "37d8422a2d13c5d9c209a93f7ef595b1271fd9035b03a14a4375520854be1de0",
+          "test/leveldb_iterators.xl": "b619a54f1d80a3b702c7e0a208942abf0739453b2fe6f364562911737b89c2fc",
+          "examples/background.xl": "b80c691e3cbb196e76d9153c678761e54cfd7da65d0204cdb50764dbc15349ae",
+          "test/leveldb_background.xl": "144b0ac85b22f1adec629f2c5ee892c513fbb763663b17e25e1d06e459d1ff9d",
+          "examples/inventory_note.xl": "ce69231c84884402d30854a29aeb80a63f00e27b8b497b6be8134bd958754942",
+          "test/leveldb_file_status.xl": "8fdb3cc6b781999affcd56b91f445e89401e6fdc88e7ce908f65e4c9952cfd16",
+          "test/leveldb_file_status_errors.xl": "9904794fb9a0016884e07e79d47e29c988e080b8c7ee697e373f7a467f5561fa",
+          "examples/receiving_log.xl": "7745cdf934e4eaeb2f84068b95a3b5afdb0ee50d4ce947da715e136d8c662df9",
+          "test/leveldb_shared_log.xl": "d003bc97d6d4931b01324b328c81868966e963bbc17cd0e7b57126faecb127ce",
+          "examples/stock_review.xl": "0c1090aefd108ad82ede48707acc3992a21d4c9858919bef8596b3cc7704652f",
+          "test/leveldb_write_guard.xl": "0dc78f4bc355abae6d89812d9b683d50bdd00b984a19cb0e4b751d6e5e0f5294",
+          "test/leveldb_tasks.xl": "5386857de0eb3a1d3e4c1362b9143b43dcfa57bad47ab12cab4d46f720eb2961",
+          "examples/tenant_keys.xl": "d5ae73e06d0df86e25d5247dc71d721ea71278003ecbd889ea9df8111b017297",
+          "test/leveldb_slices.xl": "31d9622151432bbf105da4d32f5e9ebe563fccdbfe4505d1ad1d1bcfa93c5304",
+          "examples/index_route.xl": "b75ac868e632a1e86733ce08197487a702ae4fe3fd0762001f9dea3096a47d09",
+          "test/leveldb_separators.xl": "ae3c55a7e50a85e3cf3a018cc2a702561fa07a04a717deb2d2cdb843d13ab6ee",
+          "examples/inventory_audit.xl": "fd6959922f19ad0b81fed0c853320175fca6002888acada97eb69b67d32fd323",
+          "test/leveldb_read_only.xl": "e4ee604d34f18713ee16cc84d6ea83c5367eeb13ac2d6c5ba4c2b6d03628870f",
+          "test/leveldb_read_only_files.xl": "2a607b9eda99d474c01be82fdd726b1234c3131b1b29e36dbdcc6a78797cbb9d",
+          "examples/warehouse_cache.xl": "c6844919aaf120a7b4d2c0f7cf58da67338429ebfd6880a55a292ece39d63c73",
+          "test/leveldb_blocks.xl": "c35e438c1b7fbb09e1fe69d10f9f77687990183c08d81d8d4406b9dcebf6a421",
+          "test/leveldb_blocks_lifetime.xl": "2ddc1e07452596863d8885941bd57ef7b5e3a29db33570535ab4e31b88e9de1f",
+          "examples/stock_handoff.xl": "1e5f9bf1660f50ebb20be62687a55a3b204f281dfff00638dcd6445080dc5b68",
+          "test/leveldb_observe.xl": "45b72891ded2a10f2e6d42c9be2abe92806aaf8c487ff60a7cb7ba7e9fcbdddf",
+          "test/leveldb_observe_lifetime.xl": "ddd4dc662052991ddcae659a84d0638d0ea08d2834d4f34a0e13d8213f5bf2c9",
+          "examples/restock_table.xl": "c15947683185467b163c1f822a113efaade53c2065ef8f358a41d9c581ef37a9",
+          "test/leveldb_table_status.xl": "6f97591be0c2c98af4832c525e6a4472eff1d9c68ca5a35d3c2a679233f5f136",
+          "test/leveldb_table_status_errors.xl": "68b5b91c5c58151ed00701cb1b743457dc51ea78ab45e4e4dc88b81e806d826f",
+          "examples/price_table.xl": "e661e53f0dd01d393fe0d5b62723ebf2cdf2b2af66dd5217e67a82f759ef753b",
+          "test/leveldb_table_dependencies.xl": "1e8a589dbe7811f3d97b90e47a60c1ebdf8f6bc6b6218ec8bb2def6dd3a3ec99",
+          "examples/start_catalog.xl": "330e5aee98974e13eee5b368bfb1cfdc3928aff799584fcd8e692b0cab210fd3",
+          "test/leveldb_open_status.xl": "c35bb5bb32ea49ceae89dbd4a48ca35914773b025b9191c89aaf50901f159de2",
+          "test/leveldb_manage_status.xl": "99db0a1175943785087d2153444cdfdb1d2120b3c03ecf6980a013fd46eff105",
+          "examples/optional_note.xl": "905ce83d135b0f6c1ee0563a0b03656d2ac303bab59493ebda0f7cc87933da1d",
+          "test/leveldb_db_status.xl": "d481002724fe02fdfe4267231deff186ec08c8055f2ba3008d8d5b34d9fcc88f",
+          "examples/catalog_filter.xl": "8e7f130a8796cd6268a054efa7fc831cb852191a1c4b6dae588a57d2e90b2795",
+          "test/leveldb_policies.xl": "467e2a6914b5859140194476080cf4beabbe8acae2eaf29c27a42f35c6d171fb",
+          "examples/preview.xl": "2595a4b0071f18820f4805e09fa43259ce473ec8640f5388b24ffa91b2b53d0b",
+          "test/leveldb_memory.xl": "6eeee99bc28ec4650794d954bc8bb5bd07346b607870da6565f5d2be75fc25ac",
+          "examples/response_cache.xl": "75aec24a38af9b5778eea4a0a188d065296f0de8ae6b5d9286b1a1c0e38bb568",
+          "test/leveldb_cache.xl": "3e8f473d1ee076e482ca7e8e2867987b32d6c239623bfe4b589731450ebda9c8",
+          "examples/batch_budget.xl": "02e3d95b56fa3669bdb8d1eaf3c1a4ef9cbdb8f887c9b792a3e06669f0b5f047",
+          "test/leveldb_batch_status.xl": "22fa686fdb214b845aeae44382c317a144cf5d7e240c5f2fdb8ce7e37ed00f05"
+        },
+        "results": [
+          {
+            "case": "examples/basic.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/boundaries.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/snapshot.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_resources.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/maintenance.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_admin.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/dependencies.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/table.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_sst.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/environment.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_env.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/iterators.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_iterators.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/background.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_background.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/inventory_note.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_file_status.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_file_status_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/receiving_log.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_shared_log.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/stock_review.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_write_guard.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_tasks.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/tenant_keys.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_slices.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/index_route.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_separators.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/inventory_audit.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_read_only.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_read_only_files.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/warehouse_cache.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_blocks.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_blocks_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/stock_handoff.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_observe.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_observe_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/restock_table.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_table_status.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_table_status_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/price_table.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_table_dependencies.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/start_catalog.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_open_status.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_manage_status.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/optional_note.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_db_status.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/catalog_filter.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_policies.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/preview.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_memory.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/response_cache.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_cache.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/batch_budget.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_batch_status.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/leveldb/c.h": "c29ed17863f91749b7f05892230dacb3a2b7e1ac45969abbef3a42d2810bcf1e",
+          "include/leveldb/cache.h": "a01b46d759c9bdb71f26fd70ed725ed627f00caac76b22a092c3327445dc7d32",
+          "include/leveldb/comparator.h": "c68da78cf3ee43ca797838b2ca3e1bf1ee6dda3d572dbfae4e48d847486bae16",
+          "include/leveldb/db.h": "e0d5c78895ae329b5382e8c9c32809e5c32868d5a5e929f922b6f5f64f057af5",
+          "include/leveldb/dumpfile.h": "77d42b02f85e01f32bd219ac562084ca5a13b8d1c4bdc23bfc53fb197863910d",
+          "include/leveldb/env.h": "7679523b84a83010e1810cd2185bf083a433afcf875274d67a5a832896296f8f",
+          "include/leveldb/export.h": "16d10725a7121568913e6b994c58c6a1227f459713065a8640c4d8f130cb5af7",
+          "include/leveldb/filter_policy.h": "6a906d597e2fab34570d4b1a214523a35422024300559079ebe6b0ab10fe5bcb",
+          "include/leveldb/iterator.h": "e6d53d3d2dae5cb8bfd859c0044ca527ea70ba3e5d95fd62fb2f282644fe9b9b",
+          "include/leveldb/options.h": "e21573bd1a639d5b9916da941195eb49c8d785b0c4b5fa3725c573b1450ee261",
+          "include/leveldb/slice.h": "941e054875d25ec001ad8442f01e46b0835dd16dfebe495ce87f7be27826bf84",
+          "include/leveldb/status.h": "9620ded7cf53e5cd4911c89c0012e7124ee6de789b3858e02b113cdaee787114",
+          "include/leveldb/table.h": "abfc0cdb1c30a268ea7139ce65544961139c8c9dac49cf309c5f9df4d47299f2",
+          "include/leveldb/table_builder.h": "5c9f3aff34834fc286a7984ff0b4fe5292e19c6a31c50832b9ef2521168fbcdd",
+          "include/leveldb/write_batch.h": "0ae1d1fb2620a3ffb76aa9b4330bd4a283f9c92e829afacd52ea65a11cc3d8ad",
+          "include/leveldb_admin_abi.h": "fe9706ef248b8070e825be37da54a0278ead693ac5a076624f646d9f77b7794e",
+          "include/leveldb_advanced_abi.h": "2b44513bb6bab739d92ecb7d5d807056d61c35ecfbd3c2596fa0d033e578ae81",
+          "include/leveldb_binding_abi.h": "d263eac8af3afa8357c986a0e17b9683fe4f67b4e3ce40f190cf6e5f26ace982",
+          "include/leveldb_dependencies_abi.h": "172f60d619e354dab67f349d85a501cdb3c11b56dae153daa27bfd5d744fb62c",
+          "include/leveldb_sst_abi.h": "8dce84794532bd2664b95f20ae6a5e76bc3a3e510c9bf9b5268ec3d6dcd5c64b"
+        }
+      },
+      "providers": {
+        "platform": "win_x64",
+        "backend_version": "LevelDB 1.23",
+        "manifest_sha256": "a93d23f8f5b8cc2fa9deb491aaa067b32a7faf583754754c1a7d3ca2b3475ae2",
+        "bridge_sha256": "19eed3c9df05633be4e477c3c0f30e149ef3128c0ad9e1085d01cdd15f73d5d6",
+        "leveldb_sha256": "b87f5f303792f54fc84073526afac29f0abdd02867edc8fb4387b12ea26520a9",
+        "compiler_sha256": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+        "fixture_sha256": "e6d67b129d1f2af4183c82e40e6c4d3a721a8f92b212f5210894a5a2b476bd16",
+        "cpp_runtime_sha256": {
+          "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+          "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd"
+        },
+        "input_sha256": {
+          "leveldb_providers.xl": "f920aa97e02637a40cef501d1525d69c751ce120b243992fccbd39bfcd8d9c90",
+          "leveldb_providers.cc": "2686e3e2791f906e02585abf2b1f3979f5d8377efd94cfa67ce1350d9f8dad2e",
+          "leveldb_providers.h": "9454f4cabd58425c80f20483b10d43d1609d626ac2c190c22f38c7166e6b65d1"
+        },
+        "sdk_header_sha256": {
+          "cache.h": "a01b46d759c9bdb71f26fd70ed725ed627f00caac76b22a092c3327445dc7d32",
+          "env.h": "7679523b84a83010e1810cd2185bf083a433afcf875274d67a5a832896296f8f",
+          "db.h": "e0d5c78895ae329b5382e8c9c32809e5c32868d5a5e929f922b6f5f64f057af5",
+          "options.h": "e21573bd1a639d5b9916da941195eb49c8d785b0c4b5fa3725c573b1450ee261",
+          "slice.h": "941e054875d25ec001ad8442f01e46b0835dd16dfebe495ce87f7be27826bf84",
+          "status.h": "9620ded7cf53e5cd4911c89c0012e7124ee6de789b3858e02b113cdaee787114"
+        },
+        "check": true,
+        "jit": true,
+        "aot": true
+      },
+      "native": {
+        "platform": "win_x64",
+        "cases": {
+          "batch_status": {
+            "sourceSha256": "c9f7473718f81af8b7fcca3d1e56b76758a42331355d5904606ef2da73e170fb",
+            "output": "leveldb native batch and five iterator status categories ok"
+          },
+          "cache": {
+            "sourceSha256": "6c179647f8748c61852c09c9c5001199ece39ff294045f1e5c79bca124607406",
+            "output": "leveldb native LRU differential and deleter ownership ok"
+          },
+          "db_status": {
+            "sourceSha256": "43fc197ab525278f9cf66c2744be3684cbb82e0dd99839784a0a4e2122448e7d",
+            "output": "LevelDB database, open, repair, destroy status and output ownership ok"
+          },
+          "memory": {
+            "sourceSha256": "91951aec6d296b86cb175856d07c0c66b07a558c98983ae6e34b4fd82997072b",
+            "output": "leveldb native memory environment lifetime ok"
+          },
+          "policies": {
+            "sourceSha256": "019400f76761f6fb0ddfa7bdc4a0b52a7a945c2c6e0c6f975c6675b521e80a04",
+            "output": "leveldb native 5376 slice views and 32256 comparison pairs ok\nleveldb native policy differential and options layout ok"
+          },
+          "table_dependencies": {
+            "sourceSha256": "efaff04c07cd6c149a42a132c2daac15a9b29129700998f7ddc2dfe4c1561640",
+            "output": "leveldb retained table providers ok"
+          },
+          "observe": {
+            "sourceSha256": "e77d89c17e22c6bebc885cabda8b07c213970cd93c3a2d1a7c3c0027f948f310",
+            "output": "leveldb observed environment forwarding ok"
+          }
+        },
+        "adapterSha256": "f1c6df331e86e54f4b217b83f97529c16116a8c3e91d6131a35efa0509b77d14",
+        "nativeSha256": {
+          "libleveldb.dll": "b87f5f303792f54fc84073526afac29f0abdd02867edc8fb4387b12ea26520a9",
+          "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+          "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+          "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca"
+        },
+        "sanitizedAdapter": false,
+        "sanitizedVendor": false
+      },
+      "loader": {
+        "bridge_sha256": "39d83f9aa0911167aa629f4712bba8e671cc6a3a461b828a05456952424b5d26",
+        "schedule": true,
+        "start_thread": true,
+        "retained_after_unload": true,
+        "owner_lifetime": true,
+        "tracked_after_drop": true,
+        "database_sha256": "19eed3c9df05633be4e477c3c0f30e149ef3128c0ad9e1085d01cdd15f73d5d6",
+        "vendor_sha256": "b87f5f303792f54fc84073526afac29f0abdd02867edc8fb4387b12ea26520a9",
+        "database_scheduler_resident": true
+      }
+    },
+    "linux_x64": {
+      "receipt": {
+        "package": "leveldb",
+        "platform": "linux_x64",
+        "backend_version": "LevelDB 1.23",
+        "installed_resolver": false,
+        "runtime_sha256": {
+          "xl": "eab35312936d5cbede6e5d76ebac82f9fff7544588383dbe5fe566a8e451202f",
+          "libxl.so": "af1d78e2588a3a0965e8c1653bcfc5680605880f6c9e2d11cf8db79127b5bc65",
+          "libxlc.so": "c3ad48118adc8037be39f10b3d45e1b0af24ed4d241a26b9f70f342d715b1cb9"
+        },
+        "manifest_sha256": "e6c36b3afc7928ee5a72c627cb947e114be7e31428da0a81b0707f517b969305",
+        "native_sha256": {
+          "libleveldb.so.1d": "206b839f3af990d8afd4c5471d9ac0cb7b99bea881cab6f3035ab7e27db52e88",
+          "libsnappy.so.1": "7096393769ed4f8dce61c48559ff516e31e381c04ebd8c5ce5aa53962ce1caf6",
+          "libxlang_leveldb.so": "ebe7fcdc759879d5d432810d50570304ca2c4d71aab85eb2a4bb0acc65a7ccb2",
+          "libxlang_leveldb_sst.so": "f691e71fc3568a95dfe1308797423d25739d1f6e230a8021f7ed4f882df640c7"
+        },
+        "resource_sha256": {},
+        "fixture_sha256": {},
+        "source_sha256": {
+          "src/database.xl": "40a5d7e968f82595ca3f1157d68f3f859ec2cc21866b223e4ce0f26c34624376",
+          "src/leveldb_admin.xl": "f4a28153ccaf9bb3fae540d42184c21b1fc2ece10a642ca19eae4fa98da09de0",
+          "src/leveldb_advanced.xl": "7486a992f4ef1775e7daef6353378a577fa035358e04e211e8eefa414f4283ef",
+          "src/leveldb_cache.xl": "cb503c45dfa522cc202cae60651f5be8816f909f92ddeb35aa9ca92e33871be4",
+          "src/leveldb_dependencies.xl": "769a6580ece62b2809fc3f0a726bfb961a8bf7ddf8eefdf3928dd7e2b12f9406",
+          "src/leveldb_env.xl": "b67b3681a1780e3fc99b8d8ad26fe9aa1b51a9e099d0ab10b1b0dc221db6ee1f",
+          "src/leveldb_slice.xl": "d5f5c10d7ad7c1f68d22ff612fac39329042f84142f5e8b861908380517b8095",
+          "src/leveldb_sst.xl": "2c79ff5de5e954059e9fd892b21a8f20a35053c2970b6cbc6fb94be7cdf0a84a",
+          "examples/basic.xl": "72cc07ff02444ccda9e28a77e42ada81bd7ca6c82e7133a34e4422623bb06172",
+          "test/boundaries.xl": "07d3d002a9f202ab55e84bc4ea3728761b491a73b7aaf5e0089e07ca6684da99",
+          "examples/snapshot.xl": "654132613a3cf42a3b1a01c82f7ac31dc878f60f0fb86bc050148645373c93e2",
+          "test/leveldb_resources.xl": "ef7850a558284fc1ca428dfadba7961d4e72443302f980145c99926c3fdf7669",
+          "examples/maintenance.xl": "9c8f868ec35bc7534fffe122099528426153c12e6701e1a967d26e5aabafa36d",
+          "test/leveldb_admin.xl": "ea99bc7f0de16b8de13d0e2826ee2cb3cfffdc3172666456574bfc69eadf7374",
+          "examples/dependencies.xl": "4a0efc97912ffb4513d756d7dec612535973cc95569dc313d760c630949f892a",
+          "examples/table.xl": "1996e16bc6c9a152ade4498fa57b7592098c7d72e8d9e149facb28c0e449d91f",
+          "test/leveldb_sst.xl": "d4c704325337d9383f29713e655d293691dea2170b36f40d4efaf8827df08e28",
+          "examples/environment.xl": "963ab9e0eb246932dfe0c57fc84b26682d2d6dd78c6bb27f0aade239815cdcd5",
+          "test/leveldb_env.xl": "5869152b52834ac5243ee549dfae3857bbb1ca467dd94c4ff9f64e0446ddc305",
+          "examples/iterators.xl": "37d8422a2d13c5d9c209a93f7ef595b1271fd9035b03a14a4375520854be1de0",
+          "test/leveldb_iterators.xl": "b619a54f1d80a3b702c7e0a208942abf0739453b2fe6f364562911737b89c2fc",
+          "examples/background.xl": "b80c691e3cbb196e76d9153c678761e54cfd7da65d0204cdb50764dbc15349ae",
+          "test/leveldb_background.xl": "144b0ac85b22f1adec629f2c5ee892c513fbb763663b17e25e1d06e459d1ff9d",
+          "examples/inventory_note.xl": "ce69231c84884402d30854a29aeb80a63f00e27b8b497b6be8134bd958754942",
+          "test/leveldb_file_status.xl": "8fdb3cc6b781999affcd56b91f445e89401e6fdc88e7ce908f65e4c9952cfd16",
+          "test/leveldb_file_status_errors.xl": "9904794fb9a0016884e07e79d47e29c988e080b8c7ee697e373f7a467f5561fa",
+          "examples/receiving_log.xl": "7745cdf934e4eaeb2f84068b95a3b5afdb0ee50d4ce947da715e136d8c662df9",
+          "test/leveldb_shared_log.xl": "d003bc97d6d4931b01324b328c81868966e963bbc17cd0e7b57126faecb127ce",
+          "examples/stock_review.xl": "0c1090aefd108ad82ede48707acc3992a21d4c9858919bef8596b3cc7704652f",
+          "test/leveldb_write_guard.xl": "0dc78f4bc355abae6d89812d9b683d50bdd00b984a19cb0e4b751d6e5e0f5294",
+          "test/leveldb_tasks.xl": "5386857de0eb3a1d3e4c1362b9143b43dcfa57bad47ab12cab4d46f720eb2961",
+          "examples/tenant_keys.xl": "d5ae73e06d0df86e25d5247dc71d721ea71278003ecbd889ea9df8111b017297",
+          "test/leveldb_slices.xl": "31d9622151432bbf105da4d32f5e9ebe563fccdbfe4505d1ad1d1bcfa93c5304",
+          "examples/index_route.xl": "b75ac868e632a1e86733ce08197487a702ae4fe3fd0762001f9dea3096a47d09",
+          "test/leveldb_separators.xl": "ae3c55a7e50a85e3cf3a018cc2a702561fa07a04a717deb2d2cdb843d13ab6ee",
+          "examples/inventory_audit.xl": "fd6959922f19ad0b81fed0c853320175fca6002888acada97eb69b67d32fd323",
+          "test/leveldb_read_only.xl": "e4ee604d34f18713ee16cc84d6ea83c5367eeb13ac2d6c5ba4c2b6d03628870f",
+          "test/leveldb_read_only_files.xl": "2a607b9eda99d474c01be82fdd726b1234c3131b1b29e36dbdcc6a78797cbb9d",
+          "examples/warehouse_cache.xl": "c6844919aaf120a7b4d2c0f7cf58da67338429ebfd6880a55a292ece39d63c73",
+          "test/leveldb_blocks.xl": "c35e438c1b7fbb09e1fe69d10f9f77687990183c08d81d8d4406b9dcebf6a421",
+          "test/leveldb_blocks_lifetime.xl": "2ddc1e07452596863d8885941bd57ef7b5e3a29db33570535ab4e31b88e9de1f",
+          "examples/stock_handoff.xl": "1e5f9bf1660f50ebb20be62687a55a3b204f281dfff00638dcd6445080dc5b68",
+          "test/leveldb_observe.xl": "45b72891ded2a10f2e6d42c9be2abe92806aaf8c487ff60a7cb7ba7e9fcbdddf",
+          "test/leveldb_observe_lifetime.xl": "ddd4dc662052991ddcae659a84d0638d0ea08d2834d4f34a0e13d8213f5bf2c9",
+          "examples/restock_table.xl": "c15947683185467b163c1f822a113efaade53c2065ef8f358a41d9c581ef37a9",
+          "test/leveldb_table_status.xl": "6f97591be0c2c98af4832c525e6a4472eff1d9c68ca5a35d3c2a679233f5f136",
+          "test/leveldb_table_status_errors.xl": "68b5b91c5c58151ed00701cb1b743457dc51ea78ab45e4e4dc88b81e806d826f",
+          "examples/price_table.xl": "e661e53f0dd01d393fe0d5b62723ebf2cdf2b2af66dd5217e67a82f759ef753b",
+          "test/leveldb_table_dependencies.xl": "1e8a589dbe7811f3d97b90e47a60c1ebdf8f6bc6b6218ec8bb2def6dd3a3ec99",
+          "examples/start_catalog.xl": "330e5aee98974e13eee5b368bfb1cfdc3928aff799584fcd8e692b0cab210fd3",
+          "test/leveldb_open_status.xl": "c35bb5bb32ea49ceae89dbd4a48ca35914773b025b9191c89aaf50901f159de2",
+          "test/leveldb_manage_status.xl": "99db0a1175943785087d2153444cdfdb1d2120b3c03ecf6980a013fd46eff105",
+          "examples/optional_note.xl": "905ce83d135b0f6c1ee0563a0b03656d2ac303bab59493ebda0f7cc87933da1d",
+          "test/leveldb_db_status.xl": "d481002724fe02fdfe4267231deff186ec08c8055f2ba3008d8d5b34d9fcc88f",
+          "examples/catalog_filter.xl": "8e7f130a8796cd6268a054efa7fc831cb852191a1c4b6dae588a57d2e90b2795",
+          "test/leveldb_policies.xl": "467e2a6914b5859140194476080cf4beabbe8acae2eaf29c27a42f35c6d171fb",
+          "examples/preview.xl": "2595a4b0071f18820f4805e09fa43259ce473ec8640f5388b24ffa91b2b53d0b",
+          "test/leveldb_memory.xl": "6eeee99bc28ec4650794d954bc8bb5bd07346b607870da6565f5d2be75fc25ac",
+          "examples/response_cache.xl": "75aec24a38af9b5778eea4a0a188d065296f0de8ae6b5d9286b1a1c0e38bb568",
+          "test/leveldb_cache.xl": "3e8f473d1ee076e482ca7e8e2867987b32d6c239623bfe4b589731450ebda9c8",
+          "examples/batch_budget.xl": "02e3d95b56fa3669bdb8d1eaf3c1a4ef9cbdb8f887c9b792a3e06669f0b5f047",
+          "test/leveldb_batch_status.xl": "22fa686fdb214b845aeae44382c317a144cf5d7e240c5f2fdb8ce7e37ed00f05"
+        },
+        "results": [
+          {
+            "case": "examples/basic.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/boundaries.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/snapshot.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_resources.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/maintenance.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_admin.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/dependencies.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/table.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_sst.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/environment.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_env.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/iterators.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_iterators.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/background.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_background.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/inventory_note.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_file_status.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_file_status_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/receiving_log.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_shared_log.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/stock_review.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_write_guard.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_tasks.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/tenant_keys.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_slices.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/index_route.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_separators.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/inventory_audit.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_read_only.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_read_only_files.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/warehouse_cache.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_blocks.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_blocks_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/stock_handoff.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_observe.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_observe_lifetime.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/restock_table.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_table_status.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_table_status_errors.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/price_table.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_table_dependencies.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/start_catalog.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_open_status.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_manage_status.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/optional_note.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_db_status.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/catalog_filter.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_policies.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/preview.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_memory.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/response_cache.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_cache.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "examples/batch_budget.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          },
+          {
+            "case": "test/leveldb_batch_status.xl",
+            "check": true,
+            "jit": true,
+            "aot": true
+          }
+        ],
+        "header_sha256": {
+          "include/leveldb/c.h": "c29ed17863f91749b7f05892230dacb3a2b7e1ac45969abbef3a42d2810bcf1e",
+          "include/leveldb/cache.h": "a01b46d759c9bdb71f26fd70ed725ed627f00caac76b22a092c3327445dc7d32",
+          "include/leveldb/comparator.h": "c68da78cf3ee43ca797838b2ca3e1bf1ee6dda3d572dbfae4e48d847486bae16",
+          "include/leveldb/db.h": "e0d5c78895ae329b5382e8c9c32809e5c32868d5a5e929f922b6f5f64f057af5",
+          "include/leveldb/dumpfile.h": "77d42b02f85e01f32bd219ac562084ca5a13b8d1c4bdc23bfc53fb197863910d",
+          "include/leveldb/env.h": "7679523b84a83010e1810cd2185bf083a433afcf875274d67a5a832896296f8f",
+          "include/leveldb/export.h": "16d10725a7121568913e6b994c58c6a1227f459713065a8640c4d8f130cb5af7",
+          "include/leveldb/filter_policy.h": "6a906d597e2fab34570d4b1a214523a35422024300559079ebe6b0ab10fe5bcb",
+          "include/leveldb/iterator.h": "e6d53d3d2dae5cb8bfd859c0044ca527ea70ba3e5d95fd62fb2f282644fe9b9b",
+          "include/leveldb/options.h": "e21573bd1a639d5b9916da941195eb49c8d785b0c4b5fa3725c573b1450ee261",
+          "include/leveldb/slice.h": "941e054875d25ec001ad8442f01e46b0835dd16dfebe495ce87f7be27826bf84",
+          "include/leveldb/status.h": "9620ded7cf53e5cd4911c89c0012e7124ee6de789b3858e02b113cdaee787114",
+          "include/leveldb/table.h": "abfc0cdb1c30a268ea7139ce65544961139c8c9dac49cf309c5f9df4d47299f2",
+          "include/leveldb/table_builder.h": "5c9f3aff34834fc286a7984ff0b4fe5292e19c6a31c50832b9ef2521168fbcdd",
+          "include/leveldb/write_batch.h": "0ae1d1fb2620a3ffb76aa9b4330bd4a283f9c92e829afacd52ea65a11cc3d8ad",
+          "include/leveldb_admin_abi.h": "fe9706ef248b8070e825be37da54a0278ead693ac5a076624f646d9f77b7794e",
+          "include/leveldb_advanced_abi.h": "2b44513bb6bab739d92ecb7d5d807056d61c35ecfbd3c2596fa0d033e578ae81",
+          "include/leveldb_binding_abi.h": "d263eac8af3afa8357c986a0e17b9683fe4f67b4e3ce40f190cf6e5f26ace982",
+          "include/leveldb_dependencies_abi.h": "172f60d619e354dab67f349d85a501cdb3c11b56dae153daa27bfd5d744fb62c",
+          "include/leveldb_sst_abi.h": "8dce84794532bd2664b95f20ae6a5e76bc3a3e510c9bf9b5268ec3d6dcd5c64b"
+        }
+      },
+      "providers": {
+        "platform": "linux_x64",
+        "backend_version": "LevelDB 1.23",
+        "manifest_sha256": "e6c36b3afc7928ee5a72c627cb947e114be7e31428da0a81b0707f517b969305",
+        "bridge_sha256": "ebe7fcdc759879d5d432810d50570304ca2c4d71aab85eb2a4bb0acc65a7ccb2",
+        "leveldb_sha256": "206b839f3af990d8afd4c5471d9ac0cb7b99bea881cab6f3035ab7e27db52e88",
+        "compiler_sha256": "eab35312936d5cbede6e5d76ebac82f9fff7544588383dbe5fe566a8e451202f",
+        "fixture_sha256": "c38c8b692706aed36ee53b35419d7627717767015c1c785ab3ea16b24754b569",
+        "cpp_runtime_sha256": {},
+        "input_sha256": {
+          "leveldb_providers.xl": "f920aa97e02637a40cef501d1525d69c751ce120b243992fccbd39bfcd8d9c90",
+          "leveldb_providers.cc": "2686e3e2791f906e02585abf2b1f3979f5d8377efd94cfa67ce1350d9f8dad2e",
+          "leveldb_providers.h": "9454f4cabd58425c80f20483b10d43d1609d626ac2c190c22f38c7166e6b65d1"
+        },
+        "sdk_header_sha256": {
+          "cache.h": "a01b46d759c9bdb71f26fd70ed725ed627f00caac76b22a092c3327445dc7d32",
+          "env.h": "7679523b84a83010e1810cd2185bf083a433afcf875274d67a5a832896296f8f",
+          "db.h": "e0d5c78895ae329b5382e8c9c32809e5c32868d5a5e929f922b6f5f64f057af5",
+          "options.h": "e21573bd1a639d5b9916da941195eb49c8d785b0c4b5fa3725c573b1450ee261",
+          "slice.h": "941e054875d25ec001ad8442f01e46b0835dd16dfebe495ce87f7be27826bf84",
+          "status.h": "9620ded7cf53e5cd4911c89c0012e7124ee6de789b3858e02b113cdaee787114"
+        },
+        "check": true,
+        "jit": true,
+        "aot": true
+      },
+      "native": {
+        "platform": "linux_x64",
+        "cases": {
+          "batch_status": {
+            "sourceSha256": "c9f7473718f81af8b7fcca3d1e56b76758a42331355d5904606ef2da73e170fb",
+            "output": "leveldb native batch and five iterator status categories ok"
+          },
+          "cache": {
+            "sourceSha256": "6c179647f8748c61852c09c9c5001199ece39ff294045f1e5c79bca124607406",
+            "output": "leveldb native LRU differential and deleter ownership ok"
+          },
+          "db_status": {
+            "sourceSha256": "43fc197ab525278f9cf66c2744be3684cbb82e0dd99839784a0a4e2122448e7d",
+            "output": "LevelDB database, open, repair, destroy status and output ownership ok"
+          },
+          "memory": {
+            "sourceSha256": "91951aec6d296b86cb175856d07c0c66b07a558c98983ae6e34b4fd82997072b",
+            "output": "leveldb native memory environment lifetime ok"
+          },
+          "policies": {
+            "sourceSha256": "019400f76761f6fb0ddfa7bdc4a0b52a7a945c2c6e0c6f975c6675b521e80a04",
+            "output": "leveldb native 5376 slice views and 32256 comparison pairs ok\nleveldb native policy differential and options layout ok"
+          },
+          "table_dependencies": {
+            "sourceSha256": "efaff04c07cd6c149a42a132c2daac15a9b29129700998f7ddc2dfe4c1561640",
+            "output": "leveldb retained table providers ok"
+          },
+          "observe": {
+            "sourceSha256": "e77d89c17e22c6bebc885cabda8b07c213970cd93c3a2d1a7c3c0027f948f310",
+            "output": "leveldb observed environment forwarding ok"
+          }
+        },
+        "adapterSha256": "f1c6df331e86e54f4b217b83f97529c16116a8c3e91d6131a35efa0509b77d14",
+        "nativeSha256": {
+          "libleveldb.so.1d": "206b839f3af990d8afd4c5471d9ac0cb7b99bea881cab6f3035ab7e27db52e88",
+          "libsnappy.so.1": "7096393769ed4f8dce61c48559ff516e31e381c04ebd8c5ce5aa53962ce1caf6"
+        },
+        "sanitizedAdapter": true,
+        "sanitizedVendor": false
+      },
+      "loader": {
+        "bridge_sha256": "f691e71fc3568a95dfe1308797423d25739d1f6e230a8021f7ed4f882df640c7",
+        "schedule": true,
+        "start_thread": true,
+        "retained_after_unload": true,
+        "owner_lifetime": true,
+        "tracked_after_drop": true,
+        "database_sha256": "ebe7fcdc759879d5d432810d50570304ca2c4d71aab85eb2a4bb0acc65a7ccb2",
+        "vendor_sha256": "206b839f3af990d8afd4c5471d9ac0cb7b99bea881cab6f3035ab7e27db52e88",
+        "database_scheduler_resident": true
+      }
+    }
+  },
+  "catalogTools": {
+    "check_leveldb_cpp_api.py": "4721639c75336dd9ae329856c3e7ea71039795138987b3b5221054bed0863b7a",
+    "catalog_extlib_header.py": "4827c6d1c63527c0962605db7910445e54ebac7d5352b42fcbc44971c8f9c550"
+  },
+  "catalogSource": {
+    "carriedFrom": "dev/release-materials/provenance/extlib-api-parity-leveldb-env-factories-20261221.json",
+    "sha256": "ecdea5512d604f68c4c676007db17233d46cad2471e5c4df31f1d8e364e7996d",
+    "note": "Retained declaration inventory from identical pinned header sets. Updated routes using check_leveldb_cpp_api.py from the tested revision.",
+    "linuxSdkOnly": [
+      "leveldb/helpers/memenv.h"
+    ]
+  },
+  "evidenceSha256": {
+    "E:/xlang-ext15-20261221/continuation25/lv224b-main.json": "f8d74c7031548b436554f5cef70d8d042cb582ea195f9dd26391375ed9ab7046",
+    "E:/xlang-ext15-20261221/continuation25/lv224b-native.json": "921b88df8789d6709765a0eec767357d7f054d084bc6932ad81509af9c17f694",
+    "E:/xlang-ext15-20261221/continuation25/lv224b-frozen.json": "1bd7b89844c9ddf8c98a89001865b9e4eeb68f953192e37d1581911658508d88",
+    "E:/xlang-ext15-20261221/continuation25/lv224b-providers.json": "f95ae9c6f46a8396a90fc2f7fe9b94f1a4fb2f73c5328ef5d767bb43b41f1a2b",
+    "E:/xlang-ext15-20261221/continuation25/lv224b-loader.json": "1e865af14ddc529a3bfab1872b37583b9e3636bcbd3cbd10e80b96ddaa5d862c",
+    "dev/release-materials/provenance/extlib-api-parity-windows-tables-regions-20261225.json": "812d80d85e082f2c7b2b571a32148da14ec64294d586c3536eb09ccabe52fc16",
+    "E:/xlang-ext15-20261221/continuation25/linux/lv224b.log": "5dd09bd596b734510e98d5de0344e465c0aad59a8eb43cc4265c05db626b3c60",
+    "E:/xlang-ext15-20261221/continuation25/linux/lv224b.tar": "61e1c6a6d797f4acf38a90105d673bd64e20c23086109282e5e31e236d4e0e96",
+    "E:/xlang-ext15-20261221/continuation25/linux/lv224breplay.py": "e2df10031f0015303a66c8dc80d4e42dce63a8e408b76d93af918e31cfaef4e1",
+    "E:/xlang-ext15-20261221/continuation25/linux/lv224b.gz": "39815d729ffce48e52b30d836381143bf4d3edb6ab04bef0a7f804506261f3c5"
+  },
+  "operations": [
+    "Both platforms passed static checks, JIT and standalone AOT for the same 54 xlang paths including 24 examples. 14 additions cover cache hits, cache ownership, bounded tasks, write guards, shared logging and typed open failures for files, locks, table readers and builders.",
+    "Validated seven separate native fixtures per platform plus a provider fixture in all three xlang modes and a loader lifetime test. These supplementary checks are excluded from the main path count. The Linux native fixtures instrumented the adapter only.",
+    "Cross-checked 299 frozen inputs with the binding revision and normalized line endings for comparison of the xlang paths. The SDK header inventory also covers the Linux helper in the guest input archive, outside the staged public headers.",
+    "The background loader verifies queued work, retained ownership and scheduler residency after release. The Linux run used a network-isolated x86_64 QEMU guest."
+  ],
+  "additionalCases": [
+    "examples/inventory_note.xl",
+    "examples/receiving_log.xl",
+    "examples/restock_table.xl",
+    "examples/stock_review.xl",
+    "examples/warehouse_cache.xl",
+    "test/leveldb_blocks.xl",
+    "test/leveldb_blocks_lifetime.xl",
+    "test/leveldb_file_status.xl",
+    "test/leveldb_file_status_errors.xl",
+    "test/leveldb_shared_log.xl",
+    "test/leveldb_table_status.xl",
+    "test/leveldb_table_status_errors.xl",
+    "test/leveldb_tasks.xl",
+    "test/leveldb_write_guard.xl"
+  ],
+  "remaining": [
+    "The C wrappers assume the pinned options layout and matched provider ABI. More C++ provider combinations and overlapping closures need validation. Failure injection for allocations, I/O errors and shutdown races remains incomplete. The vendor binaries are uninstrumented."
+  ]
+}
