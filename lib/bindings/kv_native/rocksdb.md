@@ -583,6 +583,27 @@ reject range deletion because the C write API cannot lock the range.
   pass `snapshot=true` to a transaction read or iterator. Ordinary reads see
   the latest committed data plus local changes. Use `getForUpdate` to track
   a dependency, including on a missing key.
+- `popSavepoint()` releases the innermost mark and keeps its changes.
+  Rolling back an outer mark still undoes those changes. With no remaining
+  mark, `popSavepoint()` raises a `RuntimeError`. It keeps the transaction open.
+- `putLogData(bytes)` appends binary metadata to the pending WAL batch in
+  record order. An empty blob is valid. It takes no key lock, consumes no
+  sequence number and does not increment the batch update count. A rollback
+  to a savepoint removes later metadata. The transaction respects
+  `TransactionOptions.maxWriteBatchSize` including record overhead. Rejection
+  leaves earlier edits intact. The WAL can expire, so keep any permanent
+  business record under a normal key too.
+- `deadlockDetectionEnabled()` reads the live transaction's native setting.
+  Optimistic transactions return false. These three methods require an
+  active transaction. Close or resolve a prepared transaction first, then
+  begin another to write new changes.
+- [Loading a sealed shipment](examples/dispatch_seal.xl) uses one mark per
+  carton. It keeps the 8 kg and 4 kg cartons, rolls back the 15 kg trial
+  and attaches the seal number without adding another key.
+- The [native transaction test](test/rocksdb_transactions_native.c) runs
+  both transaction modes with separate temporary databases. The Windows
+  checker `tools/check_rocksdb_native.py` enables the C++ bridge and checks
+  invalid lengths, prepared handles, recovery aliases and allocation cleanup.
 - Use `savepoint()` and `rollbackToSavepoint()` for partial rollback. A rollback
   to a savepoint, prepare, commit or rollback attempt expires transaction
   iterators. Close them to release their database and column references.
@@ -711,6 +732,10 @@ transaction with its normal conflict checks.
   matching column handles for named edits. IDs belong to the source database.
   Both SDKs declare `rocksdb_writebatch_wi_create_from` without exporting it.
   The binding decodes the supported records with bounds and count checks.
+  When restoring `transaction.writeBatch().data()`, one leading no-op
+  reserved by a pessimistic transaction is skipped. It produces no callback.
+  Later no-ops, prepare and commit markers are rejected. The raw
+  `WriteBatch.fromData` reader continues to reject internal markers.
   Unsupported tags and missing columns are errors. Both SDKs explicitly
   exclude range deletion on indexed batches.
 - `updateTimestamps(stamp, width)` replaces an existing key suffix. The

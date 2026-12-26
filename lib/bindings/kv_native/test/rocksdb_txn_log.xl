@@ -1,0 +1,85 @@
+import rocksdb
+
+func invalid(bytes data)
+    bool rejected = false
+    try
+        rocksdb.IndexedWriteBatch.fromData(data)
+    catch ValueError
+        rejected = true
+    end
+    assert rejected
+end
+
+func checkLog(bytes data)
+    auto batch = rocksdb.IndexedWriteBatch.fromData(data)
+    int count = 0
+    auto status = batch.visit(func(rocksdb.BatchSlice key, rocksdb.BatchSlice value, c_int kind, c_uint column) as c_int
+        assert column == c_uint(0)
+        count += 1
+        if count == 1 then
+            assert kind == rocksdb.INDEX_LOG and value.copy == b""
+        elseif count == 2 then
+            assert kind == rocksdb.INDEX_PUT and key.copy == b"route" and value.copy == b"N12"
+        else
+            assert count == 3 and kind == rocksdb.INDEX_LOG and value.copy == b"ok\0A"
+        end
+        return c_int(0)
+    end)
+    assert status == 0 and count == 3 and batch.count() == 1
+    batch.close()
+end
+
+func exercise(string path, bool optimistic)
+    auto db = rocksdb.openTransactionDatabase(path, optimistic)
+    auto tx = db.begin()
+    assert not tx.deadlockDetectionEnabled()
+    auto batch = tx.writeBatch()
+    tx.putLogData(b"")
+    tx.put(b"route", b"N12")
+    tx.putLogData(b"ok\0A")
+    auto initial = batch.data()
+    tx.savepoint()
+    tx.put(b"carton", b"draft")
+    tx.savepoint()
+    tx.put(b"seal", b"pending")
+    tx.putLogData(b"provisional")
+    auto pending = batch.data()
+    tx.popSavepoint()
+    assert batch.data() == pending and batch.count() == 3
+    assert tx.metrics().trackedKeys == uint64(3)
+    assert (tx.get(b"seal") ?? b"") == b"pending"
+    tx.rollbackToSavepoint()
+    assert tx.metrics().trackedKeys == uint64(1)
+    assert tx.get(b"carton") == null and tx.get(b"seal") == null
+    assert batch.data() == initial
+    bool absent = false
+    try
+        tx.popSavepoint()
+    catch RuntimeError err
+        absent = string.indexOf(err.message, "no savepoint") >= 0
+    end
+    assert absent and batch.data() == initial
+    tx.savepoint()
+    tx.put(b"label", b"ready")
+    tx.popSavepoint()
+    tx.commit()
+    batch.close()
+    assert (db.get(b"label") ?? b"") == b"ready"
+    assert db.get(b"seal") == null and db.get(b"carton") == null
+    db.close()
+    checkLog(initial)
+end
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    // The placeholder cannot hide a missing operation, follow a record,
+    // repeat, or introduce a transaction control marker.
+    invalid(b"\0\0\0\0\0\0\0\0\x01\0\0\0\x0d")
+    invalid(b"\0\0\0\0\0\0\0\0\0\0\0\0\x03\0\x0d")
+    invalid(b"\0\0\0\0\0\0\0\0\0\0\0\0\x0d\x0d")
+    invalid(b"\0\0\0\0\0\0\0\0\0\0\0\0\x0d\x09")
+    exercise(path, false)
+    exercise(path + "-optimistic", true)
+    println("RocksDB nested transaction marks and binary log data ok")
+end

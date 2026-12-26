@@ -8,6 +8,7 @@ typedef struct XlRocksTransaction {
     int prepared;
     int recovered;
     int resolved;
+    size_t max_batch_size;
     size_t handles;
     struct XlRocksTransaction *next;
     struct XlRocksTransaction **previous;
@@ -143,6 +144,27 @@ int xl_rocksdb_txn_undo_read(void *handle, void *column, const char *key, size_t
     if (!txn || txn->prepared || txn->resolved ||
         (family && (!family->native || family->database != txn->db))) return 0;
     return xl_undo_txn_read(txn->native, family ? family->native : NULL, key, length);
+}
+
+int xl_rocksdb_txn_pop_savepoint(void *handle)
+{
+    XlRocksTransaction *txn = handle;
+    if (!txn || txn->prepared || txn->resolved) return 0;
+    return xl_pop_txn_savepoint(txn->native);
+}
+
+int xl_rocksdb_txn_log_data(void *handle, const char *data, size_t length)
+{
+    XlRocksTransaction *txn = handle;
+    if (!txn || txn->prepared || txn->resolved) return 0;
+    return xl_put_txn_log_data(txn->native, data, length, txn->max_batch_size);
+}
+
+int xl_rocksdb_txn_deadlock_detect(void *handle)
+{
+    XlRocksTransaction *txn = handle;
+    if (!txn || txn->prepared || txn->resolved) return -1;
+    return xl_txn_deadlock_detect(txn->native);
 }
 
 int xl_rocksdb_txn_timeout(void *handle, int64_t timeout_ms)
@@ -311,6 +333,7 @@ void *xl_rocksdb_txn_begin(void *handle, int snapshot, int deadlock, int64_t tim
         rocksdb_transaction_options_set_lock_timeout(settings, timeout);
         rocksdb_transaction_options_set_expiration(settings, expiration);
         rocksdb_transaction_options_set_deadlock_detect_depth(settings, depth);
+        txn->max_batch_size = maximum;
         rocksdb_transaction_options_set_max_write_batch_size(settings, maximum);
         rocksdb_transaction_options_set_skip_prepare(settings, skip_prepare != 0);
         txn->native = rocksdb_transaction_begin(db->transaction_db, db->write_options, settings, NULL);

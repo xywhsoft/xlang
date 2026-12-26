@@ -1,5 +1,6 @@
 #include "rocksdb_transaction_metrics.h"
 #include <rocksdb/utilities/transaction.h>
+#include <rocksdb/utilities/write_batch_with_index.h>
 #include <rocksdb/version.h>
 
 // Both pinned db/c.cc implementations store one borrowed Transaction pointer.
@@ -46,6 +47,52 @@ extern "C" int xl_undo_txn_read(rocksdb_transaction_t *handle, rocksdb_column_fa
         return 1;
     } catch (...) {
         return 0;
+    }
+}
+
+extern "C" int xl_pop_txn_savepoint(rocksdb_transaction_t *handle)
+{
+    if (!handle || !handle->rep) return 0;
+    try {
+        auto status = handle->rep->PopSavePoint();
+        if (status.ok()) return 1;
+        return status.IsNotFound() ? -1 : 0;
+    } catch (...) {
+        return 0;
+    }
+}
+
+extern "C" int xl_put_txn_log_data(rocksdb_transaction_t *handle, const char *data,
+                                  size_t length, size_t maximum)
+{
+    if (!handle || !handle->rep || (!data && length)) return 0;
+    if (length > UINT32_MAX) return -2;
+    try {
+        // The SDK's void PutLogData discards the batch status and may assert
+        // on overflow. Check one tag plus a varint32 length and the payload.
+        // Borrow the underlying batch only for inspection. All writes must
+        // go through Transaction to preserve its savepoints and lock tracker.
+        auto *index = handle->rep->GetWriteBatch();
+        auto *batch = index ? index->GetWriteBatch() : nullptr;
+        if (!batch) return 0;
+        size_t size = batch->GetDataSize();
+        size_t record = length + 2;
+        for (size_t n = length; n >= 128; n >>= 7) ++record;
+        if (size > SIZE_MAX - record || (maximum && size + record > maximum)) return -1;
+        handle->rep->PutLogData(ROCKSDB_NAMESPACE::Slice(data ? data : "", length));
+        return batch->GetDataSize() == size + record ? 1 : 0;
+    } catch (...) {
+        return 0;
+    }
+}
+
+extern "C" int xl_txn_deadlock_detect(rocksdb_transaction_t *handle)
+{
+    if (!handle || !handle->rep) return -1;
+    try {
+        return handle->rep->IsDeadlockDetect() ? 1 : 0;
+    } catch (...) {
+        return -1;
     }
 }
 

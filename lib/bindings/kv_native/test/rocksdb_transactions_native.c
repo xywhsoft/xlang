@@ -66,6 +66,19 @@ static void exercise(const char *path, int optimistic)
     assert(!xl_rocksdb_txdb_put(db, "x", 1, "prev", 4));
     void *txn = xl_rocksdb_txn_begin(db, 1, 0, 0, -1, 50, 0, 1);
     assert(txn && atomic_load(&db->references) == 3);
+#ifdef XL_ROCKSDB_TRANSACTION_METRICS
+    assert(!xl_rocksdb_txn_log_data(NULL, NULL, 0));
+    assert(xl_rocksdb_txn_deadlock_detect(NULL) == -1);
+    assert(xl_rocksdb_txn_deadlock_detect(txn) == 0);
+    assert(!xl_rocksdb_txn_log_data(txn, NULL, 1));
+    assert(xl_rocksdb_txn_log_data(txn, "x", (size_t)UINT32_MAX + 1) == -2);
+    assert(xl_rocksdb_txn_pop_savepoint(txn) == -1);
+    xl_rocksdb_txn_savepoint(txn);
+    assert(xl_rocksdb_txn_log_data(txn, NULL, 0) == 1);
+    assert(xl_rocksdb_txn_log_data(txn, "a\0b", 3) == 1);
+    assert(xl_rocksdb_txn_pop_savepoint(txn) == 1);
+    assert(xl_rocksdb_txn_pop_savepoint(txn) == -1);
+#endif
     assert(!xl_rocksdb_txn_put(txn, notes, "x", 1, "a\0b", 3));
     void *index = xl_rocksdb_txn_index(txn);
     assert(index && xl_rocksdb_index_count(index) == 1);
@@ -120,6 +133,11 @@ static void exercise(const char *path, int optimistic)
     if (!optimistic) {
         assert(!xl_rocksdb_txn_set_name(txn, "pending", 7));
         assert(!xl_rocksdb_txn_prepare(txn));
+#ifdef XL_ROCKSDB_TRANSACTION_METRICS
+        assert(!xl_rocksdb_txn_log_data(txn, NULL, 0));
+        assert(!xl_rocksdb_txn_pop_savepoint(txn));
+        assert(xl_rocksdb_txn_deadlock_detect(txn) == -1);
+#endif
     }
     xl_rocksdb_txn_close(txn);
     assert(!xl_rocksdb_txn_iterator_live(a) && !xl_rocksdb_txn_iterator_live(c));
@@ -191,6 +209,11 @@ static void check_recovery_allocations(const char *path)
     assert(!xl_rocksdb_txn_commit(one));
     assert(!xl_rocksdb_txn_rollback(two));
     assert(xl_rocksdb_txn_resolved(alias));
+#ifdef XL_ROCKSDB_TRANSACTION_METRICS
+    assert(!xl_rocksdb_txn_log_data(alias, "x", 1));
+    assert(!xl_rocksdb_txn_pop_savepoint(alias));
+    assert(xl_rocksdb_txn_deadlock_detect(alias) == -1);
+#endif
     xl_rocksdb_txn_close(one);
     xl_rocksdb_txn_close(two);
     xl_rocksdb_txn_close(alias);

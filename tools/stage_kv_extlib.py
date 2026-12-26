@@ -228,6 +228,8 @@ def main():
                                                'src/rocksdb_transactions.xl', 'include/rocksdb_transactions_abi.h',
                                                'test/rocksdb_undo_read.xl', 'test/rocksdb_undo_errors.xl',
                                                'examples/choose_dock.xl',
+                                               'test/rocksdb_txn_log.xl', 'test/rocksdb_txn_log_errors.xl',
+                                               'examples/dispatch_seal.xl',
                                                'test/rocksdb_txn_metrics.xl', 'test/rocksdb_txn_states.xl',
                                                'examples/dispatch_changes.xl',
                                                'examples/transactions.xl', 'test/rocksdb_transactions.xl',
@@ -353,6 +355,7 @@ def main():
                       'test/rocksdb_secondary.xl', 'test/rocksdb_secondary_columns.xl', 'test/rocksdb_ttl_columns.xl'))
         sources.extend(('src/rocksdb_files.xl', 'src/rocksdb_transactions.xl', 'src/rocksdb_reads.xl'))
         tests.extend(('test/rocksdb_undo_read.xl', 'test/rocksdb_undo_errors.xl', 'examples/choose_dock.xl'))
+        tests.extend(('test/rocksdb_txn_log.xl', 'test/rocksdb_txn_log_errors.xl', 'examples/dispatch_seal.xl'))
         tests.extend(('test/rocksdb_txn_metrics.xl', 'test/rocksdb_txn_states.xl', 'examples/dispatch_changes.xl'))
         tests.extend(('test/rocksdb_transactions.xl', 'test/rocksdb_prepare.xl', 'test/rocksdb_reads.xl'))
         tests.extend(('test/rocksdb_restart.xl', 'test/rocksdb_replay.xl', 'test/rocksdb_merge.xl'))
@@ -429,7 +432,7 @@ def main():
             tests.append('test/rocksdb_sst_manager.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.24.0' if leveldb else '2.36.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.24.0' if leveldb else '2.37.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

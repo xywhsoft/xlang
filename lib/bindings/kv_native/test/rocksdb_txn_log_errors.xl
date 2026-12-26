@@ -1,0 +1,80 @@
+import rocksdb
+
+func inactive(rocksdb.Transaction tx)
+    int rejected = 0
+    try
+        tx.putLogData(b"no")
+    catch RuntimeError
+        rejected += 1
+    end
+    try
+        tx.popSavepoint()
+    catch RuntimeError
+        rejected += 1
+    end
+    try
+        tx.deadlockDetectionEnabled()
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 3
+end
+
+func checkLimit(rocksdb.TransactionDatabase db, int size, int prefix)
+    auto settings = rocksdb.TransactionOptions()
+    settings.deadlockDetect = true
+    // Allow exactly one log record, including the tag and varint32 size.
+    auto probe = db.begin()
+    auto header = probe.writeBatch().data()
+    probe.rollback()
+    settings.maxWriteBatchSize = c_size(header.length + 1 + size + prefix)
+    auto tx = db.begin(false, settings)
+    assert tx.deadlockDetectionEnabled()
+    auto batch = tx.writeBatch()
+    auto payload = string.bytes(string.repeat("x", size))
+    tx.savepoint()
+    tx.putLogData(payload)
+    auto full = batch.data()
+    assert full.length == int(settings.maxWriteBatchSize) and batch.count() == 0
+    bool blocked = false
+    try
+        tx.putLogData(b"")
+    catch RuntimeError err
+        blocked = string.indexOf(err.message, "size limit") >= 0
+    end
+    assert blocked and batch.data() == full
+    tx.rollbackToSavepoint()
+    assert batch.data() == header
+    tx.putLogData(payload)
+    assert batch.data() == full
+    tx.rollback()
+    batch.close()
+    inactive(tx)
+end
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = rocksdb.openTransactionDatabase(path)
+    checkLimit(db, 127, 1)
+    checkLimit(db, 128, 2)
+    checkLimit(db, 16383, 2)
+    checkLimit(db, 16384, 3)
+    auto settings = rocksdb.TransactionOptions()
+    settings.skipPrepare = false
+    auto tx = db.begin(false, settings)
+    tx.setName(b"prepared")
+    tx.put(b"manifest", b"draft")
+    tx.putLogData(b"receipt")
+    tx.prepare()
+    inactive(tx)
+    auto aliases = db.preparedTransactions()
+    assert aliases.length == 1
+    inactive(aliases[0])
+    tx.rollback()
+    inactive(aliases[0])
+    aliases[0].close()
+    assert db.get(b"manifest") == null
+    db.close()
+    println("RocksDB transaction log capacity and lifecycle ok")
+end

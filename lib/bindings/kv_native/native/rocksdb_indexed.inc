@@ -612,6 +612,11 @@ int xl_rocksdb_indexed_restore(void *handle, const char *data, size_t length, vo
 {
     IndexedReader reader;
     if (!indexed_reader(&reader, data, length)) return 0;
+    /* Pessimistic transactions reserve one kTypeNoop (0x0d) for a
+     * possible prepare marker. It is not a mutation. Consume this one
+     * placeholder only when rebuilding an index, not when accepting raw
+     * bytes for WriteBatch. Keep rejecting actual transaction records. */
+    if (reader.next != reader.end && *reader.next == 0x0d) ++reader.next;
     XlRocksFamily **columns = list;
     IndexedRecord r;
     int status;

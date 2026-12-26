@@ -1,0 +1,37 @@
+import rocksdb
+
+// Keep the accepted cartons, discard the overweight trial and attach a seal record.
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = rocksdb.openTransactionDatabase(path)
+    try
+        auto tx = db.begin()
+        try
+            int total = 0
+            for weight in [8, 15, 4]
+                tx.savepoint()
+                tx.put(string.bytes("carton/" + string(weight)), b"loaded")
+                tx.putLogData(string.bytes("carton " + string(weight)))
+                if total + weight > 20 then
+                    tx.rollbackToSavepoint()
+                else
+                    tx.popSavepoint()
+                    total += weight
+                end
+            end
+            tx.putLogData(b"seal N12")
+            // Log entries do not count as key updates.
+            assert tx.writeBatch().count() == 2
+            tx.commit()
+            assert (db.get(b"carton/8") ?? b"") == b"loaded"
+            assert db.get(b"carton/15") == null
+            assert (db.get(b"carton/4") ?? b"") == b"loaded"
+            println("Seal N12, " + string(total) + " kg loaded")
+        finally
+            tx.close()
+        end
+    finally
+        db.close()
+    end
+end

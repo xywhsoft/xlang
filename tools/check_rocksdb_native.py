@@ -68,9 +68,12 @@ def check(args):
     flags = ['-O2', '-Wall', '-Wextra', '-Werror', '-mcrtdll=ucrt', '-no-pthread',
              '-DXL_ROCKSDB_COLUMN_EXPORT', '-isystem', headers, '-isystem', args.runtime_include.resolve()]
     args.output.mkdir(parents=True, exist_ok=False)
+    tests = json.loads(manifest.read_bytes())['coverage']['tests']
     fixtures = FIXTURES.copy()
-    if 'test/rocksdb_import_retry.xl' in json.loads(manifest.read_bytes())['coverage']['tests']:
+    if 'test/rocksdb_import_retry.xl' in tests:
         fixtures['import'] = ('cc', 'import entry ownership and retry')
+    if 'test/rocksdb_txn_log.xl' in tests:
+        fixtures['transactions'] = ('c', 'transaction allocation and release')
     for name, (suffix, expected) in fixtures.items():
         file = SOURCE / 'test' / f'rocksdb_{name}_native.{suffix}'
         staged = root / 'test' / file.name
@@ -82,11 +85,22 @@ def check(args):
             # gcc uses the .cc suffix to select C++. Invoking g++ here can
             # interpose its own static C++ runtime before the supplied DLLs.
             dialect = '-std=c11' if suffix == 'c' else '-std=c++17'
-            if name == 'service' and 'test/rocksdb_collectors.xl' in json.loads(manifest.read_bytes())['coverage']['tests']:
+            if name == 'service' and 'test/rocksdb_collectors.xl' in tests:
                 dialect = '-std=c++20'
-            subprocess.run([args.cc, dialect, *flags, file, *runtime, '-o', exe], check=True, timeout=args.timeout)
+            extra = []
+            if name == 'transactions':
+                bridge = SOURCE / 'native/rocksdb_transaction_metrics.cc'
+                obj = work / 'transaction_metrics.o'
+                subprocess.run([args.cc, '-std=c++20', *flags, '-c', bridge, '-o', obj],
+                               check=True, timeout=args.timeout)
+                extra = ['-DXL_ROCKSDB_TRANSACTION_METRICS', obj]
+                report['transactionBridgeSha256'] = digest(bridge)
+                report['transactionHeaderSha256'] = digest(headers / 'rocksdb/utilities/transaction.h')
+            subprocess.run([args.cc, dialect, *flags, file, *extra, *runtime, '-o', exe],
+                           check=True, timeout=args.timeout)
             imports = dependencies(exe, args)
-            env = dict(os.environ, XLANG_KV_PATH=str(work / 'database'), PATH=str(native) + os.pathsep + os.environ['PATH'])
+            env = dict(os.environ, XLANG_KV_PATH=str(work / 'database'), XLANG_KV_COPY=str(work / 'copy'),
+                       PATH=str(native) + os.pathsep + os.environ['PATH'])
             log = args.output / f'{name}.log'
             with log.open('xb') as output:
                 subprocess.run([exe], env=env, cwd=work, check=True, timeout=args.timeout,
