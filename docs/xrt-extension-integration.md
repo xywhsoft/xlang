@@ -4,7 +4,7 @@
 
 截至 2026-12-26，xlang 已接入 [25 个扩展包](#产品与首轮工作顺序)，上游为 XRT `140bd179`。点击表中产品名可进入各包的接口说明和范例。完整原生候选目录有 858 个独立程序和 12 个辅助文件，新增[用两个缓冲区组装 MQTT 发布报文](#2026-12-25-xmqtt-用两个缓冲区组装发布报文)。近期范例包括[复用查询字段缓冲区](#2026-12-25-xhttp-复用查询字段缓冲区)，另含[逐项统计广播结果](#2026-12-25-xws-group-遍历广播结果)和[交替读取文本和字节的查询快照范例](#2026-12-25-xhttp-快照交替读取文本和字节)。XMQTT 计入原生安装时增加的示例，源码模式可用的程序较少。当前源码另含 [XRUDP 分块读取修复](#2026-12-26-xrudp-分块读到-eof-后处理迟到通知)。Windows 试用包和源码均含 [XHTTP 快照写入失败修复](#2026-12-25-xhttp-快照缓冲区写入失败后重试)。
 
-[XLLM 4.0 独立试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/ai459/xlang-xllm-4-win-x64.zip)有 55 个 Windows x64 范例。此包使用 XRT `e8ce7fdc`，不能与上面 25 包试用目录中的旧版 XLLM-Session、XWORK 混装。详见[接口变更与验收记录](#2026-12-26-xllm-40-独立试用)。
+[XLLM 4.0 独立试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/ai459/xlang-xllm-4-win-x64.zip)有 55 个 Windows x64 范例。此包使用 XRT `e8ce7fdc`，不能与上面 25 包试用目录中的旧版 XLLM-Session、XWORK 混装。另有[会话源码试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/ai459/xlang-session-4-source-preview.zip)，内含本批联合验证的 18 个会话范例。详见[接口变更与验收记录](#2026-12-26-xllm-40-独立试用)。
 
 [Windows 接口核对](../dev/release-materials/provenance/xrt-trial-cursor-20261225.json)按产品计入 3,334 个函数声明，其中 3,278 项有静态调用或引用路径，9 项采用等价实现，4 项跨包共用，43 项由宿主内置。该统计包括共用声明，不能用作运行覆盖率。本批包含 [XMAIL 报文位置查询](../dev/release-materials/provenance/xrt-mail-message-info-20261225.json)和 [XHTTP-Client 的 4 个新增本机范例](../dev/release-materials/provenance/xrt-client-lessons-20261225.json)。[客户端计量复核](../dev/release-materials/provenance/xrt-client-cold-20261225.json)仍测得每次创建多 2 次分配。
 
@@ -6229,3 +6229,13 @@ foreach ($platform in 'win_x64', 'linux_x64') {
 上游 `21ee82a1` 修复了解析可选用量计数时遗留线程错误的问题。新增断言在修复前失败三次，修复后 Windows 的四个 XLLM 测试程序通过。此修复随新上游进入独立候选包。
 
 与 25 包主线 `140bd179` 比较，只有 XLLM、XLLM-Session、XWORK 的输入头文件变化，三者分别有 78、94、217 个函数声明。会话库改为管理上下文和预算，客户端负责执行模型调用，工具执行器迁入 XWORK。三个包尚未联合验收。主清单、已安装运行目录和 858 程序试用包保持原版本。独立包未验证 Linux、外部模型服务或全量桥接成本。
+
+## 2026-12-26 XLLM-Session 4.0 首批离线范例
+
+[会话源码试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/ai459/xlang-session-4-source-preview.zip)自带 Windows x64 命令行、XLLM 和 XLLM-Session 配套源码。解压到空目录，在 `xl.exe` 所在目录运行 `.\xl.exe run extlibs/xllm-session/examples/bind_request.xl`。本地回调会返回 `welcome`，会话最终保存两条记录。
+
+- 先在会话设置系统提示，再将消息渲染到空请求。已有消息的请求会被拒绝，原内容保持不变。
+- 开始调用后由客户端计算工具开销和请求条件。绑定条件改变窗口版本时，当前请求仍可用，旧借用视图失效。记录文件路径不改变消息，独立副本在关闭会话后也能读取。
+- `prefix_history.xl` 把首轮问答复制到压缩请求，最近一轮留在会话中。`test/prefix_checkpoint.xl` 覆盖压缩后仍不能节省空间、成功写入检查点和拒绝重复提交。
+
+[验收记录](../dev/release-materials/provenance/xrt-session4-preview-20261226.json)包括 18 个范例、6 个测试、24 次 JIT 和 24 次独立运行。重新解压后再次运行全部 24 个程序，并独立编译运行问答范例。该批只覆盖会话库的部分场景。结果来源、附件、异步任务、工具执行器迁移和原生库联合验收仍在进行中。

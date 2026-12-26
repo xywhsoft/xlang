@@ -1,0 +1,62 @@
+{
+  "scope": "XLLM-Session ABI 7 source-mode Windows x64 subset, local model exchange only",
+  "revision": "e8ce7fdca44ea0b12aecabb3e83b1b144783bd75",
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "ai459/xlang-session-4-source-preview.zip": "8bcd14b43c74c1f9d90e623b6f9082c3817518a7cb123135b21ae4d75f4063b1",
+    "ai459/session4-qualification.zip": "f0619abb0cb0d79ad8688aa6a7147067d32941337bebd8d62b1c2c66c9a7077e",
+    "ai459/sessions1/report.json": "877e350090fae430deb0ef5e404f6c3aaa2e89a5ed2bfb23e0f7fe9ed731d912",
+    "ai459/roundtrip1/results.json": "b01960e0a312a9b9b3145ea6b78e9a7e6c01dbde9acd94587ef7ecf48929efe1",
+    "ai459/roundtrip1/answer.json": "961391bcbc6f0aa139c523e3bf2bd5a1a7e7db60335671bff3fc6c358c5ff24a"
+  },
+  "archive": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/ai459/xlang-session-4-source-preview.zip",
+  "archiveBytes": 29053646,
+  "compilerSha256": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+  "abi": {
+    "xllm": "3",
+    "xllm-session": "7"
+  },
+  "jit": 24,
+  "standalone": 24,
+  "distinctBuildInputs": 44,
+  "cleanExtraction": {
+    "jit": 24,
+    "standalone": [
+      "bind_request"
+    ]
+  },
+  "examples": [
+    "abort_call",
+    "abort_summary",
+    "bind_request",
+    "borrow_messages",
+    "branch_turn",
+    "commit_summary",
+    "compact_cut",
+    "compact_decision",
+    "copy_or_borrow",
+    "file_notes",
+    "finish_borrow",
+    "first_turn",
+    "freeze_turn",
+    "observe_entries",
+    "plan_summary",
+    "prefix_history",
+    "reference_entry",
+    "retain_snapshot"
+  ],
+  "contracts": [
+    "bind_request_contract",
+    "prefix_checkpoint",
+    "view",
+    "view_lifetime",
+    "view_prefix",
+    "view_replace"
+  ],
+  "limits": [
+    "Selected cases only",
+    "No native providers, XWORK or Linux included",
+    "Not installed into release"
+  ]
+}
