@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/19-identifiers/07_compare_ids.xl
+// 固定两组字节，只有最后一位不同。这样无需依赖生成时的先后顺序。
+Xid zero = id.parse("--------------------------------")
+bytes lastOne = b"\x00\x00\x00\x00\x00\x00\x00\x01"
+bytes zeros = b"\x00\x00\x00\x00\x00\x00\x00\x00"
+Xid next = id.fromBytes(zeros + zeros + lastOne)
+
+println(zero.compare(id.fromBytes(zero.toBytes())))
+println(zero.compare(next))
+println(next.compare(zero))

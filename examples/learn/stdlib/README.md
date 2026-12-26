@@ -154,7 +154,16 @@
 
 ## 标识符
 
-- [用文本和字节表示同一个 Xid](19-identifiers/01_round_trip_xid.xl)
+先[生成一段文本](19-identifiers/02_compact_text.xl)，再[观察 Xid 值](19-identifiers/03_xid_value.xl)，对照[文本和字节两种表示](19-identifiers/01_round_trip_xid.xl)。
+
+接收外部输入时，先决定如何处理零值与格式错误。
+
+- [识别格式有效的零值](19-identifiers/04_parse_known_text.xl)
+- [先验证一段待解析的标识符文本](19-identifiers/05_check_input.xl)
+- [读取格式错误的偏移量](19-identifiers/06_locate_bad_text.xl)
+- [处理长度不足的二进制标识符](19-identifiers/09_invalid_id_bytes.xl)
+- [用比较结果辨别相同标识符和先后顺序](19-identifiers/07_compare_ids.xl)
+- [为一批记录生成标识符](19-identifiers/08_batch_ids.xl)
 
 ## 网络地址
 

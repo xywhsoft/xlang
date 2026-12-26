@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/19-identifiers/04_parse_known_text.xl
+// 32 个连字符表示零值。它能通过格式检查，业务中是否允许要另行判断。
+string text = "--------------------------------"
+auto empty = id.parse(text)
+println(empty.isZero())
+println(empty.toString() == text)

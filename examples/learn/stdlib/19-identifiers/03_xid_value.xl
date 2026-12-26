@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/19-identifiers/03_xid_value.xl
+// 保留 Xid 类型时，可以直接读取时间戳和字节表示。
+Xid request = id.make()
+println(request.isZero())
+println(request.timestampMillis() > 0)
+println(request.toBytes().length)

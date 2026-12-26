@@ -1,0 +1,5 @@
+// 运行 xl run examples/learn/stdlib/19-identifiers/02_compact_text.xl
+// 每次生成的文本可以不同。核对长度和格式，就无需写死具体内容。
+string tag = id.xid()
+println(string.byteLen(tag))
+println(id.tryParse(tag) != null)

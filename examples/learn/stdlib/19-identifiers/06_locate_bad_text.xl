@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/19-identifiers/06_locate_bad_text.xl
+// 输入到第 5 个字节后就结束了。parse 把错误细节交给调用者。
+try
+    auto value = id.parse("short")
+    println(value.toString())
+catch ValueError problem
+    println(problem.kind)
+    println(problem.data)
+end

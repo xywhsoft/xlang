@@ -18018,6 +18018,46 @@
       ]
     },
     {
+      "path": "stdlib/19-identifiers/02_compact_text.xl",
+      "title": "只需要一段标识符文本时",
+      "stdout": "32\ntrue\n"
+    },
+    {
+      "path": "stdlib/19-identifiers/03_xid_value.xl",
+      "title": "查看新标识符的时间和二进制长度",
+      "stdout": "false\ntrue\n24\n"
+    },
+    {
+      "path": "stdlib/19-identifiers/04_parse_known_text.xl",
+      "title": "识别格式有效的零值",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/19-identifiers/05_check_input.xl",
+      "title": "先验证一段待解析的标识符文本",
+      "stdout": "invalid\nvalid\n"
+    },
+    {
+      "path": "stdlib/19-identifiers/06_locate_bad_text.xl",
+      "title": "读取格式错误的偏移量",
+      "stdout": "ValueError\noffset=5\n"
+    },
+    {
+      "path": "stdlib/19-identifiers/07_compare_ids.xl",
+      "title": "用比较结果辨别相同标识符和先后顺序",
+      "stdout": "0\n-1\n1\n"
+    },
+    {
+      "path": "stdlib/19-identifiers/08_batch_ids.xl",
+      "title": "为一批记录生成标识符",
+      "stdout": "3\n3\n0\n"
+    },
+    {
+      "path": "stdlib/19-identifiers/09_invalid_id_bytes.xl",
+      "title": "处理长度不足的二进制标识符",
+      "stdout": "need 24 bytes\n"
+    },
+    {
       "path": "stdlib/18-xlon/03_first_record.xl",
       "title": "从 XLON 订单中读取字段",
       "stdout": "tea\n3\n"

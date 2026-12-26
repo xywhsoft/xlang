@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/19-identifiers/05_check_input.xl
+// tryParse 遇到错误输入返回 null。把问号换成一段完整编号再试。
+for text in ["?", id.xid()]
+    auto value = id.tryParse(text)
+    if value == null then
+        println("invalid")
+    else
+        println("valid")
+    end
+end

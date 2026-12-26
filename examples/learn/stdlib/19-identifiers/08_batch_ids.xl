@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/19-identifiers/08_batch_ids.xl
+// 先按记录数生成，再逐个核对文本能否还原。数量为 0 时得到空数组。
+auto batch = id.makeMany(3)
+println(batch.length)
+int restored = 0
+for item in batch
+    if id.parse(item.toString()) == item then
+        restored += 1
+    end
+end
+println(restored)
+println(id.makeMany(0).length)
