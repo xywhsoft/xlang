@@ -18,7 +18,7 @@
 | `io/stdlib_fs_async.xl` | [等待文件读取](03-files/06_read_file_async.xl) | 对照[异步发布](03-files/104_publish_async.xl)和[指定偏移更新](03-files/106_async_write_at.xl)。 |
 | `io/stdlib_file_async.xl` | [从指定位置异步读取](03-files/09_read_file_at_offset.xl)、[等待文件读取](03-files/06_read_file_async.xl) | 继续[调整文件长度](03-files/107_async_size.xl)并观察[关闭时的未完成读取](03-files/108_pending_read.xl)。 |
 | `io/stdlib_fs_async_extended.xl` | [把打开的文件交给异步句柄](03-files/10_transfer_file_to_async_handle.xl) | 复习[输入快照](03-files/102_byte_snapshot.xl)、[目录统计](03-files/111_async_tree_size.xl)和[异步清理](03-files/113_async_cleanup.xl)。 |
-| `io/stdlib_fs_advanced.xl` | [原子替换文本](03-files/08_replace_text_atomically.xl)、[相对于目录打开文件](03-files/13_open_file_relative_to_root.xl) | 原版还讲路径规则、文件元数据、目录快照和平台特有文件。 |
+| `io/stdlib_fs_advanced.xl` | [原子替换文本](03-files/08_replace_text_atomically.xl)、[相对于目录打开文件](03-files/13_open_file_relative_to_root.xl) | 继续阅读[文件信息](03-files/README.md#文件信息)、[目录快照](03-files/54_saved_entries.xl)与[平台差异](03-files/README.md#链接和平台差异)。 |
 | `io/stdlib_fs_walk.xl` | [遍历时跳过子目录](03-files/12_skip_directory_during_walk.xl) | 从[目录快照](03-files/54_saved_entries.xl)到[访问顺序](03-files/60_visit_events.xl)、[提前结束](03-files/61_stop_at_first_file.xl)和[错误回调](03-files/62_walk_error.xl)。 |
 | `io/stdlib_vfs.xl` | [挂载内存资源](03-files/07_mount_memory.xl) | 挂载实体目录和归档，资源接管与释放。 |
 | `io/stdlib_fs_file.xl` | [定位并读取挂载文件](03-files/11_seek_in_mounted_file.xl) | 原版还演示文件元数据和目录项快照。 |

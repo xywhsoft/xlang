@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/stdlib/03-files/120_snapshot_names.xl
+// 用一个汉字做文件名。先确认名称可以读作 UTF-8，再比较编码。
+
+string work = dir.temp(prefix="xlang-snapshot-names-")
+try
+    string name = "茶.txt"
+    string target = path.join(work, name)
+    if not file.touch(target) then
+        throw IOError "could not create note"
+    end
+    auto info = file.stat(target)
+    println(info.validUtf8)
+    if info.validUtf8 then
+        println(path.name(info.path) == name)
+        println(info.nameBytes == string.bytes(name))
+    end
+finally
+    dir.delete(work)
+end

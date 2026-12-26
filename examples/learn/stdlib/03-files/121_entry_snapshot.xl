@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/stdlib/03-files/121_entry_snapshot.xl
+// 条目同时记录父目录、完整路径和文件名。试着修改文件名。
+
+string work = dir.temp(prefix="xlang-entry-snapshot-")
+try
+    string name = "rice.txt"
+    if not file.touch(path.join(work, name)) then
+        throw IOError "could not create item"
+    end
+    for item in dir.entries(work)
+        // 在编码有效时，可对照文本和原始字节。
+        println(item.validUtf8)
+        if item.validUtf8 then
+            println(path.join(item.parent, item.name) == item.path)
+            println(item.nameBytes == string.bytes(name))
+        end
+    end
+finally
+    dir.delete(work)
+end

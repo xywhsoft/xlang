@@ -1,0 +1,25 @@
+// 运行 xl run examples/learn/stdlib/03-files/119_unlink_one_name.xl
+// 在临时根目录下添加第二个文件名。移除原名后，内容还能读到吗？
+
+string work = dir.temp(prefix="xlang-unlink-one-name-")
+try
+    string item = path.join(work, "tea.txt")
+    if not file.writeText(item, "tea") then
+        throw IOError "could not create item"
+    end
+    auto root = file.root(work)
+    try
+        if not root.createHardLink("tea.txt", "saved.txt") then
+            throw IOError "could not add name"
+        end
+        if not root.remove("tea.txt") then
+            throw IOError "could not remove name"
+        end
+        println(file.exists(item))
+        println(file.readText(path.join(work, "saved.txt")))
+    finally
+        root.close()
+    end
+finally
+    dir.delete(work)
+end

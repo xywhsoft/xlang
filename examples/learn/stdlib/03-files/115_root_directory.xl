@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/stdlib/03-files/115_root_directory.xl
+// 根目录已经由 dir.temp 创建。后续操作只传相对名称。
+
+string work = dir.temp(prefix="xlang-root-directory-")
+try
+    auto root = file.root(work)
+    try
+        println(path.isAbs(root.path))
+        if not root.createDir("orders") then
+            throw IOError "could not prepare orders"
+        end
+        // 拼出完整路径，确认子目录确实出现在所选根目录下。
+        println(dir.exists(path.join(work, "orders")))
+    finally
+        root.close()
+    end
+finally
+    dir.delete(work)
+end

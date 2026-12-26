@@ -1,0 +1,25 @@
+// 运行 xl run examples/learn/stdlib/03-files/124_linux_symbolic_link.xl
+// 需要 Linux x64 和支持相应操作的本地文件系统。
+// 链接的目标是同一目录下的相对文件名。读链接与读文件会得到不同内容。
+
+string work = dir.temp(prefix="xlang-linux-symbolic-link-")
+try
+    string item = path.join(work, "tea.txt")
+    string shortcut = path.join(work, "today")
+    if not file.writeText(item, "tea") then
+        throw IOError "could not create item"
+    end
+    if not file.createLink("tea.txt", shortcut) then
+        throw IOError "could not create link"
+    end
+    println(file.readLink(shortcut))
+    println(file.readText(shortcut))
+
+    // 只移除链接。原文件仍可通过原来的名称访问。
+    if not file.deleteLink(shortcut) then
+        throw IOError "could not remove link"
+    end
+    println(file.exists(item))
+finally
+    dir.delete(work)
+end

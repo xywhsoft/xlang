@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/stdlib/03-files/122_compare_file_times.xl
+// 把访问时间设在修改时间之后，再从同一份快照读取两个字段。
+
+string work = dir.temp(prefix="xlang-compare-file-times-")
+try
+    string name = path.join(work, "note.txt")
+    if not file.touch(name) then
+        throw IOError "could not create note"
+    end
+    int modified = int(time.fromUnix(1700000000))
+    int accessed = int(time.fromUnix(1700000060))
+    if not file.setTimes(name, accessed, modified) then
+        throw IOError "could not set file times"
+    end
+    auto info = file.stat(name)
+    println(info.accessed > info.modified)
+    println(info.modified == modified)
+finally
+    dir.delete(work)
+end

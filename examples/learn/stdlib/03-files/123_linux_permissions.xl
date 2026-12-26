@@ -1,0 +1,30 @@
+// 运行 xl run examples/learn/stdlib/03-files/123_linux_permissions.xl
+// 需要 Linux x64 和支持相应操作的本地文件系统。
+// 先只允许所有者读写，再增加同组用户的读权限。
+
+string work = dir.temp(prefix="xlang-linux-permissions-")
+try
+    string name = path.join(work, "note.txt")
+    if not file.touch(name) then
+        throw IOError "could not create note"
+    end
+    // 十进制 384 对应八进制 0600，416 对应 0640。
+    int ownerOnly = 384
+    int groupRead = 416
+    if not file.setMode(name, ownerOnly) then
+        throw IOError "could not set owner permissions"
+    end
+    println(file.stat(name).mode == ownerOnly)
+
+    auto root = file.root(work)
+    try
+        if not root.setMode("note.txt", groupRead) then
+            throw IOError "could not grant group read access"
+        end
+        println(root.stat("note.txt").mode == groupRead)
+    finally
+        root.close()
+    end
+finally
+    dir.delete(work)
+end

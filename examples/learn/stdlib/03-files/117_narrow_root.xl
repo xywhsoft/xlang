@@ -1,0 +1,32 @@
+// 运行 xl run examples/learn/stdlib/03-files/117_narrow_root.xl
+// 在父目录中准备文件，再从子目录中用短名称读取信息。
+
+string work = dir.temp(prefix="xlang-narrow-root-")
+try
+    string folder = path.join(work, "orders")
+    if not dir.create(folder) then
+        throw IOError "could not create orders"
+    end
+    if not file.writeText(path.join(folder, "tea.txt"), "tea") then
+        throw IOError "could not create order"
+    end
+
+    auto root = file.root(work)
+    try
+        auto orders = root.openRoot("orders")
+        try
+            // 这里的相对名称不需要再带 orders 前缀。
+            println(int(orders.stat("tea.txt").size))
+            if not orders.remove("tea.txt") then
+                throw IOError "could not remove order"
+            end
+            println(dir.empty(folder))
+        finally
+            orders.close()
+        end
+    finally
+        root.close()
+    end
+finally
+    dir.delete(work)
+end

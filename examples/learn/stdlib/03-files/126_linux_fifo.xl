@@ -1,0 +1,27 @@
+// 运行 xl run examples/learn/stdlib/03-files/126_linux_fifo.xl
+// 需要 Linux x64 和支持相应操作的本地文件系统。
+// 本课只查询管道类型。打开管道读写可能需要等待另一端。
+
+string work = dir.temp(prefix="xlang-linux-fifo-")
+try
+    string name = path.join(work, "inbox")
+    if not file.createFifo(name) then
+        throw IOError "could not create inbox"
+    end
+    // 类型 4 表示命名管道。再尝试用根目录和相对路径创建一个。
+    int fifoType = 4
+    println(file.stat(name, false).type == fifoType)
+    auto root = file.root(work)
+    try
+        if not root.createFifo("outbox") then
+            throw IOError "could not create outbox"
+        end
+        println(root.stat("outbox", false).type == fifoType)
+        root.remove("outbox")
+        root.remove("inbox")
+    finally
+        root.close()
+    end
+finally
+    dir.delete(work)
+end

@@ -1,0 +1,26 @@
+// 运行 xl run examples/learn/stdlib/03-files/118_hard_link.xl
+// 在支持硬链接的同一文件系统中操作。两个名字指向同一个文件。
+
+string work = dir.temp(prefix="xlang-hard-link-")
+try
+    string item = path.join(work, "tea.txt")
+    string alias = path.join(work, "another.txt")
+    if not file.writeText(item, "tea") then
+        throw IOError "could not create item"
+    end
+    if not file.createHardLink(item, alias) then
+        throw IOError "could not create second name"
+    end
+
+    // 在同一设备上，标识相同的两条记录指向同一个文件。
+    auto first = file.stat(item)
+    auto second = file.stat(alias)
+    println(first.device == second.device and first.identity == second.identity)
+    println(first.linkCount == uint64(2))
+    if not file.appendText(alias, "pot") then
+        throw IOError "could not update item"
+    end
+    println(file.readText(item))
+finally
+    dir.delete(work)
+end

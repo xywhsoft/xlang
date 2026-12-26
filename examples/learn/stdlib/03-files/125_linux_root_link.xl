@@ -1,0 +1,26 @@
+// 运行 xl run examples/learn/stdlib/03-files/125_linux_root_link.xl
+// 需要 Linux x64 和支持相应操作的本地文件系统。
+// 对照链接本身和它指向的文件。查询时可选择是否跟随链接。
+
+string work = dir.temp(prefix="xlang-linux-root-link-")
+try
+    if not file.writeText(path.join(work, "tea.txt"), "tea") then
+        throw IOError "could not create item"
+    end
+    auto root = file.root(work)
+    try
+        if not root.createLink("tea.txt", "shortcut") then
+            throw IOError "could not create link"
+        end
+        println(root.readLink("shortcut"))
+        // 类型 3 是符号链接。默认跟随链接后得到目标文件的大小。
+        int linkType = 3
+        println(root.stat("shortcut", false).type == linkType)
+        println(int(root.stat("shortcut").size))
+        root.remove("shortcut")
+    finally
+        root.close()
+    end
+finally
+    dir.delete(work)
+end

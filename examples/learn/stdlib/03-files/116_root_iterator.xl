@@ -1,0 +1,31 @@
+// 运行 xl run examples/learn/stdlib/03-files/116_root_iterator.xl
+// openDir 接收相对目录名，迭代器负责读取里面的记录。
+
+string work = dir.temp(prefix="xlang-root-iterator-")
+try
+    string folder = path.join(work, "orders")
+    if not dir.create(folder) then
+        throw IOError "could not create orders"
+    end
+    if not file.writeText(path.join(folder, "tea.txt"), "tea") then
+        throw IOError "could not create order"
+    end
+
+    auto root = file.root(work)
+    try
+        auto entries = root.openDir("orders", 1)
+        try
+            while entries.advance()
+                auto item = entries.current()
+                println(item.name)
+                println(int(item.size))
+            end
+        finally
+            entries.close()
+        end
+    finally
+        root.close()
+    end
+finally
+    dir.delete(work)
+end

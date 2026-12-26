@@ -1577,6 +1577,78 @@
       "stdout": "false\n1\n3\n"
     },
     {
+      "path": "stdlib/03-files/115_root_directory.xl",
+      "title": "在指定根目录下创建子目录",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/03-files/116_root_iterator.xl",
+      "title": "从根目录逐项读取子目录",
+      "stdout": "tea.txt\n3\n"
+    },
+    {
+      "path": "stdlib/03-files/117_narrow_root.xl",
+      "title": "把子目录作为新的起点",
+      "stdout": "3\ntrue\n"
+    },
+    {
+      "path": "stdlib/03-files/118_hard_link.xl",
+      "title": "比较硬链接与独立副本",
+      "stdout": "true\ntrue\nteapot\n"
+    },
+    {
+      "path": "stdlib/03-files/119_unlink_one_name.xl",
+      "title": "删除一个硬链接后用另一个名称读取",
+      "stdout": "false\ntea\n"
+    },
+    {
+      "path": "stdlib/03-files/120_snapshot_names.xl",
+      "title": "比较文本文件名与原始字节",
+      "stdout": "true\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/03-files/121_entry_snapshot.xl",
+      "title": "读取目录条目的父目录和文件名",
+      "stdout": "true\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/03-files/122_compare_file_times.xl",
+      "title": "在文件信息中区分访问时间与修改时间",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/03-files/123_linux_permissions.xl",
+      "title": "在 Linux 上调整临时文件权限",
+      "stdout": "true\ntrue\n",
+      "platforms": [
+        "linux_x64"
+      ]
+    },
+    {
+      "path": "stdlib/03-files/124_linux_symbolic_link.xl",
+      "title": "在 Linux 上读取符号链接指向的相对路径",
+      "stdout": "tea.txt\ntea\ntrue\n",
+      "platforms": [
+        "linux_x64"
+      ]
+    },
+    {
+      "path": "stdlib/03-files/125_linux_root_link.xl",
+      "title": "在 Linux 上相对根目录建立符号链接",
+      "stdout": "tea.txt\ntrue\n3\n",
+      "platforms": [
+        "linux_x64"
+      ]
+    },
+    {
+      "path": "stdlib/03-files/126_linux_fifo.xl",
+      "title": "在 Linux 上创建并识别命名管道",
+      "stdout": "true\ntrue\n",
+      "platforms": [
+        "linux_x64"
+      ]
+    },
+    {
       "path": "stdlib/04-time/02_parse_time.xl",
       "title": "将时间文本解析为 time",
       "stdout": "2024-02-29\n"

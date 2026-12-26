@@ -69,7 +69,9 @@
 
 - [从文件信息中读取名称和大小](44_file_fields.xl)
 - [对照修改前后的文件信息](43_stat_snapshot.xl)
+- [比较文本文件名与原始字节](120_snapshot_names.xl)
 - [为文件分别设置访问时间和修改时间](45_file_times.xl)
+- [在文件信息中区分访问时间与修改时间](122_compare_file_times.xl)
 - [读取并原样写回临时文件属性](46_file_attributes.xl)
 
 ## 分段读取
@@ -138,7 +140,26 @@
 
 ### 相对目录打开文件
 
+先创建一个根目录句柄，再用相对名称查找文件或进入下一层。用完子目录和迭代器后，再关闭根目录。
+
+- [在指定根目录下创建子目录](115_root_directory.xl)
 - [相对于指定目录打开文件](13_open_file_relative_to_root.xl)
+- [从根目录逐项读取子目录](116_root_iterator.xl)
+- [把子目录作为新的起点](117_narrow_root.xl)
+
+### 链接和平台差异
+
+以下两课需要支持硬链接的本地文件系统。先回看[修改原稿后读回副本](37_copy_then_edit.xl)。硬链接给同一个文件增加名字，通过任何一个名字追加的数据都能从其他名字读到。
+
+- [比较硬链接与独立副本](118_hard_link.xl)
+- [删除一个硬链接后用另一个名称读取](119_unlink_one_name.xl)
+
+下面四课只在 Linux x64 上运行。需要临时目录所在的文件系统支持 POSIX 权限、符号链接和命名管道。Windows 读者可以跳到[遍历目录](#遍历目录)。
+
+- [在 Linux 上调整临时文件权限](123_linux_permissions.xl)
+- [在 Linux 上读取符号链接指向的相对路径](124_linux_symbolic_link.xl)
+- [在 Linux 上相对根目录建立符号链接](125_linux_root_link.xl)
+- [在 Linux 上创建并识别命名管道](126_linux_fifo.xl)
 
 ## 遍历目录
 
@@ -151,6 +172,7 @@
 - [比较当前层和整棵目录树的数量与大小](50_recursive_count.xl)
 - [用通配符选出文件名](51_filename_pattern.xl)
 - [列出文件名和字节数](52_entry_details.xl)
+- [读取目录条目的父目录和文件名](121_entry_snapshot.xl)
 - [只累计匹配的文本文件大小](53_match_and_sum.xl)
 - [区分保存的条目快照和重新查询的结果](54_saved_entries.xl)
 - [逐条读取目录中的文件信息](55_directory_iterator.xl)
