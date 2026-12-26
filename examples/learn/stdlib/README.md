@@ -84,15 +84,9 @@
 
 ## JSON
 
-先用单个 JSON 文档读写字段、数组和校验语法，再用 JSON Lines 按行保存记录。
+先[读取饮料名](02-json/01_read_field.xl)，再[检查订单字段](02-json/12_validate_order.xl)和[合计明细](02-json/14_sum_items.xl)。多笔订单可以[每行保存一条](02-json/22_write_record_file.xl)。
 
-- [解析 JSON 并读取字段](02-json/01_read_field.xl)
-- [把数组转成 JSON 文本](02-json/02_write_array.xl)
-- [验证 JSON 文本是否合法](02-json/03_validate_json.xl)
-- [解析由多条记录组成的 JSON Lines](02-json/04_parse_json_lines.xl)
-- [写出 JSON Lines 并观察字段内的换行转义](02-json/05_write_json_lines.xl)
-- [检查 JSON Lines 是否有语法错误](02-json/06_validate_json_lines.xl)
-- [把 JSON 字节分块交给输出流](02-json/07_write_to_sink.xl)
+[JSON 和 JSON Lines 完整路线](02-json/README.md)包含配置选项、分步写入、事件回调和综合练习。
 
 ## XLON
 

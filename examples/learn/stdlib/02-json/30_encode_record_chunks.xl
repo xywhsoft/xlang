@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/02-json/30_encode_record_chunks.xl
+// 一次回调收到的字节片段可能只含某行的一部分。
+Buffer result = Buffer()
+func collect(var part) as bool
+    return result.append(part as bytes)
+end
+
+var rows = [{"item": "tea"}, {"item": "rice"}]
+if not jsonl.writeTo(rows, collect) then
+    throw IOError "could not write rows"
+end
+// JSON Lines 已经为每条记录加了换行。
+write(result.text())

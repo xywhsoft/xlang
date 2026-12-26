@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/02-json/16_quote_text.xl
+// 输入含有一个真实换行和一对双引号。
+string note = "tea\n\"hot\""
+string quoted = json.quote(note)
+println(quoted)
+// 解析后应恢复原文字，避免重复手写转义。
+println(json.parse(quoted) == note)

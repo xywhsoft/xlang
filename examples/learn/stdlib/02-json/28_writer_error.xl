@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/02-json/28_writer_error.xl
+// 数组写入器期待的是一个元素。试把带字段名的调用换成 writeInt(3)。
+auto writer = json.writer()
+if not writer.beginArray() then
+    throw ValueError "could not begin array"
+end
+bool accepted = writer.writeInt("quantity", 3)
+println(accepted)
+// 写入失败时丢弃当前结果，避免把不完整的内容当成合法 JSON。
+if accepted and writer.endArray() then
+    println(writer.finish())
+end

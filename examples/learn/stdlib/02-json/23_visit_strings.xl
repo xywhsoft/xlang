@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/02-json/23_visit_strings.xl
+// 回调会收到多种事件，本例只取字符串事件。
+func showText(var event) as bool
+    if string(event["type"]) == "string" then
+        println(string(event["key"]))
+        println(string(event["value"]))
+    end
+    // 返回 true 让解析器继续访问后面的字段。
+    return true
+end
+
+int result = json.visit(`{"drink":"tea","quantity":3}`, showText)
+println(result == json.visitComplete)

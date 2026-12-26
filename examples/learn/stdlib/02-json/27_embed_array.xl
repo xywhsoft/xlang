@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/02-json/27_embed_array.xl
+// 打开外层对象，再用字段名打开内层数组。关闭时顺序相反。
+var item = {"drink": "tea"}
+auto writer = json.writer()
+if not writer.beginObject() or not writer.beginArray("items") then
+    throw ValueError "could not begin items"
+end
+// writeValue 直接嵌入记录，避免把它重复编码为字符串。
+if not writer.writeValue(item) then
+    throw ValueError "could not write item"
+end
+if not writer.endArray() or not writer.endObject() then
+    throw ValueError "could not finish order"
+end
+println(writer.finish())

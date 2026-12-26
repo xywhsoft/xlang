@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/02-json/15_modify_then_encode.xl
+// 保留原文本，更新解析后得到的对象。
+string original = `{"quantity":2}`
+var order = json.parse(original)
+int count = int(order["quantity"])
+println(count)
+order["quantity"] = count + 1
+println(json.stringify(order))

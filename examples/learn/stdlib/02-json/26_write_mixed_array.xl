@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/02-json/26_write_mixed_array.xl
+// 数组元素按顺序写入，不需要字段名。试把 null 改成 false。
+auto writer = json.writer()
+if not writer.beginArray() then
+    throw ValueError "could not begin array"
+end
+if not writer.writeBool(true) or not writer.writeNull() then
+    throw ValueError "could not write flags"
+end
+if not writer.writeUInt(uint64(42)) or not writer.writeFloat(2.5) then
+    throw ValueError "could not write numbers"
+end
+if not writer.endArray() then
+    throw ValueError "could not finish array"
+end
+println(writer.finish())

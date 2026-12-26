@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/02-json/10_absent_or_null.xl
+// 没有备注字段与明确清空备注，在更新订单时可能有不同含义。
+var absent = json.parse(`{}`)
+var cleared = json.parse(`{"note":null}`)
+// 先判断键是否存在，再读取它的值。
+println("note" in absent)
+println("note" in cleared)
+println(cleared["note"] == null)

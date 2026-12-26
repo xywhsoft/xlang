@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/02-json/14_sum_items.xl
+// 从订单对象先取出数组，再逐项读取已知格式的明细。
+var order = json.parse(`{"items":[{"quantity":2},{"quantity":3}]}`)
+var items = order["items"]
+int total = 0
+for item in items
+    total += int(item["quantity"])
+end
+// 试将 items 换成空数组。
+println(total)

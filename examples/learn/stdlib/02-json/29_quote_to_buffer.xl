@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/02-json/29_quote_to_buffer.xl
+// 分块到达时先原样保存字节，拼好后再解码。
+Buffer result = Buffer()
+func collect(var part) as bool
+    return result.append(part as bytes)
+end
+
+string note = "茶\nrice"
+if not json.quoteTo(note, collect) then
+    throw IOError "could not quote note"
+end
+println(result.text() == json.quote(note))

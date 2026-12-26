@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/02-json/24_stop_visiting.xl
+// 在遇到第一个字符串时返回 false，提前结束遍历。
+func untilText(var event) as bool
+    return string(event["type"]) != "string"
+end
+
+int stopped = json.visit(`["tea","rice"]`, untilText)
+println(stopped == json.visitStopped)
+// 输入没有走到字符串就已出错。
+int invalid = json.visit("{bad}", untilText)
+println(invalid == json.visitInvalid)

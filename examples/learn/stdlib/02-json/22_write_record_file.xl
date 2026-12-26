@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/02-json/22_write_record_file.xl
+// 每个对象独占一行。试再添加一笔订单，观察记录数。
+
+string work = dir.temp(prefix="xlang-write-record-file-")
+try
+    string target = path.join(work, "orders.jsonl")
+    var rows = [{"drink": "tea"}, {"drink": "coffee"}]
+    if not jsonl.write(target, rows) then
+        throw IOError "could not write orders"
+    end
+    var saved = jsonl.read(target)
+    println(saved.length)
+    println(string(saved[1]["drink"]))
+finally
+    dir.delete(work)
+end

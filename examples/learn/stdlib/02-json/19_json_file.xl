@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/02-json/19_json_file.xl
+// 把对象直接交给 JSON 文件接口。临时目录会在本课结束时清理。
+
+string work = dir.temp(prefix="xlang-json-file-")
+try
+    string target = path.join(work, "order.json")
+    var order = {"drink": "tea", "quantity": 3}
+    if not json.write(target, order, pretty=true) then
+        throw IOError "could not save order"
+    end
+    var saved = json.read(target)
+    println(string(saved["drink"]))
+    println(int(saved["quantity"]))
+finally
+    dir.delete(work)
+end

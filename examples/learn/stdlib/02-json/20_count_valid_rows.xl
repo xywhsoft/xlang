@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/stdlib/02-json/20_count_valid_rows.xl
+// 输入中有三条合法 JSON，只有两条提供了整数数量。
+string text = """{"quantity":1}
+{"quantity":"2"}
+{"quantity":3}
+"""
+var records = jsonl.parse(text)
+int accepted = 0
+int skipped = 0
+for row in records
+    if row is dict and "quantity" in row and row["quantity"] is int then
+        accepted += 1
+    else
+        skipped += 1
+    end
+end
+println(accepted)
+println(skipped)

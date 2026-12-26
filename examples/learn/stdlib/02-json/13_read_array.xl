@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/02-json/13_read_array.xl
+// 下标从 0 开始。将输入改为 []，空数组不会进入分支。
+var drinks = json.parse(`["tea","coffee"]`)
+println(drinks.length)
+if drinks.length > 0 then
+    println(string(drinks[0]))
+end

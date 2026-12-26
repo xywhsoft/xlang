@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/02-json/08_read_quantity.xl
+// 数字 3 没有引号。尝试只改数量，检查小计。
+var order = json.parse(`{"quantity":3}`)
+int quantity = int(order["quantity"])
+int unitPrice = 2
+println(quantity * unitPrice)

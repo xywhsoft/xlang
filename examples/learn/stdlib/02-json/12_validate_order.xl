@@ -1,0 +1,29 @@
+// 运行 xl run examples/learn/stdlib/02-json/12_validate_order.xl
+// 每个失败分支只解释一个问题，全部检查通过后再计算小计。
+func subtotal(string text)
+    if not json.valid(text) then
+        println("invalid syntax")
+        return
+    end
+    var order = json.parse(text)
+    if not (order is dict) then
+        println("expected object")
+        return
+    end
+    if not ("quantity" in order) then
+        println("missing quantity")
+        return
+    end
+    var quantity = order["quantity"]
+    if not (quantity is int) then
+        println("expected integer")
+        return
+    end
+    println(int(quantity) * 2)
+end
+
+subtotal("{")
+subtotal("[]")
+subtotal("{}")
+subtotal(`{"quantity":"3"}`)
+subtotal(`{"quantity":3}`)

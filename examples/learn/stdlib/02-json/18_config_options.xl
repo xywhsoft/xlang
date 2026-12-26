@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/02-json/18_config_options.xl
+// 标准 JSON 不接受注释和尾随逗号。仅在输入格式约定允许时开启。
+string text = `/* local */ {"quantity":3,}`
+var options = {"comments": true, "trailingComma": true}
+println(json.valid(text))
+// 用相同的选项校验和解析。试关闭其中一个选项。
+bool valid = json.valid(text, options)
+println(valid)
+if valid then
+    var order = json.parse(text, options)
+    println(int(order["quantity"]))
+end

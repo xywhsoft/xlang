@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/02-json/11_valid_null.xl
+// null 自身就是合法的 JSON 文本。需要判断语法时，直接用 valid。
+string text = "null"
+println(json.valid(text))
+println(json.parse(text) == null)
+// 只输入左花括号，文档尚未结束。
+println(json.valid("{"))

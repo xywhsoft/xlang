@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/02-json/17_pretty_print.xl
+// 用 contains 检查是否分行，不依赖具体缩进宽度。
+var order = {"drink": "tea"}
+string compact = json.stringify(order)
+string pretty = json.stringify(order, {"pretty": true, "indent": 2})
+println(string.contains(compact, "\n"))
+println(string.contains(pretty, "\n"))
+// 排版变化不改变字段内容。
+var restored = json.parse(pretty)
+println(string(restored["drink"]))

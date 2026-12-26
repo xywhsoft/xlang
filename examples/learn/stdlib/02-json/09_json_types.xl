@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/02-json/09_json_types.xl
+// 两段输入语法都正确，字段类型却不同。
+var first = json.parse(`{"quantity":3}`)
+var second = json.parse(`{"quantity":"3"}`)
+println(first["quantity"] is int)
+println(second["quantity"] is int)
+println(second["quantity"] is string)

@@ -1006,6 +1006,121 @@
       "stdout": "orders.csv\n"
     },
     {
+      "path": "stdlib/02-json/08_read_quantity.xl",
+      "title": "将订单数量当作整数参与计算",
+      "stdout": "6\n"
+    },
+    {
+      "path": "stdlib/02-json/09_json_types.xl",
+      "title": "比较 JSON 数字和带引号的数字",
+      "stdout": "true\nfalse\ntrue\n"
+    },
+    {
+      "path": "stdlib/02-json/10_absent_or_null.xl",
+      "title": "区分没有字段和显式的空值",
+      "stdout": "false\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/02-json/11_valid_null.xl",
+      "title": "区分合法的 null 与不完整的文本",
+      "stdout": "true\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/02-json/12_validate_order.xl",
+      "title": "检查订单的结构和数量",
+      "stdout": "invalid syntax\nexpected object\nmissing quantity\nexpected integer\n6\n"
+    },
+    {
+      "path": "stdlib/02-json/13_read_array.xl",
+      "title": "读取数组长度和第一项",
+      "stdout": "2\ntea\n"
+    },
+    {
+      "path": "stdlib/02-json/14_sum_items.xl",
+      "title": "遍历订单明细并累加数量",
+      "stdout": "5\n"
+    },
+    {
+      "path": "stdlib/02-json/15_modify_then_encode.xl",
+      "title": "更新一个字段再序列化",
+      "stdout": "2\n{\"quantity\":3}\n"
+    },
+    {
+      "path": "stdlib/02-json/16_quote_text.xl",
+      "title": "为带有引号和换行的文字生成 JSON 字符串",
+      "stdout": "\"tea\\n\\\"hot\\\"\"\ntrue\n"
+    },
+    {
+      "path": "stdlib/02-json/17_pretty_print.xl",
+      "title": "对照紧凑文本和带缩进的显示",
+      "stdout": "false\ntrue\ntea\n"
+    },
+    {
+      "path": "stdlib/02-json/18_config_options.xl",
+      "title": "明确允许配置中的注释和尾随逗号",
+      "stdout": "false\ntrue\n3\n"
+    },
+    {
+      "path": "stdlib/02-json/19_json_file.xl",
+      "title": "将订单保存为 JSON 并从磁盘读回",
+      "stdout": "tea\n3\n"
+    },
+    {
+      "path": "stdlib/02-json/20_count_valid_rows.xl",
+      "title": "逐行检查每笔记录的字段",
+      "stdout": "2\n1\n"
+    },
+    {
+      "path": "stdlib/02-json/21_limit_records.xl",
+      "title": "为逐行输入设置记录数上限",
+      "stdout": "true\nfalse\nrecord limit exceeded\n"
+    },
+    {
+      "path": "stdlib/02-json/22_write_record_file.xl",
+      "title": "保存多笔订单并从 JSON Lines 文件中读取",
+      "stdout": "2\ncoffee\n"
+    },
+    {
+      "path": "stdlib/02-json/23_visit_strings.xl",
+      "title": "在遍历 JSON 时只处理字符串字段",
+      "stdout": "drink\ntea\ntrue\n"
+    },
+    {
+      "path": "stdlib/02-json/24_stop_visiting.xl",
+      "title": "区分主动停止和语法错误",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/02-json/25_write_object.xl",
+      "title": "依次写入对象的两个字段",
+      "stdout": "{\"drink\":\"tea\",\"quantity\":3}\n"
+    },
+    {
+      "path": "stdlib/02-json/26_write_mixed_array.xl",
+      "title": "在同一个数组中写入不同类型的值",
+      "stdout": "[true,null,42,2.5]\n"
+    },
+    {
+      "path": "stdlib/02-json/27_embed_array.xl",
+      "title": "在对象中嵌入数组和已有记录",
+      "stdout": "{\"items\":[{\"drink\":\"tea\"}]}\n"
+    },
+    {
+      "path": "stdlib/02-json/28_writer_error.xl",
+      "title": "识别数组中误用字段名的错误",
+      "stdout": "false\n"
+    },
+    {
+      "path": "stdlib/02-json/29_quote_to_buffer.xl",
+      "title": "用回调接收转义后的字符串",
+      "stdout": "true\n"
+    },
+    {
+      "path": "stdlib/02-json/30_encode_record_chunks.xl",
+      "title": "用回调按顺序收集多条 JSON 记录",
+      "stdout": "{\"item\":\"tea\"}\n{\"item\":\"rice\"}\n"
+    },
+    {
       "path": "stdlib/03-files/02_temporary_text.xl",
       "title": "写入并读取临时文本文件",
       "stdout": "tea\n"

@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/02-json/25_write_object.xl
+// 依照开始、字段、结束的顺序构造对象。最后调用 finish 取得完整文本。
+auto writer = json.writer()
+if not writer.beginObject() then
+    throw ValueError "could not begin order"
+end
+if not writer.writeString("drink", "tea") or not writer.writeInt("quantity", 3) then
+    throw ValueError "could not write fields"
+end
+if not writer.endObject() then
+    throw ValueError "could not finish order"
+end
+println(writer.finish())
