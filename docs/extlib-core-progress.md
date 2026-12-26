@@ -39,3 +39,4 @@
 | 包 | Windows x64，xlang 0.8.0 | 后续工作 |
 | --- | --- | --- |
 | [vectordb 1.1.0](../lib/bindings/vectordb/README.md) | 原接口、增删改查、快照、检索范例和独立排序对照均通过检查、JIT 及 AOT。对照涵盖 33 条 7 维记录、3 种度量和 4 个 k 值 | Linux 实跑、较大数据集的性能与内存测量 |
+| [embeddings 1.1.0](../lib/bindings/embeddings/README.md) | 带头词表、查词、均值池化、未知词、数值与格式边界、既有范例及与 vectordb 的饮品检索联测通过检查、JIT 及 AOT。两包共 12 个入口 | Linux 实跑、流式读取大词表、另行设计神经网络后端 |

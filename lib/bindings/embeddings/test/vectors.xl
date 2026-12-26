@@ -1,0 +1,36 @@
+import embeddings
+
+func main(...) as int
+    auto words = embeddings.WordVectors("3  2\r\n茶\t1  0\r\nmilk 0 2.5e0\nother -1 0\n")
+    assert words.size() == 3 and words.dimensions() == 2
+    assert words.contains("茶") and not words.contains("Milk")
+    array<float> first = words.vector("茶")
+    first[0] = 99.0
+    assert words.vector("茶")[0] == 1.0
+    auto mean = words.encode(["茶", "milk", "茶"], false)
+    assert math.isClose(mean[0], 2.0 / 3.0, 0.000001, 0.0)
+    assert math.isClose(mean[1], 2.5 / 3.0, 0.000001, 0.0)
+    auto filtered = words.encodeText(" 茶\tunknown \r\nmilk  ", false, true)
+    assert filtered[0] == 0.5 and filtered[1] == 1.25
+    auto unit = words.encodeText("茶 milk")
+    assert math.isClose(math.hypot(unit[0], unit[1]), 1.0, 0.000001, 0.0)
+    assert words.vector("茶")[0] == 1.0
+    auto zero = words.encode(["茶", "other"], false)
+    assert zero[0] == 0.0 and zero[1] == 0.0
+    auto large = embeddings.unit([3e300, 4e300])
+    auto small = embeddings.unit([3e-300, 4e-300])
+    assert math.isClose(large[0], 0.6, 0.000001, 0.0)
+    assert math.isClose(small[1], 0.8, 0.000001, 0.0)
+    assert embeddings.normalize(" -3.0 ,4e0") == "-0.6000,0.8000"
+    assert embeddings.normalize("0,0") == "0.0000,0.0000"
+    assert embeddings.normalize("") == ""
+    array<string> parts = []
+    int i = 0
+    while i < 256
+        parts.push("1")
+        i += 1
+    end
+    auto values = string.split(embeddings.normalize(string.join(parts, ",")), ",")
+    assert values.length == 256 and values[255] == "0.0625"
+    return 0
+end

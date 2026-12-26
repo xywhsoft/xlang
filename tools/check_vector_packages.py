@@ -48,6 +48,16 @@ def reference_case(work):
 
 def cases(work):
     db = PACKAGES / "vectordb"
+    embeddings = PACKAGES / "embeddings"
+    yield ROOT / "test/cases/extlib_embeddings.xl", ""
+    yield embeddings / "test/vectors.xl", ""
+    yield embeddings / "test/errors.xl", ""
+    yield (embeddings / "examples/drinks.xl", "茶 牛奶 -> 奶茶\n咖啡 牛奶 -> 拿铁\n茶 -> 绿茶\n",
+           embeddings / "examples/drinks.vec")
+    lessons = ROOT / "examples/learn"
+    for lesson in json.loads((lessons / "catalog.json").read_text(encoding="utf-8"))["lessons"]:
+        if lesson["path"].startswith(("extlibs/embeddings/", "extlibs/vectordb/")):
+            yield lessons / lesson["path"], lesson["stdout"]
     yield ROOT / "test/cases/extlib_vectordb.xl", ""
     yield db / "test/index.xl", ""
     yield db / "test/persistence.xl", ""
@@ -68,12 +78,12 @@ def main():
             return result.stdout
 
         print(run(XL, "--version").strip(), flush=True)
-        for number, (source, expected) in enumerate(cases(work), 1):
+        for number, (source, expected, *args) in enumerate(cases(work), 1):
             run(XL, "check", source)
             binary = work / (f"test{number}.exe" if WINDOWS else f"test{number}")
-            jit = run(XL, "run", source)
+            jit = run(XL, "run", source, *(["--", *args] if args else []))
             run(XL, "build", source, "-o", binary)
-            aot = run(binary)
+            aot = run(binary, *args)
             for mode, output in (("JIT", jit), ("AOT", aot)):
                 if output != expected:
                     pairs = zip_longest(expected.splitlines(True), output.splitlines(True))

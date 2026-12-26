@@ -1,0 +1,56 @@
+import embeddings
+
+func invalidModel(string source)
+    try
+        embeddings.WordVectors(source)
+        assert false, "accepted invalid word vectors"
+    catch ValueError
+    end
+end
+
+func main(...) as int
+    invalidModel("")
+    invalidModel("0 2")
+    invalidModel("1 -1\nfoo")
+    invalidModel("2 1\nfoo 1\nfoo 2")
+    invalidModel("2 1\nfoo 1")
+    invalidModel("1 1\nfoo 1\nbar 2")
+    invalidModel("1 2\nfoo 1")
+    invalidModel("1 1\nfoo 2.0invalid")
+    invalidModel("1 1\nfoo nan")
+    invalidModel("1 1\nfoo 1e999")
+    auto words = embeddings.WordVectors("2 1\nup 1\ndown -1\n")
+    try
+        words.vector("missing")
+        assert false
+    catch ValueError
+    end
+    try
+        words.encodeText("up missing")
+        assert false
+    catch ValueError
+    end
+    try
+        words.encodeText("missing", true, true)
+        assert false
+    catch ValueError
+    end
+    try
+        words.encodeText("up down")
+        assert false
+    catch ValueError
+    end
+    try
+        embeddings.unit([1.0, math.inf])
+        assert false
+    catch ValueError
+    end
+    for text in ["1,,2", ",2", "1,", "bad", "2,NaN"]
+        try
+            embeddings.normalize(text)
+            assert false, "accepted invalid CSV"
+        catch ValueError
+        end
+    end
+    return 0
+end

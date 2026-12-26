@@ -1,0 +1,18 @@
+import embeddings
+import vectordb
+
+func main(...) as int
+    if arg.length != 2 then throw ValueError "Pass the path to drinks.vec" end
+    auto words = embeddings.load(string(arg[1]))
+    auto drinks = vectordb.Index(words.dimensions())
+    array<string> menu = ["绿茶", "奶茶", "拿铁"]
+    for name in menu
+        drinks.upsert(name, words.vector(name))
+    end
+
+    for query in ["茶 牛奶", "咖啡 牛奶", "茶"]
+        auto hits = drinks.search(words.encodeText(query), 1)
+        println(query + " -> " + hits[0].id)
+    end
+    return 0
+end

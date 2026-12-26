@@ -1,0 +1,192 @@
+// Original lookup tables describe model metadata, not installed weights.
+export func model(int id) as string
+    array<string> names = ["all-MiniLM-L6-v2", "all-mpnet-base-v2", "bge-small-en", "bge-large-en", "e5-small", "text-embedding-3-small"]
+    if id < 0 or id >= names.length then return "Unknown" end
+    return names[id]
+end
+
+export func dim(int model_id) as int
+    array<int> sizes = [384, 768, 384, 1024, 384, 1536]
+    if model_id < 0 or model_id >= sizes.length then return 0 end
+    return sizes[model_id]
+end
+
+export func maxTokens(int model_id) as int
+    array<int> limits = [256, 384, 512, 512, 512, 8191]
+    if model_id < 0 or model_id >= limits.length then return 0 end
+    return limits[model_id]
+end
+
+export func pooling(int id) as string
+    array<string> names = ["mean", "cls", "max"]
+    if id < 0 or id >= names.length then return "Unknown" end
+    return names[id]
+end
+
+// Scale before squaring. No intermediate norm needs to represent the raw magnitude.
+func normalized(array<float> values, bool allowZero) as array<float>
+    if values.length == 0 then throw ValueError "Expected a non-empty vector" end
+    float scale = 0.0
+    for x in values
+        if not math.isFinite(x) then throw ValueError "Expected finite components" end
+        if math.abs(x) > scale then scale = math.abs(x) end
+    end
+    if scale == 0.0 then
+        if allowZero then return values end
+        throw ValueError "Cannot normalize a zero vector"
+    end
+    float sum = 0.0
+    for value in values
+        float scaled = value / scale
+        sum += scaled * scaled
+    end
+    float length = math.sqrt(sum)
+    array<float> result = []
+    for item in values
+        result.push((item / scale) / length)
+    end
+    return result
+end
+
+export func unit(array<float> values) as array<float>
+    return normalized(values, false)
+end
+
+func component(string field) as float
+    auto ok, value = float.tryParse(field)
+    if not ok or not math.isFinite(value) then throw ValueError "Invalid vector component" end
+    return value
+end
+
+// Retain the four-decimal CSV interface and its zero-vector behavior.
+export func normalize(string vec) as string
+    if vec == "" then return "" end
+    array<float> values = []
+    for part in string.split(vec, ",")
+        values.push(component(string.trim(part)))
+    end
+    array<string> fields = []
+    for x in normalized(values, true)
+        fields.push(float.format(x, ".4"))
+    end
+    return string.join(fields, ",")
+end
+
+func fieldsOf(string line) as array<string>
+    array<string> fields = []
+    for part in string.split(string.trim(line), " ")
+        for field in string.split(part, "\t")
+            if field != "" then fields.push(field) end
+        end
+    end
+    return fields
+end
+
+// Headered word2vec text. Tokens are exact, case-sensitive UTF-8 strings.
+export class WordVectors
+    private dict<array<float>> rows = {}
+    private int width = 0
+
+    create(string source)
+        int count = 0
+        int lineNumber = 0
+        for line in string.split(source, "\n")
+            lineNumber += 1
+            array<string> fields = fieldsOf(line)
+            if fields.length == 0 then continue end
+            if self.width == 0 then
+                if fields.length != 2 then throw ValueError "Expected vocabulary size and dimensions" end
+                auto okCount, expected = int.tryParse(fields[0])
+                auto okWidth, width = int.tryParse(fields[1])
+                if not okCount or not okWidth or expected <= 0 or width <= 0 then
+                    throw ValueError "Invalid word vector header"
+                end
+                count = expected
+                self.width = width
+                continue
+            end
+            if self.rows.length >= count or fields.length - 1 != self.width then
+                throw ValueError f"Unexpected word vector shape on line {lineNumber}"
+            end
+            string token = fields[0]
+            if self.rows.contains(token) then throw ValueError f"Duplicate token on line {lineNumber}" end
+            array<float> values = []
+            int i = 1
+            while i < fields.length
+                values.push(component(fields[i]))
+                i += 1
+            end
+            self.rows[token] = values
+        end
+        if self.width == 0 or self.rows.length != count then
+            throw ValueError "Missing word vector rows"
+        end
+    end
+
+    func dimensions() as int
+        return self.width
+    end
+
+    func size() as int
+        return self.rows.length
+    end
+
+    func contains(string token) as bool
+        return self.rows.contains(token)
+    end
+
+    func vector(string token) as array<float>
+        if not self.rows.contains(token) then throw ValueError "Unknown token" end
+        array<float> copy = []
+        for x in self.rows[token]
+            copy.push(x)
+        end
+        return copy
+    end
+
+    // Use an online mean. For unlike signs the difference could overflow.
+    func encode(array<string> tokens, bool normalizeResult = true, bool skipUnknown = false) as array<float>
+        int count = 0
+        array<float> mean = []
+        for token in tokens
+            if not self.rows.contains(token) then
+                if skipUnknown then continue end
+                throw ValueError "Unknown token"
+            end
+            count += 1
+            if count == 1 then
+                mean = self.vector(token)
+                continue
+            end
+            array<float> row = self.rows[token]
+            int i = 0
+            while i < self.width
+                float a = mean[i]
+                float b = row[i]
+                if (a < 0.0) != (b < 0.0) then
+                    mean[i] = (a / float(count)) * float(count - 1) + b / float(count)
+                else
+                    mean[i] = a + (b - a) / float(count)
+                end
+                i += 1
+            end
+        end
+        if count == 0 then throw ValueError "No known tokens" end
+        if normalizeResult then return unit(mean) end
+        return mean
+    end
+
+    func encodeText(string text, bool normalizeResult = true, bool skipUnknown = false) as array<float>
+        array<string> tokens = []
+        for line in string.split(text, "\n")
+            for token in fieldsOf(line)
+                tokens.push(token)
+            end
+        end
+        return self.encode(tokens, normalizeResult, skipUnknown)
+    end
+end
+
+export func load(string filename) as WordVectors
+    return WordVectors(file.readText(filename))
+end
