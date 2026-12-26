@@ -1,0 +1,176 @@
+{
+  "scope": "Windows x64 CLI trial. Includes XLLM Message.reset and the 880th program.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "mainline": "378288e85",
+  "archive": "xlang-xrt25-windows-x64-880-work4.zip",
+  "bytes": 40032418,
+  "sha256": "2a6a09f395a46518d63b7f7e30dc3a4c4e1f6b944c150b0c4bc3c30e51eeef86",
+  "files": 1961,
+  "tree": {
+    "runtimeSha256": "af72e5987a32ac1f97d6df634b04a11afd6712072f24ddf74acdb8d9efe3908b",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 1946,
+    "guide": {
+      "programs": 880,
+      "support": 12,
+      "multiFile": 109
+    }
+  },
+  "checkedFiles": 892,
+  "extensionEntries": 16187,
+  "signature": "xllm.Message.reset(c_uint role)",
+  "installedExamples": {
+    "xacme": {
+      "programs": 8,
+      "support": 0
+    },
+    "xcron": {
+      "programs": 12,
+      "support": 0
+    },
+    "xhttp": {
+      "programs": 94,
+      "support": 0
+    },
+    "xhttp-client": {
+      "programs": 19,
+      "support": 1
+    },
+    "xhttp-policy": {
+      "programs": 25,
+      "support": 0
+    },
+    "xhttp-server": {
+      "programs": 50,
+      "support": 2
+    },
+    "ximap": {
+      "programs": 29,
+      "support": 0
+    },
+    "xjwt": {
+      "programs": 10,
+      "support": 0
+    },
+    "xllm": {
+      "programs": 56,
+      "support": 0
+    },
+    "xllm-session": {
+      "programs": 69,
+      "support": 0
+    },
+    "xmail": {
+      "programs": 28,
+      "support": 0
+    },
+    "xmqtt": {
+      "programs": 46,
+      "support": 2
+    },
+    "xoauth2": {
+      "programs": 11,
+      "support": 0
+    },
+    "xpop3": {
+      "programs": 13,
+      "support": 0
+    },
+    "xredis": {
+      "programs": 40,
+      "support": 1
+    },
+    "xrpc": {
+      "programs": 21,
+      "support": 0
+    },
+    "xrudp": {
+      "programs": 35,
+      "support": 2
+    },
+    "xsmtp": {
+      "programs": 14,
+      "support": 0
+    },
+    "xssh": {
+      "programs": 146,
+      "support": 0
+    },
+    "xtp": {
+      "programs": 27,
+      "support": 0
+    },
+    "xwork": {
+      "programs": 91,
+      "support": 0
+    },
+    "xws": {
+      "programs": 14,
+      "support": 1
+    },
+    "xws-client": {
+      "programs": 7,
+      "support": 1
+    },
+    "xws-group": {
+      "programs": 8,
+      "support": 1
+    },
+    "xws-server": {
+      "programs": 7,
+      "support": 1
+    }
+  },
+  "smoke": {
+    "extlibs/xllm/examples/reuse_message.xl": "几点出发？\n八点。",
+    "extlibs/xhttp/examples/reuse_query_snapshot.xl": "2 true false\n1 false true",
+    "extlibs/xllm-session/examples/tool_pause.xl": "1 count 1\ntrue 0 1\n1 done 4",
+    "extlibs/xllm-session/examples/watch_rounds.xl": "count done 2",
+    "extlibs/xllm/examples/client_defaults.xl": "1800000 65536\n5000 512",
+    "extlibs/xllm-session/examples/borrow_messages.xl": "2 今天",
+    "extlibs/xllm-session/examples/compact_gain.xl": "compaction_no_gain\n0 核对两行。\n1 核对两行。",
+    "extlibs/xllm-session/examples/round_limit.xl": "1 1 false 3\n1 0 done 4",
+    "extlibs/xwork/examples/reconnect_model.xl": "重连\n收到 2 0",
+    "extlibs/xrudp/examples/endpoint_chunks.xl": "received hello before EOF",
+    "extlibs/xws-group/examples/inspect_results.xl": "1 1\n2 0"
+  },
+  "downloadJitAndStandalone": [
+    "extlibs/xllm/examples/reuse_message.xl"
+  ],
+  "notes": [
+    "All 880 download bundles were compared to the installed lesson files. CLI binaries, providers and package manifests match the previous 879 trial.",
+    "The only new or changed entry point in the example catalog is reuse_message. Its separate download was run under JIT and standalone after extraction. The smoke runs do not count as a complete 880-program execution.",
+    "The global SDK and the older 879 and 878 trial archives were left intact."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "message536/xlang-xrt25-windows-x64-880-work4.zip": "2a6a09f395a46518d63b7f7e30dc3a4c4e1f6b944c150b0c4bc3c30e51eeef86",
+    "message536/xrt25-880.html": "1dc64b67a3646e727d6278f431661470259cd24a0026f2150975ff926da6f366",
+    "message536/ntrial1/inputs.json": "4f34e5006372a7a9a69751e87c6306e63c41e1456dceb3e699af7b22969dc055",
+    "message536/ntrial1/trial.json": "5b63399d42e0092142491a56007fea84844e65f9ab75519df3ca7cb07f15105b",
+    "message536/extra1/report.json": "5f158524ec52526d4cad50c3d7f1537e0f5990a24103bdaa44c3342956f292e8",
+    "message536/extra1-step.log": "339efb99c78d277b94b43d35ff9055561ac905a5ebfdc01cfedab0990eea9ee8",
+    "message536/ntrial1-step.log": "57b4c5a68e41381aed9075b75426ed24d009da423a3417a760c2d59f5778d9fd",
+    "message536/stage/report.json": "1cf3e0ddcc5c78a4b3425f70b03bd8343ee54250e46fe76961d8b9b3fd0a9630",
+    "message536/kit/report.json": "598ddb9b1c9df7662e23d7be6f033803ea8c4fd7e230d0fee439db1bf7a0bc3b",
+    "message536/nativecat3-catalog/generation-report.json": "b83e525efb6fb89cd5462d1bbd4332f51db0319db2de88ed0077f96682d256e4",
+    "message536/nativecat3-catalog/frontend/build-report.json": "0b583d53d21884c7438a0930b3bed417ce9fd1d80e3a91730fc42c41eecbbd4d",
+    "message536/nativecat3-catalog/commands.json": "09ecbe1bb010d7a7d8edf97dab31ac86f9f2c474339ef513850a9f732d8a933f",
+    "message536/nativecat3-changed.json": "a19c250aa638728559546438a5aa6cd163db630c9f4768acef4394552fe75aec",
+    "message536/nativecat3-frontend.log": "c07f77ecbdb1ffaf12b20190e533d19c4ed3a3b696f8c7876fad2048b62a0a89",
+    "message536/nativecat3-step.log": "fda7bcf2728a3b41e561f3986a1b761dc605ebe93c7fc51f15608fd27b929b49",
+    "message536/nbrowser1.json": "ac1802ca783dc33274c43c7e1b3238a191221712149a84e379379a90725c1eff",
+    "message536/freshcat.py": "c005240b43179813975170f8949f47a29e146447fd0505bdc14293c5888028a6",
+    "message536/browser2.py": "c0550e321d8fb5798c45c1165f917b26cfd7887a8144e6563607582faaac3209",
+    "message536/pack2.py": "86d3b8930590d89ed6fa7d15990bd325462d497add29cf63a34700ce72f02850",
+    "message536/extra.py": "f94ebf3d93e018d5c135b7ad14ef76e01bc94f1c0481227a29a3d5c2ba353b0f",
+    "message536/assemble.py": "15dc1442a664e785606d9a66cd528908a0766ab868f17c987c31128e8fbce1b4",
+    "message536/review880.log": "152f7d0361003b98c4f59cc5514d4e8ad1da50632c26b0a340a0fbfb08fcfbec",
+    "message536/src/tools/check_xrt_portable.py": "5a119e0295c665461ca576504e486e7480ba6ac888507b77f4c320b3cfa8964a",
+    "message536/src/tools/xrt_example_browser.py": "745c5c9567c305708b098561d9a7d900a06d47e7e2d28e49acd19e9e456f6ab7",
+    "message536/src/tools/xrt_example_outputs.py": "5206f0c4cbf226e0a65ff55b1c1a544dc1097c9022d58d933348b6193a2d0c47"
+  }
+}
