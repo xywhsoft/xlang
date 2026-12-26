@@ -10,6 +10,15 @@
 
 ## 2026-12-26 进度
 
+### Windows x64 批次标签扫描和宿主窗口嵌入
+
+[YAML 和 Sciter 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-scan-win32-host-20261226.json)覆盖 308 个 xlang 用例，含 102 个范例，均通过静态检查、JIT 和独立 AOT。
+
+- YAML 2.60.0 通过 186 项。[批次分拣](../lib/bindings/yaml/examples/sort_lots.xl)从标签中取出批次号和分拣道，把损坏的标签留给人工处理。另有 4 项原生检查，使用实际 DLL 与 libfyaml 0.9.6 对照 6,144 次路径转换，4,096 次匹配和 2,048 次停止的结果一致。每组仍只允许最后一次转换赋值。
+- Sciter 2.41.0 通过 122 项。[月台看板](../lib/bindings/sciter/examples/dock_panel.xl)在现有 Win32 窗体里更新车次和托盘数。两个引擎各执行 8 轮原生测试，核对父子窗口关闭顺序、线程、调整大小和 DOM 句柄失效。经典和标准引擎分别有 171/177 和 170/174 个可用主表入口在源码中得到引用。这里未验证真实显卡。
+
+[第 122 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261226-122.json)两轮静态检查覆盖 433 个范例，其中 258 个离线范例通过 JIT 和独立 AOT。逐包记录合计 1,273 项，另 13 个包与第 121 轮逐文件一致。跨库工单查询和发货卡另行复测。新版 Linux 测试待完成。
+
 ### Windows x64 读入扫码序号和定位清单
 
 [MongoDB 和 ImGui 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-numbers-scroll-20261226.json)覆盖 312 个 xlang 用例，含 87 个范例，均通过静态检查、JIT 和独立 AOT。

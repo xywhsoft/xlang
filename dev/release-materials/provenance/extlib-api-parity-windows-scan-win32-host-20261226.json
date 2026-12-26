@@ -1,0 +1,107 @@
+{
+  "date": "2026-12-26",
+  "platform": "win_x64",
+  "scope": "308 xlang programs passed static checks, JIT and standalone AOT including 102 examples. Supplementary native and differential checks are not included. Matching Linux inputs are queued. No runtime publication.",
+  "packages": {
+    "yaml": {
+      "version": "2.60.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/y260b/yaml",
+      "treeSha256": "07fe92f3e152d41e630321b8572ef03cc8055cd582c09499c06220d5134d311f",
+      "manifestSha256": "29f2cb5aa3f850161d51d6d92f3a2bdf8e30e171c97faa702466f98d02912021",
+      "staticJitAot": 186,
+      "exampleCount": 61,
+      "verifiedFiles": 221,
+      "revision": "ef83251e89ce8dab8b590c3d5c580201ac5a9df0",
+      "frozenFiles": 227,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/y260b.gz",
+        "sha256": "d65eda79ba8c66bc0d1d18673649690b7a0d274c5959df1af984fe20db491e90"
+      },
+      "sample": "examples/sort_lots.xl",
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/y260b-main.json": "1bee4ad81cca94af7081aade984c76bc5c3b0cbfa9fc0106418ac11a9805e9a4",
+        "E:/xlang-ext15-20261221/continuation25/y260b-frozen.json": "4a3cff5f3abd7ea3bdea127a76a21f8bf7b9887158bb8b535a38fb440170f2bd",
+        "E:/xlang-ext15-20261221/continuation25/linux/y260breplay.py": "dc9e1727aea79dc17e06107809e31ccb823fd593a0222b1da35e54cc3f816f63",
+        "E:/xlang-ext15-20261221/continuation25/yaml-scan260/compare.c": "b2a2c42d72a403ea031ed316dac1f06ced131bfd27b2fa190ee122e58867f434",
+        "E:/xlang-ext15-20261221/continuation25/yaml-scan260/compare.json": "4622fcde92349dab825d7e30e9281acacee622fb907c33f6679e5c40fc6ef088",
+        "docs/extlib-yaml-api.md": "9d7cef58861dbef8bc8a0ebf0fd8b6e2df26fd19e04099c5d28aa2780a1b6ac9"
+      },
+      "nativeSha256": "e7b507b0d4621bddf7beaad15e93b47524353a0ec8eaf97971e9e8e59492d787",
+      "nativeChecks": [
+        "test/native.c",
+        "bindings",
+        "yaml_constants.c",
+        "test/allocation_failures.c"
+      ],
+      "pathScanComparison": {
+        "inputs": 6144,
+        "matched": 4096,
+        "stopped": 2048
+      },
+      "observations": [
+        "Skipped fields consume the input without assigning a value. Tests cover delimiter and percent matching, a failed allocation with retry and unchanged byte results after closing the tree."
+      ],
+      "limits": "Each path supports one final assignment. Unsafe conversions and arbitrary printf/scanf argument lists remain excluded. The differential test uses the staged DLL and libfyaml 0.9.6 on Windows."
+    },
+    "sciter": {
+      "version": "2.41.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/sc242b/sciter",
+      "treeSha256": "77699d5072327a7124da9a63a03307f5d576c24646fee7686de72ad48977c060",
+      "manifestSha256": "bd250d061a5147af459042830e652249a4bb34364a46dc2eed0539d0ea2c45c4",
+      "staticJitAot": 122,
+      "exampleCount": 41,
+      "verifiedFiles": 174,
+      "revision": "50a746b409f0a36250c2d671785b6eadaf0edc0d",
+      "frozenFiles": 202,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/sc242b.gz",
+        "sha256": "88ade575a6ad2685d3326f7912e234a3b5442c2a561dec791a72a7402f5681ea"
+      },
+      "sample": "examples/dock_panel.xl",
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/sc242b-main.json": "f5e845cf3dae6a151837240deaddf546de1f6e57cc2e98e5648103a2ea91be5b",
+        "E:/xlang-ext15-20261221/continuation25/sc242b-frozen.json": "d9eb2b4beb0f3c80eaaa2877f9bd56c4006da8a1ff0a581760b69a196772024f",
+        "E:/xlang-ext15-20261221/continuation25/linux/sc242breplay.py": "e3f64966dae40aa4cc9bcb2e7a96e60f73702eb0c090f92a9eb82a837babcee4",
+        "E:/xlang-ext15-20261221/continuation25/sc242b-api.json": "1962f0010bb3d0c209e6b3861cb6474c4276092c6b32b55b730530df847662bf",
+        "E:/xlang-ext15-20261221/continuation25/sc242b-legacy-host.txt": "ac1e449eecd8135d7d7bd8f3f7f566c555cdac6e4e96580845083f4256565eca",
+        "E:/xlang-ext15-20261221/continuation25/sc242b-standard-host.txt": "ac1e449eecd8135d7d7bd8f3f7f566c555cdac6e4e96580845083f4256565eca"
+      },
+      "nativeSha256": {
+        "xlang_sciter.dll": "b1d91211761b554157b784e1f4539e82fc38d36e755fdf19540908fd9e95aaa9"
+      },
+      "bridgeExports": 296,
+      "references": {
+        "legacy": {
+          "mentioned": 171,
+          "unmentioned": [
+            "SciterGetObject",
+            "SciterGetElementNamespace",
+            "SciterCreateOnDirectXWindow",
+            "SciterRenderOnDirectXWindow",
+            "SciterRenderOnDirectXTexture",
+            "SciterProcX"
+          ]
+        },
+        "standard": {
+          "mentioned": 170,
+          "unmentioned": [
+            "SciterGetObject",
+            "SciterGetElementNamespace",
+            "SciterEGLGetProcAddress",
+            "SciterEGLSendEvent"
+          ]
+        }
+      },
+      "observations": [
+        "Eight native cycles per engine exercised Win32 child resizing, wrong-thread rejection, both window destruction orders, retained DOM handles and WM_QUIT preservation.",
+        "SciterProcND is used on both SDKs. SciterProc can also handle the classic default procedure. The dock panel example refreshes a DOM field in a hidden host."
+      ],
+      "limits": "The native Win32 embedding test uses hidden windows. The Linux path uses a regular window and must reject the Win32 constructor. References to API names do not establish semantic parity."
+    }
+  },
+  "runtimeSha256": {
+    "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+    "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+    "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+  }
+}
