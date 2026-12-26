@@ -34,6 +34,13 @@ python -B -X utf8 dev/extlibs/qualification/check_constructor_access.py
 
 “源码通过”只表示原始阻断在对应源码测试中通过，安装包和完整包级验收另行记录。
 
+### COM 与 Memcached 的 Windows 复验
+
+2026-12-27 更新了两份中央用例。[验收记录](../../dev/release-materials/provenance/extlib-maintenance-com-memcached-20261227.json)列出使用的编译器、输入摘要和各阶段结果。
+
+- COM 使用测试专用的 C 派发对象，通过公开的 attach 接口接管。中央用例和包内 32 项检查通过，包括本地 Scripting.Dictionary 服务器、具名参数、引用参数和自动清理。初始验收范围为 Windows x64 的 IDispatch 晚绑定。
+- Memcached 使用 Buffer 解析应答，逐条检查 items 中的数据和十进制 CAS 字符串。增加内含 NUL 的值及尚未收齐 END 的帧。中央用例、C 和 xlang 协议测试、回环测试、示例及独立程序通过。真实服务和 Linux 待复验。旧环境复用[安装目录修正补丁](../../dev/extlibs/memcached/windows-layout/package.patch)时，以 release/win_x64 为根，用 git apply --check --unidiff-zero 先检查，再应用。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -98,7 +105,7 @@ python -B -X utf8 dev/extlibs/qualification/check_constructor_access.py
 | `hcl` | HCL 配置解析 | 全局目录一致性与历史无诊断退出仍需复核。 | 待复验 |
 | `imagehash` | 图像哈希与相似度 | Linux 对应安装缺 stb_image，另有依赖包构造器问题。 | 待复验 |
 | `ini` | INI 配置读写 | 历史 GCC 内部错误和 WSL 挂载盘风险仍缺结论。 | 待复验 |
-| `memcached` | 文本协议与单命令客户端 | 旧用例传入 string，当前入口要求 Buffer。包内基础和边界两例通过，未接外部服务。 | 待复验 |
+| `memcached` | 文本协议与单命令客户端 | 旧用例传入 string，当前入口要求 Buffer。包内基础和边界两例通过，未接外部服务。 | Windows 回环通过，待实服复验 |
 | `modbus` | Modbus TCP 部分读写与帧解析 | 旧样例应答长度标为 5，实际有 7 字节。仅在副本改成 7 后两种运行都通过。 | 待复验 |
 | `msgpack` | MessagePack 编解码 | 双平台包级记录完整，IDE 目录绑定待确认。 | 待复验 |
 | `pkcs` | PKCS 与 DER 处理 | 非法 OID 拒绝后的错误诊断仍有异常，需复测 XRT。 | 待复验 |
@@ -131,7 +138,7 @@ python -B -X utf8 dev/extlibs/qualification/check_constructor_access.py
 | `cli` | 命令行参数解析 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `clipboard` | Windows 剪贴板 | Windows 隔离窗口站验证，Linux 和 Android 实现缺失。 | 待复验 |
 | `color` | 颜色表示与转换 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
-| `com` | Windows COM 调用与派发 | 限 Windows x64。 | 待复验 |
+| `com` | Windows COM 调用与派发 | 限 Windows x64。 | Windows x64 包级复验通过 |
 | `crontab` | Cron 调度表达式 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `css` | CSS 文本处理与注释移除 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `diff` | 文本差异比较 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |

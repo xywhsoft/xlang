@@ -1,0 +1,95 @@
+{
+  "date": "2026-12-27",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "packages": {
+    "com": {
+      "version": "0.1.0",
+      "entry": "release/win_x64/extlibs/com/test/check.ps1 -RealServer",
+      "checks": [
+        "public header",
+        "public header with XRT value",
+        "XRT compile",
+        "C test compile",
+        "C test",
+        "C example compile",
+        "C example",
+        "Real server C compile",
+        "Real server C",
+        "Implicit COM cleanup",
+        "Implicit COM cleanup AOT build",
+        "Implicit COM cleanup AOT",
+        "XLang boundaries",
+        "XLang example",
+        "Public example",
+        "Original projection JIT",
+        "Real server XLang",
+        "Real server object XLang",
+        "XLang core AOT build",
+        "XLang core AOT",
+        "XLang AOT build",
+        "XLang AOT",
+        "Original projection AOT build",
+        "Original projection AOT",
+        "Bilingual example AOT build",
+        "Bilingual example AOT",
+        "Public example AOT build",
+        "Public example AOT",
+        "Real server AOT build",
+        "Real server AOT",
+        "Real server object AOT build",
+        "Real server object AOT"
+      ],
+      "status": "passed",
+      "centralCase": "test/cases/extlib_com.xl",
+      "centralJitAotOutputSha256": "ace04a4bead4d8000f8f6ecda56230649f36170f0bff36b8e5dbcb136d8ffacc",
+      "runtimeInputs": {
+        "xlang.package.json": "eca880791edba91624621625c5eec511a45a57ab4db95e24080c9927f732ce73",
+        "test/check.ps1": "77e4ce230a15f329437cb76b7480fde16b9491796cbe1dad0e9031ed34526005",
+        "src/com.xl": "81a8c8f0096701f4edb3ba0209cbdc335589cb7e25fba357c7e1d2454adf47ac",
+        "x_com_artifact.c": "fbe390b576e078e5cb1efef5c4067cfbfbb68f438a0c7785ec5c1e45a9f76749"
+      },
+      "server": "Local Windows Scripting.Dictionary, C and xlang"
+    },
+    "memcached": {
+      "version": "1.0.0",
+      "entry": "release/win_x64/extlibs/memcached/test/check.ps1",
+      "checks": [
+        "C protocol",
+        "C example",
+        "XLang central case",
+        "XLang protocol",
+        "XLang loopback",
+        "XLang example",
+        "central AOT build",
+        "central AOT",
+        "protocol AOT build",
+        "protocol AOT",
+        "loopback AOT build",
+        "loopback AOT",
+        "example AOT build",
+        "example AOT",
+        "C AOT build",
+        "C AOT example"
+      ],
+      "status": "passed",
+      "centralCase": "test/cases/extlib_memcached.xl",
+      "centralJitAotOutputSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "runtimeInputs": {
+        "xlang.package.json": "31d4cc549af89231f75ca0413a89c5e63c42facadce4907bfc075f0370b1bf37",
+        "test/check.ps1": "bc3f3957177c3b1da68303e8cbafa4bdc2741abf1fb67821814b3251f7cb24e0",
+        "src/memcached.xl": "6bb35939ef75e96a700fa1ce4fff610aaa482d2a3fae99f6288ccce3690698e3",
+        "memcached_request.c": "87433fc86e9507ebbfc3e65c6ea4508c7d107f69f39971594760c28b4732201a",
+        "memcached_response.c": "706201301df888ef7d56e67df253d20801bee1ee6983fe20148ce76abd3eafc9"
+      },
+      "service": "Loopback peer only. Live daemon and Linux not tested in this run.",
+      "previousGuardSha256": "c7effcdf05d734ea2cb73fea0ff2ad6334935c0084f5af58dd1797d9e5b1860c",
+      "patch": "dev/extlibs/memcached/windows-layout/package.patch"
+    }
+  }
+}

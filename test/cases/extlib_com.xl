@@ -1,4 +1,5 @@
 import com
+extern "x_com_test_object" func testDispatch() as point
 
 func require(bool condition, string message)
     assert condition, message
@@ -8,7 +9,7 @@ func main(...) as int
     require(com.available(), "COM should be available on Windows")
     require(com.version() == "0.1.0", "COM version mismatch")
 
-    point obj = com.test_object()
+    point obj = com.attach(testDispatch())
     require(com.is_null(obj) == 0, "test object creation")
 
     var positional = com.invoke(obj, "Sub", array[9, 4])

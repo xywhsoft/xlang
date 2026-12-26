@@ -1,0 +1,38 @@
+--- a/extlibs/memcached/test/check.ps1
++++ b/extlibs/memcached/test/check.ps1
+@@ -4,2 +4,2 @@
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$xl = Join-Path $root 'release/xl.exe'
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+@@ -28 +28 @@
+-        (Join-Path $root 'release/extlibs/memcached/examples/basic.expected.txt')).
++        (Join-Path $root 'release/win_x64/extlibs/memcached/examples/basic.expected.txt')).
+@@ -32 +32 @@
+-        '-Source', 'release/extlibs/memcached/test/test_memcached.c')
++        '-Source', 'release/win_x64/extlibs/memcached/test/test_memcached.c')
+@@ -35,4 +35,5 @@
+-        '-Source', 'release/extlibs/memcached/examples/basic_c.c')
+-    $null = Run 'XLang protocol' $xl @('run', 'release/extlibs/memcached/test/boundaries.xl')
+-    $null = Run 'XLang loopback' $xl @('run', 'release/extlibs/memcached/test/loopback.xl')
+-    $xlOutput = Run 'XLang example' $xl @('run', 'release/extlibs/memcached/examples/basic.xl')
++        '-Source', 'release/win_x64/extlibs/memcached/examples/basic_c.c')
++    $null = Run 'XLang central case' $xl @('run', 'test/cases/extlib_memcached.xl')
++    $null = Run 'XLang protocol' $xl @('run', 'release/win_x64/extlibs/memcached/test/boundaries.xl')
++    $null = Run 'XLang loopback' $xl @('run', 'release/win_x64/extlibs/memcached/test/loopback.xl')
++    $xlOutput = Run 'XLang example' $xl @('run', 'release/win_x64/extlibs/memcached/examples/basic.xl')
+@@ -44,3 +45,4 @@
+-            @('protocol', 'release/extlibs/memcached/test/boundaries.xl'),
+-            @('loopback', 'release/extlibs/memcached/test/loopback.xl'),
+-            @('example', 'release/extlibs/memcached/examples/basic.xl')
++            @('central', 'test/cases/extlib_memcached.xl'),
++            @('protocol', 'release/win_x64/extlibs/memcached/test/boundaries.xl'),
++            @('loopback', 'release/win_x64/extlibs/memcached/test/loopback.xl'),
++            @('example', 'release/win_x64/extlibs/memcached/examples/basic.xl')
+@@ -57,3 +59,3 @@
+-            'release/extlibs/memcached/examples/basic_c.c',
+-            'release/extlibs/memcached/memcached_request.c',
+-            'release/extlibs/memcached/memcached_response.c',
++            'release/win_x64/extlibs/memcached/examples/basic_c.c',
++            'release/win_x64/extlibs/memcached/memcached_request.c',
++            'release/win_x64/extlibs/memcached/memcached_response.c',

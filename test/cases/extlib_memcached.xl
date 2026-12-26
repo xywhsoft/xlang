@@ -15,44 +15,52 @@ func main(...) as int
     assert memcached.buildVersion() == "version\r\n", "version command"
 
     // 状态应答
-    var r = memcached.parseResponse("STORED\r\n")
+    var r = memcached.parseResponse(Buffer("STORED\r\n"))
     assert r["status"] == "stored", "stored status"
-    r = memcached.parseResponse("NOT_STORED\r\n")
+    r = memcached.parseResponse(Buffer("NOT_STORED\r\n"))
     assert r["status"] == "not_stored", "not stored"
-    r = memcached.parseResponse("DELETED\r\n")
+    r = memcached.parseResponse(Buffer("DELETED\r\n"))
     assert r["status"] == "deleted", "deleted"
-    r = memcached.parseResponse("NOT_FOUND\r\n")
+    r = memcached.parseResponse(Buffer("NOT_FOUND\r\n"))
     assert r["status"] == "not_found", "not found"
-    r = memcached.parseResponse("TOUCHED\r\n")
+    r = memcached.parseResponse(Buffer("TOUCHED\r\n"))
     assert r["status"] == "touched", "touched"
-    r = memcached.parseResponse("END\r\n")
+    r = memcached.parseResponse(Buffer("END\r\n"))
     assert r["status"] == "end", "end"
 
     // VALUE 应答（含数据块）
-    r = memcached.parseResponse("VALUE foo 0 5\r\nhello\r\nEND\r\n")
+    r = memcached.parseResponse(Buffer("VALUE foo 0 5\r\nhello\r\nEND\r\n"))
     assert r["status"] == "value", "value status"
-    assert r["key"] == "foo", "value key"
-    assert r["flags"] == 0, "value flags"
-    assert r["bytes"] == 5, "value bytes"
-    assert r["data"] == "hello", "value data"
+    assert r["items"].length == 1, "one result"
+    var item = r["items"][0]
+    assert item["key"] == "foo", "value key"
+    assert item["flags"] == 0, "value flags"
+    assert item["bytes"] == 5, "value bytes"
+    assert item["data"] == "hello", "value data"
 
     // 带 cas 的 VALUE
-    r = memcached.parseResponse("VALUE foo 1 3 42\r\nabc\r\n")
-    assert r["cas"] == 42, "value cas"
-    assert r["data"] == "abc", "cas data"
+    r = memcached.parseResponse(Buffer("VALUE foo 1 3 42\r\nabc\r\nEND\r\n"))
+    item = r["items"][0]
+    assert item["cas"] == "42", "value cas"
+    assert item["data"] == "abc", "cas data"
+
+    // 未收全的 VALUE 不能在缺少 END 时提前交付。
+    assert memcached.frameSize(Buffer("VALUE foo 1 3 42\r\nabc\r\n")) == 0
+    r = memcached.parseResponse(Buffer(b"VALUE key 0 3\r\na\x00b\r\nEND\r\n"))
+    assert r["items"][0]["data"] == "a\0b", "binary-safe value"
 
     // VERSION 应答
-    r = memcached.parseResponse("VERSION 1.6.20\r\n")
+    r = memcached.parseResponse(Buffer("VERSION 1.6.20\r\n"))
     assert r["status"] == "version", "version status"
     assert r["version"] == "1.6.20", "version text"
 
     // SERVER_ERROR
-    r = memcached.parseResponse("SERVER_ERROR out of memory\r\n")
+    r = memcached.parseResponse(Buffer("SERVER_ERROR out of memory\r\n"))
     assert r["status"] == "server_error", "server error"
     assert r["message"] == "out of memory", "error message"
 
     // stats 多行
-    r = memcached.parseResponse("STAT pid 1234\r\nSTAT version 1.6.20\r\nEND\r\n")
+    r = memcached.parseResponse(Buffer("STAT pid 1234\r\nSTAT version 1.6.20\r\nEND\r\n"))
     assert r["status"] == "stats", "stats status"
     assert r["stats"]["pid"] == "1234", "stats pid"
     assert r["stats"]["version"] == "1.6.20", "stats version"
@@ -68,7 +76,7 @@ func main(...) as int
 
     raised = 0
     try
-        memcached.parseResponse("???")
+        memcached.parseResponse(Buffer("???"))
     catch e
         raised = 1
     end
