@@ -1,0 +1,104 @@
+import "./bridge.xl" as sim
+import "./experiments.xl" as lab
+from "../../../build/showcase/circuit/engine/core/globals.xl" import G
+
+
+
+// 逐项核对半加器真值表，并测试断线、非法连接和器件删除。
+func combinational()
+	lab.halfAdder()
+	assert sim.inputs(7) == 2 and sim.outputs(7) == 2
+	assert sim.signal(16) == "0" and sim.signal(56) == "0"
+	assert sim.flip(0) == 0
+	assert sim.signal(16) == "1" and sim.signal(56) == "0"
+	assert sim.flip(10) == 0
+	assert sim.signal(16) == "0" and sim.signal(56) == "1"
+	assert sim.flip(0) == 0
+	assert sim.signal(16) == "1" and sim.signal(56) == "0"
+
+	assert sim.wire(40,16) == 3 and sim.driver(16) == 30
+	assert sim.cut(16) == 0 and sim.signal(16) == "Z"
+	assert sim.wire(28,16) == 5 and sim.driver(16) == -1
+	assert sim.wire(30,16) == 0
+	assert sim.remove(7) == 0 and sim.kind(7) == -1
+	assert sim.signal(16) == "Z" and sim.signal(56) == "Z"
+	assert sim.place(4,8) != 0 and sim.kind(4) == 1
+	assert sim.place(-1,1) != 0
+end
+
+
+
+// 形成组合环时拒绝该根线，保留已有电路与寄存器现场。
+func rejectLoop()
+	lab.registerDemo()
+	assert sim.place(1,2) == 0 and sim.place(2,2) == 0
+	assert sim.wire(5,8) == 0
+	assert sim.flip(5) == 0
+	assert sim.step() == 0 and sim.step() == 0
+	assert sim.tick() == 2 and sim.signal(36) == "1"
+
+	assert sim.wire(9,4) == 2
+	assert sim.driver(4) == -1 and sim.driver(8) == 5
+	assert sim.tick() == 2 and sim.signal(36) == "1"
+end
+
+
+
+// 保存一个时钟为高、输入已变化但输出仍保持原值的瞬间。
+func writeFixture(string filename)
+	combinational()
+	rejectLoop()
+	lab.registerDemo()
+	assert sim.flip(5) == 0
+	assert sim.step() == 0 and sim.signal(76) == "0"
+	assert sim.step() == 0 and sim.signal(76) == "1"
+	assert sim.signal(36) == "1"
+	assert sim.flip(5) == 0 and sim.signal(20) == "0" and sim.signal(36) == "1"
+	sim.save(filename)
+
+	string saved = sim.snapshot()
+	assert not sim.restore("{bad data")
+	assert not sim.restore("{\"version\":2}")
+	assert not sim.restore(string.replace(saved,"vanilla.io:input","missing:input"))
+	assert saved == sim.snapshot()
+	println("board OK: truth table, Z, duplicate driver, loop rollback, save")
+end
+
+
+
+// 另启进程读取，确认高电平恢复不会触发新的上升沿。
+func readFixture(string filename)
+	assert sim.load(filename)
+	assert sim.tick() == 2 and sim.signal(76) == "1"
+	assert sim.signal(20) == "0" and sim.signal(36) == "1"
+	for i in range(3)
+		assert sim.step() == 0 and sim.signal(36) == "1"
+	end
+	assert sim.step() == 0 and sim.tick() == 6
+	assert sim.signal(76) == "1" and sim.signal(36) == "0"
+	println("resume OK: Q held from tick 2 to 5, sampled D at tick 6")
+end
+
+
+
+
+
+
+
+// 仅对隔离安装目录内的专用夹具操作。
+func main(...) as int
+	G.init()
+	sim.open()
+	try
+		string filename = path.join(G.saveDir,"scope-check.xlon")
+		if arg.length > 1 and string(arg[1]) == "resume"
+			readFixture(filename)
+		else
+			if file.exists(filename) then throw FileError "Use a new test installation" end
+			writeFixture(filename)
+		end
+	finally
+		sim.close()
+	end
+	return 0
+end

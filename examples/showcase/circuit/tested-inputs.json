@@ -1,0 +1,15 @@
+{
+  "core/globals.xl": "e55c0f5021500c4c3afa12baa7b7b9188ade490517b21cdc8bbef5c5149ce006",
+  "core/lang.h": "bc371e117c59372e719bee8cd8cdd0463d3e33117f0362149151d34fcaaaf74f",
+  "core/lang.c": "73236c4425e3cc6ba6defef2ddd98b14210f244356c1f7f8df4663113f41e1da",
+  "simulation/digital/digital.xl": "32fee3b1fe96a2229cf7f553a64ce14026fa4c20805274f593f4bf91ac39f832",
+  "simulation/digital/digital.c": "550a09a4f124e1aac6f5db9c64c1fbb336b11cf7b3df41ebc97dfc4733d904a3",
+  "simulation/digital/digital.h": "ca7d498a28b1dc15da2dafa5e8b03e7c7f57376b8aefd61ccd88f56b4750a4f5",
+  "simulation/digital/execution.h": "99130631f5a5354b35241368df855a2487dc06bec9fd772a2d31b68f42c06bce",
+  "simulation/digital/archive.h": "7a85a3a1c220bee8fc763d94658c32a11798e34363f22706f02f8c785af89101",
+  "simulation/digital/packages.h": "32d21eeebde23017cf0c5c79fc71d9b7e68f62e8d866b6de3cc2b06d234ba27f",
+  "simulation/digital/lessons.h": "ad2c49b05fc8f67457d16b09eeb04b796df584faa078870ba271b93afd5416d7",
+  "scenes/chip/assets/modules/vanilla.io/module.xlon": "7eee1a7cbf1f9dbc242fc5784b07e9cd79f3c671acc076748c5f6b1470bae267",
+  "scenes/chip/assets/modules/vanilla.logic/module.xlon": "b20ba7771245eff810a090ee9ab0be86e95d16e70ba92446b83884db86c0b0d8",
+  "scenes/chip/assets/modules/vanilla.sequential/module.xlon": "53274decaa74f7f69bf213a283c64513e8a383e1bd209714783b7b5d7712eb31"
+}

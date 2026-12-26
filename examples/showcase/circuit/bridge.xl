@@ -1,0 +1,184 @@
+import "../../../build/showcase/circuit/engine/simulation/digital/digital.xl" as digital
+from "../../../build/showcase/circuit/engine/core/globals.xl" import G
+
+extern "scope_ready" func ready() as c_int
+extern "scope_place" func insert(c_int cell, c_int kind) as c_int
+extern "scope_wire" func connect(c_int source, c_int target) as c_int
+extern "scope_cut" func disconnect(c_int target) as c_int
+extern "scope_remove" func erase(c_int cell) as c_int
+extern "scope_flip" func invert(c_int cell) as c_int
+extern "scope_kind" func typeAt(c_int cell) as c_int
+extern "scope_count" func ports(c_int cell, c_int output) as c_int
+extern "scope_read" func readPin(c_int endpoint) as c_int
+extern "scope_driver" func wireAt(c_int endpoint) as c_int
+extern "scope_tick" func clockAt() as c_int
+extern "scope_step" func advance() as c_int
+extern "scope_clear" func blank()
+extern "net_capture" func capture(c_int index)
+extern "digital_encode" @c_result("cstring") func encode() as string
+extern "digital_decode" func decode(var record) as c_int
+extern "digital_release" func release()
+extern "scope_restore" func resumeBoard() as c_int
+
+
+
+// 只装载原工程随附的器件数据，不扫描或执行个人脚本。
+export func open()
+	digital.begin()
+	string root = path.join(G.sceneAssets("chip"),"modules")
+	for id in ["vanilla.io","vanilla.logic","vanilla.sequential"]
+		var pack = xlon.read(path.join(path.join(root,id),"module.xlon"))
+		digital.collect(id,string(pack["version"]),pack["devices"],true)
+	end
+	digital.bind()
+	if ready() == 0 then throw RuntimeError "Missing or incompatible demo2 device catalog" end
+	blank()
+end
+
+
+
+// 向上游交还编码器缓存。
+export func close()
+	release()
+end
+
+
+
+// 真实引擎状态依次为低、高、未知与悬空。
+export func signal(int endpoint) as string
+	int value = int(readPin(c_int(endpoint)))
+	if value < 0 or value > 3 then return "?" end
+	return string.slice("01XZ",value,1)
+end
+
+
+
+// 用稳定的格号查找器件种类。
+export func kind(int cell) as int
+	return int(typeAt(c_int(cell)))
+end
+
+
+
+// 输入引脚排在输出引脚之前。
+export func inputs(int cell) as int
+	return int(ports(c_int(cell),0))
+end
+
+
+
+// 读取器件声明中输出脚的数量。
+export func outputs(int cell) as int
+	return int(ports(c_int(cell),1))
+end
+
+
+
+// 返回接到这个输入脚的来源，负数表示尚未连线。
+export func driver(int endpoint) as int
+	return int(wireAt(c_int(endpoint)))
+end
+
+
+
+// 显示引擎实际经过的拍数。
+export func tick() as int
+	return int(clockAt())
+end
+
+
+
+
+
+
+
+// 在空格放置一个器件，返回原版引擎错误码。
+export func place(int cell, int model) as int
+	return int(insert(c_int(cell),c_int(model)))
+end
+
+
+
+// 将输出端接到一个空闲输入端。
+export func wire(int source, int target) as int
+	return int(connect(c_int(source),c_int(target)))
+end
+
+
+
+// 断开单个输入脚。
+export func cut(int target) as int
+	return int(disconnect(c_int(target)))
+end
+
+
+
+// 移除器件与邻接连线。
+export func remove(int cell) as int
+	return int(erase(c_int(cell)))
+end
+
+
+
+// 翻转手动输入，同时保留已经推进的拍数。
+export func flip(int cell) as int
+	return int(invert(c_int(cell)))
+end
+
+
+
+// 每次只执行一拍，以便对照波形。
+export func step() as int
+	return int(advance())
+end
+
+
+
+// 清空当前板，不删除磁盘文件。
+export func clear()
+	blank()
+end
+
+
+
+
+
+
+
+// 把触发器现场和时钟基线一起交给原版存档编码器。
+export func snapshot() as string
+	capture(0)
+	string data = encode()
+	if data == "" then throw RuntimeError "Unable to encode board" end
+	return data
+end
+
+
+
+// 载入之前保留当前电路。原版解码器遇到错误时会清空内部状态。
+export func restore(string data) as bool
+	string previous = snapshot()
+	try
+		if decode(xlon.parse(data)) == 0 and resumeBoard() == 0 then return true end
+	catch error
+		// 解码失败与不能解析的内容都走下面的恢复路径。
+	end
+	assert decode(xlon.parse(previous)) == 0 and resumeBoard() == 0
+	return false
+end
+
+
+
+// 在游戏保存区的独立文件中保留快照，避免碰到原游戏进度。
+export func save(string filename)
+	dir.createAll(path.dir(filename))
+	assert file.writeTextAtomic(filename,snapshot())
+end
+
+
+
+// 只读取工作台自己的小型设计。
+export func load(string filename) as bool
+	if not file.exists(filename) or file.size(filename) > uint64(4194304) then return false end
+	return restore(file.readText(filename))
+end

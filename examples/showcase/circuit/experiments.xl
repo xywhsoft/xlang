@@ -1,0 +1,35 @@
+import "./bridge.xl" as sim
+
+
+
+// 两位输入送到半加器，两个探针分别观察和与进位。
+export func halfAdder()
+	sim.clear()
+	assert sim.place(0,0) == 0
+	assert sim.place(10,0) == 0
+	assert sim.place(7,6) == 0
+	assert sim.place(4,1) == 0
+	assert sim.place(14,1) == 0
+
+	assert sim.wire(0,28) == 0
+	assert sim.wire(40,29) == 0
+	assert sim.wire(30,16) == 0
+	assert sim.wire(31,56) == 0
+end
+
+
+
+// 给 D 触发器连接独立数据和时钟，分别观察采样结果与时钟。
+export func registerDemo()
+	sim.clear()
+	assert sim.place(5,0) == 0
+	assert sim.place(15,7) == 0
+	assert sim.place(7,8) == 0
+	assert sim.place(9,1) == 0
+	assert sim.place(19,1) == 0
+
+	assert sim.wire(20,28) == 0
+	assert sim.wire(60,29) == 0
+	assert sim.wire(30,36) == 0
+	assert sim.wire(60,76) == 0
+end
