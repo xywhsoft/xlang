@@ -192,6 +192,7 @@ OFFLINE = {
         'stream_output': 'PDF output callback example ok',
     },
     'postgresql': {
+        'scanner_labels': 'Labels accepted 1 review 1 missing 1',
         'result_construction': 'PostgreSQL result construction example ok',
         'thread_lock': 'PostgreSQL cooperative thread lock example ok',
     },

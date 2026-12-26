@@ -1,0 +1,32 @@
+import postgresql
+
+// Inspect local scanner records before deciding what belongs in a text column.
+// No connection is opened. Keep the original bytes for the operator to review.
+func main(...)
+    auto labels = postgresql.makeEmptyResult()
+    if labels == null then throw RuntimeError "Could not allocate a label list" end
+    try
+        assert labels.setAttributes([postgresql.ResultAttribute("scan", 25)])
+        assert labels.setCellBytes(0, 0, b"N12")
+        assert labels.setCellBytes(1, 0, b"N12\0B07")
+        assert labels.setCellBytes(2, 0, null)
+        int accepted = 0
+        int review = 0
+        int missing = 0
+        for row in range(int(labels.rowCount()))
+            auto code = labels.cell(c_int(row), 0)
+            if code == null then
+                missing += 1
+            elseif string.indexOf(code, "\0", false, string.byteLen(code), 1) >= 0 then
+                assert string.byteLen(code) == 7
+                review += 1
+            else
+                accepted += 1
+            end
+        end
+        assert accepted == 1 and review == 1 and missing == 1
+        println("Labels accepted", accepted, "review", review, "missing", missing)
+    finally
+        labels.close()
+    end
+end

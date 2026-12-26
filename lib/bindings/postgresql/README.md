@@ -208,6 +208,9 @@ TLS 状态与属性。`sslHandle()`、`sslStruct()` 和 `gssContext()` 返回借
 
 `setCell()` 和 `setCellBytes()` 写入现有的行或在行尾追加一行。新行的其他列初始为
 SQL NULL。值传入 `null` 表示 SQL NULL，也可写入空文本、空字节串或含 NUL 的二进制值。
+读取文本列时，`cell()` 依照 `PQgetlength` 复制完整内容。[扫描标签](examples/scanner_labels.xl)
+在本地结果集中检查三条扫码记录，将带内嵌 NUL 的记录送交复核，避免把两个条码误当成一个。
+这不改变文本参数和 `setCell()` 对内嵌 NUL 的限制。发送任意字节请使用二进制参数。
 libpq 将值复制到结果内，非法行列和原生分配失败返回 `false`。文本接口接受 UTF-8。
 有连接事件时，可在填充结果后用同一连接调用 `fireResultCreateEvents()`。
 

@@ -30,6 +30,13 @@ def windows_crt(path):
     return families[0]
 
 
+def windows_thread_runtime(native):
+    # GCC's emulated TLS needs pthreads. Use the client's matching winpthreads
+    # when it ships one, instead of implicitly pulling in a different CRT.
+    threads = native / 'libwinpthread-1.dll'
+    return ['-no-pthread', '-lgcc', threads] if threads.is_file() else []
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--package-root', type=Path, required=True)
@@ -85,7 +92,8 @@ def main():
                     *options, '-isystem', str(headers), '-isystem', str(runtime_headers.resolve()),
                     *(str(BINDING / f'native/{name}.c') for name in
                       ('pg_binding', 'pg_observers', 'pg_stdio', 'pg_credentials', 'pg_oauth')),
-                    str(native / client), '-o', str(native / bridge)], check=True)
+                    str(native / client), *(windows_thread_runtime(native) if windows else []),
+                    '-o', str(native / bridge)], check=True)
     if windows and windows_crt(native / bridge) != crt:
         parser.error('The staged bridge and libpq use different Windows stdio runtimes')
     shutil.copytree(BINDING / 'src', destination / 'src')
@@ -105,7 +113,7 @@ def main():
         for original, file in zip(args.notice, notices):
             shutil.copy2(file, destination / 'notices' / original.name)
     manifest = {
-        'format': 'xlang-package-1', 'name': 'postgresql', 'version': '2.19.0',
+        'format': 'xlang-package-1', 'name': 'postgresql', 'version': '2.20.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': ['src/postgresql.xl', 'src/execution.xl',
                                                     'src/large_object.xl', 'src/options.xl',
@@ -118,6 +126,7 @@ def main():
                                               'test/execution.xl', 'examples/large_object.xl',
                                               'test/objects_options.xl', 'examples/notices.xl',
                                               'test/observers.xl', 'examples/result_construction.xl',
+                                              'test/text_lengths.xl', 'examples/scanner_labels.xl',
                                               'test/result_construction.xl', 'examples/probe.xl', 'test/probe_and_encoding.xl',
                                               'examples/legacy_copy.xl', 'test/legacy.xl',
                                               'examples/output_trace.xl', 'test/output_trace.xl',

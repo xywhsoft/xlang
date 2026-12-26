@@ -16,8 +16,7 @@ extern "PQntuples" @no_raise func _rowCount(point result) as c_int
 extern "PQnfields" @no_raise func _columnCount(point result) as c_int
 extern "PQfname" @no_raise func _columnName(point result, c_int column) as string
 extern "PQftype" @no_raise func _columnType(point result, c_int column) as c_uint
-extern "PQgetisnull" @no_raise func _isNull(point result, c_int row, c_int column) as c_int
-extern "PQgetvalue" @no_raise func _value(point result, c_int row, c_int column) as string
+extern "xl_pg_text_cell" @header("pg_binding.h") @no_raise @c_result("text_view") func _textCell(point result, c_int row, c_int column) as string?
 
 // libpq places the count and element type descriptor before the pointer array.
 // The adapter reorders these slots and selects the text defaults for libpq.
@@ -76,11 +75,7 @@ func _snapshot(point nativeResult) as Result
     end
     for row in range(result.rowCount)
         for column in range(columns)
-            string? value = null
-            if _isNull(nativeResult, c_int(row), c_int(column)) == 0 then
-                value = _value(nativeResult, c_int(row), c_int(column))
-            end
-            result.values.append(value)
+            result.values.append(_textCell(nativeResult, c_int(row), c_int(column)))
         end
     end
     return result

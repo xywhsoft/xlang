@@ -38,6 +38,7 @@ XL_PG_API int xl_pg_send_prepared(void *connection, const char *name, const xl_p
 XL_PG_API void *xl_pg_prepare(void *connection, const char *name, const char *sql, const uint32_t *types, int count);
 XL_PG_API int xl_pg_send_prepare(void *connection, const char *name, const char *sql, const uint32_t *types, int count);
 XL_PG_API xstrview xl_pg_diagnostic(void *result, int field);
+XL_PG_API xstrview xl_pg_text_cell(void *result, int row, int column);
 XL_PG_API xbytesview xl_pg_cell(void *result, int row, int column);
 XL_PG_API int xl_pg_put_copy_data(void *connection, const char *data, size_t size);
 XL_PG_API int xl_pg_get_copy_data(void *connection, int async, void **data);

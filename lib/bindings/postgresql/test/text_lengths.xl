@@ -1,0 +1,31 @@
+import postgresql
+
+func main(...)
+    auto rows = postgresql.makeEmptyResult()
+    if rows == null then throw RuntimeError "Missing local PostgreSQL result" end
+    auto field = postgresql.ResultAttribute("ticket", 25)
+    assert rows.setAttributes([field])
+    assert rows.setCellBytes(0, 0, null)
+    assert rows.cell(0, 0) == null
+    assert rows.setCellBytes(1, 0, b"")
+    assert rows.cell(1, 0) != null and (rows.cell(1, 0) ?? "!") == ""
+    bytes chinese = string.bytes("冷链\0北门\0")
+    auto samples = [b"\0", b"\0B", b"A\0", b"A\0B", b"A\0\0B", chinese]
+    for i in range(samples.length)
+        assert rows.setCellBytes(c_int(i + 2), 0, samples[i])
+        string text = rows.cell(c_int(i + 2), 0) ?? ""
+        assert string.byteLen(text) == samples[i].length
+        assert string.bytes(text) == samples[i]
+        assert string.bytes(text) == (rows.cellBytes(c_int(i + 2), 0) ?? b"")
+    end
+    auto saved = rows.cell(7, 0)
+    auto copy = rows.copy()
+    if copy == null then throw RuntimeError "Missing copied result" end
+    assert rows.setCell(7, 0, "updated") and (rows.cell(7, 0) ?? "") == "updated"
+    rows.close()
+    assert string.bytes(copy.cell(7, 0) ?? "") == chinese
+    assert copy.cell(0, 0) == null and copy.cell(1, 0) != null
+    copy.close()
+    assert string.bytes(saved ?? "") == chinese
+    println("PostgreSQL length-aware text and copied cells ok")
+end

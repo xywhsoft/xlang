@@ -8,7 +8,7 @@ import platform
 import subprocess
 import tempfile
 
-from stage_postgresql_extlib import BINDING, sha256, windows_crt
+from stage_postgresql_extlib import BINDING, sha256, windows_crt, windows_thread_runtime
 
 
 def check(package, runtime, vendor_failure):
@@ -63,7 +63,9 @@ def check(package, runtime, vendor_failure):
                 source = obj
                 if vendor_failure:
                     options.append('-DXL_PG_VENDOR_ALLOC_FAILURE')
-            subprocess.run([*flags, case, source, *options, client, '-o', exe], timeout=120, check=True)
+            thread_runtime = windows_thread_runtime(client.parent) if windows else []
+            subprocess.run([*flags, case, source, *options, client, *thread_runtime, '-o', exe],
+                           timeout=120, check=True)
             args = [case] if name == 'stdio' else []
             subprocess.run([exe, *args], cwd=temp, timeout=150, check=True, env=env)
             results[name] = sha256(case)

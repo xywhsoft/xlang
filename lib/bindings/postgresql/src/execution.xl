@@ -525,8 +525,7 @@ export class QueryResult
         if _columnFormat(result, column) != TEXT_FORMAT then
             throw ValueError "Use cellBytes for a binary PostgreSQL column"
         end
-        if _isNull(result, row, column) != 0 then return null end
-        return _value(result, row, column)
+        return _textCell(result, row, column)
     end
 
     func cellBytes(c_int row, c_int column) as bytes?

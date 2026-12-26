@@ -1279,6 +1279,9 @@ def main():
         if 'test/observers.xl' in metadata['coverage']['tests']:
             cases.update({'examples/notices.xl': 'PostgreSQL notices example ok',
                           'test/observers.xl': 'PostgreSQL observer and TLS interfaces ok'})
+        if 'test/text_lengths.xl' in metadata['coverage']['tests']:
+            cases.update({'test/text_lengths.xl': 'PostgreSQL length-aware text and copied cells ok',
+                          'examples/scanner_labels.xl': 'Labels accepted 1 review 1 missing 1'})
         if (package / 'test/result_construction.xl').is_file():
             cases.update({'examples/result_construction.xl': 'PostgreSQL result construction example ok',
                           'test/result_construction.xl': 'PostgreSQL result construction ok'})

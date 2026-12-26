@@ -233,6 +233,14 @@ xbytesview xl_pg_cell(void *result, int row, int column)
                         (size_t)PQgetlength(result, row, column)};
 }
 
+// PQsetvalue can store embedded NULs even in a locally built text column.
+// Preserve libpq's reported byte count and distinguish NULL from empty text.
+xstrview xl_pg_text_cell(void *result, int row, int column)
+{
+    xbytesview value = xl_pg_cell(result, row, column);
+    return (xstrview){(const char *)value.Data, value.Size};
+}
+
 int xl_pg_put_copy_data(void *connection, const char *data, size_t size)
 {
     if (size > INT_MAX)
