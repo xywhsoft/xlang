@@ -12,6 +12,8 @@ XL_ROCKS_API int xl_rocksdb_txn_metrics(void *handle, uint64_t *id, uint64_t *ke
                                         uint64_t *entities, uint64_t *deletes, uint64_t *merges,
                                         uint64_t *elapsed, int *state);
 XL_ROCKS_API int xl_rocksdb_txn_undo_read(void *handle, void *column, const char *key, size_t length);
+XL_ROCKS_API int xl_rocksdb_txn_write_mode(void *handle, void *column, int mode, const char *key, size_t length,
+                                           const char *data, size_t size, int *code, int *subcode, void **detail);
 XL_ROCKS_API int xl_rocksdb_txn_pop_savepoint(void *handle);
 XL_ROCKS_API int xl_rocksdb_txn_log_data(void *handle, const char *data, size_t length);
 XL_ROCKS_API int xl_rocksdb_txn_deadlock_detect(void *handle);

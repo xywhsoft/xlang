@@ -67,6 +67,21 @@ static void exercise(const char *path, int optimistic)
     void *txn = xl_rocksdb_txn_begin(db, 1, 0, 0, -1, 50, 0, 1);
     assert(txn && atomic_load(&db->references) == 3);
 #ifdef XL_ROCKSDB_TRANSACTION_METRICS
+    int code = 77, subcode = 88;
+    void *detail = txn;
+    assert(!xl_rocksdb_txn_write_mode(NULL, notes, 2, NULL, 0, NULL, 0, &code, &subcode, &detail));
+    assert(!detail && !code && !subcode);
+    assert(!xl_rocksdb_txn_write_mode(txn, notes, 2, NULL, 1, NULL, 0, &code, &subcode, &detail));
+    assert(!xl_rocksdb_txn_write_mode(txn, notes, 2, "X", 1, NULL, 1, &code, &subcode, &detail));
+    assert(!xl_rocksdb_txn_write_mode(txn, NULL, 2, "X", (size_t)UINT32_MAX + 1, NULL, 0, &code, &subcode, &detail));
+    assert(!xl_rocksdb_txn_write_mode(txn, NULL, 0, NULL, 0, NULL, 0, &code, &subcode, &detail));
+    assert(!xl_rocksdb_txn_write_mode(txn, NULL, 2, NULL, 0, NULL, 0, NULL, &subcode, &detail));
+    xl_rocksdb_txn_savepoint(txn);
+    assert(xl_rocksdb_txn_write_mode(txn, notes, 2, "x\0y", 3, "a\0b", 3, &code, &subcode, &detail));
+    assert(!detail && !code && !subcode);
+    assert(xl_rocksdb_txn_write_mode(txn, notes, 5, "x\0y", 3, NULL, 0, &code, &subcode, &detail));
+    assert(!detail && !code && !subcode);
+    assert(!xl_rocksdb_txn_rollback_savepoint(txn));
     assert(!xl_rocksdb_txn_log_data(NULL, NULL, 0));
     assert(xl_rocksdb_txn_deadlock_detect(NULL) == -1);
     assert(xl_rocksdb_txn_deadlock_detect(txn) == 0);

@@ -1,0 +1,96 @@
+import rocksdb
+
+func expectConflict(rocksdb.Transaction tx)
+    bool rejected = false
+    try
+        tx.commit()
+    catch RuntimeError
+        rejected = true
+    end
+    assert rejected
+    tx.rollback()
+end
+
+func closed(rocksdb.Transaction tx)
+    bool rejected = false
+    try
+        tx.putUntracked(b"bad", b"value")
+    catch RuntimeError
+        rejected = true
+    end
+    assert rejected
+end
+
+func optimistic(string path)
+    auto db = rocksdb.openTransactionDatabase(path, true)
+    auto monitored = db.begin(true)
+    monitored.put(b"status", b"opening")
+    db.put(b"status", b"opened")
+    expectConflict(monitored)
+    auto refresh = db.begin(true)
+    refresh.putUntracked(b"status", b"ready")
+    db.put(b"status", b"other")
+    assert refresh.metrics().trackedKeys == uint64(0)
+    refresh.commit()
+    closed(refresh)
+    assert (db.get(b"status") ?? b"") == b"ready"
+    // An untracked write does not erase an earlier read dependency.
+    auto guarded = db.begin(true)
+    assert (guarded.getForUpdate(b"status") ?? b"") == b"ready"
+    guarded.putUntracked(b"status", b"overwritten")
+    db.put(b"status", b"outside")
+    expectConflict(guarded)
+    assert (db.get(b"status") ?? b"") == b"outside"
+    db.close()
+end
+
+func locked(string path)
+    auto db = rocksdb.openTransactionDatabase(path)
+    auto family = db.createColumnFamily("labels")
+    auto first = db.begin()
+    first.put(b"busy", b"locked", family)
+    auto next = db.begin()
+    next.setLockTimeout(0)
+    bool blocked = false
+    try
+        next.putUntracked(b"busy", b"retry", family)
+    catch RuntimeError error
+        blocked = string.indexOf(error.message, "9/") >= 0
+    end
+    assert blocked
+    first.rollback()
+    next.putUntracked(b"busy", b"retry", family)
+    next.commit()
+    assert (family.get(b"busy") ?? b"") == b"retry"
+    auto other = rocksdb.openTransactionDatabase(path + "-other")
+    auto foreign = other.begin()
+    bool wrongOwner = false
+    try
+        foreign.removeUntracked(b"busy", family)
+    catch ValueError
+        wrongOwner = true
+    end
+    assert wrongOwner
+    foreign.rollback()
+    closed(foreign)
+    other.close()
+    auto options = rocksdb.TransactionOptions()
+    options.skipPrepare = false
+    auto pending = db.begin(false, options)
+    pending.setName(b"check")
+    pending.putUntracked(b"waiting", b"yes")
+    pending.prepare()
+    closed(pending)
+    pending.rollback()
+    assert db.get(b"waiting") == null
+    family.close()
+    db.close()
+end
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    optimistic(path)
+    locked(path + "-locked")
+    println("RocksDB untracked write conflicts and lock retry ok")
+end

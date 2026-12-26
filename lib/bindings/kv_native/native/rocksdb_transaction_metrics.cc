@@ -1,4 +1,6 @@
 #include "rocksdb_transaction_metrics.h"
+#include <cstdlib>
+#include <cstring>
 #include <rocksdb/utilities/transaction.h>
 #include <rocksdb/utilities/write_batch_with_index.h>
 #include <rocksdb/version.h>
@@ -45,6 +47,49 @@ extern "C" int xl_undo_txn_read(rocksdb_transaction_t *handle, rocksdb_column_fa
         if (column) handle->rep->UndoGetForUpdate(column->rep, bytes);
         else handle->rep->UndoGetForUpdate(bytes);
         return 1;
+    } catch (...) {
+        return 0;
+    }
+}
+
+// The Windows C library does not export Status::ToString. Read the public
+// status fields while they are alive and hand back an independent message.
+static int write_result(const ROCKSDB_NAMESPACE::Status &status, int *code, int *subcode, void **detail)
+{
+    *code = static_cast<int>(status.code());
+    *subcode = static_cast<int>(status.subcode());
+    if (!status.ok() && status.getState()) {
+        size_t bytes = std::strlen(status.getState()) + 1;
+        *detail = std::malloc(bytes);
+        if (*detail) std::memcpy(*detail, status.getState(), bytes);
+    }
+    return 1;
+}
+
+extern "C" int xl_txn_write_mode(rocksdb_transaction_t *handle, rocksdb_column_family_handle_t *column,
+                                  int mode, const char *key, size_t length, const char *data, size_t size,
+                                  int *code, int *subcode, void **detail)
+{
+    if (!code || !subcode || !detail) return 0;
+    *code = *subcode = 0;
+    *detail = nullptr;
+    if (!handle || !handle->rep || (column && !column->rep) || (!key && length) ||
+        (!data && size) || length > UINT32_MAX || size > UINT32_MAX) return 0;
+    try {
+        auto &txn = *handle->rep;
+        auto *cf = column ? column->rep : nullptr;
+        ROCKSDB_NAMESPACE::Slice k(key ? key : "", length), v(data ? data : "", size);
+        // Use Transaction, not its mutable write batch. The pessimistic
+        // implementation still needs to acquire locks on untracked writes.
+        switch (mode) {
+        case 1: return write_result(cf ? txn.SingleDelete(cf, k) : txn.SingleDelete(k), code, subcode, detail);
+        case 2: return write_result(cf ? txn.PutUntracked(cf, k, v) : txn.PutUntracked(k, v), code, subcode, detail);
+        case 3: return write_result(cf ? txn.MergeUntracked(cf, k, v) : txn.MergeUntracked(k, v), code, subcode, detail);
+        case 4: return write_result(cf ? txn.DeleteUntracked(cf, k) : txn.DeleteUntracked(k), code, subcode, detail);
+        case 5: return write_result(cf ? txn.SingleDeleteUntracked(cf, k) : txn.SingleDeleteUntracked(k),
+                                    code, subcode, detail);
+        default: return 0;
+        }
     } catch (...) {
         return 0;
     }

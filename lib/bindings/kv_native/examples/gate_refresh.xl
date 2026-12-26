@@ -1,0 +1,26 @@
+import rocksdb
+
+// A sign is a disposable cache. The dispatch record still requires conflict checks.
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = rocksdb.openTransactionDatabase(path, true)
+    db.put(b"dispatch/N12", b"loading")
+    auto tx = db.begin(true)
+    try
+        if (tx.getForUpdate(b"dispatch/N12") ?? b"") != b"loading" then
+            throw RuntimeError "Unexpected dispatch status"
+        end
+        tx.put(b"dispatch/N12", b"ready")
+        tx.putUntracked(b"sign/06", b"N12 ready")
+        // Another screen refresh does not invalidate the dispatch.
+        db.put(b"sign/06", b"refreshing")
+        tx.commit()
+        assert (db.get(b"dispatch/N12") ?? b"") == b"ready"
+        assert (db.get(b"sign/06") ?? b"") == b"N12 ready"
+        println("N12 ready at gate 06")
+    finally
+        tx.close()
+        db.close()
+    end
+end

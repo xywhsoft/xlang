@@ -146,6 +146,20 @@ int xl_rocksdb_txn_undo_read(void *handle, void *column, const char *key, size_t
     return xl_undo_txn_read(txn->native, family ? family->native : NULL, key, length);
 }
 
+int xl_rocksdb_txn_write_mode(void *handle, void *column, int mode, const char *key, size_t length,
+                              const char *data, size_t size, int *code, int *subcode, void **detail)
+{
+    XlRocksTransaction *txn = handle;
+    XlRocksFamily *family = column;
+    if (!code || !subcode || !detail) return 0;
+    *code = *subcode = 0;
+    *detail = NULL;
+    if (!txn || txn->prepared || txn->resolved ||
+        (family && (!family->native || family->database != txn->db))) return 0;
+    return xl_txn_write_mode(txn->native, family ? family->native : NULL, mode,
+                             key, length, data, size, code, subcode, detail);
+}
+
 int xl_rocksdb_txn_pop_savepoint(void *handle)
 {
     XlRocksTransaction *txn = handle;

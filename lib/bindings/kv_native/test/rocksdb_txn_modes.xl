@@ -1,0 +1,50 @@
+import rocksdb
+
+func exercise(string location, bool optimistic)
+    auto db = rocksdb.openTransactionDatabase(location, optimistic, uint64Add=true)
+    auto family = db.createColumnFamily("events")
+    bytes one = b"\x01\0\0\0\0\0\0\0"
+    bytes two = b"\x02\0\0\0\0\0\0\0"
+    for key in [b"one", b"two", b"old"]
+        db.put(key, b"pending")
+        family.put(key, b"pending")
+    end
+    auto tx = db.begin()
+    tx.savepoint()
+    tx.putUntracked(b"draft", b"dry", family)
+    tx.singleDelete(b"one")
+    tx.rollbackToSavepoint()
+    assert tx.get(b"draft", family) == null
+    assert (tx.get(b"one") ?? b"") == b"pending"
+    tx.singleDelete(b"one")
+    tx.singleDelete(b"one", family)
+    tx.singleDeleteUntracked(b"two")
+    tx.singleDeleteUntracked(b"two", family)
+    tx.removeUntracked(b"old")
+    tx.removeUntracked(b"old", family)
+    tx.putUntracked(b"\0id", b"new\0A")
+    tx.putUntracked(b"\0id", b"new\0B", family)
+    tx.mergeUntracked(b"sum", one)
+    tx.mergeUntracked(b"sum", two, family)
+    assert (tx.get(b"\0id", family) ?? b"") == b"new\0B"
+    assert db.get(b"\0id") == null
+    auto counts = tx.metrics()
+    assert counts.puts == uint64(2) and counts.deletes == uint64(6) and counts.merges == uint64(2)
+    tx.commit()
+    for key in [b"one", b"two", b"old"]
+        assert db.get(key) == null and family.get(key) == null
+    end
+    assert (db.get(b"\0id") ?? b"") == b"new\0A"
+    assert (family.get(b"\0id") ?? b"") == b"new\0B"
+    assert (db.get(b"sum") ?? b"") == one and (family.get(b"sum") ?? b"") == two
+    family.close()
+    db.close()
+end
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    exercise(path, false)
+    exercise(path + "-optimistic", true)
+    println("RocksDB tracked single deletes and untracked writes ok")
+end

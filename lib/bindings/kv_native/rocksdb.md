@@ -583,6 +583,24 @@ reject range deletion because the C write API cannot lock the range.
   pass `snapshot=true` to a transaction read or iterator. Ordinary reads see
   the latest committed data plus local changes. Use `getForUpdate` to track
   a dependency, including on a missing key.
+- Use `singleDelete(key, family=null)` only to remove a key with exactly one
+  unmatched Put and no intervening Merge or overwrite. Use `remove` when the
+  key's history is unknown. The engine does not check this precondition for you.
+- `putUntracked(key, value, family=null)`, `mergeUntracked(key, operand, family=null)`,
+  `removeUntracked(key, family=null)` and `singleDeleteUntracked(key, family=null)`
+  still write through the transaction. Savepoints and rollback apply. The last
+  method has the same history requirement as `singleDelete`. Merges require a
+  configured operator and a compatible operand.
+- Untracked writes do not add a conflict check to an optimistic transaction.
+  A concurrent write may be overwritten. A prior tracked read still participates
+  in validation. Pessimistic transactions still take locks and may time out.
+  Engine errors include the numeric RocksDB status code, subcode and available
+  detail. Writes are refused after preparation or resolution.
+- [Gate display refresh](examples/gate_refresh.xl) checks the dispatch record
+  and writes an expendable display cache in the same commit. A concurrent
+  refresh of the display does not cancel dispatch. Use a fresh `XLANG_KV_PATH`.
+  See `test/rocksdb_txn_conflicts.xl` for a conflicting record update and
+  a failed lock request followed by a successful retry.
 - `popSavepoint()` releases the innermost mark and keeps its changes.
   Rolling back an outer mark still undoes those changes. With no remaining
   mark, `popSavepoint()` raises a `RuntimeError`. It keeps the transaction open.

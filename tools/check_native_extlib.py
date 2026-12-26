@@ -1049,6 +1049,10 @@ def main():
             cases.update({'test/rocksdb_undo_read.xl': 'RocksDB balanced read dependencies and transaction locks ok',
                           'test/rocksdb_undo_errors.xl': 'RocksDB read conflict cancellation and lifecycle ok',
                           'examples/choose_dock.xl': 'A17 truck-1, B03 truck-2'})
+        if 'test/rocksdb_txn_modes.xl' in metadata['coverage']['tests']:
+            cases.update({'test/rocksdb_txn_modes.xl': 'RocksDB tracked single deletes and untracked writes ok',
+                          'test/rocksdb_txn_conflicts.xl': 'RocksDB untracked write conflicts and lock retry ok',
+                          'examples/gate_refresh.xl': 'N12 ready at gate 06'})
         if 'test/rocksdb_txn_log.xl' in metadata['coverage']['tests']:
             cases.update({'test/rocksdb_txn_log.xl': 'RocksDB nested transaction marks and binary log data ok',
                           'test/rocksdb_txn_log_errors.xl': 'RocksDB transaction log capacity and lifecycle ok',

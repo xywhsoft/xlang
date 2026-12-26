@@ -16,6 +16,9 @@ extern "C" {
 int xl_read_txn_metrics(rocksdb_transaction_t *txn, XlTxnMetrics *out);
 int xl_undo_txn_read(rocksdb_transaction_t *txn, rocksdb_column_family_handle_t *column,
                      const char *key, size_t length);
+int xl_txn_write_mode(rocksdb_transaction_t *txn, rocksdb_column_family_handle_t *column,
+                      int mode, const char *key, size_t length, const char *data, size_t size,
+                      int *code, int *subcode, void **detail);
 int xl_pop_txn_savepoint(rocksdb_transaction_t *txn);
 int xl_put_txn_log_data(rocksdb_transaction_t *txn, const char *data, size_t length, size_t maximum);
 int xl_txn_deadlock_detect(rocksdb_transaction_t *txn);

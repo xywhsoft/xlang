@@ -37,6 +37,7 @@ extern "xl_rocksdb_txn_savepoint" @header("rocksdb_transactions_abi.h") @no_rais
 extern "xl_rocksdb_txn_rollback_savepoint" @header("rocksdb_transactions_abi.h") @no_raise func _txnRollbackSavepoint(point transaction) as point
 extern "xl_rocksdb_txn_get" @header("rocksdb_transactions_abi.h") @no_raise @c_span(3,"const char*","size_t") func _txnGet(point transaction, point column, c_int snapshot, bytes key) as point
 extern "xl_rocksdb_txn_undo_read" @header("rocksdb_transactions_abi.h") @no_raise @c_span(2,"const char*","size_t") func _txnUndoRead(point transaction, point column, bytes key) as c_int
+extern "xl_rocksdb_txn_write_mode" @header("rocksdb_transactions_abi.h") @no_raise @c_span(3,"const char*","size_t") @c_span(4,"const char*","size_t") @c_outputs(-1,7,8,9) func _txnWriteMode(point transaction, point column, c_int mode, bytes key, bytes data) as (c_int,c_int,c_int,point)
 extern "xl_rocksdb_txn_pop_savepoint" @header("rocksdb_transactions_abi.h") @no_raise func _txnPopSavepoint(point transaction) as c_int
 extern "xl_rocksdb_txn_log_data" @header("rocksdb_transactions_abi.h") @no_raise @c_span(1,"const char*","size_t") func _txnLogData(point transaction, bytes data) as c_int
 extern "xl_rocksdb_txn_deadlock_detect" @header("rocksdb_transactions_abi.h") @no_raise func _txnDeadlockDetect(point transaction) as c_int
@@ -457,6 +458,45 @@ export class Transaction
 
     func remove(bytes key, ColumnFamily? family = null)
         _raise(_txnDelete(self.active(), _transactionColumn(self.database, family), key))
+    end
+
+    private func writeMode(c_int mode, bytes key, bytes data, ColumnFamily? family)
+        point owner = self.active()
+        point column = _transactionColumn(self.database, family)
+        auto done, code, subcode, detail = _txnWriteMode(owner, column, mode, key, data)
+        if done == 0 then throw RuntimeError "Cannot invoke RocksDB transaction write" end
+        if code != 0 then
+            string reason = ""
+            if detail != null then
+                try
+                    reason = " " + _errorText(detail)
+                finally
+                    _free(detail)
+                end
+            end
+            throw RuntimeError "RocksDB transaction write failed " + string(code) + "/" + string(subcode) + reason
+        end
+    end
+
+    // Requires exactly one unmatched Put and no intervening Merge.
+    func singleDelete(bytes key, ColumnFamily? family = null)
+        self.writeMode(1, key, b"", family)
+    end
+
+    func putUntracked(bytes key, bytes value, ColumnFamily? family = null)
+        self.writeMode(2, key, value, family)
+    end
+
+    func mergeUntracked(bytes key, bytes operand, ColumnFamily? family = null)
+        self.writeMode(3, key, operand, family)
+    end
+
+    func removeUntracked(bytes key, ColumnFamily? family = null)
+        self.writeMode(4, key, b"", family)
+    end
+
+    func singleDeleteUntracked(bytes key, ColumnFamily? family = null)
+        self.writeMode(5, key, b"", family)
     end
 
     func iterator(ColumnFamily? family = null, bool snapshot = false) as Iterator
