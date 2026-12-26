@@ -1,0 +1,47 @@
+// A scalar constructor can convert the contents of var. An as expression
+// still requires the declared runtime TypeId.
+func convert(var input) as float
+    return float(input)
+end
+
+func temporary() as var
+    return " 2.5 "
+end
+
+func exact(var input) as float
+    return input as float
+end
+
+assert convert(42) == 42.0
+assert convert(-17) == -17.0
+assert convert(16777217) == 16777217.0
+assert convert(1.25) == 1.25
+assert convert(true) == 1.0
+assert convert(null) == 0.0
+assert float64(temporary()) == 2.5
+assert exact(1.25) == 1.25
+
+bool rejected = false
+try
+    exact(42)
+catch TypeError failure
+    rejected = true
+end
+assert rejected
+
+rejected = false
+try
+    convert("4\0.5")
+catch ValueError failure
+    rejected = true
+end
+assert rejected
+
+rejected = false
+try
+    convert([42])
+catch TypeError failure
+    rejected = true
+end
+assert rejected
+assert convert("3.25") == 3.25

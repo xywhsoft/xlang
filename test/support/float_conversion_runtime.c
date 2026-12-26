@@ -32,6 +32,13 @@ int main(void)
     value(xrtValueFloat(NAN),NAN); value(xrtValueFloat(INFINITY),INFINITY);
     value(xrtValueFloat(-INFINITY),-INFINITY); value(xrtValueFloat(FLT_MAX),FLT_MAX);
     value(xrtValueFloat(0x1p-149),0x1p-149f); value(xrtValueFloat(0x1p-151),0);
+    double wide=77;
+    xvalue* integer=xrtValueInt(INT64_C(16777217)); assert(integer);
+    assert(xl6Float64ValueConvertV1(integer,UINT64_C(0x99110022),&wide) && wide==16777217);
+    xrtValueRelease(integer);
+    xvalue* token=xrtValueUInt(12); assert(token && xrtValueTypeIdBind(token,UINT64_C(0x99110022)));
+    assert(!xl6Float64ValueConvertV1(token,UINT64_C(0x99110022),&wide) && wide==16777217);
+    assert(xrtErrorKind(xrtGetError())==XERR_TYPE); xrtClearError(); xrtValueRelease(token);
     float output=77;
     assert(xl6Float32ConvertV1(INFINITY,&output) && isinf(output) && output>0);
     assert(xl6Float32ConvertV1(NAN,&output) && isnan(output));
@@ -55,6 +62,9 @@ int main(void)
     assert(!xl6Float32ValueConvertV2(NULL,UINT64_C(0x99110022),&output) && output==77); xrtClearError();
     failWithoutDiagnostic=true;
     assert(!xl6Float32TextConvertV1((xstrview){"1.5",3},&output) && output==77 && !xrtGetError());
+    xvalue* text=xrtValueString((xstrview){"1.5",3}); assert(text);
+    assert(!xl6Float64ValueConvertV1(text,UINT64_C(0x99110022),&wide) && wide==16777217 && !xrtGetError());
+    xrtValueRelease(text);
     failWithoutDiagnostic=false;
     assert(!xl6ProductMemoryEnd()); xl6ProductMemoryVerify();
     /* Exhaust every diagnostic-allocation prefix. Failure is not inferred

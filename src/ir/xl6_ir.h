@@ -2424,6 +2424,7 @@ typedef enum XL6_IrRuntimeOp {
     XL6_IR_RUNTIME_LOCAL_XID_SYNTAX,
     XL6_IR_RUNTIME_LOCAL_FS_DIR_ADVANCE,
     XL6_IR_RUNTIME_LOCAL_FS_DIR_SNAPSHOT,
+    XL6_IR_RUNTIME_XVALUE_TO_F64_EXPLICIT,
     XL6_IR_RUNTIME_COUNT
 } XL6_IrRuntimeOp;
 
@@ -4127,10 +4128,8 @@ typedef struct XL6_IrIntrinsicCall {
      * operand/result records; the family prevents later phases from treating
      * every pair as an undifferentiated C cast. */
     XL6_IrScalarConversionAbi scalarConversionAbi;
-    /* CHECKED_FLOAT_CONVERT uses INVALID for a borrowed-string parse or an
-     * explicit F32 conversion; XVALUE_TO_F64_CHECKED is an exact F64 cast. Other
-     * intrinsic keeps this INVALID, so lowering never rediscovers which
-     * checked conversion the source spelling selected. */
+    /* Explicit float constructors have INVALID castAbi. Exact projections
+     * such as 'value as float' retain the checked xvalue cast contract. */
     XL6_IrCastAbi castAbi;
     size_t firstOperand;
     size_t operandCount;

@@ -1,6 +1,6 @@
 {
   "format": "xlang-catalog-sources-1",
-  "catalogSha256": "b02cefc084f4c4fb9a78d68f48375e4699b168a671cd7c5b2aaba55a7898b05f",
+  "catalogSha256": "6c4615316d53f166de9d33eeb79013eae02acd22fcd27adb4d5b79279795c847",
   "entries": [
     {
       "path": "docs/HTTP标准库实施与验收.md",

@@ -1186,6 +1186,9 @@ int xl6IrCgenVisitResidentSymbolsForPlan(const XL6_IrCgenPlan* plan,
             !visitor(context, instruction->integerSourceAbi == XL6_IR_INTEGER_SOURCE_MANAGED_STRING
                 ? "xl6IntegerTextConvertV1" : "xl6IntegerValueConvertV1")) return 0;
         if (xl6IrCgenInstructionIsReachable(module,i) &&
+            instruction->runtimeOp == XL6_IR_RUNTIME_XVALUE_TO_F64_EXPLICIT &&
+            !visitor(context,"xl6Float64ValueConvertV1")) return 0;
+        if (xl6IrCgenInstructionIsReachable(module,i) &&
             instruction->runtimeOp == XL6_IR_RUNTIME_STRING_TO_F64_CHECKED &&
             !visitor(context, "xl6Float64TextConvertV1")) return 0;
         if (xl6IrCgenInstructionIsReachable(module,i) &&

@@ -38,6 +38,8 @@ static int xl6IrCgenEmitXValueOperationRuntime(
     }
     if (needs->needsExplicitF32Text)
         xl6OutputPuts("extern bool xl6Float32TextConvertV1(xstrview, float*);\n",out);
+    if (needs->needsExplicitF64Value)
+        xl6OutputPuts("extern bool xl6Float64ValueConvertV1(const xvalue*, uint64_t, double*);\n",out);
     if (needs->needsExplicitF32Value)
         xl6OutputPuts("extern bool xl6Float32ValueConvertV2(const xvalue*, uint64_t, float*);\n",out);
     if (needs->needsExplicitF32Scalar)

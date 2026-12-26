@@ -8999,27 +8999,12 @@ static int xl6IrLowerIntrinsicCheckedFloatConvert(
             "XLIR builtin float conversion has no resolved checked source, result and failure ABI");
         return 1;
     }
-    if ( intrinsic->castAbi == XL6_IR_CAST_XVALUE_TO_F64_CHECKED ) {
-        if ( !xl6IrLowerTypeIsDynamicXValueBuiltin(
-                 ctx->module, source->storageType) ) {
-            xl6IrLowerDiag(ctx, id,
-                "XLIR builtin float xvalue conversion has no exact checked Cast ABI");
-            return 1;
-        }
-        *result = xl6IrLowerCheckedXValueCastValue(
-            ctx, id, call, binding->expression, call->storageType,
-            intrinsic->castAbi, intrinsic->errorAbi);
-        return 1;
-    }
-    if ( resultType->cAbi != XL6_IR_C_ABI_F32 && (intrinsic->castAbi != XL6_IR_CAST_INVALID ||
-         sourceType->cAbi != XL6_IR_C_ABI_MANAGED_STRING ||
-         sourceType->ownershipAbi != XL6_IR_OWNERSHIP_ABI_MANAGED ||
-         sourceType->kind == XL6_IR_TYPE_NULLABLE) ) {
-        xl6IrLowerDiag(ctx, id,
-            "XLIR builtin float conversion has no exact string-parse ABI");
-        return 1;
-    }
-    operand = xl6IrLowerNode(ctx, binding->expression);
+    /* float(var) converts a scalar. Only 'as float' projects an exact
+     * dynamic TypeId. Use the actual storage when flow analysis narrowed a name. */
+    operand = sourceType->cAbi == XL6_IR_C_ABI_RUNTIME_XVALUE_PTR &&
+              source->kind == XL6_IR_NODE_NAME && source->type != source->storageType
+        ? xl6IrLowerNamePhysicalStorageValue(ctx, id, binding->expression, source)
+        : xl6IrLowerNode(ctx, binding->expression);
     if ( operand == XL6_IR_VALUE_INVALID ) return 1;
     if (sourceType->cAbi == XL6_IR_C_ABI_MANAGED_STRING)
         operand = xl6IrLowerBorrowManagedStringOperand(ctx, id, source, operand, &temporary);
@@ -9033,7 +9018,9 @@ static int xl6IrLowerIntrinsicCheckedFloatConvert(
                 ? XL6_IR_RUNTIME_STRING_TO_F32_EXPLICIT
                 : (sourceType->cAbi == XL6_IR_C_ABI_RUNTIME_XVALUE_PTR
                     ? XL6_IR_RUNTIME_XVALUE_TO_F32_EXPLICIT : XL6_IR_RUNTIME_F64_TO_F32_EXPLICIT))
-            : XL6_IR_RUNTIME_STRING_TO_F64_CHECKED, &operand, 1);
+            : (sourceType->cAbi == XL6_IR_C_ABI_RUNTIME_XVALUE_PTR
+                ? XL6_IR_RUNTIME_XVALUE_TO_F64_EXPLICIT : XL6_IR_RUNTIME_STRING_TO_F64_CHECKED),
+        &operand, 1);
     if ( *result == XL6_IR_VALUE_INVALID ||
          !xl6IrLowerNewBlock(ctx, &successBlock) ||
          !xl6IrLowerNewBlock(ctx, &failureBlock) ||

@@ -28,6 +28,7 @@ static int xl6IrCgenScalarConversionRuntimeOpIs(XL6_IrRuntimeOp operation)
     return operation == XL6_IR_RUNTIME_STRING_TO_F64_CHECKED ||
            operation == XL6_IR_RUNTIME_STRING_TO_F32_EXPLICIT ||
            operation == XL6_IR_RUNTIME_XVALUE_TO_F32_EXPLICIT ||
+           operation == XL6_IR_RUNTIME_XVALUE_TO_F64_EXPLICIT ||
            operation == XL6_IR_RUNTIME_F64_TO_F32_EXPLICIT ||
            operation == XL6_IR_RUNTIME_STRING_TO_TIME_CHECKED ||
            operation == XL6_IR_RUNTIME_XVALUE_TO_TIME_CHECKED ||
@@ -44,6 +45,7 @@ static int xl6IrCgenScalarConversionRuntimeAbi(
     case XL6_IR_RUNTIME_STRING_TO_F64_CHECKED:
     case XL6_IR_RUNTIME_STRING_TO_F32_EXPLICIT:
     case XL6_IR_RUNTIME_XVALUE_TO_F32_EXPLICIT:
+    case XL6_IR_RUNTIME_XVALUE_TO_F64_EXPLICIT:
     case XL6_IR_RUNTIME_F64_TO_F32_EXPLICIT:
         return xl6IrCgenRuntimeCheckedFloatConvertAbi(module, instruction);
     case XL6_IR_RUNTIME_STRING_TO_TIME_CHECKED:
@@ -65,6 +67,12 @@ static int xl6IrCgenEmitScalarConversionRuntime(
     if ( instruction == NULL ||
          !xl6IrCgenScalarConversionRuntimeOpIs(instruction->runtimeOp) ) return 0;
     if ( !xl6IrCgenScalarConversionRuntimeAbi(module, instruction) ) return -1;
+    if (instruction->runtimeOp == XL6_IR_RUNTIME_XVALUE_TO_F64_EXPLICIT) {
+        xl6OutputPrintf(out, "    bool projection_ok_%u = xl6Float64ValueConvertV1(v%u, UINT64_C(0x%016llX), &v%u);\n",
+            (unsigned)instruction->result, (unsigned)module->operands[instruction->firstOperand],
+            (unsigned long long)module->runtimeTypeMap.typeTypeValueId, (unsigned)instruction->result);
+        return xl6OutputHasFailed(out) ? -1 : 1;
+    }
     if (instruction->runtimeOp == XL6_IR_RUNTIME_STRING_TO_F32_EXPLICIT ||
         instruction->runtimeOp == XL6_IR_RUNTIME_XVALUE_TO_F32_EXPLICIT ||
         instruction->runtimeOp == XL6_IR_RUNTIME_F64_TO_F32_EXPLICIT) {

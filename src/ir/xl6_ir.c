@@ -14497,8 +14497,7 @@ int xl6IrCheckedFloatConversionSignature(const XL6_IrModule* module,
             (source->kind != XL6_IR_TYPE_NULLABLE && source->ownershipAbi == XL6_IR_OWNERSHIP_ABI_TRIVIAL &&
              (source->cAbi == XL6_IR_C_ABI_F64 || source->cAbi == XL6_IR_C_ABI_C_DOUBLE)));
     return target->cAbi == XL6_IR_C_ABI_F64 &&
-        ((cast == XL6_IR_CAST_INVALID && text) ||
-         (cast == XL6_IR_CAST_XVALUE_TO_F64_CHECKED && dynamic));
+        cast == XL6_IR_CAST_INVALID && (text || dynamic);
 }
 
 static int xl6IrDynamicMemberReadReceiver(const XL6_IrModule* module,const XL6_IrType* type)
@@ -16319,8 +16318,6 @@ static int xl6IrBuildIntrinsicCall(XL6_IrModule* module, XL6_IrNodeId origin)
             intrinsic.kind = XL6_IR_INTRINSIC_CHECKED_FLOAT_CONVERT;
             intrinsic.resultAbi = XL6_IR_INTRINSIC_RESULT_VALUE;
             intrinsic.errorAbi = XL6_IR_ERROR_ABI_MAY_RAISE;
-            if ( result->cAbi == XL6_IR_C_ABI_F64 && xl6IrTypeIsOpenDynamicBuiltin(module, sourceType) )
-                intrinsic.castAbi = XL6_IR_CAST_XVALUE_TO_F64_CHECKED;
         } else if ( operandCount == 1 && result != NULL && sourceType != NULL &&
                     callee->typeValueTarget != XL6_IR_TYPE_INVALID &&
                     callee->typeValueTarget == call->storageType &&
@@ -25852,6 +25849,7 @@ static XL6_IrCallErrorPhysicalAbi xl6IrRuntimeInstructionErrorPhysicalAbi(
         return XL6_IR_CALL_ERROR_PHYSICAL_STATUS_OUTPUT;
     case XL6_IR_RUNTIME_STRING_TO_F32_EXPLICIT:
     case XL6_IR_RUNTIME_XVALUE_TO_F32_EXPLICIT:
+    case XL6_IR_RUNTIME_XVALUE_TO_F64_EXPLICIT:
     case XL6_IR_RUNTIME_F64_TO_F32_EXPLICIT:
     case XL6_IR_RUNTIME_NATIVE_CONTAINER_PROJECT_CHECKED:
     case XL6_IR_RUNTIME_F32_AS_CHECKED:
@@ -45926,6 +45924,7 @@ static int xl6IrVerifyModuleIndexed(const XL6_IrModule* module, XL6_DiagList* di
                                 "XLIR checked float conversion has no exact borrowed string and F64 result ABI");
                     } else if ( instruction->runtimeOp == XL6_IR_RUNTIME_STRING_TO_F32_EXPLICIT ||
                                 instruction->runtimeOp == XL6_IR_RUNTIME_XVALUE_TO_F32_EXPLICIT ||
+                                instruction->runtimeOp == XL6_IR_RUNTIME_XVALUE_TO_F64_EXPLICIT ||
                                 instruction->runtimeOp == XL6_IR_RUNTIME_F64_TO_F32_EXPLICIT ) {
                         const XL6_IrType* target = xl6IrTypeGet(&module->types, instruction->type);
                         const XL6_IrType* source = left ? xl6IrTypeGet(&module->types, left->type) : NULL;
@@ -45933,13 +45932,15 @@ static int xl6IrVerifyModuleIndexed(const XL6_IrModule* module, XL6_DiagList* di
                             instruction->targetSymbol || instruction->targetValue || instruction->calleeType ||
                             instruction->payloadType || instruction->opcode || instruction->integerTarget ||
                             instruction->integerSourceAbi || instruction->castAbi || !target ||
-                            target->cAbi != XL6_IR_C_ABI_F32 ||
+                            target->cAbi != (instruction->runtimeOp == XL6_IR_RUNTIME_XVALUE_TO_F64_EXPLICIT
+                                ? XL6_IR_C_ABI_F64 : XL6_IR_C_ABI_F32) ||
                             !xl6IrCheckedFloatConversionSignature(module, source, target, XL6_IR_CAST_INVALID) ||
                             ((instruction->runtimeOp == XL6_IR_RUNTIME_STRING_TO_F32_EXPLICIT) !=
                              (source->cAbi == XL6_IR_C_ABI_MANAGED_STRING)) ||
-                            ((instruction->runtimeOp == XL6_IR_RUNTIME_XVALUE_TO_F32_EXPLICIT) !=
+                            ((instruction->runtimeOp == XL6_IR_RUNTIME_XVALUE_TO_F32_EXPLICIT ||
+                              instruction->runtimeOp == XL6_IR_RUNTIME_XVALUE_TO_F64_EXPLICIT) !=
                              xl6IrTypeIsOpenDynamicBuiltin(module, source)))
-                            return xl6IrDiag(diags, NULL, "XLIR explicit F32 conversion has no exact borrowed source and status-output ABI");
+                            return xl6IrDiag(diags, NULL, "XLIR explicit float conversion has no exact borrowed source and status-output ABI");
                     } else if ( instruction->runtimeOp ==
                                     XL6_IR_RUNTIME_STRING_TO_TIME_CHECKED ||
                                 instruction->runtimeOp ==
@@ -53798,6 +53799,7 @@ static const char* xl6IrRuntimeOpName(XL6_IrRuntimeOp runtimeOp)
     case XL6_IR_RUNTIME_STRING_TO_F64_CHECKED: return "string-to-f64-checked";
     case XL6_IR_RUNTIME_STRING_TO_F32_EXPLICIT: return "string-to-f32-explicit";
     case XL6_IR_RUNTIME_XVALUE_TO_F32_EXPLICIT: return "xvalue-to-f32-explicit";
+    case XL6_IR_RUNTIME_XVALUE_TO_F64_EXPLICIT: return "xvalue-to-f64-explicit";
     case XL6_IR_RUNTIME_F64_TO_F32_EXPLICIT: return "f64-to-f32-explicit";
     case XL6_IR_RUNTIME_NATIVE_CONTAINER_PROJECT_CHECKED: return "native-container-project-checked";
     case XL6_IR_RUNTIME_F32_AS_CHECKED:return "f32-as-checked";

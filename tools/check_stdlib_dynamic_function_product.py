@@ -10,7 +10,7 @@ def main():
     for name in ('root','public-directory','out'): p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--methods',action='store_true',help='Also verify dynamic method vectors and native Stack try roles.')
     p.add_argument('--nullable',action='store_true',help='Also verify typed nullable callable payload/presence plans.')
-    p.add_argument('--scalars',action='store_true',help='Also verify native scalar boxing and explicit F32 conversions.')
+    p.add_argument('--scalars',action='store_true',help='Also verify native scalar boxing and explicit F32/F64 conversions.')
     p.add_argument('--sanitize',action='store_true',help='Instrument generated strict C and hosts on Linux, not the linked compiler/runtime providers.')
     p.add_argument('--compile-timeout',type=int,default=300,help='GCC compile budget in seconds, independent of the unchanged 300-second execution budget.')
     a=p.parse_args(); root=a.root.resolve(); public=a.public_directory.resolve(); out=a.out.resolve()
@@ -22,7 +22,7 @@ def main():
         'stdlib_stack_dynamic_try.pending',*names)
     if a.nullable:names=('stdlib_callable_nullable','stdlib_callable_nullable_domains','stdlib_callable_nullable_errors','stdlib_callable_nullable_ownership','stdlib_callable_nullable_unused',
         'stdlib_callable_scalars','stdlib_callable_integer_domains','stdlib_callable_native_scalars',*names)
-    if a.scalars:names=('stdlib_dynamic_scalar_boxing','stdlib_dynamic_f32_conversion','stdlib_dynamic_f32_status',*names)
+    if a.scalars:names=('stdlib_dynamic_scalar_boxing','stdlib_dynamic_f32_conversion','stdlib_dynamic_f64_conversion','stdlib_dynamic_f32_status',*names)
     fixtures=[(project if name.startswith(('stdlib_dynamic_function_','stdlib_dynamic_method_')) else root)/'test/cases'/(name+'.xl') for name in names]
     contract=project/'test/support/dynamic_product_contract.c'; faultHost=project/'test/support/dynamic_product_status_host.c'
     methodFaultHost=project/'test/support/dynamic_method_product_status_host.c'
@@ -89,6 +89,7 @@ def main():
             binary=out/('float-contract'+suffix)
             run('float-contract.build',[cc,*flags,'-O0',floatContract,*links,'-o',binary])
             assert 'rejected before output' in run('float-contract.run',[binary,root/'test/cases/stdlib_dynamic_f32_conversion.xl'])
+            assert 'rejected before output' in run('float64-contract.run',[binary,root/'test/cases/stdlib_dynamic_f64_conversion.xl'])
             for opt in (0,2):
                 binary=out/('float-runtime.O'+str(opt)+suffix)
                 # Instrument the changed resident helper too; unrelated linked

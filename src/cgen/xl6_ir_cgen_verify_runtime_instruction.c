@@ -107,6 +107,7 @@ static int xl6IrCgenVerifyRuntimeInstruction(const XL6_IrModule* module,
                   ((instruction->runtimeOp == XL6_IR_RUNTIME_STRING_TO_F64_CHECKED ||
                     instruction->runtimeOp == XL6_IR_RUNTIME_STRING_TO_F32_EXPLICIT ||
                     instruction->runtimeOp == XL6_IR_RUNTIME_XVALUE_TO_F32_EXPLICIT ||
+                    instruction->runtimeOp == XL6_IR_RUNTIME_XVALUE_TO_F64_EXPLICIT ||
                     instruction->runtimeOp == XL6_IR_RUNTIME_F64_TO_F32_EXPLICIT) &&
                    !xl6IrCgenRuntimeCheckedFloatConvertAbi(module, instruction)) ||
                   ((instruction->runtimeOp == XL6_IR_RUNTIME_STRING_TO_TIME_CHECKED ||
@@ -539,6 +540,7 @@ static int xl6IrCgenVerifyRuntimeInstruction(const XL6_IrModule* module,
                      instruction->runtimeOp != XL6_IR_RUNTIME_STRING_TO_F64_CHECKED &&
                      instruction->runtimeOp != XL6_IR_RUNTIME_STRING_TO_F32_EXPLICIT &&
                      instruction->runtimeOp != XL6_IR_RUNTIME_XVALUE_TO_F32_EXPLICIT &&
+                     instruction->runtimeOp != XL6_IR_RUNTIME_XVALUE_TO_F64_EXPLICIT &&
                      instruction->runtimeOp != XL6_IR_RUNTIME_F64_TO_F32_EXPLICIT &&
                      instruction->runtimeOp != XL6_IR_RUNTIME_STRING_TO_TIME_CHECKED &&
                      instruction->runtimeOp != XL6_IR_RUNTIME_XVALUE_TO_TIME_CHECKED &&
