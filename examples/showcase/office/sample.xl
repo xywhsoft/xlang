@@ -1,0 +1,40 @@
+import zip
+
+// Minimal Open XML fixture. The shared header, inline text, mixed-case IDs
+// and numeric cells exercise the same paths as a file saved from Excel.
+func row(int n, string id, string quantity, string filename) as string
+    string i = string(n)
+    return ("<row r='" + i + "'><c r='A" + i + "' t='inlineStr'><is><t>" + id +
+        "</t></is></c><c r='B" + i + "'><v>" + quantity +
+        "</v></c><c r='C" + i + "' t='inlineStr'><is><t>" + filename + "</t></is></c></row>")
+end
+
+export func manifest(string filename)
+    if file.exists(filename) then throw FileError "样单已存在" end
+    string ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    string rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    string rels = "<Relationships xmlns='http://schemas.openxmlformats.org/package/2006/relationships'>"
+    string types = "application/vnd.openxmlformats-officedocument.spreadsheetml."
+    auto book = zip.create()
+    book.add("[Content_Types].xml","<Types xmlns='http://schemas.openxmlformats.org/package/2006/content-types'>" +
+        "<Default Extension='rels' ContentType='application/vnd.openxmlformats-package.relationships+xml'/>" +
+        "<Default Extension='xml' ContentType='application/xml'/>" +
+        "<Override PartName='/xl/workbook.xml' ContentType='" + types + "sheet.main+xml'/>" +
+        "<Override PartName='/xl/sharedStrings.xml' ContentType='" + types + "sharedStrings+xml'/>" +
+        "<Override PartName='/xl/worksheets/sheet1.xml' ContentType='" + types + "worksheet+xml'/></Types>")
+    book.add("_rels/.rels",rels + "<Relationship Id='rId1' Type='" + rel + "/officeDocument' Target='xl/workbook.xml'/></Relationships>")
+    book.add("xl/workbook.xml","<workbook xmlns='" + ns + "' xmlns:r='" + rel + "'><sheets><sheet name='收货' sheetId='1' r:id='rId1'/></sheets></workbook>")
+    book.add("xl/_rels/workbook.xml.rels",rels +
+        "<Relationship Id='rId1' Type='" + rel + "/worksheet' Target='worksheets/sheet1.xml'/>" +
+        "<Relationship Id='rId2' Type='" + rel + "/sharedStrings' Target='sharedStrings.xml'/></Relationships>")
+    book.add("xl/sharedStrings.xml","<sst xmlns='" + ns + "' count='3' uniqueCount='3'><si><t>单号</t></si><si><t>数量</t></si><si><r><t>凭</t></r><r><t>证</t></r></si></sst>")
+    string sheet = ("<worksheet xmlns='" + ns + "'><cols><col min='1' max='3' width='23' customWidth='1'/></cols><sheetData>" +
+        "<row r='1'><c r='A1' t='s'><v>0</v></c><c r='B1' t='s'><v>1</v></c><c r='C1' t='s'><v>2</v></c></row>" +
+        row(2,"BOX-17","24","slip.pdf") + row(3,"TEST","123","test123.png") +
+        row(4,"BOX-18","42","short.pdf") + row(5,"LOST","20","missing.png") +
+        row(6,"PK-1","10","first.pdf") + row(7,"pk-1","11","second.pdf") +
+        row(8,"EMPTY","7","blank.png") + row(9,"0012","8","../unknown.pdf") +
+        "<row r='10'><c r='A10' t='inlineStr'><is><t>F1</t></is></c><c r='B10'><f>7+5</f><v>12</v></c></row></sheetData></worksheet>")
+    book.add("xl/worksheets/sheet1.xml",sheet)
+    assert file.writeBytes(filename,book.finish().toBytes())
+end

@@ -1,0 +1,21 @@
+import "./orders.xl" as orders
+import "./sample.xl" as sample
+func main(...) as int
+    string work = dir.temp(prefix="manifest-test-")
+    try
+        string source = path.join(work,"input.xlsx")
+        sample.manifest(source)
+        auto rows = orders.load(source)
+        assert rows.length == 9
+        assert rows[0].code == "BOX-17" and rows[0].units == "24" and rows[0].proof == "slip.pdf"
+        assert rows[1].code == "TEST" and rows[1].reason == ""
+        assert rows[4].reason != "" and rows[5].reason != ""
+        assert rows[7].code == "0012" and rows[7].reason != ""
+        assert string.contains(rows[8].reason,"公式")
+        if arg.length == 2 then sample.manifest(string(arg[1])) end
+        println("orders OK",rows.length)
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

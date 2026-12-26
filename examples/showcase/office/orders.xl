@@ -1,0 +1,146 @@
+import zip
+import xml.etree as tree
+
+export class Order
+    derive value
+    int row = 0
+    string code = ""
+    string units = ""
+    string proof = ""
+    string observed = ""
+    string source = ""
+    string reason = ""
+    string receipt = ""
+end
+
+// Accept unsigned integers only. This also preserves leading zeros in IDs.
+export func number(string value) as int
+    if value == "" or string.len(value) > 8 then throw ValueError "数量或索引超出范围" end
+    int result = 0
+    for i in range(string.len(value))
+        int digit = string.indexOf("0123456789",string.slice(value,i,1))
+        if digit < 0 then throw ValueError "数量必须为整数" end
+        result = result*10 + digit
+    end
+    return result
+end
+
+// XML nodes remain local because this SDK returns an internal Element type.
+func decode(string kind, string value, array<string> strings) as string
+    if kind == "s" then
+        int at = number(value)
+        if at >= strings.length then throw ValueError "共享字符串编号无效" end
+        value = strings[at]
+    elseif kind != "n" and kind != "str" and kind != "inlineStr" then
+        throw ValueError "只接受数字或文本单元格"
+    end
+    return string.trim(value)
+end
+
+func checkFields(Order order)
+    if order.code == "" or string.len(order.code) > 32 then throw ValueError "单号需要 1 到 32 个字符" end
+    for i in range(string.len(order.code))
+        string letter = string.slice(order.code,i,1)
+        if not string.contains("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_",letter) then
+            throw ValueError "单号限英文字母、数字、横线与下划线"
+        end
+    end
+    if number(order.units) == 0 then throw ValueError "数量必须大于零" end
+    if order.proof == "" or string.len(order.proof) > 160 then throw ValueError "缺少凭证文件名或名称过长" end
+    for bad in ["/","\\",":","..","\n","\r","\0"]
+        if string.contains(order.proof,bad) then throw ValueError "凭证必须是同目录下的文件名" end
+    end
+end
+
+func records(string xml, array<string> strings) as array<Order>
+    auto sheet = tree.parse(xml)
+    auto data = sheet
+    for index in range(sheet.childCount)
+        auto child = sheet.child(index)
+        if child.localName == "sheetData" then data = child end
+    end
+    if data.localName != "sheetData" then throw ValueError "工作表缺少 sheetData" end
+    array<Order> result = []
+    bool header = true
+    for i in range(data.childCount)
+        auto row = data.child(i)
+        if row.localName != "row" then continue end
+        auto item = Order()
+        item.row = number(row.get("r",string(i+1)))
+        try
+            for col in range(row.childCount)
+                auto cell = row.child(col)
+                if cell.localName != "c" then continue end
+                string ref = cell.get("r")
+                if ref == "" then throw ValueError "单元格缺少地址" end
+                string suffix = string(item.row)
+                if ref != "A" + suffix and ref != "B" + suffix and ref != "C" + suffix then continue end
+                string text = ""
+                for index in range(cell.childCount)
+                    auto part = cell.child(index)
+                    if part.localName == "f" then throw ValueError "请将公式粘贴为值后核对" end
+                    if part.localName == "v" then text = part.text end
+                    if part.localName == "is" then
+                        for piece in part.findAll("//t")
+                            text += piece.text
+                        end
+                    end
+                end
+                string value = decode(cell.get("t","n"),text,strings)
+                if ref == "A" + suffix then item.code = value end
+                if ref == "B" + suffix then item.units = value end
+                if ref == "C" + suffix then item.proof = value end
+            end
+            if item.code == "" and item.units == "" and item.proof == "" then continue end
+            if not header then checkFields(item) end
+        catch e
+            item.reason = e.message
+        end
+        if header then
+            if item.code != "单号" or item.units != "数量" or item.proof != "凭证" or item.reason != "" then
+                throw ValueError "第一行 A 至 C 列应为 单号、数量、凭证"
+            end
+            header = false
+            continue
+        end
+        if result.length >= 500 then throw ValueError "每批最多 500 行" end
+        result.push(item)
+    end
+    if result.length == 0 then throw ValueError "工作表没有可核对的明细" end
+    for i in range(result.length)
+        auto current = result[i]
+        if current.code == "" then continue end
+        for j in range(result.length)
+            if i != j and string.lower(current.code) == string.lower(result[j].code) then
+                current.reason = "单号重复，整组暂停"
+                break
+            end
+        end
+    end
+    return result
+end
+
+// A single receiving worksheet keeps the import order unambiguous.
+export func load(string filename) as array<Order>
+    auto archive = zip.open(filename,maxInput=16777216,maxOutput=33554432,maxItem=8388608,maxEntries=1024)
+    try
+        if archive.contains("xl/worksheets/sheet2.xml") then throw ValueError "请将收货清单单独存为一个工作表" end
+        array<string> strings = []
+        if archive.contains("xl/sharedStrings.xml") then
+            auto pool = tree.parse(archive.read("xl/sharedStrings.xml").text())
+            for i in range(pool.childCount)
+                auto child = pool.child(i)
+                if child.localName == "si" then
+                    string value = ""
+                    for piece in child.findAll("//t")
+                        value += piece.text
+                    end
+                    strings.push(value)
+                end
+            end
+        end
+        return records(archive.read("xl/worksheets/sheet1.xml").text(),strings)
+    finally
+        archive.close()
+    end
+end
