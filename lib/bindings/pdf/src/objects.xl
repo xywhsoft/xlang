@@ -229,8 +229,7 @@ export class PdfObject
         end
     end
 
-    private func samples8(int rowSamples, int height, int stride, int bits, int colors, PdfArray? mapping) as bytes
-        auto samples = self.readPlane(stride, height)
+    private func samples8(bytes samples, int rowSamples, int height, int bits, int colors, PdfArray? mapping) as bytes
         if mapping != null then
             auto status, output = _decodedSamples8(samples, c_size(rowSamples), c_size(height), c_size(bits),
                                                     c_size(colors), mapping._linked(self.owner))
@@ -248,7 +247,7 @@ export class PdfObject
     private func imagePlane(bool mask) as (int,int,int,int,int,Dictionary,PdfArray?,PdfArray?)
         auto width, height, info = self.imageHeader()
         bool matte = info.typeAt("Matte") != VALUE_NONE
-        bool stencil = info.typeAt("Mask") != VALUE_NONE
+        bool stencil = mask and info.typeAt("Mask") != VALUE_NONE
         if info.typeAt("ImageMask") != VALUE_NONE and (info.boolean("ImageMask") ?? true) then stencil = true end
         if matte or stencil or (mask and info.typeAt("SMask") != VALUE_NONE) then
             throw ValueError "Unsupported PDF image mapping or mask"
@@ -353,22 +352,41 @@ export class PdfObject
         if limit < 4 or width > limit / 4 / height then throw ValueError "PDF image exceeds RGBA output limit" end
         int count = width * height
         bytes alpha = b""
+        PdfArray? key = null
+        // A soft mask takes precedence over a color key in the file.
         if info.typeAt("SMask") != VALUE_NONE then
             auto mask = info.objectValue("SMask")
             if mask == null then throw ValueError "Expected a PDF soft mask object" end
             auto mw, mh, maskStride, maskDepth, maskColors, details, maskSpace, maskMap = mask.imagePlane(true)
             if mw != width or mh != height then throw ValueError "PDF soft mask dimensions differ" end
-            alpha = mask.samples8(width, height, maskStride, maskDepth, maskColors, maskMap)
+            alpha = mask.samples8(mask.readPlane(maskStride, height), width, height, maskDepth, maskColors, maskMap)
+        elseif info.typeAt("Mask") != VALUE_NONE then
+            if info.typeAt("Mask") == VALUE_INDIRECT then
+                auto ref = info.objectValue("Mask")
+                if ref != null then key = ref.arrayValue() end
+            else
+                key = info.arrayValue("Mask")
+            end
+            if key == null or not _validColorKey(key._linked(self.owner), c_size(colors), c_size(bits)) then
+                throw ValueError "Expected a PDF color key array with valid component ranges"
+            end
+        end
+        auto raw = self.readPlane(stride, height)
+        if key != null then
+            auto code, opacity = _keyAlpha(raw, c_size(width * colors), c_size(height), c_size(bits),
+                                           c_size(colors), key._linked(self.owner))
+            if code < 0 then throw ValueError "Invalid PDF color key or sample plane" end
+            if code == 0 then throw RuntimeError "Unable to allocate PDF color key opacity" end
+            alpha = cbytes.take(opacity, count, _freePdfBytes)
         end
         if indexed != null then
             auto palette, channels = self.imagePalette(indexed)
-            auto indices = self.readPlane(stride, height)
-            auto status, pixels = self.indexedPixels(indices, palette, alpha, width, height, bits, channels, mapping)
+            auto status, pixels = self.indexedPixels(raw, palette, alpha, width, height, bits, channels, mapping)
             if status < 0 then throw ValueError "Invalid PDF palette index or sample count" end
             if status == 0 then throw RuntimeError "Unable to allocate indexed PDF pixels" end
             return cbytes.take(pixels, count * 4, _freePdfBytes)
         end
-        auto samples = self.samples8(width * colors, height, stride, bits, colors, mapping)
+        auto samples = self.samples8(raw, width * colors, height, bits, colors, mapping)
         point result = _packRgba(samples, alpha, c_size(colors))
         if result == null then throw RuntimeError "Unable to allocate PDF image pixels" end
         return cbytes.take(result, count * 4, _freePdfBytes)

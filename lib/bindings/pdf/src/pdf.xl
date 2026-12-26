@@ -672,23 +672,23 @@ export class Document
     end
 
     func createIndexedImageWithPalette(bytes indices, int width, int height, IndexedPalette palette,
-                                       bool interpolate = false, PdfArray? decode = null) as PdfObject
+                                       bool interpolate = false, PdfArray? decode = null, PdfArray? colorKey = null) as PdfObject
         self._writeHandle()
         auto space, entries = palette._linked(self)
-        return self.writeIndexed(indices, width, height, entries, null, space, interpolate, decode)
+        return self.writeIndexed(indices, width, height, entries, null, space, interpolate, decode, colorKey)
     end
 
     func createIndexedImage(bytes indices, int width, int height, bytes rgb, bool interpolate = false,
-                            PdfArray? decode = null) as PdfObject
+                            PdfArray? decode = null, PdfArray? colorKey = null) as PdfObject
         self._writeHandle()
         if rgb.length == 0 or rgb.length % 3 != 0 or rgb.length > 768 then
             throw ValueError "Invalid PDF RGB palette"
         end
-        return self.writeIndexed(indices, width, height, rgb.length / 3, rgb, null, interpolate, decode)
+        return self.writeIndexed(indices, width, height, rgb.length / 3, rgb, null, interpolate, decode, colorKey)
     end
 
     private func writeIndexed(bytes indices, int width, int height, int codes, bytes? rgb, PdfObject? sharedSpace,
-                              bool interpolate, PdfArray? decode) as PdfObject
+                              bool interpolate, PdfArray? decode, PdfArray? colorKey) as PdfObject
         if width < 1 or height < 1 then throw ValueError "Invalid PDF image dimensions" end
         if decode != null then
             if not _validDecode(decode._linked(self), c_size(1)) then throw ValueError "Invalid PDF index Decode array" end
@@ -707,9 +707,12 @@ export class Document
         if status < 0 then throw ValueError "Invalid PDF palette index or sample count" end
         if status == 0 then throw RuntimeError "Unable to allocate PDF image indices" end
         auto packed = cbytes.take(data, int(length), _freePdfBytes)
+        if colorKey != null and not _validColorKey(colorKey._linked(self), c_size(1), c_size(depth)) then
+            throw ValueError "Invalid PDF index color key"
+        end
         PdfArray? palette = null
         if rgb != null then palette = self.createPaletteColorSpace(rgb) end
-        return self.writeSamplePlane(packed, width, height, 1, int(depth), interpolate, palette, null, decode, sharedSpace)
+        return self.writeSamplePlane(packed, width, height, 1, int(depth), interpolate, palette, null, decode, sharedSpace, colorKey)
     end
 
     private func checkSamplePlane(bytes data, int width, int height, int components, int depth)
@@ -724,7 +727,7 @@ export class Document
 
     func createSampledImage(bytes samples, int width, int height, int components, int depth,
                             bytes? alpha = null, int alphaDepth = 8, bool interpolate = false,
-                            PdfArray? decode = null, PdfArray? alphaDecode = null) as PdfObject
+                            PdfArray? decode = null, PdfArray? alphaDecode = null, PdfArray? colorKey = null) as PdfObject
         self._writeHandle()
         if width < 1 or height < 1 or width > 2147483647 or height > 2147483647 then
             throw ValueError "Invalid PDF image dimensions"
@@ -739,17 +742,23 @@ export class Document
                 throw ValueError "Invalid PDF soft mask Decode array"
             end
         end
+        if colorKey != null then
+            if alpha != null then throw ValueError "Choose either a PDF soft mask or a color key" end
+            if not _validColorKey(colorKey._linked(self), c_size(components), c_size(depth)) then
+                throw ValueError "Invalid PDF image color key"
+            end
+        end
         PdfObject? mask = null
         if alpha != null then
             self.checkSamplePlane(alpha, width, height, 1, alphaDepth)
             mask = self.writeSamplePlane(alpha, width, height, 1, alphaDepth, interpolate, null, null, alphaDecode)
         end
-        return self.writeSamplePlane(samples, width, height, components, depth, interpolate, null, mask, decode)
+        return self.writeSamplePlane(samples, width, height, components, depth, interpolate, null, mask, decode, null, colorKey)
     end
 
     private func writeSamplePlane(bytes packed, int width, int height, int components, int depth, bool interpolate,
                                   PdfArray? palette, PdfObject? mask, PdfArray? decode = null,
-                                  PdfObject? sharedSpace = null) as PdfObject
+                                  PdfObject? sharedSpace = null, PdfArray? colorKey = null) as PdfObject
         auto info = self.createDictionary()
         info.setName("Type", "XObject")
         info.setName("Subtype", "Image")
@@ -766,6 +775,7 @@ export class Document
             info.setName("ColorSpace", "DeviceRGB")
         end
         if decode != null then info.setArray("Decode", decode) end
+        if colorKey != null then info.setArray("Mask", colorKey) end
         if mask != null then info.setObject("SMask", mask) end
         info.setBoolean("Interpolate", interpolate)
         auto image = self.createObject(info)

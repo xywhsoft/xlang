@@ -1,0 +1,68 @@
+import pdf
+
+func pair(pdf.Document writer, c_double lo, c_double hi) as pdf.PdfArray
+    auto values = writer.createArray()
+    values.appendNumber(lo)
+    values.appendNumber(hi)
+    return values
+end
+
+func read(pdf.Document reader, int id) as cbytes
+    auto image = reader.findObject(id)
+    if image == null then throw RuntimeError "Missing color keyed image" end
+    return image.readImageRgba8(64)
+end
+
+func reference(pdf.Document writer, pdf.PdfObject? alpha = null) as int
+    auto info = writer.createDictionary()
+    info.setName("Type", "XObject")
+    info.setName("Subtype", "Image")
+    info.setName("ColorSpace", "DeviceGray")
+    info.setNumber("Width", 2)
+    info.setNumber("Height", 1)
+    info.setNumber("BitsPerComponent", 8)
+    info.setObject("Mask", writer.createArrayObject(pair(writer, 3, 3)))
+    if alpha != null then info.setObject("SMask", alpha) end
+    auto image = writer.createObject(info)
+    auto stream = image.createStream()
+    stream.write(b"\x03\x04")
+    stream.close()
+    return image.number()
+end
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "color-key.pdf"
+    auto writer = pdf.create(path)
+    // The 16-bit samples round to the same byte, but only one is transparent.
+    int deep = writer.createSampledImage(b"\x01\0\x01\x01", 2, 1, 1, 16, colorKey=pair(writer, 256, 256)).number()
+    auto key = pair(writer, 10, 12)
+    key.appendNumber(20)
+    key.appendNumber(22)
+    key.appendNumber(30)
+    key.appendNumber(32)
+    int rgb = writer.createSampledImage(b"\x0a\x14\x1e\x0c\x16\x20\x0b\x17\x1f", 3, 1, 3, 8, colorKey=key).number()
+    int packed = writer.createSampledImage(b"\x1b\xe7", 3, 2, 1, 2, decode=pair(writer, 1, 0),
+                                           colorKey=pair(writer, 1, 2)).number()
+    auto palette = writer.createIndexedPalette(b"abcXYZ")
+    int shared = writer.createIndexedImageWithPalette(b"\0\x01\0\x01\0\x01", 3, 2, palette,
+                                                       colorKey=pair(writer, 0, 0)).number()
+    // Codes 1 and 2 decode to the same entry. Only code 1 should be hidden.
+    int indexed = writer.createIndexedImage(b"\0\x01\x02\x03", 4, 1, b"abcXYZdef", decode=pair(writer, 0, 2),
+                                            colorKey=pair(writer, 1, 1)).number()
+    int indirect = reference(writer)
+    int soft = reference(writer, writer.createSampledImage(b"\x40\x80", 2, 1, 1, 8))
+    writer.addTextPage("Color key")
+    writer.close()
+
+    auto reader = pdf.open(path)
+    assert read(reader, deep) == b"\x01\x01\x01\0\x01\x01\x01\xff"
+    assert read(reader, rgb) == b"\x0a\x14\x1e\0\x0c\x16\x20\0\x0b\x17\x1f\xff"
+    assert read(reader, packed) == b"\xff\xff\xff\xff\xaa\xaa\xaa\0\x55\x55\x55\0\0\0\0\xff\x55\x55\x55\0\xaa\xaa\xaa\0"
+    assert read(reader, shared) == b"abc\0XYZ\xffabc\0XYZ\xffabc\0XYZ\xff"
+    assert read(reader, indexed) == b"abc\xffXYZ\0XYZ\xffdef\xff"
+    assert read(reader, indirect) == b"\x03\x03\x03\0\x04\x04\x04\xff"
+    auto retained = read(reader, soft)
+    reader.close()
+    assert retained == b"\x03\x03\x03\x40\x04\x04\x04\x80"
+    println("PDF raw color keys and soft mask precedence ok")
+end

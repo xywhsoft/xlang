@@ -196,18 +196,84 @@ static unsigned char decode_byte(unsigned value, unsigned max, const double *pai
     return (unsigned char)(mapped * 255.0 + 0.5);
 }
 
+static bool sample_depth(size_t bits)
+{
+    return bits == 1 || bits == 2 || bits == 4 || bits == 8 || bits == 16;
+}
+
+static size_t plane_stride(size_t length, size_t row_samples, size_t height, size_t bits, size_t colors)
+{
+    if (!height || !row_samples || row_samples > INT_MAX / height ||
+        (colors != 1 && colors != 3) || row_samples % colors ||
+        !sample_depth(bits) || row_samples > (SIZE_MAX - 7) / bits) return 0;
+    size_t stride = (row_samples * bits + 7) / 8;
+    return stride <= INT_MAX / height && length == stride * height ? stride : 0;
+}
+
+static unsigned raw_sample(const unsigned char *row, size_t x, size_t bits)
+{
+    if (bits == 16) return (unsigned)row[x * 2] << 8 | row[x * 2 + 1];
+    size_t bit = x * bits;
+    return (row[bit / 8] >> (8 - bits - bit % 8)) & ((1u << bits) - 1u);
+}
+
+static bool color_ranges(pdfio_array_t *array, size_t colors, size_t bits, unsigned bounds[6])
+{
+    double values[6];
+    if (!sample_depth(bits) || !decode_pairs(array, colors, values)) return false;
+    unsigned max = (1u << bits) - 1u;
+    for (size_t i = 0; i < 2 * colors; ++i) {
+        if (values[i] < 0 || values[i] > max || (unsigned)values[i] != values[i]) return false;
+        bounds[i] = (unsigned)values[i];
+        if (i % 2 && bounds[i] < bounds[i - 1]) return false;
+    }
+    return true;
+}
+
+XL_EXPORT bool xl_pdf_valid_color_key(pdfio_array_t *array, size_t colors, size_t bits)
+{
+    unsigned bounds[6];
+    return color_ranges(array, colors, bits, bounds);
+}
+
+// ISO 32000-1, 8.9.6.4. Compare all components before Decode, lookup or rounding.
+XL_EXPORT int xl_pdf_key_alpha(const void *samples, size_t length, size_t row_samples, size_t height,
+                               size_t bits, size_t colors, pdfio_array_t *array, void **result)
+{
+    if (!result) return -1;
+    *result = NULL;
+    size_t stride = plane_stride(length, row_samples, height, bits, colors);
+    unsigned bounds[6];
+    if (!samples || !stride || !color_ranges(array, colors, bits, bounds)) return -1;
+    unsigned char *alpha = malloc(row_samples / colors * height);
+    if (!alpha) return 0;
+    const unsigned char *row = samples;
+    unsigned char *dst = alpha;
+    for (size_t y = 0; y < height; ++y, row += stride) {
+        for (size_t x = 0; x < row_samples; x += colors) {
+            unsigned char opacity = 0;
+            for (size_t c = 0; c < colors; ++c) {
+                unsigned sample = raw_sample(row, x + c, bits);
+                if (sample < bounds[c * 2] || sample > bounds[c * 2 + 1]) {
+                    opacity = 255;
+                    break;
+                }
+            }
+            *dst++ = opacity;
+        }
+    }
+    *result = alpha;
+    return 1;
+}
+
 static int sample_plane(const void *samples, size_t length, size_t row_samples,
                         size_t height, size_t bits, size_t colors,
                         const double *decode, void **result)
 {
     if (!result) return -1;
     *result = NULL;
-    if (!samples || !height || !row_samples || row_samples > INT_MAX / height ||
-        (colors != 1 && colors != 3) || row_samples % colors ||
-        (bits != 1 && bits != 2 && bits != 4 && bits != 8 && bits != 16) ||
-        row_samples > (SIZE_MAX - 7) / bits) return -1;
-    size_t stride = (row_samples * bits + 7) / 8;
-    if (stride > INT_MAX / height || length != stride * height) return -1;
+    size_t stride = plane_stride(length, row_samples, height, bits, colors);
+    if (!samples || !stride) return -1;
     unsigned char *bytes = malloc(row_samples * height);
     if (!bytes) return 0;
     const unsigned char *row = samples;
@@ -215,13 +281,7 @@ static int sample_plane(const void *samples, size_t length, size_t row_samples,
     unsigned max = (1u << bits) - 1u;
     for (size_t y = 0; y < height; ++y, row += stride) {
         for (size_t x = 0; x < row_samples; ++x) {
-            unsigned value;
-            if (bits == 16) {
-                value = (unsigned)row[x * 2] << 8 | row[x * 2 + 1];
-            } else {
-                size_t bit = x * bits;
-                value = (row[bit / 8] >> (8 - bits - bit % 8)) & max;
-            }
+            unsigned value = raw_sample(row, x, bits);
             if (decode) *dst++ = decode_byte(value, max, decode + 2 * (x % colors));
             else if (bits == 16) *dst++ = (unsigned char)((value + 128) / 257);
             else *dst++ = (unsigned char)(value * (255 / max));

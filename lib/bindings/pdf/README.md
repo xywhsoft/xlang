@@ -108,11 +108,18 @@ image streams that require row alignment.
 
 [印章范例](examples/stamp_coverage.xl)把带透明边缘的勾号画在浅绿色底色上，重新打开 PDF，核对 7 个不透明像素和 8 个半透明像素。运行时可用 `XLANG_PDF_FIXTURE` 指定输出文件。
 
-`image.readImageRgba8(maxBytes)` 返回按行紧密排列的 RGBA 字节，每个像素 4 字节。灰度值复制到三个颜色通道。没有软蒙版时透明度为 255，有软蒙版时保留原始颜色和独立的透明度，不预乘颜色。返回的数据在文档关闭后仍可读取。
+`image.readImageRgba8(maxBytes)` 返回按行紧密排列的 RGBA 字节，每个像素 4 字节。灰度值复制到三个颜色通道。没有蒙版时透明度为 255。软蒙版和色键都保留原始颜色和独立的透明度，不预乘颜色。返回的数据在文档关闭后仍可读取。
 
 - 主图支持 1、2、4、8、16 位 `DeviceGray` 或 `DeviceRGB`，还支持下文列出的索引图像。可选的 `SMask` 必须是同尺寸灰度图，位深可独立选择。两者可分别使用未过滤的流或单个 `FlateDecode` 过滤器。
 - `maxBytes` 限制最终像素数据大小，最大为 2147483647 字节。合并时还会暂存主图样本和蒙版。文档一次只打开一个流，读取时不要保留其他打开的流。只需检查主图时可使用逐行接口。
 - 过滤器、颜色空间、位深、尺寸或显式映射不受支持，解码后多出数据，或输出超过上限时会抛出 `ValueError`。样本截断或解码器报告错误时会抛出 `RuntimeError`。额外数据检查受 PDFio 解码结果限制，不检查压缩流内部被解码器忽略的字节。
+
+## 用色键让图标底色透明
+
+[出库复核单](examples/check_marks.xl)把同一枚白色对勾画在两条不同底色的状态栏上。原图是 9 × 7 的单色位图，`colorKey` 取 `[0 0]`。重读时检查 18 个白色像素，其余 45 个像素透明。
+
+- `createSampledImage`、`createIndexedImage` 和 `createIndexedImageWithPalette` 的可选末参 `colorKey` 接受本文件创建的 `PdfArray`。灰度或索引图传一对整数，RGB 顺序传三对，分别指定每个通道的下限和上限。上下限都包含在内，不能颠倒或超过位深可表示的范围。写入时同时指定 `alpha` 和 `colorKey` 会抛出 `ValueError`。
+- `readImageRgba8` 支持直接或间接引用的 `Mask` 数组。它先比较原始样本，再应用 `Decode`、调色板和八位换算。所有通道都在范围内的像素才透明。索引图比较的是编码值。同一图像已有 `SMask` 时优先使用软蒙版。独立的显式蒙版图像和模板图像尚不支持。规则见 [ISO 32000-1 第 8.9.6.4 节及软蒙版说明](https://opensource.adobe.com/dc-acrobat-sdk-docs/standards/pdfstandards/pdf/PDF32000_2008.pdf#page=222)。
 
 ## 调整灰度、RGB 和透明度
 

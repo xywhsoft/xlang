@@ -1241,6 +1241,10 @@ def main():
         cases.update({'test/image_rgba.xl': 'PDF RGBA samples and soft masks ok',
                       'test/image_rgba_errors.xl': 'PDF malformed image planes rejected',
                       'examples/stamp_coverage.xl': 'Stamp opaque 7 translucent 8'})
+    if args.name == 'pdf' and 'test/color_key.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases.update({'test/color_key.xl': 'PDF raw color keys and soft mask precedence ok',
+                      'test/color_key_errors.xl': 'PDF color key validation and recovery ok',
+                      'examples/check_marks.xl': 'N12 checked twice with 18 white pixels per mark'})
     if args.name == 'pdf' and 'test/shared_palette.xl' in metadata.get('coverage', {}).get('tests', []):
         cases.update({'test/shared_palette.xl': 'PDF shared indexed colors and row sizes ok',
                       'test/shared_palette_errors.xl': 'PDF palette ownership and invalid references ok',

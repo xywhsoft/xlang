@@ -184,6 +184,7 @@ OFFLINE = {
         'stamp_coverage': 'Stamp opaque 7 translucent 8',
         'gray_strip': 'Gray levels 0 64 128 191 255',
         'negative': '10 film samples inverted',
+        'check_marks': 'N12 checked twice with 18 white pixels per mark',
         'seat_changes': 'Seats booked 3 released 1',
         'bin_capacity': '6 bins 8 free positions',
         'stock_heatmap': 'Stock empty 4 low 6 ready 22',

@@ -123,6 +123,41 @@ static ssize_t sink(void *data, const void *buffer, size_t size)
     return (ssize_t)size;
 }
 
+static void color_key(void)
+{
+    pdfio_file_t *doc = pdfioFileCreateOutput(sink, NULL, "1.7", NULL, NULL, NULL, NULL);
+    assert(doc);
+    pdfio_array_t *key = pdfioArrayCreate(doc);
+    assert(key && pdfioArrayAppendNumber(key, 255) && pdfioArrayAppendNumber(key, 32768));
+    assert(xl_pdf_valid_color_key(key, 1, 16));
+    assert(!xl_pdf_valid_color_key(key, 1, 8));
+    assert(!xl_pdf_valid_color_key(key, 3, 16));
+    assert(!xl_pdf_valid_color_key(key, 1, SIZE_MAX));
+    void *out = &calls;
+    calls = 0;
+    assert(xl_pdf_key_alpha("ab", 2, 1, 1, 16, 1, key, NULL) < 0);
+    assert(xl_pdf_key_alpha(NULL, 2, 1, 1, 16, 1, key, &out) < 0 && !out);
+    assert(xl_pdf_key_alpha("a", 1, 1, 1, 16, 1, key, &out) < 0 && !out);
+    assert(xl_pdf_key_alpha("a", 1, 1, SIZE_MAX, 16, 1, key, &out) < 0 && !out);
+    assert(xl_pdf_key_alpha("a", 1, SIZE_MAX, 1, 16, 1, key, &out) < 0 && !out);
+    assert(xl_pdf_key_alpha("a", 1, 1, 1, 8, 1, key, &out) < 0 && !out);
+    assert(!calls);
+    refuse = 1;
+    assert(xl_pdf_key_alpha("ab", 2, 1, 1, 16, 1, key, &out) == 0 && !out && calls == 1);
+    refuse = 0;
+    static unsigned char plane[65536 * 2];
+    for (unsigned n = 0; n <= 65535; ++n) {
+        plane[2 * n] = (unsigned char)(n >> 8);
+        plane[2 * n + 1] = (unsigned char)n;
+    }
+    assert(xl_pdf_key_alpha(plane, sizeof(plane), 256, 256, 16, 1, key, &out) == 1);
+    for (unsigned n = 0; n <= 65535; ++n)
+        assert(((unsigned char *)out)[n] == (n >= 255 && n <= 32768 ? 0 : 255));
+    free(out);
+    assert(pdfioFileClose(doc));
+    puts("PDF color key all 16-bit codes and allocation retry ok");
+}
+
 static void indexed_decode(void)
 {
     const double reverse[] = {255, 0}, ratio[] = {0, 2}, clip[] = {-2, 5};
@@ -179,6 +214,7 @@ int main(void)
     assert(calls == 3);
     sample_depths();
     indexed();
+    color_key();
     indexed_decode();
     puts("PDF RGBA allocation and plane bounds ok");
     return 0;
