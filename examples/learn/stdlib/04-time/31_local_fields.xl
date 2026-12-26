@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/04-time/31_local_fields.xl
+// 预期依次输出三个 true。
+// 打印 local.format() 和 local.offset，再换成冬季日期观察时差。
+
+time instant = #2024-06-14 12:30:59#
+// local 按运行地在该日期的时区规则拆出字段，偏移可能随季节变化。
+auto local = time.local(instant)
+println(local.offset == time.timezoneOffset(instant))
+println(local.toTime() == instant)
+
+// 省略参数查询当前时差，单位为秒。这里检查其范围，不假定运行地。
+int offset = time.timezoneOffset()
+println(offset > -86400 and offset < 86400)

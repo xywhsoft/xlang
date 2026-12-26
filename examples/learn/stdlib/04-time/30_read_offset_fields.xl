@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/04-time/30_read_offset_fields.xl
+// 预期依次输出 3、123、28800 和 2024-02-29 23:58:57。
+// 把输入时差换成 +00:00，比较月份字段与最后一行。
+
+string input = "2024-03-01 07:58:57.123 +08:00"
+// %f 读取毫秒，%:z 读取带冒号的时差。parseFields 保留输入中的钟面字段。
+auto fields = time.parseFields(input, "%F %T.%f %:z")
+println(fields.month)
+println(fields.millisecond)
+println(fields.offset)
+// 转回 time 后，format 默认按 UTC 显示到秒。
+println(time.format(fields.toTime()))

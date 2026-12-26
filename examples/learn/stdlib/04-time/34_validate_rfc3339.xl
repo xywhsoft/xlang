@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/04-time/34_validate_rfc3339.xl
+// 预期依次输出 2024-02-29 和 invalid。
+// 把第二个输入中的 30 改为 28，观察返回标志怎样影响输出。
+
+func showStamp(string text)
+    auto ok, instant = time.tryParseRFC3339(text)
+    if ok then
+        println(time.dateString(instant))
+    else
+        println("invalid")
+    end
+end
+
+// Z 表示 UTC。结尾正确也要检查日期是否存在。
+showStamp("2024-02-29T23:58:57Z")
+showStamp("2024-02-30T23:58:57Z")

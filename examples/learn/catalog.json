@@ -1161,6 +1161,66 @@
       "stdout": "true\ntrue\nfalse\n"
     },
     {
+      "path": "stdlib/04-time/27_unix_seconds.xl",
+      "title": "用 Unix 秒数表示同一时刻",
+      "stdout": "1970-01-01 00:00:01\n1\n"
+    },
+    {
+      "path": "stdlib/04-time/28_before_epoch.xl",
+      "title": "读懂纪元前一毫秒",
+      "stdout": "1969-12-31 23:59:59\n-1\n999\n"
+    },
+    {
+      "path": "stdlib/04-time/29_split_at_offset.xl",
+      "title": "按指定时差拆出日期和钟面字段",
+      "stdout": "2024-03-01 07:30:00\n28800\ntrue\n"
+    },
+    {
+      "path": "stdlib/04-time/30_read_offset_fields.xl",
+      "title": "保留输入文本里的时差和毫秒",
+      "stdout": "3\n123\n28800\n2024-02-29 23:58:57\n"
+    },
+    {
+      "path": "stdlib/04-time/31_local_fields.xl",
+      "title": "使用运行地时区显示同一时刻",
+      "stdout": "true\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/04-time/32_local_round_trip.xl",
+      "title": "还原本地钟面时间并指定重叠时段的选择",
+      "stdout": "true\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/04-time/33_exchange_rfc3339.xl",
+      "title": "写出并读回带时差的 RFC 3339 时间",
+      "stdout": "2024-03-01T07:58:57.123+08:00\ntrue\n"
+    },
+    {
+      "path": "stdlib/04-time/34_validate_rfc3339.xl",
+      "title": "检查带 Z 的时间戳",
+      "stdout": "2024-02-29\ninvalid\n"
+    },
+    {
+      "path": "stdlib/04-time/35_exchange_http_date.xl",
+      "title": "比较 HTTP 日期与原始时刻的精度",
+      "stdout": "Sun, 06 Nov 1994 08:49:37 GMT\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/04-time/36_validate_http_date.xl",
+      "title": "读取可能损坏的 HTTP 日期",
+      "stdout": "08:49:37\ninvalid\n"
+    },
+    {
+      "path": "stdlib/04-time/37_today_and_now.xl",
+      "title": "区分今天零点和读取时钟的时刻",
+      "stdout": "true\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/04-time/38_measure_an_interval.xl",
+      "title": "用单调时钟测量短暂等待",
+      "stdout": "true\ntrue\n"
+    },
+    {
       "path": "stdlib/05-bytes/01_embedded_zero.xl",
       "title": "读取包含零字节的数据长度",
       "stdout": "3\n"

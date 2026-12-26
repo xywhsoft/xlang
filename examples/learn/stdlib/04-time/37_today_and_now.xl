@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/04-time/37_today_and_now.xl
+// 预期三行都是 true。
+// 在最后加上 println(time.format(utc))，再观察运行时的 UTC 时间。
+
+// today 取 UTC 当天的起点。先读日期再读当前时刻，跨过午夜也能比较。
+time midnight = time.today()
+time current = time.now()
+time utc = time.nowUTC()
+println(time.timePart(midnight) == 0)
+println(current >= midnight)
+println(utc >= midnight)

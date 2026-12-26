@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/04-time/27_unix_seconds.xl
+// 预期输出 1970-01-01 00:00:01 和 1。
+// 将秒数改为 -1，先推算日期会落在哪一年。
+
+// Unix 秒数从 UTC 的 1970 年 1 月 1 日零点开始计数。
+time instant = time.fromUnix(1)
+println(time.format(instant))
+println(time.toUnix(instant))

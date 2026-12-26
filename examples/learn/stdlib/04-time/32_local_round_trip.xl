@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/04-time/32_local_round_trip.xl
+// 预期依次输出三个 true。
+// 打印 earlier 和 later 的差值。大部分本地时刻都只有一种还原方式。
+
+time instant = #2024-06-14 12:30:59#
+auto wall = time.utcToLocal(instant)
+// 夏令时结束时，同一钟面读数可能出现两次。这里分别选择较早和较晚的时刻。
+time earlier = time.fromLocal(wall, TimeFold.earlier)
+time later = time.localToUTC(wall, TimeFold.later)
+println(earlier <= later)
+println(time.local(earlier).hour == wall.hour)
+println(time.local(later).minute == wall.minute)

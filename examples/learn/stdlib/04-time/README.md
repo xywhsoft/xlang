@@ -45,8 +45,37 @@
 - [对照日历年与 ISO 周所属的年份](25_week_number.xl)
 - [检查预约时段的端点与重叠](26_closed_intervals.xl)
 
-## 时间戳、偏移与等待
+## Unix 时间戳
 
+先换算整秒，再把纪元前一毫秒和纪元起点作比较。负数表示早于 Unix 纪元。
+
+- [用 Unix 秒数表示同一时刻](27_unix_seconds.xl)
 - [区分 Unix 毫秒和秒内毫秒](04_unix_milliseconds.xl)
+- [读懂纪元前一毫秒](28_before_epoch.xl)
+
+## 固定时差与本地时间
+
+同一个时刻可以用不同的钟面读数表示。固定时差由程序给出。本地时差由运行环境和日期共同决定。
+
 - [用固定偏移构造并显示同一时刻](05_fixed_offset.xl)
+- [按指定时差拆出日期和钟面字段](29_split_at_offset.xl)
+- [保留输入文本里的时差和毫秒](30_read_offset_fields.xl)
+- [使用运行地时区显示同一时刻](31_local_fields.xl)
+- [还原本地钟面时间并指定重叠时段的选择](32_local_round_trip.xl)
+
+## 在协议里交换日期
+
+先读带时差和毫秒的 RFC 3339，再比较 HTTP 日期回读后的精度。每种格式都给出一节处理未知输入的练习。
+
+- [写出并读回带时差的 RFC 3339 时间](33_exchange_rfc3339.xl)
+- [检查带 Z 的时间戳](34_validate_rfc3339.xl)
+- [比较 HTTP 日期与原始时刻的精度](35_exchange_http_date.xl)
+- [读取可能损坏的 HTTP 日期](36_validate_http_date.xl)
+
+## 取当前时间与等待
+
+给记录标注时间时读日历时钟。关心一项工作用了多久时，选择单调时钟。最后一课把等待时长转为截止读数。
+
+- [区分今天零点和读取时钟的时刻](37_today_and_now.xl)
+- [用单调时钟测量短暂等待](38_measure_an_interval.xl)
 - [用单调时钟等待毫秒截止点](06_monotonic_deadline.xl)

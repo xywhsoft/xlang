@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/04-time/35_exchange_http_date.xl
+// 预期三行依次为 Sun, 06 Nov 1994 08:49:37 GMT、true 和 false。
+// 将毫秒数从 500 改为 0，观察最后一行。
+
+time wholeSecond = #1994-11-06 08:49:37#
+time sent = time.addMilliseconds(wholeSecond, 500)
+// HTTP 日期用 GMT 显示，只保留到整秒。
+string header = time.httpDate(sent)
+println(header)
+time received = time.parseHTTPDate(header)
+println(received == wholeSecond)
+println(received == sent)

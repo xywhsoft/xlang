@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/04-time/29_split_at_offset.xl
+// 预期依次输出 2024-03-01 07:30:00、28800 和 true。
+// 把时差改为零，观察显示日期和还原结果。
+
+time instant = #2024-02-29 23:30:00#
+// 按 UTC+8 读钟面，时差的单位是秒。加上八小时后日期已进入三月。
+auto fields = time.split(instant, 8 * 3600)
+println(fields.format())
+println(fields.offset)
+// 字段里保留了时差，仍能还原到同一个时刻。
+println(fields.toTime() == instant)

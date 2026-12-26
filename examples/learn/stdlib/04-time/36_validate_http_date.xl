@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/04-time/36_validate_http_date.xl
+// 预期依次输出 08:49:37 和 invalid。
+// 早期格式也有读法，可以把第二个输入改成 "Sunday, 06-Nov-94 08:49:37 GMT"。
+
+func showHeader(string header)
+    // 未通过格式检查就停止处理，避免把无效结果当作正常时刻。
+    auto ok, instant = time.tryParseHTTPDate(header)
+    if not ok then
+        println("invalid")
+        return
+    end
+    println(time.timeString(instant))
+end
+
+showHeader("Sun, 06 Nov 1994 08:49:37 GMT")
+showHeader("not a date")

@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/04-time/38_measure_an_interval.xl
+// 预期两行都输出 true。
+// 将等待时间改为 20 毫秒，再打印两个读数的差，观察它们的单位。
+
+// clock 用整数毫秒计时，timer 用浮点秒计时。
+uint64 beforeMs = time.clock()
+float beforeSeconds = time.timer()
+time.sleep(2)
+float afterSeconds = time.timer()
+uint64 afterMs = time.clock()
+
+// 调度和时钟精度会影响实际耗时。这里只检查单调时钟没有倒退。
+println(afterMs >= beforeMs)
+println(afterSeconds >= beforeSeconds)

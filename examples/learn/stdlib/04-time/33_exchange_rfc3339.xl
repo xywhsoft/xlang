@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/04-time/33_exchange_rfc3339.xl
+// 预期依次输出 2024-03-01T07:58:57.123+08:00 和 true。
+// 把输出时差换成 0，检查日期、结尾和第二行的变化。
+
+time original = time.fromDateTime(2024, 2, 29, 23, 58, 57, 123)
+// 带上时差后，接收方能从不同地区的钟面时间恢复到同一时刻。
+string stamp = time.rfc3339(original, 8 * 3600)
+println(stamp)
+println(time.parseRFC3339(stamp) == original)

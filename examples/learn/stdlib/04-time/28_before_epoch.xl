@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/04-time/28_before_epoch.xl
+// 预期依次输出 1969-12-31 23:59:59、-1 和 999。
+// 把输入改为 0，观察秒和秒内的毫秒数如何一起变化。
+
+time instant = time.fromUnixMs(-1)
+// 纪元前 1 毫秒还在前一秒里，按整秒向下取整得到 -1。
+println(time.format(instant))
+println(time.toUnix(instant))
+println(time.millisecond(instant))
