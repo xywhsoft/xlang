@@ -1,0 +1,40 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    int nested = 0
+    int skipped = 0
+    for frame in range(4)
+        ui.newFrame(640, 480)
+        assert ui.beginWindow("Inventory", 400, 320)
+        c_uint parent = imgui.ImGui_GetID("row")
+        assert ui.childWindow("Bins", -12, 110, func()
+            c_uint outer = imgui.ImGui_GetID("row")
+            assert outer != parent
+            assert ui.childWindow("Bin 2", 0, 68, func()
+                assert imgui.ImGui_GetID("row") != outer
+                ui.text("Bin 2 ready")
+                nested += 1
+            end, imgui.ImGuiChildFlags_FrameStyle)
+            assert imgui.ImGui_GetID("row") == outer
+        end, imgui.ImGuiChildFlags_Borders | imgui.ImGuiChildFlags_ResizeX)
+        assert imgui.ImGui_GetID("row") == parent
+        assert ui.childWindow("Summary", 0, 0, func()
+            ui.text("One bin")
+        end, imgui.ImGuiChildFlags_AutoResizeY | imgui.ImGuiChildFlags_AlwaysAutoResize)
+        imgui.ImGui_Dummy(imgui.vec2(1, 800))
+        bool called = false
+        bool shown = ui.childWindow("Offscreen", 0, 70, func()
+            called = true
+        end)
+        assert called == shown
+        if not shown then skipped += 1 end
+        assert imgui.ImGui_GetID("row") == parent
+        ui.text("End of inventory")
+        ui.endWindow()
+        assert ui.render().vertices > 0
+    end
+    ui.close()
+    assert nested == 4 and skipped >= 2
+    println("ImGui child clipping and nesting ok")
+end

@@ -64,7 +64,9 @@ extern "xl_imgui_edit_color" @header("imgui_widgets.h") @no_raise func _editColo
 extern "xl_imgui_pick_color" @header("imgui_widgets.h") @no_raise func _pickColor(string label, ImVec4 value, c_int flags, ImVec4 original, bool hasOriginal) as ImVec4
 export typedef PopupAction = func()
 extern "xl_imgui_popup_level" @no_raise func _popupLevel() as c_int
+extern "xl_imgui_child_available" @no_raise func _childAvailable(string label, c_uint id) as c_int
 extern "xl_imgui_window_available" @no_raise func _windowAvailable(string title, c_int modal) as c_int
+export typedef ChildAction = func()
 export typedef TabAction = func()
 export typedef TreeAction = func()
 export typedef MenuAction = func()
@@ -370,6 +372,33 @@ end
 
 func finite(c_float value)
     if not math.isFinite(float(value)) then throw ValueError "Expected a finite ImGui coordinate or value" end
+end
+
+func checkChildOptions(c_int flags, c_int windowFlags)
+    c_int manual = ImGuiChildFlags_ResizeX | ImGuiChildFlags_ResizeY
+    c_int automatic = ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY
+    c_int style = ImGuiChildFlags_Borders | ImGuiChildFlags_AlwaysUseWindowPadding | ImGuiChildFlags_FrameStyle | ImGuiChildFlags_NavFlattened
+    c_int allowed = manual | automatic | style | ImGuiChildFlags_AlwaysAutoResize
+    if (flags & allowed) != flags then throw ValueError "Invalid ImGui child flags" end
+    if (flags & ImGuiChildFlags_AlwaysAutoResize) != 0 then
+        if (flags & manual) != 0 or (flags & automatic) == 0 then
+            throw ValueError "AlwaysAutoResize needs an automatic axis and no manual resize"
+        end
+    end
+    c_int scrolling = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_HorizontalScrollbar | ImGuiWindowFlags_AlwaysVerticalScrollbar | ImGuiWindowFlags_AlwaysHorizontalScrollbar
+    c_int window = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_MenuBar
+    c_int focus = ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_UnsavedDocument
+    if (windowFlags & (scrolling | window | focus)) != windowFlags then throw ValueError "Invalid child window flags" end
+end
+
+func checkWindowCoordinate(c_float position)
+    finite(position)
+    if position <= -2147483648.0 or position >= 2147483648.0 then throw ValueError "Invalid ImGui window coordinate" end
+end
+
+func checkScrollCenter(c_float center)
+    finite(center)
+    if center < 0 or center > 1 then throw ValueError "Scroll alignment must be between zero and one" end
 end
 
 func checkTabBarFlags(c_int flags)
@@ -743,6 +772,7 @@ export class Context
     private int windows
     private int clipboardDepth
     private int popupDepth
+    private int childDepth
     private int tabDepth
     // 0 outside a bar or in page contents, 1 before layout, 2 submitting headers.
     private int tabStage
@@ -770,6 +800,7 @@ export class Context
 
     private func checkScope()
         if self.popupDepth != 0 then throw RuntimeError "Cannot change ImGui windows during a popup callback" end
+        if self.childDepth != 0 then throw RuntimeError "Cannot change ImGui windows during a child callback" end
         if self.tabDepth != 0 then throw RuntimeError "Cannot change ImGui windows during a tab callback" end
         if self.treeCallbacks != 0 then throw RuntimeError "Cannot change ImGui windows during a tree callback" end
         if self.menuDepth != 0 then throw RuntimeError "Cannot change ImGui windows during a menu callback" end
@@ -1173,7 +1204,7 @@ export class Context
         end
         cstring(name)
         ImGui_SetCurrentContext(ImGuiContext(handle))
-        if _windowAvailable(name, 0) == 0 then throw ValueError "ImGui window title conflicts with a popup" end
+        if _windowAvailable(name, 0) == 0 then throw ValueError "ImGui window title conflicts with a popup or child" end
         if width != 0 or height != 0 then
             ImGui_SetNextWindowSize(vec2(width, height), ImGuiCond_FirstUseEver)
         end
@@ -1353,6 +1384,76 @@ export class Context
             self.menuDepth -= 1
         end
         return true
+    end
+
+    // BeginChild always pushes a window, including when the child is clipped.
+    func childWindow(string id, c_float width, c_float height, ChildAction body, c_int flags=0, c_int windowFlags=0) as bool
+        self.selectWindow()
+        if self.tabStage != 0 then throw RuntimeError "Begin a child inside the tab page" end
+        if cstring(id) == "" then throw ValueError "Invalid ImGui child ID" end
+        c_uint key = ImGui_GetID(id)
+        if key == 0 or _childAvailable(id, key) == 0 then throw ValueError "Invalid or conflicting ImGui child ID" end
+        checkWindowCoordinate(width)
+        checkWindowCoordinate(height)
+        checkChildOptions(flags, windowFlags)
+        bool visible = ImGui_BeginChild(id, vec2(width, height), flags, windowFlags)
+        self.childDepth += 1
+        try
+            if visible then body() end
+        finally
+            ImGui_SetCurrentContext(ImGuiContext(self.handle))
+            ImGui_EndChild()
+            self.childDepth -= 1
+        end
+        return visible
+    end
+
+    func scrollPosition() as ImVec2
+        self.selectWindow()
+        return vec2(ImGui_GetScrollX(), ImGui_GetScrollY())
+    end
+
+    func scrollMaximum() as ImVec2
+        self.selectWindow()
+        return vec2(ImGui_GetScrollMaxX(), ImGui_GetScrollMaxY())
+    end
+
+    func setScrollX(c_float position)
+        self.selectWindow()
+        checkWindowCoordinate(position)
+        ImGui_SetScrollX(position)
+    end
+
+    func setScrollY(c_float position)
+        self.selectWindow()
+        checkWindowCoordinate(position)
+        ImGui_SetScrollY(position)
+    end
+
+    func scrollHereX(c_float center=0.5)
+        self.selectWindow()
+        checkScrollCenter(center)
+        ImGui_SetScrollHereX(center)
+    end
+
+    func scrollHereY(c_float center=0.5)
+        self.selectWindow()
+        checkScrollCenter(center)
+        ImGui_SetScrollHereY(center)
+    end
+
+    func scrollFromX(c_float position, c_float center=0.5)
+        self.selectWindow()
+        checkWindowCoordinate(position)
+        checkScrollCenter(center)
+        ImGui_SetScrollFromPosX(position, center)
+    end
+
+    func scrollFromY(c_float position, c_float center=0.5)
+        self.selectWindow()
+        checkWindowCoordinate(position)
+        checkScrollCenter(center)
+        ImGui_SetScrollFromPosY(position, center)
     end
 
     func tabBar(string id, TabAction body, c_int flags=0) as bool

@@ -1,0 +1,137 @@
+import imgui
+
+func blocked(imgui.ChildAction submit)
+    try
+        submit()
+    catch RuntimeError
+        return
+    end
+    throw ValueError "Expected an ImGui scope error"
+end
+
+func invalid(imgui.ChildAction submit)
+    try
+        submit()
+    catch ValueError
+        return
+    end
+    throw RuntimeError "Expected invalid child arguments"
+end
+
+// BeginChild uses the parent name, child label and eight hex digits.
+func childTitle(c_uint id) as string
+    array<string> digits = ["0","1","2","3","4","5","6","7","8","9","A","B","C","D","E","F"]
+    string suffix = ""
+    for i in range(8)
+        suffix = digits[int(id & c_uint(15))] + suffix
+        id = id >> 4
+    end
+    return "Recovery/Reserved_" + suffix
+end
+
+func main(...)
+    auto ui = imgui.Context()
+    auto other = imgui.Context()
+    imgui.ChildAction idle = func()
+        ui.text("ready")
+    end
+    blocked(func()
+        ui.scrollPosition()
+    end)
+    int caught = 0
+    for frame in range(4)
+        ui.newFrame(640, 420)
+        blocked(func()
+            ui.childWindow("Parent missing", 0, 50, idle)
+        end)
+        assert ui.beginWindow("Recovery", 400, 320)
+        c_uint initial = imgui.ImGui_GetID("check")
+        string reserved = childTitle(imgui.ImGui_GetID("Reserved"))
+        invalid(func()
+            ui.childWindow("", 0, 50, idle)
+        end)
+        invalid(func()
+            ui.childWindow("A\0B", 0, 50, idle)
+        end)
+        invalid(func()
+            ui.childWindow("Large", 2147483648.0, 50, idle)
+        end)
+        invalid(func()
+            ui.childWindow("Private", 0, 50, idle, 1024)
+        end)
+        invalid(func()
+            ui.childWindow("Bad axis", 0, 50, idle, imgui.ImGuiChildFlags_AlwaysAutoResize)
+        end)
+        invalid(func()
+            ui.childWindow("Manual", 0, 50, idle, imgui.ImGuiChildFlags_AlwaysAutoResize | imgui.ImGuiChildFlags_AutoResizeX | imgui.ImGuiChildFlags_ResizeY)
+        end)
+        invalid(func()
+            ui.childWindow("Window flags", 0, 50, idle, 0, imgui.ImGuiWindowFlags_AlwaysAutoResize)
+        end)
+        invalid(func()
+            ui.childWindow("Popup", 0, 50, idle, 0, imgui.ImGuiWindowFlags_Popup)
+        end)
+        try
+            ui.childWindow("Content", 0, 96, func()
+                blocked(func()
+                    ui.close()
+                end)
+                blocked(func()
+                    ui.cancelFrame()
+                end)
+                blocked(func()
+                    ui.endWindow()
+                end)
+                blocked(func()
+                    ui.beginWindow("Reentry")
+                end)
+                invalid(func()
+                    ui.scrollHereX(c_float(-0.1))
+                end)
+                invalid(func()
+                    ui.scrollFromY(20, c_float(1.1))
+                end)
+                invalid(func()
+                    ui.setScrollX(2147483648.0)
+                end)
+                ui.childWindow("Section", 0, 60, func()
+                    other.makeCurrent()
+                    throw ValueError "Stop drawing the section"
+                end)
+            end)
+        catch ValueError error
+            assert error.message == "Stop drawing the section"
+            caught += 1
+        end
+        assert imgui.ImGui_GetID("check") == initial
+        ui.tabBar("Review", func()
+            blocked(func()
+                ui.childWindow("Before page", 0, 50, idle)
+            end)
+            ui.tabItem("Page", func()
+                assert ui.childWindow("Notes", 0, 46, idle)
+            end)
+        end)
+        if frame < 2 then
+            ui.childWindow("Reserved", 0, 40, idle)
+            ui.endWindow()
+            invalid(func()
+                ui.beginWindow(reserved)
+            end)
+        else
+            ui.endWindow()
+            ui.beginWindow(reserved)
+            ui.endWindow()
+            ui.beginWindow("Recovery")
+            invalid(func()
+                ui.childWindow("Reserved", 0, 40, idle)
+            end)
+            ui.endWindow()
+        end
+        assert ui.render().vertices > 0
+    end
+    ui.close()
+    other.close()
+    assert caught == 4
+    println("ImGui child flags, window aliases and recovery ok")
+end

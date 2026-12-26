@@ -504,6 +504,11 @@ def main():
                           'examples/confirm_dispatch.xl': 'Shipped 2048 once, A17 remaining 18'})
         if 'test/desktop_popup.xl' in metadata['coverage']['tests']:
             cases['test/desktop_popup.xl'] = 'ImGui desktop modal pixels and dismissal ok'
+        if 'test/child_layout.xl' in metadata['coverage']['tests']:
+            cases.update({'test/child_layout.xl': 'ImGui child clipping and nesting ok',
+                          'test/child_scroll.xl': 'ImGui child scroll targets and bounds ok',
+                          'test/child_errors.xl': 'ImGui child flags, window aliases and recovery ok',
+                          'examples/locate_carton.xl': 'Carton 37 ready for inspection'})
         if 'test/tab_state.xl' in metadata['coverage']['tests']:
             cases.update({'test/tab_state.xl': 'ImGui tab selection, nesting and external close ok',
                           'test/tab_input.xl': 'ImGui tab button and middle click close ok',

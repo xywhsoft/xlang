@@ -1,0 +1,35 @@
+import imgui
+
+// A scanner marks one carton in a manifest that spans several screens.
+func main(...)
+    auto ui = imgui.Context()
+    int target = 37
+    bool located = false
+    for frame in range(4)
+        ui.newFrame(640, 360)
+        ui.beginWindow("Inbound inspection", 380, 240)
+        ui.text("Truck N12 / 60 cartons")
+        ui.childWindow("Manifest", 0, 138, func()
+            for i in range(60)
+                int number = i + 1
+                string label = "Carton " + string(number)
+                if number == target then
+                    ui.text(label + "  [check seal]")
+                    located = imgui.ImGui_IsItemVisible()
+                    if frame == 1 then
+                        assert not located
+                        ui.scrollHereY()
+                    end
+                else
+                    ui.text(label)
+                end
+            end
+        end, imgui.ImGuiChildFlags_Borders)
+        if located then ui.text("Confirm seal before unloading") end
+        ui.endWindow()
+        ui.render()
+    end
+    ui.close()
+    assert located
+    println("Carton", target, "ready for inspection")
+end

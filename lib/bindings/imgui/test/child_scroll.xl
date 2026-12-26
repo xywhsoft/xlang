@@ -1,0 +1,46 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    for frame in range(8)
+        ui.newFrame(640, 400)
+        assert ui.beginWindow("Viewport", 380, 280)
+        assert ui.childWindow("Map", 240, 144, func()
+            auto pos = ui.scrollPosition()
+            auto limit = ui.scrollMaximum()
+            if frame >= 2 then assert limit.x > 480 and limit.y > 400 end
+            if frame == 2 then
+                assert pos.x == 0 and pos.y == 0
+                ui.setScrollX(160)
+                ui.setScrollY(105)
+            elseif frame == 3 then
+                assert pos.x == 160 and pos.y == 105
+                ui.setScrollX(10000)
+                ui.setScrollY(10000)
+            elseif frame == 4 then
+                assert pos.x == limit.x and pos.y == limit.y
+                ui.setScrollX(-10)
+                ui.setScrollY(-15)
+            elseif frame == 5 then
+                assert pos.x == 0 and pos.y == 0
+                ui.scrollFromX(320, 0)
+                ui.scrollFromY(270, 0)
+            elseif frame == 6 then
+                assert pos.x == 320 and pos.y == 270
+            elseif frame == 7 then
+                assert pos.x == limit.x and pos.y == limit.y
+            end
+            imgui.ImGui_Dummy(imgui.vec2(800, 600))
+            if frame == 6 then
+                ui.scrollHereX(1)
+                ui.scrollHereY(1)
+            end
+        end, 0, imgui.ImGuiWindowFlags_HorizontalScrollbar)
+        auto parent = ui.scrollPosition()
+        assert parent.x == 0 and parent.y == 0
+        ui.endWindow()
+        ui.render()
+    end
+    ui.close()
+    println("ImGui child scroll targets and bounds ok")
+end

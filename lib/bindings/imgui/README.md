@@ -211,6 +211,27 @@ the active context from a callback. Exceptions propagate to the caller.
 - 绑定在回调抛错或切换上下文后恢复原上下文并配对结束弹窗。回调内不能切换本上下文的
   普通窗口、取消帧或销毁上下文。不要在回调中直接调用底层 `EndPopup`。
 
+## 滚动到待复核的货箱
+
+[到货复核](examples/locate_carton.xl)把 60 箱货物放在独立的滚动区域里。
+扫描枪选中第 37 箱后，程序只发出一次居中请求，并在后续帧确认该行进入视区。
+标题和底部提示留在父窗口，CPU 包和桌面包均可离线运行。
+
+- 在当前窗口或标签页正文内调用 `ui.childWindow(id, width, height, body, flags=0, windowFlags=0)`。
+  每个区域使用稳定、非空的 ID。正数指定像素大小，零默认占用剩余空间，
+  负数从可用空间扣除指定大小。自动尺寸轴按内容计算。
+  第一个标志位参数使用 `ImGuiChildFlags_*`，第二个使用 `ImGuiWindowFlags_*`。
+  水平滚动可以通过 `ImGuiWindowFlags_HorizontalScrollbar` 启用。
+- 返回值表示本帧是否执行了 `body`。即使区域被裁掉或回调抛错，封装仍会结束子窗口，
+  并恢复父窗口和所属上下文。可以嵌套子窗口，回调中不要手动结束窗口或切换帧。
+- `scrollPosition()` 和 `scrollMaximum()` 返回当前窗口的横纵滚动值和上限。
+  `setScrollX/Y(position)` 设置对应轴的目标，`scrollHereX/Y(center=0.5)` 定位最近提交的项目，
+  `scrollFromX/Y(position, center=0.5)` 使用当前窗口的局部坐标。
+  每个轴各有一个方法，例如 `ui.scrollHereY(0)` 请求将当前行放在视区顶部。
+  对齐比例从 0 到 1。通常在下一帧进入同一个窗口时就能读取限制在有效范围内的新位置。
+- `test/child_layout.xl`、`test/child_scroll.xl` 和 `test/child_errors.xl` 检查
+  嵌套、裁剪、两轴定位、同帧窗口名冲突、参数错误与异常恢复。
+
 ## 标签页与关闭请求
 
 [装车工作台](examples/load_pages.xl)先显示到货清单，随后选中 N12 车辆页，
