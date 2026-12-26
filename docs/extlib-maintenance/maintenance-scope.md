@@ -103,6 +103,14 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File dev/extlibs/qualificatio
 - 隔离版使用增量构建的编译器对象及重新预编译的 1,663 个对象。测试用 xlc.dll 提供 TinyCC 和预编译资源。不能将它单独替换到运行目录。M2 的 41 项通过源码驱动和命令行两条路径，M3 的编译检查各通过 24 项。两处 IDE 目录已复验，公开命令内容不变。
 - 表中本次新增的“两版复现”指安装版与数值修复前的源码驱动。money、shellwords、netrc、toml 的正例均能编译，在 JIT 和独立程序中失败。三个 XML 类型均在导入时失败。未执行伪造句柄的负例。
 
+### XML 公开类型候选
+
+2026-12-27 仅在临时副本应用[候选补丁](../../dev/extlibs/xml-public-types/candidate.patch)。验证所用命令行版本和环境见[浮点转换复验记录](../../dev/release-materials/provenance/extlib-maintenance-float-20261227.json)。安装目录和 IDE 仍保留原来的 XML 接口。
+
+- `Node`、`Element` 和 `Reader` 可用于类型标注，调用方须通过公开工厂取得实例。接管指针的构造器和 Element 的内部字符串构造器为私有。Reader 接管工厂交出的单个引用，迭代器单独保留引用。XML 树只持有原生节点及文本。SAX 公开工厂只打开内存和文件读取器，未开放附带回调的原生推送入口。
+- [验证脚本](../../dev/extlibs/qualification/check_xml_exports.py)接受 `--cli` 指定编译器。先检查 8 个访问负例，全部拒绝后再运行 20 个正例。隔离命令行的类型标注、边界、分配失败、中央用例、示例及跨包互操作通过，JIT 与独立程序输出相同。原安装版错误接受了三个指针构造器和一个字符串构造器，脚本在运行正例之前退出。未执行任何负例。
+- 暂不将补丁应用到安装目录。交付前仍需验证匹配的正式编译器、修正联合脚本的旧布局和旧诊断预期、复验原生 C 与其他平台，再更新公开说明和 IDE 目录。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -151,9 +159,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File dev/extlibs/qualificatio
 | `volc.phone` | 手机号服务 | 本次单包导入通过，传输链与服务模拟验收仍缺。 | 待复验 |
 | `volc.sts` | 临时凭证服务 | 本次单包导入通过，需补齐依赖和模拟服务验证。 | 待复验 |
 | `watch` | 文件和目录监视 | 顶层对象退出异常，历史记录另有 Linux 路径解析风险。 | M2 源码通过，安装版退出仍异常 |
-| `xml.dom` | XML DOM 树 | 外部引用 Node 类型的正例未通过。 | 两版导入 Node 均失败，导出前需保护原生构造路径 |
-| `xml.etree` | XML 元素树 | 外部引用 Element 类型的正例未通过。 | 两版导入 Element 均失败，导出前需保护原生构造路径 |
-| `xml.sax` | XML 流式解析 | 外部引用 Reader 类型的正例未通过。 | 两版导入 Reader 均失败，导出前需保护原生构造路径 |
+| `xml.dom` | XML DOM 树 | 外部引用 Node 类型的正例未通过。 | Node 隔离候选通过，待匹配编译器与联合验收 |
+| `xml.etree` | XML 元素树 | 外部引用 Element 类型的正例未通过。 | Element 隔离候选通过，待匹配编译器与联合验收 |
+| `xml.sax` | XML 流式解析 | 外部引用 Reader 类型的正例未通过。 | Reader 隔离候选通过，待匹配编译器与联合验收 |
 | `xxhash` | xxHash 摘要 | 顶层原生对象的独立程序退出异常，需复测清理顺序。 | M2 源码通过，安装版退出仍异常 |
 | `zip` | ZIP 归档 | 顶层对象退出异常，另有错误文本和文件事务边界待验。 | M2、M3 源码通过，安装版待修复 |
 | `zstd` | Zstandard 压缩与解压 | 顶层原生对象的独立程序退出异常，需复测清理顺序。另有文件事务风险记录。 | M2 源码通过，安装版退出仍异常 |

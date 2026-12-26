@@ -1,0 +1,74 @@
+--- a/extlibs/xml.dom/src/dom.xl
++++ b/extlibs/xml.dom/src/dom.xl
+@@ -43,7 +43,7 @@
+ end
+ 
+-class Node
++export class Node
+     native point handle
+-    extern "xdom_adopt" create(point handle)
++    private extern "xdom_adopt" create(point handle)
+     extern "xdom_release" destroy()
+     private extern "xdom_type" func typeNative() as int
+--- a/extlibs/xml.dom/xlang.package.json
++++ b/extlibs/xml.dom/xlang.package.json
+@@ -13,4 +13,5 @@
+             "xml_dom_native.c"
+         ],
++        "nativeLeafDestructors": ["Node.xdom_release"],
+         "xlSources": ["src/dom.xl"],
+         "xrtModules": [
+--- a/extlibs/xml.etree/src/etree.xl
++++ b/extlibs/xml.etree/src/etree.xl
+@@ -42,8 +42,8 @@
+ end
+ 
+-class Element
++export class Element
+     native point handle
+-    extern "xetree_adopt" create(point handle)
+-    extern "xetree_create" create(string name)
++    private extern "xetree_adopt" create(point handle)
++    private extern "xetree_create" create(string name)
+     extern "xetree_release" destroy()
+     private extern "xetree_kind" func kindNative() as int
+--- a/extlibs/xml.etree/xlang.package.json
++++ b/extlibs/xml.etree/xlang.package.json
+@@ -13,4 +13,5 @@
+             "xml_etree_native.c"
+         ],
++        "nativeLeafDestructors": ["Element.xetree_release"],
+         "xlSources": ["src/etree.xl"],
+         "xrtModules": [
+--- a/extlibs/xml.sax/src/sax.xl
++++ b/extlibs/xml.sax/src/sax.xl
+@@ -64,6 +64,7 @@
+ end
+ 
+-class Reader
++export class Reader
+     native point handle
++    private extern "xsax_adopt" create(point handle)
+     extern "xsax_destroy" destroy()
+ 
+--- a/extlibs/xml.sax/xlang.package.json
++++ b/extlibs/xml.sax/xlang.package.json
+@@ -12,4 +12,5 @@
+             "xml_sax_native.c"
+         ],
++        "nativeLeafDestructors": ["Reader.xsax_destroy", "ReaderIter.xsax_destroy"],
+         "xlSources": ["src/sax.xl"],
+         "xrtModules": [
+--- a/extlibs/xml.sax/xml_sax_native.c
++++ b/extlibs/xml.sax/xml_sax_native.c
+@@ -253,4 +253,10 @@
+ }
+ 
++/* Take the single reference returned by the reader factory. */
++XRT_API ptr xsax_adopt(ptr pHandle)
++{
++	return pHandle;
++}
++
+ XRT_API ptr xsax_retain(ptr pHandle)
+ {
