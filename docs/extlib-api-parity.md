@@ -8,6 +8,17 @@
 回调以及资源的拥有和借用关系。逐项记录平台和验收状态。包的原生符号可见
 和 xlang 可调用是两项证据。硬件、外部服务和 GUI 的验收需用相应的实际夹具。
 
+## 2026-12-26 进度
+
+### Windows x64 冷链温度与封签装车
+
+[两库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-real-transaction-20261226.json)覆盖 307 个通过静态检查、JIT 和独立 AOT 的用例，其中 96 个是范例。Linux x64 同版本均已排队，双端表保留原记录。
+
+- YAML 2.58.0 有 180 个 xlang 用例和 4 组原生或绑定检查。[冷链温度](../lib/bindings/yaml/examples/cold_chain.xl)先用实测峰值 5.129 ℃ 判断是否暂扣，再用 `Writer.real` 分别保存可读回的原值和保留两位小数的显示值。另测了负零、浮点边界、JSON 拒绝非有限值后的重试。
+- RocksDB 2.37.0 有 127 个 xlang 用例和 9 组原生检查。[封签装车](../lib/bindings/kv_native/examples/dispatch_seal.xl)按箱设置保存点，接受时用 `popSavepoint` 保留修改，超重时回滚，用 `putLogData` 附加封签信息。另测了死锁检测配置、二进制日志的容量边界、预提交和恢复别名、分配失败与释放。索引重建只允许一个位于批次开头的悲观事务占位符，继续拒绝事务控制记录。
+
+[第一百一十四轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261226-114.json)对 418 个范例做了两次静态检查，250 个离线范例通过 JIT 和独立 AOT。逐包记录累计 1225 条，其中本轮重跑了上述 307 条，另 13 个包的文件与第 113 轮一致。跨库范例另计。见[运行指南](extlib-examples.md)和[逐项索引](extlib-example-index.md)。
+
 ## 2026-12-25 进度
 
 [范例运行指南](extlib-examples.md)列出 15 个扩展库的运行条件和预期结果。

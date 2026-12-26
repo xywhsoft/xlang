@@ -1,0 +1,113 @@
+{
+  "date": "2026-12-26",
+  "platform": "win_x64",
+  "scope": "307 Windows xlang cases passed static, JIT and standalone AOT checks, including 96 examples. Four YAML and nine RocksDB checks are separate. Both Linux inputs await qualification. No runtime publication.",
+  "runtimeSha256": {
+    "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+    "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+    "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+  },
+  "packages": {
+    "yaml": {
+      "version": "2.58.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/y258b/yaml",
+      "treeSha256": "a35ca415949db4f44d2c913db515fba440426908f0cd43bef7d27bc8ee9f18fc",
+      "manifestSha256": "4603b5000c784c54b999b8bc9bd76d69e9710714f0b27d3548269ad1196aed6b",
+      "staticJitAot": 180,
+      "exampleCount": 59,
+      "verifiedFiles": 215,
+      "revision": "f48ee65d61c2f566926f989c8b18e43678caf020",
+      "frozenFiles": 221,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/y258b.gz",
+        "sha256": "a61a71e78eff59e9ae5c1ceb95e5a0e2f2b1fa8ce2d8c8dbf1be12070b8a2b1b"
+      },
+      "sample": "examples/cold_chain.xl",
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/y258b-main.json": "f2f6919dc4d79d1619f594d79521a8bd05b296fa5fab0ceffdc71f5b8d50c1f4",
+        "E:/xlang-ext15-20261221/continuation25/y258b-frozen.json": "15da4a266957fca140458f46e9e629ba9324e92fa93f80b6826049d4bca8fe5e",
+        "E:/xlang-ext15-20261221/continuation25/linux/y258breplay.py": "da2e8af27b9de8332ef85b26ad6ca397a7ace5ec713ae117ccb144f3b0436f8c",
+        "E:/xlang-ext15-20261221/continuation25/linux/y258b.sh": "ee945f29f702e8c49e1c159ef159f4dbaf92907a26d1fd82c422cdbc7cca5745"
+      },
+      "nativeSha256": "129b3090273f07ba7a3eeb93438ac355ed4591f51ca029f8ee035a8d6bf74f19",
+      "supplemental": [
+        "test/native.c",
+        "bindings",
+        "yaml_constants.c",
+        "test/allocation_failures.c"
+      ],
+      "tests": [
+        "round-trip decimal output and fixed precision 0 through 17",
+        "finite extrema, positive and negative zero, non-finite JSON rejection and retry",
+        "cold chain threshold uses original measurement before display rounding"
+      ],
+      "limits": "Binary floating point only. No arbitrary printf strings or caller-provided varargs. Four non-xlang checks are excluded from the primary count."
+    },
+    "rocksdb": {
+      "version": "2.37.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/rk238c/rocksdb",
+      "treeSha256": "4fdfaa6ab833092bf814160f8f000e2b0d5fe0100b794e256cee0f8562781354",
+      "manifestSha256": "ce0c82b0e893e765b5f7aaff4dbe604e7126de96c78cd9c8165a7984ce01c4f1",
+      "staticJitAot": 127,
+      "exampleCount": 37,
+      "verifiedFiles": 192,
+      "revision": "26e34bd9ce138067cfee7bb9c75c788a38a43da5",
+      "frozenFiles": 299,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/rk238c.gz",
+        "sha256": "efc5f09c6d9a0275eb0bd72df25e399781ab1d9de118601afb4ca02ec32a8396"
+      },
+      "sample": "examples/dispatch_seal.xl",
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/rk238c-main.json": "00d4c96b83fb3f40c395926243259f3acf7df2258a7ce94b53ae9a655b7567f8",
+        "E:/xlang-ext15-20261221/continuation25/rk238c-frozen.json": "9da67134f0e3da6e02fc8226b861d6953cb5729f7c16f08a4a1bd55674cc144e",
+        "E:/xlang-ext15-20261221/continuation25/linux/rk238creplay.py": "a80fae81c1e97865b958fcb84c1896e4b7f01fb5222b41cdc7560b4935fbbf9c",
+        "E:/xlang-ext15-20261221/continuation25/linux/rk238c.sh": "53683b247c992ec956f79fbab88f137fd0a0f7b2cca0e22f58ac71f7fb448167",
+        "E:/xlang-ext15-20261221/continuation25/rk238c-api.json": "390ff300e26c7effba40fc9222fd588f4008a250e6618c50cb7f1b33f9d19f5f",
+        "E:/xlang-ext15-20261221/continuation25/rk238c-native/receipt.json": "3ff51fe8781df45d773cb2ae338185a8c72decabf1aa7ce5fc5ec731c535620b",
+        "E:/xlang-ext15-20261221/continuation25/sdk-rocks/rocksdb-11.1.1.tar.gz": "63f11183fe40725a0e89a9e392f2c86c94b90064f1d95f5173a02cfe40de13f7",
+        "E:/xlang-ext15-20261221/continuation25/rocksdb-11.1.1-c.cc": "3e513ee412f140da8aa7d7a6d8fc92b69bb03a774829532073e9610673399b13"
+      },
+      "nativeSha256": {
+        "libbz2-1.dll": "1790bf6473c9d48db14c1f0ee8124142327556d281299ea2a72ee361118ee01a",
+        "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+        "liblz4.dll": "4ec83678100682f0be6ba31e1e642332caa53b2efcee2c201b7cab0788d1260f",
+        "librocksdb.dll": "71b71d0ca05fcc5a345d9a2ecdd1b10e1804bbbc98e29744e215eff7adddd686",
+        "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+        "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+        "libzstd.dll": "c9385b280b42360556b7f343be97615f02ab247a13131fbc5010940da1ed5f42",
+        "xlang_rocksdb.dll": "44805ddbf4ac8e19f4866647fd32bf17d3189bd50ba8e8d6d3c672ae8f06cd63",
+        "zlib1.dll": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90"
+      },
+      "sdk": "RocksDB 11.1.1",
+      "publicCFunctions": 1049,
+      "linkedNames": 1043,
+      "referenceReview": {
+        "rocksdb_compactionfilterfactory_destroy": "options-own-filter-factory",
+        "rocksdb_writebatch_wi_create_from": "missing-export",
+        "rocksdb_writebatch_wi_delete_range": "unsupported-by-sdk",
+        "rocksdb_writebatch_wi_delete_range_cf": "unsupported-by-sdk",
+        "rocksdb_writebatch_wi_delete_rangev": "unsupported-by-sdk",
+        "rocksdb_writebatch_wi_delete_rangev_cf": "unsupported-by-sdk"
+      },
+      "supplemental": [
+        "columns",
+        "configuration",
+        "events",
+        "filter",
+        "import",
+        "log",
+        "merge",
+        "service",
+        "transactions"
+      ],
+      "tests": [
+        "active and prepared handles, recovered aliases, commit and rollback",
+        "nested savepoints, metadata order, exact batch limits and varint transitions",
+        "strict index decoding with a leading pessimistic transaction placeholder",
+        "allocation failure, cleanup and retry"
+      ],
+      "limits": "C reference accounting does not prove C++ surface or semantic parity. Transaction log data is not a persistent application key. No long-term WAL retention test."
+    }
+  }
+}
