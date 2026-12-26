@@ -1,0 +1,68 @@
+import "./orders.xl" as orders
+
+export class Batch
+    derive value
+    int accepted = 0
+    int held = 0
+    string issue = ""
+    array<orders.Order> rows = []
+end
+
+func escape(string value) as string
+    string escaped = string.replace(value,"&","&amp;")
+    escaped = string.replace(escaped,"<","&lt;")
+    return string.replace(escaped,">","&gt;")
+end
+
+func html(Batch batch) as string
+    string top = `<!doctype html>
+<html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>收货核对报告 · 签收簿</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f7f6;color:#1b363b;font:15px/1.6 "Microsoft YaHei",sans-serif}
+main{max-width:1260px;margin:auto;padding:38px 4%}small{font-weight:700;color:#18594e;letter-spacing:3px}
+h1{font-size:29px;margin:6px 0 18px}strong{font-size:25px;margin-right:5px}p{color:#435a61}
+.summary{display:flex;gap:34px;flex-wrap:wrap;padding:16px 26px;color:white;background:#174f47;border-radius:6px}
+section{overflow:auto;margin:21px 0 15px}table{min-width:940px;border-collapse:collapse;width:100%;background:white}
+th,td{text-align:left;padding:12px;border-bottom:1px solid #dde7e4;vertical-align:top;max-width:240px;overflow-wrap:anywhere}
+th{color:#42605d;background:#e4ede9}td:first-child{color:#68817d}
+.ok{color:#08715c}.hold{color:#964322}td:nth-child(3){text-align:right;padding-right:18px}
+@media print{main{padding:0}table{min-width:0;font-size:11px}.summary{color:black}tr{break-inside:avoid}}
+</style><main><small>签收簿 / 本机核验</small><h1>收货核对报告</h1>`
+    top += "<div class='summary'><span><strong>" + string(batch.rows.length) + "</strong> 条明细</span>"
+    top += "<span><strong>" + string(batch.accepted) + "</strong> 已登记</span>"
+    top += "<span><strong>" + string(batch.held) + "</strong> 待复核</span></div>"
+    if batch.issue != "" then top += "<p class='hold'>" + escape(batch.issue) + "</p>" end
+    top += "<section><table><thead><tr><th>行</th><th>单号</th><th>应收</th><th>凭证</th><th>读取方式</th><th>凭证原文</th><th>回执或复核原因</th></tr></thead><tbody>"
+    for row in batch.rows
+        top += "<tr><td>" + string(row.row) + "</td>"
+        for value in [row.code,row.units,row.proof,row.source,row.observed]
+            top += "<td>" + escape(value) + "</td>"
+        end
+        if row.reason == "" then
+            top += "<td class='ok'>" + escape(row.receipt) + "</td>"
+        else
+            top += "<td class='hold'>" + escape(row.reason) + "</td>"
+        end
+        top += "</tr>"
+    end
+    return top + "</tbody></table></section><p>LOCAL 回执只记录本次离线表单核验。请根据原始行号复核差异，修正清单或凭证后重新生成报告。</p></main></html>"
+end
+
+export func publish(array<orders.Order> rows, string folder, string issue) as Batch
+    auto batch = Batch()
+    batch.rows = rows
+    batch.issue = issue
+    for row in rows
+        if row.receipt == "" then
+            if row.reason == "" then row.reason = "未获得本机表单回执" end
+            batch.held += 1
+        else
+            batch.accepted += 1
+        end
+    end
+    assert file.writeTextAtomic(path.join(folder,"report.json"),json.stringify(batch,pretty=true))
+    assert file.writeTextAtomic(path.join(folder,"report.html"),html(batch))
+    return batch
+end

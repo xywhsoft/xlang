@@ -1,0 +1,71 @@
+import "./orders.xl" as orders
+import rapidocr
+
+// The Python adapter reads text only. It receives one absolute filename,
+// uses isolated mode, and returns UTF-8 on stdout with a bounded deadline.
+func extractPdf(string python, string filename) as string
+    if not file.exists(python) then throw FileError "请提供装有 pypdf 的 Python 程序路径" end
+    string code = ("import sys\nfrom pypdf import PdfReader\n" +
+        "pdf=PdfReader(sys.argv[1])\nif pdf.is_encrypted or len(pdf.pages)!=1: sys.exit(2)\n" +
+        "print(pdf.pages[0].extract_text())")
+    auto cmd = process.cmd(python,["-I","-X","utf8","-c",code,filename])
+    cmd.hideWindow(true)
+    auto result = cmd.run(ProcessRunOptions(15000,32768,4096))
+    if not result.success then throw FileError "无法提取 PDF，请检查 pypdf 及单页文本格式" end
+    string value = string.trim(result.stdoutText())
+    if value == "" then throw ValueError "PDF 无文本层，请转成 PNG 后核对" end
+    return value
+end
+
+export func compare(orders.Order row, string value)
+    string text = value
+    for mark in ["\n","\r","\t",";","；"]
+        text = string.replace(text,mark," ")
+    end
+    array<string> fields = []
+    for part in string.split(text," ")
+        if part != "" then fields.push(part) end
+    end
+    row.observed = string.slice(string.join(fields," "),0,160)
+    if fields.length != 2 then throw ValueError "凭证应仅含单号与数量" end
+    if fields[0] != row.code then throw ValueError "凭证单号不一致" end
+    if orders.number(fields[1]) != orders.number(row.units) then throw ValueError "实收数量不一致" end
+end
+
+export func verify(array<orders.Order> rows, string folder, string python)
+    rapidocr.RapidOCREngine? engine = null
+    try
+        for row in rows
+            if row.reason != "" then continue end
+            try
+                string filename = path.abs(path.join(folder,row.proof))
+                if not file.exists(filename) then throw FileError "凭证文件不存在" end
+                if file.size(filename) > uint64(8388608) then throw FileError "凭证超过 8 MiB" end
+                string ext = string.lower(path.ext(filename))
+                if ext == ".pdf" then
+                    row.source = "PDF"
+                    compare(row,extractPdf(python,filename))
+                elseif ext == ".png" or ext == ".jpg" or ext == ".jpeg" then
+                    row.source = "OCR"
+                    if engine == null then engine = rapidocr.RapidOCR() end
+                    auto reader = engine
+                    if reader == null or not reader.valid() then throw RuntimeError "OCR 引擎不可用" end
+                    auto output = reader.op_call(filename)
+                    try
+                        if not output.ok() then throw RuntimeError "图像无法识别" end
+                        compare(row,output.text())
+                    finally
+                        output.release()
+                    end
+                else
+                    throw ValueError "仅接受 PDF、PNG、JPG"
+                end
+            catch error
+                row.reason = error.message
+            end
+        end
+    finally
+        auto reader = engine
+        if reader != null then reader.release() end
+    end
+end

@@ -1,0 +1,76 @@
+from xbot.web import Browser
+import "./orders.xl" as orders
+
+// Only the fixed local form is loaded. Values go through locator.fill and
+// textContent. Neither workbook cells nor filenames become script or URLs.
+func form() as string
+    return `<!doctype html>
+<html lang="zh"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'">
+<title>签收簿 · 本机登记</title>
+<style>
+body{margin:50px auto;width:760px;color:#142f3e;background:#f5f7f6;font:16px 'Microsoft YaHei',sans-serif}
+h1{font-size:28px;margin:8px 0 24px}small{letter-spacing:3px;color:#237262}
+form{background:white;display:flex;align-items:end;gap:18px;padding:26px;border:1px solid #dce6e3}
+input,button{font:inherit;padding:10px 14px;border:1px solid #bdceca;border-radius:4px}
+input{display:block;margin-top:10px;width:220px}button{background:#175b4f;color:white;width:140px}
+output{display:block;color:#175b4f;font-weight:bold;padding:18px 0}li{line-height:2}
+</style>
+<small>本机登记 / 离线</small><h1>收货记录</h1>
+<form><label>单号<input id="code" required pattern="[A-Za-z0-9_\-]{1,32}"></label>
+<label>数量<input id="units" required inputmode="numeric" pattern="[0-9]{1,8}"></label>
+<button id="save" type="submit">登记</button></form>
+<output id="receipt"></output><ol id="log"></ol>
+<script>
+const get=id=>document.getElementById(id), accepted=new Set();
+document.querySelector('form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const key=get('code').value, count=Number(get('units').value), out=get('receipt');
+  out.textContent='';
+  if(accepted.has(key.toLowerCase()) || count<1) return;
+  accepted.add(key.toLowerCase());
+  out.textContent='LOCAL-'+accepted.size+' / '+key+' / '+count;
+  const record=document.createElement('li'); record.textContent=out.textContent;
+  get('log').appendChild(record); e.target.reset();
+});
+</script></html>`
+end
+
+async func registerAll(array<orders.Order> rows, string executable, string capture="") as int
+    int pending = 0
+    for row in rows
+        if row.reason == "" then pending += 1 end
+    end
+    if pending == 0 then return 0 end
+    auto browser = await Browser.launch(executable)
+    int completed = 0
+    try
+        auto context = await browser.newContext()
+        auto page = await context.newPage(940,550)
+        await page.goto("data:text/html;charset=utf-8;base64," + codec.base64Encode(encoding.encodeUtf8(form())))
+        for row in rows
+            if row.reason != "" then continue end
+            await page.locator("#code").fill(row.code)
+            await page.locator("#units").fill(row.units)
+            await page.locator("#save").click()
+            string answer = await page.locator("#receipt").textContent()
+            string expected = "LOCAL-" + string(completed+1) + " / " + row.code + " / " + string(orders.number(row.units))
+            if answer != expected then throw RuntimeError "登记回执与提交内容不符" end
+            row.receipt = answer
+            completed += 1
+        end
+        int count = await page.locator("#log li").count()
+        if count != completed or pending != completed then throw RuntimeError "回执条数不符" end
+        if capture != "" then
+            bytes image = await page.screenshot()
+            assert file.writeBytes(capture,image)
+        end
+    finally
+        await browser.close()
+    end
+    return completed
+end
+
+export func submit(array<orders.Order> rows, string executable, string capture="") as future<int>
+    return registerAll(rows,executable,capture)
+end

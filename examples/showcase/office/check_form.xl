@@ -1,0 +1,18 @@
+import "./orders.xl" as orders
+import "./register.xl" as reg
+func main(...) as int
+    if arg.length != 4 or path.exists(string(arg[3])) then throw ValueError "需要样单、浏览器和未占用的截图路径" end
+    auto rows = orders.load(string(arg[1]))
+    assert rows.length == 9 and rows[0].code == "BOX-17" and rows[1].code == "TEST"
+    for i in range(7)
+        rows[i+2].reason = "check"
+    end
+    auto operation = reg.submit(rows,string(arg[2]),string(arg[3]))
+    if not operation.wait() then
+        println(operation.error())
+        return 2
+    end
+    assert rows[0].receipt != "" and rows[1].receipt != "" and rows[2].receipt == ""
+    println("browser OK",rows[0].receipt,rows[1].receipt)
+    return 0
+end

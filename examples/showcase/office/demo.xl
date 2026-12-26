@@ -1,0 +1,21 @@
+import "./sample.xl" as sample
+import pdf
+from "../../learn/extlibs/rapidocr/ocr_fixture.xl" import writeOcrSamples
+
+func slip(string fileName, string value)
+    auto doc = pdf.create(fileName, "Receiving")
+    try
+        doc.addTextPage(value)
+    finally
+        doc.close()
+    end
+end
+
+export func generate(string work) as string
+    string filename = path.join(work,"orders.xlsx")
+    sample.manifest(filename)
+    slip(path.join(work,"slip.pdf"),"BOX-17 24")
+    slip(path.join(work,"short.pdf"),"BOX-18 40")
+    writeOcrSamples(work)
+    return filename
+end

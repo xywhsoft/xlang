@@ -1,0 +1,25 @@
+import "./orders.xl" as orders
+import "./proofs.xl" as proof
+import "./demo.xl" as demo
+
+func main(...) as int
+    string work = dir.temp(prefix="receiving-")
+    try
+        string xlsx = demo.generate(work)
+        auto rows = orders.load(xlsx)
+        proof.verify(rows,work,string(arg[1]))
+        for row in rows
+            println(row.row,row.observed,row.reason)
+        end
+        assert rows[0].observed == "BOX-17 24" and rows[0].reason == ""
+        assert rows[1].observed == "TEST 123" and rows[1].reason == ""
+        assert rows[2].reason == "实收数量不一致"
+        for i in range(7)
+            assert rows[i+2].reason != ""
+        end
+        println("proofs OK")
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

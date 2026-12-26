@@ -1,0 +1,73 @@
+import "./demo.xl" as demo
+import "./orders.xl" as orders
+import "./proofs.xl" as proofs
+import "./register.xl" as registry
+import "./report.xl" as reports
+
+func createFolder(string folder)
+    if path.exists(folder) or not dir.create(folder) then throw FileError "请提供一个未使用的新输出目录，父目录必须存在" end
+end
+
+func batch(string input, string out, string python, string browser, bool capture) as reports.Batch
+    auto rows = orders.load(input)
+    createFolder(out)
+    proofs.verify(rows,path.dir(input),python)
+    string screenshot = ""
+    if capture then screenshot = path.join(out,"receipts.png") end
+    string issue = ""
+    try
+        auto task = registry.submit(rows,browser,screenshot)
+        if not task.wait() then
+            println(task.error())
+            issue = "本机表单未完成。请检查浏览器路径及运行环境。"
+        end
+    catch e
+        issue = "无法启动本机登记流程"
+    end
+    auto result = reports.publish(rows,out,issue)
+    println("registered",result.accepted,"review",result.held,path.join(out,"report.html"))
+    return result
+end
+
+func verify(reports.Batch result, string folder)
+    assert result.issue == "" and result.accepted == 2 and result.held == 7,result.issue
+    assert result.rows[0].receipt == "LOCAL-1 / BOX-17 / 24"
+    assert result.rows[1].receipt == "LOCAL-2 / TEST / 123"
+    assert result.rows[2].observed == "BOX-18 40" and result.rows[2].reason == "实收数量不一致"
+    for i in range(7)
+        auto row = result.rows[i+2]
+        assert row.receipt == "" and row.reason != ""
+    end
+    var data = json.parse(file.readText(path.join(folder,"report.json")))
+    assert data["accepted"] == 2 and data["held"] == 7 and data["rows"][8]["row"] == 10
+    assert string.contains(file.readText(path.join(folder,"report.html")),"LOCAL-2 / TEST / 123")
+    assert file.size(path.join(folder,"receipts.png")) > uint64(1000)
+    bool refused = false
+    try
+        createFolder(folder)
+    catch e
+        refused = true
+    end
+    assert refused
+    println("office OK")
+end
+
+func main(...) as int
+    if arg.length == 5 and string(arg[1]) == "demo" then
+        string work = path.abs(string(arg[2]))
+        createFolder(work)
+        string input = demo.generate(work)
+        string out = path.join(work,"results")
+        auto result = batch(input,out,string(arg[3]),string(arg[4]),true)
+        verify(result,out)
+        return 0
+    elseif arg.length == 6 and string(arg[1]) == "run" then
+        auto result = batch(path.abs(string(arg[2])),path.abs(string(arg[3])),string(arg[4]),string(arg[5]),false)
+        if result.issue != "" then return 2 end
+        if result.held > 0 then return 3 end
+        return 0
+    end
+    println("office demo <new-folder> <python.exe> <chrome.exe>")
+    println("office run <orders.xlsx> <new-output-folder> <python.exe> <chrome.exe>")
+    return 1
+end
