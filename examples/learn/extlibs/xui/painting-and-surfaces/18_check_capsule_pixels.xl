@@ -1,23 +1,33 @@
-// 输出透明的角点和蓝色的中心像素。
+// 运行 xl run examples/learn/extlibs/xui/painting-and-surfaces/18_check_capsule_pixels.xl
+// 需要 XUI 和 XGE 3.0.0（ABI 2）及离屏图形后端。
+// 预期依次输出 00000000 和 2563ebff。把半径换成 0，预测哪个点会变色。
+
 import xui
 from "./graphics_fixture.xl" import PaintFrame
 from "./fixture.xl" import PaintLesson
 
 func main(...) as int
-    PaintFrame.run(func(xui.Context ui,xui.Widget root)
-        auto surface=ui.createSurfaceRGBA(32,16,flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
-        ui.clearSurface(surface,0)
-        auto draw=xui.beginDraw(surface)
+    PaintFrame.run(func(xui.Context ui, xui.Widget root)
+        auto surface = ui.createSurfaceRGBA(32, 16, flags = c_uint(xui.XUI_SURFACE_USAGE_TARGET))
         try
-            xui.drawBox(draw,PaintLesson.rect(0,0,32,16),xui.XUI_RADIUS_CAPSULE,0x2563EBFF)
-            draw.finish()
+            // 先清成透明色，这样就能辨认胶囊轮廓之外的像素。
+            ui.clearSurface(surface, 0)
+            auto draw = xui.beginDraw(surface)
+            try
+                auto bounds = PaintLesson.rect(0, 0, 32, 16)
+                xui.drawBox(draw, bounds, xui.XUI_RADIUS_CAPSULE, 0x2563EBFF)
+                draw.finish()
+            finally
+                draw.close()
+            end
+
+            // 绘制结束后再读回 RGBA。左上角在轮廓外，中心在蓝色区域内。
+            auto rgba = PaintLesson.rgba(surface)
+            println(PaintLesson.pixel(rgba, 32, 0, 0))
+            println(PaintLesson.pixel(rgba, 32, 16, 8))
         finally
-            draw.close()
+            surface.close()
         end
-        auto rgba=PaintLesson.rgba(surface)
-        println(PaintLesson.pixel(rgba,32,0,0))
-        println(PaintLesson.pixel(rgba,32,16,8))
-        surface.close()
     end)
     return 0
 end

@@ -1,15 +1,22 @@
-// 输出 0 和 8。圆角只改变控件的绘制。
+// 运行 xl run examples/learn/extlibs/xui/painting-and-surfaces/16_choose_a_button_radius.xl
+// 需要 XUI 3.0.0（ABI 2），无需窗口。预期依次输出 0 和 8。
+// 把半径改为 12，再看检查按钮宽度的断言能否通过。
+
 import xui
 from "./fixture.xl" import PaintLesson
 
 func main(...) as int
-    PaintLesson.run(func(xui.Context ui,xui.Widget root)
-        auto button=ui.buttonNative()
-        PaintLesson.place(root,button,12,12,120,32)
+    PaintLesson.run(func(xui.Context ui, xui.Widget root)
+        auto button = ui.buttonNative()
+        PaintLesson.place(root, button, 12, 12, 120, 32)
+
+        // 先读默认半径，再用相同的接口读回新值。
         println(int(button.getRadius()))
         button.setRadius(8)
         println(int(button.getRadius()))
-        assert button.getRect().fW==120
+
+        // 圆角影响绘制轮廓，按钮占用的布局宽度仍为 120。
+        assert button.getRect().fW == 120
     end)
     return 0
 end

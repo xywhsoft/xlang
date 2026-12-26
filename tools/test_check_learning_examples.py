@@ -82,6 +82,33 @@ class ChapterTests(unittest.TestCase):
             with self.subTest(links=links), self.assertRaisesRegex(ValueError, "Learning index mismatch"):
                 lessons.load_catalog(["extlibs/xmail"])
 
+    def test_platform_stderr_requires_explicit_default_and_valid_platform(self):
+        self.rows[0]["alternateStderr"] = {"win_x64": "known warning\n"}
+        self.save()
+        with self.assertRaisesRegex(ValueError, "stderr alternative"):
+            lessons.load_catalog(["extlibs/xmail"])
+        self.rows[0]["stderr"] = ""
+        self.save()
+        lessons.load_catalog(["extlibs/xmail"])
+        for bad in ({"typo": "known warning\n"}, {"win_x64": "missing newline"}, ["anything"]):
+            self.rows[0]["alternateStderr"] = bad
+            self.save()
+            with self.assertRaisesRegex(ValueError, "stderr alternative"):
+                lessons.load_catalog(["extlibs/xmail"])
+
+    def test_stderr_alternative_matches_the_entire_stream(self):
+        with patch.object(lessons.subprocess, "run") as run:
+            run.return_value.returncode = 0
+            run.return_value.stdout = "ok\n"
+            accepted = ("", "known warning\n")
+            for value in accepted:
+                run.return_value.stderr = value
+                self.assertEqual(lessons.run_command(["xl"], self.root, {}, expected_stderr=accepted), "ok\n")
+            for value, expected in (("known warning\nextra\n", accepted), ("known warning\n", "")):
+                run.return_value.stderr = value
+                with self.assertRaisesRegex(ValueError, "expected stderr"):
+                    lessons.run_command(["xl"], self.root, {}, expected_stderr=expected)
+
     def test_reject_duplicate_and_missing_output(self):
         self.rows.append(self.rows[0])
         self.save()

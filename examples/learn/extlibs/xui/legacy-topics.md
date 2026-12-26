@@ -307,8 +307,10 @@
 | `gui_surface_draw.xl` | [绘制源表面的选区](painting-and-surfaces/10_draw_only_a_selected_source_rectangle.xl)、[映射路径视图框](painting-and-surfaces/11_map_a_vector_path_from_view_box_to_surface.xl)、[让图像控件保留源表面](painting-and-surfaces/12_let_an_image_widget_retain_its_source_surface.xl) | 原版在窗口里显示一个由图形后端绘制的表面。 |
 | `custom_widget.xl` | [用实例各自的状态绘制控件](painting-and-surfaces/13_paint_two_widgets_from_their_own_state.xl)、[更新状态后刷新绘制缓存](painting-and-surfaces/14_invalidate_a_widget_after_updating_its_state.xl) | 原版注册一个由实例状态驱动的自绘控件。 |
 | `tree_painters.xl` | [绘制树节点的预留图标](painting-and-surfaces/15_paint_the_reserved_icon_of_each_tree_node.xl) | 原版为树控件自定义图标与行的绘制回调。 |
-| `custom_proxy.xl` | [在自定义后端接收下一帧请求](painting-and-surfaces/16_observe_a_frame_request_in_a_custom_proxy.xl) | 原版在命令行记录后端收到的调度延迟。 |
-| `custom_proxy_resources.xl` | [在表面创建回调中保留尺寸](painting-and-surfaces/17_attach_requested_dimensions_to_a_mock_surface.xl)、[在结束回调中取回后端数据](painting-and-surfaces/18_carry_a_backend_value_to_the_draw_end_callback.xl) | 原版在无窗口后端模拟表面和绘制会话。 |
+| `custom_proxy.xl` | 请查阅原版的调度回调 | 原版在命令行记录后端收到的调度延迟。 |
+| `custom_proxy_resources.xl` | 表面生命周期可先练习[共享上下文](painting-and-surfaces/17_share_a_surface_between_contexts.xl) | 原版在无窗口后端模拟表面和绘制会话。 |
+
+另有两节圆角课。从[设置按钮半径](painting-and-surfaces/16_choose_a_button_radius.xl)开始，再通过[胶囊形状的像素](painting-and-surfaces/18_check_capsule_pixels.xl)观察覆盖范围。
 
 ## 终端
 

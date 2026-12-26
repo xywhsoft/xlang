@@ -95,6 +95,11 @@ def load_catalog(chapters=()):
         stderr = lesson.get('stderr', '')
         if not isinstance(stderr, str) or (stderr and not stderr.endswith('\n')):
             raise ValueError(f'Expected stderr must be empty or end with a newline: {path}')
+        alternatives = lesson.get('alternateStderr', {})
+        if (not isinstance(alternatives, dict) or not set(alternatives).issubset(platforms)
+                or (alternatives and 'stderr' not in lesson)
+                or any(not isinstance(msg, str) or not msg.endswith('\n') for msg in alternatives.values())):
+            raise ValueError(f'Invalid platform stderr alternative for {path}')
         paths.add(path)
         files = lesson.get('files', ())
         host = lesson.get('host')
@@ -373,8 +378,12 @@ def run_command(command, work, env, *, expected_stderr=None, timeout=180):
     )
     if result.returncode:
         raise ValueError(f'{subprocess.list2cmdline([str(part) for part in command])} exited {result.returncode}\n{result.stdout}{result.stderr}')
-    if expected_stderr is not None and result.stderr != expected_stderr:
-        raise ValueError(f'expected stderr {expected_stderr!r}, got {result.stderr!r}')
+    if expected_stderr is not None:
+        accepted = expected_stderr if isinstance(expected_stderr, tuple) else (expected_stderr,)
+        if result.stderr not in accepted:
+            raise ValueError(f'expected stderr {expected_stderr!r}, got {result.stderr!r}')
+        if result.stderr != accepted[0]:
+            print(f'NOTE {work.name}: {result.stderr.rstrip()}', flush=True)
     return result.stdout
 
 
@@ -537,6 +546,9 @@ def main():
                 run_command([compiler, 'check', source], work, lesson_env)
                 row['check'] = True
                 stderr = lesson.get('stderr')
+                alternative = lesson.get('alternateStderr', {}).get(platform)
+                if alternative:
+                    stderr = (stderr, alternative)
                 if 'host' in lesson:
                     output = run_c_host(compiler, args.cc, source, source.parent / lesson['host'], work, lesson_env,
                                         expected_stderr=stderr)

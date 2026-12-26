@@ -1,17 +1,32 @@
-// 输出 32。共享上下文的缩放不会改变表面的逻辑宽度。
+// 运行 xl run examples/learn/extlibs/xui/painting-and-surfaces/17_share_a_surface_between_contexts.xl
+// 需要 XUI 和 XGE 3.0.0（ABI 2）及离屏图形后端。预期输出 32。
+// 把表面宽度改为 48，保留缩放比例，先预测输出。
+
 import xui
 from "./graphics_fixture.xl" import PaintFrame
 
-func main(...) as int
-    PaintFrame.run(func(xui.Context ui,xui.Widget root)
-        auto second=xui.createShared(ui,xui.XUI_SYSTEM_FONT_DISABLED)
+// 辅助上下文和原上下文共享渲染状态。返回表面时关闭辅助上下文。
+func createSharedTarget(xui.Context ui) as xui.Surface
+    auto second = xui.createShared(ui, xui.XUI_SYSTEM_FONT_DISABLED)
+    try
         second.setRenderScale(1.5)
-        assert ui.getRenderScale()==1.5
-        auto surface=second.createSurfaceRGBA(32,16,flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+        assert ui.getRenderScale() == 1.5
+        return second.createSurfaceRGBA(32, 16, flags = c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+    finally
         second.close()
-        ui.clearSurface(surface,0x208050FF)
-        println(int(xui.surfaceDesc(surface).iWidth))
-        surface.close()
+    end
+end
+
+func main(...) as int
+    PaintFrame.run(func(xui.Context ui, xui.Widget root)
+        auto surface = createSharedTarget(ui)
+        try
+            // 此时只留下原上下文。仍可用它清填返回的表面，并读到创建时的宽度。
+            ui.clearSurface(surface, 0x208050FF)
+            println(int(xui.surfaceDesc(surface).iWidth))
+        finally
+            surface.close()
+        end
     end)
     return 0
 end

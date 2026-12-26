@@ -12401,37 +12401,56 @@
         "stderr": ""
       },
       {
-        "path": "extlibs/xui/painting-and-surfaces/16_observe_a_frame_request_in_a_custom_proxy.xl",
-        "title": "在自定义后端接收下一帧请求",
-        "stdout": "0\n250\n",
+        "path": "extlibs/xui/painting-and-surfaces/16_choose_a_button_radius.xl",
+        "title": "设置按钮圆角",
+        "stdout": "0\n8\n",
         "extension": {
           "name": "xui",
           "version": "3.0.0",
           "abiVersion": "2"
         },
+        "files": [
+          "fixture.xl"
+        ],
         "stderr": ""
       },
       {
-        "path": "extlibs/xui/painting-and-surfaces/17_attach_requested_dimensions_to_a_mock_surface.xl",
-        "title": "在表面创建回调中保留请求尺寸",
-        "stdout": "320 180\n",
+        "path": "extlibs/xui/painting-and-surfaces/17_share_a_surface_between_contexts.xl",
+        "title": "在两个上下文间共享表面",
+        "stdout": "32\n",
         "extension": {
           "name": "xui",
           "version": "3.0.0",
           "abiVersion": "2"
         },
-        "stderr": ""
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": "",
+        "alternateStderr": {
+          "win_x64": "libpng warning: iCCP: cHRM chunk does not match sRGB\n"
+        }
       },
       {
-        "path": "extlibs/xui/painting-and-surfaces/18_carry_a_backend_value_to_the_draw_end_callback.xl",
-        "title": "在绘制会话结束回调中取回后端数据",
-        "stdout": "preview\n0\npreview\n1\n",
+        "path": "extlibs/xui/painting-and-surfaces/18_check_capsule_pixels.xl",
+        "title": "验证胶囊像素",
+        "stdout": "00000000\n2563ebff\n",
         "extension": {
           "name": "xui",
           "version": "3.0.0",
           "abiVersion": "2"
         },
-        "stderr": ""
+        "files": [
+          "fixture.xl",
+          "graphics_fixture.xl"
+        ],
+        "graphics": "offscreen",
+        "stderr": "",
+        "alternateStderr": {
+          "win_x64": "libpng warning: iCCP: cHRM chunk does not match sRGB\n"
+        }
       },
       {
         "path": "extlibs/xui/messages-and-notifications/01_append_text_to_an_existing_message.xl",

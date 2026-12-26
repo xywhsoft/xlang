@@ -49,9 +49,18 @@
 | [共享绘制函数并读取各自的控件状态](13_paint_two_widgets_from_their_own_state.xl) | 从回调实参取得当前实例的颜色。 |
 | [修改状态后刷新控件的绘制缓存](14_invalidate_a_widget_after_updating_its_state.xl) | 使绘制结果失效后再次采样同一点。 |
 | [用自绘回调接管树节点的预留图标](15_paint_the_reserved_icon_of_each_tree_node.xl) | 用节点标识核对进入图标回调的节点。 |
+
+## 圆角与共享表面
+
+先在无窗口环境里看按钮半径的变化，再把绘制目标从一个上下文交给另一个。最后一课运行完整的绘制会话，用两个采样点检查胶囊的轮廓。
+
+| 课程 | 观察点 |
+| --- | --- |
 | [设置按钮圆角](16_choose_a_button_radius.xl) | 比较默认半径和修改后的半径，验证布局宽度保持不变。 |
 | [在两个上下文间共享表面](17_share_a_surface_between_contexts.xl) | 查看共享缩放和独立的资源引用。 |
 | [验证胶囊像素](18_check_capsule_pixels.xl) | 读取胶囊角点与中心的 RGBA 值。 |
+
+在 Windows 上，第 17、18 课使用的离屏后端有时会向标准错误输出一行 `libpng warning: iCCP: cHRM chunk does not match sRGB`。这是 PNG 色彩配置提示。第 17 课的标准输出为 `32`，第 18 课为 `00000000` 和 `2563ebff`，各占一行。
 
 先练习绘图坐标、目标、裁剪和状态范围，再学习控件重绘。课程编排参考 [Qt QPainter](https://doc.qt.io/qt-6/qpainter.html) 与 [Godot CanvasItem](https://docs.godotengine.org/en/stable/classes/class_canvasitem.html)。
 
