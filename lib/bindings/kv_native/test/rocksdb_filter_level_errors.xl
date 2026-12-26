@@ -1,0 +1,64 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    assert path != ""
+    auto rules = rocksdb.CompactionFilter()
+    auto options = rocksdb.Options()
+    int rejected = 0
+    try
+        rules.keep(b"k", level=-2)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        rules.remove(b"k", level=2147483648)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        rules.replace(b"k", b"x", level=-4294967296)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        options.setCompactionFilter(rules, true)
+    catch ValueError error
+        rejected += 1
+    end
+    rules.keep(b"k", level=0)
+    try
+        options.setCompactionFilter(rules, false)
+    catch ValueError error
+        rejected += 1
+    end
+    options.setCompactionFilter(rules, true)
+    try
+        rules.remove(b"k", level=1)
+    catch RuntimeError error
+        rejected += 1
+    end
+    options.setCreateIfMissing(true)
+    options.setErrorIfExists(true)
+    options.setDisableAutoCompactions(true)
+    auto db = rocksdb.openWith(path, options)
+    options.close()
+    rules.close()
+    try
+        rules.keep(b"k", level=2)
+    catch RuntimeError error
+        rejected += 1
+    end
+    try
+        for i in range(3)
+            db.put(b"k", b"retained")
+            db.flush()
+        end
+        db.compact()
+        assert (db.get(b"k") ?? b"") == b"retained"
+    finally
+        db.close()
+    end
+    assert rejected == 7
+    println("RocksDB filter level validation ok")
+end

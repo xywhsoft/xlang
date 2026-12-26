@@ -140,9 +140,13 @@ Windows 11.1.1 通过锁定版本的 C++ 选项布局取得已有工厂，交给
 **两个锁定版本的过滤器都会忽略快照。** 即使先前已经取得快照，压缩后仍可能读到替换值或发现键已消失。注册时必须显式传入 `options.setCompactionFilter(policy, allowSnapshotChanges=true)`。要求保持历史可见性的应用请使用普通写入和删除操作。
 
 1. 创建 `policy = rocksdb.CompactionFilter(manualOnly=true, fullOnly=false)`。默认只处理手动压缩。把 `manualOnly` 设为 `false` 可包含自动压缩，`fullOnly=true` 则只接受引擎报告的完整压缩。两个条件需要同时满足。
-2. 按优先级添加 `keep(key, value=null, exact=true)`、`remove(key, value=null, exact=true)` 和 `replace(key, replacement, value=null, exact=true)`。第一条命中规则决定动作。键和值均为原始字节，可含零字节。设置 `exact=false` 可按键前缀匹配，空前缀会匹配所有键。省略 `value` 或传入 `null` 时接受任意值，传入 `b""` 时只匹配空值。替换值可以为空。
+2. 按优先级添加 `keep(key, value=null, exact=true, level=-1)`、`remove(key, value=null, exact=true, level=-1)` 和 `replace(key, replacement, value=null, exact=true, level=-1)`。第一条命中规则决定动作。键和值均为原始字节，可含零字节。设置 `exact=false` 可按键前缀匹配，空前缀会匹配所有键。省略 `value` 或传入 `null` 时接受任意值，传入 `b""` 时只匹配空值。替换值可以为空。
 3. 在打开数据库前注册过滤器。首次成功注册后规则固定。选项副本和数据库各自保留工厂。关闭 `policy` 只释放调用方的引用。`options.clearCompactionFilter()` 或换用新过滤器只影响这份选项后续打开的数据库。重新打开时需要重新注册。
 4. 用 `policy.stats()` 读取累计创建数、因上下文不符跳过的次数、创建失败数及检查、移除和替换的记录数。多个任务或数据库共享同一策略时计数合并，各项独立读取。后台线程创建过滤器失败时该次任务不执行规则，`failures` 增加。关闭句柄后仍可读取已取得的统计副本。
+
+[出库标签归档](examples/label_archive.xl) 在全新的 `XLANG_KV_PATH` 写入三批相互重叠的标签，手动压缩后核对归档、删除和保留的记录。三条规则都指定 `level=0`，优先保留退货标签，然后移除作废标签，最后归档已发货的标签。
+
+`level` 匹配 RocksDB 传给过滤回调的层级，不能据此推断压缩的输出层或某条记录最初所在的文件。默认值 `-1` 接受所有层级。指定非负整数时，层级不符就继续检查下一条规则。超出 `-1..2147483647` 会抛出 `ValueError`。工厂过滤器和共享过滤器使用相同的匹配顺序。
 
 只有引擎实际交给过滤器的记录才应用规则。直接移动文件的压缩可能没有回调。统计值反映回调的决定，不保证修改已写入磁盘。规则在原生线程执行，暂不支持任意 xlang 回调、范围跳过或自定义合并操作数。不要在多个应用线程同时修改或关闭同一配置对象。
 

@@ -22,7 +22,40 @@ static rocksdb_compactionfilterfactory_t *create_factory(Args... args) {
 #undef rocksdb_compactionfilterfactory_create
 #undef rocksdb_compactionfilter_create
 
+static void check_levels() {
+    auto *handle = static_cast<Ref *>(xl_rocksdb_filter_new(0, 0));
+    assert(handle);
+    assert(xl_rocksdb_filter_rule_level(handle, Remove, 0, "k", 1, 0, nullptr, 0, nullptr, 0, -2) < 0);
+    assert(xl_rocksdb_filter_rule_level(handle, Keep, 1, "keep", 4, 0, nullptr, 0, nullptr, 0, 0) == 1);
+    assert(xl_rocksdb_filter_rule_level(handle, Replace, 0, "k", 1, 1, "", 0, "a\0b", 3, 2) == 1);
+    assert(xl_rocksdb_filter_rule_level(handle, Remove, 0, "k", 1, 0, nullptr, 0, nullptr, 0, 0) == 1);
+    assert(xl_rocksdb_filter_rule(handle, Replace, 0, "k", 1, 0, nullptr, 0, "all", 3) == 1);
+    void *raw = nullptr;
+    assert(xl_rocksdb_filter_share(handle, &raw) == 1);
+    assert(xl_rocksdb_filter_rule_level(handle, Keep, 1, "k", 1, 0, nullptr, 0, nullptr, 0, 2) < 0);
+    for (int level : {-1, 0, 1, 2, 3, 2147483647}) {
+        for (const char *key : {"keep", "key"}) {
+            for (size_t n : {0u, 1u}) {
+                char *out = nullptr;
+                size_t length = 42;
+                unsigned char changed = 1;
+                bool drop = decide(handle, level, key, std::strlen(key), "v", n, &out, &length, &changed);
+                assert(drop == (level == 0 && !std::strcmp(key, "key")));
+                if (level == 0) assert(!changed && !length && !out);
+                else {
+                    assert(changed && length == 3 && out);
+                    assert(!std::memcmp(out, level == 2 && !n ? "a\0b" : "all", 3));
+                }
+            }
+        }
+    }
+    assert((*handle)->checked == 24 && (*handle)->removed == 2 && (*handle)->replaced == 20);
+    rocksdb_compactionfilter_destroy(static_cast<rocksdb_compactionfilter_t *>(raw));
+    xl_rocksdb_filter_close(handle);
+}
+
 int main() {
+    check_levels();
     void *raw = nullptr;
     auto *shared = static_cast<Ref *>(xl_rocksdb_filter_new(0, 0));
     assert(shared && xl_rocksdb_filter_share(shared, &raw) < 0 && !raw);

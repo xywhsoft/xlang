@@ -12,7 +12,7 @@
 namespace {
 enum Action { Keep = 0, Remove = 1, Replace = 2 };
 struct Rule {
-    int action;
+    int action, level;
     bool exact, conditional;
     std::string key, value, replacement;
 };
@@ -38,7 +38,7 @@ bool matches(const std::string& pattern, const char *data, size_t size, bool exa
     return pattern.empty() || !std::memcmp(pattern.data(), data, pattern.size());
 }
 
-unsigned char decide(void *handle, int, const char *key, size_t key_size,
+unsigned char decide(void *handle, int level, const char *key, size_t key_size,
                      const char *value, size_t value_size, char **output, size_t *length,
                      unsigned char *changed) {
     Policy& policy = **static_cast<Ref *>(handle);
@@ -47,6 +47,7 @@ unsigned char decide(void *handle, int, const char *key, size_t key_size,
     *output = nullptr;
     ++policy.checked;
     for (const Rule& rule : policy.rules) {
+        if (rule.level >= 0 && rule.level != level) continue;
         if (!matches(rule.key, key, key_size, rule.exact)) continue;
         if (rule.conditional && !matches(rule.value, value, value_size, true)) continue;
         if (rule.action == Remove) {
@@ -106,13 +107,21 @@ int xl_rocksdb_filter_rule(void *handle, int action, int exact,
                            const void *key, size_t key_size, int conditional,
                            const void *value, size_t value_size,
                            const void *replacement, size_t replacement_size) {
-    if (!handle || action < Keep || action > Replace || (key_size && !key) ||
+    return xl_rocksdb_filter_rule_level(handle, action, exact, key, key_size, conditional,
+                                        value, value_size, replacement, replacement_size, -1);
+}
+
+int xl_rocksdb_filter_rule_level(void *handle, int action, int exact,
+                                 const void *key, size_t key_size, int conditional,
+                                 const void *value, size_t value_size,
+                                 const void *replacement, size_t replacement_size, int level) {
+    if (!handle || level < -1 || action < Keep || action > Replace || (key_size && !key) ||
         (value_size && (!conditional || !value)) ||
         (replacement_size && (action != Replace || !replacement))) return -1;
     Policy& policy = **static_cast<Ref *>(handle);
     if (policy.attached) return -1;
     try {
-        Rule rule{action, exact != 0, conditional != 0, {}, {}, {}};
+        Rule rule{action, level, exact != 0, conditional != 0, {}, {}, {}};
         if (key_size) rule.key.assign(static_cast<const char *>(key), key_size);
         if (value_size) rule.value.assign(static_cast<const char *>(value), value_size);
         if (replacement_size) rule.replacement.assign(static_cast<const char *>(replacement), replacement_size);

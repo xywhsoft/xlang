@@ -229,6 +229,7 @@ OFFLINE = {
         'column_families': 'RocksDB column families example ok',
         'indexed': 'RocksDB indexed write example ok',
         'ingest': 'RocksDB external SST example ok',
+        'label_archive': 'L0 labels: 1 archived, 1 void removed, 2 unchanged',
         'gate_refresh': 'N12 ready at gate 06',
         'dispatch_seal': 'Seal N12, 12 kg loaded',
         'choose_dock': 'A17 truck-1, B03 truck-2',

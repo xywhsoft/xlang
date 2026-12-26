@@ -1,6 +1,7 @@
 extern "xl_rocksdb_filter_new" @header("rocksdb_filter_abi.h") @no_raise func _filterNew(c_int manual, c_int full) as point
 extern "xl_rocksdb_filter_close" @header("rocksdb_filter_abi.h") @no_raise func _filterClose(point handle)
 extern "xl_rocksdb_filter_rule" @header("rocksdb_filter_abi.h") @no_raise @c_span(3,"const void*","size_t") @c_span(5,"const void*","size_t") @c_span(6,"const void*","size_t") func _filterRule(point handle, c_int action, c_int exact, bytes key, c_int conditional, bytes value, bytes replacement) as c_int
+extern "xl_rocksdb_filter_rule_level" @header("rocksdb_filter_abi.h") @no_raise @c_span(3,"const void*","size_t") @c_span(5,"const void*","size_t") @c_span(6,"const void*","size_t") func _filterRuleLevel(point handle, c_int action, c_int exact, bytes key, c_int conditional, bytes value, bytes replacement, c_int level) as c_int
 extern "xl_rocksdb_filter_share" @header("rocksdb_filter_abi.h") @no_raise @c_outputs(-1,1) func _filterShare(point policy) as (c_int,point)
 extern "xl_rocksdb_shared_take" @header("rocksdb_filter_abi.h") @no_raise func _sharedTake(point filter) as point
 extern "xl_rocksdb_shared_retain" @header("rocksdb_filter_abi.h") @no_raise func _sharedRetain(point owner) as point
@@ -46,22 +47,28 @@ export class CompactionFilter
         return self.native
     end
 
-    private func add(c_int action, bytes key, bytes? value, bytes replacement, bool exact)
-        auto status = _filterRule(self.checked(), action, c_int(exact), key, c_int(value != null), value ?? b"", replacement)
+    private func add(c_int action, bytes key, bytes? value, bytes replacement, bool exact, int level)
+        if level < -1 or level > 2147483647 then throw ValueError "Invalid RocksDB compaction filter level" end
+        c_int status = 0
+        if level == -1 then
+            status = _filterRule(self.checked(), action, c_int(exact), key, c_int(value != null), value ?? b"", replacement)
+        else
+            status = _filterRuleLevel(self.checked(), action, c_int(exact), key, c_int(value != null), value ?? b"", replacement, c_int(level))
+        end
         if status < 0 then throw RuntimeError "An attached RocksDB filter is immutable" end
         if status == 0 then throw RuntimeError "Unable to store RocksDB filter rule" end
     end
 
-    func keep(bytes key, bytes? value = null, bool exact = true)
-        self.add(0, key, value, b"", exact)
+    func keep(bytes key, bytes? value = null, bool exact = true, int level = -1)
+        self.add(0, key, value, b"", exact, level)
     end
 
-    func remove(bytes key, bytes? value = null, bool exact = true)
-        self.add(1, key, value, b"", exact)
+    func remove(bytes key, bytes? value = null, bool exact = true, int level = -1)
+        self.add(1, key, value, b"", exact, level)
     end
 
-    func replace(bytes key, bytes replacement, bytes? value = null, bool exact = true)
-        self.add(2, key, value, replacement, exact)
+    func replace(bytes key, bytes replacement, bytes? value = null, bool exact = true, int level = -1)
+        self.add(2, key, value, replacement, exact, level)
     end
 
     func _sharedOwner() as point

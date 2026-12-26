@@ -13,6 +13,11 @@ XL_ROCKS_API int xl_rocksdb_filter_rule(void *handle, int action, int exact,
                                        const void *key, size_t key_size,
                                        int conditional, const void *value, size_t value_size,
                                        const void *replacement, size_t replacement_size);
+/* -1 accepts every callback level. Nonnegative levels require equality. */
+XL_ROCKS_API int xl_rocksdb_filter_rule_level(void *handle, int action, int exact,
+                                             const void *key, size_t key_size,
+                                             int conditional, const void *value, size_t value_size,
+                                             const void *replacement, size_t replacement_size, int level);
 /* share creates a raw filter. take consumes it even if allocating the owner fails. */
 XL_ROCKS_API int xl_rocksdb_filter_share(void *handle, void **output);
 XL_ROCKS_API void *xl_rocksdb_shared_take(void *filter);

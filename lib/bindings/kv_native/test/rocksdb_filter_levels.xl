@@ -1,0 +1,43 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    assert path != ""
+    auto rules = rocksdb.CompactionFilter(manualOnly=false)
+    rules.remove(b"", exact=false, level=2147483647)
+    rules.keep(b"k\0hold", level=0)
+    rules.replace(b"k\0", b"\0\xff", b"", exact=false, level=0)
+    rules.remove(b"k\0", exact=false, level=0)
+    rules.remove(b"other", level=1)
+    rules.replace(b"other", b"done", level=-1)
+    auto filter = rocksdb.SharedCompactionFilter(rules)
+    auto options = rocksdb.Options()
+    options.setErrorIfExists(true)
+    options.setCreateIfMissing(true)
+    options.setDisableAutoCompactions(true)
+    options.setSharedCompactionFilter(filter, allowSnapshotChanges=true)
+    filter.close()
+    auto db = rocksdb.openWith(path, options)
+    options.close()
+    try
+        for i in range(3)
+            db.put(b"k\0hold", b"")
+            db.put(b"k\0zero", b"")
+            db.put(b"k\0one", b"\0")
+            db.put(b"other", b"new")
+            db.flush()
+        end
+        db.compact()
+        assert (db.get(b"k\0hold") ?? b"missing") == b""
+        assert (db.get(b"k\0zero") ?? b"") == b"\0\xff"
+        assert db.get(b"k\0one") == null
+        assert (db.get(b"other") ?? b"") == b"done"
+    finally
+        db.close()
+    end
+    auto report = rules.stats()
+    rules.close()
+    assert report.created == 1 and report.failures == 0
+    assert report.removed == 1 and report.replaced == 2
+    println("RocksDB shared level rules ok")
+end

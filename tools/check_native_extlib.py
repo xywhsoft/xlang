@@ -1070,6 +1070,10 @@ def main():
             cases.update({'test/rocksdb_undo_read.xl': 'RocksDB balanced read dependencies and transaction locks ok',
                           'test/rocksdb_undo_errors.xl': 'RocksDB read conflict cancellation and lifecycle ok',
                           'examples/choose_dock.xl': 'A17 truck-1, B03 truck-2'})
+        if 'test/rocksdb_filter_levels.xl' in metadata['coverage']['tests']:
+            cases.update({'test/rocksdb_filter_levels.xl': 'RocksDB shared level rules ok',
+                          'test/rocksdb_filter_level_errors.xl': 'RocksDB filter level validation ok',
+                          'examples/label_archive.xl': 'L0 labels: 1 archived, 1 void removed, 2 unchanged'})
         if 'test/rocksdb_txn_modes.xl' in metadata['coverage']['tests']:
             cases.update({'test/rocksdb_txn_modes.xl': 'RocksDB tracked single deletes and untracked writes ok',
                           'test/rocksdb_txn_conflicts.xl': 'RocksDB untracked write conflicts and lock retry ok',

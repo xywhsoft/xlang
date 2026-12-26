@@ -1,0 +1,42 @@
+import rocksdb
+
+// Prepare the newest shipping labels for archival on the first L0 rewrite.
+func main(...)
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    if root == "" then throw ValueError "Choose a new RocksDB directory" end
+    auto rules = rocksdb.CompactionFilter()
+    auto options = rocksdb.Options()
+    try
+        rules.keep(b"label/return", level=0)
+        rules.remove(b"label/", b"void", exact=false, level=0)
+        rules.replace(b"label/", b"archived", b"sent", exact=false, level=0)
+        options.setCreateIfMissing(true)
+        options.setErrorIfExists(true)
+        options.setDisableAutoCompactions(true)
+        options.setCompactionFilter(rules, allowSnapshotChanges=true)
+        auto db = rocksdb.openWith(root, options)
+        try
+            // Write overlapping files to trigger filtering during compaction.
+            for revision in range(3)
+                db.put(b"label/return", b"sent")
+                db.put(b"label/A1", b"sent")
+                db.put(b"label/B2", b"void")
+                db.put(b"label/C3", b"pending")
+                db.flush()
+            end
+            db.compact()
+            assert (db.get(b"label/return") ?? b"") == b"sent"
+            assert (db.get(b"label/A1") ?? b"") == b"archived"
+            assert db.get(b"label/B2") == null
+            assert (db.get(b"label/C3") ?? b"") == b"pending"
+            auto report = rules.stats()
+            assert report.removed == 1 and report.replaced == 1 and report.failures == 0
+            println("L0 labels: 1 archived, 1 void removed, 2 unchanged")
+        finally
+            db.close()
+        end
+    finally
+        options.close()
+        rules.close()
+    end
+end
