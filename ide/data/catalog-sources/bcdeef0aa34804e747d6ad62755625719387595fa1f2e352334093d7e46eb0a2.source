@@ -9,9 +9,10 @@
         "cSources": [
             "xrt_netrc_common.c",
             "xrt_netrc_parser.c",
-            "xrt_netrc_writer.c",
+            "netrc_writer_xl.c",
             "netrc_native.c"
         ],
+        "runtimeSymbols": ["xlValueBorrowV1", "xlValueReadBeginV1", "xlValueReadEndV1", "xlValueReadFindV1", "xlValueReadAtV1", "xlValueReadObjectIterBeginV1", "xlValueReadObjectIterNextV1"],
         "xlSources": ["src/netrc.xl"],
         "xrtModules": [
             "XRT_MODULE_BUFFER",
@@ -27,7 +28,7 @@
     "links": [],
     "loadlibs": [],
     "dependencies": [],
-    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/named_type.xl", "test/allocations.xl", "test/resource_limits.xl", "test/quoted_tokens.xl", "examples/bounded_credentials.xl", "examples/escaped_credentials.xl"] },
+    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/named_type.xl", "test/language_writer.xl", "test/allocations.xl", "test/resource_limits.xl", "test/quoted_tokens.xl", "examples/bounded_credentials.xl", "examples/escaped_credentials.xl"] },
     "native": {
         "singleton": false,
         "loadName": "",

@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localNetrc": {
+    "date": "2026-12-27",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-netrc-20261227.json",
+    "provenanceSha256": "c2e70b5134ea636c0bfa9ccc295780db1109e4f54a15dd7c7dd927391d0bc913",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localDynamicFloat": {
     "date": "2026-12-27",
     "platform": "win_x64",

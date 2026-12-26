@@ -1,0 +1,781 @@
+--- a/extlibs/netrc/README.md
++++ b/extlibs/netrc/README.md
+@@ -1,4 +1,28 @@
+ # netrc
++
++## 用语言字典写出
++
++Windows x64 的 `Netrc` 支持从语言字典直接调用 `stringify` 和 `save`。
++例如下面的文档只使用示例数据，往返后仍能读到包含空格的登录名。
++
++```xl
++import netrc
++
++var hosts = {"unit.example": {"login": "sample user"}}
++array<string> lines = [" echo ready"]
++auto document = netrc.Netrc({"hosts": hosts, "macros": {"prepare": lines}})
++auto restored = netrc.parse(document.stringify())
++assert restored.authenticators("unit.example")["login"] == "sample user"
++assert restored.macros["prepare"][0] == " echo ready"
++```
++
++写出期间只借用凭据和宏，调用方须避免并发修改。普通主机保持插入顺序，
++`default` 写在普通主机之后。输出限制或格式校验失败时，原目标文件保持
++不变。按 `test/language_writer.xl` 可复核失败后的再次写入。
++
++语言包需要配套的 `xl_value_read.h` 和对象迭代接口。独立 C 程序继续
++编译 `xrt_netrc_writer.c`，只依赖 XRT。下文按日期记录的 M1 阻断和
++旧版独立编译结果仅对应当时版本。Linux 仍需独立复验。
+ 
+ ## 词元内存
+ 
+--- a/extlibs/netrc/xlang.package.json
++++ b/extlibs/netrc/xlang.package.json
+@@ -9,9 +9,10 @@
+         "cSources": [
+             "xrt_netrc_common.c",
+             "xrt_netrc_parser.c",
+-            "xrt_netrc_writer.c",
++            "netrc_writer_xl.c",
+             "netrc_native.c"
+         ],
++        "runtimeSymbols": ["xlValueBorrowV1", "xlValueReadBeginV1", "xlValueReadEndV1", "xlValueReadFindV1", "xlValueReadAtV1", "xlValueReadObjectIterBeginV1", "xlValueReadObjectIterNextV1"],
+         "xlSources": ["src/netrc.xl"],
+         "xrtModules": [
+             "XRT_MODULE_BUFFER",
+@@ -27,7 +28,7 @@
+     "links": [],
+     "loadlibs": [],
+     "dependencies": [],
+-    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/named_type.xl", "test/allocations.xl", "test/resource_limits.xl", "test/quoted_tokens.xl", "examples/bounded_credentials.xl", "examples/escaped_credentials.xl"] },
++    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/named_type.xl", "test/language_writer.xl", "test/allocations.xl", "test/resource_limits.xl", "test/quoted_tokens.xl", "examples/bounded_credentials.xl", "examples/escaped_credentials.xl"] },
+     "native": {
+         "singleton": false,
+         "loadName": "",
+--- a/extlibs/netrc/xrt_netrc_writer.c
++++ b/extlibs/netrc/xrt_netrc_writer.c
+@@ -1,4 +1,5 @@
+ #include "xrt_netrc_internal.h"
++#include "netrc_read.h"
+ 
+ static bool __xrtNetrcAppend(xbuffer* pOutput, const void* pData, size_t iSize,
+ 	xrt_netrc_context* pContext)
+@@ -91,17 +92,17 @@
+ 		iSize - iStart, pContext)) && __xrtNetrcAppendText(pOutput, "\"", pContext);
+ }
+ 
+-static bool __xrtNetrcAppendAuthField(xbuffer* pOutput, xvalue* pAuth,
++static bool __xrtNetrcAppendAuthField(xbuffer* pOutput, NetrcValue Item,
+ 	const char* sKey, xrt_netrc_context* pContext)
+ {
+ 	xstrview Value;
+-	xvalue* pValue = xrtValueObjectGet(pAuth, xrtStrView(sKey));
+-	if ( pValue == NULL || xrtValueType(pValue) == XVALUE_NULL ) { return true; }
+-	if ( !xrtValueGetString(pValue, &Value) ) {
++	if ( Item.kind == XVALUE_NULL ) { return true; }
++	if ( Item.kind != XVALUE_STRING ) {
+ 		__xrtNetrcSetError(pContext->Error, XRT_NETRC_ERROR_TYPE,
+ 			0u, 0u, 0u, "netrc authentication values must be strings or null");
+ 		return false;
+ 	}
++	Value = Item.data.text;
+ 	return __xrtNetrcLimitNode(pContext, 0u, 0u, 0u) &&
+ 		__xrtNetrcAppendText(pOutput, "  ", pContext) &&
+ 		__xrtNetrcAppendText(pOutput, sKey, pContext) &&
+@@ -110,13 +111,25 @@
+ 		__xrtNetrcAppendText(pOutput, "\n", pContext);
+ }
+ 
+-static bool __xrtNetrcKnownAuthFields(xvalue* pAuth,
++static bool __xrtNetrcReadAuth(const NetrcRead* pAuth, NetrcValue Fields[3],
+ 	xrt_netrc_context* pContext)
+ {
+-	size_t iKnown = (xrtValueObjectHas(pAuth, xrtStrView("login")) ? 1u : 0u) +
+-		(xrtValueObjectHas(pAuth, xrtStrView("account")) ? 1u : 0u) +
+-		(xrtValueObjectHas(pAuth, xrtStrView("password")) ? 1u : 0u);
+-	if ( xrtValueCount(pAuth) == iKnown ) { return true; }
++	NetrcIterator Iterator = {0};
++	NetrcValue Value;
++	xstrview Key;
++	xvalueiterresult Step;
++	if ( pAuth->count > 3u || !netrcFirst(pAuth, &Iterator) ) { goto invalid; }
++	while ( (Step = netrcNext(&Iterator, &Value, &Key)) == XVALUE_ITER_ITEM ) {
++		if ( Key.Size == 5u && memcmp(Key.Data, "login", 5u) == 0 ) {
++			Fields[0] = Value;
++		} else if ( Key.Size == 7u && memcmp(Key.Data, "account", 7u) == 0 ) {
++			Fields[1] = Value;
++		} else if ( Key.Size == 8u && memcmp(Key.Data, "password", 8u) == 0 ) {
++			Fields[2] = Value;
++		} else { goto invalid; }
++	}
++	if ( Step == XVALUE_ITER_END ) { return true; }
++invalid:
+ 	__xrtNetrcSetError(pContext->Error, XRT_NETRC_ERROR_TYPE,
+ 		0u, 0u, 0u, "unsupported netrc authentication field");
+ 	return false;
+@@ -126,15 +139,19 @@
+ 	xbuffer* Output;
+ 	xrt_netrc_context* Context;
+ 	bool Failed;
++	bool HasDefault;
++	NetrcValue Default;
+ } xrt_netrc_write_context;
+ 
+-static bool __xrtNetrcWriteHost(xstrview Key, xvalue* pAuth,
++static bool __xrtNetrcWriteHost(xstrview Key, NetrcValue Auth,
+ 	xrt_netrc_write_context* pWalk)
+ {
++	NetrcRead Fields = {0};
++	NetrcValue Items[3] = {0};
+ 	bool bDefault = Key.Size == 7u && memcmp(Key.Data, "default", 7u) == 0;
+ 	if ( pWalk->Failed ) { return true; }
+-	if ( xrtValueType(pAuth) != XVALUE_OBJECT ||
+-		!__xrtNetrcKnownAuthFields(pAuth, pWalk->Context) ||
++	if ( !netrcOpen(Auth, XVALUE_OBJECT, &Fields) ||
++		!__xrtNetrcReadAuth(&Fields, Items, pWalk->Context) ||
+ 		!__xrtNetrcLimitEntry(pWalk->Context, 0u, 0u, 0u) ||
+ 		!__xrtNetrcLimitNode(pWalk->Context, 0u, 0u, 0u) ||
+ 		!__xrtNetrcAppendText(pWalk->Output,
+@@ -142,9 +159,9 @@
+ 		(!bDefault && (!__xrtNetrcAppendToken(pWalk->Output,
+ 			Key.Data, Key.Size, pWalk->Context) ||
+ 			!__xrtNetrcAppendText(pWalk->Output, "\n", pWalk->Context))) ||
+-		!__xrtNetrcAppendAuthField(pWalk->Output, pAuth, "login", pWalk->Context) ||
+-		!__xrtNetrcAppendAuthField(pWalk->Output, pAuth, "account", pWalk->Context) ||
+-		!__xrtNetrcAppendAuthField(pWalk->Output, pAuth, "password", pWalk->Context) ||
++		!__xrtNetrcAppendAuthField(pWalk->Output, Items[0], "login", pWalk->Context) ||
++		!__xrtNetrcAppendAuthField(pWalk->Output, Items[1], "account", pWalk->Context) ||
++		!__xrtNetrcAppendAuthField(pWalk->Output, Items[2], "password", pWalk->Context) ||
+ 		!__xrtNetrcAppendText(pWalk->Output, "\n", pWalk->Context) ) {
+ 		if ( pWalk->Context->Error->iCode == XRT_NETRC_OK ) {
+ 			__xrtNetrcSetError(pWalk->Context->Error, XRT_NETRC_ERROR_TYPE,
+@@ -152,23 +169,29 @@
+ 		}
+ 		pWalk->Failed = true;
+ 	}
++	if ( !netrcEnd(&Fields) ) { return false; }
+ 	return !pWalk->Failed;
+ }
+ 
+-static bool __xrtNetrcWriteMachine(xstrview Key, xvalue* pAuth,
++static bool __xrtNetrcWriteMachine(xstrview Key, NetrcValue Auth,
+ 	xrt_netrc_write_context* pWalk)
+ {
+ 	/* default 最后单独写出，避免外部 netrc 读取器提前匹配所有主机。 */
+-	if ( Key.Size == 7u && memcmp(Key.Data, "default", 7u) == 0 ) { return true; }
+-	return __xrtNetrcWriteHost(Key, pAuth, pWalk);
+-}
+-
+-static bool __xrtNetrcWriteMacro(xstrview Key, xvalue* pLines,
++	if ( Key.Size == 7u && memcmp(Key.Data, "default", 7u) == 0 ) {
++		pWalk->HasDefault = true;
++		pWalk->Default = Auth;
++		return true;
++	}
++	return __xrtNetrcWriteHost(Key, Auth, pWalk);
++}
++
++static bool __xrtNetrcWriteMacro(xstrview Key, NetrcValue Value,
+ 	xrt_netrc_write_context* pWalk)
+ {
+ 	size_t i;
++	NetrcRead Lines = {0};
+ 	if ( pWalk->Failed ) { return true; }
+-	if ( xrtValueType(pLines) != XVALUE_ARRAY ||
++	if ( !netrcOpen(Value, XVALUE_ARRAY, &Lines) ||
+ 		!__xrtNetrcLimitEntry(pWalk->Context, 0u, 0u, 0u) ||
+ 		!__xrtNetrcLimitNode(pWalk->Context, 0u, 0u, 0u) ||
+ 		!__xrtNetrcAppendText(pWalk->Output, "macdef ", pWalk->Context) ||
+@@ -177,13 +200,14 @@
+ 		!__xrtNetrcAppendText(pWalk->Output, "\n", pWalk->Context) ) {
+ 		goto fail;
+ 	}
+-	for ( i = 0u; i < xrtValueCount(pLines); ++i ) {
++	for ( i = 0u; i < Lines.count; ++i ) {
++		NetrcValue Item = netrcAt(&Lines, i, NULL);
+ 		xstrview Line;
+-		xvalue* pLine = xrtValueArrayGet(pLines, i);
+-		if ( !xrtValueGetString(pLine, &Line) ||
++		if ( Item.kind != XVALUE_STRING ||
+ 			!__xrtNetrcLimitEntry(pWalk->Context, 0u, 0u, 0u) ||
+ 			!__xrtNetrcLimitNode(pWalk->Context, 0u, 0u, 0u) ) { goto fail; }
+-		if ( memchr(Line.Data, '\0', Line.Size) != NULL ||
++		Line = Item.data.text;
++		if ( !Line.Size || memchr(Line.Data, '\0', Line.Size) != NULL ||
+ 			memchr(Line.Data, '\r', Line.Size) != NULL ||
+ 			memchr(Line.Data, '\n', Line.Size) != NULL ||
+ 			__xrtNetrcMacroLineBlank(Line.Data, Line.Size) ) { goto fail; }
+@@ -202,9 +226,10 @@
+ 			!__xrtNetrcAppendText(pWalk->Output, "\n", pWalk->Context) ) { goto fail; }
+ 	}
+ 	if ( !__xrtNetrcAppendText(pWalk->Output, "\n", pWalk->Context) ) { goto fail; }
+-	return true;
++	return netrcEnd(&Lines);
+ 
+ fail:
++	netrcEnd(&Lines);
+ 	if ( pWalk->Context->Error->iCode == XRT_NETRC_OK ) {
+ 		__xrtNetrcSetError(pWalk->Context->Error, XRT_NETRC_ERROR_TYPE,
+ 			0u, 0u, 0u, "invalid netrc macro entry");
+@@ -213,40 +238,28 @@
+ 	return false;
+ }
+ 
+-static bool __xrtNetrcWriteObject(xvalue* pObject,
+-	bool (*pWriter)(xstrview, xvalue*, xrt_netrc_write_context*),
++static bool __xrtNetrcWriteObject(NetrcRead* pObject,
++	bool (*pWriter)(xstrview, NetrcValue, xrt_netrc_write_context*),
+ 	xrt_netrc_write_context* pWalk)
+ {
+-	xvalueiter Iterator;
+-	xvaluekey Key;
+-	xvalue* pValue;
+-
+-	memset(&Iterator, 0, sizeof(Iterator));
+-	if ( !xrtValueIterBegin(pObject, &Iterator) ) {
+-		__xrtNetrcSetError(pWalk->Context->Error, XRT_NETRC_ERROR_TYPE,
+-			0u, 0u, 0u, "netrc entries must be a dict");
+-		return false;
+-	}
+-	while ( (pValue = xrtValueIterNext(&Iterator, &Key)) != NULL ) {
+-		if ( Key.Type != XVALUE_KEY_STRING ) {
+-			__xrtNetrcSetError(pWalk->Context->Error, XRT_NETRC_ERROR_TYPE,
+-				0u, 0u, 0u, "netrc entry names must be strings");
+-			xrtValueIterEnd(&Iterator);
+-			return false;
+-		}
+-		if ( Key.String.Size == 0u ) {
++	NetrcIterator Iterator = {0};
++	xstrview Key;
++	NetrcValue Value;
++	xvalueiterresult Step;
++	if ( !netrcFirst(pObject, &Iterator) ) { goto fail; }
++	while ( (Step = netrcNext(&Iterator, &Value, &Key)) == XVALUE_ITER_ITEM ) {
++		if ( Key.Size == 0u ) {
+ 			__xrtNetrcSetError(pWalk->Context->Error, XRT_NETRC_ERROR_TYPE,
+ 				0u, 0u, 0u, "netrc entry names must be non-empty");
+-			xrtValueIterEnd(&Iterator);
+ 			return false;
+ 		}
+-		if ( !pWriter(Key.String, pValue, pWalk) ) {
+-			xrtValueIterEnd(&Iterator);
+-			return false;
+-		}
+-	}
+-	xrtValueIterEnd(&Iterator);
+-	return true;
++		if ( !pWriter(Key, Value, pWalk) ) { return false; }
++	}
++	if ( Step == XVALUE_ITER_END ) { return true; }
++fail:
++	__xrtNetrcSetError(pWalk->Context->Error, XRT_NETRC_ERROR_TYPE,
++		0u, 0u, 0u, "netrc entries must be a dict");
++	return false;
+ }
+ 
+ xbuffer* xrtNetrcStringify(xvalue* pDocument,
+@@ -255,10 +268,10 @@
+ 	xrtnetrcerror tLocalError;
+ 	xrt_netrc_context tContext;
+ 	xrt_netrc_write_context tWalk;
+-	xvalue* pHosts = NULL;
+-	xvalue* pMacros = NULL;
+-	xvalue* pDefault = NULL;
++	NetrcRead Document = {0};
++	NetrcRead Entries = {0};
+ 	xbuffer* pOutput = NULL;
++	bool bSuccess = false;
+ 	if ( pError == NULL ) { pError = &tLocalError; }
+ 	xrtNetrcErrorInit(pError);
+ 	memset(&tContext, 0, sizeof(tContext));
+@@ -266,43 +279,50 @@
+ 	if ( !__xrtNetrcResolveOptions(pOptions, &tContext.Options, pError) ) {
+ 		return NULL;
+ 	}
+-	if ( pDocument == NULL || xrtValueType(pDocument) != XVALUE_OBJECT ) {
++	if ( !netrcOpen(netrcBorrow(pDocument), XVALUE_OBJECT, &Document) ) {
+ 		__xrtNetrcSetError(pError, XRT_NETRC_ERROR_TYPE, 0u, 0u, 0u,
+ 			"netrc document must be a dict");
+ 		return NULL;
+ 	}
+-	pHosts = xrtValueObjectGet(pDocument, xrtStrView("hosts"));
+-	pMacros = xrtValueObjectGet(pDocument, xrtStrView("macros"));
+-	if ( xrtValueType(pHosts) != XVALUE_OBJECT ||
+-		xrtValueType(pMacros) != XVALUE_OBJECT ) {
+-		__xrtNetrcSetError(pError, XRT_NETRC_ERROR_TYPE, 0u, 0u, 0u,
+-			"netrc document requires hosts and macros dicts");
+-		return NULL;
+-	}
+-	if ( xrtValueCount(pDocument) != 2u ) {
++	/* Siblings can alias the same empty dictionary. Open them in sequence. */
++	NetrcValue Hosts = netrcFind(&Document, xrtStrView("hosts"));
++	NetrcValue Macros = netrcFind(&Document, xrtStrView("macros"));
++	if ( !netrcOpen(Macros, XVALUE_OBJECT, &Entries) || !netrcEnd(&Entries) ||
++		!netrcOpen(Hosts, XVALUE_OBJECT, &Entries) ) { goto invalid; }
++	if ( Document.count != 2u ) {
+ 		__xrtNetrcSetError(pError, XRT_NETRC_ERROR_TYPE, 0u, 0u, 0u,
+ 			"unsupported netrc document field");
+-		return NULL;
+-	}
+-	pDefault = xrtValueObjectGet(pHosts, xrtStrView("default"));
++		goto done;
++	}
+ 	pOutput = xrtBufferCreate();
+ 	if ( pOutput == NULL || !xrtBufferReserve(pOutput, 512u) ) {
+ 		__xrtNetrcSetError(pError, XRT_NETRC_ERROR_MEMORY, 0u, 0u, 0u,
+ 			"cannot allocate netrc output");
+-		xrtBufferDestroy(pOutput);
+-		return NULL;
++		goto done;
+ 	}
+ 	memset(&tWalk, 0, sizeof(tWalk));
+ 	tWalk.Output = pOutput;
+ 	tWalk.Context = &tContext;
+-	if ( !__xrtNetrcWriteObject(pHosts, __xrtNetrcWriteMachine, &tWalk) ||
+-		(pDefault != NULL && !__xrtNetrcWriteHost(xrtStrView("default"),
+-			pDefault, &tWalk)) ||
+-		(!tWalk.Failed && !__xrtNetrcWriteObject(pMacros, __xrtNetrcWriteMacro,
+-			&tWalk)) ) {
+-		tWalk.Failed = true;
+-	}
+-	if ( tWalk.Failed ) {
++	if ( !__xrtNetrcWriteObject(&Entries, __xrtNetrcWriteMachine, &tWalk) ) {
++		goto done;
++	}
++	if ( tWalk.HasDefault &&
++		!__xrtNetrcWriteHost(xrtStrView("default"), tWalk.Default, &tWalk) ) {
++		goto done;
++	}
++	if ( !netrcEnd(&Entries) || !netrcOpen(Macros, XVALUE_OBJECT, &Entries) ) {
++		goto invalid;
++	}
++	bSuccess = __xrtNetrcWriteObject(&Entries, __xrtNetrcWriteMacro, &tWalk);
++	goto done;
++
++invalid:
++	__xrtNetrcSetError(pError, XRT_NETRC_ERROR_TYPE, 0u, 0u, 0u,
++		"netrc document requires hosts and macros dicts");
++done:
++	if ( !netrcEnd(&Entries) ) { bSuccess = false; }
++	if ( !netrcEnd(&Document) ) { bSuccess = false; }
++	if ( !bSuccess ) {
+ 		xrtBufferDestroy(pOutput);
+ 		return NULL;
+ 	}
+--- a/extlibs/netrc/test/check.ps1
++++ b/extlibs/netrc/test/check.ps1
+@@ -51,7 +51,7 @@
+     $modules=@($manifest.artifact.xrtModules|ForEach-Object{"-D$_"})
+     foreach ($source in $manifest.artifact.cSources) {
+         $path='release/win_x64/extlibs/netrc/'+$source
+-        $null=Run "manifest syntax $source" $gcc ($flags+$modules+@('-fsyntax-only',$path))
++        $null=Run "manifest syntax $source" $gcc ($flags+$modules+@('-Irelease/win_x64/include','-fsyntax-only',$path))
+     }
+     # 独立 GCC 测试与范例共用一份运行库对象，不重复编译 XRT。
+     $runtime=Join-Path $work 'runtime.o'
+@@ -118,7 +118,7 @@
+     $null=Run 'nine actual prototypes' $gcc ($flags+@('-fsyntax-only',$abi))
+     $languageSources=@('test/cases/extlib_netrc.xl','release/win_x64/extlibs/netrc/test/boundaries.xl',
+         'release/win_x64/extlibs/netrc/test/resource_limits.xl','release/win_x64/extlibs/netrc/test/allocations.xl',
+-        'release/win_x64/extlibs/netrc/test/quoted_tokens.xl',$owned)
++        'release/win_x64/extlibs/netrc/test/quoted_tokens.xl','release/win_x64/extlibs/netrc/test/language_writer.xl',$owned)
+     foreach ($source in $languageSources) { $null=Run "$source JIT" $xl @('run',$source) }
+     if ((Run 'quoted corpus complete JIT' $xl @('run','release/win_x64/extlibs/netrc/test/quoted_tokens.xl','--',$corpus)) -cne
+         "netrc quoted memory: PASS`nnetrc quoted corpus: 396 files PASS") { throw 'Incomplete quoted language corpus' }
+--- a/extlibs/netrc/test/check.sh
++++ b/extlibs/netrc/test/check.sh
+@@ -60,8 +60,8 @@
+ compile -x c -fsyntax-only release/linux_x64/extlibs/netrc/include/xrt_netrc.h
+ modules=(-DXRT_MODULE_BUFFER -DXRT_MODULE_FILE_WHOLE -DXRT_MODULE_IO_BUFFER -DXRT_MODULE_IO_FILE
+          -DXRT_MODULE_ONCE -DXRT_MODULE_THREAD_KEY -DXRT_MODULE_UNICODE -DXRT_MODULE_VALUE_CONTAINER)
+-for source in xrt_netrc_common xrt_netrc_parser xrt_netrc_writer netrc_native; do
+-    compile "${modules[@]}" -fsyntax-only "release/linux_x64/extlibs/netrc/$source.c"
++for source in xrt_netrc_common xrt_netrc_parser xrt_netrc_writer netrc_writer_xl netrc_native; do
++    compile "${modules[@]}" -Irelease/linux_x64/include -fsyntax-only "release/linux_x64/extlibs/netrc/$source.c"
+ done
+ compile -c release/linux_x64/extlibs/netrc/test/xrt_runtime.c -o "$work/runtime.o"
+ mkdir "$work/quoted_corpus"
+@@ -130,7 +130,7 @@
+ compile -fsyntax-only "$work/abi.c"
+ languages=(test/cases/extlib_netrc.xl release/linux_x64/extlibs/netrc/test/boundaries.xl
+            release/linux_x64/extlibs/netrc/test/resource_limits.xl release/linux_x64/extlibs/netrc/test/allocations.xl
+-           release/linux_x64/extlibs/netrc/test/quoted_tokens.xl "$owned")
++           release/linux_x64/extlibs/netrc/test/quoted_tokens.xl release/linux_x64/extlibs/netrc/test/language_writer.xl "$owned")
+ for source in "${languages[@]}"; do run 120 ./release/linux_x64/xl run "$source"; done
+ printf 'netrc quoted memory: PASS\nnetrc quoted corpus: 396 files PASS\n' > "$work/quoted-xl.expected"
+ run 120 ./release/linux_x64/xl run release/linux_x64/extlibs/netrc/test/quoted_tokens.xl -- "$work/quoted_corpus" > "$work/quoted-xl.txt"
+--- a/include/xl_value_read.h
++++ b/include/xl_value_read.h
+@@ -1,82 +1,100 @@
+-#ifndef XL6_VALUE_READ_VIEW_H
+-#define XL6_VALUE_READ_VIEW_H
+-#include <stdbool.h>
+-#include <stddef.h>
+-#include <stdint.h>
+-#include <xrt_decl.h>
+-#ifdef __cplusplus
+-extern "C" {
+-#endif
+-/* Allocation-free read scope for wire Array/Object containers. Caller owns
+- * the real receiver for the complete synchronous scope and serializes access
+- * to it. Begin borrows, never retains/clones/boxes any value or backing. The
+- * receiver is BUSY until End: mutation, retain, clone and release through that
+- * shell fail; independently owned aliases retain normal COW behavior. Children
+- * and key/text bytes are borrowed only until End; open child containers before
+- * invoking code that could change their contents. No suspend, thread transfer,
+- * copying a live scope, or accessing raw receiver APIs while it is active.
+- * Storage starts zeroed. End clears it and is idempotent on a cleared scope.
+- * Scope guards add no fields or checks to ordinary values or operations. */
+-#ifndef XRT_VALUE_VIEW_V1_DEFINED
+-#define XRT_VALUE_VIEW_V1_DEFINED
+-typedef struct xvalueviewv1 {
+-    const struct xvalueviewv1* Self;
+-    const xvalue* Value;
+-    const void* Backing;
+-    size_t Count;
+-    xvaluetype Type;
+-} xvalueviewv1;
+-XRT_API bool xrtValueViewBeginV1(const xvalue* pValue, xvalueviewv1* pView);
+-XRT_API bool xrtValueViewEndV1(xvalueviewv1* pView);
+-XRT_API size_t xrtValueViewCountV1(const xvalueviewv1* pView);
+-/* At is checked, zero-based; Object keys retain insertion order. Find is
+- * Object-only, with exact byte keys. Missing Find returns NULL without error. */
+-XRT_API const xvalue* xrtValueViewAtV1(const xvalueviewv1* pView, size_t iIndex, xstrview* pKey);
+-XRT_API const xvalue* xrtValueViewFindV1(const xvalueviewv1* pView, xstrview Key);
+-#endif
+-
+-
+-#if defined(_WIN32) && defined(XL_BUILD_DLL)
+-#define XL_VALUE_READ_API __declspec(dllexport)
+-#else
+-#define XL_VALUE_READ_API
+-#endif
+-/* Borrowed scalar: no owning shell, no conversion or text allocation. ref is
+- * present for a source Value; native POD/text slots use the inline payload.
+- * Container children must be opened while their parent scope is still live. */
+-typedef struct XL_ValueBorrowV1 {
+-    xvaluetype kind;
+-    const xvalue* ref;
+-    union { bool boolean; int64_t integer; uint64_t unsignedInteger;
+-        double number; xstrview text; xbytesview bytes; } data;
+-} XL_ValueBorrowV1;
+-/* All fields are private runtime state. Zero initialize and never copy a live
+- * scope. Same synchronous native call; no await, yield or thread transfer.
+- * Exact resident policies authenticate native owners before payload access.
+- * Begin/End/At/Find copy no elements, create no shells and allocate nothing.
+- * Every successful Begin requires End on ALL paths, including errors. */
+-typedef struct XL_ValueReadV1 {
+-    struct XL_ValueReadV1* self;
+-    const xvalue* source;
+-    void* owner;
+-    void* storage;
+-    uint64_t identity, elementIdentity, slotIdentity;
+-    unsigned transfer;
+-    size_t slotSize, count;
+-    const struct xrttype* slotType;
+-    xvalueviewv1 wire;
+-    xvaluetype kind;
+-    unsigned mode;
+-} XL_ValueReadV1;
+-XL_VALUE_READ_API XL_ValueBorrowV1 xlValueBorrowV1(const xvalue*);
+-XL_VALUE_READ_API bool xlValueReadBeginV1(XL_ValueBorrowV1,XL_ValueReadV1*);
+-XL_VALUE_READ_API bool xlValueReadEndV1(XL_ValueReadV1*);
+-XL_VALUE_READ_API XL_ValueBorrowV1 xlValueReadAtV1(const XL_ValueReadV1*,size_t,xstrview*);
+-XL_VALUE_READ_API XL_ValueBorrowV1 xlValueReadFindV1(const XL_ValueReadV1*,xstrview);
+-/* Only explicit ownership conversion allocates/copies a native leaf. Use this
+- * for a returned result that must outlive the read scope, never for reading. */
+-XL_VALUE_READ_API xvalue* xlValueBorrowCopyV1(XL_ValueBorrowV1);
+-#ifdef __cplusplus
+-}
+-#endif
+-#endif
++#ifndef XL6_VALUE_READ_VIEW_H
++#define XL6_VALUE_READ_VIEW_H
++#include <stdbool.h>
++#include <stddef.h>
++#include <stdint.h>
++#include <xrt_decl.h>
++#ifdef __cplusplus
++extern "C" {
++#endif
++/* Allocation-free read scope for wire Array/Object containers. Caller owns
++ * the real receiver for the complete synchronous scope and serializes access
++ * to it. Begin borrows, never retains/clones/boxes any value or backing. The
++ * receiver is BUSY until End: mutation, retain, clone and release through that
++ * shell fail; independently owned aliases retain normal COW behavior. Children
++ * and key/text bytes are borrowed only until End; open child containers before
++ * invoking code that could change their contents. No suspend, thread transfer,
++ * copying a live scope, or accessing raw receiver APIs while it is active.
++ * Storage starts zeroed. End clears it and is idempotent on a cleared scope.
++ * Scope guards add no fields or checks to ordinary values or operations. */
++#ifndef XRT_VALUE_VIEW_V1_DEFINED
++#define XRT_VALUE_VIEW_V1_DEFINED
++typedef struct xvalueviewv1 {
++    const struct xvalueviewv1* Self;
++    const xvalue* Value;
++    const void* Backing;
++    size_t Count;
++    xvaluetype Type;
++} xvalueviewv1;
++XRT_API bool xrtValueViewBeginV1(const xvalue* pValue, xvalueviewv1* pView);
++XRT_API bool xrtValueViewEndV1(xvalueviewv1* pView);
++XRT_API size_t xrtValueViewCountV1(const xvalueviewv1* pView);
++/* At is checked, zero-based; Object keys retain insertion order. Find is
++ * Object-only, with exact byte keys. Missing Find returns NULL without error. */
++XRT_API const xvalue* xrtValueViewAtV1(const xvalueviewv1* pView, size_t iIndex, xstrview* pKey);
++XRT_API const xvalue* xrtValueViewFindV1(const xvalueviewv1* pView, xstrview Key);
++#endif
++
++
++#if defined(_WIN32) && defined(XL_BUILD_DLL)
++#define XL_VALUE_READ_API __declspec(dllexport)
++#else
++#define XL_VALUE_READ_API
++#endif
++/* Borrowed scalar: no owning shell, no conversion or text allocation. ref is
++ * present for a source Value; native POD/text slots use the inline payload.
++ * Container children must be opened while their parent scope is still live. */
++typedef struct XL_ValueBorrowV1 {
++    xvaluetype kind;
++    const xvalue* ref;
++    union { bool boolean; int64_t integer; uint64_t unsignedInteger;
++        double number; xstrview text; xbytesview bytes; xcurrency currency; } data;
++} XL_ValueBorrowV1;
++/* All fields are private runtime state. Zero initialize and never copy a live
++ * scope. Same synchronous native call; no await, yield or thread transfer.
++ * Exact resident policies authenticate native owners before payload access.
++ * Begin/End/At/Find copy no elements, create no shells and allocate nothing.
++ * Every successful Begin requires End on ALL paths, including errors. */
++typedef struct XL_ValueReadV1 {
++    struct XL_ValueReadV1* self;
++    const xvalue* source;
++    void* owner;
++    void* storage;
++    uint64_t identity, elementIdentity, slotIdentity;
++    unsigned transfer;
++    size_t slotSize, count;
++    const struct xrttype* slotType;
++    xvalueviewv1 wire;
++    xvaluetype kind;
++    unsigned mode;
++} XL_ValueReadV1;
++XL_VALUE_READ_API XL_ValueBorrowV1 xlValueBorrowV1(const xvalue*);
++XL_VALUE_READ_API bool xlValueReadBeginV1(XL_ValueBorrowV1,XL_ValueReadV1*);
++XL_VALUE_READ_API bool xlValueReadEndV1(XL_ValueReadV1*);
++XL_VALUE_READ_API XL_ValueBorrowV1 xlValueReadAtV1(const XL_ValueReadV1*,size_t,xstrview*);
++XL_VALUE_READ_API XL_ValueBorrowV1 xlValueReadFindV1(const XL_ValueReadV1*,xstrview);
++/* Only explicit ownership conversion allocates/copies a native leaf. Use this
++ * for a returned result that must outlive the read scope, never for reading. */
++XL_VALUE_READ_API xvalue* xlValueBorrowCopyV1(XL_ValueBorrowV1);
++
++/* Insertion-order Object/dict traversal within a live read scope. Reinitialize
++ * for each traversal. The cursor borrows all storage from the scope and needs
++ * no End. Its address and the scope's address must stay fixed. */
++typedef struct XL_ValueReadObjectIterV1 {
++    const struct XL_ValueReadObjectIterV1* self;
++    const XL_ValueReadV1* view;
++    const void* storage;
++    union {
++        xvalueviewobjectiterv1 wire;
++        xmapiter dict;
++        struct { xmapiter map; unsigned reader; } native;
++    } cursor;
++} XL_ValueReadObjectIterV1;
++XL_VALUE_READ_API bool xlValueReadObjectIterBeginV1(const XL_ValueReadV1*,XL_ValueReadObjectIterV1*);
++/* At least one output is required. Passing a NULL value output reads only the
++ * key, without decoding the slot. Both outputs are cleared on END or ERROR. */
++XL_VALUE_READ_API xvalueiterresult xlValueReadObjectIterNextV1(XL_ValueReadObjectIterV1*,XL_ValueBorrowV1*,xstrview*);
++#ifdef __cplusplus
++}
++#endif
++#endif
+diff --git a/extlibs/netrc/netrc_read.h b/extlibs/netrc/netrc_read.h
+new file mode 100644
+--- /dev/null
++++ b/extlibs/netrc/netrc_read.h
+@@ -0,0 +1,85 @@
++#ifndef XRT_NETRC_READ_H
++#define XRT_NETRC_READ_H
++
++/* Children, keys and text borrow from the open parent. No conversion of the
++ * document or retention of individual values is required in either build. */
++#ifdef XNETRC_LANGUAGE_READER
++#include <xl_value_read.h>
++typedef XL_ValueBorrowV1 NetrcValue;
++typedef XL_ValueReadV1 NetrcRead;
++typedef XL_ValueReadObjectIterV1 NetrcIterator;
++#define netrcBorrow xlValueBorrowV1
++#define netrcEnd xlValueReadEndV1
++#define netrcFirst xlValueReadObjectIterBeginV1
++#define netrcNext xlValueReadObjectIterNextV1
++#define netrcFind xlValueReadFindV1
++#define netrcAt xlValueReadAtV1
++
++static bool netrcOpen(NetrcValue Value, xvaluetype Kind, NetrcRead* View)
++{
++	if ( !Value.ref || !xlValueReadBeginV1(Value, View) ) { return false; }
++	if ( View->kind == Kind ) { return true; }
++	xlValueReadEndV1(View);
++	return false;
++}
++#else
++/* Standalone C uses only XRT and follows the same scoped traversal. */
++typedef struct {
++	xvaluetype kind;
++	const xvalue* ref;
++	struct { xstrview text; } data;
++} NetrcValue;
++typedef struct { xvalueviewv1 wire; size_t count; } NetrcRead;
++typedef xvalueviewobjectiterv1 NetrcIterator;
++
++static NetrcValue netrcBorrow(const xvalue* Source)
++{
++	NetrcValue Value = {0};
++	if ( Source != NULL ) {
++		Value.ref = Source;
++		Value.kind = xrtValueType(Source);
++		if ( Value.kind == XVALUE_STRING ) {
++			xrtValueGetString(Source, &Value.data.text);
++		}
++	}
++	return Value;
++}
++
++static bool netrcOpen(NetrcValue Value, xvaluetype Kind, NetrcRead* View)
++{
++	if ( Value.kind != Kind || !xrtValueViewBeginV1(Value.ref, &View->wire) ) {
++		return false;
++	}
++	View->count = View->wire.Count;
++	return true;
++}
++
++static bool netrcEnd(NetrcRead* View)
++{
++	return xrtValueViewEndV1(&View->wire);
++}
++
++static bool netrcFirst(const NetrcRead* View, NetrcIterator* Iter)
++{
++	return xrtValueViewObjectIterBeginV1(&View->wire, Iter);
++}
++
++static xvalueiterresult netrcNext(NetrcIterator* Iter, NetrcValue* Value, xstrview* Key)
++{
++	const xvalue* Child = NULL;
++	xvalueiterresult Step = xrtValueViewObjectIterNextV1(Iter, &Child, Key);
++	if ( Step == XVALUE_ITER_ITEM ) { *Value = netrcBorrow(Child); }
++	return Step;
++}
++
++static NetrcValue netrcFind(const NetrcRead* View, xstrview Key)
++{
++	return netrcBorrow(xrtValueViewFindV1(&View->wire, Key));
++}
++
++static NetrcValue netrcAt(const NetrcRead* View, size_t i, xstrview* Key)
++{
++	return netrcBorrow(xrtValueViewAtV1(&View->wire, i, Key));
++}
++#endif
++#endif
+diff --git a/extlibs/netrc/netrc_writer_xl.c b/extlibs/netrc/netrc_writer_xl.c
+new file mode 100644
+--- /dev/null
++++ b/extlibs/netrc/netrc_writer_xl.c
+@@ -0,0 +1,2 @@
++#define XNETRC_LANGUAGE_READER
++#include "xrt_netrc_writer.c"
+diff --git a/extlibs/netrc/test/language_writer.xl b/extlibs/netrc/test/language_writer.xl
+new file mode 100644
+--- /dev/null
++++ b/extlibs/netrc/test/language_writer.xl
+@@ -0,0 +1,88 @@
++import netrc
++
++extern "xrtMemDebugFailAfter" func failAfter(uint64 count) as c_bool
++extern "xrtMemDebugFailTriggered" func failTriggered() as c_bool
++extern "xrtMemDebugFailClear" func failClear()
++
++func invalid(var raw)
++    bool rejected = false
++    try
++        auto document = netrc.Netrc(raw)
++        document.stringify()
++    catch ConfigError error
++        rejected = true
++    end
++    assert rejected
++end
++
++func main(...) as int
++    var shared = {}
++    assert netrc.Netrc({"hosts": shared, "macros": shared}).stringify() == ""
++
++    dict<string> auth = {"password": "default", "login": "user name", "account": ""}
++    array<string> lines = [" echo 准备"]
++    var document = {"hosts": {"default": {"login": "guest"}, "unit.example": auth}, "macros": {"prepare": lines}}
++    auto config = netrc.Netrc(document)
++    string expected = "machine unit.example\n  login \"user name\"\n  account \"\"\n  password \"default\"\n\n" + "default\n  login guest\n\nmacdef prepare\n echo 准备\n\n"
++    assert config.stringify() == expected
++    assert netrc.parse(expected).stringify() == expected
++    assert netrc.Netrc({"hosts": {"unit": {"login": null}}, "macros": {}}).stringify() == "machine unit\n\n"
++    invalid({"hosts": {"default": null}, "macros": {}})
++    invalid({"hosts": {"unit": {"login": 7}}, "macros": {}})
++    invalid({"hosts": {"unit": {"unknown": null}}, "macros": {}})
++    invalid({"hosts": {}, "macros": {"prepare": [1]}})
++    invalid({"hosts": {}, "macros": {"prepare": ["line\nbreak"]}})
++    invalid({"hosts": {}, "macros": {}, "extra": "bad"})
++
++    // A failed nested read or output limit must release the dictionaries and array.
++    bool rejected = false
++    try
++        config.stringify(maxOutput = 10)
++    catch ConfigError error
++        rejected = true
++    end
++    assert rejected and netrc.errorCode() == 4
++    lines[0] = " "
++    invalid(document)
++    lines[0] = " echo 准备"
++    assert config.stringify() == expected
++
++
++    string root = dir.temp("", "netrc-writer-", "")
++    try
++        string target = path.join(root, "sample.netrc")
++        config.save(target)
++        assert file.readText(target) == expected
++        lines[0] = "broken\nline"
++        rejected = false
++        try
++            config.save(target)
++        catch ConfigError error
++            rejected = true
++        end
++        assert rejected and file.readText(target) == expected
++        lines[0] = " echo 准备"
++        config.save(target)
++        assert netrc.load(target).stringify() == expected
++    finally
++        assert dir.delete(root)
++    end
++
++    int failures = 0
++    for allocation in range(32)
++        bool caught = false
++        assert failAfter(uint64(allocation))
++        try
++            assert config.stringify() == expected
++        catch MemoryError error
++            caught = true
++        end
++        bool triggered = failTriggered()
++        failClear()
++        assert caught == triggered
++        if caught then failures += 1 end
++        assert config.stringify() == expected
++    end
++    assert failures > 0 and failures < 32
++    return 0
++end

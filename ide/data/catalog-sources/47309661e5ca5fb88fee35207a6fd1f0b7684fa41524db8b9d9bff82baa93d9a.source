@@ -1,5 +1,29 @@
 # netrc
 
+## 用语言字典写出
+
+Windows x64 的 `Netrc` 支持从语言字典直接调用 `stringify` 和 `save`。
+例如下面的文档只使用示例数据，往返后仍能读到包含空格的登录名。
+
+```xl
+import netrc
+
+var hosts = {"unit.example": {"login": "sample user"}}
+array<string> lines = [" echo ready"]
+auto document = netrc.Netrc({"hosts": hosts, "macros": {"prepare": lines}})
+auto restored = netrc.parse(document.stringify())
+assert restored.authenticators("unit.example")["login"] == "sample user"
+assert restored.macros["prepare"][0] == " echo ready"
+```
+
+写出期间只借用凭据和宏，调用方须避免并发修改。普通主机保持插入顺序，
+`default` 写在普通主机之后。输出限制或格式校验失败时，原目标文件保持
+不变。按 `test/language_writer.xl` 可复核失败后的再次写入。
+
+语言包需要配套的 `xl_value_read.h` 和对象迭代接口。独立 C 程序继续
+编译 `xrt_netrc_writer.c`，只依赖 XRT。下文按日期记录的 M1 阻断和
+旧版独立编译结果仅对应当时版本。Linux 仍需独立复验。
+
 ## 词元内存
 
 关键字和没有转义的文本直接引用解析器当前输入，不分配词元缓冲。

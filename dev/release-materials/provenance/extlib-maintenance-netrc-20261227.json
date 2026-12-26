@@ -1,0 +1,209 @@
+{
+  "date": "2026-12-27",
+  "platform": "win_x64",
+  "package": "netrc",
+  "version": "1.0.0",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "installed": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "updatedPublicHeader": {
+    "file": "include/xl_value_read.h",
+    "beforeSha256": "0903296d1123a7948c45c84cd386a6eb519b8bf798766f0e146499f923e927ef",
+    "afterSha256": "dc24f4959669e7004aa9043f26bc53f4beb40ed5c9c1120c9c5a5087b8e63b37",
+    "matchedSdkSource": "include/__xl_runtime/xl6_value_read_view.h",
+    "source": "src/runtime/xl6_value_read_view.h",
+    "symbols": [
+      "xlValueBorrowV1",
+      "xlValueReadBeginV1",
+      "xlValueReadEndV1",
+      "xlValueReadFindV1",
+      "xlValueReadAtV1",
+      "xlValueReadObjectIterBeginV1",
+      "xlValueReadObjectIterNextV1"
+    ]
+  },
+  "packageTree": "e98345979d01040e591e6972ae6d1b3c275d6b0081e96c28e44afd69209c30a0",
+  "fileCount": 39,
+  "changes": {
+    "extlibs/netrc/README.md": {
+      "beforeSha256": "b39c98dcd6cd8f540acf190457e259dd7780c711adbfea36161c4647a520d9e2",
+      "sha256": "47309661e5ca5fb88fee35207a6fd1f0b7684fa41524db8b9d9bff82baa93d9a"
+    },
+    "extlibs/netrc/xlang.package.json": {
+      "beforeSha256": "9ffa8954c570716d57ad3f6112694b4c84aea02a24fb1ca555b297ea25ff0294",
+      "sha256": "bcdeef0aa34804e747d6ad62755625719387595fa1f2e352334093d7e46eb0a2"
+    },
+    "extlibs/netrc/xrt_netrc_writer.c": {
+      "beforeSha256": "c5a8ca58339a3acc38886e16c79b76277cbdfece9a714b2b401d64ec6160ab8d",
+      "sha256": "f467f587d13c6e9dfeeb25966062ca45cba366012fd1c91bbc9dc4653c0fbd1a"
+    },
+    "extlibs/netrc/test/check.ps1": {
+      "beforeSha256": "b566e24f1b9fa8e40271a02066173e3a7c040ce6b4ddedb06a53c9fb97209171",
+      "sha256": "b1ceead7bbb95cffd403ede893462d8d7157db0e57cd68ff192faf0a59721b13"
+    },
+    "extlibs/netrc/test/check.sh": {
+      "beforeSha256": "b2ae38b62271df670cad5235ec1151c6ba66b802cc42115c87577b9309b62913",
+      "sha256": "7d10360bd35e85e02501e6141b147d1bf22c380fc9bbe0ef5de64ffed1fa12e5"
+    },
+    "include/xl_value_read.h": {
+      "beforeSha256": "0903296d1123a7948c45c84cd386a6eb519b8bf798766f0e146499f923e927ef",
+      "sha256": "dc24f4959669e7004aa9043f26bc53f4beb40ed5c9c1120c9c5a5087b8e63b37"
+    },
+    "extlibs/netrc/netrc_read.h": {
+      "beforeSha256": null,
+      "sha256": "36512038f62496c8b4987a3c5fce7999916c867ac39d4c24e6314d30fde2c5a9"
+    },
+    "extlibs/netrc/netrc_writer_xl.c": {
+      "beforeSha256": null,
+      "sha256": "aedffb1092e14b00ac5e49f24380340fa8fc953beda222f4b12f652255962ac3"
+    },
+    "extlibs/netrc/test/language_writer.xl": {
+      "beforeSha256": null,
+      "sha256": "07d22f7a358e284a1d1724f8c01b319e6c42984c82340d8ab9f35b0fea60e9cc"
+    }
+  },
+  "guard": {
+    "entry": "release/win_x64/extlibs/netrc/test/check.ps1",
+    "start": "2026-12-27T06:13:43+0800",
+    "end": "2026-12-27T06:22:16+0800",
+    "exit": 0,
+    "outcome": "passed",
+    "aotSkipped": false,
+    "changedInputs": [],
+    "reportSha256": "8b54ba1047f7cdfd07c61c7aedcce638f98019bf3f72fc96972186f51964b5aa",
+    "logSha256": "2f84099b1f0ead5925d9657a1d9426ec069d6b7cdf02855e3a5f6d39346ca631",
+    "checks": [
+      "compiler version",
+      "compiler frontend",
+      "Python version",
+      "public header",
+      "manifest syntax xrt_netrc_common.c",
+      "manifest syntax xrt_netrc_parser.c",
+      "manifest syntax netrc_writer_xl.c",
+      "manifest syntax netrc_native.c",
+      "XRT compile",
+      "test_netrc compile",
+      "test_netrc",
+      "test_netrc_boundaries compile",
+      "test_netrc_boundaries",
+      "test_native_tls compile",
+      "test_native_tls",
+      "resource_limits_c compile",
+      "resource_limits_c",
+      "stream_errors_c compile",
+      "stream_errors_c",
+      "lexer_views_c compile",
+      "lexer_views_c",
+      "quoted_tokens_c compile",
+      "quoted_tokens_c",
+      "independent quoted bytes and Python values",
+      "resource_limits_c direct C",
+      "stream_errors_c direct C",
+      "lexer_views_c direct C",
+      "quoted_tokens_c direct C",
+      "basic C compile",
+      "basic C",
+      "basic direct C",
+      "basic XLang",
+      "bounded_credentials C compile",
+      "bounded_credentials C",
+      "bounded_credentials direct C",
+      "bounded_credentials XLang",
+      "escaped_credentials C compile",
+      "escaped_credentials C",
+      "escaped_credentials direct C",
+      "escaped_credentials XLang",
+      "central C example",
+      "C file example",
+      "XLang UTF-8 file example",
+      "Python netrc interop",
+      "owned text JIT",
+      "complete API cgen",
+      "nine actual prototypes",
+      "test/cases/extlib_netrc.xl JIT",
+      "release/win_x64/extlibs/netrc/test/boundaries.xl JIT",
+      "release/win_x64/extlibs/netrc/test/resource_limits.xl JIT",
+      "release/win_x64/extlibs/netrc/test/allocations.xl JIT",
+      "release/win_x64/extlibs/netrc/test/quoted_tokens.xl JIT",
+      "release/win_x64/extlibs/netrc/test/language_writer.xl JIT",
+      "release/win_x64/extlibs/netrc/test/owned_text.xl JIT",
+      "quoted corpus complete JIT",
+      "release/win_x64/extlibs/netrc/test/resource_limits_c.c build",
+      "release/win_x64/extlibs/netrc/test/resource_limits_c.c AOT",
+      "release/win_x64/extlibs/netrc/test/stream_errors_c.c build",
+      "release/win_x64/extlibs/netrc/test/stream_errors_c.c AOT",
+      "release/win_x64/extlibs/netrc/test/quoted_tokens_c.c build",
+      "release/win_x64/extlibs/netrc/test/quoted_tokens_c.c AOT",
+      "release/win_x64/extlibs/netrc/test/lexer_views_c.c build",
+      "release/win_x64/extlibs/netrc/test/lexer_views_c.c AOT",
+      "release/win_x64/examples/extlibs/data_format/netrc_c.c build",
+      "release/win_x64/examples/extlibs/data_format/netrc_c.c AOT",
+      "test/cases/extlib_netrc.xl build",
+      "test/cases/extlib_netrc.xl AOT",
+      "release/win_x64/extlibs/netrc/test/boundaries.xl build",
+      "release/win_x64/extlibs/netrc/test/boundaries.xl AOT",
+      "release/win_x64/extlibs/netrc/test/resource_limits.xl build",
+      "release/win_x64/extlibs/netrc/test/resource_limits.xl AOT",
+      "release/win_x64/extlibs/netrc/test/allocations.xl build",
+      "release/win_x64/extlibs/netrc/test/allocations.xl AOT",
+      "release/win_x64/extlibs/netrc/test/quoted_tokens.xl build",
+      "release/win_x64/extlibs/netrc/test/quoted_tokens.xl AOT",
+      "release/win_x64/extlibs/netrc/test/language_writer.xl build",
+      "release/win_x64/extlibs/netrc/test/language_writer.xl AOT",
+      "release/win_x64/extlibs/netrc/test/owned_text.xl build",
+      "release/win_x64/extlibs/netrc/test/owned_text.xl AOT",
+      "release/win_x64/extlibs/netrc/examples/basic.c build",
+      "release/win_x64/extlibs/netrc/examples/basic.c AOT",
+      "release/win_x64/examples/extlibs/data_format/netrc.xl build",
+      "release/win_x64/examples/extlibs/data_format/netrc.xl AOT",
+      "release/win_x64/extlibs/netrc/examples/bounded_credentials_c.c build",
+      "release/win_x64/extlibs/netrc/examples/bounded_credentials_c.c AOT",
+      "release/win_x64/extlibs/netrc/examples/bounded_credentials.xl build",
+      "release/win_x64/extlibs/netrc/examples/bounded_credentials.xl AOT",
+      "release/win_x64/extlibs/netrc/examples/escaped_credentials_c.c build",
+      "release/win_x64/extlibs/netrc/examples/escaped_credentials_c.c AOT",
+      "release/win_x64/extlibs/netrc/examples/escaped_credentials.xl build",
+      "release/win_x64/extlibs/netrc/examples/escaped_credentials.xl AOT",
+      "named type complete JIT",
+      "named type complete build",
+      "named type complete AOT"
+    ]
+  },
+  "verification": {
+    "before": "ConfigError: netrc document must be a dict",
+    "after": "check, run, build and direct EXE all exited 0 and outputs agreed",
+    "sourceSha256": {
+      "dev/extlib_blockers/netrc_language_document_write.xl": "3dae1ffa88c50d77ddb6fdc03e54226ce40d38486f041bc1109d249db45e6766",
+      "dev/extlib_blockers/netrc_language_document_save.xl": "f86d48f0a81b71bb05cad056ed3fd1daa5dec8d06bd65695006879afa726e17e",
+      "dev/extlib_blockers/netrc_constructor_literal.xl": "ffe15a2ba8dc0c3ef0ea01ad2082853541a1792d8164b83cfd306d3ba2ca3124",
+      "release/win_x64/extlibs/netrc/test/named_type.xl": "09163064885a3b110a57a966d92145c16ac2854289dd67ef3330410ca001cb72",
+      "test/cases/extlib_netrc.xl": "e475cab405d639dcd83cf48111b52b21ad38246daf02a24b0cd9f4ab58adbe05",
+      "release/win_x64/extlibs/netrc/test/language_writer.xl": "07d22f7a358e284a1d1724f8c01b319e6c42984c82340d8ab9f35b0fea60e9cc",
+      "README.md example": "296003b76aefb54974e872eca62fac777e9c212b472bb7852f76c3576b742449"
+    },
+    "linuxScript": "GNU Bash syntax check only"
+  },
+  "pending": [
+    "Linux artifacts and Linux ASan/UBSan, JIT, executable tests",
+    "Repository delivery baseline has an existing xl.exe digest mismatch"
+  ],
+  "ide": {
+    "catalogSha256": "ec7f0d0715b640235f3acc29e6e2e18d2487a9a75439bc9ecc510ae6b6bd7259",
+    "sourceIndexSha256": "579d2f33c64ca64a1b6eb879e6c4f7f88a9526015720efdf1bd5df33148e8c50",
+    "added": 0,
+    "removed": 0,
+    "validatedEntries": 22930,
+    "tests": 14,
+    "ideCurrent": true,
+    "releaseCurrent": true
+  },
+  "patches": {
+    "dev/extlibs/netrc/package.patch": "3d26af7723aebb27f9b4a2596c620fea6ca8d1d49d55e6cc2bd228d1c169842e"
+  },
+  "patchVerification": "Reapplied to saved package inputs, compared byte for byte to the installed files. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8."
+}
