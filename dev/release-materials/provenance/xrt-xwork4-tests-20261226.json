@@ -1,0 +1,107 @@
+{
+  "scope": "XWORK 4 Windows source regression inventory and offline MCP peers, combined across staged input revisions",
+  "prior": "97ef3d3eb",
+  "xrt": "e35787083e5ad680f51825d7d644bc6916dc5d5a",
+  "sourceSha256": {
+    "dev/extlibs/xrt-integration/xwork4-20261226/check.py": "495abf65f86885b3940a0020c28792007bbaa4c05f21a639a6bdc2fd666b3fae",
+    "dev/extlibs/xrt-integration/xwork4-20261226/prepare.py": "ac5a57e3a9fd1e7ea70ddcc157b62330d24ccde27754eb98b0c79d8b27db8462",
+    "dev/extlibs/xrt-integration/xwork4-20261226/README.md": "82d5aac6f17d99c78bcb5acf977f8e3646aa8b29178d5f313a97fd2c25879a54",
+    "dev/extlibs/xrt-integration/xwork4-20261226/contracts.patch": "f24cd164c7fc09525aed15b2e80dcdc47821bee30486081004242dcd3436b164"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "tests480/windows-xwork4-results.zip": "50898d05686a84c71bb30c2c1c25015d9d05f247e451bf182d1476ce7a58b811",
+    "cancel478/again3/run0.log": "8a59fe13904d73c45ad659793853e1a3f95b8d86074d4c019941ed15c0da77ab",
+    "cancel478/again3.log": "a270e3f3499b05d72c19fc6c120daa8678887062173daec65a42acb5da7b6919",
+    "cancel478/fixed2/run0.log": "8d2bbf8caef6d0b417f75ff94dc28ce9835bb02b915bae1804571b0e331100dc",
+    "cancel478/again2/run0.log": "ae7634c1671a7813d0a827f4933bcf01155cfb9151e96953a967a0752c5458b1",
+    "cancel478/fixed2/verify.exe": "0a7114f70694dc720ecd71a9ba17d87f2921bd9ba4320c1ed6e60a12a0c0b45a",
+    "phase479/source1.log": "854086d2ab1ec5d52ffe0713b28b7a38823962df88ccfffbc908d15f07a6e956",
+    "resume477/source1.log": "f20081c74ba0cd66dba14995599f0c767b4dc74ca6feb2dacc82ec8e65fc304b",
+    "resume477/native1.log": "79149a9d2d4aa365434e9de55e9d15da5bc61887804aad05590fa17755677358",
+    "tests480/check1.log": "fc1b66ad7c3279ac6105e61c21a532b497bc9610bed820f96ee033aa7bd690c2"
+  },
+  "windows": {
+    "sourcePrograms": 169,
+    "examples": 82,
+    "tests": 85,
+    "nativeControls": 2,
+    "sourceModes": [
+      "JIT",
+      "standalone"
+    ],
+    "samplesByInput": {
+      "skills473": {
+        "examples": 63,
+        "tests": 56,
+        "controls": 0,
+        "header": "939c50cfb854412850d5fe9db1869f5050788b32aac6bb023d48420e86132a5c",
+        "source": "f965f00178bd4db386f3bbf7167341904844a7f67a84379278311f1273d0a652",
+        "data": "a6fc60b6108751997cd532792fbd95eae44b60e90537dfd5da06887abd299fc2",
+        "revision": "e8ce7fdca44ea0b12aecabb3e83b1b144783bd75"
+      },
+      "resume477": {
+        "examples": 19,
+        "tests": 21,
+        "controls": 1,
+        "header": "993a6854fba618702e7bc3ef741d3b14cb6fb4ad9622164bb8cf625f1b14f502",
+        "source": "a51dfcadbc38cb019bb1f645131b37b139c5b098ee00322b72d48c8918d5f9d5",
+        "data": "a6fc60b6108751997cd532792fbd95eae44b60e90537dfd5da06887abd299fc2",
+        "revision": "e35787083e5ad680f51825d7d644bc6916dc5d5a"
+      },
+      "phase479": {
+        "examples": 0,
+        "tests": 6,
+        "controls": 0,
+        "header": "993a6854fba618702e7bc3ef741d3b14cb6fb4ad9622164bb8cf625f1b14f502",
+        "source": "a51dfcadbc38cb019bb1f645131b37b139c5b098ee00322b72d48c8918d5f9d5",
+        "data": "a6fc60b6108751997cd532792fbd95eae44b60e90537dfd5da06887abd299fc2",
+        "revision": "e35787083e5ad680f51825d7d644bc6916dc5d5a"
+      },
+      "tests480": {
+        "examples": 0,
+        "tests": 2,
+        "controls": 1,
+        "header": "993a6854fba618702e7bc3ef741d3b14cb6fb4ad9622164bb8cf625f1b14f502",
+        "source": "a51dfcadbc38cb019bb1f645131b37b139c5b098ee00322b72d48c8918d5f9d5",
+        "data": "a6fc60b6108751997cd532792fbd95eae44b60e90537dfd5da06887abd299fc2",
+        "revision": "e35787083e5ad680f51825d7d644bc6916dc5d5a"
+      }
+    },
+    "sourceMcp": [
+      "stdio",
+      "http"
+    ],
+    "sourceMcpMatchingTraceHashes": true,
+    "nativePrograms": [
+      "executor_tools",
+      "toolcb_image",
+      "finish_once",
+      "resume_preflight",
+      "async_callbacks",
+      "async_driver",
+      "executor_close",
+      "finish_interrupted",
+      "resume_group",
+      "executor_session",
+      "watch_tasks",
+      "agent_model",
+      "agent_phases",
+      "tool_permissions",
+      "compact_history",
+      "exchange_thread",
+      "native_binding_contract"
+    ],
+    "nativeJit": 50,
+    "nativeStandalone": 49,
+    "verifiedZipEntries": 181,
+    "fullMdoRerun": "passed on third run of the identical fixed executable",
+    "testOnlyChange": "a9e3fc89cee9c214cbff942ffb0557a082448b94"
+  },
+  "limits": [
+    "Combined staged reports. Every program text and expected output matches this overlay. Providers, helper programs and binding headers can differ between runs.",
+    "63 examples and 56 tests use the pre-recovery candidate and require a repeat with the current inputs.",
+    "The full MDO suite previously had intermittent subagent failures. A later pass alone does not establish stability.",
+    "Additional nested tests such as allocator failure injection, performance comparisons and Linux runs are outside this count."
+  ]
+}

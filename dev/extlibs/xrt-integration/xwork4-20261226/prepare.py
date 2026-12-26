@@ -44,6 +44,11 @@ def prepare(repository, xrt, out):
         archive.extractall(out)
     git(out, "-c", "core.autocrlf=false", "apply", "--check", "--whitespace=error", "-", data=patch)
     git(out, "-c", "core.autocrlf=false", "apply", "--whitespace=error", "-", data=patch)
+    contracts = (HERE / "contracts.patch").read_text(encoding="utf-8").encode()
+    if hashlib.sha256(contracts).hexdigest() != "f24cd164c7fc09525aed15b2e80dcdc47821bee30486081004242dcd3436b164":
+        raise ValueError("unexpected XWORK regression patch")
+    git(out, "-c", "core.autocrlf=false", "apply", "--check", "--whitespace=error", "-", data=contracts)
+    git(out, "-c", "core.autocrlf=false", "apply", "--whitespace=error", "-", data=contracts)
     manifest = json.loads((out / INTEGRATION / "upstream.json").read_bytes())
     if manifest["revision"] != XRT or len(manifest["products"]) != 25:
         raise ValueError("unexpected XRT revision or product count")

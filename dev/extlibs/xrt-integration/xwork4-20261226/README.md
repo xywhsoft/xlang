@@ -12,7 +12,14 @@ python -B "$preview/prepare.py" --xrt D:/git/xrt --out $root
 python -B "$preview/check.py" --root $root --xl $xl --out "$root-check" --case executor_tools --case finish_once --case resume_preflight --case resume_group --case finish_interrupted --case toolcb_image --case exchange_thread
 ```
 
-[prepare.py](prepare.py) 先还原[模型与会话预览](../xllm4-20261226)，再应用 [XWORK 变更](package.patch)。脚本从本地 Git 提交读取上游实现，并核对六个包的实现头、声明头和补丁摘要。Windows 和 Linux 使用各自平台的 xl。若已在隔离 SDK 中按相同版本构建并安装六个包，给 check.py 加上 `--native` 并使用该 SDK 的 xl 即可检验静态和动态链接。省略 `--case` 可运行已登记的 82 个范例、26 个专项测试和一个原生线程对照。收录范围与已通过范围分别见脚本和验收记录。
+[prepare.py](prepare.py) 先还原[模型与会话预览](../xllm4-20261226)，再应用 [XWORK 变更](package.patch)。脚本从本地 Git 提交读取上游实现，并核对六个包的实现头、声明头和补丁摘要。Windows 和 Linux 使用各自平台的 xl。若已在隔离 SDK 中按相同版本构建并安装六个包，给 check.py 加上 `--native` 并使用该 SDK 的 xl 即可检验静态和动态链接。省略 `--case` 可运行已登记的 82 个范例、85 个顶层测试和两个原生对照。收录范围与已通过范围分别见脚本和验收记录。
+
+MCP 的进程管道和 HTTP 回环测试会启动配套的本地服务，并逐项检查协议记录。
+
+```powershell
+python -B "$root/tools/check_xwork_mcp.py" --source --xl $xl --out "$root-stdio"
+python -B "$root/tools/check_xwork_mcp.py" --source --http --xl $xl --out "$root-http"
+```
 
 ## 从中断恢复
 
@@ -26,4 +33,4 @@ python -B "$preview/check.py" --root $root --xl $xl --out "$root-check" --case e
 
 ## 边界
 
-本预览覆盖 217 个公共函数中的 201 个。技能目录、MCP 选择和部分工具结果写入仍在接入。旧的模型回调、运行阶段和部分配置测试以及性能基线仍需迁移。正式包切换需继续验证跨平台执行、生命周期与手写 C 对照。
+本预览覆盖 217 个公共函数中的 201 个。技能目录、MCP 选择和部分工具结果写入仍在接入。运行阶段、模型路由和事件回调的测试见 [contracts.patch](contracts.patch)。旧性能基线仍需迁移。正式包切换需继续验证跨平台执行、生命周期与手写 C 对照。

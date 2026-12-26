@@ -5,15 +5,6 @@ from pathlib import Path
 import sys
 
 
-CONTRACTS = """
-artifact_chunks async_callbacks async_cancel async_closed async_driver async_drop
-async_guards async_loopback document_write driver_forced_compact executor_close
-executor_tools finish_once notice_lifetime owner_limit owner_process owner_spawn
-resume_preflight resume_verify run_child_limits run_lifetime tool_policy_contract
-toolcb_disconnect toolcb_image toolcb_writer workspace
-""".split()
-
-
 def check(root, xl, out, native, cases, timeout):
     sys.path.insert(0, str(root / "tools"))
     import check_xwork as ch
@@ -24,8 +15,12 @@ def check(root, xl, out, native, cases, timeout):
     actual = {file.stem for file in (ch.PACKAGE / "examples").glob("*.xl")}
     if actual != set(examples):
         raise ValueError("lesson inventory mismatch: " + repr(sorted(actual ^ set(examples))))
-    contracts = {key: ch.CONTRACTS[key] for key in CONTRACTS}
-    controls = {"exchange_thread": ch.CONTROLS["exchange_thread"]}
+    contracts = ch.CONTRACTS
+    controls = ch.CONTROLS
+    actual_tests = {file.stem for file in (ch.PACKAGE / "test").glob("*.xl")}
+    expected_tests = set(contracts) | set(controls) | {"native_binding_contract"}
+    if actual_tests != expected_tests:
+        raise ValueError("test inventory mismatch: " + repr(sorted(actual_tests ^ expected_tests)))
     selected = set(cases)
     if not selected:
         selected.update([*examples, *contracts, *controls])
