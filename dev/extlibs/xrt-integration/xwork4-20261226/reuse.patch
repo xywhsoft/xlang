@@ -1,0 +1,414 @@
+diff --git a/lib/bindings/xwork/README.md b/lib/bindings/xwork/README.md
+--- a/lib/bindings/xwork/README.md
++++ b/lib/bindings/xwork/README.md
+@@ -20,7 +20,7 @@
+
+ ## 对照手写 C
+
+-在还原目录用 `tools/check_xwork_bench.py` 运行性能对照。脚本需要已安装这六个同版本原生包的独立工具链。用 `--workload skill` 依次测量头部及路径检查、解析、参数展开、建目录、搜索、调用和读取。两侧都在计时前准备相同的内存文档、目录、摘要和三字节资源。搜索每次返回一项，读取只核对字节数，未计入把结果进一步复制为语言层字节数组的成本。
++在还原目录用 `tools/check_xwork_bench.py` 运行性能对照。脚本需要已安装这六个同版本原生包的独立工具链。用 `--workload skill` 依次测量头部及路径检查、解析、参数展开、建目录、搜索、调用、读取、复用页面和复用参数名。两侧都在计时前准备相同的内存文档、目录、摘要和三字节资源。搜索每次返回一项，读取只核对字节数，未计入把结果进一步复制为语言层字节数组的成本。
+
+ `--workload model` 和 `--workload observer` 都通过本地交换回调提供固定 JSON 应答。回调配置、会话和代理的使用方式可对照 [xlang 工作负载](bench/workload.xl) 与 [C 对照](bench/reference.c)。模型轮次包含新建和销毁客户端。通知场景先观察启动事件，再把任务登记到实际接收通知的代理名下。
+
+@@ -174,10 +174,15 @@
+ 87. [展开技能参数](examples/skill_expand.xl) 用 `alpha` 替换 `$target`。这里只做文字替换。要检查来源、依赖和版本，请通过目录调用。输出对象可复用，展开失败会清除上次的结果。
+ 88. [从目录调用技能](examples/skill_catalog.xl) 在内存里查找 `verify`，按来源和所需的 MCP 服务授权，输出 `Inspect build alpha`。把允许的服务改成其他名称，搜索页就会变为空页。读取条目前应先检查 `count`。
+ 89. [读取技能资源](examples/skill_resource.xl) 只允许从指定文档版本读取内存中的调色板。读取后还要重新核对权限。改用文件系统时，宿主需要确保文件是获准版本、获准目录里的常规文件。单独检查路径格式无法保证实际文件满足这些条件。
++90. [复用结果页](examples/skill_page.xl) 每页只读一个标识，按游标再次查询，输出 `one two`。保留要用的字符串再翻页。获取最后一项后继续查，成功的空页会清除之前的条目。
+
+ ### 技能目录的生命周期
+
+ `SkillCatalog.open` 依次接收标识、来源、目录、文档和优先级数组。数量传 `-1` 表示使用全部行。每个标识以优先级最高的来源为准，优先级相同时保留最早的来源。创建后可释放原始数组。搜索页按标识排序，`cursor` 可用于下一次查询。结果页的容量范围是 1 到 1024，非空页默认指向首项。调用 `select(i)` 切换到同一页的其他条目，失败时保留原位置。页面保留原始目录，使用完后请调用 `close()`。
++
++需要反复查询时，先用 `search` 创建固定容量的结果页，再用 `searchInto(access, page, query, cursor)` 填充同一页。它返回本次查询是否执行。成功后用 `count` 判断有没有结果。另一目录也可以复用这页，查询完成后由它持有新目录。回调期间无法读取半写入的条目，也无法向正在查询的同一页再次写入。超长查询被拒绝并保留原结果，见 [重入与跨目录测试](test/skill_reentry.xl)。
++
++宿主已经解析了文档时，可用 `doc.expandTemplate` 按声明的参数名展开宿主提供的文本，省去每次创建参数数组的开销。它不读取正文，也不检查调用权限。需要执行访问控制时请使用 `catalog.invoke`。
+
+ `SkillAccess` 的授权和读取回调在创建它的线程执行。`SkillRequest` 只在本次回调期间有效。`requirement` 指明需要检查的权限，`requested` 给出具体标识、依赖名称或路径。按需启用 `userSelected`，只有用户明确选择时才允许使用手动调用权限。搜索成功后，调用和读取仍必须传入选中的标识、文档摘要并重新授权。
+
+diff --git a/lib/bindings/xwork/bench/reference.c b/lib/bindings/xwork/bench/reference.c
+--- a/lib/bindings/xwork/bench/reference.c
++++ b/lib/bindings/xwork/bench/reference.c
+@@ -668,6 +668,8 @@
+     xwork_skill_selection first;
+     size_t cursor = 0;
+     bool ok = xworkSkillSearch(catalog, &access, "verify", &cursor, &first, 1) == 1;
++    const xwork_skill_strings parameters = first.Info.Arguments;
++    xwork_skill_selection reusable;
+     XworkSample before;
+     xworkSampleHeap(&before);
+     double start = xrtTimer();
+@@ -695,6 +697,15 @@
+             cursor = 0;
+             ok = xworkSkillSearch(catalog, &access, "verify", &cursor, &row, 1) == 1 &&
+                  cursor == 1 && row.Info.Arguments.Count == 1;
++        } else if (scenario == 61) {
++            cursor = 0;
++            ok = xworkSkillSearch(catalog, &access, "verify", &cursor, &reusable, 1) == 1 &&
++                 cursor == 1 && reusable.Info.Arguments.Count == 1;
++        } else if (scenario == 62) {
++            char* result = xworkSkillExpand("Inspect $target", "demo", "alpha",
++                                            parameters.Items, parameters.Count, &issue);
++            ok = result && strlen(result) == 13;
++            xrtFree(result);
+         } else if (scenario == 60) {
+             void* buffer = NULL;
+             size_t bytes = 0;
+diff --git a/lib/bindings/xwork/bench/workload.xl b/lib/bindings/xwork/bench/workload.xl
+--- a/lib/bindings/xwork/bench/workload.xl
++++ b/lib/bindings/xwork/bench/workload.xl
+@@ -626,7 +626,8 @@
+     auto first = catalog.search(access, name, 0, 1)
+     assert first.count == 1
+     string digest = first.digest ?? ""
+-    first.close()
++    auto templateDoc = p.Skill.parse(text, issue)
++    if templateDoc == null then throw RuntimeError issue.message end
+     auto headerSize = header.length
+     auto before = heap()
+     auto start = now()
+@@ -650,6 +651,11 @@
+             page.close()
+         elseif scenario == 59 then
+             assert catalog.invoke(access, name, digest, argument, output, issue) and output.size == 13
++        elseif scenario == 61 then
++            assert catalog.searchInto(access, first, name, 0)
++            assert first.count == 1 and first.cursor == 1 and first.argumentCount == 1
++        elseif scenario == 62 then
++            assert templateDoc.expandTemplate(body, directory, argument, output, issue) and output.size == 13
+         elseif scenario == 60 then
+             assert catalog.read(access, name, digest, path, 3, output, issue) and output.size == 3
+         else
+@@ -658,6 +664,8 @@
+     end
+     auto elapsed = now() - start
+     auto after = heap()
++    first.close()
++    templateDoc.close()
+     output.close()
+     access.close()
+     catalog.close()
+@@ -792,6 +800,8 @@
+     if name == "skill-search" then mode = 58 end
+     if name == "skill-invoke" then mode = 59 end
+     if name == "skill-read" then mode = 60 end
++    if name == "skill-page" then mode = 61 end
++    if name == "skill-template" then mode = 62 end
+     assert mode >= 0
+     measure(args[1] == "c", 1, mode)
+     measure(args[1] == "c", count, mode)
+diff --git a/lib/bindings/xwork/examples/skill_page.xl b/lib/bindings/xwork/examples/skill_page.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xwork/examples/skill_page.xl
+@@ -0,0 +1,32 @@
++import "xwork" as work
++
++// 每页只读一项。把上次返回的 cursor 传给下一次查询。
++func main(...) as int
++    auto issue = work.WorkError.open()
++    string text = "---\nname: tutorial\ndescription: Local\n---\nRead"
++    array<string> ids = ["two", "one"]
++    array<string> origins = ["demo", "demo"]
++    array<string> dirs = ["second", "first"]
++    array<string> documents = [text, text]
++    array<c_int> priorities = [c_int(0), c_int(0)]
++    auto catalog = work.SkillCatalog.open(ids, origins, dirs, documents, priorities, -1, issue)
++    if catalog == null then throw RuntimeError issue.message end
++    auto access = work.SkillAccess.open(func(work.SkillRequest request) as bool
++        return request.origin == "demo" and request.requirement == work.XWORK_SKILL_ACCESS
++    end)
++    auto page = catalog.search(access, "", 0, 1)
++    assert page.count == 1 and page.capacity == 1
++    string first = page.id ?? ""
++    assert catalog.searchInto(access, page, "", page.cursor)
++    assert page.count == 1
++    string second = page.id ?? ""
++    assert catalog.searchInto(access, page, "", page.cursor)
++    assert page.count == 0 and page.id == null
++    assert first == "one" and second == "two"
++    println(first, second)
++    page.close()
++    access.close()
++    catalog.close()
++    issue.close()
++    return 0
++end
+diff --git a/lib/bindings/xwork/include/xlang_xwork_skill_catalog.h b/lib/bindings/xwork/include/xlang_xwork_skill_catalog.h
+--- a/lib/bindings/xwork/include/xlang_xwork_skill_catalog.h
++++ b/lib/bindings/xwork/include/xlang_xwork_skill_catalog.h
+@@ -24,7 +24,8 @@
+
+ typedef struct XL6WorkSkillPage {
+     XL6WorkSkillCatalog* owner;
+-    size_t count, cursor, index;
++    size_t count, cursor, index, capacity;
++    bool busy;
+     xwork_skill_selection items[];
+ } XL6WorkSkillPage;
+
+@@ -38,6 +39,8 @@
+ void xl6WorkDropSkillAccess(XL6WorkSkillAccess*);
+ int xl6WorkSkillSearch(XL6WorkSkillCatalog*, XL6WorkSkillAccess*, const char*, size_t, size_t,
+                        bool, XL6WorkSkillPage**);
++bool xl6WorkSkillSearchInto(XL6WorkSkillCatalog*, XL6WorkSkillAccess*, XL6WorkSkillPage*,
++                            const char*, size_t, bool);
+ void xl6WorkDropSkillPage(XL6WorkSkillPage*);
+ bool xl6WorkSkillInvoke(XL6WorkSkillCatalog*, XL6WorkSkillAccess*, const char*, const char*,
+                         const char*, XL6WorkSkillOutput*, xwork_error*, bool);
+diff --git a/lib/bindings/xwork/include/xlang_xwork_skills.h b/lib/bindings/xwork/include/xlang_xwork_skills.h
+--- a/lib/bindings/xwork/include/xlang_xwork_skills.h
++++ b/lib/bindings/xwork/include/xlang_xwork_skills.h
+@@ -65,6 +65,20 @@
+     return xl6WorkSkillSetText(out, xworkSkillExpand(text, directory, arguments, names, count, issue));
+ }
+
++/* Expand host-supplied text using the document's ordered parameter names.
++ * This performs no authorization and never exposes a document body. */
++static inline bool xl6WorkSkillExpandTemplate(const xwork_skill_document* doc, const char* text,
++                                              const char* directory, const char* arguments,
++                                              XL6WorkSkillOutput* out, xwork_error* issue)
++{
++    xwork_skill_info info;
++    if (!xworkSkillInfo(doc, &info)) {
++        xl6WorkDropSkillOutput(out);
++        return false;
++    }
++    return xl6WorkSkillExpand(info.Arguments.Items, info.Arguments.Count, text, directory, arguments, out, issue);
++}
++
+ /* The immutable document owns every pointer. Resolve the view during the
+  * call so no secondary owner or per-property string table is needed. */
+ #define XL6_WORK_SKILL_FIELD(Name, Type, Fallback) \
+diff --git a/lib/bindings/xwork/native/data.c b/lib/bindings/xwork/native/data.c
+--- a/lib/bindings/xwork/native/data.c
++++ b/lib/bindings/xwork/native/data.c
+@@ -205,22 +205,46 @@
+                                 .UserSelected = userSelected};
+ }
+
++bool xl6WorkSkillSearchInto(XL6WorkSkillCatalog* catalog, XL6WorkSkillAccess* access,
++                            XL6WorkSkillPage* page, const char* query, size_t cursor, bool userSelected)
++{
++    if (page->busy || strlen(query) > 1024) return false;
++    XL6WorkSkillCatalog* previous = page->owner;
++    if (catalog != previous) {
++        if (catalog->references == SIZE_MAX) return false;
++        ++catalog->references;
++    }
++    /* Policy callbacks can inspect the same page. Hide partial results and
++     * reject nested writes until every borrowed pointer has a stable owner. */
++    page->busy = true;
++    page->count = 0;
++    page->index = 0;
++    xwork_skill_access checks = skillAccess(access, userSelected);
++    size_t stored = xworkSkillSearch(catalog->native, &checks, query, &cursor, page->items, page->capacity);
++    page->owner = catalog;
++    page->cursor = cursor;
++    page->count = stored;
++    page->busy = false;
++    if (catalog != previous) xl6WorkDropSkillCatalog(previous);
++    return true;
++}
++
+ int xl6WorkSkillSearch(XL6WorkSkillCatalog* catalog, XL6WorkSkillAccess* access, const char* query,
+                        size_t cursor, size_t capacity, bool userSelected, XL6WorkSkillPage** result)
+ {
+     *result = NULL;
+-    if (catalog->references == SIZE_MAX || !capacity || capacity > 1024 || strlen(query) > 1024) {
++    if (!capacity || capacity > 1024) {
+         xrtSetErrorKind(XERR_ARGUMENT);
+         return -1;
+     }
+     XL6WorkSkillPage* page = xrtMalloc(sizeof(*page) + capacity * sizeof(*page->items));
+     if (!page) return -1;
+-    page->owner = catalog;
+-    ++catalog->references;
+-    page->index = 0;
+-    page->cursor = cursor;
+-    xwork_skill_access checks = skillAccess(access, userSelected);
+-    page->count = xworkSkillSearch(catalog->native, &checks, query, &page->cursor, page->items, capacity);
++    *page = (XL6WorkSkillPage){.capacity = capacity};
++    if (!xl6WorkSkillSearchInto(catalog, access, page, query, cursor, userSelected)) {
++        xrtFree(page);
++        xrtSetErrorKind(XERR_ARGUMENT);
++        return -1;
++    }
+     *result = page;
+     return 0;
+ }
+diff --git a/lib/bindings/xwork/src/xwork.xl b/lib/bindings/xwork/src/xwork.xl
+--- a/lib/bindings/xwork/src/xwork.xl
++++ b/lib/bindings/xwork/src/xwork.xl
+@@ -580,6 +580,7 @@
+     static extern "xl6WorkSkillHeaderBytes" @no_raise @c_text_view(0) func headerBytes(string text, bool endOfFile=false) as c_size
+     static extern "xworkSkillResourcePathValid" @no_raise @c_cstr(0) func resourcePathValid(string path) as bool
+     static extern "xl6WorkSkillExpand" @no_raise @c_array_group(0,0,1,"size_t",1) @c_array_input(0,0,"const char* const*","c_string") @c_cstr(2) @c_cstr(3) @c_cstr(4) func expand(array<string> names, int count, string text, string directory, string arguments, SkillOutput output, WorkError issue) as bool
++    extern "xl6WorkSkillExpandTemplate" @no_raise @c_const(0) @c_cstr(0) @c_cstr(1) @c_cstr(2) func expandTemplate(string text, string directory, string arguments, SkillOutput output, WorkError issue) as bool
+     extern "xl6WorkSkillName" @no_raise @c_const(0) @c_result("cstring") get name() as string
+     extern "xl6WorkSkillDescription" @no_raise @c_const(0) @c_result("cstring") get description() as string
+     extern "xl6WorkSkillDigest" @no_raise @c_const(0) @c_result("cstring") get digest() as string
+@@ -662,6 +663,7 @@
+     extern "count" @c_field get count() as c_size
+     extern "cursor" @c_field get cursor() as c_size
+     extern "index" @c_field get index() as c_size
++    extern "capacity" @c_field get capacity() as c_size
+     extern "xl6WorkSkillSelect" @no_raise func select(c_size index) as bool
+     extern "xl6WorkSkillPageId" @no_raise @c_const(0) @c_result("cstring") get id() as string?
+     extern "xl6WorkSkillPageOrigin" @no_raise @c_const(0) @c_result("cstring") get origin() as string?
+@@ -700,6 +702,7 @@
+     native point handle
+     static extern "xl6WorkOpenSkillCatalog" @no_raise @c_array_group(0,0,5,"size_t",5) @c_array_record(0,"xwork_skill_source") @c_array_field(0,"Id",0,"c_string") @c_array_field(0,"Origin",1,"c_string") @c_array_field(0,"Directory",2,"c_string") @c_array_span_field(0,"Text","Bytes",3,"const char*","size_t") @c_array_field(0,"Priority",4,"value") @c_result("owned_view") @factory(3,0,_dropSkillCatalog) func open(array<string> ids, array<string> origins, array<string> directories, array<string> documents, array<c_int> priorities, int count, WorkError issue) as SkillCatalog?
+     extern "xl6WorkSkillSearch" @no_raise @c_cstr(1) @c_result("owned_view") @factory(6,0,_dropSkillPage) func search(SkillAccess access, string query="", c_size cursor=0, c_size capacity=16, bool userSelected=false) as SkillPage
++    extern "xl6WorkSkillSearchInto" @no_raise @c_cstr(2) func searchInto(SkillAccess access, SkillPage page, string query="", c_size cursor=0, bool userSelected=false) as bool
+     extern "xl6WorkSkillInvoke" @no_raise @c_cstr(1) @c_cstr(2) @c_cstr(3) func invoke(SkillAccess access, string id, string digest, string arguments, SkillOutput output, WorkError issue, bool userSelected=false) as bool
+     extern "xl6WorkSkillRead" @no_raise @c_cstr(1) @c_cstr(2) @c_cstr(3) func read(SkillAccess access, string id, string digest, string path, c_size limit, SkillOutput output, WorkError issue, bool userSelected=false) as bool
+     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+diff --git a/tools/check_xwork.py b/tools/check_xwork.py
+--- a/tools/check_xwork.py
++++ b/tools/check_xwork.py
+@@ -91,6 +91,7 @@
+     "mcp_catalog": "xwork MCP registration, offline status, disabled state and retained info passed",
+     "preview_limits": "xwork caller preview bounds, short result and writer expiry passed",
+     "skill_identity": "xwork skill result reuse checks complete text and arguments passed",
++    "skill_reentry": "xwork skill page reuse and reentrant authorization passed",
+     "skill_search": "xwork skill priority, paging, version and dependency revocation passed",
+     "skill_read": "xwork skill resource boundaries and revocation during read passed",
+     "skill_fields": "xwork skill fields and replacement bounds passed",
+@@ -181,6 +182,7 @@
+     "skill_reuse": "true false\nfalse true",
+     "skill_catalog": "Inspect build alpha",
+     "skill_resource": "xwork skill resource read",
++    "skill_page": "one two",
+     "skill_document": "xwork skill document read",
+     "skill_expand": "xwork literal skill expansion passed",
+     "mcp_selection": "library count 64",
+@@ -1113,6 +1115,7 @@
+         'static extern "xl6WorkSkillHeaderBytes" @no_raise @c_text_view(0) func headerBytes(string text, bool endOfFile=false) as c_size',
+         'static extern "xworkSkillResourcePathValid" @no_raise @c_cstr(0) func resourcePathValid(string path) as bool',
+         'static extern "xl6WorkSkillExpand" @no_raise @c_array_group(0,0,1,"size_t",1) @c_array_input(0,0,"const char* const*","c_string") @c_cstr(2) @c_cstr(3) @c_cstr(4) func expand(array<string> names, int count, string text, string directory, string arguments, SkillOutput output, WorkError issue) as bool',
++        'extern "xl6WorkSkillExpandTemplate" @no_raise @c_const(0) @c_cstr(0) @c_cstr(1) @c_cstr(2) func expandTemplate(string text, string directory, string arguments, SkillOutput output, WorkError issue) as bool',
+         'extern "xl6WorkSkillName" @no_raise @c_const(0) @c_result("cstring") get name() as string',
+         'extern "xl6WorkSkillDescription" @no_raise @c_const(0) @c_result("cstring") get description() as string',
+         'extern "xl6WorkSkillDigest" @no_raise @c_const(0) @c_result("cstring") get digest() as string',
+@@ -1189,6 +1192,7 @@
+         'extern "count" @c_field get count() as c_size',
+         'extern "cursor" @c_field get cursor() as c_size',
+         'extern "index" @c_field get index() as c_size',
++        'extern "capacity" @c_field get capacity() as c_size',
+         'extern "xl6WorkSkillSelect" @no_raise func select(c_size index) as bool',
+         'extern "xl6WorkSkillPageId" @no_raise @c_const(0) @c_result("cstring") get id() as string?',
+         'extern "xl6WorkSkillPageOrigin" @no_raise @c_const(0) @c_result("cstring") get origin() as string?',
+@@ -1225,6 +1229,7 @@
+         'native point handle',
+         'static extern "xl6WorkOpenSkillCatalog" @no_raise @c_array_group(0,0,5,"size_t",5) @c_array_record(0,"xwork_skill_source") @c_array_field(0,"Id",0,"c_string") @c_array_field(0,"Origin",1,"c_string") @c_array_field(0,"Directory",2,"c_string") @c_array_span_field(0,"Text","Bytes",3,"const char*","size_t") @c_array_field(0,"Priority",4,"value") @c_result("owned_view") @factory(3,0,_dropSkillCatalog) func open(array<string> ids, array<string> origins, array<string> directories, array<string> documents, array<c_int> priorities, int count, WorkError issue) as SkillCatalog?',
+         'extern "xl6WorkSkillSearch" @no_raise @c_cstr(1) @c_result("owned_view") @factory(6,0,_dropSkillPage) func search(SkillAccess access, string query="", c_size cursor=0, c_size capacity=16, bool userSelected=false) as SkillPage',
++        'extern "xl6WorkSkillSearchInto" @no_raise @c_cstr(2) func searchInto(SkillAccess access, SkillPage page, string query="", c_size cursor=0, bool userSelected=false) as bool',
+         'extern "xl6WorkSkillInvoke" @no_raise @c_cstr(1) @c_cstr(2) @c_cstr(3) func invoke(SkillAccess access, string id, string digest, string arguments, SkillOutput output, WorkError issue, bool userSelected=false) as bool',
+         'extern "xl6WorkSkillRead" @no_raise @c_cstr(1) @c_cstr(2) @c_cstr(3) func read(SkillAccess access, string id, string digest, string path, c_size limit, SkillOutput output, WorkError issue, bool userSelected=false) as bool',
+         close,
+@@ -2461,10 +2466,14 @@
+             entries = [line for line in members if f" {method}(" in line]
+             projection = {"xworkTaskSnapshotTaskAt": "statusAt", "xworkTaskSnapshotFind": "statusOf",
+                           "xworkEventSnapshotAt": "summaryAt"}.get(name)
++            if name == "xworkSkillExpand":
++                entries.extend(line for line in members if " expandTemplate(" in line)
++            if name == "xworkSkillSearch":
++                entries.extend(line for line in members if " searchInto(" in line)
+             if name == "xworkSkillInfo":
+                 # A document exposes the borrowed view as individual reads.
+                 entries = [line for line in members if line.startswith('extern "xl6WorkSkill')
+-                           and "@c_const(0)" in line]
++                           and "@c_const(0)" in line and " expandTemplate(" not in line]
+                 if len(entries) != 25:
+                     raise ValueError("unexpected Skill metadata projections")
+             if projection:
+diff --git a/tools/check_xwork_bench.py b/tools/check_xwork_bench.py
+--- a/tools/check_xwork_bench.py
++++ b/tools/check_xwork_bench.py
+@@ -5,7 +5,7 @@
+
+
+ WORKLOADS = {"skill": ("skill-header", "skill-parse", "skill-expand", "skill-catalog",
+-                       "skill-search", "skill-invoke", "skill-read"),
++                       "skill-search", "skill-invoke", "skill-read", "skill-page", "skill-template"),
+              "snapshot": ("snapshot-row", "snapshot-value"),
+              "subagent": ("subagent-row", "subagent-policy", "subagent-literal"),
+              "model": ("plain-turn", "model-turn", "phase-turn"),
+diff --git a/tools/test_check_xwork.py b/tools/test_check_xwork.py
+--- a/tools/test_check_xwork.py
++++ b/tools/test_check_xwork.py
+@@ -36,6 +36,10 @@
+
+     def test_skill_and_selection_projections(self):
+         mapping, _, _ = language_mapping(self.data, self.source)
++        for name, method in (("Search", "searchInto"), ("Expand", "expandTemplate")):
++            lines = mapping["xworkSkill" + name]["language"]
++            self.assertEqual(len(lines), 2)
++            self.assertEqual(sum(f" {method}(" in line for line in lines), 1)
+         info = mapping["xworkSkillInfo"]["language"]
+         self.assertEqual(len(info), 25)
+         for name in ("tool", "argument", "asset", "permission", "mcp", "template", "script"):
+diff --git a/lib/bindings/xwork/test/skill_reentry.xl b/lib/bindings/xwork/test/skill_reentry.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xwork/test/skill_reentry.xl
+@@ -0,0 +1,58 @@
++import "xwork" as work
++
++func main(...) as int
++    auto issue = work.WorkError.open()
++    string text = "---\nname: reference\ndescription: Local\narguments: [target]\n---\nRead $target"
++    auto doc = work.Skill.parse(text, issue)
++    if doc == null then throw RuntimeError issue.message end
++    auto output = work.SkillOutput.open()
++    assert doc.expandTemplate("Find $target", "docs", "page", output, issue)
++    assert (output.text ?? "") == "Find page"
++    output.close()
++    doc.close()
++
++    array<string> ids = ["new", "other"]
++    array<string> origins = ["demo", "demo"]
++    array<string> dirs = ["left", "right"]
++    array<string> documents = [text, text]
++    array<c_int> priorities = [c_int(1), c_int(2)]
++    auto previous = work.SkillCatalog.open(ids, origins, dirs, documents, priorities, 1, issue)
++    if previous == null then throw RuntimeError issue.message end
++    auto basic = work.SkillAccess.open(func(work.SkillRequest request) as bool
++        return request.origin == "demo" and request.requirement == work.XWORK_SKILL_ACCESS
++    end)
++    auto page = previous.search(basic, "", 0, 2)
++    previous.close()
++    assert page.capacity == 2 and page.count == 1
++    auto old = page.directory
++    dirs[0] = "changed"
++    auto catalog = work.SkillCatalog.open(ids, origins, dirs, documents, priorities, -1, issue)
++    if catalog == null then throw RuntimeError issue.message end
++    auto calls = AtomicInt32()
++    auto checking = work.SkillAccess.open(func(work.SkillRequest request) as bool
++        calls.fetchAdd(1)
++        assert page.count == 0 and page.id == null and not page.select(0)
++        assert not catalog.searchInto(basic, page)
++        return request.origin == "demo" and request.requirement == work.XWORK_SKILL_ACCESS
++    end)
++    assert catalog.searchInto(checking, page)
++    assert calls.load() == 2 and page.count == 2 and (page.directory ?? "") == "changed"
++    assert (old ?? "") == "left"
++    assert page.select(1) and (page.directory ?? "") == "right"
++    string query = "x"
++    for i in range(11)
++        query = query + query
++    end
++    assert not catalog.searchInto(basic, page, query)
++    assert page.count == 2 and page.index == 1
++    assert catalog.searchInto(basic, page, "new")
++    assert page.index == 0 and page.count == 1 and page.cursor == 2
++    checking.close()
++    basic.close()
++    catalog.close()
++    assert (page.directory ?? "") == "changed" and (page.argumentAt(0) ?? "") == "target"
++    page.close()
++    issue.close()
++    println("xwork skill page reuse and reentrant authorization passed")
++    return 0
++end

@@ -12,7 +12,7 @@ python -B "$preview/prepare.py" --xrt D:/git/xrt --out $root
 python -B "$preview/check.py" --root $root --xl $xl --out "$root-check" --case executor_tools --case finish_once --case resume_preflight --case resume_group --case finish_interrupted --case toolcb_image --case exchange_thread
 ```
 
-[prepare.py](prepare.py) 先还原[模型与会话预览](../xllm4-20261226)，再应用 [XWORK 变更](package.patch)。脚本从本地 Git 提交读取上游实现，并核对六个包的实现头、声明头和补丁摘要。Windows 和 Linux 使用各自平台的 xl。若已在隔离 SDK 中按相同版本构建并安装六个包，给 check.py 加上 `--native` 并使用该 SDK 的 xl 即可检验静态和动态链接。省略 `--case` 可运行已登记的 89 个范例、91 个顶层测试和两个原生对照。收录范围与已通过范围分别见脚本和验收记录。
+[prepare.py](prepare.py) 先还原[模型与会话预览](../xllm4-20261226)，再应用 [XWORK 变更](package.patch)。脚本从本地 Git 提交读取上游实现，并核对六个包的实现头、声明头和补丁摘要。Windows 和 Linux 使用各自平台的 xl。若已在隔离 SDK 中按相同版本构建并安装六个包，给 check.py 加上 `--native` 并使用该 SDK 的 xl 即可检验静态和动态链接。省略 `--case` 可运行已登记的 90 个范例、92 个顶层测试和两个原生对照。收录范围与已通过范围分别见脚本和验收记录。
 
 还原目录也包含原生包构建工具依赖的 `tools/xrt_hosted` 模板和 Windows 栈探测源码 `win_stack_probe.S`。请使用同一还原目录依次构建 XHTTP、XHTTP-Policy、XHTTP-Client、XLLM、XLLM-Session 和 XWORK。依赖头文件按原始字节核对，旧 SDK 中仅换行不同的文件也会导致校验失败。
 
@@ -44,9 +44,15 @@ python -B "$root/tools/check_xwork_mcp.py" --source --http --xl $xl --out "$root
 [技能文档和目录](skills.patch) 提供四个独立练习。依次运行 `skill_document.xl`、`skill_expand.xl`、`skill_catalog.xl` 和 `skill_resource.xl`。前两项只解析文档或做文字替换，后两项检查来源、摘要和权限。资源范例使用内存里的三个字节，实际读取文件时必须由宿主核验版本和文件所在目录。
 
 ```powershell
-python -B "$preview/check.py" --root $root --xl $xl --out "$root-skills" --case skill_document --case skill_expand --case skill_catalog --case skill_resource --case skill_fields --case skill_search --case skill_read
+python -B "$preview/check.py" --root $root --xl $xl --out "$root-skills" --case skill_document --case skill_expand --case skill_catalog --case skill_resource --case skill_fields --case skill_search --case skill_read --case skill_page --case skill_reentry
 python -B "$root/tools/test_check_xwork.py"
 ```
+
+## 复用技能查询结果页
+
+[结果页和参数名复用](reuse.patch) 增加 `skill_page.xl` 和 `skill_reentry.xl`。需要连续翻页时，在循环外调用一次 `catalog.search`，再把上次的游标和同一页传给 `catalog.searchInto`。检查调用成功后，还要检查条目数。写入时的授权回调看不到正在填充的条目，无法向当前页递归写入。
+
+若文档已解析，可用 `doc.expandTemplate` 按文档中的参数名展开自备模板。此函数不执行权限检查。通过目录取得技能正文时仍须使用 `invoke`。
 
 ## 性能对照
 

@@ -32,6 +32,7 @@ PATCHES = (
     ("selection.patch", "c2f11feed35c778d58e97f0ff140a41fcdca26ab68034c9fc05b09430b637468"),
     ("skills.patch", "2f2a26337ca39304595060f17959605a9824170a89489d2b9d1a7a5c60f6f05b"),
     ("bench.patch", "d0ede971916c48eea86a796921a9d020d72aa232cf845365e2f0aaa0ca85b5f9"),
+    ("reuse.patch", "39fb79cf5917a0e34b285c17db610d29882b9599505e0c905e0d26c28cbb4212"),
 )
 
 

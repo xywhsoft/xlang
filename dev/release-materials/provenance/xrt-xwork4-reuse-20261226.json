@@ -1,0 +1,305 @@
+{
+  "scope": "XWORK 4.0 preview, reusable skill pages and document parameters",
+  "prior": "1973cfff0",
+  "xrt": "e35787083e5ad680f51825d7d644bc6916dc5d5a",
+  "sourceSha256": {
+    "dev/extlibs/xrt-integration/xwork4-20261226/reuse.patch": "39fb79cf5917a0e34b285c17db610d29882b9599505e0c905e0d26c28cbb4212",
+    "dev/extlibs/xrt-integration/xwork4-20261226/prepare.py": "207e5ca0a3a5c13daff83dfa8473c1200dd422595539fda3d8a7506d9641580f",
+    "dev/extlibs/xrt-integration/xwork4-20261226/README.md": "54cfbd593ec76a6ead4b48c178cf7e6f598373254b774a582d327e7072fe601c"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "reuse489/source1/report.json": "75273207b2874f1932e20838df938c3acf0f1386755e42aae9d800a0eb1b01c1",
+    "reuse489/native1/report.json": "b3b30b5152800fc576643460eb765539492b01cd79264b6a097863632ba85972",
+    "reuse489/unit1.log": "592d51e1726df0ec41c853e40cf928040680631fd351fc875cd9ee48bfd1a82c",
+    "reuse489/unit1.err": "f3477e576e7c37f20f2397ef50fba83ee9130aa9554329e3838ea8fee8429dd3",
+    "reuse489/install1/build.json": "cf052160aeb51ffe58c5d5d78059ffe029cb55100c42850f0a3429c62e05ea42",
+    "reuse489/install1/audit/report.json": "9f529804b91a0b102dd7d3aad3956503a16dc35270a3ec4c19f7dbe9e8239d1a",
+    "reuse489/install1/audit/objects/inventory.json": "0cb81c8cc8c60c1fda8ab40f6e8f974fa4ee87c0f07d0f3b5493630c820acb62",
+    "pages490/check1/report.json": "fcef1b31f27610674f660550632076c67f981a872b8fcfe4ff47db6fced535d4",
+    "pages490/zip1/report.json": "943ab429aa06efaf9589758e9c55f4215ebaeb293dd371ec16572ae6ce6fef9d",
+    "pages490/xlang-work4-reuse-win-x64.zip": "39cb8fef79b422f8dd5736350b4accae698b9a108290ad676911e43aa48feee6",
+    "pages490/windows-skill-reuse.zip": "9eab8c5ac90414fb50435a1ff57e106f2300f4575479054b1a72249ff7a652b0"
+  },
+  "mapping": {
+    "functions": 217,
+    "constants": 170,
+    "remaining": [],
+    "unitTests": 16
+  },
+  "windows": {
+    "registeredExamples": 90,
+    "registeredTests": 92,
+    "nativeControls": 2,
+    "sourceAndNativeCases": [
+      "skill_catalog",
+      "skill_search",
+      "skill_reentry",
+      "skill_read",
+      "skill_page"
+    ],
+    "sourceJit": 5,
+    "sourceStandalone": 5,
+    "nativeJit": 17,
+    "nativeStandalone": 16,
+    "extraNativeCase": "native_binding_contract",
+    "restoredSourceChecks": [
+      "skill_reentry",
+      "skill_read",
+      "skill_page"
+    ],
+    "archive": {
+      "files": 620,
+      "name": "xlang-work4-reuse-win-x64.zip",
+      "packages": [
+        "xhttp",
+        "xhttp-policy",
+        "xhttp-client",
+        "xllm",
+        "xllm-session",
+        "xwork"
+      ],
+      "xworkExamples": 90,
+      "unpackedCases": [
+        "skill_reentry",
+        "skill_page",
+        "native_binding_contract"
+      ],
+      "nativeJit": 8,
+      "nativeStandalone": 7
+    },
+    "benchmark": {
+      "scenariosPerLinkage": 9,
+      "pairs": 7,
+      "warm": 128,
+      "processes": 252,
+      "measurements": {
+        "static": {
+          "skill-header": {
+            "c": {
+              "microseconds": 0.4187500053376425,
+              "allocations": 0.0,
+              "reallocations": 0.0
+            },
+            "xlang": {
+              "microseconds": 0.5250001322565367,
+              "allocations": 0.0,
+              "reallocations": 0.0
+            }
+          },
+          "skill-parse": {
+            "c": {
+              "microseconds": 47.97265614797652,
+              "allocations": 30.0,
+              "reallocations": 0.0
+            },
+            "xlang": {
+              "microseconds": 59.58750011814118,
+              "allocations": 32.0,
+              "reallocations": 0.0
+            }
+          },
+          "skill-expand": {
+            "c": {
+              "microseconds": 2.9335938052099664,
+              "allocations": 3.0,
+              "reallocations": 0.0
+            },
+            "xlang": {
+              "microseconds": 6.3859374677122105,
+              "allocations": 4.0,
+              "reallocations": 0.0
+            }
+          },
+          "skill-catalog": {
+            "c": {
+              "microseconds": 54.34374998003477,
+              "allocations": 35.0,
+              "reallocations": 0.0
+            },
+            "xlang": {
+              "microseconds": 68.48203133813513,
+              "allocations": 38.0,
+              "reallocations": 0.0
+            }
+          },
+          "skill-search": {
+            "c": {
+              "microseconds": 0.06640630090259947,
+              "allocations": 0.0,
+              "reallocations": 0.0
+            },
+            "xlang": {
+              "microseconds": 14.85546886215161,
+              "allocations": 3.0,
+              "reallocations": 0.0
+            }
+          },
+          "skill-invoke": {
+            "c": {
+              "microseconds": 3.0625001272710506,
+              "allocations": 3.0,
+              "reallocations": 0.0
+            },
+            "xlang": {
+              "microseconds": 8.939062354329508,
+              "allocations": 3.0,
+              "reallocations": 0.0
+            }
+          },
+          "skill-read": {
+            "c": {
+              "microseconds": 1.2757811873598257,
+              "allocations": 1.0,
+              "reallocations": 0.0
+            },
+            "xlang": {
+              "microseconds": 18.62187491497025,
+              "allocations": 1.0,
+              "reallocations": 0.0
+            }
+          },
+          "skill-page": {
+            "c": {
+              "microseconds": 0.057031229516724125,
+              "allocations": 0.0,
+              "reallocations": 0.0
+            },
+            "xlang": {
+              "microseconds": 5.751562639488839,
+              "allocations": 0.0,
+              "reallocations": 0.0
+            }
+          },
+          "skill-template": {
+            "c": {
+              "microseconds": 2.8554686650750227,
+              "allocations": 3.0,
+              "reallocations": 0.0
+            },
+            "xlang": {
+              "microseconds": 5.370312464947347,
+              "allocations": 3.0,
+              "reallocations": 0.0
+            }
+          }
+        },
+        "dynamic": {
+          "skill-header": {
+            "c": {
+              "microseconds": 0.40312511373485904,
+              "allocations": 0.0,
+              "reallocations": 0.0
+            },
+            "xlang": {
+              "microseconds": 0.5062499894847861,
+              "allocations": 0.0,
+              "reallocations": 0.0
+            }
+          },
+          "skill-parse": {
+            "c": {
+              "microseconds": 52.18203136791999,
+              "allocations": 30.0,
+              "reallocations": 0.0
+            },
+            "xlang": {
+              "microseconds": 61.11406264608377,
+              "allocations": 32.0,
+              "reallocations": 0.0
+            }
+          },
+          "skill-expand": {
+            "c": {
+              "microseconds": 2.91328115054057,
+              "allocations": 3.0,
+              "reallocations": 0.0
+            },
+            "xlang": {
+              "microseconds": 6.346093641695916,
+              "allocations": 4.0,
+              "reallocations": 0.0
+            }
+          },
+          "skill-catalog": {
+            "c": {
+              "microseconds": 54.31718750514847,
+              "allocations": 35.0,
+              "reallocations": 0.0
+            },
+            "xlang": {
+              "microseconds": 69.39453123777639,
+              "allocations": 38.0,
+              "reallocations": 0.0
+            }
+          },
+          "skill-search": {
+            "c": {
+              "microseconds": 0.0703125806467142,
+              "allocations": 0.0,
+              "reallocations": 0.0
+            },
+            "xlang": {
+              "microseconds": 15.34687498860876,
+              "allocations": 3.0,
+              "reallocations": 0.0
+            }
+          },
+          "skill-invoke": {
+            "c": {
+              "microseconds": 2.821875114022987,
+              "allocations": 3.0,
+              "reallocations": 0.0
+            },
+            "xlang": {
+              "microseconds": 8.543750027456554,
+              "allocations": 3.0,
+              "reallocations": 0.0
+            }
+          },
+          "skill-read": {
+            "c": {
+              "microseconds": 1.3929688975622412,
+              "allocations": 1.0,
+              "reallocations": 0.0
+            },
+            "xlang": {
+              "microseconds": 17.259374999412103,
+              "allocations": 1.0,
+              "reallocations": 0.0
+            }
+          },
+          "skill-page": {
+            "c": {
+              "microseconds": 0.07421863301715348,
+              "allocations": 0.0,
+              "reallocations": 0.0
+            },
+            "xlang": {
+              "microseconds": 6.617968665523222,
+              "allocations": 0.0,
+              "reallocations": 0.0
+            }
+          },
+          "skill-template": {
+            "c": {
+              "microseconds": 2.8734375518979505,
+              "allocations": 3.0,
+              "reallocations": 0.0
+            },
+            "xlang": {
+              "microseconds": 5.639062464979361,
+              "allocations": 3.0,
+              "reallocations": 0.0
+            }
+          }
+        }
+      }
+    }
+  },
+  "limits": [
+    "Windows only. No claims of wall-time parity. Measurements were taken on a shared build machine.",
+    "Reusing the page or prepared argument names is optional. Creating a new page, parsing and building catalogs still have extra allocations.",
+    "The full Windows and Linux queues use the preceding preview without the new overloads."
+  ]
+}
