@@ -1,0 +1,49 @@
+import glad
+
+func main(...)
+    auto window = glad.Context(24, 24, "Inspect inputs", false)
+    auto gl = window.api()
+    string vertex = "#version 330 core\nlayout(location=3) in vec2 corner;\nuniform vec2 shifts[2];\nvoid main(){ gl_Position=vec4(corner+shifts[0]+shifts[1],0,1); }"
+    string fragment = "#version 330 core\nlayout(std140) uniform Paint { vec4 paper; };\nuniform float opacity;\nout vec4 pixel;\nvoid main(){ pixel=paper*opacity; }"
+    auto linked = gl.buildProgram(vertex, fragment)
+    assert linked.ok()
+    auto other = gl.buildProgram(vertex, fragment)
+    assert other.ok()
+    gl.glUseProgram(other.program)
+    auto attributes = gl.activeAttributes(linked.program)
+    assert attributes.length == 1
+    auto corner = attributes[0]
+    assert corner.name == "corner" and corner.index == 0 and corner.elements == 1
+    assert corner.kind == glad.GL_FLOAT_VEC2 and corner.location == 3
+    auto uniforms = gl.activeUniforms(linked.program)
+    assert uniforms.length == 3
+    int seen = 0
+    for item in uniforms
+        assert uniforms[item.index].name == item.name
+        if item.name == "shifts[0]" then
+            assert item.elements == 2 and item.kind == glad.GL_FLOAT_VEC2 and item.location >= 0
+            seen += 1
+        elseif item.name == "opacity" then
+            assert item.elements == 1 and item.kind == glad.GL_FLOAT and item.location >= 0
+            seen += 2
+        elseif item.name == "paper" then
+            assert item.elements == 1 and item.kind == glad.GL_FLOAT_VEC4 and item.location == -1
+            seen += 4
+        end
+    end
+    assert seen == 7
+    auto field = glad.Memory(4)
+    gl.glGetIntegerv(glad.GL_CURRENT_PROGRAM, field.pointer())
+    assert field.readUInt() == other.program
+    field.close()
+    gl.glDeleteProgram(linked.program)
+    gl.glUseProgram(0)
+    gl.glDeleteProgram(other.program)
+    assert gl.glGetError() == glad.GL_NO_ERROR
+    window.close()
+    assert corner.name == "corner"
+    for item in uniforms
+        assert item.name == "shifts[0]" or item.name == "opacity" or item.name == "paper"
+    end
+    println("GLAD active input snapshots ok")
+end

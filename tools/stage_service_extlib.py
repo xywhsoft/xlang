@@ -383,7 +383,7 @@ def main():
                         'sciter': '2.42.0', 'webview': '2.15.1', 'mysql': '2.29.0', 'glad': '2.1.7',
                         'imgui': '2.32.0', 'mongodb': '2.51.0', 'jieba': '2.18.0'}
     if args.name == 'glad' and glad_version == '4.6':
-        default_versions['glad'] = ('2.14.0' if glad_profile == 'compatibility' else
+        default_versions['glad'] = ('2.15.0' if glad_profile == 'compatibility' else
                                     '2.7.6' if len(glad_extensions) == 619 else
                                     '2.4.8' if glad_extensions else '2.3.8')
     package_version = args.package_version or default_versions.get(args.name, '2.0.0')
@@ -607,6 +607,8 @@ def main():
                                               'test/upload_rgba.xl', 'test/upload_errors.xl', 'examples/pick_grid.xl',
                                               'test/read_back.xl', 'test/read_back_errors.xl',
                                               'examples/label_preview.xl', 'examples/program_reload.xl',
+                                              'test/program_inputs.xl', 'test/program_input_errors.xl',
+                                              'examples/material_check.xl',
                                               'test/program_build.xl', 'test/program_errors.xl'))
         if glad_version == '4.6':
             manifest['coverage']['tests'].extend(('examples/compute.xl', 'examples/debug_log.xl', 'test/core4.xl',

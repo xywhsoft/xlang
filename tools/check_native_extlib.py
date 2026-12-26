@@ -633,6 +633,10 @@ def main():
                  'test/resolver.xl': 'GLAD resolver ok',
                  'test/memory.xl': 'GLAD client memory ok',
                  'test/lifetime.xl': 'GLAD dispatch lifetime ok'}
+        if 'test/program_inputs.xl' in metadata['coverage']['tests']:
+            cases.update({'test/program_inputs.xl': 'GLAD active input snapshots ok',
+                          'test/program_input_errors.xl': 'GLAD reflection budgets and link state ok',
+                          'examples/material_check.xl': 'Rejected scalar tint, previous material still green'})
         if 'test/program_build.xl' in metadata['coverage']['tests']:
             cases.update({'test/program_build.xl': 'GLAD linked program ownership ok',
                           'test/program_errors.xl': 'GLAD shader diagnostics and link recovery ok',

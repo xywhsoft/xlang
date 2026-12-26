@@ -400,6 +400,16 @@ export class ProgramBuild
     end
 end
 
+// A copied description of one active input. The location belongs to the
+// specific program link, even though its name survives deletion.
+export class ProgramInput
+    string name
+    int index
+    int elements
+    c_uint kind
+    int location
+end
+
 export class GL
     private _State? state
 
@@ -494,6 +504,83 @@ export class GL
     func shaderSource(c_uint shader, string source)
         if string.byteLen(source) > 2147483647 then throw ValueError "Shader source exceeds GLsizei" end
         _shaderSource(self.checked(), shader, source)
+    end
+
+    private func programInt(c_uint program, c_uint key, Memory field) as int
+        field.writeInt(0, -1)
+        self.glGetProgramiv(program, key, field.pointer())
+        int value = int(field.readInt())
+        if value < 0 then throw RuntimeError "Cannot read program information" end
+        return value
+    end
+
+    // The driver counts the trailing NUL in MAX_LENGTH, but excludes it
+    // from the length written for each name. Never query a truncated name.
+    private func activeInputs(c_uint program, bool uniforms, int maxInputs, int maxNameBytes) as array<ProgramInput>
+        if maxInputs < 0 or maxNameBytes < 0 then throw ValueError "Negative program input budget" end
+        if self.glIsProgram(program) == 0 then throw ValueError "Unknown OpenGL program" end
+        array<ProgramInput> result = []
+        auto fields = Memory(12)
+        try
+            if self.programInt(program, GL_LINK_STATUS, fields) == 0 then throw ValueError "Program is not linked" end
+            c_uint countKey = GL_ACTIVE_ATTRIBUTES
+            c_uint lengthKey = GL_ACTIVE_ATTRIBUTE_MAX_LENGTH
+            if uniforms then
+                countKey = GL_ACTIVE_UNIFORMS
+                lengthKey = GL_ACTIVE_UNIFORM_MAX_LENGTH
+            end
+            int count = self.programInt(program, countKey, fields)
+            if count > maxInputs then throw ValueError "Too many active program inputs" end
+            if count == 0 then return result end
+            int capacity = self.programInt(program, lengthKey, fields)
+            if capacity < 2 then throw RuntimeError "Invalid program input name capacity" end
+            if capacity - 1 > maxNameBytes then throw ValueError "Program input name exceeds budget" end
+            auto text = Memory(capacity)
+            try
+                int i = 0
+                while i < count
+                    fields.writeInt(0, 0)
+                    fields.writeInt(4, 0)
+                    fields.writeUInt(8, 0)
+                    if uniforms then
+                        self.glGetActiveUniform(program, c_uint(i), c_int(capacity), fields.pointer(), fields.pointer(4), fields.pointer(8), text.pointer())
+                    else
+                        self.glGetActiveAttrib(program, c_uint(i), c_int(capacity), fields.pointer(), fields.pointer(4), fields.pointer(8), text.pointer())
+                    end
+                    int length = int(fields.readInt())
+                    if length <= 0 or length >= capacity then throw RuntimeError "Invalid program input name length" end
+                    auto item = ProgramInput()
+                    item.index = i
+                    item.elements = int(fields.readInt(4))
+                    item.kind = fields.readUInt(8)
+                    if item.elements < 1 or item.kind == 0 then throw RuntimeError "Invalid program input description" end
+                    point copy = _read(text.pointer(), c_size(length + 1))
+                    if copy == null then throw RuntimeError "Cannot copy program input name" end
+                    item.name = cstring.take(copy, length, _free)
+                    _validateName(item.name)
+                    if uniforms then
+                        item.location = int(self.glGetUniformLocation(program, text.pointer()))
+                    else
+                        item.location = int(self.glGetAttribLocation(program, text.pointer()))
+                    end
+                    result.push(item)
+                    i += 1
+                end
+            finally
+                text.close()
+            end
+        finally
+            fields.close()
+        end
+        return result
+    end
+
+    func activeAttributes(c_uint program, int maxInputs=4096, int maxNameBytes=65536) as array<ProgramInput>
+        return self.activeInputs(program, false, maxInputs, maxNameBytes)
+    end
+
+    func activeUniforms(c_uint program, int maxInputs=4096, int maxNameBytes=65536) as array<ProgramInput>
+        return self.activeInputs(program, true, maxInputs, maxNameBytes)
     end
 
     private func recordBuild(c_uint id, bool program, ShaderLog report, int limit)

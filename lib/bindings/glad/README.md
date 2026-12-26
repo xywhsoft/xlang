@@ -135,6 +135,22 @@ Keep that window alive and current while using the address.
 - [生命周期测试](test/program_build.xl)核对成功后没有附着的着色器、当前程序保持不变和延迟删除。
   [诊断测试](test/program_errors.xl)检查两个编译阶段、接口不匹配、日志限额及错误后的重新构建。
 
+## 检查链接后的材质输入
+
+[材质预览](examples/material_check.xl)演示热更新时的第二步检查。新旧程序都能链接，
+新版把颜色 `tint` 从四分量改成了标量。范例查出类型变化，继续使用旧材质绘制，
+再读取中心像素确认画面仍为绿色。运行 `xl run examples/material_check.xl`
+需要能创建 OpenGL 3.3 上下文的桌面。
+
+- `gl.activeAttributes(program)` 和 `gl.activeUniforms(program)` 分别返回当前链接的活跃顶点属性和 uniform。
+  按名称查找，驱动返回顺序可能改变，未参与计算的声明可能被移除。
+- 每个 `ProgramInput` 保留驱动给出的 `index`、`name`、GL 类型 `kind`、活跃元素数 `elements`
+  和 `location`。数组名保留驱动的 `[0]`，元素数与分量数含义不同。
+  uniform 块中的成员可能有名称但位置为 `-1`，不能用这个值直接更新块数据。
+- 可选参数 `maxInputs=4096` 和 `maxNameBytes=65536` 限制条目数量和每个名称的字节数，
+  名称预算不含结尾零字节。预算不足、程序失效或未链接时抛出 `ValueError`。
+  查询不会调用 `glUseProgram`。关闭窗口后仍可读快照，重新链接后须重新查询位置。
+
 ## 从 RGBA 像素上传货位图
 
 [拣货格](examples/pick_grid.xl)按从上到下的顺序写入四个货位，把纹理接到读取帧缓冲，

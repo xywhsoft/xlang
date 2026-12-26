@@ -1,0 +1,57 @@
+import glad
+
+func main(...)
+    auto window = glad.Context(24, 24, "Input budgets", false)
+    auto gl = window.api()
+    string vertex = "#version 330 core\nin vec2 corner;\nvoid main(){ gl_Position=vec4(corner,0,1); }"
+    string fragment = "#version 330 core\nout vec4 pixel;\nvoid main(){ pixel=vec4(1); }"
+    auto built = gl.buildProgram(vertex, fragment)
+    assert built.ok()
+    auto missing = gl.glCreateProgram()
+    assert missing != 0
+    int rejected = 0
+    try
+        gl.activeAttributes(0)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        gl.activeUniforms(missing)
+    catch ValueError
+        rejected += 1
+    end
+    gl.glDeleteProgram(missing)
+    try
+        gl.activeAttributes(built.program, 0)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        gl.activeAttributes(built.program, 1, 5)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        gl.activeUniforms(built.program, 1, -1)
+    catch ValueError
+        rejected += 1
+    end
+    assert rejected == 5
+    assert gl.activeUniforms(built.program, 0, 0).length == 0
+    assert gl.activeAttributes(built.program, 1, 6)[0].name == "corner"
+    gl.glDeleteProgram(built.program)
+    try
+        gl.activeAttributes(built.program)
+    catch ValueError
+        rejected += 1
+    end
+    assert rejected == 6 and gl.glGetError() == glad.GL_NO_ERROR
+    window.close()
+    try
+        gl.activeUniforms(built.program)
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 7
+    println("GLAD reflection budgets and link state ok")
+end
