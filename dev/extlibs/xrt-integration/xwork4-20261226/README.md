@@ -1,0 +1,29 @@
+# XWORK 4.0 本地预览
+
+这是 25 个扩展包接入过程中的一份独立源码。它把 XWORK、XLLM、XLLM-Session 和三项 HTTP 依赖还原到新目录。主线已安装的包不会变动。需要本地 xlang、XRT 仓库和可用的 Git、Python、xl。
+
+在 xlang 仓库根目录执行下列 PowerShell 命令。$root 和验收输出应指向尚不存在的目录。请把 $xl 换成与预览匹配、没有预装同名包的开发工具链。
+
+```powershell
+$preview = "dev/extlibs/xrt-integration/xwork4-20261226"
+$root = "D:/xlang-preview/work4"
+$xl = "D:/xlang-preview/plain/win_x64/xl.exe"
+python -B "$preview/prepare.py" --xrt D:/git/xrt --out $root
+python -B "$preview/check.py" --root $root --xl $xl --out "$root-check" --case executor_tools --case finish_once --case resume_preflight --case resume_group --case finish_interrupted --case toolcb_image --case exchange_thread
+```
+
+[prepare.py](prepare.py) 先还原[模型与会话预览](../xllm4-20261226)，再应用 [XWORK 变更](package.patch)。脚本从本地 Git 提交读取上游实现，并核对六个包的实现头、声明头和补丁摘要。Windows 和 Linux 使用各自平台的 xl。若已在隔离 SDK 中按相同版本构建并安装六个包，给 check.py 加上 `--native` 并使用该 SDK 的 xl 即可检验静态和动态链接。省略 `--case` 可运行已登记的 82 个范例、26 个专项测试和一个原生线程对照。收录范围与已通过范围分别见脚本和验收记录。
+
+## 从中断恢复
+
+打开还原目录中的 `lib/bindings/xwork/README.md`。建议先运行 `run_offline.xl`，再运行 `resume_decision.xl` 和 `resume_group.xl`。后两个范例先检查待处理的工具调用。用 `row.identify(decision)` 复制该次执行的身份，再把决定和对应的工具调用 ID 加入批次。`snapshot.validate` 负责检查这份快照里的决定。实际恢复还会检查当前会话，避免使用已经过期的决定。
+
+如果明确要结束这一轮，参看 `finish_interrupted.xl`。传入最后亲自检查过的记录序号。完成时会话会写入结果不确定的工具记录以及合成回复。失败时重新检查末尾状态，部分记录可能已经写入。
+
+## 直接执行工具
+
+`executor_session.xl` 展示如何把工具定义复制给一个空请求，在本机临时目录执行读取，再取出结果。执行器交付了结果时 `execute` 返回真。工具操作是否成功由 `success` 给出。`executor_tools.xl` 还会验证文件不存在时保留诊断，后续读取能够正常完成。
+
+## 边界
+
+本预览覆盖 217 个公共函数中的 201 个。技能目录、MCP 选择和部分工具结果写入仍在接入。旧的模型回调、运行阶段和部分配置测试以及性能基线仍需迁移。正式包切换需继续验证跨平台执行、生命周期与手写 C 对照。
