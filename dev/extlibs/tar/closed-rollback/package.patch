@@ -1,0 +1,59 @@
+--- a/extlibs/tar/xrt_tar_internal.h
++++ b/extlibs/tar/xrt_tar_internal.h
+@@ -73,4 +73,7 @@
+ 	xwriter* Writer;
+ 	xfile File; /* 借用 Writer 持有的事务文件，仅在流关闭前用于无分配回滚。 */
++#if defined(_WIN32) || defined(_WIN64)
++	xfile RollbackFile; /* 只读共享句柄，写入流关闭后仍可按文件身份回滚。 */
++#endif
+ 	bool TakeWriter;
+ 	xbuffer* Memory;
+--- a/extlibs/tar/xrt_tar_writer.c
++++ b/extlibs/tar/xrt_tar_writer.c
+@@ -449,4 +449,23 @@
+ 		goto cleanup;
+ 	}
++#if defined(_WIN32) || defined(_WIN64)
++	/* Windows 按路径删除需要转换编码。预留同一文件的只读句柄，
++	 * 让写入流在提交前正常关闭，提交失败后仍能无分配地撤销。 */
++	{
++		xfileinfo Original, Held;
++		xfile Rollback = xrtOpen(pWriter->Temporary, XFILE_READ | XFILE_NOFOLLOW);
++		if ( Rollback == NULL || !xrtFileStat(File, &Original) ||
++			!xrtFileStat(Rollback, &Held) ||
++			(Original.Available & Held.Available & XFILE_INFO_IDENTITY) == 0 ||
++			Original.Device != Held.Device || Original.Identity != Held.Identity ) {
++			__xrtTarSetWriterError(pWriter, __xrtTarIoFailureCode(),
++				"cannot retain TAR rollback file: %s", sPath);
++			if ( Rollback != NULL ) { (void)xrtClose(Rollback); }
++			pWriter->Failed = true;
++			goto cleanup;
++		}
++		pWriter->RollbackFile = Rollback;
++	}
++#endif
+ 	pWriter->File = File;
+ 	pWriter->Writer = xrtWriterTakeFile(&File);
+@@ -1015,4 +1034,9 @@
+ 			return false;
+ 		}
++#if defined(_WIN32) || defined(_WIN64)
++		/* 提交成功后该句柄已指向目标，只能关闭，不能再标记删除。 */
++		(void)xrtClose(pWriter->RollbackFile);
++		pWriter->RollbackFile = NULL;
++#endif
+ 		xrtFree(pWriter->Temporary);
+ 		pWriter->Temporary = NULL;
+@@ -1072,4 +1096,12 @@
+ 		(void)xrtWriterDestroy(pWriter->Writer);
+ 	}
++#if defined(_WIN32) || defined(_WIN64)
++	if ( pWriter->RollbackFile != NULL ) {
++		if ( pWriter->Temporary != NULL && !bDeleted ) {
++			bDeleted = xrtFileDeleteOpen(pWriter->RollbackFile, pWriter->Temporary);
++		}
++		(void)xrtClose(pWriter->RollbackFile);
++	}
++#endif
+ 	if ( pWriter->Temporary != NULL && !bDeleted ) {
+ 		(void)xrtFileDelete(pWriter->Temporary);

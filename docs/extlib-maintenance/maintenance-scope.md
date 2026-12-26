@@ -61,6 +61,14 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File dev/extlibs/qualificatio
 
 [编码对照与包级记录](../../dev/release-materials/provenance/extlib-maintenance-guard-encoding-20261227.json)保留修复前后的摘要。重新运行 gettext、pinyin、srt、md4c 的完整 Windows 默认检查，共 223 项通过。其中 gettext 独立程序完成 156 个 PO 用例和 98 次真实分配失败检查。其他十个包的功能验收单列，脚本解析通过只说明执行语句已恢复。
 
+### TAR 关闭后回滚
+
+2026-12-27 在 Windows 复现了写入流关闭、提交改名失败后，销毁阶段再遇低内存会残留一个临时文件的问题。现在创建事务时通过 XRT 打开共享只读句柄，核对设备和文件标识。写入流照常刷新、关闭后再提交。改名失败可重试，放弃时按持有的句柄清理，提交成功只关闭句柄。无法确认文件身份时创建事务失败。
+
+[验收记录](../../dev/release-materials/provenance/extlib-maintenance-tar-20261227.json)包含原始探针对照、重试和完整包级结果。修复后未触发分配，也没有残留临时文件，原目标保持不变。读取、写入、长整数、文本元数据、XZ 互操作和独立程序均通过。覆盖提取失败时保护旧文件是[另一个问题](../../dev/extlib_blockers/tar_overwrite_failed_entry.md)，继续保留。
+
+[安装目录修正](../../dev/extlibs/tar/windows-layout/package.patch)和[关闭后回滚](../../dev/extlibs/tar/closed-rollback/package.patch)以平台目录为根。旧包在独立副本用 git -c core.autocrlf=false apply --check 校验后应用补丁，并按上节复核脚本编码。验收日志须包含 closed transaction rollback OOM 通过记录。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -131,7 +139,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File dev/extlibs/qualificatio
 | `pkcs` | PKCS 与 DER 处理 | 非法 OID 拒绝后的错误诊断仍有异常，需复测 XRT。 | 待复验 |
 | `sqlite` | SQLite 数据库 | 双平台有完整通过记录，历史产物截断、异常退出仍待核清。 | 待复验 |
 | `stb_image_resize2` | 图像缩放 | 自身验收通过，依赖 stb_image 的构造器边界和旧挂载风险需复核。 | 待复验 |
-| `tar` | TAR 打包与解包 | 覆盖提取和低内存回滚风险未关闭。 | 待复验 |
+| `tar` | TAR 打包与解包 | 覆盖提取和低内存回滚风险未关闭。 | Windows 默认测试通过，已修复关闭后低内存回滚。覆盖解压与 Linux 待验 |
 
 ## B 组（10）
 
