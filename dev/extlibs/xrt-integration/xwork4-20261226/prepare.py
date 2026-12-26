@@ -30,6 +30,7 @@ PATCHES = (
     ("package.patch", "94d058d28f082e341ccaebcb7878272be6ba74902b620ea2d7788dd24e638ea2"),
     ("contracts.patch", "f24cd164c7fc09525aed15b2e80dcdc47821bee30486081004242dcd3436b164"),
     ("selection.patch", "c2f11feed35c778d58e97f0ff140a41fcdca26ab68034c9fc05b09430b637468"),
+    ("skills.patch", "2f2a26337ca39304595060f17959605a9824170a89489d2b9d1a7a5c60f6f05b"),
 )
 
 

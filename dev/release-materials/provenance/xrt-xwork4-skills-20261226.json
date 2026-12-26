@@ -1,0 +1,95 @@
+{
+  "scope": "XWORK 4.0 preview, skill document, authorized search, invocation and bounded reads",
+  "prior": "3034ed9c6",
+  "xrt": "e35787083e5ad680f51825d7d644bc6916dc5d5a",
+  "sourceSha256": {
+    "dev/extlibs/xrt-integration/xwork4-20261226/skills.patch": "2f2a26337ca39304595060f17959605a9824170a89489d2b9d1a7a5c60f6f05b",
+    "dev/extlibs/xrt-integration/xwork4-20261226/prepare.py": "6af797a3e20d8bab8d053c0c5087e36ff1326fd356e071e1d5cf2f44f7050e92",
+    "dev/extlibs/xrt-integration/xwork4-20261226/README.md": "450ae2f7cebca507120bed19dc97a06ce2bbe41596400ca4404c4bb306427db8"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "catalog484/source1/report.json": "575ed2be32e4c97e0cd1f2c191271c8c62604db7973dd103a8012de106a4ca4c",
+    "catalog484/native1/report.json": "fe77c23dd5a9f510b226c8a11a16bd77aea2a85a901e7cdcf4d0217401ce7a5d",
+    "catalog484/unit2.log": "592d51e1726df0ec41c853e40cf928040680631fd351fc875cd9ee48bfd1a82c",
+    "catalog484/unit2.err": "fd6ba47a3c8794eb3210b479b0a25852726c28b1cd8e472f507ff567400ca30c",
+    "catalog484/install1/build.json": "7a10cd8f9b3098aaaf7cd122af58c79798670815d50356ce04a2a0d803fda8a0",
+    "catalog484/install1/audit/report.json": "9b0ca00b59c707d0cf175f2f158608b3b6f185e8f96ddad2085d025aee1b96d1",
+    "catalog484/install1/audit/objects/inventory.json": "0cb81c8cc8c60c1fda8ab40f6e8f974fa4ee87c0f07d0f3b5493630c820acb62",
+    "catalog485/check1/report.json": "e872359182c723b1f5990943c1a82a2a1029b45a79ae8c15e90923e383314b34",
+    "catalog485/zip1/report.json": "fcfa3ebb1c79df5401050f4f760010c35dc01ce59d6d4dbc2e903981e2f00f71",
+    "catalog485/xlang-work4-win-x64.zip": "b68f09a4a32e40bb44fc2e823623aa29a6c105162e8a458c69dcb34200bd56ad",
+    "ai459/pass25e-404/pinned.json": "6e9db06fa15103d13b90e2a67fed649e694a77c7104f7f78b16ce254fe42b076",
+    "ai459/pass25e-404/inputs/cases.json": "6ef7a0aefbbe74c1c95c6f1f22fae343d9655998c82fb016d19c5bdc7819d7c7",
+    "ai459/pass25e-404/inputs/verify.py": "a2e32340543149583139ec68416ada557b2daee72d31862d8df18550b2bb9a04"
+  },
+  "mapping": {
+    "functions": 217,
+    "constants": 170,
+    "remaining": [],
+    "added": [
+      "xworkSkillCatalogCreate",
+      "xworkSkillCatalogDestroy",
+      "xworkSkillDestroy",
+      "xworkSkillExpand",
+      "xworkSkillHeaderBytes",
+      "xworkSkillInfo",
+      "xworkSkillInvoke",
+      "xworkSkillParse",
+      "xworkSkillRead",
+      "xworkSkillResourcePathValid",
+      "xworkSkillSearch"
+    ],
+    "xlangAbi": "24",
+    "unitTests": 16
+  },
+  "windows": {
+    "registeredExamples": 89,
+    "registeredTests": 91,
+    "nativeControls": 2,
+    "sourceAndNativeCases": [
+      "skill_document",
+      "skill_expand",
+      "skill_catalog",
+      "skill_resource",
+      "skill_fields",
+      "skill_search",
+      "skill_read"
+    ],
+    "sourceJit": 7,
+    "sourceStandalone": 7,
+    "nativeJit": 23,
+    "nativeStandalone": 22,
+    "extraNativeCase": "native_binding_contract",
+    "restoredSourceChecks": [
+      "skill_fields",
+      "skill_search",
+      "skill_read"
+    ],
+    "archive": {
+      "files": 619,
+      "name": "xlang-work4-win-x64.zip",
+      "packages": [
+        "xhttp",
+        "xhttp-policy",
+        "xhttp-client",
+        "xllm",
+        "xllm-session",
+        "xwork"
+      ],
+      "xworkExamples": 89,
+      "unpackedCases": [
+        "skill_resource",
+        "mcp_selection",
+        "native_binding_contract"
+      ],
+      "nativeJit": 8,
+      "nativeStandalone": 7
+    }
+  },
+  "limits": [
+    "The 217 entry count describes declaration mappings in this preview only. It does not establish zero overhead or complete behavior.",
+    "No Linux pass is claimed. A queue of 182 programs is pinned for source validation.",
+    "Native acceptance of third-party models, sustained lifecycle stress, performance and package replacement are separate."
+  ]
+}

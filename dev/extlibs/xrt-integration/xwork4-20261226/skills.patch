@@ -1,0 +1,1274 @@
+diff --git a/lib/bindings/xwork/README.md b/lib/bindings/xwork/README.md
+--- a/lib/bindings/xwork/README.md
++++ b/lib/bindings/xwork/README.md
+@@ -162,6 +162,18 @@
+ 83. [保存工具选择](examples/mcp_selection.xl) 用四个演示字段重建本地记录，关闭记录后打印 `library count 64`。实际使用时应通过 `agent.findMcpSelection` 按服务和工具名查找，或通过 `agent.mcpSelection` 按调用名查找。查找和导入失败会清空目标记录。只在相同项目和连接身份下重用记录，不保存请求参数、服务地址或授权头。
+ 84. [定制长结果的预览](examples/tool_preview.xl) 输出 `true true false`。正文超过内联上限时会采用工具给出的预览。本例关闭了制品写入，完整统计不会另存为文件。`setPreview` 只接受一次非空 UTF-8 文本，最多 8192 字节，超长或重复的请求会返回假。
+ 85. [复用技能说明](examples/skill_reuse.xl) 输出 `true false` 和 `false true`。仅在获准读取完整的纯文本技能说明后，用只读工具写入正文并标记成功，最后调用 `markSkill`。两次都执行工具回调。正文与参数相同且先前的完整记录仍有效时，第二次可以只写入对先前记录的引用。不要给搜索结果、检查信息或资源片段加此标记。
++86. [读取技能文档](examples/skill_document.xl) 检查标题是否完整，再解析名称、说明、依赖和参数。分段读取时，`headerBytes` 返回零表示尚未读到完整的头部。最后一段才把 `endOfFile` 设为真。返回长度按字节计。取出的字符串在文档关闭后仍可读。
++87. [展开技能参数](examples/skill_expand.xl) 用 `alpha` 替换 `$target`。这里只做文字替换。要检查来源、依赖和版本，请通过目录调用。输出对象可复用，展开失败会清除上次的结果。
++88. [从目录调用技能](examples/skill_catalog.xl) 在内存里查找 `verify`，按来源和所需的 MCP 服务授权，输出 `Inspect build alpha`。把允许的服务改成其他名称，搜索页就会变为空页。读取条目前应先检查 `count`。
++89. [读取技能资源](examples/skill_resource.xl) 只允许从指定文档版本读取内存中的调色板。读取后还要重新核对权限。改用文件系统时，宿主需要确保文件是获准版本、获准目录里的常规文件。单独检查路径格式无法保证实际文件满足这些条件。
++
++### 技能目录的生命周期
++
++`SkillCatalog.open` 依次接收标识、来源、目录、文档和优先级数组。数量传 `-1` 表示使用全部行。每个标识以优先级最高的来源为准，优先级相同时保留最早的来源。创建后可释放原始数组。搜索页按标识排序，`cursor` 可用于下一次查询。结果页的容量范围是 1 到 1024，非空页默认指向首项。调用 `select(i)` 切换到同一页的其他条目，失败时保留原位置。页面保留原始目录，使用完后请调用 `close()`。
++
++`SkillAccess` 的授权和读取回调在创建它的线程执行。`SkillRequest` 只在本次回调期间有效。`requirement` 指明需要检查的权限，`requested` 给出具体标识、依赖名称或路径。按需启用 `userSelected`，只有用户明确选择时才允许使用手动调用权限。搜索成功后，调用和读取仍必须传入选中的标识、文档摘要并重新授权。
++
++资源回调只可调用一次 `provide`，空文件也请显式传入 `b""`。超出上限、重复提交、回调失败或读取期间撤销权限都不会交付数据。成功后用 `dataBytes()` 复制字节，二进制资源的 `text` 为空。有关版本失效、权限变化和重入行为，请参阅 [搜索测试](test/skill_search.xl) 与 [资源测试](test/skill_read.xl)。
+
+ `restoreMcpTool` 根据当前服务范围、调用名、定义摘要、允许的工具效果和参数定义字节上限重新核对选择。恢复不执行工具，也不能替代调用时的权限检查。使用支持取消的重载时，将 `CancellationToken` 放在 `WorkError` 前面。`test/mcp/stdio.xl` 在本机演示取消、超时、拒绝过期定义、恢复和重复恢复。
+
+diff --git a/lib/bindings/xwork/examples/skill_catalog.xl b/lib/bindings/xwork/examples/skill_catalog.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xwork/examples/skill_catalog.xl
+@@ -0,0 +1,27 @@
++import "xwork" as work
++
++func main(...) as int
++    auto issue = work.WorkError.open()
++    string text = "---\nname: verify\ndescription: Check test results\nmcp: [build]\narguments: [target]\n---\nInspect build $target"
++    array<c_int> priorities = [c_int(1)]
++    auto catalog = work.SkillCatalog.open(array<string>["check"], array<string>["tutorial"], array<string>["demo"], array<string>[text], priorities, -1, issue)
++    if catalog == null then throw RuntimeError issue.message end
++    auto access = work.SkillAccess.open(func(work.SkillRequest request) as bool
++        if request.origin != "tutorial" or request.id != "check" then return false end
++        if request.requirement == work.XWORK_SKILL_ACCESS then return true end
++        return request.requirement == work.XWORK_SKILL_REQUIRE_MCP and request.requested == "build"
++    end)
++    auto page = catalog.search(access, "verify")
++    assert page.count == 1 and (page.mcpAt(0) ?? "") == "build"
++    auto output = work.SkillOutput.open()
++    assert catalog.invoke(access, page.id ?? "", page.digest ?? "", "alpha", output, issue)
++    catalog.close()
++    access.close()
++    assert (page.name ?? "") == "verify"
++    page.close()
++    assert (output.text ?? "") == "Inspect build alpha"
++    println(output.text ?? "")
++    output.close()
++    issue.close()
++    return 0
++end
+diff --git a/lib/bindings/xwork/examples/skill_document.xl b/lib/bindings/xwork/examples/skill_document.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xwork/examples/skill_document.xl
+@@ -0,0 +1,19 @@
++import "xwork" as work
++
++func main(...) as int
++    auto issue = work.WorkError.open()
++    string header = "---\nname: verify\ndescription: Check test results\nmcp: [build]\narguments: [target]\n---\n"
++    string prompt = "Inspect build $target"
++    assert work.Skill.headerBytes(header + prompt, true) > 0
++    auto doc = work.Skill.parse(header + prompt, issue)
++    if doc == null then throw RuntimeError issue.message end
++    assert doc.name == "verify" and doc.description == "Check test results"
++    assert doc.mcpCount == 1 and (doc.mcpAt(0) ?? "") == "build"
++    assert doc.argumentCount == 1 and (doc.argumentAt(0) ?? "") == "target"
++    auto name = doc.name
++    doc.close()
++    issue.close()
++    assert name == "verify"
++    println("xwork skill document read")
++    return 0
++end
+diff --git a/lib/bindings/xwork/examples/skill_expand.xl b/lib/bindings/xwork/examples/skill_expand.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xwork/examples/skill_expand.xl
+@@ -0,0 +1,17 @@
++import "xwork" as work
++
++func main(...) as int
++    auto issue = work.WorkError.open()
++    auto output = work.SkillOutput.open()
++    array<string> names = array<string>["target"]
++    if not work.Skill.expand(names, -1, "Inspect build $target", "tutorial", "alpha", output, issue) then throw RuntimeError issue.message end
++    auto prompt = output.text
++    assert output.size == 19 and (prompt ?? "") == "Inspect build alpha"
++    assert work.Skill.resourcePathValid("assets/logo.png")
++    assert not work.Skill.resourcePathValid("../outside")
++    output.close()
++    issue.close()
++    assert (prompt ?? "") == "Inspect build alpha"
++    println("xwork literal skill expansion passed")
++    return 0
++end
+diff --git a/lib/bindings/xwork/examples/skill_resource.xl b/lib/bindings/xwork/examples/skill_resource.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xwork/examples/skill_resource.xl
+@@ -0,0 +1,32 @@
++import "xwork" as work
++
++// 教学资源来自内存。只向指定版本和指定路径交付数据。
++func main(...) as int
++    auto issue = work.WorkError.open()
++    string text = "---\nname: colors\ndescription: Local palette\nassets: [assets/palette.bin]\n---\nView colors"
++    auto source = work.Skill.parse(text, issue)
++    if source == null then throw RuntimeError issue.message end
++    auto digest = source.digest
++    source.close()
++    array<c_int> priorities = [c_int(0)]
++    auto catalog = work.SkillCatalog.open(array<string>["colors"], array<string>["tutorial"], array<string>["demo"], array<string>[text], priorities, -1, issue)
++    if catalog == null then throw RuntimeError issue.message end
++    auto access = work.SkillAccess.open(func(work.SkillRequest request) as bool
++        if request.origin != "tutorial" or request.id != "colors" or request.digest != digest then return false end
++        if request.requirement == work.XWORK_SKILL_ACCESS then return true end
++        return request.requirement == work.XWORK_SKILL_READ_RESOURCE and request.requested == "assets/palette.bin"
++    end, func(work.SkillRequest request) as bool
++        if request.digest != digest or request.requested != "assets/palette.bin" or request.limit < 3 then return false end
++        return request.provide(b"\x00\x7f\xff")
++    end)
++    auto output = work.SkillOutput.open()
++    assert catalog.read(access, "colors", digest, "assets/palette.bin", 3, output, issue)
++    auto palette = output.dataBytes()
++    output.close()
++    access.close()
++    catalog.close()
++    issue.close()
++    assert palette == b"\x00\x7f\xff"
++    println("xwork skill resource read")
++    return 0
++end
+diff --git a/lib/bindings/xwork/include/xlang_xwork_skill_catalog.h b/lib/bindings/xwork/include/xlang_xwork_skill_catalog.h
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xwork/include/xlang_xwork_skill_catalog.h
+@@ -0,0 +1,111 @@
++#ifndef XLANG_XWORK_SKILL_CATALOG_H
++#define XLANG_XWORK_SKILL_CATALOG_H
++
++#include "xlang_xwork_skills.h"
++#include "xlang_xllm_data.h"
++
++typedef struct XL6WorkSkillAccess XL6WorkSkillAccess;
++typedef struct XL6WorkSkillCatalog XL6WorkSkillCatalog;
++typedef struct XL6WorkSkillRequest {
++    const xwork_skill_selection* item;
++    xwork_skill_requirement requirement;
++    const char* name;
++    size_t limit;
++    void** data;
++    size_t* bytes;
++    bool supplied, invalid;
++} XL6WorkSkillRequest;
++
++typedef struct XL6WorkSkillCallbacks {
++    bool (*allow)(XL6WorkSkillRequest*, void*);
++    bool (*read)(XL6WorkSkillRequest*, void*);
++    void* user;
++} XL6WorkSkillCallbacks;
++
++typedef struct XL6WorkSkillPage {
++    XL6WorkSkillCatalog* owner;
++    size_t count, cursor, index;
++    xwork_skill_selection items[];
++} XL6WorkSkillPage;
++
++extern const XL6_ForeignViewDescriptorV1 xl6WorkSkillCatalogPolicy;
++extern const XL6_ForeignViewDescriptorV1 xl6WorkSkillPagePolicy;
++extern const XL6_ForeignViewDescriptorV1 xl6WorkSkillAccessPolicy;
++
++int xl6WorkOpenSkillCatalog(const xwork_skill_source*, size_t, xwork_error*, XL6WorkSkillCatalog**);
++void xl6WorkDropSkillCatalog(XL6WorkSkillCatalog*);
++int xl6WorkOpenSkillAccess(const XL6WorkSkillCallbacks*, const XL6SessionCallbackOwner*, XL6WorkSkillAccess**);
++void xl6WorkDropSkillAccess(XL6WorkSkillAccess*);
++int xl6WorkSkillSearch(XL6WorkSkillCatalog*, XL6WorkSkillAccess*, const char*, size_t, size_t,
++                       bool, XL6WorkSkillPage**);
++void xl6WorkDropSkillPage(XL6WorkSkillPage*);
++bool xl6WorkSkillInvoke(XL6WorkSkillCatalog*, XL6WorkSkillAccess*, const char*, const char*,
++                        const char*, XL6WorkSkillOutput*, xwork_error*, bool);
++bool xl6WorkSkillRead(XL6WorkSkillCatalog*, XL6WorkSkillAccess*, const char*, const char*,
++                      const char*, size_t, XL6WorkSkillOutput*, xwork_error*, bool);
++bool xl6WorkSkillSupply(XL6WorkSkillRequest*, const uint8_t*, size_t);
++
++static inline bool xl6WorkSkillSelect(XL6WorkSkillPage* page, size_t index)
++{
++    if (index >= page->count) return false;
++    page->index = index;
++    return true;
++}
++
++static inline const xwork_skill_selection* xl6WorkSkillPageItem(const XL6WorkSkillPage* page)
++{
++    return page->index < page->count ? &page->items[page->index] : NULL;
++}
++
++static inline const xwork_skill_selection* xl6WorkSkillRequestItem(const XL6WorkSkillRequest* request)
++{
++    return request->item;
++}
++
++#define XL6_WORK_SKILL_ACCESSOR(Owner, Name, Type, Field, Fallback) \
++    static inline Type xl6WorkSkill##Owner##Name(const XL6WorkSkill##Owner* row) \
++    { \
++        const xwork_skill_selection* item = xl6WorkSkill##Owner##Item(row); \
++        return item ? item->Field : Fallback; \
++    }
++#define XL6_WORK_SKILL_PAIR(Name, Type, Field, Fallback) \
++    XL6_WORK_SKILL_ACCESSOR(Page, Name, Type, Field, Fallback) \
++    XL6_WORK_SKILL_ACCESSOR(Request, Name, Type, Field, Fallback)
++XL6_WORK_SKILL_PAIR(Id, const char*, Id, NULL)
++XL6_WORK_SKILL_PAIR(Origin, const char*, Origin, NULL)
++XL6_WORK_SKILL_PAIR(Directory, const char*, Directory, NULL)
++XL6_WORK_SKILL_PAIR(Name, const char*, Info.Name, NULL)
++XL6_WORK_SKILL_PAIR(Description, const char*, Info.Description, NULL)
++XL6_WORK_SKILL_PAIR(Digest, const char*, Info.Digest, NULL)
++XL6_WORK_SKILL_PAIR(Version, const char*, Info.Version, NULL)
++XL6_WORK_SKILL_PAIR(License, const char*, Info.License, NULL)
++XL6_WORK_SKILL_PAIR(Compatibility, const char*, Info.Compatibility, NULL)
++XL6_WORK_SKILL_PAIR(ArgumentHint, const char*, Info.ArgumentHint, NULL)
++XL6_WORK_SKILL_PAIR(AutoInvoke, bool, Info.AutoInvoke, false)
++XL6_WORK_SKILL_PAIR(UserInvocable, bool, Info.UserInvocable, false)
++XL6_WORK_SKILL_PAIR(AutoResources, bool, Info.AutoResources, false)
++XL6_WORK_SKILL_PAIR(BodyBytes, size_t, Info.BodyBytes, 0)
++
++#define XL6_WORK_SKILL_ITEM(Owner, Name, Field) \
++    static inline const char* xl6WorkSkill##Owner##Name##At(const XL6WorkSkill##Owner* row, size_t index) \
++    { \
++        const xwork_skill_selection* item = xl6WorkSkill##Owner##Item(row); \
++        return item && index < item->Info.Field.Count ? item->Info.Field.Items[index] : NULL; \
++    }
++#define XL6_WORK_SKILL_ENTRIES(Name, Field) \
++    XL6_WORK_SKILL_PAIR(Name##Count, size_t, Info.Field.Count, 0) \
++    XL6_WORK_SKILL_ITEM(Page, Name, Field) \
++    XL6_WORK_SKILL_ITEM(Request, Name, Field)
++XL6_WORK_SKILL_ENTRIES(Tool, Tools)
++XL6_WORK_SKILL_ENTRIES(Mcp, Mcp)
++XL6_WORK_SKILL_ENTRIES(Permission, Permissions)
++XL6_WORK_SKILL_ENTRIES(Argument, Arguments)
++XL6_WORK_SKILL_ENTRIES(Script, Scripts)
++XL6_WORK_SKILL_ENTRIES(Template, Templates)
++XL6_WORK_SKILL_ENTRIES(Asset, Assets)
++#undef XL6_WORK_SKILL_ENTRIES
++#undef XL6_WORK_SKILL_ITEM
++#undef XL6_WORK_SKILL_PAIR
++#undef XL6_WORK_SKILL_ACCESSOR
++
++#endif
+diff --git a/lib/bindings/xwork/include/xlang_xwork_skills.h b/lib/bindings/xwork/include/xlang_xwork_skills.h
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xwork/include/xlang_xwork_skills.h
+@@ -0,0 +1,109 @@
++#ifndef XLANG_XWORK_SKILLS_H
++#define XLANG_XWORK_SKILLS_H
++
++#include "xlang_xwork.h"
++#include <__xl_runtime/xl6_foreign_view.h>
++#include <string.h>
++
++extern const XL6_ForeignViewDescriptorV1 xl6WorkSkillPolicy;
++extern const XL6_ForeignViewDescriptorV1 xl6WorkSkillOutputPolicy;
++
++/* Adopt the native allocation. Expose only copies, including a zero-length
++ * bytes view for successful empty resources. A failed operation clears it. */
++typedef struct XL6WorkSkillOutput {
++    void* data;
++    size_t size;
++    bool isText;
++} XL6WorkSkillOutput;
++
++static inline void xl6WorkInitSkillOutput(XL6WorkSkillOutput* out)
++{
++    *out = (XL6WorkSkillOutput){0};
++}
++
++static inline void xl6WorkDropSkillOutput(XL6WorkSkillOutput* out)
++{
++    xrtFree(out->data);
++    xl6WorkInitSkillOutput(out);
++}
++
++static inline bool xl6WorkSkillSetText(XL6WorkSkillOutput* out, char* text)
++{
++    xl6WorkDropSkillOutput(out);
++    if (!text) return false;
++    out->data = text;
++    out->size = strlen(text);
++    out->isText = true;
++    return true;
++}
++
++static inline const char* xl6WorkSkillText(const XL6WorkSkillOutput* out)
++{
++    return out->isText ? (const char*)out->data : NULL;
++}
++
++static inline void xl6WorkSkillBytes(const XL6WorkSkillOutput* out, xbytesview* bytes)
++{
++    *bytes = (xbytesview){out->size ? (const uint8_t*)out->data : (const uint8_t*)"", out->size};
++}
++
++static inline int xl6WorkSkillParse(xstrview text, xwork_error* issue, xwork_skill_document** result)
++{
++    *result = xworkSkillParse(text.Data, text.Size, issue);
++    return 0;
++}
++
++static inline size_t xl6WorkSkillHeaderBytes(xstrview text, bool endOfFile)
++{
++    return xworkSkillHeaderBytes(text.Data, text.Size, endOfFile);
++}
++
++static inline bool xl6WorkSkillExpand(const char* const* names, size_t count, const char* text,
++                                      const char* directory, const char* arguments,
++                                      XL6WorkSkillOutput* out, xwork_error* issue)
++{
++    return xl6WorkSkillSetText(out, xworkSkillExpand(text, directory, arguments, names, count, issue));
++}
++
++/* The immutable document owns every pointer. Resolve the view during the
++ * call so no secondary owner or per-property string table is needed. */
++#define XL6_WORK_SKILL_FIELD(Name, Type, Fallback) \
++    static inline Type xl6WorkSkill##Name(const xwork_skill_document* doc) \
++    { \
++        xwork_skill_info info; \
++        return xworkSkillInfo(doc, &info) ? info.Name : Fallback; \
++    }
++XL6_WORK_SKILL_FIELD(Name, const char*, NULL)
++XL6_WORK_SKILL_FIELD(Description, const char*, NULL)
++XL6_WORK_SKILL_FIELD(Digest, const char*, NULL)
++XL6_WORK_SKILL_FIELD(Version, const char*, NULL)
++XL6_WORK_SKILL_FIELD(License, const char*, NULL)
++XL6_WORK_SKILL_FIELD(Compatibility, const char*, NULL)
++XL6_WORK_SKILL_FIELD(ArgumentHint, const char*, NULL)
++XL6_WORK_SKILL_FIELD(AutoInvoke, bool, false)
++XL6_WORK_SKILL_FIELD(UserInvocable, bool, false)
++XL6_WORK_SKILL_FIELD(AutoResources, bool, false)
++XL6_WORK_SKILL_FIELD(BodyBytes, size_t, 0)
++#undef XL6_WORK_SKILL_FIELD
++
++#define XL6_WORK_SKILL_LIST(Name, Field) \
++    static inline size_t xl6WorkSkill##Name##Count(const xwork_skill_document* doc) \
++    { \
++        xwork_skill_info info; \
++        return xworkSkillInfo(doc, &info) ? info.Field.Count : 0; \
++    } \
++    static inline const char* xl6WorkSkill##Name##At(const xwork_skill_document* doc, size_t index) \
++    { \
++        xwork_skill_info info; \
++        return xworkSkillInfo(doc, &info) && index < info.Field.Count ? info.Field.Items[index] : NULL; \
++    }
++XL6_WORK_SKILL_LIST(Tool, Tools)
++XL6_WORK_SKILL_LIST(Mcp, Mcp)
++XL6_WORK_SKILL_LIST(Permission, Permissions)
++XL6_WORK_SKILL_LIST(Argument, Arguments)
++XL6_WORK_SKILL_LIST(Script, Scripts)
++XL6_WORK_SKILL_LIST(Template, Templates)
++XL6_WORK_SKILL_LIST(Asset, Assets)
++#undef XL6_WORK_SKILL_LIST
++
++#endif
+diff --git a/lib/bindings/xwork/native/data.c b/lib/bindings/xwork/native/data.c
+--- a/lib/bindings/xwork/native/data.c
++++ b/lib/bindings/xwork/native/data.c
+@@ -1,3 +1,5 @@
++#include "xlang_xwork_skill_catalog.h"
++#include "xlang_xwork_skills.h"
+ #include "xlang_xwork_schedule.h"
+ #include "xlang_xwork_catalog.h"
+ #include <__xl_runtime/xl6_native_handle.h>
+@@ -13,6 +15,240 @@
+     .family = "xwork.error", .watchAlignment = 1, .callAlignment = 1,
+     .Destroy = freeRecord, .DestroyUnadopted = freeRecord
+ };
++
++static bool destroySkill(void* raw)
++{
++    xworkSkillDestroy(raw);
++    return true;
++}
++
++const XL6_ForeignViewDescriptorV1 xl6WorkSkillPolicy = {
++    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
++    .family = "xwork.skill", .watchAlignment = 1, .callAlignment = 1,
++    .Destroy = destroySkill, .DestroyUnadopted = destroySkill
++};
++
++static bool destroySkillOutput(void* raw)
++{
++    xl6WorkDropSkillOutput(raw);
++    return freeRecord(raw);
++}
++
++const XL6_ForeignViewDescriptorV1 xl6WorkSkillOutputPolicy = {
++    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
++    .family = "xwork.skill-output", .watchAlignment = 1, .callAlignment = 1,
++    .Destroy = destroySkillOutput, .DestroyUnadopted = destroySkillOutput
++};
++
++/* Catalogs are immutable and confined to the foreign view's creator thread.
++ * A page keeps the backing entries alive independently of the catalog view. */
++struct XL6WorkSkillCatalog {
++    xwork_skill_catalog* native;
++    size_t references;
++};
++
++struct XL6WorkSkillAccess {
++    XL6WorkSkillCallbacks callbacks;
++    XL6SessionCallbackOwner owner;
++    uint64_t thread;
++};
++
++int xl6WorkOpenSkillCatalog(const xwork_skill_source* sources, size_t count, xwork_error* issue,
++                            XL6WorkSkillCatalog** result)
++{
++    *result = NULL;
++    xwork_skill_catalog* native = xworkSkillCatalogCreate(sources, count, issue);
++    if (!native) return 0;
++    XL6WorkSkillCatalog* catalog = xrtMalloc(sizeof(*catalog));
++    if (!catalog) {
++        xworkSkillCatalogDestroy(native);
++        return -1;
++    }
++    *catalog = (XL6WorkSkillCatalog){native, 1};
++    *result = catalog;
++    return 0;
++}
++
++void xl6WorkDropSkillCatalog(XL6WorkSkillCatalog* catalog)
++{
++    if (catalog && !--catalog->references) {
++        xworkSkillCatalogDestroy(catalog->native);
++        xrtFree(catalog);
++    }
++}
++
++static bool destroySkillCatalog(void* raw)
++{
++    xl6WorkDropSkillCatalog(raw);
++    return true;
++}
++
++const XL6_ForeignViewDescriptorV1 xl6WorkSkillCatalogPolicy = {
++    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
++    .family = "xwork.skill-catalog", .watchAlignment = 1, .callAlignment = 1,
++    .Destroy = destroySkillCatalog, .DestroyUnadopted = destroySkillCatalog
++};
++
++void xl6WorkDropSkillPage(XL6WorkSkillPage* page)
++{
++    if (!page) return;
++    xl6WorkDropSkillCatalog(page->owner);
++    xrtFree(page);
++}
++
++static bool destroySkillPage(void* raw)
++{
++    xl6WorkDropSkillPage(raw);
++    return true;
++}
++
++const XL6_ForeignViewDescriptorV1 xl6WorkSkillPagePolicy = {
++    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
++    .family = "xwork.skill-page", .watchAlignment = 1, .callAlignment = 1,
++    .Destroy = destroySkillPage, .DestroyUnadopted = destroySkillPage
++};
++
++int xl6WorkOpenSkillAccess(const XL6WorkSkillCallbacks* callbacks, const XL6SessionCallbackOwner* owner,
++                           XL6WorkSkillAccess** result)
++{
++    *result = NULL;
++    if (!callbacks || !callbacks->allow || !callbacks->user || !owner ||
++        !owner->reference.Data || !owner->Hold || !owner->Drop) {
++        xrtSetErrorKind(XERR_ARGUMENT);
++        return -1;
++    }
++    XL6WorkSkillAccess* access = xrtMalloc(sizeof(*access));
++    if (!access) return -1;
++    if (!owner->Hold(owner->reference.Data)) {
++        xrtFree(access);
++        return -1;
++    }
++    *access = (XL6WorkSkillAccess){*callbacks, *owner, xrtThreadCurrentId()};
++    *result = access;
++    return 0;
++}
++
++static bool destroySkillAccess(void* raw)
++{
++    XL6WorkSkillAccess* access = raw;
++    if (access) {
++        (void)access->owner.Drop(access->owner.reference.Data);
++        xrtFree(access);
++    }
++    return true;
++}
++
++void xl6WorkDropSkillAccess(XL6WorkSkillAccess* access)
++{
++    (void)destroySkillAccess(access);
++}
++
++static bool traceSkillAccess(const void* raw, XL6_ModuleOwnershipVisit visit, void* context)
++{
++    const XL6WorkSkillAccess* access = raw;
++    return visit(access->owner.reference, context);
++}
++
++const XL6_ForeignViewDescriptorV1 xl6WorkSkillAccessPolicy = {
++    .size = sizeof(XL6_ForeignViewDescriptorV1), .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
++    .family = "xwork.skill-access", .watchAlignment = 1, .callAlignment = 1,
++    .TraceRaw = traceSkillAccess, .Destroy = destroySkillAccess, .DestroyUnadopted = destroySkillAccess
++};
++
++static bool skillAllowed(void* raw, const xwork_skill_selection* item, xwork_skill_requirement kind,
++                         const char* name)
++{
++    XL6WorkSkillAccess* access = raw;
++    if (access->thread != xrtThreadCurrentId()) return false;
++    XL6WorkSkillRequest request = {.item = item, .requirement = kind, .name = name};
++    return access->callbacks.allow(&request, access->callbacks.user) && !request.invalid;
++}
++
++/* Transfer exactly one xrtFree-compatible buffer to XWORK. Even when the
++ * reader fails after supplying it, XWORK consumes that buffer. */
++bool xl6WorkSkillSupply(XL6WorkSkillRequest* request, const uint8_t* data, size_t size)
++{
++    if (!request->data || request->supplied || request->invalid || size > request->limit ||
++        (size && !data)) {
++        request->invalid = true;
++        return false;
++    }
++    if (size) {
++        *request->data = xrtMalloc(size);
++        if (!*request->data) {
++            request->invalid = true;
++            return false;
++        }
++        memcpy(*request->data, data, size);
++    }
++    *request->bytes = size;
++    request->supplied = true;
++    return true;
++}
++
++static bool skillRead(void* raw, const xwork_skill_selection* item, const char* path, size_t limit,
++                      void** data, size_t* bytes)
++{
++    XL6WorkSkillAccess* access = raw;
++    if (access->thread != xrtThreadCurrentId() || !access->callbacks.read) return false;
++    *data = NULL;
++    *bytes = 0;
++    XL6WorkSkillRequest request = {.item = item, .requirement = XWORK_SKILL_READ_RESOURCE, .name = path,
++                                   .limit = limit, .data = data, .bytes = bytes};
++    return access->callbacks.read(&request, access->callbacks.user) && request.supplied && !request.invalid;
++}
++
++static xwork_skill_access skillAccess(XL6WorkSkillAccess* access, bool userSelected)
++{
++    return (xwork_skill_access){.Data = access, .OnAllow = skillAllowed,
++                                .OnRead = access->callbacks.read ? skillRead : NULL,
++                                .UserSelected = userSelected};
++}
++
++int xl6WorkSkillSearch(XL6WorkSkillCatalog* catalog, XL6WorkSkillAccess* access, const char* query,
++                       size_t cursor, size_t capacity, bool userSelected, XL6WorkSkillPage** result)
++{
++    *result = NULL;
++    if (catalog->references == SIZE_MAX || !capacity || capacity > 1024 || strlen(query) > 1024) {
++        xrtSetErrorKind(XERR_ARGUMENT);
++        return -1;
++    }
++    XL6WorkSkillPage* page = xrtMalloc(sizeof(*page) + capacity * sizeof(*page->items));
++    if (!page) return -1;
++    page->owner = catalog;
++    ++catalog->references;
++    page->index = 0;
++    page->cursor = cursor;
++    xwork_skill_access checks = skillAccess(access, userSelected);
++    page->count = xworkSkillSearch(catalog->native, &checks, query, &page->cursor, page->items, capacity);
++    *result = page;
++    return 0;
++}
++
++bool xl6WorkSkillInvoke(XL6WorkSkillCatalog* catalog, XL6WorkSkillAccess* access, const char* id,
++                        const char* digest, const char* arguments, XL6WorkSkillOutput* out,
++                        xwork_error* issue, bool userSelected)
++{
++    xwork_skill_access checks = skillAccess(access, userSelected);
++    char* text = xworkSkillInvoke(catalog->native, &checks, id, digest, arguments, issue);
++    return xl6WorkSkillSetText(out, text);
++}
++
++bool xl6WorkSkillRead(XL6WorkSkillCatalog* catalog, XL6WorkSkillAccess* access, const char* id,
++                      const char* digest, const char* path, size_t limit, XL6WorkSkillOutput* out,
++                      xwork_error* issue, bool userSelected)
++{
++    xwork_skill_access checks = skillAccess(access, userSelected);
++    void* data = NULL;
++    size_t size = 0;
++    bool ok = xworkSkillRead(catalog->native, &checks, id, digest, path, limit, &data, &size, issue);
++    xl6WorkDropSkillOutput(out);
++    if (ok) {
++        out->data = data;
++        out->size = size;
++    }
++    return ok;
++}
+
+ static bool destroyRuntime(void* raw)
+ {
+diff --git a/lib/bindings/xwork/src/xwork.xl b/lib/bindings/xwork/src/xwork.xl
+--- a/lib/bindings/xwork/src/xwork.xl
++++ b/lib/bindings/xwork/src/xwork.xl
+@@ -558,6 +558,150 @@
+     static extern "xl6WorkMcpServersInit" @no_raise @c_result("owned_view") @factory(0,_dropMcpServers) @c_inplace("XL6WorkMcpServers") func open() as McpServers
+     extern "count" @c_field get count() as c_size
+     extern "xl6WorkMcpTake" @no_raise func take(McpServerConfig config) as bool
++    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
++end
++
++extern "xl6WorkDropSkillOutput" @header("xlang_xwork_skills.h") @no_raise @nonblocking @c_result("local_drop") func _dropSkillOutput(SkillOutput value)
++
++export extern "XL6WorkSkillOutput*" class SkillOutput @header("xlang_xwork_skills.h") @lifetime("owned") @policy("xl6WorkSkillOutputPolicy")
++    native point handle
++    static extern "xl6WorkInitSkillOutput" @no_raise @c_result("owned_view") @factory(0,_dropSkillOutput) @c_inplace("XL6WorkSkillOutput") func open() as SkillOutput
++    extern "size" @c_field get size() as c_size
++    extern "xl6WorkSkillText" @no_raise @c_const(0) @c_result("cstring") get text() as string?
++    extern "xl6WorkSkillBytes" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"bytes") func dataBytes() as bytes
++    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
++end
++
++extern "xworkSkillDestroy" @header("xlang_xwork_skills.h") @no_raise func _dropSkill(Skill value)
++
++export extern "xwork_skill_document*" class Skill @header("xlang_xwork_skills.h") @lifetime("owned") @policy("xl6WorkSkillPolicy")
++    native point handle
++    static extern "xl6WorkSkillParse" @no_raise @c_text_view(0) @c_result("owned_view") @factory(2,0,_dropSkill) func parse(string text, WorkError issue) as Skill?
++    static extern "xl6WorkSkillHeaderBytes" @no_raise @c_text_view(0) func headerBytes(string text, bool endOfFile=false) as c_size
++    static extern "xworkSkillResourcePathValid" @no_raise @c_cstr(0) func resourcePathValid(string path) as bool
++    static extern "xl6WorkSkillExpand" @no_raise @c_array_group(0,0,1,"size_t",1) @c_array_input(0,0,"const char* const*","c_string") @c_cstr(2) @c_cstr(3) @c_cstr(4) func expand(array<string> names, int count, string text, string directory, string arguments, SkillOutput output, WorkError issue) as bool
++    extern "xl6WorkSkillName" @no_raise @c_const(0) @c_result("cstring") get name() as string
++    extern "xl6WorkSkillDescription" @no_raise @c_const(0) @c_result("cstring") get description() as string
++    extern "xl6WorkSkillDigest" @no_raise @c_const(0) @c_result("cstring") get digest() as string
++    extern "xl6WorkSkillVersion" @no_raise @c_const(0) @c_result("cstring") get version() as string?
++    extern "xl6WorkSkillLicense" @no_raise @c_const(0) @c_result("cstring") get license() as string?
++    extern "xl6WorkSkillCompatibility" @no_raise @c_const(0) @c_result("cstring") get compatibility() as string?
++    extern "xl6WorkSkillArgumentHint" @no_raise @c_const(0) @c_result("cstring") get argumentHint() as string?
++    extern "xl6WorkSkillAutoInvoke" @no_raise @c_const(0) get autoInvoke() as bool
++    extern "xl6WorkSkillUserInvocable" @no_raise @c_const(0) get userInvocable() as bool
++    extern "xl6WorkSkillAutoResources" @no_raise @c_const(0) get autoResources() as bool
++    extern "xl6WorkSkillBodyBytes" @no_raise @c_const(0) get bodyBytes() as c_size
++    extern "xl6WorkSkillToolCount" @no_raise @c_const(0) get toolCount() as c_size
++    extern "xl6WorkSkillToolAt" @no_raise @c_const(0) @c_result("cstring") func toolAt(c_size index) as string?
++    extern "xl6WorkSkillMcpCount" @no_raise @c_const(0) get mcpCount() as c_size
++    extern "xl6WorkSkillMcpAt" @no_raise @c_const(0) @c_result("cstring") func mcpAt(c_size index) as string?
++    extern "xl6WorkSkillPermissionCount" @no_raise @c_const(0) get permissionCount() as c_size
++    extern "xl6WorkSkillPermissionAt" @no_raise @c_const(0) @c_result("cstring") func permissionAt(c_size index) as string?
++    extern "xl6WorkSkillArgumentCount" @no_raise @c_const(0) get argumentCount() as c_size
++    extern "xl6WorkSkillArgumentAt" @no_raise @c_const(0) @c_result("cstring") func argumentAt(c_size index) as string?
++    extern "xl6WorkSkillScriptCount" @no_raise @c_const(0) get scriptCount() as c_size
++    extern "xl6WorkSkillScriptAt" @no_raise @c_const(0) @c_result("cstring") func scriptAt(c_size index) as string?
++    extern "xl6WorkSkillTemplateCount" @no_raise @c_const(0) get templateCount() as c_size
++    extern "xl6WorkSkillTemplateAt" @no_raise @c_const(0) @c_result("cstring") func templateAt(c_size index) as string?
++    extern "xl6WorkSkillAssetCount" @no_raise @c_const(0) get assetCount() as c_size
++    extern "xl6WorkSkillAssetAt" @no_raise @c_const(0) @c_result("cstring") func assetAt(c_size index) as string?
++    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
++end
++
++export extern "XL6WorkSkillRequest*" class SkillRequest @header("xlang_xwork_skill_catalog.h") @lifetime("callback")
++    native point handle
++    extern "requirement" @c_field get requirement() as c_uint
++    extern "name" @c_field @c_result("cstring") get requested() as string
++    extern "limit" @c_field get limit() as c_size
++    extern "xl6WorkSkillSupply" @no_raise @c_span(0,"const uint8_t*","size_t") func provide(bytes data) as bool
++    extern "xl6WorkSkillRequestId" @no_raise @c_const(0) @c_result("cstring") get id() as string
++    extern "xl6WorkSkillRequestOrigin" @no_raise @c_const(0) @c_result("cstring") get origin() as string
++    extern "xl6WorkSkillRequestDirectory" @no_raise @c_const(0) @c_result("cstring") get directory() as string
++    extern "xl6WorkSkillRequestName" @no_raise @c_const(0) @c_result("cstring") get name() as string
++    extern "xl6WorkSkillRequestDescription" @no_raise @c_const(0) @c_result("cstring") get description() as string
++    extern "xl6WorkSkillRequestDigest" @no_raise @c_const(0) @c_result("cstring") get digest() as string
++    extern "xl6WorkSkillRequestVersion" @no_raise @c_const(0) @c_result("cstring") get version() as string?
++    extern "xl6WorkSkillRequestLicense" @no_raise @c_const(0) @c_result("cstring") get license() as string?
++    extern "xl6WorkSkillRequestCompatibility" @no_raise @c_const(0) @c_result("cstring") get compatibility() as string?
++    extern "xl6WorkSkillRequestArgumentHint" @no_raise @c_const(0) @c_result("cstring") get argumentHint() as string?
++    extern "xl6WorkSkillRequestAutoInvoke" @no_raise @c_const(0) get autoInvoke() as bool
++    extern "xl6WorkSkillRequestUserInvocable" @no_raise @c_const(0) get userInvocable() as bool
++    extern "xl6WorkSkillRequestAutoResources" @no_raise @c_const(0) get autoResources() as bool
++    extern "xl6WorkSkillRequestBodyBytes" @no_raise @c_const(0) get bodyBytes() as c_size
++    extern "xl6WorkSkillRequestToolCount" @no_raise @c_const(0) get toolCount() as c_size
++    extern "xl6WorkSkillRequestToolAt" @no_raise @c_const(0) @c_result("cstring") func toolAt(c_size index) as string?
++    extern "xl6WorkSkillRequestMcpCount" @no_raise @c_const(0) get mcpCount() as c_size
++    extern "xl6WorkSkillRequestMcpAt" @no_raise @c_const(0) @c_result("cstring") func mcpAt(c_size index) as string?
++    extern "xl6WorkSkillRequestPermissionCount" @no_raise @c_const(0) get permissionCount() as c_size
++    extern "xl6WorkSkillRequestPermissionAt" @no_raise @c_const(0) @c_result("cstring") func permissionAt(c_size index) as string?
++    extern "xl6WorkSkillRequestArgumentCount" @no_raise @c_const(0) get argumentCount() as c_size
++    extern "xl6WorkSkillRequestArgumentAt" @no_raise @c_const(0) @c_result("cstring") func argumentAt(c_size index) as string?
++    extern "xl6WorkSkillRequestScriptCount" @no_raise @c_const(0) get scriptCount() as c_size
++    extern "xl6WorkSkillRequestScriptAt" @no_raise @c_const(0) @c_result("cstring") func scriptAt(c_size index) as string?
++    extern "xl6WorkSkillRequestTemplateCount" @no_raise @c_const(0) get templateCount() as c_size
++    extern "xl6WorkSkillRequestTemplateAt" @no_raise @c_const(0) @c_result("cstring") func templateAt(c_size index) as string?
++    extern "xl6WorkSkillRequestAssetCount" @no_raise @c_const(0) get assetCount() as c_size
++    extern "xl6WorkSkillRequestAssetAt" @no_raise @c_const(0) @c_result("cstring") func assetAt(c_size index) as string?
++end
++
++export typedef CheckSkill = func(SkillRequest) as bool
++export typedef ReadSkill = func(SkillRequest) as bool
++
++extern "xl6WorkDropSkillAccess" @header("xlang_xwork_skill_catalog.h") @no_raise func _dropSkillAccess(SkillAccess value)
++
++export extern "XL6WorkSkillAccess*" class SkillAccess @header("xlang_xwork_skill_catalog.h") @lifetime("owned") @policy("xl6WorkSkillAccessPolicy")
++    native point handle
++    static extern "xl6WorkOpenSkillAccess" @no_raise @c_pack(0,"XL6WorkSkillCallbacks",0,2) @c_pack_callback_group(0,"user",1,"optional") @c_pack_field(0,"allow",0,"owned_callback") @c_pack_field(0,"read",1,"owned_callback") @c_owned_callback(0,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(1,-1,"XL6SessionCallbackOwner",0) @c_result("owned_view") @factory(2,0,_dropSkillAccess) func open(CheckSkill allow, ReadSkill? reader=null) as SkillAccess
++    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
++end
++
++extern "xl6WorkDropSkillPage" @header("xlang_xwork_skill_catalog.h") @no_raise func _dropSkillPage(SkillPage value)
++
++export extern "XL6WorkSkillPage*" class SkillPage @header("xlang_xwork_skill_catalog.h") @lifetime("owned") @policy("xl6WorkSkillPagePolicy")
++    native point handle
++    extern "count" @c_field get count() as c_size
++    extern "cursor" @c_field get cursor() as c_size
++    extern "index" @c_field get index() as c_size
++    extern "xl6WorkSkillSelect" @no_raise func select(c_size index) as bool
++    extern "xl6WorkSkillPageId" @no_raise @c_const(0) @c_result("cstring") get id() as string?
++    extern "xl6WorkSkillPageOrigin" @no_raise @c_const(0) @c_result("cstring") get origin() as string?
++    extern "xl6WorkSkillPageDirectory" @no_raise @c_const(0) @c_result("cstring") get directory() as string?
++    extern "xl6WorkSkillPageName" @no_raise @c_const(0) @c_result("cstring") get name() as string?
++    extern "xl6WorkSkillPageDescription" @no_raise @c_const(0) @c_result("cstring") get description() as string?
++    extern "xl6WorkSkillPageDigest" @no_raise @c_const(0) @c_result("cstring") get digest() as string?
++    extern "xl6WorkSkillPageVersion" @no_raise @c_const(0) @c_result("cstring") get version() as string?
++    extern "xl6WorkSkillPageLicense" @no_raise @c_const(0) @c_result("cstring") get license() as string?
++    extern "xl6WorkSkillPageCompatibility" @no_raise @c_const(0) @c_result("cstring") get compatibility() as string?
++    extern "xl6WorkSkillPageArgumentHint" @no_raise @c_const(0) @c_result("cstring") get argumentHint() as string?
++    extern "xl6WorkSkillPageAutoInvoke" @no_raise @c_const(0) get autoInvoke() as bool
++    extern "xl6WorkSkillPageUserInvocable" @no_raise @c_const(0) get userInvocable() as bool
++    extern "xl6WorkSkillPageAutoResources" @no_raise @c_const(0) get autoResources() as bool
++    extern "xl6WorkSkillPageBodyBytes" @no_raise @c_const(0) get bodyBytes() as c_size
++    extern "xl6WorkSkillPageToolCount" @no_raise @c_const(0) get toolCount() as c_size
++    extern "xl6WorkSkillPageToolAt" @no_raise @c_const(0) @c_result("cstring") func toolAt(c_size index) as string?
++    extern "xl6WorkSkillPageMcpCount" @no_raise @c_const(0) get mcpCount() as c_size
++    extern "xl6WorkSkillPageMcpAt" @no_raise @c_const(0) @c_result("cstring") func mcpAt(c_size index) as string?
++    extern "xl6WorkSkillPagePermissionCount" @no_raise @c_const(0) get permissionCount() as c_size
++    extern "xl6WorkSkillPagePermissionAt" @no_raise @c_const(0) @c_result("cstring") func permissionAt(c_size index) as string?
++    extern "xl6WorkSkillPageArgumentCount" @no_raise @c_const(0) get argumentCount() as c_size
++    extern "xl6WorkSkillPageArgumentAt" @no_raise @c_const(0) @c_result("cstring") func argumentAt(c_size index) as string?
++    extern "xl6WorkSkillPageScriptCount" @no_raise @c_const(0) get scriptCount() as c_size
++    extern "xl6WorkSkillPageScriptAt" @no_raise @c_const(0) @c_result("cstring") func scriptAt(c_size index) as string?
++    extern "xl6WorkSkillPageTemplateCount" @no_raise @c_const(0) get templateCount() as c_size
++    extern "xl6WorkSkillPageTemplateAt" @no_raise @c_const(0) @c_result("cstring") func templateAt(c_size index) as string?
++    extern "xl6WorkSkillPageAssetCount" @no_raise @c_const(0) get assetCount() as c_size
++    extern "xl6WorkSkillPageAssetAt" @no_raise @c_const(0) @c_result("cstring") func assetAt(c_size index) as string?
++    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
++end
++
++extern "xl6WorkDropSkillCatalog" @header("xlang_xwork_skill_catalog.h") @no_raise func _dropSkillCatalog(SkillCatalog value)
++
++export extern "XL6WorkSkillCatalog*" class SkillCatalog @header("xlang_xwork_skill_catalog.h") @lifetime("owned") @policy("xl6WorkSkillCatalogPolicy")
++    native point handle
++    static extern "xl6WorkOpenSkillCatalog" @no_raise @c_array_group(0,0,5,"size_t",5) @c_array_record(0,"xwork_skill_source") @c_array_field(0,"Id",0,"c_string") @c_array_field(0,"Origin",1,"c_string") @c_array_field(0,"Directory",2,"c_string") @c_array_span_field(0,"Text","Bytes",3,"const char*","size_t") @c_array_field(0,"Priority",4,"value") @c_result("owned_view") @factory(3,0,_dropSkillCatalog) func open(array<string> ids, array<string> origins, array<string> directories, array<string> documents, array<c_int> priorities, int count, WorkError issue) as SkillCatalog?
++    extern "xl6WorkSkillSearch" @no_raise @c_cstr(1) @c_result("owned_view") @factory(6,0,_dropSkillPage) func search(SkillAccess access, string query="", c_size cursor=0, c_size capacity=16, bool userSelected=false) as SkillPage
++    extern "xl6WorkSkillInvoke" @no_raise @c_cstr(1) @c_cstr(2) @c_cstr(3) func invoke(SkillAccess access, string id, string digest, string arguments, SkillOutput output, WorkError issue, bool userSelected=false) as bool
++    extern "xl6WorkSkillRead" @no_raise @c_cstr(1) @c_cstr(2) @c_cstr(3) func read(SkillAccess access, string id, string digest, string path, c_size limit, SkillOutput output, WorkError issue, bool userSelected=false) as bool
+     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+ end
+
+diff --git a/lib/bindings/xwork/test/skill_read.xl b/lib/bindings/xwork/test/skill_read.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xwork/test/skill_read.xl
+@@ -0,0 +1,70 @@
++import "xwork" as work
++
++func main(...) as int
++    auto issue = work.WorkError.open()
++    string text = "---\nname: icon\ndescription: Sample\nassets: [assets/icon.bin]\n---\nImage"
++    array<c_int> priorities = [c_int(0)]
++    auto catalog = work.SkillCatalog.open(array<string>["icon"], array<string>["local"], array<string>["demo"], array<string>[text], priorities, -1, issue)
++    if catalog == null then throw RuntimeError issue.message end
++    auto mode = AtomicInt32()
++    auto reads = AtomicInt32()
++    auto access = work.SkillAccess.open(func(work.SkillRequest request) as bool
++        if request.id != "icon" or request.origin != "local" then return false end
++        if request.requirement == work.XWORK_SKILL_ACCESS then return true end
++        return request.requirement == work.XWORK_SKILL_READ_RESOURCE and request.requested == "assets/icon.bin" and mode.load() != 9
++    end, func(work.SkillRequest request) as bool
++        reads.fetchAdd(1)
++        assert request.limit == 3 and request.requirement == work.XWORK_SKILL_READ_RESOURCE
++        assert request.assetCount == 1 and (request.assetAt(0) ?? "") == request.requested
++        if mode.load() == 1 then return true end
++        if mode.load() == 2 then return request.provide(b"") end
++        if mode.load() == 3 then
++            assert not request.provide(b"long")
++            return true
++        end
++        assert request.provide(b"a\x00b")
++        if mode.load() == 4 then
++            assert not request.provide(b"x")
++            return true
++        end
++        if mode.load() == 5 then return false end
++        if mode.load() == 6 then mode.store(9) end
++        return true
++    end)
++    auto page = catalog.search(access)
++    auto digest = page.digest ?? ""
++    page.close()
++    auto output = work.SkillOutput.open()
++    string path = "assets/icon.bin"
++    assert not catalog.read(access, "icon", digest, "../icon.bin", 3, output, issue)
++    assert issue.code == work.XWORK_ERROR_INVALID_ARGUMENT
++    assert not catalog.read(access, "icon", digest, path, 0, output, issue)
++    assert not catalog.read(access, "icon", digest, "assets/other.bin", 3, output, issue)
++    assert not catalog.read(access, "icon", "changed", path, 3, output, issue)
++    assert reads.load() == 0
++    assert catalog.read(access, "icon", digest, path, 3, output, issue)
++    assert output.size == 3 and output.text == null
++    auto saved = output.dataBytes()
++    mode.store(1)
++    assert not catalog.read(access, "icon", digest, path, 3, output, issue)
++    assert issue.code == work.XWORK_ERROR_IO and output.size == 0
++    mode.store(2)
++    assert catalog.read(access, "icon", digest, path, 3, output, issue)
++    assert output.size == 0 and output.dataBytes().length == 0
++    for i in range(3)
++        mode.store(c_int(i + 3))
++        assert not catalog.read(access, "icon", digest, path, 3, output, issue)
++        assert issue.code == work.XWORK_ERROR_IO and output.size == 0
++    end
++    mode.store(6)
++    assert not catalog.read(access, "icon", digest, path, 3, output, issue)
++    assert issue.code == work.XWORK_ERROR_POLICY and output.size == 0
++    assert reads.load() == 7
++    access.close()
++    output.close()
++    issue.close()
++    catalog.close()
++    assert saved == b"a\x00b"
++    println("xwork skill resource boundaries and revocation during read passed")
++    return 0
++end
+diff --git a/lib/bindings/xwork/test/skill_search.xl b/lib/bindings/xwork/test/skill_search.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xwork/test/skill_search.xl
+@@ -0,0 +1,62 @@
++import "xwork" as work
++
++func main(...) as int
++    auto issue = work.WorkError.open()
++    string publicText = "---\nname: alpha\ndescription: First\ntools: [view]\nmcp: [local]\npermissions: [read]\n---\nWelcome"
++    string otherText = "---\nname: beta\ndescription: Second\n---\nSecond"
++    string manual = "---\nname: explicit\ndescription: User only\ndisable-model-invocation: true\n---\nManual"
++    array<c_int> ranks = [c_int(0), c_int(1), c_int(2), c_int(2), c_int(0)]
++    array<string> ids = ["b", "a", "a", "a", "c"]
++    array<string> origins = ["books", "ignored", "first", "ignored", "user"]
++    array<string> dirs = ["b", "bad", "a", "ignored", "c"]
++    array<string> texts = [otherText, "invalid", publicText, "invalid", manual]
++    auto catalog = work.SkillCatalog.open(ids, origins, dirs, texts, ranks, -1, issue)
++    if catalog == null then throw RuntimeError issue.message end
++    texts[2] = "changed"
++    auto denied = AtomicInt32()
++    auto access = work.SkillAccess.open(func(work.SkillRequest request) as bool
++        if request.requirement == work.XWORK_SKILL_ACCESS then return request.requested == request.id end
++        if request.id != "a" or request.directory != "a" or request.origin != "first" then return false end
++        if request.requirement == work.XWORK_SKILL_REQUIRE_TOOL then return request.requested == "view" end
++        if request.requirement == work.XWORK_SKILL_REQUIRE_MCP then return request.requested == "local" end
++        return request.requirement == work.XWORK_SKILL_REQUIRE_PERMISSION and request.requested == "read" and denied.load() == 0
++    end)
++    auto page = catalog.search(access, "", 0, 1)
++    assert page.count == 1 and page.cursor == 1 and (page.id ?? "") == "a"
++    assert (page.origin ?? "") == "first" and (page.name ?? "") == "alpha"
++    assert (page.toolAt(0) ?? "") == "view" and (page.permissionAt(0) ?? "") == "read"
++    assert page.mcpAt(1) == null and not page.select(1)
++    auto rest = catalog.search(access, "", page.cursor, 2)
++    assert rest.count == 1 and rest.cursor == 3 and (rest.id ?? "") == "b"
++    rest.close()
++    auto all = catalog.search(access, "", 0, 3, true)
++    assert all.count == 3 and all.select(2) and (all.id ?? "") == "c"
++    assert not all.autoInvoke and all.userInvocable
++    auto result = work.SkillOutput.open()
++    assert not catalog.invoke(access, "c", all.digest ?? "", "", result, issue)
++    assert issue.code == work.XWORK_ERROR_POLICY
++    assert catalog.invoke(access, "c", all.digest ?? "", "", result, issue, true)
++    assert (result.text ?? "") == "Manual"
++    assert not catalog.invoke(access, "a", all.digest ?? "", "", result, issue)
++    assert result.text == null and issue.code == work.XWORK_ERROR_POLICY
++    all.close()
++    auto digest = page.digest ?? ""
++    assert catalog.invoke(access, "a", digest, "", result, issue)
++    assert (result.text ?? "") == "Welcome"
++    denied.store(1)
++    assert not catalog.invoke(access, "a", digest, "", result, issue)
++    auto empty = catalog.search(access, "alpha")
++    assert empty.count == 0 and empty.cursor == 3 and empty.id == null
++    assert empty.digest == null and empty.toolCount == 0 and not empty.select(0)
++    empty.close()
++    result.close()
++    access.close()
++    catalog.close()
++    assert (page.description ?? "") == "First" and (page.digest ?? "") == digest
++    page.close()
++    assert work.SkillCatalog.open(ids, origins, dirs, texts, ranks, -1, issue) == null
++    assert issue.code == work.XWORK_ERROR_INVALID_ARGUMENT
++    issue.close()
++    println("xwork skill priority, paging, version and dependency revocation passed")
++    return 0
++end
+diff --git a/tools/check_xwork.py b/tools/check_xwork.py
+--- a/tools/check_xwork.py
++++ b/tools/check_xwork.py
+@@ -91,6 +91,9 @@
+     "mcp_catalog": "xwork MCP registration, offline status, disabled state and retained info passed",
+     "preview_limits": "xwork caller preview bounds, short result and writer expiry passed",
+     "skill_identity": "xwork skill result reuse checks complete text and arguments passed",
++    "skill_search": "xwork skill priority, paging, version and dependency revocation passed",
++    "skill_read": "xwork skill resource boundaries and revocation during read passed",
++    "skill_fields": "xwork skill fields and replacement bounds passed",
+     "mcp_selection_record": "xwork MCP selection copy and fixed field bounds passed",
+     "mcp_client": "xwork MCP stdio configuration and client-independent metadata passed",
+     "mcp_agent": "xwork MCP agent scope, discovery and idle mutation passed",
+@@ -176,6 +179,10 @@
+     "async_resume": "true true 2",
+     "tool_preview": "true true false",
+     "skill_reuse": "true false\nfalse true",
++    "skill_catalog": "Inspect build alpha",
++    "skill_resource": "xwork skill resource read",
++    "skill_document": "xwork skill document read",
++    "skill_expand": "xwork literal skill expansion passed",
+     "mcp_selection": "library count 64",
+     "mcp_stdio": "books false 0",
+     "mcp_registry": "本地书目 false false\ntrue true\n0",
+@@ -197,6 +204,27 @@
+
+
+ SIGNATURES = {
++    "Skill": [
++        "xwork_skill_document *xworkSkillParse(const char *Text, size_t Bytes, xwork_error *Error)",
++        "void xworkSkillDestroy(xwork_skill_document *Document)",
++        "bool xworkSkillInfo(const xwork_skill_document *Document, xwork_skill_info *Info)",
++        "bool xworkSkillResourcePathValid(const char *Path)",
++        "size_t xworkSkillHeaderBytes(const char *Text, size_t Bytes, bool EndOfFile)",
++        ("char *xworkSkillExpand(const char *Text, const char *Directory, const char *Arguments, const char "
++         "*const *Names, size_t NameCount, xwork_error *Error)"),
++    ],
++    "SkillCatalog": [
++        ("xwork_skill_catalog *xworkSkillCatalogCreate(const xwork_skill_source *Sources, size_t Count, "
++         "xwork_error *Error)"),
++        "void xworkSkillCatalogDestroy(xwork_skill_catalog *Catalog)",
++        ("size_t xworkSkillSearch(const xwork_skill_catalog *Catalog, const xwork_skill_access *Access, const "
++         "char *Query, size_t *Cursor, xwork_skill_selection *Items, size_t Capacity)"),
++        ("char *xworkSkillInvoke(const xwork_skill_catalog *Catalog, const xwork_skill_access *Access, const "
++         "char *Id, const char *ExpectedDigest, const char *Arguments, xwork_error *Error)"),
++        ("bool xworkSkillRead(const xwork_skill_catalog *Catalog, const xwork_skill_access *Access, const "
++         "char *Id, const char *ExpectedDigest, const char *Path, size_t Limit, void **Buffer, size_t *Bytes, "
++         "xwork_error *Error)"),
++    ],
+     "Work": [
+         "bool xworkPathIsProtected(const char* sPath)",
+         "void xworkRuntimeConfigInit(xwork_runtime_config* pConfig)",
+@@ -541,6 +569,11 @@
+     "xwork_run_info": "uint32_t uSize;uint32_t uAbiVersion;uint64_t uRunId;xwork_run_state eState;xwork_result eResult;uint64_t uCreatedUs;uint64_t uStartedUs;uint64_t uEndedUs;bool bResume",
+     "xwork_mcp_stdio_config": "const char* sServerName;const char* sProgram;const char* const* psArguments;size_t iArgumentCount;const char* sWorkingDirectory;const char* sProtocolVersion;uint32_t uStartupTimeoutMs;uint32_t uRequestTimeoutMs;size_t iMaxMessageBytes;size_t iMaxTools;xwork_tool_effects uDefaultToolEffects;bool bTrustReadOnlyAnnotations;xcancel* pCancel;uint64_t uDeadline",
+     "xwork_mcp_info": "const char* sServerName;const char* sProtocolVersion;const char* sToolSource;size_t iToolCount;uint64_t uRequestsCompleted;bool bConnected;bool bServerSupportsToolListChanges",
++    "xwork_skill_strings": "const char *const *Items;size_t Count",
++    "xwork_skill_info": "const char *Name, *Description, *Version, *License, *Compatibility;const char *ArgumentHint;const char *Digest;bool AutoInvoke, UserInvocable;xwork_skill_strings Tools, Mcp, Permissions, Arguments;xwork_skill_strings Scripts, Templates, Assets;bool AutoResources;size_t BodyBytes",
++    "xwork_skill_source": "const char *Id, *Origin, *Directory, *Text;size_t Bytes;int32_t Priority",
++    "xwork_skill_selection": "const char *Id, *Origin, *Directory;xwork_skill_info Info",
++    "xwork_skill_access": "void *Data;xwork_skill_allow_fn OnAllow;xwork_skill_read_fn OnRead;bool UserSelected",
+     "xwork_mcp_selection": "char Server[97];char Remote[257];char Wire[129];char Definition[65]",
+     "xwork_mcp_server_info": "uint32_t uSize;uint32_t uAbiVersion;const char* sServerId;const char* sSummary;const char* sProtocolVersion;const char* sToolSource;xwork_mcp_server_state eState;uint64_t uSchemaGeneration;uint64_t uSchemaExpiresUs;size_t iDiscoveredToolCount;uint64_t uRequestsCompleted;bool bEnabled;bool bConnected;bool bToolsDiscovered;bool bServerSupportsToolListChanges;xwork_mcp_transport eTransport;const char* sEndpoint",
+     "xwork_mcp_server_config": "uint32_t uSize;uint32_t uAbiVersion;const char* sServerId;const char* sSummary;const char* sProgram;const char* const* psArguments;size_t iArgumentCount;const char* sWorkingDirectory;const xwork_mcp_environment* pEnvironment;size_t iEnvironmentCount;bool bInheritEnvironment;const char* sProtocolVersion;uint32_t uStartupTimeoutMs;uint32_t uRequestTimeoutMs;size_t iMaxMessageBytes;size_t iMaxTools;xwork_tool_effects uDefaultToolEffects;bool bTrustReadOnlyAnnotations;const char* const* psAllowedTools;size_t iAllowedToolCount;const char* const* psDeniedTools;size_t iDeniedToolCount;bool bEnabled;bool bAutoReconnect;xcancel* pCancel;uint64_t uDeadline;xwork_mcp_transport eTransport;const char* sEndpoint;const xwork_mcp_http_header* pHttpHeaders;size_t iHttpHeaderCount",
+@@ -1064,6 +1097,138 @@
+         'extern "xl6WorkMcpTake" @no_raise func take(McpServerConfig config) as bool',
+         close,
+         'end',
++        'extern "xl6WorkDropSkillOutput" @header("xlang_xwork_skills.h") @no_raise @nonblocking @c_result("local_drop") func _dropSkillOutput(SkillOutput value)',
++        'export extern "XL6WorkSkillOutput*" class SkillOutput @header("xlang_xwork_skills.h") @lifetime("owned") @policy("xl6WorkSkillOutputPolicy")',
++        'native point handle',
++        'static extern "xl6WorkInitSkillOutput" @no_raise @c_result("owned_view") @factory(0,_dropSkillOutput) @c_inplace("XL6WorkSkillOutput") func open() as SkillOutput',
++        'extern "size" @c_field get size() as c_size',
++        'extern "xl6WorkSkillText" @no_raise @c_const(0) @c_result("cstring") get text() as string?',
++        'extern "xl6WorkSkillBytes" @no_raise @c_const(0) @c_output(1) @c_output_view(1,"bytes") func dataBytes() as bytes',
++        close,
++        'end',
++        'extern "xworkSkillDestroy" @header("xlang_xwork_skills.h") @no_raise func _dropSkill(Skill value)',
++        'export extern "xwork_skill_document*" class Skill @header("xlang_xwork_skills.h") @lifetime("owned") @policy("xl6WorkSkillPolicy")',
++        'native point handle',
++        'static extern "xl6WorkSkillParse" @no_raise @c_text_view(0) @c_result("owned_view") @factory(2,0,_dropSkill) func parse(string text, WorkError issue) as Skill?',
++        'static extern "xl6WorkSkillHeaderBytes" @no_raise @c_text_view(0) func headerBytes(string text, bool endOfFile=false) as c_size',
++        'static extern "xworkSkillResourcePathValid" @no_raise @c_cstr(0) func resourcePathValid(string path) as bool',
++        'static extern "xl6WorkSkillExpand" @no_raise @c_array_group(0,0,1,"size_t",1) @c_array_input(0,0,"const char* const*","c_string") @c_cstr(2) @c_cstr(3) @c_cstr(4) func expand(array<string> names, int count, string text, string directory, string arguments, SkillOutput output, WorkError issue) as bool',
++        'extern "xl6WorkSkillName" @no_raise @c_const(0) @c_result("cstring") get name() as string',
++        'extern "xl6WorkSkillDescription" @no_raise @c_const(0) @c_result("cstring") get description() as string',
++        'extern "xl6WorkSkillDigest" @no_raise @c_const(0) @c_result("cstring") get digest() as string',
++        'extern "xl6WorkSkillVersion" @no_raise @c_const(0) @c_result("cstring") get version() as string?',
++        'extern "xl6WorkSkillLicense" @no_raise @c_const(0) @c_result("cstring") get license() as string?',
++        'extern "xl6WorkSkillCompatibility" @no_raise @c_const(0) @c_result("cstring") get compatibility() as string?',
++        'extern "xl6WorkSkillArgumentHint" @no_raise @c_const(0) @c_result("cstring") get argumentHint() as string?',
++        'extern "xl6WorkSkillAutoInvoke" @no_raise @c_const(0) get autoInvoke() as bool',
++        'extern "xl6WorkSkillUserInvocable" @no_raise @c_const(0) get userInvocable() as bool',
++        'extern "xl6WorkSkillAutoResources" @no_raise @c_const(0) get autoResources() as bool',
++        'extern "xl6WorkSkillBodyBytes" @no_raise @c_const(0) get bodyBytes() as c_size',
++        'extern "xl6WorkSkillToolCount" @no_raise @c_const(0) get toolCount() as c_size',
++        'extern "xl6WorkSkillToolAt" @no_raise @c_const(0) @c_result("cstring") func toolAt(c_size index) as string?',
++        'extern "xl6WorkSkillMcpCount" @no_raise @c_const(0) get mcpCount() as c_size',
++        'extern "xl6WorkSkillMcpAt" @no_raise @c_const(0) @c_result("cstring") func mcpAt(c_size index) as string?',
++        'extern "xl6WorkSkillPermissionCount" @no_raise @c_const(0) get permissionCount() as c_size',
++        'extern "xl6WorkSkillPermissionAt" @no_raise @c_const(0) @c_result("cstring") func permissionAt(c_size index) as string?',
++        'extern "xl6WorkSkillArgumentCount" @no_raise @c_const(0) get argumentCount() as c_size',
++        'extern "xl6WorkSkillArgumentAt" @no_raise @c_const(0) @c_result("cstring") func argumentAt(c_size index) as string?',
++        'extern "xl6WorkSkillScriptCount" @no_raise @c_const(0) get scriptCount() as c_size',
++        'extern "xl6WorkSkillScriptAt" @no_raise @c_const(0) @c_result("cstring") func scriptAt(c_size index) as string?',
++        'extern "xl6WorkSkillTemplateCount" @no_raise @c_const(0) get templateCount() as c_size',
++        'extern "xl6WorkSkillTemplateAt" @no_raise @c_const(0) @c_result("cstring") func templateAt(c_size index) as string?',
++        'extern "xl6WorkSkillAssetCount" @no_raise @c_const(0) get assetCount() as c_size',
++        'extern "xl6WorkSkillAssetAt" @no_raise @c_const(0) @c_result("cstring") func assetAt(c_size index) as string?',
++        close,
++        'end',
++        'export extern "XL6WorkSkillRequest*" class SkillRequest @header("xlang_xwork_skill_catalog.h") @lifetime("callback")',
++        'native point handle',
++        'extern "requirement" @c_field get requirement() as c_uint',
++        'extern "name" @c_field @c_result("cstring") get requested() as string',
++        'extern "limit" @c_field get limit() as c_size',
++        'extern "xl6WorkSkillSupply" @no_raise @c_span(0,"const uint8_t*","size_t") func provide(bytes data) as bool',
++        'extern "xl6WorkSkillRequestId" @no_raise @c_const(0) @c_result("cstring") get id() as string',
++        'extern "xl6WorkSkillRequestOrigin" @no_raise @c_const(0) @c_result("cstring") get origin() as string',
++        'extern "xl6WorkSkillRequestDirectory" @no_raise @c_const(0) @c_result("cstring") get directory() as string',
++        'extern "xl6WorkSkillRequestName" @no_raise @c_const(0) @c_result("cstring") get name() as string',
++        'extern "xl6WorkSkillRequestDescription" @no_raise @c_const(0) @c_result("cstring") get description() as string',
++        'extern "xl6WorkSkillRequestDigest" @no_raise @c_const(0) @c_result("cstring") get digest() as string',
++        'extern "xl6WorkSkillRequestVersion" @no_raise @c_const(0) @c_result("cstring") get version() as string?',
++        'extern "xl6WorkSkillRequestLicense" @no_raise @c_const(0) @c_result("cstring") get license() as string?',
++        'extern "xl6WorkSkillRequestCompatibility" @no_raise @c_const(0) @c_result("cstring") get compatibility() as string?',
++        'extern "xl6WorkSkillRequestArgumentHint" @no_raise @c_const(0) @c_result("cstring") get argumentHint() as string?',
++        'extern "xl6WorkSkillRequestAutoInvoke" @no_raise @c_const(0) get autoInvoke() as bool',
++        'extern "xl6WorkSkillRequestUserInvocable" @no_raise @c_const(0) get userInvocable() as bool',
++        'extern "xl6WorkSkillRequestAutoResources" @no_raise @c_const(0) get autoResources() as bool',
++        'extern "xl6WorkSkillRequestBodyBytes" @no_raise @c_const(0) get bodyBytes() as c_size',
++        'extern "xl6WorkSkillRequestToolCount" @no_raise @c_const(0) get toolCount() as c_size',
++        'extern "xl6WorkSkillRequestToolAt" @no_raise @c_const(0) @c_result("cstring") func toolAt(c_size index) as string?',
++        'extern "xl6WorkSkillRequestMcpCount" @no_raise @c_const(0) get mcpCount() as c_size',
++        'extern "xl6WorkSkillRequestMcpAt" @no_raise @c_const(0) @c_result("cstring") func mcpAt(c_size index) as string?',
++        'extern "xl6WorkSkillRequestPermissionCount" @no_raise @c_const(0) get permissionCount() as c_size',
++        'extern "xl6WorkSkillRequestPermissionAt" @no_raise @c_const(0) @c_result("cstring") func permissionAt(c_size index) as string?',
++        'extern "xl6WorkSkillRequestArgumentCount" @no_raise @c_const(0) get argumentCount() as c_size',
++        'extern "xl6WorkSkillRequestArgumentAt" @no_raise @c_const(0) @c_result("cstring") func argumentAt(c_size index) as string?',
++        'extern "xl6WorkSkillRequestScriptCount" @no_raise @c_const(0) get scriptCount() as c_size',
++        'extern "xl6WorkSkillRequestScriptAt" @no_raise @c_const(0) @c_result("cstring") func scriptAt(c_size index) as string?',
++        'extern "xl6WorkSkillRequestTemplateCount" @no_raise @c_const(0) get templateCount() as c_size',
++        'extern "xl6WorkSkillRequestTemplateAt" @no_raise @c_const(0) @c_result("cstring") func templateAt(c_size index) as string?',
++        'extern "xl6WorkSkillRequestAssetCount" @no_raise @c_const(0) get assetCount() as c_size',
++        'extern "xl6WorkSkillRequestAssetAt" @no_raise @c_const(0) @c_result("cstring") func assetAt(c_size index) as string?',
++        'end',
++        'export typedef CheckSkill = func(SkillRequest) as bool',
++        'export typedef ReadSkill = func(SkillRequest) as bool',
++        'extern "xl6WorkDropSkillAccess" @header("xlang_xwork_skill_catalog.h") @no_raise func _dropSkillAccess(SkillAccess value)',
++        'export extern "XL6WorkSkillAccess*" class SkillAccess @header("xlang_xwork_skill_catalog.h") @lifetime("owned") @policy("xl6WorkSkillAccessPolicy")',
++        'native point handle',
++        'static extern "xl6WorkOpenSkillAccess" @no_raise @c_pack(0,"XL6WorkSkillCallbacks",0,2) @c_pack_callback_group(0,"user",1,"optional") @c_pack_field(0,"allow",0,"owned_callback") @c_pack_field(0,"read",1,"owned_callback") @c_owned_callback(0,-1,"XL6SessionCallbackOwner",0) @c_owned_callback(1,-1,"XL6SessionCallbackOwner",0) @c_result("owned_view") @factory(2,0,_dropSkillAccess) func open(CheckSkill allow, ReadSkill? reader=null) as SkillAccess',
++        close,
++        'end',
++        'extern "xl6WorkDropSkillPage" @header("xlang_xwork_skill_catalog.h") @no_raise func _dropSkillPage(SkillPage value)',
++        'export extern "XL6WorkSkillPage*" class SkillPage @header("xlang_xwork_skill_catalog.h") @lifetime("owned") @policy("xl6WorkSkillPagePolicy")',
++        'native point handle',
++        'extern "count" @c_field get count() as c_size',
++        'extern "cursor" @c_field get cursor() as c_size',
++        'extern "index" @c_field get index() as c_size',
++        'extern "xl6WorkSkillSelect" @no_raise func select(c_size index) as bool',
++        'extern "xl6WorkSkillPageId" @no_raise @c_const(0) @c_result("cstring") get id() as string?',
++        'extern "xl6WorkSkillPageOrigin" @no_raise @c_const(0) @c_result("cstring") get origin() as string?',
++        'extern "xl6WorkSkillPageDirectory" @no_raise @c_const(0) @c_result("cstring") get directory() as string?',
++        'extern "xl6WorkSkillPageName" @no_raise @c_const(0) @c_result("cstring") get name() as string?',
++        'extern "xl6WorkSkillPageDescription" @no_raise @c_const(0) @c_result("cstring") get description() as string?',
++        'extern "xl6WorkSkillPageDigest" @no_raise @c_const(0) @c_result("cstring") get digest() as string?',
++        'extern "xl6WorkSkillPageVersion" @no_raise @c_const(0) @c_result("cstring") get version() as string?',
++        'extern "xl6WorkSkillPageLicense" @no_raise @c_const(0) @c_result("cstring") get license() as string?',
++        'extern "xl6WorkSkillPageCompatibility" @no_raise @c_const(0) @c_result("cstring") get compatibility() as string?',
++        'extern "xl6WorkSkillPageArgumentHint" @no_raise @c_const(0) @c_result("cstring") get argumentHint() as string?',
++        'extern "xl6WorkSkillPageAutoInvoke" @no_raise @c_const(0) get autoInvoke() as bool',
++        'extern "xl6WorkSkillPageUserInvocable" @no_raise @c_const(0) get userInvocable() as bool',
++        'extern "xl6WorkSkillPageAutoResources" @no_raise @c_const(0) get autoResources() as bool',
++        'extern "xl6WorkSkillPageBodyBytes" @no_raise @c_const(0) get bodyBytes() as c_size',
++        'extern "xl6WorkSkillPageToolCount" @no_raise @c_const(0) get toolCount() as c_size',
++        'extern "xl6WorkSkillPageToolAt" @no_raise @c_const(0) @c_result("cstring") func toolAt(c_size index) as string?',
++        'extern "xl6WorkSkillPageMcpCount" @no_raise @c_const(0) get mcpCount() as c_size',
++        'extern "xl6WorkSkillPageMcpAt" @no_raise @c_const(0) @c_result("cstring") func mcpAt(c_size index) as string?',
++        'extern "xl6WorkSkillPagePermissionCount" @no_raise @c_const(0) get permissionCount() as c_size',
++        'extern "xl6WorkSkillPagePermissionAt" @no_raise @c_const(0) @c_result("cstring") func permissionAt(c_size index) as string?',
++        'extern "xl6WorkSkillPageArgumentCount" @no_raise @c_const(0) get argumentCount() as c_size',
++        'extern "xl6WorkSkillPageArgumentAt" @no_raise @c_const(0) @c_result("cstring") func argumentAt(c_size index) as string?',
++        'extern "xl6WorkSkillPageScriptCount" @no_raise @c_const(0) get scriptCount() as c_size',
++        'extern "xl6WorkSkillPageScriptAt" @no_raise @c_const(0) @c_result("cstring") func scriptAt(c_size index) as string?',
++        'extern "xl6WorkSkillPageTemplateCount" @no_raise @c_const(0) get templateCount() as c_size',
++        'extern "xl6WorkSkillPageTemplateAt" @no_raise @c_const(0) @c_result("cstring") func templateAt(c_size index) as string?',
++        'extern "xl6WorkSkillPageAssetCount" @no_raise @c_const(0) get assetCount() as c_size',
++        'extern "xl6WorkSkillPageAssetAt" @no_raise @c_const(0) @c_result("cstring") func assetAt(c_size index) as string?',
++        close,
++        'end',
++        'extern "xl6WorkDropSkillCatalog" @header("xlang_xwork_skill_catalog.h") @no_raise func _dropSkillCatalog(SkillCatalog value)',
++        'export extern "XL6WorkSkillCatalog*" class SkillCatalog @header("xlang_xwork_skill_catalog.h") @lifetime("owned") @policy("xl6WorkSkillCatalogPolicy")',
++        'native point handle',
++        'static extern "xl6WorkOpenSkillCatalog" @no_raise @c_array_group(0,0,5,"size_t",5) @c_array_record(0,"xwork_skill_source") @c_array_field(0,"Id",0,"c_string") @c_array_field(0,"Origin",1,"c_string") @c_array_field(0,"Directory",2,"c_string") @c_array_span_field(0,"Text","Bytes",3,"const char*","size_t") @c_array_field(0,"Priority",4,"value") @c_result("owned_view") @factory(3,0,_dropSkillCatalog) func open(array<string> ids, array<string> origins, array<string> directories, array<string> documents, array<c_int> priorities, int count, WorkError issue) as SkillCatalog?',
++        'extern "xl6WorkSkillSearch" @no_raise @c_cstr(1) @c_result("owned_view") @factory(6,0,_dropSkillPage) func search(SkillAccess access, string query="", c_size cursor=0, c_size capacity=16, bool userSelected=false) as SkillPage',
++        'extern "xl6WorkSkillInvoke" @no_raise @c_cstr(1) @c_cstr(2) @c_cstr(3) func invoke(SkillAccess access, string id, string digest, string arguments, SkillOutput output, WorkError issue, bool userSelected=false) as bool',
++        'extern "xl6WorkSkillRead" @no_raise @c_cstr(1) @c_cstr(2) @c_cstr(3) func read(SkillAccess access, string id, string digest, string path, c_size limit, SkillOutput output, WorkError issue, bool userSelected=false) as bool',
++        close,
++        'end',
+         'extern "xl6WorkDropMcpSelection" @header("xlang_xwork_catalog.h") @no_raise @nonblocking @c_result("local_drop") func _dropMcpSelection(McpSelection value)',
+         'export extern "xwork_mcp_selection*" class McpSelection @header("xlang_xwork_catalog.h") @lifetime("owned") @policy("xl6WorkMcpSelectionPolicy")',
+         'native point handle',
+@@ -2278,13 +2443,15 @@
+         first = next(i for i, line in enumerate(methods) if re.search(rf"\bclass {owner}\b", line))
+         members = methods[first + 1:methods.index("end", first)]
+         for signature in declarations:
+-            name = signature.split("(", 1)[0].split()[-1]
++            name = signature.split("(", 1)[0].split()[-1].lstrip("*")
+             actual = " ".join(single(table["functions"][name]).split()).replace("( ", "(")
+             if actual != f"XRT_API {signature};":
+                 raise ValueError(f"changed xwork declaration {name}")
+             suffix = name.removeprefix("xwork")
+             if owner != "Work":
+                 suffix = suffix.removeprefix(owner)
++            if owner == "SkillCatalog":
++                suffix = suffix.removeprefix("Skill")
+             if suffix == "ScheduleNextOccurrence":
+                 suffix = "NextOccurrence"
+             method = {"Create": "open", "ErrorInit": "open", "Init": "open", "Unit": "close",
+@@ -2294,6 +2461,12 @@
+             entries = [line for line in members if f" {method}(" in line]
+             projection = {"xworkTaskSnapshotTaskAt": "statusAt", "xworkTaskSnapshotFind": "statusOf",
+                           "xworkEventSnapshotAt": "summaryAt"}.get(name)
++            if name == "xworkSkillInfo":
++                # A document exposes the borrowed view as individual reads.
++                entries = [line for line in members if line.startswith('extern "xl6WorkSkill')
++                           and "@c_const(0)" in line]
++                if len(entries) != 25:
++                    raise ValueError("unexpected Skill metadata projections")
+             if projection:
+                 entries.extend(line for line in members if f" {projection}(" in line)
+             if name in ("xworkAgentCreate", "xworkAgentCreateWithRuntime"):
+@@ -2303,6 +2476,9 @@
+             if not entries or name in mapping:
+                 raise ValueError(f"missing or duplicate xwork entry {owner}.{method}")
+             mapping[name] = dict(c=signature, language=entries, owner=owner)
++    for name in ("xworkSkillSearch", "xworkSkillInvoke", "xworkSkillRead"):
++        mapping[name]["scope"] = ("Creator-thread policy and resource callbacks. Pages retain the catalog. "
++                                  "The host must confine reads to the exact authorized version and directory.")
+     for name in ("xworkAgentOptionsInit", "xworkAgentConfigInit", "xworkAgentCreate", "xworkAgentCreateWithRuntime"):
+         mapping[name]["scope"] = ("Creator-thread events, permissions, approval, hooks, model routing and extension phases. "
+                                   "Scoped model-attempt, route and tool views. Native cleanup stays internal. "
+diff --git a/tools/test_check_xwork.py b/tools/test_check_xwork.py
+--- a/tools/test_check_xwork.py
++++ b/tools/test_check_xwork.py
+@@ -29,9 +29,25 @@
+
+     def test_baseline(self):
+         mapping, constants, fields = language_mapping(self.data, self.source)
+-        self.assertEqual(len(mapping), 199)
+-        self.assertEqual((len(constants), len(fields)), (150, 10))
+-        self.assertEqual(constants["XWORK_VERSION_TEXT"], "3.12.0")
++        self.assertEqual(len(mapping), 217)
++        self.assertEqual((len(constants), len(fields)), (170, 10))
++        self.assertEqual(constants["XWORK_VERSION_TEXT"], "4.0.0")
++        self.assertEqual(set(mapping), set(self.data["functions"]))
++
++    def test_skill_and_selection_projections(self):
++        mapping, _, _ = language_mapping(self.data, self.source)
++        info = mapping["xworkSkillInfo"]["language"]
++        self.assertEqual(len(info), 25)
++        for name in ("tool", "argument", "asset", "permission", "mcp", "template", "script"):
++            self.assertTrue(any(f" {name}At(c_size index)" in line for line in info))
++        restore = mapping["xworkAgentRestoreMcpTool"]["language"]
++        self.assertEqual(len(restore), 2)
++        self.assertEqual(sum("CancellationToken token" in line for line in restore), 1)
++        for marker in ('@c_array_span_field(0,"Text","Bytes",3,"const char*","size_t")',
++                       '@c_pack_field(0,"read",1,"owned_callback")',
++                       'class SkillRequest @header("xlang_xwork_skill_catalog.h") @lifetime("callback")'):
++            with self.subTest(marker=marker), self.assertRaises(ValueError):
++                language_mapping(self.data, self.source.replace(marker, ""))
+
+     def test_snapshot_value_mappings(self):
+         mapping, _, _ = language_mapping(self.data, self.source)
+@@ -59,6 +75,7 @@
+     def test_limited_profiles(self):
+         mapping, _, _ = language_mapping(self.data, self.source)
+         self.assertEqual({k for k, v in mapping.items() if "scope" in v}, {
++            "xworkSkillSearch", "xworkSkillInvoke", "xworkSkillRead",
+             "xworkRuntimeSetMcpAuthorizationProvider", "xworkAgentSetProcessOwner",
+             "xworkRuntimeRegisterTool", "xworkRuntimeReplaceToolsBySource",
+             "xworkAgentRegisterTool", "xworkAgentReplaceToolsBySource",
+@@ -90,12 +107,15 @@
+
+     def test_agent_extension_borrowing(self):
+         _, constants, _ = language_mapping(self.data, self.source)
+-        self.assertIn("XWORK_AGENT_EXTENSION_MODEL_DISPATCH", constants)
++        self.assertNotIn("XWORK_AGENT_EXTENSION_MODEL_DISPATCH", constants)
++        self.assertIn("XWORK_AGENT_EXTENSION_RUN_PREPARE", constants)
++        self.assertIn("XWORK_AGENT_EXTENSION_RUN_FINISHED", constants)
+         self.assertIn("XWORK_AGENT_EXTENSION_RECOVERY", constants)
+         for marker in ('@c_pack_field(0,"model",4,"owned_callback")',
+                        '@c_pack_field(0,"extension",5,"owned_callback")',
+-                       '@c_result("scope_view",0) get request()',
+-                       '@c_result("scope_view",0) get response()',
++                       'class ModelAttempt @header("xlang_xwork_agent.h") @lifetime("callback")',
++                       'class ModelRoute @header("xlang_xwork_agent.h") @lifetime("callback")',
++                       'class AgentContext @header("xlang_xwork_agent.h") @lifetime("callback")',
+                        '@c_result("scope_view",0) get tool()'):
+             with self.subTest(marker=marker), self.assertRaises(ValueError):
+                 language_mapping(self.data, self.source.replace(marker, ""))
+@@ -130,7 +150,7 @@
+
+     def test_wrong_native_signature(self):
+         for decl in (item for group in SIGNATURES.values() for item in group):
+-            symbol = decl.split("(", 1)[0].split()[-1]
++            symbol = decl.split("(", 1)[0].split()[-1].lstrip("*")
+             data = copy.deepcopy(self.data)
+             entry, = data["functions"][symbol]
+             entry["declaration"] = entry["declaration"].replace("(", "(unsigned flag, ")
+diff --git a/lib/bindings/xwork/test/skill_fields.xl b/lib/bindings/xwork/test/skill_fields.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xwork/test/skill_fields.xl
+@@ -0,0 +1,45 @@
++import "xwork" as work
++
++func main(...) as int
++    auto issue = work.WorkError.open()
++    string start = "---\nname: sample\ndescription: Local test\n"
++    string options = "version: 1.2.3\nlicense: MIT\ncompatibility: local\nargument-hint: target\n"
++    string requires = "tools: [read]\nmcp: [build]\npermissions: [view]\narguments: [target]\n"
++    string files = "scripts: [scripts/test.sh]\ntemplates: [templates/a.txt]\nassets: [assets/a.txt]\n"
++    string header = start + options + requires + files + "---\n"
++    string input = header + "Check $target"
++    assert work.Skill.headerBytes(start, false) == 0
++    assert work.Skill.headerBytes(input, true) == header.length
++    auto doc = work.Skill.parse(input, issue)
++    if doc == null then throw RuntimeError issue.message end
++    assert (doc.version ?? "") == "1.2.3" and (doc.license ?? "") == "MIT"
++    assert (doc.compatibility ?? "") == "local" and (doc.argumentHint ?? "") == "target"
++    assert doc.autoInvoke and doc.userInvocable and not doc.autoResources
++    assert doc.bodyBytes == 13 and doc.digest.length == 64
++    assert doc.toolCount == 1 and (doc.toolAt(0) ?? "") == "read" and doc.toolAt(1) == null
++    assert doc.mcpCount == 1 and (doc.mcpAt(0) ?? "") == "build"
++    assert doc.permissionCount == 1 and (doc.permissionAt(0) ?? "") == "view"
++    assert doc.argumentCount == 1 and (doc.argumentAt(0) ?? "") == "target"
++    assert doc.scriptCount == 1 and (doc.scriptAt(0) ?? "") == "scripts/test.sh"
++    assert doc.templateCount == 1 and (doc.templateAt(0) ?? "") == "templates/a.txt"
++    assert doc.assetCount == 1 and (doc.assetAt(0) ?? "") == "assets/a.txt"
++    auto digest = doc.digest
++    doc.close()
++    auto next = work.Skill.parse(input + "!", issue)
++    if next == null then throw RuntimeError issue.message end
++    assert next.digest != digest
++    next.close()
++    assert work.Skill.parse(start, issue) == null
++    assert issue.code == work.XWORK_ERROR_INVALID_ARGUMENT
++    auto output = work.SkillOutput.open()
++    array<string> names = array<string>["target", "target"]
++    assert work.Skill.expand(names, 1, "$target", "local", "one", output, issue)
++    auto text = output.text
++    assert not work.Skill.expand(names, -1, "$target", "local", "two", output, issue)
++    assert issue.code == work.XWORK_ERROR_INVALID_ARGUMENT
++    assert output.text == null and output.size == 0 and (text ?? "") == "one"
++    output.close()
++    issue.close()
++    println("xwork skill fields and replacement bounds passed")
++    return 0
++end
