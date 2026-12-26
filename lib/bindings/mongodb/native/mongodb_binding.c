@@ -298,6 +298,18 @@ API int xl_mongo_ready(void *handle)
     return c && c->client;
 }
 
+API bool xl_mongo_set_socket_timeout(void *handle, int milliseconds)
+{
+    MongoConnection *c = handle;
+    /* The SDK stores the override on the actual client, including for
+     * future operations on child objects. A session only borrows it. */
+    if (!c || !c->client || milliseconds < 0) return false;
+    if (c->parent || c->session || c->database || c->collection) return false;
+    mongoc_client_set_sockettimeoutms(c->client, milliseconds);
+    /* mongoc_client_pool_push restores the configured timeout. */
+    return true;
+}
+
 API void xl_mongo_close(void *handle)
 {
     MongoConnection *c = handle;

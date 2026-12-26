@@ -1,5 +1,6 @@
 extern "xl_mongo_open" @no_raise func _open(string uri) as point
 extern "xl_mongo_ready" @no_raise func _ready(point connection) as c_int
+extern "xl_mongo_set_socket_timeout" @header("mongodb_binding_abi.h") @no_raise func _setSocketTimeout(point connection, c_int milliseconds) as bool
 extern "xl_mongo_close" @no_raise func _close(point connection)
 extern "xl_mongo_message" @no_raise func _message(point connection) as string
 extern "xl_mongo_error_code" @no_raise func _code(point connection) as c_uint
@@ -312,6 +313,12 @@ export class Connection
         return _disableLogs(self.nativeHandle())
     end
 
+
+    func setSocketTimeoutMs(int milliseconds)
+        point c = self.nativeHandle()
+        if milliseconds < 0 or milliseconds > 2147483647 then throw ValueError "Invalid MongoDB socket timeout" end
+        if not _setSocketTimeout(c, c_int(milliseconds)) then throw RuntimeError "Set the socket timeout on the parent MongoDB client" end
+    end
 
     func policy() as ClientPolicy
         return ClientPolicy(self)

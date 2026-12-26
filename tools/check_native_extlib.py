@@ -246,6 +246,10 @@ def main():
             cases.update({'test/bson_pipe.xl': 'MongoDB bounded BSON pipe ok',
                           'test/json_pipe.xl': 'MongoDB JSON pipe and errors ok',
                           'examples/receive_pipe.xl': '2 deliveries, 17 units, 2 rejected'})
+        if 'test/socket_timeout.xl' in metadata['coverage']['tests']:
+            cases.update({'test/socket_timeout.xl': 'MongoDB client and pool socket timeouts ok',
+                          'test/socket_timeout_errors.xl': 'MongoDB timeout range and borrowed clients ok',
+                          'examples/dispatch_probe.xl': 'Dispatch ready, 2 checks passed'})
         if 'test/wire_transfer.xl' in metadata['coverage']['tests']:
             cases.update({'test/wire_transfer.xl': 'MongoDB owned BSON wire transfer ok',
                           'test/wire_guards.xl': 'MongoDB nested BSON wire guards ok',

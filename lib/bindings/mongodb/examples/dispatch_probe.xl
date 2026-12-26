@@ -1,0 +1,21 @@
+import mongodb
+
+// Fail early on a stalled connection, then allow more time for the queue scan.
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Expected isolated MongoDB settings" end
+    auto client = mongodb.connect(uri)
+    try
+        client.setSocketTimeoutMs(10000)
+        auto probe = client.command("admin", "{\"ping\":1}")
+        if not probe.ok() then throw RuntimeError probe.errorMessage end
+        client.setSocketTimeoutMs(30000)
+        auto queue = client.countDocuments(name, table, "{\"state\":\"ready\"}", "{\"limit\":1}")
+        if not queue.ok() then throw RuntimeError queue.errorMessage end
+        println("Dispatch ready, 2 checks passed")
+    finally
+        client.close()
+    end
+end

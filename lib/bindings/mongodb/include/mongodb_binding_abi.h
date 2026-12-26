@@ -281,6 +281,7 @@ void xl_mongo_session_set_snapshot(void *options, bool enabled);
 void xl_mongo_session_set_time(void *options, unsigned int timestamp, unsigned int increment);
 int xl_mongo_session_options_time(void *options, unsigned int *timestamp, unsigned int *increment);
 void xl_mongo_session_set_defaults(void *options, void *transaction);
+bool xl_mongo_set_socket_timeout(void *connection, int milliseconds);
 bool xl_mongo_is_session(void *connection);
 int xl_mongo_transaction_state(void *connection);
 bool xl_mongo_session_dirty(void *connection);

@@ -528,6 +528,11 @@ def main():
             raise ValueError('MongoDB default port differs from SDK')
         report.update(uriImports=sorted(imports), uriOptions=option_names,
                       uriDefaultPort=int(port.group(1)), uriHeaderSha256=sha(header))
+    if 'xl_mongo_set_socket_timeout' in checked:
+        symbol = 'mongoc_client_set_sockettimeoutms'
+        if symbol not in names or not re.search(rb'\bmongoc_client_set_sockettimeoutms\b', symbols):
+            raise ValueError('MongoDB socket timeout override must call the pinned client API')
+        report['clientSocketTimeoutImport'] = symbol
     if 'xl_mongo_server_api_new' in checked:
         required = {'mongoc_client_set_server_api', 'mongoc_client_pool_set_server_api',
                     'mongoc_optional_is_set', 'mongoc_optional_value'}

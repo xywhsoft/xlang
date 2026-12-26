@@ -1,0 +1,33 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    if uri == "" then throw ValueError "Set XLANG_MONGODB_URI" end
+    auto client = mongodb.connect(uri)
+    int rejected = 0
+    for milliseconds in [-1, 2147483648]
+        try
+            client.setSocketTimeoutMs(milliseconds)
+        catch ValueError
+            rejected += 1
+        end
+    end
+    auto session = client.startSession()
+    try
+        session.setSocketTimeoutMs(5000)
+    catch RuntimeError error
+        assert string.indexOf(error.message, "parent") >= 0
+        rejected += 1
+    end
+    client.setSocketTimeoutMs(30000)
+    assert session.command("admin", "{\"ping\":1}").ok()
+    session.close()
+    client.close()
+    try
+        client.setSocketTimeoutMs(5000)
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 4
+    println("MongoDB timeout range and borrowed clients ok")
+end

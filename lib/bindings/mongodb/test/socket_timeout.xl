@@ -1,0 +1,29 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    if uri == "" then throw ValueError "Set XLANG_MONGODB_URI" end
+    string ping = "{\"ping\":1}"
+    auto pool = mongodb.Pool(uri)
+    pool.maxSize(1)
+    auto client = pool.tryAcquire()
+    if client == null then throw RuntimeError "Expected a pooled client" end
+    client.setSocketTimeoutMs(0)
+    client.setSocketTimeoutMs(2147483647)
+    client.setSocketTimeoutMs(30000)
+    assert client.command("admin", ping).ok()
+    auto admin = client.database("admin")
+    client.setSocketTimeoutMs(60000)
+    client.close()
+    assert pool.tryAcquire() == null
+    assert admin.command(ping).ok()
+    admin.close()
+    auto nextClient = pool.tryAcquire()
+    if nextClient == null then throw RuntimeError "Expected a returned client" end
+    assert nextClient.command("admin", ping).ok()
+    pool.close()
+    nextClient.setSocketTimeoutMs(30000)
+    assert nextClient.command("admin", ping).ok()
+    nextClient.close()
+    println("MongoDB client and pool socket timeouts ok")
+end
