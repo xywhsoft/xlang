@@ -44,6 +44,7 @@ EXPECTED = {
     "flatbuffers": {"examples/order.xl": "ORDR\ntrue\n"},
     "pcap": {"examples/records.xl": "ETHERNET\n125000000\n14\n60\n"},
     "harfbuzz": {"examples/shape.xl": "ltr Latn\n7\n8135\n"},
+    "icu": {"examples/locales.xl": "Café\n3\n1.234,5\n1970-01-01 08:00:00\n"},
 }
 EXPORTS = {
     "libsvm": ("xl_svm_", "create add close train predict support_count export"),

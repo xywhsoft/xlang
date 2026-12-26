@@ -1,0 +1,281 @@
+extern "xl_icu_version" @header("xl_icu.h") @no_raise func _version() as string
+extern "xl_icu_script" @header("xl_icu.h") @no_raise func _script(c_int codepoint) as string
+extern "xl_icu_transform" @header("xl_icu.h") @no_raise @c_text_view(0) func _transform(string text, c_int mode, string locale) as point
+extern "xl_icu_segments" @header("xl_icu.h") @no_raise @c_text_view(0) func _segments(string text, c_int kind, string locale, c_int base) as point
+extern "xl_icu_collator" @no_raise func _collator(string locale, c_int strength, c_int numeric) as point
+extern "xl_icu_compare" @header("xl_icu.h") @no_raise @c_text_view(1) @c_text_view(2) func _compare(point collator, string left, string right) as c_int
+extern "xl_icu_key" @header("xl_icu.h") @no_raise @c_text_view(1) func _key(point collator, string text) as point
+extern "xl_icu_number" @no_raise func _number(c_double value, c_longlong exact, c_int integral, c_int style, string locale, string currency) as point
+extern "xl_icu_date" @no_raise func _date(c_longlong millis, string pattern, string locale, string zone) as point
+extern "xl_icu_close" @no_raise func _close(point result)
+extern "xl_icu_error" @header("xl_icu.h") @no_raise func _error(point result) as string
+extern "xl_icu_text" @header("xl_icu.h") @no_raise @c_result("text_view") func _text(point result) as string
+extern "xl_icu_data" @header("xl_icu.h") @no_raise @c_result("bytes_view") func _data(point result) as bytes
+extern "xl_icu_count" @no_raise func _count(point result) as c_int
+extern "xl_icu_range" @header("xl_icu.h") @no_raise @c_outputs(-1,2,3) func _range(point result, c_int i) as (c_int,c_int,c_int)
+extern "xl_icu_piece" @header("xl_icu.h") @no_raise @c_result("text_view") func _piece(point result, c_int i) as string
+
+func checked(point result) as point
+    if result == null then throw RuntimeError "Cannot allocate ICU result" end
+    string errorText = _error(result)
+    if errorText != ""
+        _close(result)
+        throw ValueError "ICU " + errorText
+    end
+    return result
+end
+
+func resultText(point raw) as string
+    point value = checked(raw)
+    try
+        return _text(value)
+    finally
+        _close(value)
+    end
+end
+
+func option(string text) as string
+    if text == "" or string.contains(text, "\0") then throw ValueError "Invalid ICU option" end
+    return text
+end
+
+func tag(string locale) as string
+    return string.replace(option(locale), "_", "-")
+end
+
+func validateScalar(int cp)
+    if cp < 0 or cp > 0x10ffff or (cp >= 0xd800 and cp <= 0xdfff) then throw ValueError "Invalid Unicode scalar" end
+end
+
+export func version() as string
+    return _version()
+end
+
+export func scriptOf(int cp) as string
+    validateScalar(cp)
+    return _script(c_int(cp))
+end
+
+export func normalize(string text, string form = "NFC") as string
+    string name = string.upper(form)
+    int mode = -1
+    if name == "NFKC_CF" then mode = 4 end
+    for i in range(4)
+        if name == normalizationForm(i) then mode = i end
+    end
+    if mode < 0 then throw ValueError "Invalid normalization form" end
+    return resultText(_transform(text, c_int(mode), "und"))
+end
+
+export func lower(string text, string locale = "und") as string
+    return resultText(_transform(text, c_int(5), tag(locale)))
+end
+
+export func upper(string text, string locale = "und") as string
+    return resultText(_transform(text, c_int(6), tag(locale)))
+end
+
+export func foldCase(string text) as string
+    return resultText(_transform(text, c_int(7), "und"))
+end
+
+export class Segment
+    string text
+    int start
+    int stop
+    int status
+    string direction
+
+    create(string text, int start, int stop, int status, string direction)
+        self.text = text
+        self.start = start
+        self.stop = stop
+        self.status = status
+        self.direction = direction
+    end
+end
+
+func splitText(string text, int kind, string locale, int base) as array<Segment>
+    point result = checked(_segments(text, c_int(kind), tag(locale), c_int(base)))
+    try
+        array<Segment> pieces = []
+        for i in range(int(_count(result)))
+            auto status, start, stop = _range(result, c_int(i))
+            if int(status) < 0 then throw RuntimeError "Invalid segment index" end
+            string direction = ""
+            if kind == 4
+                direction = "ltr"
+                if (int(status) & 1) != 0 then direction = "rtl" end
+            end
+            pieces.push(Segment(_piece(result, c_int(i)), int(start), int(stop), int(status), direction))
+        end
+        return pieces
+    finally
+        _close(result)
+    end
+end
+
+export func segments(string text, string kind = "grapheme", string locale = "und") as array<Segment>
+    if kind == "grapheme" then return splitText(text, 0, locale, -1) end
+    for i in range(4)
+        if kind == breakType(i) then return splitText(text, i, locale, -1) end
+    end
+    throw ValueError "Invalid segmentation type"
+end
+
+export func visualRuns(string paragraph, string baseDirection = "auto") as array<Segment>
+    int level = -1
+    if baseDirection == "ltr"
+        level = 0
+    elseif baseDirection == "rtl"
+        level = 1
+    elseif baseDirection != "auto"
+        throw ValueError "Invalid base direction"
+    end
+    return splitText(paragraph, 4, "und", level)
+end
+
+export class Collator
+    private point handle
+
+    create(string locale = "und", string strength = "tertiary", bool numeric = false)
+        int level = -1
+        for i in range(5)
+            if strength == collationStrength(i) then level = i end
+        end
+        if level < 0 then throw ValueError "Invalid collation strength" end
+        self.handle = checked(_collator(tag(locale), c_int(level), c_int(numeric)))
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _close(old)
+    end
+
+    private func requireOpen() as point
+        if self.handle == null then throw RuntimeError "Collator is closed" end
+        return self.handle
+    end
+
+    func compare(string left, string right) as int
+        int order = int(_compare(self.requireOpen(), left, right))
+        if order == 2 then throw ValueError "Cannot compare input strings" end
+        return order
+    end
+
+    func sortKey(string text) as bytes
+        point result = checked(_key(self.requireOpen(), text))
+        try
+            return _data(result)
+        finally
+            _close(result)
+        end
+    end
+end
+
+func numberStyle(string style) as c_int
+    for i in range(7)
+        if style == numberFormat(i) then return c_int(i) end
+    end
+    throw ValueError "Invalid number style"
+end
+
+func currencyCode(string code) as string
+    if code == "" then return "" end
+    return string.upper(option(code))
+end
+
+export func formatNumber(float value, string locale = "en-US", string style = "decimal", string currency = "") as string
+    if not math.isFinite(value) then throw ValueError "Expected a finite number" end
+    return resultText(_number(c_double(value), c_longlong(0), c_int(0), numberStyle(style), tag(locale), currencyCode(currency)))
+end
+
+export func formatInteger(int value, string locale = "en-US", string style = "decimal", string currency = "") as string
+    return resultText(_number(c_double(0), c_longlong(value), c_int(1), numberStyle(style), tag(locale), currencyCode(currency)))
+end
+
+export func formatDateTime(int unixMillis, string pattern = "yyyy-MM-dd HH:mm:ss", string locale = "en-US", string zone = "UTC") as string
+    if unixMillis < -8640000000000000 or unixMillis > 8640000000000000 then throw ValueError "Timestamp out of range" end
+    return resultText(_date(c_longlong(unixMillis), option(pattern), tag(locale), option(zone)))
+end
+
+export func utf8Len(int cp) as int
+    validateScalar(cp)
+    if cp < 0x80 then return 1 end
+    if cp < 0x800 then return 2 end
+    if cp < 0x10000 then return 3 end
+    return 4
+end
+
+export func script(int id) as string
+    if id == 0 then return "Latin" end
+    if id == 1 then return "Han" end
+    if id == 2 then return "Cyrillic" end
+    if id == 3 then return "Arabic" end
+    if id == 4 then return "Devanagari" end
+    if id == 5 then return "Greek" end
+    if id == 6 then return "Hiragana" end
+    if id == 7 then return "Katakana" end
+    if id == 8 then return "Hangul" end
+    if id == 9 then return "Thai" end
+    return "Unknown"
+end
+
+export func breakType(int id) as string
+    if id == 0 then return "character" end
+    if id == 1 then return "word" end
+    if id == 2 then return "line" end
+    if id == 3 then return "sentence" end
+    if id == 4 then return "title" end
+    return "Unknown"
+end
+
+export func collationStrength(int id) as string
+    if id == 0 then return "primary" end
+    if id == 1 then return "secondary" end
+    if id == 2 then return "tertiary" end
+    if id == 3 then return "quaternary" end
+    if id == 4 then return "identical" end
+    return "Unknown"
+end
+
+export func normalizationForm(int id) as string
+    if id == 0 then return "NFC" end
+    if id == 1 then return "NFD" end
+    if id == 2 then return "NFKC" end
+    if id == 3 then return "NFKD" end
+    return "Unknown"
+end
+
+export func dateFormat(int id) as string
+    if id == 0 then return "full" end
+    if id == 1 then return "long" end
+    if id == 2 then return "medium" end
+    if id == 3 then return "short" end
+    return "Unknown"
+end
+
+export func numberFormat(int id) as string
+    if id == 0 then return "decimal" end
+    if id == 1 then return "currency" end
+    if id == 2 then return "percent" end
+    if id == 3 then return "scientific" end
+    if id == 4 then return "spellout" end
+    if id == 5 then return "ordinal" end
+    if id == 6 then return "compact" end
+    return "Unknown"
+end
+
+export func localeComponent(int id) as string
+    if id == 0 then return "language" end
+    if id == 1 then return "script" end
+    if id == 2 then return "region" end
+    if id == 3 then return "variant" end
+    if id == 4 then return "extension" end
+    return "Unknown"
+end

@@ -1,0 +1,28 @@
+// Optional test using the HarfBuzz candidate and its Roboto and Amiri fixtures.
+import icu
+import harfbuzz
+
+auto latin = harfbuzz.Font("roboto.ttf")
+auto arabic = harfbuzz.Font("arabic.ttf")
+string paragraph = "office مرحبا 123"
+auto runs = icu.visualRuns(paragraph)
+assert runs.length == 3 and runs[0].text == "office " and runs[1].text == "123"
+assert runs[2].text == "مرحبا " and runs[2].direction == "rtl"
+array<int> anchors = []
+for part in runs
+    auto font = latin
+    if part.direction == "rtl" then font = arabic end
+    auto positioned = font.shape(part.text, direction = part.direction)
+    assert positioned.xAdvance > 0
+    for item in positioned.glyphs
+        assert item.id > 0
+        int offset = part.start + item.cluster
+        assert offset >= part.start and offset < part.stop
+        anchors.push(offset)
+    end
+end
+assert anchors[0] == 0 and anchors[1] == 1 and anchors[2] == 4
+assert anchors[5] == 18 and anchors[6] == 19 and anchors[7] == 20
+assert anchors[8] == 17 and anchors[anchors.length - 1] == 7
+latin.close()
+arabic.close()

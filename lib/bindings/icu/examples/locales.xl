@@ -1,0 +1,6 @@
+import icu
+
+println(icu.normalize("Café"))
+println(icu.segments("汉👩‍💻é").length)
+println(icu.formatNumber(1234.5, "de-DE"))
+println(icu.formatDateTime(0, zone = "Asia/Shanghai"))

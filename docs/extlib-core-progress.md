@@ -35,7 +35,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 15 个 Windows x64 候选，其中 4 个为纯源码包，11 个携带上游原生库。另 44 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一包优先验证 `icu`。
+2026-12-27 已有 16 个 Windows x64 候选，其中 4 个为纯源码包，12 个携带上游原生库。另 43 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一包优先验证 `zeromq` 的本地收发、超时和断开恢复。
 
 ### 原生机器学习包设计
 
@@ -101,6 +101,10 @@
 [harfbuzz 2.0.0](../lib/bindings/harfbuzz/README.md) 使用 HarfBuzz 12.3.2 进行单个文本段的 OpenType 排版，提供字形编号、UTF-8 字节簇位置、推进量、偏移、边界、断行标志和可变字体设置。运行 `python -B tools/check_harfbuzz_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
 [6 个入口](../dev/release-materials/provenance/core-text-harfbuzz-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。使用同版 hb-shape 对照 10 组共 66 个字形，每个字形核对 11 项数据。覆盖拉丁连字与字距、组合附标、阿拉伯语、日文横竖排、非均匀缩放和可变字重，另测字体集合和错误恢复。复用同一上游对象的两份归档相同。后续验证 Linux、长文本性能和分段排版联测。
+
+[icu 2.0.0](../lib/bindings/icu/README.md) 使用 ICU 77.1，支持正规化、大小写折叠、字素和词句分段、段落双向分析、排序键及区域日期数字格式。运行 `python -B tools/check_icu_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild --harfbuzz-report dev/release-materials/provenance/core-text-harfbuzz-win-x64-20261227.json` 可复查本机完整联测。独立验证可省略最后一项及路径。
+
+[7 个入口](../dev/release-materials/provenance/core-text-icu-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。23 组样本与 Node.js Intl 对照，另有 35 组与 Python Unicode 正规化和大小写折叠对照。联测将双向文本段交给 HarfBuzz，验证连字、阿拉伯语和数字的视觉顺序与原文 UTF-8 字节位置。两次归档一致。后续验证 Linux、更多区域及跨脚本自动分段。
 
 ### 已验证的源码候选
 

@@ -1,0 +1,54 @@
+import icu
+
+assert icu.version() == "77.1"
+assert icu.scriptOf(0x41) == "Latn" and icu.scriptOf(0x4e2d) == "Hani"
+assert icu.scriptOf(0x645) == "Arab" and icu.scriptOf(0x0301) == "Zinh"
+assert icu.normalize("") == "" and icu.upper("") == ""
+assert icu.normalize("a\0é") == "a\0é" and icu.lower("A\0B") == "a\0b"
+assert icu.normalize("Ａß", "nfkc_cf") == "ass"
+assert icu.normalize(string.repeat("é", 512)) == string.repeat("é", 512)
+assert icu.normalize(string.repeat("é", 128), "NFD") == string.repeat("é", 128)
+assert icu.upper(string.repeat("ß", 600)) == string.repeat("SS", 600)
+assert icu.foldCase("Straße Σς") == "strasse σσ"
+assert icu.lower("İıI", "tr-TR") == "iıı" and icu.upper("izmir", "tr_TR") == "İZMİR"
+
+auto clusters = icu.segments("中👩‍💻é")
+assert clusters.length == 3
+assert clusters[1].start == 3 and clusters[1].stop == 14 and clusters[1].text == "👩‍💻"
+assert clusters[2].start == 14 and clusters[2].stop == 17
+assert icu.segments("a\0b")[1].text == "\0"
+assert icu.segments("a\r\nb", "character").length == 3
+assert icu.segments("").length == 0 and icu.visualRuns("").length == 0
+auto words = icu.segments("one 2, 三", "word", "en")
+assert words.length == 6 and words[0].status == 200 and words[1].status == 0
+assert words[2].status == 100 and words[5].status == 400
+auto lines = icu.segments("a\nb", "line")
+assert lines.length == 2 and lines[0].text == "a\n" and lines[0].status >= 100
+auto visual = icu.visualRuns("abc مرحبا 123")
+assert visual.length == 3 and visual[0].text == "abc " and visual[1].text == "123"
+assert visual[2].direction == "rtl" and visual[2].text == "مرحبا "
+assert visual[2].start == 4 and visual[2].stop == 15 and visual[1].start == 15
+assert icu.visualRuns("123 سلام", "rtl")[0].direction == "rtl"
+
+auto sv = icu.Collator("sv-SE", numeric = true)
+assert sv.compare("A2", "A10") < 0
+assert sv.compare("z", "å") < 0 and sv.compare("a", "a") == 0
+assert sv.compare("é", "é") == 0
+bytes k1 = sv.sortKey("A2")
+bytes k2 = sv.sortKey("A10")
+sv.close()
+assert Buffer(k1).compare(Buffer(k2)) < 0
+auto primary = icu.Collator("en", "primary")
+assert primary.compare("Hello", "héllo") == 0
+assert primary.sortKey("Hello") == primary.sortKey("héllo")
+primary.close()
+
+assert icu.formatInteger(9223372036854775807) == "9,223,372,036,854,775,807"
+assert icu.formatInteger(1234, style = "ordinal") == "1,234th"
+assert icu.formatInteger(1234, style = "scientific") == "1.234E3"
+assert icu.formatInteger(1234, style = "compact") == "1.2K"
+assert icu.formatInteger(12, style = "spellout") == "twelve"
+assert icu.formatNumber(0.125, style = "percent") == "12%"
+assert icu.formatNumber(19.5, "en-US", "currency", "usd") == "$19.50"
+assert icu.formatDateTime(-1000) == "1969-12-31 23:59:59"
+assert icu.formatDateTime(123, "HH:mm:ss.SSS") == "00:00:00.123"
