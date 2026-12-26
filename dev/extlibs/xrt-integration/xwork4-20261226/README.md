@@ -48,6 +48,16 @@ python -B "$preview/check.py" --root $root --xl $xl --out "$root-skills" --case 
 python -B "$root/tools/test_check_xwork.py"
 ```
 
+## 性能对照
+
+[性能程序](bench.patch) 需使用与此预览配套的原生包。把 `$native` 指向同版本 Windows 或 Linux 工具链中的 xl。脚本交替运行手写 C 与 xlang，保留产物摘要、冷启动和重复测量数据。每次请使用新的输出目录。
+
+```powershell
+python -B "$root/tools/check_xwork_bench.py" --xl $native --out "$root-skill-static" --workload skill --linkage static --pairs 3 --warm 32
+python -B "$root/tools/check_xwork_bench.py" --xl $native --out "$root-skill-dynamic" --workload skill --linkage dynamic --pairs 3 --warm 32
+python -B "$root/tools/check_xwork_allocations.py" --xl $xl --out "$root-allocations"
+```
+
 ## 边界
 
-本预览已核对 XWORK 4.0 的全部 217 个公共函数和 170 个常量。该数字统计语言入口。运行阶段、模型路由和事件回调的测试见 [contracts.patch](contracts.patch)。旧性能基线仍需迁移。正式包切换需继续验证跨平台执行、生命周期与手写 C 对照。
+本预览已核对 XWORK 4.0 的全部 217 个公共函数和 170 个常量。该数字统计语言入口。运行阶段、模型路由和事件回调的测试见 [contracts.patch](contracts.patch)。已迁移本地模型和通知基准，并增加技能对照。正式包切换需继续验证跨平台执行、生命周期和桥接开销。

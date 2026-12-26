@@ -1,0 +1,216 @@
+{
+  "scope": "XWORK 4 benchmark migration and repeat verification, Windows x64 preview only",
+  "prior": "dafc7d603",
+  "xrt": "e35787083e5ad680f51825d7d644bc6916dc5d5a",
+  "sourceSha256": {
+    "dev/extlibs/xrt-integration/xwork4-20261226/bench.patch": "d0ede971916c48eea86a796921a9d020d72aa232cf845365e2f0aaa0ca85b5f9",
+    "dev/extlibs/xrt-integration/xwork4-20261226/prepare.py": "5b18a9588418eab0a902540e68e67b620d9a9dd431a15aebb1d730c26bb46685",
+    "dev/extlibs/xrt-integration/xwork4-20261226/README.md": "b2bcb60b36aa80c0b728cf9980cb728fb94c4e0306bb0ee4b3c107713a8c7a16"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "bench488/windows-201-repeat.zip": "5ec7ecab7ff40f12349933113748f392a401536ce9208847e7d6f7f9b2a888bd",
+    "bench488/windows-4-bench.zip": "6996fcf3b28d8fe848737532cf421f71be9c8872917017944f6e2e635990ff24",
+    "bench488/restored-results.zip": "17c9453594d03d3fa6a369ae6fd3465e959ceffa0eabce53faed8c0c53fd1c35",
+    "tests480/repeat1.log": "9f6fff726d74577da97c5713f164bc1926b88aa68c222b1b8f627d3fe6f68a77",
+    "bench488/full1.log": "28107a2407d81f857238f6ff65cdc0cf5aa8816675abd0cbd5ec2585d1e7d48a",
+    "bench488/full.py": "ab7a9962d7e0e1208ee5c7b0e9c2997cecdbdab47a3c141283a984f5ce42adde",
+    "measure486/profile1.log": "3917062704e594d6bbe669f4cb5c86fc8fc28a17a13647e7d7ef859ecd804945",
+    "measure486/profiles.py": "c4dc6a3b4445d612d702adad7cd23ce2ee8a0c64b8a9ba664ae2749bdc2ca37e",
+    "measure486/alloc2.log": "df31a26b246beb41f81f0fac217009ab675a6ab6885a3f3c5e53e0eca5b623b5",
+    "measure486/alloc2/report.json": "55b18ca0b9a5624946bbe3a643949cecfabf2209ea9add9c178cb5c06eedfee7",
+    "measure486/alloc2/inputs.json": "9399422e6604422927848b3042197105f1aeaab7431a3fc91c24b1b18a504d13",
+    "measure486/alloc2/count-inputs.json": "bca9250b558c3ceda1395620b20a08c33e5c26ee40e08e3dfc9ec30fc5dcea9a",
+    "measure486/xwork-static-1-2-first.err": "4fc1324210e6eba06f1f7074376f251e6a6554c4d5b402107f0bd20f8e40e08a",
+    "measure486/alloc1.err": "fbf6d35a50fbab367ca5cf5fd0c330cede919741158cc9a963804f58b900cb26"
+  },
+  "windows": {
+    "sourceRegression": {
+      "version": "201-entry recovery preview",
+      "repeatedPrograms": 119,
+      "matchingProgramReports": 169,
+      "commonFiles": 359,
+      "modes": [
+        "JIT",
+        "standalone"
+      ]
+    },
+    "benchmark": {
+      "uniqueScenarios": 61,
+      "pairedProcesses": 174,
+      "staticDynamicAllocationRangesMatch": true,
+      "extraWarmAllocations": {
+        "account": 12,
+        "artifact-miss": 11,
+        "async-create": 32,
+        "async-wait": 35,
+        "batch": 31,
+        "bound": 23,
+        "catalog": 29,
+        "config": 0,
+        "definition": 12,
+        "direct": 15,
+        "drain": 10,
+        "driver": 23,
+        "due": 11,
+        "error": 1,
+        "executor": 26,
+        "idle": 11,
+        "image": 5,
+        "job": 8,
+        "mcp-auth": 12,
+        "mcp-server": 13,
+        "mcp-stdio": 15,
+        "model-turn": 29,
+        "notices": 53,
+        "observed-turn": 34,
+        "phase-turn": 29,
+        "plain-turn": 29,
+        "preview": 13,
+        "process-owner": 26,
+        "recovery": 31,
+        "recurrence": 6,
+        "register": 8,
+        "restore": 15,
+        "resume": 13,
+        "resume-turn": 42,
+        "reused-turn": 29,
+        "rollback": 11,
+        "run": 39,
+        "runtime": 5,
+        "scope": 4,
+        "serial": 30,
+        "skill-catalog": 3,
+        "skill-expand": 1,
+        "skill-header": 0,
+        "skill-invoke": 0,
+        "skill-parse": 2,
+        "skill-read": 0,
+        "skill-search": 3,
+        "snapshot-row": 0,
+        "snapshot-value": 0,
+        "snapshots": 19,
+        "store": 19,
+        "subagent-literal": 0,
+        "subagent-policy": 0,
+        "subagent-row": 8,
+        "subagents": 31,
+        "text": 4,
+        "tool-register": 31,
+        "tool-replace": 36,
+        "wait": 14,
+        "watch": 23,
+        "window": 11
+      },
+      "groupRuns": [
+        {
+          "count": 46,
+          "image": "240e75713ca86c1933eea08c4420721d986a47d199426d35a9abb585f73dcfcc",
+          "inputs": "d90a676466e361ae439fc248bbae780089c67075348049af1aed935a24bb8629",
+          "kind": "xwork",
+          "mode": "static",
+          "pairs": 1,
+          "root": "measure486/xwork-static-1-2-third",
+          "sources": {
+            "reference.c": "623f24d7ba2aee20851ddc56d3417ed722644933e180c3d3a91f17991baecbb5",
+            "workload.xl": "380b837115922c9bff9d3a22706a12770d08f2c1ee15ee7404e44206436f1b11"
+          },
+          "warm": 2
+        },
+        {
+          "count": 10,
+          "image": "240e75713ca86c1933eea08c4420721d986a47d199426d35a9abb585f73dcfcc",
+          "inputs": "8b422fe255a7ca5d6b20caee6d34cae8fb598f9393bd51f77910a0a9067d1160",
+          "kind": "comparison",
+          "mode": "static",
+          "pairs": 2,
+          "root": "measure486/profile1/static",
+          "sources": {
+            "reference.c": "623f24d7ba2aee20851ddc56d3417ed722644933e180c3d3a91f17991baecbb5",
+            "workload.xl": "380b837115922c9bff9d3a22706a12770d08f2c1ee15ee7404e44206436f1b11"
+          },
+          "warm": 2
+        },
+        {
+          "count": 7,
+          "image": "d99b4f54eb22684565241b593c43b48a30a085e6efb4f5dc6e5d474b784b373c",
+          "inputs": "1e4d3175292ffa0853528d0b826e8bed9d05eda7fed9d84c7dfb76ca7414ebb7",
+          "kind": "skill",
+          "mode": "static",
+          "pairs": 3,
+          "root": "skill487/skill-static-3-32-first",
+          "sources": {
+            "reference.c": "2fa9060eb0d56aac8f27a51efcc3f033c0d9186f5ff713b18dc738ca582d19ba",
+            "workload.xl": "2bf86ed1d96ae4cfe8927b2caf301d32a2da01df383f198a642c6b46a2ce6367"
+          },
+          "warm": 32
+        },
+        {
+          "count": 46,
+          "image": "44978c4473482b9601273f4d6041b0d8bf5132fc84f1bbde2e267b8a41ab6d05",
+          "inputs": "3e485884c8ab033f32be74fa2a83f1a608a7666a35dcc9389c2a6cda297182bf",
+          "kind": "xwork",
+          "mode": "dynamic",
+          "pairs": 1,
+          "root": "measure486/xwork-dynamic-1-2-first",
+          "sources": {
+            "reference.c": "623f24d7ba2aee20851ddc56d3417ed722644933e180c3d3a91f17991baecbb5",
+            "workload.xl": "380b837115922c9bff9d3a22706a12770d08f2c1ee15ee7404e44206436f1b11"
+          },
+          "warm": 2
+        },
+        {
+          "count": 10,
+          "image": "40d8340340aab2165d1e09d0e00852ca3ad4ac22dbc16c9ef9a1eda6f1749fd8",
+          "inputs": "dcea1832d0206aae5629220e2f5369af0f2a58c4fed325472b802b1ad9e30893",
+          "kind": "comparison",
+          "mode": "dynamic",
+          "pairs": 2,
+          "root": "measure486/profile1/dynamic",
+          "sources": {
+            "reference.c": "623f24d7ba2aee20851ddc56d3417ed722644933e180c3d3a91f17991baecbb5",
+            "workload.xl": "380b837115922c9bff9d3a22706a12770d08f2c1ee15ee7404e44206436f1b11"
+          },
+          "warm": 2
+        },
+        {
+          "count": 7,
+          "image": "f618e6274cf69f046c92168cc99cbdfe431a783f63cde4bf4f11d4531e4198c0",
+          "inputs": "d8fdd858bf49311dab839d7c4fe84d7aefeb200068fc44cca0036abc578e05b8",
+          "kind": "skill",
+          "mode": "dynamic",
+          "pairs": 3,
+          "root": "skill487/skill-dynamic-3-32-first",
+          "sources": {
+            "reference.c": "2fa9060eb0d56aac8f27a51efcc3f033c0d9186f5ff713b18dc738ca582d19ba",
+            "workload.xl": "2bf86ed1d96ae4cfe8927b2caf301d32a2da01df383f198a642c6b46a2ce6367"
+          },
+          "warm": 32
+        }
+      ],
+      "replayedAfterRestore": {
+        "scenariosPerMode": 61,
+        "linkages": [
+          "static",
+          "dynamic"
+        ],
+        "pairs": 1,
+        "warm": 2
+      }
+    },
+    "provider": {
+      "jit": 1,
+      "standalone": 6,
+      "iterations": 161,
+      "scenarios": 46,
+      "remainingLive": 0,
+      "matchedRequestsAndBytes": true
+    }
+  },
+  "limits": [
+    "Combined benchmark runs before and after adding the skill cases, plus a short replay from a fresh restoration. No timing parity claim.",
+    "Provider-internal allocation counters are independent of total XRT heap counts in the standalone benchmark.",
+    "Source repeat replaces 119 older results for the earlier recovery preview only. A 217-entry combined regression is separate.",
+    "Linux, sustained runs, migration and installation are outside this evidence."
+  ]
+}

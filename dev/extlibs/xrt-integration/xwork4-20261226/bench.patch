@@ -1,0 +1,582 @@
+diff --git a/lib/bindings/xwork/README.md b/lib/bindings/xwork/README.md
+--- a/lib/bindings/xwork/README.md
++++ b/lib/bindings/xwork/README.md
+@@ -17,6 +17,14 @@
+ 11. 运行 `.\xl.exe run extlibs/xwork/examples/event_gap.xl`，只保留两条运行时事件，输出 `1 2 3`。一条已丢失，第一页结束在事件 2，最新事件号为 3。把 `uMaxEvents` 改成 3，观察何时不再进入 `historyLost` 分支。
+ 12. 运行 `.\xl.exe run extlibs/xwork/examples/wait_any.xl`，输出 `-4 0`。第一次等待超时，取消任务后再等待就成功了。`WAIT_ANY` 关注任务是否到达终态，任务的执行结果要另查快照。
+ 13. 运行 `.\xl.exe run extlibs/xwork/examples/restore_interrupted.xl`，输出 `1 6`。将运行中的任务信息恢复到新运行时，它会标为 `LOST`。去掉开始步骤，再看待执行任务的状态。
++
++## 对照手写 C
++
++在还原目录用 `tools/check_xwork_bench.py` 运行性能对照。脚本需要已安装这六个同版本原生包的独立工具链。用 `--workload skill` 依次测量头部及路径检查、解析、参数展开、建目录、搜索、调用和读取。两侧都在计时前准备相同的内存文档、目录、摘要和三字节资源。搜索每次返回一项，读取只核对字节数，未计入把结果进一步复制为语言层字节数组的成本。
++
++`--workload model` 和 `--workload observer` 都通过本地交换回调提供固定 JSON 应答。回调配置、会话和代理的使用方式可对照 [xlang 工作负载](bench/workload.xl) 与 [C 对照](bench/reference.c)。模型轮次包含新建和销毁客户端。通知场景先观察启动事件，再把任务登记到实际接收通知的代理名下。
++
++`samples.jsonl` 记录冷启动和重复运行的原始数据。报告将 XRT 的分配、重新分配与时间分开。把分配次数相同的结果解释为这项计数相同，不能据此推断耗时相同。单独运行 `tools/check_xwork_allocations.py` 可测试分配失败后的清理，并比较 XWORK 本身请求的次数和字节数。
+
+ ## 从单次任务到重复计划
+
+diff --git a/lib/bindings/xwork/bench/reference.c b/lib/bindings/xwork/bench/reference.c
+--- a/lib/bindings/xwork/bench/reference.c
++++ b/lib/bindings/xwork/bench/reference.c
+@@ -295,18 +295,35 @@
+ }
+
+ /* Both callbacks use the same test-response allocator in the XLLM provider. */
+-static xllm_result modelReply(void* user, const xllm_request* request,
+-                              const xllm_stream_callbacks* stream, xllm_response** output,
+-                              xllm_error* failure)
++/* Use the same provider-owned reply allocation as ExchangeResponse.reply.
++ * The response is freed by XLLM, including in the dynamic build. */
++static bool modelReply(void* user, const xllm_exchange_request* request,
++                       xllm_exchange_response* response, xllm_error* failure)
+ {
+     (void)user;
+     (void)request;
+-    (void)stream;
+     (void)failure;
+-    xllm_usage usage = {0};
+-    usage.uTotalTokens = 5;
+-    const xllm_message message = {.eRole = XLLM_ROLE_ASSISTANT, .sContent = "done"};
+-    return xl6XllmReplyCopy(output, &message, &usage, 0) ? XLLM_RESULT_OK : XLLM_RESULT_ERROR;
++    return xl6XllmExchangeReply(response, 200, XRT_STR_LITERAL("{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"done\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}"), XRT_STR_LITERAL(""));
++}
++
++static xllm_client* localClient(xllm_error* model)
++{
++    xllm_client_config config;
++    xllmClientConfigInit(&config);
++    config.sBaseUrl = "http://127.0.0.1:1/v1";
++    config.sModel = "local";
++    config.OnExchange = modelReply;
++    return xllmClientCreate(&config, model);
++}
++
++static bool checkRoute(void* data, const xwork_model_attempt* attempt,
++                       xwork_model_route* route, xllm_error* issue)
++{
++    (void)data;
++    (void)issue;
++    if (attempt->ePurpose != XWORK_MODEL_AGENT) return false;
++    route->uOutputLimit = 128;
++    return true;
+ }
+
+ /* Both paths begin with a new empty session and register no tools implicitly.
+@@ -329,10 +346,10 @@
+ {
+     (void)data;
+     (void)issue;
+-    if (context->ePhase == XWORK_AGENT_EXTENSION_REQUEST &&
+-        (!context->pRequest || context->pRequest->iMessageCount != 1)) return XWORK_RESULT_ERROR;
+-    if (context->ePhase == XWORK_AGENT_EXTENSION_RESPONSE &&
+-        (!context->pResponse || context->pResponse->tUsage.uTotalTokens != 5)) return XWORK_RESULT_ERROR;
++    if (context->ePhase == XWORK_AGENT_EXTENSION_RUN_PREPARE && context->bResume)
++        return XWORK_RESULT_ERROR;
++    if (context->ePhase == XWORK_AGENT_EXTENSION_RUN_FINISHED && context->eRunResult != XWORK_RESULT_OK)
++        return XWORK_RESULT_ERROR;
+     return XWORK_RESULT_OK;
+ }
+
+@@ -342,7 +359,8 @@
+     xllmErrorInit(&model);
+     xllm_session* session = xllmSessionCreate(NULL, &model);
+     if (!session) return false;
+-    bool ok = scenario >= 49 || xllmSessionSetTestCall(session, modelReply, NULL);
++    xllm_client* client = localClient(&model);
++    bool ok = client != NULL;
+     xwork_error issue;
+     xworkErrorInit(&issue);
+     xwork_agent_config config;
+@@ -352,7 +370,8 @@
+     config.sWorkspaceRoot = ".";
+     config.sSystemPrompt = "book";
+     if (scenario == 47 || scenario == 48) config.OnEvent = checkEvent;
+-    if (scenario >= 49) config.OnModelComplete = modelReply;
++    config.pClient = client;
++    if (scenario >= 49) config.OnAcquireModel = checkRoute;
+     if (scenario == 50) config.OnExtension = checkPhase;
+     xwork_agent* agent = ok ? xworkAgentCreate(&config, &issue) : NULL;
+     xwork_run_result result = {0};
+@@ -360,8 +379,16 @@
+          result.uModelCalls == 1 && result.tLastUsage.uTotalTokens == 5;
+     xworkRunResultUnit(&result);
+     if (agent) xworkAgentDestroy(agent);
++    if (client) xllmClientDestroy(client);
+     xllmSessionDestroy(session);
+     return ok;
++}
++
++static bool recordOwner(void* data, const xwork_event* event)
++{
++    xwork_scheduled_task_config* task = data;
++    if (event->eKind == XWORK_EVENT_AGENT_START) task->uOwnerAgentId = event->uAgentId;
++    return true;
+ }
+
+ static bool agentCycle(int scenario)
+@@ -373,7 +400,10 @@
+     if (!session) return false;
+     xwork_error issue;
+     xworkErrorInit(&issue);
++    xwork_scheduled_task_config task;
++    xllm_client* client = NULL;
+     xwork_agent* agent = NULL;
++    if ((scenario == 31 || scenario == 32 || scenario == 33) && !(client = localClient(&model))) goto done;
+     if (scenario == 22) {
+         xwork_agent_config config;
+         xworkAgentConfigInit(&config);
+@@ -395,15 +425,23 @@
+             xwork_agent_options options;
+             xworkAgentOptionsInit(&options);
+             options.pSession = session;
++            options.pClient = client;
+             options.sWorkspaceRoot = ".";
++            if (scenario == 33) {
++                xworkScheduledTaskConfigInit(&task);
++                options.OnEvent = recordOwner;
++                options.pEventUserData = &task;
++            }
+             agent = xworkAgentCreateWithRuntime(runtime, def, &options, &issue);
+             if (agent && scenario == 33) {
+-                xwork_scheduled_task_config task;
+-                xworkScheduledTaskConfigInit(&task);
++                xwork_run_result result = {0};
++                xwork_result status = xworkAgentRun(agent, "prompt", &result, &issue);
++                xworkRunResultUnit(&result);
+                 task.sLabel = "book";
+                 uint64_t id;
+                 xwork_task_notice row;
+-                ok = xworkRuntimeCreateScheduledTask(runtime, &task, &id, &issue) &&
++                ok = status == XWORK_RESULT_OK && task.uOwnerAgentId && !xworkAgentToolCount(agent) &&
++                     xworkRuntimeCreateScheduledTask(runtime, &task, &id, &issue) &&
+                      xworkRuntimeStartScheduledTask(runtime, id, &issue) &&
+                      xworkRuntimeFinishScheduledTask(runtime, id, XWORK_RESULT_OK, "done", &issue) &&
+                      xworkAgentTakeTaskNotices(agent, &row, 1) == 1 && row.uTaskId == id &&
+@@ -441,7 +479,7 @@
+                  removed == 0 && xworkAgentUnregisterToolsBySource(agent, "books", &removed, &issue) && removed == 1;
+         }
+     } else if (scenario == 39) {
+-        xllm_executor executor;
++        xwork_executor executor;
+         ok = xworkExecutorBind(&executor, agent, &issue);
+         if (ok) xworkExecutorUnbind(&executor);
+     } else if (scenario == 37 || scenario == 38) {
+@@ -461,7 +499,6 @@
+         }
+         if (run) xworkRunDestroy(run);
+     } else if (scenario == 31 || scenario == 32) {
+-        if (!xllmSessionSetTestCall(session, modelReply, NULL)) goto done;
+         xwork_run_result result = {0};
+         xwork_result status = XWORK_RESULT_ERROR;
+         if (scenario == 31) {
+@@ -542,6 +579,7 @@
+     }
+ done:
+     if (agent) xworkAgentDestroy(agent);
++    if (client) xllmClientDestroy(client);
+     xllmSessionDestroy(session);
+     return ok;
+ }
+@@ -593,8 +631,90 @@
+     return ok;
+ }
+
++/* Compare identical in-memory documents, checks and three-byte resources.
++ * Registration and the initial selection are outside each repeated operation. */
++static bool allowSkill(void* data, const xwork_skill_selection* item,
++                       xwork_skill_requirement requirement, const char* name)
++{
++    (void)data;
++    (void)item;
++    (void)name;
++    return requirement == XWORK_SKILL_ACCESS || requirement == XWORK_SKILL_READ_RESOURCE;
++}
++
++static bool readSkill(void* data, const xwork_skill_selection* item, const char* path,
++                      size_t limit, void** buffer, size_t* bytes)
++{
++    (void)data;
++    (void)item;
++    (void)path;
++    if (limit < 3 || !(*buffer = xrtMalloc(3))) return false;
++    memcpy(*buffer, "a\0b", 3);
++    *bytes = 3;
++    return true;
++}
++
++static int measureSkill(size_t count, int scenario, XworkSample* sample)
++{
++    const char header[] = "---\nname: verify\ndescription: Local\narguments: [target]\nassets: [assets/a.bin]\n---\n";
++    const char text[] = "---\nname: verify\ndescription: Local\narguments: [target]\nassets: [assets/a.bin]\n---\nInspect $target";
++    const char* names[] = {"target"};
++    xwork_error issue;
++    xworkErrorInit(&issue);
++    const xwork_skill_source source = {"verify", "tutorial", "demo", text, sizeof(text) - 1, 0};
++    const xwork_skill_access access = {.OnAllow = allowSkill, .OnRead = readSkill};
++    xwork_skill_catalog* catalog = xworkSkillCatalogCreate(&source, 1, &issue);
++    if (!catalog) return 0;
++    xwork_skill_selection first;
++    size_t cursor = 0;
++    bool ok = xworkSkillSearch(catalog, &access, "verify", &cursor, &first, 1) == 1;
++    XworkSample before;
++    xworkSampleHeap(&before);
++    double start = xrtTimer();
++    for (size_t i = 0; i < count && ok; ++i) {
++        if (scenario == 54) {
++            ok = xworkSkillHeaderBytes(text, sizeof(text) - 1, true) == sizeof(header) - 1 &&
++                 xworkSkillResourcePathValid("assets/a.bin");
++        } else if (scenario == 55) {
++            xwork_skill_document* doc = xworkSkillParse(text, sizeof(text) - 1, &issue);
++            xwork_skill_info info;
++            ok = doc && xworkSkillInfo(doc, &info) && info.Arguments.Count == 1 && info.BodyBytes == 15;
++            xworkSkillDestroy(doc);
++        } else if (scenario == 56 || scenario == 59) {
++            char* result = scenario == 56
++                ? xworkSkillExpand("Inspect $target", "demo", "alpha", names, 1, &issue)
++                : xworkSkillInvoke(catalog, &access, "verify", first.Info.Digest, "alpha", &issue);
++            ok = result && strlen(result) == 13;
++            xrtFree(result);
++        } else if (scenario == 57) {
++            xwork_skill_catalog* next = xworkSkillCatalogCreate(&source, 1, &issue);
++            ok = next != NULL;
++            xworkSkillCatalogDestroy(next);
++        } else if (scenario == 58) {
++            xwork_skill_selection row;
++            cursor = 0;
++            ok = xworkSkillSearch(catalog, &access, "verify", &cursor, &row, 1) == 1 &&
++                 cursor == 1 && row.Info.Arguments.Count == 1;
++        } else if (scenario == 60) {
++            void* buffer = NULL;
++            size_t bytes = 0;
++            ok = xworkSkillRead(catalog, &access, "verify", first.Info.Digest, "assets/a.bin",
++                                3, &buffer, &bytes, &issue) && bytes == 3;
++            xrtFree(buffer);
++        } else ok = false;
++    }
++    double elapsed = xrtTimer() - start;
++    xworkSampleHeap(sample);
++    sample->Elapsed = elapsed;
++    sample->Allocations -= before.Allocations;
++    sample->Reallocations -= before.Reallocations;
++    xworkSkillCatalogDestroy(catalog);
++    return ok;
++}
++
+ int xworkReference(size_t count, int scenario, XworkSample* sample)
+ {
++    if (scenario >= 54) return measureSkill(count, scenario, sample);
+     if (scenario == 44 || scenario == 45 || scenario == 51) return measureSubagents(count, sample);
+     XworkSample before;
+     xworkSampleHeap(&before);
+diff --git a/lib/bindings/xwork/test/allocator/failures.xl b/lib/bindings/xwork/test/allocator/failures.xl
+--- a/lib/bindings/xwork/test/allocator/failures.xl
++++ b/lib/bindings/xwork/test/allocator/failures.xl
+@@ -136,7 +136,8 @@
+
+ func hostFailures(work.WorkError issue)
+     bool complete = false
+-    int mutexFailures = 0
++    // Three mutexes and the delegate-ready condition variable.
++    int syncFailures = 0
+     int viewFailures = 0
+     for budget in range(24)
+         bool rejected = false
+@@ -160,13 +161,13 @@
+         // XRT propagates the allocator error even when the provider returned NULL.
+         assert rejected
+         if issue.code == work.XWORK_ERROR_OUT_OF_MEMORY then
+-            mutexFailures += 1
++            syncFailures += 1
+         else
+             assert issue.code == work.XWORK_ERROR_NONE
+             viewFailures += 1
+         end
+     end
+-    assert complete and mutexFailures == 3 and viewFailures == 2
++    assert complete and syncFailures == 4 and viewFailures == 2
+     auto retry = work.Runtime.open(issue)
+     if retry == null then throw RuntimeError issue.message end
+     retry.close()
+diff --git a/tools/check_xwork_allocations.py b/tools/check_xwork_allocations.py
+--- a/tools/check_xwork_allocations.py
++++ b/tools/check_xwork_allocations.py
+@@ -72,7 +72,10 @@
+     for scenario in WORKLOADS["xwork"]:
+         results = {}
+         for kind in ("c", "xlang"):
+-            rows = run([image, kind, "160", scenario], out, clean, timeout=90).strip().splitlines()
++            # These full turns each construct and close an offline model client.
++            # Keep the same 160 iterations even on heavily loaded test hosts.
++            timeout = 1200 if scenario in ("run", "resume-turn", "notices") else 90
++            rows = run([image, kind, "160", scenario], out, clean, timeout=timeout).strip().splitlines()
+             if len(rows) != 4:
+                 raise ValueError(f"wrong counter output for {scenario}")
+             first, total = [list(map(int, row.split())) for row in rows[1::2]]
+@@ -88,6 +91,7 @@
+         if results["c"] != results["xlang"]:
+             raise ValueError(f"provider allocation difference for {scenario}: {results}")
+         samples[scenario] = results
++        print("verified provider allocations", scenario, flush=True)
+     return dict(inputsSha256=sha256(inputs), imageSha256=sha256(image), samples=samples, iterations=161)
+
+
+diff --git a/tools/check_xwork_bench.py b/tools/check_xwork_bench.py
+--- a/tools/check_xwork_bench.py
++++ b/tools/check_xwork_bench.py
+@@ -4,7 +4,9 @@
+ from check_xwork import PACKAGE, PEERS, check_installed
+
+
+-WORKLOADS = {"snapshot": ("snapshot-row", "snapshot-value"),
++WORKLOADS = {"skill": ("skill-header", "skill-parse", "skill-expand", "skill-catalog",
++                       "skill-search", "skill-invoke", "skill-read"),
++             "snapshot": ("snapshot-row", "snapshot-value"),
+              "subagent": ("subagent-row", "subagent-policy", "subagent-literal"),
+              "model": ("plain-turn", "model-turn", "phase-turn"),
+              "observer": ("plain-turn", "observed-turn", "reused-turn"),
+diff --git a/lib/bindings/xwork/bench/workload.xl b/lib/bindings/xwork/bench/workload.xl
+--- a/lib/bindings/xwork/bench/workload.xl
++++ b/lib/bindings/xwork/bench/workload.xl
+@@ -249,11 +249,22 @@
+     issue.close()
+ end
+
+-func modelReply(sessions.TestRequest request, sessions.TestStream? stream, sessions.TestReply output, sessions.TestError? failure) as c_int
+-    auto usage = llm.Usage()
+-    usage.uTotalTokens = uint64(5)
+-    if not output.setTextCopy("done", usage) then return llm.XLLM_RESULT_ERROR end
+-    return llm.XLLM_RESULT_OK
++func modelReply(llm.ExchangeRequest request, llm.ExchangeResponse output, llm.ExchangeError failure) as bool
++    return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"done\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}")
++end
++
++func localClient(llm.ModelError model) as llm.Client
++    auto config = llm.ClientConfig.open()
++    auto client = config.openExchange(model, "http://127.0.0.1:1/v1", "local", modelReply)
++    config.close()
++    if client == null then throw RuntimeError model.message end
++    return client
++end
++
++func checkRoute(p.ModelAttempt attempt, p.ModelRoute route) as bool
++    if attempt.purpose != p.XWORK_MODEL_AGENT then return false end
++    route.outputLimit = c_uint(128)
++    return true
+ end
+
+ func bookCount(p.ToolInvocation request, p.ToolResultWriter writer) as c_int
+@@ -267,35 +278,26 @@
+
+ // Keep the model reply, prompt and session lifetime identical across both cases.
+ func checkPhase(p.AgentContext context) as c_int
+-    if context.phase == p.XWORK_AGENT_EXTENSION_REQUEST then
+-        auto request = context.request
+-        if request == null or request.messageCount != 1 then return p.XWORK_RESULT_ERROR end
+-    elseif context.phase == p.XWORK_AGENT_EXTENSION_RESPONSE then
+-        auto response = context.response
+-        if response == null or response.usage.uTotalTokens != 5 then return p.XWORK_RESULT_ERROR end
+-    end
++    if context.phase == p.XWORK_AGENT_EXTENSION_RUN_PREPARE and context.resume then return p.XWORK_RESULT_ERROR end
++    if context.phase == p.XWORK_AGENT_EXTENSION_RUN_FINISHED and context.runResult != p.XWORK_RESULT_OK then return p.XWORK_RESULT_ERROR end
+     return p.XWORK_RESULT_OK
+ end
+
+ func observerCycle(c_int scenario, p.AgentCallbacks? callbacks)
+     auto model = llm.ModelError.open()
+-    sessions.Session? session = null
+-    if scenario >= 49 then
+-        session = sessions.Session.open(model)
+-    else
+-        session = sessions.Session.openForTest(modelReply, model)
+-    end
++    auto session = sessions.Session.open(model)
+     if session == null then throw RuntimeError model.message end
++    auto client = localClient(model)
+     auto issue = p.WorkError.open()
+     auto config = p.AgentConfig.open()
+     config.registerBuiltinTools = false
+     p.Agent? agent = null
+     if callbacks != null then
+-        agent = p.Agent.openWithCallbacks(config, session, issue, callbacks, ".", "book")
++        agent = p.Agent.openWithCallbacks(config, session, issue, callbacks, ".", "book", modelClient=client)
+     elseif scenario == 47 then
+-        agent = p.Agent.openObserved(config, session, issue, checkEvent, ".", "book")
++        agent = p.Agent.openObserved(config, session, issue, checkEvent, ".", "book", modelClient=client)
+     else
+-        agent = p.Agent.open(config, session, issue, ".", "book")
++        agent = p.Agent.open(config, session, issue, ".", "book", modelClient=client)
+     end
+     if agent == null then throw RuntimeError issue.message end
+     auto result = p.RunResult.open()
+@@ -303,6 +305,7 @@
+     assert result.modelCalls == 1 and result.lastUsage.uTotalTokens == 5
+     result.close()
+     agent.close()
++    client.close()
+     config.close()
+     issue.close()
+     session.close()
+@@ -330,12 +333,30 @@
+         auto runtime = p.Runtime.open(issue)
+         if runtime == null then throw RuntimeError issue.message end
+         auto opts = p.AgentOptions.open()
+-        auto agent = p.Agent.openWithRuntime(runtime, def, opts, session, issue, ".")
++        llm.Client? client = null
++        if scenario == 31 or scenario == 32 or scenario == 33 then client = localClient(model) end
++        p.Agent? agent = null
++        p.ScheduledTaskConfig? owner = null
++        if scenario == 33 then
++            // XWORK delivers a notice only to the agent that owns its task.
++            auto task = p.ScheduledTaskConfig.open()
++            owner = task
++            agent = p.Agent.openObservedWithRuntime(runtime, def, opts, session, issue,
++                func(p.AgentEvent event) as bool
++                    if event.kind == p.XWORK_EVENT_AGENT_START then task.ownerAgentId = event.agentId end
++                    return true
++                end, ".", modelClient=client)
++        else
++            agent = p.Agent.openWithRuntime(runtime, def, opts, session, issue, ".", modelClient=client)
++        end
+         if agent == null then throw RuntimeError issue.message end
+         if scenario == 33 then
+-            auto jobOptions = p.ScheduledTaskConfig.open()
+-            auto job = runtime.createScheduledTask(jobOptions, issue, "book")
+-            jobOptions.close()
++            auto result = p.RunResult.open()
++            assert agent.run("prompt", result, issue) == p.XWORK_RESULT_OK
++            result.close()
++            if owner == null then throw RuntimeError "missing notice owner" end
++            assert owner.ownerAgentId != 0
++            auto job = runtime.createScheduledTask(owner, issue, "book")
+             assert job.created and runtime.startScheduledTask(job.taskId, issue)
+             assert runtime.finishScheduledTask(job.taskId, p.XWORK_RESULT_OK, "done", issue)
+             auto notices = p.TaskNotices.open()
+@@ -394,7 +415,6 @@
+             info.close()
+             settings.close()
+         elseif scenario == 31 or scenario == 32 then
+-            assert session.setTestCall(modelReply)
+             auto result = p.RunResult.open()
+             if scenario == 31 then
+                 assert agent.run("prompt", result, issue) == p.XWORK_RESULT_OK
+@@ -465,6 +485,8 @@
+             row.close()
+         end
+         agent.close()
++        if owner != null then owner.close() end
++        if client != null then client.close() end
+     end
+     session.close()
+     model.close()
+@@ -575,6 +597,74 @@
+     tasks.close()
+ end
+
++// The catalog has one immutable in-memory fixture. The access checks
++// match the C benchmark. Production callers should also check the source.
++func measureSkill(int count, c_int scenario)
++    string header = "---\nname: verify\ndescription: Local\narguments: [target]\nassets: [assets/a.bin]\n---\n"
++    string body = "Inspect $target"
++    string text = header + body
++    string path = "assets/a.bin"
++    string name = "verify"
++    string directory = "demo"
++    string argument = "alpha"
++    bytes payload = b"a\0b"
++    array<string> names = ["target"]
++    array<string> ids = [name]
++    array<string> origins = ["tutorial"]
++    array<string> directories = [directory]
++    array<string> documents = [text]
++    array<c_int> priorities = [c_int(0)]
++    auto issue = p.WorkError.open()
++    auto output = p.SkillOutput.open()
++    auto catalog = p.SkillCatalog.open(ids, origins, directories, documents, priorities, -1, issue)
++    if catalog == null then throw RuntimeError issue.message end
++    auto access = p.SkillAccess.open(func(p.SkillRequest request) as bool
++        return request.requirement == p.XWORK_SKILL_ACCESS or request.requirement == p.XWORK_SKILL_READ_RESOURCE
++    end, func(p.SkillRequest request) as bool
++        return request.limit >= 3 and request.provide(payload)
++    end)
++    auto first = catalog.search(access, name, 0, 1)
++    assert first.count == 1
++    string digest = first.digest ?? ""
++    first.close()
++    auto headerSize = header.length
++    auto before = heap()
++    auto start = now()
++    for i in range(count)
++        if scenario == 54 then
++            assert p.Skill.headerBytes(text, true) == headerSize and p.Skill.resourcePathValid(path)
++        elseif scenario == 55 then
++            auto doc = p.Skill.parse(text, issue)
++            if doc == null then throw RuntimeError issue.message end
++            assert doc.argumentCount == 1 and doc.bodyBytes == 15
++            doc.close()
++        elseif scenario == 56 then
++            assert p.Skill.expand(names, -1, body, directory, argument, output, issue) and output.size == 13
++        elseif scenario == 57 then
++            auto next = p.SkillCatalog.open(ids, origins, directories, documents, priorities, -1, issue)
++            if next == null then throw RuntimeError issue.message end
++            next.close()
++        elseif scenario == 58 then
++            auto page = catalog.search(access, name, 0, 1)
++            assert page.count == 1 and page.cursor == 1 and page.argumentCount == 1
++            page.close()
++        elseif scenario == 59 then
++            assert catalog.invoke(access, name, digest, argument, output, issue) and output.size == 13
++        elseif scenario == 60 then
++            assert catalog.read(access, name, digest, path, 3, output, issue) and output.size == 3
++        else
++            throw RuntimeError "unknown skill scenario"
++        end
++    end
++    auto elapsed = now() - start
++    auto after = heap()
++    output.close()
++    access.close()
++    catalog.close()
++    issue.close()
++    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
++end
++
+ func measure(bool native, int count, c_int scenario)
+     if scenario == 52 or scenario == 53 then
+         measureSnapshots(native, scenario == 53, count)
+@@ -585,6 +675,10 @@
+         println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+         return
+     end
++    if scenario >= 54 then
++        measureSkill(count, scenario)
++        return
++    end
+     if scenario == 44 or scenario == 45 or scenario == 51 then
+         measureSubagents(count, scenario != 44, scenario == 51)
+         return
+@@ -592,8 +686,8 @@
+     // A prepared group has the same lifetime as the C function reused in the loop.
+     p.AgentCallbacks? callbacks = null
+     if scenario == 48 then callbacks = p.AgentCallbacks.open(checkEvent) end
+-    if scenario == 49 then callbacks = p.AgentCallbacks.open(null, null, null, null, modelReply) end
+-    if scenario == 50 then callbacks = p.AgentCallbacks.open(null, null, null, null, modelReply, checkPhase) end
++    if scenario == 49 then callbacks = p.AgentCallbacks.open(null, null, null, null, checkRoute) end
++    if scenario == 50 then callbacks = p.AgentCallbacks.open(null, null, null, null, checkRoute, checkPhase) end
+     // Exact values are covered by the contracts. Consume only the length here
+     // so the comparison itself needs no second string allocation.
+     auto before = heap()
+@@ -691,6 +785,13 @@
+     if name == "subagent-literal" then mode = 51 end
+     if name == "snapshot-row" then mode = 52 end
+     if name == "snapshot-value" then mode = 53 end
++    if name == "skill-header" then mode = 54 end
++    if name == "skill-parse" then mode = 55 end
++    if name == "skill-expand" then mode = 56 end
++    if name == "skill-catalog" then mode = 57 end
++    if name == "skill-search" then mode = 58 end
++    if name == "skill-invoke" then mode = 59 end
++    if name == "skill-read" then mode = 60 end
+     assert mode >= 0
+     measure(args[1] == "c", 1, mode)
+     measure(args[1] == "c", count, mode)
