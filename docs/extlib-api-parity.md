@@ -10,6 +10,15 @@
 
 ## 2026-12-27 进度
 
+### Windows x64 分批读取和按层压缩
+
+[YAML 和 RocksDB 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-batches-levels-20261227.json)覆盖 322 个 xlang 用例，含 101 个范例，均通过静态检查、JIT 和独立 AOT。
+
+- YAML 2.61.0 通过 189 项。[分批清点](../lib/bindings/yaml/examples/manifest_slices.xl)每次最多处理四个原始事件，跳过归档清单后合计 12 箱。896 组对照测试中，39,200 条事件记录与一次处理的结果一致。批次上限不保证单次耗时，分批模式不解析别名。
+- RocksDB 2.39.0 通过 133 项。[出库标签归档](../lib/bindings/kv_native/examples/label_archive.xl)只在回调报告第 0 层时应用规则，退货标签优先保留。另通过 9 组原生测试，含 24 个层级匹配组合。直接移动文件时引擎可能不调用过滤器，使用前仍需明确允许压缩改变快照可见结果。
+
+[第 125 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261227-125.json)两轮静态检查覆盖 439 个范例，其中 262 个离线范例通过 JIT 和独立 AOT。逐包记录合计 1,291 项，另 13 个包与第 124 轮逐文件一致。跨库工单查询和发货卡另行复测。新版 Linux 测试待完成。
+
 ### 第 124 轮 Windows x64 范例压缩包
 
 [第 124 轮压缩包验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261227-124.json)对应本地文件 `E:/xlang-ext15-20261221/xlang-ext15-win-x64-20261227-124.zip`。共 2024 个文件，入口文档的 455 个链接均可在包内找到。解压后按相同规则重新打包，SHA-256 均为 `ccaaa5475e54d48674ee9828d6352750efc9da286aa7f255494bcfc807924913`。

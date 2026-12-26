@@ -1,0 +1,120 @@
+{
+  "date": "2026-12-27",
+  "platform": "win_x64",
+  "scope": "322 xlang programs passed static checks, JIT and standalone AOT including 101 examples. The first RocksDB validation-only error path did not open a database and failed the harness path check. Only the rerun with real compaction is counted. Native tests are separate. Matching Linux inputs are queued. No runtime publication.",
+  "packages": {
+    "yaml": {
+      "version": "2.61.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/y261b/yaml",
+      "treeSha256": "8264c3c7503b7c1804d7c74293518696820bffe205b466c9e2e4fe349e80322e",
+      "manifestSha256": "3db24b8db817661b4ecf3b6b6dbed7fc2a50cdbbdb9d4ccaee5df0f863d1e54c",
+      "staticJitAot": 189,
+      "exampleCount": 62,
+      "verifiedFiles": 224,
+      "revision": "38cbc2b9104bac3d0d1450036c249bf612cb61bd",
+      "frozenFiles": 230,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/y261b.gz",
+        "sha256": "7889ae274883f4c00749fc29adabbd80311d75c9f0ad4e89e142679b98b83ff1"
+      },
+      "sample": "examples/manifest_slices.xl",
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/y261b-main.json": "0adb9fa1f32c8fee042fb8550bc0c8e01c7e62e29c8c3e5c174bf244e612f294",
+        "E:/xlang-ext15-20261221/continuation25/y261b-frozen.json": "6c868c7bcb28e1f7fbf7cb9b25abb499bebb232a77ae152746a4c783c18689d9",
+        "E:/xlang-ext15-20261221/continuation25/linux/y261breplay.py": "f634fd9a8461cdd5246a1ee34c9c9af908f15a61cd0ecd83d1ea5cecad9a8077",
+        "E:/xlang-ext15-20261221/continuation25/yaml-compose261/compare.py": "1010fbd2116771f12b9bdc58993ac1e2e7348671d1a7c1cfbceaac4374906ea5",
+        "E:/xlang-ext15-20261221/continuation25/yaml-compose261/compare.json": "e992f3fbbc10d8c7c3e98bb5b77ad0f08b4210669cb9d80df9032d844245c66f",
+        "E:/xlang-ext15-20261221/continuation25/yaml-compose261/trace.py": "dc4d177af920777024f6b40f0120970453935a91b66a6484aac83cfc7fc65df9",
+        "E:/xlang-ext15-20261221/continuation25/yaml-compose261/trace.json": "8f8296a05aac57941fc1a7a87e84497745ff10369cb3ff4cc99e7e5ba899cd1e",
+        "docs/extlib-yaml-api.md": "7136e3f2aae1fe01b5bd42e577c31277459ef899929a7819173530f869076808"
+      },
+      "nativeSha256": "a60b086de6edba141a86db96da56873764f49d1f349b5a21ebf52d8b15300c34",
+      "nativeChecks": [
+        "test/native.c",
+        "bindings",
+        "yaml_constants.c",
+        "test/allocation_failures.c"
+      ],
+      "batchComparison": {
+        "cases": 896,
+        "events": 39200,
+        "steps": 12946,
+        "stopped": 448,
+        "abandoned": 32
+      },
+      "observations": [
+        "Repeated composeBatch calls matched one-shot composition across document boundaries, path skips and early termination. Compared the complete event trace and exercised closing a paused reader."
+      ],
+      "limits": "The batch limit is a raw event count, not a time or memory bound. Aliases are not resolved within batches. The trace and allocation tests were on Windows."
+    },
+    "rocksdb": {
+      "version": "2.39.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/rk240b/rocksdb",
+      "treeSha256": "5174edba9f0f2f5bcca3be2ad1fb816d135c8da17814b9e7dea3fe6a6904389a",
+      "manifestSha256": "b73660d46061a600da734bcf4e512459d89af8508b0c222e0fdbceece02fc963",
+      "staticJitAot": 133,
+      "exampleCount": 39,
+      "verifiedFiles": 198,
+      "revision": "e21c4b8b082ddb4dae9ecda6562e3ec870071a8d",
+      "frozenFiles": 305,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/rk240b.gz",
+        "sha256": "3370d2cb16ff895057af0bb435a99d9f8d172b9e46880798ddcc44856ed12bb1"
+      },
+      "sample": "examples/label_archive.xl",
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/rk240b-main.json": "904006cb5ebf16148ddac2f583034c66d3670618f6c7df03a5691462a8e10118",
+        "E:/xlang-ext15-20261221/continuation25/rk240b-frozen.json": "65e2efb41ca3460c18bb4e9be154cb3488654fab95c919533c86e38ca7403687",
+        "E:/xlang-ext15-20261221/continuation25/linux/rk240breplay.py": "43df4e64f9b8819420544d9ff3761f2e5b94499a2f62d556470067922d196ec2",
+        "E:/xlang-ext15-20261221/continuation25/rk240b-api.json": "1d3e6e9c5755199417489d5c9b7b716c8b7d9ed6a0cd5add8eeafe1035f66c2c",
+        "E:/xlang-ext15-20261221/continuation25/rk240b-native/receipt.json": "2483933228263861bba06996102829a97f7f0a44e7cf5736f145fd2ae060389b",
+        "E:/xlang-ext15-20261221/continuation25/sdk-rocks/rocksdb-11.1.1/include/rocksdb/c.h": "5ccf0734b2a821826458c2ccb312d40dc02cfa0f504e96ba9dcdc2e557338765",
+        "lib/bindings/kv_native/native/rocksdb_filter.cc": "f1e32ca25f07c76fb60eda01abf383029863ec8585dba4c9b7e30d3c74e37566",
+        "lib/bindings/kv_native/test/rocksdb_filter_native.cc": "145beeac94d4ea6079d2313d1d44db85526da257344ac4d97636f45e0a041408",
+        "E:/xlang-ext15-20261221/continuation25/rocksdb-11.1.1-c.cc": "3e513ee412f140da8aa7d7a6d8fc92b69bb03a774829532073e9610673399b13"
+      },
+      "nativeSha256": {
+        "libbz2-1.dll": "1790bf6473c9d48db14c1f0ee8124142327556d281299ea2a72ee361118ee01a",
+        "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+        "liblz4.dll": "4ec83678100682f0be6ba31e1e642332caa53b2efcee2c201b7cab0788d1260f",
+        "librocksdb.dll": "71b71d0ca05fcc5a345d9a2ecdd1b10e1804bbbc98e29744e215eff7adddd686",
+        "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+        "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+        "libzstd.dll": "c9385b280b42360556b7f343be97615f02ab247a13131fbc5010940da1ed5f42",
+        "xlang_rocksdb.dll": "7a7a87033715a1bae4e5debf5039317e614ad79b9ce76f6a20cd7ae6c88a5869",
+        "zlib1.dll": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90"
+      },
+      "sdk": "RocksDB 11.1.1",
+      "nativeFixtures": [
+        "columns",
+        "configuration",
+        "events",
+        "filter",
+        "import",
+        "log",
+        "merge",
+        "service",
+        "transactions"
+      ],
+      "linkedCReferences": 1043,
+      "publicCFunctions": 1049,
+      "withoutDirectReference": [
+        "rocksdb_compactionfilterfactory_destroy",
+        "rocksdb_writebatch_wi_create_from",
+        "rocksdb_writebatch_wi_delete_range",
+        "rocksdb_writebatch_wi_delete_range_cf",
+        "rocksdb_writebatch_wi_delete_rangev",
+        "rocksdb_writebatch_wi_delete_rangev_cf"
+      ],
+      "observations": [
+        "The compaction callback matches the RocksDB level, then the key and optional value. Covered 24 native decisions, overlapping L0 files, filter ownership, invalid levels, fall-through and the old wildcard ABI."
+      ],
+      "limits": "A compaction can move files without callbacks. The filter ignores snapshots. The observed callback level does not identify the output file. C reference counts do not measure behavioral coverage."
+    }
+  },
+  "runtimeSha256": {
+    "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+    "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+    "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+  }
+}
