@@ -1,0 +1,55 @@
+import harfbuzz
+
+auto font = harfbuzz.Font("roboto.ttf")
+assert font.unitsPerEm() == 2048 and font.faceCount() == 1 and font.glyphCount() == 3359
+assert font.axisCount() == 0 and font.nominalGlyph(65) == 38 and font.nominalGlyph(0x10ffff) == 0
+auto box = font.extents(38)
+assert box != null and box.width > 0 and box.height == -1456
+auto line = font.shape("office AV")
+assert line.glyphs.length == 7 and line.xAdvance == 8135 and line.yAdvance == 0
+assert line.glyphs[1].cluster == 1 and line.glyphs[2].cluster == 4
+assert line.direction == "ltr" and line.script == "Latn" and line.language == "und"
+auto plain = font.shape("office AV", features = "liga=0,kern=0")
+assert plain.glyphs.length == 9 and plain.xAdvance == 8396
+assert font.shape("").glyphs.length == 0
+auto nul = font.shape("a\0b")
+assert nul.glyphs.length == 3 and nul.glyphs[2].cluster == 2
+font.setScale(768, 960)
+auto accents = font.shape("x́ café")
+assert accents.glyphs.length == 7 and accents.glyphs[1].cluster == 0
+assert accents.glyphs[1].xOffset == 22 and accents.glyphs[1].yOffset == -5
+assert accents.glyphs[2].cluster == 3
+font.close()
+assert line.glyphs[1].id == 1833 and line.xAdvance == 8135
+
+auto arabic = harfbuzz.Font(file.readBytes("arabic.ttf"))
+auto rtl = arabic.shape("السَّلَامُ", language = "ar")
+assert rtl.direction == "rtl" and rtl.script == "Arab" and rtl.language == "ar"
+assert rtl.glyphs[0].cluster == 16 and rtl.glyphs[0].xOffset != 0
+assert rtl.glyphs[2].unsafeToBreak()
+arabic.close()
+
+auto east = harfbuzz.Font("japanese.ttf")
+auto vertical = east.shape("日本語", direction = "TTB", script = "Hani", language = "ja")
+assert vertical.direction == "ttb" and vertical.glyphs.length == 3
+assert vertical.xAdvance == 0 and vertical.yAdvance == -3000
+east.close()
+assert vertical.glyphs[2].cluster == 6
+
+auto variable = harfbuzz.Font("variable.ttf")
+assert variable.axisCount() == 1
+int normal = variable.shape("Hello").xAdvance
+variable.setVariations("wght=300")
+int light = variable.shape("Hello").xAdvance
+variable.setVariations("wght=700")
+assert variable.shape("Hello").xAdvance != light
+variable.setVariations("")
+assert variable.shape("Hello").xAdvance == normal
+variable.close()
+auto collection = harfbuzz.Font("collection.ttc", 1)
+assert collection.faceCount() == 2 and collection.glyphCount() == 6
+collection.close()
+assert harfbuzz.detectDir("  مرحبا") == 1 and harfbuzz.detectDir("עברית") == 1
+assert harfbuzz.detectDir("") == 0 and harfbuzz.detectDir("abc") == 0
+assert harfbuzz.script(3) == "Devanagari" and harfbuzz.feature(4) == "onum"
+assert harfbuzz.direction(-1) == "Unknown"

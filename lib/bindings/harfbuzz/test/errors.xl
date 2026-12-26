@@ -1,0 +1,91 @@
+import harfbuzz
+
+try
+    harfbuzz.Font(b"")
+    assert false
+catch ValueError
+end
+try
+    harfbuzz.Font(b"invalid-font-data")
+    assert false
+catch ValueError
+end
+try
+    harfbuzz.Font("roboto.ttf\0extra")
+    assert false
+catch ValueError
+end
+try
+    harfbuzz.Font("collection.ttc", 2)
+    assert false
+catch ValueError
+end
+auto font = harfbuzz.Font("roboto.ttf")
+for scalar in [-1, 0xd800, 0xdfff, 0x110000]
+    try
+        font.nominalGlyph(scalar)
+        assert false
+    catch ValueError
+    end
+end
+try
+    font.extents(font.glyphCount())
+    assert false
+catch ValueError
+end
+try
+    font.setScale(0)
+    assert false
+catch ValueError
+end
+try
+    font.setScale(10, -1)
+    assert false
+catch ValueError
+end
+try
+    font.shape("text", direction = "reverse")
+    assert false
+catch ValueError
+end
+try
+    font.shape("text", script = "Latin")
+    assert false
+catch ValueError
+end
+try
+    font.shape("text", language = "en--US")
+    assert false
+catch ValueError
+end
+for feature in ["liga==0", "kern=0,", "bad\0option", "liga[4:1]=0"]
+    try
+        font.shape("office", features = feature)
+        assert false
+    catch ValueError
+    end
+end
+try
+    font.setVariations("wght=400")
+    assert false
+catch ValueError
+end
+assert font.shape("office").glyphs.length == 4
+font.close()
+font.close()
+try
+    font.shape("text")
+    assert false
+catch RuntimeError
+end
+auto variable = harfbuzz.Font("variable.ttf")
+variable.setVariations("wght=700")
+for invalid in ["wght=300,wght=700", "xxxx=500", "wght=900000", "wght=oops"]
+    try
+        variable.setVariations(invalid)
+        assert false
+    catch ValueError
+    end
+    assert variable.shape("Hello").xAdvance == 2286
+end
+variable.close()

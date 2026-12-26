@@ -43,6 +43,7 @@ EXPECTED = {
     "lmdb": {"examples/ledger.xl": "2\n80\n20\n"},
     "flatbuffers": {"examples/order.xl": "ORDR\ntrue\n"},
     "pcap": {"examples/records.xl": "ETHERNET\n125000000\n14\n60\n"},
+    "harfbuzz": {"examples/shape.xl": "ltr Latn\n7\n8135\n"},
 }
 EXPORTS = {
     "libsvm": ("xl_svm_", "create add close train predict support_count export"),

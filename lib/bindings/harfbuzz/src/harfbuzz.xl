@@ -1,0 +1,210 @@
+extern "xl_hb_open" @header("xl_harfbuzz.h") @no_raise @c_span(0,"const char*","size_t") func _open(bytes data, c_int index) as point
+extern "xl_hb_close" @no_raise func _close(point font)
+extern "xl_hb_info" @no_raise func _info(point font, c_int field) as c_int
+extern "xl_hb_scale" @no_raise func _scale(point font, c_int x, c_int y)
+extern "xl_hb_variations" @no_raise func _variations(point font, string axes) as c_int
+extern "xl_hb_nominal" @no_raise func _nominal(point font, c_int codepoint) as c_int
+extern "xl_hb_extents" @header("xl_harfbuzz.h") @no_raise @c_outputs(-1,2,3,4,5) func _extents(point font, c_int id) as (c_int,c_int,c_int,c_int,c_int)
+extern "xl_hb_shape" @header("xl_harfbuzz.h") @no_raise @c_text_view(1) func _shape(point font, string text, string direction, string script, string language, string features) as c_int
+extern "xl_hb_property" @header("xl_harfbuzz.h") @no_raise func _property(point font, c_int field) as string
+extern "xl_hb_glyph" @header("xl_harfbuzz.h") @no_raise @c_outputs(-1,2,3,4,5,6,7) func _glyph(point font, c_int index) as (c_int,c_int,c_int,c_int,c_int,c_int,c_int)
+extern "xl_hb_detect" @header("xl_harfbuzz.h") @no_raise @c_text_view(0) func _detect(string text) as c_int
+extern "xl_hb_sum" @no_raise func _sum(string advances) as c_double
+
+export class Glyph
+    int id
+    int cluster
+    int xAdvance
+    int yAdvance
+    int xOffset
+    int yOffset
+    int flags
+
+    create(int id, int cluster, int ax, int ay, int dx, int dy, int flags)
+        self.id = id
+        self.cluster = cluster
+        self.xAdvance = ax
+        self.yAdvance = ay
+        self.xOffset = dx
+        self.yOffset = dy
+        self.flags = flags
+    end
+
+    func unsafeToBreak() as bool
+        return (self.flags & 1) != 0
+    end
+end
+
+export class GlyphExtents
+    int xBearing
+    int yBearing
+    int width
+    int height
+
+    create(int x, int y, int width, int height)
+        self.xBearing = x
+        self.yBearing = y
+        self.width = width
+        self.height = height
+    end
+end
+
+export class Run
+    string direction
+    string script
+    string language
+    array<Glyph> glyphs
+    int xAdvance
+    int yAdvance
+
+    create(string direction, string script, string language)
+        self.direction = direction
+        self.script = script
+        self.language = language
+        self.glyphs = []
+    end
+end
+
+func load(bytes data, int index) as point
+    if index < 0 or index > 65535 then throw ValueError "Invalid font face index" end
+    if data.length < 12 or data.length > 2147483647 then throw ValueError "Invalid font size" end
+    point result = _open(data, c_int(index))
+    if result == null then throw ValueError "Invalid font data or missing face" end
+    return result
+end
+
+func checkOption(string option)
+    if string.contains(option, "\0") then throw ValueError "Unexpected NUL in shaping options" end
+end
+
+export class Font
+    private point handle
+
+    create(string filename, int index = 0)
+        checkOption(filename)
+        if filename == "" then throw ValueError "Expected a font filename" end
+        self.handle = load(file.readBytes(filename), index)
+    end
+
+    create(bytes data, int index = 0)
+        self.handle = load(data, index)
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _close(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "Font is closed" end
+        return self.handle
+    end
+
+    func faceCount() as int
+        return int(_info(self.checked(), c_int(0)))
+    end
+
+    func unitsPerEm() as int
+        return int(_info(self.checked(), c_int(1)))
+    end
+
+    func glyphCount() as int
+        return int(_info(self.checked(), c_int(2)))
+    end
+
+    func axisCount() as int
+        return int(_info(self.checked(), c_int(3)))
+    end
+
+    func setScale(int x, int y = 0)
+        if x < 1 or y < 0 or x > 2147483647 or y > 2147483647 then throw ValueError "Invalid font scale" end
+        int height = y
+        if y == 0 then height = x end
+        _scale(self.checked(), c_int(x), c_int(height))
+    end
+
+    func setVariations(string axes)
+        checkOption(axes)
+        int status = int(_variations(self.checked(), axes))
+        if status < 0 then throw RuntimeError "Cannot configure font variations" end
+        if status == 0 then throw ValueError "Invalid or unavailable variation axis" end
+    end
+
+    func nominalGlyph(int codepoint) as int
+        if codepoint < 0 or codepoint > 0x10ffff or (codepoint >= 0xd800 and codepoint <= 0xdfff)
+            throw ValueError "Expected a Unicode scalar value"
+        end
+        return int(_nominal(self.checked(), c_int(codepoint)))
+    end
+
+    func extents(int id) as GlyphExtents?
+        if id < 0 or id >= self.glyphCount() then throw ValueError "Invalid glyph index" end
+        auto found, x, y, width, height = _extents(self.checked(), c_int(id))
+        if int(found) == 0 then return null end
+        return GlyphExtents(int(x), int(y), int(width), int(height))
+    end
+
+    func shape(string text, string direction = "", string script = "", string language = "und", string features = "") as Run
+        point font = self.checked()
+        string dirName = string.lower(direction)
+        if dirName != "" and dirName != "ltr" and dirName != "rtl" and dirName != "ttb" and dirName != "btt"
+            throw ValueError "Invalid direction"
+        end
+        checkOption(script)
+        checkOption(language)
+        checkOption(features)
+        if string.byteLen(text) > 2147483647 then throw ValueError "Text too long" end
+        int count = int(_shape(font, text, dirName, script, language, features))
+        if count == -2 then throw ValueError "Invalid script or language" end
+        if count == -3 then throw ValueError "Invalid OpenType features" end
+        if count < 0 then throw RuntimeError "Cannot shape text" end
+        auto result = Run(_property(font, c_int(0)), _property(font, c_int(1)), _property(font, c_int(2)))
+        for i in range(count)
+            auto id, cluster, ax, ay, dx, dy, flags = _glyph(font, c_int(i))
+            if int(id) < 0 then throw RuntimeError "Cannot read positioned glyph" end
+            result.glyphs.push(Glyph(int(id), int(cluster), int(ax), int(ay), int(dx), int(dy), int(flags)))
+            result.xAdvance = result.xAdvance + int(ax)
+            result.yAdvance = result.yAdvance + int(ay)
+        end
+        return result
+    end
+end
+
+export func direction(int id) as string
+    if id == 0 then return "LTR" end
+    if id == 1 then return "RTL" end
+    if id == 2 then return "TTB" end
+    if id == 3 then return "BTT" end
+    return "Unknown"
+end
+
+export func script(int id) as string
+    if id == 0 then return "Latin" end
+    if id == 1 then return "Arabic" end
+    if id == 2 then return "Han" end
+    if id == 3 then return "Devanagari" end
+    if id == 4 then return "Hangul" end
+    return "Unknown"
+end
+
+export func totalAdvance(string advances) as float
+    return float(_sum(advances))
+end
+
+export func feature(int id) as string
+    if id == 0 then return "liga" end
+    if id == 1 then return "kern" end
+    if id == 2 then return "calt" end
+    if id == 3 then return "smcp" end
+    if id == 4 then return "onum" end
+    return "Unknown"
+end
+
+export func detectDir(string text) as int
+    return int(_detect(text))
+end

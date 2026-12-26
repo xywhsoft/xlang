@@ -1,0 +1,12 @@
+import harfbuzz
+
+func main(...) as int
+    if arg.length != 2 then throw ValueError "Specify a TrueType or OpenType font" end
+    auto font = harfbuzz.Font(string(arg[1]))
+    auto run = font.shape("office AV")
+    println(run.direction + " " + run.script)
+    println(run.glyphs.length)
+    println(run.xAdvance)
+    font.close()
+    return 0
+end

@@ -35,7 +35,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 14 个 Windows x64 候选，其中 4 个为纯源码包，10 个携带上游原生库。另 45 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一包优先验证 `harfbuzz`。
+2026-12-27 已有 15 个 Windows x64 候选，其中 4 个为纯源码包，11 个携带上游原生库。另 44 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一包优先验证 `icu`。
 
 ### 原生机器学习包设计
 
@@ -95,6 +95,12 @@
 [pcap 2.0.0](../lib/bindings/pcap/README.md) 用纯 xlang 逐条读写离线 PCAP 2.4 和 PCAPNG 1.0，保留旧版 23 个辅助接口。支持两种字节序、微秒与纳秒写入、跨节读取、多接口及截短记录。运行 `python -B tools/check_pcap_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
 [9 个入口](../dev/release-materials/provenance/core-network-pcap-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。使用 dpkt 构造并回读 6 份各 1024 条记录的文件，JIT 和 AOT 各自写出的文件均与原样本逐字节相同。另测混合字节序分节、十进制和二进制时间分辨率、负偏移、三种包块、文件损坏和写入取消。两次源码归档相同。后续验证 Linux、较大文件性能和更多 PCAPNG 选项的保留。
+
+### 文字与国际化候选
+
+[harfbuzz 2.0.0](../lib/bindings/harfbuzz/README.md) 使用 HarfBuzz 12.3.2 进行单个文本段的 OpenType 排版，提供字形编号、UTF-8 字节簇位置、推进量、偏移、边界、断行标志和可变字体设置。运行 `python -B tools/check_harfbuzz_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+
+[6 个入口](../dev/release-materials/provenance/core-text-harfbuzz-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。使用同版 hb-shape 对照 10 组共 66 个字形，每个字形核对 11 项数据。覆盖拉丁连字与字距、组合附标、阿拉伯语、日文横竖排、非均匀缩放和可变字重，另测字体集合和错误恢复。复用同一上游对象的两份归档相同。后续验证 Linux、长文本性能和分段排版联测。
 
 ### 已验证的源码候选
 
