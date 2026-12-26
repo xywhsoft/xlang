@@ -5,6 +5,37 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 从扫码文本读取 64 位计数器
+
+[计数器入库前检查](examples/scan_counter.xl)直接把十进制文本写为 BSON int64，
+再从字段读回。输入 9007199254740993 不能用双精度数精确表示。范例离线运行，
+无需连接数据库。
+
+`scanAsciiInt64(text, base=10)` 返回状态、带符号的 64 位整数和已读字节数。
+要读取完整字段，请同时检查状态为 `ASCII_INT_OK` 且已读字节数等于
+`string.byteLen(text)`。空白和符号计入已读长度。状态含义如下。
+
+| 状态 | 数值和位置 |
+| --- | --- |
+| `ASCII_INT_OK` | 读到了数字，位置指向第一个未转换字节。 |
+| `ASCII_INT_NO_DIGITS` | 没有可转换数字，数值和位置均为零。 |
+| `ASCII_INT_RANGE` | 数值为对应的最小值或最大值。位置停在导致溢出的那一位之前。 |
+
+沿用当前 libbson 的规则。基数 0 自动识别十进制、前导零八进制和带 `0x`
+的十六进制。显式基数可取 2 到 36。跳过空白后必须先出现符号或十进制数字，
+因此基数 16 下的 `+ff` 和 `0xff` 都得到 255，`ff` 则没有匹配。非法基数、
+非 ASCII 输入和内含零字节的文本会抛出 `ValueError`。
+
+- `isSpace(code)` 按 libbson 的字符分类判断空白。不要用它切分 Unicode 文本。
+- `objectIdHexDigit(code)` 将一个 ASCII 十六进制字符转换为数值。
+  非法字符同样返回 0。检查完整 ObjectId 请用 `isObjectId(hex)`。
+- `nextPowerOfTwo(count)` 返回能容纳指定字节数的最小二次幂，零输入返回零。
+  x64 版本接受 0 到 2 的 62 次方。负数或结果会超出 int64 时抛出 `ValueError`。
+  Windows x64 的 libbson 2.5.10 按 LP64 判断字长。对超过 32 位的输入，
+  绑定先按 4 GiB 向上取整，再用 SDK 计算块数的二次幂。因此 4 GiB 加 1 字节
+  对应的容量为 8 GiB。这里只计算大小，不分配内存。
+  `isPowerOfTwo(count)` 与 SDK 一样接收 32 位无符号数，零返回 false。
+
 ## 扫码后从字节记录中取字段
 
 [扫描批号](examples/scan_lot.xl)从扫码帧中取出字段名，查找批号 `0042`，再从

@@ -13,6 +13,11 @@ class FieldRangesTest(unittest.TestCase):
         self.assertEqual(signature('@c_const(0) @c_outputs(1,2)', '_Iter field', '(point,c_uint)'),
                          'void (*)(const bson_iter_t*, void**, unsigned int*)')
 
+    def test_ascii_integer_status_and_outputs(self):
+        self.assertEqual(signature('@c_cstr(0) @c_outputs(-1,2,3)', 'string text, c_int base',
+                                   '(c_int,int64,int64)'),
+                         'int (*)(const char*, int, int64_t*, int64_t*)')
+
     def test_key_view_is_not_a_c_string(self):
         inputs = '_Iter? fields, bytes data, int64 offset, int64 length'
         self.assertEqual(signature('@c_bytes_view(1)', inputs, 'c_int'),

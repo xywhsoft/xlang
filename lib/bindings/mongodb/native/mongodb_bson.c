@@ -1,8 +1,59 @@
 #include "mongodb_internal.h"
 #include "../include/mongodb_binding_abi.h"
+#include <errno.h>
 #include <limits.h>
 #include <stdarg.h>
 #include <string.h>
+
+// The driver leaves end untouched for some invalid inputs and stops before
+// the overflowing digit on ERANGE. Keep its offset even when it saturates.
+API int xl_bson_ascii_integer(const char *text, int base, int64_t *value, int64_t *consumed)
+{
+    *value = *consumed = 0;
+    if (!text || (base != 0 && (base < 2 || base > 36))) return -1;
+    // libbson passes plain char to the C classification functions.
+    for (const unsigned char *p = (const unsigned char *)text; *p; ++p)
+        if (*p > 127) return -1;
+    char *end = NULL;
+    int saved = errno;
+    int64_t parsed = bson_ascii_strtoll(text, &end, base);
+    int error = errno;
+    errno = saved;
+    if (!end) return 1;
+    *value = parsed;
+    *consumed = (int64_t)(end - text);
+    return error == ERANGE ? 2 : 0;
+}
+
+API bool xl_bson_is_space(int code)
+{
+    return bson_isspace(code);
+}
+
+API int xl_bson_oid_digit(int code)
+{
+    return code < 0 || code > 127 ? 0 : bson_oid_parse_hex_char((char)code);
+}
+
+API int64_t xl_bson_buffer_capacity(int64_t bytes)
+{
+    if (bytes < 0 || bytes > INT64_MAX / 2 + 1 || (uint64_t)bytes > SIZE_MAX / 2 + 1)
+        return -1;
+#if SIZE_MAX > UINT32_MAX && BSON_WORD_SIZE == 32
+    // libbson 2.5.10 tests LP64, so its inline helper omits the final
+    // 32-bit shift on Win64. Round whole 4 GiB chunks for larger inputs.
+    if (bytes > UINT32_MAX) {
+        size_t chunks = (((size_t)bytes - 1) >> 32) + 1;
+        return (int64_t)(bson_next_power_of_two(chunks) << 32);
+    }
+#endif
+    return (int64_t)bson_next_power_of_two((size_t)bytes);
+}
+
+API bool xl_bson_capacity_exact(unsigned int bytes)
+{
+    return bson_is_power_of_two(bytes);
+}
 
 API bool xl_bson_utf8_validate(xbytesview input, bool allow_null)
 {

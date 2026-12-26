@@ -56,6 +56,9 @@ def signature(attributes, inputs, result):
     if '@c_outputs(-1,1)' in attributes and result == '(c_int,int64)':
         params.append('int64_t*')
         result = 'c_int'
+    if '@c_outputs(-1,2,3)' in attributes and result == '(c_int,int64,int64)':
+        params.extend(['int64_t*', 'int64_t*'])
+        result = 'c_int'
     if '@c_outputs(2,3)' in attributes and result == '(int64,int64)':
         params.extend(['int64_t*', 'int64_t*'])
         result = ''
@@ -162,21 +165,25 @@ def vector_inline_paths(graph, symbols, roots, targets):
     return {name: paths[name] for name in sorted(local & targets & paths.keys())}
 
 
-def vector_inline_evidence(flags, checked, catalog, abi):
-    source = BINDING / 'native/mongodb_vector.c'
+def inline_call_paths(flags, source, checked, targets):
     # Recompile the actual adapter in isolation to retain the header helpers.
     # None of these local symbols is counted as a DLL or shared object import.
     with tempfile.TemporaryDirectory(prefix='bson-calls-') as directory:
-        obj = Path(directory) / 'vector.o'
+        obj = Path(directory) / 'adapter.o'
         dump = Path(directory) / 'calls.txt'
         subprocess.run([*flags, '-O0', '-fno-inline', f'-fdump-ipa-cgraph={dump}',
                         '-c', source, '-o', obj], env=dict(os.environ, LC_ALL='C'), check=True)
         symbols = subprocess.check_output(['nm', '--defined-only', obj], text=True)
         graph = dump.read_text(encoding='utf-8', errors='replace')
+    return vector_inline_paths(graph, symbols, checked, targets)
+
+
+def vector_inline_evidence(flags, checked, catalog, abi):
+    source = BINDING / 'native/mongodb_vector.c'
     targets = {item['name'] for item in catalog['declarations']
                if item['kind'] == 'FunctionDecl' and item['header'] == 'bson-2.5.10/bson/bson-vector.h'}
     pending = set(abi['unresolved'])
-    paths = vector_inline_paths(graph, symbols, checked, targets & pending)
+    paths = inline_call_paths(flags, source, checked, targets & pending)
     if not paths:
         raise ValueError('No emitted BSON vector helpers reachable from checked entries')
     return {
@@ -463,6 +470,25 @@ def main():
             raise ValueError(f'BSON vector import mismatch: {sorted((exported ^ actual) | (exported - names))}')
         report.update(vectorImports=sorted(actual), vectorConstants=vector_constants, vectorHeaderSha256=sha(vector_header))
         report['vectorInlineEvidence'] = vector_inline_evidence(cmd, checked - direct, catalog, report['catalogEvidence'])
+    if 'src/numbers.xl' in sources:
+        required = {'bson_ascii_strtoll', 'bson_isspace'}
+        imported = set(re.findall(r'\bbson_\w+', symbols.decode('utf-8', 'replace')))
+        if not required <= (names & imported):
+            raise ValueError('Missing BSON numeric imports')
+        numeric_source = BINDING / 'native/mongodb_bson.c'
+        pending = set(report['vectorInlineEvidence']['unresolvedAfterVectorCalls'])
+        targets = {'bson_oid_parse_hex_char', 'bson_next_power_of_two', 'bson_is_power_of_two'}
+        roots = {'xl_bson_oid_digit', 'xl_bson_buffer_capacity', 'xl_bson_capacity_exact'}
+        paths = inline_call_paths(cmd, numeric_source, roots & (checked - direct), targets & pending)
+        if set(paths) != targets:
+            raise ValueError(f'Missing inline BSON numeric paths: {sorted(targets - paths.keys())}')
+        report['numericImports'] = sorted(required)
+        report['numericInlineEvidence'] = {
+            'scope': 'Separate unoptimized build of mongodb_bson.c. Local calls are not DLL imports.',
+            'sourceSha256': sha(numeric_source),
+            'paths': paths,
+            'unresolvedAfterNumericCalls': sorted(pending - paths.keys()),
+        }
     if 'src/grid_store.xl' in sources:
         def grid_files(key):
             return ((key.startswith('mongoc_gridfs_') and not key.startswith('mongoc_gridfs_bucket_'))

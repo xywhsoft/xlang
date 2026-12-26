@@ -250,6 +250,10 @@ def main():
             cases.update({'test/bson_pipe.xl': 'MongoDB bounded BSON pipe ok',
                           'test/json_pipe.xl': 'MongoDB JSON pipe and errors ok',
                           'examples/receive_pipe.xl': '2 deliveries, 17 units, 2 rejected'})
+        if 'test/ascii_integer.xl' in metadata['coverage']['tests']:
+            cases.update({'test/ascii_integer.xl': 'BSON signed integer prefixes and overflow ok',
+                          'test/bson_capacity.xl': 'BSON byte classification and capacity boundaries ok',
+                          'examples/scan_counter.xl': 'Scanner sequence 9007199254740993 buffer 32'})
         if 'test/process_handshake.xl' in metadata['coverage']['tests']:
             cases.update({'test/process_handshake.xl': 'MongoDB shared handshake reached direct and pooled clients',
                           'test/handshake_errors.xl': 'MongoDB handshake rejects NUL and late changes',

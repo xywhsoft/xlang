@@ -1,0 +1,42 @@
+import mongodb
+
+func reject(int64 count)
+    bool refused = false
+    try
+        mongodb.nextPowerOfTwo(count)
+    catch error
+        refused = true
+    end
+    assert refused
+end
+
+func main(...)
+    for code in range(128)
+        bool space = code == 32 or (code >= 9 and code <= 13)
+        assert mongodb.isSpace(c_int(code)) == space
+        int digit = 0
+        if code >= 48 and code <= 57 then digit = code - 48 end
+        if code >= 65 and code <= 70 then digit = code - 55 end
+        if code >= 97 and code <= 102 then digit = code - 87 end
+        assert mongodb.objectIdHexDigit(c_int(code)) == digit
+    end
+    assert not mongodb.isSpace(-2) and not mongodb.isSpace(256)
+    assert mongodb.objectIdHexDigit(-1) == 0 and mongodb.objectIdHexDigit(256) == 0
+    assert not mongodb.isPowerOfTwo(0) and mongodb.nextPowerOfTwo(0) == 0
+    int64 n = 1
+    for i in range(63)
+        assert mongodb.nextPowerOfTwo(n) == n
+        if i < 62 then assert mongodb.nextPowerOfTwo(n + 1) == 2 * n end
+        if n >= 4 then assert mongodb.nextPowerOfTwo(n - 1) == n end
+        if i < 32 then
+            assert mongodb.isPowerOfTwo(c_uint(n))
+            if n >= 4 then assert not mongodb.isPowerOfTwo(c_uint(n - 1)) end
+        end
+        if i < 62 then n *= 2 end
+    end
+    assert mongodb.nextPowerOfTwo(4294967297) == 8589934592
+    assert not mongodb.isPowerOfTwo(c_uint(4294967295))
+    reject(-1)
+    reject(n + 1)
+    println("BSON byte classification and capacity boundaries ok")
+end

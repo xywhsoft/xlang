@@ -1,0 +1,26 @@
+import mongodb
+
+// Store the scanner sequence as a BSON int64 without converting it through a double.
+func main(...)
+    string input = "9007199254740993"
+    auto status, sequence, used = mongodb.scanAsciiInt64(input)
+    if status != mongodb.ASCII_INT_OK or used != string.byteLen(input) or sequence < 0 then
+        throw ValueError "Invalid scanner counter"
+    end
+    auto doc = mongodb.Document()
+    try
+        doc.appendInt64("sequence", sequence)
+        auto field = doc.requireField("sequence")
+        try
+            assert field.asInt64() == sequence
+        finally
+            field.close()
+        end
+        auto encoded = doc.toBytes()
+        auto capacity = mongodb.nextPowerOfTwo(int64(encoded.length))
+        assert capacity == 32
+        println("Scanner sequence", sequence, "buffer", capacity)
+    finally
+        doc.close()
+    end
+end

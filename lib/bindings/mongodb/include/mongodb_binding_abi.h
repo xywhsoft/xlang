@@ -61,6 +61,11 @@ bool bson_iter_bool(const bson_iter_t *);
 void bson_iter_timestamp(const bson_iter_t *, uint32_t *, uint32_t *);
 
 bson_t *xl_bson_parse(const char *, size_t);
+int xl_bson_ascii_integer(const char *text, int base, int64_t *value, int64_t *consumed);
+bool xl_bson_is_space(int code);
+int xl_bson_oid_digit(int code);
+int64_t xl_bson_buffer_capacity(int64_t bytes);
+bool xl_bson_capacity_exact(unsigned int bytes);
 bool xl_bson_utf8_validate(xbytesview input, bool allow_null);
 void *xl_bson_utf8_escape(xbytesview input);
 void xl_bson_utf8_at(xbytesview input, int64_t index, int64_t *scalar, int64_t *next);

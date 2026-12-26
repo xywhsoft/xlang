@@ -1,0 +1,37 @@
+extern "xl_bson_ascii_integer" @header("mongodb_binding_abi.h") @no_raise @c_cstr(0) @c_outputs(-1,2,3) func _asciiInteger(string text, c_int base) as (c_int,int64,int64)
+extern "xl_bson_is_space" @header("mongodb_binding_abi.h") @no_raise func _isSpace(c_int code) as bool
+extern "xl_bson_oid_digit" @header("mongodb_binding_abi.h") @no_raise func _oidDigit(c_int code) as c_int
+extern "xl_bson_buffer_capacity" @header("mongodb_binding_abi.h") @no_raise func _bufferCapacity(int64 count) as int64
+extern "xl_bson_capacity_exact" @header("mongodb_binding_abi.h") @no_raise func _capacityExact(c_uint count) as bool
+
+export const int ASCII_INT_OK = 0
+export const int ASCII_INT_NO_DIGITS = 1
+export const int ASCII_INT_RANGE = 2
+
+// Return the conversion status, signed result and consumed byte count.
+export func scanAsciiInt64(string text, int base=10) as (int,int64,int)
+    if base != 0 and (base < 2 or base > 36) then throw ValueError "Expected base 0 or 2 through 36" end
+    if string.indexOf(text, "\0") >= 0 then throw ValueError "Unexpected zero byte in an ASCII integer" end
+    auto status, value, count = _asciiInteger(text, c_int(base))
+    if status < 0 then throw ValueError "Expected ASCII integer input" end
+    return int(status), value, int(count)
+end
+
+export func isSpace(c_int code) as bool
+    return _isSpace(code)
+end
+
+// Match libbson's single-character helper. Invalid digits also yield zero.
+export func objectIdHexDigit(c_int code) as int
+    return int(_oidDigit(code))
+end
+
+export func nextPowerOfTwo(int64 count) as int64
+    auto capacity = _bufferCapacity(count)
+    if capacity < 0 then throw ValueError "BSON capacity outside the signed size range" end
+    return capacity
+end
+
+export func isPowerOfTwo(c_uint count) as bool
+    return _capacityExact(count)
+end
