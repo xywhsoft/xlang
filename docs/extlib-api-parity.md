@@ -10,6 +10,15 @@
 
 ## 2026-12-26 进度
 
+### Windows x64 字体诊断和经典窗口绘制
+
+[FreeType 和 Sciter 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-font-errors-drawing-20261226.json)覆盖 190 个 xlang 用例，含 69 个范例，均通过静态检查、JIT 和独立 AOT。
+
+- FreeType 2.27.0 通过 71 个用例。[备用字体](../lib/bindings/freetype/examples/backup_font.xl)只在两类格式错误下重试。原生测试核对 65,536 个状态值的错误名、说明和模块位，涵盖头文件中的 95 个基础错误码。运行库省略错误文本时仍可读取头文件说明。
+- Sciter 2.40.0 通过 119 个用例。[标签工作站](../lib/bindings/sciter/examples/label_station.xl)按系统字体配置标签。经典 Windows 引擎的 Direct2D 软件绘制验证了 3,168 个像素。修复经典辅助窗口意外发出线程退出消息后，另行连续运行独立回调程序 10 次。经典和标准引擎分别有 169/177 和 169/174 个可用主表入口在源码中得到引用。这里未验证 GPU 纹理共享。
+
+[第 120 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261226-120.json)两轮静态检查覆盖 429 个范例，其中 255 个离线范例通过 JIT 和独立 AOT。逐包记录合计 1,260 项，另 13 个包与第 119 轮逐文件一致。跨库工单查询和发货卡另行复测。新版 Linux 测试待完成。
+
 ### Windows x64 握手标识、分页和事务写入
 
 [三库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-handshake-tabs-transactions-20261226.json)覆盖 435 个 xlang 用例，含 123 个范例。各项均通过静态检查、JIT 和独立 AOT。

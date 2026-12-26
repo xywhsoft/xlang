@@ -7,13 +7,13 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win119a/extlibs').Path
+$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win120a/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
 ```
 
-程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 15 个库的 254 个离线范例。
+程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 15 个库的 255 个离线范例。
 
 ```powershell
 python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-offline --jobs 2 --timeout 1200
@@ -80,14 +80,15 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | PDFio 2.18.0 | [底片校样](../lib/bindings/pdf/examples/negative.xl) | 将 XLANG_PDF_FIXTURE 指向新文件。写入两组相同的原始样本，核对第二张图以相反的灰阶显示。 |
 | PDFio 2.18.0 | [仓位容量图](../lib/bindings/pdf/examples/bin_capacity.xl) | 将 XLANG_PDF_FIXTURE 指向新文件。用相同索引数据绘制已用和剩余仓位，六个库位共余 8 格。 |
 | PDFio 2.18.0 | [座位预订变化](../lib/bindings/pdf/examples/seat_changes.xl) | 将 XLANG_PDF_FIXTURE 指向新文件。用同一份调色板绘制早晚两张座位图。读回 24 个座位，核对新增预订 3 席，释放 1 席。 |
-| FreeType 2.26.0 | [标签排版](../lib/bindings/freetype/examples/label_spacing.xl) | 将 `XLANG_PFR_FIXTURE` 设为包内 `freetype/test/fixtures/spacing.pfr` 的绝对路径。字距调整让 AV 从 41 像素缩至 38 像素。 |
-| FreeType 2.26.0 | [内存预算](../lib/bindings/freetype/examples/font_budget.xl) | 将 `XLANG_FONT_FIXTURE` 设为包内 `freetype/resources/font_fixture.ttf`，在 4 MiB 预算内渲染标签并检查释放结果。 |
-| FreeType 2.26.0 | [价签字号](../lib/bindings/freetype/examples/price_label.xl) | 将 `XLANG_FONT_FIXTURE` 指向随包字体，测量四种字号的小写 x 高度。设置 `XLANG_FONT_REPORT=1` 可显示实际像素值。 |
-| FreeType 2.26.0 | [图集描边](../lib/bindings/freetype/examples/atlas_stroke.xl) | 将 `XLANG_FONT_FIXTURE` 指向随包字体，为字母 A 生成有符号距离场，统计两像素宽的外描边。 |
-| FreeType 2.26.0 | [标签笔画](../lib/bindings/freetype/examples/label_weight.xl) | 用 `XLANG_FONT_FIXTURE` 指定包内字体，设置 `XLANG_FONT_REPORT=1` 可对比两次渲染的灰度总和。 |
-| FreeType 2.26.0 | [资源包字体](../lib/bindings/freetype/examples/font_slice.xl) | 指定字体所在的文件区间，按需读取字形数据并渲染字母 A。 |
-| FreeType 2.26.0 | [字体菜单](../lib/bindings/freetype/examples/font_menu.xl) | 用同一个字体比较排印名称和传统菜单名称。开启 XLANG_FONT_REPORT=1 显示两组标签。 |
-| FreeType 2.26.0 | [字形来源](../lib/bindings/freetype/examples/glyph_source.xl) | 用 `XLANG_FONT_FIXTURE` 指定随包字体。优先尝试匹配 16 像素的内嵌位图，没有合适位图时渲染轮廓，输出 `A outline at 16 px`。 |
+| FreeType 2.27.0 | [备用字体](../lib/bindings/freetype/examples/backup_font.xl) | 将 `XLANG_FONT_FIXTURE` 设为包内 `resources/font_fixture.ttf` 的绝对路径。内嵌字体损坏时选用备用文件，检查字形能否渲染。 |
+| FreeType 2.27.0 | [标签排版](../lib/bindings/freetype/examples/label_spacing.xl) | 将 `XLANG_PFR_FIXTURE` 设为包内 `freetype/test/fixtures/spacing.pfr` 的绝对路径。字距调整让 AV 从 41 像素缩至 38 像素。 |
+| FreeType 2.27.0 | [内存预算](../lib/bindings/freetype/examples/font_budget.xl) | 将 `XLANG_FONT_FIXTURE` 设为包内 `freetype/resources/font_fixture.ttf`，在 4 MiB 预算内渲染标签并检查释放结果。 |
+| FreeType 2.27.0 | [价签字号](../lib/bindings/freetype/examples/price_label.xl) | 将 `XLANG_FONT_FIXTURE` 指向随包字体，测量四种字号的小写 x 高度。设置 `XLANG_FONT_REPORT=1` 可显示实际像素值。 |
+| FreeType 2.27.0 | [图集描边](../lib/bindings/freetype/examples/atlas_stroke.xl) | 将 `XLANG_FONT_FIXTURE` 指向随包字体，为字母 A 生成有符号距离场，统计两像素宽的外描边。 |
+| FreeType 2.27.0 | [标签笔画](../lib/bindings/freetype/examples/label_weight.xl) | 用 `XLANG_FONT_FIXTURE` 指定包内字体，设置 `XLANG_FONT_REPORT=1` 可对比两次渲染的灰度总和。 |
+| FreeType 2.27.0 | [资源包字体](../lib/bindings/freetype/examples/font_slice.xl) | 指定字体所在的文件区间，按需读取字形数据并渲染字母 A。 |
+| FreeType 2.27.0 | [字体菜单](../lib/bindings/freetype/examples/font_menu.xl) | 用同一个字体比较排印名称和传统菜单名称。开启 XLANG_FONT_REPORT=1 显示两组标签。 |
+| FreeType 2.27.0 | [字形来源](../lib/bindings/freetype/examples/glyph_source.xl) | 用 `XLANG_FONT_FIXTURE` 指定随包字体。优先尝试匹配 16 像素的内嵌位图，没有合适位图时渲染轮廓，输出 `A outline at 16 px`。 |
 | YAML 2.59.0 | [分配任务](../lib/bindings/yaml/examples/workers.xl) | 使用内置配置，预读并统计 6 项任务，得到 3 个工作线程。 |
 | LevelDB 2.24.0 | [初始化目录](../lib/bindings/kv_native/examples/start_catalog.xl) | 使用全新的 `XLANG_KV_PATH`。第一次建库写入版本 1，第二次尝试会保留原有数据。 |
 | LevelDB 2.24.0 | [商品价目表](../lib/bindings/kv_native/examples/price_table.xl) | 使用全新的 `XLANG_KV_PATH`，让两个读者共用缓存，查得牛奶 190 美分、茶叶 240 美分。 |
@@ -218,9 +219,10 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | MongoDB 2.49.0 | [批次中转](../lib/bindings/mongodb/examples/batch_relay.xl) | 本机回环连接转为带预读的流。用向量读写收取两份包裹记录，无需数据库。输出 `A17 2 parcels 550 grams`。 |
 | MongoDB 2.49.0 | [称重预警](../lib/bindings/mongodb/examples/scale_alerts.xl) | 忽略打印机的提醒，只输出秤的警告 `Scale warning A17 load 95%`。 |
 | MongoDB 2.49.0 | [发货报文](../lib/bindings/mongodb/examples/dispatch_packet.xl) | 转移 BSON 缓冲区，在接收端读取 N12 的数量。输出 `Ship 18 packs of N12`。 |
-| Sciter 2.39.0 | [扫码入库](../lib/bindings/sciter/examples/scan_queue.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内资源目录。Windows 在已有循环内处理两个扫码事件，合计 12 kg。Linux 代码使用同步事件。 |
-| Sciter 2.39.0 | [装箱进度条](../lib/bindings/sciter/examples/packing_strip.xl) | Windows 离线工具会准备包内引擎。手动运行时将 XLANG_SCITER_ENGINES 设为包内 resources。输出 `Packed 120 / 160 pixels`。 |
-| Sciter 2.39.0 | [货架状态灯](../lib/bindings/sciter/examples/shelf_lights.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources。只读取第二盏灯所在矩形，输出 `Shelf B restocked: 32 green pixels`。 |
+| Sciter 2.40.0 | [标签工作站](../lib/bindings/sciter/examples/label_station.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内资源目录。经典 Windows 引擎查询系统字体，生成标签后核对车次和闸口。需要图形桌面。 |
+| Sciter 2.40.0 | [扫码入库](../lib/bindings/sciter/examples/scan_queue.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内资源目录。Windows 在已有循环内处理两个扫码事件，合计 12 kg。Linux 代码使用同步事件。 |
+| Sciter 2.40.0 | [装箱进度条](../lib/bindings/sciter/examples/packing_strip.xl) | Windows 离线工具会准备包内引擎。手动运行时将 XLANG_SCITER_ENGINES 设为包内 resources。输出 `Packed 120 / 160 pixels`。 |
+| Sciter 2.40.0 | [货架状态灯](../lib/bindings/sciter/examples/shelf_lights.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources。只读取第二盏灯所在矩形，输出 `Shelf B restocked: 32 green pixels`。 |
 | MongoDB 2.49.0 | [收货单中转](../lib/bindings/mongodb/examples/scan_relay.xl) | 在本机回环临时端口接收一张 BSON 收货单，按帧长读满后返回确认。无需数据库，输出 `A17 received 18 units`。 |
 | MongoDB 2.49.0 | [合并扫码记录](../lib/bindings/mongodb/examples/merge_scans.xl) | 把两个扫码点的 BSON 记录分段写入新文件，按长度读回并核对货号与数量，输出 A17 2 scans 18 units。 |
 | MongoDB 2.49.0 | [交接复核](../lib/bindings/mongodb/examples/retry_review.xl) | 对三份离线回复按错误标签分流，分别有一份需要核实提交、重试事务或人工复核。 |
@@ -237,7 +239,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 | 扩展库 | 离线范例数 | 批量运行覆盖 |
 | --- | ---: | --- |
-| FreeType | 28 | 字形来源、字体菜单、自动提示、字形、字体表、字距、轮廓、可变字体、SVG 和内存预算 |
+| FreeType | 29 | 字形来源、字体菜单、自动提示、字形、字体表、字距、轮廓、可变字体、SVG 和内存预算 |
 | LevelDB | 24 | 库存表回退、文件状态、批量写入、快照、迭代器、后台任务、独立表和缓存 |
 | RocksDB | 38 | 释放备选月台、事务统计、批量建列族、事务、合并记录、日结检查点、备份恢复、日志、后台任务和压缩过滤 |
 | YAML | 60 | 配送路线、换班容量、分批打印、补印标签、解析进度、管道和终端展示、文件格式识别、对齐分区、流式选单、扫码去重、按路径读取标量、批量打包、片段输出、变长记录、定长缓冲区、生成、解析、合并、改名、比较、别名、标签指令、行号、标注和诊断 |
@@ -307,20 +309,20 @@ python "$packages/rabbitmq/test/update_peer.py" pressure $xl run "$packages/rabb
 | ImGui 2.31.0 | [排队热力图](../lib/bindings/imgui/examples/route_heatmap.xl) | 需要 GLFW 和 OpenGL 3.3。逐帧更新 12 个分拣口的等待量，红色代表至少十件。设置 `XLANG_IMGUI_DEMO=1` 后点击图像切换班次。 |
 | GLAD 2.14.0 | [纹理预算](../lib/bindings/glad/examples/texture_budget.xl) | 需要可创建 OpenGL 上下文的桌面。在隐藏窗口中比较两种纹理，设 `XLANG_GLAD_REPORT=1` 输出驱动选择的存储字节数。 |
 | GLAD 2.14.0 | [货架占用图](../lib/bindings/glad/examples/shelf_map.xl) | 在工作线程生成图像，在创建窗口的线程上传纹理。需要支持 OpenGL 的桌面，核对 256 格中有 136 格已占用。 |
-| Sciter 2.39.0 | [订单图标集](../lib/bindings/sciter/examples/icon_catalog.xl) | 设置 `XLANG_SCITER_ENGINES` 为包内 `sciter/resources` 的绝对路径。可用 `XLANG_SCITER_ICONS` 指定新的 PNG 输出文件。 |
-| Sciter 2.39.0 | [库存页面](../lib/bindings/sciter/examples/stock_bundle.xl) | 将 `XLANG_SCITER_WINDOW_FIXTURES` 指向包内 `test/fixtures`，设置引擎目录，读取归档，关闭后再显示页面。 |
-| Sciter 2.39.0 | [配送表单](../lib/bindings/sciter/examples/dispatch_form.xl) | 恢复草稿并读取控件当前值，输出 Dispatch route NW-08。 |
-| Sciter 2.39.0 | [配送队列](../lib/bindings/sciter/examples/shipping_queue.xl) | 按优先级排列配送方式，保留表头和合计，输出 Priority queue Air Rail Road。 |
-| Sciter 2.39.0 | [库存选择](../lib/bindings/sciter/examples/stock_selection.xl) | 在值列表中保存选中的行，恢复元素并显示商品编号 P-42。 |
-| Sciter 2.39.0 | [零件资料](../lib/bindings/sciter/examples/parts_link.xl) | 按目录页地址解析零件文档链接，校验中文路径、版本参数和安装章节锚点，输出 app://warehouse/files/P-42.pdf，无需联网。 |
-| Sciter 2.39.0 | [库位提示](../lib/bindings/sciter/examples/bin_hint.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内 `resources` 目录。在商品行右侧显示提示后自动关闭，输出 P-42 Bin B-07。 |
-| Sciter 2.39.0 | [库存告警](../lib/bindings/sciter/examples/stock_warning.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。读取标准引擎隐藏窗口的告警，输出 Stock warning B17 3。 |
-| Sciter 2.39.0 | [复核清单](../lib/bindings/sciter/examples/checklist.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。重复扫描 B21 不会取消勾选，输出 Checklist A17 B21 checked once。 |
-| Sciter 2.39.0 | [扫码计数](../lib/bindings/sciter/examples/scan_counter.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。隐藏窗口累计三次扫码，在下一帧更新一次，输出 A17 scanned 7 in one update。 |
-| Sciter 2.39.0 | [库位标签](../lib/bindings/sciter/examples/stock_labels.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。为两个打包台追加同一份主样式表，核对低库存标记，输出 A17 refill B21 ready。 |
-| Sciter 2.39.0 | [月台容量](../lib/bindings/sciter/examples/dock_limits.xl) | 使用标准引擎，两个窗口共享整数数组，更新容量后东区剩 3 个空位，西区剩 5 个。撤销后核对旧页面不再返回容量值。 |
-| Sciter 2.39.0 | [标签分流](../lib/bindings/sciter/examples/label_route.xl) | 在标准引擎中挂接并移除打印机标记。A17 先选择打印，移除后转为人工处理。无需连接打印机。 |
-| Sciter 2.39.0 | [电子秤显示](../lib/bindings/sciter/examples/scale_display.xl) | 设置 XLANG_SCITER_ENGINES 为包内 resources 目录。在 Windows 中挂接真实的子窗口显示重量，解除关联后销毁。Linux 路径使用网页文字。示例读数固定为 12.50 kg，无需连接电子秤。 |
+| Sciter 2.40.0 | [订单图标集](../lib/bindings/sciter/examples/icon_catalog.xl) | 设置 `XLANG_SCITER_ENGINES` 为包内 `sciter/resources` 的绝对路径。可用 `XLANG_SCITER_ICONS` 指定新的 PNG 输出文件。 |
+| Sciter 2.40.0 | [库存页面](../lib/bindings/sciter/examples/stock_bundle.xl) | 将 `XLANG_SCITER_WINDOW_FIXTURES` 指向包内 `test/fixtures`，设置引擎目录，读取归档，关闭后再显示页面。 |
+| Sciter 2.40.0 | [配送表单](../lib/bindings/sciter/examples/dispatch_form.xl) | 恢复草稿并读取控件当前值，输出 Dispatch route NW-08。 |
+| Sciter 2.40.0 | [配送队列](../lib/bindings/sciter/examples/shipping_queue.xl) | 按优先级排列配送方式，保留表头和合计，输出 Priority queue Air Rail Road。 |
+| Sciter 2.40.0 | [库存选择](../lib/bindings/sciter/examples/stock_selection.xl) | 在值列表中保存选中的行，恢复元素并显示商品编号 P-42。 |
+| Sciter 2.40.0 | [零件资料](../lib/bindings/sciter/examples/parts_link.xl) | 按目录页地址解析零件文档链接，校验中文路径、版本参数和安装章节锚点，输出 app://warehouse/files/P-42.pdf，无需联网。 |
+| Sciter 2.40.0 | [库位提示](../lib/bindings/sciter/examples/bin_hint.xl) | 将 `XLANG_SCITER_ENGINES` 指向包内 `resources` 目录。在商品行右侧显示提示后自动关闭，输出 P-42 Bin B-07。 |
+| Sciter 2.40.0 | [库存告警](../lib/bindings/sciter/examples/stock_warning.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。读取标准引擎隐藏窗口的告警，输出 Stock warning B17 3。 |
+| Sciter 2.40.0 | [复核清单](../lib/bindings/sciter/examples/checklist.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。重复扫描 B21 不会取消勾选，输出 Checklist A17 B21 checked once。 |
+| Sciter 2.40.0 | [扫码计数](../lib/bindings/sciter/examples/scan_counter.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。隐藏窗口累计三次扫码，在下一帧更新一次，输出 A17 scanned 7 in one update。 |
+| Sciter 2.40.0 | [库位标签](../lib/bindings/sciter/examples/stock_labels.xl) | 将 XLANG_SCITER_ENGINES 指向包内 resources 目录。为两个打包台追加同一份主样式表，核对低库存标记，输出 A17 refill B21 ready。 |
+| Sciter 2.40.0 | [月台容量](../lib/bindings/sciter/examples/dock_limits.xl) | 使用标准引擎，两个窗口共享整数数组，更新容量后东区剩 3 个空位，西区剩 5 个。撤销后核对旧页面不再返回容量值。 |
+| Sciter 2.40.0 | [标签分流](../lib/bindings/sciter/examples/label_route.xl) | 在标准引擎中挂接并移除打印机标记。A17 先选择打印，移除后转为人工处理。无需连接打印机。 |
+| Sciter 2.40.0 | [电子秤显示](../lib/bindings/sciter/examples/scale_display.xl) | 设置 XLANG_SCITER_ENGINES 为包内 resources 目录。在 Windows 中挂接真实的子窗口显示重量，解除关联后销毁。Linux 路径使用网页文字。示例读数固定为 12.50 kg，无需连接电子秤。 |
 | 独立 WebView 2.15.1 | [交接班](../lib/bindings/webview/examples/shift_handover.xl) | 需要配套浏览器后端。在同一页面重新绑定处理函数，完成后自动退出并报告第 17 批共 84 件。 |
 | 独立 WebView 2.15.1 | [拣货单](../lib/bindings/webview/examples/pick_list.xl) | 使用系统浏览器后端，核对两条逆序回复。笔已预留 3 支，笔记本缺 2 本。 |
 | 独立 WebView 2.15.1 | [出库复核单](../lib/bindings/webview/examples/dispatch_manual.xl) | 将 `XLANG_WEBVIEW_MANUAL` 指向同目录 `dispatch_manual.html` 的绝对路径，页面报告 4 号工位和三项复核内容。 |

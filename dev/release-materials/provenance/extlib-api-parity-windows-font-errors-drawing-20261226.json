@@ -1,0 +1,159 @@
+{
+  "date": "2026-12-26",
+  "platform": "win_x64",
+  "scope": "190 xlang programs passed static checks, JIT and standalone AOT including 69 examples. Supplementary native and loop checks do not increase these counts. Matching Linux inputs are queued. No runtime publication.",
+  "packages": {
+    "freetype": {
+      "version": "2.27.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/ft227a/freetype",
+      "treeSha256": "4358a9ef68c967d385bd79d3b5b9922062f7caec9c85927f48325f90befb69d0",
+      "manifestSha256": "56bad4535d757d6b6c3aa6f62900a46c58d8d81cf255eae8d6e1f9ee5d9aeb09",
+      "staticJitAot": 71,
+      "exampleCount": 29,
+      "verifiedFiles": 230,
+      "revision": "a40a2aeb2dc5c3c88f6a6dd81a9409d30eafca90",
+      "frozenFiles": 189,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/ft227a.gz",
+        "sha256": "096766e491395405a798a46bb632c8d1a20e744a32b9b984bb0650da94bf97bc"
+      },
+      "sample": "examples/backup_font.xl",
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/ft227a-main.json": "49bd82f9a392b63dfd8f059e377f949edd35adc386b4926ab651ddf89109732b",
+        "E:/xlang-ext15-20261221/continuation25/ft227a-frozen.json": "338fb9a3e74be28087864cd4e6df61bfa32c632f7d6f0b4a0a0941470da5d69f",
+        "E:/xlang-ext15-20261221/continuation25/linux/ft227areplay.py": "ca9123d8761962945ca70bbd0edca6b3adfdad6f8cb50cb5083042554a3e113e",
+        "E:/xlang-ext15-20261221/continuation25/ft227a-api.json": "4a09f76fe40a54a2ed50c9a401c2c28eef3964eea5d1fdeccdf39fdfc8836d64",
+        "E:/xlang-ext15-20261221/continuation25/ft227a-native.json": "6640506d961588904201b2ddc41bd08f501199aa28274cea85450504d3291110"
+      },
+      "nativeSha256": {
+        "libbrotlicommon.dll": "7b0047dc16dd92a7932124dfd5a6e698d342f533a15d37d61f710def66091436",
+        "libbrotlidec.dll": "c4c987a01597ddf969d93023f933f999a20f285588b0decb4deeb780c9e9cdf8",
+        "libbz2-1.dll": "1790bf6473c9d48db14c1f0ee8124142327556d281299ea2a72ee361118ee01a",
+        "libfreetype-6.dll": "19604dde573cbb8a13053fc231eee99b91cd972e0e9a3e1465f44ad6985e83ee",
+        "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+        "libglib-2.0-0.dll": "c893b2dabe90eccf80f0e39f10fd10dd7ab25f83c4a3b62c68c53a5a4cbf840c",
+        "libgraphite2.dll": "93953e4744bcfce9a7bc439b956544bc213095cb1349c3602a58370f32b25c18",
+        "libharfbuzz-0.dll": "982bdd069c942203b89830d9c0e8805e1d0c784a7c5bc1ff9991216e16b997eb",
+        "libiconv-2.dll": "9824e9f78e76ad513e5ba0d697c60de2fb24a21c20922bc2f918c86998a08cab",
+        "libintl-8.dll": "0e5a178731e6be6d115442a6ade3df7f03265cd1fc4338f8b6f86a8001cbf582",
+        "libpcre2-8-0.dll": "82bfffeb1f5cab5d1919b3bf4f744602ecbbdab7332d5e80eda469a9138dba80",
+        "libpng16-16.dll": "28db7a8c6fcc579ce621729d27f1952324cd3a2b4e24da121611bb586346e732",
+        "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+        "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+        "xlang_freetype.dll": "0a789d3817403d0f84a0b810411b5803bec442f7148e2fe0d971529a8e523a4b",
+        "zlib1.dll": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90"
+      },
+      "apiInventory": {
+        "exports": 218,
+        "imports": 102
+      },
+      "observations": [
+        "Compared all 65536 statuses to the header list with 95 base errors. Tested module bits, unsupported codes, recovery after a refused allocation and fallback on a damaged embedded font."
+      ],
+      "limits": "Error names and descriptions use the packaged headers. The original native errorString can still return null."
+    },
+    "sciter": {
+      "version": "2.40.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/sc241c/sciter",
+      "treeSha256": "a6535ada9e03b0a04843905aeb65a3060442e56bb26d46a46134c1ccc333dda7",
+      "manifestSha256": "8ad7ae384f2a2484a2b85d9d4c6359ea88c1779261e0e69f3407f2d598f7e673",
+      "staticJitAot": 119,
+      "exampleCount": 40,
+      "verifiedFiles": 170,
+      "revision": "cfd0dd37f0c395f67cc304eb89f26122f1dc9ac5",
+      "frozenFiles": 198,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/sc241c.gz",
+        "sha256": "b3928cf530f3f553b3bc36c8863487576a373888379a710ca41a0d464186afdb"
+      },
+      "sample": "examples/label_station.xl",
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/sc241c-main.json": "2a6614e58746b9102008f4ea9ae9286e1259c825f0941ded9a9be8649dac94e6",
+        "E:/xlang-ext15-20261221/continuation25/sc241c-frozen.json": "bb0f5c3ce502e13f64511a3807b55f435ac955f70597a26dc6c73d1dc8d0e4f1",
+        "E:/xlang-ext15-20261221/continuation25/linux/sc241creplay.py": "8513c517a2967038c101b6bce24d26e1c958fe6d64f556f287c26f226be71ad1",
+        "E:/xlang-ext15-20261221/continuation25/sc241c-api.json": "9f01bbe975fd40a13d2eee517728750e32df9b1e465b99175146f3dc0bbd149a",
+        "E:/xlang-ext15-20261221/continuation25/sc241c-input/loops.json": "425cc81439e31cc1cd51257d8f92ea65c21c41b72407aeaaf124b45665bcab41",
+        "E:/xlang-ext15-20261221/continuation25/sc241c-input/render-reviewed.txt": "866b7ff4e6e54d5bc52546883a14f3e731f0b950cb2afeb4085ddb1ec50a9018",
+        "E:/xlang-ext15-20261221/continuation25/sc241c-input/render-final.txt": "866b7ff4e6e54d5bc52546883a14f3e731f0b950cb2afeb4085ddb1ec50a9018",
+        "E:/xlang-ext15-20261221/continuation25/sc241c-input/host.txt": "4d268f39d4d881cd6544ef238e8e4717d337d158a7f53bb5bcfcdf52d344ca16",
+        "E:/xlang-ext15-20261221/continuation25/sc241c-input/host.cpp": "92b180b5ab3fc4ea299c43d700b91f11dfe5d52791430695dcffd590411abf9d",
+        "E:/xlang-ext15-20261221/continuation25/sc241c-legacy-pump.txt": "1dfa136742c4497df1cd974220a82afdfc5252f8af76938bdce83eab0045fde9",
+        "E:/xlang-ext15-20261221/continuation25/sc241c-standard-pump.txt": "1dfa136742c4497df1cd974220a82afdfc5252f8af76938bdce83eab0045fde9"
+      },
+      "nativeSha256": {
+        "xlang_sciter.dll": "c73c06afb00fd93e33201d99379faab65991c0ec6f150f1595cb6bd3d1f7704e"
+      },
+      "bridge": {
+        "compatibility": {
+          "xl_sciter_run": "xl_sciter_run_checked"
+        },
+        "exports": 295,
+        "headerFunctions": 295,
+        "runtimeSha256": "c73c06afb00fd93e33201d99379faab65991c0ec6f150f1595cb6bd3d1f7704e",
+        "xlangFunctions": 294
+      },
+      "slots": {
+        "legacy": {
+          "api": {
+            "mentioned": 169,
+            "available": 177,
+            "unmentioned": [
+              "SciterProc",
+              "SciterProcND",
+              "SciterGetObject",
+              "SciterGetElementNamespace",
+              "SciterCreateOnDirectXWindow",
+              "SciterRenderOnDirectXWindow",
+              "SciterRenderOnDirectXTexture",
+              "SciterProcX"
+            ]
+          },
+          "graphics": {
+            "mentioned": 70,
+            "available": 70,
+            "unmentioned": []
+          },
+          "request": {
+            "mentioned": 28,
+            "available": 28,
+            "unmentioned": []
+          }
+        },
+        "standard": {
+          "api": {
+            "mentioned": 169,
+            "available": 174,
+            "unmentioned": [
+              "SciterProcND",
+              "SciterGetObject",
+              "SciterGetElementNamespace",
+              "SciterEGLGetProcAddress",
+              "SciterEGLSendEvent"
+            ]
+          },
+          "graphics": {
+            "mentioned": 72,
+            "available": 72,
+            "unmentioned": []
+          },
+          "request": {
+            "mentioned": 29,
+            "available": 29,
+            "unmentioned": []
+          }
+        }
+      },
+      "observations": [
+        "DirectWrite reported 78 font families on the Windows test host. Direct2D software DC rendering matched 3168 opaque BGRA pixels. Checked cancellation, reentry, exceptions, window closure and factory ownership.",
+        "An earlier build failed a standalone event-loop regression after a classic window posted WM_QUIT. The revised build passed the full suite and 10 additional standalone repeats. Explicit host quit messages remained queued on both engines.",
+        "The committed Windows native fixture removes one trailing space from the tested source. Recompiled and reran the cleaned fixture and compared both outputs. All other inputs match the revision modulo line endings."
+      ],
+      "limits": "Direct2D and DirectWrite access is specific to the classic Windows engine. No shared GPU textures were tested. Mention counts measure available API names referenced in source, not semantics."
+    }
+  },
+  "runtimeSha256": {
+    "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+    "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+    "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+  }
+}
