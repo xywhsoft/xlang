@@ -1,0 +1,228 @@
+// Compatibility with the original lookup helpers.
+func label(array<string> names, int id) as string
+    if id < 0 or id >= names.length then return "Unknown" end
+    return names[id]
+end
+
+export func engine(int id) as string
+    return label(["qdrant", "milvus", "pinecone", "weaviate", "chroma", "pgvector"], id)
+end
+
+export func indexType(int id) as string
+    return label(["flat", "ivf_flat", "hnsw", "diskann", "scaNN"], id)
+end
+
+export func metric(int id) as string
+    return label(["cosine", "dot", "euclidean", "manhattan"], id)
+end
+
+export func operation(int id) as string
+    return label(["upsert", "search", "delete", "scroll", "count"], id)
+end
+
+// Historical heuristic only. Exact search does not use this value.
+export func recallEstimate(int k, int ef_search) as float
+    if ef_search <= k then return 0.5 end
+    return 1.0 - float(k) / float(ef_search) * 0.5
+end
+
+export func quantization(int id) as string
+    return label(["none", "scalar", "product", "binary"], id)
+end
+
+export class Hit
+    string id
+    float score
+
+    create(string id, float score)
+        self.id = id
+        self.score = score
+    end
+end
+
+// Smaller distances and larger similarities rank first. IDs break ties.
+func better(float a, string aId, Hit b, bool distance) as bool
+    if a == b.score then return aId < b.id end
+    if distance then return a < b.score end
+    return a > b.score
+end
+
+// The root is the worst retained hit, including when several scores tie.
+func sink(array<Hit> heap, int size, bool distance)
+    int pos = 0
+    while pos * 2 + 1 < size
+        int child = pos * 2 + 1
+        Hit left = heap[child]
+        if child + 1 < size and better(left.score, left.id, heap[child + 1], distance) then
+            child += 1
+        end
+        Hit top = heap[pos]
+        if not better(top.score, top.id, heap[child], distance) then break end
+        heap[pos] = heap[child]
+        heap[child] = top
+        pos = child
+    end
+end
+
+// Round the square root once so equal integer sums tie, regardless of axis order.
+// For extreme scales, use hypot to avoid overflow or underflow when squaring.
+func euclideanDistance(array<float> a, array<float> b) as float
+    float squares = 0.0
+    int i = 0
+    while i < a.length
+        float delta = a[i] - b[i]
+        float magnitude = math.abs(delta)
+        if magnitude > 1e140 or (magnitude != 0.0 and magnitude < 1e-150) then
+            float norm = math.sqrt(squares)
+            while i < a.length
+                norm = math.hypot(norm, a[i] - b[i])
+                i += 1
+            end
+            return norm
+        end
+        squares += delta * delta
+        i += 1
+    end
+    return math.sqrt(squares)
+end
+
+class Snapshot
+    derive json
+
+    int version = 0
+    int dimensions = 0
+    string measure = ""
+    dict<array<float>> rows = {}
+end
+
+export class Index
+    private int width
+    private string measure
+    private dict<array<float>> rows = {}
+
+    create(int dimensions, string measure = "cosine")
+        if dimensions <= 0 then throw ValueError "Expected positive dimensions" end
+        if measure != "cosine" and measure != "dot" and measure != "euclidean" then
+            throw ValueError "Expected cosine, dot or euclidean"
+        end
+        self.width = dimensions
+        self.measure = measure
+    end
+
+    func dimensions() as int
+        return self.width
+    end
+
+    func count() as int
+        return self.rows.length
+    end
+
+    func contains(string id) as bool
+        return self.rows.contains(id)
+    end
+
+    func remove(string id) as bool
+        if not self.rows.contains(id) then return false end
+        self.rows.remove(id)
+        return true
+    end
+
+    // Copy before publishing. Scaling first keeps the cosine norm finite.
+    private func prepare(array<float> values) as array<float>
+        if values.length != self.width then throw ValueError "Vector dimension mismatch" end
+        array<float> result = []
+        float scale = 0.0
+        for x in values
+            if not math.isFinite(x) then throw ValueError "Non-finite vector component" end
+            result.push(x)
+            if math.abs(x) > scale then scale = math.abs(x) end
+        end
+        if self.measure == "cosine" then
+            if scale == 0.0 then throw ValueError "Zero vector has no cosine" end
+            float sum = 0.0
+            for value in result
+                float part = value / scale
+                sum += part * part
+            end
+            float length = math.sqrt(sum)
+            int i = 0
+            while i < self.width
+                result[i] = (result[i] / scale) / length
+                i += 1
+            end
+        end
+        return result
+    end
+
+    func upsert(string id, array<float> values)
+        if id == "" then throw ValueError "Expected a non-empty vector ID" end
+        array<float> copy = self.prepare(values)
+        self.rows[id] = copy
+    end
+
+    func search(array<float> query, int k) as array<Hit>
+        if k <= 0 then throw ValueError "Expected positive k" end
+        array<float> q = self.prepare(query)
+        array<Hit> heap = []
+        bool distance = self.measure == "euclidean"
+        for id, row in self.rows
+            float score = 0.0
+            if distance then
+                score = euclideanDistance(q, row)
+            else
+                int i = 0
+                while i < self.width
+                    score += q[i] * row[i]
+                    i += 1
+                end
+            end
+            if not math.isFinite(score) then throw ValueError "Score out of range" end
+            if heap.length < k then
+                int pos = heap.length
+                Hit hit = Hit(id, score)
+                heap.push(hit)
+                while pos > 0
+                    int parent = (pos - 1) >> 1
+                    Hit above = heap[parent]
+                    if not better(above.score, above.id, hit, distance) then break end
+                    heap[pos] = above
+                    heap[parent] = hit
+                    pos = parent
+                end
+            elseif better(score, id, heap[0], distance) then
+                heap[0] = Hit(id, score)
+                sink(heap, heap.length, distance)
+            end
+        end
+        int size = heap.length
+        while size > 1
+            size -= 1
+            Hit worst = heap[0]
+            heap[0] = heap[size]
+            heap[size] = worst
+            sink(heap, size, distance)
+        end
+        return heap
+    end
+
+    func save(string filename)
+        Snapshot data = Snapshot()
+        data.version = 1
+        data.dimensions = self.width
+        data.measure = self.measure
+        data.rows = self.rows
+        if not file.writeTextAtomic(filename, json.stringify(data)) then
+            throw RuntimeError "Cannot save vector index"
+        end
+    end
+end
+
+export func load(string filename) as Index
+    Snapshot data = json.parse::<Snapshot>(file.readText(filename))
+    if data.version != 1 then throw ValueError "Unsupported vector snapshot" end
+    Index index = Index(data.dimensions, data.measure)
+    for id, row in data.rows
+        index.upsert(id, row)
+    end
+    return index
+end

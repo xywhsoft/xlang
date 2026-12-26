@@ -1,0 +1,9 @@
+import vectordb
+
+auto index = vectordb.Index(2)
+index.upsert("tea", [1.0, 0.0])
+index.upsert("juice", [0.0, 1.0])
+index.upsert("blend", [1.0, 1.0])
+for hit in index.search([3.0, 1.0], 2)
+    println(hit.id + " " + float.format(hit.score, ".3"))
+end

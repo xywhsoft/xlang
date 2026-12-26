@@ -1,0 +1,31 @@
+import vectordb
+
+func invalid(string filename, string source)
+    assert file.writeTextAtomic(filename, source)
+    try
+        vectordb.load(filename)
+        assert false, "bad snapshot accepted"
+    catch ValueError
+    end
+end
+
+string work = dir.temp(prefix="vectordb-")
+try
+    string filename = path.join(work, "vectors.json")
+    auto original = vectordb.Index(2, "dot")
+    original.save(filename)
+    assert vectordb.load(filename).count() == 0
+    original.upsert("水", [1.25, -3.0])
+    original.upsert("tea", [0.0, 0.0])
+    original.save(filename)
+    auto restored = vectordb.load(filename)
+    assert restored.count() == 2 and restored.dimensions() == 2
+    assert restored.remove("tea") and original.contains("tea")
+    auto top = restored.search([2.0, -1.0], 1)
+    assert top[0].id == "水" and top[0].score == 5.5
+
+    invalid(filename, "{\"version\":2,\"dimensions\":2,\"measure\":\"dot\",\"rows\":{}}")
+    invalid(filename, "{\"version\":1,\"dimensions\":2,\"measure\":\"dot\",\"rows\":{\"a\":[1.0]}}")
+finally
+    assert dir.delete(work)
+end

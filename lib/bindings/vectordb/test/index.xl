@@ -1,0 +1,81 @@
+import vectordb
+
+func badVector(vectordb.Index index, string id, array<float> values)
+    try
+        index.upsert(id, values)
+        assert false, "invalid vector accepted"
+    catch ValueError
+    end
+end
+
+func main(...) as int
+    auto index = vectordb.Index(2)
+    assert index.dimensions() == 2 and index.count() == 0
+    assert index.search([1.0, 0.0], 2).length == 0
+    array<float> input = [3.0, 4.0]
+    index.upsert("茶", input)
+    input[0] = -3.0
+    badVector(index, "茶", [0.0, 0.0])
+    badVector(index, "茶", [1.0])
+    badVector(index, "茶", [math.nan, 0.0])
+    badVector(index, "", [1.0, 1.0])
+    assert index.count() == 1 and index.contains("茶")
+    auto first = index.search([1.0, 0.0], 1)
+    assert first[0].id == "茶" and math.isClose(first[0].score, 0.6, 0.000001, 0.0)
+    first[0].id = "changed"
+    index.upsert("茶", [-1.0, 0.0])
+    assert index.count() == 1
+    assert index.search([1.0, 0.0], 1)[0].score == -1.0
+    assert index.remove("茶") and not index.remove("茶")
+    assert not index.contains("茶")
+    index.upsert("large", [1e300, 1e300])
+    index.upsert("small", [1e-300, 0.0])
+    assert index.search([1.0, 0.0], 1)[0].id == "small"
+
+    try
+        index.search([0.0, 0.0], 1)
+        assert false
+    catch ValueError
+    end
+    try
+        index.search([1.0, 0.0], 0)
+        assert false
+    catch ValueError
+    end
+    try
+        vectordb.Index(2, "unknown")
+        assert false
+    catch ValueError
+    end
+    try
+        vectordb.Index(0)
+        assert false
+    catch ValueError
+    end
+
+    auto points = vectordb.Index(2, "euclidean")
+    points.upsert("b", [3.0, 4.0])
+    points.upsert("z", [1.0, 0.0])
+    points.upsert("f", [5.0, 0.0])
+    points.upsert("n", [-8.0, 0.0])
+    points.upsert("a", [-3.0, 4.0])
+    points.upsert("c", [0.0, 0.0])
+    auto nearest = points.search([0.0, 0.0], 3)
+    assert nearest.length == 3
+    assert nearest[0].id == "c" and nearest[1].id == "z"
+    assert nearest[2].id == "a" and nearest[2].score == 5.0
+    auto allHits = points.search([0.0, 0.0], 10)
+    assert allHits.length == 6 and allHits[5].id == "n"
+    assert allHits[3].id == "b" and allHits[4].id == "f"
+    points.upsert("big", [1e300, 0.0])
+    points.upsert("tiny", [1e-300, 0.0])
+    auto scaled = points.search([0.0, 0.0], 8)
+    assert scaled[1].score == 1e-300 and scaled[7].score == 1e300
+
+    auto products = vectordb.Index(2, "dot")
+    products.upsert("a", [2.0, -2.0])
+    products.upsert("b", [1.0, 2.0])
+    auto result = products.search([3.0, 1.0], 1)
+    assert result[0].id == "b" and result[0].score == 5.0
+    return 0
+end
