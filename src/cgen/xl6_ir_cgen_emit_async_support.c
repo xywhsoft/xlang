@@ -33,7 +33,7 @@ static const char* xl6IrCgenClassEqualModeV3(XL6_IrClassEqualityAbi abi)
 
 static int xl6IrCgenEmitAsyncAndCallableRuntime(
     XL6_Output* out, const XL6_IrModule* module,
-    const XL6_IrCgenNeeds* needs, XL6_DiagList* diags)
+    const XL6_IrCgenNeeds* needs, int managedImage, XL6_DiagList* diags)
 {
     size_t i;
     size_t parameter;
@@ -536,27 +536,13 @@ static int xl6IrCgenEmitAsyncAndCallableRuntime(
     }
     if ( module->callTargetCount != 0 ) xl6OutputPuts("\n", out);
     if ( needs->needsNativeHandleTakeRuntime ) {
-        if (needs->needsNativeHandlePolicyRuntime)
+        int policyHeader = needs->needsNativeHandlePolicyRuntime;
+        if (policyHeader)
             xl6OutputPuts("#include <__xl_runtime/xl6_native_handle.h>\n", out);
         for ( i = 0; i < module->instructionCount; ++i ) {
             const XL6_IrInstruction* instruction = &module->instructions[i];
             const XL6_IrCallTarget* destroy;
-            size_t prior;
-            int emitted = 0;
-            if ( !xl6IrCgenInstructionIsReachable(module, i) ||
-                 instruction->kind != XL6_IR_INSTR_RUNTIME_CALL ||
-                 instruction->runtimeOp != XL6_IR_RUNTIME_XVALUE_NATIVE_HANDLE_TAKE ) continue;
-            for ( prior = 0; prior < i; ++prior ) {
-                const XL6_IrInstruction* candidate = &module->instructions[prior];
-                if ( xl6IrCgenInstructionIsReachable(module, prior) &&
-                     candidate->kind == XL6_IR_INSTR_RUNTIME_CALL &&
-                     candidate->runtimeOp == XL6_IR_RUNTIME_XVALUE_NATIVE_HANDLE_TAKE &&
-                     candidate->targetSymbol == instruction->targetSymbol ) {
-                    emitted = 1;
-                    break;
-                }
-            }
-            if ( emitted ) continue;
+            if (!xl6IrCgenFirstNativeTake(module, i)) continue;
             destroy = xl6IrCallTargetGet(module, instruction->targetSymbol);
             if ( destroy == NULL || destroy->kind != XL6_IR_CALL_TARGET_EXTERN_C ||
                  destroy->cName == NULL || destroy->cName[0] == '\0' )
@@ -580,7 +566,24 @@ static int xl6IrCgenEmitAsyncAndCallableRuntime(
             }
             xl6OutputPrintf(out,
                 "static const xvaluehandleops xlir_native_handle_ops_s%u = "
-                "{ NULL, xlir_native_handle_drop_s%u, NULL, NULL };\n"
+                "{ NULL, xlir_native_handle_drop_s%u, NULL, NULL };\n",
+                (unsigned)instruction->targetSymbol, (unsigned)instruction->targetSymbol);
+            if (managedImage && destroy->nativeHandlePolicyAbi == XL6_IR_NATIVE_HANDLE_POLICY_STATIC_LEAF_V1) {
+                if (!policyHeader) {
+                    xl6OutputPuts("#include <__xl_runtime/xl6_native_handle.h>\n", out);
+                    policyHeader = 1;
+                }
+                xl6OutputPrintf(out,
+                    "static const XL6_NativeHandlePolicyV1 xlir_leaf_policy_s%u = {\n"
+                    "    sizeof(XL6_NativeHandlePolicyV1), XL6_NATIVE_HANDLE_POLICY_V1_TAG,\n"
+                    "    &xlir_native_handle_ops_s%u, xl6NativeHandleTraceLeaf\n};\n"
+                    "static xvalue* xlir_native_handle_take_s%u(void** handle)\n"
+                    "{ return xl6NativeHandleTakeV1(handle, &xlir_leaf_policy_s%u); }\n\n",
+                    (unsigned)instruction->targetSymbol, (unsigned)instruction->targetSymbol,
+                    (unsigned)instruction->targetSymbol, (unsigned)instruction->targetSymbol);
+                continue;
+            }
+            xl6OutputPrintf(out,
                 "static xvalue* xlir_native_handle_take_s%u(void** handle)\n"
                 "{\n"
                 "    void* owned = handle != NULL ? *handle : NULL;\n"
@@ -590,8 +593,6 @@ static int xl6IrCgenEmitAsyncAndCallableRuntime(
                 "    if (value == NULL && owned != NULL) xlir_native_handle_drop_s%u(owned, NULL);\n"
                 "    return value;\n"
                 "}\n\n",
-                (unsigned int)instruction->targetSymbol,
-                (unsigned int)instruction->targetSymbol,
                 (unsigned int)instruction->targetSymbol,
                 (unsigned int)instruction->targetSymbol, (unsigned int)instruction->targetSymbol);
         }

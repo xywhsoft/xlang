@@ -96,6 +96,8 @@ typedef struct XL6_PackageManifest {
     size_t dependencyCount;
     XL6_PackageStringList requiresNativeFeatures;
     XL6_PackageNativeInfo nativeInfo;
+    /* Explicit, package-local C destructor declarations for static images. */
+    XL6_PackageStringList nativeLeafDestructors;
 } XL6_PackageManifest;
 
 /* Counted, case-sensitive capability token shared by manifests and the

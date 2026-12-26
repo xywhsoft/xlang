@@ -2561,6 +2561,38 @@ static int xl6ImportsMergeSourceFile(
     return ok;
 }
 
+/* Run before expanding imports: a package cannot certify another package's
+ * identically spelled binding. Each opt-in must select exactly one actual
+ * special destructor in the package's own parsed sources. */
+static int xl6ImportsBindLeafDestructors(XL6_AstNode* root,
+    const XL6_PackageStringList* names, unsigned char* matched)
+{
+    for (size_t i = 0; root && i < root->childCount; ++i) {
+        XL6_AstNode* type = root->children[i];
+        if (!type || type->kind != XL6_AST_CLASS || !type->text || type->childCount < 2) continue;
+        XL6_AstNode* body = type->children[1];
+        size_t length = strlen(type->text);
+        for (size_t j = 0; body && j < body->childCount; ++j) {
+            XL6_AstNode* node = body->children[j];
+            if (!node || node->kind != XL6_AST_NATIVE_EXTERN_SPECIAL || node->childCount != 2 ||
+                !node->children[1] || node->children[1]->childCount ||
+                !node->children[0] || !xl6ImportsTextEquals(node->children[0]->text, "destroy")) continue;
+            size_t n = node->text ? strlen(node->text) : 0;
+            if (n < 3 || node->text[0] != '"' || node->text[n - 1] != '"') continue;
+            for (size_t k = 0; k < names->count; ++k) {
+                const char* entry = names->items[k];
+                if (strncmp(entry, type->text, length) || entry[length] != '.' ||
+                    strlen(entry + length + 1) != n - 2 ||
+                    memcmp(node->text + 1, entry + length + 1, n - 2)) continue;
+                if (matched[k]) return 0;
+                matched[k] = 1;
+                node->flags |= XL6_AST_FLAG_PACKAGE_LEAF_DESTROY;
+            }
+        }
+    }
+    return 1;
+}
+
 static int xl6ImportsMergeManifestSourcesAsModule(
     XL6_AstNode* root,
     const XL6_PackageManifest* manifest,
@@ -2584,9 +2616,14 @@ static int xl6ImportsMergeManifestSourcesAsModule(
     xl6PackageStringListInit(&fileNamespaces);
     XL6_DeferredDeclarations* deferred = NULL;
     size_t deferredCount = 0;
-    if ( symbols->parseCache && symbols->mergeDestination && manifest->xlSources.count )
+    /* A names-only cache restore omits the members needed to bind the
+     * manifest. Restore the full cached syntax for opted-in packages. */
+    if ( symbols->parseCache && symbols->mergeDestination && manifest->xlSources.count &&
+         !manifest->nativeLeafDestructors.count )
         deferred = xrtCalloc(manifest->xlSources.count, sizeof(*deferred));
-    ok = 1;
+    const XL6_PackageStringList* leaves = &manifest->nativeLeafDestructors;
+    unsigned char* matched = leaves->count ? xrtCalloc(leaves->count, 1) : NULL;
+    ok = !leaves->count || matched != NULL;
     for ( i = 0; ok && i < manifest->xlSources.count; ++i ) {
         char path[512];
         XL6_ParseResult result;
@@ -2607,6 +2644,10 @@ static int xl6ImportsMergeManifestSourcesAsModule(
         else
             ok = xl6SourceOverlayParse(deps->sourceOverlay, path, &result);
         if ( ok ) ok = xl6AstBindSourceNamespace(result.root, ns);
+        if (ok && matched && !xl6ImportsBindLeafDestructors(result.root, leaves, matched)) {
+            if (diags) xl6DiagAdd(diags, 1, 1, "ambiguous package native leaf destructor");
+            ok = 0;
+        }
         if ( ok ) {
             ok = xl6ImportsExpandModuleWithFiles(result.root, path, diags, deps, &fileNamespaces,
                                                 symbols->parseCache, NULL);
@@ -2631,6 +2672,16 @@ static int xl6ImportsMergeManifestSourcesAsModule(
         xl6ImportsCopySourceDiagnostics(diags, &result.diags);
         xl6ParseResultFree(&result);
     }
+    for (i = 0; ok && i < leaves->count; ++i) {
+        if (matched[i]) continue;
+        if (diags) {
+            char message[512];
+            snprintf(message, sizeof(message), "package native leaf destructor not declared: %s", leaves->items[i]);
+            xl6DiagAdd(diags, 1, 1, message);
+        }
+        ok = 0;
+    }
+    xrtFree(matched);
     if ( ok ) {
         ok = xl6ImportsPrepareSourceModule(moduleRoot, ns, ns, &fileNamespaces, symbols,
                                            deferred, deferredCount, diags);

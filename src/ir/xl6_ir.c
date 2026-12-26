@@ -79,6 +79,20 @@ static int xl6IrIsNativeSpecialCandidate(const XL6_IrNode* node)
         node->symbol != 0 && node->childCount != 0;
 }
 
+int xl6IrPackageLeafDestructor(const XL6_IrModule* module, const XL6_IrNode* declaration)
+{
+    if (!module || !declaration || !xl6IrIsNativeSpecialCandidate(declaration) ||
+        !(declaration->flags & XL6_AST_FLAG_PACKAGE_LEAF_DESTROY) ||
+        declaration->childCount != 2 || !module->children || !module->nodes ||
+        module->nodeCount > module->nodeCapacity || module->childCount > module->childCapacity ||
+        declaration->firstChild > module->childCount ||
+        declaration->childCount > module->childCount - declaration->firstChild) return 0;
+    const XL6_IrNode* name = xl6IrNodeGet(module, module->children[declaration->firstChild]);
+    const XL6_IrNode* params = xl6IrNodeGet(module, module->children[declaration->firstChild + 1]);
+    return name && name->sourceKind == XL6_AST_NAME && name->text && !strcmp(name->text, "destroy") &&
+        params && params->sourceKind == XL6_AST_LIST && !params->childCount;
+}
+
 static void xl6IrIndexNativeSpecials(XL6_IrReadIndex* index, const XL6_IrModule* module)
 {
     size_t count = 0;
@@ -6705,7 +6719,9 @@ static int xl6IrBuildClassLayoutAppendField(
         item->nativeHandlePolicyCName = destroy != NULL
             ? xl6IrRuntimeNativeHandlePolicyForName(destroy->text) : NULL;
         item->nativeHandlePolicyAbi = item->nativeHandlePolicyCName != NULL
-            ? XL6_IR_NATIVE_HANDLE_POLICY_RESIDENT_V1 : XL6_IR_NATIVE_HANDLE_POLICY_NONE;
+            ? XL6_IR_NATIVE_HANDLE_POLICY_RESIDENT_V1
+            : xl6IrPackageLeafDestructor(module, destroy)
+                ? XL6_IR_NATIVE_HANDLE_POLICY_STATIC_LEAF_V1 : XL6_IR_NATIVE_HANDLE_POLICY_NONE;
     }
     if ( initializer != XL6_IR_NODE_INVALID ) {
         const XL6_IrNode* initializerNode = xl6IrNodeGet(module, initializer);
@@ -30851,6 +30867,9 @@ static int xl6IrVerifyClassLayouts(const XL6_IrModule* module)
                     item->nativeHandlePolicyCName == NULL ||
                     strcmp(expectedPolicy, item->nativeHandlePolicyCName) != 0)
                     return 0;
+            } else if (xl6IrPackageLeafDestructor(module, policyDestroy)) {
+                if (item->nativeHandlePolicyAbi != XL6_IR_NATIVE_HANDLE_POLICY_STATIC_LEAF_V1 ||
+                    item->nativeHandlePolicyCName != NULL) return 0;
             } else if (item->nativeHandlePolicyAbi != XL6_IR_NATIVE_HANDLE_POLICY_NONE ||
                        item->nativeHandlePolicyCName != NULL)
                 return 0;
@@ -36655,6 +36674,13 @@ static int xl6IrRuntimeBridgeTargetMatches(
                 target->nativeHandlePolicyCName == NULL ||
                 strcmp(expected, target->nativeHandlePolicyCName) != 0 ||
                 target->kind != XL6_IR_CALL_TARGET_EXTERN_C) return 0;
+        } else if (xl6IrPackageLeafDestructor(module, xl6IrNodeGet(module, target->declaration))) {
+            const XL6_IrNode* declaration = xl6IrNodeGet(module, target->declaration);
+            size_t n = declaration->text ? strlen(declaration->text) : 0;
+            if (target->nativeHandlePolicyAbi != XL6_IR_NATIVE_HANDLE_POLICY_STATIC_LEAF_V1 ||
+                target->nativeHandlePolicyCName || target->kind != XL6_IR_CALL_TARGET_EXTERN_C ||
+                !target->cName || n < 3 || declaration->text[0] != '"' || declaration->text[n-1] != '"' ||
+                strlen(target->cName) != n - 2 || memcmp(declaration->text + 1, target->cName, n - 2)) return 0;
         } else if (target->nativeHandlePolicyAbi != XL6_IR_NATIVE_HANDLE_POLICY_NONE ||
                    target->nativeHandlePolicyCName != NULL) return 0;
     }

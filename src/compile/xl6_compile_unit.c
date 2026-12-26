@@ -1764,6 +1764,9 @@ int xl6ArtifactPrepareEmission(const XL6_IrModule* module, XL6_ArtifactEntryAbi 
                     xrtFree(work.seen); xrtFree(work.queue); return 0;
                 }
                 REQUIRE(R(NATIVE_HANDLE), owner);
+            } else if (entry == XL6_ARTIFACT_ENTRY_EXECUTABLE_V1 && destroy &&
+                       destroy->nativeHandlePolicyAbi == XL6_IR_NATIVE_HANDLE_POLICY_STATIC_LEAF_V1) {
+                REQUIRE(R(NATIVE_HANDLE));
             }
         }
         switch (instruction->runtimeOp) {

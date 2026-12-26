@@ -171,6 +171,7 @@ void xl6PackageManifestFree(XL6_PackageManifest* manifest)
     xl6PackageStringListFree(&manifest->xlSources);
     xl6PackageStringListFree(&manifest->xrtModules);
     xl6PackageStringListFree(&manifest->runtimeSymbols);
+    xl6PackageStringListFree(&manifest->nativeLeafDestructors);
     for (i = 0; i < manifest->cSourceGroupCount; ++i)
         xl6PackageCSourceGroupFree(&manifest->cSourceGroups[i]);
     xrtFree(manifest->cSourceGroups);
@@ -231,6 +232,45 @@ static int xl6PackageValueReadText(const xvalue* object, const char* name, char*
     }
     xrtFree(*out);
     *out = copy;
+    return 1;
+}
+
+/* Each entry is exactly ClassName.c_destructor, never a prefix.
+ * Reject embedded NUL before copying into the manifest's C string list. */
+static int xl6PackageReadNativeLeafDestructors(const xvalue* artifact, XL6_PackageManifest* manifest)
+{
+    XL6_PackageStringList* names = &manifest->nativeLeafDestructors;
+    if (!xl6PackageValueHasField(artifact, "nativeLeafDestructors")) return 1;
+    xvalue* values = xl6PackageValueField(artifact, "nativeLeafDestructors");
+    if (xrtValueType(values) != XVALUE_ARRAY) return 0;
+    if (xrtValueCount(values)) {
+        xstrview kind;
+        if (!manifest->cSources.count || !manifest->xlSources.count ||
+            !xrtValueGetString(xl6PackageValueField(artifact, "kind"), &kind) ||
+            kind.Size != 6 || memcmp(kind.Data, "source", 6)) return 0;
+    }
+    for (size_t i = 0; i < xrtValueCount(values); ++i) {
+        xstrview value;
+        if (!xrtValueGetString(xrtValueArrayGet(values, i), &value) || !value.Size) return 0;
+        size_t separator = 0;
+        for (size_t j = 0; j < value.Size; ++j) {
+            char c = value.Data[j];
+            if (c == '.' && !separator && j) {
+                separator = j + 1;
+                continue;
+            }
+            if (c != '_' && !(c >= 'a' && c <= 'z') && !(c >= 'A' && c <= 'Z') &&
+                !(j != separator && c >= '0' && c <= '9')) return 0;
+        }
+        if (!separator || separator == value.Size) return 0;
+        for (size_t j = 0; j < names->count; ++j)
+            if (strlen(names->items[j]) == value.Size &&
+                !memcmp(names->items[j], value.Data, value.Size)) return 0;
+        char* name = xrtStrDupN(value.Data, value.Size);
+        int ok = name && xl6PackageStringListAppend(names, name);
+        xrtFree(name);
+        if (!ok) return 0;
+    }
     return 1;
 }
 
@@ -440,6 +480,7 @@ static int xl6PackageValueReadArtifact(const xvalue* root, XL6_PackageManifest* 
          !xl6PackageValueReadStringArray(artifact, "xlSources", &manifest->xlSources) ||
          !xl6PackageValueReadStringArray(artifact, "xrtModules", &manifest->xrtModules) ||
          !xl6PackageValueReadStringArray(artifact, "runtimeSymbols", &manifest->runtimeSymbols) ||
+         !xl6PackageReadNativeLeafDestructors(artifact, manifest) ||
          !xl6PackageValueReadCSourceGroups(artifact, manifest) ||
          !xl6PackageValueReadNativeLink(artifact, manifest) ) {
         return 0;

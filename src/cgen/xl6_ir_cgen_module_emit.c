@@ -576,7 +576,9 @@ static int xl6IrCgenEmitIndexedModule(XL6_Output* out, const XL6_IrModule* modul
         xl6CgenEmitBufferRuntime(
             out, needs.needsFileBridgeRuntime,
             xl6IrCgenNeedsXrtDeclarations(&needs));
-    if ( !xl6IrCgenEmitAsyncAndCallableRuntime(out, module, &needs, diags) ) return 0;
+    if ( !xl6IrCgenEmitAsyncAndCallableRuntime(out, module, &needs,
+            options && options->emitMainWrapper && options->entryContract &&
+            options->entryContract->managed, diags) ) return 0;
     if ( !xl6IrCgenEmitResourceRuntime(out, module, &needs, diags) ) return 0;
     if (!xl6IrCgenCompiledPackagePrototypes(out,module,diags)) return 0;
     /* Dynamic adapters consume physical bridge definitions, not normalized

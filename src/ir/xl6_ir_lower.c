@@ -12949,7 +12949,9 @@ static int xl6IrLowerResolveRuntimeBridge(
         return xl6IrLowerDiag(ctx,target->declaration,"XLIR native context requires an exact supported payload ABI");
     target->nativeHandlePolicyCName = xl6IrRuntimeNativeHandlePolicyForName(target->cName);
     target->nativeHandlePolicyAbi = target->nativeHandlePolicyCName != NULL
-        ? XL6_IR_NATIVE_HANDLE_POLICY_RESIDENT_V1 : XL6_IR_NATIVE_HANDLE_POLICY_NONE;
+        ? XL6_IR_NATIVE_HANDLE_POLICY_RESIDENT_V1
+        : xl6IrPackageLeafDestructor(ctx->module, xl6IrNodeGet(ctx->module, target->declaration))
+            ? XL6_IR_NATIVE_HANDLE_POLICY_STATIC_LEAF_V1 : XL6_IR_NATIVE_HANDLE_POLICY_NONE;
     if ( target->cName == NULL ) return 1;
     if(target->implementationAbi==XL6_IR_CALL_IMPLEMENTATION_GENERATED_TCC_V1)
         target->errorAbi=XL6_IR_ERROR_ABI_MAY_RAISE;

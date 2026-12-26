@@ -4237,7 +4237,10 @@ typedef enum XL6_IrNativeHandleBindAbi {
 
 typedef enum XL6_IrNativeHandlePolicyAbi {
     XL6_IR_NATIVE_HANDLE_POLICY_NONE = 0,
-    XL6_IR_NATIVE_HANDLE_POLICY_RESIDENT_V1
+    XL6_IR_NATIVE_HANDLE_POLICY_RESIDENT_V1,
+    /* Audited by the owning source package. The generated destructor is
+     * resident only in a managed static executable, never a host module. */
+    XL6_IR_NATIVE_HANDLE_POLICY_STATIC_LEAF_V1
 } XL6_IrNativeHandlePolicyAbi;
 
 typedef struct XL6_IrNativeHandleBind {
@@ -7330,6 +7333,7 @@ XL6_IrRuntimeBridgeKind xl6IrRuntimeSerializationBridgeKind(const char* name);
 /* Value/resource bridges share one signature/ownership/effect registry. */
 XL6_IrRuntimeBridgeKind xl6IrRuntimeDirectBridgeKind(const char* name);
 const char* xl6IrRuntimeNativeHandlePolicyForName(const char* name);
+int xl6IrPackageLeafDestructor(const XL6_IrModule* module, const XL6_IrNode* declaration);
 int xl6IrRuntimeDirectBridgeFactory(const char* name);
 XL6_IrErrorAbi xl6IrRuntimeDirectBridgeErrorAbi(const char* name);
 XL6_IrCallErrorPhysicalAbi xl6IrRuntimeDirectBridgeErrorPhysicalAbi(const char* name);

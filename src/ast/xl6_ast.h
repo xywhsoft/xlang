@@ -138,6 +138,9 @@ static inline int xl6AstKindIsAggregate(XL6_AstKind kind)
  * XL6_AST_PARAM only and is deliberately excluded from function TypeId
  * identity. */
 #define XL6_AST_FLAG_C_CALLBACK 0x00100000u
+/* Only on NATIVE_EXTERN_SPECIAL destroy declarations selected by their own
+ * source package. This bit on PARAM is the unrelated callback marker. */
+#define XL6_AST_FLAG_PACKAGE_LEAF_DESTROY 0x00100000u
 /* Source-level foreign-call effects.  They are legal only on
  * XL6_AST_EXTERN_FUNC and must survive unchanged into XLIR.  Absence means
  * conservative: the call may mutate observable state, raise, and block. */

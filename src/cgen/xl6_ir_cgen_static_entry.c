@@ -39,12 +39,54 @@ static void xl6IrCgenAndroidReturn(XL6_Output* out,int takesArgument)
     xl6OutputPuts("#endif\n",out);
 }
 
+/* Emit each physical destructor exactly once, even when reached by
+ * multiple constructor calls. Domain loading and boxing share this test. */
+static int xl6IrCgenFirstNativeTake(const XL6_IrModule* module, size_t i)
+{
+    const XL6_IrInstruction* op = &module->instructions[i];
+    if (op->kind != XL6_IR_INSTR_RUNTIME_CALL ||
+        op->runtimeOp != XL6_IR_RUNTIME_XVALUE_NATIVE_HANDLE_TAKE ||
+        !xl6IrCgenInstructionIsReachable(module, i)) return 0;
+    for (size_t j = 0; j < i; ++j) {
+        const XL6_IrInstruction* prior = &module->instructions[j];
+        if (prior->kind == XL6_IR_INSTR_RUNTIME_CALL &&
+            prior->runtimeOp == XL6_IR_RUNTIME_XVALUE_NATIVE_HANDLE_TAKE &&
+            prior->targetSymbol == op->targetSymbol &&
+            xl6IrCgenInstructionIsReachable(module, j)) return 0;
+    }
+    return 1;
+}
+
+/* Only the process entry owns this domain. Host/JIT/DLL code can unload,
+ * so it never lends a module-local Drop callback to a resident catalog. */
+static int xl6IrCgenEmitStaticLeafDomain(XL6_Output* out, const XL6_IrModule* module)
+{
+    int started = 0;
+    for (size_t i = 0; i < module->instructionCount; ++i) {
+        if (!xl6IrCgenFirstNativeTake(module, i)) continue;
+        XL6_SymbolId symbol = module->instructions[i].targetSymbol;
+        const XL6_IrCallTarget* destroy = xl6IrCallTargetGet(module, symbol);
+        if (!destroy || destroy->nativeHandlePolicyAbi != XL6_IR_NATIVE_HANDLE_POLICY_STATIC_LEAF_V1) continue;
+        if (!started) {
+            xl6OutputPuts("static bool xlir_entry_leaf_load(XL6_OwnershipCatalog* catalog)\n{\n", out);
+            started = 1;
+        }
+        xl6OutputPrintf(out, "    if (!xl6OwnershipCatalogAddHandleV1(catalog, &xlir_leaf_policy_s%u)) return false;\n",
+            (unsigned)symbol);
+    }
+    if (started) xl6OutputPuts("    return true;\n}\n"
+        "static const XL6_OwnershipDomainV1 xlir_entry_leaf_domain = {\n"
+        "    sizeof(XL6_OwnershipDomainV1), xlir_entry_leaf_load, NULL, NULL\n};\n", out);
+    return started;
+}
+
 static int xl6IrCgenEmitStaticEntry(XL6_Output* out,const XL6_IrModule* module,const XL6_IrCgenEntryContractV1* entry,int profile)
 {
     xl6OutputPuts("#include <__xl_runtime/xl6_static_module.h>\n"
         "#include <__xl_runtime/xl6_ownership_catalog.h>\n"
         "static XL6_StaticModule* xlir_entry_module;\n"
         "static XL6_OwnershipCatalog* xlir_entry_catalog;\n",out);
+    int leafDomain = xl6IrCgenEmitStaticLeafDomain(out, module);
     for(size_t i=0;i<entry->domainCount;++i)
         xl6OutputPrintf(out,"extern const XL6_OwnershipDomainV1* %s(void);\n",entry->domains[i]);
     if(entry->discoverSymbol)
@@ -63,8 +105,9 @@ static int xl6IrCgenEmitStaticEntry(XL6_Output* out,const XL6_IrModule* module,c
     if (profile) xl6OutputPuts("    if (!xpr_start()) return 2; if (XPR_PREVIEW) { xpr_finish();return 0; }\n",out);
     xl6OutputPuts("    int code = 1, ok = 0;\n"
         "    xl6_error_scope cleanup = {0}; xl6_error_result outcome;\n",out);
-    if(entry->domainCount){
+    if(entry->domainCount || leafDomain){
         xl6OutputPuts("    const XL6_OwnershipDomainV1* domains[] = {\n",out);
+        if (leafDomain) xl6OutputPuts("        &xlir_entry_leaf_domain,\n",out);
         for(size_t i=0;i<entry->domainCount;++i)xl6OutputPrintf(out,"        %s(),\n",entry->domains[i]);
         xl6OutputPuts("    };\n    xlir_entry_catalog = xl6OwnershipCatalogCreateV1(domains, sizeof(domains)/sizeof(*domains));\n",out);
     }else xl6OutputPuts("    xlir_entry_catalog = xl6OwnershipCatalogCreateV1(NULL, 0);\n",out);
