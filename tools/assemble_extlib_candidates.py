@@ -80,6 +80,50 @@ def package_source(path, name):
         yield files, read
 
 
+def check_test_programs(name, platform, suite, primary, declared, files, hashes, read):
+    """A manifest and a successful run of an older checker can both omit a new main."""
+    passed = set(primary)
+    if name == 'leveldb' and 'providers' in suite:
+        provider = suite['providers']
+        if (provider.get('manifest_sha256') != hashes['xlang.package.json'] or
+                not all(provider.get(key) is True for key in ('check', 'jit', 'aot'))):
+            raise ValueError('Incomplete LevelDB provider test evidence')
+        if 'leveldb_providers.xl' in provider['input_sha256']:
+            passed.add('test/leveldb_providers.xl')
+    if name == 'webview' and 'host' in suite:
+        host = suite['host']
+        if host.get('manifest_sha256') != hashes['xlang.package.json']:
+            raise ValueError('WebView host evidence uses a different package')
+        host_cases = xlang_cases({platform: host}, name, platform)
+        if not host_cases <= host['inputs'].keys():
+            raise ValueError('Missing WebView host test inputs')
+        for path, sha in host['inputs'].items():
+            if hashes.setdefault(path, sha) != sha:
+                raise ValueError(f'Conflicting WebView host evidence for {path}')
+        # The combined WebView list must also cover the independently run host programs.
+        if not host_cases <= passed:
+            raise ValueError('Missing WebView host tests in combined results')
+    if name == 'libusb':
+        passed.update(suite['fixture']['cases'])
+        passed.update(suite.get('qemu', {}).get('cases', []))
+
+    required = {p for p in declared if p.startswith('test/') and p.endswith('.xl')}
+    # These device probes also ship on machines without the matching QEMU device.
+    # An unselected probe is never counted as a pass. Any explicitly declared
+    # or selected probe must still have both its hash and its run evidence.
+    optional = {'test/qemu_audio.xl', 'test/qemu_tablet.xl', 'test/qemu_hotplug.xl'} if name == 'libusb' else set()
+    for path in files:
+        if not path.startswith('test/') or not path.endswith('.xl'):
+            continue
+        if path in optional and path not in passed:
+            continue
+        if re.search(r'(?m)^[ \t]*(?:export[ \t]+)?func[ \t]+main\s*\(', read(path).decode('utf-8-sig')):
+            required.add(path)
+    missing = required - (passed & hashes.keys())
+    if missing:
+        raise ValueError(f'Missing test evidence for {platform}/{name}: {sorted(missing)}')
+
+
 def verified_hashes(name, platform, entry, report, files, read):
     suite = report['qualification'][platform]
     evidence = suite['standard' if name == 'webview' else 'receipt']
@@ -151,7 +195,10 @@ def verified_hashes(name, platform, entry, report, files, read):
     covered.update(member for member in files if member.startswith(('src/', 'include/', 'native/', 'resources/')))
     if covered - hashes.keys():
         raise ValueError(f'Unverified package code in {name}: {sorted(covered - hashes.keys())}')
-    required = set(manifest['coverage']['tests']) | xlang_cases(report, name, platform) | hashes.keys()
+    primary = xlang_cases(report, name, platform)
+    declared = set(manifest['coverage']['tests'])
+    check_test_programs(name, platform, suite, primary, declared, files, hashes, read)
+    required = declared | primary | hashes.keys()
     if required - files.keys():
         raise ValueError(f'Missing files in {name}: {sorted(required - files.keys())}')
     return hashes

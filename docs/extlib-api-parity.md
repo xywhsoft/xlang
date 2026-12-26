@@ -10,6 +10,12 @@
 
 ## 2026-12-26 进度
 
+### 候选包测试入口核对
+
+[候选包组装工具](../tools/assemble_extlib_candidates.py)会核对清单中的测试，以及包内 `test/` 目录声明 `func main` 的 xlang 文件。每个入口都要能找到源码哈希和静态检查、JIT、独立 AOT 记录。即使旧检查器和清单同时遗漏入口，组装也会失败。
+
+LevelDB 的提供器和 WebView 的宿主测试还要核对同一清单和专项结果。libusb 的模拟设备与 QEMU 测试分别核对。随包携带的 QEMU 音频、数位板和热插拔探针在缺少相应设备且未选入验收时不会计为通过。用第 26 批的 30 个平台包回查通过，并验证了缺少两项超时测试的 MongoDB 旧记录会被拒绝。
+
 ### Windows x64 范例压缩包
 
 [第 114 轮压缩包验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261226-114.json)对应本地文件 `E:/xlang-ext15-20261221/xlang-ext15-win-x64-20261226-114.zip`。共 1958 个文件，入口文档的 436 个链接均可在包内找到。解压后按相同规则重新打包，SHA-256 均为 `d25c00c81e454307681494830c020e1edd5feddbf91d408ee596abc1d54e9f41`。
