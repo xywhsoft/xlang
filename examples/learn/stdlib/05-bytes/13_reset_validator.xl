@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/13_reset_validator.xl
+// 预期依次输出 true、1、0、true。
+// 在 A 前面添一个 B，先预测错误的起点和重置后的计数。
+
+auto validator = unicode.validator()
+validator.feed(b"A\xE8")
+// 输入已经结束，发送空的最后一块。校验器发现没有收齐“茶”的字节。
+println(validator.feed(b"", true) == unicode.invalid)
+println(validator.errorOffset)
+
+// 下一条记录独立计数，先清掉上一条的状态。
+validator.reset()
+println(validator.total)
+println(validator.feed(b"ok", true) == unicode.complete)

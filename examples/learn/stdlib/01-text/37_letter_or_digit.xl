@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/01-text/37_letter_or_digit.xl
+// 预期依次输出 false、true、true。
+// 把字符换成 'A'、'_' 和全角的 '７'，试着预测每一组结果。
+
+// 单引号里的 '7' 是一个字符，可用来检查商品编号中的某一位。
+char symbol = '7'
+println(ascii.isAlpha(symbol))
+println(ascii.isDigit(symbol))
+// 字母或数字都能通过最后一项检查。
+println(ascii.isAlphaNumeric(symbol))

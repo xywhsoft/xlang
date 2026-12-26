@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/01-text/38_change_letter_case.xl
+// 预期依次输出 true、a、true、A。
+// 将 A 换成 7，观察没有大小写的字符经过转换后的值。
+
+char initial = 'A'
+println(ascii.isUpper(initial))
+char lower = ascii.toLower(initial)
+// 转成 string，可以直接看到字母的形状。
+println(string(lower))
+println(ascii.isLower(lower))
+println(string(ascii.toUpper(lower)))

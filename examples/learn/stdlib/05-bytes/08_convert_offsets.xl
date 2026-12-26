@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/08_convert_offsets.xl
+// 预期依次输出 4、2、B。
+// 把“茶”换成 C，预测哪一行会变化。
+
+string label = "A茶B"
+// B 的字符索引是 2。它前面的 A 和“茶”合计占 4 个 UTF-8 字节。
+int offset = unicode.byteOffset(label, 2)
+println(offset)
+// 将位于字符边界的字节偏移转回索引，就能交给 charAt。
+int index = unicode.scalarIndex(label, offset)
+println(index)
+println(unicode.toString(string.charAt(label, index)))

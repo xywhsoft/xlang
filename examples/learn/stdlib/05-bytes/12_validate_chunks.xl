@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/12_validate_chunks.xl
+// 预期依次输出 true、true、3、true。
+// 把第二块的第一个字节移到第一块末尾，检查总字节数是否改变。
+
+auto validator = unicode.validator()
+// 第一块只有“茶”的首字节，先保留进度，等待剩下的字节。
+println(validator.feed(b"\xE8") == unicode.more)
+// true 表示这是最后一块，校验器现在可以检查结尾是否完整。
+println(validator.feed(b"\x8C\xB6", true) == unicode.complete)
+println(validator.total)
+println(validator.finished)

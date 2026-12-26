@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/stdlib/01-text/41_validate_product_code.xl
+// 预期输出 invalid: -。
+// 先把编号换成 "A73"，再试 "A-7!"，观察遇到第几个错误时停止。
+
+string code = "A-73"
+bool valid = true
+// 本例规定每个字符必须是 ASCII 字母或数字，至少要有一个字符。
+if string.isEmpty(code) then
+    valid = false
+    println("empty")
+end
+
+for symbol in string.chars(code)
+    if not ascii.isAlphaNumeric(symbol) then
+        println("invalid: " + string(symbol))
+        valid = false
+        break
+    end
+end
+if valid then
+    println("ok")
+end

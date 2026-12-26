@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/09_find_utf8_error.xl
+// 预期依次输出 true、-1、false、1。
+// 在末尾补上 \xB6，再比较最后两个结果。
+
+// validate 同时返回验证结果和错误偏移。-1 表示未发现错误。
+auto valid, offset = unicode.validate("A茶")
+println(valid)
+println(offset)
+
+// A 占一个字节。“茶”的三个字节只剩前两个，错误从偏移 1 开始。
+bytes cut = b"A\xE8\x8C"
+auto complete, start = unicode.validate(cut)
+println(complete)
+println(start)

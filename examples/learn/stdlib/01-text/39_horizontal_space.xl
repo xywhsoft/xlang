@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/01-text/39_horizontal_space.xl
+// 预期依次输出 true、false、true、true。
+// 把换行符换成普通空格，比较前两行。
+
+// 换行也属于空白，但会进入下一行。只跳过水平空白时要保留它。
+char lineBreak = '\n'
+println(ascii.isWhitespace(lineBreak))
+println(ascii.isBlank(lineBreak))
+
+// 制表符在当前行内移动，两个判断都成立。
+char tab = '\t'
+println(ascii.isWhitespace(tab))
+println(ascii.isBlank(tab))

@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/11_repair_prefix.xl
+// 预期依次输出 true 和 A茶。
+// 把第一次的上限改成 4，观察替换字符还会不会出现。
+
+string label = "A茶"
+// 限制为两个字节时只有 A 和汉字的首字节。U+FFFD 标出残缺部分。
+string shortLabel = unicode.repair(label, 2)
+println(shortLabel == "A\uFFFD")
+// 四个字节刚好容纳整个字符串。
+println(unicode.repair(label, 4))

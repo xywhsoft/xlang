@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/07_scalar_value.xl
+// 预期依次输出 true、A 和 false。
+// 将 code 改为 66，先猜字母会变成什么。
+
+int code = 65
+println(unicode.isScalar(code))
+// 先确认编码有效，再构造字符并显示它。
+if unicode.isScalar(code) then
+    println(unicode.toString(char(code)))
+end
+// 0xD800 位于 UTF-16 代理项范围，不能单独表示一个 Unicode 标量。
+println(unicode.isScalar(0xD800))

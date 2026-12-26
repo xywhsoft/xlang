@@ -7,8 +7,8 @@
 | 原专题 | 逐课入口 | 专题中的深入内容 |
 | --- | --- | --- |
 | `core/stdlib_string.xl`、`core/stdlib_string_boundaries.xl` | [清理空白](01-text/01_trim.xl)、[比较字符数与字节数](01-text/02_utf8_length.xl)、[按分隔符拆分](01-text/03_split.xl)、[拆分行](01-text/06_split_lines.xl)、[拼接字段](01-text/07_join_fields.xl)、[格式化编号](01-text/08_format_ticket_number.xl)、[格式化百分比](01-text/09_format_percentage.xl) | 还可以练习[单侧裁剪](01-text/13_trim_one_end.xl)、[字符和字节](01-text/25_character_or_byte.xl)、[保留空字段](01-text/27_split_empty_fields.xl)和[逐列读取](01-text/33_iterate_columns.xl)。原版还示范先转换类型再拼接。 |
-| `core/stdlib_ascii.xl`、`core/stdlib_print.xl` | [检查十六进制字符](01-text/10_check_ascii_hex_digit.xl)、[分次写入文本](01-text/11_print_values_and_text.xl) | 原版包含 ASCII 字符的其他分类以及容器的默认显示形式。 |
-| `text/stdlib_regex.xl`、`text/stdlib_text_pattern.xl` | [找第一段数字](01-text/04_find_number.xl)、[命名捕获](01-text/05_named_capture.xl) | Unicode 校验、不同位置单位、正则集合与诊断。旧正则文件中的部分调用形式来自早期接口。 |
+| `core/stdlib_ascii.xl`、`core/stdlib_print.xl` | [检查十六进制字符](01-text/10_check_ascii_hex_digit.xl)、[分次写入文本](01-text/11_print_values_and_text.xl) | 可先用[商品编号](01-text/41_validate_product_code.xl)练习字符分类。原版还列出容器的默认显示形式。 |
+| `text/stdlib_regex.xl`、`text/stdlib_text_pattern.xl` | [找第一段数字](01-text/04_find_number.xl)、[命名捕获](01-text/05_named_capture.xl) | 可先练习[位置换算](05-bytes/08_convert_offsets.xl)、[定位无效字节](05-bytes/09_find_utf8_error.xl)和[分块校验](05-bytes/12_validate_chunks.xl)，再看原版中的正则集合与诊断。旧正则文件中的部分调用形式来自早期接口。 |
 | `text/stdlib_json.xl` | [读取字段](02-json/01_read_field.xl)、[写数组](02-json/02_write_array.xl)、[校验](02-json/03_validate_json.xl)、[汇总 JSON 数据文件](12-inventory/README.md) | 序列化选项和 JSON 文件接口。 |
 | `text/stdlib_structured_lines.xl` | [读多条记录](02-json/04_parse_json_lines.xl)、[写多条记录](02-json/05_write_json_lines.xl)、[校验](02-json/06_validate_json_lines.xl)、[汇总工单文件](16-jsonl-report/README.md) | XLON Lines 和带有扩展类型的数据读写。 |
 | `text/stdlib_structured_sinks.xl` | [分块写 JSON](02-json/07_write_to_sink.xl)、[解释 XLON 标记值](18-xlon/02_decode_tagged_value.xl) | 原版还演示 JSON Lines、XLON Lines 的 sink 和逐段输出转义字符串。 |

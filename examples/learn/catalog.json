@@ -826,6 +826,31 @@
       "stdout": "tea\ntrue\ntrue\n"
     },
     {
+      "path": "stdlib/01-text/37_letter_or_digit.xl",
+      "title": "区分 ASCII 字母、数字和其他字符",
+      "stdout": "false\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/01-text/38_change_letter_case.xl",
+      "title": "判断和转换单个字母的大小写",
+      "stdout": "true\na\ntrue\nA\n"
+    },
+    {
+      "path": "stdlib/01-text/39_horizontal_space.xl",
+      "title": "区分水平空白与换行",
+      "stdout": "true\nfalse\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/01-text/40_visible_characters.xl",
+      "title": "比较控制字符、空格与标点",
+      "stdout": "true\ntrue\nfalse\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/01-text/41_validate_product_code.xl",
+      "title": "用循环找出商品编号中的非法字符",
+      "stdout": "invalid: -\n"
+    },
+    {
       "path": "stdlib/02-json/02_write_array.xl",
       "title": "把数组转成 JSON 文本",
       "stdout": "[\"tea\",\"coffee\"]\n"
@@ -984,6 +1009,41 @@
       "path": "stdlib/06-math/01_square_root.xl",
       "title": "计算非负数的平方根",
       "stdout": "5.0\n"
+    },
+    {
+      "path": "stdlib/05-bytes/07_scalar_value.xl",
+      "title": "判断数字能否表示 Unicode 标量",
+      "stdout": "true\nA\nfalse\n"
+    },
+    {
+      "path": "stdlib/05-bytes/08_convert_offsets.xl",
+      "title": "在字符索引和字节偏移之间换算",
+      "stdout": "4\n2\nB\n"
+    },
+    {
+      "path": "stdlib/05-bytes/09_find_utf8_error.xl",
+      "title": "定位不完整序列的起始字节",
+      "stdout": "true\n-1\nfalse\n1\n"
+    },
+    {
+      "path": "stdlib/05-bytes/10_decode_utf8.xl",
+      "title": "选择拒绝或替换无效字节",
+      "stdout": "rejected\ntrue\n"
+    },
+    {
+      "path": "stdlib/05-bytes/11_repair_prefix.xl",
+      "title": "修复被字节上限截断的文字",
+      "stdout": "true\nA茶\n"
+    },
+    {
+      "path": "stdlib/05-bytes/12_validate_chunks.xl",
+      "title": "分块验证跨越边界的汉字",
+      "stdout": "true\ntrue\n3\ntrue\n"
+    },
+    {
+      "path": "stdlib/05-bytes/13_reset_validator.xl",
+      "title": "结束截断输入并重新验证下一条记录",
+      "stdout": "true\n1\n0\ntrue\n"
     },
     {
       "path": "stdlib/06-math/02_divide_into_groups.xl",

@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/10_decode_utf8.xl
+// 预期依次输出 rejected 和 true。
+// 将 \xFF 换成 B，再判断两个分支各自会打印什么。
+
+bytes input = b"A\xFF"
+// 默认严格解码。捕获指定的输入错误，其他异常仍会向外传递。
+try
+    println(unicode.decode(input))
+catch ValueError
+    println("rejected")
+end
+
+// 需要保留可读部分时，用替换字符 U+FFFD 标出无效字节。
+string decoded = unicode.decode(input, encoding.replaceInvalid)
+println(decoded == "A\uFFFD")
