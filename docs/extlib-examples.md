@@ -7,13 +7,13 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win125b/extlibs').Path
+$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win126a/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
 ```
 
-程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 15 个库的 262 个离线范例。
+程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 15 个库的 263 个离线范例。
 
 ```powershell
 python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-offline --jobs 2 --timeout 1200
@@ -73,17 +73,18 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | ImGui 2.32.0 | [纸箱尺寸](../lib/bindings/imgui/examples/carton.xl) | 在长宽高输入组中修改宽度，以厘米计，从 20 改成 30，重算体积，输出 Carton 40 30 15 cm 18000 cm3。 |
 | ImGui 2.32.0 | [货架编号](../lib/bindings/imgui/examples/bin_label.xl) | 将 `XLANG_IMGUI_PRIMARY` 和 `XLANG_IMGUI_FONT` 分别指向包内 `test/fixtures/metadata_cid.otf` 和 `test/fixtures/metrics_fixture.ttf`。合并后备字体和内置字体，绘制 A-17 到 D-17 四行编号。 |
 | ImGui 2.32.0 | [分区标牌](../lib/bindings/imgui/examples/zone_sign.xl) | 将 `XLANG_IMGUI_COLLECTION` 指向包内 `test/fixtures/labels.ttc`，在一份集合中为 A 选择三角标识，保留 B 和 C 的常规字形，用内置字体补齐数字。 |
-| libusb 2.20.0 | [多语言设备名](../lib/bindings/libusb/examples/languages.xl) | 解码内置描述符，得到 Sensor 和传感器，无需插入 USB 设备。 |
-| libusb 2.20.0 | [音频丢包统计](../lib/bindings/libusb/examples/audio_dropouts.xl) | 离线回放 3 个包。设备报告 400 字节，扣除失败包后可用 336 字节。 |
+| libusb 2.21.0 | [多语言设备名](../lib/bindings/libusb/examples/languages.xl) | 解码内置描述符，得到 Sensor 和传感器，无需插入 USB 设备。 |
+| libusb 2.21.0 | [音频丢包统计](../lib/bindings/libusb/examples/audio_dropouts.xl) | 离线回放 3 个包。设备报告 400 字节，扣除失败包后可用 336 字节。 |
 | Jieba 2.18.0 | [审核用户词典](../lib/bindings/jieba/examples/dictionary_review.xl) | 将 `XLANG_JIEBA_DICT` 设为包内 `jieba/resources` 的绝对路径。随包词典有三条记录，其中两条带词性、一条指定频率。 |
 | Jieba 2.18.0 | [扫描标签](../lib/bindings/jieba/examples/scan_fields.xl) | 将 `XLANG_JIEBA_DICT` 设为包内 `jieba/resources` 的绝对路径，保留 `examples/logistics.utf8`。按竖线切分字段后标注词性，保留货号 A-17 和数量 005 的前导零。 |
-| PDFio 2.18.0 | [灰度扫描](../lib/bindings/pdf/examples/scan_rows.xl) | 将 `XLANG_PDF_FIXTURE` 设为新的 PDF 输出文件路径。写入并逐行读取 4×3 图像，共五个暗像素。 |
-| PDFio 2.18.0 | [透明印章](../lib/bindings/pdf/examples/stamp_coverage.xl) | 设置新的 `XLANG_PDF_FIXTURE` 输出路径，写入勾号并读回软蒙版，共 7 个不透明像素和 8 个半透明像素。 |
-| PDFio 2.18.0 | [库存热力图](../lib/bindings/pdf/examples/stock_heatmap.xl) | 写入三色索引图，重新读取 32 个货架的颜色，核对缺货 4 个、库存偏低 6 个、充足 22 个。 |
-| PDFio 2.18.0 | [灰阶校样](../lib/bindings/pdf/examples/gray_strip.xl) | 将 `XLANG_PDF_FIXTURE` 指向新文件。写入 16 位灰阶条，按 RGBA8 读回 0、64、128、191、255。Poppler 和 PDFium 在本次测试中渲染的中间色阶与这些读数最多相差 2。 |
-| PDFio 2.18.0 | [底片校样](../lib/bindings/pdf/examples/negative.xl) | 将 XLANG_PDF_FIXTURE 指向新文件。写入两组相同的原始样本，核对第二张图以相反的灰阶显示。 |
-| PDFio 2.18.0 | [仓位容量图](../lib/bindings/pdf/examples/bin_capacity.xl) | 将 XLANG_PDF_FIXTURE 指向新文件。用相同索引数据绘制已用和剩余仓位，六个库位共余 8 格。 |
-| PDFio 2.18.0 | [座位预订变化](../lib/bindings/pdf/examples/seat_changes.xl) | 将 XLANG_PDF_FIXTURE 指向新文件。用同一份调色板绘制早晚两张座位图。读回 24 个座位，核对新增预订 3 席，释放 1 席。 |
+| PDFio 2.19.0 | [出库复核单](../lib/bindings/pdf/examples/check_marks.xl) | 把单色图标贴在两条不同底色的状态栏上。色键使底色透出来，重读时检查每枚对勾的 18 个白色像素。 |
+| PDFio 2.19.0 | [灰度扫描](../lib/bindings/pdf/examples/scan_rows.xl) | 将 `XLANG_PDF_FIXTURE` 设为新的 PDF 输出文件路径。写入并逐行读取 4×3 图像，共五个暗像素。 |
+| PDFio 2.19.0 | [透明印章](../lib/bindings/pdf/examples/stamp_coverage.xl) | 设置新的 `XLANG_PDF_FIXTURE` 输出路径，写入勾号并读回软蒙版，共 7 个不透明像素和 8 个半透明像素。 |
+| PDFio 2.19.0 | [库存热力图](../lib/bindings/pdf/examples/stock_heatmap.xl) | 写入三色索引图，重新读取 32 个货架的颜色，核对缺货 4 个、库存偏低 6 个、充足 22 个。 |
+| PDFio 2.19.0 | [灰阶校样](../lib/bindings/pdf/examples/gray_strip.xl) | 将 `XLANG_PDF_FIXTURE` 指向新文件。写入 16 位灰阶条，按 RGBA8 读回 0、64、128、191、255。Poppler 和 PDFium 在本次测试中渲染的中间色阶与这些读数最多相差 2。 |
+| PDFio 2.19.0 | [底片校样](../lib/bindings/pdf/examples/negative.xl) | 将 XLANG_PDF_FIXTURE 指向新文件。写入两组相同的原始样本，核对第二张图以相反的灰阶显示。 |
+| PDFio 2.19.0 | [仓位容量图](../lib/bindings/pdf/examples/bin_capacity.xl) | 将 XLANG_PDF_FIXTURE 指向新文件。用相同索引数据绘制已用和剩余仓位，六个库位共余 8 格。 |
+| PDFio 2.19.0 | [座位预订变化](../lib/bindings/pdf/examples/seat_changes.xl) | 将 XLANG_PDF_FIXTURE 指向新文件。用同一份调色板绘制早晚两张座位图。读回 24 个座位，核对新增预订 3 席，释放 1 席。 |
 | FreeType 2.27.0 | [备用字体](../lib/bindings/freetype/examples/backup_font.xl) | 将 `XLANG_FONT_FIXTURE` 设为包内 `resources/font_fixture.ttf` 的绝对路径。内嵌字体损坏时选用备用文件，检查字形能否渲染。 |
 | FreeType 2.27.0 | [标签排版](../lib/bindings/freetype/examples/label_spacing.xl) | 将 `XLANG_PFR_FIXTURE` 设为包内 `freetype/test/fixtures/spacing.pfr` 的绝对路径。字距调整让 AV 从 41 像素缩至 38 像素。 |
 | FreeType 2.27.0 | [内存预算](../lib/bindings/freetype/examples/font_budget.xl) | 将 `XLANG_FONT_FIXTURE` 设为包内 `freetype/resources/font_fixture.ttf`，在 4 MiB 预算内渲染标签并检查释放结果。 |
@@ -253,7 +254,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | LevelDB | 24 | 库存表回退、文件状态、批量写入、快照、迭代器、后台任务、独立表和缓存 |
 | RocksDB | 39 | 释放备选月台、事务统计、批量建列族、事务、合并记录、日结检查点、备份恢复、日志、后台任务和压缩过滤 |
 | YAML | 62 | 配送路线、换班容量、分批打印、补印标签、解析进度、管道和终端展示、文件格式识别、对齐分区、流式选单、扫码去重、按路径读取标量、批量打包、片段输出、变长记录、定长缓冲区、生成、解析、合并、改名、比较、别名、标签指令、行号、标注和诊断 |
-| PDFio | 18 | 生成、座位预订变化、调色板与索引映射、图片与透明度、字体、合并、回调和审阅 |
+| PDFio | 19 | 生成、座位预订变化、调色板与索引映射、图片与透明度、字体、合并、回调和审阅 |
 | Jieba | 17 | 扫描标签、模型权重回滚、分隔符切换、分词、词典审核、索引、检索跟踪和高亮 |
 | ImGui | 27 | 工位配色、月台历史、竖向滑块、标签裁剪、多选列表、手柄输入回放、纯 CPU 界面帧、控件、尺寸约束、数值和文本输入、本地剪贴板和商品目录 |
 | RabbitMQ | 4 | 离线发布记录、帧组装和部署前配置检查 |

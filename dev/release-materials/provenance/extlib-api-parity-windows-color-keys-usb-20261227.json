@@ -1,0 +1,275 @@
+{
+  "date": "2026-12-27",
+  "platform": "win_x64",
+  "scope": "73 main xlang programs passed static checks, JIT and standalone AOT including 29 examples. An additional libusb simulator suite had 26 cases with seven examples and one shared test path. One startup-only guard. Linux runs queued. No publication.",
+  "packages": {
+    "pdf": {
+      "version": "2.19.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/pdf219a/pdf",
+      "treeSha256": "c96ced6fd6b8c38620a429ee96fc926f93782f09266b63bb3999e920f3634b40",
+      "manifestSha256": "5f1598345d2cadffd734ed582ed0b81d322164e9b478349073997526074da42b",
+      "staticJitAot": 52,
+      "exampleCount": 19,
+      "verifiedFiles": 86,
+      "revision": "77467f0754057b843e7e8238eb3656b3a7323711",
+      "frozenFiles": 98,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/pdf219a.gz",
+        "sha256": "c77f8fe9a685c5f88f02db11c9563b703e726206ad45e1694eecc246c96b210c"
+      },
+      "sample": "examples/check_marks.xl",
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/pdf219a-main.json": "f43cc6297988e43ad7bb7ace2c212262eaa53931cd4a6dbb7ed093581c94178b",
+        "E:/xlang-ext15-20261221/continuation25/pdf219a-frozen.json": "5315220c865db278f0cf06ad0ea8302f6c5788d202199e83a93cf7542c691479",
+        "E:/xlang-ext15-20261221/continuation25/linux/pdf219areplay.py": "a5a41bff6df8859ef1a44a0bb6181cd31db2bef9187a7602c0823d779500fb55",
+        "E:/xlang-ext15-20261221/continuation25/pdf219a-api.json": "575a3cf25948134eeabacb9bf7ac1666582cd11fd55b594caf4f96aa4fe85115",
+        "E:/xlang-ext15-20261221/continuation25/pdf218-catalog.json": "d973dd2f49f36986e7eca48c47e018a1e07f1f8c79a987bc5e18510292003209",
+        "E:/xlang-ext15-20261221/continuation25/pdf219-colorkey/marks/compare.json": "85a0979c8c1e1269120f742b289be5bcaf8e14cd2e01f08758095260086caef7",
+        "E:/xlang-ext15-20261221/continuation25/pdf219-colorkey/samples.json": "8179fd993cc667dee5610ea6e932201d4ed2f3e9a038f4ad3f0fe0031aa4a5fb",
+        "E:/xlang-ext15-20261221/continuation25/pdf219-colorkey/samples.py": "063de1b71ab6f6482f94043bd766032da153231b02813fb2af97f85b21ad8601",
+        "E:/xlang-ext15-20261221/continuation25/pdf219-colorkey/native-a/validated.json": "e65506a21e127f635e596f95e9b6a29af2b0898eb7c385785ba4d664edefc985",
+        "E:/xlang-ext15-20261221/continuation25/pdf219-colorkey/native-b/validated.json": "718342ee5e26c4b5f4913ab8e41869cbeed02c47773eebbc036bd687d17486ef"
+      },
+      "nativeSha256": {
+        "libz-1.dll": "934103c50623302548a1cf66fbc22f0029e4eb4556343252a505e2fc005e835f",
+        "pdfio1.dll": "441cb4b093e5213bd46c8167b6d68a4b399ce019bf2fe7c48df29c5217e59f5b",
+        "xlang_pdf.dll": "155c5f4caf860711e2a3471ecc6066068565b5ad3cd9ddcc777e1a92337c9db6"
+      },
+      "direct": 146,
+      "bridgeOnly": 49,
+      "nativeChecks": {
+        "stream": {
+          "source": "faf7794e50340f4608cd838f65242cb22468261ff1fcdfa2f43506e63921c5c0",
+          "log": "620257ddb0a0cef1dac043e8c4785eacdc472fa59ea15fca5a7c1a0c49896843",
+          "exe": "9cbc322520dedfe89675e0ea9363ef220a8c9ab75aa03919b3bdf2bdd2527d2a"
+        },
+        "io": {
+          "source": "252ab1bb39aba1f86f327cdd296193d1ee55a502945c36d36410d07083dd72a7",
+          "log": "f033b238ef21c7627ca821f2da9dc1655eafd1324f3f8673d63e33dfb31b9c86",
+          "exe": "a8f6579bc1620fd537c81abf6a0826cbe4089297350ce847cc1570bcfeb687cc"
+        },
+        "rgba": {
+          "source": "c7c36e727ff03cedcc73bd52d8bee781da0e8b3c774b06860919d0b5b1e883e3",
+          "log": "777106bdd62caac163ca6b63c7b4937fd71072746e7325dea81305f14e4aca3e",
+          "exe": "b2023ce1eda181316add82b474b86a42c56547a96c64636fe47c1b7ec2b7562a"
+        },
+        "resources": {
+          "source": "468dce2c0b01af012f3d0b0e1923b05fbe4b0fa23ffa283c9cd2d979fa6ad226",
+          "log": "832d873263fc1add731f17272f3392cf06af0d9fcef9382780b584adda1226d5",
+          "exe": "44fc32b325c0a40bc2cb9b755b0a159ddbafeca0d0cde7d90da1ec9124d84e9c"
+        },
+        "drawing": {
+          "source": "fb42d7208931638ad895bdc7345737da02f67737f7f002ca45f1fbe57591d74c",
+          "log": "19cc7a9b6d75ad5e6cede9ba91218e0ff4e7e48095d264df1417e4c899cb1425",
+          "exe": "5ac05290d5c4bb04f723b7a9788892c6a5bd5a17635fc3184f59f5db8bb5f02c"
+        },
+        "fonts": {
+          "source": "157278bfabdd19ca667fff066ae467402b3124253b4ea29b59b171e0359b7d38",
+          "log": "499a5e5574c5c31d6757d6bb1de82c7f7b6320b54f949c5be72c02770d5c168c",
+          "exe": "2bd224d7f74349456ea1633b38f7e967435ebfc112b56ace4811c4d6e6f3d62d"
+        },
+        "writing": {
+          "source": "0a046fe25ea786c7914cfe6eab1bab3aba178b79318ad91c5f5e5687e2f9171f",
+          "log": "1b867cc825f8b3ab323cb9ddf96a8ea925ea15aed4e8e89a8f7357863e97b1cd",
+          "exe": "1b3578455c1aad0d1e52c9408145e5ec845e6c75040714c1e96ddfdc1a4a2bdd"
+        },
+        "format": {
+          "source": "508774bdc5ec094f3698ca73ab76507fabea0227966f7f73e0c0a5a834be8bc2",
+          "log": "204a1c8f3fb02b220c67b749848609173b41a3b9db24d118ef9b61d4ff19c57d",
+          "exe": "7f226c98a0bdb0d46393694d8f2effb483bdb441aff173ff08227667639d268d"
+        },
+        "windows_temp": {
+          "source": "6ef4dc77c2e0a460930a950f98198c3e0734d01b2beff1e024f96b44d68a653b",
+          "log": "9c31406c43c20f01f84a9bb720ef68f42eb930a5c749abf95fa969b026152e05",
+          "exe": "fad27dca7f29d4e91942ca5c2f70f6dd09eb2ae3dd515cb96fda45d53536f6c7"
+        }
+      },
+      "independentSamples": {
+        "script": "063de1b71ab6f6482f94043bd766032da153231b02813fb2af97f85b21ad8601",
+        "bridge": "155c5f4caf860711e2a3471ecc6066068565b5ad3cd9ddcc777e1a92337c9db6",
+        "library": "441cb4b093e5213bd46c8167b6d68a4b399ce019bf2fe7c48df29c5217e59f5b",
+        "seed": 219,
+        "counts": {
+          "1": {
+            "cases": 512,
+            "pixels": 23184,
+            "transparent": 14481
+          },
+          "2": {
+            "cases": 512,
+            "pixels": 23184,
+            "transparent": 11312
+          },
+          "4": {
+            "cases": 512,
+            "pixels": 23184,
+            "transparent": 9021
+          },
+          "8": {
+            "cases": 512,
+            "pixels": 23184,
+            "transparent": 8813
+          },
+          "16": {
+            "cases": 512,
+            "pixels": 23184,
+            "transparent": 8938
+          }
+        },
+        "totals": {
+          "cases": 2560,
+          "pixels": 115920,
+          "transparent": 52565
+        }
+      },
+      "rendering": {
+        "result": {
+          "text": "Outbound checks N12 Weight verified Seal recorded",
+          "mask": [
+            0,
+            0
+          ],
+          "painted": 18,
+          "transparent": 45,
+          "centers": 126,
+          "pdfium": {
+            "bg": [
+              [
+                5,
+                102,
+                92
+              ],
+              [
+                31,
+                66,
+                117
+              ]
+            ],
+            "sha256": "dfcd92607de38770541a1050e34d660723bea95e5801472530b37064ad726373"
+          },
+          "poppler": {
+            "bg": [
+              [
+                1,
+                102,
+                91
+              ],
+              [
+                25,
+                64,
+                118
+              ]
+            ],
+            "sha256": "5ebab3268c0c999fa5a24af5de457f9299df86205045385b5d0649b019a3402f"
+          }
+        },
+        "sha256": {
+          "aot.log": "0dec7d7c88b42cc12049e1a890d66d27fe1fd064d1fc8759c71419daf31dcea2",
+          "aot.pdf": "3e1e13c23cd339033768e47699ad0cc336341589c2e14f7a8860c2f50bf55e85",
+          "aot.png": "119f2d45b75194f58c7c8064fba0945054f272c884b178c8bb9e004ed0f2d473",
+          "build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "changes.exe": "c1e8bd3642d3856556968b9e81066f666d40547a6b6774113cd4fd6d9ade116d",
+          "check.log": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+          "run.log": "0dec7d7c88b42cc12049e1a890d66d27fe1fd064d1fc8759c71419daf31dcea2",
+          "run.pdf": "d54810459b3b163c4f6f66e125a8be303d28cd656e0224b7c87fccb200415c10",
+          "run.png": "119f2d45b75194f58c7c8064fba0945054f272c884b178c8bb9e004ed0f2d473"
+        }
+      },
+      "observations": [
+        "Gray, RGB and indexed images accept color key arrays. The reader handles direct and indirect arrays and gives the soft mask priority. Native allocation failure and retry covered all 65536 gray codes at 16 bits. A separate packed-sample check compared 115920 pixels in 2560 inputs over five depths and rejected 2560 truncated planes.",
+        "With Poppler and PDFium separately the two marks were checked at 126 pixel centers on each of the JIT and standalone AOT pages. For each renderer the two full-page pixel digests matched."
+      ],
+      "limits": "Transparent color keys do not implement arbitrary explicit mask images. Rendering checks cover the generated marks example. A generated call site for all 195 public C functions is not full behavioral parity."
+    },
+    "libusb": {
+      "version": "2.21.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/u221a/libusb",
+      "treeSha256": "3b99ee4695d99d1261301ad59508bfcf06cb0728be5980370e495a48704d5035",
+      "manifestSha256": "28d4480a6c95198f1fc188a7387dd29b799dbcca9b4606000290f619c2bbebfd",
+      "staticJitAot": 21,
+      "exampleCount": 10,
+      "verifiedFiles": 73,
+      "sample": "examples/audio_dropouts.xl",
+      "revision": "54eb19095a732b50cd7c8ad68dad98c07d07fb8f",
+      "frozenFiles": 97,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/u221a.gz",
+        "sha256": "5ad2917417acddfb08706b72f2c78aa5e0b7292edbbacc2606436a43543063ae"
+      },
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/u221a-main.json": "14b97eadaf8a98713eba79506dc741c5aade13c40a90e0beeb5401f71222d649",
+        "E:/xlang-ext15-20261221/continuation25/u221a-frozen.json": "45701672192fd7ebc8e64155c20e47a5ee882a82e865478bfdf0fe4e426990b2",
+        "E:/xlang-ext15-20261221/continuation25/u221a-allocation2.json": "83e57b3e86f4ea613938bfe21cda3f653efb85bba0a4504bf487fca2cb1ec17a",
+        "E:/xlang-ext15-20261221/continuation25/u221a-api.json": "6301bcc93271bde8b7e704072f777d92d2ef821b79d7b17fe3456544aedda164",
+        "E:/xlang-ext15-20261221/continuation25/u221a-abi.json": "a5e168c1136fabe654ca70fb99ad9983033f09eaf4d59af87949c4aeecd26490",
+        "E:/xlang-ext15-20261221/continuation25/u221a-constants.json": "306a18644437bfea4cdecaa66732c81e9641ddb1bb9a06a08ee50eddba741140",
+        "E:/xlang-ext15-20261221/continuation25/u221a-descriptor_fixture.json": "49925a8a2d7ea52a94be9e1c7aaf5946adcfbdb674da9b47b7c6294b4e7fbf12",
+        "E:/xlang-ext15-20261221/continuation25/u221a-qemu.json": "9a6bc9557b9de14b0fe937a335f08c542204d117c36d7890a99c95b1dcf140ac",
+        "E:/xlang-ext15-20261221/continuation25/linux/u221areplay.py": "af43c8bc04e479f585f81d193798d4962082f270810dfe79ac61c5c63cbfc447"
+      },
+      "nativeSha256": {
+        "libusb-1.0.dll": "bc18f430b2639c2f63961a51724adb910ac8ed4a045ad2dcfd504e67ea52c460",
+        "xlang_libusb.dll": "c193062c69ab1e0d51db41fe8ea41f3bfc2926399f3e78b894ae471a299b8fd1"
+      },
+      "mappedExports": 104,
+      "inline": 14,
+      "aliases": 1,
+      "unavailableWindows": [
+        "libusb_free_pollfds",
+        "libusb_get_pollfds",
+        "libusb_set_pollfd_notifiers"
+      ],
+      "signatureChecks": 44,
+      "fields": 70,
+      "constants": 183,
+      "allocationFailures": 23,
+      "fixtureCases": [
+        "test/descriptor_lifetime.xl",
+        "test/synchronous.xl",
+        "examples/synchronous.xl",
+        "test/native_synchronous.xl",
+        "test/asynchronous.xl",
+        "examples/asynchronous.xl",
+        "test/async_reuse.xl",
+        "test/async_wait.xl",
+        "test/async_wait_callbacks.xl",
+        "examples/descriptor_deadline.xl",
+        "test/native_transfer.xl",
+        "test/hotplug.xl",
+        "examples/hotplug.xl",
+        "test/event_locks.xl",
+        "test/poll_notifiers.xl",
+        "test/event_completion.xl",
+        "test/event_timeouts.xl",
+        "test/bos_fixture.xl",
+        "examples/bos.xl",
+        "test/device_query_fixture.xl",
+        "examples/device_queries.xl",
+        "test/advanced_io_fixture.xl",
+        "examples/bulk_streams.xl",
+        "test/context_options_fixture.xl",
+        "test/logging_fixture.xl",
+        "test/default_context_fixture.xl"
+      ],
+      "fixtureExamples": 7,
+      "storageGuardOnly": [
+        "examples/storage_inquiry.xl"
+      ],
+      "distinctMainAndFixture": 46,
+      "observations": [
+        "The input DMA reservation spans the entire isochronous packet snapshot. Simulated overlap was refused while an adjacent transfer ran. Failed copies released the reservation. Thread, ownership and allocation checks use software fixtures. The shared path test/event_locks.xl counts once."
+      ],
+      "limits": "Windows storage example ran only its early return. No new physical transfer, real DMA, hotplug or driver test. A previously qualified Linux virtual storage demo was used only to verify the unchanged source hash for the Windows guard.",
+      "previousStorageSourceMatch": {
+        "report": "extlib-api-parity-libusb-memory-slices-20261222.json",
+        "sha256": "7bc4094ee5bc6fc1f1ca94857ac4a3119b8be38a02a1378d11b7fe9db7b2a57f",
+        "exampleSha256": "8e768a6fee24e434415b94006ffe5934fd14296e77079490294f8e0b532d9cbf"
+      }
+    }
+  },
+  "runtimeSha256": {
+    "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+    "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+    "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+  }
+}

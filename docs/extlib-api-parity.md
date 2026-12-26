@@ -10,6 +10,15 @@
 
 ## 2026-12-27 进度
 
+### Windows x64 透明图标与等时传输快照
+
+[PDF 和 libusb 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-color-keys-usb-20261227.json)包含 73 个主套件用例，其中有 29 个范例，均通过静态检查、JIT 和独立 AOT。
+
+- PDF 2.19.0 通过 52 项和 9 组原生测试。另对照了 2,560 组共 115,920 个像素，覆盖五种位深。[出库复核单](../lib/bindings/pdf/examples/check_marks.xl)把同一枚对勾放在两条底色不同的状态栏上。Poppler 和 PDFium 各自核对 126 个位置，两个执行模式生成的同一页在同一渲染器中像素完全一致。
+- libusb 2.21.0 主套件通过 21 项。另在设备模拟环境通过 26 项，含 [批量流](../lib/bindings/libusb/examples/bulk_streams.xl)等 7 个范例。两套共用一个事件锁测试，去重后共 46 项。复制等时传输输入包期间会保留共享内存片段。模拟测试检查了重叠提交、相邻提交及 23 次分配失败。存储查询只验证启动保护，实体设备和真实 DMA 仍待验证。
+
+[第 126 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261227-126.json)两轮静态检查覆盖 440 个范例，其中 263 个离线范例通过 JIT 和独立 AOT。逐包主套件记录合计 1,294 项，另 13 个包与第 125 轮逐文件一致。跨库工单查询和发货卡另行复测。新版 Linux 验收尚未完成。
+
 ### Windows x64 分批读取和按层压缩
 
 [YAML 和 RocksDB 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-batches-levels-20261227.json)覆盖 322 个 xlang 用例，含 101 个范例，均通过静态检查、JIT 和独立 AOT。
