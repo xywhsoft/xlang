@@ -1,0 +1,17 @@
+import zeromq
+
+auto context = zeromq.Context()
+auto server = context.socket("REP")
+auto client = context.socket("REQ")
+client.connect(server.bind("inproc://echo"))
+assert client.sendMultipart([b"echo", b"", b"a\0b"])
+auto request = server.receiveMultipart()
+if request == null then throw RuntimeError "Request timed out" end
+assert server.sendMultipart(request)
+auto reply = client.receiveMultipart()
+if reply == null then throw RuntimeError "Reply timed out" end
+assert reply.length == 3 and reply[0] == b"echo" and reply[1] == b"" and reply[2] == b"a\0b"
+client.close()
+server.close()
+context.close()
+println("ZeroMQ echo OK")

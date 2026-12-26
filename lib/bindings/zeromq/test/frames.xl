@@ -1,0 +1,26 @@
+import zeromq
+
+string block = "0123456789abcdef"
+for i in range(9)
+    block = block + block
+end
+for value in ["", "茶\0x", string.slice(block, 0, 255), string.slice(block, 0, 256), block]
+    string packet = zeromq.multipart(value, "tail")
+    assert zeromq.hasMore(packet) == 1
+    assert zeromq.frameLen(packet) == string.byteLen(value)
+    assert zeromq.frameBody(packet) == value
+end
+assert zeromq.frame("茶", 0) == "0003e88cb6"
+assert zeromq.frame("a\0b", 1) == "0103610062"
+assert string.slice(zeromq.frame(block, 0), 0, 18) == "020000000000002000"
+for bad in ["", "00", "0003ffff", "ff00", "0201", "02ffffffffffffffff", "zz00", "000"]
+    try
+        zeromq.frameBody(bad)
+        assert false
+    catch ValueError
+    end
+end
+assert zeromq.socketName(10) == "XSUB"
+assert zeromq.socketName(-1) == "UNKNOWN"
+assert zeromq.transportName(4) == "epgm"
+assert zeromq.patternName(9) == "UNKNOWN"

@@ -1,0 +1,27 @@
+import zeromq
+
+func main(...) as int
+    if arg.length != 3 then throw ValueError "Expected ROUTER address and mode" end
+    auto context = zeromq.Context()
+    auto client = context.socket("DEALER", 10000)
+    client.setRoutingId(string.bytes(string(arg[2])))
+    client.setLinger(1000)
+    client.connect(string(arg[1]))
+    string block = "a\0"
+    for i in range(16)
+        block = block + block
+    end
+    bytes data = string.bytes(block)
+    assert client.sendMultipart([b"", string.bytes("消息"), b"\0\xff", data])
+    auto reply = client.receiveMultipart()
+    if reply == null then throw RuntimeError "Missing PyZMQ reply" end
+    assert reply.length == 4
+    assert reply[0] == data and reply[1] == b"\xff\0" and reply[2] == b"" and reply[3] == b"OK"
+    assert client.send(b"ack")
+    auto done = client.receive()
+    if done == null then throw RuntimeError "Missing acknowledgement" end
+    assert done == b"done"
+    client.close()
+    context.close()
+    return 0
+end

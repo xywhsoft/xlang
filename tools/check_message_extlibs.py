@@ -7,11 +7,26 @@ import platform
 import re
 import shutil
 import socket
+import sys
 import tempfile
+import zipfile
 
 from build_message_extlibs import static_sdk
 from check_ml_extlibs import (PLATFORM, ROOT, WINDOWS, XL, archive_package, command, compiler_identity,
-                              sha, tree, verify)
+                              download, sha, tree, verify)
+
+# The Windows SDK provides afunix.h but this libzmq version includes sys/socket.h under MinGW.
+ZEROMQ = {
+    "name": "zeromq", "version": "4.3.5", "source": "libzmq-4.3.5",
+    "url": "https://codeload.github.com/zeromq/libzmq/tar.gz/refs/tags/v4.3.5",
+    "sha256": "6c972d1e6a91a0ecd79c3236f04cf0126f2f4dfbbad407d72b4606a7ba93f9c6",
+    "target": "libzmq-static", "library": "zmq", "headers": {"include/zmq.h": "zmq.h"},
+    "notices": ["LICENSE", "AUTHORS"],
+    "options": ["-DBUILD_SHARED=OFF", "-DBUILD_STATIC=ON", "-DBUILD_TESTS=OFF", "-DENABLE_DRAFTS=OFF",
+                "-DWITH_DOC=OFF", "-DWITH_DOCS=OFF", "-DENABLE_WS=OFF",
+                "-DWITH_LIBSODIUM=OFF", "-DENABLE_CURVE=OFF", "-DWITH_LIBBSD=OFF"]
+               + (["-DZMQ_HAVE_IPC=OFF"] if WINDOWS else []),
+}
 
 NANOMSG = {
     "name": "nanomsg", "version": "1.2.1", "source": "nanomsg-1.2.1",
@@ -29,7 +44,15 @@ NANOMSG = {
                 "-DNN_ENABLE_NANOCAT=OFF"],
 }
 
-SPECS = {"nanomsg": NANOMSG}
+SPECS = {"nanomsg": NANOMSG, "zeromq": ZEROMQ}
+PYZMQ = (
+    ("30/0f/55f8c02c182856743b82dde46b2dc3e314edda7f1098c12a8227eeda0833/"
+     "pyzmq-26.4.0-cp312-cp312-win_amd64.whl",
+     "056a97aab4064f526ecb32f4343917a4022a5d9efb6b9df990ff72e1879e40be") if WINDOWS else
+    ("41/59/56bbdc5689be5e13727491ad2ba5efd7cd564365750514f9bc8f212eef82/"
+     "pyzmq-26.4.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+     "66c760d0226ebd52f1e6b644a9e839b5db1e107a23f2fcd46ec0569a4fdd4e63")
+)
 
 
 def library_name(name):
@@ -49,8 +72,12 @@ def build(work, spec, sdk, cxx):
         shutil.copy2(sdk / notice, package)
     flags = ["-std=c++17", "-O2", "-Wall", "-Wextra", "-shared", "-s", "-I", sdk / "include",
              "-I", package / "include", "-I", XL.parent / "include"]
-    prefix = "xl_nn_"
-    flags.append("-DNN_STATIC_LIB")
+    if name == "zeromq":
+        prefix = "xl_zmq_"
+        flags.append("-DZMQ_STATIC")
+    else:
+        prefix = "xl_nn_"
+        flags.append("-DNN_STATIC_LIB")
     link = [sdk / "core.a", "-Wl,--gc-sections"]
     if WINDOWS:
         header = (package / f"include/xl_{name}.h").read_text(encoding="utf-8")
@@ -128,8 +155,44 @@ def nn_peer():
     return "stream.xl", serve, info
 
 
-def exercise(package, work):
-    script, serve, info = nn_peer()
+def zmq_peer(work, fetch):
+    if sys.version_info[:2] != (3, 12) or sys.implementation.name != "cpython":
+        raise RuntimeError("Use CPython 3.12 x64 for the pinned PyZMQ peer")
+    path, digest = PYZMQ
+    wheel = work.parent / "downloads" / Path(path).name
+    download(wheel, "https://files.pythonhosted.org/packages/" + path, digest, fetch)
+    with zipfile.ZipFile(wheel) as archive:
+        archive.extractall(work / "reference")
+    sys.path.insert(0, str(work / "reference"))
+    import zmq
+    if not Path(zmq.__file__).is_relative_to(work / "reference") or zmq.__version__ != "26.4.0":
+        raise RuntimeError("Expected pinned PyZMQ peer")
+
+    def serve(ready, mode):
+        identity = mode.encode("ascii")
+        payload = b"a\0" * 65536
+        with zmq.Context() as context, context.socket(zmq.ROUTER) as router:
+            router.linger = 1000
+            router.sndtimeo = 10000
+            router.rcvtimeo = 30000
+            router.router_mandatory = 1
+            router.bind("tcp://127.0.0.1:*")
+            ready.set_result(router.getsockopt_string(zmq.LAST_ENDPOINT))
+            if router.recv_multipart() != [identity, b"", "消息".encode(), b"\0\xff", payload]:
+                raise RuntimeError("Unexpected DEALER message")
+            router.send_multipart([identity, payload, b"\xff\0", b"", b"OK"])
+            if router.recv_multipart() != [identity, b"ack"]:
+                raise RuntimeError("Missing DEALER acknowledgement")
+            router.send_multipart([identity, b"done"])
+        return mode
+
+    info = {"pyzmq": zmq.__version__, "libzmq": zmq.zmq_version(), "wheelSha256": digest,
+            "payloadBytes": 131072, "transport": "DEALER/ROUTER TCP loopback"}
+    return "router.xl", serve, info
+
+
+def exercise(package, work, args):
+    script, serve, info = zmq_peer(work, args.fetch) if package.name == "zeromq" else nn_peer()
     tasks = []
 
     def run_peer(ready, mode):
@@ -178,7 +241,7 @@ def main():
     compiler, sources = compiler_identity(), tree(binding)
     sdk = static_sdk(work, spec, args.cc, args.cxx, args.fetch)
     archive, package = build(work, spec, sdk, args.cxx)
-    tests, reference = exercise(package, work)
+    tests, reference = exercise(package, work, args)
     report = {
         "name": args.name, "platform": PLATFORM, "compiler": compiler, "sources": sources,
         "upstreamVersion": spec["version"], "upstreamSha256": spec["sha256"], "upstreamUrl": spec["url"],

@@ -1,0 +1,281 @@
+extern "xl_zmq_context*" class _Context @header("xl_zeromq.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_zmq_socket*" class _Socket @header("xl_zeromq.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_zmq_error" @header("xl_zeromq.h") @no_raise func _error(c_int code) as string
+extern "xl_zmq_new" @header("xl_zeromq.h") @no_raise @c_outputs(-1,1) func _new(c_int threads) as (c_int,_Context?)
+extern "xl_zmq_release" @header("xl_zeromq.h") @no_raise func _release(_Context? ctx)
+extern "xl_zmq_shutdown" @header("xl_zeromq.h") @no_raise func _shutdown(_Context ctx) as c_int
+extern "xl_zmq_open" @header("xl_zeromq.h") @no_raise @c_outputs(-1,5) func _open(_Context ctx, c_int kind, c_int ms, c_int maxBytes, c_int maxParts) as (c_int,_Socket?)
+extern "xl_zmq_close" @header("xl_zeromq.h") @no_raise func _close(_Socket? handle)
+extern "xl_zmq_endpoint" @header("xl_zeromq.h") @no_raise func _endpoint(_Socket handle, c_int action, string address, c_size length) as c_int
+extern "xl_zmq_last" @header("xl_zeromq.h") @no_raise func _last(_Socket handle) as string
+extern "xl_zmq_filter" @header("xl_zeromq.h") @no_raise @c_span(2,"const char*","size_t") func _filter(_Socket handle, c_int option, bytes data) as c_int
+extern "xl_zmq_linger" @header("xl_zeromq.h") @no_raise func _linger(_Socket handle, c_int ms) as c_int
+extern "xl_zmq_poll" @header("xl_zeromq.h") @no_raise func _poll(_Socket handle, c_int write, c_int ms) as c_int
+extern "xl_zmq_send" @header("xl_zeromq.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_record(1,"XlZmqPart") @c_array_span_field(1,"data","size",0,"const char*","size_t") func _send(_Socket handle, array<bytes> parts, int count=-1) as c_int
+extern "xl_zmq_receive" @header("xl_zeromq.h") @no_raise @c_outputs(-1,1) func _receive(_Socket handle) as (c_int,c_int)
+extern "xl_zmq_part" @header("xl_zeromq.h") @no_raise @c_result("bytes_view") func _part(_Socket handle, c_int index) as bytes
+extern "xl_zmq_clear" @header("xl_zeromq.h") @no_raise func _clear(_Socket handle)
+
+func checkedInt(int n, int low=0) as c_int
+    if n < low or n > 2147483647 then throw ValueError "ZeroMQ integer outside supported range" end
+    return c_int(n)
+end
+
+func checkStatus(c_int code)
+    if int(code) == -2 then throw ValueError _error(code) end
+    if int(code) != 0 then throw RuntimeError _error(code) + " (" + string(int(code)) + ")" end
+end
+
+func completed(c_int code) as bool
+    if int(code) == -1 then return false end
+    checkStatus(code)
+    return true
+end
+
+export func socketName(int stype) as string
+    array<string> names = ["PAIR", "PUB", "SUB", "REQ", "REP", "DEALER", "ROUTER", "PULL", "PUSH", "XPUB", "XSUB"]
+    if stype < 0 or stype >= names.length then return "UNKNOWN" end
+    return names[stype]
+end
+
+func socketType(string kind) as c_int
+    string name = string.upper(kind)
+    for i in range(11)
+        if socketName(i) == name then return c_int(i) end
+    end
+    throw ValueError "Unknown ZeroMQ socket type"
+end
+
+export class Socket
+    private _Socket? handle
+
+    create(_Context ctx, string kind, int timeoutMs, int maxBytes, int maxParts)
+        auto code, handle = _open(ctx, socketType(kind), checkedInt(timeoutMs), checkedInt(maxBytes, 1), checkedInt(maxParts, 1))
+        checkStatus(code)
+        self.handle = handle
+    end
+
+    destroy()
+        self.close()
+    end
+
+    private func checked() as _Socket
+        auto handle = self.handle
+        if handle == null then throw RuntimeError "ZeroMQ socket is closed" end
+        return handle
+    end
+
+    func close()
+        auto handle = self.handle
+        self.handle = null
+        _close(handle)
+    end
+
+    func bind(string address) as string
+        auto handle = self.checked()
+        checkStatus(_endpoint(handle, c_int(0), address, c_size(string.byteLen(address))))
+        return _last(handle)
+    end
+
+    func connect(string address)
+        checkStatus(_endpoint(self.checked(), c_int(1), address, c_size(string.byteLen(address))))
+    end
+
+    func unbind(string address)
+        checkStatus(_endpoint(self.checked(), c_int(2), address, c_size(string.byteLen(address))))
+    end
+
+    func disconnect(string address)
+        checkStatus(_endpoint(self.checked(), c_int(3), address, c_size(string.byteLen(address))))
+    end
+
+    func subscribe(bytes prefix=b"")
+        checkStatus(_filter(self.checked(), c_int(0), prefix))
+    end
+
+    func unsubscribe(bytes prefix=b"")
+        checkStatus(_filter(self.checked(), c_int(1), prefix))
+    end
+
+    func setRoutingId(bytes id)
+        if id.length < 1 or id.length > 255 or id[0] == 0 then throw ValueError "Invalid ZeroMQ routing ID" end
+        checkStatus(_filter(self.checked(), c_int(2), id))
+    end
+
+    func setLinger(int ms)
+        checkStatus(_linger(self.checked(), checkedInt(ms)))
+    end
+
+    func readable(int timeoutMs=0) as bool
+        return completed(_poll(self.checked(), c_int(0), checkedInt(timeoutMs)))
+    end
+
+    func writable(int timeoutMs=0) as bool
+        return completed(_poll(self.checked(), c_int(1), checkedInt(timeoutMs)))
+    end
+
+    func sendMultipart(array<bytes> parts) as bool
+        if parts.length < 1 then throw ValueError "Expected at least one ZeroMQ frame" end
+        return completed(_send(self.checked(), parts))
+    end
+
+    func send(bytes data) as bool
+        return self.sendMultipart([data])
+    end
+
+    func receiveMultipart() as array<bytes>?
+        auto handle = self.checked()
+        auto code, count = _receive(handle)
+        if not completed(code) then return null end
+        try
+            array<bytes> parts = []
+            for i in range(int(count))
+                parts.push(_part(handle, c_int(i)))
+            end
+            return parts
+        finally
+            _clear(handle)
+        end
+    end
+
+    func receive() as bytes?
+        auto parts = self.receiveMultipart()
+        if parts == null then return null end
+        if parts.length != 1 then throw ValueError "Expected a single ZeroMQ frame" end
+        return parts[0]
+    end
+end
+
+export class Context
+    private _Context? handle
+
+    create(int threads=1)
+        if threads > 64 then throw ValueError "Expected 1 to 64 I/O threads" end
+        auto code, handle = _new(checkedInt(threads, 1))
+        checkStatus(code)
+        self.handle = handle
+    end
+
+    destroy()
+        self.close()
+    end
+
+    private func checked() as _Context
+        auto handle = self.handle
+        if handle == null then throw RuntimeError "ZeroMQ context is closed" end
+        return handle
+    end
+
+    func socket(string kind, int timeoutMs=2000, int maxBytes=67108864, int maxParts=4096) as Socket
+        return Socket(self.checked(), kind, timeoutMs, maxBytes, maxParts)
+    end
+
+    func shutdown()
+        checkStatus(_shutdown(self.checked()))
+    end
+
+    func close()
+        auto handle = self.handle
+        self.handle = null
+        _release(handle)
+    end
+end
+
+export func transportName(int proto) as string
+    array<string> names = ["tcp", "ipc", "inproc", "pgm", "epgm"]
+    if proto < 0 or proto >= names.length then return "UNKNOWN" end
+    return names[proto]
+end
+
+export func endpoint(int proto, string addr, int port) as string
+    string address = transportName(proto) + "://" + addr
+    if proto == 0 then return address + ":" + string(port) end
+    return address
+end
+
+export func validPattern(int pattern) as int
+    if pattern >= 0 and pattern <= 3 then return 1 end
+    return 0
+end
+
+export func patternName(int pattern) as string
+    array<string> names = ["REQ-REP", "PUB-SUB", "PUSH-PULL", "PAIR"]
+    if validPattern(pattern) == 0 then return "UNKNOWN" end
+    return names[pattern]
+end
+
+export func zmtpVersion() as int
+    return 3
+end
+
+export func defaultPort() as int
+    return 5555
+end
+
+// ZMTP data frames. The size is a byte count, including embedded NULs.
+export func frame(string body, int more) as string
+    auto out = Buffer()
+    int flags = 0
+    if more != 0 then flags = 1 end
+    int n = string.byteLen(body)
+    if n > 255 then
+        out.appendByte(flags | 2)
+        for i in range(8)
+            out.appendByte((n >> (56 - i * 8)) & 255)
+        end
+    else
+        out.appendByte(flags)
+        out.appendByte(n)
+    end
+    out.append(body)
+    return out.hex()
+end
+
+export func multipart(string part1, string part2) as string
+    return frame(part1, 1) + frame(part2, 0)
+end
+
+func parseFrame(string raw) as (Buffer,int,int)
+    auto data = Buffer()
+    try
+        data.append(codec.hexDecode(raw))
+    catch IOError
+        throw ValueError "Invalid ZMTP hexadecimal data"
+    end
+    if data.length < 2 then throw ValueError "Truncated ZMTP header" end
+    int flags = data.byteAt(0)
+    if flags > 3 then throw ValueError "Expected ZMTP data frame" end
+    int width = 1
+    if (flags & 2) != 0 then width = 8 end
+    int available = data.length - width - 1
+    if available < 0 then throw ValueError "Truncated ZMTP length" end
+    int size = 0
+    for i in range(width)
+        size = size * 256 + data.byteAt(1 + i)
+        if size > available then throw ValueError "Truncated ZMTP body" end
+    end
+    data.remove(0, width + 1)
+    return data, size, flags & 1
+end
+
+export func frameBody(string frame_hex) as string
+    auto data, size, more = parseFrame(frame_hex)
+    if size == 0 then return "" end
+    return data.text(size)
+end
+
+export func hasMore(string frame_hex) as int
+    auto data, size, more = parseFrame(frame_hex)
+    return more
+end
+
+export func frameLen(string frame_hex) as int
+    auto data, size, more = parseFrame(frame_hex)
+    return size
+end

@@ -46,6 +46,7 @@ EXPECTED = {
     "harfbuzz": {"examples/shape.xl": "ltr Latn\n7\n8135\n"},
     "icu": {"examples/locales.xl": "Café\n3\n1.234,5\n1970-01-01 08:00:00\n"},
     "nanomsg": {"examples/request.xl": "nanomsg request OK\n"},
+    "zeromq": {"examples/echo.xl": "ZeroMQ echo OK\n"},
 }
 EXPORTS = {
     "libsvm": ("xl_svm_", "create add close train predict support_count export"),

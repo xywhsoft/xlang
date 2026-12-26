@@ -1,0 +1,97 @@
+{
+  "name": "zeromq",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/echo.xl": "c2531b304cd37c86004da334dfe74310ad057e4c355fa4a7405de360a7500ad8",
+    "include/xl_zeromq.h": "3a23b73e30ddc8de51224be06e4dbed03e0e90dbf1ce02ebdea6dd06ccd66f56",
+    "native/binding.cc": "3fd75610864ff203947a745bbd1b765296882e7dbe99832141a58a0985c7e62e",
+    "README.md": "8aceb39b76d49ab577e4de43a27bf465550f05cd3c6c68bbc6cc4d07fcf18a30",
+    "src/zeromq.xl": "c4c7513c985f78b0ac15e972b1561e82f97b3a9bb3227c94ba649ee79ac0a8b3",
+    "test/errors.xl": "ddab0c69e320af603ef78b78f5c9fd39533be77868f845cb8dbe29bafaa67079",
+    "test/frames.xl": "0719df8e0f643f4ae851ff29b319ccc7d25a85c3ad10b4ba47c260307c46492b",
+    "test/router.xl": "8d366cbcb3f215aac6af0b2190ed01d01581ec11b4492019494d35f0fb07a192",
+    "test/sockets.xl": "0583949629795bb19a11b7e8759efa3db4c9e685d15c5bfdc17084f9808fd323"
+  },
+  "upstreamVersion": "4.3.5",
+  "upstreamSha256": "6c972d1e6a91a0ecd79c3236f04cf0126f2f4dfbbad407d72b4606a7ba93f9c6",
+  "upstreamUrl": "https://codeload.github.com/zeromq/libzmq/tar.gz/refs/tags/v4.3.5",
+  "coreSha256": "e26643db4504f834482a0ea87929736a39c548e6ad1411b878a91d55be4b8a9e",
+  "tests": [
+    {
+      "source": "extlib_zeromq.xl",
+      "sha256": "f6f803db664234527e4651a67cb775e7f2dd361a7d4406a5bff51bfedddefd04"
+    },
+    {
+      "source": "echo.xl",
+      "sha256": "c2531b304cd37c86004da334dfe74310ad057e4c355fa4a7405de360a7500ad8"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "ddab0c69e320af603ef78b78f5c9fd39533be77868f845cb8dbe29bafaa67079"
+    },
+    {
+      "source": "frames.xl",
+      "sha256": "0719df8e0f643f4ae851ff29b319ccc7d25a85c3ad10b4ba47c260307c46492b"
+    },
+    {
+      "source": "router.xl",
+      "sha256": "8d366cbcb3f215aac6af0b2190ed01d01581ec11b4492019494d35f0fb07a192"
+    },
+    {
+      "source": "sockets.xl",
+      "sha256": "0583949629795bb19a11b7e8759efa3db4c9e685d15c5bfdc17084f9808fd323"
+    },
+    {
+      "source": "01_read_short_frame_size.xl",
+      "sha256": "586644d98e99f3e47d64e8c48f08459e38f6d207017adf383a42378645775cc9"
+    },
+    {
+      "source": "02_split_two_short_frames.xl",
+      "sha256": "d349f36522eb1979e320379a7b80b380cefad62cd333d357da6e08a151d85dd2"
+    }
+  ],
+  "reference": {
+    "pyzmq": "26.4.0",
+    "libzmq": "4.3.5",
+    "wheelSha256": "056a97aab4064f526ecb32f4343917a4022a5d9efb6b9df990ff72e1879e40be",
+    "payloadBytes": 131072,
+    "transport": "DEALER/ROUTER TCP loopback",
+    "modes": [
+      "jit",
+      "aot"
+    ]
+  },
+  "installed": false,
+  "native": {
+    "xlang_zeromq.dll": "a4f4353a2556c8df87df3892aa039b6cad009885fa1aedbd582c07a53aff35ff"
+  },
+  "archive": "D:/xlang-dev-materials/core-extlibs/zeromq-win_x64-r6xhxvvl/zeromq-win_x64.zip",
+  "archiveSha256": "786f087eec7c0b7289e9b3ba6c54ca7f87ed6f763f0554b335aca80bb622ae55",
+  "tools": {
+    "gcc": "gcc (GCC) 15.2.0",
+    "g++": "g++ (GCC) 15.2.0",
+    "cmake": "cmake version 3.31.6"
+  },
+  "builders": {
+    "build_message_extlibs.py": "8199356abb16d10d80e2bbee8a78bf72de075fa2366f863ad30fadcec2d476fe",
+    "check_message_extlibs.py": "877024dc4440974e439c3074fb1f71080f9d28d38aada04040dad258ed95f69c",
+    "check_ml_extlibs.py": "6bafcf623f9a7699cc1c7efa3b24039ac0582c9ebf5097dd35e6ca91d3d80de1"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "TCP peer exchange",
+    "timeouts and invalid socket state",
+    "byte-identical package rebuild reusing the same upstream static library"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/zeromq-win_x64-repeat-toc4yka2/zeromq-win_x64.zip",
+    "archiveSha256": "786f087eec7c0b7289e9b3ba6c54ca7f87ed6f763f0554b335aca80bb622ae55"
+  }
+}

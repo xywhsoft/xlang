@@ -35,7 +35,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 17 个 Windows x64 候选，其中 4 个为纯源码包，13 个携带上游原生库。另 42 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一包优先验证 `zeromq` 的本地收发、超时和断开恢复。
+2026-12-27 已有 18 个 Windows x64 候选，其中 4 个为纯源码包，14 个携带上游原生库。另 41 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一包优先验证 `nsq` 与本地 nsqd 的发布、消费、确认和重新入队。
 
 ### 原生机器学习包设计
 
@@ -111,6 +111,10 @@
 [nanomsg 2.0.0](../lib/bindings/nanomsg/README.md) 绑定 nanomsg 1.2.1，支持二进制消息、端点管理、订阅过滤、轮询、超时、重发与重连设置。保留 10 个辅助入口并兼容旧的问卷协议编号。运行 `python -B tools/check_message_extlibs.py nanomsg --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
 [8 个入口](../dev/release-materials/provenance/core-message-nanomsg-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。进程内验证请求回复、管道、订阅和问卷收发。独立 Python TCP 对端检查 PAIR 握手、空消息、128 KiB 二进制正文和掉线后自动重连。另测超限消息及状态错误。复用同一份上游静态库的两次归档相同。后续验证 Linux、IPC、WebSocket 和 BUS 多节点通信。
+
+[zeromq 2.0.0](../lib/bindings/zeromq/README.md) 绑定 libzmq 4.3.5，支持上下文、二进制单帧与多帧、路由标识、订阅、端点和超时管理。保留 12 个辅助接口，按 UTF-8 字节长度处理 ZMTP 数据帧。运行 `python -B tools/check_message_extlibs.py zeromq --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+
+[8 个入口](../dev/release-materials/provenance/core-message-zeromq-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。与 PyZMQ 26.4.0 在回环 TCP 上交换带路由标识的多帧消息，包含空帧、中文、内嵌零字节与 128 KiB 二进制数据。另测请求回复、XPUB 订阅事件、管道断开重连、超时、超限后读取下一条及资源释放。复用同一份上游静态库的两次归档相同。Windows MinGW 未启用 IPC，后续验证 Linux、跨机负载和代理场景。
 
 ### 已验证的源码候选
 

@@ -1,0 +1,57 @@
+import zeromq
+
+auto context = zeromq.Context()
+auto pull = context.socket("pull")
+auto push = context.socket("push")
+string address = pull.bind("tcp://127.0.0.1:*")
+assert address != "tcp://127.0.0.1:*"
+assert not pull.readable()
+for i in range(3)
+    push.connect(address)
+    assert push.writable(2000)
+    assert push.send(b"")
+    assert push.send(b"\xff\0test")
+    assert pull.readable(2000)
+    auto empty = pull.receive()
+    if empty == null then throw RuntimeError "Missing empty message" end
+    assert empty.length == 0
+    auto data = pull.receive()
+    if data == null then throw RuntimeError "Missing binary message" end
+    assert data == b"\xff\0test"
+    push.disconnect(address)
+end
+pull.unbind(address)
+push.close()
+pull.close()
+
+// Wait for the XPUB subscription event before publishing. No timed sleep.
+auto pub = context.socket("XPUB")
+auto sub = context.socket("SUB")
+sub.connect(pub.bind("inproc://topics"))
+sub.subscribe(b"a\0")
+auto subscribed = pub.receive()
+if subscribed == null then throw RuntimeError "Missing subscribe event" end
+assert subscribed == b"\x01a\0"
+assert pub.send(b"a")
+assert pub.sendMultipart([b"a\0topic", b"body"])
+auto news = sub.receiveMultipart()
+if news == null then throw RuntimeError "Missing publication" end
+assert news.length == 2 and news[0] == b"a\0topic" and news[1] == b"body"
+sub.unsubscribe(b"a\0")
+auto removed = pub.receive()
+if removed == null then throw RuntimeError "Missing unsubscribe event" end
+assert removed == b"\x00a\0"
+sub.close()
+pub.close()
+
+auto first = context.socket("PAIR")
+auto second = context.socket("PAIR")
+second.connect(first.bind("inproc://ownership"))
+context.close()
+context.close()
+assert second.send(b"alive")
+auto alive = first.receive()
+if alive == null then throw RuntimeError "Socket lost context" end
+assert alive == b"alive"
+first.close()
+second.close()

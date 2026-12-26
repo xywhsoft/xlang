@@ -1,0 +1,104 @@
+import zeromq
+
+auto context = zeromq.Context()
+try
+    context.socket("unknown")
+    assert false
+catch ValueError
+end
+for bad in [-1, 2147483648]
+    try
+        context.socket("REQ", bad)
+        assert false
+    catch ValueError
+    end
+end
+auto client = context.socket("DEALER", 10)
+assert not client.writable()
+assert not client.send(b"no peer")
+assert client.receiveMultipart() == null
+for bad in [b"", b"\0abc"]
+    try
+        client.setRoutingId(bad)
+        assert false
+    catch ValueError
+    end
+end
+for bad in ["", "unknown://name", "inproc://x\0y"]
+    try
+        client.connect(bad)
+        assert false
+    catch RuntimeError
+    end
+end
+client.close()
+client.close()
+try
+    client.receive()
+    assert false
+catch RuntimeError
+end
+
+auto small = context.socket("PAIR", 250, 4, 2)
+auto large = context.socket("PAIR")
+large.connect(small.bind("inproc://limits"))
+assert small.receive() == null
+array<bytes> empty = []
+try
+    small.sendMultipart(empty)
+    assert false
+catch ValueError
+end
+for parts in [[b"ab", b"cde"], [b"", b"", b""]]
+    try
+        small.sendMultipart(parts)
+        assert false
+    catch ValueError
+    end
+    assert small.sendMultipart([b"ok", b"\xff\0"])
+    auto valid = large.receiveMultipart()
+    if valid == null then throw RuntimeError "Missing valid frames" end
+    assert valid.length == 2 and valid[0] == b"ok" and valid[1] == b"\xff\0"
+    assert large.sendMultipart(parts)
+    assert large.send(b"next")
+    try
+        small.receiveMultipart()
+        assert false
+    catch ValueError
+    end
+    auto nextMessage = small.receive()
+    if nextMessage == null then throw RuntimeError "Missing message after oversized message" end
+    assert nextMessage == b"next"
+end
+assert large.sendMultipart([b"1", b"2"])
+try
+    small.receive()
+    assert false
+catch ValueError
+end
+assert large.send(b"3")
+auto third = small.receive()
+if third == null then throw RuntimeError "Missing single frame" end
+assert third == b"3"
+small.close()
+large.close()
+
+auto reply = context.socket("REP", 10)
+try
+    reply.send(b"out of sequence")
+    assert false
+catch RuntimeError
+end
+context.shutdown()
+try
+    reply.receive()
+    assert false
+catch RuntimeError
+end
+reply.close()
+context.close()
+try
+    context.socket("REQ")
+    assert false
+catch RuntimeError
+end
