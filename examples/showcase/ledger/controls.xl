@@ -1,0 +1,145 @@
+import xui
+
+export const c_uint ink = 0x193842FF
+export const c_uint soft = 0x537076FF
+export const c_uint green = 0x08765FFF
+export const c_uint paper = 0xF1F5F3FF
+export const c_uint white = 0xFFFFFFFF
+export const c_uint rust = 0xB44423FF
+export const c_uint mint = 0xD9F2E7FF
+
+export func rect(int x, int y, int width, int height) as xui.Rect
+    auto box = xui.Rect()
+    box.fX = c_int(x)
+    box.fY = c_int(y)
+    box.fW = c_int(width)
+    box.fH = c_int(height)
+    return box
+end
+
+func field(xui.Context ui, xui.Widget root, string hint, int maxLength) as xui.Input
+    auto box = ui.inputNative()
+    box.setColors(white,ink,0xBDD2CAFF,green)
+    box.setMaxLength(c_int(maxLength))
+    box.setPlaceholder(hint)
+    box.setRadius(6)
+    assert root.addChild(box) == 0
+    return box
+end
+
+export class Command
+    string name = ""
+    int index = 0
+end
+
+// The controls are reused across pages. Changes are queued until after XUI
+// finishes dispatch, so an input event cannot activate two different pages.
+export class Panel
+    xui.Canvas sheet
+    xui.Input day
+    xui.Input amount
+    xui.Input note
+    private xui.Font regular
+    private xui.Font large
+    private xui.Font small
+    private array<xui.Button> buttons = []
+    private array<Command> commands = []
+    private int used = 0
+    Command pending = Command()
+    bool wide = false
+    int w = 480
+    int h = 840
+
+    create(xui.Context ui, xui.Widget root, xui.Font regular, xui.Font large, xui.Font small)
+        self.regular = regular
+        self.large = large
+        self.small = small
+        self.sheet = ui.canvas()
+        assert root.addChild(self.sheet) == 0
+        self.day = field(ui,root,"YYYY-MM-DD",10)
+        self.amount = field(ui,root,"0.00",11)
+        self.note = field(ui,root,"可填写备注",72)
+        self.amount.setFont(large)
+        for i in range(48)
+            auto item = ui.buttonNative()
+            item.setBorder(0,0)
+            item.setRadius(6)
+            item.setDisabledTextColor(0x819790FF)
+            item.setVisible(0)
+            assert root.addChild(item) == 0
+            auto command = Command()
+            self.bind(item,command)
+            self.buttons.push(item)
+            self.commands.push(command)
+        end
+    end
+
+    private func bind(xui.Button item, Command command)
+        item.setClick(func(xui.Widget sender)
+            if self.pending.name == "" then
+                self.pending.name = command.name
+                self.pending.index = command.index
+            end
+        end)
+    end
+
+    func begin(bool wide, bool editing)
+        self.wide = wide
+        if wide then
+            self.w = 1032
+            self.h = 754
+        else
+            self.w = 480
+            self.h = 840
+        end
+        self.used = 0
+        self.sheet.setRect(rect(0,0,self.w,self.h))
+        self.sheet.setCanvasSize(c_float(self.w),c_float(self.h))
+        self.sheet.clear(paper)
+        self.day.setVisible(c_int(editing))
+        self.amount.setVisible(c_int(editing))
+        self.note.setVisible(c_int(editing))
+    end
+
+    func finish()
+        for i in range(self.used,self.buttons.length)
+            self.buttons[i].setVisible(0)
+        end
+    end
+
+    func fill(int x, int y, int width, int height, c_uint color)
+        if width > 0 and height > 0 then self.sheet.drawRectFill(rect(x,y,width,height),color) end
+    end
+
+    func text(string value, int x, int y, int width, int height, c_uint color=ink, int size=0, int align=0)
+        auto font = self.regular
+        if size == 1 then font = self.large end
+        if size == -1 then font = self.small end
+        self.sheet.drawText(font,value,rect(x,y,width,height),color,c_uint(272+align))
+    end
+
+    func button(string title, string name, int x, int y, int w, int h, int index=0, int style=0, bool enabled=true)
+        auto control = self.buttons[self.used]
+        auto command = self.commands[self.used]
+        command.name = name
+        command.index = index
+        self.used += 1
+        control.setText(title)
+        control.setRect(rect(x,y,w,h))
+        control.setEnabled(c_int(enabled))
+        control.setVisible(1)
+        if style == 1 then
+            control.setColors(green,0x086953FF,0x055340FF,green,0xE1EAE6FF)
+            control.setTextColor(white)
+        elseif style == 2 then
+            control.setColors(0xFCE7DCFF,0xFADACDFF,0xF7CCBAFF,0xFCE7DCFF,0xE1EAE6FF)
+            control.setTextColor(rust)
+        elseif style == 3 then
+            control.setColors(white,0xE8F3EFFF,mint,white,0xEDF2EFFF)
+            control.setTextColor(ink)
+        else
+            control.setColors(0xE1ECE7FF,0xCEE7DCFF,0xBADDCFFF,0xD2EADFFF,0xEAF0EDFF)
+            control.setTextColor(ink)
+        end
+    end
+end

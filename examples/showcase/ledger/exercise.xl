@@ -1,0 +1,105 @@
+import xui
+import "./book.xl" as book
+import "./workspace.xl" as view
+
+export func seed(book.Book data)
+    data.add("2026-04-01",863200,"工资","四月工资")
+    data.add("2026-04-03",-215000,"居住","房租")
+    data.add("2026-04-09",-23900,"购物","背包")
+    data.add("2026-04-14",-3200,"休闲","电影票")
+    data.add("2026-04-19",-9900,"学习","资料")
+    data.add("2026-04-21",-2800,"交通","地铁")
+    data.add("2026-04-23",-7600,"餐饮","两人午餐")
+end
+
+func tap(xui.Context ui, view.Workspace scene, int x, int y)
+    assert ui.layout() == 0
+    ui.inputPointerDownEx(uint64(1),xui.XUI_POINTER_TYPE_TOUCH,c_int(x),c_int(y),1,1)
+    ui.inputPointerUpEx(uint64(1),xui.XUI_POINTER_TYPE_TOUCH,c_int(x),c_int(y),1,0)
+    assert ui.dispatchPendingEvents() == 0
+    scene.tick(false)
+    if scene.failed then println(scene.status) end
+    assert not scene.failed
+end
+
+// Capture a different real widget state in each frame. All test data is
+// ephemeral. No system clipboard access or user-supplied SQL is involved.
+export func frame(xui.Context ui, view.Workspace scene, int number) as string
+    if number == 0 then
+        scene.month = "2026-04"
+        scene.home()
+        scene.tick(true)
+        return "desktop"
+    elseif number == 1 then
+        scene.tick(false)
+        tap(ui,scene,410,38)
+        assert scene.mode == "form"
+        scene.panel.day.setText("2026-04-25")
+        scene.panel.note.setText("手冲咖啡")
+        tap(ui,scene,84,526)
+        tap(ui,scene,235,580)
+        tap(ui,scene,88,687)
+        tap(ui,scene,390,525)
+        tap(ui,scene,235,685)
+        string digits = scene.panel.amount.getText() ?? ""
+        assert digits == "15.30",digits
+        return "form"
+    elseif number == 2 then
+        tap(ui,scene,270,750)
+        assert scene.mode == "home" and scene.page.entries.length == 8
+        assert scene.page.entries[0].current().cents == -1530
+        tap(ui,scene,412,751)
+        assert scene.offset == 6
+        tap(ui,scene,70,751)
+        assert scene.offset == 0
+        tap(ui,scene,420,341)
+        assert scene.editing
+        scene.panel.amount.setText("15.50")
+        tap(ui,scene,280,750)
+        assert scene.page.entries[0].current().cents == -1550
+        return "phone"
+    elseif number == 3 then
+        tap(ui,scene,196,272)
+        assert scene.graph and scene.page.spending[0] == 9150
+        return "chart"
+    elseif number == 4 then
+        auto other = book.Book(":memory:")
+        try
+            other.merge(scene.data.packet(),true)
+            auto previous = other.month("2026-04").entries[0]
+            other.edit(previous,"2026-04-25",-1600,"餐饮","含打包费")
+            scene.data.remove(scene.page.entries[0])
+            scene.home()
+            tap(ui,scene,295,40)
+            assert scene.mode == "sync"
+            scene.stage(other.packet())
+            scene.act("cancel")
+            assert scene.data.month("2026-04").conflicts.length == 0
+            scene.stage(other.packet())
+            assert scene.preview.added == 1 and scene.preview.conflicts == 1
+        finally
+            other.close()
+        end
+        return "sync"
+    elseif number == 5 then
+        tap(ui,scene,302,562)
+        assert scene.page.conflicts.length == 1
+        tap(ui,scene,382,270)
+        assert scene.mode == "resolve"
+        if scene.selected.tips[0].removed then tap(ui,scene,401,215) end
+        return "conflict"
+    end
+    tap(ui,scene,246,600)
+    tap(ui,scene,246,600)
+    assert scene.page.conflicts.length == 0 and scene.page.entries[0].current().cents == -1600
+    scene.act("edit",0)
+    scene.act("delete")
+    assert scene.confirming
+    scene.act("delete")
+    assert scene.page.entries.length == 7 and scene.page.conflicts.length == 0
+    scene.act("month",1)
+    assert scene.page.entries.length == 0
+    scene.act("month",-1)
+    assert scene.page.entries.length == 7
+    return "complete"
+end

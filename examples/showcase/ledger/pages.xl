@@ -1,0 +1,229 @@
+import "./book.xl" as book
+import "./money.xl" as cash
+import "./controls.xl" as ui
+
+func header(ui.Panel p, string title)
+    p.fill(0,0,p.w,76,ui.white)
+    p.fill(22,22,29,32,ui.green)
+    p.fill(28,29,16,3,ui.white)
+    p.fill(28,36,12,3,0xA8E6CCFF)
+    p.fill(28,43,8,3,0xA8E6CCFF)
+    p.text(title,64,8,250,60,ui.ink,1)
+end
+
+export func bar(ui.Panel p, string status, bool failed)
+    int top = p.h-48
+    p.fill(0,top,p.w,48,0xE5EEE9FF)
+    c_uint color = ui.soft
+    if failed then color = ui.rust end
+    p.text(status,20,top,p.w-40,48,color,-1)
+end
+
+func summary(ui.Panel p, string month, book.Statement page)
+    int w = p.w
+    p.fill(18,92,w-36,146,0x144A45FF)
+    p.text("本月结余",38,101,150,35,0xB2DBCEFF,-1)
+    p.text(cash.money(page.income-page.expense),38,132,w-76,50,ui.white,1)
+    p.button("‹","month",w-234,104,48,42,-1)
+    p.text(month,w-184,104,106,42,ui.white,0,1)
+    p.button("›","month",w-76,104,48,42,1)
+    int half = int((w-36)/2)
+    p.fill(38,186,w-76,1,0x3D6A60FF)
+    p.text("收入",38,191,54,40,0xA5E3C9FF,-1)
+    p.text(cash.money(page.income),88,191,half-85,40,ui.white,-1)
+    p.text("支出",half+35,191,54,40,0xFFD2ACFF,-1)
+    p.text(cash.money(page.expense),half+85,191,half-85,40,ui.white,-1)
+end
+
+func chart(ui.Panel p, book.Statement page, int left, int width, int top)
+    auto names = cash.categories()
+    int gap = 39
+    if not p.wide then gap = 48 end
+    p.fill(left,top,width,gap*names.length+12,ui.white)
+    for i in range(names.length)
+        int y = top+6+gap*i
+        p.text(names[i],left+12,y,58,gap,ui.ink,-1)
+        int track = width-210
+        int fill = 0
+        if page.expense > 0 then fill = int(float(track)*float(page.spending[i])/float(page.expense)) end
+        if page.spending[i] > 0 and fill < 2 then fill = 2 end
+        int baseline = y+int(gap/2)-5
+        p.fill(left+68,baseline,track,10,0xE5EEE9FF)
+        p.fill(left+68,baseline,fill,10,0x229978FF)
+        p.text(cash.money(page.spending[i]),left+width-140,y,126,gap,ui.ink,-1,2)
+    end
+end
+
+func records(ui.Panel p, book.Statement page, int offset, int left, int width, int top)
+    int gap = 68
+    if p.wide then gap = 59 end
+    int count = page.entries.length
+    p.fill(left,top,width,gap*6,ui.white)
+    if count == 0 then
+        p.text("本月还没有收支",left,top+92,width,52,ui.soft,0,1)
+        p.text("点右上角「记一笔」开始",left,top+144,width,44,ui.soft,-1,1)
+    end
+    for i in range(6)
+        if offset+i >= count then break end
+        auto row = page.entries[offset+i].current()
+        int y = top+gap*i
+        c_uint color = ui.ink
+        string money = cash.money(row.cents)
+        if row.cents > 0 then
+            color = ui.green
+            money = "+" + money
+        end
+        p.fill(left+14,y+12,4,gap-24,color)
+        p.text(row.category,left+31,y+3,100,30,ui.ink)
+        p.text(string.slice(row.day,5) + "   " + row.note,left+31,y+30,width-252,27,ui.soft,-1)
+        p.text(money,left+width-220,y,140,gap,color,0,2)
+        p.button("编辑","edit",left+width-70,y+int((gap-44)/2),60,44,offset+i)
+        p.fill(left+12,y+gap-1,width-24,1,ui.paper)
+    end
+    int footer = top+gap*6+12
+    if p.wide then footer -= 8 end
+    p.button("上一页","page",left,footer,94,46,-6,0,offset>0)
+    p.text(string(count)+" 笔  /  第 "+string(int(offset/6)+1)+" 页",left+98,footer,width-196,46,ui.soft,-1,1)
+    p.button("下一页","page",left+width-94,footer,94,46,6,0,offset+6<count)
+end
+
+export func home(ui.Panel p, string month, book.Statement page, int offset, bool graph)
+    header(p,"月笺")
+    p.button("同步","sync",p.w-222,13,86,50)
+    p.button("记一笔","add",p.w-126,13,108,50,0,1)
+    summary(p,month,page)
+    string issues = "冲突 " + string(page.conflicts.length)
+    if p.wide then
+        p.text("分类支出",20,249,300,42)
+        p.text("收支明细",422,249,170,42)
+        if page.conflicts.length > 0 then p.button(issues,"resolve",p.w-152,244,134,46,0,2) end
+        chart(p,page,18,384,298)
+        records(p,page,offset,420,p.w-438,298)
+    else
+        int selected = 0
+        if graph then selected = 1 end
+        p.button("收支明细","tab",18,248,137,48,0,1-selected)
+        p.button("分类支出","tab",165,248,137,48,1,selected)
+        if page.conflicts.length > 0 then p.button(issues,"resolve",312,248,150,48,0,2) end
+        if graph then
+            chart(p,page,18,p.w-36,310)
+        else
+            records(p,page,offset,18,p.w-36,310)
+        end
+    end
+end
+
+func keypad(ui.Panel p, int x, int y, int width, int height)
+    auto keys = ["1","2","3","4","5","6","7","8","9",".","0","退格"]
+    int cell = int((width+8)/3)
+    for i in range(keys.length)
+        p.button(keys[i],"digit",x+(i%3)*cell,y+int(i/3)*(height+7),cell-8,height,i,3)
+    end
+end
+
+export func form(ui.Panel p, bool editing, bool income, int category, bool deleting)
+    string title = "记一笔"
+    if editing then title = "修改账目" end
+    header(p,title)
+    p.button("取消","back",p.w-114,14,96,48)
+    int x = 18
+    int w = 444
+    int top = 90
+    if p.wide then
+        x = 72
+        top = 124
+    end
+    int side = 0
+    if income then side = 1 end
+    p.button("支出","kind",x,top,218,49,0,1-side)
+    p.button("收入","kind",x+226,top,218,49,1,side)
+    p.amount.setRect(ui.rect(x,top+60,354,62))
+    p.button("清空","clear",x+364,top+60,80,62)
+    p.button("前一天","day",x,top+134,78,48,-1)
+    p.day.setRect(ui.rect(x+88,top+134,268,48))
+    p.button("后一天","day",x+366,top+134,78,48,1)
+    auto names = cash.categories()
+    for i in range(names.length)
+        p.button(names[i],"category",x+(i%3)*151,top+194+int(i/3)*52,142,46,i,c_int(i==category))
+    end
+    p.note.setRect(ui.rect(x,top+354,354,48))
+    p.button("粘贴","paste",x+364,top+354,80,48)
+    int actionY = 724
+    if p.wide then
+        keypad(p,554,top,410,92)
+        actionY = 570
+    else
+        keypad(p,x,top+414,w,47)
+    end
+    int buttonWidth = w
+    if editing then
+        string remove = "删除"
+        if deleting then remove = "确认删除" end
+        p.button(remove,"delete",x,actionY,138,52,0,2)
+        buttonWidth = 296
+    end
+    p.button("保存账目","save",x+w-buttonWidth,actionY,buttonWidth,52,0,1)
+end
+
+export func exchange(ui.Panel p, int count, int part, bool waiting, book.Merge merge, int conflicts)
+    header(p,"离线同步")
+    p.button("返回","back",p.w-114,14,96,48)
+    int x = int((p.w-444)/2)
+    int total = int((count+book.pageSize-1)/book.pageSize)
+    p.text("发送这台设备的记录",x,92,444,42)
+    p.text("含备注与已删除的历史，仅与自己的设备交换。",x,132,444,34,ui.soft,-1)
+    p.text("按顺序复制分包，通过可信渠道传给另一端。",x,164,444,34,ui.soft,-1)
+    p.button("上一包","packet",x,210,104,48,-1,0,part>0)
+    string title = string(part+1) + " / " + string(total)
+    if count == 0 then title = "暂无记录" end
+    p.text(title,x+114,210,216,48,ui.ink,0,1)
+    p.button("下一包","packet",x+340,210,104,48,1,0,part+1<total)
+    p.button("复制明文同步包","copy",x,270,444,52,0,1,count>0)
+    p.fill(x,344,444,1,0xCADAD5FF)
+    p.text("接收另一台设备的记录",x,359,444,42)
+    if waiting then
+        p.fill(x,410,444,110,ui.white)
+        p.text("将新增 "+string(merge.added)+" 个版本，跳过 "+string(merge.duplicates)+" 个重复",x+12,416,420,46,ui.ink,-1)
+        p.text("含 "+string(merge.deleted)+" 个删除版本，合并后共 "+string(merge.conflicts)+" 笔冲突",x+12,464,420,46,ui.rust,-1)
+        p.button("取消预览","cancel",x,536,154,52)
+        p.button("确认合并","merge",x+164,536,280,52,0,1,merge.added>0)
+    else
+        p.text("复制收到的完整文字，再预览变动。",x,410,444,38,ui.soft,-1)
+        p.text("确认后写入账本。冲突需手动选择保留版本。",x,448,444,38,ui.soft,-1)
+        p.button("从剪贴板预览","read",x,506,444,52,0,1)
+    end
+    if conflicts > 0 then
+        p.button("待处理冲突  "+string(conflicts),"resolve",x,614,444,52,0,2)
+    end
+end
+
+export func resolve(ui.Panel p, book.Entry issue, int index, int remaining, bool confirming)
+    header(p,"处理冲突")
+    p.button("返回","back",p.w-114,14,96,48)
+    int x = int((p.w-444)/2)
+    auto row = issue.tips[index]
+    p.text("还有 "+string(remaining)+" 笔未计入统计",x,90,444,48)
+    p.text("切换版本查看差异，选定后重新同步。",x,141,444,38,ui.soft,-1)
+    p.button("上一版","version",x,192,120,48,-1,0,index>0)
+    p.text(string(index+1)+" / "+string(issue.tips.length),x+122,192,200,48,ui.ink,0,1)
+    p.button("下一版","version",x+324,192,120,48,1,0,index+1<issue.tips.length)
+    p.fill(x,260,444,289,ui.white)
+    string state = "保留"
+    c_uint color = ui.green
+    if row.removed then
+        state = "删除"
+        color = ui.rust
+    end
+    p.text(state+"    "+row.day+"    "+row.category,x+18,271,408,44,color)
+    p.text(cash.money(row.cents),x+18,323,408,54,ui.ink,1)
+    for i in range(4)
+        if string.len(row.note) > 18*i then
+            p.text(string.slice(row.note,18*i,18),x+18,386+36*i,408,36,ui.soft,-1)
+        end
+    end
+    string action = "选用这个版本"
+    if confirming then action = "确认"+state+"这笔账" end
+    int style = 1
+    if row.removed then style = 2 end
+    p.button(action,"choose",x,572,444,56,0,style)
+end

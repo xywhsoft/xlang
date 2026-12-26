@@ -1,0 +1,152 @@
+import xge
+import xui
+from xui import Surface
+import "./book.xl" as book
+import "./controls.xl" as widgets
+import "./workspace.xl" as view
+import "./exercise.xl" as checks
+
+func fontPath() as string
+    string name = "NotoSansMonoCJKsc-Regular.otf"
+    for base in [app.resourceDir(),"data/fonts","release/win_x64/data/fonts","../../../release/win_x64/data/fonts","/system/fonts"]
+        string filename = path.join(base,name)
+        if file.exists(filename) then return path.abs(filename) end
+    end
+    if file.exists("C:/Windows/Fonts/msyh.ttc") then return "C:/Windows/Fonts/msyh.ttc" end
+    throw FileError "未找到月笺中文字体，请按说明安装 APK 资源"
+end
+
+func destination(int width, int height, int w, int h) as xui.Rect
+    int targetW = width
+    int targetH = int(width*h/w)
+    if targetH > height then
+        targetH = height
+        targetW = int(height*w/h)
+    end
+    return widgets.rect(int((width-targetW)/2),int((height-targetH)/2),targetW,targetH)
+end
+
+func window(book.Book data, bool test, string output)
+    c_int flags = xge.XGE_INIT_RESIZABLE
+    if test then flags = xge.XGE_INIT_OFFSCREEN end
+    xge.init(1032,754,"月笺  /  记账",flags)
+    try
+        auto ui = xui.create()
+        try
+            string fileName = fontPath()
+            auto regular = ui.loadFont(fileName,22,c_uint(xui.XUI_FONT_FORMAT_TTF))
+            auto large = ui.loadFont(fileName,34,c_uint(xui.XUI_FONT_FORMAT_TTF))
+            auto small = ui.loadFont(fileName,19,c_uint(xui.XUI_FONT_FORMAT_TTF))
+            xui.Surface? surface = null
+            try
+                ui.setDefaultFont(regular)
+                auto root = ui.widget()
+                assert ui.setRootWidget(root) == 0
+                auto panel = widgets.Panel(ui,root,regular,large,small)
+                auto scene = view.Workspace(data,panel)
+                int lastWidth = 0
+                int frames = 0
+                xge.run(func() as c_int
+                    assert xge.begin() == 0
+                    int windowW = int(xge.getWidth())
+                    int windowH = int(xge.getHeight())
+                    if windowW <= 0 or windowH <= 0 then
+                        xge.nativeEnd()
+                        return 0
+                    end
+                    bool wide = windowW > windowH
+                    if test then wide = frames == 0 end
+                    int w = 480
+                    int h = 840
+                    if wide then
+                        w = 1032
+                        h = 754
+                    end
+                    if surface == null or lastWidth != w then
+                        if surface != null then
+                            auto previous = surface as Surface
+                            previous.close()
+                        end
+                        lastWidth = w
+                        surface = ui.createSurfaceRGBA(c_int(w),c_int(h),flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+                        ui.setViewportSize(c_int(w),c_int(h))
+                        assert root.setRect(widgets.rect(0,0,w,h)) == 0
+                        scene.dirty = true
+                    end
+                    auto target = destination(windowW,windowH,w,h)
+                    string name = ""
+                    if test then
+                        name = checks.frame(ui,scene,frames)
+                    else
+                        scene.tick(wide)
+                        assert ui.layout() == 0
+                        assert ui.pumpInputRect(target) == 0
+                        assert ui.dispatchPendingEvents() == 0
+                    end
+                    scene.tick(wide)
+                    assert ui.layout() == 0
+                    assert ui.update(xge.getDelta()) == 0
+                    ui.clearSurface(surface,0xF1F5F3FF)
+                    assert ui.invalidateAll() == 0
+                    ui.render(surface as Surface)
+                    if test then
+                        assert ui.getRenderStats().iRecoveredErrors == 0
+                        if output != "" then
+                            assert xge.flush() == 0
+                            auto pixels = Buffer()
+                            assert pixels.resize(w*h*4)
+                            xui.readSurfaceRGBA(surface as Surface,pixels)
+                            assert file.writeBytes(path.join(output,name+".rgba"),pixels.toBytes())
+                        end
+                    end
+                    xge.clear(0xF1F5F3FF)
+                    ui.drawSurface(surface as Surface,widgets.rect(0,0,w,h),target,0xFFFFFFFF,c_uint(xui.XUI_SURFACE_DRAW_SCREEN_SPACE))
+                    assert xge.nativeEnd() == 0
+                    frames += 1
+                    if test and frames >= 7 then return 1 end
+                    return 0
+                end)
+                if test then assert frames >= 7 end
+            finally
+                xge.setFrameCallback(null)
+                if surface != null then
+                    auto previous = surface as Surface
+                    previous.close()
+                end
+                ui.close()
+                small.close()
+                large.close()
+                regular.close()
+            end
+        finally
+            ui.close()
+        end
+    finally
+        xge.unit()
+    end
+end
+
+func main(...) as int
+    bool test = arg.length > 1 and string(arg[1]) == "check"
+    string filename = ":memory:"
+    string output = ""
+    if test then
+        if arg.length > 2 then
+            output = string(arg[2])
+            if path.exists(output) or not dir.create(output) then throw FileError "请指定一个新的画面输出目录" end
+        end
+    else
+        string folder = path.join(app.dataDir(),"yuejian")
+        dir.createAll(folder)
+        filename = path.join(folder,"ledger.sqlite")
+    end
+    auto data = book.Book(filename)
+    try
+        if test then checks.seed(data) end
+        window(data,test,output)
+        if test then println("ledger UI OK") end
+    finally
+        data.close()
+    end
+    return 0
+end

@@ -2,6 +2,30 @@
 
 月笺的桌面和 Android 客户端共用一个 xlang 账本。每台设备在自己的应用数据目录中使用 SQLite，月度收入、支出、结余和分类支出从有效记录计算。币种固定为人民币，金额以分存储。每笔支持 0.01 至 99999999.99 元，日期范围为 1900 至 2199 年。
 
+## 启动与构建
+
+从仓库根目录运行。Windows x64 SDK 需包含 XUI、XGE、SQLite 和 toolchains 下的 Clang、Android 目标及 APK 工具。可以在 IDE 中打开 [ledger.xlp](ledger.xlp)，或在 PowerShell 中任选以下命令。
+
+~~~powershell
+$ledger = ".\examples\showcase\ledger\ledger.ps1"
+& $ledger Run
+& $ledger Check
+& $ledger Windows
+& $ledger Android
+& $ledger Clipboard
+~~~
+
+- Run 打开窗口。Check 执行数据与图形回归，不读取真实账本。Windows 生成 build/showcase/ledger/desktop/ledger.exe，连同原版 Noto Sans Mono CJK SC 字体和许可一起使用。
+- Android 调用 SDK 的打包程序，生成唯一命名的 ARM64 调试 APK。系统至少为 Android 7.0（API 24），需 OpenGL ES 3。应用 ID 为 org.xlang.showcase.ledger，包中不申请网络权限。为允许本地调试版本升级，在忽略的构建目录下沿用 debug.jks。它仅用于调试，不能用于正式发行。请在更换签名或卸载前导出数据。
+- Clipboard 另需可在 PATH 中执行的 GCC。只通过脚本启动[隔离剪贴板测试](check_transfer.xl)，由 SDK 的 isolated_runner 创建临时 Windows 窗口站。All 依次执行 Check、Windows 和 Android，不需要 GCC。
+
+## 记账与核对
+
+1. 点击「记一笔」，选择支出或收入。可以直接输入金额，也可以使用触屏键盘。选择分类、日期，按需填写备注，再点「保存账目」。切换到其他月份后，新增时默认使用该月第一天。
+2. 用月份两侧的按钮切换月份。横屏同时显示分类占比和收支明细。竖屏用「分类支出」「收支明细」切换。每根条的长度表示该类支出占当月总支出的比例。
+3. 点击「编辑」修改金额、日期、分类和备注。删除需要再次确认。账本路径为应用数据目录 app.dataDir() 下的 yuejian/ledger.sqlite。脚本与原生程序可能使用不同的应用数据目录，切换运行方式时请先同步。
+4. 在发送端点「同步」，选择分包并点「复制明文同步包」。通过自己信任的通道传送。接收端在本机复制完整文字，回到月笺，点「从剪贴板预览」，核对变动后点「确认合并」。双向更新时，请把合并后的数据再传回另一端。最后清理剪贴板。应用不会自动联系网络服务。
+
 ## 离线同步的规则
 
 - [账本](book.xl)记录不可变版本。新记一笔生成一条初始记录，修改和删除分别追加一个引用旧版本的记录。删除会保留历史以便其他设备收到删除操作。
@@ -19,3 +43,19 @@
 ~~~
 
 [回归入口](check.xl)使用两个临时 SQLite 文件模拟独立设备，完成分位金额、闰日、跨月、过期编辑、无副作用预览、双向离线合并、冲突处理、旧包重放、编号碰撞回滚和重开检查。另用 301 条变动验证跨包依赖。预期依次输出 sync OK 10、pages OK 301、ledger OK。测试不读取用户账本或剪贴板。
+
+## 验收记录
+
+Windows x64 上，脚本与 Clang 静态程序的数据库测试均通过。两种运行方式均完成 [XUI 界面回归](exercise.xl)，通过真实触点按下和抬起事件操作数字键盘、保存、翻页、编辑、切换图表、合并和选择版本。回归还验证取消预览、删除确认和跨月切换。独立目录中的桌面程序正常退出。图形加载时出现 libpng 色彩配置警告，渲染统计未报告恢复错误。需要核查像素时，在空闲的新目录路径下保存原始 RGBA。
+
+~~~powershell
+& .\release\win_x64\xl.exe run .\examples\showcase\ledger\ledger.xlp -- check .\ledger-frames
+~~~
+
+桌面帧为 1032 × 754，另外六帧为 480 × 840。实测两种运行方式中，六帧的像素完全一致。冲突帧按随机版本编号排序，同一条选定记录可能位于第 1 或第 2 页，核对了金额与备注。另在隔离窗口站完成中文备注双向同步，确认剪贴板在预览之后改变不会替换已预览的数据。
+
+Android ARM64 已交叉编译为 XGE NativeActivity，使用 aapt 核对应用名、入口、API 和架构。检查了 APK 中原生库的 ELF 头、字体与许可文件，apksigner 的 v2、v3 签名验证和 zipalign 的 16 KiB 对齐检查通过。本机未找到 Android 设备或模拟器。上述竖屏回归使用 Windows 离屏宿主，尚无 Android 设备运行结论。
+
+### Android 设备复测
+
+在一台空白测试设备安装生成的 APK，记一笔 15.30 元的餐饮支出，旋转屏幕后切换月份并重启，检查金额和分类。复制到 Windows 测试账本后，两端离线分别修改和删除这笔账。再同步并预览，预期显示 1 笔冲突。选择保留已修改的版本，回传解决后的包，核对两端结余及再次导入时的新增数 0。测试时让应用保持前台，Android 会限制非前台应用访问剪贴板。

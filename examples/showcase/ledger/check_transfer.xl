@@ -1,0 +1,29 @@
+import "./book.xl" as book
+
+// Only run under the SDK's isolated_runner test window station.
+func main(...) as int
+    if (env.get("XL_APP_ISOLATED_STATION") ?? "") != "1" then return 2 end
+    if app.clipboardText() != "before" then return 2 end
+    auto sender = book.Book(":memory:")
+    auto receiver = book.Book(":memory:")
+    try
+        sender.add("2026-01-01",-2567,"交通","地铁到公园 / 新年")
+        assert app.setClipboardText(sender.packet())
+        string snapshot = app.clipboardText()
+        assert receiver.merge(snapshot).added == 1 and receiver.count() == 0
+        assert app.setClipboardText("clipboard changed after preview")
+        assert receiver.merge(snapshot,true).added == 1
+        auto item = receiver.month("2026-01").entries[0]
+        assert item.current().note == "地铁到公园 / 新年"
+        receiver.edit(item,"2026-01-01",-2550,"交通","更新")
+        assert app.setClipboardText(receiver.packet())
+        assert sender.merge(app.clipboardText(),true).added == 1
+        assert sender.month("2026-01").expense == 2550
+        println("ledger clipboard OK")
+    finally
+        sender.close()
+        receiver.close()
+        assert app.setClipboardText("after")
+    end
+    return 0
+end

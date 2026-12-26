@@ -1,0 +1,249 @@
+import "./book.xl" as book
+import "./money.xl" as cash
+import "./controls.xl" as ui
+import "./pages.xl" as pages
+
+export class Workspace
+    book.Book data
+    ui.Panel panel
+    book.Statement page = book.Statement()
+    string month
+    string mode = "home"
+    string status = ""
+    bool failed = false
+    bool graph = false
+    int offset = 0
+    bool editing = false
+    book.Entry selected = book.Entry()
+    bool income = false
+    int category = 0
+    bool confirming = false
+    int version = 0
+    int part = 0
+    string staged = ""
+    book.Merge preview = book.Merge()
+    bool dirty = true
+
+    create(book.Book data, ui.Panel panel)
+        self.data = data
+        self.panel = panel
+        self.month = string.slice(cash.today(),0,7)
+        self.home()
+    end
+
+    func home(string info="点「编辑」可修改或删除一笔记录")
+        self.page = self.data.month(self.month)
+        self.mode = "home"
+        self.graph = false
+        self.confirming = false
+        self.editing = false
+        self.staged = ""
+        self.offset = 0
+        self.failed = false
+        self.status = info
+        if self.page.conflicts.length > 0 then self.status = "存在未解决的冲突，相关账目暂不计入统计" end
+        self.dirty = true
+    end
+
+    private func edit(int index)
+        self.editing = index >= 0
+        self.confirming = false
+        self.income = false
+        self.category = 0
+        string day = cash.today()
+        if not string.startsWith(day,self.month) then day = self.month + "-01" end
+        string note = ""
+        string amount = ""
+        if self.editing then
+            self.selected = self.page.entries[index]
+            auto record = self.selected.current()
+            day = record.day
+            note = record.note
+            self.income = record.cents > 0
+            amount = cash.money(record.cents)
+            if not self.income then amount = string.slice(amount,1) end
+            auto names = cash.categories()
+            for i in range(names.length)
+                if names[i] == record.category then self.category = i end
+            end
+        end
+        self.panel.day.setText(day)
+        self.panel.amount.setText(amount)
+        self.panel.note.setText(note)
+        self.mode = "form"
+        self.status = "输入人民币金额，日期也可直接修改"
+    end
+
+    private func save()
+        string day = self.panel.day.getText() ?? ""
+        int cents = cash.amount(self.panel.amount.getText() ?? "")
+        if not self.income then cents = -cents end
+        string category = cash.categories()[self.category]
+        string note = self.panel.note.getText() ?? ""
+        if self.editing then
+            self.data.edit(self.selected,day,cents,category,note)
+        else
+            self.data.add(day,cents,category,note)
+        end
+        self.month = string.slice(day,0,7)
+        self.home("已保存到本机")
+    end
+
+    private func form(string name, int index)
+        if name != "delete" then self.confirming = false end
+        self.status = ""
+        if name == "kind" then
+            self.income = index == 1
+            if self.income then
+                self.category = 7
+            elseif self.category == 7 then
+                self.category = 0
+            end
+        elseif name == "digit" then
+            string value = self.panel.amount.getText() ?? ""
+            if index == 11 then
+                if value != "" then value = string.slice(value,0,string.len(value)-1) end
+            elseif index == 9 then
+                if value == "" then value = "0" end
+                if not string.contains(value,".") then value += "." end
+            else
+                string digit = string(index+1)
+                if index == 10 then digit = "0" end
+                if value == "0" then value = "" end
+                value += digit
+            end
+            self.panel.amount.setText(value)
+        elseif name == "clear" then
+            self.panel.amount.setText("")
+        elseif name == "day" then
+            string value = self.panel.day.getText() ?? ""
+            cash.checkDay(value)
+            string next = time.dateString(time.addDays(time.parsePattern(value,"%Y-%m-%d"),index))
+            cash.checkDay(next)
+            self.panel.day.setText(next)
+        elseif name == "paste" then
+            self.panel.note.setText(string.slice(app.clipboardText(),0,72))
+        elseif name == "category" then
+            self.category = index
+        elseif name == "save" then
+            self.save()
+        elseif name == "delete" and self.editing then
+            if self.confirming then
+                self.data.remove(self.selected)
+                self.home("已标记删除，同步时会传递删除记录")
+            else
+                self.confirming = true
+                self.status = "再次点击确认删除，取消可返回明细"
+            end
+        end
+    end
+
+    func stage(string text)
+        self.staged = ""
+        self.preview = self.data.merge(text)
+        self.staged = text
+        self.status = "预览完成，尚未写入"
+        self.dirty = true
+    end
+
+    private func exchange(string name, int index)
+        if name == "packet" then
+            self.part += index
+        elseif name == "copy" then
+            string packet = self.data.packet(self.part)
+            if string.byteLen(packet) > 786432 then throw ValueError "分包超过剪贴板上限" end
+            if not app.setClipboardText(packet) then throw RuntimeError "系统不允许写入剪贴板" end
+            self.status = "已复制第 "+string(self.part+1)+" 包，传送后请清理剪贴板"
+        elseif name == "read" then
+            self.stage(app.clipboardText())
+        elseif name == "cancel" then
+            self.staged = ""
+            self.status = "预览已取消，本地账目未变"
+        elseif name == "merge" and self.staged != "" then
+            auto result = self.data.merge(self.staged,true)
+            self.home("已合并 "+string(result.added)+" 个版本")
+        end
+    end
+
+    private func conflict(string name, int index)
+        if name == "version" then
+            self.version += index
+            self.confirming = false
+            self.status = ""
+        elseif name == "choose" then
+            if self.confirming then
+                self.data.resolve(self.selected,self.version)
+                self.home("冲突已处理，请再同步给其他设备")
+            else
+                self.confirming = true
+                self.status = "再次点击确认，切换版本可取消选择"
+            end
+        end
+    end
+
+    func act(string name, int index=0)
+        self.failed = false
+        try
+            if name == "back" then
+                self.home()
+            elseif name == "resolve" then
+                self.selected = self.page.conflicts[0]
+                self.staged = ""
+                self.mode = "resolve"
+                self.version = 0
+                self.confirming = false
+                self.status = ""
+            elseif self.mode == "form" then
+                self.form(name,index)
+            elseif self.mode == "sync" then
+                self.exchange(name,index)
+            elseif self.mode == "resolve" then
+                self.conflict(name,index)
+            elseif name == "month" then
+                self.month = cash.moveMonth(self.month,index)
+                bool graph = self.graph
+                self.home()
+                self.graph = graph
+            elseif name == "tab" then
+                self.graph = index == 1
+            elseif name == "page" then
+                self.offset += index
+            elseif name == "add" then
+                self.edit(-1)
+            elseif name == "edit" then
+                self.edit(index)
+            elseif name == "sync" then
+                self.mode = "sync"
+                self.part = 0
+                self.staged = ""
+                self.status = "同步仅在手动复制和确认时进行"
+            end
+        catch error
+            self.status = error.message
+            self.failed = true
+        end
+        self.dirty = true
+    end
+
+    func tick(bool wide)
+        auto p = self.panel
+        if p.pending.name != "" then
+            self.act(p.pending.name,p.pending.index)
+            p.pending.name = ""
+        end
+        if not self.dirty and p.wide == wide then return end
+        p.begin(wide,self.mode == "form")
+        if self.mode == "form" then
+            pages.form(p,self.editing,self.income,self.category,self.confirming)
+        elseif self.mode == "sync" then
+            pages.exchange(p,self.data.count(),self.part,self.staged != "",self.preview,self.page.conflicts.length)
+        elseif self.mode == "resolve" then
+            pages.resolve(p,self.selected,self.version,self.page.conflicts.length,self.confirming)
+        else
+            pages.home(p,self.month,self.page,self.offset,self.graph)
+        end
+        pages.bar(p,self.status,self.failed)
+        p.finish()
+        self.dirty = false
+    end
+end
