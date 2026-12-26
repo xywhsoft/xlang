@@ -3,7 +3,7 @@ param([string]$Root = '', [string]$RuntimeDirectory = '', [string]$WorkDirectory
 $ErrorActionPreference = 'Stop'
 if (!$Root) { $Root = Split-Path -Parent $PSScriptRoot }
 $Root = (Resolve-Path -LiteralPath $Root).Path
-if (!$RuntimeDirectory) { $RuntimeDirectory = Join-Path $Root 'release' }
+if (!$RuntimeDirectory) { $RuntimeDirectory = Join-Path $Root 'release/win_x64' }
 $RuntimeDirectory = (Resolve-Path -LiteralPath $RuntimeDirectory).Path
 $work = if ($WorkDirectory) { [IO.Path]::GetFullPath($WorkDirectory) } else { Join-Path $Root 'build/test/xregex_guard' }
 [IO.Directory]::CreateDirectory($work) | Out-Null

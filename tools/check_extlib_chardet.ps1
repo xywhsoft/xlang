@@ -2,7 +2,7 @@ param([string]$Root='', [string]$RuntimeDirectory='', [string]$WorkDirectory='')
 $ErrorActionPreference='Stop'
 if (!$Root) { $Root=Split-Path -Parent $PSScriptRoot }
 $Root=(Resolve-Path $Root).Path
-if (!$RuntimeDirectory) { $RuntimeDirectory=Join-Path $Root 'release' }
+if (!$RuntimeDirectory) { $RuntimeDirectory=Join-Path $Root 'release/win_x64' }
 $RuntimeDirectory=(Resolve-Path $RuntimeDirectory).Path
 $work=if ($WorkDirectory) {[IO.Path]::GetFullPath($WorkDirectory)} else {Join-Path $Root 'build/test/chardet_guard'}
 [void][IO.Directory]::CreateDirectory($work)
@@ -10,6 +10,31 @@ $work=if ($WorkDirectory) {[IO.Path]::GetFullPath($WorkDirectory)} else {Join-Pa
 $xl=Join-Path $RuntimeDirectory 'xl.exe'
 $gcc=(Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
 $pkg='release/win_x64/extlibs/chardet'
+
+# Check every native result, including repeated calls to the same entry.
+# Taking the pointer would let a managed string free borrowed detector storage.
+function Test-ChardetBorrowedCopies([string]$Source) {
+    $lines = $Source -split '\r?\n'
+    $seen = @{}
+    $usesHelper = $false
+    for ($i = 0; $i -lt $lines.Count; ++$i) {
+        $line = $lines[$i]
+        if ($line -match '^\s*extern\b' -or $line -notmatch '\b(xchardet_detect_name_(?:n|str))\(') { continue }
+        $seen[$Matches[1]] = $true
+        if ($line -cmatch '\bxrtStrDup\(xchardet_detect_name_(?:n|str)\(') { continue }
+        if ($line -cnotmatch '^\s*const char\*\s+(borrowed_raw_\d+) = xchardet_detect_name_(?:n|str)\(') { return $false }
+        $raw = $Matches[1]
+        if ($i + 2 -ge $lines.Count -or
+            $lines[$i+1] -cnotmatch '^\s*if \(!fs\d+\.failed && xrtGetError\(\) == NULL\) \{' -or
+            $lines[$i+2] -cnotmatch "^\s*v\d+ = xlir_string_from_cstr\($raw\);") { return $false }
+        $usesHelper = $true
+    }
+    if ($seen.Count -ne 2) { return $false }
+    if (!$usesHelper) { return $true }
+    return ($Source -cmatch 'xlir_string_from_cstr\(const char\* source\)\s*\{\s*return source != NULL \? xlir_string_from_utf8\(source, strlen\(source\)\)' -and
+        $Source -cmatch 'xlir_string_from_utf8\(const char\* data, size_t size\)\s*\{\s*xlir_string value = \{ xrtStrDupN\(data, size\), size \}')
+}
+
 $manifest=Get-Content (Join-Path $Root "$pkg/xlang.package.json") -Raw | ConvertFrom-Json
 $sources=@($manifest.artifact.cSources | ForEach-Object {"$pkg/$_"})
 $flags=@('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt',"-I$pkg/include")
@@ -63,8 +88,13 @@ try {
         $null=Check "$name-cgen" $xl @('cgen',$case,'--emit',$module)
         $text=Get-Content $module -Raw
         $decls+=@(Get-Content $module | Where-Object {$_ -match '^extern .*\bxchardet_\w+\('})
-        if($name -eq 'boundaries' -and ($text -notmatch 'xrtStrDup\(xchardet_detect_name_n\(' -or
-            $text -notmatch 'xrtStrDup\(xchardet_detect_name_str\(')) {throw 'Borrowed string results must be copied'}
+        if ($name -eq 'boundaries') {
+            if (!(Test-ChardetBorrowedCopies $text)) { throw 'Borrowed string results must be copied' }
+            $wrong = [regex]::new('xlir_string_from_cstr\((?=borrowed_raw_)|xrtStrDup\((?=xchardet_detect_name_)')
+            if (Test-ChardetBorrowedCopies ($wrong.Replace($text, 'xlir_string_take_cstr(', 1))) {
+                throw 'The borrowed-string check accepted an owning transfer'
+            }
+        }
     }
     $decls=@($decls | Sort-Object -Unique)
     $binding=Get-Content (Join-Path $Root "$pkg/src/chardet.xl") -Raw

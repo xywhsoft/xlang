@@ -41,6 +41,10 @@ python -B -X utf8 dev/extlibs/qualification/check_constructor_access.py
 - COM 使用测试专用的 C 派发对象，通过公开的 attach 接口接管。中央用例和包内 32 项检查通过，包括本地 Scripting.Dictionary 服务器、具名参数、引用参数和自动清理。初始验收范围为 Windows x64 的 IDispatch 晚绑定。
 - Memcached 使用 Buffer 解析应答，逐条检查 items 中的数据和十进制 CAS 字符串。增加内含 NUL 的值及尚未收齐 END 的帧。中央用例、C 和 xlang 协议测试、回环测试、示例及独立程序通过。真实服务和 Linux 待复验。旧环境复用[安装目录修正补丁](../../dev/extlibs/memcached/windows-layout/package.patch)时，以 release/win_x64 为根，用 git apply --check --unidiff-zero 先检查，再应用。
 
+### 字符串与文本处理的 Windows 复验
+
+2026-12-27 在安装版完成 [3 个包的 98 项检查](../../dev/release-materials/provenance/extlib-maintenance-text-20261227.json)。cString 原有 c_size 插值失败未再出现，逐行比对了包含内嵌 NUL 的六行记录。chardet 在借用返回值的每个调用点核对复制路径，并用错误接管的反例验证检查有效。xregex 覆盖原生对象所有权与分配失败。三个包均运行了 C 和 xlang 示例及独立程序，其他平台单独验收。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -56,7 +60,7 @@ python -B -X utf8 dev/extlibs/qualification/check_constructor_access.py
 | `brotli` | Brotli 压缩与解压 | 顶层原生对象的独立程序退出异常，需复测清理顺序。另有文件事务风险记录。 | M2 |
 | `bz2` | BZip2 压缩与解压 | 顶层原生对象的独立程序退出异常，需复测清理顺序。另有文件事务风险记录。 | M2 |
 | `consistent_hash` | 一致性哈希 | 顶层原生对象的独立程序退出异常，需复测清理顺序。 | M2 |
-| `cString` | C 文本互操作 | 登记的 c_size 字符串插值正例失败。 | 待复验 |
+| `cString` | C 文本互操作 | 登记的 c_size 字符串插值正例失败。 | Windows 27 项通过，c_size 插值及输出复验通过，Linux 待验 |
 | `csv` | CSV 解析与写入 | 顶层生命周期样例通过，私有构造器负例仍被接受，另有 Windows 文件回滚风险。 | M3 源码通过 |
 | `cuckoo` | 布谷鸟过滤器 | 顶层原生对象的独立程序退出异常，需复测清理顺序。 | M2 |
 | `daemon` | 后台服务与 PID 文件 | 顶层原生对象的独立程序退出异常，需复测清理顺序。 | M2 |
@@ -119,14 +123,14 @@ python -B -X utf8 dev/extlibs/qualification/check_constructor_access.py
 | --- | --- | --- | --- |
 | `aho_corasick` | 多模式字符串匹配 | 曾列入冻结候选。本次核心样例在两种运行方式下通过。 | 待复验 |
 | `bloom` | 布隆过滤器 | 曾列入冻结候选。本次核心样例在两种运行方式下通过。 | 待复验 |
-| `chardet` | 字符编码探测 | 限已支持的 Unicode 编码等范围。 | 待复验 |
+| `chardet` | 字符编码探测 | 限已支持的 Unicode 编码等范围。 | Windows 34 项通过，含借用字符串与 DLL 复用，Linux 待验 |
 | `crc32` | CRC32 校验 | 曾列入冻结候选。本次核心样例在两种运行方式下通过。 | 待复验 |
 | `dns` | 系统地址解析、DNS 名称编码 | 本机解析与名称工具可用，完整 DNS 报文客户端、缓存和 IDNA 不在范围内。 | 待复验 |
 | `md5` | MD5 兼容校验 | 曾列入冻结候选。本次核心样例在两种运行方式下通过。 | 待复验 |
 | `mobile` | 移动宿主与资源访问 | Windows、Linux 有运行记录，Android 有构建和打包记录，真机生命周期待验。 | 待复验 |
 | `murmur3` | MurmurHash3 | 曾列入冻结候选。本次核心样例在两种运行方式下通过。 | 待复验 |
 | `sha3` | SHA-3 与 SHAKE | 曾列入冻结候选。本次核心样例在两种运行方式下通过。 | M3 源码通过 |
-| `xregex` | 正则表达式匹配与替换 | 遵守匹配器并发使用限制。 | 待复验 |
+| `xregex` | 正则表达式匹配与替换 | 遵守匹配器并发使用限制。 | Windows 37 项通过，含分配失败及 50 项原型，Linux 待验 |
 
 ## A 组（46）
 
