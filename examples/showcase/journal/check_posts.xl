@@ -1,0 +1,81 @@
+import "../../network/store.xl" as store
+import "../../network/accounts.xl" as accounts
+import "./posts.xl" as posts
+
+func test(string name)
+    auto data = store.Store(name)
+    try
+        assert posts.install(data).length == 2
+        auto repo = posts.Repository(data)
+        auto writer = accounts.Operator()
+        writer.name = "author"
+        writer.role = "author"
+        auto reviewer = accounts.Operator()
+        reviewer.name = "reader"
+        reviewer.role = "reviewer"
+        auto post = posts.Post()
+        post.title = "雨与风"
+        post.category = "散文"
+        post.body = "第一版"
+        assert repo.change(writer, "save", post) == 200
+        assert post.id == 1 and post.version == 1
+        auto stale = repo.list(false)[0]
+        assert repo.list(true).length == 0
+        assert repo.change(writer, "publish", post) == 403
+        assert repo.change(reviewer, "publish", post) == 409
+        assert repo.change(writer, "submit", post) == 200
+        assert repo.change(reviewer, "return", post) == 200
+        assert repo.change(writer, "submit", post) == 200
+        assert repo.change(reviewer, "publish", post) == 200
+        assert repo.list(true,"雨","散文")[0].body == "第一版"
+        post.body = "编辑中"
+        assert repo.change(writer, "save", post) == 200
+        assert repo.change(writer, "save", stale) == 409
+        assert repo.list(true,"编辑中").length == 0
+        assert repo.list(false,"编辑中").length == 1
+        assert repo.list(true)[0].body == "第一版"
+        assert repo.list(true,"%' OR 1=1 --").length == 0
+        assert repo.list(true,category="诗歌").length == 0
+        writer.name = "other"
+        assert repo.change(writer, "save", post) == 403
+    finally
+        data.close()
+    end
+    auto reopened = store.Store(name)
+    try
+        assert posts.install(reopened).length == 0
+        auto repo = posts.Repository(reopened)
+        assert repo.list(true)[0].body == "第一版"
+        auto post = repo.list(false)[0]
+        assert post.body == "编辑中"
+        auto owner = accounts.Operator()
+        owner.role = "admin"
+        owner.name = "admin"
+        assert repo.change(owner,"delete",post) == 409
+        assert repo.change(owner,"submit",post) == 200
+        assert repo.change(owner,"publish",post) == 200
+        assert repo.list(true)[0].body == "编辑中"
+        assert repo.change(owner,"hide",post) == 200
+        assert repo.list(true).length == 0
+        assert repo.change(owner,"delete",post) == 200
+        assert repo.list(false).length == 0
+        assert reopened.scalar("SELECT actor FROM audit WHERE action=?", "delete") == "admin"
+        auto fresh = posts.Post()
+        fresh.title = "新文章"
+        assert repo.change(owner,"save",fresh) == 200
+        assert fresh.id > post.id and repo.list(false,id=string(post.id)).length == 0
+    finally
+        reopened.close()
+    end
+end
+
+func main(...) as int
+    string folder = dir.temp(prefix="journal-model-")
+    try
+        test(path.join(folder,"journal.sqlite"))
+    finally
+        assert dir.delete(folder)
+    end
+    println("journal editions OK")
+    return 0
+end

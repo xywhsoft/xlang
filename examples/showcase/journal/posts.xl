@@ -1,0 +1,171 @@
+// The article holds the working copy. A published edition stays immutable
+// until a reviewer approves another submission.
+import sqlite
+import "../../network/admin.xl" as admin
+import "../../network/store.xl" as store
+import "../../network/accounts.xl" as accounts
+
+export func install(store.Store data) as array<string>
+    auto keys = admin.install(data)
+    data.exec("BEGIN IMMEDIATE", [])
+    try
+        data.exec("CREATE TABLE IF NOT EXISTS workflow(article INTEGER PRIMARY KEY REFERENCES article(id) ON DELETE CASCADE, category TEXT NOT NULL, state TEXT NOT NULL, version INTEGER NOT NULL, stamp TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)", [])
+        data.exec("CREATE TABLE IF NOT EXISTS edition(article INTEGER PRIMARY KEY REFERENCES article(id) ON DELETE CASCADE, title TEXT NOT NULL, body TEXT NOT NULL, category TEXT NOT NULL, version INTEGER NOT NULL, stamp TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)", [])
+        data.exec("INSERT OR IGNORE INTO workflow(article,category,state,version) SELECT id,'随笔',CASE public WHEN 1 THEN 'published' ELSE 'draft' END,1 FROM article", [])
+        data.exec("INSERT OR IGNORE INTO edition(article,title,body,category,version) SELECT id,title,body,category,version FROM article JOIN workflow ON article.id=workflow.article WHERE public=1", [])
+        data.exec("CREATE INDEX IF NOT EXISTS by_edition_date ON edition(stamp DESC,article DESC)", [])
+        data.exec("CREATE INDEX IF NOT EXISTS by_editor ON article(owner,id DESC)", [])
+        data.exec("COMMIT", [])
+    catch error
+        data.exec("ROLLBACK", [])
+        throw RuntimeError error.message
+    end
+    return keys
+end
+
+// Both SQL projections map to this model. Public reads always use edition.
+export class Post
+    derive value
+    int id = 0
+    string title = ""
+    string body = ""
+    string category = ""
+    string owner = ""
+    string state = ""
+    int version = 0
+    string stamp = ""
+    int online = 0
+    int attachment = 0
+
+    func fromRow(sqlite.Statement row)
+        self.id = row.column_int(0)
+        self.title = row.column_text(1)
+        self.body = row.column_text(2)
+        self.category = row.column_text(3)
+        self.owner = row.column_text(4)
+        self.state = row.column_text(5)
+        self.version = row.column_int(6)
+        self.stamp = row.column_text(7)
+        self.online = row.column_int(8)
+        self.attachment = row.column_int(9)
+    end
+
+    func validate()
+        self.title = string.trim(self.title)
+        self.category = string.trim(self.category)
+        if self.category == "" then self.category = "随笔" end
+        if self.title == "" or string.len(self.title) > 160 then throw ValueError "标题须为 1 至 160 字" end
+        if string.len(self.category) > 32 then throw ValueError "分类最多 32 字" end
+        if string.byteLen(self.body) > 16384 then throw ValueError "正文最多 16 KiB" end
+    end
+end
+
+export class Repository
+    store.Store db
+
+    create(store.Store db)
+        self.db = db
+    end
+
+    // Query text is matched literally. Guest searches cannot match a private revision.
+    func list(bool publicOnly, string term="", string category="", string id="", int page=1, string owner="") as array<Post>
+        if page < 1 or page > 100000 or string.len(term) > 160 then throw ValueError "无效查询" end
+        string sql = "SELECT a.id AS id,a.title AS title,a.body AS body,w.category AS category,a.owner AS owner,w.state,w.version,w.stamp,a.public,EXISTS(SELECT 1 FROM attachment f WHERE f.article=a.id) FROM article a JOIN workflow w ON w.article=a.id"
+        if publicOnly then
+            sql = "SELECT a.id AS id,e.title AS title,e.body AS body,e.category AS category,a.owner AS owner,'published',e.version,e.stamp,a.public,EXISTS(SELECT 1 FROM attachment f WHERE f.article=a.id) FROM article a JOIN edition e ON e.article=a.id WHERE a.public=1"
+        end
+        sql = "SELECT * FROM (" + sql + ") WHERE (?1='' OR instr(lower(title),lower(?1))>0 OR instr(lower(body),lower(?1))>0) AND (?2='' OR category=?2) AND (?3='' OR id=?3) AND (?4='' OR owner=?4) ORDER BY stamp DESC,id DESC LIMIT 11 OFFSET ?5"
+        auto query = self.db.db.prepare(sql)
+        array<Post> result = []
+        try
+            assert query.bind(1,term) == sqlite.SQLITE_OK
+            assert query.bind(2,category) == sqlite.SQLITE_OK
+            assert query.bind(3,id) == sqlite.SQLITE_OK
+            assert query.bind(4,owner) == sqlite.SQLITE_OK
+            assert query.bind(5,(page-1)*10) == sqlite.SQLITE_OK
+            while query.row_ready()
+                auto item = Post()
+                item.fromRow(query)
+                result.push(item)
+            end
+        finally
+            query.finalize()
+        end
+        return result
+    end
+
+    // Read, authorize, check the expected version, then write and audit in
+    // one transaction. A stale editor receives 409 and cannot overwrite a peer.
+    func change(accounts.Operator actor, string action, Post input) as int
+        if action == "save" then input.validate() end
+        self.db.exec("BEGIN IMMEDIATE", [])
+        try
+            int status = self.apply(actor, action, input)
+            if status != 200 then
+                self.db.exec("ROLLBACK", [])
+                return status
+            end
+            self.db.exec("INSERT INTO audit(action,actor,article) VALUES(?,?,?)", [action,actor.name,string(input.id)])
+            self.db.exec("COMMIT", [])
+            return 200
+        catch error
+            self.db.exec("ROLLBACK", [])
+            throw RuntimeError error.message
+        end
+    end
+
+    private func apply(accounts.Operator actor, string action, Post input) as int
+        bool editor = actor.role == "admin" or actor.role == "author"
+        if action == "save" and input.id == 0 then
+            if not editor then return 403 end
+            self.db.exec("INSERT INTO article(id,title,body,owner) SELECT max(coalesce((SELECT max(id) FROM article),0),coalesce((SELECT max(article) FROM audit),0))+1,?,?,?", [input.title,input.body,actor.name])
+            input.id = self.db.db.last_insert_rowid()
+            self.db.exec("INSERT INTO workflow(article,category,state,version) VALUES(?,?,'draft',1)", [string(input.id),input.category])
+            input.version = 1
+            return 200
+        end
+        string id = string(input.id)
+        auto matches = self.list(false, id=id)
+        if matches.length != 1 then return 404 end
+        auto current = matches[0]
+        if actor.role == "author" and current.owner != actor.name then return 403 end
+        if input.version != current.version then return 409 end
+        string state = current.state
+        string category = current.category
+        if action == "save" then
+            if not editor then return 403 end
+            self.db.exec("UPDATE article SET title=?,body=? WHERE id=?", [input.title,input.body,id])
+            category = input.category
+            state = "draft"
+        elseif action == "submit" then
+            if not editor then return 403 end
+            if state != "draft" then return 409 end
+            state = "review"
+        elseif action == "publish" or action == "return" then
+            if actor.role != "admin" and actor.role != "reviewer" then return 403 end
+            if state != "review" then return 409 end
+            state = "draft"
+            if action == "publish" then
+                state = "published"
+                self.db.exec("INSERT OR REPLACE INTO edition(article,title,body,category,version) VALUES(?,?,?,?,?)", [id,current.title,current.body,category,string(current.version+1)])
+                self.db.exec("UPDATE article SET public=1 WHERE id=?", [id])
+            end
+        elseif action == "hide" then
+            if actor.role != "admin" then return 403 end
+            if current.online == 0 then return 409 end
+            state = "draft"
+            self.db.exec("UPDATE article SET public=0 WHERE id=?", [id])
+            self.db.exec("DELETE FROM edition WHERE article=?", [id])
+        elseif action == "delete" then
+            if actor.role != "admin" then return 403 end
+            if current.online != 0 then return 409 end
+            self.db.exec("DELETE FROM article WHERE id=?", [id])
+            return 200
+        else
+            return 404
+        end
+        self.db.exec("UPDATE workflow SET category=?, state=?,version=version+1,stamp=CURRENT_TIMESTAMP WHERE article=?", [category,state,id])
+        input.version = current.version+1
+        return 200
+    end
+end
