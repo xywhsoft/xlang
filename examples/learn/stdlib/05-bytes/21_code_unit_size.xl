@@ -1,0 +1,5 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/21_code_unit_size.xl
+// 单位是字节。一个字符可能使用多个编码单元。
+println(encoding.unitSize(encoding.utf8))
+println(encoding.unitSize(encoding.utf16LE))
+println(encoding.unitSize(encoding.utf32LE))

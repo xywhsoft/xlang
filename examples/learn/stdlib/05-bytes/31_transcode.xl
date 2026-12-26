@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/31_transcode.xl
+// 用同一段文字与前面的 UTF-8 编码结果核对。
+bytes source = encoding.encodeUtf16LE("A茶", bom=true)
+// 参数顺序是源编码、目标编码。默认去除输入里的 BOM。
+bytes converted = encoding.transcode(source, encoding.utf16LE, encoding.utf8)
+println(codec.hexEncode(converted))
+println(encoding.decodeUtf8(converted))

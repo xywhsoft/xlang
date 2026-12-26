@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/22_utf16_big_endian.xl
+// 对照小端序写出的 41003683。每个 16 位单元内的字节交换了顺序。
+string text = "A茶"
+bytes data = encoding.encodeUtf16BE(text)
+println(codec.hexEncode(data))
+println(encoding.decodeUtf16BE(data))

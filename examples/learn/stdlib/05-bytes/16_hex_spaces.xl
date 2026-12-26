@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/16_hex_spaces.xl
+// 各字节之间用空格分隔，读取时显式允许这种写法。
+bytes data = codec.hexDecode("00 ff 41", flags=codec.hexIgnoreSpace)
+// 写回时选择大写。试着去掉 hexUpper。
+println(codec.hexEncode(data, flags=codec.hexUpper))
+println(int(data[2]))

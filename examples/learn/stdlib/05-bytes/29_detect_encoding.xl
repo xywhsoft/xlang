@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/29_detect_encoding.xl
+// 有 BOM 时可根据标记确定声明的编码。
+bytes input = encoding.encodeUtf32BE("A茶", bom=true)
+auto kind, width, confidence = encoding.detect(input)
+println(encoding.name(kind))
+println(width)
+println(confidence)
+// 纯 ASCII 文本没有标记，多种编码都能表示，判断把握较小。
+auto _, _, plainConfidence = encoding.detect("ABC")
+println(plainConfidence < confidence)

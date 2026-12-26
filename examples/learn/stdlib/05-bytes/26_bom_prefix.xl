@@ -1,0 +1,5 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/26_bom_prefix.xl
+// BOM 是一小段可选的文件头标记。对照两种 UTF-16 写法。
+println(codec.hexEncode(encoding.bomBytes(encoding.utf8)))
+println(codec.hexEncode(encoding.bomBytes(encoding.utf16LE)))
+println(codec.hexEncode(encoding.bomBytes(encoding.utf16BE)))

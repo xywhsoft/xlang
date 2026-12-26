@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/25_choose_encoding.xl
+// 编码由参数决定，读写双方使用同一个编号。
+// 把 utf16BE 换成 utf32LE，比较显示的名称与还原结果。
+int kind = encoding.utf16BE
+bytes data = encoding.encode("A茶", kind)
+println(encoding.name(kind))
+println(encoding.decode(data, kind))

@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/32_write_target_bom.xl
+// 输入是没有 BOM 的 UTF-8。目标文件约定必须带 UTF-32 大端标记。
+bytes source = encoding.encodeUtf8("A")
+bytes result = encoding.transcode(source, encoding.utf8, encoding.utf32BE, bom=encoding.writeBom)
+println(codec.hexEncode(result))
+// 读取端明确要求有标记，再解码后面的正文。
+println(encoding.decodeUtf32BE(result, bom=encoding.requireBom))

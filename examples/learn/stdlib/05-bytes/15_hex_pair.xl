@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/15_hex_pair.xl
+// 依次保存 0、255 和大写字母 A。前导零也占一对数字。
+bytes source = b"\0\xffA"
+string text = codec.hexEncode(source)
+println(text)
+bytes restored = codec.hexDecode(text)
+println(restored.length)
+println(restored == source)

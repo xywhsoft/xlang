@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/27_recognize_bom.xl
+// 为同一个字母分别生成带标记和不带标记的字节串。
+bytes marked = encoding.encodeUtf16LE("A", bom=true)
+bytes plain = encoding.encodeUtf16LE("A")
+println(encoding.name(encoding.bom(marked)))
+println(encoding.bomSize(marked))
+// 没有标记时，bomSize 返回 0。
+println(encoding.bomSize(plain))

@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/14_utf8_bytes.xl
+// ASCII 字母占 1 字节，汉字“茶”占 3 字节。
+string text = "A茶"
+bytes data = encoding.encodeUtf8(text)
+println(string.len(text))
+println(data.length)
+// 每两个十六进制数字表示一个字节。
+println(codec.hexEncode(data))
+println(encoding.decodeUtf8(data))

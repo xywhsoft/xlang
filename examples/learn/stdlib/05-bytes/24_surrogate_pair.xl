@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/24_surrogate_pair.xl
+// 这个字符是一个 Unicode 标量。试换成“茶”，再换成 A。
+string text = "😀"
+println(string.len(text))
+println(encoding.encodeUtf8(text).length)
+// 在 UTF-16 中它需要一对代理项，也就是两个 16 位单元。
+println(encoding.encodeUtf16LE(text).length)
+println(encoding.encodeUtf32LE(text).length)

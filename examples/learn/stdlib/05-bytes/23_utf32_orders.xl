@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/23_utf32_orders.xl
+// UTF-32 用 4 字节表示一个 Unicode 标量，字节序要与读取端一致。
+string text = "A茶"
+bytes little = encoding.encodeUtf32LE(text)
+bytes big = encoding.encodeUtf32BE(text)
+println(codec.hexEncode(little))
+println(codec.hexEncode(big))
+println(encoding.decodeUtf32LE(little) == text)
+println(encoding.decodeUtf32BE(big) == text)

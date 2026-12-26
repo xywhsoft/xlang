@@ -120,29 +120,9 @@
 
 ## 字节和编码
 
-从原始字节开始，再验证 UTF-8 和观察 UTF-16 的字节序。
+先用[十六进制](05-bytes/15_hex_pair.xl)查看字节，再[写出 UTF-8](05-bytes/14_utf8_bytes.xl)，练习[定位错误](05-bytes/09_find_utf8_error.xl)和[逐步拼接数据](05-bytes/03_append_buffer.xl)。
 
-- [读取包含零字节的数据长度](05-bytes/01_embedded_zero.xl)
-- [将原始字节编码为 Base64](05-bytes/02_base64.xl)
-- [把两段字节追加到同一个 Buffer](05-bytes/03_append_buffer.xl)
-- [取出字节值后继续修改 Buffer](05-bytes/04_snapshot_bytes.xl)
-
-### 读懂 UTF-8 的位置和错误
-
-先用 [字符与字节](01-text/25_character_or_byte.xl) 复习两种位置单位。验证只回答输入是否完整时，可以用 `encoding.isUtf8`。需要知道错在哪个字节时，改用 `unicode.validate`。
-
-- [判断数字能否表示 Unicode 标量](05-bytes/07_scalar_value.xl)
-- [在字符索引和字节偏移之间换算](05-bytes/08_convert_offsets.xl)
-- [验证完整和截断的 UTF-8](05-bytes/05_validate_utf8_bytes.xl)
-- [定位不完整序列的起始字节](05-bytes/09_find_utf8_error.xl)
-- [选择拒绝或替换无效字节](05-bytes/10_decode_utf8.xl)
-- [修复被字节上限截断的文字](05-bytes/11_repair_prefix.xl)
-- [分块验证跨越边界的汉字](05-bytes/12_validate_chunks.xl)
-- [结束截断输入并重新验证下一条记录](05-bytes/13_reset_validator.xl)
-
-### 其他编码
-
-- [观察 UTF-16 小端编码并还原文本](05-bytes/06_round_trip_utf16le.xl)
+[字节和编码完整路线](05-bytes/README.md)还包括 Base64、表单编码、Unicode、字节序、文件头和转码。
 
 ## 集合操作
 

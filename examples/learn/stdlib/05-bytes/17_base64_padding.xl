@@ -1,0 +1,5 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/17_base64_padding.xl
+// Base64 每组处理 3 字节。输入末组少 2 字节、少 1 字节、刚好够时分别怎样？
+println(codec.base64Encode("A"))
+println(codec.base64Encode("AB"))
+println(codec.base64Encode("ABC"))

@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/28_keep_or_strip_bom.xl
+// 文件头带有 UTF-8 标记，正文只有一个字母。
+bytes data = encoding.encodeUtf8("A", bom=true)
+string stripped = encoding.decodeUtf8(data, bom=encoding.stripBom)
+string kept = encoding.decodeUtf8(data, bom=encoding.keepBom)
+println(string.len(stripped))
+println(string.len(kept))
+// 保留时，第一个字符是 U+FEFF。
+println(kept == "\uFEFFA")

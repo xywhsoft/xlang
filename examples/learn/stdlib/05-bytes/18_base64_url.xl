@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/18_base64_url.xl
+// 这个字节在标准写法中会产生斜杠。
+bytes raw = b"\xff"
+println(codec.base64Encode(raw))
+int outputFlags = codec.base64Url + codec.base64NoPadding
+string shortText = codec.base64Encode(raw, flags=outputFlags)
+println(shortText)
+// 读回时选择相同的字母表，并允许省略填充。
+int inputFlags = codec.base64Url + codec.base64OptionalPadding
+println(codec.base64Decode(shortText, flags=inputFlags) == raw)

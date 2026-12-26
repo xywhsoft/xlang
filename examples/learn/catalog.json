@@ -2068,6 +2068,101 @@
       "stdout": "true\n1\n0\ntrue\n"
     },
     {
+      "path": "stdlib/05-bytes/14_utf8_bytes.xl",
+      "title": "把两个字符写成 UTF-8 字节",
+      "stdout": "2\n4\n41e88cb6\nA茶\n"
+    },
+    {
+      "path": "stdlib/05-bytes/15_hex_pair.xl",
+      "title": "用两位十六进制数字表示一个字节",
+      "stdout": "00ff41\n3\ntrue\n"
+    },
+    {
+      "path": "stdlib/05-bytes/16_hex_spaces.xl",
+      "title": "读取带空格的十六进制记录",
+      "stdout": "00FF41\n65\n"
+    },
+    {
+      "path": "stdlib/05-bytes/17_base64_padding.xl",
+      "title": "观察 Base64 末尾的填充符",
+      "stdout": "QQ==\nQUI=\nQUJD\n"
+    },
+    {
+      "path": "stdlib/05-bytes/18_base64_url.xl",
+      "title": "对照普通和 URL 适用的 Base64 字母表",
+      "stdout": "/w==\n_w\ntrue\n"
+    },
+    {
+      "path": "stdlib/05-bytes/19_percent_field.xl",
+      "title": "编码包含空格和斜杠的单个字段",
+      "stdout": "tea%20shop%2F1\ntea shop/1\n"
+    },
+    {
+      "path": "stdlib/05-bytes/20_form_plus.xl",
+      "title": "分清表单里的加号和空格",
+      "stdout": "a+%2Bb\na +b\na++b\n"
+    },
+    {
+      "path": "stdlib/05-bytes/21_code_unit_size.xl",
+      "title": "观察每种编码的基本单元宽度",
+      "stdout": "1\n2\n4\n"
+    },
+    {
+      "path": "stdlib/05-bytes/22_utf16_big_endian.xl",
+      "title": "用 UTF-16 大端序写同一段文字",
+      "stdout": "00418336\nA茶\n"
+    },
+    {
+      "path": "stdlib/05-bytes/23_utf32_orders.xl",
+      "title": "对照 UTF-32 的两种字节序",
+      "stdout": "4100000036830000\n0000004100008336\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/05-bytes/24_surrogate_pair.xl",
+      "title": "比较基本平面之外字符的编码长度",
+      "stdout": "1\n4\n4\n4\n"
+    },
+    {
+      "path": "stdlib/05-bytes/25_choose_encoding.xl",
+      "title": "在运行时选择文本编码",
+      "stdout": "utf-16be\nA茶\n"
+    },
+    {
+      "path": "stdlib/05-bytes/26_bom_prefix.xl",
+      "title": "查看不同编码的字节顺序标记",
+      "stdout": "efbbbf\nfffe\nfeff\n"
+    },
+    {
+      "path": "stdlib/05-bytes/27_recognize_bom.xl",
+      "title": "检查标记声明的编码和占用字节数",
+      "stdout": "utf-16le\n2\n0\n"
+    },
+    {
+      "path": "stdlib/05-bytes/28_keep_or_strip_bom.xl",
+      "title": "决定解码时保留还是去掉标记",
+      "stdout": "1\n2\ntrue\n"
+    },
+    {
+      "path": "stdlib/05-bytes/29_detect_encoding.xl",
+      "title": "接收编码推测、标记宽度和置信度",
+      "stdout": "utf-32be\n4\n100\ntrue\n"
+    },
+    {
+      "path": "stdlib/05-bytes/30_detect_and_validate.xl",
+      "title": "对照编码识别和正文校验",
+      "stdout": "true\nfalse\n3\n"
+    },
+    {
+      "path": "stdlib/05-bytes/31_transcode.xl",
+      "title": "把带标记的 UTF-16 直接转成 UTF-8",
+      "stdout": "41e88cb6\nA茶\n"
+    },
+    {
+      "path": "stdlib/05-bytes/32_write_target_bom.xl",
+      "title": "转码时为目标数据生成新标记",
+      "stdout": "0000feff00000041\nA\n"
+    },
+    {
       "path": "stdlib/06-math/02_divide_into_groups.xl",
       "title": "一次求出整组数和剩余量",
       "stdout": "3\n5\n"

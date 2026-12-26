@@ -3,5 +3,8 @@
 
 bytes raw = b"\0AB"
 string text = codec.base64Encode(raw)
-assert codec.base64Decode(text) == raw
 println(text)
+// 反向解码后，开头的零字节也应该原样保留。
+if codec.base64Decode(text) != raw then
+    throw ValueError "round trip failed"
+end

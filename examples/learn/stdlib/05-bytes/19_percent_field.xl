@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/19_percent_field.xl
+// 这里只编码一个字段。斜杠是字段内容的一部分，也要转义。
+string label = "tea shop/1"
+string escaped = codec.percentEncode(label)
+println(escaped)
+// 解码先得到字节，确认约定为 UTF-8 后再转回文字。
+bytes data = codec.percentDecode(escaped)
+println(encoding.decodeUtf8(data))

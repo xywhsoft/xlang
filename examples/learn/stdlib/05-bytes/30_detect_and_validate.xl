@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/30_detect_and_validate.xl
+// 前三个字节是 UTF-8 的 BOM，后面的 FF 不能作为 UTF-8 正文。
+bytes data = b"\xEF\xBB\xBF\xFF"
+auto kind, _, _ = encoding.detect(data)
+println(kind == encoding.utf8)
+// 识别声明后仍需验证内容。最后一行是出错字节的偏移。
+auto valid, offset = unicode.validate(data)
+println(valid)
+println(offset)

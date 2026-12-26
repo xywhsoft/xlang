@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/20_form_plus.xl
+// 第一个字符 a 后面依次是一个空格、一个加号和 b。
+string field = codec.percentEncode("a +b", form=true)
+println(field)
+// 表单模式下 + 还原成空格，%2B 还原成加号。
+println(encoding.decodeUtf8(codec.percentDecode(field, form=true)))
+println(encoding.decodeUtf8(codec.percentDecode(field)))
