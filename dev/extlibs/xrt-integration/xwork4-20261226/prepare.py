@@ -13,7 +13,7 @@ from zipfile import ZipFile
 
 HERE = Path(__file__).resolve().parent
 XLANG = "957e5d9612166800fc098b1c1d7b22597069dc60"
-XRT = "e35787083e5ad680f51825d7d644bc6916dc5d5a"
+XRT = "e4fc359fdde8999ed2be72fc64f0d9e157231d64"
 INTEGRATION = "dev/extlibs/xrt-integration"
 DEPENDENCIES = ("xhttp", "xhttp-policy", "xhttp-client", "xwork")
 
@@ -33,6 +33,7 @@ PATCHES = (
     ("skills.patch", "2f2a26337ca39304595060f17959605a9824170a89489d2b9d1a7a5c60f6f05b"),
     ("bench.patch", "d0ede971916c48eea86a796921a9d020d72aa232cf845365e2f0aaa0ca85b5f9"),
     ("reuse.patch", "39fb79cf5917a0e34b285c17db610d29882b9599505e0c905e0d26c28cbb4212"),
+    ("reconnect.patch", "d6dfb10b11425c6f3602e57781098b9befd9222073ca255c3a93bfda6e544653"),
 )
 
 

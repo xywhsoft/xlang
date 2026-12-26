@@ -1,0 +1,811 @@
+diff --git a/dev/extlibs/xrt-integration/upstream.json b/dev/extlibs/xrt-integration/upstream.json
+--- a/dev/extlibs/xrt-integration/upstream.json
++++ b/dev/extlibs/xrt-integration/upstream.json
+@@ -1,10 +1,10 @@
+ {
+   "schema": 1,
+   "repository": "xrt",
+-  "revision": "e35787083e5ad680f51825d7d644bc6916dc5d5a",
++  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+   "coreManifest": {
+     "path": "config/modules.json",
+-    "sha256": "52475e1b80bde13f759b324a52d477f60c1a636161b996a5da7fec5e6566ccef"
++    "sha256": "30ae9ae077653b219d3629b269c87d586a2e323abc20f13ea8168ec74869ea89"
+   },
+   "rootLicense": {
+     "path": "LICENSE",
+@@ -551,7 +551,7 @@
+       }
+     },
+     "xwork": {
+-      "tree": "13a9bdad89dc87cc707516837d058088f606bac7",
++      "tree": "4111863066ede27e138bd596bd84f83beaa6c09a",
+       "manifestProduct": "xwork",
+       "manifest": {
+         "path": "extlibs/xwork/config/modules.json",
+@@ -559,11 +559,11 @@
+       },
+       "implementationHeader": {
+         "path": "single/extlibs/xwork.h",
+-        "sha256": "993a6854fba618702e7bc3ef741d3b14cb6fb4ad9622164bb8cf625f1b14f502"
++        "sha256": "24f268ff0dac061592213686377de0f09dda6d3be0b4d80cd96eb8cd6db36d4d"
+       },
+       "declarationHeader": {
+         "path": "single/extlibs/xwork_decl.h",
+-        "sha256": "d1fe991d72d1b241bfa0467ca683a4462769c7af05fc8b0e923df950015b6517"
++        "sha256": "0a3fb12c37f5424f45c549f58872692cfca61df3094471e002bf7ea9a5e05433"
+       },
+       "licenses": [],
+       "dependencyManifests": [
+diff --git a/dev/extlibs/xrt-integration/declarations.json b/dev/extlibs/xrt-integration/declarations.json
+--- a/dev/extlibs/xrt-integration/declarations.json
++++ b/dev/extlibs/xrt-integration/declarations.json
+@@ -2,7 +2,7 @@
+   "products": {
+     "xacme": {
+       "functionDeclarations": 44,
+-      "inventorySha256": "d7548ba99f5cd766be70c5b8d7152dae24093529010ceb44908bf99ab32ca391",
++      "inventorySha256": "c95cae314c4ee61743ddad10a8f9981682c4f1aaa2a11482db54bcde90ce8177",
+       "uniqueNames": {
+         "aliases": 2,
+         "callbackFields": 0,
+@@ -16,7 +16,7 @@
+     },
+     "xcron": {
+       "functionDeclarations": 16,
+-      "inventorySha256": "8e67b53653cbb6c274b6cbf1ebb78565a384ab6bd0a4aa709014ac0062628a23",
++      "inventorySha256": "b518def0e726119b7ed3e7d6643f9d6eb7344783a664e0ce007d38d07d5e5d8b",
+       "uniqueNames": {
+         "aliases": 2,
+         "callbackFields": 0,
+@@ -30,7 +30,7 @@
+     },
+     "xhttp": {
+       "functionDeclarations": 719,
+-      "inventorySha256": "fcb27e4b6512b9bb17cdcd7497e9deee96493bd0d3b8a625c47c43c6f09b144c",
++      "inventorySha256": "166eab3de6ba120099645e7003adfffcfd9ed87713e2dee7e26978682e36bc79",
+       "uniqueNames": {
+         "aliases": 15,
+         "callbackFields": 0,
+@@ -44,7 +44,7 @@
+     },
+     "xhttp-client": {
+       "functionDeclarations": 87,
+-      "inventorySha256": "648fe17195fc6745c1fe421e8876cc7d5c8a39b3c496b7772a161ae31ff365f1",
++      "inventorySha256": "9511c49926643678b1cf8c51909dac7b4a060c1c0c78bfeb25ebe448ebccaa3f",
+       "uniqueNames": {
+         "aliases": 10,
+         "callbackFields": 0,
+@@ -58,7 +58,7 @@
+     },
+     "xhttp-policy": {
+       "functionDeclarations": 135,
+-      "inventorySha256": "f1923bdf5044a36ca209f57ae1dfb9c8a0c7ae353a54adab86c565de280e13fa",
++      "inventorySha256": "1987ecf2f88791198a2c4642a918549f66ddde81be6ab473f2361b9393986a3e",
+       "uniqueNames": {
+         "aliases": 7,
+         "callbackFields": 10,
+@@ -72,7 +72,7 @@
+     },
+     "xhttp-server": {
+       "functionDeclarations": 141,
+-      "inventorySha256": "693ef38bdf45bd8963592ce07e19cd3ca72d31e547447b93ea50dcdaf08f2412",
++      "inventorySha256": "8d3950b63a0fa6539ecb343c61d91defb7b5908bb00f46f4584a3d397371215d",
+       "uniqueNames": {
+         "aliases": 8,
+         "callbackFields": 7,
+@@ -86,7 +86,7 @@
+     },
+     "ximap": {
+       "functionDeclarations": 101,
+-      "inventorySha256": "83392c3de5c60a80663468ee8090547f1a5ac54d39ad37fd0747755bf4c6a808",
++      "inventorySha256": "be9b1a3cf176ce6756288a7fc8df04b15892e30d8d336df540f2075757922593",
+       "uniqueNames": {
+         "aliases": 1,
+         "callbackFields": 0,
+@@ -100,7 +100,7 @@
+     },
+     "xjwt": {
+       "functionDeclarations": 24,
+-      "inventorySha256": "fe5e52f7edd20e634a7ff76fa337118f54bd2a68eef1463eb73a77dd97c2fb12",
++      "inventorySha256": "54346ffaf2a4fc1acfe6b9074c5c89a2b9e4629e215db24b3d0cbaf505f7037e",
+       "uniqueNames": {
+         "aliases": 3,
+         "callbackFields": 0,
+@@ -114,7 +114,7 @@
+     },
+     "xllm": {
+       "functionDeclarations": 78,
+-      "inventorySha256": "2757f3eb93a50ad363bfaf6647c1cf3f80105e5a5450f3874780be251fbb4367",
++      "inventorySha256": "786ca20ff2a44a712f137b20dbec10a830626e9e29cf0a52d66e3872ff843dea",
+       "uniqueNames": {
+         "aliases": 10,
+         "callbackFields": 6,
+@@ -128,7 +128,7 @@
+     },
+     "xllm-session": {
+       "functionDeclarations": 94,
+-      "inventorySha256": "639088e35e400f2c18ef77cac01cc96645e591003a55694f4bf7e85aeb042b75",
++      "inventorySha256": "11763f229c058dc4d6c364f333138440312eb67c785114d627f221870ada0547",
+       "uniqueNames": {
+         "aliases": 4,
+         "callbackFields": 6,
+@@ -142,7 +142,7 @@
+     },
+     "xmail": {
+       "functionDeclarations": 89,
+-      "inventorySha256": "13997d43886bc179f8bc6663f03aa4aa79c87f825d3a9cb563a01dc031c43580",
++      "inventorySha256": "6d8ef1718a24d266316bdc40986f75133011efe8e32893bf301ddb38ea137cdd",
+       "uniqueNames": {
+         "aliases": 1,
+         "callbackFields": 0,
+@@ -156,7 +156,7 @@
+     },
+     "xmqtt": {
+       "functionDeclarations": 228,
+-      "inventorySha256": "3f7e81a2c6aed1f574b4dcaf013cd83d3b3dcfbc66d836047be76c02585d2f54",
++      "inventorySha256": "afe071acd395805d16579312395bbf3a6f24863df7780c19ef966729e01cd9c4",
+       "uniqueNames": {
+         "aliases": 20,
+         "callbackFields": 0,
+@@ -170,7 +170,7 @@
+     },
+     "xoauth2": {
+       "functionDeclarations": 27,
+-      "inventorySha256": "d6a74683478efc4e61631103253a1f1fa7f19aefb0ea55d9b1e2c8620336af97",
++      "inventorySha256": "2e085d79e96deccb28c196f4c604d232f7aab133dd3f133fc40ad79ed35e8898",
+       "uniqueNames": {
+         "aliases": 2,
+         "callbackFields": 0,
+@@ -184,7 +184,7 @@
+     },
+     "xpop3": {
+       "functionDeclarations": 47,
+-      "inventorySha256": "898e1b4ba1b2317c4310d4096851335a16751e96f210ce144b4d75a193c435e2",
++      "inventorySha256": "ffbd29203628b5c484f001a44aaf7a119c2ef791e6701716d1c18d22aa799362",
+       "uniqueNames": {
+         "aliases": 1,
+         "callbackFields": 0,
+@@ -198,7 +198,7 @@
+     },
+     "xredis": {
+       "functionDeclarations": 215,
+-      "inventorySha256": "b21d4bc345b053aa431d5da6ed57f0c22b7c0f33f5ac121fbc3397e067a9eb71",
++      "inventorySha256": "30c72ba98b4182deabddc7cdebbbbc468260831c8f9a318db0d4d8f3521ca3f3",
+       "uniqueNames": {
+         "aliases": 18,
+         "callbackFields": 0,
+@@ -212,7 +212,7 @@
+     },
+     "xrpc": {
+       "functionDeclarations": 63,
+-      "inventorySha256": "e1850d47d26576b79160bc26209a494e34d1f7e6cf2c734c80946dded4a3aba4",
++      "inventorySha256": "d4da8ec71d0be4a2137c2467ffdaeebfafb450582c5344670057ce6fb51898b5",
+       "uniqueNames": {
+         "aliases": 7,
+         "callbackFields": 3,
+@@ -226,7 +226,7 @@
+     },
+     "xrudp": {
+       "functionDeclarations": 220,
+-      "inventorySha256": "cac5d9630d095b163d00ca84daaf772c03fe3b00d2eefcc38eaca17fe9175c6a",
++      "inventorySha256": "e23cf5bf88bf0e099787eda70f75651b4425cda1d00d032eb029e197d819645e",
+       "uniqueNames": {
+         "aliases": 11,
+         "callbackFields": 6,
+@@ -240,7 +240,7 @@
+     },
+     "xsmtp": {
+       "functionDeclarations": 43,
+-      "inventorySha256": "2c9a20e81d51d7ab44eb2b68f7831392c5c865ed92a3716268a48c4fe626c16b",
++      "inventorySha256": "858526092a96a41a6de6f5258d296ccae64f7c6744a92b891618c7c569d03d94",
+       "uniqueNames": {
+         "aliases": 1,
+         "callbackFields": 0,
+@@ -254,7 +254,7 @@
+     },
+     "xssh": {
+       "functionDeclarations": 586,
+-      "inventorySha256": "82fffb6be6ea9a2b384a4b76ef828a41d9ffe512f6eadf4bc30464a057d14c81",
++      "inventorySha256": "bd171e332295d677655ad83fc2d37c1aaece0bc2015d5d2a4351458342651686",
+       "uniqueNames": {
+         "aliases": 4,
+         "callbackFields": 26,
+@@ -268,7 +268,7 @@
+     },
+     "xtp": {
+       "functionDeclarations": 42,
+-      "inventorySha256": "300154999b16ab4ef647e8357e5a9c14fd6ffe8327da7d85839b2ddb6c06d9ac",
++      "inventorySha256": "b4b05e2c415cffa507d6ff2292206303e6e87ea94d7d3fba847c93fb45b82e71",
+       "uniqueNames": {
+         "aliases": 2,
+         "callbackFields": 5,
+@@ -282,12 +282,12 @@
+     },
+     "xwork": {
+       "functionDeclarations": 217,
+-      "inventorySha256": "0cb81c8cc8c60c1fda8ab40f6e8f974fa4ee87c0f07d0f3b5493630c820acb62",
++      "inventorySha256": "c1e5512f627f3c1efa03a8766017b34cd9d5693320f2b6cdb440dda82d1a2b4b",
+       "uniqueNames": {
+         "aliases": 25,
+         "callbackFields": 6,
+         "callbacks": 20,
+-        "enumerators": 154,
++        "enumerators": 156,
+         "functions": 217,
+         "inline": 1,
+         "macros": 16,
+@@ -296,7 +296,7 @@
+     },
+     "xws": {
+       "functionDeclarations": 68,
+-      "inventorySha256": "63363c9a2e025141d4cdef31495faf85b379054fdcb4ae4c662a684e673a1d01",
++      "inventorySha256": "ce7acc750b4b106a31ff90c0c3a49d7af654c9651d16e8d59c149a9e464ece08",
+       "uniqueNames": {
+         "aliases": 2,
+         "callbackFields": 10,
+@@ -310,7 +310,7 @@
+     },
+     "xws-client": {
+       "functionDeclarations": 17,
+-      "inventorySha256": "2663e54911f5f8e5b868f33dd79937517b53e6d20c0bb7c8fc95a48e49c7c920",
++      "inventorySha256": "340ef6d129651c4ea93c96dab00de02ee5a76f7e210a029256dc2f2472501d5c",
+       "uniqueNames": {
+         "aliases": 1,
+         "callbackFields": 0,
+@@ -324,7 +324,7 @@
+     },
+     "xws-group": {
+       "functionDeclarations": 38,
+-      "inventorySha256": "c88ecdbc9ec8ab383d0884a6d5c4de117d1b8fdadc04e365ca6432f58170b8e4",
++      "inventorySha256": "9ebe70467a8ba63bcc45b7cffe40ae4b0d5b32ea9e7588d386ff56b567412021",
+       "uniqueNames": {
+         "aliases": 3,
+         "callbackFields": 0,
+@@ -338,7 +338,7 @@
+     },
+     "xws-server": {
+       "functionDeclarations": 14,
+-      "inventorySha256": "b2bdc8888b8f5c374c8e8e08002f1dd82efd5e2e0a8cb77e8fb9de8899d6ce2f",
++      "inventorySha256": "096e4a1feb0412ee204ddbacdbc8404d28ac5932bb8117141e6bc89019b88646",
+       "uniqueNames": {
+         "aliases": 1,
+         "callbackFields": 0,
+@@ -351,7 +351,7 @@
+       }
+     }
+   },
+-  "revision": "e35787083e5ad680f51825d7d644bc6916dc5d5a",
++  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+   "schema": 1,
+   "scope": "declarations-before-preprocessing"
+ }
+diff --git a/tools/check_xwork.py b/tools/check_xwork.py
+--- a/tools/check_xwork.py
++++ b/tools/check_xwork.py
+@@ -76,6 +76,8 @@
+     "executor_close": "xwork executor releases after closed session and run alias passed",
+     "agent_phase_tools": "xwork six callback slots, tool phases and prepare veto passed",
+     "agent_model_contract": "xwork route refusal, request limits and scoped views passed",
++    "model_reconnect": "xwork keyed reconnect, ownership, cancellation and refusal passed",
++    "reconnect_nested": "xwork shared observer, nested route rollback and slot reuse passed",
+     "agent_phase_contract": "xwork prepared runs, final status, recovery and expired views passed",
+     "tool_policy_contract": "xwork permission, fallback, hooks and expiry passed",
+     "tool_policy_lifetime": "xwork reusable callbacks, rollback and final release passed",
+@@ -150,6 +152,7 @@
+     "replace_runtime_tools": "books count_books db",
+     "agent_generation": "read books",
+     "agent_model": "收到 书目 3",
++    "reconnect_model": "重连\n收到 2 0",
+     "agent_phases": "prepare false\nfinished 0\n收到 书目",
+     "tool_permissions": "allow count_books\nbefore count_books\nafter true\n三本书 2",
+     "agent_events": "start 1\ntokens 5\ndone\n已完成",
+@@ -2309,6 +2312,7 @@
+         'extern "bDisableParallel" @c_field let disableParallel(bool value)',
+         'extern "bDisableTools" @c_field get disableTools() as bool',
+         'extern "bDisableTools" @c_field let disableTools(bool value)',
++        'extern "xl6WorkEnableReconnect" @no_raise @c_text_view(0) @c_text_view(1) func enableReconnect(string key, string identity) as bool',
+         'end',
+         'export typedef AcquireModel = func(ModelAttempt, ModelRoute) as bool',
+         'export extern "xwork_agent_extension_context*" class AgentContext @header("xlang_xwork_agent.h") @lifetime("callback")',
+diff --git a/tools/test_check_xwork.py b/tools/test_check_xwork.py
+--- a/tools/test_check_xwork.py
++++ b/tools/test_check_xwork.py
+@@ -30,7 +30,7 @@
+     def test_baseline(self):
+         mapping, constants, fields = language_mapping(self.data, self.source)
+         self.assertEqual(len(mapping), 217)
+-        self.assertEqual((len(constants), len(fields)), (170, 10))
++        self.assertEqual((len(constants), len(fields)), (172, 10))
+         self.assertEqual(constants["XWORK_VERSION_TEXT"], "4.0.0")
+         self.assertEqual(set(mapping), set(self.data["functions"]))
+
+diff --git a/lib/bindings/xwork/README.md b/lib/bindings/xwork/README.md
+--- a/lib/bindings/xwork/README.md
++++ b/lib/bindings/xwork/README.md
+@@ -175,6 +175,7 @@
+ 88. [从目录调用技能](examples/skill_catalog.xl) 在内存里查找 `verify`，按来源和所需的 MCP 服务授权，输出 `Inspect build alpha`。把允许的服务改成其他名称，搜索页就会变为空页。读取条目前应先检查 `count`。
+ 89. [读取技能资源](examples/skill_resource.xl) 只允许从指定文档版本读取内存中的调色板。读取后还要重新核对权限。改用文件系统时，宿主需要确保文件是获准版本、获准目录里的常规文件。单独检查路径格式无法保证实际文件满足这些条件。
+ 90. [复用结果页](examples/skill_page.xl) 每页只读一个标识，按游标再次查询，输出 `one two`。保留要用的字符串再翻页。获取最后一项后继续查，成功的空页会清除之前的条目。
++91. [同一操作断线重连](examples/reconnect_model.xl) 模拟网关先返回 503，一秒后再取回结果，输出 `重连` 和 `收到 2 0`。两次模型调用共用一个操作键，生成重试计数仍为零。只有在网关支持幂等键并检查请求正文一致性时才启用。每个新操作都要分配不同的键，重连时使用原键和原调用方身份。不要在身份字段填写令牌或密钥。
+
+ ### 技能目录的生命周期
+
+diff --git a/lib/bindings/xwork/include/xlang_xwork_agent.h b/lib/bindings/xwork/include/xlang_xwork_agent.h
+--- a/lib/bindings/xwork/include/xlang_xwork_agent.h
++++ b/lib/bindings/xwork/include/xlang_xwork_agent.h
+@@ -267,6 +267,8 @@
+     return context->pRunError ? context->pRunError->sMessage : NULL;
+ }
+
++bool xl6WorkEnableReconnect(xwork_model_route* route, xstrview key, xstrview identity);
++
+ static inline bool xl6WorkAttemptCancelled(const xwork_model_attempt* attempt)
+ {
+     return attempt->pCancel && xrtCancelRequested(attempt->pCancel);
+diff --git a/lib/bindings/xwork/native/data.c b/lib/bindings/xwork/native/data.c
+--- a/lib/bindings/xwork/native/data.c
++++ b/lib/bindings/xwork/native/data.c
+@@ -529,6 +529,20 @@
+     bool dispatching;
+ };
+
++/* The model route outlives the script callback. Keep one slot with each
++ * model observer. A nested attempt can borrow the same observer while
++ * the outer request is still using its header. */
++typedef struct XL6WorkReconnect {
++    xllm_header header;
++    char key[97], identity[65];
++    XL6WorkObserver* owner;
++} XL6WorkReconnect;
++
++typedef struct XL6WorkModelObserver {
++    XL6WorkObserver base;
++    XL6WorkReconnect lease;
++} XL6WorkModelObserver;
++
+ /* Native agents, including child agents, retain only the allocation. All
+  * closure access and final language cleanup stay on the creating thread. */
+ static bool retainObserver(void* raw)
+@@ -602,7 +616,7 @@
+         xrtSetErrorKind(XERR_ARGUMENT);
+         return -1;
+     }
+-    XL6WorkObserver* observer = xrtCalloc(1, sizeof(*observer));
++    XL6WorkObserver* observer = xrtCalloc(1, callbacks->model ? sizeof(XL6WorkModelObserver) : sizeof(*observer));
+     if (!observer) return -1;
+     if (!owner->Hold(owner->reference.Data)) {
+         xrtFree(observer);
+@@ -655,6 +669,71 @@
+     return ok;
+ }
+
++static void reconnectFailure(void* data, const xllm_error* error, bool exchanged, xwork_model_failure* failure)
++{
++    (void)data;
++    (void)error;
++    /* XWORK enforces delivery state, status, receipt identity, deadline
++     * and the retransmission limit. A refused acquisition must stay local. */
++    failure->eMode = exchanged ? XWORK_MODEL_RETRY_RECONNECT : XWORK_MODEL_RETRY_DENY;
++}
++
++static void releaseReconnect(void* data, xllm_result result, const xllm_usage* usage,
++                             uint64_t estimate, const xllm_error* error)
++{
++    (void)result;
++    (void)usage;
++    (void)estimate;
++    (void)error;
++    XL6WorkReconnect* lease = data;
++    XL6WorkObserver* observer = lease->owner;
++    if (lease == &((XL6WorkModelObserver*)observer)->lease)
++        lease->owner = NULL;
++    else
++        xrtFree(lease);
++    releaseObserver(observer);
++}
++
++bool xl6WorkEnableReconnect(xwork_model_route* route, xstrview key, xstrview identity)
++{
++    if (!route || !route->pLease || route->Release || route->OnFailure ||
++        route->pHeaders || route->iHeaderCount || route->sReplayIdentity) return false;
++    XL6WorkObserver* observer = route->pLease;
++    XL6WorkReconnect* lease = &((XL6WorkModelObserver*)observer)->lease;
++    if (!key.Data || !key.Size || key.Size >= sizeof(lease->key) ||
++        !identity.Data || !identity.Size || identity.Size >= sizeof(lease->identity)) return false;
++    for (size_t i = 0; i < key.Size; ++i) {
++        unsigned char c = (unsigned char)key.Data[i];
++        if (c < 33 || c > 126) return false;
++    }
++    for (size_t i = 0; i < identity.Size; ++i) {
++        unsigned char c = (unsigned char)identity.Data[i];
++        if (c < 32 || c == 127) return false;
++    }
++    if (identity.Data[0] == ' ' || identity.Data[identity.Size - 1] == ' ') return false;
++    if (!retainObserver(observer)) return false;
++    if (lease->owner) {
++        lease = xrtMalloc(sizeof(*lease));
++        if (!lease) {
++            releaseObserver(observer);
++            return false;
++        }
++    }
++    lease->owner = observer;
++    memcpy(lease->key, key.Data, key.Size);
++    lease->key[key.Size] = '\0';
++    memcpy(lease->identity, identity.Data, identity.Size);
++    lease->identity[identity.Size] = '\0';
++    lease->header = (xllm_header){"Idempotency-Key", lease->key};
++    route->pHeaders = &lease->header;
++    route->iHeaderCount = 1;
++    route->sReplayIdentity = lease->identity;
++    route->pLease = lease;
++    route->OnFailure = reconnectFailure;
++    route->Release = releaseReconnect;
++    return true;
++}
++
+ /* A forwarded streaming request may synchronously re-enter the event
+  * adapter. Keep agent methods blocked for the full model invocation. */
+ static bool acquireModel(void* data, const xwork_model_attempt* attempt,
+@@ -663,7 +742,9 @@
+     XL6WorkObserver* observer = data;
+     if (!enterObserver(observer)) return false;
+     XL6SessionCallbackOwner owner = observer->owner;
++    route->pLease = observer;
+     bool ok = observer->callbacks.model(attempt, route, observer->callbacks.user);
++    if (!route->Release) route->pLease = NULL;
+     leaveObserver(observer, owner);
+     if (!ok && error && error->eCode == XLLM_ERROR_NONE) {
+         error->eCode = XLLM_ERROR_HOOK;
+diff --git a/lib/bindings/xwork/src/xwork.xl b/lib/bindings/xwork/src/xwork.xl
+--- a/lib/bindings/xwork/src/xwork.xl
++++ b/lib/bindings/xwork/src/xwork.xl
+@@ -21,12 +21,14 @@
+ export const c_uint XWORK_MODEL_INITIAL = 0
+ export const c_uint XWORK_MODEL_RETRY = 1
+ export const c_uint XWORK_MODEL_CORRECTION = 2
++export const c_uint XWORK_MODEL_RECONNECT = 3
+ export const c_uint XWORK_MODEL_REFUSE = 0
+ export const c_uint XWORK_MODEL_ADMIT = 1
+ export const c_uint XWORK_MODEL_STORAGE_UNAVAILABLE = 2
+ export const c_uint XWORK_MODEL_RETRY_DEFAULT = 0
+ export const c_uint XWORK_MODEL_RETRY_DENY = 1
+ export const c_uint XWORK_MODEL_RETRY_REACQUIRE = 2
++export const c_uint XWORK_MODEL_RETRY_RECONNECT = 3
+ export const c_uint XWORK_SKILL_ACCESS = 0
+ export const c_uint XWORK_SKILL_REQUIRE_TOOL = 1
+ export const c_uint XWORK_SKILL_REQUIRE_MCP = 2
+@@ -1852,6 +1854,7 @@
+     extern "bDisableParallel" @c_field let disableParallel(bool value)
+     extern "bDisableTools" @c_field get disableTools() as bool
+     extern "bDisableTools" @c_field let disableTools(bool value)
++    extern "xl6WorkEnableReconnect" @no_raise @c_text_view(0) @c_text_view(1) func enableReconnect(string key, string identity) as bool
+ end
+
+ export typedef AcquireModel = func(ModelAttempt, ModelRoute) as bool
+diff --git a/lib/bindings/xwork/test/model_reconnect.xl b/lib/bindings/xwork/test/model_reconnect.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xwork/test/model_reconnect.xl
+@@ -0,0 +1,144 @@
++import "xwork" as w
++import "xllm" as m
++import "xllm-session" as sessions
++
++class Trace
++    int sent = 0
++    int acquired = 0
++    int waits = 0
++    int resumed = 0
++    string first = ""
++    w.ModelRoute? last = null
++end
++
++// A new operation must never be substituted for the pending receipt.
++func exercise(int mode)
++    auto trace = Trace()
++    auto model = m.ModelError.open()
++    auto session = sessions.Session.open(model)
++    if session == null then throw RuntimeError model.message end
++    auto transport = m.ClientConfig.open()
++    transport.maxAttempts = c_uint(1)
++    auto client = transport.openExchange(model, "http://127.0.0.1:1/v1", "local",
++        func(m.ExchangeRequest input, m.ExchangeResponse output, m.ExchangeError failure) as bool
++            trace.sent += 1
++            if trace.sent == 1 then
++                trace.first = input.body
++                if mode == 5 then return output.reply(c_uint(403), "{}") end
++                return output.reply(c_uint(503), "{\"error\":{\"message\":\"recover\"}}")
++            end
++            assert mode == 0 and input.body == trace.first
++            return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"one\"},\"finish_reason\":\"stop\"}]}")
++        end)
++    transport.close()
++    if client == null then throw RuntimeError model.message end
++    auto watch = func(w.AgentEvent event) as bool
++        if event.kind == w.XWORK_EVENT_RECOVERY_WAIT then
++            assert event.httpStatus == 503
++            if event.diagnosticRetryAfterMs == 0 then
++                trace.resumed += 1
++                assert trace.waits == trace.resumed
++            else
++                assert event.diagnosticRetryAfterMs >= 1000
++                trace.waits += 1
++                if mode == 4 then return false end
++            end
++        end
++        return true
++    end
++    auto selectRoute = func(w.ModelAttempt attempt, w.ModelRoute route) as bool
++        trace.last = route
++        trace.acquired += 1
++        bool reconnect = attempt.kind == w.XWORK_MODEL_RECONNECT
++        assert attempt.purpose == w.XWORK_MODEL_AGENT
++        if trace.acquired == 1 then
++            assert attempt.kind == w.XWORK_MODEL_INITIAL
++            assert not route.enableReconnect("", "reader")
++            assert not route.enableReconnect("id", "")
++            assert not route.enableReconnect("bad\r\nfield", "reader")
++            assert not route.enableReconnect("bad field", "reader")
++            assert not route.enableReconnect("id", "bad\nowner")
++        else
++            assert reconnect and trace.acquired == 2
++        end
++        if mode == 3 then return true end
++        string key = "0123456789abcdef"
++        string identity = "0123456789abcdef"
++        key = key + key + key + key + key + key
++        identity = identity + identity + identity + identity
++        assert not route.enableReconnect(key + "x", identity)
++        assert not route.enableReconnect(key, identity + "x")
++        if reconnect and mode == 1 then key = "other" end
++        if reconnect and mode == 2 then identity = "other" end
++        if reconnect and mode == 6 then return true end
++        assert route.enableReconnect(key, identity)
++        assert not route.enableReconnect("replaced", "different")
++        if mode == 7 then return false end
++        if mode == 8 then throw RuntimeError "stop after binding" end
++        return true
++    end
++    auto opts = w.AgentCallbacks.open(observe=watch, model=selectRoute)
++    auto issue = w.WorkError.open()
++    auto config = w.AgentConfig.open()
++    config.registerBuiltinTools = false
++    config.modelRetries = c_uint(0)
++    auto agent = w.Agent.openWithCallbacks(config, session, issue, opts, ".", modelClient=client)
++    opts.close()
++    client.close()
++    config.close()
++    if agent == null then throw RuntimeError issue.message end
++    auto result = w.RunResult.open()
++    try
++        c_int status = w.XWORK_RESULT_ERROR
++        bool raised = false
++        try
++            status = agent.run("prompt", result, issue)
++        catch RuntimeError
++            raised = true
++        end
++        assert trace.resumed == trace.acquired - 1
++        assert raised == (mode == 8)
++        assert result.modelRetries == 0 and int(result.modelCalls) == trace.sent
++        if mode == 0 then
++            assert status == w.XWORK_RESULT_OK and (result.finalText ?? "") == "one"
++            assert trace.sent == 2 and trace.acquired == 2 and trace.waits == 1
++        elseif mode == 1 or mode == 2 or mode == 6 then
++            assert status == w.XWORK_RESULT_ERROR and trace.waits == 1
++            assert trace.acquired == 2 and trace.sent == 1
++            issue.copyModelError(model)
++            assert model.code == m.XLLM_ERROR_INVALID_ARGUMENT and model.message == "reconnect identity changed"
++        elseif mode == 4 then
++            assert status == w.XWORK_RESULT_CANCELLED and trace.waits == 1
++            assert trace.acquired == 1 and trace.sent == 1
++        elseif mode == 7 or mode == 8 then
++            assert status == w.XWORK_RESULT_ERROR and trace.waits == 0
++            assert trace.acquired == 1 and trace.sent == 0
++        else
++            assert status == w.XWORK_RESULT_ERROR and trace.waits == 0
++            assert trace.acquired == 1 and trace.sent == 1
++        end
++        auto last = trace.last
++        if last == null then throw RuntimeError "missing route" end
++        bool expired = false
++        try
++            last.enableReconnect("late", "reader")
++        catch Error
++            expired = true
++        end
++        assert expired
++    finally
++        result.close()
++        issue.close()
++        agent.close()
++        session.close()
++        model.close()
++    end
++end
++
++func main(...) as int
++    for mode in range(9)
++        exercise(mode)
++    end
++    println("xwork keyed reconnect, ownership, cancellation and refusal passed")
++    return 0
++end
+diff --git a/lib/bindings/xwork/test/reconnect_nested.xl b/lib/bindings/xwork/test/reconnect_nested.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xwork/test/reconnect_nested.xl
+@@ -0,0 +1,103 @@
++import "xwork" as w
++import "xllm" as m
++import "xllm-session" as sessions
++
++extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 n) as bool
++extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func disarm()
++extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func triggered() as bool
++
++class Calls
++    int outer = 0
++    int inner = 0
++    int probes = 0
++end
++
++func bindRoute(w.ModelRoute route, bool nested)
++    bool installed = false
++    bool failed = false
++    auto key = "outer"
++    auto identity = "team-a"
++    assert failAfter(uint64(0))
++    try
++        installed = route.enableReconnect(key, identity)
++    catch MemoryError
++        installed = false
++    finally
++        failed = triggered()
++        disarm()
++    end
++    if nested then
++        // Failed acquisition of the nested slot leaves the outer route intact.
++        assert failed and not installed
++        assert route.enableReconnect("inner", "team-b")
++    else
++        // The primary slot belongs to the callback group and needs no allocation.
++        assert not failed and installed
++    end
++end
++
++func main(...) as int
++    auto calls = Calls()
++    auto model = m.ModelError.open()
++    auto first = sessions.Session.open(model)
++    auto second = sessions.Session.open(model)
++    if first == null or second == null then throw RuntimeError model.message end
++    auto config = w.AgentConfig.open()
++    config.registerBuiltinTools = false
++    config.modelRetries = c_uint(0)
++    auto callbacks = w.AgentCallbacks.open(model=func(w.ModelAttempt attempt, w.ModelRoute route) as bool
++        calls.probes += 1
++        if calls.probes == 3 then assert attempt.kind == w.XWORK_MODEL_RECONNECT end
++        bindRoute(route, calls.probes == 2)
++        return true
++    end)
++    auto settings = m.ClientConfig.open()
++    settings.maxAttempts = c_uint(1)
++    auto issue = w.WorkError.open()
++    auto innerClient = settings.openExchange(model, "http://127.0.0.1:1/v1", "inner",
++        func(m.ExchangeRequest input, m.ExchangeResponse output, m.ExchangeError failure) as bool
++            calls.inner += 1
++            return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"inner\"},\"finish_reason\":\"stop\"}]}")
++        end)
++    if innerClient == null then throw RuntimeError model.message end
++    auto inner = w.Agent.openWithCallbacks(config, second, issue, callbacks, ".", modelClient=innerClient)
++    innerClient.close()
++    if inner == null then throw RuntimeError issue.message end
++    auto outerClient = settings.openExchange(model, "http://127.0.0.1:1/v1", "outer",
++        func(m.ExchangeRequest input, m.ExchangeResponse output, m.ExchangeError failure) as bool
++            calls.outer += 1
++            if calls.outer == 1 then
++                auto result = w.RunResult.open()
++                auto errorInfo = w.WorkError.open()
++                assert inner.run("nested", result, errorInfo) == w.XWORK_RESULT_OK
++                assert (result.finalText ?? "") == "inner"
++                errorInfo.close()
++                result.close()
++                return output.reply(c_uint(503), "{}")
++            end
++            return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"outer\"},\"finish_reason\":\"stop\"}]}")
++        end)
++    settings.close()
++    if outerClient == null then throw RuntimeError model.message end
++    auto outer = w.Agent.openWithCallbacks(config, first, issue, callbacks, ".", modelClient=outerClient)
++    outerClient.close()
++    callbacks.close()
++    config.close()
++    if outer == null then throw RuntimeError issue.message end
++    auto result = w.RunResult.open()
++    try
++        assert outer.run("first", result, issue) == w.XWORK_RESULT_OK
++        assert (result.finalText ?? "") == "outer" and result.modelCalls == 2
++        assert calls.outer == 2 and calls.inner == 1 and calls.probes == 3
++    finally
++        result.close()
++        outer.close()
++        inner.close()
++        issue.close()
++        first.close()
++        second.close()
++        model.close()
++    end
++    println("xwork shared observer, nested route rollback and slot reuse passed")
++    return 0
++end
+diff --git a/lib/bindings/xwork/examples/reconnect_model.xl b/lib/bindings/xwork/examples/reconnect_model.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xwork/examples/reconnect_model.xl
+@@ -0,0 +1,63 @@
++import "xwork" as work
++import "xllm" as llm
++import "xllm-session" as sessions
++
++// 本地模拟支持幂等键、核对请求正文的网关。第一次返回 503，再次请求时取回原操作的结果。
++class Gateway
++    int calls = 0
++    string original = ""
++
++    func exchange(llm.ExchangeRequest input, llm.ExchangeResponse output) as bool
++        self.calls += 1
++        if self.calls == 1 then
++            self.original = input.body
++            return output.reply(c_uint(503), "{\"error\":{\"message\":\"reconnect\"}}")
++        end
++        assert self.original == input.body
++        return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"收到\"},\"finish_reason\":\"stop\"}]}")
++    end
++end
++
++func main(...) as int
++    auto model = llm.ModelError.open()
++    auto session = sessions.Session.open(model)
++    if session == null then throw RuntimeError model.message end
++    auto gateway = Gateway()
++    auto transport = llm.ClientConfig.open()
++    transport.maxAttempts = c_uint(1)
++    auto client = transport.openExchange(model, "http://127.0.0.1:1/v1", "local",
++        func(llm.ExchangeRequest input, llm.ExchangeResponse output, llm.ExchangeError failure) as bool
++            return gateway.exchange(input, output)
++        end)
++    transport.close()
++    if client == null then throw RuntimeError model.message end
++    model.close()
++
++    auto callbacks = work.AgentCallbacks.open(model=func(work.ModelAttempt attempt, work.ModelRoute route) as bool
++        // 示例只有一个操作。实际应用为每个新操作分配独立的键，重连时沿用原键和非敏感身份。
++        if attempt.purpose != work.XWORK_MODEL_AGENT then return false end
++        if attempt.kind == work.XWORK_MODEL_RECONNECT then println("重连") end
++        return route.enableReconnect("lookup-42", "reader-7")
++    end)
++    auto issue = work.WorkError.open()
++    auto config = work.AgentConfig.open()
++    config.registerBuiltinTools = false
++    config.modelRetries = c_uint(0)
++    auto agent = work.Agent.openWithCallbacks(config, session, issue, callbacks, ".", modelClient=client)
++    config.close()
++    client.close()
++    callbacks.close()
++    if agent == null then throw RuntimeError issue.message end
++    auto result = work.RunResult.open()
++    try
++        if agent.run("查询书目", result, issue) != work.XWORK_RESULT_OK then throw RuntimeError issue.message end
++        assert gateway.calls == 2
++        println(result.finalText ?? "", int(result.modelCalls), int(result.modelRetries))
++    finally
++        result.close()
++        agent.close()
++        session.close()
++        issue.close()
++    end
++    return 0
++end

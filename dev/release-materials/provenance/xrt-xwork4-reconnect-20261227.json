@@ -1,0 +1,86 @@
+{
+  "scope": "XWORK 4 opt-in reconnect for idempotent model gateways, isolated preview",
+  "xrt": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "previous": "e35787083e5ad680f51825d7d644bc6916dc5d5a",
+  "changedHeaders": [
+    "single/extlibs/xwork.h",
+    "single/extlibs/xwork_decl.h"
+  ],
+  "audit": {
+    "counts": {
+      "aliases": 25,
+      "callbackFields": 6,
+      "callbacks": 20,
+      "enumerators": 156,
+      "functions": 217,
+      "macros": 16,
+      "records": 95
+    },
+    "unmapped": [],
+    "constants": 172,
+    "unitTests": 16
+  },
+  "windows": {
+    "platform": "win_x64",
+    "sdkFiles": 623,
+    "examples": {
+      "xllm": 55,
+      "xllm-session": 69,
+      "xwork": 91
+    },
+    "source": {
+      "jit": 8,
+      "standalone": 8
+    },
+    "native": {
+      "jit": 26,
+      "standalone": 25
+    },
+    "checkedPaths": 485,
+    "cases": [
+      "agent_model",
+      "agent_model_contract",
+      "model_reconnect",
+      "native_binding_contract",
+      "reconnect_model",
+      "reconnect_nested",
+      "retry_limits",
+      "skill_page",
+      "skill_reentry"
+    ]
+  },
+  "notes": [
+    "The native negative control runs in auto and dynamic JIT and standalone dynamic. All eight functional cases exercised all three native modes.",
+    "No live service. This is a targeted Windows result. Linux pins identify inputs only. Full reruns, performance and installation remain separate."
+  ],
+  "sourceSha256": {
+    "dev/extlibs/xrt-integration/xwork4-20261226/reconnect.patch": "d6dfb10b11425c6f3602e57781098b9befd9222073ca255c3a93bfda6e544653",
+    "dev/extlibs/xrt-integration/xwork4-20261226/prepare.py": "7b7c93dbceb7f48433e3b8f456d05f1f457c953becaba452ceeaab12efc25f98",
+    "dev/extlibs/xrt-integration/xwork4-20261226/README.md": "621bcc3c4b987dbe11636d257018b5c489079eba8068b9db8cbf602c70c003b6"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "keyed514/xlang-work4-reconnect-win-x64.zip": "bfc3dcca9ecf12c81a5bf4cc49d6fcd988cf68de8fc39d825d963e0cc9a050c3",
+    "keyed514/check.py": "2bbd1c462962349a976a3b35c49660f8b1d3438c9662adc67afd137cbb986f73",
+    "keyed514/sdk.json": "10396db64ecb6786236749dcbdb676d88169d56ef147df777cc6539e7f40ed80",
+    "keyed514/audit.py": "485d48fedf601bc876c6eecd1f5dc2cc5436266fd1234bb3e684400c6b99668f",
+    "keyed514/source1/report.json": "f9a0126dd4f9a0ac25f5aef40f5cbcef6bf7519e3498366bf1b303abae8e512f",
+    "keyed514/native1/report.json": "d9477d073e884b889595d6672b706143a4d2aaadc23963e21f582f7e6292202d",
+    "reconnect513/build1/audit/report.json": "b0f5ab2046a85b4e6040f8938756073c7a9e7425b2549a08e8acdf3b49254ee8",
+    "reconnect513/build1/build.json": "e79552341bef0dffe842c7e105d36fed32c4264629b5528f389f037f9663e049",
+    "reconnect513/unit1.err": "a3c4d0a09e99cb2082c62ca7645c8290b7b2b8ebc99c064ca46362fde6f75bcf",
+    "ai459/pass25e-409/pinned.json": "31ab73e06d723eeb9938111f7ab50899d5f152be664d26e9eaa2494a3b3acf7c",
+    "keyed514/exact/dev/extlibs/xrt-integration/upstream.json": "f76a969385221fe1c270bc4e513179077cfba07aa8fe0302fe6d84ff41d1ea90",
+    "keyed514/exact/dev/extlibs/xrt-integration/declarations.json": "0e10a96ddc5adce51c2980c52542b87831cfea1541a60caaa2fb700b2a25aca8",
+    "keyed514/exact/tools/check_xwork.py": "4f66f9d5c5a6ab3e097ec58aeb7ca6fd323bc389c390b9bd401781359af9259d",
+    "keyed514/exact/tools/test_check_xwork.py": "b975db8f0fe55a377a18b4cca7a45fdacfa4d137049918cbd727c4a6cfb07737",
+    "keyed514/exact/lib/bindings/xwork/README.md": "382d925548e3d47c340e156a3ac8fc3dfa5b306e23a2cc9332acfe21c6a76520",
+    "keyed514/exact/lib/bindings/xwork/include/xlang_xwork_agent.h": "b646f02489fb2e5c0287ffab0424e72ed809ff521b5139ee80456fd1bee6b46c",
+    "keyed514/exact/lib/bindings/xwork/native/data.c": "d91ea1e1f4ec2d91f16fd74b90f4f965fa3472a38c77077477e82f009d8a68f5",
+    "keyed514/exact/lib/bindings/xwork/src/xwork.xl": "ceff3372e3bbea65564e66f3df621012f7424ad481866ac9abf5bd556215767d",
+    "keyed514/exact/lib/bindings/xwork/test/model_reconnect.xl": "b8f6467aeba1f660f9e5b637628ef65735c9aaaaa9c9b7b1ea6ac0616f599b4e",
+    "keyed514/exact/lib/bindings/xwork/test/reconnect_nested.xl": "6ccec5a83aab13d0168871bb415b697477f79b5219e2e31d671acba26dfd4807",
+    "keyed514/exact/lib/bindings/xwork/examples/reconnect_model.xl": "1e86519f993db1416c59422ff2b49cfc7c3c7726d389a309f53c3a20ea0c2ed9",
+    "keyed514/exact/lib/bindings/xwork/vendor/xwork.h": "24f268ff0dac061592213686377de0f09dda6d3be0b4d80cd96eb8cd6db36d4d"
+  }
+}

@@ -12,7 +12,7 @@ python -B "$preview/prepare.py" --xrt D:/git/xrt --out $root
 python -B "$preview/check.py" --root $root --xl $xl --out "$root-check" --case executor_tools --case finish_once --case resume_preflight --case resume_group --case finish_interrupted --case toolcb_image --case exchange_thread
 ```
 
-[prepare.py](prepare.py) 先还原[模型与会话预览](../xllm4-20261226)，再应用 [XWORK 变更](package.patch)。脚本从本地 Git 提交读取上游实现，并核对六个包的实现头、声明头和补丁摘要。Windows 和 Linux 使用各自平台的 xl。若已在隔离 SDK 中按相同版本构建并安装六个包，给 check.py 加上 `--native` 并使用该 SDK 的 xl 即可检验静态和动态链接。省略 `--case` 可运行已登记的 90 个范例、92 个顶层测试和两个原生对照。收录范围与已通过范围分别见脚本和验收记录。
+[prepare.py](prepare.py) 先还原[模型与会话预览](../xllm4-20261226)，再应用 [XWORK 变更](package.patch)。脚本从本地 Git 提交读取上游实现，并核对六个包的实现头、声明头和补丁摘要。Windows 和 Linux 使用各自平台的 xl。若已在隔离 SDK 中按相同版本构建并安装六个包，给 check.py 加上 `--native` 并使用该 SDK 的 xl 即可检验静态和动态链接。省略 `--case` 可运行已登记的 91 个范例、94 个顶层测试和两个原生对照。收录范围与已通过范围分别见脚本和验收记录。
 
 还原目录也包含原生包构建工具依赖的 `tools/xrt_hosted` 模板和 Windows 栈探测源码 `win_stack_probe.S`。请使用同一还原目录依次构建 XHTTP、XHTTP-Policy、XHTTP-Client、XLLM、XLLM-Session 和 XWORK。依赖头文件按原始字节核对，旧 SDK 中仅换行不同的文件也会导致校验失败。
 
@@ -66,4 +66,21 @@ python -B "$root/tools/check_xwork_allocations.py" --xl $xl --out "$root-allocat
 
 ## 边界
 
-本预览已核对 XWORK 4.0 的全部 217 个公共函数和 170 个常量。该数字统计语言入口。运行阶段、模型路由和事件回调的测试见 [contracts.patch](contracts.patch)。已迁移本地模型和通知基准，并增加技能对照。正式包切换需继续验证跨平台执行、生命周期和桥接开销。
+本预览已核对 XWORK 4.0 的全部 217 个公共函数和 172 个常量。该数字统计语言入口。运行阶段、模型路由和事件回调的测试见 [contracts.patch](contracts.patch)。已迁移本地模型和通知基准，并增加技能对照。正式包切换需继续验证跨平台执行、生命周期和桥接开销。
+
+## 模型操作的断线重连
+
+[重连补丁](reconnect.patch) 把联合预览的 XRT 版本固定在 `e4fc359f`。在已还原的六包目录下运行下面的检查。原生包需重新构建 XWORK，旧包中的模型调用不识别新的重连方式。
+
+```powershell
+python -B "$preview/check.py" --root $root --xl $xl --out "$root-reconnect" --case reconnect_model --case model_reconnect --case reconnect_nested
+```
+
+先看 `examples/reconnect_model.xl`。模拟网关第一次返回 503。约一秒后再次取得路由，只有沿用操作键、调用方身份和正文才能拿到结果。输出依次为 `重连` 和 `收到 2 0`。传输层每次只尝试一次，生成重试上限为零。第二次模型调用仍属于第一次操作。
+
+只有在网关按幂等键处理重复提交并核对正文时才调用 `route.enableReconnect(key, identity)`。每个不同的操作单独分配键。每次获取路由都要重新提供这两个值。若调用返回 `false`，应停止本次路由。重连时可通过 `attempt.kind == work.XWORK_MODEL_RECONNECT` 识别先前的操作，在允许再次发送前检查原操作的回执。身份用于区分调用方，不要传入密钥。
+
+- 键包含 1 至 96 个可见 ASCII 字符，不含空格。身份占 1 至 64 个 UTF-8 字节，不含 ASCII 控制字符，首尾不能有空格。
+- 同一路由只能成功设置一次。XWORK 在再次发送前比较键和身份，限制等待时间、重发次数和已交付输出的处理。等待开始时 `diagnosticRetryAfterMs` 为正，正常结束时为零。等待被取消时不会再发起本次调用。
+- `test/model_reconnect.xl` 还检查更换键、更换身份、省略键、403、拒绝路由、异常和过期视图。测试只使用进程内的模拟网关。
+- `test/reconnect_nested.xl` 让两个智能体共用一组回调。普通请求复用创建回调组时预留的存储，嵌套请求另行申请。测试在内层注入一次分配失败并重试，核对外层仍使用原键，下一次取路由时仍可复用原存储。
