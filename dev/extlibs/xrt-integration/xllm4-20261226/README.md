@@ -96,6 +96,20 @@ python -B "$tools/check.py" --preview $preview --xl $xl --out "$work/session-dyn
 
 4.0 预览仅登记已经迁移且通过验证的场景。旧驱动、回调和工具循环等对照不计入这 108 项。原版本仍可在固定的 xlang 提交中查阅。
 
+## 压缩策略的五个回调
+
+[策略对照](strategy.patch) 单独运行 12 个场景。计划、序列化、构造提示词、评估和提交通知由同一会话配置。摘要由调用方提供。这里用固定文本和手动上报的用量，避免引入模型服务的延迟。
+
+```powershell
+python -B "$preview/tools/check_xllm_bench.py" --xl $xl --out "$work/ops-static" --workload xllm-session-strategy --linkage static --pairs 5 --warm 64
+python -B "$preview/tools/check_xllm_bench.py" --xl $xl --out "$work/ops-dynamic" --workload xllm-session-strategy --linkage dynamic --pairs 5 --warm 64
+```
+
+- `opsInstall`、`opsAll` 分别安装并清除一个和五个回调。`opsReplace` 交替替换两种配置。
+- `opsForkReset` 在分叉上清除回调。计时结束后在原会话提交，确认原观察器仍收到一次通知。
+- `opsPlan`、`opsSerialize`、`opsPrompt` 和 `opsReject` 分别检查切分位置、内置序列化、提示词和拒绝计划。
+- `opsCommit` 与 `opsPipeline` 在分叉上提交并核对父会话的摘要代数。后者还检查通知中的 30 个输入和 5 个输出 token。实际回调顺序和视图失效规则见 `test/strategy_flow.xl`。
+
 ## 单附件的开销
 
 `bench` 中的 xlang 和手写 C 在同一个独立程序中运行。每项交替执行 7 对进程，每个进程先执行 1 次，再执行 10,000 次。写入组包含回退到同一条历史边界的开销。

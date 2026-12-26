@@ -1,0 +1,70 @@
+{
+  "scope": "Windows x64 XLLM-Session 4 compaction callbacks and notification checks",
+  "baseline": "957e5d9612166800fc098b1c1d7b22597069dc60",
+  "previewCommitBefore": "af5412980",
+  "restored": {
+    "changed": {
+      "lib/bindings/xllm-session/bench/reference.c": "225561587e9799db7bab39f84c927bb638971f3eae208222742085ca71f894fd",
+      "lib/bindings/xllm-session/bench/reference.h": "c24143302c3d78ce9385c6b7e9610a2bd5d3091dd2094bc883728696769e4e35",
+      "lib/bindings/xllm-session/bench/workload.xl": "43c863c63f23e3a0323caaa7771b7b0de67cbe3d69ff01607a11d76d19a0bccd",
+      "tools/check_xllm_bench.py": "dfb3bd98f4f6fbced583b17ca0cc0f211b3cfd509ebcaeb647d23080e35a50c6"
+    },
+    "current": 4560,
+    "pairFiles": 279,
+    "previous": 4560
+  },
+  "pairs": 5,
+  "warm": 64,
+  "extraXrtAllocationsPerWarmOperation": {
+    "static": {
+      "opsDefaults": 0.0,
+      "opsEmpty": 0.0,
+      "opsInstall": 6.0,
+      "opsAll": 16.0,
+      "opsReplace": 11.0,
+      "opsForkReset": 2.0,
+      "opsPlan": 2.0,
+      "opsSerialize": 2.0,
+      "opsPrompt": 2.0,
+      "opsReject": 2.0,
+      "opsCommit": 5.0,
+      "opsPipeline": 5.0
+    },
+    "dynamic": {
+      "opsDefaults": 0.0,
+      "opsEmpty": 0.0,
+      "opsInstall": 6.0,
+      "opsAll": 16.0,
+      "opsReplace": 11.0,
+      "opsForkReset": 2.0,
+      "opsPlan": 2.0,
+      "opsSerialize": 2.0,
+      "opsPrompt": 2.0,
+      "opsReject": 2.0,
+      "opsCommit": 5.0,
+      "opsPipeline": 5.0
+    }
+  },
+  "notes": [
+    "Each process runs once before the warm iterations. The C model and language model use the same installed providers.",
+    "The parent commit assertion in opsForkReset is outside the measured section.",
+    "The 108 historical core comparisons were run before these additions. This batch verifies the 12 strategy operations."
+  ],
+  "sourceSha256": {
+    "dev/extlibs/xrt-integration/xllm4-20261226/strategy.patch": "6499e416e39115fc9fab15af6496842082201f382688a3009ddcf413a6c3215c",
+    "dev/extlibs/xrt-integration/xllm4-20261226/prepare.py": "4be7b812ec799f05425b4824c7bbc339a2ebe40d943915b328c0cf6b1adc75ac",
+    "dev/extlibs/xrt-integration/xllm4-20261226/README.md": "1ece5872a0a440df67f650f46fb19dcf2b2d30c530215ccefefb14fcdc0c760d"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "ops508/suite.py": "d0f35bccf506f1c618faaf273c1d2d51d6f7d6c0376711cd7bfa313a89a8a4bd",
+    "ops508/suite1.log": "afdadecfa1f3bea47e74693467815b9b7fad975cce54be6585780d8940c86fdb",
+    "ops508/joint.log": "fb908435ba2c5a529a2457d44eb2638110ea39883e85d710f5df3a1f4828c246",
+    "ops508/verified.json": "6b6f0dbc8e5a9dc0b808e9d3178fce688a58d0bc5cad52fa251260fe0b74467b",
+    "ops508/audit.py": "b8de3fd25f6a8ed63a80101e61e836eb8446a1a71964956412aad5d846c014b2",
+    "ops508/exact/lib/bindings/xllm-session/bench/reference.c": "225561587e9799db7bab39f84c927bb638971f3eae208222742085ca71f894fd",
+    "ops508/exact/lib/bindings/xllm-session/bench/workload.xl": "43c863c63f23e3a0323caaa7771b7b0de67cbe3d69ff01607a11d76d19a0bccd",
+    "ops508/exact/tools/check_xllm_bench.py": "dfb3bd98f4f6fbced583b17ca0cc0f211b3cfd509ebcaeb647d23080e35a50c6",
+    "ops508/exact/lib/bindings/xllm-session/bench/reference.h": "c24143302c3d78ce9385c6b7e9610a2bd5d3091dd2094bc883728696769e4e35"
+  }
+}

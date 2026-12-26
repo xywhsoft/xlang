@@ -1,0 +1,345 @@
+diff --git a/lib/bindings/xllm-session/bench/reference.c b/lib/bindings/xllm-session/bench/reference.c
+--- a/lib/bindings/xllm-session/bench/reference.c
++++ b/lib/bindings/xllm-session/bench/reference.c
+@@ -639,3 +639,148 @@
+     sample->Reallocations -= before.Reallocations;
+     return ok;
+ }
++
++static bool cutWork(xllm_session* writer, uint64_t previous, xllm_compaction_plan* plan, void* data)
++{
++    (void)writer;
++    (void)data;
++    if (previous) return false;
++    plan->uThroughSequence = 2;
++    return true;
++}
++
++static bool refuseCut(xllm_session* writer, uint64_t previous, xllm_compaction_plan* plan, void* data)
++{
++    (void)writer;
++    (void)previous;
++    (void)plan;
++    (void)data;
++    return false;
++}
++
++static bool writeWork(xllm_session* writer, uint64_t from, uint64_t to, char** text, void* data)
++{
++    (void)data;
++    return xllmSessionDefaultCompactionOps()->pSerialize(writer, from, to, text, NULL);
++}
++
++static bool frameWork(xllm_session* writer, const char* previous, const char* body, char** prompt, void* data)
++{
++    (void)data;
++    return xllmSessionDefaultCompactionOps()->pBuildPrompt(writer, previous, body, prompt, NULL);
++}
++
++static bool acceptWork(xllm_session* writer, const char* text, xllm_compaction_quality* report, void* data)
++{
++    (void)writer;
++    (void)data;
++    *report = (xllm_compaction_quality){.uSummaryBytes = strlen(text)};
++    report->bAccepted = report->uSummaryBytes != 0;
++    return true;
++}
++
++typedef struct StrategyCount {
++    size_t entries;
++    bool checkUsage;
++} StrategyCount;
++
++static void observeWork(xllm_session* writer, const xllm_session_summary* summary, void* data)
++{
++    (void)writer;
++    StrategyCount* seen = data;
++    if (summary->uThroughSequence != 2) return;
++    if (seen->checkUsage && (summary->uPromptTokensAtBirth != 30 || summary->uOutputTokensAtBirth != 5)) return;
++    ++seen->entries;
++}
++
++int xllm_sessionStrategyReference(size_t count, int scenario, XllmSessionSample* sample)
++{
++    xllm_session_config config;
++    xllmSessionConfigInit(&config);
++    config.uContextWindowTokens = 8000;
++    config.uMaxOutputTokens = 1000;
++    config.uOutputReserveTokens = 1000;
++    config.uSafetyReserveTokens = 500;
++    config.uKeepRecentTokens = 1;
++    xllm_error issue;
++    xllm_session* source = xllmSessionCreate(&config, &issue);
++    uint64_t turn = xllmSessionBeginTurn(source);
++    bool ok = source && turn && xllmSessionAddText(source, turn, XLLM_ROLE_USER, "old request", 0) &&
++              xllmSessionAddText(source, turn, XLLM_ROLE_ASSISTANT, "old reply", 0);
++    turn = xllmSessionBeginTurn(source);
++    ok = ok && turn && xllmSessionAddText(source, turn, XLLM_ROLE_USER, "recent request", 0) &&
++         xllmSessionAddText(source, turn, XLLM_ROLE_ASSISTANT, "recent reply", 0);
++    StrategyCount seen = {0, scenario == 155};
++    xllm_compaction_ops one = {.pPlan = cutWork};
++    xllm_compaction_ops all = {
++        .pPlan = cutWork, .pSerialize = writeWork,
++        .pBuildPrompt = frameWork, .pEvaluate = acceptWork,
++        .pOnCommitted = observeWork, .pUserData = &seen
++    };
++    xllm_compaction_ops active = {.pUserData = &seen};
++    if (scenario == 149) {
++        active.pPlan = cutWork;
++        active.pEvaluate = acceptWork;
++        active.pOnCommitted = observeWork;
++    }
++    if (scenario == 150) active.pPlan = cutWork;
++    if (scenario == 151) active.pSerialize = writeWork;
++    if (scenario == 152) active.pBuildPrompt = frameWork;
++    if (scenario == 153) active.pPlan = refuseCut;
++    if (scenario == 154) {
++        active.pEvaluate = acceptWork;
++        active.pOnCommitted = observeWork;
++    }
++    if (scenario == 155) active = all;
++    if (scenario >= 149) ok = ok && xllmSessionSetCompactionOps(source, &active);
++    xllm_usage usage = {.uReported = XLLM_USAGE_INPUT | XLLM_USAGE_OUTPUT | XLLM_USAGE_TOTAL,
++                        .uInputTokens = 30, .uOutputTokens = 5, .uTotalTokens = 35};
++    xllm_session_summary summary;
++    XllmSessionSample before;
++    xllm_sessionSampleHeap(&before);
++    double start = xrtTimer();
++    for (size_t i = 0; i < count && ok; ++i) {
++        if (scenario == 144) {
++            const xllm_compaction_ops* ops = xllmSessionDefaultCompactionOps();
++            ok = ops && !ops->pOnCommitted;
++        } else if (scenario == 145) {
++            ok = xllmSessionSetCompactionOps(source, NULL);
++        } else if (scenario == 146 || scenario == 147) {
++            ok = xllmSessionSetCompactionOps(source, scenario == 146 ? &one : &all) &&
++                 xllmSessionSetCompactionOps(source, NULL);
++        } else if (scenario == 148) {
++            ok = xllmSessionSetCompactionOps(source, (i & 1) ? &all : &one);
++        } else if (scenario == 149) {
++            xllm_session* branch = xllmSessionFork(source, &issue);
++            ok = branch && xllmSessionSetCompactionOps(branch, NULL);
++            xllmSessionDestroy(branch);
++        } else if (scenario < 154) {
++            xllm_compaction* txn = xllmSessionPrepareCompaction(source, true, &issue);
++            ok = scenario == 153 ? (!txn && issue.eCode == XLLM_ERROR_PROTOCOL)
++                                 : (txn && xllmCompactionThroughSequence(txn) == 2);
++            if (txn) xllmCompactionDestroy(txn);
++        } else {
++            xllm_session* forked = xllmSessionFork(source, &issue);
++            xllm_compaction* txn = forked ? xllmSessionPrepareCompaction(forked, true, &issue) : NULL;
++            ok = txn && (scenario != 155 || (xllmCompactionBegin(txn, &issue) && xllmCompactionSetUsage(txn, &usage))) &&
++                 xllmSessionCommitCompaction(forked, txn, "answer", &issue) &&
++                 xllmSessionGetSummary(forked, &summary) && summary.uGeneration == 1;
++            if (txn) xllmCompactionDestroy(txn);
++            xllmSessionDestroy(forked);
++        }
++    }
++    double elapsed = xrtTimer() - start;
++    xllm_sessionSampleHeap(sample);
++    if (ok && scenario == 149) {
++        xllm_compaction* check = xllmSessionPrepareCompaction(source, true, &issue);
++        ok = check && xllmSessionCommitCompaction(source, check, "answer", &issue) && seen.entries == 1;
++        if (check) xllmCompactionDestroy(check);
++    }
++    if (scenario >= 154)
++        ok = ok && seen.entries == count && xllmSessionGetSummary(source, &summary) && !summary.uGeneration;
++    xllmSessionDestroy(source);
++    sample->Elapsed = elapsed;
++    sample->Allocations -= before.Allocations;
++    sample->Reallocations -= before.Reallocations;
++    return ok;
++}
+diff --git a/lib/bindings/xllm-session/bench/workload.xl b/lib/bindings/xllm-session/bench/workload.xl
+--- a/lib/bindings/xllm-session/bench/workload.xl
++++ b/lib/bindings/xllm-session/bench/workload.xl
+@@ -635,7 +635,148 @@
+     println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+ end
+
++extern "xllm_sessionStrategyReference" @header("reference.h") @no_raise @c_output(2,1) func strategyReference(c_size count, c_int scenario) as Sample
++
++class CommitCount
++    int entries = 0
++end
++
++func cutWork(p.RoundSession source, uint64 previous, p.CompactionPlan plan) as bool
++    if previous != 0 then return false end
++    plan.throughSequence = uint64(2)
++    return true
++end
++
++func refuseCut(p.RoundSession source, uint64 previous, p.CompactionPlan plan) as bool
++    return false
++end
++
++func writeWork(p.RoundSession source, uint64 first, uint64 last, p.CompactionOutput output) as bool
++    return p.CompactionDefaults.get().serialize(source, first, last, output)
++end
++
++func frameWork(p.RoundSession source, p.CompactionText? previous, p.CompactionText? body, p.CompactionOutput output) as bool
++    return p.CompactionDefaults.get().buildPrompt(source, previous, body, output)
++end
++
++func acceptWork(p.RoundSession source, p.CompactionText text, p.QualityReport report) as bool
++    report.summaryBytes = text.length
++    report.accepted = report.summaryBytes != 0
++    return true
++end
++
++func strategyRuns(bool native, int count, c_int scenario)
++    if native then
++        auto sample = strategyReference(c_size(count), scenario)
++        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
++        return
++    end
++    auto issue = m.ModelError.open()
++    auto config = p.SessionConfig.open()
++    config.contextWindowTokens = uint64(8000)
++    config.maxOutputTokens = c_uint(1000)
++    config.outputReserveTokens = c_uint(1000)
++    config.safetyReserveTokens = c_uint(500)
++    config.keepRecentTokens = c_uint(1)
++    auto source = p.Session.open(issue, config)
++    if source == null then throw RuntimeError issue.message end
++    config.close()
++    auto turn = source.beginTurn()
++    assert source.addText(turn, m.XLLM_ROLE_USER, "old request")
++    assert source.addText(turn, m.XLLM_ROLE_ASSISTANT, "old reply")
++    turn = source.beginTurn()
++    assert source.addText(turn, m.XLLM_ROLE_USER, "recent request")
++    assert source.addText(turn, m.XLLM_ROLE_ASSISTANT, "recent reply")
++    auto seen = CommitCount()
++    auto observeWork = func(p.RoundSession owner, p.SummaryView summary)
++        if summary.throughSequence != 2 then return end
++        if scenario == 155 then
++            if summary.promptTokensAtBirth != 30 or summary.outputTokensAtBirth != 5 then return end
++        end
++        seen.entries += 1
++    end
++    if scenario == 149 then assert source.setCompactionOps(plan=cutWork, evaluate=acceptWork, onCommitted=observeWork) end
++    if scenario == 150 then assert source.setCompactionOps(plan=cutWork) end
++    if scenario == 151 then assert source.setCompactionOps(serialize=writeWork) end
++    if scenario == 152 then assert source.setCompactionOps(buildPrompt=frameWork) end
++    if scenario == 153 then assert source.setCompactionOps(plan=refuseCut) end
++    if scenario == 154 then assert source.setCompactionOps(evaluate=acceptWork, onCommitted=observeWork) end
++    if scenario == 155 then
++        assert source.setCompactionOps(cutWork, writeWork, frameWork, acceptWork, observeWork)
++    end
++    auto usage = m.Usage()
++    usage.uReported = m.XLLM_USAGE_INPUT | m.XLLM_USAGE_OUTPUT | m.XLLM_USAGE_TOTAL
++    usage.uInputTokens = uint64(30)
++    usage.uOutputTokens = uint64(5)
++    usage.uTotalTokens = uint64(35)
++    auto before = heap()
++    auto start = now()
++    for i in range(count)
++        if scenario == 144 then
++            auto defaults = p.CompactionDefaults.get()
++            assert not defaults.hasCommitObserver
++        elseif scenario == 145 then
++            assert source.setCompactionOps()
++        elseif scenario == 146 or scenario == 147 then
++            if scenario == 146 then
++                assert source.setCompactionOps(plan=cutWork)
++            else
++                assert source.setCompactionOps(cutWork, writeWork, frameWork, acceptWork, observeWork)
++            end
++            assert source.setCompactionOps()
++        elseif scenario == 148 then
++            if i % 2 == 1 then
++                assert source.setCompactionOps(cutWork, writeWork, frameWork, acceptWork, observeWork)
++            else
++                assert source.setCompactionOps(plan=cutWork)
++            end
++        elseif scenario == 149 then
++            auto branch = source.fork(issue)
++            if branch == null then throw RuntimeError issue.message end
++            assert branch.setCompactionOps()
++            branch.close()
++        elseif scenario < 154 then
++            auto txn = source.prepareCompaction(true, issue)
++            if scenario == 153 then
++                assert txn == null and issue.code == m.XLLM_ERROR_PROTOCOL
++            else
++                if txn == null then throw RuntimeError issue.message end
++                assert txn.throughSequence == 2
++                txn.close()
++            end
++        else
++            auto forked = source.fork(issue)
++            if forked == null then throw RuntimeError issue.message end
++            auto plan = forked.prepareCompaction(true, issue)
++            if plan == null then throw RuntimeError issue.message end
++            if scenario == 155 then
++                assert plan.begin(issue) and plan.setUsage(usage)
++            end
++            assert forked.commitCompaction(plan, "answer", issue) and forked.summaryGeneration == 1
++            plan.close()
++            forked.close()
++        end
++    end
++    auto elapsed = now() - start
++    auto after = heap()
++    // Clearing a fork must leave the original observer installed.
++    if scenario == 149 then
++        auto check = source.prepareCompaction(true, issue)
++        if check == null then throw RuntimeError issue.message end
++        assert source.commitCompaction(check, "answer", issue) and seen.entries == 1
++        check.close()
++    end
++    if scenario >= 154 then assert seen.entries == count and source.summaryGeneration == 0 end
++    source.close()
++    issue.close()
++    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
++end
++
+ func measure(bool native, int count, c_int scenario)
++    if scenario >= 144 then
++        strategyRuns(native, count, scenario)
++        return
++    end
+     if scenario >= 111 then
+         if native then
+             auto sample = reference(c_size(count), scenario)
+@@ -807,6 +948,18 @@
+     if name == "plainCount" then mode = 119 end
+     if name == "viewCount" then mode = 120 end
+     if name == "twoViewCount" then mode = 121 end
++    if name == "opsDefaults" then mode = 144 end
++    if name == "opsEmpty" then mode = 145 end
++    if name == "opsInstall" then mode = 146 end
++    if name == "opsAll" then mode = 147 end
++    if name == "opsReplace" then mode = 148 end
++    if name == "opsForkReset" then mode = 149 end
++    if name == "opsPlan" then mode = 150 end
++    if name == "opsSerialize" then mode = 151 end
++    if name == "opsPrompt" then mode = 152 end
++    if name == "opsReject" then mode = 153 end
++    if name == "opsCommit" then mode = 154 end
++    if name == "opsPipeline" then mode = 155 end
+     assert mode >= 0
+     measure(args[1] == "c", 1, mode)
+     measure(args[1] == "c", count, mode)
+diff --git a/tools/check_xllm_bench.py b/tools/check_xllm_bench.py
+--- a/tools/check_xllm_bench.py
++++ b/tools/check_xllm_bench.py
+@@ -58,6 +58,8 @@
+                               "viewOne", "copyOne", "viewLarge", "copyLarge",
+                               "viewRepeat", "viewTwo", "viewReject", "viewReplace",
+                               "plainCount", "viewCount", "twoViewCount"),
++             "xllm-session-strategy": ("opsDefaults", "opsEmpty", "opsInstall", "opsAll", "opsReplace", "opsForkReset",
++                                       "opsPlan", "opsSerialize", "opsPrompt", "opsReject", "opsCommit", "opsPipeline"),
+              "xllm-session-files": ("saveFile", "loadFile", "recoverFile", "attachJournal",
+                                     "flushFile", "checkpointFile")}
+
+diff --git a/lib/bindings/xllm-session/bench/reference.h b/lib/bindings/xllm-session/bench/reference.h
+--- a/lib/bindings/xllm-session/bench/reference.h
++++ b/lib/bindings/xllm-session/bench/reference.h
+@@ -17,4 +17,6 @@
+                                   const char* destination, const void* state, size_t stateSize,
+                                   const void* tail, size_t tailSize, XllmSessionSample* sample);
+
++int xllm_sessionStrategyReference(size_t count, int scenario, XllmSessionSample* sample);
++
+ #endif
