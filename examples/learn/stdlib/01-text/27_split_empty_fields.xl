@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/01-text/27_split_empty_fields.xl
+// 预期依次输出 [tea]、[]、[2]。
+// 在最后再添一个逗号，预测会多出哪个字段。
+
+// 三列依次为商品、备注、数量。相邻的逗号之间是空备注。
+array<string> columns = string.split("tea,,2", ",")
+for column in columns
+    println("[" + column + "]")
+end

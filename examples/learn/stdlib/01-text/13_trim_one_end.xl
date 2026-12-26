@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/01-text/13_trim_one_end.xl
+// 预期依次输出 tea--、--tea 和 tea。
+// 把输入换成 "--green-tea--"，观察中间的连字符。
+
+string tag = "--tea--"
+// 第二个参数列出要清理的字符。ltrim 从左端开始，rtrim 从右端开始。
+println(string.ltrim(tag, "-"))
+println(string.rtrim(tag, "-"))
+println(string.trim(tag, "-"))

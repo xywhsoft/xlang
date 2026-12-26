@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/01-text/19_filter_characters.xl
+// 预期依次输出 true、A1234 和 false。
+// 把 separators 改为 "-"，观察空格是否保留。
+
+string code = "A-12 34"
+string separators = "- "
+// 两种分隔符中只要出现一种，hasAny 就返回 true。
+println(string.hasAny(code, separators))
+// filter 删除所有属于这个字符集合的字符。
+string compact = string.filter(code, separators)
+println(compact)
+println(string.hasAny(compact, separators))

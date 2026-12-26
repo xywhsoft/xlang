@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/01-text/30_format_by_type.xl
+// 预期依次输出 0042、FF、12.5%。
+// 把 255 改成 16，先写下它的十六进制表示。
+
+// 编译器按第一个参数的类型选择 string.format 的重载。
+int ticket = 42
+uint64 color = 255
+float share = 0.125
+println(string.format(ticket, "04"))
+println(string.format(color, "X"))
+println(string.format(share, ".1%"))

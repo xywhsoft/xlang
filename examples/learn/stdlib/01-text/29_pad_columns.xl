@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/01-text/29_pad_columns.xl
+// 预期依次输出 -----、tea..、..tea、.tea. 和 -----。
+// 把 tea 改成 coffee，看看超过列宽的文字如何显示。
+
+int width = 5
+string title = "tea"
+string rule = string.repeat("-", width)
+println(rule)
+// 用点代替空格，便于看清填充发生在哪一侧。
+println(string.padRight(title, width, "."))
+println(string.padLeft(title, width, "."))
+println(string.padCenter(title, width, "."))
+println(rule)

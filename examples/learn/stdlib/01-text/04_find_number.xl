@@ -11,6 +11,7 @@ func showFirstNumber(Regex digits, string input)
     println(found.text())
 end
 
+// [0-9] 匹配一位数字，+ 让它连续匹配一位或多位。
 auto digits = regex.compile("[0-9]+")
 showFirstNumber(digits, "order-2026-ready")
 showFirstNumber(digits, "order-ready")

@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/01-text/18_count_matches.xl
+// 预期输出 5 和 2。
+// 再添一个点，预测第二行的计数会不会增加。
+
+string dots = "....."
+println(string.count(dots, "."))
+// 两个点组成一组，已经匹配的点不会再次参加下一组。
+println(string.count(dots, ".."))

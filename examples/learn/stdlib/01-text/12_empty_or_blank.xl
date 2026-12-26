@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/01-text/12_empty_or_blank.xl
+// 预期依次输出 false、true、true。
+// 在制表符后加一个字母，预测哪两行会变化。
+
+string input = " \t"
+// 输入有一个空格和一个制表符，长度大于零，但没有可见内容。
+println(string.isEmpty(input))
+println(string.isBlank(input))
+// 去掉两端的空白后，剩下的才是空串。
+println(string.isEmpty(string.trim(input)))

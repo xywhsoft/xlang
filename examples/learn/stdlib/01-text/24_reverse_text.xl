@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/01-text/24_reverse_text.xl
+// 预期输出 B茶A 和 A茶B。
+// 把“茶”换成“绿茶”，预测反转后的两个汉字排在哪儿。
+
+string label = "A茶B"
+// reverse 逐个反转 Unicode 标量，“茶”的三个 UTF-8 字节仍然组成一个汉字。
+string reversed = string.reverse(label)
+println(reversed)
+println(string.reverse(reversed))

@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/01-text/32_spelling_distance.xl
+// 预期依次输出 1、true、false。
+// 将 typed 改成 "green"，检查距离和阈值判断。
+
+string expected = "green"
+string typed = "grean"
+// 改动一个字母就能纠正拼写，编辑距离为 1。
+println(string.distance(expected, typed))
+// 相似度越接近 1，拼写越接近。approx 检查能否达到指定的阈值。
+println(string.sim(expected, typed) > 0.7)
+println(string.approx(expected, typed, 0.95))

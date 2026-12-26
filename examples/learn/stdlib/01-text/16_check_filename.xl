@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/01-text/16_check_filename.xl
+// 预期依次输出 true、true、false。
+// 把文件名换成 "old-report-may.csv"，看是哪条规则没有通过。
+
+string name = "report-may.CSV"
+println(string.startsWith(name, "report-"))
+// 扩展名可能用了大写，检查结尾时允许两种写法。
+println(string.endsWith(name, ".csv", true))
+println(string.contains(name, "old"))

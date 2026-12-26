@@ -4,4 +4,5 @@
 
 array<string> drinks = string.split("tea,coffee,water", ",")
 println(drinks.length)
+// 拆出的数组从 0 开始计数，索引 1 对应第二杯饮料。
 println(drinks[1])

@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/01-text/22_slice_label.xl
+// 预期依次输出 绿茶、绿茶、12。
+// 将两个调用的数量都改为 1，观察起点有没有变化。
+
+string label = "品名:绿茶12"
+// 从 0 开始，索引 3 指向“绿”。第三个参数表示要取几个字符。
+println(string.slice(label, 3, 2))
+println(string.mid(label, 3, 2))
+// 负起点从末尾回数。省略数量时一直取到末尾。
+println(string.slice(label, -2))

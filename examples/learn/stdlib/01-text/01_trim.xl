@@ -3,5 +3,6 @@
 // 试一试：在 green 和 tea 之间再加一个空格，观察中间的空白。
 
 string input = "  green tea\t"
+// trim 默认去掉两端的 ASCII 空白，包括空格和制表符。\t 表示一个制表符。
 string cleaned = string.trim(input)
 println(cleaned)

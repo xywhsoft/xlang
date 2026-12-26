@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/01-text/31_wildcard_filename.xl
+// 预期依次输出 true、true、false。
+// 把文件名换成 "茶.md"，预测哪两行会变化。
+
+string name = "绿茶.md"
+// * 可以匹配任意长度的文字。
+println(string.like(name, "*.md"))
+// glob 的每个问号只匹配一个字符，一个汉字也只占一个位置。
+println(string.glob(name, "??.md"))
+println(string.glob(name, "?.md"))

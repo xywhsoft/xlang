@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/01-text/14_ascii_case.xl
+// 预期依次输出 tea-42、TEA-42 和 Tea-42。
+// 把输入换成 "Tea-茶"，观察哪些字符会变化。
+
+string code = "Tea-42"
+// lower 和 upper 只转换 ASCII 字母。返回的新字符串可以另存为搜索键。
+println(string.lower(code))
+println(string.upper(code))
+println(code)

@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/01-text/15_compare_codes.xl
+// 预期依次输出 false、true、true。
+// 将最后一行的 B02 换成 A02，预测结果。
+
+string code = "A02"
+// 默认区分大小写，第三个参数为 true 时忽略 ASCII 字母的大小写。
+println(string.equals(code, "a02"))
+println(string.equals(code, "a02", true))
+// compare 返回负数表示左边排在前面。相等时返回 0。
+println(string.compare(code, "B02") < 0)

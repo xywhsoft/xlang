@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/01-text/26_chars_and_bytes.xl
+// 预期前两行输出 A 和 茶，后四行依次输出 65、232、140、182。
+// 把“茶”换成 B，先算出两个循环各执行几次。
+
+string label = "A茶"
+// chars 得到字符数组。逐项转成字符串，看到原来的文字。
+array<char> letters = string.chars(label)
+for letter in letters
+    println(string(letter))
+end
+
+// bytes 得到 UTF-8 字节序列。逐项转成整数，看到每个字节的值。
+bytes encoded = string.bytes(label)
+for octet in encoded
+    println(int(octet))
+end

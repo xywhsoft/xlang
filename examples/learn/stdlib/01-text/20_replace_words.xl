@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/01-text/20_replace_words.xl
+// 预期依次输出 hot tea / hot milk、tea / milk、ice tea / ice milk。
+// 去掉 remove 参数中 ice 后面的空格，观察剩下的间距。
+
+string order = "ice tea / ice milk"
+// 每次操作都从原订单开始，匹配整段文字，包括其中的空格。
+println(string.replace(order, "ice ", "hot "))
+println(string.remove(order, "ice "))
+println(order)

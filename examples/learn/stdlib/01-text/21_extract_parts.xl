@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/01-text/21_extract_parts.xl
+// 预期输出 T42 和 公斤。
+// 将数量从 5 换成 120，观察从右边取出的单位。
+
+string label = "T42-5公斤"
+// left 和 right 的第二个参数都是要取的字符数。
+println(string.left(label, 3))
+println(string.right(label, 2))

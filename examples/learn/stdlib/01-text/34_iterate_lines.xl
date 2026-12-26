@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/01-text/34_iterate_lines.xl
+// 预期依次输出 [tea]、[]、[rice]。
+// 去掉最后一个换行，比较输出的行数。
+
+// 中间的空行会保留。文件末尾一个换行只结束当前行。
+for line in string.linesIter("tea\r\n\nrice\n")
+    println("[" + line + "]")
+end

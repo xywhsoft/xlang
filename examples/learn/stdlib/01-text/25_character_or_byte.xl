@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/01-text/25_character_or_byte.xl
+// 预期依次输出 茶、232、true、false。
+// 把“茶”换成 B，再判断前两个字节能否构成完整文本。
+
+string label = "A茶"
+// A 占一个字节。字符索引 1 读到“茶”，字节索引 1 只读到它的首字节。
+println(string(string.charAt(label, 1)))
+println(int(string.byteAt(label, 1)))
+// isUtf8 的第二个参数按字节计数。只检查前两个字节会截断汉字。
+println(string.isUtf8(label))
+println(string.isUtf8(label, 2))

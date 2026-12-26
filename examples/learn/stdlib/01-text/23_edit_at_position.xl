@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/01-text/23_edit_at_position.xl
+// 预期输出 冰绿茶 和 冰茶。
+// 把插入的文字改为 "柠檬"，删除时数量应该改成多少？
+
+string drink = "冰茶"
+// 把新文字放到原来索引 1 的“茶”前面。
+string renamed = string.insert(drink, 1, "绿")
+println(renamed)
+// 从同一个位置删除一个字符，恢复原名。
+println(string.removeAt(renamed, 1, 1))

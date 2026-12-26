@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/01-text/33_iterate_columns.xl
+// 预期依次输出 [tea]、[]、[2]。
+// 与 27_split_empty_fields.xl 比较，末尾再加一个逗号会怎样？
+
+// splitIter 每轮给出一个字段，不必先构造包含所有字段的数组。
+for column in string.splitIter("tea,,2", ",")
+    println("[" + column + "]")
+end

@@ -701,6 +701,131 @@
       "stdout": "tea\n"
     },
     {
+      "path": "stdlib/01-text/12_empty_or_blank.xl",
+      "title": "区分空串和只含空白的输入",
+      "stdout": "false\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/01-text/13_trim_one_end.xl",
+      "title": "只清理标签的一端",
+      "stdout": "tea--\n--tea\ntea\n"
+    },
+    {
+      "path": "stdlib/01-text/14_ascii_case.xl",
+      "title": "统一商品代码中英文字母的大小写",
+      "stdout": "tea-42\nTEA-42\nTea-42\n"
+    },
+    {
+      "path": "stdlib/01-text/15_compare_codes.xl",
+      "title": "判断相等和排列先后",
+      "stdout": "false\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/01-text/16_check_filename.xl",
+      "title": "检查文件名的开头、结尾和中间文字",
+      "stdout": "true\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/01-text/17_find_positions.xl",
+      "title": "定位第一次和最后一次出现的字符",
+      "stdout": "1\n3\n-1\n"
+    },
+    {
+      "path": "stdlib/01-text/18_count_matches.xl",
+      "title": "计算互不重叠的子串个数",
+      "stdout": "5\n2\n"
+    },
+    {
+      "path": "stdlib/01-text/19_filter_characters.xl",
+      "title": "查找并剔除一组分隔符",
+      "stdout": "true\nA1234\nfalse\n"
+    },
+    {
+      "path": "stdlib/01-text/20_replace_words.xl",
+      "title": "替换或删除整段文字",
+      "stdout": "hot tea / hot milk\ntea / milk\nice tea / ice milk\n"
+    },
+    {
+      "path": "stdlib/01-text/21_extract_parts.xl",
+      "title": "从两端取出编号和单位",
+      "stdout": "T42\n公斤\n"
+    },
+    {
+      "path": "stdlib/01-text/22_slice_label.xl",
+      "title": "按起点和数量截取中间一段",
+      "stdout": "绿茶\n绿茶\n12\n"
+    },
+    {
+      "path": "stdlib/01-text/23_edit_at_position.xl",
+      "title": "按位置插入和删除文字",
+      "stdout": "冰绿茶\n冰茶\n"
+    },
+    {
+      "path": "stdlib/01-text/24_reverse_text.xl",
+      "title": "按字符反转字符串",
+      "stdout": "B茶A\nA茶B\n"
+    },
+    {
+      "path": "stdlib/01-text/25_character_or_byte.xl",
+      "title": "读取同一位置上的字符和字节",
+      "stdout": "茶\n232\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/01-text/26_chars_and_bytes.xl",
+      "title": "将字符串展开成字符和字节",
+      "stdout": "A\n茶\n65\n232\n140\n182\n"
+    },
+    {
+      "path": "stdlib/01-text/27_split_empty_fields.xl",
+      "title": "在拆分记录时保留缺失字段",
+      "stdout": "[tea]\n[]\n[2]\n"
+    },
+    {
+      "path": "stdlib/01-text/28_fields.xl",
+      "title": "用空白分隔单词",
+      "stdout": "tea|green|2\n"
+    },
+    {
+      "path": "stdlib/01-text/29_pad_columns.xl",
+      "title": "给列补齐宽度并画分隔线",
+      "stdout": "-----\ntea..\n..tea\n.tea.\n-----\n"
+    },
+    {
+      "path": "stdlib/01-text/30_format_by_type.xl",
+      "title": "用同一个函数格式化三种数字",
+      "stdout": "0042\nFF\n12.5%\n"
+    },
+    {
+      "path": "stdlib/01-text/31_wildcard_filename.xl",
+      "title": "用通配符匹配文件名",
+      "stdout": "true\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/01-text/32_spelling_distance.xl",
+      "title": "用编辑距离和相似度检查拼写",
+      "stdout": "1\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/01-text/33_iterate_columns.xl",
+      "title": "逐个取出带空列的字段",
+      "stdout": "[tea]\n[]\n[2]\n"
+    },
+    {
+      "path": "stdlib/01-text/34_iterate_lines.xl",
+      "title": "逐行读取并观察空行",
+      "stdout": "[tea]\n[]\n[rice]\n"
+    },
+    {
+      "path": "stdlib/01-text/35_iterate_words.xl",
+      "title": "逐个读取单词",
+      "stdout": "tea\ngreen\n2\n"
+    },
+    {
+      "path": "stdlib/01-text/36_stop_reading.xl",
+      "title": "取出第一个单词后关闭迭代器",
+      "stdout": "tea\ntrue\ntrue\n"
+    },
+    {
       "path": "stdlib/02-json/02_write_array.xl",
       "title": "把数组转成 JSON 文本",
       "stdout": "[\"tea\",\"coffee\"]\n"

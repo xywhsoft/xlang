@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/01-text/35_iterate_words.xl
+// 预期依次输出 tea、green、2。
+// 把制表符换成两个空格，再试着换成逗号。
+
+// 与 fields 一样，fieldsIter 跳过连续空白。循环体只处理当前单词。
+for word in string.fieldsIter("  tea\tgreen   2 ")
+    println(word)
+end

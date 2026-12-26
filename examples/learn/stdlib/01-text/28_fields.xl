@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/01-text/28_fields.xl
+// 预期输出 tea|green|2。
+// 在 green 两边多加几个空格，结果会改变吗？
+
+string command = "  tea\tgreen   2 "
+// fields 跳过连续的 ASCII 空白，开头和末尾也不会出现空字段。
+array<string> words = string.fields(command)
+println(string.join(words, "|"))

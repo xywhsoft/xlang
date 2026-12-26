@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/01-text/36_stop_reading.xl
+// 预期依次输出 tea、true、true。
+// 把输入改为空串，观察第一行如何显示。
+
+auto words = string.fieldsIter("tea green 2")
+// next 在没有下一个单词时返回 null，用 ?? 给空输入准备提示。
+println(words.next() ?? "empty")
+// 已拿到需要的第一个单词。提前关闭后，余下的单词不会再读出。
+words.close()
+println(words.closed())
+println(words.next() == null)
