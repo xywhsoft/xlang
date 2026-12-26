@@ -1,0 +1,45 @@
+import flatbuffers
+
+func exchange(string prefix, bool prefixed)
+    string definition = `namespace Verify;
+enum Kind : ubyte { Normal, Priority }
+struct Point { x:float; y:float; }
+table Item { name:string (required); id:ulong; }
+table Order {
+    items:[Item] (required);
+    samples:[int];
+    location:Point;
+    kind:Kind;
+    tags:[string];
+}
+root_type Order;
+file_identifier "ORDR";`
+    auto schema = flatbuffers.Schema(definition, prefixed)
+    string suffix = ".bin"
+    if prefixed then suffix = ".size.bin" end
+    bytes input = file.readBytes("python" + suffix)
+    assert schema.verify(input)
+    assert file.writeText(prefix + suffix + ".json", schema.decode(input))
+    bytes output = schema.encode(`{"items":[{"name":"红茶","id":4294967297},{"name":"水\u0000果","id":9}],"samples":[-19,0,2000000000],"location":{"x":0.5,"y":-3.25},"kind":"Priority","tags":["北","南"]}`)
+    assert schema.verify(output)
+    assert file.writeBytes(prefix + suffix, output)
+    assert file.writeBytes(prefix + suffix + ".bfbs", schema.compiled())
+    for name in ["root", "size", "id", "string", "required", "vector", "table", "child"]
+        bytes invalid = file.readBytes(name + suffix)
+        assert not schema.verify(invalid)
+        try
+            schema.decode(invalid)
+            assert false
+        catch ValueError
+        end
+    end
+    assert schema.verify(input)
+    schema.close()
+end
+
+func main(...) as int
+    if arg.length != 2 then throw ValueError "Expected the output prefix" end
+    exchange(string(arg[1]), false)
+    exchange(string(arg[1]), true)
+    return 0
+end

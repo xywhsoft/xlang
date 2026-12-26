@@ -1,0 +1,120 @@
+extern "xl_fb_open" @no_raise func _open(string definition, c_int prefixed, c_int defaults) as point
+extern "xl_fb_close" @no_raise func _close(point handle)
+extern "xl_fb_error" @header("xl_flatbuffers.h") @no_raise @c_result("text_view") func _error(point handle) as string
+extern "xl_fb_identifier" @header("xl_flatbuffers.h") @no_raise @c_result("text_view") func _id(point handle) as string
+extern "xl_fb_schema" @header("xl_flatbuffers.h") @no_raise @c_result("bytes_view") func _schema(point handle) as bytes
+extern "xl_fb_encode" @no_raise func _encode(point handle, string text) as c_int
+extern "xl_fb_bytes" @header("xl_flatbuffers.h") @no_raise @c_result("bytes_view") func _bytes(point handle) as bytes
+extern "xl_fb_read" @header("xl_flatbuffers.h") @no_raise @c_span(1,"const char*","size_t") func _read(point handle, bytes data, c_int decode) as c_int
+extern "xl_fb_text" @header("xl_flatbuffers.h") @no_raise @c_result("text_view") func _text(point handle) as string
+
+export class Schema
+    private point handle
+
+    create(string definition, bool sizePrefixed = false, bool emitDefaults = false)
+        if definition == "" or string.contains(definition, "\0") then throw ValueError "Invalid schema text" end
+        point handle = _open(definition, c_int(sizePrefixed), c_int(emitDefaults))
+        if handle == null then throw RuntimeError "Cannot initialize FlatBuffers" end
+        string errorText = _error(handle)
+        if errorText != ""
+            _close(handle)
+            throw ValueError errorText
+        end
+        self.handle = handle
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        point handle = self.handle
+        self.handle = null
+        _close(handle)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "Schema is closed" end
+        return self.handle
+    end
+
+    func identifier() as string
+        return _id(self.checked())
+    end
+
+    func compiled() as bytes
+        return _schema(self.checked())
+    end
+
+    func encode(string text) as bytes
+        point handle = self.checked()
+        if string.contains(text, "\0") or not json.valid(text) then throw ValueError "Expected valid JSON" end
+        int status = int(_encode(handle, text))
+        if status < 0 then throw RuntimeError "Cannot build FlatBuffer" end
+        if status == 0 then throw ValueError "Cannot encode record " + _error(handle) end
+        return _bytes(handle)
+    end
+
+    func verify(bytes data) as bool
+        int status = int(_read(self.checked(), data, c_int(0)))
+        if status < 0 then throw RuntimeError "Cannot verify FlatBuffer" end
+        return status == 1
+    end
+
+    func decode(bytes data) as string
+        point handle = self.checked()
+        int status = int(_read(handle, data, c_int(1)))
+        if status < 0 then throw RuntimeError "Cannot decode FlatBuffer" end
+        if status == 0 then throw ValueError "Invalid FlatBuffer " + _error(handle) end
+        string result = _text(handle)
+        if not json.valid(result) then throw ValueError "Record cannot be represented as JSON" end
+        return result
+    end
+end
+
+export func type(int id) as string
+    if id == 0 then return "bool" end
+    if id == 1 then return "byte" end
+    if id == 2 then return "ubyte" end
+    if id == 3 then return "short" end
+    if id == 4 then return "ushort" end
+    if id == 5 then return "int" end
+    if id == 6 then return "uint" end
+    if id == 7 then return "long" end
+    if id == 8 then return "ulong" end
+    if id == 9 then return "float" end
+    if id == 10 then return "double" end
+    if id == 11 then return "string" end
+    return "Unknown"
+end
+
+export func typeSize(int id) as int
+    if id < 0 or id > 11 then return 0 end
+    if id < 3 then return 1 end
+    if id < 5 then return 2 end
+    if id == 7 or id == 8 or id == 10 then return 8 end
+    return 4
+end
+
+export func align(int value, int alignment) as int
+    if alignment <= 0 then return value end
+    int remainder = value % alignment
+    if remainder == 0 then return value end
+    if value < 0 then return (value - remainder) + alignment end
+    int delta = alignment - remainder
+    if value > 9223372036854775807 - delta then throw ValueError "Alignment overflow" end
+    return value + delta
+end
+
+export func vtableOffset(int field_id) as int
+    if field_id > 4611686018427387901 or field_id < -4611686018427387904 then throw ValueError "Offset overflow" end
+    return 4 + field_id * 2
+end
+
+export func builderState(int id) as string
+    if id == 0 then return "idle" end
+    if id == 1 then return "building_table" end
+    if id == 2 then return "building_vector" end
+    if id == 3 then return "finished" end
+    return "Unknown"
+end

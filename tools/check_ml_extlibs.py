@@ -41,6 +41,7 @@ EXPECTED = {
     "libsndfile": {"examples/blocks.xl": "WAV PCM_16\n16000\n4\n0.50 -0.50\n"},
     "taglib": {"examples/inspect.xl": "原题\nArtist\n48000\n2\n"},
     "lmdb": {"examples/ledger.xl": "2\n80\n20\n"},
+    "flatbuffers": {"examples/order.xl": "ORDR\ntrue\n"},
 }
 EXPORTS = {
     "libsvm": ("xl_svm_", "create add close train predict support_count export"),

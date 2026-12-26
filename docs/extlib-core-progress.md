@@ -35,7 +35,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 12 个 Windows x64 候选，其中 3 个为纯源码包，9 个携带上游原生库。另 47 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一包优先验证 `flatbuffers`。
+2026-12-27 已有 13 个 Windows x64 候选，其中 3 个为纯源码包，10 个携带上游原生库。另 46 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一包优先验证 `pcap` 的离线文件读写。
 
 ### 原生机器学习包设计
 
@@ -83,6 +83,12 @@
 [lmdb 2.0.0](../lib/bindings/lmdb/README.md) 绑定 LMDB 0.9.35，支持默认数据库的二进制键值、读写事务、快照、游标定位与正反向遍历。保留 16 个旧接口，移除记录编解码的固定长度缓冲区，增加异常长度检查。运行 `python -B tools/check_lmdb_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
 [8 个入口](../dev/release-materials/provenance/core-storage-lmdb-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。用 mdb_load 写入 1026 条记录，分别经 JIT 和 AOT 修改后，mdb_dump 导出的 686 条记录均与预期逐项一致。覆盖空值、零字节、511 字节键、溢出页、只读重开、事务回滚、写锁冲突与映射空间耗尽后的重试。两次从源码重建的归档相同。后续验证命名子库、多进程并发和 Linux。
+
+### 数据序列化候选
+
+[flatbuffers 2.0.0](../lib/bindings/flatbuffers/README.md) 使用 FlatBuffers 25.12.19，按自包含 .fbs 文本编解码普通和带长度前缀的消息，检查结构并导出 BFBS。运行 `python -B tools/check_flatbuffers_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+
+[7 个入口](../dev/release-materials/provenance/core-data-flatbuffers-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。上游 Python Builder 和 Table 与 xlang 双向交换嵌套表、结构体、向量、枚举、64 位整数及含零字节的中文字符串。核对 BFBS 根表和文件标识，拒绝两种布局下共 16 条损坏消息，验证错误后重试、默认值和新增字段兼容。两次从源码重建的归档相同。后续验证联合类型、64 位偏移、跨文件 schema 和 Linux。
 
 ### 已验证的源码候选
 

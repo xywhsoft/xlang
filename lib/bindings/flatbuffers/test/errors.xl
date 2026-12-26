@@ -1,0 +1,44 @@
+import flatbuffers
+
+array<string> schemas = ["", "table MissingRoot { i:int; }", "invalid", "table A { i:int; } root_type A;\0bad",
+    `include "forbidden.fbs"; table A { i:int; } root_type A;`,
+    `table A { i:int; } union U { A } table B { u:U; } root_type B;`]
+for s in schemas
+    try
+        flatbuffers.Schema(s)
+        assert false
+    catch ValueError
+    end
+end
+
+auto schema = flatbuffers.Schema(`table Item { name:string (required); count:ubyte; } root_type Item; file_identifier "ITM0";`)
+array<string> records = ["", "{}", "[]", "{bad}", "{}\0junk", `{"name":"a","count":256}`, `{"name":"a","extra":3}`, `{"name":false}`]
+for text in records
+    try
+        schema.encode(text)
+        assert false
+    catch ValueError
+    end
+    assert schema.verify(schema.encode(`{"name":"重试","count":255}`))
+end
+assert not schema.verify(b"") and not schema.verify(b"\xff\xff\xff\xffITM0\0\0\0\0")
+auto record = schema.encode(`{"name":"ok"}`)
+auto changed = Buffer(record)
+changed[4] = 33
+assert not schema.verify(changed.toBytes())
+try
+    schema.decode(changed.toBytes())
+    assert false
+catch ValueError
+end
+schema.close()
+try
+    schema.verify(record)
+    assert false
+catch RuntimeError
+end
+try
+    flatbuffers.align(9223372036854775807, 2)
+    assert false
+catch ValueError
+end

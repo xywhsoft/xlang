@@ -1,0 +1,9 @@
+import flatbuffers
+
+auto schema = flatbuffers.Schema(`table Order { customer:string (required); counts:[uint]; } root_type Order; file_identifier "ORDR";`)
+bytes data = schema.encode(`{"customer":"小林","counts":[2,5]}`)
+println(schema.identifier())
+println(schema.verify(data))
+string result = schema.decode(data)
+assert json.valid(result) and string.contains(result, "customer")
+schema.close()

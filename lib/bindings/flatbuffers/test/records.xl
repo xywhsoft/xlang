@@ -1,0 +1,36 @@
+import flatbuffers
+
+string definition = `table Value { key:string (required); count:int = 3; active:bool; } root_type Value;`
+auto old = flatbuffers.Schema(definition)
+assert old.identifier() == ""
+bytes first = old.encode(`{"key":"old"}`)
+assert not string.contains(old.decode(first), "count")
+auto newer = flatbuffers.Schema(`table Value { key:string (required); count:int = 3; active:bool; label:string; } root_type Value;`, false, true)
+assert newer.verify(first)
+string expanded = newer.decode(first)
+assert string.contains(expanded, "count") and string.contains(expanded, "active")
+bytes second = newer.encode(`{"key":"新值","label":"extra","active":true}`)
+assert old.verify(second) and not string.contains(old.decode(second), "extra")
+bytes compiled = newer.compiled()
+assert compiled.length > 8
+assert string.contains(Buffer(compiled).text(8), "BFBS")
+for i in range(40)
+    bytes current = newer.encode(`{"key":"entry","count":` + string(i) + "}")
+    assert newer.verify(current)
+end
+assert newer.compiled() == compiled and string.contains(newer.decode(first), "old")
+newer.close()
+newer.close()
+assert old.verify(second)
+auto ids = flatbuffers.Schema(`table Set { ids:[ushort]; count:ubyte; } root_type Set; file_identifier "ID00";`)
+bytes item = ids.encode(`{"ids":[0,65535],"count":2}`)
+assert ids.identifier() == "ID00" and ids.verify(item)
+auto prefixed = flatbuffers.Schema(`table Set { ids:[ushort]; count:ubyte; } root_type Set; file_identifier "ID00";`, true)
+assert not prefixed.verify(item)
+assert not ids.verify(prefixed.encode(`{"ids":[]}`))
+auto tree = flatbuffers.Schema(`table Node { name:string; children:[Node]; } root_type Node;`)
+bytes branch = tree.encode(`{"name":"r","children":[{"name":"1"},{"name":"2","children":[{"name":"3"}]}]}`)
+assert string.contains(tree.decode(branch), "3")
+assert flatbuffers.typeSize(11) == 4 and flatbuffers.typeSize(12) == 0
+assert flatbuffers.align(11, 3) == 12 and flatbuffers.align(10, 0) == 10
+assert flatbuffers.builderState(4) == "Unknown"
