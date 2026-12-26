@@ -1,0 +1,84 @@
+{
+  "scope": "Windows x64 only. XLLM 4 and XLLM-Session 4 program and provider validation, not XWORK or performance certification.",
+  "previewAt": "1e4fc4f4d",
+  "baseline": "957e5d9612166800fc098b1c1d7b22597069dc60",
+  "xrt": "e8ce7fdca44ea0b12aecabb3e83b1b144783bd75",
+  "checks": {
+    "source": {
+      "programs": 233,
+      "groups": {
+        "xllm-session/examples": 69,
+        "xllm-session/test": 73,
+        "xllm/examples": 55,
+        "xllm/test": 36
+      },
+      "counts": {
+        "jit": 233,
+        "standalone": 233
+      },
+      "functionalSourceFiles": 254,
+      "standaloneReports": 233
+    },
+    "native": {
+      "programs": 235,
+      "groups": {
+        "xllm-session/examples": 69,
+        "xllm-session/test": 74,
+        "xllm/examples": 55,
+        "xllm/test": 37
+      },
+      "counts": {
+        "jit": 703,
+        "standalone": 701
+      },
+      "functionalSourceFiles": 243,
+      "standaloneReports": 701
+    }
+  },
+  "matchedSourceFiles": 239,
+  "archiveFilesRehashed": 622,
+  "diagnosticRejectionsPerMode": 3,
+  "lessonsFromInstalledPackages": 124,
+  "sourceRoot": "payload504/exact",
+  "currentComparedRoot": "observe510/exact",
+  "nativeRoot": "inventory498/unpacked/win_x64",
+  "nativeReports": {
+    "originalPassed": 234,
+    "originalFailed": [
+      "xllm/test/trust_loopback.xl"
+    ],
+    "replacement": "payload504/native1/report.json",
+    "selectedFromReplacement": {
+      "xllm/test/trust_loopback.xl": "Restored tutorial identity fixture. The original test run failed to resolve an import.",
+      "xllm/test/client_control.xl": "Use the new C peer and default request assertion instead of the earlier four-dialect control."
+    },
+    "selectedFromOriginal": 233,
+    "uniquePrograms": 235
+  },
+  "details": [
+    "Source runs used one provider-free toolchain. Native functional programs used auto, dynamic and static linkage. Each of two mismatch tests used auto and dynamic JIT and dynamic standalone.",
+    "Both compilers, provider files, toolchains, entrypoints, C peers, standalone images and input reports were checked. Every installed lesson in the two packages matched the corresponding restored source after newline normalization.",
+    "The original native failure and the superseded control remain in the raw evidence. Source runs from the unguarded preview are excluded."
+  ],
+  "replay": [
+    "python -B windows511/verify.py source native"
+  ],
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "sourceSha256": {},
+  "evidenceSha256": {
+    "inventory498/xlang-work4-rounds-win-x64.zip": "17e74f514f0e8438d6d774a916ad8355e34e8b8b7d41901af943c39a21ed4628",
+    "windows511/verify.py": "4135375c81458423474b20fd4502162eabe7ba77c7068a2ae9a639fe8be19385",
+    "windows511/source.json": "208249941ea061f1c9527eb93e110416dceee950ba92fb304028f6a716d4e8e5",
+    "windows511/native.json": "ffbe256910e54fd1b52def9da1764193fe8ab14fbe3b50cf0dc1ea89e1edd5e1",
+    "inventory498/complete.py": "40a738cc894dbeffeeebb52703ff03c8437dfb15d916d42aaa0725f9c081cb08",
+    "inventory498/nativeAll1.log": "78ea749a0bc14156184ab28bc1a7c4687dbd48c89b5f42d24e2226783f22cadd",
+    "inventory498/nativeAll1/negative/rejected.json": "d59777953dce03121ce173027c75b3b0fea90a8f13c447dc0f92c9ecff878da3",
+    "inventory498/nativeAll1/source.json": "c8f811bddf5770614128449d459be4e93dcf9b7df3fcef934d775ce4396e6f86",
+    "payload504/complete.py": "9dc51bab7a6ac0b483ba41d444ee58b4257dfb7e8c50e115700301bd12519543",
+    "payload504/sourceAll2.log": "304ac15ff2572c5f78c6ad59e9d36bd7eee0b2dd6fb5dd58f8c520a891362092",
+    "payload504/sourceAll2/negative/rejected.json": "d59777953dce03121ce173027c75b3b0fea90a8f13c447dc0f92c9ecff878da3",
+    "payload504/sourceAll2/source.json": "9d031b6cf1f3aacf2728d06a129f9dae44f6e631e5d2c06a452b0c097245e8f6",
+    "payload504/controls.py": "f88f7893cd028c4a78f557c8b79cfbe1573d228f7a786ef808205431bbd35868",
+    "payload504/native1/report.json": "d74b1c2a18b3b4ce2fa0a93f83de920c3ac161de5597014b0c0415cf52926fad"
+  }
+}
