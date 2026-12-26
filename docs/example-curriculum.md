@@ -29,6 +29,21 @@ python -X utf8 tools/check_learning_examples.py --install --report build/learnin
 
 有全部课程依赖时可加 `--aot`，检查独立程序的结果。Linux 的 XGE 独立构建使用当前运行目录里匹配的 `static/xge3/` 包变体。动态包独立运行时，验收器会随桥接库部署同一包内并置的共享库。LevelDB 与 RocksDB 依靠这些文件加载原生数据库。用 `--track language --track stdlib` 可在只有核心编译器的环境执行课程。用 `--lesson extlibs/leveldb/01_put_get.xl` 可按课程目录中的路径单独验收一课。查阅旧资料的入口仍在两端实际发布目录。
 
+## 从 API 名称查短课
+
+在仓库根目录用当前的 `xl` 和对应发行目录的 `data/commands.json` 建立索引。先选一组课程试跑。可重复指定 `--track`，也可用 `--chapter` 限定范围。需要另选同版本命令目录时传入 `--catalog`。
+
+```powershell
+python -X utf8 tools/learning_api_index.py --chapter stdlib/01-text stdlib/05-bytes --report build/learning-examples/text-index.json
+$index = Get-Content -Raw -Encoding UTF8 build/learning-examples/text-index.json | ConvertFrom-Json
+$index.groups.'standard.function'.found.'string.format'
+$index.groups.'standard.method'.found.'Utf8Validator.feed'
+```
+
+输出位置相对于 `examples/learn/`，末尾数字是源码行号。报告分别列出标准库和扩展库的函数与方法，按公开名称合并同名重载。工具只统计编译器语义索引能识别的入口源码调用和属性读取。辅助模块、通过别名或函数值进行的间接调用、构造语法等可能未计入。常量、字段、类型和语言关键字不在统计范围内。
+
+`unmatched` 表示已分析的课程里未匹配到该名称。先看 `checked`、`otherPlatform` 和 `errors` 确认范围。遇到编译失败或语义索引超出编译器大小上限时，工具保留其他课程的结果，并返回非零状态。选出缺少的用法后，仍须通过课程验收器核对实际运行结果。索引不证明分支执行情况或各重载都已运行。
+
 ## 现有范例迁移
 
 首次盘点中，Windows 有 13 个教程脚本、38 个语言速查脚本、69 个标准库脚本与 225 个集中扩展库脚本。Linux 发布树没有同样的基础教程目录，实际安装的扩展包集合也不同。现有测试覆盖入口、C 宿主与部分期望输出，学习目录补入短例、练习以及可执行的预期结果。
