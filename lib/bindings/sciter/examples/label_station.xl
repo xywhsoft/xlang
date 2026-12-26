@@ -1,0 +1,38 @@
+import sciter
+
+class LabelStyle
+    string family = "sans-serif"
+end
+
+// Use the local typeface when installed. Keep the generic family on other engines.
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto ui = sciter.Window(sciter.enginePath(engines, true), true, 360, 180)
+    try
+        auto style = LabelStyle()
+        auto status = ui.withDirectWriteFactory(func(sciter.FactoryView? fonts) as c_int
+            if fonts == null then return 0 end
+            auto lookup, found = fonts.hasFontFamily("Segoe UI")
+            if lookup != sciter.HV_OK then return 0 end
+            if found != 0 then style.family = "'Segoe UI'" end
+            return 1
+        end)
+        if status != sciter.HV_OK and status != sciter.UNSUPPORTED then
+            throw RuntimeError "Cannot read the workstation font list"
+        end
+        ui.html("<html><body style=\"font:24px " + style.family + "\"><b id='slot'>N12</b> / Gate 06</body></html>")
+        auto read, root = ui.rootElement()
+        if read != sciter.SCDOM_OK or root == null then throw RuntimeError "Cannot load label" end
+        try
+            auto copied, line = root.text()
+            if copied != sciter.SCDOM_OK or (line ?? "") != "N12 / Gate 06" then
+                throw RuntimeError "Wrong gate on the label"
+            end
+        finally
+            root.close()
+        end
+    finally
+        ui.close()
+    end
+    println("Sciter label layout ready")
+end

@@ -33,6 +33,11 @@ end
 
 func main(...) as int
     string directory = env.get("XLANG_SCITER_ENGINES") ?? ""
+#if XL_OS_WINDOWS
+    // A closed helper must not end this thread's next event loop.
+    auto helper = sciter.Window(sciter.enginePath(directory, true), true, 120, 100)
+    helper.close()
+#end
     checkLoop(directory, true)
     checkLoop(directory, false)
     println("Sciter native functor loop ok")

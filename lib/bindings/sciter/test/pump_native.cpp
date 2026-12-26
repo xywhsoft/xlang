@@ -32,6 +32,14 @@ int main(int argc, char **argv)
     other.join();
     assert(status == XL_SCITER_BUSY && !count && !quit);
 #ifdef _WIN32
+#ifndef XL_SCITER_TEST_STANDARD
+    // A hidden helper does not own the thread's application loop.
+    void *helper = open_window(argv[1], 180, 100);
+    assert(helper);
+    close_window(helper);
+    MSG stale = {};
+    assert(!PeekMessageW(&stale, nullptr, WM_QUIT, WM_QUIT, PM_NOREMOVE));
+#endif
     HWND child = CreateWindowExW(0, L"BUTTON", L"", WS_CHILD | BS_AUTOCHECKBOX,
                                  0, 0, 10, 10, window->handle, nullptr, nullptr, nullptr);
     HWND peer = CreateWindowExW(0, L"STATIC", L"", WS_POPUP, 0, 0, 10, 10,
@@ -65,6 +73,9 @@ int main(int argc, char **argv)
     assert(pump_messages(window, 3, &count, &quit) == XL_SCITER_UNSUPPORTED);
 #endif
     close_window(window);
+#if defined(_WIN32) && !defined(XL_SCITER_TEST_STANDARD)
+    assert(!PeekMessageW(&stale, nullptr, WM_QUIT, WM_QUIT, PM_NOREMOVE));
+#endif
     auto *out = std::fopen(argv[2], "w");
     assert(out && std::fprintf(out, "Sciter message ownership and thread checks ok\n") > 0);
     assert(!std::fclose(out));

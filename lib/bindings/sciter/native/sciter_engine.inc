@@ -324,10 +324,10 @@ void *open_window(const char *path, int width, int height)
         RECT bounds = {0, 0, width, height};
         window->api = api;
         unsigned flags = 0;
-#if defined(_WIN32) || defined(SCITER_STANDARD)
-        // On classic GTK, SW_MAIN asks the engine to quit whichever loop
-        // happens to be active, even for hidden helpers or before run().
-        // Only the window passed to run_window should own a GTK quit hook.
+#ifdef SCITER_STANDARD
+        // Only the standard engine owns the application loop. Classic SW_MAIN
+        // posts WM_QUIT on Windows or stops the active GTK loop, even when
+        // closing a hidden helper. Classic run_window watches its own window.
         flags |= SW_MAIN;
 #endif
 #ifndef SCITER_STANDARD
@@ -496,6 +496,56 @@ void dispatch_message(Window *window, MSG &message)
 }
 #endif
 
+int visit_factory(void *opaque, bool writing, xl_sciter_factory_visitor visit, void *user)
+{
+    auto *window = static_cast<Window *>(opaque);
+    if (window->resource_thread != std::this_thread::get_id()) return XL_SCITER_BUSY;
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+#if defined(_WIN32) && !defined(SCITER_STANDARD)
+    if (window->active_calls || sciter_active_callbacks) return XL_SCITER_BUSY;
+    auto acquire = writing ? window->api->SciterDWFactory : window->api->SciterD2DFactory;
+    if (!acquire) return XL_SCITER_UNSUPPORTED;
+    WindowCall call(window);
+    IUnknown *object = nullptr;
+    const bool accepted = acquire(&object) != 0;
+    if (!object) return XL_SCITER_REJECTED;
+    // The SDK gives the caller one reference, including on every repeat lookup.
+    auto release = [](IUnknown *value) { value->Release(); };
+    std::unique_ptr<IUnknown, decltype(release)> owned(object, release);
+    if (!accepted) return XL_SCITER_REJECTED;
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    const xl_sciter_factory_view view{object, writing};
+    CallbackBoundary callback;
+    const int ok = visit(&view, user);
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    return ok ? static_cast<int>(HV_OK) : XL_SCITER_REJECTED;
+#else
+    (void)writing;
+    (void)visit;
+    (void)user;
+    return XL_SCITER_UNSUPPORTED;
+#endif
+}
+
+int render_d2d(void *opaque, void *target)
+{
+    auto *window = static_cast<Window *>(opaque);
+    if (window->resource_thread != std::this_thread::get_id()) return XL_SCITER_BUSY;
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    if (!target) return XL_SCITER_BAD_INPUT;
+#if defined(_WIN32) && !defined(SCITER_STANDARD)
+    if (window->active_calls || sciter_active_callbacks) return XL_SCITER_BUSY;
+    auto render = window->api->SciterRenderD2D;
+    if (!render) return XL_SCITER_UNSUPPORTED;
+    WindowCall call(window);
+    const bool ok = render(window->handle, static_cast<IUnknown *>(target)) != 0;
+    if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    return ok ? static_cast<int>(HV_OK) : XL_SCITER_REJECTED;
+#else
+    return XL_SCITER_UNSUPPORTED;
+#endif
+}
+
 int pump_messages(void *opaque, unsigned limit, unsigned *dispatched, int *quit)
 {
     auto *window = static_cast<Window *>(opaque);
@@ -622,4 +672,5 @@ const SciterOperations SCITER_OPERATIONS = {open_window, close_window, set_html,
                                             window_get_placement, window_set_placement, &dom_operations,
                                             text_wrap, text_unwrap, graphic_wrap, graphic_unwrap,
                                             image_open, set_resource_handler,
-                                            open_archive, archive_item, close_archive};
+                                            open_archive, archive_item, close_archive,
+                                            visit_factory, render_d2d};

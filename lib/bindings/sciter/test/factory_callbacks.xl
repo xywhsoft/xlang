@@ -1,0 +1,36 @@
+import sciter
+
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto ui = sciter.Window(sciter.enginePath(engines, true), true)
+    sciter.FactoryVisitor cancel = func(sciter.FactoryView? view) as c_int
+        return 0
+    end
+#if XL_OS_WINDOWS
+    assert ui.withDirect2DFactory(cancel) == sciter.REJECTED
+    bool caught = false
+    try
+        ui.withDirectWriteFactory(func(sciter.FactoryView? view) as c_int
+            if view != null then throw ValueError "Stop the font check" end
+            return 0
+        end)
+    catch error
+        caught = error.message == "Stop the font check"
+    end
+    assert caught
+    auto closed = ui.withDirect2DFactory(func(sciter.FactoryView? view) as c_int
+        if view == null then return 0 end
+        assert ui.withDirectWriteFactory(cancel) == sciter.BUSY
+        ui.close()
+        auto status, x, y = view.desktopDpi()
+        assert status == sciter.HV_OK and x > 0 and y > 0
+        return 1
+    end)
+    assert closed == sciter.CLOSED
+#else
+    assert ui.withDirect2DFactory(cancel) == sciter.UNSUPPORTED
+#end
+    ui.close()
+    assert ui.withDirect2DFactory(cancel) == sciter.CLOSED
+    println("Sciter scoped factory cleanup ok")
+end

@@ -7,6 +7,13 @@
 #include "sciter_resource_adapter.h"
 #include "sciter_graphics_adapter.h"
 
+#include "../include/sciter_binding_abi.h"
+
+struct xl_sciter_factory_view {
+    void *object;
+    bool writing;
+};
+
 struct SciterOperations;
 struct SciterValue;
 
@@ -301,6 +308,8 @@ struct SciterOperations {
     int (*archive_open)(void *, const char *, size_t, SciterArchive **);
     int (*archive_item)(SciterArchive *, const char *, size_t, void **, size_t *);
     int (*archive_close)(SciterArchive *);
+    int (*factory)(void *, bool, xl_sciter_factory_visitor, void *);
+    int (*render_d2d)(void *, void *);
 };
 
 extern const SciterOperations legacy_sciter;

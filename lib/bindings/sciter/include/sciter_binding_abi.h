@@ -12,6 +12,14 @@ int xl_sciter_eval_integer(void *window, const char *source, int *result);
 void xl_sciter_show(void *window);
 void xl_sciter_run(void *window);
 int xl_sciter_pump_messages(void *window, unsigned limit, unsigned *dispatched, int *quit);
+typedef struct xl_sciter_factory_view xl_sciter_factory_view;
+typedef int (*xl_sciter_factory_visitor)(const xl_sciter_factory_view *view, void *user);
+int xl_sciter_window_factory(void *window, int writing, xl_sciter_factory_visitor visit, void *user);
+void *xl_sciter_factory_handle(const xl_sciter_factory_view *view);
+int xl_sciter_factory_dpi(const xl_sciter_factory_view *view, double *x, double *y);
+int xl_sciter_factory_fonts(const xl_sciter_factory_view *view, unsigned *count);
+int xl_sciter_factory_has_font(const xl_sciter_factory_view *view, const char *name, size_t size, int *found);
+int xl_sciter_render_d2d(void *window, void *target);
 int xl_sciter_run_checked(void *window);
 
 enum {

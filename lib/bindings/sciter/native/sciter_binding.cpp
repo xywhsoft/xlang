@@ -1,5 +1,13 @@
 #include "sciter_adapter.h"
 #include "../include/sciter_binding_abi.h"
+#ifdef _WIN32
+#include <windows.h>
+#include <d2d1.h>
+#include <dwrite.h>
+#include <climits>
+#include <cstring>
+#include <memory>
+#endif
 #include <cstdlib>
 #include <new>
 
@@ -70,6 +78,96 @@ XL_EXPORT int xl_sciter_pump_messages(void *opaque, unsigned limit, unsigned *di
     if (!window) return XL_SCITER_CLOSED;
     if (!limit) return XL_SCITER_BAD_INPUT;
     return window->ops->pump(window->object, limit, dispatched, quit);
+}
+
+XL_EXPORT int xl_sciter_window_factory(void *opaque, int writing, xl_sciter_factory_visitor visit, void *user)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    if (!window) return XL_SCITER_CLOSED;
+    if (!visit || (writing != 0 && writing != 1)) return XL_SCITER_BAD_INPUT;
+    return window->ops->factory(window->object, writing != 0, visit, user);
+}
+
+XL_EXPORT void *xl_sciter_factory_handle(const xl_sciter_factory_view *view)
+{
+    return view ? view->object : nullptr;
+}
+
+XL_EXPORT int xl_sciter_factory_dpi(const xl_sciter_factory_view *view, double *x, double *y)
+{
+    if (!x || !y) return XL_SCITER_BAD_INPUT;
+    *x = *y = 0;
+    if (!view || !view->object || view->writing) return XL_SCITER_BAD_INPUT;
+#ifdef _WIN32
+    float dx = 0, dy = 0;
+    static_cast<ID2D1Factory *>(view->object)->GetDesktopDpi(&dx, &dy);
+    *x = dx;
+    *y = dy;
+    return 0;
+#else
+    return XL_SCITER_UNSUPPORTED;
+#endif
+}
+
+#ifdef _WIN32
+static int system_fonts(const xl_sciter_factory_view *view, unsigned *count,
+                        const wchar_t *name, int *found)
+{
+    auto *factory = static_cast<IDWriteFactory *>(view->object);
+    IDWriteFontCollection *fonts = nullptr;
+    HRESULT status = factory->GetSystemFontCollection(&fonts);
+    if (!fonts) return XL_SCITER_REJECTED;
+    if (SUCCEEDED(status)) {
+        if (count) *count = fonts->GetFontFamilyCount();
+        else {
+            UINT32 index = 0;
+            BOOL exists = FALSE;
+            status = fonts->FindFamilyName(name, &index, &exists);
+            if (SUCCEEDED(status)) *found = exists != FALSE;
+        }
+    }
+    fonts->Release();
+    return SUCCEEDED(status) ? 0 : XL_SCITER_REJECTED;
+}
+#endif
+
+XL_EXPORT int xl_sciter_factory_fonts(const xl_sciter_factory_view *view, unsigned *count)
+{
+    if (!count) return XL_SCITER_BAD_INPUT;
+    *count = 0;
+    if (!view || !view->object || !view->writing) return XL_SCITER_BAD_INPUT;
+#ifdef _WIN32
+    return system_fonts(view, count, nullptr, nullptr);
+#else
+    return XL_SCITER_UNSUPPORTED;
+#endif
+}
+
+XL_EXPORT int xl_sciter_factory_has_font(const xl_sciter_factory_view *view, const char *name,
+                                        size_t size, int *found)
+{
+    if (!found) return XL_SCITER_BAD_INPUT;
+    *found = 0;
+    if (!view || !view->object || !view->writing || !name || !size) return XL_SCITER_BAD_INPUT;
+#ifdef _WIN32
+    if (size > INT_MAX || std::memchr(name, 0, size)) return XL_SCITER_BAD_INPUT;
+    const int n = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, name, static_cast<int>(size), nullptr, 0);
+    if (!n) return XL_SCITER_BAD_INPUT;
+    std::unique_ptr<wchar_t[]> wide(new (std::nothrow) wchar_t[static_cast<size_t>(n) + 1]);
+    if (!wide) return XL_SCITER_NO_MEMORY;
+    if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, name, static_cast<int>(size), wide.get(), n))
+        return XL_SCITER_BAD_INPUT;
+    wide[n] = 0;
+    return system_fonts(view, nullptr, wide.get(), found);
+#else
+    return XL_SCITER_UNSUPPORTED;
+#endif
+}
+
+XL_EXPORT int xl_sciter_render_d2d(void *opaque, void *target)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    return window ? window->ops->render_d2d(window->object, target) : XL_SCITER_CLOSED;
 }
 
 XL_EXPORT int xl_sciter_run_checked(void *opaque)

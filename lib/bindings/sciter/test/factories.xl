@@ -1,0 +1,57 @@
+import sciter
+
+class Checks
+    int calls
+end
+
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto seen = Checks()
+    auto standard = sciter.Window(sciter.enginePath(engines))
+    auto classic = sciter.Window(sciter.enginePath(engines, true), true)
+    sciter.FactoryVisitor drawing = func(sciter.FactoryView? view) as c_int
+        if view == null then return 0 end
+        assert view.borrowedHandle() != null
+        auto read, x, y = view.desktopDpi()
+        assert read == sciter.HV_OK and x > 0 and y > 0
+        auto wrong, count = view.systemFontCount()
+        assert wrong == sciter.BAD_INPUT and count == 0
+        seen.calls += 1
+        return 1
+    end
+    sciter.FactoryVisitor writing = func(sciter.FactoryView? view) as c_int
+        if view == null then return 0 end
+        assert view.borrowedHandle() != null
+        auto read, count = view.systemFontCount()
+        assert read == sciter.HV_OK and count > 0
+        auto lookup, present = view.hasFontFamily("XL Sciter unavailable label typeface 9272")
+        assert lookup == sciter.HV_OK and present == 0
+        auto empty, a = view.hasFontFamily("")
+        auto broken, b = view.hasFontFamily("A\0B")
+        assert empty == sciter.BAD_INPUT and a == 0
+        assert broken == sciter.BAD_INPUT and b == 0
+        auto wrong, x, y = view.desktopDpi()
+        assert wrong == sciter.BAD_INPUT and x == 0 and y == 0
+        seen.calls += 1
+        return 1
+    end
+    assert standard.withDirect2DFactory(drawing) == sciter.UNSUPPORTED
+    assert standard.withDirectWriteFactory(writing) == sciter.UNSUPPORTED
+    assert standard.renderDirect2D(null) == sciter.BAD_INPUT
+    assert seen.calls == 0
+#if XL_OS_WINDOWS
+    assert classic.withDirect2DFactory(drawing) == sciter.HV_OK
+    assert classic.withDirectWriteFactory(writing) == sciter.HV_OK
+    assert seen.calls == 2
+#else
+    assert classic.withDirect2DFactory(drawing) == sciter.UNSUPPORTED
+    assert classic.withDirectWriteFactory(writing) == sciter.UNSUPPORTED
+    assert seen.calls == 0
+#end
+    classic.close()
+    standard.close()
+    assert standard.withDirect2DFactory(drawing) == sciter.CLOSED
+    assert classic.withDirectWriteFactory(writing) == sciter.CLOSED
+    assert classic.renderDirect2D(null) == sciter.CLOSED
+    println("Sciter drawing and font factory availability ok")
+end

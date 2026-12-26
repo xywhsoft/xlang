@@ -1530,6 +1530,10 @@ def main():
             cases.update({'examples/bin_hint.xl': 'P-42 Bin B-07',
                           'test/popup_classic.xl': 'Sciter classic popup ok',
                           'test/popup_standard.xl': 'Sciter standard popup ok'})
+        if 'test/factories.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/label_station.xl': 'Sciter label layout ready',
+                          'test/factories.xl': 'Sciter drawing and font factory availability ok',
+                          'test/factory_callbacks.xl': 'Sciter scoped factory cleanup ok'})
         if 'test/pump_messages.xl' in metadata['coverage']['tests']:
             cases.update({'examples/scan_queue.xl': 'Two scans, 12 kg',
                           'test/pump_messages.xl': 'Sciter scoped message budget and quit preservation ok',
@@ -1911,6 +1915,8 @@ def main():
         test_fixtures.extend((package / 'test/popup_fixture.xl', package / 'test/popup_native.cpp'))
     if args.name == 'sciter' and 'test/bitmap.xl' in cases:
         test_fixtures.append(package / 'test/bitmap_native.cpp')
+    if args.name == 'sciter' and 'test/factories.xl' in cases:
+        test_fixtures.append(package / 'test/factory_native.cpp')
     if args.name == 'sciter' and 'test/pump_messages.xl' in cases:
         test_fixtures.append(package / 'test/pump_native.cpp')
     if args.name == 'sciter' and 'test/child_window.xl' in cases:

@@ -201,6 +201,33 @@ engine's narrow API. Store the returned uint64 only for that engine session.
 A failed lookup yields `REJECTED` and null. Use ASCII identifiers for portable
 round trips. The two engines may encode non-ASCII names differently.
 
+## Windows 经典引擎的 Direct2D 和 DirectWrite
+
+[标签工作站](examples/label_station.xl)检查系统中是否有 Segoe UI，
+没有时用通用无衬线字体。范例在桌面环境运行，将 `XLANG_SCITER_ENGINES` 指向包内
+`resources` 目录。程序在隐藏窗口中生成 N12 的闸口标签，读回文本后退出。
+
+- `Window.withDirectWriteFactory(visit)` 把工厂借给同步回调。
+  `view.systemFontCount()` 返回状态和系统字体家族数量。
+  `view.hasFontFamily(name)` 返回状态和 0 或 1。未安装的字体返回成功和 0。
+  空名称或内含零字节的名称返回 `BAD_INPUT`。
+- `Window.withDirect2DFactory(visit)` 提供绘图工厂。
+  `view.desktopDpi()` 返回状态和桌面横纵 DPI。需要窗口所在显示器的 DPI 时应另行查询。
+  在另一种工厂上调用上述方法会返回 `BAD_INPUT` 和清零的输出。
+- 回调返回 1 表示成功，返回 0 时外层得到 `REJECTED`。抛出的异常继续传播。
+  `FactoryView` 只在本次回调内有效。原生代码可用 `borrowedHandle()` 借用
+  `IDWriteFactory*` 或 `ID2D1Factory*`，不得释放这份借用引用。回调结束时绑定释放
+  SDK 交出的引用。若在回调内关闭窗口，本次调用返回 `CLOSED`。
+- `Window.renderDirect2D(target)` 把当前文档画到宿主提供的有效
+  `ID2D1RenderTarget*` 上。先在工厂回调内创建目标，随后在回调外调用绘制。
+  目标由宿主保管和释放。调用前应结束宿主的绘制周期，Sciter 自行调用
+  `BeginDraw` 和 `EndDraw`。空指针会被拒绝，绑定无法验证任意非空地址。
+  [原生测试](test/factory_native.cpp)使用软件 DC 目标和 32 位位图核对颜色。
+
+这三个窗口方法应在创建窗口的线程调用。跨线程和回调内重入会返回 `BUSY`。
+标准引擎和 Linux 没有这组工厂或渲染入口，合法调用返回 `UNSUPPORTED`，
+不执行回调。这里的像素测试只覆盖软件目标，不涉及 GPU 纹理共享。
+
 ## 无窗口 HTML 位图
 
 `BitmapView` 通过标准引擎 ABI 10 的 `SciterProcX` 在内存中绘制 HTML。
@@ -393,8 +420,9 @@ Check both the immediate DOM result and the later response. On Windows,
 both engines returned `SCDOM_OPERATION_FAILED` for sync requests completed
 by the local `LOAD_MYSELF` handler, then delivered status 200 and the
 response bytes. Retrying on that return value alone can repeat a POST.
-Use a single window loop for related requests. Closing a classic Windows
-window can leave a quit message pending for the next loop on that thread.
+Use a single window loop for related requests. Classic Windows windows
+do not set `SW_MAIN`. Closing a helper leaves the host loop running, and
+`run()` returns when its own window closes. A host's `WM_QUIT` is preserved.
 The example and tests use local `app://` handlers. They do not test
 remote delivery, redirects, proxies or TLS.
 
