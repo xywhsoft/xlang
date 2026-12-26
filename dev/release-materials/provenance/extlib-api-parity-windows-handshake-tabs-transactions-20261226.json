@@ -1,0 +1,162 @@
+{
+  "date": "2026-12-26",
+  "platform": "win_x64",
+  "scope": "435 xlang programs passed static checks, JIT and standalone AOT including 123 examples. Supplementary CPU runs, process probes and native tests are separate. Matching Linux inputs are queued. No runtime publication.",
+  "packages": {
+    "mongodb": {
+      "version": "2.49.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/mg249b/mongodb",
+      "treeSha256": "0d3c7750ce81eeb1db8d1360935decccac393f61fb66905837ecac9c79f8472f",
+      "manifestSha256": "45f50f281c8b61fff1deeb077fdc63a0313ac2a675ffa07294a278516864fdf6",
+      "staticJitAot": 179,
+      "exampleCount": 51,
+      "verifiedFiles": 206,
+      "revision": "a45d80131f45d21588f114e7fce6dcefc91549f6",
+      "frozenFiles": 226,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/mg249b.gz",
+        "sha256": "e186f5e6f3278abea0db18d9cb77ecea97476f557ecc2c4ac02cc8fe31ee4d8a"
+      },
+      "sample": "examples/scanner_startup.xl",
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/mg249b-main.json": "b4c37793e9756f36ef39b48084b0d5cfbd18405f45ccab255847f7d902a40e90",
+        "E:/xlang-ext15-20261221/continuation25/mg249b-frozen.json": "9ba6823c623359c3aa330e8fe4cf36288fe4a9882ebd1f295db71a8949cc0d1d",
+        "E:/xlang-ext15-20261221/continuation25/linux/mg249breplay.py": "6f0cb204a587cb4669d1f19825ea471d4fcc71220b5194c6f2ca8c835624f416",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/mg249b-api.json": "9141cd185f10ef9a18a53a4a04cdd8d41553a06a8d4f4f4989cef9b0390775ee",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/handshake249/probe4/verified.json": "38e6b52bb76fe180b6edbb799181103476d1c6fd4bae894611f4b92f2e81b4c7",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/handshake249/initialize.json": "f54c160b6533fd063b1e426ac2a3810b01037bf6af6d4268a81dd7c0911d5c7e",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/handshake249/initialize.py": "622cc5121b84c780e686731db05d4859b640667bfd09659562e645b9f9002bf8",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/handshake249/tools/check_native_extlib.py": "b7ff5fbfcb1254eaff02837ac16871d1d55b879c0019951a73dfcf9863b26f14"
+      },
+      "nativeSha256": {
+        "libbson2.dll": "2ce13a82887f31ed23bd6e936adec2b5b0152cb0d7aa1b346eb2064084ae7525",
+        "libmongoc2.dll": "ef02d0a95b06a814e0782cd46b6c65fe318ae7a8372055aecdd4b83dee4a488a",
+        "xlang_mongodb.dll": "5c85a83a541ef7f9e5dc40079398b11bec6262860a8d9984c618321c812db3b6"
+      },
+      "checkedSignatures": 562,
+      "unresolvedAfterVectorCalls": 249,
+      "newReference": "mongoc_handshake_data_append",
+      "observations": [
+        "A local disposable MongoDB instance reported the appended driver name and version for direct and pooled connections. NUL and late registration are rejected.",
+        "Process isolation checks covered 12 races with 12 threads and one winning registration per process, plus two optional argument checks. They are outside the xlang totals."
+      ],
+      "limits": "Only the rerun with the current 179-case matrix is counted. An older 176-case receipt omitted the new cases. No external deployment tested."
+    },
+    "imgui": {
+      "version": "2.31.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/im231c/imgui",
+      "treeSha256": "f30aaadd86e2416e82d2ff239eff11157047c91ec5b55ea1a1b6aead4432fcf1",
+      "manifestSha256": "8369fcaa9ffb2719abbe595cb7c84a69c2c0a3c3bb9b7d1351e90028aa8bd19f",
+      "staticJitAot": 126,
+      "exampleCount": 34,
+      "verifiedFiles": 138,
+      "revision": "b26daa554acee4a9dc085d27eed551f72ba4810e",
+      "frozenFiles": 147,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/im231c.gz",
+        "sha256": "9c6a4fc355661f50f7a28dd59575a944b3976895c01f9aa72a7e31c5035192ec"
+      },
+      "sample": "examples/load_pages.xl",
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/im231c-main.json": "ac11d584059b171aec2e365a4744f28740010349a7c3dcec1dd81a1345074db8",
+        "E:/xlang-ext15-20261221/continuation25/im231c-frozen.json": "979016467b29eaec048fbd6652f17cb72f36321625ff1036cd96fdf387866d28",
+        "E:/xlang-ext15-20261221/continuation25/linux/im231creplay.py": "ab88c857e57a475ad19e45612f1303b03b438de490fbe70cfe832ac9bb202159",
+        "E:/xlang-ext15-20261221/continuation25/im231d-main.json": "1bf84fb663c6aa3c33552c733e512779d973f58a4503b9d91233b62afc14fe2e",
+        "E:/xlang-ext15-20261221/continuation25/im231d-api.json": "632159f8964dcff40df30a1997848acc489aca8066f2ead125e26a07fc2eba01",
+        "E:/xlang-ext15-20261221/continuation25/im231c-api.json": "632159f8964dcff40df30a1997848acc489aca8066f2ead125e26a07fc2eba01"
+      },
+      "nativeSha256": {
+        "glfw3.dll": "534ab15c88593f5846f819a6cf9b32b3592477bf40ca207188efe08a90c5b270",
+        "xlang_imgui.dll": "bd0a1ef3cbd1e822224719383703662a4113be610c494644844fdcc7cdeaa408"
+      },
+      "additionalCpu": {
+        "version": "2.31.0",
+        "root": "E:/xlang-ext15-20261221/continuation25/im231d/imgui",
+        "treeSha256": "d1aca436c2bca5e03c64bc4a3331eabeaca6370ec4a6c1e1988924e13f728ed2",
+        "manifestSha256": "a4e1d6a225158508a74a3db0469e0515c1db95870e9410c62f552e7f584c7533",
+        "staticJitAot": 99,
+        "exampleCount": 26,
+        "verifiedFiles": 110
+      },
+      "api": {
+        "exports": 744,
+        "declarations": 1144,
+        "fields": 592,
+        "constants": 733,
+        "jit": true,
+        "standalone": true
+      },
+      "limits": "The separate CPU run overlaps the desktop set. All counts here use the desktop package only. Tab input is replayed in a controlled frame sequence.",
+      "observations": [
+        "Closures unwind nested tab scopes on exceptions. Separate tests exercise mouse selection, close requests, reorder restrictions and silent external closure."
+      ]
+    },
+    "rocksdb": {
+      "version": "2.38.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/rk239a/rocksdb",
+      "treeSha256": "3954b7458999c1564f7cd3376de5c05e058c5bd865e77c96851db765f827cf6c",
+      "manifestSha256": "9a67ef185e8492dd9e3a49f0b23ac2f908da47eee22ced5e4f70daee3a10a503",
+      "staticJitAot": 130,
+      "exampleCount": 38,
+      "verifiedFiles": 195,
+      "revision": "c0b6a72342ea4319f319ee9c099bab4b854b2818",
+      "frozenFiles": 302,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/rk239a.gz",
+        "sha256": "9ebc5546b2073facaf1bc40aba5b7d134da0298d5c6904602159faf5ae790797"
+      },
+      "sample": "examples/gate_refresh.xl",
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/rk239a-main.json": "5acd7ac6fb6af88628cc8c1d6e1a0b227b0ccfa45f5031a26fcad1e4df8090dc",
+        "E:/xlang-ext15-20261221/continuation25/rk239a-frozen.json": "d6a0bcff37912ec341a1bf3833d100d586720bc71dffe561c1af5ac699b898d9",
+        "E:/xlang-ext15-20261221/continuation25/linux/rk239areplay.py": "c368e8beafe629037308b80158d691cdab3340507305300da5ad9e182e0ebbd9",
+        "E:/xlang-ext15-20261221/continuation25/rk239a-api.json": "138bd99ddb53d377f5a268d9c677b6e6343f8de552fa6b76f0fb4c9d113bf626",
+        "E:/xlang-ext15-20261221/continuation25/rk239a-native/receipt.json": "53e01fa382a45c4250bb4ed435b74879a54279add3a1902553ab28d86c35c973",
+        "E:/xlang-ext15-20261221/continuation25/sdk-rocks/rocksdb-11.1.1/include/rocksdb/utilities/transaction.h": "230bffffa9e10cda7507ec6714c41aa9912061f606c6f7c4047fbe2fb134db6f",
+        "E:/xlang-ext15-20261221/continuation25/rocksdb-11.1.1-c.cc": "3e513ee412f140da8aa7d7a6d8fc92b69bb03a774829532073e9610673399b13"
+      },
+      "nativeSha256": {
+        "libbz2-1.dll": "1790bf6473c9d48db14c1f0ee8124142327556d281299ea2a72ee361118ee01a",
+        "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+        "liblz4.dll": "4ec83678100682f0be6ba31e1e642332caa53b2efcee2c201b7cab0788d1260f",
+        "librocksdb.dll": "71b71d0ca05fcc5a345d9a2ecdd1b10e1804bbbc98e29744e215eff7adddd686",
+        "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+        "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+        "libzstd.dll": "c9385b280b42360556b7f343be97615f02ab247a13131fbc5010940da1ed5f42",
+        "xlang_rocksdb.dll": "bec524927b9f5a168cd4e202a99354e66fc8c1db1c970e504e72196ed4dd9f3f",
+        "zlib1.dll": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90"
+      },
+      "sdk": "RocksDB 11.1.1",
+      "nativeFixtures": [
+        "columns",
+        "configuration",
+        "events",
+        "filter",
+        "import",
+        "log",
+        "merge",
+        "service",
+        "transactions"
+      ],
+      "linkedCReferences": 1043,
+      "publicCFunctions": 1049,
+      "withoutDirectReference": [
+        "rocksdb_compactionfilterfactory_destroy",
+        "rocksdb_writebatch_wi_create_from",
+        "rocksdb_writebatch_wi_delete_range",
+        "rocksdb_writebatch_wi_delete_range_cf",
+        "rocksdb_writebatch_wi_delete_rangev",
+        "rocksdb_writebatch_wi_delete_rangev_cf"
+      ],
+      "observations": [
+        "SingleDelete and four untracked write operations support default and named column families. Checks include lock failures, retry, savepoint rollback and a tracked read conflict after an untracked write."
+      ],
+      "limits": "C++ transaction methods do not increase the direct C reference count. It does not measure semantic parity."
+    }
+  },
+  "runtimeSha256": {
+    "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+    "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+    "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+  }
+}

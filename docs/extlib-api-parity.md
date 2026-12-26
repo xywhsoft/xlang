@@ -10,6 +10,18 @@
 
 ## 2026-12-26 进度
 
+### Windows x64 握手标识、分页和事务写入
+
+[三库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-handshake-tabs-transactions-20261226.json)覆盖 435 个 xlang 用例，含 123 个范例。各项均通过静态检查、JIT 和独立 AOT。
+
+| 候选包 | 用例 | 验收内容 |
+| --- | ---: | --- |
+| MongoDB 2.49.0 | 179 | 在本地临时服务端检查直连和池连接的驱动标识。另启进程验证初始化竞争及可省略的元数据。旧检查器漏掉的 3 项已随整包重跑。 |
+| ImGui 2.31.0 | 126 | 在桌面包检查标签切换、关闭、嵌套和异常退出。CPU 包通过的 99 项均在桌面包内。 |
+| RocksDB 2.38.0 | 130 | 在默认列族和具名列族检查单次删除、免冲突跟踪写入、锁超时与重试。另通过 9 组原生测试。 |
+
+[第 119 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261226-119.json)两轮静态检查覆盖 427 个范例，其中 254 个离线范例通过 JIT 和独立 AOT。逐包记录合计 1,254 项，另 12 个包与第 118 轮逐文件一致。跨库工单查询和发货卡另行复测。三个新版的 Linux 验收仍待完成。RocksDB 的 C++ 新增方法不改变 Windows C 接口的 1,043/1,049 直接引用数。
+
 ### 第 118 轮 Windows x64 范例压缩包
 
 [第 118 轮压缩包验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261226-118.json)对应本地文件 `E:/xlang-ext15-20261221/xlang-ext15-win-x64-20261226-118.zip`。共 1978 个文件，入口文档的 442 个链接均可在包内找到。解压后按相同规则重新打包，SHA-256 均为 `61bc092c47f65294676e6729e072e03286fe586b6fd52b24af78b21b31a8faa8`。
