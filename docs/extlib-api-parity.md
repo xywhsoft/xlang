@@ -10,6 +10,14 @@
 
 ## 2026-12-26 进度
 
+### PDFio 2.18.0 双平台图像验收
+
+[Windows 和 Linux x64 验收记录](../dev/release-materials/provenance/extlib-api-parity-pdf-palettes-20261226.json)覆盖相同的 49 个用例，含 18 个范例。两端均通过静态检查、JIT 和独立 AOT。核对 PDFio 1.6.6 的 195 个函数，146 个直连，49 个仅经桥接调用。每个函数都找到生成的调用点，错误和生命周期语义仍需继续验证。
+
+[底片校样](../lib/bindings/pdf/examples/negative.xl)反转灰度，[仓位容量图](../lib/bindings/pdf/examples/bin_capacity.xl)反向映射调色板索引，[座位预订变化](../lib/bindings/pdf/examples/seat_changes.xl)用同一个颜色表显示早晚两张图。独立解析确认新增预订 3 个、释放 1 个。PDFium 放大两倍后，Windows JIT、独立 AOT 和 Linux JIT 输出的整页像素一致，每份的 48 个座位颜色均已核对。
+
+Windows 另通过 9 组原生检查，Linux 通过 4 组，其中流、回调和 RGBA 测试启用了 ASan 与 UBSan。Linux 虚拟机曾报告调度停顿，随后恢复并完整返回结果。该次运行不用于性能评估。
+
 ### Windows x64 注释编辑和数据库 TLS
 
 [两库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-comments-tls-20261226.json)覆盖 283 个 xlang 用例，含 91 个范例。均通过静态检查、JIT 和独立 AOT。Linux x64 同版已排队。
@@ -289,7 +297,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 923 个、Linux x64 有 921 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 932 个、Linux x64 有 930 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -308,7 +316,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | GLAD | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-glad-upload-20261225.json) | 35 | 35 |
 | ImGui | [2.20.0](../dev/release-materials/provenance/extlib-api-parity-imgui-atlas-regions-20261222.json) | 78 | 78 |
 | Jieba | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-jieba-prune-20261221.json) | 37 | 37 |
-| PDF | [2.15.0](../dev/release-materials/provenance/extlib-api-parity-pdf-samples-20261221.json) | 40 | 40 |
+| PDF | [2.18.0](../dev/release-materials/provenance/extlib-api-parity-pdf-palettes-20261226.json) | 49 | 49 |
 | Sciter | [2.29.2](../dev/release-materials/provenance/extlib-api-parity-sciter-gtk-loop-20261222.json) | 88 | 88 |
 | 独立 WebView | [2.13.0](../dev/release-materials/provenance/extlib-api-parity-webview-native-layout-20261222.json) | 31 | 31 |
 | libusb | [2.20.0](../dev/release-materials/provenance/extlib-api-parity-libusb-memory-slices-20261222.json) | 21 | 21 |
