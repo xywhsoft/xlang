@@ -1,0 +1,135 @@
+import xui
+import "./panel.xl" as view
+import "./bridge.xl" as sim
+
+
+
+// 只发送 XUI 触点，由正常的命中测试、事件队列和按钮回调处理操作。
+func tap(xui.Context ui, view.Panel panel, int x, int y)
+	assert ui.layout() == 0
+	ui.inputPointerDownEx(uint64(1),xui.XUI_POINTER_TYPE_TOUCH,c_int(x),c_int(y),1,1)
+	ui.inputPointerUpEx(uint64(1),xui.XUI_POINTER_TYPE_TOUCH,c_int(x),c_int(y),1,0)
+	assert ui.dispatchPendingEvents() == 0
+	panel.tick(0)
+	if panel.state.failed then println(panel.state.message) end
+	assert not panel.state.failed
+end
+
+
+
+// 点两个开关，按格雷码走完半加器四种输入。
+func truth(xui.Context ui, view.Panel p)
+	assert sim.signal(16) == "0" and sim.signal(56) == "0"
+	tap(ui,p,326,150)
+	assert sim.signal(16) == "1" and sim.signal(56) == "0"
+	tap(ui,p,326,386)
+	assert sim.signal(16) == "0" and sim.signal(56) == "1"
+	tap(ui,p,326,150)
+	assert sim.signal(16) == "1" and sim.signal(56) == "0"
+	assert p.state.channels[0].values == "0101"
+end
+
+
+
+// 从空板开始放置器件、接线、断开、删除和撤销，并翻页检查悬空探头。
+func edit(xui.Context ui, view.Panel p)
+	tap(ui,p,95,754)
+	assert sim.kind(0) == -1
+	tap(ui,p,95,151)
+	tap(ui,p,326,150)
+	tap(ui,p,95,204)
+	tap(ui,p,530,150)
+	assert sim.kind(0) == 0 and sim.kind(1) == 1
+	tap(ui,p,395,150)
+	assert p.state.source == 0
+	tap(ui,p,461,150)
+	assert sim.driver(4) == 0
+	tap(ui,p,326,150)
+	assert sim.signal(4) == "1"
+	tap(ui,p,461,150)
+	assert sim.signal(4) == "Z"
+	tap(ui,p,95,698)
+	assert sim.driver(4) == 0 and sim.signal(4) == "1"
+	tap(ui,p,95,628)
+	tap(ui,p,326,150)
+	assert sim.kind(0) == -1 and sim.signal(4) == "Z"
+	tap(ui,p,95,698)
+	assert sim.kind(0) == 0 and sim.signal(4) == "1"
+
+	tap(ui,p,95,204)
+	for y in [268,386,504]
+		tap(ui,p,530,y)
+	end
+	assert p.state.channels.length == 4
+	tap(ui,p,1210,609)
+	assert p.state.watched == 3 and p.state.channels[3].values == "Z"
+	tap(ui,p,1147,609)
+	assert p.state.watched == 0
+end
+
+
+
+// 在时钟高电平时保存，越过第二个上升沿，再检查读取后的状态。
+func register(xui.Context ui, view.Panel p)
+	tap(ui,p,455,38)
+	tap(ui,p,326,268)
+	tap(ui,p,815,38)
+	tap(ui,p,815,38)
+	tap(ui,p,326,268)
+	assert sim.tick() == 2 and sim.signal(36) == "1" and sim.signal(20) == "0"
+	tap(ui,p,600,38)
+	for i in range(4)
+		tap(ui,p,815,38)
+	end
+	assert sim.tick() == 6 and sim.signal(36) == "0"
+	tap(ui,p,700,38)
+	assert sim.tick() == 2 and sim.signal(36) == "1"
+end
+
+
+
+// 按固定步长驱动真实时钟，覆盖暂停与三十二次采样的滚动窗口。
+func scope(xui.Context ui, view.Panel p)
+	for i in range(5)
+		tap(ui,p,930,38)
+		assert p.state.running
+		for step in range(4)
+			p.tick(0.5)
+		end
+		tap(ui,p,326,268)
+		assert not p.state.running
+	end
+	assert sim.tick() == 42 and string.len(p.state.channels[0].values) == 32
+	assert sim.signal(36) == "0" and sim.signal(20) == "1"
+end
+
+
+
+
+
+
+
+// 一帧保留一个可复查的状态，覆盖英文与中文、组合与时序电路。
+export func frame(xui.Context ui, view.Panel p, int number) as string
+	if number == 0
+		assert not p.state.chinese and p.state.channels.length == 2
+		return "half"
+	elseif number == 1
+		tap(ui,p,1200,38)
+		assert p.state.chinese
+		truth(ui,p)
+		return "truth"
+	elseif number == 2
+		edit(ui,p)
+		return "edit"
+	elseif number == 3
+		register(ui,p)
+		tap(ui,p,395,504)
+		assert p.state.source == 60
+		return "resume"
+	end
+	tap(ui,p,395,504)
+	assert p.state.source == -1
+	scope(ui,p)
+	return "scope"
+end

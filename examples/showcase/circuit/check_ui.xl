@@ -1,0 +1,27 @@
+from "../../../build/showcase/circuit/engine/core/globals.xl" import G
+import "./bridge.xl" as sim
+import "./bench.xl" as bench
+import "./window.xl" as window
+
+
+
+// 测试必须使用新目录，禁止把触点回放写进玩家存档。
+func main(...) as int
+	G.init()
+	if arg.length != 2 then throw RuntimeError "Expected a new test folder" end
+	string folder = path.abs(string(arg[1]))
+	if path.exists(folder) or not dir.create(folder) then throw FileError "Use a new folder" end
+	sim.open()
+	try
+		string save = path.join(folder,"test.xlon")
+		string lang = path.join(folder,"language.txt")
+		auto state = bench.Bench(save,lang)
+		window.run(state,5,folder)
+		auto restored = bench.Bench(save,lang)
+		assert restored.chinese and sim.tick() == 2 and sim.signal(36) == "1"
+		println("pulse UI OK: 5 frames, two languages, truth table, edit, undo, scope and resume")
+	finally
+		sim.close()
+	end
+	return 0
+end

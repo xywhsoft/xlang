@@ -1,0 +1,282 @@
+import "./bridge.xl" as sim
+import "./experiments.xl" as lab
+
+
+
+// 给网格中的器件一个不随其他器件删除而变化的名称。
+export func cellName(int cell) as string
+	return string.slice("ABCDE",cell%5,1) + string(int(cell/5)+1)
+end
+
+
+
+// 每个探针保留最近 32 次求值结果，包括同一拍内切换输入的效果。
+export class Channel
+	int cell = 0
+	string values = ""
+
+
+
+	// 从原生探针读取一个 0、1、X 或 Z。
+	func sample()
+		self.values += sim.signal(self.cell*4)
+		if string.len(self.values) > 32
+			self.values = string.slice(self.values,1)
+		end
+	end
+end
+
+
+
+
+
+
+
+// 交互命令只改变当前工作台。用户主动保存时才写入磁盘。
+export class Bench
+	string filename
+	string preference
+	string message = ""
+	bool chinese = false
+	bool failed = false
+	bool running = false
+	bool dirty = true
+	int tool = 0
+	int source = -1
+	int watched = 0
+	float elapsed = 0
+	array<Channel> channels = []
+	array<string> history = []
+
+
+
+	// 首次启动使用英语和半加器，已有设计则按原现场继续。
+	create(string filename, string preference="")
+		self.filename = filename
+		self.preference = preference
+		if preference != "" and file.exists(preference)
+			self.chinese = string.trim(file.readText(preference)) == "zh-CN"
+		end
+		lab.halfAdder()
+		if file.exists(filename)
+			if not sim.load(filename)
+				self.failed = true
+				self.message = self.tr("Cannot read save. Loaded a sample in memory.","存档无法读取，已在内存打开示例。")
+			end
+		end
+		self.refresh()
+	end
+
+
+
+	// 英文回退与中文切换统一在展示层处理。
+	func tr(string english, string chinese) as string
+		if self.chinese then return chinese end
+		return english
+	end
+
+
+
+	// 从当前器件重新分配观测通道，不继承旧接线的波形。
+	func refresh()
+		self.source = -1
+		self.watched = 0
+		self.channels = []
+		for cell in range(20)
+			if sim.kind(cell) == 1
+				auto probe = Channel()
+				probe.cell = cell
+				probe.sample()
+				self.channels.push(probe)
+			end
+		end
+		self.dirty = true
+	end
+
+
+
+	// 记录包括触发器现场的最近 16 步，限制内存占用。
+	private func remember(string state)
+		if self.history.length >= 16
+			array<string> rest = []
+			for i in range(1,self.history.length)
+				rest.push(self.history[i])
+			end
+			self.history = rest
+		end
+		self.history.push(state)
+	end
+
+
+
+	// 只在解码成功后弹出撤销项。
+	private func undo()
+		int last = self.history.length-1
+		if last < 0 then return end
+		assert sim.restore(self.history[last])
+		array<string> rest = []
+		for i in range(last)
+			rest.push(self.history[i])
+		end
+		self.history = rest
+		self.refresh()
+	end
+
+
+
+	// 只有输入翻转与时钟前进会延长现有波形。
+	private func sample()
+		for probe in self.channels
+			probe.sample()
+		end
+		self.dirty = true
+	end
+
+
+
+	// 引脚选择时提示下一步，避免误把断开和连接混在一起。
+	func hint() as string
+		if self.message != "" then return self.message end
+		if self.source >= 0
+			return self.tr("Select an input pin. Tap the same output to cancel.","请选择输入引脚，再点一次原输出可取消。")
+		end
+		if self.tool == 9
+			return self.tr("Select a device body to remove it and its wires.","点击器件中部移除器件及连线。")
+		end
+		return self.tr("Place on +   /   Wire OUT to IN   /   Click IN to toggle   /   Click a wired input pin to disconnect","点 + 放置   /   由输出接到输入   /   点 IN 切换电平   /   点已连线的输入脚断开")
+	end
+
+
+
+	// 将引擎错误映射为玩家可操作的提示。
+	private func problem(int code)
+		self.failed = true
+		if code == 2
+			self.message = self.tr("Combinational loop. The last wire was rejected.","形成组合环，已撤回最后一根导线。")
+		elseif code == 3
+			self.message = self.tr("Already driven. Disconnect the old wire first.","已有驱动，先点击目标输入脚断开旧线。")
+		else
+			self.message = self.tr("Choose a free input or another device.","请选择空闲输入脚或其他器件。")
+		end
+	end
+
+
+
+
+
+
+
+	// 实验模板与编辑共享撤销路径。结构变化清空采样，输入变化保留时序。
+	private func edit(string action, int index)
+		string before = sim.snapshot()
+		int code = 0
+		if action == "half"
+			lab.halfAdder()
+		elseif action == "register"
+			lab.registerDemo()
+		elseif action == "blank"
+			sim.clear()
+		elseif action == "load"
+			if not sim.load(self.filename)
+				self.failed = true
+				self.message = self.tr("No usable save. Current board retained.","没有可用存档，已保留当前电路。")
+				return
+			end
+			self.message = self.tr("Restored circuit and clock state.","已恢复电路和时钟现场。")
+		elseif action == "cell"
+			if sim.kind(index) < 0 and self.tool < 9
+				code = sim.place(index,self.tool)
+			elseif self.tool == 9
+				code = sim.remove(index)
+			elseif sim.kind(index) == 0
+				code = sim.flip(index)
+				if code == 0
+					self.remember(before)
+					self.sample()
+					return
+				end
+			else
+				self.source = -1
+				self.message = self.tr("Use the colored pins to wire this device.","请点两侧引脚连接器件。")
+				return
+			end
+		elseif action == "in"
+			if self.source >= 0
+				code = sim.wire(self.source,index)
+				self.source = -1
+			elseif sim.driver(index) >= 0
+				code = sim.cut(index)
+			else
+				self.message = self.tr("Select the driving output first.","请先选择提供信号的输出脚。")
+				return
+			end
+		else
+			return
+		end
+		if code != 0
+			self.problem(code)
+			return
+		end
+		self.remember(before)
+		self.refresh()
+	end
+
+
+
+	// 所有状态转换都可由 XUI 控件与离屏检查共同触发。
+	func act(string name, int index=0)
+		self.failed = false
+		self.message = ""
+		self.dirty = true
+		if name != "run" and name != "lang" and name != "trace"
+			self.running = false
+		end
+		try
+			if name == "tool"
+				self.tool = index
+				self.source = -1
+			elseif name == "out"
+				if self.source == index then self.source = -1 else self.source = index end
+			elseif name == "step"
+				assert sim.step() == 0
+				self.sample()
+			elseif name == "run"
+				self.running = not self.running
+				self.elapsed = 0
+			elseif name == "undo"
+				self.undo()
+			elseif name == "save"
+				sim.save(self.filename)
+				self.message = self.tr("Saved the circuit, input levels and clock state.","已保存当前电路、输入电平和时钟现场。")
+			elseif name == "lang"
+				self.chinese = not self.chinese
+				if self.preference != ""
+					dir.createAll(path.dir(self.preference))
+					assert file.writeTextAtomic(self.preference,self.tr("en","zh-CN"))
+				end
+			elseif name == "trace"
+				self.watched += index
+			else
+				self.edit(name,index)
+			end
+		catch error
+			self.failed = true
+			self.running = false
+			self.message = self.tr("Operation failed. Check device data and save folder.","操作失败，请检查器件数据和保存目录。")
+		end
+	end
+
+
+
+	// 连续运行按每秒四拍采样，卡顿后最多补一秒。
+	func update(float seconds)
+		if not self.running then return end
+		self.elapsed += seconds
+		if self.elapsed > 1 then self.elapsed = 1 end
+		while self.elapsed >= 0.25
+			self.elapsed -= 0.25
+			assert sim.step() == 0
+			self.sample()
+		end
+	end
+end

@@ -1,0 +1,22 @@
+{
+	"format": "xlang-project-1",
+	"kind": "exe",
+	"entry": "main.xl",
+	"ide": {
+		"format": "xlang-ide-project-1",
+		"name": "Pulse",
+		"description": "脉冲台。运行 prepare.py 准备原版器件和仿真器依赖，构建桌面版后随程序一起保留 assets。",
+		"files": [
+			{ "id": "pulse-main", "path": "main.xl", "kind": "xlang" },
+			{ "id": "pulse-window", "path": "window.xl", "kind": "xlang" },
+			{ "id": "pulse-panel", "path": "panel.xl", "kind": "xlang" },
+			{ "id": "pulse-bench", "path": "bench.xl", "kind": "xlang" },
+			{ "id": "pulse-experiments", "path": "experiments.xl", "kind": "xlang" },
+			{ "id": "pulse-bridge", "path": "bridge.xl", "kind": "xlang" },
+			{ "id": "pulse-native", "path": "bridge.c", "kind": "c" },
+			{ "id": "pulse-check", "path": "check.xl", "kind": "xlang" },
+			{ "id": "pulse-check-ui", "path": "check_ui.xl", "kind": "xlang" },
+			{ "id": "pulse-exercise", "path": "exercise.xl", "kind": "xlang" }
+		]
+	}
+}

@@ -1,0 +1,19 @@
+from "../../../build/showcase/circuit/engine/core/globals.xl" import G
+import "./bridge.xl" as sim
+import "./bench.xl" as bench
+import "./window.xl" as window
+
+
+
+// 先确定程序目录，再打开器件包和本工作台的保存区。
+func main(...) as int
+	G.init()
+	sim.open()
+	try
+		auto state = bench.Bench(path.join(G.saveDir,"scope.xlon"),path.join(G.saveDir,"language.txt"))
+		window.run(state)
+	finally
+		sim.close()
+	end
+	return 0
+end

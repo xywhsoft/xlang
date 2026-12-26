@@ -1,0 +1,405 @@
+import xui
+import "./bridge.xl" as sim
+import "./bench.xl" as bench
+
+const c_uint ground = 0x101922FF
+const c_uint paper = 0x172530FF
+const c_uint ink = 0xEBF3F5FF
+const c_uint subtle = 0xA5B9C6FF
+const c_uint teal = 0x58DBBAFF
+const c_uint amber = 0xFFBD65FF
+
+
+
+// 将布局与输入命中保持在同一套逻辑像素中。
+export func rect(int x, int y, int width, int height) as xui.Rect
+	auto value = xui.Rect()
+	value.fX = c_int(x)
+	value.fY = c_int(y)
+	value.fW = c_int(width)
+	value.fH = c_int(height)
+	return value
+end
+
+
+
+// 每格为 204 × 118，左右留出正交连线的通道。
+func cx(int cell) as int
+	return 326 + (cell%5)*204
+end
+
+
+
+// 以器件中线作为单引脚的基准。
+func cy(int cell) as int
+	return 150 + int(cell/5)*118
+end
+
+
+
+// 多引脚平分在中线两侧。
+func pinY(int cell, int pin) as int
+	int offset = pin
+	int count = sim.inputs(cell)
+	if pin >= count
+		offset -= count
+		count = sim.outputs(cell)
+	end
+	return cy(cell) + (offset*2+1-count)*18
+end
+
+
+
+// 低电平、高电平、悬空和未知使用不同颜色及文字标记。
+func tint(string value) as c_uint
+	if value == "0" then return 0x83A8C4FF end
+	if value == "1" then return teal end
+	if value == "Z" then return amber end
+	return 0xFF7B84FF
+end
+
+
+
+// 载入器件的实际输入与输出顺序。
+func pinName(int model, int port) as string
+	auto labels = ["Y","A","AY","ABY","ABY","ABY","ABSC","C","DCQ"]
+	return string.slice(labels[model],port,1)
+end
+
+
+
+
+
+
+
+class Target
+	string name = ""
+	int index = 0
+end
+
+
+
+// 画布承载连线和波形，透明的 XUI 按钮提供离散引脚和器件的点击区域。
+export class Panel
+	bench.Bench state
+	xui.Canvas board
+	xui.Font normal
+	xui.Font small
+	xui.Font bold
+	private array<xui.Button> buttons = []
+	private array<Target> commands = []
+	private int used = 0
+	private string action = ""
+	private int index = 0
+
+
+
+	// 复用控件，避免连续运行时每拍重建窗口树。
+	create(xui.Context ui, xui.Widget root, bench.Bench state, xui.Font normal, xui.Font small, xui.Font bold)
+		self.state = state
+		self.normal = normal
+		self.small = small
+		self.bold = bold
+		self.board = ui.canvas()
+		assert root.addChild(self.board) == 0
+		self.board.setRect(rect(0,0,1280,838))
+		self.board.setCanvasSize(1280,838)
+		for i in range(128)
+			auto item = ui.buttonNative()
+			item.setRadius(5)
+			item.setBorder(0,0)
+			item.setVisible(0)
+			item.setDisabledTextColor(0x687D8BFF)
+			assert root.addChild(item) == 0
+			auto command = Target()
+			self.bind(item,command)
+			self.buttons.push(item)
+			self.commands.push(command)
+		end
+	end
+
+
+
+	// 事件派发结束后才交换布局，避免在回调内移除当前控件。
+	private func bind(xui.Button button, Target target)
+		button.setClick(func(xui.Widget source)
+			self.queue(target.name,target.index)
+		end)
+	end
+
+
+
+	// 同一个派发周期内只接受最先命中的操作。
+	func queue(string name, int index)
+		if self.action == ""
+			self.action = name
+			self.index = index
+		end
+	end
+
+
+
+	// 一套样式覆盖命中区、普通、主操作、警示与激活态。
+	private func key(string title, string name, int x, int y, int w, int h, int index=0, int style=0, bool on=true)
+		auto item = self.buttons[self.used]
+		auto target = self.commands[self.used]
+		self.used += 1
+		target.name = name
+		target.index = index
+		item.setRect(rect(x,y,w,h))
+		item.setVisible(1)
+		item.setEnabled(c_int(on))
+		item.setText(title)
+		item.setTextColor(ink)
+		if style == 1
+			item.setColors(teal,0x81E8CDFF,0x26BD9AFF,teal,0x213443FF)
+			item.setTextColor(ground)
+		elseif style == 2
+			item.setColors(0x473139FF,0x6B3944FF,0x4D252EFF,0x473139FF,0x213443FF)
+			item.setTextColor(0xFFD5D5FF)
+		elseif style == 3
+			item.setColors(0x00000000,0xABFFE713,0xABFFE72D,0x00000000,0x00000000)
+		elseif style == 4
+			item.setColors(0x214D49FF,0x265F57FF,0x163830FF,0x224A46FF,0x213443FF)
+			item.setTextColor(teal)
+		else
+			item.setColors(0x253847FF,0x345264FF,0x1E303EFF,0x263C4BFF,0x1B2B37FF)
+		end
+	end
+
+
+
+	// 在固定矩形内垂直居中显示文字。
+	private func text(string value, int x, int y, int w, int h, c_uint color=ink, int size=0, int align=0)
+		auto font = self.normal
+		if size < 0 then font = self.small end
+		if size > 0 then font = self.bold end
+		self.board.drawText(font,value,rect(x,y,w,h),color,c_uint(272+align))
+	end
+
+
+
+	// 画一段信号线或网格线。
+	private func line(int x1, int y1, int x2, int y2, c_uint color, int width=2)
+		self.board.drawLine(c_float(x1),c_float(y1),c_float(x2),c_float(y2),c_float(width),color)
+	end
+
+
+
+
+
+
+
+	// 标题、语言、存档和运行控制在切换电路时始终可见。
+	private func tools()
+		auto s = self.state
+		self.board.drawRectFill(rect(0,0,1280,74),paper)
+		self.board.drawRectFill(rect(0,74,206,716),paper)
+		self.line(20,42,34,42,teal,4)
+		self.line(34,42,34,25,teal,4)
+		self.line(34,25,49,25,teal,4)
+		self.line(49,25,49,42,teal,4)
+		self.line(49,42,60,42,teal,4)
+		self.text(s.tr("PULSE","脉冲台"),76,9,130,54,ink,1)
+		self.key(s.tr("Half adder","半加器"),"half",224,14,147,46)
+		self.key(s.tr("D flip-flop","D 触发器"),"register",381,14,148,46)
+		self.key(s.tr("Save","保存"),"save",555,14,92,46)
+		self.key(s.tr("Load","读取"),"load",657,14,92,46)
+		self.key(s.tr("Step","单步"),"step",775,14,98,46,0,4)
+		string run = s.tr("Run","运行")
+		if s.running then run = s.tr("Pause","暂停") end
+		self.key(run,"run",883,14,102,46,0,1)
+		self.text(s.tr("Tick ","第 ")+string(sim.tick())+s.tr(""," 拍"),995,14,145,46,teal,0,1)
+		self.key(s.tr("中文","EN"),"lang",1157,14,101,46)
+		self.text(s.tr("DEVICES","器件"),22,87,170,32,subtle,-1)
+		auto titles = [s.tr("Input","输入开关"),s.tr("Probe","逻辑探头"),"NOT","AND","OR","XOR",s.tr("Half adder","半加器"),s.tr("Clock","时钟"),s.tr("D flip-flop","D 触发器"),s.tr("Remove","移除器件")]
+		for i in range(titles.length)
+			int style = 0
+			if i == 9 then style = 2 end
+			if s.tool == i then style = 1 end
+			self.key(titles[i],"tool",16,129+53*i,174,44,i,style)
+		end
+		self.key(s.tr("Undo","撤销"),"undo",16,676,174,44,0,0,s.history.length>0)
+		self.key(s.tr("Clear board","清空电路"),"blank",16,732,174,44)
+	end
+
+
+
+	// 路由导线。同行相邻器件直接相连，跨行走器件边缘。
+	private func wire(int source, int cell, int port)
+		int src = int(source/4)
+		int x1 = cx(src)+69
+		int y1 = pinY(src,source%4)
+		int x2 = cx(cell)-69
+		int y2 = pinY(cell,port)
+		c_uint color = tint(sim.signal(source))
+		if source == self.state.source then color = amber end
+		int bend = x1+20+(source%4)*5
+		int endX = x2-22-port*5
+		self.line(x1,y1,bend,y1,color,3)
+		if cy(src) == cy(cell) and x2-x1 < 95 and x2 > x1
+			self.line(bend,y1,bend,y2,color,3)
+			self.line(bend,y2,x2,y2,color,3)
+		else
+			int turn = cy(src)+53
+			if cy(src) > cy(cell) or (cy(src) == cy(cell) and y2 < cy(cell))
+				turn = cy(src)-53
+			end
+			self.line(bend,y1,bend,turn,color,3)
+			self.line(bend,turn,endX,turn,color,3)
+			self.line(endX,turn,endX,y2,color,3)
+			self.line(endX,y2,x2,y2,color,3)
+		end
+	end
+
+
+
+	// 各个引脚有独立命中区。颜色旁的逻辑字符始终保留。
+	private func pin(int cell, int port, int model, bool output)
+		int x = cx(cell)-69
+		int y = pinY(cell,port)
+		int id = cell*4+port
+		string command = "in"
+		if output
+			x = cx(cell)+69
+			command = "out"
+		end
+		string bit = sim.signal(id)
+		c_uint color = tint(bit)
+		if id == self.state.source or (not output and self.state.source >= 0 and sim.driver(id) == self.state.source)
+			self.board.drawCircleStroke(c_float(x),c_float(y),14,3,amber)
+		end
+		self.board.drawCircleFill(c_float(x),c_float(y),8,color)
+		int labelX = x+10
+		if output then labelX = x-34 end
+		self.text(pinName(model,port),labelX,y-14,24,28,color,-1,1)
+		self.key("",command,x-16,y-16,32,32,id,3)
+	end
+
+
+
+	// 在空闲单元提供放置按钮，器件中间可翻转输入或删除。
+	private func device(int cell)
+		int x = cx(cell)
+		int y = cy(cell)
+		int kind = sim.kind(cell)
+		if kind < 0
+			self.board.drawRectStroke(rect(x-69,y-39,138,78),1,0x233442FF)
+			self.text("+",x-23,y-22,46,44,0x638093FF,1,1)
+			self.key("","cell",x-66,y-38,132,76,cell,3)
+			return
+		end
+		string symbol = ["IN","OUT","NOT","AND","OR","XOR","HA","CLK","DFF"][kind]
+		string bits = ""
+		int inputCount = sim.inputs(cell)
+		int total = inputCount + sim.outputs(cell)
+		for pin in range(total)
+			if kind == 1 or pin >= inputCount
+				bits += sim.signal(cell*4+pin)
+			end
+		end
+		c_uint color = tint(string.slice(bits,0,1))
+		self.board.drawRectFill(rect(x-69,y-39,138,78),0x203341FF)
+		self.board.drawRectStroke(rect(x-69,y-39,138,78),1,0x435B6AFF)
+		self.text(bench.cellName(cell),x-49,y-38,98,21,subtle,-1,1)
+		self.text(symbol,x-39,y-18,78,34,ink,0,1)
+		self.text(bits,x-39,y+10,78,28,color,0,1)
+		self.key("","cell",x-51,y-37,102,74,cell,3)
+		for pin in range(total)
+			self.pin(cell,pin,kind,pin>=inputCount)
+		end
+	end
+
+
+
+	// 画出最近的采样窗口。未知或悬空用居中线和字母区分。
+	private func trace(bench.Channel channel, int y)
+		string values = channel.values
+		int count = string.len(values)
+		string bit = string.slice(values,count-1)
+		self.text(bench.cellName(channel.cell),238,y-18,58,36,ink)
+		self.text(bit,296,y-18,34,36,tint(bit),0,1)
+		self.line(344,y,1239,y,0x263A47FF,1)
+		int last = y
+		for i in range(count)
+			string value = string.slice(values,i,1)
+			int x = 344+i*28
+			int level = y
+			if value == "1" then level -= 11 end
+			if value == "0" then level += 11 end
+			if i > 0 then self.line(x,last,x,level,tint(value)) end
+			if level == y
+				self.text(value,x,y-16,28,32,tint(value),-1,1)
+			else
+				self.line(x,level,x+28,level,tint(value),3)
+			end
+			last = level
+		end
+	end
+
+
+
+	// 波形区一次显示三个通道，多余通道可以翻页查看。
+	private func scope()
+		auto s = self.state
+		self.board.drawRectFill(rect(224,583,1034,195),paper)
+		self.text(s.tr("PROBES","探针波形"),238,591,175,38,ink)
+		self.text(s.tr("32 samples    /    4 ticks per second","最近 32 次采样    /    每秒 4 拍"),421,591,400,38,subtle,-1)
+		self.text(s.tr("X unknown   Z floating","X 未知   Z 悬空"),856,591,243,38,amber,-1,2)
+		self.key("‹","trace",1121,588,52,40,-3,0,s.watched>0)
+		self.key("›","trace",1185,588,52,40,3,0,s.watched+3<s.channels.length)
+		if s.channels.length == 0
+			self.text(s.tr("Add a probe and connect its input.","放置探头并连接输入即可观察波形。"),244,658,980,60,subtle,0,1)
+		end
+		for i in range(3)
+			if i+s.watched >= s.channels.length then break end
+			self.trace(s.channels[i+s.watched],654+i*45)
+		end
+	end
+
+
+
+
+
+
+
+	// 仅在输入、步进或切换语言后重建绘制指令。
+	func tick(float seconds)
+		auto s = self.state
+		if self.action != ""
+			s.act(self.action,self.index)
+			self.action = ""
+		end
+		s.update(seconds)
+		if not s.dirty then return end
+		self.used = 0
+		self.board.clear(ground)
+		self.tools()
+		for cell in range(20)
+			for port in range(sim.inputs(cell))
+				int fromPin = sim.driver(cell*4+port)
+				if fromPin >= 0 and fromPin != s.source then self.wire(fromPin,cell,port) end
+			end
+		end
+		// 选中的信号最后画，即使交叉也能追踪到每个接收端。
+		if s.source >= 0
+			for cell in range(20)
+				for port in range(sim.inputs(cell))
+					if sim.driver(cell*4+port) == s.source then self.wire(s.source,cell,port) end
+				end
+			end
+		end
+		for cell in range(20)
+			self.device(cell)
+		end
+		self.scope()
+		self.board.drawRectFill(rect(0,790,1280,48),0x1C303EFF)
+		c_uint color = subtle
+		if s.failed then color = amber end
+		self.text(s.hint(),22,790,1236,48,color)
+		for i in range(self.used,self.buttons.length)
+			self.buttons[i].setVisible(0)
+		end
+		s.dirty = false
+	end
+end

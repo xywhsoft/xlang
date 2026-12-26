@@ -56,10 +56,14 @@ def assets(folder):
 
 
 
-# 等待真实进程退出，把错误和最后几行检查结果留在终端。
+# 等待真实进程退出，保留检查结果和错误输出。
 def run(*args, cwd=ROOT, timeout=1200):
-	subprocess.run([str(part) for part in args], cwd=cwd, check=True, timeout=timeout,
-	               creationflags=subprocess.CREATE_NO_WINDOW)
+	result = subprocess.run([str(part) for part in args], cwd=cwd, timeout=timeout,
+	                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+	                        creationflags=subprocess.CREATE_NO_WINDOW)
+	if result.stdout:
+		print(result.stdout.decode("utf-8", errors="replace").rstrip(), flush=True)
+	result.check_returncode()
 
 
 
@@ -75,6 +79,41 @@ def check():
 
 
 
+# 独立的测试程序使用临时安装。指定输出时保留读回的图像和实例存档。
+def check_ui(output):
+	with tempfile.TemporaryDirectory(prefix="touch-", dir=OUT) as temporary:
+		folder = Path(temporary)
+		assets(folder)
+		exe = folder / "check_ui.exe"
+		frames = output.resolve() if output else folder / "frames"
+		if frames.exists():
+			raise SystemExit(f"Expected a new folder: {frames}")
+		frames.parent.mkdir(parents=True, exist_ok=True)
+		run(XL, "build", HERE / "check_ui.xl", "--cc", "clang", "-O0", "-o", exe)
+		run(exe, frames, cwd=SDK, timeout=120)
+		digests = set()
+		for name in ("half", "truth", "edit", "resume", "scope"):
+			data = (frames / f"{name}.rgba").read_bytes()
+			if len(data) != 1280 * 838 * 4 or len(set(data)) < 12:
+				raise SystemExit(f"Invalid frame: {name}")
+			digests.add(hashlib.sha256(data).digest())
+		if len(digests) != 5:
+			raise SystemExit("Repeated frame")
+		print("Five distinct 1280 x 838 frames OK", flush=True)
+
+
+
+# 仅更新本项目的可执行文件和只读素材，保留已有工作台存档。
+def desktop():
+	folder = OUT / "desktop"
+	folder.mkdir(parents=True, exist_ok=True)
+	exe = folder / "pulse.exe"
+	run(XL, "build", HERE / "scope.xlp", "--cc", "clang", "-O0", "-o", exe)
+	assets(folder)
+	print(exe)
+
+
+
 
 
 
@@ -82,13 +121,19 @@ def check():
 # 在用户指定的 demo2 工程副本上构建，不依赖当前工作目录。
 def main():
 	parser = argparse.ArgumentParser(description=__doc__)
-	parser.add_argument("action", choices=("prepare", "check"), default="check", nargs="?")
+	parser.add_argument("action", choices=("prepare", "check", "check-ui", "desktop", "all"),
+	                    default="check", nargs="?")
 	parser.add_argument("--source", type=Path, default=Path(os.environ.get(
 		"CIRCUIT_DEMO2", "D:/game_git/数字电路模拟器/demo2")))
+	parser.add_argument("--frames", type=Path, help="New output folder for the UI test")
 	args = parser.parse_args()
 	prepare(args.source.resolve() / "game")
-	if args.action == "check":
+	if args.action in ("check", "all"):
 		check()
+	if args.action in ("check-ui", "all"):
+		check_ui(args.frames)
+	if args.action in ("desktop", "all"):
+		desktop()
 
 
 

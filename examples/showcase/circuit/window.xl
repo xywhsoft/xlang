@@ -1,0 +1,116 @@
+import xge
+import xui
+from xui import Surface
+from "../../../build/showcase/circuit/engine/core/globals.xl" import G
+import "./bench.xl" as bench
+import "./panel.xl" as view
+import "./exercise.xl" as checks
+
+
+
+// 保持原画面比例，输入与绘制共用这个目标区域。
+func destination(int width, int height) as xui.Rect
+	int w = width
+	int h = int(w*838/1280)
+	if h > height
+		h = height
+		w = int(h*1280/838)
+	end
+	return view.rect(int((width-w)/2),int((height-h)/2),w,h)
+end
+
+
+
+// 仅在回归入口要求时读回真正渲染的离屏图像。
+func capture(xui.Surface surface, string output, string name)
+	assert xge.flush() == 0
+	auto pixels = Buffer()
+	assert pixels.resize(1280*838*4)
+	xui.readSurfaceRGBA(surface,pixels)
+	assert file.writeBytes(path.join(output,name+".rgba"),pixels.toBytes())
+end
+
+
+
+
+
+
+
+// 共用同一套窗口、布局与帧循环，离屏模式由测试入口提供操作序列。
+export func run(bench.Bench state, int count=0, string output="")
+	c_int flags = xge.XGE_INIT_RESIZABLE
+	if count > 0 then flags = xge.XGE_INIT_OFFSCREEN end
+	xge.init(1280,838,"Pulse  /  脉冲台",flags)
+	try
+		auto ui = xui.create()
+		try
+			string filename = path.join(G.assetDir,"fonts","NotoSansMonoCJKsc-Regular.otf")
+			auto normal = ui.loadFont(filename,21,c_uint(xui.XUI_FONT_FORMAT_TTF))
+			auto small = ui.loadFont(filename,18,c_uint(xui.XUI_FONT_FORMAT_TTF))
+			auto bold = ui.loadFont(filename,29,c_uint(xui.XUI_FONT_FORMAT_TTF))
+			xui.Surface? surface = null
+			try
+				ui.setDefaultFont(normal)
+				auto root = ui.widget()
+				assert ui.setRootWidget(root) == 0
+				auto panel = view.Panel(ui,root,state,normal,small,bold)
+				int frames = 0
+				xge.run(func() as c_int
+					assert xge.begin() == 0
+					int w = int(xge.getWidth())
+					int h = int(xge.getHeight())
+					if w <= 0 or h <= 0
+						xge.nativeEnd()
+						return 0
+					end
+					if surface == null
+						surface = ui.createSurfaceRGBA(1280,838,flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+						ui.setViewportSize(1280,838)
+						assert root.setRect(view.rect(0,0,1280,838)) == 0
+						panel.tick(0)
+						assert ui.layout() == 0
+					end
+					auto target = destination(w,h)
+					string name = ""
+					if count > 0
+						name = checks.frame(ui,panel,frames)
+					else
+						assert ui.pumpInputRect(target) == 0
+						assert ui.dispatchPendingEvents() == 0
+						panel.tick(float(xge.getDelta()))
+					end
+					assert ui.layout() == 0
+					assert ui.update(xge.getDelta()) == 0
+					ui.clearSurface(surface,0x101922FF)
+					assert ui.invalidateAll() == 0
+					ui.render(surface as Surface)
+					if count > 0
+						assert ui.getRenderStats().iRecoveredErrors == 0
+						if output != "" then capture(surface as Surface,output,name) end
+					end
+					xge.clear(0x101922FF)
+					ui.drawSurface(surface as Surface,view.rect(0,0,1280,838),target,0xFFFFFFFF,c_uint(xui.XUI_SURFACE_DRAW_SCREEN_SPACE))
+					assert xge.nativeEnd() == 0
+					frames += 1
+					if count > 0 and frames >= count then return 1 end
+					return 0
+				end)
+				if count > 0 then assert frames == count end
+			finally
+				xge.setFrameCallback(null)
+				if surface != null
+					auto previous = surface as Surface
+					previous.close()
+				end
+				ui.close()
+				bold.close()
+				small.close()
+				normal.close()
+			end
+		finally
+			ui.close()
+		end
+	finally
+		xge.unit()
+	end
+end
