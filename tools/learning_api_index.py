@@ -53,6 +53,12 @@ def references(result, source, names):
     for node in nodes:
         children[node['parent']].append(node)
     groups, receivers = names
+
+    def owner_of(value):
+        canonical = (value.get('type') or {}).get('canonical') or ''
+        match = re.fullmatch(r'__class_handle<([^<>]+)(?:<.*>)?>\??', canonical)
+        return receivers.get(match[1]) if match else None
+
     hits = set()
     for node in nodes:
         # A member in the first position of a call names a method. A resolved
@@ -71,19 +77,30 @@ def references(result, source, names):
         spelling = text[span['startOffset']:span['endOffset']].decode('utf-8')
         spelling = re.sub(r'\s+', '', spelling)
         symbol = target.get('text') or ''
-        if target['kind'] == 'name' and symbol.startswith('__xl_std_'):
+        owner = None
+        if target['kind'] == 'name' and (target.get('type') or {}).get('canonical') == 'type':
+            # Buffer(16) and FixedStack::<int>(3) call create. A factory
+            # returning the same handle has a function target, not a type.
+            owner = owner_of(node)
+            if not owner or not node.get('targetSymbolId') or receivers.get(symbol) != owner:
+                continue
+            symbol = 'create'
+        elif target['kind'] == 'member' and children[target['id']]:
+            receiver = children[target['id']][0]
+            owner = owner_of(receiver)
+            if (receiver['kind'] == 'name' and (receiver.get('type') or {}).get('canonical') == 'type'
+                    and node['kind'] == 'call' and node.get('targetSymbolId')):
+                # Static calls such as Buffer.fromHex use a type as the receiver.
+                owner = receivers.get(receiver.get('text'))
+            if not owner:
+                continue
+        if owner:
+            name = owner + '.' + symbol
+            group = 'extension.method' if '.' in owner else 'standard.method'
+        elif target['kind'] == 'name' and symbol.startswith('__xl_std_'):
             group, name = 'standard.function', spelling
         elif target['kind'] == 'name' and symbol.startswith('__xl6_import_'):
             group, name = 'extension.function', spelling
-        elif target['kind'] == 'member' and children[target['id']]:
-            receiver = children[target['id']][0]
-            canonical = (receiver.get('type') or {}).get('canonical') or ''
-            match = re.fullmatch(r'__class_handle<([^<>]+)(?:<.*>)?>\??', canonical)
-            owner = receivers.get(match[1]) if match else None
-            if not owner:
-                continue
-            name = owner + '.' + symbol
-            group = 'extension.method' if '.' in owner else 'standard.method'
         else:
             continue
         if name in groups.get(group, ()):

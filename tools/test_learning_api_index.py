@@ -69,6 +69,38 @@ class IndexTests(unittest.TestCase):
             ('extension.method', 'csv.Reader.next', 2),
         ])
 
+    def test_static_members_and_constructors_require_resolved_type_targets(self):
+        self.catalog['entries'] += [
+            dict(category='standard', kind='method', name='Reader.create'),
+            dict(category='standard', kind='method', name='Reader.fromText'),
+            dict(category='extension', kind='method', name='csv.Reader.create'),
+        ]
+        type_name = dict(canonical='type')
+        reader = dict(canonical='__class_handle<Reader<int>>')
+        imported = dict(canonical='__class_handle<__xl6_import_csv_Reader>')
+        source = 'Reader::<int>(1); Reader.fromText(s); csv.open()'
+        method = source.index('Reader.fromText')
+        factory = source.index('csv.open')
+        nodes = [
+            self.node(1, 0, 'call', type=reader, targetSymbolId=8),
+            self.node(2, 1, 'generic_instant'),
+            self.node(3, 2, 'name', 'Reader', 0, 6, type=type_name),
+            self.node(4, 0, 'call', type=reader, targetSymbolId=9),
+            self.node(5, 4, 'member', 'fromText', method, method + len('Reader.fromText')),
+            self.node(6, 5, 'name', 'Reader', type=type_name),
+            self.node(7, 0, 'call', type=imported, targetSymbolId=10),
+            self.node(8, 7, 'name', '__xl6_import_csv_open', factory, factory + len('csv.open')),
+        ]
+        self.assertEqual(self.scan(source, nodes), [
+            ('extension.function', 'csv.open', 2),
+            ('standard.method', 'Reader.create', 2),
+            ('standard.method', 'Reader.fromText', 2),
+        ])
+        nodes[0]['targetSymbolId'] = 0
+        nodes[5]['type'] = dict(canonical='var')
+        self.assertEqual(self.scan(source, nodes),
+                         [('extension.function', 'csv.open', 2)])
+
     def test_partial_index_identifies_failed_and_skipped_sources(self):
         lessons = [dict(path='a.xl'), dict(path='b.xl'), dict(path='c.xl', platforms=[])]
         with patch.object(api, 'inspect_lesson', side_effect=[
