@@ -1,0 +1,62 @@
+import yaml
+
+func samples(yaml.Writer writer)
+    writer.startDocument()
+    writer.startSequence()
+    writer.real(0.1)
+    writer.real(-0.0)
+    writer.real(120.0)
+    writer.real(1.2345678901234567)
+    writer.real(1.25e-12)
+    writer.real(3.125, 4)
+    writer.real(-8.129, 2)
+    writer.real(14.7, 0)
+    writer.real(1.0e23)
+    writer.endSequence()
+    writer.endDocument()
+end
+
+func main(...)
+    auto block = yaml.Writer(yaml.EMIT_DEFAULT | yaml.EMIT_MODE_BLOCK)
+    samples(block)
+    auto doc = yaml.parse(block.finish())
+    block.close()
+    assert doc.count("") == 9
+    auto numbers = doc.scan("/0 %lf /3 %lf /4 %lf /8 %lf")
+    assert numbers.length == 4 and numbers[0].realValue == 0.1
+    assert numbers[1].realValue == 1.2345678901234567
+    assert numbers[2].realValue == 1.25e-12 and numbers[3].realValue == 1.0e23
+    doc.close()
+
+    auto json = yaml.Writer(yaml.EMIT_DEFAULT | yaml.EMIT_MODE_JSON_COMPACT)
+    samples(json)
+    string text = json.finish()
+    json.close()
+    assert text == "[0.1, -0.0, 120.0, 1.2345678901234567, 1.25e-12, 3.1250, -8.13, 15, 1e+23]\n"
+
+    auto map = yaml.Writer(yaml.EMIT_DEFAULT | yaml.EMIT_MODE_BLOCK | yaml.EMIT_OUTPUT_COMMENTS)
+    map.startDocument()
+    map.startMapping()
+    map.scalar("limit")
+    map.real(2.5, 2, "low", "!!float")
+    map.scalar("copy", topComment="same limit")
+    map.alias("low")
+    map.scalar("missing")
+    map.real(math.nan)
+    map.scalar("above")
+    map.real(math.inf)
+    map.scalar("below")
+    map.real(-math.inf)
+    map.endMapping()
+    map.endDocument()
+    string result = map.finish()
+    map.close()
+    auto parsed = yaml.parse(result)
+    assert string.indexOf(result, "!!float") >= 0 and string.indexOf(result, "# same limit") >= 0
+    assert (parsed.scalar("/limit") ?? "") == "2.50" and parsed.aliasPath("/copy") != null
+    assert (parsed.scalar("/missing") ?? "") == ".nan"
+    assert (parsed.scalar("/above") ?? "") == ".inf"
+    assert (parsed.scalar("/below") ?? "") == "-.inf"
+    parsed.close()
+    println("YAML real scalar precision and special values ok")
+end

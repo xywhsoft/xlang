@@ -1,0 +1,33 @@
+import yaml
+
+// Keep the raw reading for analysis and round the display for the shipping label.
+func main(...)
+    auto shipment = yaml.parse("bay: N12\nreadings: [3.8254, 4.061, 5.129]\nlimit: 5.0\n")
+    auto values = shipment.scan("/readings/0 %lf /readings/1 %lf /readings/2 %lf /limit %lf")
+    string bay = shipment.scalar("/bay") ?? ""
+    shipment.close()
+    assert values.length == 4
+    c_double peak = values[0].realValue
+    for i in [1, 2]
+        if values[i].realValue > peak then peak = values[i].realValue end
+    end
+
+    auto report = yaml.Writer(yaml.EMIT_DEFAULT | yaml.EMIT_MODE_BLOCK)
+    report.startDocument()
+    report.startMapping()
+    report.scalar("bay")
+    report.scalar(bay)
+    report.scalar("peak")
+    report.real(peak)
+    report.scalar("display")
+    report.real(peak, 2)
+    report.scalar("hold")
+    report.boolean(peak > values[3].realValue)
+    report.endMapping()
+    report.endDocument()
+    auto check = yaml.parse(report.finish())
+    report.close()
+    assert (check.scalar("/peak") ?? "") == "5.129" and (check.scalar("/hold") ?? "") == "true"
+    println((check.scalar("/bay") ?? "") + " peak " + (check.scalar("/display") ?? "") + " C, hold for review")
+    check.close()
+end

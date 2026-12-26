@@ -1,8 +1,70 @@
 #include "../native/yaml_binding.h"
 
+#include "../include/yaml_stream_abi.h"
+
+#include <float.h>
+#include <locale.h>
+#include <math.h>
+#include <stdlib.h>
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+
+XL_YAML_API int xl_yaml_writer_end_document(struct fy_emitter *emitter, int implicit);
+XL_YAML_API char *xl_yaml_writer_finish(struct fy_emitter *emitter);
+
+static char *write_real(double input, int decimals)
+{
+    struct fy_emitter *writer = xl_yaml_writer_open(0);
+    assert(writer && !xl_yaml_writer_document(writer, 1, 0, 0, NULL, NULL, 0));
+    assert(!xl_yaml_writer_real(writer, input, decimals, NULL, NULL));
+    assert(!xl_yaml_writer_end_document(writer, 1));
+    char *text = xl_yaml_writer_finish(writer);
+    xl_yaml_writer_close(writer);
+    assert(text);
+    return text;
+}
+
+static void round_trip_real(double input)
+{
+    char *text = write_real(input, -1);
+    char *end = NULL;
+    double parsed = strtod(text, &end);
+    assert(end != text && end[strspn(end, " \r\n")] == 0);
+    assert(!memcmp(&input, &parsed, sizeof(input)));
+    xl_yaml_free(text);
+}
+
+static void test_real_scalars(void)
+{
+    round_trip_real(-0.0);
+    round_trip_real(DBL_TRUE_MIN);
+    round_trip_real(DBL_MIN);
+    round_trip_real(DBL_MAX);
+    char *longest = write_real(-DBL_MAX, 17);
+    assert(strlen(longest) >= 328 && longest[310] == '.');
+    xl_yaml_free(longest);
+
+    /* Also exercise rounding near both ends of the normal exponent range. */
+    uint64_t bits = 1;
+    for (int n = 0; n < 4096; ++n) {
+        bits = bits * UINT64_C(6364136223846793005) + 17;
+        double value;
+        memcpy(&value, &bits, sizeof(value));
+        if (isfinite(value)) round_trip_real(value);
+    }
+
+    /* Only the standalone test process changes its global numeric locale.
+     * Minimal Linux guests may ship just the C locale. */
+    if (setlocale(LC_NUMERIC, "de_DE.UTF-8") || setlocale(LC_NUMERIC, "German_Germany.1252")) {
+        assert(!strcmp(localeconv()->decimal_point, ","));
+        char *text = write_real(17.25, 3);
+        assert(!strncmp(text, "17.250", 6));
+        assert(!strcmp(localeconv()->decimal_point, ","));
+        xl_yaml_free(text);
+        assert(setlocale(LC_NUMERIC, "C"));
+    }
+}
 
 static void test_document_family(void)
 {
@@ -24,6 +86,7 @@ static void test_document_family(void)
 
 int main(void)
 {
+    test_real_scalars();
     test_document_family();
     char source[] = "root: [\"a\\0b\", two]\n";
     void *document = xl_yaml_open(source, sizeof(source) - 1);

@@ -53,7 +53,7 @@ def main():
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--jobs', type=int, default=4)
     parser.add_argument('--runtime-include', type=Path, help='xlang SDK include root for the callback owner ABI')
-    parser.add_argument('--package-version', default='2.57.0')
+    parser.add_argument('--package-version', default='2.58.0')
     args = parser.parse_args()
     host = platform.system()
     if host not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
@@ -156,6 +156,7 @@ def main():
              'test/located_log.xl', 'test/located_log_errors.xl',
              'test/fragment.xl', 'test/fragment_errors.xl',
              'test/family.xl', 'test/family_errors.xl',
+             'test/write_real.xl', 'test/write_real_errors.xl',
              'test/write_numbers.xl', 'test/write_number_errors.xl',
              'test/tree_builder.xl', 'test/tree_builder_errors.xl',
              'test/tag_spans.xl', 'test/tag_bindings.xl', 'test/event_details.xl', 'test/document_bounds.xl',

@@ -3,6 +3,10 @@
 #include "../include/yaml_io_abi.h"
 #include "../include/yaml_tree_abi.h"
 
+#include <errno.h>
+#include <float.h>
+#include <locale.h>
+#include <math.h>
 #include <limits.h>
 #include <libfyaml.h>
 #include <stdio.h>
@@ -1338,6 +1342,99 @@ XL_YAML_API int xl_yaml_writer_unsigned(void *writer, unsigned long long value, 
 {
     return emit_status(writer, fy_emit_scalar_printf(writer, FYSS_PLAIN,
                        optional_symbol(anchor), optional_symbol(tag), "%llu", value));
+}
+
+/* The YAML decimal point is always '.', even for callers using a comma
+ * locale. Restore the thread's locale before the first output callback. */
+static int format_real(char *text, size_t size, double value, int decimals)
+{
+    int length = -1;
+    int saved_errno = errno;
+#ifdef _WIN32
+    _locale_t numeric = _create_locale(LC_NUMERIC, "C");
+    if (!numeric) return -1;
+#else
+    locale_t numeric = newlocale(LC_NUMERIC_MASK, "C", (locale_t)0);
+    if (!numeric) return -1;
+    locale_t previous = uselocale(numeric);
+    if (!previous) {
+        freelocale(numeric);
+        return -1;
+    }
+#endif
+    /* Try increasing significant digit counts until the original binary64
+     * is recovered. Fixed-point output instead honors the requested scale. */
+    const char *format = decimals < 0 ? "%.*g" : "%.*f";
+    for (int digits = decimals < 0 ? 1 : decimals; digits <= DBL_DECIMAL_DIG; ++digits) {
+#ifdef _WIN32
+        length = _snprintf_l(text, size, format, numeric, digits, value);
+#else
+        length = snprintf(text, size, format, digits, value);
+#endif
+        if (length < 0 || (size_t)length >= size) {
+            length = -1;
+            break;
+        }
+        if (decimals >= 0) break;
+        char *end = NULL;
+#ifdef _WIN32
+        double parsed = _strtod_l(text, &end, numeric);
+#else
+        double parsed = strtod(text, &end);
+#endif
+        if (end == text + length && parsed == value) {
+            char *exponent = strchr(text, 'e');
+            if (!exponent) break;
+            /* Prefer 120.0 to 1.2e+02. Normalize two/three-digit exponents
+             * from the different C runtimes for deterministic output. */
+            int power = atoi(exponent + 1);
+            if (power >= digits && power < 16) {
+                digits = power;
+                continue;
+            }
+            char *start = exponent + 2;
+            char *significant = start;
+            while (*significant == '0' && significant[1]) ++significant;
+            memmove(start, significant, strlen(significant) + 1);
+            length -= (int)(significant - start);
+            break;
+        }
+        length = -1;
+    }
+#ifdef _WIN32
+    _free_locale(numeric);
+#else
+    uselocale(previous);
+    freelocale(numeric);
+#endif
+    errno = saved_errno;
+    if (length > 0 && decimals < 0 && !strpbrk(text, ".e")) {
+        if ((size_t)length + 3 > size) return -1;
+        memcpy(text + length, ".0", 3);
+        length += 2;
+    }
+    return length;
+}
+
+XL_YAML_API int xl_yaml_writer_real(void *writer, double value, int decimals, const char *anchor, const char *tag)
+{
+    if (decimals < -1 || decimals > DBL_DECIMAL_DIG) return -3;
+    /* One sign, up to 309 integer digits, a point, 17 decimals and NUL. */
+    char text[DBL_MAX_10_EXP + DBL_DECIMAL_DIG + 5];
+    const char *token = text;
+    int length;
+    if (!isfinite(value)) {
+        const struct fy_emitter_cfg *cfg = fy_emitter_get_cfg(writer);
+        unsigned int mode = cfg->flags & FYECF_MODE(FYECF_MODE_MASK);
+        if (mode == FYECF_MODE_JSON || mode == FYECF_MODE_JSON_TP ||
+            mode == FYECF_MODE_JSON_ONELINE || mode == FYECF_MODE_JSON_COMPACT) return -4;
+        token = isnan(value) ? ".nan" : signbit(value) ? "-.inf" : ".inf";
+        length = (int)strlen(token);
+    } else {
+        length = format_real(text, sizeof(text), value, decimals);
+        if (length < 0) return -5;
+    }
+    return xl_yaml_writer_scalar(writer, FYSS_PLAIN, token, (size_t)length, anchor, tag);
 }
 
 /* libfyaml uses stack storage when rendering each comment. Reject disallowed

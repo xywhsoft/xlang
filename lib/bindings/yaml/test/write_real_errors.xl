@@ -1,0 +1,53 @@
+import yaml
+
+func expectRejected(yaml.Writer writer, c_double value, int places)
+    bool rejected = false
+    try
+        writer.real(value, places)
+    catch ValueError
+        rejected = true
+    end
+    assert rejected
+end
+
+func checkMode(c_uint mode)
+    auto writer = yaml.Writer(yaml.EMIT_DEFAULT | mode)
+    writer.startDocument()
+    writer.startSequence()
+    expectRejected(writer, math.nan, -1)
+    expectRejected(writer, math.inf, 2)
+    expectRejected(writer, -math.inf, -1)
+    expectRejected(writer, 2.5, -2)
+    expectRejected(writer, 2.5, 18)
+    expectRejected(writer, 2.5, 4294967296)
+    bool invalid = false
+    try
+        writer.real(2.5, anchor="bad\0suffix")
+    catch ValueError
+        invalid = true
+    end
+    assert invalid
+    writer.real(0.125, 17)
+    writer.endSequence()
+    writer.endDocument()
+    string text = writer.finish()
+    writer.close()
+    auto doc = yaml.parse(text)
+    assert doc.count("") == 1 and (doc.scalar("/0") ?? "") == "0.12500000000000000"
+    doc.close()
+    bool closed = false
+    try
+        writer.real(1.0)
+    catch RuntimeError
+        closed = true
+    end
+    assert closed
+end
+
+func main(...)
+    checkMode(yaml.EMIT_MODE_JSON)
+    checkMode(yaml.EMIT_MODE_JSON_TP)
+    checkMode(yaml.EMIT_MODE_JSON_ONELINE)
+    checkMode(yaml.EMIT_MODE_JSON_COMPACT)
+    println("YAML real scalar guards and retry ok")
+end

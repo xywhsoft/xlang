@@ -797,6 +797,9 @@ Linux x86_64 使用 `python3` 构建，并通过 `XLANG_PACKAGE_PATH="$PWD/build
 
 [交接库存](examples/stock_export.xl)把库位、扫码计数、库存调整和复核状态写进一份 YAML 文档，并重新读取。执行 `xl run examples/stock_export.xl` 可看到 `Bin 007 adjustment -3, recount pending`。
 
+- [冷链温度复核](examples/cold_chain.xl)保留原始最高温度 `5.129`，另写两位小数的标签读数 `5.13`。是否暂扣按原始读数判断，避免舍入影响阈值判断。
+- `Writer.real(value, decimals=-1, anchor="", tag="")` 接收双精度数。默认逐步增加有效数字，直到按双精度读回原值。整数形式的结果保留 `.0`，负零写为 `-0.0`，科学计数法的指数带正负号。固定小数位数可选 0 到 17，超过范围抛出 `ValueError`。固定格式会舍入并保留末尾的零，零位小数时输出整数文本。
+- 小数点固定使用 `.`，不会切换进程的全局区域设置。YAML 模式用 `.nan`、`.inf`、`-.inf` 表示非有限数值。JSON 模式在提交该标量之前抛出 `ValueError`，可以在原位置改写其他值。
 - `Writer.integer(value)` 和 `unsignedInteger(value)` 分别写入有符号、无符号 64 位十进制整数。写入时不会转成浮点数。`boolean(value)` 写出 `true` 或 `false`，`nullValue()` 写出 `null`。四个方法都接受可选的 `anchor` 和 `tag`，按现有事件顺序写到当前位置。
 - 需要保留前导零的编号，或者字面文本 `true`、`null` 时，使用 `scalar(text, yaml.SCALAR_STYLE_DOUBLE_QUOTED)`。输出为 JSON 时，接收方还需要支持相应的整数精度。使用双精度数存储所有数字的接收方可能丢失尾数。
 

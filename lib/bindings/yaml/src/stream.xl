@@ -52,6 +52,7 @@ extern "xl_yaml_writer_close" @no_raise func _writerClose(point emitter)
 extern "xl_yaml_writer_document" @header("yaml_stream_abi.h") @no_raise @c_array_group(4,4,2,"int",6) @c_array_input(4,0,"const char* const*","c_string") @c_array_input(4,1,"const char* const*","c_string") func _writerDocument(point emitter, c_int implicit, c_int major, c_int minor, array<string> handles, array<string> prefixes, int count=-1) as c_int
 extern "xl_yaml_writer_end_document" @no_raise func _writerEndDocument(point emitter, c_int implicit) as c_int
 extern "xl_yaml_writer_annotated" @no_raise func _writerAnnotated(point emitter, c_int style, string text, c_size length, string anchor, string tag, string above, c_size aboveSize, string right, c_size rightSize) as c_int
+extern "xl_yaml_writer_real" @header("yaml_stream_abi.h") @no_raise func _writerReal(point emitter, c_double value, c_int decimals, string anchor, string tag) as c_int
 extern "xl_yaml_writer_integer" @header("yaml_stream_abi.h") @no_raise func _writerInteger(point emitter, c_longlong value, string anchor, string tag) as c_int
 extern "xl_yaml_writer_unsigned" @header("yaml_stream_abi.h") @no_raise func _writerUnsigned(point emitter, c_ulonglong value, string anchor, string tag) as c_int
 extern "xl_yaml_writer_scalar" @no_raise func _writerScalar(point emitter, c_int style, string text, c_size length, string anchor, string tag) as c_int
@@ -1106,6 +1107,16 @@ export class Writer
 
     func unsignedInteger(uint64 value, string anchor="", string tag="")
         self.status(_writerUnsigned(self.checked(), c_ulonglong(value), yamlSymbol(anchor), yamlSymbol(tag)))
+        if self.commentMode then self.completedNode() end
+    end
+
+    // By default preserve the double. A fixed decimal count deliberately rounds.
+    func real(c_double value, int decimals=-1, string anchor="", string tag="")
+        if decimals < -1 or decimals > 17 then throw ValueError "Expected -1 or 0 to 17 decimal places" end
+        auto rc = _writerReal(self.checked(), value, c_int(decimals), yamlSymbol(anchor), yamlSymbol(tag))
+        if rc == -4 then throw ValueError "JSON does not support non-finite numbers" end
+        if rc == -5 then throw RuntimeError "Cannot format YAML number" end
+        self.status(rc)
         if self.commentMode then self.completedNode() end
     end
 
