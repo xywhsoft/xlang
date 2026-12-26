@@ -79,6 +79,35 @@
 - [从 Reader 读取指定数量的字节](03_read_exact.xl)
 - [逐行读取并去掉行尾](04_read_lines.xl)
 - [按上限复制并查看实际字节数](05_copy_up_to.xl)
+
+## 文件位置和生命周期
+
+先观察自动删除的时机。接着在同一个打开的文件中写入、移动位置、读回内容。这里的偏移和长度都以字节为单位。
+
+- [观察临时文件关闭前后的状态](69_temp_lifetime.xl)
+- [关闭后保留临时文件供另一次读取](70_keep_temporary_file.xl)
+- [核对只读文件的打开标志](84_open_mode.xl)
+- [写完后回到开头再读取](71_seek_to_start.xl)
+- [区分请求的字节数和实际读到的字节数](72_read_remaining.xl)
+- [从末尾回退到最后一个字段](74_seek_from_end.xl)
+- [从给定位置取样并保留原来的读取进度](73_read_position.xl)
+- [按实际写入量核对局部更新](76_short_writes.xl)
+- [从指定字节偏移更新一段内容](75_update_at_offset.xl)
+- [将当前位置设为文件末尾](77_truncate_at_cursor.xl)
+- [按目标长度缩短打开的文件](78_resize_handle.xl)
+
+### 从文件取得其他资源
+
+读取流、写入流、映射和锁都使用已打开的文件。每例都先释放内层资源，再关闭外层文件。映射和锁可以留到需要时选读。
+
+- [从已打开的文件取得读取流](79_read_through_stream.xl)
+- [借助写入流写入两个字段](80_write_through_stream.xl)
+- [按区间读出内存映射中的字节](81_map_file.xl)
+- [修改映射后对照修改前的字节副本](82_map_snapshot.xl)
+- [让文件锁只覆盖本次修改](83_lock_scope.xl)
+
+### 相对目录打开文件
+
 - [相对于指定目录打开文件](13_open_file_relative_to_root.xl)
 
 ## 遍历目录

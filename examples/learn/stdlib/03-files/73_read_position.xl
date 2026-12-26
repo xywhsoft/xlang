@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/03-files/73_read_position.xl
+// 零起点的偏移 3 对应字母 d。试着只改 readAt 的偏移。
+
+auto stream = file.temp()
+try
+    stream.writeAll(b"abcde")
+    stream.seek(0)
+    println(encoding.decodeUtf8(stream.readExact(2)))
+    // 按偏移取样不改变顺序读取的位置。
+    println(encoding.decodeUtf8(stream.readAt(3, 2)))
+    println(int(stream.pos))
+    println(encoding.decodeUtf8(stream.readExact(1)))
+finally
+    stream.close()
+end

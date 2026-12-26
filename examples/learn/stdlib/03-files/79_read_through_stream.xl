@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/stdlib/03-files/79_read_through_stream.xl
+// 先关闭读取流，再让外层 finally 关闭文件。
+
+auto stream = file.temp()
+try
+    stream.writeAll(b"tea")
+    stream.seek(0)
+    auto reader = stream.reader()
+    try
+        println(encoding.decodeUtf8(reader.readAll()))
+    finally
+        reader.close()
+    end
+    // IoReader 用 closed() 查询状态，外层 File 使用 closed 属性。
+    println(reader.closed())
+finally
+    stream.close()
+end

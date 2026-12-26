@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/03-files/72_read_remaining.xl
+// 只有 5 个字节，每次最多取 3 个。第二次还够读满吗？
+
+auto stream = file.temp()
+try
+    stream.writeAll(b"12345")
+    stream.seek(0)
+    println(stream.read(3).length)
+    println(stream.readBytes(3).length)
+    println(stream.eof)
+finally
+    stream.close()
+end

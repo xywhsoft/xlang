@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/stdlib/03-files/82_map_snapshot.xl
+// 写入最后一个字节前先取出副本。两次读取相隔一次修改。
+
+auto stream = file.temp()
+try
+    stream.writeAll(b"car")
+    // 从偏移 0 映射到末尾，标志 3 允许读和写。
+    auto view = stream.map(uint64(0), 0, 3)
+    try
+        bytes before = view.bytes()
+        if view.write(2, b"t") != 1 then
+            throw IOError "could not update byte"
+        end
+        if not view.flush() then
+            throw IOError "could not flush mapping"
+        end
+        println(encoding.decodeUtf8(before))
+        println(encoding.decodeUtf8(view.bytes()))
+    finally
+        view.close()
+    end
+finally
+    stream.close()
+end

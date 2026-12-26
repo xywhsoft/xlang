@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/stdlib/03-files/76_short_writes.xl
+// 先写 car，再把最后一个字节换成 t。试换一个同长度的词。
+
+auto stream = file.temp()
+try
+    int written = stream.write(b"car")
+    println(written)
+    if written != 3 then
+        throw IOError "incomplete write"
+    end
+
+    // writeAt 返回本次实际写入的字节数。需要全部写完时可以用 writeAtAll。
+    int patched = stream.writeAt(2, b"t")
+    println(patched)
+    if patched == 1 then
+        println(encoding.decodeUtf8(stream.readAtExact(0, 3)))
+    end
+finally
+    stream.close()
+end

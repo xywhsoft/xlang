@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/stdlib/03-files/84_open_mode.xl
+// 打开已有文件并显式指定只读模式。
+
+string work = dir.temp(prefix="xlang-open-mode-")
+try
+    string target = path.join(work, "item.txt")
+    if not file.writeText(target, "tea") then
+        throw IOError "could not create item"
+    end
+    // 1 表示只读。flags 记录打开方式，capabilities 描述可用的操作。
+    int readOnly = 1
+    auto stream = file.open(target, readOnly)
+    try
+        println(stream.flags == readOnly)
+        println(stream.capabilities != uint64(0))
+        println(stream.readText())
+    finally
+        stream.close()
+    end
+finally
+    dir.delete(work)
+end

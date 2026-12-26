@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/stdlib/03-files/70_keep_temporary_file.xl
+// 文件只保留到本课结束。把这次运行的临时目录作为它的父目录。
+
+string work = dir.temp(prefix="xlang-keep-temporary-file-")
+try
+    auto stream = file.temp(work)
+    string name = stream.tempPath
+    try
+        stream.writeAll(b"tea")
+        // keep 取消最后一个句柄释放时的自动删除。
+        if not stream.keep() then
+            throw IOError "could not keep temporary file"
+        end
+    finally
+        stream.close()
+    end
+    println(file.exists(name))
+    println(file.readText(name))
+finally
+    dir.delete(work)
+end

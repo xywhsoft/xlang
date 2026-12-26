@@ -1346,6 +1346,86 @@
       "stdout": "1\ntrue\nfalse\n"
     },
     {
+      "path": "stdlib/03-files/69_temp_lifetime.xl",
+      "title": "观察临时文件关闭前后的状态",
+      "stdout": "true\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/03-files/70_keep_temporary_file.xl",
+      "title": "关闭后保留临时文件供另一次读取",
+      "stdout": "true\ntea\n"
+    },
+    {
+      "path": "stdlib/03-files/71_seek_to_start.xl",
+      "title": "写完后回到开头再读取",
+      "stdout": "3\n0\ntea\n"
+    },
+    {
+      "path": "stdlib/03-files/72_read_remaining.xl",
+      "title": "区分请求的字节数和实际读到的字节数",
+      "stdout": "3\n2\ntrue\n"
+    },
+    {
+      "path": "stdlib/03-files/73_read_position.xl",
+      "title": "从给定位置取样并保留原来的读取进度",
+      "stdout": "ab\nde\n2\nc\n"
+    },
+    {
+      "path": "stdlib/03-files/74_seek_from_end.xl",
+      "title": "从末尾回退到最后一个字段",
+      "stdout": "4\nrice\n"
+    },
+    {
+      "path": "stdlib/03-files/75_update_at_offset.xl",
+      "title": "从指定字节偏移更新一段内容",
+      "stdout": "2\n5\naXYde\n"
+    },
+    {
+      "path": "stdlib/03-files/76_short_writes.xl",
+      "title": "按实际写入量核对局部更新",
+      "stdout": "3\n1\ncat\n"
+    },
+    {
+      "path": "stdlib/03-files/77_truncate_at_cursor.xl",
+      "title": "将当前位置设为文件末尾",
+      "stdout": "7\n3\ntea\n"
+    },
+    {
+      "path": "stdlib/03-files/78_resize_handle.xl",
+      "title": "按目标长度缩短打开的文件",
+      "stdout": "3\ntea\n"
+    },
+    {
+      "path": "stdlib/03-files/79_read_through_stream.xl",
+      "title": "从已打开的文件取得读取流",
+      "stdout": "tea\ntrue\n"
+    },
+    {
+      "path": "stdlib/03-files/80_write_through_stream.xl",
+      "title": "借助写入流写入两个字段",
+      "stdout": "tea,rice\n"
+    },
+    {
+      "path": "stdlib/03-files/81_map_file.xl",
+      "title": "按区间读出内存映射中的字节",
+      "stdout": "8\nrice\n"
+    },
+    {
+      "path": "stdlib/03-files/82_map_snapshot.xl",
+      "title": "修改映射后对照修改前的字节副本",
+      "stdout": "car\ncat\n"
+    },
+    {
+      "path": "stdlib/03-files/83_lock_scope.xl",
+      "title": "让文件锁只覆盖本次修改",
+      "stdout": "done\n"
+    },
+    {
+      "path": "stdlib/03-files/84_open_mode.xl",
+      "title": "核对只读文件的打开标志",
+      "stdout": "true\ntrue\ntea\n"
+    },
+    {
       "path": "stdlib/04-time/02_parse_time.xl",
       "title": "将时间文本解析为 time",
       "stdout": "2024-02-29\n"

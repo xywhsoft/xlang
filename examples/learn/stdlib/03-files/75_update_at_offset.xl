@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/03-files/75_update_at_offset.xl
+// 改写中间两个字节，再观察文件位置和完整内容。
+
+auto stream = file.temp()
+try
+    stream.writeAll(b"abcde")
+    println(stream.writeAtAll(1, b"XY"))
+    // 写入指定位置后，原来的顺序位置仍在文件末尾。
+    println(int(stream.pos))
+    println(encoding.decodeUtf8(stream.readAtExact(0, 5)))
+finally
+    stream.close()
+end

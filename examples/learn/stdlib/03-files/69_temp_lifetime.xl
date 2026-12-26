@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/03-files/69_temp_lifetime.xl
+// 在只有一个句柄的情况下，关闭它也会删除临时文件。
+auto stream = file.temp()
+string name = stream.tempPath
+try
+    println(file.exists(name))
+finally
+    stream.close()
+end
+println(stream.closed)
+println(file.exists(name))

@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/stdlib/03-files/80_write_through_stream.xl
+// 两次写入组成一行。刷新并关闭写入流后，再定位读取。
+
+auto stream = file.temp()
+try
+    auto writer = stream.writer()
+    try
+        writer.writeAll("tea,")
+        writer.writeAll(b"rice")
+        writer.flush()
+    finally
+        writer.close()
+    end
+    stream.seek(0)
+    println(stream.readText())
+finally
+    stream.close()
+end

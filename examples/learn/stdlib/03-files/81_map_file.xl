@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/03-files/81_map_file.xl
+// 先写入内容再建立映射。试将取样范围改成偏移 0、长度 3。
+
+auto stream = file.temp()
+try
+    stream.writeAll(b"tea,rice")
+    auto view = stream.map()
+    try
+        println(int(view.size))
+        // 偏移量从文件开头算起，第二个字段的起始偏移为 4。
+        println(encoding.decodeUtf8(view.bytes(4, 4)))
+    finally
+        view.close()
+    end
+finally
+    stream.close()
+end

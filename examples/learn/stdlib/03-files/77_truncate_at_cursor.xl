@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/03-files/77_truncate_at_cursor.xl
+// 从开头保留前三个字节。把定位改成 4 再看结果。
+
+auto stream = file.temp()
+try
+    stream.writeAll(b"teacake")
+    println(int(stream.size))
+    stream.seek(3)
+    if not stream.setEOF() then
+        throw IOError "could not truncate file"
+    end
+    println(int(stream.size))
+    stream.seek(0)
+    println(stream.readText())
+finally
+    stream.close()
+end

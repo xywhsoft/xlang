@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/stdlib/03-files/78_resize_handle.xl
+// 直接指定所需字节数，再通过同一个句柄检查结果。
+
+auto stream = file.temp()
+try
+    stream.writeAll(b"teacake")
+    if not stream.resize(uint64(3)) then
+        throw IOError "could not resize file"
+    end
+    if not stream.flush() then
+        throw IOError "could not flush file"
+    end
+    // stat 返回查询时的文件信息。
+    auto info = stream.stat()
+    println(int(info.size))
+    println(encoding.decodeUtf8(stream.readAtExact(0, 3)))
+finally
+    stream.close()
+end

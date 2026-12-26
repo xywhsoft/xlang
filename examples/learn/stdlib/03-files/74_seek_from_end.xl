@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/03-files/74_seek_from_end.xl
+// 末尾字段由 4 个 ASCII 字节组成。将 -4 换成 -3 再读。
+
+auto stream = file.temp()
+try
+    stream.writeText("tea,rice")
+    // 相对于末尾向前移动时，偏移为负数。
+    println(int(stream.seek(-4, file.seekEnd)))
+    println(stream.readText())
+finally
+    stream.close()
+end

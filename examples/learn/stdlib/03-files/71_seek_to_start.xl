@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/03-files/71_seek_to_start.xl
+// 写入后位置在末尾，读取前要先回到起点。
+
+auto stream = file.temp()
+try
+    stream.writeAll(b"tea")
+    println(int(stream.pos))
+    // seek 返回移动后的字节位置。
+    println(int(stream.seek(0)))
+    println(encoding.decodeUtf8(stream.readExact(3)))
+finally
+    stream.close()
+end

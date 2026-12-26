@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/03-files/83_lock_scope.xl
+// 独占锁在内层 finally 释放，文件在外层 finally 关闭。
+
+auto stream = file.temp()
+try
+    auto guard = stream.lock()
+    try
+        stream.writeAll(b"done")
+    finally
+        guard.close()
+    end
+    // 修改结束后再读取，无需继续持有锁。
+    stream.seek(0)
+    println(stream.readText())
+finally
+    stream.close()
+end
