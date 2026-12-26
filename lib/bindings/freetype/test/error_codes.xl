@@ -1,0 +1,37 @@
+import freetype
+
+func main(...)
+    assert (freetype.errorName(0) ?? "") == "FT_Err_Ok"
+    assert (freetype.errorDescription(0) ?? "") == "no error"
+    auto bad = freetype.FT_Err_Invalid_Argument
+    auto tagged = c_int(0xAB00 + bad)
+    assert freetype.errorBase(tagged) == bad
+    assert freetype.errorModule(tagged) == 0xAB00
+    assert freetype.errorEquals(tagged, bad)
+    assert freetype.errorEquals(bad, tagged)
+    assert not freetype.errorEquals(tagged, freetype.FT_Err_Invalid_Handle)
+    assert (freetype.errorName(tagged) ?? "") == "FT_Err_Invalid_Argument"
+    assert (freetype.errorDescription(tagged) ?? "") == "invalid argument"
+    assert (freetype.errorName(freetype.FT_Err_Max - 1) ?? "") == "FT_Err_Corrupted_Font_Glyphs"
+    assert freetype.errorBase(-1) == 255 and freetype.errorModule(-1) == 0xFF00
+    for code in [-1, 255, 65536, 65537]
+        assert freetype.errorName(c_int(code)) == null
+        assert freetype.errorDescription(c_int(code)) == null
+    end
+    assert freetype.errorName(freetype.FT_Err_Max) == null
+    int known = 0
+    for i in range(256)
+        auto key = freetype.errorName(c_int(i))
+        auto detail = freetype.errorDescription(c_int(i))
+        if key == null then
+            assert detail == null
+        else
+            assert detail != null
+            assert (freetype.errorName(c_int(0x1200 + i)) ?? "") == key
+            assert (freetype.errorDescription(c_int(0x1200 + i)) ?? "") == (detail ?? "")
+            known += 1
+        end
+    end
+    assert known == 95
+    println("FreeType 95 error names and module masks ok")
+end

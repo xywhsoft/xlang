@@ -849,6 +849,28 @@ leaves the map unchanged. The initial request can fail when allocating
 the face's auto-hint data. After increasing the memory budget, retry on
 the same face.
 
+## Diagnosing font errors
+
+[backup_font.xl](examples/backup_font.xl) retries a damaged embedded label
+font with a file from `XLANG_FONT_FIXTURE` and renders the letter A.
+Set `XLANG_FONT_REPORT=1` to print the first failure. Only an unknown or
+invalid file format selects the backup. Other failures, including low
+memory, propagate to the caller.
+
+- Compare `status == 0` for success. For specific errors, use
+  `errorEquals(status, FT_Err_Out_Of_Memory)` or negate the result.
+  Like `FT_ERR_EQ` and `FT_ERR_NEQ`, these comparisons ignore the module
+  bits. `errorBase(status)` returns the low byte. `errorModule(status)`
+  returns the unshifted mask, which may be zero.
+- `errorName(status)` returns a symbolic identifier such as
+  `FT_Err_Invalid_Argument`. `errorDescription(status)` returns the SDK
+  description. Both use the installed header's list of 95 errors, including
+  zero for success. Unknown base codes and values outside 0 through 65535
+  return null. Keep the original status for logging.
+- `errorString(status)` still calls the native library and can return null
+  when that build omits error strings. The header lookups work without
+  creating a library, including after a failed allocator setup.
+
 ## Font engine memory budget
 
 `Library.open(MemoryBudget(limit))` installs a managed `FT_Memory` on a new

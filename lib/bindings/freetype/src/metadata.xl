@@ -95,11 +95,27 @@ export extern "FT_WinFNT_HeaderRec" struct WinFntHeader @header("freetype_metada
     c_ulong[4] reserved1
 end
 
+// Compare the base codes of two statuses, ignoring the driver bits as in FT_ERR_EQ.
+export func errorEquals(c_int code, c_int expected) as bool
+    return errorBase(code) == errorBase(expected)
+end
+
+export func errorName(c_int code) as string?
+    return _errorInfo(code, 1)
+end
+
+export func errorDescription(c_int code) as string?
+    return _errorInfo(code, 0)
+end
+
 extern "xl_ft_metadata_bytes" @header("freetype_metadata_abi.h") @no_raise @c_result("bytes_view") func _metadataBytes(_MetadataText view) as bytes?
 extern "xl_ft_font_format" @header("freetype_metadata_abi.h") @no_raise @c_result("text_view") func _fontFormat(_NativeFace face) as string?
 extern "xl_ft_x11_font_format" @header("freetype_metadata_abi.h") @no_raise @c_result("text_view") func _x11FontFormat(_NativeFace face) as string?
 extern "xl_ft_postscript_name" @header("freetype_metadata_abi.h") @no_raise @c_result("bytes_view") func _postscriptName(_NativeFace face) as bytes?
 export extern "xl_ft_error_string" @header("freetype_metadata_abi.h") @no_raise @c_result("text_view") func errorString(c_int code) as string?
+export extern "xl_ft_error_base" @header("freetype_metadata_abi.h") @no_raise func errorBase(c_int code) as c_int
+export extern "xl_ft_error_module" @header("freetype_metadata_abi.h") @no_raise func errorModule(c_int code) as c_uint
+extern "xl_ft_error_info" @header("freetype_metadata_abi.h") @no_raise @c_result("text_view") func _errorInfo(c_int code, c_int wantName) as string?
 extern "FT_Get_Name_Index" @header("freetype_metadata_abi.h") @no_raise @c_cstr(1) func _glyphNameIndex(_NativeFace face, string name) as c_uint
 extern "xl_ft_glyph_name_into" @header("freetype_metadata_abi.h") @no_raise @c_span(2,"void*","size_t") func _glyphNameInto(_NativeFace face, c_uint glyph, Buffer output) as c_int
 extern "xl_ft_glyph_name_copy" @header("freetype_metadata_abi.h") @no_raise @c_outputs(-1,3,4) func _glyphNameCopy(_NativeFace face, c_uint glyph, c_uint capacity) as (c_int,point,c_size)

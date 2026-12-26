@@ -1403,6 +1403,10 @@ def main():
         if 'test/budget.xl' in metadata['coverage']['tests']:
             cases.update({'examples/font_budget.xl': 'FreeType label fits in 4 MiB',
                           'test/budget.xl': 'FreeType shared allocator and cleanup ok'})
+        if 'test/error_codes.xl' in metadata['coverage']['tests']:
+            cases.update({'test/error_codes.xl': 'FreeType 95 error names and module masks ok',
+                          'test/error_recovery.xl': 'FreeType error details survive allocator recovery',
+                          'examples/backup_font.xl': 'FreeType rendered label with backup font'})
     if args.name == 'webview' and 'test/status.xl' in metadata.get('coverage', {}).get('tests', []):
         cases = {**cases, 'test/status.xl': 'WebView native status ok'}
         public_headers = sorted((package / 'include').glob('*.h'))
@@ -1759,6 +1763,8 @@ def main():
     if args.name == 'postgresql' and 'test/fast_path.xl' in cases:
         test_fixtures.append(package / 'test/fast_path_native.c')
     if args.name == 'freetype' and 'test/face.xl' in cases:
+        if 'test/error_codes.xl' in cases:
+            test_fixtures.append(package / 'test/error_codes_native.c')
         test_fixtures.append(package / 'test/memory_ownership.c')
         if 'test/outline.xl' in cases:
             test_fixtures.append(package / 'test/outline_ownership.c')

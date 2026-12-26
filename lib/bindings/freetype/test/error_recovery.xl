@@ -1,0 +1,25 @@
+import freetype
+
+func main(...)
+    auto budget = freetype.MemoryBudget(1)
+    auto status, blocked = freetype.Library.open(budget)
+    assert blocked == null
+    assert freetype.errorEquals(status, freetype.FT_Err_Out_Of_Memory)
+    auto name = freetype.errorName(status)
+    auto detail = freetype.errorDescription(status)
+    budget.setLimit(0)
+    auto started, library = freetype.Library.open(budget)
+    if started != 0 or library == null then throw RuntimeError "Cannot retry font engine" end
+    auto invalid, none = library.openFace(string.bytes("bad font"), 0, 8)
+    assert none == null and freetype.errorEquals(invalid, freetype.FT_Err_Invalid_Argument)
+    assert (freetype.errorName(invalid) ?? "") == "FT_Err_Invalid_Argument"
+    auto loaded, face = library.openFace(env.get("XLANG_FONT_FIXTURE") ?? "")
+    if loaded != 0 or face == null then throw RuntimeError "Cannot load test font" end
+    face.close()
+    library.close()
+    assert budget.usage().used == 0
+    budget.close()
+    assert (name ?? "") == "FT_Err_Out_Of_Memory"
+    assert (detail ?? "") == "out of memory"
+    println("FreeType error details survive allocator recovery")
+end

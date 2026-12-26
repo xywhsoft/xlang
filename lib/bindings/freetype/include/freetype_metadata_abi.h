@@ -70,6 +70,31 @@ static inline xstrview xl_ft_error_string(FT_Error error)
     return xl_ft_metadata_string(FT_Error_String(error));
 }
 
+static inline FT_Error xl_ft_error_base(FT_Error code)
+{
+    return FT_ERROR_BASE(code);
+}
+
+static inline unsigned int xl_ft_error_module(FT_Error code)
+{
+    return FT_ERROR_MODULE(code);
+}
+
+/* Expand the same list as the SDK's enum, even without runtime error strings. */
+static inline xstrview xl_ft_error_info(FT_Error code, int want_name)
+{
+    if (code < 0 || code > 0xFFFF) return xl_ft_metadata_string(NULL);
+    switch (FT_ERROR_BASE(code)) {
+#undef FTERRORS_H_
+#define XL_FT_ERROR_NAME(e) #e
+#define FT_ERRORDEF(e, v, s) case v: return xl_ft_metadata_string(want_name ? XL_FT_ERROR_NAME(e) : s);
+#include FT_ERRORS_H
+#undef XL_FT_ERROR_NAME
+    default:
+        return xl_ft_metadata_string(NULL);
+    }
+}
+
 static inline FT_Error xl_ft_glyph_name_into(FT_Face face, FT_UInt glyph, void *buffer, size_t capacity)
 {
     if (capacity > UINT_MAX) return FT_Err_Array_Too_Large;

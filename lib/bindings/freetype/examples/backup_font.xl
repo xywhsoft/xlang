@@ -1,0 +1,38 @@
+import freetype
+
+// Fall back only when the embedded label font cannot be decoded.
+func labelFace(freetype.Library library, bytes embedded, string backup) as freetype.Face
+    auto status, face = library.openFace(embedded)
+    if status == 0 and face != null then return face end
+    auto reason = freetype.errorDescription(status) ?? "unknown font error"
+    auto unknown = freetype.errorEquals(status, freetype.FT_Err_Unknown_File_Format)
+    auto invalid = freetype.errorEquals(status, freetype.FT_Err_Invalid_File_Format)
+    if not unknown and not invalid then
+        throw RuntimeError reason
+    end
+    if (env.get("XLANG_FONT_REPORT") ?? "") == "1" then println(reason) end
+    auto retry, replacement = library.openFace(backup)
+    if retry != 0 or replacement == null then
+        auto key = freetype.errorName(retry) ?? "unknown font error"
+        throw RuntimeError key
+    end
+    return replacement
+end
+
+func main(...)
+    auto status, library = freetype.Library.open()
+    if status != 0 or library == null then throw RuntimeError "Cannot start font engine" end
+    try
+        auto damaged = string.bytes("truncated label font")
+        auto face = labelFace(library, damaged, env.get("XLANG_FONT_FIXTURE") ?? "")
+        try
+            face.setPixelSize(24)
+            assert face.render(65).advance26_6 > 0
+        finally
+            face.close()
+        end
+    finally
+        library.close()
+    end
+    println("FreeType rendered label with backup font")
+end
