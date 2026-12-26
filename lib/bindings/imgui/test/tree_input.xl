@@ -1,0 +1,61 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    ui.focus(true)
+    c_float x = 0
+    c_float y = 0
+    int transitions = 0
+    int leaves = 0
+    for frame in range(10)
+        if frame == 2 or frame == 6 then ui.mousePosition(x, y) end
+        if frame == 3 or frame == 7 then ui.mouseButton(0, true) end
+        if frame == 4 or frame == 8 then ui.mouseButton(0, false) end
+        ui.newFrame(640, 400)
+        assert ui.beginWindow("Toggle tree", 320, 220)
+        auto opened, changed = ui.treeNode("Cargo", func()
+            ui.text("Child replaces the last-item record")
+            leaves += 1
+        end, imgui.ImGuiTreeNodeFlags_OpenOnArrow)
+        if frame == 1 then
+            auto top = imgui.ImGui_GetItemRectMin()
+            x = top.x + 6
+            y = top.y + 6
+        end
+        if changed then
+            transitions += 1
+            assert opened == (transitions == 1)
+        end
+        if frame == 5 then assert opened and not changed end
+        if frame == 9 then assert not opened and not changed end
+        ui.endWindow()
+        ui.render()
+    end
+    assert transitions == 2 and leaves > 0
+    int headerChanges = 0
+    for frame in range(7)
+        if frame == 2 then ui.mousePosition(x, y) end
+        if frame == 3 then ui.mouseButton(0, true) end
+        if frame == 4 then ui.mouseButton(0, false) end
+        ui.newFrame(640, 400)
+        assert ui.beginWindow("Toggle tree", 320, 220)
+        auto shown, switched = ui.collapsingHeader("Details", func()
+            ui.text("Confirmed")
+        end)
+        if frame == 1 then
+            auto top = imgui.ImGui_GetItemRectMin()
+            x = top.x + 24
+            y = top.y + 6
+        end
+        if switched then
+            assert shown
+            headerChanges += 1
+        end
+        if frame == 6 then assert shown and not switched end
+        ui.endWindow()
+        ui.render()
+    end
+    assert headerChanges == 1
+    ui.close()
+    println("ImGui native tree arrow toggles ok")
+end

@@ -1,0 +1,32 @@
+import imgui
+
+// The same carton label can appear on different trucks without sharing its open state.
+func main(...)
+    auto ui = imgui.Context()
+    int cartons = 0
+    int weight = 0
+    try
+        ui.newFrame(600, 400)
+        if ui.beginWindow("Departure board", 350, 260) then
+            auto visible, changed = ui.collapsingHeader("Morning run", func()
+                for truck in ["N12", "W08"]
+                    auto opened, clicked = ui.treeNode(truck, func()
+                        auto shown, toggled = ui.treeNode("Cartons", func()
+                            for kg in [8, 4]
+                                ui.text(string(kg) + " kg")
+                                cartons += 1
+                                weight += kg
+                            end
+                        end, condition=imgui.ImGuiCond_Once, expanded=truck == "N12")
+                    end, imgui.ImGuiTreeNodeFlags_DefaultOpen)
+                end
+            end, imgui.ImGuiTreeNodeFlags_DefaultOpen)
+        end
+        ui.endWindow()
+        ui.render()
+        assert cartons == 2 and weight == 12
+        println("Visible cargo: 2 cartons, " + string(weight) + " kg")
+    finally
+        ui.close()
+    end
+end

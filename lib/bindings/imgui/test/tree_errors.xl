@@ -1,0 +1,106 @@
+import imgui
+
+func busy(imgui.TreeAction action)
+    try
+        action()
+    catch RuntimeError
+        return
+    end
+    throw ValueError "Expected an ImGui scope error"
+end
+
+func invalid(imgui.TreeAction action)
+    try
+        action()
+    catch ValueError
+        return
+    end
+    throw RuntimeError "Expected invalid tree arguments"
+end
+
+func nested(imgui.Context ui, int depth)
+    if depth == 32 then
+        busy(func()
+            ui.treeNode("Too deep", func()
+                throw ValueError "Unexpected child"
+            end)
+        end)
+        return
+    end
+    auto opened, changed = ui.treeNode("Level", func()
+        nested(ui, depth + 1)
+    end, imgui.ImGuiTreeNodeFlags_DefaultOpen)
+    assert opened
+end
+
+func main(...)
+    auto ui = imgui.Context()
+    auto other = imgui.Context()
+    int callbacks = 0
+    imgui.TreeAction skip = func()
+        callbacks += 1
+    end
+    busy(func()
+        ui.treeNode("No frame", skip)
+    end)
+    ui.newFrame(640, 400)
+    busy(func()
+        ui.collapsingHeader("No window", skip)
+    end)
+    assert ui.beginWindow("Scopes", 480, 300)
+    c_uint original = imgui.ImGui_GetID("probe")
+    for label in ["", "Label\0hidden"]
+        invalid(func()
+            ui.treeNode(label, skip, condition=imgui.ImGuiCond_Always)
+        end)
+    end
+    invalid(func()
+        ui.collapsingHeader("Invalid", skip, 65536)
+    end)
+    invalid(func()
+        ui.treeNode("Lines", skip, imgui.ImGuiTreeNodeFlags_DrawLinesNone | imgui.ImGuiTreeNodeFlags_DrawLinesFull)
+    end)
+    invalid(func()
+        ui.treeNode("Mode", skip, condition=imgui.ImGuiCond_Always | imgui.ImGuiCond_Once)
+    end)
+    auto opened, toggled = ui.treeNode("Still closed", skip)
+    assert not opened and not toggled and callbacks == 0
+    bool thrown = false
+    try
+        ui.treeNode("Outer", func()
+            ui.collapsingHeader("Inner", func()
+                busy(func()
+                    ui.endWindow()
+                end)
+                busy(func()
+                    ui.close()
+                end)
+                busy(func()
+                    ui.cancelFrame()
+                end)
+                busy(func()
+                    ui.render()
+                end)
+                busy(func()
+                    ui.beginWindow("Invalid")
+                end)
+                other.makeCurrent()
+                throw ValueError "scan failed"
+            end, imgui.ImGuiTreeNodeFlags_DefaultOpen)
+        end, imgui.ImGuiTreeNodeFlags_DefaultOpen)
+    catch ValueError error
+        thrown = error.message == "scan failed"
+    end
+    assert thrown and imgui.ImGui_GetID("probe") == original
+    nested(ui, 0)
+    assert imgui.ImGui_GetID("probe") == original
+    ui.text("Recovered")
+    ui.endWindow()
+    ui.render()
+    ui.close()
+    busy(func()
+        ui.treeNode("Closed", skip)
+    end)
+    other.close()
+    println("ImGui tree validation and exception recovery ok")
+end

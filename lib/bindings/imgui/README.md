@@ -211,6 +211,16 @@ the active context from a callback. Exceptions propagate to the caller.
 - 绑定在回调抛错或切换上下文后恢复原上下文并配对结束弹窗。回调内不能切换本上下文的
   普通窗口、取消帧或销毁上下文。不要在回调中直接调用底层 `EndPopup`。
 
+## 树形列表和折叠标题
+
+[分车装箱清单](examples/shipment_tree.xl)在两辆车下使用相同的箱组名称。首帧只展开 N12 的箱组，统计可见的两箱货物，共 12 kg。CPU 和桌面包都可以离线运行。
+
+- 在窗口中调用 `ui.treeNode(label, body, flags=0, condition=0, expanded=true)`。返回的两个布尔值分别表示本次是否展开、当前控件是否触发了开合切换。控件展开时才同步调用 `body`。即使子项覆盖了最后一个控件的状态，也能读取父节点的切换结果。
+- 默认由 ImGui 记忆开合状态。设置 `ImGuiTreeNodeFlags_DefaultOpen` 可默认展开。明确指定 `ImGuiCond_Once` 可用 `expanded` 初始化，`ImGuiCond_Always` 会逐帧覆盖用户的选择。设置值本身不产生点击事件。
+- 子节点继承父节点的 ID 作用域。相同层级的同名节点可用 `箱组##A` 和 `箱组##B` 区分。`ui.collapsingHeader` 参数与返回值相同，但内容没有额外的缩进和 ID 作用域。`NoTreePushOnOpen` 也会取消节点的自动入栈。
+- 回调可以嵌套，常规节点最多入栈 32 层。回调抛出异常时仍会恢复当前上下文并弹出已压入的节点。请勿在回调内切换窗口、结束帧、关闭同一个上下文或手动调用 `TreePop`。
+- `test/tree_input.xl` 通过 ImGuiIO 注入鼠标移动和按键，检查节点与标题的交互。`test/tree_state.xl` 与 `test/tree_errors.xl` 检查跨帧状态、同名子项隔离以及错误恢复。
+
 ## 菜单和快捷键
 
 [调度计划](examples/dispatch_menu.xl)把“保存”菜单和 Ctrl+S 连到同一次操作。范例将草稿保存到

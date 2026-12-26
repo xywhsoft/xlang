@@ -1,0 +1,51 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    auto other = imgui.Context()
+    for frame in range(3)
+        ui.newFrame(720, 480)
+        bool ready = ui.beginWindow("Tree state", 380, 320)
+        assert ready
+        c_uint parent = imgui.ImGui_GetID("probe")
+        int rows = 0
+        for key in ["north", "south"]
+            auto opened, changed = ui.treeNode("50%###" + key, func()
+                c_uint local = imgui.ImGui_GetID("probe")
+                assert local != parent
+                // The first frame seeds the storage for each parent separately.
+                bool expected = key == "north"
+                bool initial = expected
+                if frame == 1 then initial = not expected end
+                c_int mode = imgui.ImGuiCond_Once
+                if frame == 2 then mode = imgui.ImGuiCond_Always end
+                auto expanded, toggled = ui.treeNode("same", func()
+                    assert imgui.ImGui_GetID("probe") != local
+                    rows += 1
+                    ui.text("18")
+                    other.makeCurrent()
+                end, imgui.ImGuiTreeNodeFlags_DrawLinesFull, mode, initial)
+                assert expanded == expected and not toggled
+                assert imgui.ImGui_GetID("probe") == local
+            end, imgui.ImGuiTreeNodeFlags_DefaultOpen | imgui.ImGuiTreeNodeFlags_DrawLinesToNodes)
+            assert opened and not changed and imgui.ImGui_GetID("probe") == parent
+        end
+        assert rows == 1
+        auto leaf, clicked = ui.treeNode("leaf", func()
+            assert imgui.ImGui_GetID("probe") == parent
+            other.makeCurrent()
+        end, imgui.ImGuiTreeNodeFlags_Leaf | imgui.ImGuiTreeNodeFlags_NoTreePushOnOpen)
+        assert leaf and not clicked and imgui.ImGui_GetID("probe") == parent
+        auto visible, toggled = ui.collapsingHeader("summary", func()
+            assert imgui.ImGui_GetID("probe") == parent
+            other.makeCurrent()
+        end, condition=imgui.ImGuiCond_Always, expanded=frame != 1)
+        assert visible == (frame != 1) and not toggled
+        assert imgui.ImGui_GetID("probe") == parent
+        ui.endWindow()
+        ui.render()
+    end
+    other.close()
+    ui.close()
+    println("ImGui tree state, IDs and scoped headers ok")
+end

@@ -64,6 +64,7 @@ extern "xl_imgui_pick_color" @header("imgui_widgets.h") @no_raise func _pickColo
 export typedef PopupAction = func()
 extern "xl_imgui_popup_level" @no_raise func _popupLevel() as c_int
 extern "xl_imgui_window_available" @no_raise func _windowAvailable(string title, c_int modal) as c_int
+export typedef TreeAction = func()
 export typedef MenuAction = func()
 export typedef FontAction = func()
 extern "xl_imgui_prepare_font" @no_raise func _prepareFont(c_int pixels) as c_uint
@@ -367,6 +368,19 @@ end
 
 func finite(c_float value)
     if not math.isFinite(float(value)) then throw ValueError "Expected a finite ImGui coordinate or value" end
+end
+
+func checkTreeOptions(c_int flags, c_int condition)
+    c_int style = ImGuiTreeNodeFlags_Selected | ImGuiTreeNodeFlags_Framed | ImGuiTreeNodeFlags_AllowOverlap | ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_Bullet | ImGuiTreeNodeFlags_FramePadding
+    c_int behavior = ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_NoAutoOpenOnLog | ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_OpenOnDoubleClick | ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_NavLeftJumpsToParent
+    c_int width = ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_SpanFullWidth | ImGuiTreeNodeFlags_SpanLabelWidth | ImGuiTreeNodeFlags_SpanAllColumns | ImGuiTreeNodeFlags_LabelSpanAllColumns
+    c_int lines = ImGuiTreeNodeFlags_DrawLinesNone | ImGuiTreeNodeFlags_DrawLinesFull | ImGuiTreeNodeFlags_DrawLinesToNodes
+    if (flags & (style | behavior | width | lines)) != flags then throw ValueError "Unsupported ImGui tree flags" end
+    c_int choice = flags & lines
+    if (choice & (choice - 1)) != 0 then throw ValueError "Conflicting ImGui tree line styles" end
+    if condition != 0 and condition != ImGuiCond_Always and condition != ImGuiCond_Once and condition != ImGuiCond_FirstUseEver and condition != ImGuiCond_Appearing then
+        throw ValueError "Invalid ImGui tree open condition"
+    end
 end
 
 func colorChoice(c_int options)
@@ -711,6 +725,8 @@ export class Context
     private int windows
     private int clipboardDepth
     private int popupDepth
+    private int treeDepth
+    private int treeCallbacks
     private int menuDepth
     private int fontDepth
     private array<c_uint> fontIds
@@ -733,6 +749,7 @@ export class Context
 
     private func checkScope()
         if self.popupDepth != 0 then throw RuntimeError "Cannot change ImGui windows during a popup callback" end
+        if self.treeCallbacks != 0 then throw RuntimeError "Cannot change ImGui windows during a tree callback" end
         if self.menuDepth != 0 then throw RuntimeError "Cannot change ImGui windows during a menu callback" end
         if self.fontDepth != 0 then throw RuntimeError "Cannot change ImGui scopes during a font callback" end
         if self.inTable then throw RuntimeError "Cannot change ImGui scopes during a table callback" end
@@ -1314,6 +1331,46 @@ export class Context
             self.menuDepth -= 1
         end
         return true
+    end
+
+    private func branch(string label, TreeAction body, c_int flags, c_int condition, bool expanded, bool header) as (bool,bool)
+        self.selectWindow()
+        if cstring(label) == "" then throw ValueError "ImGui tree label is empty" end
+        checkTreeOptions(flags, condition)
+        // The pinned SDK tracks parent state with two 32-bit depth masks.
+        if self.treeDepth >= 32 then throw RuntimeError "ImGui tree depth limit reached" end
+        bool push = not header and (flags & ImGuiTreeNodeFlags_NoTreePushOnOpen) == 0
+        if condition != 0 then ImGui_SetNextItemOpen(expanded, condition) end
+        bool opened = false
+        if header then
+            opened = ImGui_CollapsingHeader(label, flags)
+        else
+            opened = ImGui_TreeNodeEx(label, flags)
+        end
+        // Children replace LastItemData. Read the parent's toggle before drawing any.
+        bool toggled = ImGui_IsItemToggledOpen()
+        if not opened then return false, toggled end
+        self.treeCallbacks += 1
+        if push then self.treeDepth += 1 end
+        try
+            body()
+        finally
+            ImGui_SetCurrentContext(ImGuiContext(self.handle))
+            if push then
+                ImGui_TreePop()
+                self.treeDepth -= 1
+            end
+            self.treeCallbacks -= 1
+        end
+        return true, toggled
+    end
+
+    func treeNode(string label, TreeAction body, c_int flags=0, c_int condition=0, bool expanded=true) as (bool,bool)
+        return self.branch(label, body, flags, condition, expanded, false)
+    end
+
+    func collapsingHeader(string label, TreeAction body, c_int flags=0, c_int condition=0, bool expanded=true) as (bool,bool)
+        return self.branch(label, body, flags, condition, expanded, true)
     end
 
     func menu(string label, MenuAction body, bool enabled=true) as bool

@@ -492,6 +492,11 @@ def main():
                           'examples/confirm_dispatch.xl': 'Shipped 2048 once, A17 remaining 18'})
         if 'test/desktop_popup.xl' in metadata['coverage']['tests']:
             cases['test/desktop_popup.xl'] = 'ImGui desktop modal pixels and dismissal ok'
+        if 'test/tree_state.xl' in metadata['coverage']['tests']:
+            cases.update({'test/tree_state.xl': 'ImGui tree state, IDs and scoped headers ok',
+                          'test/tree_input.xl': 'ImGui native tree arrow toggles ok',
+                          'test/tree_errors.xl': 'ImGui tree validation and exception recovery ok',
+                          'examples/shipment_tree.xl': 'Visible cargo: 2 cartons, 12 kg'})
         if 'test/menu_input.xl' in metadata['coverage']['tests']:
             cases.update({'test/menu_input.xl': 'ImGui menu pointer input ok',
                           'test/menu_errors.xl': 'ImGui menu scope and chord errors ok',
