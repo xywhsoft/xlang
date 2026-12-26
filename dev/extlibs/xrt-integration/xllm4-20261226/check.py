@@ -1,4 +1,4 @@
-"""Check the migrated examples, session tests and result metadata benchmarks."""
+"""Check the migrated examples, session tests and model or result benchmarks."""
 
 import argparse
 from pathlib import Path
@@ -31,7 +31,7 @@ def verify_inventory(src, contracts, controls, examples, installed=None):
             raise ValueError(f"installed lesson differs from preview: {runtime}")
 
 
-def check(root, xl, out, mode, smoke):
+def check(root, xl, out, mode, smoke, model=False):
     sys.path.insert(0, str(root / "tools"))
     import check_xllm as ch
     from check_xhttp_server_bench import measure_installed
@@ -40,6 +40,19 @@ def check(root, xl, out, mode, smoke):
         raise ValueError("unexpected package directory")
     session = ch.BINDINGS / "xllm-session"
     if mode in ("static", "dynamic"):
+        ch.check_installed(xl.parent / "extlibs", ch.PRODUCTS)
+        if model:
+            from check_xllm_bench import WORKLOADS
+
+            names = tuple(dict.fromkeys(name for group, entries in WORKLOADS.items()
+                                        if not group.startswith("xllm-session") for name in entries))
+            if len(names) != 118:
+                raise ValueError("unexpected XLLM benchmark inventory")
+            bench = ch.BINDINGS / "xllm/bench"
+            measure_installed(xl, out, "xllm", mode, 1, 8,
+                              source=bench / "workload.xl", reference=bench / "reference.c",
+                              peers=("xllm",), scenarios=names)
+            return
         bench = session / "bench"
         measure_installed(xl, out, "xllm-session-results", mode, 7, 10000,
                           source=bench / "result_workload.xl", reference=bench / "result_reference.c",
@@ -77,7 +90,10 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--mode", choices=("source", "native", "static", "dynamic"), default="source")
     parser.add_argument("--smoke", action="store_true")
+    parser.add_argument("--model", action="store_true", help="exercise all 118 model scenarios with C controls")
     args = parser.parse_args()
+    if args.model and args.mode not in ("static", "dynamic"):
+        parser.error("--model requires static or dynamic linkage")
     if args.smoke and args.mode not in ("source", "native"):
         parser.error("--smoke requires source or native verification")
-    check(args.preview.resolve(), args.xl.resolve(), args.out.resolve(), args.mode, args.smoke)
+    check(args.preview.resolve(), args.xl.resolve(), args.out.resolve(), args.mode, args.smoke, args.model)

@@ -1,0 +1,109 @@
+diff --git a/lib/bindings/xllm/bench/workload.xl b/lib/bindings/xllm/bench/workload.xl
+--- a/lib/bindings/xllm/bench/workload.xl
++++ b/lib/bindings/xllm/bench/workload.xl
+@@ -281,12 +281,12 @@
+         elseif scenario == 47 then
+             auto json = p.Llm.buildRequestJson(client, request, issue)
+             if json == null then throw RuntimeError issue.message end
+-            assert json.length == 176
++            assert json.length == 151
+         elseif scenario == 48 then
+             auto json = p.Llm.buildRequestJson(client, request, issue)
+             if json == null then throw RuntimeError issue.message end
+             auto alias = json
+-            assert alias.length == 176 and json.length == 176
++            assert alias.length == 151 and json.length == 151
+         elseif scenario == 49 then
+             assert p.Llm.buildRequestJson(client, request, issue) == null
+             assert issue.code == p.XLLM_ERROR_INVALID_ARGUMENT
+diff --git a/lib/bindings/xllm/bench/reference.c b/lib/bindings/xllm/bench/reference.c
+--- a/lib/bindings/xllm/bench/reference.c
++++ b/lib/bindings/xllm/bench/reference.c
+@@ -192,8 +192,8 @@
+             if (scenario == 49) ok = !json && issue.eCode == XLLM_ERROR_INVALID_ARGUMENT;
+             else if (scenario == 48) {
+                 const char* alias = json;
+-                ok = alias && xrtUtf8Count(xrtStrView(alias)) == 176 && xrtUtf8Count(xrtStrView(json)) == 176;
+-            } else ok = json && xrtUtf8Count(xrtStrView(json)) == 176;
++                ok = alias && xrtUtf8Count(xrtStrView(alias)) == 151 && xrtUtf8Count(xrtStrView(json)) == 151;
++            } else ok = json && xrtUtf8Count(xrtStrView(json)) == 151;
+             if (json) xllmFree(json);
+         }
+     }
+diff --git a/lib/bindings/xllm/test/client_peer.c b/lib/bindings/xllm/test/client_peer.c
+--- a/lib/bindings/xllm/test/client_peer.c
++++ b/lib/bindings/xllm/test/client_peer.c
+@@ -29,7 +29,7 @@
+ }
+
+ /* Rebuild independently with the same header and installed provider. */
+-bool xl6XllmReferenceBody(unsigned int provider, const xllm_request* request, const char* actual)
++bool xl6XllmReferenceBody(unsigned int provider, const xllm_request* request, const char* actual, unsigned int maxOutputTokens)
+ {
+     xllm_client_config config;
+     xllm_error issue;
+@@ -37,7 +37,7 @@
+     config.sBaseUrl = "http://127.0.0.1:1/v1";
+     config.sModel = "local";
+     config.eProvider = (xllm_provider)provider;
+-    config.uMaxOutputTokens = 2048;
++    if (maxOutputTokens) config.uMaxOutputTokens = maxOutputTokens;
+     xllm_client* client = xllmClientCreate(&config, &issue);
+     if (!client) return false;
+     char* expected = xllmClientBuildRequestJson(client, request, &issue);
+diff --git a/lib/bindings/xllm/test/client_peer.h b/lib/bindings/xllm/test/client_peer.h
+--- a/lib/bindings/xllm/test/client_peer.h
++++ b/lib/bindings/xllm/test/client_peer.h
+@@ -4,6 +4,6 @@
+ #include "xlang_xllm.h"
+
+ bool xl6XllmConfigDefaults(const xllm_client_config* settings);
+-bool xl6XllmReferenceBody(unsigned int provider, const xllm_request* request, const char* actual);
++bool xl6XllmReferenceBody(unsigned int provider, const xllm_request* request, const char* actual, unsigned int maxOutputTokens);
+
+ #endif
+diff --git a/lib/bindings/xllm/test/client_control.xl b/lib/bindings/xllm/test/client_control.xl
+--- a/lib/bindings/xllm/test/client_control.xl
++++ b/lib/bindings/xllm/test/client_control.xl
+@@ -1,7 +1,7 @@
+ import "xllm" as m
+
+ extern "xl6XllmConfigDefaults" @header("client_peer.h") @no_raise @c_const(0) func defaults(m.ClientConfig config) as bool
+-extern "xl6XllmReferenceBody" @header("client_peer.h") @no_raise @c_const(1) @c_cstr(2) func equal(c_uint provider, m.Request request, string body) as bool
++extern "xl6XllmReferenceBody" @header("client_peer.h") @no_raise @c_const(1) @c_cstr(2) func equal(c_uint provider, m.Request request, string body, c_uint maxOutputTokens) as bool
+
+ func compare(c_uint provider)
+     auto config = m.ClientConfig.open()
+@@ -19,12 +19,31 @@
+     auto body = m.Llm.buildRequestJson(client, request, issue)
+     if body == null then throw RuntimeError issue.message end
+     client.close()
+-    assert equal(provider, request, body)
++    assert equal(provider, request, body, c_uint(2048))
+     request.close()
+     issue.close()
+ end
+
++func compareDefault()
++    auto config = m.ClientConfig.open()
++    auto issue = m.ModelError.open()
++    auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local")
++    if client == null then throw RuntimeError issue.message end
++    auto request = m.Request.open()
++    assert request.addTextMessage(m.XLLM_ROLE_USER, "hello")
++    auto body = m.Llm.buildRequestJson(client, request, issue)
++    if body == null then throw RuntimeError issue.message end
++    assert body.length == 151
++    assert string(body) == "{\"model\":\"local\",\"messages\":[{\"role\":\"user\",\"content\":\"hello\"}],\"store\":false,\"max_tokens\":65536,\"stream\":true,\"stream_options\":{\"include_usage\":true}}"
++    assert equal(config.provider, request, body, c_uint(0))
++    request.close()
++    client.close()
++    issue.close()
++    config.close()
++end
++
+ func main(...) as int
++    compareDefault()
+     compare(m.XLLM_PROVIDER_OPENAI_COMPAT)
+     compare(m.XLLM_PROVIDER_GLM)
+     compare(m.XLLM_PROVIDER_OPENAI_RESPONSES)

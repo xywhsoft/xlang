@@ -26,7 +26,22 @@ python -B "$tools/check.py" --preview $preview --xl $xl --out "$work/static" --m
 python -B "$tools/check.py" --preview $preview --xl $xl --out "$work/dynamic" --mode dynamic
 ```
 
-将 `--mode native` 改成 `--mode source` 可检查源码包。去掉 `--smoke` 可复验全部范例、XLLM 的测试、两个包各自的 C 对照，以及 72 个会话测试。原生模式还检查接口不匹配时能否明确拒绝加载。检查脚本会先核对两包的测试、对照和范例清单。原生模式还会核对包清单、适配层、头文件、范例与提供原生入口的库。请使用配套的联合试用包。可运行 `python -B "$tools/test_inventory.py"` 单独检查清单校验逻辑。原有性能程序仍需迁移，当前可用的是下方单附件对照。
+将 `--mode native` 改成 `--mode source` 可检查源码包。去掉 `--smoke` 可复验全部范例、XLLM 的测试、两个包各自的 C 对照，以及 72 个会话测试。原生模式还检查接口不匹配时能否明确拒绝加载。检查脚本会先核对两包的测试、对照和范例清单。原生模式还会核对包清单、适配层、头文件、范例与提供原生入口的库。请使用配套的联合试用包。可运行 `python -B "$tools/test_inventory.py"` 单独检查清单校验逻辑。会话的其他性能场景仍在迁移。
+
+还原目录保留 `examples/learn/stdlib/21-tls/tls_lesson_identity.xl`。运行 `trust_loopback.xl` 时沿用这份本机测试身份，验证 HTTPS 调用和主机名不匹配时的拒绝行为。
+
+## 模型请求与性能对照
+
+[请求正文对照](wire.patch) 将 4.0 默认配置的请求与固定 JSON 和独立 C 调用分别比较。测试使用本地模型名 `local` 和消息 `hello`。默认配置下的正文有 151 个 ASCII 字符，包含 65536 的输出上限和流式用量设置。显式指定上限 2048 的四种协议仍单独检查。
+
+加上 `--model` 可依次运行 118 个模型场景，包括正文、传输引擎、信任设置、异步调用和客户端销毁。每个场景交替执行一对手写 C 和 xlang 进程，各测首次调用和之后 8 次调用。这组短测用于确认功能和定位额外分配。详细计时请使用还原目录中的 `tools/check_xllm_bench.py` 设置分组、配对次数和重复次数。
+
+```powershell
+python -B "$tools/check.py" --preview $preview --xl $xl --out "$work/model-static" --mode static --model
+python -B "$tools/check.py" --preview $preview --xl $xl --out "$work/model-dynamic" --mode dynamic --model
+```
+
+`body` 读取生成的正文长度，`bodyAlias` 同时读取原值和一个别名。两者都通过 `cstring.take` 接管正文。引用计数对象需要一次 XRT 分配，别名复用该对象。手写 C 直接调用 `xllmFree`，因此这两项仍有额外成本。
 
 ## 核对 Linux 源码运行记录
 

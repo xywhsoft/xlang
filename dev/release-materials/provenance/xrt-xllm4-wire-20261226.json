@@ -1,0 +1,146 @@
+{
+  "scope": "Windows x64, isolated XLLM 4.0 preview. No release changes.",
+  "baseline": "957e5d9612166800fc098b1c1d7b22597069dc60",
+  "xrt": "e8ce7fdca44ea0b12aecabb3e83b1b144783bd75",
+  "previewCommitBefore": "b7fb2d691",
+  "restored": {
+    "changed": {
+      "examples/learn/stdlib/21-tls/tls_lesson_identity.xl": "065ac2258efb219c7a2de85f7edb0474da5677d9b0cf98c01529f1924df96ed2",
+      "lib/bindings/xllm/bench/reference.c": "0c43268e678d84b967deb4e9612e836edece4a057d77131fcfe202c2a6f9350d",
+      "lib/bindings/xllm/bench/workload.xl": "ccae6b56583b9f9f387227330d0c5d7c76e7061c549de3c74ac99faaaceeb8b6",
+      "lib/bindings/xllm/test/client_control.xl": "b3b24d47c97fdfc84f3652544d436ae207ffb9a85e1922cf933129e0545a1735",
+      "lib/bindings/xllm/test/client_peer.c": "4d584db32e318309dfecf4ef2d29fd4c5eedbf907b7f8f4c8274d8e8b5d4c868",
+      "lib/bindings/xllm/test/client_peer.h": "94345ab76e7b888e10f7d2aadfcb495252244ba154353eb7cd9c6c5c16877321"
+    },
+    "current": 4560,
+    "pairFiles": 279,
+    "previous": 4559
+  },
+  "functional": {
+    "source": {
+      "jit": 4,
+      "standalone": 4
+    },
+    "native": {
+      "jit": 14,
+      "standalone": 13
+    }
+  },
+  "defaultRequest": {
+    "characters": 151,
+    "content": "{\"model\":\"local\",\"messages\":[{\"role\":\"user\",\"content\":\"hello\"}],\"store\":false,\"max_tokens\":65536,\"stream\":true,\"stream_options\":{\"include_usage\":true}}",
+    "comparedTo": [
+      "literal",
+      "independent C"
+    ]
+  },
+  "modelSweep": {
+    "pairs": 1,
+    "warm": 8,
+    "results": {
+      "static": {
+        "scenarios": 118,
+        "warmExtraAllocations": 71,
+        "warmEqualAllocations": 47
+      },
+      "dynamic": {
+        "scenarios": 118,
+        "warmExtraAllocations": 71,
+        "warmEqualAllocations": 47
+      }
+    }
+  },
+  "bodyRerun": {
+    "pairs": 7,
+    "warm": 128,
+    "results": {
+      "static": {
+        "body": {
+          "c": {
+            "medianMicroseconds": 1.4773436305404175,
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 4.173437446297612,
+            "medianAllocations": 1.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "bodyAlias": {
+          "c": {
+            "medianMicroseconds": 1.806250111258123,
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 4.893749974144157,
+            "medianAllocations": 1.0,
+            "medianReallocations": 0.0
+          }
+        }
+      },
+      "dynamic": {
+        "body": {
+          "c": {
+            "medianMicroseconds": 1.6492185750394128,
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 4.2062499687745,
+            "medianAllocations": 1.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "bodyAlias": {
+          "c": {
+            "medianMicroseconds": 1.8351561266172212,
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 5.076562501926674,
+            "medianAllocations": 1.0,
+            "medianReallocations": 0.0
+          }
+        }
+      }
+    }
+  },
+  "notes": [
+    "Timing samples are diagnostic only. C allocations outside XRT are not visible.",
+    "The prior source sweep failed at trust_loopback due to missing lesson identity. This record covers only the fresh targeted runs.",
+    "Legacy session benchmarks outside result metadata are still pending."
+  ],
+  "sourceSha256": {
+    "dev/extlibs/xrt-integration/xllm4-20261226/wire.patch": "3dffa44a88bdc0a957afd12dd3d5133d4cd391f1a6af3c1bcdce39ebe8ef0aae",
+    "dev/extlibs/xrt-integration/xllm4-20261226/prepare.py": "c86bc96148d9564bb7b16e67c25d2e4f87641a07eb927df46f0f1e5c0609efea",
+    "dev/extlibs/xrt-integration/xllm4-20261226/check.py": "f038daaf9f9872710d7e1a6b042a0a299ccfc3b9c0d9b7ff6233ad269cc684a8",
+    "dev/extlibs/xrt-integration/xllm4-20261226/README.md": "582593ae5ea1b681ed05357b975a4b6bccbf8049434937f86e1ac176d44a3813"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "creator502/bench1/errors.json": "18f0932001c5c791a361330ec525a3331865e149201886166777f028511974ef",
+    "inventory498/sourceAll1.log": "504e69564e65216f00bfa5ab691f05d0caaf6781e175022b3dd21ad43529e5a5",
+    "wire503/bench.py": "cde68bbeb87da90387645c718b39d4ce1876fe3e27794ce53b53f956353036b9",
+    "wire503/pair1.log": "aa8ebabf6b0c79ebb24d047743cf8dafb72bd7d3ae00190a0c6fb42c5c1e88cf",
+    "wire503/wire/static.log": "1c55395ccae92819667ae1aa2152fd9382b33cea27f2ea5cdf102b4f4ebc4d7b",
+    "wire503/wire/dynamic.log": "1c55395ccae92819667ae1aa2152fd9382b33cea27f2ea5cdf102b4f4ebc4d7b",
+    "payload504/audit.py": "871d5124a5d357f0316155b5faf2b1e0e33fe9b320e49b7c826c4ba8eb6f4196",
+    "payload504/verified.json": "04fb0869ad65792aaef3c621afa07cedc851a17822be30fcdc9b4be3b3f7fa9f",
+    "payload504/negative.log": "e8a05f93bf7ad2a10fc736f7524c4f0cd69f7bc4101c63fa8f2e215c19edead7",
+    "payload504/controls.py": "f88f7893cd028c4a78f557c8b79cfbe1573d228f7a786ef808205431bbd35868",
+    "payload504/source1/report.json": "c43c95f321f903285d2be3cdf5d4e55f634af307e8bfbb2b6c95165fd2ee25e4",
+    "payload504/native1/report.json": "d74b1c2a18b3b4ce2fa0a93f83de920c3ac161de5597014b0c0415cf52926fad",
+    "payload504/suite.py": "d5aeed0bf8b2eda202422a8041f414cf7fb954e2004bd87c64078f57e95b0d45",
+    "payload504/suite1.log": "6e9c706dc3750c133dd204da269a187e592c59fc8b7a3089e0403f544214380c",
+    "payload504/joint.log": "d7f0bab8b492606f79972f7e009789451a7ffd4b1bc0b38761f61e2082d654f6",
+    "payload504/exact/examples/learn/stdlib/21-tls/tls_lesson_identity.xl": "065ac2258efb219c7a2de85f7edb0474da5677d9b0cf98c01529f1924df96ed2",
+    "payload504/exact/lib/bindings/xllm/bench/workload.xl": "ccae6b56583b9f9f387227330d0c5d7c76e7061c549de3c74ac99faaaceeb8b6",
+    "payload504/exact/lib/bindings/xllm/bench/reference.c": "0c43268e678d84b967deb4e9612e836edece4a057d77131fcfe202c2a6f9350d",
+    "payload504/exact/lib/bindings/xllm/test/client_peer.c": "4d584db32e318309dfecf4ef2d29fd4c5eedbf907b7f8f4c8274d8e8b5d4c868",
+    "payload504/exact/lib/bindings/xllm/test/client_peer.h": "94345ab76e7b888e10f7d2aadfcb495252244ba154353eb7cd9c6c5c16877321",
+    "payload504/exact/lib/bindings/xllm/test/client_control.xl": "b3b24d47c97fdfc84f3652544d436ae207ffb9a85e1922cf933129e0545a1735"
+  }
+}
