@@ -1,0 +1,18 @@
+import faiss
+
+// Input is written and output is read by a separate native Faiss executable.
+func main(...) as int
+    if arg.length != 3 then throw ValueError "Specify input and output index files" end
+    if file.exists(string(arg[2])) then throw ValueError "Output already exists" end
+    auto index = faiss.Index(string(arg[1]))
+    assert index.metric() == "ip" and index.count() == 2
+    assert index.contains(5000000000) and index.contains(42)
+    auto hits = index.search([2.0, 1.0], 2)
+    assert hits[0].id == 5000000000 and hits[0].score == 8.0
+    assert hits[1].id == 42 and hits[1].score == -1.0
+    assert index.remove(5000000000)
+    index.add(33, [5.0, 1.0])
+    index.save(string(arg[2]))
+    index.close()
+    return 0
+end

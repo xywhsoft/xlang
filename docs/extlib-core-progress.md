@@ -35,12 +35,13 @@
 
 ### 本轮进度
 
-2026-12-26 已有 5 个 Windows x64 候选，其中 3 个为纯源码包，2 个携带上游原生库。另 54 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一组优先验证 `faiss`、`sentencepiece` 和 `tokenizers`。
+2026-12-27 已有 6 个 Windows x64 候选，其中 3 个为纯源码包，3 个携带上游原生库。另 53 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一组优先验证 `sentencepiece` 和 `tokenizers`。
 
 ### 原生机器学习包设计
 
 - `libsvm` 使用 LIBSVM 3.36，接受定长浮点数组，支持 C-SVC 分类和 ε-SVR 回归、线性和径向基核。模型拥有训练数据，训练成功后只允许预测和导出。用独立编译的上游预测程序读取导出文件并对照输出。
 - `hnswlib` 使用 hnswlib 0.8.0 的图索引，支持整数标签、向量写入和近邻检索。距离与上游一致，L2 返回平方距离。用暴力检索结果校验小型数据集，另测删除和更新。
+- `faiss` 接入 Faiss 1.10.0 CPU 库。面向带非负整数 ID 的定长向量，提供 Flat 精确检索和训练后可用的 IVFFlat 倒排检索。支持平方 L2 与内积、批量查询、删除和本地索引文件往返。用上游独立程序与穷举排序交叉验收。只允许加载可信来源的原生索引。
 - 依赖源码归档按 SHA-256 锁定，工作树和动态库放在外部目录。测试通过候选包路径加载，分开验证检查、JIT 和携带动态库的 AOT。已安装包保留不动。
 
 ### 原生包验收
@@ -51,6 +52,7 @@
 | --- | --- | --- |
 | [libsvm 2.0.0](../lib/bindings/libsvm/README.md) | [7 个入口](../dev/release-materials/provenance/core-ml-libsvm-win-x64-20261226.json)通过。用上游 svm-predict 复核 JIT 和 AOT 导出的非线性模型 | 模型加载、更多训练选项、Linux 实跑 |
 | [hnswlib 2.0.0](../lib/bindings/hnswlib/README.md) | [6 个入口](../dev/release-materials/provenance/core-ml-hnswlib-win-x64-20261226.json)通过。检查更新、逻辑删除、扩容和标签恢复。96 个点中删去 1 个，三种度量的 12 次高 ef 查询均与独立穷举的前 5 个标签一致 | 索引持久化、规模化召回与性能评测、Linux 实跑 |
+| [faiss 2.0.0](../lib/bindings/faiss/README.md) | [9 个入口](../dev/release-materials/provenance/core-ml-faiss-win-x64-20261227.json)通过。与原生 Faiss 双向交换索引，核对中文路径和覆盖保存。Flat 和扫描全部分区的 IVFFlat 各用平方 L2 与内积，在删除 1 条记录后共 96 次查询的前 5 个 ID 和分数均与独立穷举一致 | 部分分区召回和性能评测、Linux 实跑 |
 
 ### 已验证的源码候选
 

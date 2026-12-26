@@ -1,0 +1,96 @@
+import faiss
+
+try
+    faiss.Index(0)
+    assert false
+catch ValueError
+end
+try
+    faiss.Index(2, "cosine")
+    assert false
+catch ValueError
+end
+try
+    faiss.Index(2, lists = -1)
+    assert false
+catch ValueError
+end
+try
+    faiss.Index("")
+    assert false
+catch ValueError
+end
+auto index = faiss.Index(2)
+index.add(5, [0.0, 1.0])
+try
+    index.addBatch([6, 6], [[0.0, 1.0], [1.0, 0.0]])
+    assert false
+catch ValueError
+end
+try
+    index.addBatch([6, 5], [[0.0, 1.0], [1.0, 0.0]])
+    assert false
+catch ValueError
+end
+try
+    index.addBatch([6], [[1.0, 0.0], [2.0, 0.0]])
+    assert false
+catch ValueError
+end
+try
+    index.add(-1, [0.0, 1.0])
+    assert false
+catch ValueError
+end
+try
+    index.add(6, [math.inf, 0.0])
+    assert false
+catch ValueError
+end
+try
+    index.search([1e300, 0.0], 1)
+    assert false
+catch ValueError
+end
+try
+    index.search([1.0], 1)
+    assert false
+catch ValueError
+end
+try
+    index.search([1.0, 1.0], 0)
+    assert false
+catch ValueError
+end
+try
+    index.setProbes(1)
+    assert false
+catch ValueError
+end
+try
+    index.save("prefix\0junk")
+    assert false
+catch ValueError
+end
+try
+    faiss.innerProduct("1,2", "bad,3")
+    assert false
+catch ValueError
+end
+string work = dir.temp(prefix = "faiss-errors-")
+try
+    try
+        faiss.Index(path.join(work, "absent"))
+        assert false
+    catch RuntimeError
+    end
+    try
+        index.save(work)
+        assert false
+    catch RuntimeError
+    end
+finally
+    assert dir.delete(work)
+end
+assert index.count() == 1 and not index.contains(6)
+assert index.search([0.0, 1.0], 1)[0].id == 5

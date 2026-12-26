@@ -1,0 +1,8 @@
+import faiss
+
+auto index = faiss.Index(2)
+index.addBatch([101, 102, 103], [[1.0, 0.0], [3.0, 4.0], [4.0, 4.0]])
+for hit in index.search([3.0, 4.0], 2)
+    println(string(hit.id) + " " + float.format(hit.score, ".1"))
+end
+index.close()

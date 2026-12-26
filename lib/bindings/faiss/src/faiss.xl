@@ -1,0 +1,269 @@
+extern "xl_faiss_create" @no_raise func _create(c_int width, c_int inner, c_int lists) as point
+extern "xl_faiss_load" @no_raise func _load(string path) as point
+extern "xl_faiss_save" @no_raise func _save(point handle, string path) as c_int
+extern "xl_faiss_close" @no_raise func _close(point handle)
+extern "xl_faiss_width" @no_raise func _width(point handle) as c_int
+extern "xl_faiss_lists" @no_raise func _lists(point handle) as c_int
+extern "xl_faiss_inner" @no_raise func _inner(point handle) as c_int
+extern "xl_faiss_trained" @no_raise func _trained(point handle) as c_int
+extern "xl_faiss_probes" @no_raise func _probes(point handle, c_int probes) as c_int
+extern "xl_faiss_count" @no_raise func _count(point handle) as c_longlong
+extern "xl_faiss_contains" @no_raise func _contains(point handle, c_longlong id) as c_int
+extern "xl_faiss_remove" @no_raise func _remove(point handle, c_longlong id) as c_int
+extern "xl_faiss_train" @header("xl_faiss.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const float*","value") func _train(point handle, array<c_float> data, int length) as c_int
+extern "xl_faiss_add" @header("xl_faiss.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const size_t*","value") @c_array_group(3,3,1,"int",4) @c_array_input(3,0,"const float*","value") func _add(point handle, array<c_size> ids, int count, array<c_float> data, int length) as c_int
+extern "xl_faiss_search" @header("xl_faiss.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const float*","value") func _search(point handle, array<c_float> data, int length, c_int k) as point
+extern "xl_faiss_stride" @no_raise func _stride(point result) as c_int
+extern "xl_faiss_id" @no_raise func _id(point result, c_int row, c_int column) as c_longlong
+extern "xl_faiss_score" @no_raise func _score(point result, c_int row, c_int column) as c_double
+extern "xl_faiss_free" @no_raise func _free(point result)
+
+export class Hit
+    int id
+    float score
+
+    create(int id, float score)
+        self.id = id
+        self.score = score
+    end
+end
+
+func fileName(string path) as string
+    if path == "" or string.contains(path, "\0") then throw ValueError "Invalid index filename" end
+    return path
+end
+
+export class Index
+    private point handle
+
+    create(int dimensions, string metric = "l2", int lists = 0)
+        if dimensions < 1 or dimensions > 2147483647 or lists < 0 or lists > 2147483647 then
+            throw ValueError "Invalid index shape"
+        end
+        if metric != "l2" and metric != "ip" then throw ValueError "Expected l2 or ip" end
+        self.handle = _create(c_int(dimensions), c_int(int(metric == "ip")), c_int(lists))
+        if self.handle == null then throw RuntimeError "Cannot allocate Faiss index" end
+    end
+
+    // Faiss binary deserialization is only for trusted, locally produced files.
+    create(string trustedFile)
+        self.handle = _load(fileName(trustedFile))
+        if self.handle == null then throw RuntimeError "Cannot load a supported Faiss index" end
+    end
+
+    destroy()
+        _close(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _close(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "Faiss index is closed" end
+        return self.handle
+    end
+
+    private func mutation(int status)
+        if status < 0 then
+            self.close()
+            throw RuntimeError "Faiss mutation failed, index closed"
+        end
+    end
+
+    func dimensions() as int
+        return int(_width(self.checked()))
+    end
+
+    func lists() as int
+        return int(_lists(self.checked()))
+    end
+
+    func metric() as string
+        if int(_inner(self.checked())) == 1 then return "ip" end
+        return "l2"
+    end
+
+    func count() as int
+        return int(_count(self.checked()))
+    end
+
+    func contains(int id) as bool
+        return int(_contains(self.checked(), c_longlong(id))) == 1
+    end
+
+    func trained() as bool
+        return int(_trained(self.checked())) == 1
+    end
+
+    func setProbes(int probes)
+        if probes < 1 or probes > self.lists() then throw ValueError "Expected 1 to lists probes" end
+        if int(_probes(self.checked(), c_int(probes))) != 1 then throw RuntimeError "Cannot set probe count" end
+    end
+
+    // Pack a batch in row-major order before entering native code.
+    private func matrix(array<array<float>> rows) as array<c_float>
+        int width = self.dimensions()
+        if rows.length == 0 or rows.length > 2147483647 / width then throw ValueError "Invalid batch size" end
+        float bound = math.sqrt(8e37 / float(width))
+        array<c_float> data = []
+        for row in rows
+            if row.length != width then throw ValueError "Vector dimension mismatch" end
+            for x in row
+                if not math.isFinite(x) or math.abs(x) > bound then throw ValueError "Invalid float32 vector" end
+                data.push(c_float(x))
+            end
+        end
+        return data
+    end
+
+    func train(array<array<float>> rows)
+        if self.trained() then throw ValueError "Index is already trained" end
+        if rows.length < self.lists() then throw ValueError "Too few training samples" end
+        auto data = self.matrix(rows)
+        int status = int(_train(self.checked(), data, data.length))
+        self.mutation(status)
+        if status == 0 then throw ValueError "Invalid training batch" end
+    end
+
+    func addBatch(array<int> ids, array<array<float>> rows)
+        if not self.trained() then throw RuntimeError "Train the IVF index first" end
+        if ids.length != rows.length then throw ValueError "Expected one ID per vector" end
+        auto data = self.matrix(rows)
+        array<c_size> keys = []
+        for id in ids
+            if id < 0 then throw ValueError "Negative ID" end
+            keys.push(c_size(id))
+        end
+        int status = int(_add(self.checked(), keys, keys.length, data, data.length))
+        self.mutation(status)
+        if status == 0 then throw ValueError "Duplicate ID or invalid batch" end
+    end
+
+    func add(int id, array<float> row)
+        self.addBatch([id], [row])
+    end
+
+    func remove(int id) as bool
+        int status = int(_remove(self.checked(), c_longlong(id)))
+        self.mutation(status)
+        return status == 1
+    end
+
+    func searchBatch(array<array<float>> queries, int k) as array<array<Hit>>
+        if not self.trained() then throw RuntimeError "Train the IVF index first" end
+        if k < 1 or k > 2147483647 then throw ValueError "Invalid result count" end
+        auto data = self.matrix(queries)
+        point result = _search(self.checked(), data, data.length, c_int(k))
+        if result == null then throw RuntimeError "Faiss search failed" end
+        try
+            int stride = int(_stride(result))
+            array<array<Hit>> batches = []
+            int i = 0
+            while i < queries.length
+                array<Hit> hits = []
+                int j = 0
+                while j < stride
+                    int id = int(_id(result, c_int(i), c_int(j)))
+                    if id < 0 then break end
+                    hits.push(Hit(id, float(_score(result, c_int(i), c_int(j)))))
+                    j += 1
+                end
+                batches.push(hits)
+                i += 1
+            end
+            return batches
+        finally
+            _free(result)
+        end
+    end
+
+    func search(array<float> query, int k) as array<Hit>
+        auto batches = self.searchBatch([query], k)
+        return batches[0]
+    end
+
+    func save(string filename)
+        point owner = self.checked()
+        string target = fileName(filename)
+        string folder = path.dir(target)
+        if folder == "" then folder = "." end
+        auto temp = file.temp(folder, "faiss-", ".tmp")
+        string staging = temp.tempPath
+        bool published = false
+        try
+            if not temp.keep() or not temp.close() then throw RuntimeError "Cannot stage index" end
+            if int(_save(owner, staging)) != 1 then throw RuntimeError "Cannot save index" end
+            if not file.replace(staging, target) then throw RuntimeError "Cannot replace index" end
+            published = true
+        finally
+            if not published and file.exists(staging) then file.delete(staging) end
+        end
+    end
+end
+
+func label(array<string> names, int id) as string
+    if id < 0 or id >= names.length then return "Unknown" end
+    return names[id]
+end
+
+export func indexType(int id) as string
+    return label(["IndexFlatL2", "IndexFlatIP", "IndexIVFFlat", "IndexIVFPQ", "IndexHNSW", "IndexLSH", "IndexScalarQuantizer"], id)
+end
+
+export func metric(int id) as string
+    return label(["L2", "InnerProduct", "L1", "Linf", "Canberra", "BrayCurtis", "JensenShannon"], id)
+end
+
+export func quantizer(int id) as string
+    return label(["QT_8bit", "QT_4bit", "QT_8bit_uniform", "QT_4bit_uniform", "QT_fp16"], id)
+end
+
+// Preserve the 1.0.0 scalar helpers, including Euclidean rather than squared L2.
+func pairScore(string a, string b, int mode) as float
+    if a == "" and b == "" then return 0.0 end
+    auto left = string.split(a, ",")
+    auto right = string.split(b, ",")
+    if left.length != right.length then throw ValueError "Dimension mismatch" end
+    float total = 0.0
+    float normA = 0.0
+    float normB = 0.0
+    int i = 0
+    while i < left.length
+        auto okX, x = float.tryParse(string.trim(left[i]))
+        auto okY, y = float.tryParse(string.trim(right[i]))
+        if not okX or not okY or not math.isFinite(x) or not math.isFinite(y) then
+            throw ValueError "Invalid vector component"
+        end
+        if mode == 0 then
+            total = math.hypot(total, x - y)
+        else
+            total += x * y
+            if mode == 2 then
+                normA = math.hypot(normA, x)
+                normB = math.hypot(normB, y)
+            end
+        end
+        i += 1
+    end
+    if not math.isFinite(total) or not math.isFinite(normA) or not math.isFinite(normB) then
+        throw ValueError "Vector result out of range"
+    end
+    if mode != 2 then return total end
+    if normA == 0.0 or normB == 0.0 then return 0.0 end
+    return (total / normA) / normB
+end
+
+export func l2Distance(string a, string b) as float
+    return pairScore(a, b, 0)
+end
+
+export func innerProduct(string a, string b) as float
+    return pairScore(a, b, 1)
+end
+
+export func cosine(string a, string b) as float
+    return pairScore(a, b, 2)
+end

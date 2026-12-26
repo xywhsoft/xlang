@@ -1,0 +1,64 @@
+import faiss
+
+auto index = faiss.Index(2, lists = 2)
+assert not index.trained()
+try
+    index.add(0, [1.0, 3.0])
+    assert false
+catch RuntimeError
+end
+try
+    index.search([0.0, 0.0], 1)
+    assert false
+catch RuntimeError
+end
+try
+    index.train([[1.0, 1.0]])
+    assert false
+catch ValueError
+end
+array<array<float>> data = []
+int i = 0
+while i < 40
+    data.push([100.0, float(i)])
+    i += 1
+end
+i = 0
+while i < 40
+    data.push([-100.0, float(i)])
+    i += 1
+end
+index.train(data)
+assert index.trained()
+try
+    index.train(data)
+    assert false
+catch ValueError
+end
+index.addBatch([10, 20, 30], [[100.0, 1.0], [-100.0, 2.0], [100.0, 4.0]])
+index.setProbes(1)
+auto hits = index.search([-100.0, 0.0], 10)
+assert hits.length == 1 and hits[0].id == 20 and hits[0].score == 4.0
+index.setProbes(2)
+assert index.search([-100.0, 0.0], 10).length == 3
+string work = dir.temp(prefix = "faiss-")
+try
+    string filename = path.join(work, "聚类索引.faiss")
+    index.save(filename)
+    index.close()
+    auto copy = faiss.Index(filename)
+    assert copy.metric() == "l2" and copy.lists() == 2 and copy.trained()
+    assert copy.count() == 3 and copy.contains(20)
+    assert copy.search([-100.0, 0.0], 10).length == 3
+    assert copy.remove(20)
+    assert copy.search([-100.0, 0.0], 1)[0].id == 10
+    copy.add(20, [-100.0, 0.0])
+    assert copy.search([-100.0, 0.0], 1)[0].score == 0.0
+    copy.save(filename)
+    copy.close()
+    auto updated = faiss.Index(filename)
+    assert updated.search([-100.0, 0.0], 1)[0].score == 0.0
+    updated.close()
+finally
+    assert dir.delete(work)
+end
