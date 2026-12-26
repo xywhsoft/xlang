@@ -1,3 +1,7 @@
 LIBRARY OLE32.dll
 EXPORTS
 ReleaseStgMedium
+CLSIDFromProgID
+CoCreateInstance
+CoInitializeEx
+CoUninitialize

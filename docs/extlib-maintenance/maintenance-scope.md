@@ -77,6 +77,10 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File dev/extlibs/qualificatio
 
 2026-12-27 修复了 crc32、md5、murmur3、sha3、siphash128 的 [XRT 头文件依赖与测试数据路径](../../dev/extlibs/native-runtime-includes/package.patch)，并更新目录迁移后的示例入口。[Windows 逐包记录](../../dev/release-materials/provenance/extlib-maintenance-native-20261227.json)区分了完整通过和中途失败的步骤。murmur3 完整通过。crc32、md5 的中央用例正常，但带顶层哈希器的公开示例在退出时失败。siphash128 核心用例也有退出异常。这三个包与原 M2 集合分开统计。sha3 仍要求安装版编译器拒绝两个私有构造器。Linux 脚本只做了语法检查。
 
+### COM 开发工具链
+
+2026-12-27 源码驱动加载开发目录的 TinyCC 导入定义时缺少 CoUninitialize。为 OLE32 和 OLEAUT32 补上用例实际依赖的 18 个符号。中央用例经源码版即时运行和独立程序输出一致。[导入验证](../../dev/release-materials/provenance/extlib-maintenance-com-tcc-20261227.json)区分实际执行的扩展测试与仅做链接检查的 ReleaseStgMedium 夹具。给 tools/check_native_com_link_inputs.py 增加 --extension-pe 参数可以核对独立程序的两个 DLL 导入表。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -174,7 +178,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File dev/extlibs/qualificatio
 | `cli` | 命令行参数解析 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `clipboard` | Windows 剪贴板 | Windows 隔离窗口站验证，Linux 和 Android 实现缺失。 | 待复验 |
 | `color` | 颜色表示与转换 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
-| `com` | Windows COM 调用与派发 | 限 Windows x64。 | Windows x64 包级复验通过 |
+| `com` | Windows COM 调用与派发 | 限 Windows x64。 | Windows 包级检查通过，源码版即时运行和独立链接通过 |
 | `crontab` | Cron 调度表达式 | 按公开范围有包级通过记录，升级后需复验。 | Windows 通过，已验长期调度与输入边界，Linux 待验 |
 | `css` | CSS 文本处理与注释移除 | 按公开范围有包级通过记录，升级后需复验。 | Windows 通过，已验并发扫描、注释边界和 6 项接口原型，Linux 待验 |
 | `diff` | 文本差异比较 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |

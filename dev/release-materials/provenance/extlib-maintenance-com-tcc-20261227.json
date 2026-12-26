@@ -1,0 +1,75 @@
+{
+  "date": "2026-12-27",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "test": "test/cases/extlib_com.xl",
+  "testSha256": "42c516f8cc31a8b9caeb86f2f8d4fa0a3d00f6c914dfe8e20b782fbbd22c162a",
+  "driverSha256": "5c48250d6bed11e5c7c93858871f449ba420f80cd316259a522efa6a00f238d4",
+  "before": "JIT and exe unresolved reference to CoUninitialize using the development TinyCC definitions",
+  "after": {
+    "run": 0,
+    "exe": 0,
+    "standalone": 0
+  },
+  "programOutput": "com extlib ok",
+  "peSha256": "83f9dbc73e7aa522faa2e7ea5e2e95bf0417aef27b58bfee5d1e27dffdb14c95",
+  "standaloneStdoutSha256": "ace04a4bead4d8000f8f6ecda56230649f36170f0bff36b8e5dbcb136d8ffacc",
+  "manifestSha256": "eca880791edba91624621625c5eec511a45a57ab4db95e24080c9927f732ce73",
+  "imports": {
+    "OLE32.dll": [
+      "CLSIDFromProgID",
+      "CoCreateInstance",
+      "CoInitializeEx",
+      "CoUninitialize"
+    ],
+    "OLEAUT32.dll": [
+      "SafeArrayCreate",
+      "SafeArrayCreateVector",
+      "SafeArrayDestroy",
+      "SafeArrayGetDim",
+      "SafeArrayGetElement",
+      "SafeArrayGetLBound",
+      "SafeArrayGetUBound",
+      "SafeArrayPutElement",
+      "SysAllocString",
+      "SysAllocStringLen",
+      "SysFreeString",
+      "SysStringLen",
+      "VariantChangeType",
+      "VariantClear"
+    ]
+  },
+  "linkOnly": [
+    "ReleaseStgMedium"
+  ],
+  "negativeInspections": [
+    "CoUninitialize",
+    "SafeArrayCreate",
+    "VariantClear",
+    "SysAllocString"
+  ],
+  "tool": "tools/check_native_com_link_inputs.py",
+  "reportSha256": "47ee997c8d3f759e4155d06b4eaa3ce47116107cc3a6514e0af84ab348aa5989",
+  "inputs": {
+    "res/tcc/win64/x86_64/lib/ole32.def": "90a30976e9a74315db5bb9d8356c6169635b61e90160e11a39b8ac38394714b3",
+    "res/tcc/win64/x86_64/lib/oleaut32.def": "9b8d746c1a0583eac1e636cad1a5cc99ceba60e02d1e51e69b149dd2eefc06a8",
+    "tools/check_native_com_link_inputs.py": "4fb8cc2b6806aee53c612e330d181a4276185c7f241329502e030f4033c648b8"
+  },
+  "steps": [
+    {
+      "name": "tcc-link",
+      "exitCode": 0,
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "pe-import-inspection",
+      "exitCode": 0,
+      "logSha256": "4c5657cc4fb6ef5a3995968dc8b928999b07cd74ac59f3da77b48dff0735c6e5"
+    },
+    {
+      "name": "extension-pe-imports",
+      "exitCode": 0,
+      "logSha256": "f31b6e3e619370696dc1ae2887fb1e971ad695d741518d936b8ec2b296dc82dc"
+    }
+  ]
+}
