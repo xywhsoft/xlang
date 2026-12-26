@@ -250,6 +250,35 @@ static void test_packets(Device *dev, DeviceMemory *memory)
     xl_usb_async_packet(t, 1, &length, &actual, &status, &out, &size, &error);
     assert(!error && length == 3 && actual == 3 && size == 3 && !memcmp(out, "xyz", 3));
     deallocate(out);
+    // Try to reuse the second packet after the first has been copied.
+    AsyncTransfer *overlap = xl_usb_async_read_pipe(dev, 0x81, 3, 100, 0);
+    AsyncTransfer *next = xl_usb_async_read_pipe(dev, 0x81, 3, 100, 0);
+    assert(overlap && !xl_usb_async_use_device_memory(overlap, memory, 14, 0));
+    assert(next && !xl_usb_async_use_device_memory(next, memory, 17, 0));
+    t->native->iso_packet_desc[0].actual_length = 2;
+    assert(!xl_usb_async_packets_begin(t));
+    assert(xl_usb_async_packets_begin(t) == LIBUSB_ERROR_BUSY);
+    xl_usb_async_packet(t, 0, &length, &actual, &status, &out, &size, &error);
+    assert(!error && size == 2 && !memcmp(out, "AB", 2));
+    deallocate(out);
+    assert(xl_usb_async_submit(overlap, NULL, NULL, NULL) == LIBUSB_ERROR_BUSY);
+    assert(!xl_usb_async_submit(next, NULL, NULL, NULL));
+    fail_at = 1;
+    xl_usb_async_packet(t, 1, &length, &actual, &status, &out, &size, &error);
+    assert(error == LIBUSB_ERROR_NO_MEM && !out && !size);
+    xl_usb_async_packets_end(t);
+    assert(!xl_usb_async_submit(overlap, NULL, NULL, NULL));
+    assert(xl_usb_async_packets_begin(t) == LIBUSB_ERROR_BUSY);
+    overlap->native->callback(overlap->native);
+    assert(!xl_usb_async_packets_begin(t));
+    xl_usb_async_packet(t, 1, &length, &actual, &status, &out, &size, &error);
+    assert(!error && size == 3 && !memcmp(out, "xyz", 3));
+    deallocate(out);
+    xl_usb_async_packets_end(t);
+    next->native->callback(next->native);
+    assert(!memory->active && atomic_load(&t->refs) == 1);
+    assert(!xl_usb_async_close(next) && !xl_usb_async_close(overlap));
+
     fail_at = 1;
     xl_usb_async_iso_packet_buffer(t, 1, 0, &out, &size, &error);
     assert(error == LIBUSB_ERROR_NO_MEM && !out && !size && !memory->copying);
@@ -277,7 +306,7 @@ int main(void)
     test_packets(&dev, memory);
     assert(!xl_usb_device_memory_close(memory));
     balanced(&dev);
-    assert(failures == 22);
-    puts("libusb async 22 allocation failures, owner refusal and submission rollback ok");
+    assert(failures == 23);
+    puts("libusb async 23 allocation failures, owner refusal and submission rollback ok");
     return 0;
 }

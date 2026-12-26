@@ -54,6 +54,8 @@ extern "xl_usb_async_iso_packet_descriptor" @header("libusb_async_abi.h") @no_ra
 extern "xl_usb_async_iso_packet_buffer" @header("libusb_async_abi.h") @no_raise @c_outputs(3,4,5) func _asyncIsoPacketBuffer(point handle, c_int index, c_int simple) as (point,c_size,c_int)
 extern "xl_usb_async_result" @header("libusb_async_abi.h") @no_raise @c_outputs(1,2,3,4,5) func _asyncResult(point handle) as (c_int,c_int,point,c_size,c_int)
 extern "xl_usb_async_packet_count" @header("libusb_async_abi.h") @no_raise func _asyncPacketCount(point handle) as c_int
+extern "xl_usb_async_packets_begin" @header("libusb_async_abi.h") @no_raise func _asyncPacketsBegin(point handle) as c_int
+extern "xl_usb_async_packets_end" @header("libusb_async_abi.h") @no_raise func _asyncPacketsEnd(point handle)
 extern "xl_usb_async_packet" @header("libusb_async_abi.h") @no_raise @c_outputs(2,3,4,5,6,7) func _asyncPacket(point handle, c_int index) as (c_uint,c_uint,c_int,point,c_size,c_int)
 extern "xl_usb_async_handle_events" @header("libusb_async_abi.h") func _asyncHandleEvents(point handle, int timeoutMs) as c_int
 extern "xl_usb_async_handle_events_us" @header("libusb_async_abi.h") func _asyncHandleEventsUs(point handle, int timeoutUs) as c_int
@@ -317,10 +319,19 @@ export class AsyncTransfer
         if failure != SUCCESS then return failure, null end
         bytes payload = _asyncBytes(data, size)
         array<IsoPacketResult> packets = []
-        for index in range(int(_asyncPacketCount(current)))
-            auto length, received, packetStatus, contents, count, packetError = _asyncPacket(current, c_int(index))
-            if packetError != SUCCESS then return packetError, null end
-            packets.append(IsoPacketResult(length, received, packetStatus, _asyncBytes(contents, count)))
+        int packetCount = int(_asyncPacketCount(current))
+        if packetCount > 0 then
+            auto reserved = _asyncPacketsBegin(current)
+            if reserved != SUCCESS then return reserved, null end
+            try
+                for index in range(packetCount)
+                    auto length, received, packetStatus, contents, count, packetError = _asyncPacket(current, c_int(index))
+                    if packetError != SUCCESS then return packetError, null end
+                    packets.append(IsoPacketResult(length, received, packetStatus, _asyncBytes(contents, count)))
+                end
+            finally
+                _asyncPacketsEnd(current)
+            end
         end
         return SUCCESS, AsyncResult(status, actual, payload, packets)
     end

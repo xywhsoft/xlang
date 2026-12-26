@@ -103,6 +103,9 @@ void xl_usb_async_iso_packet_buffer(void *transfer, int index, int simple, void 
 void xl_usb_async_result(void *transfer, int *status, int *actual, void **data, size_t *size,
                          int *error);
 int xl_usb_async_packet_count(void *transfer);
+/* Serialize with other operations on this transfer. End each successful begin. */
+int xl_usb_async_packets_begin(void *transfer);
+void xl_usb_async_packets_end(void *transfer);
 void xl_usb_async_packet(void *transfer, int index, unsigned *length, unsigned *actual,
                          int *status, void **data, size_t *size, int *error);
 int xl_usb_async_handle_events(void *transfer, int64_t milliseconds);

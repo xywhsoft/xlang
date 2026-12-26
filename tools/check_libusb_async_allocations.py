@@ -11,7 +11,8 @@ import tempfile
 from check_libusb_api import SDK, sha256
 
 BINDING = Path(__file__).resolve().parents[1] / 'lib/bindings/libusb'
-MARKER = 'libusb async 22 allocation failures, owner refusal and submission rollback ok'
+ALLOCATION_FAILURES = 23
+MARKER = f'libusb async {ALLOCATION_FAILURES} allocation failures, owner refusal and submission rollback ok'
 
 
 def verify(root, runtime, compiler, sanitize):
@@ -59,7 +60,8 @@ def verify(root, runtime, compiler, sanitize):
 
     inputs = [unit, native / 'libusb_async.c', native / 'libusb_internal.h', abi, header, vendor, metadata,
               runtime / '__xl_runtime/xrt_decl.h', Path(__file__), Path(__file__).with_name('check_libusb_api.py')]
-    return dict(platform=platform, sdk=sdk, version=manifest['version'], allocationFailures=22,
+    return dict(platform=platform, sdk=sdk, version=manifest['version'], allocationFailures=ALLOCATION_FAILURES,
+                isoSnapshotReservation=True,
                 ownerRefusal=True, submissionRollback=True, sanitizer=sanitize,
                 scope='Real libusb transfer allocation. Simulated stream, DMA, submission and completion. No hardware.',
                 inputsSha256={path.name: sha256(path) for path in inputs})

@@ -49,7 +49,8 @@ typedef struct {
     struct libusb_transfer *native;
     BulkStreams *streams;
     DeviceMemory *memory;
-    MemorySlice slice;
+    MemorySlice slice, packet_read;
+    bool reading_packets;
     unsigned char *buffer;
     unsigned char *payload;
     size_t capacity;
@@ -1029,6 +1030,31 @@ XL_USB_API int xl_usb_async_packet_count(void *handle)
     return transfer->native->num_iso_packets;
 }
 
+// Keep a shared input slice reserved across the entire packet loop. Otherwise
+// a different transfer could reuse it after packet i and before packet i + 1.
+// As with prepare and submit, callers serialize operations on the same handle.
+XL_USB_API int xl_usb_async_packets_begin(void *handle)
+{
+    AsyncTransfer *transfer = handle;
+    if (!xl_usb_async_completed(transfer) || transfer->reading_packets)
+        return LIBUSB_ERROR_BUSY;
+    if (!transfer->memory || !transfer->input || !transfer->native->num_iso_packets) return 0;
+    if (!reserve_slice(transfer, &transfer->packet_read)) return LIBUSB_ERROR_BUSY;
+    atomic_fetch_add_explicit(&transfer->refs, 1, memory_order_relaxed);
+    transfer->reading_packets = true;
+    return 0;
+}
+
+XL_USB_API void xl_usb_async_packets_end(void *handle)
+{
+    AsyncTransfer *transfer = handle;
+    if (transfer->reading_packets) {
+        transfer->reading_packets = false;
+        release_slice(transfer->memory, &transfer->packet_read);
+        release_transfer(transfer);
+    }
+}
+
 XL_USB_API void xl_usb_async_packet(void *handle, int index, unsigned *length, unsigned *actual,
                                     int *status, void **data, size_t *size, int *error)
 {
@@ -1052,7 +1078,11 @@ XL_USB_API void xl_usb_async_packet(void *handle, int index, unsigned *length, u
     *error = 0;
     if (transfer->input) {
         if (*actual > *length) *error = LIBUSB_ERROR_OVERFLOW;
-        else *error = copy_input(transfer, transfer->payload + transfer->packet_offsets[index], *actual, data, size);
+        else {
+            const unsigned char *from = transfer->payload + transfer->packet_offsets[index];
+            *error = transfer->reading_packets ? copy_payload(from, *actual, data, size)
+                                               : copy_input(transfer, from, *actual, data, size);
+        }
     }
 }
 

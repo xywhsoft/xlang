@@ -314,7 +314,10 @@ allocated transfer without submitting it to a USB device.
   entire allocation to be idle.
 - `tryResult()` returns a copy status and an optional owning snapshot.
   Idle transfers return `ERROR_NOT_FOUND`. Pending transfers and input
-  snapshots overlapping active DMA return `ERROR_BUSY`. Check the transfer
+  snapshots overlapping active DMA return `ERROR_BUSY`. For isochronous input,
+  the slice stays reserved from the first packet copy through the last.
+  Overlapping transfers cannot replace later packets mid-copy. Other slices
+  remain available, and copy errors release the reservation. Check the transfer
   and packet statuses separately after a successful copy. `result()`
   returns null before completion and raises on copy errors. Save the
   result **before** reusing its bytes. A later submission may overwrite
