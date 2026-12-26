@@ -1,0 +1,295 @@
+{
+  "scope": "Windows x64 25-package native pre-release with XLLM, XLLM-Session and XWORK 4",
+  "base": "62cbb3815c864b22a36fbc939654f56e292362cb",
+  "xrt": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "restoreCommit": "7173eb84c",
+  "programs": 878,
+  "support": 12,
+  "validated": 890,
+  "surface": {
+    "declared": 3352,
+    "equivalent": 9,
+    "paths": 3296,
+    "resident": 43,
+    "shared": 4,
+    "untraced": 0
+  },
+  "abi": {
+    "checked": {
+      "aliases": 161,
+      "callbackFields": 85,
+      "callbacks": 118,
+      "enumerators": 2363,
+      "fields": 5370,
+      "functions": 3352,
+      "inline": 42,
+      "macros": 704,
+      "records": 1189
+    },
+    "excluded": {}
+  },
+  "constants": {
+    "functionMacros": 3,
+    "matched": 3064,
+    "missing": 0,
+    "otherExports": 271
+  },
+  "hostSymbols": 39,
+  "nativePackages": 24,
+  "sharedConsumerChecks": {
+    "packages": 25,
+    "images": 50,
+    "callsPerImage": 2,
+    "unloaded": true
+  },
+  "packages": {
+    "xacme": {
+      "constants": 38,
+      "examples": 8,
+      "functions": 43
+    },
+    "xcron": {
+      "constants": 39,
+      "examples": 12,
+      "functions": 16
+    },
+    "xhttp": {
+      "constants": 419,
+      "examples": 93,
+      "functions": 719
+    },
+    "xhttp-client": {
+      "constants": 128,
+      "examples": 19,
+      "functions": 87
+    },
+    "xhttp-policy": {
+      "constants": 255,
+      "examples": 25,
+      "functions": 135
+    },
+    "xhttp-server": {
+      "constants": 118,
+      "examples": 50,
+      "functions": 141
+    },
+    "ximap": {
+      "constants": 84,
+      "examples": 29,
+      "functions": 101
+    },
+    "xjwt": {
+      "constants": 22,
+      "examples": 10,
+      "functions": 24
+    },
+    "xllm": {
+      "constants": 117,
+      "examples": 55,
+      "functions": 78
+    },
+    "xllm-session": {
+      "constants": 65,
+      "examples": 69,
+      "functions": 94
+    },
+    "xmail": {
+      "constants": 74,
+      "examples": 28,
+      "functions": 89
+    },
+    "xmqtt": {
+      "constants": 305,
+      "examples": 46,
+      "functions": 228
+    },
+    "xoauth2": {
+      "constants": 14,
+      "examples": 11,
+      "functions": 27
+    },
+    "xpop3": {
+      "constants": 27,
+      "examples": 13,
+      "functions": 47
+    },
+    "xredis": {
+      "constants": 297,
+      "examples": 40,
+      "functions": 215
+    },
+    "xrpc": {
+      "constants": 108,
+      "examples": 21,
+      "functions": 63
+    },
+    "xrudp": {
+      "constants": 177,
+      "examples": 35,
+      "functions": 220
+    },
+    "xsmtp": {
+      "constants": 28,
+      "examples": 14,
+      "functions": 43
+    },
+    "xssh": {
+      "constants": 451,
+      "examples": 146,
+      "functions": 586
+    },
+    "xtp": {
+      "constants": 72,
+      "examples": 27,
+      "functions": 42
+    },
+    "xwork": {
+      "constants": 172,
+      "examples": 91,
+      "functions": 217
+    },
+    "xws": {
+      "constants": 29,
+      "examples": 14,
+      "functions": 68
+    },
+    "xws-client": {
+      "constants": 2,
+      "examples": 7,
+      "functions": 17
+    },
+    "xws-group": {
+      "constants": 11,
+      "examples": 8,
+      "functions": 38
+    },
+    "xws-server": {
+      "constants": 12,
+      "examples": 7,
+      "functions": 14
+    }
+  },
+  "additionalPrograms": [
+    "extlibs/xllm-session/examples/bind_request.xl",
+    "extlibs/xllm-session/examples/compact_gain.xl",
+    "extlibs/xllm-session/examples/prefix_history.xl",
+    "extlibs/xllm-session/examples/reference_asset.xl",
+    "extlibs/xllm-session/examples/round_limit.xl",
+    "extlibs/xllm-session/examples/single_asset.xl",
+    "extlibs/xllm-session/examples/task_delivery.xl",
+    "extlibs/xllm/examples/checkpoint.xl",
+    "extlibs/xllm/examples/offline_exchange.xl",
+    "extlibs/xllm/examples/request_conditions.xl",
+    "extlibs/xwork/examples/finish_interrupted.xl",
+    "extlibs/xwork/examples/mcp_selection.xl",
+    "extlibs/xwork/examples/reconnect_model.xl",
+    "extlibs/xwork/examples/skill_catalog.xl",
+    "extlibs/xwork/examples/skill_document.xl",
+    "extlibs/xwork/examples/skill_expand.xl",
+    "extlibs/xwork/examples/skill_page.xl",
+    "extlibs/xwork/examples/skill_resource.xl",
+    "extlibs/xwork/examples/skill_reuse.xl",
+    "extlibs/xwork/examples/tool_preview.xl"
+  ],
+  "manual": {
+    "programs": 878,
+    "support": 12,
+    "multiFile": 109,
+    "entries": 16185,
+    "catalogSha256": "6c8db228d6fd714d76f9e558be960ff7711be0b753bedaa1edc637a7181a8ca6",
+    "guideSha256": "7d97571ddf171b82ae46c2d46697e438db9ed17ee35c7eeb15cc0c3c7e230878",
+    "extlibsSha256": "c2fd4f706ccbffa3d943a85714297db0bd0dd44142ebf8b0832c0dcc9e440708"
+  },
+  "archive": {
+    "zip": "xlang-xrt25-windows-x64-878-work4.zip",
+    "sha256": "c3e5cbcc21281938b731d4ba9935e6b2e294de99f2f3b231c72282a8baeadcd1",
+    "bytes": 40025686,
+    "files": 1959,
+    "runtimeSha256": "ca373d97a57cdf99f06a055c5ed1d8d6131a0438e3bcd526c8e4ff249a3fc384",
+    "tree": {
+      "runtimeSha256": "ca373d97a57cdf99f06a055c5ed1d8d6131a0438e3bcd526c8e4ff249a3fc384",
+      "platform": "win_x64",
+      "packages": 25,
+      "staticVariants": 24,
+      "files": 1944,
+      "guide": {
+        "programs": 878,
+        "support": 12,
+        "multiFile": 109
+      }
+    },
+    "guide": {
+      "programs": 878,
+      "support": 12,
+      "multiFile": 109
+    },
+    "smoke": {
+      "extlibs/xllm/examples/client_defaults.xl": "1800000 65536\n5000 512",
+      "extlibs/xllm-session/examples/borrow_messages.xl": "2 今天",
+      "extlibs/xllm-session/examples/compact_gain.xl": "compaction_no_gain\n0 核对两行。\n1 核对两行。",
+      "extlibs/xllm-session/examples/round_limit.xl": "1 1 false 3\n1 0 done 4",
+      "extlibs/xwork/examples/reconnect_model.xl": "重连\n收到 2 0",
+      "extlibs/xrudp/examples/endpoint_chunks.xl": "received hello before EOF",
+      "extlibs/xws-group/examples/inspect_results.xl": "1 1\n2 0"
+    },
+    "notices": {
+      "LICENSE": "818317f97b0d86350fc4c28c6ffb91581271f6bb0d0ed09dc8c49f2f9d7bdb77",
+      "LICENSES/GPL-2.0.txt": "498d32907f132c2cd7d3ae269f304aed87156293f63e724b83d9f62ed787d55a",
+      "THIRD_PARTY_NOTICES.md": "f07bcf4d0f3be573a5c9f3fd662c5d77315b4db3468fe870d7fdb616f517655a",
+      "lib/tcc/COPYING": "9b183e7f0356c398cc0a65c4a2d2cd56f2149a8e244264c4d26ac59e9dada3e8",
+      "notices/tcc/COPYING": "9b183e7f0356c398cc0a65c4a2d2cd56f2149a8e244264c4d26ac59e9dada3e8",
+      "notices/tcc/GPL-2.0.txt": "edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6",
+      "notices/tcc/XLANG-LICENSE-NOTICE.md": "5aaae5e13c12aaaa0acfccda2663175b92bd1f45dedde7288b1748976c874967"
+    }
+  },
+  "notes": [
+    "XACME uses the compiler runtime. The other packages have both static and shared variants.",
+    "The cursor trial is the baseline for file names. Matching paths alone do not imply the programs are unchanged.",
+    "Type checks, source references, ABI checks and partial runs are recorded separately. This receipt does not claim full program execution, Linux, performance parity, IDE or formal installation."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "cohort516/validated.json": "27a7b6d44e857e044b06fc36de91a4897f7dc0b08a5eb3c566da0b59759dd30b",
+    "cohort516/providers.json": "fa0486ed113674508f5039344f1e00bcf6cd6991072577cf2866baeb35f9a43b",
+    "cohort516/kit/report.json": "e767fec4e214584f7900099c5b7db112288c3f2dae26e1a1133809ee45915dad",
+    "cohort516/checked/report.json": "6fd0830bd3e201d7de3e252943e37bac94f8c8dafeb09f3e3af22d5a7bf463c0",
+    "cohort516/checked/combined-imports.xl": "155355d0f0262464d17340f9a42ea444e96d0c6181ed62ce1ae8c6cb7810c0fb",
+    "cohort516/combined1/passed.json": "f00a8194c67850762e048065da1f478c916b6737ebea71e74e86896c9d1ec861",
+    "cohort516/combined1/combined/inputs.json": "d40ed1218d61cce8faa93859f426b3d43d95d32a6a4782712f280497f4011a05",
+    "cohort516/combined1/combined/example.exe": "581b7d37815afcf2deee906528467c1c284a28d18c9b5e3a1db01d0276e08aaf",
+    "cohort516/joint1/report.json": "5c0bf011b75dc7775dc2211a08917529fba3fbf24f7c1ddc44d16838d4812a1b",
+    "cohort516/abi1.json": "caa0ff3baf59e579e962313bd1cc8f4e9411d9fe6ce45a135b7219e93453637a",
+    "cohort516/trace1.json": "bfa5312c228d56da7960cb9819cedf9bb5f1cc80ba9c3a10b444ea23e3395c48",
+    "cohort516/nbrowser1.json": "6e66b673b84a8b5c186a92e567649aa6e7c7cb6a2e1c0731ce1bcc2bd18158af",
+    "cohort516/nativecat1-catalog/generation-report.json": "20f174f3c18908dbe8246358dfe826e4df672750f575e7a989919b9c22c8aafa",
+    "cohort516/nativecat1-catalog/commands.json": "6c8db228d6fd714d76f9e558be960ff7711be0b753bedaa1edc637a7181a8ca6",
+    "cohort516/ntrial1/inputs.json": "ded6e0c9dc4230bbc37c178c2934faed102458674d33904d5eada7664f8d3686",
+    "cohort516/ntrial1/trial.json": "ed07bdcb12b57b00b90c17adbb6b57551dacadf504fd9381e229cbdca46c9f25",
+    "cohort516/nhand1.log": "3163231c9758d4644cdda6facd7eca09bad835d142bc143fcefeb1fe75e2559e",
+    "cohort516/ntrial1.log": "f34d447d3ea839f69e8de27ac2ba108a14990065cd88b46b38e97d04a390726b",
+    "cohort516/nativecat1.log": "cf1f3f789b935a2a78c5b2a08ee3b4dc373c2377a2f5303305938f947b1c15d1",
+    "cohort516/assemble1.log": "8799d5a216626b904d221aec9fd3f0285e08cef9d0457310b073173343a5a517",
+    "cohort516/native4.log": "7b5f3f18af15f6e5f76e570db7292067352d849877c51dfc6ea403ae3e57ef99",
+    "cohort516/combined1.log": "9cfdf6d0a03b8146e7a52861ed745565003bf1ad18555d512934e5b7b22abde0",
+    "cohort516/joint1.log": "e058bcb051856e16b82899a818666cac742ec4d9c5ce20181dc401651aeae255",
+    "cohort516/abi1.log": "bb0cc441fb5d9ba5d8e7700dee09cf9b6f3e365cd25dc6504d5b6c513dbe5366",
+    "cohort516/trace1.log": "37e3267bfe26603f4744418c0249b43d32908886ad50e6c2c48f82e27f4f5661",
+    "cohort516/build.py": "cdd58dc7321f622a5fb8fef2df0e15c1f95c277c2e8b52e63bb73bedac6aebf0",
+    "cohort516/assemble.py": "f669b864663bdcb685230f9df34d7b30b756b4a5f6b5d4858ec069d6bfadd42b",
+    "cohort516/nativecat.py": "56e582cfde4f945eef4baf33e036da82742e34997d2a447a3739e24f5fc3ff6b",
+    "cohort516/browser.py": "211f786032ecf0033ad355a05b8909ea49ec1f2fa713427ec3965401015cacab",
+    "cohort516/pack.py": "ae3dc52551d7416638d9c7daf0f179616ae3df0a33361826c81c879223f546a1",
+    "cohort516/hand.py": "721311d03a49ebd1da4d01a0e5084a46b3463677bcf5dbef2b08158655bc3965",
+    "cohort516/validate.py": "a880d07da271dc2e915a23c593c9276fd91ceb985e63fc95d096a2196dc672b0",
+    "cohort516/qualify.py": "31b2502e8a22163f56257c0b2cb92cf1f1c74bb6ac6d426544c3a9c748d9e765",
+    "cohort516/xrt25-878.html": "7d97571ddf171b82ae46c2d46697e438db9ed17ee35c7eeb15cc0c3c7e230878",
+    "cohort516/xlang-xrt25-windows-x64-878-work4.zip": "c3e5cbcc21281938b731d4ba9935e6b2e294de99f2f3b231c72282a8baeadcd1",
+    "trials858/xlang-xrt25-windows-x64-858-cursor-rebuilt.zip": "c600a67a5cfc32b29cb46e071593662949cfd6e9f1386c5c9fb163777eb3ff04",
+    "cohort516/checked/win_x64/extlibs/xrudp/examples/endpoint_chunks.xl": "3b24697dd8ecd8430aef5abf688250e5ad4be289ed390d9bffab155c6bcd2828",
+    "cohort516/checked/win_x64/extlibs/xwork/examples/reconnect_model.xl": "1e86519f993db1416c59422ff2b49cfc7c3c7726d389a309f53c3a20ea0c2ed9",
+    "cohort516/tree2/dev/extlibs/xrt-integration/upstream.json": "f76a969385221fe1c270bc4e513179077cfba07aa8fe0302fe6d84ff41d1ea90",
+    "cohort516/tree2/dev/extlibs/xrt-integration/declarations.json": "0e10a96ddc5adce51c2980c52542b87831cfea1541a60caaa2fb700b2a25aca8",
+    "cohort516/tree2/dev/extlibs/portable.lock.json": "89de5478fb0cbfd01ea2e0b8c2e44b99e4b760d67693f121ee666e1120f7217d"
+  }
+}
