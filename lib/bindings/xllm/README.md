@@ -1,6 +1,6 @@
 # xllm
 
-从 55 段离线和本机回环程序开始练习 `import "xllm" as model`。使用 XRT 的 xllm 4.0.0，无需账号或外部网络。从安装目录执行命令，Linux 下将 `.\xl.exe` 换成 `./xl`。
+从 56 段离线和本机回环程序开始练习 `import "xllm" as model`。使用 XRT 的 xllm 4.0.0，无需账号或外部网络。从安装目录执行命令，Linux 下将 `.\xl.exe` 换成 `./xl`。
 
 1. 运行 `.\xl.exe run extlibs/xllm/examples/estimate_text.xl`，输出 2 和 4。把 `hello` 缩短为四个字母，观察第一个结果变为 1。上游把所有 ASCII 字符合计后除以四并向上取整，再加上非 ASCII 字符数。这是近似估算，服务端使用的分词器可能给出不同结果。
 2. 运行 `.\xl.exe run extlibs/xllm/examples/diagnostic_names.xl`，输出 `xllm.parser parse parse`。依次读出错误来源、发生阶段和原因。试着把错误码换成 `XLLM_ERROR_TIMEOUT`，观察第三项的变化。
@@ -104,6 +104,9 @@
 53. [比较请求条件和内容](examples/request_conditions.xl) 打印 `tool budget true`、`same conditions true` 和 `new content true`。普通消息改变内容指纹，条件指纹和工具预算保持不变。把 `XLLM_ROLE_USER` 改成 `XLLM_ROLE_SYSTEM`，第二行会变为 `same conditions false`。
 54. [离线应答](examples/offline_exchange.xl) 在回调里读取请求正文，返回本地构造的 JSON，输出 `200 welcome`。将 JSON 中的 `welcome` 换成 `早安`，再运行查看中文结果。
 55. [原生检查点](examples/checkpoint.xl) 用本地应答演示 Responses 的上下文压缩。输出 `checkpoint true` 和 `assistant text false`。保存检查点时保留完整内容，仅在同一服务与模型范围里重放，不要把它显示为助手回复。
+56. [复用消息填写问答](examples/reuse_message.xl) 输出两行 `几点出发？` 和 `八点。`。把第二条消息的角色改为用户，检查 `request.messageRoleAt(c_size(1))` 的变化。
+
+`message.reset(role)` 在创建线程清空正文、推理内容、工具调用和片段，释放附属存储，保留可写的消息对象并设置新角色。指向同一对象的变量都会看到新状态。`addMessage` 已经保存的副本和 `moveToShared` 已经移交的内容保持原样。用完仍需 `close()`。
 
 ## 请求预算和离线传输
 

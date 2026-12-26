@@ -37,7 +37,7 @@ CASES = {
     "xhttp-server": Case("retained_workload", ("state", "retain"), "retained_reference", ("xhttp",)),
     "ximap": Case("wire", ("reply", "buffer"), dependencies=("xmail",)),
     "xjwt": Case("workload", ("verify", "header")),
-    "xllm": Case("workload", ("text", "message")),
+    "xllm": Case("workload", ("text", "message", "messageReset", "messageResetText")),
     "xllm-session": Case("workload", ("state", "configOwner"), dependencies=("xllm",)),
     "xmail": Case("message", ("inspect", "lookup", "info", "header-info", "multipart", "multipart-info")),
     "xmqtt": Case("compat", ("header", "publish", "reuse", "buffer", "buffer_size"), "compat_reference"),

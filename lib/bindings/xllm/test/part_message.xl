@@ -157,7 +157,66 @@ func metadata()
     item.close()
 end
 
+func resetMessage()
+    auto item = m.Message.open(m.XLLM_ROLE_USER)
+    auto alias = item
+    auto request = m.Request.open()
+    assert item.setContent("first")
+    assert request.addMessage(item)
+    auto saved = required(item.content)
+
+    auto worker = thread(func() as int
+        try
+            item.reset(m.XLLM_ROLE_ASSISTANT)
+        catch Error
+            return 1
+        end
+        return 0
+    end)
+    assert worker.waitTimeout(5000) and worker.wait() and worker.exitCode() == 1
+    assert item.role == m.XLLM_ROLE_USER and required(item.content) == "first"
+    item.reset(m.XLLM_ROLE_ASSISTANT)
+    assert alias.role == m.XLLM_ROLE_ASSISTANT and alias.content == null
+    assert saved == "first" and request.messageRoleAt(c_size(0)) == m.XLLM_ROLE_USER
+    assert required(request.messageContentAt(c_size(0))) == "first"
+
+    assert item.setContent("second")
+    auto shared = item.moveToShared()
+    assert request.addMessageView(shared)
+    shared.close()
+    item.reset(m.XLLM_ROLE_USER)
+    assert item.setContent("third")
+    assert request.messageRoleAt(c_size(1)) == m.XLLM_ROLE_ASSISTANT
+    assert required(request.messageContentAt(c_size(1))) == "second"
+    request.close()
+
+    auto part = m.Part.open(m.XLLM_PART_TEXT)
+    assert part.setText("part")
+    assert item.addPart(part)
+    part.close()
+    assert item.setReasoning("reason")
+    assert item.setNative("{\"k\":1}")
+    assert item.setToolCallId("a")
+    assert item.addToolCall("b", "lookup", "{}")
+    assert item.toolCallCount == 1 and item.partCount == 1
+    item.reset(m.XLLM_ROLE_SYSTEM)
+    assert item.role == m.XLLM_ROLE_SYSTEM and item.content == null
+    assert item.nativeJson == null and item.reasoningContent == null
+    assert item.toolCallId == null and item.toolCallCount == 0 and item.partCount == 0
+    item.reset(m.XLLM_ROLE_SYSTEM)
+    assert item.setContent("again") and required(item.content) == "again"
+    item.close()
+    bool rejected = false
+    try
+        alias.reset(m.XLLM_ROLE_USER)
+    catch Error
+        rejected = true
+    end
+    assert rejected
+end
+
 func main(...) as int
+    resetMessage()
     messageParts()
     metadata()
     println("xllm message, parts, optional strings, indexed copies and tools passed")

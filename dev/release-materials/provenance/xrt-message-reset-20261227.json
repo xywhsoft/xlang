@@ -1,0 +1,296 @@
+{
+  "scope": "Windows x64 XLLM message reset in source and native packages. Runtime measurements from static and dynamic installed programs.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "example": "xllm/examples/reuse_message.xl",
+  "examplePrograms": 880,
+  "packageExamples": 56,
+  "installedAndSource": [
+    "lib/bindings/xllm/examples/request_messages.xl",
+    "lib/bindings/xllm/examples/reuse_message.xl",
+    "lib/bindings/xllm/examples/shared_message.xl",
+    "lib/bindings/xllm/test/part_message.xl"
+  ],
+  "suiteCount": 48,
+  "unitTests": 443,
+  "testsJit": 8,
+  "testsStandalone": 8,
+  "benchmark": {
+    "pairs": 7,
+    "warm": 128,
+    "scenarios": 8,
+    "processes": 112,
+    "units": [
+      "microseconds per operation",
+      "XRT allocations per operation",
+      "XRT reallocations per operation"
+    ],
+    "median": {
+      "static/message": {
+        "cold": {
+          "c": [
+            3.200024,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            57.3,
+            3.0,
+            0.0
+          ]
+        },
+        "warm": {
+          "c": [
+            0.042969,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            9.878906,
+            3.0,
+            0.0
+          ]
+        }
+      },
+      "static/messageReset": {
+        "cold": {
+          "c": [
+            1.600012,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            14.299992,
+            0.0,
+            0.0
+          ]
+        },
+        "warm": {
+          "c": [
+            0.040625,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            1.508594,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "static/messageResetText": {
+        "cold": {
+          "c": [
+            3.699999,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            17.599988,
+            0.0,
+            0.0
+          ]
+        },
+        "warm": {
+          "c": [
+            0.203906,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            2.196094,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "static/text": {
+        "cold": {
+          "c": [
+            2.899993,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            5.10001,
+            0.0,
+            0.0
+          ]
+        },
+        "warm": {
+          "c": [
+            0.014062,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            0.103906,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic/message": {
+        "cold": {
+          "c": [
+            3.400026,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            60.299993,
+            3.0,
+            0.0
+          ]
+        },
+        "warm": {
+          "c": [
+            0.040625,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            9.527344,
+            3.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic/messageReset": {
+        "cold": {
+          "c": [
+            2.100016,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            19.800005,
+            0.0,
+            0.0
+          ]
+        },
+        "warm": {
+          "c": [
+            0.038281,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            1.478125,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic/messageResetText": {
+        "cold": {
+          "c": [
+            4.200003,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            19.800005,
+            0.0,
+            0.0
+          ]
+        },
+        "warm": {
+          "c": [
+            0.19375,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            2.183594,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "dynamic/text": {
+        "cold": {
+          "c": [
+            3.8,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            3.599998,
+            0.0,
+            0.0
+          ]
+        },
+        "warm": {
+          "c": [
+            0.014844,
+            0.0,
+            0.0
+          ],
+          "xlang": [
+            0.10625,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "notes": [
+    "Reset uses xllmMessageUnit and xllmMessageInit on a live mutable owner. Copies and previously moved content stay independent. No runtime or provider ABI change.",
+    "The initial installed trial used a stale binding, and the initial test suite detected a missing declaration in the strict validator. Both failures are retained and excluded from passing counts.",
+    "The caller constructs one reusable message before the reset measurements. The message case measures open and close on every iteration. Text replacement can allocate outside the XRT counters. Timing is descriptive, not a zero-overhead claim.",
+    "The 879-program archive predates this feature. Linux and the 880-program archive are separate qualifications."
+  ],
+  "sourceSha256": {
+    "lib/bindings/xllm/README.md": "0f7ca6e940b42bae02b4fe9505c7d8b934f9f8c5af8e96d0167259a5ec5409b3",
+    "lib/bindings/xllm/src/xllm.xl": "0c805587e85dcb9fc903f054660a3b5767cf8950a43cba2a8f88913f1ace34b6",
+    "lib/bindings/xllm/include/xlang_xllm_data.h": "f59aedace0ca119813e8303420364a4ba670ad1ba544dfba08bc85bf7c3d9eb2",
+    "lib/bindings/xllm/examples/reuse_message.xl": "c4529a8627a797e02ef04d3ae857ebc7eee776c7a9dc110e3902482dac47b935",
+    "lib/bindings/xllm/test/part_message.xl": "0343c972bc3b6bdf4558212792124bb1b875fd2ffd918d6bce28855860d4ee25",
+    "lib/bindings/xllm/bench/workload.xl": "31ba07cb3d341ef36231218d86b11f2b2f3867d629a5452dcdd8c7eeb4d61af0",
+    "lib/bindings/xllm/bench/reference.c": "57d9701ffb78449d0348abb7dcb6c125698fd194fd6e5e1c88e3ccd038c61e17",
+    "tools/check_xllm.py": "f1727f6b588770e13a89fd6e15320aa9be85b4b47e6cb1d94e72bd016b3e75ac",
+    "tools/check_xllm_bench.py": "e7716f29a02b9b967196940ccc1111952414dc5b0f9bc53a5d61281af3278264",
+    "tools/check_xrt_bench.py": "d276bbecb7bc155314427a2467fe01d0ee2a262cc92eede72eaca9d8440b02d6",
+    "tools/check_xllm_host.py": "ebf3e9c5c195427558071ba995f0479e9b2526a7c5b2cc83eecf593548e682f7",
+    "tools/test_check_xllm.py": "8832e2086a8372db08ee4b439a45e73ddf46c99b4bed676dd8095b2f25256a39",
+    "dev/extlibs/portable.lock.json": "0e0dcebf0c0f5301e10f6bdf6170c00736cd684bf266dd1e28f7cbab5279ff6f"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "message536/measure1/xllm/static/message/samples.jsonl": "72115306408a2356328c0dd4761ce136aca02eba060e8cdbf49f4fc73b6210d9",
+    "message536/measure1/xllm/static/message/report.json": "96d08d2bc3369b3b6d14392d87ab9b0021726f3d219614f3c248f9cb48b82bbf",
+    "message536/measure1/xllm/static/messageReset/samples.jsonl": "c7e5f48f39d1cee268cf997a877f4b2c96e07a7da31385b4fed3f100f5533999",
+    "message536/measure1/xllm/static/messageReset/report.json": "b78b9e9a8c50c3697704f5b99916fbd8b3bee6caa6aa2487261c16885526e39d",
+    "message536/measure1/xllm/static/messageResetText/samples.jsonl": "25f0c27bb1b4c08a6f6664d27675c0afa30ba761fbb2204049ee6e6fefad698b",
+    "message536/measure1/xllm/static/messageResetText/report.json": "689df9b1987be1c0156d8e1f62e899f1cf98016d80da40826f27752de7907993",
+    "message536/measure1/xllm/static/text/samples.jsonl": "3ba7e5e70523dae73a43cbd65f3bf68466e32f87c6e9987765d711a105be03ff",
+    "message536/measure1/xllm/static/text/report.json": "0ce50457d22b2c70146bcf6e4a9f86f35afc7fd852daaa39f74c286142f8fdb4",
+    "message536/measure1/xllm/static/inputs.json": "bb087e244fee03c3f82b35eabceac8388507373858510e8c05658c12f6f031b9",
+    "message536/measure1/xllm/dynamic/message/samples.jsonl": "d8dba5b9758917e5371e87dee0e2e31bb0be17d1bc8e0810a6116e15f3084fdd",
+    "message536/measure1/xllm/dynamic/message/report.json": "2b68904e9d705da964c3bad9ac209e6dbd4595a91cce09f4f08a5c62f56d1253",
+    "message536/measure1/xllm/dynamic/messageReset/samples.jsonl": "9018cae0d3805121020f2338dfffd712335f3c77ad948c6e9dc262a7742f2818",
+    "message536/measure1/xllm/dynamic/messageReset/report.json": "b3e09f3073ed5a83b96c538aea00d3a50c60d95e91f1b4fe32f86336d7cadc12",
+    "message536/measure1/xllm/dynamic/messageResetText/samples.jsonl": "66cbdd6de0506615a95d4dbbb76be96c08f3ce0ff89f91133b78a59710d46d2a",
+    "message536/measure1/xllm/dynamic/messageResetText/report.json": "2e347c4792c3fc778e0a724a2cc404b3ca848775b045388e831d4f6e42fa512b",
+    "message536/measure1/xllm/dynamic/text/samples.jsonl": "df9cbdb373b279ad52a9eee15d2d56bf7dec684b7c672eb1bee3d01e87bdda0e",
+    "message536/measure1/xllm/dynamic/text/report.json": "ea55619594599e0eec1483992f5ce888512768bd548963676de94a083a10ecf7",
+    "message536/measure1/xllm/dynamic/inputs.json": "59b8e37a11d746c66e76767278b12199cca5b1a9331207f77b20bcdd5de702ad",
+    "message536/verify.py": "08459bc2a800ad9c95696ec656242b372fcb389ce00ed4563a93e465b4d57709",
+    "message536/verify1.err": "b431cf4e04d6ea60c3a03bbb2427e8a647edf153cfd7293ce8961bba4cfc5f48",
+    "message536/verify2/report.json": "f578cf0d7a4bd18e8783038dde6b2d5aff5066148734d2ecf75ec8e611908a88",
+    "message536/verify2.log": "1ef0d1cb0aa37c9e633c534a11880a621be3573b908e2a74cf6ed2e278fc3493",
+    "message536/measure.py": "4605f1988555f49f1515aab26c76f1c6f2d0eeaa03a97f6a22527cc327500b3f",
+    "message536/measure1.log": "535ce884691f4b897a76001c89c9a24e2df342ccde613aea35537b424f0258fd",
+    "message536/suite1/unit.err": "d0aa5c6316db12d525a206096dfd2d4172877fa1371e352f0bc5376b2c23dfc5",
+    "message536/suite2.log": "8fd174cb33040ff8e38e21981858be878651ebf9c27bff73247d2b5eb3f144d4",
+    "message536/suite2/audit.json": "7a446652183f0cc49df93ab04fe184ae9676b6818c351a1bf6b4d516971b500b",
+    "message536/suite2/tests.json": "c3c08606611eeb43ac60e3dc4d05fcb438ab631d52d374dd3477f4a6e90e0c02",
+    "message536/suite2/unit.err": "8a1b5b572f8e3b54b97b5b4217c103f34070975e946951b0da52bcd0b824ae4a",
+    "message536/focused1.log": "41130745913fa9984b6513bf4121a733141032b4accf8b75bce4b5e41460af4e",
+    "message536/allsuite.py": "f62b41cf56c02cf530d7c5bdbe9de5219dc49dea12088910b902f3179339dd41",
+    "message536/kit/report.json": "598ddb9b1c9df7662e23d7be6f033803ea8c4fd7e230d0fee439db1bf7a0bc3b",
+    "message536/nativecat3-catalog/generation-report.json": "b83e525efb6fb89cd5462d1bbd4332f51db0319db2de88ed0077f96682d256e4",
+    "message536/nativecat3-step.log": "fda7bcf2728a3b41e561f3986a1b761dc605ebe93c7fc51f15608fd27b929b49"
+  }
+}

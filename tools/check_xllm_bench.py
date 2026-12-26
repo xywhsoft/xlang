@@ -16,6 +16,7 @@ SESSION_CORE = (
 
 
 WORKLOADS = {"xllm": ("text", "long", "error", "domain", "stage", "finish", "part", "message", "tool",
+                       "messageReset", "messageResetText",
                        "estimate", "write", "copy", "bytes", "append", "file", "json", "role",
                        "request", "times", "options", "model", "textMessage", "messageClone", "toolSchema",
                        "choice", "toolName", "toolResult",

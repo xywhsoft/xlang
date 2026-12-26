@@ -1,0 +1,30 @@
+import "xllm" as model
+
+func main(...) as int
+    auto request = model.Request.open()
+    try
+        auto message = model.Message.open(model.XLLM_ROLE_USER)
+        try
+            assert message.setContent("几点出发？")
+            assert request.addMessage(message)
+
+            // addMessage 已经复制了提问。清空原消息，换成助手的角色填写回答。
+            message.reset(model.XLLM_ROLE_ASSISTANT)
+            assert message.content == null
+            assert message.setContent("八点。")
+            assert request.addMessage(message)
+        finally
+            message.close()
+        end
+
+        auto question = request.messageContentAt(c_size(0))
+        auto answer = request.messageContentAt(c_size(1))
+        if question == null then throw RuntimeError "missing question" end
+        if answer == null then throw RuntimeError "missing answer" end
+        println(question)
+        println(answer)
+    finally
+        request.close()
+    end
+    return 0
+end

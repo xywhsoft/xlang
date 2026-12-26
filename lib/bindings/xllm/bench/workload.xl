@@ -900,6 +900,23 @@ func measureTrusted(bool native, int count, bool invalid)
     end
 end
 
+// Prepare the reusable owner outside the measurement, as in the C loop.
+func measureReset(int count, bool withText)
+    auto message = p.Message.open(p.XLLM_ROLE_USER)
+    auto text = "hello"
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        message.reset(p.XLLM_ROLE_ASSISTANT)
+        assert message.role == p.XLLM_ROLE_ASSISTANT
+        if withText then assert message.setContent(text) end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    message.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
 func measure(bool native, int count, c_int scenario)
     if scenario == 116 or scenario == 117 then
         measureTrusted(native, count, scenario == 117)
@@ -916,6 +933,10 @@ func measure(bool native, int count, c_int scenario)
     if native then
         auto sample = reference(c_size(count), scenario)
         println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+    if scenario == 118 or scenario == 119 then
+        measureReset(count, scenario == 119)
         return
     end
     if scenario == 102 then
@@ -1124,6 +1145,8 @@ func main(...) as int
     if name == "invalidShared" then mode = 115 end
     if name == "trustedClient" then mode = 116 end
     if name == "invalidTrusted" then mode = 117 end
+    if name == "messageReset" then mode = 118 end
+    if name == "messageResetText" then mode = 119 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

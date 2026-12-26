@@ -593,8 +593,32 @@ static int eventsReference(size_t count, int scenario, XllmSample* sample)
     return ok;
 }
 
+static int resetReference(size_t count, bool withText, XllmSample* sample)
+{
+    xllm_message message;
+    bool ok = true;
+    XllmSample before;
+    xllmMessageInit(&message, XLLM_ROLE_USER);
+    xllmSampleHeap(&before);
+    double start = xrtTimer();
+    for (size_t i = 0; i < count && ok; ++i) {
+        xllmMessageUnit(&message);
+        xllmMessageInit(&message, XLLM_ROLE_ASSISTANT);
+        ok = message.eRole == XLLM_ROLE_ASSISTANT;
+        if (ok && withText) ok = xllmMessageSetContent(&message, "hello");
+    }
+    double elapsed = xrtTimer() - start;
+    xllmSampleHeap(sample);
+    xllmMessageUnit(&message);
+    sample->Elapsed = elapsed;
+    sample->Allocations -= before.Allocations;
+    sample->Reallocations -= before.Reallocations;
+    return ok;
+}
+
 int xllmReference(size_t count, int scenario, XllmSample* sample)
 {
+    if (scenario == 118 || scenario == 119) return resetReference(count, scenario == 119, sample);
     if (scenario >= 102) return eventsReference(count, scenario, sample);
     if (scenario >= 90) return hooksReference(count, scenario, sample);
     if (scenario >= 81) return viewReference(count, scenario, sample);

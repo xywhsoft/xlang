@@ -188,6 +188,7 @@ end
 export extern "xllm_message*" class Message @header("xlang_xllm_data.h") @lifetime("owned") @policy("xl6XllmMessagePolicy")
     native point handle
     static extern "xllmMessageInit" @no_raise @c_result("owned_view") @factory(0,_dropMessage) @c_inplace("xllm_message") func open(c_uint role) as Message
+    extern "xl6XllmResetMessage" @no_raise func reset(c_uint role)
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
     extern "eRole" @c_field get role() as c_uint
     extern "sContent" @c_field @c_result("cstring") get content() as string?

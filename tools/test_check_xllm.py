@@ -57,6 +57,13 @@ class ModelMappings(unittest.TestCase):
             mapping, constants, _ = language_mapping(name, data, source)
             self.assertEqual((len(mapping), len(constants)), sizes)
 
+    def test_message_reset_role_is_unsigned(self):
+        source, table = self.units["xllm"]
+        declaration = 'extern "xl6XllmResetMessage" @no_raise func reset(c_uint role)'
+        self.assertEqual(source.count(declaration), 1)
+        with self.assertRaisesRegex(ValueError, "package surface"):
+            language_mapping("xllm", table, source.replace(declaration, declaration.replace("c_uint", "c_int")))
+
     def test_shared_engine_create(self):
         source, table = self.units["xllm"]
         mapping, _, _ = language_mapping("xllm", table, source)

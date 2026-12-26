@@ -132,6 +132,7 @@ EXAMPLES = {
              "estimate_text": "2\n4", "diagnostic_names": "xllm.parser parse parse",
              "message_budget": "12\n14", "text_part": "first second", "file_part": "1 3\n0 3",
              "tool_arguments": 'today {}\ncalendar {"day":1}', "request_messages": "2 Hello",
+             "reuse_message": "几点出发？\n八点。",
              "request_time": "250\n-1 0", "request_options": "false\ntrue 256",
              "request_cancel": "-3 5", "start_reject": "request output limit exceeds the model profile",
              "trust_model": "trusted client ready",

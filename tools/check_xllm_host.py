@@ -205,6 +205,8 @@ def data_mapping(table, expected, functions):
         remember("xllm" + owner + "Unit", "void", [ptr], "close", "close()", "destroy then free holder")
         expected.append(f'static extern "xllm{owner}Init" @no_raise @c_result("owned_view") '
                         f'@factory(0,_drop{owner}) @c_inplace("xllm_{owner.lower()}") func {factory}')
+        if owner == "Message":
+            expected.append('extern "xl6XllmResetMessage" @no_raise func reset(c_uint role)')
         expected.append('extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()')
         field("e" + key.title(), key, "c_uint")
         if owner == "Part":

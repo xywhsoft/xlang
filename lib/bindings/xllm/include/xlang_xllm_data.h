@@ -5,6 +5,13 @@
 #include <__xl_runtime/xl6_foreign_view.h>
 #include <string.h>
 
+/* Only mutable messages own these fields. Shared messages have their own storage. */
+static inline void xl6XllmResetMessage(xllm_message* message, xllm_role role)
+{
+    xllmMessageUnit(message);
+    xllmMessageInit(message, role);
+}
+
 static inline const char* xl6XllmReplayIdentity(const xllm_request* request)
 {
     return request->sReplayIdentity;
