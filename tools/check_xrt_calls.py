@@ -127,32 +127,64 @@ def example_groups(packages, products, names):
 
 def contract_suites():
     """Share the expected output with the per-package test runners."""
+    import check_xcron
     import check_xhttp_client
     import check_xhttp_policy as policy
     import check_xhttp_server
     import check_xhttp_url
+    import check_ximap
+    import check_xllm
+    import check_xmail_content
     import check_xmqtt_wire as mqtt
+    import check_xpop3
     import check_xredis
+    import check_xrpc
     import check_xrudp
+    import check_xsmtp
     import check_xssh
+    import check_xtp
+    import check_xwork
     import check_xws
     import check_xws_client
+    import check_xws_group as group
+    import check_xws_server
 
-    wire = {}
-    for cases in (mqtt.CASES, mqtt.PROPERTY_CASES, mqtt.COMPAT_CASES, mqtt.CODEC_CASES,
-                  mqtt.NEGOTIATION_CASES, mqtt.SESSION_CASES, mqtt.IMAGE_CASES, mqtt.JOURNAL_CASES):
-        if wire.keys() & cases.keys():
-            raise ValueError("duplicate MQTT test name")
-        wire.update(cases)
+    def combine(name, *groups):
+        cases = {}
+        for group in groups:
+            if cases.keys() & group.keys():
+                raise ValueError(f"duplicate {name} test name")
+            cases.update(group)
+        return cases
+
+    wire = combine("MQTT", mqtt.CASES, mqtt.PROPERTY_CASES, mqtt.COMPAT_CASES, mqtt.CODEC_CASES,
+                   mqtt.NEGOTIATION_CASES, mqtt.SESSION_CASES, mqtt.IMAGE_CASES, mqtt.JOURNAL_CASES)
     policy_tests = {src.stem: expected for src, peers, expected in policy.policy_cases(policy.PACKAGE).values()
                     if not peers and src.parent == policy.PACKAGE / "test"}
-    return {"xhttp": check_xhttp_url.contract_cases(),
-            "xhttp-policy": policy_tests,
-            "xhttp-client": check_xhttp_client.CONTRACTS,
-            "xhttp-server": check_xhttp_server.CONTRACTS,
-            "xmqtt": wire, "xredis": check_xredis.CONTRACTS, "xrudp": check_xrudp.CONTRACTS,
-            "xssh": check_xssh.CONTRACTS, "xws": check_xws.FRAME_CONTRACTS,
-            "xws-client": check_xws_client.CONTRACTS}
+    return {
+        "xcron": check_xcron.CONTRACTS,
+        "xhttp": check_xhttp_url.contract_cases(),
+        "xhttp-policy": policy_tests,
+        "xhttp-client": check_xhttp_client.CONTRACTS,
+        "xhttp-server": check_xhttp_server.CONTRACTS,
+        "ximap": check_ximap.CONTRACTS,
+        "xllm": check_xllm.CONTRACTS["xllm"],
+        "xllm-session": check_xllm.CONTRACTS["xllm-session"],
+        "xmail": check_xmail_content.CONTRACTS,
+        "xmqtt": wire,
+        "xpop3": check_xpop3.CONTRACTS,
+        "xredis": check_xredis.CONTRACTS,
+        "xrpc": check_xrpc.CONTRACTS,
+        "xrudp": check_xrudp.CONTRACTS,
+        "xsmtp": check_xsmtp.CONTRACTS,
+        "xssh": check_xssh.CONTRACTS,
+        "xtp": combine("XTP", check_xtp.CONTRACTS, check_xtp.WS_CONTRACTS),
+        "xwork": check_xwork.CONTRACTS,
+        "xws": check_xws.FRAME_CONTRACTS,
+        "xws-client": check_xws_client.CONTRACTS,
+        "xws-group": combine("XWS-Group", group.GROUP_CONTRACTS, group.BROADCAST_CONTRACTS),
+        "xws-server": check_xws_server.CONTRACTS,
+    }
 
 
 def contract_groups(names):
@@ -177,7 +209,25 @@ def workloads(packages, products, names, contracts):
     return example_groups(packages, products, chosen)
 
 
-def run_group(xl, name, lessons, stage, out, notes, timeout):
+def contract_sources(cases):
+    """Pin entry points and quoted .xl imports, including cross-package loopback peers."""
+    from xrt_example_guide import IMPORT
+
+    sources = {}
+    pending = [path for path, _ in cases]
+    while pending:
+        path = pending.pop().resolve()
+        key = path.relative_to(ROOT).as_posix()
+        if key in sources:
+            continue
+        text = path.read_text(encoding="utf-8-sig")
+        sources[key] = digest(path)
+        pending.extend(path.parent / ref for ref in IMPORT.findall(text))
+    return sources
+
+
+def run_group(xl, name, lessons, stage, out, notes, timeout, *, contracts=False):
+    sources = contract_sources(lessons) if contracts else None
     work = out / name
     raw = work / "counters"
     raw.mkdir(parents=True)
@@ -203,6 +253,10 @@ def run_group(xl, name, lessons, stage, out, notes, timeout):
     if name not in observed:
         raise ValueError(f"no dynamic profile for {name}")
     data = dict(cases=cases, providers=observed)
+    if contracts:
+        if sources != contract_sources(lessons):
+            raise ValueError(f"{name}: contract inputs changed during execution")
+        data["sourcesSha256"] = sources
     save(work / "counts.json", data)
     print(f"{name}: {len(cases)} programs, {len(observed)} providers", flush=True)
     return name, data
@@ -251,7 +305,7 @@ def measure(xrt, stage, out, names, jobs, timeout, *, contracts=False):
     declarations = {name: read(out / "declarations" / (name + ".json"))["functions"] for name in XRT_BINDINGS}
 
     def process(name):
-        return run_group(xl, name, programs[name], stage, out, report["notes"], timeout)
+        return run_group(xl, name, programs[name], stage, out, report["notes"], timeout, contracts=contracts)
 
     with ThreadPoolExecutor(jobs) as pool:
         groups = dict(pool.map(process, programs))

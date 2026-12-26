@@ -23,8 +23,8 @@ class CounterTests(unittest.TestCase):
 
     def test_contract_inputs_use_only_known_source_tests(self):
         groups = calls.workloads(None, None, None, True)
-        self.assertEqual(set(groups), {"xhttp", "xhttp-client", "xhttp-server", "xmqtt",
-                                       "xhttp-policy", "xredis", "xrudp", "xssh", "xws", "xws-client"})
+        # XACME is resident. JWT and OAuth use their own peer runners.
+        self.assertEqual(set(groups), set(calls.XRT_BINDINGS) - {"xacme", "xjwt", "xoauth2"})
         for name, programs in groups.items():
             self.assertTrue(programs)
             self.assertEqual(len(programs), len({src.stem for src, _ in programs}))
@@ -52,6 +52,26 @@ class CounterTests(unittest.TestCase):
         import check_xmqtt_wire as mqtt
         with patch.object(mqtt, "JOURNAL_CASES", mqtt.CASES):
             with self.assertRaisesRegex(ValueError, "duplicate MQTT"):
+                calls.contract_suites()
+
+    def test_specialized_groups_share_the_original_assertions(self):
+        import check_xllm
+        import check_xtp
+        import check_xwork
+        import check_xws_group as ws
+        cases = calls.contract_suites()
+        for name, expected in check_xllm.CONTRACTS.items():
+            self.assertEqual(cases[name], expected)
+            self.assertTrue(cases[name].keys().isdisjoint(check_xllm.CONTROLS[name]))
+        self.assertEqual(cases["xwork"], check_xwork.CONTRACTS)
+        self.assertTrue(cases["xwork"].keys().isdisjoint(check_xwork.CONTROLS))
+        self.assertEqual(cases["xtp"], check_xtp.CONTRACTS | check_xtp.WS_CONTRACTS)
+        self.assertEqual(cases["xws-group"], ws.GROUP_CONTRACTS | ws.BROADCAST_CONTRACTS)
+        with patch.object(check_xtp, "WS_CONTRACTS", check_xtp.CONTRACTS):
+            with self.assertRaisesRegex(ValueError, "duplicate XTP"):
+                calls.contract_suites()
+        with patch.object(ws, "GROUP_CONTRACTS", ws.BROADCAST_CONTRACTS):
+            with self.assertRaisesRegex(ValueError, "duplicate XWS-Group"):
                 calls.contract_suites()
 
     def test_invalid_workloads_are_rejected_before_execution(self):
@@ -115,6 +135,42 @@ class CounterTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "unexpected"):
                 calls.collect_hits({}, self.root, raw, 1)
             gcov.assert_called_once()
+
+    def test_contract_sources_follow_shared_imports_and_reject_missing_or_external_files(self):
+        package = self.root / "package"
+        package.mkdir()
+        lesson = package / "case.xl"
+        peer = self.root / "peer.xl"
+        helper = self.root / "helper.xl"
+        lesson.write_text('from "../peer.xl" import connect', encoding="utf8")
+        peer.write_text('import "helper.xl"', encoding="utf-8-sig")
+        cases = [(lesson, "1")]
+        with patch.object(calls, "ROOT", self.root):
+            with self.assertRaises(FileNotFoundError):
+                calls.contract_sources(cases)
+            helper.write_text('import "peer.xl"', encoding="utf8")
+            sources = calls.contract_sources(cases)
+            self.assertEqual(set(sources), {"package/case.xl", "peer.xl", "helper.xl"})
+            helper.write_text("changed", encoding="utf8")
+            self.assertNotEqual(sources, calls.contract_sources(cases))
+            with patch.object(calls, "ROOT", package), self.assertRaises(ValueError):
+                calls.contract_sources(cases)
+
+    def test_runner_rejects_changed_contract_helper(self):
+        lesson = self.root / "case.xl"
+        peer = self.root / "peer.xl"
+        lesson.write_text('import "peer.xl"', encoding="utf8")
+        peer.write_bytes(b"first")
+
+        def run(*args, **kwargs):
+            peer.write_bytes(b"second")
+            return calls.subprocess.CompletedProcess([], 0, b"ok", b"")
+
+        with (patch.object(calls, "ROOT", self.root), patch.object(calls.subprocess, "run", run),
+              patch.object(calls, "collect_hits", return_value={"pkg": {}})):
+            with self.assertRaisesRegex(ValueError, "inputs changed"):
+                calls.run_group("xl", "pkg", [(lesson, "ok")], self.root, self.root, {}, 1, contracts=True)
+        self.assertFalse((self.root / "pkg/counts.json").exists())
 
     def test_no_data_is_not_success(self):
         with self.assertRaisesRegex(ValueError, "no dynamic profile"):

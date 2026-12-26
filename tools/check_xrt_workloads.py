@@ -9,7 +9,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from check_xrt_calls import checked_stage, collect_hits, contract_groups, summarize
+from check_xrt_calls import checked_stage, collect_hits, contract_groups, contract_sources, summarize
 from check_xrt_evidence import join, require
 from check_xrt_package_inputs import BINDINGS, ROOT, digest, read
 from eco_packages import digest as tree_hash
@@ -109,6 +109,7 @@ def checked_profiles(stage, contracts, suites, timeout):
         work = contracts / name
         data = replay(work, manifest["groupSha256"][name], name)
         require(data["cases"].keys() == {p.stem for p, _ in cases}, f"{name}: contract set changed")
+        require(data.get("sourcesSha256") == contract_sources(cases), f"{name}: changed contract inputs")
         for source, expected in cases:
             record = data["cases"][source.stem]
             stdout = work / source.stem / "stdout"

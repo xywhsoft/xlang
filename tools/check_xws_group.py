@@ -7,6 +7,17 @@ import subprocess
 from check_xhttp_client import BINDINGS, verify
 
 
+GROUP_CONTRACTS = {
+    "group_failures": "xws-group allocation rollback and index bounds passed",
+}
+
+BROADCAST_CONTRACTS = {
+    "result_status": "xws-group result snapshots, rejection, cancellation and bounds passed",
+    "shared_ref_contract": "xws-group immutable broadcast, empty and partial snapshots passed",
+    "inspect_results_contract": "xws-group result order, interruption, reuse and expiry passed",
+    "group_contract": "xws-group snapshots, partial broadcast, scoped results and cancellation passed",
+}
+
 GROUP_EXAMPLES = {
     "group_lifecycle": "0 0 true",
 }
@@ -33,14 +44,11 @@ def main():
         out.mkdir(parents=True)
         package = BINDINGS / "xws-group"
         verify(xl, out / "group", args.source, args.timeout, source_root=package, peers=("xws", "xws-group"),
-               contracts={"group_failures": "xws-group allocation rollback and index bounds passed"},
+               contracts=GROUP_CONTRACTS,
                examples=GROUP_EXAMPLES)
         verify(xl, out / "loopback", args.source, args.timeout, source_root=package,
                peers=("xhttp", "xhttp-policy", "xhttp-client", "xws", "xws-client", "xws-group"),
-               contracts={"result_status": "xws-group result snapshots, rejection, cancellation and bounds passed",
-                          "shared_ref_contract": "xws-group immutable broadcast, empty and partial snapshots passed",
-                          "inspect_results_contract": "xws-group result order, interruption, reuse and expiry passed",
-                          "group_contract": "xws-group snapshots, partial broadcast, scoped results and cancellation passed"},
+               contracts=BROADCAST_CONTRACTS,
                examples=BROADCAST_EXAMPLES, check_binding=False)
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"xws-group verification failed: {error}\n")

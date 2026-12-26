@@ -74,6 +74,26 @@ class WorkloadTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "changed profile"):
                         workloads.checked_profiles(root, root, root, 10)
 
+    def test_replay_requires_original_contract_helpers(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "p").mkdir()
+            (root / "p/counts.json").write_text(json.dumps(dict(
+                cases={"test": {}}, sourcesSha256={"peer.xl": "old"}, providers={"p": {}})), "utf8")
+            (root / "contracts.json").write_text(json.dumps(dict(
+                groupSha256={"p": "sha"}, providersSha256="sha", inventorySha256="sha",
+                revision="rev", platform="win_x64")), "utf8")
+            (root / "suites.json").write_text("{}", "utf8")
+            stage = (dict(notes={}, platform="win_x64", revision="rev"), None, None, lambda: None)
+            with (patch.object(workloads, "checked_stage", return_value=stage),
+                  patch.object(workloads, "SUITES", {}),
+                  patch.object(workloads, "contract_groups", return_value={"p": [(root / "test.xl", "ok")]}),
+                  patch.object(workloads, "collect_hits", return_value={"p": {}}),
+                  patch.object(workloads, "contract_sources", return_value={"peer.xl": "new"}),
+                  patch.object(workloads, "digest", return_value="sha")):
+                with self.assertRaisesRegex(ValueError, "changed contract inputs"):
+                    workloads.checked_profiles(root, root, root, 10)
+
     def test_compiler_and_suite_cannot_be_substituted(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)

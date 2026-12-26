@@ -12,6 +12,13 @@ from check_xjwt import BASELINE, ROOT, binary_imports, run, sha256
 
 
 PACKAGE = ROOT / "lib/bindings/xcron"
+CONTRACTS = {
+    "local_contract": "xcron local expression, description and time bounds passed",
+    "scheduler_contract": "xcron scheduler contract checks passed",
+    "calendar_contract": "xcron calendar contract checks passed",
+    "calendar_allocation_failures": "xcron calendar allocation checks passed",
+}
+
 EXAMPLES = {
     "local_schedule": "two local appointments",
     "describe_local": "minute=5/15; hour=9-17; day=*; month=*; weekday=1-5",
@@ -103,11 +110,7 @@ def verify(xl, sdk, out, default_package, timeout):
         expected_sources.update((static, library))
     else:
         expected_sources.add(package / "native/xcron.c")
-    cases = {"local_contract": "xcron local expression, description and time bounds passed",
-             "scheduler_contract": "xcron scheduler contract checks passed",
-             "calendar_contract": "xcron calendar contract checks passed",
-             "calendar_allocation_failures": "xcron calendar allocation checks passed"}
-    for name, expected in cases.items():
+    for name, expected in CONTRACTS.items():
         source = PACKAGE / "test" / f"{name}.xl"
         run_command([xl, "check", source], out, package_env, "ok")
         run_command([xl, "run", source], out, package_env, expected)

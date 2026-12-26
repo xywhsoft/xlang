@@ -8,6 +8,18 @@ from check_xhttp_client import BINDINGS, verify
 from check_xhttp_server import check_server_adapters
 
 
+CONTRACTS = {
+    "route_tls_contract": "xws-server HTTPS and WSS routes, secure origin and shutdown handoff passed",
+    "route_contract": "xws-server fixed routes, origin, authorization, release and rollback passed",
+    "server_contract":
+    "xws-server early frames, control frames, scoped completion, rollback and rejection passed",
+    "accept_contract": "xws-server owned Reply, protected headers, snapshot and Upgrade rollback passed",
+    "future_contract": "xws-server Upgrade Future transfer, cancellation, abandonment and rollback passed",
+    "deflate_policy_contract":
+    "xws-server deflate policy decline, required negotiation, scoped views and callback errors passed",
+    "wss_contract": "xws-server verified TLS Upgrade and permessage-deflate passed",
+}
+
 EXAMPLES = {
     "version_required": "426 websocket 13",
     "configure_server": "1 true", "upgrade_over_loopback": "101 ready",
@@ -31,17 +43,7 @@ def main():
             args.xl.resolve(), args.out.resolve(), args.source, args.timeout,
             source_root=BINDINGS / "xws-server",
             peers=("xhttp", "xhttp-server", "xws", "xws-server"),
-            contracts={
-                "route_tls_contract": "xws-server HTTPS and WSS routes, secure origin and shutdown handoff passed",
-                "route_contract": "xws-server fixed routes, origin, authorization, release and rollback passed",
-                "server_contract":
-                "xws-server early frames, control frames, scoped completion, rollback and rejection passed",
-                "accept_contract": "xws-server owned Reply, protected headers, snapshot and Upgrade rollback passed",
-                "future_contract": "xws-server Upgrade Future transfer, cancellation, abandonment and rollback passed",
-                "deflate_policy_contract":
-                "xws-server deflate policy decline, required negotiation, scoped views and callback errors passed",
-                "wss_contract": "xws-server verified TLS Upgrade and permessage-deflate passed",
-            },
+            contracts=CONTRACTS,
             examples=EXAMPLES,
         )
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
