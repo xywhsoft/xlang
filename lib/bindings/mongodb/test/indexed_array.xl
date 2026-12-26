@@ -1,0 +1,50 @@
+import mongodb
+
+func main(...)
+    auto doc = mongodb.Document()
+    string payload = "货品"
+    for i in range(12)
+        payload += payload
+    end
+    doc.writeIndexedArray("rows", func(mongodb.Document rows)
+        rows.appendInt32("0", 18)
+        rows.writeDocument("1", func(mongodb.Document row)
+            row.appendString("label", payload)
+        end)
+        rows.writeIndexedArray("2", func(mongodb.Document nested)
+            nested.appendBool("0", true)
+            nested.appendBinary("1", b"\x00\x07")
+        end)
+    end)
+    doc.writeIndexedArray("blank", func(mongodb.Document empty)
+        assert empty.size() == 0
+    end)
+    assert doc.requireField("rows").kind() == mongodb.BSON_TYPE_ARRAY
+    auto fields = doc.requireField("rows").children()
+    assert not doc.requireField("blank").children().next()
+    doc.close()
+    assert fields.next() and fields.key() == "0" and fields.asInt32() == 18
+    assert fields.next() and fields.asDocument().requireField("label").asString() == payload
+    assert fields.next() and fields.kind() == mongodb.BSON_TYPE_ARRAY
+    auto nested = fields.children()
+    assert not fields.next()
+    assert nested.next() and nested.asBool()
+    assert nested.next() and nested.asBinary() == b"\x00\x07"
+    assert not nested.next()
+    auto builder = mongodb.ArrayBuilder()
+    builder.appendInt32(12)
+    builder.writeIndexedArray(func(mongodb.Document cells)
+        for i in range(105)
+            cells.appendInt32(i.toString(), c_int(i * i))
+        end
+    end)
+    auto saved = builder.build()
+    builder.close()
+    assert saved.requireField("0").asInt32() == 12
+    auto values = saved.requireField("1").children()
+    for i in range(105)
+        assert values.next() and values.key() == i.toString() and values.asInt32() == i * i
+    end
+    assert not values.next()
+    println("BSON indexed arrays and nested values ok")
+end

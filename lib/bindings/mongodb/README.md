@@ -5,6 +5,19 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 按设备下标导入 BSON 数组
+
+运行 `xl run examples/scale_slots.xl`。离线[称重台范例](examples/scale_slots.xl)会拒绝缺少 1 号秤的记录，
+等候完整重传，再计算三个工位合计 1,250 克。
+
+- `Document.writeIndexedArray(key, write)` 和 `ArrayBuilder.writeIndexedArray(write)` 让回调按原始下标写入一个临时 `Document`。
+  依次写入字符串键 `"0"`、`"1"` 等，不允许空洞、重复、前导零或乱序。空数组合法。
+  如需自动编号可调用 `writeArray`。
+- 回调返回后核对顺序，失败时抛出 `ValueError`，不占用父数组的下一个位置。
+  回调抛出的异常原样返回，临时对象随即失效。回调执行期间不能修改或关闭父对象。
+- 底层使用 libbson 2.5.10 的 `bson_append_array_unsafe_begin` 和 `bson_append_array_end`。
+  旧版 `bson_append_array_begin` 在该 SDK 中转调前者。绑定会检查下标，只发布符合 BSON 数组约定的字段。
+
 ## 保留最后一份有效清单
 
 [离线收货清单](examples/last_manifest.xl)先后收到两份完整数据和一条截断消息。

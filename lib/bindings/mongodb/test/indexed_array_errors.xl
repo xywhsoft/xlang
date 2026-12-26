@@ -1,0 +1,69 @@
+import mongodb
+
+func main(...)
+    auto doc = mongodb.Document()
+    doc.appendInt32("prior", 13)
+    bytes before = doc.toBytes()
+    int rejected = 0
+    for key in ["0", "2", "01", "1a", "-1", ""]
+        try
+            doc.writeIndexedArray("bad", func(mongodb.Document row)
+                row.appendInt32("0", 1)
+                row.appendInt32(key, 2)
+            end)
+        catch ValueError
+            rejected += 1
+        end
+        assert doc.toBytes() == before
+    end
+    assert rejected == 6
+    array<mongodb.Document> borrowed = []
+    try
+        doc.writeIndexedArray("stop", func(mongodb.Document row)
+            borrowed.push(row)
+            row.appendInt32("0", 4)
+            try
+                doc.close()
+            catch RuntimeError
+                rejected += 1
+            end
+            throw IndexError "bad scanner row"
+        end)
+    catch IndexError
+        rejected += 1
+    end
+    assert rejected == 8 and doc.toBytes() == before
+    try
+        borrowed[0].size()
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 9
+    auto batch = mongodb.ArrayBuilder()
+    batch.appendString("first")
+    try
+        batch.writeIndexedArray(func(mongodb.Document row)
+            row.appendInt32("1", 4)
+        end)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        batch.writeIndexedArray(func(mongodb.Document row)
+            row.appendInt32("0", 4)
+            batch.appendInt32(9)
+        end)
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 11
+    batch.appendString("second")
+    auto result = batch.build()
+    assert result.requireField("0").asString() == "first"
+    assert result.requireField("1").asString() == "second" and not result.has("2")
+    doc.writeIndexedArray("good", func(mongodb.Document row)
+        row.appendInt32("0", 9)
+    end)
+    assert doc.has("good") and doc.requireField("prior").asInt32() == 13
+    println("BSON indexed array rollback and borrow expiry ok")
+end

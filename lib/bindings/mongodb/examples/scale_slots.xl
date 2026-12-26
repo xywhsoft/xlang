@@ -1,0 +1,33 @@
+import mongodb
+
+// Scanner numbers identify the scales. A gap must not renumber the readings.
+func main(...)
+    auto shipment = mongodb.Document()
+    int rejected = 0
+    try
+        shipment.writeIndexedArray("grams", func(mongodb.Document scales)
+            scales.appendInt32("0", 600)
+            scales.appendInt32("2", 400)
+        end)
+    catch ValueError
+        rejected += 1
+    end
+    assert rejected == 1 and not shipment.has("grams")
+    shipment.writeIndexedArray("grams", func(mongodb.Document scales)
+        scales.appendInt32("0", 600)
+        scales.appendInt32("1", 250)
+        scales.appendInt32("2", 400)
+    end)
+    auto readings = shipment.requireField("grams").children()
+    int total = 0
+    try
+        while readings.next()
+            total += int(readings.asInt32())
+        end
+        assert total == 1250
+        println("Missing slot retried, total grams", total)
+    finally
+        readings.close()
+        shipment.close()
+    end
+end

@@ -250,6 +250,10 @@ def main():
             cases.update({'test/bson_pipe.xl': 'MongoDB bounded BSON pipe ok',
                           'test/json_pipe.xl': 'MongoDB JSON pipe and errors ok',
                           'examples/receive_pipe.xl': '2 deliveries, 17 units, 2 rejected'})
+        if 'test/indexed_array.xl' in metadata['coverage']['tests']:
+            cases.update({'test/indexed_array.xl': 'BSON indexed arrays and nested values ok',
+                          'test/indexed_array_errors.xl': 'BSON indexed array rollback and borrow expiry ok',
+                          'examples/scale_slots.xl': 'Missing slot retried, total grams 1250'})
         if 'test/replace_document.xl' in metadata['coverage']['tests']:
             cases.update({'test/replace_document.xl': 'BSON replacement snapshots and buffer reuse ok',
                           'test/replace_errors.xl': 'BSON replacement rollback and borrowing guards ok',

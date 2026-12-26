@@ -140,6 +140,7 @@ bool xl_bson_append_symbol(bson_t *, const char *, const char *, size_t);
 typedef int (*XlBsonVisitor)(void *, void *);
 bool xl_bson_write_binary(bson_t *, bson_array_builder_t *, const char *, unsigned int, unsigned int, XlBsonVisitor, void *);
 bool xl_bson_binary_chunk(void *, xbytesview);
+bool xl_bson_write_indexed(bson_t *, bson_array_builder_t *, const char *, XlBsonVisitor, void *);
 bool xl_bson_write_child(bson_t *, bson_array_builder_t *, const char *, bool, XlBsonVisitor, void *);
 int xl_bson_visit(const bson_t *, XlBsonVisitor, void *);
 bson_iter_t *xl_bson_fields(const bson_t *);

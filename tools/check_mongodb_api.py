@@ -36,6 +36,9 @@ def signature(attributes, inputs, result):
         assert params == ['bson_t*', 'bson_array_builder_t*', 'const char*', 'unsigned int',
                           'unsigned int', 'XlBsonVisitor']
         params.append('void*')
+    if '@c_sync_callback(3,-1,-1,"first","mongodb_binding_abi.h")' in attributes:
+        assert params == ['bson_t*', 'bson_array_builder_t*', 'const char*', 'XlBsonVisitor']
+        params.append('void*')
     if '@c_sync_callback(4,-1,-1,"first","mongodb_binding_abi.h")' in attributes:
         assert params in (['void*', 'void*', 'const char*', 'const char*', 'XlBsonRead'],
                           ['bson_t*', 'bson_array_builder_t*', 'const char*', 'bool', 'XlBsonVisitor'])
@@ -494,6 +497,11 @@ def main():
             'paths': paths,
             'unresolvedAfterNumericCalls': sorted(pending - paths.keys()),
         }
+    if 'xl_bson_write_indexed' in checked:
+        required = {'bson_append_array_unsafe_begin', 'bson_append_array_end', 'bson_array_builder_append_iter'}
+        if not required <= (names & imported):
+            raise ValueError('Missing indexed array imports')
+        report['indexedArrayImports'] = sorted(required)
     if 'xl_bson_replace_json' in checked:
         required = {'bson_copy_to', 'bson_init_from_json', 'bson_reserve_buffer', 'bson_validate_with_error'}
         if not required <= (names & imported):

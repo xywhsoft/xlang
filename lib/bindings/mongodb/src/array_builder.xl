@@ -61,10 +61,18 @@ export class ArrayBuilder
     end
 
     func writeDocument(DocumentWriter write)
+        self.writeFields(write, false)
+    end
+
+    func writeIndexedArray(DocumentWriter write)
+        self.writeFields(write, true)
+    end
+
+    private func writeFields(DocumentWriter write, bool indexed)
         auto handle = self.checked()
         self.writing = true
         try
-            Document._writeDocument(null, handle, "", write)
+            Document._writeDocument(null, handle, "", write, indexed)
         finally
             self.writing = false
         end

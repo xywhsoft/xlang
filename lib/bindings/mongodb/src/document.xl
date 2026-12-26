@@ -109,6 +109,7 @@ export typedef DocumentWriter = func(Document)
 export typedef ArrayWriter = func(ArrayBuilder)
 extern "xl_bson_write_binary" @header("mongodb_binding_abi.h") @c_sync_callback(5,-1,-1,"first","mongodb_binding_abi.h") func _writeBinary(_Bson? doc, _ArrayNative? array, string key, c_uint subtype, c_uint length, _BsonVisitor fill) as bool
 extern "xl_bson_binary_chunk" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(1) func _binaryChunk(point handle, bytes chunk) as bool
+extern "xl_bson_write_indexed" @header("mongodb_binding_abi.h") @c_sync_callback(3,-1,-1,"first","mongodb_binding_abi.h") func _writeIndexed(_Bson? doc, _ArrayNative? array, string key, _BsonVisitor callback) as bool
 extern "xl_bson_write_child" @header("mongodb_binding_abi.h") @c_sync_callback(4,-1,-1,"first","mongodb_binding_abi.h") func _writeChild(_Bson? doc, _ArrayNative? array, string key, bool nestedArray, _BsonVisitor callback) as bool
 export typedef FieldVisitor = func(Fields) as bool
 extern "xl_bson_visit" @header("mongodb_binding_abi.h") @c_const(0) @c_sync_callback(1,-1,-1,"first","mongodb_binding_abi.h") func _visit(_Bson doc, _BsonVisitor callback) as c_int
@@ -316,7 +317,7 @@ export class Document
         self.data = view
     end
 
-    static func _writeDocument(_Bson? doc, _ArrayNative? parent, string key, DocumentWriter write)
+    static func _writeDocument(_Bson? doc, _ArrayNative? parent, string key, DocumentWriter write, bool indexed)
         _BsonVisitor invoke = func(point current) as c_int
             auto child = Document(_Bson(current))
             try
@@ -326,15 +327,27 @@ export class Document
                 child.close()
             end
         end
-        _appended(_writeChild(doc, parent, key, false, invoke))
+        if indexed then
+            _appended(_writeIndexed(doc, parent, key, invoke))
+        else
+            _appended(_writeChild(doc, parent, key, false, invoke))
+        end
     end
 
     func writeDocument(string key, DocumentWriter write)
+        self.writeFields(key, write, false)
+    end
+
+    func writeIndexedArray(string key, DocumentWriter write)
+        self.writeFields(key, write, true)
+    end
+
+    private func writeFields(string key, DocumentWriter write, bool indexed)
         _validate(key)
         auto handle = self.checked()
         self.writing = true
         try
-            Document._writeDocument(handle, null, key, write)
+            Document._writeDocument(handle, null, key, write, indexed)
         finally
             self.writing = false
         end

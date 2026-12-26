@@ -686,6 +686,31 @@ API bool xl_bson_write_binary(bson_t *doc, bson_array_builder_t *builder, const 
     return ok;
 }
 
+// Preserve explicit numeric keys until the callback returns. Only publish
+// a complete, ordered array. A failed element must not advance a builder.
+API bool xl_bson_write_indexed(bson_t *doc, bson_array_builder_t *builder, const char *key,
+                               XlBsonVisitor write, void *user)
+{
+    if (!write || (doc != NULL) == (builder != NULL) || (doc && !key)) return false;
+    bson_t field = BSON_INITIALIZER;
+    bson_t child;
+    bool ok = bson_append_array_unsafe_begin(&field, doc ? key : "0", -1, &child);
+    if (ok) {
+        bool accepted = write(user, &child) == 1 && array_indexes(&child);
+        // Always finish a started child before disposing of its parent.
+        ok = bson_append_array_end(&field, &child) && accepted;
+    }
+    if (ok && doc) {
+        ok = bson_concat(doc, &field);
+    } else if (ok) {
+        bson_iter_t iter;
+        ok = bson_iter_init(&iter, &field) && bson_iter_next(&iter) &&
+             bson_array_builder_append_iter(builder, &iter);
+    }
+    bson_destroy(&field);
+    return ok;
+}
+
 /* A callback only borrows the active child. Finish it even on cancellation
  * and publish the single completed field or element only on success. */
 API bool xl_bson_write_child(bson_t *doc, bson_array_builder_t *builder, const char *key,
