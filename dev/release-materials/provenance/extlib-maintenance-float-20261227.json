@@ -1,0 +1,224 @@
+{
+  "date": "2026-12-27",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "compilerFix": "e6651d439ffda59784ecff7333ba426fb5c366ff",
+  "scope": "float(var) / float64(var) explicit conversion, as float exact projection, JSON5 and shared regressions",
+  "installed": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "candidate": {
+    "kind": "Isolated CLI shell and public driver linked with incremental source objects. TinyCC-only xlc.dll for verification, not a release compiler DLL.",
+    "parentBuildSha256": "963cc9d60466cabdc09544764a3406b1901ae3af19a70cb242fc1db12cd53b5f",
+    "rebuiltSourceUnits": [
+      "src/compile/xl6_imports.c",
+      "src/compile/xl6_compile_unit.c",
+      "src/package/xl6_package.c",
+      "src/ir/xl6_ir.c",
+      "src/ir/xl6_ir_lower.c",
+      "src/cgen/xl6_ir_cgen.c",
+      "src/runtime/xl6_float_convert.c",
+      "src/api/xl_api_symbols.c"
+    ],
+    "cliEntry": "src/driver/xl6_xlc_shell.c",
+    "compilerFiles": {
+      "xl.exe": "6286c11be10950852458dd519f5f2cfdd18cc6510c07c86ab16fc07edd791ce8",
+      "xlc.dll": "192e3bf61c98ef29877636b6683d97f4e610912df45b8f0ba7d06d3b548a2649",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "leaf_driver.exe": "4dd783218e132e15bd3b800e900bd8c4e6e7a086d2d86806bd4077b3483096ce"
+    },
+    "toolchainSettings": [
+      "XL6_TCC_DLL=isolated xlc.dll",
+      "XL6_TCC_ROOT=res/tcc/win64/x86_64",
+      "XL6_TCC_INCLUDE and Windows aliases point at the matching include tree",
+      "XLANG_PACKAGE_PATH selects the tested packages"
+    ],
+    "objectBuilder": "tools/precompile_builtin.py",
+    "objectManifestSha256": "e7ee0f615069bd36a8f12791f1c1d3fa6a637a1c83bf01ca0b66b7261591c975",
+    "objectCount": 1663,
+    "inheritedObjects": 0,
+    "vfsBuilder": "tools/gen_tcc_vfs_resources.py",
+    "vfsSourceSha256": "2a8d9f65ad40fb598891eec0538895af496d10c764ae4d7654be237acb9bc63e",
+    "sourceNote": "The final xl6_ir.h documentation comment was edited after the candidate snapshot. The token stream is unchanged."
+  },
+  "regressions": {
+    "guardScript": "dev/extlibs/qualification/check_static_leaf.py",
+    "publicSourceDriverCases": 41,
+    "matchedReceipt": "extlib-maintenance-native-leaf-20261227.json",
+    "candidateCliCheckRunBuildExe": 41,
+    "cliLogSha256": "5a86574993d5f4bd72cdf1a034ca5a6c200794b1265413c4de9304f778155779",
+    "privateConstructors": "check_constructor_access.py with candidate xl.exe and source driver, 24 + 24 compile-only passes",
+    "hostRuntime": "float_conversion_runtime.c at O0 and O2 including failure with no diagnostic and untouched output, balanced memory",
+    "generatedProducts": "stdlib_dynamic_f32_conversion and stdlib_dynamic_f64_conversion JIT, module and generated C at O0/O2, normal memory checks balanced",
+    "rejectedIrMutations": {
+      "stdlib_dynamic_f32_conversion": 198,
+      "stdlib_dynamic_f64_conversion": 18,
+      "json5/test/numeric_consumer": 18
+    }
+  },
+  "ide": {
+    "tests": 14,
+    "extensionEntries": 22930,
+    "catalogSha256": "6c4615316d53f166de9d33eeb79013eae02acd22fcd27adb4d5b79279795c847",
+    "sourceIndexSha256": "1933827b47136c5a6b0aa039bfd3ffe0c8d7ac5f0a3306da8c39d8a366731f00",
+    "changedInputs": [
+      "src/ir/xl6_ir.h",
+      "src/runtime/xl6_float_convert.h"
+    ],
+    "commandsAndContentUnchanged": true
+  },
+  "packages": {
+    "json5": {
+      "status": "candidate Windows default gate passed, installed numeric consumer still fails",
+      "version": "1.0.0",
+      "files": 36,
+      "treeSha256": "d1044fdc6a35bb5a9a496a933bb1b48239c041b0bfb034162de4c0ff4d048f94",
+      "guard": "release/win_x64/extlibs/json5/test/check.ps1",
+      "guardSha256": "fdcbe38b0b92b2aa458992ada1f56961835e051cdabb0d3becb25b91df3250ed",
+      "installed": {
+        "exit": 1,
+        "passLines": 61,
+        "failed": "XLang numeric consumer",
+        "logSha256": "29f81180dc555838895483f365fc7d57f5d99a0569ae827e47d4275e5afae72e"
+      },
+      "candidate": {
+        "exit": 0,
+        "passLines": 64,
+        "logSha256": "3723cb110fb85d13b29d7b411a73f09df7a3c8f4855d25729bf71a5d88c9dc3d",
+        "unchangedScript": true,
+        "referenceDirSupplied": false
+      }
+    }
+  },
+  "caseVerification": "All listed cases passed typed IR, JIT, standalone compilation, EXE and normalized output parity on the source driver with rebuilt TinyCC resources.",
+  "cases": [
+    {
+      "path": "release/win_x64/extlibs/json5/test/allocations.xl",
+      "sha256": "98830100a49cc5bee6d502777b1476dd238ad442105094ce850c6af504723df1",
+      "stdoutSha256": "eece6a337a48a2584bf8f9fce77b3b35f8efb1d63295bfd5a9f1008060a50be3"
+    },
+    {
+      "path": "release/win_x64/extlibs/json5/test/aot_core.xl",
+      "sha256": "b751fb6a7e592d1578bd5f28d08c5d120b82588b4955fdb95e69b0ade399cd6a",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "release/win_x64/extlibs/json5/test/boundaries.xl",
+      "sha256": "8aef9f6cc61e62c1fc6de301be3e077163f302b5e8d31119828c522f5912aeae",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "release/win_x64/extlibs/json5/test/numeric_consumer.xl",
+      "sha256": "2c3a89a8df503616b8483a55ec00e1b2d95837b3e778b7c01e97f1a4fd295271",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "release/win_x64/extlibs/json5/test/unicode_escapes.xl",
+      "sha256": "3afb3dfcc96486698461ba59a745f61a5f464321a3f5130699ea96b76e6b097d",
+      "stdoutSha256": "8eaf44d96d6f41129dcbca14df25c2ee01f5e8403a68034d6018ac83817811b8"
+    },
+    {
+      "path": "release/win_x64/extlibs/json5/examples/json5.xl",
+      "sha256": "7437f22e6b370c44011fc24a0b7253306ba2dcc3427b66ff7aa7cf2990453c44",
+      "stdoutSha256": "69c5920f74836f2d8405c86658d05fbeeb5a7e8b49b1aa63f9faecdc08400759"
+    },
+    {
+      "path": "release/win_x64/extlibs/json5/examples/nested_config.xl",
+      "sha256": "c78462f83f5b22220796901ec67444b480da3faeacfb7eac57b6096d72b6aa8c",
+      "stdoutSha256": "bb57cca2e0f63a6588a7b2b353c66ac74884322a8c5de3b69339879a0d8e13da"
+    },
+    {
+      "path": "release/win_x64/extlibs/json5/examples/unicode_config.xl",
+      "sha256": "5955d94e6df0353fabbeed3b51624e43960cb3f79d2b81d0b12a1dfcee79118f",
+      "stdoutSha256": "0e364726cfc118d2e09a7d0ce216973606751f6b9f5d3fb7f2d270731fbf7e30"
+    },
+    {
+      "path": "test/cases/extlib_json5.xl",
+      "sha256": "8ae976817ce3d7722cb78a9f953abdb2831eabc3dde513c1ab34824b2f90991b",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "release/win_x64/examples/extlibs/data_format/json5.xl",
+      "sha256": "3ff8b0f225c4634e35d7c8940edd5f7a2fe2817b10f18b8cad0706c6b7664ed2",
+      "stdoutSha256": "804c233a7267d4588d7c370193f11675ac3b29bb1957be166220a23c0a469e49"
+    },
+    {
+      "path": "test/cases/stdlib_dynamic_f64_conversion.xl",
+      "sha256": "10863bf36fb2ef7a39760b2cc87f8159427ee6d0a3d73038c66c3a5d0ab01ff8",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "test/cases/stdlib_dynamic_f32_conversion.xl",
+      "sha256": "16658d92fb6c355ca7e5f73942eea2ebd5f40b6ee72b6396bdc43ef69b21148d",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8.",
+  "pending": "Original release compiler, optional independent JSON5 reference, non-Windows targets and full SDK acceptance remain separate.",
+  "otherReproductions": {
+    "money": {
+      "source": "dev/extlib_blockers/money_split_array_equality.xl",
+      "sha256": "616d5cfb36b06dffca62fe6e34461591796536a18c16a572434f371f6e5f71a9",
+      "installedAndPreFloatCandidate": {
+        "check": 0,
+        "run": 1,
+        "build": 0,
+        "exe": 1
+      }
+    },
+    "shellwords": {
+      "source": "dev/extlib_blockers/shellwords_split_array_equality.xl",
+      "sha256": "950f4c338dd7e13359f0d5f9e0ec0070aeff29f16809d418fd21417d0fbe1f0d",
+      "installedAndPreFloatCandidate": {
+        "check": 0,
+        "run": 1,
+        "build": 0,
+        "exe": 1
+      }
+    },
+    "netrc": {
+      "source": "dev/extlib_blockers/netrc_language_document_write.xl",
+      "sha256": "3dae1ffa88c50d77ddb6fdc03e54226ce40d38486f041bc1109d249db45e6766",
+      "installedAndPreFloatCandidate": {
+        "check": 0,
+        "run": 1,
+        "build": 0,
+        "exe": 1
+      }
+    },
+    "toml": {
+      "source": "release/win_x64/extlibs/toml/test/root_argument_repro.xl",
+      "sha256": "db7c194fdde6dca728f992d3b3005d65b49be3c9747eb6deef320da98b580673",
+      "installedAndPreFloatCandidate": {
+        "check": 0,
+        "run": 1,
+        "build": 0,
+        "exe": 1
+      }
+    },
+    "xml.dom": {
+      "source": "dev/extlib_blockers/xml_dom_node_type.xl",
+      "sha256": "0576d59eb948f173ce668d7082a46262ff9002bccae1432df71935da12e9e635",
+      "installedAndPreFloatCandidate": {
+        "check": 1
+      }
+    },
+    "xml.etree": {
+      "source": "dev/extlib_blockers/xml_etree_element_type.xl",
+      "sha256": "4057bb72085ada21817da82d03cd9cefb9c44a00d4999df4f1345d17a1609074",
+      "installedAndPreFloatCandidate": {
+        "check": 1
+      }
+    },
+    "xml.sax": {
+      "source": "dev/extlib_blockers/xml_sax_reader_type.xl",
+      "sha256": "2f64df9ad4d9deddc61a193c451307626b9cc09b280bd071a465d319b87b3c40",
+      "installedAndPreFloatCandidate": {
+        "check": 1
+      }
+    }
+  }
+}
