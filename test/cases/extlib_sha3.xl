@@ -151,18 +151,9 @@ func main(...) as int
     assert limited.reset()
     limited.update(data)
     assert limited.digestHex() == abc
-    for shake in [false, true]
-        bool caught = false
-        try
-            if shake then
-                sha3.ShakeHasher(null)
-            else
-                sha3.Sha3Hasher(null)
-            end
-        catch RuntimeError e
-            caught = true
-        end
-        assert caught
-    end
+    // Both private handle constructors are checked without execution in the package guard.
+    auto shake = sha3.shakeHasher(128)
+    shake.update("abc")
+    assert shake.digestHex(32) == sha3.shake128Hex("abc", 32)
     return 0
 end

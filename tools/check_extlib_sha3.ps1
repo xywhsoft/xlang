@@ -69,6 +69,13 @@ try {
     $checks.Add([ordered]@{name='private-update-negative';program=$xl;arguments=@('check',$case);status=$(if ($rejected) { 'pass' } else { 'fail' });exitCode=$result.exitCode;stdout=$result.stdout;stderr=$result.stderr})
     if (!$rejected) { throw 'SHA3 native pointer/length method remains callable from importer' }
     Write-Host '[sha3] private-update-negative: PASS'
+    $case = 'release/win_x64/extlibs/sha3/test/private_adopt_constructor_negative.xl'
+    $result = Invoke-ExtlibSmokeProcess $xl @('check',$case) $Root 30
+    $rejected = $result.status -eq 'fail' -and $result.exitCode -eq 1 -and
+        [regex]::Matches(($result.stdout + $result.stderr),'private class member is not accessible').Count -eq 2
+    $checks.Add([ordered]@{name='private-adopt-negative';program=$xl;arguments=@('check',$case);status=$(if ($rejected) { 'pass' } else { 'fail' });exitCode=$result.exitCode;stdout=$result.stdout;stderr=$result.stderr})
+    if (!$rejected) { throw 'Both SHA3 handle constructors must reject calls from an importer' }
+    Write-Host '[sha3] private-adopt-negative: PASS'
     foreach ($name in $cases) {
         $case = "test/cases/$name.xl"; $binary = Join-Path $work "$name.exe"; $module = Join-Path $work "$name.c"
         $null = Check "$name-jit" $xl @('run',$case)

@@ -5848,6 +5848,18 @@ static int xl6SemCheckNativeClassPointBindingCtor(XL6_SemContext* ctx, XL6_AstNo
     return 1;
 }
 
+/* Package factories may share a private constructor across source files.
+ * Use the import instance bound before alias rewriting, never path equality.
+ * Resolve overloads first so access cannot change the selected signature. */
+static int xl6SemCheckCreateAccess(XL6_SemContext* ctx, XL6_AstNode* call,
+    const XL6_AstNode* owner, const XL6_AstNode* selected)
+{
+    const char* module = owner->source ? owner->source->importNamespace : NULL;
+    const char* caller = call->source ? call->source->importNamespace : NULL;
+    if ( module == NULL || (caller != NULL && xl6TextEquals(module, caller)) ) return 1;
+    return xl6SemCheckClassMemberAccess(ctx, call, owner, selected);
+}
+
 static int xl6SemCheckClassCtorCall(XL6_SemContext* ctx, XL6_AstNode* call, XL6_AstNode* classNode)
 {
     const XL6_AstNode* typeArgs;
@@ -5866,6 +5878,7 @@ static int xl6SemCheckClassCtorCall(XL6_SemContext* ctx, XL6_AstNode* call, XL6_
         }
         selected = xl6SemResolveGenericClassCreate(ctx, call, classNode, typeArgs);
         if ( selected != NULL ) {
+            if ( !xl6SemCheckCreateAccess(ctx, call, classNode, selected) ) return 0;
             xl6SemSetCallPlan(call, XL6_SEM_CALL_CONSTRUCTOR, selected);
             xl6SemAnnotateResolvedCallOwnership(ctx,call, selected);
             return 1;
@@ -5880,6 +5893,7 @@ static int xl6SemCheckClassCtorCall(XL6_SemContext* ctx, XL6_AstNode* call, XL6_
     hasCreate = xl6SemClassHasCreate(classNode);
     selected = xl6SemResolveCreateMember(ctx, call, classNode, XL6_AST_CREATE);
     if ( selected != NULL ) {
+        if ( !xl6SemCheckCreateAccess(ctx, call, classNode, selected) ) return 0;
         xl6SemSetCallPlan(call, XL6_SEM_CALL_CONSTRUCTOR, selected);
         xl6SemAnnotateResolvedCallOwnership(ctx,call, selected);
         return 1;
@@ -5977,6 +5991,7 @@ static int xl6SemCheckBaseCtorCall(XL6_SemContext* ctx, XL6_AstNode* call)
 
     selected = xl6SemResolveCreateMember(ctx, call, baseDecl, XL6_AST_CREATE);
     if ( selected != NULL ) {
+        if ( !xl6SemCheckCreateAccess(ctx, call, baseDecl, selected) ) return 0;
         xl6SemSetCallPlan(call, XL6_SEM_CALL_BASE_CONSTRUCTOR, selected);
         xl6SemAnnotateResolvedCallOwnership(ctx,call, selected);
         return 1;
@@ -25530,12 +25545,14 @@ static int xl6SemCheckDeriveValueFields(XL6_SemContext* ctx, XL6_AstNode* classN
     return ok;
 }
 
-static int xl6SemClassCreateCallableWithoutArgs(const XL6_AstNode* classNode)
+static int xl6SemClassCreateCallableWithoutArgs(const XL6_AstNode* classNode,
+    const XL6_AstNode** defaultCreate)
 {
     const XL6_AstNode* body;
     size_t i;
     int hasCreate;
 
+    *defaultCreate = NULL;
     body = classNode != NULL && classNode->childCount > 1 ? classNode->children[1] : NULL;
     if ( body == NULL ) {
         return 1;
@@ -25555,6 +25572,7 @@ static int xl6SemClassCreateCallableWithoutArgs(const XL6_AstNode* classNode)
         hasCreate = 1;
         params = xl6SemCallableParams(member);
         if ( xl6SemParamRequiredCount(params) == 0 ) {
+            *defaultCreate = member;
             return 1;
         }
     }
@@ -25589,11 +25607,18 @@ static int xl6SemNodeContainsBaseCtorCall(const XL6_AstNode* node)
 static int xl6SemCheckClassBaseCreateRule(XL6_SemContext* ctx, XL6_AstNode* classNode, XL6_AstNode* baseDecl)
 {
     XL6_AstNode* body;
+    const XL6_AstNode* defaultCreate;
     size_t i;
     int ok;
     int createCount;
 
-    if ( classNode == NULL || baseDecl == NULL || xl6SemClassCreateCallableWithoutArgs(baseDecl) ) {
+    if ( classNode == NULL || baseDecl == NULL ) {
+        return 1;
+    }
+    /* Implicit base() has no call node. A subclass may use a protected
+     * default, but must not inherit a private factory-only entry point. */
+    if ( xl6SemClassCreateCallableWithoutArgs(baseDecl, &defaultCreate) &&
+         (defaultCreate == NULL || !xl6SemAstHasFlag(defaultCreate, XL6_AST_FLAG_PRIVATE)) ) {
         return 1;
     }
 
@@ -25612,6 +25637,10 @@ static int xl6SemCheckClassBaseCreateRule(XL6_SemContext* ctx, XL6_AstNode* clas
 
             createCount += 1;
             if ( !xl6SemNodeContainsBaseCtorCall(member->childCount > 1 ? member->children[1] : NULL) ) {
+                if ( defaultCreate != NULL ) {
+                    if ( !xl6SemCheckCreateAccess(ctx, member, baseDecl, defaultCreate) ) ok = 0;
+                    continue;
+                }
                 xl6SemErrorNode(ctx, member, "父类 create 需要参数，子类 create 必须显式调用 base(...)");
                 ok = 0;
             }
@@ -25619,6 +25648,7 @@ static int xl6SemCheckClassBaseCreateRule(XL6_SemContext* ctx, XL6_AstNode* clas
     }
 
     if ( createCount == 0 ) {
+        if ( defaultCreate != NULL ) return xl6SemCheckCreateAccess(ctx, classNode, baseDecl, defaultCreate);
         xl6SemErrorNode(ctx, classNode, "父类 create 需要参数，子类必须声明 create 并显式调用 base(...)");
         ok = 0;
     }

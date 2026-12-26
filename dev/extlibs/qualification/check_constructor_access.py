@@ -1,0 +1,99 @@
+"""Compile-only checks for factory access and private extension constructors."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+
+ROOT = Path(__file__).resolve().parents[3]
+NEGATIVES = {
+    "blake2": {"private_adopt_constructor_negative": 4},
+    "blake3": {"private_adopt_constructor_negative": 2},
+    "csv": {"private_constructor": 1},
+    "sha3": {"private_adopt_constructor_negative": 2},
+    "sharedmem": {"private_constructor_negative": 1},
+    "stb_image": {"private_adopt_constructor_negative": 1},
+    "stb_truetype": {"private_bitmap_constructor_negative": 1, "private_font_constructor_negative": 1},
+    "zip": {"private_memory_constructor_negative": 1},
+}
+
+
+def fixtures(directory):
+    package = directory / "access_api"
+    package.mkdir()
+    manifest = dict(format="xlang-package-1", name="access_api", version="1.0.0", abiVersion="1",
+                    artifact=dict(kind="source", cSources=[], xlSources=["types.xl", "factory.xl"]))
+    (package / "xlang.package.json").write_text(json.dumps(manifest), encoding="utf-8")
+    (package / "types.xl").write_text("""export class Number
+    int number = 0
+    private create(int n)
+        self.number = n
+    end
+    create(string label)
+        self.number = 3
+    end
+end
+export class Hidden<T>
+    T data
+    private create(T data)
+        self.data = data
+    end
+end
+export class Auto
+    private create()
+    end
+end
+""", encoding="utf-8")
+    (package / "factory.xl").write_text(
+        "export func make() as Number\n    return Number(1)\nend\n", encoding="utf-8")
+    cases = {
+        "factory_and_public_overload": ('auto a = api.make()\nauto b = api.Number("text")', 0),
+        "private_overload": ("auto a = api.Number(1)", 1),
+        "generic": ("auto a = api.Hidden::<int>(2)", 1),
+        "explicit_base": ("class Child extends api.Number\n    create()\n        base(5)\n    end\nend", 1),
+        "implicit_base": ("class Child extends api.Auto\n    int n = 2\nend", 1),
+        "implicit_base_in_create": ("class Child extends api.Auto\n    create()\n    end\nend", 1),
+        "public_base": ('class Child extends api.Number\n    create()\n        base("ok")\n    end\nend', 0),
+    }
+    for name, (source, count) in cases.items():
+        path = directory / (name + ".xl")
+        path.write_text("import access_api as api\n" + source + "\n", encoding="utf-8")
+        yield path, count
+
+
+def verify(command, packages, directory):
+    env = dict(os.environ, XLANG_PACKAGE_PATH=os.pathsep.join(map(str, (directory, packages))))
+    cases = list(fixtures(directory))
+    for name, tests in NEGATIVES.items():
+        cases.append((ROOT / "test/cases" / f"extlib_{name}.xl", 0))
+        for stem, expected in tests.items():
+            cases.append((packages / name / "test" / (stem + ".xl"), expected))
+    failures = []
+    for path, expected in cases:
+        # The negative sources can contain invalid native handles. Never run them.
+        result = subprocess.run([*command, path], cwd=ROOT, env=env, timeout=90, capture_output=True)
+        text = (result.stderr + result.stdout).decode("utf-8", "replace")
+        if (result.returncode != int(expected != 0)
+                or text.count("private class member is not accessible") != expected):
+            failures.append(f"{path}: expected {expected} access errors, exit {result.returncode}\n{text[:900]}")
+    if failures:
+        raise SystemExit("\n".join(failures))
+    print(f"PASS {len(cases)} compile-only checks across {len(NEGATIVES)} installed packages and local fixtures")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    runtime = ROOT / ("release/win_x64" if os.name == "nt" else "release/linux_x64")
+    parser.add_argument("--packages", type=Path, default=runtime / "extlibs")
+    compiler = parser.add_mutually_exclusive_group()
+    compiler.add_argument("--xl", type=Path, default=runtime / ("xl.exe" if os.name == "nt" else "xl"))
+    compiler.add_argument("--frontend", type=Path, help="Compile-only frontend taking a single source path")
+    args = parser.parse_args()
+    command = [args.frontend.resolve()] if args.frontend else [args.xl.resolve(), "check"]
+    work = ROOT / "build/test"
+    work.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=work, prefix="constructor-access-") as temp:
+        verify(command, args.packages.resolve(), Path(temp))

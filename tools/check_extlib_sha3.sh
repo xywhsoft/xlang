@@ -51,6 +51,9 @@ if ./release/xl check "$pkg/test/private_update_negative.xl" > "$work/private_up
     exit 1
 fi
 grep -Fq 'no matching callable class member' "$work/private_update.log"
+status=0
+./release/xl check "$pkg/test/private_adopt_constructor_negative.xl" > "$work/private_adopt.log" 2>&1 || status=$?
+[[ $status == 1 && $(grep -Fc 'private class member is not accessible' "$work/private_adopt.log") == 2 ]]
 for name in sha3 sha3_basic; do
     timeout 90s ./release/xl run "release/win_x64/examples/extlibs/$name.xl" > "$work/$name.log"
     diff -u "release/win_x64/examples/extlibs/$name.expected.txt" "$work/$name.log"
