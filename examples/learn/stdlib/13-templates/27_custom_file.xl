@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/stdlib/13-templates/27_custom_file.xl
+// 文件里的指令需要由注册了它的引擎识别。
+
+string work = dir.temp(prefix="xlang-custom-file-")
+try
+    auto engine = template.engine()
+    engine.registerStatement("status", func(TemplateCall call) as bool
+        return call.write("ready")
+    end, 0, 0)
+
+    string source = path.join(work, "order.xte")
+    if not file.writeText(source, "Order: {#status}") then
+        throw IOError "could not save template"
+    end
+    auto page = engine.compileFile(source)
+    println(page.render())
+finally
+    dir.delete(work)
+end

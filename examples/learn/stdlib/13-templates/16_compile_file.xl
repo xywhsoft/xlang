@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/stdlib/13-templates/16_compile_file.xl
+// 先编译再修改文件，已编译的模板会保留原来的文字。
+
+string work = dir.temp(prefix="xlang-compile-file-")
+try
+    string source = path.join(work, "label.xte")
+    if not file.writeText(source, "Old: {$name}") then
+        throw IOError "could not save template"
+    end
+    auto previous = template.compileFile(source)
+    if not file.writeText(source, "New: {$name}") then
+        throw IOError "could not update template"
+    end
+
+    var data = {"name": "tea"}
+    println(previous.render(data))
+    println(template.compileFile(source).render(data))
+finally
+    dir.delete(work)
+end

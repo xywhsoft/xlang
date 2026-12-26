@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/13-templates/23_change_context.xl
+// 进入块时把 item 作为当前数据，离开后恢复到外层订单。
+func withItem(TemplateCall call) as bool
+    return call.renderCurrent(call.eval(0))
+end
+
+auto engine = template.engine()
+engine.registerBlock("withItem", withItem, 1, 1)
+string layout = "{$shop}: {#withItem:item}{$name}{#end} / {$shop}"
+var order = {"shop": "A", "item": {"name": "tea"}}
+println(engine.compile(layout).render(order))

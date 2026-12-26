@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/13-templates/17_render_virtual_file.xl
+// 挂载前用相对资源名，挂载后用包含 /app 的完整虚拟路径。
+auto files = vfs.create()
+auto labels = vfs.memory()
+if not labels.put("label.xte", "Item: {$name}") or not labels.seal() then
+    throw IOError "could not prepare template"
+end
+auto mount = files.mount("/app", labels)
+try
+    string source = "/app/label.xte"
+    println(template.renderFileIn(files, source, {"name": "tea"}))
+    auto label = template.compileFileIn(files, source)
+    println(label.render({"name": "rice"}))
+finally
+    mount.unmount()
+end

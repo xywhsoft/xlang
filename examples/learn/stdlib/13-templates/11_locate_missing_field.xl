@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/13-templates/11_locate_missing_field.xl
+// 第 2 行的 {$name} 缺少数据。行列从 1 起算，字节偏移从 0 起算。
+string source = "Order\n{$name}"
+try
+    println(template.render(source, {"id": 42}))
+catch problem
+    auto location = template.errorLocation(problem)
+    if location == null then
+        throw RuntimeError problem.message
+    end
+    // 定位到 name 本身，跳过了开头的两个符号。
+    println(location.line)
+    println(location.column)
+    println(location.offset)
+    println(location.size)
+end

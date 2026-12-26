@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/13-templates/19_register_statement.xl
+// 模板执行到 {#status} 时，引擎会调用 showStatus。
+func showStatus(TemplateCall call) as bool
+    return call.write("ready")
+end
+
+auto engine = template.engine()
+engine.registerStatement("status", showStatus, 0, 0)
+auto page = engine.compile("Order: {#status}")
+println(page.render())

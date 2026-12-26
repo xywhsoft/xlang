@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/13-templates/15_render_file.xl
+// 在临时目录准备一份模板。renderFile 读取文件，再填入数据。
+
+string work = dir.temp(prefix="xlang-render-file-")
+try
+    string source = path.join(work, "label.xte")
+    if not file.writeText(source, "Item: {$name}") then
+        throw IOError "could not save template"
+    end
+    println(template.renderFile(source, {"name": "tea"}))
+finally
+    dir.delete(work)
+end

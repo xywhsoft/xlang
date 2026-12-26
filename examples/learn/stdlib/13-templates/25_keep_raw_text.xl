@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/13-templates/25_keep_raw_text.xl
+// 用 raw 取出原文，适合在模板教程里展示占位符的写法。
+func showSource(TemplateCall call) as bool
+    return call.write(call.raw)
+end
+
+auto engine = template.engine()
+engine.registerRawBlock("source", showSource, 0, 0)
+auto page = engine.compile("{$name} / {#source}{$name}{#end}")
+println(page.render({"name": "tea"}))

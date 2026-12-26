@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/13-templates/18_inspect_node.xl
+// 第一段是带换行的普通文字，第二段是占位符。
+string source = "Order\n{$name}"
+auto page = template.compile(source)
+println(page.source == source)
+println(page.nodeCount)
+
+auto field = page.node(1)
+println(field.source)
+println(field.expression)
+// 节点覆盖整个 {$name}，与缺少字段时只指向 name 的诊断范围不同。
+println(field.line)
+println(field.column)
+println(field.offset)
+println(field.size)

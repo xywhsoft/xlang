@@ -3065,6 +3065,131 @@
       "stdout": "<p>Tea &amp; cake &lt;today&gt;</p>\n"
     },
     {
+      "path": "stdlib/13-templates/04_nested_fields.xl",
+      "title": "从一笔订单读取两个字段",
+      "stdout": "42 - tea\n"
+    },
+    {
+      "path": "stdlib/13-templates/05_reuse_layout.xl",
+      "title": "用同一份模板打印两张标签",
+      "stdout": "Item: tea\nItem: rice\n"
+    },
+    {
+      "path": "stdlib/13-templates/06_choose_status.xl",
+      "title": "根据布尔值选择订单状态",
+      "stdout": "paid\nunpaid\n"
+    },
+    {
+      "path": "stdlib/13-templates/07_filter_rows.xl",
+      "title": "在循环中只打印有货的商品",
+      "stdout": "tea\nsoup\n"
+    },
+    {
+      "path": "stdlib/13-templates/08_reuse_fragment.xl",
+      "title": "给重复使用的片段命名",
+      "stdout": "[tea] + [tea]\n"
+    },
+    {
+      "path": "stdlib/13-templates/09_change_delimiters.xl",
+      "title": "保留普通花括号并更换模板定界符",
+      "stdout": "{tea}\n"
+    },
+    {
+      "path": "stdlib/13-templates/10_missing_field.xl",
+      "title": "对照缺少字段和可选字段的处理",
+      "stdout": "missing note\nnote=[]\n"
+    },
+    {
+      "path": "stdlib/13-templates/11_locate_missing_field.xl",
+      "title": "把模板错误定位到行、列和字节范围",
+      "stdout": "2\n3\n8\n4\n"
+    },
+    {
+      "path": "stdlib/13-templates/12_render_to_buffer.xl",
+      "title": "在已有标题后面追加渲染结果",
+      "stdout": "3\nItem: tea\n"
+    },
+    {
+      "path": "stdlib/13-templates/13_limit_output.xl",
+      "title": "限制输出字节数并检查失败后的缓冲区",
+      "stdout": "too long\nItem: 茶\n"
+    },
+    {
+      "path": "stdlib/13-templates/14_render_to_writer.xl",
+      "title": "向同一个输出流写入两条记录",
+      "stdout": "4\ntea|rice|\n"
+    },
+    {
+      "path": "stdlib/13-templates/15_render_file.xl",
+      "title": "从文件加载模板并直接输出",
+      "stdout": "Item: tea\n"
+    },
+    {
+      "path": "stdlib/13-templates/16_compile_file.xl",
+      "title": "修改模板文件后比较新旧结果",
+      "stdout": "Old: tea\nNew: tea\n"
+    },
+    {
+      "path": "stdlib/13-templates/17_render_virtual_file.xl",
+      "title": "从内存挂载的模板读取两次",
+      "stdout": "Item: tea\nItem: rice\n"
+    },
+    {
+      "path": "stdlib/13-templates/18_inspect_node.xl",
+      "title": "对照模板中的文本和占位符",
+      "stdout": "true\n2\n{$name}\nname\n2\n1\n6\n7\n"
+    },
+    {
+      "path": "stdlib/13-templates/19_register_statement.xl",
+      "title": "注册一个不带参数的模板指令",
+      "stdout": "Order: ready\n"
+    },
+    {
+      "path": "stdlib/13-templates/20_register_function.xl",
+      "title": "给模板增加调整大小写的函数",
+      "stdout": "TEA\n"
+    },
+    {
+      "path": "stdlib/13-templates/21_inspect_argument.xl",
+      "title": "比较参数写法与求值结果",
+      "stdout": "show\n1\n0\nname\ntea\n"
+    },
+    {
+      "path": "stdlib/13-templates/22_optional_block.xl",
+      "title": "决定是否渲染自定义块的正文",
+      "stdout": "Order: paid\nOrder:\n"
+    },
+    {
+      "path": "stdlib/13-templates/23_change_context.xl",
+      "title": "只在块内切换当前数据",
+      "stdout": "A: tea / A\n"
+    },
+    {
+      "path": "stdlib/13-templates/24_read_scopes.xl",
+      "title": "在回调中读取根数据、当前行和全局设置",
+      "stdout": "A: tea (box)\nA: rice (box)\n"
+    },
+    {
+      "path": "stdlib/13-templates/25_keep_raw_text.xl",
+      "title": "在原文块中保留占位符",
+      "stdout": "tea / {$name}\n"
+    },
+    {
+      "path": "stdlib/13-templates/26_resolve_include.xl",
+      "title": "按名称提供另一个模板",
+      "stdout": "Order: [tea]\n"
+    },
+    {
+      "path": "stdlib/13-templates/27_custom_file.xl",
+      "title": "用注册了指令的引擎编译模板文件",
+      "stdout": "Order: ready\n"
+    },
+    {
+      "path": "stdlib/13-templates/28_custom_virtual_file.xl",
+      "title": "为虚拟文件中的模板提供自定义函数",
+      "stdout": "Order: TEA\n"
+    },
+    {
       "path": "stdlib/14-logging/01_filter_by_level.xl",
       "title": "按最低级别筛选控制台日志",
       "stdout": "stock low\n"

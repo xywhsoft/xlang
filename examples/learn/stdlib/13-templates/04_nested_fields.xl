@@ -1,0 +1,4 @@
+// 运行 xl run examples/learn/stdlib/13-templates/04_nested_fields.xl
+// 点号沿着字典逐层取值，item.name 表示商品的名称。
+var order = {"id": 42, "item": {"name": "tea"}}
+println(template.render("{$id} - {$item.name}", order))

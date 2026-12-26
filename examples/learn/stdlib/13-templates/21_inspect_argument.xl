@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/13-templates/21_inspect_argument.xl
+// 模板里写的是 name，传入的数据决定本次取到的值。
+func show(TemplateCall call) as bool
+    println(call.name)
+    println(call.argumentCount)
+    auto argument = call.argument(0)
+    println(argument.index)
+    println(argument.source)
+    return call.write(string(call.eval(0)))
+end
+
+auto engine = template.engine()
+engine.registerFunction("show", show, 1, 1)
+println(engine.compile("{@show:name}").render({"name": "tea"}))

@@ -56,7 +56,7 @@
 | `net/stdlib_tls_session.xl` | [取出 ClientHello](21-tls/02_take_client_hello.xl) | 原版还检查初始角色、对端证书数与释放状态。 |
 | `net/stdlib_tls_session_pair.xl` | [内存中交换 TLS 记录](21-tls/03_exchange_tls_records_in_memory.xl) | 原版使用带中间 CA 的证书链，并保留明文中的内嵌零字节。 |
 | `net/stdlib_tls_stream.xl` | [验证证书名称](21-tls/01_verify_certificate_name.xl)、[回环 TLS 传输](21-tls/04_exchange_over_verified_loopback.xl) | 原版额外演示异步收发两个方向的消息。 |
-| `io/stdlib_template.xl` | [填入字段](13-templates/01_render_value.xl)、[重复记录](13-templates/02_repeat_rows.xl)、[转义 HTML 正文](13-templates/03_escape_html_text.xl) | 条件、节点检查、自定义定界符与模板文件。 |
+| `io/stdlib_template.xl` | [填入字段](13-templates/01_render_value.xl)、[重复记录](13-templates/02_repeat_rows.xl)、[转义 HTML 正文](13-templates/03_escape_html_text.xl) | 继续练习[条件与重复](13-templates/README.md#条件与重复)、[定位问题](13-templates/README.md#定位问题)和[读取文件](13-templates/README.md#从文件读取)。 |
 | `io/stdlib_log.xl`、`io/stdlib_logging.xl`、`io/stdlib_log_formats.xl` | [筛选控制台日志](14-logging/01_filter_by_level.xl)、[结构化日志记录](14-logging/02_json_record.xl) | 默认 logger、自定义 sink、文件滚动、异步队列与 ring。 |
 | `http/parse.xl`、`http/tcp.xl` | [解析请求](10-http/01_parse_request.xl)、[读取定长正文](10-http/02_read_fixed_body.xl)、[读取分块正文](10-http/03_read_chunked_body.xl)、[回环交换](10-http/04_loopback_exchange.xl) | 二进制正文、尾部字段、管线化与协议交接。 |
 | `websocket/protocol.xl`、`websocket/loopback.xl` | [帧头](11-websocket/01_frame_header.xl)、[升级应答](11-websocket/02_validate_upgrade.xl)、[掩码](11-websocket/03_mask_payload.xl)、[关闭码](11-websocket/04_close_value.xl)、[回环消息](11-websocket/05_loopback_echo.xl) | 在二进制消息和关闭原因中保留内嵌零字节。 |

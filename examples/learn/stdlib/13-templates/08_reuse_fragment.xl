@@ -1,0 +1,5 @@
+// 运行 xl run examples/learn/stdlib/13-templates/08_reuse_fragment.xl
+// #define 保存片段，只有 #include 才在当前位置输出它。
+string label = "{#define:'label'}[{$name}]{#end}"
+string pair = "{#include:'label'} + {#include:'label'}"
+println(template.render(label + pair, {"name": "tea"}))

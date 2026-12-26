@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/13-templates/24_read_scopes.xl
+// 每行的商品名不同，店名来自整张订单，计量单位来自渲染选项。
+func row(TemplateCall call) as bool
+    string shop = string(call.root["shop"])
+    string name = string(call.current["name"])
+    string unit = string(call.global["unit"])
+    return call.write(shop + ": " + name + " (" + unit + ")\n")
+end
+
+auto engine = template.engine()
+engine.registerStatement("row", row, 0, 0)
+auto options = TemplateRenderOptions()
+options.global = {"unit": "box"}
+var order = {"shop": "A", "items": [{"name": "tea"}, {"name": "rice"}]}
+print(engine.compile("{#foreach:items}{#row}{#end}").render(order, options))

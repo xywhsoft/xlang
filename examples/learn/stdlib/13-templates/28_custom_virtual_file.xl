@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/stdlib/13-templates/28_custom_virtual_file.xl
+// 先把模板加入内存资源，再让同一个引擎编译并填充数据。
+func upper(TemplateCall call) as bool
+    return call.write(string.upper(string(call.eval(0))))
+end
+
+auto engine = template.engine()
+engine.registerFunction("upper", upper, 1, 1)
+auto files = vfs.create()
+auto labels = vfs.memory()
+if not labels.put("label.xte", "Order: {@upper:name}") or not labels.seal() then
+    throw IOError "could not prepare template"
+end
+
+auto mount = files.mount("/app", labels)
+try
+    auto label = engine.compileFileIn(files, "/app/label.xte")
+    println(label.render({"name": "tea"}))
+finally
+    mount.unmount()
+end

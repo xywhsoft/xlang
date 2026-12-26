@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/13-templates/10_missing_field.xl
+// 默认情况下，数据里漏掉字段会报错。只有明确允许空值时才放宽检查。
+auto label = template.compile("note=[{$note}]")
+var data = {"name": "tea"}
+try
+    println(label.render(data))
+catch problem
+    if problem.domain != "xrt.template" then
+        throw RuntimeError problem.message
+    end
+    println("missing note")
+end
+
+auto options = TemplateRenderOptions()
+options.strictUndefined = false
+println(label.render(data, options))

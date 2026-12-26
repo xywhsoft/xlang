@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/13-templates/20_register_function.xl
+// eval(0) 取得第一个参数在本次数据中的值。
+func upper(TemplateCall call) as bool
+    string name = string(call.eval(0))
+    return call.write(string.upper(name))
+end
+
+auto engine = template.engine()
+// 最少和最多参数都设为 1，调用者必须传一个参数。
+engine.registerFunction("upper", upper, 1, 1)
+auto page = engine.compile("{@upper:name}")
+println(page.render({"name": "tea"}))

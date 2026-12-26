@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/13-templates/14_render_to_writer.xl
+// 先用内存中的输出流观察实际写入的字节。
+auto writer = io.bufferWriter()
+try
+    auto row = template.compile("{$name}|")
+    println(row.writeTo(writer, {"name": "tea"}))
+    row.writeTo(writer, {"name": "rice"})
+    println(encoding.decodeUtf8(writer.toBytes()))
+finally
+    writer.close()
+end

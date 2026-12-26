@@ -188,9 +188,9 @@
 
 ## 模板
 
-- [把一个数据字段填入模板](13-templates/01_render_value.xl)
-- [在模板里重复输出多条记录](13-templates/02_repeat_rows.xl)
-- [在 HTML 段落中转义标题](13-templates/03_escape_html_text.xl)
+先[填入字段](13-templates/01_render_value.xl)，再[选择状态](13-templates/06_choose_status.xl)，最后[按条件打印多条记录](13-templates/07_filter_rows.xl)。
+
+[文本模板完整路线](13-templates/README.md)还包括 HTML 转义、错误定位、文件加载和自定义函数。
 
 ## 项目模板
 

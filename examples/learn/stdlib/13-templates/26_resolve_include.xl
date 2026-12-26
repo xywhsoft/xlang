@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/13-templates/26_resolve_include.xl
+// 解析器接收到 include 中的名称。只为已知名称返回模板。
+auto label = template.compile("[{$name}]")
+auto options = TemplateRenderOptions()
+options.resolver = func(string name) as Template?
+    if name == "label" then
+        return label
+    end
+    return null
+end
+
+auto page = template.compile("Order: {#include:'label'}")
+println(page.render({"name": "tea"}, options))

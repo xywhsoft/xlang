@@ -1,0 +1,5 @@
+// 运行 xl run examples/learn/stdlib/13-templates/05_reuse_layout.xl
+// 标签格式只编译一次，每次 render 都可以换一份数据。
+auto label = template.compile("Item: {$name}")
+println(label.render({"name": "tea"}))
+println(label.render({"name": "rice"}))

@@ -1,0 +1,5 @@
+// 运行 xl run examples/learn/stdlib/13-templates/06_choose_status.xl
+// #if 读取 paid，#else 给出另一种结果，#end 结束条件。
+auto status = template.compile("{#if:paid}paid{#else}unpaid{#end}")
+println(status.render({"paid": true}))
+println(status.render({"paid": false}))

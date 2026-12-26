@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/13-templates/22_optional_block.xl
+// 交给 renderBody 的正文仍然可以使用模板语法。
+func whenPaid(TemplateCall call) as bool
+    if bool(call.eval(0)) then
+        return call.renderBody()
+    end
+    return true
+end
+
+auto engine = template.engine()
+engine.registerBlock("whenPaid", whenPaid, 1, 1)
+auto label = engine.compile("Order:{#whenPaid:paid} paid{#end}")
+println(label.render({"paid": true}))
+println(label.render({"paid": false}))

@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/stdlib/13-templates/13_limit_output.xl
+// 茶占 3 个 UTF-8 字节。先设置 2 字节上限，再放宽到 3。
+auto options = TemplateRenderOptions()
+options.maxOutputBytes = 2
+auto label = template.compile("{$name}")
+Buffer output = Buffer("Item: ")
+var data = {"name": "茶"}
+try
+    label.appendTo(output, data, options)
+catch problem
+    if problem.domain != "xrt.template" then
+        throw RuntimeError problem.message
+    end
+    println("too long")
+end
+
+// 失败的那次没有在缓冲区留下半个汉字。
+options.maxOutputBytes = 3
+label.appendTo(output, data, options)
+println(output.text())

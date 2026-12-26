@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/13-templates/07_filter_rows.xl
+// 先进入一条记录，再判断它自己的 stock 字段。每个块各用一个 #end。
+var data = {"items": [
+    {"name": "tea", "stock": true},
+    {"name": "rice", "stock": false},
+    {"name": "soup", "stock": true}
+]}
+string row = "{#if:stock}{$name}\n{#end}"
+auto list = template.compile("{#foreach:items}" + row + "{#end}")
+print(list.render(data))

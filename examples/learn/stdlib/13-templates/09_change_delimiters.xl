@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/13-templates/09_change_delimiters.xl
+// 让模板只处理 < 和 > 之间的占位符，外层花括号原样显示。
+auto syntax = TemplateCompileOptions()
+syntax.open = "<"
+syntax.close = ">"
+auto label = template.compile("{<$name>}", syntax)
+println(label.render({"name": "tea"}))
