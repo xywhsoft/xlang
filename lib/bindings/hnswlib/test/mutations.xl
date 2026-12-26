@@ -1,0 +1,53 @@
+import hnswlib
+
+auto index = hnswlib.Index(2, 2)
+assert index.search([0.0, 0.0], 1).length == 0
+array<float> values = [3.0, 4.0]
+index.upsert(0, values)
+values[0] = 100.0
+int big = 5000000000
+index.upsert(big, [7.0, 0.0])
+auto old = index.search([0.0, 0.0], 5)
+assert old.length == 2 and old[0].id == 0 and old[0].distance == 25.0
+assert old[1].id == big and old[1].distance == 49.0
+index.upsert(big, [1.0, 0.0])
+assert index.count() == 2
+assert index.search([0.0, 0.0], 1)[0].id == big
+assert index.remove(big) and not index.remove(big)
+assert not index.contains(big) and index.count() == 1
+assert index.search([0.0, 0.0], 2)[0].id == 0
+try
+    index.upsert(1, [1.0, 0.0])
+    assert false
+catch ValueError
+end
+index.upsert(big, [2.0, 0.0])
+assert index.contains(big)
+index.grow(4)
+index.upsert(1, [1.0, 0.0])
+index.setEf(80)
+auto hits = index.search([0.0, 0.0], 3)
+assert hits[0].id == 1 and hits[1].id == big and hits[2].id == 0
+assert index.remove(0) and index.remove(1) and index.remove(big)
+assert index.search([0.0, 0.0], 1).length == 0
+index.close()
+index.close()
+assert old[1].distance == 49.0 and hits[1].distance == 4.0
+try
+    index.count()
+    assert false
+catch RuntimeError
+end
+
+auto cosine = hnswlib.Index(2, 3, space = "cosine")
+cosine.upsert(11, [3e300, 4e300])
+cosine.upsert(12, [-1.0, 0.0])
+auto unit = cosine.search([1e-300, 0.0], 2)
+assert unit[0].id == 11 and math.abs(unit[0].distance - 0.4) < 0.00001
+assert unit[1].distance == 2.0
+auto dot = hnswlib.Index(2, 2, "ip")
+dot.upsert(7, [1.0, 2.0])
+dot.upsert(8, [2.0, -2.0])
+auto nearest = dot.search([3.0, 1.0], 1)
+assert nearest[0].id == 7 and nearest[0].distance == -4.0
+assert hnswlib.l2sq("-1.5, 1", "0.5, 0") == 5.0

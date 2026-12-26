@@ -1,0 +1,56 @@
+{
+  "name": "hnswlib",
+  "platform": "win_x64",
+  "upstreamSha256": "cf61d7dd8dc9bfba7f4abe0ed26698e90ac9f49a0badb2e1b0f3ba89b72cf3bb",
+  "upstreamVersion": "0.8.0",
+  "nativeSha256": "3220a5f2f5330d3784d792022115c99a045bea52d452fb87a9cb3824230982cc",
+  "archive": "D:/xlang-dev-materials/core-extlibs/hnswlib-win_x64-4_uspoa1/hnswlib-win_x64.zip",
+  "archiveSha256": "ea54bc825a6a3a9a7977dc4c36e8aa38e52c0edc29490517c8c229d20818b888",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/nearby.xl": "0eb954848f1eb24b66761be4fe6a536d981d17c4a0292fdee1ba07c43ed46661",
+    "include/xl_hnsw.h": "b1b41289eeeb346001a7846d08dd560f3e176ae62c703d4924a19573228cbe74",
+    "native/binding.cc": "2c75a49567d9728c68fbf7e6b4c7d9207da52e6688e38e83b036be2f94ae7f01",
+    "README.md": "4f3d03b399449c0a76c734bc3f24eccb7b5628d1902e3296c4375c09d8bf5d01",
+    "src/hnswlib.xl": "d927e9b4067f1c8620e23a2e85ca1cc752e728c6b743f652051ef1eda77a898b",
+    "test/errors.xl": "ae3b83057a329367c2e0c0435d107c865e9521c941301303114c585a27fcfc45",
+    "test/mutations.xl": "1aa9b43abf4e0fd96a8ac36b768a7a99d65439a92413d5fcd685a4db7d237fd2"
+  },
+  "tests": [
+    {
+      "source": "extlib_hnswlib.xl",
+      "sha256": "e02a66cf8553c77da0625503ba2b5395aab3477cb8466619705f0c72f936cd82"
+    },
+    {
+      "source": "nearby.xl",
+      "sha256": "0eb954848f1eb24b66761be4fe6a536d981d17c4a0292fdee1ba07c43ed46661"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "ae3b83057a329367c2e0c0435d107c865e9521c941301303114c585a27fcfc45"
+    },
+    {
+      "source": "mutations.xl",
+      "sha256": "1aa9b43abf4e0fd96a8ac36b768a7a99d65439a92413d5fcd685a4db7d237fd2"
+    },
+    {
+      "source": "01_compare_squared_distances.xl",
+      "sha256": "d491e02c720912e8f7623ab25cd9e8d13c221489e9fb5a8b0c54898a5e74338e"
+    },
+    {
+      "source": "exhaustive.xl",
+      "sha256": "e5c797f926780503fa37601a891ec19fe50837663e79e05d7224c219cd07db3c"
+    }
+  ],
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "exhaustive top-5 comparison after deletion: 3 spaces, 4 queries"
+  ],
+  "installed": false
+}

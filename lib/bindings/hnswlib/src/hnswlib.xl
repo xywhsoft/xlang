@@ -1,0 +1,198 @@
+extern "xl_hnsw_create" @no_raise func _create(c_int width, c_int capacity, c_int inner, c_int degree, c_int construction, c_int ef) as point
+extern "xl_hnsw_close" @no_raise func _close(point handle)
+extern "xl_hnsw_count" @no_raise func _count(point handle) as c_int
+extern "xl_hnsw_contains" @no_raise func _contains(point handle, c_longlong id) as c_int
+extern "xl_hnsw_put" @header("xl_hnsw.h") @no_raise @c_array_group(2,2,1,"int",3) @c_array_input(2,0,"const float*","value") func _put(point handle, c_longlong id, array<c_float> row, int width) as c_int
+extern "xl_hnsw_remove" @no_raise func _remove(point handle, c_longlong id) as c_int
+extern "xl_hnsw_grow" @no_raise func _grow(point handle, c_int capacity) as c_int
+extern "xl_hnsw_ef" @no_raise func _ef(point handle, c_int ef)
+extern "xl_hnsw_query" @header("xl_hnsw.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const float*","value") func _query(point handle, array<c_float> row, int width, c_int k) as point
+extern "xl_hnsw_size" @no_raise func _size(point hits) as c_int
+extern "xl_hnsw_label" @no_raise func _label(point hits, c_int index) as c_longlong
+extern "xl_hnsw_distance" @no_raise func _distance(point hits, c_int index) as c_double
+extern "xl_hnsw_free" @no_raise func _free(point hits)
+
+export class Hit
+    int id
+    float distance
+
+    create(int id, float distance)
+        self.id = id
+        self.distance = distance
+    end
+end
+
+func positive(int value) as c_int
+    if value <= 0 or value > 2147483647 then throw ValueError "Expected a positive 32-bit integer" end
+    return c_int(value)
+end
+
+export class Index
+    private point handle
+    private int width
+    private bool cosine
+    private float bound
+
+    create(int dimensions, int capacity, string space = "l2", int m = 16, int construction = 200, int ef = 50)
+        if space != "l2" and space != "ip" and space != "cosine" then throw ValueError "Unknown HNSW space" end
+        if m < 2 or m > 10000 or construction < m then throw ValueError "Invalid HNSW construction parameters" end
+        self.width = dimensions
+        self.cosine = space == "cosine"
+        self.handle = _create(positive(dimensions), positive(capacity), c_int(int(space != "l2")), positive(m), positive(construction), positive(ef))
+        if self.handle == null then throw RuntimeError "Cannot allocate HNSW index" end
+        // Keep the worst-case squared distance within float32 range.
+        self.bound = math.sqrt(8.0e37 / float(dimensions))
+    end
+
+    destroy()
+        _close(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _close(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "HNSW index is closed" end
+        return self.handle
+    end
+
+    private func vector(array<float> values) as array<c_float>
+        if values.length != self.width then throw ValueError "Vector dimension mismatch" end
+        float scale = 0.0
+        for x in values
+            if not math.isFinite(x) then throw ValueError "Non-finite vector" end
+            if math.abs(x) > scale then scale = math.abs(x) end
+        end
+        array<c_float> result = []
+        if self.cosine then
+            if scale == 0.0 then throw ValueError "Zero vector has no cosine" end
+            float sum = 0.0
+            for x in values
+                float part = x / scale
+                sum += part * part
+            end
+            float norm = math.sqrt(sum)
+            for x in values
+                result.push(c_float((x / scale) / norm))
+            end
+        else
+            if scale > self.bound then throw ValueError "Unsafe float32 vector magnitude" end
+            for x in values
+                result.push(c_float(x))
+            end
+        end
+        return result
+    end
+
+    private func mutation(int status)
+        if status < 0 then
+            // The upstream graph may be partly modified after an allocation error.
+            self.close()
+            throw RuntimeError "HNSW mutation failed, index closed"
+        end
+    end
+
+    func count() as int
+        return int(_count(self.checked()))
+    end
+
+    func contains(int id) as bool
+        return int(_contains(self.checked(), c_longlong(id))) == 1
+    end
+
+    func setEf(int ef)
+        _ef(self.checked(), positive(ef))
+    end
+
+    func grow(int capacity)
+        int status = int(_grow(self.checked(), positive(capacity)))
+        self.mutation(status)
+        if status == 0 then throw ValueError "New capacity must exceed current capacity" end
+    end
+
+    func upsert(int id, array<float> values)
+        if id < 0 then throw ValueError "Expected a non-negative label" end
+        auto row = self.vector(values)
+        int status = int(_put(self.checked(), c_longlong(id), row, row.length))
+        self.mutation(status)
+        if status == 0 then throw ValueError "Index capacity reached, call grow" end
+    end
+
+    func remove(int id) as bool
+        int status = int(_remove(self.checked(), c_longlong(id)))
+        self.mutation(status)
+        return status == 1
+    end
+
+    func search(array<float> values, int k) as array<Hit>
+        auto row = self.vector(values)
+        point hits = _query(self.checked(), row, row.length, positive(k))
+        if hits == null then throw RuntimeError "HNSW search failed" end
+        try
+            array<Hit> result = []
+            int size = int(_size(hits))
+            int i = 0
+            while i < size
+                result.push(Hit(int(_label(hits, c_int(i))), float(_distance(hits, c_int(i)))))
+                i += 1
+            end
+            return result
+        finally
+            _free(hits)
+        end
+    end
+end
+
+// Original compatibility helpers. They do not change the graph configuration.
+export func space(int id) as string
+    array<string> names = ["l2", "ip", "cosine"]
+    if id < 0 or id >= names.length then return "Unknown" end
+    return names[id]
+end
+
+export func param(int id) as string
+    array<string> names = ["M", "ef_construction", "ef_search", "max_elements", "random_seed"]
+    if id < 0 or id >= names.length then return "Unknown" end
+    return names[id]
+end
+
+export func optimalM(int dim) as int
+    if dim <= 32 then return 16 end
+    if dim <= 128 then return 32 end
+    if dim <= 512 then return 48 end
+    return 64
+end
+
+export func memoryPerElement(int m, int dim) as int
+    return m * 8 + dim * 4 + 64
+end
+
+export func searchOps(int n, int ef, int m) as int
+    int steps = 1
+    while n > 1
+        steps += 1
+        n = n >> 1
+    end
+    return steps * ef * m
+end
+
+export func l2sq(string a, string b) as float
+    auto left = string.split(a, ",")
+    auto right = string.split(b, ",")
+    if left.length != right.length or a == "" then throw ValueError "Dimension mismatch" end
+    float sum = 0.0
+    int i = 0
+    while i < left.length
+        auto validX, x = float.tryParse(string.trim(left[i]))
+        auto validY, y = float.tryParse(string.trim(right[i]))
+        if not validX or not validY then throw ValueError "Invalid coordinate" end
+        float delta = x - y
+        sum += delta * delta
+        i += 1
+    end
+    if not math.isFinite(sum) then throw ValueError "Distance out of range" end
+    return sum
+end

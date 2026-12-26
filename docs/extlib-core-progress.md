@@ -33,6 +33,10 @@
 2. `embeddings` 读取带词数与维数的词向量文本，支持查词、对分词结果做均值池化和单位化。用一份可手算的词表联测文本检索。此范围不包含 Transformer 推理。
 3. `dataframe` 接收有列名的矩形文本表，复制输入，按列投影、筛选、同名键内连接，对指定列做严格数值解析并分组统计。以已付款订单关联商品分类后汇总为验收场景。CSV 方言交给专门的文件解析库。
 
+### 本轮进度
+
+2026-12-26 已有 5 个 Windows x64 候选，其中 3 个为纯源码包，2 个携带上游原生库。另 54 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一组优先验证 `faiss`、`sentencepiece` 和 `tokenizers`。
+
 ### 原生机器学习包设计
 
 - `libsvm` 使用 LIBSVM 3.36，接受定长浮点数组，支持 C-SVC 分类和 ε-SVR 回归、线性和径向基核。模型拥有训练数据，训练成功后只允许预测和导出。用独立编译的上游预测程序读取导出文件并对照输出。
@@ -46,10 +50,11 @@
 | 包 | Windows x64 验收 | 后续工作 |
 | --- | --- | --- |
 | [libsvm 2.0.0](../lib/bindings/libsvm/README.md) | [7 个入口](../dev/release-materials/provenance/core-ml-libsvm-win-x64-20261226.json)通过。用上游 svm-predict 复核 JIT 和 AOT 导出的非线性模型 | 模型加载、更多训练选项、Linux 实跑 |
+| [hnswlib 2.0.0](../lib/bindings/hnswlib/README.md) | [6 个入口](../dev/release-materials/provenance/core-ml-hnswlib-win-x64-20261226.json)通过。检查更新、逻辑删除、扩容和标签恢复。96 个点中删去 1 个，三种度量的 12 次高 ef 查询均与独立穷举的前 5 个标签一致 | 索引持久化、规模化召回与性能评测、Linux 实跑 |
 
 ### 已验证的源码候选
 
-2026-12-26 首批有 3 个包具备可运行的源码候选，另 56 个待建设或逐一复核。在仓库根目录运行 `python -B tools/check_core_extlibs.py`，脚本将子进程的包路径指向 `lib/bindings`，使用根运行目录的编译器。验证期间不替换已安装包。可加 `--suite vectors` 或 `--suite dataframe` 单独验证。
+在仓库根目录运行 `python -B tools/check_core_extlibs.py`，脚本将子进程的包路径指向 `lib/bindings`，使用根运行目录的编译器。验证期间不替换已安装包。可加 `--suite vectors` 或 `--suite dataframe` 单独验证。
 
 | 包 | Windows x64，xlang 0.8.0 | 后续工作 |
 | --- | --- | --- |

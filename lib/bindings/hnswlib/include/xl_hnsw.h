@@ -1,0 +1,23 @@
+#pragma once
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+void *xl_hnsw_create(int width, int capacity, int inner, int degree, int construction, int ef);
+void xl_hnsw_close(void *handle);
+int xl_hnsw_count(void *handle);
+int xl_hnsw_contains(void *handle, long long id);
+int xl_hnsw_put(void *handle, long long id, const float *values, int width);
+int xl_hnsw_remove(void *handle, long long id);
+int xl_hnsw_grow(void *handle, int capacity);
+void xl_hnsw_ef(void *handle, int ef);
+void *xl_hnsw_query(void *handle, const float *query, int width, int k);
+int xl_hnsw_size(void *hits);
+long long xl_hnsw_label(void *hits, int index);
+double xl_hnsw_distance(void *hits, int index);
+void xl_hnsw_free(void *hits);
+
+#ifdef __cplusplus
+}
+#endif

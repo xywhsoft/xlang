@@ -1,0 +1,10 @@
+import hnswlib
+
+auto index = hnswlib.Index(2, 3)
+index.upsert(101, [1.0, 2.0])
+index.upsert(102, [4.0, 2.0])
+index.upsert(103, [3.0, 1.0])
+for hit in index.search([1.0, 1.0], 2)
+    println(string(hit.id) + " " + float.format(hit.distance, ".1"))
+end
+index.close()

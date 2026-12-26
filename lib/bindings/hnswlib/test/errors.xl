@@ -1,0 +1,66 @@
+import hnswlib
+
+try
+    hnswlib.Index(0, 1)
+    assert false
+catch ValueError
+end
+try
+    hnswlib.Index(1, -1)
+    assert false
+catch ValueError
+end
+try
+    hnswlib.Index(2, 2, "cosine", 1)
+    assert false
+catch ValueError
+end
+try
+    hnswlib.Index(2, 2, "invalid")
+    assert false
+catch ValueError
+end
+auto index = hnswlib.Index(2, 4, "cosine")
+index.upsert(1, [1.0, 0.0])
+try
+    index.upsert(1, [0.0, 0.0])
+    assert false
+catch ValueError
+end
+try
+    index.upsert(-1, [1.0, 1.0])
+    assert false
+catch ValueError
+end
+try
+    index.upsert(1, [math.inf, 1.0])
+    assert false
+catch ValueError
+end
+try
+    index.grow(3)
+    assert false
+catch ValueError
+end
+try
+    index.setEf(0)
+    assert false
+catch ValueError
+end
+try
+    index.search([1.0], 1)
+    assert false
+catch ValueError
+end
+try
+    index.search([1.0, 1.0], 0)
+    assert false
+catch ValueError
+end
+try
+    hnswlib.l2sq("1.5,bad", "1,2")
+    assert false
+catch ValueError
+end
+assert index.count() == 1
+assert index.search([1.0, 0.0], 1)[0].distance == 0.0
