@@ -19,13 +19,15 @@ ControlLesson.run(func(xui.Context ui)
     assert ui.setRootWidget(timeline) == xui.XUI_OK
     assert ui.layout() == xui.XUI_OK
 
-    // 左侧标题占 40 像素，每帧宽 10 像素。
-    auto before = timeline.hitTest(81, 21)
+    // 标题宽 40，每帧宽 10，横坐标 81 对应第 4 帧。
+    // 标尺高 20，第一行高 20。选行中点 y=30，避开区间上下的留白。
+    auto before = timeline.hitTest(81, 30)
     println(int(before.iFrame))
     println(before.iType == xui.XUI_TIMELINE_HIT_SPAN)
 
     assert timeline.setOffset(60, 0) == xui.XUI_OK
-    auto after = timeline.hitTest(81, 21)
+    // 滚动 60 像素相当于前进 6 帧。第 10 帧位于第 8 到 12 帧的区间内。
+    auto after = timeline.hitTest(81, 30)
     println(int(after.iFrame))
     println(after.iType == xui.XUI_TIMELINE_HIT_SPAN)
 end)
