@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/07-process/38_redirect_stderr.xl
+// 标准输出交给空设备。错误流保留在自己的文件中。
+auto errors = file.temp()
+try
+    auto command = process.shell("echo missing 1>&2")
+    command.stdio(process.stdout, process.stdioNull)
+    command.stderr(errors)
+    auto child = command.start()
+    if child.wait(5000) == null then
+        throw RuntimeError "child did not exit"
+    end
+    println(encoding.decodeUtf8(errors.readAtExact(0, 7)))
+finally
+    errors.close()
+end

@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/07-process/34_read_error_stream.xl
+// 少量错误文字可以在子进程退出后读回。大量输出建议用 run 同时收集两条流。
+auto child = process.start("echo missing 1>&2")
+if child.wait(5000) == null then
+    throw RuntimeError "child did not exit"
+end
+auto errors = child.stderrReader()
+try
+    println(string.trim(encoding.decodeUtf8(errors.readAll())))
+finally
+    errors.close()
+end

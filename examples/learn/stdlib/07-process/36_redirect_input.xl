@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/stdlib/07-process/36_redirect_input.xl
+// 需要系统 sort。写入后把文件位置移回开头，排序程序才能读到两行。
+auto source = file.temp()
+try
+    source.writeAll(b"beta\nalpha\n")
+    source.seek(0)
+    auto command = process.cmd("sort")
+    command.stdin(source)
+    auto child = command.start()
+    auto status = child.wait(5000)
+    if status == null or status.code != 0 then
+        throw RuntimeError "sort did not finish"
+    end
+    auto output = child.stdoutReader()
+    try
+        for line in string.splitLines(string.trim(encoding.decodeUtf8(output.readAll())))
+            println(line)
+        end
+    finally
+        output.close()
+    end
+finally
+    source.close()
+end

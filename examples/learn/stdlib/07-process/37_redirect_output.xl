@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/07-process/37_redirect_output.xl
+// echo 会在 tea 后面附加平台相关的换行。这里只读取前 3 个字节。
+auto output = file.temp()
+try
+    auto command = process.shell("echo tea")
+    command.stdout(output)
+    auto child = command.start()
+    auto status = child.wait(5000)
+    if status == null or status.code != 0 then
+        throw RuntimeError "echo did not finish"
+    end
+    println(encoding.decodeUtf8(output.readAtExact(0, 3)))
+finally
+    output.close()
+end

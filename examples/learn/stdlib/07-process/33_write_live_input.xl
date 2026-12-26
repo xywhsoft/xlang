@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/stdlib/07-process/33_write_live_input.xl
+// 需要系统 sort。这里的输入很短，可以先写完、关闭，再等待并取出结果。
+auto child = process.start(process.cmd("sort"))
+auto input = child.stdinWriter()
+try
+    input.writeAll(b"beta\n")
+    input.writeAll(b"alpha\n")
+finally
+    input.close()
+end
+
+auto status = child.wait(5000)
+if status == null or status.code != 0 then
+    throw RuntimeError "sort did not finish"
+end
+auto output = child.stdoutReader()
+try
+    string text = encoding.decodeUtf8(output.readAll())
+    for line in string.splitLines(string.trim(text))
+        println(line)
+    end
+finally
+    output.close()
+end

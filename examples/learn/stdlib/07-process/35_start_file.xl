@@ -1,0 +1,23 @@
+// 运行 xl run examples/learn/stdlib/07-process/35_start_file.xl
+// 需要系统 sort。用文件名传入输入路径，子进程无需再从标准输入等待数据。
+
+string work = dir.temp(prefix="xlang-start-file-")
+try
+    string source = path.join(work, "drink list.txt")
+    if not file.writeText(source, "tea\n") then
+        throw IOError "could not save input"
+    end
+    auto child = os.startFile("sort", [source])
+    auto status = child.wait(5000)
+    if status == null or status.code != 0 then
+        throw RuntimeError "sort did not finish"
+    end
+    auto reader = child.stdoutReader()
+    try
+        println(string.trim(encoding.decodeUtf8(reader.readAll())))
+    finally
+        reader.close()
+    end
+finally
+    dir.delete(work)
+end

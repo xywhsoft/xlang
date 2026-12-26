@@ -1,0 +1,5 @@
+// 运行 xl run examples/learn/stdlib/07-process/46_return_status.xl
+// os.chain 会等待命令结束，适合已知会很快返回的命令。
+// 需要设置超时时间时，可改用 process.exitCode("exit 7", 5000)。
+int code = os.chain("exit 7")
+println(code)

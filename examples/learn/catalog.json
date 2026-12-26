@@ -3039,6 +3039,96 @@
       "title": "单独设置子进程的环境变量",
       "stdout": "tea\ntrue\n"
     },
+    {
+      "path": "stdlib/07-process/29_start_and_wait.xl",
+      "title": "启动一个子进程并在限定时间内等待",
+      "stdout": "true\n7\nfalse\ntrue\n"
+    },
+    {
+      "path": "stdlib/07-process/30_read_exit_again.xl",
+      "title": "在进程结束后再次读取退出状态",
+      "stdout": "3\n3\ntrue\n"
+    },
+    {
+      "path": "stdlib/07-process/31_wait_async.xl",
+      "title": "异步等待子进程结束",
+      "stdout": "started\n0\n"
+    },
+    {
+      "path": "stdlib/07-process/32_close_input.xl",
+      "title": "用关闭标准输入通知排序程序结束",
+      "stdout": "true\n0\n"
+    },
+    {
+      "path": "stdlib/07-process/33_write_live_input.xl",
+      "title": "分两次给排序程序写入数据",
+      "stdout": "alpha\nbeta\n"
+    },
+    {
+      "path": "stdlib/07-process/34_read_error_stream.xl",
+      "title": "从已结束进程的错误流取出文字",
+      "stdout": "missing\n"
+    },
+    {
+      "path": "stdlib/07-process/35_start_file.xl",
+      "title": "按参数数组启动程序并读取输出流",
+      "stdout": "tea\n"
+    },
+    {
+      "path": "stdlib/07-process/36_redirect_input.xl",
+      "title": "把已打开的临时文件交给子进程读取",
+      "stdout": "alpha\nbeta\n"
+    },
+    {
+      "path": "stdlib/07-process/37_redirect_output.xl",
+      "title": "把标准输出重定向到临时文件",
+      "stdout": "tea\n"
+    },
+    {
+      "path": "stdlib/07-process/38_redirect_stderr.xl",
+      "title": "单独保存错误流并忽略标准输出",
+      "stdout": "missing\n"
+    },
+    {
+      "path": "stdlib/07-process/39_saved_pipeline.xl",
+      "title": "清空管道后继续查看上一次结果",
+      "stdout": "2\n0\n2\ntrue\ntea\n"
+    },
+    {
+      "path": "stdlib/07-process/40_pipeline_output.xl",
+      "title": "向排序管道传入字节并读取结果",
+      "stdout": "11\nal\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/07-process/41_pipeline_errors.xl",
+      "title": "在管道中区分每一段的错误输出",
+      "stdout": "missing\nmi\nfalse\ntrue\n0\n"
+    },
+    {
+      "path": "stdlib/07-process/42_pipeline_status.xl",
+      "title": "核对管道退出码与等待状态",
+      "stdout": "false\nfalse\n0\n0\ntrue\n"
+    },
+    {
+      "path": "stdlib/07-process/43_command_environment.xl",
+      "title": "清除命令的环境设置后重新指定值",
+      "stdout": "rice\n"
+    },
+    {
+      "path": "stdlib/07-process/44_check_terminal.xl",
+      "title": "查询终端支持并验证尺寸参数",
+      "stdout": "invalid size\n"
+    },
+    {
+      "path": "stdlib/07-process/45_quiet_command.xl",
+      "title": "配置不弹出新窗口的后台命令",
+      "stdout": "tea\n"
+    },
+    {
+      "path": "stdlib/07-process/46_return_status.xl",
+      "title": "只接收固定子命令的退出码",
+      "stdout": "7\n"
+    },
       {
         "path": "stdlib/08-crypto/02_hash_lookup_key.xl",
         "title": "观察文本键的散列值",

@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/07-process/39_saved_pipeline.xl
+// 两段命令只需要很短的输出。sort 需要在 PATH 中。
+auto pipeline = ProcessPipeline()
+pipeline.add(process.shell("echo tea"))
+pipeline.add(process.cmd("sort"))
+println(pipeline.count)
+auto result = pipeline.run(timeoutMs=5000)
+auto first = result.stage(0)
+
+// clear 修改下次要用的命令列表，已经获得的结果仍然可以读取。
+pipeline.clear()
+println(pipeline.count)
+println(result.count)
+println(first.success)
+println(string.trim(result.stdoutText()))

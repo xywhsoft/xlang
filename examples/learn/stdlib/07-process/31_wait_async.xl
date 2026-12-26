@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/07-process/31_wait_async.xl
+// 子进程只执行立即退出的固定命令。await 等到退出状态准备好。
+auto child = os.start("exit 0")
+println("started")
+auto status = await child.waitAsync()
+println(status.code)

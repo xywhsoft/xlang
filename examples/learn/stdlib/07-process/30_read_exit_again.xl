@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/07-process/30_read_exit_again.xl
+// 保留进程对象，后续代码也能读取同一次退出的状态。
+auto child = process.shell("exit 3").start()
+auto first = child.wait(5000)
+if first == null then
+    throw RuntimeError "child did not exit"
+end
+println(first.code)
+
+auto saved = child.status
+if saved != null then
+    println(saved.code)
+    println(saved.kind == first.kind)
+end

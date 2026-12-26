@@ -39,9 +39,9 @@
 | `process/stdlib_environment.xl`、`process/stdlib_process_run.xl` | [环境变量](07-process/01_environment.xl)、[子进程输出](07-process/02_capture_output.xl)、[退出码](07-process/03_check_exit_code.xl) | 区分缺失与空值、保留精确输出字节。 |
 | `core/stdlib_crt_env.xl` | [区分空环境变量和缺失值](07-process/04_distinguish_empty_environment.xl) | 再试[默认值与 Unicode](07-process/13_env_default.xl)。 |
 | `process/stdlib_os.xl` | [运行 shell 命令](07-process/02_capture_output.xl)、[读取退出状态](07-process/03_check_exit_code.xl) | 继续练习[当前目录](07-process/14_current_directory.xl)、[运行命令](07-process/22_os_shortcuts.xl)和[单独传递文件名](07-process/26_filename_argument.xl)。 |
-| `process/stdlib_process.xl` | [给子进程传入字节](07-process/05_pass_bytes_to_child.xl)、[查找管道失败阶段](07-process/07_find_failed_pipeline_stage.xl) | 原版还开启独立的输入、输出和错误流，并等待子进程退出。 |
-| `process/stdlib_process_pipeline.xl` | [连接两个管道阶段](07-process/06_connect_pipeline_stages.xl)、[读取每个阶段的退出码](07-process/07_find_failed_pipeline_stage.xl) | 原版还检查管道清空后保留的阶段结果。 |
-| `process/stdlib_process_support.xl` | [验证无效启动目标](07-process/08_reject_invalid_open_target.xl) | 原版同时查询当前平台的伪终端能力。 |
+| `process/stdlib_process.xl` | [给子进程传入字节](07-process/05_pass_bytes_to_child.xl)、[查找管道失败阶段](07-process/07_find_failed_pipeline_stage.xl) | 可先学[限时等待](07-process/29_start_and_wait.xl)，再练习[独立读写流](07-process/README.md#读写子进程的流)和[文件重定向](07-process/README.md#文件重定向)。 |
+| `process/stdlib_process_pipeline.xl` | [连接两个管道阶段](07-process/06_connect_pipeline_stages.xl)、[读取每个阶段的退出码](07-process/07_find_failed_pipeline_stage.xl) | 继续检查[清空后保留的结果](07-process/39_saved_pipeline.xl)和[各阶段错误输出](07-process/41_pipeline_errors.xl)。 |
+| `process/stdlib_process_support.xl` | [验证无效启动目标](07-process/08_reject_invalid_open_target.xl) | 再练习[查询伪终端能力](07-process/44_check_terminal.xl)。 |
 | `process/stdlib_signal_core.xl` | [查询信号支持与名称](07-process/09_read_signal_name.xl) | 原版还演示忽略信号后恢复处理方式。 |
 | `process/stdlib_signal.xl` | [分派一次性信号回调](07-process/10_dispatch_one_signal_callback.xl) | 原版还把信号转交到通道与任务组。 |
 | `crypto/stdlib_crypto.xl` | [SHA-256 摘要](08-crypto/01_sha256.xl) | 分块摘要、消息认证与加解密。 |

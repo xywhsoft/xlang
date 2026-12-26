@@ -45,12 +45,51 @@
 - [只改变子进程的工作目录](27_child_directory.xl)
 - [单独设置子进程的环境变量](28_child_environment.xl)
 
+## 调整启动选项
+
+后几课单独介绍环境设置与终端参数。伪终端和控制台选项依赖平台，例子都无需打开交互窗口。
+
+- [清除命令的环境设置后重新指定值](43_command_environment.xl)
+- [查询终端支持并验证尺寸参数](44_check_terminal.xl)
+- [配置不弹出新窗口的后台命令](45_quiet_command.xl)
+- [只接收固定子命令的退出码](46_return_status.xl)
+
+## 等待进程
+
+需要先得到子进程对象，再决定何时等待时，可以用 `start`。同步等待设置了时间上限。最后一课使用[异步函数](../../language/09-async/01_await_value.xl)。
+
+- [启动一个子进程并在限定时间内等待](29_start_and_wait.xl)
+- [在进程结束后再次读取退出状态](30_read_exit_again.xl)
+- [异步等待子进程结束](31_wait_async.xl)
+
+## 读写子进程的流
+
+先用结束输入通知排序程序，再分次发送两行。示例只读写少量已知数据。输出较大时应当同时处理各条流，通常可以先选用 [run](05_pass_bytes_to_child.xl)，避免等待期间管道被写满。
+
+- [用关闭标准输入通知排序程序结束](32_close_input.xl)
+- [分两次给排序程序写入数据](33_write_live_input.xl)
+- [从已结束进程的错误流取出文字](34_read_error_stream.xl)
+- [按参数数组启动程序并读取输出流](35_start_file.xl)
+
+## 文件重定向
+
+回顾[文件流](../03-files/README.md#文件流和标准流)。从文件读取时要注意当前位置，写入文件后则等子进程结束再检查结果。
+
+- [把已打开的临时文件交给子进程读取](36_redirect_input.xl)
+- [把标准输出重定向到临时文件](37_redirect_output.xl)
+- [单独保存错误流并忽略标准输出](38_redirect_stderr.xl)
+
 ## 管道
 
 先观察成功时数据怎样流动，再让第一段失败。练习时可以把失败放到最后一段，比较整个管道与其中每段的退出码。
 
 - [连接进程管道的两个阶段](06_connect_pipeline_stages.xl)
 - [找出进程管道中失败的阶段](07_find_failed_pipeline_stage.xl)
+
+- [清空管道后继续查看上一次结果](39_saved_pipeline.xl)
+- [向排序管道传入字节并读取结果](40_pipeline_output.xl)
+- [在管道中区分每一段的错误输出](41_pipeline_errors.xl)
+- [核对管道退出码与等待状态](42_pipeline_status.xl)
 
 ## 启动目标与信号
 

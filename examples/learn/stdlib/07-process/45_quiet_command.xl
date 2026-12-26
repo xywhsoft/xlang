@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/07-process/45_quiet_command.xl
+// 只捕获固定命令的输出，不创建新控制台或伪终端。
+auto command = process.shell("echo tea")
+command.newConsole(false)
+command.hideWindow(true)
+command.terminal(false)
+auto result = command.run(timeoutMs=5000)
+println(string.trim(result.stdoutText()))

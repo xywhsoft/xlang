@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/07-process/44_check_terminal.xl
+// 只配置命令，不会开启终端。启用伪终端前先查询本机能力。
+auto command = process.shell("echo tea")
+if process.terminalSupported() then
+    command.terminalSize(80, 24)
+end
+try
+    command.terminalSize(0, 24)
+catch problem
+    // 列数必须大于 0。
+    println("invalid size")
+end

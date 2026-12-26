@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/07-process/32_close_input.xl
+// 需要系统 sort。没有文件参数时，sort 会一直读取标准输入，直到读到末尾。
+auto child = process.startFile("sort")
+println(child.closeStdin())
+auto status = child.wait(5000)
+if status == null then
+    throw RuntimeError "sort did not exit"
+end
+println(status.code)

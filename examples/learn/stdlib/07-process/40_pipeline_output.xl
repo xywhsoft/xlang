@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/07-process/40_pipeline_output.xl
+// 流入第一段的字节数与最后一段的输出长度可能不同，例如行尾发生变化。
+auto pipeline = ProcessPipeline()
+pipeline.add(process.cmd("sort"))
+pipeline.add(process.cmd("sort"))
+auto result = pipeline.run(b"beta\nalpha\n", 5000)
+println(result.inputWritten)
+println(encoding.decodeUtf8(result.readStdout(2)))
+println(result.stdout == result.readStdout())
+println(result.stdoutTruncated)

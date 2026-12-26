@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/07-process/43_command_environment.xl
+// 所有改动只作用于这个命令。恢复继承后仍可给单个变量指定新值。
+string show = "echo $XLANG_LEARN_DRINK"
+if os.platform() == "windows" then
+    show = "echo %XLANG_LEARN_DRINK%"
+end
+auto command = process.shell(show)
+command.env("XLANG_LEARN_DRINK", "tea")
+command.removeEnv("XLANG_LEARN_DRINK")
+command.clearEnv()
+command.inheritEnv()
+command.env("XLANG_LEARN_DRINK", "rice")
+println(string.trim(command.run(timeoutMs=5000).stdoutText()))
