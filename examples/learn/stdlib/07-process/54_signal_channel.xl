@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/stdlib/07-process/54_signal_channel.xl
+// 预期逐行输出 1、INT、0。
+// 容量为 1 的通道可以暂存一个事件。先分派，再从通道取出。
+channel<SignalEvent> events = channel::<SignalEvent>(1)
+auto route = signal.sendTo(events, signal.INT)
+try
+    if not signal.raise(signal.INT) then
+        throw RuntimeError "could not raise INT"
+    end
+    println(route.dispatchFor(1000))
+    auto status, event = events.tryRecv()
+    if status == channelStatus.ok and event != null then
+        println(event.name)
+    end
+    println(route.pending)
+finally
+    route.close()
+    events.close()
+    signal.reset()
+end

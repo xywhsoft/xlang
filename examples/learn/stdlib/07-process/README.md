@@ -93,10 +93,31 @@
 
 ## 启动目标与信号
 
-第一课只检查无效目标。后面的信号示例只作用于运行课程的进程。先检查当前平台是否支持，再练习回调。
+[检查无效启动目标](08_reject_invalid_open_target.xl)只触发参数校验。后面的信号示例都在独立进程中运行，只向已经订阅或明确忽略该信号的当前进程发送事件。请保留订阅、清理和恢复操作。
 
-- [捕捉无效启动目标导致的参数错误](08_reject_invalid_open_target.xl)
+先检查平台支持，再观察订阅从创建到关闭的状态。首次运行可以只读前四课。
+
 - [查询信号支持与名称](09_read_signal_name.xl)
+- [查看订阅状态并关闭订阅](47_signal_subscription.xl)
+- [从订阅读取一次信号事件](48_read_signal.xl)
 - [显式分派一次性信号回调](10_dispatch_one_signal_callback.xl)
+
+## 处理多次事件
+
+回调要由所有者显式分派。先试着不再发送新信号，看看第二次分派会返回什么。分步消费一课可以留作选读。
+
+- [重复分派信号并检查回调状态](51_repeat_callback.xl)
+- [读取与清除信号累计次数](52_signal_counts.xl)
+- [检查信号的时间、系统编号和合并状态](49_signal_details.xl)
+- [分步查看事件再确认消费](50_prepare_event.xl)
+- [在当前程序中临时忽略信号](53_ignore_and_restore.xl)
+
+## 转交给并发任务
+
+先复习[通道](../15-concurrent/01_channel_value.xl)、[任务组](../15-concurrent/10_join_task_group.xl)和[取消令牌](../15-concurrent/14_propagate_cancellation.xl)。容量小的通道能帮助观察尚未交付的事件。最后一课只观察取消请求，无需启动长时间任务。
+
+- [把信号事件转交给通道](54_signal_channel.xl)
+- [通道已满时取出旧事件再重试](55_signal_channel_full.xl)
+- [让信号向任务组发出取消请求](56_signal_cancel.xl)
 
 [返回标准库](../README.md#环境与进程)

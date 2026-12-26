@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/stdlib/07-process/52_signal_counts.xl
+// 预期逐行输出 true、1、false、true。
+// 先取出事件，再查看累计计数。消费事件和清除历史计数是两个操作。
+auto source = SignalSubscription(signal.INT)
+try
+    if not signal.raise(signal.INT) then
+        throw RuntimeError "could not raise INT"
+    end
+    auto event = source.next(1000)
+    assert event != null
+    println(signal.received(signal.INT))
+    println(signal.count(signal.INT))
+    signal.clear(signal.INT)
+    println(signal.received(signal.INT))
+    println(signal.healthy())
+finally
+    source.close()
+    signal.reset()
+end

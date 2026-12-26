@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/stdlib/07-process/47_signal_subscription.xl
+// 预期输出如下，每项各占一行。
+//   true
+//   true
+//   0
+//   true
+//   true
+//   false
+// 新订阅还没有事件。next() 默认立即返回，不会一直等信号。
+auto source = SignalSubscription(signal.INT)
+try
+    println(source.active)
+    println(source.code == signal.INT)
+    println(source.pending)
+    println(source.next() == null)
+finally
+    source.close()
+    signal.reset()
+end
+println(source.closed)
+println(source.active)

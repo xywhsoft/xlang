@@ -42,8 +42,8 @@
 | `process/stdlib_process.xl` | [给子进程传入字节](07-process/05_pass_bytes_to_child.xl)、[查找管道失败阶段](07-process/07_find_failed_pipeline_stage.xl) | 可先学[限时等待](07-process/29_start_and_wait.xl)，再练习[独立读写流](07-process/README.md#读写子进程的流)和[文件重定向](07-process/README.md#文件重定向)。 |
 | `process/stdlib_process_pipeline.xl` | [连接两个管道阶段](07-process/06_connect_pipeline_stages.xl)、[读取每个阶段的退出码](07-process/07_find_failed_pipeline_stage.xl) | 继续检查[清空后保留的结果](07-process/39_saved_pipeline.xl)和[各阶段错误输出](07-process/41_pipeline_errors.xl)。 |
 | `process/stdlib_process_support.xl` | [验证无效启动目标](07-process/08_reject_invalid_open_target.xl) | 再练习[查询伪终端能力](07-process/44_check_terminal.xl)。 |
-| `process/stdlib_signal_core.xl` | [查询信号支持与名称](07-process/09_read_signal_name.xl) | 原版还演示忽略信号后恢复处理方式。 |
-| `process/stdlib_signal.xl` | [分派一次性信号回调](07-process/10_dispatch_one_signal_callback.xl) | 原版还把信号转交到通道与任务组。 |
+| `process/stdlib_signal_core.xl` | [查询信号支持与名称](07-process/09_read_signal_name.xl) | 继续练习[读取事件](07-process/48_read_signal.xl)和[忽略后恢复](07-process/53_ignore_and_restore.xl)。 |
+| `process/stdlib_signal.xl` | [分派一次性信号回调](07-process/10_dispatch_one_signal_callback.xl) | 再试[通道已满时重试](07-process/55_signal_channel_full.xl)和[请求任务组取消](07-process/56_signal_cancel.xl)。 |
 | `crypto/stdlib_crypto.xl` | [SHA-256 摘要](08-crypto/01_sha256.xl) | 分块摘要、消息认证与加解密。 |
 | `core/stdlib_hash.xl` | [散列文本键](08-crypto/02_hash_lookup_key.xl) | 原版还比较 32／64 位结果与不同种子。 |
 | `core/stdlib_hash_buffer.xl` | [散列缓冲区前缀](08-crypto/03_hash_buffer_prefix.xl) | 原版还对照种子和超出缓冲区的长度参数。 |

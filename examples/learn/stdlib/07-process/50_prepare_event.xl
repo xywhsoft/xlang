@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/stdlib/07-process/50_prepare_event.xl
+// 预期逐行输出 INT、0、true。
+// next 会把准备、读取和消费连在一起。这里把三步展开。
+auto source = SignalSubscription(signal.INT)
+try
+    source.checkOwner()
+    if not signal.raise(signal.INT) then
+        throw RuntimeError "could not raise INT"
+    end
+    if source.prepare(1000) then
+        auto event = SignalEvent(source)
+        println(event.name)
+        source.consume()
+        println(source.pending)
+        // 已经保存的事件仍可读取。
+        println(event.code == signal.INT)
+    end
+finally
+    source.close()
+    signal.reset()
+end

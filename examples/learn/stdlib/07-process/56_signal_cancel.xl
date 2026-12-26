@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/stdlib/07-process/56_signal_cancel.xl
+// 预期逐行输出 false、1、true。
+// 保留任务组的取消令牌，分派前后各观察一次。
+import concurrent
+
+auto group = task.group()
+auto token = group.cancellationToken()
+auto route = signal.cancelOn(group, signal.TERM)
+try
+    println(token.isCancellationRequested)
+    if not signal.raise(signal.TERM) then
+        throw RuntimeError "could not raise TERM"
+    end
+    println(route.dispatchFor(1000))
+    println(token.isCancellationRequested)
+finally
+    route.close()
+    group.close()
+    signal.reset()
+end

@@ -1,0 +1,26 @@
+// 运行 xl run examples/learn/stdlib/07-process/55_signal_channel_full.xl
+// 预期逐行输出 1、0、true、1、0。
+// 第一条事件先留在通道里。第二条事件应该在哪里等待？
+channel<SignalEvent> events = channel::<SignalEvent>(1)
+auto route = signal.sendTo(events, signal.INT, 2)
+try
+    if not signal.raise(signal.INT) then
+        throw RuntimeError "could not raise INT"
+    end
+    println(route.dispatchFor(1000))
+    if not signal.raise(signal.INT) then
+        throw RuntimeError "could not raise INT"
+    end
+    println(route.dispatchFor(1000))
+    println(route.pending > 0)
+
+    // 取走第一条，腾出位置，再分派尚未送达的第二条。
+    auto status, event = events.tryRecv()
+    assert status == channelStatus.ok
+    println(route.dispatch())
+    println(route.pending)
+finally
+    route.close()
+    events.close()
+    signal.reset()
+end

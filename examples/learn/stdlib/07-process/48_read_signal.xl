@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/stdlib/07-process/48_read_signal.xl
+// 预期逐行输出 INT、true、1、1。
+// 只向当前程序发送已订阅的信号。最多等待 1 秒。
+auto source = SignalSubscription(signal.INT)
+try
+    if not signal.raise(signal.INT) then
+        throw RuntimeError "could not raise INT"
+    end
+    auto event = source.next(1000)
+    if event != null then
+        println(event.name)
+        println(event.code == signal.INT)
+        println(event.count)
+        println(event.total)
+    end
+finally
+    source.close()
+    signal.reset()
+end

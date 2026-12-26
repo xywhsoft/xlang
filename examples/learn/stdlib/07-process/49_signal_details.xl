@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/stdlib/07-process/49_signal_details.xl
+// 预期逐行输出 true、true、false、false。
+// 系统编号随平台变化。只检查有效范围，避免把编号写死。
+auto source = SignalSubscription(signal.INT)
+try
+    if not signal.raise(signal.INT) then
+        throw RuntimeError "could not raise INT"
+    end
+    auto event = source.next(1000)
+    if event != null then
+        println(event.time >= #1970-01-01#)
+        println(event.systemCode >= 0)
+        // 单次事件无需合并，计数也未达到上限。
+        println(event.coalesced)
+        println(event.saturated)
+    end
+finally
+    source.close()
+    signal.reset()
+end

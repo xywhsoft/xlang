@@ -1,0 +1,25 @@
+// 运行 xl run examples/learn/stdlib/07-process/51_repeat_callback.xl
+// 预期输出如下，每项各占一行。
+//   true
+//   INT
+//   1
+//   0
+//   true
+//   true
+// on 的订阅可以继续接收信号。没有新事件时 dispatch 返回 0。
+auto listener = signal.on(signal.INT, func(SignalEvent event)
+    println(event.name)
+end)
+try
+    println(listener.code == signal.INT)
+    if not signal.raise(signal.INT) then
+        throw RuntimeError "could not raise INT"
+    end
+    println(listener.dispatchFor(1000))
+    println(listener.dispatch())
+    println(listener.active)
+finally
+    listener.close()
+    signal.reset()
+end
+println(listener.closed)

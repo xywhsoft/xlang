@@ -3129,6 +3129,56 @@
       "title": "只接收固定子命令的退出码",
       "stdout": "7\n"
     },
+    {
+      "path": "stdlib/07-process/47_signal_subscription.xl",
+      "title": "查看订阅状态并关闭订阅",
+      "stdout": "true\ntrue\n0\ntrue\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/07-process/48_read_signal.xl",
+      "title": "从订阅读取一次信号事件",
+      "stdout": "INT\ntrue\n1\n1\n"
+    },
+    {
+      "path": "stdlib/07-process/49_signal_details.xl",
+      "title": "检查信号的时间、系统编号和合并状态",
+      "stdout": "true\ntrue\nfalse\nfalse\n"
+    },
+    {
+      "path": "stdlib/07-process/50_prepare_event.xl",
+      "title": "分步查看事件再确认消费",
+      "stdout": "INT\n0\ntrue\n"
+    },
+    {
+      "path": "stdlib/07-process/51_repeat_callback.xl",
+      "title": "重复分派信号并检查回调状态",
+      "stdout": "true\nINT\n1\n0\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/07-process/52_signal_counts.xl",
+      "title": "读取与清除信号累计次数",
+      "stdout": "true\n1\nfalse\ntrue\n"
+    },
+    {
+      "path": "stdlib/07-process/53_ignore_and_restore.xl",
+      "title": "在当前程序中临时忽略信号",
+      "stdout": "false\ntrue\n"
+    },
+    {
+      "path": "stdlib/07-process/54_signal_channel.xl",
+      "title": "把信号事件转交给通道",
+      "stdout": "1\nINT\n0\n"
+    },
+    {
+      "path": "stdlib/07-process/55_signal_channel_full.xl",
+      "title": "通道已满时取出旧事件再重试",
+      "stdout": "1\n0\ntrue\n1\n0\n"
+    },
+    {
+      "path": "stdlib/07-process/56_signal_cancel.xl",
+      "title": "让信号向任务组发出取消请求",
+      "stdout": "false\n1\ntrue\n"
+    },
       {
         "path": "stdlib/08-crypto/02_hash_lookup_key.xl",
         "title": "观察文本键的散列值",
