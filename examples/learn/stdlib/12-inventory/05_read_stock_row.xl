@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/12-inventory/05_read_stock_row.xl
+// 预期逐行输出 tea、3。
+// 用名字和数量描述同一件商品。两个字段有不同的类型。
+var item = {"name": "tea", "quantity": 3}
+string name = string(item["name"])
+int quantity = int(item["quantity"])
+println(name)
+println(quantity)

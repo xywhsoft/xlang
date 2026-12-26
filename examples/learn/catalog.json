@@ -3287,6 +3287,52 @@
       ]
     },
     {
+      "path": "stdlib/12-inventory/02_add_two_counts.xl",
+      "title": "把两种商品的数量相加",
+      "stdout": "10\n"
+    },
+    {
+      "path": "stdlib/12-inventory/03_running_total.xl",
+      "title": "用循环观察合计怎样变化",
+      "stdout": "3\n10\n"
+    },
+    {
+      "path": "stdlib/12-inventory/04_total_function.xl",
+      "title": "把合计写成可重复调用的函数",
+      "stdout": "10\n14\n0\n"
+    },
+    {
+      "path": "stdlib/12-inventory/05_read_stock_row.xl",
+      "title": "从一条带名称的记录中取出数量",
+      "stdout": "tea\n3\n"
+    },
+    {
+      "path": "stdlib/12-inventory/06_total_rows.xl",
+      "title": "从多条记录中只累加数量",
+      "stdout": "tea: 3\nrice: 7\nTotal units: 10\n"
+    },
+    {
+      "path": "stdlib/12-inventory/07_parse_stock.xl",
+      "title": "让 JSON 文本提供相同的两条记录",
+      "stdout": "10\n"
+    },
+    {
+      "path": "stdlib/12-inventory/08_reuse_stock_module.xl",
+      "title": "用库存模块验证并合计一组数据",
+      "stdout": "10\n0\n",
+      "files": [
+        "stock_total.xl"
+      ]
+    },
+    {
+      "path": "stdlib/12-inventory/09_invalid_stock.xl",
+      "title": "逐个验证不合格的库存输入",
+      "stdout": "Inventory must be an array\nEach item must be an object\nMissing quantity\nEach quantity must be an integer\nEach quantity must be non-negative\n4\n",
+      "files": [
+        "stock_total.xl"
+      ]
+    },
+    {
       "path": "stdlib/13-templates/01_render_value.xl",
       "title": "把一个数据字段填入模板",
       "stdout": "Order: tea\n"

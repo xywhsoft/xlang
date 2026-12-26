@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/12-inventory/02_add_two_counts.xl
+// 预期输出 10。
+// 配套库存里有 3 份茶和 7 份米。先用最简单的加法核对总数。
+int tea = 3
+int rice = 7
+int total = tea + rice
+println(total)

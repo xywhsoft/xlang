@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/12-inventory/06_total_rows.xl
+// 预期逐行输出 tea: 3、rice: 7、Total units: 10。
+// 先使用已知格式的数据。名字只用来标记每行，数量才进入合计。
+var items = [
+    {"name": "tea", "quantity": 3},
+    {"name": "rice", "quantity": 7}
+]
+int total = 0
+for item in items
+    string name = string(item["name"])
+    int units = int(item["quantity"])
+    println(f"{name}: {units}")
+    total += units
+end
+println(f"Total units: {total}")

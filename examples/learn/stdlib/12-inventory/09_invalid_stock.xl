@@ -1,0 +1,25 @@
+// 运行 xl run examples/learn/stdlib/12-inventory/09_invalid_stock.xl
+// 预期输出如下，每项各占一行。
+//   Inventory must be an array
+//   Each item must be an object
+//   Missing quantity
+//   Each quantity must be an integer
+//   Each quantity must be non-negative
+//   4
+// 每次只改变一个条件。把错误处理放到单次检查里，失败后还能继续下一题。
+from "./stock_total.xl" import stockTotal
+
+func checkStock(string source)
+    try
+        println(stockTotal(json.parse(source)))
+    catch ValueError problem
+        println(problem.message)
+    end
+end
+
+checkStock("{}")
+checkStock("[3]")
+checkStock("[{}]")
+checkStock(`[{"quantity":"4"}]`)
+checkStock(`[{"quantity":-1}]`)
+checkStock(`[{"quantity":4}]`)

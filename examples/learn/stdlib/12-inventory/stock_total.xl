@@ -6,6 +6,14 @@ export func stockTotal(var items) as int
 
     int total = 0
     for item in items
+        // 有效的 JSON 也可能包含数字、空对象或缺少字段的记录。
+        // 在读取下标前分别检查，调用者就能看到具体原因。
+        if not (item is dict) then
+            throw ValueError "Each item must be an object"
+        end
+        if not ("quantity" in item) then
+            throw ValueError "Missing quantity"
+        end
         var units = item["quantity"]
         if not (units is int) then
             throw ValueError "Each quantity must be an integer"

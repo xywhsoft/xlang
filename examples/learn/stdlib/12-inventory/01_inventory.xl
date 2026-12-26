@@ -17,7 +17,9 @@ func main(...) as int
     end
 
     try
-        var items = json.parse(file.readText(filename))
+        // 文件、JSON 语法和库存规则是三层检查。全部通过后才打印合计。
+        string source = file.readText(filename)
+        var items = json.parse(source)
         int total = stockTotal(items)
         println(f"Total units: {total}")
     catch e

@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/12-inventory/07_parse_stock.xl
+// 预期输出 10。
+// 只有数据来源发生改变。先把文本解析为数组，再沿用逐条相加的循环。
+string source = `[{"name":"tea","quantity":3},{"name":"rice","quantity":7}]`
+var items = json.parse(source)
+int total = 0
+for item in items
+    total += int(item["quantity"])
+end
+println(total)

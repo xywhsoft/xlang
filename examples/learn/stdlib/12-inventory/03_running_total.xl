@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/12-inventory/03_running_total.xl
+// 预期逐行输出 3、10。
+// 看清每一轮的变化后，把 println 移到循环外，看看会少哪一行。
+array<int> counts = [3, 7]
+int total = 0
+for quantity in counts
+    total += quantity
+    println(total)
+end

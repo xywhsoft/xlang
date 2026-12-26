@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/12-inventory/04_total_function.xl
+// 预期逐行输出 10、14、0。
+// 每次调用都从 0 开始。空数组没有循环轮次，因此保留初值。
+func totalUnits(array<int> counts) as int
+    int total = 0
+    for quantity in counts
+        total += quantity
+    end
+    return total
+end
+
+println(totalUnits([3, 7]))
+println(totalUnits([3, 7, 4]))
+println(totalUnits([]))

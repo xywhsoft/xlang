@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/12-inventory/08_reuse_stock_module.xl
+// 预期逐行输出 10、0。
+// 模块接收已解析的值。先让它处理两条数据，再试空数组。
+from "./stock_total.xl" import stockTotal
+
+var items = json.parse(`[{"quantity":3},{"quantity":7}]`)
+println(stockTotal(items))
+println(stockTotal(json.parse("[]")))
