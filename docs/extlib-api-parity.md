@@ -10,6 +10,12 @@
 
 ## 2026-12-27 进度
 
+### 第 124 轮 Windows x64 范例压缩包
+
+[第 124 轮压缩包验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261227-124.json)对应本地文件 `E:/xlang-ext15-20261221/xlang-ext15-win-x64-20261227-124.zip`。共 2024 个文件，入口文档的 455 个链接均可在包内找到。解压后按相同规则重新打包，SHA-256 均为 `ccaaa5475e54d48674ee9828d6352750efc9da286aa7f255494bcfc807924913`。
+
+从解压目录重新执行了 437 个范例的两轮静态检查和 260 个离线范例的 JIT、独立 AOT 测试。另用验收编译器和本地运行目录的编译器分别运行[拣货单](../examples/extlibs/pick_list.xl)、[发货卡](../examples/extlibs/dispatch_card.xl)和[票据检索](../examples/extlibs/ticket_search.xl)。每种单据在两种运行模式下的文本和二倍渲染像素均一致。包内未附带编译器，未替换运行目录，未对外发布。
+
 ### Windows x64 设备下标和材质输入
 
 [MongoDB 和 GLAD 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-inputs-arrays-20261227.json)覆盖 233 个 xlang 用例，含 72 个范例，均通过静态检查、JIT 和独立 AOT。
