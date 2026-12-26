@@ -26,6 +26,8 @@
 
 最后两个例子在本机回环地址上启动临时服务。它们和下面的本机请求范例都需要系统允许程序监听本机端口。
 
+运行 [round_limit.xl](examples/round_limit.xl) 时，第一次调用 `advance` 只允许模型回答一轮。工具结果已写入，历史共有 3 条。第二次从已有结果继续，模型给出最终回答，历史增加到 4 条。这个例子只处理一个无参数的 `count` 工具，借助本机回环服务检查两次请求，不需要外部模型。
+
 ## 会话基础
 
 表中用 ` / ` 分隔多行输出。
@@ -115,6 +117,7 @@
 | [tool_policy.xl](examples/tool_policy.xl) | 在调用前检查期限 | `0 true / 0 1` |
 | [tool_rounds.xl](examples/tool_rounds.xl) | 用本机服务完成两轮调用 | `2 1 done / 4` |
 | [tool_pause.xl](examples/tool_pause.xl) | 暂停并继续执行工具 | `1 count 1 / true 0 1 / 1 done 4` |
+| [round_limit.xl](examples/round_limit.xl) | 分两次请求模型，工具只执行一次 | `1 1 false 3 / 1 0 done 4` |
 | [watch_rounds.xl](examples/watch_rounds.xl) | 观察流式工具事件 | `count done 2` |
 | [render_message.xl](examples/render_message.xl) | 只在请求副本中改写问题 | `导出前两列 / 请把表格中的第一列和第二列导出` |
 | [render_tail.xl](examples/render_tail.xl) | 追加仅本轮可见的要求 | `1 2 / 用两行回答` |

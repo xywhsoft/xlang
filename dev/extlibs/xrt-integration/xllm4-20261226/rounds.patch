@@ -1,0 +1,1225 @@
+diff --git a/lib/bindings/xllm-session/examples/round_limit.xl b/lib/bindings/xllm-session/examples/round_limit.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xllm-session/examples/round_limit.xl
+@@ -0,0 +1,92 @@
++import "xllm" as m
++import "xllm-session" as s
++from "./dispatch_local.xl" import openLocalClient
++from "./tool_rounds.xl" import serveRounds, listTools, execute
++
++export class Progress
++    int rounds = 0
++    int tools = 0
++    uint64 lastTokens = 0
++    bool finished = false
++    string answer = ""
++end
++
++// 限制这一次最多请求模型几轮。只能从已经写入提问或工具结果的状态开始。
++export func advance(s.Session writer, m.Client? client, m.ModelError issue, int limit) as Progress
++    if client == null then throw RuntimeError "missing client" end
++    if limit < 1 then throw RuntimeError "invalid round limit" end
++    if writer.state != s.XLLM_SESSION_STATE_USER_APPENDED then throw RuntimeError "no pending prompt" end
++    auto progress = Progress()
++    for i in range(limit)
++        auto request = m.Request.open()
++        bool released = false
++        try
++            assert request.setModel("override") and listTools(request)
++            if not writer.beginModelCall(issue) then throw RuntimeError issue.message end
++            if not writer.buildRequestView(request, issue) then throw RuntimeError issue.message end
++            auto conditions = client.requestConditions(request, issue)
++            if not writer.bindRequest(request, conditions, issue) then throw RuntimeError issue.message end
++            auto result = client.complete(request, issue)
++            try
++                // 结束借用后才可写回答。已写入的结果不会在恢复时再次执行。
++                request.close()
++                released = true
++                if result.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
++                auto reply = result.response
++                if reply == null then throw RuntimeError "missing response" end
++                assert writer.addAssistantResponse(writer.currentTurn, reply)
++                progress.rounds += 1
++                progress.lastTokens = reply.usage.uTotalTokens
++                if writer.pendingToolCallCount == 0 then
++                    progress.finished = true
++                    progress.answer = reply.content ?? ""
++                    return progress
++                end
++            finally
++                result.close()
++            end
++        finally
++            if not released then request.close() end
++            if writer.state == s.XLLM_SESSION_STATE_MODEL_IN_FLIGHT then
++                auto rollback = m.ModelError.open()
++                assert writer.abortModelCall(rollback)
++                rollback.close()
++            end
++        end
++        // 本课只允许一个无参数的 count 工具。其他请求留给调用方判断。
++        if (writer.pendingToolArgumentsAt(c_size(0)) ?? "") != "{}" or not execute(writer, progress.rounds) then
++            throw RuntimeError "unexpected tool call"
++        end
++        progress.tools += 1
++    end
++    return progress
++end
++
++func main(...) as int
++    auto issue = m.ModelError.open()
++    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
++    engine.start()
++    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
++    auto worker = thread(func() as int
++        return serveRounds(listener)
++    end)
++    auto client = openLocalClient(issue, listener)
++    auto writer = s.Session.open(issue)
++    if writer == null then throw RuntimeError issue.message end
++    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "第几轮？")
++    auto first = advance(writer, client, issue, 1)
++    println(first.rounds, first.tools, first.finished, writer.entryCount)
++    if not first.finished then
++        // 继续这一轮，不再写入同一个问题。
++        auto next = advance(writer, client, issue, 1)
++        println(next.rounds, next.tools, next.answer, writer.entryCount)
++    end
++    writer.close()
++    client.close()
++    issue.close()
++    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
++    listener.close()
++    engine.close()
++    assert engine.wait(5000)
++    return 0
++end
+diff --git a/lib/bindings/xllm-session/test/run_cancel.xl b/lib/bindings/xllm-session/test/run_cancel.xl
+--- a/lib/bindings/xllm-session/test/run_cancel.xl
++++ b/lib/bindings/xllm-session/test/run_cancel.xl
+@@ -1,8 +1,8 @@
+ import concurrent
+ import "xllm" as m
+ import "xllm-session" as s
+-from "../examples/dispatch_local.xl" import openLocalSession
+-from "../examples/tool_rounds.xl" import listTools, execute
++from "../examples/dispatch_local.xl" import openLocalClient
++from "../examples/tool_rounds.xl" import roundRequest
+
+ func main(...) as int
+     auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+@@ -23,26 +23,35 @@
+         return 0
+     end)
+     auto issue = m.ModelError.open()
+-    auto writer = openLocalSession(issue, listener)
+-    auto summary = writer.runWithTools(issue, stop.token, "cancel", listTools, execute)
++    auto client = openLocalClient(issue, listener)
++    auto writer = s.Session.open(issue)
++    if writer == null then throw RuntimeError issue.message end
++    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "cancel")
++    auto request = roundRequest(writer, client, issue)
++    request.setCancel(stop.token)
++    auto result = client.complete(request, issue)
+     assert finished.post()
+-    assert summary.rounds == 0 and summary.toolCalls == 0 and summary.finalText == null
+-    assert writer.entryCount == 1 and writer.state == s.XLLM_SESSION_STATE_USER_APPENDED
+-    if summary.result() == m.XLLM_RESULT_CANCELLED then
++    request.close()
++    client.close()
++    assert result.response == null and writer.entryCount == 1
++    assert writer.pendingToolCallCount == 0 and writer.state == s.XLLM_SESSION_STATE_MODEL_IN_FLIGHT
++    if result.result == m.XLLM_RESULT_CANCELLED then
+         assert issue.code == m.XLLM_ERROR_CANCELLED
+-        auto detail = summary.transportMessage()
++        auto detail = result.transportMessage()
+         if detail != null then
+-            assert detail == "TCP stream wait did not complete" and (summary.transportDomain() ?? "") == "xrt.net"
+-            assert summary.transportKind() != 0 and summary.transportCode() != 0
++            assert detail == "TCP stream wait did not complete" and (result.transportDomain() ?? "") == "xrt.net"
++            assert result.transportKind() != 0 and result.transportCode() != 0
+         else
+-            assert summary.transportKind() == 0 and summary.transportDomain() == null and summary.transportCode() == 0
++            assert result.transportKind() == 0 and result.transportDomain() == null and result.transportCode() == 0
+         end
+     else
+-        assert summary.result() == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_NETWORK
++        assert result.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_NETWORK
+         assert issue.diagnosticTransportPhase == "receive" and issue.diagnosticTransportError == "receive"
+-        assert summary.transportMessage() == null
++        assert result.transportMessage() == null
+     end
+-    summary.close()
++    result.close()
++    assert writer.abortModelCall(issue) and writer.state == s.XLLM_SESSION_STATE_USER_APPENDED
++    assert writer.entryCount == 1 and writer.currentTurn == 1
+     writer.close()
+     issue.close()
+     assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+diff --git a/lib/bindings/xllm-session/test/run_disconnect.xl b/lib/bindings/xllm-session/test/run_disconnect.xl
+--- a/lib/bindings/xllm-session/test/run_disconnect.xl
++++ b/lib/bindings/xllm-session/test/run_disconnect.xl
+@@ -1,7 +1,7 @@
+ import "xllm" as m
+ import "xllm-session" as s
+-from "../examples/dispatch_local.xl" import openLocalSession
+-from "../examples/tool_rounds.xl" import listTools, execute
++from "../examples/dispatch_local.xl" import openLocalClient
++from "../examples/tool_rounds.xl" import roundRequest
+
+ func main(...) as int
+     auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+@@ -18,14 +18,22 @@
+         return 0
+     end)
+     auto issue = m.ModelError.open()
+-    auto writer = openLocalSession(issue, listener)
+-    auto summary = writer.runWithTools(issue, "closed", listTools, execute)
+-    assert summary.rounds == 0 and summary.toolCalls == 0 and summary.finalText == null
+-    assert writer.entryCount == 1 and writer.state == s.XLLM_SESSION_STATE_USER_APPENDED
+-    assert summary.result() == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_NETWORK
+-    assert issue.message == "model request failed" and summary.transportMessage() == null
++    auto client = openLocalClient(issue, listener)
++    auto writer = s.Session.open(issue)
++    if writer == null then throw RuntimeError issue.message end
++    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "closed")
++    auto request = roundRequest(writer, client, issue)
++    auto result = client.complete(request, issue)
++    request.close()
++    client.close()
++    assert result.response == null and writer.entryCount == 1
++    assert writer.pendingToolCallCount == 0 and writer.state == s.XLLM_SESSION_STATE_MODEL_IN_FLIGHT
++    assert result.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_NETWORK
++    assert issue.message == "model request failed" and result.transportMessage() == null
+     assert issue.diagnosticTransportPhase == "headers" and issue.diagnosticTransportError == "unexpected_eof"
+-    summary.close()
++    result.close()
++    assert writer.abortModelCall(issue) and writer.state == s.XLLM_SESSION_STATE_USER_APPENDED
++    assert writer.entryCount == 1 and writer.currentTurn == 1
+     writer.close()
+     issue.close()
+     assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+diff --git a/lib/bindings/xllm-session/test/stream_rounds.xl b/lib/bindings/xllm-session/test/stream_rounds.xl
+--- a/lib/bindings/xllm-session/test/stream_rounds.xl
++++ b/lib/bindings/xllm-session/test/stream_rounds.xl
+@@ -1,27 +1,7 @@
+ import concurrent
+ import "xllm" as m
+ import "xllm-session" as s
+-export func listTools(s.ToolList request) as bool
+-    assert request.toolCount == 0 and (request.messageCount == 1 or request.messageCount == 3)
+-    return request.addTool("count", "count", "{\"type\":\"object\"}", false)
+-end
+-
+-export func execute(s.ToolCall call, s.ToolContext context, s.ToolResult result) as bool
+-    assert (call.id ?? "") == "c1" and (call.name ?? "") == "count"
+-    assert (call.argumentsJson ?? "") == "{}"
+-    assert context.round == 1 and context.turn == 1 and not context.cancelled()
+-    result.setTextCopy("count = " + string(context.round))
+-    result.success = true
+-    return true
+-end
+-
+-func checkRound(s.RoundSession writer, c_uint round, s.RoundResponse response, c_size pending) as bool
+-    assert writer.currentTurn == 1 and writer.entryCount == 2 and writer.pendingToolCallCount == 1
+-    assert (response.toolNameAt(c_size(0)) ?? "") == "count"
+-    assert round == 1 and pending == 1 and response.toolCallCount == 1
+-    assert response.usage.uTotalTokens == 5
+-    return true
+-end
++from "../examples/tool_rounds.xl" import roundRequest, saveAnswer, execute
+
+ class Stats
+     int calls = 0
+@@ -44,9 +24,9 @@
+         end
+         return wire.setBodyCopy("{\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\",\"index\":0}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}")
+     end)
+-    auto writer = s.Session.openBound(client, issue)
++    auto writer = s.Session.open(issue)
+     if writer == null then throw RuntimeError issue.message end
+-    client.close()
++    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "hello")
+     auto receive = func(m.StreamEvent event) as bool
+         if event.kind == m.XLLM_EVENT_TEXT_DELTA then
+             seen.words += event.text()
+@@ -57,27 +37,31 @@
+         end
+         return true
+     end
+-    if token then
+-        auto stop = CancellationSource()
+-        auto summary = writer.runWithTools(issue, stop.token, receive, "hello", listTools, execute, checkRound, "override")
+-        verify(summary, issue)
+-    else
+-        auto summary = writer.runWithTools(issue, receive, "hello", listTools, execute, checkRound, "override")
+-        verify(summary, issue)
++    auto stop = CancellationSource()
++    for i in range(2)
++        auto request = roundRequest(writer, client, issue)
++        if token then request.setCancel(stop.token) end
++        auto result = client.complete(request, issue, receive)
++        request.close()
++        saveAnswer(writer, result, issue)
++        auto reply = result.response
++        if reply == null then throw RuntimeError issue.message end
++        assert reply.usage.uTotalTokens == 5
++        if i == 0 then
++            assert writer.entryCount == 2 and writer.pendingToolCallCount == 1
++            assert reply.toolCallCount == 1 and (reply.toolNameAt(c_size(0)) ?? "") == "count"
++            assert execute(writer, 1)
++        else
++            assert writer.pendingToolCallCount == 0 and (reply.content ?? "") == "welcome"
++        end
++        result.close()
+     end
++    client.close()
+     assert writer.entryCount == 4
+     writer.close()
+     assert seen.calls == 2 and seen.done == 2
+     assert seen.words == "welcome" and seen.name == "count"
+     issue.close()
+-end
+-
+-func verify(s.RunSummary summary, m.ModelError issue)
+-    if summary.result() != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+-    assert summary.rounds == 2 and summary.toolCalls == 1
+-    assert not summary.stoppedByPolicy and (summary.finalText ?? "") == "welcome"
+-    assert summary.lastUsage.uTotalTokens == 5
+-    summary.close()
+ end
+
+ func main(...) as int
+diff --git a/lib/bindings/xllm-session/test/stream_dispatch.xl b/lib/bindings/xllm-session/test/stream_dispatch.xl
+--- a/lib/bindings/xllm-session/test/stream_dispatch.xl
++++ b/lib/bindings/xllm-session/test/stream_dispatch.xl
+@@ -25,7 +25,7 @@
+     request.stream = false
+     assert request.addTextMessage(m.XLLM_ROLE_USER, "hi")
+     assert client.setHooks(onResponseBody=replay)
+-    auto writer = s.Session.openBound(client, issue)
++    auto writer = s.Session.open(issue)
+     if writer == null then throw RuntimeError issue.message end
+     auto seen = Seen()
+     auto receive = func(m.StreamEvent event) as bool
+@@ -36,21 +36,33 @@
+         end
+         return true
+     end
+-    check(writer.send("first", issue, receive), issue)
++    auto turn = writer.beginTurn()
++    assert writer.addText(turn, m.XLLM_ROLE_USER, "first")
++    assert writer.beginModelCall(issue)
++    auto first = m.Request.open()
++    assert writer.buildRequestView(first, issue)
++    auto sent = client.complete(first, issue, receive)
++    first.close()
++    auto reply = sent.response
++    if reply == null then throw RuntimeError issue.message end
++    assert writer.addAssistantResponse(turn, reply)
++    check(sent, issue)
+     assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "second")
+-    check(writer.complete(issue, receive), issue)
+-    check(writer.dispatchRequest(request, issue, receive), issue)
+-    assert writer.setTestCall(func(s.TestRequest input, s.TestStream? stream, s.TestReply output, s.TestError? failure) as c_int
+-        if stream == null then throw RuntimeError "missing stream" end
+-        assert stream.hasEvent
+-        return output.forward(client, input, stream, failure)
+-    end)
+-    check(writer.dispatchRequest(request, issue, receive), issue)
+-    assert seen.words == "welcomewelcomewelcomewelcome" and seen.done == 4
++    auto second = m.Request.open()
++    assert writer.buildRequest(second, issue) and second.messageCount == 3
++    check(client.complete(second, issue, receive), issue)
++    second.close()
++    check(client.complete(request, issue, receive), issue)
++    assert writer.entryCount == 3
++    auto pending = client.start(request, issue, receive)
++    if pending == null then throw RuntimeError issue.message end
+     request.close()
+     client.close()
+     writer.close()
++    check(pending.wait(issue), issue)
++    pending.close()
++    assert seen.words == "welcomewelcomewelcomewelcome" and seen.done == 4
+     issue.close()
+-    println("xllm-session model events, direct dispatch and test forwarding passed")
++    println("xllm-session events across saved, copied, direct and asynchronous requests passed")
+     return 0
+ end
+diff --git a/lib/bindings/xllm-session/test/run.xl b/lib/bindings/xllm-session/test/run.xl
+--- a/lib/bindings/xllm-session/test/run.xl
++++ b/lib/bindings/xllm-session/test/run.xl
+@@ -1,31 +1,38 @@
+ import "xllm" as m
+ import "xllm-session" as s
+
+-func listTools(s.ToolList request) as bool
+-    return request.addTool("count", "count", "{}", false)
+-end
+-
+-func execute(s.ToolCall call, s.ToolContext context, s.ToolResult result) as bool
+-    result.setTextCopy("ok")
+-    result.success = true
+-    return true
+-end
++from "../examples/round_limit.xl" import advance
++from "../examples/offline_reply.xl" import offlineClient
+
+ func main(...) as int
+     auto issue = m.ModelError.open()
+     auto writer = s.Session.open(issue)
+     if writer == null then throw RuntimeError issue.message end
+-    auto policy = s.RunPolicy.open()
+-    assert policy.maxRounds == 0 and policy.deadline == 0
+-    policy.maxRounds = c_uint(2)
+-    auto summary = writer.runWithTools(issue, "hello", listTools, execute, policy=policy)
+-    assert summary.result() == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+-    assert summary.rounds == 0 and summary.toolCalls == 0 and summary.finalText == null
+-    assert not summary.stoppedByPolicy and writer.entryCount == 0
+-    summary.close()
+-    policy.close()
++    auto client = offlineClient(issue)
++    for i in range(3)
++        bool rejected = false
++        try
++            if i == 0 then
++                advance(writer, null, issue, 1)
++            elseif i == 1 then
++                advance(writer, client, issue, 0)
++            else
++                advance(writer, client, issue, 1)
++            end
++        catch Error reason
++            if i == 0 then
++                rejected = reason.message == "missing client"
++            elseif i == 1 then
++                rejected = reason.message == "invalid round limit"
++            else
++                rejected = reason.message == "no pending prompt"
++            end
++        end
++        assert rejected and writer.entryCount == 0 and writer.state == s.XLLM_SESSION_STATE_IDLE
++    end
++    client.close()
+     writer.close()
+     issue.close()
+-    println("xllm-session missing driver rejects tool run before prompt passed")
++    println("xllm-session missing client, empty prompt and invalid round limit refused before dispatch passed")
+     return 0
+ end
+diff --git a/lib/bindings/xllm-session/test/run_fail.xl b/lib/bindings/xllm-session/test/run_fail.xl
+--- a/lib/bindings/xllm-session/test/run_fail.xl
++++ b/lib/bindings/xllm-session/test/run_fail.xl
+@@ -2,107 +2,106 @@
+ import "xllm" as m
+ import "xllm-session" as s
+
+-func reject(s.ToolList request) as bool
+-    return false
+-end
+-
+-func fail(s.ToolCall call, s.ToolContext context, s.ToolResult result) as bool
+-    result.setTextCopy("discard")
+-    return false
+-end
++from "../examples/round_limit.xl" import advance
++from "../examples/tool_rounds.xl" import roundRequest
+
+ func main(...) as int
+     auto issue = m.ModelError.open()
+     auto config = m.ClientConfig.open()
+     auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+     if client == null then throw RuntimeError issue.message end
+-    auto writer = s.Session.openBound(client, issue)
++    auto writer = s.Session.open(issue)
+     if writer == null then throw RuntimeError issue.message end
+-    client.close()
+     config.close()
+-    auto policy = s.RunPolicy.open()
+-    policy.deadline = uint64(1)
+-    auto missing = writer.runWithTools(issue, null, reject, fail, policy=policy)
+-    assert missing.result() == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+-    assert writer.entryCount == 0
+-    missing.close()
+-    auto late = writer.runWithTools(issue, "timed", reject, fail, policy=policy)
+-    assert late.result() == m.XLLM_RESULT_TIMEOUT and issue.code == m.XLLM_ERROR_TIMEOUT
+-    assert late.rounds == 0 and writer.entryCount == 1 and late.finalText == null
+-    late.close()
+-    policy.close()
+-    assert writer.clear(issue)
++    assert not writer.beginModelCall(issue) and writer.entryCount == 0
+     auto stop = CancellationSource()
+     assert stop.cancel()
+-    auto cancelled = writer.runWithTools(issue, stop.token, "cancelled", reject, fail)
+-    assert cancelled.result() == m.XLLM_RESULT_CANCELLED and issue.code == m.XLLM_ERROR_CANCELLED
+-    assert cancelled.rounds == 0 and writer.entryCount == 1
+-    cancelled.close()
+-    assert writer.clear(issue)
+-    auto refused = writer.runWithTools(issue, "refuse", reject, fail)
+-    // This upstream branch sets a diagnostic but retains the successful drain status.
+-    assert refused.result() == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_UPSTREAM
+-    assert issue.message == "executor failed to list tools for the model request" and refused.finalText == null
+-    assert refused.rounds == 0 and writer.entryCount == 1
+-    refused.close()
+-    assert writer.clear(issue)
++    for kind in range(2)
++        assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "wait")
++        auto request = roundRequest(writer, client, issue)
++        if kind == 0 then
++            request.setDeadline(uint64(1))
++        else
++            request.setCancel(stop.token)
++        end
++        auto result = client.complete(request, issue)
++        request.close()
++        if kind == 0 then
++            assert result.result == m.XLLM_RESULT_TIMEOUT and issue.code == m.XLLM_ERROR_TIMEOUT
++        else
++            assert result.result == m.XLLM_RESULT_CANCELLED and issue.code == m.XLLM_ERROR_CANCELLED
++        end
++        assert result.response == null and writer.entryCount == 1
++        result.close()
++        assert writer.abortModelCall(issue) and writer.clear(issue)
++    end
++    assert client.setHooks(onRequest=func(m.HookClient source, m.HookRequest request) as bool
++        assert request.toolCount == 1
++        return false
++    end)
++    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "refuse")
+     bool rejected = false
+     try
+-        writer.runWithTools(issue, "before\0after", reject, fail)
++        advance(writer, client, issue, 1)
++    catch Error reason
++        rejected = reason.message == issue.message
++    end
++    assert rejected and issue.code == m.XLLM_ERROR_HOOK
++    assert writer.entryCount == 1 and writer.state == s.XLLM_SESSION_STATE_USER_APPENDED
++    assert client.setHooks()
++    assert writer.clear(issue)
++    auto invalid = m.Request.open()
++    rejected = false
++    try
++        invalid.setModel("before\x00after")
++    catch Error
++        rejected = true
++    end
++    assert rejected and invalid.model == null
++    invalid.close()
++    rejected = false
++    try
++        writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "before\x00after")
+     catch Error
+         rejected = true
+     end
+     assert rejected and writer.entryCount == 0
+-    rejected = false
+-    try
+-        writer.runWithTools(issue, "prompt", reject, fail, model="bad\0model")
+-    catch Error
+-        rejected = true
+-    end
+-    assert rejected and writer.entryCount == 0
++    assert writer.clear(issue)
+     auto turn = writer.beginTurn()
+     assert writer.addText(turn, m.XLLM_ROLE_USER, "wait")
+     auto tool = m.Message.open(m.XLLM_ROLE_ASSISTANT)
+     assert tool.addToolCall("c1", "count", "{}")
+     assert writer.addMessage(turn, tool)
+     tool.close()
+-    auto failed = writer.runWithTools(issue, null, reject, fail)
+-    assert failed.result() == m.XLLM_RESULT_ERROR and failed.toolCalls == 0 and issue.code == m.XLLM_ERROR_UPSTREAM
++    assert not writer.addToolResult(turn, "wrong", "discard")
+     assert writer.pendingToolCallCount == 1 and writer.entryCount == 2
+-    failed.close()
+     rejected = false
+     try
+-        writer.runWithTools(issue, null, reject,
+-            func(s.ToolCall call, s.ToolContext context, s.ToolResult output) as bool
+-                output.setTextCopy("before error")
+-                throw RuntimeError "tool rejected"
+-            end)
+-    catch Error reason
+-        rejected = reason.message == "tool rejected"
++        writer.addToolResult(turn, "c1", "before\x00after")
++    catch Error
++        rejected = true
+     end
+-    assert rejected and writer.pendingToolCallCount == 1
+-    auto recovered = writer.runWithTools(issue, stop.token, null, reject,
+-        func(s.ToolCall call, s.ToolContext context, s.ToolResult output) as bool
+-            assert context.cancelled() and context.round == 1
+-            output.flags = m.XLLM_EXECUTOR_RESULT_EFFECT_APPLIED
+-            assert output.flags == 1
+-            output.setTextCopy("pending")
+-            output.setImageCopy(b"discard", "image/png")
+-            output.clearImage()
+-            output.setImageCopy(b"old", "image/png")
+-            output.setImageCopy(b"a\x00b", "image/png")
+-            return true
+-        end)
+-    assert recovered.result() == m.XLLM_RESULT_CANCELLED and recovered.toolCalls == 1
+-    assert recovered.rounds == 0 and writer.pendingToolCallCount == 0 and writer.entryCount == 3
++    assert rejected and writer.pendingToolCallCount == 1 and writer.entryCount == 2
++    // A completed tool's result is recorded even when the next model request is cancelled.
++    assert writer.addToolResultWithImage(turn, "c1", "pending", b"a\x00b", "image/png")
++    assert not writer.addToolResult(turn, "c1", "duplicate")
++    assert writer.pendingToolCallCount == 0 and writer.entryCount == 3
+     assert writer.entryPartCountAt(c_size(2)) == 2
+     assert (writer.entryPartTextAt(c_size(2), c_size(0)) ?? "") == "pending"
+     assert (writer.entryPartMediaTypeAt(c_size(2), c_size(1)) ?? "") == "image/png"
+     auto image = writer.entryPartDataAt(c_size(2), c_size(1))
+     assert image.length == 3 and image[1] == 0
+-    recovered.close()
++    auto retry = roundRequest(writer, client, issue)
++    retry.setCancel(stop.token)
++    auto cancelled = client.complete(retry, issue)
++    retry.close()
++    client.close()
++    assert cancelled.result == m.XLLM_RESULT_CANCELLED and issue.code == m.XLLM_ERROR_CANCELLED
++    cancelled.close()
++    assert writer.abortModelCall(issue)
++    assert writer.pendingToolCallCount == 0 and writer.entryCount == 3
+     writer.close()
+     issue.close()
+-    println("xllm-session tool run timeout, cancellation, errors and pending retry passed")
++    println("xllm-session deadline, cancellation, hook failure and committed tool result across retry passed")
+     return 0
+ end
+diff --git a/lib/bindings/xllm-session/test/run_limit.xl b/lib/bindings/xllm-session/test/run_limit.xl
+--- a/lib/bindings/xllm-session/test/run_limit.xl
++++ b/lib/bindings/xllm-session/test/run_limit.xl
+@@ -1,7 +1,8 @@
+ import "xllm" as m
+ import "xllm-session" as s
+-from "../examples/dispatch_local.xl" import openLocalSession
+-from "../examples/tool_rounds.xl" import serveRounds, listTools, execute
++from "../examples/dispatch_local.xl" import openLocalClient
++from "../examples/tool_rounds.xl" import serveRounds
++from "../examples/round_limit.xl" import advance
+
+ func main(...) as int
+     auto issue = m.ModelError.open()
+@@ -11,21 +12,20 @@
+     auto worker = thread(func() as int
+         return serveRounds(listener)
+     end)
+-    auto writer = openLocalSession(issue, listener)
+-    auto policy = s.RunPolicy.open()
+-    policy.maxRounds = c_uint(1)
+-    auto limited = writer.runWithTools(issue, "hello", listTools, execute, model="override", policy=policy)
+-    assert limited.result() == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_LIMIT
+-    assert limited.rounds == 1 and limited.toolCalls == 1 and not limited.stoppedByPolicy
+-    assert limited.lastUsage.uTotalTokens == 5 and limited.finalText == null
++    auto client = openLocalClient(issue, listener)
++    auto writer = s.Session.open(issue)
++    if writer == null then throw RuntimeError issue.message end
++    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "hello")
++    auto limited = advance(writer, client, issue, 1)
++    assert not limited.finished and limited.rounds == 1 and limited.tools == 1
++    assert limited.lastTokens == 5 and limited.answer == ""
+     assert writer.entryCount == 3 and writer.pendingToolCallCount == 0
+-    limited.close()
+-    auto final = writer.runWithTools(issue, null, listTools, execute, model="override", policy=policy)
+-    assert final.result() == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
+-    assert final.rounds == 1 and final.toolCalls == 0 and (final.finalText ?? "") == "done"
++    assert writer.state == s.XLLM_SESSION_STATE_USER_APPENDED
++    auto final = advance(writer, client, issue, 1)
++    assert final.finished and final.rounds == 1 and final.tools == 0 and final.answer == "done"
+     assert writer.entryCount == 4 and writer.currentTurn == 1
+-    final.close()
+-    policy.close()
++    assert (writer.entryContentAt(c_size(2)) ?? "") == "count = 1"
++    client.close()
+     writer.close()
+     issue.close()
+     assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+diff --git a/lib/bindings/xllm-session/test/run_rounds.xl b/lib/bindings/xllm-session/test/run_rounds.xl
+--- a/lib/bindings/xllm-session/test/run_rounds.xl
++++ b/lib/bindings/xllm-session/test/run_rounds.xl
+@@ -1,29 +1,8 @@
+ import "xllm" as m
+ import "xllm-session" as s
+-from "../examples/dispatch_local.xl" import openLocalSession
++from "../examples/dispatch_local.xl" import openLocalClient
+ from "../examples/tool_rounds.xl" import serveRounds
+-
+-export func listTools(s.ToolList request) as bool
+-    assert request.toolCount == 0 and (request.messageCount == 1 or request.messageCount == 3)
+-    return request.addTool("count", "count", "{\"type\":\"object\"}", false)
+-end
+-
+-export func execute(s.ToolCall call, s.ToolContext context, s.ToolResult result) as bool
+-    assert (call.id ?? "") == "c1" and (call.name ?? "") == "count"
+-    assert (call.argumentsJson ?? "") == "{}"
+-    assert context.round == 1 and context.turn == 1 and not context.cancelled()
+-    result.setTextCopy("count = " + string(context.round))
+-    result.success = true
+-    return true
+-end
+-
+-func checkRound(s.RoundSession writer, c_uint round, s.RoundResponse response, c_size pending) as bool
+-    assert writer.currentTurn == 1 and writer.entryCount == 2 and writer.pendingToolCallCount == 1
+-    assert (response.toolNameAt(c_size(0)) ?? "") == "count"
+-    assert round == 1 and pending == 1 and response.toolCallCount == 1
+-    assert response.usage.uTotalTokens == 5
+-    return true
+-end
++from "../examples/round_limit.xl" import advance
+
+ func main(...) as int
+     auto issue = m.ModelError.open()
+@@ -33,20 +12,25 @@
+     auto worker = thread(func() as int
+         return serveRounds(listener)
+     end)
+-    auto writer = openLocalSession(issue, listener)
+-    auto summary = writer.runWithTools(issue, "hello", listTools, execute, checkRound, "override")
+-    if summary.result() != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+-    assert writer.entryCount == 4
++    auto client = openLocalClient(issue, listener)
++    auto writer = s.Session.open(issue)
++    if writer == null then throw RuntimeError issue.message end
++    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "hello")
++    auto result = advance(writer, client, issue, 3)
++    assert result.finished and result.rounds == 2 and result.tools == 1
++    assert writer.entryCount == 4 and writer.pendingToolCallCount == 0
++    assert (writer.entryToolIdAt(c_size(1), c_size(0)) ?? "") == "c1"
++    assert (writer.entryToolNameAt(c_size(1), c_size(0)) ?? "") == "count"
++    assert (writer.entryToolArgumentsAt(c_size(1), c_size(0)) ?? "") == "{}"
++    assert (writer.entryContentAt(c_size(2)) ?? "") == "count = 1"
++    assert result.answer == "done" and result.lastTokens == 5
++    client.close()
+     writer.close()
+-    assert summary.rounds == 2 and summary.toolCalls == 1
+-    assert not summary.stoppedByPolicy and (summary.finalText ?? "") == "done"
+-    assert summary.lastUsage.uTotalTokens == 5
+-    summary.close()
+     issue.close()
+     assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+     listener.close()
+     engine.close()
+     assert engine.wait(5000)
+-    println("xllm-session typed executor, round guard and model override passed")
++    println("xllm-session two-round tool loop, model override and final usage passed")
+     return 0
+ end
+diff --git a/lib/bindings/xllm-session/test/run_resume.xl b/lib/bindings/xllm-session/test/run_resume.xl
+--- a/lib/bindings/xllm-session/test/run_resume.xl
++++ b/lib/bindings/xllm-session/test/run_resume.xl
+@@ -1,16 +1,16 @@
+ import "xllm" as m
+ import "xllm-session" as s
+-from "../examples/dispatch_local.xl" import openLocalSession
+-from "../examples/tool_rounds.xl" import serveRounds, listTools
++from "../examples/dispatch_local.xl" import openLocalClient
++from "../examples/tool_rounds.xl" import serveRounds, nextRound, execute
++from "../examples/round_limit.xl" import advance
+
+ class Saved
+     s.RoundSession? writer = null
+-    s.RoundResponse? response = null
+-    s.ToolCall? call = null
+-    s.ToolContext? context = null
+-    s.ToolResult? output = null
+-    s.ToolList? tools = null
+-    int calls = 0
++    m.HookResponse? response = null
++    m.HookTool? call = null
++    m.HookClient? context = null
++    s.SessionEvent? event = null
++    m.HookRequest? tools = null
+ end
+
+ func checkExpired(Saved saved)
+@@ -18,9 +18,9 @@
+     auto response = saved.response
+     auto call = saved.call
+     auto context = saved.context
+-    auto output = saved.output
++    auto event = saved.event
+     auto tools = saved.tools
+-    if writer == null or response == null or call == null or context == null or output == null or tools == null then
++    if writer == null or response == null or call == null or context == null or event == null or tools == null then
+         throw RuntimeError "missing callback views"
+     end
+     int rejected = 0
+@@ -35,17 +35,17 @@
+         rejected += 1
+     end
+     try
+-        context.cancelled()
++        context.model
+     catch Error
+         rejected += 1
+     end
+     try
+-        output.setTextCopy("expired")
++        event.kind
+     catch Error
+         rejected += 1
+     end
+     try
+-        tools.addTool("expired", "expired", "{}", false)
++        tools.toolCount
+     catch Error
+         rejected += 1
+     end
+@@ -65,49 +65,58 @@
+     auto worker = thread(func() as int
+         return serveRounds(listener)
+     end)
+-    auto writer = openLocalSession(issue, listener)
++    auto writer = s.Session.open(issue)
++    if writer == null then throw RuntimeError issue.message end
++    auto client = openLocalClient(issue, listener)
+     auto saved = Saved()
+-    auto execute = func(s.ToolCall call, s.ToolContext context, s.ToolResult output) as bool
+-        saved.call = call
+-        saved.context = context
+-        saved.output = output
+-        saved.calls += 1
+-        assert (call.id ?? "") == "c1" and context.turn == 1 and context.round == 1
+-        output.setTextCopy("temporary")
+-        output.setTextCopy("count = 1")
+-        output.success = false
++    assert writer.setHooks(onEvent=func(s.RoundSession source, s.SessionEvent event)
++        saved.writer = source
++        saved.event = event
++    end)
++    assert client.setHooks(onRequest=func(m.HookClient source, m.HookRequest request) as bool
++        saved.context = source
++        saved.tools = request
++        return request.toolCount == 1 and request.messageCount == 1
++    end, onToolCall=func(m.HookClient source, m.HookTool tool, c_uint index) as bool
++        saved.call = tool
++        assert (tool.id ?? "") == "c1" and (tool.name ?? "") == "count"
+         return true
++    end, onResponse=func(m.HookClient source, m.HookResponse response) as bool
++        saved.response = response
++        return response.toolCallCount == 1
++    end)
++    assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "hello")
++    nextRound(writer, client, issue)
++    assert writer.pendingToolCallCount == 1 and writer.entryCount == 2
++    checkExpired(saved)
++    assert client.setHooks() and writer.setHooks()
++    // Persist a paused call. The pending record, not a callback view, survives loading.
++    auto root = dir.temp(prefix="xllm-pending-")
++    try
++        auto file = path.join(root, "session.json")
++        assert writer.save(file, issue)
++        writer.close()
++        auto resumed = s.Session.load(file, issue)
++        if resumed == null then throw RuntimeError issue.message end
++        assert resumed.pendingToolCallCount == 1 and resumed.currentTurn == 1
++        assert (resumed.pendingToolIdAt(c_size(0)) ?? "") == "c1"
++        assert not resumed.addToolResult(uint64(1), "wrong", "temporary")
++        assert resumed.pendingToolCallCount == 1 and resumed.entryCount == 2
++        assert execute(resumed, 1) and not execute(resumed, 1)
++        auto finish = advance(resumed, client, issue, 1)
++        assert finish.finished and finish.answer == "done" and finish.tools == 0
++        assert resumed.pendingToolCallCount == 0 and resumed.entryCount == 4 and resumed.currentTurn == 1
++        assert (resumed.entryContentAt(c_size(2)) ?? "") == "count = 1"
++        resumed.close()
++    finally
++        assert dir.delete(root)
+     end
+-    auto stopped = writer.runWithTools(issue, "hello",
+-        func(s.ToolList request) as bool
+-            saved.tools = request
+-            assert not writer.clear(issue)
+-            return listTools(request)
+-        end, execute,
+-        func(s.RoundSession source, c_uint round, s.RoundResponse response, c_size count) as bool
+-            saved.writer = source
+-            saved.response = response
+-            assert response.toolCallCount == 1 and count == 1
+-            return false
+-        end, "override")
+-    assert stopped.result() == m.XLLM_RESULT_OK and stopped.stoppedByPolicy
+-    assert stopped.rounds == 1 and stopped.toolCalls == 0 and saved.calls == 0
+-    assert writer.pendingToolCallCount == 1 and writer.entryCount == 2
+-    stopped.close()
+-    auto resumed = writer.runWithTools(issue, null, listTools, execute, model="override")
+-    if resumed.result() != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+-    assert writer.pendingToolCallCount == 0 and writer.entryCount == 4 and writer.currentTurn == 1
+-    assert saved.calls == 1 and resumed.toolCalls == 1 and resumed.rounds == 1
+-    assert not resumed.stoppedByPolicy and (resumed.finalText ?? "") == "done"
+-    assert (writer.entryContentAt(c_size(2)) ?? "") == "count = 1"
+-    checkExpired(saved)
+-    resumed.close()
+-    writer.close()
++    client.close()
+     issue.close()
+     assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+     listener.close()
+     engine.close()
+     assert engine.wait(5000)
+-    println("xllm-session policy stop, tool failure, resume and expired callback views passed")
++    println("xllm-session pause, persisted pending tool, single resume and six expired views passed")
+     return 0
+ end
+diff --git a/lib/bindings/xllm-session/test/hooks_pair.xl b/lib/bindings/xllm-session/test/hooks_pair.xl
+--- a/lib/bindings/xllm-session/test/hooks_pair.xl
++++ b/lib/bindings/xllm-session/test/hooks_pair.xl
+@@ -10,21 +10,24 @@
+     auto tool = m.Message.open(m.XLLM_ROLE_ASSISTANT)
+     assert tool.addToolCall("t1", "count", "{}") and writer.addMessage(turn, tool)
+     tool.close()
++    assert writer.pendingToolCallCount == 1 and not writer.beginModelCall(issue)
++    assert not writer.addToolResult(turn, "orphan", "ignored") and writer.entryCount == 2
+     assert writer.addToolResult(turn, "t1", "one")
+-    assert writer.setHooks(renderMessage=func(s.RoundSession session, uint64 sequence, uint64 atTurn, c_uint flags, s.RenderMessage work) as c_uint
+-        if work.role == m.XLLM_ROLE_TOOL then return s.XLLM_RENDER_SKIP end
+-        return s.XLLM_RENDER_KEEP
+-    end)
++    // A cut after the assistant message would silently drop its paired tool result.
++    auto split = writer.entrySequenceAt(c_size(1))
++    assert writer.forkAt(split, issue) == null and not writer.truncateAfter(split, issue)
++    assert writer.pendingToolCallCount == 0 and writer.entryCount == 3
+     auto request = m.Request.open()
+-    assert not writer.buildRequestView(request, issue) and issue.code == m.XLLM_ERROR_PROTOCOL
+-    assert request.messageCount == 2 and writer.entryCount == 3
++    assert writer.buildRequestView(request, issue) and request.messageCount == 3
++    assert request.messageToolCallCountAt(c_size(1)) == 1
++    assert request.messageRoleAt(c_size(2)) == m.XLLM_ROLE_TOOL
++    assert (request.messageToolCallIdAt(c_size(2)) ?? "") == "t1"
+     request.close()
+-    assert writer.setHooks()
+     auto full = m.Request.open()
+     assert writer.buildRequest(full, issue) and full.messageCount == 3
+     full.close()
+     writer.close()
+     issue.close()
+-    println("xllm-session skipped tool result breaks pairing and permits retry passed")
++    println("xllm-session orphan result and partial tool history refused before retry passed")
+     return 0
+ end
+diff --git a/lib/bindings/xllm-session/test/hooks_summary.xl b/lib/bindings/xllm-session/test/hooks_summary.xl
+--- a/lib/bindings/xllm-session/test/hooks_summary.xl
++++ b/lib/bindings/xllm-session/test/hooks_summary.xl
+@@ -19,24 +19,40 @@
+         throw RuntimeError issue.message
+     end
+     plan.close()
+-    auto request = m.Request.open()
+-    assert writer.setHooks(renderSummary=func(s.RoundSession source, s.SummaryView previous, s.RenderMessage work) as bool
+-        assert previous.throughSequence == 2 and previous.generation == 1
+-        assert (previous.text ?? "") == text and source.currentTurn == 2
+-        return work.setContent("replacement")
+-    end)
+-    assert writer.buildRequest(request, issue)
+-    assert request.messageCount == 3 and (request.messageContentAt(c_size(0)) ?? "") == "replacement"
+-    assert (writer.summaryText ?? "") == text
+-    request.close()
+-    assert writer.setHooks(renderSummary=func(s.RoundSession source, s.SummaryView previous, s.RenderMessage work) as bool
+-        return false
+-    end)
+-    auto noSummary = m.Request.open()
+-    assert writer.buildRequestView(noSummary, issue) and noSummary.messageCount == 2
+-    noSummary.close()
++    assert writer.summaryGeneration == 1 and writer.summaryThroughSequence == 2
++    assert writer.currentTurn == 2 and (writer.summaryText ?? "") == text
++    auto original = m.Request.open()
++    assert writer.buildRequestView(original, issue) and original.messageCount == 3
++    assert string.contains(original.messageContentAt(c_size(0)) ?? "", "## Goal")
++    // This fixture has two plain-text entries after the local summary.
++    auto replacement = m.Request.open()
++    auto omitted = m.Request.open()
++    assert replacement.addTextMessage(original.messageRoleAt(c_size(0)), "replacement")
++    for i in range(2)
++        auto j = c_size(i + 1)
++        auto message = original.messageContentAt(j)
++        if message == null then throw RuntimeError "missing text" end
++        assert original.messagePartCountAt(j) == 0 and original.messageToolCallCountAt(j) == 0
++        assert replacement.addTextMessage(original.messageRoleAt(j), message)
++        assert omitted.addTextMessage(original.messageRoleAt(j), message)
++    end
++    original.close()
++    auto unchanged = m.Request.open()
++    assert writer.buildRequest(unchanged, issue) and unchanged.messageCount == 3
++    assert (writer.summaryText ?? "") == text and writer.summaryGeneration == 1
+     writer.close()
++    assert replacement.messageCount == 3 and (replacement.messageContentAt(c_size(0)) ?? "") == "replacement"
++    assert omitted.messageCount == 2 and omitted.messageRoleAt(c_size(0)) == m.XLLM_ROLE_USER
++    for i in range(2)
++        auto j = c_size(i + 1)
++        assert (omitted.messageContentAt(c_size(i)) ?? "") == (unchanged.messageContentAt(j) ?? "")
++        assert (replacement.messageContentAt(j) ?? "") == (unchanged.messageContentAt(j) ?? "")
++    end
++    assert string.contains(unchanged.messageContentAt(c_size(0)) ?? "", "## Goal")
++    replacement.close()
++    omitted.close()
++    unchanged.close()
+     issue.close()
+-    println("xllm-session summary replacement and omission passed")
++    println("xllm-session request-only summary replacement and omission preserve the ledger passed")
+     return 0
+ end
+diff --git a/lib/bindings/xllm-session/test/hooks_cache.xl b/lib/bindings/xllm-session/test/hooks_cache.xl
+--- a/lib/bindings/xllm-session/test/hooks_cache.xl
++++ b/lib/bindings/xllm-session/test/hooks_cache.xl
+@@ -1,15 +1,6 @@
+ import "xllm" as m
+ import "xllm-session" as s
+ from "../examples/plan_summary.xl" import exportConversation
+-from "../examples/tool_policy.xl" import rejectCall
+-
+-func noTools(s.ToolList tools) as bool
+-    return true
+-end
+-
+-class Display
+-    string value = ""
+-end
+
+ func main(...) as int
+     auto issue = m.ModelError.open()
+@@ -53,36 +44,42 @@
+     auto client = config.openClient(issue, url, "local", reasoningEffort=null)
+     if client == null then throw RuntimeError issue.message end
+     config.close()
+-    auto change = Display()
+-    assert writer.setHooks(renderSummary=func(s.RoundSession source, s.SummaryView previous, s.RenderMessage work) as bool
+-        return work.setContent(change.value)
+-    end)
++    // Replace the pinned preface without changing the committed summary.
+     for i in range(3)
+-        change.value = "short" + string(i)
++        auto marker = "short" + string(i)
++        assert writer.setSystemPrompt(marker, issue)
+         auto request = m.Request.open()
+         assert writer.buildRequestView(request, issue)
+-        assert (request.messageContentAt(c_size(0)) ?? "") == change.value
++        assert (request.messageContentAt(c_size(0)) ?? "") == marker
+         auto body = m.Llm.buildRequestJson(client, request, issue)
+         if body == null then throw RuntimeError issue.message end
+-        assert string.contains(string(body), change.value)
+-        if i > 0 then assert not string.contains(string(body), "short0") end
++        assert string.contains(string(body), marker)
++        if i > 0 then assert not string.contains(string(body), "short" + string(i - 1)) end
+         request.close()
+     end
+-    assert writer.bindClient(client)
++    for i in range(2)
++        assert writer.setSystemPrompt("short" + string(i + 3), issue)
++        auto turn = writer.beginTurn()
++        assert writer.addText(turn, m.XLLM_ROLE_USER, "continue")
++        assert writer.beginModelCall(issue)
++        auto request = m.Request.open()
++        assert writer.buildRequestView(request, issue)
++        assert writer.bindRequest(request, client.requestConditions(request, issue), issue)
++        auto result = client.complete(request, issue)
++        request.close()
++        auto reply = result.response
++        if reply == null then throw RuntimeError issue.message end
++        assert (reply.content ?? "") == "welcome" and writer.addAssistantResponse(turn, reply)
++        result.close()
++    end
++    assert writer.summaryGeneration == 1 and (writer.summaryText ?? "") == text
+     client.close()
+-    for i in range(2)
+-        change.value = "short" + string(i + 3)
+-        auto outcome = writer.runWithTools(issue, "continue", noTools, rejectCall)
+-        if outcome.result() != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+-        assert (outcome.finalText ?? "") == "welcome"
+-        outcome.close()
+-    end
+     assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+     listener.close()
+     engine.close()
+     assert engine.wait(5000)
+     writer.close()
+     issue.close()
+-    println("xllm-session changed summary hook serializes fresh text passed")
++    println("xllm-session latest pinned preface reaches the wire without replacing the summary passed")
+     return 0
+ end
+diff --git a/lib/bindings/xllm-session/test/hooks_render.xl b/lib/bindings/xllm-session/test/hooks_render.xl
+--- a/lib/bindings/xllm-session/test/hooks_render.xl
++++ b/lib/bindings/xllm-session/test/hooks_render.xl
+@@ -2,10 +2,16 @@
+ import "xllm-session" as s
+
+ class RenderLog
+-    int messages = 0
+-    int rejected = 0
+-    s.RenderMessage? message = null
+-    s.RenderRequest? request = null
++    int called = 0
++    m.HookRequest? work = null
++    m.HookClient? owner = null
++end
++
++func reply(m.ExchangeRequest request, m.ExchangeResponse output, m.ExchangeError failure) as bool
++    assert string.contains(request.body, "rendered") and string.contains(request.body, "extra")
++    assert not string.contains(request.body, "original") and not string.contains(request.body, "omit")
++    assert string.contains(request.body, "\"name\":\"count\"")
++    return output.reply(c_uint(200), "{\"choices\":[{\"message\":{\"content\":\"ok\"},\"finish_reason\":\"stop\"}]}")
+ end
+
+ func main(...) as int
+@@ -15,68 +21,68 @@
+     auto turn = writer.beginTurn()
+     assert writer.addText(turn, m.XLLM_ROLE_USER, "original")
+     assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "omit")
++    auto config = m.ClientConfig.open()
++    auto client = config.openExchange(issue, "http://127.0.0.1:1/v1", "local", reply)
++    config.close()
++    if client == null then throw RuntimeError issue.message end
+     auto log = RenderLog()
++    auto history = m.Request.open()
++    assert writer.buildRequestView(history, issue)
+     auto request = m.Request.open()
+-    auto transform = func(s.RoundSession session, uint64 sequence, uint64 atTurn, c_uint flags, s.RenderMessage work) as c_uint
+-        log.messages += 1
+-        log.message = work
+-        assert not writer.setHooks()
+-        assert session.entryCount == 2 and atTurn == turn and flags == 0
+-        if sequence == 2 then return s.XLLM_RENDER_SKIP end
+-        assert sequence == 1 and work.role == m.XLLM_ROLE_USER and (work.content ?? "") == "original"
+-        assert work.setContent("rendered")
+-        return s.XLLM_RENDER_MODIFIED
+-    end
+-    auto finish = func(s.RoundSession session, s.RenderRequest target) as bool
+-        log.request = target
+-        try
+-            request.addTextMessage(m.XLLM_ROLE_USER, "alias")
+-        catch Error
+-            log.rejected += 1
+-        end
+-        assert target.messageCount == 1
+-        assert target.addTool("x", "x", "{}", false)
++    request.stream = false
++    assert history.messageCount == 2 and (history.messageContentAt(c_size(0)) ?? "") == "original"
++    // Select just the first plain-text entry and transform the outbound copy.
++    assert request.addTextMessage(history.messageRoleAt(c_size(0)), "rendered")
++    assert request.setHooks(onRequest=func(m.HookClient source, m.HookRequest target) as bool
++        log.called += 1
++        log.work = target
++        log.owner = source
++        assert target.messageCount == 1 and target.toolCount == 0
++        assert target.addTool("count", "count", "{}", false)
+         return target.addTextMessage(m.XLLM_ROLE_USER, "extra")
+-    end
+-    assert writer.setHooks(transform, renderComplete=finish)
+-    assert writer.buildRequestView(request, issue)
+-    assert log.messages == 2 and log.rejected == 1
+-    assert request.messageCount == 2 and request.toolCount == 1
+-    assert (request.messageContentAt(c_size(0)) ?? "") == "rendered"
+-    assert (request.messageContentAt(c_size(1)) ?? "") == "extra"
++    end)
++    auto result = client.complete(request, issue)
++    if result.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
++    result.close()
++    assert log.called == 1 and request.messageCount == 1 and request.toolCount == 0
+     assert (writer.entryContentAt(c_size(0)) ?? "") == "original"
+-    auto previous = log.message
+-    auto target = log.request
+-    if previous == null or target == null then throw RuntimeError "missing work views" end
++    assert (history.messageContentAt(c_size(1)) ?? "") == "omit"
++    auto work = log.work
++    auto owner = log.owner
++    if work == null or owner == null then throw RuntimeError "missing hook views" end
++    int expired = 0
+     try
+-        previous.setContent("expired")
++        work.addTextMessage(m.XLLM_ROLE_USER, "stale")
+     catch Error
+-        log.rejected += 1
++        expired += 1
+     end
+     try
+-        target.messageCount
++        owner.model
+     catch Error
+-        log.rejected += 1
++        expired += 1
+     end
+-    assert log.rejected == 3
+-    assert writer.setHooks()
++    assert expired == 2
++    assert request.setHooks(onRequest=func(m.HookClient source, m.HookRequest copy) as bool
++        assert copy.addTextMessage(m.XLLM_ROLE_USER, "discard")
++        return false
++    end)
++    auto rejected = client.complete(request, issue)
++    assert rejected.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_HOOK
++    rejected.close()
++    assert request.messageCount == 1 and writer.entryCount == 2 and log.called == 1
++    client.close()
++    request.close()
++    assert writer.clear(issue)
+     bool invalidated = false
+     try
+-        request.messageCount
++        history.messageCount
+     catch Error
+         invalidated = true
+     end
+     assert invalidated
+-    request.close()
+-    auto copy = m.Request.open()
+-    assert writer.setHooks(renderComplete=func(s.RoundSession owner, s.RenderRequest pending) as bool
+-        return false
+-    end)
+-    assert not writer.buildRequest(copy, issue) and issue.code == m.XLLM_ERROR_HOOK
+-    assert copy.messageCount == 2 and (copy.messageContentAt(c_size(1)) ?? "") == "omit"
+-    copy.close()
++    history.close()
+     writer.close()
+     issue.close()
+-    println("xllm-session render copies, alias guard, hook swap and partial failure passed")
++    println("xllm-session request copy, expired hook views, rejected edits and history invalidation passed")
+     return 0
+ end
+diff --git a/tools/check_xllm.py b/tools/check_xllm.py
+--- a/tools/check_xllm.py
++++ b/tools/check_xllm.py
+@@ -55,7 +55,7 @@
+         "result_metadata": "xllm-session result assets, delivery, UTF-8 span and source references passed",
+         "bind_request_contract": "xllm-session conditions, budgets and loan generations passed",
+         "prefix_checkpoint": "xllm-session compact response, non-shrinking rejection and retained suffix passed",
+-        "stream_dispatch": "xllm-session model events, direct dispatch and test forwarding passed",
++        "stream_dispatch": "xllm-session events across saved, copied, direct and asynchronous requests passed",
+         "stream_rounds": "xllm-session event delivery through tool execution and the final answer passed",
+         "bound_trust": "xllm-session fork outlives the trusted model transport",
+         "bound_engine": "xllm-session fork outlives the shared model transport",
+@@ -77,18 +77,18 @@
+         "strategy_branch": "xllm-session inherited strategy and event owner independent of parent passed",
+         "strategy_cycle": "xllm-session combined hook and strategy cycles exercised",
+         "strategy_plan": "xllm-session invalid split, populated refusal and split-turn prefix passed",
+-        "hooks_cache": "xllm-session changed summary hook serializes fresh text passed",
++        "hooks_cache": "xllm-session latest pinned preface reaches the wire without replacing the summary passed",
+         "hooks_abort": "xllm-session abort callbacks, transaction guard and retry passed",
+-        "hooks_pair": "xllm-session skipped tool result breaks pairing and permits retry passed",
++        "hooks_pair": "xllm-session orphan result and partial tool history refused before retry passed",
+         "hooks_cycle": "xllm-session retained writer callback cycles exercised",
+         "hooks": "xllm-session event snapshot and hook removal passed",
+-        "hooks_render": "xllm-session render copies, alias guard, hook swap and partial failure passed",
++        "hooks_render": "xllm-session request copy, expired hook views, rejected edits and history invalidation passed",
+         "hooks_fork": "xllm-session inherited event hook after parent reset and close passed",
+-        "hooks_summary": "xllm-session summary replacement and omission passed",
+-        "run": "xllm-session missing driver rejects tool run before prompt passed",
+-        "run_rounds": "xllm-session typed executor, round guard and model override passed",
+-        "run_resume": "xllm-session policy stop, tool failure, resume and expired callback views passed",
+-        "run_fail": "xllm-session tool run timeout, cancellation, errors and pending retry passed",
++        "hooks_summary": "xllm-session request-only summary replacement and omission preserve the ledger passed",
++        "run": "xllm-session missing client, empty prompt and invalid round limit refused before dispatch passed",
++        "run_rounds": "xllm-session two-round tool loop, model override and final usage passed",
++        "run_resume": "xllm-session pause, persisted pending tool, single resume and six expired views passed",
++        "run_fail": "xllm-session deadline, cancellation, hook failure and committed tool result across retry passed",
+         "run_limit": "xllm-session round limit and resume without repeating completed tools passed",
+         "run_cancel": "xllm-session cancellation during a model round and transport details passed",
+         "run_disconnect": "xllm-session closed model connection with a pending user turn passed",
+@@ -209,6 +209,7 @@
+                      "tool_policy": "0 true\n0 1",
+                      "tool_list_error": "false 0 1\n1 1",
+                      "tool_rounds": "2 1 done\n4",
++                     "round_limit": "1 1 false 3\n1 0 done 4",
+                      "tool_pause": "1 count 1\ntrue 0 1\n1 done 4",
+                      "observe_entries": "记录 1 1\n记录 1 2\n总数 3",
+                      "render_message": "导出前两列\n请把表格中的第一列和第二列导出",

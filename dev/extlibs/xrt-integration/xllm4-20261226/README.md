@@ -1,6 +1,6 @@
 # XLLM 和 XLLM-Session 4.0 源码预览
 
-这份补丁可在新目录还原两个 4.0 绑定、68 个会话范例和 55 个模型范例。两个包需要配套使用。XWORK 的迁移仍在进行中，现有 25 包和运行目录继续沿用原版本。
+这份补丁可在新目录还原两个 4.0 绑定、69 个会话范例和 55 个模型范例。两个包需要配套使用。XWORK 的迁移仍在进行中，现有 25 包和运行目录继续沿用原版本。
 
 ## 还原源码
 
@@ -26,7 +26,7 @@ python -B "$tools/check.py" --preview $preview --xl $xl --out "$work/static" --m
 python -B "$tools/check.py" --preview $preview --xl $xl --out "$work/dynamic" --mode dynamic
 ```
 
-将 `--mode native` 改成 `--mode source` 可检查源码包。去掉 `--smoke` 可复验全部范例、XLLM 的测试、两个包各自的 C 对照，以及 `check.py` 明确列出的 59 个会话测试。原生模式还检查接口不匹配时能否明确拒绝加载。剩余 13 个旧会话测试和原有性能程序仍保留在还原树里，尚未完成 4.0 迁移。请使用本目录的检查脚本选择已迁移项目。
+将 `--mode native` 改成 `--mode source` 可检查源码包。去掉 `--smoke` 可复验全部范例、XLLM 的测试、两个包各自的 C 对照，以及 72 个会话测试。原生模式还检查接口不匹配时能否明确拒绝加载。检查脚本会先核对两包的测试、对照和范例清单。原生模式要求包内范例与源码一致，换行符允许不同。可运行 `python -B "$tools/test_inventory.py"` 单独检查清单校验逻辑。原有性能程序仍需迁移，当前可用的是下方单附件对照。
 
 ## 分叉会话与模型客户端
 
@@ -37,6 +37,12 @@ python -B "$tools/check.py" --preview $preview --xl $xl --out "$work/dynamic" --
 [交换回调和 C 对照](exchange.patch) 使用 `ClientConfig.openExchange` 按客户端注入本地模型行为。请求、输出和错误只在回调期间有效。输出只接受一次有效回复。遇到 HTTP 限流时提交状态码 429 和错误正文，传输超时则调用 `failure.report` 并返回 `false`。
 
 先运行 `examples/offline_retry.xl`，观察替换客户端后原问题仍在。再看 `test/test_rounds.xl` 如何检查模型选择、工具调用编号、执行次数与第二轮用量。对应的 `test/model_peer.c` 直接调用 XRT，独立检查工具乱序完成和重复提交、失败的压缩策略以及分叉后超时回滚。完整模式会编译并运行这份对照。
+
+## 工具调用的轮数限制
+
+[限轮范例与回归测试](rounds.patch) 使用调用方维护的循环。先运行 `examples/round_limit.xl`。将首次调用的轮数上限从 1 改成 2，比较两次执行中工具的累计调用次数。达到上限时，已经收到的工具结果保存在会话内。尚未执行的工具可以单独保存并恢复，见 `test/run_resume.xl`。
+
+4.0 将取消令牌和事件处理器交给模型请求与客户端。旧的会话渲染回调已移除。只改写本次发送的内容时，构造独立请求或使用请求回调。需要持久变更系统提示词时，使用 `setSystemPrompt`。测试分别检查请求副本、拒绝改写后的原始历史、工具配对边界和实际发给回环服务的内容。
 
 ## 模型调用和会话压缩
 

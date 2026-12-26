@@ -1,0 +1,201 @@
+{
+  "preview": "XLLM-Session 4.0",
+  "platform": "windows-x64",
+  "packaging": "isolated preview only",
+  "baseCommit": "fcf371ccf",
+  "baseline": "957e5d9612166800fc098b1c1d7b22597069dc60",
+  "xrt": "e8ce7fdca44ea0b12aecabb3e83b1b144783bd75",
+  "jointXrt": "e35787083e5ad680f51825d7d644bc6916dc5d5a",
+  "migrated": [
+    "run_cancel",
+    "run_disconnect",
+    "stream_rounds",
+    "stream_dispatch",
+    "run",
+    "run_fail",
+    "run_limit",
+    "run_rounds",
+    "run_resume",
+    "hooks_pair",
+    "hooks_summary",
+    "hooks_cache",
+    "hooks_render"
+  ],
+  "inventory": {
+    "xllm": {
+      "tests": 34,
+      "examples": 55,
+      "controls": [
+        "profile_control",
+        "client_control"
+      ]
+    },
+    "xllm-session": {
+      "tests": 72,
+      "examples": 69,
+      "controls": [
+        "model_control"
+      ]
+    }
+  },
+  "inventoryTests": 5,
+  "lesson": "round_limit",
+  "lessonOutput": "1 1 false 3\n1 0 done 4",
+  "combinedRestore": {
+    "checkedWorkFiles": 223,
+    "updatedInputs": 15,
+    "zipFiles": 622,
+    "unchangedZipEntries": 620,
+    "addedFile": "win_x64/extlibs/xllm-session/examples/round_limit.xl",
+    "updatedFile": "win_x64/extlibs/xllm-session/README.md"
+  },
+  "tests": {
+    "eventsSource": {
+      "cases": [
+        "run_cancel",
+        "run_disconnect",
+        "stream_rounds",
+        "stream_dispatch"
+      ],
+      "jit": 4,
+      "standalone": 4,
+      "evidencePath": "rounds497/sourceA1/report.json"
+    },
+    "eventsNativeIncludingMismatch": {
+      "cases": [
+        "run_cancel",
+        "run_disconnect",
+        "stream_rounds",
+        "stream_dispatch",
+        "native_binding_contract"
+      ],
+      "jit": 14,
+      "standalone": 13,
+      "evidencePath": "rounds497/nativeA1/report.json"
+    },
+    "roundsSource": {
+      "cases": [
+        "run",
+        "run_fail",
+        "run_limit",
+        "run_rounds",
+        "run_resume",
+        "round_limit"
+      ],
+      "jit": 6,
+      "standalone": 6,
+      "evidencePath": "rounds497/sourceB1/report.json"
+    },
+    "roundsNativeIncludingMismatch": {
+      "cases": [
+        "run",
+        "run_fail",
+        "run_limit",
+        "run_rounds",
+        "run_resume",
+        "native_binding_contract"
+      ],
+      "jit": 17,
+      "standalone": 16,
+      "evidencePath": "rounds497/nativeB1/report.json"
+    },
+    "renderSource": {
+      "cases": [
+        "hooks_pair",
+        "hooks_summary",
+        "hooks_cache",
+        "hooks_render"
+      ],
+      "jit": 4,
+      "standalone": 4,
+      "evidencePath": "rounds497/sourceC1/report.json"
+    },
+    "renderNativeIncludingMismatch": {
+      "cases": [
+        "hooks_pair",
+        "hooks_summary",
+        "hooks_cache",
+        "hooks_render",
+        "native_binding_contract"
+      ],
+      "jit": 14,
+      "standalone": 13,
+      "evidencePath": "rounds497/nativeC1/report.json"
+    },
+    "restoredSource": {
+      "cases": [
+        "run_cancel",
+        "run_disconnect",
+        "stream_rounds",
+        "stream_dispatch",
+        "run",
+        "run_fail",
+        "run_limit",
+        "run_rounds",
+        "run_resume",
+        "hooks_pair",
+        "hooks_summary",
+        "hooks_cache",
+        "hooks_render",
+        "round_limit"
+      ],
+      "jit": 14,
+      "standalone": 14,
+      "evidencePath": "inventory498/source1/report.json"
+    },
+    "modelInstalledSmoke": {
+      "cases": [
+        "exchange_contract",
+        "offline_exchange",
+        "native_binding_contract"
+      ],
+      "jit": 8,
+      "standalone": 7,
+      "evidencePath": "inventory498/installed1/xllm/report.json"
+    },
+    "sessionInstalledSmoke": {
+      "cases": [
+        "single_asset_copy",
+        "ledger_usage",
+        "offline_tools",
+        "single_asset",
+        "replace_request",
+        "round_limit",
+        "native_binding_contract"
+      ],
+      "jit": 20,
+      "standalone": 19,
+      "evidencePath": "inventory498/installed1/xllm-session/report.json"
+    }
+  },
+  "sourceSha256": {
+    "dev/extlibs/xrt-integration/xllm4-20261226/rounds.patch": "93e9ceb6376eab06c44c36249bd942c354a776c15156865e0b8d15eb272701ca",
+    "dev/extlibs/xrt-integration/xllm4-20261226/prepare.py": "0063db0b93c688cd72404fee35743ec6cb7b2ee40a791682c0ef9ed265686adf",
+    "dev/extlibs/xrt-integration/xllm4-20261226/check.py": "0d0deb51b881186956078bfc65630a965dd6ccbc45a731b3c08b454553c21090",
+    "dev/extlibs/xrt-integration/xllm4-20261226/test_inventory.py": "f4181f705bc7c40c9cb68c8a70cad56b513967356c209560edf78d64bab756bf",
+    "dev/extlibs/xrt-integration/xllm4-20261226/README.md": "1bd387854a636e63c0a3255be6e0919bbf105a0cd6794fe02874df8df567d996",
+    "dev/extlibs/xrt-integration/xllm4-20261226/lessons.md.in": "cac21860f88ee917150a13986469670f41f1952ac3db3a26f70f034e335f103d"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "rounds497/sourceA1/report.json": "341244915f64f754263c6109d44fadae21960ddfbdf96b8df6daf604c39ea0b7",
+    "rounds497/nativeA1/report.json": "9936363eddf987ad005ee207b103e3b11807d37cb615107be4cfe0707fbf606a",
+    "rounds497/sourceB1/report.json": "3932e631e3592995c58e62de32f4ab9840af577f210ef3682b0086d82052a6a4",
+    "rounds497/nativeB1/report.json": "9ffbac36da38df12f0d3bed59d9cce1041513cf40b9e63f17872666e8c7ebc2f",
+    "rounds497/sourceC1/report.json": "f89865eb663fa2d1c53bc6430763cbdb9f2e25b56c73376ba5c5e66366e5b6cb",
+    "rounds497/nativeC1/report.json": "349d42012eafe19e5873ae841b865d2d0b3a328258ec3a9e7f1b827e401fd1e5",
+    "inventory498/source1/report.json": "3eb802092526a8f2d7f68f8ce77ecc67d3276cd9f364e3630f8973c1460654aa",
+    "inventory498/installed1/xllm/report.json": "af6cbca26d963717751e8081a4516b5ceadbd53df4be948cf6128a0b79d29161",
+    "inventory498/installed1/xllm-session/report.json": "b4cc9717b0b1548ff56baabc1d93c43f1c6840c3d2f9050b5e3a9b432dabe27a",
+    "inventory498/xlang-work4-rounds-win-x64.zip": "17e74f514f0e8438d6d774a916ad8355e34e8b8b7d41901af943c39a21ed4628",
+    "rounds497/verifyA.py": "d0556cf097b6c0d8d9b6d2e8eba6d40b77c3e37313ceeee62bcaf8d1031e38d1",
+    "rounds497/verifyB.py": "ba3932f3d6b511366cdd3fe635a0ef093c30c0a85fb03fdefc69f7b20bab8b35",
+    "rounds497/verifyC.py": "990ae5e16b7145a118f250111b19298f84a58b8b0dba54ff31355a44df319b54",
+    "inventory498/verify.py": "20f059b5e75a0fd3da56319de3455a23d38011eb8bae03e575b15851120db9fd",
+    "inventory498/restore.py": "a6d968520e9ea413dcb33170ce736e198718620f8e6ed1bd6d374e582aa42a13",
+    "inventory498/work.py": "8d8e3cf998e878a9eede87f464a12999bd7579425c19079715543ed2363ed301",
+    "inventory498/combined.json": "6fbe017389bfead1d2a47dffa0bbd7700bd87c7081ebec85211693c3e0b982fb",
+    "inventory498/smoke.py": "c11a9720728a9b62777c3ae760815f0d789eb36f7160b59aaa2e773e090b7558",
+    "inventory498/unit.log": "0b25ce61f026cc4846a294da48d276bd55164b2e6a3133fe7d989536d0af9eae"
+  }
+}
