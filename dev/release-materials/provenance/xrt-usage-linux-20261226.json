@@ -1,0 +1,56 @@
+{
+  "scope": "XLLM usage regression, same focused assertions on Linux before and after the XRT fix",
+  "revision": "21ee82a166ce3c2c3c100f04c85fdc275e59a228",
+  "beforeRevision": "13524dc8f27a4fbcf84754f6edb592f22e92b00a",
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "ai459/pass25e-401/vm.log": "d464d9c8f3cdd82917016731ed2031705ee5ca118e8211354734f1769ca55aea",
+    "ai459/pass25e-401/start": "f358cb622c6d291c9ce371313cbe1b0c96a808aaffc4b9660d8c41fc226bad3e",
+    "ai459/pass25e-401/pinned.json": "18c07703eeba7a363ab8ecad486933140b419d83b7af99ac80a95b91e491b0f7",
+    "ai459/pass25e-401/image-local.py": "a76950a081ba9ca1e0a2b15036f1c5d9a797b82b1f8eee9765d1e12266d2e766",
+    "ai459/pass25e-401/boot-local.py": "0ecf0a3ef722756608d31eed7209c59785f7194018076fe1aa7f934ee1b92395",
+    "ai459/pass25e-401/inputs/usage.c": "6e75e2f6cebe821321532b3dbea17203856cac15cbc66260f987774735f627d2",
+    "ai459/pass25e-401/inputs/network.py": "c1e644bcd6a13f43f889acea4ec0ecf7eb269ee49033e9e7cb320e87ac503ebc",
+    "ai459/linux_usage.py": "0f4516d54fd1546a68bdaa2e8bb934fed5ed9feda02b1e4422cea4ff0af4cad0",
+    "ai459/linux1.log": "7cda8957d6466e845b171f00ef150a339f8746db4585293263930946575a2aac",
+    "ai459/usage453/before1.log": "f491028461c17593520a122b38f31cbfe11768b6412dcad98d66893bcea4f780",
+    "ai459/usage453/after1.log": "877a4fea7c96eaa759d2b7e17969d9d35c775f23a0f2f350e10d696760c6d99e"
+  },
+  "sourceInputs": {
+    "after.h": "b57448e730f28c0c4e183cab811fe39e7637a62dab61ef637fbf49f24534702e",
+    "network.py": "c1e644bcd6a13f43f889acea4ec0ecf7eb269ee49033e9e7cb320e87ac503ebc",
+    "usage.c": "6e75e2f6cebe821321532b3dbea17203856cac15cbc66260f987774735f627d2",
+    "single/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "extlibs/xllm/include/xllm.h": "73ab5b3792edc2d29f1d8aa22af91a513f3f3bbd80e68d38ec185acc824d6c7b",
+    "extlibs/xllm/tests/test_xllm.c": "980e335a43d82e8b66766ebb20e25a17bbe03567d174b0d1dc2953f0211ea6b2",
+    "extlibs/xllm/include/xllm/api.h": "f107e4d4c32c37bfc53eb5a714c63b9298ac43470ed481c0a0b43ceb278185a2",
+    "extlibs/xllm/include/xllm/features.h": "7dd6e93551c51f4874ab7b7ecc8ff89bf167c694ed633e1ae862750d0f3bb8c1",
+    "extlibs/xllm/src/internal/xllm_internal.h": "314906059cbf7580d3efd618ea147280ec0d95dcbd5dab4e9c429164f574d871",
+    "extlibs/xllm/src/internal/xllm_proxy_future.h": "ecc65c5765dab9cdb78e3c1f0c211f939ad4eaf3b5a2391e39e2c1e03646d5b7",
+    "extlibs/xllm/src/internal/xllm_time.h": "85ec6b9d50c566a3329adb5b6f939f23d6c023ca7f59498fc0d65a4df3415e36",
+    "extlibs/xllm/tests/fixtures/xllm_provider_golden.h": "7e630522b55c824b5c5a81445db27c0258cce654bbefb7b29c9c0f6a8d96bbb8",
+    "extlibs/xllm/tests/fixtures/xllm_tls_ca_identity.h": "162c77face73a1b677a5f55fbe114f7d1aed5994b0b88347bc83914f369bdc5e",
+    "extlibs/xllm/tests/fixtures/xllm_tls_identity.h": "009384dd9e5c45c92a5938d5ad9181e1c91b02ec8726abe225b9814d7c0209e9",
+    "extlibs/xllm/tests/single/test_single_xllm.c": "6c650f49ae2200f7344769cb523e22fa46072cd0d575b90e1cee2c77ed8dc9c2",
+    "include/xrt/detail/wait.h": "fc3808bbef2a43b1ea79042a1fbd77934f6e8e4e96c8a0577a8ae0f532f0a50c",
+    "single/extlibs/xllm.h": "88644ea9679a157238c441b5667a39dd8eba490d03bc952de30e2494be18a7aa"
+  },
+  "linux": {
+    "arch": "x86_64",
+    "execution": "QEMU TCG, no network device",
+    "compiler": "GCC 12.2.0",
+    "usageCases": 4,
+    "wrongErrorStateBefore": 3,
+    "wrongErrorStateAfter": 0,
+    "usageValueFailuresBefore": 0,
+    "usageValueFailuresAfter": 0
+  },
+  "windows": {
+    "wrongErrorStateBefore": 3,
+    "executablesAfter": 4
+  },
+  "limits": [
+    "Focused upstream check only. No Linux package-level qualification of XLLM 4.0."
+  ]
+}
