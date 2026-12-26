@@ -1,0 +1,80 @@
+{
+  "scope": "Local recovery of the two 858-program trials after earlier paths became unavailable",
+  "revision": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "trials858/manifest.json": "797f1d0f0de209ef350e8fa116aaebbbbb6b5a003e21104e25ad770eec97eea6",
+    "trials858/rerun.json": "faebd4239936aba2b54744067e0d11862b1b6a4658d32e5aba36e25a7c360a63",
+    "trials858/inputs.json": "9cf85f3682b205cfb34fa535f965132929b38bc9aa48416ef551f219c619c347",
+    "trials858/xlang-xrt25-windows-x64-858-cursor-rebuilt.zip": "c600a67a5cfc32b29cb46e071593662949cfd6e9f1386c5c9fb163777eb3ff04",
+    "trials858/xlang-xrt25-linux-x64-858.tar.gz": "bd1eb605ca0dfad0887524cc74718c6707bd5804efc47d57c4c145c50c48cd7d",
+    "trials858/xrt25-858.html": "8229f7efcf45016fb93adfee62072dbb0c07971e9b0496bccec8b40e202c9459",
+    "trials858/preview/release/win_x64/data/commands.json": "de208899feeeae745e48e9201d61f48c5eb07138ee76cb0b8734e0649628697b",
+    "trials858-and-sdk-1.zip": "6f8c142cab61352b5420eb5d1c68a427ae7a54877d9678dfaef03c695dc6c6db"
+  },
+  "windows": {
+    "original": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/corrected444/trial1/xlang-xrt25-windows-x64-858-cursor.zip",
+    "originalZipSha256": "d14f1dd2dc43dee0a163b1429e2ca511635c3050abd33639f96fe4e22b72ef0a",
+    "rebuilt": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trials858/xlang-xrt25-windows-x64-858-cursor-rebuilt.zip",
+    "rebuiltZipSha256": "c600a67a5cfc32b29cb46e071593662949cfd6e9f1386c5c9fb163777eb3ff04",
+    "zipBytes": 39827875,
+    "files": 1936,
+    "inputListSha256": "9cf85f3682b205cfb34fa535f965132929b38bc9aa48416ef551f219c619c347",
+    "tree": {
+      "runtimeSha256": "b97b77c5eb7051d956ad1bc2f2201ad896d2610b98f4074f75235199659c082e",
+      "platform": "win_x64",
+      "packages": 25,
+      "staticVariants": 24,
+      "files": 1921,
+      "guide": {
+        "programs": 858,
+        "support": 12,
+        "multiFile": 95
+      }
+    },
+    "previousZipSha256": "7e3a266767519018ff310031d2b2e61db79e24dfac86a94ea14fdc88aaa47e5e",
+    "changed": [
+      "README.md",
+      "extlibs/xhttp/README.md",
+      "extlibs/xhttp/src/query_params.xl",
+      "xrt25-858.html"
+    ],
+    "reruns": [
+      "xmail/examples/inspect_message.xl",
+      "xmail/examples/inspect_multipart.xl",
+      "xhttp-client/examples/reuse_connection.xl",
+      "xwork/examples/process_limits.xl",
+      "xhttp-client/examples/pause_sse.xl",
+      "xhttp-client/examples/reconnect_sse.xl",
+      "xhttp-policy/examples/public_suffix.xl",
+      "xcron/examples/describe_local.xl",
+      "xhttp/examples/query_mixed_fields.xl",
+      "xws-group/examples/inspect_results.xl",
+      "xhttp/examples/repeated_query_params.xl",
+      "xhttp/examples/query_buffer.xl",
+      "xmqtt/examples/publish_buffer.xl"
+    ]
+  },
+  "linux": {
+    "original": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/corrected446/xlang-xrt25-linux-x64-858.tar.gz",
+    "restored": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trials858/xlang-xrt25-linux-x64-858.tar.gz",
+    "sha256": "bd1eb605ca0dfad0887524cc74718c6707bd5804efc47d57c4c145c50c48cd7d",
+    "sourceLogSha256": "d89c0ec95e84179801aec1326c4ffa357b3926e73fed92a51653e24e0cdb03b9",
+    "manualSha256": "8229f7efcf45016fb93adfee62072dbb0c07971e9b0496bccec8b40e202c9459"
+  },
+  "preview": {
+    "root": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trials858/preview",
+    "files": 2278,
+    "manifestSha256": "797f1d0f0de209ef350e8fa116aaebbbbb6b5a003e21104e25ad770eec97eea6",
+    "cliReruns": [
+      "lessons/xhttp/query_buffer.xl",
+      "lessons/xmqtt/publish_buffer.xl"
+    ]
+  },
+  "limits": [
+    "No repeat of full 858 program or GUI qualification during recovery",
+    "Original Windows zip container and some raw evidence unavailable",
+    "Both archives predate XRUDP delayed EOF correction and upstream AI v4"
+  ]
+}

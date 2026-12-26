@@ -6182,9 +6182,9 @@ foreach ($platform in 'win_x64', 'linux_x64') {
 
 ## 2026-12-25 Windows x64 查询快照修复试用版
 
-- [命令行试用包](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/corrected444/trial1/xlang-xrt25-windows-x64-858-cursor.zip)解压后，在含 `xl.exe` 的目录运行 `.\xl.exe run extlibs/xhttp/examples/query_buffer.xl`。本版包含[查询快照写入失败修复](#2026-12-25-xhttp-快照缓冲区写入失败后重试)。在含中文和空格的新目录中校验 1,936 个文件，运行 13 个代表范例、内存分配失败回归和两项补全测试。25 包联合导入通过 JIT 和独立运行。
-- [本机 IDE 说明](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/corrected444/preview/README.md)提供 31 个可编辑程序和 3 个辅助文件。25 包各有一个 IDE 编译运行任务通过，另测[查询缓冲区](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/corrected444/preview/lessons/xhttp/query_buffer.xl)。语言服务通过 38 项检查，含查询快照和 MQTT 负载的重载及参数提示。
-- [离线手册](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/corrected444/xrt25-858.html)提供 16,124 项扩展声明和 858 份源码 ZIP，其中 95 份含多个文件。已逐字节核对手册和试用包内源码。另从手册提取 4 份源码包，覆盖单文件、双文件和跨包三文件程序。分别检查 JIT、独立运行及编译输入路径，也验证了修改 MQTT 负载后输出随之改变。
+- [命令行试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trials858/xlang-xrt25-windows-x64-858-cursor-rebuilt.zip)解压后，在含 `xl.exe` 的目录运行 `.\xl.exe run extlibs/xhttp/examples/query_buffer.xl`。本版包含[查询快照写入失败修复](#2026-12-25-xhttp-快照缓冲区写入失败后重试)。在含中文和空格的新目录中校验 1,936 个文件，运行 13 个代表范例、内存分配失败回归和两项补全测试。25 包联合导入通过 JIT 和独立运行。
+- [本机 IDE 说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trials858/preview/README.md)提供 31 个可编辑程序和 3 个辅助文件。25 包各有一个 IDE 编译运行任务通过，另测[查询缓冲区](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trials858/preview/lessons/xhttp/query_buffer.xl)。语言服务通过 38 项检查，含查询快照和 MQTT 负载的重载及参数提示。
+- [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trials858/xrt25-858.html)提供 16,124 项扩展声明和 858 份源码 ZIP，其中 95 份含多个文件。已逐字节核对手册和试用包内源码。另从手册提取 4 份源码包，覆盖单文件、双文件和跨包三文件程序。分别检查 JIT、独立运行及编译输入路径，也验证了修改 MQTT 负载后输出随之改变。
 
 [本机复验记录](../dev/release-materials/provenance/xrt-trial-cursor-20261225.json)包括 870 个范例文件的编译检查、全部 93 个 XHTTP 程序的双模式运行和 25 包的接口、常量与声明路径核对。858 个程序均通过 JIT 和独立运行，其中 850 个链接静态包，8 个使用宿主。已逐项核对实际编译输入与手册下载文件。本轮包含上述同一环境的 93 个 XHTTP 程序，另有 307 项工具测试通过。正式运行目录未切换。
 
@@ -6196,8 +6196,16 @@ foreach ($platform in 'win_x64', 'linux_x64') {
 
 ## 2026-12-26 Linux x64 查询快照修复试用版
 
-[命令行试用包](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/corrected446/xlang-xrt25-linux-x64-858.tar.gz)解压后，在含 `xl` 的目录运行 `./xl run extlibs/xmqtt/examples/publish_buffer.xl`。输出的两行分别是 `first 00ff01` 和 `next 8000`。[离线手册](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/corrected444/xrt25-858.html)内可选择 Linux 命令。
+[命令行试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trials858/xlang-xrt25-linux-x64-858.tar.gz)解压后，在含 `xl` 的目录运行 `./xl run extlibs/xmqtt/examples/publish_buffer.xl`。输出的两行分别是 `first 00ff01` 和 `next 8000`。[离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trials858/xrt25-858.html)内可选择 Linux 命令。
 
 [复验记录](../dev/release-materials/provenance/xrt-linux-cli-858-20261226.json)覆盖 Linux x64 虚拟机内打包、解压和运行。25 包联合导入、33 个代表范例以及 XHTTP 查询快照内存分配失败回归均通过 JIT 和独立运行。已逐项核对 24 个静态变体、12 项补全相关检查、全部 870 个文件的编译检查和手册的 858 份下载 ZIP。Linux 包内 858 个程序和 12 个辅助文件的源码与同批 Windows 修复版一致。两份试用包都早于 [XRUDP 分块读取修复](#2026-12-26-xrudp-分块读到-eof-后处理迟到通知)。
 
 同一记录另列较早的 Linux 853 程序版与 Windows 858 程序版比对结果。按原始日志重建 25 份分包运行报告并核对虚拟机给出的摘要，含原样保留的 `xrudp/endpoint_chunks` 失败。852 个程序的两种运行输出相同，其中 851 个的范例源码也相同。`xhttp/repeated_query_params` 的入口有变化。新版补入的五个程序和这一个变更程序均在 Linux 33 个代表范例中。
+
+## 2026-12-26 试用包恢复与路径更新
+
+原试用目录已无法访问。本页的下载、手册和 IDE 范例链接现指向 D 盘。[恢复记录](../dev/release-materials/provenance/xrt-trial-paths-20261226.json)保留原路径和两份 ZIP 的哈希，历史报告未改动。
+
+- Linux 压缩包从原始虚拟机输出恢复，离线手册从该包提取，两者与原文件逐字节一致。
+- Windows 压缩包由上一个 MQTT 版和查询快照修复内容重建。新 ZIP 使用统一时间戳，哈希为 `c600a67a5cfc32b29cb46e071593662949cfd6e9f1386c5c9fb163777eb3ff04`。全部 1,936 个文件的路径和内容清单与原记录一致。解压到中文目录后重新运行了 13 个程序，输出全部匹配。
+- 本机 IDE 目录重新生成命令索引，2,278 个文件的路径和内容清单与原记录一致。另用随附的命令行工具复跑了查询缓冲区和 MQTT 负载范例。这次恢复未重跑全部 IDE 任务和 858 个程序。
