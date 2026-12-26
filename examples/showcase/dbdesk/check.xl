@@ -1,0 +1,114 @@
+import "./desk.xl" as desk
+import sqlite
+
+// Use an on-disk fixture to test reopening, locking and rollback on close.
+func fixture(string filename)
+    auto db = sqlite.open(filename)
+    try
+        assert db.execute("CREATE TABLE items(id INTEGER PRIMARY KEY, name TEXT UNIQUE)")
+        assert db.execute("WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<203) INSERT INTO items SELECT i, '货物-'||i FROM n")
+    finally
+        db.close()
+    end
+end
+
+func reject(func() action)
+    bool failed = false
+    try
+        action()
+    catch error
+        failed = true
+    end
+    assert failed
+end
+
+func verify(string dirName)
+    string database = path.join(dirName, "库存.db")
+    string data = path.join(dirName, "export.csv")
+    string sample = path.join(dirName, "input.csv")
+    fixture(database)
+    auto work = desk.Desk()
+    try
+        assert work.catalog().length == 3
+        assert work.query("SELECT * FROM 待补货;").rows.length == 2
+        auto values = work.query("SELECT NULL, '', X'0021'").rows[0]
+        assert values[0] == "NULL" and values[1] == "" and values[2] == "X'0021'"
+        string fresh = path.join(dirName, "新库.sqlite")
+        work.createFile(fresh)
+        assert work.writable and work.catalog().length == 0
+        work.stage("CREATE TABLE hello(id INTEGER)")
+        work.finish(true)
+        work.connect(fresh)
+        assert work.catalog()[0] == "hello"
+        reject(func()
+            work.createFile(database)
+        end)
+        work.connect(database)
+        assert not work.writable
+        reject(func()
+            work.stage("DELETE FROM items")
+        end)
+        reject(func()
+            work.query("DELETE FROM items")
+        end)
+        string sql = "SELECT * FROM items ORDER BY id;"
+        auto first = work.query(sql)
+        assert first.rows.length == 100 and first.more
+        assert work.query(sql, 100).rows[0][0] == "101"
+        auto last = work.query(sql, 200)
+        assert not last.more and last.rows.length == 3
+        assert work.exportCsv(sql, data) == 203
+        reject(func()
+            work.exportCsv("SELECT 2", data)
+        end)
+        work.connect(database, true)
+        assert work.stage("UPDATE items SET name='改名' WHERE id=1") == 1
+        assert work.query(sql).rows[0][1] == "改名"
+        reject(func()
+            work.connect(database)
+        end)
+        work.finish(false)
+        assert work.query(sql).rows[0][1] == "货物-1"
+        reject(func()
+            work.stage("DELETE FROM items; COMMIT")
+        end)
+        assert not work.pending
+        assert work.importCsv(data, "full copy") == 203
+        assert work.query("SELECT count(*) FROM \"full copy\"").rows[0][0] == "203"
+        work.finish(false)
+        assert file.writeText(sample, "a,b\n1,ok\n2,extra,value\n")
+        reject(func()
+            work.importCsv(sample, "rollback_me")
+        end)
+        assert not work.pending and work.catalog().length == 1
+        assert file.writeText(sample, "代号,\"名\"\"称\"\n001,\"x,y\"\n002,\"a\nb\"\n")
+        string table = "报价\"单"
+        assert work.importCsv(sample, table) == 2
+        work.finish(true)
+        assert work.stage("DELETE FROM items") == 203
+    finally
+        work.close()
+    end
+    auto reopened = desk.Desk()
+    try
+        reopened.connect(database)
+        assert reopened.query("SELECT count(*) FROM items").rows[0][0] == "203"
+        auto rows = reopened.query("SELECT * FROM " + desk.identifier("报价\"单"))
+        assert rows.titles[1] == "名\"称"
+        assert rows.rows[0][0] == "001" and rows.rows[0][1] == "x,y"
+        assert rows.rows[1][1] == "a\nb"
+    finally
+        reopened.close()
+    end
+end
+
+func main(...) as int
+    string sandbox = dir.temp(prefix="dbdesk-")
+    try
+        verify(sandbox)
+    finally
+        assert dir.delete(sandbox)
+    end
+    println("dbdesk storage OK")
+    return 0
+end

@@ -1,0 +1,282 @@
+// SQL and file operations are independent of the desktop controls.
+import sqlite
+import csv
+
+export const int pageSize = 100
+
+export func identifier(string name) as string
+    if string.trim(name) == "" then throw ValueError "名称不能为空" end
+    return "\"" + string.replace(name, "\"", "\"\"") + "\""
+end
+
+func execute(sqlite.Database db, string sql)
+    if not db.execute(sql) then throw RuntimeError db.last_error() end
+end
+
+func prepare(sqlite.Database db, string sql) as sqlite.Statement
+    auto stmt = db.prepare(sql)
+    if not stmt.valid() then throw RuntimeError db.last_error() end
+    return stmt
+end
+
+func advance(sqlite.Statement stmt) as bool
+    int rc = stmt.step()
+    if rc == sqlite.SQLITE_ROW then return true end
+    if rc != sqlite.SQLITE_DONE then throw RuntimeError stmt.last_error() end
+    return false
+end
+
+func names(sqlite.Statement stmt) as array<string>
+    array<string> result = []
+    for i in range(stmt.column_count())
+        result.push(stmt.column_name(i))
+    end
+    return result
+end
+
+// Preserve the difference between SQL NULL, empty text, and binary values.
+func record(sqlite.Statement stmt) as array<string>
+    array<string> result = []
+    for i in range(stmt.column_count())
+        int kind = stmt.column_type(i)
+        if kind == sqlite.SQLITE_NULL then
+            result.push("NULL")
+        elseif kind == sqlite.SQLITE_BLOB then
+            result.push("X'" + codec.hexEncode(stmt.column_blob(i).toBytes()) + "'")
+        else
+            try
+                result.push(stmt.column_text(i))
+            catch ValueError invalid
+                result.push("X'" + codec.hexEncode(stmt.column_text_bytes(i).toBytes()) + "'")
+            end
+        end
+    end
+    return result
+end
+
+export class Page
+    array<string> titles = []
+    array<array<string>> rows = []
+    string sql = ""
+    int offset = 0
+    bool more = false
+
+    func summary() as string
+        if self.rows.length == 0 then return "查询完成，结果为空" end
+        return f"第 {self.offset + 1}–{self.offset + self.rows.length} 行   ·   {self.titles.length} 列"
+    end
+end
+
+// The wrapper accepts one SELECT, VALUES or WITH query. Keep a newline before
+// the closing parenthesis, since the final line may contain a SQL comment.
+func queryText(string input) as string
+    string sql = string.trim(input)
+    if string.endsWith(sql, ";") then sql = string.slice(sql, 0, string.len(sql) - 1) end
+    if sql == "" then throw ValueError "请先输入查询" end
+    return "SELECT * FROM (\n" + sql + "\n)"
+end
+
+func seed(sqlite.Database db)
+    execute(db, "CREATE TABLE 库存 (编号 INTEGER PRIMARY KEY, 品名 TEXT, 类别 TEXT, 数量 INTEGER, 单价 REAL, 库位 TEXT)")
+    execute(db, "INSERT INTO 库存 VALUES(101,'墨水笔','文具',42,19.8,'A-01'),(102,'素描本','纸品',8,32.0,'A-06'),(103,'棉纸胶带','文具',36,9.5,'B-03'),(104,'桌面收纳盒','办公',12,48.0,'B-06'),(105,'旅行手账','纸品',24,68.0,'A-02'),(106,'黄铜书签','文具',6,29.0,'C-04'),(107,'双头记号笔','文具',53,7.5,'C-07'),(108,'便笺纸','纸品',20,12.0,'D-02')")
+    execute(db, "CREATE VIEW 待补货 AS SELECT 品名,数量,库位 FROM 库存 WHERE 数量 < 10")
+    execute(db, "CREATE VIEW 分类汇总 AS SELECT 类别, SUM(数量) AS 总数, ROUND(SUM(数量*单价),2) AS 货值 FROM 库存 GROUP BY 类别")
+end
+
+export class Desk
+    private sqlite.Database db
+    string filename = ""
+    bool pending = false
+    bool writable = false
+
+    create()
+        self.db = sqlite.memory()
+        seed(self.db)
+        self.writable = true
+    end
+
+    func connect(string filename, bool writeAccess=false)
+        if self.pending then throw ValueError "请先提交或撤销待处理的更改" end
+        if not file.exists(filename) then throw ValueError "找不到数据库文件" end
+        int flags = sqlite.SQLITE_OPEN_READONLY
+        if writeAccess then flags = sqlite.SQLITE_OPEN_READWRITE end
+        auto next = sqlite.open_v2(path.abs(filename), flags, "")
+        if not next.valid() then throw RuntimeError "打开数据库失败" end
+        try
+            next.busy_timeout(1000)
+            execute(next, "PRAGMA trusted_schema=OFF")
+            execute(next, "SELECT name FROM sqlite_master LIMIT 1")
+        catch error
+            next.close()
+            throw RuntimeError error.message
+        end
+        self.db.close()
+        self.db = next
+        self.filename = path.abs(filename)
+        self.writable = writeAccess
+    end
+
+    func createFile(string filename)
+        if self.pending then throw ValueError "请先提交或撤销待处理的更改" end
+        if filename == "" or file.exists(filename) then throw ValueError "新数据库需要使用未占用的文件名" end
+        string temp = filename + "." + crypto.randomHex(12) + ".tmp"
+        try
+            auto fresh = sqlite.open(temp)
+            try
+                execute(fresh, "PRAGMA user_version=0")
+            finally
+                fresh.close()
+            end
+            if not file.move(temp, filename, false) then throw RuntimeError "无法创建数据库" end
+        finally
+            if file.exists(temp) then file.delete(temp) end
+        end
+        self.connect(filename, true)
+    end
+
+    func catalog() as array<string>
+        array<string> tables = []
+        auto stmt = prepare(self.db, "SELECT name FROM sqlite_master WHERE type IN ('table','view') AND name NOT GLOB 'sqlite_*' ORDER BY type,name")
+        try
+            while advance(stmt)
+                tables.push(stmt.column_text(0))
+            end
+        finally
+            stmt.finalize()
+        end
+        return tables
+    end
+
+    func query(string sql, int offset=0) as Page
+        if offset < 0 then throw ValueError "无效页码" end
+        auto page = Page()
+        page.offset = offset
+        page.sql = sql
+        auto stmt = prepare(self.db, queryText(sql) + f" LIMIT {pageSize + 1} OFFSET {offset}")
+        try
+            page.titles = names(stmt)
+            while advance(stmt)
+                if page.rows.length == pageSize then
+                    page.more = true
+                    break
+                end
+                page.rows.push(record(stmt))
+            end
+        finally
+            stmt.finalize()
+        end
+        return page
+    end
+
+    private func beginChange()
+        if not self.writable then throw ValueError "当前库只读，请先启用写入" end
+        if self.pending then throw ValueError "请先提交或撤销上一次更改" end
+        execute(self.db, "BEGIN IMMEDIATE")
+        self.pending = true
+    end
+
+    func finish(bool save)
+        if not self.pending then throw ValueError "没有等待处理的更改" end
+        if save then execute(self.db, "COMMIT") else execute(self.db, "ROLLBACK") end
+        self.pending = false
+    end
+
+    // Keep a single edit open so SELECT can preview it before commit.
+    func stage(string input) as int
+        string sql = string.trim(input)
+        string upper = string.upper(sql)
+        if not string.startsWith(upper, "INSERT ") and not string.startsWith(upper, "UPDATE ") and not string.startsWith(upper, "DELETE ") and not string.startsWith(upper, "CREATE TABLE ") then
+            throw ValueError "请输入一条 INSERT、UPDATE、DELETE 或 CREATE TABLE 语句"
+        end
+        self.beginChange()
+        try
+            int before = self.db.total_changes()
+            auto stmt = prepare(self.db, sql)
+            try
+                if stmt.column_count() != 0 then throw ValueError "写入语句不支持 RETURNING" end
+                advance(stmt)
+            finally
+                stmt.finalize()
+            end
+            return self.db.total_changes() - before
+        catch error
+            self.db.rollback()
+            self.pending = false
+            throw RuntimeError error.message
+        end
+    end
+
+    // Import as TEXT. Bind every value and quote each identifier exactly once.
+    func importCsv(string filename, string name) as int
+        auto source = csv.open(filename, maxInput=16777216, maxRows=100001)
+        try
+            if not source.next() then throw ValueError "CSV 缺少表头" end
+            auto header = source.row()
+            array<string> columns = []
+            array<string> args = []
+            for title in header
+                columns.push(identifier(title) + " TEXT")
+                args.push("?")
+            end
+            string table = identifier(name)
+            self.beginChange()
+            try
+                execute(self.db, "CREATE TABLE " + table + " (" + string.join(columns, ",") + ")")
+                auto stmt = prepare(self.db, "INSERT INTO " + table + " VALUES (" + string.join(args, ",") + ")")
+                int count = 0
+                try
+                    while source.next()
+                        auto fields = source.row()
+                        if fields.length != header.length then throw ValueError f"第 {count + 2} 条记录与表头列数不符" end
+                        for i in range(fields.length)
+                            if stmt.bind(i+1, fields[i]) != sqlite.SQLITE_OK then throw RuntimeError stmt.last_error() end
+                        end
+                        advance(stmt)
+                        if stmt.reset() != sqlite.SQLITE_OK then throw RuntimeError stmt.last_error() end
+                        count += 1
+                    end
+                finally
+                    stmt.finalize()
+                end
+                return count
+            catch error
+                self.db.rollback()
+                self.pending = false
+                throw RuntimeError error.message
+            end
+        finally
+            source.close()
+        end
+    end
+
+    // Stream all rows into a sibling temporary file and publish only on success.
+    func exportCsv(string sql, string filename) as int
+        if filename == "" or file.exists(filename) then throw ValueError "请指定一个尚不存在的文件" end
+        string temp = filename + "." + crypto.randomHex(12) + ".tmp"
+        auto stmt = prepare(self.db, queryText(sql))
+        int count = 0
+        try
+            auto writer = csv.createFile(temp, writeBOM=true)
+            try
+                writer.write(names(stmt))
+                while advance(stmt)
+                    writer.write(record(stmt))
+                    count += 1
+                end
+            finally
+                writer.close()
+            end
+            if not file.move(temp, filename, false) then throw RuntimeError "导出文件保存失败" end
+        finally
+            stmt.finalize()
+            if file.exists(temp) then file.delete(temp) end
+        end
+        return count
+    end
+
+    func close()
+        if self.pending then self.db.rollback() end
+        self.pending = false
+        self.db.close()
+    end
+end
