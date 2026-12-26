@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/04-time/16_add_months_at_month_end.xl
+// 预期依次输出 2024-02-29 和 2024-03-29。
+// 直接从 1 月 31 日加两个月，再与分两次各加一个月的结果比较。
+
+time january = #2024-01-31#
+// 二月没有 31 日，日期收回到二月的最后一天。
+time february = time.addMonths(january, 1)
+println(time.dateString(february))
+// 第二次计算从 29 日开始，三月有这一天。
+println(time.dateString(time.addMonths(february, 1)))

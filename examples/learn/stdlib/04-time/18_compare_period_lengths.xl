@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/04-time/18_compare_period_lengths.xl
+// 预期依次输出 1、4、12。
+// 把两个实参的位置互换，观察时间差的符号。
+
+time start = #2024-01-01#
+time finish = #2025-01-01#
+// 同一段日历跨度可以用不同单位记录。起点放在前面，终点放在后面。
+println(time.diffYears(start, finish))
+println(time.diffQuarters(start, finish))
+println(time.diffMonths(start, finish))

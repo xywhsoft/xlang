@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/04-time/20_shift_hours_and_minutes.xl
+// 预期依次输出 2024-03-01 00:20:00、1 和 90。
+// 再多推迟 30 分钟，先算出三个结果。
+
+time departure = #2024-02-29 22:50:00#
+time delayed = time.addHours(departure, 1)
+delayed = time.addMinutes(delayed, 30)
+println(time.format(delayed))
+// 总共推迟 90 分钟。按完整小时计时只得到 1。
+println(time.diffHours(departure, delayed))
+println(time.diffMinutes(departure, delayed))

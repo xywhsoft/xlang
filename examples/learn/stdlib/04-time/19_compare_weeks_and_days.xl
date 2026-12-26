@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/04-time/19_compare_weeks_and_days.xl
+// 预期依次输出 2024-03-14、2 和 14。
+// 将周数改为 -1，观察日期和两个差值的方向。
+
+time pickup = #2024-02-29#
+time due = time.addWeeks(pickup, 2)
+println(time.dateString(due))
+// 从同一起点出发，分别数经过的完整周和天。
+println(time.diffWeeks(pickup, due))
+println(time.diffDays(pickup, due))

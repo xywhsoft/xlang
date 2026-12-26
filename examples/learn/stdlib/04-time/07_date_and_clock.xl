@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/04-time/07_date_and_clock.xl
+// 预期输出 2024-02-29 和 08:05:09。
+// 把分钟改成 15，观察秒数前面还有没有 0。
+
+// fromDate 接收年、月、日。fromTime 接收时、分、秒。
+time pickupDay = time.fromDate(2024, 2, 29)
+time opening = time.fromTime(8, 5, 9)
+println(time.dateString(pickupDay))
+println(time.timeString(opening))

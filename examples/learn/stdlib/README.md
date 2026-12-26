@@ -160,11 +160,13 @@
 
 ## 日期和时间
 
-先用固定日期学习格式化、解析和偏移，再用单调时钟等待一个截止点。
+从[日期与时间的分步练习](04-time/README.md)学习日历字段、文本输入、加减与区间。初次阅读可以先走下面的短路线。
 
 - [用格式串显示日期](04-time/01_format_date.xl)
 - [将时间文本解析为 time](04-time/02_parse_time.xl)
+- [先判断日期能否解析](04-time/14_try_date.xl)
 - [在日历日期上加天数](04-time/03_add_days.xl)
+- [区分月末当天与下月起点](04-time/22_month_boundaries.xl)
 - [区分 Unix 毫秒和秒内毫秒](04-time/04_unix_milliseconds.xl)
 - [用固定偏移构造并显示同一时刻](04-time/05_fixed_offset.xl)
 - [用单调时钟等待毫秒截止点](04-time/06_monotonic_deadline.xl)

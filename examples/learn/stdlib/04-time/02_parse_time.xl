@@ -1,5 +1,6 @@
 // 运行 xl run examples/learn/stdlib/04-time/02_parse_time.xl
 // 预期输出 2024-02-29。试着输入另一个合法的日期。
 
+// parse 把文字变成可以计算的时间值，format 再选出要显示的部分。
 time event = time.parse("2024-02-29 15:30:00")
 println(time.format(event, "%F"))

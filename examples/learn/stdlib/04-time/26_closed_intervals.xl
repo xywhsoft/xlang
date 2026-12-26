@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/04-time/26_closed_intervals.xl
+// 预期依次输出 true、true 和 false。
+// 把最后一场改为提前一秒开始，预测最后的结果。
+
+time start = #09:00:00#
+time finish = #10:00:00#
+time later = #11:00:00#
+// inRange 和 rangeOverlap 计入端点，所以两场预约在 10 点有一个共同点。
+println(time.inRange(finish, start, finish))
+println(time.rangeOverlap(start, finish, finish, later))
+// 把第二场推迟一秒后就没有共同点了。
+time nextStart = time.addSeconds(finish, 1)
+println(time.rangeOverlap(start, finish, nextStart, later))

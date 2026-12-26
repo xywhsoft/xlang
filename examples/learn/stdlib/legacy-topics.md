@@ -24,7 +24,7 @@
 | `io/stdlib_fs_file.xl` | [定位并读取挂载文件](03-files/11_seek_in_mounted_file.xl) | 原版还演示文件元数据和目录项快照。 |
 | `io/stdlib_console.xl` | [分别写入标准输出和标准错误](20-console/01_choose_output_stream.xl)、[给状态行设置样式](20-console/02_apply_named_style.xl) | 原版还探测终端尺寸，并在可交互终端中演示短会话。 |
 | `io/stdlib_console_codes.xl` | [用命名常量设置样式](20-console/02_apply_named_style.xl)、[用命名常量控制遍历](03-files/12_skip_directory_during_walk.xl) | 原版核对终端按键、事件、文件标志与遍历返回码。 |
-| `time/stdlib_time.xl`、`time/stdlib_time_calendar.xl` | [格式化](04-time/01_format_date.xl)、[解析](04-time/02_parse_time.xl)、[按日历加天数](04-time/03_add_days.xl) | 日期区间、ISO 周、固定偏移与运行地时区。 |
+| `time/stdlib_time.xl`、`time/stdlib_time_calendar.xl` | [格式化](04-time/01_format_date.xl)、[解析](04-time/02_parse_time.xl)、[按日历加天数](04-time/03_add_days.xl)、[月份边界](04-time/22_month_boundaries.xl)、[ISO 周](04-time/25_week_number.xl) | 比较区间端点、固定偏移和运行地时区。 |
 | `time/stdlib_time_core.xl` | [Unix 毫秒](04-time/04_unix_milliseconds.xl)、[固定偏移](04-time/05_fixed_offset.xl)、[单调截止点](04-time/06_monotonic_deadline.xl) | 纪元前的换算、容差比较和时间差。 |
 | `io/stdlib_buffer.xl`、`text/stdlib_codec.xl` | [读取内嵌零的字节数](05-bytes/01_embedded_zero.xl)、[Base64 编码](05-bytes/02_base64.xl)、[追加数据](05-bytes/03_append_buffer.xl)、[取出字节值](05-bytes/04_snapshot_bytes.xl) | 缓冲区预留、插入、解码、十六进制与表单编码。 |
 | `text/stdlib_encoding.xl` | [验证 UTF-8](05-bytes/05_validate_utf8_bytes.xl)、[观察 UTF-16 小端序](05-bytes/06_round_trip_utf16le.xl) | 原版还比较大端序、UTF-32 和直接转码。 |

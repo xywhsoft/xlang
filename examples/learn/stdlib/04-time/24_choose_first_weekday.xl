@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/04-time/24_choose_first_weekday.xl
+// 预期依次输出 2024-02-26、2024-03-03、2024-02-25 和 2024-03-03。
+// 把 weekRange 的第二个参数改为 1，预测两个起点是否一致。
+
+time day = #2024-02-29#
+// 默认以周一为首日，最后一天是周日。
+println(time.dateString(time.firstDayOfWeek(day)))
+println(time.dateString(time.lastDayOfWeek(day)))
+
+// 传 0 从周日开始。第二个返回值是下一周的起点。
+auto sunday, nextSunday = time.weekRange(day, 0)
+println(time.dateString(sunday))
+println(time.dateString(nextSunday))

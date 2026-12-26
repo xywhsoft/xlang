@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/04-time/11_calendar_position.xl
+// 预期依次输出 4、60 和 1。
+// 换成 2024-04-01，观察季度从哪一天开始变化。
+
+time leapDay = #2024-02-29#
+// 星期日为 0，星期四为 4。年内日期从 1 月 1 日算第 1 天。
+println(time.weekday(leapDay))
+println(time.dayOfYear(leapDay))
+println(time.quarter(leapDay))

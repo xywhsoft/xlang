@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/04-time/09_read_clock_fields.xl
+// 预期依次输出 15、30 和 8。
+// 把日期换成 2024-03-01，保持时刻不变，预测三行结果。
+
+time event = #2024-02-29 15:30:08#
+// 同一个 time 值既包含日历日期，也能读出一天之内的时刻。
+println(time.hour(event))
+println(time.minute(event))
+println(time.second(event))

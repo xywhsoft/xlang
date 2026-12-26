@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/04-time/17_add_years_and_quarters.xl
+// 预期依次输出 2025-02-28 和 2024-05-29。
+// 把第一个增量改为 4，观察结果是否仍为二月的最后一天。
+
+time start = #2024-02-29#
+// 下一年没有闰日。若只向后移一个季度，则相当于向后移三个月。
+println(time.dateString(time.addYears(start, 1)))
+println(time.dateString(time.addQuarters(start, 1)))

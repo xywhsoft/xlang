@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/04-time/23_year_boundaries.xl
+// 预期依次输出 2024-01-01、2024-12-31 和 366。
+// 换成 2025 年的日期，观察总天数。
+
+time day = #2024-03-01#
+println(time.dateString(time.firstDayOfYear(day)))
+println(time.dateString(time.lastDayOfYear(day)))
+// 计算全年天数时，终点用下一年元旦的零点，这样能计入 12 月 31 日。
+auto start, next = time.yearRange(day)
+println(time.diffDays(start, next))

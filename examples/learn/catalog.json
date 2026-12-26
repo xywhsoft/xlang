@@ -1061,6 +1061,106 @@
       "stdout": "true\n"
     },
     {
+      "path": "stdlib/04-time/07_date_and_clock.xl",
+      "title": "分别构造日历日期和钟面时间",
+      "stdout": "2024-02-29\n08:05:09\n"
+    },
+    {
+      "path": "stdlib/04-time/08_read_date_fields.xl",
+      "title": "逐项读取年、月、日",
+      "stdout": "2024\n2\n29\n"
+    },
+    {
+      "path": "stdlib/04-time/09_read_clock_fields.xl",
+      "title": "逐项读取时、分、秒",
+      "stdout": "15\n30\n8\n"
+    },
+    {
+      "path": "stdlib/04-time/10_midnight_and_elapsed.xl",
+      "title": "分离日期和从零点起算的毫秒数",
+      "stdout": "2024-02-29\n62000\n"
+    },
+    {
+      "path": "stdlib/04-time/11_calendar_position.xl",
+      "title": "查星期几、年内序号和季度",
+      "stdout": "4\n60\n1\n"
+    },
+    {
+      "path": "stdlib/04-time/12_leap_year.xl",
+      "title": "算出二月和全年各有几天",
+      "stdout": "true\n29\n366\n"
+    },
+    {
+      "path": "stdlib/04-time/13_same_period.xl",
+      "title": "判断两次取货是否同日、同月、同年",
+      "stdout": "false\nfalse\ntrue\n"
+    },
+    {
+      "path": "stdlib/04-time/14_try_date.xl",
+      "title": "先判断日期能否解析",
+      "stdout": "2024-02-29\ninvalid\n"
+    },
+    {
+      "path": "stdlib/04-time/15_custom_date_pattern.xl",
+      "title": "用指定格式读取并改写日期",
+      "stdout": "29/02/2024\nfalse\n"
+    },
+    {
+      "path": "stdlib/04-time/16_add_months_at_month_end.xl",
+      "title": "观察月末加一个月的结果",
+      "stdout": "2024-02-29\n2024-03-29\n"
+    },
+    {
+      "path": "stdlib/04-time/17_add_years_and_quarters.xl",
+      "title": "按年份和季度推进",
+      "stdout": "2025-02-28\n2024-05-29\n"
+    },
+    {
+      "path": "stdlib/04-time/18_compare_period_lengths.xl",
+      "title": "将一年分别换算成年、季度和月",
+      "stdout": "1\n4\n12\n"
+    },
+    {
+      "path": "stdlib/04-time/19_compare_weeks_and_days.xl",
+      "title": "从取货日推算两周后的日期",
+      "stdout": "2024-03-14\n2\n14\n"
+    },
+    {
+      "path": "stdlib/04-time/20_shift_hours_and_minutes.xl",
+      "title": "按小时和分钟推迟发车时间",
+      "stdout": "2024-03-01 00:20:00\n1\n90\n"
+    },
+    {
+      "path": "stdlib/04-time/21_compare_small_delays.xl",
+      "title": "按秒和毫秒测量同一段间隔",
+      "stdout": "1\n1500\nfalse\ntrue\n"
+    },
+    {
+      "path": "stdlib/04-time/22_month_boundaries.xl",
+      "title": "区分月末当天与下月起点",
+      "stdout": "2024-02-01\n2024-02-29\n2024-03-01\ntrue\n"
+    },
+    {
+      "path": "stdlib/04-time/23_year_boundaries.xl",
+      "title": "用下一年起点计算全年天数",
+      "stdout": "2024-01-01\n2024-12-31\n366\n"
+    },
+    {
+      "path": "stdlib/04-time/24_choose_first_weekday.xl",
+      "title": "比较周一和周日开头的日历",
+      "stdout": "2024-02-26\n2024-03-03\n2024-02-25\n2024-03-03\n"
+    },
+    {
+      "path": "stdlib/04-time/25_week_number.xl",
+      "title": "对照日历年与 ISO 周所属的年份",
+      "stdout": "2021\n2020\n53\n5\ntrue\n1\n"
+    },
+    {
+      "path": "stdlib/04-time/26_closed_intervals.xl",
+      "title": "检查预约时段的端点与重叠",
+      "stdout": "true\ntrue\nfalse\n"
+    },
+    {
       "path": "stdlib/05-bytes/01_embedded_zero.xl",
       "title": "读取包含零字节的数据长度",
       "stdout": "3\n"

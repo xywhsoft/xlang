@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/04-time/08_read_date_fields.xl
+// 预期依次输出 2024、2 和 29。
+// 换成三月一日，观察月份和日期是否带前导零。
+
+time event = #2024-02-29 15:30:00#
+// 这些函数返回整数，适合后续计算。需要补零时再用 format。
+println(time.year(event))
+println(time.month(event))
+println(time.day(event))

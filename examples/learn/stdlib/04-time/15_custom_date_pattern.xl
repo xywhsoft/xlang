@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/04-time/15_custom_date_pattern.xl
+// 预期依次输出 29/02/2024 和 false。
+// 将输入中的两条斜线换成连字符，同时修改读入格式，保持输出不变。
+
+string input = "2024/02/29"
+// 读入时按年、月、日解释，显示时换成日、月、年。
+time day = time.parsePattern(input, "%Y/%m/%d")
+println(time.formatPattern(day, "%d/%m/%Y"))
+
+// 未知格式的外部输入可以先试读。下划线表示用不到第二个返回值。
+auto matches, _ = time.tryParsePattern(input, "%d/%m/%Y")
+println(matches)

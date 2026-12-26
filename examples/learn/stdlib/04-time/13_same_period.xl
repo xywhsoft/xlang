@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/04-time/13_same_period.xl
+// 预期依次输出 false、false 和 true。
+// 把第一次取货改到 2 月 28 日，重新计算第二次取货日期。
+
+time first = #2024-02-29 23:59:59#
+time second = time.addSeconds(first, 1)
+// 两个时刻只差一秒，却已经跨过月末。
+println(time.isSameDay(first, second))
+println(time.isSameMonth(first, second))
+println(time.isSameYear(first, second))

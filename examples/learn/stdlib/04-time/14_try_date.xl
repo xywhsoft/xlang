@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/04-time/14_try_date.xl
+// 预期依次输出 2024-02-29 和 invalid。
+// 将第二个日期换成 2023-02-28，观察还会不会走到 else。
+
+func showDate(string input)
+    // tryParse 同时返回成功标志和时间。先检查标志，再用解析结果。
+    auto ok, value = time.tryParse(input)
+    if ok then
+        println(time.dateString(value))
+    else
+        println("invalid")
+    end
+end
+
+showDate("2024-02-29")
+showDate("2023-02-29")

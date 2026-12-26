@@ -2,5 +2,6 @@
 // 预期输出 2024-03-01。试着将增量换成 -1。
 
 time current = #2024-02-29#
+// addDays 会自动跨过月末，原来的 current 保持不变。
 time tomorrow = time.addDays(current, 1)
 println(time.format(tomorrow, "%F"))

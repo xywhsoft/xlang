@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/04-time/12_leap_year.xl
+// 预期依次输出 true、29 和 366。
+// 分别用 1900 和 2000 测试，看看整百年份的结果。
+
+int year = 2024
+// 将同一个年份传给三个函数，观察闰年多出的一天落在哪个月。
+println(time.isLeapYear(year))
+println(time.daysInMonth(year, 2))
+println(time.daysInYear(year))

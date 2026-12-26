@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/04-time/21_compare_small_delays.xl
+// 预期依次输出 1、1500、false 和 true。
+// 把延迟改为 1499 毫秒，比较最后两行。
+
+time sent = #2024-02-29 09:00:00#
+time received = time.addMilliseconds(sent, 1500)
+println(time.diffSeconds(sent, received))
+println(time.diffMilliseconds(sent, received))
+
+// approx 的容差按毫秒给出，差值刚好等于上限也算符合要求。
+println(time.approx(sent, received, uint64(1499)))
+println(time.approx(sent, received, uint64(1500)))

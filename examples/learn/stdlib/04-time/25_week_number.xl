@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/04-time/25_week_number.xl
+// 预期依次输出 2021、2020、53、5、true 和 1。
+// 将日期换成 2021-01-04，观察日历年和 ISO 周年是否一致。
+
+time day = #2021-01-01#
+// 这一天是周五，仍在上一年开始的最后一个 ISO 周里。
+auto weekYear, week, weekday = time.isoWeek(day)
+println(time.year(day))
+println(weekYear)
+println(week)
+println(weekday)
+
+// 年内周号采用 ISO 规则。按月计数时，包含当月 1 日的那一周就是第一周。
+println(time.weekOfYear(day) == week)
+println(time.weekOfMonth(day))

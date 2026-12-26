@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/04-time/10_midnight_and_elapsed.xl
+// 预期依次输出 2024-02-29 和 62000。
+// 改成 00:00:02，预测第二行比原来少多少。
+
+time event = #2024-02-29 00:01:02#
+time midnight = time.datePart(event)
+println(time.dateString(midnight))
+// timePart 返回从当天零点起经过的毫秒数。1 分 2 秒共 62 秒。
+println(time.timePart(event))
