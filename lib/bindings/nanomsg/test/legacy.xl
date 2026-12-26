@@ -1,0 +1,24 @@
+import nanomsg
+
+assert nanomsg.header(0x1234, 0xabcd) == "005350001234abcd"
+assert nanomsg.protoName(0x62) == nanomsg.protoName(0x60)
+assert nanomsg.protoName(0x63) == nanomsg.protoName(0x61)
+assert nanomsg.getProto(nanomsg.header(0xffff, 0)) == 65535
+assert nanomsg.getBody(nanomsg.header(0x20, 0)) == ""
+string text = "茶\0"
+for i in range(11)
+    text = text + text
+end
+assert nanomsg.getBody(nanomsg.message(0x30, text)) == text
+for bad in ["", "00", "00535000000000", "0052500000300000", "ff53500000300000", "zz"]
+    try
+        nanomsg.getBody(bad)
+        assert false
+    catch ValueError
+    end
+end
+try
+    nanomsg.header(0, 65536)
+    assert false
+catch ValueError
+end

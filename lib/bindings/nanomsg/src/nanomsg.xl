@@ -1,0 +1,207 @@
+extern "xl_nn_socket*" class _Socket @header("xl_nanomsg.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_nn_error" @header("xl_nanomsg.h") @no_raise func _error(c_int code) as string
+extern "xl_nn_open" @header("xl_nanomsg.h") @no_raise @c_outputs(-1,3) func _open(c_int protocol, c_int ms, c_int maxBytes) as (c_int,_Socket?)
+extern "xl_nn_close" @header("xl_nanomsg.h") @no_raise func _close(_Socket? handle)
+extern "xl_nn_attach" @header("xl_nanomsg.h") @no_raise @c_outputs(-1,4) func _attach(_Socket handle, c_int bind, string address, c_size length) as (c_int,c_int)
+extern "xl_nn_detach" @header("xl_nanomsg.h") @no_raise func _detach(_Socket handle, c_int id) as c_int
+extern "xl_nn_option" @header("xl_nanomsg.h") @no_raise func _option(_Socket handle, c_int option, c_int value) as c_int
+extern "xl_nn_filter" @header("xl_nanomsg.h") @no_raise @c_span(2,"const char*","size_t") func _filter(_Socket handle, c_int remove, bytes prefix) as c_int
+extern "xl_nn_poll" @header("xl_nanomsg.h") @no_raise func _poll(_Socket handle, c_int write, c_int ms) as c_int
+extern "xl_nn_send" @header("xl_nanomsg.h") @no_raise @c_span(1,"const char*","size_t") func _send(_Socket handle, bytes message) as c_int
+extern "xl_nn_receive" @header("xl_nanomsg.h") @no_raise func _receive(_Socket handle) as c_int
+extern "xl_nn_message" @header("xl_nanomsg.h") @no_raise @c_result("bytes_view") func _message(_Socket handle) as bytes
+extern "xl_nn_clear" @header("xl_nanomsg.h") @no_raise func _clear(_Socket handle)
+
+func checkedInt(int n, int low=0) as c_int
+    if n < low or n > 2147483647 then throw ValueError "nanomsg integer outside supported range" end
+    return c_int(n)
+end
+
+func checkStatus(c_int code)
+    if int(code) == -2 then throw ValueError _error(code) end
+    if int(code) != 0 then throw RuntimeError _error(code) + " (" + string(int(code)) + ")" end
+end
+
+func completed(c_int code) as bool
+    if int(code) == -1 then return false end
+    checkStatus(code)
+    return true
+end
+
+export func protoName(int proto) as string
+    if proto == 0x10 then return "PAIR" end
+    if proto == 0x20 then return "PUB" end
+    if proto == 0x21 then return "SUB" end
+    if proto == 0x30 then return "REQ" end
+    if proto == 0x31 then return "REP" end
+    if proto == 0x50 then return "PUSH" end
+    if proto == 0x51 then return "PULL" end
+    if proto == 0x60 or proto == 0x62 then return "SURVEYOR" end
+    if proto == 0x61 or proto == 0x63 then return "RESPONDENT" end
+    if proto == 0x70 then return "BUS" end
+    return "UNKNOWN"
+end
+
+func protocol(string kind) as c_int
+    string name = string.upper(kind)
+    for code in [0x10, 0x20, 0x21, 0x30, 0x31, 0x50, 0x51, 0x60, 0x61, 0x70]
+        if protoName(code) == name then return c_int(code) end
+    end
+    throw ValueError "Unknown nanomsg protocol"
+end
+
+export class Socket
+    private _Socket? handle
+
+    create(string kind, int timeoutMs=2000, int maxBytes=1048576)
+        auto code, handle = _open(protocol(kind), checkedInt(timeoutMs), checkedInt(maxBytes, 1))
+        checkStatus(code)
+        self.handle = handle
+    end
+
+    destroy()
+        self.close()
+    end
+
+    private func checked() as _Socket
+        auto handle = self.handle
+        if handle == null then throw RuntimeError "nanomsg socket is closed" end
+        return handle
+    end
+
+    func close()
+        auto handle = self.handle
+        self.handle = null
+        _close(handle)
+    end
+
+    func bind(string address) as int
+        auto code, id = _attach(self.checked(), c_int(1), address, c_size(string.byteLen(address)))
+        checkStatus(code)
+        return int(id)
+    end
+
+    func connect(string address) as int
+        auto code, id = _attach(self.checked(), c_int(0), address, c_size(string.byteLen(address)))
+        checkStatus(code)
+        return int(id)
+    end
+
+    func shutdown(int endpointId)
+        checkStatus(_detach(self.checked(), checkedInt(endpointId)))
+    end
+
+    func setReconnectInterval(int ms)
+        checkStatus(_option(self.checked(), c_int(0), checkedInt(ms, 1)))
+    end
+
+    func setResendInterval(int ms)
+        checkStatus(_option(self.checked(), c_int(1), checkedInt(ms, 1)))
+    end
+
+    func setSurveyDeadline(int ms)
+        checkStatus(_option(self.checked(), c_int(2), checkedInt(ms, 1)))
+    end
+
+    func subscribe(bytes prefix=b"")
+        checkStatus(_filter(self.checked(), c_int(0), prefix))
+    end
+
+    func unsubscribe(bytes prefix=b"")
+        checkStatus(_filter(self.checked(), c_int(1), prefix))
+    end
+
+    func readable(int timeoutMs=0) as bool
+        return completed(_poll(self.checked(), c_int(0), checkedInt(timeoutMs)))
+    end
+
+    func writable(int timeoutMs=0) as bool
+        return completed(_poll(self.checked(), c_int(1), checkedInt(timeoutMs)))
+    end
+
+    func send(bytes data) as bool
+        return completed(_send(self.checked(), data))
+    end
+
+    func receive() as bytes?
+        auto handle = self.checked()
+        if not completed(_receive(handle)) then return null end
+        try
+            return _message(handle)
+        finally
+            _clear(handle)
+        end
+    end
+end
+
+export func validProto(int proto) as int
+    if protoName(proto) == "UNKNOWN" then return 0 end
+    return 1
+end
+
+export func transportName(int transport) as string
+    array<string> names = ["inproc", "ipc", "tcp", "ws"]
+    if transport < 0 or transport >= names.length then return "UNKNOWN" end
+    return names[transport]
+end
+
+export func address(int transport, string addr, int port) as string
+    string url = transportName(transport) + "://" + addr
+    if transport == 2 or transport == 3 then return url + ":" + string(port) end
+    return url
+end
+
+export func version() as int
+    return 1
+end
+
+export func defaultPort() as int
+    return 5555
+end
+
+// Preserve the 1.0 helper format separately from actual SP socket traffic.
+export func header(int proto, int flags) as string
+    if proto < 0 or proto > 65535 or flags < 0 or flags > 65535 then throw ValueError "Invalid SP header field" end
+    auto out = Buffer()
+    out.append(b"\0SP\0")
+    out.appendByte(proto >> 8)
+    out.appendByte(proto & 255)
+    out.appendByte(flags >> 8)
+    out.appendByte(flags & 255)
+    return out.hex()
+end
+
+export func message(int proto, string body) as string
+    auto out = Buffer()
+    out.append(body)
+    return header(proto, 0) + out.hex()
+end
+
+func parseMessage(string raw) as bytes
+    bytes data = b""
+    try
+        data = codec.hexDecode(raw)
+    catch IOError
+        throw ValueError "Invalid SP hexadecimal data"
+    end
+    if data.length < 8 or data[0] != 0 or data[1] != 83 or data[2] != 80 or data[3] != 0 then
+        throw ValueError "Invalid SP header"
+    end
+    return data
+end
+
+export func getProto(string msg_hex) as int
+    bytes data = parseMessage(msg_hex)
+    return int(data[4]) * 256 + int(data[5])
+end
+
+export func getBody(string msg_hex) as string
+    bytes data = parseMessage(msg_hex)
+    auto out = Buffer()
+    out.append(data)
+    out.remove(0, 8)
+    return out.text(out.length)
+end

@@ -1,0 +1,72 @@
+import nanomsg
+
+for bad in ["", "unknown", "00", "REQ\0REP"]
+    try
+        nanomsg.Socket(bad)
+        assert false
+    catch ValueError
+    end
+end
+for bad in [-1, 2147483648]
+    try
+        nanomsg.Socket("REQ", bad)
+        assert false
+    catch ValueError
+    end
+end
+
+auto client = nanomsg.Socket("PAIR", 30, 4)
+assert not client.writable()
+assert not client.send(b"abcd")
+assert client.receive() == null
+for bad in ["", "invalid://bad", "inproc://name\0x"]
+    try
+        client.connect(bad)
+        assert false
+    catch RuntimeError
+    end
+end
+try
+    client.shutdown(100)
+    assert false
+catch RuntimeError
+end
+try
+    client.subscribe(b"x")
+    assert false
+catch RuntimeError
+end
+auto server = nanomsg.Socket("PAIR")
+server.bind("inproc://pair")
+client.connect("inproc://pair")
+try
+    client.send(b"abcde")
+    assert false
+catch ValueError
+end
+assert server.send(b"abcde")
+try
+    client.receive()
+    assert false
+catch ValueError
+end
+assert server.send(b"abcd")
+auto data = client.receive()
+if data == null then throw RuntimeError "Missing frame after oversized frame" end
+assert data == b"abcd"
+server.close()
+client.close()
+client.close()
+try
+    client.readable()
+    assert false
+catch RuntimeError
+end
+
+auto rep = nanomsg.Socket("REP", 10)
+try
+    rep.send(b"no request")
+    assert false
+catch RuntimeError
+end
+rep.close()

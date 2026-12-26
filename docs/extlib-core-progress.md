@@ -35,7 +35,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 16 个 Windows x64 候选，其中 4 个为纯源码包，12 个携带上游原生库。另 43 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一包优先验证 `zeromq` 的本地收发、超时和断开恢复。
+2026-12-27 已有 17 个 Windows x64 候选，其中 4 个为纯源码包，13 个携带上游原生库。另 42 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一包优先验证 `zeromq` 的本地收发、超时和断开恢复。
 
 ### 原生机器学习包设计
 
@@ -105,6 +105,12 @@
 [icu 2.0.0](../lib/bindings/icu/README.md) 使用 ICU 77.1，支持正规化、大小写折叠、字素和词句分段、段落双向分析、排序键及区域日期数字格式。运行 `python -B tools/check_icu_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild --harfbuzz-report dev/release-materials/provenance/core-text-harfbuzz-win-x64-20261227.json` 可复查本机完整联测。独立验证可省略最后一项及路径。
 
 [7 个入口](../dev/release-materials/provenance/core-text-icu-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。23 组样本与 Node.js Intl 对照，另有 35 组与 Python Unicode 正规化和大小写折叠对照。联测将双向文本段交给 HarfBuzz，验证连字、阿拉伯语和数字的视觉顺序与原文 UTF-8 字节位置。两次归档一致。后续验证 Linux、更多区域及跨脚本自动分段。
+
+### 消息通信候选
+
+[nanomsg 2.0.0](../lib/bindings/nanomsg/README.md) 绑定 nanomsg 1.2.1，支持二进制消息、端点管理、订阅过滤、轮询、超时、重发与重连设置。保留 10 个辅助入口并兼容旧的问卷协议编号。运行 `python -B tools/check_message_extlibs.py nanomsg --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+
+[8 个入口](../dev/release-materials/provenance/core-message-nanomsg-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。进程内验证请求回复、管道、订阅和问卷收发。独立 Python TCP 对端检查 PAIR 握手、空消息、128 KiB 二进制正文和掉线后自动重连。另测超限消息及状态错误。复用同一份上游静态库的两次归档相同。后续验证 Linux、IPC、WebSocket 和 BUS 多节点通信。
 
 ### 已验证的源码候选
 

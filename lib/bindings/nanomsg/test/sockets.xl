@@ -1,0 +1,60 @@
+import nanomsg
+
+auto pull = nanomsg.Socket("PULL")
+auto push = nanomsg.Socket("push")
+int server = pull.bind("inproc://jobs")
+int client = push.connect("inproc://jobs")
+assert push.writable(2000)
+assert not pull.readable()
+assert push.send(b"")
+assert push.send(b"\xff\0ok")
+assert pull.readable(2000)
+auto first = pull.receive()
+if first == null then throw RuntimeError "Missing empty message" end
+assert first.length == 0
+auto second = pull.receive()
+if second == null then throw RuntimeError "Missing binary message" end
+assert second == b"\xff\0ok"
+push.shutdown(client)
+pull.shutdown(server)
+pull.close()
+push.close()
+
+auto pub = nanomsg.Socket("PUB")
+auto sub = nanomsg.Socket("SUB", 50)
+sub.subscribe(b"x\0")
+pub.bind("inproc://topics")
+sub.connect("inproc://topics")
+bool received = false
+for attempt in range(20)
+    assert pub.send(b"x")
+    assert pub.send(b"x\0ok")
+    auto message = sub.receive()
+    if message != null then
+        assert message == b"x\0ok"
+        received = true
+        break
+    end
+end
+assert received
+sub.unsubscribe(b"x\0")
+assert pub.send(b"x\0again")
+assert sub.receive() == null
+pub.close()
+sub.close()
+
+auto survey = nanomsg.Socket("SURVEYOR")
+auto response = nanomsg.Socket("RESPONDENT")
+survey.setSurveyDeadline(2000)
+survey.bind("inproc://survey")
+response.connect("inproc://survey")
+assert survey.send(b"question")
+auto question = response.receive()
+if question == null then throw RuntimeError "Missing question" end
+assert question == b"question"
+assert response.send(b"answer")
+auto answer = survey.receive()
+if answer == null then throw RuntimeError "Missing response" end
+assert answer == b"answer"
+survey.close()
+response.close()

@@ -1,0 +1,32 @@
+import nanomsg
+
+func main(...) as int
+    if arg.length != 3 then throw ValueError "Expected PAIR address and mode" end
+    auto peer = nanomsg.Socket("PAIR", 10000)
+    peer.setReconnectInterval(30)
+    int endpoint = peer.connect(string(arg[1]))
+    string text = "a\0"
+    for i in range(16)
+        text = text + text
+    end
+    bytes block = string.bytes(text)
+    assert peer.writable(10000)
+    assert peer.send(string.bytes(string(arg[2])))
+    assert peer.send(b"")
+    assert peer.send(block)
+    auto first = peer.receive()
+    if first == null then throw RuntimeError "Missing TCP response" end
+    assert first == block
+    assert peer.send(b"received")
+    // The peer closes the connection, accepts a reconnect and initiates a new exchange.
+    auto second = peer.receive()
+    if second == null then throw RuntimeError "Reconnect timed out" end
+    assert second == b"\0\xffnew"
+    assert peer.send(b"ack")
+    auto done = peer.receive()
+    if done == null then throw RuntimeError "Missing final frame" end
+    assert done.length == 0
+    peer.shutdown(endpoint)
+    peer.close()
+    return 0
+end

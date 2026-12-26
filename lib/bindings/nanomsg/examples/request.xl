@@ -1,0 +1,18 @@
+import nanomsg
+
+auto server = nanomsg.Socket("REP")
+auto client = nanomsg.Socket("REQ")
+server.bind("inproc://query")
+client.setResendInterval(1000)
+client.connect("inproc://query")
+assert client.send(b"get")
+auto request = server.receive()
+if request == null then throw RuntimeError "Request timed out" end
+assert request == b"get"
+assert server.send(b"a\0b")
+auto reply = client.receive()
+if reply == null then throw RuntimeError "Reply timed out" end
+assert reply == b"a\0b"
+client.close()
+server.close()
+println("nanomsg request OK")
