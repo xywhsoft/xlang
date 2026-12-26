@@ -26,7 +26,7 @@ python -B "$tools/check.py" --preview $preview --xl $xl --out "$work/static" --m
 python -B "$tools/check.py" --preview $preview --xl $xl --out "$work/dynamic" --mode dynamic
 ```
 
-将 `--mode native` 改成 `--mode source` 可检查源码包。去掉 `--smoke` 可复验全部范例、XLLM 的测试、两个包各自的 C 对照，以及 72 个会话测试。原生模式还检查接口不匹配时能否明确拒绝加载。检查脚本会先核对两包的测试、对照和范例清单。原生模式还会核对包清单、适配层、头文件、范例与提供原生入口的库。请使用配套的联合试用包。可运行 `python -B "$tools/test_inventory.py"` 单独检查清单校验逻辑。会话的其他性能场景仍在迁移。
+将 `--mode native` 改成 `--mode source` 可检查源码包。去掉 `--smoke` 可复验全部范例、XLLM 的测试、两个包各自的 C 对照，以及 72 个会话测试。原生模式还检查接口不匹配时能否明确拒绝加载。检查脚本会先核对两包的测试、对照和范例清单。原生模式还会核对包清单、适配层、头文件、范例与提供原生入口的库。请使用配套的联合试用包。可运行 `python -B "$tools/test_inventory.py"` 单独检查清单校验逻辑。会话和模型的性能检查见下文。
 
 还原目录保留 `examples/learn/stdlib/21-tls/tls_lesson_identity.xl`。运行 `trust_loopback.xl` 时沿用这份本机测试身份，验证 HTTPS 调用和主机名不匹配时的拒绝行为。
 
@@ -79,6 +79,22 @@ python -B "$tools/audit_guest.py" --preview $preview "$guestRoot/pass25e-403"
 先运行 `examples/compact_gain.xl`。这个范例用本地回调生成固定摘要，不需要模型服务。第一次保留短对话，第二次压缩长对话，观察输出中的摘要代数和最近回答。将第二次调用的 32 改成 0，可以看到两次都没有节省空间。
 
 `test/driver_compact.xl` 用本机服务返回一次主回答和两份摘要。第一份摘要未通过质量检查，调用者中止压缩后重试。第二份摘要用于两段长度不同的历史。短历史会收到 `compaction_no_gain`，长历史会提交摘要并记录本次生成用量。两段历史都保留主回答。策略测试另行检查五个回调的顺序、临时视图失效、前一份摘要的传递和失败后的重试。
+
+## 会话核心操作与持久化
+
+[会话对照程序](session-core.patch) 覆盖 102 个内存与调用场景，以及 6 个文件场景。每项从同一独立程序分别运行手写 C 和 xlang，测量首次调用和后续 8 次。`--session-core` 与 `--model` 分开运行。省略这两个选项时，静态或动态模式仍执行下面的 7 项附件对照。
+
+```powershell
+python -B "$tools/check.py" --preview $preview --xl $xl --out "$work/session-static" --mode static --session-core
+python -B "$tools/check.py" --preview $preview --xl $xl --out "$work/session-dynamic" --mode dynamic --session-core
+```
+
+- `copyNamed` 比较 C 借用配置和 xlang 持有配置的成本。需要两端都保留独立文本时看 `copyOwned`。`copyStyle` 两端都复制并替换摘要风格。
+- `viewRepeat`、`viewTwo` 都向非空请求再次写入，验证原消息保留且错误码为参数无效。要同时读取两个会话，使用两个独立请求，见 `twoViewCount`。
+- `viewReject` 和 `snapReject` 显式标记已上报的用量，分别验证当前历史超限和快照无法生成请求时的错误码。
+- `compactPrefix` 检查前缀压缩计划。`compactTruncate` 在分叉历史中截断至第 2 条，原会话保留 4 条消息。
+
+4.0 预览仅登记已经迁移且通过验证的场景。旧驱动、回调和工具循环等对照不计入这 108 项。原版本仍可在固定的 xlang 提交中查阅。
 
 ## 单附件的开销
 

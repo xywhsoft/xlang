@@ -22,6 +22,7 @@ UPDATES = (
     ("rounds.patch", "93e9ceb6376eab06c44c36249bd942c354a776c15156865e0b8d15eb272701ca"),
     ("creator.patch", "4700b166d055586b90d91b7c6bed465117c19eea6b0f3d2e27641b5e7f921fce"),
     ("wire.patch", "3dffa44a88bdc0a957afd12dd3d5133d4cd391f1a6af3c1bcdce39ebe8ef0aae"),
+    ("session-core.patch", "f9e6684a11f0053275959c9dc6c1d34998f6fc335fb4b3c6c1dc42ad58f8803e"),
 )
 
 

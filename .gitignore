@@ -663,6 +663,7 @@
 !/dev/release-materials/provenance/xrt-xllm4-linux-160-20261226.json
 !/dev/release-materials/provenance/xrt-xllm4-creator-20261226.json
 !/dev/release-materials/provenance/xrt-xllm4-wire-20261226.json
+!/dev/release-materials/provenance/xrt-xllm4-session-core-20261226.json
 !/dev/release-materials/provenance/xrt-workloads-856-20261225.json
 !/dev/release-materials/provenance/xrt-workloads-query-20261225.json
 !/dev/release-materials/provenance/xrt-workloads-buffer-20261225.json

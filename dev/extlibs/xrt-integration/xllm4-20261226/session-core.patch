@@ -1,0 +1,1883 @@
+diff --git a/lib/bindings/xllm-session/bench/reference.c b/lib/bindings/xllm-session/bench/reference.c
+--- a/lib/bindings/xllm-session/bench/reference.c
++++ b/lib/bindings/xllm-session/bench/reference.c
+@@ -10,24 +10,15 @@
+ }
+
+ /* Compare with a caller that also needs an independent snapshot.
+- * Both source strings in this workload are non-NULL. */
++ * The summary style in this workload is non-NULL. */
+ static inline bool copyConfigText(xllm_session_config record, xllm_session_config* out)
+ {
+     size_t a = strlen(record.sSummaryStyle) + 1;
+-    size_t b = strlen(record.sSnapshotPath) + 1;
+     char* style = xrtMalloc(a);
+     if (!style) return false;
+-    char* path = xrtMalloc(b);
+-    if (!path) {
+-        xrtFree(style);
+-        return false;
+-    }
+     memcpy(style, record.sSummaryStyle, a);
+-    memcpy(path, record.sSnapshotPath, b);
+     if (out->sSummaryStyle) xrtFree((void*)out->sSummaryStyle);
+-    if (out->sSnapshotPath) xrtFree((void*)out->sSnapshotPath);
+     record.sSummaryStyle = style;
+-    record.sSnapshotPath = path;
+     *out = record;
+     return true;
+ }
+@@ -48,7 +39,6 @@
+     const xllm_model_profile* profile = xllmModelProfileBuiltin("glm-5.2");
+     xllmSessionConfigInit(&config);
+     config.sSummaryStyle = "general";
+-    config.sSnapshotPath = "local.json";
+     xllmSessionConfigInit(&out);
+     xllmSessionConfigInit(&bad);
+     bad.uContextWindowTokens = 0;
+@@ -88,7 +78,12 @@
+         } else if (scenario == 10) {
+             ok = xllmSessionGetConfig(named, &out);
+         } else if (scenario == 11) {
+-            out.sSummaryStyle = "general";
++            char* style = xrtStrDupN("general", 7);
++            if (!style) ok = false;
++            else {
++                if (out.sSummaryStyle) xrtFree((void*)out.sSummaryStyle);
++                out.sSummaryStyle = style;
++            }
+         } else if (scenario == 12) {
+             ok = xrtUtf8Count(xrtStrView(config.sSummaryStyle)) == 7;
+         } else if (scenario == 13) {
+@@ -99,7 +94,7 @@
+             ok = xllmSessionGetStats(session, &stats);
+         } else if (scenario == 16) {
+             ok = xllmSessionGetState(session) == XLLM_SESSION_STATE_IDLE &&
+-                 !xllmSessionHasDriver(session) && xllmSessionCurrentTurn(session) == 0 &&
++                 xllmSessionCurrentTurn(session) == 0 &&
+                  xllmSessionLastSequence(session) == 0 && xllmSessionEntryCount(session) == 0;
+         } else if (scenario == 17) {
+             ok = xllmSessionConfigInitFromProfile(&out, profile, &issue);
+@@ -128,9 +123,8 @@
+     }
+     double elapsed = xrtTimer() - start;
+     xllm_sessionSampleHeap(sample);
+-    if (scenario == 24) {
++    if (scenario == 11 || scenario == 24) {
+         if (out.sSummaryStyle) xrtFree((void*)out.sSummaryStyle);
+-        if (out.sSnapshotPath) xrtFree((void*)out.sSnapshotPath);
+     }
+     xllmMessageUnit(&message);
+     xllmSessionDestroy(named);
+@@ -147,7 +141,8 @@
+     xllm_session* source = xllmSessionCreate(NULL, &issue);
+     xllm_message tool;
+     xllmMessageInit(&tool, XLLM_ROLE_ASSISTANT);
+-    xllm_usage usage = {.uInputTokens = 120, .uOutputTokens = 8, .uTotalTokens = 128};
++    xllm_usage usage = {.uReported = XLLM_USAGE_INPUT | XLLM_USAGE_OUTPUT | XLLM_USAGE_TOTAL,
++                            .uInputTokens = 120, .uOutputTokens = 8, .uTotalTokens = 128};
+     const unsigned char image[] = {'a', 0, 'b'};
+     bool ok = source && xllmMessageAddToolCall(&tool, "id", "sum", "{}") &&
+               xllmSessionSetSystemPrompt(source, "short", &issue);
+@@ -218,15 +213,15 @@
+             xllmRequestUnit(&request);
+         } else if (scenario == 43) {
+             uint64_t n = xllmSessionBeginTurn(source);
+-            ok = n && xllmSessionAddReference(source, n, "in.txt", "hello") && xllmSessionClear(source, &issue);
++            ok = n && xllmSessionAddReference(source, n, "in.txt", "hello", NULL) && xllmSessionClear(source, &issue);
+         } else if (scenario == 44) {
+             uint64_t n = xllmSessionBeginTurn(source);
+             ok = n && xllmSessionAddMessage(source, n, &tool, 0) &&
+-                 xllmSessionAddToolResult(source, n, "id", "hello") && xllmSessionClear(source, &issue);
++                 xllmSessionAddToolResult(source, n, "id", "hello", NULL) && xllmSessionClear(source, &issue);
+         } else if (scenario == 45) {
+             uint64_t n = xllmSessionBeginTurn(source);
+             ok = n && xllmSessionAddMessage(source, n, &tool, 0) &&
+-                 xllmSessionAddToolResultWithImage(source, n, "id", "hello", image, sizeof(image), "image/png") &&
++                 xllmSessionAddToolResultWithImage(source, n, "id", "hello", image, sizeof(image), "image/png", NULL) &&
+                  xllmSessionClear(source, &issue);
+         } else ok = false;
+     }
+@@ -248,7 +243,6 @@
+     xllm_session_stats stats;
+     xllmSessionConfigInit(&config);
+     config.sSummaryStyle = "general";
+-    config.sSnapshotPath = "local.json";
+     xllmSessionConfigInit(&out);
+     xllmSessionBudgetInit(&budget);
+     xllm_session* source = xllmSessionCreate(&config, &issue);
+@@ -263,7 +257,8 @@
+          xllmSessionNoteFileRead(source, "in.txt") && xllmSessionNoteFileModified(source, "out.txt") &&
+          xllmSessionAddMessage(source, turn, &tool, 0) && xllmRequestAddTextMessage(&target, XLLM_ROLE_USER, "before");
+     if (scenario == 61) {
+-        xllm_usage usage = {.uInputTokens = 400000, .uTotalTokens = 400000};
++        xllm_usage usage = {.uReported = XLLM_USAGE_INPUT | XLLM_USAGE_OUTPUT | XLLM_USAGE_TOTAL,
++                                .uInputTokens = 400000, .uTotalTokens = 400000};
+         ok = ok && xllmSessionRecordUsage(source, &usage);
+     }
+     xllm_session_snapshot* snap = ok ? xllmSessionSnapshotCreate(source, &issue) : NULL;
+@@ -324,7 +319,6 @@
+     xllm_sessionSampleHeap(sample);
+     if (scenario == 53) {
+         if (out.sSummaryStyle) xrtFree((void*)out.sSummaryStyle);
+-        if (out.sSnapshotPath) xrtFree((void*)out.sSnapshotPath);
+     }
+     xllmSessionSnapshotRelease(snap);
+     xllmRequestUnit(&target);
+@@ -358,7 +352,8 @@
+     xllm_session* owner = xllmSessionFork(source, &issue);
+     xllm_compaction* txn = xllmSessionPrepareCompaction(owner, true, &issue);
+     xllm_compaction_quality quality = {0};
+-    xllm_usage usage = {.uInputTokens = 401, .uOutputTokens = 118};
++    xllm_usage usage = {.uReported = XLLM_USAGE_INPUT | XLLM_USAGE_OUTPUT,
++                            .uInputTokens = 401, .uOutputTokens = 118};
+     const char* candidate = "The user needs a plain text export. Save the current filtered rows in order and retain the header. The export already works with an empty selection. Next, check the row order and the output name with the user before publishing. Keep the current column names, the input order and the original Unicode text when generating the new document.";
+     char* normalized = NULL;
+     ok = ok && owner && txn && xllmCompactionNormalizeSummary(txn, candidate, &normalized, &issue);
+@@ -367,8 +362,9 @@
+     double start = xrtTimer();
+     for (size_t i = 0; ok && i < count; ++i) {
+         if (scenario == 79) {
+-            bool did = true;
+-            ok = xllmSessionMaybeCompact(source, &did, &issue) && !did;
++            xllm_compaction* prefix = xllmSessionPreparePrefixCompaction(source, true, 2048, &issue);
++            ok = prefix && xllmCompactionThroughSequence(prefix) > 0;
++            xllmCompactionDestroy(prefix);
+         } else if (scenario == 80) {
+             ok = !xllmSessionPrepareCompaction(source, false, &issue) && issue.eCode == XLLM_ERROR_INVALID_ARGUMENT;
+         } else if (scenario == 81) {
+@@ -419,7 +415,7 @@
+             xllmSessionDestroy(local);
+         } else if (scenario == 96) {
+             xllm_session* local = xllmSessionFork(source, &issue);
+-            ok = local && xllmSessionOverflowLadder(local, &issue);
++            ok = local && xllmSessionTruncateAfter(local, 2, &issue) && xllmSessionEntryCount(local) == 2;
+             xllmSessionDestroy(local);
+         } else ok = false;
+     }
+@@ -453,21 +449,25 @@
+     xllm_session_snapshot* snap = ok ? xllmSessionSnapshotCreate(peer, &issue) : NULL;
+     ok = ok && snap;
+     if (scenario == 117) {
+-        xllm_usage usage = {.uInputTokens = 400000, .uTotalTokens = 400000};
++        xllm_usage usage = {.uReported = XLLM_USAGE_INPUT | XLLM_USAGE_OUTPUT | XLLM_USAGE_TOTAL,
++                                .uInputTokens = 400000, .uTotalTokens = 400000};
+         ok = ok && xllmSessionRecordUsage(writer, &usage);
+     }
+     xllm_request ready;
+     xllmRequestInit(&ready);
+     if (scenario == 119) ok = ok && xllmSessionBuildRequest(writer, &ready, &issue);
+     if (scenario >= 120) ok = ok && xllmSessionBuildRequestView(writer, &ready, &issue);
+-    if (scenario == 121) ok = ok && xllmSessionBuildRequestView(peer, &ready, &issue);
++    xllm_request second;
++    xllmRequestInit(&second);
++    if (scenario == 121) ok = ok && xllmSessionBuildRequestView(peer, &second, &issue);
+     XllmSessionSample before;
+     xllm_sessionSampleHeap(&before);
+     double start = xrtTimer();
+     for (size_t i = 0; ok && i < count; ++i) {
+         if (scenario >= 119) {
+             /* Keep the native load observable even in an optimized build. */
+-            ok = ((volatile xllm_request*)&ready)->iMessageCount == (scenario == 121 ? 2u : 1u);
++            ok = ((volatile xllm_request*)&ready)->iMessageCount == 1u;
++            if (scenario == 121) ok = ok && ((volatile xllm_request*)&second)->iMessageCount == 1u;
+             continue;
+         }
+         xllm_request request;
+@@ -478,9 +478,10 @@
+             ok = xllmSessionBuildRequest(writer, &request, &issue) && request.iMessageCount == (scenario == 114 ? 9u : 1u);
+         else if (scenario == 115 || scenario == 116)
+             ok = xllmSessionBuildRequestView(writer, &request, &issue) &&
+-                 xllmSessionBuildRequestView(scenario == 115 ? writer : peer, &request, &issue) && request.iMessageCount == 2;
++                 !xllmSessionBuildRequestView(scenario == 115 ? writer : peer, &request, &issue) &&
++                 issue.eCode == XLLM_ERROR_INVALID_ARGUMENT && request.iMessageCount == 1;
+         else if (scenario == 117)
+-            ok = !xllmSessionBuildRequestView(writer, &request, &issue) && issue.eCode == XLLM_ERROR_PROTOCOL && !request.iMessageCount;
++            ok = !xllmSessionBuildRequestView(writer, &request, &issue) && issue.eCode == XLLM_ERROR_LIMIT && !request.iMessageCount;
+         else if (scenario == 118)
+             ok = xllmSessionBuildRequestView(writer, &request, &issue) &&
+                  xllmSessionSnapshotBuildRequest(snap, &request, &issue) && request.iMessageCount == 1;
+@@ -489,6 +490,7 @@
+     }
+     double elapsed = xrtTimer() - start;
+     xllm_sessionSampleHeap(sample);
++    xllmRequestUnit(&second);
+     xllmRequestUnit(&ready);
+     xllmSessionSnapshotRelease(snap);
+     xllmSessionDestroy(peer);
+@@ -637,680 +639,3 @@
+     sample->Reallocations -= before.Reallocations;
+     return ok;
+ }
+-
+-static bool statusEvent(void* data, const xllm_event* event)
+-{
+-    (void)data;
+-    return event->eKind != XLLM_EVENT_RESPONSE_DONE || event->as.tResponse.uHttpStatus == 200;
+-}
+-
+-static const xllm_stream_callbacks streamEvents = {.OnEvent = statusEvent};
+-
+-int xllm_sessionDriverReference(size_t count, int scenario, const char* url, XllmSessionSample* sample)
+-{
+-    xllm_client_config config;
+-    xllmClientConfigInit(&config);
+-    config.sBaseUrl = url;
+-    config.sModel = "local";
+-    config.sReasoningEffort = NULL;
+-    config.uMaxAttempts = 1;
+-    config.uTimeoutMs = 4500;
+-    xllm_error issue;
+-    xllmErrorInit(&issue);
+-    xllm_client* client = xllmClientCreate(&config, &issue);
+-    xllm_client* second = xllmClientCreate(&config, &issue);
+-    xllm_session* owner = xllmSessionCreateBound(NULL, client, &issue);
+-    xllm_session* peer = xllmSessionCreateBound(NULL, second, &issue);
+-    xllm_session* empty = xllmSessionCreate(NULL, &issue);
+-    xllm_request request;
+-    xllmRequestInit(&request);
+-    bool ok = client && second && owner && peer && empty &&
+-              xllmRequestAddTextMessage(&request, XLLM_ROLE_USER, "hello");
+-    if (scenario == 107) xllmRequestSetDeadline(&request, 0);
+-    if (scenario != 110 && scenario != 172 && ok) {
+-        uint64_t turn = xllmSessionBeginTurn(owner);
+-        ok = turn && xllmSessionAddText(owner, turn, XLLM_ROLE_USER, "hello", 0);
+-    }
+-    if (scenario == 102) ok = ok && xllmSessionBeginModelCall(owner, &issue);
+-    XllmSessionSample before;
+-    xllm_sessionSampleHeap(&before);
+-    double start = xrtTimer();
+-    for (size_t i = 0; i < count && ok; ++i) {
+-        if (scenario == 97) {
+-            xllm_session* trial = xllmSessionCreateBound(NULL, client, &issue);
+-            ok = trial && xllmSessionHasDriver(trial);
+-            xllmSessionDestroy(trial);
+-        } else if (scenario == 98) {
+-            ok = xllmSessionBindClient(owner, client);
+-        } else if (scenario == 99) {
+-            ok = xllmSessionBindClient(owner, second) && xllmSessionBindClient(owner, client);
+-        } else if (scenario == 100) {
+-            ok = xllmSessionForwardDriver(owner, peer) && xllmSessionBindClient(owner, client);
+-        } else if (scenario == 101) {
+-            ok = !xllmSessionForwardDriver(owner, empty);
+-        } else if (scenario == 102) {
+-            ok = !xllmSessionBindClient(owner, second);
+-        } else if (scenario == 103) {
+-            xllm_session* branch = xllmSessionFork(owner, &issue);
+-            ok = branch && xllmSessionHasDriver(branch);
+-            xllmSessionDestroy(branch);
+-        } else if (scenario == 104) {
+-            xllm_response* response = NULL;
+-            xllm_result status = xllmSessionDispatchRequest(empty, &request, NULL, &response, &issue);
+-            ok = status == XLLM_RESULT_ERROR && issue.eCode == XLLM_ERROR_INVALID_ARGUMENT;
+-            xllmResponseDestroy(response);
+-        } else if (scenario == 105) {
+-            xllm_response* response = NULL;
+-            xllm_result status = xllmSessionComplete(empty, NULL, &response, &issue);
+-            ok = status == XLLM_RESULT_ERROR && issue.eCode == XLLM_ERROR_INVALID_ARGUMENT;
+-            xllmResponseDestroy(response);
+-        } else if (scenario == 106) {
+-            xllm_response* response = NULL;
+-            xllm_result status = xllmSessionSend(empty, "hello", NULL, &response, &issue);
+-            ok = status == XLLM_RESULT_ERROR && issue.eCode == XLLM_ERROR_INVALID_ARGUMENT;
+-            xllmResponseDestroy(response);
+-            ok = ok && xllmSessionClear(empty, &issue);
+-        } else if (scenario == 107) {
+-            xllm_response* response = NULL;
+-            xllm_result status = xllmSessionDispatchRequest(owner, &request, NULL, &response, &issue);
+-            ok = status == XLLM_RESULT_TIMEOUT && issue.eCode == XLLM_ERROR_TIMEOUT;
+-            xllmResponseDestroy(response);
+-        } else if (scenario == 108 || scenario == 170) {
+-            xllm_response* response = NULL;
+-            xllm_result status = xllmSessionDispatchRequest(
+-                owner, &request, scenario == 170 ? &streamEvents : NULL, &response, &issue);
+-            ok = status == XLLM_RESULT_OK && issue.eCode == XLLM_ERROR_NONE;
+-            xllmResponseDestroy(response);
+-        } else if (scenario == 109 || scenario == 171) {
+-            xllm_response* response = NULL;
+-            xllm_result status = xllmSessionComplete(owner, scenario == 171 ? &streamEvents : NULL, &response, &issue);
+-            ok = status == XLLM_RESULT_OK && issue.eCode == XLLM_ERROR_NONE;
+-            xllmResponseDestroy(response);
+-        } else if (scenario == 110 || scenario == 172) {
+-            xllm_response* response = NULL;
+-            xllm_result status = xllmSessionSend(owner, "hello", scenario == 172 ? &streamEvents : NULL, &response, &issue);
+-            ok = status == XLLM_RESULT_OK && issue.eCode == XLLM_ERROR_NONE;
+-            xllmResponseDestroy(response);
+-            ok = ok && xllmSessionClear(owner, &issue);
+-        } else ok = false;
+-    }
+-    double elapsed = xrtTimer() - start;
+-    xllm_sessionSampleHeap(sample);
+-    if (scenario == 102) ok = ok && xllmSessionAbortModelCall(owner, &issue);
+-    xllmRequestUnit(&request);
+-    xllmSessionDestroy(empty);
+-    xllmSessionDestroy(peer);
+-    xllmSessionDestroy(owner);
+-    xllmClientDestroy(second);
+-    xllmClientDestroy(client);
+-    sample->Elapsed = elapsed;
+-    sample->Allocations -= before.Allocations;
+-    sample->Reallocations -= before.Reallocations;
+-    return ok;
+-}
+-
+-static bool noList(void* context, xllm_request* request)
+-{
+-    (void)context;
+-    (void)request;
+-    return false;
+-}
+-
+-static bool listCount(void* context, xllm_request* request)
+-{
+-    (void)context;
+-    return xllmRequestAddTool(request, "count", "count", "{\"type\":\"object\"}", false);
+-}
+-
+-static bool countResult(void* context, const xllm_tool_call* call, const xllm_executor_ctx* settings,
+-                        xllm_executor_result* output)
+-{
+-    (void)context;
+-    (void)call;
+-    (void)settings;
+-    output->sContent = "count = 1";
+-    output->bSuccess = true;
+-    return true;
+-}
+-
+-static bool imageResult(void* context, const xllm_tool_call* call, const xllm_executor_ctx* settings,
+-                        xllm_executor_result* output)
+-{
+-    (void)context;
+-    (void)call;
+-    (void)settings;
+-    output->sContent = "count = 1";
+-    output->bSuccess = true;
+-    output->pImageBytes = (const unsigned char*)"a\0b";
+-    output->iImageSize = 3;
+-    output->sImageMime = "image/png";
+-    return true;
+-}
+-
+-static bool noResult(void* context, const xllm_tool_call* call, const xllm_executor_ctx* settings,
+-                     xllm_executor_result* output)
+-{
+-    (void)context;
+-    (void)call;
+-    (void)settings;
+-    (void)output;
+-    return false;
+-}
+-
+-static bool pauseRound(xllm_session* session, uint32_t round, const xllm_response* response,
+-                       size_t pending, void* context)
+-{
+-    (void)session;
+-    (void)round;
+-    (void)response;
+-    (void)pending;
+-    (void)context;
+-    return false;
+-}
+-
+-int xllm_sessionRunReference(size_t count, int scenario, const char* url, XllmSessionSample* sample)
+-{
+-    xllm_client_config config;
+-    xllmClientConfigInit(&config);
+-    config.sBaseUrl = url;
+-    config.sModel = "local";
+-    config.sReasoningEffort = NULL;
+-    config.uMaxAttempts = 1;
+-    config.uTimeoutMs = 4500;
+-    xllm_error issue;
+-    xllm_client* client = xllmClientCreate(&config, &issue);
+-    xllm_session* owner = xllmSessionCreateBound(NULL, client, &issue);
+-    xllm_session* empty = xllmSessionCreate(NULL, &issue);
+-    xllm_message tool;
+-    xllmMessageInit(&tool, XLLM_ROLE_ASSISTANT);
+-    bool ok = client && owner && empty && xllmMessageAddToolCall(&tool, "c1", "count", "{}");
+-    xllm_run_policy policy;
+-    xllmRunPolicyInit(&policy);
+-    policy.uDeadline = 1;
+-    xllm_executor executor;
+-    xllmExecutorInit(&executor);
+-    executor.pListTools = scenario >= 130 ? listCount : noList;
+-    executor.pExecute = scenario == 129 ? imageResult : (scenario >= 128 ? countResult : noResult);
+-    xllm_run_policy loop;
+-    xllmRunPolicyInit(&loop);
+-    loop.sModel = "override";
+-    xllm_run_policy paused = loop;
+-    paused.pOnRound = pauseRound;
+-    XllmSessionSample before;
+-    xllm_sessionSampleHeap(&before);
+-    double start = xrtTimer();
+-    for (size_t i = 0; i < count && ok; ++i) {
+-        xllm_run_summary output;
+-        xllm_result result;
+-        if (scenario == 122) {
+-            xllm_run_policy local;
+-            xllmRunPolicyInit(&local);
+-            ok = local.uDeadline == 0 && local.uMaxRounds == 0;
+-            continue;
+-        } else if (scenario == 123 || scenario == 124) {
+-            result = xllmSessionRunWithTools(scenario == 123 ? empty : owner,
+-                scenario == 123 ? "one" : NULL, &executor, NULL, NULL, &output, &issue);
+-            ok = result == XLLM_RESULT_ERROR && issue.eCode == XLLM_ERROR_INVALID_ARGUMENT;
+-        } else if (scenario == 125) {
+-            result = xllmSessionRunWithTools(owner, "one", &executor, NULL, &policy, &output, &issue);
+-            ok = result == XLLM_RESULT_TIMEOUT && issue.eCode == XLLM_ERROR_TIMEOUT;
+-        } else if (scenario == 126) {
+-            result = xllmSessionRunWithTools(owner, "one", &executor, NULL, NULL, &output, &issue);
+-            ok = result == XLLM_RESULT_OK && issue.eCode == XLLM_ERROR_UPSTREAM;
+-        } else if (scenario <= 129) {
+-            uint64_t turn = xllmSessionBeginTurn(owner);
+-            ok = turn && xllmSessionAddText(owner, turn, XLLM_ROLE_USER, "one", 0) &&
+-                 xllmSessionAddMessage(owner, turn, &tool, 0);
+-            result = xllmSessionRunWithTools(owner, NULL, &executor, NULL, &policy, &output, &issue);
+-            if (scenario == 127)
+-                ok = ok && result == XLLM_RESULT_ERROR && issue.eCode == XLLM_ERROR_UPSTREAM;
+-            else
+-                ok = ok && result == XLLM_RESULT_TIMEOUT && output.uToolCalls == 1;
+-        } else {
+-            if (scenario == 131) {
+-                result = xllmSessionRunWithTools(owner, "one", &executor, NULL, &paused, &output, &issue);
+-                ok = result == XLLM_RESULT_OK && output.bStoppedByPolicy;
+-                xllmRunSummaryUnit(&output);
+-            }
+-            result = xllmSessionRunWithTools(owner, scenario == 131 ? NULL : "one", &executor,
+-                                              scenario == 173 ? &streamEvents : NULL, &loop, &output, &issue);
+-            ok = ok && result == XLLM_RESULT_OK && issue.eCode == XLLM_ERROR_NONE &&
+-                 output.uToolCalls == 1 && output.uRounds == (scenario == 131 ? 1u : 2u);
+-        }
+-        xllmRunSummaryUnit(&output);
+-        if (scenario >= 125) ok = ok && xllmSessionClear(owner, &issue);
+-    }
+-    double elapsed = xrtTimer() - start;
+-    xllm_sessionSampleHeap(sample);
+-    xllmMessageUnit(&tool);
+-    xllmSessionDestroy(empty);
+-    xllmSessionDestroy(owner);
+-    xllmClientDestroy(client);
+-    sample->Elapsed = elapsed;
+-    sample->Allocations -= before.Allocations;
+-    sample->Reallocations -= before.Reallocations;
+-    return ok;
+-}
+-
+-typedef struct HookCount {
+-    size_t entries;
+-    bool valid;
+-} HookCount;
+-
+-static void countEntry(xllm_session* writer, const xllm_session_event* event, void* data)
+-{
+-    (void)writer;
+-    if (event->eType == XLLM_SESSION_EVENT_ENTRY_ADDED) ++((HookCount*)data)->entries;
+-}
+-
+-static void checkEntry(xllm_session* writer, const xllm_session_event* event, void* data)
+-{
+-    (void)writer;
+-    HookCount* count = data;
+-    if (event->eType == XLLM_SESSION_EVENT_ENTRY_ADDED) {
+-        if (!event->pStats || event->pStats->uEntryCount != 1) count->valid = false;
+-        ++count->entries;
+-    }
+-}
+-
+-static xllm_render_action keepWork(xllm_session* writer, uint64_t sequence, uint64_t turn, uint32_t flags,
+-                                    xllm_message* work, void* data)
+-{
+-    (void)writer;
+-    (void)sequence;
+-    (void)turn;
+-    (void)flags;
+-    (void)work;
+-    (void)data;
+-    return XLLM_RENDER_KEEP;
+-}
+-
+-static xllm_render_action skipWork(xllm_session* writer, uint64_t sequence, uint64_t turn, uint32_t flags,
+-                                    xllm_message* work, void* data)
+-{
+-    (void)writer;
+-    (void)sequence;
+-    (void)turn;
+-    (void)flags;
+-    (void)work;
+-    (void)data;
+-    return XLLM_RENDER_SKIP;
+-}
+-
+-static xllm_render_action editWork(xllm_session* writer, uint64_t sequence, uint64_t turn, uint32_t flags,
+-                                    xllm_message* work, void* data)
+-{
+-    (void)writer;
+-    (void)sequence;
+-    (void)turn;
+-    (void)flags;
+-    if (!xllmMessageSetContent(work, "edited")) ((HookCount*)data)->valid = false;
+-    return XLLM_RENDER_MODIFIED;
+-}
+-
+-static bool keepBridge(xllm_session* writer, const xllm_session_summary* summary, xllm_message* work, void* data)
+-{
+-    (void)writer;
+-    (void)summary;
+-    (void)work;
+-    (void)data;
+-    return true;
+-}
+-
+-static bool addTail(xllm_session* writer, xllm_request* request, void* data)
+-{
+-    (void)writer;
+-    (void)data;
+-    return xllmRequestAddTextMessage(request, XLLM_ROLE_USER, "tail");
+-}
+-
+-static bool refuseTail(xllm_session* writer, xllm_request* request, void* data)
+-{
+-    (void)writer;
+-    (void)request;
+-    (void)data;
+-    return false;
+-}
+-
+-int xllm_sessionHooksReference(size_t count, int scenario, XllmSessionSample* sample)
+-{
+-    xllm_error issue;
+-    xllm_session* writer = xllmSessionCreate(NULL, &issue);
+-    HookCount seen = {0, true};
+-    xllm_session_hooks events = {.pOnEvent = countEntry, .pUserData = &seen};
+-    xllm_session_hooks all = {keepWork, keepBridge, addTail, countEntry, &seen, {0}};
+-    xllm_session_hooks active = {.pUserData = &seen};
+-    bool ok = writer != NULL;
+-    if (scenario >= 138) {
+-        uint64_t turn = xllmSessionBeginTurn(writer);
+-        ok = ok && turn && xllmSessionAddText(writer, turn, XLLM_ROLE_USER, "text", 0);
+-    }
+-    if (scenario == 136 || scenario == 143) active.pOnEvent = countEntry;
+-    if (scenario == 137) active.pOnEvent = checkEntry;
+-    if (scenario == 138) active.pRenderMessage = keepWork;
+-    if (scenario == 139) active.pRenderMessage = skipWork;
+-    if (scenario == 140) active.pRenderMessage = editWork;
+-    if (scenario == 141) active.pRenderComplete = addTail;
+-    if (scenario == 142) active.pRenderComplete = refuseTail;
+-    if (scenario >= 136) ok = ok && xllmSessionSetHooks(writer, &active);
+-    XllmSessionSample before;
+-    xllm_sessionSampleHeap(&before);
+-    double start = xrtTimer();
+-    for (size_t i = 0; i < count && ok; ++i) {
+-        if (scenario == 132) {
+-            ok = xllmSessionSetHooks(writer, NULL);
+-        } else if (scenario == 133 || scenario == 134) {
+-            ok = xllmSessionSetHooks(writer, scenario == 133 ? &events : &all) &&
+-                 xllmSessionSetHooks(writer, NULL);
+-        } else if (scenario == 135) {
+-            ok = xllmSessionSetHooks(writer, (i & 1) ? &all : &events);
+-        } else if (scenario == 136 || scenario == 137) {
+-            uint64_t turn = xllmSessionBeginTurn(writer);
+-            ok = turn && xllmSessionAddText(writer, turn, XLLM_ROLE_USER, "text", 0) &&
+-                 xllmSessionClear(writer, &issue);
+-        } else if (scenario == 143) {
+-            xllm_session* child = xllmSessionFork(writer, &issue);
+-            ok = child && xllmSessionEntryCount(child) == 1;
+-            xllmSessionDestroy(child);
+-        } else {
+-            xllm_request request;
+-            xllmRequestInit(&request);
+-            bool built = xllmSessionBuildRequestView(writer, &request, &issue);
+-            size_t expected = scenario == 139 ? 0u : (scenario == 141 ? 2u : 1u);
+-            ok = request.iMessageCount == expected && (scenario == 142
+-                ? (!built && issue.eCode == XLLM_ERROR_HOOK) : built);
+-            xllmRequestUnit(&request);
+-        }
+-    }
+-    double elapsed = xrtTimer() - start;
+-    xllm_sessionSampleHeap(sample);
+-    if (scenario == 136 || scenario == 137) ok = ok && seen.entries == count;
+-    xllmSessionDestroy(writer);
+-    sample->Elapsed = elapsed;
+-    sample->Allocations -= before.Allocations;
+-    sample->Reallocations -= before.Reallocations;
+-    return ok && seen.valid;
+-}
+-
+-static xllm_compact_decision decideWork(xllm_session* writer, const xllm_session_stats* stats, void* data)
+-{
+-    (void)data;
+-    return xllmSessionDefaultCompactionOps()->pShouldCompact(writer, stats, NULL);
+-}
+-
+-static xllm_compact_decision vetoWork(xllm_session* writer, const xllm_session_stats* stats, void* data)
+-{
+-    (void)writer;
+-    if (stats->ePressure >= XLLM_SESSION_PRESSURE_COMPACT) ++*(size_t*)data;
+-    return XLLM_COMPACT_NO;
+-}
+-
+-static bool cutWork(xllm_session* writer, uint64_t previous, xllm_compaction_plan* plan, void* data)
+-{
+-    (void)writer;
+-    (void)data;
+-    if (previous) return false;
+-    plan->uThroughSequence = 2;
+-    return true;
+-}
+-
+-static bool refuseCut(xllm_session* writer, uint64_t previous, xllm_compaction_plan* plan, void* data)
+-{
+-    (void)writer;
+-    (void)previous;
+-    (void)plan;
+-    (void)data;
+-    return false;
+-}
+-
+-static bool writeWork(xllm_session* writer, uint64_t from, uint64_t to, char** text, void* data)
+-{
+-    (void)data;
+-    return xllmSessionDefaultCompactionOps()->pSerialize(writer, from, to, text, NULL);
+-}
+-
+-static bool frameWork(xllm_session* writer, const char* previous, const char* body, char** prompt, void* data)
+-{
+-    (void)data;
+-    return xllmSessionDefaultCompactionOps()->pBuildPrompt(writer, previous, body, prompt, NULL);
+-}
+-
+-/* Use the provider's serializer as a deterministic offline summary.
+- * The producer and the eventual free share one allocator on both platforms. */
+-static bool localWork(xllm_session* writer, const char* prompt, char** text, xllm_usage* usage, void* data)
+-{
+-    (void)data;
+-    usage->uInputTokens = 30;
+-    usage->uOutputTokens = 5;
+-    usage->uTotalTokens = 35;
+-    return strlen(prompt) != 0 && xllmSessionDefaultCompactionOps()->pSerialize(writer, 0, 2, text, NULL);
+-}
+-
+-static bool acceptWork(xllm_session* writer, const char* text, xllm_compaction_quality* report, void* data)
+-{
+-    (void)writer;
+-    (void)data;
+-    *report = (xllm_compaction_quality){.uSummaryBytes = strlen(text)};
+-    report->bAccepted = report->uSummaryBytes != 0;
+-    return true;
+-}
+-
+-static void observeWork(xllm_session* writer, const xllm_session_summary* summary, void* data)
+-{
+-    (void)writer;
+-    if (summary->uThroughSequence == 2) ++*(size_t*)data;
+-}
+-
+-int xllm_sessionStrategyReference(size_t count, int scenario, XllmSessionSample* sample)
+-{
+-    xllm_session_config config;
+-    xllmSessionConfigInit(&config);
+-    config.uContextWindowTokens = 8000;
+-    config.uMaxOutputTokens = 1000;
+-    config.uOutputReserveTokens = 1000;
+-    config.uSafetyReserveTokens = 500;
+-    config.uKeepRecentTokens = 1;
+-    xllm_error issue;
+-    xllm_session* source = xllmSessionCreate(&config, &issue);
+-    uint64_t turn = xllmSessionBeginTurn(source);
+-    bool ok = source && turn && xllmSessionAddText(source, turn, XLLM_ROLE_USER, "old request", 0) &&
+-              xllmSessionAddText(source, turn, XLLM_ROLE_ASSISTANT, "old reply", 0);
+-    turn = xllmSessionBeginTurn(source);
+-    ok = ok && turn && xllmSessionAddText(source, turn, XLLM_ROLE_USER, "recent request", 0) &&
+-         xllmSessionAddText(source, turn, XLLM_ROLE_ASSISTANT, "recent reply", 0);
+-    size_t seen = 0;
+-    xllm_compaction_ops one = {.pPlan = cutWork};
+-    xllm_compaction_ops all = {
+-        .pShouldCompact = decideWork, .pPlan = cutWork, .pSerialize = writeWork,
+-        .pBuildPrompt = frameWork, .pSummarize = localWork, .pEvaluate = acceptWork,
+-        .pOnCommitted = observeWork, .pUserData = &seen
+-    };
+-    xllm_compaction_ops active = {.pUserData = &seen};
+-    if (scenario == 149) active.pShouldCompact = vetoWork;
+-    if (scenario == 150) active.pPlan = cutWork;
+-    if (scenario == 151) active.pSerialize = writeWork;
+-    if (scenario == 152) active.pBuildPrompt = frameWork;
+-    if (scenario == 153) active.pPlan = refuseCut;
+-    if (scenario == 154) {
+-        active.pEvaluate = acceptWork;
+-        active.pOnCommitted = observeWork;
+-    }
+-    if (scenario == 155) active = all;
+-    if (scenario >= 149) ok = ok && xllmSessionSetCompactionOps(source, &active);
+-    xllm_usage usage = {.uInputTokens = 20000, .uTotalTokens = 20000};
+-    if (scenario == 149) ok = ok && xllmSessionRecordUsage(source, &usage);
+-    XllmSessionSample before;
+-    xllm_sessionSampleHeap(&before);
+-    double start = xrtTimer();
+-    for (size_t i = 0; i < count && ok; ++i) {
+-        if (scenario == 144) {
+-            const xllm_compaction_ops* ops = xllmSessionDefaultCompactionOps();
+-            ok = ops && !ops->pSummarize && !ops->pOnCommitted;
+-        } else if (scenario == 145) {
+-            ok = xllmSessionSetCompactionOps(source, NULL);
+-        } else if (scenario == 146 || scenario == 147) {
+-            ok = xllmSessionSetCompactionOps(source, scenario == 146 ? &one : &all) &&
+-                 xllmSessionSetCompactionOps(source, NULL);
+-        } else if (scenario == 148) {
+-            ok = xllmSessionSetCompactionOps(source, (i & 1) ? &all : &one);
+-        } else if (scenario == 149) {
+-            bool did = true;
+-            ok = xllmSessionMaybeCompact(source, &did, &issue) && !did;
+-        } else if (scenario < 154) {
+-            xllm_compaction* txn = xllmSessionPrepareCompaction(source, true, &issue);
+-            ok = scenario == 153 ? (!txn && issue.eCode == XLLM_ERROR_PROTOCOL)
+-                                 : (txn && xllmCompactionThroughSequence(txn) == 2);
+-            if (txn) xllmCompactionDestroy(txn);
+-        } else {
+-            xllm_session* forked = xllmSessionFork(source, &issue);
+-            if (scenario == 154) {
+-                xllm_compaction* txn = forked ? xllmSessionPrepareCompaction(forked, true, &issue) : NULL;
+-                ok = txn && xllmSessionCommitCompaction(forked, txn, "answer", &issue);
+-                if (txn) xllmCompactionDestroy(txn);
+-            } else {
+-                bool did = false;
+-                ok = forked && xllmSessionRecordUsage(forked, &usage) &&
+-                     xllmSessionMaybeCompact(forked, &did, &issue) && did;
+-            }
+-            xllmSessionDestroy(forked);
+-        }
+-    }
+-    double elapsed = xrtTimer() - start;
+-    xllm_sessionSampleHeap(sample);
+-    if (scenario == 149 || scenario >= 154) ok = ok && seen == count;
+-    xllmSessionDestroy(source);
+-    sample->Elapsed = elapsed;
+-    sample->Allocations -= before.Allocations;
+-    sample->Reallocations -= before.Reallocations;
+-    return ok;
+-}
+-
+-static xllm_result testTimeout(void* data, const xllm_request* request, const xllm_stream_callbacks* stream,
+-                               xllm_response** output, xllm_error* issue)
+-{
+-    (void)data;
+-    (void)request;
+-    (void)stream;
+-    (void)output;
+-    issue->eCode = XLLM_ERROR_TIMEOUT;
+-    return XLLM_RESULT_TIMEOUT;
+-}
+-
+-static xllm_result testRead(void* data, const xllm_request* request, const xllm_stream_callbacks* stream,
+-                            xllm_response** output, xllm_error* issue)
+-{
+-    (void)data;
+-    (void)stream;
+-    (void)output;
+-    if (request->iMessageCount != 1 || strcmp(request->pMessages[0].sContent, "hello"))
+-        return XLLM_RESULT_ERROR;
+-    issue->eCode = XLLM_ERROR_TIMEOUT;
+-    memcpy(issue->sMessage, "timeout", sizeof("timeout"));
+-    return XLLM_RESULT_TIMEOUT;
+-}
+-
+-static xllm_result testProxy(void* data, const xllm_request* request, const xllm_stream_callbacks* stream,
+-                             xllm_response** output, xllm_error* issue)
+-{
+-    return xllmClientComplete(data, request, stream, output, issue);
+-}
+-
+-/* Both packaged consumers use the same provider-side test builder for
+- * synthetic replies. It is the allocator boundary for these two rows. */
+-static xllm_result testText(void* data, const xllm_request* request, const xllm_stream_callbacks* stream,
+-                            xllm_response** output, xllm_error* issue)
+-{
+-    (void)data;
+-    (void)request;
+-    (void)stream;
+-    (void)issue;
+-    const xllm_message answer = {.eRole = XLLM_ROLE_ASSISTANT, .sContent = "reply"};
+-    xllm_usage usage = {.uInputTokens = 3, .uOutputTokens = 2, .uTotalTokens = 5};
+-    return xl6XllmReplyCopy(output, &answer, &usage, XLLM_FINISH_STOP) ? XLLM_RESULT_OK : XLLM_RESULT_ERROR;
+-}
+-
+-static xllm_result testTools(void* data, const xllm_request* request, const xllm_stream_callbacks* stream,
+-                             xllm_response** output, xllm_error* issue)
+-{
+-    (void)request;
+-    (void)stream;
+-    (void)issue;
+-    xllm_usage usage = {0};
+-    return xl6XllmReplyCopy(output, data, &usage, XLLM_FINISH_TOOL_CALLS) ? XLLM_RESULT_OK : XLLM_RESULT_ERROR;
+-}
+-
+-int xllm_sessionTestReference(size_t count, int scenario, const char* url, XllmSessionSample* sample)
+-{
+-    xllm_client_config config;
+-    xllmClientConfigInit(&config);
+-    config.sBaseUrl = url;
+-    config.sModel = "local";
+-    config.sReasoningEffort = NULL;
+-    config.uMaxAttempts = 1;
+-    config.uTimeoutMs = 4500;
+-    xllm_error issue;
+-    xllm_client* client = xllmClientCreate(&config, &issue);
+-    xllm_session* source = xllmSessionCreateForTest(NULL, testTimeout, NULL, &issue);
+-    xllm_session* target = xllmSessionCreate(NULL, &issue);
+-    xllm_request request;
+-    xllmRequestInit(&request);
+-    xllm_message assistant;
+-    xllmMessageInit(&assistant, XLLM_ROLE_ASSISTANT);
+-    bool ok = client && source && target && xllmRequestAddTextMessage(&request, XLLM_ROLE_USER, "hello") &&
+-              xllmMessageAddToolCall(&assistant, "a", "count", "{}");
+-    if (scenario == 162 || scenario == 165) {
+-        uint64_t turn = xllmSessionBeginTurn(source);
+-        ok = ok && turn && xllmSessionAddText(source, turn, XLLM_ROLE_USER, "hello", 0);
+-    }
+-    if (scenario == 162) ok = ok && xllmSessionBeginModelCall(source, &issue);
+-    if (scenario == 164) ok = ok && xllmSessionSetTestCall(source, testRead, NULL);
+-    if (scenario == 167) ok = ok && xllmSessionSetTestCall(source, testText, NULL);
+-    if (scenario == 168) ok = ok && xllmSessionSetTestCall(source, testTools, &assistant);
+-    if (scenario == 169) ok = ok && xllmSessionSetTestCall(source, testProxy, client);
+-    XllmSessionSample before;
+-    xllm_sessionSampleHeap(&before);
+-    double start = xrtTimer();
+-    for (size_t i = 0; i < count && ok; ++i) {
+-        if (scenario == 156) {
+-            xllm_session* local = xllmSessionCreateForTest(NULL, testTimeout, NULL, &issue);
+-            ok = local && xllmSessionHasDriver(local);
+-            xllmSessionDestroy(local);
+-        } else if (scenario == 157) {
+-            ok = xllmSessionSetTestCall(target, testTimeout, NULL) && xllmSessionSetTestCall(target, NULL, NULL);
+-        } else if (scenario == 158) {
+-            ok = xllmSessionSetTestCall(source, (i & 1) ? testTimeout : testRead, NULL);
+-        } else if (scenario == 159) {
+-            ok = xllmSessionForwardDriver(target, source) && xllmSessionSetTestCall(target, NULL, NULL);
+-        } else if (scenario == 160 || scenario == 161) {
+-            xllm_session* child = xllmSessionFork(source, &issue);
+-            ok = child && xllmSessionHasDriver(child);
+-            if (scenario == 161) ok = ok && xllmSessionBindClient(child, client);
+-            xllmSessionDestroy(child);
+-        } else if (scenario == 162) {
+-            ok = !xllmSessionSetTestCall(source, testRead, NULL);
+-        } else {
+-            xllm_response* response = NULL;
+-            xllm_result status;
+-            if (scenario == 165) status = xllmSessionComplete(source, NULL, &response, &issue);
+-            else if (scenario == 166) status = xllmSessionSend(source, "hello", NULL, &response, &issue);
+-            else status = xllmSessionDispatchRequest(source, &request, NULL, &response, &issue);
+-            if (scenario < 167) ok = status == XLLM_RESULT_TIMEOUT && issue.eCode == XLLM_ERROR_TIMEOUT;
+-            else ok = status == XLLM_RESULT_OK && response &&
+-                      (scenario == 168 ? response->iToolCallCount == 1 : response->tUsage.uTotalTokens == 5);
+-            xllmResponseDestroy(response);
+-            if (scenario == 166) ok = ok && xllmSessionClear(source, &issue);
+-        }
+-    }
+-    double elapsed = xrtTimer() - start;
+-    xllm_sessionSampleHeap(sample);
+-    if (scenario == 162) ok = ok && xllmSessionAbortModelCall(source, &issue);
+-    xllmSessionDestroy(source);
+-    xllmSessionDestroy(target);
+-    xllmMessageUnit(&assistant);
+-    xllmRequestUnit(&request);
+-    xllmClientDestroy(client);
+-    sample->Elapsed = elapsed;
+-    sample->Allocations -= before.Allocations;
+-    sample->Reallocations -= before.Reallocations;
+-    return ok;
+-}
+diff --git a/lib/bindings/xllm-session/bench/workload.xl b/lib/bindings/xllm-session/bench/workload.xl
+--- a/lib/bindings/xllm-session/bench/workload.xl
++++ b/lib/bindings/xllm-session/bench/workload.xl
+@@ -2,7 +2,6 @@
+ import concurrent
+ from "../../xllm/examples/complete_local.xl" import localCompletion
+ import "xllm-session" as p
+-from "../examples/tool_rounds.xl" import serveRounds
+
+ extern "XllmSessionSample" struct Sample @header("reference.h")
+     c_double Elapsed
+@@ -22,7 +21,6 @@
+     auto style = "general"
+     auto text = "hello"
+     config.setSummaryStyleCopy(style)
+-    config.setSnapshotPathCopy("local.json")
+     auto out = p.SessionConfig.open()
+     auto bad = p.SessionConfig.open()
+     bad.contextWindowTokens = uint64(0)
+@@ -76,7 +74,7 @@
+         elseif scenario == 15 then
+             assert session.getStats(stats)
+         elseif scenario == 16 then
+-            assert session.state == p.XLLM_SESSION_STATE_IDLE and not session.hasDriver()
++            assert session.state == p.XLLM_SESSION_STATE_IDLE
+             assert session.currentTurn == 0 and session.lastSequence == 0 and session.entryCount == 0
+         elseif scenario == 17 then
+             assert out.initFromProfile(profile, issue)
+@@ -131,6 +129,7 @@
+     auto one = c_size(1)
+     auto two = c_size(2)
+     auto usage = m.Usage()
++    usage.uReported = m.XLLM_USAGE_INPUT | m.XLLM_USAGE_OUTPUT | m.XLLM_USAGE_TOTAL
+     usage.uInputTokens = uint64(120)
+     usage.uOutputTokens = uint64(8)
+     usage.uTotalTokens = uint64(128)
+@@ -249,7 +248,6 @@
+     auto issue = m.ModelError.open()
+     auto config = p.SessionConfig.open()
+     config.setSummaryStyleCopy("general")
+-    config.setSnapshotPathCopy("local.json")
+     auto out = p.SessionConfig.open()
+     auto budget = p.SessionBudget.open()
+     auto stats = p.SessionStats.open()
+@@ -265,6 +263,7 @@
+     assert source.addMessage(turn, tool) and target.addTextMessage(m.XLLM_ROLE_USER, "before")
+     if scenario == 61 then
+         auto usage = m.Usage()
++        usage.uReported = m.XLLM_USAGE_INPUT | m.XLLM_USAGE_OUTPUT | m.XLLM_USAGE_TOTAL
+         usage.uInputTokens = uint64(400000)
+         usage.uTotalTokens = uint64(400000)
+         assert source.recordUsage(usage)
+@@ -473,6 +472,7 @@
+     if txn == null then throw RuntimeError issue.message end
+     auto quality = p.CompactionQuality.open()
+     auto usage = m.Usage()
++    usage.uReported = m.XLLM_USAGE_INPUT | m.XLLM_USAGE_OUTPUT
+     usage.uInputTokens = uint64(401)
+     usage.uOutputTokens = uint64(118)
+     auto candidate = "The user needs a plain text export. Save the current filtered rows in order and retain the header. The export already works with an empty selection. Next, check the row order and the output name with the user before publishing. Keep the current column names, the input order and the original Unicode text when generating the new document."
+@@ -483,8 +483,10 @@
+     auto start = now()
+     for i in range(count)
+         if scenario == 79 then
+-            auto choice = source.maybeCompact(issue)
+-            assert choice.ok and not choice.compacted
++            auto prefix = source.preparePrefixCompaction(true, uint64(2048), issue)
++            if prefix == null then throw RuntimeError issue.message end
++            assert prefix.throughSequence > 0
++            prefix.close()
+         elseif scenario == 80 then
+             assert source.prepareCompaction(false, issue) == null and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+         elseif scenario == 81 then
+@@ -542,7 +544,7 @@
+         elseif scenario == 96 then
+             auto local = source.fork(issue)
+             if local == null then throw RuntimeError issue.message end
+-            assert local.overflowLadder(issue)
++            assert local.truncateAfter(uint64(2), issue) and local.entryCount == 2
+             local.close()
+         end
+     end
+@@ -555,151 +557,6 @@
+     source.close()
+     issue.close()
+     println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+-end
+-
+-extern "xllm_sessionDriverReference" @header("reference.h") @no_raise @c_cstr(2) @c_output(3,1) func driverReference(c_size count, c_int scenario, string url) as Sample
+-
+-func statusEvent(m.StreamEvent event) as bool
+-    return event.kind != m.XLLM_EVENT_RESPONSE_DONE or event.httpStatus() == 200
+-end
+-
+-func drivers(bool native, int count, c_int scenario, string url)
+-    if native then
+-        auto sample = driverReference(c_size(count), scenario, url)
+-        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+-        return
+-    end
+-    auto issue = m.ModelError.open()
+-    auto config = m.ClientConfig.open()
+-    config.timeoutMs = c_uint(4500)
+-    config.maxAttempts = c_uint(1)
+-    auto client = config.openClient(issue, url, "local", reasoningEffort=null)
+-    if client == null then throw RuntimeError issue.message end
+-    auto second = config.openClient(issue, url, "local", reasoningEffort=null)
+-    if second == null then throw RuntimeError issue.message end
+-    auto owner = p.Session.openBound(client, issue)
+-    if owner == null then throw RuntimeError issue.message end
+-    auto peer = p.Session.openBound(second, issue)
+-    if peer == null then throw RuntimeError issue.message end
+-    auto empty = p.Session.open(issue)
+-    if empty == null then throw RuntimeError issue.message end
+-    auto request = m.Request.open()
+-    assert request.addTextMessage(m.XLLM_ROLE_USER, "hello")
+-    if scenario == 107 then request.setDeadline(uint64(0)) end
+-    if scenario != 110 and scenario != 172 then
+-        auto turn = owner.beginTurn()
+-        assert turn != 0 and owner.addText(turn, m.XLLM_ROLE_USER, "hello")
+-    end
+-    if scenario == 102 then assert owner.beginModelCall(issue) end
+-    auto before = heap()
+-    auto start = now()
+-    for i in range(count)
+-        if scenario == 97 then
+-            auto trial = p.Session.openBound(client, issue)
+-            if trial == null then throw RuntimeError issue.message end
+-            assert trial.hasDriver()
+-            trial.close()
+-        elseif scenario == 98 then
+-            assert owner.bindClient(client)
+-        elseif scenario == 99 then
+-            assert owner.bindClient(second) and owner.bindClient(client)
+-        elseif scenario == 100 then
+-            assert owner.forwardDriver(peer) and owner.bindClient(client)
+-        elseif scenario == 101 then
+-            assert not owner.forwardDriver(empty)
+-        elseif scenario == 102 then
+-            assert not owner.bindClient(second)
+-        elseif scenario == 103 then
+-            auto branch = owner.fork(issue)
+-            if branch == null then throw RuntimeError issue.message end
+-            assert branch.hasDriver()
+-            branch.close()
+-        elseif scenario == 104 then
+-            auto completion = empty.dispatchRequest(request, issue)
+-            assert completion.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+-            completion.close()
+-        elseif scenario == 105 then
+-            auto completion = empty.complete(issue)
+-            assert completion.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+-            completion.close()
+-        elseif scenario == 106 then
+-            auto completion = empty.send("hello", issue)
+-            assert completion.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+-            completion.close()
+-            assert empty.clear(issue)
+-        elseif scenario == 107 then
+-            auto completion = owner.dispatchRequest(request, issue)
+-            assert completion.result == m.XLLM_RESULT_TIMEOUT and issue.code == m.XLLM_ERROR_TIMEOUT
+-            completion.close()
+-        elseif scenario == 108 then
+-            auto completion = owner.dispatchRequest(request, issue)
+-            assert completion.result == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
+-            completion.close()
+-        elseif scenario == 109 then
+-            auto completion = owner.complete(issue)
+-            assert completion.result == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
+-            completion.close()
+-        elseif scenario == 110 then
+-            auto completion = owner.send("hello", issue)
+-            assert completion.result == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
+-            completion.close()
+-            assert owner.clear(issue)
+-        elseif scenario == 170 then
+-            auto completion = owner.dispatchRequest(request, issue, statusEvent)
+-            assert completion.result == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
+-            completion.close()
+-        elseif scenario == 171 then
+-            auto completion = owner.complete(issue, statusEvent)
+-            assert completion.result == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
+-            completion.close()
+-        elseif scenario == 172 then
+-            auto completion = owner.send("hello", issue, statusEvent)
+-            assert completion.result == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
+-            completion.close()
+-            assert owner.clear(issue)
+-        end
+-    end
+-    auto elapsed = now() - start
+-    auto after = heap()
+-    if scenario == 102 then assert owner.abortModelCall(issue) end
+-    request.close()
+-    empty.close()
+-    peer.close()
+-    owner.close()
+-    second.close()
+-    client.close()
+-    config.close()
+-    issue.close()
+-    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+-end
+-
+-func driverLoopback(bool native, int count, c_int scenario)
+-    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+-    engine.start()
+-    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+-    string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
+-    auto worker = thread(func() as int
+-        for i in range(count)
+-            auto peer = listener.accept(6000)
+-            auto buffer = Buffer()
+-            while not string.contains(buffer.text(), "\"include_usage\":true}}")
+-                auto part = peer.recv(4096, 5000)
+-                assert part.length > 0 and buffer.append(part)
+-            end
+-            assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nContent-Length: 234\r\nConnection: close\r\n\r\ndata: {\"id\":\"r1\",\"model\":\"local\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"welcome\"},\"finish_reason\":\"stop\"}]}\n\ndata: {\"choices\":[],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":2,\"total_tokens\":5}}\n\ndata: [DONE]\n\n") == NetStatus.ok
+-            peer.close()
+-        end
+-        return 0
+-    end)
+-    if scenario == 169 then
+-        testRuns(native, count, scenario, url)
+-    else
+-        drivers(native, count, scenario, url)
+-    end
+-    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+-    listener.close()
+-    engine.close()
+-    assert engine.wait(5000)
+ end
+
+ func views(int count, c_int scenario)
+@@ -725,6 +582,7 @@
+     if snap == null then throw RuntimeError issue.message end
+     if scenario == 117 then
+         auto usage = m.Usage()
++        usage.uReported = m.XLLM_USAGE_INPUT | m.XLLM_USAGE_OUTPUT | m.XLLM_USAGE_TOTAL
+         usage.uInputTokens = uint64(400000)
+         usage.uTotalTokens = uint64(400000)
+         assert writer.recordUsage(usage)
+@@ -732,15 +590,16 @@
+     auto ready = m.Request.open()
+     if scenario == 119 then assert writer.buildRequest(ready, issue) end
+     if scenario >= 120 then assert writer.buildRequestView(ready, issue) end
+-    if scenario == 121 then assert peer.buildRequestView(ready, issue) end
++    auto second = m.Request.open()
++    if scenario == 121 then assert peer.buildRequestView(second, issue) end
+     c_size expected = c_size(1)
+     if scenario == 113 or scenario == 114 then expected = c_size(9) end
+-    if scenario == 121 then expected = c_size(2) end
+     auto before = heap()
+     auto start = now()
+     for i in range(count)
+         if scenario >= 119 then
+             assert ready.messageCount == expected
++            if scenario == 121 then assert second.messageCount == 1 end
+         else
+             auto request = m.Request.open()
+             if scenario == 111 or scenario == 113 then
+@@ -749,13 +608,15 @@
+                 assert writer.buildRequest(request, issue) and request.messageCount == expected
+             elseif scenario == 115 then
+                 assert writer.buildRequestView(request, issue)
+-                assert writer.buildRequestView(request, issue) and request.messageCount == 2
++                assert not writer.buildRequestView(request, issue)
++                assert issue.code == m.XLLM_ERROR_INVALID_ARGUMENT and request.messageCount == 1
+             elseif scenario == 116 then
+                 assert writer.buildRequestView(request, issue)
+-                assert peer.buildRequestView(request, issue) and request.messageCount == 2
++                assert not peer.buildRequestView(request, issue)
++                assert issue.code == m.XLLM_ERROR_INVALID_ARGUMENT and request.messageCount == 1
+             elseif scenario == 117 then
+                 assert not writer.buildRequestView(request, issue)
+-                assert issue.code == m.XLLM_ERROR_PROTOCOL and request.messageCount == 0
++                assert issue.code == m.XLLM_ERROR_LIMIT and request.messageCount == 0
+             else
+                 assert writer.buildRequestView(request, issue)
+                 assert snap.buildRequest(request, issue) and request.messageCount == 1
+@@ -765,6 +626,7 @@
+     end
+     auto elapsed = now() - start
+     auto after = heap()
++    second.close()
+     ready.close()
+     snap.close()
+     peer.close()
+@@ -773,552 +635,7 @@
+     println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+ end
+
+-extern "xllm_sessionRunReference" @header("reference.h") @no_raise @c_cstr(2) @c_output(3,1) func runReference(c_size count, c_int scenario, string url) as Sample
+-
+-func noList(p.ToolList tools) as bool
+-    return false
+-end
+-
+-func listCount(p.ToolList tools) as bool
+-    return tools.addTool("count", "count", "{\"type\":\"object\"}", false)
+-end
+-
+-func noResult(p.ToolCall call, p.ToolContext context, p.ToolResult output) as bool
+-    return false
+-end
+-
+-func countResult(p.ToolCall call, p.ToolContext context, p.ToolResult output) as bool
+-    output.setTextCopy("count = 1")
+-    output.success = true
+-    return true
+-end
+-
+-func imageResult(p.ToolCall call, p.ToolContext context, p.ToolResult output) as bool
+-    output.setTextCopy("count = 1")
+-    output.success = true
+-    output.setImageCopy(b"a\x00b", "image/png")
+-    return true
+-end
+-
+-func pauseRound(p.RoundSession writer, c_uint round, p.RoundResponse response, c_size count) as bool
+-    return false
+-end
+-
+-func toolRuns(bool native, int count, c_int scenario, string url)
+-    if native then
+-        auto sample = runReference(c_size(count), scenario, url)
+-        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+-        return
+-    end
+-    auto issue = m.ModelError.open()
+-    auto config = m.ClientConfig.open()
+-    config.timeoutMs = c_uint(4500)
+-    config.maxAttempts = c_uint(1)
+-    auto client = config.openClient(issue, url, "local", reasoningEffort=null)
+-    if client == null then throw RuntimeError issue.message end
+-    auto owner = p.Session.openBound(client, issue)
+-    if owner == null then throw RuntimeError issue.message end
+-    auto empty = p.Session.open(issue)
+-    if empty == null then throw RuntimeError issue.message end
+-    auto tool = m.Message.open(m.XLLM_ROLE_ASSISTANT)
+-    assert tool.addToolCall("c1", "count", "{}")
+-    auto policy = p.RunPolicy.open()
+-    policy.deadline = uint64(1)
+-    auto before = heap()
+-    auto start = now()
+-    for i in range(count)
+-        if scenario == 122 then
+-            auto local = p.RunPolicy.open()
+-            assert local.deadline == 0 and local.maxRounds == 0
+-            local.close()
+-        elseif scenario == 123 then
+-            auto run = empty.runWithTools(issue, "one", noList, noResult)
+-            assert run.result() == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+-            run.close()
+-        elseif scenario == 124 then
+-            auto run = owner.runWithTools(issue, null, noList, noResult)
+-            assert run.result() == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+-            run.close()
+-        elseif scenario == 125 then
+-            auto run = owner.runWithTools(issue, "one", noList, noResult, policy=policy)
+-            assert run.result() == m.XLLM_RESULT_TIMEOUT and issue.code == m.XLLM_ERROR_TIMEOUT
+-            run.close()
+-        elseif scenario == 126 then
+-            auto run = owner.runWithTools(issue, "one", noList, noResult)
+-            assert run.result() == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_UPSTREAM
+-            run.close()
+-        elseif scenario <= 129 then
+-            auto turn = owner.beginTurn()
+-            assert turn != 0 and owner.addText(turn, m.XLLM_ROLE_USER, "one") and owner.addMessage(turn, tool)
+-            if scenario == 127 then
+-                auto run = owner.runWithTools(issue, null, noList, noResult, policy=policy)
+-                assert run.result() == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_UPSTREAM
+-                run.close()
+-            elseif scenario == 128 then
+-                auto run = owner.runWithTools(issue, null, noList, countResult, policy=policy)
+-                assert run.result() == m.XLLM_RESULT_TIMEOUT and run.toolCalls == 1
+-                run.close()
+-            else
+-                auto run = owner.runWithTools(issue, null, noList, imageResult, policy=policy)
+-                assert run.result() == m.XLLM_RESULT_TIMEOUT and run.toolCalls == 1
+-                run.close()
+-            end
+-        elseif scenario == 130 then
+-            auto run = owner.runWithTools(issue, "one", listCount, countResult, model="override")
+-            assert run.result() == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
+-            assert run.toolCalls == 1 and run.rounds == 2
+-            run.close()
+-        elseif scenario == 173 then
+-            auto run = owner.runWithTools(issue, statusEvent, "one", listCount, countResult, model="override")
+-            assert run.result() == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
+-            assert run.toolCalls == 1 and run.rounds == 2
+-            run.close()
+-        else
+-            auto paused = owner.runWithTools(issue, "one", listCount, countResult, pauseRound, "override")
+-            assert paused.result() == m.XLLM_RESULT_OK and paused.stoppedByPolicy
+-            paused.close()
+-            auto run = owner.runWithTools(issue, null, listCount, countResult, model="override")
+-            assert run.result() == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_NONE
+-            assert run.toolCalls == 1 and run.rounds == 1
+-            run.close()
+-        end
+-        if scenario >= 125 then assert owner.clear(issue) end
+-    end
+-    auto elapsed = now() - start
+-    auto after = heap()
+-    policy.close()
+-    tool.close()
+-    empty.close()
+-    owner.close()
+-    client.close()
+-    config.close()
+-    issue.close()
+-    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+-end
+-
+-func toolLoopback(bool native, int count, c_int scenario)
+-    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+-    engine.start()
+-    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+-    string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/v1"
+-    auto worker = thread(func() as int
+-        for i in range(count)
+-            assert serveRounds(listener) == 0
+-        end
+-        return 0
+-    end)
+-    toolRuns(native, count, scenario, url)
+-    assert worker.waitTimeout(8000) and worker.wait() and worker.exitCode() == 0
+-    listener.close()
+-    engine.close()
+-    assert engine.wait(5000)
+-end
+-
+-extern "xllm_sessionHooksReference" @header("reference.h") @no_raise @c_output(2,1) func hooksReference(c_size count, c_int scenario) as Sample
+-
+-class HookCount
+-    int entries = 0
+-end
+-
+-func keepWork(p.RoundSession owner, uint64 sequence, uint64 turn, c_uint flags, p.RenderMessage work) as c_uint
+-    return p.XLLM_RENDER_KEEP
+-end
+-
+-func skipWork(p.RoundSession owner, uint64 sequence, uint64 turn, c_uint flags, p.RenderMessage work) as c_uint
+-    return p.XLLM_RENDER_SKIP
+-end
+-
+-func editWork(p.RoundSession owner, uint64 sequence, uint64 turn, c_uint flags, p.RenderMessage work) as c_uint
+-    assert work.setContent("edited")
+-    return p.XLLM_RENDER_MODIFIED
+-end
+-
+-func keepBridge(p.RoundSession owner, p.SummaryView summary, p.RenderMessage work) as bool
+-    return true
+-end
+-
+-func addTail(p.RoundSession owner, p.RenderRequest request) as bool
+-    return request.addTextMessage(m.XLLM_ROLE_USER, "tail")
+-end
+-
+-func refuseTail(p.RoundSession owner, p.RenderRequest request) as bool
+-    return false
+-end
+-
+-func hookRuns(bool native, int count, c_int scenario)
+-    if native then
+-        auto sample = hooksReference(c_size(count), scenario)
+-        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+-        return
+-    end
+-    auto issue = m.ModelError.open()
+-    auto writer = p.Session.open(issue)
+-    if writer == null then throw RuntimeError issue.message end
+-    auto seen = HookCount()
+-    auto stats = p.SessionStats.open()
+-    auto countEntry = func(p.RoundSession owner, p.SessionEvent event)
+-        if event.kind == p.XLLM_SESSION_EVENT_ENTRY_ADDED then seen.entries += 1 end
+-    end
+-    auto checkEntry = func(p.RoundSession owner, p.SessionEvent event)
+-        if event.kind == p.XLLM_SESSION_EVENT_ENTRY_ADDED then
+-            assert event.getStats(stats) and stats.entryCount == 1
+-            seen.entries += 1
+-        end
+-    end
+-    if scenario >= 138 then
+-        assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "text")
+-    end
+-    if scenario == 136 or scenario == 143 then assert writer.setHooks(onEvent=countEntry) end
+-    if scenario == 137 then assert writer.setHooks(onEvent=checkEntry) end
+-    if scenario == 138 then assert writer.setHooks(keepWork) end
+-    if scenario == 139 then assert writer.setHooks(skipWork) end
+-    if scenario == 140 then assert writer.setHooks(editWork) end
+-    if scenario == 141 then assert writer.setHooks(renderComplete=addTail) end
+-    if scenario == 142 then assert writer.setHooks(renderComplete=refuseTail) end
+-    auto before = heap()
+-    auto start = now()
+-    for i in range(count)
+-        if scenario == 132 then
+-            assert writer.setHooks()
+-        elseif scenario == 133 or scenario == 134 then
+-            if scenario == 133 then
+-                assert writer.setHooks(onEvent=countEntry)
+-            else
+-                assert writer.setHooks(keepWork, keepBridge, addTail, countEntry)
+-            end
+-            assert writer.setHooks()
+-        elseif scenario == 135 then
+-            if i % 2 == 1 then
+-                assert writer.setHooks(keepWork, keepBridge, addTail, countEntry)
+-            else
+-                assert writer.setHooks(onEvent=countEntry)
+-            end
+-        elseif scenario == 136 or scenario == 137 then
+-            assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "text")
+-            assert writer.clear(issue)
+-        elseif scenario == 143 then
+-            auto child = writer.fork(issue)
+-            if child == null then throw RuntimeError issue.message end
+-            assert child.entryCount == 1
+-            child.close()
+-        else
+-            auto request = m.Request.open()
+-            bool built = writer.buildRequestView(request, issue)
+-            c_size expected = 1
+-            if scenario == 139 then expected = c_size(0) end
+-            if scenario == 141 then expected = c_size(2) end
+-            assert request.messageCount == expected
+-            if scenario == 142 then
+-                assert not built and issue.code == m.XLLM_ERROR_HOOK
+-            else
+-                assert built
+-            end
+-            request.close()
+-        end
+-    end
+-    auto elapsed = now() - start
+-    auto after = heap()
+-    if scenario == 136 or scenario == 137 then assert seen.entries == count end
+-    writer.close()
+-    stats.close()
+-    issue.close()
+-    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+-end
+-
+-extern "xllm_sessionStrategyReference" @header("reference.h") @no_raise @c_output(2,1) func strategyReference(c_size count, c_int scenario) as Sample
+-
+-func decideWork(p.RoundSession source, p.StatsView stats) as c_uint
+-    return p.CompactionDefaults.get().shouldCompact(source, stats)
+-end
+-
+-func cutWork(p.RoundSession source, uint64 previous, p.CompactionPlan plan) as bool
+-    if previous != 0 then return false end
+-    plan.throughSequence = uint64(2)
+-    return true
+-end
+-
+-func refuseCut(p.RoundSession source, uint64 previous, p.CompactionPlan plan) as bool
+-    return false
+-end
+-
+-func writeWork(p.RoundSession source, uint64 first, uint64 last, p.CompactionOutput output) as bool
+-    return p.CompactionDefaults.get().serialize(source, first, last, output)
+-end
+-
+-func frameWork(p.RoundSession source, p.CompactionText? previous, p.CompactionText? body, p.CompactionOutput output) as bool
+-    return p.CompactionDefaults.get().buildPrompt(source, previous, body, output)
+-end
+-
+-func localWork(p.RoundSession source, p.CompactionText prompt, p.CompactionOutput output, p.SummaryUsage usage) as bool
+-    usage.inputTokens = uint64(30)
+-    usage.outputTokens = uint64(5)
+-    usage.totalTokens = uint64(35)
+-    return prompt.length > 0 and p.CompactionDefaults.get().serialize(source, uint64(0), uint64(2), output)
+-end
+-
+-func acceptWork(p.RoundSession source, p.CompactionText text, p.QualityReport report) as bool
+-    report.summaryBytes = text.length
+-    report.accepted = report.summaryBytes != 0
+-    return true
+-end
+-
+-func strategyRuns(bool native, int count, c_int scenario)
+-    if native then
+-        auto sample = strategyReference(c_size(count), scenario)
+-        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+-        return
+-    end
+-    auto issue = m.ModelError.open()
+-    auto config = p.SessionConfig.open()
+-    config.contextWindowTokens = uint64(8000)
+-    config.maxOutputTokens = c_uint(1000)
+-    config.outputReserveTokens = c_uint(1000)
+-    config.safetyReserveTokens = c_uint(500)
+-    config.keepRecentTokens = c_uint(1)
+-    auto source = p.Session.open(issue, config)
+-    if source == null then throw RuntimeError issue.message end
+-    config.close()
+-    auto turn = source.beginTurn()
+-    assert source.addText(turn, m.XLLM_ROLE_USER, "old request")
+-    assert source.addText(turn, m.XLLM_ROLE_ASSISTANT, "old reply")
+-    turn = source.beginTurn()
+-    assert source.addText(turn, m.XLLM_ROLE_USER, "recent request")
+-    assert source.addText(turn, m.XLLM_ROLE_ASSISTANT, "recent reply")
+-    auto seen = HookCount()
+-    auto observeWork = func(p.RoundSession owner, p.SummaryView summary)
+-        if summary.throughSequence == 2 then seen.entries += 1 end
+-    end
+-    if scenario == 149 then
+-        assert source.setCompactionOps(func(p.RoundSession owner, p.StatsView stats) as c_uint
+-            if stats.pressure >= p.XLLM_SESSION_PRESSURE_COMPACT then seen.entries += 1 end
+-            return p.XLLM_COMPACT_NO
+-        end)
+-    end
+-    if scenario == 150 then assert source.setCompactionOps(plan=cutWork) end
+-    if scenario == 151 then assert source.setCompactionOps(serialize=writeWork) end
+-    if scenario == 152 then assert source.setCompactionOps(buildPrompt=frameWork) end
+-    if scenario == 153 then assert source.setCompactionOps(plan=refuseCut) end
+-    if scenario == 154 then assert source.setCompactionOps(evaluate=acceptWork, onCommitted=observeWork) end
+-    if scenario == 155 then
+-        assert source.setCompactionOps(decideWork, cutWork, writeWork, frameWork, localWork, acceptWork, observeWork)
+-    end
+-    auto usage = m.Usage()
+-    usage.uInputTokens = uint64(20000)
+-    usage.uTotalTokens = uint64(20000)
+-    if scenario == 149 then assert source.recordUsage(usage) end
+-    auto before = heap()
+-    auto start = now()
+-    for i in range(count)
+-        if scenario == 144 then
+-            auto defaults = p.CompactionDefaults.get()
+-            assert not defaults.hasSummarizer and not defaults.hasCommitObserver
+-        elseif scenario == 145 then
+-            assert source.setCompactionOps()
+-        elseif scenario == 146 or scenario == 147 then
+-            if scenario == 146 then
+-                assert source.setCompactionOps(plan=cutWork)
+-            else
+-                assert source.setCompactionOps(decideWork, cutWork, writeWork, frameWork, localWork, acceptWork, observeWork)
+-            end
+-            assert source.setCompactionOps()
+-        elseif scenario == 148 then
+-            if i % 2 == 1 then
+-                assert source.setCompactionOps(decideWork, cutWork, writeWork, frameWork, localWork, acceptWork, observeWork)
+-            else
+-                assert source.setCompactionOps(plan=cutWork)
+-            end
+-        elseif scenario == 149 then
+-            auto decision = source.maybeCompact(issue)
+-            assert decision.ok and not decision.compacted
+-        elseif scenario < 154 then
+-            auto txn = source.prepareCompaction(true, issue)
+-            if scenario == 153 then
+-                assert txn == null and issue.code == m.XLLM_ERROR_PROTOCOL
+-            else
+-                if txn == null then throw RuntimeError issue.message end
+-                assert txn.throughSequence == 2
+-                txn.close()
+-            end
+-        else
+-            auto forked = source.fork(issue)
+-            if forked == null then throw RuntimeError issue.message end
+-            if scenario == 154 then
+-                auto plan = forked.prepareCompaction(true, issue)
+-                if plan == null then throw RuntimeError issue.message end
+-                assert forked.commitCompaction(plan, "answer", issue)
+-                plan.close()
+-            else
+-                assert forked.recordUsage(usage)
+-                auto result = forked.maybeCompact(issue)
+-                assert result.ok and result.compacted
+-            end
+-            forked.close()
+-        end
+-    end
+-    auto elapsed = now() - start
+-    auto after = heap()
+-    if scenario == 149 or scenario >= 154 then assert seen.entries == count end
+-    source.close()
+-    issue.close()
+-    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+-end
+-
+-extern "xllm_sessionTestReference" @header("reference.h") @no_raise @c_cstr(2) @c_output(3,1) func testReference(c_size count, c_int scenario, string url) as Sample
+-
+-func testTimeout(p.TestRequest request, p.TestStream? stream, p.TestReply output, p.TestError? failure) as c_int
+-    if failure == null then return m.XLLM_RESULT_ERROR end
+-    failure.code = m.XLLM_ERROR_TIMEOUT
+-    return m.XLLM_RESULT_TIMEOUT
+-end
+-
+-func testRead(p.TestRequest request, p.TestStream? stream, p.TestReply output, p.TestError? failure) as c_int
+-    if failure == null or request.messageCount != 1 then return m.XLLM_RESULT_ERROR end
+-    if (request.messageContentAt(c_size(0)) ?? "") != "hello" then return m.XLLM_RESULT_ERROR end
+-    failure.code = m.XLLM_ERROR_TIMEOUT
+-    assert failure.setMessageCopy("timeout")
+-    return m.XLLM_RESULT_TIMEOUT
+-end
+-
+-func testText(p.TestRequest request, p.TestStream? stream, p.TestReply output, p.TestError? failure) as c_int
+-    auto usage = m.Usage()
+-    usage.uInputTokens = uint64(3)
+-    usage.uOutputTokens = uint64(2)
+-    usage.uTotalTokens = uint64(5)
+-    if not output.setTextCopy("reply", usage) then return m.XLLM_RESULT_ERROR end
+-    return m.XLLM_RESULT_OK
+-end
+-
+-func testRuns(bool native, int count, c_int scenario, string url)
+-    if native then
+-        auto sample = testReference(c_size(count), scenario, url)
+-        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+-        return
+-    end
+-    auto issue = m.ModelError.open()
+-    auto config = m.ClientConfig.open()
+-    config.timeoutMs = c_uint(4500)
+-    config.maxAttempts = c_uint(1)
+-    auto client = config.openClient(issue, url, "local", reasoningEffort=null)
+-    if client == null then throw RuntimeError issue.message end
+-    config.close()
+-    auto source = p.Session.openForTest(testTimeout, issue)
+-    auto target = p.Session.open(issue)
+-    if source == null or target == null then throw RuntimeError issue.message end
+-    auto input = m.Request.open()
+-    assert input.addTextMessage(m.XLLM_ROLE_USER, "hello")
+-    auto assistant = m.Message.open(m.XLLM_ROLE_ASSISTANT)
+-    assert assistant.addToolCall("a", "count", "{}")
+-    if scenario == 162 or scenario == 165 then
+-        assert source.addText(source.beginTurn(), m.XLLM_ROLE_USER, "hello")
+-    end
+-    if scenario == 162 then assert source.beginModelCall(issue) end
+-    if scenario == 164 then assert source.setTestCall(testRead) end
+-    if scenario == 167 then assert source.setTestCall(testText) end
+-    if scenario == 168 then
+-        assert source.setTestCall(func(p.TestRequest request, p.TestStream? stream, p.TestReply output, p.TestError? failure) as c_int
+-            auto usage = m.Usage()
+-            if not output.setMessageCopy(assistant, usage, m.XLLM_FINISH_TOOL_CALLS) then return m.XLLM_RESULT_ERROR end
+-            return m.XLLM_RESULT_OK
+-        end)
+-    end
+-    if scenario == 169 then
+-        assert source.setTestCall(func(p.TestRequest request, p.TestStream? stream, p.TestReply output, p.TestError? failure) as c_int
+-            return output.forward(client, request, stream, failure)
+-        end)
+-    end
+-    auto before = heap()
+-    auto start = now()
+-    for i in range(count)
+-        if scenario == 156 then
+-            auto local = p.Session.openForTest(testTimeout, issue)
+-            if local == null then throw RuntimeError issue.message end
+-            assert local.hasDriver()
+-            local.close()
+-        elseif scenario == 157 then
+-            assert target.setTestCall(testTimeout) and target.setTestCall()
+-        elseif scenario == 158 then
+-            if i % 2 == 1 then
+-                assert source.setTestCall(testTimeout)
+-            else
+-                assert source.setTestCall(testRead)
+-            end
+-        elseif scenario == 159 then
+-            assert target.forwardDriver(source) and target.setTestCall()
+-        elseif scenario == 160 or scenario == 161 then
+-            auto child = source.fork(issue)
+-            if child == null then throw RuntimeError issue.message end
+-            assert child.hasDriver()
+-            if scenario == 161 then assert child.bindClient(client) end
+-            child.close()
+-        elseif scenario == 162 then
+-            assert not source.setTestCall(testRead)
+-        elseif scenario == 165 then
+-            auto done = source.complete(issue)
+-            assert done.result == m.XLLM_RESULT_TIMEOUT and issue.code == m.XLLM_ERROR_TIMEOUT
+-            done.close()
+-        elseif scenario == 166 then
+-            auto done = source.send("hello", issue)
+-            assert done.result == m.XLLM_RESULT_TIMEOUT and issue.code == m.XLLM_ERROR_TIMEOUT
+-            done.close()
+-            assert source.clear(issue)
+-        else
+-            auto done = source.dispatchRequest(input, issue)
+-            if scenario < 167 then
+-                assert done.result == m.XLLM_RESULT_TIMEOUT and issue.code == m.XLLM_ERROR_TIMEOUT
+-            else
+-                assert done.result == m.XLLM_RESULT_OK
+-                auto response = done.response
+-                if response == null then throw RuntimeError "missing output" end
+-                if scenario == 168 then
+-                    assert response.toolCallCount == 1
+-                else
+-                    assert response.usage.uTotalTokens == 5
+-                end
+-            end
+-            done.close()
+-        end
+-    end
+-    auto elapsed = now() - start
+-    auto after = heap()
+-    if scenario == 162 then assert source.abortModelCall(issue) end
+-    source.close()
+-    target.close()
+-    assistant.close()
+-    input.close()
+-    client.close()
+-    issue.close()
+-    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+-end
+-
+ func measure(bool native, int count, c_int scenario)
+-    if scenario == 173 then
+-        toolLoopback(native, count, scenario)
+-        return
+-    end
+-    if scenario >= 169 and scenario <= 172 then
+-        driverLoopback(native, count, scenario)
+-        return
+-    end
+-    if scenario >= 156 then
+-        testRuns(native, count, scenario, "http://127.0.0.1:1/v1")
+-        return
+-    end
+-    if scenario >= 144 then
+-        strategyRuns(native, count, scenario)
+-        return
+-    end
+-    if scenario >= 132 then
+-        hookRuns(native, count, scenario)
+-        return
+-    end
+-    if scenario >= 130 then
+-        toolLoopback(native, count, scenario)
+-        return
+-    end
+-    if scenario >= 122 then
+-        toolRuns(native, count, scenario, "http://127.0.0.1:1/v1")
+-        return
+-    end
+     if scenario >= 111 then
+         if native then
+             auto sample = reference(c_size(count), scenario)
+@@ -1326,14 +643,6 @@
+         else
+             views(count, scenario)
+         end
+-        return
+-    end
+-    if scenario >= 108 then
+-        driverLoopback(native, count, scenario)
+-        return
+-    end
+-    if scenario >= 97 then
+-        drivers(native, count, scenario, "http://127.0.0.1:1/v1")
+         return
+     end
+     if scenario >= 62 and scenario < 79 then
+@@ -1469,7 +778,7 @@
+     if name == "attachJournal" then mode = 76 end
+     if name == "flushFile" then mode = 77 end
+     if name == "checkpointFile" then mode = 78 end
+-    if name == "compactIdle" then mode = 79 end
++    if name == "compactPrefix" then mode = 79 end
+     if name == "compactReject" then mode = 80 end
+     if name == "compactBudget" then mode = 81 end
+     if name == "compactClose" then mode = 82 end
+@@ -1487,20 +796,6 @@
+     if name == "compactCommit" then mode = 94 end
+     if name == "compactString" then mode = 95 end
+     if name == "compactTruncate" then mode = 96 end
+-    if name == "boundOpen" then mode = 97 end
+-    if name == "boundAgain" then mode = 98 end
+-    if name == "boundReplace" then mode = 99 end
+-    if name == "boundForward" then mode = 100 end
+-    if name == "boundRefuse" then mode = 101 end
+-    if name == "boundActive" then mode = 102 end
+-    if name == "boundBranch" then mode = 103 end
+-    if name == "emptyDispatch" then mode = 104 end
+-    if name == "emptyComplete" then mode = 105 end
+-    if name == "emptySend" then mode = 106 end
+-    if name == "boundDeadline" then mode = 107 end
+-    if name == "boundDispatch" then mode = 108 end
+-    if name == "boundComplete" then mode = 109 end
+-    if name == "boundSend" then mode = 110 end
+     if name == "viewOne" then mode = 111 end
+     if name == "copyOne" then mode = 112 end
+     if name == "viewLarge" then mode = 113 end
+@@ -1512,58 +807,6 @@
+     if name == "plainCount" then mode = 119 end
+     if name == "viewCount" then mode = 120 end
+     if name == "twoViewCount" then mode = 121 end
+-    if name == "runPolicy" then mode = 122 end
+-    if name == "runUnbound" then mode = 123 end
+-    if name == "runEmpty" then mode = 124 end
+-    if name == "runLate" then mode = 125 end
+-    if name == "runListError" then mode = 126 end
+-    if name == "runExecuteError" then mode = 127 end
+-    if name == "runText" then mode = 128 end
+-    if name == "runImage" then mode = 129 end
+-    if name == "runLoop" then mode = 130 end
+-    if name == "runPause" then mode = 131 end
+-    if name == "hookEmpty" then mode = 132 end
+-    if name == "hookInstall" then mode = 133 end
+-    if name == "hookAll" then mode = 134 end
+-    if name == "hookReplace" then mode = 135 end
+-    if name == "hookEvent" then mode = 136 end
+-    if name == "hookStats" then mode = 137 end
+-    if name == "hookKeep" then mode = 138 end
+-    if name == "hookSkip" then mode = 139 end
+-    if name == "hookRewrite" then mode = 140 end
+-    if name == "hookTail" then mode = 141 end
+-    if name == "hookRefuse" then mode = 142 end
+-    if name == "hookFork" then mode = 143 end
+-    if name == "opsDefaults" then mode = 144 end
+-    if name == "opsEmpty" then mode = 145 end
+-    if name == "opsInstall" then mode = 146 end
+-    if name == "opsAll" then mode = 147 end
+-    if name == "opsReplace" then mode = 148 end
+-    if name == "opsSkip" then mode = 149 end
+-    if name == "opsPlan" then mode = 150 end
+-    if name == "opsSerialize" then mode = 151 end
+-    if name == "opsPrompt" then mode = 152 end
+-    if name == "opsReject" then mode = 153 end
+-    if name == "opsCommit" then mode = 154 end
+-    if name == "opsAuto" then mode = 155 end
+-    if name == "testOpen" then mode = 156 end
+-    if name == "testSet" then mode = 157 end
+-    if name == "testSwap" then mode = 158 end
+-    if name == "testForward" then mode = 159 end
+-    if name == "testFork" then mode = 160 end
+-    if name == "testRebind" then mode = 161 end
+-    if name == "testBusy" then mode = 162 end
+-    if name == "testTimeout" then mode = 163 end
+-    if name == "testRead" then mode = 164 end
+-    if name == "testComplete" then mode = 165 end
+-    if name == "testSend" then mode = 166 end
+-    if name == "testText" then mode = 167 end
+-    if name == "testTools" then mode = 168 end
+-    if name == "testProxy" then mode = 169 end
+-    if name == "streamDispatch" then mode = 170 end
+-    if name == "streamComplete" then mode = 171 end
+-    if name == "streamSend" then mode = 172 end
+-    if name == "streamRounds" then mode = 173 end
+     assert mode >= 0
+     measure(args[1] == "c", 1, mode)
+     measure(args[1] == "c", count, mode)
+diff --git a/tools/check_xllm_bench.py b/tools/check_xllm_bench.py
+--- a/tools/check_xllm_bench.py
++++ b/tools/check_xllm_bench.py
+@@ -51,25 +51,13 @@
+                               "snapPendingName", "snapReadPath", "snapRender", "snapReplace", "snapReject",
+                               "restoreOptions", "restoreEmpty", "restoreInitial", "restoreSnapshot", "restoreCombined",
+                               "restoreLimit", "restoreTimeout", "restoreCancel", "restoreTorn", "journalName", "storageError",
+-                              "compactIdle", "compactReject", "compactBudget", "compactClose", "compactAbort",
++                              "compactPrefix", "compactReject", "compactBudget", "compactClose", "compactAbort",
+                               "compactEstimate", "compactPrompt", "compactUsage", "compactQuality", "compactEvaluate",
+                               "compactNormalize", "compactSkip", "normalizedLength", "normalizedCheck", "compactRetry",
+                               "compactCommit", "compactString", "compactTruncate",
+-                              "boundOpen", "boundAgain", "boundReplace", "boundForward", "boundRefuse",
+-                              "boundActive", "boundBranch", "emptyDispatch", "emptyComplete", "emptySend",
+-                              "boundDeadline", "viewOne", "copyOne", "viewLarge", "copyLarge",
++                              "viewOne", "copyOne", "viewLarge", "copyLarge",
+                               "viewRepeat", "viewTwo", "viewReject", "viewReplace",
+-                              "plainCount", "viewCount", "twoViewCount",
+-                              "runPolicy", "runUnbound", "runEmpty", "runLate", "runListError",
+-                              "runExecuteError", "runText", "runImage",
+-                              "hookEmpty", "hookInstall", "hookAll", "hookReplace", "hookEvent", "hookStats",
+-                              "hookKeep", "hookSkip", "hookRewrite", "hookTail", "hookRefuse", "hookFork",
+-                              "opsDefaults", "opsEmpty", "opsInstall", "opsAll", "opsReplace", "opsSkip",
+-                              "opsPlan", "opsSerialize", "opsPrompt", "opsReject", "opsCommit", "opsAuto",
+-                              "testOpen", "testSet", "testSwap", "testForward", "testFork", "testRebind",
+-                              "testBusy", "testTimeout", "testRead", "testComplete", "testSend", "testText", "testTools"),
+-             "xllm-session-loopback": ("boundDispatch", "boundComplete", "boundSend", "runLoop", "runPause", "testProxy",
+-                                      "streamDispatch", "streamComplete", "streamSend", "streamRounds"),
++                              "plainCount", "viewCount", "twoViewCount"),
+              "xllm-session-files": ("saveFile", "loadFile", "recoverFile", "attachJournal",
+                                     "flushFile", "checkpointFile")}
+
+diff --git a/lib/bindings/xllm-session/bench/reference.h b/lib/bindings/xllm-session/bench/reference.h
+--- a/lib/bindings/xllm-session/bench/reference.h
++++ b/lib/bindings/xllm-session/bench/reference.h
+@@ -17,14 +17,4 @@
+                                   const char* destination, const void* state, size_t stateSize,
+                                   const void* tail, size_t tailSize, XllmSessionSample* sample);
+
+-int xllm_sessionDriverReference(size_t count, int scenario, const char* url, XllmSessionSample* sample);
+-
+-int xllm_sessionRunReference(size_t count, int scenario, const char* url, XllmSessionSample* sample);
+-
+-int xllm_sessionHooksReference(size_t count, int scenario, XllmSessionSample* sample);
+-
+-int xllm_sessionStrategyReference(size_t count, int scenario, XllmSessionSample* sample);
+-
+-int xllm_sessionTestReference(size_t count, int scenario, const char* url, XllmSessionSample* sample);
+-
+ #endif

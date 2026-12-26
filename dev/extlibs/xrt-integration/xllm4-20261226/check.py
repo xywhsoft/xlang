@@ -1,4 +1,4 @@
-"""Check the migrated examples, session tests and model or result benchmarks."""
+"""Check the migrated examples, session tests and model or session benchmarks."""
 
 import argparse
 from pathlib import Path
@@ -31,7 +31,7 @@ def verify_inventory(src, contracts, controls, examples, installed=None):
             raise ValueError(f"installed lesson differs from preview: {runtime}")
 
 
-def check(root, xl, out, mode, smoke, model=False):
+def check(root, xl, out, mode, smoke, model=False, session_core=False):
     sys.path.insert(0, str(root / "tools"))
     import check_xllm as ch
     from check_xhttp_server_bench import measure_installed
@@ -41,17 +41,22 @@ def check(root, xl, out, mode, smoke, model=False):
     session = ch.BINDINGS / "xllm-session"
     if mode in ("static", "dynamic"):
         ch.check_installed(xl.parent / "extlibs", ch.PRODUCTS)
-        if model:
+        if model or session_core:
             from check_xllm_bench import WORKLOADS
 
-            names = tuple(dict.fromkeys(name for group, entries in WORKLOADS.items()
-                                        if not group.startswith("xllm-session") for name in entries))
-            if len(names) != 118:
-                raise ValueError("unexpected XLLM benchmark inventory")
-            bench = ch.BINDINGS / "xllm/bench"
-            measure_installed(xl, out, "xllm", mode, 1, 8,
+            if model:
+                package, peers, count = "xllm", ("xllm",), 118
+                groups = [key for key in WORKLOADS if not key.startswith("xllm-session")]
+            else:
+                package, peers, count = "xllm-session", ch.PRODUCTS, 108
+                groups = ["xllm-session", "xllm-session-files"]
+            names = tuple(dict.fromkeys(name for key in groups for name in WORKLOADS[key]))
+            if len(names) != count:
+                raise ValueError("unexpected benchmark inventory for " + package)
+            bench = ch.BINDINGS / package / "bench"
+            measure_installed(xl, out, package, mode, 1, 8,
                               source=bench / "workload.xl", reference=bench / "reference.c",
-                              peers=("xllm",), scenarios=names)
+                              peers=peers, scenarios=names)
             return
         bench = session / "bench"
         measure_installed(xl, out, "xllm-session-results", mode, 7, 10000,
@@ -90,10 +95,12 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--mode", choices=("source", "native", "static", "dynamic"), default="source")
     parser.add_argument("--smoke", action="store_true")
-    parser.add_argument("--model", action="store_true", help="exercise all 118 model scenarios with C controls")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--session-core", action="store_true", help="exercise 108 session and storage scenarios")
+    group.add_argument("--model", action="store_true", help="exercise all 118 model scenarios with C controls")
     args = parser.parse_args()
-    if args.model and args.mode not in ("static", "dynamic"):
-        parser.error("--model requires static or dynamic linkage")
+    if (args.model or args.session_core) and args.mode not in ("static", "dynamic"):
+        parser.error("benchmark options require static or dynamic linkage")
     if args.smoke and args.mode not in ("source", "native"):
         parser.error("--smoke requires source or native verification")
-    check(args.preview.resolve(), args.xl.resolve(), args.out.resolve(), args.mode, args.smoke, args.model)
+    check(args.preview.resolve(), args.xl.resolve(), args.out.resolve(), args.mode, args.smoke, args.model, args.session_core)

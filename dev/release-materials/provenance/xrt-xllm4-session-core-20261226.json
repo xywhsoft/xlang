@@ -1,0 +1,75 @@
+{
+  "scope": "Isolated Windows x64 XLLM-Session 4.0 core and persistence benchmark migration",
+  "baseline": "957e5d9612166800fc098b1c1d7b22597069dc60",
+  "previewCommitBefore": "b14d9fea7",
+  "restored": {
+    "changed": {
+      "lib/bindings/xllm-session/bench/reference.c": "22205ef8f08352ba4f1db3149ae208764b62b4a6782bcaf0e4313dff45357e3a",
+      "lib/bindings/xllm-session/bench/reference.h": "925efc552086b4845fab0143050a1f89a93a135e334f75fdcd8b109c744a2e7a",
+      "lib/bindings/xllm-session/bench/workload.xl": "16789d371baeb2d889965c85acc37bea1fc604b9353dcd0596930dafc4fa481f",
+      "tools/check_xllm_bench.py": "2d3d5d192fe2b39a99ff529890bb056616a48673c10b2f249f0c849a1d3dc971"
+    },
+    "current": 4560,
+    "pairFiles": 279,
+    "previous": 4560
+  },
+  "pairs": 1,
+  "warm": 8,
+  "results": {
+    "static": {
+      "scenarios": 108,
+      "warmExtraAllocations": 58,
+      "warmEqualAllocations": 50,
+      "selectedExtraAllocations": {
+        "copyNamed": 1.0,
+        "copyStyle": 0.0,
+        "copyOwned": 0.0,
+        "viewRepeat": 4.0,
+        "viewTwo": 4.0,
+        "twoViewCount": 0.0,
+        "snapReject": 0.0,
+        "compactPrefix": 2.0
+      }
+    },
+    "dynamic": {
+      "scenarios": 108,
+      "warmExtraAllocations": 58,
+      "warmEqualAllocations": 50,
+      "selectedExtraAllocations": {
+        "copyNamed": 1.0,
+        "copyStyle": 0.0,
+        "copyOwned": 0.0,
+        "viewRepeat": 4.0,
+        "viewTwo": 4.0,
+        "twoViewCount": 0.0,
+        "snapReject": 0.0,
+        "compactPrefix": 2.0
+      }
+    }
+  },
+  "notes": [
+    "Each mode compiled one image with both implementations. Results are diagnostic only.",
+    "Method changes include a prefix plan, truncateAfter, two independent requests, and reported usage.",
+    "Excludes unmigrated 3.x driver, callback, tool and loopback scenarios. Result metadata is a separate benchmark."
+  ],
+  "sourceSha256": {
+    "dev/extlibs/xrt-integration/xllm4-20261226/session-core.patch": "f9e6684a11f0053275959c9dc6c1d34998f6fc335fb4b3c6c1dc42ad58f8803e",
+    "dev/extlibs/xrt-integration/xllm4-20261226/prepare.py": "d695cdc98024a0d1a64c70d00cdff4cc1b1ffe18d5ef28bf70d3fa7961bdf118",
+    "dev/extlibs/xrt-integration/xllm4-20261226/check.py": "e39d9eebdfd4334d6673e4a4a15494d6452eeb812ea390fb1a647ec7c014b810",
+    "dev/extlibs/xrt-integration/xllm4-20261226/README.md": "23f91cf94bb0aca6406543e8f853d1f5068a211214de3afbe01ad30c87175de2"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "core505/trial1/errors.json": "0bbac7f85b6dd1cb0bfe47125194e645f8c97b65b09dced2a631a32e5c7d8f5d",
+    "session506/suite.py": "aab18e8d8d30a61c4ae9c9f726d9d040a2fe3bbc0f3ec455a6b40c67f183d971",
+    "session506/suite1.log": "31bd7a70d7c8a596b5271c32d0c0b00f83ce492719ef71f33849422a1fa5c866",
+    "session506/joint.log": "2d9c6e9ce2b66aae2b3c6d89bdec52211616c92c7ddb2bc11e87866c366ed9e4",
+    "session506/reject.json": "b44c9fc081485ba127fe84024faa057b3d65a1c7b35cda16cdea75cce347b0cd",
+    "session506/verified.json": "466b55e11a02b508dfa2750adc295f8cfd48cc4bbeae492fc61719dbf964b554",
+    "session506/audit.py": "012446e787a3f5c88d76b0298f156b609505549e9f764733fe1a0411353e5b37",
+    "session506/exact/lib/bindings/xllm-session/bench/reference.c": "22205ef8f08352ba4f1db3149ae208764b62b4a6782bcaf0e4313dff45357e3a",
+    "session506/exact/lib/bindings/xllm-session/bench/workload.xl": "16789d371baeb2d889965c85acc37bea1fc604b9353dcd0596930dafc4fa481f",
+    "session506/exact/tools/check_xllm_bench.py": "2d3d5d192fe2b39a99ff529890bb056616a48673c10b2f249f0c849a1d3dc971",
+    "session506/exact/lib/bindings/xllm-session/bench/reference.h": "925efc552086b4845fab0143050a1f89a93a135e334f75fdcd8b109c744a2e7a"
+  }
+}
