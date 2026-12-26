@@ -10,6 +10,14 @@
 
 ## 2026-12-27 进度
 
+### Windows x64 扫描标签和 PostgreSQL 文本长度
+
+[PostgreSQL 2.20.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-pg-text-20261227.json)覆盖 52 个程序，其中有 21 个范例，均通过静态检查、JIT 和独立 AOT。10 组原生测试和 102 个常量也已核验。[扫描标签](../lib/bindings/postgresql/examples/scanner_labels.xl)展示了本地构造的文本列包含零字节时，如何保留完整条码并转交复核。这个改动不放宽数据库对文本输入的限制。
+
+Windows 客户端 18.7 连接本机隔离的 PostgreSQL 18.6 服务。服务端来自 [Windows 二进制发行包](https://www.postgresql.org/download/windows/)，与上轮的服务程序文件不同。用测试验证器核对 OAuth 回调，另行重跑口令轮换、加密客户端私钥、证书登录、服务拒绝和无响应分支。没有接入外部身份提供商，未验证 GSS 服务。
+
+[第 127 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261227-127.json)两轮静态检查覆盖 441 个范例，其中 264 个离线范例通过 JIT 和独立 AOT。逐包主套件记录合计 1,296 项，含 433 个范例。另 14 个包与第 126 轮逐文件一致，沿用其验收记录。跨库工单查询和发货卡另行复测。新版 Linux 验收尚未完成。
+
 ### 第 126 轮 Windows x64 范例压缩包
 
 [第 126 轮压缩包验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261227-126.json)对应本地文件 `E:/xlang-ext15-20261221/xlang-ext15-win-x64-20261227-126.zip`。共 2033 个文件，入口文档的 458 个链接均可在包内找到。解压后按相同规则重新打包，SHA-256 均为 `2c7ab3c9e447808ca4ae61d097a585ea609f3f883fdb2ab0b2b3e4a61afa8c5a`。

@@ -1,6 +1,6 @@
 # 十五个扩展库的范例索引
 
-[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261227-126.json)覆盖 440 个范例。其中 263 个在合并目录中离线运行，另有 169 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
+[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261227-127.json)覆盖 441 个范例。其中 264 个在合并目录中离线运行，另有 169 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
 
 按包名和范例名查找源码。[运行指南](extlib-examples.md)说明如何准备候选目录与测试环境。Linux 版本和验收范围见[双平台进度](extlib-api-parity.md)。
 
@@ -56,11 +56,11 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## PostgreSQL
 
-版本 2.19.0，共 20 个范例。
+版本 2.20.0，共 21 个范例。
 
-**合并目录离线运行（2）**
+**合并目录离线运行（3）**
 
-[result_construction](../lib/bindings/postgresql/examples/result_construction.xl)、[thread_lock](../lib/bindings/postgresql/examples/thread_lock.xl)
+[result_construction](../lib/bindings/postgresql/examples/result_construction.xl)、[scanner_labels](../lib/bindings/postgresql/examples/scanner_labels.xl)、[thread_lock](../lib/bindings/postgresql/examples/thread_lock.xl)
 
 **逐包运行（18）**
 

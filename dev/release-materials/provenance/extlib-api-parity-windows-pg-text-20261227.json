@@ -1,0 +1,747 @@
+{
+  "schema": "xlang-extlib-parity-windows-postgresql-text-v1",
+  "date": "2026-12-27",
+  "platform": "win_x64",
+  "baseRevision": "e0d957c411281175bcc400bdf1dd6e64007317c9",
+  "prior": "extlib-api-parity-postgresql-prepared-stream-20261225.json",
+  "priorSha256": "22866aede3fe8a48949337967d69fd021ce410f49bd93983ac77f7342f88a5a0",
+  "distribution": {
+    "published": false,
+    "installedRuntimeModified": false
+  },
+  "packages": {
+    "postgresql": {
+      "sample": "examples/scanner_labels.xl",
+      "version": "2.20.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/pg220c/postgresql",
+      "receipts": {
+        "pg220-result/isolated-f/main.json": "d7384495d57e82e7a2b93e2e5d0541af35f9f16da50cfddb7660dbe9fbb9284c"
+      },
+      "files": 85,
+      "manifest": "33f95b62569c2e85bc970d80973cd7cf71b636c55ea6de7758675abdc302303b",
+      "treeSha256": "c25e5c5e8e574d111ba717329367d961046c739b8b4b4ce1069e088308633b51",
+      "treeFiles": 97,
+      "suiteCases": 52,
+      "examples": [
+        "examples/bin_totals.xl",
+        "examples/credentials.xl",
+        "examples/dispatch_notice.xl",
+        "examples/fast_path.xl",
+        "examples/label_attachment.xl",
+        "examples/large_object.xl",
+        "examples/legacy_copy.xl",
+        "examples/notices.xl",
+        "examples/oauth.xl",
+        "examples/order_batch.xl",
+        "examples/output_trace.xl",
+        "examples/prepared_copy.xl",
+        "examples/probe.xl",
+        "examples/query.xl",
+        "examples/receipts_csv.xl",
+        "examples/replenishment.xl",
+        "examples/result_construction.xl",
+        "examples/scanner_labels.xl",
+        "examples/stock_deadline.xl",
+        "examples/thread_lock.xl",
+        "examples/transactions.xl"
+      ],
+      "clientVersion": "18.7",
+      "serverVersion": "18.6",
+      "qualification": {
+        "receipt": {
+          "package": "postgresql",
+          "platform": "win_x64",
+          "backend_version": "PostgreSQL 18.7",
+          "installed_resolver": false,
+          "runtime_sha256": {
+            "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+            "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+            "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+          },
+          "manifest_sha256": "33f95b62569c2e85bc970d80973cd7cf71b636c55ea6de7758675abdc302303b",
+          "native_sha256": {
+            "libcrypto-4-x64.dll": "d34e6d1ae6fc1d6fd6e156de6458f3497edf90d44eed3f27b5a381d9714b2605",
+            "libpq.dll": "3565773d29a34f21a2e4db37e0871ba077b238372e0b30e4aeb67e6f21e34207",
+            "libssl-4-x64.dll": "01118c3e42c9a57c8364488b52ceb1d70e55f6c70c6858caf0128f31ad7b20eb",
+            "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+            "xlang_pg.dll": "13f464fda46a4e370eb01f1d5acd291020760eb2331d9e5def8281cab417f697"
+          },
+          "resource_sha256": {},
+          "fixture_sha256": {
+            "test/credentials_native.c": "3bba3003eeeb07cb065e9e5d14fddfb340b3e1bb8405291b4483b799028531ef",
+            "test/oauth_native.c": "f66a52ad4933365acf942e2448e1b7250b3b3438c4c69c242e8d138ec39497a4",
+            "test/oauth_validator.c": "fb5b1635c6f9d2d1ba564043432d786ef4a0db8772e21aff6be394382a1f6932",
+            "test/thread_lock_native.c": "b3d06387d5f40af38053ffd5408fe8f64d77009ff545d46f9d321d4064a67517",
+            "test/fast_path_native.c": "f96e7ff036d7b53e7ab93536bf79c01b2cdd28078a6641c4dd88e1ff3b680668"
+          },
+          "source_sha256": {
+            "src/constants.xl": "fcc165075e100852da77a114be0bd52bd877823c0f4c3b2b2c141bcbc0863115",
+            "src/credentials.xl": "d54e7b7d50837c2b06edacbc7e8bc60d011cb1733d0b3aa12f16316208fe0a49",
+            "src/diagnostics.xl": "7c4640e173e4b727921d8435337570a97c7c241b9dddcac690835d8505e266c5",
+            "src/encoding.xl": "daf221cb68eee5fac8e487c915de6be2d03f8551a466bbab0a033bbb548c47be",
+            "src/execution.xl": "39b40e1cabcadcadb0e92dcd7a74517277f6688fcdaf797796540108766cbbe7",
+            "src/fast_path.xl": "7cf33629eff5bcb824ae6bd3144d87f1cad5322d4d7a8d8218869420a8a405f0",
+            "src/large_object.xl": "ae43927f03a5c23a337495bdf65db902f8ed01f7a0d39892ee08cb737b31b17f",
+            "src/legacy.xl": "876ef759667f1cb3e5ff8f954255823be3ee9247228850a295c4796926f7df73",
+            "src/oauth.xl": "5b2c8eb4d2ef1b5e3cba45a50c09735879f39c2341c6eaf5b380cdd78dac0140",
+            "src/observers.xl": "217bf4e89e2ebff3805a76897102ffa3baa9f1c9b5ea91c092344a3b5b9b8bba",
+            "src/options.xl": "c4e069d2bbe812d3da2260d45d2fc60c0d09769dd7ac9d45081abd83ca0bd4f1",
+            "src/postgresql.xl": "3fedf7622b188d4957e0ed9dd03ed5d149291703dabcb2f7f1187541e5dd1832",
+            "src/results.xl": "173ce9c11b555cab404b05321323a83e945177583f562792a8cae66af04cf687",
+            "src/stdio.xl": "9b1a07fc5f88c770096f0e0ad54eb4c31697ebfee25e4af5fe4196689d6ff4b5",
+            "examples/query.xl": "179bf3e1d47f7c869318988dd1aac7c698f099bd9ec67fef33e13b6b758e44d8",
+            "test/queries.xl": "5105558731dd723440866fd7007de6f56b2fe339ec1ac61ab83c49556e82cc9e",
+            "examples/prepared_copy.xl": "fdc9bd4b71deb44a80489059bbe5edf52325ad3ea15a5d1c92ccd1970d5a43bc",
+            "test/execution.xl": "5c85e2c206523c06a75865fc8a7269364651062dd707f4af37d2f301f7b91733",
+            "examples/large_object.xl": "927c2591781c29a38e54b123b8aeb179626ed46d90a74e6bccaa381d8a4148d6",
+            "test/objects_options.xl": "62a5486c39177eebdc2f44bae3e6336133c02d6993e8199aee94363e4451d822",
+            "examples/notices.xl": "6f497366f0e6a32a902bfb93593e58ad56cd938bc9a60c0232a6a4593e2a4001",
+            "test/observers.xl": "156e9cea40cf53cf616d29a2b968b5beb99b888f87fb80eee7a8b04ff870656f",
+            "test/text_lengths.xl": "900bf98aa6fc4c1e766d68dcc704bfc50ef8501336c16e1b16ae127a7e92de96",
+            "examples/scanner_labels.xl": "ba2a58c4a0757d0324d9b7bc10d9bc4e7266568a5927cd38633978c2e7533fbf",
+            "examples/result_construction.xl": "0d3f22540f1088513fc483416621f6a3610081b24acf6d2898b883e1c68f2bf1",
+            "test/result_construction.xl": "b876aeb11c04b523d29531633c6b7e513193019af4713f1214f8c99cb93d6ca8",
+            "examples/probe.xl": "4af8e839e7d216579a8dc322974938472dc00cd31dfdd3729f3c83a8174dba3a",
+            "test/probe_and_encoding.xl": "05e52742e18e3e7382bae5ba50c7cdffc994cfa5c015d1ecfed16d83f3f57eff",
+            "examples/legacy_copy.xl": "3434222bedd713de11a01078a6722b84774c023fe2cb7fa4df436839dc2cbc77",
+            "test/legacy.xl": "092eac4a4fd9aea4d2b5d15170f37126ef9ea32cd3e601a64e27d1a97046eacc",
+            "examples/output_trace.xl": "e028063809e1812cb7ccd9aaf7f1c5160861e96fb4f7ad2bc516e91ba083bee1",
+            "test/output_trace.xl": "2f8d290b2ddfbe26d1332d3e4c5c22596ab59290cab1449f2ddb7f30041d7c6e",
+            "examples/credentials.xl": "def48be7e03df69311f88fbbf020b462cb8385d0a1800a976002084e95ef9dd1",
+            "test/credentials.xl": "3c987e53612a5fca5c1872057c6f590cbc94528c4aed97534f4d00479652c894",
+            "examples/oauth.xl": "d7560d6ea5b885e236ccf819fdf6bd870e80a6db1ebb26110b50c1dd166cabae",
+            "test/oauth.xl": "3e0c6f21582887e614e91ea50c6a087062d3c866c9061c0ee8161fda56229932",
+            "examples/replenishment.xl": "78c0b7922e6d2f6b58616a178d9ded9aa6dfa64a6ef3d55d79f32ab961d0568b",
+            "test/chunks.xl": "e389d69a7bd4b6939492ebc34c4df01d4ed78f48a7811c638743b101e836b84e",
+            "test/chunk_errors.xl": "e075e386b1e338e86a396258899fdd49615fb1c32a6fb62a26c2784ae2a845dc",
+            "test/row_stream.xl": "40194784a306839d8df30510d76174cfe967602e6c149752e3cefca3f2a2529a",
+            "test/row_stream_errors.xl": "658698e795f8517ebdfe7674bf902bbc280d09e35f8d425060cd646fd91f100f",
+            "examples/bin_totals.xl": "b824384564248bd480863601e43186819885f85fe4f677978ca892d60d81fc5f",
+            "examples/label_attachment.xl": "0e61d4958ecd0bd2707cc70fc0fcf09f667a1911573000ddf713b577d8c3cfc8",
+            "test/object_stream.xl": "50f83d5cdabec9d38902c2c170626943fc44afc277104675c232ff890121b281",
+            "test/object_stream_errors.xl": "5a2118903f60a4d155d31850a5212c837155a193cead5b2a9395d4c5f6579fed",
+            "examples/stock_deadline.xl": "04486b3e1b33c39bf8f0146db059997de81b0965dc6f7e0caa67fcbad1bd4b3f",
+            "test/timed_query.xl": "9cc211da99968d4aad000c60c877763a36e1a256f9df591dd2ab048e0be82a1a",
+            "test/timed_cancel.xl": "ed8e2799ad08412e59b6f3cd166c4d359ee35442ea73736b13e996d538269c9c",
+            "test/timed_guards.xl": "2195b717e5394eb5ef18aaeb54fba481f90df7a4e69fd1bc2b73c5beb69adc1a",
+            "examples/order_batch.xl": "660ec4b369b3a9e0b5b4b6714d02eb2de2f7e905838d058e5b324f5f10fb7e69",
+            "test/pipeline.xl": "45c23118a785b50a531cc76519e3f197077cf528a415eaa9db8f65de80f2efa3",
+            "test/pipeline_errors.xl": "01ca8c7f3157fcd0efe35f69e9b7b631666ca5e09b9bbd0c6acc8a6af1203cdd",
+            "test/pipeline_guards.xl": "77fdf2e014cfed4a93d13639b3513a088cc6ba7c8e09d41b5c10237c4d234344",
+            "examples/dispatch_notice.xl": "2aa65e7872bc99a78662db26e0a45e7b0d7359becc810634907d8ba5e92ff4bd",
+            "test/notifications.xl": "15a9a39fdc60d5cfb84c9965fb9fcf1a3fd6d4a510044f3964a2e93d6aaec6d2",
+            "test/notification_errors.xl": "58348ff4b14a2ad01341f3e6dc1317cec61461afcdcb27ea2fb0f3a2992707de",
+            "examples/receipts_csv.xl": "a1f19a9d396790d0c6a33ecaad62d4a45049906dbdfa19242626142b25385d0f",
+            "test/copy_stream.xl": "348716941046406c466297f9f4c831d02cc66b4bd4c6c181bf966d03d252449b",
+            "test/copy_cleanup.xl": "64c982716b107db77c20fc2ba27ec95096ddaa6f60fa9cbaa7eff04993508ec1",
+            "examples/thread_lock.xl": "7632f76c88a32e60205c3f2528e30518e362c8a6422a4ac9a93d860005f1bb81",
+            "test/thread_lock.xl": "d7411937d5aeb03c0082ff518871519a81a132e97f3e25d1112f7ffe8252ac77",
+            "examples/transactions.xl": "3a4b835bb5bb33774ff960036332fe914e207f9dc3f080bdcbdd2466fd01fe57",
+            "test/transactions.xl": "27fc457395f680b84c48042c0ea006995d51078b445554930d8e432f133a9608",
+            "test/constants.xl": "402f2ff2c95889e3aa64f3775d72c3e37b7e6699a76b81b5fde4ca78e4b0fd6d",
+            "examples/fast_path.xl": "007937db27a3577abbb4bdaad88fa02b0faffbffa9c6315031dfc85453a9db0d",
+            "test/fast_path.xl": "3536d71578f76fe2d3e8922726b21f9534341f052e8869e2b8bff9ababaa510a"
+          },
+          "results": [
+            {
+              "case": "examples/query.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/queries.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/prepared_copy.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/execution.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/large_object.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/objects_options.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/notices.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/observers.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/text_lengths.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/scanner_labels.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/result_construction.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/result_construction.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/probe.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/probe_and_encoding.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/legacy_copy.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/legacy.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/output_trace.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/output_trace.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/credentials.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/credentials.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/oauth.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/oauth.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/replenishment.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/chunks.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/chunk_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/row_stream.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/row_stream_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/bin_totals.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/label_attachment.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/object_stream.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/object_stream_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/stock_deadline.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/timed_query.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/timed_cancel.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/timed_guards.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/order_batch.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/pipeline.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/pipeline_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/pipeline_guards.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dispatch_notice.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/notifications.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/notification_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/receipts_csv.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/copy_stream.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/copy_cleanup.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/thread_lock.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/thread_lock.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/transactions.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/transactions.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/constants.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/fast_path.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/fast_path.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ],
+          "header_sha256": {
+            "include/libpq/libpq-fs.h": "a9a41e40c69ae0255c8ed63f06cb161494d25f93277f928b56074fdf309caf0e",
+            "include/libpq-events.h": "1f68ab7cf5e957bac8e9a4994e6dc6253736b231ddfa1ae4ea61517a583f202a",
+            "include/libpq-fe.h": "993c98688a15136fcf64cfa39ebf4e13eee8ce0e9554a864c1372848310a343f",
+            "include/pg_binding.h": "4c66c58b2b5f8cf1d9c0325c4b3cb965c5801e1dbb59ed29aaf8bf1cdc9cded9",
+            "include/pg_credentials.h": "b27fdbde8a7180c9bc4371494aae44738fa5979a436fc53dd23aafa459834c82",
+            "include/pg_oauth.h": "97c8f2b27d13a9ffc4e39690c957b454d5fb2be292b49978becd922233e97d04",
+            "include/pg_observers.h": "6b8ce4ba508b92c50847db3100903d9163a54ff54a7de8cc401df5e32aab081e",
+            "include/pg_stdio.h": "fce44d0d8e78e16ed846c74c620e32bfed1690fe98f60b5e4c8c87b138b1e93a",
+            "include/postgres_ext.h": "7f2d7945243abf649e0c574457db63abd3b704603db245e15f2268e823154322"
+          }
+        },
+        "constants": {
+          "enums": {
+            "ConnStatusType": [
+              "CONNECTION_OK",
+              "CONNECTION_BAD",
+              "CONNECTION_STARTED",
+              "CONNECTION_MADE",
+              "CONNECTION_AWAITING_RESPONSE",
+              "CONNECTION_AUTH_OK",
+              "CONNECTION_SETENV",
+              "CONNECTION_SSL_STARTUP",
+              "CONNECTION_NEEDED",
+              "CONNECTION_CHECK_WRITABLE",
+              "CONNECTION_CONSUME",
+              "CONNECTION_GSS_STARTUP",
+              "CONNECTION_CHECK_TARGET",
+              "CONNECTION_CHECK_STANDBY",
+              "CONNECTION_ALLOCATED",
+              "CONNECTION_AUTHENTICATING"
+            ],
+            "PostgresPollingStatusType": [
+              "PGRES_POLLING_FAILED",
+              "PGRES_POLLING_READING",
+              "PGRES_POLLING_WRITING",
+              "PGRES_POLLING_OK",
+              "PGRES_POLLING_ACTIVE"
+            ],
+            "ExecStatusType": [
+              "PGRES_EMPTY_QUERY",
+              "PGRES_COMMAND_OK",
+              "PGRES_TUPLES_OK",
+              "PGRES_COPY_OUT",
+              "PGRES_COPY_IN",
+              "PGRES_BAD_RESPONSE",
+              "PGRES_NONFATAL_ERROR",
+              "PGRES_FATAL_ERROR",
+              "PGRES_COPY_BOTH",
+              "PGRES_SINGLE_TUPLE",
+              "PGRES_PIPELINE_SYNC",
+              "PGRES_PIPELINE_ABORTED",
+              "PGRES_TUPLES_CHUNK"
+            ],
+            "PGTransactionStatusType": [
+              "PQTRANS_IDLE",
+              "PQTRANS_ACTIVE",
+              "PQTRANS_INTRANS",
+              "PQTRANS_INERROR",
+              "PQTRANS_UNKNOWN"
+            ],
+            "PGVerbosity": [
+              "PQERRORS_TERSE",
+              "PQERRORS_DEFAULT",
+              "PQERRORS_VERBOSE",
+              "PQERRORS_SQLSTATE"
+            ],
+            "PGContextVisibility": [
+              "PQSHOW_CONTEXT_NEVER",
+              "PQSHOW_CONTEXT_ERRORS",
+              "PQSHOW_CONTEXT_ALWAYS"
+            ],
+            "PGPing": [
+              "PQPING_OK",
+              "PQPING_REJECT",
+              "PQPING_NO_RESPONSE",
+              "PQPING_NO_ATTEMPT"
+            ],
+            "PGpipelineStatus": [
+              "PQ_PIPELINE_OFF",
+              "PQ_PIPELINE_ON",
+              "PQ_PIPELINE_ABORTED"
+            ],
+            "PGauthData": [
+              "PQAUTHDATA_PROMPT_OAUTH_DEVICE",
+              "PQAUTHDATA_OAUTH_BEARER_TOKEN"
+            ],
+            "PGEventId": [
+              "PGEVT_REGISTER",
+              "PGEVT_CONNRESET",
+              "PGEVT_CONNDESTROY",
+              "PGEVT_RESULTCREATE",
+              "PGEVT_RESULTCOPY",
+              "PGEVT_RESULTDESTROY"
+            ]
+          },
+          "value_macros": [
+            "INV_READ",
+            "INV_WRITE",
+            "InvalidOid",
+            "LIBPQ_HAS_ASYNC_CANCEL",
+            "LIBPQ_HAS_CHANGE_PASSWORD",
+            "LIBPQ_HAS_CHUNK_MODE",
+            "LIBPQ_HAS_CLOSE_PREPARED",
+            "LIBPQ_HAS_FULL_PROTOCOL_VERSION",
+            "LIBPQ_HAS_PIPELINING",
+            "LIBPQ_HAS_PROMPT_OAUTH_DEVICE",
+            "LIBPQ_HAS_SEND_PIPELINE_SYNC",
+            "LIBPQ_HAS_SOCKET_POLL",
+            "LIBPQ_HAS_SSL_LIBRARY_DETECTION",
+            "LIBPQ_HAS_TRACE_FLAGS",
+            "OID_MAX",
+            "PG_COPYRES_ATTRS",
+            "PG_COPYRES_EVENTS",
+            "PG_COPYRES_NOTICEHOOKS",
+            "PG_COPYRES_TUPLES",
+            "PG_DIAG_COLUMN_NAME",
+            "PG_DIAG_CONSTRAINT_NAME",
+            "PG_DIAG_CONTEXT",
+            "PG_DIAG_DATATYPE_NAME",
+            "PG_DIAG_INTERNAL_POSITION",
+            "PG_DIAG_INTERNAL_QUERY",
+            "PG_DIAG_MESSAGE_DETAIL",
+            "PG_DIAG_MESSAGE_HINT",
+            "PG_DIAG_MESSAGE_PRIMARY",
+            "PG_DIAG_SCHEMA_NAME",
+            "PG_DIAG_SEVERITY",
+            "PG_DIAG_SEVERITY_NONLOCALIZED",
+            "PG_DIAG_SOURCE_FILE",
+            "PG_DIAG_SOURCE_FUNCTION",
+            "PG_DIAG_SOURCE_LINE",
+            "PG_DIAG_SQLSTATE",
+            "PG_DIAG_STATEMENT_POSITION",
+            "PG_DIAG_TABLE_NAME",
+            "PQTRACE_REGRESS_MODE",
+            "PQTRACE_SUPPRESS_TIMESTAMPS",
+            "PQ_QUERY_PARAM_MAX_LIMIT",
+            "PQnoPasswordSupplied"
+          ],
+          "verified": 102
+        },
+        "nativeProbes": {
+          "clientSha256": "3565773d29a34f21a2e4db37e0871ba077b238372e0b30e4aeb67e6f21e34207",
+          "glibcVendorAllocationFailure": false,
+          "gssFixture": false,
+          "passedSha256": {
+            "credentials": "3bba3003eeeb07cb065e9e5d14fddfb340b3e1bb8405291b4483b799028531ef",
+            "encoding_bounds": "97d9c2e3efb5c4c848bc4c12de54ef83f7c656bd633d3c7f62908e1e12cfd817",
+            "fast_path": "f96e7ff036d7b53e7ab93536bf79c01b2cdd28078a6641c4dd88e1ff3b680668",
+            "legacy": "e61a499d435c04dfe5c595af0ceca8bb1cef1dd76a61d01bf9e74022fcceeb7b",
+            "oauth": "f66a52ad4933365acf942e2448e1b7250b3b3438c4c69c242e8d138ec39497a4",
+            "observer_lifetime": "5f7d89b7ff0b66852607c68283ce9dc87a69e7715e9e0e6c8158212a59370933",
+            "parameter_allocation": "a8922cab8f2f68e5062dfb5383bd79e5d07683a5eafe27f062e2847671fa8936",
+            "result_construction": "e0d590c5ce384752e7733ed9f0146cbe8d55eb7854c7873161fa68d7ab166416",
+            "stdio": "4190d7b281af5c08acf37a558469726b4c533d7a9ee5248b2d149e172fe5ab6e",
+            "thread_lock": "b3d06387d5f40af38053ffd5408fe8f64d77009ff545d46f9d321d4064a67517"
+          }
+        },
+        "extra": {
+          "credentials": {
+            "sourceSha256": "3c987e53612a5fca5c1872057c6f590cbc94528c4aed97534f4d00479652c894",
+            "standaloneSha256": "6f825e6dec93137b3bd454f81367d07f2fc909a23b521e892b1c3e60b35f3f57",
+            "steps": {
+              "check": {
+                "exit": 0,
+                "outputSha256": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+              },
+              "jit": {
+                "exit": 0,
+                "outputSha256": "43d215b92fe0827e307f274b53f16490811c21311a87696438aefabffcf8b608"
+              },
+              "build": {
+                "exit": 0,
+                "outputSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "aot": {
+                "exit": 0,
+                "outputSha256": "43d215b92fe0827e307f274b53f16490811c21311a87696438aefabffcf8b608"
+              }
+            }
+          },
+          "probe_and_encoding": {
+            "sourceSha256": "05e52742e18e3e7382bae5ba50c7cdffc994cfa5c015d1ecfed16d83f3f57eff",
+            "standaloneSha256": "76608324089208761a1c3abad03a67a1b281d6fa94db9916b9316ed8c886b864",
+            "steps": {
+              "check": {
+                "exit": 0,
+                "outputSha256": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+              },
+              "jit": {
+                "exit": 0,
+                "outputSha256": "0a3d599794881675379071b076e806a0497a13351ca261cd571d814afdc97372"
+              },
+              "build": {
+                "exit": 0,
+                "outputSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "aot": {
+                "exit": 0,
+                "outputSha256": "0a3d599794881675379071b076e806a0497a13351ca261cd571d814afdc97372"
+              }
+            }
+          }
+        },
+        "offline": {
+          "test/text_lengths": {
+            "source": "900bf98aa6fc4c1e766d68dcc704bfc50ef8501336c16e1b16ae127a7e92de96",
+            "standalone": "b5d0ee33566061f0eb48d230982e1e73a307545e9edcc3d60e7ae1781eacbb1c",
+            "outputs": {
+              "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+              "jit": "d16f9fd1d602ac3dbe4ecf3219eda265b33535deb4837b33eb580561f88b601d",
+              "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "aot": "d16f9fd1d602ac3dbe4ecf3219eda265b33535deb4837b33eb580561f88b601d"
+            }
+          },
+          "examples/scanner_labels": {
+            "source": "ba2a58c4a0757d0324d9b7bc10d9bc4e7266568a5927cd38633978c2e7533fbf",
+            "standalone": "f94add08923ca4781df1600658a22d21cd45edc5e926334c5825b2d3803bff55",
+            "outputs": {
+              "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+              "jit": "8d0456dbf7672acbb61a4f538394562ba4a7a37fb27568ce23aa6e52baaf66e3",
+              "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "aot": "8d0456dbf7672acbb61a4f538394562ba4a7a37fb27568ce23aa6e52baaf66e3"
+            }
+          },
+          "examples/result_construction": {
+            "source": "0d3f22540f1088513fc483416621f6a3610081b24acf6d2898b883e1c68f2bf1",
+            "standalone": "8319e1acd67e5c9f420f14b7e98b703412f09af5aef025252974190526430fad",
+            "outputs": {
+              "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+              "jit": "06f38ae0fcba726713d4faa33859d23c7a48dd49b016e1cb0f09c6c2dabdc240",
+              "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "aot": "06f38ae0fcba726713d4faa33859d23c7a48dd49b016e1cb0f09c6c2dabdc240"
+            }
+          }
+        }
+      },
+      "regression": {
+        "input": "41 00 42",
+        "source": "test/text_lengths.xl",
+        "before": {
+          "bytes": 3,
+          "textBytes": 1
+        },
+        "after": {
+          "bytes": 3,
+          "textBytes": 3
+        },
+        "scope": "An offline PGresult populated with PQsetvalue preserves null, empty, leading, internal, adjacent and trailing zeros, including UTF-8 and a copied result after closing the owner. This makes no change to SQL text input restrictions."
+      },
+      "fixture": {
+        "upstream": "https://www.postgresql.org/download/windows/",
+        "serverSource": "https://www.postgresql.org/ftp/source/v18.6/",
+        "windowsArchive": "postgresql-18.6-1-windows-x64-binaries.zip",
+        "windowsArchiveSha256": "fbe23da234ee31547bf8a36d29dfd81e82b849df2d2b78d2eecb43d360252f8c",
+        "sourceArchiveSha256": "555610c24d53e4316da5b7d3fc25c279d96856d5e0e23ee308c328c5fa881d9f",
+        "serverSha256": "af5b897cb69c9ce692a4a15ecd022b540db85db1add0f66d2b9f0697be2451a0",
+        "testValidatorModuleSha256": "9a65ee89f3db31b7d191455b417615c154a60ff9e2ddbc10df9ec33a7ea386f8",
+        "testValidatorSourceSha256": "fb5b1635c6f9d2d1ba564043432d786ef4a0db8772e21aff6be394382a1f6932",
+        "isolation": "Fresh local cluster restricted to loopback. TLS for OAuth. Isolated certificate-authenticated database and temporary test role in a separate run. Both clusters stopped and removed. This Windows fixture differs from the previous server binary.",
+        "additionalChecks": [
+          "Password change with successful and rejected logins",
+          "Encrypted client key, TLS verification, callback lifetime and close during callback",
+          "PQping rejection and no response, environment encoding and explicit encoding"
+        ],
+        "howToRepeat": "Use stage_postgresql_extlib.py and check_postgresql_constants.py with the recorded client. Compile test/oauth_validator.c against the matching server development files. Run check_native_extlib.py postgresql and check_postgresql_native.py with an isolated SCRAM server and its dedicated OAuth role over TLS. Enable the optional database and certificate branches for test/credentials.xl and use test/ping_fixture.py around test/probe_and_encoding.xl in JIT and standalone modes."
+      },
+      "limitations": [
+        "No live OAuth provider, GSS service, glibc fault injection on Windows or new Linux qualification is claimed.",
+        "The two optional fixture reruns are already in the main suite and are not counted as new programs."
+      ]
+    }
+  },
+  "localFilesSha256": {
+    "E:/xlang-ext15-20261221/continuation25/pg220-result/isolated-f/main.json": "d7384495d57e82e7a2b93e2e5d0541af35f9f16da50cfddb7660dbe9fbb9284c",
+    "E:/xlang-ext15-20261221/continuation25/pg220-result/isolated-f/native.json": "01e7a63661c43315ada8b6d0f07260cddab40341adbef95e0f1fd1077c2a2239",
+    "E:/xlang-ext15-20261221/continuation25/pg220-result/isolated-h/extra.json": "1c66faf1941b3f734c536274278372c98174e3b95c31aa9c6a924f7f80159bee",
+    "E:/xlang-ext15-20261221/continuation25/pg220-result/constants.json": "b5c1244330d0055018f2f42e6b82e22eb0957f150878dad9b983abef8e9bcdee",
+    "E:/xlang-ext15-20261221/continuation25/pg220-result/first/receipts.json": "6561e494ed20e2c8abbb6f738fbea65dcdc59e7b79b378fa179fe1e48995dda7",
+    "E:/xlang-ext15-20261221/continuation25/pg220-result/probe.xl": "8d11eb055c86fe8999c9eb345c5f0a8d74776e57a9b4dfdfe1ca084cb2bd5bfb",
+    "E:/xlang-ext15-20261221/continuation25/pg220-result/old-run.log": "a33ff2855dcaf5b033a7ea770e9e4c80f445a6113b9ebb81c0eccd235365f216",
+    "E:/xlang-ext15-20261221/continuation25/pg220-result/after-run.log": "73b41c5cd5c9273365d69345aff413f5355f4b8ae78a273fa19ae83dd68cdefc",
+    "tools/stage_postgresql_extlib.py": "2c7b73111c23d9fb320e8b93bad2f40e866f2be442b806fb08a19631186b0014",
+    "tools/check_native_extlib.py": "4a2f3abe2c2938d5381b28775042ff94ae61ceb32094bf2a95c8060ffef4776f",
+    "tools/check_extlib_examples.py": "4c35981835d122da13f73df13ed38cd17a54f7512a12dfc957dbab3cfa5e8e01",
+    "tools/check_postgresql_native.py": "4278ee66c582adf8e9b0ada04a3fbfa546774c9f038db453341caebd780f3de7",
+    "tools/check_postgresql_constants.py": "66d57cdeb736173b50e97e3eba471327e064867188264618b02c4625ca7d5255"
+  }
+}
