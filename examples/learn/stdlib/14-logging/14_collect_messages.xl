@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/14-logging/14_collect_messages.xl
+// 回调每接收到一条记录，就输出一次消息并报告写入结果。
+func show(LogRecord entry) as LogResult
+    println(entry.message)
+    return LogResult.written
+end
+
+auto sink = log.customSink(show)
+auto logger = log.create("inventory")
+logger.addSink(sink)
+try
+    logger.write(LogLevel.info, "stock checked")
+    logger.warn("stock low")
+finally
+    logger.clearSinks()
+    sink.closeCustom()
+end

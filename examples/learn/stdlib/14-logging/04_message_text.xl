@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/14-logging/04_message_text.xl
+// 只保留消息和一个换行。print 不再重复添加换行。
+auto entry = log.record(LogLevel.warn, "stock low")
+auto text = LogTextOptions()
+text.style = LogTextStyle.message
+text.flags = log.textNewline
+print(log.text(entry, text))

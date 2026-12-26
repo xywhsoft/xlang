@@ -3,6 +3,7 @@
 
 func main(...) as int
     auto logger = log.create("inventory", LogLevel.warn)
+    // 固定写到标准输出，关闭颜色和时间戳，便于核对文字。
     auto options = LogConsoleOptions()
     options.color = LogColor.never
     options.target = LogConsoleTarget.stdout
@@ -10,9 +11,12 @@ func main(...) as int
     options.text.flags = log.textNewline
     logger.addSink(log.consoleSink(options))
 
-    logger.info("stock checked")
-    logger.warn("stock low")
-    logger.flush()
-    logger.clearSinks()
+    try
+        logger.info("stock checked")
+        logger.warn("stock low")
+        logger.flush()
+    finally
+        logger.clearSinks()
+    end
     return 0
 end

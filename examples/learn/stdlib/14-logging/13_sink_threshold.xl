@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/stdlib/14-logging/13_sink_threshold.xl
+// 日志器接收 info，但这个控制台只显示 warn 及以上的消息。
+auto options = LogConsoleOptions()
+options.target = LogConsoleTarget.stdout
+options.color = LogColor.never
+options.text.style = LogTextStyle.message
+options.text.flags = log.textNewline
+auto console = log.consoleSink(options)
+console.setLevel(LogLevel.warn)
+println(log.levelName(console.getLevel()))
+
+auto logger = log.create("inventory")
+logger.addSink(console)
+try
+    logger.info("stock checked")
+    logger.warn("stock low")
+    console.flush()
+finally
+    logger.clearSinks()
+end

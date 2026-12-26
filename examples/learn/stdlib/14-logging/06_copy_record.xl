@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/14-logging/06_copy_record.xl
+// 先复制，再给原记录补充数量。比较两份记录的字段数。
+auto entry = log.record(LogLevel.warn, "stock low")
+entry.field("item", "tea")
+auto saved = entry.clone()
+entry.field("quantity", 3)
+println(saved.fieldCount)
+println(entry.fieldCount)

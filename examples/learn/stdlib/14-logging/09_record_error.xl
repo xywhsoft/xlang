@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/14-logging/09_record_error.xl
+// 错误字段保留种类和消息，稍后仍能分别读取。
+auto entry = log.record(LogLevel.error, "stock update failed")
+try
+    throw ValueError "negative stock"
+catch problem
+    entry.error("reason", problem)
+end
+auto cause = entry.fieldError(0)
+println(cause.kind)
+println(cause.message)

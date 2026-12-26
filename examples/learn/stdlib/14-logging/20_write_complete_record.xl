@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/stdlib/14-logging/20_write_complete_record.xl
+// 普通进度只需要消息，警告还要带上数量。
+auto logger = log.create("inventory")
+auto sink = log.customSink(func(LogRecord entry) as LogResult
+    println(entry.message)
+    if entry.fieldCount > uint64(0) then
+        println(int(entry.fieldValue(0)))
+    end
+    return LogResult.written
+end)
+logger.addSink(sink)
+log.setDefault(logger)
+try
+    log.write(LogLevel.info, "counting")
+    auto warning = log.record(LogLevel.warn, "stock low")
+    warning.field("quantity", 3)
+    log.writeRecord(warning)
+finally
+    log.setDefault(null)
+    logger.clearSinks()
+    sink.closeCustom()
+end

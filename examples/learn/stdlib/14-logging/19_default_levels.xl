@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/stdlib/14-logging/19_default_levels.xl
+// 先预测会显示哪三行，再把 warn 调整为 info。
+auto logger = log.create("inventory", LogLevel.warn)
+auto sink = log.customSink(func(LogRecord entry) as LogResult
+    println(entry.message)
+    return LogResult.written
+end)
+logger.addSink(sink)
+log.setDefault(logger)
+try
+    log.trace("entered checkStock")
+    log.debug("quantity = 3")
+    log.info("stock checked")
+    log.warn("stock low")
+    log.error("restock failed")
+    log.fatal("inventory unavailable")
+finally
+    // 这是独立程序的结束位置，统一关闭默认日志器。
+    log.shutdown()
+    logger.clearSinks()
+    sink.closeCustom()
+end

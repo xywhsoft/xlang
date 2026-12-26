@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/stdlib/14-logging/15_logger_stats.xl
+// 调试消息在到达输出目标前已被过滤，只有警告会交给回调。
+auto sink = log.customSink(func(LogRecord entry) as LogResult
+    return LogResult.written
+end, "capture")
+auto logger = log.create("inventory", LogLevel.info)
+logger.addSink(sink)
+try
+    logger.debug("counting")
+    logger.warn("stock low")
+    auto stats = logger.stats()
+    println(sink.name)
+    println(stats.submitted)
+    println(stats.skipped)
+    println(stats.written)
+    println(sink.stats().written)
+finally
+    logger.clearSinks()
+    sink.closeCustom()
+end

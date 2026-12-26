@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/14-logging/12_attach_sink.xl
+// 把同一个输出目标移除两次。第二次移除时它已不在列表中。
+auto logger = log.create("inventory")
+auto console = log.consoleSink()
+logger.addSink(console)
+println(logger.sinkCount())
+println(logger.removeSink(console))
+println(logger.removeSink(console))
+println(logger.sinkCount())

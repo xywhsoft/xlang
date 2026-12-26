@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/stdlib/14-logging/17_compare_levels.xl
+// 让回调只显示级别名称，方便比较六种写法。
+auto sink = log.customSink(func(LogRecord entry) as LogResult
+    println(log.levelName(entry.level))
+    return LogResult.written
+end)
+auto logger = log.create("inventory", LogLevel.trace)
+logger.addSink(sink)
+try
+    logger.trace("entered checkStock")
+    logger.debug("quantity = 3")
+    logger.info("stock checked")
+    logger.warn("stock low")
+    logger.error("restock failed")
+    logger.fatal("inventory unavailable")
+    // fatal 记录级别，程序如何结束仍由调用方决定。
+    println("still running")
+finally
+    logger.clearSinks()
+    sink.closeCustom()
+end

@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/14-logging/10_change_threshold.xl
+// 先把最低级别设为 warn，再调低到 info。
+auto logger = log.create("inventory", LogLevel.warn)
+println(logger.name)
+println(log.levelName(logger.getLevel()))
+println(logger.enabled(LogLevel.info))
+println(logger.enabled(LogLevel.warn))
+logger.setLevel(LogLevel.info)
+println(logger.enabled(LogLevel.info))

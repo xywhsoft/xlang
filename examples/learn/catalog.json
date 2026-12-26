@@ -3200,6 +3200,101 @@
       "stdout": "stock low\n3\n"
     },
     {
+      "path": "stdlib/14-logging/03_read_record.xl",
+      "title": "从一条记录读出级别和消息",
+      "stdout": "WARN\nstock low\n"
+    },
+    {
+      "path": "stdlib/14-logging/04_message_text.xl",
+      "title": "按纯文本格式输出消息",
+      "stdout": "stock low\n"
+    },
+    {
+      "path": "stdlib/14-logging/05_add_fields.xl",
+      "title": "给库存警告附上商品和数量",
+      "stdout": "2\nitem\ntea\nquantity\n3\ntrue\n"
+    },
+    {
+      "path": "stdlib/14-logging/06_copy_record.xl",
+      "title": "在添加新字段前保存记录副本",
+      "stdout": "1\n2\n"
+    },
+    {
+      "path": "stdlib/14-logging/07_record_source.xl",
+      "title": "为记录附上来源文件和函数名",
+      "stdout": "stock.xl\n12\ncheckStock\n"
+    },
+    {
+      "path": "stdlib/14-logging/08_record_metadata.xl",
+      "title": "给重放的日志保留原始来源",
+      "stdout": "inventory\n1000\n7\n"
+    },
+    {
+      "path": "stdlib/14-logging/09_record_error.xl",
+      "title": "把捕获的错误保留为日志字段",
+      "stdout": "ValueError\nnegative stock\n"
+    },
+    {
+      "path": "stdlib/14-logging/10_change_threshold.xl",
+      "title": "在写日志前检查最低级别",
+      "stdout": "inventory\nWARN\nfalse\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/14-logging/11_check_destination.xl",
+      "title": "区分通过级别检查和实际写出",
+      "stdout": "true\n0\ntrue\n"
+    },
+    {
+      "path": "stdlib/14-logging/12_attach_sink.xl",
+      "title": "连接和移除日志输出目标",
+      "stdout": "1\ntrue\nfalse\n0\n"
+    },
+    {
+      "path": "stdlib/14-logging/13_sink_threshold.xl",
+      "title": "为输出目标另设最低级别",
+      "stdout": "WARN\nstock low\n"
+    },
+    {
+      "path": "stdlib/14-logging/14_collect_messages.xl",
+      "title": "用自定义回调接收消息",
+      "stdout": "stock checked\nstock low\n"
+    },
+    {
+      "path": "stdlib/14-logging/15_logger_stats.xl",
+      "title": "对照日志器与输出目标的统计",
+      "stdout": "capture\n2\n1\n1\n1\n"
+    },
+    {
+      "path": "stdlib/14-logging/16_try_logging.xl",
+      "title": "观察输出目标主动丢弃的记录",
+      "stdout": "true\ntrue\n2\n0\n"
+    },
+    {
+      "path": "stdlib/14-logging/17_compare_levels.xl",
+      "title": "按严重程度选择不同的记录方法",
+      "stdout": "TRACE\nDEBUG\nINFO\nWARN\nERROR\nFATAL\nstill running\n"
+    },
+    {
+      "path": "stdlib/14-logging/18_default_logger.xl",
+      "title": "安装默认日志器并恢复先前的设置",
+      "stdout": "inventory\nstock low\ntrue\n"
+    },
+    {
+      "path": "stdlib/14-logging/19_default_levels.xl",
+      "title": "让默认日志器过滤不同级别的消息",
+      "stdout": "stock low\nrestock failed\ninventory unavailable\n"
+    },
+    {
+      "path": "stdlib/14-logging/20_write_complete_record.xl",
+      "title": "对照直接写消息和提交结构化记录",
+      "stdout": "counting\nstock low\n3\n"
+    },
+    {
+      "path": "stdlib/14-logging/21_format_message.xl",
+      "title": "让格式占位符与 C 变参类型对应",
+      "stdout": "tea: 3\nWARN\nrice: 4\nsoup: 5\n"
+    },
+    {
       "path": "stdlib/15-concurrent/01_channel_value.xl",
       "title": "通过有容量的通道发送并取回一个值",
       "stdout": "tea\n"

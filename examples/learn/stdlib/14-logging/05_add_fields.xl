@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/14-logging/05_add_fields.xl
+// 字段分别保存文本和整数。下标从 0 开始，按添加顺序读取。
+auto entry = log.record(LogLevel.warn, "stock low")
+entry.field("item", "tea")
+entry.field("quantity", 3)
+println(entry.fieldCount)
+println(entry.fieldName(0))
+println(string(entry.fieldValue(0)))
+println(entry.fieldName(1))
+println(int(entry.fieldValue(1)))
+println(entry.fieldType(0) != entry.fieldType(1))

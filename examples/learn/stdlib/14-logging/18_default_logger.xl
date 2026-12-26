@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/stdlib/14-logging/18_default_logger.xl
+// 临时替换默认日志器，让调用者可以直接使用 log.warn。
+auto previous = log.default()
+auto logger = log.create("inventory")
+auto sink = log.customSink(func(LogRecord entry) as LogResult
+    println(entry.logger)
+    println(entry.message)
+    return LogResult.written
+end)
+logger.addSink(sink)
+try
+    log.setDefault(logger)
+    log.warn("stock low")
+    log.flush()
+finally
+    log.setDefault(previous)
+    logger.clearSinks()
+    sink.closeCustom()
+end
+// 本课独立运行，启动时默认日志器为空。
+println(log.default() == null)

@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/14-logging/11_check_destination.xl
+// 消息通过级别检查，还需要输出目标来接收它。
+auto logger = log.create("inventory", LogLevel.info)
+println(logger.enabled(LogLevel.warn))
+println(logger.sinkCount())
+println(logger.warn("stock low") == LogResult.skipped)

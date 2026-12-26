@@ -198,8 +198,9 @@
 
 ## 日志
 
-- [按最低级别筛选控制台日志](14-logging/01_filter_by_level.xl)
-- [把一条带字段的日志转成 JSON](14-logging/02_json_record.xl)
+从[一条库存警告](14-logging/03_read_record.xl)开始，为它[添加字段](14-logging/05_add_fields.xl)，再试试[按级别输出](14-logging/01_filter_by_level.xl)。
+
+[日志完整路线](14-logging/README.md)还包括记录来源、写入结果、自定义接收函数和默认日志器。
 
 ## 嵌入脚本
 

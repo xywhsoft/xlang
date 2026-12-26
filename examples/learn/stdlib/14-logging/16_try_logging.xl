@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/stdlib/14-logging/16_try_logging.xl
+// tryWrite 和 tryWriteRecord 在调用没有抛异常时返回 true。
+// 即使目标主动丢弃了记录，调用也可以正常返回。
+auto unavailable = log.customSink(func(LogRecord entry) as LogResult
+    return LogResult.dropped
+end)
+auto logger = log.create("inventory")
+logger.addSink(unavailable)
+try
+    println(logger.tryWrite(LogLevel.info, "counting"))
+    auto entry = log.record(LogLevel.warn, "stock low")
+    println(logger.tryWriteRecord(entry))
+    // 两次调用都返回 true，查看统计才能看出实际丢弃了几条。
+    auto stats = logger.stats()
+    println(stats.dropped)
+    println(stats.failed)
+finally
+    logger.clearSinks()
+    unavailable.closeCustom()
+end
