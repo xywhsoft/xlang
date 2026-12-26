@@ -411,6 +411,12 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 可从表中链接的历史记录复核候选版本、逐项结果和总数。加上 `--json` 可查看每个库的
 用例数及各平台独有的用例路径。此命令只读取验收记录，未重新执行测试。
 
+## 2026-12-26 第二十九批本地候选包
+
+[第二十九批归档记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261226-29.json)对应 Windows 957 项、Linux 955 项。本批将 FreeType 更新到双端验收过的 2.26.0，其余 14 个包与上一批逐文件相同。两个 ZIP 和各自的 `EXAMPLES.md` 位于 `E:/xlang-ext15-20261221/candidates-20261226-29/`，每端均核对 332 个范例和 347 个本地链接。两次组装得到的压缩包、文件索引和验收清单逐字节一致。
+
+Windows 合并目录的 332 个范例通过静态检查，14 个库的 182 个离线范例通过 JIT 和独立 AOT，其中新增了字体切片、字体菜单和字形预览三个范例。Linux 包使用逐库验收记录，本批没有重跑合并目录。Windows 有 7 个、Linux 有 6 个 USB 范例仅在模拟设备上通过。只读存储查询在 Linux 使用 QEMU，Windows 仅检查无设备时的退出提示。两端均未完成实体硬件验收。未替换安装目录或对外发布。
+
 ## 2026-12-26 第二十八批本地候选包
 
 [第二十八批归档记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261226-28.json)对应 Windows 946 项、Linux 944 项。本批将 LevelDB 更新到双端验收过的 2.24.0，其余 14 个包与上一批逐文件相同。两个 ZIP 和各自的 `EXAMPLES.md` 位于 `E:/xlang-ext15-20261221/candidates-20261226-28/`，每端均核对 329 个范例和 344 个本地链接。两次组装得到的压缩包、文件索引和验收清单逐字节一致。
