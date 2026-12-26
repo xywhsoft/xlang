@@ -1,0 +1,724 @@
+diff --git a/lib/bindings/xllm-session/examples/compact_gain.xl b/lib/bindings/xllm-session/examples/compact_gain.xl
+new file mode 100644
+--- /dev/null
++++ b/lib/bindings/xllm-session/examples/compact_gain.xl
+@@ -0,0 +1,81 @@
++import "xllm" as m
++import "xllm-session" as s
++
++// 固定模型回复，便于比较同一份摘要对长短两段历史的影响。
++func summarize(m.ExchangeRequest request, m.ExchangeResponse output, m.ExchangeError failure) as bool
++    if request.cancelled() then return false end
++    string text = "## Goal\\n将筛选结果导出为纯文本。\\n"
++    text += "## Constraints & Preferences\\n保留表头、行序和每一列的原始名称。\\n"
++    text += "## Progress\\n空表导出已经验证。\\n"
++    text += "## Key Decisions\\n按原始行序输出，不对筛选结果重新排序。\\n"
++    text += "## Next Steps\\n检查非空表中两行数据的顺序和列名。\\n"
++    text += "## Critical Context\\n表格包含中文字符，需要保留原始内容。"
++    auto body = "{\"choices\":[{\"message\":{\"content\":\"" + text + "\"},\"finish_reason\":\"stop\"}]}"
++    return output.reply(c_uint(200), body)
++end
++
++func compare(m.Client client, m.ModelError issue, int rows)
++    auto settings = s.SessionConfig.open()
++    settings.recentTurnsToKeep = c_uint(1)
++    settings.keepRecentTokens = c_uint(1)
++    auto writer = s.Session.open(issue, settings)
++    settings.close()
++    if writer == null then throw RuntimeError issue.message end
++    try
++        string task = "导出筛选结果，保留表头和行序。"
++        for i in range(rows)
++            task += "第" + string(i) + "行包含中文，请保留每一列的原始名称和内容。"
++        end
++        auto turn = writer.beginTurn()
++        assert writer.addText(turn, m.XLLM_ROLE_USER, task)
++        assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "空表通过。")
++        turn = writer.beginTurn()
++        assert writer.addText(turn, m.XLLM_ROLE_USER, "下一步呢？")
++        assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "核对两行。")
++
++        // 只将第一轮交给模型。第二轮保留在当前窗口中。
++        auto plan = writer.prepareCompaction(true, issue)
++        if plan == null then throw RuntimeError issue.message end
++        try
++            assert plan.throughSequence == 2 and plan.begin(issue)
++            auto request = m.Request.open()
++            request.stream = false
++            assert plan.buildRequest("概括已完成的导出任务。", request, issue)
++            auto result = client.complete(request, issue)
++            request.close()
++            try
++                auto reply = result.response
++                if reply == null then throw RuntimeError issue.message end
++                if not writer.commitCompactResponse(plan, reply, issue) then
++                    if issue.providerCode != "compaction_no_gain" then throw RuntimeError issue.message end
++                    println(issue.providerCode)
++                    // 摘要没有节省空间。先退出压缩事务，才能再次访问历史。
++                    assert plan.abort(issue)
++                end
++            finally
++                result.close()
++            end
++        finally
++            plan.close()
++        end
++        println(writer.summaryGeneration, writer.entryContentAt(c_size(3)) ?? "")
++    finally
++        writer.close()
++    end
++end
++
++func main(...) as int
++    auto issue = m.ModelError.open()
++    auto config = m.ClientConfig.open()
++    auto client = config.openExchange(issue, "http://127.0.0.1:1/v1", "local", summarize)
++    config.close()
++    if client == null then throw RuntimeError issue.message end
++    try
++        compare(client, issue, 0)
++        compare(client, issue, 32)
++    finally
++        client.close()
++        issue.close()
++    end
++    return 0
++end
+diff --git a/lib/bindings/xllm-session/test/driver.xl b/lib/bindings/xllm-session/test/driver.xl
+--- a/lib/bindings/xllm-session/test/driver.xl
++++ b/lib/bindings/xllm-session/test/driver.xl
+@@ -5,57 +5,42 @@
+     auto issue = m.ModelError.open()
+     auto writer = s.Session.open(issue)
+     if writer == null then throw RuntimeError issue.message end
+-    auto request = m.Request.open()
+-    request.stream = false
+-    assert request.addTextMessage(m.XLLM_ROLE_USER, "question")
+-    auto dispatched = writer.dispatchRequest(request, issue)
+-    assert dispatched.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+-    assert dispatched.response == null and writer.entryCount == 0
+-    dispatched.close()
+-    request.close()
+-    auto plain = writer.complete(issue)
+-    assert plain.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+-    assert plain.response == null and writer.entryCount == 0
+-    plain.close()
+-    auto sent = writer.send("hello", issue)
+-    assert sent.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+-    assert sent.response == null and writer.entryCount == 1
+-    assert (writer.entryContentAt(c_size(0)) ?? "") == "hello"
+-    sent.close()
++    // Save the prompt before choosing a transport. Invalid input must not extend the turn.
++    auto turn = writer.beginTurn()
++    assert writer.addText(turn, m.XLLM_ROLE_USER, "hello")
+     auto config = m.ClientConfig.open()
+     auto client = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+     if client == null then throw RuntimeError issue.message end
+     config.close()
+-    auto bound = s.Session.openBound(client, issue)
+-    if bound == null then throw RuntimeError issue.message end
+-    assert writer.bindClient(client)
+     bool rejected = false
+     try
+-        writer.send("question\x00tail", issue)
++        writer.addText(turn, m.XLLM_ROLE_USER, "question\x00tail")
+     catch Error
+         rejected = true
+     end
+     assert rejected and writer.entryCount == 1
+-    auto empty = s.Session.open(issue)
+-    if empty == null then throw RuntimeError issue.message end
+-    assert not writer.forwardDriver(empty) and writer.hasDriver()
+-    empty.close()
+-    client.close()
+-    assert writer.forwardDriver(bound)
++    auto saved = writer.state
++    assert writer.beginModelCall(issue)
++    assert not writer.beginModelCall(issue) and writer.entryCount == 1
++    assert writer.abortModelCall(issue) and writer.state == saved
+     auto forked = writer.fork(issue)
+     if forked == null then throw RuntimeError issue.message end
+     writer.close()
+-    bound.close()
+-    assert forked.hasDriver()
++    assert forked.beginModelCall(issue)
+     auto late = m.Request.open()
++    assert forked.buildRequestView(late, issue) and late.messageCount == 1
++    assert (late.messageContentAt(c_size(0)) ?? "") == "hello"
+     late.setDeadline(uint64(0))
+-    auto expired = forked.dispatchRequest(late, issue)
++    auto expired = client.complete(late, issue)
+     assert expired.result == m.XLLM_RESULT_TIMEOUT and issue.code == m.XLLM_ERROR_TIMEOUT
+     assert expired.response == null and forked.entryCount == 1
+     expired.close()
+     late.close()
++    assert forked.abortModelCall(issue) and forked.state == saved
++    assert (forked.entryContentAt(c_size(0)) ?? "") == "hello"
++    client.close()
+     forked.close()
+     issue.close()
+-    println("xllm-session unbound dispatch, partial send, NUL rejection, fork and deadline passed")
++    println("xllm-session prompt retention, NUL rejection, busy guard, fork and deadline rollback passed")
+     return 0
+ end
+diff --git a/lib/bindings/xllm-session/test/driver_recover.xl b/lib/bindings/xllm-session/test/driver_recover.xl
+--- a/lib/bindings/xllm-session/test/driver_recover.xl
++++ b/lib/bindings/xllm-session/test/driver_recover.xl
+@@ -10,22 +10,19 @@
+         auto builtin = m.BuiltinProfile.find("glm-5.2")
+         if builtin == null then throw RuntimeError "profile missing" end
+         auto config = m.ClientConfig.open()
+-        auto first = config.openBuiltin(issue, builtin, "http://127.0.0.1:1/v1")
+-        if first == null then throw RuntimeError issue.message end
+         auto budget = s.SessionBudget.open()
+-        auto bound = s.Session.openBound(first, issue)
++        auto bound = s.Session.openForProfile(builtin, issue)
+         if bound == null then throw RuntimeError issue.message end
+         assert bound.getBudget(budget) and budget.inputBudgetTokens == 904464
+         auto limits = s.SessionConfig.open()
+         assert limits.initFromProfile(builtin, issue)
+         limits.maxInputTokens = uint64(200000)
+-        auto writer = s.Session.openBound(first, issue, limits)
++        auto writer = s.Session.openForProfile(builtin, issue, limits)
+         if writer == null then throw RuntimeError issue.message end
+         assert writer.getBudget(budget)
+         auto narrowed = budget.inputBudgetTokens
+         assert narrowed < 904464
+         limits.close()
+-        first.close()
+         bound.close()
+         assert writer.enableJournal(journal, issue)
+         auto turn = writer.beginTurn()
+@@ -34,14 +31,16 @@
+         writer.close()
+         auto recovered = s.Session.recover(snapshot, journal, issue)
+         if recovered == null then throw RuntimeError issue.message end
+-        assert not recovered.hasDriver() and recovered.entryCount == 1 and recovered.readFileCount == 1
++        assert recovered.entryCount == 1 and recovered.readFileCount == 1
+         auto next = config.openClient(issue, "http://127.0.0.1:1/v1", "local", reasoningEffort=null)
+         if next == null then throw RuntimeError issue.message end
+-        assert recovered.bindClient(next) and recovered.getBudget(budget) and budget.inputBudgetTokens == narrowed
++        assert recovered.getBudget(budget) and budget.inputBudgetTokens == narrowed
++        auto request = m.Request.open()
++        assert recovered.buildRequest(request, issue) and request.messageCount == 1
++        assert (request.messageContentAt(c_size(0)) ?? "") == "persisted"
++        request.setDeadline(uint64(0))
++        auto answer = next.complete(request, issue)
+         next.close()
+-        auto request = m.Request.open()
+-        request.setDeadline(uint64(0))
+-        auto answer = recovered.dispatchRequest(request, issue)
+         assert answer.result == m.XLLM_RESULT_TIMEOUT and issue.code == m.XLLM_ERROR_TIMEOUT
+         assert recovered.entryCount == 1 and (recovered.entryContentAt(c_size(0)) ?? "") == "persisted"
+         answer.close()
+@@ -53,6 +52,6 @@
+     finally
+         assert dir.delete(root)
+     end
+-    println("xllm-session bound profile, narrowed budget and explicit rebind after journal recovery passed")
++    println("xllm-session profile, narrowed budget and explicit client after journal recovery passed")
+     return 0
+ end
+diff --git a/lib/bindings/xllm-session/test/driver_calls.xl b/lib/bindings/xllm-session/test/driver_calls.xl
+--- a/lib/bindings/xllm-session/test/driver_calls.xl
++++ b/lib/bindings/xllm-session/test/driver_calls.xl
+@@ -39,7 +39,7 @@
+     auto green = config.openClient(issue, url, "green", reasoningEffort=null)
+     if green == null then throw RuntimeError issue.message end
+     config.close()
+-    auto writer = s.Session.openBound(blue, issue)
++    auto writer = s.Session.open(issue)
+     if writer == null then throw RuntimeError issue.message end
+     auto turn = writer.beginTurn()
+     assert writer.addText(turn, m.XLLM_ROLE_USER, "initial")
+@@ -47,32 +47,43 @@
+     if branch == null then throw RuntimeError issue.message end
+     auto other = s.Session.open(issue)
+     if other == null then throw RuntimeError issue.message end
+-    assert other.forwardDriver(writer) and other.forwardDriver(writer)
+-    assert writer.bindClient(green) and writer.bindClient(green)
+-    blue.close()
+     assert branch.beginModelCall(issue)
+-    assert not branch.bindClient(green) and not branch.forwardDriver(writer)
+-    assert not writer.forwardDriver(branch)
++    assert not branch.beginModelCall(issue)
+     assert branch.abortModelCall(issue)
+-    green.close()
+
+     auto request = m.Request.open()
+     request.stream = false
+     request.maxOutputTokens = c_uint(128)
+     assert request.addTextMessage(m.XLLM_ROLE_USER, "dispatch")
+-    auto direct = writer.dispatchRequest(request, issue)
++    auto direct = green.complete(request, issue)
+     if direct.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+     assert writer.entryCount == 1 and request.messageCount == 1
+     auto state = branch.state
+-    auto answer = branch.complete(issue)
++    auto history = m.Request.open()
++    assert branch.buildRequest(history, issue)
++    assert (history.messageContentAt(c_size(0)) ?? "") == "initial"
++    auto answer = blue.complete(history, issue)
++    history.close()
+     if answer.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+     assert branch.entryCount == 1 and branch.state == state
+     branch.close()
+-    auto sent = other.send("new", issue)
++    auto current = other.beginTurn()
++    assert other.addText(current, m.XLLM_ROLE_USER, "new")
++    assert other.beginModelCall(issue)
++    auto view = m.Request.open()
++    assert other.buildRequestView(view, issue)
++    assert other.bindRequest(view, blue.requestConditions(view, issue), issue)
++    auto sent = blue.complete(view, issue)
++    view.close()
++    blue.close()
++    auto reply = sent.response
++    if reply == null then throw RuntimeError issue.message end
++    assert other.addAssistantResponse(current, reply)
+     if sent.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+     assert other.entryCount == 2 and (other.entryContentAt(c_size(1)) ?? "") == "welcome"
+     other.close()
+-    auto failed = writer.dispatchRequest(request, issue)
++    auto failed = green.complete(request, issue)
++    green.close()
+     assert failed.result == m.XLLM_RESULT_ERROR and issue.code == m.XLLM_ERROR_RATE_LIMIT
+     assert failed.response == null and writer.entryCount == 1
+     failed.close()
+@@ -92,6 +103,6 @@
+     direct.close()
+     answer.close()
+     issue.close()
+-    println("xllm-session rebind, forwarded and forked clients, dispatch, complete and send passed")
++    println("xllm-session two models, fork, borrowed prompt, retained replies and rate limit passed")
+     return 0
+ end
+diff --git a/lib/bindings/xllm-session/test/driver_compact.xl b/lib/bindings/xllm-session/test/driver_compact.xl
+--- a/lib/bindings/xllm-session/test/driver_compact.xl
++++ b/lib/bindings/xllm-session/test/driver_compact.xl
+@@ -40,22 +40,80 @@
+     settings.outputReserveTokens = c_uint(1000)
+     settings.safetyReserveTokens = c_uint(500)
+     settings.keepRecentTokens = c_uint(1)
+-    auto writer = s.Session.openBound(client, issue, settings)
++    auto writer = s.Session.open(issue, settings)
+     if writer == null then throw RuntimeError issue.message end
++    auto brief = s.Session.open(issue, settings)
++    if brief == null then throw RuntimeError issue.message end
+     settings.close()
+-    client.close()
+     auto turn = writer.beginTurn()
+-    assert writer.addText(turn, m.XLLM_ROLE_USER, "old request")
+-    assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "old reply")
+-    auto sent = writer.send("recent request", issue)
+-    assert sent.result == m.XLLM_RESULT_OK and issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
+-    assert string.contains(issue.message, "quality") and writer.entryCount == 4 and writer.summaryGeneration == 0
++    string details = "Export a filtered document."
++    for i in range(18)
++        details += " Keep the original column headers, row order and all Unicode characters in row " + string(i) + "."
++    end
++    assert writer.addText(turn, m.XLLM_ROLE_USER, details)
++    assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "The empty case passes.")
++    auto recent = writer.beginTurn()
++    assert writer.addText(recent, m.XLLM_ROLE_USER, "recent request")
++    assert writer.beginModelCall(issue)
++    auto prompt = m.Request.open()
++    assert writer.buildRequestView(prompt, issue)
++    assert writer.bindRequest(prompt, client.requestConditions(prompt, issue), issue)
++    auto sent = client.complete(prompt, issue)
++    prompt.close()
++    if sent.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+     auto answer = sent.response
+     if answer == null then throw RuntimeError "missing primary response" end
++    assert writer.addAssistantResponse(recent, answer)
++    auto early = brief.beginTurn()
++    assert brief.addText(early, m.XLLM_ROLE_USER, "Export a filtered document.")
++    assert brief.addText(early, m.XLLM_ROLE_ASSISTANT, "The empty case passes.")
++    auto latest = brief.beginTurn()
++    assert brief.addText(latest, m.XLLM_ROLE_USER, "recent request")
++    assert brief.beginModelCall(issue) and brief.addAssistantResponse(latest, answer)
++    assert writer.entryCount == 4 and writer.summaryGeneration == 0
++
++    // A rejected summary must not roll back the primary response.
++    for attempt in range(2)
++        auto plan = writer.prepareCompaction(true, issue)
++        if plan == null then throw RuntimeError issue.message end
++        assert plan.throughSequence == 2 and plan.begin(issue)
++        auto summary = m.Request.open()
++        summary.stream = false
++        summary.maxOutputTokens = c_uint(1000)
++        assert plan.buildRequest("Summarize this conversation.", summary, issue)
++        auto generated = client.complete(summary, issue)
++        summary.close()
++        auto reply = generated.response
++        if reply == null then throw RuntimeError issue.message end
++        if attempt == 0 then
++            assert not writer.commitCompactResponse(plan, reply, issue)
++            assert issue.code == m.XLLM_ERROR_INVALID_ARGUMENT and string.contains(issue.message, "quality")
++            assert writer.summaryGeneration == 0 and writer.entryCount == 4
++            assert not writer.hasEntry(c_size(3))
++            assert plan.abort(issue)
++            assert (writer.entryContentAt(c_size(3)) ?? "") == "welcome"
++        else
++            // The same response costs more than the short exchange it would replace.
++            auto tiny = brief.prepareCompaction(true, issue)
++            if tiny == null then throw RuntimeError issue.message end
++            assert tiny.throughSequence == 2 and tiny.begin(issue)
++            assert not brief.commitCompactResponse(tiny, reply, issue)
++            assert issue.code == m.XLLM_ERROR_LIMIT and issue.providerCode == "compaction_no_gain"
++            assert tiny.abort(issue)
++            tiny.close()
++            assert brief.summaryGeneration == 0 and brief.entryCount == 4
++            assert (brief.entryContentAt(c_size(3)) ?? "") == "welcome"
++            if not writer.commitCompactResponse(plan, reply, issue) then throw RuntimeError issue.message end
++            assert issue.code == m.XLLM_ERROR_NONE
++        end
++        generated.close()
++        plan.close()
++    end
++    client.close()
+     assert (answer.content ?? "") == "welcome" and answer.usage.uInputTokens == 18000
+     sent.close()
+-    auto choice = writer.maybeCompact(issue)
+-    assert choice.ok and choice.compacted and issue.code == m.XLLM_ERROR_NONE
++    brief.close()
++    assert (writer.entryContentAt(c_size(3)) ?? "") == "welcome"
+     assert writer.summaryGeneration == 1 and writer.summaryThroughSequence == 2
+     assert writer.summaryPromptTokensAtBirth == 193 and writer.summaryOutputTokensAtBirth == 90
+     writer.close()
+@@ -64,6 +122,6 @@
+     engine.close()
+     assert engine.wait(5000)
+     issue.close()
+-    println("xllm-session retained primary answer after rejected auto summary and successful retry passed")
++    println("xllm-session primary reply retained through failed compaction and explicit retry passed")
+     return 0
+ end
+diff --git a/lib/bindings/xllm-session/test/strategy_flow.xl b/lib/bindings/xllm-session/test/strategy_flow.xl
+--- a/lib/bindings/xllm-session/test/strategy_flow.xl
++++ b/lib/bindings/xllm-session/test/strategy_flow.xl
+@@ -4,32 +4,23 @@
+
+ class Progress
+     string stages = ""
+-    s.StatsView? stats = null
+     s.CompactionPlan? plan = null
+     s.CompactionText? prompt = null
+     s.CompactionOutput? result = null
+-    s.SummaryUsage? usage = null
+     s.QualityReport? report = null
+     s.SummaryView? committed = null
+ end
+
+ func expired(Progress log)
+-    auto stats = log.stats
+     auto plan = log.plan
+     auto prompt = log.prompt
+     auto result = log.result
+-    auto usage = log.usage
+     auto report = log.report
+     auto committed = log.committed
+-    if stats == null or plan == null or prompt == null or result == null or usage == null or report == null or committed == null then
++    if plan == null or prompt == null or result == null or report == null or committed == null then
+         throw RuntimeError "incomplete pipeline"
+     end
+     int count = 0
+-    try
+-        stats.pressure
+-    catch Error
+-        count += 1
+-    end
+     try
+         plan.throughSequence = uint64(1)
+     catch Error
+@@ -46,11 +37,6 @@
+         count += 1
+     end
+     try
+-        usage.outputTokens = uint64(0)
+-    catch Error
+-        count += 1
+-    end
+-    try
+         report.accepted = false
+     catch Error
+         count += 1
+@@ -60,7 +46,7 @@
+     catch Error
+         count += 1
+     end
+-    assert count == 7
++    assert count == 5
+ end
+
+ func main(...) as int
+@@ -68,24 +54,23 @@
+     auto writer = crowdedConversation(issue)
+     auto log = Progress()
+     auto defaults = s.CompactionDefaults.get()
++    auto stats = s.SessionStats.open()
++    assert writer.getStats(stats) and stats.entryCount == 4
++    assert stats.pressure >= s.XLLM_SESSION_PRESSURE_COMPACT
++    stats.close()
+     assert writer.setCompactionOps(
+-        func(s.RoundSession source, s.StatsView stats) as c_uint
+-            log.stats = stats
+-            log.stages += "1"
+-            assert stats.pressure >= s.XLLM_SESSION_PRESSURE_COMPACT and stats.entryCount == 4
+-            assert not writer.setCompactionOps()
+-            return defaults.shouldCompact(source, stats)
+-        end,
+         func(s.RoundSession source, uint64 previous, s.CompactionPlan plan) as bool
+             log.plan = plan
+-            log.stages += "2"
++            log.stages += "1"
++            assert not writer.setCompactionOps()
+             assert previous == 0
+             assert defaults.plan(source, previous, plan)
+             assert plan.throughSequence == 2 and plan.prefixThroughSequence == 0
+             return true
+         end,
+         func(s.RoundSession source, uint64 start, uint64 last, s.CompactionOutput output) as bool
+-            log.stages += "3"
++            log.stages += "2"
++            log.result = output
+             assert start == 0 and last == 2 and output.text == null
+             assert source.lastSequence == 4 and not writer.hasEntry(c_size(0))
+             assert source.summaryText == null and source.summaryThroughSequence == 0
+@@ -94,26 +79,16 @@
+             return output.setTextCopy("candidates")
+         end,
+         func(s.RoundSession source, s.CompactionText? previous, s.CompactionText? candidates, s.CompactionOutput output) as bool
+-            log.stages += "4"
++            log.stages += "3"
++            log.prompt = candidates
+             if previous != null or candidates == null then return false end
+             assert candidates.length == 10 and candidates.copy() == "candidates"
+             assert defaults.buildPrompt(source, previous, candidates, output)
+             assert string.contains(output.text ?? "", "candidates")
+             return output.setTextCopy("prompt")
+         end,
+-        func(s.RoundSession source, s.CompactionText prompt, s.CompactionOutput output, s.SummaryUsage usage) as bool
+-            log.stages += "5"
+-            log.prompt = prompt
+-            log.usage = usage
+-            log.result = output
+-            assert prompt.copy() == "prompt" and output.text == null and usage.totalTokens == 0
+-            usage.inputTokens = uint64(13)
+-            usage.outputTokens = uint64(7)
+-            usage.totalTokens = uint64(20)
+-            return output.setTextCopy("generated")
+-        end,
+         func(s.RoundSession source, s.CompactionText text, s.QualityReport quality) as bool
+-            log.stages += "6"
++            log.stages += "4"
+             log.report = quality
+             assert not quality.accepted and quality.minimumSummaryTokens == 0
+             assert text.copy() == "generated" and defaults.evaluate(source, text, quality)
+@@ -122,19 +97,28 @@
+             return true
+         end,
+         func(s.RoundSession source, s.SummaryView committed)
+-            log.stages += "7"
++            log.stages += "5"
+             log.committed = committed
+             assert (committed.text ?? "") == "generated" and committed.throughSequence == 2
+             assert committed.promptTokensAtBirth == 13 and committed.outputTokensAtBirth == 7
+         end)
+-    auto result = writer.maybeCompact(issue)
+-    if not result.ok then throw RuntimeError issue.message + " " + log.stages end
+-    assert result.compacted and log.stages == "1234567"
++    auto txn = writer.prepareCompaction(true, issue)
++    if txn == null then throw RuntimeError issue.message + " " + log.stages end
++    assert log.stages == "123" and (txn.prompt ?? "") == "prompt"
++    auto usage = m.Usage()
++    usage.uReported = m.XLLM_USAGE_INPUT | m.XLLM_USAGE_OUTPUT | m.XLLM_USAGE_TOTAL
++    usage.uInputTokens = uint64(13)
++    usage.uOutputTokens = uint64(7)
++    usage.uTotalTokens = uint64(20)
++    assert txn.begin(issue) and txn.setUsage(usage)
++    if not writer.commitCompaction(txn, "generated", issue) then throw RuntimeError issue.message end
++    txn.close()
++    assert log.stages == "12345"
+     assert writer.summaryGeneration == 1 and (writer.summaryText ?? "") == "generated"
+     expired(log)
+     assert writer.setCompactionOps()
+     writer.close()
+     issue.close()
+-    println("xllm-session seven compaction stages, builtin delegation and expired views passed")
++    println("xllm-session five compaction callbacks, builtin delegation, explicit usage and expired views passed")
+     return 0
+ end
+diff --git a/lib/bindings/xllm-session/test/strategy_retry.xl b/lib/bindings/xllm-session/test/strategy_retry.xl
+--- a/lib/bindings/xllm-session/test/strategy_retry.xl
++++ b/lib/bindings/xllm-session/test/strategy_retry.xl
+@@ -9,10 +9,6 @@
+
+ func install(s.Session writer, Step step)
+     assert writer.setCompactionOps(
+-        func(s.RoundSession source, s.StatsView stats) as c_uint
+-            if step.stop == 0 then return s.XLLM_COMPACT_NO end
+-            return s.XLLM_COMPACT_YES
+-        end,
+         func(s.RoundSession source, uint64 previous, s.CompactionPlan plan) as bool
+             if step.stop == 1 then return false end
+             plan.throughSequence = uint64(2)
+@@ -28,14 +24,9 @@
+             assert output.setTextCopy("prompt")
+             return step.stop != 5
+         end,
+-        func(s.RoundSession source, s.CompactionText prompt, s.CompactionOutput output, s.SummaryUsage usage) as bool
+-            if step.stop == 6 then return true end
+-            assert output.setTextCopy("answer")
+-            return step.stop != 7
+-        end,
+         func(s.RoundSession source, s.CompactionText text, s.QualityReport quality) as bool
+-            quality.accepted = step.stop != 9
+-            return step.stop != 8
++            quality.accepted = step.stop != 7
++            return step.stop != 6
+         end,
+         func(s.RoundSession source, s.SummaryView summary)
+             step.commits += 1
+@@ -44,34 +35,47 @@
+
+ func main(...) as int
+     auto issue = m.ModelError.open()
+-    for i in range(10)
++    for i in range(8)
+         auto writer = crowdedConversation(issue)
+         auto stable = writer.state
+         auto step = Step()
+         step.stop = i
+         install(writer, step)
+-        auto refused = writer.maybeCompact(issue)
+-        assert refused.ok == (i == 0)
+-        if i == 0 or i == 8 then
+-            assert issue.code == m.XLLM_ERROR_NONE
+-        elseif i == 1 then
+-            assert issue.code == m.XLLM_ERROR_PROTOCOL
+-        elseif i < 6 then
+-            assert issue.code == m.XLLM_ERROR_OUT_OF_MEMORY
+-        elseif i < 8 then
+-            assert issue.code == m.XLLM_ERROR_HOOK
++        auto refused = writer.prepareCompaction(true, issue)
++        if i == 0 or i >= 6 then
++            if refused == null then throw RuntimeError issue.message end
++            assert refused.begin(issue)
++            if i >= 6 then
++                assert not writer.commitCompaction(refused, "answer", issue)
++                if i == 6 then
++                    assert issue.code == m.XLLM_ERROR_NONE
++                else
++                    assert issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
++                end
++            end
++            assert refused.abort(issue)
++            refused.close()
+         else
+-            assert issue.code == m.XLLM_ERROR_INVALID_ARGUMENT
++            assert refused == null
++            if i == 1 then
++                assert issue.code == m.XLLM_ERROR_PROTOCOL
++            else
++                assert issue.code == m.XLLM_ERROR_OUT_OF_MEMORY
++            end
+         end
+-        assert not refused.compacted and writer.state == stable and step.commits == 0
++        assert writer.state == stable and step.commits == 0
+         assert writer.summaryText == null and writer.entryCount == 4
+-        step.stop = 10
+-        auto retry = writer.maybeCompact(issue)
+-        assert retry.ok and retry.compacted and step.commits == 1
++        step.stop = 8
++        auto retry = writer.prepareCompaction(true, issue)
++        if retry == null then throw RuntimeError issue.message end
++        assert retry.begin(issue) and (retry.prompt ?? "") == "prompt"
++        assert writer.commitCompaction(retry, "answer", issue)
++        retry.close()
++        assert step.commits == 1
+         assert writer.summaryThroughSequence == 2 and (writer.summaryText ?? "") == "answer"
+         writer.close()
+     end
+     issue.close()
+-    println("xllm-session strategy refusal, missing and rejected output, retry passed")
++    println("xllm-session explicit abort, plan failure, missing and rejected output, retry passed")
+     return 0
+ end
+diff --git a/lib/bindings/xllm-session/test/strategy_history.xl b/lib/bindings/xllm-session/test/strategy_history.xl
+--- a/lib/bindings/xllm-session/test/strategy_history.xl
++++ b/lib/bindings/xllm-session/test/strategy_history.xl
+@@ -27,15 +27,16 @@
+             end
+             return refused and saved == output.text
+         end,
+-        summarize=func(s.RoundSession source, s.CompactionText prompt, s.CompactionOutput output, s.SummaryUsage usage) as bool
+-            return output.setTextCopy(prompt.copy())
+-        end,
+         evaluate=func(s.RoundSession source, s.CompactionText text, s.QualityReport report) as bool
+             report.accepted = true
+             return true
+         end)
+-    auto first = writer.maybeCompact(issue)
+-    assert first.ok and first.compacted and writer.summaryThroughSequence == 2
++    auto first = writer.prepareCompaction(true, issue)
++    if first == null then throw RuntimeError issue.message end
++    assert first.begin(issue) and (first.prompt ?? "") == "first"
++    assert writer.commitCompaction(first, first.prompt ?? "", issue)
++    first.close()
++    assert writer.summaryThroughSequence == 2
+     auto turn = writer.beginTurn()
+     assert writer.addText(turn, m.XLLM_ROLE_USER, "third request")
+     assert writer.addText(turn, m.XLLM_ROLE_ASSISTANT, "third reply")
+@@ -43,8 +44,12 @@
+     usage.uInputTokens = uint64(20000)
+     usage.uTotalTokens = uint64(20000)
+     assert writer.recordUsage(usage)
+-    auto next = writer.maybeCompact(issue)
+-    assert next.ok and next.compacted and writer.summaryThroughSequence == 4
++    auto next = writer.prepareCompaction(true, issue)
++    if next == null then throw RuntimeError issue.message end
++    assert next.begin(issue) and (next.prompt ?? "") == "second"
++    assert writer.commitCompaction(next, next.prompt ?? "", issue)
++    next.close()
++    assert writer.summaryThroughSequence == 4
+     assert writer.summaryGeneration == 2 and (writer.summaryText ?? "") == "second"
+     writer.close()
+     issue.close()
+diff --git a/tools/check_xllm.py b/tools/check_xllm.py
+--- a/tools/check_xllm.py
++++ b/tools/check_xllm.py
+@@ -72,8 +72,8 @@
+         "test_checkpoint": "xllm-session busy test driver and checkpoint forwarding passed",
+         "strategy_history": "xllm-session previous summary, embedded NUL rejection and output preservation passed",
+         "strategy": "xllm-session custom cut point and reset passed",
+-        "strategy_flow": "xllm-session seven compaction stages, builtin delegation and expired views passed",
+-        "strategy_retry": "xllm-session strategy refusal, missing and rejected output, retry passed",
++        "strategy_flow": "xllm-session five compaction callbacks, builtin delegation, explicit usage and expired views passed",
++        "strategy_retry": "xllm-session explicit abort, plan failure, missing and rejected output, retry passed",
+         "strategy_branch": "xllm-session inherited strategy and event owner independent of parent passed",
+         "strategy_cycle": "xllm-session combined hook and strategy cycles exercised",
+         "strategy_plan": "xllm-session invalid split, populated refusal and split-turn prefix passed",
+@@ -98,10 +98,10 @@
+         "view_dispatch": "xllm-session request view synchronous dispatch and independent response passed",
+         "view_async": "xllm-session request view asynchronous client after writer and request close passed",
+         "view_prefix": "xllm-session existing prefixes survive a rejected render unchanged",
+-        "driver": "xllm-session unbound dispatch, partial send, NUL rejection, fork and deadline passed",
+-        "driver_recover": "xllm-session bound profile, narrowed budget and explicit rebind after journal recovery passed",
+-        "driver_calls": "xllm-session rebind, forwarded and forked clients, dispatch, complete and send passed",
+-        "driver_compact": "xllm-session retained primary answer after rejected auto summary and successful retry passed",
++        "driver": "xllm-session prompt retention, NUL rejection, busy guard, fork and deadline rollback passed",
++        "driver_recover": "xllm-session profile, narrowed budget and explicit client after journal recovery passed",
++        "driver_calls": "xllm-session two models, fork, borrowed prompt, retained replies and rate limit passed",
++        "driver_compact": "xllm-session primary reply retained through failed compaction and explicit retry passed",
+         "compact": "xllm-session compaction plan, prompt budget, quality, usage and retry passed",
+         "compact_close": "xllm-session explicit and implicit abort, detached transaction and surviving summary passed",
+         "compact_log": "xllm-session summary snapshots, usage, journal replay and checkpoint passed",
+@@ -215,6 +215,7 @@
+                      "render_tail": "1 2\n用两行回答",
+                      "fork_hooks": "1\n2",
+                      "compact_decision": "4 true\n4", "compact_cut": "2 4\ntrue",
++                     "compact_gain": "compaction_no_gain\n0 核对两行。\n1 核对两行。",
+                      "compact_prompt": "true true\nfalse", "compact_local": "2 30 5\ntrue 旧问题已回答",
+                      "offline_reply": "你好 5\n2", "offline_retry": "true 模拟超时 1\n你好 1",
+                      "watch_rounds": "count done 2",

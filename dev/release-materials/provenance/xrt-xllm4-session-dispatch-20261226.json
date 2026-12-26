@@ -1,0 +1,117 @@
+{
+  "preview": "XLLM-Session 4.0",
+  "platform": "windows-x64",
+  "packaging": "isolated preview only",
+  "baseCommit": "995e1a34f",
+  "baseline": "957e5d9612166800fc098b1c1d7b22597069dc60",
+  "xrt": "e8ce7fdca44ea0b12aecabb3e83b1b144783bd75",
+  "jointXrt": "e35787083e5ad680f51825d7d644bc6916dc5d5a",
+  "migrated": [
+    "driver",
+    "driver_recover",
+    "driver_calls",
+    "driver_compact",
+    "strategy_flow",
+    "strategy_retry",
+    "strategy_history"
+  ],
+  "contracts": 72,
+  "registered": 51,
+  "pending": [
+    "hooks_cache",
+    "hooks_pair",
+    "hooks_render",
+    "hooks_summary",
+    "run",
+    "run_cancel",
+    "run_disconnect",
+    "run_fail",
+    "run_limit",
+    "run_resume",
+    "run_rounds",
+    "stream_dispatch",
+    "stream_rounds",
+    "test_call",
+    "test_checkpoint",
+    "test_cycle",
+    "test_forward",
+    "test_proxy",
+    "test_reply",
+    "test_rounds",
+    "test_scope"
+  ],
+  "examples": 68,
+  "lesson": "compact_gain",
+  "lessonOutput": "compaction_no_gain\n0 核对两行。\n1 核对两行。",
+  "combinedRestore": {
+    "checkedWorkFiles": 223,
+    "updatedInputs": 9,
+    "zipFiles": 621,
+    "unchangedZipEntries": 619,
+    "newFile": "win_x64/extlibs/xllm-session/examples/compact_gain.xl",
+    "updatedFile": "win_x64/extlibs/xllm-session/README.md"
+  },
+  "tests": {
+    "driversSource": {
+      "jit": 4,
+      "standalone": 4,
+      "evidencePath": "dispatch493/source1/report.json"
+    },
+    "driversNativeIncludingMismatch": {
+      "jit": 14,
+      "standalone": 13,
+      "evidencePath": "dispatch493/native1/report.json"
+    },
+    "strategySource": {
+      "jit": 3,
+      "standalone": 3,
+      "evidencePath": "dispatch493/source2/report.json"
+    },
+    "strategyNativeIncludingMismatch": {
+      "jit": 11,
+      "standalone": 10,
+      "evidencePath": "dispatch493/native2/report.json"
+    },
+    "restoredSourceTests": {
+      "jit": 7,
+      "standalone": 7,
+      "evidencePath": "guards494/source1/report.json"
+    },
+    "restoredSourceLesson": {
+      "jit": 1,
+      "standalone": 1,
+      "evidencePath": "guards494/source2/report.json"
+    },
+    "installedThreeLessonsIncludingMismatch": {
+      "jit": 11,
+      "standalone": 10,
+      "evidencePath": "guards494/installed1/report.json"
+    }
+  },
+  "sourceSha256": {
+    "dev/extlibs/xrt-integration/xllm4-20261226/dispatch.patch": "a1e50013e7cd42986cdee9cc4dac8140a7b4041389e7c35c294f9acc76b17493",
+    "dev/extlibs/xrt-integration/xllm4-20261226/prepare.py": "9e50621320216f6b75edc2f09df8962e4ebc58374035de45c7281ef5d53ddd2f",
+    "dev/extlibs/xrt-integration/xllm4-20261226/check.py": "dbd29c08878f94d274ba9e6212f9af37d7bd6366bcca38b94a88baa7f9ba3351",
+    "dev/extlibs/xrt-integration/xllm4-20261226/README.md": "16062ce4fca47e7ed944a3db359909dbb7758b5b3481c56ee9de43a04f3a5909",
+    "dev/extlibs/xrt-integration/xllm4-20261226/lessons.md.in": "69ead467476d42bc60a012679f9ad8b063ba30a7dc2356cff828710b699f721a"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "dispatch493/source1/report.json": "073b2028627ddfaf0c66324d6ff805bab4cda3abe5663ee0c8ac630f5b701ca0",
+    "dispatch493/native1/report.json": "d0a617ff38e206f4720474b2ff98f70b8a4d6bfb5ac52e87d79a513e74e60a4e",
+    "dispatch493/source2/report.json": "9ddcfd067ba976a6bb20c5eeaf14a30c6dab87c30a233e705bb22d09a621fed6",
+    "dispatch493/native2/report.json": "950be97c48985d76696fce9abb6c2ad4b96c7300c0dab819ddefc43cd10b4567",
+    "guards494/source1/report.json": "41421ad2bcd8a15b450090b7409f5b9d57f8f16bfa879f9936b638429079ea66",
+    "guards494/source2/report.json": "d7a0525c4f44b72d7d0f1d8882fc4bab184411c5160f5426c0608ae890c85443",
+    "guards494/installed1/report.json": "9c894098515401c918d92a2d67afc630954bb710de4a0eb134c0ed8775833a47",
+    "guards494/xlang-work4-session-win-x64.zip": "c5b00cc1e5f881645b586130ef8881f2b228d7a0a18bf1b030fefce1f7500478",
+    "dispatch493/verify.py": "3bb630c038dc5ec009f18935ac73a286ce5987a6b00e682a3e186996cc979245",
+    "dispatch493/strategy.py": "de2245f9cf53e5c3371828080e35b96e9789b214d0efd7af24f9fda4b3cbe4b9",
+    "guards494/verify.py": "639bef815ada253293d5c1d6e6c36de164b3aa5fce30464798027caa1653cf78",
+    "guards494/restore.py": "a6d968520e9ea413dcb33170ce736e198718620f8e6ed1bd6d374e582aa42a13",
+    "guards494/verify_lesson.py": "693df00c8a5f7ebf8ec5344fbc7323fda55efa41a78a69b0a4af77b61f4d8581",
+    "guards494/work.py": "8d8e3cf998e878a9eede87f464a12999bd7579425c19079715543ed2363ed301",
+    "guards494/extracted.py": "5448e7d051831881b27c5843a2d28a7aa24b3aa0e93352a8ee7ee044922a2dde",
+    "guards494/combined.json": "931b69c210fb8c893d36e7c1129fc6f977657126f42a2c9a8ec6c1650fcab6c6"
+  }
+}

@@ -15,6 +15,10 @@ XLANG = "957e5d9612166800fc098b1c1d7b22597069dc60"
 XRT = "e8ce7fdca44ea0b12aecabb3e83b1b144783bd75"
 INTEGRATION = "dev/extlibs/xrt-integration"
 PRODUCTS = ("xllm", "xllm-session")
+UPDATES = (
+    ("hooks.patch", "245fb145786a9451f0059470bf460d6dd5d47f3c529ef4d7cc2ecd12ccaec67c"),
+    ("dispatch.patch", "a1e50013e7cd42986cdee9cc4dac8140a7b4041389e7c35c294f9acc76b17493"),
+)
 
 
 def git(root, *args, data=None):
@@ -43,11 +47,12 @@ def prepare(repository, xrt, out):
     # The original patch can produce CRLF on Windows. Apply the next diff against LF.
     checker = out / "tools/check_xllm.py"
     checker.write_bytes(checker.read_bytes().replace(b"\r\n", b"\n"))
-    hooks = (HERE / "hooks.patch").read_text(encoding="utf-8").encode()
-    if hashlib.sha256(hooks).hexdigest() != "245fb145786a9451f0059470bf460d6dd5d47f3c529ef4d7cc2ecd12ccaec67c":
-        raise ValueError("session hook patch differs from the reviewed version")
-    git(out, "-c", "core.autocrlf=false", "apply", "--check", "--whitespace=error", "-", data=hooks)
-    git(out, "-c", "core.autocrlf=false", "apply", "--whitespace=error", "-", data=hooks)
+    for name, digest in UPDATES:
+        data = (HERE / name).read_text(encoding="utf-8").encode()
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise ValueError("unexpected preview patch " + name)
+        git(out, "-c", "core.autocrlf=false", "apply", "--check", "--whitespace=error", "-", data=data)
+        git(out, "-c", "core.autocrlf=false", "apply", "--whitespace=error", "-", data=data)
     manifest = json.loads((out / INTEGRATION / "upstream.json").read_bytes())
     if manifest["revision"] != XRT:
         raise ValueError("unexpected preview revision")
