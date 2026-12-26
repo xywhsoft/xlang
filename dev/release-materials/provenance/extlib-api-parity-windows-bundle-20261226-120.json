@@ -1,0 +1,356 @@
+{
+  "schema": "xlang-windows-example-bundle-v1",
+  "date": "2026-12-26",
+  "revision": "abe8ebf0f",
+  "platform": "win_x64",
+  "published": false,
+  "installedRuntimeModified": false,
+  "suite": "extlib-api-parity-windows-examples-20261226-120.json",
+  "suiteSha256": "bcaaabed82ad2bd68c1fe8789f9450b99eb894fb0ae12522813450d58fec58d4",
+  "zip": "E:/xlang-ext15-20261221/xlang-ext15-win-x64-20261226-120.zip",
+  "zipBytes": 42706046,
+  "zipSha256": "5bf14885fcdb5adb329912b29b15b45eb68b4bcf1da2eb457e6ffcf469ed20ff",
+  "extractedRoot": "E:/xlang-ext15-20261221/examples/win120bundle",
+  "rebuild": "E:/xlang-ext15-20261221/continuation25/packed120rebuild.zip",
+  "rebuildSha256": "5bf14885fcdb5adb329912b29b15b45eb68b4bcf1da2eb457e6ffcf469ed20ff",
+  "members": 1996,
+  "portableLinks": 447,
+  "compilerBundled": false,
+  "packageExamples": 429,
+  "crossPackageExamples": 3,
+  "offlineJitAndAot": 255,
+  "packages": {
+    "imgui": {
+      "version": "2.31.0",
+      "treeFiles": 146,
+      "treeSha256": "f30aaadd86e2416e82d2ff239eff11157047c91ec5b55ea1a1b6aead4432fcf1",
+      "examples": 34
+    },
+    "mongodb": {
+      "version": "2.49.0",
+      "treeFiles": 209,
+      "treeSha256": "0d3c7750ce81eeb1db8d1360935decccac393f61fb66905837ecac9c79f8472f",
+      "examples": 51
+    },
+    "postgresql": {
+      "version": "2.19.0",
+      "treeFiles": 95,
+      "treeSha256": "a806c611906d5f8a6e08505ca99aefeab808eb73817b7fb308beb46e8e9bbaf0",
+      "examples": 20
+    },
+    "sciter": {
+      "version": "2.40.0",
+      "treeFiles": 181,
+      "treeSha256": "a6535ada9e03b0a04843905aeb65a3060442e56bb26d46a46134c1ccc333dda7",
+      "examples": 40
+    },
+    "libusb": {
+      "version": "2.20.0",
+      "treeFiles": 78,
+      "treeSha256": "162fe9d3234e8a16c8c70b6e896502f4c7d00f7cf3be8ebb16c454c09f10fa4a",
+      "examples": 18
+    },
+    "yaml": {
+      "version": "2.59.0",
+      "treeFiles": 220,
+      "treeSha256": "3b4ed6e2e9c5fa8bd4ad2789ab6f422155d786f908111c6e1edd522dac59a472",
+      "examples": 60
+    },
+    "leveldb": {
+      "version": "2.24.0",
+      "treeFiles": 99,
+      "treeSha256": "33a142a1ff95d179cb809e8b63a84a289695703d7a2aacac4118f4bf83da2096",
+      "examples": 24
+    },
+    "mysql": {
+      "version": "2.29.0",
+      "treeFiles": 115,
+      "treeSha256": "b9dfb8262602b36cd7fa46855dc48216b3b238362f11eac6e34c566673e47fcd",
+      "examples": 31
+    },
+    "rabbitmq": {
+      "version": "2.19.0",
+      "treeFiles": 92,
+      "treeSha256": "84044928c3043c4afe205f0b02f84ba7ac9dce472214f896c3f016e77024163b",
+      "examples": 20
+    },
+    "rocksdb": {
+      "version": "2.38.0",
+      "treeFiles": 207,
+      "treeSha256": "3954b7458999c1564f7cd3376de5c05e058c5bd865e77c96851db765f827cf6c",
+      "examples": 38
+    },
+    "freetype": {
+      "version": "2.27.0",
+      "treeFiles": 264,
+      "treeSha256": "4358a9ef68c967d385bd79d3b5b9922062f7caec9c85927f48325f90befb69d0",
+      "examples": 29
+    },
+    "glad": {
+      "version": "2.14.0",
+      "treeFiles": 54,
+      "treeSha256": "45b725ab996131e9fc3a8b0265088d4a52a44a84dc71fc2d1b3c1dcefdd88139",
+      "examples": 17
+    },
+    "jieba": {
+      "version": "2.18.0",
+      "treeFiles": 96,
+      "treeSha256": "0a2e92ebf8b8fa11d59726a7c8a4f6517b546e25d97e8f35631f6d52bc5d2a18",
+      "examples": 17
+    },
+    "pdf": {
+      "version": "2.18.0",
+      "treeFiles": 89,
+      "treeSha256": "c81d20fa8059daa37faed899ffc49ff6d7cf13d1032291fa8b0d3812a9efa084",
+      "examples": 18
+    },
+    "webview": {
+      "version": "2.15.1",
+      "treeFiles": 47,
+      "treeSha256": "e60295b4fc413be6ee4794528f9d2487a720189bb24681e118fa0331dd14158f",
+      "examples": 12
+    }
+  },
+  "recheck": {
+    "extractedPackageRoot": "E:/xlang-ext15-20261221/examples/win120bundle/extlibs",
+    "fileSha256": {
+      "E:/xlang-ext15-20261221/continuation25/recheck120/baseline.json": "e72f1bb88d66d2c5c33a2a839b23573d2daef0c1a04acaf326c24eec67c931c4",
+      "E:/xlang-ext15-20261221/continuation25/recheck120/check.json": "348cccf720dda4157a5146c793f2d00231c1bf0377b71fcbae4ade4e469d712e",
+      "E:/xlang-ext15-20261221/continuation25/recheck120/repeat.json": "348cccf720dda4157a5146c793f2d00231c1bf0377b71fcbae4ade4e469d712e",
+      "E:/xlang-ext15-20261221/continuation25/recheck120/offline.json": "03147bd8df8652a47a30cc0501098c0c46fc3c9accd80410df7cffdeef6ce5b8",
+      "E:/xlang-ext15-20261221/continuation25/extract120.py": "bf856cf5728f94ec3bde53bf7fe60ca3978a2edff5d0721e8f25dc0faaa9fd59"
+    },
+    "scope": "Two full static passes and 255 offline JIT plus standalone AOT runs on extracted packages using the qualification toolchain. Compared both static receipts, baseline and offline results with round 120. No real USB, service, GUI or Linux qualification is inferred from the offline subset.",
+    "frozenExampleTool": "E:/xlang-ext15-20261221/continuation25/recheck120/runner/check_extlib_examples.py"
+  },
+  "dispatchCards": [
+    {
+      "compiler": "E:/xlang-ext15-20261221/continuation25/compiler19d",
+      "evidence": "E:/xlang-ext15-20261221/continuation25/card120-stable",
+      "receiptSha256": "2efbf1821bcf58dd2c6c0137d6ca228f20112baa0ced06d217ccdf9f2b61fe9a",
+      "runtimeSha256": {
+        "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+        "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+        "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+      },
+      "sourceSha256": "2beaceed0ff827dc8303c2ffa73e5b22e340240e355ac9441eebe4e2eab8a2ad",
+      "pdfSha256": {
+        "jit": "3e53741a8b61adc369d5bc24aabb59a8237236be1347dcc7673765033815ed6c",
+        "aot": "520133780dc75d04a5274fef0bd1503f1d601e535d2f2ab96a057b56cf5738b4"
+      },
+      "check": true,
+      "jit": true,
+      "aot": true
+    },
+    {
+      "compiler": "release/win_x64",
+      "evidence": "E:/xlang-ext15-20261221/continuation25/card120-local",
+      "receiptSha256": "512369778cda147a0ad5e96cfc096dd771ca16dd1324c40d807018d5a5d54021",
+      "runtimeSha256": {
+        "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+        "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+        "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+      },
+      "sourceSha256": "2beaceed0ff827dc8303c2ffa73e5b22e340240e355ac9441eebe4e2eab8a2ad",
+      "pdfSha256": {
+        "jit": "6f8221c86d15d3b949fbc22bb0d7098c242597d8a4fa9dd8dc2f459ebe293ba8",
+        "aot": "3602bc65f22dc5a890609a354837bcdbacc7fafd2574bd86f4764e4e3a151c78"
+      },
+      "check": true,
+      "jit": true,
+      "aot": true
+    }
+  ],
+  "dispatchVerification": {
+    "expected": "Dispatch card GATE 06 SHIPMENT LOADED REMAINING N12 18 / 24 6 Each block represents one pallet. Checked by",
+    "pages": 1,
+    "pixels": [
+      792,
+      492
+    ],
+    "sameRenderedPixels": true,
+    "scope": "The four dispatch PDFs matched both preflight PDFs in extracted text and page pixels at 2x. Each 336 by 52 map showed eighteen loaded and six empty pallet positions."
+  },
+  "ticketSearch": [
+    {
+      "compiler": "E:/xlang-ext15-20261221/continuation25/compiler19d",
+      "file": "E:/xlang-ext15-20261221/continuation25/search120/verified-stable.json",
+      "sha256": "0c7f160858db98ccd1c7578e15784ab244d4b960a66b3391fe12e06227a5d4a0",
+      "runtimeSha256": {
+        "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+        "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+        "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+      },
+      "sourceSha256": "dd425df58ec3d6cbc3efa8fa603143150f0ba73cbd65a3004cd30228932b9392",
+      "nativeSha256": {
+        "xlang_jieba.dll": "5105030617174f7bded588afd716c74ab99b06f171d2ae82501b0668eb77dab1",
+        "libbson2.dll": "2ce13a82887f31ed23bd6e936adec2b5b0152cb0d7aa1b346eb2064084ae7525",
+        "libmongoc2.dll": "ef02d0a95b06a814e0782cd46b6c65fe318ae7a8372055aecdd4b83dee4a488a",
+        "xlang_mongodb.dll": "5c85a83a541ef7f9e5dc40079398b11bec6262860a8d9984c618321c812db3b6",
+        "libbz2-1.dll": "1790bf6473c9d48db14c1f0ee8124142327556d281299ea2a72ee361118ee01a",
+        "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+        "liblz4.dll": "4ec83678100682f0be6ba31e1e642332caa53b2efcee2c201b7cab0788d1260f",
+        "librocksdb.dll": "71b71d0ca05fcc5a345d9a2ecdd1b10e1804bbbc98e29744e215eff7adddd686",
+        "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+        "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+        "libzstd.dll": "c9385b280b42360556b7f343be97615f02ab247a13131fbc5010940da1ed5f42",
+        "xlang_rocksdb.dll": "bec524927b9f5a168cd4e202a99354e66fc8c1db1c970e504e72196ed4dd9f3f",
+        "zlib1.dll": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90"
+      },
+      "dictionarySha256": {
+        "hmm_model.utf8": "f17790586ac86dd048c8adffed052c4bd2b28ed0682972c1275e59040c0589a7",
+        "idf.utf8": "dbd1e03d72b2263cc8d84a4304ed77677eed9e7deaf43a1a5133bbba9733b535",
+        "jieba.dict.utf8": "6f7d4350e8861ef4139b2e3a6fad05430c19ae71f4b8378190edecac8aae2e6a",
+        "stop_words.utf8": "b788b8a939d2e2fe079abd579ea98f12f9fb84370bfd0dddd81bb9381f7ab42c",
+        "user.dict.utf8": "24e5caba06a8a0bf707b00ff6e1c78afa4d878517dc2cf8b7a88707b980512d3"
+      },
+      "cases": [
+        [
+          null,
+          [
+            "0042 南京市 长江大桥 路面维修",
+            "0044 长江大桥 桥面检查 长江大桥"
+          ]
+        ],
+        [
+          "南京市",
+          [
+            "0042 南京市 长江大桥 路面维修",
+            "0043 南京市 仓库照明"
+          ]
+        ],
+        [
+          "隧道",
+          [
+            "没有匹配的工单"
+          ]
+        ]
+      ],
+      "check": true,
+      "jit": true,
+      "aot": true
+    },
+    {
+      "compiler": "release/win_x64",
+      "file": "E:/xlang-ext15-20261221/continuation25/search120/verified-local.json",
+      "sha256": "e1e826475400202aaf197c12b98a24ccae7ebafc42545557cd08077fbbf7df6b",
+      "runtimeSha256": {
+        "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+        "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+        "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+      },
+      "sourceSha256": "dd425df58ec3d6cbc3efa8fa603143150f0ba73cbd65a3004cd30228932b9392",
+      "nativeSha256": {
+        "xlang_jieba.dll": "5105030617174f7bded588afd716c74ab99b06f171d2ae82501b0668eb77dab1",
+        "libbson2.dll": "2ce13a82887f31ed23bd6e936adec2b5b0152cb0d7aa1b346eb2064084ae7525",
+        "libmongoc2.dll": "ef02d0a95b06a814e0782cd46b6c65fe318ae7a8372055aecdd4b83dee4a488a",
+        "xlang_mongodb.dll": "5c85a83a541ef7f9e5dc40079398b11bec6262860a8d9984c618321c812db3b6",
+        "libbz2-1.dll": "1790bf6473c9d48db14c1f0ee8124142327556d281299ea2a72ee361118ee01a",
+        "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+        "liblz4.dll": "4ec83678100682f0be6ba31e1e642332caa53b2efcee2c201b7cab0788d1260f",
+        "librocksdb.dll": "71b71d0ca05fcc5a345d9a2ecdd1b10e1804bbbc98e29744e215eff7adddd686",
+        "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+        "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+        "libzstd.dll": "c9385b280b42360556b7f343be97615f02ab247a13131fbc5010940da1ed5f42",
+        "xlang_rocksdb.dll": "bec524927b9f5a168cd4e202a99354e66fc8c1db1c970e504e72196ed4dd9f3f",
+        "zlib1.dll": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90"
+      },
+      "dictionarySha256": {
+        "hmm_model.utf8": "f17790586ac86dd048c8adffed052c4bd2b28ed0682972c1275e59040c0589a7",
+        "idf.utf8": "dbd1e03d72b2263cc8d84a4304ed77677eed9e7deaf43a1a5133bbba9733b535",
+        "jieba.dict.utf8": "6f7d4350e8861ef4139b2e3a6fad05430c19ae71f4b8378190edecac8aae2e6a",
+        "stop_words.utf8": "b788b8a939d2e2fe079abd579ea98f12f9fb84370bfd0dddd81bb9381f7ab42c",
+        "user.dict.utf8": "24e5caba06a8a0bf707b00ff6e1c78afa4d878517dc2cf8b7a88707b980512d3"
+      },
+      "cases": [
+        [
+          null,
+          [
+            "0042 南京市 长江大桥 路面维修",
+            "0044 长江大桥 桥面检查 长江大桥"
+          ]
+        ],
+        [
+          "南京市",
+          [
+            "0042 南京市 长江大桥 路面维修",
+            "0043 南京市 仓库照明"
+          ]
+        ],
+        [
+          "隧道",
+          [
+            "没有匹配的工单"
+          ]
+        ]
+      ],
+      "check": true,
+      "jit": true,
+      "aot": true
+    }
+  ],
+  "pickList": [
+    {
+      "compiler": "E:/xlang-ext15-20261221/continuation25/compiler19d",
+      "receipt": "E:/xlang-ext15-20261221/continuation25/pick120/receipt.json",
+      "receiptSha256": "8e0791be2121ecc6f6d013dfe9a2c71ecdff46c107f7f87f03f0b695a9501337",
+      "results": {
+        "runtimeSha256": {
+          "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+          "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+          "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+        },
+        "sourceSha256": "6577a1cafeaefdfdd1a94ad705690dfed2c781c9859bb05f8b09513c7381ddec",
+        "pdfSha256": {
+          "jit": "c1f542850c70accf758e9c2afc7153fb405458ca00417dfb2917706191b1c147",
+          "aot": "c8f88db88eb222cc6766cb68e3358034a2b09eba2ed4e95bba60d7b3847c8dc1"
+        },
+        "check": true,
+        "jit": true,
+        "aot": true
+      }
+    },
+    {
+      "compiler": "release/win_x64",
+      "receipt": "E:/xlang-ext15-20261221/continuation25/pick120-runtime/receipt.json",
+      "receiptSha256": "0d1d07f6163957726bf84ab4467e4c3c3ec74fb5205b0e81cef5ee4189fb1568",
+      "results": {
+        "runtimeSha256": {
+          "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+          "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+          "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+        },
+        "sourceSha256": "6577a1cafeaefdfdd1a94ad705690dfed2c781c9859bb05f8b09513c7381ddec",
+        "pdfSha256": {
+          "jit": "2705fba069a24eb965e347e8a8842469a325120d310ab27d40ab6f92027f2b2d",
+          "aot": "7e7677f1588423237740d1f845e98c881571c1bb2cf6f6d3911c5ffb681bf6d9"
+        },
+        "check": true,
+        "jit": true,
+        "aot": true
+      }
+    }
+  ],
+  "pickListVerification": {
+    "expected": "Pick list Order 0042 PART ORDERED PICK SHORT R-10 4 4 0 C-22 5 3 2 L-07 6 6 0 D-01 1 0 1 Ready to pick 13 Backorder 3",
+    "pages": 1,
+    "pixels": [
+      880,
+      656
+    ],
+    "sameRenderedPixels": true,
+    "scope": "All three cross-library examples ran with the qualification toolchain and the local release compiler. Four pick list PDFs were parsed and rendered at 2x scale, matching the prior reference. The search example checked two queries and an empty result and left no ticket directory."
+  },
+  "toolSha256": {
+    "tools/assemble_extlib_windows_examples.py": "5e19bf1f97ae3c206c23ef66278d3d8a10542c28fa03e9593589cb102287d421",
+    "tools/assemble_extlib_candidates.py": "9178f1b8521857a399b1b6b1bc4fa135183cbc1b4f657d9adf9d76d9d61d3dca",
+    "tools/check_extlib_example_index.py": "d376ded813186df0f90d09802b4015e99b2a871b4ca56de64759c77de4a30026",
+    "tools/check_extlib_examples.py": "c0810d6ee088f6863abcc9b32e6d061b85fb05f5284463c780fe1687c37aac0d",
+    "tools/check_extlib_pick_list.py": "ed5d5d205798e075ed3da774dad05d2afc3e834bc2b69748279d91bb36b1e33a",
+    "tools/check_extlib_ticket_search.py": "72bd84655740bd35da8e7d21122b34137519be91ed0459564ea5164dcfb99d72",
+    "examples/extlibs/pick_list.xl": "6577a1cafeaefdfdd1a94ad705690dfed2c781c9859bb05f8b09513c7381ddec",
+    "examples/extlibs/ticket_search.xl": "dd425df58ec3d6cbc3efa8fa603143150f0ba73cbd65a3004cd30228932b9392",
+    "examples/extlibs/dispatch_card.xl": "2beaceed0ff827dc8303c2ffa73e5b22e340240e355ac9441eebe4e2eab8a2ad"
+  },
+  "toolsRevision": "5b85962715a4ad5dde3fd08014cb8643bdafa21d"
+}
