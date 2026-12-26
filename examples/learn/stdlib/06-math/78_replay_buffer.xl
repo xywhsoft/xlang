@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/06-math/78_replay_buffer.xl
+// 第一轮先生成 4 字节的模拟数据，再打乱它们。
+Random draw = Random(uint64(23))
+bytes original = draw.bytes(4)
+Buffer first = Buffer(original)
+draw.shuffleBuffer(first)
+
+// 第二轮用已有空间接收相同的 4 个字节。
+draw.seed(uint64(23))
+Buffer replay = Buffer(b"....")
+draw.fillBytes(replay)
+println(replay.toBytes() == original)
+draw.shuffleBuffer(replay)
+println(replay.toBytes() == first.toBytes())

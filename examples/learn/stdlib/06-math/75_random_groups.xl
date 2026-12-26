@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/06-math/75_random_groups.xl
+// 同一个生成器先分组，再为选手抽签。
+Random draw = Random(uint64(18))
+string groups = draw.string(4, "AB")
+array order = ["Lin", "Wu", "Sun", "Ma"]
+draw.shuffle(order)
+
+// 复核时准备同一初始名单，并按相同顺序调用两个操作。
+draw.seed(uint64(18))
+array replay = ["Lin", "Wu", "Sun", "Ma"]
+println(groups == draw.string(4, "AB"))
+draw.shuffle(replay)
+println(order == replay)

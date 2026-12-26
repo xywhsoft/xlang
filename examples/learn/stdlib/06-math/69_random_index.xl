@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/06-math/69_random_index.xl
+// 假设有 4 个座位，数组下标从 0 到 3。
+int seats = 4
+int index = random.range(0, seats)
+println(index >= 0 and index < seats)
+// 面向读者的座位号从 1 到 4，两个端点都可以选。
+int number = random.rangeClosed(1, seats)
+println(number >= 1 and number <= seats)

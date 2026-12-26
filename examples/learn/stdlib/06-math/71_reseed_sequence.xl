@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/06-math/71_reseed_sequence.xl
+// 固定种子可以重放一次实验。记下每一步用的是哪种读取操作。
+random.seed(uint64(42))
+uint32 first = random.u32()
+uint64 second = random.u64()
+
+// 试着在下面两次读取之间多读一次，观察第二个比较结果。
+random.seed(uint64(42))
+println(first == random.u32())
+println(second == random.u64())

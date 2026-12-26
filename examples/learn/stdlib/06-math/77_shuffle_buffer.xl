@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/06-math/77_shuffle_buffer.xl
+// 每个标签只占一个 ASCII 字节。不能用这种方式打乱多字节汉字。
+Buffer first = Buffer("ABCD")
+Buffer second = Buffer("ABCD")
+random.seed(uint64(11))
+random.shuffleBuffer(first)
+random.seed(uint64(11))
+random.shuffleBuffer(second)
+println(first.len())
+println(first.toBytes() == second.toBytes())

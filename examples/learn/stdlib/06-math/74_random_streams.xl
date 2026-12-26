@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/06-math/74_random_streams.xl
+// 在同一个程序中分别模拟座位和等待时间。
+Random seats = Random(uint64(30))
+Random delays = Random(uint64(12))
+uint64 index = seats.below(uint64(8))
+float wait = delays.real()
+uint64 next = seats.u64()
+
+// 重设各自的种子。重放时两条序列可以交错使用。
+seats.seed(uint64(30))
+delays.seed(uint64(12))
+println(wait == delays.real())
+println(index == seats.below(uint64(8)))
+println(next == seats.u64())

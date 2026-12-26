@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/06-math/70_random_fraction.xl
+// 单独给出上界时，below 从 0 开始，不取上界。
+uint64 bound = uint64(8)
+uint64 sample = random.below(bound)
+println(sample < bound)
+// real 生成 [0, 1) 中的浮点数。可以用 sampleRate < 0.25 表示四分之一的概率。
+float sampleRate = random.real()
+println(sampleRate >= 0.0 and sampleRate < 1.0)

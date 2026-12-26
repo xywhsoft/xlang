@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/06-math/73_repeat_shuffle.xl
+// shuffle 直接修改传入的数组，两轮实验要分别准备初始顺序。
+array first = [1, 2, 3, 4]
+array second = [1, 2, 3, 4]
+random.seed(uint64(100))
+random.shuffle(first)
+random.seed(uint64(100))
+random.shuffle(second)
+println(first == second)
+// 元素个数保持不变。可以临时打印 first 看具体顺序。
+println(first.length)

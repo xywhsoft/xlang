@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/06-math/72_random_labels.xl
+// 用 A、B 两个字母模拟 6 次分组，实际顺序每次都可能变化。
+string labels = random.string(6, "AB")
+println(string.len(labels))
+// 把两种合法字符都去掉，不应该剩下其他字符。
+string rest = string.replace(labels, "A", "")
+println(string.replace(rest, "B", "") == "")

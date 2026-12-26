@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/06-math/76_random_bytes.xl
+// 返回新字节串时要指定长度。
+random.seed(uint64(24))
+bytes sample = random.bytes(4)
+println(sample.length)
+
+// 填充时使用目标已有的长度。重放同一段数据来比较两种写法。
+Buffer target = Buffer(b"....")
+random.seed(uint64(24))
+random.fillBytes(target)
+println(target.toBytes() == sample)
