@@ -2,6 +2,17 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localProtocolReplacements": {
+    "date": "2026-12-26",
+    "platform": "win_x64",
+    "packages": {
+      "mqtt": "xmqtt",
+      "redis": "xredis"
+    },
+    "provenance": "dev/release-materials/provenance/mqtt-redis-retirement-20261226.json",
+    "provenanceSha256": "c2828330dcfa6795c0488bfc82653d216a5cb63a43065d422caf6543d5f3bde7",
+    "externalPublishPerformed": false
+  },
   "localXbotWebSdk": {
     "date": "2026-12-21",
     "platform": "win_x64",

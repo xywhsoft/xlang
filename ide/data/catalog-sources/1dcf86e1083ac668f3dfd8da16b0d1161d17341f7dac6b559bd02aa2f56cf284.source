@@ -1,0 +1,133 @@
+export const c_uint XREDIS_REFRESH_OK = 0
+export const c_uint XREDIS_REFRESH_STALE = 1
+export const c_uint XREDIS_REFRESH_TIMEOUT = 2
+export const c_uint XREDIS_REFRESH_CLOSED = 3
+export const c_uint XREDIS_REFRESH_POLICY = 4
+export const c_uint XREDIS_REFRESH_OVERLOADED = 5
+export const c_uint XREDIS_REFRESH_TRANSPORT = 6
+export const c_uint XREDIS_REFRESH_SERVER = 7
+export const c_uint XREDIS_REFRESH_PROTOCOL = 8
+export const c_uint XREDIS_REFRESH_LIMIT = 9
+export const c_uint XREDIS_REFRESH_MEMORY = 10
+export const c_int XREDIS_REFRESH_STEP_ERROR = -1
+export const c_int XREDIS_REFRESH_IDLE = 0
+export const c_int XREDIS_REFRESH_WAIT = 1
+export const c_int XREDIS_REFRESH_MORE = 2
+export const c_int XREDIS_REFRESH_DONE = 3
+export const c_int XREDIS_REFRESH_BUSY = 4
+
+export extern "xredisclusterrefreshconfig" struct ClusterRefreshConfig @header("xlang_xredis_client.h")
+    c_size Size
+    c_size MaxSeeds
+    c_size MaxHostBytes
+    c_size MaxControlBytes
+    c_size MaxSnapshotBytes
+    c_size MaxAttempts
+    c_size MaxWaits
+    int64 Timeout
+    int64 RetryDelay
+    c_uint Format
+    ClusterLimits Limits
+end
+
+export extern "xredisclusterrefreshinfo" struct ClusterRefreshInfo @header("xlang_xredis_client.h")
+    c_size Size
+    bool Closing
+    bool Closed
+    bool Active
+    bool Busy
+    bool Dirty
+    uint64 DesiredEpoch
+    uint64 PublishedEpoch
+    uint64 Generation
+    uint64 Started
+    uint64 Coalesced
+    uint64 CacheHits
+    uint64 Completed
+    c_uint LastStatus
+    c_size Seeds
+    c_size ControlBytes
+end
+
+export extern "XL6RedisClusterMapInfo" struct ClusterMapInfo @header("xlang_xredis_client.h")
+    c_size Size
+    uint64 Generation
+    uint64 Epoch
+    ClusterAddress Origin
+    c_size StorageBytes
+end
+
+export extern "XL6RedisClusterRefreshResult" struct ClusterRefreshResult @header("xlang_xredis_client.h")
+    c_size Size
+    c_uint Status
+    uint64 Epoch
+    uint64 Generation
+    c_size Attempts
+    c_size Waits
+    c_size ProviderCalls
+    bool Published
+    bool StaleAtPublish
+    bool QueryObserved
+    c_uint Provider
+    c_int Admission
+    c_int Parse
+    ClusterAddress Origin
+    RequestResult Query
+    bool HasNative
+    bool HasMap
+end
+
+extern "xredisClusterMapRelease" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _releaseMap(ClusterMap value)
+extern "xl6RedisClusterMapSlotDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropMapSlot(ClusterMapSlot slot)
+extern "xl6RedisRequestDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropRefreshRequest(ClusterRefreshRequest request)
+extern "xl6RedisClusterRefreshRelease" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _releaseRefresh(ClusterRefresh refresh)
+
+export extern "xredisclustermap*" class ClusterMap @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisClusterMapPolicy")
+    native point handle
+    extern "xl6RedisClusterMapRetain" @no_raise @c_result("owned_view") @factory(1,0,_releaseMap) func retain() as ClusterMap
+    extern "xl6RedisClusterMapInfo" @no_raise @c_const(0) @c_outputs(1,2) @c_status(1) @c_output_view(2,"bytes") func info() as (ClusterMapInfo,bytes?)
+    extern "xl6RedisClusterMapTopology" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_releaseTopology) func topology() as ClusterTopology
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func release()
+end
+
+export extern "XL6RedisClusterMapSlot*" class ClusterMapSlot @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisClusterMapSlotPolicy")
+    native point handle
+    static extern "xl6RedisClusterMapSlotAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropMapSlot) func allocate() as ClusterMapSlot
+    extern "Stale" @c_field get stale() as bool
+    extern "xl6RedisClusterMapSlotTake" @no_raise @c_result("owned_view") @factory(1,0,_releaseMap) func take() as ClusterMap
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6RedisRequest*" class ClusterRefreshRequest @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisClusterRefreshRequestPolicy")
+    native point handle
+    static extern "xl6RedisRequestAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropRefreshRequest) func allocate() as ClusterRefreshRequest
+    extern "xl6RedisRequestWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6RedisRequestCancel" @no_raise func cancel() as bool
+    extern "xl6RedisClusterRefreshPoll" @no_raise @c_outputs(-1,1) func poll() as (c_int,ClusterRefreshResult)
+    extern "xl6RedisClusterRefreshOrigin" @no_raise @c_outputs(1,2) @c_status(1) @c_output_view(2,"bytes") func origin() as (ClusterAddress,bytes?)
+    extern "xl6RedisClusterRefreshMap" @no_raise @c_result("owned_view") @factory(1,0,_releaseMap) func snapshot() as ClusterMap?
+    extern "xl6RedisClusterRefreshNative" @no_raise @c_result("owned_view") @factory(1,0,_dropClusterNative) func resultFuture() as ClusterNative?
+    extern "xl6RedisClusterRefreshReply" @no_raise @c_result("owned_view") @factory(1,0,_releaseReply) func reply() as Reply?
+    extern "xl6RedisClusterRefreshRaiseCause" @no_raise @c_result("bool_status") func raiseCause()
+    extern "xl6RedisRequestRaiseAdmissionError" @no_raise @c_result("bool_status") func raiseAdmissionError()
+    extern "xl6RedisRequestClear" @no_raise func clear()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6RedisClusterRefresh*" class ClusterRefresh @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisClusterRefreshPolicy")
+    native point handle
+    static extern "xl6RedisClusterRefreshConfigInit" @no_raise @c_output(0,1) func configInit() as ClusterRefreshConfig
+    static extern "xl6RedisClusterRefreshCreate" @no_raise @c_array_group(1,1,3,"size_t",4) @c_array_record(1,"xredisclusteraddress") @c_array_span_field(1,"Host.Data","Host.Size",0,"const uint8_t*","size_t") @c_array_field(1,"Port",1,"value") @c_array_field(1,"Tls",2,"value") @c_ref(5) @c_result("owned_view") @factory(4,0,_releaseRefresh) func open(ClusterNodes nodes, array<bytes> hosts, array<c_ushort> ports, array<bool> tls, int count, ClusterRefreshConfig config) as ClusterRefresh
+    extern "xl6RedisClusterRefreshRetain" @no_raise @c_result("owned_view") @factory(1,0,_releaseRefresh) func retain() as ClusterRefresh
+    extern "xl6RedisClusterRefreshStart" @no_raise func start(bool force, ClusterRefreshRequest output) as c_int
+    extern "xl6RedisClusterRefreshInvalidate" @no_raise @c_result("bool_status") func invalidate()
+    extern "xl6RedisClusterRefreshDiscover" @no_raise @c_const(1) @c_result("integer_min",0) func discover(ClusterMap snapshot) as c_int
+    extern "xl6RedisClusterRefreshStep" @no_raise @c_result("integer_min",0) func step() as c_int
+    extern "xl6RedisClusterRefreshPending" @no_raise @c_result("owned_view") @factory(1,0,_dropClusterPending) func pending() as ClusterPending?
+    extern "xl6RedisClusterRefreshNextWake" @no_raise func nextWake() as c_double
+    extern "xl6RedisClusterRefreshSnapshot" @no_raise @c_result("integer_min",0) func snapshot(ClusterMapSlot slot) as c_int
+    extern "xl6RedisClusterRefreshInfo" @no_raise @c_output(1,1) @c_output_size(1,"Size") func info() as ClusterRefreshInfo
+    extern "xl6RedisClusterRefreshClose" @no_raise @c_result("bool_status") func close()
+    extern "xl6RedisClusterRefreshClosed" @no_raise @c_result("owned_view") @factory(1,0,_destroyClosed) func closed() as Closed
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func release()
+end

@@ -57,15 +57,16 @@ def compare(xl, legacy, out):
     for name, expected in {**CASES, **LESSONS}.items():
         original = (legacy / "test" if name in CASES else lessons) / (name + ".xl")
         text = original.read_text(encoding="utf8")
-        if text.splitlines().count("import redis") != 1:
-            raise ValueError(f"review legacy import in {original}")
+        expected_import = "import redis" if name in CASES else "import xredis as redis"
+        if re.findall(r"(?m)^import (?:redis|xredis)\b.*$", text) != [expected_import]:
+            raise ValueError(f"review Redis import in {original}")
         results = {}
         for owner in (legacy, PACKAGE):
             folder = out / name / owner.name
             folder.mkdir(parents=True)
             source = folder / original.name
-            source.write_bytes((text if owner == legacy else text.replace(
-                "import redis\n", "import xredis as redis\n")).encode())
+            target = "import redis" if owner == legacy else "import xredis as redis"
+            source.write_bytes(text.replace(expected_import + "\n", target + "\n", 1).encode())
             env = dict(os.environ, XLANG_PACKAGE_PATH=str(owner.parent))
             run([xl, "run", source], folder, env, expected, timeout=540)
             image = folder / ("check.exe" if os.name == "nt" else "check")

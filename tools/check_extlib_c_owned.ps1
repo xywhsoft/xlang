@@ -13,7 +13,7 @@ if (Test-Path -LiteralPath $work) { throw 'Use a fresh acceptance directory' }
 $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
 $utf8 = [Text.UTF8Encoding]::new($false)
 $checks = [Collections.Generic.List[object]]::new()
-$packages = @('terraform_state','redis','bson','gettext','siphash128','blake2','blake3',
+$packages = @('terraform_state','xredis','bson','gettext','siphash128','blake2','blake3',
     'zstd','sharedmem','csv','xml.sax','zip','xhttp','xhttp.protocol','xhttp.body','xhttp.client',
     'xhttp.multipart','xhttp.form_data','xhttp.body_async','xhttp.body_codec','xhttp.body_decode',
     'xhttp.body_file','xhttp.body_stream')
@@ -77,8 +77,6 @@ try {
     $nativeCases = @(
         @('bson-smoke','bson','test/test_bson_smoke.c'),
         @('bson-boundaries','bson','test/test_boundaries.c'),
-        @('redis','redis','test/test_redis.c'),
-        @('redis-alloc','redis','test/test_redis_alloc.c'),
         @('gettext','gettext','test/test_gettext.c'),
         @('terraform','terraform_state','test/test_terraform_state.c'),
         @('blake2','blake2','test/test_blake2_native.c'),

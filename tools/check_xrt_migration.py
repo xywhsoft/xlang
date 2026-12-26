@@ -88,7 +88,9 @@ def check_inputs(report, package, fixtures, override, sdk):
 
 
 def migrate_redis(text):
-    if not text.startswith("import redis\n") or text.count("import redis\n") != 1:
+    imports = re.findall(r"(?m)^import (?:redis|xredis)\b.*$", text)
+    if (imports not in (["import redis"], ["import xredis as redis"])
+            or not text.startswith(imports[0] + "\n")):
         raise ValueError("review the Redis fixture before migrating its import")
     return text.replace("import redis\n", "import xredis as redis\n", 1)
 

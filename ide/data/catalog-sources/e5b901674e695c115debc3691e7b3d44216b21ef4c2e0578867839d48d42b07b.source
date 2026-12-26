@@ -1,0 +1,94 @@
+export const c_int XMQTT_NEGOTIATION_STATE_ERROR = -4
+export const c_int XMQTT_NEGOTIATION_RESTRICTED = -3
+export const c_int XMQTT_NEGOTIATION_PROTOCOL_ERROR = -2
+export const c_int XMQTT_NEGOTIATION_LOCAL_ERROR = -1
+export const c_int XMQTT_NEGOTIATION_REJECTED = 0
+export const c_int XMQTT_NEGOTIATION_DONE = 1
+
+export const c_uint XMQTT_NEGOTIATION_OK = 0
+export const c_uint XMQTT_NEGOTIATION_ARGUMENT = 4001
+export const c_uint XMQTT_NEGOTIATION_SESSION = 4002
+export const c_uint XMQTT_NEGOTIATION_CLIENT_ID = 4003
+export const c_uint XMQTT_NEGOTIATION_AUTH_METHOD = 4004
+export const c_uint XMQTT_NEGOTIATION_AUTH_DATA = 4005
+export const c_uint XMQTT_NEGOTIATION_RESPONSE_INFO = 4006
+export const c_uint XMQTT_NEGOTIATION_PACKET_SIZE = 4007
+export const c_uint XMQTT_NEGOTIATION_QOS = 4008
+export const c_uint XMQTT_NEGOTIATION_RETAIN = 4009
+export const c_uint XMQTT_NEGOTIATION_TOPIC_ALIAS = 4010
+export const c_uint XMQTT_NEGOTIATION_WILDCARD = 4011
+export const c_uint XMQTT_NEGOTIATION_SHARED = 4012
+export const c_uint XMQTT_NEGOTIATION_SUBSCRIPTION_ID = 4013
+export const c_uint XMQTT_NEGOTIATION_SESSION_EXPIRY = 4014
+
+export extern "xmqttnegotiationconfig" struct NegotiationConfig @header("xlang_xmqtt_negotiation.h")
+    c_size Size
+    c_uint Version
+    bool HasSessionState
+    CodecConfig Codec
+end
+
+export extern "xmqttnegotiationissue" struct NegotiationIssue @header("xlang_xmqtt_negotiation.h")
+    c_int Status
+    c_uint Error
+    c_uint Property
+end
+
+export extern "XL6XmqttNegotiationReport" struct NegotiationReport @header("xlang_xmqtt_negotiation.h")
+    c_int Status
+    bool HasIssue
+    NegotiationIssue Issue
+    c_size Required
+    c_int ErrorKind
+    c_int ErrorCode
+end
+
+export extern "XL6XmqttNegotiatedInfo" struct NegotiatedInfo @header("xlang_xmqtt_negotiation.h")
+    c_size Size
+    c_uint Version
+    bool Accepted
+    bool SessionPresent
+    bool ServerAssignedId
+    bool HasAuthMethod
+    c_uchar Reason
+    c_uchar MaximumQos
+    bool RetainAvailable
+    bool WildcardAvailable
+    bool SharedAvailable
+    bool SubscriptionIdsAvailable
+    c_ushort KeepAlive
+    c_ushort SendReceiveMaximum
+    c_ushort ReceiveMaximum
+    c_ushort SendAliasMaximum
+    c_ushort ReceiveAliasMaximum
+    c_uint SendPacketBytes
+    c_uint ReceivePacketBytes
+    c_uint RequestedSessionExpiry
+    c_uint SessionExpiry
+    c_size ClientIdBytes
+    c_size AuthMethodBytes
+    c_size ServerReferenceBytes
+    c_size ResponseInfoBytes
+    bool HasServerReference
+    bool HasResponseInfo
+end
+
+extern "xl6XmqttNegotiatedRollback" @header("xlang_xmqtt_negotiation.h") @no_raise @nonblocking @c_result("local_drop") func _dropNegotiated(Negotiated value)
+
+export extern "XL6XmqttNegotiated*" class Negotiated @header("xlang_xmqtt_negotiation.h") @lifetime("owned") @policy("xl6XmqttNegotiatedPolicy")
+    native point handle
+    static extern "xl6XmqttNegotiationDefaults" @no_raise @c_output(0,1) func defaults() as NegotiationConfig
+    static extern "xl6XmqttNegotiatedOpen" @no_raise @c_result("owned_view") @factory(0,0,_dropNegotiated) func open() as Negotiated
+    extern "xl6XmqttNegotiate" @no_raise @c_null(3,"const xmqttnegotiationconfig*") @c_output(7) func apply(Packet request, Packet reply, Properties? connectProperties=null, Properties? ackProperties=null, Properties? will=null) as NegotiationReport
+    extern "xl6XmqttNegotiate" @no_raise @c_ref(2) @c_output(7) func apply(Packet request, Packet reply, NegotiationConfig config, Properties? connectProperties=null, Properties? ackProperties=null, Properties? will=null) as NegotiationReport
+    extern "xl6XmqttNegotiatedCheck" @no_raise @c_null(2,"const xmqttcodecconfig*") @c_output(5) func check(Packet packet, Properties? properties=null, Properties? will=null) as NegotiationReport
+    extern "xl6XmqttNegotiatedCheck" @no_raise @c_ref(1) @c_output(5) func check(Packet packet, CodecConfig codec, Properties? properties=null, Properties? will=null) as NegotiationReport
+    extern "xl6XmqttNegotiatedRaiseError" @no_raise @c_result("bool_status") func raiseError()
+    extern "xl6XmqttNegotiatedInfo" @no_raise @c_const(0) @c_output(1,1) func info() as NegotiatedInfo
+    extern "xl6XmqttNegotiatedCopyClientId" @no_raise @c_const(0) @c_result("bytes_view") func copyClientId() as bytes?
+    extern "xl6XmqttNegotiatedCopyAuthMethod" @no_raise @c_const(0) @c_result("bytes_view") func copyAuthMethod() as bytes?
+    extern "xl6XmqttNegotiatedCopyServerReference" @no_raise @c_const(0) @c_result("bytes_view") func copyServerReference() as bytes?
+    extern "xl6XmqttNegotiatedCopyResponseInfo" @no_raise @c_const(0) @c_result("bytes_view") func copyResponseInfo() as bytes?
+    extern "xl6XmqttNegotiatedClear" @no_raise @c_result("bool_status") func clear()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

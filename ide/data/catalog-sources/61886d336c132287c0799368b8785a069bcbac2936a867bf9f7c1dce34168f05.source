@@ -1,0 +1,42 @@
+export const c_uint XREDIS_READ_BEGIN = 1
+export const c_uint XREDIS_READ_DATA = 2
+export const c_uint XREDIS_READ_END = 3
+export const c_int XREDIS_READ_NEXT = 0
+export const c_int XREDIS_READ_PAUSE = 1
+export const c_int XREDIS_READ_FAIL = 2
+
+export const c_int XREDIS_READER_ERROR = -1
+export const c_int XREDIS_READER_MORE = 0
+export const c_int XREDIS_READER_READY = 1
+export const c_int XREDIS_READER_PAUSED = 2
+export const c_int XREDIS_READER_YIELD = 3
+
+export extern "const xredisreadevent*" class ReadEvent @header("xlang_xredis_reader.h") @lifetime("callback")
+    native point handle
+    extern "Kind" @c_field get kind() as c_uint
+    extern "Type" @c_field get type() as c_uint
+    extern "Flags" @c_field get flags() as c_uint
+    extern "Depth" @c_field get depth() as c_size
+    extern "Length" @c_field get length() as uint64
+    extern "Integer" @c_field get integer() as int64
+    extern "Boolean" @c_field get boolean() as bool
+    extern "xl6RedisEventData" @no_raise @c_result("bytes_view") func data() as bytes?
+end
+
+export typedef ReadProc = func(ReadEvent) as c_int
+
+extern "xl6RedisReaderDestroy" @header("xlang_xredis_reader.h") @no_raise @nonblocking @c_result("local_drop") func _destroyReader(Reader reader)
+
+export extern "XL6RedisReader*" class Reader @header("xlang_xredis_reader.h") @lifetime("owned") @policy("xl6RedisReaderPolicy")
+    native point handle
+
+    static extern "xl6RedisReaderConfigInit" @no_raise @c_output(0,1) func configInit() as ReaderConfig
+    static extern "xl6RedisReaderCreate" @no_raise @c_null(0,"const xredisreaderconfig*") @c_owned_callback(0,-1,"XL6RedisReadOwner",2) @c_result("owned_view") @factory(4,0,_destroyReader) func open(ReadProc callback) as Reader
+    static extern "xl6RedisReaderCreate" @no_raise @c_ref(0) @c_owned_callback(1,-1,"XL6RedisReadOwner",2) @c_result("owned_view") @factory(4,0,_destroyReader) func open(ReaderConfig config, ReadProc callback) as Reader
+    extern "xl6RedisReaderFeed" @no_raise @c_bytes_view(0) @c_result("integer_min",0) func feed(bytes input, c_size offset=0) as c_int
+    extern "Consumed" @c_field get consumed() as c_size
+    extern "xl6RedisReaderInfo" @no_raise @c_const(0) @c_output(1,1) @c_output_size(1,"Size") func info() as ReaderInfo
+    extern "xl6RedisReaderReset" @no_raise @c_result("bool_status") func reset()
+    extern "xl6RedisReaderFinish" @no_raise @c_result("bool_status") func finish()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

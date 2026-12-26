@@ -81,11 +81,11 @@ $existingHardeningNames = @(
 $platformNames = @(
     "canbus", "clickhouse", "clip", "coap", "com", "daemon", "docker", "enet",
     "etcd", "ftp", "git", "gpio", "ldap", "libusb",
-    "mdns", "minio", "modbus", "mqtt", "nanomsg", "nats", "neo4j", "nsq", "ntp",
-    "op", "opentelemetry", "passkey", "pcap", "portaudio", "procps", "prometheus", "redis", "rtmp",
+    "mdns", "minio", "modbus", "nanomsg", "nats", "neo4j", "nsq", "ntp",
+    "op", "opentelemetry", "passkey", "pcap", "portaudio", "procps", "prometheus", "rtmp",
     "sciter", "serial", "sharedmem", "singleinstance", "snmp", "socks", "sysinfo",
     "uia", "ui.auto", "upnp", "vault", "volc.core", "volc.phone", "volc.sts", "watch", "webview",
-    "xui", "zeromq"
+    "xmqtt", "xredis", "xui", "zeromq"
 )
 
 $packages = New-Object System.Collections.Generic.List[object]

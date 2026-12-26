@@ -1,6 +1,6 @@
 {
   "format": "xlang-catalog-sources-1",
-  "catalogSha256": "f68880253c9bf471896d547f4b1b954d781a49389ed1ea42d9b7bb0c6f2c9390",
+  "catalogSha256": "0dda7111372afa765310c4921dae724e97065ce22dee6413f82896635b82f197",
   "entries": [
     {
       "path": "docs/HTTP标准库实施与验收.md",
@@ -1308,26 +1308,6 @@
       "state": "available"
     },
     {
-      "path": "release/win_x64/extlibs/mqtt/README.md",
-      "sha256": "1d205bdfb106b5f6578455fa8991a52c0777139a2d9929f411eda0692b8222ed",
-      "state": "available"
-    },
-    {
-      "path": "release/win_x64/extlibs/mqtt/src/mqtt.xl",
-      "sha256": "f391ade830359ee6e5385fa99ccd48d585efa8f26a69ba203d4f6dd8336268b9",
-      "state": "available"
-    },
-    {
-      "path": "release/win_x64/extlibs/mqtt/src/mqtt_net.xl",
-      "sha256": "3a1391bca8cc67c687d4b2327b40f303336e11fc17d7b53950f5707f415053b5",
-      "state": "available"
-    },
-    {
-      "path": "release/win_x64/extlibs/mqtt/xlang.package.json",
-      "sha256": "d52794e53151535cb624c48ed5127173f0a0d9aafb84341b51a75058f9dc910d",
-      "state": "available"
-    },
-    {
       "path": "release/win_x64/extlibs/msgpack/README.md",
       "sha256": "fe78fe5fa830e0ce2126ec2925fd236c9f43aac4101f0cbdcc6bc87d33bc1dcc",
       "state": "available"
@@ -1740,21 +1720,6 @@
     {
       "path": "release/win_x64/extlibs/ratatui/xlang.package.json",
       "sha256": "4020d3c0035d3ea0c2e179447ff35c0c1fed030a82c7ce97ec3cf1ae97227830",
-      "state": "available"
-    },
-    {
-      "path": "release/win_x64/extlibs/redis/README.md",
-      "sha256": "ae0a5edd77541ee7c80824e68a65463c485fe360a292c9e36d91017a0bc63037",
-      "state": "available"
-    },
-    {
-      "path": "release/win_x64/extlibs/redis/src/redis.xl",
-      "sha256": "288fa8a40171843167be5dc4b155e6fad2832fa033b01164ca81fe99162ec795",
-      "state": "available"
-    },
-    {
-      "path": "release/win_x64/extlibs/redis/xlang.package.json",
-      "sha256": "0eb2748080215c6184d0a4ebcb52003bdcdfae6d4d8a9a23218d13af1a680e48",
       "state": "available"
     },
     {
@@ -3300,6 +3265,171 @@
     {
       "path": "release/win_x64/extlibs/xml.sax/xlang.package.json",
       "sha256": "c271a9498c1bb605d7af116be0c9feebbbcb5f709bddd42a3cc4525fccf61410",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xmqtt/README.md",
+      "sha256": "51d9c32307accfb6731738574dc52d0590c55a10d7b1d3720b4bf4af4dab91ac",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xmqtt/src/compat.xl",
+      "sha256": "5a2341572f94a65dd73a39497e8ab75a86ae88d28fe10b42dabd75d9bd760aca",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xmqtt/src/journal.xl",
+      "sha256": "ab6a3120ca37833e21c784b61dfd3fff296288e93ee93e9965ba8b7bda963578",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xmqtt/src/negotiation.xl",
+      "sha256": "e5b901674e695c115debc3691e7b3d44216b21ef4c2e0578867839d48d42b07b",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xmqtt/src/packet.xl",
+      "sha256": "f68f375c20043eee0c9349004114356519f7ddbe38db1f03132873b94f5ec84c",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xmqtt/src/properties.xl",
+      "sha256": "39f10a768494d13efe1488e6d675b56ad531ecbaf1d380b40bd906f7feed3058",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xmqtt/src/session.xl",
+      "sha256": "db345fce3aa510ffb5f7e477eb013dd48345f23a5068186fd0db315cddc856f3",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xmqtt/src/session_image.xl",
+      "sha256": "783053103b86fd981294e0141d20f51aaa196803cc86cb67bde698c38b7c7fa0",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xmqtt/src/store_delta.xl",
+      "sha256": "e336c0e90cac7cb45daad3e1858fdad56b8e385f00da81ed584f33d0c091d8e7",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xmqtt/src/store_session.xl",
+      "sha256": "b3add0ce24186f0b768e4bf67403bfdd79f385e41a488296f1eb49a111e3cd4f",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xmqtt/src/store_state.xl",
+      "sha256": "eaa413adca68c6a20b75e2bfde10b04e9cd61fc9b470ab455e8dc13ed7eb2f87",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xmqtt/src/wire.xl",
+      "sha256": "a98321086c90950d4a7d71ce64036f7374e161ec11d7584be2199c838b751125",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xmqtt/xlang.package.json",
+      "sha256": "c175e68a41e33d43028f7ed0b06fb67281505df475140a9d37b4cf1192aa5743",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xredis/README.md",
+      "sha256": "44bb4b94b89dcfce29873fd3b988b2074826db04fa40795a20e886551ba0767f",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xredis/src/client.xl",
+      "sha256": "38c3683484e6f0b695fc6becd2b36fec970570fc035ff735203c18a60420f346",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xredis/src/cluster_client.xl",
+      "sha256": "64926066444262b960bd3df5a83460f6393d79a13b596fc8c9a5f0e240579ccf",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xredis/src/cluster_nodes.xl",
+      "sha256": "29ab366c223b78033772efcf443675c269444aa9bf682e5b9a932caee71da353",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xredis/src/cluster_refresh.xl",
+      "sha256": "1dcf86e1083ac668f3dfd8da16b0d1161d17341f7dac6b559bd02aa2f56cf284",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xredis/src/cluster_route.xl",
+      "sha256": "9bb4f155ab531390d94321947ef0d7b2af5753218396540f0653dba9c920626f",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xredis/src/cluster_topology.xl",
+      "sha256": "f62c158d2cc592449b823511f9ee08672961fd3066f8ef01e4a68a7e7cc3232d",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xredis/src/command.xl",
+      "sha256": "e561a196d79360c25f9754ec447bd8bde733a4574abf7ed604d609eabf18c16e",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xredis/src/compat.xl",
+      "sha256": "8a527df8e01e4ac2ca80848254f785803dbc2b50a39df5f9f23e74312d34ae91",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xredis/src/pool.xl",
+      "sha256": "62632bcb66c12650b91a6c0ac7a0bb75e9afd43fb1a96e1f3f5aed47cb2fa1c6",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xredis/src/pubsub.xl",
+      "sha256": "5246523fc5ffe735569f0cf6cec91ef55c7b8d95ba07def32a19adeb590a1c6e",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xredis/src/reader.xl",
+      "sha256": "61886d336c132287c0799368b8785a069bcbac2936a867bf9f7c1dce34168f05",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xredis/src/reply.xl",
+      "sha256": "d67d62e1d7ac5bd1c875a30c80e41f2ce2db1116b45ffce3bdd85b6ead30e1cd",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xredis/src/role.xl",
+      "sha256": "10146edd47db01b264863321a4093dcb1e65a696225ef40e075fc89f55dedd1d",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xredis/src/sentinel.xl",
+      "sha256": "e6f63922685e36bd592fe24c8568545aa9096d14eef7988ab37e97e715f20f57",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xredis/src/session.xl",
+      "sha256": "355dad0a0472c9e5eaa53f8dbd750114bbac4850f1529f542e98868e9b2ba61e",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xredis/src/subscriber.xl",
+      "sha256": "2fe0793766db40634198fba73f6975269878146f327615d4b9c2d47dc4238472",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xredis/src/subscriptions.xl",
+      "sha256": "4b2fe823136f544907985832c8135529c8a9a0a97c09b9e89751598fd7a2a152",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xredis/src/tracking.xl",
+      "sha256": "02b5aa18ff3b4962c782def53dde117a6693a6c03bc55a51efda7aedcc5ff085",
+      "state": "available"
+    },
+    {
+      "path": "release/win_x64/extlibs/xredis/xlang.package.json",
+      "sha256": "2a0d2ea58af17f0e73dd483b5e2c0dbedd6738f75f2211486b19bb41559fe608",
       "state": "available"
     },
     {

@@ -1,0 +1,108 @@
+export const c_uint XREDIS_CLUSTER_CLIENT_COMPLETE = 0
+export const c_uint XREDIS_CLUSTER_CLIENT_TIMEOUT = 1
+export const c_uint XREDIS_CLUSTER_CLIENT_CANCELLED = 2
+export const c_uint XREDIS_CLUSTER_CLIENT_CLOSED = 3
+export const c_uint XREDIS_CLUSTER_CLIENT_MEMORY = 4
+export const c_uint XREDIS_CLUSTER_CLIENT_INTERNAL = 5
+export const c_uint XREDIS_CLUSTER_CLIENT_LIMIT = 6
+export const c_uint XREDIS_CLUSTER_CLIENT_RESOURCE = 7
+
+export extern "XL6RedisClusterClientConfig" struct ClusterClientConfig @header("xlang_xredis_client.h")
+    c_size Size
+    c_size MaxRequests
+    c_size MaxCommandBytes
+    c_size MaxStorageBytes
+    c_size MaxSteps
+    int64 RefreshMin
+    int64 RefreshRetryMax
+    ClusterRefreshConfig Refresh
+    ClusterRouteConfig Route
+end
+
+export extern "xredisclusterclientinfo" struct ClusterClientInfo @header("xlang_xredis_client.h")
+    c_size Size
+    bool Closing
+    bool Closed
+    bool Dirty
+    c_size Requests
+    c_size APIs
+    c_size CommandBytes
+    c_size StorageBytes
+    c_size HeapEntries
+    uint64 Accepted
+    uint64 Completed
+    uint64 Rejected
+    uint64 Generation
+    uint64 Epoch
+    uint64 Refreshes
+    uint64 RefreshCompleted
+    uint64 RefreshFailures
+    uint64 Moved
+    c_uint LastRefresh
+    c_uint StopStatus
+    c_double NextRefresh
+end
+
+export extern "xredisclusterclientready" struct ClusterClientReady @header("xlang_xredis_client.h")
+    c_uint Status
+    uint64 Generation
+    uint64 Epoch
+end
+
+export extern "XL6RedisClusterClientResult" struct ClusterClientResult @header("xlang_xredis_client.h")
+    c_size Size
+    c_uint Status
+    uint64 Generation
+    c_double QueueSeconds
+    c_double TotalSeconds
+    bool RouteObserved
+    bool RefreshObserved
+    c_uint RefreshStatus
+    ClusterRouteResult Route
+    bool HasNative
+end
+
+extern "xl6RedisClusterClientRelease" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _releaseClusterClient(ClusterClient client)
+extern "xrtFutureDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropClusterSignal(ClusterSignal signal)
+extern "xl6RedisRequestDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _dropClusterRequest(ClusterClientRequest request)
+
+export extern "xfuture*" class ClusterSignal @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisClusterSignalPolicy")
+    native point handle
+    extern "xrtFutureWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6RedisClusterSignalPoll" @no_raise @c_outputs(-1,1) func poll() as (c_int,ClusterClientReady)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6RedisRequest*" class ClusterClientRequest @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisClusterClientRequestPolicy")
+    native point handle
+    static extern "xl6RedisClusterClientRequestAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropClusterRequest) func allocate() as ClusterClientRequest
+    extern "xl6RedisClusterClientWaitResult" @no_raise @c_output(1,1) func waitResult() as c_int
+    extern "xl6RedisRequestWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6RedisRequestCancel" @no_raise func cancel() as bool
+    extern "xl6RedisClusterClientPoll" @no_raise @c_outputs(-1,1) func poll() as (c_int,ClusterClientResult)
+    extern "xl6RedisClusterClientHosts" @no_raise @c_outputs(1,2) @c_status(1) @c_output_view(1,"bytes") @c_output_view(2,"bytes") func hosts() as (bytes?,bytes?)
+    extern "xl6RedisClusterClientNative" @no_raise @c_result("owned_view") @factory(1,0,_dropClusterNative) func resultFuture() as ClusterNative?
+    extern "xl6RedisClusterClientReply" @no_raise @c_result("owned_view") @factory(1,0,_releaseReply) func reply() as Reply?
+    extern "xl6RedisClusterClientControlReply" @no_raise @c_result("owned_view") @factory(1,0,_releaseReply) func controlReply() as Reply?
+    extern "xl6RedisClusterClientRaiseCause" @no_raise @c_result("bool_status") func raiseCause()
+    extern "xl6RedisClusterClientRaiseControlCause" @no_raise @c_result("bool_status") func raiseControlCause()
+    extern "xl6RedisRequestRaiseAdmissionError" @no_raise @c_result("bool_status") func raiseAdmissionError()
+    extern "xl6RedisRequestClear" @no_raise func clear()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6RedisClusterClient*" class ClusterClient @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisClusterClientPolicy")
+    native point handle
+    static extern "xl6RedisClusterClientConfigInit" @no_raise @c_output(0,1) func configInit() as ClusterClientConfig
+    static extern "xl6RedisClusterClientCreate" @no_raise @c_array_group(3,3,3,"size_t",6) @c_array_record(3,"xredisclusteraddress") @c_array_span_field(3,"Host.Data","Host.Size",0,"const uint8_t*","size_t") @c_array_field(3,"Port",1,"value") @c_array_field(3,"Tls",2,"value") @c_ref(7) @c_result("owned_view") @factory(6,0,_releaseClusterClient) func open(NetEngine engine, uint64 affinity, ClusterNodes nodes, array<bytes> hosts, array<c_ushort> ports, array<bool> tls, int count, ClusterClientConfig config) as ClusterClient
+    extern "xl6RedisClusterClientRetain" @no_raise @c_result("owned_view") @factory(1,0,_releaseClusterClient) func retain() as ClusterClient
+    extern "xl6RedisClusterClientCall" @no_raise @c_array_group(2,1,1,"size_t",2) @c_array_record(2,"xbytesview") @c_array_span_field(2,"Data","Size",0,"const uint8_t*","size_t") func call(c_ushort slot, array<bytes> arguments, int count, int64 timeout, ClusterClientRequest request) as c_int
+    extern "xl6RedisClusterClientCallSync" @no_raise @c_array_group(2,1,1,"size_t",2) @c_array_record(2,"xbytesview") @c_array_span_field(2,"Data","Size",0,"const uint8_t*","size_t") func callSync(c_ushort slot, array<bytes> arguments, int count, int64 timeout, ClusterClientRequest request) as c_int
+    extern "xl6RedisClusterClientReady" @no_raise @c_result("owned_view") @factory(1,0,_dropClusterSignal) func ready() as ClusterSignal
+    extern "xl6RedisClusterClientClosed" @no_raise @c_result("owned_view") @factory(1,0,_dropClusterSignal) func closed() as ClusterSignal
+    extern "xl6RedisClusterClientSnapshot" @no_raise @c_result("integer_min",0) func snapshot(ClusterMapSlot slot) as c_int
+    extern "xl6RedisClusterClientInvalidate" @no_raise func invalidate() as bool
+    extern "xl6RedisClusterClientInfo" @no_raise @c_output(1,1) @c_output_size(1,"Size") func info() as ClusterClientInfo
+    extern "xl6RedisClusterClientClose" @no_raise @c_result("bool_status") func close()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func release()
+end

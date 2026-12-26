@@ -1,0 +1,67 @@
+export const c_int XMQTT_JOURNAL_UNCERTAIN = -6
+export const c_int XMQTT_JOURNAL_IO = -5
+export const c_int XMQTT_JOURNAL_CORRUPT = -4
+export const c_int XMQTT_JOURNAL_STATE = -3
+export const c_int XMQTT_JOURNAL_ERROR = -2
+export const c_int XMQTT_JOURNAL_EMPTY = 0
+export const c_int XMQTT_JOURNAL_DONE = 1
+export const c_int XMQTT_JOURNAL_LIMIT = 2
+export const c_int XMQTT_JOURNAL_BUSY = 3
+
+export const c_uint XMQTT_JOURNAL_NOT_COMMITTED = 0
+export const c_uint XMQTT_JOURNAL_MAY_BE_COMMITTED = 1
+export const c_uint XMQTT_JOURNAL_COMMITTED = 2
+
+export const c_uint XMQTT_JOURNAL_RECOVERING = 0
+export const c_uint XMQTT_JOURNAL_READY = 1
+export const c_uint XMQTT_JOURNAL_POISONED = 2
+
+export extern "XL6XmqttJournalConfig" struct JournalConfig @header("xlang_xmqtt_journal.h")
+    c_size Size
+    c_uint Version
+    uint64 Generation
+    c_uint PayloadSchema
+    c_size MaxTransactionBytes
+    c_size MaxMemoryBytes
+    uint64 MaxFileBytes
+end
+
+export extern "xmqttjournalprefix" struct JournalPrefix @header("xlang_xmqtt_journal.h")
+    uint64 Sequence
+    uint64 End
+    c_uint Chain
+end
+
+export extern "XL6XmqttJournalRecordInfo" struct JournalRecordInfo @header("xlang_xmqtt_journal.h")
+    uint64 Sequence
+    c_size Size
+end
+
+export extern "xmqttjournalinfo" struct JournalInfo @header("xlang_xmqtt_journal.h")
+    c_uint State
+    c_uint Effect
+    uint64 Sequence
+    uint64 CommittedEnd
+    uint64 AttemptSequence
+    uint64 AttemptEnd
+    c_size MemoryBytes
+    c_uint Chain
+end
+
+extern "xl6XmqttJournalRollback" @header("xlang_xmqtt_journal.h") @no_raise @nonblocking @c_result("local_drop") func _dropJournal(Journal value)
+
+export extern "XL6XmqttJournal*" class Journal @header("xlang_xmqtt_journal.h") @lifetime("owned") @policy("xl6XmqttJournalPolicy")
+    native point handle
+    static extern "xl6XmqttJournalDefaults" @no_raise @c_output(0,1) func defaults() as JournalConfig
+    static extern "xl6XmqttJournalAllocate" @no_raise @c_result("owned_view") @factory(0,0,_dropJournal) func allocate() as Journal
+    extern "xl6XmqttJournalInitialize" @no_raise @c_ref(1) @c_bytes_view(2) func initialize(File file, JournalConfig config, bytes binding) as c_int
+    extern "xl6XmqttJournalOpen" @no_raise @c_ref(1) @c_bytes_view(2) func open(File file, JournalConfig config, bytes binding) as c_int
+    extern "xl6XmqttJournalOpenAtPrefix" @no_raise @c_ref(1) @c_bytes_view(2) @c_ref(3) func openAtPrefix(File file, JournalConfig config, bytes binding, JournalPrefix prefix) as c_int
+    extern "xl6XmqttJournalNext" @no_raise @c_outputs(-1,1) func next() as (c_int,JournalRecordInfo)
+    extern "xl6XmqttJournalCopyCurrent" func copyCurrent() as bytes
+    extern "xl6XmqttJournalCopyCurrentInto" @no_raise @c_span(0,"void*","size_t") @c_output(3,1) func copyCurrentInto(Buffer output) as c_size
+    extern "xl6XmqttJournalAppend" @no_raise @c_bytes_view(0) @c_outputs(-1,2) func append(bytes payload) as (c_int,uint64)
+    extern "xl6XmqttJournalInfo" @no_raise @c_output(1,1) func info() as JournalInfo
+    extern "xl6XmqttJournalRaiseError" @no_raise @c_result("bool_status") func raiseError()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

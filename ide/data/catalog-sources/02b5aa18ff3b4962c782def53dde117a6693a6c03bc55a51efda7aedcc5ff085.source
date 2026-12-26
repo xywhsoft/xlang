@@ -1,0 +1,95 @@
+export const c_uint XREDIS_TRACKING_PREFIXES_MAX = 64
+export const c_uint XREDIS_TRACKING_BCAST = 1
+export const c_uint XREDIS_TRACKING_OPTIN = 2
+export const c_uint XREDIS_TRACKING_OPTOUT = 4
+export const c_uint XREDIS_TRACKING_NOLOOP = 8
+export const c_uint XREDIS_TRACKING_REDIRECT = 16
+export const c_size XREDIS_TRACKING_OBSERVATION_BYTES_DEFAULT = 65536
+export const c_uint XREDIS_TRACKING_KEYS = 0
+export const c_uint XREDIS_TRACKING_FLUSH = 1
+export const c_uint XREDIS_TRACKING_REDIRECT_BROKEN = 2
+export const c_int XREDIS_TRACKING_ERROR = -2
+export const c_int XREDIS_TRACKING_MALFORMED = -1
+export const c_int XREDIS_TRACKING_OTHER = 0
+export const c_int XREDIS_TRACKING_EVENT = 1
+
+export extern "XL6RedisTrackingConfig" struct TrackingConfig @header("xlang_xredis_client.h")
+    c_size Size
+    bool Enabled
+    c_uint Flags
+    int64 Redirect
+end
+
+export extern "xredistrackinginfo" struct TrackingInfo @header("xlang_xredis_client.h")
+    c_size Size
+    c_size Bytes
+    c_size Reserved
+    uint64 Sequence
+    uint64 Rejected
+    bool Enabled
+    bool Preparing
+end
+
+export extern "XL6RedisTrackingResult" struct TrackingResult @header("xlang_xredis_client.h")
+    RequestResult Request
+    uint64 Sequence
+end
+
+export extern "XL6RedisCachingResult" struct CachingResult @header("xlang_xredis_client.h")
+    TrackingResult Query
+    TrackingResult Control
+    bool ControlReceived
+end
+
+export extern "XL6RedisTrackingEvent" struct TrackingEvent @header("xlang_xredis_client.h")
+    c_uint Kind
+    c_size FirstKey
+    c_size Keys
+    uint64 Redirect
+end
+
+export class Tracking
+    static extern "xl6RedisTrackingConfigInit" @header("xlang_xredis_client.h") @no_raise @c_output(0,1) func configInit() as TrackingConfig
+    static extern "xl6RedisTrackingEventRead" @header("xlang_xredis_client.h") @no_raise @c_const(0) @c_outputs(1,2) func eventRead(Reply reply) as (c_int,TrackingEvent)
+end
+
+extern "xl6RedisRequestDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _destroyTrackingRequest(TrackingRequest request)
+extern "xl6RedisRequestDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _destroyCachingRequest(CachingRequest request)
+extern "xl6RedisTrackingPushDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _destroyTrackingPush(TrackingPush push)
+
+export extern "XL6RedisRequest*" class TrackingRequest @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisTrackingRequestPolicy")
+    native point handle
+    static extern "xl6RedisRequestAllocate" @no_raise @c_result("owned_view") @factory(0,0,_destroyTrackingRequest) func allocate() as TrackingRequest
+    extern "xl6RedisRequestWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6RedisRequestCancel" @no_raise func cancel() as bool
+    extern "xl6RedisTrackingPoll" @no_raise @c_outputs(-1,1) func poll() as (c_int,TrackingResult)
+    extern "xl6RedisRequestReply" @no_raise @c_result("owned_view") @factory(1,0,_releaseReply) func reply() as Reply?
+    extern "xl6RedisRequestRaiseAdmissionError" @no_raise @c_result("bool_status") func raiseAdmissionError()
+    extern "xl6RedisRequestRaiseCause" @no_raise @c_result("bool_status") func raiseCause()
+    extern "xl6RedisRequestClear" @no_raise func clear()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "XL6RedisRequest*" class CachingRequest @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisCachingRequestPolicy")
+    native point handle
+    static extern "xl6RedisRequestAllocate" @no_raise @c_result("owned_view") @factory(0,0,_destroyCachingRequest) func allocate() as CachingRequest
+    extern "xl6RedisRequestWaitFor" @no_raise func waitFor(int64 timeout=-1) as c_int
+    extern "xl6RedisRequestCancel" @no_raise func cancel() as bool
+    extern "xl6RedisCachingPoll" @no_raise @c_outputs(-1,1) func poll() as (c_int,CachingResult)
+    extern "xl6RedisRequestReply" @no_raise @c_result("owned_view") @factory(1,0,_releaseReply) func reply() as Reply?
+    extern "xl6RedisRequestRaiseAdmissionError" @no_raise @c_result("bool_status") func raiseAdmissionError()
+    extern "xl6RedisRequestRaiseCause" @no_raise @c_result("bool_status") func raiseCause()
+    extern "xl6RedisCachingControlReply" @no_raise @c_result("owned_view") @factory(1,0,_releaseReply) func controlReply() as Reply?
+    extern "xl6RedisCachingControlRaiseCause" @no_raise @c_result("bool_status") func raiseControlCause()
+    extern "xl6RedisRequestClear" @no_raise func clear()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
+export extern "xredistrackingpush*" class TrackingPush @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisTrackingPushPolicy")
+    native point handle
+    static extern "xl6RedisTrackingPushAllocate" @no_raise @c_result("owned_view") @factory(0,0,_destroyTrackingPush) func allocate() as TrackingPush
+    extern "Sequence" @c_field get sequence() as uint64
+    extern "xl6RedisTrackingPushTakeReply" @no_raise @c_result("owned_view") @factory(1,0,_releaseReply) func takeReply() as Reply?
+    extern "xl6RedisTrackingPushClear" @no_raise func clear()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

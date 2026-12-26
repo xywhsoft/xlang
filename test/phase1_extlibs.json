@@ -76,7 +76,7 @@
     { "name": "gettext", "case": "extlib_gettext.xl", "example": "data_format/gettext.xl" },
     { "name": "ical", "case": "extlib_ical.xl", "example": "data_format/ical.xl" },
     { "name": "barcode", "case": "extlib_barcode.xl", "example": "graphics/barcode.xl" },
-    { "name": "redis", "case": "extlib_redis.xl", "example": "database/redis.xl" },
+    { "name": "xredis", "case": "extlib_xredis.xl", "example": "database/redis.xl" },
     { "name": "ntp", "case": "extlib_ntp.xl", "example": "net/ntp.xl" },
     { "name": "socks", "case": "extlib_socks.xl", "example": "net/socks.xl" },
     { "name": "xssh", "case": "extlib_xssh.xl", "example": "net/xssh.xl", "cSmoke": "release/win_x64/extlibs/xssh/test/test_xssh.c" },
@@ -84,7 +84,7 @@
     { "name": "xregex", "case": "extlib_xregex.xl", "example": "data_format/xregex.xl" },
     { "name": "modbus", "case": "extlib_modbus.xl", "example": "net/modbus.xl" },
     { "name": "epub", "case": "extlib_epub.xl", "example": "data_format/epub.xl" },
-    { "name": "mqtt", "case": "extlib_mqtt.xl", "example": "net/mqtt.xl", "cSmoke": "release/win_x64/extlibs/mqtt/test/test_mqtt.c" },
+    { "name": "xmqtt", "case": "extlib_xmqtt.xl", "example": "net/mqtt.xl" },
     { "name": "memcached", "case": "extlib_memcached.xl", "example": "database/memcached.xl" },
     { "name": "vcard", "case": "extlib_vcard.xl", "example": "data_format/vcard.xl" },
     { "name": "slugify", "case": "extlib_slugify.xl", "example": "data_format/slugify.xl" }

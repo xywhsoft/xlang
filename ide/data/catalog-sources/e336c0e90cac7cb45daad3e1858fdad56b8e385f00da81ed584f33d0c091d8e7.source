@@ -1,0 +1,67 @@
+export const c_uint XMQTT_STORE_DELTA_SCHEMA = 0x584d4401
+export const c_uchar XMQTT_STORE_DELTA_ATTEMPTED = 1
+export const c_uchar XMQTT_STORE_DELTA_SENT = 2
+export const c_uchar XMQTT_STORE_DELTA_CLEAN_START = 1
+export const c_uchar XMQTT_STORE_DELTA_SESSION_PRESENT = 2
+
+export const c_uint XMQTT_STORE_BIND = 1
+export const c_uint XMQTT_STORE_OPEN = 2
+export const c_uint XMQTT_STORE_END = 3
+export const c_uint XMQTT_STORE_CLEAR = 4
+export const c_uint XMQTT_STORE_OUT_PUT = 5
+export const c_uint XMQTT_STORE_OUT_ATTEMPT = 6
+export const c_uint XMQTT_STORE_OUT_PUBREL = 7
+export const c_uint XMQTT_STORE_OUT_COMPLETE = 8
+export const c_uint XMQTT_STORE_IN_ACCEPT = 9
+export const c_uint XMQTT_STORE_IN_PUBREL = 10
+export const c_uint XMQTT_STORE_IN_COMPLETE = 11
+export const c_uint XMQTT_STORE_INBOX_ACK = 12
+export const c_uint XMQTT_STORE_IN_TRACK = 13
+
+export const c_int XMQTT_STORE_DELTA_ERROR = -3
+export const c_int XMQTT_STORE_DELTA_MALFORMED = -2
+export const c_int XMQTT_STORE_DELTA_PROTOCOL = -1
+export const c_int XMQTT_STORE_DELTA_DONE = 1
+export const c_int XMQTT_STORE_DELTA_LIMIT = 2
+
+export extern "xmqttstoredeltaconfig" struct StoreDeltaConfig @header("xlang_xmqtt_store_delta.h")
+    c_size Size
+    c_uint Version
+    CodecConfig Codec
+    c_size MaxOperations
+    c_size MaxBytes
+end
+
+export extern "XL6XmqttStoreOperation" struct StoreOperation @header("xlang_xmqtt_store_delta.h")
+    c_uint Type
+    c_uchar Flags
+    c_uchar Reason
+    c_ushort Identifier
+    c_uint Expiry
+    uint64 Epoch
+    uint64 Key
+    uint64 WallMilliseconds
+end
+
+export extern "XL6XmqttStoreOperationInfo" struct StoreOperationInfo @header("xlang_xmqtt_store_delta.h")
+    StoreOperation Operation
+    c_size DataSize
+end
+
+extern "xl6XmqttStoreDeltaRollback" @header("xlang_xmqtt_store_delta.h") @no_raise @nonblocking @c_result("local_drop") func _dropStoreDelta(StoreDeltaBatch value)
+
+export extern "XL6XmqttStoreDelta*" class StoreDeltaBatch @header("xlang_xmqtt_store_delta.h") @lifetime("owned") @policy("xl6XmqttStoreDeltaPolicy")
+    native point handle
+    static extern "xl6XmqttStoreDeltaDefaults" @no_raise @c_output(0,1) func defaults() as StoreDeltaConfig
+    static extern "xl6XmqttStoreDeltaOpen" @no_raise @c_result("owned_view") @factory(2,0,_dropStoreDelta) func open(c_size capacity, c_size propertyCapacity) as StoreDeltaBatch
+    extern "xl6XmqttStoreDeltaAdd" @no_raise @c_ref(0) @c_result("bool_status") func add(StoreOperation operation, bytes body=b"")
+    extern "xl6XmqttStoreDeltaCount" @no_raise @c_const(0) func count() as c_size
+    extern "xl6XmqttStoreDeltaAt" @no_raise @c_const(0) @c_output(2,1) func at(c_size index) as StoreOperationInfo
+    extern "xl6XmqttStoreDeltaCopyData" @c_const(0) func copyData(c_size index) as bytes
+    extern "xl6XmqttStoreDeltaRead" @no_raise @c_ref(1) func read(bytes input, StoreDeltaConfig config) as c_int
+    extern "xl6XmqttStoreDeltaSize" @no_raise @c_ref(0) @c_outputs(-1,2) func measure(StoreDeltaConfig config) as (c_int,c_size)
+    extern "xl6XmqttStoreDeltaWrite" @no_raise @c_span(0,"void*","size_t") @c_ref(1) @c_outputs(-1,4) func writeInto(Buffer output, StoreDeltaConfig config) as (c_int,c_size)
+    extern "xl6XmqttStoreDeltaRaiseError" @no_raise @c_result("bool_status") func raiseError()
+    extern "xl6XmqttStoreDeltaClear" @no_raise @c_result("bool_status") func clear()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

@@ -47,8 +47,11 @@ class Transfers(unittest.TestCase):
                 check_transfers(self.code.replace(before, after, 1))
 
     def test_import_only(self):
-        self.assertEqual(migrate_redis("import redis\nredis.command()"), "import xredis as redis\nredis.command()")
-        for text in ("", "import redis as db\n", "import redis\nimport redis\n"):
+        migrated = "import xredis as redis\nredis.command()"
+        self.assertEqual(migrate_redis("import redis\nredis.command()"), migrated)
+        self.assertEqual(migrate_redis(migrated), migrated)
+        for text in ("", "import redis as db\n", "import redis\nimport redis\n",
+                     "import redis\n" + migrated, "import xredis as redis\n" + migrated):
             with self.assertRaises(ValueError):
                 migrate_redis(text)
 

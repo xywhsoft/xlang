@@ -1,0 +1,58 @@
+export const c_uint XREDIS_INIT_REQUIRE_MASTER = 16
+export const c_uint XREDIS_INIT_REQUIRE_REPLICA = 32
+export const c_uint XREDIS_INIT_REQUIRE_SENTINEL = 64
+export const c_uint XREDIS_ROLE_MASTER = 1
+export const c_uint XREDIS_ROLE_REPLICA = 2
+export const c_uint XREDIS_ROLE_SENTINEL = 3
+export const c_int XREDIS_ROLE_ERROR = -1
+export const c_int XREDIS_ROLE_MALFORMED = -2
+export const c_int XREDIS_ROLE_LIMIT = -3
+export const c_int XREDIS_ROLE_OTHER = 0
+export const c_int XREDIS_ROLE_VALUE = 1
+export const c_int XREDIS_ROLE_SERVER_ERROR = 2
+export const c_uint XREDIS_ROLE_LINK_OTHER = 0
+export const c_uint XREDIS_ROLE_LINK_CONNECT = 1
+export const c_uint XREDIS_ROLE_LINK_CONNECTING = 2
+export const c_uint XREDIS_ROLE_LINK_SYNC = 3
+export const c_uint XREDIS_ROLE_LINK_CONNECTED = 4
+
+export extern "xredisrolelimits" struct RoleLimits @header("xlang_xredis_client.h")
+    c_size Size
+    c_size MaxEntries
+    c_size MaxPayloadBytes
+end
+
+export extern "XL6RedisRoleCursor" struct RoleCursor @header("xlang_xredis_client.h")
+    c_size Next
+    c_size Remaining
+    c_uint Kind
+end
+
+export extern "XL6RedisRoleInfo" struct RoleInfo @header("xlang_xredis_client.h")
+    c_uint Kind
+    int64 Offset
+    c_ushort MasterPort
+    c_uint Link
+    RoleCursor Replicas
+    RoleCursor Monitored
+end
+
+export extern "XL6RedisRoleReplica" struct RoleReplica @header("xlang_xredis_client.h")
+    c_ushort Port
+    int64 Offset
+end
+
+extern "xl6RedisRoleDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _destroyRole(Role role)
+
+export extern "XL6RedisRole*" class Role @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisRolePolicy")
+    native point handle
+    static extern "xl6RedisRoleAllocate" @no_raise @c_result("owned_view") @factory(0,0,_destroyRole) func allocate() as Role
+    static extern "xl6RedisRoleLimitsInit" @no_raise @c_output(0,1) func limitsInit() as RoleLimits
+    extern "xl6RedisRoleRead" @no_raise @c_null(2,"const xredisrolelimits*") @c_output(3,1) func read(Reply reply) as c_int
+    extern "xl6RedisRoleRead" @no_raise @c_ref(1) @c_output(3,1) func read(Reply reply, RoleLimits limits) as c_int
+    extern "xl6RedisRoleInfo" @no_raise @c_outputs(1,2,3) @c_status(1) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func info() as (RoleInfo,bytes?,bytes?)
+    extern "xl6RedisRoleReplicaNext" @no_raise @c_outputs(1,2,3) @c_status(1) @c_output_view(3,"bytes") func replicaNext() as (bool,RoleReplica,bytes?)
+    extern "xl6RedisRoleMasterNext" @no_raise @c_outputs(1,2) @c_status(1) @c_output_view(2,"bytes") func masterNext() as (bool,bytes?)
+    extern "xl6RedisRoleClear" @no_raise func clear()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

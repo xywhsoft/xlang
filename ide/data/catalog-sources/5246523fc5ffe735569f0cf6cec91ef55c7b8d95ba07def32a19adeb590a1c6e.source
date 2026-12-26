@@ -1,0 +1,48 @@
+export const c_uint XREDIS_PUBSUB_NAMES_MAX = 1024
+export const c_uint XREDIS_PUBSUB_NAME_ABSENT = 1
+export const c_uint XREDIS_PUBSUB_STRUCTURED = 2
+
+export const c_uint XREDIS_PUBSUB_CMD_SUBSCRIBE = 0
+export const c_uint XREDIS_PUBSUB_CMD_PSUBSCRIBE = 1
+export const c_uint XREDIS_PUBSUB_CMD_SSUBSCRIBE = 2
+export const c_uint XREDIS_PUBSUB_CMD_UNSUBSCRIBE = 3
+export const c_uint XREDIS_PUBSUB_CMD_PUNSUBSCRIBE = 4
+export const c_uint XREDIS_PUBSUB_CMD_SUNSUBSCRIBE = 5
+export const c_uint XREDIS_PUBSUB_CMD_PING = 6
+
+export const c_uint XREDIS_PUBSUB_MESSAGE = 0
+export const c_uint XREDIS_PUBSUB_PMESSAGE = 1
+export const c_uint XREDIS_PUBSUB_SMESSAGE = 2
+export const c_uint XREDIS_PUBSUB_SUBSCRIBE = 3
+export const c_uint XREDIS_PUBSUB_PSUBSCRIBE = 4
+export const c_uint XREDIS_PUBSUB_SSUBSCRIBE = 5
+export const c_uint XREDIS_PUBSUB_UNSUBSCRIBE = 6
+export const c_uint XREDIS_PUBSUB_PUNSUBSCRIBE = 7
+export const c_uint XREDIS_PUBSUB_SUNSUBSCRIBE = 8
+export const c_uint XREDIS_PUBSUB_PONG = 9
+
+export const c_int XREDIS_PUBSUB_ERROR = -2
+export const c_int XREDIS_PUBSUB_MALFORMED = -1
+export const c_int XREDIS_PUBSUB_OTHER = 0
+export const c_int XREDIS_PUBSUB_EVENT = 1
+
+export const c_int XREDIS_PUBSUB_ARGUMENT = 4001
+export const c_int XREDIS_PUBSUB_LIMIT = 4002
+export const c_int XREDIS_PUBSUB_OVERLAP = 4003
+export const c_int XREDIS_PUBSUB_CAPACITY = 4004
+
+export extern "XL6RedisPubSubEvent" struct PubSubEvent @header("xlang_xredis_pubsub.h")
+    c_uint Kind
+    c_uint Envelope
+    c_uint Flags
+    uint64 Subscriptions
+    c_size PayloadNode
+end
+
+export class PubSub
+    static extern "xl6RedisPubSubCommandSize" @header("xlang_xredis_pubsub.h") @no_raise @c_array_group(1,1,1,"size_t",2) @c_array_record(1,"xbytesview") @c_array_span_field(1,"Data","Size",0,"const uint8_t*","size_t") @c_output(3,1) func commandSize(c_uint command, array<bytes> names, int count=-1) as c_size
+    static extern "xl6RedisPubSubCommandWrite" @header("xlang_xredis_pubsub.h") @no_raise @c_span(0,"void*","size_t") @c_array_group(3,2,1,"size_t",3) @c_array_record(3,"xbytesview") @c_array_span_field(3,"Data","Size",0,"const uint8_t*","size_t") @c_output(5,1) func commandWrite(Buffer output, c_uint command, array<bytes> names, int count=-1) as c_size
+    static extern "xl6RedisPubSubEventRead" @header("xlang_xredis_pubsub.h") @no_raise @c_const(0) @c_outputs(1,2,3,4,5) @c_output_view(3,"bytes") @c_output_view(4,"bytes") @c_output_view(5,"bytes") func eventRead(Reply reply) as (c_int,PubSubEvent,bytes?,bytes?,bytes?)
+    static extern "xl6RedisPubSubPongRead" @header("xlang_xredis_pubsub.h") @no_raise @c_const(0) @c_null(1,"const xbytesview*") @c_outputs(2,3,4) @c_output_view(4,"bytes") func pongRead(Reply reply) as (c_int,PubSubEvent,bytes?)
+    static extern "xl6RedisPubSubPongReadExpected" @header("xlang_xredis_pubsub.h") @no_raise @c_const(0) @c_bytes_view(1) @c_outputs(2,3,4) @c_output_view(4,"bytes") func pongRead(Reply reply, bytes expected) as (c_int,PubSubEvent,bytes?)
+end

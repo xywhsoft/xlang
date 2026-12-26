@@ -1,5 +1,5 @@
 import terraform_state
-import redis
+import xredis as redis
 import bson
 import gettext
 import siphash128

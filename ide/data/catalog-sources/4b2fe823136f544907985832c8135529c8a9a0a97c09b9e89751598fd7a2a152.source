@@ -1,0 +1,91 @@
+export const c_uint XREDIS_SUBSCRIPTIONS_PENDING = 0
+export const c_uint XREDIS_SUBSCRIPTIONS_OK = 1
+export const c_uint XREDIS_SUBSCRIPTIONS_STALE = 2
+export const c_uint XREDIS_SUBSCRIPTIONS_CANCELLED = 3
+export const c_uint XREDIS_SUBSCRIPTIONS_TIMEOUT = 4
+export const c_uint XREDIS_SUBSCRIPTIONS_CLOSED = 5
+export const c_uint XREDIS_SUBSCRIPTIONS_SERVER_ERROR = 6
+export const c_uint XREDIS_SUBSCRIPTIONS_PROTOCOL = 7
+export const c_uint XREDIS_SUBSCRIPTIONS_LIMIT = 8
+export const c_uint XREDIS_SUBSCRIPTIONS_MEMORY = 9
+export const c_int XREDIS_SUBSCRIPTIONS_STEP_ERROR = -1
+export const c_int XREDIS_SUBSCRIPTIONS_WAIT = 0
+export const c_int XREDIS_SUBSCRIPTIONS_MORE = 1
+export const c_int XREDIS_SUBSCRIPTIONS_DONE = 2
+
+export extern "xredissubscriptionsconfig" struct SubscriptionsConfig @header("xlang_xredis_client.h")
+    c_size Size
+    c_size MaxSubscriptions
+    c_size MaxNameBytes
+    c_size MaxChangeBytes
+end
+
+export extern "xredissubscriptionsinfo" struct SubscriptionsInfo @header("xlang_xredis_client.h")
+    c_size Size
+    uint64 Revision
+    c_size Entries
+    c_size NameBytes
+    c_size SnapshotBytes
+    c_size ReferencedEntryBytes
+    bool Preparing
+end
+
+export extern "xredissubscriptionreplayconfig" struct SubscriptionReplayConfig @header("xlang_xredis_client.h")
+    c_size Size
+    SubscriberConfig Registry
+    c_size MaxBatchNames
+    c_size MaxBatchBytes
+    int64 Timeout
+end
+
+export extern "XL6RedisSubscriptionReplayResult" struct SubscriptionReplayResult @header("xlang_xredis_client.h")
+    c_size Size
+    c_uint Status
+    c_uint NativeStatus
+    uint64 Revision
+    c_size Acknowledged
+    c_size Batches
+    uint64 Subscriptions
+    uint64 ShardSubscriptions
+    bool HasErrorReply
+    bool HasCause
+end
+
+extern "xredisSubscriptionsRelease" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _releaseSubscriptions(Subscriptions store)
+extern "xredisSubscriptionSnapshotRelease" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _releaseSubscriptionSnapshot(SubscriptionSnapshot snapshot)
+extern "xl6RedisSubscriptionReplayDestroy" @header("xlang_xredis_client.h") @no_raise @nonblocking @c_result("local_drop") func _destroySubscriptionReplay(SubscriptionReplay replay)
+
+export extern "xredissubscriptions*" class Subscriptions @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisSubscriptionsPolicy")
+    native point handle
+    static extern "xl6RedisSubscriptionsConfigInit" @no_raise @c_output(0,1) func configInit() as SubscriptionsConfig
+    static extern "xl6RedisSubscriptionsCreate" @no_raise @c_null(0,"const xredissubscriptionsconfig*") @c_result("owned_view") @factory(1,0,_releaseSubscriptions) func open() as Subscriptions
+    static extern "xl6RedisSubscriptionsCreate" @no_raise @c_ref(0) @c_result("owned_view") @factory(1,0,_releaseSubscriptions) func open(SubscriptionsConfig config) as Subscriptions
+    extern "xl6RedisSubscriptionsRetain" @no_raise @c_result("owned_view") @factory(1,0,_releaseSubscriptions) func retain() as Subscriptions
+    extern "xl6RedisSubscriptionsApply" @no_raise @c_array_group(2,1,1,"size_t",2) @c_array_record(2,"xbytesview") @c_array_span_field(2,"Data","Size",0,"const uint8_t*","size_t") @c_outputs(-1,4) @c_result("integer_min",0) func apply(c_uint command, array<bytes> names, int count=-1) as (c_int,uint64)
+    extern "xl6RedisSubscriptionsInfo" @no_raise @c_output(1,1) @c_output_size(1,"Size") func info() as SubscriptionsInfo
+    extern "xl6RedisSubscriptionsSnapshot" @no_raise @c_result("owned_view") @factory(1,0,_releaseSubscriptionSnapshot) func snapshot() as SubscriptionSnapshot
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func release()
+end
+
+export extern "xredissubscriptionsnapshot*" class SubscriptionSnapshot @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisSubscriptionSnapshotPolicy")
+    native point handle
+    extern "xl6RedisSubscriptionSnapshotRetain" @no_raise @c_result("owned_view") @factory(1,0,_releaseSubscriptionSnapshot) func retain() as SubscriptionSnapshot
+    extern "xl6RedisSubscriptionSnapshotInfo" @no_raise @c_const(0) @c_output(1,1) @c_output_size(1,"Size") func info() as SubscriptionsInfo
+    extern "xl6RedisSubscriptionSnapshotAt" @no_raise @c_const(0) @c_outputs(2,3,4) @c_output_view(4,"bytes") func at(c_size index) as (c_int,c_uint,bytes?)
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func release()
+end
+
+export extern "XL6RedisSubscriptionReplay*" class SubscriptionReplay @header("xlang_xredis_client.h") @lifetime("owned") @policy("xl6RedisSubscriptionReplayPolicy")
+    native point handle
+    static extern "xl6RedisSubscriptionReplayConfigInit" @no_raise @c_output(0,1) func configInit() as SubscriptionReplayConfig
+    static extern "xl6RedisSubscriptionReplayAllocate" @no_raise @c_result("owned_view") @factory(0,0,_destroySubscriptionReplay) func allocate() as SubscriptionReplay
+    extern "xl6RedisSubscriptionReplayCreate" @no_raise @c_null(3,"const xredissubscriptionreplayconfig*") @c_output(4,1) func start(Subscriptions store, Client client) as c_int
+    extern "xl6RedisSubscriptionReplayCreate" @no_raise @c_ref(2) @c_output(4,1) func start(Subscriptions store, Client client, SubscriptionReplayConfig config) as c_int
+    extern "xl6RedisSubscriptionReplayStep" @no_raise @c_result("integer_min",0) func step() as c_int
+    extern "xl6RedisSubscriptionReplayPending" @no_raise @c_output(2,1) func pending(SubscriberRequest request) as c_int
+    extern "xl6RedisSubscriptionReplayResult" @no_raise @c_output(1,1) func result() as SubscriptionReplayResult
+    extern "xl6RedisSubscriptionReplayErrorReply" @no_raise @c_result("owned_view") @factory(1,0,_releaseReply) func errorReply() as Reply?
+    extern "xl6RedisSubscriptionReplayRaiseCause" @no_raise @c_result("bool_status") func raiseCause()
+    extern "xl6RedisSubscriptionReplayCancel" @no_raise func cancel() as bool
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

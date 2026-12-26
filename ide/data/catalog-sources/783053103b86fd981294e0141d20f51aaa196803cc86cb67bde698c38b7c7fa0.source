@@ -1,0 +1,21 @@
+export const c_uint XMQTT_SESSION_IMAGE_BINDING_MAX = 1024
+
+export extern "XL6XmqttSessionImageConfig" struct SessionImageConfig @header("xlang_xmqtt_session_image.h")
+    c_size Size
+    c_double MonotonicTime
+    uint64 WallMilliseconds
+    c_size MaxBytes
+end
+
+extern "xl6XmqttSessionImageRestoreRollback" @header("xlang_xmqtt_session_image.h") @no_raise @nonblocking @c_result("local_drop") func _dropSessionImageRestore(SessionImageRestore value)
+
+export extern "XL6XmqttSessionImageRestore*" class SessionImageRestore @header("xlang_xmqtt_session_image.h") @lifetime("owned") @policy("xl6XmqttSessionImageRestorePolicy")
+    native point handle
+    static extern "xl6XmqttSessionImageDefaults" @no_raise @c_output(0,1) func defaults() as SessionImageConfig
+    static extern "xl6XmqttSessionImageRestoreOpen" @no_raise @c_result("owned_view") @factory(0,0,_dropSessionImageRestore) func open() as SessionImageRestore
+    extern "xl6XmqttSessionRestoreImage" @no_raise @c_ref(0) @c_bytes_view(1) @c_ref(2) @c_bytes_view(3) @c_bytes_view(4) @c_result("owned_view") @factory(6,0,_dropSession) func restore(SessionConfig sessionConfig, bytes clientId, SessionImageConfig config, bytes binding, bytes image) as Session?
+    extern "xl6XmqttSessionRestoreAssignedImage" @no_raise @c_ref(0) @c_ref(1) @c_bytes_view(2) @c_bytes_view(3) @c_result("owned_view") @factory(5,0,_dropSession) func restoreAssigned(SessionConfig sessionConfig, SessionImageConfig config, bytes binding, bytes image) as Session?
+    extern "xl6XmqttSessionImageRestoreStatus" @no_raise @c_const(0) @c_output(1,1) func status() as c_int
+    extern "xl6XmqttSessionImageRestoreRaiseError" @no_raise @c_result("bool_status") func raiseError()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end

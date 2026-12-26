@@ -738,7 +738,7 @@ Representative and cross-cutting guards include:
 
 `check_release_tmp_artifacts.ps1` validates generated test text and also rejects tracked workspace-only output, control characters in tracked filenames, and unclassified files at the `demo6` root. Build products may remain ignored locally, but they cannot silently enter the source baseline.
 
-`check_extlib_mqtt.ps1` compiles the MQTT C implementation against the repository XRT snapshot, verifies all 16 generated native prototypes, exercises codec/allocation/loopback/handshake/cancellation boundaries, and repeats C/xlang examples through JIT, AOT and independent GCC. Source and product hashes bind evidence to one build. `check_extlib_mqtt.sh` runs the independent Linux C suite and both C examples with ASan/UBSan; it does not imply Linux xlang JIT/AOT validation.
+`check_extlib_mqtt.ps1` keeps the Phase 1 entry point and runs `check_extlib_protocols.py` with Python 3. It checks that the old standalone `mqtt` and `redis` packages have been removed, validates the installed `xmqtt` and `xredis` inputs, and runs the focused cases, compatibility tests and paired C/xlang examples through JIT and AOT. All network tests use local peers. `check_extlib_mqtt.sh` checks the two MQTT C examples under Linux ASan/UBSan.
 
 `check_extlib_serial.ps1` verifies the serial C ABI and generated prototypes, allocation-failure handling, JIT/AOT behavior, C/xlang example parity, and fixed-build hashes without requiring a physical serial device.
 

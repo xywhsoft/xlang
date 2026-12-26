@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "date": "2026-12-26",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "scope": "Replace only the standalone mqtt and redis extensions in both local package roots. Existing XRT bindings and other installed packages are unchanged.",
+  "packageRoots": [
+    "release/win_x64/extlibs",
+    "release/win_x64/toolchains/packages/common"
+  ],
+  "digestTool": "tools/eco_packages.py:digest",
+  "compiler": {
+    "path": "release/win_x64/xl.exe",
+    "sha256": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b"
+  },
+  "replacements": {
+    "mqtt": {
+      "retiredSha256": "9e722c27426b108b1a3059c7c7efad2b0f957e3602ff4cdc67d21b51c1fb4f8d",
+      "name": "xmqtt",
+      "version": "1.0.0",
+      "bindingSha256": "8d6831550112388b0fd0a236093548ffac65b3bc91a48c7c69f07e1c87d96cec",
+      "installedSha256": "757452f22d4ff5801abb8b442c51c8d9f9346712f3aa2e41428ac8b2c074fcf0"
+    },
+    "redis": {
+      "retiredSha256": "4c479d2ee12d26ef5e0dc63bce9fc5bdd62223b21ed2a6510ca3908d1c9b14fb",
+      "name": "xredis",
+      "version": "1.0.0",
+      "bindingSha256": "916565b201b56587d1fd27a44154c81a02cbad8cdc9ac856e93d5c3193cb4444",
+      "installedSha256": "6666724024699255d67670e02cb5c7e8cd47a3613e36ee460379c0a6627cad3c"
+    }
+  },
+  "ideCatalog": {
+    "commandsSha256": "0dda7111372afa765310c4921dae724e97065ce22dee6413f82896635b82f197",
+    "sourceIndexSha256": "7641c2854a4dd77a530378c6adaaa5105f02c3fac09f7307a731cb400fa8269a",
+    "publicPackages": 220,
+    "extensionEntries": 22930,
+    "removedModules": {
+      "mqtt": 24,
+      "redis": 15
+    },
+    "installedModules": {
+      "xmqtt": 701,
+      "xredis": 1537
+    }
+  },
+  "runtimeFiles": {
+    "extlibs/README.md": "b46b7b4b010244c6e8c1ea7cb497d3723636b9ce0414f6ee13affec550567e01",
+    "examples/extlibs/database/redis.xl": "0088802fc6d8d7644bcd3386fdceb0a22b63e966a22cc64aefd5e23dca1d8345",
+    "examples/extlibs/database/redis_c.c": "479213b16c461cebd9232a4af2449cc6be26cc190aade4ad8465b7d537f5b8aa",
+    "examples/extlibs/database/redis_live.xl": "d30fe0918cbd5ce7e91abb87ea6291cde9b3ffdbd1ca101a585520f0376f1a72",
+    "examples/extlibs/database/redis_live_c.c": "2f012315d3c7e8848d08b34fcbea498b2506c270df22ad8c430b3dc378d7371e",
+    "examples/extlibs/database/redis_resp.h": "0c3d92de4a28a23f27874437f009f34852040e4879d376a4f2f3463aaa18138b",
+    "examples/extlibs/net/mqtt.xl": "306339cde0b5c8ad022b36b1e5d1a86da0b57a612aad744e9423da2b01e42462",
+    "examples/extlibs/net/mqtt_311.h": "436fd369ad5614afe57489b3504e7962d032fe65b4f77a3f4dc0655158e91b7e",
+    "examples/extlibs/net/mqtt_c.c": "174c01878e7548c3fff8af1f0c6dc68eb36906105141006ac913214ddaa25b26",
+    "examples/extlibs/net/mqtt_tcp.xl": "a8f75215c8e8722c394c716f5f9fdf7a60887358b3160ef46c0168a4a12d9969",
+    "examples/extlibs/net/mqtt_tcp_c.c": "081718dc5668ed8297bd663de128a8b8eac7e2679cff40d663e628ad861417f5",
+    "examples/extlibs/run_extlibs.bat": "6db217ace7e15fa160cf0e4ab1d585e25bd77d0b02feef3a126d7fec3e73cc4f",
+    "examples/learn/catalog.json": "2ba8827b0c701679be0813cfba7b7cf7552b4da536d40540acda6abbb476bf93",
+    "examples/learn/extlibs/mqtt/01_read_binary_publish_fields.xl": "46f861314c046b4491de6713567ce8ca2cb259a35430665d6b4bd50b5eb5f732",
+    "examples/learn/extlibs/mqtt/02_measure_frame_from_prefix.xl": "642bc2f6920524bcc3e7405699e4c6fef502152e86ecc65dcd4c8a3a00c19d22",
+    "examples/learn/extlibs/mqtt/03_acknowledge_publish_on_loopback.xl": "489b3190d73b6a511831331dc4f8136c70818a4e3a0a6f1453b3e52986eceac2",
+    "examples/learn/extlibs/redis/01_encode_ping.xl": "675cbf29cbd6392dd1c071085e1f695da3ac48b7be260223e5729e9b3c8353a9",
+    "examples/learn/extlibs/redis/02_decode_integer.xl": "0a894108ac791644cf9c48793f26bec3a299a67f242f177937fae899b9131d7c",
+    "examples/learn/extlibs/redis/03_distinguish_empty_and_null_bulk.xl": "f34130ff333f46b1a05eb628b667c8aa797a59059fa80e6b65ad688873ed8702",
+    "examples/learn/extlibs/redis/04_echo_binary_bytes_on_loopback.xl": "75e834ce978f083f54ddc5618395c1ae2ef0486ec36df79aed4bbefb9f3c6d5e"
+  },
+  "acceptance": {
+    "jitAndStandalone": {
+      "guard": "tools/check_extlib_protocols.py",
+      "focusedAndCompatibilityCases": [
+        "xmqtt-compat_abort",
+        "xmqtt-compat_allocations",
+        "xmqtt-compat_codec",
+        "xmqtt-compat_stream",
+        "xmqtt-extlib_xmqtt",
+        "xredis-compat_allocations",
+        "xredis-compat_commands",
+        "xredis-compat_contract",
+        "xredis-extlib_xredis"
+      ],
+      "examples": [
+        "mqtt",
+        "mqtt_c",
+        "mqtt_tcp",
+        "mqtt_tcp_c",
+        "redis",
+        "redis_c",
+        "redis_live",
+        "redis_live_c"
+      ],
+      "additionalCases": [
+        "xlir_extlib_c_owned_inputs",
+        "xlir_extlib_redis_current_tcp"
+      ]
+    },
+    "redisComparison": {
+      "cases": 10,
+      "parser": "redis independent RESP: 957 frames, 16549 prefixes, 3 negative controls PASS"
+    },
+    "learnJitExamples": 7,
+    "ideCatalogTests": 14,
+    "otherCommandEntriesUnchanged": true
+  },
+  "limitations": [
+    "Local Windows validation only. No Linux sanitizer run or external deployment.",
+    "The broader check_release_extlibs.ps1 audit reports unrelated absolute paths and a missing xge_shape_ex dependency version.",
+    "The original delivery manifest does not match the local release/win_x64/xl.exe. This receipt does not certify the complete SDK."
+  ]
+}

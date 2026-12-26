@@ -1,0 +1,113 @@
+export const c_uint XMQTT_PROPERTY_SECTION_MAX = 268435459
+
+export const c_uint XMQTT_PROPERTY_PAYLOAD_FORMAT = 1
+export const c_uint XMQTT_PROPERTY_MESSAGE_EXPIRY = 2
+export const c_uint XMQTT_PROPERTY_CONTENT_TYPE = 3
+export const c_uint XMQTT_PROPERTY_RESPONSE_TOPIC = 8
+export const c_uint XMQTT_PROPERTY_CORRELATION_DATA = 9
+export const c_uint XMQTT_PROPERTY_SUBSCRIPTION_ID = 11
+export const c_uint XMQTT_PROPERTY_SESSION_EXPIRY = 17
+export const c_uint XMQTT_PROPERTY_ASSIGNED_CLIENT_ID = 18
+export const c_uint XMQTT_PROPERTY_SERVER_KEEP_ALIVE = 19
+export const c_uint XMQTT_PROPERTY_AUTH_METHOD = 21
+export const c_uint XMQTT_PROPERTY_AUTH_DATA = 22
+export const c_uint XMQTT_PROPERTY_REQUEST_PROBLEM_INFO = 23
+export const c_uint XMQTT_PROPERTY_WILL_DELAY = 24
+export const c_uint XMQTT_PROPERTY_REQUEST_RESPONSE_INFO = 25
+export const c_uint XMQTT_PROPERTY_RESPONSE_INFO = 26
+export const c_uint XMQTT_PROPERTY_SERVER_REFERENCE = 28
+export const c_uint XMQTT_PROPERTY_REASON_STRING = 31
+export const c_uint XMQTT_PROPERTY_RECEIVE_MAXIMUM = 33
+export const c_uint XMQTT_PROPERTY_TOPIC_ALIAS_MAXIMUM = 34
+export const c_uint XMQTT_PROPERTY_TOPIC_ALIAS = 35
+export const c_uint XMQTT_PROPERTY_MAXIMUM_QOS = 36
+export const c_uint XMQTT_PROPERTY_RETAIN_AVAILABLE = 37
+export const c_uint XMQTT_PROPERTY_USER = 38
+export const c_uint XMQTT_PROPERTY_MAXIMUM_PACKET_SIZE = 39
+export const c_uint XMQTT_PROPERTY_WILDCARD_AVAILABLE = 40
+export const c_uint XMQTT_PROPERTY_SUBSCRIPTION_ID_AVAILABLE = 41
+export const c_uint XMQTT_PROPERTY_SHARED_AVAILABLE = 42
+
+export const c_uint XMQTT_PROPERTY_BYTE = 1
+export const c_uint XMQTT_PROPERTY_UINT16 = 2
+export const c_uint XMQTT_PROPERTY_UINT32 = 3
+export const c_uint XMQTT_PROPERTY_VARIABLE = 4
+export const c_uint XMQTT_PROPERTY_STRING = 5
+export const c_uint XMQTT_PROPERTY_BINARY = 6
+export const c_uint XMQTT_PROPERTY_STRING_PAIR = 7
+
+export const c_uint XMQTT_PROPERTIES_CONNECT = 1
+export const c_uint XMQTT_PROPERTIES_CONNACK = 2
+export const c_uint XMQTT_PROPERTIES_PUBLISH = 3
+export const c_uint XMQTT_PROPERTIES_PUBACK = 4
+export const c_uint XMQTT_PROPERTIES_PUBREC = 5
+export const c_uint XMQTT_PROPERTIES_PUBREL = 6
+export const c_uint XMQTT_PROPERTIES_PUBCOMP = 7
+export const c_uint XMQTT_PROPERTIES_SUBSCRIBE = 8
+export const c_uint XMQTT_PROPERTIES_SUBACK = 9
+export const c_uint XMQTT_PROPERTIES_UNSUBSCRIBE = 10
+export const c_uint XMQTT_PROPERTIES_UNSUBACK = 11
+export const c_uint XMQTT_PROPERTIES_DISCONNECT = 14
+export const c_uint XMQTT_PROPERTIES_AUTH = 15
+export const c_uint XMQTT_PROPERTIES_WILL = 16
+
+export const c_int XMQTT_PROPERTIES_LOCAL_ERROR = -3
+export const c_int XMQTT_PROPERTIES_PROTOCOL_ERROR = -2
+export const c_int XMQTT_PROPERTIES_MALFORMED = -1
+export const c_int XMQTT_PROPERTIES_MORE = 0
+export const c_int XMQTT_PROPERTIES_DONE = 1
+
+export const c_int XMQTT_PROPERTY_ARGUMENT = 2001
+export const c_int XMQTT_PROPERTY_LIMIT = 2002
+export const c_int XMQTT_PROPERTY_CAPACITY = 2003
+export const c_int XMQTT_PROPERTY_MALFORMED = 2004
+export const c_int XMQTT_PROPERTY_PROTOCOL = 2005
+
+export extern "xmqttpropertyconfig" struct PropertyConfig @header("xlang_xmqtt_properties.h")
+    c_size Size
+    c_size MaxBytes
+    c_size MaxProperties
+    c_uint Utf8Flags
+end
+
+export extern "XL6XmqttProperty" struct Property @header("xlang_xmqtt_properties.h")
+    c_uint Id
+    c_uint Type
+    c_uint Number
+    ByteRange First
+    ByteRange Second
+end
+
+export extern "XL6XmqttPropertyReport" struct PropertyReport @header("xlang_xmqtt_properties.h")
+    c_int Status
+    c_size Count
+    c_size Consumed
+    ByteRange Raw
+    c_int ErrorKind
+    c_int ErrorCode
+end
+
+extern "xl6XmqttPropertiesRollback" @header("xlang_xmqtt_properties.h") @no_raise @nonblocking @c_result("local_drop") func _dropProperties(Properties table)
+
+export extern "XL6XmqttProperties*" class Properties @header("xlang_xmqtt_properties.h") @lifetime("owned") @policy("xl6XmqttPropertiesPolicy")
+    native point handle
+    static extern "xl6XmqttPropertiesDefaults" @no_raise @c_output(0,1) func defaults() as PropertyConfig
+    static extern "xl6XmqttPropertiesOpen" @no_raise @c_result("owned_view") @factory(1,0,_dropProperties) func open(c_size capacity) as Properties
+    extern "xl6XmqttPropertiesRead" @no_raise @c_null(4,"const xmqttpropertyconfig*") @c_output(5) func read(bytes input, c_uint scope, c_uint direction) as PropertyReport
+    extern "xl6XmqttPropertiesRead" @no_raise @c_ref(3) @c_output(5) func read(bytes input, c_uint scope, c_uint direction, PropertyConfig config) as PropertyReport
+    extern "xl6XmqttPropertiesRaiseReadError" @no_raise @c_result("bool_status") func raiseReadError()
+    extern "xl6XmqttPropertiesCount" @no_raise @c_const(0) func count() as c_size
+    extern "xl6XmqttPropertiesAt" @no_raise @c_const(0) @c_output(2,1) func at(c_size index) as Property
+    extern "xl6XmqttPropertiesFirst" @no_raise @c_const(0) @c_result("bytes_view") func copyFirst(c_size index) as bytes?
+    extern "xl6XmqttPropertiesSecond" @no_raise @c_const(0) @c_result("bytes_view") func copySecond(c_size index) as bytes?
+    extern "xl6XmqttPropertiesAddNumber" @no_raise @c_result("bool_status") func addNumber(c_uint id, c_uint type, c_uint number)
+    extern "xl6XmqttPropertiesAddText" @no_raise @c_result("bool_status") func addText(c_uint id, bytes text)
+    extern "xl6XmqttPropertiesAddBinary" @no_raise @c_result("bool_status") func addBinary(c_uint id, bytes data)
+    extern "xl6XmqttPropertiesAddPair" @no_raise @c_result("bool_status") func addPair(c_uint id, bytes name, bytes text)
+    extern "xl6XmqttPropertiesSize" @no_raise @c_null(3,"const xmqttpropertyconfig*") @c_output(4,1) func measure(c_uint scope, c_uint direction) as c_size
+    extern "xl6XmqttPropertiesSize" @no_raise @c_ref(2) @c_output(4,1) func measure(c_uint scope, c_uint direction, PropertyConfig config) as c_size
+    extern "xl6XmqttPropertiesWrite" @no_raise @c_span(0,"void*","size_t") @c_null(5,"const xmqttpropertyconfig*") @c_output(6,1) func writeInto(Buffer output, c_uint scope, c_uint direction) as c_size
+    extern "xl6XmqttPropertiesWrite" @no_raise @c_span(0,"void*","size_t") @c_ref(3) @c_output(6,1) func writeInto(Buffer output, c_uint scope, c_uint direction, PropertyConfig config) as c_size
+    extern "xl6XmqttPropertiesClear" @no_raise @c_result("bool_status") func clear()
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
