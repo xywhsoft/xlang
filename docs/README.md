@@ -6,6 +6,8 @@
 
 ## 当前权威设计
 
+- [扩展库核心能力建设](extlib-core-progress.md) 记录待维护包、真实使用场景、候选实现和交付边界。
+
 - [xlang 宏与条件编译](宏与条件编译设计.md) 说明平台分支、类型与函数宏、工程配置和编译器接入，附[可运行工程](../examples/preprocessor/app.xlp)。
 
 - [xlang 源码调试与 DAP](xlang-dap.md) 说明调试命令、IDE 快捷键、附加和嵌入流程，附[示例工程](../examples/debugger/demo.xlp)。
