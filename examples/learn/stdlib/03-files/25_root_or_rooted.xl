@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/03-files/25_root_or_rooted.xl
+// 预期依次输出 true、true、false。
+// 将最后一行的 target 换成 root，比较 isRoot 的两个结果。
+
+// 从工作目录提取本机使用的根，包括可能的盘符。
+string root = path.parse(path.cwd()).root
+println(path.isRoot(root))
+
+string target = path.join(root, "reports")
+// target 有根，但多了一层 reports，所以它本身已经不是根目录。
+println(path.isRooted(target))
+println(path.isRoot(target))

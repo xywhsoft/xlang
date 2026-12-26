@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/03-files/18_parse_two_styles.xl
+// 预期依次输出 orders.csv、orders.csv 和 true。
+// 只把 Windows 文件名改为 june.csv，比较最后一行。
+
+// 明确指定输入的路径风格。1 表示 POSIX，2 表示 Windows。
+auto posix = path.parse("/reports/orders.csv", 1)
+auto windows = path.parse(r"C:\reports\orders.csv", 2)
+println(posix.name)
+println(windows.name)
+println(posix.stem == windows.stem and posix.ext == windows.ext)

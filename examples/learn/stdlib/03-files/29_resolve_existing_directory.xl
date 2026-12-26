@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/03-files/29_resolve_existing_directory.xl
+// 预期依次输出 true、true、false。
+// 在创建的目录里拼上 "missing.txt"，试着用 exists 判断文件是否存在。
+
+// dir.temp 会创建目录。real 在文件系统上解析这个实际存在的位置。
+string folder = dir.temp("", "xlang-path-", "")
+try
+    println(path.exists(folder))
+    println(path.isAbs(path.real(folder)))
+finally
+    dir.remove(folder)
+end
+println(path.exists(folder))

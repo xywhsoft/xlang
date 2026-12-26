@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/stdlib/03-files/30_restore_working_directory.xl
+// 预期两行都输出 true。
+// 在内层 try 里加一行 println(path.abs("may.csv"))，查看相对路径的起点。
+
+// 工作目录是进程共享的状态。本例单线程运行，先保存入口目录。
+string original = path.cwd()
+string folder = dir.temp("", "xlang-cwd-", "")
+try
+    if not path.setCwd(folder) then
+        throw IOError "could not enter the temporary directory"
+    end
+    try
+        // 用 real 解析两条路径，避免临时目录的别名影响比较。
+        println(path.real(path.cwd()) == path.real(folder))
+    finally
+        // 即使上面的计算出错，也要先回到入口目录。
+        if not path.setCwd(original) then
+            throw IOError "could not restore the working directory"
+        end
+    end
+    println(path.cwd() == original)
+finally
+    dir.remove(folder)
+end

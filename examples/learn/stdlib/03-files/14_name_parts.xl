@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/03-files/14_name_parts.xl
+// 预期依次输出 orders.may.csv、orders.may 和 .csv。
+// 将输入改为 orders，观察最后一行有没有文字。
+
+string fileName = "orders.may.csv"
+// name 保留完整文件名。stem 和 ext 以最后一个点为界，点属于扩展名。
+println(path.name(fileName))
+println(path.stem(fileName))
+println(path.ext(fileName))

@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/03-files/17_two_separators.xl
+// 预期依次输出 true 和 true。
+// 再打印文件路径和目录列表，看看当前系统选用哪两个符号。
+
+// sep 分隔同一条路径上的目录和文件名。
+string filePath = "reports" + path.sep() + "may.txt"
+println(filePath == path.join("reports", "may.txt"))
+
+// listSep 分隔多条路径，例如环境变量 PATH 中的各个目录。
+string folders = "reports" + path.listSep() + "archive"
+println(string.split(folders, path.listSep()).length == 2)

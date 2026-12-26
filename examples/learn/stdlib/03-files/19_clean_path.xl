@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/03-files/19_clean_path.xl
+// 预期两次都输出 /reports/may.csv。
+// 删除草稿目录后面的 ..，预测哪个目录会留在结果中。
+
+string draft = "/reports//draft/.././may.csv"
+// 按 POSIX 规则，. 留在当前目录，.. 回到上一层。两个调用都只处理文字。
+println(path.clean(draft, 1))
+println(path.normalize(draft, 1))

@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/03-files/22_iterate_parts.xl
+// 预期依次输出 reports、may、orders.csv。
+// 在月份前加上 draft/../，观察迭代器会读出哪些段。
+
+auto parts = path.components("reports/may/orders.csv", 1)
+// advance 成功后才有当前段。循环停止后，不再读取 text。
+while parts.advance()
+    println(parts.text)
+end

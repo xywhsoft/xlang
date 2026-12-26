@@ -103,9 +103,43 @@
 
 ## 路径和文件
 
-先处理路径和临时文件，再练习流、异步句柄、目录遍历与虚拟文件。
+### 文件名与目录
+
+先把路径当作一段文字。下面的课程不要求磁盘上真的有这些目录或文件。
 
 - [从路径文本提取文件名](03-files/01_path_parts.xl)
+- [拆出不带扩展名的主名和扩展名](03-files/14_name_parts.xl)
+- [改扩展名或替换整个文件名](03-files/15_change_suffix.xl)
+- [按当前系统的分隔符拼接路径](03-files/16_join_and_split.xl)
+- [区分路径分隔符和路径列表分隔符](03-files/17_two_separators.xl)
+
+### 路径的写法和位置
+
+输入来自其他系统时，先指定路径风格，再讨论怎样整理、拼接和计算相对位置。
+
+- [在同一个程序里解析两种风格的路径](03-files/18_parse_two_styles.xl)
+- [去掉重复分隔符和多余的目录段](03-files/19_clean_path.xl)
+- [从目录和文件名数组构造路径](03-files/20_build_from_parts.xl)
+- [从一个指定目录计算到另一个文件的相对路径](03-files/21_relative_route.xl)
+- [逐段读出路径](03-files/22_iterate_parts.xl)
+- [区分可以整理的相对路径和归档条目名](03-files/23_local_or_entry.xl)
+
+### 本机目录和临时资源
+
+先区分工作目录与可执行文件所在目录，再练习生成文件名和创建临时目录。最后一课会临时改变当前进程的工作目录，可在掌握错误处理后选读。
+
+- [把相对路径转为绝对路径再转回来](03-files/24_working_directory.xl)
+- [区分根目录和从根目录出发的路径](03-files/25_root_or_rooted.xl)
+- [找到当前进程的可执行文件和程序目录](03-files/26_locate_executable.xl)
+- [查询用户目录和临时目录](03-files/27_home_and_temp.xl)
+- [给临时文件名保留前缀和扩展名](03-files/28_random_candidate.xl)
+- [解析一个真实存在的临时目录](03-files/29_resolve_existing_directory.xl)
+- [临时切换工作目录并在退出时恢复](03-files/30_restore_working_directory.xl)
+
+### 文件读写
+
+从完整文本开始，逐步处理流、异步句柄、目录遍历和虚拟文件。
+
 - [写入并读取临时文本文件](03-files/02_temporary_text.xl)
 - [原子替换文件中的文本](03-files/08_replace_text_atomically.xl)
 - [从 Reader 读取指定数量的字节](03-files/03_read_exact.xl)

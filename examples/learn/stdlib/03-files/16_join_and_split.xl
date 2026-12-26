@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/03-files/16_join_and_split.xl
+// 预期依次输出 orders.csv、true 和 true。
+// 将 reports 换成 logs，检查两个目录比较是否仍成立。
+
+string folder = "reports"
+string output = path.join(folder, "orders.csv")
+// 用 nameExt 取回文件名。dir 和 parent 都能得到本例中的父目录。
+println(path.nameExt(output))
+println(path.dir(output) == folder)
+println(path.parent(output) == folder)

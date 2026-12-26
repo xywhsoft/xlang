@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/03-files/23_local_or_entry.xl
+// 预期依次输出 true、false、false 和 true。
+// 将 draft/../may.csv 改为 draft/may.csv，再判断前两行。
+
+string candidate = "draft/../may.csv"
+// 整理后仍在起点内的相对路径可以通过 isLocal。
+println(path.isLocal(candidate, 1))
+// 归档条目的规则更严格，条目中出现 .. 就会被拒绝。
+println(path.isSafeEntry(candidate))
+println(path.isLocal("../may.csv", 1))
+println(path.isSafeEntry("reports/may.csv"))
+// 这些判断只看文字，写入磁盘前还要考虑符号链接等实际文件系统行为。

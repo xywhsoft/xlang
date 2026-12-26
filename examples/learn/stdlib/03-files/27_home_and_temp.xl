@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/03-files/27_home_and_temp.xl
+// 预期两行都输出 true。
+// 把第二行换成 println(path.name(path.temp()))，查看本机临时目录名。
+
+// 目录由运行环境决定。这里仅检查是否取得路径，避免打印完整的个人路径。
+println(path.home().length > 0)
+println(path.temp().length > 0)

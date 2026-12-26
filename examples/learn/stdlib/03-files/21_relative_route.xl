@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/03-files/21_relative_route.xl
+// 预期输出 ../june/orders.csv。
+// 将目标月份换成 may，预测还需要返回上一层吗？
+
+string base = "/reports/may"
+string target = "/reports/june/orders.csv"
+// 从 base 目录出发，先用 .. 回到 reports，再进入 june。
+println(path.relative(base, target, 1))

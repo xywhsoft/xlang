@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/03-files/26_locate_executable.xl
+// 预期两行都输出 true。
+// 试着加一行 println(path.name(executable))，比较直接运行和独立程序的结果。
+
+// xl run 下当前进程是语言工具。独立运行时，当前进程是编译出的程序。
+string executable = path.executable()
+println(path.exists(executable))
+println(path.isAbs(path.appDir()))

@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/03-files/15_change_suffix.xl
+// 预期依次输出 orders.may.txt、summary.txt 和 orders.may.csv。
+// 把 txt 写成 .txt，观察结果里有几个点。
+
+string original = "orders.may.csv"
+// withExt 只替换最后一个扩展名，withName 替换完整文件名。
+println(path.withExt(original, "txt"))
+println(path.withName(original, "summary.txt"))
+// 这两个函数返回新的路径文本，不会重命名磁盘文件。
+println(original)

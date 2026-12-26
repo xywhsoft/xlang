@@ -951,6 +951,91 @@
       "stdout": "2024-02-29\n"
     },
     {
+      "path": "stdlib/03-files/14_name_parts.xl",
+      "title": "拆出不带扩展名的主名和扩展名",
+      "stdout": "orders.may.csv\norders.may\n.csv\n"
+    },
+    {
+      "path": "stdlib/03-files/15_change_suffix.xl",
+      "title": "改扩展名或替换整个文件名",
+      "stdout": "orders.may.txt\nsummary.txt\norders.may.csv\n"
+    },
+    {
+      "path": "stdlib/03-files/16_join_and_split.xl",
+      "title": "按当前系统的分隔符拼接路径",
+      "stdout": "orders.csv\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/03-files/17_two_separators.xl",
+      "title": "区分路径分隔符和路径列表分隔符",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/03-files/18_parse_two_styles.xl",
+      "title": "在同一个程序里解析两种风格的路径",
+      "stdout": "orders.csv\norders.csv\ntrue\n"
+    },
+    {
+      "path": "stdlib/03-files/19_clean_path.xl",
+      "title": "去掉重复分隔符和多余的目录段",
+      "stdout": "/reports/may.csv\n/reports/may.csv\n"
+    },
+    {
+      "path": "stdlib/03-files/20_build_from_parts.xl",
+      "title": "从目录和文件名数组构造路径",
+      "stdout": "/reports/may/orders.csv\n"
+    },
+    {
+      "path": "stdlib/03-files/21_relative_route.xl",
+      "title": "从一个指定目录计算到另一个文件的相对路径",
+      "stdout": "../june/orders.csv\n"
+    },
+    {
+      "path": "stdlib/03-files/22_iterate_parts.xl",
+      "title": "逐段读出路径",
+      "stdout": "reports\nmay\norders.csv\n"
+    },
+    {
+      "path": "stdlib/03-files/23_local_or_entry.xl",
+      "title": "区分可以整理的相对路径和归档条目名",
+      "stdout": "true\nfalse\nfalse\ntrue\n"
+    },
+    {
+      "path": "stdlib/03-files/24_working_directory.xl",
+      "title": "把相对路径转为绝对路径再转回来",
+      "stdout": "true\nmay.csv\n"
+    },
+    {
+      "path": "stdlib/03-files/25_root_or_rooted.xl",
+      "title": "区分根目录和从根目录出发的路径",
+      "stdout": "true\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/03-files/26_locate_executable.xl",
+      "title": "找到当前进程的可执行文件和程序目录",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/03-files/27_home_and_temp.xl",
+      "title": "查询用户目录和临时目录",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/03-files/28_random_candidate.xl",
+      "title": "给临时文件名保留前缀和扩展名",
+      "stdout": "true\n8\n.tmp\n"
+    },
+    {
+      "path": "stdlib/03-files/29_resolve_existing_directory.xl",
+      "title": "解析一个真实存在的临时目录",
+      "stdout": "true\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/03-files/30_restore_working_directory.xl",
+      "title": "临时切换工作目录并在退出时恢复",
+      "stdout": "true\ntrue\n"
+    },
+    {
       "path": "stdlib/04-time/02_parse_time.xl",
       "title": "将时间文本解析为 time",
       "stdout": "2024-02-29\n"

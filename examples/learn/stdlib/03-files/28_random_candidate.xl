@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/03-files/28_random_candidate.xl
+// 预期依次输出 true、8、.tmp。
+// 把随机部分的长度改为 12，观察前缀和扩展名。
+
+// random 只生成候选名字，不会创建文件或保证名字未被占用。
+string prefix = "report-"
+string candidate = path.random(prefix, ".tmp", 8)
+println(string.startsWith(candidate, prefix))
+println(string.len(path.stem(candidate)) - string.len(prefix))
+println(path.ext(candidate))
+// 要实际创建独占的临时目录，可以接着看 29_resolve_existing_directory.xl。

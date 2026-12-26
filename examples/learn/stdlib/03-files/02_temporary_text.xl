@@ -6,7 +6,10 @@ string directory = dir.temp("", "xlang-lesson-", "")
 string filename = path.join(directory, "order.txt")
 
 try
-    assert file.writeText(filename, "tea")
+    // 写入失败就停止，避免再读取没有成功保存的文件。
+    if not file.writeText(filename, "tea") then
+        throw IOError "could not save the order"
+    end
     println(file.readText(filename))
 finally
     if file.exists(filename) then

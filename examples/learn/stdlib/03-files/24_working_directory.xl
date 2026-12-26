@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/03-files/24_working_directory.xl
+// 预期依次输出 true 和 may.csv。
+// 将文件名换成 june.csv。即使文件不存在，也可以计算它的位置。
+
+string folder = path.cwd()
+// abs 以进程当前的工作目录为起点。
+string target = path.abs("may.csv")
+println(path.isAbs(target))
+// rel 采用本机路径规则，从给定的目录反推相对位置。
+println(path.rel(folder, target))

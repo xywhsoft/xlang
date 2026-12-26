@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/03-files/20_build_from_parts.xl
+// 预期输出 /reports/may/orders.csv。
+// 在 may 后面再放入 ".." 和 "june"，预测最终的月份。
+
+// 如果各段已经放在一个数组里，可以把它们一次交给 build。
+array<string> parts = ["/reports", "may", "orders.csv"]
+println(path.build(parts, 1))
