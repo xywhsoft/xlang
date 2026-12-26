@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/language/03-functions/23_anonymous_expression.xl
+// 预期依次输出 6 和 9。
+// 把加 1 改为乘 2，看看两次调用各自得到什么值。
+
+func main(...) as int
+    // => 右边的表达式就是本次调用返回的值。函数没有名字，交给 operation 保存。
+    auto operation = func(int value) as int => value + 1
+    println(operation(5))
+    println(operation(8))
+    return 0
+end

@@ -84,47 +84,80 @@
 
 ## 函数
 
-从同一个调用点出发，了解参数、返回值、函数值和泛型。
+### 从调用到返回
 
+先让函数打印状态，再给它一件商品。接下来把计算和打印分开，练习把返回值用在下一个表达式里。
+
+- [定义并调用一个无参函数](03-functions/17_first_call.xl)
+- [让每次调用显示不同的值](03-functions/18_one_argument.xl)
 - [由函数返回一个值](03-functions/01_return_value.xl)
+- [先保存返回值再计算](03-functions/19_reuse_result.xl)
+- [用 return 提前结束一次调用](03-functions/20_return_early.xl)
+
+### 参数和返回值
+
+一次只改变一种调用方式。先看可以少写哪些参数，再看怎样给实参命名，最后观察多个返回值的顺序。
+
 - [为函数参数提供默认值](03-functions/02_default_parameter.xl)
 - [给调用参数加上名字](03-functions/03_named_arguments.xl)
 - [接收两个返回值](03-functions/04_multiple_returns.xl)
+- [只接收需要的返回值](03-functions/21_ignore_one_result.xl)
 - [按参数类型选择函数重载](03-functions/07_overload.xl)
-- [向函数传入可变数量的值](03-functions/08_variadic.xl)
-- [接收不定数量的命名实参](03-functions/10_named_variadic.xl)
-- [把函数当作参数传递](03-functions/09_function_value.xl)
-- [让函数读取外层局部变量](03-functions/05_closure.xl)
-- [在匿名函数里写完整分支](03-functions/11_block_function.xl)
-- [按顺序调用数组里同签名的函数](03-functions/15_apply_functions_from_an_array.xl)
-- [给函数传入类型参数](03-functions/06_generic_function.xl)
-- [从两个实参分别推断类型](03-functions/12_two_type_parameters.xl)
-- [用可比较约束选择较大的值](03-functions/14_compare_constrained_types.xl)
-- [比较具体重载和泛型重载](03-functions/16_select_concrete_over_generic.xl)
-- [将函数保存在动态值中并调用](03-functions/13_dynamic_callable.xl)
 
 ## 容器
 
-从数组开始，再用名称查字典、判断集合成员和读取稀疏索引。
+### 数组与循环
+
+先按下标读一项，再依次读完所有项。把循环搬进函数以后，试着给它一份空清单。
 
 - [按下标读取数组](04-data/01_array_index.xl)
 - [遍历数组的值](04-data/04_iterate_array.xl)
+- [把数组传给函数进行汇总](03-functions/25_sum_an_array.xl)
 - [判断数组中是否含有指定值](04-data/11_find_array_value.xl)
-- [判断字符串中是否含有连续子串](04-data/16_find_substring.xl)
+- [用 in 检查字符串是否包含连续子串](04-data/16_find_substring.xl)
 - [插入数组元素并取走末尾元素](04-data/15_edit_array_contents.xl)
+
+### 字典、集合与列表
+
+先按名称取值，再判断一个值是否存在。需要保留空缺的编号时，可以试试稀疏列表。
+
 - [用键查找字典中的值](04-data/05_dict_keys.xl)
 - [遍历字典条目的键和值](04-data/08_iterate_dict.xl)
 - [用集合判断成员是否存在](04-data/06_set_membership.xl)
 - [取两个集合的交集](04-data/12_intersect_sets.xl)
 - [保留列表中不连续的索引](04-data/07_sparse_list.xl)
-- [把有类型的数组放入动态值](04-data/17_box_typed_array.xl)
 
 ## 程序入口与参数
 
-已经学会函数、分支和数组下标后，再回来看程序启动时怎样接收输入。试一试只给出程序名的情况。
+先看普通函数怎样接收不定数量的参数。然后回到 main，比较调用者传入的值和程序启动时收到的参数。可用命令行课里省略名字的练习复习提前返回。
 
+- [向函数传入可变数量的值](03-functions/08_variadic.xl)
+- [接收不定数量的命名实参](03-functions/10_named_variadic.xl)
 - [观察顶层语句先于 main 执行](01-start/14_top_level_before_main.xl)
 - [从命令行读取一个参数](01-start/06_command_line.xl)
+
+## 函数值与泛型
+
+### 从函数变量到闭包
+
+先用同一个变量调用两次函数，再让另一个函数接收它。写匿名函数时，先只用它自己的参数，再读取外层变量。
+
+- [把一个函数保存到变量里](03-functions/22_store_a_function.xl)
+- [把函数当作参数传递](03-functions/09_function_value.xl)
+- [用表达式写一个匿名函数](03-functions/23_anonymous_expression.xl)
+- [让函数读取外层局部变量](03-functions/05_closure.xl)
+- [在匿名函数里写完整分支](03-functions/11_block_function.xl)
+- [保存一次返回两个值的函数](03-functions/24_store_multiple_returns.xl)
+- [从同签名数组中依次取出函数](03-functions/15_apply_functions_from_an_array.xl)
+
+### 让函数适用于多种类型
+
+从一个类型参数开始，再把两个参数分别交给编译器推断。最后看看类型约束和重载怎样影响调用。
+
+- [给函数传入类型参数](03-functions/06_generic_function.xl)
+- [从两个实参分别推断类型](03-functions/12_two_type_parameters.xl)
+- [用可比较约束选择较大的值](03-functions/14_compare_constrained_types.xl)
+- [比较具体重载和泛型重载的选择](03-functions/16_select_concrete_over_generic.xl)
 
 ## 类型、可空值与精确金额
 
@@ -136,6 +169,8 @@
 - [用安全索引为缺失元素提供默认值](04-data/10_safe_index.xl)
 - [用 currency 精确累加金额](04-data/03_currency.xl)
 - [检查并取出动态值中的整数](04-data/13_check_dynamic_type.xl)
+- [把有类型的数组放入动态值](04-data/17_box_typed_array.xl)
+- [将函数保存在动态值中并调用](03-functions/13_dynamic_callable.xl)
 - [通过不同字段写入同一份 union 存储](04-data/14_choose_union_field.xl)
 
 ## 错误处理

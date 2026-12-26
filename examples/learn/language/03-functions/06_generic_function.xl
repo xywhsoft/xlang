@@ -2,9 +2,11 @@
 // 预期依次输出 42、tea。试着把 keep::<int>(42) 写成 keep(42)。
 
 // T 在每次调用时确定，入参和返回值使用同一种类型。
+// T 暂时代替一个类型。返回类型和参数类型写成同一个 T。
 func keep<T>(T value) as T
     return value
 end
 
+// 第一次写明 T 是 int，第二次让编译器从字符串实参推断 T。
 println(keep::<int>(42))
 println(keep("tea"))

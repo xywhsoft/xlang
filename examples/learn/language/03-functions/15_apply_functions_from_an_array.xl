@@ -11,6 +11,7 @@ func timesTwo(int number) as int
 end
 
 // 每一项都接收一个 int 并返回一个 int，可以把结果交给下一项。
+// 两步都接收一个整数，返回一个整数。上一步的结果会成为下一步的输入。
 array<func(int) as int> steps = array[plusOne, timesTwo]
 int number = 5
 for step in steps

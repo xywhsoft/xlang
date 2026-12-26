@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/language/03-functions/25_sum_an_array.xl
+// 预期输出 10 和 0。
+// 把第一份清单的末项改为 8。为什么空清单仍能得到 0？
+
+func countItems(array<int> quantities) as int
+    int total = 0
+    for quantity in quantities
+        total += quantity
+    end
+    // 等循环处理完全部元素，再返回合计。空数组会直接走到这里。
+    return total
+end
+
+array<int> order = [2, 3, 5]
+array<int> empty = []
+println(countItems(order))
+println(countItems(empty))

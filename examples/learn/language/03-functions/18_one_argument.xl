@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/language/03-functions/18_one_argument.xl
+// 预期分两行输出 ready: tea 和 ready: rice。
+// 保留函数定义，只增加一次调用，让它打印第三种商品。
+
+// 括号里声明参数的类型和名字。每次调用都会为 product 提供一个值。
+func showStatus(string product)
+    println("ready: " + product)
+end
+
+showStatus("tea")
+showStatus("rice")

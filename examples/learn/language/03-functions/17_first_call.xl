@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/language/03-functions/17_first_call.xl
+// 预期分两行输出 ready。
+// 删除最后一次调用，观察还会打印几次。
+
+// func 和 end 之间写要重复做的事。定义函数时，里面的语句还不会执行。
+func showStatus()
+    println("ready")
+end
+
+// 每次写出函数名和括号，就执行一次函数体。
+showStatus()
+showStatus()

@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/language/03-functions/21_ignore_one_result.xl
+// 预期依次输出 2 和 8。
+// 将两次调用的实参对调，预测差与和各自怎样变化。
+
+func sumAndDifference(int left, int right) as (int, int)
+    return left + right, left - right
+end
+
+// 下划线占住不需要的返回值位置。第一次只用差，第二次只用和。
+auto _, difference = sumAndDifference(5, 3)
+auto sum, _ = sumAndDifference(5, 3)
+println(difference)
+println(sum)

@@ -5,8 +5,10 @@ func addOne(int value) as int
     return value + 1
 end
 
+// 每次调用 apply 时传入一个函数和一个待处理的数。
 func apply(func(int) as int operation, int input) as int
     return operation(input)
 end
 
+// 传的是 addOne 本身。直到执行 operation(input) 时才会用它计算。
 println(apply(addOne, 5))

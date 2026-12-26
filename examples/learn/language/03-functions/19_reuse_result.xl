@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/language/03-functions/19_reuse_result.xl
+// 预期依次输出 12 和 24。
+// 把数量 2 换成 5，观察哪一行跟着变。
+
+// 函数只计算一块板的面积。如何使用结果，由调用它的代码决定。
+func area(int width, int height) as int
+    return width * height
+end
+
+int oneBoard = area(3, 4)
+int copies = 2
+println(oneBoard)
+println(oneBoard * copies)

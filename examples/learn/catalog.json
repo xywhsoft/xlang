@@ -305,6 +305,51 @@
       "stdout": "integer\nother\nother\n"
     },
     {
+      "path": "language/03-functions/17_first_call.xl",
+      "title": "定义并调用一个无参函数",
+      "stdout": "ready\nready\n"
+    },
+    {
+      "path": "language/03-functions/18_one_argument.xl",
+      "title": "让每次调用显示不同的值",
+      "stdout": "ready: tea\nready: rice\n"
+    },
+    {
+      "path": "language/03-functions/19_reuse_result.xl",
+      "title": "先保存返回值再计算",
+      "stdout": "12\n24\n"
+    },
+    {
+      "path": "language/03-functions/20_return_early.xl",
+      "title": "用 return 提前结束一次调用",
+      "stdout": "sold out\navailable\n"
+    },
+    {
+      "path": "language/03-functions/21_ignore_one_result.xl",
+      "title": "只接收需要的返回值",
+      "stdout": "2\n8\n"
+    },
+    {
+      "path": "language/03-functions/22_store_a_function.xl",
+      "title": "把一个函数保存到变量里",
+      "stdout": "6\n9\n"
+    },
+    {
+      "path": "language/03-functions/23_anonymous_expression.xl",
+      "title": "用表达式写一个匿名函数",
+      "stdout": "6\n9\n"
+    },
+    {
+      "path": "language/03-functions/24_store_multiple_returns.xl",
+      "title": "保存一次返回两个值的函数",
+      "stdout": "8\n2\n"
+    },
+    {
+      "path": "language/03-functions/25_sum_an_array.xl",
+      "title": "把数组传给函数进行汇总",
+      "stdout": "10\n0\n"
+    },
+    {
       "path": "language/04-data/01_array_index.xl",
       "title": "按下标读取数组",
       "stdout": "green\n"

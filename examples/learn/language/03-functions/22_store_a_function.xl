@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/language/03-functions/22_store_a_function.xl
+// 预期依次输出 6 和 9。
+// 把第二次调用的参数换成 0，再算一次。
+
+func addOne(int value) as int
+    return value + 1
+end
+
+// addOne 后面没有括号，保存的是函数本身。
+// func(int) as int 表示这个变量能接收一个整数，并返回一个整数。
+func(int) as int operation = addOne
+println(operation(5))
+println(operation(8))

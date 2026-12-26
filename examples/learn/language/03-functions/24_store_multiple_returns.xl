@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/language/03-functions/24_store_multiple_returns.xl
+// 预期依次输出 8 和 2。
+// 将 5 和 3 互换，先预测哪一个返回值会变化。
+
+func sumAndDifference(int left, int right) as (int, int)
+    return left + right, left - right
+end
+
+// 函数变量的类型同时写出两个参数和两个返回值。
+func(int, int) as (int, int) calculate = sumAndDifference
+auto sum, difference = calculate(5, 3)
+println(sum)
+println(difference)

@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/language/03-functions/20_return_early.xl
+// 预期依次输出 sold out 和 available。
+// 将第二次调用的数量改为 0，看看函数会走到哪一步。
+
+func describeStock(int count) as string
+    if count <= 0 then
+        // return 结束这次调用，下面的语句不会再执行。
+        return "sold out"
+    end
+    return "available"
+end
+
+println(describeStock(0))
+println(describeStock(3))

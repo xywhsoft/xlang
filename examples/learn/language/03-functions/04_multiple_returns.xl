@@ -5,6 +5,7 @@ func sumAndDifference(int left, int right) as (int, int)
     return left + right, left - right
 end
 
+// 从左到右接收结果。第一个是和，第二个是差。
 auto sum, difference = sumAndDifference(5, 3)
 println(sum)
 println(difference)

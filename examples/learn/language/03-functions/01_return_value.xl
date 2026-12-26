@@ -1,9 +1,11 @@
 // 运行 xl run examples/learn/language/03-functions/01_return_value.xl
 // 预期输出 12
-// 试一试：在下一行再调用一次，传入 5 和 6。
+// 在最后一行之后加上 println(area(5, 6))，比较两个结果。
 
+// as int 说明返回一个整数。return 把计算结果交回调用处。
 func area(int width, int height) as int
     return width * height
 end
 
+// 先得到 area 的结果，再由 println 显示它。
 println(area(3, 4))
