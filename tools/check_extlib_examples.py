@@ -144,6 +144,7 @@ OFFLINE = {
         'handoff_delay': 'B-17 late by 2375 ms',
         'packing_slip': 'Pack A17 x 24',
         'shelf_preview': 'B17 shelf preview fits 8 bytes',
+        'last_manifest': 'Last manifest 17 cartons rejected 1',
         'scan_counter': 'Scanner sequence 9007199254740993 buffer 32',
         'bson_batches': '5 records in 3 batches',
         'resume_import': 'A17 received 18 after resume',

@@ -50,6 +50,11 @@ def signature(attributes, inputs, result):
         params[int(index)] = 'const ' + params[int(index)]
     for index in re.findall(r'@c_span\((\d+),"const char\*","size_t"\)', attributes):
         params.insert(int(index) + 1, 'size_t')
+    if result == '(c_int,c_uint,c_uint,point)' and len(params) in (2, 3):
+        outputs = ','.join(str(i) for i in range(len(params), len(params) + 3))
+        assert f'@c_outputs(-1,{outputs})' in attributes
+        params.extend(['unsigned int*', 'unsigned int*', 'void**'])
+        result = 'c_int'
     if '@c_outputs(-1,2,3,4,5)' in attributes and result == '(c_int,c_uint,c_uint,c_uint,point)':
         params.extend(['unsigned int*', 'unsigned int*', 'unsigned int*', 'void**'])
         result = 'c_int'
@@ -489,6 +494,11 @@ def main():
             'paths': paths,
             'unresolvedAfterNumericCalls': sorted(pending - paths.keys()),
         }
+    if 'xl_bson_replace_json' in checked:
+        required = {'bson_copy_to', 'bson_init_from_json', 'bson_reserve_buffer', 'bson_validate_with_error'}
+        if not required <= (names & imported):
+            raise ValueError('Missing BSON replacement imports')
+        report['replacementImports'] = sorted(required)
     if 'src/grid_store.xl' in sources:
         def grid_files(key):
             return ((key.startswith('mongoc_gridfs_') and not key.startswith('mongoc_gridfs_bucket_'))

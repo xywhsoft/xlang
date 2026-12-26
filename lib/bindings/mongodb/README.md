@@ -5,6 +5,22 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 保留最后一份有效清单
+
+[离线收货清单](examples/last_manifest.xl)先后收到两份完整数据和一条截断消息。
+最后一次更新失败后，界面仍可读取上一份清单中的 17 箱货物，无需数据库服务。
+
+- `doc.tryReplaceJson(text)` 按 libbson 的扩展 JSON 规则解析，
+  `doc.tryReplaceBytes(wire)` 要求一个完整 BSON 文档并验证 UTF-8。
+  读取 `result.valid` 判断是否替换成功。失败时可检查 `message` 以及驱动提供的
+  `domain` 和 `code`。这两种操作不报告具体字节位置，`offset` 为 -1。
+- `source.copyTo(target)` 将独立副本写入已有文档。复制给自身不会改变内容。
+  三种写入都保留目标文档的原生句柄，内部字节地址可能变化。
+  解析或验证失败时原内容不变，先前取得的 `Fields` 仍然读取自己的快照。
+- 目标必须是未关闭的自有文档。不能覆盖回调借用的子文档或正在写入子项的父文档。
+  状态错误、驱动返回的容量预留失败会抛出运行时错误。libbson 底层因耗尽内存而终止进程
+  的情形不在可恢复错误范围内。
+
 ## 从扫码文本读取 64 位计数器
 
 [计数器入库前检查](examples/scan_counter.xl)直接把十进制文本写为 BSON int64，

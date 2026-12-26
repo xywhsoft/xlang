@@ -174,6 +174,68 @@ API bson_t *xl_bson_decode(xbytesview bytes)
     return copy;
 }
 
+// Take a snapshot or validate a separate source before growing the target.
+// reserve_buffer changes the logical length, so nothing fallible may run
+// between a successful reservation and the copy of the complete document.
+static int replace_contents(bson_t *target, const bson_t *source)
+{
+    const uint8_t *data = bson_get_data(source);
+    uint8_t *buffer = bson_reserve_buffer(target, source->len);
+    if (!buffer) return -3;
+    memmove(buffer, data, source->len);
+    return 0;
+}
+
+static int replace_error(const bson_error_t *error, unsigned int *domain, unsigned int *code, void **message)
+{
+    *domain = error->domain;
+    *code = error->code;
+    *message = bson_strdup(error->message);
+    return *message ? 2 : -2;
+}
+
+API int xl_bson_replace_json(bson_t *target, const char *json, size_t size,
+                             unsigned int *domain, unsigned int *code, void **message)
+{
+    *domain = *code = 0;
+    *message = NULL;
+    if (!target || !json || size > INT_MAX || memchr(json, 0, size)) return -4;
+    bson_t staged;
+    bson_error_t error = {0};
+    // libbson destroys the temporary document on a failed parse.
+    if (!bson_init_from_json(&staged, json, (ssize_t)size, &error))
+        return replace_error(&error, domain, code, message);
+    int result = replace_contents(target, &staged);
+    bson_destroy(&staged);
+    return result;
+}
+
+API int xl_bson_replace_bytes(bson_t *target, xbytesview bytes, unsigned int *domain,
+                              unsigned int *code, void **message)
+{
+    *domain = *code = 0;
+    *message = NULL;
+    bson_t view;
+    if (!target || !bytes.Data || bytes.Size < 5 || bytes.Size > INT_MAX ||
+        !bson_init_static(&view, bytes.Data, bytes.Size)) return -1;
+    bson_error_t error = {0};
+    bool ok = bson_validate_with_error(&view, BSON_VALIDATE_UTF8 | BSON_VALIDATE_UTF8_ALLOW_NULL, &error);
+    int result = ok ? replace_contents(target, &view) : replace_error(&error, domain, code, message);
+    bson_destroy(&view);
+    return result;
+}
+
+API int xl_bson_copy_to(const bson_t *source, bson_t *target)
+{
+    if (!source || !target) return -3;
+    if (source == target) return 0;
+    bson_t staged;
+    bson_copy_to(source, &staged);
+    int result = replace_contents(target, &staged);
+    bson_destroy(&staged);
+    return result;
+}
+
 // Match libbson's literal, case-sensitive top-level exclusions. The key
 // list is an independent BSON document, never a caller-supplied va_list.
 static void copy_excluding(const bson_t *source, bson_t *output, const char *first, ...)

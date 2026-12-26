@@ -53,6 +53,9 @@ extern "bson_iter_binary_equal" @header("mongodb_binding_abi.h") @no_raise @c_co
 extern "xl_bson_as_int64" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_outputs(-1,1) func _coerceInt64(_Iter fields) as (c_int,int64)
 extern "bson_equal" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_const(1) func _same(_Bson left, _Bson right) as bool
 extern "bson_concat" @header("mongodb_binding_abi.h") @no_raise @c_const(1) func _concat(_Bson doc, _Bson source) as bool
+extern "xl_bson_replace_json" @header("mongodb_binding_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_outputs(-1,3,4,5) func _replaceJson(_Bson doc, string json) as (c_int,c_uint,c_uint,point)
+extern "xl_bson_replace_bytes" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(1) @c_outputs(-1,2,3,4) func _replaceBytes(_Bson doc, bytes wire) as (c_int,c_uint,c_uint,point)
+extern "xl_bson_copy_to" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _copyTo(_Bson source, _Bson target) as c_int
 extern "xl_bson_parse" @header("mongodb_binding_abi.h") @no_raise @c_span(0,"const char*","size_t") func _parseDoc(string json) as _Bson?
 extern "xl_bson_copy_excluding" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_const(1) func _copyExcluding(_Bson source, _Bson? keys) as _Bson?
 extern "xl_bson_decode" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(0) func _decodeDoc(bytes wire) as _Bson?
@@ -272,6 +275,32 @@ export class Document
     func copy() as Document
         array<string> none = []
         return Document(self, none)
+    end
+
+    private func replacementTarget() as _Bson
+        auto target = self.checked()
+        if self.borrowed then throw RuntimeError "Cannot replace a borrowed BSON document" end
+        return target
+    end
+
+    func copyTo(Document target)
+        if _copyTo(self.checked(), target.replacementTarget()) != 0 then
+            throw RuntimeError "Unable to reserve BSON destination buffer"
+        end
+    end
+
+    func tryReplaceJson(string json) as ValidationResult
+        auto status, domain, code, message = _replaceJson(self.replacementTarget(), json)
+        if status == -3 then throw RuntimeError "Unable to reserve BSON destination buffer" end
+        auto result = checkedValidation(status, domain, code, 0, message)
+        if status == -4 then result.message = "Invalid JSON length or embedded zero byte" end
+        return result
+    end
+
+    func tryReplaceBytes(bytes wire) as ValidationResult
+        auto status, domain, code, message = _replaceBytes(self.replacementTarget(), wire)
+        if status == -3 then throw RuntimeError "Unable to reserve BSON destination buffer" end
+        return checkedValidation(status, domain, code, 0, message)
     end
 
     func copyExcluding(array<string> keys) as Document

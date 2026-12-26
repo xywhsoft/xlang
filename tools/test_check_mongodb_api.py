@@ -13,6 +13,15 @@ class FieldRangesTest(unittest.TestCase):
         self.assertEqual(signature('@c_const(0) @c_outputs(1,2)', '_Iter field', '(point,c_uint)'),
                          'void (*)(const bson_iter_t*, void**, unsigned int*)')
 
+    def test_bson_replacement_diagnostics(self):
+        result = '(c_int,c_uint,c_uint,point)'
+        self.assertEqual(signature('@c_span(1,"const char*","size_t") @c_outputs(-1,3,4,5)',
+                                   '_Bson doc, string json', result),
+                         'int (*)(bson_t*, const char*, size_t, unsigned int*, unsigned int*, void**)')
+        self.assertEqual(signature('@c_bytes_view(1) @c_outputs(-1,2,3,4)',
+                                   '_Bson doc, bytes wire', result),
+                         'int (*)(bson_t*, xbytesview, unsigned int*, unsigned int*, void**)')
+
     def test_ascii_integer_status_and_outputs(self):
         self.assertEqual(signature('@c_cstr(0) @c_outputs(-1,2,3)', 'string text, c_int base',
                                    '(c_int,int64,int64)'),

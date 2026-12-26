@@ -60,6 +60,9 @@ double bson_iter_double(const bson_iter_t *);
 bool bson_iter_bool(const bson_iter_t *);
 void bson_iter_timestamp(const bson_iter_t *, uint32_t *, uint32_t *);
 
+int xl_bson_replace_json(bson_t *, const char *, size_t, unsigned int *, unsigned int *, void **);
+int xl_bson_replace_bytes(bson_t *, xbytesview, unsigned int *, unsigned int *, void **);
+int xl_bson_copy_to(const bson_t *, bson_t *);
 bson_t *xl_bson_parse(const char *, size_t);
 int xl_bson_ascii_integer(const char *text, int base, int64_t *value, int64_t *consumed);
 bool xl_bson_is_space(int code);

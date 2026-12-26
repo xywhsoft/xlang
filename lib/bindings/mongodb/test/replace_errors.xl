@@ -1,0 +1,51 @@
+import mongodb
+
+func main(...)
+    auto dest = mongodb.Document("{\"old\":true}")
+    auto original = dest.toBytes()
+    for json in ["", "{", "{\"next\":1,", "{}\0{}"]
+        auto invalid = dest.tryReplaceJson(json)
+        assert not invalid.valid and invalid.message != "" and invalid.offset == -1
+        assert dest.toBytes() == original
+    end
+    auto detail = dest.tryReplaceJson("{\"count\":}")
+    assert not detail.valid and detail.domain != 0 and detail.code != 0
+    for bad in [b"", b"\x05\x00\x00\x00\x01", b"\x07\x00\x00\x00\x66\x00\x00"]
+        auto invalid = dest.tryReplaceBytes(bad)
+        assert not invalid.valid and invalid.message != "" and invalid.offset == -1
+        assert dest.toBytes() == original
+    end
+    auto copy = mongodb.Document()
+    int blocked = 0
+    dest.writeDocument("item", func(mongodb.Document child)
+        child.appendInt32("units", 3)
+        try
+            child.tryReplaceJson("{}")
+        catch RuntimeError err
+            blocked += 1
+        end
+        try
+            copy.copyTo(child)
+        catch RuntimeError err
+            blocked += 1
+        end
+        try
+            dest.tryReplaceBytes(original)
+        catch RuntimeError err
+            blocked += 1
+        end
+        child.copyTo(copy)
+    end)
+    assert blocked == 3 and dest.has("item") and copy.has("units")
+    copy.close()
+    bool expired = false
+    try
+        dest.copyTo(copy)
+    catch RuntimeError err
+        expired = true
+    end
+    assert expired and dest.tryReplaceBytes(original).valid
+    assert dest.toBytes() == original
+    dest.close()
+    println("BSON replacement rollback and borrowing guards ok")
+end

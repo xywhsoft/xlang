@@ -1,0 +1,40 @@
+import mongodb
+
+func main(...)
+    auto stock = mongodb.Document("{\"count\":12}")
+    auto original = stock.nativeHandle()
+    auto before = stock.requireField("count")
+    auto result = stock.tryReplaceJson("{\"name\":\"dock 03\",\"count\":16}")
+    assert result.valid and result.message == "" and result.domain == 0 and result.code == 0
+    assert stock.nativeHandle() == original and before.asInt32() == 12
+    before.close()
+    auto frozen = stock.requireField("name")
+    auto load = mongodb.Document()
+    string label = "A"
+    for i in range(10)
+        label = label + label
+    end
+    load.appendString("sku", label)
+    auto wire = load.toBytes()
+    load.copyTo(stock)
+    load.clear()
+    assert stock.nativeHandle() == original and stock.toBytes() == wire
+    assert frozen.asString() == "dock 03"
+    frozen.close()
+    stock.copyTo(stock)
+    assert stock.toBytes() == wire
+    for i in range(20)
+        assert stock.tryReplaceBytes(b"\x05\x00\x00\x00\x00").valid
+        assert stock.size() == 0
+        assert stock.tryReplaceBytes(wire).valid
+        assert stock.nativeHandle() == original and stock.toBytes() == wire
+    end
+    stock.appendInt32("units", 6)
+    auto field = stock.requireField("sku")
+    assert field.asString() == label
+    field.close()
+    assert stock.size() == 2 and stock.validate().valid
+    load.close()
+    stock.close()
+    println("BSON replacement snapshots and buffer reuse ok")
+end

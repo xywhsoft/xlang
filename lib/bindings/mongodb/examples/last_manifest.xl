@@ -1,0 +1,19 @@
+import mongodb
+
+// Keep displaying the last readable picking list if a scanner sends an incomplete record.
+func main(...)
+    auto manifest = mongodb.Document()
+    int rejected = 0
+    for update in ["{\"cartons\":12}", "{\"cartons\":17}", "{\"cartons\":"]
+        auto result = manifest.tryReplaceJson(update)
+        if not result.valid then rejected += 1 end
+    end
+    auto count = manifest.requireField("cartons")
+    try
+        assert count.asInt32() == 17 and rejected == 1
+        println("Last manifest", count.asInt32(), "cartons rejected", rejected)
+    finally
+        count.close()
+        manifest.close()
+    end
+end
