@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/55_compress_chunks.xl
+// 两次写入共用同一编码器和输出缓冲区。
+auto encoder = compress.deflater()
+Buffer packet = Buffer()
+try
+    if not encoder.write("tea,", packet) or not encoder.write(b"rice", packet) then
+        throw IOError "could not encode records"
+    end
+    // 数据写完后还要输出结束信息，再把完整结果交给接收端。
+    if not encoder.finish(packet) then
+        throw IOError "could not finish packet"
+    end
+    println(encoder.done)
+    println(encoder.outputSize == uint64(packet.len()))
+    println(encoding.decodeUtf8(compress.decodeBuffer(packet)))
+finally
+    encoder.close()
+end
+println(encoder.closed)

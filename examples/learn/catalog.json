@@ -2248,6 +2248,51 @@
       "stdout": "ABCABC\ntrue\n"
     },
     {
+      "path": "stdlib/05-bytes/50_compress_round_trip.xl",
+      "title": "把文本压缩为字节再还原",
+      "stdout": "tea,tea,tea\ntrue\n"
+    },
+    {
+      "path": "stdlib/05-bytes/51_preserve_binary.xl",
+      "title": "压缩包含零字节的二进制记录",
+      "stdout": "4\ntrue\n"
+    },
+    {
+      "path": "stdlib/05-bytes/52_select_format.xl",
+      "title": "匹配压缩和解压使用的封装格式",
+      "stdout": "true\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/05-bytes/53_output_limit.xl",
+      "title": "限制一次解压允许产生的字节数",
+      "stdout": "too large\nhello\n"
+    },
+    {
+      "path": "stdlib/05-bytes/54_compress_buffer.xl",
+      "title": "从缓冲区压缩并从缓冲区解压",
+      "stdout": "tea,rice\n"
+    },
+    {
+      "path": "stdlib/05-bytes/55_compress_chunks.xl",
+      "title": "把两次写入合并为一条压缩流",
+      "stdout": "true\ntrue\ntea,rice\ntrue\n"
+    },
+    {
+      "path": "stdlib/05-bytes/56_decompress_chunks.xl",
+      "title": "分两次提交同一条压缩流",
+      "stdout": "true\n8\ntea,rice\ntrue\n"
+    },
+    {
+      "path": "stdlib/05-bytes/57_truncated_stream.xl",
+      "title": "识别被截断的压缩流并重新开始",
+      "stdout": "truncated\ntrue\nhello\n"
+    },
+    {
+      "path": "stdlib/05-bytes/58_restart_compression.xl",
+      "title": "复用编码器生成两个独立的数据包",
+      "stdout": "tea\nrice\n"
+    },
+    {
       "path": "stdlib/06-math/02_divide_into_groups.xl",
       "title": "一次求出整组数和剩余量",
       "stdout": "3\n5\n"

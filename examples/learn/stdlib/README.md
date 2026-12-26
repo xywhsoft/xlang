@@ -122,7 +122,7 @@
 
 先用[十六进制](05-bytes/15_hex_pair.xl)查看字节，再[写出 UTF-8](05-bytes/14_utf8_bytes.xl)，练习[定位错误](05-bytes/09_find_utf8_error.xl)和[逐步拼接数据](05-bytes/03_append_buffer.xl)。
 
-[字节和编码完整路线](05-bytes/README.md)还包括 Base64、表单编码、Unicode、字节序、文件头和转码。
+[字节和编码完整路线](05-bytes/README.md)还包括 Base64、表单编码、Unicode、字节序、文件头、转码与[压缩和解压](05-bytes/README.md#压缩和解压)。
 
 ## 集合操作
 

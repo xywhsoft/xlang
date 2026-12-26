@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/53_output_limit.xl
+// 本例的正文长 5 字节。限制针对解压后的内容。
+bytes packet = compress.encode("hello")
+auto limits = InflateOptions()
+limits.outputLimit = 3
+try
+    bytes data = compress.decode(packet, limits)
+    println(encoding.decodeUtf8(data))
+catch RangeError e
+    println("too large")
+end
+
+// 已知这段测试文本的长度，再用刚好足够的上限验证边界。
+limits.outputLimit = 5
+println(encoding.decodeUtf8(compress.decode(packet, limits)))

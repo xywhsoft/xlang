@@ -1,0 +1,23 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/58_restart_compression.xl
+// 每个输入都要得到一条可以单独解压的完整数据。
+auto encoder = compress.deflater()
+try
+    for label in ["tea", "rice"]
+        // 上一次已经结束时才重置，输出缓冲区也要换成空的。
+        if encoder.done then
+            if not encoder.reset() then
+                throw IOError "could not reset encoder"
+            end
+        end
+        Buffer source = Buffer(label)
+        Buffer packet = Buffer()
+        if not encoder.writeBuffer(source, packet) or not encoder.finish(packet) then
+            throw IOError "could not finish packet"
+        end
+        if not encoder.failed then
+            println(encoding.decodeUtf8(compress.decodeBuffer(packet)))
+        end
+    end
+finally
+    encoder.close()
+end

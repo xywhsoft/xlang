@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/52_select_format.xl
+// 同一段数据依次使用原始 DEFLATE、zlib 和 gzip 封装。
+bytes original = b"one,two,three"
+for format in [compress.raw, compress.zlib, compress.gzip]
+    auto settings = DeflateOptions()
+    settings.format = format
+    bytes packet = compress.encode(original, settings)
+
+    // 接收端按同一约定选择解码方式。
+    auto reading = InflateOptions()
+    reading.format = format
+    println(compress.decode(packet, reading) == original)
+end

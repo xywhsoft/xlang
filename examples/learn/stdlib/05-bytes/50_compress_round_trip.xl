@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/50_compress_round_trip.xl
+// 压缩结果是二进制数据。解压后再按原来的 UTF-8 约定解释。
+string original = "tea,tea,tea"
+bytes packet = compress.encode(original)
+bytes restored = compress.decode(packet)
+println(encoding.decodeUtf8(restored))
+// 短文本加上格式头后可能更长，判断成功要核对还原内容。
+println(restored == encoding.encodeUtf8(original))

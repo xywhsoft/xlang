@@ -1,0 +1,25 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/57_truncated_stream.xl
+// 接收端误把缺少最后一个字节的数据当作全部输入。
+bytes packet = compress.encode("hello")
+auto decoder = compress.inflater()
+try
+    Buffer partial = Buffer()
+    try
+        decoder.write(packet, partial, final=true, size=packet.length - 1)
+    catch IOError e
+        println("truncated")
+        println(decoder.failed)
+    end
+
+    // 丢弃可能不完整的输出。重置后从头解压一份完整数据。
+    if not decoder.reset() then
+        throw IOError "could not reset decoder"
+    end
+    Buffer complete = Buffer()
+    if not decoder.write(packet, complete, final=true) then
+        throw IOError "could not read packet"
+    end
+    println(complete.text())
+finally
+    decoder.close()
+end

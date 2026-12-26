@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/54_compress_buffer.xl
+// 已有 Buffer 时可以直接交给压缩函数。
+Buffer input = Buffer("tea,rice")
+bytes encoded = compress.encodeBuffer(input)
+// 模拟下一步从接收缓冲区拿到压缩数据。
+Buffer received = Buffer(encoded)
+bytes restored = compress.decodeBuffer(received)
+println(encoding.decodeUtf8(restored))

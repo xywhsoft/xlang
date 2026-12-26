@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/51_preserve_binary.xl
+// 数据不一定是合法文字，直接比较往返前后的字节。
+bytes original = b"A\0B\xff"
+bytes packet = compress.encode(original)
+bytes restored = compress.decode(packet)
+println(restored.length)
+println(restored == original)

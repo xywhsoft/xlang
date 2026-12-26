@@ -1,0 +1,23 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/56_decompress_chunks.xl
+// 把开头 3 个字节单独交给解码器。分块位置与原始文本的逗号无关。
+bytes packet = compress.encode("tea,rice")
+Buffer rest = Buffer(packet)
+if not rest.remove(0, 3) then
+    throw IOError "could not prepare second part"
+end
+auto decoder = compress.inflater()
+Buffer output = Buffer()
+try
+    if not decoder.write(packet, output, size=3) then
+        throw IOError "could not read first part"
+    end
+    if not decoder.writeBuffer(rest, output) or not decoder.finish(output) then
+        throw IOError "could not finish stream"
+    end
+    println(decoder.done)
+    println(int(decoder.outputSize))
+    println(output.text())
+finally
+    decoder.close()
+end
+println(decoder.closed)
