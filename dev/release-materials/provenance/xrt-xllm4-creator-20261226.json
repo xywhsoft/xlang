@@ -1,0 +1,70 @@
+{
+  "scope": "XLLM and XLLM-Session 4 creator-thread parity",
+  "baseline": "957e5d9612166800fc098b1c1d7b22597069dc60",
+  "xrt": "e8ce7fdca44ea0b12aecabb3e83b1b144783bd75",
+  "jointXrt": "e35787083e5ad680f51825d7d644bc6916dc5d5a",
+  "previewCommitBefore": "a2b85ad10",
+  "windowsPairMatchesJoint": {
+    "xllm": 115,
+    "xllm-session": 164
+  },
+  "unchangedJointFiles": 4559,
+  "updatedInPair": [
+    "xllm/include/xlang_xllm_data.h",
+    "xllm/native/data.c"
+  ],
+  "creatorCheckModes": [
+    "source",
+    "static",
+    "dynamic",
+    "auto"
+  ],
+  "creatorCheck": {
+    "jit": 4,
+    "standalone": 4,
+    "source": "XWORK exchange_thread control with XWORK import and ABI assertion removed",
+    "expected": "xwork rejects off-thread exchange and preserves creator access"
+  },
+  "sourceSmoke": {
+    "xllm": [
+      "exchange_contract",
+      "offline_exchange"
+    ],
+    "xllm-session": [
+      "single_asset_copy",
+      "ledger_usage",
+      "offline_tools",
+      "single_asset",
+      "replace_request",
+      "round_limit"
+    ]
+  },
+  "stalePairRejectedBeforeExecution": true,
+  "sourceSha256": {
+    "dev/extlibs/xrt-integration/xllm4-20261226/creator.patch": "4700b166d055586b90d91b7c6bed465117c19eea6b0f3d2e27641b5e7f921fce",
+    "dev/extlibs/xrt-integration/xllm4-20261226/prepare.py": "bb821d028b3fc62a2b8c4757e5a6027082ca11699889cb9d77338472aea8f634",
+    "dev/extlibs/xrt-integration/xllm4-20261226/check.py": "2782842f522dae5ec0b942a40eff45cee2ab3906d6ccaea20c8554b742d9a584",
+    "dev/extlibs/xrt-integration/xllm4-20261226/README.md": "bddf60c9950faa215fa7298617597c431c1b0eb2b058aea894c078c3ea71c391",
+    "dev/extlibs/xrt-integration/xwork4-20261226/package.patch": "ef90a911583286e6ca225ca37bc33e25949c22a1f8aa03d00cbb69db0af5f7ff",
+    "dev/extlibs/xrt-integration/xwork4-20261226/prepare.py": "d0e9a66993f49c4ef667a3018940be28159fbcf04726a29b7fac43a35bf6a372"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "creator502/restore.py": "a6d968520e9ea413dcb33170ce736e198718620f8e6ed1bd6d374e582aa42a13",
+    "creator502/work.py": "8d8e3cf998e878a9eede87f464a12999bd7579425c19079715543ed2363ed301",
+    "creator502/confirm.py": "4391bd563d390c0f7d7bac483525c7a8768c83797a5f5c0b3b2646ad294a6920",
+    "creator502/source.py": "dac4c34f13671d4fdba89ab8db20419c526e1e93b017a3aa79d3a0b696aa8886",
+    "creator502/confirm1/report.json": "016162f063a79a00bb46b517f9d8b9436fb82995eb0f80b60dc01d4991cc9ffa",
+    "creator502/joint.json": "6594bcfff08db0b367f3cff81304c0e378076ab56ab741ccbc9c4092a5035622",
+    "creator502/stale.err": "3b41cbac8d11bfe8d283cba543909d0f33b46a51b7f0dfa4f165e06815761b0b",
+    "creator502/source1/xllm/report.json": "65db2e631584979490ca8fa1d816ea342390a10566c49044e739457cb538d5fb",
+    "creator502/source1/xllm-session/report.json": "5510517125b548d0dd24a78e3f7a0df2b7a324d12f1ba0367790238748e31d69",
+    "creator502/confirm1/source/inputs.json": "0b3cf2ff500278cbea395c8145501172fc3479068880346171b12133d5b153ec",
+    "creator502/confirm1/static/inputs.json": "92f753beb340423efc8f45674be0477606d8bed7b03d2fca440c55f2d3d45b0b",
+    "creator502/confirm1/dynamic/inputs.json": "854e8cb556b817838fc51aa4da5f60b4cf3ecaff3d0583b599a5ff59296e0378",
+    "creator502/confirm1/auto/inputs.json": "50c259f5bb835e037867948d89d9831d9ce8680eff4256a303c887f8d8f3a111",
+    "creator502/control/exchange_peer.c": "43b8ae9e2d66dc3b935b7a922073cde52bbd34201ffb8047637d177f68065b4f",
+    "creator502/control/exchange_peer.h": "378e3585249f5372a7c62221edf4771c0c15471d0b94000beb5fbc1f36854513",
+    "creator502/control/exchange_thread.xl": "82344adc3971d9f10eb57b08714844a7251f10d7221a54680bed80ebbc75f0bd"
+  }
+}

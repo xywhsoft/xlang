@@ -49,6 +49,8 @@ def check(root, xl, out, mode, smoke):
         installed = xl.parent / "extlibs" / package if mode == "native" else None
         verify_inventory(ch.BINDINGS / package, ch.CONTRACTS[package], ch.CONTROLS[package],
                          ch.EXAMPLES[package], installed)
+    if mode == "native":
+        ch.check_installed(xl.parent / "extlibs", ch.PRODUCTS)
     out.mkdir(parents=True, exist_ok=False)
     for package in ch.PRODUCTS:
         src = ch.BINDINGS / package

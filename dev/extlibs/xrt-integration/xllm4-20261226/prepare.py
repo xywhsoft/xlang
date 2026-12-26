@@ -20,6 +20,7 @@ UPDATES = (
     ("dispatch.patch", "a1e50013e7cd42986cdee9cc4dac8140a7b4041389e7c35c294f9acc76b17493"),
     ("exchange.patch", "4f2c57cfebe96477683ea101048796cc0f9346d7e1aeeb41ce842941e7f64a10"),
     ("rounds.patch", "93e9ceb6376eab06c44c36249bd942c354a776c15156865e0b8d15eb272701ca"),
+    ("creator.patch", "4700b166d055586b90d91b7c6bed465117c19eea6b0f3d2e27641b5e7f921fce"),
 )
 
 
@@ -47,8 +48,10 @@ def prepare(repository, xrt, out):
     git(out, "-c", "core.whitespace=-blank-at-eof", "apply", "--check", "--whitespace=error", "-", data=patch)
     git(out, "-c", "core.whitespace=-blank-at-eof", "apply", "--whitespace=error", "-", data=patch)
     # The original patch can produce CRLF on Windows. Apply the next diff against LF.
-    checker = out / "tools/check_xllm.py"
-    checker.write_bytes(checker.read_bytes().replace(b"\r\n", b"\n"))
+    for item in ("tools/check_xllm.py", "lib/bindings/xllm/include/xlang_xllm_data.h",
+                 "lib/bindings/xllm/native/data.c"):
+        file = out / item
+        file.write_bytes(file.read_bytes().replace(b"\r\n", b"\n"))
     for name, digest in UPDATES:
         data = (HERE / name).read_text(encoding="utf-8").encode()
         if hashlib.sha256(data).hexdigest() != digest:

@@ -27,7 +27,7 @@ def git(root, *args, data=None):
 
 
 PATCHES = (
-    ("package.patch", "94d058d28f082e341ccaebcb7878272be6ba74902b620ea2d7788dd24e638ea2"),
+    ("package.patch", "ef90a911583286e6ca225ca37bc33e25949c22a1f8aa03d00cbb69db0af5f7ff"),
     ("contracts.patch", "f24cd164c7fc09525aed15b2e80dcdc47821bee30486081004242dcd3436b164"),
     ("selection.patch", "c2f11feed35c778d58e97f0ff140a41fcdca26ab68034c9fc05b09430b637468"),
     ("skills.patch", "2f2a26337ca39304595060f17959605a9824170a89489d2b9d1a7a5c60f6f05b"),
@@ -47,8 +47,7 @@ def prepare(repository, xrt, out):
     subprocess.run([sys.executable, "-B", parent, "--repository", repository,
                     "--xrt", xrt, "--out", out], check=True)
     # The parent preview may have been applied with core.autocrlf enabled.
-    for item in (f"{INTEGRATION}/declarations.json", f"{INTEGRATION}/upstream.json",
-                 "lib/bindings/xllm/include/xlang_xllm_data.h", "lib/bindings/xllm/native/data.c"):
+    for item in (f"{INTEGRATION}/declarations.json", f"{INTEGRATION}/upstream.json"):
         file = out / item
         file.write_bytes(file.read_bytes().replace(b"\r\n", b"\n"))
     paths = ["lib/bindings/" + name for name in DEPENDENCIES]
