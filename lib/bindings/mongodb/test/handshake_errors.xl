@@ -1,0 +1,23 @@
+import mongodb
+
+func reject(string name, string version, string platform)
+    try
+        mongodb.appendHandshakeData(name, version, platform)
+    catch ValueError
+        return
+    end
+    throw RuntimeError "Expected a NUL check before driver initialization"
+end
+
+func main(...)
+    reject("a\0b", "", "")
+    reject("", "1\0v", "")
+    reject("", "", "batch\0")
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    auto client = mongodb.Connection(uri)
+    assert client.command("admin", "{\"ping\":1}").ok()
+    assert not mongodb.appendHandshakeData("too-late")
+    client.close()
+    assert not mongodb.appendHandshakeData(version="1.0")
+    println("MongoDB handshake rejects NUL and late changes")
+end

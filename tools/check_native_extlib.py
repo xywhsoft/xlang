@@ -250,6 +250,10 @@ def main():
             cases.update({'test/bson_pipe.xl': 'MongoDB bounded BSON pipe ok',
                           'test/json_pipe.xl': 'MongoDB JSON pipe and errors ok',
                           'examples/receive_pipe.xl': '2 deliveries, 17 units, 2 rejected'})
+        if 'test/process_handshake.xl' in metadata['coverage']['tests']:
+            cases.update({'test/process_handshake.xl': 'MongoDB shared handshake reached direct and pooled clients',
+                          'test/handshake_errors.xl': 'MongoDB handshake rejects NUL and late changes',
+                          'examples/scanner_startup.xl': 'West dock scanner ready'})
         if 'test/socket_timeout.xl' in metadata['coverage']['tests']:
             cases.update({'test/socket_timeout.xl': 'MongoDB client and pool socket timeouts ok',
                           'test/socket_timeout_errors.xl': 'MongoDB timeout range and borrowed clients ok',

@@ -528,6 +528,11 @@ def main():
             raise ValueError('MongoDB default port differs from SDK')
         report.update(uriImports=sorted(imports), uriOptions=option_names,
                       uriDefaultPort=int(port.group(1)), uriHeaderSha256=sha(header))
+    if 'xl_mongo_append_handshake' in checked:
+        symbol = 'mongoc_handshake_data_append'
+        if symbol not in names or not re.search(rb'\bmongoc_handshake_data_append\b', symbols):
+            raise ValueError('MongoDB global metadata must use the process handshake API')
+        report['processHandshakeImport'] = symbol
     if 'xl_mongo_set_socket_timeout' in checked:
         symbol = 'mongoc_client_set_sockettimeoutms'
         if symbol not in names or not re.search(rb'\bmongoc_client_set_sockettimeoutms\b', symbols):

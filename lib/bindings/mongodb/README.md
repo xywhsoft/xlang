@@ -316,6 +316,23 @@ end)
 - `copy()` 创建独立配置。`policy()` 返回可单独修改的策略副本，调用 `applyPolicy` 后生效。`options()`、`credentials()`、`compressors()` 和可空的 `mechanismProperties()` 返回独立 BSON 文档，用完后关闭。不要记录可能包含敏感信息的原始地址、密码或认证文档。
 - `originalString()` 仅返回驱动保留的原始输入。修改配置后直接调用 `settings.connect(api)` 或 `settings.pool(api)`，也可省略 Stable API 参数。配置改动只影响之后创建的对象。客户端与池创建后即可关闭配置。详见[单连接池借还和策略恢复](test/uri_clients.xl)，需通过 `XLANG_MONGODB_URI` 提供测试实例。
 
+## 为整个进程登记驱动信息
+
+[扫码站启动检查](examples/scanner_startup.xl)先为进程登记扫码 SDK 名称和版本，
+再用 `DriverOptions` 为西侧站点命名，通过一次只读的 `ping` 确认服务可用。
+设置 `XLANG_MONGODB_URI` 指向测试实例，在新进程内运行范例。
+
+`mongodb.appendHandshakeData(name="", version="", platform="")` 调用
+`mongoc_handshake_data_append`。在启动任何服务监控之前调用一次，建议放在创建
+第一个客户端或连接池之前。返回 `true` 表示驱动已经接受并冻结全局信息。
+后续的直接连接和连接池都会使用它。关闭连接不会解除冻结，同进程再次设置或
+开始监控后再设置返回 `false`。仅需区分单个连接或池时使用下节的 `DriverOptions`。
+
+空字符串表示省略该字段，三个字段全省略也会冻结设置。内嵌 NUL 会在调用驱动前
+抛出 `ValueError`。驱动复制字符串，可能按字节截断或省略较长的元数据。
+建议使用简短的 ASCII 标识。握手会把这些信息发给服务端，请勿填入凭据或业务数据。
+`test/process_handshake.xl` 使用测试库的 `$currentOp` 投影核对服务端收到的驱动名和版本。
+
 ## 识别应用和区分服务器错误
 
 [扫码终端健康检查](examples/scanner_health.xl) 读取 `XLANG_MONGODB_URI`，在 URI 没有应用名时

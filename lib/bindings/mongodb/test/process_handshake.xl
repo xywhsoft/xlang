@@ -1,0 +1,34 @@
+import mongodb
+
+// Project only the metadata of the command that is currently running.
+func verify(mongodb.Connection client, string app)
+    string stage = "{\"$match\":{\"appName\":\"" + app + "\"}}"
+    string report = "{\"aggregate\":1,\"pipeline\":[{\"$currentOp\":{\"allUsers\":false}}," + stage + ",{\"$project\":{\"_id\":0,\"driver\":\"$clientMetadata.driver\"}}],\"cursor\":{}}"
+    auto reply = client.command("admin", report)
+    assert reply.ok()
+    auto doc = mongodb.Document(reply.document ?? "{}")
+    auto name = doc.findDescendant("cursor.firstBatch.0.driver.name")
+    auto version = doc.findDescendant("cursor.firstBatch.0.driver.version")
+    if name == null then throw RuntimeError "Missing handshake driver name" end
+    if version == null then throw RuntimeError "Missing handshake driver version" end
+    assert string.indexOf(name.asString(), " / dispatch-sdk") >= 0
+    assert string.indexOf(version.asString(), " / 7.1") >= 0
+    doc.close()
+end
+
+func main(...)
+    assert mongodb.appendHandshakeData("dispatch-sdk", "7.1", "parcel")
+    assert not mongodb.appendHandshakeData("replaced")
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    auto client = mongodb.Connection(uri, driver=mongodb.DriverOptions("direct-sorter"))
+    verify(client, "direct-sorter")
+    client.close()
+    auto pool = mongodb.Pool(uri, driver=mongodb.DriverOptions("pool-sorter"))
+    auto lease = pool.tryAcquire()
+    if lease == null then throw RuntimeError "No client" end
+    verify(lease, "pool-sorter")
+    lease.close()
+    pool.close()
+    assert not mongodb.appendHandshakeData()
+    println("MongoDB shared handshake reached direct and pooled clients")
+end

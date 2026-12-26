@@ -1,0 +1,19 @@
+import mongodb
+
+// Each instance identifies its scanner SDK, then labels this particular station.
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    if uri == "" then throw ValueError "Set XLANG_MONGODB_URI for a test instance" end
+    if not mongodb.appendHandshakeData("scanner-sdk", "3.1") then
+        throw RuntimeError "Configure driver metadata before starting any connections"
+    end
+    auto station = mongodb.DriverOptions("west-dock-scanner")
+    auto client = mongodb.Connection(uri, driver=station)
+    try
+        auto ready = client.command("admin", "{\"ping\":1}")
+        if not ready.ok() then throw RuntimeError "Scanner database unavailable" end
+        println("West dock scanner ready")
+    finally
+        client.close()
+    end
+end

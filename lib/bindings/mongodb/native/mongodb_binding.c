@@ -298,6 +298,16 @@ API int xl_mongo_ready(void *handle)
     return c && c->client;
 }
 
+/* The pinned driver owns synchronization, copies these strings and freezes
+ * its process-wide handshake after the first successful call. */
+API bool xl_mongo_append_handshake(const char *name, const char *version, const char *platform)
+{
+    if (!mongo_initialize()) return false;
+    return mongoc_handshake_data_append(name && *name ? name : NULL,
+                                        version && *version ? version : NULL,
+                                        platform && *platform ? platform : NULL);
+}
+
 API bool xl_mongo_set_socket_timeout(void *handle, int milliseconds)
 {
     MongoConnection *c = handle;

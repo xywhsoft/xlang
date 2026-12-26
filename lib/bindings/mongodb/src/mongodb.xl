@@ -1,5 +1,6 @@
 extern "xl_mongo_open" @no_raise func _open(string uri) as point
 extern "xl_mongo_ready" @no_raise func _ready(point connection) as c_int
+extern "xl_mongo_append_handshake" @header("mongodb_binding_abi.h") @no_raise func _appendHandshake(string name, string version, string platform) as bool
 extern "xl_mongo_set_socket_timeout" @header("mongodb_binding_abi.h") @no_raise func _setSocketTimeout(point connection, c_int milliseconds) as bool
 extern "xl_mongo_close" @no_raise func _close(point connection)
 extern "xl_mongo_message" @no_raise func _message(point connection) as string
@@ -97,6 +98,15 @@ export const int ERROR_API_LEGACY = 1
 export const int ERROR_API_V2 = 2
 export const int ERROR_QUERY = 5
 export const int ERROR_SERVER = 17
+
+// Set wrapper metadata once, before starting any monitoring. The driver
+// freezes its global handshake even if all three optional fields are omitted.
+export func appendHandshakeData(string name="", string version="", string platform="") as bool
+    _validate(name)
+    _validate(version)
+    _validate(platform)
+    return _appendHandshake(name, version, platform)
+end
 
 class DriverLayer
     string name
