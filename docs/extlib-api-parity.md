@@ -10,6 +10,15 @@
 
 ## 2026-12-26 进度
 
+### Windows x64 连接超时与窗口消息
+
+[两库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-timeout-pump-20261226.json)包含 292 个 xlang 用例，其中 89 个是范例。均通过静态检查、JIT 和独立 AOT。Linux x64 同版本输入已经准备好，尚待验收。
+
+- MongoDB 2.48.0 的 176 个用例使用本地单节点副本集。旧检查器漏掉的 3 项另在独立实例复测。[发货前检查](../lib/bindings/mongodb/examples/dispatch_probe.xl)为探活和查找待发货记录设置不同的读写超时。[连接池专项](../tools/check_mongodb_socket_timeout.py)让两次请求都延迟 1200 毫秒，第一次在 150 毫秒设置下返回套接字错误，第二次重新借出后按原设置成功。1121 个上游名称中有 839 个直接声明或链接，计入内联调用后还需分类 250 个。
+- Sciter 2.39.0 在隔离桌面通过 116 个用例。[扫码入库](../lib/bindings/sciter/examples/scan_queue.xl)接收两次称重事件。原生检查验证了子控件消息分发、其他窗口消息隔离、退出码 37 原样保留和跨线程调用被拒绝。经典引擎的主表已引用 166/177 个可用名称，标准引擎为 169/174。每次调用的消息数量上限不约束标准引擎的任务和计时器回调。
+
+[第一百一十五轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261226-115.json)两次静态检查覆盖 420 个范例，250 个离线范例通过 JIT 和独立 AOT。1231 条逐包记录中有 292 条为本轮重跑，另 13 个包逐文件核对后沿用第 114 轮结果。跨库检索和发货卡另行复测。
+
 ### 候选包测试入口核对
 
 [候选包组装工具](../tools/assemble_extlib_candidates.py)会核对清单中的测试，以及包内 `test/` 目录声明 `func main` 的 xlang 文件。每个入口都要能找到源码哈希和静态检查、JIT、独立 AOT 记录。即使旧检查器和清单同时遗漏入口，组装也会失败。

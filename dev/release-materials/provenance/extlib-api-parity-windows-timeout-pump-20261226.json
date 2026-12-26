@@ -1,0 +1,167 @@
+{
+  "date": "2026-12-26",
+  "platform": "win_x64",
+  "scope": "292 xlang programs passed static checks, JIT and standalone AOT including 89 examples. Extra probes and repeated runs do not add to these counts. The matching Linux inputs are queued. No runtime publication.",
+  "packages": {
+    "mongodb": {
+      "version": "2.48.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/mg248a/mongodb",
+      "treeSha256": "fc75f2b03b341897e73b8448e88147b635c1fed591c875951900fc97136d447c",
+      "manifestSha256": "a12618584c4549ae925050a678006a35c2b404088e4074a031c529787091e2ed",
+      "staticJitAot": 176,
+      "exampleCount": 50,
+      "verifiedFiles": 203,
+      "revision": "af2943688b9d504b31e06cb3c08a17f717812e8a",
+      "frozenFiles": 223,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/mg248a.gz",
+        "sha256": "f821813e6efd04faf35214540af5a277900fa6d046b76c2687e92976afa57736"
+      },
+      "sample": "examples/dispatch_probe.xl",
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/mg248a-main.json": "d732fba06993ee01f0a68d7b2fa7abe7e10a16b8d9a15b78924f80790cdbb808",
+        "E:/xlang-ext15-20261221/continuation25/mg248a-frozen.json": "518386f78f94edcc4d4127cea00cef9e8ed1692fd382e42b18dcd5894e712df2",
+        "E:/xlang-ext15-20261221/continuation25/linux/mg248areplay.py": "20c858b1533484332fb70eec667d4814f2d51ab9a4d808677af7b6e647dbbf95",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/mg248a-api.json": "9cf3b3fb8687e1a1098386af579a91fea410d73f196e93ac579b6d9b51891544",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/timeouts248a.json": "a5c4c681e6321f4d0e0c32825f738d0cdb35831cdd1c10e1e274a0a781f398cb",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/timeout248/smoke3/verified.json": "9a1102a11076309c1cf4a7e630441a10caf14f08d8b7fee535fa97190681d07d",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/timeout248/tools/check_native_extlib.py": "3b7eff3817e615b757378e593e42402f04425b85c69fdb5c03c87af3864d5e3a",
+        "E:/xlang-ext15-20261221/continuation25/mongo244/timeout248/prior-173.json": "503a42002b0bcd2ab0fa51235ab810d8483a533962226fcf0d24489740c189b9"
+      },
+      "nativeSha256": {
+        "libbson2.dll": "2ce13a82887f31ed23bd6e936adec2b5b0152cb0d7aa1b346eb2064084ae7525",
+        "libmongoc2.dll": "ef02d0a95b06a814e0782cd46b6c65fe318ae7a8372055aecdd4b83dee4a488a",
+        "xlang_mongodb.dll": "9123868c574bfd6f570a02dc46b2cc054dcd34309307ee77074b2863fb1d9624"
+      },
+      "sdk": "MongoDB C Driver 2.5.10",
+      "signatures": 561,
+      "linkedNames": 839,
+      "pendingAfterVectorCalls": 250,
+      "newReference": "mongoc_client_set_sockettimeoutms",
+      "latency": {
+        "serverVersion": "8.0.38",
+        "overrideMs": 150,
+        "originalMs": 15000,
+        "delayMs": 1200,
+        "results": {
+          "aot": {
+            "delayedCommands": 2,
+            "nextCheckoutSucceeded": true,
+            "socketError": true
+          },
+          "jit": {
+            "delayedCommands": 2,
+            "nextCheckoutSucceeded": true,
+            "socketError": true
+          }
+        }
+      },
+      "supplemental": [
+        "local single-node replica set",
+        "three new cases in a separate service",
+        "standalone server with two delayed pings in each run mode"
+      ],
+      "limits": "A prior checker ran 173 cases and omitted all three additions. Its record is excluded. Primary count uses only the independent 176-case rerun. No remote, production, or TLS failover tests are implied."
+    },
+    "sciter": {
+      "version": "2.39.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/sc240d/sciter",
+      "treeSha256": "5e1a9f6a67c353aa8d4518d0ccb59c9b738f0da527b6a8fbf666f11cebd66e5e",
+      "manifestSha256": "f863e9eb884dacc22bb44295ea49e75dc2a672092cd5f0bac616b556a0e0223c",
+      "staticJitAot": 116,
+      "exampleCount": 39,
+      "verifiedFiles": 166,
+      "revision": "1f4ace45733a7059287e5b5bda3467d42ad21589",
+      "frozenFiles": 193,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/sc240d.gz",
+        "sha256": "efc4cb742d1b647dab2cd5ef288d6baa08b8235111e1ffb460809cf796959a73"
+      },
+      "sample": "examples/scan_queue.xl",
+      "inputsSha256": {
+        "E:/xlang-ext15-20261221/continuation25/sc240d-main.json": "d724eab29ed854b29975908644637e09e474207875eb35ccc59a536c5a895269",
+        "E:/xlang-ext15-20261221/continuation25/sc240d-frozen.json": "8d8e2720ca1a757c7b4c22823bd21b122afc29f9454741365604cca8d7bff9e4",
+        "E:/xlang-ext15-20261221/continuation25/linux/sc240dreplay.py": "4163aae39a5c1f6dd794fd0c98daef1c1f72fe1aeb5833a8201eaf40eeebaf76",
+        "E:/xlang-ext15-20261221/continuation25/sc240d-legacy-pump.txt": "1dfa136742c4497df1cd974220a82afdfc5252f8af76938bdce83eab0045fde9",
+        "E:/xlang-ext15-20261221/continuation25/sc240d-probe/legacy.txt": "496824e6ee84008ef9f4012d9e8bf2b5533211d53e51ed603a036259f7690187",
+        "E:/xlang-ext15-20261221/continuation25/sc240d-standard-pump.txt": "1dfa136742c4497df1cd974220a82afdfc5252f8af76938bdce83eab0045fde9",
+        "E:/xlang-ext15-20261221/continuation25/sc240d-probe/standard.txt": "2d26a9b07857aa257a1c36b449540b7584d29925d1ea3687c4eb4a1f3457ea69",
+        "E:/xlang-ext15-20261221/continuation25/sc240d-api.json": "861c5b764633c8717b1e5b581e3ae6950915554d215e48f3733d4b1703f10bd0",
+        "E:/xlang-ext15-20261221/continuation25/sc240d-run.py": "f8c17dae843fd9b1bdb4c879afe5e69780af6b3ed2112dfc3d0c5dd179504367",
+        "E:/xlang-ext15-20261221/continuation25/wv215/desktop.exe": "c8a96862c91f5a3b14e73ee410364971112f2e4594b67639df712698f6d20da2",
+        "E:/xlang-ext15-20261221/continuation25/linux/sc240d.sh": "1e7982acf001975683e36883aa26627a1a581050ad17214d7257c8342336c7d3"
+      },
+      "nativeSha256": {
+        "xlang_sciter.dll": "ba61be4827f2c967876b96f005149d34ac063521e7227fab1a7fbe03079ca185"
+      },
+      "bridge": {
+        "compatibility": {
+          "xl_sciter_run": "xl_sciter_run_checked"
+        },
+        "exports": 289,
+        "headerFunctions": 289,
+        "runtimeSha256": "ba61be4827f2c967876b96f005149d34ac063521e7227fab1a7fbe03079ca185",
+        "xlangFunctions": 288
+      },
+      "availableApiNames": {
+        "legacy": {
+          "api": {
+            "referenced": 166,
+            "unreferenced": [
+              "SciterProc",
+              "SciterProcND",
+              "SciterRenderD2D",
+              "SciterD2DFactory",
+              "SciterDWFactory",
+              "SciterGetObject",
+              "SciterGetElementNamespace",
+              "SciterCreateOnDirectXWindow",
+              "SciterRenderOnDirectXWindow",
+              "SciterRenderOnDirectXTexture",
+              "SciterProcX"
+            ]
+          },
+          "graphics": {
+            "referenced": 70,
+            "unreferenced": []
+          },
+          "request": {
+            "referenced": 28,
+            "unreferenced": []
+          }
+        },
+        "standard": {
+          "api": {
+            "referenced": 169,
+            "unreferenced": [
+              "SciterProcND",
+              "SciterGetObject",
+              "SciterGetElementNamespace",
+              "SciterEGLGetProcAddress",
+              "SciterEGLSendEvent"
+            ]
+          },
+          "graphics": {
+            "referenced": 72,
+            "unreferenced": []
+          },
+          "request": {
+            "referenced": 29,
+            "unreferenced": []
+          }
+        }
+      },
+      "supplemental": [
+        "classic and standard native thread, child control, unrelated window and quit code checks",
+        "classic translation hook and fallback",
+        "isolated Windows desktop"
+      ],
+      "limits": "The limit covers posted Win32 messages. Standard scheduler callbacks and synchronous events can also run. The Linux implementation reports UNSUPPORTED and the example uses synchronous delivery. SDK table references are not a behavioral coverage count."
+    }
+  },
+  "runtimeSha256": {
+    "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+    "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+    "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+  }
+}
