@@ -1,4 +1,5 @@
 extern "xl_mysql_open_attributes" @no_raise func _open(string host, c_uint port, string user, string password, string database, string socketPath, c_uint timeout, point attributes) as point
+extern "xl_mysql_open_tls" @header("mysql_binding_abi.h") @no_raise func _openTls(string host, c_uint port, string user, string password, string database, string socketPath, c_uint timeout, point attributes, string ca, string directory, string certificate, string key, string ciphers) as point
 extern "xl_mysql_close" @no_raise func _close(point connection)
 extern "xl_mysql_ready" @no_raise func _ready(point connection) as c_int
 extern "xl_mysql_connection_error" @no_raise func _connectionError(point connection) as string
@@ -266,6 +267,41 @@ class _Session
     end
 end
 
+// Connector/C copies these options before the first network wait.
+export class TLSOptions
+    string caFile
+    string caDirectory
+    string certificateFile
+    string keyFile
+    string cipherList
+
+    create(string caFile, string certificateFile = "", string keyFile = "", string caDirectory = "", string cipherList = "")
+        self.caFile = caFile
+        self.caDirectory = caDirectory
+        self.certificateFile = certificateFile
+        self.keyFile = keyFile
+        self.cipherList = cipherList
+        self._validate()
+    end
+
+    func _validate()
+        _text(self.caFile)
+        _text(self.caDirectory)
+        _text(self.certificateFile)
+        _text(self.keyFile)
+        _text(self.cipherList)
+        if self.caFile == "" then throw ValueError "MySQL TLS requires a CA file" end
+        if (self.certificateFile == "") != (self.keyFile == "") then
+            throw ValueError "Supply both the MySQL client certificate and its private key"
+        end
+    end
+end
+
+func _validateTLS(TLSOptions tls, string host, string socketPath)
+    tls._validate()
+    if host == "" or socketPath != "" then throw ValueError "MySQL TLS requires a TCP host and no socket path" end
+end
+
 func _validateConnection(string host, int port, string user, string password, string database, string socketPath, int timeout)
     _text(host)
     _text(user)
@@ -288,9 +324,16 @@ end
 export class Connection
     private _Session session
 
-    create(string host, int port, string user, string password, string database = "", string socketPath = "", int timeout = 5, ConnectionAttributes? attributes = null)
+    create(string host, int port, string user, string password, string database = "", string socketPath = "", int timeout = 5, ConnectionAttributes? attributes = null, TLSOptions? tls = null)
         _validateConnection(host, port, user, password, database, socketPath, timeout)
-        point conn = _open(host, c_uint(port), user, password, database, socketPath, c_uint(timeout), _attributesHandle(attributes))
+        point conn = null
+        if tls == null then
+            conn = _open(host, c_uint(port), user, password, database, socketPath, c_uint(timeout), _attributesHandle(attributes))
+        else
+            _validateTLS(tls, host, socketPath)
+            conn = _openTls(host, c_uint(port), user, password, database, socketPath, c_uint(timeout), _attributesHandle(attributes),
+                tls.caFile, tls.caDirectory, tls.certificateFile, tls.keyFile, tls.cipherList)
+        end
         if _ready(conn) == 0 then
             string reason = ""
             try
@@ -543,6 +586,6 @@ export class Connection
     end
 end
 
-export func connect(string host, int port, string user, string password, string database = "", string socketPath = "", int timeout = 5, ConnectionAttributes? attributes = null) as Connection
-    return Connection(host, port, user, password, database, socketPath, timeout, attributes)
+export func connect(string host, int port, string user, string password, string database = "", string socketPath = "", int timeout = 5, ConnectionAttributes? attributes = null, TLSOptions? tls = null) as Connection
+    return Connection(host, port, user, password, database, socketPath, timeout, attributes, tls)
 end

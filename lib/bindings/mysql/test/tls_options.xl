@@ -1,0 +1,44 @@
+import mysql
+
+func invalid(string ca, string cert="", string key="", string directory="", string ciphers="")
+    bool rejected = false
+    try
+        auto tls = mysql.TLSOptions(ca, cert, key, directory, ciphers)
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+end
+
+func main(...)
+    invalid("")
+    invalid("ca.pem", "client.crt")
+    invalid("ca.pem", "", "client.key")
+    invalid("a\0b")
+    invalid("ca", "cert", "key", "dir\0name")
+    invalid("ca", "cert", "key", "", "list\0end")
+    auto options = mysql.TLSOptions("ca.pem", "client.pem", "client.key")
+    bool blocked = false
+    try
+        auto db = mysql.connect("", 0, "", "", tls=options)
+    catch ValueError error
+        blocked = true
+    end
+    assert blocked
+    blocked = false
+    try
+        auto db = mysql.connectStart("unused", 0, "", "", socketPath="socket", tls=options)
+    catch ValueError error
+        blocked = true
+    end
+    assert blocked
+    options.keyFile = ""
+    blocked = false
+    try
+        auto db = mysql.connectStart("unused", 0, "", "", tls=options)
+    catch ValueError error
+        blocked = true
+    end
+    assert blocked
+    println("MySQL TLS options and TCP guards ok")
+end

@@ -27,6 +27,7 @@ typedef struct {
     MysqlAsyncOp op;
     int events;
     uint64_t deadline;
+    int require_tls;
     int ready;
     char *host, *user, *password, *database, *path;
     unsigned int port;
@@ -212,8 +213,11 @@ static void async_drive(MysqlAsync *a, int events)
             }
             a->statistics_input = NULL;
         } else if (a->op == ASYNC_CONNECT && a->connected) {
-            a->op = ASYNC_CHARSET;
-            continue;
+            if (!a->require_tls || negotiated_tls(c)) {
+                a->op = ASYNC_CHARSET;
+                continue;
+            }
+            copy_error(&a->status, 1, "HY000", "MySQL TLS was not negotiated");
         } else if (a->op == ASYNC_CONNECT || a->rc || a->flag ||
                    (a->op == ASYNC_STORE && !a->result->rows)) {
             text_error(&a->status, c);
@@ -250,8 +254,9 @@ static void async_drive(MysqlAsync *a, int events)
     }
 }
 
-API void *xl_mysql_async_open_attributes(const char *host, unsigned int port, const char *user, const char *password,
-                              const char *db, const char *path, unsigned int timeout, void *attributes)
+static void *async_open_configured(const char *host, unsigned int port, const char *user, const char *password,
+                                   const char *db, const char *path, unsigned int timeout, void *attributes,
+                                   const MysqlTls *tls)
 {
     MysqlAsync *a = calloc(1, sizeof(*a));
     if (!a) return NULL;
@@ -260,6 +265,11 @@ API void *xl_mysql_async_open_attributes(const char *host, unsigned int port, co
         return a;
     }
     MYSQL *c = a->client;
+    a->require_tls = tls != NULL;
+    if (tls && install_tls(c, host, path, tls)) {
+        copy_error(&a->status, 1, "HY000", "Cannot configure MySQL TLS");
+        return a;
+    }
     if (mysql_options(c, MYSQL_OPT_NONBLOCK, NULL) ||
         mysql_options(c, MYSQL_OPT_CONNECT_TIMEOUT, &timeout) ||
         mysql_options(c, MYSQL_OPT_READ_TIMEOUT, &timeout) ||
@@ -289,6 +299,21 @@ API void *xl_mysql_async_open_attributes(const char *host, unsigned int port, co
     a->op = ASYNC_CONNECT;
     async_drive(a, 0);
     return a;
+}
+
+API void *xl_mysql_async_open_attributes(const char *host, unsigned int port, const char *user, const char *password,
+                              const char *db, const char *path, unsigned int timeout, void *attributes)
+{
+    return async_open_configured(host, port, user, password, db, path, timeout, attributes, NULL);
+}
+
+API void *xl_mysql_async_open_tls(const char *host, unsigned int port, const char *user, const char *password,
+                                  const char *db, const char *path, unsigned int timeout, void *attributes,
+                                  const char *ca, const char *directory, const char *cert,
+                                  const char *key, const char *ciphers)
+{
+    const MysqlTls tls = {ca, directory, cert, key, ciphers};
+    return async_open_configured(host, port, user, password, db, path, timeout, attributes, &tls);
 }
 
 API void *xl_mysql_async_open(const char *host, unsigned int port, const char *user, const char *password,

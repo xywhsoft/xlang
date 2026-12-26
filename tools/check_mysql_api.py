@@ -37,7 +37,12 @@ def check(sdk, includes, compiler, target, catalog):
     lines = ['#include <mysql.h>', '_Static_assert(sizeof(void *) == 8, "requires x64");']
     # Match the generated @header checks under each target ABI. An int64_t
     # return is not interchangeable with long long on all x64 targets.
+    tls_open = ('void *(*)(const char *, unsigned int, const char *, const char *, const char *, '
+                'const char *, unsigned int, void *, const char *, const char *, const char *, '
+                'const char *, const char *)')
     bridge_signatures = {
+        'xl_mysql_open_tls': tls_open,
+        'xl_mysql_async_open_tls': tls_open,
         'xl_mysql_change_user': 'int (*)(void *, const char *, const char *, const char *)',
         'xl_mysql_async_change_user': 'int (*)(void *, const char *, const char *, const char *)',
         'xl_mysql_reconnect': 'int (*)(void *)',
@@ -51,7 +56,7 @@ def check(sdk, includes, compiler, target, catalog):
     lines.append('#include "mysql_binding_abi.h"')
     for name, signature in bridge_signatures.items():
         if f'extern "{name}"' not in source:
-            raise ValueError(f'Missing MySQL metrics binding for {name}')
+            raise ValueError(f'Missing MySQL bridge binding for {name}')
         lines.append(f'_Static_assert(__builtin_types_compatible_p(__typeof__(&{name}), '
                      f'{signature}), "{name}");')
     checked = set()

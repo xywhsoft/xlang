@@ -4,6 +4,14 @@
 #include <stddef.h>
 #include <stdint.h>
 
+void *xl_mysql_open_tls(const char *host, unsigned int port, const char *user, const char *password,
+                        const char *database, const char *socket_path, unsigned int timeout, void *attributes,
+                        const char *ca, const char *directory, const char *cert,
+                        const char *key, const char *ciphers);
+void *xl_mysql_async_open_tls(const char *host, unsigned int port, const char *user, const char *password,
+                              const char *db, const char *path, unsigned int timeout, void *attributes,
+                              const char *ca, const char *directory, const char *cert,
+                              const char *key, const char *ciphers);
 int xl_mysql_field_length(const char *row, size_t length, size_t offset, int copy,
                           size_t *next, uint64_t *value, unsigned long *raw, void **field);
 int xl_mysql_driver_info(int *thread_safe, int *embedded, unsigned long *packet, unsigned long *buffer);

@@ -2,6 +2,26 @@
 
 使用 [MariaDB Connector/C](https://mariadb.com/docs/connectors/mariadb-connector-c) 连接 MySQL。连接默认使用 `utf8mb4`。一个连接同一时刻只允许一个调用。首次打开连接时，绑定会串行初始化 Connector/C。
 
+## 用 TLS 检查调度数据库
+
+[开班检查](examples/dock_health.xl)创建 TCP 连接，确认协商到的密码套件非空并执行 `ping()`。对专用测试库设置已有的 `XLANG_MYSQL_HOST`、`XLANG_MYSQL_PORT`、`XLANG_MYSQL_USER`、`XLANG_MYSQL_PASSWORD`，再将 `XLANG_MYSQL_TLS_CA` 设为受信任 CA 文件的绝对路径。
+
+```xlang
+auto tls = mysql.TLSOptions(caFile)
+auto db = mysql.connect(host, port, user, password, tls=tls)
+try
+    assert (db.tlsCipher() ?? "") != "" and db.ping()
+finally
+    db.close()
+end
+```
+
+- `connect`、`connectStart` 和两个连接类的构造函数都在末尾增加可选参数 `tls`。省略时沿用原有驱动设置。传入 `TLSOptions` 时要求非空主机和 CA 文件，不接受套接字路径。连接失败或未协商到 TLS 时不会报告就绪。
+- `TLSOptions(caFile, certificateFile="", keyFile="", caDirectory="", cipherList="")` 可另传客户端证书和私钥文件，两者须成对提供。附加 CA 目录、证书和密码套件的支持由 Connector/C 的 TLS 后端决定。文件名不接受内嵌零字节。
+- 连接开始时驱动复制参数。异步操作等待期间更改原配置不会修改进行中的连接。等连接就绪且已取走结果后再读 `tlsCipher()`，忙时抛出 `RuntimeError`。异步失败请检查 `errorCode()` 和 `errorMessage()`。
+- 绑定在连接前调用 [mysql_ssl_set](https://mariadb.com/docs/connectors/mariadb-connector-c/api-functions/mysql_ssl_set)，并显式启用[服务端证书验证](https://mariadb.com/docs/connectors/mariadb-connector-c/api-functions/mysql_optionsv)。锁定的 Windows Connector/C 3.4.11 在本地连接上采用专门的校验规则，回环测试只验证了对指定 CA 的信任。远程主机名、双向 TLS 和各平台后端兼容性需要单独验收。
+- `tools/check_native_extlib.py mysql --mysql-tls-only` 配合 `--cli`、`--package-root` 和 `--receipt` 复测本组。可将 `XLANG_MYSQL_TLS_OTHER_CA` 设为无关 CA 文件的绝对路径，额外检查两种连接都会拒绝它。测试期间不要连接生产库。
+
 ## 同一连接交给下一位操作员
 
 [收银台交接](examples/counter_handoff.xl)先放入 9 件商品并保存小票号，在同一连接上重新登录，再建立同名临时表。下一位操作员只能看到新放入的 2 件和 3 件。预期输出为 `Next operator 5 items`。

@@ -156,6 +156,8 @@ def main():
     parser.add_argument('--rocksdb-imports', action='store_true',
                         help='Record direct RocksDB option imports of the standalone option tests')
     mysql_subset = parser.add_mutually_exclusive_group()
+    mysql_subset.add_argument('--mysql-tls-only', action='store_true',
+                              help='Check the TLS options, TCP service and TLS example only')
     mysql_subset.add_argument('--mysql-metrics-only', action='store_true',
                               help='Run client and connection metrics checks')
     mysql_subset.add_argument('--mysql-encoding-only', action='store_true',
@@ -178,6 +180,8 @@ def main():
     option_imports = {}
     configuration_imports = {}
     storage_imports = {}
+    if args.mysql_tls_only and args.name != 'mysql':
+        parser.error('--mysql-tls-only only applies to MySQL')
     if args.mysql_metrics_only and args.name != 'mysql':
         parser.error('--mysql-metrics-only only applies to MySQL')
     if args.mysql_encoding_only and args.name != 'mysql':
@@ -753,6 +757,10 @@ def main():
             cases.update({'test/reconnect.xl': 'MySQL explicit reconnect and new session ok',
                           'test/reconnect_busy.xl': 'MySQL reconnect transaction and result guards ok',
                           'examples/shift_change.xl': 'New shift 8 cartons'})
+        if 'test/tls_options.xl' in metadata['coverage']['tests']:
+            cases.update({'test/tls_options.xl': 'MySQL TLS options and TCP guards ok',
+                          'test/tls_connection.xl': 'MySQL TLS negotiation and trust file checks ok',
+                          'examples/dock_health.xl': 'Dispatch database ready over TLS'})
         if 'test/change_user.xl' in metadata['coverage']['tests']:
             cases.update({'test/change_user.xl': 'MySQL user switch and session guards ok',
                           'test/async_change_user.xl': 'MySQL async user switch and pending guards ok',
@@ -842,6 +850,18 @@ def main():
         if not bulk_cases:
             parser.error('The package has no MySQL bulk cases')
         cases = bulk_cases
+    if args.mysql_tls_only:
+        if 'test/tls_options.xl' not in cases:
+            parser.error('The package has no MySQL TLS cases')
+        cases = {key: cases[key] for key in ('test/tls_options.xl', 'test/tls_connection.xl',
+                                             'examples/dock_health.xl')}
+    if args.name == 'mysql' and 'test/tls_connection.xl' in cases:
+        ca = Path(os.environ.get('XLANG_MYSQL_TLS_CA', ''))
+        if not ca.is_absolute() or not ca.is_file():
+            parser.error('Set XLANG_MYSQL_TLS_CA to the absolute path of the test server CA file')
+        other = os.environ.get('XLANG_MYSQL_TLS_OTHER_CA')
+        if other and (not Path(other).is_absolute() or not Path(other).is_file()):
+            parser.error('Use an absolute file path for XLANG_MYSQL_TLS_OTHER_CA')
     if args.name == 'rabbitmq':
         coverage = metadata.get('coverage', {}).get('tests', [])
         if 'test/connect_options.xl' in coverage:
@@ -2141,6 +2161,10 @@ def main():
             report['storage_imports'] = storage_imports
     if args.mysql_bulk_only:
         report['mysql_bulk_required'] = True
+    if args.mysql_tls_only:
+        report['mysql_tls_only'] = True
+    if args.name == 'mysql' and 'test/tls_connection.xl' in cases:
+        report['mysql_tls_other_ca'] = bool(os.environ.get('XLANG_MYSQL_TLS_OTHER_CA'))
     if args.mysql_metrics_only:
         report['mysql_metrics_only'] = True
     if args.mysql_encoding_only:

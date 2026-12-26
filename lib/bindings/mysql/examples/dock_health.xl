@@ -1,0 +1,19 @@
+import mysql
+
+// Check the dispatch database before starting a remote shift.
+func main(...)
+    string ca = env.get("XLANG_MYSQL_TLS_CA") ?? ""
+    if ca == "" then throw ValueError "Set XLANG_MYSQL_TLS_CA to the trusted CA file" end
+    auto tls = mysql.TLSOptions(ca)
+    auto db = mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", tls=tls)
+    try
+        if (db.tlsCipher() ?? "") == "" or not db.ping() then
+            throw RuntimeError "Dispatch database unavailable"
+        end
+        println("Dispatch database ready over TLS")
+    finally
+        db.close()
+    end
+end

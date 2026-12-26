@@ -8,6 +8,7 @@ extern "xl_mysql_async_prepare_named" @header("mysql_binding_abi.h") @no_raise @
 extern "xl_mysql_async_statement" @no_raise func _asyncStatement(point connection) as point
 extern "xl_mysql_async_statement_start" @header("mysql_binding_abi.h") @no_raise @c_span(2,"const char*","size_t") func _asyncStatementStart(point connection, c_int command, bytes data, c_uint argument) as c_int
 extern "xl_mysql_async_open_attributes" @no_raise func _asyncOpen(string host, c_uint port, string user, string password, string database, string socketPath, c_uint timeout, point attributes) as point
+extern "xl_mysql_async_open_tls" @header("mysql_binding_abi.h") @no_raise func _asyncOpenTls(string host, c_uint port, string user, string password, string database, string socketPath, c_uint timeout, point attributes, string ca, string directory, string certificate, string key, string ciphers) as point
 extern "xl_mysql_async_statistics" @header("mysql_binding_abi.h") @no_raise @c_result("cstring") func _asyncStatistics(point connection) as string?
 extern "xl_mysql_async_start" @header("mysql_binding_abi.h") @no_raise @c_span(2,"const char*","size_t") func _asyncStart(point connection, c_int command, string text, c_int enabled) as c_int
 extern "xl_mysql_async_take" @no_raise func _asyncTake(point connection) as point
@@ -36,10 +37,16 @@ export const int MYSQL_WAIT_TIMEOUT = 8
 export class AsyncConnection
     private point handle
 
-    create(string host, int port, string user, string password, string database = "", string socketPath = "", int timeout = 5, ConnectionAttributes? attributes = null)
+    create(string host, int port, string user, string password, string database = "", string socketPath = "", int timeout = 5, ConnectionAttributes? attributes = null, TLSOptions? tls = null)
         _validateConnection(host, port, user, password, database, socketPath, timeout)
         if timeout > 2147483 then throw ValueError "MySQL timeout exceeds the millisecond range" end
-        self.handle = _asyncOpen(host, c_uint(port), user, password, database, socketPath, c_uint(timeout), _attributesHandle(attributes))
+        if tls == null then
+            self.handle = _asyncOpen(host, c_uint(port), user, password, database, socketPath, c_uint(timeout), _attributesHandle(attributes))
+        else
+            _validateTLS(tls, host, socketPath)
+            self.handle = _asyncOpenTls(host, c_uint(port), user, password, database, socketPath, c_uint(timeout), _attributesHandle(attributes),
+                tls.caFile, tls.caDirectory, tls.certificateFile, tls.keyFile, tls.cipherList)
+        end
         if self.handle == null then throw RuntimeError "Unable to allocate asynchronous MySQL connection" end
     end
 
@@ -68,6 +75,12 @@ export class AsyncConnection
 
     func connected() as bool
         return self.handle != null and _asyncReady(self.handle) != 0
+    end
+
+    func tlsCipher() as string?
+        point client = _asyncIdleClient(self.checked())
+        if client == null then throw RuntimeError "Expected an idle MySQL connection" end
+        return _client_tlsCipher(client)
     end
 
     func metrics() as ConnectionMetrics
@@ -439,6 +452,6 @@ export class AsyncConnection
     end
 end
 
-export func connectStart(string host, int port, string user, string password, string database = "", string socketPath = "", int timeout = 5, ConnectionAttributes? attributes = null) as AsyncConnection
-    return AsyncConnection(host, port, user, password, database, socketPath, timeout, attributes)
+export func connectStart(string host, int port, string user, string password, string database = "", string socketPath = "", int timeout = 5, ConnectionAttributes? attributes = null, TLSOptions? tls = null) as AsyncConnection
+    return AsyncConnection(host, port, user, password, database, socketPath, timeout, attributes, tls)
 end

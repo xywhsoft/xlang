@@ -1,0 +1,83 @@
+import mysql
+
+func finish(mysql.AsyncConnection db)
+    while db.pending()
+        int events = db.pollEvents(250)
+        if events != 0 then db.resume(events) end
+    end
+end
+
+func reject(string host, int port, string user, string secret, mysql.TLSOptions tls)
+    bool failed = false
+    try
+        auto invalid = mysql.connect(host, port, user, secret, tls=tls)
+        invalid.close()
+    catch RuntimeError error
+        failed = true
+    end
+    assert failed
+    auto rejected = mysql.connectStart(host, port, user, secret, tls=tls)
+    finish(rejected)
+    assert not rejected.connected() and rejected.errorCode() != 0
+    rejected.close()
+end
+
+func main(...)
+    string host = env.get("XLANG_MYSQL_HOST") ?? "localhost"
+    int port = int(env.get("XLANG_MYSQL_PORT") ?? "3306")
+    string user = env.get("XLANG_MYSQL_USER") ?? ""
+    string secret = env.get("XLANG_MYSQL_PASSWORD") ?? ""
+    string ca = env.get("XLANG_MYSQL_TLS_CA") ?? ""
+    auto tls = mysql.TLSOptions(ca)
+    auto attrs = mysql.ConnectionAttributes()
+    attrs.add("station", "dock")
+    auto db = mysql.connect(host, port, user, secret, attributes=attrs, tls=tls)
+    try
+        assert (db.tlsCipher() ?? "") != "" and db.ping()
+        bool found = false
+        for entry in db.connectionAttributes()
+            if entry.name == "station" and entry.value == "dock" then found = true end
+        end
+        assert found
+        assert db.reconnect()
+        assert (db.tlsCipher() ?? "") != "" and db.ping()
+    finally
+        db.close()
+    end
+
+    auto job = mysql.connectStart(host, port, user, secret, attributes=attrs, tls=tls)
+    attrs.close()
+    tls.caFile = ca + ".missing"
+    try
+        finish(job)
+        if job.errorCode() != 0 then throw RuntimeError job.errorMessage() end
+        assert job.connected() and (job.tlsCipher() ?? "") != ""
+        bool found = false
+        for entry in job.connectionAttributes()
+            if entry.name == "station" and entry.value == "dock" then found = true end
+        end
+        assert found
+        job.query("SELECT 1")
+        bool blocked = false
+        try
+            auto text = job.tlsCipher()
+        catch RuntimeError error
+            blocked = true
+        end
+        assert blocked
+        finish(job)
+        auto result = job.takeResult()
+        assert result.ok()
+        assert (job.tlsCipher() ?? "") != ""
+    finally
+        job.close()
+    end
+
+    reject(host, port, user, secret, tls)
+    string other = env.get("XLANG_MYSQL_TLS_OTHER_CA") ?? ""
+    if other != "" then reject(host, port, user, secret, mysql.TLSOptions(other)) end
+    auto retry = mysql.connect(host, port, user, secret, tls=mysql.TLSOptions(ca))
+    assert (retry.tlsCipher() ?? "") != "" and retry.ping()
+    retry.close()
+    println("MySQL TLS negotiation and trust file checks ok")
+end

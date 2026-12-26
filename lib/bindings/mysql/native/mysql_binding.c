@@ -123,8 +123,38 @@ static int configure_plugins(MYSQL *client)
 }
 #endif
 
-API void *xl_mysql_open_attributes(const char *host, unsigned int port, const char *user, const char *password,
-                        const char *database, const char *socket_path, unsigned int timeout, void *attributes)
+typedef struct {
+    const char *ca, *directory, *cert, *key, *ciphers;
+} MysqlTls;
+
+/* Connector/C copies these strings into its options before the first I/O.
+ * Require a trust file even for local TCP, where the driver otherwise
+ * applies its special local peer rules. */
+static int install_tls(MYSQL *client, const char *host, const char *path, const MysqlTls *tls)
+{
+    if (!host || !*host || !path || *path || !tls->ca || !*tls->ca || !tls->directory ||
+        !tls->cert || !tls->key || !tls->ciphers || ((tls->cert[0] == 0) != (tls->key[0] == 0))) return -1;
+    const char *library = NULL;
+    unsigned int protocol = MYSQL_PROTOCOL_TCP;
+    my_bool verify = 1;
+    if (mariadb_get_infov(client, MARIADB_TLS_LIBRARY, &library) ||
+        !library || !*library || !strcmp(library, "Off")) return -1;
+    return mysql_options(client, MYSQL_OPT_PROTOCOL, &protocol) ||
+           mysql_ssl_set(client, *tls->key ? tls->key : NULL, *tls->cert ? tls->cert : NULL,
+                         tls->ca, *tls->directory ? tls->directory : NULL,
+                         *tls->ciphers ? tls->ciphers : NULL) ||
+           mysql_options(client, MYSQL_OPT_SSL_VERIFY_SERVER_CERT, &verify);
+}
+
+static int negotiated_tls(MYSQL *client)
+{
+    const char *cipher = mysql_get_ssl_cipher(client);
+    return cipher && *cipher;
+}
+
+static void *open_configured(const char *host, unsigned int port, const char *user, const char *password,
+                             const char *database, const char *socket_path, unsigned int timeout, void *attributes,
+                             const MysqlTls *tls)
 {
     MysqlConnection *connection = calloc(1, sizeof(*connection));
     if (!connection) return NULL;
@@ -135,6 +165,10 @@ API void *xl_mysql_open_attributes(const char *host, unsigned int port, const ch
     connection->client = mysql_init(NULL);
     if (!connection->client) return connection;
     MYSQL *client = connection->client;
+    if (tls && install_tls(client, host, socket_path, tls)) {
+        snprintf(connection->error, sizeof(connection->error), "Cannot configure MySQL TLS");
+        return connection;
+    }
     int option_error = mysql_options(client, MYSQL_OPT_CONNECT_TIMEOUT, &timeout);
 #ifndef _WIN32
     if (!option_error) option_error = configure_plugins(client);
@@ -146,12 +180,29 @@ API void *xl_mysql_open_attributes(const char *host, unsigned int port, const ch
     if (option_error ||
         !mysql_real_connect(client, host, user, password, *database ? database : NULL,
                             port, *socket_path ? socket_path : NULL, CLIENT_MULTI_RESULTS | CLIENT_PS_MULTI_RESULTS) ||
-        mysql_set_character_set(client, "utf8mb4")) {
-        snprintf(connection->error, sizeof(connection->error), "%s", mysql_error(client));
+        (tls && !negotiated_tls(client)) || mysql_set_character_set(client, "utf8mb4")) {
+        const char *reason = mysql_error(client);
+        snprintf(connection->error, sizeof(connection->error), "%s",
+                 *reason ? reason : "MySQL connection setup failed");
         return connection;
     }
     connection->connected = 1;
     return connection;
+}
+
+API void *xl_mysql_open_attributes(const char *host, unsigned int port, const char *user, const char *password,
+                        const char *database, const char *socket_path, unsigned int timeout, void *attributes)
+{
+    return open_configured(host, port, user, password, database, socket_path, timeout, attributes, NULL);
+}
+
+API void *xl_mysql_open_tls(const char *host, unsigned int port, const char *user, const char *password,
+                            const char *database, const char *socket_path, unsigned int timeout, void *attributes,
+                            const char *ca, const char *directory, const char *cert,
+                            const char *key, const char *ciphers)
+{
+    const MysqlTls tls = {ca, directory, cert, key, ciphers};
+    return open_configured(host, port, user, password, database, socket_path, timeout, attributes, &tls);
 }
 
 API void *xl_mysql_open(const char *host, unsigned int port, const char *user, const char *password,
