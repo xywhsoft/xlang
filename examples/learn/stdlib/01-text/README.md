@@ -133,4 +133,37 @@
 - [找出所有命中的规则编号](65_all_matching_rules.xl)
 - [定位无法编译的正则规则](66_locate_invalid_rule.xl)
 
+## 路径匹配
+
+用 `/items/42` 练习一条规则，所有操作都在内存中完成。只学过[拆分文本](03_split.xl)也可以从这里开始。与正则表达式的捕获编号有一处差别，`Pattern` 的第 0 个捕获就是第一个占位符，整个输入另由 `input` 保存。
+
+- [用一个占位符匹配商品编号](67_match_one_segment.xl)
+- [从匹配结果读取第一个片段](68_read_segment.xl)
+- [按名称选取中间的片段](69_name_segments.xl)
+- [读取由多个片段组成的剩余路径](70_match_a_suffix.xl)
+- [在固定前后缀之间取出中文名称](71_capture_boundaries.xl)
+- [把点号设为分隔符](72_change_separator.xl)
+
+## 多条路径规则
+
+读规则时可以看到占位符的名称，读匹配结果时还能看到对应的值。试着预测 `/items/new` 会命中哪条规则，再交换优先级运行。
+
+- [先查看规则中有几个命名片段](73_read_pattern.xl)
+- [对照原始输入、规则和捕获值](74_describe_match.xl)
+- [从多条规则中找出命中的一条](75_choose_pattern.xl)
+- [让固定路径优先于通用规则](76_set_priority.xl)
+
+## 更新路径规则
+
+用构建器保存修改，用编译后的结果查询。固定规则只需编译一次。需要增删时，先保存每条规则的键，再比较更新前后的结果。
+
+- [逐条添加规则并检查返回的键](77_add_rules.xl)
+- [修改规则后保留旧版查询结果](78_update_rule.xl)
+- [按键删除规则并清空其余规则](79_remove_rules.xl)
+- [找出一组规则中漏写右花括号的位置](80_invalid_expression.xl)
+- [确认批量添加失败后原规则仍有效](81_transactional_add.xl)
+- [查看规则数量与编译资源限制](82_rule_limits.xl)
+
+练习：给商品页面增加 `/items/{id}/price`，用 `find` 取出编号。先试 `/items/42/price`，再验证缺少编号的 `/items//price` 会返回 `null`。
+
 [返回标准库](../README.md#文本)

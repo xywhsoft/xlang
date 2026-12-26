@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/01-text/77_add_rules.xl
+// 先准备容量，只有 add 才真正添加一条规则。
+auto pages = PatternBuilder()
+pages.reserve(4)
+auto key = pages.add("/items/{id}", "item")
+println(pages.count)
+println(pages.contains(key))
+
+auto routes = pages.compile()
+println(routes.id() == key.id)
+println(routes.test("/items/42"))

@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/01-text/69_name_segments.xl
+// 按名称查找编号，调整表达式时就不必手动数位置。
+auto stock = pattern.compile("/shops/{shop}/items/{id}")
+auto row = stock.find("/shops/A/items/42")
+if row != null then
+    println(row.captureCount)
+    int index = row.captureIndex("id")
+    println(index)
+    if index >= 0 then
+        println(row.text(index))
+    end
+    println(row.captureIndex("price"))
+end

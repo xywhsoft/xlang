@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/01-text/72_change_separator.xl
+// 一条消息只接受“库存.仓库.变动”三段。
+auto options = PatternOptions(".")
+auto topic = pattern.compile(options, "stock.{shop}.change")
+println(topic.separators)
+println(topic.test("stock.east.change"))
+println(topic.test("stock.east.shelf.change"))

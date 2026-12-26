@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/01-text/81_transactional_add.xl
+// 第二条新规则不完整。观察第一条新规则是否也被拒绝。
+auto pages = PatternBuilder()
+pages.add("/cart")
+array<PatternSpec> more = [
+    PatternSpec("/help"),
+    PatternSpec("/items/{id")
+]
+try
+    pages.addMany(more)
+catch ValueError problem
+    println(pages.count)
+end
+auto routes = pages.compile()
+println(routes.test("/cart"))
+println(routes.test("/help"))

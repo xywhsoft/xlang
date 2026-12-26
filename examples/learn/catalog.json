@@ -1096,6 +1096,86 @@
       "stdout": "1\ntrue\n"
     },
     {
+      "path": "stdlib/01-text/67_match_one_segment.xl",
+      "title": "用一个占位符匹配商品编号",
+      "stdout": "true\nfalse\nfalse\n"
+    },
+    {
+      "path": "stdlib/01-text/68_read_segment.xl",
+      "title": "从匹配结果读取第一个片段",
+      "stdout": "42\nno item\n"
+    },
+    {
+      "path": "stdlib/01-text/69_name_segments.xl",
+      "title": "按名称选取中间的片段",
+      "stdout": "2\n1\n42\n-1\n"
+    },
+    {
+      "path": "stdlib/01-text/70_match_a_suffix.xl",
+      "title": "读取由多个片段组成的剩余路径",
+      "stdout": "tea/red.png\ntrue\n"
+    },
+    {
+      "path": "stdlib/01-text/71_capture_boundaries.xl",
+      "title": "在固定前后缀之间取出中文名称",
+      "stdout": "茶\n6\n9\n3\n"
+    },
+    {
+      "path": "stdlib/01-text/72_change_separator.xl",
+      "title": "把点号设为分隔符",
+      "stdout": ".\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/01-text/73_read_pattern.xl",
+      "title": "先查看规则中有几个命名片段",
+      "stdout": "/shops/{shop}/items/{id}\n2\nshop\n1\ntrue\n"
+    },
+    {
+      "path": "stdlib/01-text/74_describe_match.xl",
+      "title": "对照原始输入、规则和捕获值",
+      "stdout": "true\n/items/42\n/items/{id}\nid\n42\n"
+    },
+    {
+      "path": "stdlib/01-text/75_choose_pattern.xl",
+      "title": "从多条规则中找出命中的一条",
+      "stdout": "2\n1\nitem\n-1\n"
+    },
+    {
+      "path": "stdlib/01-text/76_set_priority.xl",
+      "title": "让固定路径优先于通用规则",
+      "stdout": "1\nnew\ntrue\nitem\n"
+    },
+    {
+      "path": "stdlib/01-text/77_add_rules.xl",
+      "title": "逐条添加规则并检查返回的键",
+      "stdout": "1\ntrue\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/01-text/78_update_rule.xl",
+      "title": "修改规则后保留旧版查询结果",
+      "stdout": "false\ntrue\ntrue\nfalse\ntrue\n"
+    },
+    {
+      "path": "stdlib/01-text/79_remove_rules.xl",
+      "title": "按键删除规则并清空其余规则",
+      "stdout": "2\ntrue\nfalse\n1\n0\n"
+    },
+    {
+      "path": "stdlib/01-text/80_invalid_expression.xl",
+      "title": "找出一组规则中漏写右花括号的位置",
+      "stdout": "1\ntrue\n"
+    },
+    {
+      "path": "stdlib/01-text/81_transactional_add.xl",
+      "title": "确认批量添加失败后原规则仍有效",
+      "stdout": "1\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/01-text/82_rule_limits.xl",
+      "title": "查看规则数量与编译资源限制",
+      "stdout": "/\n64\n4\n2\ntrue\ntrue\ntrue\n"
+    },
+    {
       "path": "stdlib/02-json/02_write_array.xl",
       "title": "把数组转成 JSON 文本",
       "stdout": "[\"tea\",\"coffee\"]\n"

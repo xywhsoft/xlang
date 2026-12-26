@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/01-text/71_capture_boundaries.xl
+// 只有 {name} 里的内容属于捕获。换成英文名再比较字节数。
+auto label = pattern.compile("/item-{name}.txt")
+auto item = label.find("/item-茶.txt")
+if item != null then
+    println(item.text())
+    println(item.startByte())
+    println(item.endByte())
+    println(item.endByte() - item.startByte())
+end

@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/01-text/82_rule_limits.xl
+// 这组短路径最多有 4 条规则，每条最多 64 字节、2 个捕获。
+auto limits = PatternOptions("/", maxPatternBytes=64, maxPatterns=4, maxCaptures=2)
+println(limits.separators)
+println(limits.maxPatternBytes)
+println(limits.maxPatterns)
+println(limits.maxCaptures)
+// 状态数和编译后的占用沿用默认上限。
+println(limits.maxStates > 0)
+println(limits.maxCompiledBytes > 0)
+
+auto product = pattern.compile(limits, "/items/{id}")
+println(product.test("/items/42"))

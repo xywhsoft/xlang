@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/01-text/75_choose_pattern.xl
+// 给每条规则一个可读的标签，避免把数组下标写进业务逻辑。
+array<PatternSpec> pages = [
+    PatternSpec("/cart", "cart"),
+    PatternSpec("/items/{id}", "item")
+]
+auto routes = pattern.compile(pages)
+println(routes.count)
+int index = routes.first("/items/42")
+println(index)
+if index >= 0 then
+    println(routes.tag(index))
+end
+println(routes.first("/help"))

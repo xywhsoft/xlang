@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/01-text/78_update_rule.xl
+// compile 生成当时的快照。set 只改变后续编译的内容。
+auto pages = PatternBuilder()
+auto key = pages.add("/items/{id}")
+auto original = pages.compile()
+println(pages.dirty)
+
+auto version = pages.version
+pages.set(key, "/products/{id}")
+println(pages.version > version)
+println(pages.dirty)
+auto updated = pages.compile()
+println(updated.test("/items/42"))
+println(original.test("/items/42"))

@@ -6,7 +6,7 @@
 
 第一遍按[清理输入](01-text/01_trim.xl) → [拆成字段](01-text/03_split.xl) → [重新拼接](01-text/07_join_fields.xl)练习。
 
-[文本完整路线](01-text/README.md)还包括 UTF-8 字符与字节、ASCII 分类、格式化、迭代器和网页转义。需要从商品编号取值时，从[正则表达式](01-text/README.md#正则表达式)开始。
+[文本完整路线](01-text/README.md)还包括 UTF-8 字符与字节、ASCII 分类、格式化、迭代器和网页转义。需要从商品编号取值时，从[正则表达式](01-text/README.md#正则表达式)开始。提取路径片段可以单独练习[路径匹配](01-text/README.md#路径匹配)。
 
 ## JSON
 

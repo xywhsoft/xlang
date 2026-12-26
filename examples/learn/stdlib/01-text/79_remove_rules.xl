@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/01-text/79_remove_rules.xl
+// 批量添加时保留返回的键。删除同一条规则两次，结果会不同。
+auto pages = PatternBuilder()
+array<PatternSpec> specs = [
+    PatternSpec("/items/{id}", "item"),
+    PatternSpec("/cart", "cart")
+]
+auto keys = pages.addMany(specs)
+println(pages.count)
+println(pages.remove(keys[0]))
+println(pages.remove(keys[0]))
+println(pages.count)
+pages.clear()
+println(pages.count)

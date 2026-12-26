@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/01-text/67_match_one_segment.xl
+// {id} 需要一个非空片段。默认情况下，斜杠分开相邻片段。
+auto product = pattern.compile("/items/{id}")
+println(product.test("/items/42"))
+println(product.test("/items/"))
+println(product.test("/items/42/name"))

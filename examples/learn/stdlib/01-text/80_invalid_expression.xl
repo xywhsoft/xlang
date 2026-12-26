@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/01-text/80_invalid_expression.xl
+// 数组下标指向有误的规则，偏移量指向该条表达式中的出错位置。
+array<PatternSpec> pages = [
+    PatternSpec("/cart"),
+    PatternSpec("/items/{id")
+]
+try
+    auto routes = pattern.compile(pages)
+    println(routes.count)
+catch ValueError problem
+    println(pattern.errorPatternIndex(problem))
+    println(pattern.errorOffset(problem) >= 0)
+end

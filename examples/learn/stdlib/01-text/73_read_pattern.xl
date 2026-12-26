@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/01-text/73_read_pattern.xl
+// 编译后可以检查规则本身。这里无需先提供一条能匹配的路径。
+auto stock = pattern.compile("/shops/{shop}/items/{id}")
+println(stock.source())
+println(stock.captureCount())
+println(stock.captureName(0))
+println(stock.captureIndex("id"))
+// 编译后的大小可能因环境而异，只验证是否占用了空间。
+println(stock.compiledBytes > 0)

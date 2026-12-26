@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/01-text/68_read_segment.xl
+// Pattern 的捕获编号从 0 开始。这里的第 0 个捕获就是 id。
+auto product = pattern.compile("/items/{id}")
+for path in ["/items/42", "/cart"]
+    auto item = product.find(path)
+    if item != null then
+        println(item.text(0))
+    else
+        println("no item")
+    end
+end

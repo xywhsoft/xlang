@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/01-text/70_match_a_suffix.xl
+// {*file} 可以包含斜杠，也可以为空。
+auto images = Pattern("/images/{*file}")
+auto picture = images.find("/images/tea/red.png")
+if picture != null then
+    println(picture.text())
+end
+auto folder = images.find("/images/")
+if folder != null then
+    println(folder.text() == "")
+end

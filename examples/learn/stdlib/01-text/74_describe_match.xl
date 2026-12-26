@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/01-text/74_describe_match.xl
+// 输入是具体路径，规则说明怎样提取其中的商品编号。
+auto item = Pattern("/items/{id}").find("/items/42")
+if item != null then
+    println(item.matched)
+    println(item.input)
+    println(item.source)
+    println(item.captureName(0))
+    println(item.text(0))
+end

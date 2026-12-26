@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/01-text/76_set_priority.xl
+// new 也能被 {id} 捕获，给固定路径更高的优先级。
+array<PatternSpec> pages = [
+    PatternSpec("/items/{id}", "item", 1),
+    PatternSpec("/items/new", "new", 2)
+]
+auto routes = pattern.compile(pages)
+auto selected = routes.find("/items/new")
+if selected != null then
+    println(selected.patternIndex)
+    println(selected.tag)
+    println(selected.id == routes.id(selected.patternIndex))
+end
+auto other = routes.find("/items/42")
+if other != null then
+    println(other.tag)
+end
