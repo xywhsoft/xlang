@@ -1,0 +1,88 @@
+{
+  "scope": "XLLM 4.0.0 isolated Windows x64 SDK and source qualification",
+  "revision": "e8ce7fdca44ea0b12aecabb3e83b1b144783bd75",
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "ai459/xllm-4-windows-results.zip": "8b96b8ab536f5736eaadfa88b203e835b94b720e15ed5e7e0daa5879106fa910",
+    "ai459/xlang-xllm-4-win-x64.zip": "23bb5dff7f2c4e9c9a437fde0295bf7d32e25baff592ca942b4781d20d056871",
+    "ai459/trial.json": "67120d3e1830ca4b8ce53d604f5e96d5cd8af17d8c8f38a951cf93966bc96ac6",
+    "ai459/verified.json": "7a1698645842fbab65f73f20762f855ea627493be217a6bc9b6bc95fa401a3df",
+    "ai459/source1/report.json": "9f8c344b4e4e6d12ed6955e5323156cfb97457d5a9b32af6330fb7183384382e",
+    "ai459/native1/report.json": "cad22494dfc284b7aee7b44a4c294f310bf1abf0a125c5839d55850a4c7e9c9d",
+    "ai459/stage1/build.json": "38f1399f217dc9cd2aa7c1af9ef03b66bfeeb8f763d6e76e0cb33a51ec29030c",
+    "ai459/stage1/audit/report.json": "c4db55f80407dc362c201bf236418da1571080e20ae2a36382473e84d2882bcb",
+    "ai459/usage453/before1.log": "f491028461c17593520a122b38f31cbfe11768b6412dcad98d66893bcea4f780",
+    "ai459/usage453/after1.log": "877a4fea7c96eaa759d2b7e17969d9d35c775f23a0f2f350e10d696760c6d99e",
+    "ai459/usage453/revision": "16d2749419e94c1330c6a30da68755777d5463750cdf51965f301a3f56c96e56",
+    "ai459/trial-checkpoint.json": "569649b89a18456c31265db480429ed17322be0a3417c49a766844216e96d2d6",
+    "ai459/trial-offline_exchange.json": "acff10b91852e93fdff3dd8fa646b0f44dfeacc9517ad30459c3528f5cd7a65c",
+    "ai459/trial-request_conditions.json": "61b197e202f0bd2261ef1a106756b3387ebaffb2a1ce7d1200f75cb2897cf7fe"
+  },
+  "xlangBaseline": "140bd17993ee17779da9618e9357fd234bc01e61",
+  "upstreamChanges": {
+    "xllm": 78,
+    "xllm-session": 94,
+    "xwork": 217
+  },
+  "upstreamDeclarations": 3353,
+  "usageFix": "21ee82a166ce3c2c3c100f04c85fdc275e59a228",
+  "usageWindows": {
+    "failedAssertionsBefore": 3,
+    "executablesAfter": 4
+  },
+  "product": {
+    "xrt": "e8ce7fdca44ea0b12aecabb3e83b1b144783bd75",
+    "functions": 78,
+    "examples": 55,
+    "contracts": 34,
+    "controls": 2,
+    "uniqueInputFiles": 182,
+    "counts": {
+      "jit": 366,
+      "standalone": 365,
+      "source": 91,
+      "auto": 91,
+      "dynamic": 92,
+      "static": 91
+    },
+    "dll": "740eec41d675ea642f995578d9a836df030a5b19f52c442927000af76f43290a",
+    "archive": "2ce1fd68e3771ac614711eac4eb01db07217a1a4c3054b8df35e3451e618e09c"
+  },
+  "mapping": {
+    "aliases": 10,
+    "unmapped": [],
+    "revision": "e8ce7fdca44ea0b12aecabb3e83b1b144783bd75",
+    "implementationSha256": "779b04999e8ff40a05a10b2eabd8a2b00d8891374d2d8955225ab5bfdd354816"
+  },
+  "cases": [
+    "source",
+    "auto",
+    "dynamic",
+    "static"
+  ],
+  "providerMismatch": {
+    "jit": [
+      "auto",
+      "dynamic"
+    ],
+    "standalone": [
+      "dynamic"
+    ]
+  },
+  "inputVerification": "All 365 images and input lists checked. Two missing source-toolchain headers verified by matching SHA-256 in the candidate SDK. The results ZIP retains the input lists, qualification reports and XLLM sources, excluding executable test outputs.",
+  "archive": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/ai459/xlang-xllm-4-win-x64.zip",
+  "archiveBytes": 29238399,
+  "trialChecks": {
+    "offline_exchange/run": "200 welcome",
+    "offline_exchange/build": "200 welcome",
+    "request_conditions/run": "tool budget true\nsame conditions true\nnew content true",
+    "request_conditions/build": "tool budget true\nsame conditions true\nnew content true",
+    "checkpoint/run": "checkpoint true\nassistant text false",
+    "checkpoint/build": "checkpoint true\nassistant text false"
+  },
+  "limits": [
+    "Isolated from 25-package release, XLLM-Session and XWORK migration in progress",
+    "No Linux, live model or full performance qualification of this candidate"
+  ]
+}
