@@ -10,6 +10,12 @@
 
 ## 2026-12-27 进度
 
+### 第 126 轮 Windows x64 范例压缩包
+
+[第 126 轮压缩包验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261227-126.json)对应本地文件 `E:/xlang-ext15-20261221/xlang-ext15-win-x64-20261227-126.zip`。共 2033 个文件，入口文档的 458 个链接均可在包内找到。解压后按相同规则重新打包，SHA-256 均为 `2c7ab3c9e447808ca4ae61d097a585ea609f3f883fdb2ab0b2b3e4a61afa8c5a`。
+
+从解压目录重新执行了 440 个范例的两轮静态检查和 263 个离线范例的 JIT、独立 AOT 测试。另用验收编译器和本地运行目录的编译器分别运行[拣货单](../examples/extlibs/pick_list.xl)、[发货卡](../examples/extlibs/dispatch_card.xl)和[票据检索](../examples/extlibs/ticket_search.xl)。每种单据在两种运行模式下的文本和二倍渲染像素均一致。包内未附带编译器，未替换运行目录，未对外发布。
+
 ### Windows x64 透明图标与等时传输快照
 
 [PDF 和 libusb 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-color-keys-usb-20261227.json)包含 73 个主套件用例，其中有 29 个范例，均通过静态检查、JIT 和独立 AOT。
