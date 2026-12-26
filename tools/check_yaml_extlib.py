@@ -205,6 +205,8 @@ def main():
                 'test/preview_limits.xl': 'YAML builder modes ok',
                 'test/builder_reset.xl': 'YAML builder recovery ok',
                 'test/diagnostics.xl': 'YAML diagnostic snapshots ok', 'test/report.xl': 'YAML diagnostic output ok',
+                'test/edit_comments.xl': 'YAML independent token comments ok',
+                'test/edit_comment_errors.xl': 'YAML comment validation and mutation guards ok',
                 'test/write_comments.xl': 'YAML annotated template ok',
                 'test/values.xl': 'YAML owned values ok',
                 'test/node_metadata.xl': 'YAML metadata snapshots ok',
@@ -342,6 +344,7 @@ def main():
              ('examples/share_retry.xl', 'api 3 attempts\nworker 3 attempts'),
              ('examples/deploy_override.xl', '/deploy/targets/1 east\nReady 2026.12 # stable'),
              ('examples/job_manifest.xl', '"name": "nightly: west"\n"args":\n- "--label"\n- "[blue, green]"\n"env":\n  "DRY_RUN": "false"\n  "BATCH": "0042"'),
+             ('examples/pickup_cutoff.xl', '# Last pickup for north route\ncutoff: "17:30" # arrive 15 min early\nroute: north'),
              ('examples/worker_config.xl', '# 并发任务数\nworkers: 3 # 1 to 8\n# 失败后重试\nretry:\n  delay: 5 # seconds'),
              ('examples/workers.xl', '3 workers for 6 jobs'),
              ('examples/region.xl', 'west api\nwest cache\nwest mail'),
@@ -447,6 +450,8 @@ def main():
             for unit in ('yaml_binding', 'yaml_stream', 'yaml_path', 'yaml_preview'):
                 bridge = work / f'{unit}-alloc.o'
                 shim = ['-include', source_root / 'test/file_failures.h'] if unit == 'yaml_stream' else []
+                if unit == 'yaml_preview':
+                    shim = ['-Dfy_token_set_comment=xl_yaml_test_set_comment']
                 run([*common, '-isystem', headers, *private_headers, '-isystem', archive.parent,
                      *shim, '-Dmalloc=xl_yaml_test_malloc',
                      '-Dcalloc=xl_yaml_test_calloc', '-c', source_root / 'native' / f'{unit}.c',
@@ -462,6 +467,7 @@ def main():
                             'filename_mode_comparison': True, 'filename_mode_recovery': True,
                             'file_flush_and_close_faults': True, 'resolved_tag_prefix_faults': True,
                             'custom_tree_builder_faults': True, 'accepted_pair_faults': True,
+                            'comment_token_rollback': True,
                             'tree_directive_faults': True, 'tree_stream_faults': True,
                             'individual_block_release': True, 'block_alignments': 13,
                             'pool_readiness_gate': True, 'pool_completion_samples': True,

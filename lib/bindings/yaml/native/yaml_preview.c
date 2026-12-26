@@ -35,6 +35,82 @@ struct fy_document *xl_yaml_parse_prefix(struct fy_parser *parser, int block, si
     return doc;
 }
 
+/* libfyaml bounds neither the stack used to print a comment nor the
+ * accepted UTF-8 prefix. Reject bad input before opening a new token. */
+int yaml_valid_comment(const char *text, size_t size)
+{
+    if (!text || size > 4096) return 0;
+    while (size) {
+        int width;
+        int c = fy_utf8_get(text, size, &width);
+        if ((c < 32 && c != '\n' && c != '\t') || c == 127) return 0;
+        text += width;
+        size -= (size_t)width;
+    }
+    return 1;
+}
+
+/* A document copy can share its tokens. Also, 0.9.6 caches both the text
+ * of a placement and the combined text. Build a fresh token and publish
+ * it only after every comment has been attached successfully. */
+static struct fy_token *copy_comment_target(struct fy_token *old)
+{
+    struct fy_token *token;
+    switch (old->type) {
+    case FYTT_SCALAR:
+        token = fy_token_create(old->type, &old->handle, old->scalar.style);
+        if (token) {
+            token->scalar.style_start = old->scalar.style_start;
+            token->scalar.style_end = old->scalar.style_end;
+            token->scalar.is_null = old->scalar.is_null;
+        }
+        return token;
+    case FYTT_BLOCK_MAPPING_START:
+    case FYTT_BLOCK_SEQUENCE_START:
+    case FYTT_FLOW_MAPPING_START:
+    case FYTT_FLOW_SEQUENCE_START:
+        return fy_token_create(old->type, &old->handle);
+    default:
+        return NULL;
+    }
+}
+
+XL_YAML_API int xl_yaml_node_set_comment(struct fy_node *node, int placement,
+                                         const char *text, size_t length)
+{
+    if (!node || (unsigned int)placement >= fycp_max || !yaml_valid_comment(text, length)) return -1;
+    struct fy_token **slot;
+    switch (node->type) {
+    case FYNT_SCALAR: slot = &node->scalar; break;
+    case FYNT_MAPPING: slot = &node->mapping_start; break;
+    case FYNT_SEQUENCE: slot = &node->sequence_start; break;
+    default: return -1;
+    }
+    struct fy_token *old = *slot;
+    if (!old || old->type == FYTT_ALIAS) return -1;
+    enum fy_comment_placement which = (enum fy_comment_placement)placement;
+    if (!length && !fy_token_comment_handle(old, which, false)) return 0;
+    struct fy_token *token = copy_comment_target(old);
+    if (!token) return -2;
+
+    /* Preserve other placements verbatim, including source references.
+     * Never remove a non-head entry in the SDK's linked list in place. */
+    for (struct fy_token_comment *item = old->token_comment; item; item = item->next) {
+        if (item->placement == which) continue;
+        struct fy_atom *copy = fy_token_comment_handle(token, item->placement, true);
+        if (!copy) goto fail;
+        *copy = item->handle;
+        fy_input_ref(copy->fyi);
+    }
+    if (length && fy_token_set_comment(token, which, text, length)) goto fail;
+    *slot = token;
+    fy_token_unref(old);
+    return 0;
+fail:
+    fy_token_unref(token);
+    return -2;
+}
+
 /* A hash index cannot represent a particular occurrence of a repeated
  * key. Use the SDK's list lookup for edits that depend on pair identity. */
 static void use_pair_order(struct fy_node *mapping)

@@ -247,6 +247,7 @@ OFFLINE = {
         'slot_manifest': 'Dock A offset 64 Dock B offset 128',
         'label_batches': 'Printed B03, active batches 2',
         'reprint_queue': '1 pending label for B03',
+        'pickup_cutoff': '# Last pickup for north route\ncutoff: "17:30" # arrive 15 min early\nroute: north',
         'cold_chain': 'N12 peak 5.13 C, hold for review',
         'dispatch_route': 'Dispatch N12 via gate 6',
         'shift_capacity': 'B03 acknowledged, back to 1 lane',

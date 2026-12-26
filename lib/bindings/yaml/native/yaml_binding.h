@@ -11,6 +11,8 @@
 #define XL_YAML_API
 #endif
 
+int yaml_valid_comment(const char *text, size_t size);
+
 struct XlYamlDocument;
 struct XlYamlReader;
 struct fy_parser;

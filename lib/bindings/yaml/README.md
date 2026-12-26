@@ -638,7 +638,7 @@ doc.close()
 | 引用和别名 | `reference()`、`relativeReference(base)`、`dereference()`、`resolveAlias()`、`nearestAnchor()` |
 | 序列与映射 | `item(index)`、`pairAt(index)` 接受负数索引。`items(reverse)`、`entries(reverse)` 支持正序和逆序，映射项保留原始索引 |
 | 查找键值对 | `lookup(keyYaml)` 按 YAML 解析键，`lookupSimple(text)` 按标量文本查询，`lookupKey(node)` 接受节点，`lookupNull()` 查询空键 |
-| 标量和注释 | `isNull()`、`byteLength()`、`utf8Length()`、`scalar()`、`scalarToken()`、`tagToken()`、`comment(placement)`、`comments()` |
+| 标量和注释 | `isNull()`、`byteLength()`、`utf8Length()`、`scalar()`、`scalarToken()`、`tagToken()`、`comment(placement)`、`comments()`、`setComment(placement, text)` |
 | 内容与格式 | `compare(other)`、`compareText(text)`、`compareYaml(source)`、`setStyle(style)`、`emit(flags)`。设置样式后返回实际生效的样式 |
 | 标记与元数据 | `marked(i)`、`setMarker(i)`、`clearMarker(i)` 使用 0 至 24 的用户标记，后两者返回原状态。`removeTag()`、`removeAnchor()` 移除标签、锚 |
 | 文档元数据 | `state()`、`directive(handle)`、`addDirective(tag)`、`removeDirective(handle)`、`findAnchor(name)`、`anchors()` |
@@ -802,6 +802,15 @@ Linux x86_64 使用 `python3` 构建，并通过 `XLANG_PACKAGE_PATH="$PWD/build
 - 小数点固定使用 `.`，不会切换进程的全局区域设置。YAML 模式用 `.nan`、`.inf`、`-.inf` 表示非有限数值。JSON 模式在提交该标量之前抛出 `ValueError`，可以在原位置改写其他值。
 - `Writer.integer(value)` 和 `unsignedInteger(value)` 分别写入有符号、无符号 64 位十进制整数。写入时不会转成浮点数。`boolean(value)` 写出 `true` 或 `false`，`nullValue()` 写出 `null`。四个方法都接受可选的 `anchor` 和 `tag`，按现有事件顺序写到当前位置。
 - 需要保留前导零的编号，或者字面文本 `true`、`null` 时，使用 `scalar(text, yaml.SCALAR_STYLE_DOUBLE_QUOTED)`。输出为 JSON 时，接收方还需要支持相应的整数精度。使用双精度数存储所有数字的接收方可能丢失尾数。
+
+## 修改已有文档的注释
+
+[末班取件时间](examples/pickup_cutoff.xl)复制一份调度模板，在键上方写入线路说明，将值右侧的提示更新为提前 15 分钟到达，重新解析输出并核对原模板。
+
+- 用 `yaml.parse(source, yaml.PARSE_COMMENTS)` 保留原有注释。调用 `node.setComment(placement, text)` 修改指定位置，传空字符串可清除此处的注释。再次清除同一位置也可以。其他位置的注释保留，先前取得的令牌快照和文档副本保持原样。
+- `COMMENT_TOP`、`COMMENT_RIGHT` 和 `COMMENT_BOTTOM` 分别对应上方、右侧和下方。文本不含起始的 `# `，换行用 LF，单个位置最多 4096 个 UTF-8 字节。遍历回调内不能修改文档。
+- 可修改标量或带起始令牌的集合。合成或复制的集合可能没有起始令牌，这时会抛出 `ValueError`。别名本身不能写入，请先用 `resolveAlias()` 找到目标。
+- 用 `comment(placement)` 或 `comments()` 读取节点上的结果。输出文件时要启用 `EMIT_OUTPUT_COMMENTS`。libfyaml 0.9.6 在部分位置会省略注释，例如块映射值的上方和下方。生成配置优先采用键上方、单行值右侧的组合，再复读确认。
 
 ## 写入带注释的配置
 

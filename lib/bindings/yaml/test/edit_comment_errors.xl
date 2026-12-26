@@ -1,0 +1,59 @@
+import yaml
+
+func reject(yaml.Node node, int placement, string text)
+    try
+        node.setComment(placement, text)
+    catch ValueError error
+        return
+    end
+    throw RuntimeError "Invalid comment accepted"
+end
+
+func main(...)
+    auto doc = yaml.parse("n: &n 4 # box\ncopy: *n\n", yaml.PARSE_COMMENTS)
+    auto node = doc.requireNode("/n")
+    reject(node, -1, "bad")
+    reject(node, 3, "bad")
+    reject(node, 4294967297, "wide")
+    reject(node, yaml.COMMENT_RIGHT, "bad\0next")
+    reject(node, yaml.COMMENT_RIGHT, "bad\rnext")
+    reject(doc.requireNode("/copy"), yaml.COMMENT_TOP, "alias")
+    string longText = "ab"
+    while string.byteLen(longText) < 4096
+        longText += longText
+    end
+    reject(node, yaml.COMMENT_RIGHT, longText + "x")
+    assert (node.comments() ?? "") == "box\n"
+    bool stopped = false
+    try
+        doc.walkNodes(func(yaml.Node current) as bool
+            node.setComment(yaml.COMMENT_RIGHT, "during visit")
+            return true
+        end)
+    catch RuntimeError error
+        stopped = true
+    end
+    assert stopped and (node.comments() ?? "") == "box\n"
+    node.setComment(yaml.COMMENT_RIGHT, longText)
+    assert (node.comment(yaml.COMMENT_RIGHT) ?? "") == longText
+    doc.setEntry("", "new", "1")
+    bool stale = false
+    try
+        node.setComment(yaml.COMMENT_RIGHT, "old")
+    catch RuntimeError error
+        stale = true
+    end
+    assert stale
+    auto current = doc.requireNode("/n")
+    current.setComment(yaml.COMMENT_RIGHT, "updated")
+    assert (current.comments() ?? "") == "updated\n"
+    doc.close()
+    bool closed = false
+    try
+        current.setComment(yaml.COMMENT_TOP, "closed")
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+    println("YAML comment validation and mutation guards ok")
+end

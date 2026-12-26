@@ -1,0 +1,22 @@
+import yaml
+
+// Annotate a working copy for the evening shift without changing the dispatcher's template.
+func main(...)
+    auto template = yaml.parse("cutoff: \"17:30\" # local time\nroute: north\n", yaml.PARSE_COMMENTS)
+    auto shift = template.copy()
+    auto key = shift.requireNode().keyFor("cutoff")
+    if key == null then throw ValueError "Missing cutoff key" end
+    key.setComment(yaml.COMMENT_TOP, "Last pickup for north route")
+    shift.requireNode("/cutoff").setComment(yaml.COMMENT_RIGHT, "arrive 15 min early")
+    c_uint flags = yaml.EMIT_DEFAULT | yaml.EMIT_MODE_BLOCK | yaml.EMIT_OUTPUT_COMMENTS
+    string text = string(shift.emit(flags))
+    auto checked = yaml.parse(text, yaml.PARSE_COMMENTS)
+    assert (checked.scalar("/cutoff") ?? "") == "17:30"
+    assert (checked.requireNode("/cutoff").comment(yaml.COMMENT_RIGHT) ?? "") == "arrive 15 min early"
+    assert (template.requireNode("/cutoff").comment(yaml.COMMENT_RIGHT) ?? "") == "local time"
+    assert string.indexOf(text, "# Last pickup for north route") >= 0
+    print(text)
+    checked.close()
+    shift.close()
+    template.close()
+end

@@ -1,0 +1,47 @@
+import yaml
+
+func main(...)
+    auto source = yaml.parse("batch: &count !!str \"a\\0β\" # first\nlink: *count\nitems: [a, b]\n", yaml.PARSE_COMMENTS)
+    auto original = source.requireNode("/batch")
+    assert (original.comments() ?? "") == "first\n"
+    auto saved = original.scalarToken()
+    auto draft = source.copy()
+    auto item = draft.requireNode("/batch")
+    auto before = item.scalarToken()
+    assert (item.comments() ?? "") == "first\n"
+    item.setComment(yaml.COMMENT_TOP, "检查\n数量")
+    item.setComment(yaml.COMMENT_BOTTOM, "end")
+    item.setComment(yaml.COMMENT_RIGHT, "again")
+    assert (item.comments() ?? "") == "检查\n数量\nagain\nend\n"
+    assert (item.comment(yaml.COMMENT_RIGHT) ?? "") == "again"
+    item.setComment(yaml.COMMENT_RIGHT, "last")
+    assert (item.comments() ?? "") == "检查\n数量\nlast\nend\n"
+    assert (original.comments() ?? "") == "first\n"
+    auto after = item.scalarToken()
+    assert (after?.rightComment ?? "") == "last" and (before?.rightComment ?? "") == "first"
+    assert (after?.text ?? "") == "a\0β" and (item.scalar() ?? "") == "a\0β"
+    assert (item.anchor() ?? "") == "count" and (item.tag() ?? "") == "tag:yaml.org,2002:str"
+    auto alias = draft.requireNode("/link")
+    assert alias.kind() == yaml.ALIAS
+    auto target = alias.resolveAlias()
+    if target == null then throw RuntimeError "Missing anchor" end
+    assert target.compareText("a\0β") and (target.comment(yaml.COMMENT_RIGHT) ?? "") == "last"
+    auto list = source.requireNode("/items")
+    list.setComment(yaml.COMMENT_TOP, "Items")
+    assert (list.comments() ?? "") == "Items\n" and list.count() == 2
+    auto root = source.requireNode()
+    root.setComment(yaml.COMMENT_BOTTOM, "package")
+    assert (root.comment(yaml.COMMENT_BOTTOM) ?? "") == "package"
+    source.close()
+    assert (saved?.rightComment ?? "") == "first"
+    assert (item.comments() ?? "") == "检查\n数量\nlast\nend\n"
+    item.setComment(yaml.COMMENT_TOP, "")
+    item.setComment(yaml.COMMENT_TOP, "")
+    assert item.comment(yaml.COMMENT_TOP) == null and (item.comments() ?? "") == "last\nend\n"
+    item.setComment(yaml.COMMENT_BOTTOM, "")
+    item.setComment(yaml.COMMENT_RIGHT, "")
+    assert item.comments() == null
+    draft.close()
+    assert (after?.topComment ?? "") == "检查\n数量"
+    println("YAML independent token comments ok")
+end

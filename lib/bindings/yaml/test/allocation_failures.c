@@ -1956,6 +1956,45 @@ static void check_bounded_emission(void)
     xl_yaml_reader_close(reader);
 }
 
+/* Only the preview adapter is compiled with the setter redirected here.
+ * Force failure after the other two placements have acquired input refs. */
+static int reject_comment;
+int xl_yaml_test_set_comment(struct fy_token *token, enum fy_comment_placement placement,
+                             const char *text, size_t size)
+{
+    if (reject_comment) return -1;
+    return fy_token_set_comment(token, placement, text, size);
+}
+
+static void check_edit_comment(void)
+{
+    void *doc = xl_yaml_open_flags("n: 7", 4, 0);
+    assert(xl_yaml_valid(doc));
+    struct fy_node *item = xl_yaml_node(doc, "/n", 2);
+    assert(item && !xl_yaml_node_set_comment(item, fycp_right, "old", 3));
+    assert(!xl_yaml_node_set_comment(item, fycp_top, "top", 3));
+    assert(!xl_yaml_node_set_comment(item, fycp_bottom, "bottom", 6));
+    struct fy_token *saved = fy_node_get_scalar_token(item);
+    assert(saved && !strcmp(fy_token_get_comments(saved), "top\nold\nbottom\n"));
+    reject_comment = 1;
+    for (int i = 0; i < 32; ++i) {
+        assert(xl_yaml_node_set_comment(item, fycp_right, "retry", 5) == -2);
+        assert(fy_node_get_scalar_token(item) == saved);
+        assert(!strcmp(fy_node_get_comments(item), "top\nold\nbottom\n"));
+    }
+    reject_comment = 0;
+    assert(!xl_yaml_node_set_comment(item, fycp_right, "new", 3));
+    assert(!strcmp(fy_node_get_comments(item), "top\nnew\nbottom\n"));
+    assert(!xl_yaml_node_set_comment(item, fycp_bottom, "", 0));
+    assert(!strcmp(fy_node_get_comments(item), "top\nnew\n"));
+    assert(xl_yaml_node_set_comment(item, fycp_max, "", 0) == -1);
+    assert(xl_yaml_node_set_comment(item, fycp_top, "x\xc3", 2) == -1);
+    assert(xl_yaml_node_set_comment(item, fycp_top, "x\xff", 2) == -1);
+    assert(!strcmp(fy_node_get_comments(item), "top\nnew\n"));
+    assert(xl_yaml_node_set_comment(item, fycp_top, NULL, 1) == -1);
+    xl_yaml_close(doc);
+}
+
 static void check_remove_pair(void)
 {
     static const char repeated[] = "{x: first, y: keep, x: last}";
@@ -2090,6 +2129,7 @@ int main(void)
     check_sort_faults();
     check_compare_faults();
     check_tag_spans();
+    check_edit_comment();
     check_remove_pair();
     check_lookup_copy_fault();
     puts("YAML binding allocation failures ok");
