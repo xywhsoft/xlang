@@ -52,6 +52,10 @@
 
 [查询参数快照](examples/query_snapshot.xl)保留原顺序和重复键。旧包的 `for field in query` 改为 `for field in xhttp.QueryParamsIter(query)`。快照深复制一次，原容器随后可以改写或关闭。迭代器有自己的游标，提前跳出后再次遍历会从下一项继续，随机读取 `entries.at(index)` 不影响游标。需要及时释放快照时采用示例中的 `try` 和 `finally`。
 
+[反复更新同一个备份](examples/reuse_query_snapshot.xl)时，可先创建一次 `saved = xhttp.QueryParams.createEmpty()`，每次用 `saved.replaceFrom(query)` 保存独立副本。复制保留字段顺序、重复键、原始字节、无等号项与显式空值。关闭或清空原查询不会影响结果。目标容器沿用自己的大小限制，可预先调用 `saved.reserve(query.count, query.bytes)`。源和目标为同一对象时保持原样。
+
+此方法会清除旧备份。容量不足时自动扩容，若扩容失败或某项超过目标限制则抛出异常，目标为空，可以重试。若需保留上一次成功的结果，先用 `query.clone()` 创建独立对象，成功后再替换。
+
 [复用查询字段缓冲区](examples/query_buffer.xl)用 `params.atInto(index, output)` 随机读取，或用 `entries.nextInto(output)` 顺序读取快照。两者都返回 `QueryFieldInfo`。名称和值是已经解码的原始字节，无需有效 UTF-8。输出从位置 0 开始，先写名称的 `NameBytes` 个字节，紧跟值的 `ValueBytes` 个字节，中间没有等号，末尾不补零。只读取本次写入的范围，后面的旧数据会保留。
 
 - `Found` 为假表示没有这一项。字段存在时，`HasValue` 可区分没有等号的 `flag` 与值为空的 `flag=`。
@@ -65,7 +69,7 @@
 
 旧包按索引返回对象的调用改用 `xhttp.QueryParam.read(query, index)`。返回值保留 `name`、`value` 和 `hasValue`，下标越界抛出 `IndexError`。无等号的 `flag` 对应空引用，带等号的 `tag=` 对应空字符串。只读一项也可以用 `query.textAt(c_size(index))` 直接取得状态、名称和可空值。文本接口要求 UTF-8，遇到任意字节请用 `query.at` 保留原始内容。两种读取方式都会复制返回的字段。
 
-`tools/check_xhttp_query_bench.py` 分别比较直接读取和创建快照后读取四项的代价。两组 C 对照均在借用期内校验字段，快照组也执行一次克隆和释放。xlang 返回的字符串可以在快照关闭后继续使用。
+`tools/check_xhttp_query_bench.py` 分别比较直接读取和创建快照后读取四项的代价。两组 C 对照均在借用期内校验字段，`clone_buffer` 组每轮克隆并释放，`reuse_buffer` 组两边都提前准备好备份容器和字段缓冲区，每轮重新复制全部字段并核对字节。xlang 返回的字符串可以在快照关闭后继续使用。
 
 [一次读取 URL 信息](examples/inspect_url.xl)用 `Url.inspect(text)` 取得按值返回的 `UrlInfo`，不持有输入文本，无需关闭。先检查 `Valid`。合法时可读取 `Flags`、`Secure`、`PortKnown`、`Port` 和 `PortIsDefault`。其中 `Secure` 表示 scheme 是 HTTPS 或 WSS，`PortIsDefault` 沿用原生语义，只在显式端口为空或等于默认值且 scheme 有默认端口时为真。省略 HTTPS 端口时 `Port` 为 443，`PortIsDefault` 为假。端口值为 0 时用 `PortKnown` 区分显式零和未知。需要主机名、路径等原文时继续使用 `Url.parse`，用完关闭。
 

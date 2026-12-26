@@ -81,6 +81,22 @@ bool queryBufferCheck(const void* storage, size_t capacity, size_t nameSize,
         (!valueSize || !memcmp(buffer + nameSize, values[index], valueSize));
 }
 
+static bool checkBuffered(const xqueryparams* input, void* storage, size_t capacity)
+{
+    size_t j = 0;
+    xquerypair pair;
+    while (xrtQueryParamsAt(input, j, &pair)) {
+        bool hasValue = (pair.Flags & XQUERY_HAS_VALUE) != 0;
+        size_t valueSize = hasValue ? pair.Value.Size : 0;
+        if (pair.Key.Size > capacity || valueSize > capacity - pair.Key.Size) break;
+        if (pair.Key.Size) memcpy(storage, pair.Key.Data, pair.Key.Size);
+        if (valueSize) memcpy((char*)storage + pair.Key.Size, pair.Value.Data, valueSize);
+        if (!queryBufferCheck(storage, capacity, pair.Key.Size, valueSize, hasValue, j)) break;
+        ++j;
+    }
+    return j == 4 && !xrtQueryParamsAt(input, j, &pair);
+}
+
 bool queryBufferReference(const xqueryparams* params, bool snapshot,
     void* storage, size_t capacity, size_t count)
 {
@@ -88,20 +104,26 @@ bool queryBufferReference(const xqueryparams* params, bool snapshot,
         xqueryparams* copy = snapshot ? xrtQueryParamsClone(params) : NULL;
         if (snapshot && !copy) return false;
         const xqueryparams* input = snapshot ? copy : params;
-        size_t j = 0;
-        xquerypair pair;
-        while (xrtQueryParamsAt(input, j, &pair)) {
-            bool hasValue = (pair.Flags & XQUERY_HAS_VALUE) != 0;
-            size_t valueSize = hasValue ? pair.Value.Size : 0;
-            if (pair.Key.Size > capacity || valueSize > capacity - pair.Key.Size) break;
-            if (pair.Key.Size) memcpy(storage, pair.Key.Data, pair.Key.Size);
-            if (valueSize) memcpy((char*)storage + pair.Key.Size, pair.Value.Data, valueSize);
-            if (!queryBufferCheck(storage, capacity, pair.Key.Size, valueSize, hasValue, j)) break;
-            ++j;
-        }
-        bool ok = j == 4 && !xrtQueryParamsAt(input, j, &pair);
+        bool ok = checkBuffered(input, storage, capacity);
         if (copy) xrtQueryParamsDestroy(copy);
         if (!ok) return false;
+    }
+    return true;
+}
+
+bool queryReuseReference(const xqueryparams* params, xqueryparams* scratch,
+    void* storage, size_t capacity, size_t count)
+{
+    for (size_t i = 0; i < count; ++i) {
+        size_t size = xrtQueryParamsCount(params);
+        xrtQueryParamsClear(scratch);
+        if (!xrtQueryParamsReserve(scratch, size, xrtQueryParamsBytes(params))) return false;
+        for (size_t j = 0; j < size; ++j) {
+            xquerypair pair;
+            if (!xrtQueryParamsAt(params, j, &pair) ||
+                !xrtQueryParamsAppendPair(scratch, pair)) return false;
+        }
+        if (!checkBuffered(scratch, storage, capacity)) return false;
     }
     return true;
 }

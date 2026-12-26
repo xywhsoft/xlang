@@ -168,6 +168,45 @@ func checkSnapshotBuffer(xhttp.QueryParams query)
     end
 end
 
+func checkRefill(xhttp.QueryParams query)
+    auto config = xhttp.queryParamsConfig()
+    config.InitialBytes = c_size(0)
+    config.InitialPairs = c_size(0)
+    for budget in range(3)
+        auto target = xhttp.QueryParams.createEmpty(config)
+        try
+            bool failed = false
+            bool injected = false
+            assert failAfter(uint64(budget))
+            try
+                target.replaceFrom(query)
+            catch Error
+                failed = true
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            assert failed == injected and injected == (budget < 2)
+            if failed then
+                assert target.count == 0 and target.bytes == 0
+                target.replaceFrom(query)
+            end
+            assert target.count == 4 and target.matchesAt(1, "tag", "hot pot")
+            // Once both arrays fit, replacing the contents must not allocate.
+            assert failAfter(uint64(0))
+            try
+                target.replaceFrom(query)
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            assert not injected and target.count == 4 and query.count == 4
+        finally
+            target.close()
+        end
+    end
+end
+
 func checkQueryParams()
     check(func()
         auto parsed = xhttp.QueryParams.parse("tag=tea&tag=hot+pot&flag&empty=")
@@ -206,6 +245,7 @@ func checkQueryParams()
         assert(not unexpected)
         checkQueryBuffer(query)
         checkSnapshotBuffer(query)
+        checkRefill(query)
         checkQueryCursor(query, false)
         checkQueryCursor(query, true)
         // A failed conversion must leave the next item available for retry.

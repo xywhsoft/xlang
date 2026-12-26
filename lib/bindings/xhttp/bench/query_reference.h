@@ -17,5 +17,7 @@ bool queryBufferCheck(const void* storage, size_t capacity, size_t nameSize,
     size_t valueSize, bool hasValue, size_t index);
 bool queryBufferReference(const xqueryparams* params, bool snapshot,
     void* storage, size_t capacity, size_t count);
+bool queryReuseReference(const xqueryparams* params, xqueryparams* scratch,
+    void* storage, size_t capacity, size_t count);
 
 #endif

@@ -297,7 +297,58 @@ func checkBuffer()
     assert errors == 3
 end
 
+func checkReplacement()
+    auto source = xhttp.QueryParams.parse("k=one&flag&k=&%FF=%00%FE&=yes")
+    auto saved = xhttp.QueryParams.parse("discard=yes")
+    saved.replaceFrom(source)
+    source.clear()
+    assert saved.length == 5 and saved.matchesAt(0, "k", "one")
+    assert saved.matchesAt(1, "flag") and saved.matchesAt(2, "k", "")
+    assert saved.matchesAt(3, b"\xff", b"\x00\xfe") and saved.matchesAt(4, "", "yes")
+    auto alias = saved
+    saved.replaceFrom(alias)
+    assert saved.length == 5 and saved.matchesAt(3, b"\xff", b"\x00\xfe")
+    auto prior = xhttp.QueryParamsIter(saved)
+    saved.replaceFrom(source)
+    assert saved.length == 0 and prior.count == 5
+    prior.close()
+
+    // The second pair exceeds the destination's own limit. Discard the
+    // already appended pair and accept another request after the failure.
+    auto limits = xhttp.queryParamsConfig()
+    limits.MaxValue = c_size(3)
+    auto small = xhttp.QueryParams.parse("old=x", limits)
+    assert source.parseAppend("a=123&b=1234")
+    int errors = 0
+    try
+        small.replaceFrom(source)
+    catch Error
+        errors += 1
+    end
+    assert errors == 1 and small.count == 0 and source.build() == "a=123&b=1234"
+    source.clear()
+    assert source.append("b", "ok")
+    small.replaceFrom(source)
+    source.close()
+    assert small.length == 1 and small.matchesAt(0, "b", "ok")
+    try
+        small.replaceFrom(source)
+    catch Error
+        errors += 1
+    end
+    assert errors == 2 and small.matchesAt(0, "b", "ok")
+    small.close()
+    try
+        small.replaceFrom(saved)
+    catch Error
+        errors += 1
+    end
+    assert errors == 3
+    saved.close()
+end
+
 func main(...) as int
+    checkReplacement()
     checkBuffer()
     checkMixedCursor()
     checkMatches()

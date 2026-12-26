@@ -36,6 +36,8 @@ export extern "xqueryparams*" class QueryParams @header("xlang_xhttp_query_param
     extern "xl6XhttpCloneParams" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropQueryParams) func clone() as QueryParams
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 
+    // Reuse this container's storage. A failed refill leaves it empty.
+    extern "xl6XhttpQueryParamsReplaceFrom" @no_raise @c_const(1) @c_result("bool_status") func replaceFrom(QueryParams source)
     extern "xrtQueryParamsClear" @no_raise func clear()
     extern "xrtQueryParamsReserve" @no_raise func reserve(c_size pairs, c_size bytes) as bool
     extern "xrtQueryParamsCount" @no_raise @c_const(0) get count() as c_size

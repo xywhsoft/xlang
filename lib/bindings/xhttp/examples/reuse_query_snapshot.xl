@@ -1,0 +1,22 @@
+import xhttp
+
+func main(...) as int
+    // 同一批请求共用一个备份容器。若要同时保存多个版本，请用 clone()。
+    auto saved = xhttp.QueryParams.createEmpty()
+    try
+        for text in ["tag=tea&tag=milk&flag", "tag=coffee&empty="]
+            auto query = xhttp.QueryParams.parse(text)
+            try
+                // 替换会清除上一份备份，容量足够时直接复用已有存储。
+                saved.replaceFrom(query)
+            finally
+                query.close()
+            end
+            // 原查询已经关闭，仍可检查重复字段、开关和空字符串。
+            println(int(saved.countName("tag")), saved.has("flag"), saved.has("empty"))
+        end
+    finally
+        saved.close()
+    end
+    return 0
+end

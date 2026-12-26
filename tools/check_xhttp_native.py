@@ -64,6 +64,8 @@ def check(xl, out, timeout, selected=None):
         "send-wire-chunks": (examples / "send_wire_chunks.xl", [], "sent two owned chunks"),
         "query-fields": (examples / "query_fields.xl", [], "compact\nreverse\nformat=[]"),
         "query-snapshot": (examples / "query_snapshot.xl", [], "fruit=apple\nflag\ntag=\nfruit=pear"),
+        "query-reuse": (examples / "reuse_query_snapshot.xl", [], "2 true false\n1 false true"),
+        "query-oom": (test / "url_allocation_failures.xl", [], "xhttp allocation failure checks passed"),
         "query-snapshot-contract": (test / "query_snapshot_contract.xl", [], "xhttp query snapshot checks passed"),
         "inspect-url": (examples / "inspect_url.xl", [], "https 443\nrelative false\ninvalid false"),
         "parser-options-contract": (test / "parser_options_contract.xl", [], "xhttp URL, origin, multipart probes and SSE reconfiguration passed"),

@@ -10,6 +10,7 @@ extern "queryIndexReference" @header("query_reference.h") @no_raise @c_const(0) 
 extern "queryFlagsReference" @header("query_reference.h") @no_raise @c_const(0) func flagsReference(xhttp.QueryParams params, c_size count) as bool
 extern "queryReference" @header("query_reference.h") @no_raise @c_const(0) func reference(xhttp.QueryParams params, bool snapshot, c_size count) as bool
 extern "queryBufferReference" @header("query_reference.h") @no_raise @c_const(0) @c_span(2,"void*","size_t") func bufferReference(xhttp.QueryParams params, bool snapshot, Buffer output, c_size count) as bool
+extern "queryReuseReference" @header("query_reference.h") @no_raise @c_const(0) @c_span(2,"void*","size_t") func reuseReference(xhttp.QueryParams params, xhttp.QueryParams scratch, Buffer output, c_size count) as bool
 extern "queryBufferCheck" @header("query_reference.h") @no_raise @c_span(0,"const void*","size_t") func bufferCheck(Buffer output, c_size nameSize, c_size valueSize, bool hasValue, c_size index) as bool
 extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
 
@@ -142,6 +143,29 @@ func measureBuffer(xhttp.QueryParams input, bool native, bool snapshot, bool cur
     println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
 end
 
+// Each side replaces an independent snapshot and verifies every copied byte.
+// Both the destination and the read buffer are prepared outside the timed loop.
+func measureReuse(xhttp.QueryParams input, bool native, int count)
+    auto copy = xhttp.QueryParams.createEmpty()
+    assert copy.reserve(input.count, input.bytes)
+    auto output = Buffer(16)
+    assert output.resize(16)
+    auto before = heap()
+    auto start = now()
+    if native then
+        assert reuseReference(input, copy, output, c_size(count))
+    else
+        for i in range(count)
+            copy.replaceFrom(input)
+            readBuffer(copy, output)
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    copy.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
 func measureFlags(xhttp.QueryParams input, bool native, bool copyFields, int count)
     auto before = heap()
     auto start = now()
@@ -246,11 +270,15 @@ func main(...) as int
     bool copy = cursor or matchCopy or args[3] == "snapshot_text"
     bool findIndex = args[3] == "find_fields" or args[3] == "find_index" or args[3] == "find_bytes"
     bool buffered = args[3] == "buffer" or args[3] == "snapshot_buffer" or args[3] == "clone_buffer"
-    assert buffered or findIndex or copy or matchFields or flags or args[3] == "direct" or args[3] == "snapshot"
+    bool reuse = args[3] == "reuse_buffer"
+    assert reuse or buffered or findIndex or copy or matchFields or flags or args[3] == "direct" or args[3] == "snapshot"
     auto input = xhttp.QueryParams.parse("fruit=apple&flag&tag=&fruit=pear")
     bool native = args[1] == "c"
     bool snapshot = args[3] == "snapshot"
-    if buffered then
+    if reuse then
+        measureReuse(input, native, 1)
+        measureReuse(input, native, int(args[2]))
+    elseif buffered then
         bool clone = args[3] != "buffer"
         bool iterate = args[3] == "snapshot_buffer"
         measureBuffer(input, native, clone, iterate, 1)

@@ -11,6 +11,28 @@ int xl6XhttpCreateParams(const xqueryparamsconfig* config, xqueryparams** output
 int xl6XhttpParseParams(xstrview text, const xqueryparamsconfig* config, xqueryparams** output);
 int xl6XhttpParseParamsWithMode(xstrview text, bool lenient, xqueryparams** output);
 int xl6XhttpCloneParams(const xqueryparams* params, xqueryparams** output);
+
+/* Refill scratch storage with independent, decoded pairs. The destination's
+   limits still apply. Never expose a partial result on failure. */
+static inline bool xl6XhttpQueryParamsReplaceFrom(xqueryparams* target,
+    const xqueryparams* source)
+{
+    if (target == source) return true;
+    size_t count = xrtQueryParamsCount(source);
+    xrtQueryParamsClear(target);
+    if (!xrtQueryParamsReserve(target, count, xrtQueryParamsBytes(source)))
+        return false;
+    for (size_t i = 0; i < count; ++i) {
+        xquerypair pair;
+        if (!xrtQueryParamsAt(source, i, &pair) ||
+            !xrtQueryParamsAppendPair(target, pair)) {
+            xrtQueryParamsClear(target);
+            return false;
+        }
+    }
+    return true;
+}
+
 int xl6XhttpQueryParamsAt(const xqueryparams* params, size_t index, int* state,
     xbytesview* name, xbytesview* value);
 typedef struct XL6XhttpQueryFieldInfo {
