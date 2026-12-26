@@ -16331,6 +16331,76 @@
       ]
     },
     {
+      "path": "stdlib/17-collections/07_remove_from_dynamic_dict.xl",
+      "title": "从混合类型的字典里删除一个字段",
+      "stdout": "true\nfalse\ntea\n"
+    },
+    {
+      "path": "stdlib/17-collections/08_compare_two_values.xl",
+      "title": "先用两个数读懂比较器",
+      "stdout": "-1\n0\n1\n"
+    },
+    {
+      "path": "stdlib/17-collections/09_sort_by_length.xl",
+      "title": "先提取长度，再按长度排序",
+      "stdout": "a\ntea\ncoffee\n"
+    },
+    {
+      "path": "stdlib/17-collections/10_first_duplicate.xl",
+      "title": "在重复的排序结果中找第一个位置",
+      "stdout": "1\n-1\n"
+    },
+    {
+      "path": "stdlib/17-collections/11_fill_fixed_stack.xl",
+      "title": "观察栈装满后再压入的结果",
+      "stdout": "2\ntrue\ntrue\ntrue\nfalse\n2\n"
+    },
+    {
+      "path": "stdlib/17-collections/12_peek_before_pop.xl",
+      "title": "区分查看栈顶和取走栈顶",
+      "stdout": "resize\nrename\n2\nresize\n1\n"
+    },
+    {
+      "path": "stdlib/17-collections/13_try_undo.xl",
+      "title": "在撤销前检查有没有可用操作",
+      "stdout": "rename\nfalse\nrename\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/17-collections/14_clone_history.xl",
+      "title": "复制撤销历史后单独清空副本",
+      "stdout": "true\nfalse\n1\n0\n"
+    },
+    {
+      "path": "stdlib/17-collections/15_set_and_take.xl",
+      "title": "对照读取和取走有序映射中的一项",
+      "stdout": "5\n5\nfalse\n"
+    },
+    {
+      "path": "stdlib/17-collections/16_first_and_last.xl",
+      "title": "按键读取有序映射的首尾",
+      "stdout": "rice 8\ntea 5\n"
+    },
+    {
+      "path": "stdlib/17-collections/17_bounds.xl",
+      "title": "找到第一个达到或超过门槛的键",
+      "stdout": "20\n30\n"
+    },
+    {
+      "path": "stdlib/17-collections/18_choose_merge_policy.xl",
+      "title": "合并时选择是否覆盖旧值",
+      "stdout": "5\n8\n7\n5\n"
+    },
+    {
+      "path": "stdlib/17-collections/19_first_in_first_out.xl",
+      "title": "比较排队和撤销的取出顺序",
+      "stdout": "rename\nresize\n"
+    },
+    {
+      "path": "stdlib/17-collections/20_drain_and_reopen.xl",
+      "title": "关闭写入后取完剩余任务并重置队列",
+      "stdout": "true\nfalse\ntea\ntrue\nfalse\n"
+    },
+    {
       "path": "extlibs/aho-corasick/02_scan_across_chunks.xl",
       "title": "在跨分块的文本中继续匹配",
       "stdout": "tea [6,9)\n",

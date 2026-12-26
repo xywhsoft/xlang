@@ -3,11 +3,15 @@
 // 练习：改用 "rice" 入队，观察成功取出的值。
 
 Queue<string> orders = Queue::<string>(4)
-auto emptyStatus, ignored = orders.tryPop()
+// 空队列没有待取的值。用 _ 忽略第二项，只看状态。
+auto emptyStatus, _ = orders.tryPop()
 println(emptyStatus == queueStatus.empty)
 
-assert orders.tryPush("tea") == queueStatus.ok
+if orders.tryPush("tea") != queueStatus.ok then
+    throw ValueError "could not queue tea"
+end
 auto status, next = orders.tryPop()
 // 先检查状态，再使用伴随返回的值。
-assert status == queueStatus.ok
-println(next)
+if status == queueStatus.ok then
+    println(next)
+end

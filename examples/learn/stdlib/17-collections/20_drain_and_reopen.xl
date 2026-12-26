@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/stdlib/17-collections/20_drain_and_reopen.xl
+// 预期依次输出 true、false、tea、true 和 false。
+// 在 close 后尝试加入第二项，再检查它的返回状态。
+
+Queue<string> orders = Queue::<string>(4)
+if orders.tryPush("tea") != queueStatus.ok then
+    throw ValueError "could not queue tea"
+end
+// close 停止接收新任务，已经排队的内容还在。
+orders.close()
+println(orders.isClosed())
+println(orders.isDrained())
+
+auto status, item = orders.tryPop()
+if status == queueStatus.ok then
+    println(item)
+end
+println(orders.isDrained())
+// 本例没有其他读写者。排空后再重置，队列可以重新接收任务。
+orders.reset()
+println(orders.isClosed())

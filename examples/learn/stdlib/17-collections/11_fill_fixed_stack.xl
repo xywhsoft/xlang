@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/17-collections/11_fill_fixed_stack.xl
+// 预期依次输出 2、true、true、true、false、2。
+// 将容量改为 3，先判断尝试放入第三项时会不会成功。
+
+auto undo = FixedStack::<string>(2)
+println(undo.capacity())
+println(undo.push("rename"))
+println(undo.push("resize"))
+println(undo.full())
+// 容量用完后，push 返回 false，原来的两项仍然保留。
+println(undo.push("crop"))
+println(undo.count())

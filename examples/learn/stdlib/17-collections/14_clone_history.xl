@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/17-collections/14_clone_history.xl
+// 预期依次输出 true、false、1 和 0。
+// 将副本清空后重新压入同一个值，再比较两份栈。
+
+auto undo = FixedStack::<int>(3)
+undo.push(42)
+// 两个栈起初内容相同，清空其中一个不会丢失另一个栈的记录。
+auto saved = undo.clone()
+println(saved.equals(undo))
+saved.clear()
+println(saved.equals(undo))
+println(undo.count())
+println(saved.count())

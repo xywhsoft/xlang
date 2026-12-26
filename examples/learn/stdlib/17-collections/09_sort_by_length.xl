@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/stdlib/17-collections/09_sort_by_length.xl
+// 预期分三行输出 a、tea、coffee。
+// 将 a 换成 strawberry，先预测它会排到哪里。
+
+// 先把字符串映射到要比较的整数。
+func wordLength(string word) as int
+    return string.len(word)
+end
+
+// 只比较长度，字母顺序不参与排序。
+func compare(int left, int right) as int
+    if left < right then return -1 end
+    if left > right then return 1 end
+    return 0
+end
+
+array<string> words = ["coffee", "a", "tea"]
+// 两个类型参数依次是原元素类型和提取出来的键类型。
+array.sortBy::<string, int>(words, wordLength, compare)
+for word in words
+    println(word)
+end

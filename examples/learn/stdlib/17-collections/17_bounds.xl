@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/17-collections/17_bounds.xl
+// 预期依次输出 20 和 30。
+// 把两个门槛都改成 15，预测结果是否相同。
+
+auto prices = OrderedMap::<int, string>()
+prices.set(10, "small")
+prices.set(20, "medium")
+prices.set(30, "large")
+// lowerBound 允许等于门槛，upperBound 要求严格大于门槛。
+auto atLeast, _ = prices.lowerBound(20)
+auto above, _ = prices.upperBound(20)
+println(atLeast)
+println(above)

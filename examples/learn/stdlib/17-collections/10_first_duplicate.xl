@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/17-collections/10_first_duplicate.xl
+// 预期输出 1 和 -1。
+// 在数组开头再放一个 8，预测排序后第一个 8 的位置。
+
+func compare(int left, int right) as int
+    if left < right then return -1 end
+    if left > right then return 1 end
+    return 0
+end
+
+array<int> sizes = [8, 12, 4, 8]
+// 排序和查找共用同一套规则。排好后，8 同时出现在下标 1 和 2。
+array.sort::<int>(sizes, compare)
+println(array.binarySearch::<int>(sizes, 8, compare))
+// 空数组里找不到任何目标，同样会返回 -1。
+array<int> empty = []
+println(array.binarySearch::<int>(empty, 8, compare))

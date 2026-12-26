@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/17-collections/08_compare_two_values.xl
+// 预期依次输出 -1、0 和 1。
+// 把前两个分支的返回值对调，观察顺序如何反过来。
+
+// 负数表示左边靠前，正数表示右边靠前，0 表示两者排在同一位置。
+func compare(int left, int right) as int
+    if left < right then return -1 end
+    if left > right then return 1 end
+    return 0
+end
+
+println(compare(2, 5))
+println(compare(5, 5))
+println(compare(5, 2))

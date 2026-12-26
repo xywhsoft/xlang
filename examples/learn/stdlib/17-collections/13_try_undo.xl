@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/stdlib/17-collections/13_try_undo.xl
+// 预期依次输出 rename、false、rename、true、false。
+// 在第一条操作之后再压入 "resize"，比较检查与弹出的结果。
+
+auto undo = FixedStack::<string>(2)
+undo.push("rename")
+auto available, title = undo.tryPeek()
+if available then
+    println(title)
+end
+// 只有一项时，深度 1 已超出范围。先读成功标志就能决定是否继续。
+auto hasPrevious, _ = undo.tryPeekAt(1)
+println(hasPrevious)
+
+auto removed, change = undo.tryPop()
+if removed then
+    println(change)
+end
+println(undo.empty())
+auto more, _ = undo.tryPop()
+println(more)

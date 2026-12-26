@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/17-collections/15_set_and_take.xl
+// 预期依次输出 5、5 和 false。
+// 在 take 之前再写入一次 tea，比较两次读取到的值。
+
+auto stock = OrderedMap::<string, int>()
+stock.set("tea", 5)
+// get 保留记录，take 会返回当前的值并移除这个键。
+println(stock.get("tea"))
+println(stock.take("tea"))
+println(stock.contains("tea"))

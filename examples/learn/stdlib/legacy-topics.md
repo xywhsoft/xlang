@@ -28,8 +28,8 @@
 | `time/stdlib_time_core.xl` | [Unix 毫秒](04-time/04_unix_milliseconds.xl)、[固定偏移](04-time/05_fixed_offset.xl)、[单调截止点](04-time/06_monotonic_deadline.xl)、[纪元前一毫秒](04-time/28_before_epoch.xl)、[容差比较](04-time/21_compare_small_delays.xl) | 从时间差扩展到[协议时间的精度](04-time/README.md#在协议里交换日期)。 |
 | `io/stdlib_buffer.xl`、`text/stdlib_codec.xl` | [读取内嵌零的字节数](05-bytes/01_embedded_zero.xl)、[Base64 编码](05-bytes/02_base64.xl)、[追加数据](05-bytes/03_append_buffer.xl)、[取出字节值](05-bytes/04_snapshot_bytes.xl) | 缓冲区预留、插入、解码、十六进制与表单编码。 |
 | `text/stdlib_encoding.xl` | [验证 UTF-8](05-bytes/05_validate_utf8_bytes.xl)、[观察 UTF-16 小端序](05-bytes/06_round_trip_utf16le.xl) | 原版还比较大端序、UTF-32 和直接转码。 |
-| `core/stdlib_dict.xl` | [删除字典键](17-collections/01_remove_dictionary_key.xl) | 原版比较动态与静态字典接口。 |
-| `core/stdlib_crt_algorithms.xl` | [用比较器排序](17-collections/02_sort_array_with_comparator.xl)、[二分查找](17-collections/03_search_sorted_array.xl) | 原版还演示按提取的键排序。 |
+| `core/stdlib_dict.xl` | [删除字典键](17-collections/01_remove_dictionary_key.xl) | 对照[从混合记录删除字段](17-collections/07_remove_from_dynamic_dict.xl)和有类型的字典。 |
+| `core/stdlib_crt_algorithms.xl` | [用比较器排序](17-collections/02_sort_array_with_comparator.xl)、[二分查找](17-collections/03_search_sorted_array.xl) | 可以先练习[按长度提取排序键](17-collections/09_sort_by_length.xl)。 |
 | `core/stdlib_special_collections.xl` | [撤销栈](17-collections/04_pop_undo_stack.xl)、[有序映射](17-collections/05_read_ordered_map_keys.xl)、[队列状态](17-collections/06_check_queue_pop_status.xl) | 原版还比较单生产者、多生产者和可阻塞队列。 |
 | `core/stdlib_math.xl` | [平方根](06-math/01_square_root.xl)、[取整](06-math/04_floor_and_truncate.xl)、[中点舍入](06-math/05_round_halves.xl)、[限制范围](06-math/06_clamp_range.xl)、[绝对容差](06-math/07_absolute_tolerance.xl)、[相对容差](06-math/08_relative_tolerance.xl)、[弧度](06-math/09_angle_in_radians.xl)、[直线距离](06-math/10_distance_from_offsets.xl)、[过滤非有限读数](06-math/11_filter_non_finite.xl)、[距离核对程序](06-math/15_check_measured_distance.xl) | 指数、对数、角度反函数与浮点常量。 |
 | `core/stdlib_crt_math.xl` | [整数商和余数](06-math/02_divide_into_groups.xl)、[系数和指数](06-math/12_split_float_into_parts.xl) | IEEE 浮点分类、相邻浮点数、双曲函数和组合运算。 |

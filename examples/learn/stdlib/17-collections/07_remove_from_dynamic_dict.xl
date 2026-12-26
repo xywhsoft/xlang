@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/17-collections/07_remove_from_dynamic_dict.xl
+// 预期依次输出 true、false 和 tea。
+// 将第一次删除的键改为 "note"，观察缺失字段如何影响两个结果。
+
+// 名称和数量的类型不同。这里用 var 保存整条记录。
+var row = {"name": "tea", "count": 3}
+// 根据返回值判断是否真的删除了字段。
+println(dict.remove(row, "count"))
+println("count" in row)
+println(string(row["name"]))

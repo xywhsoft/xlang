@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/stdlib/17-collections/19_first_in_first_out.xl
+// 预期输出 rename 和 resize，各占一行。
+// 与 04_pop_undo_stack.xl 比较，同样的操作顺序为何产生不同的输出？
+
+Queue<string> tasks = Queue::<string>(4)
+// 先到的任务先处理，依次放入两项。
+if tasks.tryPush("rename") != queueStatus.ok then
+    throw ValueError "could not queue rename"
+end
+if tasks.tryPush("resize") != queueStatus.ok then
+    throw ValueError "could not queue resize"
+end
+
+for turn in range(2)
+    auto status, task = tasks.tryPop()
+    if status == queueStatus.ok then
+        println(task)
+    end
+end

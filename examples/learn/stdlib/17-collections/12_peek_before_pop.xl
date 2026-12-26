@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/17-collections/12_peek_before_pop.xl
+// 预期依次输出 resize、rename、2、resize、1。
+// 把查看深度改成 0，比较前两行。
+
+auto undo = FixedStack::<string>(2)
+undo.push("rename")
+undo.push("resize")
+// peekAt 从栈顶向下数，深度 1 对应前一次操作。查看不会减少项数。
+println(undo.peek())
+println(undo.peekAt(1))
+println(undo.count())
+
+// pop 会取走栈顶，因此剩下一项。
+println(undo.pop())
+println(undo.count())

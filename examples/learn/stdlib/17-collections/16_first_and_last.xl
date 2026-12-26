@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/17-collections/16_first_and_last.xl
+// 预期分两行输出 rice 8 和 tea 5。
+// 追加一个键为 beans 的记录，再看哪个商品排在最前面。
+
+auto stock = OrderedMap::<string, int>()
+stock.set("tea", 5)
+stock.set("rice", 8)
+// 映射里已有记录。首尾由键的比较结果决定，插入顺序和库存多少都不影响它。
+auto firstName, firstCount = stock.first()
+auto lastName, lastCount = stock.last()
+println(firstName, firstCount)
+println(lastName, lastCount)

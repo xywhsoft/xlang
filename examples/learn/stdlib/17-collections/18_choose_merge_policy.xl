@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/stdlib/17-collections/18_choose_merge_policy.xl
+// 预期依次输出 5、8、7 和 5。
+// 把第一次 merge 的第二个参数改成 true，重新核对 tea 的库存。
+
+auto stock = OrderedMap::<string, int>()
+stock.set("tea", 5)
+auto incoming = OrderedMap::<string, int>()
+incoming.set("tea", 7)
+incoming.set("rice", 8)
+
+// 在副本上尝试两种策略。false 只补充缺少的键。
+auto preview = stock.clone()
+preview.merge(incoming, false)
+println(preview.get("tea"))
+println(preview.get("rice"))
+
+// 省略参数时，传入的新值可以覆盖已有值。原库存仍可用来对照。
+preview.merge(incoming)
+println(preview.get("tea"))
+println(stock.get("tea"))

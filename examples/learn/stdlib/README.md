@@ -199,14 +199,45 @@
 
 ## 集合操作
 
-从修改字典和排序数组开始，再用栈、有序映射和队列表达不同的访问顺序。
+先完成[数组、字典和集合](../language/README.md#容器)的基础练习。排序部分还会用到[把函数当作参数](../language/03-functions/09_function_value.xl)。
+
+### 删除、排序与查找
 
 - [删除字典键并检查结果](17-collections/01_remove_dictionary_key.xl)
+- [从混合类型的字典里删除一个字段](17-collections/07_remove_from_dynamic_dict.xl)
+- [先用两个数读懂比较器](17-collections/08_compare_two_values.xl)
 - [用比较器给整数数组排序](17-collections/02_sort_array_with_comparator.xl)
+- [先提取长度，再按长度排序](17-collections/09_sort_by_length.xl)
 - [在有序数组中二分查找](17-collections/03_search_sorted_array.xl)
+- [在重复的排序结果中找第一个位置](17-collections/10_first_duplicate.xl)
+
+### 撤销栈
+
+先按后入先出的顺序撤销两步操作，再考虑容量有限、没有记录和需要保留副本的情况。
+
 - [按后入先出的顺序撤销操作](17-collections/04_pop_undo_stack.xl)
+- [观察栈装满后再压入的结果](17-collections/11_fill_fixed_stack.xl)
+- [区分查看栈顶和取走栈顶](17-collections/12_peek_before_pop.xl)
+- [在撤销前检查有没有可用操作](17-collections/13_try_undo.xl)
+- [复制撤销历史后单独清空副本](17-collections/14_clone_history.xl)
+
+### 有序映射
+
+从一个商品的数量开始，再按键的顺序检查首尾、查找门槛和合并调货单。
+
+- [对照读取和取走有序映射中的一项](17-collections/15_set_and_take.xl)
 - [依次读取有序映射的键](17-collections/05_read_ordered_map_keys.xl)
+- [按键读取有序映射的首尾](17-collections/16_first_and_last.xl)
+- [找到第一个达到或超过门槛的键](17-collections/17_bounds.xl)
+- [合并时选择是否覆盖旧值](17-collections/18_choose_merge_policy.xl)
+
+### 任务队列
+
+先检查取出状态，再让两项任务按先后顺序出队。最后观察停止接收和全部读完的区别。
+
 - [区分队列取出成功与空队列](17-collections/06_check_queue_pop_status.xl)
+- [比较排队和撤销的取出顺序](17-collections/19_first_in_first_out.xl)
+- [关闭写入后取完剩余任务并重置队列](17-collections/20_drain_and_reopen.xl)
 
 ## 数值计算
 
