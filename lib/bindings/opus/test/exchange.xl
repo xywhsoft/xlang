@@ -1,0 +1,24 @@
+import opus
+
+// The harness supplies raw PCM and packets from the reference opus_demo program.
+func main(...) as int
+    if arg.length != 2 then throw ValueError "Specify the test output prefix" end
+    string prefix = string(arg[1])
+    auto encoder = opus.Encoder(48000, 2)
+    encoder.setBitrate(128000)
+    encoder.setVbr(false)
+    auto decoder = opus.Decoder(48000, 2)
+    assert file.writeText(prefix + "-delay.txt", string(encoder.lookahead()))
+    int i = 0
+    while i < 12
+        string stem = string(i)
+        bytes packet = encoder.encode(file.readBytes(stem + ".pcm"))
+        assert opus.packetSamples(packet) == 960 and opus.packetChannels(packet) == 2
+        bytes decoded = decoder.decode(file.readBytes(stem + ".packet"))
+        assert file.writeBytes(prefix + stem + ".packet", packet)
+        assert file.writeText(prefix + stem + ".range", string(encoder.finalRange()))
+        assert file.writeBytes(prefix + stem + ".pcm", decoded)
+        i += 1
+    end
+    return 0
+end

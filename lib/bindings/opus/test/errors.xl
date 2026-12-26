@@ -1,0 +1,109 @@
+import opus
+
+try
+    opus.Encoder(44100, 1)
+    assert false
+catch ValueError
+end
+try
+    opus.Encoder(48000, 1, 0)
+    assert false
+catch ValueError
+end
+try
+    opus.Decoder(16000, 3)
+    assert false
+catch ValueError
+end
+try
+    opus.Decoder(0, 1)
+    assert false
+catch ValueError
+end
+try
+    opus.packetSamples(b"")
+    assert false
+catch ValueError
+end
+try
+    opus.packetSamples(b"\x03")
+    assert false
+catch ValueError
+end
+try
+    opus.packetChannels(b"\x03\x00")
+    assert false
+catch ValueError
+end
+auto encoder = opus.Encoder(16000, 1)
+auto decoder = opus.Decoder(16000, 1)
+try
+    encoder.setBitrate(1)
+    assert false
+catch ValueError
+end
+try
+    encoder.setPacketLoss(101)
+    assert false
+catch ValueError
+end
+try
+    encoder.setComplexity(11)
+    assert false
+catch ValueError
+end
+try
+    encoder.encode(b"")
+    assert false
+catch ValueError
+end
+try
+    encoder.encode(b"123")
+    assert false
+catch ValueError
+end
+try
+    decoder.decode(b"")
+    assert false
+catch ValueError
+end
+try
+    decoder.decode(b"\x03")
+    assert false
+catch ValueError
+end
+try
+    decoder.conceal(0)
+    assert false
+catch ValueError
+end
+try
+    decoder.conceal(41)
+    assert false
+catch ValueError
+end
+try
+    decoder.conceal(1960)
+    assert false
+catch ValueError
+end
+try
+    decoder.decodeFec(b"", 320)
+    assert false
+catch ValueError
+end
+bytes pcm = string.bytes(string.repeat("\0", 640))
+bytes packet = encoder.encode(pcm)
+assert decoder.decode(packet).length == 640
+encoder.close()
+decoder.close()
+try
+    encoder.encode(pcm)
+    assert false
+catch RuntimeError
+end
+try
+    decoder.decode(packet)
+    assert false
+catch RuntimeError
+end

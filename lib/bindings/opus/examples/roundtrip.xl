@@ -1,0 +1,14 @@
+import opus
+
+// 20 ms of mono PCM16LE at 16 kHz. Use one encoder and decoder for the stream.
+auto encoder = opus.Encoder(16000, 1, 2048)
+auto decoder = opus.Decoder(16000, 1)
+encoder.setBitrate(24000)
+encoder.setVbr(false)
+bytes pcm = string.bytes(string.repeat("\0", 640))
+bytes packet = encoder.encode(pcm)
+println(packet.length)
+println(opus.packetSamples(packet, 16000))
+println(decoder.decode(packet).length)
+encoder.close()
+decoder.close()

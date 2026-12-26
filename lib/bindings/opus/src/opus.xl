@@ -1,0 +1,262 @@
+extern "xl_opus_encoder" @no_raise func _encoder(c_int rate, c_int channels, c_int application) as point
+extern "xl_opus_decoder" @no_raise func _decoder(c_int rate, c_int channels) as point
+extern "xl_opus_close" @no_raise func _close(point handle)
+extern "xl_opus_reset" @no_raise func _reset(point handle) as c_int
+extern "xl_opus_set" @no_raise func _set(point handle, c_int option, c_int value) as c_int
+extern "xl_opus_get" @no_raise func _get(point handle, c_int option) as c_longlong
+extern "xl_opus_encode" @header("xl_opus.h") @no_raise @c_span(1,"const char*","size_t") func _encode(point handle, bytes data) as c_int
+extern "xl_opus_decode" @header("xl_opus.h") @no_raise @c_span(1,"const char*","size_t") func _decode(point handle, bytes data, c_int samples, c_int fec) as c_int
+extern "xl_opus_data" @header("xl_opus.h") @no_raise @c_result("bytes_view") func _data(point handle) as bytes
+extern "xl_opus_info" @header("xl_opus.h") @no_raise @c_span(0,"const char*","size_t") func _info(bytes data, c_int rate, c_int field) as c_int
+
+export func application(int mode) as string
+    if mode == 2048 then return "VOIP" end
+    if mode == 2049 then return "AUDIO" end
+    if mode == 2051 then return "LOWDELAY" end
+    return "UNKNOWN"
+end
+
+export func bandwidth(int bw) as string
+    if bw == 1101 then return "NARROWBAND (4kHz)" end
+    if bw == 1102 then return "MEDIUMBAND (6kHz)" end
+    if bw == 1103 then return "WIDEBAND (8kHz)" end
+    if bw == 1104 then return "SUPERWIDEBAND (12kHz)" end
+    if bw == 1105 then return "FULLBAND (20kHz)" end
+    return "UNKNOWN"
+end
+
+export func signal(int signal) as string
+    if signal == 3001 then return "VOICE" end
+    if signal == 3002 then return "MUSIC" end
+    if signal == -1000 then return "AUTO" end
+    return "UNKNOWN"
+end
+
+export func frameSize(int samples) as string
+    if samples == 120 then return "2.5ms" end
+    if samples == 240 then return "5ms" end
+    if samples == 480 then return "10ms" end
+    if samples == 960 then return "20ms" end
+    if samples == 1920 then return "40ms" end
+    if samples == 2880 then return "60ms" end
+    return "UNKNOWN"
+end
+
+export func sampleRate(int rate) as string
+    if rate == 8000 then return "8kHz (narrowband)" end
+    if rate == 12000 then return "12kHz (mediumband)" end
+    if rate == 16000 then return "16kHz (wideband)" end
+    if rate == 24000 then return "24kHz (super-wideband)" end
+    if rate == 48000 then return "48kHz (fullband)" end
+    return "unsupported"
+end
+
+export func channels(int ch) as string
+    if ch == 1 then return "Mono" end
+    if ch == 2 then return "Stereo" end
+    return "Unknown"
+end
+
+export func errorName(int code) as string
+    if code == 0 then return "OK" end
+    if code == -1 then return "BAD_ARG" end
+    if code == -2 then return "BUFFER_TOO_SMALL" end
+    if code == -3 then return "INTERNAL_ERROR" end
+    if code == -4 then return "INVALID_PACKET" end
+    if code == -5 then return "UNIMPLEMENTED" end
+    if code == -6 then return "INVALID_STATE" end
+    if code == -7 then return "ALLOC_FAIL" end
+    return "UNKNOWN"
+end
+
+export func recommendedBitrate(int app, int channels) as int
+    if app == 2048
+        if channels == 1 then return 24000 end
+        return 32000
+    end
+    if app == 2049
+        if channels == 1 then return 96000 end
+        return 128000
+    end
+    return 64000
+end
+
+func check(int status) as int
+    if status == -1 or status == -4 then throw ValueError errorName(status) end
+    if status < 0 then throw RuntimeError errorName(status) end
+    return status
+end
+
+func formatCheck(int rate, int channels)
+    if rate != 8000 and rate != 12000 and rate != 16000 and rate != 24000 and rate != 48000 then
+        throw ValueError "Unsupported Opus sample rate"
+    end
+    if channels != 1 and channels != 2 then throw ValueError "Expected mono or stereo" end
+end
+
+export func packetSamples(bytes packet, int rate = 48000) as int
+    formatCheck(rate, 1)
+    return check(int(_info(packet, c_int(rate), c_int(0))))
+end
+
+export func packetChannels(bytes packet) as int
+    return check(int(_info(packet, c_int(48000), c_int(1))))
+end
+
+export func packetBandwidth(bytes packet) as int
+    return check(int(_info(packet, c_int(48000), c_int(2))))
+end
+
+export func packetFrames(bytes packet) as int
+    return check(int(_info(packet, c_int(48000), c_int(3))))
+end
+
+export func packetHasFec(bytes packet) as bool
+    return check(int(_info(packet, c_int(48000), c_int(4)))) == 1
+end
+
+export class Encoder
+    private int sampleRate
+    private int channelCount
+    private point handle
+
+    destroy()
+        _close(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _close(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "Opus codec is closed" end
+        return self.handle
+    end
+
+    func reset()
+        check(int(_reset(self.checked())))
+    end
+
+    func finalRange() as int
+        return check(int(_get(self.checked(), c_int(0))))
+    end
+
+    create(int rate, int channels, int application = 2049)
+        formatCheck(rate, channels)
+        if application != 2048 and application != 2049 and application != 2051 then
+            throw ValueError "Invalid Opus application"
+        end
+        self.sampleRate = rate
+        self.channelCount = channels
+        self.handle = _encoder(c_int(rate), c_int(channels), c_int(application))
+        if self.handle == null then throw RuntimeError "Cannot create Opus encoder" end
+    end
+
+    func setBitrate(int bitsPerSecond)
+        if bitsPerSecond < 500 or bitsPerSecond > 512000 then throw ValueError "Invalid Opus bitrate" end
+        check(int(_set(self.checked(), c_int(0), c_int(bitsPerSecond))))
+    end
+
+    func bitrate() as int
+        return check(int(_get(self.checked(), c_int(2))))
+    end
+
+    func setComplexity(int value)
+        if value < 0 or value > 10 then throw ValueError "Invalid encoder complexity" end
+        check(int(_set(self.checked(), c_int(1), c_int(value))))
+    end
+
+    func setVbr(bool enabled)
+        check(int(_set(self.checked(), c_int(2), c_int(int(enabled)))))
+    end
+
+    func setFec(bool enabled)
+        check(int(_set(self.checked(), c_int(3), c_int(int(enabled)))))
+    end
+
+    func setPacketLoss(int percent)
+        if percent < 0 or percent > 100 then throw ValueError "Invalid packet loss percentage" end
+        check(int(_set(self.checked(), c_int(4), c_int(percent))))
+    end
+
+    func setDtx(bool enabled)
+        check(int(_set(self.checked(), c_int(5), c_int(int(enabled)))))
+    end
+
+    func lookahead() as int
+        return check(int(_get(self.checked(), c_int(1))))
+    end
+
+    // Interleaved PCM16LE, one frame per call. Validate before advancing encoder state.
+    func encode(bytes pcm) as bytes
+        point owner = self.checked()
+        int unit = int(self.sampleRate / 400) * self.channelCount * 2
+        int n = pcm.length
+        if n != unit and n != unit * 2 and n != unit * 4 and n != unit * 8 and n != unit * 16 and n != unit * 24 then
+            throw ValueError "Expected 2.5, 5, 10, 20, 40 or 60 ms of PCM16LE"
+        end
+        check(int(_encode(owner, pcm)))
+        return _data(owner)
+    end
+end
+
+export class Decoder
+    private int sampleRate
+    private point handle
+
+    destroy()
+        _close(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _close(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "Opus codec is closed" end
+        return self.handle
+    end
+
+    func reset()
+        check(int(_reset(self.checked())))
+    end
+
+    func finalRange() as int
+        return check(int(_get(self.checked(), c_int(0))))
+    end
+
+    create(int rate, int channels)
+        formatCheck(rate, channels)
+        self.sampleRate = rate
+        self.handle = _decoder(c_int(rate), c_int(channels))
+        if self.handle == null then throw RuntimeError "Cannot create Opus decoder" end
+    end
+
+    func decode(bytes packet) as bytes
+        point owner = self.checked()
+        check(int(_decode(owner, packet, c_int(0), c_int(0))))
+        return _data(owner)
+    end
+
+    private func lost(bytes nextPacket, int samples, bool fec) as bytes
+        point owner = self.checked()
+        int unit = int(self.sampleRate / 400)
+        if samples < unit or samples > 48 * unit or samples % unit != 0 then
+            throw ValueError "Invalid number of lost samples per channel"
+        end
+        check(int(_decode(owner, nextPacket, c_int(samples), c_int(int(fec)))))
+        return _data(owner)
+    end
+
+    func conceal(int samples) as bytes
+        return self.lost(b"", samples, false)
+    end
+
+    func decodeFec(bytes nextPacket, int lostSamples) as bytes
+        return self.lost(nextPacket, lostSamples, true)
+    end
+end

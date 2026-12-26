@@ -1,0 +1,108 @@
+{
+  "name": "opus",
+  "platform": "win_x64",
+  "upstreamVersion": "1.5.2",
+  "upstreamSha256": "9480e329e989f70d69886ded470c7f8cfe6c0667cc4196d4837ac9e668fb7404",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "cc": "gcc (GCC) 15.2.0",
+  "sources": {
+    "examples/roundtrip.xl": "2cf75132bc50eae801fe185f552ba0b33b3fedc505c063debfd598eeee5ab4fa",
+    "include/xl_opus.h": "96b5da8cd93b176d72ec48b1c8e959173a7ede598e5a47bb642c21da54e128a8",
+    "native/binding.c": "e3cc65ad6d7f5635ab9e556a7a0417d54c61941274db470b2a31ba8b382fca4f",
+    "README.md": "bbfa36bf48cf0da2a3d2021941dc7d3cdfdcfd54b5ed7f9495017df2a3e69a91",
+    "src/opus.xl": "0a713931ebc56a76143d9749cfb90f029b60f227c52fa82404b5a1f252d614b2",
+    "test/errors.xl": "8be89ef4f0b7ebf5ce0467442eedacf0b54a1e863cbd3079c8f36b54ff912184",
+    "test/exchange.xl": "eae5cec619d7940f140e6e268264b342917426a5f0f5149cfa449930d043fb97",
+    "test/frames.xl": "a519203a0c291da661c442a86071155d04acdae984cbdc94ec07a47b76cb66d3",
+    "test/recovery.xl": "4085e2e0a639e4698f5758978ef1a4f1337b13ff9a4ff399cd74dbf5f8ff86a8"
+  },
+  "tests": [
+    {
+      "source": "extlib_opus.xl",
+      "sha256": "fae720ae0abd2614f8b61ecf5832ebf4e3de1b2d225019839977193e7522b9d8"
+    },
+    {
+      "source": "roundtrip.xl",
+      "sha256": "2cf75132bc50eae801fe185f552ba0b33b3fedc505c063debfd598eeee5ab4fa"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "8be89ef4f0b7ebf5ce0467442eedacf0b54a1e863cbd3079c8f36b54ff912184"
+    },
+    {
+      "source": "exchange.xl",
+      "sha256": "eae5cec619d7940f140e6e268264b342917426a5f0f5149cfa449930d043fb97"
+    },
+    {
+      "source": "frames.xl",
+      "sha256": "a519203a0c291da661c442a86071155d04acdae984cbdc94ec07a47b76cb66d3"
+    },
+    {
+      "source": "recovery.xl",
+      "sha256": "4085e2e0a639e4698f5758978ef1a4f1337b13ff9a4ff399cd74dbf5f8ff86a8"
+    },
+    {
+      "source": "01_read_frame_duration.xl",
+      "sha256": "acb99b57921537e5bae8187615e5ecd4111b3be9ee0479a5224b69beb8decaa9"
+    },
+    {
+      "source": "02_estimate_frame_byte_budget.xl",
+      "sha256": "c24d19ed0cda29a514f2be350d6776efb6f0d36681a389372d02f08820ecddaa"
+    }
+  ],
+  "installed": false,
+  "reference": {
+    "jit": {
+      "frames": 12,
+      "sampleRate": 48000,
+      "samplesPerFrame": 960,
+      "bitrate": 128000,
+      "delaySamples": 312,
+      "signalToNoiseDb": [
+        33.449,
+        32.391
+      ],
+      "streamSha256": "2ad56647ad10f8f43e9b057c358820ed080ebbcf149f1875ab06010d26e096ba",
+      "decodedSha256": "5fe03ad890c332766c20c11964883c7c824870d5fe3aadf74c7213641d24c2d9"
+    },
+    "aot": {
+      "frames": 12,
+      "sampleRate": 48000,
+      "samplesPerFrame": 960,
+      "bitrate": 128000,
+      "delaySamples": 312,
+      "signalToNoiseDb": [
+        33.449,
+        32.391
+      ],
+      "streamSha256": "2ad56647ad10f8f43e9b057c358820ed080ebbcf149f1875ab06010d26e096ba",
+      "decodedSha256": "5fe03ad890c332766c20c11964883c7c824870d5fe3aadf74c7213641d24c2d9"
+    }
+  },
+  "builders": {
+    "check_opus_extlib.py": "be3cd258cca3aab30c70dca11f875aa740e95191541309fb5a6ec1a198d0baf7",
+    "build_native_archive.py": "2ed26fb2e5c94271ff5b745831ac909c724c64487612fb12bb1ddddd10e05389",
+    "check_ml_extlibs.py": "77858811fbeb6fce182693797bd8201fb4fd024df286a2307a9edaa154e499ee"
+  },
+  "nativeSha256": "4b76d88d947ce034320b56f5de9c69db1b4e21700f3886521cbaf04d706fd746",
+  "archive": "D:/xlang-dev-materials/core-extlibs/opus-win_x64-uefuulus/opus-win_x64.zip",
+  "archiveSha256": "a4d3d2a2dfd2e4014577e647499f05c70d0ef835db9ac8b24c5e846f8710a307",
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "5 sample rates x 2 channel layouts x 6 durations",
+    "detected LBRR and recovered audio differs from concealment for identical history",
+    "opus_demo packet, final range and PCM comparisons",
+    "delay-aligned stereo sweeps",
+    "byte-identical rebuild with shared dependency cache"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/opus-win_x64-repeat-cs7nth91/opus-win_x64.zip",
+    "archiveSha256": "a4d3d2a2dfd2e4014577e647499f05c70d0ef835db9ac8b24c5e846f8710a307"
+  }
+}

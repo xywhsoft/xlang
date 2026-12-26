@@ -1,0 +1,32 @@
+import opus
+
+auto encoder = opus.Encoder(16000, 1, 2048)
+encoder.setBitrate(24000)
+encoder.setPacketLoss(30)
+encoder.setFec(true)
+auto receiver = opus.Decoder(16000, 1)
+auto fallback = opus.Decoder(16000, 1)
+// Both receivers have the same history before the omitted packet.
+bool recovered = false
+int i = 0
+while i < 30
+    int width = 16 + i % 8
+    string wave = string.repeat("a\0", width) + string.repeat("\0a", 40 - width)
+    bytes pcm = string.bytes(string.repeat(wave, 8))
+    bytes omitted = encoder.encode(pcm)
+    bytes nextPacket = encoder.encode(pcm)
+    if opus.packetHasFec(nextPacket)
+        bytes repaired = receiver.decodeFec(nextPacket, 320)
+        bytes estimate = fallback.conceal(320)
+        assert repaired.length == 640 and repaired != estimate
+        assert receiver.decode(nextPacket).length == 640
+        recovered = true
+        break
+    end
+    receiver.decode(omitted)
+    fallback.decode(omitted)
+    receiver.decode(nextPacket)
+    fallback.decode(nextPacket)
+    i += 1
+end
+assert recovered, "No redundant data observed"

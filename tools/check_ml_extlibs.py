@@ -37,6 +37,7 @@ EXPECTED = {
     "faiss": {"examples/nearest.xl": "102 0.0\n103 1.0\n"},
     "sentencepiece": {"examples/tokenize.xl": "151 ▁He\n88 ll\n21 o\n887 ▁world\n147 !\nHello world!\n"},
     "tokenizers": {"examples/encode.xl": "2 [CLS]\n5 hello\n8 read\n9 ##ing\n7 !\n3 [SEP]\nhello reading!\n"},
+    "opus": {"examples/roundtrip.xl": "60\n320\n640\n"},
 }
 EXPORTS = {
     "libsvm": ("xl_svm_", "create add close train predict support_count export"),

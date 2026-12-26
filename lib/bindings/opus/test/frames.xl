@@ -1,0 +1,59 @@
+import opus
+
+array<int> rates = [8000, 12000, 16000, 24000, 48000]
+array<int> sizes = [1, 2, 4, 8, 16, 24]
+array<int> layouts = [1, 2]
+for rate in rates
+    for channels in layouts
+        auto encoder = opus.Encoder(rate, channels)
+        auto decoder = opus.Decoder(rate, channels)
+        encoder.setBitrate(channels * 64000)
+        encoder.setComplexity(6)
+        assert encoder.bitrate() == channels * 64000 and encoder.lookahead() > 0
+        for size in sizes
+            int samples = int(rate / 400) * size
+            bytes pcm = string.bytes(string.repeat("a\0", samples * channels))
+            bytes packet = encoder.encode(pcm)
+            assert packet.length > 0
+            assert opus.packetSamples(packet, rate) == samples
+            assert opus.packetSamples(packet) == size * 120
+            assert opus.packetFrames(packet) >= 1
+            assert opus.packetChannels(packet) >= 1 and opus.packetChannels(packet) <= channels
+            assert opus.bandwidth(opus.packetBandwidth(packet)) != "UNKNOWN"
+            bytes decoded = decoder.decode(packet)
+            assert decoded.length == pcm.length
+            assert encoder.finalRange() == decoder.finalRange()
+        end
+        encoder.close()
+        decoder.close()
+    end
+end
+
+auto voice = opus.Encoder(16000, 1, 2048)
+auto receiver = opus.Decoder(16000, 1)
+voice.setBitrate(24000)
+voice.setVbr(false)
+voice.setPacketLoss(20)
+voice.setFec(true)
+voice.setDtx(false)
+bytes first = string.bytes(string.repeat("a\0", 320))
+bytes second = string.bytes(string.repeat("\0a", 320))
+bytes saved = voice.encode(first)
+bytes decoded = receiver.decode(saved)
+bytes skipped = voice.encode(second)
+bytes following = voice.encode(first)
+assert receiver.decodeFec(following, 320).length == 640
+assert receiver.decode(following).length == 640
+assert receiver.conceal(320).length == 640
+voice.reset()
+receiver.reset()
+assert voice.bitrate() == 24000 and voice.encode(first) == saved
+assert receiver.decode(saved) == decoded
+voice.close()
+voice.close()
+receiver.close()
+receiver.close()
+assert saved.length == 60 and decoded.length == 640
+assert skipped != saved
+auto low = opus.Encoder(48000, 2, 2051)
+assert low.lookahead() < 312
