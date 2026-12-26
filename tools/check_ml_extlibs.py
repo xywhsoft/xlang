@@ -48,6 +48,14 @@ EXPECTED = {
     "nanomsg": {"examples/request.xl": "nanomsg request OK\n"},
     "zeromq": {"examples/echo.xl": "ZeroMQ echo OK\n"},
     "nsq": {"examples/delivery.xl": "NSQ delivery OK\n"},
+    "prometheus": {"examples/metrics.xl": (
+        "# HELP shop_requests_total Completed requests.\n# TYPE shop_requests_total counter\n"
+        'shop_requests_total{method="GET"} 3\n'
+        "# HELP shop_duration_seconds Request duration.\n# TYPE shop_duration_seconds histogram\n"
+        'shop_duration_seconds_bucket{le="0.1"} 1\nshop_duration_seconds_bucket{le="1"} 2\n'
+        'shop_duration_seconds_bucket{le="+Inf"} 2\nshop_duration_seconds_sum 0.3\n'
+        "shop_duration_seconds_count 2\n"
+    )},
 }
 EXPORTS = {
     "libsvm": ("xl_svm_", "create add close train predict support_count export"),

@@ -1,0 +1,297 @@
+"""Verify the pure xlang registry with promtool and a real loopback Prometheus scrape."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+import http.client
+import json
+import math
+from pathlib import Path
+import platform
+import re
+import shutil
+import subprocess
+import tarfile
+import tempfile
+import time
+import urllib.parse
+import urllib.request
+import zipfile
+
+from check_ml_extlibs import PLATFORM, ROOT, WINDOWS, archive_package, compiler_identity, sha, tree, verify
+
+BINDING = ROOT / "lib/bindings/prometheus"
+VERSION = "3.13.7"
+DIST = f"prometheus-{VERSION}." + ("windows" if WINDOWS else "linux") + "-amd64"
+FILENAME = DIST + (".zip" if WINDOWS else ".tar.gz")
+URL = f"https://github.com/prometheus/prometheus/releases/download/v{VERSION}/{FILENAME}"
+DIGEST = ("425a8f6abe9c251f3534803b45db1af59bda57449e2c294df3250b78085546a8" if WINDOWS else
+          "69b8fa6c5edd912da5f5ad1d8a89520c325cd859a0838b30bf98621e593dac89")
+
+
+def build(work):
+    package = work / "extlibs/prometheus"
+    shutil.copytree(BINDING, package)
+    return archive_package(package, work)
+
+
+def reference(work, fetch):
+    path = work.parent / "downloads" / FILENAME
+    if fetch and not path.is_file():
+        path.parent.mkdir(exist_ok=True)
+        tmp = work / FILENAME
+        with urllib.request.urlopen(URL, timeout=120) as response, tmp.open("xb") as out:
+            while block := response.read(1 << 20):
+                if out.tell() + len(block) > 150 << 20:
+                    raise ValueError("Prometheus download exceeds 150 MiB")
+                out.write(block)
+        if sha(tmp) != DIGEST:
+            raise ValueError(f"Unexpected download from {URL}")
+        if not path.exists():
+            tmp.rename(path)
+    if not path.is_file() or sha(path) != DIGEST:
+        raise ValueError(f"Need {path} with SHA-256 {DIGEST} from {URL}")
+    tools = []
+    with (zipfile.ZipFile(path) if WINDOWS else tarfile.open(path)) as archive:
+        for name in ("prometheus", "promtool"):
+            binary = work / (name + ".exe" if WINDOWS else name)
+            member = f"{DIST}/{binary.name}"
+            source = archive.open(member) if WINDOWS else archive.extractfile(member)
+            with source, binary.open("xb") as out:
+                shutil.copyfileobj(source, out)
+            binary.chmod(0o700)
+            tools.append(binary)
+    return tools
+
+
+@contextmanager
+def prometheus_server(server, work):
+    # Start the reference service before the exporter. Target discovery is local to this run.
+    config = work / "prometheus.yml"
+    config.write_text(
+        "global:\n  scrape_interval: 3s\n  scrape_timeout: 2800ms\n"
+        "scrape_configs:\n  - job_name: xlang\n    file_sd_configs:\n"
+        "      - files: ['targets.json']\n        refresh_interval: 1s\n", encoding="utf-8")
+    (work / "targets.json").write_text("[]", encoding="ascii")
+    log = work / "prometheus.log"
+    args = [server, "--config.file=prometheus.yml", "--web.listen-address=127.0.0.1:0",
+            "--storage.tsdb.path=data", "--storage.tsdb.retention.time=1h"]
+    with log.open("wb") as output:
+        process = subprocess.Popen(args, cwd=work, stdout=output, stderr=subprocess.STDOUT,
+                                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        try:
+            until = time.monotonic() + 420
+            while time.monotonic() < until and process.poll() is None:
+                text = log.read_text(encoding="utf-8", errors="replace")
+                match = re.search(r'address=127\.0\.0\.1:([1-9][0-9]*)', text)
+                if match and "ready to receive web requests" in text:
+                    port = int(match.group(1))
+                    status, _, data = http_get(port, path="/api/v1/status/buildinfo")
+                    if status != 200 or json.loads(data)["data"]["version"] != VERSION:
+                        raise RuntimeError("Unexpected Prometheus build")
+                    yield port
+                    return
+                time.sleep(0.2)
+            raise RuntimeError(f"Check Prometheus startup log: {log}")
+        finally:
+            if process.poll() is None:
+                process.terminate()
+            try:
+                process.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=10)
+
+
+def set_target(work, items):
+    tmp = work / "targets.tmp"
+    tmp.write_text(json.dumps(items), encoding="ascii")
+    tmp.replace(work / "targets.json")
+
+
+def http_get(port, method="GET", path="/metrics"):
+    client = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+    try:
+        client.request(method, path)
+        response = client.getresponse()
+        return response.status, dict(response.getheaders()), response.read()
+    finally:
+        client.close()
+
+
+def query(port, expression):
+    params = urllib.parse.urlencode({"query": expression})
+    code, _, data = http_get(port, path="/api/v1/query?" + params)
+    response = json.loads(data)
+    if code != 200 or response["status"] != "success" or response["data"]["resultType"] != "vector":
+        raise ValueError(response)
+    return response["data"]["result"]
+
+
+def snapshot(port, mode, changed):
+    scope = 'job="xlang",mode="' + mode + '"'
+    expected = {
+        ("up",): 1,
+        ("xl_jobs_total", "茶\"\\\n台", "ok"): 9 if changed else 5,
+        ("xl_jobs_total", "other", "failed"): 2,
+        ("xl_temperature_celsius",): 3.5 if changed else -1.125,
+        ("xl_latency_seconds_bucket", "load", 0.1): 1,
+        ("xl_latency_seconds_bucket", "load", 0.25): 3 if changed else 2,
+        ("xl_latency_seconds_bucket", "load", 1.0): 4 if changed else 3,
+        ("xl_latency_seconds_bucket", "load", "+Inf"): 5 if changed else 4,
+        ("xl_latency_seconds_count", "load"): 5 if changed else 4,
+        ("xl_latency_seconds_sum", "load"): 3.1 if changed else 2.85,
+        ("xl_payload_bytes_count",): 2,
+        ("xl_payload_bytes_sum",): 50,
+    }
+    until = time.monotonic() + 65
+    while time.monotonic() < until:
+        observed = {}
+        for item in query(port, '{' + scope + ',__name__=~"xl_.*|up"}'):
+            metric = item["metric"]
+            key = (metric["__name__"],) + tuple(metric[k] for k in ("queue", "result", "operation") if k in metric)
+            if "le" in metric:
+                le = metric["le"]
+                key += ("+Inf" if le == "+Inf" else float(le),)
+            if key in observed:
+                raise ValueError(f"Duplicate series: {key}")
+            observed[key] = float(item["value"][1])
+        if observed == expected:
+            break
+        time.sleep(0.2)
+    else:
+        raise ValueError(f"Unexpected Prometheus samples: {observed!r}")
+    totals = {}
+    for expression, want in (("sum(xl_jobs_total)", 11 if changed else 7),
+                             ("histogram_quantile(0.5,xl_latency_seconds_bucket)", 0.2125 if changed else 0.25)):
+        selection = expression.replace("xl_jobs_total", "xl_jobs_total{" + scope + "}")
+        selection = selection.replace("xl_latency_seconds_bucket", "xl_latency_seconds_bucket{" + scope + "}")
+        row, = query(port, selection)
+        value = float(row["value"][1])
+        if not math.isclose(value, want, rel_tol=1e-12):
+            raise ValueError(f"{expression}: {value} != {want}")
+        totals[expression] = value
+    return {"samplesIncludingUp": len(observed), "queries": totals}
+
+
+def scrape(folder, port, work):
+    ready = folder / "ports"
+    until = time.monotonic() + 120
+    while not ready.exists():
+        if time.monotonic() >= until:
+            raise TimeoutError(f"Exporter did not start: {folder}")
+        time.sleep(0.05)
+    target, limited = map(int, ready.read_text(encoding="ascii").split())
+    try:
+        if http_get(limited)[0] != 503:
+            raise ValueError("Missing response size limit")
+        code, headers, payload = http_get(target)
+        if code != 200 or headers["Content-Type"] != "text/plain; version=0.0.4; charset=utf-8":
+            raise ValueError(headers)
+        if not payload.endswith(b"\n") or int(headers["Content-Length"]) != len(payload):
+            raise ValueError("Incorrect exposition framing")
+        dump = folder / "metrics.prom"
+        dump.write_bytes(payload)
+        status, head, empty = http_get(target, "HEAD", "/metrics?test=1")
+        if status != 200 or head["Content-Length"] != headers["Content-Length"] or empty:
+            raise ValueError("Unexpected HEAD response")
+        if http_get(target, path="/other")[0] != 404 or http_get(target, "POST")[0] != 405:
+            raise ValueError("Did not reject an unsupported request")
+        set_target(work, [{"targets": [f"127.0.0.1:{target}"], "labels": {"mode": folder.name}}])
+        first = snapshot(port, folder.name, False)
+        (folder / "update").touch()
+        second = snapshot(port, folder.name, True)
+        return {"mode": folder.name, "metricsSha256": sha(dump), "before": first, "after": second}
+    finally:
+        (folder / "stop").touch()
+        set_target(work, [])
+
+
+def check_scale(path):
+    lines = path.read_text(encoding="ascii").splitlines()
+    expected = {f'xl_work_total{{worker="{i}"}} {i}.75' for i in range(10000)}
+    if len(lines) != 10002 or set(lines[2:]) != expected:
+        raise ValueError(f"Inconsistent samples in {path}")
+    return {"series": len(expected), "updates": 30000, "sha256": sha(path)}
+
+
+def exercise(work, package, server, tool):
+    jobs = []
+    dumps = []
+    large = {}
+
+    def prepare(case, script):
+        def start(mode):
+            folder = case / mode
+            folder.mkdir()
+            if script.name == "scale.xl":
+                large[mode] = folder / "large.prom"
+                return [str(large[mode])]
+            dumps.append(folder / "metrics.prom")
+            jobs.append(pool.submit(scrape, folder, port, work))
+            return [str(folder)]
+
+        return start if script.name in ("scrape.xl", "scale.xl") else []
+
+    with prometheus_server(server, work) as port, ThreadPoolExecutor(max_workers=1) as pool:
+        try:
+            tests = verify(package, None, work, prepare=prepare)
+        finally:
+            snapshots = [job.result(timeout=240) for job in jobs]
+    if [item["mode"] for item in snapshots] != ["jit", "aot"] or set(large) != {"jit", "aot"}:
+        raise ValueError("Missing live tests or scale fixtures")
+    if snapshots[0]["metricsSha256"] != snapshots[1]["metricsSha256"]:
+        raise ValueError("JIT and AOT metrics differ")
+    # The two responses are byte-identical. Lint the actual HTTP body once.
+    check = subprocess.run([tool, "check", "metrics"], cwd=work, input=dumps[0].read_bytes(),
+                           capture_output=True, timeout=420)
+    if check.returncode:
+        raise ValueError(check.stderr.decode("utf-8", "replace"))
+    scale = {mode: check_scale(path) for mode, path in large.items()}
+    return tests, snapshots, scale
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--work", type=Path, required=True)
+    parser.add_argument("--fetch", action="store_true")
+    parser.add_argument("--verify-rebuild", action="store_true")
+    args = parser.parse_args()
+    base = args.work.resolve()
+    if base.is_relative_to(ROOT):
+        parser.error("Use an external work directory")
+    if platform.system() not in ("Windows", "Linux") or platform.machine().lower() not in ("amd64", "x86_64"):
+        parser.error("Use Windows or Linux x64")
+    base.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix=f"prometheus-{PLATFORM}-", dir=base))
+    print(work, flush=True)
+    compiler, sources = compiler_identity(), tree(BINDING)
+    server, tool = reference(work, args.fetch)
+    archive, package = build(work)
+    tests, snapshots, scale = exercise(work, package, server, tool)
+    report = {
+        "name": "prometheus", "platform": PLATFORM, "compiler": compiler, "sources": sources, "tests": tests,
+        "installed": False, "archive": archive.as_posix(), "archiveSha256": sha(archive),
+        "reference": {"version": VERSION, "url": URL, "distributionSha256": DIGEST,
+                      "prometheusSha256": sha(server), "promtoolSha256": sha(tool),
+                      "scrapes": snapshots, "scale": scale},
+        "builders": {name: sha(ROOT / "tools" / name)
+                     for name in ("check_prometheus_extlib.py", "check_ml_extlibs.py")},
+        "checks": ["check", "JIT", "AOT", "promtool check metrics", "real Prometheus scrapes and PromQL queries",
+                   "GET, HEAD, 404, 405, 503, label escaping and collisions, series limits, sum and bucket edges",
+                   "10000 distinct labeled counters, two lookups and three updates per series"],
+    }
+    if args.verify_rebuild:
+        other = Path(tempfile.mkdtemp(prefix=f"prometheus-{PLATFORM}-repeat-", dir=base))
+        second, _ = build(other)
+        if sha(archive) != sha(second):
+            raise ValueError(f"Rebuild differs: {second}")
+        report["rebuild"] = {"archive": second.as_posix(), "archiveSha256": sha(second)}
+        report["checks"].append("byte-identical source archive in another directory")
+    if compiler_identity() != compiler or tree(BINDING) != sources:
+        raise RuntimeError("Compiler or binding changed during verification")
+    (work / "verification.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(f"Verified {len(tests)} cases in {package}")
+
+
+if __name__ == "__main__":
+    main()

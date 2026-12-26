@@ -1,0 +1,24 @@
+import prometheus
+
+func main(...) as int
+    auto registry = prometheus.Registry(10000)
+    auto jobs = registry.counter("xl_work_total", "Work items.", ["worker"])
+    for i in range(10000)
+        auto metric = jobs.labels([string(i)])
+        metric.inc(float(i))
+        metric.inc(0.25)
+    end
+    for i in range(10000)
+        jobs.labels([string(i)]).inc(0.5)
+    end
+    assert registry.seriesCount() == 10000
+    try
+        jobs.labels(["too many"])
+        assert false
+    catch ValueError
+    end
+    assert file.writeBytesAtomic(string(arg[1]), string.bytes(registry.render()))
+    jobs.clear()
+    assert registry.seriesCount() == 0 and registry.render() == ""
+    return 0
+end

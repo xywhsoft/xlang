@@ -1,0 +1,135 @@
+class Capacity
+    int limit
+    int used
+
+    create(int limit)
+        if limit < 1 then throw ValueError "Expected a positive series limit" end
+        self.limit = limit
+    end
+end
+
+// A family fixes the metric type, label schema and, for histograms, bucket boundaries.
+export class Family
+    private Definition spec
+    private Capacity capacity
+    private dict<Series> rows = {}
+
+    create(Definition spec, Capacity capacity)
+        self.spec = spec
+        self.capacity = capacity
+        if spec.labels.length == 0 then self.labels([]) end
+    end
+
+    func labels(array<string> values) as Series
+        if not self.spec.active then throw RuntimeError "Metric is no longer registered" end
+        string key = labelText(self.spec.labels, values)
+        if self.rows.contains(key) then return self.rows[key] end
+        if self.spec.cost > self.capacity.limit - self.capacity.used then throw ValueError "Prometheus series limit reached" end
+        auto series = Series(self.spec)
+        self.rows[key] = series
+        self.capacity.used = self.capacity.used + self.spec.cost
+        return series
+    end
+
+    func remove(array<string> values) as bool
+        string key = labelText(self.spec.labels, values)
+        if not self.rows.remove(key) then return false end
+        self.capacity.used = self.capacity.used - self.spec.cost
+        return true
+    end
+
+    func clear()
+        self.capacity.used = self.capacity.used - self.spec.cost * self.rows.length
+        self.rows = {}
+    end
+
+    func inc(float amount=1.0)
+        self.labels([]).inc(amount)
+    end
+
+    func dec(float amount=1.0)
+        self.labels([]).dec(amount)
+    end
+
+    func set(float value)
+        self.labels([]).set(value)
+    end
+
+    func observe(float value)
+        self.labels([]).observe(value)
+    end
+
+    func writeTo(Buffer out)
+        if self.rows.length == 0 then return end
+        string name = self.spec.name
+        if self.spec.help != "" then out.append("# HELP " + name + " " + self.spec.help + "\n") end
+        out.append("# TYPE " + name + " " + self.spec.kind + "\n")
+        for key, series in self.rows
+            series.writeTo(out, key)
+        end
+    end
+end
+
+export class Registry
+    private Capacity capacity
+    private dict<Family> families = {}
+    private dict<Definition> reserved = {}
+
+    create(int maxSeries=10000)
+        self.capacity = Capacity(maxSeries)
+    end
+
+    func seriesCount() as int
+        return self.capacity.used
+    end
+
+    private func register(Definition spec) as Family
+        auto names = spec.names()
+        for name in names
+            if self.reserved.contains(name) then throw ValueError "Metric name conflict: " + name end
+        end
+        auto family = Family(spec, self.capacity)
+        self.families[spec.name] = family
+        for name in names
+            self.reserved[name] = spec
+        end
+        return family
+    end
+
+    func counter(string name, string help, array<string> labels=[]) as Family
+        return self.register(Definition(name, help, "counter", labels, []))
+    end
+
+    func gauge(string name, string help, array<string> labels=[]) as Family
+        return self.register(Definition(name, help, "gauge", labels, []))
+    end
+
+    func histogram(string name, string help, array<float> bounds, array<string> labels=[]) as Family
+        return self.register(Definition(name, help, "histogram", labels, bounds))
+    end
+
+    // Summary without quantiles exposes the count and sum of all observations.
+    func summary(string name, string help, array<string> labels=[]) as Family
+        return self.register(Definition(name, help, "summary", labels, []))
+    end
+
+    func unregister(string name) as bool
+        if not self.families.contains(name) then return false end
+        auto spec = self.reserved[name]
+        self.families[name].clear()
+        spec.active = false
+        self.families.remove(name)
+        for suffix in spec.names()
+            self.reserved.remove(suffix)
+        end
+        return true
+    end
+
+    func render() as string
+        auto out = Buffer()
+        for name, family in self.families
+            family.writeTo(out)
+        end
+        return out.text()
+    end
+end

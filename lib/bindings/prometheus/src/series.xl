@@ -1,0 +1,154 @@
+// Specification and label order are snapshots, never aliases of the caller's arrays.
+class Definition
+    string name
+    string help
+    string kind
+    array<string> labels = []
+    array<float> bounds = []
+    array<string> tokens = []
+    bool active = true
+    int cost = 1
+
+    create(string name, string help, string kind, array<string> labels, array<float> bounds)
+        checkName(name, true)
+        self.name = name
+        self.help = escapeText(help, false)
+        self.kind = kind
+        dict<int> seen = {}
+        for key in labels
+            checkName(key, false)
+            if seen.contains(key) or (kind == "histogram" and key == "le") or (kind == "summary" and key == "quantile")
+                throw ValueError "Duplicate or reserved label"
+            end
+            seen[key] = 1
+            self.labels.push(key)
+        end
+        if kind == "histogram"
+            for i, bound in bounds
+                if not math.isFinite(bound) or (i > 0 and bound <= bounds[i - 1]) then
+                    throw ValueError "Histogram bounds must be finite and strictly increasing"
+                end
+                self.bounds.push(bound)
+                self.tokens.push(number(bound))
+            end
+            self.tokens.push("+Inf")
+            self.cost = self.tokens.length + 2
+        elseif kind == "summary"
+            self.cost = 2
+        end
+    end
+
+    func names() as array<string>
+        array<string> names = [self.name]
+        if self.kind == "histogram" then names.push(self.name + "_bucket") end
+        if self.kind == "histogram" or self.kind == "summary"
+            names.push(self.name + "_sum")
+            names.push(self.name + "_count")
+        end
+        return names
+    end
+end
+
+export class Series
+    private Definition spec
+    private float total
+    private float correction
+    private int samples
+    private array<int> bins = []
+
+    create(Definition spec)
+        self.spec = spec
+        for i in range(spec.tokens.length)
+            self.bins.push(0)
+        end
+    end
+
+    func reset()
+        self.total = 0.0
+        self.correction = 0.0
+        self.samples = 0
+        for i in range(self.bins.length)
+            self.bins[i] = 0
+        end
+    end
+
+    func value() as float
+        return self.total + self.correction
+    end
+
+    func count() as int
+        return self.samples
+    end
+
+    // Neumaier summation preserves small contributions to a much larger sum.
+    private func add(float delta)
+        if not math.isFinite(delta) then throw ValueError "Expected a finite increment" end
+        float current = self.total
+        float next = current + delta
+        float adjustment = (current - next) + delta
+        if math.abs(delta) > math.abs(current) then adjustment = (delta - next) + current end
+        float correction = self.correction + adjustment
+        if not math.isFinite(next + correction) then throw ValueError "Metric total out of range" end
+        self.total = next
+        self.correction = correction
+    end
+
+    func inc(float amount=1.0)
+        if self.spec.kind == "counter"
+            if amount < 0.0 then throw ValueError "Counter cannot decrease" end
+        elseif self.spec.kind != "gauge"
+            throw ValueError "Expected counter or gauge"
+        end
+        self.add(amount)
+    end
+
+    func dec(float amount=1.0)
+        if self.spec.kind != "gauge" then throw ValueError "Expected gauge" end
+        self.add(-amount)
+    end
+
+    func set(float value)
+        if self.spec.kind != "gauge" then throw ValueError "Expected gauge" end
+        self.total = value
+        self.correction = 0.0
+    end
+
+    func observe(float value)
+        if self.spec.kind != "histogram" and self.spec.kind != "summary" then throw ValueError "Expected histogram or summary" end
+        if self.samples == 9223372036854775807 then throw ValueError "Observation count overflow" end
+        self.add(value)
+        self.samples = self.samples + 1
+        if self.spec.kind == "summary" then return end
+        // Each observation updates only the first inclusive bucket. Accumulate on scrape.
+        int low = 0
+        int high = self.spec.bounds.length
+        while low < high
+            int mid = (low + high) >> 1
+            if value <= self.spec.bounds[mid]
+                high = mid
+            else
+                low = mid + 1
+            end
+        end
+        self.bins[low] = self.bins[low] + 1
+    end
+
+    func writeTo(Buffer out, string labels)
+        string name = self.spec.name
+        if self.spec.kind == "counter" or self.spec.kind == "gauge"
+            out.append(decorated(name, labels) + " " + number(self.value()) + "\n")
+            return
+        end
+        if self.spec.kind == "histogram"
+            string prefix = name + "_bucket{"
+            if labels != "" then prefix = prefix + labels + "," end
+            int cumulative = 0
+            for i, token in self.spec.tokens
+                cumulative = cumulative + self.bins[i]
+                out.append(prefix + "le=\"" + token + "\"} " + string(cumulative) + "\n")
+            end
+        end
+        out.append(decorated(name + "_sum", labels) + " " + number(self.value()) + "\n")
+        out.append(decorated(name + "_count", labels) + " " + string(self.samples) + "\n")
+    end
+end

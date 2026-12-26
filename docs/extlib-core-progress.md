@@ -35,7 +35,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 19 个 Windows x64 候选，其中 5 个为纯源码包，14 个携带上游原生库。另 40 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一包优先验证 `prometheus` 的指标采集、文本导出与独立抓取。
+2026-12-27 已有 20 个 Windows x64 候选，其中 6 个为纯源码包，14 个携带上游原生库。另 39 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一包优先验证 `opentelemetry` 的链路上下文、跨度生命周期和 OTLP 导出。
 
 ### 原生机器学习包设计
 
@@ -119,6 +119,12 @@
 [nsq 2.0.0](../lib/bindings/nsq/README.md) 用纯 xlang 实现 NSQ V2 TCP 直连，保留 8 个辅助接口，支持单条、批量和延迟发布，订阅后逐条消费、续期、确认、重新入队以及显式重连。运行 `python -B tools/check_nsq_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
 [8 个入口](../dev/release-materials/provenance/core-message-nsq-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。与 nsqd 1.3.0 交换 1 MiB 二进制消息，核对六个主题的 16 条发布记录。两种运行方式各观察到一次主动重新入队、一次断线后超时重投，最终无积压、在途或延迟消息。独立 TCP 对端检查心跳、半帧超时恢复、发布应答丢失和 9 类错误输入。两份源码归档相同。后续验证 Linux、并发消费和服务发现，当前仅适用于可信环境中的明文连接。
+
+### 云原生与运维候选
+
+[prometheus 2.0.0](../lib/bindings/prometheus/README.md) 用纯 xlang 提供指标注册表、计数器、仪表、经典直方图和只含总和与计数的摘要，保留 7 个辅助接口。支持标签转义、派生名称冲突检测、序列容量管理、文本格式 0.0.4 和本机 HTTP 抓取。运行 `python -B tools/check_prometheus_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+
+[8 个入口](../dev/release-materials/provenance/core-ops-prometheus-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。使用 promtool 检查 HTTP 响应，Prometheus 3.13.7 实际抓取两次，各核对 11 条应用序列和 up。PromQL 查询确认任务总数从 7 变为 11，按直方图计算的中位数从 0.25 秒变为 0.2125 秒。另用独立脚本核对每种执行方式下 10000 条序列的 30000 次更新结果。两份源码归档相同。后续验证 Linux、多线程采集和 OpenMetrics。
 
 ### 已验证的源码候选
 

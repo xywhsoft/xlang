@@ -1,0 +1,95 @@
+// Single-owner HTTP/1 exporter. Applications with a server can call Registry.render directly.
+export class Exporter
+    private Registry registry
+    private NetEngine? engine
+    private TcpListener? listener
+    private int timeout
+    private int maxBytes
+
+    create(Registry registry, int port=0, int timeoutMs=5000, int maxBytes=16777216)
+        if port < 0 or port > 65535 then throw ValueError "Invalid metrics port" end
+        if timeoutMs < 1 or timeoutMs > 2147483647 then throw ValueError "Invalid metrics timeout" end
+        if maxBytes < 1 or maxBytes > 67108864 then throw ValueError "Invalid metrics response limit" end
+        self.registry = registry
+        self.timeout = timeoutMs
+        self.maxBytes = maxBytes
+        bool ready = false
+        try
+            auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+            self.engine = engine
+            engine.start()
+            auto socketOptions = TcpStreamOptions().withWriteWatermarks(65536, 32768, uint64(maxBytes + 65536))
+            auto options = TcpListenOptions(NetAddress.loopback(4, port)).withStreamOptions(socketOptions)
+            self.listener = TcpListener(engine, options)
+            ready = true
+        finally
+            if not ready then self.close() end
+        end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        auto listener = self.listener
+        self.listener = null
+        if listener != null then listener.close() end
+        auto engine = self.engine
+        self.engine = null
+        if engine != null
+            engine.close()
+            engine.wait(5000)
+        end
+    end
+
+    private func checked() as TcpListener
+        auto listener = self.listener
+        if listener == null then throw RuntimeError "Metrics exporter is closed" end
+        return listener
+    end
+
+    func port() as int
+        return self.checked().localAddress().port
+    end
+
+    private func reply(TcpStream stream, int code, string reason, string body, bool head) as int
+        string fields = "Connection: close\r\nContent-Length: " + string(string.byteLen(body)) + "\r\n"
+        if code == 200 then fields = fields + "Content-Type: " + contentType() + "\r\n" end
+        if code == 405 then fields = fields + "Allow: GET, HEAD\r\n" end
+        auto wire = Buffer(Http1.responseHead(code, reason, HttpHeaders.parse(fields)))
+        if not head then wire.append(body) end
+        if stream.send(wire) != NetStatus.ok then throw IOError "Cannot send metrics" end
+        if stream.wait(TcpWait.drain, self.timeout) != NetStatus.ok then throw IOError "Cannot flush metrics" end
+        return code
+    end
+
+    private func handle(TcpStream stream) as int
+        auto transport = Http1TcpTransport(stream)
+        auto request = transport.readRequestHead(self.timeout)
+        if request == null then return 0 end
+        bool head = request.method == "HEAD"
+        if request.target != "/metrics" and not string.startsWith(request.target, "/metrics?")
+            return self.reply(stream, 404, "Not Found", "", head)
+        end
+        if request.method != "GET" and not head then return self.reply(stream, 405, "Method Not Allowed", "", false) end
+        string data = self.registry.render()
+        if string.byteLen(data) > self.maxBytes then return self.reply(stream, 503, "Service Unavailable", "", head) end
+        return self.reply(stream, 200, "OK", data, head)
+    end
+
+    func serveOnce(int waitMs=1000) as int
+        if waitMs < 0 or waitMs > 2147483647 then throw ValueError "Invalid accept timeout" end
+        auto listener = self.checked()
+        try
+            auto stream = listener.accept(waitMs)
+            try
+                return self.handle(stream)
+            finally
+                stream.close()
+            end
+        catch TimeoutError
+            return 0
+        end
+    end
+end

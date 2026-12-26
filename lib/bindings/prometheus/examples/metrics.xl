@@ -1,0 +1,11 @@
+import prometheus
+
+auto registry = prometheus.Registry()
+auto requests = registry.counter("shop_requests_total", "Completed requests.", ["method"])
+auto get = requests.labels(["GET"])
+get.inc()
+get.inc(2.0)
+auto latency = registry.histogram("shop_duration_seconds", "Request duration.", [0.1, 1.0])
+latency.observe(0.05)
+latency.observe(0.25)
+print(registry.render())

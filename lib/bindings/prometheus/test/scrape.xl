@@ -1,0 +1,49 @@
+import prometheus
+
+func main(...) as int
+    if arg.length != 2 then throw ValueError "Expected an exchange directory" end
+    string root = string(arg[1]) + "/"
+    auto registry = prometheus.Registry()
+    auto requests = registry.counter("xl_jobs_total", "Completed jobs.", ["queue", "result"])
+    auto accepted = requests.labels(["茶\"\\\n台", "ok"])
+    accepted.inc(5.0)
+    requests.labels(["other", "failed"]).inc(2.0)
+    auto temperature = registry.gauge("xl_temperature_celsius", "Room temperature.")
+    temperature.set(-1.125)
+    auto duration = registry.histogram("xl_latency_seconds", "Process time.", [0.1, 0.25, 1.0], ["operation"])
+    auto batch = duration.labels(["load"])
+    for value in [0.1, 0.25, 0.5, 2.0]
+        batch.observe(value)
+    end
+    auto size = registry.summary("xl_payload_bytes", "Payload size.")
+    size.observe(42.0)
+    size.observe(8.0)
+    assert registry.seriesCount() == 11
+
+    auto server = prometheus.Exporter(registry)
+    auto limited = prometheus.Exporter(registry, maxBytes=20)
+    try
+        string ports = string(server.port()) + " " + string(limited.port())
+        assert file.writeBytesAtomic(root + "ports", string.bytes(ports))
+        assert limited.serveOnce(60000) == 503
+        limited.close()
+        bool updated = false
+        int scraped = 0
+        auto until = time.monotonic() + uint64(220000)
+        while not file.exists(root + "stop")
+            if time.monotonic() >= until then throw TimeoutError "No external scrape" end
+            if not updated and file.exists(root + "update")
+                accepted.inc(4.0)
+                temperature.set(3.5)
+                batch.observe(0.25)
+                updated = true
+            end
+            if server.serveOnce(200) == 200 then scraped = scraped + 1 end
+        end
+        assert updated and scraped >= 4
+    finally
+        limited.close()
+        server.close()
+    end
+    return 0
+end

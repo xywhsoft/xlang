@@ -1,0 +1,31 @@
+import prometheus
+
+for i, name in ["counter", "gauge", "histogram", "summary", "untyped"]
+    assert prometheus.metricType(i) == name
+end
+for i, name in ["sum", "avg", "min", "max", "count", "stddev", "stdvar", "quantile"]
+    assert prometheus.aggregation(i) == name
+end
+for i, name in ["rate", "irate", "increase", "delta", "idelta", "deriv", "predict_linear", "histogram_quantile", "label_replace", "absent"]
+    assert prometheus.function(i) == name
+end
+for i, name in ["job", "instance", "__name__", "le", "quantile"]
+    assert prometheus.label(i) == name
+end
+for i, name in ["local", "remote_write", "remote_read", "thanos", "cortex", "mimir"]
+    assert prometheus.storage(i) == name
+end
+assert prometheus.alertState(1) == "pending"
+assert prometheus.label(-1) == "Unknown" and prometheus.function(10) == "Unknown"
+assert prometheus.formatMetric("a:b", "", 1.234567891012) == "a:b 1.234567891012"
+string raw = "x"
+for i in range(13)
+    raw = raw + raw
+end
+string labels = "tag=\"" + raw + "\""
+assert prometheus.formatMetric("x", labels, 1.0) == "x{" + labels + "} 1"
+try
+    prometheus.formatMetric("x", labels + "\ny 42", 0.0)
+    assert false
+catch ValueError
+end

@@ -1,0 +1,78 @@
+import prometheus
+
+auto registry = prometheus.Registry(10)
+assert registry.render() == ""
+array<string> keys = ["name", "room"]
+array<float> limits = [-1.0, 0.0, 0.5]
+auto latency = registry.histogram("test_seconds", "line\\one\nline two", limits, keys)
+keys[0] = "renamed"
+limits[0] = 999.0
+array<string> values = ["\"x\n\\", "一"]
+auto group = latency.labels(values)
+values[0] = "other"
+for value in [0.75, -2.5, 0.5, -1.0, 0.0]
+    group.observe(value)
+end
+assert group.count() == 5 and group.value() == -2.25
+assert registry.seriesCount() == 6
+string labels = "name=\"\\\"x\\n\\\\\",room=\"一\""
+string wire = registry.render()
+assert string.startsWith(wire, "# HELP test_seconds line\\\\one\\nline two\n# TYPE test_seconds histogram\n")
+array<string> buckets = ["-1", "0", "0.5", "+Inf"]
+for i, limit in buckets
+    assert string.contains(wire, "test_seconds_bucket{" + labels + ",le=\"" + limit + "\"} " + string(i+2) + "\n")
+end
+assert string.contains(wire, "test_seconds_count{" + labels + "} 5\n")
+assert string.contains(wire, "test_seconds_sum{" + labels + "} -2.25\n")
+auto same = latency.labels(["\"x\n\\", "一"])
+same.reset()
+assert group.count() == 0 and group.value() == 0.0
+assert string.contains(registry.render(), "le=\"+Inf\"} 0\n")
+try
+    latency.labels(values)
+    assert false
+catch ValueError
+end
+assert registry.seriesCount() == 6
+assert latency.remove(["\"x\n\\", "一"])
+assert not latency.remove(["\"x\n\\", "一"])
+assert registry.seriesCount() == 0 and registry.render() == ""
+latency.labels(values).observe(0.0)
+assert registry.unregister("test_seconds")
+assert not registry.unregister("test_seconds") and registry.seriesCount() == 0
+bool stale = false
+try
+    latency.labels(values)
+catch RuntimeError
+    stale = true
+end
+assert stale
+auto jobs = registry.counter("test_seconds_count", "Hits.")
+jobs.inc(0.5)
+jobs.inc()
+auto running = registry.gauge("running", "Running jobs.")
+running.set(1.0)
+running.inc(2.5)
+running.dec()
+assert running.labels([]).value() == 2.5
+running.set(float.parse("nan"))
+assert string.contains(registry.render(), "running NaN\n")
+running.set(float.parse("inf"))
+assert string.contains(registry.render(), "running +Inf\n")
+running.set(float.parse("-inf"))
+assert string.contains(registry.render(), "running -Inf\n")
+auto sizes = registry.summary("size_bytes", "Sizes.")
+sizes.observe(1e16)
+sizes.observe(1.0)
+sizes.observe(-1e16)
+assert string.contains(registry.render(), "size_bytes_sum 1\nsize_bytes_count 3\n")
+assert registry.seriesCount() == 4
+auto split = registry.counter("split_total", "Events.", ["first", "second"])
+split.labels(["a,b", "c"]).inc()
+split.labels(["a", "b,c"]).inc(2.0)
+assert registry.seriesCount() == 6
+assert split.labels(["a,b", "c"]).value() == 1.0
+assert split.labels(["a", "b,c"]).value() == 2.0
+split.clear()
+assert registry.seriesCount() == 4
+assert string.contains(registry.render(), "test_seconds_count 1.5\n")

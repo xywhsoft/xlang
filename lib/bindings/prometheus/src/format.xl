@@ -1,0 +1,89 @@
+func lookup(array<string> names, int id) as string
+    if id < 0 or id >= names.length then return "Unknown" end
+    return names[id]
+end
+
+export func metricType(int id) as string
+    return lookup(["counter", "gauge", "histogram", "summary", "untyped"], id)
+end
+
+export func aggregation(int id) as string
+    return lookup(["sum", "avg", "min", "max", "count", "stddev", "stdvar", "quantile"], id)
+end
+
+export func function(int id) as string
+    return lookup(["rate", "irate", "increase", "delta", "idelta", "deriv", "predict_linear", "histogram_quantile", "label_replace", "absent"], id)
+end
+
+export func label(int id) as string
+    return lookup(["job", "instance", "__name__", "le", "quantile"], id)
+end
+
+export func alertState(int id) as string
+    return lookup(["inactive", "pending", "firing"], id)
+end
+
+export func storage(int id) as string
+    return lookup(["local", "remote_write", "remote_read", "thanos", "cortex", "mimir"], id)
+end
+
+export func contentType() as string
+    return "text/plain; version=0.0.4; charset=utf-8"
+end
+
+func number(float value) as string
+    if math.isFinite(value) then return float.toString(value, int(FloatTextFlags.compact)) end
+    if value > 0.0 then return "+Inf" end
+    if value < 0.0 then return "-Inf" end
+    return "NaN"
+end
+
+func checkName(string name, bool metric)
+    if name == "" or (not metric and string.startsWith(name, "__")) then throw ValueError "Invalid Prometheus name" end
+    for i, value in string.bytes(name)
+        int c = int(value)
+        if c >= 65 and c <= 90 then continue end
+        if c >= 97 and c <= 122 then continue end
+        if i > 0 and c >= 48 and c <= 57 then continue end
+        if c == 95 or (metric and c == 58) then continue end
+        throw ValueError "Invalid Prometheus name"
+    end
+end
+
+func checkText(string text)
+    if string.indexOf(text, "\0", false, string.byteLen(text), 1) >= 0 or string.contains(text, "\r") then
+        throw ValueError "NUL and carriage return are not allowed in Prometheus text"
+    end
+end
+
+func escapeText(string text, bool quoted) as string
+    checkText(text)
+    string result = string.replace(text, "\\", "\\\\")
+    result = string.replace(result, "\n", "\\n")
+    if quoted then result = string.replace(result, "\"", "\\\"") end
+    return result
+end
+
+func labelText(array<string> names, array<string> values) as string
+    if values.length != names.length then throw ValueError "Unexpected label count" end
+    if names.length == 0 then return "" end
+    auto out = Buffer()
+    for i, name in names
+        if i != 0 then out.append(",") end
+        out.append(name + "=\"" + escapeText(values[i], true) + "\"")
+    end
+    return out.text()
+end
+
+func decorated(string name, string labels) as string
+    if labels == "" then return name end
+    return name + "{" + labels + "}"
+end
+
+// Compatibility path for a trusted, preformatted label list.
+export func formatMetric(string name, string labels, float value) as string
+    checkName(name, true)
+    checkText(labels)
+    if string.contains(labels, "\n") then throw ValueError "Expected one Prometheus sample" end
+    return decorated(name, labels) + " " + number(value)
+end
