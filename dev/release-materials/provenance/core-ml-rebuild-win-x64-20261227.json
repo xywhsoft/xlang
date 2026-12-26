@@ -1,0 +1,58 @@
+{
+  "platform": "win_x64",
+  "cxx": "g++ (GCC) 15.2.0",
+  "python": "3.12.16",
+  "checks": [
+    "check / JIT / AOT on extracted archive",
+    "rebuild from extracted sources in another directory with shared dependency cache",
+    "both ZIP SHA-256 values identical"
+  ],
+  "scope": "Same Windows host and toolchain. Does not compare cold dependency builds or different compiler versions.",
+  "notes": [
+    "An earlier standalone Faiss producer timed out under load. The two-record C++ probe now uses one BLAS and OpenMP thread. Package tests use the normal environment."
+  ],
+  "installed": false,
+  "packages": {
+    "faiss": {
+      "verification": "D:/xlang-dev-materials/core-extlibs/faiss-win_x64-3ycpax0_/verification.json",
+      "verificationSha256": "f12e7020d9ec39743efc9d6d18d4d651fd922ce61f992aa52df3b5335a501487",
+      "tests": 9,
+      "nativeSha256": "a0f1b86e3c5e7b4c835d23cd003a78ad74314fb4099e7e54e2c5887f24637d54",
+      "archive": "D:/xlang-dev-materials/core-extlibs/faiss-win_x64-3ycpax0_/faiss-win_x64.zip",
+      "repeat": "D:/xlang-dev-materials/core-extlibs/faiss-win_x64-repeat-wmxlf7hk/faiss-win_x64.zip",
+      "archiveSha256": "dcf2e82fc69d47ea6a87498867d04ddd58bd20a2f454bb36aaba458de5aa5c75"
+    },
+    "hnswlib": {
+      "verification": "D:/xlang-dev-materials/core-extlibs/hnswlib-win_x64-026uoxvt/verification.json",
+      "verificationSha256": "7b1f96bb493172ce40b820d555c6fbb4ce44f93c2d583a48b36e759c8b640def",
+      "tests": 6,
+      "nativeSha256": "0c3a3c133da16f597952e514b9f57c17fc801100e6b81dc23e6ddf77202ad8d3",
+      "archive": "D:/xlang-dev-materials/core-extlibs/hnswlib-win_x64-026uoxvt/hnswlib-win_x64.zip",
+      "repeat": "D:/xlang-dev-materials/core-extlibs/hnswlib-win_x64-repeat-wmwbngo9/hnswlib-win_x64.zip",
+      "archiveSha256": "54eac04a200dd8437d12fbc76a18498700f8f628709138a531d824bde44adb99"
+    },
+    "libsvm": {
+      "verification": "D:/xlang-dev-materials/core-extlibs/libsvm-win_x64-6w5_1bt5/verification.json",
+      "verificationSha256": "5465078261d7ea0d4b9b47da1e55c7f6b23f3eb116856243034b9ba669926497",
+      "tests": 7,
+      "nativeSha256": "a68f2436b19c357a11f51bb5fb5204a2400ef8cb5e064c35c1df34b4684228b3",
+      "archive": "D:/xlang-dev-materials/core-extlibs/libsvm-win_x64-6w5_1bt5/libsvm-win_x64.zip",
+      "repeat": "D:/xlang-dev-materials/core-extlibs/libsvm-win_x64-repeat-d3is3avx/libsvm-win_x64.zip",
+      "archiveSha256": "886a69b7f9dd8cd01cd09365ccb21e079d5bdead5fe8aef570147e4a84ee578e"
+    },
+    "sentencepiece": {
+      "verification": "D:/xlang-dev-materials/core-extlibs/sentencepiece-win_x64-y01ealwd/verification.json",
+      "verificationSha256": "c3ee1b628d4f816cd2c6362b1c17547aac7bb208afdf07838ffa9fc5f420d8a2",
+      "tests": 7,
+      "nativeSha256": "454c92ca2767fe603db6b14f04c06e3f96c8ca0497168f40c804ebefe6b3ad77",
+      "archive": "D:/xlang-dev-materials/core-extlibs/sentencepiece-win_x64-y01ealwd/sentencepiece-win_x64.zip",
+      "repeat": "D:/xlang-dev-materials/core-extlibs/sentencepiece-win_x64-repeat-teehybtt/sentencepiece-win_x64.zip",
+      "archiveSha256": "ec86943ce43810a9fc68d5c312482c46201639b98e74c93960c73589f5743c5f"
+    }
+  },
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  }
+}

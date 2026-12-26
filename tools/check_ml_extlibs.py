@@ -61,7 +61,11 @@ def archive_package(package, work):
     with zipfile.ZipFile(archive, "x", compression=zipfile.ZIP_DEFLATED) as writer:
         for file in sorted(package.rglob("*")):
             if file.is_file():
-                writer.write(file, file.relative_to(work))
+                # Fix ZIP timestamps and permissions across copies of the source tree.
+                entry = zipfile.ZipInfo(file.relative_to(work).as_posix(), date_time=(1980, 1, 1, 0, 0, 0))
+                entry.create_system = 3
+                entry.external_attr = 0o100644 << 16
+                writer.writestr(entry, file.read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
     extracted = work / "unpacked"
     with zipfile.ZipFile(archive) as reader:
         reader.extractall(extracted)
@@ -158,7 +162,7 @@ def build(name, source, work, cxx, fetch):
     _, _, version, notice, _ = SOURCES[name]
     shutil.copy2(source / notice, package)
     library = native / (f"xlang_{name}.dll" if WINDOWS else f"libxlang_{name}.so")
-    flags = ["-std=c++17", "-O2", "-I", source, "-I", package / "include"]
+    flags = ["-std=c++17", "-O2", "-I.", "-I", package / "include"]
     link = ["-static", "-Wl,--no-insert-timestamp"] if WINDOWS else ["-fPIC", "-pthread"]
     prefix, functions = EXPORTS[name]
     if WINDOWS:
@@ -185,8 +189,11 @@ def build(name, source, work, cxx, fetch):
             shutil.copy2(license_file, package / (license_file.parent.name + "-LICENSE"))
         flags.extend(["-I", package / "include", "-I", XL.parent / "include"])
         units = [archive]
-    command([cxx, *flags, "-shared", "-s", binding / "native/binding.cc",
-             *units, *link, "-o", library], source)
+    # MinGW derives the preferred DLL image base from the output path. Use only
+    # a stable relative path here, and keep __FILE__ independent of temp paths.
+    command([cxx, *flags, f"-ffile-prefix-map={source}=.", f"-ffile-prefix-map={binding}=binding",
+             "-shared", "-s", binding / "native/binding.cc", *units, *link,
+             "-o", os.path.relpath(library, source)], source)
     if name == "libsvm":
         command([cxx, *flags, source / "svm.cpp", source / "svm-predict.c",
                  "-o", work / ("predict.exe" if WINDOWS else "predict")], work)
@@ -363,7 +370,11 @@ def verify(package, library, work):
         exchange = source.name == "interop.xl"
         if exchange:
             probe = work / ("interop.exe" if WINDOWS else "interop")
-            command([probe, "produce", "input.faiss"], case)
+            # This standalone probe exchanges just two records. Leave the
+            # package's own OpenMP and BLAS environment unchanged.
+            probe_env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
+            command([probe, "produce", "input.faiss"], case, probe_env)
+
         def arguments(mode):
             if export:
                 return [f"{mode}.model"]
@@ -386,7 +397,7 @@ def verify(package, library, work):
         aot = command([binary, *arguments("aot")], case, deploy)
         if exchange:
             for mode in ("jit", "aot"):
-                command([probe, "inspect", f"{mode}.faiss"], case)
+                command([probe, "inspect", f"{mode}.faiss"], case, probe_env)
         if export:
             compare_export(work, case, "jit", jit)
             compare_export(work, case, "aot", aot)
@@ -403,6 +414,8 @@ def main():
     parser.add_argument("--work", type=Path, required=True, help="External build and cache directory")
     parser.add_argument("--fetch", action="store_true", help="Download the pinned archive if missing")
     parser.add_argument("--cxx", default="g++")
+    parser.add_argument("--verify-rebuild", action="store_true",
+                        help="Rebuild in another directory using the same dependency cache and compare bytes")
     args = parser.parse_args()
     base = args.work.resolve()
     if ROOT in base.parents or base == ROOT:
@@ -420,6 +433,16 @@ def main():
     archive, package = archive_package(package, work)
     library = package / "native" / library.name
     tests = verify(package, library, work)
+    if args.verify_rebuild:
+        repeat = Path(tempfile.mkdtemp(prefix=f"{args.name}-{PLATFORM}-repeat-", dir=base))
+        second_source = upstream(args.name, base / "downloads", repeat, False)
+        second_package, _ = build(args.name, second_source, repeat, args.cxx, False)
+        second_archive, second_copy = archive_package(second_package, repeat)
+        if sha(archive) != sha(second_archive):
+            a, b = tree(package), tree(second_copy)
+            different = sorted(key for key in a.keys() | b.keys() if a.get(key) != b.get(key))
+            raise RuntimeError(f"Rebuild differs at {second_archive}: {different or ['ZIP metadata']}")
+        print("PASS identical rebuild", second_archive, flush=True)
     if compiler_identity() != compiler or tree(inputs) != binding:
         raise RuntimeError("Compiler or binding changed during validation")
     report = {"name": args.name, "platform": PLATFORM, "upstreamSha256": SOURCES[args.name][-1],
@@ -442,6 +465,9 @@ def main():
     if args.name in ("faiss", "sentencepiece"):
         builder = "build_faiss_cpu.py" if args.name == "faiss" else "build_sentencepiece.py"
         report["builders"] = {f: sha(ROOT / "tools" / f) for f in ("build_native_archive.py", builder)}
+    if args.verify_rebuild:
+        report["checks"].append("byte-identical package in second directory with shared dependency cache")
+        report["rebuild"] = {"archive": second_archive.as_posix(), "archiveSha256": sha(second_archive)}
     (work / "verification.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"Verified {len(tests)} cases in {package}")
 

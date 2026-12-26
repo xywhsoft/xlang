@@ -56,6 +56,12 @@
 | [faiss 2.0.0](../lib/bindings/faiss/README.md) | [9 个入口](../dev/release-materials/provenance/core-ml-faiss-win-x64-20261227.json)通过。与原生 Faiss 双向交换索引，核对中文路径和覆盖保存。Flat 和扫描全部分区的 IVFFlat 各用平方 L2 与内积，在删除 1 条记录后共 96 次查询的前 5 个 ID 和分数均与独立穷举一致 | 部分分区召回和性能评测、Linux 实跑 |
 | [sentencepiece 2.0.0](../lib/bindings/sentencepiece/README.md) | [7 个入口](../dev/release-materials/provenance/core-ml-sentencepiece-win-x64-20261227.json)通过。两份上游模型各用 8 条输入，与 spm_encode 和 spm_decode 核对 ID、词片及两种解码方式。另测原文位置、长文本、中文路径、空字符和错误输入 | 更多模型类型、训练与采样、Linux 实跑 |
 
+### 原生包重复构建
+
+2026-12-27 在同一 Windows x64 主机、相同工具链和已校验的依赖缓存下，将每个包的源码重新解到第二个目录，再编译绑定并打包。两次生成的 ZIP 按包逐字节一致。最新候选路径、两个归档的共同 SHA-256 和对应验证记录见[四包复查记录](../dev/release-materials/provenance/core-ml-rebuild-win-x64-20261227.json)。上表首次验收的归档和记录保留。此结果仅覆盖本机环境，仍需单独验证冷缓存和跨平台构建。
+
+构建命令增加 `--verify-rebuild` 可重复此检查。脚本固定 ZIP 内文件时间和权限，使用相对 DLL 输出路径，并去掉编译时文件名中的临时目录。Faiss 独立对照程序曾有一次写出文件后超时，现将这个仅处理两条记录的程序限制为单线程，包本身的测试仍使用原环境。
+
 ### 已验证的源码候选
 
 在仓库根目录运行 `python -B tools/check_core_extlibs.py`，脚本将子进程的包路径指向 `lib/bindings`，使用根运行目录的编译器。验证期间不替换已安装包。可加 `--suite vectors` 或 `--suite dataframe` 单独验证。
