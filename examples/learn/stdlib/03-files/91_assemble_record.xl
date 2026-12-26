@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/03-files/91_assemble_record.xl
+// 每次只准备记录的一段，最后一次取出完整字节串。
+auto writer = io.bufferWriter()
+try
+    writer.writeAll("tea,")
+    println(writer.tell())
+    writer.writeAll(b"rice")
+    println(encoding.decodeUtf8(writer.toBytes()))
+finally
+    writer.close()
+end
+println(writer.closed())

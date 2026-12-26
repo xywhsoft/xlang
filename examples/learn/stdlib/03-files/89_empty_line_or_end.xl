@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/03-files/89_empty_line_or_end.xl
+// 只有一个换行符。第一行内容为空，仍然是一行。
+auto lines = io.lines(io.fromBytes(b"\n"))
+try
+    auto found, text, ending = lines.next()
+    println(found)
+    println(text.length)
+    println(ending == io.lineLf)
+
+    // 下一次查找才会报告没有更多行。
+    auto more, _, _ = lines.next()
+    println(more)
+finally
+    lines.close()
+end

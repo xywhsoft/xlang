@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/03-files/86_reader_seek.xl
+// 文件和内存常常支持定位，其他数据源未必支持。
+auto reader = io.fromBytes(b"tearice")
+try
+    if reader.canSize() then
+        println(reader.size())
+    end
+    if reader.canSeek() then
+        // 从末尾向前移 3 字节。试把 -3 改成 -4。
+        println(reader.seek(-3, io.seekEnd))
+        println(encoding.decodeUtf8(reader.readAll()))
+    end
+finally
+    reader.close()
+end

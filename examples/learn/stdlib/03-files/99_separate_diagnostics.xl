@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/03-files/99_separate_diagnostics.xl
+// 结果写到标准输出，进度写到标准错误。尝试单独重定向标准输出。
+auto output = io.stdout()
+auto progress = io.stderr()
+try
+    // writeAll 不会自动换行。
+    output.writeAll("tea\n")
+    output.flush()
+    progress.writeAll("1 row processed\n")
+    progress.flush()
+finally
+    progress.close()
+    output.close()
+end

@@ -1426,6 +1426,82 @@
       "stdout": "true\ntrue\ntea\n"
     },
     {
+      "path": "stdlib/03-files/85_read_in_chunks.xl",
+      "title": "从字节串分两次读取",
+      "stdout": "tea\n3\nrice\ntrue\n"
+    },
+    {
+      "path": "stdlib/03-files/86_reader_seek.xl",
+      "title": "判断读取流能否定位和报告总长度",
+      "stdout": "7\n4\nice\n"
+    },
+    {
+      "path": "stdlib/03-files/87_copy_from_buffer.xl",
+      "title": "从缓冲区建立只读快照",
+      "stdout": "tea\nteapot\n"
+    },
+    {
+      "path": "stdlib/03-files/88_read_into_buffer.xl",
+      "title": "在已有缓冲区末尾接着读取",
+      "stdout": "2\n1\nitem=tea\n"
+    },
+    {
+      "path": "stdlib/03-files/89_empty_line_or_end.xl",
+      "title": "区分空行和输入结束",
+      "stdout": "true\n0\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/03-files/90_line_endings.xl",
+      "title": "分辨三种行尾状态",
+      "stdout": "tea\nCRLF\nrice\nLF\nsoup\nnone\n"
+    },
+    {
+      "path": "stdlib/03-files/91_assemble_record.xl",
+      "title": "用写入流拼成一条记录",
+      "stdout": "4\ntea,rice\ntrue\n"
+    },
+    {
+      "path": "stdlib/03-files/92_patch_record.xl",
+      "title": "回到前面补写一位数量",
+      "stdout": "5\n1\n3:tea\n"
+    },
+    {
+      "path": "stdlib/03-files/93_copy_all.xl",
+      "title": "把剩余内容复制到写入流",
+      "stdout": "4\nrice\n"
+    },
+    {
+      "path": "stdlib/03-files/94_copy_exact.xl",
+      "title": "复制一段固定长度的记录",
+      "stdout": "3\ntea\nrice\n"
+    },
+    {
+      "path": "stdlib/03-files/95_count_without_saving.xl",
+      "title": "统计写入量而不保留内容",
+      "stdout": "3\n7\n"
+    },
+    {
+      "path": "stdlib/03-files/96_raw_io.xl",
+      "title": "用原始字节写入和追加文件",
+      "stdout": "4\ntrue\n"
+    },
+    {
+      "path": "stdlib/03-files/97_file_streams.xl",
+      "title": "通过文件流追加并刷新内容",
+      "stdout": "tea,rice\n"
+    },
+    {
+      "path": "stdlib/03-files/98_standard_input.xl",
+      "title": "查询标准输入能否回退和预知长度",
+      "stdout": "false\nfalse\n"
+    },
+    {
+      "path": "stdlib/03-files/99_separate_diagnostics.xl",
+      "title": "将处理结果和进度分到两个输出流",
+      "stdout": "tea\n",
+      "stderr": "1 row processed\n"
+    },
+    {
       "path": "stdlib/04-time/02_parse_time.xl",
       "title": "将时间文本解析为 time",
       "stdout": "2024-02-29\n"

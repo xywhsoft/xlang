@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/03-files/90_line_endings.xl
+// 最后一行省略换行符。为它加上 \n，再看最后一行的标记。
+auto lines = io.lines(io.fromBytes(b"tea\r\nrice\nsoup"))
+try
+    while lines.advance()
+        println(encoding.decodeUtf8(lines.lineBytes()))
+        if lines.ending() == io.lineCrLf then
+            println("CRLF")
+        elseif lines.ending() == io.lineLf then
+            println("LF")
+        elseif lines.ending() == io.lineNone then
+            println("none")
+        end
+    end
+finally
+    lines.close()
+end

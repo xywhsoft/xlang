@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/03-files/85_read_in_chunks.xl
+// 先拿到前三个字节，再读取余下部分。试把 3 改成 4。
+auto reader = io.fromBytes(b"tearice")
+try
+    println(encoding.decodeUtf8(reader.read(3)))
+    // tell 返回下次读取的起点。
+    println(reader.tell())
+    println(encoding.decodeUtf8(reader.readAll()))
+    println(reader.eof())
+finally
+    reader.close()
+end

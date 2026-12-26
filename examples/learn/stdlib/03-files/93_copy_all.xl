@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/03-files/93_copy_all.xl
+// 跳过开头 3 个字节。copy 从当前位置一直复制到末尾。
+auto reader = io.fromBytes(b"tearice")
+auto writer = io.bufferWriter()
+try
+    reader.seek(3)
+    int copied = io.copy(reader, writer)
+    println(copied)
+    println(encoding.decodeUtf8(writer.toBytes()))
+finally
+    writer.close()
+    reader.close()
+end

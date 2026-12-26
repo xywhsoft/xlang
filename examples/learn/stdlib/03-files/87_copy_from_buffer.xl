@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/03-files/87_copy_from_buffer.xl
+// 建立读取流之后再修改原缓冲区。
+Buffer source = Buffer("tea")
+auto reader = io.fromBuffer(source)
+try
+    if not source.append("pot") then
+        throw IOError "could not extend label"
+    end
+    // 读取流仍从创建时的内容读起。
+    println(encoding.decodeUtf8(reader.readAll()))
+    println(source.text())
+finally
+    reader.close()
+end

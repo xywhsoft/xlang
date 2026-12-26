@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/03-files/92_patch_record.xl
+// 先留出一位，写完内容再回填字节数。这里的长度只有一位。
+auto writer = io.bufferWriter()
+try
+    writer.writeAll("0:tea")
+    if writer.canSize() and writer.canSeek() then
+        int length = writer.size()
+        println(length)
+        writer.seek(0, io.seekStart)
+        // 去掉占位数字和冒号两个字节。
+        println(writer.write(string(length - 2)))
+        println(encoding.decodeUtf8(writer.toBytes()))
+    end
+finally
+    writer.close()
+end

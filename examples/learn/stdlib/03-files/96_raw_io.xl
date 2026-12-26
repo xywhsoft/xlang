@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/03-files/96_raw_io.xl
+// 创建一条包含零字节的记录。追加结束符时不要覆盖已有内容。
+
+string work = dir.temp(prefix="xlang-raw-io-")
+try
+    string target = path.join(work, "data.bin")
+    io.writeFile(target, b"A\0B", io.createNew)
+    io.writeFile(target, b"!", io.append)
+    bytes data = io.readFile(target)
+    println(data.length)
+    println(data == b"A\0B!")
+finally
+    dir.delete(work)
+end

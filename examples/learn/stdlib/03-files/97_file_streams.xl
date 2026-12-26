@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/stdlib/03-files/97_file_streams.xl
+// 写入完成后先关闭写入流，再单独打开读取流。
+
+string work = dir.temp(prefix="xlang-file-streams-")
+try
+    string target = path.join(work, "items.csv")
+    io.writeFile(target, "tea", io.truncate)
+    auto writer = io.openWriter(target, io.append)
+    try
+        writer.writeAll(",rice")
+        writer.flush()
+    finally
+        writer.close()
+    end
+
+    auto reader = io.openReader(target)
+    try
+        println(encoding.decodeUtf8(reader.readAll()))
+    finally
+        reader.close()
+    end
+finally
+    dir.delete(work)
+end

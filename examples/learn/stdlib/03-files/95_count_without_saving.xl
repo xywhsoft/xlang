@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/03-files/95_count_without_saving.xl
+// 只需要知道输出有多大时，把结果写到丢弃流。
+auto counter = io.discardWriter()
+try
+    counter.writeAll("tea")
+    println(counter.tell())
+    counter.writeAll(b"rice")
+    // tell 仍会累加写入的字节数。试将 tea 换成一个汉字。
+    println(counter.tell())
+finally
+    counter.close()
+end

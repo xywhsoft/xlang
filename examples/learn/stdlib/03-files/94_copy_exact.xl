@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/03-files/94_copy_exact.xl
+// 已经知道第一段恰好占 3 个字节。把 3 改成 2 再看切分位置。
+auto reader = io.fromBytes(b"tearice")
+auto writer = io.bufferWriter()
+try
+    // copyExact 需要凑够指定字节数。允许提前结束时用 copyUpTo。
+    println(io.copyExact(reader, writer, 3))
+    println(encoding.decodeUtf8(writer.toBytes()))
+    println(encoding.decodeUtf8(reader.readAll()))
+finally
+    writer.close()
+    reader.close()
+end
