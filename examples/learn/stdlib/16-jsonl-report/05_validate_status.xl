@@ -1,0 +1,29 @@
+// 运行 xl run examples/learn/stdlib/16-jsonl-report/05_validate_status.xl
+// 预期输出如下，每项各占一行。
+//   missing status
+//   expected a string
+//   unknown status
+//   closed
+// 这里假定输入都是对象。先检查字段是否存在，再判断类型和允许的值。
+func showStatus(var record)
+    if not ("status" in record) then
+        println("missing status")
+        return
+    end
+    var raw = record["status"]
+    if not (raw is string) then
+        println("expected a string")
+        return
+    end
+    string status = string(raw)
+    if status != "open" and status != "closed" then
+        println("unknown status")
+        return
+    end
+    println(status)
+end
+
+showStatus(json.parse("{}"))
+showStatus({"status": 3})
+showStatus({"status": "pending"})
+showStatus({"status": "closed"})

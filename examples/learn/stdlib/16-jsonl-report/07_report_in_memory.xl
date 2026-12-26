@@ -1,0 +1,25 @@
+// 运行 xl run examples/learn/stdlib/16-jsonl-report/07_report_in_memory.xl
+// 预期逐行输出 3、2、66.7%。
+// 先用三条已经核对过的记录练习计数。完整程序还会检查文件和字段。
+string source = """{"status":"open"}
+{"status":"closed"}
+{"status":"open"}
+"""
+var records = jsonl.parse(source)
+int total = 0
+int opened = 0
+for record in records
+    total += 1
+    if string(record["status"]) == "open" then
+        opened += 1
+    end
+end
+println(total)
+println(opened)
+
+// 只有存在开放工单时才需要除法，此时总数一定不为 0。
+if opened > 0 then
+    println(float.format(float(opened) / float(total), ".1%"))
+else
+    println("0.0%")
+end

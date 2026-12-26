@@ -1,7 +1,36 @@
 // 在本目录运行 xl run 01_ticket_report.xl -- tickets.jsonl
-// 用配套数据会看到 Total tickets: 3、Open tickets: 2、Open share: 66.7%。
+// 预期逐行输出 Total tickets: 3、Open tickets: 2、Open share: 66.7%。
 // 在数据副本中新增一条 closed 工单，再运行一次。
 
+// 只检查一条记录。先给出错误位置，再说明要修改哪个字段。
+func ticketStatus(var record, int number) as string
+    if not (record is dict) then
+        throw ValueError f"Record {number}: expected an object"
+    end
+    if not ("status" in record) then
+        throw ValueError f"Record {number}: missing status"
+    end
+    var raw = record["status"]
+    if not (raw is string) then
+        throw ValueError f"Record {number}: expected a string status"
+    end
+    string status = string(raw)
+    if status != "open" and status != "closed" then
+        throw ValueError f"Record {number}: status must be open or closed"
+    end
+    return status
+end
+
+// 空文件或全部关闭时显示同样的零值，也避免除以零。
+func openShare(int opened, int total) as string
+    if total == 0 or opened == 0 then
+        return "0.0%"
+    end
+    float ratio = float(opened) / float(total)
+    return float.format(ratio, ".1%")
+end
+
+// 入口负责取得文件名、读取数据，并在全部记录通过检查后打印报告。
 func main(...) as int
     if arg.length != 2 then
         println("Usage: ticket-report <tickets.jsonl>")
@@ -24,30 +53,12 @@ func main(...) as int
         int openCount = 0
         for record in records
             total += 1
-            if not (record is dict) then
-                println(f"Record {total}: expected an object")
-                return 1
-            end
-            var rawStatus = record["status"]
-            if not (rawStatus is string) then
-                println(f"Record {total}: expected a string status")
-                return 1
-            end
-            string status = string(rawStatus)
-            if status == "open" then
+            if ticketStatus(record, total) == "open" then
                 openCount += 1
-            elseif status != "closed" then
-                println(f"Record {total}: status must be open or closed")
-                return 1
             end
         end
 
-        // 开放工单数为零时，报告统一显示 0.0%。
-        string share = "0.0%"
-        if openCount > 0 then
-            float ratio = float(openCount) / float(total)
-            share = float.format(ratio, ".1%")
-        end
+        string share = openShare(openCount, total)
         println(f"Total tickets: {total}")
         println(f"Open tickets: {openCount}")
         println("Open share: " + share)

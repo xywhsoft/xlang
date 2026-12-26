@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/16-jsonl-report/02_count_open.xl
+// 预期输出 2。
+// 每遇到一次 open 就加一。试把中间一项也改成 open。
+array<string> states = ["open", "closed", "open"]
+int opened = 0
+for state in states
+    if state == "open" then
+        opened += 1
+    end
+end
+println(opened)

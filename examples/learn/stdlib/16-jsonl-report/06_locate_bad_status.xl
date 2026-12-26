@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/16-jsonl-report/06_locate_bad_status.xl
+// 预期输出 Record 2: pending。
+// 第一个元素下标是 0，但给读者看的记录编号从 1 开始。
+array<string> states = ["open", "pending", "closed"]
+int number = 0
+for status in states
+    number += 1
+    if status != "open" and status != "closed" then
+        println(f"Record {number}: {status}")
+        break
+    end
+end

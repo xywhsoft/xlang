@@ -3728,6 +3728,36 @@
         "tickets.jsonl"
       ]
     },
+    {
+      "path": "stdlib/16-jsonl-report/02_count_open.xl",
+      "title": "数出三个状态里有几个开放工单",
+      "stdout": "2\n"
+    },
+    {
+      "path": "stdlib/16-jsonl-report/03_read_status_lines.xl",
+      "title": "逐行解析工单并读取状态",
+      "stdout": "open\nclosed\nopen\n"
+    },
+    {
+      "path": "stdlib/16-jsonl-report/04_report_percentage.xl",
+      "title": "计算开放比例并处理空输入",
+      "stdout": "66.7%\n50.0%\n0.0%\n0.0%\n"
+    },
+    {
+      "path": "stdlib/16-jsonl-report/05_validate_status.xl",
+      "title": "区分缺少字段、类型错误和未知状态",
+      "stdout": "missing status\nexpected a string\nunknown status\nclosed\n"
+    },
+    {
+      "path": "stdlib/16-jsonl-report/06_locate_bad_status.xl",
+      "title": "报告第一条无法识别的记录编号",
+      "stdout": "Record 2: pending\n"
+    },
+    {
+      "path": "stdlib/16-jsonl-report/07_report_in_memory.xl",
+      "title": "用内存中的工单数据核对统计结果",
+      "stdout": "3\n2\n66.7%\n"
+    },
       {
         "path": "stdlib/17-collections/01_remove_dictionary_key.xl",
         "title": "删除字典键并检查结果",

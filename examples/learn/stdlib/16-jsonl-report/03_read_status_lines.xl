@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/16-jsonl-report/03_read_status_lines.xl
+// 预期逐行输出 open、closed、open。
+// JSON Lines 的每行都是一条完整记录。把输出与上一课的数组对照。
+string source = """{"status":"open"}
+{"status":"closed"}
+{"status":"open"}
+"""
+var records = jsonl.parse(source)
+for record in records
+    println(string(record["status"]))
+end

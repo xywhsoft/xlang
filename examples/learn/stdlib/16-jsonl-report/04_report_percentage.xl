@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/stdlib/16-jsonl-report/04_report_percentage.xl
+// 预期逐行输出 66.7%、50.0%、0.0%、0.0%。
+// 输入是计数结果。先单独处理空文件，再做浮点除法。
+func openShare(int opened, int total) as string
+    if total == 0 then
+        return "0.0%"
+    end
+    // 全部关闭时也固定为一位小数。
+    if opened == 0 then
+        return "0.0%"
+    end
+    float ratio = float(opened) / float(total)
+    return float.format(ratio, ".1%")
+end
+
+println(openShare(2, 3))
+println(openShare(2, 4))
+println(openShare(0, 3))
+println(openShare(0, 0))
