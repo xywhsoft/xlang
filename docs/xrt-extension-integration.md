@@ -4,7 +4,7 @@
 
 截至 2026-12-26，xlang 已接入 [25 个扩展包](#产品与首轮工作顺序)，上游为 XRT `140bd179`。点击表中产品名可进入各包的接口说明和范例。完整原生候选目录有 858 个独立程序和 12 个辅助文件，新增[用两个缓冲区组装 MQTT 发布报文](#2026-12-25-xmqtt-用两个缓冲区组装发布报文)。近期范例包括[复用查询字段缓冲区](#2026-12-25-xhttp-复用查询字段缓冲区)，另含[逐项统计广播结果](#2026-12-25-xws-group-遍历广播结果)和[交替读取文本和字节的查询快照范例](#2026-12-25-xhttp-快照交替读取文本和字节)。XMQTT 计入原生安装时增加的示例，源码模式可用的程序较少。当前源码另含 [XRUDP 分块读取修复](#2026-12-26-xrudp-分块读到-eof-后处理迟到通知)。Windows 试用包和源码均含 [XHTTP 快照写入失败修复](#2026-12-25-xhttp-快照缓冲区写入失败后重试)。
 
-[Windows x64 模型与会话联合试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/audit462/xlang-model-4-win-x64.zip)基于 XRT `e8ce7fdc`，含 55 个 XLLM 范例、22 个 XLLM-Session 范例和 8 个会话测试。请解压到独立目录，不要与 25 包版混装。详见[联合验收范围](#2026-12-26-xllm-和-xllm-session-40-联合试用)。
+[Windows x64 模型与会话联合试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/single469/xlang-model-4-win-x64.zip)基于 XRT `e8ce7fdc`，包含 55 个 XLLM 范例、67 个 XLLM-Session 范例和 38 个会话测试。请解压到独立目录，不要与 25 包版混装。参见[试用说明和验收范围](#2026-12-26-模型与会话的-122-个范例)和[源码还原](../dev/extlibs/xrt-integration/xllm4-20261226/README.md)。
 
 [Windows 接口核对](../dev/release-materials/provenance/xrt-trial-cursor-20261225.json)按产品计入 3,334 个函数声明，其中 3,278 项有静态调用或引用路径，9 项采用等价实现，4 项跨包共用，43 项由宿主内置。该统计包括共用声明，不能用作运行覆盖率。本批包含 [XMAIL 报文位置查询](../dev/release-materials/provenance/xrt-mail-message-info-20261225.json)和 [XHTTP-Client 的 4 个新增本机范例](../dev/release-materials/provenance/xrt-client-lessons-20261225.json)。[客户端计量复核](../dev/release-materials/provenance/xrt-client-cold-20261225.json)仍测得每次创建多 2 次分配。
 
@@ -6271,3 +6271,23 @@ foreach ($platform in 'win_x64', 'linux_x64') {
 [Windows 专项验收](../dev/release-materials/provenance/xrt-session4-asset-20261226.json)通过 6 个范例和 7 个会话测试，连同原生接口不匹配检查为 54 次 JIT、53 次独立运行。另从两个 Git 提交重建源码，抽验两包共 32 次 JIT、30 次独立运行。
 
 静态库和动态库均用手写 C 对照 7 组操作，每组交替启动 7 对进程，每个进程先执行一次，再重复一万次。每次新建 `ResultRef` 相对 C 栈对象多 3 次 XRT 分配。使用 `addReferenceAsset` 或复用容器时差额为 0。重新还原后再次测得同样的分配计数。上游的普通 `malloc` 没有计入，xlang 耗时仍高于手写 C。
+
+## 2026-12-26 模型与会话的 122 个范例
+
+[Windows x64 压缩包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/single469/xlang-model-4-win-x64.zip)自带命令行和两个 4.0 原生库。解压后打开 `README.md` 可按主题浏览全部会话范例及预期输出。在 `xl.exe` 所在目录依次运行下面的例子，可以看到两轮工具调用、超时后重试和单附件写入。均无需模型服务或密钥。
+
+```powershell
+.\xl.exe run extlibs/xllm-session/examples/offline_tools.xl
+.\xl.exe run extlibs/xllm-session/examples/offline_retry.xl
+.\xl.exe run extlibs/xllm-session/examples/single_asset.xl
+```
+
+工具调用由应用程序执行，结果写回会话后再发起下一轮请求。`tool_pause.xl` 示范如何在执行前暂停，`watch_rounds.xl` 展示流式事件。`usage_feedback.xl` 用 `uReported` 区分服务端报告的零值和缺失字段。`replace_request.xl` 展示了会话遇到非空请求时保留原消息，快照可以替换原请求。
+
+[验收记录](../dev/release-materials/provenance/xrt-session4-lessons-20261226.json)按实际输入版本区分以下三组结果。
+
+- Windows 先在加入单附件入口前验证 66 个会话范例和 37 个测试，覆盖源码、自动选择、动态和静态四种方式。含接口不匹配拒绝检查，共 414 次 JIT、413 次独立运行。新入口的四种方式另见[专项记录](#2026-12-26-xllm-session-40-单附件与源码还原)。
+- 将含新入口的 ZIP 解压到中文路径后，55 个模型范例、67 个会话范例和 38 个会话测试均通过 JIT。其中全部 105 个会话程序和模型的 `checkpoint.xl` 另行编译为独立程序并运行。逐项核对了输出、输入清单和产物哈希。
+- Linux x64 在仅启用回环接口的虚拟机中完成 36 个源码程序的 JIT 和独立运行，与 Windows 输出一致。其中 XLLM 有 3 个范例和 3 个测试，XLLM-Session 有 22 个范例和 8 个测试。这一批使用增加单附件入口之前的源码。
+
+本次预览不含 XWORK 4.0。旧版会话执行器相关测试、完整的 Linux 验收和跨平台性能对照仍在进行。

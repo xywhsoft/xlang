@@ -1,0 +1,518 @@
+{
+  "scope": "Windows x64 4.0 isolated native preview, extracted CLI examples and session tests, earlier Linux x64 source subset",
+  "revision": "e8ce7fdca44ea0b12aecabb3e83b1b144783bd75",
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "single469/xlang-model-4-win-x64.zip": "db3570b4b832c2f37d01c6aa6266aae85ce47bed38ff93ce749bcbc7ed6656a7",
+    "ai459/xllm4-linux-source-36.zip": "0c88c87ad897d59633fc72e3b3cb0b2d5e50ade06f65b6966394ed1b679d1a0a",
+    "single469/xllm4-session-windows-results.zip": "335540df7fa2d0e83e8a5762b955d085c45f84d1ec141c3b72e4b797109fb73e",
+    "single469/roundtrip1/results.json": "5c411cc68b3f3952861cdf862062ff1722d60c5409acc77ac6d32c2160a9ef4c",
+    "single469/roundtrip.py": "d71ec7e2aadcf6cb965926fe6bef8d4d2b372a643425d99d1531953b5ae98f06",
+    "single469/stage1/build.json": "d8a67e112da44795a689685352067b35a6b570ad0a87341fc421f8b4d4a5ad40",
+    "ai459/pass25e-402/pinned.json": "689bf64b815c87234864dda8e8db2d4ebf1cf9eeb25eb3d932f4369ce8e09d3e",
+    "ai459/pass25e-402/vm.log": "573d35060a36b9d2e6230d0f6d7977955829d78a3f6cbff648a5f3c3e417f138",
+    "ai459/pass25e-402/inputs/cases.json": "7e2f1ad70914a2b8bb528cdca8ff933d0e28bf0d07ce5a242a2280076e97f278",
+    "ledger467/source1/report.json": "17a3e31826a9613193ae597ea30e403f252b04cfddf63d302ccf008d0701847b",
+    "ledger467/native1/report.json": "76848ada07bb063d72281af571976df057c2023ec29bb57546e3c407b7a4acfe",
+    "restore470/preview-4-results.zip": "fc698f03d868868166c3022170e3ab22669cb8adee439947c6807f53c65283d1",
+    "ai459/xllm-4-windows-results.zip": "8b96b8ab536f5736eaadfa88b203e835b94b720e15ed5e7e0daa5879106fa910"
+  },
+  "sourceRecoveryCommit": "77ab3f4f3",
+  "package": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/single469/xlang-model-4-win-x64.zip",
+  "bytes": 29603354,
+  "windowsBeforeSingleAttachment": {
+    "counts": {
+      "jit": 414,
+      "source": 103,
+      "standalone": 413,
+      "auto": 103,
+      "dynamic": 104,
+      "static": 103
+    },
+    "distinctInputs": 225,
+    "cases": [
+      "abort_call",
+      "abort_summary",
+      "allocations",
+      "bind_client",
+      "bind_request",
+      "bind_request_contract",
+      "borrow_messages",
+      "branch_turn",
+      "change_model",
+      "check_summary",
+      "checkpoint_guard",
+      "checkpoint_tail",
+      "commit_summary",
+      "compact",
+      "compact_close",
+      "compact_cut",
+      "compact_decision",
+      "compact_local",
+      "compact_log",
+      "compact_pressure",
+      "compact_prompt",
+      "complete_local",
+      "copy_or_borrow",
+      "defer_checkpoint",
+      "dispatch_local",
+      "effective_budget",
+      "file_notes",
+      "finish_borrow",
+      "first_turn",
+      "flush_error",
+      "fork_hooks",
+      "forward_driver",
+      "freeze_turn",
+      "hooks",
+      "hooks_abort",
+      "hooks_cycle",
+      "import_only",
+      "journal_resume",
+      "journal_stop",
+      "ledger",
+      "ledger_usage",
+      "native_binding_contract",
+      "no_driver",
+      "normalize_summary",
+      "observe_entries",
+      "offline_forward",
+      "offline_reply",
+      "offline_retry",
+      "offline_tools",
+      "output_budget",
+      "overflow_recovery",
+      "pending",
+      "pending_result",
+      "plan_summary",
+      "prefix_checkpoint",
+      "prefix_history",
+      "profile_contract",
+      "profile_override",
+      "prompt_history",
+      "reference_asset",
+      "reference_entry",
+      "render_message",
+      "render_tail",
+      "replace_request",
+      "reserve_contract",
+      "restore",
+      "restore_bytes",
+      "restore_cancel",
+      "restore_limits",
+      "result_metadata",
+      "retain_snapshot",
+      "safety_budget",
+      "save_reload",
+      "send_local",
+      "session",
+      "session_allocations",
+      "session_profiles",
+      "snapshot",
+      "snapshot_budget",
+      "snapshot_pending",
+      "snapshot_pressure",
+      "snapshot_reader",
+      "snapshot_threads",
+      "state_contract",
+      "state_names",
+      "storage",
+      "strategy_branch",
+      "strategy_cycle",
+      "strategy_plan",
+      "summary_ready",
+      "task_delivery",
+      "tool_list_error",
+      "tool_pause",
+      "tool_policy",
+      "tool_rounds",
+      "usage_feedback",
+      "view",
+      "view_async",
+      "view_dispatch",
+      "view_lifetime",
+      "view_prefix",
+      "view_replace",
+      "watch_rounds",
+      "window_modes"
+    ],
+    "toolchain": {
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "e8e4b8aafa8375ee698d9affb475bc080b8ac54ffbf6caae40a03593cd3e74f5"
+    },
+    "providers": {
+      "xllm": {
+        "dynamic": "740eec41d675ea642f995578d9a836df030a5b19f52c442927000af76f43290a",
+        "static": "2ce1fd68e3771ac614711eac4eb01db07217a1a4c3054b8df35e3451e618e09c"
+      },
+      "xllm-session": {
+        "dynamic": "e176b25fca5f8da7e213500a3f18598087b59a570977a23c5176ab8f293a643f",
+        "static": "9d6dc242805d44f73aa1f55a30ea9d8fc3e5d6e2267349c5ab9a7d4b94be0a65"
+      }
+    }
+  },
+  "windowsWithSingleAttachmentTargeted": {
+    "counts": {
+      "jit": 54,
+      "source": 13,
+      "standalone": 53,
+      "auto": 13,
+      "dynamic": 14,
+      "static": 13
+    },
+    "distinctInputs": 79,
+    "cases": [
+      "ledger",
+      "ledger_usage",
+      "native_binding_contract",
+      "offline_tools",
+      "reference_asset",
+      "replace_request",
+      "result_metadata",
+      "session_allocations",
+      "single_asset",
+      "single_asset_copy",
+      "snapshot",
+      "storage",
+      "task_delivery",
+      "usage_feedback"
+    ],
+    "toolchain": {
+      "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+      "xlc.dll": "e8e4b8aafa8375ee698d9affb475bc080b8ac54ffbf6caae40a03593cd3e74f5"
+    },
+    "providers": {
+      "xllm": {
+        "dynamic": "740eec41d675ea642f995578d9a836df030a5b19f52c442927000af76f43290a",
+        "static": "2ce1fd68e3771ac614711eac4eb01db07217a1a4c3054b8df35e3451e618e09c"
+      },
+      "xllm-session": {
+        "dynamic": "1123b25aab3ad895bbe0145057c0da1cf57e36a1a28b316be7201faa3ec2a9ec",
+        "static": "ecf8d51ebe26bbe316c54da039422e86bab3aa6afa5fb44d65b78da6eb9db340"
+      }
+    }
+  },
+  "extracted": {
+    "files": 215,
+    "modelExamples": 55,
+    "sessionExamples": 67,
+    "sessionTests": 38,
+    "jit": 160,
+    "standalone": 106,
+    "distinctInputs": 138,
+    "imageSha256": {
+      "extlibs/xllm-session/examples/abort_call.xl": "4ab6b54fde7fa952e96a6ac535d597b21e7b466e81ceba99a835accc30648551",
+      "extlibs/xllm-session/examples/abort_summary.xl": "a3a8733050f2b451267ce094ba55856c16797b6e397ca2606a954314d3f2301e",
+      "extlibs/xllm-session/examples/bind_client.xl": "c255bf1e981c78a3f9074219d22d477c253a27c498ceac2aa23b8f913c4279fc",
+      "extlibs/xllm-session/examples/bind_request.xl": "124478175ffab246c503a71b7d85928f37ac04e2f120015f27e0e6e0dc7375d2",
+      "extlibs/xllm-session/examples/borrow_messages.xl": "c980e19bee52bd038a3cf7f55892110f5a52513f0b7ce4b9a4cfb8a39a5e4fa2",
+      "extlibs/xllm-session/examples/branch_turn.xl": "cbb480131aca30af17969f8c33b27f6be2cfd6b30c8338bc97123a86f66ad669",
+      "extlibs/xllm-session/examples/change_model.xl": "a514a43952fd9d2293cbad2fbc27ab50057779ceb885cef6ac4e7fa629a8d158",
+      "extlibs/xllm-session/examples/check_summary.xl": "1be672e315db77b607179482c60735019655b94e194b875d73fa4c7dd87c245c",
+      "extlibs/xllm-session/examples/checkpoint_tail.xl": "8d766542192662f6b73335bd7857893bce47eb65ea030b6cd1fd5b09c0b21e91",
+      "extlibs/xllm-session/examples/commit_summary.xl": "5fe6c7489eb91eea952895d1e608fb12b8ed4799156a7ac7a32e5d95af64ac94",
+      "extlibs/xllm-session/examples/compact_cut.xl": "925b12cd4291e97c0d12997d725624c27f1dd5c9bd146174609cb2ac567de959",
+      "extlibs/xllm-session/examples/compact_decision.xl": "894ea9d9d7ce4f9ca3db2501edb81602b3ca834c9903abcba5eb660e1f29e21e",
+      "extlibs/xllm-session/examples/compact_local.xl": "604167e61605945a1c4b86f923a624ec8cfea291598d4d6095d05d920baf085f",
+      "extlibs/xllm-session/examples/compact_prompt.xl": "735da6db31bd66a54ed8ba3a7d740c1b1f2d2ef24213d966ec279c0555fb71f0",
+      "extlibs/xllm-session/examples/complete_local.xl": "5dbfb628225c1ee469979c0540735dd23449fc60218704ea16ea22e531777246",
+      "extlibs/xllm-session/examples/copy_or_borrow.xl": "ef4cc690e552fa17f9d2f634d74ff941d8f75e84e27d1ab86b4f734b2905d234",
+      "extlibs/xllm-session/examples/defer_checkpoint.xl": "23be7aac43070f178f42f82a0ba3b24421c3a17375e020f26f54ce48243d0454",
+      "extlibs/xllm-session/examples/dispatch_local.xl": "1c78aaf52d727fa3b84c3d66d1c2eae3e58085c23cea53912db44909441f3893",
+      "extlibs/xllm-session/examples/effective_budget.xl": "b3c7709552305466ca86930199864f317285e642e985e119765e46df6b52b6a3",
+      "extlibs/xllm-session/examples/file_notes.xl": "cfded351dc68da19a370fb0b0fc55f21dfb88ad9b32d31c9209ca156542e4143",
+      "extlibs/xllm-session/examples/finish_borrow.xl": "e9cd7546a36ee321ece2a7bbadb1f04707a18b12860546e314eca7d75b678e35",
+      "extlibs/xllm-session/examples/first_turn.xl": "117445e937147cdc208063a19198436867135bed8dff177539585ef0c429a718",
+      "extlibs/xllm-session/examples/fork_hooks.xl": "57dc385cd63501a21299c4a1daf58c49a7f733c8544a913bbb4d70c847197f43",
+      "extlibs/xllm-session/examples/forward_driver.xl": "b9ba3c002cf228f03e94d3b3d359d4ab07aef3ecb0ece99d81bda011163fb8c6",
+      "extlibs/xllm-session/examples/freeze_turn.xl": "c5410cc0a626caf9921a1493d72c1255c21bd9c7c82a68df4e7e5bf7649ac30d",
+      "extlibs/xllm-session/examples/journal_resume.xl": "111c14f83417499e41694957ebac75a68d1689b0e6351cdb819b18cc43ecce28",
+      "extlibs/xllm-session/examples/journal_stop.xl": "d2de2da218a1bc24279f858b0a0ad971a28a118733705c201fc30c9530b48b84",
+      "extlibs/xllm-session/examples/no_driver.xl": "4b891d29b553edda3b8719b2fd38354d749bfe79297845fbb0252da0fe7f7d54",
+      "extlibs/xllm-session/examples/normalize_summary.xl": "35b27687a98bd8eaada48f3d9ce19048567b3ff1bcfcbe8808becf0e50775bf8",
+      "extlibs/xllm-session/examples/observe_entries.xl": "fb1648829571ee7c058cd34c657bceedd5d35d630660101f5325b0bd1b06f349",
+      "extlibs/xllm-session/examples/offline_forward.xl": "0e49f28096c006896e389be95bad9c36a900ded84e4bc4110e6a2c607ea43f57",
+      "extlibs/xllm-session/examples/offline_reply.xl": "7100f587f7eee22823e1de92ceb2d03c90a896fdbc32bcfa7b12a090229d4707",
+      "extlibs/xllm-session/examples/offline_retry.xl": "e0bd6cf22ca3e396bf6f7c332ef9037c727699785acd2cd9b4ff29b542ec0cf2",
+      "extlibs/xllm-session/examples/offline_tools.xl": "505cd12b8f96dc0a339694dc419c97c91ff73d6d5a984f760d75674400158746",
+      "extlibs/xllm-session/examples/output_budget.xl": "2a1600fdeb9e2d4c6182f496f9c92551fcbc8362e82e57b0ed987630dc645de8",
+      "extlibs/xllm-session/examples/overflow_recovery.xl": "27d513596610b66bc7eebbb79acffd1086424bd1685b1247efc065d377b9497d",
+      "extlibs/xllm-session/examples/pending_result.xl": "7093a9330fadbc8877c42449ff1ac2a1cce99e9323e8eddd40f6ffee3f2b17a4",
+      "extlibs/xllm-session/examples/plan_summary.xl": "b19ce06fe207d266b2e1f3b04210334b8b3debb6657e2d7156f5d11277ecebc8",
+      "extlibs/xllm-session/examples/prefix_history.xl": "05499e9a3c4f64d04a3aefc4d78ac2d3a1db7ebb13e5698f1d9afd006214dfa6",
+      "extlibs/xllm-session/examples/profile_override.xl": "f03ee0ee57c2b8969dd209c10c7eca5a66138ececaeee685bbc68379e8eaaae1",
+      "extlibs/xllm-session/examples/prompt_history.xl": "9d53c34badd9d347f12f25af0137795818e9a5a2583f66648db5dd8c122e00c9",
+      "extlibs/xllm-session/examples/reference_asset.xl": "f47eeaa9b81f871863e901b837c012a5d5de6a0ed7e9be1f6b84d62207b4867a",
+      "extlibs/xllm-session/examples/reference_entry.xl": "f5dd6317e6ea8b7de6c3d78cce58d2c8273ba5ae2fb37bea40a4874b30f1fa4d",
+      "extlibs/xllm-session/examples/render_message.xl": "7b1ba36592b2deb6835b8cf62a8a646ea8630e1c253106a4395dd4b420cee9e8",
+      "extlibs/xllm-session/examples/render_tail.xl": "558e1a644c96afa0bbca79e585bcc56a070338b4b179bfbd0d2766d11470ff84",
+      "extlibs/xllm-session/examples/replace_request.xl": "9b43f76e22a3e9502ec584accaf7bdf84ef1a4aa14dba393ebe945722d877707",
+      "extlibs/xllm-session/examples/restore_bytes.xl": "37d6af70a942ee4bb7c91aececd810570c5cbf217e08436be99ff55b3686c1fe",
+      "extlibs/xllm-session/examples/restore_cancel.xl": "84f74d6c0d7e21eb628d610b5bc96b276d166fbc626e64e4448cc274cd5d4a5e",
+      "extlibs/xllm-session/examples/restore_limits.xl": "407d515bf526a03e207ba51ba008af91c432a39a741618ca9acc0cf3fb1141ae",
+      "extlibs/xllm-session/examples/retain_snapshot.xl": "cb5912326679dd23b8b30ece482649fe09560ae122d14b40f6f0a7aa7d5479b4",
+      "extlibs/xllm-session/examples/safety_budget.xl": "19cf3495f10262f90a8884bda2eb98926f2b2364798622c91e30c29d84feb127",
+      "extlibs/xllm-session/examples/save_reload.xl": "8652a4788b45a7958d6681e2a2ca221d650f1ac5f1c7407ed5600b731d682fb3",
+      "extlibs/xllm-session/examples/send_local.xl": "1053a6559102228255c8686d069d02c8547f06a70b2594bf2f428e387cbc2962",
+      "extlibs/xllm-session/examples/single_asset.xl": "5f083a5ef12d16cb758e51fbcdd6144cc886f12d065fcd72cb8315e83164a1ac",
+      "extlibs/xllm-session/examples/snapshot_budget.xl": "935c798ddd8562bbf682b9736c3e878408c4c0451ac15dbccaf1d739db1fc55e",
+      "extlibs/xllm-session/examples/snapshot_pending.xl": "bacf6e2745816ae358da2f8daa21e0ab73d700aeaa28a72518f128998d3d3fc8",
+      "extlibs/xllm-session/examples/snapshot_reader.xl": "d85bb0367d0a9312b7a10fd8a2e76838e284de7bd2d1648d515332d90865a5ae",
+      "extlibs/xllm-session/examples/state_names.xl": "b1222695e14cb9d7b3c91d3ef4ab178c8d50c4f90cce72d33fc66e3c9ca000eb",
+      "extlibs/xllm-session/examples/summary_ready.xl": "adb550cf6db8913a08c30e108488a1374cd4f44da4af05a14b53b1de2a1d0844",
+      "extlibs/xllm-session/examples/task_delivery.xl": "ea9211f2500437312087c4e69bdf13b66b5d863ddaf8fd5c1104d3b7968c10e7",
+      "extlibs/xllm-session/examples/tool_list_error.xl": "b07840e6faffa94fa747178a5eaf2756bafeb973ed1c8df85fdac9538eee9dea",
+      "extlibs/xllm-session/examples/tool_pause.xl": "a7fac4fbe81048ac7758aae99fd6abe1902da71c073f1b92420eb2cfab90c009",
+      "extlibs/xllm-session/examples/tool_policy.xl": "ab84c28e1b0ee2cc6a927065db3bda97988282f8e731dff3bbec880676f95895",
+      "extlibs/xllm-session/examples/tool_rounds.xl": "0b04cb713aef2fcc1251545b61c3bc034168d970b4eff29091a690a03085f10b",
+      "extlibs/xllm-session/examples/usage_feedback.xl": "e697e8fa8f4ba6c3e6eb56377606396b7bc0fbbefc6fbd8ab5a8be51e9fb5b93",
+      "extlibs/xllm-session/examples/watch_rounds.xl": "069cc9acfe043074766dc9085a9a7d84d10b31e88833447b423b65cf97a66735",
+      "extlibs/xllm-session/examples/window_modes.xl": "294f77d26c9a7c61219dd3ca2168518c912795fa6fa50888ee85425e90ca7c08",
+      "extlibs/xllm-session/test/allocations.xl": "63928a9322944601bcbd6d514af71b890fda04801b83e4912c2a43f6ab9c4038",
+      "extlibs/xllm-session/test/bind_request_contract.xl": "7b729c1dd9aa5c814464d48679ac1f3269de3cd42c87bcbe9610aa789d0f06fd",
+      "extlibs/xllm-session/test/checkpoint_guard.xl": "718b7623c8277ccedf6ef9597970b78162289604291efd167f9e3edf542d0118",
+      "extlibs/xllm-session/test/compact.xl": "fd9c7370739ef0112a8cb0f539484149148937499b8ffd444653c1e2c0c253a3",
+      "extlibs/xllm-session/test/compact_close.xl": "c63598fd9cb2ffff01ce6669db66f8dde60f11a937b6a4a28a04d3682fdc5b23",
+      "extlibs/xllm-session/test/compact_log.xl": "ead452bb0007d86c64ea62c86f04fd5a693e39519f76135882f71d2194a90650",
+      "extlibs/xllm-session/test/compact_pressure.xl": "a72b28b05d0b3d549933c9bb62d8dc0dd300bb01e9fe0af143f0379a128f8dd9",
+      "extlibs/xllm-session/test/flush_error.xl": "e12045fabc4491c2729257cb42d7b0727ed27bf95acab8074469159ab1d88dfb",
+      "extlibs/xllm-session/test/hooks.xl": "d55675c815a3a14665e28d191e2b0b42efcdf785966e46fe38af83b04938339f",
+      "extlibs/xllm-session/test/hooks_abort.xl": "1ecdf003e6dcb5d6498e6722babd445c9decea4b16bb0220d51fec34ceb52866",
+      "extlibs/xllm-session/test/hooks_cycle.xl": "5030d0a1d2e0161eee468c42c35e8e42a0885c16503b2c08eea0400322d7f39f",
+      "extlibs/xllm-session/test/import_only.xl": "1d59fdd8657dd1f55d08812c94d07428e81f1dba9363e9de2b54cd96e3e7d5c8",
+      "extlibs/xllm-session/test/ledger.xl": "bd2537dc9ca218141b8f4786dadc0ee56f819388fdedc098d272afab50080d8f",
+      "extlibs/xllm-session/test/ledger_usage.xl": "7fd32eb3ada557de9dc165790af5ca493f20accb853df151ea677d7c1fc135de",
+      "extlibs/xllm-session/test/pending.xl": "24d418f44c21ef3f345ec8274aec7e2fffc260896cc9d9d766f571691531c235",
+      "extlibs/xllm-session/test/prefix_checkpoint.xl": "4a72e76e43830837491226d95f149ab03b6ac3fbf6decf3ee17d4decb8e0c466",
+      "extlibs/xllm-session/test/profile_contract.xl": "5442f3032117a9fab78a6999c84b47368f96bcc1d061c397d10912efb426b3ff",
+      "extlibs/xllm-session/test/reserve_contract.xl": "94041ef0fa04f154a3a1e17e97eb546395647919938d85661c045d07bdf58c31",
+      "extlibs/xllm-session/test/restore.xl": "7e83f0d7237ac52ba58c8217f2702bda49ddbae3405cb5e9aae65876aea70e1b",
+      "extlibs/xllm-session/test/result_metadata.xl": "0f2bf3df975ce5ff1260cf4f4091f2bf33f3cd098fe50562d84942c056a6bb58",
+      "extlibs/xllm-session/test/session.xl": "b34ceac2c5caeb64a23b965d778e794181f5cb983964a7c20c7f2bad3a3780d5",
+      "extlibs/xllm-session/test/session_allocations.xl": "24b3cca033bee39cbfbee92819993049c0adef4649da685e96b06f706d3e1afd",
+      "extlibs/xllm-session/test/session_profiles.xl": "f8e4ba5972f7dcc94f55f53afba3761f27df4af1f039cca84d3b72ca9c060529",
+      "extlibs/xllm-session/test/single_asset_copy.xl": "966963f12df88fc0e37ae257fd58d9f2b8c33c00ddc85cf5cf02abeaecca8ac3",
+      "extlibs/xllm-session/test/snapshot.xl": "2d5e9317e031458755b5ad17fead4f5a9cf51f90235a760330b8b803b11c29ee",
+      "extlibs/xllm-session/test/snapshot_pressure.xl": "3a73c7d2dd7037368eccd54618b7a1d4bc7301bd7360f5d732468073dcc08cb7",
+      "extlibs/xllm-session/test/snapshot_threads.xl": "8f8a2868c9f31bf6e9321d520806e2aa9933bf383e19697ed0f33d748f29f782",
+      "extlibs/xllm-session/test/state_contract.xl": "64910fa4c9c81c7696aa1aaf7e90ddf4df843f6da23b7b4484a383f58bcf9435",
+      "extlibs/xllm-session/test/storage.xl": "bdbde0d753ff0272fb41865a615ff5fdaddf3b376809850981af8878ab80bc81",
+      "extlibs/xllm-session/test/strategy_branch.xl": "346adb3f3370281bae9f46bd74fbf1229a766de33b1abcd75f09d98c4c3609da",
+      "extlibs/xllm-session/test/strategy_cycle.xl": "99a7bc52858c6482162fb3b4726322cb5914ee2691a0b30b57f80d7409bff883",
+      "extlibs/xllm-session/test/strategy_plan.xl": "fc7b6f099c0b623b6752317562148453181f0dc40c2a2f73561915c419fbb18c",
+      "extlibs/xllm-session/test/view.xl": "7df73cb63b83b6ff0997f3cb931b0a4a3593eb488cb6fb6f2cacc77d3cd6a583",
+      "extlibs/xllm-session/test/view_async.xl": "aeb2603fb7f10bd533b29d034477055757acea17c7d45c19e3a225fc610090cf",
+      "extlibs/xllm-session/test/view_dispatch.xl": "e8b491244ea1fae2c4c8501d3f628412b18388533c508b97f16bb8a486fdf308",
+      "extlibs/xllm-session/test/view_lifetime.xl": "72c9763b81e3d99cbadbe3b03525884c504d1d1fd1ef2597c902f2d4d0306e2f",
+      "extlibs/xllm-session/test/view_prefix.xl": "78a6257ca75c6ca7449072ca2ee1688613f5012d8784f2f518774fe69fae70c4",
+      "extlibs/xllm-session/test/view_replace.xl": "d40f542b208aef75a7ea835940c84bbe363d96efadd883214920b1298c82ed80",
+      "extlibs/xllm/examples/checkpoint.xl": "2191cff550b94bbcf342a56c384769cadf9ed30297dfee61cfdfdb66c10cac65"
+    }
+  },
+  "linuxSourceBeforeSingleAttachment": {
+    "vm": "QEMU x86_64 TCG, 2 vCPU, loopback only",
+    "toolchain": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628",
+      "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+      "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6"
+    },
+    "pinned": 67,
+    "inspected": 63,
+    "jit": 36,
+    "standalone": 36,
+    "sourceOutputsMatchWindows": true,
+    "modelExamples": 3,
+    "modelTests": 3,
+    "sessionExamples": 22,
+    "sessionTests": 8,
+    "cases": {
+      "xllm/examples/offline_exchange.xl": {
+        "sourceSha256": "cc38dbe2b3e84b1931e6b27a60f7f8f5c8b017af59c3fa0bb824dd5e2dbe5f77",
+        "inputs": "a1691855aeb9dccf51f16ffbdeeb2b59497dc11da591f1bf8f2f90d5a1b5caaf",
+        "image": "f6a2bf9060a9ffaf11f849d415aa425c1a7909054f56528e8021bdd6c692e598"
+      },
+      "xllm/examples/request_conditions.xl": {
+        "sourceSha256": "a13f388d9156ea0099f7effddd34bdff7cebeebc6a3490bc0b8d48b095582ee0",
+        "inputs": "125e0da2126b8ed8a88feb84cb9ceae4209f0d39b1e9a7f06b29043aa8498562",
+        "image": "4d406582fd212a86ad252eae741a36a37b9255e44e1eab36e7d2161ab049a456"
+      },
+      "xllm/examples/checkpoint.xl": {
+        "sourceSha256": "589c77bdf0110b08bad88fdc3dcb1e5f39c98b40e72e5c7551b256de5c260e37",
+        "inputs": "b6ea87460f8fb87441ea149ba91fffe1fab7941dc010b15f3c2d7bc05c0bb3f8",
+        "image": "8c02b4af42c9b392596434594d73e5834445afcbc89806e57523eb56a1536c3d"
+      },
+      "xllm/test/exchange_contract.xl": {
+        "sourceSha256": "baed9fd7e930f6b64a6b7b1bbf499239a6130465cb0901018e4ca9ba9298bc7c",
+        "inputs": "1ab3b5ed48e09377408a4d771aea55d348e3f668ab46de494fa456f73cf01fe1",
+        "image": "040f2c1316fe8cdeb16d8c0116a5595dea94bf8826fd4255141e20cb20bfa31c"
+      },
+      "xllm/test/checkpoint_contract.xl": {
+        "sourceSha256": "0ccf229ca8ae982e07d9d11ffbb7ba859f92d2edf7e673cd37f2d0337abb3515",
+        "inputs": "8c6621ab7a1067c732094c96c5301328360d8971c2b8b512a10fbae91b172035",
+        "image": "20eae5ffce2cd5f7374eb1af8c399b215de9df9cb55cd88df1c95c8f43aa60c3"
+      },
+      "xllm/test/request_conditions_contract.xl": {
+        "sourceSha256": "0235338d203af7518969390b1ac3d0dade48b12029e00cd3ba075ec7ba3bf75f",
+        "inputs": "d6430b361de4f7b35d7c01c34fba9c2f0ed9859d1476119364bc5aea675d1c41",
+        "image": "af52b15b8dfce25ede38b4ecdca96804f990b5a1aaa6479e0892e13ddf1769df"
+      },
+      "xllm-session/test/result_metadata.xl": {
+        "sourceSha256": "0cc6f74750554bd67fd22ac8507f9031c88c2a2fd19574d01d20e5264178d4a7",
+        "inputs": "c3958378a6b919a5d82626fc8314669bf728c8d5414a4897243b9cd06e03cb19",
+        "image": "6ef9a9e4a42ae73a2f59359afa2549029d1cb202226b9061888766d759d45e0e"
+      },
+      "xllm-session/test/pending.xl": {
+        "sourceSha256": "b0307823f0a93549ded77ad31775b7141990542f41a7dc44fa561c170a9e8338",
+        "inputs": "9838da9f59062333e636e2f7da7bd2b603e1a05a814f8517991a807b437ed162",
+        "image": "d8089cc73e8653867fc0e15070568eea8e0b8d148750124904eb05042b4a13c2"
+      },
+      "xllm-session/test/bind_request_contract.xl": {
+        "sourceSha256": "27689b8adf1b754ea1f99ec046ea25a46ac8d31969d1b39e063678062fda7c7a",
+        "inputs": "63fdf39157b72362dd59d44cabdbf949a78924ff4cf08baf023f111e3375632e",
+        "image": "3733f7f9b517f671212e5318143b633be5afe53b3cbecd8a43683610bf01242d"
+      },
+      "xllm-session/test/prefix_checkpoint.xl": {
+        "sourceSha256": "7c4ed5abda9389aa6affcb78d26f6290ad492b2fee33729d72ee447dc00dd059",
+        "inputs": "7f2514231a361b4a1a655b713f4c2219b4ee40a748b3586aab9611af8e9b6619",
+        "image": "5f99a88a2d3bc28f3f1d53de719bd936a45c872ae0a67713c25abd7af89e6559"
+      },
+      "xllm-session/test/view.xl": {
+        "sourceSha256": "fe95b95ea904cd8fd88c9c55a7ff23860d50d7bbd752d483b48dc46e7f683a9c",
+        "inputs": "4a34ff41b069398307c07db1a54bfa53d8a3ceb57a531301bd38ad900e627b99",
+        "image": "0218207033def4789ff5029ee9282469af5693aadd3ed6a95a085b61e3f62153"
+      },
+      "xllm-session/test/view_prefix.xl": {
+        "sourceSha256": "fe7fbf5807f5117cf5f24d941f3ebdf1059a6c36e29ef0d19a2d719113c55403",
+        "inputs": "59f5b7c56fe0d27ca370c016857923b0ba0464ea2aedc79adc4bc8000af3d1e8",
+        "image": "c18fd85041d6cda39aba003328e199abbbbd597360ff8cccfd2fd06199dee8af"
+      },
+      "xllm-session/test/view_lifetime.xl": {
+        "sourceSha256": "3acc2f66fee0d569a479d3c44580ca954ed5d552b7c2fe57b1a633feef90a07b",
+        "inputs": "2a66146ef04401434ed7515f4c3bb4904e3fe7b83e55e2409587dc5496db4fb8",
+        "image": "077cbfc30b27494a71cd94610e467791a6c2c4e84bc06faf1ac788cafd4e3c91"
+      },
+      "xllm-session/test/view_replace.xl": {
+        "sourceSha256": "4569466466a5eafd73f2e5bc3783f073c2eac8a99a2cb814392201ca6161bc49",
+        "inputs": "0552aa8c6ee48fef7844c16c51fd5374465da9c8f1c99cef32049458e2c8d3fe",
+        "image": "4f0e71cfc62f239f6e0ee559e874421ce9ea1d502470d61700aa01ed2895acb6"
+      },
+      "xllm-session/examples/reference_asset.xl": {
+        "sourceSha256": "7c9daebb0091ae4feaa76fcda156db2ee78bde1916c5e3686e0b2e3422e67c23",
+        "inputs": "4873516ecc08e6c7f3128fc1bd84c43c90aa8abc7f5151e1fce001ab7fb513f9",
+        "image": "29f839d955b515ffff622f492dc32b90c467aa9a49c416877f51b60c37f77fb1"
+      },
+      "xllm-session/examples/task_delivery.xl": {
+        "sourceSha256": "9f9874f629cd83995d5b9a69c38e527f31122e62966ea8c7afa83979683c8b0c",
+        "inputs": "29459d6c5cf9ae263e359cd09a086cefa808bbf2c63483b99af90f23d724ff17",
+        "image": "3defec557e951b962aec21da3d414d4fffd60fb2f4b876aef7edfebbc3f31f7f"
+      },
+      "xllm-session/examples/pending_result.xl": {
+        "sourceSha256": "09791933ca670be787cf257017545d43599202d0f098f012a167a5fc995c85b6",
+        "inputs": "168c5a3662b5c38de0b1506f9cd15d978202c0496fc97507b2e1c1756a696601",
+        "image": "8b4643c2120974c26853208dd394f07d63ccdc8897c0abe39b26f24e7b5e6d65"
+      },
+      "xllm-session/examples/save_reload.xl": {
+        "sourceSha256": "6281047bcc061ce791cd6a9136664ffd11f44360bd36e914a05b08ea328c6995",
+        "inputs": "205ad3f04a0d5f43a7fab17f12de10c596813a0984403b2a5a5da84445f7e9ec",
+        "image": "fb8b630ab38945f8496645a34bcce521767cb3b883e3c58e5c4f2ba6d3015e3f"
+      },
+      "xllm-session/examples/bind_request.xl": {
+        "sourceSha256": "6255de9858579c20c852b8934c5e5f3a57311d45341ce0317fc070fbf821aa66",
+        "inputs": "e38b57af33dd5753ce6a34a5ef50926a4cdbc5d20d9645a026a10721f977695c",
+        "image": "11757c1a9baea951022ff61f170e9b96d8ddc2c0796bf13bd6e26c8a19f84aa3"
+      },
+      "xllm-session/examples/prefix_history.xl": {
+        "sourceSha256": "f04d7a4e2050606415b2c69b650927539f36b2967befec305e9966edf60a5414",
+        "inputs": "1c16dfa5b911fbbcc7f520b3da25a8f2408dfe3dc390faa2ee68208f08e11238",
+        "image": "34ff5a9c3364e542efb2d3b41fd8d630ccf1bda70314769316acacff05f340ec"
+      },
+      "xllm-session/examples/compact_decision.xl": {
+        "sourceSha256": "12cd592fcf5ef266194f153f20eb37cffd7b923465fdd2e23df5317b483cf020",
+        "inputs": "fd68343bd3d5598fa6f72a2113f1fbc68b6590057f559c87147f3cce18d0aebf",
+        "image": "1c6485fa12c196c9055ddc94bfde55748b6fc5f50d6dcfa183ec03e3ba9ea362"
+      },
+      "xllm-session/examples/compact_cut.xl": {
+        "sourceSha256": "54c3320bcf8dc0ea01527257f1225c13684bf8ac0ca59180a090ec1b4f707cfb",
+        "inputs": "98a687a54ecb83a15dcef5adf571952b376f87da647c4b5985d955e84e41feeb",
+        "image": "f11fb236b5348d3161f60fa0be4b5db2d72bc031c306365213f10b4ff1f036d5"
+      },
+      "xllm-session/examples/plan_summary.xl": {
+        "sourceSha256": "ed3a42812bb35e5a6c6a84c28c6ed8b87927a7d963c6e5c5b9b6cb621e8ee77f",
+        "inputs": "8ee9f752c06a5f8a90eeb31d0c64f1df9f38c037825a7b73f92de106a5a5ed1f",
+        "image": "d7e53c4c4553f64f1c27c55f531d1b3823cd890f5e954662217a4324429bef3e"
+      },
+      "xllm-session/examples/commit_summary.xl": {
+        "sourceSha256": "d9d13313ac2e0083670b516f3841d5cdce925c31ee281a31d3e5aa4d914be72f",
+        "inputs": "355b86daf8c5ee6235422e90ae77555eb6d4eda4d69f6fa63f2f4e7901be37db",
+        "image": "cfd1acbfa1ebe71cf0a40dd3bb5285cc4f0c43fe1557b852da1a096a294e8631"
+      },
+      "xllm-session/examples/observe_entries.xl": {
+        "sourceSha256": "c763bea580de6aa4134a653c3f097fd2eb9d9aca734273d822176fed31e3dd35",
+        "inputs": "7e0aee7b7d918859b64449a6520ab72ca4060df1409b52c2e05b5d969862ac1f",
+        "image": "18c9662b294f405faf074e474a1389a44b84d15b415d58e7de5553c30af9315f"
+      },
+      "xllm-session/examples/copy_or_borrow.xl": {
+        "sourceSha256": "7f976f839d99bf9198d6d5546393e2e83b8357dd1fdbb923222c67e7d3049145",
+        "inputs": "5df89ea160b236e8b762b2b8cb02392cff9ad1e165826c17916a417848ff4c35",
+        "image": "0c8d79ca80539527cbbbf9a4facff12991e26fd50ff9d0882a01684234cc6cd8"
+      },
+      "xllm-session/examples/borrow_messages.xl": {
+        "sourceSha256": "3cf4f18df2ff159e5e87357263f18db18269b03421267a970e0d9bc7545fa4cb",
+        "inputs": "d8a1ceccd6abf21f6732fef521563f6dfc0058e1a31e7fa1e01477f576bf8e6a",
+        "image": "a8c1432b7ee0b74ae1534f46ef685b36ac7bd235c1e2ee3b6fa0e79f342ccc7b"
+      },
+      "xllm-session/examples/finish_borrow.xl": {
+        "sourceSha256": "8e1f1dcd074acfcb668fabfba86746f491e25e0a156e6a4237329ae8088b22f5",
+        "inputs": "d8f6fee35af115be45a507ddf8a47da3586be77660f85bbd80ca3656c86af987",
+        "image": "0c0a85e89ec3481301c4e874e7c5bdd3a384ed2371c9c1a5ca5b6dce7fe7f9c1"
+      },
+      "xllm-session/examples/first_turn.xl": {
+        "sourceSha256": "1bd7abf617cdb3f9f212c0888d5ac76e58b9dd239d52c2dc6602021a8c573e87",
+        "inputs": "461a0d122f9aa5f806a38d765b110736f46bdd613f12ba09578206444b334a9b",
+        "image": "b90747662c95661cbd3a09d66fd06c9a427ce1965a4cafb50f4219d982742601"
+      },
+      "xllm-session/examples/abort_call.xl": {
+        "sourceSha256": "50e33441ded5664828aa3e30ca41c3199dae5f9f3415b34ca2c519eed425fc12",
+        "inputs": "66dc868df02f11330152a36c91a1d36f61e454aa73e262f10975fe118352ec39",
+        "image": "c826e8a62b720c73f39871af54856c6701445e94cfd582ecedcc55cdbf94abf0"
+      },
+      "xllm-session/examples/abort_summary.xl": {
+        "sourceSha256": "d83294da9f5806ed90d5dce93852a2831be90ce8b0afd2f7f274e4b2d148de6c",
+        "inputs": "8fad1b0446337b204a49d7c764f7be43cc6781b384a5f19e0e4e1ed7d12b8b79",
+        "image": "ba139984bcddfb17e8bdbee2a2666785240e8a8503b2676cd41c25c73edb9cd0"
+      },
+      "xllm-session/examples/reference_entry.xl": {
+        "sourceSha256": "1efb0f4bf117190b9eff0f12e7ed160a849b71d47361e22e8eee4bc5156f166d",
+        "inputs": "3d2fc8baf6edc5794ec87c76a6d0395090297b246130ae53c1c6fdf93421b76a",
+        "image": "a598053466d65621997bb4b35da6d8cd71b6e7d4ab6d9e244c276e78a4ce6339"
+      },
+      "xllm-session/examples/branch_turn.xl": {
+        "sourceSha256": "f4be240800f1e7a78cdadadc70514313e4f913202efc912ebbc4a8a861f90613",
+        "inputs": "dc2f46079dd7595985473ce2013df548d671066abb21caf403b97e098019d32a",
+        "image": "449d6f1b13d09d9e7778c22d56658ebd18ff65282272daa953a88820fbf9079d"
+      },
+      "xllm-session/examples/file_notes.xl": {
+        "sourceSha256": "921e791eed1cf4fcb184dfbf8e9cfca739a6ab18dee2f1bd4ba59aebdd2802e0",
+        "inputs": "8f52b24f2f42b511d0381cac2f6c8271b4f3ca84d076467a2ee3792097d0eac4",
+        "image": "28c89a259658f972cdaf5b6eb3f1cb16a5b63d52db6ccbd92fcb0f2ec2414993"
+      },
+      "xllm-session/examples/retain_snapshot.xl": {
+        "sourceSha256": "0849c1090c3dc928e6279494748c6b350be1e1a179696da44dfe0ba5c973ec6e",
+        "inputs": "c2318c6ca0970699cf22ed477daa192da69ab2336f1ec3569bf8197ffe910eee",
+        "image": "8fc6ad3b001816a49cb88190d93a6a062295f48c0578cc47b446d6d705eaa472"
+      },
+      "xllm-session/examples/freeze_turn.xl": {
+        "sourceSha256": "85fd22af4cbc07972320ff41ec9f5db18a3fdb85fea3e209364e10c7a797a613",
+        "inputs": "edfcc38c4ff4ec08f70a58710b0c5a0413fbe334fd7b60d3df6acf9932ae147f",
+        "image": "33226b3923a09b8b662865775d863b5e169f926af301a985219b1d953ed7b210"
+      }
+    }
+  },
+  "limits": [
+    "Guest tool verified each build report and image then reused the paths. Serial transcript retains hashes and package input lists.",
+    "Earlier Linux subset and Windows 103-case suite predate single attachment. Windows extracted replay includes the new entry.",
+    "Not a production installation, a full 25-package switch or an XWORK 4 delivery. No zero-cost claim."
+  ]
+}
