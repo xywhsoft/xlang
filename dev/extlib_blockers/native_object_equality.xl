@@ -1,0 +1,31 @@
+extern "fixtureWireObject" func fixture(c_int kind) as var
+
+func compare(var left, var right, bool expected)
+    assert (left == right) == expected
+    assert (right == left) == expected
+    assert (left != right) != expected
+    assert (right != left) != expected
+end
+
+func main(...) as int
+    var empty = fixture(c_int(0))
+    compare(empty, {}, true)
+    compare(empty, [], false)
+    compare(empty, null, false)
+    var object = fixture(c_int(1))
+    compare(object, fixture(c_int(1)), true)
+    compare(object, {"missing": null, "a\0b": "汉字"}, true)
+    compare(object, {"other": null, "a\0b": "汉字"}, false)
+    compare(object, {"missing": null, "a": "汉字"}, false)
+    compare(object, {"missing": null, "a\0b": "汉语"}, false)
+    compare(object, {"a\0b": "汉字"}, false)
+    compare(fixture(c_int(2)), {"items": [{"a\0b": "汉字", "missing": null}]}, true)
+    dict<int> numbers = {"b": 2, "a": 1}
+    var wire = fixture(c_int(3))
+    compare(wire, numbers, true)
+    numbers["a"] = 9
+    compare(wire, numbers, false)
+    numbers["a"] = 1
+    compare(wire, numbers, true)
+    return 0
+end

@@ -379,8 +379,7 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_char_type.c", D(), {"XRUNTIME_MODULE_RUNTIME_TYPE"}},
     {"src/runtime/xl6_char_value.c", D(R(CHAR_TYPE)), {"XRUNTIME_MODULE_TYPED_VALUE"}},
     {"src/runtime/xl6_array_reference_value.c", D(R(SEQUENCE)), {"XRUNTIME_MODULE_RUNTIME_VALUE_TYPE"}},
-    {"src/runtime/xl6_array_erased.c", D(R(SEQUENCE),R(ARRAY_REFERENCE_VALUE),R(FOREIGN_ERROR)),
-        {"XRUNTIME_MODULE_TYPED_ARRAY_VALUE","XRT_MODULE_VALUE_CONTAINER"}},
+    {"src/runtime/xl6_array_erased.c", D(R(SEQUENCE),R(ARRAY_REFERENCE_VALUE),R(FOREIGN_ERROR)), {"XRUNTIME_MODULE_TYPED_ARRAY_VALUE"}},
     {"src/runtime/xl6_value_admission.c", D(), {"XRT_MODULE_VALUE"}},
     {"src/runtime/xl6_nominal_admission.c", D(), {"XRT_MODULE_VALUE_CONTAINER"}},
     {"src/runtime/xl6_array_reference_admission.c", D(R(SEQUENCE),R(VALUE_ADMISSION)), {NULL}},
@@ -1151,6 +1150,8 @@ static const XL6_ArtifactRuntimeComponent xl6ArtifactComponents[] = {
     {"src/runtime/xl6_foreign_stream_handoff.c",
         D(R(TCP_LANGUAGE),R(TLS_STREAM_LANGUAGE),R(NATIVE_HANDLE_ACCESS),R(NET_BUFFER_CORE),R(CALLBACK_FAILURE)),
         {"XRT_MODULE_NET_TCP","XRT_MODULE_TLS_STREAM","XRT_MODULE_EVENT"}},
+    {"src/runtime/xl6_value_equal.c", D(R(SEQUENCE),R(DICT_NATIVE)),
+        {"XRUNTIME_MODULE_TYPED_ARRAY_VALUE","XRT_MODULE_VALUE_CONTAINER"}},
 };
 _Static_assert(sizeof(xl6ArtifactComponents)/sizeof(xl6ArtifactComponents[0]) == XL6_ARTIFACT_RUNTIME_COUNT,
     "Every resident component needs one dependency descriptor");

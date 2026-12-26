@@ -162,10 +162,10 @@ typedef enum XL6_IrCgenNativeGroup {
 static bool xl6IrCgenPrivateExecution(const XL6_IrModule*,const XL6_IrCgenOptions*);
 
 /* Closed programs whose only dynamic values come from scalar/byte
- * carriers and forwarding operations cannot form a mixed Array pair.
+ * carriers and forwarding operations cannot form a mixed container pair.
  * Keep graph equality there without pulling in typed storage. Any unknown
  * producer, foreign boundary or public entry needs the resident bridge. */
-static bool xl6IrCgenNeedsArrayEquality(const XL6_IrModule* module,const XL6_IrCgenOptions* options)
+static bool xl6IrCgenNeedsContainerEquality(const XL6_IrModule* module,const XL6_IrCgenOptions* options)
 {
     bool equality=false;
     bool open=module->asyncMachineCount || module->generatorMachineCount ||
@@ -655,7 +655,7 @@ int xl6IrCgenVisitResidentSymbolsForPlan(const XL6_IrCgenPlan* plan,
     const XL6_IrCgenOptions* options = &plan->options;
     const XL6_IrCgenNeeds needs = plan->needs;
     bool nativeArray=false,arrayAppend=false,arraySet=false;
-    if (needs.needsXValueCompareRuntime && xl6IrCgenNeedsArrayEquality(module,options) &&
+    if (needs.needsXValueCompareRuntime && xl6IrCgenNeedsContainerEquality(module,options) &&
         !visitor(context,"xl6ValueEqualV1")) return 0;
     if (xl6IrCgenNeedsTccRuntime(module) &&
         !visitor(context,"xl6ArrayInputAcquireBoundedV1")) return 0;

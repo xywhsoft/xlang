@@ -57,6 +57,7 @@
 #include "src/runtime/xl6_array_value.h"
 #include "src/runtime/xl6_array_reference_value.h"
 #include "src/runtime/xl6_array_erased.h"
+#include "src/runtime/xl6_value_equal.h"
 #include "src/runtime/xl6_array_call_frame.h"
 #include "src/runtime/xl6_dict_call_frame.h"
 #include "src/runtime/xl6_array_entry.h"

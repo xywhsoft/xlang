@@ -1,4 +1,4 @@
-"""Exercise dynamic Array equality on original extension cases and independent producers."""
+"""Exercise dynamic Array and dict equality on original extension cases and independent producers."""
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -14,6 +14,7 @@ CASES = ROOT / "test/cases"
 INPUTS = (
     (BLOCKERS / "native_array_equality.xl", BLOCKERS / "native_array_equality_c.c"),
     (BLOCKERS / "native_array_domain.xl", BLOCKERS / "native_array_domain_c.c"),
+    (BLOCKERS / "native_object_equality.xl", BLOCKERS / "native_object_equality_c.c"),
     (BLOCKERS / "money_split_array_equality.xl",),
     (BLOCKERS / "shellwords_split_array_equality.xl",),
     (BLOCKERS / "shellwords_join_var_array_projection.xl",),
