@@ -1,0 +1,46 @@
+import leveldb
+
+func labelPath(string root, string name) as string
+    if root == "" then return name end
+    return path.join(root, name)
+end
+
+// A scanner records three-byte location codes and two-byte counts separately.
+// Assemble the matching rows in place, preserving the separator.
+func main(...)
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    auto fs = leveldb.Environment(memory=(root == ""))
+    if root != "" then
+        if fs.fileExists(root) or not fs.createDir(root).ok() then
+            throw RuntimeError "Expected a fresh directory for labels"
+        end
+    end
+    string codes = labelPath(root, "locations")
+    string quantities = labelPath(root, "counts")
+    assert fs.writeFile(codes, b"N12B07").ok()
+    assert fs.writeFile(quantities, b"1803").ok()
+    auto locations = fs.newSequentialFile(codes)
+    auto counts = fs.newRandomAccessFile(quantities)
+    auto label = Buffer(b"---:--")
+    int rows = 0
+    try
+        while true
+            auto status, size = locations.readInto(label, 0, 3)
+            if not status.ok() then throw RuntimeError "Cannot read locations" end
+            if size == 0 then break end
+            if size != 3 then throw ValueError "Incomplete location code" end
+            auto result, width = counts.readInto(uint64(rows * 2), label, 4)
+            if not result.ok() or width != 2 then throw ValueError "Missing crate count" end
+            assert fs.writeFile(labelPath(root, "label-" + string(rows)), label.toBytes()).ok()
+            rows += 1
+        end
+        auto a, first = fs.readFile(labelPath(root, "label-0"))
+        auto b, second = fs.readFile(labelPath(root, "label-1"))
+        assert a.ok() and b.ok() and (first ?? b"") == b"N12:18" and (second ?? b"") == b"B07:03"
+        println("Combined", rows, "warehouse labels")
+    finally
+        counts.close()
+        locations.close()
+        fs.close()
+    end
+end

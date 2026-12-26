@@ -4,8 +4,60 @@
 #include <cassert>
 #include <cstdio>
 
+static void check_scratch_views()
+{
+    char target[] = "......";
+    size_t size = 99;
+    void *error = nullptr;
+    int calls = 0;
+    auto shifted = [&](Slice *out, char *scratch, size_t wanted) {
+        ++calls;
+        assert(wanted == 4);
+        std::memcpy(scratch, "ABCD", 4);
+        *out = Slice(scratch + 1, 3);
+        return Status::OK();
+    };
+    read_into(target, 6, 3, 4, &size, &error, shifted);
+    assert(error && xl_leveldb_status_code(error) == invalid_argument && !size && !calls);
+    xl_leveldb_status_dispose(error);
+    read_into(target, 6, 1, 4, &size, &error, shifted);
+    assert(!error && size == 3 && calls == 1 && std::string(target) == ".BCDD.");
+
+    void *copy = nullptr;
+    read_file(4, &copy, &size, &error, shifted);
+    assert(!error && size == 3 && std::string(static_cast<char *>(copy), size) == "BCD");
+    xl_leveldb_sst_free(copy);
+
+    // Simulate a file returning a borrowed view outside the caller's storage.
+    std::string external("x\0y", 3);
+    read_into(target, 6, 2, -1, &size, &error, [&](Slice *out, char *, size_t) {
+        *out = Slice(external);
+        return Status::OK();
+    });
+    external.assign("zzz");
+    assert(!error && size == 3 && std::memcmp(target + 2, "x\0y", 3) == 0);
+
+    auto too_long = [](Slice *out, char *, size_t) {
+        *out = Slice("abcdef", 6);
+        return Status::OK();
+    };
+    read_into(target, 6, 2, -1, &size, &error, too_long);
+    assert(xl_leveldb_status_code(error) == corruption && size == 0);
+    xl_leveldb_status_dispose(error);
+    read_file(2, &copy, &size, &error, too_long);
+    assert(xl_leveldb_status_code(error) == corruption && !copy && size == 0);
+    xl_leveldb_status_dispose(error);
+
+    read_into(target, 6, 0, 4, &size, &error, [](Slice *, char *, size_t) {
+        return Status::IOError("read failed");
+    });
+    assert(xl_leveldb_status_code(error) == io_error && size == 0);
+    xl_leveldb_status_dispose(error);
+}
+
 int main()
 {
+    check_scratch_views();
     std::unique_ptr<leveldb::Env> reference(leveldb::NewMemEnv(leveldb::Env::Default()));
     std::string dir;
     assert(reference->GetTestDirectory(&dir).ok());

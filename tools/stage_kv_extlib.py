@@ -170,6 +170,7 @@ def main():
                                                'examples/index_route.xl', 'test/leveldb_separators.xl',
                                                'examples/price_table.xl', 'test/leveldb_table_dependencies.xl',
                                                'examples/restock_table.xl', 'test/leveldb_table_status.xl',
+                                               'test/leveldb_read_into.xl', 'examples/join_labels.xl',
                                                'test/leveldb_table_status_errors.xl',
                                                'examples/start_catalog.xl', 'test/leveldb_open_status.xl',
                                                'test/leveldb_manage_status.xl')})
@@ -329,6 +330,9 @@ def main():
         sources.extend(('src/leveldb_advanced.xl', 'src/leveldb_admin.xl', 'src/leveldb_dependencies.xl'))
         tests.extend(('test/leveldb_resources.xl', 'test/leveldb_admin.xl', 'test/leveldb_providers.xl'))
         sources.extend(('src/leveldb_slice.xl', 'src/leveldb_sst.xl', 'src/leveldb_env.xl', 'src/leveldb_cache.xl'))
+        tests.extend(('examples/basic.xl', 'examples/background.xl', 'examples/dependencies.xl',
+                      'examples/environment.xl', 'examples/iterators.xl', 'examples/maintenance.xl',
+                      'examples/snapshot.xl', 'examples/table.xl'))
         tests.extend(('test/leveldb_sst.xl', 'test/leveldb_env.xl', 'test/leveldb_iterators.xl',
                       'test/leveldb_background.xl', 'test/leveldb_tasks.xl',
                       'examples/receiving_log.xl', 'test/leveldb_shared_log.xl',
@@ -349,6 +353,7 @@ def main():
                       'examples/index_route.xl', 'test/leveldb_separators.xl',
                       'examples/price_table.xl', 'test/leveldb_table_dependencies.xl',
                       'examples/restock_table.xl', 'test/leveldb_table_status.xl',
+                      'test/leveldb_read_into.xl', 'examples/join_labels.xl',
                       'test/leveldb_table_status_errors.xl',
                       'examples/start_catalog.xl', 'test/leveldb_open_status.xl', 'test/leveldb_manage_status.xl'))
         links.extend((f'native/{library.name}', f'native/{sst}'))
@@ -439,7 +444,7 @@ def main():
             tests.append('test/rocksdb_sst_manager.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.24.0' if leveldb else '2.39.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.25.0' if leveldb else '2.39.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

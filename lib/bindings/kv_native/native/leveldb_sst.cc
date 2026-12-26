@@ -371,6 +371,40 @@ struct WritableFile {
     bool building = false;
 };
 
+// A provider may return a borrowed view, including a subview of scratch.
+template <typename Operation>
+Status copy_read(char *target, size_t wanted, size_t *length, Operation read)
+{
+    Slice result;
+    Status status = read(&result, target, wanted);
+    if (!status.ok()) return status;
+    if (result.size() > wanted || (result.size() && !result.data())) {
+        return Status::Corruption("Invalid file read result");
+    }
+    if (!result.empty() && result.data() != target)
+        std::memmove(target, result.data(), result.size());
+    *length = result.size();
+    return Status::OK();
+}
+
+template <typename Operation>
+void read_into(char *buffer, size_t size, int64_t start, int64_t count,
+               size_t *length, void **error, Operation read)
+{
+    *length = 0;
+    *error = capture([&] {
+        if (start < 0 || static_cast<uint64_t>(start) > size || count < -1 || (size && !buffer))
+            return Status::InvalidArgument("Invalid file read buffer");
+        size_t available = size - static_cast<size_t>(start);
+        if (count >= 0 && static_cast<uint64_t>(count) > available)
+            return Status::InvalidArgument("File read exceeds destination");
+        size_t wanted = count < 0 ? available : static_cast<size_t>(count);
+        // Forward zero-length requests too. Some providers validate the file offset.
+        char empty = 0;
+        return copy_read(wanted ? buffer + start : &empty, wanted, length, read);
+    });
+}
+
 template <typename Operation>
 void read_file(size_t wanted, void **data, size_t *length, void **error, Operation read)
 {
@@ -380,15 +414,9 @@ void read_file(size_t wanted, void **data, size_t *length, void **error, Operati
         std::unique_ptr<char, decltype(&std::free)> scratch(
             static_cast<char *>(std::malloc(wanted ? wanted : 1)), std::free);
         if (!scratch) throw std::bad_alloc();
-        Slice result;
-        Status status = read(&result, scratch.get());
-        if (!status.ok()) return status;
-        if (result.size() > wanted) return Status::Corruption("File returned more bytes than requested");
-        if (!result.empty() && result.data() != scratch.get())
-            std::memcpy(scratch.get(), result.data(), result.size());
-        *length = result.size();
-        *data = scratch.release();
-        return Status::OK();
+        Status status = copy_read(scratch.get(), wanted, length, read);
+        if (status.ok()) *data = scratch.release();
+        return status;
     });
 }
 
@@ -1547,8 +1575,8 @@ void xl_leveldb_sst_writable_drop(void *file) { release(static_cast<WritableFile
 void xl_leveldb_sst_sequential_read(void *handle, size_t wanted, void **data, size_t *length, void **error)
 {
     auto *file = static_cast<leveldb::SequentialFile *>(handle);
-    read_file(wanted, data, length, error, [&](Slice *value, char *scratch) {
-        return file->Read(wanted, value, scratch);
+    read_file(wanted, data, length, error, [&](Slice *value, char *scratch, size_t count) {
+        return file->Read(count, value, scratch);
     });
 }
 
@@ -1556,7 +1584,25 @@ void xl_leveldb_sst_random_read(void *handle, uint64_t offset, size_t wanted,
                                 void **data, size_t *length, void **error)
 {
     const auto *file = static_cast<RandomFile *>(handle);
-    read_file(wanted, data, length, error, [&](Slice *value, char *scratch) {
+    read_file(wanted, data, length, error, [&](Slice *value, char *scratch, size_t count) {
+        return file->file->Read(offset, count, value, scratch);
+    });
+}
+
+void xl_leveldb_sst_sequential_read_into(void *handle, char *buffer, size_t size,
+                                         int64_t start, int64_t count, size_t *length, void **error)
+{
+    auto *file = static_cast<leveldb::SequentialFile *>(handle);
+    read_into(buffer, size, start, count, length, error, [&](Slice *value, char *scratch, size_t wanted) {
+        return file->Read(wanted, value, scratch);
+    });
+}
+
+void xl_leveldb_sst_random_read_into(void *handle, uint64_t offset, char *buffer, size_t size,
+                                     int64_t start, int64_t count, size_t *length, void **error)
+{
+    const auto *file = static_cast<RandomFile *>(handle);
+    read_into(buffer, size, start, count, length, error, [&](Slice *value, char *scratch, size_t wanted) {
         return file->file->Read(offset, wanted, value, scratch);
     });
 }

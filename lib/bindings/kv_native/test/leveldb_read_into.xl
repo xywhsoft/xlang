@@ -1,0 +1,59 @@
+import leveldb
+
+func checkReads(leveldb.Environment fs, string name)
+    assert fs.writeFile(name, b"Q\0ABCD").ok()
+    auto seq = fs.newSequentialFile(name)
+    auto at = fs.newRandomAccessFile(name)
+    fs.close()
+    auto target = Buffer(b"......")
+    auto invalid, copied = seq.readInto(target, 2, 5)
+    assert invalid.isInvalidArgument() and copied == 0
+    auto negative, bad = seq.readInto(target, -1, 1)
+    assert negative.isInvalidArgument() and bad == 0
+    auto wrong, amount = at.readInto(uint64(0), target, 0, -2)
+    assert wrong.isInvalidArgument() and amount == 0
+    assert target.toBytes() == b"......"
+
+    // Neither validation failures nor an empty read advance the cursor.
+    auto zero, none = seq.readInto(target, 6)
+    assert zero.ok() and none == 0
+    auto initial, first = seq.readInto(target, 1, 3)
+    assert initial.ok() and first == 3 and target.toBytes() == b".Q\0A.."
+    auto following, last = seq.readInto(target, 2)
+    assert following.ok() and last == 3
+    assert target.toBytes(5) == b".QBCD"
+    auto status, count = seq.readInto(target)
+    assert status.ok() and count == 0
+    seq.close()
+
+    auto endStatus, tail = at.readInto(uint64(4), target, 4, 2)
+    assert endStatus.ok() and tail == 2
+    auto body, full = at.readInto(uint64(0), target)
+    assert body.ok() and full == 6
+    auto empty, got = at.readInto(uint64(0), Buffer(b""))
+    assert empty.ok() and got == 0
+    at.close()
+    assert target.toBytes() == b"Q\0ABCD"
+    int closed = 0
+    try
+        seq.readInto(target)
+    catch RuntimeError error
+        closed += 1
+    end
+    try
+        at.readInto(uint64(0), target)
+    catch RuntimeError error
+        closed += 1
+    end
+    assert closed == 2
+end
+
+func main(...)
+    checkReads(leveldb.Environment(memory=true), "receipt")
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    if root == "" then throw ValueError "Expected a new directory" end
+    auto disk = leveldb.Environment()
+    assert not disk.fileExists(root) and disk.createDir(root).ok()
+    checkReads(disk, path.join(root, "receipt"))
+    println("leveldb bounded file reads ok")
+end

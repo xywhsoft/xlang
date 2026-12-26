@@ -369,6 +369,17 @@ library. The pinned Windows build compiles this module for UCRT.
   `SequentialFile.read` and `RandomAccessFile.read` return a status and optional
   bytes. A successful read at EOF returns empty bytes. Sequential files also
   support `skip`.
+- [Join warehouse labels](examples/join_labels.xl) reads two files into a shared
+  buffer. It runs in memory by default. Set `XLANG_KV_PATH` to a new directory
+  to inspect both inputs and the resulting labels on disk.
+  Use `SequentialFile.readInto(buffer, start=0, count=-1)` or
+  `RandomAccessFile.readInto(offset, buffer, start=0, count=-1)`. The result
+  is a status and a byte count. The file offset and buffer start are in bytes.
+  Set the writable length with `resize()` first. A count of -1 selects the
+  remaining buffer. Invalid ranges return `InvalidArgument` before any I/O.
+  Reads leave the buffer length unchanged. After a short read, use only the
+  reported bytes. On a file error, discard the requested region. A provider
+  may use it as scratch even when the read fails.
 - Use `tableOptions()` to initialize the native default table settings.
   `TableBuilder(file, options?)` writes entries in ascending binary key order.
   `add` rejects duplicate or out-of-order keys before writing. Inspect

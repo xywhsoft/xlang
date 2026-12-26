@@ -238,6 +238,10 @@ XL_LEVELDB_SST_API void xl_leveldb_sst_sequential_read(void *file, size_t wanted
                                                        void **data, size_t *length, void **status);
 XL_LEVELDB_SST_API void xl_leveldb_sst_random_read(void *file, uint64_t offset, size_t wanted,
                                                    void **data, size_t *length, void **status);
+XL_LEVELDB_SST_API void xl_leveldb_sst_sequential_read_into(void *file, char *buffer, size_t size,
+                                                            int64_t start, int64_t count, size_t *length, void **status);
+XL_LEVELDB_SST_API void xl_leveldb_sst_random_read_into(void *file, uint64_t offset, char *buffer, size_t size,
+                                                        int64_t start, int64_t count, size_t *length, void **status);
 XL_LEVELDB_SST_API void *xl_leveldb_sst_sequential_skip(void *file, uint64_t wanted);
 XL_LEVELDB_SST_API void *xl_leveldb_sst_writable_append(void *file, const char *data, size_t length);
 XL_LEVELDB_SST_API void *xl_leveldb_sst_writable_flush(void *file);

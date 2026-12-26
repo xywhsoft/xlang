@@ -24,6 +24,8 @@ extern "xl_leveldb_sst_random_drop" @header("leveldb_sst_abi.h") @no_raise func 
 extern "xl_leveldb_sst_writable_drop" @header("leveldb_sst_abi.h") @no_raise func _writableDrop(point file)
 extern "xl_leveldb_sst_sequential_read" @header("leveldb_sst_abi.h") @no_raise @c_outputs(2,3,4) func _sequentialRead(point file, c_size wanted) as (point,c_size,point)
 extern "xl_leveldb_sst_random_read" @header("leveldb_sst_abi.h") @no_raise @c_outputs(3,4,5) func _randomRead(point file, uint64 offset, c_size wanted) as (point,c_size,point)
+extern "xl_leveldb_sst_sequential_read_into" @header("leveldb_sst_abi.h") @no_raise @c_span(1,"char*","size_t") @c_outputs(5,6) func _sequentialReadInto(point file, Buffer target, int64 start, int64 count) as (c_size,point)
+extern "xl_leveldb_sst_random_read_into" @header("leveldb_sst_abi.h") @no_raise @c_span(2,"char*","size_t") @c_outputs(6,7) func _randomReadInto(point file, uint64 offset, Buffer target, int64 start, int64 count) as (c_size,point)
 extern "xl_leveldb_sst_sequential_skip" @header("leveldb_sst_abi.h") @no_raise func _sequentialSkip(point file, uint64 wanted) as point
 extern "xl_leveldb_sst_writable_append" @header("leveldb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") func _writableAppend(point file, bytes data) as point
 extern "xl_leveldb_sst_writable_flush" @header("leveldb_sst_abi.h") @no_raise func _writableFlush(point file) as point
@@ -220,6 +222,11 @@ export class SequentialFile
         return _sstReadResult(data, length, error)
     end
 
+    func readInto(Buffer target, int start=0, int count=-1) as (Status,int)
+        auto length, error = _sequentialReadInto(self.checkedHandle(), target, int64(start), int64(count))
+        return _cppStatus(error), int(length)
+    end
+
     func skip(uint64 wanted) as Status
         return _cppStatus(_sequentialSkip(self.checkedHandle(), wanted))
     end
@@ -273,6 +280,11 @@ export class RandomAccessFile
         point file = self.handle
         if file == null then throw RuntimeError "LevelDB random-access file is closed" end
         return file
+    end
+
+    func readInto(uint64 offset, Buffer target, int start=0, int count=-1) as (Status,int)
+        auto length, error = _randomReadInto(self.nativeHandle(), offset, target, int64(start), int64(count))
+        return _cppStatus(error), int(length)
     end
 
     func read(uint64 offset, c_size wanted) as (Status,bytes?)
