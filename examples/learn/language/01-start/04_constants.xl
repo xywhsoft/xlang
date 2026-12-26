@@ -1,7 +1,8 @@
 // 固定每箱的数量，再计算两箱物品的总数。
 // 运行 xl run examples/learn/language/01-start/04_constants.xl
-// 预期输出 42。试着再增加一箱。
+// 预期输出 42。把 boxes 改成 3，再算总数。
 
+// 每箱件数用 const 固定，程序中只能给箱数重新赋值。
 const int itemsPerBox = 21
 int boxes = 2
 println(itemsPerBox * boxes)

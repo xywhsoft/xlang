@@ -3,6 +3,7 @@
 
 for number in range(1, 6)
     if number % 2 == 0 then
+        // 当前数字能被 2 整除，跳过本轮余下的打印，继续取下一个数。
         continue
     end
     println(number)

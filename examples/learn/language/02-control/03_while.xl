@@ -5,5 +5,6 @@
 int remaining = 3
 while remaining > 0
     println(remaining)
+    // 每轮减 1，让条件最终变成 false。
     remaining -= 1
 end

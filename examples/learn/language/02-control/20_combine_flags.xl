@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/language/02-control/20_combine_flags.xl
+// 预期依次输出 3、true 和 false。
+// 只保留 canRead，观察三个结果分别怎样变化。
+
+int canRead = 0b001
+int canWrite = 0b010
+int canPrint = 0b100
+// | 把两个权限合在一起，得到 0b011。
+int flags = canRead | canWrite
+println(flags)
+// & 只查看指定位置。该位为 1 时，结果就不等于 0。
+println((flags & canWrite) != 0)
+println((flags & canPrint) != 0)

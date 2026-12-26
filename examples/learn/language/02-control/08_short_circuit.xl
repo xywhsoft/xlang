@@ -1,10 +1,11 @@
 // 运行 xl run examples/learn/language/02-control/08_short_circuit.xl
-// 预期依次输出 false 和 true。把第二个除数改成 6，观察条件结果。
+// 预期依次输出 false 和 true。把第二次的 size 改成 6，预测能否装满三箱。
 
-func allowsMoreThanTwo(int total, int size) as bool
-    // and 左边为 false 时，右边的除法不会执行。
-    return size != 0 and total / size > 2
-end
+int total = 12
+int size = 0
+// and 左侧为 false 时，结果已经确定，右侧的除法会被跳过。
+println(size != 0 and total / size >= 3)
 
-println(allowsMoreThanTwo(12, 0))
-println(allowsMoreThanTwo(12, 3))
+size = 3
+// 现在每箱装 3 件，右侧的除法会执行，12 件可以装满 4 箱。
+println(size != 0 and total / size >= 3)

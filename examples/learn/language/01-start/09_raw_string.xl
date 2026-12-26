@@ -1,5 +1,6 @@
 // 运行 xl run examples/learn/language/01-start/09_raw_string.xl
 // 预期输出 reports\orders.txt。试着在 r 字面量里再写一个反斜杠。
 
+// r 后的字符串原样保留反斜杠，路径可以直接照写。
 string name = r"reports\orders.txt"
 println(name)

@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/language/01-start/24_escape_quotes.xl
+// 预期分两行输出 say "hello" 和 reports\orders.txt。
+// 把 hello 换成自己的名字，保留输出中的双引号。
+
+// 反斜杠让紧随其后的双引号成为正文。连续两个反斜杠表示一个反斜杠。
+println("say \"hello\"")
+println("reports\\orders.txt")

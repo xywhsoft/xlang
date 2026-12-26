@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/language/01-start/22_scientific_notation.xl
+// 预期依次输出 125.0、125.0 和 1.25。
+// 将 e2 改为 e1，预测第二行的结果。
+
+float grams = 125.0
+// e2 表示乘以 10 的二次方，e-2 表示除以 100。
+float sameGrams = 1.25e2
+// 将 125 克均分为 100 份，每份重 1.25 克。
+float perServing = 125e-2
+println(grams)
+println(sameGrams)
+println(perServing)

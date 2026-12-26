@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/language/01-start/23_compare_amount.xl
+// 预期依次输出 false、true。
+// 将金额改成 49，再改成 51。哪一次两行结果不同？
+
+int amount = 50
+// bool 可以保存一次比较的结果。>= 把刚好等于门槛的情况也算进去。
+bool aboveLimit = amount > 50
+bool freeShipping = amount >= 50
+println(aboveLimit)
+println(freeShipping)

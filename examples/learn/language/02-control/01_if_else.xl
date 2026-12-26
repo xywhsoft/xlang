@@ -3,7 +3,9 @@
 // 试一试：分别用 49 和 50 测试免运费的边界。
 
 int amount = 60
-if amount >= 50 then
+bool freeShipping = amount >= 50
+// 条件为 true 时执行第一段，否则执行 else 里的语句。
+if freeShipping then
     println("free shipping")
 else
     println("shipping applies")

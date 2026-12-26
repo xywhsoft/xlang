@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/language/02-control/14_count_with_range.xl
+// 预期依次输出 0、1、2。
+// 把次数改为 1，再改为 0，比较输出的行数。
+
+// 每次循环，step 依次取一个值。range(3) 到 3 之前就停下。
+for step in range(3)
+    println(step)
+end

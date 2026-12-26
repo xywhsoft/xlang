@@ -6,45 +6,81 @@
 
 ## 开始写程序
 
-先打印一行，再理解变量、字面量和程序输入。
+第一次学习请按这里的链接顺序阅读。文件编号用于定位源码，后来补入的小练习会穿插在原有课程之间。
+
+### 打印和更新库存
+
+先运行一行输出。再从库存 2 件开始，进货 3 件，看看同一个变量如何保存新值。
 
 - [打印第一行](01-start/01_hello.xl)
-- [用换行或分号分隔语句](01-start/15_separate_statements.xl)
-- [嵌套两层块注释](01-start/16_nest_block_comments.xl)
-- [观察顶层语句先于 main 执行](01-start/14_top_level_before_main.xl)
 - [声明和更新变量](01-start/02_variables.xl)
-- [用 typedef 给类型起别名](01-start/11_type_alias.xl)
+- [用换行或分号分隔独立语句](01-start/15_separate_statements.xl)
+- [在块注释中保留另一段注释](01-start/16_nest_block_comments.xl)
+- [用复合赋值记录进货和售出](01-start/20_update_stock.xl)
+- [把变量的值填进字符串](01-start/21_print_stock.xl)
 - [推断局部变量类型](01-start/03_type_inference.xl)
 - [用 const 固定一个值](01-start/04_constants.xl)
 - [用大小写区分标识符](01-start/07_identifier_case.xl)
 - [用中文写变量名](01-start/12_unicode_identifier.xl)
-- [用不同进制写同一个整数](01-start/08_number_bases.xl)
+
+### 写出不同类型的值
+
+先比较两种写法的输出，再尝试改变数值或文字。最后一课把金额比较的结果存入布尔变量，下一节用它决定运费。
+
+- [在字符串里写引号和反斜杠](01-start/24_escape_quotes.xl)
 - [保留字符串里的反斜杠](01-start/09_raw_string.xl)
 - [在字符串里保留源码中的换行](01-start/13_multiline_string.xl)
-- [写固定日期](01-start/17_write_date_literal.xl)
-- [写时分秒](01-start/18_write_clock_literal.xl)
-- [把日期和时分秒写在一起](01-start/19_write_datetime_literal.xl)
 - [显式把整数文本转换成整数](01-start/05_convert_text.xl)
-- [用 var 保存不同类型的值](01-start/10_dynamic_value.xl)
-- [从命令行读取一个参数](01-start/06_command_line.xl)
+- [用小数和科学计数法表示同一个量](01-start/22_scientific_notation.xl)
+- [用比较得到布尔值](01-start/23_compare_amount.xl)
 
 ## 控制流
 
-先按条件选分支，再循环、跳过一项或提前退出。
+### 根据条件做决定
+
+从 50 元的免运费门槛开始。先让程序选择一段代码，再选择一个值，最后组合两个条件。
 
 - [按条件选择分支](02-control/01_if_else.xl)
 - [按顺序选择多个条件](02-control/04_elseif.xl)
 - [用条件表达式选择一个值](02-control/10_select_value.xl)
+- [用 and 和 or 组合条件](02-control/18_combine_conditions.xl)
 - [用短路条件避免除零](02-control/08_short_circuit.xl)
-- [用位运算读取和清除标志](02-control/09_bit_flags.xl)
-- [用位移和异或切换一个标志](02-control/13_toggle_one_bit.xl)
+
+### 一次处理一项
+
+先看循环每次取到的值，再累加、改变步长、对照索引。读到两层循环时，可以在纸上画出三行三列，划掉没访问的位置。
+
+- [用 range 从零开始计数](02-control/14_count_with_range.xl)
 - [用 range 重复累加](02-control/02_for_range.xl)
+- [给 range 指定步长](02-control/15_range_step.xl)
+- [区分循环的索引和取到的值](02-control/16_range_index.xl)
 - [在条件成立时重复](02-control/03_while.xl)
 - [先执行循环体再判断条件](02-control/07_post_test_loop.xl)
+- [用余数判断能否平分](02-control/17_remainder.xl)
 - [跳过不需要处理的循环项](02-control/05_continue.xl)
 - [在找到目标时结束循环](02-control/06_break.xl)
 - [找到坐标后结束两层循环](02-control/11_break_two_loops.xl)
 - [从内层循环继续下一行](02-control/12_continue_outer_loop.xl)
+
+### 选读：其他类型和字面量
+
+接着学习主线时，可直接进入[函数](#函数)。想给类型起别名、在同一个变量里换用不同类型的值，或写固定日期时，再读下面几课。
+
+- [用 typedef 给类型起别名](01-start/11_type_alias.xl)
+- [用 var 保存不同类型的值](01-start/10_dynamic_value.xl)
+- [用日期字面量表示固定日历日期](01-start/17_write_date_literal.xl)
+- [用时刻字面量表示钟面时间](01-start/18_write_clock_literal.xl)
+- [把日期与时刻写在同一个字面量](01-start/19_write_datetime_literal.xl)
+
+### 选读：二进制和位运算
+
+先看二进制的每一位，再用其中一位表示一项权限。
+
+- [用不同进制写同一个整数](01-start/08_number_bases.xl)
+- [用按位或合并标志，用按位与检查标志](02-control/20_combine_flags.xl)
+- [用掩码观察取反后的低四位](02-control/19_invert_bits.xl)
+- [用位运算读取和清除标志](02-control/09_bit_flags.xl)
+- [用位移定位要切换的开关](02-control/13_toggle_one_bit.xl)
 
 ## 函数
 
@@ -82,6 +118,13 @@
 - [取两个集合的交集](04-data/12_intersect_sets.xl)
 - [保留列表中不连续的索引](04-data/07_sparse_list.xl)
 - [把有类型的数组放入动态值](04-data/17_box_typed_array.xl)
+
+## 程序入口与参数
+
+已经学会函数、分支和数组下标后，再回来看程序启动时怎样接收输入。试一试只给出程序名的情况。
+
+- [观察顶层语句先于 main 执行](01-start/14_top_level_before_main.xl)
+- [从命令行读取一个参数](01-start/06_command_line.xl)
 
 ## 类型、可空值与精确金额
 

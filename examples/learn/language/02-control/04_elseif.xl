@@ -2,6 +2,7 @@
 // 预期输出 standard。试着把重量改成 1、5 和 6。
 
 int kilograms = 3
+// 从上往下检查，命中一个分支后就跳过剩下的分支。
 if kilograms <= 1 then
     println("small")
 elseif kilograms <= 5 then

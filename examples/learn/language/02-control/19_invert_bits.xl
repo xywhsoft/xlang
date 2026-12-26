@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/language/02-control/19_invert_bits.xl
+// 预期依次输出 5 和 10。
+// 将输入改成 0b1111，先画出取反后的低四位。
+
+int switches = 0b0101
+int lowFour = 0b1111
+// ~ 翻转整数的所有位。再用 & 只留下最低四位，得到 0b1010。
+println(switches)
+println((~switches) & lowFour)

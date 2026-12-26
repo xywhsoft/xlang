@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/language/02-control/18_combine_conditions.xl
+// 预期依次输出 false、true。
+// 将 hasTicket 改为 true，比较两种入场规则。
+
+bool hasTicket = false
+bool onGuestList = true
+// 第一种规则要求两项都满足，第二种只需满足其中一项。
+println(hasTicket and onGuestList)
+println(hasTicket or onGuestList)

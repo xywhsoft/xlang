@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/language/01-start/21_print_stock.xl
+// 预期输出 tea: 5。
+// 改变 stock 的初值，观察输出中哪一段跟着变化。
+
+string product = "tea"
+int stock = 5
+// 在引号前加 f，花括号里的变量会换成当前值。
+println(f"{product}: {stock}")

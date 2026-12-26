@@ -1,11 +1,13 @@
 // 运行 xl run examples/learn/language/02-control/09_bit_flags.xl
-// 预期依次输出 true、false 和 true。试着把最后一次清除的标记改成 canRead。
+// 预期依次输出 true、false 和 true。将 ~canWrite 换成 ~canRead，看看保留了哪项权限。
 
+// 把 1 向左移动 0 位和 1 位，分别对应二进制的 01 和 10。
 int canRead = 1 << 0
 int canWrite = 1 << 1
 int flags = canRead | canWrite
 
 println((flags & canWrite) != 0)
+// ~canWrite 只在写权限对应的位上为 0，按位与会保留其余权限。
 flags = flags & ~canWrite
 println((flags & canWrite) != 0)
 println((flags & canRead) != 0)

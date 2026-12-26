@@ -100,6 +100,31 @@
       "stdout": "2024-02-29 21:15:00\ntrue\n"
     },
     {
+      "path": "language/01-start/20_update_stock.xl",
+      "title": "用复合赋值记录进货和售出",
+      "stdout": "5\n4\n"
+    },
+    {
+      "path": "language/01-start/21_print_stock.xl",
+      "title": "把变量的值填进字符串",
+      "stdout": "tea: 5\n"
+    },
+    {
+      "path": "language/01-start/22_scientific_notation.xl",
+      "title": "用小数和科学计数法表示同一个量",
+      "stdout": "125.0\n125.0\n1.25\n"
+    },
+    {
+      "path": "language/01-start/23_compare_amount.xl",
+      "title": "用比较得到布尔值",
+      "stdout": "false\ntrue\n"
+    },
+    {
+      "path": "language/01-start/24_escape_quotes.xl",
+      "title": "在字符串里写引号和反斜杠",
+      "stdout": "say \"hello\"\nreports\\orders.txt\n"
+    },
+    {
       "path": "language/02-control/01_if_else.xl",
       "title": "按条件选择分支",
       "stdout": "free shipping\n"
@@ -127,7 +152,7 @@
     {
       "path": "language/02-control/06_break.xl",
       "title": "在找到目标时结束循环",
-      "stdout": "3\n"
+      "stdout": "1\n2\n3\n"
     },
     {
       "path": "language/02-control/07_post_test_loop.xl",
@@ -163,6 +188,41 @@
       "path": "language/02-control/13_toggle_one_bit.xl",
       "title": "用位移定位要切换的开关",
       "stdout": "0\n7\n5\n"
+    },
+    {
+      "path": "language/02-control/14_count_with_range.xl",
+      "title": "用 range 从零开始计数",
+      "stdout": "0\n1\n2\n"
+    },
+    {
+      "path": "language/02-control/15_range_step.xl",
+      "title": "给 range 指定步长",
+      "stdout": "2\n4\n6\n"
+    },
+    {
+      "path": "language/02-control/16_range_index.xl",
+      "title": "区分循环的索引和取到的值",
+      "stdout": "0 -> 2\n1 -> 4\n2 -> 6\n"
+    },
+    {
+      "path": "language/02-control/17_remainder.xl",
+      "title": "用余数判断能否平分",
+      "stdout": "1\nfalse\n"
+    },
+    {
+      "path": "language/02-control/18_combine_conditions.xl",
+      "title": "用 and 和 or 组合条件",
+      "stdout": "false\ntrue\n"
+    },
+    {
+      "path": "language/02-control/19_invert_bits.xl",
+      "title": "用掩码观察取反后的低四位",
+      "stdout": "5\n10\n"
+    },
+    {
+      "path": "language/02-control/20_combine_flags.xl",
+      "title": "用按位或合并标志，用按位与检查标志",
+      "stdout": "3\ntrue\nfalse\n"
     },
     {
       "path": "language/03-functions/01_return_value.xl",

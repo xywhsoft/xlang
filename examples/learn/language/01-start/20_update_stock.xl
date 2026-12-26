@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/language/01-start/20_update_stock.xl
+// 预期先输出进货后的 5，再输出售出后的 4。
+// 把售出数量改为 5，最后还剩几件？
+
+int stock = 2
+// stock += 3 等价于把 stock + 3 的结果写回 stock。
+stock += 3
+println(stock)
+stock -= 1
+println(stock)

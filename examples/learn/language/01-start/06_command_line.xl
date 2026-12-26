@@ -1,8 +1,10 @@
 // 运行 xl run examples/learn/language/01-start/06_command_line.xl -- Lin
 // 预期输出 Hello, Lin。试着换一个名字。
+// -- 将程序自己的实参与 xl 的选项分开。去掉 -- Lin，看看缺少名字时的提示。
 // arg[0] 是程序名，arg[1] 从用户提供的第一个参数开始。
 
 func main(...) as int
+    // 先检查总数，确认第二个位置存在，才能读取 arg[1]。
     if arg.length < 2 then
         println("Give one name after --")
         return 1

@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/language/02-control/17_remainder.xl
+// 预期依次输出 1 和 false。
+// 将饼干数改为 8，观察余数与判断结果。
+
+int cookies = 7
+// 每袋装两块，% 取出装满若干袋后剩下的块数。
+int left = cookies % 2
+println(left)
+println(left == 0)
