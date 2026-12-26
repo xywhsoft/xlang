@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/03-files/131_pack_limits.xl
+// 假设每张图标解码后最多 1024 字节，缓存只准备同时保留两张。
+auto options = vfs.packOptions(maxEntries=uint64(10), maxIndexBytes=uint64(4096),
+    maxEntryBytes=uint64(1024), maxDecodedBytes=uint64(8192), cacheBytes=uint64(2048))
+
+// 默认的格式 0 表示自动识别。索引、单个条目、累计解码量和缓存分别受限。
+println(options.format == uint64(0))
+println(int(options.maxEntries))
+println(int(options.maxIndexBytes))
+println(int(options.maxEntryBytes))
+println(int(options.maxDecodedBytes))
+println(int(options.cacheBytes))

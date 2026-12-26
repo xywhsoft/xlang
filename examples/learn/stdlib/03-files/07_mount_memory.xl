@@ -4,8 +4,13 @@
 
 auto filesystem = vfs.create()
 auto resources = vfs.memory()
-resources.put("status.txt", b"ready")
-resources.seal()
+if not resources.put("status.txt", b"ready") then
+    throw IOError "could not add status"
+end
+// 完成写入后封存资源，随后用挂载前缀访问它。
+if not resources.seal() then
+    throw IOError "could not seal resources"
+end
 
 auto mounted = filesystem.mount("/app", resources)
 try

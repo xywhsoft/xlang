@@ -1,0 +1,30 @@
+// 运行 xl run examples/learn/stdlib/03-files/134_take_pack.xl
+// 把同一个文件交给资源包之后，原变量和别名的状态会怎样变化？
+
+from "./lesson_pack.xl" import writeLessonPack
+
+string work = dir.temp(prefix="xlang-take-pack-")
+try
+    string pathName = writeLessonPack(work)
+    auto source = file.open(pathName)
+    auto sameFile = source
+    try
+        auto pack = vfs.takePack(source, vfs.packOptions())
+        println(source.closed)
+        println(sameFile.closed)
+        auto storage = vfs.create()
+        auto mount = storage.mount("/demo", pack)
+        try
+            println(storage.readBytes("/demo/entry.bin").length)
+        finally
+            mount.unmount()
+        end
+    finally
+        // 只有接管失败时，文件才仍由我们负责关闭。
+        if not source.closed then
+            source.close()
+        end
+    end
+finally
+    dir.delete(work)
+end

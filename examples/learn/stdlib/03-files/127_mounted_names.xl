@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/stdlib/03-files/127_mounted_names.xl
+// 资源内部名称不包含挂载前缀。试着把 /shop 改成 /market。
+auto memory = vfs.memory()
+if not memory.put("labels/tea.txt", "tea") then
+    throw IOError "could not add label"
+end
+if not memory.seal() then
+    throw IOError "could not seal labels"
+end
+
+auto storage = vfs.create()
+auto mount = storage.mount("/shop", memory)
+try
+    println(mount.id != uint64(0))
+    auto info = storage.stat("/shop/labels/tea.txt")
+    println(info.name)
+    println(int(info.size))
+finally
+    mount.unmount()
+end

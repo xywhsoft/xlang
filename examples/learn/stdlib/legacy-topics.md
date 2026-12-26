@@ -20,7 +20,7 @@
 | `io/stdlib_fs_async_extended.xl` | [把打开的文件交给异步句柄](03-files/10_transfer_file_to_async_handle.xl) | 复习[输入快照](03-files/102_byte_snapshot.xl)、[目录统计](03-files/111_async_tree_size.xl)和[异步清理](03-files/113_async_cleanup.xl)。 |
 | `io/stdlib_fs_advanced.xl` | [原子替换文本](03-files/08_replace_text_atomically.xl)、[相对于目录打开文件](03-files/13_open_file_relative_to_root.xl) | 继续阅读[文件信息](03-files/README.md#文件信息)、[目录快照](03-files/54_saved_entries.xl)与[平台差异](03-files/README.md#链接和平台差异)。 |
 | `io/stdlib_fs_walk.xl` | [遍历时跳过子目录](03-files/12_skip_directory_during_walk.xl) | 从[目录快照](03-files/54_saved_entries.xl)到[访问顺序](03-files/60_visit_events.xl)、[提前结束](03-files/61_stop_at_first_file.xl)和[错误回调](03-files/62_walk_error.xl)。 |
-| `io/stdlib_vfs.xl` | [挂载内存资源](03-files/07_mount_memory.xl) | 挂载实体目录和归档，资源接管与释放。 |
+| `io/stdlib_vfs.xl` | [挂载内存资源](03-files/07_mount_memory.xl) | 按顺序试试[挂载磁盘目录](03-files/129_mount_directory.xl)、[优先级](03-files/130_resource_priority.xl)、[资源包](03-files/132_open_pack.xl)和[接管文件](03-files/134_take_pack.xl)。 |
 | `io/stdlib_fs_file.xl` | [定位并读取挂载文件](03-files/11_seek_in_mounted_file.xl) | 原版还演示文件元数据和目录项快照。 |
 | `io/stdlib_console.xl` | [分别写入标准输出和标准错误](20-console/01_choose_output_stream.xl)、[给状态行设置样式](20-console/02_apply_named_style.xl) | 原版还探测终端尺寸，并在可交互终端中演示短会话。 |
 | `io/stdlib_console_codes.xl` | [用命名常量设置样式](20-console/02_apply_named_style.xl)、[用命名常量控制遍历](03-files/12_skip_directory_during_walk.xl) | 原版核对终端按键、事件、文件标志与遍历返回码。 |

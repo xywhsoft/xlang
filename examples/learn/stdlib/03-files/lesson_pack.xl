@@ -1,0 +1,16 @@
+// 三节资源包课共用的数据。对应 tools/stdlib_vfs_fixture.py 的 XRTPACK v1 样本。
+// 从十六进制还原 164 个字节，方便直接运行课程，无需预先安装打包工具。
+export func writeLessonPack(string directory) as string
+    string header = "5852545041434b000100000050000000000000000100000050000000000000000300000000000000"
+    header += "53000000000000003100000000000000a4000000000000000300000000000000e36ec3fa00000000"
+    // 文件内容为字母 a、零字节和字母 b，索引中的名称为 entry.bin。
+    string content = "610062"
+    string index = "09000000000000005000000000000000030000000000000003000000000000007178e81500000000"
+    index += "656e7472792e62696e"
+    string trailer = "58525450454e4400a4000000000000000000000000000000497ae03300000000"
+
+    Buffer archive = Buffer.fromHex(header + content + index + trailer)
+    string target = path.join(directory, "sample.xrtpack")
+    io.writeFile(target, archive, io.createNew)
+    return target
+end

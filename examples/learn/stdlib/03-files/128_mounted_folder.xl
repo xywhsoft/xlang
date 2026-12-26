@@ -1,0 +1,26 @@
+// 运行 xl run examples/learn/stdlib/03-files/128_mounted_folder.xl
+// 放入一个子目录下的文件，再用虚拟路径打开该子目录。
+auto storage = vfs.create()
+auto memory = vfs.memory()
+if not memory.put("labels/tea.txt", "tea") then
+    throw IOError "could not add label"
+end
+if not memory.seal() then
+    throw IOError "could not seal labels"
+end
+
+auto mount = storage.mount("/shop", memory)
+try
+    auto folder = storage.openDir("/shop/labels", 1)
+    try
+        while folder.advance()
+            auto item = folder.current()
+            println(item.name)
+            println(item.nameBytes == b"tea.txt")
+        end
+    finally
+        folder.close()
+    end
+finally
+    mount.unmount()
+end

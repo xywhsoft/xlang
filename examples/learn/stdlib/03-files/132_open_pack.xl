@@ -1,0 +1,23 @@
+// 运行 xl run examples/learn/stdlib/03-files/132_open_pack.xl
+// 配套模块只负责把一个小型示例包写到临时目录里。
+
+from "./lesson_pack.xl" import writeLessonPack
+
+string work = dir.temp(prefix="xlang-open-pack-")
+try
+    string pathName = writeLessonPack(work)
+    auto pack = vfs.pack(pathName)
+    // 这个示例采用 XRTPACK 第 1 版，包含一个 entry.bin。
+    println(pack.format)
+    auto storage = vfs.create()
+    auto mount = storage.mount("/demo", pack)
+    try
+        bytes entry = storage.readBytes("/demo/entry.bin")
+        println(entry.length)
+        println(entry == b"a\0b")
+    finally
+        mount.unmount()
+    end
+finally
+    dir.delete(work)
+end

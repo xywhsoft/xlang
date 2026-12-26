@@ -1649,6 +1649,55 @@
       ]
     },
     {
+      "path": "stdlib/03-files/127_mounted_names.xl",
+      "title": "区分资源相对名称和完整虚拟路径",
+      "stdout": "true\ntea.txt\n3\n"
+    },
+    {
+      "path": "stdlib/03-files/128_mounted_folder.xl",
+      "title": "浏览挂载目录中的条目",
+      "stdout": "tea.txt\ntrue\n"
+    },
+    {
+      "path": "stdlib/03-files/129_mount_directory.xl",
+      "title": "把临时文件夹挂到虚拟路径",
+      "stdout": "tea\ntrue\n"
+    },
+    {
+      "path": "stdlib/03-files/130_resource_priority.xl",
+      "title": "观察同一路径下的资源优先级和回退",
+      "stdout": "large\ntea\nsmall\n"
+    },
+    {
+      "path": "stdlib/03-files/131_pack_limits.xl",
+      "title": "给小型资源包设置条目、解码和缓存上限",
+      "stdout": "true\n10\n4096\n1024\n8192\n2048\n"
+    },
+    {
+      "path": "stdlib/03-files/132_open_pack.xl",
+      "title": "识别并挂载一个只有单个条目的资源包",
+      "stdout": "1\n3\ntrue\n",
+      "files": [
+        "lesson_pack.xl"
+      ]
+    },
+    {
+      "path": "stdlib/03-files/133_pack_cache.xl",
+      "title": "对照第一次读取和重复读取的缓存统计",
+      "stdout": "0\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\n",
+      "files": [
+        "lesson_pack.xl"
+      ]
+    },
+    {
+      "path": "stdlib/03-files/134_take_pack.xl",
+      "title": "把打开的文件交由资源包管理",
+      "stdout": "true\ntrue\n3\n",
+      "files": [
+        "lesson_pack.xl"
+      ]
+    },
+    {
       "path": "stdlib/04-time/02_parse_time.xl",
       "title": "将时间文本解析为 time",
       "stdout": "2024-02-29\n"

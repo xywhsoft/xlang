@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/stdlib/03-files/129_mount_directory.xl
+// 虚拟路径和原文件路径不同。解除挂载后，磁盘文件是否还在？
+
+string work = dir.temp(prefix="xlang-mount-directory-")
+try
+    string item = path.join(work, "item.txt")
+    if not file.writeText(item, "tea") then
+        throw IOError "could not save item"
+    end
+    auto storage = vfs.create()
+    // 磁盘提供者默认只读，/shop 对应工作目录 work。
+    auto mount = storage.mount("/shop", vfs.disk(work))
+    try
+        println(encoding.decodeUtf8(storage.readBytes("/shop/item.txt")))
+    finally
+        mount.unmount()
+    end
+    println(file.exists(item))
+finally
+    dir.delete(work)
+end

@@ -1,0 +1,29 @@
+// 运行 xl run examples/learn/stdlib/03-files/130_resource_priority.xl
+// 默认设置有两个字段，临时设置只覆盖其中一个。
+auto defaults = vfs.memory()
+if not defaults.put("size", "small") or not defaults.put("drink", "tea") then
+    throw IOError "could not prepare defaults"
+end
+auto changes = vfs.memory()
+if not changes.put("size", "large") then
+    throw IOError "could not prepare changes"
+end
+if not defaults.seal() or not changes.seal() then
+    throw IOError "could not seal settings"
+end
+
+auto storage = vfs.create()
+auto base = storage.mount("/settings", defaults, 0)
+try
+    auto overlay = storage.mount("/settings", changes, 10)
+    try
+        // 优先读优先级更高的层。它没有提供 drink，于是回到默认层。
+        println(encoding.decodeUtf8(storage.readBytes("/settings/size")))
+        println(encoding.decodeUtf8(storage.readBytes("/settings/drink")))
+    finally
+        overlay.unmount()
+    end
+    println(encoding.decodeUtf8(storage.readBytes("/settings/size")))
+finally
+    base.unmount()
+end

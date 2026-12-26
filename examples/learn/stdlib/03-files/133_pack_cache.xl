@@ -1,0 +1,33 @@
+// 运行 xl run examples/learn/stdlib/03-files/133_pack_cache.xl
+// 同一个条目连续读取两次。观察加载、未命中和命中次数的变化。
+
+from "./lesson_pack.xl" import writeLessonPack
+
+string work = dir.temp(prefix="xlang-pack-cache-")
+try
+    string pathName = writeLessonPack(work)
+    auto options = vfs.packOptions(cacheBytes=uint64(16))
+    auto pack = vfs.pack(pathName, options)
+    auto storage = vfs.create()
+    auto mount = storage.mount("/demo", pack)
+    try
+        auto before = pack.stats()
+        bytes first = storage.readBytes("/demo/entry.bin")
+        auto loaded = pack.stats()
+        bytes second = storage.readBytes("/demo/entry.bin")
+        auto repeated = pack.stats()
+
+        // 每次 stats 都保存当时的计数。首次读取需要加载，第二次可复用。
+        println(int(before.loads))
+        println(loaded.misses > before.misses)
+        println(repeated.hits > loaded.hits)
+        println(first == second)
+        println(repeated.failures == uint64(0))
+        println(repeated.evictions == uint64(0))
+        println(repeated.residentBytes <= options.cacheBytes)
+    finally
+        mount.unmount()
+    end
+finally
+    dir.delete(work)
+end
