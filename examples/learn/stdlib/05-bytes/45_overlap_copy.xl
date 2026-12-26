@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/45_overlap_copy.xl
+// 把原来的前五个字节向右移动一格。先猜第五个原始字节会出现在何处。
+Buffer letters = Buffer("ABCDEF")
+// 依次指定目标起点、源起点和长度。源和目标可以重叠。
+if not letters.copyWithin(1, 0, 5) then
+    throw IOError "could not move letters"
+end
+println(letters.text())

@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/36_invalid_byte.xl
+// 字节可取 0 到 255。这个缓冲区目前只有下标 0。
+Buffer letter = Buffer("A")
+try
+    letter.appendByte(256)
+catch ValueError e
+    println("invalid byte")
+end
+try
+    letter.setByte(1, 66)
+catch RangeError e
+    println("invalid offset")
+end
+// 两次无效操作之后，检查原来的内容是否保留。
+println(letter.text())

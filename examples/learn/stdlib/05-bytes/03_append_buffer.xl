@@ -2,6 +2,8 @@
 // 预期输出 tea shop。试着在现有内容后追加一个感叹号字节。
 
 Buffer reply = Buffer()
-reply.append(b"tea")
-reply.append(b" shop")
+// 第二次追加从第一次写入的末尾开始，空格也要显式写入。
+if not reply.append(b"tea") or not reply.append(b" shop") then
+    throw IOError "could not build reply"
+end
 println(reply.text())

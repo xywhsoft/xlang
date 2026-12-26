@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/47_buffer_base64.xl
+// A 和 B 之间还有一个不能直接看到的零字节。
+Buffer original = Buffer(b"A\0B")
+string saved = original.base64()
+println(saved)
+Buffer restored = Buffer.fromBase64(saved)
+// 比较所有字节，确认中间的零也保留了。
+println(restored.compare(original) == 0)

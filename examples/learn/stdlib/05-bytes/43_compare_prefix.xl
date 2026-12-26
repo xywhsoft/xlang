@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/43_compare_prefix.xl
+// 两个标签前 3 字节相同。将比较的长度改成 4 再观察。
+Buffer left = Buffer("teapot")
+Buffer right = Buffer("teacup")
+// compare 返回 0 表示参与比较的部分相同。
+println(left.compare(right) == 0)
+println(left.compare(right, 3, 3) == 0)

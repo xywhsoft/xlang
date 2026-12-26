@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/42_find_separator.xl
+// 每找到一个逗号，就从它后面继续找。-1 表示找不到。
+Buffer row = Buffer("tea,rice,soup")
+Buffer comma = Buffer(",")
+int start = 0
+int index = row.indexOf(comma, start)
+while index >= 0
+    println(index)
+    start = index + comma.len()
+    index = row.indexOf(comma, start)
+end
+println(index)

@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/40_pad_and_trim.xl
+// 扩展到 5 字节。新增的位置用点号的编码 46 填充。
+Buffer name = Buffer("tea")
+if not name.resize(5, 46) then
+    throw IOError "could not pad name"
+end
+println(name.text())
+// resize 决定逻辑长度，trim 请求释放多余容量。
+if not name.resize(3) or not name.trim() then
+    throw IOError "could not shorten name"
+end
+println(name.text())
+println(name.len())

@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/35_append_byte.xl
+// 65 和 66 是 A、B 的 ASCII 编码。试着改成 97 和 98。
+Buffer letters = Buffer()
+if not letters.appendByte(65) or not letters.appendByte(66) then
+    throw IOError "could not append letters"
+end
+println(int(letters.byteAt(0)))
+println(letters.text())

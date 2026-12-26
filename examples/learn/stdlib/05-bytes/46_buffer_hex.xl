@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/46_buffer_hex.xl
+// 每两位十六进制数字还原一个字节，先试着看懂开头的 74。
+Buffer label = Buffer.fromHex("746561")
+println(label.text())
+if not label.setByte(0, 84) then
+    throw IOError "could not change initial"
+end
+// 只有首字节从小写 t 变成大写 T。
+println(label.hex())

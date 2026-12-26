@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/44_copy_field.xl
+// 源数据的前三个字节是前缀，目标缓冲区中已有字段名。
+Buffer source = Buffer("ID:abc!")
+Buffer target = Buffer("code=___")
+// 从源偏移 3 开始取 3 字节，放到目标偏移 5。
+if not target.copyFrom(5, source, 3, 3) then
+    throw IOError "could not copy id"
+end
+println(target.text())

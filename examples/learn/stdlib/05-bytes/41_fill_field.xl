@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/41_fill_field.xl
+// 星号的字节值为 42。偏移 2 起的 3 个字节分别是 C、D、E。
+Buffer record = Buffer("ABCDEF")
+if not record.fill(42, 2, 3) then
+    throw IOError "could not fill field"
+end
+println(record.text())

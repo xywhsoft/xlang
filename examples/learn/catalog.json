@@ -2163,6 +2163,91 @@
       "stdout": "0000feff00000041\nA\n"
     },
     {
+      "path": "stdlib/05-bytes/33_buffer_capacity.xl",
+      "title": "分清缓冲区的容量和当前长度",
+      "stdout": "0\ntrue\n3\n"
+    },
+    {
+      "path": "stdlib/05-bytes/34_reset_buffer.xl",
+      "title": "清空内容并复用已预留的空间",
+      "stdout": "0\ntrue\nrice\n"
+    },
+    {
+      "path": "stdlib/05-bytes/35_append_byte.xl",
+      "title": "从单个字节读出字符编码",
+      "stdout": "65\nAB\n"
+    },
+    {
+      "path": "stdlib/05-bytes/36_invalid_byte.xl",
+      "title": "区分字节取值错误和位置越界",
+      "stdout": "invalid byte\ninvalid offset\nA\n"
+    },
+    {
+      "path": "stdlib/05-bytes/37_edit_byte.xl",
+      "title": "替换一个指定位置的字节",
+      "stdout": "84\nTea\n"
+    },
+    {
+      "path": "stdlib/05-bytes/38_replace_contents.xl",
+      "title": "比较整体替换和末尾追加",
+      "stdout": "tea\nteapot\n"
+    },
+    {
+      "path": "stdlib/05-bytes/39_edit_range.xl",
+      "title": "插入一段再按长度删除",
+      "stdout": "tea shop\nteashop\n"
+    },
+    {
+      "path": "stdlib/05-bytes/40_pad_and_trim.xl",
+      "title": "指定填充字节再缩短内容",
+      "stdout": "tea..\ntea\n3\n"
+    },
+    {
+      "path": "stdlib/05-bytes/41_fill_field.xl",
+      "title": "用同一字节填充指定范围",
+      "stdout": "AB***F\n"
+    },
+    {
+      "path": "stdlib/05-bytes/42_find_separator.xl",
+      "title": "查找分隔符并继续向后搜索",
+      "stdout": "3\n8\n-1\n"
+    },
+    {
+      "path": "stdlib/05-bytes/43_compare_prefix.xl",
+      "title": "比较完整字节串和指定长度的前缀",
+      "stdout": "false\ntrue\n"
+    },
+    {
+      "path": "stdlib/05-bytes/44_copy_field.xl",
+      "title": "从另一个缓冲区复制指定字段",
+      "stdout": "code=abc\n"
+    },
+    {
+      "path": "stdlib/05-bytes/45_overlap_copy.xl",
+      "title": "在同一缓冲区内复制重叠的片段",
+      "stdout": "AABCDE\n"
+    },
+    {
+      "path": "stdlib/05-bytes/46_buffer_hex.xl",
+      "title": "用十六进制还原缓冲区并修改一个字节",
+      "stdout": "tea\n546561\n"
+    },
+    {
+      "path": "stdlib/05-bytes/47_buffer_base64.xl",
+      "title": "将缓冲区的二进制内容保存为 Base64",
+      "stdout": "QQBC\ntrue\n"
+    },
+    {
+      "path": "stdlib/05-bytes/48_append_numbers.xl",
+      "title": "逐项写入整数、进制和小数格式",
+      "stdout": "id=ff price=3.50\n"
+    },
+    {
+      "path": "stdlib/05-bytes/49_reuse_buffer_data.xl",
+      "title": "从已有缓冲区复制一段原始字节",
+      "stdout": "ABCABC\ntrue\n"
+    },
+    {
       "path": "stdlib/06-math/02_divide_into_groups.xl",
       "title": "一次求出整组数和剩余量",
       "stdout": "3\n5\n"

@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/33_buffer_capacity.xl
+// 构造时预留空间，长度仍从 0 开始。
+Buffer label = Buffer(16)
+println(label.len())
+println(label.capacity() >= 16)
+// 写入数据之后，长度才发生变化。
+if not label.append("tea") then
+    throw IOError "could not write label"
+end
+println(label.len())

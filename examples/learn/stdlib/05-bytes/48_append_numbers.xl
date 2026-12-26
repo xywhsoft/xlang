@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/48_append_numbers.xl
+// 先把编号写成十六进制，再为价格保留两位小数。
+Buffer label = Buffer("id=")
+if not label.appendNumber(255, 16) then
+    throw IOError "could not format id"
+end
+if not label.append(" price=") or not label.appendFormat(3.5, ".2f") then
+    throw IOError "could not format price"
+end
+println(label.text())

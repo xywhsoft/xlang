@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/49_reuse_buffer_data.xl
+// 供需要与 C 接口交换数据时选读。一般的缓冲区复制可直接用 append 或 copyFrom。
+Buffer source = Buffer("ABC")
+Buffer target = Buffer()
+// data 指向内容，长度单独传递。使用期间要保留 source，并避免修改它。
+auto data = source.data()
+int length = source.len()
+if not target.appendRaw(data, length) then
+    throw IOError "could not append bytes"
+end
+if not target.insertBytes(0, data, length) then
+    throw IOError "could not insert bytes"
+end
+println(target.text())
+// nativeHandle 标识的是缓冲区对象。读取数据时使用上面的 data。
+println(source.nativeHandle() != null)

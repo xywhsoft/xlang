@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/38_replace_contents.xl
+// assign 会替换已有的 coffee。append 从现有内容后面继续写。
+Buffer label = Buffer("coffee")
+if not label.assign(b"tea") then
+    throw IOError "could not replace label"
+end
+println(label.text())
+if not label.append("pot") then
+    throw IOError "could not extend label"
+end
+println(label.text())

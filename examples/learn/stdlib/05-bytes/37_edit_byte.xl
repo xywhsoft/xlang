@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/37_edit_byte.xl
+// 只修改首字节，保留后续内容。84 是大写 T。
+Buffer label = Buffer("tea")
+if not label.setByte(0, 84) then
+    throw IOError "could not change initial"
+end
+println(int(label.byteAt(0)))
+println(label.text())

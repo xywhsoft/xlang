@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/05-bytes/34_reset_buffer.xl
+// 提前为多次填充留出空间。
+Buffer output = Buffer("tea")
+if not output.reserve(128) then
+    throw IOError "could not reserve space"
+end
+int capacity = output.capacity()
+if not output.clear() then
+    throw IOError "could not clear output"
+end
+// clear 重置长度，保留预留空间。
+println(output.len())
+println(output.capacity() == capacity)
+if not output.append("rice") then
+    throw IOError "could not reuse output"
+end
+println(output.text())
