@@ -1,0 +1,53 @@
+import rabbitmq
+
+func refused(rabbitmq.Field table, Buffer data, int offset)
+    bytes before = data.toBytes()
+    bool rejected = false
+    try
+        table.encodeTableInto(data, offset)
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected and data.toBytes() == before
+end
+
+func main(...)
+    auto values = rabbitmq.Field.ofArray([rabbitmq.Field.binary(b"\0A\0"), rabbitmq.Field.utf8("北门")])
+    auto header = rabbitmq.Field.table(["路线", "retry"], [values, rabbitmq.Field.boolean(true)])
+    auto empty = rabbitmq.Field.table([], [])
+    bytes encoded = header.encodeTable()
+    int size = header.encodedTableSize()
+    assert size == encoded.length and empty.encodedTableSize() == 4
+
+    // Prefix and suffix are owned by the surrounding record.
+    auto data = Buffer(b"OK" + string.bytes(string.repeat(".", size + 4)) + b"!")
+    int next = header.encodeTableInto(data, 2)
+    assert next == size + 2
+    assert empty.encodeTableInto(data, next) == size + 6
+    assert data.toBytes() == b"OK" + encoded + empty.encodeTable() + b"!"
+    auto read, finish = rabbitmq.Field.decodeTable(data.toBytes(), 2)
+    assert finish == next and read.element(0).element(0).asBytes() == b"\0A\0"
+    assert read.key(0) == "路线" and read.element(0).element(1).asText() == "北门"
+
+    refused(header, data, -1)
+    refused(header, data, 8)
+    refused(header, data, size + 8)
+    refused(empty, Buffer(b""), 0)
+    refused(values, data, 0)
+    bool wrongKind = false
+    try
+        values.encodedTableSize()
+    catch ValueError error
+        wrongKind = true
+    end
+    assert wrongKind
+
+    auto exact = Buffer(size)
+    assert exact.resize(size)
+    assert header.encodeTableInto(exact) == size and exact.toBytes() == encoded
+    for n in range(size)
+        auto short = Buffer(string.repeat("x", n))
+        refused(header, short, 0)
+    end
+    println("RabbitMQ bounded table encoding ok")
+end

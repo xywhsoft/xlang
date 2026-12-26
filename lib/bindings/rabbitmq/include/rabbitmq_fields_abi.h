@@ -38,6 +38,8 @@ double xl_rabbit_field_read_f64(void *field);
 void xl_rabbit_field_read_decimal(void *field, uint8_t *scale, uint32_t *value);
 void xl_rabbit_field_read_text(void *field, xstrview *out);
 void xl_rabbit_field_read_bytes(void *field, xbytesview *out);
+size_t xl_rabbit_table_encoded_size(void *field);
+int xl_rabbit_table_encode_into(void *field, char *data, size_t size, size_t start);
 int xl_rabbit_field_encode(void *field, void **data, size_t *length);
 int xl_rabbit_field_decode(const char *data, size_t size, size_t start, void **field, size_t *next);
 void *xl_rabbit_tables_new(const char *data, size_t size);

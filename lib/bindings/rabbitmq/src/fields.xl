@@ -47,6 +47,8 @@ extern "xl_rabbit_field_read_f64" @header("rabbitmq_fields_abi.h") @no_raise fun
 extern "xl_rabbit_field_read_decimal" @header("rabbitmq_fields_abi.h") @no_raise @c_outputs(1,2) func _fieldDecimal(point field) as (c_uchar,c_uint)
 extern "xl_rabbit_field_read_text" @header("rabbitmq_fields_abi.h") @no_raise @c_output(1) @c_output_view(1,"text") func _fieldText(point field) as string
 extern "xl_rabbit_field_read_bytes" @header("rabbitmq_fields_abi.h") @no_raise @c_output(1) @c_output_view(1,"bytes") func _fieldBytes(point field) as bytes
+extern "xl_rabbit_table_encoded_size" @header("rabbitmq_fields_abi.h") @no_raise func _tableEncodedSize(point field) as c_size
+extern "xl_rabbit_table_encode_into" @header("rabbitmq_fields_abi.h") @no_raise @c_span(1,"char*","size_t") func _tableEncodeInto(point field, Buffer target, c_size offset) as c_int
 extern "xl_rabbit_field_encode" @header("rabbitmq_fields_abi.h") @no_raise @c_outputs(-1,1,2) func _fieldEncode(point field) as (c_int,point,c_size)
 extern "xl_rabbit_field_decode" @header("rabbitmq_fields_abi.h") @no_raise @c_span(0,"const char*","size_t") @c_outputs(-1,3,4) func _fieldDecode(bytes encoded, c_size offset) as (c_int,point,c_size)
 extern "xl_rabbit_field_error" @header("rabbitmq_fields_abi.h") @no_raise func _fieldError(c_int status) as string
@@ -303,6 +305,19 @@ export class Field
     func asBytes() as bytes
         self.requireKind(AMQP_FIELD_KIND_BYTES)
         return _fieldBytes(self.handle)
+    end
+
+    func encodedTableSize() as int
+        self.requireKind(AMQP_FIELD_KIND_TABLE)
+        return int(_tableEncodedSize(self.handle))
+    end
+
+    func encodeTableInto(Buffer target, int offset = 0) as int
+        int size = self.encodedTableSize()
+        if offset < 0 then throw ValueError "Invalid RabbitMQ table offset" end
+        c_int status = _tableEncodeInto(self.handle, target, c_size(offset))
+        if status != 0 then throw ValueError _fieldError(status) end
+        return offset + size
     end
 
     func encodeTable() as bytes

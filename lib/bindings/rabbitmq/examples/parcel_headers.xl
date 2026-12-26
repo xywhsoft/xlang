@@ -1,0 +1,38 @@
+import rabbitmq
+
+// Store the headers together before handing this dispatch batch to a publisher.
+func parcel(string code, bool cold) as rabbitmq.Field
+    return rabbitmq.Field.table(["code", "cold"], [rabbitmq.Field.utf8(code), rabbitmq.Field.boolean(cold)])
+end
+
+func main(...)
+    auto parcels = [parcel("N12", true), parcel("B07", false)]
+    int size = 0
+    for header in parcels
+        size += header.encodedTableSize()
+    end
+
+    auto batch = Buffer(size)
+    if not batch.resize(size) then throw RuntimeError "Cannot allocate parcel batch" end
+    int offset = 0
+    for header in parcels
+        offset = header.encodeTableInto(batch, offset)
+    end
+    assert offset == size
+
+    auto reader = rabbitmq.TableReader(batch.toBytes())
+    int count = 0
+    try
+        while true
+            auto table = reader.nextTable()
+            if table == null then break end
+            string route = table.element(1).asBoolean() ? "cold" : "regular"
+            println(table.element(0).asText(), route)
+            count += 1
+        end
+        assert count == parcels.length and reader.offset() == size
+    finally
+        reader.close()
+    end
+    println(count, "parcels")
+end

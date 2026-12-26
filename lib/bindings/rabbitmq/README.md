@@ -201,6 +201,11 @@ RabbitMQ 4.0.5 在经典队列上支持全频道预取，忽略 `noLocal`，并�
 用 `key()`、`element()` 和相应的 `as…()` 方法读取值。
 表构造完成后不可变，子字段可独立持有。字段键按字节计数，上限为 255 字节。
 
+[批量包裹标签](examples/parcel_headers.xl)先用 `encodedTableSize()` 汇总所需字节数，再在同一块 `Buffer` 中连续写入多张表。
+每张表的长度包含四字节长度前缀，空表占四字节。先用 `resize()` 设置可写长度，再调用
+`encodeTableInto(buffer, offset=0)`，返回下一张表的起始偏移。非表字段、偏移越界或空间不足会抛出
+`ValueError`，已写的记录和目标缓冲区的其他字节都保持不变。此范例在本地运行，不连接消息服务。
+
 `encodeTable()` 和 `Field.decodeTable(encoded, offset)` 使用 rabbitmq-c 编解码。
 解码返回表和后续字节偏移，解码表独立持有键和值。字符串与二进制载荷保持显式长度。
 `declareQueueWithArguments()`、`declareExchangeWithArguments()` 以及队列和交换机的

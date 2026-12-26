@@ -933,6 +933,9 @@ def main():
         if 'test/tcp_ownership.xl' in coverage:
             cases.update({'test/tcp_ownership.xl': 'RabbitMQ TCP ownership ok',
                           'examples/check_broker.xl': 'Broker sent connection.start on channel 0'})
+        if 'test/table_buffer.xl' in coverage:
+            cases.update({'test/table_buffer.xl': 'RabbitMQ bounded table encoding ok',
+                          'examples/parcel_headers.xl': 'N12 cold\nB07 regular\n2 parcels'})
         if 'test/handshake.xl' in coverage:
             cases.update({'test/handshake.xl': 'RabbitMQ staged handshake ok',
                           'test/flow.xl': 'RabbitMQ channel flow ok',

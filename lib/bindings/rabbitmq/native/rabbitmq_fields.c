@@ -281,6 +281,37 @@ API void xl_rabbit_field_read_bytes(void *handle, xbytesview *out)
     }
 }
 
+API size_t xl_rabbit_table_encoded_size(void *handle)
+{
+    xl_rabbit_field *field = handle;
+    amqp_table_t table;
+    /* The outer table has a four-byte length but no field type tag. */
+    return field && xl_rabbit_field_table(field, &table) ? field->wire_size - 1 : 0;
+}
+
+static int encode_table(amqp_table_t *table, char *data, size_t length)
+{
+    size_t encoded = 0;
+    int result = amqp_encode_table((amqp_bytes_t){length, data}, table, &encoded);
+    if (result != AMQP_STATUS_OK) return result;
+    return encoded == length ? AMQP_STATUS_OK : AMQP_STATUS_BAD_AMQP_DATA;
+}
+
+API int xl_rabbit_table_encode_into(void *handle, char *data, size_t size, size_t start)
+{
+    xl_rabbit_field *field = handle;
+    amqp_table_t table;
+    if (!field || !xl_rabbit_field_table(field, &table) || start > size) {
+        return AMQP_STATUS_INVALID_PARAMETER;
+    }
+    /* rabbitmq-c can write a partial table before reporting a short buffer.
+       Check the full size first, then restrict the encoder to this table. */
+    size_t length = field->wire_size - 1;
+    if (length > size - start) return AMQP_STATUS_TABLE_TOO_BIG;
+    if (!data) return AMQP_STATUS_INVALID_PARAMETER;
+    return encode_table(&table, data + start, length);
+}
+
 API int xl_rabbit_field_encode(void *handle, void **data, size_t *length)
 {
     xl_rabbit_field *field = handle;
@@ -291,14 +322,13 @@ API int xl_rabbit_field_encode(void *handle, void **data, size_t *length)
     amqp_bytes_t buffer = {field->wire_size - 1, malloc(field->wire_size - 1)};
     if (!buffer.bytes) return AMQP_STATUS_NO_MEMORY;
 
-    size_t encoded = 0;
-    int result = amqp_encode_table(buffer, &table, &encoded);
-    if (result != AMQP_STATUS_OK || encoded != buffer.len) {
+    int result = encode_table(&table, buffer.bytes, buffer.len);
+    if (result != AMQP_STATUS_OK) {
         free(buffer.bytes);
-        return result != AMQP_STATUS_OK ? result : AMQP_STATUS_BAD_AMQP_DATA;
+        return result;
     }
     *data = buffer.bytes;
-    *length = encoded;
+    *length = buffer.len;
     return AMQP_STATUS_OK;
 }
 

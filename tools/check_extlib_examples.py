@@ -198,6 +198,7 @@ OFFLINE = {
     },
     'rabbitmq': {
         'decode_publish': 'RabbitMQ publish record example ok',
+        'parcel_headers': 'N12 cold\nB07 regular\n2 parcels',
         'header_batch': 'images retry at byte 27\njobs retry at byte 56\n2 retries',
         'read_frames': 'RabbitMQ message assembled',
         'tls_preflight': 'TLS policy ready for 2 services',
