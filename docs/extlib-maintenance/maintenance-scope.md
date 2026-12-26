@@ -81,6 +81,12 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File dev/extlibs/qualificatio
 
 2026-12-27 源码驱动加载开发目录的 TinyCC 导入定义时缺少 CoUninitialize。为 OLE32 和 OLEAUT32 补上用例实际依赖的 18 个符号。中央用例经源码版即时运行和独立程序输出一致。[导入验证](../../dev/release-materials/provenance/extlib-maintenance-com-tcc-20261227.json)区分实际执行的扩展测试与仅做链接检查的 ReleaseStgMedium 夹具。给 tools/check_native_com_link_inputs.py 增加 --extension-pe 参数可以核对独立程序的两个 DLL 导入表。
 
+### 完整源码编译器复验
+
+2026-12-27 从固定源码构建公开接口测试驱动，1,530 个编译单元输入复核通过。[编译与运行记录](../../dev/release-materials/provenance/extlib-maintenance-source-20261227.json)包含构建摘要、测试入口和退出码。可为 check_constructor_access.py 同时指定 --frontend 和 --source-driver。诊断前端逐项核对全部调用点，公开接口驱动另验正常源码能生成类型化中间表示、负例首条诊断符合预期。两轮各通过 24 项，未执行负例。
+
+源码版对 COM、Memcached、SHA3 的中央用例均可即时运行、生成独立程序并正常退出。M2 的局部变量对照成功析构，顶层最小例仍未析构。crc32、md5 的公开示例及 siphash128 核心用例也在独立程序退出时失败。未替换安装版编译器。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。

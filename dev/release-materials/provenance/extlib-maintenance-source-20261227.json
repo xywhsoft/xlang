@@ -1,0 +1,128 @@
+{
+  "platform": "win_x64",
+  "date": "2026-12-27",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "build": {
+    "script": "tools/build_xlir_public_source_driver.ps1",
+    "frozenInputsUnchanged": true,
+    "compilerSources": 1530,
+    "stagedFiles": 2772,
+    "buildReportSha256": "963cc9d60466cabdc09544764a3406b1901ae3af19a70cb242fc1db12cd53b5f",
+    "stagedReportSha256": "19a428bc72c07279a8e8268891ebf1628090ed073d94c88caabb717ba11c12fc",
+    "driverSha256": "5c48250d6bed11e5c7c93858871f449ba420f80cd316259a522efa6a00f238d4",
+    "semanticSourceSha256": "ca06e831a3a6f7c52b73f3a9914aa672b4c17ae42c38e0de48ee4cbe8ef6e868",
+    "definitionsUsedForCom": "extlib-maintenance-com-tcc-20261227.json"
+  },
+  "access": {
+    "script": "dev/extlibs/qualification/check_constructor_access.py",
+    "scriptSha256": "83babd26f0f556d5477b9e6921a68cdb7dfb572a2fbaa8c99da8d1b2385d59f6",
+    "diagnosticFrontendSha256": "858bfc7d832ca651108d1ab85961bac317830a996bb3fda821fa6cf7703f59af",
+    "checks": [
+      "PASS 24 compile-only checks across 8 installed packages and local fixtures",
+      "PASS 24 additional public source-driver checks"
+    ],
+    "negativeCasesExecuted": false,
+    "publicApiReportsFirstDiagnosticOnly": true
+  },
+  "runs": {
+    "sha3": {
+      "source": "test/cases/extlib_sha3.xl",
+      "sha256": "3dd8e4cf9c461aa124133baa3e7fab195b50f896a49837df1039f725709646f4",
+      "exitCodes": {
+        "run": 0,
+        "exe": 0,
+        "standalone": 0
+      },
+      "aotOutput": []
+    },
+    "com": {
+      "source": "test/cases/extlib_com.xl",
+      "sha256": "42c516f8cc31a8b9caeb86f2f8d4fa0a3d00f6c914dfe8e20b782fbbd22c162a",
+      "exitCodes": {
+        "run": 0,
+        "exe": 0,
+        "standalone": 0
+      },
+      "aotOutput": [
+        "com extlib ok"
+      ]
+    },
+    "memcached": {
+      "source": "test/cases/extlib_memcached.xl",
+      "sha256": "39fcf98c6ee6b1ce43ae2b008a3f73c1f79d2b121ef0e4d4aa6bbe60ef0aa6c3",
+      "exitCodes": {
+        "run": 0,
+        "exe": 0,
+        "standalone": 0
+      },
+      "aotOutput": []
+    },
+    "local": {
+      "source": "dev/extlib_blockers/native_retirement_trace_local.xl",
+      "sha256": "6863c9fc7bf78d95695ca7abd3976f557645bc9e3ded96e30c10a5e114225910",
+      "exitCodes": {
+        "run": 0,
+        "exe": 0,
+        "standalone": 0
+      },
+      "aotOutput": [
+        "create",
+        "body",
+        "destroy"
+      ]
+    },
+    "global": {
+      "source": "dev/extlib_blockers/native_retirement_trace_global.xl",
+      "sha256": "1522856b9dc61fccbd18276e1551f754ec0272972267923ddcb4f6a4c4a8ee13",
+      "exitCodes": {
+        "run": 0,
+        "exe": 0,
+        "standalone": 1
+      },
+      "aotOutput": [
+        "create",
+        "body",
+        "uncaught xlang error: RuntimeError: operation is not valid in the current state"
+      ]
+    },
+    "crc32": {
+      "source": "release/win_x64/examples/extlibs/algo/crc32.xl",
+      "sha256": "38a0ff21019bed1539e80ddf1f2afda6cc073b1ae5376c4d271192e7e189eb25",
+      "exitCodes": {
+        "run": 0,
+        "exe": 0,
+        "standalone": 1
+      },
+      "aotOutput": [
+        "crc32 extlib ok",
+        "uncaught xlang error: RuntimeError: operation is not valid in the current state"
+      ]
+    },
+    "md5": {
+      "source": "release/win_x64/examples/extlibs/crypto/md5.xl",
+      "sha256": "30c15e17e43109b7bf522a0038611f330d29ef52ee99b2d03b2a412c03e2b3a1",
+      "exitCodes": {
+        "run": 0,
+        "exe": 0,
+        "standalone": 1
+      },
+      "aotOutput": [
+        "md5 extlib ok",
+        "uncaught xlang error: RuntimeError: operation is not valid in the current state"
+      ]
+    },
+    "siphash128": {
+      "source": "test/cases/extlib_siphash128_core.xl",
+      "sha256": "cfa69601ad6d9b57f5d2ec24537f35c4c6907484b9a0f03c26b2fe6ca3c63cb1",
+      "exitCodes": {
+        "run": 0,
+        "exe": 0,
+        "standalone": 1
+      },
+      "aotOutput": [
+        "uncaught xlang error: RuntimeError: operation is not valid in the current state"
+      ]
+    }
+  }
+}

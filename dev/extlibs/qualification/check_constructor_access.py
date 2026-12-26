@@ -64,7 +64,7 @@ end
         yield path, count
 
 
-def verify(command, packages, directory):
+def verify(command, packages, directory, source_driver=None):
     env = dict(os.environ, XLANG_PACKAGE_PATH=os.pathsep.join(map(str, (directory, packages))))
     cases = list(fixtures(directory))
     for name, tests in NEGATIVES.items():
@@ -72,16 +72,31 @@ def verify(command, packages, directory):
         for stem, expected in tests.items():
             cases.append((packages / name / "test" / (stem + ".xl"), expected))
     failures = []
-    for path, expected in cases:
+    for index, (path, expected) in enumerate(cases):
         # The negative sources can contain invalid native handles. Never run them.
         result = subprocess.run([*command, path], cwd=ROOT, env=env, timeout=90, capture_output=True)
         text = (result.stderr + result.stdout).decode("utf-8", "replace")
         if (result.returncode != int(expected != 0)
                 or text.count("private class member is not accessible") != expected):
             failures.append(f"{path}: expected {expected} access errors, exit {result.returncode}\n{text[:900]}")
+        if source_driver:
+            # The public API reports only its first diagnostic. Keep the exact
+            # per-call counts above and independently exercise typed IR emission.
+            target = directory / f"typed-{index}.json"
+            probe = subprocess.run([source_driver, path, "ir-typed", target], cwd=ROOT,
+                                   env=env, timeout=90, capture_output=True)
+            output = (probe.stderr + probe.stdout).decode("utf-8", "replace")
+            if expected:
+                valid = probe.returncode == 1 and "[sem] private class member is not accessible" in output
+            else:
+                valid = probe.returncode == 0 and target.is_file() and target.stat().st_size > 0
+            if not valid:
+                failures.append(f"{path}: unexpected source-driver result {probe.returncode}\n{output[:900]}")
     if failures:
         raise SystemExit("\n".join(failures))
     print(f"PASS {len(cases)} compile-only checks across {len(NEGATIVES)} installed packages and local fixtures")
+    if source_driver:
+        print(f"PASS {len(cases)} additional public source-driver checks")
 
 
 if __name__ == "__main__":
@@ -91,9 +106,11 @@ if __name__ == "__main__":
     compiler = parser.add_mutually_exclusive_group()
     compiler.add_argument("--xl", type=Path, default=runtime / ("xl.exe" if os.name == "nt" else "xl"))
     compiler.add_argument("--frontend", type=Path, help="Compile-only frontend taking a single source path")
+    parser.add_argument("--source-driver", type=Path, help="Also check typed IR via the public source driver")
     args = parser.parse_args()
     command = [args.frontend.resolve()] if args.frontend else [args.xl.resolve(), "check"]
     work = ROOT / "build/test"
     work.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=work, prefix="constructor-access-") as temp:
-        verify(command, args.packages.resolve(), Path(temp))
+        verify(command, args.packages.resolve(), Path(temp),
+               args.source_driver.resolve() if args.source_driver else None)
