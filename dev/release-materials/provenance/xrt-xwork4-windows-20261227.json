@@ -1,0 +1,60 @@
+{
+  "scope": "Windows x64 source builds of XWORK 4 before the reconnect change",
+  "xrt": "e35787083e5ad680f51825d7d644bc6916dc5d5a",
+  "matchedPreviewAt": "1e4fc4f4d",
+  "previous": {
+    "programs": 182,
+    "inputs": 374
+  },
+  "updated": {
+    "programs": 184,
+    "inputs": 376,
+    "lessons": 90,
+    "tests": 92,
+    "controls": 2,
+    "jit": 184,
+    "standalone": 184,
+    "uniqueStandaloneImages": 184
+  },
+  "changedInputs": {
+    "xwork/src/xwork.xl": {
+      "old": "f1409d0e2d0cbf30f7aa245141a10cd78e56eef3b1777071cddc8ef7f3cec6da",
+      "new": "b06b717f1a5baca91a8039d40f9cd187f7eaf2951df9135fb5bc2676de50cd09"
+    },
+    "xwork/include/xlang_xwork_skills.h": {
+      "old": "5f2d85ac9f85d5cd5c83f2fd52f0db01e50e8a51e6bce9a6b66588cb61773615",
+      "new": "4843233a6d33072a05b9d4bf4d303b6f8030574db7644c466ec91b1c5e7eb7b9"
+    },
+    "xwork/include/xlang_xwork_skill_catalog.h": {
+      "old": "819473f616904e74e4f97e3787ce07a6e4ccf32cf65fc8984654f3349855c4dd",
+      "new": "ae881c6fe92ba20bf8887bdf8b330d04f6c6803c04e5d0973c15507aae48de56"
+    },
+    "xwork/native/data.c": {
+      "old": "a52260ff51072b1223da847b13f4819f77b3b178391afc93024cee635c6ea087",
+      "new": "08260912e6bc9e2c3b3a5d56008bbfe8114e6f1c4bbeaca57339c2106e4a281f"
+    }
+  },
+  "extraPrograms": [
+    "xwork/examples/skill_page.xl",
+    "xwork/test/skill_reentry.xl"
+  ],
+  "notes": [
+    "The collected source and standalone outputs were compared against the registered cases and the 182 previous results.",
+    "Linux VM manifests are used to pin sources only. No Linux run is credited by this record."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "catalog485/all1.log": "176eed62deebc86d6f3642b113f071bc2af84898dd50eba73a7f22cf7c67b337",
+    "work500/prior.py": "554df1e122bf438c2bf6d3b3b8044d5ff351a74601992a29e5ff54d026f198e7",
+    "work500/verified.json": "6e4a633612693f0b47c40526198007d311e7fcd5cf66f7fb257c378201627d87",
+    "work500/complete.py": "cfd67a5447e5ed59f70a4feb2ed85a492af7077717f63efc8ad79bab3d868050",
+    "work500/windows1.log": "56f1056d0cde80d93f0885c51d0b26a6832041de0fc1480c15ac0b68e95595a4",
+    "work512/pending1.log": "0d3f0a2c1cb64d65f2db82b7ed7dc59fa11a30cade452870671fde8ca8f3c82d",
+    "work512/verify.py": "f8fec672baab253e60e4279b48e577b79547368a3594be91c8dcdef513abc473",
+    "work512/verified.json": "1202f23601e989cc0fa2fb32a9503acd8dbb1cd282bb862bbceeb8da4d020264",
+    "ai459/pass25e-404/pinned.json": "6e9db06fa15103d13b90e2a67fed649e694a77c7104f7f78b16ce254fe42b076",
+    "ai459/pass25e-407/pinned.json": "836827952578ca8f20bfff19b8ea89ebf3eaac97a26ffffa8a028d82ec2344c3",
+    "ai459/plain/win_x64/xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c"
+  }
+}
