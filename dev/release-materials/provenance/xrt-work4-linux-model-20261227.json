@@ -1,0 +1,70 @@
+{
+  "scope": "Linux x86_64 guest, local loopback only. XLLM 4.0 source subset.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "programs": 4,
+  "jit": 4,
+  "standalone": 4,
+  "pinnedInputs": 265,
+  "packageFiles": 258,
+  "cases": {
+    "xllm/test/trust_loopback.xl": {
+      "compiled": 167.82,
+      "image": "eb9a9db48ce7a5ce4b42f6df4169bcc8b2c18711a66ddae799b4a818e493071e",
+      "inputs": "e4f7d6d6658090f0372adda9b5f3ce0a414fd368c04f43abe28a0bb667fb4421",
+      "jit": "xllm snapshot precedence, HTTPS call lifetime and wrong host rejection passed",
+      "runtime": 3.07,
+      "standalone": "xllm snapshot precedence, HTTPS call lifetime and wrong host rejection passed",
+      "sourceCount": 14
+    },
+    "xllm/test/client_control.xl": {
+      "compiled": 199.39,
+      "image": "33abd5a4e8dc7d49e5b300e40aa7acc66e7124c3c4d03fa7925512e43ca6f1f8",
+      "inputs": "868511a4c372eac5499254a24446e56d953f1f1e5d788381943bbc1c79277abf",
+      "jit": "xllm client defaults and four offline JSON dialects match C",
+      "runtime": 0.68,
+      "standalone": "xllm client defaults and four offline JSON dialects match C",
+      "sourceCount": 12
+    },
+    "xllm/test/exchange_contract.xl": {
+      "compiled": 108.73,
+      "image": "5de0666b6710eb4a1eae899310c078ad147f6eae88b60db42a9a7fd5d8b582be",
+      "inputs": "b574196e0b5e8907bfbae88ecce0ed20f43d1604502057a9f81f8e5bb9a66767",
+      "jit": "xllm exchange, response ownership and expired views passed",
+      "runtime": 0.36,
+      "standalone": "xllm exchange, response ownership and expired views passed",
+      "sourceCount": 10
+    },
+    "xllm/test/profile_control.xl": {
+      "compiled": 443.76,
+      "image": "16e8d6b9ab5222da8b0b575dded2995e9fac8894ead4e188072c9a9596bb024c",
+      "inputs": "8ab7684c29dc18ce9c72308edc52b0c09960ad55f9f3ee9b8890f05ad0ca3b29",
+      "jit": "xllm fixed buffers, cause, diagnostic flags, 64-bit counts and retry decisions passed",
+      "runtime": 0.21,
+      "standalone": "xllm fixed buffers, cause, diagnostic flags, 64-bit counts and retry decisions passed",
+      "sourceCount": 12
+    }
+  },
+  "notes": [
+    "The older 59-case run lacked the relative TLS lesson fixture. A new isolated guest includes the same fixture as the complete prepared tree and resolves it through /examples.",
+    "The 229 remaining XLLM and XLLM-Session programs use the same input manifest. Their results and any earlier suites are not counted here.",
+    "Executable and input report hashes are from inside the guest. No remote endpoint or external certificate authority was tested."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "ai459/pass25e-406/vm.log": "121e12407b85683f5e68c539a56c21875b47718ae74aba12e22baf6e36569b7d",
+    "ai459/pass25e-406/pinned.json": "f8ca841432a54979ade10fa17d13832fba757b7f7492868e690b14798a05770a",
+    "ai459/pass25e-408/vm.log": "0c898a3801d1c31e39d41365e0ae693f04ec6f6ce96388f7eed9252f0f26a290",
+    "ai459/pass25e-408/image-local.py": "e8e454d0c7cd0d2fa523d2a5bf51cdc7583f6f987573dda28dbeec8b72d8ca78",
+    "ai459/pass25e-408/boot-local.py": "bd72b4b62b52949f1c926581f036d483e94721507157e9f54490b0c6da06e1cc",
+    "ai459/pass25e-408/start": "f0086b766db38a39dc93b63d1fa975be3b7ea5983bf5e574aea4a00e359642ff",
+    "ai459/pass25e-408/pinned.json": "7222a28f0eefec968556819d1d116812881a5635ad591d7b8fb8560606b26e90",
+    "ai459/pass25e-408/inputs/network.py": "c1e644bcd6a13f43f889acea4ec0ecf7eb269ee49033e9e7cb320e87ac503ebc",
+    "ai459/pass25e-408/inputs/cases.json": "14d5c87263b5d2007eb7c96b10d375b3be28fd59a2454c059718f6b1776a919e",
+    "ai459/pass25e-408/inputs/verify.py": "be92c5a385554c60e1f0e84c2f453d4f73ceac2b771fd660e72002b70f0d9f6e",
+    "ai459/pass25e-408/inputs/files.json": "2200477bfdb52d3b50c2db28998ece861e92ced902120a1aadc9e53f63c1902a",
+    "ai459/pass25e-408/inputs/examples/learn/stdlib/21-tls/tls_lesson_identity.xl": "065ac2258efb219c7a2de85f7edb0474da5677d9b0cf98c01529f1924df96ed2",
+    "ai459/pass25e-410/inputs/cases.json": "e33aa9ddf05459e1e098d59d5f1e0d85febfa04095fff7231e4310ea638422b4",
+    "ai459/pass25e-410/inputs/files.json": "2200477bfdb52d3b50c2db28998ece861e92ced902120a1aadc9e53f63c1902a"
+  }
+}
