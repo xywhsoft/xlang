@@ -1,0 +1,127 @@
+{
+  "preview": "XLLM-Session 4.0",
+  "platform": "windows-x64",
+  "packaging": "isolated preview only",
+  "baseCommit": "f7328bd84",
+  "baseline": "957e5d9612166800fc098b1c1d7b22597069dc60",
+  "xrt": "e8ce7fdca44ea0b12aecabb3e83b1b144783bd75",
+  "jointXrt": "e35787083e5ad680f51825d7d644bc6916dc5d5a",
+  "migrated": [
+    "test_call",
+    "test_checkpoint",
+    "test_cycle",
+    "test_scope",
+    "test_reply",
+    "test_rounds",
+    "test_forward",
+    "test_proxy"
+  ],
+  "contracts": 72,
+  "registered": 59,
+  "pending": [
+    "hooks_cache",
+    "hooks_pair",
+    "hooks_render",
+    "hooks_summary",
+    "run",
+    "run_cancel",
+    "run_disconnect",
+    "run_fail",
+    "run_limit",
+    "run_resume",
+    "run_rounds",
+    "stream_dispatch",
+    "stream_rounds"
+  ],
+  "control": "model_control + model_peer.c",
+  "combinedRestore": {
+    "checkedWorkFiles": 223,
+    "updatedInputs": 10
+  },
+  "tests": {
+    "exchangeSource": {
+      "cases": [
+        "test_call",
+        "test_checkpoint",
+        "test_cycle",
+        "test_scope",
+        "test_reply",
+        "test_rounds",
+        "test_forward",
+        "test_proxy"
+      ],
+      "jit": 8,
+      "standalone": 8,
+      "evidencePath": "exchange495/source1/report.json"
+    },
+    "controlSource": {
+      "cases": [
+        "model_control"
+      ],
+      "jit": 1,
+      "standalone": 1,
+      "evidencePath": "exchange495/sourceC1/report.json"
+    },
+    "controlNativeIncludingMismatch": {
+      "cases": [
+        "model_control",
+        "native_binding_contract"
+      ],
+      "jit": 5,
+      "standalone": 4,
+      "evidencePath": "exchange495/nativeC1/report.json"
+    },
+    "exchangeNativeIncludingMismatch": {
+      "cases": [
+        "test_call",
+        "test_checkpoint",
+        "test_cycle",
+        "test_scope",
+        "test_reply",
+        "test_rounds",
+        "test_forward",
+        "test_proxy",
+        "native_binding_contract"
+      ],
+      "jit": 26,
+      "standalone": 25,
+      "evidencePath": "exchange495/native1/report.json"
+    },
+    "restoredSource": {
+      "cases": [
+        "test_call",
+        "test_checkpoint",
+        "test_cycle",
+        "test_scope",
+        "test_reply",
+        "test_rounds",
+        "test_forward",
+        "test_proxy",
+        "model_control"
+      ],
+      "jit": 9,
+      "standalone": 9,
+      "evidencePath": "peer496/source1/report.json"
+    }
+  },
+  "sourceSha256": {
+    "dev/extlibs/xrt-integration/xllm4-20261226/exchange.patch": "4f2c57cfebe96477683ea101048796cc0f9346d7e1aeeb41ce842941e7f64a10",
+    "dev/extlibs/xrt-integration/xllm4-20261226/prepare.py": "0e76f57713d07c1ff357f3fa26d4e2eaad28763a4169beed64485e2f2a5a9538",
+    "dev/extlibs/xrt-integration/xllm4-20261226/check.py": "d55ccfb186a5e0315f0e1722f9e9bb9c55166996e3bed3c57baaee806904c787",
+    "dev/extlibs/xrt-integration/xllm4-20261226/README.md": "7a04f3b6950ef24e035282e034b973ab9dca5129f408168ca74e7b583ee35e6c"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "exchange495/source1/report.json": "febc09070fd2c1a8727055d25b0553ffb837876f60d9a7914232a11c2247a3b1",
+    "exchange495/sourceC1/report.json": "0de6eb80e3fbc365fa509f15be77e35bb238f02258c03c44a1b57800a2afb246",
+    "exchange495/nativeC1/report.json": "de060fa326c38bba050335e6f94c4e7a0c865b895ef5b5b7a6dba5aaaa161d78",
+    "exchange495/native1/report.json": "142f59effa94e4fab3889745a0b975c0f465e527bd84e8c787030e66a39f95f9",
+    "peer496/source1/report.json": "52f828cd7bda276675298e05803986e71cb522b51cb926bc87d830f77b0e7292",
+    "exchange495/verifyAll.py": "689dbe0f799e413a09090751fa4e98b4125330332d510a31d8936f974f733b09",
+    "exchange495/control.py": "b70cd28757e86649bffa10a6975b6af47bb3847af3fa7c487c36e432b5c9094a",
+    "peer496/verify.py": "1aba1ef5f358d4b709044414983fe97f105b19896a241a21143281f800c8f28f",
+    "peer496/restore.py": "a6d968520e9ea413dcb33170ce736e198718620f8e6ed1bd6d374e582aa42a13",
+    "peer496/work.py": "8d8e3cf998e878a9eede87f464a12999bd7579425c19079715543ed2363ed301",
+    "peer496/combined.json": "1af08ab1d09f9d5283c68051a2e6865a12d5978e6848c8390649bcfde21a1e19"
+  }
+}

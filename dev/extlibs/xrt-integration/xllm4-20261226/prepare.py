@@ -18,6 +18,7 @@ PRODUCTS = ("xllm", "xllm-session")
 UPDATES = (
     ("hooks.patch", "245fb145786a9451f0059470bf460d6dd5d47f3c529ef4d7cc2ecd12ccaec67c"),
     ("dispatch.patch", "a1e50013e7cd42986cdee9cc4dac8140a7b4041389e7c35c294f9acc76b17493"),
+    ("exchange.patch", "4f2c57cfebe96477683ea101048796cc0f9346d7e1aeeb41ce842941e7f64a10"),
 )
 
 

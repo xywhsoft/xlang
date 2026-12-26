@@ -12,7 +12,8 @@ driver_compact driver_recover flush_error hooks hooks_abort hooks_cycle hooks_fo
 ledger ledger_usage pending prefix_checkpoint profile_contract reserve_contract restore
 result_metadata session session_allocations session_profiles single_asset_copy snapshot
 snapshot_pressure snapshot_threads state_contract storage strategy strategy_branch strategy_cycle
-strategy_flow strategy_history strategy_plan strategy_retry view view_async view_dispatch
+strategy_flow strategy_history strategy_plan strategy_retry test_call test_checkpoint test_cycle
+test_forward test_proxy test_reply test_rounds test_scope view view_async view_dispatch
 view_lifetime view_prefix view_replace
 """.split()
 SCENARIOS = ("hasResult", "assetBytes", "reportedUsage", "appendPrepared", "appendReuse",
@@ -47,7 +48,7 @@ def check(root, xl, out, mode, smoke):
             else:
                 examples = {k: examples[k] for k in ("offline_tools", "single_asset", "replace_request")}
                 tests = ["single_asset_copy", "ledger_usage"]
-        controls = ch.CONTROLS[package] if package == "xllm" and not smoke else {}
+        controls = {} if smoke else ch.CONTROLS[package]
         peers = (package,) if package == "xllm" else ch.PRODUCTS
         ch.verify(xl, out / package, mode == "source", 240, source_root=src, peers=peers,
                   contracts={k: ch.CONTRACTS[package][k] for k in tests}, examples=examples,
