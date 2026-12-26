@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/01-text/62_run_replacer.xl
+// 普通替换可直接使用 replaceWith。这里观察替换器如何提供本次匹配。
+auto words = regex.compile("[a-z]+")
+auto replacer = RegexReplacer(words, "tea,rice")
+string result = replacer.run(func() as string
+    auto item = RegexMatch(replacer)
+    return "<" + (item.text() ?? "") + ">"
+end)
+println(result)

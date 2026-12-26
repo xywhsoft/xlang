@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/01-text/54_split_on_separators.xl
+// 字符组 [,;] 可以匹配逗号和分号中的任意一个。
+auto separator = regex.compile("[,;]")
+auto parts = separator.split("tea,rice;soup")
+try
+    while parts.hasNext()
+        auto part = parts.next()
+        if part != null then
+            println(part.text)
+        end
+    end
+finally
+    parts.close()
+end

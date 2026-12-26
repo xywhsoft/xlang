@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/01-text/61_callback_to_buffer.xl
+// 回调负责一个名称。replaceWithTo 负责保留逗号并拼好整行。
+func upper(RegexMatch word) as string
+    return string.upper(word.text() ?? "")
+end
+
+Buffer output = Buffer("items: ")
+auto words = regex.compile("[a-z]+")
+int count = words.replaceWithTo(output, "tea,rice", upper)
+println(count)
+println(output.text())

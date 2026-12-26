@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/01-text/46_match_offsets.xl
+// “茶”在 UTF-8 中占 3 个字节。试把它换成字母 T。
+auto found = regex.compile("[0-9]+").find("茶42杯")
+if found != null then
+    // 起点在匹配内，终点指向匹配后的第一个字节。
+    println(found.startByte())
+    println(found.endByte())
+    println(found.endByte() - found.startByte())
+end

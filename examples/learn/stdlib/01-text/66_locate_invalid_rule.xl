@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/01-text/66_locate_invalid_rule.xl
+// 第二条规则只有左括号。修成 (rice) 后再试。
+try
+    auto rules = regex.set(["tea", "("])
+    println(rules.count)
+catch ValueError problem
+    // 规则编号和该规则内的出错位置分别查询。
+    println(regex.errorPatternIndex(problem))
+    println(regex.errorOffset(problem) >= 0)
+end

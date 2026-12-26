@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/stdlib/01-text/63_run_replacer_to_buffer.xl
+// 比较固定分隔符与按次生成的分隔符。
+// 当前编译器只在同时使用 replaceTo 或 replaceWithTo 时引入 runTo。
+auto separator = regex.compile(";")
+string items = "tea;rice;soup"
+
+Buffer plain = Buffer("items: ")
+separator.replaceTo(plain, items, ", ")
+println(plain.text())
+
+// 每次发现分号，就把下一个序号放在商品名前。
+Buffer numbered = Buffer("1. ")
+int number = 1
+auto session = RegexReplacer(separator, items)
+int count = session.runTo(numbered, func() as string
+    number += 1
+    return " " + string(number) + ". "
+end)
+println(count)
+println(numbered.text())

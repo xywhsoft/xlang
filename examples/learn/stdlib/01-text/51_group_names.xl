@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/01-text/51_group_names.xl
+// 整体匹配也算一组。把 id 改名时，记得更新查询名称。
+auto order = regex.compile("(?<kind>[A-Z]+)-(?<id>[0-9]+)")
+println(order.captureCount)
+println(order.captureIndex("id"))
+println(order.captureName(1))
+
+auto found = order.full("ORD-42")
+if found != null then
+    println(found.captureCount)
+    println(found.captureName(2))
+end

@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/01-text/50_optional_group.xl
+// 字母组由 ? 控制，可以整个缺席。数字组中的 * 允许匹配空串。
+auto code = regex.compile("([A-Z]+)?-([0-9]*)").full("-")
+if code != null then
+    println(code.groupMatched(1))
+    println(code.text(1) == null)
+    println(code.groupMatched(2))
+    auto quantity = code.text(2)
+    if quantity != null then
+        println(quantity == "")
+    end
+end

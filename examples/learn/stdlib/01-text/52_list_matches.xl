@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/01-text/52_list_matches.xl
+// 使用同一个迭代器陆续读取多段数字。试把其中一个数量删掉。
+auto digits = regex.compile("[0-9]+")
+auto matches = digits.all("tea=2 rice=14 soup=3")
+try
+    while matches.hasNext()
+        auto item = matches.next()
+        if item != null then
+            println(item.text())
+        end
+    end
+finally
+    matches.close()
+end

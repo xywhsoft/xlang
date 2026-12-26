@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/01-text/64_first_matching_rule.xl
+// 规则的编号从 0 开始。未找到时得到 -1，不能直接拿它当下标。
+array<string> names = ["tea", "rice", "soup"]
+auto rules = regex.set(names)
+println(rules.count)
+println(rules.test("rice=14"))
+int index = rules.first("rice=14")
+println(index)
+if index >= 0 then
+    println(rules.pattern(index))
+end
+println(rules.first("coffee=2"))

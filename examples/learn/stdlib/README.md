@@ -4,83 +4,9 @@
 
 ## 文本
 
-初次学习可以沿着 [清理](01-text/01_trim.xl) → [拆分](01-text/03_split.xl) → [拼接](01-text/07_join_fields.xl) 走一遍，再根据遇到的问题回到各组练习。下面链接按学习顺序排列。
+第一遍按[清理输入](01-text/01_trim.xl) → [拆成字段](01-text/03_split.xl) → [重新拼接](01-text/07_join_fields.xl)练习。
 
-### 清理和比较
-
-先分清输入是空的、全是空白，还是只有两端需要清理。比较商品代码时，决定大小写是否重要。
-
-- [去掉输入两端的空白](01-text/01_trim.xl)
-- [区分空串和只含空白的输入](01-text/12_empty_or_blank.xl)
-- [只清理标签的一端](01-text/13_trim_one_end.xl)
-- [统一商品代码中英文字母的大小写](01-text/14_ascii_case.xl)
-- [判断相等和排列先后](01-text/15_compare_codes.xl)
-
-### 查找与替换
-
-只需知道有没有时，用布尔结果。需要位置或数量时，再选用查找或计数函数。
-
-- [检查文件名的开头、结尾和中间文字](01-text/16_check_filename.xl)
-- [定位第一次和最后一次出现的字符](01-text/17_find_positions.xl)
-- [计算互不重叠的子串个数](01-text/18_count_matches.xl)
-- [查找并剔除一组分隔符](01-text/19_filter_characters.xl)
-- [替换或删除整段文字](01-text/20_replace_words.xl)
-
-### 字符和字节
-
-先观察一个汉字占多少字节，再试着取出、插入或删除它。这里的字符指 Unicode 标量，组合文字或表情可能包含多个标量。
-
-- [区分字符数与 UTF-8 字节数](01-text/02_utf8_length.xl)
-- [从两端取出编号和单位](01-text/21_extract_parts.xl)
-- [按起点和数量截取中间一段](01-text/22_slice_label.xl)
-- [按位置插入和删除文字](01-text/23_edit_at_position.xl)
-- [按字符反转字符串](01-text/24_reverse_text.xl)
-- [读取同一位置上的字符和字节](01-text/25_character_or_byte.xl)
-- [将字符串展开成字符和字节](01-text/26_chars_and_bytes.xl)
-
-### ASCII 字符分类
-
-从一位字符开始，再用循环验证整个商品编号。全角数字和汉字都在 ASCII 范围之外。
-
-- [区分 ASCII 字母、数字和其他字符](01-text/37_letter_or_digit.xl)
-- [检查 ASCII 十六进制字符](01-text/10_check_ascii_hex_digit.xl)
-- [判断和转换单个字母的大小写](01-text/38_change_letter_case.xl)
-- [区分水平空白与换行](01-text/39_horizontal_space.xl)
-- [比较控制字符、空格与标点](01-text/40_visible_characters.xl)
-- [用循环找出商品编号中的非法字符](01-text/41_validate_product_code.xl)
-
-### 拆分、拼接和显示
-
-用逗号分列时，缺少的备注也要保留位置。按空白读单词时，多个连续空格可以一起跳过。
-
-- [按分隔符拆分文本](01-text/03_split.xl)
-- [在拆分记录时保留缺失字段](01-text/27_split_empty_fields.xl)
-- [拆分混用两种行尾的文本](01-text/06_split_lines.xl)
-- [在字段之间插入分隔符](01-text/07_join_fields.xl)
-- [用空白分隔单词](01-text/28_fields.xl)
-- [分次输出一行文本](01-text/11_print_values_and_text.xl)
-- [给列补齐宽度并画分隔线](01-text/29_pad_columns.xl)
-- [给工单编号补前导零](01-text/08_format_ticket_number.xl)
-- [把比例显示为百分比](01-text/09_format_percentage.xl)
-- [用同一个函数格式化三种数字](01-text/30_format_by_type.xl)
-
-### 逐项读取
-
-先对照上面几课的数组结果，再试着只取第一项。最后一课会用到[可空值和默认值](../language/04-data/02_nullable_default.xl)。
-
-- [逐个取出带空列的字段](01-text/33_iterate_columns.xl)
-- [逐行读取并观察空行](01-text/34_iterate_lines.xl)
-- [逐个读取单词](01-text/35_iterate_words.xl)
-- [取出第一个单词后关闭迭代器](01-text/36_stop_reading.xl)
-
-### 模式和相似度
-
-按文件名的形状查找时可用通配符。要容许拼写差异，可以比较编辑距离。需要提取指定部分时，再练正则表达式。
-
-- [用通配符匹配文件名](01-text/31_wildcard_filename.xl)
-- [用编辑距离和相似度检查拼写](01-text/32_spelling_distance.xl)
-- [用正则找出第一段数字](01-text/04_find_number.xl)
-- [用命名捕获提取订单号](01-text/05_named_capture.xl)
+[文本完整路线](01-text/README.md)还包括 UTF-8 字符与字节、ASCII 分类、格式化、迭代器和网页转义。需要从商品编号取值时，从[正则表达式](01-text/README.md#正则表达式)开始。
 
 ## JSON
 

@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/01-text/48_ignore_letter_case.xl
+// 编译一次后保留表达式和匹配选项。
+auto tea = regex.compile("tea", int(RegexFlags.ignoreCase))
+println(tea.pattern)
+println(tea.flags == int(RegexFlags.ignoreCase))
+println(tea.test("Tea"))
+println(tea.test("TEA"))

@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/01-text/53_match_snapshot.xl
+// 只需要第一条时，可以取得结果后直接关闭迭代器。
+string row = "tea=2"
+auto matches = regex.compile("[0-9]+").all(row)
+auto saved = matches.next()
+matches.close()
+println(matches.closed)
+
+// 原变量换成另一段文字，之前的结果仍保留匹配时的输入。
+row = "rice=14"
+if saved != null then
+    println(saved.matched)
+    println(saved.input)
+    println(saved.text())
+end

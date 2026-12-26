@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/01-text/45_match_here.xl
+// ORD- 占据前 4 字节。下标 4 正好是数字开头。
+auto digits = regex.compile("[0-9]+")
+string code = "ORD-42"
+println(digits.at(code, 0) != null)
+println(digits.at(code, 4) != null)
+// find 可以越过开头的非数字部分。
+println(digits.find(code, 0) != null)

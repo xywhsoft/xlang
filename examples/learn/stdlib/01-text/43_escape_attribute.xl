@@ -1,0 +1,5 @@
+// 运行 xl run examples/learn/stdlib/01-text/43_escape_attribute.xl
+// 对照正文和双引号包围的普通属性值。引号在两处的含义不同。
+string label = `tea "hot" & rice`
+println(html.escapeText(label))
+println(html.escapeAttribute(label))

@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/01-text/65_all_matching_rules.xl
+// 一笔订单可以同时符合商品规则和数量规则。
+array<string> patterns = ["tea", "rice", "[0-9]+"]
+auto rules = regex.set(patterns)
+auto indices = rules.hits("tea=12")
+println(indices.length)
+for index in indices
+    println(rules.pattern(index))
+end

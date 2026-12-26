@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/01-text/59_replace_callback.xl
+// 只对匹配到的数字加一，其他部分原样保留。
+func addOne(RegexMatch item) as string
+    auto digits = item.text()
+    if digits == null then
+        throw ValueError "missing quantity"
+    end
+    return string(int.parse(digits) + 1)
+end
+
+auto quantities = regex.compile("[0-9]+")
+println(quantities.replaceWith("tea=2 rice=14", addOne))

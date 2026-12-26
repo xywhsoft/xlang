@@ -1,0 +1,4 @@
+// 运行 xl run examples/learn/stdlib/01-text/42_escape_html_text.xl
+// 这段文字要作为正文显示。将 < 和 > 转义后，读者仍能看到原字符。
+string label = "tea & rice <5>"
+println(html.escapeText(label))

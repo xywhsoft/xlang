@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/01-text/47_literal_query.xl
+// 正则里的点号可以匹配单个字符。如果搜索的是字面内容，要先转义。
+string query = "v1.2"
+auto wildcard = regex.compile(query)
+auto literal = regex.compile(regex.escape(query))
+println(wildcard.test("v1x2"))
+println(literal.test("v1x2"))
+println(literal.test("v1.2"))

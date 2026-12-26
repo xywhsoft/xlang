@@ -971,6 +971,131 @@
       "stdout": "invalid: -\n"
     },
     {
+      "path": "stdlib/01-text/42_escape_html_text.xl",
+      "title": "在 HTML 正文中显示尖括号和与号",
+      "stdout": "tea &amp; rice &lt;5&gt;\n"
+    },
+    {
+      "path": "stdlib/01-text/43_escape_attribute.xl",
+      "title": "为带引号的 HTML 属性值转义",
+      "stdout": "tea \"hot\" &amp; rice\ntea &quot;hot&quot; &amp; rice\n"
+    },
+    {
+      "path": "stdlib/01-text/44_search_or_validate.xl",
+      "title": "判断是否包含数字和是否全是数字",
+      "stdout": "true\nfalse\ntrue\n"
+    },
+    {
+      "path": "stdlib/01-text/45_match_here.xl",
+      "title": "从指定位置开始匹配",
+      "stdout": "false\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/01-text/46_match_offsets.xl",
+      "title": "读取匹配的起点与终点字节偏移",
+      "stdout": "3\n5\n2\n"
+    },
+    {
+      "path": "stdlib/01-text/47_literal_query.xl",
+      "title": "把带点号的搜索词作为普通文字查找",
+      "stdout": "true\nfalse\ntrue\n"
+    },
+    {
+      "path": "stdlib/01-text/48_ignore_letter_case.xl",
+      "title": "为重复使用的表达式设置忽略大小写",
+      "stdout": "tea\ntrue\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/01-text/49_capture_groups.xl",
+      "title": "按编号读出整个匹配和两个分组",
+      "stdout": "ORD-42\nORD\n42\n"
+    },
+    {
+      "path": "stdlib/01-text/50_optional_group.xl",
+      "title": "区分可选分组缺席和捕获到空串",
+      "stdout": "false\ntrue\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/01-text/51_group_names.xl",
+      "title": "在匹配前后按名称查询分组",
+      "stdout": "3\n2\nkind\n3\nid\n"
+    },
+    {
+      "path": "stdlib/01-text/52_list_matches.xl",
+      "title": "逐次取出文本中的所有数量",
+      "stdout": "2\n14\n3\n"
+    },
+    {
+      "path": "stdlib/01-text/53_match_snapshot.xl",
+      "title": "关闭迭代器后查看已取出的匹配",
+      "stdout": "true\ntrue\ntea=2\n2\n"
+    },
+    {
+      "path": "stdlib/01-text/54_split_on_separators.xl",
+      "title": "用多个分隔符拆分商品名称",
+      "stdout": "tea\nrice\nsoup\n"
+    },
+    {
+      "path": "stdlib/01-text/55_skip_empty_parts.xl",
+      "title": "指定是否保留分隔符之间的空项",
+      "stdout": "tea\nrice\ntrue\n"
+    },
+    {
+      "path": "stdlib/01-text/56_capture_separators.xl",
+      "title": "拆分文本时保留分隔符及其位置",
+      "stdout": "tea\n1\n3\n4\n,\nrice\n"
+    },
+    {
+      "path": "stdlib/01-text/57_replace_first.xl",
+      "title": "限制替换次数并保留原匹配",
+      "stdout": "tea=[2] rice=14\ntea=[2] rice=[14]\n"
+    },
+    {
+      "path": "stdlib/01-text/58_reorder_fields.xl",
+      "title": "用分组引用调整两个字段的顺序",
+      "stdout": "42:ORD\n"
+    },
+    {
+      "path": "stdlib/01-text/59_replace_callback.xl",
+      "title": "用回调计算每次替换的新数量",
+      "stdout": "tea=3 rice=15\n"
+    },
+    {
+      "path": "stdlib/01-text/60_replace_into_buffer.xl",
+      "title": "将替换结果追加到已有的缓冲区",
+      "stdout": "2\norder: tea=[2] rice=[14]\n"
+    },
+    {
+      "path": "stdlib/01-text/61_callback_to_buffer.xl",
+      "title": "用回调统一大小写并保存结果",
+      "stdout": "2\nitems: TEA,RICE\n"
+    },
+    {
+      "path": "stdlib/01-text/62_run_replacer.xl",
+      "title": "在替换器的回调内读取当前匹配",
+      "stdout": "<tea>,<rice>\n"
+    },
+    {
+      "path": "stdlib/01-text/63_run_replacer_to_buffer.xl",
+      "title": "把替换器的输出写到缓冲区",
+      "stdout": "items: tea, rice, soup\n2\n1. tea 2. rice 3. soup\n"
+    },
+    {
+      "path": "stdlib/01-text/64_first_matching_rule.xl",
+      "title": "检查一组规则中是否存在匹配",
+      "stdout": "3\ntrue\n1\nrice\n-1\n"
+    },
+    {
+      "path": "stdlib/01-text/65_all_matching_rules.xl",
+      "title": "找出所有命中的规则编号",
+      "stdout": "2\ntea\n[0-9]+\n"
+    },
+    {
+      "path": "stdlib/01-text/66_locate_invalid_rule.xl",
+      "title": "定位无法编译的正则规则",
+      "stdout": "1\ntrue\n"
+    },
+    {
       "path": "stdlib/02-json/02_write_array.xl",
       "title": "把数组转成 JSON 文本",
       "stdout": "[\"tea\",\"coffee\"]\n"

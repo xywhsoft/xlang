@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/01-text/44_search_or_validate.xl
+// [0-9] 代表一位数字，+ 表示连续出现一次或多次。
+auto digits = regex.compile("[0-9]+")
+// 先看能否找到任意一段，再要求匹配完整输入。
+println(digits.test("ORD-42"))
+println(digits.test("ORD-42", full=true))
+println(digits.test("42", full=true))

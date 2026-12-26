@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/01-text/57_replace_first.xl
+// 替换文本中的 $0 引用匹配到的整段文字。
+auto digits = regex.compile("[0-9]+")
+string row = "tea=2 rice=14"
+println(digits.replace(row, "[$0]", limit=1))
+println(digits.replace(row, "[$0]"))

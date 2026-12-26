@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/01-text/60_replace_into_buffer.xl
+// replaceTo 保留已有前缀，并返回实际替换次数。
+Buffer output = Buffer("order: ")
+auto digits = regex.compile("[0-9]+")
+int count = digits.replaceTo(output, "tea=2 rice=14", "[$0]")
+println(count)
+println(output.text())
