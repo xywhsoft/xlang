@@ -1,0 +1,355 @@
+import xui
+import "./session.xl" as chat
+import "./library.xl" as lib
+import "./mcp.xl" as mcp
+
+export func rect(int x, int y, int width, int height) as xui.Rect
+    auto area = xui.Rect()
+    area.fX = c_int(x)
+    area.fY = c_int(y)
+    area.fW = c_int(width)
+    area.fH = c_int(height)
+    return area
+end
+
+func place(xui.Widget child, int x, int y, int w, int h)
+    assert child.setRect(rect(x, y, w, h)) == 0
+end
+
+func label(xui.Context ui, xui.Widget root, string text, c_uint ink=0x293553FF) as xui.Label
+    auto item = ui.labelNative()
+    item.setText(text)
+    item.setTextColor(ink)
+    item.setTextFlags(16)
+    assert root.addChild(item) == 0
+    return item
+end
+
+func input(xui.Context ui, xui.Widget root, string hint) as xui.Input
+    auto box = ui.inputNative()
+    box.setPlaceholder(hint)
+    box.setColors(0xFFFFFFFF,0x20373AFF,0xCCD9D9FF,0x456CCAFF)
+    box.setRadius(5)
+    assert root.addChild(box) == 0
+    return box
+end
+
+func button(xui.Context ui, xui.Widget root, string text, int kind=0) as xui.Button
+    auto item = ui.buttonNative()
+    item.setText(text)
+    item.setRadius(5)
+    item.setBorder(0,0)
+    item.setDisabledTextColor(0x839697FF)
+    if kind == 1 then
+        item.setColors(0x385DC0FF,0x284DA9FF,0x203B88FF,0x385DC0FF,0xE5ECECFF)
+        item.setTextColor(0xFFFFFFFF)
+    elseif kind == 2 then
+        item.setColors(0x36476FFF,0x435780FF,0x27375FFF,0x36476FFF,0x224147FF)
+        item.setTextColor(0xFFFFFFFF)
+    else
+        item.setColors(0xE7ECF7FF,0xCDE0DEFF,0xBFD9D6FF,0xD6E6E6FF,0xE9EEEEFF)
+        item.setTextColor(0x284377FF)
+    end
+    assert root.addChild(item) == 0
+    return item
+end
+
+func editor(xui.Context ui, xui.Widget root, bool locked, string hint) as xui.TextEdit
+    auto item = ui.textEditNative()
+    item.setColors(0xFFFFFFFF,0x25355AFF,0xD8E0EFFF,0x456CCAFF)
+    item.setVisualMetrics(1,6)
+    item.setWordWrap(1)
+    item.setReadonly(c_int(locked))
+    item.setPlaceholder(hint)
+    assert root.addChild(item) == 0
+    return item
+end
+
+export class Workspace
+    chat.Session session
+    lib.Shelf shelf
+    lib.Match hit = lib.Match()
+    string program
+    array<string> args = []
+    string preferred = ""
+    string transcript = ""
+    string live = ""
+    xui.Canvas paper
+    xui.Label brand
+    xui.Label mode
+    xui.Label title
+    xui.Label libraryTitle
+    xui.Label quoteTitle
+    xui.Label promptTitle
+    xui.Label notice
+    xui.Button add
+    xui.Button remove
+    xui.Button search
+    xui.Button attach
+    xui.Button connect
+    xui.Button reset
+    xui.Button send
+    xui.Button stop
+    xui.Button yes
+    xui.Button no
+    xui.Input query
+    xui.ListView sources
+    xui.TextEdit preview
+    xui.TextEdit chatlog
+    xui.TextEdit draft
+    xui.FileDialog picker
+
+    create(xui.Context ui, xui.Widget root, chat.Session session, lib.Shelf shelf, string program)
+        self.session = session
+        self.shelf = shelf
+        self.program = program
+        self.paper = ui.canvas()
+        assert root.addChild(self.paper) == 0
+        self.brand = label(ui,root,"墨页   /   INK",0xFFFFFFFF)
+        self.mode = label(ui,root,"离线练习   ·   未连接模型",0xC8D9FFFF)
+        if session.settings.url != "" then self.mode.setText("在线   /   " + session.settings.model) end
+        self.title = label(ui,root,"会话记录")
+        self.libraryTitle = label(ui,root,"本地资料")
+        self.quoteTitle = label(ui,root,"摘录预览")
+        self.promptTitle = label(ui,root,"写消息")
+        self.notice = label(ui,root,"")
+        self.add = button(ui,root,"添加")
+        self.remove = button(ui,root,"移除")
+        self.search = button(ui,root,"检索",1)
+        self.attach = button(ui,root,"将摘录插入草稿")
+        self.connect = button(ui,root,"连接工具",2)
+        self.reset = button(ui,root,"新对话",2)
+        self.send = button(ui,root,"发送",1)
+        self.stop = button(ui,root,"停止")
+        self.yes = button(ui,root,"执行并回传",1)
+        self.no = button(ui,root,"拒绝")
+        self.query = input(ui,root,"输入检索词")
+        self.sources = ui.listViewNative()
+        self.sources.setMetrics(34,8,0)
+        self.sources.setColors(0xFFFFFFFF,0xFFFFFFFF,0xE3ECFFFF,0xFFFFFFFF,0xEFF3FCFF,0x385DC0FF,0x293553FF,0x849697FF)
+        assert root.addChild(self.sources) == 0
+        self.preview = editor(ui,root,true,"先添加 TXT 或 Markdown 文件，然后检索。")
+        self.chatlog = editor(ui,root,true,"")
+        self.draft = editor(ui,root,false,"输入问题，或从左侧插入摘录…")
+        self.picker = xui.createFileDialog(ui,title="选择 UTF-8 文档")
+        self.bind()
+        self.refresh()
+        self.welcome()
+    end
+
+    func layout(int w, int h)
+        int left = 338
+        int right = w-24
+        int split = 135+(h-480)/2
+        place(self.paper,0,0,w,h)
+        self.paper.setCanvasSize(c_float(w),c_float(h))
+        self.paper.clear(0xF3F6FCFF)
+        self.paper.drawRectFill(rect(0,0,316,h-42),0xFFFFFFFF)
+        self.paper.drawRectFill(rect(0,0,w,64),0x1D2D51FF)
+        self.paper.drawRectFill(rect(0,h-42,w,42),0xE8EEF9FF)
+        self.paper.drawRectFill(rect(21,21,23,24),0x94B6FFFF)
+        self.paper.drawRectFill(rect(27,17,21,23),0xF6C36CFF)
+        for i in range(3)
+            self.paper.drawRectFill(rect(31,22+i*5,13-i*2,2),0x25395DFF)
+        end
+        place(self.brand,62,12,220,40)
+        place(self.mode,left,12,right-left-256,40)
+        place(self.connect,right-232,14,130,36)
+        place(self.reset,right-92,14,92,36)
+        place(self.libraryTitle,18,80,119,35)
+        place(self.add,147,80,70,35)
+        place(self.remove,226,80,70,35)
+        place(self.sources,18,127,278,split-127)
+        place(self.query,18,split+12,196,36)
+        place(self.search,224,split+12,72,36)
+        place(self.quoteTitle,18,split+59,278,34)
+        place(self.preview,18,split+98,278,h-210-split)
+        place(self.attach,18,h-99,278,37)
+        place(self.title,left,80,right-left-218,35)
+        place(self.no,right-206,80,74,35)
+        place(self.yes,right-122,80,122,35)
+        place(self.chatlog,left,127,right-left,h-356)
+        place(self.promptTitle,left,h-218,200,36)
+        place(self.stop,right-184,h-218,84,36)
+        place(self.send,right-90,h-218,90,36)
+        place(self.draft,left,h-171,right-left,109)
+        place(self.notice,18,h-41,w-36,40)
+    end
+
+    private func info(string message, bool failed=false)
+        self.notice.setText(message)
+        if failed then self.notice.setTextColor(0xAE4427FF) else self.notice.setTextColor(0x334E82FF) end
+    end
+
+    private func refresh()
+        array<string> names = []
+        for filename in self.shelf.catalog.paths
+            names.push(path.name(filename))
+        end
+        self.sources.setItems(names)
+        self.hit = lib.Match()
+        self.preview.setText("")
+        self.quoteTitle.setText("摘录预览")
+        self.sync()
+    end
+
+    private func sync()
+        bool waiting = self.session.pending
+        bool idle = not self.session.busy and not waiting
+        self.connect.setEnabled(c_int(idle))
+        self.reset.setEnabled(c_int(idle))
+        self.send.setEnabled(c_int(idle))
+        self.stop.setEnabled(c_int(self.session.busy))
+        self.yes.setVisible(c_int(waiting))
+        self.no.setVisible(c_int(waiting))
+        self.attach.setEnabled(c_int(self.hit.score > 0))
+        self.remove.setEnabled(c_int(self.shelf.catalog.paths.length > 0))
+        if not waiting then
+            self.title.setText("会话记录")
+            if self.session.settings.tool.name != "" then self.title.setText("会话记录    /    " + self.session.settings.tool.name) end
+        end
+    end
+
+    private func welcome()
+        self.transcript = ""
+        self.session.history = []
+        self.draft.setText("")
+        string guide = "从一个问题开始\n\n在左侧添加资料并检索。核对摘录后，点击「将摘录插入草稿」。\n只有你发送的消息会进入模型上下文。"
+        if self.session.settings.url == "" then
+            guide += "\n\n离线练习\n\n点击「连接工具」，在下方输入 /统计 海风吹过码头，发送后核对参数并确认。"
+        end
+        self.chatlog.setText(guide)
+        self.info("资料库保存在本机    /    会话只保留在内存中")
+        self.sync()
+    end
+
+    private func show(string live)
+        self.live = live
+        self.chatlog.setText(self.transcript + live)
+        self.chatlog.setScroll(0,1000000)
+    end
+
+    private func tool()
+        if self.session.settings.tool.name != "" then
+            self.session.settings.tool = mcp.Tool()
+            self.connect.setText("连接工具")
+            self.info("已断开工具")
+        else
+            if not file.exists(self.program) then throw FileError "未找到工具程序，请先构建 counter.exe 或设置 INK_MCP_EXE" end
+            self.session.connect(self.program,self.args,self.preferred)
+            self.info("正在查询本地工具…")
+        end
+    end
+
+    private func decide(bool approved)
+        self.session.decide(approved)
+        if approved then
+            self.transcript += "已确认工具  /  " + self.session.job.name + "\n"
+            self.info("正在执行工具并将结果回传给当前模型…")
+        else
+            self.transcript += "已拒绝工具调用\n\n"
+            self.info("工具未执行，本轮未加入上下文")
+        end
+        self.show("")
+    end
+
+    func act(string command, string value="")
+        try
+            if command == "add" then
+                self.shelf.add(value)
+                self.refresh()
+                self.info("已收录本地路径   /   " + value)
+            elseif command == "remove" then
+                self.shelf.remove(int(self.sources.getSelected()))
+                self.refresh()
+                self.info("已从索引移除，原文件保留")
+            elseif command == "search" then
+                self.hit = self.shelf.search(self.query.getText() ?? "")
+                self.preview.setText(self.hit.excerpt)
+                if self.hit.score > 0 then
+                    self.quoteTitle.setText(path.name(self.hit.source))
+                    self.info("命中   /   " + self.hit.source)
+                else
+                    self.quoteTitle.setText("摘录预览")
+                    self.info("没有匹配的段落")
+                end
+                if self.hit.skipped > 0 then self.info("跳过无法读取的文档 " + string(self.hit.skipped) + " 份",true) end
+            elseif command == "attach" then
+                self.draft.setText((self.draft.getText() ?? "") + "\n\n" + self.hit.quote())
+                self.info("已插入摘录，请核对草稿后再发送")
+            elseif command == "connect" then
+                self.tool()
+            elseif command == "ask" then
+                self.session.ask(self.draft.getText() ?? "")
+                self.transcript += "你\n" + self.session.job.question + "\n\n墨页\n"
+                self.draft.setText("")
+                self.show("")
+                self.info("生成中…")
+            elseif command == "stop" then
+                self.session.stop()
+                self.info("正在停止，已启动的工具可能已执行")
+            elseif command == "yes" or command == "no" then
+                self.decide(command == "yes")
+            elseif command == "reset" then
+                self.welcome()
+            end
+        catch e
+            self.info(e.message,true)
+        end
+        self.sync()
+    end
+
+    func tick()
+        if not self.session.busy then return end
+        auto job = self.session.job
+        if not self.session.poll() then
+            string text = job.snapshot()
+            if text != self.live and not job.connecting then self.show(text) end
+            return
+        end
+        if job.failure != "" then
+            self.info(job.failure,true)
+            if not job.connecting then
+                self.transcript += job.snapshot() + "\n[" + job.failure + "]\n\n"
+                self.show("")
+            end
+        elseif job.connecting then
+            self.connect.setText("断开工具")
+            self.info("已连接   /   " + job.discovered.name + "   ·   " + self.program)
+        elseif self.session.pending then
+            self.title.setText("待确认    /    " + job.name)
+            self.chatlog.setText("程序\n" + self.program + "\n\n工具\n" + job.name + "\n\n参数\n" + job.arguments)
+            self.chatlog.setScroll(0,0)
+            self.info("核对程序与全部参数。确认后将执行一次，并将工具结果发送给当前模型。")
+        else
+            self.transcript += job.answer + "\n\n"
+            self.show("")
+            self.info("已完成   /   最近四轮问答用于后续对话")
+        end
+        self.sync()
+    end
+
+    private func action(xui.Button item, string command)
+        item.setClick(func(xui.Widget sender)
+            self.act(command)
+        end)
+    end
+
+    private func bind()
+        self.add.setClick(func(xui.Widget sender)
+            self.picker.setOpen(1)
+        end)
+        self.picker.setResult(func(xui.CallbackFileDialog sender, c_int result, xui.CString selected)
+            if result == xui.XUI_FILE_DIALOG_RESULT_OK then self.act("add",selected.copy()) end
+        end)
+        self.action(self.remove,"remove")
+        self.action(self.search,"search")
+        self.action(self.attach,"attach")
+        self.action(self.connect,"connect")
+        self.action(self.reset,"reset")
+        self.action(self.send,"ask")
+        self.action(self.stop,"stop")
+        self.action(self.yes,"yes")
+        self.action(self.no,"no")
+    end
+end

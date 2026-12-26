@@ -1,0 +1,194 @@
+import xge
+import xui
+from xui import Surface
+import "./session.xl" as chat
+import "./library.xl" as lib
+import "./workspace.xl" as view
+
+func fontPath() as string
+    string font = "data/fonts/Consolas-with-Yahei_Nerd_Font.ttf"
+    for item in [path.join(path.dir(path.executable()),font),font,"release/win_x64/" + font,"../../../release/win_x64/" + font,"C:/Windows/Fonts/msyh.ttc","/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"]
+        if file.exists(item) then return path.abs(item) end
+    end
+    throw FileError "请从 SDK 目录运行，或者在应用旁提供 data/fonts 字体"
+end
+
+func settle(view.Workspace scene)
+    for i in range(2400)
+        scene.tick()
+        if not scene.session.busy then break end
+        time.sleep(5)
+    end
+    assert not scene.session.busy
+    assert scene.session.job.failure == "",scene.session.job.failure
+end
+
+func exercise(view.Workspace scene, string work)
+    string book = path.join(work,"航线笔记.md")
+    assert file.writeText(book,"周六上午九点在北码头集合。带上船票和相机。")
+    scene.act("add",book)
+    scene.query.setText("码头")
+    scene.act("search")
+    assert string.contains(scene.preview.getText() ?? "","九点")
+    scene.act("attach")
+    assert string.contains(scene.draft.getText() ?? "","航线笔记.md")
+    assert scene.session.history.length == 0
+    scene.act("connect")
+    settle(scene)
+    assert scene.session.settings.tool.name == "text_stats"
+    scene.draft.setText("/统计 早安")
+    scene.act("ask")
+    settle(scene)
+    assert scene.session.pending and scene.yes.getVisible() == 1
+    assert string.contains(scene.chatlog.getText() ?? "","早安")
+    scene.act("no")
+    assert not scene.session.pending and scene.session.history.length == 0
+    scene.act("reset")
+    scene.draft.setText("/统计 海风吹过码头")
+    scene.act("ask")
+    settle(scene)
+    assert scene.session.pending
+    scene.act("yes")
+    settle(scene)
+    assert string.contains(scene.chatlog.getText() ?? "","字符 6")
+    assert scene.session.history.length == 2
+    scene.draft.setText("周六几点出发？")
+    scene.act("attach")
+end
+
+func counter(bool test) as string
+    if not test then
+        string custom = env.get("INK_MCP_EXE") ?? ""
+        if custom != "" then return path.abs(custom) end
+    end
+    string peer = path.join(path.dir(path.executable()),"counter.exe")
+    if file.exists(peer) then return peer end
+    return path.abs("build/showcase/assistant/counter.exe")
+end
+
+func window(chat.Session session, lib.Shelf shelf, string work, bool test, string dump)
+    c_int flags = xge.XGE_INIT_RESIZABLE
+    if test then flags = xge.XGE_INIT_OFFSCREEN end
+    xge.init(1152,756,"墨页  /  INK",flags)
+    try
+        auto ui = xui.create()
+        try
+            auto font = ui.loadFont(fontPath(),18,c_uint(xui.XUI_FONT_FORMAT_TTF))
+            xui.Surface? surface = null
+            try
+                ui.setDefaultFont(font)
+                auto root = ui.widget()
+                assert ui.setRootWidget(root) == 0
+                auto scene = view.Workspace(ui,root,session,shelf,counter(test))
+                if not test then
+                    var values = json.parse(env.get("INK_MCP_ARGS") ?? "[]")
+                    if not (values is array) then throw ValueError "INK_MCP_ARGS 必须是字符串数组" end
+                    for item in values
+                        if not (item is string) then throw ValueError "工具启动参数必须是字符串" end
+                        scene.args.push(string(item))
+                    end
+                    scene.preferred = env.get("INK_MCP_TOOL") ?? ""
+                end
+                int width = 0
+                int height = 0
+                int frames = 0
+                xge.run(func() as c_int
+                    assert xge.begin() == 0
+                    int w = int(xge.getWidth())
+                    int h = int(xge.getHeight())
+                    if w <= 0 or h <= 0 then
+                        xge.nativeEnd()
+                        return 0
+                    end
+                    // Use the same input and drawing rectangles when the
+                    // native window is smaller than the content viewport.
+                    int windowW = w
+                    int windowH = h
+                    if w < 922 then w = 922 end
+                    if h < 608 then h = 608 end
+                    if surface == null or width != w or height != h then
+                        if surface != null then
+                            auto old = surface as Surface
+                            old.close()
+                        end
+                        width = w
+                        height = h
+                        surface = ui.createSurfaceRGBA(c_int(w),c_int(h),flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+                        ui.setViewportSize(c_int(w),c_int(h))
+                        assert root.setRect(view.rect(0,0,w,h)) == 0
+                        scene.layout(w,h)
+                    end
+                    if test and frames == 1 then
+                        scene.layout(922,608)
+                        assert ui.layout() == 0
+                        exercise(scene,work)
+                        scene.layout(w,h)
+                    end
+                    if not test then
+                        assert ui.pumpInputRect(view.rect(0,0,windowW,windowH)) == 0
+                        assert ui.dispatchPendingEvents() == 0
+                    end
+                    assert ui.layout() == 0
+                    scene.tick()
+                    assert ui.update(xge.getDelta()) == 0
+                    ui.clearSurface(surface,0xF3F6FCFF)
+                    assert ui.invalidateAll() == 0
+                    ui.render(surface as Surface)
+                    if test then
+                        assert ui.getRenderStats().iRecoveredErrors == 0
+                        if frames == 2 and dump != "" then
+                            assert xge.flush() == 0
+                            auto pixels = Buffer()
+                            assert pixels.resize(w*h*4)
+                            xui.readSurfaceRGBA(surface as Surface,pixels)
+                            assert file.writeBytes(dump,pixels.toBytes())
+                            println("RGBA",w,h)
+                        end
+                    end
+                    xge.clear(0xF3F6FCFF)
+                    ui.drawSurface(surface as Surface,view.rect(0,0,w,h),view.rect(0,0,windowW,windowH),0xFFFFFFFF,c_uint(xui.XUI_SURFACE_DRAW_SCREEN_SPACE))
+                    assert xge.nativeEnd() == 0
+                    frames += 1
+                    if test and frames >= 3 then return 1 end
+                    return 0
+                end)
+                if test then assert frames >= 3 end
+            finally
+                xge.setFrameCallback(null)
+                if surface != null then
+                    auto target = surface as Surface
+                    target.close()
+                end
+                ui.close()
+                font.close()
+            end
+        finally
+            ui.close()
+        end
+    finally
+        xge.unit()
+    end
+end
+
+
+func main(...) as int
+    bool test = arg.length > 1 and string(arg[1]) == "check"
+    string dump = ""
+    if test and arg.length == 3 then
+        dump = string(arg[2])
+        if file.exists(dump) then throw ValueError "请使用新的画面输出路径" end
+    end
+    string work = path.join(path.home(),".xlang-ink")
+    if test then work = dir.temp(prefix="ink-window-") end
+    auto session = chat.Session()
+    try
+        if not test then session.settings.load() end
+        auto shelf = lib.Shelf(path.join(work,"catalog.json"))
+        window(session,shelf,work,test,dump)
+        if test then println("Ink UI OK") end
+    finally
+        session.close()
+        if test then assert dir.delete(work) end
+    end
+    return 0
+end
