@@ -1,0 +1,150 @@
+extern "xl_svm_create" @no_raise func _create(c_int width, c_int regression, c_int radial, c_double cost, c_double gamma, c_double epsilon) as point
+extern "xl_svm_close" @no_raise func _close(point handle)
+extern "xl_svm_add" @header("xl_libsvm.h") @no_raise @c_array_group(2,2,1,"int",3) @c_array_input(2,0,"const double*","value") func _add(point handle, c_double target, array<c_double> row, int width) as c_int
+extern "xl_svm_train" @no_raise func _train(point handle) as c_int
+extern "xl_svm_support_count" @no_raise func _supportCount(point handle) as c_int
+extern "xl_svm_predict" @header("xl_libsvm.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const double*","value") func _predict(point handle, array<c_double> row, int width) as c_double
+extern "xl_svm_export" @no_raise func _exportFile(point handle, string filename) as c_int
+
+export class Model
+    private point handle
+    private int width
+    private bool fitted = false
+
+    create(int dimensions, string task = "C_SVC", string kernel = "rbf", float cost = 1.0, float gamma = 0.0, float epsilon = 0.1)
+        if dimensions <= 0 or dimensions > 2147483647 then throw ValueError "Invalid feature count" end
+        if task != "C_SVC" and task != "EPSILON_SVR" then throw ValueError "Expected C_SVC or EPSILON_SVR" end
+        if kernel != "linear" and kernel != "rbf" then throw ValueError "Expected linear or rbf" end
+        if cost <= 0.0 or not math.isFinite(cost) or gamma < 0.0 or not math.isFinite(gamma) or epsilon < 0.0 or not math.isFinite(epsilon) then
+            throw ValueError "Invalid cost, gamma or epsilon"
+        end
+        self.width = dimensions
+        self.handle = _create(c_int(dimensions), c_int(int(task == "EPSILON_SVR")), c_int(int(kernel == "rbf")), c_double(cost), c_double(gamma), c_double(epsilon))
+        if self.handle == null then throw RuntimeError "Cannot initialize LIBSVM" end
+    end
+
+    destroy()
+        _close(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _close(old)
+    end
+
+    private func check(bool trained)
+        if self.handle == null then throw RuntimeError "Model is closed" end
+        if self.fitted != trained then throw RuntimeError "Operation invalid in current training state" end
+    end
+
+    private func features(array<float> row) as array<c_double>
+        if row.length != self.width then throw ValueError "Feature count mismatch" end
+        array<c_double> result = []
+        for value in row
+            if not math.isFinite(value) then throw ValueError "Non-finite feature" end
+            result.push(c_double(value))
+        end
+        return result
+    end
+
+    func add(float target, array<float> row)
+        self.check(false)
+        array<c_double> x = self.features(row)
+        int status = int(_add(self.handle, c_double(target), x, x.length))
+        if status == 0 then throw ValueError "Invalid training label or sample" end
+        if status < 0 then throw RuntimeError "Cannot add training sample" end
+    end
+
+    func train()
+        self.check(false)
+        int status = int(_train(self.handle))
+        if status == 0 then throw ValueError "Need two samples and at least two labels for classification" end
+        if status < 0 then throw RuntimeError "LIBSVM training failed" end
+        self.fitted = true
+    end
+
+    func supportCount() as int
+        self.check(true)
+        return int(_supportCount(self.handle))
+    end
+
+    func predict(array<float> row) as float
+        self.check(true)
+        array<c_double> x = self.features(row)
+        float y = float(_predict(self.handle, x, x.length))
+        if not math.isFinite(y) then throw RuntimeError "LIBSVM prediction failed" end
+        return y
+    end
+
+    func save(string filename)
+        self.check(true)
+        if filename == "" or string.contains(filename, "\0") then throw ValueError "Invalid model filename" end
+        if int(_exportFile(self.handle, filename)) == 0 then throw RuntimeError "Cannot save model" end
+    end
+end
+
+// Preserve the original names and allow signed and fractional kernel inputs.
+func label(array<string> names, int id) as string
+    if id < 0 or id >= names.length then return "Unknown" end
+    return names[id]
+end
+
+export func svmType(int id) as string
+    return label(["C_SVC", "NU_SVC", "ONE_CLASS", "EPSILON_SVR", "NU_SVR"], id)
+end
+
+export func kernel(int id) as string
+    return label(["linear", "polynomial", "rbf", "sigmoid", "precomputed"], id)
+end
+
+export func param(int id) as string
+    return label(["C", "gamma", "degree", "coef0", "nu", "epsilon", "cache_size", "tol"], id)
+end
+
+func parseVector(string text) as array<float>
+    array<float> result = []
+    for part in string.split(text, ";")
+        for field in string.split(part, ",")
+            auto ok, value = float.tryParse(string.trim(field))
+            if not ok or not math.isFinite(value) then throw ValueError "Invalid kernel component" end
+            result.push(value)
+        end
+    end
+    if result.length == 0 then throw ValueError "Expected kernel inputs" end
+    return result
+end
+
+func combine(string x, string y, bool squared) as float
+    auto a = parseVector(x)
+    auto b = parseVector(y)
+    if a.length != b.length then throw ValueError "Kernel dimension mismatch" end
+    float total = 0.0
+    int i = 0
+    while i < a.length
+        if squared then
+            float delta = a[i] - b[i]
+            total += delta * delta
+        else
+            total += a[i] * b[i]
+        end
+        i += 1
+    end
+    if not math.isFinite(total) then throw ValueError "Kernel result out of range" end
+    return total
+end
+
+export func rbfKernel(string x, string y, float gamma) as float
+    if gamma < 0.0 or not math.isFinite(gamma) then throw ValueError "Invalid gamma" end
+    return math.exp(-gamma * combine(x, y, true))
+end
+
+export func linearKernel(string x, string y) as float
+    return combine(x, y, false)
+end
+
+export func hingeLoss(float y, float fx) as float
+    float margin = y * fx
+    if margin >= 1.0 then return 0.0 end
+    return 1.0 - margin
+end

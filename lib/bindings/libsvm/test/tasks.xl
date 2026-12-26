@@ -1,0 +1,24 @@
+import libsvm
+
+auto classes = libsvm.Model(2, cost = 10.0)
+classes.add(10.0, [0.0, 0.0])
+classes.add(20.0, [2.0, 2.0])
+classes.add(30.0, [-2.0, 2.0])
+classes.train()
+assert classes.predict([0.05, 0.05]) == 10.0
+assert classes.predict([1.9, 2.1]) == 20.0
+assert classes.predict([-2.0, 1.9]) == 30.0
+
+auto line = libsvm.Model(1, task = "EPSILON_SVR", kernel = "linear", cost = 100.0, epsilon = 0.001)
+line.add(-1.0, [-1.0])
+line.add(1.0, [0.0])
+line.add(3.0, [1.0])
+line.add(5.0, [2.0])
+line.train()
+assert math.abs(line.predict([0.5]) - 2.0) < 0.01
+assert line.supportCount() > 0
+assert classes.predict([-2.0, 1.9]) == 30.0
+line.close()
+classes.close()
+assert libsvm.linearKernel("-1.5; 2e0", "2,3") == 3.0
+assert libsvm.rbfKernel("-.5,0", "-.5,0", 0.1) == 1.0

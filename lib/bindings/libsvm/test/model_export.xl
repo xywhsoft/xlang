@@ -1,0 +1,23 @@
+import libsvm
+
+// The verifier loads this model with the upstream svm-predict CLI.
+func main(...) as int
+    if arg.length != 2 then throw ValueError "Specify an unused model filename" end
+    if file.exists(string(arg[1])) then throw ValueError "Model file exists" end
+    auto model = libsvm.Model(2, cost = 10.0, gamma = 2.0)
+    array<float> row = [0.0, 0.0]
+    model.add(0.0, row)
+    row[0] = 1.0
+    model.add(1.0, row)
+    model.add(1.0, [0.0, 1.0])
+    model.add(0.0, [1.0, 1.0])
+    model.train()
+    assert model.supportCount() == 4
+    println(int(model.predict([0.1, 0.1])))
+    println(int(model.predict([0.9, 0.1])))
+    println(int(model.predict([0.1, 0.9])))
+    println(int(model.predict([0.9, 0.9])))
+    model.save(string(arg[1]))
+    model.close()
+    return 0
+end

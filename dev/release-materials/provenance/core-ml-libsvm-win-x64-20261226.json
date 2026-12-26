@@ -1,0 +1,61 @@
+{
+  "name": "libsvm",
+  "platform": "win_x64",
+  "upstreamSha256": "fb90fe1cfa257af59d24cb96c4c033e4541d384952227faa4fbe014eb7e0ac9f",
+  "upstreamVersion": "3.36",
+  "nativeSha256": "66070cc9ff13ef40a23cc5061cf71511c936d52da12871a91dca8e0cc11c5f5a",
+  "archive": "D:/xlang-dev-materials/core-extlibs/libsvm-win_x64-uecso6n3/libsvm-win_x64.zip",
+  "archiveSha256": "3ab7ac260a2f297832b1f9a64168047131b8d0c98bd2e8f303dd77fdba1ae63d",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/classify.xl": "847833e69767c043a189b792fba1d204090df3871c31c73226ac5684de8a6cf5",
+    "include/xl_libsvm.h": "af3d09f860fd956e21aee00065809f2d27d4e44db516b632c7841f73d0a37122",
+    "native/binding.cc": "6c482c924de4032ebe0603833be8c0633fff0987134202e2d363cada3e81b184",
+    "README.md": "9475f29eb0bdf8551299738a73a860580b03119828b5b6f37bdfea10b4ea4c0e",
+    "src/libsvm.xl": "408ca1839d0262bc3aa3db0f8e397e05472a9550b11d9f45c8b7756fc320bc02",
+    "test/errors.xl": "c4ef18b1f729e986b422fa74c478995fa8940a5468731e1d06af42089e5b4467",
+    "test/model_export.xl": "5359e730478ab9bad399174c265d242cf2fb1eaa853d3eb9cf030638859df101",
+    "test/tasks.xl": "948343557fc82fd9b6d53f73274373ed2372bc94961b69e27393560609e6b8b8"
+  },
+  "tests": [
+    {
+      "source": "extlib_libsvm.xl",
+      "sha256": "1c5f537a06d7d0a466dc644c5a66190883421b8674f793da1e7f460805860513"
+    },
+    {
+      "source": "classify.xl",
+      "sha256": "847833e69767c043a189b792fba1d204090df3871c31c73226ac5684de8a6cf5"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "c4ef18b1f729e986b422fa74c478995fa8940a5468731e1d06af42089e5b4467"
+    },
+    {
+      "source": "model_export.xl",
+      "sha256": "5359e730478ab9bad399174c265d242cf2fb1eaa853d3eb9cf030638859df101"
+    },
+    {
+      "source": "tasks.xl",
+      "sha256": "948343557fc82fd9b6d53f73274373ed2372bc94961b69e27393560609e6b8b8"
+    },
+    {
+      "source": "01_compare_rbf_scores.xl",
+      "sha256": "af686785e4b5a2cf5d7032acb2143887c16e1a266bdeb7bcfa5717e7299b7b2b"
+    },
+    {
+      "source": "02_measure_hinge_loss.xl",
+      "sha256": "5844bc79e0aaf31c4d698db97ccc1da131f197bcdce0cc1a517a19d72d83e547"
+    }
+  ],
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "svm-predict"
+  ],
+  "installed": false
+}

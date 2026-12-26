@@ -33,6 +33,20 @@
 2. `embeddings` 读取带词数与维数的词向量文本，支持查词、对分词结果做均值池化和单位化。用一份可手算的词表联测文本检索。此范围不包含 Transformer 推理。
 3. `dataframe` 接收有列名的矩形文本表，复制输入，按列投影、筛选、同名键内连接，对指定列做严格数值解析并分组统计。以已付款订单关联商品分类后汇总为验收场景。CSV 方言交给专门的文件解析库。
 
+### 原生机器学习包设计
+
+- `libsvm` 使用 LIBSVM 3.36，接受定长浮点数组，支持 C-SVC 分类和 ε-SVR 回归、线性和径向基核。模型拥有训练数据，训练成功后只允许预测和导出。用独立编译的上游预测程序读取导出文件并对照输出。
+- `hnswlib` 使用 hnswlib 0.8.0 的图索引，支持整数标签、向量写入和近邻检索。距离与上游一致，L2 返回平方距离。用暴力检索结果校验小型数据集，另测删除和更新。
+- 依赖源码归档按 SHA-256 锁定，工作树和动态库放在外部目录。测试通过候选包路径加载，分开验证检查、JIT 和携带动态库的 AOT。已安装包保留不动。
+
+### 原生包验收
+
+在 Windows x64 上用 xlang 0.8.0 和 g++ 15.2.0 构建本地候选包。运行 `python -B tools/check_ml_extlibs.py 包名 --work D:/xlang-dev-materials/core-extlibs --fetch` 可重建，归档解包后核对文件并运行检查、JIT 和 AOT。记录中的路径指向本地文件，未安装或发布。
+
+| 包 | Windows x64 验收 | 后续工作 |
+| --- | --- | --- |
+| [libsvm 2.0.0](../lib/bindings/libsvm/README.md) | [7 个入口](../dev/release-materials/provenance/core-ml-libsvm-win-x64-20261226.json)通过。用上游 svm-predict 复核 JIT 和 AOT 导出的非线性模型 | 模型加载、更多训练选项、Linux 实跑 |
+
 ### 已验证的源码候选
 
 2026-12-26 首批有 3 个包具备可运行的源码候选，另 56 个待建设或逐一复核。在仓库根目录运行 `python -B tools/check_core_extlibs.py`，脚本将子进程的包路径指向 `lib/bindings`，使用根运行目录的编译器。验证期间不替换已安装包。可加 `--suite vectors` 或 `--suite dataframe` 单独验证。

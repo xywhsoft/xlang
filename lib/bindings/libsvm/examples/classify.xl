@@ -1,0 +1,11 @@
+import libsvm
+
+auto model = libsvm.Model(2, kernel = "linear")
+model.add(-1.0, [-2.0, -1.0])
+model.add(-1.0, [-1.0, -2.0])
+model.add(1.0, [1.0, 2.0])
+model.add(1.0, [2.0, 1.0])
+model.train()
+println(int(model.predict([-0.5, -1.0])))
+println(int(model.predict([0.5, 1.0])))
+model.close()
