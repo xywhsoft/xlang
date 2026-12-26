@@ -110,6 +110,17 @@ python -B "$preview/tools/check_xllm_bench.py" --xl $xl --out "$work/ops-dynamic
 - `opsPlan`、`opsSerialize`、`opsPrompt` 和 `opsReject` 分别检查切分位置、内置序列化、提示词和拒绝计划。
 - `opsCommit` 与 `opsPipeline` 在分叉上提交并核对父会话的摘要代数。后者还检查通知中的 30 个输入和 5 个输出 token。实际回调顺序和视图失效规则见 `test/strategy_flow.xl`。
 
+## 会话事件
+
+[事件对照](events.patch) 分别测量注册、移除、替换和实际调用回调的成本。删除处理器后，`hookDetached` 仍执行与 `hookEvent` 相同的开始回合、添加消息和清空会话操作。`hookStats` 还在回调期间读取事件携带的统计快照。
+
+```powershell
+python -B "$preview/tools/check_xllm_bench.py" --xl $xl --out "$work/events-static" --workload xllm-session-events --linkage static --pairs 5 --warm 64
+python -B "$preview/tools/check_xllm_bench.py" --xl $xl --out "$work/events-dynamic" --workload xllm-session-events --linkage dynamic --pairs 5 --warm 64
+```
+
+`hookTruncate` 先写入两条消息，再截断到第一条的实际序号，检查保留的序号、条数和截断通知。传入零会清空整个会话，清空通知单独见 `hookClear`。`hookBusy` 在模型调用期间尝试移除处理器。中止调用后写入一条消息，确认此前的处理器仍然有效。`hookBranch` 在分叉上写入，`hookFork` 只观察分叉创建。两者都检查原会话仍保留一条消息。
+
 ## 单附件的开销
 
 `bench` 中的 xlang 和手写 C 在同一个独立程序中运行。每项交替执行 7 对进程，每个进程先执行 1 次，再执行 10,000 次。写入组包含回退到同一条历史边界的开销。

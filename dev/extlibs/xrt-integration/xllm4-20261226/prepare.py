@@ -24,6 +24,7 @@ UPDATES = (
     ("wire.patch", "3dffa44a88bdc0a957afd12dd3d5133d4cd391f1a6af3c1bcdce39ebe8ef0aae"),
     ("session-core.patch", "f9e6684a11f0053275959c9dc6c1d34998f6fc335fb4b3c6c1dc42ad58f8803e"),
     ("strategy.patch", "6499e416e39115fc9fab15af6496842082201f382688a3009ddcf413a6c3215c"),
+    ("events.patch", "c15751c31363e3144083d8252f6737e9bc9e0cac19f6bdbcc9131c4ba5a08df3"),
 )
 
 

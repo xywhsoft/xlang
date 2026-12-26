@@ -1,0 +1,268 @@
+diff --git a/lib/bindings/xllm-session/bench/reference.c b/lib/bindings/xllm-session/bench/reference.c
+--- a/lib/bindings/xllm-session/bench/reference.c
++++ b/lib/bindings/xllm-session/bench/reference.c
+@@ -784,3 +784,98 @@
+     sample->Reallocations -= before.Reallocations;
+     return ok;
+ }
++
++typedef struct EventCount {
++    xllm_session_event_type target;
++    size_t hits;
++    size_t checked;
++    bool valid;
++} EventCount;
++
++static void recordSessionEvent(xllm_session* writer, const xllm_session_event* event, void* data)
++{
++    (void)writer;
++    EventCount* seen = data;
++    if (event->eType == seen->target) ++seen->hits;
++}
++
++static void inspectSessionEvent(xllm_session* writer, const xllm_session_event* event, void* data)
++{
++    (void)writer;
++    EventCount* seen = data;
++    if (event->eType != XLLM_SESSION_EVENT_ENTRY_ADDED) return;
++    if (!event->pStats || event->pStats->uEntryCount != 1) seen->valid = false;
++    ++seen->checked;
++}
++
++int xllm_sessionHooksReference(size_t count, int scenario, XllmSessionSample* sample)
++{
++    xllm_error issue;
++    xllm_session* writer = xllmSessionCreate(NULL, &issue);
++    if (!writer) return 0;
++    EventCount seen = {XLLM_SESSION_EVENT_ENTRY_ADDED, 0, 0, true};
++    if (scenario == 138) seen.target = XLLM_SESSION_EVENT_TURN_BEGIN;
++    if (scenario == 139) seen.target = XLLM_SESSION_EVENT_SESSION_CLEARED;
++    if (scenario == 140) seen.target = XLLM_SESSION_EVENT_SESSION_TRUNCATED;
++    if (scenario == 143) seen.target = XLLM_SESSION_EVENT_SESSION_FORKED;
++    xllm_session_hooks record = {.pOnEvent = recordSessionEvent, .pUserData = &seen};
++    xllm_session_hooks inspect = {.pOnEvent = inspectSessionEvent, .pUserData = &seen};
++    bool ok = true;
++    if (scenario == 141 || scenario == 143) {
++        uint64_t turn = xllmSessionBeginTurn(writer);
++        ok = turn && xllmSessionAddText(writer, turn, XLLM_ROLE_USER, "base", 0);
++    }
++    if (scenario == 134)
++        ok = ok && xllmSessionSetHooks(writer, &record) && xllmSessionSetHooks(writer, NULL);
++    else if (scenario >= 136)
++        ok = ok && xllmSessionSetHooks(writer, scenario == 137 ? &inspect : &record);
++    if (scenario == 142)
++        ok = ok && xllmSessionBeginTurn(writer) && xllmSessionBeginModelCall(writer, &issue);
++    XllmSessionSample before;
++    xllm_sessionSampleHeap(&before);
++    double start = xrtTimer();
++    for (size_t i = 0; ok && i < count; ++i) {
++        if (scenario == 132) ok = xllmSessionSetHooks(writer, NULL);
++        else if (scenario == 133) ok = xllmSessionSetHooks(writer, &record) && xllmSessionSetHooks(writer, NULL);
++        else if (scenario == 135) ok = xllmSessionSetHooks(writer, (i & 1) ? &inspect : &record);
++        else if (scenario == 142) ok = !xllmSessionSetHooks(writer, NULL);
++        else if (scenario == 141 || scenario == 143) {
++            xllm_session* child = xllmSessionFork(writer, &issue);
++            ok = child && xllmSessionEntryCount(child) == 1;
++            if (ok && scenario == 141) {
++                uint64_t turn = xllmSessionBeginTurn(child);
++                ok = turn && xllmSessionAddText(child, turn, XLLM_ROLE_USER, "next", 0);
++            }
++            xllmSessionDestroy(child);
++        } else {
++            uint64_t turn = xllmSessionBeginTurn(writer);
++            ok = turn && xllmSessionAddText(writer, turn, XLLM_ROLE_USER, "text", 0);
++            if (ok && scenario == 140) {
++                uint64_t boundary = xllmSessionLastSequence(writer);
++                turn = xllmSessionBeginTurn(writer);
++                ok = turn && xllmSessionAddText(writer, turn, XLLM_ROLE_USER, "later", 0) &&
++                     xllmSessionTruncateAfter(writer, boundary, &issue) && xllmSessionEntryCount(writer) == 1 &&
++                     xllmSessionLastSequence(writer) == boundary;
++            }
++            ok = ok && xllmSessionClear(writer, &issue);
++        }
++    }
++    double elapsed = xrtTimer() - start;
++    xllm_sessionSampleHeap(sample);
++    if (scenario == 142) ok = ok && xllmSessionAbortModelCall(writer, &issue);
++    if (ok && (scenario == 133 || scenario == 135 || scenario == 142)) {
++        uint64_t turn = xllmSessionBeginTurn(writer);
++        ok = turn && xllmSessionAddText(writer, turn, XLLM_ROLE_USER, "probe", 0);
++    }
++    if (scenario == 135) ok = ok && seen.hits == count % 2 && seen.checked == 1 - count % 2;
++    else if (scenario == 137) ok = ok && seen.checked == count && !seen.hits;
++    else if (scenario == 142) ok = ok && seen.hits == 1;
++    else if (scenario >= 136) ok = ok && seen.hits == count;
++    else ok = ok && !seen.hits && !seen.checked;
++    if (scenario == 141 || scenario == 143) ok = ok && xllmSessionEntryCount(writer) == 1;
++    xllmSessionDestroy(writer);
++    sample->Elapsed = elapsed;
++    sample->Allocations -= before.Allocations;
++    sample->Reallocations -= before.Reallocations;
++    return ok && seen.valid;
++}
+diff --git a/lib/bindings/xllm-session/bench/workload.xl b/lib/bindings/xllm-session/bench/workload.xl
+--- a/lib/bindings/xllm-session/bench/workload.xl
++++ b/lib/bindings/xllm-session/bench/workload.xl
+@@ -635,6 +635,110 @@
+     println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+ end
+
++extern "xllm_sessionHooksReference" @header("reference.h") @no_raise @c_output(2,1) func hooksReference(c_size count, c_int scenario) as Sample
++
++class EventCount
++    int hits = 0
++    int checked = 0
++end
++
++func hookRuns(bool native, int count, c_int scenario)
++    if native then
++        auto sample = hooksReference(c_size(count), scenario)
++        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
++        return
++    end
++    auto issue = m.ModelError.open()
++    auto writer = p.Session.open(issue)
++    if writer == null then throw RuntimeError issue.message end
++    auto seen = EventCount()
++    auto stats = p.SessionStats.open()
++    auto target = p.XLLM_SESSION_EVENT_ENTRY_ADDED
++    if scenario == 138 then target = p.XLLM_SESSION_EVENT_TURN_BEGIN end
++    if scenario == 139 then target = p.XLLM_SESSION_EVENT_SESSION_CLEARED end
++    if scenario == 140 then target = p.XLLM_SESSION_EVENT_SESSION_TRUNCATED end
++    if scenario == 143 then target = p.XLLM_SESSION_EVENT_SESSION_FORKED end
++    auto record = func(p.RoundSession source, p.SessionEvent event)
++        if event.kind == target then seen.hits += 1 end
++    end
++    auto inspect = func(p.RoundSession source, p.SessionEvent event)
++        if event.kind == p.XLLM_SESSION_EVENT_ENTRY_ADDED then
++            assert event.getStats(stats) and stats.entryCount == 1
++            seen.checked += 1
++        end
++    end
++    if scenario == 141 or scenario == 143 then
++        assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "base")
++    end
++    if scenario == 134 then
++        assert writer.setHooks(record) and writer.setHooks()
++    elseif scenario == 137 then
++        assert writer.setHooks(inspect)
++    elseif scenario >= 136 then
++        assert writer.setHooks(record)
++    end
++    if scenario == 142 then
++        assert writer.beginTurn() != 0 and writer.beginModelCall(issue)
++    end
++    auto before = heap()
++    auto start = now()
++    for i in range(count)
++        if scenario == 132 then
++            assert writer.setHooks()
++        elseif scenario == 133 then
++            assert writer.setHooks(record) and writer.setHooks()
++        elseif scenario == 135 then
++            if i % 2 == 0 then
++                assert writer.setHooks(record)
++            else
++                assert writer.setHooks(inspect)
++            end
++        elseif scenario == 142 then
++            assert not writer.setHooks()
++        elseif scenario == 141 or scenario == 143 then
++            auto child = writer.fork(issue)
++            if child == null then throw RuntimeError issue.message end
++            assert child.entryCount == 1
++            if scenario == 141 then
++                assert child.addText(child.beginTurn(), m.XLLM_ROLE_USER, "next")
++            end
++            child.close()
++        else
++            assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "text")
++            if scenario == 140 then
++                auto boundary = writer.lastSequence
++                assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "later")
++                assert writer.truncateAfter(boundary, issue) and writer.entryCount == 1
++                assert writer.lastSequence == boundary
++            end
++            assert writer.clear(issue)
++        end
++    end
++    auto elapsed = now() - start
++    auto after = heap()
++    // Confirm which callback survived, outside the timed section.
++    if scenario == 142 then assert writer.abortModelCall(issue) end
++    if scenario == 133 or scenario == 135 or scenario == 142 then
++        assert writer.addText(writer.beginTurn(), m.XLLM_ROLE_USER, "probe")
++    end
++    if scenario == 135 then
++        assert seen.hits == count % 2 and seen.checked == 1 - count % 2
++    elseif scenario == 137 then
++        assert seen.checked == count and seen.hits == 0
++    elseif scenario == 142 then
++        assert seen.hits == 1
++    elseif scenario >= 136 then
++        assert seen.hits == count
++    else
++        assert seen.hits == 0 and seen.checked == 0
++    end
++    if scenario == 141 or scenario == 143 then assert writer.entryCount == 1 end
++    writer.close()
++    stats.close()
++    issue.close()
++    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
++end
++
+ extern "xllm_sessionStrategyReference" @header("reference.h") @no_raise @c_output(2,1) func strategyReference(c_size count, c_int scenario) as Sample
+
+ class CommitCount
+@@ -773,6 +877,10 @@
+ end
+
+ func measure(bool native, int count, c_int scenario)
++    if scenario >= 132 and scenario < 144 then
++        hookRuns(native, count, scenario)
++        return
++    end
+     if scenario >= 144 then
+         strategyRuns(native, count, scenario)
+         return
+@@ -948,6 +1056,18 @@
+     if name == "plainCount" then mode = 119 end
+     if name == "viewCount" then mode = 120 end
+     if name == "twoViewCount" then mode = 121 end
++    if name == "hookEmpty" then mode = 132 end
++    if name == "hookInstall" then mode = 133 end
++    if name == "hookDetached" then mode = 134 end
++    if name == "hookReplace" then mode = 135 end
++    if name == "hookEvent" then mode = 136 end
++    if name == "hookStats" then mode = 137 end
++    if name == "hookTurn" then mode = 138 end
++    if name == "hookClear" then mode = 139 end
++    if name == "hookTruncate" then mode = 140 end
++    if name == "hookBranch" then mode = 141 end
++    if name == "hookBusy" then mode = 142 end
++    if name == "hookFork" then mode = 143 end
+     if name == "opsDefaults" then mode = 144 end
+     if name == "opsEmpty" then mode = 145 end
+     if name == "opsInstall" then mode = 146 end
+diff --git a/tools/check_xllm_bench.py b/tools/check_xllm_bench.py
+--- a/tools/check_xllm_bench.py
++++ b/tools/check_xllm_bench.py
+@@ -60,6 +60,8 @@
+                               "plainCount", "viewCount", "twoViewCount"),
+              "xllm-session-strategy": ("opsDefaults", "opsEmpty", "opsInstall", "opsAll", "opsReplace", "opsForkReset",
+                                        "opsPlan", "opsSerialize", "opsPrompt", "opsReject", "opsCommit", "opsPipeline"),
++             "xllm-session-events": ("hookEmpty", "hookInstall", "hookDetached", "hookReplace", "hookEvent", "hookStats",
++                                     "hookTurn", "hookClear", "hookTruncate", "hookBranch", "hookBusy", "hookFork"),
+              "xllm-session-files": ("saveFile", "loadFile", "recoverFile", "attachJournal",
+                                     "flushFile", "checkpointFile")}
+
+diff --git a/lib/bindings/xllm-session/bench/reference.h b/lib/bindings/xllm-session/bench/reference.h
+--- a/lib/bindings/xllm-session/bench/reference.h
++++ b/lib/bindings/xllm-session/bench/reference.h
+@@ -19,4 +19,6 @@
+
+ int xllm_sessionStrategyReference(size_t count, int scenario, XllmSessionSample* sample);
+
++int xllm_sessionHooksReference(size_t count, int scenario, XllmSessionSample* sample);
++
+ #endif

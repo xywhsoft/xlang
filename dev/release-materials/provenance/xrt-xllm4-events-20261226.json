@@ -1,0 +1,72 @@
+{
+  "scope": "Windows x64 XLLM-Session 4 event observations, registration and removal",
+  "baseline": "957e5d9612166800fc098b1c1d7b22597069dc60",
+  "previewCommitBefore": "2ca37a569",
+  "restored": {
+    "changed": {
+      "lib/bindings/xllm-session/bench/reference.c": "290f759919e667dbddb502139b8a28b6ed248f563915f24e5d047199e9d60548",
+      "lib/bindings/xllm-session/bench/reference.h": "cfcb4ca4cc49aa2d8f48729d07f3091636b2508e4f2cf5954b2fd0fedc9a4ba4",
+      "lib/bindings/xllm-session/bench/workload.xl": "e8f960066c354b57824532944de50e0c9306a204e259e3f94323b41e30df329f",
+      "tools/check_xllm_bench.py": "6a3fabb6e9eb479d5a328d49dcbec364ee9ae711ae5b0f33a4b4e01506a9f23c"
+    },
+    "current": 4560,
+    "pairFiles": 279,
+    "previous": 4560
+  },
+  "pairs": 5,
+  "warm": 64,
+  "extraXrtAllocationsPerWarmOperation": {
+    "static": {
+      "hookEmpty": 0.0,
+      "hookInstall": 4.0,
+      "hookDetached": 0.0,
+      "hookReplace": 4.0,
+      "hookEvent": 1.0,
+      "hookStats": 1.0,
+      "hookTurn": 1.0,
+      "hookClear": 1.0,
+      "hookTruncate": 1.0,
+      "hookBranch": 3.0,
+      "hookBusy": 0.0,
+      "hookFork": 3.0
+    },
+    "dynamic": {
+      "hookEmpty": 0.0,
+      "hookInstall": 4.0,
+      "hookDetached": 0.0,
+      "hookReplace": 4.0,
+      "hookEvent": 1.0,
+      "hookStats": 1.0,
+      "hookTurn": 1.0,
+      "hookClear": 1.0,
+      "hookTruncate": 1.0,
+      "hookBranch": 3.0,
+      "hookBusy": 0.0,
+      "hookFork": 3.0
+    }
+  },
+  "notes": [
+    "The two programs use the same provider libraries. hookBusy aborts the call and then verifies that the observer is still installed.",
+    "After the first truncate probe emitted a clear event, both implementations were changed to retain one entry and check its actual sequence.",
+    "Earlier 108 core and 12 strategy results remain tied to their previous build inputs."
+  ],
+  "sourceSha256": {
+    "dev/extlibs/xrt-integration/xllm4-20261226/events.patch": "c15751c31363e3144083d8252f6737e9bc9e0cac19f6bdbcc9131c4ba5a08df3",
+    "dev/extlibs/xrt-integration/xllm4-20261226/prepare.py": "0f6e8711e9bc5d1dcd238ad356db5ed8096fe47ef8841e0641d1d6fd793cba58",
+    "dev/extlibs/xrt-integration/xllm4-20261226/README.md": "b30c92e1b93982ec4757fec6e5cc09ef723c0a5f64f23067591b2037ee99ea83"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "events509/probe1/xllm-session/failed.json": "216950a8cec04cd5c361b6f54a9cca4b1e6fb2591f3491cb214a3d655f6805f5",
+    "events509/probe2/xllm-session/failed.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "observe510/suite.py": "eb8e4df28f2237bf6791a8f00672596a8d2d018953cfba272de03f2bb6db1c6b",
+    "observe510/suite1.log": "795d5b0ed8bc348ac052824323c1d467cf3e0124c7aa8b1f4597866aec141728",
+    "observe510/joint.log": "6da80608152f394157d2d5e6c364a1a0105c9bc9839660865eef33c32a9c7a4c",
+    "observe510/verified.json": "dc44da6f1a5787da3ee70997088ab5758960d88b233b6a706a43dc8ff5884278",
+    "observe510/audit.py": "0600c52346d98cb5d7af09fe5eec624861a0056563b9334335ba1b261491df29",
+    "observe510/exact/lib/bindings/xllm-session/bench/reference.c": "290f759919e667dbddb502139b8a28b6ed248f563915f24e5d047199e9d60548",
+    "observe510/exact/lib/bindings/xllm-session/bench/workload.xl": "e8f960066c354b57824532944de50e0c9306a204e259e3f94323b41e30df329f",
+    "observe510/exact/tools/check_xllm_bench.py": "6a3fabb6e9eb479d5a328d49dcbec364ee9ae711ae5b0f33a4b4e01506a9f23c",
+    "observe510/exact/lib/bindings/xllm-session/bench/reference.h": "cfcb4ca4cc49aa2d8f48729d07f3091636b2508e4f2cf5954b2fd0fedc9a4ba4"
+  }
+}
