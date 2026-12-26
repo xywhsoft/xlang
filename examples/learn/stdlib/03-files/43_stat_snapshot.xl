@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/stdlib/03-files/43_stat_snapshot.xl
+// 先保存一份文件信息，追加内容后再查询一次。
+
+string work = dir.temp(prefix="xlang-stat-snapshot-")
+try
+    string order = path.join(work, "order.txt")
+    if not file.writeText(order, "tea") then
+        throw IOError "could not start order"
+    end
+    auto before = file.stat(order)
+    if not file.appendText(order, "rice") then
+        throw IOError "could not update order"
+    end
+    // before 是查询当时的快照，不能用它读取最新大小。
+    auto after = file.stat(order)
+    println(int(before.size))
+    println(int(after.size))
+finally
+    dir.delete(work)
+end

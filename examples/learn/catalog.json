@@ -1156,6 +1156,86 @@
       "stdout": "true\ntrue\n"
     },
     {
+      "path": "stdlib/03-files/31_empty_directory.xl",
+      "title": "在临时目录中观察空目录的状态",
+      "stdout": "true\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/03-files/32_new_file.xl",
+      "title": "创建空文件并检查字节数",
+      "stdout": "false\ntrue\n0\n"
+    },
+    {
+      "path": "stdlib/03-files/33_append_or_replace.xl",
+      "title": "对比追加一行和改写整个文件",
+      "stdout": "tea\nrice\nsoup\n"
+    },
+    {
+      "path": "stdlib/03-files/34_text_size.xl",
+      "title": "对照字符数与文件字节数",
+      "stdout": "2\n4\n"
+    },
+    {
+      "path": "stdlib/03-files/35_append_bytes.xl",
+      "title": "让二进制记录保留中间的零字节",
+      "stdout": "3\n0\ntrue\n"
+    },
+    {
+      "path": "stdlib/03-files/36_shorten_file.xl",
+      "title": "按字节长度保留文件的开头",
+      "stdout": "6\ntea\n"
+    },
+    {
+      "path": "stdlib/03-files/37_copy_then_edit.xl",
+      "title": "修改原稿后读回副本",
+      "stdout": "new\nold\n"
+    },
+    {
+      "path": "stdlib/03-files/38_rename_file.xl",
+      "title": "给同一个文件换名字",
+      "stdout": "false\nready\n"
+    },
+    {
+      "path": "stdlib/03-files/39_move_to_archive.xl",
+      "title": "将订单移入归档目录",
+      "stdout": "false\ntea\n"
+    },
+    {
+      "path": "stdlib/03-files/40_publish_file.xl",
+      "title": "用准备好的文件替换现有版本",
+      "stdout": "new\nfalse\n"
+    },
+    {
+      "path": "stdlib/03-files/41_atomic_bytes.xl",
+      "title": "一次发布完整的二进制记录",
+      "stdout": "true\n"
+    },
+    {
+      "path": "stdlib/03-files/42_text_bom.xl",
+      "title": "用文件头标记识别 UTF-16 文本",
+      "stdout": "茶A\n6\n"
+    },
+    {
+      "path": "stdlib/03-files/43_stat_snapshot.xl",
+      "title": "对照修改前后的文件信息",
+      "stdout": "3\n7\n"
+    },
+    {
+      "path": "stdlib/03-files/44_file_fields.xl",
+      "title": "从文件信息中读取名称和大小",
+      "stdout": "order.txt\n3\ntrue\n"
+    },
+    {
+      "path": "stdlib/03-files/45_file_times.xl",
+      "title": "为文件分别设置访问时间和修改时间",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/03-files/46_file_attributes.xl",
+      "title": "读取并原样写回临时文件属性",
+      "stdout": "true\n"
+    },
+    {
       "path": "stdlib/04-time/02_parse_time.xl",
       "title": "将时间文本解析为 time",
       "stdout": "2024-02-29\n"

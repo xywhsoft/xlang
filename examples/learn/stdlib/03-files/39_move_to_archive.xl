@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/stdlib/03-files/39_move_to_archive.xl
+// 对照复制后的两个文件。移动完成后，原位置还能读到订单吗？
+
+string work = dir.temp(prefix="xlang-move-to-archive-")
+try
+    string archive = path.join(work, "archive")
+    if not dir.create(archive) then
+        throw IOError "could not create archive"
+    end
+    string order = path.join(work, "order.txt")
+    if not file.writeText(order, "tea") then
+        throw IOError "could not write order"
+    end
+
+    // 保持文件名不变，只改父目录。
+    string saved = path.join(archive, path.name(order))
+    if not file.move(order, saved, false) then
+        throw IOError "could not archive order"
+    end
+    println(file.exists(order))
+    println(file.readText(saved))
+finally
+    dir.delete(work)
+end

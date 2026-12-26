@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/03-files/44_file_fields.xl
+// 分别查看文件名、字节数和名称编码。试着只改文件名。
+
+string work = dir.temp(prefix="xlang-file-fields-")
+try
+    string order = path.join(work, "order.txt")
+    if not file.writeText(order, "tea") then
+        throw IOError "could not save order"
+    end
+    auto info = file.info(order)
+    println(info.name)
+    println(int(info.size))
+    println(info.validUtf8)
+finally
+    dir.delete(work)
+end

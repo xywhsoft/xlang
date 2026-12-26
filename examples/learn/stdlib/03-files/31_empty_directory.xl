@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/03-files/31_empty_directory.xl
+// 只操作这次运行新建的目录。比较刚创建时和清理后的状态。
+
+string work = dir.temp(prefix="xlang-empty-directory-")
+try
+    println(dir.exists(work))
+    println(dir.empty(work))
+finally
+    dir.delete(work)
+end
+println(dir.exists(work))

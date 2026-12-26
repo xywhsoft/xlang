@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/stdlib/03-files/38_rename_file.xl
+// 改名后用旧路径和新路径分别查找。默认不覆盖已有目标。
+
+string work = dir.temp(prefix="xlang-rename-file-")
+try
+    string oldName = path.join(work, "draft.txt")
+    string newName = path.join(work, "notice.txt")
+    if not file.writeText(oldName, "ready") then
+        throw IOError "could not save draft"
+    end
+    if not file.rename(oldName, newName) then
+        throw IOError "could not rename draft"
+    end
+    println(file.exists(oldName))
+    println(file.readText(newName))
+finally
+    dir.delete(work)
+end

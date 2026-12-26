@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/03-files/41_atomic_bytes.xl
+// 把字符串换成字节串，写入包含零字节的完整版本。
+
+string work = dir.temp(prefix="xlang-atomic-bytes-")
+try
+    string target = path.join(work, "record.bin")
+    bytes data = b"A\0B"
+    // 文件还没有创建时，也可以直接使用原子写入。
+    if not file.writeBytesAtomic(target, data) then
+        throw IOError "could not publish record"
+    end
+    println(file.readBytes(target) == data)
+finally
+    dir.delete(work)
+end

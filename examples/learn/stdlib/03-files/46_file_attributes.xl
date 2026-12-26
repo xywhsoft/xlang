@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/03-files/46_file_attributes.xl
+// 不同平台使用不同的属性位，本例只写回刚才读到的值。
+
+string work = dir.temp(prefix="xlang-file-attributes-")
+try
+    string sample = path.join(work, "record.txt")
+    if not file.touch(sample) then
+        throw IOError "could not create record"
+    end
+    int original = file.attr(sample)
+    if not file.setAttr(sample, original) then
+        throw IOError "could not restore file attributes"
+    end
+    println(file.attr(sample) == original)
+finally
+    dir.delete(work)
+end

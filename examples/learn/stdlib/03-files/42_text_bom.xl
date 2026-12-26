@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/03-files/42_text_bom.xl
+// 与 UTF-8 那一课使用同一段文字，比较两种编码的文件大小。
+
+string work = dir.temp(prefix="xlang-text-bom-")
+try
+    string name = path.join(work, "label.txt")
+    if not file.writeText(name, "茶A", encoding.utf16LE, bom=true) then
+        throw IOError "could not write label"
+    end
+    // 自动读取时用 BOM 识别编码。两个字符各占两个字节，BOM 另占两个。
+    println(file.readText(name))
+    println(int(file.size(name)))
+finally
+    dir.delete(work)
+end

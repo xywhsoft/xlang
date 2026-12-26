@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/stdlib/03-files/33_append_or_replace.xl
+// 先记录两笔订单，再用新订单覆盖。试把最后一次写入换成追加。
+
+string work = dir.temp(prefix="xlang-append-or-replace-")
+try
+    string orders = path.join(work, "today.txt")
+    if not file.writeText(orders, "tea") then
+        throw IOError "could not start order list"
+    end
+    // 换行符由调用方写入。appendText 保留已经写好的内容。
+    if not file.appendText(orders, "\nrice") then
+        throw IOError "could not add order"
+    end
+    println(file.readText(orders))
+
+    if not file.writeText(orders, "soup") then
+        throw IOError "could not replace orders"
+    end
+    println(file.readText(orders))
+finally
+    dir.delete(work)
+end

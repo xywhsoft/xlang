@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/stdlib/03-files/35_append_bytes.xl
+// 先写入两个字节，再追加一个字节。零字节也是数据的一部分。
+
+string work = dir.temp(prefix="xlang-append-bytes-")
+try
+    string record = path.join(work, "record.bin")
+    if not file.writeBytes(record, b"A\0") then
+        throw IOError "could not write record"
+    end
+    if not file.appendBytes(record, b"B") then
+        throw IOError "could not finish record"
+    end
+    bytes data = file.readBytes(record)
+    println(data.length)
+    println(int(data[1]))
+    println(data == b"A\0B")
+finally
+    dir.delete(work)
+end

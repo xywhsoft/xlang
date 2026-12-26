@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/stdlib/03-files/45_file_times.xl
+// 使用整秒时间，避免依赖当前时钟。两次时间相隔一分钟。
+
+string work = dir.temp(prefix="xlang-file-times-")
+try
+    string sample = path.join(work, "record.txt")
+    if not file.touch(sample) then
+        throw IOError "could not create record"
+    end
+    time readAt = time.fromUnix(1700000000)
+    time changedAt = time.addSeconds(readAt, 60)
+    // 这里传给 setTimes 的是 time 的内部整数值，读取时仍按 time 比较。
+    if not file.setTimes(sample, int(readAt), int(changedAt)) then
+        throw IOError "could not set file times"
+    end
+    println(file.accessTime(sample) == readAt)
+    println(file.changeTime(sample) == changedAt)
+finally
+    dir.delete(work)
+end

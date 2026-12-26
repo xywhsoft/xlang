@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/stdlib/03-files/40_publish_file.xl
+// 两个文件都在本次练习的临时目录里，先写完新内容再切换版本。
+
+string work = dir.temp(prefix="xlang-publish-file-")
+try
+    string current = path.join(work, "current.txt")
+    string next = path.join(work, "next.txt")
+    if not file.writeText(current, "old") then
+        throw IOError "could not save current version"
+    end
+    if not file.writeText(next, "new") then
+        throw IOError "could not prepare next version"
+    end
+    // replace 的第一个参数提供新内容，第二个参数是要保留的路径。
+    if not file.replace(next, current) then
+        throw IOError "could not publish"
+    end
+    println(file.readText(current))
+    println(file.exists(next))
+finally
+    dir.delete(work)
+end

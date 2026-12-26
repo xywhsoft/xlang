@@ -13,7 +13,7 @@
 | `text/stdlib_structured_lines.xl` | [读多条记录](02-json/04_parse_json_lines.xl)、[写多条记录](02-json/05_write_json_lines.xl)、[校验](02-json/06_validate_json_lines.xl)、[汇总工单文件](16-jsonl-report/README.md) | XLON Lines 和带有扩展类型的数据读写。 |
 | `text/stdlib_structured_sinks.xl` | [分块写 JSON](02-json/07_write_to_sink.xl)、[解释 XLON 标记值](18-xlon/02_decode_tagged_value.xl) | 原版还演示 JSON Lines、XLON Lines 的 sink 和逐段输出转义字符串。 |
 | `text/stdlib_xlon.xl` | [读取稀疏下标](18-xlon/01_read_sparse_list.xl) | 原版还演示结构化写入器、按事件访问和文件往返。 |
-| `io/stdlib_path_file.xl`、`io/stdlib_fs_paths_text.xl`、`io/stdlib_fs_tree_temp.xl` | [提取文件名](03-files/01_path_parts.xl)、[解析两种路径风格](03-files/18_parse_two_styles.xl)、[计算相对路径](03-files/21_relative_route.xl)、[解析实际目录](03-files/29_resolve_existing_directory.xl)、[临时文件读写](03-files/02_temporary_text.xl) | 文件流、原子写入、复制和清理目录树。 |
+| `io/stdlib_path_file.xl`、`io/stdlib_fs_paths_text.xl`、`io/stdlib_fs_tree_temp.xl` | [提取文件名](03-files/01_path_parts.xl)、[解析两种路径风格](03-files/18_parse_two_styles.xl)、[计算相对路径](03-files/21_relative_route.xl)、[解析实际目录](03-files/29_resolve_existing_directory.xl)、[临时文件读写](03-files/02_temporary_text.xl) | 还可以练习[复制后修改原稿](03-files/37_copy_then_edit.xl)、[替换已备好的文件](03-files/40_publish_file.xl)和[自动识别编码](03-files/42_text_bom.xl)。 |
 | `io/stdlib_io.xl`、`io/stdlib_io_native.xl` | [定长读取](03-files/03_read_exact.xl)、[逐行读取](03-files/04_read_lines.xl)、[按上限复制](03-files/05_copy_up_to.xl) | 原生文件流、标准流、精确复制和刷新。 |
 | `io/stdlib_fs_async.xl` | [等待文件读取](03-files/06_read_file_async.xl) | 原子写入、句柄和指定偏移读取。 |
 | `io/stdlib_file_async.xl` | [从指定位置异步读取](03-files/09_read_file_at_offset.xl)、[等待文件读取](03-files/06_read_file_async.xl) | 原版还演示异步写入、刷新、调整长度和目录操作。 |

@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/stdlib/03-files/36_shorten_file.xl
+// 把要保留的字节数改成 4。这个例子只截取单字节的英文字母。
+
+string work = dir.temp(prefix="xlang-shorten-file-")
+try
+    string target = path.join(work, "sample.bin")
+    if not file.writeBytes(target, b"teabag") then
+        throw IOError "could not write sample"
+    end
+    println(int(file.size(target)))
+    // 对多字节文本直接截断，可能会把一个字符切成两段。
+    if not file.setSize(target, uint64(3)) then
+        throw IOError "could not truncate sample"
+    end
+    println(encoding.decodeUtf8(file.readBytes(target)))
+finally
+    dir.delete(work)
+end

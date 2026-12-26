@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/03-files/32_new_file.xl
+// 拼好路径时文件还不存在。第一次 touch 才创建文件。
+
+string work = dir.temp(prefix="xlang-new-file-")
+try
+    string note = path.join(work, "note.txt")
+    println(file.exists(note))
+    if not file.touch(note) then
+        throw IOError "could not create note"
+    end
+    println(file.exists(note))
+    println(int(file.size(note)))
+finally
+    dir.delete(work)
+end

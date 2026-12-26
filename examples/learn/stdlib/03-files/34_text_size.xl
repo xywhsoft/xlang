@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/03-files/34_text_size.xl
+// 默认以 UTF-8 写入。试把汉字换成另一个英文字母。
+
+string work = dir.temp(prefix="xlang-text-size-")
+try
+    string label = path.join(work, "label.txt")
+    if not file.writeText(label, "茶A") then
+        throw IOError "could not write label"
+    end
+    // “茶”占 3 字节，“A”占 1 字节。
+    println(string.len(file.readText(label)))
+    println(int(file.size(label)))
+finally
+    dir.delete(work)
+end

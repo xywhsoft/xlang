@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/stdlib/03-files/37_copy_then_edit.xl
+// 复制文件时留下当时的内容。修改原稿不会更新副本。
+
+string work = dir.temp(prefix="xlang-copy-then-edit-")
+try
+    string draft = path.join(work, "draft.txt")
+    string backup = path.join(work, "backup.txt")
+    if not file.writeText(draft, "old") then
+        throw IOError "could not save draft"
+    end
+    // 第三个参数为 false，避免覆盖已有的备份。
+    if not file.copy(draft, backup, false) then
+        throw IOError "could not back up draft"
+    end
+    if not file.writeText(draft, "new") then
+        throw IOError "could not edit draft"
+    end
+    println(file.readText(draft))
+    println(file.readText(backup))
+finally
+    dir.delete(work)
+end
