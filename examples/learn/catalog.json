@@ -3295,6 +3295,71 @@
       "stdout": "tea: 3\nWARN\nrice: 4\nsoup: 5\n"
     },
     {
+      "path": "stdlib/14-logging/22_text_to_buffer.xl",
+      "title": "把日志消息追加到已有标题后",
+      "stdout": "7\nstock: tea low\n"
+    },
+    {
+      "path": "stdlib/14-logging/23_json_to_buffer.xl",
+      "title": "只把选定的日志字段写入缓冲区",
+      "stdout": "true\ntea\n3\n"
+    },
+    {
+      "path": "stdlib/14-logging/24_text_writer.xl",
+      "title": "把一条文本记录写入输出流",
+      "stdout": "8\ntea low\n"
+    },
+    {
+      "path": "stdlib/14-logging/25_json_writer.xl",
+      "title": "把结构化日志写入输出流并读回",
+      "stdout": "true\ntea low\n"
+    },
+    {
+      "path": "stdlib/14-logging/26_connect_text_writer.xl",
+      "title": "让日志器持续向同一条流输出",
+      "stdout": "tea low\nrice low\n"
+    },
+    {
+      "path": "stdlib/14-logging/27_connect_json_writer.xl",
+      "title": "让输出流中的每行都是一条 JSON 记录",
+      "stdout": "2\nrice low\n"
+    },
+    {
+      "path": "stdlib/14-logging/28_text_log_file.xl",
+      "title": "写一条纯文本日志再从文件读回",
+      "stdout": "true\ntea low\n"
+    },
+    {
+      "path": "stdlib/14-logging/29_json_log_file.xl",
+      "title": "把带字段的记录保存为 JSON Lines",
+      "stdout": "tea low\n3\n"
+    },
+    {
+      "path": "stdlib/14-logging/30_rotate_by_size.xl",
+      "title": "对照文件滚动前后的记录数与字节数",
+      "stdout": "1\n6\n1\n2\n12\n1\n"
+    },
+    {
+      "path": "stdlib/14-logging/31_rotate_and_reopen.xl",
+      "title": "手动滚动并重新打开日志文件",
+      "stdout": "true\ntrue\ntrue\n1\n"
+    },
+    {
+      "path": "stdlib/14-logging/32_log_async.xl",
+      "title": "通过异步队列输出再读取统计",
+      "stdout": "tea low\n1\n1\n1\n0\ntrue\n"
+    },
+    {
+      "path": "stdlib/14-logging/33_log_ring.xl",
+      "title": "检查环形队列处理两条消息后的状态",
+      "stdout": "tea low\nrice low\n2\n0\n0\ntrue\n"
+    },
+    {
+      "path": "stdlib/14-logging/34_queue_failure.xl",
+      "title": "在刷新时发现后台写入失败",
+      "stdout": "true\ntrue\ntrue\n"
+    },
+    {
       "path": "stdlib/15-concurrent/01_channel_value.xl",
       "title": "通过有容量的通道发送并取回一个值",
       "stdout": "tea\n"

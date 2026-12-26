@@ -1,0 +1,28 @@
+// 运行 xl run examples/learn/stdlib/14-logging/32_log_async.xl
+// 后台队列负责把消息交给控制台。先刷新并停止队列，再比较统计。
+auto console = LogConsoleOptions()
+console.target = LogConsoleTarget.stdout
+console.color = LogColor.never
+console.text.style = LogTextStyle.message
+console.text.flags = log.textNewline
+
+auto options = LogAsyncOptions()
+options.capacity = 2
+options.full = LogQueueFull.block
+auto queue = log.asyncSink(log.consoleSink(console), options)
+auto logger = log.create("inventory")
+logger.addSink(queue)
+try
+    logger.warn("tea low")
+    logger.flush()
+finally
+    logger.clearSinks()
+    queue.stopAsync()
+end
+
+auto stats = queue.asyncStats()
+println(stats.enqueued)
+println(stats.processed)
+println(stats.written)
+println(stats.queued)
+println(queue.asyncError() == null)

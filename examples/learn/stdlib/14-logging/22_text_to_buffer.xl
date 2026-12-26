@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/14-logging/22_text_to_buffer.xl
+// 输出只保留消息，不加换行。返回值只统计新写入的字节。
+auto entry = log.record(LogLevel.warn, "tea low")
+auto text = LogTextOptions()
+text.style = LogTextStyle.message
+text.flags = 0
+Buffer output = Buffer("stock: ")
+println(log.textToBuffer(entry, output, text))
+println(output.text())

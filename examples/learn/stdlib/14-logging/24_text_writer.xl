@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/14-logging/24_text_writer.xl
+// 消息是 7 个字节，再加 1 个换行字节。
+auto entry = log.record(LogLevel.warn, "tea low")
+auto text = LogTextOptions()
+text.style = LogTextStyle.message
+text.flags = log.textNewline
+
+auto output = io.bufferWriter()
+try
+    println(log.textToWriter(entry, output, text))
+    print(encoding.decodeUtf8(output.toBytes()))
+finally
+    output.close()
+end

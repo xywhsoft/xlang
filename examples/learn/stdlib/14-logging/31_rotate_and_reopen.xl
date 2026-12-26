@@ -1,0 +1,30 @@
+// 运行 xl run examples/learn/stdlib/14-logging/31_rotate_and_reopen.xl
+// 主动切换到新文件，再关闭并重新打开同一个输出目标。
+
+string work = dir.temp(prefix="xlang-rotate-and-reopen-")
+try
+    auto options = LogFileOptions()
+    options.backupCount = 1
+    auto sink = log.textFileSink(path.join(work, "stock.log"), options)
+    auto logger = log.create("inventory")
+    logger.addSink(sink)
+    try
+        logger.info("first delivery")
+        logger.flush()
+        println(sink.rotate())
+
+        sink.closeFile()
+        auto before = sink.fileStats()
+        println(sink.reopen())
+        logger.info("next delivery")
+        logger.flush()
+        auto after = sink.fileStats()
+        println(after.reopens > before.reopens)
+        println(after.rotations)
+    finally
+        logger.clearSinks()
+        sink.closeFile()
+    end
+finally
+    dir.delete(work)
+end

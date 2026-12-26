@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/stdlib/14-logging/27_connect_json_writer.xl
+// 加入 jsonNewline 后，每条消息末尾都会带一个换行。
+auto options = LogJsonOptions()
+options.flags = log.jsonMessage + log.jsonNewline
+auto output = io.bufferWriter()
+auto sink = log.jsonWriterSink(output, options)
+auto logger = log.create("inventory")
+logger.addSink(sink)
+try
+    logger.warn("tea low")
+    logger.warn("rice low")
+    logger.flush()
+    var rows = jsonl.parse(encoding.decodeUtf8(output.toBytes()))
+    println(rows.length)
+    println(string(rows[1]["message"]))
+finally
+    logger.clearSinks()
+    sink.closeCustom()
+    output.close()
+end

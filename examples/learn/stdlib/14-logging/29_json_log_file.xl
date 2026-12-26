@@ -1,0 +1,26 @@
+// 运行 xl run examples/learn/stdlib/14-logging/29_json_log_file.xl
+// 先给记录附上数量，然后通过文件目标保留字段。
+
+string work = dir.temp(prefix="xlang-json-log-file-")
+try
+    string target = path.join(work, "stock.jsonl")
+    auto options = LogJsonOptions()
+    options.flags = log.jsonMessage + log.jsonFields + log.jsonNewline
+    auto sink = log.jsonFileSink(target, json=options)
+    auto logger = log.create("inventory")
+    logger.addSink(sink)
+    try
+        auto entry = log.record(LogLevel.warn, "tea low")
+        entry.field("quantity", 3)
+        logger.writeRecord(entry)
+        logger.flush()
+    finally
+        logger.clearSinks()
+        sink.closeFile()
+    end
+    var rows = jsonl.parse(file.readText(target))
+    println(string(rows[0]["message"]))
+    println(int(rows[0]["fields"]["quantity"]))
+finally
+    dir.delete(work)
+end

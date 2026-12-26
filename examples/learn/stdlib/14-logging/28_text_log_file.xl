@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/stdlib/14-logging/28_text_log_file.xl
+// 文件只保留消息和换行。离开写入阶段后再读取内容。
+
+string work = dir.temp(prefix="xlang-text-log-file-")
+try
+    string target = path.join(work, "stock.log")
+    auto text = LogTextOptions()
+    text.style = LogTextStyle.message
+    text.flags = log.textNewline
+    auto sink = log.textFileSink(target, text=text)
+    auto logger = log.create("inventory")
+    logger.addSink(sink)
+    try
+        println(sink.filePath == target)
+        logger.warn("tea low")
+        logger.flush()
+    finally
+        logger.clearSinks()
+        sink.closeFile()
+    end
+    print(file.readText(target))
+finally
+    dir.delete(work)
+end

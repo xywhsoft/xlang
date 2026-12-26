@@ -200,7 +200,7 @@
 
 从[一条库存警告](14-logging/03_read_record.xl)开始，为它[添加字段](14-logging/05_add_fields.xl)，再试试[按级别输出](14-logging/01_filter_by_level.xl)。
 
-[日志完整路线](14-logging/README.md)还包括记录来源、写入结果、自定义接收函数和默认日志器。
+[日志完整路线](14-logging/README.md)还包括记录来源、写入结果、自定义接收函数、[日志文件](14-logging/README.md#日志文件)和[后台队列](14-logging/README.md#后台队列)。
 
 ## 嵌入脚本
 

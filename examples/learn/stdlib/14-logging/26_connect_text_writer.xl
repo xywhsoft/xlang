@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/stdlib/14-logging/26_connect_text_writer.xl
+// 一次连接，多次写入。读取流里的结果前先刷新。
+auto output = io.bufferWriter()
+auto text = LogTextOptions()
+text.style = LogTextStyle.message
+text.flags = log.textNewline
+auto sink = log.textWriterSink(output, text)
+auto logger = log.create("inventory")
+logger.addSink(sink)
+try
+    logger.warn("tea low")
+    logger.warn("rice low")
+    logger.flush()
+    print(encoding.decodeUtf8(output.toBytes()))
+finally
+    logger.clearSinks()
+    sink.closeCustom()
+    output.close()
+end

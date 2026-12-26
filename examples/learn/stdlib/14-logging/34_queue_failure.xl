@@ -1,0 +1,33 @@
+// 运行 xl run examples/learn/stdlib/14-logging/34_queue_failure.xl
+// 特意先关掉文件，模拟消息已入队但最终目标不可用。
+
+string work = dir.temp(prefix="xlang-queue-failure-")
+try
+    auto fileSink = log.textFileSink(path.join(work, "closed.log"))
+    fileSink.closeFile()
+    auto queue = log.asyncSink(fileSink)
+    auto logger = log.create("inventory")
+    logger.addSink(queue)
+    try
+        // 这里的 written 仅说明队列接收了记录。
+        println(logger.info("counting") == LogResult.written)
+        try
+            logger.flush()
+        catch problem
+            println(queue.asyncError() != null)
+            println(queue.asyncStats().failed > uint64(0))
+        end
+    finally
+        logger.clearSinks()
+        try
+            queue.stopAsync()
+        catch problem
+            // 停止时也会报告后台错误。其余错误仍然抛出。
+            if queue.asyncError() == null then
+                throw RuntimeError problem.message
+            end
+        end
+    end
+finally
+    dir.delete(work)
+end

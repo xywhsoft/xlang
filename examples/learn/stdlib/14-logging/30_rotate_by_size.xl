@@ -1,0 +1,36 @@
+// 运行 xl run examples/learn/stdlib/14-logging/30_rotate_by_size.xl
+// 两行各 6 字节，写入第二行时会超过 10 字节上限。
+
+string work = dir.temp(prefix="xlang-rotate-by-size-")
+try
+    auto options = LogFileOptions()
+    options.maxBytes = uint64(10)
+    options.backupCount = 1
+    auto text = LogTextOptions()
+    text.style = LogTextStyle.message
+    text.flags = log.textNewline
+    auto sink = log.textFileSink(path.join(work, "stock.log"), options, text)
+    auto logger = log.create("inventory")
+    logger.addSink(sink)
+    try
+        logger.info("tea=3")
+        logger.flush()
+        auto before = sink.fileStats()
+        println(before.records)
+        println(before.currentBytes)
+
+        logger.info("tea=4")
+        logger.flush()
+        auto after = sink.fileStats()
+        // before 是第一次读取时的快照，after 才包含第二条记录。
+        println(before.records)
+        println(after.records)
+        println(after.writtenBytes)
+        println(after.rotations)
+    finally
+        logger.clearSinks()
+        sink.closeFile()
+    end
+finally
+    dir.delete(work)
+end
