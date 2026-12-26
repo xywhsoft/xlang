@@ -10,6 +10,12 @@
 
 ## 2026-12-26 进度
 
+### 第 118 轮 Windows x64 范例压缩包
+
+[第 118 轮压缩包验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261226-118.json)对应本地文件 `E:/xlang-ext15-20261221/xlang-ext15-win-x64-20261226-118.zip`。共 1978 个文件，入口文档的 442 个链接均可在包内找到。解压后按相同规则重新打包，SHA-256 均为 `61bc092c47f65294676e6729e072e03286fe586b6fd52b24af78b21b31a8faa8`。
+
+从解压目录重新执行了 424 个范例的两轮静态检查和 252 个离线范例的 JIT、独立 AOT 测试。另用验收编译器和本地运行目录的编译器分别运行[拣货单](../examples/extlibs/pick_list.xl)、[发货卡](../examples/extlibs/dispatch_card.xl)和[票据检索](../examples/extlibs/ticket_search.xl)。每种单据在两种运行模式下的文本和二倍渲染像素均一致。包内未附带编译器，未替换运行目录，未对外发布。
+
 ### Windows x64 纹理局部更新
 
 [GLAD 2.14.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-glad-update-20261226.json)覆盖 42 个 xlang 用例，含 17 个范例，均通过静态检查、JIT 和独立 AOT。[泊位指示灯](../lib/bindings/glad/examples/dock_lights.xl)只更新 A2 和 A3，读回验证其余六个泊位。隐藏桌面测试还核对了带填充的像素行、不同纹理层级、窗口切换和解包状态。原生测试注入分配、绑定、层级查询和写入失败，确认没有删除调用方的纹理。
