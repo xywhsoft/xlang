@@ -1,0 +1,15 @@
+{
+  "format": "xlang-package-1",
+  "name": "coap",
+  "version": "2.0.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "xlSources": ["src/message.xl", "src/request.xl", "src/legacy.xl", "src/client.xl"],
+    "cSources": []
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": []
+}

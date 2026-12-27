@@ -1,0 +1,10 @@
+import coap
+
+func main(...) as int
+    string vectors = coap.get(1, "/a/b") + "\n"
+    vectors = vectors + coap.get(2, "/1234567890123") + "\n"
+    vectors = vectors + coap.put(3, "/sensors/茶", "a\0b") + "\n"
+    vectors = vectors + coap.response(4, 69, "25.5") + "\n"
+    file.writeText(string(arg[1]), vectors)
+    return 0
+end

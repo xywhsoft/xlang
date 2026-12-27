@@ -1,0 +1,88 @@
+// The original API uses hex strings. Repeated and long options now use RFC 7252 encoding.
+export func buildHeader(int msg_type, int code, int msg_id, int token_len) as string
+    return Buffer(header(msg_type, code, msg_id, token_len)).hex()
+end
+
+func pathMessage(int method, int id, string path, string payload) as string
+    if string.byteLen(path) > 65507 then throw ValueError "coap: oversized path" end
+    auto m = Message(0, method, id, b"", string.bytes(payload))
+    for part in string.split(path, "/")
+        if part != "" then m.add(11, string.bytes(part)) end
+    end
+    return Buffer(m.encode()).hex()
+end
+
+export func get(int msg_id, string path) as string
+    return pathMessage(1, msg_id, path, "")
+end
+
+export func put(int msg_id, string path, string payload) as string
+    return pathMessage(3, msg_id, path, payload)
+end
+
+export func response(int msg_id, int code, string payload) as string
+    return Buffer(Message(2, code, msg_id, b"", string.bytes(payload)).encode()).hex()
+end
+
+func legacyHeader(string hex) as bytes
+    int size = string.byteLen(hex)
+    if size < 8 or size > 131014 or size % 2 != 0 then throw ValueError "coap: invalid hex length" end
+    for b in string.bytes(hex)
+        int c = int(b)
+        if c >= 48 and c <= 57 then continue end
+        if c >= 65 and c <= 70 then continue end
+        if c < 97 or c > 102 then throw ValueError "coap: invalid hex digit" end
+    end
+    return codec.hexDecode(hex)
+end
+
+export func getType(string pkt_hex) as int
+    return (int(legacyHeader(pkt_hex)[0]) >> 4) & 3
+end
+
+export func getCode(string pkt_hex) as int
+    return int(legacyHeader(pkt_hex)[1])
+end
+
+export func getMsgId(string pkt_hex) as int
+    bytes data = legacyHeader(pkt_hex)
+    return (int(data[2]) << 8) | int(data[3])
+end
+
+export func typeName(int t) as string
+    if t == 0 then return "CON" end
+    if t == 1 then return "NON" end
+    if t == 2 then return "ACK" end
+    if t == 3 then return "RST" end
+    return "UNKNOWN"
+end
+
+export func codeName(int code) as string
+    if code == 1 then return "GET" end
+    if code == 2 then return "POST" end
+    if code == 3 then return "PUT" end
+    if code == 4 then return "DELETE" end
+    if code == 65 then return "2.01 Created" end
+    if code == 66 then return "2.02 Deleted" end
+    if code == 67 then return "2.03 Valid" end
+    if code == 68 then return "2.04 Changed" end
+    if code == 69 then return "2.05 Content" end
+    if code == 128 then return "4.00 Bad Request" end
+    if code == 132 then return "4.04 Not Found" end
+    if code == 160 then return "5.00 Internal Error" end
+    return "UNKNOWN"
+end
+
+export func validPath(string path) as int
+    if string.byteLen(path) == 0 or string.byteLen(path) > 255 then return 0 end
+    if int(string.bytes(path)[0]) != 47 then return 0 end
+    return 1
+end
+
+export func defaultPort() as int
+    return 5683
+end
+
+export func dtlsPort() as int
+    return 5684
+end

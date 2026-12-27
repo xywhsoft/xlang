@@ -1,0 +1,22 @@
+import coap
+
+func main(...) as int
+    int port = int(arg[1])
+    auto address = NetAddress.loopback(4, port)
+    auto get = coap.request(1, "/sensors/茶?unit=C&label=a%26b", accept=0)
+    auto initial = coap.send("127.0.0.1", get, port, 30000)
+    assert initial.code == 69 and initial.success() and initial.payload == b"25.5"
+    assert initial.uintValue(12) == 0 and initial.token == get.token
+    auto post = coap.request(2, "/sensors/茶", b"\x00\xff", 42)
+    auto created = coap.exchange(address, post, 30000)
+    assert created.code == 65 and created.payload == post.payload
+    assert created.values(8)[0] == b"items" and created.values(8)[1] == b"7"
+    auto put = coap.request(3, "/sensors/茶", b"26.0", 0)
+    assert coap.exchange(address, put, 30000).code == 68
+    auto changed = coap.exchange(address, coap.request(1, "/sensors/茶", confirmable=false), 30000)
+    assert changed.kind == 1 and changed.payload == b"26.0"
+    assert coap.exchange(address, coap.request(4, "/sensors/茶"), 30000).code == 66
+    auto missing = coap.exchange(address, coap.request(1, "/sensors/茶"), 30000)
+    assert not missing.success() and missing.code == 132
+    return 0
+end

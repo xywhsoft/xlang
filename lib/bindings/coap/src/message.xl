@@ -1,0 +1,197 @@
+func header(int kind, int code, int id, int tokenLength) as bytes
+    if kind < 0 or kind > 3 or code < 0 or code > 255 then throw ValueError "coap: invalid type or code" end
+    if id < 0 or id > 65535 then throw ValueError "coap: invalid message id" end
+    if tokenLength < 0 or tokenLength > 8 then throw ValueError "coap: invalid token length" end
+    auto out = Buffer()
+    out.appendByte(64 | (kind << 4) | tokenLength)
+    out.appendByte(code)
+    out.appendByte(id >> 8)
+    out.appendByte(id & 255)
+    return out.toBytes()
+end
+
+func nibble(int value) as int
+    if value < 13 then return value end
+    if value < 269 then return 13 end
+    return 14
+end
+
+func extension(Buffer wire, int value)
+    if value >= 269
+        wire.appendByte((value - 269) >> 8)
+        wire.appendByte((value - 269) & 255)
+    else
+        if value >= 13 then wire.appendByte(value - 13) end
+    end
+end
+
+func uintBytes(int value) as bytes
+    if value < 0 or value > 4294967295 then throw ValueError "coap: expected unsigned 32-bit value" end
+    auto wire = Buffer()
+    for n in [24, 16, 8, 0]
+        if value >> n != 0 then wire.appendByte((value >> n) & 255) end
+    end
+    return wire.toBytes()
+end
+
+class Option
+    int number
+    bytes data
+
+    create(int number, bytes data)
+        self.number = number
+        self.data = data
+    end
+end
+
+func checkShape(int kind, int code, int tokenLength, bool hasBody)
+    if code == 0
+        if kind == 1 or tokenLength != 0 or hasBody then throw ValueError "coap: malformed empty message" end
+        return
+    end
+    if kind == 3 then throw ValueError "coap: reset must be empty" end
+    if code < 32 and kind == 2 then throw ValueError "coap: ACK cannot carry a request" end
+    int category = code >> 5
+    if category == 1 or category == 3 or category >= 6 then throw ValueError "coap: reserved code class" end
+end
+
+export class Message
+    int kind
+    int code
+    int id
+    bytes token
+    bytes payload
+    private array<Option> options = []
+    private int total = 0
+
+    create(int kind, int code, int id, bytes token=b"", bytes payload=b"")
+        header(kind, code, id, token.length)
+        checkShape(kind, code, token.length, payload.length > 0)
+        self.kind = kind
+        self.code = code
+        self.id = id
+        self.token = token
+        self.payload = payload
+    end
+
+    // Stable order is essential for repeated Uri-Path and Uri-Query options.
+    func add(int number, bytes data) as Message
+        if number < 1 or number > 65535 then throw ValueError "coap: invalid option number" end
+        if self.code == 0 then throw ValueError "coap: empty message cannot have options" end
+        if data.length + self.total > 65507 or self.options.length >= 1024 then throw ValueError "coap: too many option bytes or entries" end
+        int pos = self.options.length
+        auto item = Option(number, data)
+        self.options.push(item)
+        while pos > 0 and self.options[pos - 1].number > number
+            self.options[pos] = self.options[pos - 1]
+            pos = pos - 1
+        end
+        self.options[pos] = item
+        self.total = self.total + data.length
+        return self
+    end
+
+    func addUint(int number, int value) as Message
+        return self.add(number, uintBytes(value))
+    end
+
+    func values(int number) as array<bytes>
+        array<bytes> result = []
+        for item in self.options
+            if item.number == number then result.push(item.data) end
+        end
+        return result
+    end
+
+    func uintValue(int number, int fallback=-1) as int
+        auto items = self.values(number)
+        if items.length == 0 then return fallback end
+        if items.length > 1 or items[0].length > 4 then throw ValueError "coap: expected a single uint option" end
+        int value = 0
+        bytes raw = items[0]
+        for b in raw
+            value = (value << 8) | int(b)
+        end
+        return value
+    end
+
+    func optionCount() as int
+        return self.options.length
+    end
+
+    func optionNumber(int index) as int
+        return self.options[index].number
+    end
+
+    func optionData(int index) as bytes
+        return self.options[index].data
+    end
+
+    func success() as bool
+        return self.code >= 64 and self.code < 96
+    end
+
+    func encode() as bytes
+        auto wire = Buffer(header(self.kind, self.code, self.id, self.token.length))
+        checkShape(self.kind, self.code, self.token.length, self.options.length > 0 or self.payload.length > 0)
+        if self.payload.length > 65507 then throw ValueError "coap: oversized payload" end
+        wire.append(self.token)
+        int previous = 0
+        for item in self.options
+            int delta = item.number - previous
+            int size = item.data.length
+            wire.appendByte((nibble(delta) << 4) | nibble(size))
+            extension(wire, delta)
+            extension(wire, size)
+            wire.append(item.data)
+            previous = item.number
+        end
+        if self.payload.length > 0
+            wire.appendByte(255)
+            wire.append(self.payload)
+        end
+        if wire.length > 65507 then throw ValueError "coap: datagram exceeds 65507 bytes" end
+        return wire.toBytes()
+    end
+end
+
+func readField(bytes data, int pos, int digit) as int
+    if digit < 13 then return digit end
+    if digit == 15 then throw ValueError "coap: reserved option nibble" end
+    if pos + digit - 12 > data.length then throw ValueError "coap: truncated option field" end
+    if digit == 13 then return 13 + int(data[pos]) end
+    return 269 + (int(data[pos]) << 8) + int(data[pos + 1])
+end
+
+export func decode(bytes data) as Message
+    if data.length < 4 or data.length > 65507 then throw ValueError "coap: invalid packet size" end
+    int first = int(data[0])
+    if first >> 6 != 1 then throw ValueError "coap: unsupported version" end
+    int length = first & 15
+    if length > 8 or data.length < 4 + length then throw ValueError "coap: invalid token" end
+    auto input = NetBytes(data)
+    int id = (int(data[2]) << 8) | int(data[3])
+    auto result = Message((first >> 4) & 3, int(data[1]), id, input.toBytes(length, 4))
+    int pos = 4 + length
+    int number = 0
+    if result.code == 0 and pos != data.length then throw ValueError "coap: nonempty body with empty code" end
+    while pos < data.length
+        int mark = int(data[pos])
+        pos = pos + 1
+        if mark == 255
+            if pos == data.length then throw ValueError "coap: payload marker without data" end
+            result.payload = input.toBytes(-1, pos)
+            break
+        end
+        int high = mark >> 4
+        int low = mark & 15
+        number = number + readField(data, pos, high)
+        if high >= 13 then pos = pos + high - 12 end
+        int size = readField(data, pos, low)
+        if low >= 13 then pos = pos + low - 12 end
+        if size > data.length - pos then throw ValueError "coap: truncated option value" end
+        result.add(number, input.toBytes(size, pos))
+        pos = pos + size
+    end
+    return result
+end

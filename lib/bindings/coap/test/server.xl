@@ -1,0 +1,35 @@
+import coap
+
+// Use the standard UDP socket and coap.reply for a single local request.
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto channel = udp.bind(engine, NetAddress.loopback(4, 0))
+        try
+            assert channel.wait(UdpWait.open, 10000) == NetStatus.ok
+            file.writeText(string(arg[1]), string(channel.localAddress().port) + "\n")
+            auto packet = channel.recv(30000)
+            assert not packet.truncated
+            auto incoming = coap.decode(packet.bytes())
+            assert incoming.code == 3 and incoming.kind == 0 and incoming.payload == b"\x00\xffon"
+            auto path = incoming.values(11)
+            assert path.length == 2 and path[0] == b"light" and path[1] == b"level"
+            assert incoming.values(15)[0] == b"u=1" and incoming.uintValue(12) == 42
+            auto response = coap.reply(incoming, 68, incoming.payload, 42)
+            assert response.id == incoming.id and response.token == incoming.token and response.kind == 2
+            assert channel.sendTo(packet.remote, response.encode()) == NetStatus.ok
+            uint64 limit = time.monotonic() + uint64(5000)
+            while channel.snapshot().sentPackets == 0
+                assert time.monotonic() < limit
+                time.sleep(1)
+            end
+        finally
+            channel.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

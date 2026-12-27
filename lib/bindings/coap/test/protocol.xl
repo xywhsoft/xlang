@@ -1,0 +1,46 @@
+import coap
+
+// The second option reuses number 11 and therefore has delta zero.
+assert coap.get(1, "/a/b") == "40010001b1610162"
+assert coap.get(1, "/1234567890123") == "40010001bd0031323334353637383930313233"
+assert coap.put(9, "/a", "a\0b") == "40030009b161ff610062"
+assert coap.response(9, 69, "") == "60450009"
+assert coap.buildHeader(3, 255, 65535, 8) == "78ffffff"
+assert coap.validPath("/" + string.repeat("a", 254)) == 1
+assert coap.validPath("/" + string.repeat("a", 255)) == 0
+assert coap.getCode("6045ABCD") == 69 and coap.getMsgId("6045ABCD") == 0xabcd
+assert coap.decode(codec.hexDecode("60001234")).encode() == b"\x60\x00\x12\x34"
+assert coap.decode(codec.hexDecode("70001234")).kind == 3
+
+for number in [1, 12, 13, 268, 269, 65535]
+    for size in [0, 1, 12, 13, 268, 269, 1024]
+        bytes raw = string.bytes(string.repeat("x", size))
+        auto m = coap.Message(0, 2, 65535, b"12345678", b"\xff\x00").add(number, raw)
+        bytes wire = m.encode()
+        auto parsed = coap.decode(wire)
+        assert parsed.token == m.token and parsed.payload == m.payload and parsed.optionCount() == 1
+        assert parsed.optionNumber(0) == number and parsed.optionData(0) == raw
+        assert parsed.encode() == wire
+    end
+end
+auto large = coap.Message(1, 69, 0, b"", string.bytes(string.repeat("a", 65502))).encode()
+assert large.length == 65507 and coap.decode(large).payload.length == 65502
+auto value = coap.request(3, "/a/%2F/茶//?key=a%26b&plus=+&q=?x", b"tea", 0, 50)
+assert value.token.length == 8
+auto p = coap.decode(value.encode())
+auto path = p.values(11)
+assert path.length == 5 and path[0] == b"a" and path[1] == b"/" and path[2] == string.bytes("茶")
+assert path[3] == b"" and path[4] == b""
+auto query = p.values(15)
+assert query.length == 3 and query[0] == b"key=a&b" and query[1] == b"plus=+" and query[2] == b"q=?x"
+assert p.uintValue(12) == 0 and p.uintValue(17) == 50 and p.uintValue(14, 60) == 60
+assert p.optionNumber(5) == 12
+assert coap.request(1, "/").optionCount() == 0
+assert coap.request(1, "/?a").values(11).length == 0
+auto plain = coap.request(4, "/light", confirmable=false)
+auto reply = coap.reply(plain, 66)
+assert reply.kind == 1 and reply.success() and reply.token == plain.token
+auto ordered = coap.Message(0, 1, 123).addUint(17, 65535).add(11, b"b").add(11, b"a").addUint(14, 4294967295)
+auto read = coap.decode(ordered.encode())
+assert read.values(11)[0] == b"b" and read.values(11)[1] == b"a"
+assert read.uintValue(17) == 65535 and read.uintValue(14) == 4294967295

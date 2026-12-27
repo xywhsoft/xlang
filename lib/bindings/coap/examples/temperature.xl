@@ -1,0 +1,20 @@
+import coap
+
+// Without arguments, show the wire and replay the response offline.
+func main(...) as int
+    if arg.length > 1
+        int port = 5683
+        if arg.length > 2 then port = int(arg[2]) end
+        auto value = coap.send(string(arg[1]), coap.request(1, "/sensors/temp"), port, 10000)
+        println(coap.codeName(value.code))
+        println(Buffer(value.payload).hex())
+        return 0
+    end
+    auto message = coap.Message(0, 1, 0x1234, b"ab").add(11, b"sensors").add(11, b"temp")
+    bytes wire = message.encode()
+    println(Buffer(wire).hex())
+    auto response = coap.reply(coap.decode(wire), 69, b"25.5", 0)
+    println(coap.codeName(response.code))
+    println(Buffer(response.payload).text())
+    return 0
+end

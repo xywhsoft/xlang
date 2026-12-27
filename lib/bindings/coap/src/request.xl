@@ -1,0 +1,83 @@
+func randomWord() as int
+    bytes data = crypto.randomBytes(2)
+    return (int(data[0]) << 8) | int(data[1])
+end
+
+func hexDigit(int c) as int
+    if c >= 48 and c <= 57 then return c - 48 end
+    if c >= 65 and c <= 70 then return c - 55 end
+    if c >= 97 and c <= 102 then return c - 87 end
+    throw ValueError "coap: invalid percent escape"
+end
+
+func component(bytes raw) as bytes
+    auto value = Buffer()
+    int i = 0
+    while i < raw.length
+        int c = int(raw[i])
+        if c == 37
+            if i + 2 >= raw.length then throw ValueError "coap: short percent escape" end
+            c = hexDigit(int(raw[i + 1])) * 16 + hexDigit(int(raw[i + 2]))
+            i = i + 2
+        else
+            if c <= 32 or c == 127 or c == 35 then throw ValueError "coap: invalid URI character" end
+        end
+        value.appendByte(c)
+        i = i + 1
+    end
+    if value.length > 255 then throw ValueError "coap: URI component exceeds 255 bytes" end
+    return value.toBytes()
+end
+
+// Split before unescaping so %2F and %26 are data, not separators.
+func targetOptions(Message message, string target)
+    int n = string.byteLen(target)
+    if n == 0 or n > 65507 then throw ValueError "coap: invalid target length" end
+    bytes raw = string.bytes(target)
+    if int(raw[0]) != 47 then throw ValueError "coap: expected an absolute path" end
+    auto source = NetBytes(raw)
+    int start = 1
+    int number = 11
+    int i = 1
+    while i <= n
+        int c = -1
+        if i < n then c = int(raw[i]) end
+        bool split = c == -1 or (number == 11 and (c == 47 or c == 63)) or (number == 15 and c == 38)
+        if split
+            if not (i == 1 and c != 47)
+                bytes value = component(source.toBytes(i - start, start))
+                if number == 11 and (value == b"." or value == b"..") then throw ValueError "coap: resolve dot segments first" end
+                message.add(number, value)
+            end
+            if c == 63 then number = 15 end
+            start = i + 1
+        end
+        i = i + 1
+    end
+end
+
+export func request(int method, string target, bytes payload=b"", int contentFormat=-1, int accept=-1, bool confirmable=true) as Message
+    if method < 1 or method > 4 then throw ValueError "coap: expected GET, POST, PUT or DELETE" end
+    if contentFormat < -1 or contentFormat > 65535 or accept < -1 or accept > 65535 then throw ValueError "coap: invalid media type" end
+    int kind = 0
+    if not confirmable then kind = 1 end
+    auto message = Message(kind, method, randomWord(), crypto.randomBytes(8), payload)
+    targetOptions(message, target)
+    if contentFormat >= 0 then message.addUint(12, contentFormat) end
+    if accept >= 0 then message.addUint(17, accept) end
+    return message
+end
+
+export func reply(Message incoming, int code, bytes payload=b"", int contentFormat=-1) as Message
+    if incoming.kind > 1 or incoming.code < 1 or incoming.code >= 32 then throw ValueError "coap: expected a request" end
+    if code < 64 or contentFormat < -1 or contentFormat > 65535 then throw ValueError "coap: invalid response" end
+    int kind = 2
+    int id = incoming.id
+    if incoming.kind == 1
+        kind = 1
+        id = randomWord()
+    end
+    auto response = Message(kind, code, id, incoming.token, payload)
+    if contentFormat >= 0 then response.addUint(12, contentFormat) end
+    return response
+end

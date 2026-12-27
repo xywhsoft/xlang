@@ -1,0 +1,121 @@
+func sendWire(UdpSocket channel, bytes wire, uint64 deadline)
+    auto sent = channel.snapshot().sentPackets
+    if channel.send(wire) != NetStatus.ok then throw IOError "coap: UDP send failed" end
+    // send() accepts a queue entry. Do not retire the socket with the final ACK still queued.
+    while channel.snapshot().sentPackets == sent
+        remaining(deadline)
+        time.sleep(1)
+    end
+end
+
+func remaining(uint64 deadline) as int
+    uint64 now = time.monotonic()
+    if now >= deadline then throw TimeoutError "coap: exchange timed out" end
+    return int(deadline - now)
+end
+
+// Reject critical options that the single-datagram client cannot process, e.g. Block2.
+func validateResponse(Message message)
+    for i in range(message.optionCount())
+        int number = message.optionNumber(i)
+        if (number & 1) != 0 then throw ValueError "coap: unsupported critical response option " + string(number) end
+        int size = message.optionData(i).length
+        if number == 4 and (size < 1 or size > 8) then throw ValueError "coap: invalid ETag" end
+        if number == 12 and size > 2 then throw ValueError "coap: invalid Content-Format" end
+        if (number == 8 or number == 20) and size > 255 then throw ValueError "coap: invalid location" end
+    end
+    message.uintValue(12)
+    message.uintValue(14)
+end
+
+func perform(UdpSocket channel, NetAddress address, Message outgoing, bytes wire, uint64 deadline, int retries) as Message
+    auto status = channel.wait(UdpWait.open, remaining(deadline))
+    if status == NetStatus.timeout then throw TimeoutError "coap: UDP open timed out" end
+    if status != NetStatus.ok then throw IOError "coap: UDP open failed" end
+    bool awaitingAck = outgoing.kind == 0
+    uint64 interval = uint64(2000 + randomWord() % 1001)
+    remaining(deadline)
+    sendWire(channel, wire, deadline)
+    uint64 next = time.monotonic() + interval
+    while true
+        uint64 now = time.monotonic()
+        if now >= deadline then throw TimeoutError "coap: exchange timed out" end
+        if awaitingAck and now >= next
+            if retries == 0 then throw TimeoutError "coap: no acknowledgement" end
+            sendWire(channel, wire, deadline)
+            retries = retries - 1
+            interval = interval * uint64(2)
+            next = time.monotonic() + interval
+            continue
+        end
+        uint64 until = deadline
+        if awaitingAck and next < until then until = next end
+        auto ready = channel.wait(UdpWait.receive, int(until - now))
+        if ready == NetStatus.timeout then continue end
+        if ready != NetStatus.ok then throw IOError "coap: UDP receive failed" end
+        auto packet = channel.tryRecv()
+        if packet == null then continue end
+        if packet.truncated or not packet.remote.equals(address) then continue end
+        Message? decoded = null
+        try
+            decoded = decode(packet.bytes())
+        catch ValueError
+            continue
+        end
+        if decoded == null then continue end
+        auto value = decoded
+        if value.kind == 3
+            if value.id == outgoing.id then throw IOError "coap: request reset by peer" end
+            continue
+        end
+        if value.kind == 2
+            if outgoing.kind != 0 or value.id != outgoing.id then continue end
+            if value.code == 0
+                awaitingAck = false
+                continue
+            end
+        end
+        if value.code < 64 or value.token != outgoing.token
+            if value.kind == 0 then sendWire(channel, header(3, 0, value.id, 0), deadline) end
+            continue
+        end
+        try
+            validateResponse(value)
+        catch ValueError
+            if value.kind == 0 then sendWire(channel, header(3, 0, value.id, 0), deadline) end
+            throw ValueError "coap: invalid or unsupported response options"
+        end
+        if value.kind == 0 then sendWire(channel, header(2, 0, value.id, 0), deadline) end
+        return value
+    end
+end
+
+// One bounded request per connected UDP socket. A separate response is matched by token.
+export func exchange(NetAddress address, Message outgoing, int timeoutMs=93000, int maxRetransmit=4) as Message
+    if address.port < 1 or timeoutMs < 1 or timeoutMs > 86400000 then throw ValueError "coap: invalid port or timeout" end
+    if maxRetransmit < 0 or maxRetransmit > 4 then throw ValueError "coap: retry count must be 0 to 4" end
+    if outgoing.kind > 1 or outgoing.code < 1 or outgoing.code >= 32 then throw ValueError "coap: expected a request" end
+    bytes wire = outgoing.encode()
+    uint64 deadline = time.monotonic() + uint64(timeoutMs)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    try
+        engine.start()
+        auto channel = udp.connect(engine, address)
+        try
+            return perform(channel, address, outgoing, wire, deadline, maxRetransmit)
+        finally
+            channel.close()
+        end
+    finally
+        engine.close()
+        engine.wait(5000)
+    end
+end
+
+export func send(string host, Message outgoing, int port=5683, int timeoutMs=93000, int maxRetransmit=4) as Message
+    if port < 1 or port > 65535 or host == "" or string.byteLen(host) > 253 then throw ValueError "coap: invalid endpoint" end
+    for c in string.bytes(host)
+        if int(c) <= 32 or int(c) == 127 then throw ValueError "coap: invalid host" end
+    end
+    return exchange(net.resolve(host, port), outgoing, timeoutMs, maxRetransmit)
+end
