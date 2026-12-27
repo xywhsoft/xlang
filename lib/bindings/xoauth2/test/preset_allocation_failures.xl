@@ -110,15 +110,48 @@ func sweepChange()
     throw RuntimeError "No successful preset change"
 end
 
+// Replacing a configuration that fits in the managed text buffer must not
+// allocate. The check exercises both shrinking and reusing the full capacity.
+func checkCustomReuse()
+    string auth = "https://id.example.test/authorize"
+    string token = "https://id.example.test/token"
+    string redirect = "http://127.0.0.1/callback"
+    string id = "desktop"
+    string longer = "profile"
+    string shorter = "email"
+    auto client = xoauth2.createClient(auth, token, id, redirect, scope=longer)
+    try
+        bool injected = false
+        assert failAfter(uint64(0))
+        try
+            client.useCustom(auth, token, id, redirect, scope=shorter)
+            client.useCustom(auth, token, id, redirect, scope=longer)
+            client.useCustom(auth, token, id, redirect, scope=shorter)
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert not injected
+        string? url = client.beginLogin()
+        if url == null then throw RuntimeError "Missing reconfigured URL" end
+        assert string.contains(url, "&scope=email")
+        assert not string.contains(url, "&scope=profile")
+    finally
+        client.close()
+    end
+end
+
 func main(...) as int
     sweepNew(false)
     sweepNew(true)
     sweepChange()
+    checkCustomReuse()
     auto start = heapSnapshot()
     assert(start.Enabled)
     sweepNew(false)
     sweepNew(true)
     sweepChange()
+    checkCustomReuse()
     auto finish = heapSnapshot()
     assert(finish.LiveCount == start.LiveCount and finish.LiveBytes == start.LiveBytes)
     assert(finish.DoubleFreeCount == start.DoubleFreeCount and finish.InvalidFreeCount == start.InvalidFreeCount)

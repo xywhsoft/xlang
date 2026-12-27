@@ -79,6 +79,19 @@ int64 xoauth2BenchReference(int workload, int count, xoauth2client* reusable)
             sum++;
         }
         break;
+    case 6:
+        for (int i = 0; i < count; ++i) {
+            xoauth2config config = {0};
+            config.AuthorizeUrl = "https://id.example.test/auth";
+            config.TokenUrl = "https://id.example.test/token";
+            config.ClientId = id;
+            config.RedirectUri = redirect;
+            config.UsePkce = true;
+            config.AuthStyle = XOAUTH2_AUTH_AUTO;
+            xoauth2UseCustom(reusable, &config);
+            sum++;
+        }
+        break;
     case 2:
         for (int i = 0; i < count; ++i) {
             xoauth2UseGithub(reusable, id, NULL, redirect);

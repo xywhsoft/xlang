@@ -797,6 +797,7 @@
 !/dev/release-materials/provenance/xrt-work-exchange-linux-20261227.json
 !/dev/release-materials/provenance/xrt-upgrade-885-r3-20261227.json
 !/dev/release-materials/provenance/xrt-bench-885-r3-20261227.json
+!/dev/release-materials/provenance/xrt-oauth-client-reuse-20261227.json
 !/dev/release-materials/provenance/xrt-workloads-856-20261225.json
 !/dev/release-materials/provenance/xrt-workloads-query-20261225.json
 !/dev/release-materials/provenance/xrt-workloads-buffer-20261225.json

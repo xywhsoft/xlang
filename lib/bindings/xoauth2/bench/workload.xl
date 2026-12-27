@@ -20,6 +20,11 @@ func language(c_int workload, c_int count, xoauth2.Client reusable, string id, s
             client.close()
             sum += 1
         end
+    elseif workload == 6 then
+        for unused in range(int(count))
+            reusable.useCustom(auth, token, id, redirect)
+            sum += 1
+        end
     elseif workload == 2 then
         for unused in range(int(count))
             reusable.useGithub(id, null, redirect)
@@ -65,13 +70,14 @@ func paired(array args) as int
     c_int mode = c_int(args[1] == "c" ? 0 : 1)
     int warm = int(args[2])
     assert warm > 0 and warm <= 100000
-    assert args[3] == "defaults" or args[3] == "client"
-    c_int kind = c_int(args[3] == "defaults" ? 0 : 1)
-    auto reusable = xoauth2.createClient()
+    assert args[3] == "defaults" or args[3] == "client" or args[3] == "configure"
+    c_int kind = c_int(args[3] == "defaults" ? 0 : (args[3] == "client" ? 1 : 6))
     string id = "demo"
     string redirect = "http://127.0.0.1/callback"
     string auth = "https://id.example.test/auth"
     string token = "https://id.example.test/token"
+    // Both implementations start with a client that already has room for these strings.
+    auto reusable = kind == 6 ? xoauth2.createClient(auth, token, id, redirect) : xoauth2.createClient()
     for phase in range(2)
         c_int count = c_int(phase == 0 ? 1 : warm)
         auto before = heap()

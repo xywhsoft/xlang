@@ -1,0 +1,242 @@
+{
+  "scope": "Windows x64 XOAUTH2. Local authorization URL preview with two scopes and reconfiguration using retained storage.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "examples": [
+    "borrow_engine",
+    "build_authorization_url",
+    "choose_scope",
+    "google_login_options",
+    "mock_provider",
+    "prepare_pkce",
+    "refresh_with_callback",
+    "request_over_loopback",
+    "reset_client",
+    "reuse_transport",
+    "select_provider",
+    "wechat_profile"
+  ],
+  "sourceAndNativePilot": {
+    "examples": [
+      "build_authorization_url",
+      "choose_scope",
+      "reset_client",
+      "select_provider"
+    ],
+    "contracts": [
+      "preset_allocation_failures",
+      "preset_contract"
+    ],
+    "jit": 24,
+    "standalone": 24
+  },
+  "native": {
+    "binding": "c653dc884946ff0e239170262f22d0d24bc51b10c04a1f47dcb69d286daad522",
+    "package": "6b85a6b98982cf448b037ce809cfa8bf4f14dec987bac2e67e7025206e78167d",
+    "cases": [
+      "borrow_engine",
+      "build_authorization_url",
+      "callback_form",
+      "callback_reentry",
+      "choose_scope",
+      "google_login_options",
+      "http_callback",
+      "mock_provider",
+      "native_binding_contract",
+      "offline_utilities",
+      "prepare_pkce",
+      "preset_allocation_failures",
+      "preset_contract",
+      "preset_state",
+      "refresh_expiry",
+      "refresh_with_callback",
+      "request_over_loopback",
+      "reset_client",
+      "reuse_transport",
+      "select_provider",
+      "transport_lifecycle",
+      "transport_loopback",
+      "transport_oom",
+      "wechat_profile"
+    ],
+    "jit": 71,
+    "standalone": 70,
+    "loopbackJit": 2,
+    "loopbackStandalone": 2,
+    "sharedConsumers": 20,
+    "callsPerModule": 2,
+    "physicalUnload": true
+  },
+  "offlinePreview": "preview profile\nselected email",
+  "toolTests": 273,
+  "warmIterations": 128,
+  "pairs": 7,
+  "warm": {
+    "static": {
+      "defaults": {
+        "c": {
+          "medianMicroseconds": 0.022656195142189972,
+          "medianAllocations": 0.0,
+          "medianReallocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ]
+        },
+        "xlang": {
+          "medianMicroseconds": 0.12265627447050065,
+          "medianAllocations": 0.0,
+          "medianReallocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "client": {
+        "c": {
+          "medianMicroseconds": 0.22187509784998838,
+          "medianAllocations": 0.0,
+          "medianReallocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ]
+        },
+        "xlang": {
+          "medianMicroseconds": 11.230468771827873,
+          "medianAllocations": 3.0,
+          "medianReallocations": 0.0,
+          "allocationRange": [
+            3.0,
+            3.0
+          ]
+        }
+      },
+      "configure": {
+        "c": {
+          "medianMicroseconds": 0.1304688339587301,
+          "medianAllocations": 0.0,
+          "medianReallocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ]
+        },
+        "xlang": {
+          "medianMicroseconds": 1.2164064173703082,
+          "medianAllocations": 0.0,
+          "medianReallocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "dynamic": {
+      "defaults": {
+        "c": {
+          "medianMicroseconds": 0.021874939193367027,
+          "medianAllocations": 0.0,
+          "medianReallocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ]
+        },
+        "xlang": {
+          "medianMicroseconds": 0.11718748282874003,
+          "medianAllocations": 0.0,
+          "medianReallocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "client": {
+        "c": {
+          "medianMicroseconds": 0.21484379431058187,
+          "medianAllocations": 0.0,
+          "medianReallocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ]
+        },
+        "xlang": {
+          "medianMicroseconds": 11.04609373214771,
+          "medianAllocations": 3.0,
+          "medianReallocations": 0.0,
+          "allocationRange": [
+            3.0,
+            3.0
+          ]
+        }
+      },
+      "configure": {
+        "c": {
+          "medianMicroseconds": 0.14296870176622178,
+          "medianAllocations": 0.0,
+          "medianReallocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ]
+        },
+        "xlang": {
+          "medianMicroseconds": 1.2781249552062945,
+          "medianAllocations": 0.0,
+          "medianReallocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "notes": [
+    "The new configure test reuses preallocated client storage on both sides. The existing client workload still creates and closes each client. A zero allocation count does not establish equal elapsed time.",
+    "The isolated paired harness includes configure for this trial. The global scenario list and numeric progress table are updated with the full paired run."
+  ],
+  "sourceSha256": {
+    "lib/bindings/xoauth2/examples/choose_scope.xl": "b88be6d91bffc014b7375542bb2940cd40efe04aa81577d69b6fcbd9c046ced2",
+    "lib/bindings/xoauth2/test/preset_allocation_failures.xl": "0caa38a3148c62f9e06a08f77e6c0a2e3b9519232012931d86cde538816c1fb1",
+    "lib/bindings/xoauth2/README.md": "2512bd880986cd7e67938bba9019a79e37af273bc3267f8bc63ebdb5dae0fbd3",
+    "lib/bindings/xoauth2/bench/reference.c": "fc630c1efca35c5d6b3db6744f5bd03431f888bc9f244e5e983773d8b3cd32fb",
+    "lib/bindings/xoauth2/bench/workload.xl": "192c7ec63ab5b0764ee891e3e0bcd31cbd12a8e7a855573fb5db56d1260528fe",
+    "tools/check_xoauth2.py": "5ba425b1ab2c0987c9aa161b5f1a82087570913902c92bab7570aeb2f82c7397",
+    "dev/extlibs/portable.lock.json": "f8bf872d198b7553da7bdc90c43c8b1d1e467b2019685bfcae2f24b95a069002"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "oauth576/pilot2.log": "beac03d80c4bbcb505461f39cb06b2d46c42aa075677e9d5bed83b3cf1fc5e36",
+    "oauth576/pilot2/pinned.json": "dbd2ba3ea19dca4271ee841c1cf333017e8d8e81cbb6c4fd7a136ee07fdbab0c",
+    "oauth576/pilot2/native/report.json": "7fc0e5e46af2189f4592f308171ae90fe7c36c999d239e474fed9485691c0453",
+    "oauth576/pilot2/source/report.json": "b6d2e698c327f816585151d60abf6238d51c4fbe0cc1d91530cb796068281749",
+    "oauth576/pilot2/measure/report.json": "5ee3696d37b2449c441983f1ae22a4190c427e3573f7ba678b346c92da506ef0",
+    "oauth576/run.py": "fca7bcdf244bf42559f08e769c7030b6c2766bac7a7118915bcf3f0a22c4db96",
+    "oauth576/actual.py": "c6aa5dcf379190a7e55a81d1753da8a26ba947cf2ed204ffb100be5def363df4",
+    "oauth576/actual1.log": "c448a741d254a180a01bd09c58df8d776c07fa3278832e1df27c7661081e983b",
+    "oauth576/actual1/pinned.json": "2e16c3fefeff887c9204332d793c9e7caa25eba87ba1a132be82ebf4d2e60b8f",
+    "oauth576/actual1/native/report.json": "16a96581f6219242d235f90e46efcd26e803bb42261ad70eaa19f3490a98f044",
+    "oauth576/actual1/native/loopback/report.json": "a71c5e473d96efffe155a7cee503d264a5540e7d1d544b14a93aadf07e5dc8b9",
+    "oauth576/kit/report.json": "99d103669e51d1938a3e23e3ac2b150d52617be9a1a3ddf0cc2d82bca812882c",
+    "oauth576/native/build.json": "39cecfbcefd181c9e28db757441f5a23d94de4149a6933179254129a1910f201",
+    "oauth576/main.py": "ac06d4c9d511bc2be9b2be5b78baaffcaaaa028081f19e7561c390ebc6e52350",
+    "oauth576/unit1.log": "c71355573ce8f07d763b55a6ebee4d568be34fa4db924b564eb97b930afe29a7",
+    "oauth576/unit1.json": "e902c1c87e6d565fc3651871cfa30c78fbaf321efd12738fc44545d6fa0aca86",
+    "oauth576/src/tools/check_xrt_bench.py": "b309deb9dd780ec0d9f3abcb90da44c1de2df7bde5f680fe4a3ee5d177dce1da",
+    "oauth576/actual1/native/shared-refresh_expiry/report.json": "ea321c8b8bdce9046b6c5c5cf7b9af294bce518b5b15268ed52d69ae7e010beb",
+    "oauth576/actual1/native/shared-http_callback/report.json": "f0454315fca36a45dd9609dc4921bc71377ec387fb7789f4a917c46ed62564ea",
+    "oauth576/actual1/native/shared-callback_reentry/report.json": "0d023ad06db8d19335acda224dbebe90b1bf4536582d0675946c4926efd0ec55",
+    "oauth576/actual1/native/shared-callback_form/report.json": "af4d6b2571a350c703522809b4237e5d884f621ac7dae90743e1fbb5e6b59c8f",
+    "oauth576/actual1/native/shared-transport_lifecycle/report.json": "d98a6f65b1e2c6f078fa9382011e88315a18fbfb67b9b90c59784a79ed83db3e",
+    "oauth576/actual1/native/shared-transport_oom/report.json": "3804e4a512adac92b90b319d2fa1e49d045a078787c0ff8083539a9ee154ff41",
+    "oauth576/actual1/native/shared-transport_loopback/report.json": "2f2757501ad47316cb82d898be3e8108a6e0d8c6e0e184613d851119074f02c4",
+    "oauth576/actual1/native/shared-preset_contract/report.json": "b8c0b4b67ce15bfb11c5470b732113741e1b3fa7207a48f726130a7fa8e825f1",
+    "oauth576/actual1/native/shared-preset_allocation_failures/report.json": "71f70d3352867f8c0b24e726cdb3003080324c3af602e34ddfa0488edb5b52b1",
+    "oauth576/actual1/native/shared-offline_utilities/report.json": "c490db6f97054ef912222c2242b9bbd0c79fc24917d775bffa9765448d8ce5e4"
+  }
+}

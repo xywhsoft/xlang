@@ -1,0 +1,24 @@
+import xoauth2
+
+// 只在本地构造两个备选地址，不发送请求，也不打印带有随机参数的完整地址。
+string auth = "https://id.example.test/authorize"
+string token = "https://id.example.test/token"
+string callback = "http://127.0.0.1/callback"
+auto client = xoauth2.createClient(auth, token, "desktop", callback, scope="profile")
+try
+    string? preview = client.beginLogin()
+    if preview == null then throw RuntimeError "Missing profile URL" end
+    assert string.contains(preview, "&scope=profile")
+    println("preview profile")
+
+    // 放弃预览，改为只请求邮箱地址。重配会清除旧请求的状态。
+    // 实际登录时，发出请求后应保留该配置，直到收到并处理回调。
+    client.useCustom(auth, token, "desktop", callback, scope="email")
+    string? selected = client.beginLogin()
+    if selected == null then throw RuntimeError "Missing email URL" end
+    assert string.contains(selected, "&scope=email")
+    assert not string.contains(selected, "&scope=profile")
+    println("selected email")
+finally
+    client.close()
+end

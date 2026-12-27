@@ -27,6 +27,7 @@ EXAMPLES = {
     "reuse_transport": "true 0",
     "borrow_engine": "true",
     "select_provider": "GitHub authorization URL prepared locally",
+    "choose_scope": "preview profile\nselected email",
     "reset_client": "Client reset and configured for a new provider",
     "prepare_pkce": "PKCE S256 pair prepared",
     "build_authorization_url": "Authorization URL includes PKCE, state and nonce",
