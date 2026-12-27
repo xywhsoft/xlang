@@ -1,0 +1,40 @@
+import git
+
+func main(...) as int
+    string root = string(arg[1])
+    assert dir.create(root)
+    auto repo = git.init(root, "trunk")
+    assert repo.head() == "" and repo.history().length == 0
+    string old = "茶 叶 & [1].bin"
+    string renamed = "-新 文件.bin"
+    bytes body = b"\x00\xfftea\r\n\x00"
+    assert file.writeBytesAtomic(path.join(root, old), body)
+    auto changes = repo.status()
+    assert changes.length == 1 and changes[0].filename == old
+    assert changes[0].workStatus == "?" and changes[0].indexStatus == "?"
+    repo.stage([old])
+    assert repo.status()[0].indexStatus == "A" and repo.diff(true).length > 0
+    string first = repo.commit("添加茶叶\n\n正文保留换行", "茶农", "tea@example.invalid")
+    assert first == repo.head() and repo.status().length == 0
+    repo.createBranch("snapshot")
+    assert file.writeBytesAtomic(path.join(root, renamed), body)
+    assert file.delete(path.join(root, old))
+    assert repo.diff().length > 0
+    repo.stage([old, renamed])
+    auto moved = repo.status()
+    assert moved.length == 1 and moved[0].indexStatus == "R"
+    assert moved[0].original == old and moved[0].filename == renamed
+    string second = repo.commit("重命名", "茶农", "tea@example.invalid")
+    auto reopened = git.Repository(root)
+    assert reopened.branch() == "trunk" and reopened.resolve("snapshot") == first
+    assert second != first and reopened.resolve("HEAD~1") == first
+    assert reopened.readFile(old, "snapshot") == body and reopened.readFile(renamed) == body
+    auto commits = reopened.history()
+    assert commits.length == 2 and commits[0].id == second and commits[1].id == first
+    assert commits[0].parents.length == 1 and commits[0].parents[0] == first
+    assert commits[1].parents.length == 0 and commits[1].subject == "添加茶叶"
+    assert commits[0].email == "tea@example.invalid" and commits[1].author == "茶农"
+    assert commits[0].timestamp > 0 and reopened.history(1, "snapshot")[0].id == first
+    assert file.writeText(root + ".txt", first + "\n" + second + "\n" + git.blobId(body))
+    return 0
+end

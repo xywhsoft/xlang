@@ -39,7 +39,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 34 个 Windows x64 候选，其中 14 个为纯源码包，20 个携带上游原生库。另 25 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `git` 的本地仓库操作、历史查询和真实对象 ID。
+2026-12-27 已有 35 个 Windows x64 候选，其中 15 个为纯源码包，20 个携带上游原生库。另 24 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `pdfium` 的文档读取、文字提取和页面渲染。
 
 ### 原生机器学习包设计
 
@@ -125,6 +125,10 @@
 [7 个入口](../dev/release-materials/provenance/core-documents-html5-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。用 html5lib 1.1 对照 20 份文档中 123 个元素的顺序、父标签、文本和属性。覆盖错误嵌套、补齐表格结构、实体、注释、属性回读、非法查询、元素持有文档与显式关闭后的访问。两次构建的归档相同。当前支持内存内 UTF-8 文档，Linux、片段解析和流式加载待验证或开发。
 
 ### 开发工具候选
+
+[git 2.0.0](../lib/bindings/git/README.md) 通过本地 Git 直接执行参数数组，支持初始化、状态、暂存、差异、提交、创建分支、历史查询和读取版本文件。保留枚举和 `hashObject` 调用方式，原演示指纹已改为实际的 Git SHA-1 blob ID。运行 `python -B tools/check_git_extlib.py --work D:/xlang-dev-materials/core-extlibs --verify-rebuild` 可复查。
+
+[7 个入口](../dev/release-materials/provenance/core-tools-git-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。读取由 Git 创建的 SHA-256 仓库，向独立 SHA-1 仓库写入两次提交，验证中文路径重命名、二进制文件、分支和失败重试。使用 `git fsck --strict` 及 Python 解压逐项核对提交、目录树与 blob。分别复核 1.0 和 2.0 课程输出，归档重复构建相同。Linux、远程操作及合并待验证或开发。
 
 [treesitter 2.0.0](../lib/bindings/treesitter/README.md) 通过 Tree-sitter 0.25.10 解析 C 和 JSON，支持字节范围定位、结构查询、增量编辑、结构变化范围和错误恢复。原有 7 个名称或计数接口保留。运行 `python -B tools/check_treesitter_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 

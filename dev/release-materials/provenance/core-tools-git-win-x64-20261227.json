@@ -1,0 +1,100 @@
+{
+  "name": "git",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/history.xl": "6e9d920795803dd594190cd3c9aefd03a525ed24287111ce435dbc210bd55244",
+    "README.md": "623de617040954d25a3c60e8ab875294c218586ff33a30c22d88b8ed25f6e3e3",
+    "src/objects.xl": "efee37f39c47e4e71609e7efc5a34028f2d1b57ef0b27fe4c9880e12ecd6bfd1",
+    "src/repository.xl": "2ad48e4c848cdb9deebdbc14c9f57fc1338ed5c4efd7f3bec83423f06f8bcaa6",
+    "test/blob_ids.xl": "c61e3b62705b25187b8603c3968e65b66b323784d2083e66b72ea04f36af08d7",
+    "test/errors.xl": "36d717e286ea403faed030695dd8c50b0c1edca8acea664fa15fc0e314200854",
+    "test/repository.xl": "d6d1063c26312661d801f882a5ed32c965479353d64e84a12ea1ec3d1b08d23c",
+    "xlang.package.json": "79f4ee2f11db11ad546beed87240436d11648df4e93a65c4014629c8c493d866"
+  },
+  "tests": [
+    {
+      "source": "extlib_git.xl",
+      "sha256": "79ed5599ec65545d5513c4ce1dd100eeacc333633d517dd4a6328018da53e34a"
+    },
+    {
+      "source": "history.xl",
+      "sha256": "6e9d920795803dd594190cd3c9aefd03a525ed24287111ce435dbc210bd55244"
+    },
+    {
+      "source": "blob_ids.xl",
+      "sha256": "c61e3b62705b25187b8603c3968e65b66b323784d2083e66b72ea04f36af08d7"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "36d717e286ea403faed030695dd8c50b0c1edca8acea664fa15fc0e314200854"
+    },
+    {
+      "source": "repository.xl",
+      "sha256": "d6d1063c26312661d801f882a5ed32c965479353d64e84a12ea1ec3d1b08d23c"
+    },
+    {
+      "source": "01_compute_sha1_blob_id.xl",
+      "sha256": "45cf91ecd0e589b7408cf80be03bda70e26af8ae8756b993c67f0e129417b931"
+    },
+    {
+      "source": "02_compare_demonstration_hash.xl",
+      "sha256": "da2d5d6cf90e21001d49a2d3d56a4174ead7188e5ea3d45b3444fa0398284abf"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/git-win_x64-jt3sbby5/git-win_x64.zip",
+  "archiveSha256": "abcdcdc5466a858399a243457f14a03652a15e9416c3e218e6ab62b8114f65d8",
+  "reference": {
+    "git": "git version 2.53.0.windows.1",
+    "sha256Repository": "a4fcd37beb5e8a399b4b2e45d3ed91774001e37ab656264d6ac231e2cf1ceef2",
+    "legacyLesson": true,
+    "blobIds": [
+      "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "895028a03b00d68654f4b2b5031d902a6ad02c70",
+      "20b5be91886d0b6f26dc98a225c0dac05fe2c86e",
+      "0c991fcb4fe1739224d4a0df2973df2de4eef4ad",
+      "a01ebc374d00a6e64f55100ae31cf6aef8858f10",
+      "6aba2673884e0af7cc3c6a3b1b54667a13455537"
+    ],
+    "results": {
+      "jit": {
+        "commits": [
+          "d578b98b4efcc3879809ec5b69cc8f1baf402f04",
+          "dedc1331c3116e658fb5f45a28e9e22b4574264d"
+        ],
+        "blob": "b80b1d96e3104e26b95bea56309e10137f174eb9"
+      },
+      "aot": {
+        "commits": [
+          "45d39b2dd712756f8f83b8ad00ae98a829591d92",
+          "a644f1c406e17585d5a7656a3d65703cb95f77c0"
+        ],
+        "blob": "b80b1d96e3104e26b95bea56309e10137f174eb9"
+      }
+    }
+  },
+  "builders": {
+    "check_git_extlib.py": "418512b0c62559bd4bc11f9ce8154929763b9856c895534426cd4c7b1cc84cd8",
+    "check_ml_extlibs.py": "d3255ff1793d04c3a0854716c94c1aafd7678551973534fbe3a53390b2539457",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "git hash-object for text, NULs and binary input",
+    "git fsck, decoded commit, tree and blob bytes, authors, branches, parent links",
+    "rename, literal paths, index isolation, invalid arguments, failed commit and retry",
+    "read external SHA-256 repository and verify version-specific lesson output",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/git-win_x64-repeat-0vwimzde/git-win_x64.zip",
+    "archiveSha256": "abcdcdc5466a858399a243457f14a03652a15e9416c3e218e6ab62b8114f65d8"
+  }
+}

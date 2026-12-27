@@ -1,0 +1,42 @@
+func lookup(array<string> labels, int id) as string
+    if id < 0 or id >= labels.length then return "Unknown" end
+    return labels[id]
+end
+
+export func objectType(int id) as string
+    return lookup(["commit", "tree", "blob", "tag"], id)
+end
+
+export func resetType(int id) as string
+    return lookup(["soft", "mixed", "hard", "merge", "keep"], id)
+end
+
+export func mergeStrategy(int id) as string
+    return lookup(["recursive", "ort", "ours", "octopus", "subtree"], id)
+end
+
+export func diffFormat(int id) as string
+    return lookup(["unified", "stat", "name-only", "name-status", "patch"], id)
+end
+
+export func branchType(int id) as string
+    return lookup(["local", "remote", "tracking"], id)
+end
+
+export func configScope(int id) as string
+    return lookup(["system", "global", "local", "worktree"], id)
+end
+
+export func submoduleStatus(int id) as string
+    return lookup(["initialized", "not initialized", "modified", "untracked"], id)
+end
+
+// Git 的 SHA-1 blob ID 按原始字节数计算，正文可以包含 NUL。
+export func blobId(bytes content) as string
+    bytes header = encoding.encodeUtf8("blob " + string(content.length)) + b"\x00"
+    return codec.hexEncode(cryptoLegacy.sha1(header + content))
+end
+
+export func hashObject(string content) as string
+    return blobId(encoding.encodeUtf8(content))
+end

@@ -1,0 +1,14 @@
+import git
+
+func main(...) as int
+    if arg.length < 2
+        println(git.hashObject("tea"))
+        return 0
+    end
+    auto repo = git.Repository(string(arg[1]))
+    println(repo.branch())
+    auto recent = repo.history(1)
+    if recent.length > 0 then println(recent[0].subject) end
+    if arg.length > 2 then println(encoding.decodeUtf8(repo.readFile(string(arg[2])))) end
+    return 0
+end

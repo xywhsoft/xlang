@@ -1,0 +1,213 @@
+// 本地工作树接口。命令使用直接参数数组，不经过 shell。
+func validText(string value)
+    if value == "" or value.contains("\0") then throw ValueError "Empty argument or embedded NUL" end
+end
+
+func validPath(string name)
+    validText(name)
+    if path.isAbs(name) or name.contains("\\") or name.contains(":")
+        throw ValueError "Expected a relative Git path with forward slashes"
+    end
+    for part in string.split(name, "/")
+        if part == "" or part == "." or part == ".." or string.lower(part) == ".git"
+            throw ValueError "Invalid repository path"
+        end
+    end
+end
+
+func validBranch(string name)
+    validText(name)
+    if name.startsWith("-") or name == "HEAD" or name.contains("\n") or name.contains("\r")
+        throw ValueError "Invalid branch name"
+    end
+end
+
+func hasMetadata(string root) as bool
+    string metadata = path.join(root, ".git")
+    return dir.exists(metadata) or file.exists(metadata)
+end
+
+func execute(string root, array<string> args, bytes input=b"", bool allowMissing=false) as bytes
+    array<string> argv = ["--no-pager", "--literal-pathspecs", "-c", "color.ui=false", "-c", "i18n.logOutputEncoding=utf-8"]
+    for item in args
+        argv.push(item)
+    end
+    auto command = process.cmd("git", argv)
+    command.workDir(root)
+    // 在另一个仓库的钩子或构建进程中调用时，不能沿用其索引和对象目录。
+    for key in ["GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_PREFIX", "GIT_NAMESPACE", "GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL", "GIT_GLOB_PATHSPECS", "GIT_NOGLOB_PATHSPECS", "GIT_ICASE_PATHSPECS"]
+        command.removeEnv(key)
+    end
+    command.env("GIT_TERMINAL_PROMPT", "0")
+    auto result = command.run(ProcessRunOptions(30000, 67108864, 1048576), input)
+    if result.timedOut then throw RuntimeError "Git timed out" end
+    if result.stdoutTruncated or result.stderrTruncated then throw RuntimeError "Git output limit exceeded" end
+    if not result.success
+        if allowMissing and result.exitCode == 1 and result.stderr.length == 0 then return b"" end
+        string detail = string.trim(encoding.decodeUtf8(result.stderr, 1))
+        if detail == "" then detail = string.trim(encoding.decodeUtf8(result.stdout, 1)) end
+        throw RuntimeError "Git exited " + string(result.exitCode) + " " + detail
+    end
+    return result.stdout
+end
+
+export class Change
+    string indexStatus
+    string workStatus
+    string filename
+    string original
+
+    create(string indexStatus, string workStatus, string filename, string original)
+        self.indexStatus = indexStatus
+        self.workStatus = workStatus
+        self.filename = filename
+        self.original = original
+    end
+end
+
+export class Commit
+    string id
+    array<string> parents
+    string author
+    string email
+    int timestamp
+    string subject
+
+    create(array<string> fields, int start)
+        self.id = fields[start]
+        self.parents = []
+        if fields[start + 1] != "" then self.parents = string.split(fields[start + 1], " ") end
+        self.author = fields[start + 2]
+        self.email = fields[start + 3]
+        self.timestamp = int(fields[start + 4])
+        self.subject = fields[start + 5]
+    end
+end
+
+export class Repository
+    private string root
+
+    create(string directory)
+        validText(directory)
+        self.root = path.abs(directory)
+        if not hasMetadata(self.root) then throw ValueError "Expected an existing worktree root" end
+        if self.line(["rev-parse", "--is-inside-work-tree"]) != "true" then throw ValueError "Not a worktree" end
+    end
+
+    private func run(array<string> args, bytes input=b"", bool allowMissing=false) as bytes
+        if not hasMetadata(self.root) then throw RuntimeError "Worktree metadata was removed" end
+        return execute(self.root, args, input, allowMissing)
+    end
+
+    private func line(array<string> args) as string
+        return string.trim(encoding.decodeUtf8(self.run(args)))
+    end
+
+    func directory() as string
+        return self.root
+    end
+
+    func branch() as string
+        return self.line(["branch", "--show-current"])
+    end
+
+    func head() as string
+        auto data = self.run(["rev-parse", "--verify", "--quiet", "HEAD^{commit}"], b"", true)
+        return string.trim(encoding.decodeUtf8(data))
+    end
+
+    func resolve(string revision) as string
+        validText(revision)
+        if revision.startsWith("-") then throw ValueError "Invalid revision" end
+        return self.line(["rev-parse", "--verify", "--end-of-options", revision + "^{commit}"])
+    end
+
+    func createBranch(string name, string revision="HEAD")
+        validBranch(name)
+        self.run(["branch", "--", name, self.resolve(revision)])
+    end
+
+    func stage(array<string> files)
+        if files.length == 0 then throw ValueError "Expected at least one path" end
+        array<string> args = ["add", "--"]
+        for name in files
+            validPath(name)
+            args.push(name)
+        end
+        self.run(args)
+    end
+
+    func commit(string message, string author, string email) as string
+        for field in [message, author, email]
+            validText(field)
+            if string.trim(field) == "" then throw ValueError "Empty commit field" end
+        end
+        for field in [author, email]
+            if field.contains("\n") or field.contains("\r") or field.contains("<") or field.contains(">")
+                throw ValueError "Invalid Git author"
+            end
+        end
+        self.run(["-c", "user.name=" + author, "-c", "user.email=" + email, "commit", "--quiet", "--file=-"], encoding.encodeUtf8(message))
+        return self.head()
+    end
+
+    func readFile(string filename, string revision="HEAD") as bytes
+        validPath(filename)
+        return self.run(["cat-file", "blob", self.resolve(revision) + ":" + filename])
+    end
+
+    func diff(bool staged=false) as bytes
+        array<string> args = ["diff", "--binary", "--no-ext-diff", "--no-textconv", "--no-color"]
+        if staged then args.push("--cached") end
+        return self.run(args)
+    end
+
+    func status() as array<Change>
+        auto data = self.run(["status", "--porcelain=v1", "-z", "--untracked-files=all", "--renames"])
+        array<Change> changes = []
+        if data.length == 0 then return changes end
+        auto items = string.split(encoding.decodeUtf8(data), "\0")
+        int i = 0
+        while i < items.length - 1
+            string item = items[i]
+            i += 1
+            if item.length < 4 or string.slice(item, 2, 1) != " " then throw RuntimeError "Malformed Git status" end
+            string x = string.slice(item, 0, 1)
+            string y = string.slice(item, 1, 1)
+            string original = ""
+            if x == "R" or x == "C" or y == "R" or y == "C"
+                if i >= items.length - 1 then throw RuntimeError "Missing rename source" end
+                original = items[i]
+                i += 1
+            end
+            changes.push(Change(x, y, string.slice(item, 3), original))
+        end
+        return changes
+    end
+
+    func history(int limit=50, string revision="HEAD") as array<Commit>
+        if limit < 1 or limit > 10000 then throw ValueError "Invalid history limit" end
+        array<Commit> commits = []
+        string tip = ""
+        if revision == "HEAD" then tip = self.head() else tip = self.resolve(revision) end
+        if tip == "" then return commits end
+        auto data = self.run(["log", "-z", "--no-show-signature", "--format=%H%x00%P%x00%an%x00%ae%x00%at%x00%s", "-n", string(limit), tip, "--"])
+        auto parts = string.split(encoding.decodeUtf8(data), "\0")
+        if (parts.length - 1) % 6 != 0 then throw RuntimeError "Malformed Git log" end
+        int i = 0
+        while i < parts.length - 1
+            commits.push(Commit(parts, i))
+            i += 6
+        end
+        return commits
+    end
+end
+
+export func init(string directory, string branch="main") as Repository
+    validText(directory)
+    validBranch(branch)
+    string root = path.abs(directory)
+    if not dir.exists(root) or hasMetadata(root) then throw ValueError "Expected a directory without Git metadata" end
+    execute(root, ["init", "--quiet", "--initial-branch=" + branch])
+    return Repository(root)
+end

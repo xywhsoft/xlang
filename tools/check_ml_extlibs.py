@@ -32,6 +32,9 @@ OPENBLAS = "OpenBLAS-0.3.29_x64.zip"
 BLAS_SHA = "b42a74d1c9c77bdab2cf2688031b9bc4a322ade71c549427f4950d85fd590fca"
 BLAS_NOTICE_SHA = "190b5a9c8d9723fe958ad33916bd7346d96fab3c5ea90832bb02d854f620fcff"
 EXPECTED = {
+    # The released git 1.0 lesson compares a demonstration fingerprint with a real blob ID.
+    "git": {"examples/history.xl": "main\n保存第一份笔记\ntea\n",
+            "extlibs/git/02_compare_demonstration_hash.xl": "6\n40\ntrue\n"},
     "openvino": {"examples/relu.xl": "0.0\n0.5\n3.0\n"},
     "libsvm": {"examples/classify.xl": "-1\n1\n", "test/model_export.xl": "0\n1\n1\n0\n"},
     "hnswlib": {"examples/nearby.xl": "101 1.0\n103 4.0\n"},
@@ -383,7 +386,8 @@ def fixtures(package, work):
     catalog = ROOT / "examples/learn/catalog.json"
     for lesson in json.loads(catalog.read_text(encoding="utf-8"))["lessons"]:
         if lesson["path"].startswith(f"extlibs/{package.name}/"):
-            yield catalog.parent / lesson["path"], lesson["stdout"]
+            expected = EXPECTED.get(package.name, {}).get(lesson["path"], lesson["stdout"])
+            yield catalog.parent / lesson["path"], expected
     if package.name == "hnswlib":
         yield reference_search(work)
     if package.name == "faiss":

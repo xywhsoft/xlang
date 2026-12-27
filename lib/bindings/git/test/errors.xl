@@ -1,0 +1,63 @@
+import git
+
+func main(...) as int
+    string root = string(arg[1])
+    assert dir.create(root)
+    auto repo = git.init(root)
+    string nested = path.join(root, "nested")
+    assert dir.create(nested)
+    try
+        git.Repository(nested)
+        assert false, "parent repository must not be opened implicitly"
+    catch ValueError caught
+    end
+    try
+        git.init(root)
+        assert false, "existing Git metadata"
+    catch ValueError caught
+    end
+    string note = path.join(root, "note.txt")
+    assert file.writeText(note, "not staged")
+    for bad in ["", ".", "../note.txt", "x/../note.txt", ".git/config", "bad\0name", ":(glob)*", "C:/other"]
+        try
+            repo.stage(["note.txt", bad])
+            assert false, "invalid path"
+        catch ValueError caught
+        end
+    end
+    try
+        repo.resolve("--help")
+        assert false, "option disguised as revision"
+    catch ValueError caught
+    end
+    try
+        repo.stage(["*.txt"])
+        assert false, "path argument treated as glob"
+    catch RuntimeError caught
+    end
+    try
+        repo.history(0)
+        assert false, "invalid history limit"
+    catch ValueError caught
+    end
+    try
+        repo.commit("empty", "Example", "test@example.invalid")
+        assert false, "no files staged"
+    catch RuntimeError caught
+    end
+    assert repo.head() == "" and repo.status()[0].indexStatus == "?"
+    repo.stage(["note.txt"])
+    try
+        repo.commit("bad identity", "user\nother", "test@example.invalid")
+        assert false, "invalid author"
+    catch ValueError caught
+    end
+    assert repo.commit("ok", "Example", "test@example.invalid") == repo.head()
+    try
+        repo.readFile("missing.bin")
+        assert false, "missing file"
+    catch RuntimeError caught
+    end
+    assert repo.readFile("note.txt") == b"not staged"
+    return 0
+end

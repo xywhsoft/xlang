@@ -1,0 +1,16 @@
+import git
+
+func main(...) as int
+    assert git.hashObject("tea") == "798baa07c28b83fd093e18266c8ab154d2227f7c"
+    assert git.hashObject("") == "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    assert git.hashObject("a\0b") != git.hashObject("a")
+    assert git.objectType(-1) == "Unknown" and git.submoduleStatus(1) == "not initialized"
+    auto ids = Buffer()
+    for text in ["", "绿茶", "a\0b", "a\r\nb", "tea\n"]
+        assert git.hashObject(text) == git.blobId(encoding.encodeUtf8(text))
+        assert ids.append(encoding.encodeUtf8(git.hashObject(text) + "\n"))
+    end
+    assert ids.append(encoding.encodeUtf8(git.blobId(file.readBytes("binary.dat")) + "\n"))
+    assert file.writeBytesAtomic(string(arg[1]), ids.toBytes())
+    return 0
+end

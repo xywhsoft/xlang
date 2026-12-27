@@ -10,7 +10,8 @@ bytes header = encoding.encodeUtf8(git.objectType(2) + " " + string(body.length)
 string blobId = codec.hexEncode(cryptoLegacy.sha1(header + body))
 string fingerprint = git.hashObject(text)
 
-// 当前扩展的 hashObject 是演示指纹。长度相同仍需核对算法和输入格式。
+// 1.0.0 的 hashObject 返回演示指纹，最后一行是 false。
+// 2.0.0 改用 Git 的 blob 格式计算，最后一行应为 true。
 println(body.length)
 println(string.byteLen(fingerprint))
 println(fingerprint == blobId)
