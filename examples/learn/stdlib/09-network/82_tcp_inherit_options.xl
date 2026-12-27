@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/09-network/82_tcp_inherit_options.xl
+// 预期逐行输出 2048、4096。
+// 将流配置交给监听端后，给同一变量重新赋值。已经保存的配置会跟着改变吗？
+auto stream = TcpStreamOptions().withReadBuffer(2048, 8192)
+auto listener = TcpListenOptions(NetAddress.loopback()).withStreamOptions(stream)
+stream = stream.withReadBuffer(4096, 8192)
+println(listener.streamOptions().readSize)
+println(stream.readSize)

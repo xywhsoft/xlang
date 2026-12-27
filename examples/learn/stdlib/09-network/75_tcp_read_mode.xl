@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/09-network/75_tcp_read_mode.xl
+// 预期逐行输出 true、true。
+// 这里只选择读取策略。实际使用前还要检查目标后端能否提供相关能力。
+auto stream = TcpStreamOptions().withReadMode(TcpReadMode.adaptive)
+auto probe = stream.withReadMode(TcpReadMode.probe)
+println(stream.readMode == TcpReadMode.adaptive)
+println(probe.readMode == TcpReadMode.probe)

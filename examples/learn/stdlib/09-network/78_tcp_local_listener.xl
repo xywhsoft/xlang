@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/09-network/78_tcp_local_listener.xl
+// 预期逐行输出 true、true、0。
+// 只给本机使用的服务应明确选择回环。端口 0 表示实际绑定时由系统分配端口。
+auto base = TcpListenOptions()
+auto local = base.withAddress(NetAddress.loopback(net.familyIPv4, 0))
+println(base.address().isUnspecified)
+println(local.address().isLoopback)
+println(local.address().port)

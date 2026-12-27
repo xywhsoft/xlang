@@ -3555,6 +3555,81 @@
       "stdout": "32\ntrue\nfalse\n4\n0\n"
     },
     {
+      "path": "stdlib/09-network/71_tcp_read_budget.xl",
+      "title": "设置单次读取大小和累计缓存上限",
+      "stdout": "4096\n65536\n16\n"
+    },
+    {
+      "path": "stdlib/09-network/72_tcp_write_levels.xl",
+      "title": "根据待写字节数判断是否需要放慢生产",
+      "stdout": "true\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/09-network/73_tcp_socket_buffers.xl",
+      "title": "分别配置发送和接收缓冲区",
+      "stdout": "8192\n16384\n"
+    },
+    {
+      "path": "stdlib/09-network/74_tcp_stream_policy.xl",
+      "title": "为短消息选择发送和连接保活选项",
+      "stdout": "true\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/09-network/75_tcp_read_mode.xl",
+      "title": "对照自适应读取和探测模式",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/09-network/76_tcp_dial_time.xl",
+      "title": "分开设置单次连接和整体拨号时间",
+      "stdout": "500\n2000\n"
+    },
+    {
+      "path": "stdlib/09-network/77_tcp_candidates.xl",
+      "title": "控制候选地址的选择与尝试次数",
+      "stdout": "6\n100\n4\n"
+    },
+    {
+      "path": "stdlib/09-network/78_tcp_local_listener.xl",
+      "title": "将监听地址从通配地址改为回环",
+      "stdout": "true\ntrue\n0\n"
+    },
+    {
+      "path": "stdlib/09-network/79_tcp_accept_queue.xl",
+      "title": "区分系统等待队列与应用接收队列",
+      "stdout": "32\n4\n12\n"
+    },
+    {
+      "path": "stdlib/09-network/80_tcp_binding.xl",
+      "title": "为 IPv6 回环选择独占绑定",
+      "stdout": "true\ntrue\nfalse\nfalse\n"
+    },
+    {
+      "path": "stdlib/09-network/81_tcp_distribution.xl",
+      "title": "观察任务亲和标识和接入分配方式",
+      "stdout": "7\n7\ntrue\n"
+    },
+    {
+      "path": "stdlib/09-network/82_tcp_inherit_options.xl",
+      "title": "为接入的连接预设一份读取配置",
+      "stdout": "2048\n4096\n"
+    },
+    {
+      "path": "stdlib/09-network/83_server_endpoints.xl",
+      "title": "为同一台服务器准备两种回环地址",
+      "stdout": "2\n127.0.0.1\n::1\n"
+    },
+    {
+      "path": "stdlib/09-network/84_server_edit_endpoint.xl",
+      "title": "替换并移除一项监听配置",
+      "stdout": "16\n64\n1\n64\n"
+    },
+    {
+      "path": "stdlib/09-network/85_server_policy.xl",
+      "title": "区分端口共享和服务器接收队列",
+      "stdout": "true\ntrue\n24\n"
+    },
+    {
       "path": "stdlib/10-http/02_read_fixed_body.xl",
       "title": "按 Content-Length 读取 HTTP 消息正文",
       "stdout": "tea\n"

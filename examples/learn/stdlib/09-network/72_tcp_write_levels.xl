@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/09-network/72_tcp_write_levels.xl
+// 预期逐行输出 true、true、false。
+// 高水位提示上游放慢，低水位用于判断何时恢复。另有一个更大的硬上限。
+auto stream = TcpStreamOptions().withWriteWatermarks(high=8192, low=1024, limit=32768)
+uint64 queued = uint64(9000)
+println(queued >= stream.writeHighWater)
+println(queued < stream.writeLimit)
+println(queued <= stream.writeLowWater)

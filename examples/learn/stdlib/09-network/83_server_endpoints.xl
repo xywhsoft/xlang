@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/09-network/83_server_endpoints.xl
+// 预期逐行输出 2、127.0.0.1、::1。
+// 先创建一个端点，再添加另一个。这里只有配置对象，没有启动服务器。
+auto v4 = TcpListenOptions(NetAddress.loopback(net.familyIPv4))
+auto v6 = TcpListenOptions(NetAddress.loopback(net.familyIPv6))
+auto server = TcpServerOptions(v4).withAddedEndpoint(v6)
+println(server.endpointCount)
+println(server.endpoint(0).address().text())
+println(server.endpoint(1).address().text())

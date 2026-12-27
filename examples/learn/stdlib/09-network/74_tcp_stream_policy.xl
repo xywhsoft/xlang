@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/09-network/74_tcp_stream_policy.xl
+// 预期逐行输出 true、true、false。
+// noDelay 影响小块数据发送，keepAlive 让系统探测空闲连接。对比修改前后的配置。
+auto base = TcpStreamOptions().withKeepAlive(false)
+auto chat = base.withNoDelay(true).withKeepAlive(true)
+println(chat.noDelay)
+println(chat.keepAlive)
+println(base.keepAlive)

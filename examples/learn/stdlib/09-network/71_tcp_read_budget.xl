@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/09-network/71_tcp_read_budget.xl
+// 预期逐行输出 4096、65536、16。
+// 两个参数都按字节计算。若每次都读满一块且应用尚未取走数据，这份预算能容纳多少块？
+auto stream = TcpStreamOptions().withReadBuffer(4096, 65536)
+println(stream.readSize)
+println(stream.readLimit)
+println(stream.readLimit / stream.readSize)

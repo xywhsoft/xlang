@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/09-network/77_tcp_candidates.xl
+// 预期逐行输出 6、100、4。
+// 只尝试 IPv6 地址，设置切换候选地址的等待时间和最大尝试次数。此处没有实际拨号。
+auto dial = TcpDialOptions().withFamily(net.familyIPv6)
+auto plan = dial.withFallbackDelayMillis(100).withMaxAttempts(4)
+println(plan.family)
+println(plan.fallbackDelayMillis)
+println(plan.maxAttempts)

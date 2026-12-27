@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/09-network/85_server_policy.xl
+// 预期逐行输出 true、true、24。
+// 在多个回环地址上使用同一端口，并设置应用可等待取走的连接数量。本课只读回策略。
+auto first = TcpListenOptions(NetAddress.loopback(net.familyIPv4))
+auto second = TcpListenOptions(NetAddress.loopback(net.familyIPv6))
+auto endpoints = TcpServerOptions(first).withAddedEndpoint(second)
+auto plan = endpoints.withMode(TcpServerMode.shared).withSharedPort(true).withAcceptQueueLimit(24)
+println(plan.mode == TcpServerMode.shared)
+println(plan.sharedPort)
+println(plan.acceptQueueLimit)

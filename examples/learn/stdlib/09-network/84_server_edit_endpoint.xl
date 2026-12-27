@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/09-network/84_server_edit_endpoint.xl
+// 预期逐行输出 16、64、1、64。
+// 替换第二项后移除第一项。原来的第二项现在位于索引 0，最初保存的配置仍可读取。
+auto first = TcpListenOptions(NetAddress.loopback(net.familyIPv4))
+auto second = TcpListenOptions(NetAddress.loopback(net.familyIPv6)).withBacklog(16)
+auto base = TcpServerOptions(first).withAddedEndpoint(second)
+auto revised = base.withEndpoint(1, second.withBacklog(64))
+auto one = revised.withoutEndpoint(0)
+println(base.endpoint(1).backlog)
+println(revised.endpoint(1).backlog)
+println(one.endpointCount)
+println(one.endpoint(0).backlog)

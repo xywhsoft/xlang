@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/09-network/81_tcp_distribution.xl
+// 预期逐行输出 7、7、true。
+// affinity 是调度时使用的标识。连接由哪个线程受理，还要看监听端的分配策略。
+auto local = TcpListenOptions(NetAddress.loopback()).withAffinity(7)
+auto listener = local.withDistribution(TcpAcceptDistribution.local)
+auto client = TcpDialOptions().withAffinity(7)
+println(listener.affinity)
+println(client.affinity)
+println(listener.distribution == TcpAcceptDistribution.local)

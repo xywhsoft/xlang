@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/09-network/76_tcp_dial_time.xl
+// 预期逐行输出 500、2000。
+// 同一目标可能有多个候选地址。给单次连接 500 毫秒，给整个过程 2000 毫秒。
+auto stream = TcpStreamOptions().withConnectTimeoutMillis(500)
+auto dial = TcpDialOptions().withStreamOptions(stream).withTimeoutMillis(2000)
+println(dial.streamOptions().connectTimeoutMillis)
+println(dial.timeoutMillis)

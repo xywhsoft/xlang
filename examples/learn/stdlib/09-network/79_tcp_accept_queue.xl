@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/09-network/79_tcp_accept_queue.xl
+// 预期逐行输出 32、4、12。
+// backlog 传给底层监听操作。并发接收数和等候应用取走的连接数由另两个参数控制。
+auto local = TcpListenOptions(NetAddress.loopback())
+auto options = local.withBacklog(32).withAcceptQueue(concurrency=4, pendingLimit=12)
+println(options.backlog)
+println(options.acceptConcurrency)
+println(options.acceptQueueLimit)

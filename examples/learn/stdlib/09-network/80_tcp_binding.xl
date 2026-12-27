@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/09-network/80_tcp_binding.xl
+// 预期逐行输出 true、true、false、false。
+// 选择独占地址时关闭地址和端口复用。这里只生成配置，不会占用系统端口。
+auto local = TcpListenOptions(NetAddress.loopback(net.familyIPv6))
+auto binding = local.withBinding(reuseAddress=false, reusePort=false, exclusiveAddress=true, ipv6Only=true)
+println(binding.ipv6Only)
+println(binding.exclusiveAddress)
+println(binding.reuseAddress)
+println(binding.reusePort)

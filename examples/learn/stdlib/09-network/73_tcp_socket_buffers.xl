@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/09-network/73_tcp_socket_buffers.xl
+// 预期逐行输出 8192、16384。
+// 按名字设置两个方向的请求值。这里读取的是配置，实际套接字的大小由操作系统决定。
+auto stream = TcpStreamOptions().withSocketBuffers(sendBytes=8192, receiveBytes=16384)
+println(stream.sendBuffer)
+println(stream.receiveBuffer)
