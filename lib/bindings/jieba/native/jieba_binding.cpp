@@ -416,7 +416,7 @@ XL_EXPORT void *xl_jieba_text_rank_extract_view(void *handle, xstrview text, siz
     auto ranker = static_cast<const Ranker *>(handle);
     return read_result<Keywords>([&](Keywords &result) {
         std::vector<cppjieba::TextRankExtractor::Word> words;
-        ranker->engine.Extract(counted_text(text), words, limit, span, rounds);
+        ranker->engine->Extract(counted_text(text), words, limit, span, rounds);
         result.reserve(words.size());
         for (auto &word : words)
             result.push_back({std::move(word.word), std::move(word.offsets), word.weight});

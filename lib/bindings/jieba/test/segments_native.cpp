@@ -70,7 +70,7 @@ static void test_separator_rollback(const char *dictionary, const char *model)
     assert(hmm);
     auto single = separator_failures([&](const char *s) { return xl_jieba_hmm_reset(hmm, s); }, [&] {
         std::vector<Words> result(1);
-        hmm->engine.Cut("A17.32", result[0]);
+        hmm->engine->Cut("A17.32", result[0]);
         return result;
     });
     xl_jieba_hmm_close(hmm);
@@ -240,6 +240,55 @@ static size_t share_failures(Dictionary *dict, Model *model)
     return failures;
 }
 
+// Both kinds of owner must pin exactly the trie returned by the SDK.
+// Failed retention or construction must not leave a hidden reference.
+static void check_dictionary_views(const char *path, Dictionary *dict, Model *model)
+{
+    auto *files = xl_jieba_mp_open(path, "");
+    assert(files);
+    const auto *raw = xl_jieba_mp_trie(files);
+    injected = false;
+    fail_at = 1;
+    auto *failed = xl_jieba_view_mp(files);
+    fail_at = 0;
+    assert(injected && !failed && files->engine.use_count() == 1);
+    auto *view = xl_jieba_view_mp(files);
+    assert(view && xl_jieba_view_trie(view) == raw);
+    std::weak_ptr<const cppjieba::DictTrie> lifetime = *view;
+    xl_jieba_mp_close(files);
+    assert(!lifetime.expired());
+    size_t attempts = 0;
+    for (size_t i = 1; i < 256; ++i) {
+        injected = false;
+        fail_at = i;
+        auto *reader = xl_jieba_mix_from_view(view, model);
+        fail_at = 0;
+        if (!injected) {
+            assert(reader && xl_jieba_mix_trie(reader) == raw);
+            auto *again = xl_jieba_view_mix(reader);
+            assert(again && again->get() == raw);
+            xl_jieba_view_close(view);
+            xl_jieba_mix_close(reader);
+            assert(lifetime.use_count() == 1 && again->get() == raw);
+            xl_jieba_view_close(again);
+            break;
+        }
+        ++attempts;
+        assert(!reader && model->use_count() == 1 && lifetime.use_count() == 1);
+    }
+    assert(attempts > 1 && lifetime.expired());
+
+    auto *borrowed = xl_jieba_mp_share(dict);
+    assert(borrowed);
+    auto *alias = xl_jieba_view_mp(borrowed);
+    assert(alias && alias->get() == dict->trie.get());
+    xl_jieba_mp_close(borrowed);
+    assert(dict->trie.use_count() == 2 && alias->get() == dict->trie.get());
+    xl_jieba_view_close(alias);
+    assert(dict->trie.use_count() == 1);
+    std::cout << "Dictionary view retention ok, constructor faults " << attempts << std::endl;
+}
+
 static void check_input(const char *path)
 {
     injected = false;
@@ -289,6 +338,7 @@ int main(int argc, char **argv)
     assert(!live.LoadEmitProb(std::string("a:-1\0x", 6), entries) && entries.empty());
     assert(!xl_jieba_model_load_emissions(model, 0, "a:0,b:4.5x"));
     assert(xl_jieba_model_emission(model, 0, 'a', -3) == -3);
+    check_dictionary_views(argv[1], dict, model);
     auto shares = share_failures(dict, model);
     auto *hmm = xl_jieba_hmm_share(model);
     auto *query = xl_jieba_query_share(dict, model);

@@ -1,0 +1,65 @@
+import jieba
+
+func main(...)
+    string directory = env.get("XLANG_JIEBA_DICT") ?? ""
+    string base = directory + "/../examples/logistics.utf8"
+    auto mp = jieba.MPSegment(base)
+    auto mix = jieba.MixSegment(base, directory + "/../test/sample.hmm")
+    auto fromPath = mp.dictionaryView()
+    auto fromMix = mix.dictionaryView()
+    mp.close()
+    mix.close()
+    auto second = jieba.MPSegment(fromPath)
+    assert fromPath.lookup("冷链") != null and fromMix.lookup("配送") != null
+    fromPath.close()
+    fromMix.close()
+    assert second.lookup("冷链配送") != null
+    second.close()
+
+    auto writer = jieba.Dictionary(base)
+    auto view = writer.dictionaryView()
+    auto shared = jieba.MPSegment(writer)
+    auto retained = shared.dictionaryView()
+    shared.close()
+    string name = "线\0路"
+    assert writer.insertUserWord(name, 500, "east")
+    auto snapshot = retained.lookup(name)
+    assert writer.insertUserWord(name, 600, "west")
+    writer.close()
+    auto current = view.lookup(name)
+    view.close()
+    auto last = retained.lookup(name)
+    retained.close()
+    assert current != null and current.tag == "west"
+    assert snapshot != null and snapshot.tag == "east"
+    assert last != null and last.tag == "west"
+
+    int caught = 0
+    try
+        fromPath.graph("冷链")
+    catch RuntimeError
+        caught += 1
+    end
+    try
+        jieba.MPSegment(fromMix)
+    catch RuntimeError
+        caught += 1
+    end
+    try
+        writer.dictionaryView()
+    catch RuntimeError
+        caught += 1
+    end
+    try
+        mp.dictionaryView()
+    catch RuntimeError
+        caught += 1
+    end
+    try
+        mix.dictionaryView()
+    catch RuntimeError
+        caught += 1
+    end
+    assert caught == 5
+    println("Jieba file and shared view guards ok")
+end

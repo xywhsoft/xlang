@@ -1,5 +1,6 @@
 extern "xl_jieba_mp_open" @no_raise func _mpOpen(string dictionary, string user) as point
 extern "xl_jieba_mp_share" @no_raise func _mpShare(point dictionary) as point
+extern "xl_jieba_mp_from_view" @no_raise func _mpFromView(point dictionary) as point
 extern "xl_jieba_mp_close" @no_raise func _mpClose(point handle)
 extern "xl_jieba_mp_reset_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _mpReset(point handle, string separators) as c_int
 extern "xl_jieba_mp_cut_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _mpCut(point handle, string text, c_size maxLength) as point
@@ -11,6 +12,7 @@ extern "xl_jieba_mp_user_scalar" @no_raise func _mpUserScalar(point handle, c_ui
 
 extern "xl_jieba_full_open" @no_raise func _fullOpen(string dictionary) as point
 extern "xl_jieba_full_share" @no_raise func _fullShare(point dictionary) as point
+extern "xl_jieba_full_from_view" @no_raise func _fullFromView(point dictionary) as point
 extern "xl_jieba_full_close" @no_raise func _fullClose(point handle)
 extern "xl_jieba_full_reset_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _fullReset(point handle, string separators) as c_int
 extern "xl_jieba_full_cut_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _fullCut(point handle, string text) as point
@@ -25,6 +27,7 @@ extern "xl_jieba_hmm_range" @no_raise func _hmmRange(point handle, point text, c
 
 extern "xl_jieba_mix_open" @no_raise func _mixOpen(string dictionary, string model, string user) as point
 extern "xl_jieba_mix_share" @no_raise func _mixShare(point dictionary, point model) as point
+extern "xl_jieba_mix_from_view" @no_raise func _mixFromView(point dictionary, point model) as point
 extern "xl_jieba_mix_close" @no_raise func _mixClose(point handle)
 extern "xl_jieba_mix_reset_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _mixReset(point handle, string separators) as c_int
 extern "xl_jieba_mix_cut_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _mixCut(point handle, string text, c_int hmm) as point
@@ -35,15 +38,18 @@ extern "xl_jieba_mix_trie" @no_raise func _mixTrie(point handle) as point
 
 extern "xl_jieba_query_open" @no_raise func _queryOpen(string dictionary, string model, string user) as point
 extern "xl_jieba_query_share" @no_raise func _queryShare(point dictionary, point model) as point
+extern "xl_jieba_query_from_view" @no_raise func _queryFromView(point dictionary, point model) as point
 extern "xl_jieba_query_close" @no_raise func _queryClose(point handle)
 extern "xl_jieba_query_reset_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _queryReset(point handle, string separators) as c_int
 extern "xl_jieba_query_cut_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _queryCut(point handle, string text, c_int hmm) as point
 extern "xl_jieba_query_range" @no_raise func _queryRange(point handle, point text, c_size first, c_size limit, c_int hmm) as point
 extern "xl_jieba_tfidf_open" @no_raise func _tfidfOpen(string dictionary, string model, string idf, string stopWords, string user) as point
 extern "xl_jieba_tfidf_share" @no_raise func _tfidfShare(point dictionary, point model, string idf, string stopWords) as point
+extern "xl_jieba_tfidf_from_view" @no_raise func _tfidfFromView(point dictionary, point model, string idf, string stopWords) as point
 extern "xl_jieba_tfidf_close" @no_raise func _tfidfClose(point handle)
 extern "xl_jieba_tfidf_extract_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _tfidfExtract(point handle, string text, c_size limit) as point
 extern "xl_jieba_text_rank_share" @no_raise func _rankShare(point dictionary, point model, string stopWords) as point
+extern "xl_jieba_text_rank_from_view" @no_raise func _rankFromView(point dictionary, point model, string stopWords) as point
 extern "xl_jieba_text_rank_from_segmenter" @no_raise func _rankFromSegmenter(point owner, string stopWords) as point
 
 func checkSeparators(c_int status)
@@ -61,6 +67,11 @@ export class MPSegment
 
     create(Dictionary dictionary)
         self.handle = _mpShare(dictionary._handle())
+        if self.handle == null then throw RuntimeError "Unable to create shared Jieba MPSegment" end
+    end
+
+    create(DictionaryView dictionary)
+        self.handle = _mpFromView(dictionary._handle())
         if self.handle == null then throw RuntimeError "Unable to create shared Jieba MPSegment" end
     end
 
@@ -101,6 +112,14 @@ export class MPSegment
         return readTag(_mpLookup(self.checked(), text))
     end
 
+    func _handle() as point
+        return self.checked()
+    end
+
+    func dictionaryView() as DictionaryView
+        return DictionaryView(self)
+    end
+
     func lookup(string word) as DictionaryEntry?
         return readEntry(_mpTrie(self.checked()), word)
     end
@@ -128,6 +147,11 @@ export class FullSegment
 
     create(Dictionary dictionary)
         self.handle = _fullShare(dictionary._handle())
+        if self.handle == null then throw RuntimeError "Unable to create shared Jieba FullSegment" end
+    end
+
+    create(DictionaryView dictionary)
+        self.handle = _fullFromView(dictionary._handle())
         if self.handle == null then throw RuntimeError "Unable to create shared Jieba FullSegment" end
     end
 
@@ -213,6 +237,11 @@ export class MixSegment
         if self.handle == null then throw RuntimeError "Unable to create shared Jieba MixSegment" end
     end
 
+    create(DictionaryView dictionary, HMMModel model)
+        self.handle = _mixFromView(dictionary._handle(), model._handle())
+        if self.handle == null then throw RuntimeError "Unable to create shared Jieba MixSegment" end
+    end
+
     destroy()
         _mixClose(self.handle)
     end
@@ -248,6 +277,14 @@ export class MixSegment
         return readTag(_mixLookup(self.checked(), text))
     end
 
+    func _handle() as point
+        return self.checked()
+    end
+
+    func dictionaryView() as DictionaryView
+        return DictionaryView(self)
+    end
+
     func lookup(string word) as DictionaryEntry?
         return readEntry(_mixTrie(self.checked()), word)
     end
@@ -275,6 +312,11 @@ export class QuerySegment
 
     create(Dictionary dictionary, HMMModel model)
         self.handle = _queryShare(dictionary._handle(), model._handle())
+        if self.handle == null then throw RuntimeError "Unable to create shared Jieba QuerySegment" end
+    end
+
+    create(DictionaryView dictionary, HMMModel model)
+        self.handle = _queryFromView(dictionary._handle(), model._handle())
         if self.handle == null then throw RuntimeError "Unable to create shared Jieba QuerySegment" end
     end
 
@@ -316,6 +358,11 @@ export class KeywordExtractor
 
     create(Dictionary dictionary, HMMModel model, string idf, string stopWords)
         self.handle = _tfidfShare(dictionary._handle(), model._handle(), checkedPath(idf), checkedPath(stopWords))
+        if self.handle == null then throw RuntimeError "Unable to create shared Jieba keyword extractor" end
+    end
+
+    create(DictionaryView dictionary, HMMModel model, string idf, string stopWords)
+        self.handle = _tfidfFromView(dictionary._handle(), model._handle(), checkedPath(idf), checkedPath(stopWords))
         if self.handle == null then throw RuntimeError "Unable to create shared Jieba keyword extractor" end
     end
 

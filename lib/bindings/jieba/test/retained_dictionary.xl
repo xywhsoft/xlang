@@ -1,0 +1,59 @@
+import jieba
+
+func main(...)
+    string directory = env.get("XLANG_JIEBA_DICT") ?? ""
+    auto files = jieba.DictionaryFiles(directory)
+    string name = "紫晶航星站"
+    auto owner = jieba.Segmenter(files)
+    auto model = owner.copyModel()
+    auto view = owner.dictionaryView()
+    auto mp = jieba.MPSegment(view)
+    auto mix = jieba.MixSegment(view, model)
+    auto full = jieba.FullSegment(view)
+    auto query = jieba.QuerySegment(view, model)
+    auto tfidf = jieba.KeywordExtractor(view, model, files.idf, files.stopWords)
+    auto rank = jieba.TextRank(view, model, files.stopWords)
+    assert view.lookup(name) == null
+    owner.loadUserWords(["紫晶航星站 9000 station", "站 20 station"])
+    auto item = view.lookup(name)
+    assert item != null and item.tag == "station"
+    auto nodes = view.graph(name)
+    assert nodes.length == 5 and view.minimumWeight() == owner.minimumWeight()
+    assert view.isUserScalar(31449) == owner.isUserScalar(31449)
+    auto second = mp.dictionaryView()
+    auto third = mix.dictionaryView()
+    owner.close()
+    view.close()
+    view.close()
+    model.close()
+    auto precise = mp.cut(name)
+    auto mixed = mix.cut(name, false)
+    assert precise.length == 1 and precise[0].text == name
+    assert mixed.length == 1 and mixed[0].text == name
+    mp.close()
+    mix.close()
+    assert second.lookup(name) != null and third.lookup(name) != null
+    auto another = jieba.MPSegment(third)
+    second.close()
+    third.close()
+    auto terms = full.cut(name)
+    bool found = false
+    for word in terms
+        if word.text == name then found = true end
+    end
+    assert found
+    full.close()
+    auto hits = query.cut(name, false)
+    assert hits.length > 0 and hits[hits.length - 1].text == name
+    query.close()
+    auto keywords = tfidf.extract(name)
+    auto ranked = rank.extract(name)
+    tfidf.close()
+    rank.close()
+    assert keywords.length == 1 and keywords[0].text == name
+    assert ranked.length == 1 and ranked[0].text == name
+    assert another.lookupTag(name) == "station"
+    another.close()
+    assert item != null and item.text == name and nodes[0].edges.length > 0
+    println("Jieba retained dictionary readers ok")
+end

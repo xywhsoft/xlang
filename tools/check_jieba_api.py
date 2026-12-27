@@ -24,7 +24,7 @@ def headers(directory, expected):
     return expected
 
 
-def contracts(*, diagnostics=False, custom=False):
+def contracts(*, diagnostics=False, custom=False, views=False):
     """Return C++ expressions and their corresponding xlang operations."""
     operations = {}
 
@@ -84,7 +84,7 @@ def contracts(*, diagnostics=False, custom=False):
     method('Jieba', 'ResetSeparators', 'void', text, 'Segmenter.resetSeparators', False)
     method('Jieba', 'GetHMMModel', 'const HMMModel*', '', 'Segmenter.copyModel')
     for cls, target in [('Jieba', 'Segmenter'), ('MixSegment', 'MixSegment'), ('MPSegment', 'MPSegment')]:
-        method(cls, 'GetDictTrie', 'const DictTrie*', '', target + '.lookup')
+        method(cls, 'GetDictTrie', 'const DictTrie*', '', target + ('.dictionaryView' if views else '.lookup'))
         method(cls, 'Tag', 'void' if cls == 'Jieba' else 'bool', text + ', vector<pair<string,string>>&',
                target + '.tag')
         if cls != 'MPSegment':
@@ -178,8 +178,8 @@ def contracts(*, diagnostics=False, custom=False):
     return operations
 
 
-def check_surface(sources, includes, work, *, ranges=True, diagnostics=False, custom=False):
-    table = contracts(diagnostics=diagnostics, custom=custom)
+def check_surface(sources, includes, work, *, ranges=True, diagnostics=False, custom=False, views=False):
+    table = contracts(diagnostics=diagnostics, custom=custom, views=views)
     if not ranges:
         # Older candidates only produced ranges as part of segmentation.
         old = {'WordRange.first': 'RuneText.word', 'WordRange.limit': 'RuneText.word',
@@ -320,8 +320,16 @@ def main():
         diagnostics = 'test/diagnostics.xl' in cases
         if diagnostics and not {'xl_jieba_debug_word', 'xl_jieba_debug_rune', 'xl_jieba_debug_keyword'} <= names:
             raise ValueError('Missing a diagnostic record formatter')
+        views = 'test/retained_dictionary.xl' in cases
+        if views:
+            references = {'xl_jieba_view_' + name for name in ('segmenter', 'dictionary', 'mp', 'mix', 'trie', 'close')}
+            readers = {'xl_jieba_' + name + '_from_view'
+                       for name in ('mp', 'full', 'mix', 'query', 'tfidf', 'text_rank')}
+            if missing := (references | readers) - names:
+                raise ValueError(f'Missing dictionary view declarations: {sorted(missing)}')
         checks, constants, probe = check_surface(
-            sources, [sdk, limonp], work, ranges=ranges, diagnostics=diagnostics, custom='test/custom_tags.xl' in cases)
+            sources, [sdk, limonp], work, ranges=ranges, diagnostics=diagnostics, custom='test/custom_tags.xl' in cases,
+            views=views)
         for index, case in enumerate(cases):
             program = work / (str(index) + ('.exe' if os.name == 'nt' else ''))
             subprocess.run([cli, 'build', pkg / case, '-o', program], cwd=cli.parent,

@@ -2,6 +2,12 @@ extern "xl_jieba_refresh_dictionary" @header("jieba_binding_abi.h") @no_raise fu
 extern "xl_jieba_evict_dictionary" @header("jieba_binding_abi.h") @no_raise func _evictDictionary(string path) as c_int
 extern "xl_jieba_dict_open" @no_raise func _dictOpen(string path, string user, c_int option) as point
 extern "xl_jieba_dict_close" @no_raise func _dictClose(point handle)
+extern "xl_jieba_view_dictionary" @no_raise func _viewDictionary(point source) as point
+extern "xl_jieba_view_segmenter" @no_raise func _viewSegmenter(point source) as point
+extern "xl_jieba_view_mp" @no_raise func _viewMP(point source) as point
+extern "xl_jieba_view_mix" @no_raise func _viewMix(point source) as point
+extern "xl_jieba_view_trie" @no_raise func _viewTrie(point view) as point
+extern "xl_jieba_view_close" @no_raise func _viewClose(point view)
 extern "xl_jieba_dict_trie" @no_raise func _dictTrie(point handle) as point
 extern "xl_jieba_segmenter_trie" @no_raise func _segmenterTrie(point handle) as point
 extern "xl_jieba_dict_find_view" @header("jieba_binding_abi.h") @no_raise @c_text_view(1) func _dictFind(point handle, string word) as c_int
@@ -146,6 +152,63 @@ end
 // A custom cutter runs once per sentence. Its returned words define the boundaries.
 export typedef WordCutter = func(string) as array<string>
 
+// A retained reference to the same dictionary. Token and graph results
+// remain snapshots. The view itself observes subsequent owner edits.
+export class DictionaryView
+    private point handle
+
+    create(Dictionary source)
+        self.handle = _viewDictionary(source._handle())
+        if self.handle == null then throw RuntimeError "Cannot retain Jieba dictionary" end
+    end
+
+    create(Segmenter source)
+        self.handle = _viewSegmenter(source._handle())
+        if self.handle == null then throw RuntimeError "Cannot retain Jieba dictionary" end
+    end
+
+    create(MPSegment source)
+        self.handle = _viewMP(source._handle())
+        if self.handle == null then throw RuntimeError "Cannot retain Jieba dictionary" end
+    end
+
+    create(MixSegment source)
+        self.handle = _viewMix(source._handle())
+        if self.handle == null then throw RuntimeError "Cannot retain Jieba dictionary" end
+    end
+
+    destroy()
+        _viewClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _viewClose(old)
+    end
+
+    func _handle() as point
+        if self.handle == null then throw RuntimeError "Jieba dictionary view is closed" end
+        return self.handle
+    end
+
+    func lookup(string word) as DictionaryEntry?
+        return readEntry(_viewTrie(self._handle()), word)
+    end
+
+    func graph(string text, int maxWordLength=MAX_WORD_LENGTH) as array<DictionaryNode>
+        return readGraph(_viewTrie(self._handle()), text, maxWordLength)
+    end
+
+    func minimumWeight() as c_double
+        return _minimumWeight(_viewTrie(self._handle()))
+    end
+
+    func isUserScalar(int scalar) as bool
+        return _userScalar(_viewTrie(self._handle()), checkedScalar(scalar)) != 0
+    end
+end
+
 export class Dictionary
     private point handle
 
@@ -178,6 +241,10 @@ export class Dictionary
 
     func find(string word) as bool
         return checkedDictionary(_dictFind(self.checked(), word))
+    end
+
+    func dictionaryView() as DictionaryView
+        return DictionaryView(self)
     end
 
     func lookup(string word) as DictionaryEntry?

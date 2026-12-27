@@ -1,0 +1,25 @@
+import jieba
+
+// Keep the current shift's routing terms when closing the editing screen.
+func main(...)
+    string directory = env.get("XLANG_JIEBA_DICT") ?? ""
+    auto editor = jieba.Dictionary(directory + "/../examples/logistics.utf8")
+    auto terms = editor.dictionaryView()
+    auto labels = jieba.MPSegment(terms)
+    auto search = jieba.FullSegment(terms)
+    terms.close()
+    string route = "冷链直送"
+    if not editor.insertUserWord(route, 5000, "express") then throw RuntimeError "Route update failed" end
+    editor.close()
+
+    auto label = labels.cut(route)
+    string kind = labels.lookupTag(route)
+    labels.close()
+    bool indexed = false
+    for token in search.cut(route)
+        if token.text == route then indexed = true end
+    end
+    search.close()
+    assert label.length == 1 and label[0].text == route and kind == "express" and indexed
+    println("Dispatch", label[0].text, kind, "indexed")
+end

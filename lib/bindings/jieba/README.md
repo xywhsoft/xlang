@@ -43,6 +43,24 @@ Set `XLANG_JIEBA_DICT` to the staged resource directory to run
 uses `XLANG_JIEBA_USER_DICT_FIXTURE` to load `test/extra-user-dict.utf8`
 after constructing the dictionary.
 
+## 分词和检索共用词典
+
+运行 `xl run examples/dispatch_terms.xl`。[调度词条](examples/dispatch_terms.xl)给分单和检索各建一个分词器。
+在编辑端加入“冷链直送”后，关闭编辑端。分单仍能识别完整词条和 `express` 标签，检索也能建立索引。
+
+- `Dictionary`、`Segmenter`、`MPSegment` 和 `MixSegment` 均提供 `dictionaryView()`。
+  得到的 `DictionaryView` 可以查词、读词图、查询最小权重和单字标记。
+  每次调用都会保留同一份词典。编辑端插入、替换或删除词条后，下一次查询可见更新。
+  已经返回的词条和词图仍是原来的副本。
+- `MPSegment(view)`、`FullSegment(view)` 可以直接读取视图。
+  `MixSegment` 和 `QuerySegment` 还需传入 `HMMModel`。
+  `KeywordExtractor` 和 `TextRank` 可将原有构造函数的第一个 `Dictionary` 参数换成视图，
+  模型、词频和停用词路径的传法保持不变。
+- 新对象保留自己的引用。先关闭视图或原分词器，不影响其他对象。
+  从文件构造的分词器可能持有自己的词典，视图会连同这个分词器一起保留。
+  最后一个引用关闭后才释放资源。关闭可以重复执行，使用已关闭的对象会抛出 `RuntimeError`。
+- 视图仅提供读取操作。多个使用者共用一份可变词典时，调用方需要串行安排读写。
+
 ## 保留扫码字段的词界
 
 [扫描到货标签](examples/scan_fields.xl)把 `冷链|配送|A-17|005` 当作四个字段处理。

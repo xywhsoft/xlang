@@ -322,6 +322,10 @@ export class Segmenter
         checkedDictionary(_loadSet(self.checked(), words))
     end
 
+    func dictionaryView() as DictionaryView
+        return DictionaryView(self)
+    end
+
     func lookup(string word) as DictionaryEntry?
         return readEntry(_segmenterTrie(self.checked()), word)
     end
@@ -373,6 +377,11 @@ export class TextRank
 
     create(Dictionary dictionary, HMMModel model, string stopWords)
         self.handle = _rankShare(dictionary._handle(), model._handle(), checkedPath(stopWords))
+        if self.handle == null then throw RuntimeError "Unable to initialize Jieba TextRank" end
+    end
+
+    create(DictionaryView dictionary, HMMModel model, string stopWords)
+        self.handle = _rankFromView(dictionary._handle(), model._handle(), checkedPath(stopWords))
         if self.handle == null then throw RuntimeError "Unable to initialize Jieba TextRank" end
     end
 

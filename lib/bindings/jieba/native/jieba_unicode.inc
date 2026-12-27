@@ -106,7 +106,7 @@ static Words *cut_range(const T *segment, const RuneText *text, size_t first, si
         if (first == end) return;
         const auto start = text->runes.begin();
         std::vector<cppjieba::WordRange> ranges;
-        segment->engine.Cut(start + first, start + end, ranges, args...);
+        segment->engine->Cut(start + first, start + end, ranges, args...);
         out.reserve(ranges.size());
         cppjieba::GetWordsFromWordRanges(text->text, ranges, out);
     });

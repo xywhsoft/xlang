@@ -92,6 +92,7 @@ OFFLINE = {
     'jieba': {
         'cut': 'Jieba cut ok',
         'dictionary': 'Jieba dictionary example ok',
+        'dispatch_terms': 'Dispatch 冷链直送 express indexed',
         'unit_labels': 'A17 carton / B05 crate / C12 insulated',
         'scan_fields': 'A-17 005 units n v',
         'dictionary_review': '3 entries, 2 tagged, 1 weighted',
@@ -361,7 +362,7 @@ def fixtures(folder, stem):
         yield 'IMGUI_FONT', folder / 'test/fixtures/metrics_fixture.ttf'
     if folder.name == 'jieba':
         yield 'JIEBA_DICT', folder / 'resources'
-        if stem in ('route_terms', 'route_snapshot', 'import_terms', 'scan_fields', 'unit_labels'):
+        if stem in ('route_terms', 'route_snapshot', 'import_terms', 'scan_fields', 'unit_labels', 'dispatch_terms'):
             yield None, folder / 'examples/logistics.utf8'
         if stem == 'ticket_keywords':
             yield None, folder / 'examples/ticket.idf'
