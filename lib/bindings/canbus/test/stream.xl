@@ -1,0 +1,35 @@
+import canbus
+
+func main(...) as int
+    int port = int(arg[1])
+    try
+        auto rejected = canbus.Bus("127.0.0.1","invalid",port)
+        rejected.close()
+        assert false, "interface refused"
+    catch IOError problem
+    end
+    auto bus = canbus.Bus("127.0.0.1","vcan0",port,1000)
+    try
+        try
+            bus.receive()
+            assert false, "silent bus"
+        catch TimeoutError problem
+        end
+        bus.send(canbus.Frame(0,b""))
+        assert bus.receive().id == 1
+        assert bus.receive().id == 2
+        try
+            bus.receive()
+            assert false, "malformed message"
+        catch ValueError problem
+        end
+        try
+            bus.send(canbus.Frame(0,b""))
+            assert false, "invalid response must close bus"
+        catch RuntimeError problem
+        end
+    finally
+        bus.close()
+    end
+    return 0
+end

@@ -1,0 +1,58 @@
+import canbus
+
+func main(...) as int
+    assert canbus.buildStd(0x7FF,2,"FE00") == "07ff02fe00"
+    assert canbus.buildExt(0x123,0,"") == "8000012300"
+    assert canbus.getId("9FFFFFFF00") == 0x1fffffff
+    assert canbus.command(canbus.Frame(1,b"\x00\x0f\xff")) == "< send 001 3 0 f ff >"
+    auto f = canbus.parse("< fdframe 00000123 03 1700000000.000001 00112233445566778899AABB >")
+    assert f.timestampUs == 1700000000000001 and f.extended and f.id == 0x123 and f.flags == 3
+    assert f.data.length == 12 and f.fd
+    assert canbus.command(f) == "< fdsend 00000123 03 12 0 11 22 33 44 55 66 77 88 99 aa bb >"
+    for bad in ["","0000","07ff01","00000000","00000z","80000000","A000000000","080000","8000012309001122334455667788"]
+        try
+            canbus.unpack(bad)
+            assert false, "invalid classic frame"
+        catch ValueError problem
+        end
+    end
+    for bad in ["","< >","< ok >","< frame FF 0.000000 >","< frame 800 0.000000 01 >","< frame 123 0.xxxxxx >","< frame 123 1.000000 01 02 >","< frame 123 1.000000 00:1 >","< fdframe 123 04 1.100000 >","< fdframe 123 00 1.000000 1234567890ABCDEF00 >","< frame 123 1.000000 1 >","< frame 123 1.000000 00\n >"]
+        try
+            canbus.parse(bad)
+            assert false, "invalid RAW message"
+        catch ValueError problem
+        end
+    end
+    for bad in ["","vcan0 >","a\nb","abcdefghijklmnop"]
+        try
+            auto bus = canbus.Bus("127.0.0.1",bad)
+            bus.close()
+            assert false, "invalid bus"
+        catch ValueError problem
+        end
+    end
+    for id in [-1,2048]
+        try
+            canbus.buildStd(id,0,"")
+            assert false, "invalid standard ID"
+        catch ValueError problem
+        end
+    end
+    try
+        canbus.buildExt(1,2,"00")
+        assert false, "mismatched DLC"
+    catch ValueError problem
+    end
+    try
+        f.pack()
+        assert false, "FD is not classic"
+    catch ValueError problem
+    end
+    f.id = 0x20000000
+    try
+        canbus.command(f)
+        assert false, "mutated ID"
+    catch ValueError problem
+    end
+    return 0
+end

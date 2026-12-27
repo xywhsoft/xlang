@@ -1,0 +1,28 @@
+import canbus
+
+func main(...) as int
+    auto bus = canbus.Bus("127.0.0.1","vcan0",int(arg[1]))
+    try
+        bus.send(canbus.unpack(canbus.buildExt(0x123,0,"")))
+        auto empty = bus.receive()
+        assert empty.extended and not empty.fd and empty.id == 0x456 and empty.data.length == 0
+        bus.send(canbus.Frame(0x7ff,codec.hexDecode("ff00010203040506")))
+        auto full = bus.receive()
+        assert full.extended and full.id == 0x1fffffff and not full.fd
+        assert full.pack() == "9fffffff080102030405060708"
+        bytes block = codec.hexDecode(string.repeat("00ff102030405060",8))
+        bus.send(canbus.Frame(0x12,block,true,true,1))
+        auto fd = bus.receive()
+        assert fd.fd and not fd.extended and fd.flags == 1 and fd.id == 0x12
+        assert fd.data == block and fd.timestampUs >= full.timestampUs
+    finally
+        bus.close()
+        bus.close()
+    end
+    try
+        bus.receive()
+        assert false, "closed bus"
+    catch RuntimeError problem
+    end
+    return 0
+end

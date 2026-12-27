@@ -1,0 +1,114 @@
+func remaining(uint64 deadline) as int
+    uint64 now = time.monotonic()
+    if now >= deadline then throw TimeoutError "CAN operation timed out" end
+    return int(deadline-now)
+end
+
+func checkBus(string host, int port, string bus, int timeoutMs)
+    if host == "" or string.contains(host,"\0") or port < 1 or port > 65535 then throw ValueError "Invalid socketcand endpoint" end
+    if timeoutMs < 1 or timeoutMs > 2147483647 then throw ValueError "Invalid CAN timeout" end
+    if bus == "" or bus == "." or bus == ".." or string.byteLen(bus) > 15 then throw ValueError "Invalid CAN interface" end
+    for c in string.bytes(bus)
+        if c == 45 or c == 46 or c == 95 or (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) then continue end
+        throw ValueError "Invalid CAN interface name"
+    end
+end
+
+export class Bus
+    private NetEngine? engine
+    private TcpStream? stream
+    private NetLineFramer lines = NetLineFramer(">",256)
+    private int timeout
+
+    create(string host, string bus, int port=29536, int timeoutMs=5000)
+        checkBus(host,port,bus,timeoutMs)
+        self.timeout = timeoutMs
+        auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+        self.engine = engine
+        bool ok = false
+        try
+            engine.start()
+            auto resolver = NetResolver(NetResolverOptions().withWorkers(1))
+            uint64 until = time.monotonic()+uint64(timeoutMs)
+            try
+                auto dial = TcpDialOptions().withTimeoutMillis(remaining(until))
+                self.stream = tcp.dial(engine,resolver,host,port,dial)
+            finally
+                resolver.close()
+                resolver.wait(5000)
+            end
+            if self.message(until) != "< hi >" then throw IOError "Invalid socketcand greeting" end
+            self.write("< open "+bus+" >",until)
+            if self.message(until) != "< ok >" then throw IOError "socketcand refused CAN interface" end
+            self.write("< rawmode >",until)
+            if self.message(until) != "< ok >" then throw IOError "socketcand refused RAW mode" end
+            ok = true
+        finally
+            if not ok then self.close() end
+        end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        auto stream = self.stream
+        self.stream = null
+        if stream != null then stream.close() end
+        auto engine = self.engine
+        self.engine = null
+        if engine != null
+            engine.close()
+            engine.wait(5000)
+        end
+        self.lines.clear()
+    end
+
+    private func write(string text, uint64 until)
+        auto stream = self.stream
+        if stream == null then throw RuntimeError "CAN bus is closed" end
+        remaining(until)
+        if stream.send(string.bytes(text)) != NetStatus.ok then throw IOError "socketcand send failed" end
+        auto status = stream.wait(TcpWait.drain,remaining(until))
+        if status == NetStatus.timeout then throw TimeoutError "socketcand send timed out" end
+        if status != NetStatus.ok then throw IOError "socketcand drain failed" end
+    end
+
+    private func message(uint64 until) as string
+        auto stream = self.stream
+        if stream == null then throw RuntimeError "CAN bus is closed" end
+        while true
+            auto part = self.lines.next()
+            if part.ready then return part.text()+">" end
+            if stream.recvInto(self.lines,4096,remaining(until)) == 0 then throw IOError "socketcand connection closed" end
+        end
+    end
+
+    func send(Frame frame)
+        string line = command(frame)
+        bool ok = false
+        try
+            self.write(line,time.monotonic()+uint64(self.timeout))
+            ok = true
+        finally
+            if not ok then self.close() end
+        end
+    end
+
+    func receive() as Frame
+        bool ok = false
+        try
+            string text = self.message(time.monotonic()+uint64(self.timeout))
+            if text.startsWith("< error ") then throw IOError "socketcand reported an error" end
+            auto result = parse(text)
+            ok = true
+            return result
+        catch TimeoutError expired
+            ok = true
+            throw TimeoutError "CAN receive timed out"
+        finally
+            if not ok then self.close() end
+        end
+    end
+end

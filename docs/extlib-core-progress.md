@@ -39,7 +39,7 @@
 
 ### 本轮进度
 
-2026-12-28 已有 57 个 Windows x64 候选，其中 29 个为纯源码包，28 个携带上游原生库。另 2 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `canbus` 和 `gpio` 的设备通信及回环验证。
+2026-12-28 已有 58 个 Windows x64 候选，其中 30 个为纯源码包，28 个携带上游原生库。另 1 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `gpio` 的 Linux 设备接口，并在内核模拟芯片上验证。
 
 ### 原生机器学习包设计
 
@@ -275,6 +275,12 @@
 [opentelemetry 2.0.0](../lib/bindings/opentelemetry/README.md) 用纯 xlang 实现 W3C 上下文传递、父级采样、跨度生命周期、事件、异常、链接和关联日志。支持仪表、累计计数器和显式分桶直方图，通过 OTLP HTTP JSON 分信号导出。保留 8 个辅助接口。运行 `python -B tools/check_opentelemetry_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
 [10 个入口](../dev/release-materials/provenance/core-ops-opentelemetry-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。两种执行方式分别由官方 Collector 0.141.0 接收并写出跨进程的 3 个跨度、1 个链接、2 个事件、1 条日志和 3 项指标，逐字段核对父子关系、64 位整数、二进制属性和桶计数。独立 HTTP 对端各收到 10 次请求，覆盖重试、拒收和畸形响应。两份源码归档相同。目前限单线程显式导出、可信网络中的明文 HTTP，后续验证 Linux、TLS 和并发采集。
+
+### 硬件设备候选
+
+[canbus 2.0.0](../lib/bindings/canbus/README.md) 通过 socketcand 收发经典 CAN 和 CAN FD 数据帧，保留 1.x 十六进制帧接口。运行 `python -B tools/check_canbus_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+
+[7 个入口](../dev/release-materials/provenance/core-hardware-canbus-win-x64-20261228.json)通过 Windows x64 静态检查、JIT 和 AOT。隔离虚拟机中使用 Linux vcan0、candump、cansend 实测双向数据，覆盖 11 位和 29 位 ID、空帧、8 字节和 64 字节帧、BRS 和时间戳。另验拆包、连续帧、超时恢复、非法输入和断开。两次归档一致。物理总线、其他宿主平台及高负载仍待验证。
 
 ### 身份认证候选
 

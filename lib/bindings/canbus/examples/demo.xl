@@ -1,0 +1,16 @@
+import canbus
+
+// 自动测试只连接本地虚拟总线。参数是验证器分配的端口。
+func main(...) as int
+    auto bus = canbus.Bus("127.0.0.1","vcan0",int(arg[1]))
+    try
+        bus.send(canbus.Frame(0x123,b"\x00\xAB\x7F\xFF"))
+        auto answer = bus.receive()
+        assert answer.timestampUs > 0 and not answer.fd and not answer.extended
+        assert answer.id == 0x456
+        println(codec.hexEncode(answer.data))
+    finally
+        bus.close()
+    end
+    return 0
+end

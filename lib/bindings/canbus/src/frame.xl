@@ -1,0 +1,108 @@
+func validSize(int length, bool fd) as bool
+    if length >= 0 and length <= 8 then return true end
+    if not fd then return false end
+    return length == 12 or length == 16 or length == 20 or length == 24 or length == 32 or length == 48 or length == 64
+end
+
+func checkFrame(int id, bool extended, int size, bool fd, int flags)
+    if id < 0 or id > 0x1fffffff or (not extended and id > 0x7ff) then throw ValueError "Invalid CAN ID" end
+    if not validSize(size,fd) then throw ValueError "Invalid CAN data length" end
+    if flags < 0 or flags > 3 or (not fd and flags != 0) then throw ValueError "Invalid CAN FD flags" end
+end
+
+func unhex(string text, int limit) as bytes
+    int length = string.byteLen(text)
+    if length > limit*2 or length % 2 != 0 then throw ValueError "Invalid CAN hex length" end
+    if length == 0 then return b"" end
+    for c in string.bytes(text)
+        if (c >= 48 and c <= 57) or (c >= 65 and c <= 70) or (c >= 97 and c <= 102) then continue end
+        throw ValueError "Invalid CAN hex digit"
+    end
+    return codec.hexDecode(text)
+end
+
+func numberHex(int value, int width) as string
+    string text = ""
+    for i in range(width)
+        text = string.slice("0123456789ABCDEF",value & 15,1)+text
+        value = value >> 4
+    end
+    return text
+end
+
+export class Frame
+    int id
+    bytes data
+    bool extended
+    bool fd
+    int flags
+    int timestampUs = 0
+
+    create(int id, bytes data, bool extended=false, bool fd=false, int flags=0)
+        checkFrame(id,extended,data.length,fd,flags)
+        self.id = id
+        self.data = data
+        self.extended = extended
+        self.fd = fd
+        self.flags = flags
+    end
+
+    // 兼容原有数据帧布局。它只能表达经典 CAN 帧。
+    func pack() as string
+        checkFrame(self.id,self.extended,self.data.length,self.fd,self.flags)
+        if self.fd then throw ValueError "Cannot pack CAN FD as a classic frame" end
+        string header = numberHex(self.id,4)
+        if self.extended then header = numberHex(self.id | 0x80000000,8) end
+        return string.lower(header+numberHex(self.data.length,2)+codec.hexEncode(self.data))
+    end
+end
+
+func build(int id, int dlc, string text, bool extended) as string
+    bytes data = unhex(text,8)
+    if dlc != data.length then throw ValueError "CAN DLC does not match payload" end
+    return Frame(id,data,extended).pack()
+end
+
+export func buildStd(int id, int dlc, string data_hex) as string
+    return build(id,dlc,data_hex,false)
+end
+
+export func buildExt(int id, int dlc, string data_hex) as string
+    return build(id,dlc,data_hex,true)
+end
+
+export func unpack(string frame) as Frame
+    bytes raw = unhex(frame,13)
+    if raw.length < 3 then throw ValueError "Truncated CAN frame" end
+    bool extended = (raw[0] & 128) != 0
+    int width = 2
+    if extended then width = 4 end
+    if raw.length <= width or raw.length != width+1+int(raw[width]) then throw ValueError "Invalid CAN frame length" end
+    int id = int(raw[0]) & 127
+    for i in range(1,width)
+        id = id*256+int(raw[i])
+    end
+    return Frame(id,unhex(string.slice(frame,(width+1)*2),8),extended)
+end
+
+export func getId(string frame) as int
+    return unpack(frame).id
+end
+
+export func getDlc(string frame) as int
+    return unpack(frame).data.length
+end
+
+export func getData(string frame) as string
+    return codec.hexEncode(unpack(frame).data)
+end
+
+export func isExtended(string frame) as bool
+    return unpack(frame).extended
+end
+
+export func frameLen(string frame) as int
+    auto value = unpack(frame)
+    if value.extended then return value.data.length+5 end
+    return value.data.length+3
+end

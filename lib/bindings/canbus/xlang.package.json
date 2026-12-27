@@ -1,0 +1,19 @@
+{
+  "format": "xlang-package-1",
+  "name": "canbus",
+  "version": "2.0.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "xlSources": [
+      "src/frame.xl",
+      "src/protocol.xl",
+      "src/client.xl"
+    ],
+    "cSources": []
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": []
+}

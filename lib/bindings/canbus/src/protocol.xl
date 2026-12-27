@@ -1,0 +1,64 @@
+// RAW 模式用 3 位或 8 位十六进制值区分标识符的宽度。
+export func command(Frame frame) as string
+    checkFrame(frame.id,frame.extended,frame.data.length,frame.fd,frame.flags)
+    int width = 3
+    if frame.extended then width = 8 end
+    string id = numberHex(frame.id,width)
+    string result = "< send "+id
+    if frame.fd then result = "< fdsend "+id+" "+numberHex(frame.flags,2) end
+    result += " "+string(frame.data.length)
+    for c in frame.data
+        int n = 1
+        if c >= 16 then n = 2 end
+        result += " "+string.lower(numberHex(int(c),n))
+    end
+    return result+" >"
+end
+
+func numeric(string text, int base) as int
+    int value = 0
+    for c in string.bytes(text)
+        int digit = int(c)-48
+        if c >= 65 and c <= 70 then digit = int(c)-55 end
+        if c >= 97 and c <= 102 then digit = int(c)-87 end
+        if digit < 0 or digit >= base or (c > 57 and c < 65) then throw ValueError "Invalid socketcand number" end
+        value = value*base+digit
+    end
+    return value
+end
+
+func timestamp(string text) as int
+    auto parts = string.split(text,".")
+    if parts.length != 2 or parts[0] == "" or parts[0].length > 12 or parts[1].length != 6
+        throw ValueError "Invalid socketcand timestamp"
+    end
+    return numeric(parts[0],10)*1000000+numeric(parts[1],10)
+end
+
+export func parse(string text) as Frame
+    if string.byteLen(text) > 200 or not text.startsWith("< ") or not text.endsWith(" >")
+        throw ValueError "Invalid socketcand envelope"
+    end
+    for c in string.bytes(text)
+        if c < 32 or c > 126 then throw ValueError "Invalid socketcand character" end
+    end
+    auto parts = string.split(string.trim(string.slice(text,2,text.length-4))," ")
+    if parts.length < 3 then throw ValueError "Incomplete socketcand message" end
+    bool fd = parts[0] == "fdframe"
+    if not fd and parts[0] != "frame" then throw ValueError "Expected a socketcand data frame" end
+    int index = 2
+    int flags = 0
+    if fd
+        if parts[2].length != 2 then throw ValueError "Invalid CAN FD flags" end
+        flags = numeric(parts[2],16)
+        index = 3
+    end
+    if parts.length < index+1 or parts.length > index+2 then throw ValueError "Invalid socketcand fields" end
+    bool extended = parts[1].length == 8
+    if not extended and parts[1].length != 3 then throw ValueError "Invalid socketcand ID width" end
+    bytes data = b""
+    if parts.length == index+2 then data = unhex(parts[index+1],64) end
+    auto result = Frame(numeric(parts[1],16),data,extended,fd,flags)
+    result.timestampUs = timestamp(parts[index])
+    return result
+end
