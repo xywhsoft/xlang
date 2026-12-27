@@ -1,0 +1,72 @@
+{
+  "scope": "Windows 880 R2 complete rerun on rebuilt XLLM-Session providers. Each program was run via JIT and its own standalone image.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "archive": "xlang-xrt25-windows-x64-880-work4-r2.zip",
+  "trial": "xrt-session-headers-880r2-20261227.json",
+  "stageSha256": "ba3a582164b732056de6dd05b6fc193f7fd82c64a7149225ff7f49025db71397",
+  "counts": {
+    "xacme": 8,
+    "xcron": 12,
+    "xhttp": 94,
+    "xhttp-client": 19,
+    "xhttp-policy": 25,
+    "xhttp-server": 50,
+    "ximap": 29,
+    "xjwt": 10,
+    "xllm": 56,
+    "xllm-session": 69,
+    "xmail": 28,
+    "xmqtt": 46,
+    "xoauth2": 11,
+    "xpop3": 13,
+    "xredis": 40,
+    "xrpc": 21,
+    "xrudp": 35,
+    "xsmtp": 14,
+    "xssh": 146,
+    "xtp": 27,
+    "xwork": 91,
+    "xws": 14,
+    "xws-client": 7,
+    "xws-group": 8,
+    "xws-server": 7
+  },
+  "verified": {
+    "runtimeSha256": "3c889012463865850d780181b23e7b88186e90e6b152513497951ef0c2e52d03",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 1946,
+    "checkedFiles": 892,
+    "verifiedOutputs": 880,
+    "guide": {
+      "programs": 880,
+      "support": 12,
+      "multiFile": 109
+    }
+  },
+  "programs": 880,
+  "reused": 0,
+  "recordedPaths": 1665,
+  "verifiedWindowsLibraries": 3,
+  "notes": [
+    "This run used the R2 kit. It does not certify 881 or 882. The earlier smoke timeout remains recorded in the trial report."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "rebuild543/stage/report.json": "ba3a582164b732056de6dd05b6fc193f7fd82c64a7149225ff7f49025db71397",
+    "rebuild543/runs1/report.json": "424d1681474fdc095c13a11264f92c19384c675d1dadec1a71e183e0098439b6",
+    "rebuild543/ntrial1/trial.json": "7fc73fdf88b942e196d4dd12edb35fe99867f4b3eea03eecffa5952f5f8ccc24",
+    "rebuild543/n-runs-audit.json": "1fdd2bb1b584f16b85fd2726b1f2d691063671235b13f242567b93b057346160",
+    "rebuild543/current-runs.json": "d48be1a838c214b0f5bd7c8e6162b0f00c1c1d9365712c1e3f4f3b87d1f40a69",
+    "rebuild543/check_xrt_sample_runs.py-log.txt": "0e260f7efbfa3ab10ec6e12c2315f2fd149691f522d7d9768160052f0442a54b",
+    "rebuild543/proof.py-log.txt": "09fd8a3a2462a0083fdac5fc125b43278c531bd0e9733c99b558878687431d79",
+    "rebuild543/guideverify.py-log.txt": "03f8a1790d4f4719d8fdf5a93ddc254202a38dde1bd026d1c571b14f70f76d37",
+    "rebuild543/recheck1.log": "a3382b89f7186731f2abbb6025a1681880575a2bf19bb91c7df89e9a7563fd22",
+    "rebuild543/recheck.py": "e371ece0f21a498de1fc5e53b07dcebd75cfde04223f6afdbea41582052a8862",
+    "rebuild543/guideverify.py": "346032dc33d21ef81b8c767a18a0830404f93a79ea7f1b32ab655390586203d9",
+    "rebuild543/proof.py": "33d2eae0062d59f3b4c250050901e206df7aacc2bd557c957016cfd310746062",
+    "rebuild543/xlang-xrt25-windows-x64-880-work4-r2.zip": "88565c1662abf23749966cd80ce1cf50a756b0e52256804f11dc5c69162eee9d"
+  }
+}
